@@ -675,10 +675,11 @@ padic_sqrt(GEN x)
   pp = precp(x);
   if (egalii(gdeux, (GEN)x[2]))
   {
-    lp=3; y[4] = un; r = mod8((GEN)x[4]);
-    if ((r!=1 && pp>=2) && (r!=5 || pp!=2)) err(sqrter5);
-    if (pp <= lp) { setprecp(y,1); return y; }
+    lp=3; r = mod16((GEN)x[4]);
+    if (((r&7)!=1 && pp>=2) && ((r&3)!=1 || pp!=2)) err(sqrter5);
+    if (pp <= lp) { y[4] = un; setprecp(y,1); return y; }
 
+    y[4] = r==1? un: lstoi(3);
     x = dummycopy(x); setvalp(x,0); setvalp(y,0);
     av2=avma; lim = stack_lim(av2,2);
     y[3] = lstoi(8);
