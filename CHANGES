@@ -72,6 +72,7 @@ BA 31- better argument checking for galoisfixedfield()                  [F49]
    33- nfsubfields(nfinit(polcyclo(13))) --> error                [2.2.0 F27]
    34- idealstar(bnfinit(polcyclo(5)),11).clgp --> stack error          [F52]
    35- qfbclassno(x < 0): wrong algo when x non fundamental             [F55]
+   36- Cygwin: don't try to build gp-dyn.exe [crashes]                  [F59]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.1 (released 30/04/2001):
