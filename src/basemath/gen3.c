@@ -1833,6 +1833,20 @@ zeropol(long v)
   x[1] = evallgef(2) | evalvarn(v); return x;
 }
 
+/* return a_(n-1) x^(n-1) + ... + a_0 */
+GEN
+coefs_to_pol(long n, ...)
+{
+  va_list ap;
+  GEN x, y;
+  long i;
+  va_start(ap,n);
+  x = cgetg(n+2, t_POL); y = x + 2;
+  x[1] = evallgef(n+2) | evalvarn(0);
+  for (i=n-1; i >= 0; i--) y[i] = (long) va_arg(ap, GEN);
+  return normalizepol(x);
+}
+
 GEN
 scalarpol(GEN x, long v)
 {
