@@ -38,7 +38,7 @@ development release 2.2.3]
 MD  3- resmod2n [called from powmodulo] could return unnormalized integers
                                                                  [2.2.1 F33]
 BA  4- install: add RTLD_GLOBAL to dlopen flags [so that symbols can be used
-       in other .so]                                             [2.2.2 F15]
+       in other .so]                                        [F50, 2.2.2 F15]
 BA  5- ffinit(2,2) : oo loop
 BA  6- sqrtn(Mod(1,7),2,&z)-->z=1 should be -1                         [F21]
     7- polredabs could fail to reduce "obvious" input, e.g x^2+n*x+n^2 [F28]
