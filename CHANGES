@@ -18,6 +18,7 @@ IK = Iwao Kimura
 IZ = Ilya Zakharevich
 KO = Kiyoshi Ohgishi
 LG = Louis Granboulan
+MD = Mark Dickinson
 MS = Michael Stoll
 OR = Olivier Ramare
 OV = Oliver Voigt
@@ -39,8 +40,10 @@ development release 2.2.1]
     4- numtoperm(2,x) --> SEGV [check arguments now]                    [F10]
     5- typo in nilord [ROUND4: nfdisc, etc] --> SEGV                    [F14]
     6- oo loop in polroots, e.g. x^5-2*x^4-32*x^3+72*x^2+218*x-491      [F17]
-    7- oo loop in ellpointtoz on certain rare inputs                    [F18]
-    8- srack corruption in factorff                                     [F19]
+BA  7- galoispermtopol didn't check permutation length            [2.2.0 F17]
+    8- oo loop in ellpointtoz on certain rare inputs                    [F18]
+    9- stack corruption in factorff                                     [F19]
+MD 10- real(1 / (a+quadgen(...)*b)) was a / (a^2 + b^2)           [2.2.0 F54]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.1 (released 30/04/2001):
