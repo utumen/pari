@@ -3097,19 +3097,22 @@ galoisfixedfield(GEN gal, GEN perm, long flag, long y)
 {
   ulong   ltop = avma, lbot;
   GEN     P, S, PL, O, res;
-  long    x;
+  long    x, n;
   int     i;
   gal = checkgal(gal);
-  x = varn((GEN) gal[1]);
+  x = varn((GEN) gal[1]); n=lg((GEN) gal[3])-1;
   if (flag<0 || flag>2)
     err(flagerr, "galoisfixedfield");
   if (typ(perm) == t_VEC)
   {
-    for (i = 1; i < lg(perm); i++)
-      if (typ(perm[i]) != t_VECSMALL)
-	err(typeer, "galoisfixedfield");
+    if (lg(perm)==1)
+      perm=permidentity(n);
+    else
+      for (i = 1; i < lg(perm); i++)
+        if (typ(perm[i]) != t_VECSMALL || lg(perm[i])!=n+1)
+          err(typeer, "galoisfixedfield");
   }
-  else if (typ(perm) != t_VECSMALL)
+  else if (typ(perm) != t_VECSMALL || lg(perm)!=n+1)
     err(typeer, "galoisfixedfield");
   O = permorbite(perm);
   P = corpsfixeorbitemod((GEN) gal[3], O, x, gmael(gal,2,3), gmael(gal,2,1), gun, &PL);
