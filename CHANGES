@@ -52,6 +52,7 @@ IS 15- typo in squfof tuning on 64bit machines                          [F36]
    17- rare SEGV in nfdisc                                              [F44]
    18- rare problem in isprincipal (large non Galois base field)        [F56]
        --> wrong result (generators not required) or infinite loop.
+   19- build failed with readline-4.2                                   [F57] 
 
   Changed
     1- DOS distribution archives (GPM removed)                          [C1]
