@@ -1,8 +1,14 @@
-# Major Version number
-version='2.1'
+# Major version number
+VersionMajor='2'
+
+# minor version number
+VersionMinor='1'
 
 # Patch level
 patch='1'
 
 # Status: alpha, beta, released, development
 status='released'
+
+# soname of libpari.so is libpari.so.$soname_num
+soname_num='1'

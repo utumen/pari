@@ -17,6 +17,9 @@ case "$static" in
   y) dft=sta ;;
 esac
 
+# remove soname imformation
+MYDLLDFLAGS=`echo $DLLDFLAGS | sed -e 's/-[hsoname]* \\$(LIBPARI.*)//'`
+
 cat > $file << EOT
 # Generic Makefile for PARI programs -- $pretty
 #
@@ -57,14 +60,14 @@ CPPFLAGS   = -I. -I$includedir
 LD         = $LD
 LDFLAGS    = $LDFLAGS
 DLLD       = $DLLD
-DLLDFLAGS  = $DLLDFLAGS
+DLLDFLAGS  = $MYDLLDFLAGS
 EXTRADLLDFLAGS  = $EXTRADLLDFLAGS
-EXTRALIBS  = $LIBS
+EXTRALIBS  =
 
 RUNPTH     = $RUNPTH
 LIBDIR     = -L$libdir
 DLCFLAGS   = $DLCFLAGS
-LIBS       = -lpari -lm
+LIBS       = $LIBS -lpari
 
 RM = rm -f
 

@@ -24,11 +24,12 @@ dflt_conf_file=dft.Config.in
 
 # Directories
 config_dir=config
-src_dir=src
-misc_dir=misc
-emacs_dir=emacs
-doc_dir=doc
 data_dir=data
+doc_dir=doc
+emacs_dir=emacs
+examples_dir=examples
+misc_dir=misc
+src_dir=src
 
 extract_dir_list="$doc_dir $emacs_dir $misc_dir"
 
@@ -36,8 +37,7 @@ extract_dir_list="$doc_dir $emacs_dir $misc_dir"
 # Version number and patch level.
 #
 . $config_dir/version
-rcsrevision="$version"
-if test "0$patch" != 0; then rcsrevision="$version.$patch"; fi
+version=$VersionMajor.$VersionMinor
 
 cd $config_dir
 
@@ -49,6 +49,7 @@ fastread=yes
 config_file=
 optimization=full
 prefix=/usr/local
+share_prefix=
 which_graphic_lib=none
 test -n "$GP_INSTALL_PREFIX" && prefix=$GP_INSTALL_PREFIX
 while test $# -gt 0; do
@@ -56,7 +57,13 @@ while test $# -gt 0; do
   -l|-load) shift; initfile=$1;
      cd $TOP
      PATH=.:$PATH; export PATH
-     if test -z "$1";then initfile=$dflt_conf_file; fi
+     if test -z "$1";then
+       tmp_host=`$config_dir/arch-osname`
+       arch=`echo "$tmp_host" | sed -e 's/\(.*\)-.*/\1/'`
+       osname=`echo "$tmp_host" | sed -e 's/.*-\(.*\)/\1/'`
+       objdir=O$osname-$arch;
+       initfile=$objdir/$dflt_conf_file;
+     fi
      if test -r "$initfile"; then
        . $initfile
        if test ! -d $objdir; then mkdir $objdir; fi
@@ -69,6 +76,8 @@ while test $# -gt 0; do
   -p|-prefix)   shift; prefix=$1;;
   --prefix=*|--prefi=*|--pref=*|--pre=*|--pr=*|--p=*)
                prefix=`echo "$1" | sed -e 's/[-a-z]*=//'`;;
+  --share-prefix=*)
+               share_prefix=`echo "$1" | sed -e 's/[-a-z]*=//'`;;
   --disable-kernel) kernel=no;;
   -a|-ask)     fastread=no;;
   -g)          optimization=debugging;;
@@ -115,6 +124,7 @@ Which compiler will be used ?
   Depending on the machine (architecture and operating system) and on what is
   found in the path, a compiler is automatically chosen. If you set the
   environment variable CC before typing Configure, it will be used instead.
+  Typeset the installation help ('tex INSTALL.tex') for more details.
 EOT
 exit 1
 ;;
@@ -126,16 +136,17 @@ test "$fastread" = yes || cat <<EOT
 
 You will be asked some questions about your system. Most of the time, a list
 of acceptable answers will be supplied as well as a default between brackets.
-Type carriage return to accept these defaults.
+Type a carriage return ('Enter') to accept these defaults.
 
 Though the present script strives to prevent any fatal mistake on your part,
-there's currently no easy way out if you make one. Your best bet is to press
+there is currently no easy way out if you make one. Your best bet is to press
 Ctrl-C, then start again.  Another possibility is to wait till the questions
-end, edit the file "$dflt_conf_file", then run
+end, edit the file "Oxxx/$dflt_conf_file", then run
 
-      Configure -load $dflt_conf_file
+      Configure -load Oxxx/$dflt_conf_file
 
-(which can be abbreviated to simply "Configure -l")
+(which can be abbreviated to simply "Configure -l", provided your architecture
+is correctly detected)
 ==========================================================================
 EOT
 
@@ -225,54 +236,9 @@ if test -z "$zcat" -a -n "$gzip"; then zcat="$gzip -dc"; fi
 #
 # Testing Architectures. Try uname to provide a default, then ask user.
 #
-arch=none; osname=unknown
-myuname=`(uname -a) 2>/dev/null || arch 2>&1`
-if test -d /NextApps; then myuname=nextstep; fi
-if test -n "$myuname"; then
-  myuname=`echo $myuname | sed -e 's/^[^=]*=//' -e 's,/,,g' | \
-	  tr '[A-Z]' '[a-z]' | tr '\012' ' '`
-  set X $myuname; shift; osname=$1
-  case "$osname" in
-  irix*)    osname=irix;;
-  fx2800)   arch=fx2800; osname=concentrix;;
-  hp*)      arch=hppa; osname=hpux;;
-  freebsd|os2)  arch=ix86;;
-  ultrix)   arch=mips;;
-  nextstep) arch=`file /bin/sh | sed 's/.*(for architecture \(.*\))/\1/'`;;
-  osf1)     case "$5" in alpha) arch=alpha;; esac;;
-  cygwin*)  arch=$HOSTTYPE;;
-  linux)    arch=`uname -m`
-	    case "`cat /proc/cpuinfo`" in
-	    *SuperSparc*)   arch=sparcv8_super;;
-	    *TMS390Z5[05]*) arch=sparcv8_super;; # SuperSparc I or II
-	    *TMS390S1[05]*) arch=sparcv8_micro;; # MicroSparc I
-	    *MB86904*)      arch=sparcv8_micro;; # MicroSparc II
-	    *MB86907*)      arch=sparcv8_micro;; # TurboSparc
-	    *MB86934*)      arch=sparcv8_super;; # SparcLite
-	    *RT625*)        arch=sparcv8_super;; # HyperSparc
-	    *CY605*)        arch=sparcv8_super;;
-	    esac;;
-  sunos)    case "$3" in 5*) osname=solaris;; esac
-	    case "$5" in
-	    sun3*)    arch=m68k;;
-	    sun4|sun4[ce]) arch=sparcv7;;
-	    sun4[dm]) cpu="TI,|FMI,|Cypress,|Ross,"
-	      case "`(prtconf||devinfo)2>&- |egrep $cpu`" in
-	      *TI,TMS390Z5[05]*) arch=sparcv8_super;; # SuperSparc I or II
-	      *TI,TMS390S1[05]*) arch=sparcv8_micro;; # MicroSparc I
-	      *FMI,MB86904*)     arch=sparcv8_micro;; # MicroSparc II
-	      *FMI,MB86907*)     arch=sparcv8_micro;; # TurboSparc
-	      *FMI,MB86934*)     arch=sparcv8_super;; # SparcLite
-	      *Ross,RT625*)      arch=sparcv8_super;; # HyperSparc
-	      *Cypress,CY605*)   arch=sparcv8_super;;
-	      *)                 arch=sparcv8;;
-	      esac;;
-	    sun4u)    arch=sparcv9;;
-            i*pc) arch=ix86;;
-            *) case "$4" in sun)  arch=m68k;; esac;;
-	    esac;;
-  esac
-fi
+tmp_host=`./arch-osname`
+arch=`echo "$tmp_host" | sed -e 's/\(.*\)-.*/\1/'`
+osname=`echo "$tmp_host" | sed -e 's/.*-\(.*\)/\1/'`
 
 if test "$fastread" != yes; then
   cat << EOM
@@ -522,9 +488,13 @@ if test "$optimization" != profiling; then
 
   if test -n "$readline"; then
 # Readline -- TermCap
-    if test -n "`(nm $rl_fullname | grep tgetent)2>/dev/null`"; then
+    lib=$rl_fullname; sym=tgetent; . ./locatesymbol
+    if test -n "$try"; then # tgetent needed
       lib=ncurses; . ./locatelib
-      if test -n "$try" -a -n "`(nm $try | grep tgetent)2>/dev/null`"; then
+      if test -n "$try"; then # ncurses found. Does it contain tgetent ?
+        lib=$try; . ./locatesymbol
+      fi
+      if test -n "$try"; then
         rl_ncurses=$ncurses
       else
         lib=termcap; . ./locatelib
@@ -532,10 +502,10 @@ if test "$optimization" != profiling; then
       fi
     fi
 # Readline -- Allocation
-    rl_liberty=`(nm $rl_fullname | grep alloca)2>/dev/null`
-    if test -n "$rl_liberty"; then
+    lib=$rl_fullname; sym=alloca; . ./locatesymbol
+    if test -n "$try"; then # alloca needed
       lib=iberty; . ./locatelib
-      if test -z "$try"; then rl_liberty=; fi
+      rl_liberty="$try"
     fi
 # Readline -- Headers
     case "$osname" in
@@ -575,7 +545,8 @@ if test "$optimization" != profiling; then
          if (grep rl_save_prompt $x > /dev/null 2>&1); then
            rl_save_prompt=yes;
          else
-          _rl_save_prompt=`(nm $rl_fullname | grep rl_save_prompt)2>/dev/null`
+          lib=$rl_fullname; sym=rl_save_prompt; ./locatesymbol
+          _rl_save_prompt=$try
          fi;;
       *) echo ..."But no header file has been found"
          readline=;;
@@ -762,7 +733,8 @@ if test -z "$CC"; then
 fi
 
 if test "$which_graphic_lib" = gnuplot -a -z "$gcc"; then
-    if nm $gnuplot_fullpath | grep -c _eprintf 2>&1 > /dev/null ; then
+    lib=$gnuplot_fullpath; sym=_eprintf; ./locatesymbol
+    if test -n "$try"; then
 	echo "...Looks like gcc-compiled gnuplot.  I add -lgcc to graphic libraries"
 	_ogcc="$gcc"
 	opth="$pth"
@@ -824,6 +796,7 @@ if test -n "$__gnuc__"; then
   case "$osname-$arch" in
     linux-i?86|cygwin*) OPTFLAGS="$OPTFLAGS \
       -malign-loops=2 -malign-jumps=2 -malign-functions=2";;
+    os2-*)        CFLAGS=-Zmt;;
   esac
   # omit-frame-pointer incompatible with -pg
   PRFFLAGS="-pg $OPTFLAGS"
@@ -914,7 +887,10 @@ case "$osname" in
   nextstep) cppfl="-traditional-cpp" ;;
   freebsd)
     if test $PORTOBJFORMAT = "elf"; then
-            cppfl="-DUSE_ELF"    
+      cppfl="-DUSE_ELF"    
+      FREEBSD_ELF=1
+    else
+      FREEBSD_ELF=0
     fi ;;
 esac
 CPP="$CC $cppfl -E -I."
@@ -924,19 +900,25 @@ echo "C PreProcessor is      $CPP"
 #
 # Which Executable Linker ?
 #
-LIBS=
+LIBS=-lm
+case "$osname" in
+  darwin) LIBS= ;;
+esac
 case "$osname-$arch" in
   linux-*|cygwin*)
       LD=$CC; LDFLAGS="$cflags -Xlinker -export-dynamic"
       runpathprefix='-Xlinker -rpath -Xlinker ';;
   osf1-alpha)
-      LD=$ld; LIBS='-lots -lc'; runpathprefix='-rpath '
+      LD=$ld; LIBS="$LIBS -lots -lc"; runpathprefix='-rpath '
       LDFLAGS='-std0 -call_shared /usr/lib/cmplrs/cc/crt0.o'
       case "$optimization" in
 	full|profiling) LDFLAGS="-g0 -O4 $LDFLAGS";;
       esac;;
   solaris-*) LD=$CC; LDFLAGS=$cflags; runpathprefix=-R ;;
-  os2-*)     LD=$CC; LDFLAGS="$cflags -Zexe" ;;
+  os2-*)     LD=$CC; LDFLAGS="$cflags -Zexe"
+      case "$optimization" in
+	full) LDFLAGS="$LDFLAGS -s";;
+      esac;;
   *)         LD=$CC; LDFLAGS=$cflags ;;
 esac
 
@@ -959,33 +941,24 @@ echo "Executable linker is   $LD  $LDFLAGS"
 
 if test "$optimization" = profiling; then DLLD=; else
   DLLD=${DLLD-ld}
+  DLSUFFIX=so
 # Which suffix for Dynamic Lib?
 # Some linkers (SunOS 4) need minor and major lib version numbers.
 # Some others (SunOS 5) need a link from a .so
 # Some others (HPUX 09) do not want version numbers.
 #
+  soname=$soname_num
   case "$osname-$arch" in
 #    aix-*)  DLSUFFIX=a  ;; dynamic linking does not work!
-    hpux-*)  DLSUFFIX=sl ;;
-    irix-*)  DLSUFFIX=so ;;
-    sunos-*) DLSUFFIX=so; somake=.`echo $version| sed 's/\.//g'`.$patch ;;
-    linux-*|solaris-*|*-alpha)
-               DLSUFFIX=so; somake=.$version; sodest=.$patch ;;
-    freebsd-*)
-               if test $PORTOBJFORMAT = "elf"; then
-                       somake=.`echo $version | sed 's/\..*//g'`
-                       DLSUFFIX=so; sodest=.`echo $version | sed 's/.*\.//'`.$patch
-                       FREEBSD_ELF=1
-               else
-                       DLSUFFIX=so; somake=.$version; sodest=.$patch 
-                       FREEBSD_ELF=0
-
-               fi ;;
-    cygwin*) DLSUFFIX=dll; somake= ; sodest= ;;
+    sunos-*) sodest=$VersionMajor$VersionMinor.$patch
+             soname=$sodest;;
+    *-alpha|solaris-*|linux-*|freebsd-*)
+             sodest=$version.$patch ;;
+    cygwin*) soname= ; sodest= ; DLSUFFIX=dll;;
+    hpux-*)  soname= ; sodest= ; DLSUFFIX=sl;;
+    irix-*)  soname= ; sodest= ;;
     *) DLLD=;;
   esac
-  somake=$DLSUFFIX$somake
-  sodest=$somake$sodest
 fi
 
 if test -n "$DLLD"; then
@@ -1004,21 +977,21 @@ if test -n "$DLLD"; then
 #
   if ($DLLD -v 2>&1 | grep GNU > /dev/null); then
     echo "...Hum, this looks like GNU ld"
-    DLLDFLAGS="-shared -soname \$@"
+    DLLDFLAGS="-shared -soname \$(LIBPARI_SONAME)"
   else
     # not GNU ld
     case "$osname-$arch" in
       aix-*)      DLLDFLAGS="-r" ;;
       hpux-*)     DLLDFLAGS="-b -E" ;;
       freebsd-*)  DLLDFLAGS="-Bshareable -x" ;;
-      linux-*)    DLLDFLAGS="-shared -soname \$@" ;;
+      linux-*)    DLLDFLAGS="-shared -soname \$(LIBPARI_SONAME)" ;;
       irix-*)     DLLDFLAGS="-shared -elf -no_unresolved -all" ;;
       *-alpha)    DLLDFLAGS="-shared"; EXTRADLLDFLAGS='${LIBS}'
          case "$optimization" in
            full) DLLDFLAGS="$DLLDFLAGS -O3" ;;
          esac;;
       sunos-*)    DLLDFLAGS="-assert nodefinitions" ;;
-      solaris-*)  DLLDFLAGS="-G -h \$@" ;;
+      solaris-*)  DLLDFLAGS="-G -h \$(LIBPARI_SONAME)" ;;
       *)          DLLD=;;
     esac
   fi
@@ -1058,7 +1031,7 @@ if test -n "$readline"; then
   exe=$osname-$arch-rlv$$
   $CC $extraflag $RLINCLUDE -o $exe rl_version.c $RLLIBS 2>/dev/null
   if test -r $exe; then readline=`$exe`; else readline=1.0; fi
-  rm -f $exe
+  rm -f $exe $exe$exe_suff
 fi
 
 ####################### CONFIGURE - LIBC ####################################
@@ -1070,7 +1043,7 @@ exe=$osname-$arch-endian$$
 if ($CC $extraflag endian.c -o $exe 2>/dev/null); then
   endian=`$exe`;
 fi
-rm -f $exe
+rm -f $exe $exe$exe_suff
 
 if test "$fastread" != yes; then
 cat << EOT
@@ -1126,7 +1099,6 @@ if test "$has_dlopen" = no; then
 fi
 
 ####################### CONFIGURE - MAKE ####################################
-
 dflt=$prefix; rep=
 test "$fastread" = yes || cat <<EOT
 ==========================================================================
@@ -1143,6 +1115,17 @@ EOT
 echo $n "Installation prefix ? $c"
 . ./myread; prefix=$ans
 
+echo $n "...for architecture-independant files (share-prefix) ? $c"
+dflt=$share_prefix; . ./myread; share_prefix=$ans
+
+if test -z "$share_prefix"; then
+  dfltman=$prefix/man/man1
+  dfltall=$prefix/lib/pari
+else
+  dfltman=$share_prefix/man/man1
+  dfltall=$share_prefix/doc/pari
+fi
+
 echo $n ..."\"gp\" executable ? $c"
 dflt=$prefix/bin; . ./myread; bindir=$ans
 
@@ -1153,13 +1136,19 @@ echo $n ..."include files ? $c"
 dflt=$prefix/include/pari; . ./myread; includedir=$ans
 
 echo $n ..."manual pages ? $c"
-dflt=$prefix/man/man1; . ./myread; mandir=$ans
+dflt=$dfltman; . ./myread; mandir=$ans
 
-echo $n ..."documentation, help scripts, and emacs macros ? $c"
-dflt=$prefix/lib/pari; . ./myread; miscdir=$ans
+echo $n ..."documentation, examples, and emacs macros ? $c"
+dflt=$dfltall; . ./myread; miscdir=$ans
+
+if test -z "$share_prefix"; then
+  dfltdat=$miscdir/data
+else
+  dfltdat=$share_prefix/pari/data
+fi
 
 echo $n ..."miscellaneous data (galois resolvents) ? $c"
-dflt=$miscdir/data; . ./myread; datadir=$ans
+dflt=$dfltdat; . ./myread; datadir=$ans
 
 if test "$optimization" = debugging; then static=y; fi
 if test "$fastread" != yes; then
@@ -1239,9 +1228,9 @@ for variable in\
   version TOP config_dir src_dir emacs_dir doc_dir\
   bindir includedir mandir miscdir libdir datadir\
   optimization objdir static suffix\
-  arch asmarch osname pretty\
+  arch asmarch osname pretty prefix share_prefix\
   __gnuc__ gnuas CPP AS ASFLAGS CC cflags DBGFLAGS OPTFLAGS LD LDFLAGS\
-  DLLD DLSUFFIX somake sodest KERNELCPPFLAGS DLLDFLAGS EXTRADLLDFLAGS\
+  DLLD DLSUFFIX soname sodest KERNELCPPFLAGS DLLDFLAGS EXTRADLLDFLAGS\
   runpath runpathprefix LDDYN LIBS DYNLIBS DYNFLAGS DYNRELOC\
   ranlib gzip zcat emacs perl ln_s make_sh exe_suff\
   readline readline_enabledp CPPF_defined rl_refresh_line_oldproto\
@@ -1249,7 +1238,7 @@ for variable in\
   RLINCLUDE RLLIBS\
   sizeof_long endian has_exp2\
   has_getrusage has_times has_ulong has_ftime has_strftime\
-  has_sigrelse has_sigsetmask has_dlopen has_TIOCGWINSZ\
+  has_sigrelse has_sigsetmask has_dlopen has_TIOCGWINSZ has_getrlimit\
   gnuplot extralib X11 Xincroot which_graphic_lib gnuplot_libs\
   ; do
   eval "echo $variable=\'"'$'"$variable\'" \>\> $dflt_conf_file

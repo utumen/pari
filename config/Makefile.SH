@@ -7,12 +7,13 @@ echo Extracting $file
 rm -f $file
 
 # Path to directories
-case "$src_dir"    in /*) src=$src_dir ;;    *) src=../$src_dir ;; esac
-case "$misc_dir"   in /*) misc=$misc_dir ;;    *) misc=../$misc_dir ;; esac
+case "$config_dir" in /*) cfg=$config_dir ;; *) cfg=../$config_dir ;; esac
 case "$data_dir"   in /*) data=$data_dir ;;  *) data=../$data_dir ;; esac
 case "$doc_dir"    in /*) doc=$doc_dir ;;    *) doc=../$doc_dir ;; esac
 case "$emacs_dir"  in /*) emx=$emacs_dir ;;  *) emx=../$emacs_dir ;; esac
-case "$config_dir" in /*) cfg=$config_dir ;; *) cfg=../$config_dir ;; esac
+case "$examples_dir" in /*) ex=$examples_dir ;; *) ex=../$examples_dir ;; esac
+case "$misc_dir"   in /*) misc=$misc_dir ;;  *) misc=../$misc_dir ;; esac
+case "$src_dir"    in /*) src=$src_dir ;;    *) src=../$src_dir ;; esac
 
 # File lists
 kernel="kernel mp"
@@ -47,16 +48,16 @@ hlist="$hlist paridecl"
 
 OBJS=''
 for f in $kernel $basemath $modules $language; do
-  OBJS="$OBJS $f.o"
+  OBJS="$OBJS $f\$(_O)"
 done
 OBJSGP=''
 OBJSDGP=''
 for f in $gp $graph; do
-  OBJSGP="$OBJSGP $f.o"
-  OBJSDGP="$OBJSDGP $f-dyn.o"
+  OBJSGP="$OBJSGP $f\$(_O)"
+  OBJSDGP="$OBJSDGP $f-dyn\$(_O)"
 done
 for f in $inline; do
-  OBJS="$OBJS $f.o"
+  OBJS="$OBJS $f\$(_O)"
 done
 
 case "$which_graphic_lib" in
@@ -69,7 +70,7 @@ none)
 gnuplot)
   PLOTFILE=plotgnuplot.c
   PLOTCFLAGS=
-  GNUPLOT_OBJS="bitmap.o term.o util.o version.o stdfn.o"
+  GNUPLOT_OBJS="bitmap\$(_O) term\$(_O) util\$(_O) version\$(_O) stdfn\$(_O)"
   PLOTLIBS="$gnuplot_libs"
   plotrunpath=
   case "$osname" in
@@ -126,6 +127,7 @@ SHELL      = $make_sh
 
 AS         = $AS
 ASFLAGS    = $ASFLAGS
+AR	   = ar
 
 CC         = $CC
 CPPFLAGS   = -I. -I$src/headers
@@ -134,14 +136,23 @@ LD         = $LD
 LDFLAGS    = $LDFLAGS
 DLLD       = $DLLD
 DLLDFLAGS  = $DLLDFLAGS
-EXTRADLLDFLAGS  = $EXTRADLLDFLAGS
+EXTRADLLDFLAGS = $EXTRADLLDFLAGS
 CPP        = $CPP
+
+_O	   = .o
+_A	   = .a
+LIB_PREFIX = lib
+LIBPARI    = \$(LIB_PREFIX)pari
+LIBPARI_STA= \$(LIBPARI)\$(_A)
+LIBPARI_SO = \$(LIBPARI).$DLSUFFIX
+LIBPARI_DYN   = \$(LIBPARI_SO).$sodest
+LIBPARI_SONAME= \$(LIBPARI_SO).$soname
 
 RUNPTH       = $RUNPTH
 RUNPTH_FINAL = $RUNPTH_FINAL
 LDDYN        = $LDDYN
 DLCFLAGS     = $DLCFLAGS
-LIBS = -lm $LIBS
+LIBS         = $LIBS
 DYNLIBS      = $DYNLIBS
 DYNFLAGS     = $DYNFLAGS
 DYNRELOC     = $DYNRELOC
@@ -151,13 +162,17 @@ MV = mv -f
 LN = $ln_s
 
 # Change these installation directories to suit your needs.
-
-LIBDIR = $libdir
-BINDIR = $bindir
-DATADIR= $datadir
-MANDIR = $mandir
-MISCDIR = $miscdir
-INCLUDEDIR = $includedir
+# DESTDIR is used to install to a false hierachy (to build a Debian package)
+INCLUDEDIR = \$(DESTDIR)$includedir
+LIBDIR = \$(DESTDIR)$libdir
+BINDIR = \$(DESTDIR)$bindir
+DATADIR= \$(DESTDIR)$datadir
+MANDIR = \$(DESTDIR)$mandir
+ALLDIR = \$(DESTDIR)$miscdir
+DOCDIR  = \$(ALLDIR)/doc
+EMACSDIR= \$(ALLDIR)/emacs
+EXDIR   = \$(ALLDIR)/examples
+MISCDIR = \$(ALLDIR)/misc
 
 INSTALL = $cfg/install
 INSTALL_PROGRAM = \$(INSTALL)
@@ -205,12 +220,12 @@ gp: gp-$dft ../gp$suffix$exe_suff $libdft
 
 all: $exec lib-sta
 
-lib-sta: libpari.a
-lib-dyn: libpari.$somake
+lib-sta: \$(LIBPARI_STA)
+lib-dyn: \$(LIBPARI_DYN)
 
-libpari.a: \$(OBJS)
+\$(LIBPARI_STA): \$(OBJS)
 	-\$(RM) \$@
-	ar r \$@ \$(OBJS)
+	\$(AR) r \$@ \$(OBJS)
 EOT
 if test -n "$ranlib"; then
 cat >> $file << EOT
@@ -241,14 +256,14 @@ dotest-graphic::
 	@$doexec -g
 
 cleanobj: cleantest
-	-\$(RM) *.o *.s pariinl.h libpari.* $exec
+	-\$(RM) *\$(_O) *.s pariinl.h \$(LIBPARI_STA) libpari.* $exec
 
 clean: cleanobj
 
 .headers: $HEADERS
 	@touch \$@
 
-install: install-lib-$dft install-include install-bin install-man install-misc install-data install-doc
+install: install-lib-$dft install-include install-bin install-man install-misc install-data install-doc install-examples
 
 install-include:
 	-mkdir -p \$(INCLUDEDIR)
@@ -284,48 +299,93 @@ install-man::
 	-\$(RM) \$(MANDIR)/pari.1
 	-\$(LN) gp.1 \$(MANDIR)/pari.1
 
-install-misc: $install_emacs_files
+install-misc: $install_emacs_files install-top
+	-mkdir -p \$(MISCDIR) \$(BINDIR)
 	\$(INSTALL_PROGRAM) $misc/tex2mail \$(BINDIR)
+	\$(INSTALL_DATA) $misc/tex2mail.1 \$(MANDIR)
+	\$(INSTALL_DATA) $misc/README    \$(MISCDIR)
+	\$(INSTALL_DATA) $misc/color.dft \$(MISCDIR)
+	\$(INSTALL_DATA) $misc/gpalias   \$(MISCDIR)
+	\$(INSTALL_DATA) $misc/gpflog    \$(MISCDIR)
+	\$(INSTALL_DATA) $misc/gprc.dft  \$(MISCDIR)
+	\$(INSTALL_DATA) $misc/new.dic   \$(MISCDIR)
+	\$(INSTALL_DATA) $misc/pari.xpm  \$(MISCDIR)
+	\$(INSTALL_DATA) $misc/xgp       \$(MISCDIR)
 
-install-doc:
-	-mkdir -p \$(MISCDIR)
-	-mkdir -p \$(BINDIR)
+install-top::
+	-mkdir -p \$(ALLDIR)
+	\$(INSTALL_DATA) $TOP/AUTHORS      \$(ALLDIR)
+	\$(INSTALL_DATA) $TOP/Announce.2.1 \$(ALLDIR)
+	\$(INSTALL_DATA) $TOP/CHANGES      \$(ALLDIR)
+	\$(INSTALL_DATA) $TOP/COMPAT       \$(ALLDIR)
+	\$(INSTALL_DATA) $TOP/COPYING      \$(ALLDIR)
+	\$(INSTALL_DATA) $TOP/CVS.txt      \$(ALLDIR)
+	\$(INSTALL_DATA) $TOP/MACHINES     \$(ALLDIR)
+	\$(INSTALL_DATA) $TOP/NEW          \$(ALLDIR)
+	\$(INSTALL_DATA) $TOP/README       \$(ALLDIR)
+	\$(INSTALL_DATA) $TOP/TODO         \$(ALLDIR)
+
+install-doc::
+	-mkdir -p \$(ALLDIR) \$(BINDIR) \$(DOCDIR)
 	-cd $doc; \$(MAKE) all
 	-\$(INSTALL_PROGRAM) $doc/gphelp    \$(BINDIR)
-	-\$(INSTALL_DATA) $doc/translations \$(MISCDIR)
-	-\$(INSTALL_DATA) $doc/paricfg.tex  \$(MISCDIR)
-	-\$(INSTALL_DATA) $doc/parimacro.tex \$(MISCDIR)
-	-\$(INSTALL_DATA) $doc/usersch1.tex \$(MISCDIR)
-	-\$(INSTALL_DATA) $doc/usersch2.tex \$(MISCDIR)
-	-\$(INSTALL_DATA) $doc/usersch3.tex \$(MISCDIR)
-	-\$(INSTALL_DATA) $doc/usersch4.tex \$(MISCDIR)
-	-\$(INSTALL_DATA) $doc/usersch5.tex \$(MISCDIR)
-	-\$(INSTALL_DATA) $doc/users.dvi    \$(MISCDIR)
-	-\$(INSTALL_DATA) $doc/tutorial.dvi \$(MISCDIR)
-	-\$(INSTALL_DATA) $doc/refcard.dvi  \$(MISCDIR)
-	-\$(INSTALL_DATA) $doc/refcard.ps   \$(MISCDIR)
+	-\$(INSTALL_DATA) $doc/Makefile     \$(DOCDIR)
+	-\$(INSTALL_DATA) $doc/translations \$(DOCDIR)
+	-\$(INSTALL_DATA) $doc/appa.tex     \$(DOCDIR)
+	-\$(INSTALL_DATA) $doc/appb.tex     \$(DOCDIR)
+	-\$(INSTALL_DATA) $doc/appc.tex     \$(DOCDIR)
+	-\$(INSTALL_DATA) $doc/paricfg.tex.in \$(DOCDIR)
+	-\$(INSTALL_DATA) $doc/parimacro.tex \$(DOCDIR)
+	-\$(INSTALL_DATA) $doc/pdfmacs.tex  \$(DOCDIR)
+	-\$(INSTALL_DATA) $doc/refcard.tex  \$(DOCDIR)
+	-\$(INSTALL_DATA) $doc/tutorial.tex \$(DOCDIR)
+	-\$(INSTALL_DATA) $doc/users.tex    \$(DOCDIR)
+	-\$(INSTALL_DATA) $doc/usersch1.tex \$(DOCDIR)
+	-\$(INSTALL_DATA) $doc/usersch2.tex \$(DOCDIR)
+	-\$(INSTALL_DATA) $doc/usersch3.tex \$(DOCDIR)
+	-\$(INSTALL_DATA) $doc/usersch4.tex \$(DOCDIR)
+	-\$(INSTALL_DATA) $doc/usersch5.tex \$(DOCDIR)
+	-\$(INSTALL_DATA) $doc/users.dvi    \$(DOCDIR)
+	-\$(INSTALL_DATA) $doc/tutorial.dvi \$(DOCDIR)
+	-\$(INSTALL_DATA) $doc/refcard.dvi  \$(DOCDIR)
+	-\$(INSTALL_DATA) $doc/refcard.ps   \$(DOCDIR)
+
+install-examples:
+	-mkdir -p \$(EXDIR)
+	-\$(INSTALL_DATA) $ex/EXPLAIN     \$(EXDIR)
+	-\$(INSTALL_DATA) $ex/Inputrc     \$(EXDIR)
+	-\$(INSTALL_DATA) $ex/Makefile    \$(EXDIR)
+	-\$(INSTALL_DATA) $ex/bench.gp    \$(EXDIR)
+	-\$(INSTALL_DATA) $ex/cl.gp       \$(EXDIR)
+	-\$(INSTALL_DATA) $ex/classno.gp  \$(EXDIR)
+	-\$(INSTALL_DATA) $ex/contfrac.gp \$(EXDIR)
+	-\$(INSTALL_DATA) $ex/lucas.gp    \$(EXDIR)
+	-\$(INSTALL_DATA) $ex/matexp.c    \$(EXDIR)
+	-\$(INSTALL_DATA) $ex/rho.gp      \$(EXDIR)
+	-\$(INSTALL_DATA) $ex/squfof.gp   \$(EXDIR)
+	-\$(INSTALL_DATA) $ex/taylor.gp   \$(EXDIR)
 
 install-data:
 	-mkdir -p \$(DATADIR)
 	@-for f in $data/*; do \$(INSTALL_DATA)  \$\$f \$(DATADIR); done 2>/dev/null
 
-install-lib-sta: libpari.a
+install-lib-sta: \$(LIBPARI_STA)
 	-mkdir -p \$(LIBDIR)
-	-\$(RM) \$(LIBDIR)/libpari.a
-	\$(INSTALL_DATA) libpari.a \$(LIBDIR)/libpari.a.$version
-	-\$(LN) libpari.a.$version \$(LIBDIR)/libpari.a
+	-\$(RM) \$(LIBDIR)/\$(LIBPARI_STA)
+	\$(INSTALL_DATA) \$(LIBPARI_STA) \$(LIBDIR)/\$(LIBPARI_STA).$version
+	-\$(LN) \$(LIBPARI_STA).$version \$(LIBDIR)/\$(LIBPARI_STA)
 
-install-lib-dyn: libpari.$somake
+install-lib-dyn: \$(LIBPARI_DYN)
 	-mkdir -p \$(LIBDIR)
-	-\$(RM) \$(LIBDIR)/libpari.$sodest
-	\$(INSTALL_DATA) libpari.$sodest \$(LIBDIR)/libpari.$sodest
+	-\$(RM) \$(LIBDIR)/\$(LIBPARI_DYN)
+	\$(INSTALL_DATA) \$(LIBPARI_DYN) \$(LIBDIR)/\$(LIBPARI_DYN)
 EOT
-if test "$somake" != "$sodest"; then
+if test "$soname" != "$sodest"; then
   cat >> $file << EOT
-	-\$(RM) \$(LIBDIR)/libpari.$somake
-	-\$(LN) libpari.$sodest \$(LIBDIR)/libpari.$somake
-	-\$(RM) \$(LIBDIR)/libpari.$DLSUFFIX
-	-\$(LN) libpari.$sodest \$(LIBDIR)/libpari.$DLSUFFIX
+	-\$(RM) \$(LIBDIR)/\$(LIBPARI_SONAME)
+	-\$(RM) \$(LIBDIR)/\$(LIBPARI_SO)
+	-\$(LN) \$(LIBPARI_DYN) \$(LIBDIR)/\$(LIBPARI_SONAME)
+	-\$(LN) \$(LIBPARI_DYN) \$(LIBDIR)/\$(LIBPARI_SO)
 
 EOT
 fi
@@ -333,34 +393,32 @@ fi
 if test -z "$DLLD"; then
   cat >> $file << EOT
 
-libpari.$somake::
+\$(LIBPARI_DYN)::
 	@echo "Configure could not find a way to build a shared library on this machine."
 
 EOT
 else
   if test -z "$DYNLIBS"; then
     cat >> $file << EOT
-gp-dyn: \$(OBJSGP) libpari.$somake \$(GNUPLOT_OBJS)
+gp-dyn: \$(OBJSGP) \$(LIBPARI_DYN) \$(GNUPLOT_OBJS)
 	\$(RM) \$@
 	\$(LD) -o \$@ \$(LDFLAGS) \$(OBJSGP) \$(GNUPLOT_OBJS) \$(RUNPTH) \$(TOPLDDYN) \$(LDDYN) \$(PLOTLIBS) \$(LIBS)
 
-libpari.$somake: \$(OBJS)
-	-\$(RM) libpari.$somake
+\$(LIBPARI_DYN): \$(OBJS)
+	-\$(RM) \$(LIBPARI_DYN)
 	\$(DLLD) -o \$@ \$(DLLDFLAGS) \$(OBJS) \$(EXTRADLLDFLAGS)
 EOT
-# CYGWIN32 FIXME: somake & sodest make no difference...
-    if test "$somake" != "$sodest"; then
+    if test "$soname" != "$sodest"; then
       cat >> $file << EOT
-	-\$(RM) libpari.$sodest
-	-\$(MV) libpari.$somake libpari.$sodest
-	-\$(LN) libpari.$sodest libpari.$somake
-	-\$(RM) libpari.$DLSUFFIX
-	-\$(LN) libpari.$sodest libpari.$DLSUFFIX
+	-\$(RM) \$(LIBPARI_SONAME)
+	-\$(RM) \$(LIBPARI_SO)
+	-\$(LN) \$(LIBPARI_DYN) \$(LIBPARI_SONAME)
+	-\$(LN) \$(LIBPARI_DYN) \$(LIBPARI_SO)
 EOT
     fi
   else
     cat >> $file << EOT
-gp-dyn: \$(OBJSDGP) libpari.$somake
+gp-dyn: \$(OBJSDGP) \$(LIBPARI_DYN)
 	\$(RM) \$@
 	\$(LD) -o \$@ \$(LDFLAGS) \$(OBJSDGP) \$(RUNPTH) \$(TOPLDDYN) \$(LDDYN) \$(PLOTLIBS) \$(LIBS) \$(DYNLIBS)
 EOT
@@ -370,7 +428,7 @@ fi
 if test -n "$GNUPLOT_OBJS"; then
 cat >> $file << EOT
 \$(GNUPLOT_OBJS):
-	ar x $libgnuplot \$(GNUPLOT_OBJS)
+	\$(AR) x $libgnuplot \$(GNUPLOT_OBJS)
 
 EOT
 fi
@@ -382,12 +440,12 @@ $pari_elc: $emx/pari.el
 	-cd $emx; $emacs -batch -l compile
 
 $install_emacs_files: $pari_elc
-	-mkdir -p \$(MISCDIR)
-	-\$(INSTALL_DATA)   $pari_elc           \$(MISCDIR)
-	\$(INSTALL_DATA)    $emx/pari.el        \$(MISCDIR)
-	\$(INSTALL_DATA)    $emx/pariemacs.txt  \$(MISCDIR)
-	\$(INSTALL_DATA)    $emx/with-syntax.el     \$(MISCDIR)
-	\$(INSTALL_DATA)    $emx/pari-translator.el \$(MISCDIR)
+	-mkdir -p \$(EMACSDIR)
+	-\$(INSTALL_DATA)   $pari_elc           \$(EMACSDIR)
+	\$(INSTALL_DATA)    $emx/pari.el        \$(EMACSDIR)
+	\$(INSTALL_DATA)    $emx/pariemacs.txt  \$(EMACSDIR)
+	\$(INSTALL_DATA)    $emx/with-syntax.el     \$(EMACSDIR)
+	\$(INSTALL_DATA)    $emx/pari-translator.el \$(EMACSDIR)
 EOT
 fi
 
@@ -422,17 +480,17 @@ for dir in basemath modules language gp graph gpdyn graphdyn; do
   plot-dyn)
     source="$src/graph/\$(PLOTFILE)"
     cflags="\$(DYNFLAGS) \$(PLOTCFLAGS)"
-    depend="$src/graph/rect.h libpari.dll libpari_dll.h libpari_globals.h libpari.dll"
+    depend="$src/graph/rect.h \$(LIBPARI).dll libpari_dll.h libpari_globals.h \$(LIBPARI).dll"
     ;;
   gp-dyn|gp_rl-dyn)
     source=$src\/`echo $dir | sed -e "s/dyn//"`\/`echo $f | cut -f1 -d-`.c
     cflags="\$(DYNFLAGS) -I$src/language \$(RLINCLUDE)"
-    depend="$src/language/anal.h $src/gp/gp.h ./paricfg.h libpari_dll.h libpari_globals.h libpari.dll"
+    depend="$src/language/anal.h $src/gp/gp.h ./paricfg.h libpari_dll.h libpari_globals.h \$(LIBPARI).dll"
     ;;
   gp_init-dyn|plotport-dyn)
     source=$src\/`echo $dir | sed -e "s/dyn//"`\/`echo $f | cut -f1 -d-`.c
     cflags="\$(DYNFLAGS) -I$src/graph"
-    depend="$src/graph/rect.h libpari_dll.h libpari_globals.h libpari.dll"
+    depend="$src/graph/rect.h libpari_dll.h libpari_globals.h \$(LIBPARI).dll"
     ;;
   init|es|sumiter)
     depend="$src/language/anal.h"
@@ -446,8 +504,8 @@ for dir in basemath modules language gp graph gpdyn graphdyn; do
   esac
 
 HUGELINE="$HUGELINE
-$f.o: .headers $depend $source
-	\$(CC) -c \$(CFLAGS) \$(CPPFLAGS) $cflags -o $f.o $source"
+$f\$(_O): .headers $depend $source
+	\$(CC) -c \$(CFLAGS) \$(CPPFLAGS) $cflags -o $f\$(_O) $source"
   done
 done
 #to avoid execing too many "cat".
