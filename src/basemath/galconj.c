@@ -220,6 +220,7 @@ initborne(GEN T, GEN den, struct galois_borne *gb, long ppp)
   for (i = 2; i < lgef(T); i++)
     if (lg(T[i]) > prec)
       prec = lg(T[i]);
+  prec++;
   L = roots(T, prec);
   n = lg(L) - 1;
   for (i = 1; i <= n; i++)
@@ -1450,6 +1451,7 @@ permtopol(GEN p, GEN L, GEN M, GEN den, GEN mod, long x)
 {
   long n = lg(L),i,k,av;
   GEN z = cgetg(n+1,t_POL),p1,p2,mod2;
+  if (lg(p) != n) err(talker,"incorrect permutation in permtopol");
   av=avma;
   mod2=gclone(shifti(mod,-1)); /*clone*/
   avma=av;
