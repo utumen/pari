@@ -43,6 +43,8 @@ Done for version 2.1.1 (released ??/??/????):
     9- addrfrac: could return a t_RFRAC whose denominator wasn't a t_POL[F12]
    10- bnfcertify (zimmertbound): off by two error when reading bound   [F13]
 BA 11- pbs in Fp_factor_irred (factoring over Fq a pol. defined over Fp)[F25]
+   12- typo in quadhilbertimag (SEGV for very large discriminants)      [F28]
+
 
 
   Changed
