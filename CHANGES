@@ -33,6 +33,7 @@ YU = Yoshiaki Uchikawa
 Done for version 2.1.5 (released ??/??/2002):
   Fixed
     1- typos + precision problems in elltors (wrong results!)     [2.2.3 F30]
+GN  2- compilation fails on sparc + Sun cc (kernel2 missing)
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.4 (released 22/06/2002):
