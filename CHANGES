@@ -52,6 +52,7 @@ MD 14- oo loop in ellap [uninitialized array length in apell1]          [F31]
 BA 16- Vec(VECSMALL) --> incorrect object                         [2.2.0 F16]
 BA 17- Pol(cotan(x)) -> SEGV                                      [2.2.0 F19]
 BA 18- intformal(1/2/t^2) --> apparent oo loop                          [F35]
+BA 19- pari format %Z (pariputsf) treated incorrectly on 64bit machines [F58]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.1 (released 30/04/2001):
