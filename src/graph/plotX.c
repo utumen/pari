@@ -135,7 +135,7 @@ rectdraw0(long *w, long *x, long *y, long lw, long do_free)
   long *numpoints[MAX_COLORS],*numtexts[MAX_COLORS];
   long *xtexts[MAX_COLORS],*ytexts[MAX_COLORS];
   long rcolcnt[MAX_COLORS][ROt_MAX];
-  long col,i,j,x0,y0,a,b,oldwidth,oldheight;
+  long col,i,j,x0,y0,oldwidth,oldheight;
   long rcnt[ROt_MAX+1], hjust, vjust, hgap, vgap, hgapsize, vgapsize;
   char **texts[MAX_COLORS];
   PariRect *e;
@@ -307,10 +307,10 @@ rectdraw0(long *w, long *x, long *y, long lw, long do_free)
 		seg[col][c[ROt_LN]].y2 = DTOL((RoLNy2(p1)+y0)*ys);
 		c[ROt_LN]++;break;
 	      case ROt_BX:
-		a=rec[col][c[ROt_BX]].x = DTOL((RoBXx1(p1)+x0)*xs);
-		b=rec[col][c[ROt_BX]].y = DTOL((RoBXy1(p1)+y0)*ys);
-		rec[col][c[ROt_BX]].width = DTOL((RoBXx2(p1)+x0-a)*xs);
-		rec[col][c[ROt_BX]].height = DTOL((RoBXy2(p1)+y0-b)*ys);
+		rec[col][c[ROt_BX]].x = DTOL((RoBXx1(p1)+x0)*xs);
+		rec[col][c[ROt_BX]].y = DTOL((RoBXy1(p1)+y0)*ys);
+		rec[col][c[ROt_BX]].width = DTOL((RoBXx2(p1)-RoBXx1(p1))*xs);
+		rec[col][c[ROt_BX]].height = DTOL((RoBXy2(p1)-RoBXy1(p1))*ys);
 		c[ROt_BX]++;break;
 	      case ROt_MP:
 		ptx = RoMPxs(p1); pty = RoMPys(p1);

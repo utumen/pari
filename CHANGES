@@ -35,6 +35,9 @@ Done for version 2.1.6 (released ??/06/2003):
 BA  1- src/kernel/sparcv8/MakeVar.SH missing from MANIFEST (hence from tarball)
     2- stack corruption in matsnf() [ when GC occurs ]             [2.2.6 F61]
     3- incorrect result in gaffsg(s < 0, t_PADIC)                  [2.2.3 F76]
+BA  4- [hi-res plot: X-Windows] rescaling bug                      [2.2.7 F19]
+BA  5- [ix86 + gcc]: fix "invalid preprocessing token" Warning     [2.2.6 F64]
+    
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.5 (released 04/04/2003):
