@@ -47,7 +47,7 @@ BA 11- pbs in Fp_factor_irred (factoring over Fq a pol. defined over Fp)[F25]
 BA 13- isprime(n < 2, 2 or 3) gave wrong result                         [F31]
 BA 14- nfgaloisconj(polcyclo(11)+1)--> oo loop                          [F35]
        nfgaloisconj(polcyclo(40))-->incorrect result
-
+IS 15- typo in squfof tuning on 64bit machines                          [F36]
 
   Changed
     1- DOS distribution archives (GPM removed)                          [C1]
