@@ -475,6 +475,9 @@ $install_emacs_files: $pari_elc
 EOT
 fi
 
+if test -s $src_dir/kernel/$ASMARCH/Makefile.SH; then
+  . $src_dir/kernel/$ASMARCH/Makefile.SH
+fi
 HUGELINE=
 for dir in basemath modules language gp graph gpdyn graphdyn; do
   eval list='$'$dir
