@@ -32,14 +32,15 @@ YU = Yoshiaki Uchikawa
 
 Done for version 2.1.5 (released ??/??/2002):
 [unless mentionned otherwise, last column crossreferences current
-development release 2.2.4]
+development release 2.2.5]
   Fixed
-    1- typos + precision problems in elltors (wrong results!)     [2.2.3 F30]
+    1- typos + precision problems in elltors (wrong results!)      [2.2.3 F30]
 GN  2- compilation fails on sparc + Sun cc (kernel2 missing)
-    3- memory leak when assigning to multidimensional arrays (x[i][j]=1) [F46]
-    4- typos in hilbert()                                                [F49]
-    5- (rare) wrong result in ellap()                                    [F64]
-BA  6- sigma(n,-1) output a wrong result.                          [2.2.5 F14]
+    3- memory leak when assigning to multidimensional arrays       [2.2.4 F46]
+    4- typos in hilbert()                                          [2.2.4 F49]
+    5- (rare) wrong result in ellap()                              [2.2.4 F64]
+BA  6- sigma(n,-1) output a wrong result.                                 F14
+    7- matker(x, 1): GC error for large matrices                          F17
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.4 (released 22/06/2002):
