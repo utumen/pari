@@ -41,7 +41,7 @@ cat >> $file << EOT
 # define PARIINFO "${pretty}${debuginfo}"
 #endif
 
-#define PARI_BYTE_ORDER    ${endian}
+#define PARI_DOUBLE_FORMAT ${doubleformat}
 EOT
 
 case $asmarch in
@@ -49,6 +49,10 @@ case $asmarch in
   hppa) echo '#define __HPPA__' >> $file;;
   m68k) echo '#define __M68K__' >> $file;;
 esac
+
+if test -n "$ASMINLINE"; then
+  echo '#define ASMINLINE' >> $file
+fi
 
 if test -n "$gzip"; then
   cat >> $file << EOT
@@ -77,6 +81,9 @@ if test -n "$readline"; then
 EOT
   if test -n "$rl_appendchar"; then
     echo '#define HAS_COMPLETION_APPEND_CHAR' >> $file
+  fi
+  if test -n "$rl_genericbind"; then
+    echo '#define HAS_RL_GENERIC_BIND' >> $file
   fi
   if test -n "$rl_refresh_line_oldproto"; then
     echo '#define OLD_RL_REFRESH_LINE' >> $file
@@ -143,6 +150,10 @@ esac
 
 case $has_getrlimit in
 yes) echo '#define STACK_CHECK' >> $file;;
+esac
+
+case $has_vsnprintf in
+yes) echo '#define HAS_VSNPRINTF' >> $file;;
 esac
 
 case $has_TIOCGWINSZ in
