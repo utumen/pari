@@ -37,6 +37,7 @@ development release 2.2.2]
     1- qfbred(Qfb(4, 17, 18)) --> SIGFPE                                [F1]
     2- broken compilation in arith.c when CC != gcc                     [F2]
     3- nfhilbert (local case pr | 2) wantedPOLMOD argument without check[F3]
+    4- precision loss in polroots (non positive argument in mplog)
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.2 (released 15/10/2001):
