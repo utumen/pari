@@ -45,6 +45,9 @@ Done for version 2.1.1 (released ??/??/????):
 BA 11- pbs in Fp_factor_irred (factoring over Fq a pol. defined over Fp)[F25]
    12- typo in quadhilbertimag (SEGV for very large discriminants)      [F28]
 BA 13- isprime(n < 2, 2 or 3) gave wrong result                         [F31]
+BA 14- nfgaloisconj(polcyclo(11)+1)--> oo loop                          [C16]
+       nfgaloisconj(polcyclo(40))-->incorrect result
+
 
   Changed
     1- DOS distribution archives (GPM removed)                          [C1]
