@@ -33,6 +33,10 @@ language=`ls $src_dir/language/*.c | sed 's,.*/\(.*\)\.c,\1,'`
 basemath=`ls $src_dir/basemath/*.c | sed 's,.*/\(.*\)\.c,\1,'`
 modules=`ls $src_dir/modules/*.c   | sed 's,.*/\(.*\)\.c,\1,'`
 
+if test -s $src_dir/kernel/$ASMARCH/MakeVar.SH; then
+  . $src_dir/kernel/$ASMARCH/MakeVar.SH
+fi
+
 if test m68k = "$ASMARCH"; then hlist=pari68k; else hlist=pariport; fi
 hlist="pari paritype paricast paricom parierr parigen paristio parisys $hlist"
 
@@ -471,9 +475,6 @@ $install_emacs_files: $pari_elc
 EOT
 fi
 
-if test -s $src_dir/kernel/$ASMARCH/Makefile.SH; then
-  . $src_dir/kernel/$ASMARCH/Makefile.SH
-fi
 HUGELINE=
 for dir in basemath modules language gp graph gpdyn graphdyn; do
   eval list='$'$dir
