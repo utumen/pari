@@ -2922,7 +2922,7 @@ INCREASEGEN:
 
   /* random relations */
   if (cglob == KCCO) /* enough relations, initialize nevertheless */
-    ((void(*)(long))random_relation)(-1);
+    random_relation(-1,0,0,0,0,0,NULL,NULL,NULL,NULL,NULL,NULL,NULL);
   else
   {
     GEN maarch;
