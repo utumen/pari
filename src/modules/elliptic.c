@@ -1475,6 +1475,14 @@ apell1(GEN e, GEN p)
     if (!fh) goto FOUND;
 
     p1 = gcopy(fh);
+    if (s < 3)
+    { /* we're nearly done: naive method */
+      for (i=1;; i++)
+      {
+        p1 = addsell(cp4,p1,f,p); /* h.f + i.F */
+        if (!p1) { h = addii(h, mulsi(i,bcon)); goto FOUND; }
+      }
+    }
     pts = new_chunk(nb+1);
     j = lgefint(p);
     for (i=1; i<=nb; i++)
