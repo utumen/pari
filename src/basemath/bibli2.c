@@ -986,7 +986,7 @@ GEN
 permute(long n, GEN x)
 {
   long av=avma,i,a,r;
-  GEN v,w,y;
+  GEN v,w;
 
   if (n < 1) err(talker,"n too small (%ld) in numtoperm",n);
   if (typ(x) != t_INT) err(arither1); 
