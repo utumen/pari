@@ -1822,17 +1822,65 @@ escape(char *tch)
 #  include <pwd.h>
 #endif
 
-static int
-get_preproc_value(char *s)
+#define err_gprc(s,t,u) { fprintferr("\n"); err(talker2,s,t,u); }
+
+static ulong
+read_uint(char **s)
 {
-  if (!strncmp(s,"EMACS",5)) return under_emacs || under_texmacs;
-  if (!strncmp(s,"READL",5))
+  long v = atol(*s);
+  if (!isdigit((int)**s)) err_gprc("not an integer", *s, *s);
+  while (isdigit((int)**s)) (*s)++;
+  return v;
+}
+static ulong
+read_dot_uint(char **s)
+{
+  if (**s != '.') return 0;
+  (*s)++; return read_uint(s);
+}
+/* read a.b.c */
+static long
+read_version(char **s)
+{
+  long a, b, c;
+  a = read_uint(s);
+  b = read_dot_uint(s);
+  c = read_dot_uint(s);
+  return PARI_VERSION(a,b,c);
+}
+
+static int
+get_preproc_value(char **s)
+{
+  if (!strncmp(*s,"EMACS",5)) 
   {
+    *s += 5;
+    return under_emacs || under_texmacs;
+  }
+  if (!strncmp(*s,"READL",5))
+  {
+    *s += 5;
 #ifdef READLINE
     return 1;
 #else
     return 0;
 #endif
+  }
+  if (!strncmp(*s,"VERSION",7))
+  {
+    int less = 0, orequal = 0;
+    long d;
+    *s += 7;
+    switch(**s)
+    {
+      case '<': (*s)++; less = 1; break;
+      case '>': (*s)++; less = 0; break;
+      default: return -1;
+    }
+    if (**s == '=') { (*s)++; orequal = 1; }
+    d = PARI_VERSION_CODE - read_version(s);
+    if (!d) return orequal;
+    return less? (d < 0): (d > 0);
   }
   return -1;
 }
@@ -2007,8 +2055,6 @@ get_line_from_file(FILE *file, Buffer *b, char *prompt)
   return 1;
 }
 
-#define err_gprc(s,t,u) { fprintferr("\n"); err(talker2,s,t,u); }
-
 static char **
 gp_initrc()
 {
@@ -2041,11 +2087,10 @@ gp_initrc()
         s1 += 2;
         if (!strncmp(s1,"not",3)) { NOT = !NOT; s1 += 3; }
         if (*s1 == '!')           { NOT = !NOT; s1++; }
-        z = get_preproc_value(s1);
+        z = get_preproc_value(&s1);
 	if (z < 0) err_gprc("unknown preprocessor variable",s1,b->buf);
 	if (NOT) z = !z;
         if (!z) continue;
-        s1 += 5;
       }
       if (!strncmp(s1,"read",4))
       { /* read file */
