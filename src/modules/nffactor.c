@@ -831,7 +831,7 @@ T2_matrix_pow(GEN nf, GEN pre, GEN p, GEN C, long *kmax, long prec)
 static GEN
 nfsqff(GEN nf,GEN pol, long fl)
 {
-  long d=lgef(pol),i,k,m,n,av=avma,tetpil,newprec,prec,nbf=BIGINT,anbf,ct=3;
+  long d=lgef(pol),i,k,m,n,av=avma,tetpil,newprec,prec,nbf=BIGINT,anbf,ct=5;
   GEN p1,pr,p2,rep,k2,C,h,dk,dki,p,prh,p3,T2,polbase,fact,pk,ap,apr;
   GEN polmod,polred,hinv,lt,minp,den,maxp=shifti(gun,32),run,aprh;
 
