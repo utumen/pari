@@ -44,6 +44,7 @@ BA  6- sigma(n,-1) output a wrong result.                                 F14
     8- polredabs(pol, 1): wrong result if pol not monic
 BA  9- conjvec([[],[],[]]) --> SEGV                                [2.2.4 F16]
 BA 10- [GP internals:] trap() had an invalid prototype [DI,DI]     [2.2.4 F58]
+BA 11- ideallistarch(nfinit(x),[1,1],0) --> SEGV  [bad input]      [2.2.4 F26] 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.4 (released 22/06/2002):
