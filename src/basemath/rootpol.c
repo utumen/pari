@@ -619,9 +619,12 @@ lower_bound(GEN p, long *k, double eps)
 static GEN
 max_modulus(GEN p, double tau)
 {
-  GEN q,aux,gunr;
-  long i,j,k,valuat,n=lgef(p)-3,nn,ltop=avma,bitprec,imax,e;
-  double r=0.,rho,tau2,eps;
+  GEN q,r,aux,gunr;
+  long i,j,k,valuat,n=lgef(p)-3,nn,av,ltop=avma,bitprec,M,e;
+  double rho,tau2,eps;
+
+  r = cgeti(BIGDEFAULTPREC);
+  av = avma;
 
   if (tau>3.0) tau=3.0; /* fix PZ 7.2.98: ensures eps is positive */
   eps=1/log(4./tau); tau2=tau/6.;
@@ -630,28 +633,21 @@ max_modulus(GEN p, double tau)
   aux=gdiv(gunr,(GEN) p[2+n]);
   q=gmul(aux,p); q[2+n]=lcopy(gunr);
   k=nn=n;
-  e=findpower(q); homothetie2n(q,e); r=-(double) e;
+  e=findpower(q); homothetie2n(q,e);
+  affsi(e,r);
   q=mygprec(q,bitprec+(n<<1));
   pol_to_gaussint(q,bitprec);
-  imax=(long) ((log(log(4.*n))+log(3./tau))/log(2.))+2;
+  M=(long) ((log(log(4.*n))+log(3./tau))/log(2.))+2;
   for (i=0,e=0;;)
   {
     rho=lower_bound(q,&k,eps);
     if (rho>exp2(-(double) e)) e = (long) -floor(log2(rho));
-    r -= e / exp2((double)i);
-    if (++i == imax) {
-      avma = ltop; 
-      if (fabs(r) * exp2(i) < 1) return realun(DEFAULTPREC); /* r = 0 */
-      return gpui(dbltor(2.),dbltor(r),DEFAULTPREC);
-    }
+    affii(shifti(addis(r,e), 1), r);
+    if (++i == M) break;
 
-    if (k<nn)
-      bitprec=(long) ((double) k* log2(1./tau2)+
-                      (double) (nn-k)*log2(1./eps)+
-                      3*log2((double) nn))+1;
-    else
-      bitprec=(long) ((double) nn* log2(1./tau2)+
-                      3.*log2((double) nn))+1;
+    bitprec=(long) ((double) k* log2(1./tau2)+
+                    (double) (nn-k)*log2(1./eps)+
+                    3*log2((double) nn))+1;
     homothetie_gauss(q,e,bitprec-(long)floor(mylog2((GEN) q[2+nn])+0.5));
     valuat=valuation(q);
     if (valuat>0)
@@ -660,10 +656,17 @@ max_modulus(GEN p, double tau)
       for (j=0; j<=nn; j++) q[2+j]=q[2+valuat+j];
     }
     set_karasquare_limit(gexpo(q));
-    q = gerepileupto(ltop, graeffe(q));
+    q = gerepileupto(av, graeffe(q));
     tau2=1.5*tau2; eps=1/log(1./tau2);
     e = findpower(q);
   }
+  if (!signe(r)) { avma = ltop; return realun(DEFAULTPREC); }
+  aux = cgetr(DEFAULTPREC);
+  affir(r,aux); r = aux; setexpo(r, expo(r) - M);
+  rho = rtodbl(r);
+  /* rho = sum e_i 2^-i */
+  avma = ltop;
+  return mpexp(dbltor(-rho * LOG2)); /* 2^-r */
 }
 
 /* return the k-th modulus (in ascending order) of p, rel. error tau*/
