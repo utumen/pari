@@ -1297,7 +1297,7 @@ nilord(GEN p, GEN fx, long mf, GEN gx, long flag)
       pia  = redelt(pia, pmr, pmf);
     }
     
-    oE = Ea; opa = pia;
+    oE = Ea; opa = eleval(fx, pia, alph);
 
     if (DEBUGLEVEL >= 5)
       fprintferr("  Fa = %ld and Ea = %ld \n", Fa, Ea);
