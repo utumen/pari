@@ -66,7 +66,7 @@ XR 23- rnfinit(nf, T) -> bug in multiplication if nf = Q          [2.2.0 F18]
    28- polredabs(degree 1 polynomial) --> x  [could be very slow]       [F36]
 IZ 29- CLK_TCK may reside in time.h                                     [F41]
    30- eigen: "missing eigenspace" [roundoff pb in ker()]         [2.2.0 F50]
-   31- better argument checking for galoisfixedfielder()                [F49]
+BA 31- better argument checking for galoisfixedfield()                  [F49]
    32- ?user_fun: do not include function text if help available from addhelp
        [always include it for ??user_fun]                               [C26]
    33- nfsubfields(nfinit(polcyclo(13))) --> error                [2.2.0 F27]
