@@ -989,16 +989,19 @@ permute(long n, GEN x)
   GEN v,w,y;
 
   if (n < 1) err(talker,"n too small (%ld) in numtoperm",n);
-  v=(GEN)gpmalloc((n+1)*sizeof(long)); v[1]=1;
-  for (r=2; r<=n; r++)
+  if (typ(x) != t_INT) err(arither1); 
+  v = cgetg(n+1, t_VEC);
+  v[1]=1; av = avma;
+  if (signe(x) <= 0) x = modii(x, mpfact(n));
+  for (r=2; r<=n; r++) 
   {
-    x=dvmdis(x,r,&w); a=itos(w);
-    for (i=r; i>=a+2; i--) v[i]=v[i-1];
+    x = dvmdis(x,r,&w); a = itos(w);
+    for (i=r; i>=a+2; i--) v[i] = v[i-1];
     v[i]=r;
   }
-  avma=av; y=cgetg(n+1,t_VEC);
-  for (i=1; i<=n; i++) y[i]=lstoi(v[i]);
-  free(v); return y;
+  avma = av;
+  for (i=1; i<=n; i++) v[i] = lstoi(v[i]);
+  return v;
 }
 
 GEN
