@@ -49,6 +49,7 @@ BA 14- nfgaloisconj(polcyclo(11)+1)--> oo loop                          [F35]
        nfgaloisconj(polcyclo(40))-->incorrect result
 IS 15- typo in squfof tuning on 64bit machines                          [F36]
    16- van Hoeij's algorithm (factor(Z[X])): wrong bound in LLL_cmbf    [F41]
+   17- rare SEGV in nfdisc                                              [F44]
 
   Changed
     1- DOS distribution archives (GPM removed)                          [C1]
