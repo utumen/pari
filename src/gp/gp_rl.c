@@ -79,11 +79,12 @@ static int did_init_matched = 0;
 #endif
 
 #ifdef HAS_RL_COMPLETION_MATCHES
-#  define COMPLETION_MATCHES ((CF)rl_completion_matches)
+#  define COMPLETION_MATCHES(a,b) (rl_completion_matches((a),(b)))
 #  define FILE_COMPLETION ((GF)rl_filename_completion_function)
 #  define USER_COMPLETION ((GF)rl_username_completion_function)
 #else
-#  define COMPLETION_MATCHES ((CF)completion_matches)
+#  define COMPLETION_MATCHES(a,b) \
+     (completion_matches((char*)(a),(CPFunction*)(b)))
 #  define FILE_COMPLETION ((GF)filename_completion_function)
 #  define USER_COMPLETION ((GF)username_completion_function)
 #endif
@@ -103,7 +104,7 @@ change_state(char *msg, int *opt, int count)
   }
   *opt = c;
   SAVE_PROMPT();
-  rl_message("%s: %s.", (long)msg, (long)(c? "on": "off"));
+  rl_message("%s: %s.", msg, c? "on": "off");
   c = rl_read_key();
   RESTORE_PROMPT();
   rl_clear_message();
@@ -583,7 +584,7 @@ rl_short_help(int count, int key)
   rl_point = 0; rl_end = 0; pari_outfile = rl_outstream;
   if (count < 0) flag |= h_LONG; /* long help */
   SAVE_PROMPT();
-  rl_message("",0,0);
+  rl_message("%s","");
   aide(rl_line_buffer + off, flag);
   RESTORE_PROMPT();
   rl_point = p; rl_end = e; pari_outfile = save;
@@ -625,10 +626,8 @@ init_readline()
   /* we always want the whole list of completions under emacs */
   if (under_emacs) rl_completion_query_items = 0x8fff;
 
-#define Bind(a,b,c) (((void(*)(int,Function*,Keymap)) rl_bind_key_in_map)\
-  ((a), (Function*)(b), (c)))
-#define Defun(a,b,c) (((void(*)(const char*,Function*,int)) rl_add_defun)\
-  ((a), (Function*)(b), (c)))
+#define Bind(a,b,c) (rl_bind_key_in_map((a), (Function*)(b), (c)))
+#define Defun(a,b,c) (rl_add_defun((char*)(a), (Function*)(b), (c)))
 
   Defun("short-help", rl_short_help, -1);
   Defun("long-help", rl_long_help, -1);
