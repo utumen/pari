@@ -14,7 +14,7 @@ ker=$src/kernel/sparcv8
 kernel1=$ker/level0_$asmarch.S
 kernel2=$ker/level0.S
 
-if test "$osname" = "nextstep" -o "$osname" = "linux"
+if test "$osname" = "nextstep"
 then
   level0=$src/kernel/none/asm0.h
 else
@@ -22,7 +22,7 @@ else
 fi
 level1=$src/kernel/none/level1.h
 
-if test "$osname" = "nextstep" -o "$osname" = "linux" -o "$do_cpp" = "yes"
+if test "$osname" = "nextstep" -o "$do_cpp" = "yes"
 then
 cat >> $file << EOT
 kernel1.s: $kernel1
