@@ -2863,20 +2863,22 @@ torsellnagelllutz(GEN e)
 
 /* Using Doud's algorithm */
 
-/* Input e and n, finds a bound for #Tor */
+/* finds a bound for #E_tor */
 static long
-torsbound(GEN e, long n)
+torsbound(GEN e)
 {
-  long av = avma, m, b, c, d, prime = 2;
+  long m, b, c, d, prime = 2;
+  ulong av = avma;
   byteptr p = diffptr;
   GEN D = (GEN)e[12];
-
+  long n = bit_accuracy(lgefint(D)) >> 3;
+  /* n = number of primes to try ~ 1 prime every 8 bits in D */
   b = c = m = 0; p++;
   while (m<n)
   {
     d = *p++; if (!d) err(primer1);
     prime += d;
-    if (ggval(D,stoi(prime)) == 0)
+    if (smodis(D, prime))
     {
       b = cgcd(b, prime+1 - itos(apell0(e,prime)));
       if (b==c) m++; else {c = b; m = 0;}
@@ -2895,8 +2897,8 @@ _round(GEN x, long *e)
   return y;
 }
 
-/* Input the curve, a point, and an integer n, returns a point of order n
-   on the curve, or NULL if q is not rational. */
+/* Input the curve, a point q of order n (approx.), returns q as a rational
+ * point on the curve, or NULL if q is not rational. */
 static GEN
 torspnt(GEN E, GEN q, long n)
 {
@@ -2933,6 +2935,8 @@ best_in_cycle(GEN e, GEN p, long k)
   return (gsigne(d_ellLHS(e,p)) < 0)? invell(e,p): p;
 }
 
+/* <p,q> = E_tors, possibly NULL (= oo), p,q independant unless NULL
+ * order p = k, order q = 2 unless NULL */
 static GEN
 tors(GEN e, long k, GEN p, GEN q, GEN v)
 {
@@ -2948,7 +2952,6 @@ tors(GEN e, long k, GEN p, GEN q, GEN v)
     p = best_in_cycle(e,p,k);
     if (v)
     {
-      v[1] = linv((GEN)v[1]);
       p = pointch(p,v);
       q = pointch(q,v);
     }
@@ -2963,10 +2966,7 @@ tors(GEN e, long k, GEN p, GEN q, GEN v)
     {
       p = best_in_cycle(e,p,k);
       if (v)
-      {
-        v[1] = linv((GEN)v[1]);
         p = pointch(p,v);
-      }
       r = cgetg(4,t_VEC);
       r[1] = lstoi(k); p1 = cgetg(2,t_VEC); p1[1] = r[1];
       r[2] = (long)p1; p1 = cgetg(2,t_VEC); p1[1] = lcopy(p);
@@ -2986,45 +2986,42 @@ tors(GEN e, long k, GEN p, GEN q, GEN v)
 GEN
 torselldoud(GEN e)
 {
-  long b,i,ord,av=avma,prec, k = 1;
+  long b, i, ord, prec, k = 1;
+  ulong av=avma;
   GEN v,w1,w22,w1j,w12,p,tor1,tor2;
 
-  checkbell(e);
   v = ellintegralmodel(e);
   if (v) e = coordch(e,v);
 
-  b = lgefint((GEN)e[12]) >> 1; /* b = size of sqrt(D) */
-  prec = precision((GEN)e[15]);
-  if (prec < b) err(talker, "precision too low in torselldoud");
-  b = max(b, DEFAULTPREC);
-  if (b < prec) { prec = b; e = gprec_w(e, b); }
-  b = torsbound(e,3);
-  if (b==1) { avma=av; return tors(e,1,NULL,NULL, v); }
-  w22 = gmul2n((GEN)e[16],-1);
+  b = DEFAULTPREC + ((lgefint((GEN)e[12])-2) >> 1); /* b >= size of sqrt(D) */
   w1 = (GEN)e[15];
+  prec = precision(w1);
+  if (prec < b) err(talker, "precision too low in torselldoud");
+  if (b < prec) { prec = b; e = gprec_w(e, b); w1 = (GEN)e[15]; }
+  b = torsbound(e);
+  if (b==1) { avma=av; return tors(e,1,NULL,NULL, v); }
+  if (v) v[1] = linv((GEN)v[1]);
+  w22 = gmul2n((GEN)e[16],-1);
   if (b % 4)
   {
+    p = NULL;
     for (i=10; i>1; i--)
     {
-      if (b%i==0)
+      if (b%i != 0) continue;
+      w1j = gdivgs(w1,i);
+      p = torspnt(e,pointell(e,w1j,prec),i);
+      if (!p && i%2==0)
       {
-	w1j = gdivgs(w1,i);
-	p = torspnt(e,pointell(e,w1j,prec),i);
-	if (i%2==0 && p==NULL)
-	{
-	  p = torspnt(e,pointell(e,gadd(w22,w1j),prec),i);
-	  if (p==NULL)
-	    p = torspnt(e,pointell(e,gadd(w22,gmul2n(w1j,1)),prec),i);
-	}
+        p = torspnt(e,pointell(e,gadd(w22,w1j),prec),i);
+        if (!p) p = torspnt(e,pointell(e,gadd(w22,gmul2n(w1j,1)),prec),i);
       }
-      else p = NULL;
-      if (p) {k = i; break; }
+      if (p) { k = i; break; }
     }
     return gerepileupto(av, tors(e,k,p,NULL, v));
   }
 
   ord = 0; tor1 = tor2 = NULL;
-  w12 = gmul2n((GEN)e[15],-1);
+  w12 = gmul2n(w1,-1);
   if ((p = torspnt(e,pointell(e,w12,prec),2)))
   {
     tor1 = p; ord++;
@@ -3035,48 +3032,49 @@ torselldoud(GEN e)
     tor2 = p; ord += 2;
   }
 
+  p = NULL;
   switch(ord)
   {
-    case 0:
+    case 0: /* no point of order 2 */
       for (i=9; i>1; i-=2)
       {
-        w1j=gdivgs((GEN)e[15],i);
-        p = (b%i==0)? torspnt(e,pointell(e,w1j,prec),i): NULL;
+        if (b%i!=0) continue;
+        w1j = gdivgs(w1,i);
+        p = torspnt(e,pointell(e,w1j,prec),i);
         if (p) { k = i; break; }
       }
       break;
 
-    case 1:
+    case 1: /* 1 point of order 2: w1 / 2 */
       for (i=12; i>2; i-=2)
       {
-        w1j=gdivgs((GEN)e[15],i);
-        if (b%i==0)
-        {
-          p = torspnt(e,pointell(e,w1j,prec),i);
-          if (i%4==0 && p==NULL)
-            p = torspnt(e,pointell(e,gadd(w22,w1j),prec),i);
-        }
-        else p = NULL;
+        if (b%i!=0) continue;
+        w1j = gdivgs(w1,i);
+        p = torspnt(e,pointell(e,w1j,prec),i);
+        if (!p && i%4==0)
+          p = torspnt(e,pointell(e,gadd(w22,w1j),prec),i);
         if (p) { k = i; break; }
       }
       if (!p) { p = tor1; k = 2; }
       break;
 
-    case 2:
+    case 2: /* 1 point of order 2: w2 / 2 or (w1+w2) / 2 */
       for (i=5; i>1; i-=2)
       {
-        w1j = gdivgs((GEN)e[15],i);
-        p = (b%i==0)? torspnt(e,pointell(e,gadd(w22,w1j),prec),i+i): NULL;
-        if (p) { k = i+i; break; }
+        if (b%i!=0) continue;
+        w1j = gdivgs(w1,i);
+        p = torspnt(e,pointell(e,gadd(w22,w1j),prec),i+i);
+        if (p) { k = 2*i; break; }
       }
       if (!p) { p = tor2; k = 2; }
       tor2 = NULL; break;
 
-    case 3:
+    case 3: /* 2 points of order 2: w1/2 and w2/2 */
       for (i=8; i>2; i-=2)
       {
-        w1j=gdivgs((GEN)e[15],i);
-        p = (b%(2*i)==0)? torspnt(e,pointell(e,w1j,prec),i): NULL;
+        if (b%(2*i)!=0) continue;
+        w1j = gdivgs(w1,i);
+        p = torspnt(e,pointell(e,w1j,prec),i);
         if (p) { k = i; break; }
       }
       if (!p) { p = tor1; k = 2; }
