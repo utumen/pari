@@ -1787,6 +1787,13 @@ appr_reduce(GEN s, GEN y, long N)
   return gadd(s, gmul(y,u));
 }
 
+static void
+check_listpr(GEN x)
+{
+  long l = lg(x), i;
+  for (i=1; i<l; i++) checkprimeid((GEN)x[i]);
+}
+
 /* Given a fractional ideal x (if fl=0) or a prime ideal factorization
  * with possibly zero or negative exponents (if fl=1), gives a b such that
  * v_p(b)=v_p(x) for all prime ideals p dividing x (or in the factorization)
@@ -1809,6 +1816,7 @@ idealappr0(GEN nf, GEN x, long fl)
   {
     if (typ(x)!=t_MAT || lg(x)!=3)
       err(talker,"not a prime ideal factorization in idealappr0");
+    check_listpr((GEN)x[1]);
     fact=x; list=(GEN)fact[1]; ep=(GEN)fact[2]; r=lg(list);
     if (r==1) return gscalcol_i(gun,N);
     for (i=1; i<r; i++)
