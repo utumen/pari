@@ -571,6 +571,9 @@ if test "$optimization" != profiling; then
          if (grep rl_completion_append_character $x > /dev/null 2>&1); then
            rl_appendchar=yes
          fi
+         if (grep rl_generic_bind $x > /dev/null 2>&1); then
+           rl_genericbind=yes
+         fi
          if (grep rl_save_prompt $x > /dev/null 2>&1); then
            rl_save_prompt=yes;
          else
@@ -606,6 +609,9 @@ if test "$optimization" != profiling; then
     fi
     if test -z "$rl_appendchar"; then
       echo ..."Library readline does not have completion_append_char"
+    fi
+    if test -z "$rl_genericbind"; then
+      echo ..."Library readline does not have rl_generic_bind"
     fi
     if test -z "$rl_save_prompt"; then
       echo ..."Library readline does not have rl_save_prompt"
@@ -751,8 +757,8 @@ if test -z "$CC"; then
     echo GNU compiler version $__gnuc__
   fi
   case "$osname" in
-    osf1|aix) __gnuc__=;; # Native compilers are faster
-    hpux)     __gnuc__=;; # versions older than 2.7 cannot build PIC code
+    aix)   __gnuc__=;; # Native compilers are faster
+    hpux)  __gnuc__=;; # versions older than 2.7 cannot build PIC code
                             # gp built with recent versions has bugs
     concentrix) case "$__gnuc__" in 2.[78].*);; *)
               __gnuc__=;; esac;;
@@ -810,14 +816,28 @@ if test "$CC" != "$gcc"; then __gnuc__=; fi
 if test -z "$__gnuc__"; then
   exe=$osname-$arch-gnu$$
   $CC $extraflag -o $exe gnu.c
-  if $exe; then __gnuc__=yes; fi
+  if $exe; then
+    __gnuc__=`$CC -v 2>&1 | sed -n 's/.*version //p'`
+    echo GNU compiler version $__gnuc__
+  fi
   rm -f $exe
 fi
 
+ASMINLINE=
 if test -n "$__gnuc__"; then
   __GNUC__="-D__GNUC__"
   warn="-Wall -Wno-implicit"
-  OPTFLAGS="-O3 -DGCC_INLINE $warn"
+  OPTFLAGS=-O3
+  ASMINLINE=yes
+  case "$asmarch" in
+    alpha)
+      case "$__gnuc__" in
+        2.95.3*|3.*) OPTFLAGS=-O;; # avoid optimizer bugs
+        *) ASMINLINE=;; # doesn't work with 2.95.2.
+      esac
+    ;;
+  esac
+  OPTFLAGS="$OPTFLAGS -DGCC_INLINE $warn"
   DBGFLAGS="-g $warn"
   # Some architectures need -fPIC for building dynamic lib
   case "$osname-$arch" in hpux-*) DLCFLAGS=-fPIC;; esac
@@ -825,25 +845,25 @@ if test -n "$__gnuc__"; then
   case "$osname-$arch" in
     linux-i?86|cygwin*) OPTFLAGS="$OPTFLAGS \
       -malign-loops=2 -malign-jumps=2 -malign-functions=2";;
-    os2-*)        CFLAGS=-Zmt;;
+    os2-*) cflags=-Zmt;;
+    *-sparcv8*) cflags=-mv8;;
   esac
   # omit-frame-pointer incompatible with -pg
   PRFFLAGS="-pg $OPTFLAGS"
   case "$optimization" in
     full) OPTFLAGS="$OPTFLAGS -fomit-frame-pointer";;
   esac
-  case "$osname-$asmarch" in *-sparcv8*) CFLAGS="$CFLAGS -mv8" ;; esac
 else
-  CFLAGS=
+  cflags=
   DBGFLAGS="-g"
   PRFFLAGS="-pg"
   case "$osname-$arch" in
     hpux-*) # -Aa is for ANSI C, +z for PIC code (for commercial HPUX compilers)
-                  OPTFLAGS=-O; CFLAGS=-Aa; DLCFLAGS=+z;;
+                  OPTFLAGS=-O; cflags=-Aa; DLCFLAGS=+z;;
     # best tuning option, even for PPC604:
-    aix-*)        OPTFLAGS=-O2; CFLAGS='-qlanglvl=ansi -qtune=601';;
+    aix-*)        OPTFLAGS=-O2; cflags='-qlanglvl=ansi -qtune=601';;
     cygwin*|linux-i?86|freebsd-i?86)
-                  OPTFLAGS=-O2; CFLAGS=-m486;;
+                  OPTFLAGS=-O2; cflags=-m486;;
     osf1-*)       OPTFLAGS='-O4 -migrate -ifo -Olimit 9999';;
     sunos-*)      OPTFLAGS=-fast; PRFFLAGS='-pg -Bstatic';;
     solaris-*)    OPTFLAGS=-fast; PRFFLAGS=-xpg;;
@@ -852,21 +872,21 @@ else
   esac
   PRFFLAGS="$PRFFLAGS $OPTFLAGS"
 fi
-CFLAGS="$CFLAGS $DLCFLAGS"
+cflags="$cflags $DLCFLAGS"
 
 case "$osname" in
-  nextstep)  CFLAGS="-traditional-cpp $CFLAGS";;
+  nextstep)  cflags="-traditional-cpp $cflags";;
 esac
 
 case "$optimization" in
-  full)      suffix=; cflags="$OPTFLAGS $CFLAGS";;
-  profiling) suffix=.prf; cflags="$PRFFLAGS $CFLAGS";;
-  debugging) suffix=.dbg; cflags="-DMEMSTEP=1048576 $DBGFLAGS $CFLAGS";;
+  full)      suffix=; cflags="$OPTFLAGS $cflags";;
+  profiling) suffix=.prf; cflags="$PRFFLAGS $cflags";;
+  debugging) suffix=.dbg; cflags="-DMEMSTEP=1048576 $DBGFLAGS $cflags";;
 esac
 
 if test "$fastread" != yes; then
   echo $n ..."With which flags ? $c"
-  dflt=$cflags; rep=; . ./myread
+  dflt=${CFLAGS:-cflags}; rep=; . ./myread
   cflags=$ans
 fi
 
@@ -986,7 +1006,8 @@ if test "$optimization" = profiling; then DLLD=; else
         pari) sodest=$version.$patch;; # released versions
         *) sodest=$patch.0.0;; # unstable versions
       esac ;;
-    cygwin*) soname= ; sodest= ; DLSUFFIX=dll;;
+# FIXME: gp-dyn.exe crashes on startup
+#   cygwin*) soname= ; sodest= ; DLSUFFIX=dll;;
     hpux-*)  soname= ; sodest= ; DLSUFFIX=sl;;
     irix-*)  soname= ; sodest= ;;
     *) DLLD=;;
@@ -1079,21 +1100,28 @@ rm -f $exe $exe$exe_suff
 
 if test "$fastread" != yes; then
 cat << EOT
-Determining sizeof(long) and endianness. If your hardware supports different
-size of longs (e.g SGI/MIPS), you can decide to use a particular word size
-by specifying endianness (e.g answer 4321 instead of the proposed 87654321).
-You'll probably have to specify some exotic compilation flag (e.g -o32,-n32)
+Determining sizeof(long) and `double endianness'. PARI assumes doubles are
+stored in IEEE754 format [ sign, exponent, mantissa high, mantissa ]; `double
+endianness' only matters on 32-bit architecture: assuming a union { double f;
+ulong i[2]; }, are the double exponent and sign stored on the first ulong
+component (4321, Big Endian) or the second one (1234, Little Endian) ? Beware
+that on some processors (e.g ARM) double and long endianness are different.
+
+If your hardware supports different size of longs (e.g SGI/MIPS), you can
+decide to use a particular word size by specifying endianness (e.g answer 4321
+instead of the proposed 12345678). You will probably have to specify some
+exotic compilation flag (e.g -o32,-n32).
 ============================================================================
 EOT
-  echo $n "What is the internal byte representation of long integer ? $c"
-  dflt=$endian; rep='12345678 87654321 1234 4321'; . ./myread
+  echo $n "What is the internal byte representation of a double ? $c"
+  dflt=$endian; rep='12345678 1234 4321'; . ./myread
   endian=$ans
 fi
-echo "The internal byte representation of your long integers is $endian."
+echo "The internal byte representation of a double is $endian."
 
 case $endian in
-  *8|8*) sizeof_long=8; pretty="$pretty 64-bit version";;
-  *)     sizeof_long=4; pretty="$pretty 32-bit version";;
+  *8) sizeof_long=8; pretty="$pretty 64-bit version";;
+  *)  sizeof_long=4; pretty="$pretty 32-bit version";;
 esac
 
 
@@ -1261,13 +1289,13 @@ for variable in\
   libpari_base version TOP config_dir src_dir emacs_dir doc_dir\
   bindir includedir mandir miscdir libdir datadir\
   optimization objdir static suffix\
-  arch asmarch osname pretty prefix share_prefix\
+  ASMINLINE arch asmarch osname pretty prefix share_prefix\
   __gnuc__ gnuas CPP AS ASFLAGS CC cflags DBGFLAGS OPTFLAGS LD LDFLAGS\
   DLLD DLSUFFIX soname sodest KERNELCPPFLAGS DLLDFLAGS EXTRADLLDFLAGS\
   runpath runpathprefix LDDYN LIBS DYNLIBS DYNFLAGS DYNRELOC\
   ranlib gzip zcat emacs perl ln_s make_sh exe_suff\
   readline readline_enabledp CPPF_defined rl_refresh_line_oldproto\
-  rl_appendchar rl_save_prompt _rl_save_prompt rl_message\
+  rl_appendchar rl_genericbind rl_save_prompt _rl_save_prompt rl_message\
   rl_completion_matches rl_completion_func_t\
   RLINCLUDE RLLIBS\
   sizeof_long endian has_exp2\
