@@ -2,7 +2,7 @@
 version='2.1'
 
 # Patch level
-patch='0'
+patch='1'
 
 # Status: alpha, beta, released, development
 status='released'
