@@ -28,6 +28,11 @@ TP = Thomas Papanikolaou
 XR = Xavier Roblot
 YU = Yoshiaki Uchikawa
 
+Done for version 2.1.2 (released ??/??/????):
+  Fixed
+    1- incorrect assumption on factor degrees in polcompositum   [2.2.0 F15]
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.1 (released 30/04/2001):
 [last columns crossreferences the current development release 2.2]
 
