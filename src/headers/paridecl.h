@@ -839,6 +839,7 @@ GEN     vecmin(GEN x);
 /* gen3.c */
 
 GEN     Mod0(GEN x, GEN y,long flag);
+GEN     coefs_to_pol(long n, ...);
 GEN     centerlift(GEN x);
 GEN     centerlift0(GEN x,long v);
 GEN     compo(GEN x, long n);
