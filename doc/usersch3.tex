@@ -801,7 +801,7 @@ library mode the function \kbd{gvar} is more appropriate.
 \syn{gpolvar}{x}. However, in library mode, this function should not be used.
 Instead, test whether $x$ is a $p$-adic (type \typ{PADIC}), in which case $p$
 is in $x[2]$, or call the function $\key{gvar}(x)$ which returns the variable
-\var{number/} of $x$ if it exists, \kbd{BIGINT} otherwise.
+\var{number} of $x$ if it exists, \kbd{BIGINT} otherwise.
 
 \section{Transcendental functions}\label{se:trans}
 
@@ -5811,7 +5811,7 @@ function searches for the minimal non-zero vectors whenever $b=0$.
 If $\fl=2$, $x$ can have non integral real entries, but $b=0$ is now
 meaningless (uses Fincke-Pohst algorithm).
 
-\syn{qfminim0}{x,b,m,\fl}, also available are \funs{minim}{x,b,m}
+\syn{qfminim0}{x,b,m,\fl,\var{prec}}, also available are \funs{minim}{x,b,m}
 ($\fl=0$), \funs{minim2}{x,b,m} ($\fl=1$), and finally
 \funs{fincke_pohst}{x,b,m,\var{prec}} ($\fl=2$).
 
