@@ -1630,6 +1630,8 @@ modulargcd(GEN a, GEN b)
   B = content(b); D = ggcd(A,B);
   A = gcmp1(A)? a: gdiv(a,A); nA=lgef(A)-3;
   B = gcmp1(B)? b: gdiv(b,B); nB=lgef(B)-3;
+  check_pol_int(A); check_pol_int(B);
+  if (varn(A) != varn(B)) err(talker,"different variables in modulargcd");
   g = mppgcd((GEN)A[nA+2], (GEN)B[nB+2]);
   av2=avma; n=1+min(nA,nB);
   ma=maxnorm(A); mb=maxnorm(B);
