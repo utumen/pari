@@ -1331,7 +1331,7 @@ nilord(GEN p, GEN fx, long mf, GEN gx, long flag)
       if (DEBUGLEVEL >= 5)
 	fprintferr("  beta = %Z\n", beta);
 
-      p1 = gnorm(gmodulcp(beta, chi));
+      p1 = gmod(gnorm(gmodulcp(beta, chi)), pmf);
       if (signe(p1))
       {
 	chib = NULL;
