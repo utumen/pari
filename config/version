@@ -5,7 +5,7 @@ VersionMajor='2'
 VersionMinor='1'
 
 # Patch level
-patch='1'
+patch='2'
 
 # Status: alpha, beta, released, development
 status='released'
