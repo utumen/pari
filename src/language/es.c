@@ -447,6 +447,7 @@ void
 init_lim_lines(char *s, long max)
 {
   if (!max) return;
+  if (!s) { pariOut = &defaultOut; return; }
   max_width = term_width();
   max_lin = max;
   lin_index = 1; col_index = strlen(s);
