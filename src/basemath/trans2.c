@@ -479,7 +479,7 @@ mpch(GEN x)
 GEN
 gch(GEN x, long prec)
 {
-  long av,tetpil;
+  long av;
   GEN p1;
 
   switch(typ(x))
