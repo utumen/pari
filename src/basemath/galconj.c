@@ -254,7 +254,7 @@ initborne(GEN T, GEN den, struct galois_borne *gb, long ppp)
   if (DEBUGLEVEL >= 4)
     fprintferr("GaloisConj:extra=%d are you happy?\n", extra);
   borneabs = gmul2n(gmul(borne, borneabs), 2 + extra);
-  gb->valsol = mylogint(gmul2n(borneroots, 4), gb->l, prec);
+  gb->valsol = mylogint(gmul2n(borneroots, 4+(n>>1)), gb->l, prec);
   gb->valabs = mylogint(borneabs, gb->l, prec);
   gb->valabs =  max(gb->valsol,gb->valabs);
   if (DEBUGLEVEL >= 4)
@@ -1733,12 +1733,23 @@ galoisanalysis(GEN T, struct galois_analysis *ga, long calcul_l)
     av = avma;
     while (l == 0)
     {
+      long nb;
       c = *primepointer++;
       if (!c)
 	err(primer1);
       p += c;
-      if (Fp_is_totally_split(T,stoi(p)))
+      nb=FpX_nbroots(T,stoi(p));
+      if (nb == n)
 	l = p;
+      else if (nb && Fp_is_squarefree(T,stoi(p)))
+      {
+	avma = ltop;
+	if (DEBUGLEVEL >= 2)
+	  fprintferr("GaloisAnalysis:non Galois for p=%ld\n", p);
+	ga->p = p;
+	ga->deg = 0;
+	return;		/* Not a Galois polynomial */
+      }
       avma = av;
     }
     avma = ltop;
