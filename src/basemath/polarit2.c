@@ -1656,7 +1656,7 @@ factor(GEN x)
 	case t_INTMOD: return factmod(x,p);
 
 	case t_COMPLEX: y=cgetg(3,t_MAT); lx=lgef(x)-2; v=varn(x);
-	  p1=roots(x,pa); tetpil=avma;
+	  av = avma; p1=roots(x,pa); tetpil=avma;
           p2=cgetg(lx,t_COL);
 	  for (i=1; i<lx; i++)
             p2[i] = (long)poldeg1(v, gneg((GEN)p1[i]), gun);
