@@ -39,6 +39,7 @@ GN  2- compilation fails on sparc + Sun cc (kernel2 missing)
     3- memory leak when assigning to multidimensional arrays (x[i][j]=1) [F46]
     4- typos in hilbert()                                                [F49]
     5- (rare) wrong result in ellap()                                    [F64]
+BA  6- sigma(n,-1) output a wrong result.                          [2.2.5 F14]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.4 (released 22/06/2002):
