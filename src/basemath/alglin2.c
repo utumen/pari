@@ -682,7 +682,7 @@ sqred2(GEN a, long no_signature)
   long av,tetpil,av1,lim,n,i,j,k,l,sp,sn,t;
 
   if (typ(a)!=t_MAT) err(typeer,"sqred2");
-  n=lg(a); if (lg(a[1]) != n) err(mattype1,"sqred2");
+  n=lg(a); if (n > 1 && lg(a[1]) != n) err(mattype1,"sqred2");
 
   av=avma; mun=negi(gun); r=new_chunk(n);
   for (i=1; i<n; i++) r[i]=1;
