@@ -45,6 +45,7 @@ development release 2.2.2]
     7- Configure: check for 'double endianness' [used for double --> t_REAL
        conversion]. Previous check was failing on ARM architecture.     [F7]
     8- message "bug in lowerboundforregulator" (typo in minimforunits)
+    9- sqrt(25 + O(2^5))^2 - 25 = O(2^4)                               [F18]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.2 (released 15/10/2001):
