@@ -357,24 +357,28 @@ mylog2(GEN z)
   return x+0.5*log2( 1 + exp2(2*(y-x)));
 }
 
+/* find s such that  A_h <= 2^s <= 2 A_i  for one h and all i < n = deg(p),
+ * with  A_i := (binom(n,i) lc(p) / p_i) ^ 1/(n-i), and  p = sum p_i X^i */
 static long
 findpower(GEN p)
 {
-  double x, logbinomial,pente,pentemax=-pariINFINITY;
-  long n=lgef(p)-3,i;
+  double x, logbinomial, mins = pariINFINITY;
+  long n = lgef(p)-3,i;
 
-  logbinomial = mylog2((GEN) p[n+2]);
+  logbinomial = mylog2((GEN)p[n+2]); /* log2(lc * binom(n,i)) */
   for (i=n-1; i>=0; i--)
-  {
+  { 
     logbinomial += log2((double) (i+1) / (double) (n-i));
-    x = mylog2((GEN) p[2+i])-logbinomial;
-    if (x>-pariINFINITY)
+    x = mylog2((GEN)p[i+2]);
+    if (x != -pariINFINITY)
     {
-      pente = x/ (double) (n-i);
-      if (pente > pentemax) pentemax = pente;
+      double s = (logbinomial - x) / (double) (n-i);
+      if (s < mins) mins = s;
     }
   }
-  return (long) -floor(pentemax);
+  i = (long)ceil(mins);
+  if (i - mins > 1 - 1e-12) i--;
+  return i;
 }
 
 /* returns the exponent for the procedure modulus, from the newton diagram */
@@ -636,7 +640,8 @@ max_modulus(GEN p, double tau)
     if (rho>exp2(-(double) e)) e = (long) -floor(log2(rho));
     r -= e / exp2((double)i);
     if (++i == imax) {
-      avma=ltop; 
+      avma = ltop; 
+      if (fabs(r) * exp2(i) < 1) return realun(DEFAULTPREC); /* r = 0 */
       return gpui(dbltor(2.),dbltor(r),DEFAULTPREC);
     }
 

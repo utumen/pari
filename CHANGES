@@ -48,6 +48,7 @@ development release 2.2.2]
     9- sqrt(25 + O(2^5))^2 - 25 = O(2^4)                               [F18]
    10- \r directory was silently accepted                         [2.2.1 F6]
    11- possible SEGV or oo loop in polrootsmod when p not a prime      [F23]
+   12- [BUG] message in 'elliptic' bench                               [F28]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.2 (released 15/10/2001):
