@@ -52,6 +52,8 @@ IS 15- typo in squfof tuning on 64bit machines                          [F36]
 
   Changed
     1- DOS distribution archives (GPM removed)                          [C1]
+    2- renamed library function gsize() to sizedigit() [pb with gtk]    [C10]
+IK  3- let lisGEN() return NULL when EOF is met (was oo loop)           [C12]
 
   Added
     1- file README.WIN                                                  [A1]
