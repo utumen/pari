@@ -20,6 +20,8 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA. */
 /*******************************************************************/
 BEGINEXTERN
 /* alglin1.c */
+GEN     _col(GEN x);
+GEN     _vec(GEN x);
 GEN     FpM_mul(GEN x, GEN y, GEN p);
 GEN     Fq_ker(GEN x, GEN T, GEN p);
 GEN     concat(GEN x, GEN y);
