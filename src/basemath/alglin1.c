@@ -82,6 +82,11 @@ strconcat(GEN x, GEN y)
 }
 
 GEN
+_vec(GEN x) { GEN v = cgetg(2, t_VEC); v[1] = (long)x; return v; }
+GEN
+_col(GEN x) { GEN v = cgetg(2, t_COL); v[1] = (long)x; return v; }
+
+GEN
 concatsp(GEN x, GEN y)
 {
   long tx=typ(x),ty=typ(y),lx=lg(x),ly=lg(y),i;
