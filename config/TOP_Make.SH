@@ -20,6 +20,9 @@ case "`$tar 2>&1`" in
 esac
 tarinc="$inc $config_dir/MANIFEST"
 
+dbgobjdir=`echo "$objdir" | sed -e 's/\.[dbgprf]*$//'`
+dbgobjdir=$dbgobjdir.dbg
+
 dosversion=`echo $version|sed -e 's/\.//g'`
 dosversion="_$dosversion$patch"
 
@@ -44,12 +47,16 @@ dft target::
 	@echo "	clean, cleantest         Cleaning up"
 	@echo "For pari maintainers..."
 	@echo "	all			Compile gp-[sta|dyn] and lib-[sta|dyn]"
+	@echo "	gp.dbg	                Compile gp binary suitable for debugging"
 	@echo "	distrib			Create a new distribution"
 	@echo "	ctags			Generate VI/VIM tags file in ./src"
 	@echo "	etags			Generate Emacs  tags file in ./src"
 
-gp all bench test-compat test-graphic install cleanobj cleantest install-bin install-doc install-lib-sta install-bin-sta dobench::
+gp all bench test-kernel test-compat test-graphic install cleanobj cleantest install-bin install-doc install-lib-sta install-bin-sta dobench::
 	cd $objdir; \$(MAKE) \$@
+
+gp.dbg::
+	cd $dbgobjdir; \$(MAKE) gp
 
 doc docps docpdf gpman cleandoc::
 	cd doc; \$(MAKE) \$@
@@ -63,10 +70,10 @@ setdir::
 	mkdir \$\$dir; mv $tarfile \$\$dir; \\
 	cd \$\$dir; tar xf $tarfile; \$(RM) $tarfile; cd ..; \\
 	tar cf $tarfile \$\$dir; \\
-	rm -r \$\$dir
+	\$(RM) -r \$\$dir
 
 tar:
-	rm -f $ztarfile
+	\$(RM) $ztarfile
 	$tar cf $tarfile $tarinc
 
 distrib: tar setdir

@@ -1,7 +1,9 @@
 file=$objdir/Makefile
 
-if test ! -s $src_dir/kernel/$asmarch/Makefile.SH; then
-  echo "No Makefile for asmarch $asmarch !" >&2; fi
+case "$asmarch" in
+  sparcv8*) ASMARCH=sparcv8;;
+  *) ASMARCH=$asmarch;;
+esac
 
 echo Extracting $file
 rm -f $file
@@ -19,7 +21,6 @@ case "$src_dir"    in /*) src=$src_dir ;;    *) src=../$src_dir ;; esac
 kernel="kernel mp"
 inline="mpinl"
 khlist="pariinl"
-. $src_dir/kernel/$asmarch/Makefile.SH
 
 graph="plot plotport"
 gp="gp gp_init gp_rl highlvl whatnow"
@@ -32,7 +33,7 @@ language=`ls $src_dir/language/*.c | sed 's,.*/\(.*\)\.c,\1,'`
 basemath=`ls $src_dir/basemath/*.c | sed 's,.*/\(.*\)\.c,\1,'`
 modules=`ls $src_dir/modules/*.c   | sed 's,.*/\(.*\)\.c,\1,'`
 
-if test m68k = "$asmarch"; then hlist=pari68k; else hlist=pariport; fi
+if test m68k = "$ASMARCH"; then hlist=pari68k; else hlist=pariport; fi
 hlist="pari paritype paricast paricom parierr parigen paristio parisys $hlist"
 
 HEADERS=''
@@ -46,8 +47,12 @@ done
 # We don't want to recompile everything when only changing a prototype
 hlist="$hlist paridecl"
 
-OBJS=''
-for f in $kernel $basemath $modules $language; do
+KERNOBJS=''
+for f in $kernel; do
+  KERNOBJS="$KERNOBJS $f\$(_O)"
+done
+OBJS=$KERNOBJS
+for f in $basemath $modules $language; do
   OBJS="$OBJS $f\$(_O)"
 done
 OBJSGP=''
@@ -105,6 +110,10 @@ else
   exec="gp-sta gp-dyn"
 fi
 doexec="env \"LD_LIBRARY_PATH=.;\$\$LD_LIBRARY_PATH\" $src/test/dotest $sizeof_long"
+case "$sizeof_long" in
+  4) numbits=32;;
+  8) numbits=64;;
+esac
 if test -z "$emacs"; then
   install_emacs_files=
   pari_elc=
@@ -169,6 +178,7 @@ BINDIR = \$(DESTDIR)$bindir
 DATADIR= \$(DESTDIR)$datadir
 MANDIR = \$(DESTDIR)$mandir
 ALLDIR = \$(DESTDIR)$miscdir
+READMEDIR = \$(ALLDIR)
 DOCDIR  = \$(ALLDIR)/doc
 EMACSDIR= \$(ALLDIR)/emacs
 EXDIR   = \$(ALLDIR)/examples
@@ -226,6 +236,17 @@ lib-dyn: \$(LIBPARI_DYN)
 \$(LIBPARI_STA): \$(OBJS)
 	-\$(RM) \$@
 	\$(AR) r \$@ \$(OBJS)
+
+kerntest\$(_O): ../src/test/kerntest.c 
+	\$(CC) -c \$(CFLAGS) -I$src/language \$(CPPFLAGS) -o \$@ \$<
+
+kerntest: $KERNOBJS mp\$(_O) kerntest\$(_O)
+	\$(CC) \$(CFLAGS) \$(CPPFLAGS) -o \$@ $KERNOBJS kerntest\$(_O) \$(LIBS)
+
+test-kernel:: kerntest
+	@./kerntest > gp.out;\
+	diff -c gp.out $src/test/$numbits/kernel > kern.dif;\
+	if test -s kern.dif; then echo "KERNEL BUG"; else echo OK; fi
 EOT
 if test -n "$ranlib"; then
 cat >> $file << EOT
@@ -306,27 +327,27 @@ install-misc: $install_emacs_files install-top
 	\$(INSTALL_DATA) $misc/README    \$(MISCDIR)
 	\$(INSTALL_DATA) $misc/color.dft \$(MISCDIR)
 	\$(INSTALL_DATA) $misc/gpalias   \$(MISCDIR)
-	\$(INSTALL_DATA) $misc/gpflog    \$(MISCDIR)
+	\$(INSTALL_PROGRAM) $misc/gpflog \$(MISCDIR)
 	\$(INSTALL_DATA) $misc/gprc.dft  \$(MISCDIR)
 	\$(INSTALL_DATA) $misc/new.dic   \$(MISCDIR)
 	\$(INSTALL_DATA) $misc/pari.xpm  \$(MISCDIR)
-	\$(INSTALL_DATA) $misc/xgp       \$(MISCDIR)
+	\$(INSTALL_PROGRAM) $misc/xgp    \$(MISCDIR)
 
 install-top::
-	-mkdir -p \$(ALLDIR)
-	\$(INSTALL_DATA) $TOP/AUTHORS      \$(ALLDIR)
-	\$(INSTALL_DATA) $TOP/Announce.2.1 \$(ALLDIR)
-	\$(INSTALL_DATA) $TOP/CHANGES      \$(ALLDIR)
-	\$(INSTALL_DATA) $TOP/COMPAT       \$(ALLDIR)
-	\$(INSTALL_DATA) $TOP/COPYING      \$(ALLDIR)
-	\$(INSTALL_DATA) $TOP/CVS.txt      \$(ALLDIR)
-	\$(INSTALL_DATA) $TOP/MACHINES     \$(ALLDIR)
-	\$(INSTALL_DATA) $TOP/NEW          \$(ALLDIR)
-	\$(INSTALL_DATA) $TOP/README       \$(ALLDIR)
-	\$(INSTALL_DATA) $TOP/TODO         \$(ALLDIR)
+	-mkdir -p \$(READMEDIR)
+	\$(INSTALL_DATA) $TOP/AUTHORS      \$(READMEDIR)
+	\$(INSTALL_DATA) $TOP/Announce.2.1 \$(READMEDIR)
+	\$(INSTALL_DATA) $TOP/CHANGES      \$(READMEDIR)
+	\$(INSTALL_DATA) $TOP/COMPAT       \$(READMEDIR)
+	\$(INSTALL_DATA) $TOP/COPYING      \$(READMEDIR)
+	\$(INSTALL_DATA) $TOP/CVS.txt      \$(READMEDIR)
+	\$(INSTALL_DATA) $TOP/MACHINES     \$(READMEDIR)
+	\$(INSTALL_DATA) $TOP/NEW          \$(READMEDIR)
+	\$(INSTALL_DATA) $TOP/README       \$(READMEDIR)
+	\$(INSTALL_DATA) $TOP/TODO         \$(READMEDIR)
 
 install-doc::
-	-mkdir -p \$(ALLDIR) \$(BINDIR) \$(DOCDIR)
+	-mkdir -p \$(BINDIR) \$(DOCDIR)
 	-cd $doc; \$(MAKE) all
 	-\$(INSTALL_PROGRAM) $doc/gphelp    \$(BINDIR)
 	-\$(INSTALL_DATA) $doc/Makefile     \$(DOCDIR)
@@ -345,6 +366,7 @@ install-doc::
 	-\$(INSTALL_DATA) $doc/usersch3.tex \$(DOCDIR)
 	-\$(INSTALL_DATA) $doc/usersch4.tex \$(DOCDIR)
 	-\$(INSTALL_DATA) $doc/usersch5.tex \$(DOCDIR)
+	-\$(INSTALL_DATA) $doc/paricfg.tex  \$(DOCDIR)
 	-\$(INSTALL_DATA) $doc/users.dvi    \$(DOCDIR)
 	-\$(INSTALL_DATA) $doc/tutorial.dvi \$(DOCDIR)
 	-\$(INSTALL_DATA) $doc/refcard.dvi  \$(DOCDIR)
@@ -378,7 +400,7 @@ install-lib-sta: \$(LIBPARI_STA)
 install-lib-dyn: \$(LIBPARI_DYN)
 	-mkdir -p \$(LIBDIR)
 	-\$(RM) \$(LIBDIR)/\$(LIBPARI_DYN)
-	\$(INSTALL_DATA) \$(LIBPARI_DYN) \$(LIBDIR)/\$(LIBPARI_DYN)
+	\$(INSTALL_PROGRAM) \$(LIBPARI_DYN) \$(LIBDIR)/\$(LIBPARI_DYN)
 EOT
 if test "$soname" != "$sodest"; then
   cat >> $file << EOT
@@ -449,12 +471,9 @@ $install_emacs_files: $pari_elc
 EOT
 fi
 
-if test -s $src_dir/kernel/$asmarch/Makefile.SH; then
-  . $src_dir/kernel/$asmarch/Makefile.SH rules
-else
-  echo "No Makefile for asmarch $asmarch !" >&2
+if test -s $src_dir/kernel/$ASMARCH/Makefile.SH; then
+  . $src_dir/kernel/$ASMARCH/Makefile.SH
 fi
-
 HUGELINE=
 for dir in basemath modules language gp graph gpdyn graphdyn; do
   eval list='$'$dir
