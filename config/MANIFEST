@@ -1,13 +1,12 @@
 AUTHORS
-Announce.2.0.beta
 Announce.2.1
 CHANGES
 COMPAT
 COPYING
 CVS.txt
 Configure
-INSTALL.txt
 INSTALL.tex
+INSTALL.txt
 MACHINES
 NEW
 Odos/Makefile
@@ -37,6 +36,7 @@ config/gnu.c
 config/has_TIOCGWINSZ.c
 config/has_dlopen.c
 config/has_exp2.c
+config/has_getrlimit.c
 config/has_getrusage.c
 config/has_opendir.c
 config/has_sigrelse.c
@@ -204,8 +204,8 @@ src/modules/thue.c
 src/test/32/analyz
 src/test/32/compat
 src/test/32/elliptic
-src/test/32/kernel
 src/test/32/graph
+src/test/32/kernel
 src/test/32/linear
 src/test/32/nfields
 src/test/32/number
@@ -230,7 +230,6 @@ src/test/64/program
 src/test/64/sumiter
 src/test/64/trans
 src/test/dotest
-src/test/kerntest.c
 src/test/in/analyz
 src/test/in/compat
 src/test/in/elliptic
@@ -244,3 +243,4 @@ src/test/in/polyser
 src/test/in/program
 src/test/in/sumiter
 src/test/in/trans
+src/test/kerntest.c
