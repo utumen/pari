@@ -1988,11 +1988,16 @@ static pariFILE *last_tmp_file = NULL;
 /* stack of "permanent" (output) files */
 static pariFILE *last_file = NULL;
 #if defined(UNIX) || defined(__EMX__)
+#  include <fcntl.h>
+#  include <sys/stat.h>
 #  include <pwd.h>
 #  ifdef __EMX__
 #    include <process.h>
 #  endif
 #  define HAVE_PIPES
+#endif
+#ifndef O_RDONLY
+#  define O_RDONLY 0
 #endif
 
 pariFILE *
