@@ -43,6 +43,7 @@ BA  5- [ix86 + gcc]: fix "invalid preprocessing token" Warning     [2.2.6 F64]
     7- typo in isabsolutepol(): SEGV in factorff for some t_POLs
        defined over the prime field
     8- inconsistent error message when starting 'gp -p 436273000'
+BA  9- Configure support for GNU/Hurd                              [2.2.8 A2]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.5 (released 04/04/2003):

@@ -45,6 +45,8 @@ if test -n "$myuname"; then
             i*pc) arch=ix86;;
             *) case "$4" in sun)  arch=m68k;; esac;;
 	    esac;;
+    gnu)    arch=`uname -m`; 
+            case $arch in i386-*) arch=i386;;esac;;
   esac
 fi
 echo $arch-$osname

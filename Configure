@@ -326,7 +326,7 @@ esac
 #   Modifications for pretty name and asm file
 #
 case "$osname" in
-  nextstep|cygwin*|linux|freebsd|os2)
+  nextstep|cygwin*|linux|freebsd|os2|gnu)
        pretty="$pretty running $osname";
         if test "$arch" = m68k; then asmarch=none; fi ;;
 esac
@@ -959,7 +959,7 @@ case "$osname" in
   darwin) LIBS= ;;
 esac
 case "$osname-$arch" in
-  linux-*|cygwin*)
+  linux-*|cygwin*|gnu-*)
       LD=$CC; LDFLAGS="$cflags -Xlinker -export-dynamic"
       runpathprefix='-Xlinker -rpath -Xlinker ';;
   osf1-alpha)
@@ -1006,7 +1006,7 @@ if test "$optimization" = profiling; then DLLD=; else
 #    aix-*)  DLSUFFIX=a  ;; dynamic linking does not work!
     sunos-*) sodest=$VersionMajor$VersionMinor.$patch
              soname=$sodest;;
-    *-alpha|solaris-*|linux-*|freebsd-*)
+    gnu-*|*-alpha|solaris-*|linux-*|freebsd-*)
       case $libpari_base in
         pari) sodest=$version.$patch;; # released versions
         *) sodest=$patch.0.0;; # unstable versions
@@ -1042,7 +1042,7 @@ if test -n "$DLLD"; then
       aix-*)      DLLDFLAGS="-r" ;;
       hpux-*)     DLLDFLAGS="-b -E" ;;
       freebsd-*)  DLLDFLAGS="-Bshareable -x" ;;
-      linux-*)    DLLDFLAGS="-shared -soname \$(LIBPARI_SONAME)" ;;
+      gnu-*|linux-*)    DLLDFLAGS="-shared -soname \$(LIBPARI_SONAME)" ;;
       irix-*)     DLLDFLAGS="-shared -elf -no_unresolved -all" ;;
       *-alpha)    DLLDFLAGS="-shared"; EXTRADLLDFLAGS='${LIBS}'
          case "$optimization" in
