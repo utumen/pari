@@ -2248,7 +2248,7 @@ trivsmith(long all)
 static GEN
 smithall(GEN x, long all)
 {
-  long av,tetpil,i,j,k,l,c,fl,n,s1,s2,lim;
+  long av0 = avma,av,tetpil,i,j,k,l,c,fl,n,s1,s2,lim;
   GEN p1,p2,p3,p4,z,b,u,v,d,ml,mr,mun,mdet,ys;
 
   if (typ(x)!=t_MAT) err(typeer,"smithall");
@@ -2261,6 +2261,7 @@ smithall(GEN x, long all)
       if (typ(coeff(x,i,j)) != t_INT)
         err(talker,"non integral matrix in smithall");
 
+  mun = negi(gun);
   av = avma; lim = stack_lim(av,1);
   x = dummycopy(x); mdet = detint(x);
   if (ishnfall(x)) { if (all) { ml=idmat(n); mr=idmat(n); } }
@@ -2312,7 +2313,7 @@ smithall(GEN x, long all)
     else
       p1 = hnf0(x,0);
   }
-  x=p1; mun = negi(gun);
+  x=p1;
 
   if (DEBUGLEVEL>7) {fprintferr("starting SNF loop");flusherr();}
   for (i=n; i>=2; i--)
@@ -2436,7 +2437,7 @@ smithall(GEN x, long all)
   for (k=n; k; k--)
     if (signe(gcoeff(x,k,k))) z[j--]=labsi(gcoeff(x,k,k));
   for (   ; j; j--) z[j]=zero;
-  return gerepile(av,tetpil,z);
+  return gerepile(av0,tetpil,z);
 }
 
 GEN
