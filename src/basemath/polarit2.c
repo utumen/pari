@@ -912,22 +912,52 @@ special_pivot(GEN x)
   return x;
 }
 
-/* Assume P is monic squarefree in Z[X], factor it.
+/* x matrix: compute a bound for | \sum e_i x_i | ^ 2, e_i = 0,1 */
+static GEN 
+my_norml2(GEN x)
+{
+  long i,j, lx = lg(x);
+  GEN S = gzero;
+  for (i=1; i<lx; i++)
+  {
+    GEN p = gzero;
+    GEN m = gzero;
+    for (j=1; j<lx; j++)
+    {
+      GEN u = gcoeff(x,i,j);
+      long s = gsigne(u);
+      if      (s < 0) m = gadd(m,u);
+      else if (s > 0) p = gadd(p,u);
+    }
+    if (m != gzero) m = gneg(m);
+    if (gcmp(p,m) > 0) m = p;
+
+    S = gadd(S, gsqr(m));
+  }
+  return S;
+}
+
+GEN sindexrank(GEN x);
+
+/* Recombination phase of Berlekamp-Zassenhaus algorithm using a variant of
+ * van Hoeij's knapsack 
+ * 
+ * P = monic squarefree in Z[X].
  * famod = array of (lifted) modular factors mod p^a
- *
+ * bound = Mignotte bound for the size of divisors of P (sor the sup norm)
  * previously recombined all set of factors with less than rec elts
  */
 GEN
 LLL_cmbf(GEN P, GEN famod, GEN p, GEN pa, GEN bound, long a, long rec)
 {
-  long i,j,C,r,tmax,n0,n,s,dP = lgef(P)-3;
+  const long s = 2; /* # of traces added at each step */
+  long i,j,C,r,S,tmax,n0,n,dP = lgef(P)-3;
   double logp = log(gtodouble(p));
   double b0 = log((double)dP*2) / logp;
   double k = gtodouble(glog(root_bound(P), DEFAULTPREC)) / logp;
   GEN y, T, T2, TT, BL, m, mGram, u, norm, target, M, piv, list;
 
   n0 = n = r = lg(famod) - 1;
-  s = 2;
   BL = idmat(n0);
   list = cgetg(n0+1, t_COL);
   TT = cgetg(n0+1, t_VEC);
@@ -937,31 +967,52 @@ LLL_cmbf(GEN P, GEN famod, GEN p, GEN pa, GEN bound, long a, long rec)
     TT[i] = 0;
     T [i] = lgetg(s+1, t_COL);
   }
-  for(tmax = 0;; tmax += s) 
+  /* tmax = current number of traces used (and computed so far)
+   * S = number of traces used at the round's end = tmax + s */
+  for(tmax = 0;; tmax = S) 
   {
-    long b = (long)ceil(b0 + (tmax+s)*k), goodb;
     GEN pas2, pa_b, pb_as2, pbs2, pb, BE;
+    long b, goodb;
+
+    S = tmax + s;
+    b = (long)ceil(b0 + S*k);
 
     if (a <= b)
     {
-      a = ceil(b + 3*s*k) + 1;
+      a = ceil(b + 3*s*k) + 1; /* enough for 3 more rounds */
       pa = gpowgs(p,a);
       famod = hensel_lift_fact(P,famod,p,pa,a);
+      /* recompute old Newton sums to new precision */
+      for (i=1; i<=n0; i++)
+        TT[i] = (long)polsym_gen((GEN)famod[i], NULL, tmax, pa);
     }
     goodb = (long) a - 0.12 * n0 * n0 / logp;
     if ((a - goodb)*logp < 64*LOG2) goodb = (long) a - 64*LOG2/logp;
     if (goodb > b) b = goodb;
     pa_b = gpowgs(p, a-b); pb_as2 = shifti(pa_b,-1);
     pb   = gpowgs(p, b);   pbs2    = shifti(pb,-1);
-    C = (long)(sqrt((double)s*n)/ 2);
-    M = dbltor((C*C*n + s*n*n/4.) * 1.00001);
+
+    if (tmax > 0)
+    {
+      GEN p1 = sindexrank(BL);
+      GEN p2 = rowextract_p(BL, (GEN)p1[1]); /* invertible */
+      double Nx = gtodouble(my_norml2(invmat(p2)));
+      C = (long)sqrt(s*n0*n0/4. / Nx);
+      if (C == 0) C = 1;
+      M = dbltor((Nx * C*C + s*n0*n0/4.) * 1.00001);
+    }
+    else
+    { /* first time: BL = id */
+      C = (long)sqrt(s*n0/4.);
+      M = dbltor((n0 * (C*C + s*n0/4.)) * 1.00001);
+    }
 
     if (DEBUGLEVEL>3)
       fprintferr("LLL_cmbf: %ld potential factors (tmax = %ld)\n", r, tmax);
     for (i=1; i<=n0; i++)
     {
       GEN p1 = (GEN)T[i];
-      GEN p2 = polsym_gen((GEN)famod[i], (GEN)TT[i], tmax+s, pa);
+      GEN p2 = polsym_gen((GEN)famod[i], (GEN)TT[i], S, pa);
       TT[i] = (long)p2;
       p2 += 1+tmax; /* ignore traces number 0...tmax */
       for (j=1; j<=s; j++) p1[j] = p2[j];
@@ -979,7 +1030,6 @@ LLL_cmbf(GEN P, GEN famod, GEN p, GEN pa, GEN bound, long a, long rec)
       }
     }
     if (gcmp0(T2)) continue;
-
     BE = cgetg(s+1, t_MAT);
     for (i=1; i<=s; i++)
     {
@@ -991,6 +1041,10 @@ LLL_cmbf(GEN P, GEN famod, GEN p, GEN pa, GEN bound, long a, long rec)
     m = gscalmat(stoi(C), r);
     for (i=1; i<=r; i++)
       m[i] = (long)concatsp((GEN)m[i], (GEN)T2[i]);
+    /*     [ C BL      0      ]
+     * m = [                  ]   square matrix
+     *     [ T2   p^(a-b) I_S ]   T2 = T * BL  truncated
+     */
     m = concatsp(m, BE);
     mGram = gram_matrix(m);
     u = lllgramintern(mGram, 4, 0, 0);
@@ -1001,7 +1055,11 @@ LLL_cmbf(GEN P, GEN famod, GEN p, GEN pa, GEN bound, long a, long rec)
     if (i > r) continue;
 
     n = r; r = i;
-    if (r == 1) { list[1] = (long)P; setlg(list,2); return list; }
+    if (r <= 1)
+    {
+      if (r == 0) err(bugparier,"LLL_cmbf [no factor]");
+      list[1] = (long)P; setlg(list,2); return list;
+    }
 
     setlg(u, r+1);
     for (i=1; i<=r; i++) setlg(u[i], n+1);
