@@ -791,25 +791,25 @@ is_unit(GEN M, long r1, GEN x)
 #define NBMAX 5000
 /* should use smallvectors */
 static GEN
-minimforunits(GEN nf, long BOUND, long stockmax)
+minimforunits(GEN nf, long BORNE, long stockmax)
 {
   const long prec = MEDDEFAULTPREC;
   long av = avma,n,i,j,k,s,norme,normax,*x,cmpt,r1;
   GEN u,r,S,a,M,p1;
   double p;
   double **q,*v,*y,*z;
-  double eps=0.000001;
+  double eps=0.000001, BOUND = BORNE * 1.00001;
 
   if (DEBUGLEVEL>=2)
   {
     fprintferr("Searching minimum of T2-form on units:\n");
-    if (DEBUGLEVEL>2) fprintferr("   BOUND = %ld\n",BOUND);
+    if (DEBUGLEVEL>2) fprintferr("   BOUND = %ld\n",BORNE);
     flusherr();
   }
   r1 = itos(gmael(nf,2,1));
   a = gmael(nf,5,3); n = lg(a);
   minim_alloc(n, &q, &x, &y, &z, &v);
-  n--; BOUND += (long)eps;
+  n--;
   u = lllgram(a,prec);
   M = gmul(gmael(nf,5,1), u); /* embeddings of T2-reduced basis */
   M = gprec_w(M, prec);
