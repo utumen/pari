@@ -29,7 +29,7 @@ static long TR; /* nombre de changements de polynomes (degre fixe) */
 static GEN FACTORDL; /* factorisation of |disc(L)| */
 
 static GEN print_block_system(long N,GEN Y,long d, GEN vbs);
-static GEN compute_data(GEN nf,GEN ff,GEN p,long m,long nn);
+static GEN compute_data(GEN nf,GEN ff,GEN p,long m,long nn, long var);
 
 /* Computation of potential block systems of given size d associated to a
  * rational prime p: give a row vector of row vectors containing the
@@ -694,15 +694,16 @@ subfields_of_given_degree(GEN nf,GEN dpol,long d)
   long av,av1,av2,tetpil,pp,llist,i,nn,N;
   GEN listpotbl,ff,A,delta,rootsA,CSF,ESF,p1,p2,LSB;
   GEN DATA, pol = (GEN)nf[1];
+  long var;
 
   av=avma;
   N = lgef(pol)-3;
   pp=choose_prime(pol,dpol,N/d,&ff,&listpotbl,&nn);
   if (!listpotbl) { avma=av; return cgetg(1,t_VEC); }
-  llist=lg(listpotbl);
+  llist=lg(listpotbl); var=fetch_var();
 LAB0:
   av1=avma; LSB=cgetg(1,t_VEC);
-  DATA=compute_data(nf,ff,stoi(pp),d,nn);
+  DATA=compute_data(nf,ff,stoi(pp),d,nn,var);
   for (i=1; i<llist; i++)
   {
     av2=avma; A=(GEN)listpotbl[i];
@@ -746,6 +747,7 @@ LAB0:
     }
   }
   for (i=1; i<llist; i++) free((void*)listpotbl[i]);
+  delete_var();
   free((void*)(listpotbl-1)); tetpil=avma;
   return gerepile(av,tetpil,gcopy(LSB));
 }
@@ -973,7 +975,7 @@ hensel_lift(GEN pol,GEN fk,GEN fkk,GEN p,long e)
  * ces donnees sont valides pour nf, p et m (d) donnes...
  */
 static GEN
-compute_data(GEN nf, GEN ff, GEN p, long m, long nn)
+compute_data(GEN nf, GEN ff, GEN p, long m, long nn, long var)
 {
   long i,j,l,r,*n,e,N,pp,d,r1;
   GEN DATA,p1,p2,cys,fhk,tabroots,MM,fk,dpol,maxroot,maxMM,pol;
@@ -994,7 +996,7 @@ compute_data(GEN nf, GEN ff, GEN p, long m, long nn)
     cys[i] = (long)p1; for (j=1; j<=n[i]; j++) p1[j]=++l;
   }
   DATA[5]=(long)cys;
-  DATA[6]=(long)ffinit(p,nn,MAXVARN);
+  DATA[6]=(long)ffinit(p,nn,var);
   tabroots=cgetg(r+1,t_VEC);
   for (j=1; j<=r; j++)
   {
