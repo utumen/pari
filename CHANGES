@@ -49,6 +49,7 @@ BA 12- qfsign([;]) --> SEGV                                        [2.2.4 F38]
 BA 13- sqrtn(0,...) ---> error                                     [2.2.4 F36]
 BA 14- matcompanion(x*y) --> weird error                           [2.2.4 F48]
 BA 15- bezoutres(Pol(sin(x)+Pi),Pol(cos(x))) --> bug in subresext  [2.2.4 F54] 
+BA 16- incomplete help message for vecsort                         [2.2.4 F31] 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.4 (released 22/06/2002):
