@@ -2214,6 +2214,17 @@ os_open(char *s, int mode)
   return fd;
 }
 
+char *
+os_getenv(char *s)
+{
+#if defined(WINCE) || defined(macintosh)
+  return NULL;
+#else
+  return getenv(s);
+#endif
+}
+
+
 /*******************************************************************/
 /**                                                               **/
 /**                   GP STANDARD INPUT AND OUTPUT                **/
