@@ -30,7 +30,7 @@ TP = Thomas Papanikolaou
 XR = Xavier Roblot
 YU = Yoshiaki Uchikawa
 
-Done for version 2.1.6 (released 16/10/2004):
+Done for version 2.1.6 (released 25/11/2004):
   Fixed
 BA  1- src/kernel/sparcv8/MakeVar.SH missing from MANIFEST (hence from tarball)
     2- stack corruption in matsnf() [ when GC occurs ]             [2.2.6 F61]
