@@ -680,8 +680,8 @@ bound_for_coeff(long m,GEN rr,long r1, GEN *maxroot)
   M = cgetg(m+2, t_VEC); M[1]=M[2]=zero; /* unused */
   for (i=1; i<m; i++)
   {
-    p1 = gadd(gmul(gcoeff(C, m, i), B),
-              gcoeff(C, m, i+1));
+    p1 = gadd(gmul(gcoeff(C, m, i+1), B),
+              gcoeff(C, m, i));
     M[i+2] = lceil(p1);
   }
   return M;
