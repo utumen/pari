@@ -34,7 +34,7 @@ Done for version 2.1.2 (released ??/??/????):
 development release 2.2.1]
 
   Fixed
-    1- incorrect assumption on factor degrees in polcompositum   [2.2.0 F15]
+    1- incorrect assumption on factor degrees in polcompositum    [2.2.0 F15]
     2- factor(x^2 + I*1.) --> stack corruption                          [F5]
     3- check arguments in polcompositum()                               [F7]
     4- numtoperm(2,x) --> SEGV [check arguments now]                    [F10]
@@ -49,6 +49,9 @@ MD 10- real(1 / (a+quadgen(...)*b)) was a / (a^2 + b^2)           [2.2.0 F54]
 IZ 13- typo in Configure [rl_save_prompt and _eprintf not found]        [F30]
 MD 14- oo loop in ellap [uninitialized array length in apell1]          [F31]
    15- stack corruption in addfrac                                      [F32]
+BA 16- Vec(VECSMALL) --> incorrect object                         [2.2.0 F16]
+BA 17- Pol(cotan(x)) -> SEGV                                      [2.2.0 F19]
+BA 18- intformal(1/2/t^2) --> apparent oo loop                          [F35]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.1 (released 30/04/2001):

@@ -1526,7 +1526,9 @@ integ(GEN x, long v)
 	return gerepile(av,tetpil,changevar(y,p1));
       }
 
-      n=lgef(x[1])+lgef(x[2])-4;
+      tx = typ(x[1]); i = is_scalar_t(tx)? 0: lgef(x[1])-3;
+      tx = typ(x[2]); j = is_scalar_t(tx)? 0: lgef(x[2])-3;
+      n = i+j + 2;
       y=gdiv(gtrunc(gmul((GEN)x[2], integ(tayl(x,v,n),v))), (GEN)x[2]);
       if (!gegal(deriv(y,v),x)) err(inter2);
       if (typ(y)==t_RFRAC && lgef(y[1]) == lgef(y[2]))
@@ -1864,7 +1866,10 @@ gtopoly0(GEN x, long v, int reverse)
     case t_POL:
       y=gcopy(x); break;
     case t_SER:
-      y=gconvsp(x,1); break;
+      y=gconvsp(x,1);
+      if (typ(y) != t_POL)
+        err(talker,"t_SER with negative valuation in gtopoly");
+      break;
     case t_RFRAC: case t_RFRACN:
       y=gdeuc((GEN)x[1],(GEN)x[2]); break;
     case t_QFR: case t_QFI: case t_VEC: case t_COL: case t_MAT:
@@ -1983,6 +1988,12 @@ gtovec(GEN x)
   {
     lx=lgef(x); y=cgetg(lx-1,t_VEC); x++;
     for (i=1; i<=lx-2; i++) y[i]=lcopy((GEN)x[i]);
+    return y;
+  }
+  if (tx == t_VECSMALL)
+  {
+    lx=lg(x); y=cgetg(lx,t_VEC);
+    for (i=1; i<lx; i++) y[i]=lstoi(x[i]);
     return y;
   }
   if (!signe(x)) { y=cgetg(2,t_VEC); y[1]=zero; return y; }
