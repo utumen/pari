@@ -35,10 +35,15 @@ development release 2.2.2]
 
   Fixed
     1- qfbred(Qfb(4, 17, 18)) --> SIGFPE                                [F1]
-    2- broken compilation in arith.c when CC != gcc                     [F2]
-    3- nfhilbert (local case pr | 2) wantedPOLMOD argument without check[F3]
+    2- broken compilation in arith1.c when CC != gcc                    [F2]
+    3- nfhilbert (local case pr | 2) want POLMOD argument without check [F3]
     4- precision loss in polroots (non positive argument in mplog)
     5- bnfinit(x^4+65,,[.1]) --> session crash (c < c2)          [2.2.1 F45]
+    6- use vsnprintf to fix a long-standing bug in PARI output (using formats):
+       used a fixed-length buffer that could overflow. If vsnprintf is not 
+       found by Configure, the bug remains.                      [2.2.1 F60]
+    7- Configure: check for 'double endianness' [used for double --> t_REAL
+       conversion]. Previous check was failing on ARM architecture.     [F7]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.2 (released 15/10/2001):
