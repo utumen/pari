@@ -594,21 +594,23 @@ Fp_is_squarefree(GEN f, GEN p)
 /* idem
  * leading term of f must be prime to p.
  */
-/* Compute the number of roots in Fp without counting multiplicity*/
+/* Compute the number of roots in Fp without counting multiplicity
+ * return -1 for 0 pol.*/
 long
 FpX_nbroots(GEN f, GEN p)
 {
   long av = avma, n=lgef(f);
   GEN z;
-  if (n <= 4) return 1;
-  if (!is_bigint(p) && n-3 > p[2]) return 0;
+  if (n <= 4) return n-3;
   f = Fp_pol_red(f, p);
-  if (lgef(f) != n) { avma=av; return 0; }
   z = Fp_pow_mod_pol(polx[varn(f)], p, f, p);
   z = Fp_sub(z,polx[varn(f)],p);
   z = Fp_pol_gcd(z,f,p);
   avma = av; return lgef(z)-3;
 }
+/* idem
+ * leading term of f must be prime to p.
+ */
 long
 Fp_is_totally_split(GEN f, GEN p)
 {
@@ -617,7 +619,6 @@ Fp_is_totally_split(GEN f, GEN p)
   if (n <= 4) return 1;
   if (!is_bigint(p) && n-3 > p[2]) return 0;
   f = Fp_pol_red(f, p);
-  if (lgef(f) != n) { avma=av; return 0; }
   z = Fp_pow_mod_pol(polx[varn(f)], p, f, p);
   avma = av; return lgef(z)==4 && gcmp1((GEN)z[3]) && !signe(z[2]);
 }
