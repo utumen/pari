@@ -271,7 +271,7 @@ extern int new_galois_format;
 #define bern(i)       (bernzone + 3 + (i)*bernzone[2])
 
 /* works only for POSITIVE integers */
-#define modBIL(x) (((x)[lgefint(x)-1]))
+#define modBIL(x)  (*int_LSW(x))
 #define mod64(x)  (modBIL(x) & 63)
 #define mod32(x)  (modBIL(x) & 31)
 #define mod16(x)  (modBIL(x) & 15)
@@ -304,10 +304,6 @@ extern int new_galois_format;
 
 #define leadingcoeff(x) (pollead((x),-1))
 #define lift_intern(x) (lift_intern0((x),-1))
-
-#define idealmullll(nf,x,y) (idealoplll(idealmul,(nf),(x),(y)))
-#define idealdivlll(nf,x,y) (idealoplll(idealdiv,(nf),(x),(y)))
-
 #define invmat(a) (gauss((a),NULL))
 
 #define element_divmodideal(nf,x,y,ideal) (\

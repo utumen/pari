@@ -23,10 +23,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA. */
 
 #define RXQX_rem(x,y,T) RXQX_divrem((x),(y),(T),ONLY_REM)
 #define FpX_rem(x,y,p) FpX_divres((x),(y),(p),ONLY_REM)
-extern GEN addone_aux2(GEN x, GEN y);
 extern GEN addshiftw(GEN x, GEN y, long d);
-extern GEN gmul_mat_smallvec(GEN x, GEN y);
-extern GEN hnf_invimage(GEN A, GEN b);
 extern GEN norm_by_embed(long r1, GEN x);
 extern GEN ZX_resultant_all(GEN A, GEN B, GEN dB, ulong bound);
 extern GEN polsym_gen(GEN P, GEN y0, long n, GEN T, GEN N);
@@ -40,12 +37,10 @@ extern GEN Fp_factor_irred(GEN P,GEN l, GEN Q);
 extern GEN RXQX_divrem(GEN x, GEN y, GEN T, GEN *pr);
 extern GEN RXQX_mul(GEN x, GEN y, GEN T);
 extern GEN ZY_ZXY_resultant_all(GEN A, GEN B0, long *lambda, GEN *LPRS);
-extern GEN _ei(long n, long i);
 extern GEN col_to_ff(GEN x, long v);
 extern GEN element_mulidid(GEN nf, long i, long j);
 extern GEN eltmulid_get_table(GEN nf, long i);
 extern GEN idealaddtoone_i(GEN nf, GEN x, GEN y);
-extern GEN mat_to_vecpol(GEN x, long v);
 extern GEN merge_factor_i(GEN f, GEN g);
 extern GEN mulmat_pol(GEN A, GEN x);
 extern GEN nfgcd(GEN P, GEN Q, GEN nf, GEN den);
@@ -1404,7 +1399,7 @@ update_alpha(GEN p, GEN fx, GEN alph, GEN chi, GEN pmr, GEN pmf, long mf,
     pdr  = respm(nchi, derivpol(nchi), pmf);
     if (signe(pdr)) break;
     if (DEBUGLEVEL >= 6)
-      fprintferr("  non separable polynomial in update_alpha!\n");
+      fprintferr("  inseparable polynomial in update_alpha!\n");
     /* at this point, we assume that chi is not square-free */
     nalph = gadd(nalph, gmul(p, polx[v]));
     w = factcp(p, fx, nalph, NULL, ns);
@@ -1872,10 +1867,10 @@ get_LV(GEN nf, GEN L, GEN p, long N)
 }
 
 /* P = Fp-basis (over O_K/p) for pr.
- * V = Z-basis for I_p/pr.
+ * V = Z-basis for I_p/pr. ramif != 0 iff some pr|p is ramified.
  * Return a p-uniformizer for pr. */
 static GEN
-uniformizer(GEN nf, norm_S *S, GEN P, GEN V, GEN p)
+uniformizer(GEN nf, norm_S *S, GEN P, GEN V, GEN p, int ramif)
 {
   long i, l, f, m = lg(P)-1, N = degpol(nf[1]);
   GEN u, Mv, x, q;
@@ -1885,12 +1880,15 @@ uniformizer(GEN nf, norm_S *S, GEN P, GEN V, GEN p)
   f = N - m;
   q = mulii(gpowgs(p,f), p);
 
-  u = FpM_invimage(concatsp(P, V), _ei(N,1), p);
+  u = FpM_invimage(concatsp(P, V), vec_ei(N,1), p);
   setlg(u, lg(P));
   u = centermod(gmul(P, u), p);
   if (is_uniformizer(u, q, S)) return u;
-  u[1] = laddii((GEN)u[1], p); /* try p + u */
-  if (is_uniformizer(u, q, S)) return u;
+  if (signe(u[1]) <= 0) /* make sure u[1] in ]-p,p] */
+    u[1] = laddii((GEN)u[1], p); /* try u + p */
+  else
+    u[1] = lsubii((GEN)u[1], p); /* try u - p */
+  if (!ramif || is_uniformizer(u, q, S)) return u;
 
   /* P/p ramified, u in P^2, not in Q for all other Q|p */
   Mv = eltmul_get_table(nf, unnf_minus_x(u));
@@ -2034,7 +2032,7 @@ pol_min(GEN mul, GEN p)
 }
 
 static GEN
-get_pr(GEN nf, norm_S *S, GEN p, GEN P, GEN V)
+get_pr(GEN nf, norm_S *S, GEN p, GEN P, GEN V, int ramif)
 {
   GEN pr, u, t;
   long e, f;
@@ -2043,10 +2041,10 @@ get_pr(GEN nf, norm_S *S, GEN p, GEN P, GEN V)
   if (typ(P) == t_VEC) return P; /* already done (Kummer) */
 
   av = avma;
-  u = gerepilecopy(av, uniformizer(nf, S, P, V, p));
+  u = gerepilecopy(av, uniformizer(nf, S, P, V, p, ramif));
   t = anti_uniformizer(nf,p,u);
   av = avma;
-  e = 1 + int_elt_val(nf,t,p,t,NULL);
+  e = ramif? 1 + int_elt_val(nf,t,p,t,NULL): 1;
   f = degpol(nf[1]) - (lg(P)-1);
   avma = av;
   pr = cgetg(6,t_VEC);
@@ -2160,8 +2158,10 @@ _primedec(GEN nf, GEN p)
 {
   GEN Lpr = cgetg(iL, t_VEC);
   GEN LV = get_LV(nf, L,p,N);
+  int ramif = divise((GEN)nf[3], p);
   norm_S S; init_norm(&S, nf, p);
-  for (i=1; i<iL; i++) Lpr[i] = (long)get_pr(nf, &S, p, (GEN)L[i], (GEN)LV[i]);
+  for (i=1; i<iL; i++)
+    Lpr[i] = (long)get_pr(nf, &S, p, (GEN)L[i], (GEN)LV[i], ramif);
   if (DEBUGLEVEL>2) msgtimer("finding uniformizers");
   return Lpr;
 }
@@ -2214,9 +2214,8 @@ anti_uniformizer2(GEN nf, GEN pr)
 {
   GEN p = (GEN)pr[1], z;
   z = gmod(special_anti_uniformizer(nf, pr), p);
-  z = eltmul_get_table(nf, z);
-  z = hnfmodid(z, p);
-  z = idealaddtoone_i(nf,pr,z);
+  z = hnfmodid(eltmul_get_table(nf, z), p);
+  z = idealaddtoone_i(nf, pr, z);
   return unnf_minus_x(z);
 }
 
@@ -2281,7 +2280,7 @@ modprinit(GEN nf, GEN pr, int zk)
   for (k=i=1; i<=N; i++)
   {
     x = gcoeff(prh, i,i);
-    if (!is_pm1(x)) { c[k] = i; ffproj[i] = (long)_ei(N, i); k++; }
+    if (!is_pm1(x)) { c[k] = i; ffproj[i] = (long)vec_ei(N, i); k++; }
     else
       ffproj[i] = lneg((GEN)prh[i]);
   }
@@ -2332,11 +2331,11 @@ modprinit(GEN nf, GEN pr, int zk)
       x = element_powid_mod_p(nf,c[i],p, p);
       frob[i] = (long)FpM_FpV_mul(ffproj, x, p);
     }
-    u = _ei(f,2); k = 2;
+    u = vec_ei(f,2); k = 2;
     deg1 = ffdegree(u, frob, p);
     while (deg1 < f)
     {
-      k++; u2 = _ei(f, k);
+      k++; u2 = vec_ei(f, k);
       deg2 = ffdegree(u2, frob, p);
       deg = clcm(deg1,deg2);
       if (deg == deg1) continue;
@@ -2723,7 +2722,7 @@ rnfdedekind_i(GEN nf,GEN P,GEN pr, GEN disc)
   matid = gscalmat(d? p: gun, n);
   for (j=1; j<=m; j++)
   {
-    p1[j] = (long)_ei(m, j);
+    p1[j] = (long)vec_ei(m, j);
     p2[j] = (long)matid;
   }
   if (d)
@@ -2756,7 +2755,7 @@ rnfdedekind(GEN nf,GEN P0,GEN pr)
 static GEN
 rnfordmax(GEN nf, GEN pol, GEN pr, GEN disc)
 {
-  pari_sp av=avma,av1,lim;
+  pari_sp av = avma, av1, lim;
   long i,j,k,n,v1,v2,vpol,m,cmpt,sep;
   GEN p,T,q,q1,modpr,A,Aa,Aaa,A1,I,R,p1,p2,p3,multab,multabmod,Aainv;
   GEN pip,baseIp,baseOp,alpha,matprod,alphainv,matC,matG,vecpro,matH;
@@ -2915,9 +2914,8 @@ rnfordmax(GEN nf, GEN pol, GEN pr, GEN disc)
     A = H; I = Hid;
     if (low_stack(lim, stack_lim(av1,1)) || (cmpt & 3) == 0)
     {
-      GEN *gptr[2]; gptr[0]=&A; gptr[1]=&I;
       if(DEBUGMEM>1) err(warnmem,"rnfordmax");
-      gerepilemany(av1,gptr,2);
+      gerepileall(av1,2, &A,&I);
     }
   }
 }
@@ -3319,8 +3317,8 @@ polcompositum0(GEN A, GEN B, long flall)
   C = content(B); if (!gcmp1(C)) B = gdiv(B, C);
   check_pol_int(A,"compositum");
   check_pol_int(B,"compositum");
-  if (!ZX_is_squarefree(A)) err(talker,"compositum: %Z not separable", A);
-  if (!ZX_is_squarefree(B)) err(talker,"compositum: %Z not separable", B);
+  if (!ZX_is_squarefree(A)) err(talker,"compositum: %Z inseparable", A);
+  if (!ZX_is_squarefree(B)) err(talker,"compositum: %Z inseparable", B);
 
   k = 1; C = ZY_ZXY_resultant_all(A, B, &k, flall? &LPRS: NULL);
   C = DDF2(C, 0); /* C = Res_Y (A, B(X + kY)) guaranteed squarefree */
@@ -3386,7 +3384,7 @@ _rnfequation(GEN A, GEN B, long *pk, GEN *pLPRS)
     if (lgef(B[k]) >= lA) B[k] = lres((GEN)B[k],A);
 
   if (!nfissquarefree(A,B))
-    err(talker,"not k separable relative equation in rnfequation");
+    err(talker,"inseparable relative equation in rnfequation");
 
   *pk = 0; C = ZY_ZXY_resultant_all(A, B, pk, pLPRS);
   if (gsigne(leadingcoeff(C)) < 0) C = gneg_i(C);

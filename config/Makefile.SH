@@ -1,10 +1,5 @@
 file=$objdir/Makefile
 
-case "$asmarch" in
-  sparcv8*) ASMARCH=sparcv8;;
-  *) ASMARCH=$asmarch;;
-esac
-
 echo Extracting $file
 rm -f $file
 
@@ -43,12 +38,20 @@ case "$osname" in
 	dlld_ignore=- ;;
   *)   systems=;;
 esac
+#FIXME:
+#This is a kludge to work around the fact that there is two kernels
+#in the sparcv8 directory...
+ 
+case "$kernlvl0" in
+  sparcv8*) dirlvl0=sparcv8;;
+  *) dirlvl0="$kernlvl0";;
+esac
 
-if test -s $src_dir/kernel/$ASMARCH/MakeVar.SH; then
-  . $src_dir/kernel/$ASMARCH/MakeVar.SH
+if test -s $src_dir/kernel/$dirlvl0/MakeVar.SH; then
+  . $src_dir/kernel/$dirlvl0/MakeVar.SH
 fi
 
-case "$ASMARCH" in
+case "$kernlvl0" in
   m68k) hlist=pari68k
   kerntest=kernel.old;; # OLD_CODES should be defined
   *) hlist=pariport
@@ -323,6 +326,14 @@ lib-dyn: \$(LIBPARI_DYN)
 \$(LIBPARI_STA): \$(OBJS)
 	-\$(RM) \$@
 	\$(AR) r \$@ \$(OBJS)
+EOT
+if test -n "$ranlib"; then
+cat >> $file << EOT
+	$ranlib \$@
+
+EOT
+fi
+cat >> $file << EOT
 
 kerntest\$(_O): ../src/test/kerntest.c
 	\$(CC) -c \$(CFLAGS) -I$src/language \$(CPPFLAGS) -o \$@ \$<
@@ -347,14 +358,6 @@ tune-dyn: tune.o lib-dyn
 	\$(CC) \$(LDFLAGS) \$(RUNPTH) -o \$@ \$< \$(GMPOBJS) -L. \$(LDDYN) \$(LIBS)
 tune-sta: tune.o lib-sta
 	\$(CC) \$(LDFLAGS) -o \$@ \$< \$(GMPOBJS) ./\$(LIBPARI_STA) \$(LIBS)
-EOT
-
-if test -n "$ranlib"; then
-cat >> $file << EOT
-
-EOT
-fi
-cat >> $file << EOT
 
 gp-sta: \$(OBJS) \$(OBJSGP) \$(GNUPLOT_OBJS)
 	\$(RM) \$@
@@ -381,7 +384,7 @@ dotest-graphic::
 	@$doexec -g
 
 cleanobj: cleantest
-	-\$(RM) *\$(_O) *.s pariinl.h libpari* tune* $exec
+	-\$(RM) *\$(_O) *.s pariinl.h parilvl0.h parilvl1.h libpari* tune* $exec
 
 clean: cleanobj
 
@@ -499,6 +502,14 @@ install-lib-sta: \$(LIBPARI_STA)
 	-\$(RM) \$(LIBDIR)/\$(LIBPARI_STA)
 	\$(INSTALL_DATA) \$(LIBPARI_STA) \$(LIBDIR)/\$(LIBPARI_STA).$version
 	-\$(LN) \$(LIBPARI_STA).$version \$(LIBDIR)/\$(LIBPARI_STA)
+EOT
+if test -n "$ranlib"; then
+cat >> $file << EOT
+	$ranlib \$(LIBDIR)/\$(LIBPARI_STA)
+
+EOT
+fi
+cat >> $file << EOT
 
 install-lib-dyn: \$(LIBPARI_DYN)
 	-mkdir -p \$(LIBDIR)
@@ -588,12 +599,33 @@ $install_emacs_files: $pari_elc
 	\$(INSTALL_DATA)    $emx/pariemacs.txt  \$(EMACSDIR)
 	\$(INSTALL_DATA)    $emx/with-syntax.el     \$(EMACSDIR)
 	\$(INSTALL_DATA)    $emx/pari-translator.el \$(EMACSDIR)
+	
 EOT
 fi
 
-if test -s $src_dir/kernel/$ASMARCH/Makefile.SH; then
-  . $src_dir/kernel/$ASMARCH/Makefile.SH
+cat >> $file << EOT
+pariinl.h: parilvl0.h parilvl1.h
+	cat parilvl0.h parilvl1.h > pariinl.h
+
+EOT
+
+#FIXME:
+#This is a kludge to work around the fact that there is two kernels
+#in the sparcv8 directory...
+
+case "$kernlvl0" in
+  sparcv8*) dirlvl0=sparcv8;;
+  *) dirlvl0=$kernlvl0;;
+esac
+
+if test -s $src_dir/kernel/$dirlvl0/MakeLVL0.SH; then
+  . $src_dir/kernel/$dirlvl0/MakeLVL0.SH
 fi
+
+if test -s $src_dir/kernel/$kernlvl1/MakeLVL1.SH; then
+  . $src_dir/kernel/$kernlvl1/MakeLVL1.SH
+fi
+
 HUGELINE=
 for dir in basemath modules language gp graph gpdyn graphdyn systems; do
   eval list='$'$dir

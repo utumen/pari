@@ -1690,33 +1690,6 @@ sizedigit(GEN x)
   return gcmp0(x)? 0: (long) ((gexpo(x)+1) * L2SL10) + 1;
 }
 
-#if 0
-/* Normalize series x in place.
- * Assumption: x,x[2],...,x[lg(x)-1] have been created in that order.
- * All intermediate objects will be destroyed.
- */
-GEN
-normalize(GEN x)
-{
-  long i,j, lx = lg(x);
-
-  if (typ(x)!=t_SER) err(typeer,"normalize");
-  if (lx==2) { setsigne(x,0); avma = (pari_sp) x; return x; }
-  if (! isexactzero((GEN)x[2])) { setsigne(x,1); return x; }
-
-  for (i=3; i<lx; i++)
-    if (! isexactzero((GEN)x[i]))
-    {
-      pari_sp tetpil = avma;
-      GEN p1 = cgetg(lx-i+2,t_SER);
-      p1[1] = evalsigne(1) | evalvalp(valp(x)+i-2) | evalvarn(varn(x));
-      j=i; i=2; while (j<lx) p1[i++] = lcopy((GEN)x[j++]);
-      return gerepile((pari_sp) (x+lx),tetpil,p1);
-    }
-  avma = (pari_sp) (x+lx); return zeroser(varn(x),lx-2);
-}
-#else
-
 /* normalize series. avma is not updated */
 GEN
 normalize(GEN x)
@@ -1737,7 +1710,6 @@ normalize(GEN x)
     }
   return zeroser(varn(x),lx-2);
 }
-#endif
 
 GEN
 normalizepol_i(GEN x, long lx)
@@ -1788,66 +1760,66 @@ listcreate(long n)
   if (n<0) err(talker,"negative length in listcreate");
   n += 2;
   if (n & ~LGEFBITS) err(talker,"list too long (max = %ld)",LGEFBITS-2);
-  list=cgetg(n,t_LIST); list[1]=evallgef(2);
-  return list;
+  list = cgetg(n,t_LIST);
+  list[1] = evallgef(2); return list;
 }
 
 static void
 listaffect(GEN list, long index, GEN object)
 {
-  if (index<lgef(list) && isclone(list[index]))
-    gunclone((GEN)list[index]);
-  list[index]=lclone(object);
+  if (index < lgef(list) && isclone(list[index])) gunclone((GEN)list[index]);
+  list[index] = lclone(object);
 }
 
 void
 listkill(GEN list)
 {
-  long lx,i;
+  long l, i;
 
-  if (typ(list)!=t_LIST) err(typeer,"listkill");
-  lx=lgef(list);
-  for (i=2; i<lx; i++)
+  if (typ(list) != t_LIST) err(typeer,"listkill");
+  l = lgef(list);
+  for (i=2; i<l; i++)
     if (isclone(list[i])) gunclone((GEN)list[i]);
-  list[1]=evallgef(2); return;
+  list[1] = evallgef(2);
 }
 
 GEN
 listput(GEN list, GEN object, long index)
 {
-  long lx=lgef(list);
+  long l = lgef(list);
 
-  if (typ(list)!=t_LIST) err(typeer,"listput");
+  if (typ(list) != t_LIST) err(typeer,"listput");
   if (index < 0) err(talker,"negative index (%ld) in listput", index);
-  if (!index || index >= lx-1)
+  if (!index || index >= l-1)
   {
-    index = lx-1; lx++;
-    if (lx > lg(list))
+    index = l-1; l++;
+    if (l > lg(list))
       err(talker,"no more room in this list (size %ld)", lg(list)-2);
   }
-  listaffect(list,index+1,object);
-  list[1]=evallgef(lx);
+  listaffect(list, index+1, object);
+  list[1] = evallgef(l);
   return (GEN)list[index+1];
 }
 
 GEN
 listinsert(GEN list, GEN object, long index)
 {
-  long lx = lgef(list), i;
+  long l = lgef(list), i;
 
-  if (typ(list)!=t_LIST) err(typeer,"listinsert");
-  if (index <= 0 || index > lx-1) err(talker,"bad index in listinsert");
-  lx++; if (lx > lg(list)) err(talker,"no more room in this list");
+  if (typ(list) != t_LIST) err(typeer,"listinsert");
+  if (index <= 0 || index > l-1) err(talker,"bad index in listinsert");
+  l++; if (l > lg(list)) err(talker,"no more room in this list");
 
-  for (i=lx-2; i > index; i--) list[i+1]=list[i];
+  for (i=l-2; i > index; i--) list[i+1] = list[i];
   list[index+1] = lclone(object);
-  list[1] = evallgef(lx); return (GEN)list[index+1];
+  list[1] = evallgef(l);
+  return (GEN)list[index+1];
 }
 
 GEN
 gtolist(GEN x)
 {
-  long tx,lx,i;
+  long tx, lx, i;
   GEN list;
 
   if (!x) { list = cgetg(2, t_LIST); list[1] = evallgef(2); return list; }
@@ -1871,24 +1843,24 @@ gtolist(GEN x)
 GEN
 listconcat(GEN list1, GEN list2)
 {
-  long i,l1,lx;
+  long i, l1, lx;
   GEN list;
 
-  if (typ(list1)!=t_LIST || typ(list2)!=t_LIST)
-    err(typeer,"listconcat");
-  l1=lgef(list1)-2; lx=l1+lgef(list2);
+  if (typ(list1) != t_LIST || typ(list2) != t_LIST) err(typeer,"listconcat");
+  l1 = lgef(list1)-2;
+  lx = l1 + lgef(list2);
   list = listcreate(lx-2);
-  for (i=2; i<=l1+1; i++) listaffect(list,i,(GEN)list1[i]);
-  for (   ; i<lx; i++) listaffect(list,i,(GEN)list2[i-l1]);
-  list[1]=evallgef(lx); return list;
+  for (i=2; i<=l1+1; i++) listaffect(list, i, (GEN)list1[i]);
+  for (   ; i<lx;    i++) listaffect(list, i, (GEN)list2[i-l1]);
+  list[1] = evallgef(lx); return list;
 }
 
 GEN
 listsort(GEN list, long flag)
 {
-  long i, c=list[1], lx = lgef(list)-1;
-  pari_sp av=avma;
-  GEN perm,vec,l;
+  long i, c = list[1], lx = lgef(list)-1;
+  pari_sp av = avma;
+  GEN perm, vec, l;
 
   if (typ(list) != t_LIST) err(typeer,"listsort");
   vec = list+1;
@@ -1904,10 +1876,10 @@ listsort(GEN list, long flag)
         vec[++c] = l[i];
       else
         if (isclone(l[i])) gunclone((GEN)l[i]);
-    setlgef(list,c+2);
+    setlgef(list, c+2);
   }
   else
     for (i=1; i<lx; i++) vec[i] = l[i];
 
-  avma=av; return list;
+  avma = av; return list;
 }

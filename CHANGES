@@ -89,6 +89,24 @@ IZ 37- [OS/2:] ^C would only work once
    41- possible oo loop in ellap [ typo in appell1 ]
    42- made PSLQ (algdep/lindep) insensitive to 'realprecision' [use
        precision of the input]
+   43- nfinit(x^2-4*3,4) --> SEGV
+   44- Compilation failure on ORIGIN + Irix: rename 'sgi' --> 'SG' in
+       basemath/galconj.c
+   45- '\r a' where file 'a' is empty --> "a is not a GP binary file".
+   46- make sure qflll[gram](x) never fails when x has exact entries [ much
+       faster than qflll(x,1) when the entries are large ]
+   47- increase subFB sooner in buchall() + add GC in Q_denom { bnfinit(x^8 -
+4*x^7 + 462*x^6 - 1372*x^5 + 85789*x^4 - 169296*x^3 + 7540560*x^2 - 7456140*x
++ 263038707) } took a long time, then overflowed the stack
+   48- make test-kernel did not work anymore (prototype error in kerntest.c)
+   49- overflow in u_FpM_gauss (oo loop in ZM_inv for huge matrices)
+   50- polcoeff(1+O(x^2),1,y) --> SEGV
+   51- content(y/x) --> 1   [ should be y ]
+   52- divrem(x,2) --> x/2 instead of [x/2, 0]~
+   53- divrem([1.,2],x) --> stack corruption
+   54- ff(n)=local(v=[],w=[]);n
+       f(n)=n
+       ff(f(n))=n  --> error (OK) + SEGV on Linux (same data freed twice)
 
   Changed:
     1- "not enough precomputed primes": output largest needed p if available
@@ -123,6 +141,22 @@ MSo20- simplified polzagier()
 DS 21- improvements in elltors() [ faster torsion bound, check bound > 1
        before checking precision ]
    22- minor improvements in plindep() [p-adic lindep/algdep]
+   23- 'make all' now builds the documentation [ that way, 'make install' need
+       not run a bunch of TeX commands as root ]
+   24- improved idealaddtoone/idealchinese/idealapprfact [use dedicated HNF
+       variant + simpler uniformizers in idealapprfact]
+   25- rnfkummer: do not return rational coeffs as POLMODs: -1, not Mod(-1,pol)
+   26- improved idealval()
+   27- simplified element_reduce, idealmodidele (redideal), compute_raygen
+       (create bnr.gen): faster, smaller elements
+   28- new algorithm for conductor() and bnrdisc() [much faster, does not
+       need bnr.gen]: find minimal f such that P_{1,f}(K) \subset H,
+       computations are done for a fixed modulus F instead of computing the
+       image of H in Cl_f(K) for many f | F.
+IZ 29- improve portability of make_vi_tags (cf 'make ctags')
+   30- using install() twice on the same symbol now updates the prototype code
+   31- re-enable ranlib support (disabled in 2.0.13)
+   32- declare first argument in pariputs[f] as 'const char*'
 
   Added:
     1- [TeXmacs:] contextual completion (<TAB>)
@@ -133,6 +167,8 @@ IZ  5- File README.os2
 
   Removed
     1- macro definition BITS_IN_RANDOM (useless)
+    2- appr_reduce() [static base4.c]: lllreducemodmatrix does the same. Faster.
+    3- [useless,undocumented]: idealoplll, idealmullll, idealdivlll
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.2.4 (released 12/09/2002):

@@ -22,6 +22,18 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA. */
 /* version (#ifdef __M68K__) since they are defined in mp.s   */
 #include "pari.h"
 
+ulong overflow;
+ulong hiremainder;
+
+int pari_kernel_init(void)
+{
+  /*nothing to do*/
+  return 0;
+}
+
+ulong overflow;
+ulong hiremainder;
+
 /* NOTE: arguments of "spec" routines (muliispec, addiispec, etc.) aren't
  * GENs but pairs (long *a, long na) representing a list of digits (in basis
  * BITS_IN_LONG) : a[0], ..., a[na-1]. [ In ordre to facilitate splitting: no
@@ -4600,8 +4612,8 @@ usqrtsafe(ulong a)
   return x;
 }
 
-/* Assume a >= 0 has <= 4 words, return trunc[sqrt(a)] */
-ulong
+/* Assume a has <= 4 words, return trunc[sqrt(abs(a))] */
+static ulong
 mpsqrtl(GEN a)
 {
   long l = lgefint(a);
@@ -4641,6 +4653,34 @@ mpsqrtl(GEN a)
   while (x < y);
   return y;
 }
+
+/* Use l as lgefint(a) [a may have more digits] */
+static GEN
+racine_r(GEN a, long l)
+{
+  pari_sp av;
+  long s;
+  GEN x,y,z;
+
+  if (l <= 4) return utoi(mpsqrtl(a));
+  av = avma;
+  s = 2 + ((l-1) >> 1);
+  setlgefint(a, s);
+  x = addis(racine_r(a, s), 1); setlgefint(a, l);
+  /* x = good approx (from above) of sqrt(a): about l/2 correct bits */
+  x = shifti(x, (l - s)*(BITS_IN_LONG/2));
+  do
+  { /* one or two iterations should do the trick */
+    z = shifti(addii(x,divii(a,x)), -1);
+    y = x; x = z;
+  }
+  while (cmpii(x,y) < 0);
+  avma = (pari_sp)y;
+  return gerepileuptoint(av,y);
+}
+
+/* Return trunc(sqrt(abs(a)))). a must be an integer*/
+GEN isqrti(GEN a) {return racine_r(a,lgefint(a));}
 
 /* target should point to a buffer of source_end - source + 1 ulongs.
 
@@ -4729,4 +4769,23 @@ randomi(GEN N)
   x[1] = evalsigne(lx>2) | evallgefint(lx);
   x[0] = evaltyp(t_INT) | evallg(lx);
   avma = (pari_sp)x; return x;
+}
+/* Normalize a non-negative integer.  */
+void
+int_normalize(GEN x, long known_zero_words)
+{
+  long xl = lgefint(x);
+  long i = 2 + known_zero_words, j;
+  while (i < xl) {
+    if (x[i])
+      break;
+    i++;
+  }
+  j = 2;
+  while (i < xl)
+    x[j++] = x[i++];
+  xl -= i - j;
+  setlgefint(x, xl);
+  if (xl == 2)
+    setsigne(x,0);
 }

@@ -27,6 +27,23 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA. */
 #  undef  INLINE
 #endif
 
+#define int_MSW(x) ((x)+2)
+/*x being a t_INT, return a pointer to the most significant word of x.*/
+
+#define int_LSW(x) ((x)+lgefint((x))-1)
+/*x being a t_int, return a pointer to the least significant word of x.*/
+
+#define int_precW(x) ((x)+1)
+/*x pointing to a mantissa word, return the previous (less significant)
+ * mantissa word.*/
+
+#define int_nextW(x) ((x)-1)
+/*x pointing to a mantissa word, return the next (more significant) mantissa
+ * word.*/
+
+#define int_W(x,l) ((x)+lgefint((x))-1-(l))
+/*x being a t_INT, return a pointer to the l-th least significant word of x.*/
+
 #ifndef INLINE
 void   addsii(long x, GEN y, GEN z);
 long   addssmod(long a, long b, long p);
@@ -688,7 +705,7 @@ mpdivis(GEN x, GEN y, GEN z)
 
 /* assume 0 <= k < 32. Return random 0 <= x < (1<<k) */
 INLINE long
-random_bits(k) { return pari_rand31() >> (31 - k); }
+random_bits(long k) { return pari_rand31() >> (31 - k); }
 
 INLINE ulong
 itou(GEN x)

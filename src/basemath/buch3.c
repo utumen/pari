@@ -21,35 +21,35 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA. */
 #include "pari.h"
 #include "parinf.h"
 
+extern GEN make_integral(GEN nf, GEN L0, GEN f, GEN *listpr);
+extern GEN unif_mod_fZ(GEN pr, GEN F);
+extern GEN init_unif_mod_fZ(GEN L);
 extern void testprimes(GEN bnf, long bound);
 extern GEN Fp_PHlog(GEN a, GEN g, GEN p, GEN ord);
 extern GEN FqX_factor(GEN x, GEN T, GEN p);
-extern GEN anti_unif_mod_f(GEN nf, GEN pr, GEN sqf);
 extern GEN arch_mul(GEN x, GEN y);
 extern GEN check_and_build_cycgen(GEN bnf);
 extern GEN colreducemodHNF(GEN x, GEN y, GEN *Q);
 extern GEN detcyc(GEN cyc);
 extern GEN famat_reduce(GEN fa);
-extern GEN famat_to_nf_modideal_coprime(GEN nf, GEN g, GEN e, GEN id);
+extern GEN famat_to_nf_modideal_coprime(GEN nf, GEN g, GEN e, GEN id, GEN EX);
 extern GEN famat_to_nf_modidele(GEN nf, GEN g, GEN e, GEN bid);
 extern GEN gmul_mat_smallvec(GEN x, GEN y);
 extern GEN idealaddtoone_i(GEN nf, GEN x, GEN y);
-extern GEN idealprodprime(GEN nf, GEN L);
-extern GEN ideleaddone_aux(GEN nf,GEN x,GEN ideal);
 extern GEN isprincipalfact(GEN bnf,GEN P, GEN e, GEN C, long flag);
 extern GEN logunitmatrix(GEN nf,GEN funits,GEN racunit,GEN bid);
-extern GEN make_integral(GEN nf, GEN L0, GEN f, GEN *listpr, GEN *ptd1);
 extern GEN sqred1_from_QR(GEN x, long prec);
 extern GEN subgroupcondlist(GEN cyc, GEN bound, GEN listKer);
 extern GEN to_Fp_simple(GEN nf, GEN x, GEN ffproj);
 extern GEN to_famat_all(GEN x, GEN y);
 extern GEN trivfact(void);
-extern GEN unif_mod_f(GEN nf, GEN pr, GEN sqf);
 extern GEN vconcat(GEN Q1, GEN Q2);
 extern long FqX_is_squarefree(GEN P, GEN T, GEN p);
 extern long int_elt_val(GEN nf, GEN x, GEN p, GEN b, GEN *newx);
 extern void minim_alloc(long n, double ***q, GEN *x, double **y,  double **z, double **v);
 extern void rowselect_p(GEN A, GEN B, GEN p, long init);
+extern int hnfdivide(GEN A, GEN B);
+extern GEN perm_to_arch(GEN nf, GEN archp);
 
 /* FIXME: obsolete, see zarchstar (which is much slower unfortunately). */
 static GEN
@@ -218,14 +218,8 @@ compute_fact(GEN nf, GEN u1, GEN gen)
 static GEN
 redideal(GEN nf,GEN x,GEN f)
 {
-  GEN q, y, b;
-
   if (gcmp1(gcoeff(f,1,1))) return idealred_elt(nf, x); /* f = 1 */
-
-  b = idealaddtoone_i(nf,x,f); /* a = b mod (x f) */
-  y = idealred_elt(nf, idealmullll(nf,x,f));
-  q = ground(element_div(nf,b,y));
-  return gsub(b, element_mul(nf,q,y)); /* != 0 since = 1 mod f */
+  return idealaddtoone_i(nf,x,f); /* a = b mod (x f), != 0 since 1 mod f */
 }
 
 static int
@@ -280,11 +274,38 @@ fast_val(GEN nf,GEN L0,GEN cx,GEN pr,GEN tau)
   return v;
 }
 
+/* x coprime to fZ, return y = x mod fZ, y integral */
+static GEN
+make_integral_Z(GEN x, GEN fZ)
+{
+  GEN d, y = Q_remove_denom(x, &d);
+  if (d) y = FpV_red(gmul(y, mpinvmod(d, fZ)), fZ);
+  return y;
+}
+
+/* p pi^(-1) mod f */
+static GEN
+get_pinvpi(GEN nf, GEN fZ, GEN p, GEN pi, GEN *v)
+{
+  if (!*v) {
+    GEN invpi = element_inv(nf, pi);
+    *v = make_integral_Z(gmul(p, invpi), mulii(p, fZ));
+  }
+  return *v; 
+}
+/* p pi^(-1) mod f */
+static GEN
+get_pi(GEN F, GEN pr, GEN *v)
+{
+  if (!*v) *v = unif_mod_fZ(pr, F);
+  return *v; 
+}
+
 static GEN
 compute_raygen(GEN nf, GEN u1, GEN gen, GEN bid)
 {
-  GEN f, fZ, basecl, module, fa, fa2, *listpr, *listep, *vecinvpi, *vectau;
-  GEN pr, t, sqf, EX, sarch, cyc;
+  GEN f, fZ, basecl, module, fa, fa2, pr, t, EX, sarch, cyc, F;
+  GEN *listpr, *listep, *vecpi, *vecpinvpi, *vectau;
   long i,j,l,lp;
 
   /* basecl = generators in factored form */
@@ -295,26 +316,25 @@ compute_raygen(GEN nf, GEN u1, GEN gen, GEN bid)
   f   = (GEN)module[1]; fZ = gcoeff(f,1,1);
   fa  = (GEN)bid[3];
   fa2 = (GEN)bid[4]; sarch = (GEN)fa2[lg(fa2)-1];
-  listpr = (GEN*)fa[1];
+  listpr = (GEN*)fa[1]; F = init_unif_mod_fZ((GEN)listpr);
   listep = (GEN*)fa[2];
 
   lp = lg(listpr);
-  /* sqf = squarefree kernel of f */
-  sqf = lp <= 2? NULL: idealprodprime(nf, (GEN)listpr);
-
-  vecinvpi = (GEN*)cgetg(lp, t_VEC);
-  vectau   = (GEN*)cgetg(lp, t_VEC);
+  vecpinvpi = (GEN*)cgetg(lp, t_VEC);
+  vecpi  = (GEN*)cgetg(lp, t_VEC);
+  vectau = (GEN*)cgetg(lp, t_VEC);
   for (i=1; i<lp; i++) 
   {
     pr = listpr[i];
-    vecinvpi[i] = NULL; /* to be computed if needed */
+    vecpi[i]    = NULL; /* to be computed if needed */
+    vecpinvpi[i] = NULL; /* to be computed if needed */
     vectau[i] = eltmul_get_table(nf, (GEN)pr[5]);
   }
 
   l = lg(basecl);
   for (i=1; i<l; i++)
   {
-    GEN d, invpi, mulI, G, I, A, e, L, newL;
+    GEN p, pi, pinvpi, dmulI, mulI, G, I, A, e, L, newL;
     long la, v, k;
     /* G = [I, A=famat(L,e)] is a generator, I integral */
     G = (GEN)basecl[i];
@@ -337,17 +357,19 @@ compute_raygen(GEN nf, GEN u1, GEN gen, GEN bid)
 
     /* compute mulI so that mulI * I coprime to f
      * FIXME: use idealcoprime ??? (Less efficient. Fix idealcoprime!) */
-    mulI = NULL;
+    dmulI = mulI = NULL;
     for (j=1; j<lp; j++)
     {
-      invpi = vecinvpi[j];
-      pr    = listpr[j]; 
-      v = idealval(nf, I, pr);
-      if (v) {
-        if (!invpi) invpi = vecinvpi[j] = anti_unif_mod_f(nf, pr, sqf);
-        t = element_pow(nf,invpi,stoi(v));
-        mulI = mulI? element_mul(nf, mulI, t): t;
-      }
+      pr = listpr[j]; 
+      v  = idealval(nf, I, pr);
+      if (!v) continue;
+      p  = (GEN)pr[1];
+      pi = get_pi(F, pr, &vecpi[j]);
+      pinvpi = get_pinvpi(nf, fZ, p, pi, &vecpinvpi[j]);
+      t = element_pow(nf, pinvpi, stoi(v));
+      mulI = mulI? element_mul(nf, mulI, t): t;
+      t = gpowgs((GEN)pr[1], v);
+      dmulI = dmulI? mulii(dmulI, t): t;
     }
 
     /* make all components of L coprime to f. 
@@ -356,50 +378,40 @@ compute_raygen(GEN nf, GEN u1, GEN gen, GEN bid)
     for (k=1; k<la; k++)
     {
       GEN L0, cx, LL = _algtobasis(nf, (GEN)L[k]);
-
       L0 = Q_primitive_part(LL, &cx); /* LL = L0*cx (faster element_val) */
       for (j=1; j<lp; j++)
       {
-        invpi = vecinvpi[j];
-        pr  = listpr[j];
-        v = fast_val(nf, L0,cx, pr,vectau[j]); /* = val_pr(LL) */
-        if (v) {
-          if (!invpi) invpi = vecinvpi[j] = anti_unif_mod_f(nf, pr, sqf);
-          t = element_pow(nf,invpi,stoi(v));
+        pr = listpr[j];
+        v  = fast_val(nf, L0,cx, pr,vectau[j]); /* = val_pr(LL) */
+        if (!v) continue;
+        p  = (GEN)pr[1];
+        pi = get_pi(F, pr, &vecpi[j]);
+        if (v > 0)
+        {
+          pinvpi = get_pinvpi(nf, fZ, p, pi, &vecpinvpi[j]);
+          t = element_pow(nf,pinvpi,stoi(v));
+          LL = element_mul(nf, LL, t);
+          LL = gdiv(LL, gpowgs(p, v));
+        }
+        else
+        {
+          t = element_pow(nf,pi,stoi(-v));
           LL = element_mul(nf, LL, t);
         }
       }
-      LL = make_integral(nf, LL, f, listpr, NULL);
-      newL[k] = (long)FpV_red(LL, fZ);
+      newL[k] = (long)FpV_red(make_integral(nf,LL,f,listpr), fZ);
     }
 
     /* G in nf, = L^e mod f */
-    G = famat_to_nf_modideal_coprime(nf, newL, gmod(e,EX), f);
-    d = NULL;
+    G = famat_to_nf_modideal_coprime(nf, newL, e, f, EX);
     if (mulI)
     {
-      GEN mod;
-
-      /* mulI integral, d | mulI * I,  sqf(dO_K) | f */
-      mulI = make_integral(nf,mulI,f,listpr, &d);
-
-      /* reduce mulI mod (f * (mulI,d)) */
-      if (!d) mod = f;
-      else
-      {
-        mod = hnfmodid(eltmul_get_table(nf,mulI), d); /* = (mulI,d) */
-        mod = idealmul(nf,f, mod);
-      }
-      mulI = colreducemodHNF(mulI, mod, NULL);
       G = element_muli(nf, G, mulI);
-
-      /* L^e * I = (G/d * I) mod f */
-      G = colreducemodHNF(G, mod, NULL);
+      G = colreducemodHNF(G, gmul(f, dmulI), NULL);
     }
-
     G = set_sign_mod_idele(nf,A,G,module,sarch);
     I = idealmul(nf,I,G);
-    if (d) I = Q_div_to_int(I,d);
+    if (dmulI) I = gdivexact(I, dmulI);
     /* more or less useless, but cheap at this point */
     I = _idealmodidele(nf,I,module,sarch);
     basecl[i] = (long)I;
@@ -632,8 +644,7 @@ isprincipalrayall(GEN bnr, GEN x, long flag)
     if (typ(vecel[i]) != t_INT && signe(ep[i])) /* <==> != 1 */
       beta = arch_mul(to_famat_all((GEN)vecel[i], negi((GEN)ep[i])), beta);
   p1 = gmul(matu, concatsp(ep, zideallog(nf,beta,bid)));
-  for (i=1; i<=c; i++)
-    ex[i] = lmodii((GEN)p1[i],(GEN)divray[i]);
+  ex = vecmodii(p1, divray);
   if (!(flag & nf_GEN)) return gerepileupto(av, ex);
 
   /* compute generator */
@@ -1295,42 +1306,49 @@ certifybuchall(GEN bnf)
 /*        RAY CLASS FIELDS: CONDUCTORS AND DISCRIMINANTS           */
 /*                                                                 */
 /*******************************************************************/
-
-/* s: <gen> = Cl_f --> Cl_n --> 0, H subgroup of Cl_f (generators given as
- * HNF on [gen]). Return subgroup s(H) in Cl_n (associated to bnr) */
-static GEN
-imageofgroup0(GEN gen,GEN bnr,GEN H)
+GEN
+bnrGetSurj(GEN bnr1, GEN bnr2)
 {
-  long j,l;
-  GEN E,Delta = diagonal(gmael(bnr,5,2)); /* SNF structure of Cl_n */
+  long l, i;
+  GEN gen, M;
+
+  gen = gmael(bnr1, 5, 3);
+  l = lg(gen); M = cgetg(l, t_MAT);
+  for (i = 1; i < l; i++)
+    M[i] = (long)isprincipalray(bnr2, (GEN)gen[i]);
+  return M;
+}
+
+/* Kernel of the above map */
+static GEN
+bnrGetKer(GEN bnr, GEN mod2)
+{
+  long i, n;
+  pari_sp av = avma;
+  GEN P,U, bnr2 = buchrayall(bnr,mod2,nf_INIT);
+
+  P = bnrGetSurj(bnr, bnr2); n = lg(P);
+  P = concatsp(P, diagonal(gmael(bnr2,5,2)));
+  U = (GEN)hnfall(P)[2]; setlg(U,n);
+  for (i=1; i<n; i++) setlg(U[i], n);
+  U = concatsp(U, diagonal(gmael(bnr, 5,2)));
+  return gerepileupto(av, hnf(U));
+}
+
+/* s: <gen> = Cl_f --> Cl_f2 --> 0, H subgroup of Cl_f (generators given as
+ * HNF on [gen]). Return subgroup s(H) in Cl_f2 */
+static GEN
+imageofgroup(GEN bnr, GEN bnr2, GEN H)
+{
+  GEN H2, Delta = diagonal(gmael(bnr2,5,2)); /* SNF structure of Cl_n */
 
   if (!H || gcmp0(H)) return Delta;
-
-  l=lg(gen); E=cgetg(l,t_MAT);
-  for (j=1; j<l; j++) /* compute s(gen) */
-    E[j] = (long)isprincipalray(bnr,(GEN)gen[j]);
-  return hnf(concatsp(gmul(E,H), Delta)); /* s(H) in Cl_n */
+  H2 = gmul(bnrGetSurj(bnr, bnr2), H);
+  return hnf( concatsp(H2, Delta) ); /* s(H) in Cl_n */
 }
 
 static GEN
-imageofgroup(GEN gen,GEN bnr,GEN H)
-{
-  pari_sp av = avma;
-  return gerepileupto(av,imageofgroup0(gen,bnr,H));
-}
-
-/* see imageofgroup0, return [Cl_f : s(H)], H given on gen */
-static GEN
-orderofquotient(GEN bnf, GEN f, GEN H, GEN gen)
-{
-  GEN bnr;
-  if (!H) return rayclassno(bnf,f);
-  bnr = buchrayall(bnf,f,nf_INIT);
-  return dethnf_i(imageofgroup0(gen,bnr,H));
-}
-
-static GEN
-args_to_bnr(GEN arg0, GEN arg1, GEN arg2, GEN *subgroup)
+args_to_bnr(GEN arg0, GEN arg1, GEN arg2, GEN *subgroup, int gen)
 {
   GEN bnr,bnf;
 
@@ -1342,20 +1360,20 @@ args_to_bnr(GEN arg0, GEN arg1, GEN arg2, GEN *subgroup)
   switch(lg(arg0))
   {
     case 7:  /* bnr */
-      bnr=arg0; (void)checkbnf((GEN)bnr[1]);
-      *subgroup=arg1; break;
+      bnr = arg0; (void)checkbnf((GEN)bnr[1]);
+      *subgroup = arg1; break;
 
     case 11: /* bnf */
       bnf = checkbnf(arg0);
-      bnr=buchrayall(bnf,arg1,nf_INIT | nf_GEN);
-      *subgroup=arg2; break;
+      bnr = buchrayall(bnf,arg1, gen? nf_INIT | nf_GEN: nf_INIT);
+      *subgroup = arg2; break;
 
     default: err(talker,"neither bnf nor bnr in conductor or discray");
       return NULL; /* not reached */
   }
   if (!gcmp0(*subgroup))
   {
-    long tx=typ(*subgroup);
+    long tx = typ(*subgroup);
     if (!is_matvec_t(tx))
       err(talker,"bad subgroup in conductor or discray");
   }
@@ -1363,106 +1381,140 @@ args_to_bnr(GEN arg0, GEN arg1, GEN arg2, GEN *subgroup)
 }
 
 GEN
-bnrconductor(GEN arg0,GEN arg1,GEN arg2,long all)
+bnrconductor(GEN arg0,GEN arg1,GEN arg2,GEN all)
 {
-  GEN sub=arg1, bnr=args_to_bnr(arg0,arg1,arg2,&sub);
-  return conductor(bnr,sub,all);
+  long flag = all? itos(all): 0;
+  GEN sub = arg1, bnr = args_to_bnr(arg0,arg1,arg2,&sub, flag > 0);
+  return conductor(bnr,sub, flag);
 }
 
 long
 bnrisconductor(GEN arg0,GEN arg1,GEN arg2)
 {
-  GEN sub=arg1, bnr=args_to_bnr(arg0,arg1,arg2,&sub);
+  GEN sub = arg1, bnr = args_to_bnr(arg0,arg1,arg2,&sub, 0);
   return itos(conductor(bnr,sub,-1));
 }
 
-GEN
-isprincipalray_init(GEN bnf, GEN x)
-{
-  GEN z = cgetg(3,t_VEC);
-  z[2] = (long)quick_isprincipalgen(bnf, x);
-  z[1] = (long)x; return z;
-}
-
-/* special for isprincipalrayall */
 static GEN
-getgen(GEN bnf, GEN gen)
+check_subgroup(GEN bnr, GEN H, GEN *clhray, int triv_is_NULL, char *s)
 {
-  long i,l = lg(gen);
-  GEN g = cgetg(l, t_VEC);
-  for (i=1; i<l; i++)
-    g[i] = (long)isprincipalray_init(bnf, (GEN)gen[i]);
-  return g;
+  GEN h, D = NULL;
+  if (H && gcmp0(H)) H = NULL;
+  if (H)
+  {
+    D = diagonal(gmael(bnr,5,2));
+    H = hnf(H);
+    if (!hnfdivide(H, D)) err(talker,"incorrect subgroup in %s", s);
+    h = dethnf_i(H);
+    if (egalii(h, *clhray)) H = NULL; else *clhray = h;
+  }
+  if (!H && !triv_is_NULL) H = D? D: diagonal(gmael(bnr,5,2));
+  return H;
 }
 
-/* Given a number field bnf=bnr[1], a ray class group structure bnr (from
- * buchrayinit), and a subgroup H (HNF form) of the ray class group, compute
- * the conductor of H (copy of discrayrelall) if all=0. If all > 0, compute
+extern GEN log_gen_pr(zlog_S *S, long index, GEN nf, long e);
+extern GEN log_gen_arch(zlog_S *S, long index);
+extern GEN factorbackprime(GEN nf, GEN L, GEN e);
+extern GEN hnf_gauss(GEN A, GEN B);
+
+/* return bnrisprincipal(bnr, (x)), assuming z = ideallog(x) */
+static GEN
+ideallog_to_bnr(GEN bnr, GEN z)
+{
+  GEN rayclass = (GEN)bnr[5], U = (GEN)bnr[4], divray = (GEN)rayclass[2];
+  long j, l, lU, lz;
+  int col;
+
+  if (lg(z) == 1) return z;
+  col = (typ(z) == t_COL); /* else t_MAT */
+  lz = col? lg(z): lg(z[1]);
+  lU = lg(U);
+  if (lz != lU) U = vecextract_i(U, lU-lz+1, lU-1); /* remove Cl(K) part */
+  z = gmul(U, z);
+  if (col)
+    z = vecmodii(z, divray);
+  else
+  {
+    l = lg(z);
+    for (j = 1; j < l; j++) z[j] = (long)vecmodii((GEN)z[j], divray);
+  }
+  return z;
+}
+static GEN
+bnr_log_gen_pr(GEN bnr, zlog_S *S, GEN nf, long e, long index)
+{
+  return ideallog_to_bnr(bnr, log_gen_pr(S, index, nf, e));
+}
+static GEN
+bnr_log_gen_arch(GEN bnr, zlog_S *S, long index)
+{
+  return ideallog_to_bnr(bnr, log_gen_arch(S, index));
+}
+
+/* A \subset H ? Allow H = NULL = trivial subgroup */
+static int
+contains(GEN H, GEN A)
+{
+  return H? (hnf_gauss(H, A) != NULL): gcmp0(A);
+}
+
+/* (see also discrayrelall). Given a number field bnf=bnr[1], a ray class
+ * group structure bnr (with generators if all > 0), and a subgroup H of the
+ * ray class group, compute the conductor of H if all=0. If all > 0, compute
  * furthermore the corresponding H' and output
  * if all = 1: [[ideal,arch],[hm,cyc,gen],H']
  * if all = 2: [[ideal,arch],newbnr,H']
  * if all < 0, answer only 1 is module is the conductor, 0 otherwise. */
 GEN
-conductor(GEN bnr, GEN H, long all)
+conductor(GEN bnr, GEN H0, long all)
 {
   pari_sp av = avma;
-  long r1,j,k,ep;
-  GEN bnf,nf,gen,bid,ideal,arch,p1,clhray,clhss,fa,arch2,bnr2,P,ex,mod;
+  long j, k, l;
+  GEN bnf, nf, bid, ideal, archp, p1, clhray, bnr2;
+  GEN e2, e, mod, H;
+  zlog_S S;
 
-  checkbnrgen(bnr);
+  if (all > 0) checkbnrgen(bnr); else checkbnr(bnr);
   bnf = (GEN)bnr[1];
-  bid = (GEN)bnr[2];
-  clhray = gmael(bnr,5,1); gen = gmael(bnr,5,3);
-  nf = (GEN)bnf[7]; r1 = nf_get_r1(nf);
-  ideal= gmael(bid,1,1);
-  arch = gmael(bid,1,2);
-  if (H && gcmp0(H)) H = NULL;
-  if (H)
-  {
-    p1 = gauss(H, diagonal(gmael(bnr,5,2)));
-    if (!gcmp1(denom(p1))) err(talker,"incorrect subgroup in conductor");
-    p1 = absi(det(H));
-    if (egalii(p1, clhray)) H = NULL; else clhray = p1;
-  }
-  /* H = NULL --> trivial subgroup, else precompute isprincipal(gen) */
-  if (H || all > 0) gen = getgen(bnf, gen);
+  bid = (GEN)bnr[2]; init_zlog_bid(&S, bid);
+  clhray = gmael(bnr,5,1);
+  nf = (GEN)bnf[7];
+  H = check_subgroup(bnr, H0, &clhray, 1, "conductor");
 
-  fa = (GEN)bid[3];
-  P  = (GEN)fa[1];
-  ex = (GEN)fa[2];
-  mod = cgetg(3,t_VEC); mod[2] = (long)arch;
-  for (k=1; k<lg(ex); k++)
+  archp = S.archp;
+  e     = S.e; l = lg(e);
+  e2 = cgetg(l, t_COL);
+  for (k = 1; k < l; k++)
   {
-    GEN pr = (GEN)P[k];
-    ep = (all>=0)? itos((GEN)ex[k]): 1;
-    for (j=1; j<=ep; j++)
+    for (j = itos((GEN)e[k]); j > 0; j--)
     {
-      mod[1] = (long)idealdivpowprime(nf,ideal,pr,gun);
-      clhss = orderofquotient(bnf,mod,H,gen);
-      if (!egalii(clhss,clhray)) break;
+      if (!contains(H, bnr_log_gen_pr(bnr, &S, nf, j, k))) break;
       if (all < 0) { avma = av; return gzero; }
-      ideal = (GEN)mod[1];
     }
+    e2[k] = lstoi(j);
   }
-  mod[1] = (long)ideal; arch2 = dummycopy(arch);
-  mod[2] = (long)arch2;
-  for (k=1; k<=r1; k++)
-    if (signe(arch[k]))
-    {
-      arch2[k] = zero;
-      clhss = orderofquotient(bnf,mod,H,gen);
-      if (!egalii(clhss,clhray)) { arch2[k] = un; continue; }
-      if (all < 0) { avma = av; return gzero; }
-    }
+  l = lg(archp);
+  for (k = 1; k < l; k++)
+  {
+    if (!contains(H, bnr_log_gen_arch(bnr, &S, k))) continue;
+    if (all < 0) { avma = av; return gzero; }
+    archp[k] = 0;
+  }
   if (all < 0) { avma = av; return gun; }
+  ideal = gegal(e2, e)? gmael(bid,1,1): factorbackprime(nf, S.P, e2);
+  for (j = k = 1; k < l; k++)
+    if (archp[k]) archp[j++] = archp[k];
+  setlg(archp, j);
+  mod = cgetg(3,t_VEC);
+  mod[1] = (long)ideal;
+  mod[2] = (long)perm_to_arch(nf, archp);
   if (!all) return gerepilecopy(av, mod);
 
-  bnr2 = buchrayall(bnf,mod,nf_INIT | nf_GEN);
+  bnr2 = buchrayall(bnf, mod, nf_INIT | nf_GEN);
   p1 = cgetg(4,t_VEC);
-  p1[3] = (long)imageofgroup(gen,bnr2,H);
-  if (all==1) bnr2 = (GEN)bnr2[5];
-  p1[2] = lcopy(bnr2);
-  p1[1] = lcopy(mod); return gerepileupto(av, p1);
+  p1[3] = (long)imageofgroup(bnr, bnr2, H);
+  p1[2] = (all == 1)? bnr2[5]: (long)bnr2;
+  p1[1] = (long)mod; return gerepilecopy(av, p1);
 }
 
 /* return the norm group corresponding to the relative extension given by
@@ -1546,18 +1598,32 @@ rnfnormgroup(GEN bnr, GEN polrel)
   cgiv(detgroup); return gerepileupto(av,group);
 }
 
+static GEN
+liftpol(GEN pol, GEN q, long v)
+{
+  long i, l = lgef(pol);
+  GEN y = cgetg(l, t_POL);
+  y[1] = pol[1];
+  for (i = 2; i < l; i++)
+  {
+    y[i] = (long)lift_intern(poleval((GEN)pol[i], q));
+    if (typ(y[i]) == t_POL) setvarn(y[i], v);
+  }
+  return y;
+}
+
 /* FIXME: check should be done mod p [ p \nmid Norm(disc(pol)) ]*/
 static int
 rnf_is_abelian(GEN nf, GEN pol)
 {
-  GEN ro, rores, nfL, L, mod, d;
-  long i,j, l;
+  GEN ro, rores, nfL, L, eq, mod, d;
+  long i, j, l, v = varn(nf[1]);
 
-  nf = checknf(nf);
-  L = rnfequation(nf,pol);
-  mod = dummycopy(L); setvarn(mod, varn(nf[1]));
+  eq = rnfequation2(nf,pol);
+  L = (GEN)eq[1];
+  mod = dummycopy(L); setvarn(mod, v);
   nfL = _initalg(mod, nf_PARTIALFACT, DEFAULTPREC);
-  ro = nfroots(nfL, L);
+  ro = nfroots(nfL, liftpol(pol, (GEN)eq[2], v));
   l = lg(ro)-1;
   if (l != degpol(pol)) return 0;
   if (isprime(stoi(l))) return 1;
@@ -1581,26 +1647,25 @@ rnf_is_abelian(GEN nf, GEN pol)
   return 1;
 }
 
-/* Etant donne un bnf et un polynome relatif polrel definissant une extension
-   abelienne, calcule le conducteur et le groupe de congruence correspondant
-   a l'extension definie par polrel sous la forme
-   [[ideal,arch],[hm,cyc,gen],group] ou [ideal,arch] est le conducteur, et
-   [hm,cyc,gen] est le groupe de classes de rayon correspondant. Verifie
-   que polrel definit bien une extension abelienne si flag != 0 */
+/* Given bnf and polrel defining an abelian relative extension, compute the
+ * corresponding conductor and congruence subgroup. Return
+ * [[ideal,arch],[hm,cyc,gen],group] where [ideal,arch] is the conductor, and
+ * [hm,cyc,gen] is the corresponding ray class group.
+ * If flag != 0, check that the extension is abelian */
 GEN
 rnfconductor(GEN bnf, GEN polrel, long flag)
 {
   long R1, i;
   pari_sp av = avma;
-  GEN nf,module,arch,bnr,group,p1,pol2;
+  GEN nf, module, arch, bnr, group, p1, pol2;
 
   bnf = checkbnf(bnf); nf = (GEN)bnf[7];
-  if (typ(polrel)!=t_POL) err(typeer,"rnfconductor");
-  p1=unifpol(nf, polrel, 0);
-  p1=denom(gtovec(p1));
-  pol2=rescale_pol(polrel, p1);
-  if (flag && !rnf_is_abelian(bnf, pol2)) { avma = av; return gzero; }
+  if (typ(polrel) != t_POL) err(typeer,"rnfconductor");
+  p1 = unifpol(nf, polrel, 0);
+  pol2 = rescale_pol(polrel, Q_denom(p1));
+  if (flag && !rnf_is_abelian(nf, pol2)) { avma = av; return gzero; }
 
+  pol2 = fix_relative_pol(nf, pol2, 1);
   module = cgetg(3,t_VEC);
   module[1] = rnfdiscf(nf,pol2)[1];
   R1 = nf_get_r1(nf); arch = cgetg(R1+1,t_VEC);
@@ -1611,99 +1676,77 @@ rnfconductor(GEN bnf, GEN polrel, long flag)
   return gerepileupto(av, conductor(bnr,group,1));
 }
 
-/* Given a number field bnf=bnr[1], a ray class group structure
- * bnr (from buchrayinit), and a subgroup H (HNF form) of the ray class
- * group, compute [n, r1, dk] associated to H (cf. discrayall).
- * If flcond = 1, abort (return gzero) if module is not the conductor
- * If flrel = 0, compute only N(dk) instead of the ideal dk proper */
+/* Given a number field bnf=bnr[1], a ray class group structure bnr, and a
+ * subgroup H (HNF form) of the ray class group, compute [n, r1, dk]
+ * associated to H (cf. discrayall). If flcond = 1, abort (return gzero) if
+ * module is not the conductor If flrel = 0, compute only N(dk) instead of
+ * the ideal dk proper */
 static GEN
-discrayrelall(GEN bnr, GEN H, long flag)
+discrayrelall(GEN bnr, GEN H0, long flag)
 {
   pari_sp av = avma;
-  long r1,j,k,ep, nz, flrel = flag & nf_REL, flcond = flag & nf_COND;
-  GEN bnf,nf,gen,bid,ideal,arch,p1,clhray,clhss,fa,arch2,idealrel,P,ex,mod,dlk;
+  long j, k, l, nz, flrel = flag & nf_REL, flcond = flag & nf_COND;
+  GEN bnf, nf, bid, ideal, archp, y, clhray, clhss, P, e, dlk, H;
+  zlog_S S;
 
-  checkbnrgen(bnr);
+  checkbnr(bnr);
   bnf = (GEN)bnr[1];
-  bid = (GEN)bnr[2];
-  clhray = gmael(bnr,5,1); gen = gmael(bnr,5,3);
-  nf = (GEN)bnf[7]; r1 = nf_get_r1(nf);
+  bid = (GEN)bnr[2]; init_zlog_bid(&S, bid);
+  clhray = gmael(bnr,5,1);
+  nf = (GEN)bnf[7];
   ideal= gmael(bid,1,1);
-  arch = gmael(bid,1,2);
-  if (gcmp0(H)) H = NULL;
-  else
+  H0 = H = check_subgroup(bnr, H0, &clhray, 0, "bnrdiscray");
+  archp = S.archp;
+  P     = S.P;
+  e     = S.e; l = lg(e);
+  dlk = flrel? idealpow(nf,ideal,clhray)
+             : powgi(dethnf_i(ideal),clhray);
+  for (k = 1; k < l; k++)
   {
-    p1 = gauss(H, diagonal(gmael(bnr,5,2)));
-    if (!gcmp1(denom(p1))) err(talker,"incorrect subgroup in discray");
-    p1 = absi(det(H));
-    if (egalii(p1, clhray)) H = NULL; else clhray = p1;
-  }
-  /* H = NULL --> trivial subgroup, else precompute isprincipal(gen) */
-  if (H) gen = getgen(bnf,gen);
-
-  fa = (GEN)bid[3];
-  P  = (GEN)fa[1];
-  ex = (GEN)fa[2];
-  mod = cgetg(3,t_VEC); mod[2] = (long)arch;
-
-  idealrel = flrel? idmat(degpol(nf[1])): gun;
-  for (k=1; k<lg(P); k++)
-  {
-    GEN pr = (GEN)P[k], S = gzero;
-    ep = itos((GEN)ex[k]);
-    mod[1] = (long)ideal;
-    for (j=1; j<=ep; j++)
+    GEN pr = (GEN)P[k], sum = gzero;
+    long ep = itos((GEN)e[k]);
+    for (j = ep; j > 0; j--)
     {
-      mod[1] = (long)idealdivpowprime(nf,(GEN)mod[1],pr,gun);
-      clhss = orderofquotient(bnf,mod,H,gen);
-      if (flcond && j==1 && egalii(clhss,clhray)) { avma = av; return gzero; }
-      if (is_pm1(clhss)) { S = addis(S, ep-j+1); break; }
-      S = addii(S, clhss);
+      GEN z = bnr_log_gen_pr(bnr, &S, nf, j, k);
+      H = hnf(concatsp(H, z));
+      clhss = dethnf_i(H);
+      if (flcond && j==ep && egalii(clhss,clhray)) { avma = av; return gzero; }
+      if (is_pm1(clhss)) { sum = addis(sum, j); break; }
+      sum = addii(sum, clhss);
     }
-    idealrel = flrel? idealmulpowprime(nf,idealrel, pr, S)
-                    : mulii(idealrel, powgi(idealnorm(nf,pr),S));
+    dlk = flrel? idealdivpowprime(nf, dlk, pr, sum)
+               : diviiexact(dlk, powgi(idealnorm(nf,pr),sum));
   }
-  dlk = flrel? idealdivexact(nf,idealpow(nf,ideal,clhray), idealrel)
-             : divii(powgi(dethnf_i(ideal),clhray), idealrel);
-
-  mod[1] = (long)ideal; arch2 = dummycopy(arch);
-  mod[2] = (long)arch2; nz = 0;
-  for (k=1; k<=r1; k++)
+  l = lg(archp); nz = nf_get_r1(nf) - (l-1);
+  for (k = 1; k < l; k++)
   {
-    if (signe(arch[k]))
-    {
-      arch2[k] = zero;
-      clhss = orderofquotient(bnf,mod,H,gen);
-      if (!egalii(clhss,clhray)) { arch2[k] = un; continue; }
-      if (flcond) { avma = av; return gzero; }
-    }
+    if (!contains(H0, bnr_log_gen_arch(bnr, &S, k))) continue;
+    if (flcond) { avma = av; return gzero; }
     nz++;
   }
-  p1 = cgetg(4,t_VEC);
-  p1[1] = lcopy(clhray);
-  p1[2] = lstoi(nz);
-  p1[3] = lcopy(dlk); return gerepileupto(av, p1);
+  y = cgetg(4,t_VEC);
+  y[1] = (long)clhray;
+  y[2] = lstoi(nz);
+  y[3] = (long)dlk; return gerepilecopy(av, y);
 }
 
 static GEN
 discrayabsall(GEN bnr, GEN subgroup,long flag)
 {
   pari_sp av = avma;
-  long degk,clhray,n,R1;
-  GEN z,p1,D,dk,nf,dkabs,bnf;
+  long clhray, n, R1;
+  GEN z, p1, D, dk, nf, dkabs;
 
-  D = discrayrelall(bnr,subgroup,flag);
-  if (flag & nf_REL) return D;
-  if (D == gzero) { avma = av; return gzero; }
+  D = discrayrelall(bnr, subgroup, flag);
+  if ((flag & nf_REL) || D == gzero) return D;
 
-  bnf = (GEN)bnr[1]; nf = (GEN)bnf[7];
-  degk = degpol(nf[1]);
+  nf = checknf(bnr);
   dkabs = absi((GEN)nf[3]);
-  dk = (GEN)D[3];
   clhray = itos((GEN)D[1]); p1 = gpowgs(dkabs, clhray);
-  n = clhray * degk;
+  n = clhray * degpol(nf[1]);
   R1= clhray * itos((GEN)D[2]);
-  if (((n-R1)&3)==2) dk = negi(dk); /* (2r2) mod 4 = 2 : r2(relext) is odd */
+  dk = (GEN)D[3];
+  if (((n-R1)&3) == 2) dk = negi(dk); /* (2r2) mod 4 = 2 : r2(relext) is odd */
   z = cgetg(4,t_VEC);
   z[1] = lstoi(n);
   z[2] = lstoi(R1);
@@ -1713,7 +1756,7 @@ discrayabsall(GEN bnr, GEN subgroup,long flag)
 GEN
 bnrdisc0(GEN arg0, GEN arg1, GEN arg2, long flag)
 {
-  GEN H, bnr = args_to_bnr(arg0,arg1,arg2,&H);
+  GEN H, bnr = args_to_bnr(arg0,arg1,arg2,&H, 0);
   return discrayabsall(bnr,H,flag);
 }
 
@@ -1741,6 +1784,28 @@ discrayabscond(GEN bnr, GEN H)
   return discrayabsall(bnr,H,nf_COND);
 }
 
+/* chi character of abelian G: chi[i] = chi(z_i), where G = \oplus Z/cyc[i] z_i.
+ * Return Ker chi [ NULL = trivial subgroup of G ] */
+static GEN
+KerChar(GEN chi, GEN cyc)
+{
+  long i, l = lg(cyc);
+  GEN m, U, d1;
+
+  if (lg(chi) != l) err(talker,"incorrect character length in KerChar");
+  if (l == 1) return NULL; /* trivial subgroup */
+  d1 = (GEN)cyc[1]; m = cgetg(l+1,t_MAT);
+  for (i=1; i<l; i++)
+  {
+    if (typ(chi[i]) != t_INT) err(typeer,"conductorofchar");
+    m[i] = (long)_col(mulii((GEN)chi[i], diviiexact(d1, (GEN)cyc[i])));
+  }
+  m[i] = (long)_col(d1);
+  U = (GEN)hnfall(m)[2];
+  for (i = 1; i < l; i++) setlg(U[i], l);
+  setlg(U,l); return U;
+}
+
 /* Given a number field bnf=bnr[1], a ray class group structure bnr and a
  * vector chi representing a character on the generators bnr[2][3], compute
  * the conductor of chi. */
@@ -1748,26 +1813,7 @@ GEN
 bnrconductorofchar(GEN bnr, GEN chi)
 {
   pari_sp av = avma;
-  long nbgen,i;
-  GEN m,U,d1,cyc;
-
-  checkbnrgen(bnr);
-  cyc = gmael(bnr,5,2); nbgen = lg(cyc)-1;
-  if (lg(chi)-1 != nbgen)
-    err(talker,"incorrect character length in conductorofchar");
-  if (!nbgen) return conductor(bnr,gzero,0);
-
-  d1 = (GEN)cyc[1]; m = cgetg(nbgen+2,t_MAT);
-  for (i=1; i<=nbgen; i++)
-  {
-    if (typ(chi[i]) != t_INT) err(typeer,"conductorofchar");
-    m[i] = (long)_col(mulii((GEN)chi[i], divii(d1, (GEN)cyc[i])));
-  }
-  m[i] = (long)_col(d1);
-  U = (GEN)hnfall(m)[2];
-  setlg(U,nbgen+1);
-  for (i=1; i<=nbgen; i++) setlg(U[i],nbgen+1); /* U = Ker chi */
-  return gerepileupto(av, conductor(bnr,U,0));
+  return gerepileupto(av, conductor(bnr, KerChar(chi, gmael(bnr,5,2)), 0));
 }
 
 /* Given lists of [zidealstarinit, unit ideallogs], return lists of ray class
@@ -1784,7 +1830,7 @@ rayclassnolist(GEN bnf,GEN lists)
   blist = (GEN)lists[1];
   ulist = (GEN)lists[2];
   lx = lg(blist); Llist = cgetg(lx,t_VEC);
-  for (i=1; i<lx; i++)
+  for (i = 1; i < lx; i++)
   {
     b = (GEN)blist[i]; /* bid's */
     u = (GEN)ulist[i]; /* units zideallogs */
@@ -1887,7 +1933,7 @@ factorpow(GEN fa,long n)
  * qui ne sont pas des conducteurs
  */
 GEN
-discrayabslist(GEN bnf,GEN lists)
+discrayabslist(GEN bnf, GEN lists)
 {
   pari_sp av = avma;
   long ii,jj,i,j,k,clhss,ep,clhray,lx,ly,r1,degk,nz;
@@ -1895,6 +1941,7 @@ discrayabslist(GEN bnf,GEN lists)
   GEN hlist,blist,dlist,nf,dkabs,b,h,d;
   GEN z,ideal,arch,fa,P,ex,idealrel,mod,pr,dlk,arch2,p3,fac;
 
+  bnf = checkbnf(bnf);
   hlist = rayclassnolist(bnf,lists);
   blist = (GEN)lists[1];
   lx = lg(hlist); dlist = cgetg(lx,t_VEC);
@@ -2178,7 +2225,6 @@ discrayabslistarchintern(GEN bnf, GEN arch, long bound, long ramip)
   GEN clhrayall,discall,faall,Id,idealrel,idealrelinit;
   GEN sousdisc,mod,P,ex,fac,fadkabs,pz;
   GEN arch2,dlk,disclist,p4,faussefa,fauxpr,gprime;
-  GEN *gptr[2];
 
   if (bound <= 0) err(talker,"non-positive bound in discrayabslist");
   clhray = nz = 0; /* gcc -Wall */
@@ -2316,7 +2362,7 @@ discrayabslistarchintern(GEN bnf, GEN arch, long bound, long ramip)
       {
 	if (DEBUGLEVEL>2)
 	  fprintferr("avma = %ld, t(r) = %ld ",avma-bot,taille2(raylist));
-	gptr[0]=&z; gptr[1]=&raylist; gerepilemany(av,gptr,2);
+	gerepileall(av, 2, &z, &raylist);
       }
       if (DEBUGLEVEL>2) { fprintferr("avma = %ld ",avma-bot); flusherr(); }
     }
@@ -2502,38 +2548,6 @@ discrayabslistarchsquare(GEN bnf, GEN arch, long bound)
 
 /* Let bnr1, bnr2 be such that mod(bnr2) | mod(bnr1), compute the
    matrix of the surjective map Cl(bnr1) ->> Cl(bnr2) */
-GEN
-bnrGetSurj(GEN bnr1, GEN bnr2)
-{
-  long nbg, i;
-  GEN gen, M;
-
-  gen = gmael(bnr1, 5, 3);
-  nbg = lg(gen) - 1;
-
-  M = cgetg(nbg + 1, t_MAT);
-  for (i = 1; i <= nbg; i++)
-    M[i] = (long)isprincipalray(bnr2, (GEN)gen[i]);
-
-  return M;
-}
-
-/* Kernel of the above map */
-static GEN
-bnrGetKer(GEN bnr, GEN mod2)
-{
-  long i, n;
-  pari_sp av = avma;
-  GEN P,U, bnr2 = buchrayall(bnr,mod2,nf_INIT);
-
-  P = bnrGetSurj(bnr, bnr2); n = lg(P);
-  P = concatsp(P, diagonal(gmael(bnr2,5,2)));
-  U = (GEN)hnfall(P)[2]; setlg(U,n);
-  for (i=1; i<n; i++) setlg(U[i], n);
-  U = concatsp(U, diagonal(gmael(bnr, 5,2)));
-  return gerepileupto(av, hnf(U));
-}
-
 static GEN
 subgroupcond(GEN bnr, GEN indexbound)
 {

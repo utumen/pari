@@ -11,9 +11,8 @@
 \section{Required tools}
 
 We assume that you have either an \kbd{ANSI C} or a \kbd{C++} compiler
-available. If your machine does not have one (for example if you still use
-\kbd{/bin/cc} in \kbd{SunOS 4.1.x}), we strongly suggest that you obtain the
-\kbd{gcc/g++} compiler from the Free Software Foundation or by
+available. If your machine does not have one, we strongly suggest that you
+obtain the \kbd{gcc/g++} compiler from the Free Software Foundation or by
 anonymous~\kbd{ftp}. As for all GNU software mentioned afterwards, you can
 find the most convenient site to fetch \kbd{gcc} at the address
 
@@ -55,11 +54,8 @@ independently (\kbd{http://www.perl.com} will direct you to the nearest
 \kbd{CPAN} archive site).
 
   $\bullet$ A colour-capable \kbd{xterm}, which enables GP to use different
-(user configurable) colours for its output. All \kbd{xterm} programs which come
-with current X11R6.3 distributions will satisfy this requirement. Under X11R6,
-you can for instance use \kbd{color\_xterm} (get the latest version at
-\kbd{http://www.clark.net/pub/dickey/xterm}).
-
+(user configurable) colours for its output. All \kbd{xterm} programs which
+come with current X11 distributions satisfy this requirement.
 \vfill\eject
 \section{Compiling the library and the GP calculator}
 
@@ -69,7 +65,7 @@ Then, type
 
 \kbd{./Configure}
 
-\noindent in the toplevel directory. This will attempt to configure GP/PARI
+\noindent in the toplevel directory. This attempts to configure GP/PARI
 without outside help. Note that if you want to install the end product in
 some nonstandard place, you can use the \kbd{--prefix} option, as in
 
@@ -94,12 +90,15 @@ architecture independant files go to different directories than in the above
 scheme: \kbd{\$share/pari} (galdata package), \kbd{\$share/man} (man pages)
 and \kbd{\$share/doc/pari/} (everything else: sample GP scripts and C code,
 documentation, emacs macros). For instance, to build a package for a Linux
-distribution, you will want to use
+distribution, you may want to use
 
 \kbd{./Configure --prefix=/usr --share-prefix=/usr/share}
 
-\noindent \kbd{Configure} will let the following environment variable
-override the defaults if set:
+\noindent You can also set directly \kbd{--bindir}, \kbd{--libdir},
+\kbd{--mandir}, \kbd{--miscdir}, \kbd{--datadir}, \kbd{--includedir}.
+
+\misctitle{Technical note 2:} \kbd{Configure} lets the following
+environment variable override the defaults if set:
 
 \kbd{AS}: Assembler.
 
@@ -143,7 +142,7 @@ Even in interactive mode, you cannot directly tell \kbd{Configure}
 where the \kbd{readline} library and include files are. If they are not in a
 standard place, it won't find them. Nonetheless, it first searches the
 distribution toplevel for a \kbd{readline} directory. Thus, if you just want
-to give \kbd{readline} a try (as you probably should), you can get the source
+to give \kbd{readline} a try, as you probably should, you can get the source
 and compile it there (you don't need to install it). You can also use this
 feature together with a symbolic link, named \kbd{readline}, in the PARI
 toplevel directory if you have compiled the readline library somewhere else,
@@ -179,7 +178,12 @@ profile GP or the library (using \kbd{gprof} for instance),
 \noindent will create an \kbd{O$xxx$.prf} directory where a suitable version
 of PARI can be built.
 
-\subsec{Compilation and tests:} To compile the GP binary, simply type
+\subsec{Compilation and tests:} To compile the GP binary and build the
+documentation, type
+
+\kbd{make all}
+
+\noindent To only compile the GP binary, type
 
 \kbd{make gp}
 
@@ -214,23 +218,10 @@ in the \kbd{O$xxx$} directory and the file \kbd{dft.Config.in}).
 
 \misctitle{Known problems:}
 
-$\bullet$ \kbd{elliptic}: the test \kbd{cmcurve=ellinit([0,-3/4,0,-2,-1])}
-may give results which differ slightly from the template (last decimal in a
-few entries). This ultimately depends on the output of
-
-\kbd{polroots(x\pow 3-3/4*x\pow 2-2*x-1)[1]}
-
-\noindent at \kbd{\b{p}38}, which may be $2.0$ or $1.999\dots$ depending on
-your hardware, libraries, compiler\dots Intel Pentiums running Linux often
-trigger this \kbd{BUG} (unrelated to the infamous \kbd{fdiv} bug), which
-can safely be ignored in any case: both results are correct given the
-requested precision.
-
 $\bullet$ \kbd{program}: the GP function \kbd{install} may not be available on
 your platform, triggering an error message (``not yet available for this
-architecture''). Have a look at the \kbd{MACHINES} files (the \kbd{dl}
-column) to check if your system is known not to support it, or has never
-been tested yet.
+architecture''). Have a look at the \kbd{MACHINES} files to check if your
+system is known not to support it, or has never been tested yet.
 
 $\bullet$ If when running \kbd{gp-dyn}, you get a message of the form
 
@@ -261,13 +252,16 @@ printer. The output should bear some similarity to the screen images.
 
 \noindent You may have to do this with superuser privileges, depending on
 the target directories. (Tip for MacOS X beginners: use
-\kbd{sudo make install}.) Beware that, if you chose the same installation
-directory as before in the \kbd{Configure} process, this will wipe out any
-files from version 1.39.15 and below that might already be there. Libraries
-and executable files from newer versions (starting with version 1.900) are
-not removed since they are only links to files bearing the version number
-(beware of that as well: if you're an avid GP fan, don't forget to delete the
-old pari libraries once in a while).
+\kbd{sudo make install}.) In this case, it is advised to type \kbd{make all}
+first to avoid running unnecessary commands as \kbd{root}.
+
+Beware that, if you chose the same installation directory as before in the
+\kbd{Configure} process, this will wipe out any files from version 1.39.15
+and below that might already be there. Libraries and executable files from
+newer versions (starting with version 1.900) are not removed since they are
+only links to files bearing the version number (beware of that as well: if
+you're an avid GP fan, don't forget to delete the old pari libraries once in
+a while).
 
 This installs in the directories chosen at \kbd{Configure} time the default
 GP executable (probably \kbd{gp-dyn}) under the name \kbd{gp}, the default
@@ -305,30 +299,31 @@ it to your liking. For instance, if you're not using an ANSI terminal,
 remove control characters from the \kbd{prompt} variable. You can also
 enable colors. 
 
-If desired, also copy/modify \kbd{misc/gpalias} somewhere and call it from
-the \kbd{gprc} file (this provides some common shortcuts to lengthy names).
-Finally, if you have superuser privileges and want to provide system-wide
-defaults, you can copy your customized \kbd{.gprc} file to \kbd{/etc/gprc}.
+If desired, read \kbd{\$miscdir/gpalias} (unless you tampered with this via
+Configure, \kbd{miscdir} is \kbd{\$prefix/lib/pari/misc}) from the \kbd{gprc}
+file, which provides some common shortcuts to lengthy names; fix the path in
+gprc first. If you have superuser privileges and want to provide system-wide
+defaults, copy your customized \kbd{.gprc} file to \kbd{/etc/gprc}.
 
-In older versions, \kbd{gphelp} was hidden in pari lib directory and wasn't
+In older versions, \kbd{gphelp} was hidden in pari lib directory and was not
 meant to be used from the shell prompt, but not anymore. If gp complains it
-can't find \kbd{gphelp}, check whether your \kbd{.gprc} (or the system-wide
+cannot find \kbd{gphelp}, check whether your \kbd{.gprc} (or the system-wide
 \kbd{gprc}) does contain explicit paths. If so, correct them according to the
 current \kbd{misc/gprc.dft}.
 
 \section{Getting Started}
 
-\subsec{Printable Documentation:} To print the user's guide, for which you'll
-need a working (plain) \TeX\ installation, type
+\subsec{Printable Documentation:} Building gp with \kbd{make all} also builds
+its documentation. You can also type directly \kbd{make doc}. In any case,
+you need a working (plain) \TeX\ installation.
 
-\kbd{make doc}
-
-\noindent This will create, in two passes, a file \kbd{doc/users.dvi}
-containing the manual with a table of contents and an index. You must then
-send the \kbd{users.dvi} file to your favourite printer in the usual way,
-probably via \kbd{dvips}. Also included are a short tutorial
-(\kbd{doc/tutorial.dvi}) and a reference card (\kbd{doc/refcard.dvi}
-and \kbd{doc/refcard.ps}) for GP.
+After that, the \kbd{doc} directory contains various \kbd{dvi} files:
+\kbd{users.dvi} (manual with a table of contents and an index),
+\kbd{tutorial.dvi} (a short tutorial), and \kbd{refcard.dvi} (a reference
+card for GP). You can send these files to your favourite printer in the usual
+way, probably via \kbd{dvips}. The reference card is also provided as a
+\kbd{PostScript} document, which may be easier to print than its \kbd{dvi}
+equivalent (it is in Landscape orientation and assumes A4 paper size).
 
 \noindent If the \kbd{pdftex} package is part of your \TeX\ setup, you can
 produce these documents in PDF format, which may be more convenient for

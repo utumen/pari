@@ -21,12 +21,13 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA. */
 /********************************************************************/
 #include "pari.h"
 
+extern GEN ishiftr_spec(GEN x, long lx, long n);
+
 /********************************************************************/
 /**                                                                **/
 /**                 PRINCIPAL VARIABLE NUMBER                      **/
 /**                                                                **/
 /********************************************************************/
-extern GEN ishiftr_spec(GEN x, long lx, long n);
 
 int
 gvar(GEN x)
@@ -921,7 +922,9 @@ gdiventres(GEN x, GEN y)
           q = quotrem(x,y,&r);
           z[1] = (long)q;
           z[2] = (long)r; return z;
-        case t_POL: return gdiv(x,y);
+        case t_POL:
+          z[1] = ldiv(x,y);
+          z[2] = zero; return z;
       }
       break;
     case t_REAL:
@@ -944,11 +947,12 @@ gdiventres(GEN x, GEN y)
           q = gdiv(x,y);
           r = gzero;
         }
-        return q;
+        z[1] = (long)q;
+        z[2] = (long)r; return z;
       }
       if (tx == t_POL)
       {
-        z[1]=ldivres(x,y,(GEN *)(z+2));
+        z[1] = ldivres(x,y,(GEN *)(z+2));
         return z;
       }
   }
@@ -2096,17 +2100,19 @@ coefs_to_int(long n, ...)
 #ifdef LONG_IS_64BIT
   n >>= 1;
 #endif
-  x = cgetg(n+2, t_INT); y = x + 2;
+  x = cgetg(n+2, t_INT); 
   x[1] = evallgefint(n+2) | evalsigne(1);
+  y = int_MSW(x);
   for (i=0; i <n; i++)
   {
 #ifdef LONG_IS_64BIT
     ulong a = va_arg(ap, long);
     ulong b = va_arg(ap, long);
-    y[i] = (a << 32) | b;
+    *y = (a << 32) | b;
 #else
-    y[i] = va_arg(ap, long);
+    *y = va_arg(ap, long);
 #endif
+    y=int_precW(y);
   }
   return x;
 }
@@ -2124,8 +2130,8 @@ u2toi(ulong a, ulong b)
 #else
   x = cgetg(4, t_INT);
   x[1] = evallgefint(4)|evalsigne(1);
-  x[2] = a;
-  x[3] = b;
+  *(int_MSW(x)) = a;
+  *(int_LSW(x)) = b;
 #endif
   return x;
 }
@@ -2451,13 +2457,10 @@ compo(GEN x, long n)
 static GEN
 multi_coeff(GEN x, long n, long v, long dx)
 {
-  long i;
-  GEN z;
-  if (dx == 0) return polcoeff_i((GEN)x[2], n, v);
-  z = cgetg(dx+3, t_POL);
-  z[1] = x[1];
-  for (i=2; i<dx+3; i++) z[i] = (long)polcoeff_i((GEN)x[i], n, v);
-  return normalizepol(z);
+  long i, lx = dx+3;
+  GEN z = cgetg(lx, t_POL); z[1] = x[1];
+  for (i = 2; i < lx; i++) z[i] = (long)polcoeff_i((GEN)x[i], n, v);
+  return normalizepol_i(z, lx);
 }
 
 /* assume x a t_POL */
@@ -2478,17 +2481,24 @@ _polcoeff(GEN x, long n, long v)
 static GEN
 _sercoeff(GEN x, long n, long v)
 {
-  long w, dx, ex;
-  if (!signe(x)) return gzero;
-  dx = lg(x)-3; ex = valp(x); n -= ex;
+  long w, dx, ex = valp(x), N = n - ex;
+  GEN z;
+  if (!signe(x))
+  {
+    if (N >= 0) err(talker,"non existent component in truecoeff");
+    return gzero;
+  }
+  dx = lg(x)-3;
   if (v < 0 || v == (w=varn(x)))
   {
-    if (n > dx) err(talker,"non existent component in truecoeff");
-    return (n < 0)? gzero: (GEN)x[n+2];
+    if (N > dx) err(talker,"non existent component in truecoeff");
+    return (N < 0)? gzero: (GEN)x[N+2];
   }
-  if (w > v) return n? gzero: x;
+  if (w > v) return N? gzero: x;
   /* w < v */
-  return multi_coeff(x, n, v, dx);
+  z = multi_coeff(x, n, v, dx);
+  if (ex) z = gmul(z, gpowgs(polx[w], ex));
+  return z;
 }
 
 /* assume x a t_RFRAC(n) */
@@ -3126,12 +3136,26 @@ qfbeval0_i(GEN q, GEN x, GEN y, long n)
 
   for (i=2;i<n;i++)
   {
-    for (j=1;j<i;j++)
+    if (!signe(x[i]))
     {
-      GEN p1 = addii(mulii((GEN)x[i],(GEN)y[j]), mulii((GEN)x[j],(GEN)y[i]));
-      res = gadd(res, gmul(gcoeff(q,i,j),p1));
+      if (!signe(y[i])) continue;
+      for (j=1;j<i;j++)
+        res = gadd(res, gmul(gcoeff(q,i,j), mulii((GEN)x[j],(GEN)y[i])));
     }
-    res = gadd(res, gmul(gcoeff(q,i,i), mulii((GEN)x[i],(GEN)y[i])));
+    else if (!signe(y[i]))
+    {
+      for (j=1;j<i;j++)
+        res = gadd(res, gmul(gcoeff(q,i,j), mulii((GEN)x[i],(GEN)y[j])));
+    }
+    else
+    {
+      for (j=1;j<i;j++)
+      {
+        GEN p1 = addii(mulii((GEN)x[i],(GEN)y[j]), mulii((GEN)x[j],(GEN)y[i]));
+        res = gadd(res, gmul(gcoeff(q,i,j),p1));
+      }
+      res = gadd(res, gmul(gcoeff(q,i,i), mulii((GEN)x[i],(GEN)y[i])));
+    }
   }
   return gerepileupto(av,res);
 }

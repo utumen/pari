@@ -164,11 +164,12 @@ sort_vecpol(GEN a)
   avma = av; return a;
 }
 
+/* centered residue x mod p. po2 = shifti(p, -1) or NULL (euclidean residue) */
 GEN
 centermodii(GEN x, GEN p, GEN po2)
 {
   GEN y = modii(x,p);
-  if (cmpii(y,po2) > 0) return subii(y,p);
+  if (po2 && cmpii(y,po2) > 0) return subii(y,p);
   return y;
 }
 
@@ -2071,7 +2072,7 @@ GEN
 leftright_pow(GEN x, GEN n, void *data,
              GEN (*sqr)(void*,GEN), GEN (*mul)(void*,GEN,GEN))
 {
-  GEN nd = n+2, y = x;
+  GEN nd = int_MSW(n), y = x;
   long i, m = *nd, j = 1+bfffo((ulong)m);
   pari_sp av = avma, lim = stack_lim(av, 1);
 
@@ -2091,7 +2092,8 @@ leftright_pow(GEN x, GEN n, void *data,
       }
     }
     if (--i == 0) return avma==av? gcopy(y): y;
-    m = *++nd; j = BITS_IN_LONG;
+    nd=int_precW(nd);
+    m = *nd; j = BITS_IN_LONG;
   }
 }
 
@@ -2856,8 +2858,8 @@ GEN
 content(GEN x)
 {
   long lx,i,tx=typ(x);
-  pari_sp av, tetpil;
-  GEN p1,p2;
+  pari_sp av;
+  GEN p1;
 
   if (is_scalar_t(tx))
   {
@@ -2874,9 +2876,13 @@ content(GEN x)
   switch(tx)
   {
     case t_RFRAC: case t_RFRACN:
-      p1=content((GEN)x[1]);
-      p2=content((GEN)x[2]); tetpil=avma;
-      return gerepile(av,tetpil,gdiv(p1,p2));
+    {
+      GEN n = (GEN)x[1], d = (GEN)x[2];
+      long vn = gvar9(n), vd = gvar9(d);
+      if (vn < vd) return ginv(d);
+      if (vn > vd) return gcopy(n);
+      return gerepileupto(av, gdiv(content(n), content(d)));
+    }
 
     case t_VEC: case t_COL: case t_MAT:
       lx = lg(x); if (lx==1) return gun;
@@ -2968,6 +2974,7 @@ Q_denom(GEN x)
       {
         D = Q_denom((GEN)x[i]);
         if (D != gun) d = mpppcm(d, D);
+        if ((i & 255) == 0) d = gerepileuptoint(av, d);
       }
       return gerepileuptoint(av, d);
 

@@ -2035,7 +2035,7 @@ compute_R(GEN lambda, GEN z, GEN *ptL, GEN *ptkR)
     if (DEBUGLEVEL) fprintferr("truncation error in bestappr\n");
     return PRECI;
   }
-  den = denom(lambda);
+  den = Q_denom(lambda);
   if (gcmp(den,D) > 0)
   {
     if (DEBUGLEVEL) fprintferr("D = %Z\nden = %Z\n",D,den);
@@ -2855,8 +2855,7 @@ extract_full_lattice(GEN x)
 
   if (l < 200) return NULL; /* not worth it */
 
-  v = cgetg(l, t_VECSMALL);
-  setlg(v, 1);
+  v = cget1(l, t_VECSMALL);
   H = hnfall_i(x, NULL, 1);
   h = cgetg(1, t_MAT);
   dj = 1;
@@ -2872,14 +2871,14 @@ extract_full_lattice(GEN x)
     { /* these dj columns can be eliminated */
       avma = av; setlg(v, lv);
       j += dj;
-      if (j >= l) break; /* shouldn't occur */
+      if (j >= l) break;
       dj <<= 1;
-      if (j + dj >= l) dj = (l - j) >> 1;
+      if (j + dj >= l) { dj = (l - j) >> 1; if (!dj) dj = 1; }
     }
     else if (dj > 1)
     { /* at least one interesting column, try with first half of this set */
       avma = av; setlg(v, lv);
-      dj >>= 1;
+      dj >>= 1; /* > 0 */
     }
     else
     { /* this column should be kept */
@@ -3150,7 +3149,9 @@ MORE:
     list_jideal = NULL;
     W = hnfadd(W,F.perm,&pdep,&B,&C, extramat,extraC);
     nlze = lg(pdep)>1? lg(pdep[1])-1: lg(B[1])-1;
-    if (nlze && ++nreldep > MAXRELSUP) { sfb_increase=1; goto MORE; }
+    if (nlze && (++nreldep > MAXRELSUP || nlze > 40)) {
+      sfb_increase=1; goto MORE;
+    }
   }
   if (nlze) goto MORE; /* dependent rows */
 

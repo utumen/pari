@@ -102,6 +102,14 @@ pop_stack(stack **pts)
   return a;
 }
 
+void debug_stack(void)
+{
+  GEN z;
+  fprintferr("bot=0x%lx\t top=0x%lx\n",bot,top);
+  for(z=(GEN)top;z>=(GEN)avma;z--)
+    fprintferr("0x%p:\t0x%lx\t%lu\n",z,*z,*z);
+}
+
 #ifdef STACK_CHECK
 /*********************************************************************/
 /*                                                                   */
@@ -489,6 +497,8 @@ init_stack(size_t size)
   memused = 0; return s;
 }
 
+extern int pari_kernel_init(void);
+
 /* initialize PARI data. You can call pari_addfunctions() first to add other
  * routines to the default set */
 void
@@ -509,6 +519,7 @@ pari_init(size_t parisize, ulong maxprime)
   (void)init_stack(parisize);
   diffptr = initprimes(maxprime);
   init_universal_constants();
+  if (pari_kernel_init()) err(talker,"Cannot initialize kernel");
 
   varentries = (entree**) gpmalloc((MAXVARN+1)*sizeof(entree*));
   polvar = (GEN) gpmalloc((MAXVARN+1)*sizeof(long));
@@ -979,7 +990,7 @@ err_seek(long n)
 {
   while (err_catch_stack)
   {
-    cell *t = err_catch_stack->value;
+    cell *t = (cell*)err_catch_stack->value;
     if (t->flag == n || t->flag == noer) return t;
     pop_catch_cell(&err_catch_stack);
   }
@@ -1321,7 +1332,7 @@ gcopy_av(GEN x, GEN *AVMA)
   GEN y;
 
   if (tx == t_SMALL) return x;
-  lx = lg(x); *AVMA = y = *AVMA - lx;
+  lx = (tx == t_INT)?lgefint(x):lg(x); *AVMA = y = *AVMA - lx;
   if (! is_recursive_t(tx))
   {
     for (i=0; i<lx; i++) y[i] = x[i];
@@ -1382,6 +1393,7 @@ long
 taille(GEN x)
 {
   long i,n,lx, tx = typ(x);
+  if (tx == t_INT) return lgefint(x);
   n = lg(x);
   if (is_recursive_t(tx))
   {
@@ -2020,7 +2032,7 @@ entree functions_basic[]={
 {"bnrclass",99,(void*)bnrclass0,6,"GGD0,L,"},
 {"bnrclassno",2,(void*)rayclassno,6,"GG"},
 {"bnrclassnolist",2,(void*)rayclassnolist,6,"GG"},
-{"bnrconductor",99,(void*)bnrconductor,6,"GDGDGD0,L,"},
+{"bnrconductor",99,(void*)bnrconductor,6,"GDGDGDG"},
 {"bnrconductorofchar",2,(void*)bnrconductorofchar,6,"GG"},
 {"bnrdisc",99,(void*)bnrdisc0,6,"GDGDGD0,L,"},
 {"bnrdisclist",99,(void*)bnrdisclist0,6,"GGDGD0,L,"},

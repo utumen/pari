@@ -31,7 +31,6 @@ extern GEN famat_inv(GEN f);
 extern GEN famat_pow(GEN f, GEN n);
 extern GEN famat_mul(GEN f, GEN g);
 extern GEN famat_reduce(GEN fa);
-extern GEN famat_ideallog(GEN nf, GEN g, GEN e, GEN bid);
 extern GEN to_famat(GEN g, GEN e);
 
 typedef struct {
@@ -530,6 +529,23 @@ get_Selmer(GEN bnf, GEN cycgen, long rc)
   return concatsp(algtobasis(bnf,concatsp(fu,tu)), vecextract_i(cycgen,1,rc));
 }
 
+static GEN
+lift_if_rational(GEN x)
+{
+  GEN y;
+  if (typ(x) != t_POLMOD) return x;
+  y = (GEN)x[2];
+  if (typ(y) == t_POL && degpol(y) > 0) return x;
+  return y;
+}
+
+static void
+pollift_if_rational(GEN x)
+{
+  long lx = lgef(x), i;
+  for (i=2; i<lx; i++) x[i] = (long)lift_if_rational((GEN)x[i]);
+}
+
 /* if all!=0, give all equations of degree 'all'. Assume bnr modulus is the
  * conductor */
 static GEN
@@ -615,6 +631,7 @@ rnfkummersimple(GEN bnr, GEN subgroup, GEN gell, long all)
       {/* be satisfies all congruences, x^ell - be is irreducible, signature
         * and relative discriminant are correct */
         be = compute_beta(X, vecWB, gell, bnf);
+        be = lift_if_rational(be);
         P = gsub(gpowgs(polx[0],ell), be);
         if (!all && gegal(rnfnormgroup(bnr,P),subgroup)) return P; /*DONE*/
         res = concatsp(res, P);
@@ -760,8 +777,8 @@ static GEN
 pol_from_Newton(GEN S)
 {
   long i, k, l = lg(S);
-  GEN c = cgetg(l, t_VEC);
-
+  GEN C = cgetg(l+1, t_VEC), c = C + 1;
+  c[0] = un;
   c[1] = S[1];
   for (k = 2; k < l; k++)
   {
@@ -769,7 +786,7 @@ pol_from_Newton(GEN S)
     for (i = 1; i < k; i++) s = gadd(s, gmul((GEN)S[i], (GEN)c[k-i]));
     c[k] = ldivgs(s, -k);
   }
-  return gadd(gpowgs(polx[0], l-1), gtopoly(c, 0));
+  return gtopoly(C, 0);
 }
 
 /* th. 5.3.5. and prop. 5.3.9. */
@@ -817,14 +834,15 @@ compute_polrel(GEN nfz, toK_s *T, GEN be, long g, long ell)
   for (k = 2; k <= ell; k++)
   {
     GEN z, g = gzero, b = vecsmall_const(k-1, 0);
+    pari_sp av = avma;
     do
     {
       if (! b_suitable(b, r, k, ell)) continue;
       z = factorbackelt(powtaubet, compute_t(b, r, m, ell), nfz);
-      z = _basistoalg(nfz, z);
-      g = gadd(g, gmul(get_multinomial(b), z));
+      z = _algtobasis(nfz, z);
+      g = gerepileupto(av, gadd(g, gmul(get_multinomial(b), z)));
     } while (increment_inc(b, k, m));
-    S[k] = lmul(gmulsg(ell, e), tracetoK(T,g));
+    S[k] = lmul(gmulsg(ell, e), tracetoK(T, basistoalg(nfz,g)));
   }
   return pol_from_Newton(S);
 }
@@ -948,19 +966,22 @@ _rnfkummer(GEN bnr, GEN subgroup, long all, long prec)
   }
 
   vecC = cgetg(rc+1,t_VEC);
-  for (j=1; j<=rc; j++) vecC[j] = lgetg(1, t_MAT);
-  p1 = cgetg(m,t_VEC);
-  p1[1] = (long)idmat(rc);
-  for (j=2; j<=m-1; j++) p1[j] = lmul((GEN)p1[j-1],Tc);
-  p2 = vecB;
-  for (j=1; j<=m-1; j++)
+  if (rc)
   {
-    GEN z = FpM_red(gmulsg((j*d)%ell,(GEN)p1[m-j]), gell);
-    p2 = tauofvec(p2, tau);
-    for (i=1; i<=rc; i++)
-      vecC[i] = (long)famat_mul((GEN)vecC[i], famat_factorback(p2, (GEN)z[i]));
+    for (j=1; j<=rc; j++) vecC[j] = lgetg(1, t_MAT);
+    p1 = cgetg(m,t_VEC);
+    p1[1] = (long)idmat(rc);
+    for (j=2; j<=m-1; j++) p1[j] = lmul((GEN)p1[j-1],Tc);
+    p2 = vecB;
+    for (j=1; j<=m-1; j++)
+    {
+      GEN z = FpM_red(gmulsg((j*d)%ell,(GEN)p1[m-j]), gell);
+      p2 = tauofvec(p2, tau);
+      for (i=1; i<=rc; i++)
+        vecC[i] = (long)famat_mul((GEN)vecC[i], famat_factorback(p2,(GEN)z[i]));
+    }
+    for (i=1; i<=rc; i++) vecC[i] = (long)famat_reduce((GEN)vecC[i]);
   }
-  for (i=1; i<=rc; i++) vecC[i] = (long)famat_reduce((GEN)vecC[i]);
   /* step 5 */
   if (DEBUGLEVEL>2) fprintferr("Step 5\n");
   Tv = cgetg(rv+1,t_MAT);
@@ -1073,6 +1094,7 @@ _rnfkummer(GEN bnr, GEN subgroup, long all, long prec)
       {
         be = compute_beta(X, vecWB, gell, bnfz);
         P = compute_polrel(nfz, &T, be, g, ell);
+        pollift_if_rational(P);
         if (DEBUGLEVEL>1) fprintferr("polrel(beta) = %Z\n", P);
         if (!all && gegal(subgroup, rnfnormgroup(bnr, P))) return P; /* DONE */
         res = concatsp(res, P);

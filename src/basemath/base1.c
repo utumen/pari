@@ -148,7 +148,7 @@ checkbid(GEN bid)
 void
 checkprimeid(GEN id)
 {
-  if (typ(id) != t_VEC || lg(id) != 6)
+  if (typ(id) != t_VEC || lg(id) != 6 || typ(id[2]) != t_COL)
     err(talker,"incorrect prime ideal");
 }
 
@@ -1255,7 +1255,7 @@ get_red_G(nfbasic_t *T, GEN *pro)
   long i, prec, extraprec, n = degpol(T->x);
   nffp_t F;
 
-  extraprec = (long) (0.5 * n * sizeof(long) / 8.);
+  extraprec = (long) (0.25 * n * (sizeof(long) / 4));
   prec = DEFAULTPREC + extraprec;
   nffp_init(&F, T, *pro, prec);
   av = avma;
@@ -1291,7 +1291,7 @@ get_LLL_basis(nfbasic_t *T, GEN *pro)
   if (T->r1 != degpol(T->x)) u = get_red_G(T, pro);
   else
   {
-    u = lllint_marked(1, make_Tr(T->x, T->bas), 100, 1, &u,NULL,NULL);
+    u = lllfp_marked(1, make_Tr(T->x, T->bas), 100, 0, DEFAULTPREC, 1);
     if (!u) u = idmat(1);
   }
   return u;
@@ -1392,7 +1392,7 @@ nfpolred(int part, nfbasic_t *T)
   rev = modreverse_i(phi, x);
   for (i=1; i<=n; i++) a[i] = (long)RX_RXQ_compo((GEN)a[i], rev, xbest);
   mat = vecpol_to_mat(Q_remove_denom(a, &d), n);
-  if (!is_pm1(d)) mat = gdiv(hnfmodid(mat,d), d); else mat = idmat(n);
+  if (d) mat = gdiv(hnfmodid(mat,d), d); else mat = idmat(n);
 
   (void)carrecomplet(diviiexact(dxbest,T->dK), &(T->index));
   T->bas= mat_to_vecpol(mat, v);
