@@ -1173,7 +1173,6 @@ void
 gaffsg(long s, GEN x)
 {
   long l,i,v;
-  GEN p;
 
   switch(typ(x))
   {
@@ -1193,11 +1192,13 @@ gaffsg(long s, GEN x)
       gaffsg(s,(GEN)x[1]); gaffsg(0,(GEN)x[2]); break;
 
     case t_PADIC:
+    {
+      GEN y;
       if (!s) { padicaff0(x); break; }
-      p = (GEN)x[2];
-      v = (is_bigint(p))? 0: svaluation(s,p[2], &i);
-      setvalp(x,v); modsiz(i,(GEN)x[3],(GEN)x[4]);
+      v = pvaluation(stoi(s), (GEN)x[2], &y);
+      setvalp(x,v); modiiz(y,(GEN)x[3],(GEN)x[4]);
       break;
+    }
 
     case t_QUAD:
       gaffsg(s,(GEN)x[2]); gaffsg(0,(GEN)x[3]); break;
