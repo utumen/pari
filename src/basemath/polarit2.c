@@ -372,6 +372,16 @@ polhensellift(GEN pol, GEN fct, GEN p, long exp)
 
   p1 = lift(fct); /* make sure the coeffs are integers and not intmods */
   l = lg(p1) - 1;
+  for (i=1; i<=l; i++)
+  {
+    p2 = (GEN)p1[i];
+    if (typ(p2) != t_POL)
+    {
+      if (typ(p2) != t_INT)
+        err(talker, "not an integral factorization in polhensellift");
+      p1[i] = (long)scalarpol(p2, varn(pol));
+    }
+  }
 
   /* then we check that pol \equiv \prod f ; f \in fct mod p */
   p2 = (GEN)p1[1];

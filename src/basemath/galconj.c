@@ -697,7 +697,7 @@ frobeniusliftall(GEN sg, GEN *psi, struct galois_lift *gl,
       if (!mael(C,h,j))
       {
 	ulong av3=avma;
-	mael(C,h,j)= lclone(Fp_mul_mod_pol((GEN) gt->pauto[sg[pf[j]] + 1], 
+	mael(C,h,j)= lclone(Fp_mul_mod_pol((GEN) gt->pauto[h], 
 					   (GEN) gt->bezoutcoeff[j],gl->TQ,gl->Q));
 	avma=av3;
       }
