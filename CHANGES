@@ -64,6 +64,8 @@ XR 23- rnfinit(nf, T) -> bug in multiplication if nf = Q          [2.2.0 F18]
                                                                   [2.2.0 F53]
    26- bnfisnorm result would include pols in MAXVARN:  Mod(1,#)  [2.2.0 F24]
    27- wrong precision used in numerical derivation               [2.2.0 F30]
+IZ 28- CLK_TCK may reside in time.h                                     [F41]
+
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.1 (released 30/04/2001):
