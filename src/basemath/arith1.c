@@ -2265,7 +2265,7 @@ two_rank(GEN x)
 }
 
 #define MAXFORM 11
-#define _low(x) ({GEN __x=(GEN)x; modBIL(__x);})
+#define _low(x) ({GEN __x=(GEN)x; __x[lgefint(x)-1];})
 
 /* h(x) for x<0 using Baby Step/Giant Step.
  * Assumes G is not too far from being cyclic.
@@ -2287,7 +2287,7 @@ classno(GEN x)
   if (cmpis(x,-12) >= 0) return gun;
 
   Hf = conductor_part(x,&D,NULL,&fa);
-  if (cmpis(D,-12) >= 0) return gerepilecopy(av, Hf);
+  if (cmpis(D,-12) >= 0) return gerepileuptoint(av, icopy(Hf));
 
   p2 = gsqrt(absi(D),DEFAULTPREC);
   p1 = divrr(p2,mppi(DEFAULTPREC));
@@ -2380,7 +2380,7 @@ classno2(GEN x)
 
   Hf = conductor_part(x, &D, &reg, &p1);
   if (s < 0 && cmpis(D,-12) >= 0)
-    return gerepilecopy(av, Hf); /* |D| < 12*/
+    return gerepileuptoint(av, icopy(Hf)); /* |D| < 12*/
 
   Pi = mppi(DEFAULTPREC);
   d = absi(D); logd = glog(d,DEFAULTPREC);
