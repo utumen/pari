@@ -1800,10 +1800,11 @@ be_honest(GEN nf,GEN subFB,long RU,long PRECREGINT)
     P = idealbase[numFB[FB[iz]]];
     J = lg(P);
     /* if unramified, check all but 1 */
-    if (!divise(D, gmael(P,1,1))) J--;
+    if (J > 1 && !divise(D, gmael(P,1,1))) J--;
     for (j=1; j<J; j++)
     {
       GEN ideal0 = prime_to_ideal(nf,(GEN)P[j]);
+      ulong av2 = avma;
       for(nbtest=0;;)
       {
 	ideal = ideal0;
@@ -1829,7 +1830,7 @@ be_honest(GEN nf,GEN subFB,long RU,long PRECREGINT)
 	      factorgen(nf,idealpro,iz-1,FB[iz-1])) break;
 	  nbtest++; if (nbtest==200) return 0;
 	}
-	avma=av; if (k <= RU) break;
+	avma=av2; if (k <= RU) break;
       }
     }
   }
