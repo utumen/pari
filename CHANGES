@@ -52,14 +52,13 @@ MD 14- oo loop in ellap [uninitialized array length in apell1]          [F31]
 BA 16- Vec(VECSMALL) --> incorrect object                         [2.2.0 F16]
 BA 17- Pol(cotan(x)) -> SEGV                                      [2.2.0 F19]
 BA 18- intformal(1/2/t^2) --> apparent oo loop                          [F35]
-BA 19- pari format %Z (pariputsf) treated incorrectly on 64bit machines [F58]
+BA 19- pari format %Z (pariputsf) treated incorrectly on 64bit machines [F38]
 BA 20- gpflog could print some lines twice                        [2.2.0 F1]
    21- ^C in gp would kill an xdvi launched by gphelp via ??      [2.2.0 F40]
 BA 22- bad PARI prototypes in init.c [were confusing GP2C]        [2.2.0 F33]
 XR 23- rnfinit(nf, T) -> bug in multiplication if nf = Q          [2.2.0 F18]
    24- GP could forget about a function whose redefinition was stopped by a
        syntax error (sometimes with a delay!)                     [2.2.0 F23]
-
    25- nfhilbert(nf,a,b, pr | 2) would give bogus result if nf in variable 0
                                                                   [2.2.0 F53]
    26- bnfisnorm result would include pols in MAXVARN:  Mod(1,#)  [2.2.0 F24]
@@ -67,6 +66,7 @@ XR 23- rnfinit(nf, T) -> bug in multiplication if nf = Q          [2.2.0 F18]
    28- polredabs(degree 1 polynomial) --> x  [could be very slow]       [F36]
 IZ 29- CLK_TCK may reside in time.h                                     [F41]
    30- eigen: "missing eigenspace" [roundoff pb in ker()]         [2.2.0 F50]
+   31- better argument checking for galoisfixedfielder()                [F49]
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
