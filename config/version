@@ -8,7 +8,7 @@ VersionMinor='1'
 patch='5'
 
 # Status: alpha, beta, released, development
-status='release'
+status='released'
 
 # soname of libpari.so is libpari.so.$soname_num
 soname_num='1'
