@@ -1521,7 +1521,7 @@ mpsc1(GEN x, long *ptmod8)
     n=(long)((1+c)/2.0);
     setexpo(p1,expo(p1)-m);
   }
-  else { m=0; n=(long)((1+beta/alpha)/2.0); }
+  else { m=0; n=(long)((2+beta/alpha)/2.0); }
   l2=l+1+(m>>TWOPOTBITS_IN_LONG);
   p2=realun(l2); setlg(p2,4);
   p4=cgetr(l2); av = avma;
