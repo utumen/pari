@@ -46,6 +46,7 @@ BA  6- sqrtn(Mod(1,7),2,&z)-->z=1 should be -1                         [F21]
     9- serreverse(O(x) or x + O(x^2)) --> SEGV                         [F32]
 BD 10 typo in src/kernel/l0asm.c: ulong not recognized by MSVC   [2.2.0 F38]
    11- [DOS/Windows]: incorrect conversion between 'double' and t_REAL [F38]
+   12- sin(1e-100) ---> 9.999999999999999999735998397 E-101            [F47]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.3 (released 10/01/2002):
