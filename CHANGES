@@ -30,7 +30,7 @@ TP = Thomas Papanikolaou
 XR = Xavier Roblot
 YU = Yoshiaki Uchikawa
 
-Done for version 2.1.5 (released ??/??/2002):
+Done for version 2.1.5 (released 04/04/2003):
 [unless mentionned otherwise, last column crossreferences current
 development release 2.2.5]
   Fixed
@@ -53,7 +53,6 @@ BA 16- incomplete help message for vecsort                         [2.2.4 F31]
 BA 17- idealappr(nfinit(y),matid(2),1) --> SEGV  [bad input]       [2.2.4 F35]
 BA 18- polredabs fails to reduce some polynomials                  [2.2.4 F32]
    19- [Configure+gcc] remove useless -m* arguments from CFLAGS           F79
-
 
   Added
     1- [gprc:] test against VERSION number in .gprc                [2.2.4 A4]
