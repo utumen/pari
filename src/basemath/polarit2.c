@@ -2684,7 +2684,9 @@ subresext(GEN x, GEN y, GEN *U, GEN *V)
   gptr[0]=&z; gptr[1]=&uze; gerepilemanysp(av,tetpil,gptr,2);
 
   av=avma; p1 = gadd(z, gneg(gmul(uze,x))); tetpil = avma;
-  if (!poldivis(p1,y,&p1)) err(bugparier,"subresext");
+  p1 = poldivres(p1, y, &r);
+  if (!gcmp0(r)) err(warner,"inexact computation in subresext");
+  cgiv(r);
   *U=uze; *V=gerepile(av,tetpil,p1); return z;
 }
 
