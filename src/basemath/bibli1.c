@@ -2182,7 +2182,7 @@ chk_gen_init(FP_chk_fun *chk, GEN nf, GEN gram, GEN mat, long *ptprec)
   x = cgetg(N,t_COL);
   bound = get_Bnf(nf); prev = NULL;
   for (i=1; i<N; i++) x[i]=zero;
-  for (i=2; i<N; i++)
+  for (i=1; i<N; i++)
   {
     x[i] = un;
     P = get_polmin(data,x);
