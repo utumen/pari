@@ -513,10 +513,12 @@ assmat(GEN x)
       p1[j] = lneg((GEN)x[j+1]);
   else
   {
-    p2 = (GEN)x[lx+1]; gnegz(p2,p2);
+    ulong av = avma;
+    p2 = gclone(gneg((GEN)x[lx+1]));
+    avma = av;
     for (j=1; j<lx; j++)
       p1[j] = ldiv((GEN)x[j+1],p2);
-    gnegz(p2,p2);
+    gunclone(p2);
   }
   return y;
 }

@@ -46,6 +46,8 @@ BA  9- conjvec([[],[],[]]) --> SEGV                                [2.2.4 F16]
 BA 10- [GP internals:] trap() had an invalid prototype [DI,DI]     [2.2.4 F58]
 BA 11- ideallistarch(nfinit(x),[1,1],0) --> SEGV  [bad input]      [2.2.4 F26] 
 BA 12- qfsign([;]) --> SEGV                                        [2.2.4 F38]
+BA 13- sqrtn(0,...) ---> error                                     [2.2.4 F36]
+BA 14- matcompanion(x*y) --> weird error                           [2.2.4 F48]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.4 (released 22/06/2002):
