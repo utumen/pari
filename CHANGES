@@ -53,9 +53,10 @@ IS 15- typo in squfof tuning on 64bit machines                          [F36]
 
   Changed
     1- DOS distribution archives (GPM removed)                          [C1]
-    2- renamed library function gsize() to sizedigit() [pb with gtk]    [C10]
-IK  3- let lisGEN() return NULL when EOF is met (was oo loop)           [C12]
-    4- install the whole distribution (see ?12) + improved Configure    [C17]
+XR  2- try more prime ideals in nfsqff [nffactor, modular part]         [C4]
+    3- renamed library function gsize() to sizedigit() [pb with gtk]    [C10]
+IK  4- let lisGEN() return NULL when EOF is met (was oo loop)           [C12]
+    5- install the whole distribution (see ?12) + improved Configure    [C17]
 
   Added
     1- README.WIN, config/[arch-osname|locatesymbol], doc/tex2mail.1    [A1]
