@@ -29,15 +29,19 @@ XR = Xavier Roblot
 YU = Yoshiaki Uchikawa
 
 Done for version 2.1.2 (released ??/??/????):
+[unless mentionned otherwise, last column crossreferences current
+development release 2.2.1]
+
   Fixed
     1- incorrect assumption on factor degrees in polcompositum   [2.2.0 F15]
     2- factor(x^2 + I*1.) --> stack corruption                          [F5]
     3- check arguments in polcompositum()                               [F7]
     4- numtoperm(2,x) --> SEGV [check arguments now]                    [F10]
+    5- typo in nilord [ROUND4: nfdisc, etc] --> SEGV                    [F14]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.1 (released 30/04/2001):
-[last columns crossreferences the current development release 2.2]
+[last column crossreferences the current development release 2.2]
 
   Fixed
     1- return() could forget objects on heap                            [F2]
