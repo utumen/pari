@@ -1290,7 +1290,7 @@ squff(GEN a, long klim, long hint)
 #if 0
   res = combine_factors_old(a, famod, prime, klim, hint);
 #else
-  res = combine_factors(a, famod, prime, klim, hint);
+  res = combine_factors(a, famod, prime, da-1, hint);
 #endif
   return gerepileupto(av, gcopy(res));
 }
