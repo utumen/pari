@@ -2168,7 +2168,7 @@ chk_gen_init(FP_chk_fun *chk, GEN nf, GEN gram, GEN mat, long *ptprec)
 {
   GEN P,bound,prev,x,B,data, M = gmael(nf,5,1);
   long N = lg(nf[7]), n = N-1,i,prec,prec2;
-  int skipfirst = 1; /* [1,0...0] --> x rational */
+  int skipfirst = 0;
 
 /* data[0] = r1
  * data[1] = embeddings of LLL-reduced Zk basis
