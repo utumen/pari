@@ -77,6 +77,7 @@ SPARCv7(SS400)  ???  SunOS-4.1.4     gcc   - dl2  107074  106494  2.0.16(21)DE
 SPARCv7(HWS210) ???  Linux-2.2.5     gcc   -   -   98488       -  2.0.16(15)DE
 ------------------------------------------------------------------------------
 Intel/x86
+AMS Athlon  1100MHz  Linux-2.4.2-2   gcc X11 dl2    1078    1076  2.1.1     DP
 AMD Duron   1000MHz  Linux-2.4.0    egcs  -  dl2    1364    1428  2.0.20    QL
 AMD Athlon   850MHz  Linux-2.2.17    gcc X11 dl2    1364    1342  2.1.0     JC
 AMD Duron    700MHz  Linux-2.4.0    egcs X11 dl2    2066    2138  2.0.20    QL
@@ -86,11 +87,13 @@ AMD K6-2     350Mhz  Linux-2.0.36    gcc X11 dl2    5154    4850  2.0.17
 AMD K6       266MHz  Linux-2.2.5    pgcc X11 dl2    5861    6001  2.0.16(17)IS
 AMD K6       233Mhz  Linux-2.2.14    gcc X11 dl2    6968    7158  2.0.18    QL
 IBM/Cyrix    200MHz  Linux-2.0.35    gcc X11 dl2   13190   13729  2.0.15    AP
+PentiumIII  1000MHz  Linux-2.2.15    gcc X11 dl2    1068    1164  2.2.0     XR
 PentiumIII   933MHz  Linux-2.2.15   egcs X11 dl2    1450    1485  2.0.20    IS
 PentiumIII   800MHz  Linux-2.2.14   egcs X11 dl2    1900    1882  2.0.20    CL
 PentiumIII   733MHz  Linux-2.2.14   egcs X11 dl2    2080    2090  2.0.19    IS
 PentiumIII   533MHz  Linux-2.2.14    gcc X11 dl2    2710    2730  2.0.19    IS
 PentiumIII   500MHz  Linux-2.2.12   egcs X11 dl2    3154    3176  2.0.18    HC
+PentiumII    450MHz  Linux-2.0.35    gcc X11 dl2    3220    3230  2.1.1     TT
 PentiumII    400MHz  Linux-2.3.99    gcc X11 dl2    3392    3410  2.0.20(27)GH
 PentiumII    400MHz  Linux-2.2.14    gcc X11 dl2    3886    3902  2.0.20    GH
 PentiumII    350MHz  Linux-2.2.16    gcc X11 dl2    3848    3876  2.1.0 (23)
@@ -112,8 +115,9 @@ Pentium      166MHz  FreeBSD-2.2.5   gcc X11 dl2  (15159) (14481) 2.0.11
 Pentium      166MHz  Solaris-2.6     gcc X11 dl2  (13550) (13746) 2.0.12    GN
 Pentium      133MHz  Linux-1.2.8     gcc X11   -  (15448)      -  2.0.12(5) GN
 Pentium      133MHz  FreeBSD-2.2.5   gcc X11 dl2   15231   17259  2.0.10    KK
-486dx2        50MHz  Linux-2.0.33    gcc X11 dl2  213710  216224  2.0.9     LG
-486dx         50MHz  DOS-5 + EMX     gcc   -   -   77126       -  2.0.20
+486DX (Cyrix) 66MHz  Linux 2.2.18    gcc   - dl2   59078   60600  2.1.1     CC
+486DX2        50MHz  Linux-2.0.33    gcc X11 dl2  213710  216224  2.0.9     LG
+486DX         50MHz  DOS-5 + EMX     gcc   -   -   77126       -  2.0.20
 *i860         40MHz  Concentrix      cc  X11   -  147989       -  2.0.9     LG
 ------------------------------------------------------------------------------
 Motorola
@@ -122,6 +126,7 @@ MC68030       25MHz  SunOS-4.0.3     gcc X11   -  683736  685248  2.0.9 (4)
 *MC68030      25MHz  SunOS-4.0.3     gcc X11   - 1034136 1038368  2.0.9
 ------------------------------------------------------------------------------
 IBM/POWER,PowerPC
+*PowerMac3,3 500MHz  Linux-2.4.2     gcc X11 dl2    3742    3732  2.1.1     BA
 *PPC800(G3)  400MHz  Linux-2.4.3     gcc   - dl2    4640    4624  2.2.0     GH
 *PPC750(G3)  266MHz  Linux-2.2.6     gcc   - dl2    6944    6924  2.0.18    DE
 *PPC604e     233MHz  AIX-4.2         cc  X11   -   (8616)      -  2.0.12(3) GN
@@ -257,8 +262,10 @@ Contributors:
   AP = Andreas Piotrowski
   BA = Bill Allombert
   BN = Balasubramanian Narasimhan
+  CC = Christian Cornelssen
   CL = Christian Labesse
   DE = Denis Excoffier
+  DP = David Purdy
   EK = Emmanuel Kowalski
   GH = Guillaume Hanrot
   GN = Gerhard Niklasch
@@ -270,7 +277,9 @@ Contributors:
   KK = Kimitoshi Kono
   LG = Louis Granboulan
   MS = Michael Stoll
+  PE = Philippe Elbaz-Vincent
   QL = Qing Liu
   SH = Steve Harding
   TP = Thomas Papanikolaou
-  PE = Philippe Elbaz-Vincent
+  TT = Tibor I. Toth
+  XR = Xavier Roblot
