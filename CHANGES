@@ -50,6 +50,8 @@ BA 14- nfgaloisconj(polcyclo(11)+1)--> oo loop                          [F35]
 IS 15- typo in squfof tuning on 64bit machines                          [F36]
    16- van Hoeij's algorithm (factor(Z[X])): wrong bound in LLL_cmbf    [F41]
    17- rare SEGV in nfdisc                                              [F44]
+   18- rare problem in isprincipal (large non Galois base field)        [F56]
+       --> wrong result (generators not required) or infinite loop.
 
   Changed
     1- DOS distribution archives (GPM removed)                          [C1]
