@@ -62,6 +62,7 @@ BA 23- typo in frobeniusliftall (galoisinit)
    24- plothraw([],[]) --> SEGV                                        [F44]
    25- cosh(O(1)) --> division by 0                                    [F62]
    26- sqrt(4*x^2) --> error                                           [F63]
+   27- problems with fussy compilers in langage/anal.c and compat.c
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.3 (released 10/01/2002):
