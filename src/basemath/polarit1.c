@@ -2222,7 +2222,7 @@ GEN
 factmod9(GEN f, GEN pp, GEN a)
 {
   long av = avma, tetpil,p,i,j,k,d,e,vf,va,nbfact,nbf,pk;
-  GEN ex,y,f2,f3,df1,df2,g,g1,xmod,u,v,qqd,qq,unfp,unfq, *t;
+  GEN S,ex,y,f2,f3,df1,df2,g,g1,xmod,u,v,qqd,qq,unfp,unfq, *t;
   GEN frobinv,X;
 
   if (typ(a)!=t_POL || typ(f)!=t_POL || gcmp0(a)) err(typeer,"factmod9");
@@ -2262,10 +2262,10 @@ factmod9(GEN f, GEN pp, GEN a)
   qq=gpuigs(pp,lgef(a)-3);
   e = nbfact = 1;
   pk=1; df1=derivpol(f); f3=NULL;
+  S = NULL; /* gcc -Wall */
   for(;;)
   {
     long du,dg;
-    GEN S;
     while (gcmp0(df1))
     { /* needs d >= pp: p = 0 can't happen  */
       pk *= p; e=pk;
@@ -2293,9 +2293,9 @@ factmod9(GEN f, GEN pp, GEN a)
     }
     /* u is square-free (product of irreducibles of multiplicity e) */
     qqd=gun; xmod[1]=(long)u;
-    S = init_pow_q_mod_pT(xmod, qq, a, u);
     
     du = lgef(u)-3; v = X;
+    if (du > 1) S = init_pow_q_mod_pT(xmod, qq, a, u);
     for (d=1; d <= du>>1; d++)
     {
       qqd=mulii(qqd,qq);
