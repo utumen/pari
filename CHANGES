@@ -51,6 +51,8 @@ BA 14- matcompanion(x*y) --> weird error                           [2.2.4 F48]
 BA 15- bezoutres(Pol(sin(x)+Pi),Pol(cos(x))) --> bug in subresext  [2.2.4 F54] 
 BA 16- incomplete help message for vecsort                         [2.2.4 F31] 
 BA 17- idealappr(nfinit(y),matid(2),1) --> SEGV  [bad input]       [2.2.4 F35]
+   18- [Configure+gcc] remove useless -m* arguments from CFLAGS           F79
+
 
   Added
     1- [gprc:] test against VERSION number in .gprc                [2.2.4 A4]
