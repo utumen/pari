@@ -55,9 +55,10 @@ IS 15- typo in squfof tuning on 64bit machines                          [F36]
     1- DOS distribution archives (GPM removed)                          [C1]
     2- renamed library function gsize() to sizedigit() [pb with gtk]    [C10]
 IK  3- let lisGEN() return NULL when EOF is met (was oo loop)           [C12]
+    4- install the whole distribution (see ?12) + improved Configure    [C17]
 
   Added
-    1- file README.WIN                                                  [A1]
+    1- file README.WIN, config/arch-osname, doc/tex2mail.1              [A1]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.0 (released 17/11/2000):
