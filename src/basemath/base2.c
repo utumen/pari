@@ -2857,8 +2857,10 @@ polcompositum0(GEN pol1, GEN pol2, long flall)
   if (lgef(pol1)<=3 || lgef(pol2)<=3) err(constpoler,"compositum");
   v = varn(pol1);
   if (varn(pol2)!=v) err(talker,"not the same variable in compositum");
+  check_pol_int(pol1);
+  check_pol_int(pol2);
   if (!issquarefree(pol1) || !issquarefree(pol2))
-    err(talker,"not k separable polynomial in compositum");
+    err(talker,"not a separable polynomial in compositum");
 
   for (k=1; ; k=nexta(k))
   {
