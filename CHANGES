@@ -66,6 +66,7 @@ XR 23- rnfinit(nf, T) -> bug in multiplication if nf = Q          [2.2.0 F18]
    27- wrong precision used in numerical derivation               [2.2.0 F30]
    28- polredabs(degree 1 polynomial) --> x  [could be very slow]       [F36]
 IZ 29- CLK_TCK may reside in time.h                                     [F41]
+   30- eigen: "missing eigenspace" [roundoff pb in ker()]         [2.2.0 F50]
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
