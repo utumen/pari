@@ -1368,7 +1368,7 @@ conformal_mapping(GEN p, long k, long bitprec, double aux,GEN *F,GEN *G)
   aux2 = radius[k];
   for (i=k-1; i>=1; i--)
   {
-    if (!signe(radius[i]))
+    if (!signe(radius[i]) || cmprr(radius[i], aux2) > 0)
       affrr(aux2, radius[i]);
     else
       aux2 = radius[i];
@@ -1376,7 +1376,7 @@ conformal_mapping(GEN p, long k, long bitprec, double aux,GEN *F,GEN *G)
   aux2 = radius[k+1];
   for (i=k+1; i<=n; i++)
   {
-    if (!signe(radius[i]))
+    if (!signe(radius[i]) || cmprr(radius[i], aux2) < 0)
       affrr(aux2, radius[i]);
     else
       aux2 = radius[i];
@@ -1481,7 +1481,7 @@ split_2(GEN p, long bitprec, double thickness, GEN *F, GEN *G)
     aux2 = radius[k];
     for (i=k-1; i>=1; i--)
     {
-      if (!signe(radius[i]))
+      if (!signe(radius[i]) || cmprr(radius[i], aux2) > 0)
         affrr(aux2, radius[i]);
       else
         aux2 = radius[i];
@@ -1489,7 +1489,7 @@ split_2(GEN p, long bitprec, double thickness, GEN *F, GEN *G)
     aux2 = radius[k+1];
     for (i=k+1; i<=n; i++)
     {
-      if (!signe(radius[i]))
+      if (!signe(radius[i]) || cmprr(radius[i], aux2) < 0)
         affrr(aux2, radius[i]);
       else      
         aux2 = radius[i];
