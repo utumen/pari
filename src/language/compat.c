@@ -43,7 +43,7 @@ rounderror(GEN x)
 }
 
 static void
-suppressed(ANYARG) {err(talker,"this function has been suppressed");}
+suppressed(void) {err(talker,"this function has been suppressed");}
 
 entree oldfonctions[]={
 {"O",50,NULL,7,NULL},
