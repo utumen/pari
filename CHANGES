@@ -44,6 +44,7 @@ BA  7- galoispermtopol didn't check permutation length            [2.2.0 F17]
     8- oo loop in ellpointtoz on certain rare inputs                    [F18]
     9- stack corruption in factorff                                     [F19]
 MD 10- real(1 / (a+quadgen(...)*b)) was a / (a^2 + b^2)           [2.2.0 F54]
+   11- Cygwin: incorrect default 'path' (used : instead of ;)           [F25]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.1 (released 30/04/2001):
