@@ -44,6 +44,7 @@ development release 2.2.2]
        found by Configure, the bug remains.                      [2.2.1 F60]
     7- Configure: check for 'double endianness' [used for double --> t_REAL
        conversion]. Previous check was failing on ARM architecture.     [F7]
+    8- message "bug in lowerboundforregulator" (typo in minimforunits)
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.2 (released 15/10/2001):
