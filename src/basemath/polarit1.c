@@ -536,6 +536,7 @@ rootmod(GEN f, GEN p)
     {
       GEN d = subii(sqri((GEN)a[3]), shifti((GEN)a[2],2));
       GEN e = mpsqrtmod(d,p), u = addis(q, 1); /* u = 1/2 */
+      if (!e) err(talker,"not a prime in polrootsmod");
       y[j++] = lmodii(mulii(u,subii(e,(GEN)a[3])), p);
       y[j++] = lmodii(mulii(u,negi(addii(e,(GEN)a[3]))), p);
     }
@@ -550,6 +551,8 @@ rootmod(GEN f, GEN p)
         y[j+lb] = (long)Fp_deuc(a,b, p);
         y[j]    = (long)b; break;
       }
+      if (pol0[2] == 100 && !isprime(p))
+        err(talker,"not a prime in polrootsmod");
     }
   }
   tetpil = avma; y = gerepile(av,tetpil,sort(y));
