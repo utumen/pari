@@ -53,6 +53,9 @@ BA 16- Vec(VECSMALL) --> incorrect object                         [2.2.0 F16]
 BA 17- Pol(cotan(x)) -> SEGV                                      [2.2.0 F19]
 BA 18- intformal(1/2/t^2) --> apparent oo loop                          [F35]
 BA 19- pari format %Z (pariputsf) treated incorrectly on 64bit machines [F58]
+BA 20- gpflog could print some lines twice                              [F1]
+   21- ^C in gp would kill an xdvi launched by gphelp via ??            [F40]
+BA 22- bad PARI prototypes in init.c [were confusing GP2C]              [F33]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.1 (released 30/04/2001):
