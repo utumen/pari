@@ -41,6 +41,7 @@ GN  2- compilation fails on sparc + Sun cc (kernel2 missing)
     5- (rare) wrong result in ellap()                              [2.2.4 F64]
 BA  6- sigma(n,-1) output a wrong result.                                 F14
     7- matker(x, 1): GC error for large matrices                          F17
+    8- polredabs(pol, 1): wrong result if pol not monic
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.4 (released 22/06/2002):

@@ -1156,6 +1156,7 @@ initalgall0(GEN x, long flag, long prec)
   long av=avma,n,i,r1,r2,ru,PRECREG;
 
   if (DEBUGLEVEL) timer2();
+  rev = NULL;
   if (typ(x)==t_POL)
   {
     n=lgef(x)-3; if (n<=0) err(constpoler,"initalgall0");
@@ -1164,7 +1165,12 @@ initalgall0(GEN x, long flag, long prec)
     if (!gcmp1((GEN)x[n+2]))
     {
       x = pol_to_monic(x,&lead);
-      if (!(flag & nf_SMALL))
+      if (flag & nf_SMALL)
+      {
+        flag |= nf_ORIG;
+        rev = gmodulcp(polx[varn(x)], x);
+      }
+      else
       {
         if (!(flag & nf_REDUCE))
           err(warner,"non-monic polynomial. Result of the form [nf,c]");
@@ -1198,7 +1204,6 @@ initalgall0(GEN x, long flag, long prec)
   r2=(n-r1)>>1; ru=r1+r2;
   PRECREG = prec + (expi(dK)>>(TWOPOTBITS_IN_LONG+1))
                  + (long)((sqrt((double)n)+3) / sizeof(long) * 4);
-  rev = NULL;
   if (flag & nf_REDUCE)
   {
     nfinit_reduce(flag, &x, &dx, &rev, &bas, r1==n? 0: prec);
