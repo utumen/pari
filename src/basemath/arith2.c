@@ -228,7 +228,7 @@ initprimes(long maxnum)
   ulong maxnum1 = ((maxnum<65302?65302:maxnum)+257ul);
 
   if (maxnum1 > 436273000)
-    err(talker,"impossible to have prestored primes > 436273009");
+    err(talker,"impossible to have prestored primes > 436272743");
 
   p = initprimes0(maxnum1, &len, &last);
 #if 0 /* not yet... GN */

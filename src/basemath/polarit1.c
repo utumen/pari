@@ -2190,7 +2190,7 @@ static long isabsolutepol(GEN f, GEN pp, GEN a)
 {
   int i,res=1;
   GEN c;
-  for(i=2; i<lg(f); i++)
+  for(i=2; i<lgef(f); i++)
   {
     c = (GEN) f[i];
     switch(typ(c))

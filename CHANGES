@@ -30,7 +30,7 @@ TP = Thomas Papanikolaou
 XR = Xavier Roblot
 YU = Yoshiaki Uchikawa
 
-Done for version 2.1.6 (released ??/06/2003):
+Done for version 2.1.6 (released 16/10/2004):
   Fixed
 BA  1- src/kernel/sparcv8/MakeVar.SH missing from MANIFEST (hence from tarball)
     2- stack corruption in matsnf() [ when GC occurs ]             [2.2.6 F61]
@@ -40,6 +40,9 @@ BA  5- [ix86 + gcc]: fix "invalid preprocessing token" Warning     [2.2.6 F64]
     6- removed hack in buchall()  [ function called through unappropriate
        type (in init mode) to avoid inserting irrelevant arguments ]. Caused
        some compiler to produce incorrect code (SEGV).
+    7- typo in isabsolutepol(): SEGV in factorff for some t_POLs
+       defined over the prime field
+    8- inconsistent error message when starting 'gp -p 436273000'
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.5 (released 04/04/2003):
