@@ -2268,7 +2268,7 @@ two_rank(GEN x)
 #if 0 /* gcc-ism */
 #  define _low(x) ({GEN __x=(GEN)x; modBIL(__x);})
 #else
-#  define _low(x) (__x = (GEN)(x), modBIL(__x))
+#  define _low(x) (__x = (GEN)(x), __x[lgefint(__x)-1])
 #endif
 
 /* h(x) for x<0 using Baby Step/Giant Step.
