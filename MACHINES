@@ -10,9 +10,9 @@ General notes:
  a star (*) in the first column means GP was built using portable kernel.
 
 - Bench, as output by `make bench'
- can vary with load, available memory, compiler version ...
- is not the actual time spent: bench "nfields" is weighted by 1/5.
- An ! present next to the timing means that install() did not work with
+ 1) can vary with load, available memory, compiler version ...
+ 2) is not the actual time spent: bench "nfields" is weighted by 1/5.
+ 3) An ! present next to the timing means that install() did not work with
  that configuration ([BUG] in 'program' bench)
 
 NOTE: bench timings in version 2.0.11 and 2.0.12 were not correct (given
@@ -27,39 +27,41 @@ DEC/Alpha
 alpha21264b  833MHz  OSF1-V5.1        cc            1867    2099  2.1.1     JC
 alpha21264   667Mhz  FreeBSD-4.0     gcc            2626!   2656  2.0.20    IS
 alpha21264   500MHz  OSF1-V4.0       gcc-2.8.1      3178    3436  2.1.0     JC
+alpha21264   500MHz  OSF1-V4.0       gcc-2.95.3     1885    1980  2.2.1     GH
 alpha21164a  600MHz  Linux-2.2.13   egcs            4270    4350  2.0.19(26)IS
 alpha21164   600MHz  OSF1-V4.0D      cc             3996    4384  2.0.10    LG
 alpha21164   533Mhz  Linux 2.0.34    gcc           (4294)  (4385) 2.0.12    JC
-alpha21164   500Mhz  Linux-2.2.13   egcs-2.91.66    5167    5217  2.1.2
+alpha21164   500Mhz  Linux-2.2.13   egcs-2.91.66    5167    5217  2.1.1
+alpha21164   500Mhz  Linux-2.2.13    gcc-2.95.3     4319    4253  2.2.2 (27)
 alpha21064   172Mhz  OSF1-3.0        cc            34104   35564  2.1.1
 ------------------------------------------------------------------------------
 Sun/SPARC
-UltraSPARC60 450MHz  Solaris-2.7     gcc            3970    4010  2.0.19    IS
-UltraSPARC60 450MHz  Solaris-2.7      cc            5070    5210  2.0.19    IS
-UltraSPARC2i 440MHz  Solaris-2.8     gcc-2.95.2     4118    4190  2.1.2 
-Ultra250     400MHz  Solaris-2.7     gcc            4510    4560  2.0.19    IS
-Ultra250     400MHz  Solaris-2.7      cc            5950    6090  2.0.19    IS
+UltraSPARC60 450MHz  Solaris-7       gcc            3970    4010  2.0.19    IS
+UltraSPARC60 450MHz  Solaris-7        cc            5070    5210  2.0.19    IS
+UltraSPARC2i 440MHz  Solaris-8       gcc-2.95.2     3914    4230  2.2.1 
+Ultra250     400MHz  Solaris-7       gcc            4510    4560  2.0.19    IS
+Ultra250     400MHz  Solaris-7        cc            5950    6090  2.0.19    IS
 UltraSPARC60 360MHz  Solaris-2.6     gcc            5034    5209  2.0.16    IS
 UltraSPARC60 360MHz  Solaris-2.6      cc            6329    6453  2.0.16    IS
-UltraSPARC2i 360MHz  Solaris-2.7    egcs            5816    6286  2.0.16(17)HS
-UltraSPARC2i 333MHz  Solaris-2.7     gcc            5666    6818  2.0.20(18)
+UltraSPARC2i 360MHz  Solaris-7      egcs            5816    6286  2.0.16(17)HS
+UltraSPARC2i 333MHz  Solaris-7       gcc            5666    6818  2.0.20(18)
 UltraSPARC10 300MHz  Solaris-2.6     gcc           (5932)  (6102) 2.0.12    GN
 UltraSPARC   300MHz  Solaris-2.5     gcc            7643    7566  2.0.9     IS
 UltraSPARC2  296MHz  Solaris-2.5.1   gcc            6098    6277  2.0.16    IS
 UltraSPARC2  296MHz  Solaris-2.5.1    cc            7676    7869  2.0.16    IS
-UltraSPARC2i 270MHz  Solaris-2.7     gcc            9008    7860  2.0.16    IZ
+UltraSPARC2i 270MHz  Solaris-7       gcc            9008    7860  2.0.16    IZ
 UltraSPARC2i 270MHz  Solaris-2.6      cc            9200    9970  2.0.10    LG
-UltraSPARC2  248MHz  Solaris-2.7     cc5            9420    9692  2.0.18(13)GN
-UltraSPARC2  248MHz  Solaris-2.7    egcs            7218    7262  2.0.16    HS
+UltraSPARC2  248MHz  Solaris-7        cc-5.0        9420    9692  2.0.18(13)GN
+UltraSPARC2  248MHz  Solaris-7      egcs            7218    7262  2.0.16    HS
 UltraSPARC   200MHz  Solaris-2.5.1   gcc            9226    9268  2.0.16    IS
 UltraSPARC   200MHz  Solaris-2.5.1    cc           11226   11755  2.0.16    IS
 UltraSPARC   167MHz  Solaris-2.6     gcc           10767   11218  2.0.16    IS
 UltraSPARC   167MHz  Solaris-2.6      cc           13677   13967  2.0.16    IS
-UltraSPARC   167MHz  Solaris-2.7     gcc-2.8.1     10768   10770  2.1.2
+UltraSPARC   167MHz  Solaris-7       gcc-2.8.1     10200   10276  2.2.2
 UltraSPARC   167MHz  Solaris-2.5     g++           13474   13418  2.0.9 (7) LG
 UltraSPARC   167MHz  Solaris-2.5     CC            15778!  16400! 2.0.9     LG
 UltraSPARC   167MHz  Solaris-2.5     cc            16241   17048  2.0.9     LG
-UltraSPARC   143MHz  Solaris-2.5     gcc-2.95.3    12411   12679  2.1.2
+UltraSPARC   143MHz  Solaris-2.5     gcc-2.95.3    11905   11723  2.2.1
 
 SuperSPARC2   75MHz  Solaris-2.5     gcc           16969   17013  2.0.10    LG
 SuperSPARC    50Mhz  Linux-2.2.14    gcc           41126   40854  2.0.18(20)BA
@@ -68,13 +70,14 @@ SuperSPARC    40Mhz  Solaris-2.5     gcc           31528   31576  2.0.16
 TurboSPARC   170MHz  Solaris-2.5     gcc           15907   16529  2.0.9     LG
 MicroSPARC2  110MHz  NextStep-v3     cc            37794!      -  2.0.9     LG
 MicroSPARC2  110MHz  SunOS-4.1.4     gcc           31476   32123  2.0.9     LG
-MicroSPARC2  110MHz  Solaris-2.5     gcc-2.7.2     25351   26166  2.1.2
+MicroSPARC2  110MHz  Solaris-2.5     gcc-2.7.2     23918   24165  2.2.1
 SPARCv7(SS2)  40MHz  SunOS-4.1.3     gcc          115212! 115364  2.0.9     LG
 SPARCv7(ELC)  33MHz  SunOS-4.1.1     gcc          139406!      -  2.0.8     GN
 SPARCv7(SS400)  ???  SunOS-4.1.4     gcc          107074  106494  2.0.16(19)DE
 SPARCv7(HWS210) ???  Linux-2.2.5     gcc           98488!      -  2.0.16(14)DE
 ------------------------------------------------------------------------------
 Intel/x86
+AMD Athlon    1800+  Linux-2.4.7     gcc-2.96        714     728  2.2.2     HC
 AMD Athlon  1200MHz  Linux-2.4.7     gcc-2.96       1002     992  2.1.2     CL
 AMD Athlon  1100MHz  Linux-2.4.2-2   gcc            1078    1076  2.1.1     DP
 AMD Duron   1000MHz  Linux-2.4.0    egcs            1364    1428  2.0.20    QL
@@ -86,17 +89,19 @@ AMD K6-2     350Mhz  Linux-2.0.36    gcc            5154    4850  2.0.17
 AMD K6       266MHz  Linux-2.2.5    pgcc            5861    6001  2.0.16(16)IS
 AMD K6       233Mhz  Linux-2.2.14    gcc            6968    7158  2.0.18    QL
 IBM/Cyrix    200MHz  Linux-2.0.35    gcc           13190   13729  2.0.15    AP
+PentiumIII  1000MHz  Linux-2.4.7-10  gcc-2.96       1250    1264  2.2.2
 PentiumIII   933MHz  Linux-2.2.15   egcs            1450    1485  2.0.20    IS
 PentiumIII   800MHz  Linux-2.2.14   egcs            1900    1882  2.0.20    CL
+PentiumIII   800MHz  Linux-2.2.19    gcc-2.96       1638    1624  2.1.2     OT
 PentiumIII   733MHz  Linux-2.2.14   egcs            2080    2090  2.0.19    IS
 PentiumIII   533MHz  Linux-2.2.14    gcc            2710    2730  2.0.19    IS
 PentiumIII   500MHz  Linux-2.2.12   egcs            3154    3176  2.0.18    HC
 PentiumII    450MHz  Linux-2.0.35    gcc            3220    3230  2.1.1     TT
 PentiumII    400MHz  Linux-2.3.99    gcc            3392    3410  2.0.20(25)GH
 PentiumII    400MHz  Linux-2.2.14    gcc            3886    3902  2.0.20    GH
-PentiumII    350MHz  Linux-2.2.16    gcc-2.95.2     3898    3934  2.1.2
+PentiumII    350MHz  Linux-2.2.16    gcc-2.95.2     3760    3784  2.2.1
 PentiumII    350MHz  Win98         mingw-2.95.2     4412!      -  2.1.0 (22)
-PentiumII    350MHz  Win98 + Cygwin1 gcc            4209!      -  2.1.2
+PentiumII    350MHz  Win98 + Cygwin1 gcc-2.95.2-5   4026!      -  2.2.1
 PentiumII    350MHz  Win98 + RSX     gcc            9436!      -  2.0.20(24)
 PentiumII    350Mhz  Linux 2.0.36   pgcc-2.92.21   (3310)  (3340) 2.0.12(11)PE
 PentiumII    350Mhz  Linux 2.0.36   egcs-2.92.21   (3352)  (3402) 2.0.12(11)PE
@@ -106,7 +111,7 @@ PentiumII    333Mhz  Linux-2.2.19    gcc-3.0.2      4104    4218  2.1.1     BA
 PentiumII    300MHz  NextStep-3.3    cc             5325!      -  2.0.10
 PentiumII    233MHz  FreeBSD-2.2.5   gcc           (6251)  (6114) 2.0.11
 PentiumII    233MHz  Linux-2.0.35    gcc           (7460)  (7586) 2.0.12    HG
-PentiumPro   200MHz  Linux-2.2.12   egcs 2.91.66    7416    7474  2.1.2
+PentiumPro   200MHz  Linux-2.2.12   egcs 2.91.66    6996    7116  2.2.2
 Pentium      266Mhz  Linux-2.0.29    gcc           (7256)  (7044) 2.0.11
 Pentium      200MHz  Linux-2.2.10    gcc           12062   12340  2.0.18    MS
 Pentium      200Mhz  NextStep-3.3    cc            16035!      -  2.0.06    MS
@@ -120,7 +125,10 @@ Pentium      133MHz  FreeBSD-2.2.5   gcc           15231   17259  2.0.10    KK
 *i860         40MHz  Concentrix      cc           147989!      -  2.0.9     LG
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 Intel/ARM
-StrongARM 110 186BM  Linux-2.4.5     gcc           17162!      -  2.1.1     BA
+StrongARM 110 186BM  Linux-2.4.5     gcc-2.95.2    17162!      -  2.1.1     BA
+- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+Intel/ia64
+Itanium      800MHz  Linux-2.4.9     gcc-3.0.1      2557    2474  2.1.2 (28)BA
 ------------------------------------------------------------------------------
 Motorola
 *MC68040      25MHz  NextStep-v2     cc           250542!      -  2.0.9     LG
@@ -129,6 +137,8 @@ MC68030       25MHz  SunOS-4.0.3     gcc          683736! 685248  2.0.9 (4)
 ------------------------------------------------------------------------------
 IBM/POWER,PowerPC
 *PowerMac3,3 500MHz  Linux-2.4.2     gcc            3742    3732  2.1.1     BA
+*PPC800(G3)  400MHz  Linux-2.4.3     gcc            4640    4624  2.2.0     GH
+*PPC???(G3)  350MHz  Mac OS X 10.1   gcc-2.95.2     5722!         2.1.2     NI
 *PPC750(G3)  266MHz  Linux-2.2.6     gcc            6944    6924  2.0.18    DE
 *PPC604e     233MHz  AIX-4.2         cc            (8616!)     -  2.0.12(3) GN
 *PPC604      133MHz  AIX-4.2         cc            21528!      -  2.0.4 (3) GN
@@ -144,7 +154,7 @@ SGI/MIPS
 *R10000      196MHz  IRIX-6.4        cc             8461    9856  2.0.10(8) TP
 ------------------------------------------------------------------------------
 HP/PA-RISC
-*HPPA8500     440MHz Linux-2.4.0    gcc-3.0.2       7766       -  2.1.1     BA
+*HPPA8500     440MHz Linux-2.4.16   gcc-3.0.3       7558    7814  2.1.2     BA
 HPPA9000/778  134MHz HPUX-10.20      cc            18898!  29138! 2.0.19(9)
 *HPPA9000/778 134MHz HPUX-10.20      cc           (23666!)     -  2.0.12(10)
 HPPA9000/735  100MHz HPUX-10.20      cc           (25106!)(38898!)2.0.12(9)
@@ -243,6 +253,10 @@ hppa kernel. Remove +z from compiler flags
      Updating to glibc-2.2 fixes the problem.
 (27) gcc-2.95.3 -O + new inline assembler [gcc-2.95.2 and gcc-2.95.3 -O3 both
 produce a broken binary]
+(28) gp-dyn: add -fPIC to CFLAGS [or linking fails].
+     gcc-2.96 fails
+(29) added -mcpu=athlon -march=athlon to CFLAGS (very minor speedup).
+     Don't know clock frequency for Athlon 1800+ (something like 1500-1600MHz)
 
 =============================================================================
 Contributors:
@@ -265,7 +279,9 @@ Contributors:
   KK = Kimitoshi Kono
   LG = Louis Granboulan
   MS = Michael Stoll
+  NI = Nathaniel Irons
   PE = Philippe Elbaz-Vincent
+  OT = Olivier Thibault
   QL = Qing Liu
   SH = Steve Harding
   TP = Thomas Papanikolaou
