@@ -54,7 +54,7 @@ get_full_rank(GEN nf, GEN v, GEN _0, GEN _1, GEN vecsign, GEN gen,
       for (i=1; i<=rankmax; i++)
 	vecsign[i] = (gsigne(gsubst(alpha,va,(GEN)rac[i])) > 0)? (long)_0
                                                                : (long)_1;
-      v1 = concatsp(v, vecsign);
+      v1 = concat(v, vecsign);
       if (rank(v1) == rankinit) avma=av1;
       else
       {
