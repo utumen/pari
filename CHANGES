@@ -33,7 +33,8 @@ YU = Yoshiaki Uchikawa
 Done for version 2.1.7 (released ??/??/2004):
   Fixed
     1- recent pdftex failed to compile users.tex [2.2.2 F10]
-
+    2- Configure was missing log2/exp2 on systems that had it (compilation
+       fails on FreeBSD) [2.2.8 F43]
 
 Done for version 2.1.6 (released 25/11/2004):
   Fixed
