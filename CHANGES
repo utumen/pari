@@ -71,6 +71,7 @@ BA 31- better argument checking for galoisfixedfield()                  [F49]
        [always include it for ??user_fun]                               [C26]
    33- nfsubfields(nfinit(polcyclo(13))) --> error                [2.2.0 F27]
    34- idealstar(bnfinit(polcyclo(5)),11).clgp --> stack error          [F52]
+   35- qfbclassno(x < 0): wrong algo when x non fundamental             [F55]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.1 (released 30/04/2001):
