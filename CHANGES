@@ -38,6 +38,7 @@ Done for version 2.1.7 (released ??/??/2004):
     3- gcc-3.4 breaks PARI compatibility code for old readline    [2.2.10 F21]
 IZ  4- [make bench]: wrong format for test 'ploth' on 64 bit machine
 BA  5- [compatible=3] wrong prototype for thetanullk              [2.2.9  F13]
+    6- gcc-4.0 miscompiles PARI on ix86                           [2.2.11 F39]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.6 (released 25/11/2004):

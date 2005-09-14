@@ -852,6 +852,9 @@ if test -n "$__gnuc__"; then
   case "$osname-$arch" in
     os2-*) cflags=-Zmt;;
     *-sparcv8*) cflags=-mv8;;
+    i?86) case "$__gnuc__" in
+            4.0.*) cflags=-fno-gcse-after-reload
+          esac;;
   esac
   # omit-frame-pointer incompatible with -pg
   PRFFLAGS="-pg $OPTFLAGS"
