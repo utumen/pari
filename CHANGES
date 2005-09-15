@@ -40,6 +40,9 @@ IZ  4- [make bench]: wrong format for test 'ploth' on 64 bit machine
 BA  5- [compatible=3] wrong prototype for thetanullk              [2.2.9  F13]
     6- gcc-4.0 miscompiles PARI on ix86                           [2.2.11 F39]
 
+  Added
+BA  1- Add code 'i' for functions returning C int (not long)      [2.2.7  A11]
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.6 (released 25/11/2004):
   Fixed

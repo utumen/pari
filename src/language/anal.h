@@ -101,7 +101,7 @@ enum { NONE, WARN, OLDFUN, OLDALL };
 #define new_fun_set (compatible == NONE || compatible == WARN)
 
 /* return type for GP functions */
-enum { RET_GEN, RET_INT, RET_VOID };
+enum { RET_GEN, RET_LONG, RET_INT, RET_VOID };
 
 /* emacs/texmacs interface */
 extern int under_emacs;

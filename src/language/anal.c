@@ -1430,7 +1430,8 @@ identifier(void)
     }
     /* return type */
     if      (*s == 'v') { ret = RET_VOID; s++; }
-    else if (*s == 'l') { ret = RET_INT;  s++; }
+    else if (*s == 'l') { ret = RET_LONG; s++; }
+    else if (*s == 'i') { ret = RET_INT;  s++; }
     else                  ret = RET_GEN;
     /* Optimized for G and p. */
     i = 0;
@@ -1591,6 +1592,11 @@ identifier(void)
 	break;
 
       case RET_INT:
+	m = (long) ((int (*)(ANYARG))call)(argvec[0], argvec[1], argvec[2], argvec[3],
+		  argvec[4], argvec[5], argvec[6], argvec[7], argvec[8]);
+	res = stoi(m); break;
+
+      case RET_LONG:
 	m = ((long (*)(ANYARG))call)(argvec[0], argvec[1], argvec[2], argvec[3],
 		  argvec[4], argvec[5], argvec[6], argvec[7], argvec[8]);
 	res = stoi(m); break;
@@ -2481,7 +2487,7 @@ skipidentifier(void)
       case '&': match_comma(); match('&'); check_var(); break;
       case 'V': match_comma(); check_var(); break;
 
-      case 'p': case 'P': case 'l': case 'v': case 'f': case 'x':
+      case 'p': case 'P': case 'l': case 'i': case 'v': case 'f': case 'x':
         break;
 
       case 'D':
