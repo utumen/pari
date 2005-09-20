@@ -30,7 +30,7 @@ TP = Thomas Papanikolaou
 XR = Xavier Roblot
 YU = Yoshiaki Uchikawa
 
-Done for version 2.1.7 (released ??/??/2004):
+Done for version 2.1.7 (released 19/09/2005):
   Fixed
     1- recent pdftex failed to compile users.tex                  [2.2.2  F10]
     2- Configure was missing log2/exp2 on systems that had it (compilation
