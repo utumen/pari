@@ -92,6 +92,7 @@ AMD K6-2     350Mhz  Linux-2.0.36    gcc            5154    4850  2.0.17
 AMD K6       266MHz  Linux-2.2.5    pgcc            5861    6001  2.0.16(16)IS
 AMD K6       233Mhz  Linux-2.2.14    gcc            6968    7158  2.0.18    QL
 IBM/Cyrix    200MHz  Linux-2.0.35    gcc           13190   13729  2.0.15    AP
+PentiumIV   2.66GHz  Linux-2.4.22-11 gcc-3.3.3       644     606  2.1.7     TT
 PentiumIII  1000MHz  Linux-2.4.7-10  gcc-2.96       1250    1264  2.2.2
 PentiumIII   933MHz  Linux-2.2.15   egcs            1450    1485  2.0.20    IS
 PentiumIII   800MHz  Linux-2.2.14   egcs            1900    1882  2.0.20    CL
