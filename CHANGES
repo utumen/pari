@@ -30,6 +30,12 @@ TP = Thomas Papanikolaou
 XR = Xavier Roblot
 YU = Yoshiaki Uchikawa
 
+Done for version 2.1.8 (released ??/??/????):
+  Fixed
+BA  1- ix86 inline assembler compilation problem [divll]         [2.2.3  F45]
+BA  2- dbltor did not recognize unnormalized numbers.            [2.2.11 F72]
+   
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.1.7 (released 19/09/2005):
   Fixed
     1- recent pdftex failed to compile users.tex                  [2.2.2  F10]
