@@ -45,11 +45,13 @@ VL = Vincent Lefevre
 XR = Xavier Roblot
 YU = Yoshiaki Uchikawa
 
-Done for version 2.4.0 (released ??/??/2006):
+Done for version 2.3.1 (released ??/??/2006):
+[last column crossreferences current development release 2.4.0]
   Fixed
     1- typo in remiimul: wrong result in a "failsafe" branch (hardly ever
        taken). May affect modular powering /Fp if p >> 10^1300 [#457]
-       Also affects the gmp kernel, for p >> 10^5800.
+       Also affects the gmp kernel, for p >> 10^5800.                  [F1]
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3 0  (released 19/05/2006):
   Fixed
