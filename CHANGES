@@ -51,6 +51,7 @@ Done for version 2.3.1 (released ??/??/2006):
     1- typo in remiimul: wrong result in a "failsafe" branch (hardly ever
        taken). May affect modular powering /Fp if p >> 10^1300 [#457]
        Also affects the gmp kernel, for p >> 10^5800.                  [F1]
+BA  2- ellheight short help was accidentally truncated.               [F10]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3 0  (released 19/05/2006):
