@@ -53,6 +53,8 @@ Done for version 2.3.1 (released ??/??/2006):
        Also affects the gmp kernel, for p >> 10^5800.                  [F1]
 BA  2- ellheight short help was accidentally truncated.               [F10]
     3- inconsistent return type in nffactormod [#460]                  [F3]
+    4- invalid read in copy_leaf [ SEGV in some libc ]                 [F9]
+
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3 0  (released 19/05/2006):
