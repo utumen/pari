@@ -57,7 +57,8 @@ Done for version 2.3.1 (released ??/??/2006):
 BA  5- ellheight short help was accidentally truncated.               [F10]
     6- substpol(1+O(x^(2*n)),x^2,x) --> 1+O(x) instead of 1+O(x^n) [#470] [F11]
     7- [OS X] only use -no-cpp-precomp with Apple cc                  [F12]
-    8- typo in qflll: in rare cases (exact input+floating point computation+
+    8- divrem(x,x,y) --> [1/y*x, 0]                                   [F13]
+    9- typo in qflll: in rare cases (exact input+floating point computation+
        precision increase in last-but-1 step), the returned base change is not
        properly updated in last iteration --> basis not LLL-reduced   [F15]
 
