@@ -61,6 +61,7 @@ BA  5- ellheight short help was accidentally truncated.               [F10]
     9- typo in qflll: in rare cases (exact input+floating point computation+
        precision increase in last-but-1 step), the returned base change is not
        properly updated in last iteration --> basis not LLL-reduced   [F15]
+   10- (1+x)/(1-x)/(1+x)^2 not simplified [#472,#473]                 [F14,F16]
 
   Changed
     1- remove CPP from Configure tests                                 [C3]
