@@ -55,6 +55,9 @@ Done for version 2.3.1 (released ??/??/2006):
     3- invalid read in copy_leaf [ SEGV in some libc ]                 [F9]
 BA  4- ellheight short help was accidentally truncated.               [F10]
     5- [OS X] only use -no-cpp-precomp with Apple cc                  [F12]
+    6- typo in qflll: in rare cases (exact input+floating point computation+
+       precision increase in last-but-1 step), the returned base change is not
+       properly updated in last iteration --> basis not LLL-reduced   [F15]
 
   Changed
     1- remove CPP from Configure tests                                 [C3]
