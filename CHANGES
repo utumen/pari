@@ -52,7 +52,7 @@ Done for version 2.3.1 (released ??/??/2006):
        taken). May affect modular powering /Fp if p >> 10^1300 [#457]
        Also affects the gmp kernel, for p >> 10^5800.                  [F1]
     2- inconsistent return type in nffactormod [#460]                  [F3]
-    3 gammah(1+O(3^5)) --> incorrect type in ggamd.                    [F8]
+    3- gammah(1+O(3^5)) --> incorrect type in ggamd.                    [F8]
     4- invalid read in copy_leaf [ SEGV in some libc ]                 [F9]
 BA  5- ellheight short help was accidentally truncated.               [F10]
     6- substpol(1+O(x^(2*n)),x^2,x) --> 1+O(x) instead of 1+O(x^n) [#470] [F11]
