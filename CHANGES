@@ -55,8 +55,9 @@ Done for version 2.3.1 (released ??/??/2006):
     3 gammah(1+O(3^5)) --> incorrect type in ggamd.                    [F8]
     4- invalid read in copy_leaf [ SEGV in some libc ]                 [F9]
 BA  5- ellheight short help was accidentally truncated.               [F10]
-    6- [OS X] only use -no-cpp-precomp with Apple cc                  [F12]
-    7- typo in qflll: in rare cases (exact input+floating point computation+
+    6- substpol(1+O(x^(2*n)),x^2,x) --> 1+O(x) instead of 1+O(x^n) [#470] [F11]
+    7- [OS X] only use -no-cpp-precomp with Apple cc                  [F12]
+    8- typo in qflll: in rare cases (exact input+floating point computation+
        precision increase in last-but-1 step), the returned base change is not
        properly updated in last iteration --> basis not LLL-reduced   [F15]
 
