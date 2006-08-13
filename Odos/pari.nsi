@@ -1,5 +1,6 @@
 !include "MUI.nsh"
 Name "PARI 2.3.1-rc1 (release candidate)"
+!define dll "libpari.dll"
 
 ;--------------------------------
 AutoCloseWindow false
@@ -33,14 +34,16 @@ Section "pari (required)" SecCopy
   File /oname=gp.exe "..\Ocygwin-i686\gp-dyn.exe"
   File "makegprc"
   File "..\misc\tex2mail"
-  File "..\Ocygwin-i686\libpari.dll"
-  File "\cygwin\bin\cygwin1.dll"
-  File "\cygwin\bin\cygfltknox-0.dll"
+  File "..\Ocygwin-i686\${dll}"
+  File "\cygwin\bin\cygcrypt-0.dll"
+  File "\cygwin\bin\cygiconv-2.dll"
+  File "\cygwin\bin\cygintl-3.dll"
   File "\cygwin\bin\cygncurses-8.dll"
   File "\cygwin\bin\cygreadline6.dll"
   File "\cygwin\bin\cygperl5_8.dll"
-  File "\cygwin\bin\cygcrypt-0.dll"
+  File "\cygwin\bin\cygwin1.dll"
   File "\cygwin\bin\perl.exe"
+  File "\cygwin\bin\sh.exe"
 
   WriteRegStr HKCU "Software\PARI" "" $INSTDIR
   WriteRegStr HKLM ${uninst} "DisplayName" "PARI (remove only)"
@@ -80,7 +83,7 @@ Section "examples" SecEX
 SectionEnd
 
 Function .onInstSuccess
-  MessageBox MB_OK "Thank you for using PARI/GP! Double-click on 'gp' to start the calculator.$\r$\nTweak $INSTDIR\.gprc to customize GP (colors, script search path, etc.)."
+  MessageBox MB_OK "Thank you for using PARI/GP! Double-click on 'gp' to start the calculator.$\r$\nTweak $INSTDIR\.gprc to customize GP: colors, script search path, etc."
   ExecShell "open" "$INSTDIR"
 FunctionEnd
 
@@ -121,16 +124,18 @@ Section "Uninstall"
   Delete "$INSTDIR\.gprc"
   Delete "$INSTDIR\gphelp"
   Delete "$INSTDIR\tex2mail"
-  Delete "$INSTDIR\libpari.dll"
-
-  Delete "$INSTDIR\perl.exe"
-  Delete "$INSTDIR\cygwin1.dll"
-  Delete "$INSTDIR\cygfltknox-0.dll"
+  Delete "$INSTDIR\${dll}"
+  Delete "$INSTDIR\cygcrypt-0.dll"
+  Delete "$INSTDIR\cyginconv-2.dll"
+  Delete "$INSTDIR\cygintl-3.dll"
   Delete "$INSTDIR\cygncurses-8.dll"
   Delete "$INSTDIR\cygreadline6.dll"
-  Delete "$INSTDIR\Uninstall.exe"
   Delete "$INSTDIR\cygperl5_8.dll"
-  Delete "$INSTDIR\cygcrypt-0.dll"
+  Delete "$INSTDIR\cygwin1.dll"
+  Delete "$INSTDIR\perl.exe"
+  Delete "$INSTDIR\sh.exe"
+
+  Delete "$INSTDIR\Uninstall.exe"
   RMDir /r "$INSTDIR\doc"
   RMDir /r "$INSTDIR\examples"
   RMDir /r "$INSTDIR\galdata"
