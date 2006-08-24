@@ -63,6 +63,9 @@ BA  5- ellheight short help was accidentally truncated.               [F10]
        properly updated in last iteration --> basis not LLL-reduced   [F15]
    10- (1+x)/(1-x)/(1+x)^2 not simplified [#472,#473]                 [F14,F16]
    11- ispower(x^k, k) would answer 0 for some x and k in {3,5,7} [#476] [F17]
+   12- rare bug in red_montgomery (returning 0 with + sign, an incorrect object)
+       [ polrootspadic(x^11+x,11,10) --> corrupts gen_0 ]             [F20]
+
 
   Changed
     1- remove CPP from Configure tests                                 [C3]
