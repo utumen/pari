@@ -65,6 +65,7 @@ BA  5- ellheight short help was accidentally truncated.               [F10]
    11- ispower(x^k, k) would answer 0 for some x and k in {3,5,7} [#476] [F17]
    12- rare bug in red_montgomery (returning 0 with + sign, an incorrect object)
        [ polrootspadic(x^11+x,11,10) --> corrupts gen_0 ]             [F20]
+   21- qfbsolve(Qfb(1,2,10),5) --> [0,0; 0,0] instead of 0 [#479]     [F21]
 
 
   Changed
