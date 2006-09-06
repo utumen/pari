@@ -50,22 +50,23 @@ Done for version 2.3.1 (released ??/??/2006):
   Fixed
     1- typo in remiimul: wrong result in a "failsafe" branch (hardly ever
        taken). May affect modular powering /Fp if p >> 10^1300 [#457]
-       Also affects the gmp kernel, for p >> 10^5800.                  [F1]
-    2- inconsistent return type in nffactormod [#460]                  [F3]
-    3- gammah(1+O(3^5)) --> incorrect type in ggamd.                    [F8]
-    4- invalid read in copy_leaf [ SEGV in some libc ]                 [F9]
-BA  5- ellheight short help was accidentally truncated.               [F10]
+       Also affects the gmp kernel, for p >> 10^5800.                     [F1]
+    2- inconsistent return type in nffactormod [#460]                     [F3]
+    3- gammah(1+O(3^5)) --> incorrect type in ggamd.                      [F8]
+    4- invalid read in copy_leaf [ SEGV in some libc ]                    [F9]
+BA  5- ellheight short help was accidentally truncated.                   [F10]
     6- substpol(1+O(x^(2*n)),x^2,x) --> 1+O(x) instead of 1+O(x^n) [#470] [F11]
-    7- [OS X] only use -no-cpp-precomp with Apple cc                  [F12]
-    8- divrem(x,x,y) --> [1/y*x, 0]                                   [F13]
+    7- [OS X] only use -no-cpp-precomp with Apple cc                      [F12]
+    8- divrem(x,x,y) --> [1/y*x, 0]                                       [F13]
     9- typo in qflll: in rare cases (exact input+floating point computation+
        precision increase in last-but-1 step), the returned base change is not
-       properly updated in last iteration --> basis not LLL-reduced   [F15]
+       properly updated in last iteration --> basis not LLL-reduced       [F15]
    10- (1+x)/(1-x)/(1+x)^2 not simplified [#472,#473]                 [F14,F16]
-   11- ispower(x^k, k) would answer 0 for some x and k in {3,5,7} [#476] [F17]
-   12- rare bug in red_montgomery (returning 0 with + sign, an incorrect object)
-       [ polrootspadic(x^11+x,11,10) --> corrupts gen_0 ]             [F20]
-   21- qfbsolve(Qfb(1,2,10),5) --> [0,0; 0,0] instead of 0 [#479]     [F21]
+   11- ispower(x^k, k) would answer 0 for some x and k in {3,5,7}  [#476] [F17]
+   12- content(t_MAT with exactly 1 col) gave a wrong result              [F18]
+   13- rare bug in red_montgomery (returning 0 with + sign, an incorrect object)
+       [ polrootspadic(x^11+x,11,10) --> corrupts gen_0 ]                 [F20]
+   14- qfbsolve(Qfb(1,2,10),5) --> [0,0; 0,0] instead of 0 [#479]         [F21]
 
 
   Changed
