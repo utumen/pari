@@ -70,6 +70,8 @@ BA  5- ellheight short help was accidentally truncated.                   [F10]
    14- qfbsolve(Qfb(1,2,10),5) --> [0,0; 0,0] instead of 0 [#479]         [F21]
    15- wrong result in conversion t_QUAD -> t_PADIC whenever disc = 1 (4) [F23]
 JJ 16- gaddgsz macro was wrong [#481]                                     [F24]
+   17- polsubcyclo(p^k, q) --> wrongr esult [ gener_Fl(p^k) can't handle
+       k > 1, use gener instead ] [#480]                                  [F25]
 
   Changed
     1- remove CPP from Configure tests                                    [C3]

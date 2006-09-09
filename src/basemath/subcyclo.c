@@ -771,7 +771,7 @@ subcyclo(long n, long d, long v)
     GEN z = mkpoln(3, gen_1,gen_0,gen_1); /* x^2 + 1 */
     setvarn(z,v); return z;
   }
-  g = gener_Fl(n);
+  g=itos(gel(gener(utoipos(n)), 2));
   gd = Fl_pow(g, d, n);
   avma=ltop;
   powz=subcyclo_complex_roots(n,(o&1)==0,3);
