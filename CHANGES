@@ -67,7 +67,7 @@ BA  5- ellheight short help was accidentally truncated.                   [F10]
    13- rare bug in red_montgomery (returning 0 with + sign, an incorrect object)
        [ polrootspadic(x^11+x,11,10) --> corrupts gen_0 ]                 [F20]
    14- qfbsolve(Qfb(1,2,10),5) --> [0,0; 0,0] instead of 0 [#479]         [F21]
-
+   15- wrong result in conversion t_QUAD -> t_PADIC whenever disc = 1 (4) [F23]
 
   Changed
     1- remove CPP from Configure tests                                 [C3]
