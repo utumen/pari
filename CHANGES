@@ -24,6 +24,7 @@ IS = Igor Schein
 ISo= Ignat Soroko
 IZ = Ilya Zakharevich
 JD = Jeroen Demeyer
+JJ = John Jones
 KO = Kiyoshi Ohgishi
 LG = Louis Granboulan
 LGr= Loic Grenie
@@ -68,9 +69,10 @@ BA  5- ellheight short help was accidentally truncated.                   [F10]
        [ polrootspadic(x^11+x,11,10) --> corrupts gen_0 ]                 [F20]
    14- qfbsolve(Qfb(1,2,10),5) --> [0,0; 0,0] instead of 0 [#479]         [F21]
    15- wrong result in conversion t_QUAD -> t_PADIC whenever disc = 1 (4) [F23]
+JJ 16- gaddgsz macro was wrong [#481]                                     [F24]
 
   Changed
-    1- remove CPP from Configure tests                                 [C3]
+    1- remove CPP from Configure tests                                    [C3]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3 0  (released 19/05/2006):
