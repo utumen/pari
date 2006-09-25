@@ -1,52 +1,6 @@
 # $Id$
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 
-   = Karim Belabas (maintainer)
-AW = Aleksander Wittlin
-BA = Bill Allombert
-BD = Bill Daly
-BG = Brian Gladman
-BH = Bruno Haible
-CB = Cliff Bergman
-CW = Carl Witty
-DB = Dominique Bernardi
-DC = Dan Christensen
-DE = Denis Excoffier
-DF = David Ford
-DS = Denis Simon
-GH = Guillaume Hanrot
-GN = Gerhard Niklasch
-GT = Glenn Thobe
-GTo= Gonzalo Tornaria
-HC = Henri Cohen
-IK = Iwao Kimura
-IS = Igor Schein
-ISo= Ignat Soroko
-IZ = Ilya Zakharevich
-JD = Jeroen Demeyer
-JJ = John Jones
-KO = Kiyoshi Ohgishi
-LG = Louis Granboulan
-LGr= Loic Grenie
-MD = Mark Dickinson
-MS = Michael Stoll
-MSo= Michael Somos
-MW = Mark Watkins
-NS = Nils Skoruppa
-OR = Olivier Ramare
-OV = Oliver Voigt
-PC = Phil Carmody
-PM = Peter Montgomery
-PW = Paul van Wamelen
-RS = Ralf Stephan
-SC = Sylvain Chevillard
-SG = Scott Garee
-TH = Teluhiko Hilano
-TP = Thomas Papanikolaou
-VL = Vincent Lefevre
-XR = Xavier Roblot
-YU = Yoshiaki Uchikawa
-
 Done for version 2.3.1 (released ??/??/2006):
 [last column crossreferences current development release 2.4.0]
   Fixed
@@ -76,6 +30,8 @@ JJ 17- gaddgsz macro was wrong [#481]                                     [F24]
        k > 1, use gener instead ] [#480]                                  [F25]
 SC 19- [GMP] mp_set_memory_functions was called with an incompatible realloc 
        function. [#484]                                                   [F26]
+AM 20- [TeXmacs] typo in texmacs_output: x --> <bluex> [#491]             [F30]
+
 
   Changed
     1- remove CPP from Configure tests                                    [C3]
