@@ -31,6 +31,7 @@ JJ 17- gaddgsz macro was wrong [#481]                                     [F24]
 SC 19- [GMP] mp_set_memory_functions was called with an incompatible realloc 
        function. [#484]                                                   [F26]
 AM 20- [TeXmacs] typo in texmacs_output: x --> <bluex> [#491]             [F30]
+BA 21- bnrstark prototype code was non-standard.                          [F34]
 
 
   Changed
