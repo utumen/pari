@@ -33,6 +33,7 @@ SC 19- [GMP] mp_set_memory_functions was called with an incompatible realloc
 AM 20- [TeXmacs] typo in texmacs_output: x --> <bluex> [#491]             [F30]
 BA 21- bnrstark prototype code was non-standard.                          [F34]
    22- rnfkummer(,,degree) often found too many fields [#482]             [F35]
+   23- missing GC in forvec(,,2)                                          [F37]
 
 
   Changed
