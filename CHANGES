@@ -36,6 +36,8 @@ BA 21- bnrstark prototype code was non-standard.                          [F34]
    23- missing GC in forvec(,,2)                                          [F37]
    24- loss of accuracy in p-adic ellinit: wrong digits and spurious errors:
        E.g i = 5; ellinit([1, -1, 1, -1, -14]*(1+O(17^i)))                [F36]
+   25- possible stack corruption in charpoly(,1)                          [F39]
+
 
   Changed
     1- remove CPP from Configure tests                                    [C3]
