@@ -1,7 +1,7 @@
 # $Id$
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 
-Done for version 2.3.1 (released 30/09/2006):
+Done for version 2.3.1 (released 06/10/2006):
 [last column crossreferences current development release 2.4.0]
   Fixed
     1- typo in remiimul: wrong result in a "failsafe" branch (hardly ever
@@ -37,6 +37,7 @@ BA 21- bnrstark prototype code was non-standard.                          [F34]
    24- loss of accuracy in p-adic ellinit: wrong digits and spurious errors:
        E.g i = 5; ellinit([1, -1, 1, -1, -14]*(1+O(17^i)))                [F36]
    25- possible stack corruption in charpoly(,1)                          [F39]
+   26- Ser(x) raised an error [#499]                                      [F40]
 
 
   Changed
