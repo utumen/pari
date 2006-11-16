@@ -4,6 +4,7 @@ Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 Done for version 2.3.2 (released ??/??/2006):
 [last column crossreferences current development release 2.4.1]
   Fixed
+    1- when nf.disc < 0, nf.diff was an incorrect PARI ideal [#510]       [F6]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.1 (released 06/10/2006):
