@@ -4,11 +4,13 @@ Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 Done for version 2.3.2 (released ??/??/2006):
 [last column crossreferences current development release 2.4.1]
   Fixed
-    1- when nf.disc < 0, nf.diff was an incorrect PARI ideal [#510]       [F6]
-    2- nf.codiff was only correct up to multiplication by some rational   [F7]
+    1- ispower(522^3) -> 0 [ looked like a 7th power to is_357_power(), which
+       then forgot to test for cubes ] [#506]                             [F3]
+    2- when nf.disc < 0, nf.diff was an incorrect PARI ideal [#510]       [F6]
+    3- nf.codiff was only correct up to multiplication by some rational   [F7]
        number (a divisor of nf.disc) [#510]                              
-    3- inaccuracy (>= 2ulp) in [cached] log(2) [#498]                     [F8]
-    4- [GMP kernel] forvec(x=[[-1,0]],print(x)) --> error [#509]          [F10]
+    4- inaccuracy (>= 2ulp) in [cached] log(2) [#498]                     [F8]
+    5- [GMP kernel] forvec(x=[[-1,0]],print(x)) --> error [#509]          [F10]
        [ 'resetloop' failed when passing through '0' ]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
