@@ -18,6 +18,7 @@ Done for version 2.3.2 (released ??/??/2006):
     9- incorrect result in ZX_resultant (accuracy loss computing bound)   [F12]
    10- [Configure] gcc-specific flags were used on linux/freebsd/cygwin,
        even when __gnuc__ was unset                                       [F14]
+   11- factor( pure power FqX ) --> SEGV                                  [F15]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.1 (released 06/10/2006):
