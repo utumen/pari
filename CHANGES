@@ -13,7 +13,8 @@ Done for version 2.3.2 (released ??/??/2006):
     5- exp, sinh, asinh, tanh, atanh were inaccurate near 0               [F9]
     6- [GMP kernel] forvec(x=[[-1,0]],print(x)) --> error [#509]          [F10]
        [ 'resetloop' failed when passing through '0' ]
-    7- incorrect result in ZX_resultant (accuracy loss computing bound)   [F12]
+    7- nfbasistoalg(nfinit(y),x) created an invalid t_POLMOD              [F11]
+    8- incorrect result in ZX_resultant (accuracy loss computing bound)   [F12]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.1 (released 06/10/2006):
