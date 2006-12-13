@@ -19,6 +19,10 @@ Done for version 2.3.2 (released ??/??/2006):
    10- [Configure] gcc-specific flags were used on linux/freebsd/cygwin,
        even when __gnuc__ was unset                                       [F14]
    11- factor( pure power FqX ) --> SEGV                                  [F15]
+   12- [GMP kernel] polrootsmod(f, 4) --> wrong result [ low level t_INT  [F16]
+       manipulation not using the int_* macros ]
+   13- polrootspadic(f, 2, r) --> some roots would be found twice         [F17]
+       [ due to FpX_roots(f, 4) called ]  [#521]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.1 (released 06/10/2006):
