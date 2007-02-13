@@ -28,6 +28,7 @@ Done for version 2.3.2 (released ??/??/2006):
    15- matinverseimage returned [;] when no pre-image exists. Conform to  [F20]
        the docs: "an empty vector or matrix", depending on the input types.
    16- 3.5 % 2 --> error [ should be 0.5 ]                                [F22]
+   17- sin(1/10^100) --> 0e-28 [ also affected cos,tan,cotan ]            [F23]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.1 (released 06/10/2006):
