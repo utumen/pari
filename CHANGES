@@ -25,6 +25,8 @@ Done for version 2.3.2 (released ??/??/2006):
        [ due to FpX_roots(f, 4) called ]  [#521]
    14- ??sumalt doesn't compile: in GPHELP, treat \ref in verbatim        [F18]
        mode[#518]
+   15- matinverseimage returned [;] when no pre-image exists. Conform to  [F20]
+       the docs: "an empty vector or matrix", depending on the input types.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.1 (released 06/10/2006):
