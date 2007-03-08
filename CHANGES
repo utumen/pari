@@ -31,6 +31,7 @@ Done for version 2.3.2 (released ??/??/2006):
    17- sin(1/10^100) --> 0e-28 [ also affected cos,tan,cotan ]            [F23]
    18- check that k >= 0 in thetanullk [#531]                             [F26]
 BA 19- [OS X] Fix kernel detection on x86_64-darwin                       [F29]
+BA 20- [Configure] spectacular failure to recognize gcc under some locales[F34]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.1 (released 06/10/2006):
