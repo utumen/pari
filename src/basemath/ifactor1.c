@@ -556,7 +556,7 @@ plisprime(GEN N, long flag)
   if (t != t_INT) pari_err(arither1);
   if (DEBUGLEVEL>3) fprintferr("PL: proving primality of N = %Z\n", N);
 
-  eps = cmpiu(N,2);
+  eps = cmpis(N,2);
   if (eps<=0) return eps? gen_0: gen_1;
 
   N = absi(N);

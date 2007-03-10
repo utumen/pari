@@ -30,8 +30,10 @@ Done for version 2.3.2 (released ??/??/2006):
    16- 3.5 % 2 --> error [ should be 0.5 ]                                [F22]
    17- sin(1/10^100) --> 0e-28 [ also affected cos,tan,cotan ]            [F23]
    18- check that k >= 0 in thetanullk [#531]                             [F26]
-BA 19- [OS X] Fix kernel detection on x86_64-darwin                       [F29]
-BA 20- [Configure] spectacular failure to recognize gcc under some locales[F34]
+   19- isprime(-2,1) returned 1                                           [F27]
+   20- Fix 'Not enough precision in thue' error                           [F28]
+BA 21- [OS X] Fix kernel detection on x86_64-darwin                       [F29]
+BA 22- [Configure] spectacular failure to recognize gcc under some locales[F34]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.1 (released 06/10/2006):
