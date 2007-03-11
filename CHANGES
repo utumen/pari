@@ -34,6 +34,8 @@ Done for version 2.3.2 (released ??/??/2006):
    20- Fix 'Not enough precision in thue' error                           [F28]
 BA 21- [OS X] Fix kernel detection on x86_64-darwin                       [F29]
 BA 22- [Configure] spectacular failure to recognize gcc under some locales[F34]
+   23- polredabs(x^8+2*x^6-5*x^4+78*x^2+9) was incorrect [ missed
+       x^8+6*x^6-x^4+54*x^2+25 due to incorrect "skipfirst" ]             [F35]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.1 (released 06/10/2006):
