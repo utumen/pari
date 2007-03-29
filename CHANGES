@@ -1,6 +1,13 @@
 # $Id$
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 
+Done for version 2.3.3 (released ??/??/2006):
+  Fixed
+    1- remove hack in internal function 'readbin' that used the clone bit as
+    a special marker hence returned an invalid object, which could be
+    propagated to higher level public functions.                          [F4]
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.2 (released 28/03/2006):
 [last column crossreferences current development release 2.4.1]
   Fixed

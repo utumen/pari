@@ -977,7 +977,6 @@ void    print1(GEN g);
 void    printp(GEN g);
 void    printp1(GEN g);
 void    printtex(GEN g);
-GEN     readbin(const char *name, FILE *f);
 void    sor(GEN g, char fo, long dd, long chmp);
 void    switchin(const char *name);
 void    switchout(char *name);
