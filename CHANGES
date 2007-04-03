@@ -8,6 +8,7 @@ Done for version 2.3.3 (released ??/??/2006):
     propagated to higher level public functions.                          [F4]
 BA  2- bitnegimply(1,2^65) returned a wrong result [#560]                 [F6]
     3- nfeltreduce(nf,t_POLMOD,id) didn't work [#558]                     [F7]
+    4- segv in polrootspadic / repeated roots in FpX_root (only in deg 2) [F9]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.2 (released 28/03/2006):
