@@ -20,7 +20,7 @@ static long pos_s[] = {
 
 /* prototype of negative small ints */
 static long neg_s[] = {
-  evaltyp(t_INT) | _evallg(3), evalsigne(-1) | evallgefint(3), 0 };
+  evaltyp(t_INT) | _evallg(3), (long)evalsigne(-1) | evallgefint(3), 0 };
 
 GEN
 addss(long x, long y)
