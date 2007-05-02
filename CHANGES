@@ -11,6 +11,7 @@ BA  2- bitnegimply(1,2^65) returned a wrong result [#560]                 [F6]
     4- segv in polrootspadic / repeated roots in FpX_root (only in deg 2) [F9]
     5- numbpart inaccurate (and slow). E.g numbpart(52602) off by 1 [#557][F12]
     6- remove type assumptions in mulcxI, mulcxmI: unsafe [#516]]         [F14]
+    7- (y/x)/(x^0/y) not correctly simplified                             [F16]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.2 (released 28/03/2006):
