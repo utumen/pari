@@ -38,26 +38,18 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA. */
 
 /****************************************************************/
 
-/* 
-   Psi(N, q) = local(a, b, d);
-   b = N-1/24;
-   c = sqrt(2/3)*Pi*sqrt(b)
-   d = 1 / ((2*b)^(3/2) * Pi);
-
-   a = c/q;
-   d * sqrt(q) * (a*cosh(a) - sinh(a))
+/* Given:  b = N-1/24;
+ *   c = sqrt(2/3)*Pi*sqrt(b)
+ *   d = 1 / ((2*b)^(3/2) * Pi);
  *
- * Because N < 10^16 and q < sqrt(N), q fits always into long.
- * This part of the algorithm needs full precision.
- *
- * c and d precomputed in terms of N for efficiency */
+ * Psi(N, q) = local(a = c/q); sqrt(q) * (a*cosh(a) - sinh(a)) */
 static GEN
-psi(GEN c, GEN d, ulong q, long prec)
+psi(GEN c, ulong q, long prec)
 {
   GEN a = divrs(c, q), ea = mpexp(a), invea = ginv(ea);
-  GEN cha = mpshift(mpadd(ea, invea), -1);  /* ch(a) */
-  GEN sha = mpshift(mpsub(ea, invea), -1);  /* sh(a) */
-  return mulrr(mulrr(d, sqrtr(stor(q,prec))), mpsub(mulrr(a,cha), sha));
+  GEN cha = shiftr(mpadd(ea, invea), -1);  /* ch(a) */
+  GEN sha = shiftr(mpsub(ea, invea), -1);  /* sh(a) */
+  return mulrr(sqrtr(stor(q,prec)), subrr(mulrr(a,cha), sha));
 }
 
 /* g(h, q) = if (q<3, 0, sum(k=1,q-1,k*(frac(h*k/q)-1/2))) */
@@ -96,7 +88,7 @@ g(ulong q, ulong h)
     i2 = gen_0;
     for (k = 1; k < q; k++)
     {
-      i2 = addii(mulss(k, (kh << 1) - q), i2);
+      i2 = addii(i2, mulss(k, (kh << 1) - q));
       if ((k & 31) == 0) i2 = gerepileuptoint(av, i2);
       kh += h; if (kh >= q) kh -= q;
     }
@@ -106,26 +98,20 @@ g(ulong q, ulong h)
 
 /* L(n, q) = if(q==1,1,sum(h=1,q-1,if(gcd(h,q)>1,0,cos((g(h,q)-2*h*n)*Pi/q))) */
 static GEN
-L(GEN n, ulong q, GEN Pi, long prec)
+L(GEN n, ulong q, long bitprec)
 {
-  GEN r, pi, res;
-  ulong h, pr, nmodq = umodiu(n, q);
-  pari_sp av;
-  
-  if (q == 1) return stor(1, prec);
-  if (q == 2) return stor(nmodq? -1: 1, prec);
-  pr = (2*(ulong)prec) / q + 1; 
-  if (pr < (ulong)DEFAULTPREC) pr = (ulong)DEFAULTPREC;
-  pi = gprec_w(Pi, pr);
-  res = stor(0, pr); av = avma;
-  for (h = 1; h < q; h++, avma = av)
+  long pr = nbits2prec(bitprec / q + q);
+  ulong h, nmodq = umodiu(n, q), hn;
+  GEN r, res = stor(0, pr), pi_q = divrs(mppi(pr), q);
+  pari_sp av = avma;
+  for (h = 1, hn = 0; h < q; h++, avma = av)
   {
+    GEN t;
+    hn += nmodq; if (hn >= q) hn -= q;
     if (cgcd((long)q, (long)h) > 1) continue;
-    r = gdivgs(gsubgs(g(q, h), Fl_mul(h, nmodq, q) << 1), q);
-    if (gcmp0(r))
-      addsrz(1, res, res);
-    else
-      addrrz(mpcos(gmul(pi,r)), res, res);
+    r = gsubgs(g(q,h), hn << 1);
+    t = gcmp0(r)? addrs(res, 1): addrr(res, mpcos(gmul(pi_q,r)));
+    affrr(t, res);
   }
   return res;
 }
@@ -145,14 +131,13 @@ estim(GEN n)
 }
 
 static void
-pinit(GEN n, GEN *c, GEN *d, GEN *Pi, ulong prec)
+pinit(GEN n, GEN *c, GEN *d, ulong prec)
 {
   GEN b = divrs( itor( subis(mulis(n,24), 1), prec ), 24 ); /* n - 1/24 */
-  GEN sqrtb = sqrtr(b), pi2sqrt2, pisqrt2d3;
- 
-  *Pi = mppi (prec);
-  pisqrt2d3 = mulrr(*Pi, sqrtr( divrs(stor(2, prec), 3) ));
-  pi2sqrt2  = mulrr(*Pi, sqrtr( stor(8, prec) ));
+  GEN sqrtb = sqrtr(b), Pi = mppi (prec), pi2sqrt2, pisqrt2d3;
+
+  pisqrt2d3 = mulrr(Pi, sqrtr( divrs(stor(2, prec), 3) ));
+  pi2sqrt2  = mulrr(Pi, sqrtr( stor(8, prec) ));
   *c = mulrr(pisqrt2d3, sqrtb);
   *d = ginv( mulrr(pi2sqrt2, mulrr(b,sqrtb)) );
 }
@@ -162,8 +147,9 @@ GEN
 numbpart(GEN n)
 {
   pari_sp ltop = avma, av;
-  GEN sum, est, C, D, Pi;
-  ulong q, max, prec;
+  GEN sum, est, C, D, p1, p2;
+  long prec, bitprec;
+  ulong q;
 
   if (typ(n) != t_INT) pari_err(typeer, "partition function");
   if (signe(n) < 0) return gen_0;
@@ -171,20 +157,22 @@ numbpart(GEN n)
   if (cmpii(n, u2toi(0x38d7e, 0xa4c68000)) >= 0)
     pari_err(talker, "arg to partition function must be < 10^15");
   est = estim(n);
-  prec = (ulong)(DEFAULTPREC + ((gtodouble(est)/LOG2) + 25) / BITS_IN_LONG);
-  pinit(n, &C,&D,&Pi, prec);
-  
+  bitprec = (long)(rtodbl(est)/LOG2) + 32;
+  prec = nbits2prec(bitprec);
+  pinit(n, &C, &D, prec);
   sum = cgetr (prec);
-  max = (ulong)(sqrt( gtodouble(n) ) * 0.24 + 5);
-
-  av = avma;
-  affrr(psi(C,D, 1, prec), sum);
-  for (q = 2; q <= max; q++, avma=av)
+  /* Because N < 10^16 and q < sqrt(N), q fits into a long */
+  av = avma; togglesign(est);
+  for (q = (ulong)(sqrt(gtodouble(n))*0.24 + 5); q >= 3; q--, avma=av)
   {
-    GEN t;
-    t = L(n, q, Pi, prec);
-    if (absr_cmp(t, mpexp(divrs(est,-q))) <= 0) continue;
-    addrrz(mulrr(psi(C,D, q, prec), t), sum, sum);
+    GEN t = L(n, q, bitprec);
+    if (absr_cmp(t, mpexp(divrs(est,q))) < 0) continue;
+
+    t = mulrr(t, psi(gprec_w(C, nbits2prec(bitprec / q + 32)), q, prec));
+    affrr(addrr(sum, t), sum);
   }
-  return gerepileupto (ltop, ground(sum));
+  p1 = addrr(sum, psi(C, 1, prec));
+  p2 = psi(C, 2, prec);
+  affrr(mod2(n)? subrr(p1,p2): addrr(p1,p2), sum);
+  return gerepileuptoint (ltop, roundr(mulrr(D,sum)));
 }
