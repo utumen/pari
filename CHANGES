@@ -12,6 +12,7 @@ BA  2- bitnegimply(1,2^65) returned a wrong result [#560]                 [F6]
     5- numbpart inaccurate (and slow). E.g numbpart(52602) off by 1 [#557][F12]
     6- remove type assumptions in mulcxI, mulcxmI: unsafe [#516]]         [F14]
     7- (y/x)/(x^0/y) not correctly simplified                             [F16]
+    8- sumpos(x=1,1/x^2,1) had the wrong sign [#587]                      [F21]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.2 (released 28/03/2006):
