@@ -95,6 +95,7 @@ AMD Opteron 1333MHz  Linux-2.6.5     gcc-3.3         413     419  2.2.8     BA
 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 Intel/x86
 AMD Opteron 1333MHz  Linux-2.6.5     gcc-3.3         536     539  2.2.8     BA
+AMD Athlon  XP2700+  Linux-2.6.20-1  gcc-4.1.1       350     339  2.3.2     HR
 AMD Athlon  XP2400+  Linux-2.4.21    gcc-3.2         428     398  2.2.5 (41)MH
 AMD Athlon  XP1800+  Linux-2.4.17    gcc-3.0.4       616     616  2.2.3 (30)PE
 AMD Athlon  MP1800+  Linux-2.4.9     gcc-2.96        696     688  2.2.3 (29)HC
