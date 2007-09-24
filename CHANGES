@@ -15,6 +15,8 @@ BA  2- bitnegimply(1,2^65) returned a wrong result [#560]                 [F6]
     8- sumpos(x=1,1/x^2,1) had the wrong sign [#587]                      [F21]
     9- default(compatible,3); default(compatible,1) --> case no longer    [F47]
        taken into account (I = i) [#629]       
+   10- possible oo loop in _isprincipal [ precision was supposed to increase,
+       but could in fact remain the same ]                                [F81]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.2 (released 28/03/2006):
