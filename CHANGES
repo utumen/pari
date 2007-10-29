@@ -32,6 +32,8 @@ BA  2- bitnegimply(1,2^65) returned a wrong result [#560]                 [F6]
        [cf #510 & 2.4.1-F7]                                               [F58]
    21- typo in bnfisintnorm(): missed some solutions  [ couldn't find a unit
        of norm -1 even though one exists ]                                [F74]
+   22- dilog(-1) [ more generally polylog of < 0 t_REALs ] should have
+       0 imaginary part                                                   [F84]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.2 (released 28/03/2006):
