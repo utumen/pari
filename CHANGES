@@ -17,6 +17,7 @@ BA  2- bitnegimply(1,2^65) returned a wrong result [#560]                 [F6]
        taken into account (I = i) [#629]       
    10- possible oo loop in _isprincipal [ precision was supposed to increase,
        but could in fact remain the same ]                                [F81]
+   11- agm(-1, 1+1e-55) --> oo loop, agm(-1,1) --> wrong result           [F27]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.2 (released 28/03/2006):
