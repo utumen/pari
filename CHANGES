@@ -27,6 +27,7 @@ BA  2- bitnegimply(1,2^65) returned a wrong result [#560]                 [F6]
    17- exp(2^200*I) --> catastrophic cancellation [cos/sin were OK] [#631][F45]
    18- [Configure] don't rely on $CC exit status, check whether a non-0 size
        executable is produced [ problems with tcc ]                       [F55]
+   19- wrong Prototype for subgrouplist [ extra 'p' ]                     [F56]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.2 (released 28/03/2006):
