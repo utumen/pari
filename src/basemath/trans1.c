@@ -2163,9 +2163,9 @@ gsincos(GEN x, GEN *s, GEN *c, long prec)
   switch(typ(x))
   {
     case t_INT: case t_FRAC:
-      *s = gtofp(x, prec);
+      *s = cgetr(prec);
       *c = cgetr(prec); av = avma;
-      mpsincos(*s, &ps, &pc);
+      mpsincos(tofp_safe(x, prec), &ps, &pc);
       affr_fixlg(ps,*s);
       affr_fixlg(pc,*c); avma = av; return;
 

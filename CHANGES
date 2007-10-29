@@ -24,6 +24,7 @@ BA  2- bitnegimply(1,2^65) returned a wrong result [#560]                 [F6]
    14- hyperu(0,1,1) --> oo loop [#608]                                   [F32]
    15- fix headers so that ulong is always defined                        [F33]
    16- gclone didn't work on t_INTs with lg > lgefint                     [F37]
+   17- exp(2^200*I) --> catastrophic cancellation [cos/sin were OK] [#631][F45]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.2 (released 28/03/2006):
