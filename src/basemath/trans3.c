@@ -303,7 +303,8 @@ kbessel(GEN nu, GEN gx, long prec)
 	gmulz(d,c,d);
 	gaddz(e,gmul(d,u),e); p1=gmul(d,v);
 	gaddz(f,p1,f);
-	if (gexpo(p1) - gexpo(f) <= 1-bit_accuracy(precision(p1))) break;
+	if (gcmp0(p1) || gexpo(p1) - gexpo(f) <= 1-bit_accuracy(precision(p1)))
+	  break;
 	avma=av1;
       }
       p1=u; u=e; e=p1;
@@ -606,7 +607,7 @@ hyperu(GEN a, GEN b, GEN gx, long prec)
 	gmulz(d,c,d);
 	gaddz(e,gmul(d,u),e); p1=gmul(d,v);
 	gaddz(f,p1,f);
-	if (gexpo(p1) - gexpo(f) <= 1-bit_accuracy(precision(p1))) break;
+	if (gcmp0(p1) || gexpo(p1) - gexpo(f) <= 1-bit_accuracy(precision(p1))) break;
 	avma=av2;
       }
       p1=u; u=e; e=p1;

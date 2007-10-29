@@ -21,6 +21,7 @@ BA  2- bitnegimply(1,2^65) returned a wrong result [#560]                 [F6]
    12- read("a b.gz")   \\ filename contains a space                      [F34]
        gzip: ./a.gz: No such file or directory
    13- quadgen([]) --> incorrect object [#606]                            [F31]
+   14- hyperu(0,1,1) --> oo loop [#608]                                   [F32]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.2 (released 28/03/2006):
