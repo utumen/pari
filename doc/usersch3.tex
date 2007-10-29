@@ -4446,10 +4446,8 @@ intersects $\Z$-modules $A$ and $B$ given by matrices of compatible
 dimensions with integer coefficients:
 \bprog
     ZM_intersect(A,B) =
-    { local(Ker);
-        Ker = matkerint(concat(A,B));
-        Ker = vecextract(Ker, Str(1, "..", #A), "..");
-        mathnf(Ker * A)
+    { local( Ker = matkerint(concat(A,B)) );
+      mathnf(A * vecextract(Ker, Str("..", #A), ".."))
     }
 @eprog
 
