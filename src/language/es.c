@@ -3089,7 +3089,7 @@ accept_file(char *name, FILE *file)
     ))
     { /* compressed file (compress or gzip) */
       char *cmd = gpmalloc(strlen(ZCAT) + l + 2);
-      sprintf(cmd,"%s %s",ZCAT,name);
+      sprintf(cmd,"%s \"%s\"",ZCAT,name);
       fclose(file); infile = try_pipe(cmd, mf_IN)->file;
       free(cmd); return infile;
     }
