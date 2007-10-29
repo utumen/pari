@@ -28,6 +28,8 @@ BA  2- bitnegimply(1,2^65) returned a wrong result [#560]                 [F6]
    18- [Configure] don't rely on $CC exit status, check whether a non-0 size
        executable is produced [ problems with tcc ]                       [F55]
    19- wrong Prototype for subgrouplist [ extra 'p' ]                     [F56]
+   20- nf.codiff was only correct up to multiplication by some rational number
+       [cf #510 & 2.4.1-F7]                                               [F58]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.2 (released 28/03/2006):
