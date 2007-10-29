@@ -36,6 +36,7 @@ BA  2- bitnegimply(1,2^65) returned a wrong result [#560]                 [F6]
        0 imaginary part                                                   [F84]
    23- ix86, x86_64: missing earlyclobber constraint for addllx, subllx,  [F87]
        divll
+   24- deriv(x/(x+1),y) --> invalid t_RFRAC with exact 0 numerator [#687] [F90]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.2 (released 28/03/2006):
