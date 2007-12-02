@@ -2165,7 +2165,7 @@ polfnf(GEN a, GEN T)
   unt = mkpolmod(gen_1,T);
   G = nfgcd(A,derivpol(A), T, dent);
   sqfree = gcmp1(G);
-  u = sqfree? A: RgXQX_div(A, G, T);
+  u = sqfree? A: Q_primpart(RgXQX_div(A, G, T));
   k = 0; n = ZY_ZXY_rnfequation(T, u, &k);
   if (DEBUGLEVEL>4) fprintferr("polfnf: choosing k = %ld\n",k);
   if (!sqfree)
