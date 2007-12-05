@@ -39,7 +39,7 @@ BA  2- bitnegimply(1,2^65) returned a wrong result [#560]                 [F6]
    24- deriv(x/(x+1),y) --> invalid t_RFRAC with exact 0 numerator [#687] [F90]
    25- factornf(x^5+(-a+2)*x^4-a*x^3+(3*a-6)*x^2+(5*a-10)*x+(2*a-5), a^2-5)
        --> SEGV  [ not squarefree -> denominators creeping in ] [#708]   [F110]
-
+BA 26- fix compilation problem with g++-4.2 and GMP                       [F94]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.2 (released 28/03/2006):
