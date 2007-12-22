@@ -1,7 +1,7 @@
 # $Id$
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 
-Done for version 2.3.3 (released ??/??/2006):
+Done for version 2.3.3 (released 22/12/2007):
   Fixed
     1- remove hack in internal function 'readbin' that used the clone bit as
     a special marker hence returned an invalid object, which could be
