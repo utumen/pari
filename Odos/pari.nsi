@@ -1,8 +1,9 @@
 !include "MUI.nsh"
-Name "PARI 2.3.2"
-!define dll "libpari.dll"
+Name "PARI 2.3.3"
+!define dll "libpari-gmp.dll"
+!define objdir "..\Ocygwin-i686-gmp"
 
-;--------------------------------
+;--No need to modify things below --
 AutoCloseWindow false
 
 OutFile "Pari.exe"
@@ -31,12 +32,12 @@ InstallDirRegKey HKLM "Software\PARI" ""
 
 Section "pari (required)" SecCopy
   SetOutPath "$INSTDIR"
-  File /oname=gp.exe "..\Ocygwin-i686\gp-dyn.exe"
+  File /oname=gp.exe "${objdir}\gp-dyn.exe"
   File "makegprc"
   File "..\misc\tex2mail"
-  File "..\Ocygwin-i686\${dll}"
+  File "${objdir}\${dll}"
   File "\cygwin\bin\cygcrypt-0.dll"
-  File "\cygwin\bin\cygfltknox-0.dll"
+  File "\cygwin\bin\cygfltknox-1.1.dll"
   File "\cygwin\bin\cygiconv-2.dll"
   File "\cygwin\bin\cygintl-8.dll"
   File "\cygwin\bin\cygncurses-8.dll"
@@ -127,7 +128,7 @@ Section "Uninstall"
   Delete "$INSTDIR\tex2mail"
   Delete "$INSTDIR\${dll}"
   Delete "$INSTDIR\cygcrypt-0.dll"
-  Delete "$INSTDIR\cygfltknox-0.dll"
+  Delete "$INSTDIR\cygfltknox-1.1.dll"
   Delete "$INSTDIR\cygiconv-2.dll"
   Delete "$INSTDIR\cygintl-8.dll"
   Delete "$INSTDIR\cygncurses-8.dll"
