@@ -6,6 +6,7 @@ Done for version 2.3.4 (released ??/??/2008):
   Changed
     1- delete CVS.txt, add README-subversion
     2- delete TODO [ only relevant / up to date in the development branch ]
+    3- mathnf(a,1) could have negative entries if non-trivial kernel[#741][F41]
 
 Done for version 2.3.3 (released 22/12/2007):
   Fixed
