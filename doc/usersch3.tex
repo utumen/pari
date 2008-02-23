@@ -9085,6 +9085,17 @@ For example \kbd{type(1)} will return "\typ{INT}".
 since it return an integer that can easily be matched with the symbols \typ{*}.
 The name \kbd{type} was avoided due to the fact that \kbd{type} is a reserved identifier for some C(++) compilers.
 
+\subsubsecidx{version}$()$: Returns the current version number as a \typ{VEC}
+with three integer components: major version number, minor version number and
+patchlevel. To check against a particular version number, you can use:
+\bprog
+   if (lex(version(), [2,2,0]) >= 0,
+     \\ code to be executed if we are running 2.2.0 or more recent.
+   ,
+     \\ compatibility code
+   );
+@eprog
+
 \subsubsecidx{whatnow}$(\var{key})$: if keyword \var{key} is the name
 of a function that was present in GP version 1.39.15 or lower, outputs
 the new function name and syntax, if it changed at all ($387$ out of $560$
