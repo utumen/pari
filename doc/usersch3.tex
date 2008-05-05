@@ -993,6 +993,21 @@ although both return an integer between $0$ and $2^{31}-1$. In fact, calling
 64bit depending on the architecture), rescaled to the desired interval.
 The default uses directly a 31-bit generator.
 
+\misctitle{Important technical note:} the implementation of this function
+is incorrect unless $N$ is a power of $2$ (integers less than the bound are
+not equally likely, some may not even occur). It is kept for backward
+compatibility only, and has been rewritten from scratch in the 2.4.x unstable
+series. Use the following script for a correct version:
+\bprog
+RANDOM(N) = 
+{ local(n, L);
+
+  L = 1; while (L < N, L <<= 1;);
+  /* L/2 < N <= L, L power of 2 */
+  until(n < N, n = random(L)); n
+}
+@eprog
+
 \syn{genrand}{N}. Also available are \tet{pari_rand}$()$ which returns a
 random \kbd{unsigned long} (32bit or 64bit depending on the architecture), and
 \tet{pari_rand31}$()$ which returns a 31bit \kbd{long} integer.
