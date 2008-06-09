@@ -658,6 +658,7 @@ quadray(GEN D, GEN f, GEN flag, long prec)
     y = bnrstark(bnr,NULL,prec);
   else
   {
+    bnr = gel(conductor(bnr,NULL,2), 2);
     if (!flag) flag = get_lambda(bnr);
     if (typ(flag) == t_POL) y = flag; /* special case */
     else

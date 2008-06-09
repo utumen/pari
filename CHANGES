@@ -7,10 +7,11 @@ Done for version 2.3.4 (released ??/??/2008):
     1- delete CVS.txt, add README-subversion
     2- delete TODO [ only relevant / up to date in the development branch ]
     3- factor(500501^36): impossible assignment I-->S                     [F21]
-    4- mathnf(a,1) could have negative entries if non-trivial kernel[#741][F41]
-    5- duplicate factors in nffactor (easy cases) [#761]                  [F52]
-    6- wrong signs in bnfisintnorm e.g. [bnfinit(x^3+5), 5] -> x [#767]   [F55]
-    7- memory leak: local(x = VECTOR/MATRIX VALUE) in user functions  
+    4- quadray(-7,6) [or other "impossible conductors"] --> oo loop [#725][F22]
+    5- mathnf(a,1) could have negative entries if non-trivial kernel[#741][F41]
+    6- duplicate factors in nffactor (easy cases) [#761]                  [F52]
+    7- wrong signs in bnfisintnorm e.g. [bnfinit(x^3+5), 5] -> x [#767]   [F55]
+    8- memory leak: local(x = VECTOR/MATRIX VALUE) in user functions  
 
   Added
     1- GP function version() [ current version number ]                   [A20]
