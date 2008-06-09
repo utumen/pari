@@ -16,6 +16,7 @@ Done for version 2.3.4 (released ??/??/2008):
        Analogously, acosh(x^0), asin(x^0), asinh(I+O(x)) --> division by 0
    10- zeta(0e1) --> SEGV [#627], exp(0e1*I) --> SEGV [#630]        [2-4-2-F44]
        zeta(1-2^31 or 1-2^63) -> SEGV [#730]                        [F26]
+   11  bnr=bnrinit(bnfinit(y^2-229,1),5,1); rnfkummer(bnr,,3) --> oo loop [F30]
 
   Added
     1- GP function version() [ current version number ]                   [A20]
