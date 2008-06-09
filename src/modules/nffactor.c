@@ -1537,7 +1537,7 @@ nfsqff(GEN nf, GEN pol, long fl)
     else
     {
       long d;
-      rep = cgetg(dpol + 1, t_VEC); gel(rep,1) = polred;
+      rep = cgetg(dpol + 1, t_VEC); gel(rep,1) = FpX_red(polred,L.p);
       d = FpX_split_Berlekamp((GEN*)(rep + 1), L.p);
       setlg(rep, d + 1);
     }
