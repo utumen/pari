@@ -19,6 +19,7 @@ Done for version 2.3.4 (released ??/??/2008):
    11  bnr=bnrinit(bnfinit(y^2-229,1),5,1); rnfkummer(bnr,,3) --> oo loop [F30]
    12- missing subfields in nfsubfields [#744]                            [F43]
    13- infinite loop in nffactor [#751]                                   [F47]
+   14- eint1(10,10) completely wrong                                      [F49]
 
   Added
     1- GP function version() [ current version number ]                   [A20]
