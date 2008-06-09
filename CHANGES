@@ -12,6 +12,8 @@ Done for version 2.3.4 (released ??/??/2008):
     6- duplicate factors in nffactor (easy cases) [#761]                  [F52]
     7- wrong signs in bnfisintnorm e.g. [bnfinit(x^3+5), 5] -> x [#767]   [F55]
     8- memory leak: local(x = VECTOR/MATRIX VALUE) in user functions  
+    9- acos(x^0) -> division by 0 [ instead of O(x^8), at \ps 16 ]  [2-4-2-F83]
+       Analogously, acosh(x^0), asin(x^0), asinh(I+O(x)) --> division by 0
 
   Added
     1- GP function version() [ current version number ]                   [A20]
