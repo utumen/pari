@@ -10,6 +10,7 @@ Done for version 2.3.4 (released ??/??/2008):
     4- mathnf(a,1) could have negative entries if non-trivial kernel[#741][F41]
     5- duplicate factors in nffactor (easy cases) [#761]                  [F52]
     6- wrong signs in bnfisintnorm e.g. [bnfinit(x^3+5), 5] -> x [#767]   [F55]
+    7- memory leak: local(x = VECTOR/MATRIX VALUE) in user functions  
 
   Added
     1- GP function version() [ current version number ]                   [A20]

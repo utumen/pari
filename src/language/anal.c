@@ -640,7 +640,7 @@ pop_val(entree *ep)
   var_cell *v = (var_cell*) ep->args;
 
   if (v == INITIAL) return;
-  if (v->flag == COPY_VAL) killbloc((GEN)ep->value);
+  killbloc((GEN)ep->value);
   ep->value = v->value;
   ep->args  = (void*) v->prev;
   free((void*)v);
