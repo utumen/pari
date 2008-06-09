@@ -822,7 +822,11 @@ Z_lvalrem_stop(GEN n, ulong p, int *stop)
     {
       do { 
         v++; N = q;
-        if (v == 32) { v = 32 + Z_pvalrem_DC(N, utoipos(p), &N); break; }
+        if (v == 16) {
+          v += Z_pvalrem_DC(N, sqru(p), &N) << 1;
+          q = diviu_rem(N, p, &r); if (!r) { v++; N = q; }
+          break;
+        }
         q = diviu_rem(N, p, &r);
       } while (!r);
       affii(N, n);
