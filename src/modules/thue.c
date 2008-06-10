@@ -967,7 +967,8 @@ thue(GEN tnf, GEN rhs, GEN ne)
     GEN c0   = gel(tnf,2); /* t_REAL */
     S = cgetg(1,t_VEC);
     ro = roots(P, DEFAULTPREC);
-    x3 = sqrtnr(mulir(constant_term(P), divir(absi(rhs),c0)), degpol(P));
+    x3 = sqrtnr(mulir(absi(rhs),c0), degpol(P));
+    x3 = addrr(x3, dbltor(0.1)); /* guard from round-off errors */
   }
 
   if (DEBUGLEVEL>=2)
