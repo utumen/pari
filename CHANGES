@@ -33,6 +33,7 @@ Done for version 2.3.4 (released ??/??/2008):
        (could occur whenever p has no real root) [#764]                   [F67]
    20- missing GC in numtoperm()                                          [F68]
    21- harmless uninitialized memory read in mulrrz_i()                   [F69]
+   22- minor inaccuracy in GMP kernel (affir)                             [F72]
 
   Added
     1- GP function version() [ current version number ]                   [A20]
