@@ -31,6 +31,7 @@ GEN gp_eval(GEN x, void *dat);
 #define EXPR_WRAP(ep, ch, call) \
 { GEN z; EXPR_START(ep, ch); z = call; EXPR_END(ep); return z; }
 #define EXPR_ARG &__E, &gp_eval
+void pop_val_full(entree *ep);
 
 /* binary I/O */
 typedef struct GENbin {

@@ -562,7 +562,7 @@ typedef struct var_cell {
 } var_cell;
 #define INITIAL NULL
 enum {PUSH_VAL = 0, COPY_VAL = 1};
-#define killvalue(v) pop_val(get_ep(v))
+#define killvalue(v) pop_val_full(get_ep(v))
 /* Push x on value stack associated to ep. Assume EpVALENCE(ep)=EpVAR/EpGVAR */
 static void
 new_val_cell(entree *ep, GEN x, char flag)
@@ -635,12 +635,24 @@ push_val(entree *ep, GEN a) { new_val_cell(ep, a, PUSH_VAL); }
 
 /* kill ep->value and replace by preceding one, poped from value stack */
 void
+pop_val_full(entree *ep)
+{
+  var_cell *v = (var_cell*) ep->args;
+
+  if (v == INITIAL) return;
+  killbloc((GEN)ep->value); /* inspect components to avoid memory leaks */
+  ep->value = v->value;
+  ep->args  = (void*) v->prev;
+  free((void*)v);
+}
+void
 pop_val(entree *ep)
 {
   var_cell *v = (var_cell*) ep->args;
 
   if (v == INITIAL) return;
-  killbloc((GEN)ep->value);
+  /* otherwise often not a valid GEN due to GC */
+  if (v->flag == COPY_VAL) killbloc((GEN)ep->value);
   ep->value = v->value;
   ep->args  = (void*) v->prev;
   free((void*)v);
