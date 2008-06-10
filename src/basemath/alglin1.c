@@ -1244,6 +1244,7 @@ init_gauss(GEN a, GEN *b, long *aco, long *li, int *iscol)
   *iscol = 0;
   if (*b)
   {
+    if (*li != *aco) pari_err(mattype1,"gauss");
     switch(typ(*b))
     {
       case t_MAT:

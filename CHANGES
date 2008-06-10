@@ -34,6 +34,7 @@ Done for version 2.3.4 (released ??/??/2008):
    20- missing GC in numtoperm()                                          [F68]
    21- harmless uninitialized memory read in mulrrz_i()                   [F69]
    22- minor inaccuracy in GMP kernel (affir)                             [F72]
+   23- matsolve([1;2;3],[1,2,4]~) --> [1]~  (should raise an error)       [F76]
 
   Added
     1- GP function version() [ current version number ]                   [A20]
