@@ -2923,16 +2923,17 @@ rnfordmax(GEN nf, GEN pol, GEN pr, long vdisc)
 }
 
 static void
-check_pol(GEN x, long v)
+check_pol(GEN *px, long v)
 {
-  long i,tx, lx = lg(x);
-  if (varn(x) != v)
-    pari_err(talker,"incorrect variable in rnf function");
+  GEN x = *px;
+  long i, lx = lg(x);
   for (i=2; i<lx; i++)
   {
-    tx = typ(x[i]);
-    if (!is_const_t(tx)) pari_err(talker,"incorrect coeff in rnf function");
+    long tx = typ(x[i]);
+    if (!is_rational_t(tx)) pari_err(talker,"incorrect coeff in rnf function");
   }
+  if (lx == 2) *px = gen_0;
+  if (lx == 3) *px = gel(x,2);
 }
 
 GEN
@@ -2944,21 +2945,26 @@ fix_relative_pol(GEN nf, GEN x, int chk_lead)
     pari_err(talker,"incorrect polynomial in rnf function");
   x = shallowcopy(x);
   for (i=2; i<lx; i++)
-    switch(typ(x[i]))
+  {
+    GEN c = gel(x,i);
+    switch(typ(c))
     {
       case t_INT: case t_FRAC: break;
       case t_POL:
-        check_pol(gel(x,i), vnf);
-        gel(x,i) = gmodulo(gel(x,i), xnf); break;
+        check_pol(&c, vnf);
+        if (typ(c) == t_POL) c = gmodulo(c, xnf);
+        break;
       case t_POLMOD:
-        if (!gequal(gmael(x,i,1), xnf)) pari_err(consister,"rnf function");
+        if (!gequal(gel(c,1), xnf)) pari_err(consister,"rnf function");
         break;
       default: pari_err(typeer, "rnf function");
     }
+    gel(x,i) = c;
+  }
 
   if (chk_lead && !gcmp1(leading_term(x)))
     pari_err(impl,"non-monic relative polynomials");
-  return x;
+  return normalizepol_i(x, lx);
 }
 
 /* determinant of the trace pairing */

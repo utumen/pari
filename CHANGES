@@ -23,6 +23,12 @@ Done for version 2.3.4 (released ??/??/2008):
    15- x/(x+2) * Mod(1,2) -> Mod(1, 2)*x/(x + 2)  [should be Mod(1,2)]    [F56]
    16- substpol(x/(y^3*x+1),y^2,1) -> x/(y^3*x + 1) [should be x/(y*x+1)] [F57]
    17- hilbert(1,1,1) --> oo loop [#770]                                  [F61]
+   18- nffactor(nfinit(y),x*y)                            [F60,F61,F62,F63,F64]
+       nffactor(nfinit(y),x^2*y+1)
+       nffactor(nfinit(y),x^2*y)  --> errors or SEGV. [#769]
+       nffactor(y^2+1, x+1/2) --> x+1/2 [ not integral ]
+       nffactor(y^2+1,x*y+1) --> x*y + 1 [ not normalized, missing POLMOD ]
+       nffactor(y^2+1,x^2+2*y+1) --> x^2+2*y+1 [ missing POLMOD ]
 
   Added
     1- GP function version() [ current version number ]                   [A20]
