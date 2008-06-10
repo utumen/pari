@@ -32,6 +32,7 @@ Done for version 2.3.4 (released ??/??/2008):
    19- p=x^4-x^3+x^2-x+1; tnf = thueinit(p); thue(tnf,1) -> missing solutions
        (could occur whenever p has no real root) [#764]                   [F67]
    20- missing GC in numtoperm()                                          [F68]
+   21- harmless uninitialized memory read in mulrrz_i()                   [F69]
 
   Added
     1- GP function version() [ current version number ]                   [A20]

@@ -291,8 +291,8 @@ if (!gequal(U, z)) pari_err(talker,"toto");
   }
   if (garde & HIGHBIT)
   { /* round to nearest */
-    i = lz; do z[--i]++; while (z[i]==0 && i > 1);
-    if (i == 1) { z[2] = HIGHBIT; ez++; }
+    i = lz; do z[--i]++; while (z[i]==0 && i > 2);
+    if (z[i] == 0) { z[2] = (long)HIGHBIT; ez++; }
   }
   z[1] = evalsigne(sz) | evalexpo(ez);
 }
