@@ -22,6 +22,7 @@ Done for version 2.3.4 (released ??/??/2008):
    14- eint1(10,10) completely wrong                                      [F49]
    15- x/(x+2) * Mod(1,2) -> Mod(1, 2)*x/(x + 2)  [should be Mod(1,2)]    [F56]
    16- substpol(x/(y^3*x+1),y^2,1) -> x/(y^3*x + 1) [should be x/(y*x+1)] [F57]
+   17- hilbert(1,1,1) --> oo loop [#770]                                  [F61]
 
   Added
     1- GP function version() [ current version number ]                   [A20]
