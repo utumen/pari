@@ -2195,7 +2195,7 @@ identifier(void)
 	m = ((long (*)(ANYARG))call)(_ARGS_);
 	res = stoi(m); break;
 
-      case RET_VOID:
+      default: /* RET_VOID */
 	((void (*)(ANYARG))call)(_ARGS_);
 	res = gnil; break;
       }
