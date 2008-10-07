@@ -1409,7 +1409,7 @@ nf_pick_prime(long ct, GEN nf, GEN polbase, long fl,
   *lt  = leading_term(polbase); /* t_INT */
   if (gcmp1(*lt)) *lt = NULL;
   dk = absi(gel(nf,3));
-  bad = mulii(dk,gel(nf,4)); if (*lt) bad = mulii(bad, *lt);
+  bad = mulii(dk,gel(nf,4));
 
   /* FIXME: slow factorization of large polynomials over large Fq */
   maxf = 1;
@@ -1428,6 +1428,7 @@ nf_pick_prime(long ct, GEN nf, GEN polbase, long fl,
   {
     GEN aT, apr, ap, modpr, red;
     long anbf;
+    ulong ltp = 0;
     pari_timer ti_pr;
 
     GEN list, r = NULL, fa = NULL;
@@ -1437,6 +1438,7 @@ nf_pick_prime(long ct, GEN nf, GEN polbase, long fl,
     {
       NEXT_PRIME_VIADIFF_CHECK(pp, pt);
       if (! umodiu(bad,pp)) continue;
+      if (*lt) { ltp = umodiu(*lt, pp); if (!ltp) continue; }
       ap = utoipos(pp);
       list = (GEN)FpX_factor(nfpol, ap)[1];
       if (maxf == 1)
@@ -1463,12 +1465,14 @@ nf_pick_prime(long ct, GEN nf, GEN polbase, long fl,
     if (!aT)
     { /* degree 1 */
       red = ZX_to_Flx(red, pp);
+      if (ltp) red = Flx_normalize(red, pp);
       if (!Flx_is_squarefree(red, pp)) { avma = av2; continue; }
       anbf = fl? Flx_nbroots(red, pp): Flx_nbfact(red, pp);
     }
     else
     {
       GEN q;
+      if (ltp) red = FqX_normalize(red, aT,ap);
       if (!FqX_is_squarefree(red,aT,ap)) { avma = av2; continue; }
       q = gpowgs(ap, degpol(aT));
       anbf = fl? FqX_split_deg1(&fa, red, q, aT, ap)
