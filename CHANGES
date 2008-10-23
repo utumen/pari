@@ -2,9 +2,10 @@
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 
 Done for version 2.3.5 (released ??/??/2008):
-  Changed
+  Fixed
   1- was not handling nffactor(*huge degree* nf, *non-monic* t_POL) properly
      --> wrong result and possible memory corruption [#870]        [2-4-3-F106]
+  2- quadclassunit(-3 or -4): incorrect format (extra component).
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.4 (released 08/07/2008):

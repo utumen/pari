@@ -1535,9 +1535,9 @@ buchquad(GEN D, double cbach, double cbach2, long RELSUP, long prec)
   {
     if (cmpiu(Disc,4) <= 0)
     {
-      GEN z = cgetg(6,t_VEC);
-      gel(z,1) = gel(z,4) = gel(z,5) = gen_1;
-      gel(z,2) = gel(z,3) = cgetg(1,t_VEC); return z;
+      GEN z = cgetg(5,t_VEC);
+      gel(z,1) = gel(z,4) = gen_1; gel(z,2) = gel(z,3) = cgetg(1,t_VEC);
+      return z;
     }
     PRECREG = 0;
   } else {
