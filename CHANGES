@@ -11,38 +11,39 @@ BA  3- Fix detection of ppc64 running in 32bit mode.              [2-4-3-F117]
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.4 (released 08/07/2008):
   Fixed
-  Changed
-    1- delete CVS.txt, add README-subversion
-    2- delete TODO [ only relevant / up to date in the development branch ]
-    3- factor(500501^36): impossible assignment I-->S                     [F21]
-    4- quadray(-7,6) [or other "impossible conductors"] --> oo loop [#725][F22]
-    5- mathnf(a,1) could have negative entries if non-trivial kernel[#741][F41]
-    6- duplicate factors in nffactor (easy cases) [#761]                  [F52]
-    7- wrong signs in bnfisintnorm e.g. [bnfinit(x^3+5), 5] -> x [#767]   [F55]
-    8- memory leak: local(x = VECTOR/MATRIX VALUE) in user functions  
-    9- acos(x^0) -> division by 0 [ instead of O(x^8), at \ps 16 ]  [2-4-2-F83]
+    1- factor(500501^36): impossible assignment I-->S                     [F21]
+    2- quadray(-7,6) [or other "impossible conductors"] --> oo loop [#725][F22]
+    3- mathnf(a,1) could have negative entries if non-trivial kernel[#741][F41]
+    4- duplicate factors in nffactor (easy cases) [#761]                  [F52]
+    5- wrong signs in bnfisintnorm e.g. [bnfinit(x^3+5), 5] -> x [#767]   [F55]
+    6- memory leak: local(x = VECTOR/MATRIX VALUE) in user functions  
+    7- acos(x^0) -> division by 0 [ instead of O(x^8), at \ps 16 ]  [2-4-2-F83]
        Analogously, acosh(x^0), asin(x^0), asinh(I+O(x)) --> division by 0
-   10- zeta(0e1) --> SEGV [#627], exp(0e1*I) --> SEGV [#630]        [2-4-2-F44]
+    8- zeta(0e1) --> SEGV [#627], exp(0e1*I) --> SEGV [#630]        [2-4-2-F44]
        zeta(1-2^31 or 1-2^63) -> SEGV [#730]                        [F26]
-   11  bnr=bnrinit(bnfinit(y^2-229,1),5,1); rnfkummer(bnr,,3) --> oo loop [F30]
-   12- missing subfields in nfsubfields [#744]                            [F43]
-   13- infinite loop in nffactor [#751]                                   [F47]
-   14- eint1(10,10) completely wrong                                      [F49]
-   15- x/(x+2) * Mod(1,2) -> Mod(1, 2)*x/(x + 2)  [should be Mod(1,2)]    [F56]
-   16- substpol(x/(y^3*x+1),y^2,1) -> x/(y^3*x + 1) [should be x/(y*x+1)] [F57]
-   17- hilbert(1,1,1) --> oo loop [#770]                                  [F61]
-   18- nffactor(nfinit(y),x*y)                            [F60,F61,F62,F63,F64]
+    9- bnr=bnrinit(bnfinit(y^2-229,1),5,1); rnfkummer(bnr,,3) --> oo loop [F30]
+   10- missing subfields in nfsubfields [#744]                            [F43]
+   11- infinite loop in nffactor [#751]                                   [F47]
+   12- eint1(10,10) completely wrong                                      [F49]
+   13- x/(x+2) * Mod(1,2) -> Mod(1, 2)*x/(x + 2)  [should be Mod(1,2)]    [F56]
+   14- substpol(x/(y^3*x+1),y^2,1) -> x/(y^3*x + 1) [should be x/(y*x+1)] [F57]
+   15- hilbert(1,1,1) --> oo loop [#770]                                  [F61]
+   16- nffactor(nfinit(y),x*y)                            [F60,F61,F62,F63,F64]
        nffactor(nfinit(y),x^2*y+1)
        nffactor(nfinit(y),x^2*y)  --> errors or SEGV. [#769]
        nffactor(y^2+1, x+1/2) --> x+1/2 [ not integral ]
        nffactor(y^2+1,x*y+1) --> x*y + 1 [ not normalized, missing POLMOD ]
        nffactor(y^2+1,x^2+2*y+1) --> x^2+2*y+1 [ missing POLMOD ]
-   19- p=x^4-x^3+x^2-x+1; tnf = thueinit(p); thue(tnf,1) -> missing solutions
+   17- p=x^4-x^3+x^2-x+1; tnf = thueinit(p); thue(tnf,1) -> missing solutions
        (could occur whenever p has no real root) [#764]                   [F67]
-   20- missing GC in numtoperm()                                          [F68]
-   21- harmless uninitialized memory read in mulrrz_i()                   [F69]
-   22- minor inaccuracy in GMP kernel (affir)                             [F72]
-   23- matsolve([1;2;3],[1,2,4]~) --> [1]~  (should raise an error)       [F76]
+   18- missing GC in numtoperm()                                          [F68]
+   19- harmless uninitialized memory read in mulrrz_i()                   [F69]
+   20- minor inaccuracy in GMP kernel (affir)                             [F72]
+   21- matsolve([1;2;3],[1,2,4]~) --> [1]~  (should raise an error)       [F76]
+
+  Changed
+    1- delete CVS.txt, add README-subversion
+    2- delete TODO [ only relevant / up to date in the development branch ]
 
   Added
     1- GP function version() [ current version number ]                   [A20]
