@@ -7,6 +7,8 @@ Done for version 2.3.5 (released ??/??/2008):
      --> wrong result and possible memory corruption [#870]       [2-4-3-F106]
     2- quadclassunit(-3 or -4): incorrect format (extra component).
 BA  3- Fix detection of ppc64 running in 32bit mode.              [2-4-3-F117]
+    4- wrong results in matsnf with t_POL entries [#901]          [2-4-3-F120]
+       minpoly(matrix(4,4,i,j,i/j)) -> x^3 - 4*x^2 + x
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.4 (released 08/07/2008):
