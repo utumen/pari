@@ -10,6 +10,7 @@ BA  3- Fix detection of ppc64 running in 32bit mode.              [2-4-3-F117]
     4- wrong results in matsnf with t_POL entries [#901]          [2-4-3-F120]
        minpoly(matrix(4,4,i,j,i/j)) -> x^3 - 4*x^2 + x
     5- bnfisintnorm(bnfinit(x^2-5), -180): result not reduced mod x^2-5 [#904]
+    6- Y;A; intformal(A,Y)                                        [2-4-3-F124]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.4 (released 08/07/2008):
