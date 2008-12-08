@@ -1256,7 +1256,7 @@ bnfisintnorm(GEN bnf, GEN a)
       if (! unit) norm_1 = get_unit_1(bnf, &unit);
       if (!norm_1)
       {
-        if (DEBUGLEVEL > 2) fprintferr("%Ps eliminated because of sign\n",x);
+        if (DEBUGLEVEL > 2) fprintferr("%Z eliminated because of sign\n",x);
         continue;
       }
       if (xpol) x = (unit == gen_m1)? RgX_neg(x): RgXQ_mul(unit,x,T);
