@@ -13,6 +13,7 @@ BA  3- Fix detection of ppc64 running in 32bit mode.              [2-4-3-F117]
     6- Y;A; intformal(A,Y)                                        [2-4-3-F124]
     7- typo in RgXQX_divrem: random results if the input contains
        unexpected scalar types, as in [#908]
+    8- ispower broken due to insufficient precision [#916]        [2-4-3-F50]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.4 (released 08/07/2008):
