@@ -934,9 +934,14 @@ NEXT:
 END:
   if (degpol(pol) > 0)
   { /* leftover factor */
-    if (signe(leading_term(pol)) < 0) pol = gneg_i(pol);
+    GEN LC = leading_term(pol);
+    if (signe(LC) < 0) { pol = gneg_i(pol); LC = leading_term(pol); }
 
-    if (C2lt && lfamod < 2*K) pol = QXQX_normalize(Q_primpart(pol), nfpol);
+    if (lfamod >= 2*K) {
+      if (!equalii(LC, lc)) pol = RgX_Rg_mul(pol, gdiv(lc,LC));
+    } else {
+      if (C2lt) pol = QXQX_normalize(Q_primpart(pol), nfpol);
+    }
     setlg(famod, lfamod+1);
     gel(listmod,cnt) = shallowcopy(famod);
     gel(fa,cnt++) = pol;

@@ -15,6 +15,8 @@ BA  3- Fix detection of ppc64 running in 32bit mode.              [2-4-3-F117]
        unexpected scalar types, as in [#908]
     8- ispower broken due to insufficient precision [#916]        [2-4-3-F50]
     9- [2;2]*[[1,0],[1,2]] -> SEGV
+   10- nffactor(): obscure "no factor" bug [when trial division found and
+       extracted *non monic* factors], [#930]                     [2-4-3-F127]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.4 (released 08/07/2008):
