@@ -18,6 +18,7 @@ BA  3- Fix detection of ppc64 running in 32bit mode.                     [F117]
     9- [2;2]*[[1,0],[1,2]] -> SEGV
    10- nffactor(): obscure "no factor" bug [when trial division found and
        extracted *non monic* factors], [#930]                            [F127]
+   11- src/kernel/ix86/asm0.h had an incorrect #line entry.              [F132] 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.4 (released 08/07/2008):
