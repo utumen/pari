@@ -1,25 +1,27 @@
 # $Id$
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 
-Done for version 2.3.5 (released ??/??/2008):
+Done for version 2.3.5 (released ??/??/2009):
+[last column crossreferences current development release 2.4.3]
   Fixed
     1- was not handling nffactor(*huge degree* nf, *non-monic* t_POL) properly
-     --> wrong result and possible memory corruption [#870]       [2-4-3-F106]
+     --> wrong result and possible memory corruption [#870]              [F106]
     2- quadclassunit(-3 or -4): incorrect format (extra component).
-BA  3- Fix detection of ppc64 running in 32bit mode.              [2-4-3-F117]
-    4- wrong results in matsnf with t_POL entries [#901]          [2-4-3-F120]
+BA  3- Fix detection of ppc64 running in 32bit mode.                     [F117]
+    4- wrong results in matsnf with t_POL entries [#901]                 [F120]
        minpoly(matrix(4,4,i,j,i/j)) -> x^3 - 4*x^2 + x
     5- bnfisintnorm(bnfinit(x^2-5), -180): result not reduced mod x^2-5 [#904]
-    6- Y;A; intformal(A,Y)                                        [2-4-3-F124]
+    6- Y;A; intformal(A,Y)                                               [F124]
     7- typo in RgXQX_divrem: random results if the input contains
        unexpected scalar types, as in [#908]
-    8- ispower broken due to insufficient precision [#916]        [2-4-3-F50]
+    8- ispower broken due to insufficient precision [#916]                [F50]
     9- [2;2]*[[1,0],[1,2]] -> SEGV
    10- nffactor(): obscure "no factor" bug [when trial division found and
-       extracted *non monic* factors], [#930]                     [2-4-3-F127]
+       extracted *non monic* factors], [#930]                            [F127]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.4 (released 08/07/2008):
+[last column crossreferences current development release 2.4.3]
   Fixed
     1- factor(500501^36): impossible assignment I-->S                     [F21]
     2- quadray(-7,6) [or other "impossible conductors"] --> oo loop [#725][F22]
@@ -60,6 +62,7 @@ Done for version 2.3.4 (released 08/07/2008):
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.3 (released 22/12/2007):
+[last column crossreferences current development release 2.4.2]
   Fixed
     1- remove hack in internal function 'readbin' that used the clone bit as
     a special marker hence returned an invalid object, which could be
