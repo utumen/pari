@@ -21,6 +21,7 @@ BA  3- Fix detection of ppc64 running in 32bit mode.                     [F117]
 BA 11- src/kernel/ix86/asm0.h had an incorrect #line entry.              [F132] 
 BA 12- COMPAT file was missing some functions renamed in 2.3:            [F138]
        flisexpr, flisseq -> gp_read_str; lisGEN  -> gp_read_stream
+BA 13- nffactor could segfault. [#979]                                   [F145]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.4 (released 08/07/2008):
