@@ -23,7 +23,9 @@ BA 12- COMPAT file was missing some functions renamed in 2.3:            [F138]
        flisexpr, flisseq -> gp_read_str; lisGEN  -> gp_read_stream
 BA 13- nffactor could segfault. [#979]                                   [F145]
 BA 14- missing type check in subgrouplist [#616]                    [2.4.2-F39]
-BA 15- exp(0e1*I) --> SEGV [#630]                                   [2-4-2-F44]
+BA 15- nfdisc --> "not a prime" error (help Round4 to recover when using
+       non-primes, instead of raising immediate errors) [#624]      [2-4-2-F41]
+BA 16- exp(0e1*I) --> SEGV [#630]                                   [2-4-2-F44]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.4 (released 08/07/2008):
