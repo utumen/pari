@@ -73,7 +73,7 @@ check_pq(GEN gp, GEN z, long d, GEN D)
 {
   ulong p = itou(gp);
   if (!umodiu(z,p) || kross(d,(long)p) <= 0 || 
-    gcmp1((GEN)redimag(primeform_u(D,p))[1]));
+    gcmp1((GEN)redimag(primeform_u(D,p))[1]))
       pari_err(talker,"[quadhilbert] incorrect values in pq: %lu", p);
   return p;
 }
