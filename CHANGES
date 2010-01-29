@@ -28,6 +28,7 @@ BA 15- nfdisc --> "not a prime" error (help Round4 to recover when using
 BA 16- exp(0e1*I) --> SEGV [#630]                                   [2-4-2-F44]
 BA 17- detection of exp2 and log2 was broken with C++ compilers          [F143]
 BA 18- support for shared library on netbsd.                             [F144]
+BA 19- usqrtsafe result could be off by one.                             [F152]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.4 (released 08/07/2008):
