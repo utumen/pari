@@ -3206,12 +3206,14 @@ mpqs_i(mpqs_handle_t *handle)
       pari_unlink(FNEW_str);\
       pari_unlink(LPREL_str);\
       pari_unlink(LPNEW_str);\
-      pari_unlink(COMB_str); rmdir(dir); free(dir);
+      if (pCOMB) pari_unlink(COMB_str);\
+      rmdir(dir); free(dir);
 
   pFREL = pari_fopen(FREL_str,  WRITE); pari_fclose(pFREL);
   pLPREL = pari_fopen(LPREL_str,  WRITE); pari_fclose(pLPREL);
   pFNEW = pari_fopen(FNEW_str,  WRITE);
   pLPNEW= pari_fopen(LPNEW_str, WRITE);
+  pCOMB = NULL;
 
   for(;;)
   { /* FNEW and LPNEW are open for writing */

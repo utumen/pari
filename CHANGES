@@ -29,7 +29,8 @@ BA 16- exp(0e1*I) --> SEGV [#630]                                   [2-4-2-F44]
 BA 17- detection of exp2 and log2 was broken with C++ compilers          [F143]
 BA 18- support for shared library on netbsd.                             [F144]
 IZ 19- [readline] 'foo)' + M-C-b -> infinite loop                        [F145]
-BA 20- usqrtsafe result could be off by one.                             [F152]
+BA 20- factor(13533236897) -> I/O Warning [#1012]                        [F151]
+BA 21- usqrtsafe result could be off by one.                             [F152]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.4 (released 08/07/2008):
