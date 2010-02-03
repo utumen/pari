@@ -36,6 +36,7 @@ BA 23- ellap could go in an infinite loop.
 IZ 24- [OS/2] Fix warning about string signedness.                       [F155]
 IZ 25- [OS/2] Fix symbol checking in Configure.                          [F156]
 BA 26- upowuu(2,31) returned a wrong result [#1031]                      [F157]
+IZ 27- [OS/2]: stack check present but not enabled                   [2.4.0-F6]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.4 (released 08/07/2008):

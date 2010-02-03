@@ -171,6 +171,10 @@ case $has_getrlimit in
 yes) echo '#define STACK_CHECK' >> $file;;
 esac
 
+case "$osname" in
+os2)  echo '#define STACK_CHECK' >> $file;;
+esac
+
 case $has_vsnprintf in
 yes) echo '#define HAS_VSNPRINTF' >> $file;;
 esac
