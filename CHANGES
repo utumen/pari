@@ -34,6 +34,7 @@ BA 21- usqrtsafe result could be off by one.                             [F152]
 BA 22- znprimroot(2) could segfault.
 BA 23- ellap could go in an infinite loop.
 IZ 24- [OS/2] Fix warning about string signedness.                       [F155]
+IZ 25- [OS/2] Fix symbol checking in Configure.                          [F156]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.4 (released 08/07/2008):
