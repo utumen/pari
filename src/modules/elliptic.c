@@ -2453,6 +2453,8 @@ _fix(GEN x, long k)
   if (lgefint(y) < k) { GEN p1 = cgeti(k); affii(y,p1); *x = (long)p1; }
 }
 
+INLINE long safemodBIL(GEN x) { return signe(x)?modBIL(x):0; }
+
 /* Return the lift of a (mod b), which is closest to h */
 static GEN
 closest_lift(GEN a, GEN b, GEN h)
@@ -2535,8 +2537,8 @@ apell1(GEN e, GEN p)
     for (i=1; i<=nb; i++)
     { /* baby steps */
       gel(pts,i) = p1; /* h.f + (i-1).F */
-      _fix(p1+1, j); tx[i] = modBIL(gel(p1,1));
-      _fix(p1+2, j); ty[i] = modBIL(gel(p1,2));
+      _fix(p1+1, j); tx[i] = safemodBIL(gel(p1,1));
+      _fix(p1+2, j); ty[i] = safemodBIL(gel(p1,2));
       p1 = addsell(cp4,p1,F,p); /* h.f + i.F */
       if (!p1) { h = addii(h, mulsi(i,B)); goto FOUND; }
     }
@@ -2565,8 +2567,8 @@ apell1(GEN e, GEN p)
       {
         p1 = gel(pts,j);
         addsell_part2(cp4,p1,fg,p, gel(v,j));
-        tx[i] = modBIL(gel(p1,1));
-        ty[i] = modBIL(gel(p1,2));
+        tx[i] = safemodBIL(gel(p1,1));
+        ty[i] = safemodBIL(gel(p1,2));
       }
       avma = av2;
     }
@@ -2577,7 +2579,7 @@ apell1(GEN e, GEN p)
     /* giant steps: fg = s.F */
     fg = addsell(cp4,p1,F,p);
     if (!fg) { h = mulsi(s,B); goto FOUND; }
-    pfinal = modBIL(p); av2 = avma;
+    pfinal = safemodBIL(p); av2 = avma;
 
     p1 = vecsmall_indexsort(tx);
     for (i=1; i<=s; i++) ti[i] = tx[p1[i]];
@@ -2605,7 +2607,7 @@ apell1(GEN e, GEN p)
       long k, k2, j2;
 
       avma = av2;
-      k = modBIL(gel(ftest,1));
+      k = safemodBIL(gel(ftest,1));
       while (l<r)
       {
         m = (l+r) >> 1;
@@ -2614,7 +2616,7 @@ apell1(GEN e, GEN p)
       if (r <= (ulong)s && tx[r] == k)
       {
         while (tx[r] == k && r) r--;
-        k2 = modBIL(gel(ftest,2));
+        k2 = safemodBIL(gel(ftest,2));
         for (r++; tx[r] == k && r <= (ulong)s; r++)
           if (ty[r] == k2 || ty[r] == pfinal - k2)
           { /* [h+j2] f == +/- ftest (= [i.s] f)? */

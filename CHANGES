@@ -32,6 +32,7 @@ IZ 19- [readline] 'foo)' + M-C-b -> infinite loop                        [F145]
 BA 20- factor(13533236897) -> I/O Warning [#1012]                        [F151]
 BA 21- usqrtsafe result could be off by one.                             [F152]
 BA 22- znprimroot(2) could segfault.
+BA 23- ellap could go in an infinite loop.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.4 (released 08/07/2008):
