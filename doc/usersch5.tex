@@ -3065,10 +3065,10 @@ always return \typ{COL} and \kbd{vec} functions alway return \typ{VEC}.
 
 \misctitle{Note.} All the functions below are shallow.
 
-\fun{GEN}{const_col}{long n, long c} returns a \typ{COL} of \kbd{n} components
+\fun{GEN}{const_col}{long n, GEN c} returns a \typ{COL} of \kbd{n} components
 equal to \kbd{c}.
 
-\fun{GEN}{const_vec}{long n, long c} returns a \typ{VEC} of \kbd{n} components
+\fun{GEN}{const_vec}{long n, GEN c} returns a \typ{VEC} of \kbd{n} components
 equal to \kbd{c}.
 
 \fun{int}{vec_isconst}{GEN v} Returns 1 if all the components of \kbd{v} are
