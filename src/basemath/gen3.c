@@ -199,7 +199,7 @@ GEN
 ggprecision(GEN x)
 {
   long a = gprecision(x);
-  return utoipos(a ? prec2ndec(a): VERYBIGINT);
+  return utoi(a ? prec2ndec(a): VERYBIGINT);
 }
 
 GEN

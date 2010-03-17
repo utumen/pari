@@ -5,6 +5,7 @@ Done for version 2.3.6:
 [last column crossreferences current development release 2.4.3]
   Fixed
     1- [doc] const_col, const_vec: typo in prototype [#1040]             [F163]
+BA  2- precision(0.E100) returned an invalid object.                     [F164]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.5 (released 05/02/2010):
