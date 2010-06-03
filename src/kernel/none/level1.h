@@ -116,6 +116,8 @@ gc_NULL(pari_sp av) { set_avma(av); return NULL; }
 INLINE GEN
 gc_const(pari_sp av, GEN x) { set_avma(av); return x; }
 
+#include <valgrind/memcheck.h>
+
 INLINE GEN
 new_chunk(size_t x) /* x is a number of longs */
 {
@@ -123,6 +125,16 @@ new_chunk(size_t x) /* x is a number of longs */
   CHECK_CTRLC
   if (x > (avma-pari_mainstack->bot) / sizeof(long))
     new_chunk_resize(x);
+  (void)/*VALGRIND_DISCARD*/(VALGRIND_MAKE_MEM_UNDEFINED((void*)z,
+                                               (void*)avma-(void*)z));
+#if 0
+  {
+    size_t i;
+    for (i=0;i<x;i++) z[i]=(long)0xBABEC00700000000|x;
+  }
+#endif
+  (void)/*VALGRIND_DISCARD*/(VALGRIND_MAKE_MEM_UNDEFINED((void*)z,
+                                               (void*)avma-(void*)z));
   set_avma((pari_sp)z);
 #ifdef MEMSTEP
   if (DEBUGMEM>1 && pari_mainstack->memused != DISABLE_MEMUSED) {
