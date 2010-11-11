@@ -6,6 +6,7 @@ Done for version 2.3.6:
   Fixed
     1- [doc] const_col, const_vec: typo in prototype [#1040]             [F163]
 BA  2- precision(0.E100) returned an invalid object.                     [F164]
+BA  3- [gp2c]: foo(x:mp)=... did not work.                          [2.4.4-F16]
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 Done for version 2.3.5 (released 05/02/2010):
