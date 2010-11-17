@@ -2777,3 +2777,92 @@ vecthetanullk(GEN q, long k, long prec)
   for (i = 2; i <= k; i+=2) gel(y,i) = gneg_i(gel(y,i));
   return gerepileupto(av, gmul(p1, y));
 }
+
+/* Lambert W function : solution x of x*exp(x)=y */
+GEN
+mplambertW(GEN y) {
+  GEN x,tmp;
+	long bitprec = bit_accuracy(lg(y));
+  if(signe(y)<0) pari_err(talker,"Lw : negative argument");
+  /* Newton */
+  x=mplog(addrs(y,1));
+	do {
+   tmp = x;
+   /* f(x)=\log(x)+x-\log(y), f'(x)=(1+1/x) */
+   /* x*=(1-log(x/y))/(x+1) */
+   x = gmul(x,gdiv(subsr(1,mplog(gdiv(x,y))),addrs(x,1)));
+	} while(expo(tmp)-expo(subrr(x,tmp)) + 2 < bitprec);
+  return x;
+};
+
+/* better newton iteration : increase prec*/
+GEN
+mplambertW2(GEN y)
+{
+	pari_sp av = avma;
+  GEN x;
+	long p = 1, s = signe(y);
+  ulong mask = quadratic_prec_mask(lg(y)-1);
+  if (s<0) pari_err(talker,"Lw : negative argument");
+	if(s==0) return gcopy(y);
+  /* Newton */
+  x = mplambertW(rtor(y,3));
+	p = 1;
+	while(mask!=1)
+ 	{
+    p <<= 1; if (mask & 1) p--;
+    mask >>= 1;
+    /* f(x)=\log(x)+x-\log(y), f'(x)=(1+1/x) */
+    /* x*=(1-log(x/y))/(x+1) */
+	  x = rtor(x, p+2);
+    x = mulrr(x, divrr(subsr(1, mplog(divrr(x,y))),addrs(x,1)));
+	}
+	return gerepileupto(av,x);
+}
+
+GEN
+glambertW(GEN y, long prec)
+{
+	switch(typ(y))
+	{
+		case t_REAL:
+			return mplambertW(y);
+		case t_COMPLEX: case t_PADIC: case t_INTMOD:
+			pari_err(typeer,"glambertW");
+		default:
+			return transc(glambertW,y,prec);
+	}
+}
+
+
+/* Another Lambert-like function :solution of exp(x)/x=y */
+GEN
+mplambertX(GEN y) {
+  GEN x,tmp;
+	long bitprec = bit_accuracy(lg(y));
+  if(signe(subrs(y,1))<0) pari_err(talker,"Lx : argument less than e");
+  /* Newton */
+  x=mplog(y);
+  if(signe(subrs(x,1))<0) pari_err(talker,"Lx : argument less than e");
+	do {
+   tmp = x;
+	 /* f(x)=x-log(xy), f'(x)=1-1/x */
+   /* x*=(log(x*y)-1)/(x-1) */
+   x = gmul(x,gdiv(subrs(mplog(gmul(x,y)),1),subrs(x,1)));
+	} while(expo(tmp)-expo(subrr(x,tmp)) + 2 < bitprec);
+  return x;
+};
+
+GEN
+glambertX(GEN y, long prec)
+{
+	switch(typ(y))
+	{
+		case t_REAL:
+			return mplambertX(y);
+		case t_COMPLEX: case t_PADIC: case t_INTMOD:
+			pari_err(typeer,"glambertX");
+		default:
+			return transc(glambertX,y,prec);
+	}
+}
