@@ -2826,7 +2826,7 @@ glambertW(GEN y, long prec)
 	switch(typ(y))
 	{
 		case t_REAL:
-			return mplambertW(y);
+			return mplambertW2(y);
 		case t_COMPLEX: case t_PADIC: case t_INTMOD:
 			pari_err(typeer,"glambertW");
 		default:

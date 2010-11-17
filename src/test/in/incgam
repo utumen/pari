@@ -1,0 +1,15 @@
+\\ A tres grande precision
+\p 2000
+\e
+x=lambertw(Pi);x*exp(x)/Pi
+\\ A grande precision
+\p 500
+x=lambertw(Pi);x*exp(x)/Pi
+\\ A moyenne precision
+\p 210
+x=lambertw(Pi);x*exp(x)/Pi
+\\ A faible precision
+\p 38
+x=lambertw(Pi);x*exp(x)/Pi
+\\
+getheap

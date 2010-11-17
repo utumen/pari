@@ -2607,6 +2607,8 @@ GEN     hbessel2(GEN n, GEN z, long prec);
 GEN     ibessel(GEN n, GEN z, long prec);
 GEN     jbessel(GEN n, GEN z, long prec);
 GEN     jbesselh(GEN n, GEN z, long prec);
+GEN     glambertW(GEN y, long prec);
+GEN     glambertX(GEN y, long prec);
 GEN     mpeint1(GEN x, GEN expx);
 GEN     mpveceint1(GEN C, GEN eC, long n);
 GEN     mpvecpow(GEN e, long n);
