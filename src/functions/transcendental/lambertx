@@ -1,0 +1,8 @@
+Function: lambertw
+Section: transcendental
+C-Name: glambertW
+Prototype: Gp
+Help: lambertx(y): solution of the implicit equation exp(x)/x=y.
+Doc: Lambert W function, solution of the implicit equation $e^x/x=y$.
+ Argument $y$ must be a real greater than $e$.
+Variant: Also available is \fun{GEN}{lambertw}{GEN y, long prec}.
