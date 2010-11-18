@@ -110,7 +110,7 @@ integration_exp_until(void* e, GEN (*f)(GEN x, void* e),GEN alpha, GEN beta, GEN
 	res = gmul(res, h);
 	return gerepileupto(av,res);
 }
-
+/*GP;install("integration_exp_until0","VEGGGD5,L,p","integration_exp_until");*/
 GEN
 integration_exp_until0(GEN code, GEN alpha, GEN beta, GEN h, long moreprec, long prec)
 { EXPR_WRAP(code, integration_exp_until(EXPR_ARG, alpha, beta, h, moreprec, prec)); }
@@ -316,4 +316,235 @@ pas_h_DE3(GEN M2, GEN alpha, GEN beta, GEN lambda, GEN A, GEN gamma_, GEN tau, G
     printf0("\tt=tau-%1.2e\n\tCt=%1.2e\n", mkvec2(X, Ct));
   return pas_h_DE1(M2, t, gadd(D, Ct), prec);
 }
+/***********************************************************************/
+/**                                                                   **/
+/**                  INCOMPLETE GAMMA FUNCTION                        **/
+/**                  via numerical integration                        **/
+/**                                                                   **/
+/***********************************************************************/
+
+struct incgamfunc_E {
+	GEN s;
+	GEN X;
+	GEN eit;
+	long prec;
+};
+
+GEN
+incgamfunc(GEN t,void* E) {
+	struct incgamfunc_E *e = (struct incgamfunc_E *) E;
+	return gexp(gsub(gmul(e->s,glog(gaddsg(1,gdiv(t,e->X)),e->prec)),t),e->prec);
+}
+
+GEN
+incgamfunc_angle(GEN t,void* E) {
+	struct incgamfunc_E *e = (struct incgamfunc_E *) E;
+	t = gmul(t, e->eit);
+	return gexp(gsub(gmul(e->s,glog(gaddsg(1,gdiv(t,e->X)),e->prec)),t),e->prec);
+}
+
+GEN
+incgamintegrate(GEN s, GEN X, GEN alpha, GEN h, long prec)
+{
+	struct incgamfunc_E e;
+	e.s = s;
+	e.X = X;
+	e.prec = prec;
+  return integration_exp_until(&e, &incgamfunc, alpha, gen_1, h, 2, prec);
+}
+
+GEN
+incgamintegrate_angle(GEN s, GEN X, GEN eit, GEN alpha, GEN h, long prec)
+{
+	struct incgamfunc_E e;
+	e.s = s;
+	e.X = X;
+	e.eit = eit;
+	e.prec = prec;
+  return gmul(eit, integration_exp_until(&e, &incgamfunc_angle, alpha, gen_1, h, 2, prec));
+}
+
+/* choose cone T_tau not containing X */
+GEN
+param_tau(GEN X, long prec)
+{
+  GEN x = pol_x(fetch_user_var("x")), y = pol_x(fetch_user_var("y"));
+  x = greal(X);
+  y = gimag(X);
+  if (gcmpgs(x, 0) >= 0)
+    return strtor("1.508", prec);
+  /* ~0.96*Pi/2 */
+  return gmul(strtor("0.96", prec), gatan(gdiv(gneg(y), x), prec));
+}
+/* majoration on the cone T_tau */
+GEN
+maj_R(GEN s, GEN X, GEN teta, long prec)	  /* real */
+{
+  GEN u, v, x, y, lambda;	  /* mp */
+  GEN mu, d, root, x0, y0, maj_mod, maj_arg;	  /* real */
+  GEN tmp = pol_x(fetch_user_var("tmp"));
+  v = gimag(s);
+  u = greal(gsubgs(s, 1));
+  x = greal(X);
+  y = gimag(X);
+  lambda = gmul(strtor("0.1", prec), gcos(teta, prec));
+  mu = gsub(gcos(teta, prec), lambda);
+  /* product of imaginary parts -im(s)*arg(X+r*exp(I*teta)) */
+  /* max on a ray : rotation of -Pi/2-θ to make it vertical */
+  x0 = gadd(gmul(mpneg(x), gsin(teta, prec)), gmul(y, gcos(teta, prec)));
+  /* >0 */
+  y0 = gsub(gmul(mpneg(x), gcos(teta, prec)), gmul(y, gsin(teta, prec)));
+  if (!signe(x0))
+  {
+    /* constant angle on the ray, no need to introduce lambda */
+    lambda = gen_0;
+    mu = gcos(teta, prec);
+    maj_arg = gmul(mpneg(v), teta);
+  }
+  else
+  {
+    if (gcmpgs(x0, 0) < 0)
+      /* 0 is above the ray : rotation Pi/2-θ is better */
+      /* it amounts to set v=-v */
+      v = mpneg(v);
+    /* value r=0 */
+    maj_arg = gmul(mpneg(v), gadd(gsub(divrs(mppi(prec), 2), teta), gatan(divrr(y0, x0), prec)));
+  }
+  if (mpcmp(lambda, gen_0) > 0)
+  {
+    /* if lambda>0, two other points to consider */
+    if (mpcmp(mpabs(v), mpmul(lambda, mpabs(x0))) > 0)
+    {
+      d = gmul(x0, gsqrt(gsubgs(gdiv(v, mpmul(lambda, x0)), 1), prec));
+      root = addrr(y0, d);
+      {
+        long i;
+        for (i = 1; i <= 2; ++i)
+        {
+          if (gcmpgs(root, 0) <= 0)
+            break;
+          maj_arg = gmax(maj_arg, gmul(mpneg(v), gadd(gsub(divrs(mppi(prec), 2), teta), gatan(divrr(subrr(y0, root), x0), prec))));
+          root = subrr(root, mulsr(2, d));
+        }
+      }
+    }
+  }
+  else
+    /* at infinity */
+    maj_arg = gmax(maj_arg, gmul(v, teta));
+  /* product of real parts */
+  /* sup is taken on r=0 and roots of r^2-2r(y0+u/(2μ))+(x^2+y^2)+y0/μ */
+  maj_mod = gmul(u, glog(gabs(X, prec), prec));
+  /* r=0 */
+  d = subrr(sqrr(mpadd(y0, mpdiv(u, mulsr(2, mu)))), mpadd(mpadd(mpsqr(x), mpsqr(y)), divrr(y0, mu)));
+  /* disc */
+  if (gcmpgs(d, 0) >= 0)
+  {
+    d = sqrtr(d);
+    root = addrr(mpadd(y0, mpdiv(u, mulsr(2, mu))), d);
+    {
+      long i;
+      for (i = 1; i <= 2; ++i)
+      {
+        if (gcmpgs(root, 0) <= 0)
+          break;
+        tmp = mpsub(mpdiv(mpmul(root, u), mu), divrr(y0, mu));
+        maj_mod = gmax(maj_mod, gmul(gdivgs(u, 2), glog(tmp, prec)));
+        root = subrr(root, mulsr(2, d));
+      }
+    }
+  }
+  if (DEBUGLEVEL > 1)
+    printf0("\t[maj_R] argument part < %1.3e ; module part < %1.3e\n", mkvec2(maj_arg, maj_mod));
+  return addrr(mpabs(maj_arg), mpabs(maj_mod));
+}
+
+/* if x<alpha */
+GEN
+param_tetatau(GEN X, long prec)	  /* vec */
+{
+  GEN x, y, alpha, tau1, tau2, teta, tau;	  /* real */
+  GEN p1, p2;	  /* vec */
+  x = greal(X);
+  y = gabs(gimag(X), prec);
+  alpha = gminsg(1, gmul(strtor("0.98", prec), gabs(X, prec)));
+  if (mpcmp(x, alpha) >= 0)
+  {
+    p1 = cgetg(4, t_VEC);
+    gel(p1, 1) = gen_0;
+    gel(p1, 2) = divrs(mulrr(strtor("0.96", prec), mppi(prec)), 2);
+    gel(p1, 3) = gcopy(alpha);
+    /* right half plane : maximal angle */
+    return p1;
+  }
+  else
+    /* the vertex x-alpha is on the left, at the following angle */
+    x = subrr(x, alpha);
+  tau1 = gneg(gatan(divrr(y, x), prec));
+  /* shift of contour of angle teta */
+  teta = mulrr(strtor("0.47", prec), addrr(divrs(mppi(prec), 2), tau1));
+  /* rotation teta */
+  tau2 = param_tau(gsub(X, gmul(alpha, gexp(gmul(gen_I(), teta), prec))), prec);
+  tau = gadd(param_tau(gsub(X, gmul(alpha, gexp(gmul(gen_I(), teta), prec))), prec), teta);
+  if (DEBUGLEVEL > 0)
+    printf0("tau1 = %2.2e\nteta = %2.2e\ntau2 = %2.2e\ntau = %2.2e\n", mkvec4(tau1, teta, tau2, tau));
+  /* check */
+  if (mpcmp(addrr(tau, teta), divrs(mppi(prec), 2)) >= 0)
+  {
+    pari_printf("*** Warning : teta+tau>Pi/2\n");
+    tau = mulrr(strtor("0.98", prec), subrr(divrs(mppi(prec), 2), teta));
+  }
+  p2 = cgetg(4, t_VEC);
+  gel(p2, 1) = gcopy(teta);
+  gel(p2, 2) = gcopy(tau);
+  gel(p2, 3) = gcopy(alpha);
+  return p2;
+}
+
+/* install("incgamma","D0,G,D0,G,p") */
+/* compute incgam(s,X) via numerical integration and shift of contour if
+ * needed. Useful for small s and X of negative real part, defined on
+ * negative reals */
+GEN
+incgamma(GEN s, GEN X, long prec)
+{
+	pari_sp av=avma;
+  GEN D, Dcalc;	  /* real */
+  GEN tetatau = gen_0;
+  GEN teta, tau, alpha;	  /* real */
+  GEN Y;	  /* mp */
+  GEN logM2, h;	  /* real */
+  GEN res, eit;	  /* mp */
+	if (gequal0(X))
+		    return ggamma(s, prec);
+  D = gmul(precision0(real_1(prec), 0), glog(stoi(10), prec));
+  tetatau = param_tetatau(X, prec);
+  teta = gcopy(gel(tetatau, 1));
+  tau = gcopy(gel(tetatau, 2));
+  alpha = gcopy(gel(tetatau, 3));
+  eit = gexp(gmul(gen_I(), teta), prec);
+  Y = gsub(X, gmul(alpha, eit)); /* origin of the cone */
+  logM2 = gmax(maj_R(s, Y, subrr(teta, tau), prec), maj_R(s, Y, addrr(teta, tau), prec));
+  h = pas_h_DE3_noA(mpexp(logM2), gmul(alpha, gcos(teta, prec)), gen_1, gen_1, tau, addrs(D, 2), prec);
+  Dcalc = gceil(gdiv(mpadd(D, gmaxsg(5, maj_R(s, X, teta, prec))), glog(stoi(10), prec)));
+  default0("realprecision", GSTR(GENtoGENstr(Dcalc)));
+  h = precision0(h, itos(Dcalc));
+  s = precision0(s, itos(Dcalc));
+  X = precision0(X, itos(Dcalc));
+  if (signe(teta))
+    teta = precision0(teta, itos(Dcalc));
+  else
+    teta = real_0(prec);
+  eit = precision0(eit, itos(Dcalc));
+  alpha = precision0(alpha, itos(Dcalc));
+	if (DEBUGLEVEL > 1)
+	{
+		pari_printf("\tDcalc = %Ps\n", Dcalc);
+		printf0("\th=%1.3e\n\ttau=%1.3e\n\tteta=%1.3e\n\tlogM2=%1.3e\n\talpha=%1.3e\n", mkvecn(5, h, tau, teta, logM2, alpha));
+	}
+	res = incgamintegrate_angle(gsubgs(s, 1), X, eit, gmul(alpha, gcos(teta, prec)), h, prec);
+	setrealprecision(gtos(ground(gdiv(D, glog(stoi(10), prec)))), &prec);
+	return gerepileupto(av,gmul(res, gexp(gsub(gmul(gsubgs(s,1),glog(X,prec)),X), prec)));
+}
+
 
