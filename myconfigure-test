@@ -1,1 +1,1 @@
-./Configure --prefix=$HOME/libs-test -g
+./Configure --prefix=$HOME/devel/install-test -g

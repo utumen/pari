@@ -115,6 +115,48 @@ GEN
 integration_exp_until0(GEN code, GEN alpha, GEN beta, GEN h, long moreprec, long prec)
 { EXPR_WRAP(code, integration_exp_until(EXPR_ARG, alpha, beta, h, moreprec, prec)); }
 
+GEN
+integration_thsh_until(void* e, GEN (*f)(GEN x, void* e), GEN h, GEN lambda, long moreprec, long prec)
+{
+	pari_sp av=avma;
+	GEN tmp, res, eh, eh_inv, ekh, ekh_inv, ch, sh, thsh, supres, absres, abstmp;
+	long npoints=1, bitprec = bit_accuracy(prec)+moreprec;
+	if (typ(h) != t_REAL)
+		pari_err(typeer, "integration_thsh_until");
+  eh = gexp(h, prec);
+  eh_inv = ginv(eh);
+  ekh = ekh_inv = gen_1;
+  res = f(gen_0, e);
+  supres = gen_0;
+  for(;;npoints++)
+  {
+    ekh = gmul(ekh, eh);
+    ekh_inv = gmul(ekh_inv, eh_inv);
+    ch = gdivgs(gadd(ekh, ekh_inv), 2);
+    sh = gdivgs(gmul(gsub(ekh, ekh_inv), lambda), 2);
+    thsh = gth(sh, prec);
+    tmp = gdiv(gmul(ch, gadd(f(thsh, e), f(gneg(thsh), e))), gsqr(gch(sh, prec)));
+    res = gadd(res, tmp);
+		absres = gabs(res,prec);
+		abstmp = gabs(tmp,prec);
+		if( mpcmp(absres,supres) > 0 ) supres = absres; /* track max partial sum */
+		if( !gequal0(abstmp) && gexpo(absres) - gexpo(abstmp) - 1 > bitprec ) {
+			if (DEBUGLEVEL > 0)
+				pari_printf("npoints=%ld\n", npoints);
+			break;
+    }
+  }
+  if (DEBUGLEVEL > 2)
+		printf0("[integration] precision lost = %ld digits", mkvec(gceil(gdiv(glog(gmulsg(npoints,gabs(gdiv(supres, res), prec)), prec), glog(stoi(10), prec)))));
+  res = gmul(res, gmul(h, lambda));
+	return gerepileupto(av,res);
+}
+
+/*GP;install("integration_thsh_until0","VEGGD5,L,p","integration_thsh_until");*/
+GEN
+integration_thsh_until0(GEN code, GEN h, GEN lambda, long moreprec, long prec)
+{ EXPR_WRAP(code, integration_thsh_until(EXPR_ARG, h, lambda, moreprec, prec)); }
+
 /* compute integration step under various hypothesis */
 
 /***********************************************************************/
