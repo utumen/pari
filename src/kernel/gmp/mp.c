@@ -1056,6 +1056,25 @@ mpz2GEN(GEN z, mpz_t Z)
   z[1] = evalsigne(l > 0? 1: -1) | evallgefint(labs(l)+2);
 }
 
+GEN
+gmppow(GEN x, GEN n, GEN m)
+{
+  if (!signe(x)) return gen_0;
+  {
+    long l = lgefint(m)+2;
+    mpz_t X, N, M, Z;
+    GEN z = cgeti(l);
+    GEN2mpz(X, x);
+    GEN2mpz(N, n);
+    GEN2mpz(M, m);
+    Z->_mp_alloc = l-2;
+    Z->_mp_size  = l-2;
+    Z->_mp_d = LIMBS(z);
+    mpz_powm(Z, X, N, M);
+    mpz2GEN(z, Z); return z;
+  }
+}
+
 #ifdef mpn_divexact_1
 static GEN
 diviuexact_i(GEN x, ulong y)
