@@ -437,5 +437,57 @@ the latter means that the timing is weighted by a factor $n/1000$. (This was
 introduced a long time ago, when the \kbd{nfields} bench was so much slower
 than the others that it hid slowdowns elsewhere.)
 
+\chapter{New \typ{REAL} format}
+
+Let $x$ be a \typ{REAL} which is not $0$.
+We denote by $N$ the number \kbd{BITS\_IN\_LONG}.
+\section{the second codeword}
+
+The second codeword of the new \typ{REAL} carry 
+
+\item the sign $s=\pm 1$ (function \tet{signe})
+
+\item the (biased) rough exponent $E$ (function \tet{real2_wexpo}).
+This is a multiple of $N$.
+
+\item the number of spurious mantissa bits $0\leq P < N$.
+(function \tet{real2_lostprec}).
+
+Futhermore
+
+\item $l=\kbd{lg}(x)-2$ is the mantissa length.
+
+The following quantities can be derived from the above:
+
+\item The precision $p$ in bits. (function \tet{real2_prec}).
+
+\item The exponent $e$. (function \tet{real2_expo}).
+
+\item The mantissa bit length $B=l\*N$ (function \tet{bit_accuracy}).
+
+The mantissa length $l$ can be derived from the precision $p$ using the
+function \tet{real2_bitprec2len}.
+
+\section{The mantissa}
+
+The mantissa is an array of $l$ words, which is interpreted as the (unnormalized) mantissa
+of a positive integer $M$, using the same convention as for \typ{INT}.
+
+$$M=\underbrace{\overbrace{0\dots 0}^{z}\overbrace{1?\dots?}^{p}\overbrace{0\dots 0}^P}_B$$
+
+The (unnormalized) integer $M$ starts by a number $z$ of zero bits which can
+computed using \tet{real2_clz}, a number $p$ of significant bits starting by $1$,
+and ends by $P$ zero bits. The most significant word of $M$ can be zero, in
+which case the second most significant word of $M$ cannot be zero.
+
+The following formulae hold: 
+
+$$ z + p + P = B $$
+
+$$ e + z + 1 = E + N $$
+
+The actual rational number exactly represented by $x$ is 
+$s\*M\*2^{E+N-B}$.  Note that the quantity $E+N-B$ is a multiple of $N$.
+
 \vfill\eject
 \input index\end

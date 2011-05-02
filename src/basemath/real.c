@@ -1,0 +1,125 @@
+#include "pari.h"
+
+#define RPRECnumBITS  (TWOPOTBITS_IN_LONG)
+#define RPRECMASK ((1UL<<RPRECnumBITS)-1)
+
+/* Return the mantissa length for a precision of p bits. */
+long
+real2_bitprec2len(long b) { return divsBIL(b-2)+2; }
+
+/* Return the word exponent of x */
+long
+real2_wexpo(GEN x) { return (x[1] & (EXPOBITS&~RPRECMASK))-HIGHEXPOBIT; }
+
+/* Return the number of least-significant mantissa bits to ignore */
+long
+real2_lostprec(GEN x) { return x[1]&RPRECMASK; }
+
+#ifdef PARI_KERNEL_GMP
+#define real_MSW(x) ((x)+lg((x))-1)
+#else
+#define real_MSW(x) ((x)+2)
+#endif
+
+/* Return the number of leading zero bits of the mantissa of x */
+long
+real2_clz(GEN x)
+{ 
+  long *m = real_MSW(x); 
+  return *m ? bfffo(*m) : BITS_IN_LONG + bfffo(*int_precW(m));
+}
+
+/* Return the bit exponent of x */
+long
+real2_expo(GEN x) { return real2_wexpo(x) + BITS_IN_LONG -1 - real2_clz(x); }
+
+/* Return the bit precision of x */
+long
+real2_prec(GEN x) { return bit_accuracy(lg(x))- real2_clz(x) - real2_lostprec(x); }
+
+GEN
+real1toreal2(GEN x)
+{
+  long lx = lg(x);
+  long s = signe(x);
+  long e = expo(x);
+  long b = bit_accuracy(lx);
+  long l = real2_bitprec2len(b);
+  long P = ((e+1) & RPRECMASK);
+  long E = (e & ~RPRECMASK) + (P? 0: RPRECMASK+1);
+  GEN  y = cgetr(l+2);
+  y[1]= evalsigne(s)|evalexpo(E|P);
+  if (P)
+  {
+    shift_left(y+3,x+2,0,lx-3,0,P);
+    y[2] = ((ulong)x[2])>>(BITS_IN_LONG-P);
+  }
+  else
+  {
+    long i;
+    y[2]=0;
+    for(i=0;i<l;i++)
+      y[i+3]=x[i+2];
+  }
+  return y;
+}
+
+
+GEN
+real2toreal1(GEN x)
+{
+  long s = signe(x), e = real2_expo(x);
+  long l = nbits2prec(real2_prec(x));
+  long d = real2_clz(x);
+  long q = divsBIL(d), r = remsBIL(d);
+  GEN  y = cgetr(l);
+  y[1] = evalsigne(s)|evalexpo(e);
+  if (r)
+    shift_left(y+2, x+2+q, 0, l-3, x[l], r);
+  else
+  {
+    long i;
+    for(i=0;i<l-2;i++)
+      y[2+i]=x[2+q+i];
+  }
+  return y;
+}
+
+/* Multiply x by 2 in place */
+GEN
+real2_mul2_ip(GEN y)
+{
+  GEN x = rcopy(y);
+  long l = lg(x)-2;
+  long P = real2_lostprec(x);
+  x[1]++;
+  if (P<BITS_IN_LONG-1)
+    shift_left(x+2,y+2,0,l-1,0,1);
+  else
+  {
+    shift_left(x+3,y+2,0,l-2,0,1);
+    x[l+1]|=((ulong)y[l+1])>>(BITS_IN_LONG-1);
+    x[2]=0;
+  }
+  return x;
+}
+
+/*divide x by 2 in place */
+GEN
+real2_div2_ip(GEN y)
+{
+  GEN x = rcopy(y);
+  long l = lg(x)-2;
+  long P = real2_lostprec(x);
+  if (P)
+  {
+    x[1]--;
+    shift_right(x+2,y+2,0,l,0,1);
+  }
+  else
+  {
+    x[1]--;
+    shift_left(x+2,y+2,0,l-1,0,BITS_IN_LONG-1);
+  }
+  return x;
+}
