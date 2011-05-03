@@ -68,8 +68,8 @@ The following quantities can be derived from the above:
 
 \item The exponent $e$. (function \tet{real2_expo}).
 
-The mantissa length $l$ can be derived from the precision $p$ using the
-function \tet{real2_bitprec2len}.
+The mantissa length $l$ is derived from the precision $p$ using the
+formula $l=(p+2\*N-2)\backslash N$ (function \tet{real2_bitprec2len}).
 
 \subsec{The mantissa}
 
