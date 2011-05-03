@@ -7,6 +7,10 @@
 long
 real2_bitprec2len(long b) { return divsBIL(b-2)+2; }
 
+/* Return the precision of x, assuming signe(x)==0 */
+long
+real2_0prec(GEN x) { return (x[1] & EXPOBITS)-HIGHEXPOBIT; }
+
 /* Return the word exponent of x */
 long
 real2_wexpo(GEN x) { return (x[1] & (EXPOBITS&~RPRECMASK))-HIGHEXPOBIT; }
@@ -31,11 +35,11 @@ real2_clz(GEN x)
 
 /* Return the bit exponent of x */
 long
-real2_expo(GEN x) { return real2_wexpo(x) + BITS_IN_LONG -1 - real2_clz(x); }
+real2_expo(GEN x) { return signe(x)?real2_wexpo(x) + BITS_IN_LONG -1 - real2_clz(x): real2_0prec(x); }
 
 /* Return the bit precision of x */
 long
-real2_prec(GEN x) { return bit_accuracy(lg(x))- real2_clz(x) - real2_lostprec(x); }
+real2_prec(GEN x) { return signe(x)?bit_accuracy(lg(x))- real2_clz(x) - real2_lostprec(x):0; }
 
 GEN
 real1toreal2(GEN x)
@@ -123,3 +127,5 @@ real2_div2_ip(GEN y)
   }
   return x;
 }
+
+
