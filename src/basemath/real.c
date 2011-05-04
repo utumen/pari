@@ -1,4 +1,5 @@
 #include "pari.h"
+#include "paripriv.h"
 
 #define RPRECnumBITS  (TWOPOTBITS_IN_LONG)
 #define RPRECMASK ((1UL<<RPRECnumBITS)-1)
@@ -24,13 +25,15 @@ real2_lostprec(GEN x) { return x[1]&RPRECMASK; }
 #else
 #define real_MSW(x) ((x)+2)
 #endif
+#define real_precW(x) int_precW(x)
+#define real_nextW(x) int_nextW(x)
 
 /* Return the number of leading zero bits of the mantissa of x */
 long
 real2_clz(GEN x)
 { 
   long *m = real_MSW(x); 
-  return *m ? bfffo(*m) : BITS_IN_LONG + bfffo(*int_precW(m));
+  return *m ? bfffo(*m) : BITS_IN_LONG + bfffo(*real_precW(m));
 }
 
 /* Return the bit exponent of x */
@@ -62,7 +65,7 @@ real1toreal2(GEN x)
   {
     long i;
     y[2]=0;
-    for(i=0;i<l;i++)
+    for(i=0;i<l-1;i++)
       y[i+3]=x[i+2];
   }
   return y;
@@ -128,4 +131,31 @@ real2_div2_ip(GEN y)
   return x;
 }
 
-
+GEN
+real2_mulrr(GEN x, GEN y)
+{
+  long p=real2_prec(x), py=real2_prec(y);
+  GEN r, rp, m, mp;
+  long lx, ly, s, i, z;
+  long Pt, P, Ph, E;
+  if (p > py) { swap(x,y); lswap(p, py); }
+  lx = lg(x)-2; ly = lg(y)-2; 
+  r  = cgetr(lx+2);
+  m  = muliispec(x+2,y+2,lx,ly);
+  Pt = 1 + expi(m)-p; P  = remsBIL(Pt); Ph = Pt-P;
+  E = real2_wexpo(x) + real2_wexpo(y) + BITS_IN_LONG - ly*BITS_IN_LONG + Ph;
+  s = signe(x); if (signe(y) < 0) s = -s;
+  r[1]= evalsigne(s)|evalexpo(E|P);
+  z = lx*BITS_IN_LONG-p-P;
+  rp = real_MSW(r); mp = int_MSW(m);
+  if(z>=BITS_IN_LONG) { *rp=0; rp = real_precW(rp); }
+  for(i=0; i<lx; i++)
+  {
+    *rp = *mp;
+    rp = real_precW(rp);
+    mp = int_precW(mp);
+  }
+  rp = real_nextW(rp); *rp &= ~((1<<P)-1);
+  avma = (pari_sp) r;
+  return r;
+}
