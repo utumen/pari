@@ -142,6 +142,7 @@ real2_mulrr(GEN x, GEN y)
   lx = lg(x)-2; ly = lg(y)-2; 
   r  = cgetr(lx+2);
   m  = muliispec(x+2,y+2,lx,ly);
+  m  = addii(m,int2n(expi(m)-p));
   Pt = 1 + expi(m)-p; P  = remsBIL(Pt); Ph = Pt-P;
   E = real2_wexpo(x) + real2_wexpo(y) + BITS_IN_LONG - ly*BITS_IN_LONG + Ph;
   s = signe(x); if (signe(y) < 0) s = -s;
