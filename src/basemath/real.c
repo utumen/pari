@@ -22,8 +22,20 @@ real2_lostprec(GEN x) { return x[1]&RPRECMASK; }
 
 #ifdef PARI_KERNEL_GMP
 #define real_MSW(x) ((x)+lg((x))-1)
+static void get_mantissa(GEN x, GEN *xp, long *np)
+{ 
+  long e = !*real_MSW(x);
+  *xp=x+2;
+  *np=lg(x)-2-e;
+}
 #else
 #define real_MSW(x) ((x)+2)
+static void get_mantissa(GEN x, GEN *xp, long *np)
+{ 
+  long e = !*real_MSW(x);
+  *xp=x+2+e;
+  *np=lg(x)-2-e;
+}
 #endif
 #define real_precW(x) int_precW(x)
 #define real_nextW(x) int_nextW(x)
@@ -138,10 +150,13 @@ real2_mulrr(GEN x, GEN y)
   GEN r, rp, m, mp;
   long lx, ly, s, i, z;
   long Pt, P, Ph, E;
+  GEN xp, yp;
+  long nx,ny;
   if (p > py) { swap(x,y); lswap(p, py); }
   lx = lg(x)-2; ly = lg(y)-2; 
+  get_mantissa(x,&xp,&nx); get_mantissa(y,&yp,&ny);
   r  = cgetr(lx+2);
-  m  = muliispec(x+2,y+2,lx,ly);
+  m  = muliispec(xp,yp,nx,ny);
   m  = addii(m,int2n(expi(m)-p));
   Pt = 1 + expi(m)-p; P  = remsBIL(Pt); Ph = Pt-P;
   E = real2_wexpo(x) + real2_wexpo(y) + BITS_IN_LONG - ly*BITS_IN_LONG + Ph;
@@ -156,7 +171,7 @@ real2_mulrr(GEN x, GEN y)
     rp = real_precW(rp);
     mp = int_precW(mp);
   }
-  rp = real_nextW(rp); *rp &= ~((1<<P)-1);
+  rp = real_nextW(rp); *rp &= ~((1UL<<P)-1);
   avma = (pari_sp) r;
   return r;
 }
