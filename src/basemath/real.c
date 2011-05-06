@@ -175,3 +175,44 @@ real2_mulrr(GEN x, GEN y)
   avma = (pari_sp) r;
   return r;
 }
+
+GEN
+real2_rtor(GEN x, long p)
+{
+  long i, lx = lg(x)-2,l = real2_bitprec2len(p);
+  long E = real2_wexpo(x), px = real2_prec(x);
+  long Px = real2_lostprec(x);
+  GEN xp,yp;
+  long P = remsBIL(px+Px-p);
+  long z = l*BITS_IN_LONG-p-P;
+  GEN y = cgetr(l+2);
+  y[1]= evalsigne(signe(x))|evalexpo(E|P);
+  xp = real_MSW(x); yp = real_MSW(y);
+  if(*xp==0) { xp = real_precW(xp); lx--; }
+  if(z>=BITS_IN_LONG) { *yp=0; yp = real_precW(yp); }
+  if(p>px)
+  {
+    for(i=0; i<lx; i++)
+    {
+      *yp = *xp;
+      yp = real_precW(yp);
+      xp = real_precW(xp);
+    }
+    for(  ; i<l; i++)
+    {
+      *yp = 0;
+      yp = real_precW(yp);
+    }
+  }
+  else
+  {
+    for(i=0; i<l; i++)
+    {
+      *yp = *xp;
+      yp = real_precW(yp);
+      xp = real_precW(xp);
+    }
+    yp = real_nextW(yp); *yp &= ~((1UL<<P)-1);
+  }
+  return y;
+}

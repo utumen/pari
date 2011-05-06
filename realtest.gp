@@ -3,6 +3,7 @@ install(real1toreal2,G)
 install(real2_mul2_ip,G)
 install(real2_div2_ip,G)
 install(real2_mulrr,GG)
+install(real2_rtor,GL)
 
 install("mantissa_real","Gf","mantissa")
 install("gexpo","lG")
@@ -34,7 +35,8 @@ test3()=
 test4()=
 {
   for(i=-100,100,
-    print(i,":",real2toreal1(real2_mulrr(real1toreal2(Pi),real1toreal2(Pi*2^i)))/(2^i*Pi^2)-1)
+    my(r=real2toreal1(real2_mulrr(real1toreal2(Pi),real1toreal2(Pi*2^i)))/(2^i*Pi^2)-1);
+    if(r,print(i,":",r));
   );
 }
 
@@ -43,6 +45,29 @@ test5()=
   forstep(p=19,200,19,
     forstep(q=19,200,19,
       my(a=precision(5./8,p),b=precision(13./16,q));
-      print(p,":",q,":",real2toreal1(real2_mulrr(real1toreal2(a),real1toreal2(b)))/(a*b)-1)
+      my(r=real2toreal1(real2_mulrr(real1toreal2(a),real1toreal2(b)))/(a*b)-1);
+      if(r,print(p,":",q,":",r))
   ));
+}
+
+test6()=
+{
+  forstep(p=19,200,19,
+    forstep(q=19,200,19,
+      my(a=precision(5./8,p),b=precision(13./16,q),ab=a*b);
+      my(aa=real2_rtor(real1toreal2(a),p),bb=real2_rtor(real1toreal2(b),q));
+      my(abab=real2_rtor(real1toreal2(ab),min(p,q)));
+      my(r=real2toreal1(real2_mulrr(aa,bb))/real2toreal1(abab)-1);
+      if(r,print(p,":",q,":",r));
+  ));
+}
+
+testall()=
+{
+  print("test 1"); test1();
+  print("test 2"); test2();
+  print("test 3"); test3();
+  print("test 4"); test4();
+  print("test 5"); test5();
+  print("test 6"); test6();
 }
