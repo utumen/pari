@@ -164,7 +164,7 @@ real2_mulrr(GEN x, GEN y)
   r[1]= evalsigne(s)|evalexpo(E|P);
   z = lx*BITS_IN_LONG-p-P;
   rp = real_MSW(r); mp = int_MSW(m);
-  if(z>=BITS_IN_LONG) { *rp=0; rp = real_precW(rp); }
+  if(z>=BITS_IN_LONG) { *rp=0; rp = real_precW(rp); lx--;}
   for(i=0; i<lx; i++)
   {
     *rp = *mp;
