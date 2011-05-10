@@ -45,6 +45,36 @@ floating point number is of the form $x = s 2^e m$, where $s = \pm1$ is the
 sign, $e\in \Z$ is the exponent and $2^{p-1}\leq m < 2^p$ is a mantissa
 given with $p$ bits of accuracy. How is this represented internally?
 
+\noindent The implementation was chosen so as to satisfy the following
+criterions:
+
+\item the accuracy of a \typ{REAL} is measured in terms of bits, not words,
+to avoid the pathologies in the old kernel, where adding or removing a word
+to the mantissa when only 1 bit should have been affected, thereby adding
+spurious wrong bits or removing correct bits. Results must be correct to 1
+\emph{ulp}. We do not guarantee correct rounding.
+
+\item if needed, we may assume that the mantissas of all inputs are followed
+by infinitely many $0$s.
+
+\item it must be possible to change the exponent of a \typ{REAL} in place
+(\kbd{setexpo(x, 10)}); no need to lengthen or shorten the corresponding
+\kbd{GEN}.
+
+\item addition/subtraction should be performed without needing to shift the
+inputs first, e.g. when exponents differ.
+
+\item no requirement that the mantissa be normalized (highest bit set to $1$,
+a useful property for divisions), or even that its highest word be non-zero.
+This means we may need to shift the inputs before performing a division.
+
+\item the new floating point kernel must be roughly as fast as the previous
+one. The encoding should be space-efficient: ideally no more than 2 codewords
+par \typ{REAL}, as in the previous kernel implementation.
+
+\noindent Surprisingly, a solution exists that seems to satisfy all the above
+properties.
+
 \subsec{the second codeword}
 
 \noindent The second codeword of the new \typ{REAL} carries
