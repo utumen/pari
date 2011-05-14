@@ -22,6 +22,7 @@ real2_lostprec(GEN x) { return x[1]&RPRECMASK; }
 
 #ifdef PARI_KERNEL_GMP
 #define real_MSW(x) ((x)+lg((x))-1)
+#define real_LSW(x) ((x)+2)
 static void get_mantissa(GEN x, GEN *xp, long *np)
 { 
   long e = !*real_MSW(x);
@@ -30,6 +31,7 @@ static void get_mantissa(GEN x, GEN *xp, long *np)
 }
 #else
 #define real_MSW(x) ((x)+2)
+#define real_LSW(x) ((x)+lg((x))-1)
 static void get_mantissa(GEN x, GEN *xp, long *np)
 { 
   long e = !*real_MSW(x);
@@ -63,6 +65,14 @@ real2_0padding(long p, long P) { return 2+remsBIL(p-2)+P <= BITS_IN_LONG; }
 /* Allocate stack for a t_REAL having precision of b bits */
 GEN
 real2_cgetr(long p) { return cgetr(2+real2_bitprec2len(p)); }
+
+/* Set least significant P bits of x to 0 */
+void
+real2_clearlostprec(GEN x, long P)
+{
+  GEN xp = real_LSW(x); 
+  *xp &= ~((1UL<<P)-1);
+}
 
 GEN
 real1toreal2(GEN x)
@@ -176,7 +186,7 @@ real2_mulrr(GEN x, GEN y)
     rp = real_precW(rp);
     mp = int_precW(mp);
   }
-  rp = real_nextW(rp); *rp &= ~((1UL<<P)-1);
+  real2_clearlostprec(r, P);
   avma = (pari_sp) r;
   return r;
 }
@@ -217,7 +227,7 @@ real2_rtor(GEN x, long p)
       yp = real_precW(yp);
       xp = real_precW(xp);
     }
-    yp = real_nextW(yp); *yp &= ~((1UL<<P)-1);
+    real2_clearlostprec(y, P);
   }
   return y;
 }
