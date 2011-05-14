@@ -4,7 +4,7 @@
 #define RPRECnumBITS  (TWOPOTBITS_IN_LONG)
 #define RPRECMASK ((1UL<<RPRECnumBITS)-1)
 
-/* Return the mantissa length for a precision of p bits. */
+/* Return the mantissa length for a precision of b bits. */
 long
 real2_bitprec2len(long b) { return divsBIL(b-2)+2; }
 
@@ -15,6 +15,10 @@ real2_0prec(GEN x) { return (x[1] & EXPOBITS)-HIGHEXPOBIT; }
 /* Return the word exponent of x */
 long
 real2_wexpo(GEN x) { return (x[1] & (EXPOBITS&~RPRECMASK))-HIGHEXPOBIT; }
+
+/* Allocate stack for a t_REAL having precision of b bits */
+GEN
+real2_cgetr(long b) { return cgetr(2+real2_bitprec2len(b)); }
 
 /* Return the number of least-significant mantissa bits to ignore */
 long
@@ -62,11 +66,9 @@ real1toreal2(GEN x)
   long lx = lg(x);
   long s = signe(x);
   long e = expo(x);
-  long b = bit_accuracy(lx);
-  long l = real2_bitprec2len(b);
   long P = ((e+1) & RPRECMASK);
   long E = (e & ~RPRECMASK) + (P? 0: RPRECMASK+1);
-  GEN  y = cgetr(l+2);
+  GEN  y = real2_cgetr(bit_accuracy(lx));
   y[1]= evalsigne(s)|evalexpo(E|P);
   if (P)
   {
@@ -75,9 +77,9 @@ real1toreal2(GEN x)
   }
   else
   {
-    long i;
+    long i, l = lg(y)-3;
     y[2]=0;
-    for(i=0;i<l-1;i++)
+    for(i=0;i<l;i++)
       y[i+3]=x[i+2];
   }
   return y;
@@ -155,7 +157,7 @@ real2_mulrr(GEN x, GEN y)
   if (p > py) { swap(x,y); lswap(p, py); }
   lx = lg(x)-2; ly = lg(y)-2; 
   get_mantissa(x,&xp,&nx); get_mantissa(y,&yp,&ny);
-  r  = cgetr(lx+2);
+  r  = real2_cgetr(p);
   m  = muliispec(xp,yp,nx,ny);
   m  = addii(m,int2n(expi(m)-p));
   Pt = 1 + expi(m)-p; P  = remsBIL(Pt); Ph = Pt-P;
@@ -179,13 +181,13 @@ real2_mulrr(GEN x, GEN y)
 GEN
 real2_rtor(GEN x, long p)
 {
-  long i, lx = lg(x)-2,l = real2_bitprec2len(p);
+  long i, lx = lg(x)-2;
   long E = real2_wexpo(x), px = real2_prec(x);
   long Px = real2_lostprec(x);
   GEN xp,yp;
   long P = remsBIL(px+Px-p);
-  long z = l*BITS_IN_LONG-p-P;
-  GEN y = cgetr(l+2);
+  GEN y = real2_cgetr(p);
+  long l = lg(y)-2, z = l*BITS_IN_LONG-p-P;
   y[1]= evalsigne(signe(x))|evalexpo(E|P);
   xp = real_MSW(x); yp = real_MSW(y);
   if(*xp==0) { xp = real_precW(xp); lx--; }
