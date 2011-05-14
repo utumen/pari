@@ -231,3 +231,34 @@ real2_rtor(GEN x, long p)
   }
   return y;
 }
+
+int
+real2_cmprr(GEN x, GEN y)
+{
+  const long sx = signe(x), sy = signe(y);
+  long ex,ey,lx,ly,lz,i;
+  GEN xp, yp;
+
+  if (sx<sy) return -1;
+  if (sx>sy) return 1;
+  if (!sx) return 0;
+
+  ex=real2_expo(x); ey=real2_expo(y);
+  if (ex>ey) return sx;
+  if (ex<ey) return -sx;
+
+  lx=lg(x); ly=lg(y);
+  xp = real_MSW(x); yp = real_MSW(y);
+  if (*xp==0) { xp = real_precW(xp); lx--; }
+  if (*yp==0) { yp = real_precW(yp); ly--; }
+  lz = minss(lx,ly);
+  for(i=2; i<lz && *xp==*yp; i++) { xp = real_precW(xp); yp = real_precW(yp); }
+  if (i<lz) return (ulong)*xp > (ulong)*yp ? sx : -sx;
+  if (lx>=ly)
+  {
+    while (i<lx && !*xp) { xp = real_precW(xp); i++; }
+    return (i==lx) ? 0 : sx;
+  }
+  while (i<ly && !*yp) { yp = real_precW(yp); i++; }
+  return (i==ly) ? 0 : -sx;
+}
