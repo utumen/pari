@@ -4,9 +4,9 @@
 #define RPRECnumBITS  (TWOPOTBITS_IN_LONG)
 #define RPRECMASK ((1UL<<RPRECnumBITS)-1)
 
-/* Return the mantissa length for a precision of b bits. */
+/* Return the mantissa length for a precision of p bits. */
 long
-real2_bitprec2len(long b) { return divsBIL(b-2)+2; }
+real2_bitprec2len(long p) { return divsBIL(p-2)+2; }
 
 /* Return the precision of x, assuming signe(x)==0 */
 long
@@ -15,10 +15,6 @@ real2_0prec(GEN x) { return (x[1] & EXPOBITS)-HIGHEXPOBIT; }
 /* Return the word exponent of x */
 long
 real2_wexpo(GEN x) { return (x[1] & (EXPOBITS&~RPRECMASK))-HIGHEXPOBIT; }
-
-/* Allocate stack for a t_REAL having precision of b bits */
-GEN
-real2_cgetr(long b) { return cgetr(2+real2_bitprec2len(b)); }
 
 /* Return the number of least-significant mantissa bits to ignore */
 long
@@ -59,6 +55,14 @@ real2_expo(GEN x) { return signe(x)?real2_wexpo(x) + BITS_IN_LONG -1 - real2_clz
 /* Return the bit precision of x */
 long
 real2_prec(GEN x) { return signe(x)?bit_accuracy(lg(x))- real2_clz(x) - real2_lostprec(x):0; }
+
+/* Return 1 if the mantissa must start by a 0 */
+int
+real2_0padding(long p, long P) { return 2+remsBIL(p-2)+P <= BITS_IN_LONG; }
+
+/* Allocate stack for a t_REAL having precision of b bits */
+GEN
+real2_cgetr(long p) { return cgetr(2+real2_bitprec2len(p)); }
 
 GEN
 real1toreal2(GEN x)
@@ -150,7 +154,7 @@ real2_mulrr(GEN x, GEN y)
 {
   long p=real2_prec(x), py=real2_prec(y);
   GEN r, rp, m, mp;
-  long lx, ly, s, i, z;
+  long lx, ly, s, i;
   long Pt, P, Ph, E;
   GEN xp, yp;
   long nx,ny;
@@ -159,14 +163,13 @@ real2_mulrr(GEN x, GEN y)
   get_mantissa(x,&xp,&nx); get_mantissa(y,&yp,&ny);
   r  = real2_cgetr(p);
   m  = muliispec(xp,yp,nx,ny);
-  m  = addii(m,int2n(expi(m)-p));
+  m  = addii(m,int2n(expi(m)-p)); /* Round to nearest */
   Pt = 1 + expi(m)-p; P  = remsBIL(Pt); Ph = Pt-P;
   E = real2_wexpo(x) + real2_wexpo(y) + BITS_IN_LONG - ly*BITS_IN_LONG + Ph;
   s = signe(x); if (signe(y) < 0) s = -s;
   r[1]= evalsigne(s)|evalexpo(E|P);
-  z = lx*BITS_IN_LONG-p-P;
   rp = real_MSW(r); mp = int_MSW(m);
-  if(z>=BITS_IN_LONG) { *rp=0; rp = real_precW(rp); lx--;}
+  if (real2_0padding(p,P)) { *rp=0; rp = real_precW(rp); lx--;}
   for(i=0; i<lx; i++)
   {
     *rp = *mp;
@@ -187,12 +190,12 @@ real2_rtor(GEN x, long p)
   GEN xp,yp;
   long P = remsBIL(px+Px-p);
   GEN y = real2_cgetr(p);
-  long l = lg(y)-2, z = l*BITS_IN_LONG-p-P;
+  long l = lg(y)-2;
   y[1]= evalsigne(signe(x))|evalexpo(E|P);
   xp = real_MSW(x); yp = real_MSW(y);
-  if(*xp==0) { xp = real_precW(xp); lx--; }
-  if(z>=BITS_IN_LONG) { *yp=0; yp = real_precW(yp); }
-  if(p>px)
+  if (*xp==0) { xp = real_precW(xp); lx--; }
+  if (real2_0padding(p,P)) { *yp=0; yp = real_precW(yp); }
+  if (p>px)
   {
     for(i=0; i<lx; i++)
     {
