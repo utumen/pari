@@ -94,7 +94,7 @@ This is a multiple of $N$.
 \item the number $0 \leq z \leq 2\*N-2$  of initial zero bits of the mantissa
 (function \tet{real2_clz}). The surprising upper bound (instead of $z\leq N-1$)
 implies that the leading word of the mantissa may be $0$. This is chosen so
-that the mantissa length depends only on the requested precision $p$, so that 
+that the mantissa length depends only on the requested precision $p$, so that
 multiplication by powers of $2$ can be implemented in place.
 
 \noindent The following quantities can be derived from the above:
@@ -119,7 +119,7 @@ of a positive integer $M$, using the same convention used by \typ{INT}.
 The (unnormalized) integer $M$ starts by a number $z$ of zero bits, a number
 $p$ of significant bits starting by $1$, and ends by $P$ zero bits. The most
 significant word of $M$ can be zero, in which case the second most significant
-word of $M$ cannot be zero.  
+word of $M$ cannot be zero. 
 
 As shown in the diagram below,
 

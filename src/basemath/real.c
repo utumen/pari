@@ -24,7 +24,7 @@ real2_lostprec(GEN x) { return x[1]&RPRECMASK; }
 #define real_MSW(x) ((x)+lg((x))-1)
 #define real_LSW(x) ((x)+2)
 static void get_mantissa(GEN x, GEN *xp, long *np)
-{ 
+{
   long e = !*real_MSW(x);
   *xp=x+2;
   *np=lg(x)-2-e;
@@ -33,7 +33,7 @@ static void get_mantissa(GEN x, GEN *xp, long *np)
 #define real_MSW(x) ((x)+2)
 #define real_LSW(x) ((x)+lg((x))-1)
 static void get_mantissa(GEN x, GEN *xp, long *np)
-{ 
+{
   long e = !*real_MSW(x);
   *xp=x+2+e;
   *np=lg(x)-2-e;
@@ -45,8 +45,8 @@ static void get_mantissa(GEN x, GEN *xp, long *np)
 /* Return the number of leading zero bits of the mantissa of x */
 long
 real2_clz(GEN x)
-{ 
-  long *m = real_MSW(x); 
+{
+  long *m = real_MSW(x);
   return *m ? bfffo(*m) : BITS_IN_LONG + bfffo(*real_precW(m));
 }
 
@@ -70,7 +70,7 @@ real2_cgetr(long p) { return cgetr(2+real2_bitprec2len(p)); }
 void
 real2_clearlostprec(GEN x, long P)
 {
-  GEN xp = real_LSW(x); 
+  GEN xp = real_LSW(x);
   *xp &= ~((1UL<<P)-1);
 }
 
@@ -169,7 +169,7 @@ real2_mulrr(GEN x, GEN y)
   GEN xp, yp;
   long nx,ny;
   if (p > py) { swap(x,y); lswap(p, py); }
-  lx = lg(x)-2; ly = lg(y)-2; 
+  lx = lg(x)-2; ly = lg(y)-2;
   get_mantissa(x,&xp,&nx); get_mantissa(y,&yp,&ny);
   r  = real2_cgetr(p);
   m  = muliispec(xp,yp,nx,ny);
