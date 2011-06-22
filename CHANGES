@@ -1,0 +1,15 @@
+# $Id$
+Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
+[last column crossreferences current development release 2.6.0]
+
+Done for version 2.5.1 (released ??/??/20??):
+
+  Fixed
+    1- Euclidean chains were confused by t_POLs with t_INTMOD coeffs     [F1]
+       [ because a 0 polynomial could have lg() == 3 ]
+
+  Changed
+
+  Added
+
+  Removed
