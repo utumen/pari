@@ -1200,7 +1200,7 @@ trunc_safe(GEN x) { long e; return gcvtoi(x,&e); }
 INLINE long
 ndec2nlong(long x) { return 1 + (long)((x)*(LOG2_10/BITS_IN_LONG)); }
 INLINE long
-ndec2prec(long x) { return 2 + ndec2nlong(x); }
+ndec2prec(long x) { return 1 + (long)((x)*(LOG2_10)); }
 /* Fast implementation of ceil(x / (8*sizeof(long))); typecast to (ulong)
  * to avoid overflow. Faster than 1 + ((x-1)>>TWOPOTBITS_IN_LONG)) :
  *   addl, shrl instead of subl, sarl, addl */
@@ -1211,7 +1211,7 @@ nbits2nlong(long x) {
 /* Fast implementation of 2 + nbits2nlong(x) */
 INLINE long
 nbits2prec(long x) {
-  return (long)(((ulong)x+3*BITS_IN_LONG-1) >> TWOPOTBITS_IN_LONG);
+  return x;
 }
 INLINE long
 nbits2lg(long x) {
@@ -1229,9 +1229,9 @@ bit_accuracy_mul(long x, double y) { return (x-2) * (BITS_IN_LONG*y); }
 INLINE double
 prec2nbits_mul(long x, double y) { return (x-2) * (BITS_IN_LONG*y); }
 INLINE long
-bit_prec(GEN x) { return bit_accuracy(realprec(x)); }
+bit_prec(GEN x) { return realprec(x); }
 INLINE long
-prec2nbits(long x) { return bit_accuracy(x); }
+prec2nbits(long x) { return x; }
 INLINE long
 prec2ndec(long x) { return (long)prec2nbits_mul(x, LOG10_2); }
 INLINE long

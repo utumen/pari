@@ -501,12 +501,7 @@ pari_init_defaults(void)
   long i;
   initout(1);
 
-#ifdef LONG_IS_64BIT
-  precreal = 4;
-#else
-  precreal = 5;
-#endif
-
+  precreal = 128;
   precdl = 16;
   compatible = NONE;
   DEBUGFILES = DEBUGLEVEL = DEBUGMEM = 0;

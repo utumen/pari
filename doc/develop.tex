@@ -37,6 +37,107 @@ Hopefully, this will eventually document everything that we buried in
 \kbd{paripriv.h} or even more private header files like \kbd{anal.h}.
 Possibly, even implementation choices ! Way to go.
 
+\section{New \typ{REAL} format}
+
+Let $x$ be a \typ{REAL} which is not $0$.
+We denote by $N$ the number \kbd{BITS\_IN\_LONG}. Mathematically, this
+floating point number is of the form $x = s 2^e m$, where $s = \pm1$ is the
+sign, $e\in \Z$ is the exponent and $2^{p-1}\leq m < 2^p$ is a mantissa
+given with $p$ bits of accuracy. How is this represented internally?
+
+\noindent The implementation was chosen so as to satisfy the following
+criterions:
+
+\item the accuracy of a \typ{REAL} is measured in terms of bits, not words,
+to avoid the pathologies in the old kernel, where adding or removing a word
+to the mantissa when only 1 bit should have been affected, thereby adding
+spurious wrong bits or removing correct bits. Results must be correct to 1
+\emph{ulp}. We do not guarantee correct rounding.
+
+\item if needed, we may assume that the mantissas of all inputs are followed
+by infinitely many $0$s.
+
+\item it must be possible to change the exponent of a \typ{REAL} in place
+(\kbd{setexpo(x, 10)}); no need to lengthen or shorten the corresponding
+\kbd{GEN}.
+
+\item addition/subtraction should be performed without needing to shift the
+inputs first, e.g. when exponents differ.
+
+\item no requirement that the mantissa be normalized (highest bit set to $1$,
+a useful property for divisions), or even that its highest word be non-zero.
+This means we may need to shift the inputs before performing a division.
+
+\item the new floating point kernel must be roughly as fast as the previous
+one. The encoding should be space-efficient: ideally no more than 2 codewords
+par \typ{REAL}, as in the previous kernel implementation.
+
+\noindent Surprisingly, a solution exists that seems to satisfy all the above
+properties.
+
+\subsec{the second codeword}
+
+\noindent The second codeword of the new \typ{REAL} carries
+
+\item the sign $s=\pm 1$ (function \tet{signe}).
+
+\item the (biased) rough exponent $E$ (function \tet{real2_wexpo}).
+This is a multiple of $N$.
+
+\item the number of spurious mantissa bits $0\leq P < N$
+(function \tet{real2_lostprec}).
+
+\noindent Futhermore, we also have implicitly at our disposal
+
+\item the mantissa length $l=\kbd{lg}(x)-2$.
+
+\item the number $0 \leq z \leq 2\*N-2$  of initial zero bits of the mantissa
+(function \tet{real2_clz}). The surprising upper bound (instead of $z\leq N-1$)
+implies that the leading word of the mantissa may be $0$. This is chosen so
+that the mantissa length depends only on the requested precision $p$, so that
+multiplication by powers of $2$ can be implemented in place.
+
+\noindent The following quantities can be derived from the above:
+
+\item The mantissa bit length $B=l\*N$ (function \tet{bit_accuracy}).
+
+\item The precision $p$ in bits (function \tet{real2_prec}).
+
+\item The exponent $e$ (function \tet{real2_expo}).
+
+\noindent The mantissa length $l$ is derived from the precision $p$ using the
+formula $l=(p+2\*N-2)\backslash N$ (function \tet{real2_bitprec2len}). The
+reason why we store a rough exponent instead of a true exponent is that this
+allows adding floating point numbers of different exponents without shifting
+the mantissas.
+
+\subsec{The mantissa}
+
+The mantissa is an array of $l$ words, which is interpreted as the (unnormalized) mantissa
+of a positive integer $M$, using the same convention used by \typ{INT}.
+
+The (unnormalized) integer $M$ starts by a number $z$ of zero bits, a number
+$p$ of significant bits starting by $1$, and ends by $P$ zero bits. The most
+significant word of $M$ can be zero, in which case the second most significant
+word of $M$ cannot be zero.
+
+As shown in the diagram below,
+
+$$M=\underbrace{\overbrace{0\dots 0}^{z}\overbrace{1?\dots?}^{p}\overbrace{0\dots 0}^P}_B$$
+
+We have the equality $ z + p + P = B $, or equivalently $p = B - P - z$.
+
+\subsec{The numbers represented}
+
+The actual rational number exactly represented by $x$ is
+$X=s\*M\*2^{E+N-B}$.  Note that the quantity $E+N-B$ is a multiple of $N$.
+
+The exponent of $X$ is $e = E+N-B+p+P-1$ or equivalently $e = E+N-1-z$.
+
+We may represent any real number $\alpha$ such that $|X - \alpha| \leq
+2^{E+N-B+P-1}$ by $X$. This inequality implies that $|X - \alpha| \leq
+2^{-p}|X|$.
+
 \section{The type \typ{CLOSURE}}\kbdsidx{t_CLOSURE}\sidx{closure}
 This type holds closures and functions in compiled form, so is deeply
 linked to the internals of the GP compiler and evaluator.

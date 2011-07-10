@@ -35,9 +35,9 @@ typedef unsigned long pari_ulong;
 #endif
 #define ULONG_MAX (~0x0UL)
 
-#define DEFAULTPREC    (2 + (long)(8/sizeof(long)))
-#define MEDDEFAULTPREC (2 + (long)(16/sizeof(long)))
-#define BIGDEFAULTPREC (2 + (long)(24/sizeof(long)))
+#define DEFAULTPREC    (64)
+#define MEDDEFAULTPREC (128)
+#define BIGDEFAULTPREC (192)
 #define HIGHBIT (1UL << (BITS_IN_LONG-1))
 #define BITS_IN_HALFULONG (BITS_IN_LONG>>1)
 
@@ -116,11 +116,9 @@ typedef unsigned long pari_ulong;
 #define setlgefint(x,s) (((ulong*)(x))[1]=\
                           (((ulong*)(x))[1]&(~LGBITS)) | (ulong)evallgefint(s))
 
-#define realprec(x)   ((long)(((ulong*)(x))[0] & LGBITS))
 #define setprec(x,s)  (((ulong*)(x))[0]=\
                       (((ulong*)(x))[0]&(~LGBITS)) | evallg(s))
 
-#define expo(x)       ((long) ((((ulong*)(x))[1] & EXPOBITS) - HIGHEXPOBIT))
 #define setexpo(x,s)  (((ulong*)(x))[1]=\
                        (((ulong*)(x))[1]&(~EXPOBITS)) | (ulong)evalexpo(s))
 

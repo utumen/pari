@@ -29,25 +29,6 @@ invmod2BIL(ulong b)
   x = x*(2-b*x); return x*(2-b*x);
 }
 
-void
-affrr(GEN x, GEN y)
-{
-  long lx,ly,i;
-
-  y[1] = x[1]; if (!signe(x)) return;
-
-  lx=lg(x); ly=lg(y);
-  if (lx <= ly)
-  {
-    for (i=2; i<lx; i++) y[i]=x[i];
-    for (   ; i<ly; i++) y[i]=0;
-    return;
-  }
-  for (i=2; i<ly; i++) y[i]=x[i];
-  /* lx > ly: round properly */
-  if (x[ly] & HIGHBIT) roundr_up_ip(y, ly);
-}
-
 GEN
 trunc2nr(GEN x, long n)
 {
@@ -133,24 +114,6 @@ sqru(ulong x)
   p1 = mulll(x,x); return uutoi(hiremainder, p1);
 }
 
-/* assume x > 1, y != 0. Return u * y with sign s */
-static GEN
-mulur_2(ulong x, GEN y, long s)
-{
-  long m, sh, i, lx = lg(y), e = expo(y);
-  GEN z = cgetr(lx);
-  ulong garde;
-  LOCAL_HIREMAINDER;
-
-  y--; garde = mulll(x,y[lx]);
-  for (i=lx-1; i>=3; i--) z[i]=addmul(x,y[i]);
-  z[2]=hiremainder; /* != 0 since y normalized and |x| > 1 */
-
-  sh = bfffo(hiremainder); m = BITS_IN_LONG-sh;
-  if (sh) shift_left(z,z, 2,lx-1, garde,sh);
-  z[1] = evalsigne(s) | evalexpo(m+e); return z;
-}
-
 INLINE GEN
 mul0r(GEN x)
 {
@@ -163,38 +126,6 @@ INLINE GEN
 div0r(GEN x) {
   long l = lg(x), e = expo(x);
   return real_0_bit(-bit_accuracy(l) - e);
-}
-
-GEN
-mulsr(long x, GEN y)
-{
-  long s;
-
-  if (!x) return mul0r(y);
-  s = signe(y);
-  if (!s)
-  {
-    if (x < 0) x = -x;
-    return real_0_bit( expo(y) + expu(x) );
-  }
-  if (x==1)  return rcopy(y);
-  if (x==-1) return negr(y);
-  if (x < 0)
-    return mulur_2((ulong)-x, y, -s);
-  else
-    return mulur_2((ulong)x, y, s);
-}
-
-GEN
-mulur(ulong x, GEN y)
-{
-  long s;
-
-  if (!x) return mul0r(y);
-  s = signe(y);
-  if (!s) return real_0_bit( expo(y) + expu(x) );
-  if (x==1) return rcopy(y);
-  return mulur_2(x, y, s);
 }
 
 #ifdef KARAMULR_VARIANT
@@ -337,52 +268,6 @@ mulrrz_i(GEN z, GEN x, GEN y, long lz, long flag, long sz)
   z[1] = evalsigne(sz) | evalexpo(ez);
 }
 
-GEN
-mulrr(GEN x, GEN y)
-{
-  long flag, ly, lz, sx = signe(x), sy = signe(y);
-  GEN z;
-
-  if (!sx || !sy) return real_0_bit(expo(x) + expo(y));
-  if (sy < 0) sx = -sx;
-  lz = lg(x);
-  ly = lg(y);
-  if (lz > ly) { lz = ly; swap(x, y); flag = 1; } else flag = (lz != ly);
-  z = cgetr(lz);
-  mulrrz_i(z, x,y, lz,flag, sx);
-  return z;
-}
-
-GEN
-sqrr(GEN x)
-{
-  long lz, sx = signe(x);
-  GEN z;
-
-  if (!sx) return real_0_bit(2*expo(x));
-  lz = lg(x); z = cgetr(lz);
-  mulrrz_i(z, x,x, lz,0, 1);
-  return z;
-}
-
-GEN
-mulir(GEN x, GEN y)
-{
-  long sx = signe(x), sy, lz;
-  GEN z;
-
-  if (!sx) return mul0r(y);
-  if (lgefint(x) == 3) {
-    z = mulur((ulong)x[2], y); if (sx < 0) togglesign(z); return z;
-  }
-  sy = signe(y);
-  if (!sy) return real_0_bit(expi(x) + expo(y));
-  if (sy < 0) sx = -sx;
-  lz = lg(y); z = cgetr(lz);
-  mulrrz_i(z, itor(x,lz),y, lz,0, sx);
-  avma = (pari_sp)z; return z;
-}
-
 /* x + y*z, generic. If lgefint(z) <= 3, caller should use faster variants  */
 static GEN
 addmulii_gen(GEN x, GEN y, GEN z, long lz)
@@ -491,18 +376,13 @@ GEN
 divir(GEN x, GEN y)
 {
   GEN z;
-  long ly = lg(y), lx = lgefint(x);
+  long p = realprec(y);
   pari_sp av;
 
-  if (ly == 2) pari_err(gdiver);
-  if (lx == 2) return div0r(y);
-  if (lx == 3) {
-    z = divur(x[2], y);
-    if (signe(x) < 0) togglesign(z);
-    return z;
-  }
-  z = cgetr(ly); av = avma;
-  affrr(divrr(itor(x, ly+1), y), z);
+  if (!signe(y)) pari_err(gdiver);
+  if (!signe(x)) return div0r(y);
+  z = cgetr(p); av = avma;
+  affrr(divrr(itor(x, p+BITS_IN_LONG), y), z);
   avma = av; return z;
 }
 
@@ -633,44 +513,6 @@ divrs(GEN x, long y)
   garde=divll(0,y); sh=bfffo(z[2]);
   if (sh) shift_left(z,z, 2,lx-1, garde,sh);
   z[1] = evalsigne(s) | evalexpo(expo(x)-sh);
-  if ((garde << sh) & HIGHBIT) roundr_up_ip(z, lx);
-  return z;
-}
-
-GEN
-divru(GEN x, ulong y)
-{
-  long i, lx, garde, sh, e, s = signe(x);
-  GEN z;
-  LOCAL_HIREMAINDER;
-
-  if (!y) pari_err(gdiver);
-  if (!s) return real_0_bit(expo(x) - expu(y));
-  if (y==1) return rcopy(x);
-  if (y==2) return shiftr(x, -1);
-
-  e = expo(x);
-  lx = lg(x);
-  z = cgetr(lx);
-  if (y <= (ulong)x[2])
-  {
-    hiremainder = 0;
-    for (i=2; i<lx; i++) z[i] = divll(x[i],y);
-    /* we may have hiremainder != 0 ==> garde */
-    garde = divll(0,y);
-  }
-  else
-  {
-    long l = lx-1;
-    hiremainder = x[2];
-    for (i=2; i<l; i++) z[i] = divll(x[i+1],y);
-    z[i] = divll(0,y);
-    garde = hiremainder;
-    e -= BITS_IN_LONG;
-  }
-  sh=bfffo(z[2]); /* z[2] != 0 */
-  if (sh) shift_left(z,z, 2,lx-1, garde,sh);
-  z[1] = evalsigne(s) | evalexpo(e-sh);
   if ((garde << sh) & HIGHBIT) roundr_up_ip(z, lx);
   return z;
 }

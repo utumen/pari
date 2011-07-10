@@ -74,32 +74,6 @@ equalrr(GEN x, GEN y)
   return 1;
 }
 
-int
-cmprr(GEN x, GEN y)
-{
-  const long sx = signe(x), sy = signe(y);
-  long ex,ey,lx,ly,lz,i;
-
-  if (sx<sy) return -1;
-  if (sx>sy) return 1;
-  if (!sx) return 0;
-
-  ex=expo(x); ey=expo(y);
-  if (ex>ey) return sx;
-  if (ex<ey) return -sx;
-
-  lx=lg(x); ly=lg(y); lz = (lx<ly)?lx:ly;
-  i=2; while (i<lz && x[i]==y[i]) i++;
-  if (i<lz) return ((ulong)x[i] > (ulong)y[i]) ? sx : -sx;
-  if (lx>=ly)
-  {
-    while (i<lx && !x[i]) i++;
-    return (i==lx) ? 0 : sx;
-  }
-  while (i<ly && !y[i]) i++;
-  return (i==ly) ? 0 : -sx;
-}
-
 /* x and y are integers. Return 1 if |x| == |y|, 0 otherwise */
 int
 absi_equal(GEN x, GEN y)

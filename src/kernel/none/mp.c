@@ -269,44 +269,6 @@ roundr_up_ip(GEN x, long l)
   }
 }
 
-void
-affir(GEN x, GEN y)
-{
-  const long s = signe(x), ly = lg(y);
-  long lx, sh, i;
-
-  if (!s)
-  {
-    y[1] = evalexpo(-bit_accuracy(ly));
-    return;
-  }
-
-  lx = lgefint(x); sh = bfffo(x[2]);
-  y[1] = evalsigne(s) | evalexpo(bit_accuracy(lx)-sh-1);
-  if (sh) {
-    if (lx <= ly)
-    {
-      for (i=lx; i<ly; i++) y[i]=0;
-      shift_left(y,x,2,lx-1, 0,sh);
-      return;
-    }
-    shift_left(y,x,2,ly-1, x[ly],sh);
-    /* lx > ly: round properly */
-    if ((x[ly]<<sh) & HIGHBIT) roundr_up_ip(y, ly);
-  }
-  else {
-    if (lx <= ly)
-    {
-      for (i=2; i<lx; i++) y[i]=x[i];
-      for (   ; i<ly; i++) y[i]=0;
-      return;
-    }
-    for (i=2; i<ly; i++) y[i]=x[i];
-    /* lx > ly: round properly */
-    if (x[ly] & HIGHBIT) roundr_up_ip(y, ly);
-  }
-}
-
 INLINE GEN
 shiftispec(GEN x, long nx, long n)
 {
@@ -349,36 +311,6 @@ shiftispec(GEN x, long nx, long n)
   }
   y[1] = evalsigne(1)|evallgefint(ny + 2);
   y[0] = evaltyp(t_INT)|evallg(ny + 2); return y;
-}
-
-GEN
-mantissa2nr(GEN x, long n)
-{ /*This is a kludge since x is not an integer*/
-  long s = signe(x);
-  GEN y;
-
-  if(s == 0) return gen_0;
-  y = shiftispec(x + 2, lg(x) - 2, n);
-  if (signe(y)) setsigne(y, s);
-  return y;
-}
-
-GEN
-truncr(GEN x)
-{
-  long d,e,i,s,m;
-  GEN y;
-
-  if ((s=signe(x)) == 0 || (e=expo(x)) < 0) return gen_0;
-  d = nbits2prec(e+1); m = remsBIL(e);
-  if (d > lg(x)) pari_err(precer, "truncr (precision loss in truncation)");
-
-  y=cgeti(d); y[1] = evalsigne(s) | evallgefint(d);
-  if (++m == BITS_IN_LONG)
-    for (i=2; i<d; i++) y[i]=x[i];
-  else
-    shift_right(y,x, 2,d,0, BITS_IN_LONG - m);
-  return y;
 }
 
 /* integral part */
@@ -573,138 +505,6 @@ divis(GEN y, long x)
   z = cgeti(ly); z[1] = evallgefint(ly) | evalsigne(s);
   for (i=2; i<ly; i++) z[i]=divll(y[i],x);
   return z;
-}
-
-GEN
-divrr(GEN x, GEN y)
-{
-  long sx=signe(x), sy=signe(y), lx,ly,lr,e,i,j;
-  ulong y0,y1;
-  GEN r, r1;
-
-  if (!sy) pari_err(gdiver);
-  e = expo(x) - expo(y);
-  if (!sx) return real_0_bit(e);
-  if (sy<0) sx = -sx;
-
-  lx=lg(x); ly=lg(y);
-  if (ly==3)
-  {
-    ulong k = x[2], l = (lx>3)? x[3]: 0;
-    LOCAL_HIREMAINDER;
-    if (k < (ulong)y[2]) e--;
-    else
-    {
-      l >>= 1; if (k&1) l |= HIGHBIT;
-      k >>= 1;
-    }
-    r = cgetr(3); r[1] = evalsigne(sx) | evalexpo(e);
-    hiremainder=k; r[2]=divll(l,y[2]); return r;
-  }
-
-  lr = minss(lx,ly); r = new_chunk(lr);
-  r1 = r-1;
-  r1[1] = 0; for (i=2; i<lr; i++) r1[i]=x[i];
-  r1[lr] = (lx>ly)? x[lr]: 0;
-  y0 = y[2]; y1 = y[3];
-  for (i=0; i<lr-1; i++)
-  { /* r1 = r + (i-1), OK up to r1[2] (accesses at most r[lr]) */
-    ulong k, qp;
-    LOCAL_HIREMAINDER;
-    LOCAL_OVERFLOW;
-
-    if ((ulong)r1[1] == y0)
-    {
-      qp = ULONG_MAX; k = addll(y0,r1[2]);
-    }
-    else
-    {
-      if ((ulong)r1[1] > y0) /* can't happen if i=0 */
-      {
-        GEN y1 = y+1;
-        j = lr-i; r1[j] = subll(r1[j],y1[j]);
-        for (j--; j>0; j--) r1[j] = subllx(r1[j],y1[j]);
-        j=i; do r[--j]++; while (j && !r[j]);
-      }
-      hiremainder = r1[1]; overflow = 0;
-      qp = divll(r1[2],y0); k = hiremainder;
-    }
-    j = lr-i+1;
-    if (!overflow)
-    {
-      long k3, k4;
-      k3 = mulll(qp,y1);
-      if (j == 3) /* i = lr - 2 maximal, r1[3] undefined -> 0 */
-        k4 = subll(hiremainder,k);
-      else
-      {
-        k3 = subll(k3, r1[3]);
-        k4 = subllx(hiremainder,k);
-      }
-      while (!overflow && k4) { qp--; k3 = subll(k3,y1); k4 = subllx(k4,y0); }
-    }
-    if (j<ly) (void)mulll(qp,y[j]); else { hiremainder = 0 ; j = ly; }
-    for (j--; j>1; j--)
-    {
-      r1[j] = subll(r1[j], addmul(qp,y[j]));
-      hiremainder += overflow;
-    }
-    if ((ulong)r1[1] != hiremainder)
-    {
-      if ((ulong)r1[1] < hiremainder)
-      {
-        qp--;
-        j = lr-i-(lr-i>=ly); r1[j] = addll(r1[j], y[j]);
-        for (j--; j>1; j--) r1[j] = addllx(r1[j], y[j]);
-      }
-      else
-      {
-        r1[1] -= hiremainder;
-        while (r1[1])
-        {
-          qp++; if (!qp) { j=i; do r[--j]++; while (j && !r[j]); }
-          j = lr-i-(lr-i>=ly); r1[j] = subll(r1[j],y[j]);
-          for (j--; j>1; j--) r1[j] = subllx(r1[j],y[j]);
-          r1[1] -= overflow;
-        }
-      }
-    }
-    *++r1 = qp;
-  }
-  /* i = lr-1 */
-  /* round correctly */
-  if ((ulong)r1[1] > (y0>>1))
-  {
-    j=i; do r[--j]++; while (j && !r[j]);
-  }
-  r1 = r-1; for (j=i; j>=2; j--) r[j]=r1[j];
-  if (r[0] == 0) e--;
-  else if (r[0] == 1) { shift_right(r,r, 2,lr, 1,1); }
-  else { /* possible only when rounding up to 0x2 0x0 ... */
-    r[2] = (long)HIGHBIT; e++;
-  }
-  r[0] = evaltyp(t_REAL)|evallg(lr);
-  r[1] = evalsigne(sx) | evalexpo(e);
-  return r;
-}
-
-GEN
-divri(GEN x, GEN y)
-{
-  long lx, s = signe(y);
-  pari_sp av;
-  GEN z;
-
-  if (!s) pari_err(gdiver);
-  if (!signe(x)) return real_0_bit(expo(x) - expi(y));
-  if (!is_bigint(y)) {
-    GEN z = divru(x, y[2]);
-    if (s < 0) togglesign(z);
-    return z;
-  }
-  lx = lg(x); z = cgetr(lx); av = avma;
-  affrr(divrr(x, itor(y, lx+1)), z);
-  avma = av; return z;
 }
 
 /* Integer division x / y: such that sign(r) = sign(x)
@@ -1801,11 +1601,6 @@ p_sqrtu2(ulong *N, ulong *ps, ulong *pr)
 }
 
 static void
-xmpn_zero(GEN x, long n)
-{
-  while (--n >= 0) x[n]=0;
-}
-static void
 xmpn_copy(GEN z, GEN x, long n)
 {
   long k = n;
@@ -1962,105 +1757,6 @@ sqrtremi(GEN N, GEN *r)
   if (!r) { avma = (pari_sp)S; return gerepileuptoint(av, S); }
   gerepileall(av, 2, &S, &R); *r = R; return S;
 }
-
-/* compute sqrt(|a|), assuming a != 0 */
-
-#if 1
-GEN
-sqrtr_abs(GEN x)
-{
-  long l = lg(x) - 2, e = expo(x), er = e>>1;
-  GEN b, c, res = cgetr(2 + l);
-  res[1] = evalsigne(1) | evalexpo(er);
-  if (e&1) {
-    b = new_chunk(l << 1);
-    xmpn_copy(b, x+2, l);
-    xmpn_zero(b + l,l);
-    b = sqrtispec(b, l, &c);
-    xmpn_copy(res+2, b+2, l);
-    if (cmpii(c, b) > 0) roundr_up_ip(res, l+2);
-  } else {
-    ulong u;
-    b = new_chunk(2 + (l << 1));
-    shift_left(b+1, x+2, 0,l-1, 0, BITS_IN_LONG-1);
-    b[0] = ((ulong)x[2])>>1;
-    xmpn_zero(b + l+1,l+1);
-    b = sqrtispec(b, l+1, &c);
-    xmpn_copy(res+2, b+2, l);
-    u = (ulong)b[l+2];
-    if ( u&HIGHBIT || (u == ~HIGHBIT && cmpii(c,b) > 0))
-      roundr_up_ip(res, l+2);
-  }
-  avma = (pari_sp)res; return res;
-}
-
-#else /* use t_REAL: currently much slower (quadratic division) */
-
-#ifdef LONG_IS_64BIT
-/* 64 bits of b = sqrt(a[0] * 2^64 + a[1])  [ up to 1ulp ] */
-static ulong
-sqrtu2(ulong *a)
-{
-  ulong c, b = dblmantissa( sqrt((double)a[0]) );
-  LOCAL_HIREMAINDER;
-  LOCAL_OVERFLOW;
-
-  /* > 32 correct bits, 1 Newton iteration to reach 64 */
-  if (b <= a[0]) return HIGHBIT | (a[0] >> 1);
-  hiremainder = a[0]; c = divll(a[1], b);
-  return (addll(c, b) >> 1) | HIGHBIT;
-}
-/* 64 bits of sqrt(a[0] * 2^63) */
-static ulong
-sqrtu2_1(ulong *a)
-{
-  ulong t[2];
-  t[0] = (a[0] >> 1);
-  t[1] = (a[0] << (BITS_IN_LONG-1)) | (a[1] >> 1);
-  return sqrtu2(t);
-}
-#else
-/* 32 bits of sqrt(a[0] * 2^32) */
-static ulong
-sqrtu2(ulong *a)   { return dblmantissa( sqrt((double)a[0]) ); }
-/* 32 bits of sqrt(a[0] * 2^31) */
-static ulong
-sqrtu2_1(ulong *a) { return dblmantissa( sqrt(2. * a[0]) ); }
-#endif
-
-GEN
-sqrtr_abs(GEN x)
-{
-  long l1, i, l = lg(x), ex = expo(x);
-  GEN a, t, y = cgetr(l);
-  pari_sp av, av0 = avma;
-
-  a = rtor(x, l+1);
-  t = cgetr(l+1);
-  if (ex & 1) { /* odd exponent */
-    a[1] = evalsigne(1) | _evalexpo(1);
-    t[2] = (long)sqrtu2((ulong*)a + 2);
-  } else { /* even exponent */
-    a[1] = evalsigne(1) | _evalexpo(0);
-    t[2] = (long)sqrtu2_1((ulong*)a + 2);
-  }
-  t[1] = evalsigne(1) | _evalexpo(0);
-  for (i = 3; i <= l; i++) t[i] = 0;
-
-  /* |x| = 2^(ex/2) a, t ~ sqrt(a) */
-  l--; l1 = 1; av = avma;
-  while (l1 < l) { /* let t := (t + a/t)/2 */
-    l1 <<= 1; if (l1 > l) l1 = l;
-    setlg(a, l1 + 2);
-    setlg(t, l1 + 2);
-    affrr(addrr(t, divrr(a,t)), t); shiftr_inplace(t, -1);
-    avma = av;
-  }
-  affrr(t,y); shiftr_inplace(y, (ex>>1));
-  avma = av0; return y;
-}
-
-#endif
 
 /*******************************************************************
  *                                                                 *
