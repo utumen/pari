@@ -313,41 +313,6 @@ shiftispec(GEN x, long nx, long n)
   y[0] = evaltyp(t_INT)|evallg(ny + 2); return y;
 }
 
-/* integral part */
-GEN
-floorr(GEN x)
-{
-  long d,e,i,lx,m;
-  GEN y;
-
-  if (signe(x) >= 0) return truncr(x);
-  if ((e=expo(x)) < 0) return gen_m1;
-  d = nbits2prec(e+1); m = remsBIL(e);
-  lx=lg(x); if (d>lx) pari_err(precer, "floorr (precision loss in truncation)");
-  y = new_chunk(d);
-  if (++m == BITS_IN_LONG)
-  {
-    for (i=2; i<d; i++) y[i]=x[i];
-    i=d; while (i<lx && !x[i]) i++;
-    if (i==lx) goto END;
-  }
-  else
-  {
-    shift_right(y,x, 2,d,0, BITS_IN_LONG - m);
-    if (x[d-1]<<m == 0)
-    {
-      i=d; while (i<lx && !x[i]) i++;
-      if (i==lx) goto END;
-    }
-  }
-  /* set y:=y+1 */
-  for (i=d-1; i>=2; i--) { y[i]++; if (y[i]) goto END; }
-  y=new_chunk(1); y[2]=1; d++;
-END:
-  y[1] = evalsigne(-1) | evallgefint(d);
-  y[0] = evaltyp(t_INT) | evallg(d); return y;
-}
-
 INLINE int
 absi_cmp_lg(GEN x, GEN y, long l)
 {

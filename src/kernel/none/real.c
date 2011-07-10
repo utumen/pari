@@ -565,28 +565,37 @@ cmprr(GEN x, GEN y)
 GEN
 truncr(GEN x)
 {
-  long e,i,s, lx, ly;
-  GEN y, xp, yp;
+  long e,s,n,nx;
+  GEN xp;
 
   if ((s=signe(x)) == 0 || (e=expo(x)) < 0) return gen_0;
   if (e >= realprec(x)) pari_err(precer, "truncr (precision loss in truncation)");
 
-  ly = nbits2lg(e+1); lx = lg(x);
-  y=cgeti(ly); y[1] = evalsigne(s) | evallgefint(ly);
-  xp = real_MSW(x); yp = int_MSW(y);
-  if (*xp==0) { xp = real_precW(xp); lx--; }
-  for(i=2; i<lx && i<ly; i++)
+  n = lg(x)-2-!*real_MSW(x)-nbits2nlong(e+1);
+  get_mantissa(x, &xp, &nx, n);
+  x = icopyspec(xp, nx);
+  if (s<0) setsigne(x,s);
+  return x;
+}
+
+GEN
+floorr(GEN x)
+{
+  long e,s,n,nx;
+  GEN xp;
+
+  if ((s=signe(x)) == 0 || (e=expo(x)) < 0) return gen_0;
+  if (e >= realprec(x)) pari_err(precer, "floorr (precision loss in truncation)");
+
+  n = lg(x)-2-!*real_MSW(x)-nbits2nlong(e+1);
+  get_mantissa(x, &xp, &nx, n);
+  x = icopyspec(xp, nx);
+  if (s < 0)
   {
-    *yp = *xp;
-    yp = int_precW(yp);
-    xp = real_precW(xp);
+    setsigne(x,s);
+    return subis(x,1);
   }
-  for(  ; i<ly; i++)
-  {
-    *yp = 0;
-    yp = int_precW(yp);
-  }
-  return y;
+  return x;
 }
 
 GEN

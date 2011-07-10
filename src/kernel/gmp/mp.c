@@ -322,41 +322,6 @@ shiftispec(GEN x, long nx, long n)
   return y;
 }
 
-/* integral part */
-GEN
-floorr(GEN x)
-{
-  long e, d, m, i, lx;
-  GEN y;
-  if (signe(x) >= 0) return truncr(x);
-  if ((e=expo(x)) < 0) return gen_m1;
-  d = nbits2prec(e+1); m = remsBIL(e);
-  lx=lg(x); if (d>lx) pari_err(precer, "floorr (precision loss in truncation)");
-  y = cgeti(d+1);
-  if (++m == BITS_IN_LONG)
-  {
-    for (i=2; i<d; i++) y[d-i+1]=x[i];
-    i=d; while (i<lx && !x[i]) i++;
-    if (i==lx) goto END;
-  }
-  else
-  {
-    GEN z=cgeti(d);
-    for (i=2; i<d; i++) z[d-i+1]=x[i];
-    mpn_rshift(LIMBS(y),LIMBS(z),d-2,BITS_IN_LONG-m);
-    if (x[d-1]<<m == 0)
-    {
-      i=d; while (i<lx && !x[i]) i++;
-      if (i==lx) goto END;
-    }
-  }
-  if (mpn_add_1(LIMBS(y),LIMBS(y),d-2,1))
-    y[d++]=1;
-END:
-  y[1] = evalsigne(-1) | evallgefint(d);
-  return y;
-}
-
 INLINE int
 absi_cmp_lg(GEN x, GEN y, long l)
 {
