@@ -135,13 +135,9 @@ cgetineg(long x)
   z[1] = evalsigne(-1) | evallgefint(x);
   return z;
 }
-INLINE GEN
-cgetr(long x)
-{
-  GEN z = new_chunk((size_t)x);
-  z[0] = evaltyp(t_REAL) | evallg(x);
-  return z;
-}
+
+INLINE long
+bitprec2lg(long p) { return divsBIL(p-2)+4; }
 
 /*******************************************************************/
 /*                                                                 */
@@ -298,27 +294,7 @@ itou_or_0(GEN x) {
 INLINE GEN
 real_0_bit(long bitprec) { GEN x=cgetr(2); x[1]=evalexpo(bitprec); return x; }
 INLINE GEN
-real_0(long prec) { return real_0_bit(-prec2nbits(prec)); }
-INLINE GEN
-real_1(long prec) {
-  GEN x = cgetr(prec);
-  long i;
-  x[1] = evalsigne(1) | _evalexpo(0);
-  x[2] = (long)HIGHBIT; for (i=3; i<prec; i++) x[i] = 0;
-  return x;
-}
-INLINE GEN
-real_m1(long prec) {
-  GEN x = cgetr(prec);
-  long i;
-  x[1] = evalsigne(-1) | _evalexpo(0);
-  x[2] = (long)HIGHBIT; for (i=3; i<prec; i++) x[i] = 0;
-  return x;
-}
-
-/* 2.^n */
-INLINE GEN
-real2n(long n, long prec) { GEN z = real_1(prec); setexpo(z, n); return z; }
+real_0(long prec) { return real_0_bit(-prec); }
 INLINE GEN
 stor(long s, long prec) { GEN z = cgetr(prec); affsr(s,z); return z; }
 INLINE GEN
@@ -434,18 +410,6 @@ equaliu(GEN x, ulong y) { return equalui(y,x); }
 INLINE int
 equalis(GEN x, long y) { return equalsi(y,x); }
 
-/* assume x != 0, is |x| == 2^n ? */
-INLINE int
-absrnz_equal2n(GEN x) {
-  if ((ulong)x[2]==HIGHBIT)
-  {
-    long i, lx = lg(x);
-    for (i = 3; i < lx; i++)
-      if (x[i]) return 0;
-    return 1;
-  }
-  return 0;
-}
 /* assume x != 0, is |x| == 1 ? */
 INLINE int
 absrnz_equal1(GEN x) { return !expo(x) && absrnz_equal2n(x); }
@@ -940,15 +904,6 @@ expi(GEN x)
 }
 
 INLINE GEN
-shiftr(GEN x, long n)
-{
-  const long e = evalexpo(expo(x)+n);
-  const GEN y = rcopy(x);
-
-  if (e & ~EXPOBITS) pari_err_OVERFLOW("expo()");
-  y[1] = (y[1]&~EXPOBITS) | e; return y;
-}
-INLINE GEN
 mpshift(GEN x,long s) { return (typ(x)==t_INT)?shifti(x,s):shiftr(x,s); }
 
 /* FIXME: adapt/use mpn_[lr]shift instead */
@@ -991,12 +946,6 @@ INLINE ulong
 shiftlr(ulong x, ulong y)
 { hiremainder = x<<(BITS_IN_LONG-y); return (x>>y); }
 
-INLINE void
-shiftr_inplace(GEN z, long d)
-{
-  setexpo(z, expo(z)+d);
-}
-
 /*******************************************************************/
 /*                                                                 */
 /*                           ASSIGNMENT                            */
@@ -1024,43 +973,6 @@ affui(ulong u, GEN x)
 {
   if (!u) x[1] = evalsigne(0) | evallgefint(2);
   else  { x[1] = evalsigne(1) | evallgefint(3); x[2] = u; }
-}
-
-INLINE void
-affsr(long x, GEN y)
-{
-  long sh, i, ly = lg(y);
-
-  if (!x)
-  {
-    y[1] = evalexpo(-prec2nbits(ly));
-    return;
-  }
-  if (x < 0) {
-    x = -x; sh = bfffo(x);
-    y[1] = evalsigne(-1) | _evalexpo((BITS_IN_LONG-1)-sh);
-  }
-  else
-  {
-    sh = bfffo(x);
-    y[1] = evalsigne(1) | _evalexpo((BITS_IN_LONG-1)-sh);
-  }
-  y[2] = x<<sh; for (i=3; i<ly; i++) y[i]=0;
-}
-
-INLINE void
-affur(ulong x, GEN y)
-{
-  long sh, i, ly = lg(y);
-
-  if (!x)
-  {
-    y[1] = evalexpo(-prec2nbits(ly));
-    return;
-  }
-  sh = bfffo(x);
-  y[1] = evalsigne(1) | _evalexpo((BITS_IN_LONG-1)-sh);
-  y[2] = x<<sh; for (i=3; i<ly; i++) y[i] = 0;
 }
 
 INLINE void

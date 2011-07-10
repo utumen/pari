@@ -1200,7 +1200,7 @@ trunc_safe(GEN x) { long e; return gcvtoi(x,&e); }
 INLINE long
 ndec2nlong(long x) { return 1 + (long)((x)*(LOG2_10/BITS_IN_LONG)); }
 INLINE long
-ndec2prec(long x) { return 2 + ndec2nlong(x); }
+ndec2prec(long x) { return 1 + (long)((x)*(LOG2_10)); }
 /* Fast implementation of ceil(x / (8*sizeof(long))); typecast to (ulong)
  * to avoid overflow. Faster than 1 + ((x-1)>>TWOPOTBITS_IN_LONG)) :
  *   addl, shrl instead of subl, sarl, addl */
@@ -1211,13 +1211,13 @@ nbits2nlong(long x) {
 
 INLINE long
 nbits2extraprec(long x) {
-  return (long)(((ulong)x+BITS_IN_LONG-1) >> TWOPOTBITS_IN_LONG);
+  return x;
 }
 
 /* Fast implementation of 2 + nbits2nlong(x) */
 INLINE long
 nbits2prec(long x) {
-  return (long)(((ulong)x+3*BITS_IN_LONG-1) >> TWOPOTBITS_IN_LONG);
+  return x;
 }
 INLINE long
 nbits2lg(long x) {
@@ -1233,15 +1233,15 @@ bit_accuracy(long x) { return (x-2) * BITS_IN_LONG; }
 INLINE double
 bit_accuracy_mul(long x, double y) { return (x-2) * (BITS_IN_LONG*y); }
 INLINE double
-prec2nbits_mul(long x, double y) { return (x-2) * (BITS_IN_LONG*y); }
+prec2nbits_mul(long x, double y) { return x*y; }
 INLINE long
-bit_prec(GEN x) { return bit_accuracy(realprec(x)); }
+bit_prec(GEN x) { return realprec(x); }
 INLINE long
-prec2nbits(long x) { return bit_accuracy(x); }
+prec2nbits(long x) { return x; }
 INLINE long
 prec2ndec(long x) { return (long)prec2nbits_mul(x, LOG10_2); }
 INLINE long
-precdbl(long x) {return (x - 1) << 1;}
+precdbl(long x) {return x << 1;}
 INLINE long
 divsBIL(long n) { return n >> TWOPOTBITS_IN_LONG; }
 INLINE long
@@ -1561,11 +1561,6 @@ isonstack(GEN x) { return ((pari_sp)x >= bot && (pari_sp)x < top); }
 /* assume 0 <= k <= BITS_IN_LONG. Return uniform random 0 <= x < (1<<k) */
 INLINE long
 random_bits(long k) { return pari_rand() >> (BITS_IN_LONG - k); }
-
-/* assume x != 0 and x t_REAL, return an approximation to log2(|x|) */
-INLINE double
-dbllog2r(GEN x)
-{ return log2((double)(ulong)x[2]) + (double)(expo(x) - (BITS_IN_LONG-1)); }
 
 INLINE GEN
 mul_content(GEN cx, GEN cy)
