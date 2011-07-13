@@ -297,12 +297,15 @@ INLINE void
 addiipspec_reverse(GEN a, GEN b, long s)
 {
   LOCAL_OVERFLOW;
-  long i;
+  long i = -2;
 
   a[-1] = addll(a[-1], b[-1]);
-
   /* Add s bytes */
-  for(i = -2; i > -s - 1; i--)
+#ifdef addllx8
+  for (  ; i-8 > -s - 1; i-=8)
+    addllx8(a+i, b+i, a+i, overflow);
+#endif
+  for(  ; i > -s - 1; i--)
     a[i] = addllx(a[i], b[i]);
 
   /* Spread the carry over s bytes */
