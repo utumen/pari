@@ -319,11 +319,15 @@ INLINE void
 subiipspec_reverse(GEN a, GEN b, long s)
 {
   LOCAL_OVERFLOW;
-  long i;
+  long i = -2;
   a[-1] = subll(a[-1], b[-1]);
 
   /* Sub s bytes*/
-  for(i = -2; i > -s - 1; i--)
+#ifdef addllx8
+  for (  ; i-8 > -s - 1; i-=8)
+    subllx8(a+i, b+i, a+i, overflow);
+#endif
+  for(  ; i > -s - 1; i--)
     a[i] = subllx(a[i], b[i]);
 
   /* Spread the borrow maybe over s bytes */
@@ -1357,7 +1361,6 @@ muliipspec_karatsuba_reverse(GEN a, GEN b, GEN c, GEN w, long la, long lb)
     while(*(M(a, + la)) == 0 && la) { la--; }
     while(*(M(b, + lb)) == 0 && lb) { lb--; }
     muliipspec_basecase_reverse(M(a, + 0), M(b, + 0), M(c, + 0), la, lb);
-
     return;
   }
 
