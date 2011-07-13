@@ -1,8 +1,8 @@
 #ifdef LONG_IS_64BIT
-#define __MULII_KARATSUBA_LIMIT         18
-#define __SQRI_KARATSUBA_LIMIT          34
-#define __MULII_FFT_LIMIT             1386
-#define __SQRI_FFT_LIMIT              1386
+#define __MULII_KARATSUBA_LIMIT         20
+#define __SQRI_KARATSUBA_LIMIT          47
+#define __MULII_FFT_LIMIT             1469
+#define __SQRI_FFT_LIMIT              1588
 #define __MULRR_MULII_LIMIT            191
 #define __Fp_POW_REDC_LIMIT             99
 #define __Fp_POW_BARRETT_LIMIT          97
