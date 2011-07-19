@@ -5,23 +5,24 @@ Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 Done for version 2.5.1 (released ??/??/20??):
 
   Fixed
-    1- Euclidean chains were confused by t_POLs with t_INTMOD coeffs       [F1]
+    1- Euclidean chains were confused by t_POLs with t_INTMOD coeffs            [F1]
        [ because a 0 polynomial could have lg() == 3 ]
-    2- remi2n didn't allow negative arguments [native kernel] [#1215]      [F4]
-    3- qfbred(t_QFR) wrong when frac( sqrt(D) ) > 0.5                      [F6]
-    4- problems with diagnostic messages when changing a 'default', e.g \o3[F8]
-    5- divru() could call bfffo(0) => overflow in expo()                   [F9]
-AMe 6- (t_FRAC<0) * t_INTMOD => wrong result                               [F10]
-    7- qfperfection(): wrong result in unlucky cases [#1223]               [F16]
-BA  8- allocatemem() did not reset parse error [#1226]                     [F17]
-BA  9- (x->vector(1,j,x))(1) --> significant pointers lost [#1211]         [F18]
-VL 10- [makefile] Incorrect -I and -L flags order [#1212]                  [F19]
-BA 11- functions ending by the x[y]=z construct could corrupt the stack.   [F30]
-BA 12- test-kernel and test-ploth did not work                             [F35]
-BA 13- for(i=1,10^7,) + SIGINT -> SEGV [#1249]                             [F37]
+    2- remi2n didn't allow negative arguments [native kernel] [#1215]           [F4]
+    3- qfbred(t_QFR) wrong when frac( sqrt(D) ) > 0.5                           [F6]
+    4- problems with diagnostic messages when changing a 'default', e.g \o3     [F8]
+    5- divru() could call bfffo(0) => overflow in expo()                        [F9]
+AMe 6- (t_FRAC<0) * t_INTMOD => wrong result                                    [F10]
+    7- trace(t_POL or t_SER) could yield an unormalized object [0 leading term] [F11]
+    8- qfperfection(): wrong result in unlucky cases [#1223]                    [F16]
+BA  9- allocatemem() did not reset parse error [#1226]                          [F17]
+BA 10- (x->vector(1,j,x))(1) --> significant pointers lost [#1211]              [F18]
+VL 11- [makefile] Incorrect -I and -L flags order [#1212]                       [F19]
+BA 12- functions ending by the x[y]=z construct could corrupt the stack.        [F30]
+BA 13- test-kernel and test-ploth did not work                                  [F35]
+BA 14- for(i=1,10^7,) + SIGINT -> SEGV [#1249]                                  [F37]
 
   Changed
-BA  1- [darwin] do not use dylib_ prefix to ld options [#1210]             [C12]
+BA  1- [darwin] do not use dylib_ prefix to ld options [#1210]                  [C12]
 
   Added
 BA  1- [INSTALL] Documentation of RUNTEST
