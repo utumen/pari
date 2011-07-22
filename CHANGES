@@ -20,5 +20,6 @@ VL  9- [makefile] Incorrect -I and -L flags order [#1212]                  [F19]
 BA  1- [darwin] do not use dylib_ prefix to ld options [#1210]             [C12]
 
   Added
+BA  1- [INSTALL] Documentation of RUNTEST
 
   Removed
