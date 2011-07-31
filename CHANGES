@@ -12,6 +12,7 @@ Done for version 2.5.1 (released ??/??/20??):
     4- problems with diagnostic messages when changing a 'default', e.g \o3[F8]
 AMe 5- (t_FRAC<0) * t_INTMOD => wrong result                               [F10]
     6- qfperfection(): wrong result in unlucky cases [#1223]               [F16]
+BA  7- allocatemem() did not reset parse error [#1226]                     [F17]
 
   Changed
 BA  1- [darwin] do not use dylib_ prefix to ld options [#1210]             [C12]
