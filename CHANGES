@@ -31,6 +31,7 @@ BA 21- for(i=1,10^7,) + SIGINT -> SEGV [#1249]                             [F37]
 BA 22- mateigen precision error was not trappable.                         [F40]
    23- broken rnfeltup [#1256]                                             [F42]
    24- x===y was always wrong for x,y t_SER                                [F43]
+   25- [rnfidealup doc] idealgentoHNF() was incorrect.                     [F50]
 
   Changed
 BA  1- [darwin] do not use dylib_ prefix to ld options [#1210]             [C12]
