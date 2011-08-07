@@ -1847,16 +1847,16 @@ minim0(GEN a, GEN BORNE, GEN STOCKMAX, long flag)
       case min_PERF:
       {
         long I=1;
-        pari_sp av2=avma;
+        pari_sp av2;
 
         if (s == 1) {
           invp = matid(maxrank);
           for (i = 1; i <= maxrank; i++) L[i] = 0;
         }
         /* must go till the end in case we find a smallest vector last */
-        if (s == maxrank) continue;
-
-        for (i=1; i<=n; i++)
+        if (s >= maxrank) { s = maxrank; continue; }
+        av2 = avma;
+        for (i = I = 1; i<=n; i++)
           for (j=i; j<=n; j++,I++) V[I] = x[i]*x[j];
         if (! addcolumntomatrix(V,invp,L))
         {
