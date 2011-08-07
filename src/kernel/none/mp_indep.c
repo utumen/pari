@@ -133,6 +133,25 @@ sqru(ulong x)
   p1 = mulll(x,x); return uutoi(hiremainder, p1);
 }
 
+GEN
+sqrup(ulong x, GEN y)
+{
+  long p1, ly = 4;
+  LOCAL_HIREMAINDER;
+
+  if (!x) return gen_0;
+  p1 = mulll(x,x);
+  if (!hiremainder) { y++; ly--; }
+  else
+    *int_W_lg(y, 1, 4) = hiremainder;
+
+  y[0] = evaltyp(t_INT) | evallg(ly);
+  y[1] = evalsigne(1) | evallgefint(ly);
+  *int_W_lg(y, 0, ly) = p1;
+
+  return y;
+}
+
 /* assume x > 1, y != 0. Return u * y with sign s */
 static GEN
 mulur_2(ulong x, GEN y, long s)
@@ -774,6 +793,32 @@ int2u(ulong n) {
   *int_MSW(z) = 1L << m; return z;
 }
 
+/* assume ny > 0 */
+GEN
+muluispec(ulong x, GEN y, long ny)
+{
+  GEN z = cgetipos(ny + 3);
+  GEN zp = muluipspec(x, y, z, ny);
+  avma =  (pari_sp) zp;
+  return zp;
+}
+
+/* nx >= ny = num. of digits of x, y (not GEN, see mulii) */
+GEN
+muliispec(GEN x, GEN y, long nx, long ny)
+{
+  long n = nx + ny + 2;
+  GEN z = cgetipos(n), zp;
+
+  if (nx < ny) swapspec(x,y, nx,ny);
+  if (!ny) return gen_0;
+  if (ny == 1) zp = muluipspec((ulong)*y, x, z, nx);
+  else zp = muliipspec(x, y, z, nx, ny);
+  avma =  (pari_sp) zp;
+
+  return zp;
+}
+
 /* actual operations will take place on a+2 and b+2: we strip the codewords */
 GEN
 mulii(GEN a,GEN b)
@@ -789,7 +834,26 @@ mulii(GEN a,GEN b)
 }
 
 GEN
-sqri(GEN a) { return sqrispec(a+2, lgefint(a)-2); }
+sqrispec(GEN x, long nx)
+{
+  long n = 2 * nx;
+  GEN y = cgetipos(n + 2), zp;
+
+  if (nx == 1) zp = sqrup(*x, y);
+  else zp = sqripspec(x, y, nx);
+  avma =  (pari_sp) zp;
+
+  return zp;
+}
+
+GEN
+sqri(GEN a)
+{
+  if(signe(a) == 0) return gen_0;
+  GEN z = sqrispec(a + 2, lgefint(a) - 2);
+
+  return z;
+}
 
 /* sqrt()'s result may be off by 1 when a is not representable exactly as a
  * double [64bit machine] */

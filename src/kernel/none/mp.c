@@ -53,6 +53,38 @@ int_normalize(GEN x, long known_zero_words)
   return x;
 }
 
+/* Copy s bytes of a within b, lower to higher bytes */
+INLINE void
+copyp_reverse(GEN a, GEN b, long int s)
+{
+  memcpy(a - s, b - s, s * sizeof(ulong));
+}
+
+/* Set s bytes to 0, lower bytes to higher bytes */
+INLINE void
+clearp_reverse(GEN a, long int s)
+{
+  memset(a - s, 0, s * sizeof(ulong));
+}
+
+/* Set s bytes to 0, higher bytes to lower bytes */
+INLINE void
+clearp(GEN a, long int s)
+{
+  memset(a, 0, s * sizeof(ulong));
+}
+
+INLINE GEN
+int_normalize1spec(GEN a, int la)
+{
+  if(a[2] == 0) {a++; la--;}
+  a[0] = evaltyp(t_INT) | evallg(la);
+  a[1] = evalsigne(1) | evallgefint(la);
+
+  return a;
+}
+
+
 /***********************************************************************/
 /**                                                                   **/
 /**                      ADDITION / SUBTRACTION                       **/
@@ -258,6 +290,43 @@ subiispec(GEN x, GEN y, long nx, long ny)
   avma=(pari_sp)zd; return zd;
 }
 
+/* Add t_INT mantissa b to a for s bytes (in place),
+ * lower to higher digits
+ */
+INLINE void
+addiipspec_reverse(GEN a, GEN b, long s)
+{
+  LOCAL_OVERFLOW;
+  long i;
+
+  a[-1] = addll(a[-1], b[-1]);
+
+  /* Add s bytes */
+  for(i = -2; i > -s - 1; i--)
+    a[i] = addllx(a[i], b[i]);
+
+  /* Spread the carry over s bytes */
+  while(overflow) {a[i] = addll(a[i], 1); i--;}
+}
+
+/* Subtract (in place) t_INT mantissa b to a,
+ * lower to higher digits
+ */
+INLINE void
+subiipspec_reverse(GEN a, GEN b, long s)
+{
+  LOCAL_OVERFLOW;
+  long i;
+  a[-1] = subll(a[-1], b[-1]);
+
+  /* Sub s bytes*/
+  for(i = -2; i > -s - 1; i--)
+    a[i] = subllx(a[i], b[i]);
+
+  /* Spread the borrow maybe over s bytes */
+  while(overflow) {a[i] = subll(a[i], 1); i--;}
+}
+
 static void
 roundr_up_ip(GEN x, long l)
 {
@@ -436,53 +505,6 @@ absi_equal_lg(GEN x, GEN y, long l)
 {
   long i = l-1; while (i>1 && x[i]==y[i]) i--;
   return i==1;
-}
-
-/***********************************************************************/
-/**                                                                   **/
-/**                          MULTIPLICATION                           **/
-/**                                                                   **/
-/***********************************************************************/
-/* assume ny > 0 */
-INLINE GEN
-muluispec(ulong x, GEN y, long ny)
-{
-  GEN yd, z = (GEN)avma;
-  long lz = ny+3;
-  LOCAL_HIREMAINDER;
-
-  (void)new_chunk(lz);
-  yd = y + ny; *--z = mulll(x, *--yd);
-  while (yd > y) *--z = addmul(x,*--yd);
-  if (hiremainder) *--z = hiremainder; else lz--;
-  *--z = evalsigne(1) | evallgefint(lz);
-  *--z = evaltyp(t_INT) | evallg(lz);
-  avma=(pari_sp)z; return z;
-}
-
-/* a + b*|Y| */
-GEN
-addumului(ulong a, ulong b, GEN Y)
-{
-  GEN yd,y,z;
-  long ny,lz;
-  LOCAL_HIREMAINDER;
-  LOCAL_OVERFLOW;
-
-  if (!signe(Y)) return utoi(a);
-
-  y = LIMBS(Y); z = (GEN)avma;
-  ny = NLIMBS(Y);
-  lz = ny+3;
-
-  (void)new_chunk(lz);
-  yd = y + ny; *--z = addll(a, mulll(b, *--yd));
-  if (overflow) hiremainder++; /* can't overflow */
-  while (yd > y) *--z = addmul(b,*--yd);
-  if (hiremainder) *--z = hiremainder; else lz--;
-  *--z = evalsigne(1) | evallgefint(lz);
-  *--z = evaltyp(t_INT) | evallg(lz);
-  avma=(pari_sp)z; return z;
 }
 
 /***********************************************************************/
@@ -1177,108 +1199,212 @@ diviiexact(GEN x, GEN y)
 /**               INTEGER MULTIPLICATION (BASECASE)                **/
 /**                                                                **/
 /********************************************************************/
-/* nx >= ny = num. of digits of x, y (not GEN, see mulii) */
 INLINE GEN
-muliispec_basecase(GEN x, GEN y, long nx, long ny)
+muluip_basecase_reverse(ulong x, GEN y, GEN z, long ny)
 {
-  GEN z2e,z2d,yd,xd,ye,zd;
-  long p1,lz;
   LOCAL_HIREMAINDER;
 
-  if (ny == 1) return muluispec((ulong)*y, x, nx);
-  if (ny == 0) return gen_0;
-  zd = (GEN)avma; lz = nx+ny+2;
-  (void)new_chunk(lz);
-  xd = x + nx;
-  yd = y + ny;
-  ye = yd; p1 = *--xd;
-
-  *--zd = mulll(p1, *--yd); z2e = zd;
-  while (yd > y) *--zd = addmul(p1, *--yd);
-  *--zd = hiremainder;
-
-  while (xd > x)
-  {
-    LOCAL_OVERFLOW;
-    yd = ye; p1 = *--xd;
-
-    z2d = --z2e;
-    *z2d = addll(mulll(p1, *--yd), *z2d); z2d--;
-    while (yd > y)
-    {
-      hiremainder += overflow;
-      *z2d = addll(addmul(p1, *--yd), *z2d); z2d--;
-    }
-    *--zd = hiremainder + overflow;
-  }
-  if (*zd == 0) { zd++; lz--; } /* normalize */
-  *--zd = evalsigne(1) | evallgefint(lz);
-  *--zd = evaltyp(t_INT) | evallg(lz);
-  avma=(pari_sp)zd; return zd;
+  GEN yd = y - ny;
+  *--z = mulll(x, *--y);
+  while (y > yd) *--z = addmul(x,*--y);
+  if (hiremainder) *--z = hiremainder;
+  return z;
 }
 
-INLINE GEN
-sqrispec_basecase(GEN x, long nx)
+/* Naive multiplication between t_INT mantissa a
+ * and ulong b
+ * Assume ny > 0
+ */
+static void
+muliipspec_basecase_reverse(GEN x, GEN y, GEN z, long nx, long ny)
 {
-  GEN z2e,z2d,yd,xd,zd,x0,z0;
+  GEN z2e,z2d,ye, yd = y - ny, xd = x - nx;
+  long p1;
+  LOCAL_HIREMAINDER;
+
+  if (ny == 1) {muluip_basecase_reverse((ulong)*yd, x, z, nx); return;}
+  if (ny == 0) return; /* Nothing to copy 0 are still in the working vector */
+  ye = y; p1 = *--x;
+
+  *--z = mulll(p1, *--y); z2e = z;
+  while (y > yd) *--z = addmul(p1, *--y);
+  *--z = hiremainder;
+
+  while (x > xd)
+  {
+     LOCAL_OVERFLOW;
+     y = ye; p1 = *--x;
+
+    z2d = --z2e;
+    *z2d = addll(mulll(p1, *--y), *z2d); z2d--;
+    while (y > yd)
+    {
+      hiremainder += overflow;
+      *z2d = addll(addmul(p1, *--y), *z2d); z2d--;
+    }
+    *--z = hiremainder + overflow;
+  }
+}
+
+INLINE void
+sqrupspec_basecase_reverse(ulong x, GEN y)
+{
+ long p1;
+ LOCAL_HIREMAINDER;
+
+ if (!x) return;
+ p1 = mulll(x,x);
+ if (hiremainder) y[-2] = hiremainder; else y--;
+ y[-1] = p1;
+}
+
+/* x % (2^n), assuming n >= 0 */
+static void
+sqripspec_basecase_reverse(GEN xd, GEN zd, long nx)
+{
+  GEN z2e,z2d,x0,z0,yd,x = xd - nx;
   long p1,lz;
   LOCAL_HIREMAINDER;
   LOCAL_OVERFLOW;
 
-  if (nx == 1) return sqru((ulong)*x);
-  if (nx == 0) return gen_0;
-  zd = (GEN)avma; lz = (nx+1) << 1;
-  z0 = new_chunk(lz);
+  if(nx == 0) return;
+  if(nx == 1) sqrupspec_basecase_reverse((ulong)*x, zd);
+  lz = nx << 1;
+
+  z0 = zd - lz;
   if (nx == 1)
   {
-    *--zd = mulll(*x, *x);
-    *--zd = hiremainder; goto END;
-  }
-  xd = x + nx;
-
-  /* compute double products --> zd */
-  p1 = *--xd; yd = xd; --zd;
-  *--zd = mulll(p1, *--yd); z2e = zd;
-  while (yd > x) *--zd = addmul(p1, *--yd);
-  *--zd = hiremainder;
-
-  x0 = x+1;
-  while (xd > x0)
-  {
-    LOCAL_OVERFLOW;
-    p1 = *--xd; yd = xd;
-
-    z2e -= 2; z2d = z2e;
-    *z2d = addll(mulll(p1, *--yd), *z2d); z2d--;
-    while (yd > x)
-    {
-      hiremainder += overflow;
-      *z2d = addll(addmul(p1, *--yd), *z2d); z2d--;
-    }
-    *--zd = hiremainder + overflow;
-  }
-  /* multiply zd by 2 (put result in zd - 1) */
-  zd[-1] = ((*zd & HIGHBIT) != 0);
-  shift_left(zd, zd, 0, (nx<<1)-3, 0, 1);
-
-  /* add the squares */
-  xd = x + nx; zd = z0 + lz;
-  p1 = *--xd;
-  zd--; *zd = mulll(p1,p1);
-  zd--; *zd = addll(hiremainder, *zd);
-  while (xd > x)
-  {
+    *--zd = mulll(*(xd - 1), *(xd - 1));
+    *--zd = hiremainder;
+  } else {
+  /* Compute double products --> zd */
     p1 = *--xd;
-    zd--; *zd = addll(mulll(p1,p1)+ overflow, *zd);
-    zd--; *zd = addll(hiremainder + overflow, *zd);
+    yd = xd;
+    --zd;
+    *--zd = mulll(p1, *--yd);
+    z2e = zd;
+    while (yd > x)
+      *--zd = addmul(p1, *--yd);
+    *--zd = hiremainder;
+
+    x0 = x + 1;
+    while (xd > x0)
+    {
+      LOCAL_OVERFLOW;
+      p1 = *--xd;
+      yd = xd;
+
+      z2e -= 2;
+      z2d = z2e;
+      *z2d = addll(mulll(p1, *--yd), *z2d);
+      z2d--;
+      while (yd > x)
+      {
+        hiremainder += overflow;
+        *z2d = addll(addmul(p1, *--yd), *z2d);
+        z2d--;
+      }
+      *--zd = hiremainder + overflow;
+    }
+    /* multiply zd by 2 (put result in zd - 1) */
+    zd[-1] = ((*zd & HIGHBIT) != 0);
+    shift_left(zd, zd, 0, (nx << 1) - 3, 0, 1);
+
+    /* add the squares */
+    xd = x + nx;
+    zd = z0 + lz;
+    p1 = *--xd;
+    zd--;
+    *zd = mulll(p1, p1);
+    zd--;
+    *zd = addll(hiremainder, *zd);
+    while (xd > x)
+    {
+      p1 = *--xd;
+      zd--;
+      *zd = addll(mulll(p1, p1) + overflow, *zd);
+      zd--;
+      *zd = addll(hiremainder + overflow, *zd);
+    }
+  }
+}
+
+/********************************************************************/
+/**                                                                **/
+/**               INTEGER MULTIPLICATION (KARATSUBA)               **/
+/**                                                                **/
+/********************************************************************/
+
+#define L(offset) (-((offset) + 1))
+#define M(gen, offset)  ((gen) - (offset))
+
+/*
+ * We assume la >= lb > la/2
+ * Algorithm provided by Roman E. Maeder in paper:
+ * Storage allocation for the Karatsuba integer multiplication algorithm
+ */
+INLINE void
+muliipspec_karatsuba_reverse(GEN a, GEN b, GEN c, GEN w, long la, long lb)
+{
+  long int m = (la + 1) / 2;
+  long int lt = (la - m) + (lb - m) + 1;
+
+  if (la < MULII_KARATSUBA_LIMIT || !(la >= lb && lb > (la + 1) / 2))
+  {
+    while(*(M(a, + la)) == 0 && la) { la--; }
+    while(*(M(b, + lb)) == 0 && lb) { lb--; }
+    muliipspec_basecase_reverse(M(a, + 0), M(b, + 0), M(c, + 0), la, lb);
+
+    return;
   }
 
-END:
-  if (*zd == 0) { zd++; lz--; } /* normalize */
-  *--zd = evalsigne(1) | evallgefint(lz);
-  *--zd = evaltyp(t_INT) | evallg(lz);
-  avma=(pari_sp)zd; return zd;
+  copyp_reverse(M(w, + 0), M(a, + 0), m);
+  w[L(m)] = 0;
+  addiipspec_reverse(M(w, + 0), M(a, + m), la - m);
+  copyp_reverse(M(w, + (m + 1)), M(b, + 0), m);
+  w[L(2 * m + 1)] = 0;
+  addiipspec_reverse(M(w, + m + 1), M(b, + m), lb - m);
+  muliipspec_karatsuba_reverse(M(w, + 0), M(w, + (m + 1)), M(c, + m), M(w, + 2 * (m + 1)), m + 1, m + 1);
+  clearp_reverse(M(w, + 0), lt);
+  muliipspec_karatsuba_reverse(M(a, + m), M(b, + m), M(w, + 0), M(w, + lt), la - m, lb - m);
+  addiipspec_reverse(M(c, + 2 * m), M(w, + 0), (la - m) + (lb - m));
+  subiipspec_reverse(M(c, + m), M(w, + 0), (la - m) + (lb - m));
+  lt = 2 * m + 1;
+  clearp_reverse(M(w, + 0), lt);
+  muliipspec_karatsuba_reverse(M(a, + 0), M(b, + 0), M(w, + 0), M(w, + lt), m, m);
+  addiipspec_reverse(M(c, + 0), M(w, + 0), 2 * m);
+  subiipspec_reverse(M(c, + m), M(w, + 0), 2 * m);
 }
+
+INLINE void
+sqripspec_karatsuba_reverse(GEN a, GEN b, GEN w, long la)
+{
+  long m = (la + 1) / 2;
+  long lt = 2 * (la - m) + 1;
+  if (la < SQRI_KARATSUBA_LIMIT)
+  {
+    while(*(M(a, + la)) == 0 && la) { la--; }
+    sqripspec_basecase_reverse(M(a, + 0), M(b, + 0), la);
+
+    return;
+  }
+  copyp_reverse(M(w, + 0), M(a, + 0), m);
+  w[L(m)] = 0;
+  addiipspec_reverse(M(w, + 0), M(a, + m), la - m);
+  sqripspec_karatsuba_reverse(M(w, + 0), M(b, + m), M(w, + m + 1), m + 1);
+  clearp_reverse(M(w, + 0), lt);
+  sqripspec_karatsuba_reverse(M(a, + m), M(w, + 0), M(w, + lt), la - m);
+  addiipspec_reverse(M(b, + 2 * m), M(w, + 0), (la - m) + (la - m));
+  subiipspec_reverse(M(b, + m), M(w, + 0), 2 * (la - m));
+  lt = 2 * m + 1;
+  clearp_reverse(M(w, + 0), lt);
+  sqripspec_karatsuba_reverse(M(a, + 0), M(w, + 0), M(w, + lt), m);
+  addiipspec_reverse(M(b, + 0), M(w, + 0), 2 * m);
+  subiipspec_reverse(M(b, + m), M(w, + 0), 2* m);
+}
+
+#undef L
+#undef M
 
 /********************************************************************/
 /**                                                                **/
@@ -1461,12 +1587,10 @@ muliifft_spliti(GEN a, long na, long bs, long n, long mod)
   return c;
 }
 
-static GEN
-muliifft_unspliti(GEN V, long bs, long len)
+INLINE void
+muliipfft_unspliti(GEN V, GEN a, long bs, long len)
 {
-  long s, i, j, l = lg(V);
-  GEN a = cgeti(len);
-  a[1] = evalsigne(1)|evallgefint(len);
+  long s, i, l = lg(V);
   for(i=2;i<len;i++)
     a[i] = 0;
   for(i=1, s=0; i<l; i++, s+=bs)
@@ -1474,53 +1598,16 @@ muliifft_unspliti(GEN V, long bs, long len)
     GEN  u = gel(V,i);
     if (signe(u))
     {
-      GEN ap = int_W(a,s);
-      GEN up = int_LSW(u);
+      GEN ap = int_W_lg(a,s,len) + 1;
       long lu = NLIMBS(u);
-      LOCAL_OVERFLOW;
-      *ap-- = addll(*ap, *up--);
-      for (j=1; j<lu; j++)
-        *ap-- = addllx(*ap, *up--);
-      while (overflow)
-        *ap-- = addll(*ap, 1);
+      GEN up = u + lu + 2;
+      addiipspec_reverse(ap, up, lu);
     }
   }
-  return int_normalize(a,0);
 }
 
-static GEN
-sqrispec_fft(GEN a, long na)
-{
-  pari_sp av, ltop = avma;
-  long len = 2*na;
-  long k, mod, bs, n;
-  GEN  FFT, M;
-  long i;
-  ulong o, ord;
-
-  mulliifft_params(len,&k,&mod,&bs,&n,&ord);
-  o = ord>>k;
-  M = int2n(mod*BITS_IN_LONG);
-  M[2+mod] = 1;
-  FFT = muliifft_spliti(a, na, bs, n, mod);
-  muliifft_dit(o, ord, M, FFT, 0, n);
-  av = avma;
-  for(i=1; i<=n; i++)
-  {
-    affii(Zf_sqr(gel(FFT,i), M), gel(FFT,i));
-    avma=av;
-  }
-  muliifft_dis(ord-o, ord, M, FFT, 0, n);
-  for(i=1; i<=n; i++)
-  {
-    affii(Zf_shift(gel(FFT,i), (ord>>1)-k, M), gel(FFT,i));
-    avma=av;
-  }
-  return gerepileuptoint(ltop, muliifft_unspliti(FFT,bs,2+len));
-}
-
-static GEN
-muliispec_fft(GEN a, GEN b, long na, long nb)
+INLINE void
+muliipspec_fft(GEN a, GEN b, GEN c, long na, long nb)
 {
   pari_sp av, av2, ltop = avma;
   long len = na+nb;
@@ -1551,14 +1638,140 @@ muliispec_fft(GEN a, GEN b, long na, long nb)
     affii(Zf_shift(gel(FFT,i),(ord>>1)-k,M), gel(FFT,i));
     avma=av;
   }
-  return gerepileuptoint(ltop, muliifft_unspliti(FFT,bs,2+len));
+  muliipfft_unspliti(FFT, c,bs,2+len);
+  avma = ltop;
 }
 
-/********************************************************************/
-/**                                                                **/
-/**               INTEGER MULTIPLICATION (KARATSUBA)               **/
-/**                                                                **/
-/********************************************************************/
+INLINE void
+sqripspec_fft(GEN a, GEN b, long na)
+{
+  pari_sp av, ltop = avma;
+  long len = 2*na;
+  long k, mod, bs, n;
+  GEN  FFT, M;
+  long i;
+  ulong o, ord;
+
+  mulliifft_params(len,&k,&mod,&bs,&n,&ord);
+  o = ord>>k;
+  M = int2n(mod*BITS_IN_LONG);
+  M[2+mod] = 1;
+  FFT = muliifft_spliti(a, na, bs, n, mod);
+  muliifft_dit(o, ord, M, FFT, 0, n);
+  av = avma;
+  for(i=1; i<=n; i++)
+  {
+    affii(Zf_sqr(gel(FFT,i), M), gel(FFT,i));
+    avma=av;
+  }
+  muliifft_dis(ord-o, ord, M, FFT, 0, n);
+  for(i=1; i<=n; i++)
+  {
+    affii(Zf_shift(gel(FFT,i), (ord>>1)-k, M), gel(FFT,i));
+    avma=av;
+  }
+  muliipfft_unspliti(FFT, b, bs,2+len);
+  avma = ltop;
+}
+
+/***********************************************************************/
+/**                                                                   **/
+/**                     INTEGER MULTIPLICATION                        **/
+/**                                                                   **/
+/***********************************************************************/
+
+/* a + b*|Y| */
+GEN
+addumului(ulong a, ulong b, GEN Y)
+{
+  GEN yd,y,z;
+  long ny,lz;
+  LOCAL_HIREMAINDER;
+  LOCAL_OVERFLOW;
+
+  if (!signe(Y)) return utoi(a);
+
+  y = LIMBS(Y); z = (GEN)avma;
+  ny = NLIMBS(Y);
+  lz = ny+3;
+
+  (void)new_chunk(lz);
+  yd = y + ny; *--z = addll(a, mulll(b, *--yd));
+  if (overflow) hiremainder++; /* can't overflow */
+  while (yd > y) *--z = addmul(b,*--yd);
+  if (hiremainder) *--z = hiremainder; else lz--;
+  *--z = evalsigne(1) | evallgefint(lz);
+  *--z = evaltyp(t_INT) | evallg(lz);
+  avma=(pari_sp)z; return z;
+}
+INLINE GEN
+muluipspec(ulong x, GEN y, GEN z, long ny)
+{
+  long lz = ny + 3;
+  GEN zp = muluip_basecase_reverse(x, y + ny, z + lz, ny) - 2;
+
+  if (z != zp) lz--;
+  zp[0] = evaltyp(t_INT) | evallg(lz);
+  zp[1] = evalsigne(1) | evallgefint(lz);
+
+  return zp;
+}
+
+INLINE GEN
+muliipspec(GEN a, GEN b, GEN c, long la, long lb)
+{
+  long n = la + lb;
+  long lc = n + 2;
+
+  if (la < lb) swapspec(a, b, la, lb);
+  if (lb < MULII_KARATSUBA_LIMIT) /* Base case */
+    muliipspec_basecase_reverse(a + la, b + lb, c + lc, la, lb);
+  else if (lb >= MULII_FFT_LIMIT) /* FFT case */
+    muliipspec_fft(a,b,c,la,lb);
+  else /* Karatsuba case*/
+  {
+    pari_sp av;
+    GEN w;
+    int bound = 2 * (n  - 4) + 3 * expu(n - 3) + 1;
+    clearp(c, lc);
+    av = avma;
+    w = new_chunk(bound);
+    clearp(w, bound);
+    muliipspec_karatsuba_reverse(a + la, b + lb, c + lc, w + bound, la, lb);
+    avma = av;
+  }
+
+  return int_normalize1spec(c, lc);
+}
+
+#define muliispec_mirror muliispec
+
+INLINE GEN
+sqripspec(GEN a, GEN b, long la)
+{
+  long n = la*2;
+  long lb = n + 2;
+
+  if (la < SQRI_KARATSUBA_LIMIT) /* Base case */
+      sqripspec_basecase_reverse(a + la, b + lb, la);
+  else
+    if (la >= SQRI_FFT_LIMIT) /* FFT case */
+      sqripspec_fft(a, b, la);
+  else /* Karatsuba case*/
+  {
+      pari_sp av;
+      GEN w;
+      clearp(b, lb);
+      int bound = 2 * (n  - 4) + 3 * expu(n - 3) + 1;
+      av = avma;
+      w = new_chunk(bound);
+      clearp(w, bound);
+      sqripspec_karatsuba_reverse(a + la, b + lb, w + bound, la);
+      avma = av;
+  }
+
+  return int_normalize1spec(b, lb);
+}
 
 /* return (x shifted left d words) + y. Assume d > 0, x > 0 and y >= 0 */
 static GEN
@@ -1588,60 +1801,6 @@ addshiftw(GEN x, GEN y, long d)
   z[1] = evalsigne(1) | evallgefint(lz);
   z[0] = evaltyp(t_INT) | evallg(lz); return z;
 }
-
-/* Fast product (Karatsuba) of integers. a and b are "special" GENs
- * c,c0,c1,c2 are genuine GENs.
- */
-GEN
-muliispec(GEN a, GEN b, long na, long nb)
-{
-  GEN a0,c,c0;
-  long n0, n0a, i;
-  pari_sp av;
-
-  if (na < nb) swapspec(a,b, na,nb);
-  if (nb < MULII_KARATSUBA_LIMIT) return muliispec_basecase(a,b,na,nb);
-  if (nb >= MULII_FFT_LIMIT)      return muliispec_fft(a,b,na,nb);
-  i=(na>>1); n0=na-i; na=i;
-  av=avma; a0=a+na; n0a=n0;
-  while (n0a && !*a0) { a0++; n0a--; }
-
-  if (n0a && nb > n0)
-  { /* nb <= na <= n0 */
-    GEN b0,c1,c2;
-    long n0b;
-
-    nb -= n0;
-    c = muliispec(a,b,na,nb);
-    b0 = b+nb; n0b = n0;
-    while (n0b && !*b0) { b0++; n0b--; }
-    if (n0b)
-    {
-      c0 = muliispec(a0,b0, n0a,n0b);
-
-      c2 = addiispec(a0,a, n0a,na);
-      c1 = addiispec(b0,b, n0b,nb);
-      c1 = muliispec(LIMBS(c1),LIMBS(c2), NLIMBS(c1),NLIMBS(c2));
-      c2 = addiispec(LIMBS(c0),LIMBS(c),  NLIMBS(c0),NLIMBS(c));
-
-      c1 = subiispec(LIMBS(c1),LIMBS(c2), NLIMBS(c1),NLIMBS(c2));
-    }
-    else
-    {
-      c0 = gen_0;
-      c1 = muliispec(a0,b, n0a,nb);
-    }
-    c = addshiftw(c,c1, n0);
-  }
-  else
-  {
-    c = muliispec(a,b,na,nb);
-    c0 = muliispec(a0,b,n0a,nb);
-  }
-  return gerepileuptoint(av, addshiftw(c,c0, n0));
-}
-
-#define muliispec_mirror muliispec
 
 /* x % (2^n), assuming n >= 0 */
 GEN
@@ -1676,37 +1835,6 @@ remi2n(GEN x, long n)
   return z;
 }
 
-GEN
-sqrispec(GEN a, long na)
-{
-  GEN a0,c;
-  long n0, n0a, i;
-  pari_sp av;
-
-  if (na < SQRI_KARATSUBA_LIMIT) return sqrispec_basecase(a,na);
-  if (na >= SQRI_FFT_LIMIT) return sqrispec_fft(a,na);
-  i=(na>>1); n0=na-i; na=i;
-  av=avma; a0=a+na; n0a=n0;
-  while (n0a && !*a0) { a0++; n0a--; }
-  c = sqrispec(a,na);
-  if (n0a)
-  {
-    GEN t, c1, c0 = sqrispec(a0,n0a);
-#if 0
-    c1 = shifti(muliispec(a0,a, n0a,na),1);
-#else /* faster */
-    t = addiispec(a0,a,n0a,na);
-    t = sqrispec(LIMBS(t),NLIMBS(t));
-    c1= addiispec(LIMBS(c0),LIMBS(c), NLIMBS(c0), NLIMBS(c));
-    c1= subiispec(LIMBS(t),LIMBS(c1), NLIMBS(t), NLIMBS(c1));
-#endif
-    c = addshiftw(c,c1, n0);
-    c = addshiftw(c,c0, n0);
-  }
-  else
-    c = addshiftw(c,gen_0,n0<<1);
-  return gerepileuptoint(av, c);
-}
 
 /********************************************************************/
 /**                                                                **/
