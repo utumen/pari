@@ -2190,6 +2190,8 @@ GEN     invr(GEN b);
 GEN     mantissa_real(GEN x, long *e);
 GEN     modii(GEN x, GEN y);
 void    modiiz(GEN x, GEN y, GEN z);
+GEN     muliispec(GEN x, GEN y, long nx, long ny);
+GEN     sqrispec(GEN x, long nx);
 GEN     mulii(GEN x, GEN y);
 GEN     mulir(GEN x, GEN y);
 GEN     mulrr(GEN x, GEN y);
@@ -2209,6 +2211,7 @@ GEN     sqrs(long x);
 GEN     sqrtr_abs(GEN x);
 GEN     sqrtremi(GEN S, GEN *R);
 GEN     sqru(ulong x);
+GEN     sqrup(ulong x, GEN y);
 GEN     subsr(long x, GEN y);
 GEN     truedvmdii(GEN x, GEN y, GEN *z);
 GEN     truedvmdis(GEN x, long y, GEN *z);
@@ -2218,7 +2221,7 @@ GEN     mantissa2nr(GEN x, long n);
 GEN     truncr(GEN x);
 ulong   umodiu(GEN y, ulong x);
 long    vals(ulong x);
-
+GEN muluispec(ulong x, GEN y, long ny);
 /* nffactor.c */
 
 GEN     FpC_ratlift(GEN P, GEN mod, GEN amax, GEN bmax, GEN denom);
@@ -2621,7 +2624,6 @@ long    Zn_issquare(GEN x, GEN n);
 GEN     Zn_sqrt(GEN x, GEN n);
 GEN     Zp_teichmuller(GEN x, GEN p, long n, GEN q);
 GEN     agm(GEN x, GEN y, long prec);
-GEN     constcatalan(long prec);
 GEN     consteuler(long prec);
 GEN     constlog2(long prec);
 GEN     constpi(long prec);

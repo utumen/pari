@@ -108,6 +108,16 @@ icopy_ef(GEN x, long l)
   return y;
 }
 
+INLINE GEN
+int_normalize1spec(GEN a, int la)
+{
+  a[0] = evaltyp(t_INT) | evallg(la);
+  if(a[la - 1] == 0) la--;
+  a[1] = evalsigne(1) | evallgefint(la);
+
+  return a;
+}
+
 /* NOTE: arguments of "spec" routines (muliispec, addiispec, etc.) aren't
  * GENs but pairs (long *a, long na) representing a list of digits (in basis
  * BITS_IN_LONG) : a[0], ..., a[na-1]. [ In ordre to facilitate splitting: no
@@ -491,21 +501,54 @@ equaliispec(GEN x, GEN y, long lx, long ly)
 /**                          MULTIPLICATION                           **/
 /**                                                                   **/
 /***********************************************************************/
-/* assume ny > 0 */
 INLINE GEN
-muluispec(ulong x, GEN y, long ny)
+muluipspec(ulong x, GEN y, GEN z, long ny)
 {
+  long lz = ny + 3;
+
   if (ny == 1)
-    return muluu(x, *y);
+  {
+    long p1;
+    LOCAL_HIREMAINDER;
+
+    if (!x) return gen_0;
+    p1 = mulll(x,*y);
+    if (!hiremainder) {lz--; z++;}
+    else
+      z[3]=hiremainder;
+
+    z[2] = p1;
+    z[1] = evalsigne(1) | evallgefint(lz);
+  }
   else
   {
-    long lz = ny+3;
-    GEN z = cgeti(lz);
+    long lzefint = lz;
     ulong hi = mpn_mul_1 (LIMBS(z), (mp_limb_t *)y, ny, x);
-    if (hi) { z[lz - 1] = hi; } else lz--;
-    z[1] = evalsigne(1) | evallgefint(lz);
-    return z;
+    if (hi) { z[lz - 1] = hi; } else lzefint--;
+    z[1] = evalsigne(1) | evallgefint(lzefint);
   }
+
+  z[0] = evaltyp(t_INT) | evallg(lz);
+
+  return z;
+}
+
+INLINE GEN
+sqrupspec(ulong x, GEN y)
+{
+  long p1, l = 4;
+  LOCAL_HIREMAINDER;
+
+  if (!x) return gen_0;
+  p1 = mulll(x,x);
+  if (hiremainder)
+    y[3] = hiremainder;
+  else { l--; y++; }
+  y[2] = p1;
+  y[1] = evalsigne(1) | evallgefint(l);
+  y[0] = evaltyp(t_INT) | evallg(l);
+
+  return y;
 }
 
 /* a + b*|y| */
@@ -1099,44 +1142,31 @@ diviiexact(GEN x, GEN y)
 /**                                                                **/
 /********************************************************************/
 
-/* nx >= ny = num. of digits of x, y (not GEN, see mulii) */
-GEN
-muliispec(GEN x, GEN y, long nx, long ny)
+INLINE GEN
+muliipspec(GEN x, GEN y, GEN z, long nx, long ny)
 {
-  GEN zd;
   long lz;
   ulong hi;
 
   if (nx < ny) swapspec(x,y, nx,ny);
-  if (!ny) return gen_0;
-  if (ny == 1) return muluispec((ulong)*y, x, nx);
+  if (ny == 1) return muluipspec((ulong)*y, x, z, nx);
+  lz = nx + ny + 2;
+  hi = mpn_mul(LIMBS(z), (mp_limb_t *)x, nx, (mp_limb_t *)y, ny);
+  z[1] = evalsigne(1) | evallgefint(lz - (hi==0));
+  z[0] = evaltyp(t_INT) | evallg(lz);
 
-  lz = nx+ny+2;
-  zd = cgeti(lz);
-  hi = mpn_mul(LIMBS(zd), (mp_limb_t *)x, nx, (mp_limb_t *)y, ny);
-  if (!hi) lz--;
-  /*else zd[lz-1]=hi; GH tell me it is not necessary.*/
-
-  zd[1] = evalsigne(1) | evallgefint(lz);
-  return zd;
+  return z;
 }
 
-GEN
-sqrispec(GEN x, long nx)
+/* Assume nx > 0 */
+INLINE GEN
+sqripspec(GEN x, GEN y, long nx)
 {
-  GEN zd;
-  long lz;
+  long ly = (nx<<1)+2;
 
-  if (!nx) return gen_0;
-  if (nx==1) return sqru(*x);
+  mpn_mul_n(LIMBS(y), (mp_limb_t *)x, (mp_limb_t *)x, nx);
 
-  lz = (nx<<1)+2;
-  zd = cgeti(lz);
-  mpn_mul_n(LIMBS(zd), (mp_limb_t *)x, (mp_limb_t *)x, nx);
-  if (zd[lz-1]==0) lz--;
-
-  zd[1] = evalsigne(1) | evallgefint(lz);
-  return zd;
+  return int_normalize1spec(y, ly);
 }
 
 /* We must have nx>=ny. This lets garbage on the stack.
