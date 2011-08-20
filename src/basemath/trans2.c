@@ -746,14 +746,14 @@ OK_bern(long k, long prec)
   return (bernzone && bernzone[1] >= k && bernzone[2] >= prec);
 }
 
-#define BERN(i)       (B + 3 + (i)*B[2])
-#define set_bern(c0, i, B) STMT_START { \
-  *(BERN(i)) = c0; affrr(B, BERN(i)); } STMT_END
+#define BERN(i)       (B + 3 + (i)*bitprec2lg(B[2]))
+#define set_bern(i, B) STMT_START { \
+  cgetr_inplace(BERN(i), prec); affrr(B, BERN(i)); } STMT_END
 /* compute B_0,B_2,...,B_2*nb */
 void
 mpbern(long nb, long prec)
 {
-  long i, l, c0;
+  long i, l;
   pari_sp av;
   GEN B;
   pari_timer T;
@@ -761,18 +761,16 @@ mpbern(long nb, long prec)
   prec++; /* compute one more word of accuracy than required */
   if (OK_bern(nb, prec)) return;
   if (nb < 0) nb = 0;
-  l = 3 + prec*(nb+1);
+  l = 3 + bitprec2lg(prec)*(nb+1);
   B = newblock(l);
   B[0] = evaltyp(t_STR) | evallg(l); /* dummy non-recursive type */
   B[1] = nb;
   B[2] = prec;
   av = avma;
-
-  c0 = evaltyp(t_REAL) | evallg(prec);
-  *(BERN(0)) = c0; affsr(1, BERN(0));
+  cgetr_inplace(BERN(0), prec); affsr(1, BERN(0));
   if (bernzone && bernzone[2] >= prec)
   { /* don't recompute known Bernoulli */
-    for (i = 1; i <= bernzone[1]; i++) set_bern(c0, i, bern(i));
+    for (i = 1; i <= bernzone[1]; i++) set_bern(i, bern(i));
   }
   else i = 1;
   if (DEBUGLEVEL) {
@@ -783,7 +781,7 @@ mpbern(long nb, long prec)
 
   if (i == 1 && nb > 0)
   {
-    set_bern(c0, 1, divru(real_1(prec), 6)); /* B2 = 1/6 */
+    set_bern(1, divru(real_1(prec), 6)); /* B2 = 1/6 */
     i = 2;
   }
   for (   ; i <= nb; i++, avma = av)
@@ -797,11 +795,11 @@ mpbern(long nb, long prec)
       if (d1 == 1) break;
       n += 4; m += 2; d1--; d2 -= 2;
       S = addrr(BERN(d1), S);
-      if ((d1 & 127) == 0) { set_bern(c0, i, S); S = BERN(i); avma = av; }
+      if ((d1 & 127) == 0) { set_bern(i, S); S = BERN(i); avma = av; }
     }
     S = divru(subsr(2*i, S), 2*i+1);
     shiftr_inplace(S, - 2*i);
-    set_bern(c0, i, S); /* S = B_2i */
+    set_bern(i, S); /* S = B_2i */
   }
   if (DEBUGLEVEL) timer_printf(&T, "Bernoulli");
   if (bernzone) killblock(bernzone);

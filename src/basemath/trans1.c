@@ -114,14 +114,13 @@ constpi(long prec)
 
   if (gpi && realprec(gpi) >= prec) return gpi;
 
-  av = avma; tmppi = newblock(prec);
-  *tmppi = evaltyp(t_REAL) | evallg(prec);
+  av = avma; tmppi = cgetr_block(prec);
   G = - prec2nbits(prec);
   prec++;
 
   A = real2n(-1, prec);
   B = sqrtr_abs(A); /* = 1/sqrt(2) */
-  setexpo(A, 0);
+  shiftr_inplace(A, 1);
   C = real2n(-2, prec); av2 = avma;
   for (i = 0;; i++)
   {
@@ -183,8 +182,7 @@ consteuler(long prec)
 
   if (geuler && realprec(geuler) >= prec) return geuler;
 
-  av1 = avma; tmpeuler = newblock(prec);
-  *tmpeuler = evaltyp(t_REAL) | evallg(prec);
+  av1 = avma; tmpeuler = cgetr_block(prec);
 
   prec++;
 
@@ -1948,8 +1946,7 @@ constlog2(long prec)
 
   if (glog2 && realprec(glog2) >= prec) return glog2;
 
-  tmplog2 = newblock(prec);
-  *tmplog2 = evaltyp(t_REAL) | evallg(prec);
+  tmplog2 = cgetr_block(prec);
   av = avma;
   l = prec+1;
   n = prec2nbits(l) >> 1;

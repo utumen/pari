@@ -119,9 +119,6 @@ typedef unsigned long pari_ulong;
 #define setprec(x,s)  (((ulong*)(x))[0]=\
                       (((ulong*)(x))[0]&(~LGBITS)) | evallg(s))
 
-#define setexpo(x,s)  (((ulong*)(x))[1]=\
-                       (((ulong*)(x))[1]&(~EXPOBITS)) | (ulong)evalexpo(s))
-
 #define valp(x)       ((long) ((((ulong*)(x))[1] & VALPBITS) - HIGHVALPBIT))
 #define setvalp(x,s)  (((ulong*)(x))[1]=\
                        (((ulong*)(x))[1]&(~VALPBITS)) | (ulong)evalvalp(s))
