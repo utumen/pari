@@ -525,6 +525,15 @@ shiftr_inplace(GEN x, long n)
   avma = av;
 }
 
+void
+setexpo(GEN x, long n)
+{
+  if (!signe(x))
+    x[1] = evalexpo(n);
+  else
+    shiftr_inplace(x, n-expo(x));
+}
+
 /*
 Mx*2^d=Q^2+R
 Z=sqrt(X)= Q*2^((Ex+N-Bx-d)/2)
@@ -734,6 +743,19 @@ affsr(long s, GEN r)
   set_mantissaspec(real_MSW(r), (long*) &m, nr, 1, p, P);
 }
 
+void
+affrr_fixlg(GEN y, GEN z)
+{
+  long py = realprec(y), pz = realprec(z);
+  long lz = lg(z);
+  if (signe(y) && py <= pz)
+  {
+    cgetr_inplace(z, py);
+    stackdummy((pari_sp)(z+lz),(pari_sp)(z+lg(z)));
+  }
+  affrr(y, z);
+}
+
 int
 cmprr(GEN x, GEN y)
 {
@@ -852,12 +874,15 @@ real_m1(long prec)
   return r;
 }
 
-GEN
-cgetr(long prec)
+void
+cgetr_inplace(GEN r, long prec)
 {
-  GEN r = _cgetr(prec), rp = real_MSW(r);
-  long nr = lg(r)-2, z = BITS_IN_LONG*nr-prec;
+  long l = bitprec2lg(prec);
+  long nr = l-2, z = BITS_IN_LONG*nr-prec;
+  GEN rp;
+  r[0] = evaltyp(t_REAL) | evallg(l);
   r[1] = evalsigne(1) | evalexpo(0);
+  rp = real_MSW(r);
   if (z<BITS_IN_LONG)
     *rp=HIGHBIT>>z;
   else
@@ -866,7 +891,31 @@ cgetr(long prec)
     rp = real_precW(rp);
     *rp= HIGHBIT>>(z-BITS_IN_LONG);
   }
+}
+
+GEN
+cgetr(long prec)
+{
+  GEN r = _cgetr(prec);
+  cgetr_inplace(r, prec);
   return r;
+}
+
+GEN
+cgetr_block(long prec)
+{
+  GEN b = newblock(bitprec2lg(prec));
+  cgetr_inplace(b, prec);
+  return b;
+}
+
+void
+setprec(GEN x, long prec)
+{
+  GEN z = gcopy(x);
+  cgetr_inplace(x, prec);
+  affrr(z,x);
+  avma = (pari_sp) (z+lg(z));
 }
 
 /* assume x != 0, is |x| == 2^n ? */

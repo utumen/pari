@@ -70,9 +70,6 @@ fixlg(GEN x, long ly) {
 #endif
   }
 }
-/* update lg(z) before affrr(y, z)  [ to cater for precision loss ]*/
-INLINE void
-affrr_fixlg(GEN y, GEN z) { fixlg(z, lg(y)); affrr(y, z); }
 
 /*******************************************************************/
 /*                                                                 */
