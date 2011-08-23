@@ -22,9 +22,10 @@ VL 13- [makefile] Incorrect -I and -L flags order [#1212]                       
    14- nfbasis / nfdisc(f,, partial factorization) would sometimes spend a      [F20]
        lot of time trying to factorize a discriminant [#1227]
    15- wrong result in bezoutres [#1233]                                        [F24]
-BA 16- functions ending by the x[y]=z construct could corrupt the stack.        [F30]
-BA 17- test-kernel and test-ploth did not work                                  [F35]
-BA 18- for(i=1,10^7,) + SIGINT -> SEGV [#1249]                                  [F37]
+   16- wrong sign in polresultant() [#1234]                                     [F25]
+BA 17- functions ending by the x[y]=z construct could corrupt the stack.        [F30]
+BA 18- test-kernel and test-ploth did not work                                  [F35]
+BA 19- for(i=1,10^7,) + SIGINT -> SEGV [#1249]                                  [F37]
 
   Changed
 BA  1- [darwin] do not use dylib_ prefix to ld options [#1210]                  [C12]
