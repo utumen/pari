@@ -42,7 +42,8 @@ DS 32- elldivpol returned wrong result for degree n >=8.                   [F51]
 
   Changed
 BA  1- [darwin] do not use dylib_ prefix to ld options [#1210]             [C12]
-    2- much faster final divisibility test in nfgcd() [#1214]              [C25]
+    2- delete README-subversion, replace with README-git                   [C22]
+    3- much faster final divisibility test in nfgcd() [#1214]              [C25]
 
   Added
 BA  1- [INSTALL] Documentation of RUNTEST
