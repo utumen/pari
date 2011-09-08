@@ -33,6 +33,7 @@ BA 21- mateigen precision error was not trappable.                              
 
   Changed
 BA  1- [darwin] do not use dylib_ prefix to ld options [#1210]                  [C12]
+    2- much faster final divisibility test in nfgcd() [#1214]                   [C25]
 
   Added
 BA  1- [INSTALL] Documentation of RUNTEST
