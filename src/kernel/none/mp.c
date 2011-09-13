@@ -53,6 +53,17 @@ int_normalize(GEN x, long known_zero_words)
   return x;
 }
 
+INLINE GEN
+int_normalize1spec(GEN a, int la)
+{
+  if(a[2] == 0 && la > 1) {a++; la--;}
+  a[0] = evaltyp(t_INT) | evallg(la);
+  a[1] = evalsigne(1) | evallgefint(la);
+
+  return a;
+}
+
+
 /***********************************************************************/
 /**                                                                   **/
 /**                      ADDITION / SUBTRACTION                       **/
@@ -2100,3 +2111,87 @@ convi(GEN x, long *l)
   *l=lz; return z+lz;
 }
 
+#define MULII_SHORT_PRODUCT_UP_LIMIT 64
+#define MULII_SHORT_PRODUCT_UP_TRUNCATION 0.66
+
+INLINE GEN
+muliispec_short_up_basecase(GEN x, GEN y, long nx, long ny, long l)
+{
+  LOCAL_OVERFLOW;
+  LOCAL_HIREMAINDER;
+
+  long i, i2, j, k, k2 = 0, nz = nx + ny - l;
+
+  if(nx < ny) swapspec(x, y, nx, ny);
+  if(ny == 0) return gen_0;
+  if(ny == 1) {return muluispec(*y, x, nx);}
+  else
+  {
+    GEN z = new_chunk(nz + 2), zd = z + 2;
+    z[nz + 1] = 0;
+
+    if(l < ny)
+      for(i = 0, i2 = (nx - 1), k2 = 0; i < nx; i++, i2--, k2 += (i - 1 > l))
+      {
+        for(j = (ny - 1) -  l + i, k = (nz - 1) + k2; j >= 0; j--, k--)
+        {
+          hiremainder += overflow;
+          zd[k] = addll(addmul(x[i2], y[j]), zd[k]);
+        }
+        zd[k] = hiremainder + overflow;
+      }
+    else
+      for(i = 0, i2 = nx - 2 -  i;  i < (nx - 1) - (l - ny); i++, i2--)
+      {
+        hiremainder = overflow = 0;
+        for(j = i, k = (nz - 1); j >= 0; j--, k--)
+        {
+          hiremainder += overflow;
+          zd[k] = addll(addmul(x[i2], y[j]), zd[k]);
+        }
+        zd[k] = hiremainder + overflow;
+      }
+
+    return int_normalize1spec(z, nz + 2);
+  }
+}
+
+INLINE GEN
+muliispec_truncated_up(GEN x, GEN y, long nx, long ny, long n)
+{
+  GEN a = muliispec(x, y, nx, ny);
+  setlgefint(a, lgefint(a) - n);
+
+  return a;
+}
+
+/*
+ * Short product that compute n words of the full product of signicands x and y
+ * Algorithm provided by Paul Zimmermann in paper Short Division Of Long Integers
+ */
+INLINE GEN
+muliispec_short_up(GEN x, GEN y, long nx, long ny, long n)
+{
+  long k = (long) (n + 3) * MULII_SHORT_PRODUCT_UP_TRUNCATION, l = n - k, ld = nx + ny - n + 2;
+  GEN a, b, c, d = cgeti(ld);
+
+  /* Basecase */
+  if(n < MULII_SHORT_PRODUCT_UP_LIMIT)
+      return muliispec_short_up_basecase(x, y, nx, ny, n);
+
+  a = muliispec_truncated_up(x, y, k, k, -(2 * l - n));
+  b = muliispec_short_up(x, y + ny - l, nx - k, l, l);
+  c = muliispec_short_up(x + nx - l, y, l, ny - k, l);
+
+  addiiz(addii(a, b), c, d); avma = (pari_sp) d;
+
+  return int_normalize1spec(d, ld);
+}
+
+GEN
+mulii_short_up(GEN x, GEN y)
+{
+  long lx = lg(x) - 2, ly = lg(y) - 2, n = (lx + ly) / 2 - 1;
+
+  return muliispec_short_up(x + 2, y + 2, lx, ly, n);
+}
