@@ -330,6 +330,13 @@ divrr(GEN x, GEN y)
 }
 
 GEN
+invr(GEN x)
+{
+  pari_sp av = avma;
+  return gerepileupto(av, divrr(real_1(realprec(x)),x));
+}
+
+GEN
 divri(GEN x, GEN y)
 {
   long p=realprec(x);
