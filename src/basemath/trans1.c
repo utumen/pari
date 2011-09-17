@@ -1513,7 +1513,7 @@ exp1r_abs(GEN x)
   b += m;
   e = m - a; /* >= 1 */
   /* ~ -1/log(2) - log_2 Y */
-  d = e+BITS_IN_LONG-1-1/LOG2 - log2((double)(ulong)x[2]);
+  d = e+BITS_IN_LONG-1-1/LOG2 - log2((double)real_head(x));
   n = (long)(b / d);
   if (n > 1)
     n = (long)(b / (d + log2((double)n+1))); /* log~constant in small ranges */

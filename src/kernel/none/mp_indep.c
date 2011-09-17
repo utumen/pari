@@ -675,27 +675,6 @@ dbltor(double x)
   return z;
 }
 
-double
-rtodbl(GEN x)
-{
-  long ex,s=signe(x);
-  ulong a;
-  union { double f; ulong i; } fi;
-  const int mant_len = 52;  /* mantissa bits (excl. hidden bit) */
-  const int exp_mid = 0x3ff;/* exponent bias */
-  const int expo_len = 11; /* number of bits of exponent */
-
-  if (!s || (ex=expo(x)) < - exp_mid) return 0.0;
-
-  /* start by rounding to closest */
-  a = (x[2] & (HIGHBIT-1)) + 0x400;
-  if (a & HIGHBIT) { ex++; a=0; }
-  if (ex >= exp_mid) pari_err(overflower,"t_REAL->double conversion");
-  fi.i = ((ex + exp_mid) << mant_len) | (a >> expo_len);
-  if (s<0) fi.i |= HIGHBIT;
-  return fi.f;
-}
-
 #else /* LONG_IS_64BIT */
 
 #if   PARI_DOUBLE_FORMAT == 1
@@ -786,34 +765,5 @@ dbltor(double x)
   return z;
 }
 
-double
-rtodbl(GEN x)
-{
-  long ex,s=signe(x),lx=lg(x);
-  ulong a,b,k;
-  union { double f; ulong i[2]; } fi;
-  const int mant_len = 52;  /* mantissa bits (excl. hidden bit) */
-  const int exp_mid = 0x3ff;/* exponent bias */
-  const int expo_len = 11; /* number of bits of exponent */
-  const int shift = mant_len-32;
-
-  if (!s || (ex=expo(x)) < - exp_mid) return 0.0;
-
-  /* start by rounding to closest */
-  a = x[2] & (HIGHBIT-1);
-  if (lx > 3)
-  {
-    b = x[3] + 0x400UL; if (b < 0x400UL) a++;
-    if (a & HIGHBIT) { ex++; a=0; }
-  }
-  else b = 0;
-  if (ex >= exp_mid) pari_err(overflower,"t_REAL->double conversion");
-  ex += exp_mid;
-  k = (a >> expo_len) | (ex << shift);
-  if (s<0) k |= HIGHBIT;
-  fi.i[INDEX0] = k;
-  fi.i[INDEX1] = (a << (BITS_IN_LONG-expo_len)) | (b >> expo_len);
-  return fi.f;
-}
 #endif /* LONG_IS_64BIT */
 

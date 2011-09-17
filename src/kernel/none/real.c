@@ -745,3 +745,85 @@ absrnz_equal2n(GEN x)
   }
   return 1;
 }
+
+ulong
+real_head(GEN x)
+{
+  GEN xp = real_MSW(x);
+  long nx = lg(x)-2;
+  ulong off, a;
+  if (!*xp) { xp = real_precW(xp); nx--; }
+  off = bfffo(*xp);
+  a = ((ulong)*xp) << off;
+  if (nx > 1)
+  {
+    xp = real_precW(xp);
+    a |= ((ulong)*xp) >> (BITS_IN_LONG-off);
+  }
+  return a;
+}
+
+#ifdef LONG_IS_64BIT
+double
+rtodbl(GEN x)
+{
+  long ex,s=signe(x);
+  ulong a;
+  union { double f; ulong i; } fi;
+  const int mant_len = 52;  /* mantissa bits (excl. hidden bit) */
+  const int exp_mid = 0x3ff;/* exponent bias */
+  const int expo_len = 11; /* number of bits of exponent */
+
+  if (!s || (ex=expo(x)) < - exp_mid) return 0.0;
+  a = real_head(x);
+  /* start by rounding to closest */
+  a = (a & (HIGHBIT-1)) + 0x400;
+  if (a & HIGHBIT) { ex++; a = 0; }
+  if (ex >= exp_mid) pari_err(overflower,"t_REAL->double conversion");
+  fi.i = ((ex + exp_mid) << mant_len) | (a >> expo_len);
+  if (s<0) fi.i |= HIGHBIT;
+  return fi.f;
+}
+#else
+double
+rtodbl(GEN x)
+{
+  long ex,s=signe(x),nx=lg(x)-2;
+  ulong a,b,k,off;
+  union { double f; ulong i[2]; } fi;
+  const int mant_len = 52;  /* mantissa bits (excl. hidden bit) */
+  const int exp_mid = 0x3ff;/* exponent bias */
+  const int expo_len = 11; /* number of bits of exponent */
+  const int shift = mant_len-32;
+  GEN xp;
+
+  if (!s || (ex=expo(x)) < - exp_mid) return 0.0;
+  xp = real_MSW(x);
+  if (!*xp) { xp = real_precW(xp); nx--; }
+  /* start by rounding to closest */
+  off = bfffo(*xp);
+  a = ((ulong)*xp) << off;
+  a = *xp & (HIGHBIT-1);
+  if (nx > 1)
+  {
+    xp = real_precW(xp);
+    a |= ((ulong)*xp) >> (BITS_IN_LONG-off);
+    b = ((ulong)*xp) << off;
+    if (nx > 2)
+    {
+      xp = real_precW(xp);
+      b |= ((ulong)*xp) >> (BITS_IN_LONG-off);
+    }
+    b += 0x400UL; if (b < 0x400UL) a++;
+    if (a & HIGHBIT) { ex++; a=0; }
+  }
+  else b = 0;
+  if (ex >= exp_mid) pari_err(overflower,"t_REAL->double conversion");
+  ex += exp_mid;
+  k = (a >> expo_len) | (ex << shift);
+  if (s<0) k |= HIGHBIT;
+  fi.i[INDEX0] = k;
+  fi.i[INDEX1] = (a << (BITS_IN_LONG-expo_len)) | (b >> expo_len);
+  return fi.f;
+}
+#endif
