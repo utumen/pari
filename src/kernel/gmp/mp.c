@@ -883,6 +883,24 @@ int_normalize(GEN x, long known_zero_words)
   x[1] = evalsigne(0) | evallgefint(2); return x;
 }
 
+/* Round up a significand at kth bit,
+ * return 1 if significand has been normalized, 0 otherwise
+ */
+static int
+roundispec_up(GEN x, long nx, long k)
+{
+  LOCAL_OVERFLOW;
+  GEN xd = x;
+  *xd = addll(*xd, 1UL << k);
+  while(overflow && xd != x + nx - 1)
+  {
+    xd++;
+    *xd = addllx(*xd, 0);
+  }
+  if (overflow) { *xd = 1; return 1;}
+  return 0;
+}
+
 /********************************************************************
  **                                                                **
  **                           Base Conversion                      **
