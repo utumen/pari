@@ -163,7 +163,7 @@ mulrr(GEN x, GEN y)
   GEN r, m;
   long ly, s;
   long P, Ph, E;
-  GEN xp, yp;
+  GEN  xp, yp;
   long nx,ny;
   if (!sx || !sy) return real_0_bit(expo(x)+expo(y));
   if (p > py) { swap(x,y); lswap(p, py); }
@@ -171,8 +171,8 @@ mulrr(GEN x, GEN y)
   get_mantissa(x,&xp,&nx,0); get_mantissa(y,&yp,&ny,0);
   r = _cgetr(p);
   m = muliispec(xp,yp,nx,ny);
-  m = addii(m,int2n(expi(m)-p)); /* Round to nearest */
   mantissa_lostprec(expi(m), p, &P, &Ph);
+  roundi_up(m,&P,&Ph);
   E = real2_wexpo(x) + real2_wexpo(y) + BITS_IN_LONG - ly*BITS_IN_LONG + Ph;
   s = sx; if (sy < 0) s = -s;
   r[1] = evalsigne(s)|evalexpo(E|P);
@@ -194,8 +194,8 @@ sqrr(GEN x)
   get_mantissa(x,&xp,&nx,0);
   r = _cgetr(p);
   m = sqrispec(xp,nx);
-  m = addii(m,int2n(expi(m)-p)); /* Round to nearest */
   mantissa_lostprec(expi(m), p, &P, &Ph);
+  roundi_up(m,&P,&Ph);
   E = 2*real2_wexpo(x) + BITS_IN_LONG - lx*BITS_IN_LONG + Ph;
   r[1] = evalsigne(1)|evalexpo(E|P);
   set_mantissa(r, m, p, P);
@@ -218,8 +218,8 @@ mulir(GEN x, GEN y)
   get_mantissa(y, &yp, &ny,0); xp = x+2; nx = lgefint(x)-2;
   r = _cgetr(p);
   m = muliispec(xp,yp,nx,ny);
-  m = addii(m,int2n(expi(m)-p)); /* Round to nearest */
   mantissa_lostprec(expi(m), p, &P, &Ph);
+  roundi_up(m, &P, &Ph);
   E = real2_wexpo(y) + Ph;
   s = sx; if (sy < 0) s = -s;
   r[1] = evalsigne(s) | evalexpo(E|P);
@@ -241,8 +241,8 @@ mulur(ulong x, GEN y)
   get_mantissa(y, &yp, &ny,0);
   r = _cgetr(p);
   m = muluispec(x,yp,ny);
-  m = addii(m,int2n(expi(m)-p)); /* Round to nearest */
   mantissa_lostprec(expi(m), p, &P, &Ph);
+  roundi_up(m, &P, &Ph);
   E = real2_wexpo(y) + Ph;
   r[1] = evalsigne(s) | evalexpo(E|P);
   set_mantissa(r, m, p, P);
@@ -264,8 +264,8 @@ mulsr(long x, GEN y)
   r = _cgetr(p);
   if (x < 0) s = -s;
   m = muluispec(ux,yp,ny);
-  m = addii(m,int2n(expi(m)-p)); /* Round to nearest */
   mantissa_lostprec(expi(m), p, &P, &Ph);
+  roundi_up(m, &P, &Ph);
   E = real2_wexpo(y) + Ph;
   r[1] = evalsigne(s)|evalexpo(E|P);
   set_mantissa(r, m, p, P);
@@ -301,8 +301,8 @@ divrr(GEN x, GEN y)
   get_mantissa(x,&xp,&nx,0); get_mantissa(y,&yp,&ny,0);
   r = _cgetr(p); d = ly * BITS_IN_LONG; lr = lg(r)-2;
   m = divii(shiftispec(xp,nx,d), icopyspec(yp,ny));
-  m = addii(m,int2n(expi(m)-p)); /* Round to nearest */
   mantissa_lostprec(expi(m), p, &P, &Ph);
+  roundi_up(m, &P, &Ph);
   E = real2_wexpo(x) - real2_wexpo(y) - BITS_IN_LONG + (lr-lx+ly)*BITS_IN_LONG - d + Ph;
   if (sy < 0) sx = -sx;
   r[1] = evalsigne(sx) | evalexpo(E|P);
@@ -333,8 +333,8 @@ divri(GEN x, GEN y)
   get_mantissa(x,&xp,&nx,0);
   r = _cgetr(p);
   m = divii(shiftispec(xp, nx, ly), y);
-  m = addii(m,int2n(expi(m)-p)); /* Round to nearest */
   mantissa_lostprec(expi(m), p, &P, &Ph);
+  roundi_up(m, &P, &Ph);
   E = real2_wexpo(x) - ly + Ph;
   if (sy < 0) s = -s;
   r[1] = evalsigne(s) | evalexpo(E|P);
@@ -358,8 +358,8 @@ divru(GEN x, ulong y)
   get_mantissa(x,&xp,&nx,0);
   r = _cgetr(p);
   m = diviu_rem(shiftispec(xp, nx, BITS_IN_LONG), y, &rem);
-  m = addii(m,int2n(expi(m)-p)); /* Round to nearest */
   mantissa_lostprec(expi(m), p, &P, &Ph);
+  roundi_up(m, &P, &Ph);
   E = real2_wexpo(x) - BITS_IN_LONG + Ph;
   r[1] = us | evalexpo(E|P);
   set_mantissa(r, m, p, P);
@@ -383,8 +383,8 @@ divrs(GEN x, long y)
   get_mantissa(x,&xp,&nx,0);
   r = _cgetr(p);
   m = diviu_rem(shiftispec(xp, nx, BITS_IN_LONG), uy, &rem);
-  m = addii(m,int2n(expi(m)-p)); /* Round to nearest */
   mantissa_lostprec(expi(m), p, &P, &Ph);
+  roundi_up(m, &P, &Ph);
   E = real2_wexpo(x) - BITS_IN_LONG + Ph;
   r[1] = evalsigne(s) | evalexpo(E|P);
   set_mantissa(r, m, p, P);
@@ -521,8 +521,8 @@ sqrtr_abs(GEN x)
   r = _cgetr(p); lr = lg(r)-2;
   m = sqrti(shiftispec(xp, nx, d));
   if (v) m = shifti(m, v);
-  m = addii(m,int2n(expi(m)-p)); /* Round to nearest */
   mantissa_lostprec(expi(m), p, &P, &Ph);
+  roundi_up(m, &P, &Ph);
   E = u-v-BITS_IN_LONG+lr*BITS_IN_LONG+Ph;
   r[1]= evalsigne(1)|evalexpo(E|P);
   set_mantissa(r, m, p, P);

@@ -1762,6 +1762,21 @@ roundispec_up(GEN x, long nx, long k)
   return 0;
 }
 
+static void
+roundi_up(GEN x, long *P, long *Ph)
+{
+  long offset = divsBIL(*Ph);
+  GEN  xp = x+2;
+  long np = lgefint(x)-2-offset;
+  long b = bfffo(xp[0]);
+  if (*P ? xp[np-1]&(1UL<<(*P-1)):(offset>0? xp[np]&HIGHBIT: 0))
+  {
+    if (!*P && offset>0) xp[np] = 0;
+    *P += roundispec_up(xp,np,*P) ? 1 : b-bfffo(xp[0]);
+    if (*P==BITS_IN_LONG) { *P=0; (*Ph)+=BITS_IN_LONG; }
+  }
+}
+
 /*******************************************************************
  *                                                                 *
  *                           Base Conversion                       *
