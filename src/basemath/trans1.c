@@ -1973,7 +1973,7 @@ logagmr_abs(GEN q)
   z = cgetr(prec); av = avma; prec++;
   lim = prec2nbits(prec) >> 1;
   Q = rtor(q,prec);
-  Q[1] = evalsigne(1) | evalexpo(lim);
+  shiftr_inplace(Q,lim-e); setsigne(Q,1);
 
   _4ovQ = invr(Q); shiftr_inplace(_4ovQ, 2); /* 4/Q */
   /* Pi / 2agm(1, 4/Q) ~ log(Q), q = Q * 2^(e-lim) */

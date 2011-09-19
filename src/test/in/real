@@ -50,3 +50,6 @@ sqrt(2)
 myPi2(170)
 Pi
 log(2)
+log(3)
+my(x2=precision(2.,128),x=x2);for(i=1,7,x*=x2-log(x));precision(x,128)
+
