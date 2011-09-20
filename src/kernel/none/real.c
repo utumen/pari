@@ -515,6 +515,20 @@ addrr_sign(GEN x, long sx, GEN y, long sy)
   return r;
 }
 
+GEN
+addsr_sign(long x, GEN y, long sy)
+{
+  GEN z = stor(x,realprec(y));
+  return addrr_sign(z, signe(z), y, sy);
+}
+
+GEN
+addir_sign(GEN x, long sx, GEN y, long sy)
+{
+  GEN z = itor(x,realprec(y));
+  return addrr_sign(z, sx, y, sy);
+}
+
 void
 affrr(GEN x, GEN r)
 {

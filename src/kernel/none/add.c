@@ -87,63 +87,6 @@ INLINE GEN
 rcopy_sign(GEN x, long sx) { GEN y = rcopy(x); setsigne(y,sx); return y; }
 
 GEN
-addir_sign(GEN x, long sx, GEN y, long sy)
-{
-  long e, l, ly;
-  GEN z;
-
-  if (!sx) return rcopy_sign(y, sy);
-  e = expo(y) - expi(x);
-  if (!sy)
-  {
-    if (e >= 0) return rcopy_sign(y, sy);
-    z = itor(x, nbits2prec(-e));
-    setsigne(z, sx); return z;
-  }
-
-  ly = realprec(y);
-  if (e > 0)
-  {
-    l = ly - e;
-    if (l < 3) return rcopy_sign(y, sy);
-  }
-  else l = ly -e;
-  z = (GEN)avma;
-  y = addrr_sign(itor(x,l), sx, y, sy);
-  ly = lg(y); while (ly--) *--z = y[ly];
-  avma = (pari_sp)z; return z;
-}
-
-static GEN
-addsr_sign(long x, GEN y, long sy)
-{
-  long e, l, ly, sx;
-  GEN z;
-
-  if (!x) return rcopy_sign(y, sy);
-  if (x < 0) { sx = -1; x = -x; } else sx = 1;
-  e = expo(y) - expu(x);
-  if (!sy)
-  {
-    if (e >= 0) return rcopy_sign(y, sy);
-    if (sx == -1) x = -x;
-    return stor(x, nbits2prec(-e));
-  }
-
-  ly = realprec(y);
-  if (e > 0)
-  {
-    l = ly - e;
-    if (l < 3) return rcopy_sign(y, sy);
-  }
-  else l = ly -e;
-  z = (GEN)avma;
-  y = addrr_sign(stor(x,l), sx, y, sy);
-  ly = lg(y); while (ly--) *--z = y[ly];
-  avma = (pari_sp)z; return z;
-}
-
-GEN
 addsr(long x, GEN y) { return addsr_sign(x, y, signe(y)); }
 
 GEN

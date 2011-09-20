@@ -2078,7 +2078,6 @@ int     absi_cmp(GEN x, GEN y);
 int     absi_equal(GEN x, GEN y);
 int     absr_cmp(GEN x, GEN y);
 GEN     addii_sign(GEN x, long sx, GEN y, long sy);
-GEN     addir_sign(GEN x, long sx, GEN y, long sy);
 GEN     addsi_sign(long x, GEN y, long sy);
 GEN     addsr(long x, GEN y);
 GEN     addumului(ulong a, ulong b, GEN Y);
@@ -2475,6 +2474,8 @@ GEN     polsubcyclo(long n, long d, long v);
 
 int     absrnz_equal2n(GEN x);
 GEN     addrr_sign(GEN x, long sx, GEN y, long sy);
+GEN     addir_sign(GEN x, long sx, GEN y, long sy);
+GEN     addsr_sign(long x, GEN y, long sy);
 void    affir(GEN x, GEN y);
 void    affrr(GEN x, GEN y);
 void    affsr(long s, GEN x);
