@@ -1519,11 +1519,11 @@ exp1r_abs(GEN x)
     n = (long)(b / (d + log2((double)n+1))); /* log~constant in small ranges */
   while (n*(d+log2((double)n+1)) < b) n++; /* expect few corrections */
 
-  X = rtor(x,L); shiftr_inplace(X, -m); setsigne(X, 1);
-  if (n == 1) p2 = X;
+  x = rtor(x,L); shiftr_inplace(x, -m); setsigne(x, 1);
+  if (n == 1) p2 = x;
   else
   {
-    long s = 0, l1 = nbits2prec((long)(d + n + 16));
+    long l1 = nbits2prec((long)(d + n + 16));
     GEN unr = real_1(L);
     pari_sp av2;
 
@@ -1531,12 +1531,12 @@ exp1r_abs(GEN x)
     for (i=n; i>=2; i--, avma = av2)
     { /* compute X^(n-1)/n! + ... + X/2 + 1 */
       GEN p1, p3;
-      setprec(X,l1); p3 = divru(X,i);
-      l1 += dvmdsBIL(s - expo(p3), &s); if (l1>L) l1=L;
+      X=rtor(x,l1); p3 = divru(X,i);
+      l1 += -expo(p3); if (l1>L) l1=L;
       setprec(unr,l1); p1 = addrr_sign(unr,1, i == n? p3: mulrr(p3,p2),1);
       setprec(p2,l1); affrr(p1,p2); /* p2 <- 1 + (X/i)*p2 */
     }
-    setprec(X,L); p2 = mulrr(X,p2);
+    p2 = mulrr(x,p2);
   }
 
   for (i=1; i<=m; i++)
@@ -1578,7 +1578,7 @@ modlog2(GEN x, long *sh)
   if (d < 0) q = -q;
   *sh = q;
   if (q) {
-    long l = realprec(x) + 1;
+    long l = realprec(x) + BITS_IN_LONG;
     x = subrr(rtor(x,l), mulsr(q, mplog2(l)));
     if (!signe(x)) return NULL;
   }
@@ -1617,7 +1617,7 @@ mpexp(GEN x)
   GEN a, t, z;
   ulong mask;
 
-  if (l <= maxss(EXPNEWTON_LIMIT, (1L<<s) + 2))
+  if (divsBIL(l) <= maxss(EXPNEWTON_LIMIT, (1L<<s) + 2))
   {
     if (!signe(x)) return mpexp0(x);
     return mpexp_basecase(x);
@@ -1636,9 +1636,8 @@ mpexp(GEN x)
   {
     p <<= 1; if (mask & 1) p--;
     mask >>= 1;
-    setprec(x, nbits2prec(p));
-    setprec(a, nbits2prec(p));
-    t = mulrr(a, subrr(x, logr_abs(a))); /* a (x - log(a)) */
+    a = rtor(a, p);
+    t = mulrr(a, subrr(rtor(x, p), logr_abs(a))); /* a (x - log(a)) */
     if (mask == 1) break;
     affrr(t, a); avma = (pari_sp)a;
   }
@@ -2236,7 +2235,7 @@ mpsc1(GEN x, long *ptmod8)
   B = b/6 + BITS_IN_LONG + (BITS_IN_LONG*BITS_IN_LONG/2)/ b;
   d = a/2.; m = (long)(d + sqrt(d*d + B)); /* >= 0 ,*/
   if (m < (-a) * 0.1) m = 0; /* not worth it */
-  L = l + nbits2nlong(m);
+  L = l + m;
 
   b += m;
   d = 2.0 * (m-dbllog2r(x)-1/LOG2); /* ~ 2( - log_2 Y - 1/log(2) ) */
@@ -2269,22 +2268,21 @@ mpsc1(GEN x, long *ptmod8)
   if (n == 1) { p2 = x2; shiftr_inplace(p2, -1); setsigne(p2, -1); } /*-Y^2/2*/
   else
   {
-    GEN unr = real_1(L);
     pari_sp av;
-    long s = 0, l1 = nbits2prec((long)(d + n + 16));
+    long l1 = nbits2prec((long)(d + n + 16));
 
     p2 = cgetr(L); av = avma;
     for (i=n; i>=2; i--)
     {
       GEN p1;
-      setprec(x2,l1); p1 = divrunu(x2, 2*i-1);
-      l1 += dvmdsBIL(s - expo(p1), &s); if (l1>L) l1=L;
+      p1 = divrunu(rtor(x2,l1), 2*i-1);
+      l1 +=  - expo(p1); if (l1>L) l1=L;
       if (i != n) p1 = mulrr(p1,p2);
-      setprec(unr,l1); p1 = addrr_sign(unr,1, p1,-signe(p1));
+      p1 = addrr_sign(real_1(l1),1, p1,-signe(p1));
       setprec(p2,l1); affrr(p1,p2); avma = av;
     }
     shiftr_inplace(p2, -1); togglesign(p2); /* p2 := -p2/2 */
-    setprec(x2,L); p2 = mulrr(x2,p2);
+    p2 = mulrr(x2,p2);
   }
   /* Now p2 = sum {1<= i <=n} (-1)^i x^(2i) / (2i)! ~ cos(x) - 1 */
   for (i=1; i<=m; i++)
