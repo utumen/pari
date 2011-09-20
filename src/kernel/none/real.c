@@ -744,6 +744,15 @@ cgetr_block(long prec)
   return b;
 }
 
+void
+setprec(GEN x, long prec)
+{
+  GEN z = gcopy(x);
+  cgetr_inplace(x, prec);
+  affrr(z,x);
+  avma = (pari_sp) z+lg(z);
+}
+
 /* assume x != 0, is |x| == 2^n ? */
 int
 absrnz_equal2n(GEN x)

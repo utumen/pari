@@ -2502,6 +2502,7 @@ GEN     real2n(long n, long prec);
 long    realprec(GEN x);
 double  rtodbl(GEN x);
 void    setexpo(GEN x, long n);
+void    setprec(GEN x, long n);
 GEN     shiftr(GEN x, long n);
 void    shiftr_inplace(GEN z, long d);
 GEN     sqrr(GEN x);
