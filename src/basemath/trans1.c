@@ -1492,7 +1492,7 @@ exp1r_abs(GEN x)
   B = b/3 + BITS_IN_LONG + (BITS_IN_LONG*BITS_IN_LONG)/ b;
   d = a/2.; m = (long)(d + sqrt(d*d + B)); /* >= 0 */
   if (m < (-a) * 0.1) m = 0; /* not worth it */
-  L = l + nbits2nlong(m);
+  L = l + m;
  /* Multiplication is quadratic in this range (l is small, otherwise we
   * use logAGM + Newton). Set Y = 2^(-e-a) x, compute truncated series
   * sum x^k/k!: this costs roughly
@@ -1519,11 +1519,11 @@ exp1r_abs(GEN x)
     n = (long)(b / (d + log2((double)n+1))); /* log~constant in small ranges */
   while (n*(d+log2((double)n+1)) < b) n++; /* expect few corrections */
 
-  X = rtor(x,L); shiftr_inplace(X, -m); setsigne(X, 1);
-  if (n == 1) p2 = X;
+  x = rtor(x,L); shiftr_inplace(x, -m); setsigne(x, 1);
+  if (n == 1) p2 = x;
   else
   {
-    long s = 0, l1 = nbits2prec((long)(d + n + 16));
+    long l1 = nbits2prec((long)(d + n + 16));
     GEN unr = real_1(L);
     pari_sp av2;
 
@@ -1531,12 +1531,12 @@ exp1r_abs(GEN x)
     for (i=n; i>=2; i--, avma = av2)
     { /* compute X^(n-1)/n! + ... + X/2 + 1 */
       GEN p1, p3;
-      setprec(X,l1); p3 = divru(X,i);
-      l1 += dvmdsBIL(s - expo(p3), &s); if (l1>L) l1=L;
+      X=rtor(x,l1); p3 = divru(X,i);
+      l1 += -expo(p3); if (l1>L) l1=L;
       setprec(unr,l1); p1 = addrr_sign(unr,1, i == n? p3: mulrr(p3,p2),1);
       setprec(p2,l1); affrr(p1,p2); /* p2 <- 1 + (X/i)*p2 */
     }
-    setprec(X,L); p2 = mulrr(X,p2);
+    p2 = mulrr(x,p2);
   }
 
   for (i=1; i<=m; i++)
@@ -1544,7 +1544,7 @@ exp1r_abs(GEN x)
     if (realprec(p2) > L) setprec(p2,L);
     p2 = mulrr(p2, addsr(2,p2));
   }
-  affrr_fixlg(p2,y); avma = av; return y;
+  affrr/*_fixlg*/(p2,y); avma = av; return y;
 }
 
 GEN
@@ -1578,7 +1578,7 @@ modlog2(GEN x, long *sh)
   if (d < 0) q = -q;
   *sh = q;
   if (q) {
-    long l = realprec(x) + 1;
+    long l = realprec(x) + BITS_IN_LONG;
     x = subrr(rtor(x,l), mulsr(q, mplog2(l)));
     if (!signe(x)) return NULL;
   }
@@ -1617,7 +1617,7 @@ mpexp(GEN x)
   GEN a, t, z;
   ulong mask;
 
-  if (l <= maxss(EXPNEWTON_LIMIT, (1L<<s) + 2))
+  if (divsBIL(l) <= maxss(EXPNEWTON_LIMIT, (1L<<s) + 2))
   {
     if (!signe(x)) return mpexp0(x);
     return mpexp_basecase(x);
@@ -1629,16 +1629,15 @@ mpexp(GEN x)
   for(i=0, p=1; i<s+TWOPOTBITS_IN_LONG; i++) { p <<= 1; if (mask & 1) p-=1; mask >>= 1; }
   a = mpexp_basecase(rtor(x, nbits2prec(p)));
   x = addrs(x,1);
-  if (realprec(x) < l+1) x = rtor(x, l+1);
-  a = rtor(a, l+1); /*append 0s */
+  if (realprec(x) < l+BITS_IN_LONG) x = rtor(x, l+BITS_IN_LONG);
+  a = rtor(a, l+BITS_IN_LONG); /*append 0s */
   t = NULL;
   for(;;)
   {
     p <<= 1; if (mask & 1) p--;
     mask >>= 1;
-    setprec(x, nbits2prec(p));
-    setprec(a, nbits2prec(p));
-    t = mulrr(a, subrr(x, logr_abs(a))); /* a (x - log(a)) */
+    a = rtor(a, p);
+    t = mulrr(a, subrr(rtor(x, p), logr_abs(a))); /* a (x - log(a)) */
     if (mask == 1) break;
     affrr(t, a); avma = (pari_sp)a;
   }
