@@ -101,13 +101,13 @@ addir_sign(GEN x, long sx, GEN y, long sy)
     setsigne(z, sx); return z;
   }
 
-  ly = lg(y);
+  ly = realprec(y);
   if (e > 0)
   {
-    l = ly - divsBIL(e);
+    l = ly - e;
     if (l < 3) return rcopy_sign(y, sy);
   }
-  else l = ly + nbits2nlong(-e);
+  else l = ly -e;
   z = (GEN)avma;
   y = addrr_sign(itor(x,l), sx, y, sy);
   ly = lg(y); while (ly--) *--z = y[ly];
@@ -130,13 +130,13 @@ addsr_sign(long x, GEN y, long sy)
     return stor(x, nbits2prec(-e));
   }
 
-  ly = lg(y);
+  ly = realprec(y);
   if (e > 0)
   {
-    l = ly - divsBIL(e);
+    l = ly - e;
     if (l < 3) return rcopy_sign(y, sy);
   }
-  else l = ly + nbits2nlong(-e);
+  else l = ly -e;
   z = (GEN)avma;
   y = addrr_sign(stor(x,l), sx, y, sy);
   ly = lg(y); while (ly--) *--z = y[ly];

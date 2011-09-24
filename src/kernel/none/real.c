@@ -19,7 +19,7 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA. */
 
 /* Return the precision of x, assuming signe(x)==0 */
 long
-real2_0prec(GEN x) { return (x[1] & EXPOBITS)-HIGHEXPOBIT; }
+real2_0prec(GEN x) { return HIGHEXPOBIT-(x[1] & EXPOBITS); }
 
 /* Return the word exponent of x */
 long
@@ -61,7 +61,7 @@ real2_clz(GEN x)
 
 /* Return the bit exponent of x */
 long
-expo(GEN x) { return signe(x)?real2_wexpo(x) + BITS_IN_LONG -1 - real2_clz(x): real2_0prec(x); }
+expo(GEN x) { return signe(x)?real2_wexpo(x) + BITS_IN_LONG -1 - real2_clz(x): -real2_0prec(x); }
 
 /* Return the bit precision of x */
 long
@@ -179,12 +179,14 @@ GEN
 mulrr(GEN x, GEN y)
 {
   long p=realprec(x), py=realprec(y);
+  long sx = signe(x), sy = signe(y);
   GEN r, m;
   long ly, s;
   long P, Ph, E;
   GEN xp, yp;
   long nx,ny;
   if (p > py) { swap(x,y); lswap(p, py); }
+  if (!sx || !sy) return real_0(p);
   ly = lg(y)-2;
   get_mantissa(x,&xp,&nx,0); get_mantissa(y,&yp,&ny,0);
   r = _cgetr(p);
@@ -192,8 +194,8 @@ mulrr(GEN x, GEN y)
   m = addii(m,int2n(expi(m)-p)); /* Round to nearest */
   mantissa_lostprec(expi(m), p, &P, &Ph);
   E = real2_wexpo(x) + real2_wexpo(y) + BITS_IN_LONG - ly*BITS_IN_LONG + Ph;
-  s = signe(x); if (signe(y) < 0) s = -s;
-  r[1]= evalsigne(s)|evalexpo(E|P);
+  s = sx; if (sy < 0) s = -s;
+  r[1] = evalsigne(s)|evalexpo(E|P);
   set_mantissa(r, m, p, P);
   avma = (pari_sp) r;
   return r;
@@ -224,11 +226,13 @@ GEN
 mulir(GEN x, GEN y)
 {
   long p=realprec(y);
+  long sx = signe(x), sy = signe(y);
   GEN r, m;
   long ly, s;
   long P, Ph, E;
   GEN xp, yp;
   long nx, ny;
+  if (!sx || !sy) return real_0(p);
   ly = lg(y)-2;
   get_mantissa(y, &yp, &ny,0); xp = x+2; nx = lgefint(x)-2;
   r = _cgetr(p);
@@ -236,7 +240,7 @@ mulir(GEN x, GEN y)
   m = addii(m,int2n(expi(m)-p)); /* Round to nearest */
   mantissa_lostprec(expi(m), p, &P, &Ph);
   E = real2_wexpo(y) + Ph;
-  s = signe(x); if (signe(y) < 0) s = -s;
+  s = sx; if (sy < 0) s = -s;
   r[1] = evalsigne(s) | evalexpo(E|P);
   set_mantissa(r, m, p, P);
   avma = (pari_sp) r;
@@ -453,6 +457,26 @@ addrr_sign(GEN x, long sx, GEN y, long sy)
   long ex = expo(x), ey = expo(y);
   GEN xp, yp;
   long nx,ny;
+  if (!sy)
+  {
+    long e = ex-ey;
+    GEN z;
+    if (!sx)
+    {
+      if (e < 0) ex = ey;
+      return real_0_bit(ex);
+    }
+    if (e <= 0) return real_0_bit(ey);
+    z = rtor(x, minss(px,e)); setsigne(z,sx); return z;
+  }
+  if (!sx)
+  {
+    long e = ey-ex;
+    GEN z;
+    if (e <= 0) return real_0_bit(ex);
+    z = rtor(y, minss(py,e)); setsigne(z,sy); return z;
+  }
+
   if (ey > ex) { swap(x,y); lswap(sx, sy); lswap(px, py); lswap(ex, ey); lswap(Ex, Ey); }
   offset = (divsBIL(Ex)-lx)-(divsBIL(Ey)-ly);
   get_mantissa(x,&xp,&nx,0); get_mantissa(y,&yp,&ny,offset);
@@ -485,9 +509,11 @@ affrr(GEN x, GEN r)
   GEN  xp, rp;
   long E, P, Ph;
   long lr = lg(r)-2, lx = lg(x)-2;
+  ulong sb = (ulong)x[1] & SIGNBITS;
+  if (!sb) { r[1] = evalexpo(-p); return; }
   mantissa_lostprec(lx*BITS_IN_LONG-real2_clz(x)-1,p,&P,&Ph);
   E = real2_wexpo(x) + (lr-lx)*BITS_IN_LONG+Ph;
-  r[1]= ((ulong)x[1]&SIGNBITS)|evalexpo(E|P);
+  r[1] = sb|evalexpo(E|P);
   xp = real_MSW(x); rp = real_MSW(r);
   if (!*xp) { xp = real_precW(xp); lx--; }
   set_mantissaspec(rp, xp, lr, lx, p, P);
@@ -499,9 +525,11 @@ affir(GEN m, GEN r)
   long p = realprec(r);
   long P, Ph, E;
   long nr = lg(r) - 2;
+  ulong sb = (ulong)m[1] & SIGNBITS;
+  if (!sb) { r[1] = evalexpo(-p); return; }
   mantissa_lostprec(expi(m), p, &P, &Ph);
   E = nr*BITS_IN_LONG - BITS_IN_LONG + Ph;
-  r[1]= ((ulong)m[1]&SIGNBITS)|evalexpo(E|P);
+  r[1] = sb | evalexpo(E|P);
   set_mantissa(r, m, p, P);
 }
 
@@ -511,6 +539,7 @@ affur(ulong m, GEN r)
   long p = realprec(r);
   long P, Ph, E;
   long nr = lg(r) - 2;
+  if (!m) { r[1] = evalexpo(-p); return; }
   mantissa_lostprec(expu(m), p, &P, &Ph);
   E = nr*BITS_IN_LONG - BITS_IN_LONG + Ph;
   r[1]= evalsigne(!!m)|evalexpo(E|P);
@@ -524,6 +553,7 @@ affsr(long s, GEN r)
   long p = realprec(r);
   long P, Ph, E;
   long nr = lg(r) - 2;
+  if (!s) { r[1] = evalexpo(-p); return; }
   if (s<0) { m = -m; s = -1; } else s = !!s;
   mantissa_lostprec(expu(m), p, &P, &Ph);
   E = nr*BITS_IN_LONG - BITS_IN_LONG + Ph;

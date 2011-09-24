@@ -26,6 +26,9 @@ show(real2n(0,200))
 show(real2n(5,200))
 show(real2n(100,200))
 show(1.)
+alias("add","_+_");
+alias("mul","_*_");
+my(V=[0,1,0.,1.],op=[add,mul]);for(k=1,#op,for(i=1,#V,for(j=1,#V,print(op[k](V[i],V[j])))));
 \p100
 show(1.)
 for(i=1,1024,if(realprec(cgetr(i))!=i,print(i)));
