@@ -2212,7 +2212,7 @@ mpsc1(GEN x, long *ptmod8)
       if (expo(z) >= bit_prec(z) + 3) pari_err(precer,"mpsc1");
       shiftr_inplace(pitemp, 1);
       q = floorr( divrr(z,pitemp) ); /* round ( x / (Pi/2) ) */
-      p = l+1; x = rtor(x,p);
+      p = l+BITS_IN_LONG; x = rtor(x,p);
     } else {
       q = stoi((long)floor(rtodbl(x) / (PI/2) + 0.5));
       p = l;
@@ -2229,7 +2229,7 @@ mpsc1(GEN x, long *ptmod8)
   b = signe(x); *ptmod8 = (b < 0)? 4 + n: n;
   if (!b) return real_0_bit((expo(x)<<1) - 1);
 
-  b = bit_accuracy(l);
+  b = l;
   if (b + (a<<1) <= 0) {
     y = sqrr(x); shiftr_inplace(y, -1); setsigne(y, -1);
     return y;
@@ -2239,7 +2239,7 @@ mpsc1(GEN x, long *ptmod8)
   B = b/6 + BITS_IN_LONG + (BITS_IN_LONG*BITS_IN_LONG/2)/ b;
   d = a/2.; m = (long)(d + sqrt(d*d + B)); /* >= 0 ,*/
   if (m < (-a) * 0.1) m = 0; /* not worth it */
-  L = l + nbits2nlong(m);
+  L = l + m;
 
   b += m;
   e = m - a; /* >= 1 */
@@ -2275,22 +2275,21 @@ mpsc1(GEN x, long *ptmod8)
   if (n == 1) p2 = x2;
   else
   {
-    GEN unr = real_1(L);
     pari_sp av;
-    long s = 0, l1 = nbits2prec((long)(d + n + 16));
+    long l1 = nbits2prec((long)(d + n + 16));
 
     p2 = cgetr(L); av = avma;
     for (i=n; i>=2; i--)
     {
       GEN p1;
-      setprec(x2,l1); p1 = divrunu(x2, 2*i-1);
-      l1 += dvmdsBIL(s - expo(p1), &s); if (l1>L) l1=L;
+      p1 = divrunu(rtor(x2,l1), 2*i-1);
+      l1 +=  - expo(p1); if (l1>L) l1=L;
       if (i != n) p1 = mulrr(p1,p2);
-      setprec(unr,l1); p1 = addrr_sign(unr,1, p1,-signe(p1));
+      p1 = addrr_sign(real_1(l1),1, p1,-signe(p1));
       setprec(p2,l1); affrr(p1,p2); avma = av;
     }
     shiftr_inplace(p2, -1); togglesign(p2); /* p2 := -p2/2 */
-    setprec(x2,L); p2 = mulrr(x2,p2);
+    p2 = mulrr(x2,p2);
   }
   /* Now p2 = sum {1<= i <=n} (-1)^i x^(2i) / (2i)! ~ cos(x) - 1 */
   for (i=1; i<=m; i++)
@@ -2299,7 +2298,7 @@ mpsc1(GEN x, long *ptmod8)
     shiftr_inplace(p2, 1);
     if ((i & 31) == 0) p2 = gerepileuptoleaf((pari_sp)y, p2);
   }
-  affrr_fixlg(p2,y); return y;
+  affrr/*_fixlg*/(p2,y); return y;
 }
 
 /* sqrt (|1 - (1+x)^2|) = sqrt(|x*(x+2)|). Sends cos(x)-1 to |sin(x)| */
