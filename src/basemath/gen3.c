@@ -215,6 +215,15 @@ precision0(GEN x, long n)
   return utoi(a ? prec2ndec(a): LONG_MAX);
 }
 
+GEN
+bitprecision0(GEN x, long n)
+{
+  long a;
+  if (n) return gprec_w(x,n);
+  a = gprecision(x);
+  return utoi(a ? a: LONG_MAX);
+}
+
 /* ABSOLUTE padic precision */
 long
 padicprec(GEN x, GEN p)

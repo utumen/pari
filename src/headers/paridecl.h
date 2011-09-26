@@ -1743,6 +1743,7 @@ GEN     RgX_RgM_eval(GEN x, GEN y);
 GEN     RgX_RgM_eval_col(GEN x, GEN M, long c);
 GEN     RgX_RgMV_eval(GEN x, GEN y);
 GEN     RgX_deflate_max(GEN x0, long *m);
+GEN     bitprecision0(GEN x,long n);
 GEN     ceil_safe(GEN x);
 GEN     ceilr(GEN x);
 GEN     centerlift(GEN x);
