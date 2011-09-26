@@ -750,7 +750,7 @@ setprec(GEN x, long prec)
   GEN z = gcopy(x);
   cgetr_inplace(x, prec);
   affrr(z,x);
-  avma = (pari_sp) z+lg(z);
+  avma = (pari_sp) (z+lg(z));
 }
 
 /* assume x != 0, is |x| == 2^n ? */
