@@ -313,6 +313,73 @@ shiftispec(GEN x, long nx, long n)
   y[0] = evaltyp(t_INT)|evallg(ny + 2); return y;
 }
 
+void
+shiftipspec_left(GEN x, long nx, long n)
+{
+  long m = BITS_IN_LONG - n;
+  int i;
+
+  for(i = 0; i < nx - 1; i++)
+  {
+    x[i] <<= n;
+    x[i] |= (ulong) x[i + 1] >> m;
+  }
+  x[i] <<= n;
+}
+
+void
+shiftipspec_right(GEN x, long nx, long n)
+{
+  long m = BITS_IN_LONG - n;
+  int i;
+
+  for(i = nx - 1; i > 0; i--)
+  {
+    x[i] = (ulong) x[i] >> n;
+    x[i]|= (ulong) x[i - 1] << m;
+  }
+  x[i] = (ulong) x[i] >> n;
+}
+
+int
+shiftip(GEN a, long n)
+{
+  GEN ax = a + 2;
+  long x = bfffo(*ax);
+  long y = BITS_IN_LONG - 1 - x;
+  long m = BITS_IN_LONG - n;
+  long ret, la = lgefint(a) - 2;
+
+  if(n < 0)
+  {
+    n = -n;
+    if(n > y)
+    {
+      shiftipspec_left(ax, la, m);
+      ret = -1;
+    }
+    else
+    {
+      shiftipspec_right(ax, la, n);
+      ret = 0;
+    }
+  }
+  else
+  {
+    if(n > x)
+    {
+      shiftipspec_right(ax, la, m);
+      ret = 1;
+    }
+    else
+    {
+      shiftipspec_left(ax, la, n);
+      ret = 0;
+    }
+  }
+  return ret;
+}
+
 INLINE int
 absi_cmp_lg(GEN x, GEN y, long l)
 {
