@@ -311,6 +311,18 @@ shiftispec(GEN x, long nx, long n)
   return y;
 }
 
+INLINE void
+shiftipspec_left(GEN x, long nx, long n)
+{
+  mpn_lshift((mp_limb_t *) x, (mp_limb_t *) x, nx, n);
+}
+
+INLINE void
+shiftipspec_right(GEN x, long nx, long n)
+{
+  mpn_rshift((mp_limb_t *) x, (mp_limb_t *) x, nx, n);
+}
+
 INLINE int
 cmpiispec(GEN x, GEN y, long lx, long ly)
 {

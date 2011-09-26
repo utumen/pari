@@ -382,3 +382,18 @@ usqrtsafe(ulong a)
 #endif
   return x;
 }
+
+long
+shiftispec_inplace(GEN ax, long la, long n, long P)
+{
+  long d = remsBIL(n);
+  long s = n-d;
+  if (P+d >= BITS_IN_LONG)
+  {
+    shiftipspec_right(ax, la, BITS_IN_LONG - d);
+    s += BITS_IN_LONG;
+  }
+  else if (d)
+    shiftipspec_left(ax, la, d);
+  return s;
+}

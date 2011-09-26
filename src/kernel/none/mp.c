@@ -302,6 +302,34 @@ shiftispec(GEN x, long nx, long n)
   y[0] = evaltyp(t_INT)|evallg(ny + 2); return y;
 }
 
+INLINE void
+shiftipspec_left(GEN x, long nx, long n)
+{
+  long m = BITS_IN_LONG - n;
+  int i;
+
+  for(i = 0; i < nx - 1; i++)
+  {
+    x[i] <<= n;
+    x[i] |= (ulong) x[i + 1] >> m;
+  }
+  x[i] <<= n;
+}
+
+INLINE void
+shiftipspec_right(GEN x, long nx, long n)
+{
+  long m = BITS_IN_LONG - n;
+  int i;
+
+  for(i = nx - 1; i > 0; i--)
+  {
+    x[i] = (ulong) x[i] >> n;
+    x[i]|= (ulong) x[i - 1] << m;
+  }
+  x[i] = (ulong) x[i] >> n;
+}
+
 INLINE int
 cmpiispec(GEN x, GEN y, long lx, long ly)
 {
