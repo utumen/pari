@@ -351,6 +351,75 @@ shiftispec(GEN x, long nx, long n)
   y[0] = evaltyp(t_INT)|evallg(ny + 2); return y;
 }
 
+/* u->l */
+void
+shiftipspec_left(GEN x, long nx, long n)
+{
+  long m = BITS_IN_LONG - n;
+  int i;
+
+  for(i = 0; i < nx - 1; i++)
+  {
+    x[i] <<= n;
+    x[i] |= (ulong) x[i + 1] >> m;
+  }
+  x[i] <<= n;
+}
+
+/* l->u */
+void
+shiftipspec_right(GEN x, long nx, long n)
+{
+  long m = BITS_IN_LONG - n;
+  int i;
+
+  for(i = nx - 1; i > 0; i--)
+  {
+    x[i] = (ulong) x[i] >> n;
+    x[i]|= (ulong) x[i - 1] << m;
+  }
+  x[i] = (ulong) x[i] >> n;
+}
+
+
+int
+shiftip(GEN a, long n)
+{
+  GEN ax = a + 2;
+  long x = bfffo(*ax);
+  long y = BITS_IN_LONG - 1 - x;
+  long ret, la = lgefint(a) - 2;
+
+  if(n < 0)
+  {
+    n = abs(n);
+    if(n > y)
+    {
+      shiftipspec_right(ax, la, n);
+      ret = -1;
+    }
+    else
+    {
+      shiftipspec_left(ax, la, y);
+      ret = 0;
+    }
+  }
+  else
+  {
+   if(n > x)
+   {
+    shiftipspec_left(ax, la, n);
+    ret = 0;
+   }
+   else
+   {
+    shiftipspec_right(ax, la, x);
+    ret = 1;
+   }
+  }
+  return ret;
+}
+
 GEN
 mantissa2nr(GEN x, long n)
 { /*This is a kludge since x is not an integer*/
