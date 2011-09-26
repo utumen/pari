@@ -1,0 +1,51 @@
+Function: bitprecision
+Section: conversions
+C-Name: bitprecision0
+Prototype: GD0,L,
+Help: precision(x,{n}): change the precision of x to be n bits. If n is omitted,
+ output real precision in bits of object x.
+Description:
+ (real):small          gprecision($1)
+ (gen):int             bitprecision0($1, 0)
+ (real,0):small        gprecision($1)
+ (gen,0):int           bitprecision0($1, 0)
+ (real,#small):real    rtor($1, $2)
+ (gen,#small):gen      gprec_w($1, $2)
+ (real,small):real     bitprecision0($1, $2)
+ (gen,small):gen       bitprecision0($1, $2)
+
+Doc: gives the precision in bits of the PARI object $x$. If $x$ is
+ an exact object, the largest single precision integer is returned.
+
+ If $n$ is not omitted, creates a new object equal to $x$ with a new
+ ``precision'' $n$. (This never changes the type of the result. In particular
+ it is not possible to use it to obtain a polynomial from a power series; tor
+ that, see \tet{truncate}.) Now the meaning of precision is different from the
+ above (floating point accuracy), and depends on the type of $x$:
+
+ For exact types, no change. For $x$ a vector or a matrix, the operation is
+ done componentwise.
+
+ For real $x$, $n$ is the number of desired significant \emph{bits}
+ If $n$ is smaller than the precision of $x$, $x$ is truncated,
+ otherwise $x$ is extended with zeros.
+
+ For $x$ a $p$-adic or a power series, $n$ is the desired number of
+ \emph{significant} $p$-adic or $X$-adic digits, where $X$ is the main
+ variable of $x$. (Note: yes, this is inconsistent.)
+ Note that the precision is a priori distinct from the exponent $k$ appearing
+ in $O(*^k)$; it is indeed equal to $k$ if and only if $x$ is a $p$-adic
+ or $X$-adic \emph{unit}.
+ \bprog
+ ? bitprecision(1 + O(x), 10)
+ %1 = 1 + O(x^10)
+ ? bitprecision(x^2 + O(x^10), 3)
+ %2 = x^2 + O(x^5)
+ ? bitprecision(7^2 + O(7^10), 3)
+ %3 = 7^2 + O(7^5)
+ @eprog\noindent
+ For the last two examples, note that $x^2 + O(x^5) = x^2(1 + O(x^3))$
+ indeed has 3 significant coefficients
+
+Variant: Also available are \fun{GEN}{gprec_w}{GEN x, long n} and
+ \fun{long}{gprecision}{GEN x}.
