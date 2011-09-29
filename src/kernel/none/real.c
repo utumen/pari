@@ -95,45 +95,6 @@ real2_clearlostprec(GEN x, long P)
   *xp &= ~((1UL<<P)-1);
 }
 
-/* Multiply x by 2 in place */
-GEN
-real2_mul2_ip(GEN y)
-{
-  GEN x = rcopy(y);
-  long l = lg(x)-2;
-  long P = real2_lostprec(x);
-  x[1]++;
-  if (P<BITS_IN_LONG-1)
-    shift_left(x+2,y+2,0,l-1,0,1);
-  else
-  {
-    shift_left(x+3,y+2,0,l-2,0,1);
-    x[l+1]|=((ulong)y[l+1])>>(BITS_IN_LONG-1);
-    x[2]=0;
-  }
-  return x;
-}
-
-/*divide x by 2 in place */
-GEN
-real2_div2_ip(GEN y)
-{
-  GEN x = rcopy(y);
-  long l = lg(x)-2;
-  long P = real2_lostprec(x);
-  if (P)
-  {
-    x[1]--;
-    shift_right(x+2,y+2,0,l,0,1);
-  }
-  else
-  {
-    x[1]--;
-    shift_left(x+2,y+2,0,l-1,0,BITS_IN_LONG-1);
-  }
-  return x;
-}
-
 void
 mantissa_lostprec(long e, long prec, long *P, long *E)
 {
@@ -519,10 +480,10 @@ shiftr(GEN x, long n)
 void
 shiftr_inplace(GEN x, long n)
 {
-  pari_sp av = avma;
-  GEN z = shiftr(x, n);
-  affrr(z, x);
-  avma = av;
+  long E = real2_wexpo(x), P = real2_lostprec(x);
+  E += shiftispec_inplace(x+2, lg(x)-2, n, P);
+  P = remsBIL(P+n);
+  x[1] = ((ulong)x[1]&SIGNBITS) | evalexpo(E|P);
 }
 
 void
