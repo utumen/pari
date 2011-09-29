@@ -53,6 +53,17 @@ int_normalize(GEN x, long known_zero_words)
   return x;
 }
 
+INLINE GEN
+int_normalize1spec(GEN a, int la)
+{
+  if(a[2] == 0 && la > 2) {a++; la--;}
+  a[0] = evaltyp(t_INT) | evallg(la);
+  a[1] = evalsigne(1) | evallgefint(la);
+
+  return a;
+}
+
+
 /***********************************************************************/
 /**                                                                   **/
 /**                      ADDITION / SUBTRACTION                       **/
@@ -265,7 +276,7 @@ roundr_up_ip(GEN x, long l)
   for(;;)
   {
     if (++x[--i]) break;
-    if (i == 2) { x[2] = (long)HIGHBIT; shiftr_inplace(x, 1); break; }
+    if (i == 2) { x[2] = (long)HIGHBIT; setexpo(x, expo(x)+1); break; }
   }
 }
 
@@ -2053,10 +2064,10 @@ sqrtr_abs(GEN x)
     l1 <<= 1; if (l1 > l) l1 = l;
     setlg(a, l1 + 2);
     setlg(t, l1 + 2);
-    affrr(addrr(t, divrr(a,t)), t); shiftr_inplace(t, -1);
+    affrr(addrr(t, divrr(a,t)), t); setexpo(t, expo(t)-1);
     avma = av;
   }
-  affrr(t,y); shiftr_inplace(y, (ex>>1));
+  affrr(t,y); setexpo(y, expo(y) + (ex>>1));
   avma = av0; return y;
 }
 
@@ -2100,3 +2111,88 @@ convi(GEN x, long *l)
   *l=lz; return z+lz;
 }
 
+INLINE GEN
+muliispec_short_low_basecase(GEN x, GEN y, long nx, long ny, long l)
+{
+  LOCAL_OVERFLOW;
+  LOCAL_HIREMAINDER;
+
+  long i, j, i2, k;
+
+  if(nx < ny) swapspec(x, y, nx, ny);
+  if(ny == 0) return gen_0;
+  if(ny == 1) {return muluispec(*y, x, nx);}
+  else
+  {
+    GEN z = new_chunk(l + 2);
+
+    /* Clear all digits of result array */
+    memset(z, 0, (l + 2) * sizeof(long));
+
+    for(i = 0; i < minss(nx, l); i++)
+    {
+      i2 = nx - 1 - i;
+      hiremainder = overflow = 0;
+      for(k = l - i, j = ny - 1; k > 0 && j >= 0; k--, j--)
+      {
+        hiremainder += overflow;
+        z[k + 1] = addll(addmul(x[i2], y[j]), z[k + 1]);
+      }
+      z[k + 1] = hiremainder;
+    }
+
+    return int_normalize1spec(z, l + 2);
+  }
+}
+
+INLINE GEN
+trunci_low(GEN a, int l)
+{
+  a += lgefint(a) - 2 - l;
+  a[1] = evalsigne(1) | evallgefint(l + 2);
+  a[0] = evaltyp(t_INT) | evallg(l + 2);
+
+  return a;
+}
+
+INLINE GEN
+muliispec_truncated_low(GEN x, GEN y, long nx, long ny, long n)
+{
+  return trunci_low(muliispec(x, y, nx, ny), n);
+}
+
+#define MULII_SHORT_PRODUCT_DOWN_LIMIT 67
+#define MULII_SHORT_PRODUCT_DOWN_TRUNCATION 0.68
+
+/*
+ * Short product that computes product of n lower words for signicands x and y
+ * Algorithm provided by Paul Zimmermann in paper Short Division Of Long Integers
+ */
+INLINE GEN
+muliispec_short_low(GEN x, GEN y, long nx, long ny, long n)
+{
+  long k = (long) (n + 3) * MULII_SHORT_PRODUCT_DOWN_TRUNCATION
+     , l = n - k, ld = n + 2;
+  GEN a, b, c, d = cgetipos(ld);
+
+  if(n < MULII_SHORT_PRODUCT_DOWN_LIMIT)
+      return muliispec_short_low_basecase(x, y, nx, ny, n);
+
+  a = muliispec_truncated_low(x + nx - k, y + ny - k , k, k, n);
+  b = muliispec_short_low(x + nx - l, y, l, ny - k, l);
+  c = muliispec_short_low(x, y + ny - l, nx - k, l, l);
+
+  /* Compute a + (b + c)*B^k */
+  affii(trunci_low(addii(a, shifti(addii(b, c), k * BITS_IN_LONG)), n), d);
+  avma = (pari_sp) d;
+
+  return int_normalize1spec(d, ld);
+}
+
+GEN
+mulii_short_low(GEN x, GEN y)
+{
+  long lx = lg(x) - 2, ly = lg(y) - 2, n = (lx + ly) / 2;
+
+  return muliispec_short_low(x + 2, y + 2, lx, ly, n);
+}
