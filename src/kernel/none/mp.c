@@ -345,7 +345,7 @@ int
 shiftip(GEN a, long n)
 {
   GEN ax = a + 2;
-  long x = bfffo(*ax);
+  long x = bfffo(*int_MSW(a));
   long y = BITS_IN_LONG - 1 - x;
   long m = BITS_IN_LONG - n;
   long ret, la = lgefint(a) - 2;
