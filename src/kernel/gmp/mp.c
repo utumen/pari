@@ -1157,6 +1157,29 @@ muliispec_mirror(GEN x, GEN y, long nx, long ny)
   xmpn_mirror(LIMBS(z), NLIMBS(z));
   return z;
 }
+INLINE GEN
+trunci_up(GEN a, int l)
+{
+  a += lgefint(a) - 2 - l;
+  a[1] = evalsigne(1) | evallgefint(l + 2);
+  a[0] = evaltyp(t_INT) | evallg(l + 2);
+
+  return a;
+}
+
+INLINE GEN
+muliispec_short_up(GEN x, GEN y, long nx, long ny, long l)
+{
+  return trunci_up(muliispec(x, y, nx, ny), l);
+}
+
+GEN
+mulii_short_up(GEN x, GEN y)
+{
+  long lx = lg(x) - 2, ly = lg(y) - 2, n = (lx + ly) / 2;
+
+  return muliispec_short_up(x + 2, y + 2, lx, ly, n);
+}
 
 /* x % (2^n), assuming n >= 0 */
 GEN
