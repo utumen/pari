@@ -1181,6 +1181,23 @@ mulii_short_up(GEN x, GEN y)
   return muliispec_short_up(x + 2, y + 2, lx, ly, n);
 }
 
+INLINE GEN
+muliispec_short_low(GEN x, GEN y, long nx, long ny, long l)
+{
+   GEN a = muliispec(x, y, nx, ny);
+   setlgefint(a, lgefint(a) - l);
+
+   return a;
+}
+
+GEN
+mulii_short_low(GEN x, GEN y)
+ {
+  long lx = lg(x) - 2, ly = lg(y) - 2, n = (lx + ly) / 2;
+
+  return muliispec_short_low(x + 2, y + 2, lx, ly, n);
+}
+
 /* x % (2^n), assuming n >= 0 */
 GEN
 remi2n(GEN x, long n)
