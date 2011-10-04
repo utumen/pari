@@ -168,8 +168,7 @@ icopy(GEN x)
 INLINE GEN
 icopyspec(GEN x, long nx)
 {
-  GEN y = cgeti(nx + 2);
-  y[1] = evalsigne(1) | evallgefint(nx + 2);
+  GEN y = cgetipos(nx + 2);
   while (--nx >= 0) y[nx + 2]=x[nx];
   return y;
 }

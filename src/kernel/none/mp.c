@@ -426,6 +426,15 @@ absi_cmp_lg(GEN x, GEN y, long l)
 }
 
 INLINE int
+cmpii_spec(GEN x, GEN y, long l)
+{
+  long i=0;
+  while (i<l && x[i]==y[i]) i++;
+  if (i==l) return 0;
+  return ((ulong)x[i] > (ulong)y[i])? 1: -1;
+}
+
+INLINE int
 absi_equal_lg(GEN x, GEN y, long l)
 {
   long i = l-1; while (i>1 && x[i]==y[i]) i--;
@@ -686,6 +695,103 @@ divrr(GEN x, GEN y)
   r[0] = evaltyp(t_REAL)|evallg(lr);
   r[1] = evalsigne(sx) | evalexpo(e);
   return r;
+}
+
+#define V(i) (-(i) - 1)
+INLINE ulong
+value_reverse(GEN m, int i)
+{
+  int j = lgefint(m) + V(i);
+
+  if(j < 2)
+    return (ulong) 0;
+  else
+    return (ulong) m[j];
+}
+#define M(i) (value_reverse(m, i))
+#define NKM1 ((ulong) n[2]) /* n[k-1] */
+
+void
+divrr_lowlevel(GEN m, GEN n, GEN qi, long k)
+{
+  LOCAL_HIREMAINDER;
+  int i;
+  long ln = lgefint(n) - 2;
+
+  for(i = k - 1; i >= 0; i--, qi++)
+  {
+    hiremainder = M(i + 1);
+    if(hiremainder == NKM1)
+    {
+      *qi = ULONG_MAX;
+      m = subii(m, muluispec(*qi, n + 2, minuu(i + 1, ln)));
+    }
+
+    *qi = divll(M(i),  NKM1);
+    m = subii(m, muluispec(*qi, n + 2, minuu(i + 1, ln)));
+    while(signe(m) < 0)
+    {
+      long s = cmpii_spec(n + 2, m + 2, ln);
+
+      (*qi)--;
+      if(s < 0)
+        m = subiispec(m + 2, n + 2, lgefint(m) - 2, minuu(i + 1, ln));
+      else
+        m = subiispec(n + 2, m + 2, minuu(i + 1, ln), lgefint(m) - 2);
+
+      setsigne(m, s);
+    }
+
+    while(M(i) > NKM1)
+    {
+      (*qi)++;
+      m = subiispec(m + 2, n + 2, lgefint(m) - 2, minuu(i + 1, ln));
+    }
+  }
+}
+
+#undef V
+#undef M
+#undef NKM1
+
+INLINE GEN
+divrrspec_basecase(GEN a, GEN b, long la, long lb)
+{
+  GEN q;
+  long alpha = bfffo(b[0]), lt = 0;
+
+  a = shiftispec(a, la, alpha);
+  b = shiftispec(b, lb, alpha);
+  la = lgefint(a) - 2;
+  lb = lgefint(b) - 2;
+  if(la > lb)
+    q = cgetipos(la + 2);
+  else
+  {
+    if (cmpii(a, b) < 0)
+      q = cgetipos(la + 2);
+    else
+    {
+      q = cgetipos(la + 3);
+      q[2] = 1;
+      a = subii(a, b);
+      lt = 1;
+    }
+    a = shifti(a, BITS_IN_LONG);
+    la = lgefint(a) - 2;
+  }
+
+  divrr_lowlevel(a, b, q + 2 + lt, lb);
+
+  avma = (pari_sp) q;
+
+  return q;
+}
+
+GEN
+divrr_basecase(GEN a, GEN b)
+{
+  return divrrspec_basecase(a + 2, b + 2, lgefint(a) - 2, lgefint(b) - 2);
 }
 
 GEN
