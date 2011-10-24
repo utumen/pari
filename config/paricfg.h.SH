@@ -8,6 +8,10 @@ case "$optimization" in
   *) debuginfo=" -- $optimization";;
 esac
 
+case "$thread_engine" in
+  pthread) enable_tls="yes";;
+esac
+
 if test -n "$perl"; then
   case "$osname" in
     os2|mingw) gphelp="perl -S gphelp -detex" ;;
@@ -39,6 +43,7 @@ cat >> $file << EOT
 #define PARI_VERSION(a,b,c) (((a) << 16) + ((b) << 8) + (c))
 #define PARI_VERSION_SHIFT 8
 #define PARI_VCSVERSION "${vcsversion}"
+#define PARI_MT_ENGINE "${thread_engine}"
 
 #define PARI_DOUBLE_FORMAT ${doubleformat}
 EOT

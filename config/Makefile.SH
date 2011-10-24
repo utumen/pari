@@ -16,6 +16,10 @@ knone=$src/kernel/none
 kern0=$src/kernel/$kernlvl0
 kern1=$src/kernel/$kernlvl1
 
+case $thread_engine in
+pthread) LIBS="$LIBS -lpthread";;
+esac
+
 #
 # File lists
 #
@@ -24,6 +28,8 @@ gp=`ls $src_dir/gp/*.c | sed 's,.*/\(.*\)\.c,\1,'`
 language=`ls $src_dir/language/*.c | sed 's,.*/\(.*\)\.c,\1,'`
 basemath=`ls $src_dir/basemath/*.c | sed 's,.*/\(.*\)\.c,\1,'`
 modules=`ls $src_dir/modules/*.c   | sed 's,.*/\(.*\)\.c,\1,'`
+mt="mt $thread_engine"
+
 systems=
 if test -d "$src_dir/systems/$osname"; then
   systems=`ls $src_dir/systems/$osname/*.c | sed 's,.*/\(.*\)\.c,\1,'`
@@ -102,7 +108,7 @@ for f in $kernel; do
   KERNOBJS="$KERNOBJS $f\$(_O)"
 done
 OBJS=$KERNOBJS
-for f in $basemath $language $modules $systems; do
+for f in $basemath $language $modules $systems $mt; do
   OBJS="$OBJS $f\$(_O)"
 done
 OBJSGP=
@@ -684,7 +690,7 @@ if test -s $f; then . $f; fi
 ANAL_H=$src/language/anal.h
 RECT_H=$src/graph/rect.h
 HUGELINE=
-for dir in basemath modules language gp graph systems; do
+for dir in basemath modules language gp graph systems mt; do
   eval list='$'$dir
   case "$dir" in
     systems)  SRC=$src/$dir/$osname;;

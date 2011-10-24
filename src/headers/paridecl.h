@@ -1769,6 +1769,7 @@ GEN sd_format(const char *v, long flag);
 GEN sd_histsize(const char *v, long flag);
 GEN sd_log(const char *v, long flag);
 GEN sd_logfile(const char *v, long flag);
+GEN sd_nbthreads(const char *v, long flag);
 GEN sd_new_galois_format(const char *v, long flag);
 GEN sd_output(const char *v, long flag);
 GEN sd_parisize(const char *v, long flag);
@@ -2015,6 +2016,13 @@ GEN     gp_evalupto(void *E, GEN x);
 long    gp_evalvoid(void *E, GEN x);
 long    loop_break(void);
 GEN     next0(long n);
+GEN     parapply_worker(GEN d, GEN code);
+GEN     parapply(GEN V, GEN C);
+GEN     pareval_worker(GEN code);
+GEN     pareval(GEN C);
+GEN     parsum(GEN a, GEN b, GEN code, GEN x);
+GEN     parvector_worker(GEN i, GEN C);
+GEN     parvector(long n, GEN code);
 void    pop_lex(long n);
 void    push_lex(GEN a, GEN C);
 GEN     return0(GEN x);
@@ -2724,6 +2732,7 @@ extern const char *paricfg_buildinfo;
 extern const long  paricfg_version_code;
 extern const char *paricfg_vcsversion;
 extern const char *paricfg_compiledate;
+extern const char *paricfg_mt_engine;
 
 /* part.c */
 
@@ -2783,6 +2792,17 @@ GEN     vecvecsmall_indexsort(GEN x);
 long    vecvecsmall_search(GEN x, GEN y, long flag);
 GEN     vecvecsmall_sort(GEN x);
 GEN     vecvecsmall_sort_uniq(GEN x);
+
+/* mt.c */
+
+void    mt_err_recover(long er);
+void    mt_init_stack(size_t s);
+void    mt_queue_end(struct pari_mt *pt);
+GEN     mt_queue_get(struct pari_mt *pt, long *jobid, long *pending);
+void    mt_queue_start(struct pari_mt *pt, GEN worker);
+void    mt_queue_submit(struct pari_mt *pt, long jobid, GEN work);
+void    pari_mt_init(void);
+void    pari_mt_close(void);
 
 /* polarit1.c */
 

@@ -341,6 +341,10 @@ void evalstate_reset(void);
 void evalstate_restore(struct pari_evalstate *state);
 void evalstate_save(struct pari_evalstate *state);
 
+void mtstate_save(long *pending);
+void mtstate_reset(void);
+void mtstate_restore(long *pending);
+
 void debug_context(void);
 
 /* GP_DATA */

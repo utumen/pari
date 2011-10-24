@@ -1,0 +1,40 @@
+/* $Id$
+
+Copyright (C) 2010  The PARI group.
+
+This file is part of the PARI/GP package.
+
+PARI/GP is free software; you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation. It is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY WHATSOEVER.
+
+Check the License for details. You should have received a copy of it, along
+with the package; see the file 'COPYING'. If not, write to the Free Software
+Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA. */
+#include "pari.h"
+#include "paripriv.h"
+#include "mt.h"
+
+void mt_init_stack(size_t s) { (void)s; }
+void mt_err_recover(long er) { (void)er; }
+void pari_mt_close(void) { }
+void mt_queue_reset(void) { }
+
+int
+mt_is_parallel(void)
+{
+  return 0;
+}
+
+void
+pari_mt_init(void)
+{
+  pari_mt_nbthreads = 1;
+}
+
+void
+mt_queue_start(struct pari_mt *pt, GEN worker)
+{
+  return mtsingle_queue_start(pt, worker);
+}

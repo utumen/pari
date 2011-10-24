@@ -156,7 +156,7 @@ for variable in\
   dir_sep runpath runpathprefix LDDYN RUNTEST\
   ln_s make_sh\
   sizeof_long doubleformat\
-  enable_tls\
+  thread_engine enable_tls\
   $_tools_list\
   $_test_list\
   $_install_list\

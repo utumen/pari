@@ -508,6 +508,10 @@ sd_TeXstyle(const char *v, long flag)
 }
 
 GEN
+sd_nbthreads(const char *v, long flag)
+{ return sd_ulong(v,flag,"nbthreads",&pari_mt_nbthreads, 1,LONG_MAX,NULL); }
+
+GEN
 sd_output(const char *v, long flag)
 {
   const char *msg[] = {"(raw)", "(prettymatrix)", "(prettyprint)",
