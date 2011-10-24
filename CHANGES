@@ -18,6 +18,8 @@ BA  8- pari_close failed to free all allocated memory [#1297]              [F67]
 PH 11- vecsort0 was not valid C code (miscompiled by gcc 4.7)
 BA 12- FpX_gcd(0,x) -> div by 0                                            [F77]
    13- x; y; p; q; subst(Mod(q,p), q, x + y) --> Mod(1, p)*x [#1321]       [F78]
+   14- obscure bug in polroots()
+         http://trac.sagemath.org/sage_trac/ticket/13314
 
 [last column crossreferences current development release 2.6.0]
 Done for version 2.5.1 (released 06/02/2012):
