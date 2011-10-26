@@ -18,6 +18,7 @@ BA  9- (x->vector(1,j,x))(1) --> significant pointers lost [#1211]         [F18]
 VL 10- [makefile] Incorrect -I and -L flags order [#1212]                  [F19]
 BA 11- functions ending by the x[y]=z construct could corrupt the stack.   [F30]
 BA 12- test-kernel and test-ploth did not work                             [F35]
+BA 13- for(i=1,10^7,) + SIGINT -> SEGV [#1249]                             [F37]
 
   Changed
 BA  1- [darwin] do not use dylib_ prefix to ld options [#1210]             [C12]
