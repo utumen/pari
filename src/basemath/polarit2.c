@@ -2635,9 +2635,9 @@ inexact(GEN x, int *simple, int *rational)
 static GEN
 gcdmonome(GEN x, GEN y)
 {
+  pari_sp av = avma;
   long dx = degpol(x), e = RgX_valrem(y, &y);
   long i, l = lg(y);
-  pari_sp av = avma;
   GEN t, v = cgetg(l, t_VEC);
   gel(v,1) = gel(x,dx+2);
   for (i = 2; i < l; i++) gel(v,i) = gel(y,i);
