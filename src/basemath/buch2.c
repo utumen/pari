@@ -3208,7 +3208,7 @@ static const double BNF_C1 = 0.3, BNF_C2 = 0.3;
 static const long BNF_RELPID = 4;
 
 GEN
-bnfinit0(GEN P, long flag, GEN data, long prec)
+bnfinit1(GEN P, long flag, GEN data, GEN elts, long prec)
 {
   double c1 = BNF_C1, c2 = BNF_C2;
   long fl, relpid = BNF_RELPID;
@@ -3233,7 +3233,12 @@ bnfinit0(GEN P, long flag, GEN data, long prec)
     default: pari_err_FLAG("bnfinit");
       return NULL; /* not reached */
   }
-  return Buchall_param(P, c1, c2, relpid, fl, prec);
+  return Buchall_param_elts(P, c1, c2, relpid, fl, elts, prec);
+}
+GEN
+bnfinit0(GEN P, long flag, GEN data, long prec)
+{
+  return bnfinit1(P, flag, data, NULL, prec);
 }
 GEN
 Buchall(GEN P, long flag, long prec)
@@ -3512,8 +3517,22 @@ trim_list(FB_t *F)
   return gerepileuptoleaf(av, idx);
 }
 
+static void
+try_elt(RELCACHE_t *cache, FB_t *F, GEN nf, GEN x, FACT *fact)
+{
+  GEN R, Nx = nfnorm(nf, x);
+  long nz;
+
+  if (!can_factor(F, nf, NULL, x, Nx, fact)) return;
+
+  /* smooth element */
+  R = set_fact(F, fact, NULL, &nz);
+  /* make sure we get maximal rank first, then allow all relations */
+  (void) add_rel(cache, F, R, nz, x, 0);
+}
+
 GEN
-Buchall_param(GEN P, double cbach, double cbach2, long nbrelpid, long flun, long prec)
+Buchall_param_elts(GEN P, double cbach, double cbach2, long nbrelpid, long flun, GEN elts, long prec)
 {
   const long MAXRELSUP = 50, SFB_MAX = 3;
   pari_timer T;
@@ -3607,6 +3626,11 @@ START:
   av2 = avma;
   init_rel(&cache, &F, RELSUP + RU-1); /* trivial relations */
   need = cache.end - cache.last;
+  if (elts)
+  {
+    for (i = 1; i < lg(elts); i++) try_elt(&cache, &F, nf, gel(elts, i), fact);
+    need = 0;
+  }
 
   W = NULL;
   sfb_trials = nreldep = 0;
@@ -3873,6 +3897,23 @@ START:
     }
   } while (need || precpb);
 
+  if (getenv("BNFSAVE"))
+  {
+    long n;
+    REL_t *rel;
+    GEN elts;
+    for (rel = cache.base+1, i = 1; rel <= cache.last; rel++)
+      if (rel->m) i++;
+    elts = cgetg(i, t_VEC);
+    for (rel = cache.base+1, i = 1; rel <= cache.last; rel++)
+      if (rel->m)
+      {
+	gel(elts, i) = rel->m;
+	i++;
+      }
+    writebin(getenv("BNFSAVE"), elts);
+  }
+
   delete_cache(&cache); delete_FB(&F);
   Vbase = vecpermute(F.LP, F.perm);
   class_group_gen(nf,W,C,Vbase,PRECREG,NULL, &clg1, &clg2);
@@ -3880,4 +3921,10 @@ START:
   res = buchall_end(nf,res,clg2,W,B,A,C,Vbase);
   res = gerepilecopy(av0, res); if (precdouble) gunclone(nf);
   return res;
+}
+
+GEN
+Buchall_param(GEN P, double cbach, double cbach2, long nbrelpid, long flun, long prec)
+{
+  return Buchall_param_elts(P, cbach, cbach2, nbrelpid, flun, NULL, prec);
 }

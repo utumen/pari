@@ -1240,11 +1240,13 @@ GEN     quadray(GEN bnf, GEN f, long prec);
 
 GEN     bnfcompress(GEN bnf);
 GEN     bnfinit0(GEN P,long flag,GEN data,long prec);
+GEN     bnfinit1(GEN P,long flag,GEN data,GEN elts,long prec);
 GEN     bnfnewprec(GEN nf, long prec);
 GEN     bnfnewprec_shallow(GEN nf, long prec);
 GEN     bnrnewprec(GEN bnr, long prec);
 GEN     bnrnewprec_shallow(GEN bnr, long prec);
 GEN     Buchall(GEN P, long flag, long prec);
+GEN     Buchall_param_elts(GEN P, double bach, double bach2, long nbrelpid, long flun, GEN elts, long prec);
 GEN     Buchall_param(GEN P, double bach, double bach2, long nbrelpid, long flun, long prec);
 GEN     isprincipal(GEN bnf, GEN x);
 GEN     bnfisprincipal0(GEN bnf, GEN x,long flall);
