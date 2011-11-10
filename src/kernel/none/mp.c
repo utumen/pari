@@ -1343,11 +1343,10 @@ sqripspec_basecase_reverse(GEN xd, GEN zd, long nx)
 #define L(offset) (-((offset) + 1))
 #define M(gen, offset)  ((gen) - (offset))
 
-/*
- * We assume la >= lb > la/2
- * Algorithm provided by Roman E. Maeder in paper:
- * Storage allocation for the Karatsuba integer multiplication algorithm
- */
+/* We assume that la >= lb > la/2
+ * Algorithm provided by Roman E. Maeder, "Storage allocation for the
+ * Karatsuba integer multiplication algorithm"
+ * http://www.springerlink.com/content/w15058mj6v59t565/fulltext.pdf */
 INLINE void
 muliipspec_karatsuba_reverse(GEN a, GEN b, GEN c, GEN w, long la, long lb)
 {
@@ -1736,7 +1735,7 @@ muliipspec(GEN a, GEN b, GEN c, long la, long lb)
   {
     pari_sp av;
     GEN w;
-    int bound = 2 * (n  - 4) + 3 * expu(n - 3) + 1;
+    long bound = 2 * ((n - 4) + 3 * expu(n - 3));
     clearp(c, lc);
     av = avma;
     w = new_chunk(bound);
@@ -1765,8 +1764,8 @@ sqripspec(GEN a, GEN b, long la)
   {
       pari_sp av;
       GEN w;
+      long bound = 2 * ((n - 4) + 3 * expu(n - 3));
       clearp(b, lb);
-      int bound = 2 * (n  - 4) + 3 * expu(n - 3) + 1;
       av = avma;
       w = new_chunk(bound);
       clearp(w, bound);
