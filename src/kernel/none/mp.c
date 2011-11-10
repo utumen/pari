@@ -55,27 +55,27 @@ int_normalize(GEN x, long known_zero_words)
 
 /* Copy s bytes of a within b, lower to higher bytes */
 INLINE void
-copyp_reverse(GEN a, GEN b, long int s)
+copyp_reverse(GEN a, GEN b, long s)
 {
   memcpy(a - s, b - s, s * sizeof(ulong));
 }
 
 /* Set s bytes to 0, lower bytes to higher bytes */
 INLINE void
-clearp_reverse(GEN a, long int s)
+clearp_reverse(GEN a, long s)
 {
   memset(a - s, 0, s * sizeof(ulong));
 }
 
 /* Set s bytes to 0, higher bytes to lower bytes */
 INLINE void
-clearp(GEN a, long int s)
+clearp(GEN a, long s)
 {
   memset(a, 0, s * sizeof(ulong));
 }
 
 INLINE GEN
-int_normalize1spec(GEN a, int la)
+int_normalize1spec(GEN a, long la)
 {
   if(a[2] == 0) {a++; la--;}
   a[0] = evaltyp(t_INT) | evallg(la);
@@ -1350,8 +1350,8 @@ sqripspec_basecase_reverse(GEN xd, GEN zd, long nx)
 INLINE void
 muliipspec_karatsuba_reverse(GEN a, GEN b, GEN c, GEN w, long la, long lb)
 {
-  long int m = (la + 1) / 2;
-  long int lt = (la - m) + (lb - m) + 1;
+  long m = (la + 1) / 2;
+  long lt = (la - m) + (lb - m) + 1;
 
   if (la < MULII_KARATSUBA_LIMIT || !(la >= lb && lb > (la + 1) / 2))
   {
