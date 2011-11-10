@@ -377,196 +377,150 @@ signal \kbd{sig}, using \tet{sigaction} with flag \tet{SA_NODEFER}. If
 \kbd{sigaction} is not available use \tet{signal}. If even the latter is not
 available, just return \tet{SIG_IGN}. Use \tet{sigaction}.
 
-\section{New storage allocation model for some functions of the Pari kernel}
-A set of function in the kernel (native or gmp) implement now a new design
-for storage allocation. This functions could be identified by the
-following naming rule:
+\section{New storage allocation model for level1 kernel functions}
+Most PARI functions allocate memory on the PARI stack to store their results
+(e.g. \kbd{addii}). Some PARI functions  (e.g.~\kbd{addiiz}) have an extra
+parameter, which must be a valid \kbd{GEN} of the proper type and length, and
+\kbd{gaffect} their output there: \kbd{gaffect} performs sanity check and
+refuses to allocate a large object in a \kbd{GEN} which is too small to
+accomodate it.
 
-\fun{return_type}{[name]p[extension]}{[parameter1, ...,
-parameterN,] GEN buffer}
+Finally, some kernel functions now implement a new design for low-level
+storage allocation, closer to the gmp \kbd{mpn} layer: these functions take a
+preallocated buffer as parameter, and put the result within this buffer. The
+buffer is not a valid \kbd{GEN} and its length is not passed as a function
+argument, so there are no sanity checks: the buffer is assumed to be large
+enough to accomodate the result (see the specific function documentation),
+otherwise the behaviour is undefined.
 
-The letter "p" indicates that the function takes a buffer as parameter
-and puts the result within this buffer. Hence the low-level mantissa
-integer addition function with storage allocation could be defined as
-fallow:
+For instance, the low-level mantissa integer addition
 
-\fun{GEN}{addiipspec}{GEN x, GEN y, GEN z, long nx, long ny}
+\fun{GEN}{addiipspec}{long *x, long *y, long *z, long nx, long ny}
 
-The letter "p" after "addii" means that we put the result into z.
-As a matter of course, the user needs always to allocate a buffer with
-the "good" size before calling this type of function. The "good" size
-means the greater size in memory for the result, but no one byte
-more. Indeed any function that uses the new  storage allocation should
-put the result at the bottom of the buffer. Therefore the user give
-the operands (GEN x, y in this function) and the begining of the
-vector as parameters (GEN z). So that the function computes the size
-of the result, and puts this result at the offset buffer +
-sizeof(buffer) - (sizeof(result) + 2 (code word) + possible 1
-(carry). If the size of the result is lower than the size of the buffer, the
-result is written into the buffer, but some bytes stay unset at
-begining. Then this bytes could store some bad values so that the
-behaviour of Pari is not well defined. To avoid this issue, the user
-needs to compute by himself shift of the offset for the input
-buffer. Hence the returned GEN by the function is the result put on
-the buffer, and the function ensure that unused bytes of memory at the
-begining of the buffer are managed by Pari. This is an example on how
-to use this type of functions:
+\noindent adds the integers whose mantissa are contained in $x$ and $y$ (of
+length \var{nx} and \var{ny} respectively), and stores the result somewhere
+in the memory zone pointed by $z$. It returns a valid \kbd{GEN}, pointing
+at the start of the newly created object, say \kbd{reѕ}, which may or may not
+coincide with \kbd{z}:
 
+\item If the length of the buffer \kbd{z} is precisely as specified
+in the function documentation, then the results occupies a memory zone
+ending precisely at the original \kbd{avma} value: no gap is created.
+
+\item If the length is greater, then there will be a gap between the result
+and the previous \kbd{GEN} stored on the PARI stack. This will prevent
+\kbd{gerepile} from working properly if it needs to inspect that memory zone.
+See \tet{stackdummy}.
+
+\noindent It works like this:
 \bprog
-{...}
-/* x and y are valid t\_INT, and nx and ny are theirs respective sizes */
-GEN buffer = new\_chunk(nx + ny + 2 + 1) // 2 is for code word, 1 is
-for the carry
-/* Add x and y and store the result within c at res pointer */
-GEN res = addiipspec(x, y, c, nx, ny);
-{...}
+/* x, y are t_INT, their mantissa have size nx, ny */
+GEN buf = new_chunk(nx + ny + 2 + 1) // 2 code words, 1 possible carry
+GEN z = addiipspec(x, y, buf, nx, ny); // z=x+y, z is stored within buf
 @eprog\noindent
+Because results are no longer allocated by the function, but by the caller,
+memory allocation no longer works like a stack, rather like a pool of memory.
+The allocated blocks do not need to be managed via garbage collection, which
+avoids unnecessary copies.
 
-The goal is to optimize the storage allocation by allowing a full
-control to the user on the allocatement during call to low-level
-function. Hence the user could manage a fine tuning memory
-allocatement for its own function and therefore its own
-application. The Pari's developpers could also improve some basic
-functions for the native kernel. Because the allocatement doesn't work no
-more like a stack, in fact it could be used like a pool of memory. The
-allocated blocks of memory don't need to be manage anymore through
-pushing operation and garbage collector, then they could be
-reallocated or reused more quickly indeed.
+The following functions are variants of existing functions, implementing
+the new storage allocation model:
 
-\subsec{Documentation of the functions that use only storage allocation model}
-This functions are created from existing function that don't have the
-letter p in there prototype, you could find there easily in the pari
-documentation. So we will only document the size of the returned buffer
-used to store the result.
+\fun{static GEN}{muliipspec}{GEN x, GEN y, GEN z, long nx, long ny}
+computes $xy$.
+The result buffer \kbd{z} must be of size $\kbd{nx} + \kbd{ny} + 2$.
 
-\fun{static GEN}{muliipspec}{GEN a, GEN b, GEN c, long la, long lb}
-The result buffer c must be of size la + lb + 2.
+\fun{INLINE GEN}{muluipspec}{ulong x, GEN y, GEN z, long ny} computes $xy$.
+The result buffer \kbd{z} must be of size $\kbd{ny} + 3$.
 
-\fun{INLINE GEN}{muluipspec}{ulong x, GEN y, GEN z, long ny} The
-result buffer z must be of ny + 2 + 1.
+\fun{INLINE GEN}{sqrupspec}{ulong x, GEN z} computes $x^2$.
+The result buffer \kbd{z} must be of size $4$.
 
-\fun{INLINE GEN}{sqrupspec}{ulong x, GEN y, GEN z, long ny} The result
-buffer z must be of size ny + 2 + 1
+\fun{INLINE GEN}{sqripspec}{GEN x, GEN z, long nx} computes $x^2$.
+The result buffer \kbd{z} must be of size $2\cdot\kbd{nx} + 2$.
 
-\fun{INLINE GEN}{sqripspec}{GEN x, GEN y, long nx} The result buffer b
-must be of size 2 * la + 2 + 1
+%\fun{static GEN}{addiipspec}{GEN x, GEN y, GEN z, long nx, long ny}
+%computes $x+y$.
+%The result buffer \kbd{z} must be of size $\text{max}(\kbd{nx}, \kbd{ny})+3$.
 
-\fun{static GEN}{addiipspec}{GEN x, GEN y, GEN z, long nx, long ny}
-The result buffer z must be of size nx + ny + 2 + 1
+%\fun{static GEN}{subiipspec}{GEN x, GEN y, GEN z, long nx, long ny}
+%computes $x-y$, assuming that $y < x$.
+%The result buffer \kbd{z} must be of size $\kbd{nx} + 3$.
 
-\fun{static GEN}{subiipspec}{GEN x, GEN y, GEN z, long nx, long ny}
-The result buffer z must be of size nx + ny + 2
+%\fun{static void}{muliipfft_unspliti}{GEN V, GEN a, long bs, long
+%len} The result buffer a must be of size ??
 
-\fun{static void}{muliipfft_unspliti}{GEN V, GEN a, long bs, long
-len} The result buffer a must be of size ??
+%\fun{static GEN}{sqripspec_fft}{GEN a, GEN b, long na} The result
+%buffer must be of size ??
 
-\fun{static GEN}{sqripspec_fft}{GEN a, GEN b, long na} The result
-buffer must be of size ??
+%\fun{static GEN}{muliipspec_fft}{GEN a, GEN b, GEN c, long na, long
+%nb} The result buffer c must be of size na + nb + 2
 
-\fun{static GEN}{muliipspec_fft}{GEN a, GEN b, GEN c, long na, long
-nb} The result buffer c must be of size na + nb + 2
+\section{New reverse access model for the native PARI kernel}
 
-\section{New reverse access model for the containers in the native the Pari kernel}
+This section describes low level functions that use reverse access buffers as
+operands, specific to the \emph{native} PARI kernel: argument points just
+\emph{after} the last mantissa word (low order bytes), instead of pointing to
+the high order word.
 
-Some functions (atually only the one that use storage allocation) could be used
-with reverse access buffers as operands. All this functions use a
-reverse access return buffer, to use the reverse access you must
-ensure to pass any buffer as a parameter by the following pointer:
-(pointer of buffer) + sizeof(buffer). This functions fallow the common
-prototype:
+For instance:
 
-\fun{return_value}{[name][extensions]_reverse}{[parameter1, ...,
-parameterN]}
+\fun{GEN}{muliipspec_karatsuba_reverse}{GEN xd, GEN yd, GEN zd, long nx, long ny}
 
-For any given reverse access parameter i that describes a n + 1 bytes
-container (n\kbd{>}0, typically described by a GEN), the user have to
-pass the pointer, to the last element (+ 1 byte) of the container, as the
-parameter. The reverse access parameters are essentially used for
-emulating a reverse storage allocation, lower to higher byte access in
-the native Pari kernel. This is a good example of "reverse" function:
-
-\fun{GEN}{muliipspec_karatsuba_reverse}{GEN xd, GEN yd, GEN zd, long
-nx, long ny}
-
-This function multiplies two integers using the karatsuba algorithm
-and store the result within a buffer. Calling this
-function need necessarily to take a pointer as a reverse access
-argument to the last + 1 element of x, y and z called xd, yd, zd this
-time. Then you can find an other example on how to use this type of
-functions:
-
+\noindent multiplies two integers using Karatsuba's algorithm and stores the
+result within a buffer. It is used as follows:
 \bprog
-{...}
-/* x and y are valid t\_INT, and nx and ny are theirs respective sizes */
-GEN buffer = new\_chunk(nx + ny + 3)
-
-/* Multiply x and y and store the result within buffer and begin at res pointer*/
-GEN res = muliipspec\_karatsuba\_reverse(x + nx, y + ny, buffer + nx +
-ny + 3, nx, ny);
-{...}
+/* x, y are t_INT, their mantissa have size nx, ny */
+long lz = nx + ny + 3;
+GEN z = new_chunk(lz);
+/* stores result in z[lz-1], z[lz-2], ... */
+GEN res = muliipspec_karatsuba_reverse(x + nx, y + ny, z + lz, nx, ny);
 @eprog\noindent
+The result is not a valid \kbd{GEN} since its code words are not set. The
+caller needs to do that itself.
 
-The shift of the result pointer could be computed one time at the top
-level calling function that use reverse access operands. Therefore any
-callee function that manages reverse access parameter works correctly
-with any reverse access parameters, provided by calling
-function. Hence the design is to define a limited reverse access
-storage allocation model, easy to use and that doesn't need to
-completely refactorize the native kernel. But be caution because this
-fonctions don't follow the convention of the spec functions, it means
-that at the exit, the 2 code words are not set. So you need to set that
-in one of the calling function.
+The following functions follow this model:
 
-\subsec{The new functions that use a reverse access buffer}
+\fun{static void}{copyp_reverse}{GEN a, GEN b, long s} Copy
+$b[-s],\dots,b[-1]$ into $a[-s],\dots,a[-1]$.
 
-This functions use directly a reverse access buffer, and could be considered
-as very low level functions. For this reason, there should only be
-used by Pari's developpers, this is the documentation:
+\fun{static void}{clearp_reverse}{GEN a, long s} Set
+$a[-s],\dots,a[-1]$ to zero.
 
-\fun{static void}{copyp_reverse}{GEN a, GEN b, long int s} Copy
-conversely s lower words of a on b
-
-\fun{static void}{clearp_reverse}{GEN a, long int s} Set conversely s
-words of an array to zero
-
-\subsec{Description of functions that work with storage allocation and
-reverse access buffer}
-
-This is a list of all functions that use a reverse access paramater
-to pass a buffer. This function are also created from existing Pari's
-function that you can find easily in the Pari's documentation (same
-name without the p and the \_reverse keyword).
-
-\fun{static void}{sqruipspec_reverse}{ulong x, GEN y, long ny} The
-result buffer y must be of size ny + 1.
+\fun{static void}{sqrupspec_reverse}{ulong x, GEN y} The result buffer $y$
+must be of size 2.
 
 \fun{static void}{muliipspec_basecase_reverse}{GEN x, GEN y, GEN z,
-long nx, long ny} The result buffer z must be of size nx + ny + 1
+long nx, long ny} The result buffer $z$ must be of size
+$\kbd{nx} + \kbd{ny} + 1$.
 
 \fun{static void}{sqripspec_basecase_reverse}{GEN xd, GEN zd, long
-nx} The result buffer z must be of size 2 * nx + 1.
+nx} The result buffer $z$ must be of size $2 \cdot \kbd{nx} + 1$.
 
 \fun{INLINE void}{addiipspec_reverse}{GEN a, GEN b, long s} Add
-conversely s word of a on b, and spread the carry as needed, even over
-b. GEN b must be of size s + 1.
+$b[-s],\dots,b[-1]$ to $a[-s],\dots,a[-1]$, destroying $a$. Spread
+the carry as needed over $a[-s-1]$, etc.
 
-\fun{static void}{subiipspec_reverse}{GEN a, GEN b, long s} Sub
-conversely s words of a on b, and spread the underflow as needed, even
-over b, GEN b must be of size s.
+\fun{static void}{subiipspec_reverse}{GEN a, GEN b, long s} Subtract
+$b[-s],\dots,b[-1]$ from $a[-s],\dots,a[-1]$, destroying $a$. Spread
+the borrow as needed over $a[-s-1]$, etc.
 
 \fun{static void}{muluip_basecase_reverse}{ulong x, GEN y, GEN z, long
-ny} The result buffer z must be of size ny.
+ny} The result buffer $z$ must be of size $\kbd{ny} + 1$.
 
 \fun{static void}{muliipspec_basecase_reverse}{GEN x, GEN y, GEN z,
-long nx, long ny} Multiply x and y and store the result on z, GEN z
-must be of size nx + ny + 1
+long nx, long ny} Multiply x and y and store the result on z. The
+result buffer $z$ must be of size $\kbd{nx} + \kbd{ny} + 1$.
 
 \fun{static void}{sqripspec_karatsuba_reverse}{GEN a, GEN b, GEN w,
-long la} The result buffer must be of size 2la + 2 + 1, and GEN w must
-have size 2 * (2n - 4) + 3log(n - 3), with n = 2la
+long la} The result buffer $b$ must be of size $2\kbd{la} + 2 + 1$, and
+the workspace buffer $w$ must have size $2 ((2n - 4) + 3\text{floor}(\log(n -
+3)))$, with $n = 2\kbd{la}$
 
-\fun{static void}{muluip_basecase_reverse}{ulong x, GEN y, GEN z, long
-ny} The result buffer must be of size ny + 1
+\fun{static void}{muliipspec_karatsuba_reverse}{GEN a, GEN b, GEN c, GEN w,
+long la, long lb} The result buffer $b$ must be of size $\kbd{la} + \kbd{lb}
++ 2 + 1$, and the workspace buffer $w$ must have size $2 ((2n - 4) +
+3\text{floor}(\log(n - 3)))$, with $n = \kbd{la} + \kbd{lb}$.
 
 \chapter{Regression tests, benches}
 
