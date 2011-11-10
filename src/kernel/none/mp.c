@@ -1762,15 +1762,15 @@ sqripspec(GEN a, GEN b, long la)
       sqripspec_fft(a, b, la);
   else /* Karatsuba case*/
   {
-      pari_sp av;
-      GEN w;
-      long bound = 2 * ((n - 4) + 3 * expu(n - 3));
-      clearp(b, lb);
-      av = avma;
-      w = new_chunk(bound);
-      clearp(w, bound);
-      sqripspec_karatsuba_reverse(a + la, b + lb, w + bound, la);
-      avma = av;
+    pari_sp av;
+    GEN w;
+    long bound = 2 * ((n - 4) + 3 * expu(n - 3));
+    clearp(b, lb);
+    av = avma;
+    w = new_chunk(bound);
+    clearp(w, bound);
+    sqripspec_karatsuba_reverse(a + la, b + lb, w + bound, la);
+    avma = av;
   }
 
   return int_normalize1spec(b, lb);
