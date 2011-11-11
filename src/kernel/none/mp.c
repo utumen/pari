@@ -1729,20 +1729,19 @@ muliipspec(GEN a, GEN b, GEN c, long la, long lb)
   if (la < lb) swapspec(a, b, la, lb);
   if (lb < MULII_KARATSUBA_LIMIT) /* Base case */
     muliipspec_basecase_reverse(a + la, b + lb, c + lc, la, lb);
-  else if (lb >= MULII_FFT_LIMIT) /* FFT case */
-    muliipspec_fft(a,b,c,la,lb);
-  else /* Karatsuba case*/
-  {
-    pari_sp av;
+  else if (lb < MULII_FFT_LIMIT)
+  { /* Karatsuba case*/
+    pari_sp av = avma;
     GEN w;
     long bound = 2 * ((n - 4) + 3 * expu(n - 3));
     clearp(c, lc);
-    av = avma;
     w = new_chunk(bound);
     clearp(w, bound);
     muliipspec_karatsuba_reverse(a + la, b + lb, c + lc, w + bound, la, lb);
     avma = av;
   }
+  else /* FFT case */
+    muliipspec_fft(a,b,c,la,lb);
 
   return int_normalize1spec(c, lc);
 }
@@ -1756,22 +1755,20 @@ sqripspec(GEN a, GEN b, long la)
   long lb = n + 2;
 
   if (la < SQRI_KARATSUBA_LIMIT) /* Base case */
-      sqripspec_basecase_reverse(a + la, b + lb, la);
-  else
-    if (la >= SQRI_FFT_LIMIT) /* FFT case */
-      sqripspec_fft(a, b, la);
-  else /* Karatsuba case*/
-  {
-    pari_sp av;
+    sqripspec_basecase_reverse(a + la, b + lb, la);
+  else if (la < SQRI_FFT_LIMIT)
+  { /* Karatsuba case*/
+    pari_sp av = avma;
     GEN w;
     long bound = 2 * ((n - 4) + 3 * expu(n - 3));
     clearp(b, lb);
-    av = avma;
     w = new_chunk(bound);
     clearp(w, bound);
     sqripspec_karatsuba_reverse(a + la, b + lb, w + bound, la);
     avma = av;
   }
+  else /* FFT case */
+    sqripspec_fft(a, b, la);
 
   return int_normalize1spec(b, lb);
 }
