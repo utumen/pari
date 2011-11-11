@@ -819,11 +819,13 @@ muluispec(ulong x, GEN y, long ny)
 GEN
 muliispec(GEN x, GEN y, long nx, long ny)
 {
-  long n = nx + ny + 2;
-  GEN z = cgetipos(n), zp;
+  GEN z, zp;
+  long n;
 
   if (nx < ny) swapspec(x,y, nx,ny);
   if (!ny) return gen_0;
+  n = nx + ny + 2;
+  z = cgetipos(n);
   if (ny == 1) zp = muluipspec((ulong)*y, x, z, nx);
   else zp = muliipspec(x, y, z, nx, ny);
   avma =  (pari_sp) zp;
