@@ -811,26 +811,16 @@ muluispec(ulong x, GEN y, long ny)
 {
   GEN z = cgetipos(ny + 3);
   GEN zp = muluipspec(x, y, z, ny);
-  avma =  (pari_sp) zp;
-  return zp;
+  avma = (pari_sp)zp; return zp;
 }
 
-/* nx >= ny = num. of digits of x, y (not GEN, see mulii) */
+/* nx, ny > 0: num. of digits of x, y (not GEN, see mulii) */
 GEN
 muliispec(GEN x, GEN y, long nx, long ny)
 {
-  GEN z, zp;
-  long n;
-
-  if (nx < ny) swapspec(x,y, nx,ny);
-  if (!ny) return gen_0;
-  n = nx + ny + 2;
-  z = cgetipos(n);
-  if (ny == 1) zp = muluipspec((ulong)*y, x, z, nx);
-  else zp = muliipspec(x, y, z, nx, ny);
-  avma =  (pari_sp) zp;
-
-  return zp;
+  GEN z = cgetipos(nx + ny + 2);
+  GEN zp = muliipspec(x, y, z, nx, ny);
+  avma = (pari_sp)zp; return zp;
 }
 
 /* actual operations will take place on a+2 and b+2: we strip the codewords */

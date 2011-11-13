@@ -1207,6 +1207,7 @@ diviiexact(GEN x, GEN y)
 /**               INTEGER MULTIPLICATION (BASECASE)                **/
 /**                                                                **/
 /********************************************************************/
+/* z <- x * y; assume ny > 0 */
 INLINE GEN
 muluip_basecase_reverse(ulong x, GEN y, GEN z, long ny)
 {
@@ -1219,19 +1220,22 @@ muluip_basecase_reverse(ulong x, GEN y, GEN z, long ny)
   return z;
 }
 
-/* Naive multiplication between t_INT mantissa a
- * and ulong b
- * Assume ny > 0
- */
+/* z <- x * y [ quadratic multiplication ]
+ * assume nx, ny > 0 */
 static void
 muliipspec_basecase_reverse(GEN x, GEN y, GEN z, long nx, long ny)
 {
-  GEN z2e,z2d,ye, yd = y - ny, xd = x - nx;
+  GEN z2e, z2d, ye, xd, yd;
   long p1;
   LOCAL_HIREMAINDER;
 
-  if (ny == 1) {muluip_basecase_reverse((ulong)*yd, x, z, nx); return;}
-  if (ny == 0) return; /* Nothing to copy 0 are still in the working vector */
+  if (ny == 1)
+  {
+    muluip_basecase_reverse((ulong)y[-1], x, z, nx);
+    return;
+  }
+  yd = y - ny; 
+  xd = x - nx;
   ye = y; p1 = *--x;
 
   *--z = mulll(p1, *--y); z2e = z;
@@ -1734,6 +1738,7 @@ muluipspec(ulong x, GEN y, GEN z, long ny)
   }
 }
 
+/* assume la, lb > 0 */
 INLINE GEN
 muliipspec(GEN a, GEN b, GEN c, long la, long lb)
 {
@@ -1742,7 +1747,10 @@ muliipspec(GEN a, GEN b, GEN c, long la, long lb)
 
   if (la < lb) swapspec(a, b, la, lb);
   if (lb < MULII_KARATSUBA_LIMIT) /* Base case */
+  {
+    if (lb == 1) return muluipspec((ulong)*b, a, c, la);
     muliipspec_basecase_reverse(a + la, b + lb, c + lc, la, lb);
+  }
   else if (lb < MULII_FFT_LIMIT)
   { /* Karatsuba case*/
     pari_sp av = avma;

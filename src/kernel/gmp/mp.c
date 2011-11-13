@@ -1157,7 +1157,7 @@ diviiexact(GEN x, GEN y)
 /**               INTEGER MULTIPLICATION                           **/
 /**                                                                **/
 /********************************************************************/
-
+/* assume nx, ny > 0 */
 INLINE GEN
 muliipspec(GEN x, GEN y, GEN z, long nx, long ny)
 {
@@ -1174,7 +1174,7 @@ muliipspec(GEN x, GEN y, GEN z, long nx, long ny)
   return z;
 }
 
-/* Assume nx > 0 */
+/* assume nx > 0 */
 INLINE GEN
 sqripspec(GEN x, GEN y, long nx)
 {
