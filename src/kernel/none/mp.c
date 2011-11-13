@@ -192,12 +192,44 @@ adduispec_offset(ulong s, GEN x, long offset, long nx)
   return adduispec(s,xd,nx);
 }
 
+/* c[-s,...,-1] <- a[-s,...,-1] + b[-s,...,-1].
+ * c = a is allowed */
+INLINE long
+add_limb(GEN a, GEN b, GEN c, long s, long *pi)
+{
+  LOCAL_OVERFLOW;
+  long i = -2;
+
+  c[-1] = addll(a[-1], b[-1]);
+  /* add s bytes */
+#ifdef addllx8
+  for (  ; i-8 >= -s; i-=8) addllx8(a+i, b+i, c+i, overflow);
+#endif
+  for(  ; i >= -s; i--) c[i] = addllx(a[i], b[i]);
+  *pi = i; return overflow;
+}
+/* c[-s,...,-1] <- a[-s,...,-1] - b[-s,...,-1].
+ * c = a is allowed */
+INLINE long
+sub_limb(GEN a, GEN b, GEN c, long s, long *pi)
+{
+  LOCAL_OVERFLOW;
+  long i = -2;
+
+  c[-1] = subll(a[-1], b[-1]);
+  /* subtract s bytes */
+#ifdef subllx8
+  for (  ; i-8 >= -s; i-=8) subllx8(a+i, b+i, c+i, overflow);
+#endif
+  for(  ; i >= -s; i--) c[i] = subllx(a[i], b[i]);
+  *pi = i; return overflow;
+}
+
 static GEN
 addiispec(GEN x, GEN y, long nx, long ny)
 {
   GEN xd, yd, zd;
-  long lz, i = -2;
-  LOCAL_OVERFLOW;
+  long lz, i;
 
   if (nx < ny) swapspec(x,y, nx,ny);
   if (ny == 1) return adduispec(*y,x,nx);
@@ -205,25 +237,19 @@ addiispec(GEN x, GEN y, long nx, long ny)
   lz = nx+3; (void)new_chunk(lz);
   xd = x + nx;
   yd = y + ny;
-  zd[-1] = addll(xd[-1], yd[-1]);
-#ifdef addllx8
-  for (  ; i-8 > -ny; i-=8)
-    addllx8(xd+i, yd+i, zd+i, overflow);
-#endif
-  for (  ; i >= -ny; i--) zd[i] = addllx(xd[i], yd[i]);
-  if (overflow)
-    for(;;)
-    {
-      if (i < -nx) { zd[i] = 1; i--; break; } /* enlarge z */
-      zd[i] = (ulong)xd[i] + 1;
-      if (zd[i]) { i--; lz--; break; }
-      i--;
+  if (add_limb(xd, yd, zd, ny, &i))
+    for(;;) /* propagate carry */
+    { /* Optimized: while(overflow) {a[i] = addll(a[i], 1); i--;} */
+      if (i < -nx) { zd[i] = 1; goto END; } /* enlarge z */
+      if ((ulong)xd[i] != ~0UL) { zd[i] = (ulong)xd[i] + 1; i--; lz--; break; }
+      zd[i--] = 0;
     }
   else lz--;
   for (; i >= -nx; i--) zd[i] = xd[i];
-  zd += i+1;
-  *--zd = evalsigne(1) | evallgefint(lz);
-  *--zd = evaltyp(t_INT) | evallg(lz);
+END:
+  zd -= lz;
+  zd[1] = evalsigne(1) | evallgefint(lz);
+  zd[0] = evaltyp(t_INT) | evallg(lz);
   avma=(pari_sp)zd; return zd;
 }
 
@@ -261,77 +287,54 @@ subiispec(GEN x, GEN y, long nx, long ny)
 {
   GEN xd,yd,zd;
   long lz, i = -2;
-  LOCAL_OVERFLOW;
 
   if (ny==1) return subiuspec(x,*y,nx);
   zd = (GEN)avma;
   lz = nx+2; (void)new_chunk(lz);
   xd = x + nx;
   yd = y + ny;
-  zd[-1] = subll(xd[-1], yd[-1]);
-#ifdef subllx8
-  for (  ; i-8 > -ny; i-=8)
-    subllx8(xd+i, yd+i, zd+i, overflow);
-#endif
-  for (  ; i >= -ny; i--) zd[i] = subllx(xd[i], yd[i]);
-  if (overflow)
-    for(;;)
-    {
-      zd[i] = ((ulong)xd[i]) - 1;
-      if (xd[i--]) break;
+  if (sub_limb(xd, yd, zd, ny, &i))
+    for(;;) /* propagate borrow */
+    { /* Optimized: while(overflow) {a[i] = subll(a[i], 1); i--;} */
+      if (xd[i]) { zd[i] = ((ulong)xd[i]) - 1; i--; break; }
+      zd[i--] = ~0;
     }
   if (i>=-nx)
     for (; i >= -nx; i--) zd[i] = xd[i];
   else
     while (zd[i+1] == 0) { i++; lz--; } /* shorten z */
-  zd += i+1;
-  *--zd = evalsigne(1) | evallgefint(lz);
-  *--zd = evaltyp(t_INT) | evallg(lz);
+  zd -= lz;
+  zd[1] = evalsigne(1) | evallgefint(lz);
+  zd[0] = evaltyp(t_INT) | evallg(lz);
   avma=(pari_sp)zd; return zd;
 }
 
-/* Add t_INT mantissa b to a for s bytes (in place),
- * lower to higher digits
- */
+/* a[-s,...,-1] <- a[-s,...,-1] + b[-s,...,-1]. Propagate carry,
+ * even over s bytes */
 INLINE void
 addiipspec_reverse(GEN a, GEN b, long s)
 {
-  LOCAL_OVERFLOW;
-  long i = -2;
-
-  a[-1] = addll(a[-1], b[-1]);
-  /* Add s bytes */
-#ifdef addllx8
-  for (  ; i-8 > -s - 1; i-=8)
-    addllx8(a+i, b+i, a+i, overflow);
-#endif
-  for(  ; i > -s - 1; i--)
-    a[i] = addllx(a[i], b[i]);
-
-  /* Spread the carry over s bytes */
-  while(overflow) {a[i] = addll(a[i], 1); i--;}
+  long i;
+  if (add_limb(a, b, a, s, &i))
+    for(;;) /* propagate carry, see addiispec */
+    {
+      if ((ulong)a[i] != ~0UL) { a[i] = ((ulong)a[i]) + 1; break; }
+      a[i--] = 0;
+    }
 }
 
-/* Subtract (in place) t_INT mantissa b to a,
- * lower to higher digits
- */
+/* a[-s,...,-1] <- a[-s,...,-1] - b[-s,...,-1]. Propagate borrow,
+ * even over s bytes */
 INLINE void
 subiipspec_reverse(GEN a, GEN b, long s)
 {
-  LOCAL_OVERFLOW;
-  long i = -2;
-  a[-1] = subll(a[-1], b[-1]);
-
-  /* Sub s bytes*/
-#ifdef addllx8
-  for (  ; i-8 > -s - 1; i-=8)
-    subllx8(a+i, b+i, a+i, overflow);
-#endif
-  for(  ; i > -s - 1; i--)
-    a[i] = subllx(a[i], b[i]);
-
-  /* Spread the borrow maybe over s bytes */
-  while(overflow) {a[i] = subll(a[i], 1); i--;}
+  long i;
+  if (sub_limb(a, b, a, s, &i))
+    for(;;) /* propagate borrow, see subiispec */
+    {
+      if (a[i]) { a[i] = ((ulong)a[i]) - 1; break; }
+      a[i--] = ~0;
+    }
 }
 
 static void
