@@ -1702,9 +1702,9 @@ addumului(ulong a, ulong b, GEN Y)
   avma=(pari_sp)z; return z;
 }
 
-/* assume x != 0 */
+/* assume x,y != 0 */
 INLINE GEN
-muluupspec(ulong x, ulong y, GEN z)
+muluup(ulong x, ulong y, GEN z)
 {
   long p1;
   LOCAL_HIREMAINDER;
@@ -1730,7 +1730,7 @@ muluupspec(ulong x, ulong y, GEN z)
 INLINE GEN
 muluipspec(ulong x, GEN y, GEN z, long ny)
 {
-  if (ny == 1) return muluupspec(x, (ulong)*y, z);
+  if (ny == 1) return muluup(x, (ulong)*y, z);
   else
   {
     long lz = ny + 3;
@@ -1783,7 +1783,7 @@ sqripspec(GEN a, GEN b, long la)
 
   if (la < SQRI_KARATSUBA_LIMIT) /* Base case */
   {
-    if (la == 1) return muluupspec((ulong)*a, (ulong)*a, b);
+    if (la == 1) return muluup((ulong)*a, (ulong)*a, b);
     sqripspec_basecase_reverse(a + la, b + lb, la);
   }
   else if (la < SQRI_FFT_LIMIT)

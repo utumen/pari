@@ -501,55 +501,14 @@ equaliispec(GEN x, GEN y, long lx, long ly)
 /**                          MULTIPLICATION                           **/
 /**                                                                   **/
 /***********************************************************************/
+/* assume x,y != 0 */
 INLINE GEN
-muluipspec(ulong x, GEN y, GEN z, long ny)
-{
-  if (!x) return gen_0;
-  if (ny == 1)
-  {
-    long p1;
-    LOCAL_HIREMAINDER;
-
-    p1 = mulll(x,*y);
-    if (hiremainder)
-    {
-      z[3] = hiremainder;
-      z[2] = p1;
-      z[1] = evalsigne(1) | evallgefint(4);
-      z[0] = evaltyp(t_INT) | _evallg(4);
-    }
-    else
-    {
-      z++; /* save 1 word of memory */
-      z[2] = p1;
-      z[1] = evalsigne(1) | evallgefint(3);
-      z[0] = evaltyp(t_INT) | _evallg(3);
-    }
-  }
-  else
-  {
-    long lz = ny + 3;
-    ulong hi = mpn_mul_1 (LIMBS(z), (mp_limb_t *)y, ny, x);
-    if (hi)
-    {
-      z[lz - 1] = hi;
-      z[1] = evalsigne(1) | evallgefint(lz);
-    }
-    else /* could save 1 word but must move result: don't do it */
-      z[1] = evalsigne(1) | evallgefint(lz-1);
-    z[0] = evaltyp(t_INT) | evallg(lz);
-  }
-  return z;
-}
-
-INLINE GEN
-sqrupspec(ulong x, GEN z)
+muluup(ulong x, ulong y, GEN z)
 {
   long p1;
   LOCAL_HIREMAINDER;
 
-  if (!x) return gen_0;
-  p1 = mulll(x,x);
+  p1 = mulll(x,y);
   if (hiremainder)
   {
     z[3] = hiremainder;
@@ -563,6 +522,27 @@ sqrupspec(ulong x, GEN z)
     z[2] = p1;
     z[1] = evalsigne(1) | evallgefint(3);
     z[0] = evaltyp(t_INT) | _evallg(3);
+  }
+  return z;
+}
+
+INLINE GEN
+muluipspec(ulong x, GEN y, GEN z, long ny)
+{
+  if (!x) return gen_0;
+  if (ny == 1) return muluup(x, (ulong)*y, z);
+  else
+  {
+    long lz = ny + 3;
+    ulong hi = mpn_mul_1 (LIMBS(z), (mp_limb_t *)y, ny, x);
+    if (hi)
+    {
+      z[lz - 1] = hi;
+      z[1] = evalsigne(1) | evallgefint(lz);
+    }
+    else /* could save 1 word but must move result: don't do it */
+      z[1] = evalsigne(1) | evallgefint(lz-1);
+    z[0] = evaltyp(t_INT) | evallg(lz);
   }
   return z;
 }
@@ -1178,10 +1158,11 @@ muliipspec(GEN x, GEN y, GEN z, long nx, long ny)
 INLINE GEN
 sqripspec(GEN x, GEN y, long nx)
 {
-  long ly = (nx<<1)+2;
+  long ly;
 
+  if (nx == 1) return muluup((ulong)*x, (ulong)*x, y);
+  ly = (nx<<1)+2;
   mpn_mul_n(LIMBS(y), (mp_limb_t *)x, (mp_limb_t *)x, nx);
-
   return int_normalize1spec(y, ly);
 }
 

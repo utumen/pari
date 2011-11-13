@@ -2194,7 +2194,6 @@ GEN     sqrs(long x);
 GEN     sqrtr_abs(GEN x);
 GEN     sqrtremi(GEN S, GEN *R);
 GEN     sqru(ulong x);
-GEN     sqrup(ulong x, GEN y);
 GEN     subsr(long x, GEN y);
 GEN     truedvmdii(GEN x, GEN y, GEN *z);
 GEN     truedvmdis(GEN x, long y, GEN *z);

@@ -133,25 +133,6 @@ sqru(ulong x)
   p1 = mulll(x,x); return uutoi(hiremainder, p1);
 }
 
-GEN
-sqrup(ulong x, GEN y)
-{
-  long p1, ly = 4;
-  LOCAL_HIREMAINDER;
-
-  if (!x) return gen_0;
-  p1 = mulll(x,x);
-  if (!hiremainder) { y++; ly--; }
-  else
-    *int_W_lg(y, 1, 4) = hiremainder;
-
-  y[0] = evaltyp(t_INT) | evallg(ly);
-  y[1] = evalsigne(1) | evallgefint(ly);
-  *int_W_lg(y, 0, ly) = p1;
-
-  return y;
-}
-
 /* assume x > 1, y != 0. Return u * y with sign s */
 static GEN
 mulur_2(ulong x, GEN y, long s)
@@ -837,26 +818,20 @@ mulii(GEN a,GEN b)
   setsigne(z,sa); return z;
 }
 
+/* assume nx > 0 */
 GEN
 sqrispec(GEN x, long nx)
 {
-  long n = 2 * nx;
-  GEN y = cgetipos(n + 2), zp;
-
-  if (nx == 1) zp = sqrup(*x, y);
-  else zp = sqripspec(x, y, nx);
-  avma =  (pari_sp) zp;
-
-  return zp;
+  GEN z = cgetipos(2*nx + 2);
+  GEN zp = sqripspec(x, z, nx);
+  avma = (pari_sp) zp; return zp;
 }
 
 GEN
 sqri(GEN a)
 {
-  if(signe(a) == 0) return gen_0;
-  GEN z = sqrispec(a + 2, lgefint(a) - 2);
-
-  return z;
+  if (!signe(a)) return gen_0;
+  return sqrispec(a+2, lgefint(a)-2);
 }
 
 /* sqrt()'s result may be off by 1 when a is not representable exactly as a
