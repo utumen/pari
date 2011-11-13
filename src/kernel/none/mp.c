@@ -1344,60 +1344,60 @@ sqripspec_basecase_reverse(GEN xd, GEN zd, long nx)
 INLINE void
 muliipspec_karatsuba_reverse(GEN a, GEN b, GEN c, GEN w, long la, long lb)
 {
-  long m = (la + 1) / 2;
-  long lt = (la - m) + (lb - m) + 1;
+  long m = (la+1) / 2;
+  long lt = (la-m) + (lb-m) + 1;
 
   if (la < MULII_KARATSUBA_LIMIT || !(la >= lb && lb > (la + 1) / 2))
   {
-    while(*(M(a, + la)) == 0 && la) { la--; }
-    while(*(M(b, + lb)) == 0 && lb) { lb--; }
-    muliipspec_basecase_reverse(M(a, + 0), M(b, + 0), M(c, + 0), la, lb);
+    while(*(M(a, la)) == 0 && la) { la--; }
+    while(*(M(b, lb)) == 0 && lb) { lb--; }
+    muliipspec_basecase_reverse(M(a, 0), M(b, 0), M(c, 0), la, lb);
     return;
   }
 
-  copyp_reverse(M(w, + 0), M(a, + 0), m);
+  copyp_reverse(M(w, 0), M(a, 0), m);
   w[L(m)] = 0;
-  addiipspec_reverse(M(w, + 0), M(a, + m), la - m);
-  copyp_reverse(M(w, + (m + 1)), M(b, + 0), m);
-  w[L(2 * m + 1)] = 0;
-  addiipspec_reverse(M(w, + m + 1), M(b, + m), lb - m);
-  muliipspec_karatsuba_reverse(M(w, + 0), M(w, + (m + 1)), M(c, + m), M(w, + 2 * (m + 1)), m + 1, m + 1);
-  clearp_reverse(M(w, + 0), lt);
-  muliipspec_karatsuba_reverse(M(a, + m), M(b, + m), M(w, + 0), M(w, + lt), la - m, lb - m);
-  addiipspec_reverse(M(c, + 2 * m), M(w, + 0), (la - m) + (lb - m));
-  subiipspec_reverse(M(c, + m), M(w, + 0), (la - m) + (lb - m));
-  lt = 2 * m + 1;
-  clearp_reverse(M(w, + 0), lt);
-  muliipspec_karatsuba_reverse(M(a, + 0), M(b, + 0), M(w, + 0), M(w, + lt), m, m);
-  addiipspec_reverse(M(c, + 0), M(w, + 0), 2 * m);
-  subiipspec_reverse(M(c, + m), M(w, + 0), 2 * m);
+  addiipspec_reverse(M(w, 0), M(a, m), la - m);
+  copyp_reverse(M(w, m+1), M(b, 0), m);
+  w[L(2*m + 1)] = 0;
+  addiipspec_reverse(M(w, m+1), M(b, m), lb - m);
+  muliipspec_karatsuba_reverse(M(w, 0), M(w, m+1), M(c, m), M(w, 2*(m+1)),
+                               m+1, m+1);
+  clearp_reverse(M(w, 0), lt);
+  muliipspec_karatsuba_reverse(M(a, m), M(b, m), M(w, 0), M(w, lt), la-m, lb-m);
+  addiipspec_reverse(M(c, 2*m), M(w, 0), (la-m) + (lb-m));
+  subiipspec_reverse(M(c, m), M(w, 0), (la-m) + (lb-m));
+  lt = 2*m + 1;
+  clearp_reverse(M(w, 0), lt);
+  muliipspec_karatsuba_reverse(M(a, 0), M(b, 0), M(w, 0), M(w, lt), m, m);
+  addiipspec_reverse(M(c, 0), M(w, 0), 2*m);
+  subiipspec_reverse(M(c, m), M(w, 0), 2*m);
 }
 
 INLINE void
 sqripspec_karatsuba_reverse(GEN a, GEN b, GEN w, long la)
 {
-  long m = (la + 1) / 2;
-  long lt = 2 * (la - m) + 1;
+  long m = (la+1) / 2;
+  long lt = 2*(la-m) + 1;
   if (la < SQRI_KARATSUBA_LIMIT)
   {
-    while(*(M(a, + la)) == 0 && la) { la--; }
-    sqripspec_basecase_reverse(M(a, + 0), M(b, + 0), la);
-
+    while(*(M(a, la)) == 0 && la) { la--; }
+    sqripspec_basecase_reverse(M(a, 0), M(b, 0), la);
     return;
   }
-  copyp_reverse(M(w, + 0), M(a, + 0), m);
+  copyp_reverse(M(w, 0), M(a, 0), m);
   w[L(m)] = 0;
-  addiipspec_reverse(M(w, + 0), M(a, + m), la - m);
-  sqripspec_karatsuba_reverse(M(w, + 0), M(b, + m), M(w, + m + 1), m + 1);
-  clearp_reverse(M(w, + 0), lt);
-  sqripspec_karatsuba_reverse(M(a, + m), M(w, + 0), M(w, + lt), la - m);
-  addiipspec_reverse(M(b, + 2 * m), M(w, + 0), (la - m) + (la - m));
-  subiipspec_reverse(M(b, + m), M(w, + 0), 2 * (la - m));
-  lt = 2 * m + 1;
-  clearp_reverse(M(w, + 0), lt);
-  sqripspec_karatsuba_reverse(M(a, + 0), M(w, + 0), M(w, + lt), m);
-  addiipspec_reverse(M(b, + 0), M(w, + 0), 2 * m);
-  subiipspec_reverse(M(b, + m), M(w, + 0), 2* m);
+  addiipspec_reverse(M(w, 0), M(a, m), la - m);
+  sqripspec_karatsuba_reverse(M(w, 0), M(b, m), M(w, m+1), m+1);
+  clearp_reverse(M(w, 0), lt);
+  sqripspec_karatsuba_reverse(M(a, m), M(w, 0), M(w, lt), la-m);
+  addiipspec_reverse(M(b, 2*m), M(w, 0), 2*(la-m));
+  subiipspec_reverse(M(b, m), M(w, 0), 2*(la-m));
+  lt = 2*m + 1;
+  clearp_reverse(M(w, 0), lt);
+  sqripspec_karatsuba_reverse(M(a, 0), M(w, 0), M(w, lt), m);
+  addiipspec_reverse(M(b, 0), M(w, 0), 2*m);
+  subiipspec_reverse(M(b, m), M(w, 0), 2*m);
 }
 
 #undef L
