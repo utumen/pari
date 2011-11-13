@@ -1763,7 +1763,6 @@ muliipspec(GEN a, GEN b, GEN c, long la, long lb)
     long bound = 2 * ((n - 4) + 3 * expu(n - 3));
     clearp(c, lc);
     w = new_chunk(bound);
-    clearp(w, bound);
     muliipspec_karatsuba_reverse(a + la, b + lb, c + lc, w + bound, la, lb);
     avma = av;
   }
@@ -1793,7 +1792,6 @@ sqripspec(GEN a, GEN b, long la)
     long bound = 2 * ((n - 4) + 3 * expu(n - 3));
     clearp(b, lb);
     w = new_chunk(bound);
-    clearp(w, bound);
     sqripspec_karatsuba_reverse(a + la, b + lb, w + bound, la);
     avma = av;
   }
