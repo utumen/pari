@@ -504,51 +504,67 @@ equaliispec(GEN x, GEN y, long lx, long ly)
 INLINE GEN
 muluipspec(ulong x, GEN y, GEN z, long ny)
 {
-  long lz = ny + 3;
-
+  if (!x) return gen_0;
   if (ny == 1)
   {
     long p1;
     LOCAL_HIREMAINDER;
 
-    if (!x) return gen_0;
     p1 = mulll(x,*y);
-    if (!hiremainder) {lz--; z++;}
+    if (hiremainder)
+    {
+      z[3] = hiremainder;
+      z[2] = p1;
+      z[1] = evalsigne(1) | evallgefint(4);
+      z[0] = evaltyp(t_INT) | _evallg(4);
+    }
     else
-      z[3]=hiremainder;
-
-    z[2] = p1;
-    z[1] = evalsigne(1) | evallgefint(lz);
+    {
+      z++; /* save 1 word of memory */
+      z[2] = p1;
+      z[1] = evalsigne(1) | evallgefint(3);
+      z[0] = evaltyp(t_INT) | _evallg(3);
+    }
   }
   else
   {
-    long lzefint = lz;
+    long lz = ny + 3;
     ulong hi = mpn_mul_1 (LIMBS(z), (mp_limb_t *)y, ny, x);
-    if (hi) { z[lz - 1] = hi; } else lzefint--;
-    z[1] = evalsigne(1) | evallgefint(lzefint);
+    if (hi)
+    {
+      z[lz - 1] = hi;
+      z[1] = evalsigne(1) | evallgefint(lz);
+    }
+    else /* could save 1 word but must move result: don't do it */
+      z[1] = evalsigne(1) | evallgefint(lz-1);
+    z[0] = evaltyp(t_INT) | evallg(lz);
   }
-
-  z[0] = evaltyp(t_INT) | evallg(lz);
-
   return z;
 }
 
 INLINE GEN
-sqrupspec(ulong x, GEN y)
+sqrupspec(ulong x, GEN z)
 {
-  long p1, l = 4;
+  long p1;
   LOCAL_HIREMAINDER;
 
   if (!x) return gen_0;
   p1 = mulll(x,x);
   if (hiremainder)
-    y[3] = hiremainder;
-  else { l--; y++; }
-  y[2] = p1;
-  y[1] = evalsigne(1) | evallgefint(l);
-  y[0] = evaltyp(t_INT) | evallg(l);
-
-  return y;
+  {
+    z[3] = hiremainder;
+    z[2] = p1;
+    z[1] = evalsigne(1) | evallgefint(4);
+    z[0] = evaltyp(t_INT) | _evallg(4);
+  }
+  else
+  {
+    z++; /* save 1 word of memory */
+    z[2] = p1;
+    z[1] = evalsigne(1) | evallgefint(3);
+    z[0] = evaltyp(t_INT) | _evallg(3);
+  }
+  return z;
 }
 
 /* a + b*|y| */

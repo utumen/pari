@@ -1254,38 +1254,25 @@ muliipspec_basecase_reverse(GEN x, GEN y, GEN z, long nx, long ny)
   }
 }
 
-INLINE void
-sqrupspec_basecase_reverse(ulong x, GEN y)
-{
- long p1;
- LOCAL_HIREMAINDER;
-
- if (!x) return;
- p1 = mulll(x,x);
- if (hiremainder) y[-2] = hiremainder; else y--;
- y[-1] = p1;
-}
-
-/* x % (2^n), assuming n >= 0 */
+/* z[-2*nx,...,-1] <- x[-nx,...,-1]^2, assuming nx >= 0 */
 static void
 sqripspec_basecase_reverse(GEN xd, GEN zd, long nx)
 {
-  GEN z2e,z2d,x0,z0,yd,x = xd - nx;
-  long p1,lz;
   LOCAL_HIREMAINDER;
-  LOCAL_OVERFLOW;
 
-  if(nx == 0) return;
-  if(nx == 1) sqrupspec_basecase_reverse((ulong)*x, zd);
-  lz = nx << 1;
-
-  z0 = zd - lz;
+  if (nx == 0) return;
   if (nx == 1)
   {
     *--zd = mulll(*(xd - 1), *(xd - 1));
     *--zd = hiremainder;
-  } else {
-  /* Compute double products --> zd */
+  }
+  else
+  { /* Compute double products --> zd */
+    long lz = nx << 1;
+    long p1;
+    GEN z2e, z2d, yd, x0, z0 = zd - lz, x = xd - nx;
+    LOCAL_OVERFLOW;
+
     p1 = *--xd;
     yd = xd;
     --zd;
@@ -1713,14 +1700,38 @@ addumului(ulong a, ulong b, GEN Y)
 INLINE GEN
 muluipspec(ulong x, GEN y, GEN z, long ny)
 {
-  long lz = ny + 3;
-  GEN zp = muluip_basecase_reverse(x, y + ny, z + lz, ny) - 2;
+  if (ny == 1)
+  {
+    long p1;
+    LOCAL_HIREMAINDER;
 
-  if (z != zp) lz--;
-  zp[0] = evaltyp(t_INT) | evallg(lz);
-  zp[1] = evalsigne(1) | evallgefint(lz);
+    p1 = mulll(x,*y);
+    if (hiremainder)
+    {
+      z[3] = p1;
+      z[2] = hiremainder;
+      z[1] = evalsigne(1) | evallgefint(4);
+      z[0] = evaltyp(t_INT) | _evallg(4);
+    }
+    else
+    {
+      z++; /* save 1 word of memory */
+      z[2] = p1;
+      z[1] = evalsigne(1) | evallgefint(3);
+      z[0] = evaltyp(t_INT) | _evallg(3);
+    }
+    return z;
+  }
+  else
+  {
+    long lz = ny + 3;
+    GEN zp = muluip_basecase_reverse(x, y + ny, z + lz, ny) - 2;
 
-  return zp;
+    if (z != zp) lz--;
+    zp[0] = evaltyp(t_INT) | evallg(lz);
+    zp[1] = evalsigne(1) | evallgefint(lz);
+    return zp;
+  }
 }
 
 INLINE GEN
