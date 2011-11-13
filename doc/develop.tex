@@ -427,16 +427,19 @@ The following functions are variants of existing functions, implementing
 the new storage allocation model:
 
 \fun{static GEN}{muliipspec}{GEN x, GEN y, GEN z, long nx, long ny}
-computes $xy$.
+computes $xy$, assuming $x,y\neq 0$.
 The result buffer \kbd{z} must be of size $\kbd{nx} + \kbd{ny} + 2$.
 
-\fun{INLINE GEN}{muluipspec}{ulong x, GEN y, GEN z, long ny} computes $xy$.
+\fun{INLINE GEN}{muluipspec}{ulong x, GEN y, GEN z, long ny} computes $xy$,
+assuming $x,y\neq 0$.
 The result buffer \kbd{z} must be of size $\kbd{ny} + 3$.
 
-\fun{INLINE GEN}{sqrupspec}{ulong x, GEN z} computes $x^2$.
+\fun{INLINE GEN}{muluup}{ulong x, ulong y, GEN z} computes $xy$, assuming
+$x,y\neq 0$.
 The result buffer \kbd{z} must be of size $4$.
 
-\fun{INLINE GEN}{sqripspec}{GEN x, GEN z, long nx} computes $x^2$.
+\fun{INLINE GEN}{sqripspec}{GEN x, GEN z, long nx} computes $x^2$,
+assuming $x\neq 0$.
 The result buffer \kbd{z} must be of size $2\cdot\kbd{nx} + 2$.
 
 %\fun{static GEN}{addiipspec}{GEN x, GEN y, GEN z, long nx, long ny}
