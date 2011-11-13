@@ -1701,31 +1701,36 @@ addumului(ulong a, ulong b, GEN Y)
   *--z = evaltyp(t_INT) | evallg(lz);
   avma=(pari_sp)z; return z;
 }
+
+/* assume x != 0 */
+INLINE GEN
+muluupspec(ulong x, ulong y, GEN z)
+{
+  long p1;
+  LOCAL_HIREMAINDER;
+
+  p1 = mulll(x,y);
+  if (hiremainder)
+  {
+    z[3] = p1;
+    z[2] = hiremainder;
+    z[1] = evalsigne(1) | evallgefint(4);
+    z[0] = evaltyp(t_INT) | _evallg(4);
+  }
+  else
+  {
+    z++; /* save 1 word of memory */
+    z[2] = p1;
+    z[1] = evalsigne(1) | evallgefint(3);
+    z[0] = evaltyp(t_INT) | _evallg(3);
+  }
+  return z;
+}
+/* assume x != 0 */
 INLINE GEN
 muluipspec(ulong x, GEN y, GEN z, long ny)
 {
-  if (ny == 1)
-  {
-    long p1;
-    LOCAL_HIREMAINDER;
-
-    p1 = mulll(x,*y);
-    if (hiremainder)
-    {
-      z[3] = p1;
-      z[2] = hiremainder;
-      z[1] = evalsigne(1) | evallgefint(4);
-      z[0] = evaltyp(t_INT) | _evallg(4);
-    }
-    else
-    {
-      z++; /* save 1 word of memory */
-      z[2] = p1;
-      z[1] = evalsigne(1) | evallgefint(3);
-      z[0] = evaltyp(t_INT) | _evallg(3);
-    }
-    return z;
-  }
+  if (ny == 1) return muluupspec(x, (ulong)*y, z);
   else
   {
     long lz = ny + 3;
@@ -1777,7 +1782,10 @@ sqripspec(GEN a, GEN b, long la)
   long lb = n + 2;
 
   if (la < SQRI_KARATSUBA_LIMIT) /* Base case */
+  {
+    if (la == 1) return muluupspec((ulong)*a, (ulong)*a, b);
     sqripspec_basecase_reverse(a + la, b + lb, la);
+  }
   else if (la < SQRI_FFT_LIMIT)
   { /* Karatsuba case*/
     pari_sp av = avma;
