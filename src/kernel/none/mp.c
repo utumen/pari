@@ -1748,7 +1748,7 @@ sqrtremi(GEN N, GEN *r)
  * return 1 if significand has been normalized, 0 otherwise
  */
 static int
-roundispec_up(GEN x, long nx, long k)
+addipspec2n(GEN x, long nx, long k)
 {
   LOCAL_OVERFLOW;
   GEN xd = x + nx - 1;
@@ -1761,6 +1761,21 @@ roundispec_up(GEN x, long nx, long k)
   if (overflow) { *xd = 1; return 1;}
   return 0;
 }
+static long
+clz(GEN xp)
+{
+  return xp[0]? bfffo(xp[0]) : BITS_IN_LONG + bfffo(xp[1]);
+}
+
+static long
+roundispec_up(GEN xp, long np, long *P, long *Ph)
+{
+  long b = clz(xp);
+  long t = addipspec2n(xp,np,*P);
+  *P += t ? 1 : b-clz(xp);
+  if (*P==BITS_IN_LONG) { *P=0; (*Ph)+=BITS_IN_LONG; return !t; }
+  return 0;
+}
 
 static void
 roundi_up(GEN x, long *P, long *Ph)
@@ -1768,12 +1783,10 @@ roundi_up(GEN x, long *P, long *Ph)
   long offset = divsBIL(*Ph);
   GEN  xp = x+2;
   long np = lgefint(x)-2-offset;
-  long b = bfffo(xp[0]);
   if (*P ? xp[np-1]&(1UL<<(*P-1)):(offset>0? xp[np]&HIGHBIT: 0))
   {
     if (!*P && offset>0) xp[np] = 0;
-    *P += roundispec_up(xp,np,*P) ? 1 : b-bfffo(xp[0]);
-    if (*P==BITS_IN_LONG) { *P=0; (*Ph)+=BITS_IN_LONG; }
+    (void) roundispec_up(xp, np, P, Ph);
   }
 }
 

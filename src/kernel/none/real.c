@@ -38,6 +38,15 @@ static void get_mantissa(GEN x, GEN *xp, long *np, long offset)
   *xp=x+2+offset;
   *np=lg(x)-2-e-offset;
 }
+
+static long real2_bit(GEN x, long n)
+{
+  long m = n+real2_lostprec(x);
+  long l = divsBIL(m), r = remsBIL(m);
+  long lx = lg(x)-2;
+  return l<lx ? (((ulong)x[l+2])>>r)&1UL:0;
+}
+
 #else
 #define real_MSW(x) ((x)+2)
 #define real_LSW(x) ((x)+lg((x))-1)
@@ -47,6 +56,15 @@ static void get_mantissa(GEN x, GEN *xp, long *np, long offset)
   *xp=x+2+e;
   *np=lg(x)-2-e-offset;
 }
+
+static long real2_bit(GEN x, long n)
+{
+  long m = n+real2_lostprec(x);
+  long l = divsBIL(m), r = remsBIL(m);
+  long lx = lg(x)-2;
+  return l<lx ? (((ulong)x[lx+1-l])>>r)&1UL:0;
+}
+
 #endif
 #define real_precW(x) int_precW(x)
 #define real_nextW(x) int_nextW(x)
@@ -643,36 +661,54 @@ aff0r(long e, GEN r)
 }
 
 void
+roundr_up(GEN r, long *P, long *Ph)
+{
+  if (roundispec_up(r+2,lg(r)-2,P,Ph))
+  {
+    shiftipspec_right(r+2,lg(r)-2,BITS_IN_LONG);
+    *real_MSW(r)=0;
+  }
+}
+
+void
 affrr(GEN x, GEN r)
 {
-  long p = realprec(r);
+  long p = realprec(r), px = realprec(x);
   GEN  xp, rp;
   long E, P, Ph;
   long lr = lg(r)-2, lx = lg(x)-2;
   ulong sb = (ulong)x[1] & SIGNBITS;
-  if (!p) pari_err(e_MISC,"invalid affect");
+  if (p<=0) pari_err(e_MISC,"invalid affect");
   if (!sb) { aff0r(expo(x), r); return; }
   mantissa_lostprec(lx*BITS_IN_LONG-real2_clz(x)-1,p,&P,&Ph);
-  E = real2_wexpo(x) + (lr-lx)*BITS_IN_LONG+Ph;
-  r[1] = sb|evalexpo(E|P);
+  E = real2_wexpo(x) + (lr-lx)*BITS_IN_LONG;
   xp = real_MSW(x); rp = real_MSW(r);
   if (!*xp) { xp = real_precW(xp); lx--; }
   set_mantissaspec(rp, xp, lr, lx, p, P);
+  if (p < px && real2_bit(x,px-p-1))
+    roundr_up(r,&P,&Ph);
+  E += Ph;
+  r[1] = sb|evalexpo(E|P);
+  if (realprec(r)!=p) pari_err(e_MISC,"affrr");
 }
 
 void
 affir(GEN m, GEN r)
 {
-  long p = realprec(r);
+  long p = realprec(r), px = expi(m)+1;
   long P, Ph, E;
   long nr = lg(r) - 2;
   ulong sb = (ulong)m[1] & SIGNBITS;
-  if (!p) pari_err(e_MISC,"invalid affect");
+  if (p<=0) pari_err(e_MISC,"invalid affect");
   if (!sb) { aff0r(-p, r); return; }
-  mantissa_lostprec(expi(m), p, &P, &Ph);
-  E = nr*BITS_IN_LONG - BITS_IN_LONG + Ph;
-  r[1] = sb | evalexpo(E|P);
+  mantissa_lostprec(px-1, p, &P, &Ph);
+  E = nr*BITS_IN_LONG - BITS_IN_LONG;
   set_mantissa(r, m, p, P);
+  if (p < px && int_bit(m,px-p-1))
+    roundr_up(r,&P,&Ph);
+  E += Ph;
+  r[1] = sb|evalexpo(E|P);
+  if (realprec(r)!=p) pari_err(e_MISC,"affir");
 }
 
 void

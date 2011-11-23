@@ -883,11 +883,8 @@ int_normalize(GEN x, long known_zero_words)
   x[1] = evalsigne(0) | evallgefint(2); return x;
 }
 
-/* Round up a significand at kth bit,
- * return 1 if significand has been normalized, 0 otherwise
- */
 static int
-roundispec_up(GEN x, long nx, long k)
+addipspec2n(GEN x, long nx, long k)
 {
   LOCAL_OVERFLOW;
   GEN xd = x;
@@ -901,18 +898,32 @@ roundispec_up(GEN x, long nx, long k)
   return 0;
 }
 
+static long
+clz(GEN xp, long np)
+{
+  return xp[np-1]? bfffo(xp[np-1]) : BITS_IN_LONG + bfffo(xp[np-2]);
+}
+
+static long
+roundispec_up(GEN xp, long np, long *P, long *Ph)
+{
+  long b = clz(xp,np);
+  long t = addipspec2n(xp,np,*P);
+  *P += t ? 1 : b-clz(xp,np);
+  if (*P==BITS_IN_LONG) { *P=0; *Ph += BITS_IN_LONG; return !t; }
+  return 0;
+}
+
 static void
 roundi_up(GEN x, long *P, long *Ph)
 {
   long offset = divsBIL(*Ph);
   GEN  xp = x+2+offset;
   long np = lgefint(x)-2-offset;
-  long b = bfffo(xp[np-1]);
   if (*P ? xp[0]&(1UL<<(*P-1)):(np>1 ? xp[-1]&HIGHBIT:0))
   {
     if (!*P && np>1) xp[-1] = 0;
-    *P += roundispec_up(xp,np,*P) ? 1 : b-bfffo(xp[np-1]);
-    if (*P==BITS_IN_LONG) { *P=0; (*Ph)+=BITS_IN_LONG; }
+    (void) roundispec_up(xp, np, P, Ph);
   }
 }
 
