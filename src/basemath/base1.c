@@ -1387,7 +1387,7 @@ get_roots_for_M(nffp_t *F)
     eBD = 1 + gexpo(gel(F->basden,1));
     er  = F->ro? (1+gexpo(F->ro)): cauchy_bound(F->x)/LOG2;
     if (er < 0) er = 0;
-    F->extraprec = nbits2extraprec((long)(n*er + eBD + log2(n))-(BITS_IN_LONG-1));/*FIXME*/
+    F->extraprec = nbits2extraprec((long)(n*er + eBD + log2(n)));
   }
 
   PREC = F->prec + F->extraprec;
