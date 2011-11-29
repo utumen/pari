@@ -28,6 +28,7 @@ BA 18- functions ending by the x[y]=z construct could corrupt the stack.        
 BA 19- test-kernel and test-ploth did not work                                  [F35]
 BA 20- for(i=1,10^7,) + SIGINT -> SEGV [#1249]                                  [F37]
 BA 21- mateigen precision error was not trappable.                              [F40]
+   22- broken rnfeltup [#1256]                                                  [F42]
 
   Changed
 BA  1- [darwin] do not use dylib_ prefix to ld options [#1210]                  [C12]
