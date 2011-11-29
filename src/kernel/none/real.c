@@ -46,6 +46,11 @@ static long real2_bit(GEN x, long n)
   long lx = lg(x)-2;
   return l<lx ? (((ulong)x[l+2])>>r)&1UL:0;
 }
+INLINE long
+expispec(GEN xp, long nx)
+{
+  return nx*BITS_IN_LONG-(long)bfffo(xp[nx-1])-1;
+}
 
 #else
 #define real_MSW(x) ((x)+2)
@@ -63,6 +68,11 @@ static long real2_bit(GEN x, long n)
   long l = divsBIL(m), r = remsBIL(m);
   long lx = lg(x)-2;
   return l<lx ? (((ulong)x[lx+1-l])>>r)&1UL:0;
+}
+INLINE long
+expispec(GEN xp, long nx)
+{
+  return nx*BITS_IN_LONG-(long)bfffo(xp[0])-1;
 }
 
 #endif
@@ -562,6 +572,7 @@ Ez = Ex-Bx+Bz
 GEN
 addrr_sign(GEN x, long sx, GEN y, long sy)
 {
+  pari_sp av = avma;
   long px=realprec(x), py=realprec(y), p, s;
   GEN r, m;
   long lx = lg(x)-2, ly = lg(y)-2, lr, offset;
@@ -595,21 +606,31 @@ addrr_sign(GEN x, long sx, GEN y, long sy)
   get_mantissa(x,&xp,&nx,0); get_mantissa(y,&yp,&ny,offset);
   p = minss(px, py+ex-ey); s = sx;
   if (ny<=0) { GEN z = rtor(x,p); setsigne(z, sx); return z; }
+  av = avma; (void) new_chunk(bitprec2lg(p));
   if (sx==sy)
     m = addiispec(xp,yp,nx,ny);
   else
   {
+    long em, ix = maxss(expispec(xp,nx), expispec(yp,ny));
     long sm = cmpiispec(xp,yp,nx,ny);
-    if (!sm) return real_0_bit(ex-p);
+    if (!sm) { avma = av; return real_0_bit(ex-p); }
     m = sm>0 ? subiispec(xp,yp,nx,ny): subiispec(yp,xp,ny,nx);
+    em = expi(m);
+    if (em+1<ix)
+    {
+      long op = p;
+      p -= ix-(em+1);
+      if (p < 1) { avma = av; return real_0_bit(ex-op); }
+    }
     if (sm<0) s=-s;
   }
+  avma = av;
   r = _cgetr(p); lr = lg(r)-2;
   mantissa_lostprec(expi(m), p, &P, &Ph);
   E = Ex + BITS_IN_LONG*lr-BITS_IN_LONG*lx + Ph;
-  r[1]= evalsigne(s)|evalexpo(E|P);
+  r[1] = evalsigne(s)|evalexpo(E|P);
   set_mantissa(r, m, p, P);
-  avma = (pari_sp) r;
+  if (realprec(r)!=p) pari_err_BUG("addrr_sign");
   return r;
 }
 
