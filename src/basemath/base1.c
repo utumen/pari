@@ -1988,7 +1988,7 @@ chk_gen(void *data, GEN x)
 
 static long
 chk_gen_prec(long N, long bit)
-{ return nbits2prec(10 + (long)log2((double)N) + bit); }
+{ return nbits2prec(12 + (long)log2((double)N) + bit); }
 
 /* Remove duplicate polynomials in P, updating A (same indices), in place.
  * Among elements having the same characteristic pol, choose the smallest
