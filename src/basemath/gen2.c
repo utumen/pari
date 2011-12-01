@@ -2658,7 +2658,7 @@ listput(GEN L, GEN x, long index)
 GEN
 listinsert(GEN L, GEN x, long index)
 {
-  long l, i;
+  long l;
   GEN z;
 
   if (typ(L) != t_LIST) pari_err_TYPE("listinsert",L);
@@ -2667,7 +2667,7 @@ listinsert(GEN L, GEN x, long index)
   if (index > l) pari_err_COMPONENT("listinsert", ">", stoi(l), stoi(index));
   ensure_nb(L, l);
   z = list_data(L);
-  for (i=l; i > index; i--) gel(z,i) = gel(z,i-1);
+  (void) memmove(z+index+1, z+index, (l-index)*sizeof(*z));
   z[0] = evaltyp(t_VEC) | evallg(l+1);
   return gel(z,index) = gclone(x);
 }
