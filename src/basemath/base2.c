@@ -74,7 +74,7 @@ fnz(GEN x,long j)
   return 1;
 }
 /* return list u[i], 2 by 2 coprime with the same prime divisors as ab */
-static GEN
+GEN
 get_coprimes(GEN a, GEN b)
 {
   long i, k = 1;

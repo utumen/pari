@@ -460,6 +460,7 @@ GEN     nftohnfbasis(GEN nf, GEN x);
 /* base2.c */
 
 GEN     gen_if_principal(GEN bnf, GEN x);
+GEN     get_coprimes(GEN a, GEN b);
 int     nfissquarefree(GEN nf, GEN x);
 GEN     nfreducemodpr_i(GEN x, GEN prh);
 GEN     polsymmodp(GEN g, GEN p);
