@@ -1011,10 +1011,10 @@ cgetalloc(long t, size_t l)
 INLINE GEN
 icopy_avma(GEN x, pari_sp av)
 {
-  long i = lgefint(x), lx = i;
-  GEN y = ((GEN)av) - i;
-  while (--i > 0) y[i] = x[i];
-  y[0] = evaltyp(t_INT)|evallg(lx);
+  long lx = lgefint(x), ly = lx;
+  GEN y = ((GEN)av) - lx;
+  pari_move(y+1,x+1,lx-1);
+  y[0] = evaltyp(t_INT)|evallg(ly);
   return y;
 }
 /* copy leaf x as if we had avma = av */
@@ -1037,7 +1037,7 @@ gerepileuptoleaf(pari_sp av, GEN x)
   lx = lg(x);
   q = ((GEN)av) - lx;
   avma = (pari_sp)q;
-  while (--lx >= 0) q[lx] = x[lx];
+  pari_move(q,x,lx);
   return q;
 }
 INLINE GEN

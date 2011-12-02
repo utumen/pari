@@ -86,7 +86,7 @@ pari_kernel_close(void)
 INLINE void
 xmpn_copy(mp_limb_t *x, mp_limb_t *y, long n)
 {
-  while (--n >= 0) x[n]=y[n];
+  pari_move((GEN)x,(GEN)y,n);
 }
 
 INLINE void

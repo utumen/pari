@@ -2667,7 +2667,7 @@ listinsert(GEN L, GEN x, long index)
   if (index > l) pari_err_COMPONENT("listinsert", ">", stoi(l), stoi(index));
   ensure_nb(L, l);
   z = list_data(L);
-  (void) memmove(z+index+1, z+index, (l-index)*sizeof(*z));
+  pari_move(z+index+1, z+index, l-index);
   z[0] = evaltyp(t_VEC) | evallg(l+1);
   return gel(z,index) = gclone(x);
 }

@@ -183,30 +183,36 @@ cgetr(long x)
 /*                     COPY, NEGATION, ABSOLUTE VALUE              */
 /*                                                                 */
 /*******************************************************************/
+INLINE void
+pari_move(GEN a, GEN b, long n)
+{
+  memmove(a,b,n*sizeof(GEN));
+}
+
 /* cannot do memcpy because sometimes x and y overlap */
 INLINE GEN
 leafcopy(GEN x)
 {
   register long lx = lg(x);
   GEN y = new_chunk(lx); /* can't use cgetg_copy, in case x,y overlap */
-  while (--lx > 0) y[lx] = x[lx];
+  pari_move(y+1,x+1,lx-1);
   y[0] = x[0] & (TYPBITS|LGBITS); return y;
 }
 INLINE GEN
 icopy(GEN x)
 {
-  long i = lgefint(x), lx = i;
+  long lx = lgefint(x);
   GEN y = new_chunk(lx); /* can't use cgeti, in case x,y overlap */
-  while (--i > 0) y[i] = x[i];
+  pari_move(y+1,x+1,lx-1);
   y[0] = evaltyp(t_INT) | evallg(lx);
   return y;
 }
 INLINE GEN
 icopyspec(GEN x, long nx)
 {
-  long i = nx+2, lx = i;
+  long lx = nx+2;
   GEN y = new_chunk(lx); /* can't use cgeti, in case x,y overlap */
-  x -= 2; while (--i >= 2) y[i] = x[i];
+  pari_move(y+2,x,nx);
   y[1] = evalsigne(1) | evallgefint(lx);
   y[0] = evaltyp(t_INT) | evallg(lx);
   return y;

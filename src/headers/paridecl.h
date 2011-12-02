@@ -3374,6 +3374,7 @@ INLINE void   mulssz(long s, long y, GEN z);
 INLINE GEN    negi(GEN x);
 INLINE GEN    negr(GEN x);
 INLINE GEN    new_chunk(size_t x);
+INLINE void   pari_move(GEN a, GEN b, long n);
 INLINE GEN    rcopy(GEN x);
 INLINE GEN    rdivii(GEN x, GEN y, long prec);
 INLINE void   rdiviiz(GEN x, GEN y, GEN z);
