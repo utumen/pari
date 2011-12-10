@@ -3629,7 +3629,12 @@ START:
   need = cache.end - cache.last;
   if (elts)
   {
-    for (i = 1; i < lg(elts); i++) try_elt(&cache, &F, nf, gel(elts, i), fact);
+    for (i = 1; i < lg(elts); i++)
+    {
+      GEN elt = gel(elts, i);
+      if (typ(elt) != t_COL) elt = algtobasis(nf, elt);
+      try_elt(&cache, &F, nf, elt, fact);
+    }
     need = 0;
   }
 
