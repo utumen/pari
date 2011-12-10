@@ -531,6 +531,8 @@ conjvec(GEN x,long prec)
         }
       }
       av = avma;
+      if (typ(x) != t_POL)
+        return gerepilecopy(av, const_col(lx-3, x));
       if (varn(x) != varn(T))
         pari_err(talker,"inconsistent variables in conjvec");
       r = cleanroots(T,prec);
