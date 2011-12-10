@@ -3523,6 +3523,7 @@ try_elt(RELCACHE_t *cache, FB_t *F, GEN nf, GEN x, FACT *fact)
   GEN R, Nx = nfnorm(nf, x);
   long nz;
 
+  if (signe(Nx) < 0) togglesign_safe(&Nx);
   if (!can_factor(F, nf, NULL, x, Nx, fact)) return;
 
   /* smooth element */
