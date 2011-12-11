@@ -1226,7 +1226,7 @@ Flm_gauss_sp(GEN a, GEN b, ulong *detp, ulong p)
   }
   if (detp)
   {
-    det %=  p;
+    det %= p;
     if (s < 0 && det) det = p - det;
     *detp = det;
   }

@@ -1926,6 +1926,7 @@ GEN     hnfperm(GEN x);
 GEN     matfrobenius(GEN M, long flag, long v);
 GEN     mathnf0(GEN x, long flag);
 GEN     matsnf0(GEN x, long flag);
+GEN     hnfbasechange(GEN A, GEN *ptB, int remove);
 GEN     smith(GEN x);
 GEN     smithall(GEN x);
 GEN     smithclean(GEN z);

@@ -1177,6 +1177,469 @@ ZM_hnfcenter(GEN M)
 
 /***********************************************************************/
 /*                                                                     */
+/*                             MODULAR HNF                             */
+/*                                                                     */
+/***********************************************************************/
+void
+Flv_lincomb1_inplace_OK(GEN cola, GEN colb, ulong v, long m, ulong p)
+{
+  long i;
+  for (i = 1; i <= m; i++)
+  {
+    ulong a = cola[i], b = colb[i];
+    if (a & HIGHMASK) a %= p;
+    if (b & HIGHMASK) b %= p;
+    cola[i] = a + v*b;
+  }
+}
+
+GEN
+ZM_incremental_inv_OK(GEN A, GEN *U, ulong *detp, ulong p, GEN c, GEN d,
+                      long m, long n)
+{
+  GEN ap, Up = matid_Flm(n);
+  pari_sp av = avma;
+  ulong mult;
+  long i, j, k;
+
+  *detp = 1;
+  ap = ZM_to_Flm(A, p);
+  for (j = 1; j <= n; j++)
+  {
+    pari_sp av2 = avma;
+    GEN col = gel(ap, j), colU;
+    ulong elt;
+    long row = d[j];
+    if (row && !(col[row] %= p)) return NULL;
+    if (!row)
+    {
+      for (i = m; i > 0; i--)
+      {
+        if (!c[i] && (col[i] %= p))
+        {
+          d[j] = row = i; c[i] = j; *U = NULL; break;
+        }
+      }
+      if (!row) continue;
+      while (--i > 0) col[i] %= p;
+    }
+    else
+      for (i = 1; i <= m; i++) if (i != row) col[i] %= p;
+    colU = gel(Up, j);
+    for (i = 1; i <= n; i++) colU[i] %= p;
+    elt = col[row];
+    if (*detp & HIGHMASK) *detp %= p;
+    *detp *= elt;
+    elt = Fl_inv(p - elt, p);
+    Flc_Fl_mul_inplace(col, elt, p);
+    Flc_Fl_mul_inplace(colU, elt, p);
+    for (k = j+1; k <= n; k++)
+    {
+      elt = (ucoeff(ap, row, k) %= p);
+      if (!elt) continue;
+      Flv_lincomb1_inplace_OK(gel(Up, k), colU, elt, n, p);
+      Flv_lincomb1_inplace_OK(gel(ap, k), col , elt, m, p);
+    }
+    avma = av2;
+  }
+  for (j = n; j > 1; j--)
+  {
+    GEN colU;
+    pari_sp av2 = avma;
+    long row = d[j];
+    if (!row) continue;
+    colU = gel(Up, j);
+    for (k = 1; k < j; k++)
+    {
+      ulong elt = ucoeff(ap, row, k) % p;
+      if (!elt) continue;
+      Flv_lincomb1_inplace_OK(gel(Up, k), colU, elt, n, p);
+    }
+    avma = av2;
+  }
+  *detp %= p;
+  mult = p - *detp; /* We have computed the opposite of the inverse */
+  for (j = 1; j <= n; j++) for (i = 1; i <= n; i++)
+  {
+    ulong elt = ucoeff(Up, i, j);
+    if (elt & HIGHMASK) elt %= p;
+    ucoeff(Up, i, j) = (elt * mult) % p;
+  }
+  avma = av;
+  return Up;
+}
+
+GEN
+modularhnf(GEN A, GEN *pU, long *pr, pari_timer *pT)
+{
+  pari_sp av = avma, av2, lim;
+  long n = lg(A) - 1, m, r, i, j, k, l, caught;
+  GEN U, H,  c, d, det, detU, q, idx;
+  GEN prs, nonprs, newprs;
+  ulong p;
+
+  if (DEBUGLEVEL > 1) timer_start(pT);
+  if (!n)
+  {
+    if (pU) *pU = cgetg(1, t_MAT);
+    *pr = 0;
+    return cgetg(1, t_MAT);
+  }
+  if (n == 1)
+  {
+    int isneg;
+    H = gel(A, 1);
+    for (i = lg(H); --i > 0; ) if (signe(gel(H, i))) break;
+    if (i && signe(gel(H, i)) < 0) isneg = 1; else isneg = 0;
+    *pr = i ? 0 : 1;
+    if (pU)
+    {
+      GEN col;
+      *pU = cgetg(2, t_MAT);
+      col = cgetg(2, t_COL);
+      gel(col, 1) = isneg ? utoineg(1) : utoipos(1);
+      gel(*pU, 1) = col;
+    }
+    return isneg ? gneg(A) : gcopy(A);
+  }
+  m = lg(gel(A, 1)) - 1;
+  if (!m)
+  {
+    if (pU) *pU = matid(n);
+    *pr = n;
+    return gcopy(A);
+  }
+  d = const_vecsmall(n, 0);
+  c = const_vecsmall(m, 0);
+  U = NULL;
+#if BITS_IN_LONG == 32
+  p = 27449uL;
+#else
+  p = 1000000007uL;
+#endif
+  H = cgetg(n+1, t_MAT);
+  av2 = avma; lim = stack_lim(av, 2);
+  for(;;)
+  {
+    pari_sp av3;
+    ulong detp;
+    GEN Up;
+    if (!p) pari_err(e_MISC, "modularhnf exhausted small primes");
+    Up = ZM_incremental_inv_OK(A, &U, &detp, p, c, d, m, n);
+    if (!U)
+    {
+      U = ZM_init_CRT(Up, p);
+      det = Z_init_CRT(detp, p);
+      q = utoipos(p);
+    }
+    else
+    {
+      GEN qp = muliu(q, p);
+      /* It seems to be marginally slower to test first for stability before
+       * testing if A*U == H */
+      (void) ZM_incremental_CRT(&  U,   Up, q, qp, p);
+      (void)  Z_incremental_CRT(&det, detp, q, qp, p);
+      q = qp;
+    }
+    if (low_stack(lim, stack_lim(av,2)))
+    {
+      if (DEBUGLEVEL) pari_warn(warnmem, "modularhnf1");
+      gerepileall(av2, 3, &U, &det, &q);
+    }
+    av3 = avma;
+    for (j = 1; j <= n; j++)
+    {
+      GEN col;
+      if (d[j]) continue;
+      col = ZM_ZC_mul(A, gel(U, j));
+      if (!ZV_equal0(col)) { avma = av3; goto NEXT_P; }
+      gel(H, j) = col;
+    }
+    for (j = 1; j <= n; j++)
+    {
+      GEN col;
+      if (!d[j]) continue;
+      col = ZM_ZC_mul(A, gel(U, j));
+      for (i = 1; i <= m; i++)
+      {
+        if (i == d[j])
+        {
+          if (cmpii(gel(col, i), det)) { avma = av3; goto NEXT_P; }
+        }
+        else
+        {
+          if ((c[i] || i > d[j]) && signe(gel(col, i)))
+           { avma = av3; goto NEXT_P; }
+        }
+      }
+      gel(H, j) = col;
+    }
+    break;
+NEXT_P:
+    p = unextprime(p+1);
+  }
+  if (signe(det) < 0) { U = ZM_neg(U); H = ZM_neg(H); togglesign_safe(&det); }
+  idx = vecsmall_indexsort(d);
+  U = shallowextract(U, idx);
+  H = shallowextract(H, idx);
+  d = shallowextract(d, idx);
+  gerepileall(av, 4, &U, &H, &d, &det);
+  if (DEBUGLEVEL > 1) timer_printf(pT, "modularhnf phase 1");
+  for (r = 1; r <= n; r++) if (d[r]) break;
+  r--;
+  av2 = avma;
+  newprs = gel(factorint(det, 15), 1);
+  prs = cgetg(lg(newprs), t_VEC);
+  nonprs = cgetg(lg(newprs), t_VEC);
+  for (i = j = k = 1; i < lg(newprs); i++)
+    if (isprime(gel(newprs, i)))
+      gel(prs, j++) = gel(newprs, i);
+    else
+      gel(nonprs, k++) = gel(newprs, i);
+  setlg(prs, j);
+  setlg(nonprs, k); /* k <= 2 */
+  for (detU = gen_1, i = 1; i <= n; i++)
+  {
+    GEN cont = ZV_content(gel(U,i)), newprs1;
+    detU = mulii(detU, diviiexact(det, cont));
+    if (is_pm1(cont)) continue;
+    gel(U, i) = ZC_Z_divexact(gel(U, i), cont);
+    gel(H, i) = ZC_Z_divexact(gel(H, i), cont);
+    if (lg(nonprs) == 1) continue;
+    newprs = cgetg(lg(nonprs), t_VEC);
+    for (j = 1; j < lg(nonprs); j++)
+    {
+      GEN nonpr = gel(nonprs, j), gcd = gcdii(nonpr, cont);
+      if (is_pm1(gcd) || absi_equal(gcd, nonpr))
+        gel(newprs, j) = mkvec(nonpr);
+      else
+        gel(newprs, j) = get_coprimes(nonpr, gcd);
+    }
+    newprs = shallowconcat1(newprs);
+    nonprs = cgetg(lg(newprs), t_VEC);
+    newprs1 = cgetg(lg(prs)+lg(newprs)-1, t_VEC);
+    l = lg(prs);
+    for (j = 1; j < l; j++) gel(newprs1, j) = gel(prs, j);
+    prs = newprs1;
+    for (j = k = 1; j < lg(newprs); j++)
+    {
+      if (isprime(gel(newprs, j)))
+        gel(prs, l++) = gel(newprs, j);
+      else
+        gel(nonprs, k++) = gel(newprs, j);
+    }
+    setlg(prs, l);
+    setlg(nonprs, k);
+  }
+  detU = diviiexact(detU, det);
+  prs = ZV_sort(shallowconcat(prs, nonprs));
+  gerepileall(av, 5, &U, &d, &prs, &detU, &H);
+  if (DEBUGLEVEL > 1) timer_printf(pT, "modularhnf phase 2");
+  av2 = avma;
+  for (caught = 0, i = lg(prs); --i > 0; )
+  {
+    pari_sp av0 = avma;
+    GEN P = gel(prs, i);
+    while (!signe(remii(detU, P)))
+    {
+      GEN kerUp, vecU, vecH = NULL, cont;
+      CATCH(e_INTMOD) { /* caught non invertible pivot */
+        GEN p1 = gcdii(P, gerepilecopy(av0,gmael(global_err_data, 2, 2)));
+        P = diviiexact(P, p1);
+        if (cmpii(P, p1) < 0) swap(P, p1);
+        newprs = cgetg(lg(prs)+1, t_VEC);
+        for (j = 1; j <       i; j++) gel(newprs, j  ) = gel(prs, j);
+        gel(newprs, j++) = p1;
+        gel(newprs, j  ) = P;
+        for (     ; j < lg(prs); j++) gel(newprs, j+1) = gel(prs, j);
+        prs = newprs;
+        i++;
+        caught = 1;
+      } TRY {
+        if (lg(P) == 3)
+        {
+          p = ((uGEN)P)[2];
+          kerUp = Flm_to_ZM(Flm_ker_sp(ZM_to_Flm(U, p), p, 0));
+        }
+        else
+          kerUp = FpM_ker(RgM_to_FpM(U, P), P);
+        for (j = 1; j < lg(kerUp); j++)
+        {
+          GEN v = gel(kerUp, j);
+          for (k = lg(v); --k > 0; ) if (signe(gel(v, k))) break;
+          if (!equali1(gel(v, k)))
+            pari_err(e_MISC, "inconsistency between FpM_ker and modularhnf");
+          vecU = gel(U, k); if (k > r) vecH = gel(H, k);
+          for (l = k; --l > 0; )
+          {
+            GEN vl = gel(v, l);
+            if (signe(vl))
+            {
+              ZC_lincomb1_inplace(vecU, gel(U, l), vl);
+              if (l > r) ZC_lincomb1_inplace(vecH, gel(H, l), vl);
+            }
+          }
+          vecU = ZC_Z_divexact(vecU, P);
+          if (k > r) vecH = ZC_Z_divexact(vecH, P);
+          cont = ZV_content(vecU);
+          if (!is_pm1(cont))
+          {
+            vecU = ZC_Z_divexact(vecU, cont);
+            if (k > r) vecH = ZC_Z_divexact(vecH, cont);
+          }
+          gel(U, k) = vecU;
+          if (k > r) gel(H, k) = vecH;
+          detU = diviiexact(diviiexact(detU, P), cont);
+          if (low_stack(lim, stack_lim(av,2)))
+          {
+            if (DEBUGLEVEL) pari_warn(warnmem, "modularhnf2");
+            for (k = 1; k <= j; k++) gel(kerUp, k) = gen_0;
+            gerepileall(av2, caught ? 5 : 4, &U, &H, &detU, &kerUp, &prs);
+            if (caught) P = gel(prs, i);
+          }
+        }
+      } ENDCATCH;
+      if (low_stack(lim, stack_lim(av,2)))
+      {
+        if (DEBUGLEVEL) pari_warn(warnmem, "modularhnf3");
+        gerepileall(av2, caught ? 4 : 3, &U, &H, &detU, &prs);
+      }
+    }
+    if (DEBUGLEVEL > 1) timer_printf(pT, "modularhnf phase 3, prime %Ps", P);
+  }
+  gerepileall(av, 3, &U, &H, &d);
+  for (j = n; --j > r; )
+  {
+    GEN Uj = gel(U, j), Hj = gel(H, j), diagelt = gel(Hj, d[j]);
+    for (i = j+1; i <= n; i++)
+    {
+      GEN div, Hij = gcoeff(H, d[j], i);
+      if (signe(Hij) >= 0 && cmpii(Hij, diagelt) < 0) continue;
+      div = truedivii(Hij, diagelt); togglesign_safe(&div);
+      if (pU) ZC_lincomb1_inplace(gel(U, i), Uj, div);
+      ZC_lincomb1_inplace(gel(H, i), Hj, div);
+    }
+  }
+  *pU = U;
+  *pr = r;
+  return H;
+}
+
+GEN
+improvebasis(GEN U, long n, long r, pari_timer *pT)
+{
+  pari_sp av = avma, lim = stack_lim(av, 2);
+  long i, j, fact, iter;
+  GEN Uk, Ukt, G, Gi, detG, norms;
+  if (DEBUGLEVEL > 1) timer_printf(pT, "modularhnf phase 4");
+  Uk = vecslice(U, 1, r);
+  Uk = ZM_mul(Uk, lllint(Uk));
+  for (j = 1; j <= r; j++) gel(U, j) = gel(Uk, j);
+  U = gerepilecopy(av, U);
+  if (DEBUGLEVEL > 1) timer_printf(pT, "modularhnf phase 5");
+  norms = cgetg(r+1, t_VEC);
+  for (j = 1; j <= r; j++) gel(norms, j) = gnorml2(gel(U, j));
+  iter = r;
+  fact = 0; /* -Wall */
+  do
+  {
+    for (j = 1; j <= r; j++)
+    {
+      fact = 0;
+      for (i = 1; i <= r; i++)
+      {
+        GEN div;
+        if (i == j) continue;
+        div = diviiround(ZV_dotproduct(gel(U, i), gel(U, j)), gel(norms, i));
+        if (!signe(div)) continue;
+        togglesign_safe(&div);
+        fact = 1;
+        ZC_lincomb1_inplace(gel(U, j), gel(U, i), div);
+      }
+      if (low_stack(lim, stack_lim(av,2)))
+      {
+        if (DEBUGLEVEL) pari_warn(warnmem, "modularhnf4");
+        U = gerepilecopy(av, U);
+      }
+      gel(norms, j) = gnorml2(gel(U, j));
+    }
+  }
+  while (fact && iter--);
+  gerepileall(av, 2, &U, &norms);
+  Uk = vecslice(U, 1, r);
+  if (DEBUGLEVEL > 1) timer_printf(pT, "modularhnf phase 6");
+  Ukt = gtrans(Uk);
+  G = ZM_mul(Ukt, Uk);
+  Gi = ZM_inv(G, NULL);
+  detG = ZV_dotproduct(row(G, 1), gel(Gi, 1));
+  Gi = ZM_mul(Gi, Ukt);
+  for (j = r+1; j <= n; j++)
+    gel(U, j) = ZC_sub(gel(U, j),
+        ZM_ZC_mul(Uk, ground(gdiv(ZM_ZC_mul(Gi, gel(U, j)), detG))));
+  gerepileall(av, 2, &U, &norms);
+  if (DEBUGLEVEL > 1) timer_printf(pT, "modularhnf phase 7");
+  for (j = r+1; j <= n; j++)
+  {
+    long fact;
+    do
+    {
+      fact = 0;
+      for (i = 1; i <= r; i++)
+      {
+        GEN div;
+        div = diviiround(ZV_dotproduct(gel(U, i), gel(U, j)), gel(norms, i));
+        if (!signe(div)) continue;
+        fact = 1;
+        togglesign_safe(&div);
+        ZC_lincomb1_inplace(gel(U, j), gel(U, i), div);
+      }
+      if (low_stack(lim, stack_lim(av,2)))
+      {
+        if (DEBUGLEVEL) pari_warn(warnmem, "modularhnf5");
+        U = gerepilecopy(av, U);
+      }
+    }
+    while (fact);
+  }
+  return gerepilecopy(av, U);
+}
+
+GEN hnfbasechange(GEN A, GEN *pU, int remove)
+{
+  pari_sp av = avma;
+  long n = lg(A) - 1, r;
+  pari_timer T;
+  GEN U, H = modularhnf(A, pU ? &U : NULL, &r, &T);
+
+  if (!pU)
+  {
+    if (remove) { H += r; H[0] = evaltyp(t_MAT) | evallg(n-r); }
+    return gerepilecopy(av, H);
+  }
+  if (!r)
+  {
+    /* No kernel, no choice */
+    if (remove) remove_0cols(r, &H, &U, remove);
+    gerepileall(av, 2, &U, &H);
+    *pU = U;
+    return H;
+  }
+  { /* Equivalent to gerepileall(av, 2, &H, &U); but U is guaranteed to be
+     * below H */
+    GENbin *Ub = copy_bin(U);
+    H = gerepilecopy(av, H);
+    U = bin_copy(Ub);
+  }
+  U = improvebasis(U, n, r, &T);
+  if (remove) remove_0cols(r, &H, &U, remove);
+  gerepileall(av, 2, &U, &H);
+  if (DEBUGLEVEL > 1) timer_printf(&T, "modularhnf phase 8");
+  *pU = U;
+  return H;
+}
+
+/***********************************************************************/
+/*                                                                     */
 /*                 HNFLLL (Havas, Majewski, Mathews)                   */
 /*                                                                     */
 /***********************************************************************/
