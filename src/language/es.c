@@ -1948,7 +1948,7 @@ dbg(GEN x, long nb, long bl)
       pari_printf("(%c,lgefint=%ld):", vsigne(x), lx);
     }
     else if (tx == t_REAL)
-      pari_printf("(%c,expo=%ld):", vsigne(x), expo(x));
+      pari_printf("(%c,prec=%ld,expo=%ld):", vsigne(x), realprec(x), expo(x));
     if (nb < 0) nb = lx;
     for (i=1; i < nb; i++) dbg_word(x[i]);
     pari_putc('\n'); return;
