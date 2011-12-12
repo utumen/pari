@@ -203,6 +203,27 @@ sd_ulong(const char *v, long flag, const char *s, ulong *ptn, ulong Min, ulong M
 }
 
 GEN
+sd_realbitprecision(const char *v, long flag)
+{
+  if (v)
+  {
+    ulong newnb = precreal, prec;
+    sd_ulong_init(v, "realbitprecision", &newnb, 1, LGBITS);
+    prec = newnb;
+    if (prec == precreal) return gnil;
+    precreal = prec;
+  }
+  if (flag == d_RETURN) return stoi(precreal);
+  if (flag == d_ACKNOWLEDGE)
+  {
+    long n = precreal;
+    pari_printf("   realbitprecision = %ld significant bits", n);
+    pari_putc('\n');
+  }
+  return gnil;
+}
+
+GEN
 sd_realprecision(const char *v, long flag)
 {
   pariout_t *fmt = GP_DATA->fmt;

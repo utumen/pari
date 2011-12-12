@@ -1,0 +1,10 @@
+Function: _def_realbitprecision
+Class: default
+Section: default
+C-Name: sd_realbitprecision
+Prototype:
+Help:
+Doc: the number of significant bits used to convert exact inputs given to
+ transcendental functions (see \secref{se:trans}), or to create
+ absolute floating point constants (input as \kbd{1.0} or \kbd{Pi} for
+ instance).  The default value is \kbd{128}.
