@@ -3633,6 +3633,8 @@ START:
     {
       GEN elt = gel(elts, i);
       if (typ(elt) != t_COL) elt = algtobasis(nf, elt);
+      if (RgV_isscalar(elt)) continue;
+      elt = Q_primpart(elt);
       try_elt(&cache, &F, nf, elt, fact);
     }
     need = 0;
@@ -3914,8 +3916,8 @@ START:
     for (rel = cache.base+1, i = 1; rel <= cache.last; rel++)
       if (rel->m)
       {
-	gel(elts, i) = rel->m;
-	i++;
+        gel(elts, i) = rel->m;
+        i++;
       }
     writebin(getenv("BNFSAVE"), elts);
   }
