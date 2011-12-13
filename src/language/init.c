@@ -2045,7 +2045,7 @@ dbg_gerepileupto(GEN q)
 GEN
 gerepile(pari_sp av, pari_sp tetpil, GEN q)
 {
-  const size_t dec = av - tetpil;
+  const size_t dec = av - tetpil, sz = tetpil - avma;
   const pari_sp av0 = avma;
   GEN x, a;
 
@@ -2056,7 +2056,9 @@ gerepile(pari_sp av, pari_sp tetpil, GEN q)
   if (q >= (GEN)av0 && q < (GEN)tetpil)
     q = (GEN) (((pari_sp)q) + dec);
 
-  for (x = (GEN)av, a = (GEN)tetpil; a > (GEN)av0; ) *--x = *--a;
+  x = (GEN) (av-sz);
+  pari_move(x, (GEN)(tetpil-sz), sz/sizeof(long));
+
   avma = (pari_sp)x;
   while (x < (GEN)av)
   {
