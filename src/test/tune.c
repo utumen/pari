@@ -91,7 +91,7 @@ rand_INT(long n)
 }
 /* real, n words */
 static GEN
-rand_REAL(long n) { return gmul2n(itor(rand_INT(n), n+2),-BITS_IN_LONG*n); }
+rand_REAL(long n) { return gmul2n(itor(rand_INT(n), (n-4)*BITS_IN_LONG+2),-n*BITS_IN_LONG); }
 
 static GEN
 rand_FpX(long n)
@@ -307,7 +307,7 @@ static tune_param param[] = {
 {GMP, var(DIVRR_GMP_LIMIT),        t_REAL,4,0, speed_divrr},
 {0,   var(EXPNEWTON_LIMIT),        t_REAL,66,0, speed_exp},
 {0,   var(LOGAGM_LIMIT),           t_REAL,4,0, speed_log},
-{0,   var(LOGAGMCX_LIMIT),         t_REAL,3,0, speed_logcx,0.05},
+{0,   var(LOGAGMCX_LIMIT),         t_REAL,4,0, speed_logcx,0.05},
 {0,   var(AGM_ATAN_LIMIT),         t_REAL,20,0, speed_atan,0.05},
 {GMP, var(INVMOD_GMP_LIMIT),       t_INT, 3,0, speed_invmod},
 {0,   var(Flx_MUL_KARATSUBA_LIMIT),t_Flx,5,0, speed_Flx_mul,0,0,&Fmod_MUL_MULII_LIMIT},
