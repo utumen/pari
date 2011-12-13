@@ -3630,6 +3630,7 @@ START:
   if (elts)
   {
     REL_t *last = cache.last;
+    if (!is_matvec_t(typ(elts))) pari_err_TYPE("bnfinit", elts);
     for (i = 1; i < lg(elts); i++)
     {
       GEN elt = gel(elts, i);
