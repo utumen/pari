@@ -3629,6 +3629,7 @@ START:
   need = cache.end - cache.last;
   if (elts)
   {
+    REL_t *last = cache.last;
     for (i = 1; i < lg(elts); i++)
     {
       GEN elt = gel(elts, i);
@@ -3637,7 +3638,11 @@ START:
       elt = Q_primpart(elt);
       try_elt(&cache, &F, nf, elt, fact);
     }
-    need = 0;
+    if (cache.last != last)
+    {
+      if (DEBUGLEVEL) err_printf("\n");
+      need = 0;
+    }
   }
 
   W = NULL;
@@ -3776,9 +3781,13 @@ START:
         if (first) {
           C = emb;
           W = hnfspec_i(mat, F.perm, &dep, &B, &C, lg(F.subFB)-1);
+          if (DEBUGLEVEL) timer_printf(&T, "hnfspec");
         }
         else
+        {
           W = hnfadd_i(W, F.perm, &dep, &B, &C, mat, emb);
+          if (DEBUGLEVEL) timer_printf(&T, "hnfadd");
+        }
         gerepileall(av2, 4, &W,&C,&B,&dep);
         cache.chk = cache.last;
         need = lg(dep)>1? lg(dep[1])-1: lg(B[1])-1;
