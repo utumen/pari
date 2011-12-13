@@ -3917,7 +3917,6 @@ START:
 
   if (getenv("BNFSAVE"))
   {
-    long n;
     REL_t *rel;
     GEN elts;
     for (rel = cache.base+1, i = 1; rel <= cache.last; rel++)
