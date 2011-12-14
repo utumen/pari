@@ -156,6 +156,15 @@ set_mantissa(GEN r, GEN m, long prec, long P)
   set_mantissaspec(rp, mp, nr, nm, prec, P);
 }
 
+void
+set_mantissa_round(GEN r, GEN m, long p, long *P, long *Ph)
+{
+  long nr = lg(r)-2, nm = lgefint(m)-2;
+  GEN rp = real_MSW(r), mp = int_MSW(m);
+  roundi_up(m, P, Ph);
+  set_mantissaspec(rp, mp, nr, nm, p, *P);
+}
+
 INLINE ulong
 uabs(long l) { ulong u = (ulong) l; return l<0? -u: u; }
 
@@ -190,11 +199,10 @@ mulrr(GEN x, GEN y)
   r = _cgetr(p);
   m = muliispec(xp,yp,nx,ny);
   mantissa_lostprec(expi(m), p, &P, &Ph);
-  roundi_up(m,&P,&Ph);
+  set_mantissa_round(r, m, p, &P, &Ph);
   E = real2_wexpo(x) + real2_wexpo(y) + BITS_IN_LONG - ly*BITS_IN_LONG + Ph;
   s = sx; if (sy < 0) s = -s;
   r[1] = evalsigne(s)|evalexpo(E|P);
-  set_mantissa(r, m, p, P);
   avma = (pari_sp) r;
   return r;
 }
@@ -213,10 +221,9 @@ sqrr(GEN x)
   r = _cgetr(p);
   m = sqrispec(xp,nx);
   mantissa_lostprec(expi(m), p, &P, &Ph);
-  roundi_up(m,&P,&Ph);
+  set_mantissa_round(r, m, p, &P, &Ph);
   E = 2*real2_wexpo(x) + BITS_IN_LONG - lx*BITS_IN_LONG + Ph;
   r[1] = evalsigne(1)|evalexpo(E|P);
-  set_mantissa(r, m, p, P);
   avma = (pari_sp) r;
   return r;
 }
@@ -237,11 +244,10 @@ mulir(GEN x, GEN y)
   r = _cgetr(p);
   m = muliispec(xp,yp,nx,ny);
   mantissa_lostprec(expi(m), p, &P, &Ph);
-  roundi_up(m, &P, &Ph);
+  set_mantissa_round(r, m, p, &P, &Ph);
   E = real2_wexpo(y) + Ph;
   s = sx; if (sy < 0) s = -s;
   r[1] = evalsigne(s) | evalexpo(E|P);
-  set_mantissa(r, m, p, P);
   avma = (pari_sp) r;
   return r;
 }
@@ -260,10 +266,9 @@ mulur(ulong x, GEN y)
   r = _cgetr(p);
   m = muluispec(x,yp,ny);
   mantissa_lostprec(expi(m), p, &P, &Ph);
-  roundi_up(m, &P, &Ph);
+  set_mantissa_round(r, m, p, &P, &Ph);
   E = real2_wexpo(y) + Ph;
   r[1] = evalsigne(s) | evalexpo(E|P);
-  set_mantissa(r, m, p, P);
   avma = (pari_sp) r;
   return r;
 }
@@ -283,10 +288,9 @@ mulsr(long x, GEN y)
   if (x < 0) s = -s;
   m = muluispec(ux,yp,ny);
   mantissa_lostprec(expi(m), p, &P, &Ph);
-  roundi_up(m, &P, &Ph);
+  set_mantissa_round(r, m, p, &P, &Ph);
   E = real2_wexpo(y) + Ph;
   r[1] = evalsigne(s)|evalexpo(E|P);
-  set_mantissa(r, m, p, P);
   avma = (pari_sp) r;
   return r;
 }
@@ -320,11 +324,10 @@ divrr(GEN x, GEN y)
   r = _cgetr(p); d = ly * BITS_IN_LONG; lr = lg(r)-2;
   m = divii(shiftispec(xp,nx,d), icopyspec(yp,ny));
   mantissa_lostprec(expi(m), p, &P, &Ph);
-  roundi_up(m, &P, &Ph);
+  set_mantissa_round(r, m, p, &P, &Ph);
   E = real2_wexpo(x) - real2_wexpo(y) - BITS_IN_LONG + (lr-lx+ly)*BITS_IN_LONG - d + Ph;
   if (sy < 0) sx = -sx;
   r[1] = evalsigne(sx) | evalexpo(E|P);
-  set_mantissa(r, m, p, P);
   avma = (pari_sp) r;
   return r;
 }
@@ -352,11 +355,10 @@ divri(GEN x, GEN y)
   r = _cgetr(p);
   m = divii(shiftispec(xp, nx, ly), y);
   mantissa_lostprec(expi(m), p, &P, &Ph);
-  roundi_up(m, &P, &Ph);
+  set_mantissa_round(r, m, p, &P, &Ph);
   E = real2_wexpo(x) - ly + Ph;
   if (sy < 0) s = -s;
   r[1] = evalsigne(s) | evalexpo(E|P);
-  set_mantissa(r, m, p, P);
   avma = (pari_sp) r;
   return r;
 }
@@ -377,10 +379,9 @@ divru(GEN x, ulong y)
   r = _cgetr(p);
   m = diviu_rem(shiftispec(xp, nx, BITS_IN_LONG), y, &rem);
   mantissa_lostprec(expi(m), p, &P, &Ph);
-  roundi_up(m, &P, &Ph);
+  set_mantissa_round(r, m, p, &P, &Ph);
   E = real2_wexpo(x) - BITS_IN_LONG + Ph;
   r[1] = us | evalexpo(E|P);
-  set_mantissa(r, m, p, P);
   avma = (pari_sp) r;
   return r;
 }
@@ -402,10 +403,9 @@ divrs(GEN x, long y)
   r = _cgetr(p);
   m = diviu_rem(shiftispec(xp, nx, BITS_IN_LONG), uy, &rem);
   mantissa_lostprec(expi(m), p, &P, &Ph);
-  roundi_up(m, &P, &Ph);
+  set_mantissa_round(r, m, p, &P, &Ph);
   E = real2_wexpo(x) - BITS_IN_LONG + Ph;
   r[1] = evalsigne(s) | evalexpo(E|P);
-  set_mantissa(r, m, p, P);
   avma = (pari_sp) r;
   return r;
 }
@@ -540,10 +540,9 @@ sqrtr_abs(GEN x)
   m = sqrti(shiftispec(xp, nx, d));
   if (v) m = shifti(m, v);
   mantissa_lostprec(expi(m), p, &P, &Ph);
-  roundi_up(m, &P, &Ph);
+  set_mantissa_round(r, m, p, &P, &Ph);
   E = u-v-BITS_IN_LONG+lr*BITS_IN_LONG+Ph;
   r[1]= evalsigne(1)|evalexpo(E|P);
-  set_mantissa(r, m, p, P);
   avma = (pari_sp) r;
   return r;
 }
