@@ -922,7 +922,8 @@ roundi_up(GEN x, long *P, long *Ph)
   long np = lgefint(x)-2-offset;
   if (*P ? xp[0]&(1UL<<(*P-1)):(np>1 ? xp[-1]&HIGHBIT:0))
   {
-    if (!*P && np>1) xp[-1] = 0;
+    if (np>1) xp[-1] = 0;
+    xp[0] &= ~((1UL<<*P)-1);
     (void) roundispec_up(xp, np, P, Ph);
   }
 }
