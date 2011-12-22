@@ -33,7 +33,8 @@ BA 23- mateigen precision error was not trappable.                         [F40]
    24- broken rnfeltup [#1256]                                             [F42]
    25- x===y was always wrong for x,y t_SER                                [F43]
 BA 26- Ser([1+O(x)],x) returned an invalid object.                         [F48]
-   27- [rnfidealup doc] idealgentoHNF() was incorrect.                     [F50]
+BA 27- ispseudoprime used too much stack for huge operands.                [F49]
+   28- [rnfidealup doc] idealgentoHNF() was incorrect.                     [F50]
 
   Changed
 BA  1- [darwin] do not use dylib_ prefix to ld options [#1210]             [C12]
