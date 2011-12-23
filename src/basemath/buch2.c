@@ -123,6 +123,7 @@ typedef struct REL_t {
 typedef struct RELCACHE_t {
   REL_t *chk; /* last checkpoint */
   REL_t *base; /* first rel found */
+  REL_t *first; /* first real rel found */
   REL_t *last; /* last rel found so far */
   REL_t *end; /* target for last relation. base <= last <= end */
   size_t len; /* number of rels pre-allocated in base */
@@ -2037,7 +2038,11 @@ already_known(RELCACHE_t *cache, long bs, GEN cols)
 static int
 add_rel_i(RELCACHE_t *cache, GEN R, long nz, GEN m, long orig, long aut, REL_t **relp, long in_rnd_rel)
 {
+#if BITS_IN_LONG == 32
   const ulong p = 27449UL;
+#else
+  const ulong p = 1000000007UL;
+#endif
   long i, k, n = lg(R)-1;
 
   if (already_known(cache, nz, R)) return -1;
@@ -3230,6 +3235,7 @@ bnfinit1(GEN P, long flag, GEN data, GEN elts, long prec)
     case 2:
     case 0: fl = 0; break;
     case 1: fl = nf_FORCE; break;
+    case 3: fl = nf_ONLYRELS; break;
     default: pari_err_FLAG("bnfinit");
       return NULL; /* not reached */
   }
@@ -3645,6 +3651,7 @@ START:
       need = 0;
     }
   }
+  cache.first = cache.last;
 
   W = NULL;
   sfb_trials = nreldep = 0;
@@ -3763,6 +3770,20 @@ START:
         for (i = 1; i < lg(PERM); i++) F.perm[i] = PERM[i];
         cache.chk = cache.base; W = NULL; /* recompute arch components + reduce */
       }
+      if (flun & nf_ONLYRELS)
+      {
+        long k;
+        for (i = 1, need = 0, k = F.KC; i <= F.KC; i++)
+          if (mael(cache.basis,i,i))
+            F.perm[k--] = i;
+          else
+            F.perm[++need] = i;
+        F.L_jid = vecslice(F.perm, 1, need);
+        vecsmall_sort(F.L_jid);
+        if (need == old_need && !F.newpow) F.sfb_chg = sfb_CHANGE;
+        old_need = need;
+      }
+      else
       { /* Reduce relation matrices */
         long l = cache.last - cache.chk + 1, j;
         GEN M = nf_get_M(nf), mat = cgetg(l, t_MAT), emb = cgetg(l, t_MAT);
@@ -3838,6 +3859,20 @@ START:
       }
     }
     while (need);
+    if (flun & nf_ONLYRELS)
+    {
+      REL_t *rel;
+      GEN res;
+      rel = cache.first;
+      res = cgetg(cache.last - rel + 1, t_VEC);
+      rel++;
+      for (i = 1; rel <= cache.last; i++, rel++)
+        if (rel->m)
+          gel(res, i) = basistoalg(nf, rel->m);
+        else
+          gel(res, i) = basistoalg(nf, ZM_ZC_mul(gel(auts, rel->relaut), rel[-rel->relorig].m));
+      return gerepileupto(av0, res);
+    }
     A = vecslice(C, 1, zc); /* cols corresponding to units */
     R = compute_multiple_of_R(A, RU, N, &need, &lambda);
     if (!lambda) { precpb = "bestappr"; continue; }
