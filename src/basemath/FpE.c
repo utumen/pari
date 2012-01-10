@@ -169,6 +169,13 @@ _FpE_add(void *E, GEN P, GEN Q)
 }
 
 static GEN
+_FpE_neg(void *E, GEN P)
+{
+  struct _FpE *ell=(struct _FpE *) E;
+  return FpE_neg(P, ell->p);
+}
+
+static GEN
 _FpE_mul(void *E, GEN P, GEN n)
 {
   pari_sp av = avma;
@@ -177,7 +184,7 @@ _FpE_mul(void *E, GEN P, GEN n)
   if (!s || ell_is_inf(P)) return ellinf();
   if (s<0) P = FpE_neg(P, e->p);
   if (is_pm1(n)) return s>0? gcopy(P): P;
-  return gerepileupto(av, gen_pow(P, n, e, &_FpE_dbl, &_FpE_add));
+  return gerepileupto(av, gen_nafpow(P, n, e, &_FpE_dbl, &_FpE_add, &_FpE_neg));
 }
 
 GEN

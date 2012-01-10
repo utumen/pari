@@ -1576,6 +1576,8 @@ static GEN
 _sqr(void *e, GEN x) { return elladd((GEN)e, x, x); }
 static GEN
 _mul(void *e, GEN x, GEN y) { return elladd((GEN)e, x, y); }
+static GEN
+_inv(void *e, GEN x) { return ellneg((GEN)e, x); }
 
 static GEN
 ellffmul(GEN E, GEN P, GEN n)
@@ -1604,7 +1606,7 @@ ellmul_Z(GEN e, GEN z, GEN n)
   if (!s) return ellinf();
   if (s < 0) z = ellneg_i(e,z);
   if (is_pm1(n)) return z;
-  return gen_pow(z, n, (void*)e, &_sqr, &_mul);
+  return gen_nafpow(z, n, (void*)e, &_sqr, &_mul, &_inv);
 }
 
 /* x a t_REAL, try to round it to an integer */

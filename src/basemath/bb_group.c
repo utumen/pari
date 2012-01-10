@@ -77,7 +77,6 @@ sliding_window_powu(GEN x, ulong n, long e, void *E, GEN (*sqr)(void*,GEN),
   return z;
 }
 
-
 /* assume n != 0, t_INT. Compute x^|n| using sliding window powering */
 static GEN
 sliding_window_pow(GEN x, GEN n, long e, void *E, GEN (*sqr)(void*,GEN),
@@ -284,6 +283,79 @@ gen_powers(GEN x, long l, int use_sqr, void *E, GEN (*sqr)(void*,GEN),
     for(i = 4; i < l+2; i++)
       gel(V,i) = mul(E,gel(V,i-1),x);
   return V;
+}
+
+static GEN
+nafrep(GEN n, long e)
+{
+  long i, l = expi(n);
+  long w = BITS_IN_LONG-e;
+  GEN v = cgetg(l+3,t_VECSMALL);
+  pari_sp av = avma;
+  for (i=1; signe(n)>0; i++)
+  {
+    long ni = 0;
+    if (mod2(n))
+    {
+      ni = ((long)(mod2BIL(n)<<w))>>w; /* sign-extended remainder */
+      n  = subis(n, ni);
+    }
+    v[i] = ni;
+    n = shifti(n,-1);
+  }
+  setlg(v,i);
+  avma = av;
+  return v;
+}
+
+static GEN
+sliding_window_naf_pow(GEN x, GEN n, long e, void *E, GEN (*sqr)(void*,GEN),
+                                                      GEN (*mul)(void*,GEN,GEN),
+                                                      GEN (*inv)(void*,GEN))
+{
+  pari_sp ltop = avma, av, lim;
+  long w, u = 1UL<<(e-2);
+  GEN naf = nafrep(n, e);
+  long i, l = lg(naf);
+  GEN tab = cgetg(1+u, t_VEC);
+  GEN x2 = sqr(E, x), z = NULL, tw;
+  gel(tab, 1) = x;
+  for (i=2; i<=u; i++) gel(tab,i) = mul(E, gel(tab,i-1), x2);
+  av = avma; lim = stack_lim(av, 1);
+  for (i=l-1; i > 0; i--)
+  {
+    w = naf[i];
+    if (w)
+    {
+      if (w < 0)
+        tw = inv(E, gel(tab, 1+((-w)>>1)));
+      else
+        tw = gel(tab, 1+(w>>1));
+      z = z ? mul(E, sqr(E, z), tw): tw;
+    }
+    else z = sqr(E, z);
+    if (low_stack(lim, stack_lim(av,1)))
+    {
+      if (DEBUGMEM>1) pari_warn(warnmem,"sliding_window_naf_pow");
+      z = gerepilecopy(av, z);
+    }
+  }
+  return gerepilecopy(ltop, z);
+}
+
+GEN
+gen_nafpow(GEN x, GEN n, void *E, GEN (*sqr)(void*,GEN),
+                                  GEN (*mul)(void*,GEN,GEN), GEN (*inv)(void*,GEN))
+{
+  long l;
+  if (equali1(n)) return gcopy(x);
+  l = expi(n);
+  if (l<=24)  return sliding_window_naf_pow(x, n, 2, E, sqr, mul, inv);
+  if (l<=64)  return sliding_window_naf_pow(x, n, 3, E, sqr, mul, inv);
+  if (l<=160*2) return sliding_window_naf_pow(x, n, 4, E, sqr, mul, inv);
+  if (l<=384*2) return sliding_window_naf_pow(x, n, 5, E, sqr, mul, inv);
+  if (l<=896*2) return sliding_window_naf_pow(x, n, 6, E, sqr, mul, inv);
+  return sliding_window_naf_pow(x, n, 7, E, sqr, mul, inv);
 }
 
 /***********************************************************************/
