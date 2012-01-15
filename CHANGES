@@ -39,7 +39,10 @@ BA 29- Ser([1+O(x)],x) returned an invalid object.                         [F48]
 BA 30- ispseudoprime used too much stack for huge operands.                [F49]
    31- [rnfidealup doc] idealgentoHNF() was incorrect.                     [F50]
 DS 32- elldivpol returned wrong result for degree n >=8.                   [F51]
-BA 33- stack_base() was not C89 standard compliant.                        [F57]
+   33- overflow in mpbern(n) for huge n [#1256]                            [F52]
+   34- psdraw() ignored plot colors                                        [F55]
+BA 35- stack_base() was not C89 standard compliant.                        [F56]
+BA 36- my(f(x)=x+1);f --> SEGV [#1273]                                     [F57]
 
   Changed
 BA  1- [darwin] do not use dylib_ prefix to ld options [#1210]             [C12]
