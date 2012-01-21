@@ -47,5 +47,6 @@ BA  1- [darwin] do not use dylib_ prefix to ld options [#1210]             [C12]
 
   Added
 BA  1- [INSTALL] Documentation of RUNTEST
+BA  2- [Configure] support for multiarch systems
 
   Removed

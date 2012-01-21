@@ -34,7 +34,7 @@ case "$osname" in
       "
     fi;;
   os2) libpth=`echo $libpth | sed 's,\\\\,/,g'`;;
-  *) libpth="$libpth $addlib64\
+  *) libpth="$libpth $addlib64 /usr/lib/$multiarch\
       /usr/local/lib\
       /lib\
       /usr/lib\

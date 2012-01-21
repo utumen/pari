@@ -179,3 +179,5 @@ if test "$fastread" != yes; then
   dflt=$CFLAGS; rep=; . ./myread
   CFLAGS=$ans
 fi
+
+multiarch=`$CC $CFLAGS -print-multiarch 2>/dev/null`

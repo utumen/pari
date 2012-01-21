@@ -24,6 +24,7 @@ if test ! -f $Xincroot/X11/Xos.h; then
     /usr/lib\
     /usr/local/lib\
     /usr/athena/lib\
+    /usr/lib/$multiarch\
   ";
   pth=`echo $x11pth | sed 's,/lib,/include,g'`
   x=`./locate X11/Xos.h '' $pth`
