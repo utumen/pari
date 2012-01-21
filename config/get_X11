@@ -2,7 +2,7 @@ tdir=$osname-$arch-X11$$
 mkdir $tdir; cp Imakefile $tdir; cd $tdir
 if (xmkmf) >/dev/null 2>&1 && test -f Makefile; then
   eval `make gp-X11 2> /dev/null | grep -v make`
-  x11pth="$usrlibdir $libdir";
+  x11pth="$usrlibdir $libdir $usrlibdir/$multiarch $libdir/$multiarch";
 fi
 cd ..; rm -rf $tdir
 
