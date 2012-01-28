@@ -38,8 +38,14 @@ checkell(GEN e)
     pari_err(talker, "not an elliptic curve (ell) in ellxxx"); }
 static void
 checksmallell_real(GEN e)
-{ if (typ(e)!=t_VEC || (lg(e) >= 20 && !ell_is_real(e)))
-    pari_err(talker, "not an elliptic curve (smallell) over R in ellxxx"); }
+{ checksmallell(e);
+  switch (typ(ell_get_disc(e)))
+  {
+    case t_INT:
+    case t_FRAC: break;
+    default: pari_err(talker, "not an elliptic curve (smallell) over R in ellxxx");
+  }
+}
 void
 checkell_real(GEN e)
 { if (typ(e)!=t_VEC || !ell_is_real(e))
@@ -3578,7 +3584,7 @@ ellheight0(GEN e, GEN a, long flag, long prec)
   GEN Lp, x, y, z, phi2, psi2, psi3;
 
   if (flag > 2 || flag < 0) pari_err(flagerr,"ellheight");
-  checksmallell_real(e); if (!is_matvec_t(tx)) pari_err(typeer, "ellgheight");
+  checksmallell_real(e); if (!is_matvec_t(tx)) pari_err(typeer, "ellheight");
   lx = lg(a); if (lx==1) return cgetg(1,tx);
   tx = typ(a[1]);
   if (is_matvec_t(tx))
