@@ -8,6 +8,7 @@ Done for version 2.5.2 (released ??/??/2012):
     1- [from 2.5.1] substvec slowdown                                      [F25]
     2- logfile: strip properly color escape sequences [#1225]              [C18]
     3- mathnf(..., 4) didn't remove 0 columns from HNF [#1271]             [F61]
+JD  4- possible SEGV in pari_init_opts [#1264]                             [F62]
 
 [last column crossreferences current development release 2.6.0]
 Done for version 2.5.1 (released 06/02/2012):
