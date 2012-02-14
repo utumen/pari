@@ -1232,7 +1232,9 @@ GEN     ibitxor(GEN x, GEN y);
 /* buch1.c */
 
 GEN     Buchquad(GEN D, double c1, double c2, long prec);
+GEN     Buchquad_elts(GEN D, double c1, double c2, GEN elts, long prec);
 GEN     quadclassunit0(GEN x, long flag,GEN data, long prec);
+GEN     quadclassunit1(GEN x, long flag,GEN data, GEN elts, long prec);
 GEN     quadhilbert(GEN D, long prec);
 GEN     quadray(GEN bnf, GEN f, long prec);
 

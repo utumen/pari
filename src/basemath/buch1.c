@@ -522,14 +522,64 @@ dbg_all(pari_timer *T, const char *phase, long s, long n)
 
 /* Imaginary Quadratic fields */
 
+static long
+imag_try(struct buch_quad *B, GEN form, GEN ex, long current, long *sp, ulong LIMC, long nsubFB, GEN mat)
+{
+  long i, fpc;
+  GEN col;
+  fpc = factorquad(B,form,B->KC,LIMC);
+  if (!fpc)
+  {
+    if (DEBUGLEVEL>1) err_printf(".");
+    return 0;
+  }
+  if (fpc > 1)
+  {
+    long *fpd = largeprime(B,fpc,ex,current,0);
+    ulong b1, b2, p;
+    GEN form2;
+    if (!fpd)
+    {
+      if (DEBUGLEVEL>1) err_printf(".");
+      return 1;
+    }
+    form2 = qficomp(qfi_factorback(B,fpd), qfi_pf(B->QFR->D, B->FB[fpd[-2]]));
+    p = fpc << 1;
+    b1 = umodiu(gel(form2,2), p);
+    b2 = umodiu(gel(form,2),  p);
+    if (b1 != b2 && b1+b2 != p) return 1;
+
+    col = gel(mat,++*sp);
+    add_fact(B,col, form);
+    (void)factorquad(B,form2,B->KC,LIMC);
+    if (b1==b2)
+    {
+      for (i=1; i<=nsubFB; i++) col[B->subFB[i]] += fpd[i]-ex[i];
+      sub_fact(B, col, form2); col[fpd[-2]]++;
+    }
+    else
+    {
+      for (i=1; i<=nsubFB; i++) col[B->subFB[i]] += -fpd[i]-ex[i];
+      add_fact(B, col, form2); col[fpd[-2]]--;
+    }
+  }
+  else
+  {
+    col = gel(mat,++*sp);
+    for (i=1; i<=nsubFB; i++) col[B->subFB[i]] = -ex[i];
+    add_fact(B, col, form);
+  }
+  if (current) col[current]--;
+  return 2;
+}
+
 static void
 imag_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat)
 {
   pari_timer T;
-  long lgsub = lg(B->subFB), current = *pc, nbtest = 0, s = 0;
-  long i, fpc;
+  long nsubFB = lg(B->subFB)-1, current = *pc, nbtest = 0, s = 0;
   pari_sp av;
-  GEN col, form, ex = cgetg(lgsub, t_VECSMALL);
+  GEN form, ex = cgetg(nsubFB+1, t_VECSMALL);
 
   if (!current) current = 1;
   if (DEBUGLEVEL) timer_start(&T);
@@ -540,51 +590,15 @@ imag_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat)
     avma = av;
     form = qfi_random(B,ex);
     form = qficomp(form, qfi_pf(B->QFR->D, B->FB[current]));
-    nbtest++; fpc = factorquad(B,form,B->KC,LIMC);
-    if (!fpc)
+    nbtest++;
+    switch (imag_try(B, form, ex, current, &s, LIMC, nsubFB, mat))
     {
-      if (DEBUGLEVEL>1) err_printf(".");
-      if ((nbtest & 0xff) == 0 && ++current > B->KC) current = 1;
-      continue;
+      case 0:
+        if (nbtest & 0xff) continue;
+        /* FALLTHROUGH */
+      case 2:
+        if (++current > B->KC) current = 1;
     }
-    if (fpc > 1)
-    {
-      long *fpd = largeprime(B,fpc,ex,current,0);
-      ulong b1, b2, p;
-      GEN form2;
-      if (!fpd)
-      {
-        if (DEBUGLEVEL>1) err_printf(".");
-        continue;
-      }
-      form2 = qficomp(qfi_factorback(B,fpd), qfi_pf(B->QFR->D, B->FB[fpd[-2]]));
-      p = fpc << 1;
-      b1 = umodiu(gel(form2,2), p);
-      b2 = umodiu(gel(form,2),  p);
-      if (b1 != b2 && b1+b2 != p) continue;
-
-      col = gel(mat,++s);
-      add_fact(B,col, form);
-      (void)factorquad(B,form2,B->KC,LIMC);
-      if (b1==b2)
-      {
-        for (i=1; i<lgsub; i++) col[B->subFB[i]] += fpd[i]-ex[i];
-        sub_fact(B, col, form2); col[fpd[-2]]++;
-      }
-      else
-      {
-        for (i=1; i<lgsub; i++) col[B->subFB[i]] += -fpd[i]-ex[i];
-        add_fact(B, col, form2); col[fpd[-2]]--;
-      }
-    }
-    else
-    {
-      col = gel(mat,++s);
-      for (i=1; i<lgsub; i++) col[B->subFB[i]] = -ex[i];
-      add_fact(B, col, form);
-    }
-    col[current]--;
-    if (++current > B->KC) current = 1;
   }
   if (DEBUGLEVEL) dbg_all(&T, "random", s, nbtest);
   *pc = current;
@@ -612,17 +626,105 @@ imag_be_honest(struct buch_quad *B)
 
 /* Real Quadratic fields */
 
+static long
+real_try(struct buch_quad *B, GEN form, GEN *form1p, GEN ex, long current, long rhoacc, long *rho, int first, long *sp, long LIMC, long nsubFB, GEN mat, GEN C, long prec)
+{
+  long i, fpc;
+  GEN d, col, form1 = form1p ? *form1p : qfr_to_qfr5(form, prec);
+  fpc = factorquad(B,form,B->KC,LIMC);
+  if (!fpc)
+  {
+    if (DEBUGLEVEL>1) err_printf(".");
+    return 0;
+  }
+  if (fpc > 1)
+  { /* look for Large Prime relation */
+    long *fpd = largeprime(B,fpc,ex,first? 0: current,rhoacc);
+    ulong b1, b2, p;
+    GEN form2;
+    if (!fpd)
+    {
+      if (DEBUGLEVEL>1) err_printf(".");
+      return 0;
+    }
+    if (!form1)
+    {
+      form1 = qfr5_factorback(B,ex);
+      if (!first)
+        form1 = QFR5_comp(form1, qfr5_pf(B->QFR, B->FB[current], prec), B->QFR);
+    }
+    form1 = qfr5_rho_pow(form1, *rho, B->QFR);
+    *rho = 0;
+
+    form2 = qfr5_factorback(B,fpd);
+    if (fpd[-2])
+      form2 = QFR5_comp(form2, qfr5_pf(B->QFR, B->FB[fpd[-2]], prec), B->QFR);
+    form2 = qfr5_rho_pow(form2, fpd[-3], B->QFR);
+    if (!absi_equal(gel(form2,1),gel(form2,3)))
+    {
+      setsigne(form2[1], 1);
+      setsigne(form2[3],-1);
+    }
+    p = fpc << 1;
+    b1 = umodiu(gel(form2,2), p);
+    b2 = umodiu(gel(form1,2), p);
+    if (b1 != b2 && b1+b2 != p) { if (form1p) *form1p = form1; return 0; }
+
+    col = gel(mat,++*sp);
+    add_fact(B, col, form1);
+    (void)factorquad(B,form2,B->KC,LIMC);
+    if (b1==b2)
+    {
+      for (i=1; i<=nsubFB; i++) col[B->subFB[i]] += fpd[i]-ex[i];
+      sub_fact(B,col, form2);
+      if (fpd[-2]) col[fpd[-2]]++;
+      d = qfr5_dist(subii(gel(form1,4),gel(form2,4)),
+                    divrr(gel(form1,5),gel(form2,5)), prec);
+    }
+    else
+    {
+      for (i=1; i<=nsubFB; i++) col[B->subFB[i]] += -fpd[i]-ex[i];
+      add_fact(B, col, form2);
+      if (fpd[-2]) col[fpd[-2]]--;
+      d = qfr5_dist(addii(gel(form1,4),gel(form2,4)),
+                    mulrr(gel(form1,5),gel(form2,5)), prec);
+    }
+    if (DEBUGLEVEL) err_printf(" %ldP",*sp);
+  }
+  else
+  { /* standard relation */
+    if (!form1)
+    {
+      form1 = qfr5_factorback(B, ex);
+      if (!first)
+        form1 = QFR5_comp(form1, qfr5_pf(B->QFR, B->FB[current], prec), B->QFR);
+    }
+    form1 = qfr5_rho_pow(form1, *rho, B->QFR);
+    *rho = 0;
+
+    col = gel(mat,++*sp);
+    for (i=1; i<=nsubFB; i++) col[B->subFB[i]] = -ex[i];
+    add_fact(B, col, form1);
+    d = qfr5_dist(gel(form1,4), gel(form1,5), prec);
+    if (DEBUGLEVEL) err_printf(" %ld",*sp);
+  }
+  affrr(d, gel(C,*sp));
+  if (!first && current) col[current]--;
+  if (form1p) *form1p = form1;
+  return 2;
+}
+
 static void
 real_relations(struct buch_quad *B, long need, long *pc, long lim, ulong LIMC, GEN mat, GEN C)
 {
   pari_timer T;
-  long lgsub = lg(B->subFB), prec = B->PRECREG, current = *pc, nbtest=0, s=0;
-  long i, fpc, endcycle, rhoacc, rho;
+  long nsubFB = lg(B->subFB)-1, prec = B->PRECREG, current = *pc, nbtest=0, s=0;
+  long endcycle, rhoacc, rho;
   /* in a 2nd phase, don't include FB[current] but run along the cyle
    * ==> get more units */
   int first = (current == 0);
   pari_sp av, av1, limstack;
-  GEN d, col, form, form0, form1, ex = cgetg(lgsub, t_VECSMALL);
+  GEN form, form0, form1, ex = cgetg(nsubFB+1, t_VECSMALL);
 
   if (DEBUGLEVEL) timer_start(&T);
   if (!current) current = 1;
@@ -677,93 +779,22 @@ CYCLE:
             equalii(gel(form,2),gel(form0,2))) continue;
       }
     }
-    nbtest++; fpc = factorquad(B,form,B->KC,LIMC);
-    if (!fpc)
+      nbtest++;
+    switch (real_try(B, form, &form1, ex, current, rhoacc, &rho, first, &s, LIMC, nsubFB, mat, C, prec))
     {
-      if (DEBUGLEVEL>1) err_printf(".");
-      goto CYCLE;
-    }
-    if (fpc > 1)
-    { /* look for Large Prime relation */
-      long *fpd = largeprime(B,fpc,ex,first? 0: current,rhoacc);
-      ulong b1, b2, p;
-      GEN form2;
-      if (!fpd)
-      {
-        if (DEBUGLEVEL>1) err_printf(".");
+      case 0:
         goto CYCLE;
-      }
-      if (!form1)
-      {
-        form1 = qfr5_factorback(B,ex);
-        if (!first)
-          form1 = QFR5_comp(form1, qfr5_pf(B->QFR, B->FB[current], prec), B->QFR);
-      }
-      form1 = qfr5_rho_pow(form1, rho, B->QFR);
-      rho = 0;
-
-      form2 = qfr5_factorback(B,fpd);
-      if (fpd[-2])
-        form2 = QFR5_comp(form2, qfr5_pf(B->QFR, B->FB[fpd[-2]], prec), B->QFR);
-      form2 = qfr5_rho_pow(form2, fpd[-3], B->QFR);
-      if (!absi_equal(gel(form2,1),gel(form2,3)))
-      {
-        setsigne(form2[1], 1);
-        setsigne(form2[3],-1);
-      }
-      p = fpc << 1;
-      b1 = umodiu(gel(form2,2), p);
-      b2 = umodiu(gel(form1,2), p);
-      if (b1 != b2 && b1+b2 != p) goto CYCLE;
-
-      col = gel(mat,++s);
-      add_fact(B, col, form1);
-      (void)factorquad(B,form2,B->KC,LIMC);
-      if (b1==b2)
-      {
-        for (i=1; i<lgsub; i++) col[B->subFB[i]] += fpd[i]-ex[i];
-        sub_fact(B,col, form2);
-        if (fpd[-2]) col[fpd[-2]]++;
-        d = qfr5_dist(subii(gel(form1,4),gel(form2,4)),
-                      divrr(gel(form1,5),gel(form2,5)), prec);
-      }
-      else
-      {
-        for (i=1; i<lgsub; i++) col[B->subFB[i]] += -fpd[i]-ex[i];
-        add_fact(B, col, form2);
-        if (fpd[-2]) col[fpd[-2]]--;
-        d = qfr5_dist(addii(gel(form1,4),gel(form2,4)),
-                      mulrr(gel(form1,5),gel(form2,5)), prec);
-      }
-      if (DEBUGLEVEL) err_printf(" %ldP",s);
-    }
-    else
-    { /* standard relation */
-      if (!form1)
-      {
-        form1 = qfr5_factorback(B, ex);
-        if (!first)
-          form1 = QFR5_comp(form1, qfr5_pf(B->QFR, B->FB[current], prec), B->QFR);
-      }
-      form1 = qfr5_rho_pow(form1, rho, B->QFR);
-      rho = 0;
-
-      col = gel(mat,++s);
-      for (i=1; i<lgsub; i++) col[B->subFB[i]] = -ex[i];
-      add_fact(B, col, form1);
-      d = qfr5_dist(gel(form1,4), gel(form1,5), prec);
-      if (DEBUGLEVEL) err_printf(" %ld",s);
-    }
-    affrr(d, gel(C,s));
-    if (first)
-    {
-      if (s >= lim) continue;
-      goto CYCLE;
-    }
-    else
-    {
-      col[current]--;
-      if (++current > B->KC) current = 1;
+      case 2:
+        if (first)
+        {
+          if (s >= lim) continue;
+          goto CYCLE;
+        }
+        else
+        {
+          if (++current > B->KC) current = 1;
+        }
+        break;
     }
   }
   if (DEBUGLEVEL) dbg_all(&T, "random", s, nbtest);
@@ -861,13 +892,13 @@ quad_be_honest(struct buch_quad *B)
 
 
 GEN
-Buchquad(GEN D, double cbach, double cbach2, long prec)
+Buchquad_elts(GEN D, double cbach, double cbach2, GEN elts, long prec)
 {
   const long MAXRELSUP = 7, SFB_MAX = 3;
   pari_timer T;
   pari_sp av0 = avma, av, av2;
   const long RELSUP = 5;
-  long i, s, current, triv, sfb_trials, nrelsup, nreldep, need, nsubFB;
+  long i, l, s, current, triv, sfb_trials, nrelsup, nreldep, need, nsubFB;
   ulong LIMC, LIMC2, cp;
   GEN W, cyc, res, gen, dep, mat, C, extraC, B, R, resc, Res, z, h = NULL; /*-Wall*/
   double drc, lim, LOGD, LOGD2;
@@ -950,6 +981,69 @@ START:
   sfb_trials = nreldep = nrelsup = 0;
   s = nsubFB + RELSUP;
   av2 = avma;
+  if (elts)
+  {
+    GEN nf = NULL, d, ex0;
+    long sD = signe(D), oddD = mod2(D), s;
+    if (!is_matvec_t(typ(elts))) pari_err_TYPE("bnfinit", elts);
+    for (i = 1; i < lg(elts); i++)
+      if (typ(gel(elts, i)) == t_POLMOD)
+      {
+        nf = nfinit(gmael(elts, i, 1), BQ.PRECREG ? BQ.PRECREG : prec);
+        break;
+      }
+    if (!nf) setlg(elts, 1);
+    d = (sD < 0) ? gen_0 : real_0(BQ.PRECREG);
+    mat    = cgetg(BQ.KC+lg(elts), t_MAT);
+    extraC = cgetg(BQ.KC+lg(elts), t_VEC);
+    triv = trivial_relations(&BQ, mat, extraC);
+    if (BQ.PRECREG)
+      for (i = triv+1; i<BQ.KC+lg(elts); i++) {
+        gel(mat,i) = const_vecsmall(BQ.KC, 0);
+        gel(extraC,i) = cgetr(BQ.PRECREG);
+      }
+    else
+      for (i = triv+1; i<BQ.KC+lg(elts); i++) {
+        gel(mat,i) = const_vecsmall(BQ.KC, 0);
+        gel(extraC,i) = gen_0;
+      }
+    s = triv;
+    ex0    = zero_Flv(nsubFB);
+    for (i = 1; i < lg(elts); i++)
+    {
+      /*
+       * forme(nf, x) =
+       * {
+       *   my(a, b, n = nfeltnorm(nf, x), t, u);
+       *   x = nfalgtobasis(nf,x);
+       *   a = x[1];
+       *   b = x[2];
+       *   t = 1+2*lift(Mod(a,n)/Mod(b,n));
+       *   u = (-nf.disc+t^2)/(4*n);
+       *   Qfb(n,t,u);
+       * }
+       */
+      GEN elt = Q_primpart(algtobasis(nf, gel(elts, i)));
+      GEN N, t, form;
+      if (RgV_isscalar(elt)) continue;
+      N = nfnorm(nf, elt);
+      if (!mod2(N) && !oddD) continue; /* Uncertain what to do */
+      t = remii(mulii(gel(elt, 1), Fp_inv(gel(elt, 2), N)), N);
+      t = shifti(t, 1);
+      if (oddD) t = addsi(1, t);
+      form = Qfb0(N,t,diviiexact(subii(sqri(t),D),shifti(N,2)),d,BQ.PRECREG);
+      if (BQ.PRECREG)
+      {
+        long rho = -1;
+        (void) real_try(&BQ, form, NULL, ex0, 0, 0, &rho, 1, &s, LIMC, nsubFB, mat, extraC, BQ.PRECREG);
+      }
+      else
+        (void) imag_try(&BQ, form, ex0, 0, &s, LIMC, nsubFB, mat);
+    }
+    if (DEBUGLEVEL)
+      err_printf("inserted %ld trivial relations and %ld provided relations\n", triv, s-triv);
+    if (s) goto REDUCE;
+  }
 
   do
   {
@@ -966,8 +1060,7 @@ START:
     mat    = cgetg(need+1, t_MAT);
     extraC = cgetg(need+1, t_VEC);
     if (!W) { /* first time */
-      C = extraC;
-      triv = trivial_relations(&BQ, mat, C);
+      triv = trivial_relations(&BQ, mat, extraC);
       if (DEBUGLEVEL) err_printf("KC = %ld, need %ld relations\n", BQ.KC, need);
     } else {
       triv = 0;
@@ -987,10 +1080,23 @@ START:
       imag_relations(&BQ, need - triv, &current, LIMC,mat + triv);
     }
 
+REDUCE:
+    if (DEBUGLEVEL)
+    {
+      timer_start(&T);
+      for (l = lg(mat); --l > 0; ) if (!zv_cmp0(gel(mat, l))) break;
+    }
     if (!W)
+    {
+      C = extraC;
       W = hnfspec_i(mat,BQ.vperm,&dep,&B,&C,nsubFB);
+      if (DEBUGLEVEL) timer_printf(&T, "hnfspec [%ld x %ld]", BQ.KC, l);
+    }
     else
+    {
       W = hnfadd_i(W,BQ.vperm,&dep,&B,&C, mat,extraC);
+      if (DEBUGLEVEL) timer_printf(&T, "hnfadd (%ld + %ld)", l, lg(dep)-1);
+    }
     gerepileall(av2, 4, &W,&C,&B,&dep);
     need = lg(dep)>1? lg(dep[1])-1: lg(B[1])-1;
     if (need)
@@ -1035,6 +1141,12 @@ START:
 }
 
 GEN
+Buchquad(GEN D, double cbach, double cbach2, long prec)
+{
+  return Buchquad_elts(D, cbach, cbach2, NULL, prec);
+}
+
+GEN
 buchimag(GEN D, GEN c, GEN c2, GEN REL)
 { (void)REL; return Buchquad(D,gtodouble(c),gtodouble(c2),0); }
 
@@ -1045,7 +1157,7 @@ buchreal(GEN D, GEN flag, GEN c, GEN c2, GEN REL, long prec) {
 }
 
 GEN
-quadclassunit0(GEN x, long flag, GEN data, long prec)
+quadclassunit1(GEN x, long flag, GEN data, GEN elts, long prec)
 {
   long lx;
   double c1 = 0.2, c2 = 0.2;
@@ -1064,5 +1176,11 @@ quadclassunit0(GEN x, long flag, GEN data, long prec)
     case 2: c1 = gtodouble(gel(data,1));
   }
   if (flag) pari_err_IMPL("narrow class group");
-  return Buchquad(x,c1,c2,prec);
+  return Buchquad_elts(x,c1,c2,elts,prec);
+}
+
+GEN
+quadclassunit0(GEN x, long flag, GEN data, long prec)
+{
+  return quadclassunit1(x, flag, data, NULL, prec);
 }
