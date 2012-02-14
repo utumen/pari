@@ -574,34 +574,37 @@ imag_try(struct buch_quad *B, GEN form, GEN ex, long current, long *sp, ulong LI
 }
 
 static void
-imag_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat)
+imag_relations(struct buch_quad *B, long need, int first, ulong LIMC, GEN mat)
 {
   pari_timer T;
-  long nsubFB = lg(B->subFB)-1, current = *pc, nbtest = 0, s = 0;
+  long nsubFB = lg(B->subFB)-1, nbtest = 0, s = 0, current = 1;
   pari_sp av;
   GEN form, ex = cgetg(nsubFB+1, t_VECSMALL);
 
-  if (!current) current = 1;
   if (DEBUGLEVEL) timer_start(&T);
   av = avma;
   for(;;)
   {
+    long jid = B->vperm[current];
     if (s >= need) break;
     avma = av;
     form = qfi_random(B,ex);
-    form = qficomp(form, qfi_pf(B->QFR->D, B->FB[current]));
+    form = qficomp(form, qfi_pf(B->QFR->D, B->FB[jid]));
     nbtest++;
-    switch (imag_try(B, form, ex, current, &s, LIMC, nsubFB, mat))
+    switch (imag_try(B, form, ex, jid, &s, LIMC, nsubFB, mat))
     {
       case 0:
         if (nbtest & 0xff) continue;
         /* FALLTHROUGH */
       case 2:
-        if (++current > B->KC) current = 1;
+	++current;
+	if (!first && current > need) goto END;
+        if (current > B->KC) current = 1;
     }
   }
+END:
+  if (!first) setlg(mat, s+1);
   if (DEBUGLEVEL) dbg_all(&T, "random", s, nbtest);
-  *pc = current;
 }
 
 static int
@@ -715,14 +718,13 @@ real_try(struct buch_quad *B, GEN form, GEN *form1p, GEN ex, long current, long 
 }
 
 static void
-real_relations(struct buch_quad *B, long need, long *pc, long lim, ulong LIMC, GEN mat, GEN C)
+real_relations(struct buch_quad *B, long need, int first, long lim, ulong LIMC, GEN mat, GEN C)
 {
   pari_timer T;
-  long nsubFB = lg(B->subFB)-1, prec = B->PRECREG, current = *pc, nbtest=0, s=0;
+  long nsubFB = lg(B->subFB)-1, prec = B->PRECREG, current = 1, nbtest=0, s=0;
   long endcycle, rhoacc, rho;
   /* in a 2nd phase, don't include FB[current] but run along the cyle
    * ==> get more units */
-  int first = (current == 0);
   pari_sp av, av1, limstack;
   GEN form, form0, form1, ex = cgetg(nsubFB+1, t_VECSMALL);
 
@@ -732,14 +734,16 @@ real_relations(struct buch_quad *B, long need, long *pc, long lim, ulong LIMC, G
   av = avma; limstack = stack_lim(av,1);
   for(;;)
   {
+    long jid = B->vperm[current];
     if (s >= need) break;
+    if (!first && current >= need) break;
     if (first && s >= lim) {
       first = 0;
       if (DEBUGLEVEL) dbg_all(&T, "initial", s, nbtest);
     }
     avma = av; form = qfr3_random(B, ex);
     if (!first)
-      form = QFR3_comp(form, qfr3_pf(B->QFR, B->FB[current]), B->QFR);
+      form = QFR3_comp(form, qfr3_pf(B->QFR, B->FB[jid]), B->QFR);
     av1 = avma;
     form0 = form; form1 = NULL;
     endcycle = rhoacc = 0;
@@ -780,7 +784,7 @@ CYCLE:
       }
     }
       nbtest++;
-    switch (real_try(B, form, &form1, ex, current, rhoacc, &rho, first, &s, LIMC, nsubFB, mat, C, prec))
+    switch (real_try(B, form, &form1, ex, jid, rhoacc, &rho, first, &s, LIMC, nsubFB, mat, C, prec))
     {
       case 0:
         goto CYCLE;
@@ -798,7 +802,6 @@ CYCLE:
     }
   }
   if (DEBUGLEVEL) dbg_all(&T, "random", s, nbtest);
-  *pc = current;
 }
 
 static int
@@ -898,7 +901,7 @@ Buchquad_elts(GEN D, double cbach, double cbach2, GEN elts, long prec)
   pari_timer T;
   pari_sp av0 = avma, av, av2;
   const long RELSUP = 5;
-  long i, l, s, current, triv, sfb_trials, nrelsup, nreldep, need, nsubFB;
+  long i, l, s, triv, sfb_trials, nrelsup, nreldep, need, nsubFB;
   ulong LIMC, LIMC2, cp;
   GEN W, cyc, res, gen, dep, mat, C, extraC, B, R, resc, Res, z, h = NULL; /*-Wall*/
   double drc, lim, LOGD, LOGD2;
@@ -976,7 +979,6 @@ START:
   BQ.limhash = (LIMC & HIGHMASK)? (HIGHBIT>>1): LIMC*LIMC;
 
   need = BQ.KC + RELSUP - 2;
-  current = 0;
   W = NULL;
   sfb_trials = nreldep = nrelsup = 0;
   s = nsubFB + RELSUP;
@@ -1071,13 +1073,14 @@ START:
         gel(mat,i) = const_vecsmall(BQ.KC, 0);
         gel(extraC,i) = cgetr(BQ.PRECREG);
       }
-      real_relations(&BQ, need - triv, &current, s,LIMC,mat + triv,extraC + triv);
+      real_relations(&BQ, need - triv, !W, s,LIMC,mat + triv,extraC + triv);
     } else {
       for (i = triv+1; i<=need; i++) {
         gel(mat,i) = const_vecsmall(BQ.KC, 0);
         gel(extraC,i) = gen_0;
       }
-      imag_relations(&BQ, need - triv, &current, LIMC,mat + triv);
+      imag_relations(&BQ, need - triv, !W, LIMC,mat + triv);
+      setlg(extraC, lg(mat));
     }
 
 REDUCE:
