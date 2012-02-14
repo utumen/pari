@@ -5,7 +5,10 @@ Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 Done for version 2.5.2 (released ??/??/2012):
 
   Fixed
+     1- [from 2.5.1] substvec was much slower                              [F25]
+     2- logfile: strip properly color escape sequences [#1225]             [C18]
 
+[last column crossreferences current development release 2.6.0]
 Done for version 2.5.1 (released 06/02/2012):
 
   Fixed
