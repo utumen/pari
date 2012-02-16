@@ -859,7 +859,7 @@ get_R(struct buch_quad *B, GEN C, long sreg, GEN z, GEN *ptR)
 {
   GEN R = gen_1;
   double c;
-  long i;
+  long i, ec;
 
   if (B->PRECREG)
   {
@@ -876,9 +876,12 @@ get_R(struct buch_quad *B, GEN C, long sreg, GEN z, GEN *ptR)
     }
     if (DEBUGLEVEL) err_printf("#### Tentative regulator: %Ps\n",R);
   }
-  c = gtodouble(gmul(z, R));
+  *ptR = R; z = gmul(z, R);
+  ec = gexpo(z);
+  if (ec > 0) return fupb_RELAT;
+  c = gtodouble(z);
   if (c < 0.8 || c > 1.3) return fupb_RELAT;
-  *ptR = R; return fupb_NONE;
+  return fupb_NONE;
 }
 
 static int
