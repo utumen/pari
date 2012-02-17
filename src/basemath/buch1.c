@@ -584,7 +584,7 @@ dbg_all(pari_timer *T, const char *phase, long s, long n)
 
 /* Imaginary Quadratic fields */
 
-static void
+static long
 imag_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat)
 {
   pari_timer T;
@@ -598,7 +598,7 @@ imag_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat)
   av = avma;
   for(;;)
   {
-    if (s >= need) break;
+    if (s >= need || nbtest / need > 500) break;
     avma = av;
     form = qfi_random(B,ex);
     form = qficomp(form, qfi_pf(B->QFR->D, B->FB[current]));
@@ -650,6 +650,7 @@ imag_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat)
   }
   if (DEBUGLEVEL) dbg_all(&T, "random", s, nbtest);
   *pc = current;
+  return s;
 }
 
 static int
@@ -674,7 +675,7 @@ imag_be_honest(struct buch_quad *B)
 
 /* Real Quadratic fields */
 
-static void
+static long
 real_relations(struct buch_quad *B, long need, long *pc, long lim, ulong LIMC, GEN mat, GEN C)
 {
   pari_timer T;
@@ -711,6 +712,7 @@ CYCLE:
       if (++current > B->KC) current = 1;
       continue;
     }
+    if (nbtest / need > 5000) break;
     if (low_stack(limstack, stack_lim(av,1)))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"real_relations");
@@ -830,6 +832,7 @@ CYCLE:
   }
   if (DEBUGLEVEL) dbg_all(&T, "random", s, nbtest);
   *pc = current;
+  return s;
 }
 
 static int
@@ -1067,14 +1070,16 @@ START:
         gel(mat,i) = const_vecsmall(BQ.KC, 0);
         gel(extraC,i) = cgetr(BQ.PRECREG);
       }
-      real_relations(&BQ, need - triv, &current, s,LIMC,mat + triv,extraC + triv);
+      triv += real_relations(&BQ, need - triv, &current, s,LIMC,mat + triv,extraC + triv);
     } else {
       for (i = triv+1; i<=need; i++) {
         gel(mat,i) = const_vecsmall(BQ.KC, 0);
         gel(extraC,i) = gen_0;
       }
-      imag_relations(&BQ, need - triv, &current, LIMC,mat + triv);
+      triv += imag_relations(&BQ, need - triv, &current, LIMC,mat + triv);
     }
+    setlg(mat, triv+1);
+    setlg(extraC, triv+1);
 
     if (!W)
       W = hnfspec_i(mat,BQ.vperm,&dep,&B,&C,nsubFB);
