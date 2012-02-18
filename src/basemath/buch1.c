@@ -585,33 +585,36 @@ dbg_all(pari_timer *T, const char *phase, long s, long n)
 /* Imaginary Quadratic fields */
 
 static long
-imag_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat)
+imag_relations(struct buch_quad *B, long need, int first, ulong LIMC, GEN mat)
 {
   pari_timer T;
-  long lgsub = lg(B->subFB), current = *pc, nbtest = 0, s = 0;
+  long lgsub = lg(B->subFB), current, nbtest = 0, s = 0;
   long i, fpc;
   pari_sp av;
   GEN col, form, ex = cgetg(lgsub, t_VECSMALL);
 
-  if (!current) current = 1;
+  current = 1;
   if (DEBUGLEVEL) timer_start(&T);
   av = avma;
   for(;;)
   {
+    long jid;
     if (s >= need || nbtest / need > 500) break;
+    if (current > B->KC) { if (first) current = 1; else break; }
+    jid = B->vperm[current];
     avma = av;
     form = qfi_random(B,ex);
-    form = qficomp(form, qfi_pf(B->QFR->D, B->FB[current]));
+    form = qficomp(form, qfi_pf(B->QFR->D, B->FB[jid]));
     nbtest++; fpc = factorquad(B,form,B->KC,LIMC);
     if (!fpc)
     {
       if (DEBUGLEVEL>1) err_printf(".");
-      if ((nbtest & 0xff) == 0 && ++current > B->KC) current = 1;
+      if ((nbtest & 0xff) == 0) ++current;
       continue;
     }
     if (fpc > 1)
     {
-      long *fpd = largeprime(B,fpc,ex,current,0);
+      long *fpd = largeprime(B,fpc,ex,jid,0);
       ulong b1, b2, p;
       GEN form2;
       if (!fpd)
@@ -645,11 +648,9 @@ imag_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat)
       for (i=1; i<lgsub; i++) col[B->subFB[i]] = -ex[i];
       add_fact(B, col, form);
     }
-    col[current]--;
-    if (++current > B->KC) current = 1;
+    col[jid]--; ++current;
   }
   if (DEBUGLEVEL) dbg_all(&T, "random", s, nbtest);
-  *pc = current;
   return s;
 }
 
@@ -676,31 +677,33 @@ imag_be_honest(struct buch_quad *B)
 /* Real Quadratic fields */
 
 static long
-real_relations(struct buch_quad *B, long need, long *pc, long lim, ulong LIMC, GEN mat, GEN C)
+real_relations(struct buch_quad *B, long need, int first, long lim, ulong LIMC, GEN mat, GEN C)
 {
   pari_timer T;
-  long lgsub = lg(B->subFB), prec = B->PRECREG, current = *pc, nbtest=0, s=0;
+  long lgsub = lg(B->subFB), prec = B->PRECREG, current, nbtest=0, s=0;
   long i, fpc, endcycle, rhoacc, rho;
   /* in a 2nd phase, don't include FB[current] but run along the cyle
    * ==> get more units */
-  int first = (current == 0);
   pari_sp av, av1, limstack;
   GEN d, col, form, form0, form1, ex = cgetg(lgsub, t_VECSMALL);
 
   if (DEBUGLEVEL) timer_start(&T);
-  if (!current) current = 1;
+  current = 1;
   if (lim > need) lim = need;
   av = avma; limstack = stack_lim(av,1);
   for(;;)
   {
+    long jid;
     if (s >= need) break;
+    if (current > B->KC) { if (first) current = 1; else break; }
+    jid = B->vperm[current];
     if (first && s >= lim) {
       first = 0;
       if (DEBUGLEVEL) dbg_all(&T, "initial", s, nbtest);
     }
     avma = av; form = qfr3_random(B, ex);
     if (!first)
-      form = QFR3_comp(form, qfr3_pf(B->QFR, B->FB[current]), B->QFR);
+      form = QFR3_comp(form, qfr3_pf(B->QFR, B->FB[jid]), B->QFR);
     av1 = avma;
     form0 = form; form1 = NULL;
     endcycle = rhoacc = 0;
@@ -709,8 +712,7 @@ real_relations(struct buch_quad *B, long need, long *pc, long lim, ulong LIMC, G
 CYCLE:
     if (endcycle || rho > 5000)
     {
-      if (++current > B->KC) current = 1;
-      continue;
+      ++current; continue;
     }
     if (nbtest / need > 5000) break;
     if (low_stack(limstack, stack_lim(av,1)))
@@ -749,7 +751,7 @@ CYCLE:
     }
     if (fpc > 1)
     { /* look for Large Prime relation */
-      long *fpd = largeprime(B,fpc,ex,first? 0: current,rhoacc);
+      long *fpd = largeprime(B,fpc,ex,first? 0: jid,rhoacc);
       ulong b1, b2, p;
       GEN form2;
       if (!fpd)
@@ -761,7 +763,7 @@ CYCLE:
       {
         form1 = qfr5_factorback(B,ex);
         if (!first)
-          form1 = QFR5_comp(form1, qfr5_pf(B->QFR, B->FB[current], prec), B->QFR);
+          form1 = QFR5_comp(form1, qfr5_pf(B->QFR, B->FB[jid], prec), B->QFR);
       }
       form1 = qfr5_rho_pow(form1, rho, B->QFR);
       rho = 0;
@@ -807,7 +809,7 @@ CYCLE:
       {
         form1 = qfr5_factorback(B, ex);
         if (!first)
-          form1 = QFR5_comp(form1, qfr5_pf(B->QFR, B->FB[current], prec), B->QFR);
+          form1 = QFR5_comp(form1, qfr5_pf(B->QFR, B->FB[jid], prec), B->QFR);
       }
       form1 = qfr5_rho_pow(form1, rho, B->QFR);
       rho = 0;
@@ -826,12 +828,10 @@ CYCLE:
     }
     else
     {
-      col[current]--;
-      if (++current > B->KC) current = 1;
+      col[jid]--; ++current;
     }
   }
   if (DEBUGLEVEL) dbg_all(&T, "random", s, nbtest);
-  *pc = current;
   return s;
 }
 
@@ -932,14 +932,14 @@ Buchquad(GEN D, double cbach, double cbach2, long prec)
   pari_timer T;
   pari_sp av0 = avma, av, av2;
   const long RELSUP = 5;
-  long i, s, current, triv, sfb_trials, nrelsup, nreldep, need, nsubFB, minSFB;
+  long i, s, triv, sfb_trials, nrelsup, nreldep, need, nsubFB, minSFB;
   ulong low, high, LIMC0, LIMC, LIMC2, LIMCMAX, cp;
   GEN W, cyc, res, gen, dep, mat, C, extraC, B, R, invhr, h = NULL; /*-Wall*/
   double drc, lim, LOGD, LOGD2;
   GRHcheck_t GRHcheck;
   struct qfr_data QFR;
   struct buch_quad BQ;
-  int FIRST = 1;
+  int FIRST = 1, first;
 
   check_quaddisc(D, &s, /*junk*/&i, "Buchquad");
   R = NULL; /* -Wall */
@@ -1032,12 +1032,12 @@ START:
     nsubFB = lg(BQ.subFB) - 1;
   }
   while (!nsubFB);
+  first = 1;
   BQ.powsubFB = powsubFBquad(&BQ,CBUCH+1);
   if (DEBUGLEVEL) timer_printf(&T, "powsubFBquad");
   BQ.limhash = (LIMC & HIGHMASK)? (HIGHBIT>>1): LIMC*LIMC;
 
   need = BQ.KC + RELSUP - 2;
-  current = 0;
   W = NULL;
   sfb_trials = nreldep = nrelsup = 0;
   s = nsubFB + RELSUP;
@@ -1070,14 +1070,15 @@ START:
         gel(mat,i) = const_vecsmall(BQ.KC, 0);
         gel(extraC,i) = cgetr(BQ.PRECREG);
       }
-      triv += real_relations(&BQ, need - triv, &current, s,LIMC,mat + triv,extraC + triv);
+      triv += real_relations(&BQ, need - triv, first, s,LIMC,mat + triv,extraC + triv);
     } else {
       for (i = triv+1; i<=need; i++) {
         gel(mat,i) = const_vecsmall(BQ.KC, 0);
         gel(extraC,i) = gen_0;
       }
-      triv += imag_relations(&BQ, need - triv, &current, LIMC,mat + triv);
+      triv += imag_relations(&BQ, need - triv, first, LIMC,mat + triv);
     }
+    first = 0;
     setlg(mat, triv+1);
     setlg(extraC, triv+1);
 
