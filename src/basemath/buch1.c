@@ -599,7 +599,7 @@ imag_relations(struct buch_quad *B, long need, int first, ulong LIMC, GEN mat)
   for(;;)
   {
     long jid;
-    if (s >= need || nbtest / need > 500) break;
+    if (s >= need || nbtest / need > 1000) break;
     if (current > B->KC) { if (first) current = 1; else break; }
     jid = B->vperm[current];
     avma = av;
