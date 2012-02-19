@@ -10,6 +10,7 @@ Done for version 2.5.2 (released ??/??/2012):
     3- mathnf(..., 4) didn't remove 0 columns from HNF [#1271]             [F61]
 JD  4- possible SEGV in pari_init_opts [#1264]                             [F62]
 BA  5- ellorder(E,P*Mod(1,p)) did not work if E was defined over Z         [F63]
+    6- parimacro.tex: pdftex --output-format dvi  would produce a PDF      [F66]
 
 [last column crossreferences current development release 2.6.0]
 Done for version 2.5.1 (released 06/02/2012):
