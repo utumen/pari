@@ -830,6 +830,8 @@ FBgen(FB_t *F, GEN nf, long N, ulong C1, ulong C2, GRHcheck_t *S)
   F->perm = NULL; F->L_jid = NULL;
 }
 
+static THREAD ulong ngrhchk;
+
 static int
 GRHchk(GEN nf, GRHcheck_t *S, ulong LIMC)
 {
@@ -837,6 +839,7 @@ GRHchk(GEN nf, GRHcheck_t *S, ulong LIMC)
   GRHprime_t *pr = S->primes;
 
   cache_prime_dec(S, LIMC, nf);
+  ngrhchk++;
   for (pr = S->primes;; pr++)
   {
     ulong p = pr->p;
@@ -4062,6 +4065,7 @@ Buchall_param(GEN P, double cbach, double cbach2, long nbrelpid, long flun, long
   cache.base = NULL; F.subFB = NULL; F.LP = NULL;
   init_GRHcheck(&GRHcheck, N, R1, LOGD);
   high = low = LIMC0 = maxss((long)(cbach2*LOGD2), 1);
+  ngrhchk = 0;
   while (!GRHchk(nf, &GRHcheck, high))
   {
     low = high;
@@ -4086,7 +4090,7 @@ Buchall_param(GEN P, double cbach, double cbach2, long nbrelpid, long flun, long
   LIMC0 = (long)(cbach*LOGD2);
   LIMC = cbach ? LIMC0 : LIMC2;
   LIMC = maxss(LIMC, nthideal(&GRHcheck, nf, N));
-  if (DEBUGLEVEL) timer_printf(&T, "computing Bach constant");
+  if (DEBUGLEVEL) timer_printf(&T, "computing Bach constant (%ld checks)", ngrhchk);
   LIMres = primeneeded(N, R1, R2, LOGD);
   cache_prime_dec(&GRHcheck, LIMres, nf);
   /* invhr ~ 2^r1 (2pi)^r2 / sqrt(D) w * Res(zeta_K, s=1) = 1 / hR */
