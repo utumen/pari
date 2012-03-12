@@ -832,23 +832,20 @@ FBgen(FB_t *F, GEN nf, long N, ulong C1, ulong C2, GRHcheck_t *S)
 
 static THREAD ulong ngrhchk;
 
-static int
-GRHchk(GEN nf, GRHcheck_t *S, ulong LIMC)
+static double
+GRHdifference(GEN nf, GRHcheck_t *S, double logC)
 {
-  double logC = log((double)LIMC), SA = 0, SB = 0;
+  double SA = 0, SB = 0;
   GRHprime_t *pr = S->primes;
-
-  cache_prime_dec(S, LIMC, nf);
-  ngrhchk++;
   for (pr = S->primes;; pr++)
   {
-    ulong p = pr->p;
+    ulong p;
     GEN dec, fs, ns;
-    double logCslogp;
+    double logp = pr->logp, logCslogp;
     long j;
 
-    if (p > LIMC) break;
-    dec = pr->dec; fs = gel(dec, 1); ns = gel(dec,2);
+    if (logp > logC) break;
+    p = pr->p; dec = pr->dec; fs = gel(dec, 1); ns = gel(dec,2);
     logCslogp = logC/pr->logp;
     for (j = 1; j < lg(fs); j++)
     {
@@ -868,9 +865,17 @@ GRHchk(GEN nf, GRHcheck_t *S, ulong LIMC)
       SA += nb * A;
       SB += nb * B;
     }
-    if (p == LIMC) break;
+    if (logp == logC) break;
   }
-  return GRHok(S, logC, SA, SB);
+  return S->cD + (S->cN + 2*SB) / logC - 2*SA;
+}
+
+static int
+GRHchk(GEN nf, GRHcheck_t *S, long LIMC)
+{
+  cache_prime_dec(S, LIMC, nf);
+  ngrhchk++;
+  return GRHdifference(nf, S, log((double)LIMC)) < -1e-8;
 }
 
 /*  SMOOTH IDEALS */
