@@ -7,11 +7,13 @@ Done for version 2.5.2 (released ??/??/2012):
   Fixed
     1- [from 2.5.1] substvec slowdown                                      [F25]
     2- logfile: strip properly color escape sequences [#1225]              [C18]
-    3- mathnf(..., 4) didn't remove 0 columns from HNF [#1271]             [F61]
-JD  4- possible SEGV in pari_init_opts [#1264]                             [F62]
-BA  5- ellorder(E,P*Mod(1,p)) did not work if E was defined over Z         [F63]
-    6- parimacro.tex: pdftex --output-format dvi  would produce a PDF      [F66]
-BA  7- pari_close failed to free all allocated memory [#1297]              [F67]
+BA  3- ispower(x < 0,, &n): n could have the wrong sign [#1302]            [F45]
+    4- mathnf(..., 4) didn't remove 0 columns from HNF [#1271]             [F61]
+JD  5- possible SEGV in pari_init_opts [#1264]                             [F62]
+BA  6- ellorder(E,P*Mod(1,p)) did not work if E was defined over Z         [F63]
+    7- parimacro.tex: pdftex --output-format dvi  would produce a PDF      [F66]
+BA  8- pari_close failed to free all allocated memory [#1297]              [F67]
+    9- issquarefree(0) => error [#1304]                                    [F71]
 
 [last column crossreferences current development release 2.6.0]
 Done for version 2.5.1 (released 06/02/2012):
