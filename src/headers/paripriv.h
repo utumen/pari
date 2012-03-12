@@ -613,8 +613,9 @@ long   bnf_increase_LIMC(long LIMC, long LIMCMAX);
 
 /* buch2.c */
 
-typedef struct GRHprime_t { ulong p; double logp; GEN dec; } GRHprime_t;
-typedef struct GRHcheck_t { double cD, cN; GRHprime_t *primes; long clone, nprimes, maxprimes; ulong limp; forprime_t P; } GRHcheck_t;
+typedef struct GRHprime_t { ulong p;double logp;GEN glogp;GEN dec;} GRHprime_t;
+typedef struct GRHmem_t { pari_sp pool, AVMA; ulong left; } GRHmem_t;
+typedef struct GRHcheck_t { double cD, cN; GRHprime_t *primes; long nprimes, maxprimes; ulong limp; forprime_t P; GRHmem_t mem; } GRHcheck_t;
 void    free_GRHcheck(GRHcheck_t *S);
 void    init_GRHcheck(GRHcheck_t *S, long N, long R1, double LOGD);
 void    GRH_ensure(GRHcheck_t *S, long nb);

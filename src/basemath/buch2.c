@@ -25,6 +25,9 @@ static const double BNF_C1 = 0.0, BNF_C2 = 0.0;
 static const long RELSUP = 5;
 static const long FAIL_DIVISOR = 32;
 static const long MINFAIL = 10;
+/* GRH check */
+static const long NDIV0 = 2;
+static const long OPTIMPREC = BIGDEFAULTPREC+2*EXTRAPRECWORD;
 /* small_norm */
 static const long BNF_RELPID = 4;
 static const long BMULT = 8;
@@ -37,12 +40,19 @@ static const long PREVENT_LLL_IN_RND_REL = 1;
 /* random relations */
 static const long MINSFB = 3;
 static const long SFB_MAX = 3;
-static const long DEPSIZESFBMULT = 16;
+static const long DEPSIZESFBMULT = 32;
 static const long DEPSFBDIV = 10;
 /* add_rel_i */
 static const ulong mod_p = 27449UL;
 /* be_honest */
 static const long maxtry_HONEST = 50;
+
+#if 1
+#define dbg_printf err_printf
+#else
+static void
+dbg_printf(char *fmt, ...) { }
+#endif
 
 typedef struct FACT {
     long pr, ex;
@@ -52,6 +62,11 @@ typedef struct subFB_t {
   GEN subFB;
   struct subFB_t *old;
 } subFB_t;
+
+typedef struct GRHoptim_t {
+    GEN cD, cN;
+    GRHcheck_t *GRHcheck;
+} GRHoptim_t;
 
 /* a factor base contains only non-inert primes
  * KC = # of P in factor base (p <= n, NP <= n2)
@@ -431,13 +446,22 @@ pre_allocate(RELCACHE_t *cache, size_t n)
   if (len >= cache->len) reallocate(cache, len << 1);
 }
 
+static THREAD ulong memall, memreq;
+
+static void
+GRHmem_init(GRHmem_t *mem)
+{
+  mem->pool = 0;
+  mem->left = 0;
+  memall = memreq = 0;
+}
+
 void
 init_GRHcheck(GRHcheck_t *S, long N, long R1, double LOGD)
 {
   const double c1 = M_PI*M_PI/2;
   const double c2 = 3.663862376709;
   const double c3 = 3.801387092431; /* Euler + log(8*Pi)*/
-  S->clone = 0;
   S->cN = R1*c2 + N*c1;
   S->cD = LOGD - N*c3 - R1*M_PI/2;
   S->maxprimes = 16000; /* sufficient for LIMC=176081*/
@@ -445,18 +469,62 @@ init_GRHcheck(GRHcheck_t *S, long N, long R1, double LOGD)
   S->nprimes = 0;
   S->limp = 0;
   u_forprime_init(&S->P, 2, ULONG_MAX);
+  GRHmem_init(&S->mem);
+}
+
+GEN
+GRHmem_clone(GRHmem_t *mem, GEN x)
+{
+  long l = gsizeword(x);
+  memreq += l * sizeof(long);
+  if (mem->left < l)
+  {
+    ulong a = maxuu(16000000, (1+(ulong)l)*sizeof(long));
+    pari_sp pool = (pari_sp)pari_malloc(a);
+    *(pari_sp *)pool = mem->pool;
+    mem->pool = pool;
+    mem->AVMA = pool + a;
+    mem->left = a/sizeof(long) - 1;
+    memall += a;
+    dbg_printf("alloced: %lu, requested %lu\n", memall, memreq);
+  }
+  mem->left -= l;
+  return gcopy_avma(x, &mem->AVMA);
+}
+
+static void
+free_GRHmem(GRHmem_t *mem)
+{
+  pari_sp pool = mem->pool;
+  while (pool)
+  {
+    pari_sp next = *(pari_sp *)pool;
+    pari_free((void *)pool);
+    pool = next;
+  }
 }
 
 void
 free_GRHcheck(GRHcheck_t *S)
 {
-  if (S->clone)
-  {
-    long i = S->nprimes;
-    GRHprime_t *pr;
-    for (pr = S->primes, i = S->nprimes; i > 0; pr++, i--) gunclone(pr->dec);
-  }
+  free_GRHmem(&S->mem);
   pari_free(S->primes);
+}
+
+void
+init_GRHoptim(pari_timer *T, GRHcheck_t *S0, GRHoptim_t *S, long N, long R1, GEN D)
+{
+  GEN cp;
+  if (DEBUGLEVEL) timer_printf(T, "init init_GRHoptim");
+  cp = addrr(mpeuler(OPTIMPREC), logr_abs(shiftr(mppi(OPTIMPREC), 3)));
+  if (DEBUGLEVEL) timer_printf(T, "computing cp");
+  S->cN = addrr(mulsr(4*R1, mpcatalan(OPTIMPREC)),
+                mulsr(N, shiftr(sqrr(mppi(OPTIMPREC)), -1)));
+  if (DEBUGLEVEL) timer_printf(T, "computing cN");
+  S->cD = subrr(subrr(glog(D, OPTIMPREC), mulsr(N, cp)),
+          mulsr(R1, shiftr(mppi(OPTIMPREC), -1)));
+  if (DEBUGLEVEL) timer_printf(T, "computing cD");
+  S->GRHcheck = S0;
 }
 
 int
@@ -468,36 +536,307 @@ GRHok(GRHcheck_t *S, double L, double SA, double SB)
 /* Return factorization pattern of p: [f,n], where n[i] primes of
  * residue degree f[i] */
 static GEN
-get_fs(GEN nf, GEN P, GEN index, ulong p)
+get_dec(GEN nf, GEN P, GEN index, ulong p)
 {
   long j, k, f, n, l;
-  GEN fs, ns;
+  GEN Fs, Ns, dec;
+  unsigned char *fs, *ns;
 
   if (umodiu(index, p))
   { /* easy case: p does not divide index */
     GEN F = Flx_degfact(ZX_to_Flx(P,p), p);
-    fs = gel(F,1); l = lg(fs);
+    Fs = gel(F,1); l = lg(Fs);
   }
   else
   {
     GEN F = idealprimedec(nf, utoipos(p));
     l = lg(F);
-    fs = cgetg(l, t_VECSMALL);
-    for (j = 1; j < l; j++) fs[j] = pr_get_f(gel(F,j));
+    Fs = cgetg(l, t_VECSMALL);
+    for (j = 1; j < l; j++) Fs[j] = pr_get_f(gel(F,j));
   }
-  ns = cgetg(l, t_VECSMALL);
-  f = fs[1]; n = 1;
+  Ns = cgetg(l, t_VECSMALL);
+  f = Fs[1]; n = 1;
   for (j = 2, k = 1; j < l; j++)
-    if (fs[j] == f)
+    if (Fs[j] == f)
       n++;
     else
     {
-      ns[k] = n; fs[k] = f; k++;
-      f = fs[j]; n = 1;
+      Ns[k] = n; Fs[k] = f; k++;
+      f = Fs[j]; n = 1;
     }
-  ns[k] = n; fs[k] = f; k++;
-  setlg(fs, k);
-  setlg(ns, k); return mkvec2(fs,ns);
+  Ns[k] = n; Fs[k] = f; k++;
+  dec = cgetg(1+nchar2nlong(2*k), t_VECSMALL);
+  fs = (unsigned char *)&dec[1];
+  ns = fs + k;
+  *fs = k; *ns = k;
+  for (j = 1; j < k; j++) { fs[j] = Fs[j]; ns[j] = Ns[j]; }
+  return dec;
+}
+
+static THREAD long tsum, tint;
+static THREAD ulong ngrhoptimchk;
+#define DEC_ELTS(dec, fs, ns, k) do { fs = (unsigned char *)&(dec)[1]; k = fs[0]; ns = fs + k; } while (0)
+
+INLINE void
+GRHsum(double logC, GRHcheck_t *S, double *pcD, double *pcN)
+{
+  GRHprime_t *pr = S->primes;
+  double SA = 0, SB = 0;
+
+  for (; ; pr++)
+  {
+    unsigned char *fs, *ns;
+    double logp = pr->logp;
+    long j, lim;
+    ulong p;
+
+    if (logp > logC) break;
+    p = pr->p; DEC_ELTS(pr->dec, fs, ns, j);
+    lim = logC/logp;
+    while (--j)
+    {
+      long f = fs[j], M, nb;
+      double logNP, q, A, B;
+
+      if (f > lim) continue;
+      logNP = f * logp;
+      q = 1/sqrt((double)upowuu(p, f));
+      A = logNP * q; B = logNP * A; M = lim/f;
+      if (M > 1)
+      {
+        double inv1_q = 1 / (1-q), qM = pow(q, (double)M);
+        A *= (1 - qM) * inv1_q;
+        B *= (1 - qM*(M+1 - M*q)) * inv1_q * inv1_q;
+      }
+      nb = ns[j];
+      SA += nb * A;
+      SB += nb * B;
+    }
+    if (logp == logC) break;
+  }
+  *pcD = S->cD - 2*SA;
+  *pcN = 2*SB;
+}
+
+static void
+GRHoptimsum(double logC, GRHoptim_t *S, GEN *pcD, GEN *pcN)
+{
+  pari_sp av = avma;
+  GRHprime_t *pr = S->GRHcheck->primes;
+  GEN SA = NULL, SB = NULL;
+  for (; ; pr++)
+  {
+    unsigned char *fs, *ns;
+    GEN glogp;
+    double logp = pr->logp;
+    long j, lim;
+    ulong p;
+    if (logp > logC) break;
+    p = pr->p; DEC_ELTS(pr->dec, fs, ns, j);
+    glogp = pr->glogp;
+    lim = logC/logp;
+    while (--j)
+    {
+      long f = fs[j], M, nb;
+      GEN logNP, q, A, B;
+      if (f > lim) continue;
+      logNP = mulsr(f, glogp);
+      q = invr(gsqrt(powuu(p, f), OPTIMPREC));
+      A = mulrr(logNP, q); B = mulrr(logNP, A); M = lim/f;
+      if (M > 1)
+      {
+        GEN inv1_q = invr(subsr(1, q)), powqM = powru(q, M);
+        A = mulrr(A, mulrr(subsr(1, powqM), inv1_q));
+        B = mulrr(B, mulrr(subsr(1,
+                    mulrr(powqM, subsr(M+1, mulsr(M, q)))), sqrr(inv1_q)));
+      }
+      nb = ns[j];
+      SA = SA ? addrr(SA, mulur(nb, A)) : mulur(nb, A);
+      SB = SB ? addrr(SB, mulur(nb, B)) : mulur(nb, B);
+    }
+    if (logp == logC) break;
+    if (gc_needed(av,4) && SA) gerepileall(av, 2, &SA, &SB);
+  }
+  if (SA)
+  {
+    SA = subrr(S->cD, shiftr(SA, 1));
+    SB = shiftr(SB, 1);
+    gerepileall(av, 2, &SA, &SB);
+    *pcD = SA;
+    *pcN = SB;
+  }
+  else
+  {
+    avma = av;
+    *pcD = S->cD;
+    *pcN = gen_0;
+  }
+}
+
+static const double const PLc[] = {
+    -0.25000000000000000000000000000000000000,
+     0.0052083333333333333333333333333333333333,
+    -0.00021701388888888888888888888888888888889,
+     1.1819506448412698412698412698412698413e-5,
+    -7.4544701416446208112874779541446208113e-7,
+     5.1499738270707237721126610015498904388e-8,
+    -3.7845129059384740498331768173038014308e-9,
+     2.9078408497681036527168512948936229360e-10,
+    -2.3107913332108188165419693978262467387e-11,
+     1.8853796600170863190238257934010597487e-12,
+    -1.5712333676926152396135693661712802688e-13,
+     1.3324282929020628802875694731399602139e-14,
+    -1.1464888136872533366387429213118401501e-15,
+     9.9876114236969740207130337748924876685e-17,
+    -8.7935540008491405399463998678101482647e-18,
+     7.8139795445192476719695041224577589947e-19,
+    -6.9998920067419343404348278609586327366e-20,
+     6.3155896777588174704480851446302139880e-21,
+    -5.7345505487398010046433726577078287370e-22,
+     5.2367321644405045530229346945091003621e-23,
+    -4.8067559004509917735956192725179707658e-24,
+     4.4326591531385950906805981790284816547e-25,
+    -4.1050209602587109998930652888129883437e-26,
+     3.8163384570919259831928796573920621157e-27,
+    -3.5605750910026520695972062328995173254e-28,
+     3.3328285163504616156238315004854885824e-29,
+    -3.1290832186137493257319289613594577720e-30
+};
+static const double *PLcend = PLc + sizeof(PLc)/sizeof(*PLc);
+static const double const PLs[] = {
+     1.0000000000000000000000000000000000000,
+     0.0069444444444444444444444444444444444445,
+    -6.0763888888888888888888888888888888889e-5,
+     7.6274722852103804484756865709246661628e-7,
+    -1.1392511528145208700764256319811875367e-8,
+     1.8941801883523790089446655103220759786e-10,
+    -3.3856474152059853732794989069578677502e-12,
+     6.3718585334611121372585217382395512907e-14,
+    -1.2461679601063680401681452626067944962e-15,
+     2.5105253069657741008242272790668718976e-17,
+    -5.1782489293457693610024112579681328272e-19,
+     1.0887352176804301001843499686324052395e-20,
+    -2.3257438370517836805884814649527736901e-22,
+     5.0351950630868785336178481093732173069e-24
+};
+static const double *PLsend = PLs + sizeof(PLs)/sizeof(*PLs);
+
+GEN
+GRHoptimdifference(GRHoptim_t *S, long N, long R1, double logC, GEN glogC, long precise)
+{
+  pari_sp av = avma;
+  GEN cD, cN, cmhalf;
+  if (!logC) return real_0(OPTIMPREC);
+  if (precise)
+  {
+    GRHoptimsum(logC, S, &cD, &cN);
+    tsum += gettime();
+/*
+ * cosh integral:
+ * 4*Catalan-4*imag(dilog(I/C^(1/2)))
+ *
+ * sinh integral:
+ * Pi^2/2-4*dilog(C^(-1/2))+dilog(1/C)
+ */
+    cmhalf = shiftr(glogC, -1);
+    togglesign(cmhalf);
+    cmhalf = gexp(cmhalf, OPTIMPREC);
+    cN = addrr(cN, S->cN);
+    if (R1)
+      cN = subrr(cN, mulsr(4*R1, gimag(dilog(mkcomplex(gen_0, cmhalf), OPTIMPREC))));
+    cN = addrr(cN, mulsr(N, subrr(dilog(sqrr(cmhalf), OPTIMPREC),
+                                  shiftr(dilog(cmhalf, OPTIMPREC), 2))));
+    tint += gettime();
+  }
+  else
+  {
+    double f, fcD, fcN;
+    GRHsum(logC, S->GRHcheck, &fcD, &fcN);
+    cD = dbltor(fcD);
+    cN = dbltor(fcN);
+    tsum += gettime();
+/*
+ * As L=log(C) -> 0 we have:
+ * cosh integral:
+ * sum(n=1,oo,(PLc[n]+if(n==1,Pi/2))*L^n)
+ *
+ * sinh integral:
+ * sum(n=1,oo,(PLs[n]+if(n==1,log(4/L)))*L^n)
+ *
+ * with abovementioned normalizations, PLc and PLs are vectors of rationals.
+ *
+ * As C->oo, the combination of integrals is equal to
+ * R1*(4*Catalan+Pi^2/2)+R2*Pi^2/2
+ * -8*R1*sum(n=0,oo,1/((4n+1)^2*C^(2n)))/C^(1/2)
+ * -8*R2*sum(n=0,oo,1/((2n+1)^2*C^n))/C^(1/2)
+ */
+    if (logC < 1.6)
+    {
+      const double *cp;
+      double L2 = logC * logC, s, Ln;
+      s = 2*LOG2-log(logC)+*PLs; Ln = L2;
+      for (cp = PLs+1; cp < PLsend; cp++)
+      {
+        double t;
+        t = *cp * Ln;
+        if (fabs(t) < 1.1102230246251565404236316680908203125e-16) break;
+        s += t;
+        Ln *= L2;
+      }
+      f = N * s * logC;
+      if (R1)
+      {
+        s = *PLc; Ln = L2;
+        for (cp = PLc+1; cp < PLcend; cp++)
+        {
+          double t;
+          t = *cp * Ln;
+          if (fabs(t) < 2.77555756156289135105907917022705078125e-17) break;
+          s += t;
+          Ln *= L2;
+        }
+        f += R1 * (s * L2 + M_PI/2*logC);
+      }
+    }
+    else
+    {
+      double s, t, invC = exp(-logC), invsqrtC = sqrt(invC), invCn;
+      const double Pi2o8           = M_PI*M_PI/8;
+      const double halfCplusPi2o16 = 1.0748330721566944212;
+      long n;
+      if (N != R1)
+      {
+        s = -Pi2o8; invCn = invsqrtC;
+        for (n = 1; ; n += 2)
+        {
+          t = invCn/(n*n);
+          if (t < 1e-53) break;
+          s += t;
+          invCn *= invC;
+        }
+        f = -4 * (N - R1) * s;
+      }
+      else
+        f = 0;
+      if (R1)
+      {
+        invC *= invC; /* At this point invC = 1/(C^2) */
+        s = -halfCplusPi2o16; invCn = invsqrtC;
+        for (n = 1; ; n += 4)
+        {
+          t = invCn/(n*n);
+          if (t < 1e-53) break;
+          s += t;
+          invCn *= invC;
+        }
+        f -= 8 * R1 * s;
+      }
+    }
+    cN = addrr(cN, dbltor(f));
+    tint += gettime();
+  }
+  ngrhoptimchk++;
+  return gerepileuptoleaf(av, addrr(mulrr(cD,glogC),cN));
 }
 
 /* cache data for all rational primes up to the LIM */
@@ -510,7 +849,6 @@ cache_prime_dec(GRHcheck_t *S, ulong LIM, GEN nf)
   double nb;
 
   if (S->limp >= LIM) return;
-  S->clone = 1;
   nb = primepi_upper_bound((double)LIM); /* #{p <= LIM} <= nb */
   GRH_ensure(S, nb+1); /* room for one extra prime */
   P = nf_get_pol(nf);
@@ -519,8 +857,9 @@ cache_prime_dec(GRHcheck_t *S, ulong LIM, GEN nf)
   {
     ulong p = u_forprime_next(&(S->P));
     pr->p = p;
-    pr->logp = log((double)p);
-    pr->dec = gclone(get_fs(nf, P, index, p));
+    pr->glogp = GRHmem_clone(&S->mem, logr_abs(utor(p, OPTIMPREC)));
+    pr->logp = rtodbl(pr->glogp);
+    pr->dec = GRHmem_clone(&S->mem, get_dec(nf, P, index, p));
     S->nprimes++;
     pr++;
     avma = av;
@@ -624,12 +963,11 @@ primeneeded(long N, long R1, long R2, double LOGD)
 /*
   for (; i > 0; pr++, i--)
   {
-    GEN dec, a = NULL, b = NULL, fs, ns;
+    GEN a = NULL, b = NULL;
+    unsigned char *fs, *ns;
     long j, k, limp = (long)(llimc/pr->logp);
     ulong p = pr->p;
-    dec = pr->dec;
-    fs = gel(dec, 1); ns = gel(dec, 2);
-    k = lg(fs);
+    DEC_ELTS(pr->dec, fs, ns, k);
     for (j = 1; j < k; j++)
     {
       long f, nb;
@@ -673,15 +1011,14 @@ compute_invres(GRHcheck_t *S, long LIMC)
   c0 = (3 * logLIMC2 + 5 * logLIMC / 2 + 1) * denc;
   for (pr = S->primes, i = S->nprimes; i > 0; pr++, i--)
   {
-    GEN dec, fs, ns;
+    unsigned char *fs, *ns;
     long addpsi;
     double addpsi1, addpsi2;
     double logp = pr->logp, NPk;
     long j, k, limp = logLIMC/logp;
     ulong p = pr->p, p2 = p*p;
     if (limp < 1) break;
-    dec = pr->dec;
-    fs = gel(dec, 1); ns = gel(dec, 2);
+    DEC_ELTS(pr->dec, fs, ns, j);
     loginvres += 1./p;
     /*
      * note for optimization: limp == 1 nearly always and limp >= 3 for
@@ -695,7 +1032,6 @@ compute_invres(GRHcheck_t *S, long LIMC)
     addpsi = limp;
     addpsi1 = p *(pow((double)p , (double)limp)-1)/(p -1);
     addpsi2 = p2*(pow((double)p2, (double)limp)-1)/(p2-1);
-    j = lg(fs);
     while (--j > 0)
     {
       long f, nb, kmax;
@@ -731,15 +1067,14 @@ nthideal(GRHcheck_t *S, GEN nf, long n)
   for (i = 0; ; i++)
   {
     GRHprime_t *pr;
-    GEN fs;
+    unsigned char *fs, *ns;
+    long j;
     cache_prime_dec(S, p+1, nf);
     pr = S->primes + i;
-    fs = gel(pr->dec, 1);
-    p = pr->p;
+    p = pr->p; DEC_ELTS(pr->dec, fs, ns, j);
     if (fs[1] != N)
     {
-      GEN ns = gel(pr->dec, 2);
-      long k, l, j = lg(fs);
+      long k, l;
       while (--j > 0)
       {
         ulong NP = upowuu(p, fs[j]);
@@ -784,22 +1119,23 @@ FBgen(FB_t *F, GEN nf, long N, ulong C1, ulong C2, GRHcheck_t *S)
   for (;; pr++) /* p <= C2 */
   {
     ulong p = pr->p;
-    long k, l, m;
-    GEN LP, nb, f;
+    long k, l, m, lf;
+    unsigned char *fs, *ns;
+    GEN LP;
 
     if (!F->KC && p > C1) { F->KCZ = i; F->KC = ip; }
     if (p > C2) break;
 
     if (DEBUGLEVEL>1) { err_printf(" %ld",p); err_flush(); }
 
-    f = gel(pr->dec, 1); nb = gel(pr->dec, 2);
-    if (f[1] == N)
+    DEC_ELTS(pr->dec, fs, ns, lf);
+    if (fs[1] == N)
     {
       if (p == C2) break;
       continue; /* p inert */
     }/* compute l such that p^f <= C2  <=> f <= l */
     l = (long)(L/pr->logp);
-    for (k=0, m=1; m < lg(f) && f[m]<=l; m++) k += nb[m];
+    for (k=0, m=1; m < lf && fs[m]<=l; m++) k += ns[m];
     if (!k) /* p too inert to appear in FB */
     {
       if (p == C2) break;
@@ -807,7 +1143,7 @@ FBgen(FB_t *F, GEN nf, long N, ulong C1, ulong C2, GRHcheck_t *S)
     }
     prim[2] = p; LP = idealprimedec_limit_f(nf,prim, l);
     /* keep non-inert ideals with Norm <= C2 */
-    if (m == lg(f)) setisclone(LP); /* flag it: all prime divisors in FB */
+    if (m == lf) setisclone(LP); /* flag it: all prime divisors in FB */
     F->FB[++i]= p;
     F->LV[p]  = LP;
     F->iLP[p] = ip; ip += k;
@@ -832,42 +1168,43 @@ FBgen(FB_t *F, GEN nf, long N, ulong C1, ulong C2, GRHcheck_t *S)
 
 static THREAD ulong ngrhchk;
 
+static GEN
+listnorms(GEN nf, GRHprime_t *pr0, double C)
+{
+  GRHprime_t *pr;
+  long N;
+  double logp, logC = log(C);
+  GEN norms;
+  for (N = 2, pr = pr0; (logp = pr->logp) < logC; pr++)
+  {
+    unsigned char *fs = (unsigned char *)&pr->dec[1];
+    long j, lim = logC/logp;
+    for (j = fs[0]; --j; ) if (fs[j] <= lim) N++;
+  }
+  norms = cgetg(N+1, t_VECSMALL);
+  norms[1] = 1;
+  norms[N] = ceil(C);
+  for (N = 2, pr = pr0; (logp = pr->logp) < logC; pr++)
+  {
+    unsigned char *fs = (unsigned char *)&pr->dec[1];
+    long j, lim = logC/logp;
+    ulong p = pr->p;
+    for (j = fs[0]; --j; )
+    {
+      long f = fs[j];
+      if (f <= lim) uel(norms, N++) = upowuu(p,f);
+    }
+  }
+  vecsmall_sort(norms);
+  return norms;
+}
+
 static double
 GRHdifference(GEN nf, GRHcheck_t *S, double logC)
 {
-  double SA = 0, SB = 0;
-  GRHprime_t *pr = S->primes;
-  for (pr = S->primes;; pr++)
-  {
-    ulong p;
-    GEN dec, fs, ns;
-    double logp = pr->logp, logCslogp;
-    long j;
-
-    if (logp > logC) break;
-    p = pr->p; dec = pr->dec; fs = gel(dec, 1); ns = gel(dec,2);
-    logCslogp = logC/pr->logp;
-    for (j = 1; j < lg(fs); j++)
-    {
-      long f = fs[j], M, nb;
-      double logNP, q, A, B;
-      if (f > logCslogp) break;
-      logNP = f * pr->logp;
-      q = 1/sqrt((double)upowuu(p, f));
-      A = logNP * q; B = logNP * A; M = (long)(logCslogp/f);
-      if (M > 1)
-      {
-        double inv1_q = 1 / (1-q);
-        A *= (1 - pow(q, (double)M)) * inv1_q;
-        B *= (1 - pow(q, (double)M)*(M+1 - M*q)) * inv1_q * inv1_q;
-      }
-      nb = ns[j];
-      SA += nb * A;
-      SB += nb * B;
-    }
-    if (logp == logC) break;
-  }
-  return S->cD + (S->cN + 2*SB) / logC - 2*SA;
+  double cD, cN;
+  GRHsum(logC, S, &cD, &cN);
+  return cD + (S->cN + cN) / logC;
 }
 
 static int
@@ -876,6 +1213,365 @@ GRHchk(GEN nf, GRHcheck_t *S, long LIMC)
   cache_prime_dec(S, LIMC, nf);
   ngrhchk++;
   return GRHdifference(nf, S, log((double)LIMC)) < -1e-8;
+}
+
+/* Give an upper bound for GRHoptimze */
+static long
+GRHoptimizebound(GEN nf, GRHcheck_t *S, long N, long R1, double LOGD)
+{
+  double TLIMd;
+  long TLIM;
+  long low, high;
+  /* We have two competing "easy" bounds */
+  /* The first one is the "theoretical bound" which is usually worse than
+   * the other one, but is here as a safeguard.
+   */
+  TLIMd = LOGD + log(LOGD) - 2.41509273131*N + 1 + (N+1)*log(7*LOGD)/LOGD;
+  TLIMd = 4*TLIMd*TLIMd;
+  if (N == 2) TLIMd = mindd(TLIMd, 4.01*LOGD*LOGD);
+  TLIM = (long)ceil(TLIMd);
+  low = high = 1;
+  /* The second is T(K) */
+  while (!GRHchk(nf, S, high) && high < TLIM)
+  {
+    low = high;
+    high *= 2;
+    cache_prime_dec(S, high, nf);
+  }
+  if (high > TLIM)
+  {
+    if (!GRHchk(nf, S, TLIM))
+      return TLIM;
+    else
+      high = TLIM;
+  }
+  while (high - low > 1)
+  {
+    long test = (high + low)/2;
+    if (!GRHchk(nf, S, test))
+      low = test;
+    else
+      high = test;
+  }
+  return high;
+}
+
+/* Give an upper bound for GRHoptimze with a fixed, odd, number of steps */
+static long
+GRHoptimizeboundodd(GEN nf, GRHcheck_t *S, long N, long R1, double LOGD)
+{
+  long low, high;
+  (void)N;
+  (void)R1;
+  (void)LOGD;
+  /* We only have one "easy" bound: T(K) */
+  low = high = 1;
+  while (!GRHchk(nf, S, high))
+  {
+    low = high;
+    high *= 2;
+    cache_prime_dec(S, high, nf);
+  }
+  while (high - low > 1)
+  {
+    long test = (high + low)/2;
+    if (!GRHchk(nf, S, test))
+      low = test;
+    else
+      high = test;
+  }
+  return high;
+}
+
+/* Give an upper bound for GRHoptimze with a fixed, even, number of steps */
+static long
+GRHoptimizeboundeven(GEN nf, GRHoptim_t *S, long N, long R1, double LOGD)
+{
+  long low, high;
+  GEN a, b, d;
+  (void)LOGD;
+  /* We have two "easy" bounds: T(K) and the bound deriving from the
+   * 2 steps case. The second is obviously better than the first. */
+  a = GRHoptimdifference(S, N, R1, 0., real_0(DEFAULTPREC), 1);
+  if (signe(a) < 0) return 1;
+  low = high = 1;
+  do
+  {
+    double logC;
+    high *= 2;
+    cache_prime_dec(S->GRHcheck, high, nf);
+    logC = log((double)high)/2;
+    a =       GRHoptimdifference(S, N, R1,   logC  , dbltor(  logC  ), 1);
+    b = subrr(GRHoptimdifference(S, N, R1, 3*logC/2, dbltor(3*logC/2), 1),
+              GRHoptimdifference(S, N, R1,   logC/2, dbltor(  logC/2), 1));
+    d =       GRHoptimdifference(S, N, R1, 2*logC  , dbltor(2*logC  ), 1);
+    if (signe(subrr(mulrr(a,d), sqrr(b))) < 0) break;
+    low = high;
+  } while(1);
+  while (high - low > 1)
+  {
+    long test = (high + low)/2;
+    double logC = log((double)test)/2;
+    a =       GRHoptimdifference(S, N, R1,   logC  , dbltor(  logC  ), 1);
+    b = subrr(GRHoptimdifference(S, N, R1, 3*logC/2, dbltor(3*logC/2), 1),
+              GRHoptimdifference(S, N, R1,   logC/2, dbltor(  logC/2), 1));
+    d =       GRHoptimdifference(S, N, R1, 2*logC  , dbltor(2*logC  ), 1);
+    if (signe(subrr(mulrr(a,d), sqrr(b))) < 0)
+      high = test;
+    else
+      low = test;
+  }
+  return high;
+}
+
+static long
+GRHoptimize(GEN nf, GRHoptim_t *S, long NDIVtest)
+{
+  pari_sp av = avma, av2, lim;
+  long N=nf_get_degree(nf), R1=nf_get_r1(nf), i, j, k, NDIV=0, NDIVi, NDIVcol;
+  long Ncol = 0, precise = 0, check = 0;
+  long tdet, tprime, tgc;
+  double delta, *lognorms=NULL;
+  double LOGD, LIMD;
+  long bound = 0;
+  long ilow=0, ihigh=0, itest=0, ieps=1, ohigh=0;
+  GEN mults = NULL;
+  long imult = 0;
+  GEN gdelta, tab, mat, matLDLT, col, elt, clonecol = NULL;
+  GEN norms = NULL;
+  if (N == 1) return 1;
+  tsum = tint = tdet = tprime = tgc = 0; gettime();
+  gdelta = dbltor(1.);
+  LOGD = rtodbl(glog(mpabs(nf_get_disc(nf)),LOWDEFAULTPREC));
+  if (LOGD > 1000)
+    LIMD = 2*log(LOGD)-0.000001;
+  else
+    LIMD = 0;
+  if (NDIVtest < 0)
+    pari_err_DOMAIN("GRHoptimize", "steps", "<", gen_0, stoi(NDIVtest));
+  else if (!NDIVtest)
+  {
+    NDIVi = NDIV0;
+    bound = GRHoptimizebound(nf, S->GRHcheck, N, R1, LOGD);
+    if (log((double)bound) < LIMD) { avma = av; return bound; }
+  }
+  else if (NDIVtest <= 2)
+  {
+    bound = NDIVtest == 1 ? GRHoptimizeboundodd(nf, S->GRHcheck, N, R1, LOGD)
+                          : GRHoptimizeboundeven(nf, S, N, R1, LOGD);
+    norms = listnorms(nf, S->GRHcheck->primes, bound);
+    bound = uel(norms, lg(norms)-2);
+    avma = av;
+    return bound;
+  }
+  else
+  {
+    GEN fac = factoru(NDIVtest), pr = gel(fac, 1), ex = gel(fac, 2);
+    long i, j, even = !(NDIVtest % 2);
+    if (even) uel(ex, 1)--;
+    for (i = j = 1; i < lg(ex); i++) j += uel(ex, i);
+    mults = cgetg(j, t_VECSMALL);
+    imult = j-1;
+    for(i = 1; i < lg(ex); i++)
+    {
+      long k, p = uel(pr, i);
+      for (k = uel(ex, i); k; k--) uel(mults, --j) = p;
+    }
+    if (even)
+    {
+      bound = GRHoptimizeboundeven(nf, S, N, R1, LOGD);
+      NDIVi = 2*uel(mults, imult);
+    }
+    else
+    {
+      bound = GRHoptimizeboundodd(nf, S->GRHcheck, N, R1, LOGD);
+      NDIVi = uel(mults, imult);
+    }
+  }
+  cache_prime_dec(S->GRHcheck, bound, nf);
+  tprime += gettime();
+  norms = listnorms(nf, S->GRHcheck->primes, bound);
+  ihigh = lg(norms)-1;
+  lognorms = (double *)stack_malloc((ihigh+1)*sizeof(*lognorms));
+  lognorms[ihigh] = log(norms[ihigh]);
+  for (i = ihigh; --i > 0; ) lognorms[i] = 0;
+  av2 = avma;
+  lim = stack_lim(av2,2);
+  for (NDIV = NDIVi; ; avma = av2)
+  {
+    if (DEBUGLEVEL && !check)
+      err_printf("Test NDIV=%ld, LIMC=%ld\n", NDIV, norms[ihigh]);
+    for (;;)
+    {
+      if (check)
+      {
+        itest++; /* We will presumably not need to do a lot of them */
+        if (itest >= lg(norms))
+        {
+          long res = norms[lg(norms)-1];
+          avma = av;
+          return res;
+        }
+      }
+      else
+      {
+        if (!clonecol)
+          itest = ihigh;
+        else
+        {
+          if (ilow)
+            itest = (ihigh+ilow)/2;
+          else
+          {
+            itest = ihigh > ieps ? ihigh - ieps : 1;
+            ieps *= 2;
+          }
+          /* Approximate the log of the next norm *from below* */
+          if (!lognorms[itest]) lognorms[itest] = log(norms[itest+1])*(1.-1e-9);
+        }
+      }
+      delta = lognorms[itest]/2/NDIV;
+      affrr(dbltor(delta), gdelta);
+      if (check)
+        dbg_printf("NDIV = %ld, target LIMC = %ld (check)\n", NDIV, norms[itest]);
+      else
+        dbg_printf("NDIV = %ld%s, %ld >= LIMC > %ld, target LIMC = %ld\n", NDIV, precise ? " (precise)" : "", norms[ihigh], ilow ? norms[ilow] : 1, norms[itest]);
+      tab = const_vec(2*NDIV, gen_0);
+      mat = matid(NDIV);
+      matLDLT = matid(NDIV);
+      if (check && clonecol)
+      { /* Check if we are lucky and the vector computed with imprecise matrix
+         * is in the negative cone of the precise one. This can happen because
+         * the imprecise computations are rather precise. */
+        Ncol = lg(clonecol)-1;
+        for (i = 1; i <= Ncol; i++)
+        {
+          double logCm1 = (2*i - 1) * delta, logC = logCm1 + delta;
+          gel(tab, 2*i-1) = GRHoptimdifference(S, N, R1, logCm1, mulsr(2*i-1,gdelta), precise);
+          gel(tab, 2*i  ) = GRHoptimdifference(S, N, R1, logC  , mulsr(2*i  ,gdelta), precise);
+          for (j = 1; j < i; j++)
+            gmael(mat,i,j) = gmael(mat,j,i) = subrr(gel(tab,i+j), gel(tab,i-j));
+          setlg(gel(mat, i), Ncol+1);
+          gmael(mat,i,i) = gel(tab,2*i);
+        }
+        setlg(mat, Ncol+1);
+        if (signe(qfeval(mat, clonecol)) < 0)
+        { /* We should always get here */
+          char resname[1024];
+          int fd;
+          int  mt_is_parallel(void);
+          if (mt_is_parallel()) {
+            sprintf(resname,"resXXXXXX"); fd = mkstemp(resname);
+          }
+          else {
+            sprintf(resname, "res"); fd = -1;
+          }
+          unlink(resname); writebin(resname, mkvec3(utoi(NDIV), dbltor(delta), clonecol));
+          if (fd >= 0) close(fd);
+          ihigh = itest;
+          gunclone(clonecol); clonecol = NULL;
+          tdet += gettime();
+          break;
+        }
+        gunclone(clonecol); clonecol = NULL;
+        for (j = 1; j <= Ncol; j++) setlg(gel(mat, j), NDIV+1);
+        setlg(mat, NDIV+1);
+      }
+      else
+        Ncol = 0;
+      for (i = 1; i <= NDIV; i++)
+      {
+        double logCm1 = (2*i - 1) * delta, logC = logCm1 + delta;
+        if (i > Ncol)
+        {
+          gel(tab, 2*i-1) = GRHoptimdifference(S, N, R1, logCm1, mulsr(2*i-1,gdelta), precise);
+          gel(tab, 2*i  ) = GRHoptimdifference(S, N, R1, logC  , mulsr(2*i  ,gdelta), precise);
+          for (j = 1; j < i; j++)
+            gmael(mat,i,j) = gmael(mat,j,i) = subrr(gel(tab,i+j), gel(tab,i-j));
+          gmael(mat,i,i) = gel(tab,2*i);
+        }
+        for (j = 1; j < i; j++)
+        {
+          elt = gcoeff(mat,i,j);
+          for (k = 1; k<j; k++)
+            elt = subrr(elt, mulrr(gcoeff(matLDLT,i,k),gcoeff(matLDLT,k,j)));
+          gcoeff(matLDLT,j,i) = elt;
+          gcoeff(matLDLT,i,j) = mulrr(elt,gcoeff(matLDLT,j,j));
+        }
+        elt = gcoeff(mat,i,i);
+        for (k = 1; k<i; k++)
+          elt = subrr(elt, mulrr(gcoeff(matLDLT,i,k),gcoeff(matLDLT,k,i)));
+        if (DEBUGLEVEL>1) dbg_printf("i=%ld elt=%Ps\n", i, elt);
+        if (signe(elt) <= 0)
+        {
+          col = cgetg(i+1, t_COL);
+          for (j = 1; j<i; j++) gel(col, j) = gcoeff(matLDLT,i,j);
+          gel(col, i) = gen_m1;
+          j = i;
+          while (--j)
+          {
+            GEN piv = gel(col, j);
+            for (k = 1; k<j; k++)
+              gel(col, k) = subrr(gel(col, k), mulrr(piv, gcoeff(matLDLT,j,k)));
+          }
+          if (DEBUGLEVEL) dbg_printf("#mat = %ld, tprime = %ld, tsum = %ld, tint = %ld, tdet = %ld\n", i, tprime, tsum, tint, tdet+gettime());
+          for (j = 1; j <= i; j++) setlg(gel(mat, j), i+1);
+          setlg(mat, i+1);
+          if (gsigne(qfeval(mat, col)) < 0)
+          {
+            ihigh = itest;
+            if (!check)
+            {
+              if (clonecol) gunclone(clonecol);
+              clonecol = gclone(col);
+              NDIVcol = NDIV;
+            }
+          }
+          else
+          {
+            /* the test below is positive if we have found the right NDIV */
+            if (clonecol) ilow = itest;
+            for (j = 1; j <= i; j++) setlg(gel(mat, j), NDIV+1);
+            setlg(mat, NDIV+1);
+          }
+          break;
+        }
+        gcoeff(matLDLT,i,i) = invr(elt);
+        tdet += gettime();
+        if (low_stack(lim, stack_lim(av2,3)))
+        {
+          if (DEBUGMEM>1) pari_warn(warnmem,"GRHoptimize: i = %ld",i);
+          gerepileall(av2, 3, &tab,&mat,&matLDLT);
+          tgc += gettime();
+        }
+      }
+      if (i > NDIV)
+      {
+        if (!clonecol) break;   /* we are still looking for the right NDIV */
+        ilow = itest;
+        if (DEBUGLEVEL) dbg_printf("#mat = %ld, tprime = %ld, tsum = %ld, tint = %ld, tdet = %ld, tgc = %ld\n", i, tprime, tsum, tint, tdet+gettime(), tgc);
+      }
+      tdet += gettime();
+      if (check) break;
+      if (ihigh == ilow + 1) break;
+    }
+    if (check && ihigh) break;
+    if (NDIV == NDIVtest || (!NDIVtest && (ihigh == ohigh || ihigh == 1 || lognorms[ihigh] < LIMD) && !check && clonecol))
+    {
+      precise = 1;
+      check = 1;
+      NDIV = NDIVcol;
+      itest = ihigh-1;
+      ihigh = ilow = 0;
+    }
+    if (clonecol) ohigh = ihigh;
+    ilow = 0;
+    ieps = 1;
+    if (!check) NDIV *= NDIVtest ? uel(mults, --imult) : 2;
+  }
+  avma = av;
+  if (DEBUGLEVEL) dbg_printf("final tprime = %ld, tsum = %ld, tint = %ld, tdet = %ld, tgc = %ld\n", tprime, tsum, tint, tdet, tgc);
+  return norms[ihigh];
 }
 
 /*  SMOOTH IDEALS */
@@ -3994,6 +4690,7 @@ Buchall_param(GEN P, double cbach, double cbach2, long nbrelpid, long flun, long
   RELCACHE_t cache;
   FB_t F;
   GRHcheck_t GRHcheck;
+  GRHoptim_t GRHoptim;
   FACT *fact;
 
   if (DEBUGLEVEL) timer_start(&T);
@@ -4089,13 +4786,17 @@ Buchall_param(GEN P, double cbach, double cbach2, long nbrelpid, long flun, long
   else
     LIMC2 = high;
   if (LIMC2 > LIMCMAX) LIMC2 = LIMCMAX;
-  if (DEBUGLEVEL) err_printf("LIMC2 = %ld\n", LIMC2);
+  if (DEBUGLEVEL) timer_printf(&T, " computing Bach constant (LIMC = %ld)", LIMC2);
+  ngrhoptimchk = 0;
+  init_GRHoptim(&T, &GRHcheck, &GRHoptim, N, R1, D);
+  LIMC2 = GRHoptimize(nf, &GRHoptim, 0);
+  if (DEBUGLEVEL) timer_printf(&T, "optimizing Bach constant (LIMC = %ld)", LIMC2);
   if (LIMC2 < nthideal(&GRHcheck, nf, 1)) class1 = 1;
   if (DEBUGLEVEL && class1) err_printf("Class 1\n", LIMC2);
   LIMC0 = (long)(cbach*LOGD2);
   LIMC = cbach ? LIMC0 : LIMC2;
   LIMC = maxss(LIMC, nthideal(&GRHcheck, nf, N));
-  if (DEBUGLEVEL) timer_printf(&T, "computing Bach constant (%ld checks)", ngrhchk);
+  if (DEBUGLEVEL) timer_printf(&T, "computing Bach constant (%ld checks, %ld optim chekcs)", ngrhchk, ngrhoptimchk);
   LIMres = primeneeded(N, R1, R2, LOGD);
   cache_prime_dec(&GRHcheck, LIMres, nf);
   /* invhr ~ 2^r1 (2pi)^r2 / sqrt(D) w * Res(zeta_K, s=1) = 1 / hR */
