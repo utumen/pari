@@ -56,6 +56,7 @@ DS 32- elldivpol returned wrong result for degree n >=8.                   [F51]
 BA 35- stack_base() was not C89 standard compliant.                        [F56]
 BA 36- my(f(x)=x+1);f --> SEGV [#1273]                                     [F57]
    37- ellheight([0, 0, 1, -1, 0], [0., 0.]) -> BUG                        [F58]
+   38- issquarefree(0) => error [#1304]                                    [F71]
 
   Changed
 BA  1- [darwin] do not use dylib_ prefix to ld options [#1210]             [C12]
