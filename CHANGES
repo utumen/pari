@@ -14,6 +14,7 @@ BA  6- ellorder(E,P*Mod(1,p)) did not work if E was defined over Z         [F63]
     7- parimacro.tex: pdftex --output-format dvi  would produce a PDF      [F66]
 BA  8- pari_close failed to free all allocated memory [#1297]              [F67]
     9- issquarefree(0) => error [#1304]                                    [F71]
+   10- sqrt(0.E-97-1.12-97*I) -> div by 0 [#1309]                          [F76]
 
 [last column crossreferences current development release 2.6.0]
 Done for version 2.5.1 (released 06/02/2012):
