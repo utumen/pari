@@ -1394,12 +1394,12 @@ vecsort0(GEN x, GEN k, long flag)
   int (*CMP)(void*,GEN,GEN);
   int (*cmp)(GEN,GEN) = (flag & cmp_LEX)? &lexcmp: &gcmp;
   void *E;
+  struct veccmp_s v;
 
   if (flag < 0 || flag > (cmp_REV|cmp_LEX|cmp_IND|cmp_UNIQ))
     pari_err(flagerr,"vecsort");
   if (k) {
     long i, j, l, lk, tx, lx;
-    struct veccmp_s v;
     GEN y;
 
     /* cf init_sort */
