@@ -3951,10 +3951,10 @@ GEN
 ellorder(GEN e, GEN z, GEN o)
 {
   pari_sp av = avma;
-  GEN j;
+  GEN disc;
   long tj, tz1, tz2;
   checksmallell(e); checkellpt(z);
-  j = ell_get_j(e); tj = typ(j);
+  disc = ell_get_disc(e); tj = typ(disc);
   if (ell_is_inf(z)) return gen_1;
   tz1 = typ(gel(z,1)); tz2 = typ(gel(z,2));
   if (is_rational_t(tj) && is_rational_t(tz1) && is_rational_t(tz2))
@@ -3962,7 +3962,7 @@ ellorder(GEN e, GEN z, GEN o)
   if (!o)
   {
     GEN p=NULL;
-    if (Rg_is_Fp(j, &p) && RgV_is_FpV(z, &p) && p)
+    if (Rg_is_Fp(disc, &p) && RgV_is_FpV(z, &p) && p)
       o = subii(addis(p,1), ellap(e,p));
     else
       pari_err(talker,"curve order required");
