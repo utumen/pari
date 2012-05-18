@@ -35,7 +35,7 @@ const double LOG2_10 = 3.321928094887362;  /* log_2(10) */
 
 GEN     gnil, gen_0, gen_1, gen_m1, gen_2, gen_m2, ghalf;
 
-static const long readonly_constants[] = {
+static const ulong readonly_constants[] = {
   evaltyp(t_INT) | _evallg(2),  /* gen_0 */
   evallgefint(2),
   evaltyp(t_INT) | _evallg(2),  /* gnil */
@@ -53,10 +53,10 @@ static const long readonly_constants[] = {
   evalsigne(-1) | evallgefint(3),
   2,
 };
-static const long readonly_ghalf[] = {
+static const ulong readonly_ghalf[] = {
   evaltyp(t_FRAC) | _evallg(3), /* ghalf */
-  (long)(readonly_constants+4),
-  (long)(readonly_constants+7)
+  (ulong)(readonly_constants+4),
+  (ulong)(readonly_constants+7)
 };
 THREAD GEN    bernzone;
 GEN     primetab; /* private primetable */
