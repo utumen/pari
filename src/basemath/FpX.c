@@ -236,6 +236,17 @@ GEN
 FpX_sqr(GEN x,GEN p) { return FpX_red(ZX_sqr(x), p); }
 
 GEN
+FpX_mulu(GEN y, ulong x,GEN p)
+{
+  GEN z;
+  long i, l;
+  if (!x) return zeropol(varn(y));
+  z = cgetg_copy(y, &l); z[1] = y[1];
+  for(i=2; i<l; i++) gel(z,i) = Fp_mulu(gel(y,i), x, p);
+  return z;
+}
+
+GEN
 FpX_Fp_mul(GEN y,GEN x,GEN p)
 {
   GEN z;
@@ -806,7 +817,7 @@ FpV_roots_to_pol(GEN V, GEN p, long v)
   return gerepileupto(ltop,FpXV_prod(g,p));
 }
 
-/* invert all elements of x mod p using Montgomery's trick. Not stack-clean. */
+/* invert all elements of x mod p using Barrett's trick. Not stack-clean. */
 GEN
 FpV_inv(GEN x, GEN p)
 {
@@ -844,12 +855,12 @@ FqV_inv(GEN x, GEN T, GEN p)
 
 /***********************************************************************/
 /**                                                                   **/
-/**                  Montgomery reduction                            **/
+/**                  Barrett reduction                            **/
 /**                                                                   **/
 /***********************************************************************/
 
 static GEN
-FpX_invMontgomery_basecase(GEN T, GEN p)
+FpX_invBarrett_basecase(GEN T, GEN p)
 {
   long i, l=lg(T)-1, lr = l-1, k;
   GEN r=cgetg(lr, t_POL); r[1]=T[1];
@@ -888,7 +899,7 @@ FpX_mulspec(GEN a, GEN b, GEN p, long na, long nb)
 }
 
 static GEN
-FpX_invMontgomery_Newton(GEN T, GEN p)
+FpX_invBarrett_Newton(GEN T, GEN p)
 {
   pari_sp av = avma;
   long nold, lx, lz, lq, l = degpol(T), i, lQ;
@@ -942,33 +953,33 @@ FpX_invMontgomery_Newton(GEN T, GEN p)
 
 /* 1/polrecip(T)+O(x^(deg(T)-1)) */
 GEN
-FpX_invMontgomery(GEN T, GEN p)
+FpX_invBarrett(GEN T, GEN p)
 {
   pari_sp ltop = avma;
   long l = lg(T);
   GEN r;
   if (l<5) return pol_0(T[1]);
-  if (l<=FpX_INVMONTGOMERY_LIMIT)
+  if (l<=FpX_INVBARRETT_LIMIT)
   {
     GEN c = gel(T,l-1), ci=gen_1;
     if (!equali1(c))
     {
       ci = Fp_inv(c, p);
       T = FpX_Fp_mul(T, ci, p);
-      r = FpX_invMontgomery_basecase(T, p);
+      r = FpX_invBarrett_basecase(T, p);
       r = FpX_Fp_mul(r, ci, p);
     } else
-      r = FpX_invMontgomery_basecase(T, p);
+      r = FpX_invBarrett_basecase(T, p);
   }
   else
-    r = FpX_invMontgomery_Newton(T, p);
+    r = FpX_invBarrett_Newton(T, p);
   return gerepileupto(ltop, r);
 }
 
 /* Compute x mod T where degpol(x)<=2*(degpol(T)-1) i.e. lgpol(x)<2*lgpol(T)-2
- * and mg is the Montgomery inverse of T. */
+ * and mg is the Barrett inverse of T. */
 static GEN
-FpX_rem_Montgomery_noGC(GEN x, GEN mg, GEN T, GEN p)
+FpX_rem_Barrett_noGC(GEN x, GEN mg, GEN T, GEN p)
 {
   GEN z;
   long l  = lgpol(x);
@@ -987,10 +998,10 @@ FpX_rem_Montgomery_noGC(GEN x, GEN mg, GEN T, GEN p)
   z[1] = x[1]; return z;
 }
 GEN
-FpX_rem_Montgomery(GEN x, GEN mg, GEN T, GEN p)
+FpX_rem_Barrett(GEN x, GEN mg, GEN T, GEN p)
 {
   pari_sp av = avma;
-  return gerepileupto(av, FpX_rem_Montgomery_noGC(x,mg,T,p));
+  return gerepileupto(av, FpX_rem_Barrett_noGC(x,mg,T,p));
 }
 
 GEN
@@ -998,13 +1009,13 @@ FpX_rem(GEN x, GEN y, GEN p)
 {
   long dy = degpol(y), dx = degpol(x), d = dx-dy;
   if (d < 0) return FpX_red(x,p);
-  if (d+3 < FpX_REM_MONTGOMERY_LIMIT || d>dy-2)
+  if (d+3 < FpX_REM_BARRETT_LIMIT || d>dy-2)
     return FpX_divrem(x,y,p,ONLY_REM);
   else
   {
     pari_sp av=avma;
-    GEN mg = FpX_invMontgomery(y, p);
-    return gerepileupto(av, FpX_rem_Montgomery_noGC(x, mg, y, p));
+    GEN mg = FpX_invBarrett(y, p);
+    return gerepileupto(av, FpX_rem_Barrett_noGC(x, mg, y, p));
   }
 }
 
@@ -1071,7 +1082,7 @@ FpXQ_mul_mg(GEN x,GEN y,GEN mg,GEN T,GEN p)
   pari_sp av = avma;
   GEN z = FpX_mul(x,y,p);
   if (lg(T) > lg(z)) return z;
-  return gerepileupto(av, FpX_rem_Montgomery_noGC(z, mg, T, p));
+  return gerepileupto(av, FpX_rem_Barrett_noGC(z, mg, T, p));
 }
 
 /* Square of y in Z/pZ[X]/(T), as t_VECSMALL. */
@@ -1081,7 +1092,7 @@ FpXQ_sqr_mg(GEN y,GEN mg,GEN T,GEN p)
   pari_sp av = avma;
   GEN z = FpX_sqr(y,p);
   if (lg(T) > lg(z)) return z;
-  return gerepileupto(av, FpX_rem_Montgomery_noGC(z, mg, T, p));
+  return gerepileupto(av, FpX_rem_Barrett_noGC(z, mg, T, p));
 }
 
 typedef struct {
@@ -1089,13 +1100,13 @@ typedef struct {
 } FpX_muldata;
 
 static GEN
-_sqr_montgomery(void *data, GEN x)
+_sqr_Barrett(void *data, GEN x)
 {
   FpX_muldata *D = (FpX_muldata*)data;
   return FpXQ_sqr_mg(x,D->mg, D->T, D->p);
 }
 static GEN
-_mul_montgomery(void *data, GEN x, GEN y)
+_mul_Barrett(void *data, GEN x, GEN y)
 {
   FpX_muldata *D = (FpX_muldata*)data;
   return FpXQ_mul_mg(x,y,D->mg, D->T, D->p);
@@ -1113,6 +1124,13 @@ _FpXQ_mul(void *data, GEN x, GEN y)
   FpX_muldata *D = (FpX_muldata*)data;
   return FpXQ_mul(x,y, D->T, D->p);
 }
+static GEN
+_FpXQ_one(void *data)
+{
+  FpX_muldata *D = (FpX_muldata*)data;
+  return pol_1(varn(D->T));
+}
+
 
 /* x,pol in Z[X], p in Z, n in Z, compute lift(x^n mod (p, pol)) */
 GEN
@@ -1139,15 +1157,15 @@ FpXQ_pow(GEN x, GEN n, GEN T, GEN p)
     D.T = T;
     D.p = p;
     if (s < 0) x = FpXQ_inv(x,T,p);
-    if (lT+2>FpX_POW_MONTGOMERY_LIMIT)
+    if (lT+2>FpX_POW_BARRETT_LIMIT)
     {
-      D.mg  = FpX_invMontgomery(T,p);
+      D.mg  = FpX_invBarrett(T,p);
       if (lx>=lT)
       {
-        if (lx<2*lT-2) x = FpX_rem_Montgomery(x,D.mg,T,p);
+        if (lx<2*lT-2) x = FpX_rem_Barrett(x,D.mg,T,p);
         else x = FpX_rem(x,T,p);
       }
-      y = gen_pow(x, n, (void*)&D, &_sqr_montgomery, &_mul_montgomery);
+      y = gen_pow(x, n, (void*)&D, &_sqr_Barrett, &_mul_Barrett);
     }
     else
     {
@@ -1162,38 +1180,19 @@ FpXQ_pow(GEN x, GEN n, GEN T, GEN p)
 GEN
 FpXQ_powers(GEN x, long l, GEN T, GEN p)
 {
-  GEN V=cgetg(l+2,t_VEC);
-  long i;
-  gel(V,1) = pol_1(varn(T)); if (l==0) return V;
-  gel(V,2) = ZX_copy(x);       if (l==1) return V;
-  if (lgefint(p) == 3) {
+  FpX_muldata D;
+  int use_sqr = (degpol(x)<<1)>=degpol(T);
+  if (l>2 && lgefint(p) == 3) {
     long pp = p[2];
     return FlxC_to_ZXC(Flxq_powers(ZX_to_Flx(x, pp), l, ZX_to_Flx(T,pp), pp));
   }
-  if (lg(T)>FpX_POW_MONTGOMERY_LIMIT)
+  D.T = T; D.p = p;
+  if (l>2 && lg(T)>FpX_POW_BARRETT_LIMIT)
   {
-    GEN mg = FpX_invMontgomery(T,p);
-    gel(V,3) = FpXQ_sqr_mg(x,mg,T,p);
-    if ((degpol(x)<<1) < degpol(T)) {
-      for(i = 4; i < l+2; i++)
-        gel(V,i) = FpXQ_mul_mg(gel(V,i-1),x,mg,T,p);
-    } else { /* use squarings if degree(x) is large */
-      for(i = 4; i < l+2; i++)
-        gel(V,i) = odd(i)? FpXQ_sqr_mg(gel(V, (i+1)>>1),mg,T,p)
-                         : FpXQ_mul_mg(gel(V, i-1),x,mg,T,p);
-    }
-  } else {
-    gel(V,3) = FpXQ_sqr(x,T,p);
-    if ((degpol(x)<<1) < degpol(T)) {
-      for(i = 4; i < l+2; i++)
-        gel(V,i) = FpXQ_mul(gel(V,i-1),x,T,p);
-    } else { /* use squarings if degree(x) is large */
-      for(i = 4; i < l+2; i++)
-        gel(V,i) = odd(i)? FpXQ_sqr(gel(V, (i+1)>>1),T,p)
-                         : FpXQ_mul(gel(V, i-1),x,T,p);
-    }
-  }
-  return V;
+    D.mg  = FpX_invBarrett(T,p);
+    return gen_powers(x, l, use_sqr, (void*)&D, &_sqr_Barrett, &_mul_Barrett,&_FpXQ_one);
+  } else
+    return gen_powers(x, l, use_sqr, (void*)&D, &_FpXQ_sqr, &_FpXQ_mul,&_FpXQ_one);
 }
 
 GEN
@@ -1392,16 +1391,6 @@ _FpXQ_pow(void *data, GEN x, GEN y)
   return FpXQ_pow(x,y, D->T, D->p);
 }
 
-static ulong
-_FpXQ_hash(GEN x)
-{
-  ulong h=0;
-  long i, l=lg(x);
-  for (i=2; i<l; i++)
-    if (signe(gel(x,i))) h ^= mod2BIL(gel(x,i));
-  return h;
-}
-
 static GEN
 _FpXQ_rand(void *data)
 {
@@ -1416,7 +1405,15 @@ _FpXQ_rand(void *data)
   return z;
 }
 
-static const struct bb_group FpXQ_star={_FpXQ_mul,_FpXQ_pow,_FpXQ_rand,_FpXQ_hash,cmp_RgX,gequal1};
+static GEN
+_FpXQ_easylog(void *E, GEN a, GEN g, GEN ord)
+{
+  FpX_muldata *s=(FpX_muldata*) E;
+  if (degpol(a)) return NULL;
+  return Fp_FpXQ_log(constant_term(a),g,ord,s->T,s->p);
+}
+
+static const struct bb_group FpXQ_star={_FpXQ_mul,_FpXQ_pow,_FpXQ_rand,hash_GEN,ZX_equal,ZX_equal1,_FpXQ_easylog};
 
 GEN
 FpXQ_order(GEN a, GEN ord, GEN T, GEN p)
@@ -1436,14 +1433,6 @@ FpXQ_order(GEN a, GEN ord, GEN T, GEN p)
   }
 }
 
-static GEN
-_FpXQ_easylog(void *E, GEN a, GEN g, GEN ord)
-{
-  FpX_muldata *s=(FpX_muldata*) E;
-  if (degpol(a)) return NULL;
-  return Fp_FpXQ_log(constant_term(a),g,ord,s->T,s->p);
-}
-
 GEN
 FpXQ_log(GEN a, GEN g, GEN ord, GEN T, GEN p)
 {
@@ -1459,7 +1448,7 @@ FpXQ_log(GEN a, GEN g, GEN ord, GEN T, GEN p)
     FpX_muldata s;
     GEN z;
     s.T=T; s.p=p;
-    z = gen_PH_log(a,g,ord, (void*)&s,&FpXQ_star,_FpXQ_easylog);
+    z = gen_PH_log(a,g,ord, (void*)&s,&FpXQ_star);
     return z? z: cgetg(1,t_VEC);
   }
 }

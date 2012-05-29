@@ -1685,6 +1685,8 @@ INLINE GEN
 vecsmall_copy(GEN x) { return leafcopy(x); }
 INLINE int
 Flx_equal1(GEN x) { return degpol(x)==0 && x[2] == 1; }
+INLINE int
+ZX_equal1(GEN x) { return degpol(x)==0 && equali1(gel(x,2)); }
 
 INLINE GEN
 FpX_renormalize(GEN x, long lx)   { return ZX_renormalize(x,lx); }
@@ -1811,6 +1813,8 @@ INLINE GEN
 FqX_red(GEN z, GEN T, GEN p) { return T? FpXQX_red(z, T, p): FpX_red(z, p); }
 INLINE GEN
 FqX_add(GEN x,GEN y,GEN T,GEN p) { return T? FpXX_add(x,y,p): FpX_add(x,y,p); }
+INLINE GEN
+FqX_neg(GEN x,GEN T,GEN p) { return T? FpXX_neg(x,p): FpX_neg(x,p); }
 INLINE GEN
 FqX_sub(GEN x,GEN y,GEN T,GEN p) { return T? FpXX_sub(x,y,p): FpX_sub(x,y,p); }
 INLINE GEN

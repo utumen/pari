@@ -3644,6 +3644,9 @@ a \typ{INT} and $y$ an \kbd{FpX}.
 \fun{GEN}{FpX_Fp_mul}{GEN x, GEN y, GEN p} multiplies the \kbd{FpX}~\kbd{x}
 by the \kbd{Fp}~\kbd{y}.
 
+\fun{GEN}{FpX_mulu}{GEN x, ulong y, GEN p} multiplies the \kbd{FpX}~\kbd{x}
+by \kbd{y}.
+
 \fun{GEN}{FpX_Fp_mul_to_monic}{GEN y,GEN x,GEN p} returns $y*x$ assuming the
 result is monic of the same degree as $y$ (in particular $x\neq 0$).
 
@@ -3653,13 +3656,13 @@ result is monic of the same degree as $y$ (in particular $x\neq 0$).
 leading coefficient. If the latter is~$1$, \kbd{z} itself is returned, not a
 copy. If not, the inverse remains uncollected on the stack.
 
-\fun{GEN}{FpX_invMontgomery}{GEN T, GEN p}, returns the Montgomery inverse
+\fun{GEN}{FpX_invBarrett}{GEN T, GEN p}, returns the Barrett inverse
 $M$ of $T$ defined by $M(x)\*x^n\*T(1/x)\equiv 1\pmod{x^{n-1}}$ where $n$ is
 the degree of $T$.
 
-\fun{GEN}{FpX_rem_Montgomery}{GEN x, GEN mg, GEN T, GEN p}, returns
+\fun{GEN}{FpX_rem_Barrett}{GEN x, GEN mg, GEN T, GEN p}, returns
 \kbd{x} modulo \kbd{T}, assuming that $\deg x\leq 2\*(\deg{T} - 1)$ where
-\kbd{mg} is the Montgomery inverse of \kbd{T}.
+\kbd{mg} is the Barrett inverse of \kbd{T}.
 
 \fun{GEN}{FpX_rescale}{GEN P, GEN h, GEN p} returns $h^{\deg(P)} P(x/h)$.
 \kbd{P} is an \kbd{FpX} and \kbd{h} is a non-zero \kbd{Fp} (the routine would
@@ -3935,6 +3938,8 @@ $\kbd{l} = \kbd{lg(x)}$, in place.
 
 \fun{GEN}{FpXX_sub}{GEN x, GEN y, GEN p} returns $\kbd{x}-\kbd{y}$.
 
+\fun{GEN}{FpXX_neg}{GEN x, GEN p} returns $-\kbd{x}$.
+
 \fun{GEN}{FpXX_Fp_mul}{GEN x, GEN y, GEN p} multiplies the \kbd{FpXX}~\kbd{x}
 by the \kbd{Fp}~\kbd{y}.
 
@@ -3948,6 +3953,8 @@ enforce strict consistency, which would not imply any efficiency gain.)
 \subsubsec{Basic operations}
 
 \fun{GEN}{FqX_add}{GEN x,GEN y,GEN T,GEN p}
+
+\fun{GEN}{FqX_neg}{GEN x,GEN T,GEN p}
 
 \fun{GEN}{FqX_sub}{GEN x,GEN y,GEN T,GEN p}
 
@@ -4126,11 +4133,15 @@ map in $\F_p[X]/(P)$ (resp.~$\F_p[X]/(Q)$).
 inverse automorphism of \kbd{S}, in the same format, i.e.~an \kbd{FpX}~$H$
 such that $H(\kbd{S}) \equiv X$ modulo $(\kbd{T}, \kbd{p})$.
 
-\fun{long}{FqX_nbfact}{GEN u, GEN T, GEN p}.
+\fun{long}{FpXQX_nbfact}{GEN u, GEN T, GEN p}.
 Assumes \kbd{p} is prime and \kbd{T} irreducible in $\F_p[X]$.
 
-\fun{long}{FqX_nbroots}{GEN f, GEN T, GEN p}
+\fun{long}{FqX_nbfact}{GEN u, GEN T, GEN p} as above but accept \kbd{T=NULL}.
+
+\fun{long}{FpXQX_nbroots}{GEN f, GEN T, GEN p}
 Assumes \kbd{p} is prime and \kbd{T} irreducible in $\F_p[X]$.
+
+\fun{long}{FqX_nbroots}{GEN f, GEN T, GEN p} as above but accept \kbd{T=NULL}.
 
 \subsec{\kbd{Flx}} Let \kbd{p} an understood \kbd{ulong}, assumed to be
 prime, to be given the the function arguments; an \kbd{Fl} is an \kbd{ulong}
@@ -4232,13 +4243,13 @@ given two \kbd{Flx} \kbd{a} and \kbd{b},
 returns their resultant and sets Bezout coefficients (if the resultant is 0,
 the latter are not set).
 
-\fun{GEN}{Flx_invMontgomery}{GEN T, ulong p}, returns the Montgomery inverse
+\fun{GEN}{Flx_invBarrett}{GEN T, ulong p}, returns the Barrett inverse
 $M$ of $T$ defined by $M(x)\*x^n\*T(1/x)\equiv 1\pmod{x^{n-1}}$ where $n$ is
 the degree of $T$.
 
-\fun{GEN}{Flx_rem_Montgomery}{GEN x, GEN mg, GEN T, ulong p}, returns \kbd{x}
+\fun{GEN}{Flx_rem_Barrett}{GEN x, GEN mg, GEN T, ulong p}, returns \kbd{x}
 modulo \kbd{T}, assuming that $\deg x\leq 2\*(\deg{T} - 1)$ where \kbd{mg} is
-the Montgomery inverse of \kbd{T}.
+the Barrett inverse of \kbd{T}.
 
 \fun{GEN}{Flx_renormalize}{GEN x, long l}, as \kbd{FpX\_renormalize}, where
 $\kbd{l} = \kbd{lg(x)}$, in place.
@@ -5044,8 +5055,8 @@ $F_p$, which is assumed to be of order $N$ and set $*pt_m=m$.
 
 \fun{GEN}{Fp_ellgens}{GEN a4, GEN a6, GEN ch, GEN D, GEN m, GEN p}
 Returns generators of the curve $E:y^2=x^3+a_4\*x+a_6$ over
-$F_p$ with the base change \kbd{ch} (see \kbd{FpE_changepoint}),
-where $D$ and $m$ are as returned by \kbd{Fp_ellgroup}.
+$F_p$ with the base change \kbd{ch} (see \kbd{FpE\_changepoint}),
+where $D$ and $m$ are as returned by \kbd{Fp\_ellgroup}.
 
 \subsec{\kbd{FpE}}
 
@@ -5124,6 +5135,31 @@ reduced Tate pairing of the point of $m$-torsion $P$ and the point $Q$.
 
 \fun{GEN}{FlxqE_weilpairing}{GEN Q, GEN Q, GEN m, GEN a4, GEN T, ulong p} returns the
 Weil pairing of the points of $m$-torsion $P$ and $Q$.
+
+\subsec{\kbd{FpXQE}}
+Let $p$ a prime number, $T$ an irreducible polynomial mod $p$, and $E$ the
+elliptic curve given by the equation $E:y^2=x^3+a_4\*x+a_6$ with $a_4$ and $a_6$
+in $\F_p[X]/(T)$.  A \kbd{FpXQE} is a point of $E(\F_p[X]/(T))$.
+
+\fun{GEN}{FpXQE_add}{GEN P, GEN Q, GEN a4, GEN T, GEN p}
+
+\fun{GEN}{FpXQE_sub}{GEN P, GEN Q, GEN a4, GEN T, GEN p}
+
+\fun{GEN}{FpXQE_dbl}{GEN P, GEN a4, GEN T, GEN p}
+
+\fun{GEN}{FpXQE_neg}{GEN P, GEN T, GEN p}
+
+\fun{GEN}{FpXQE_mul}{GEN P, GEN n, GEN a4, GEN T, GEN p}
+
+\fun{GEN}{random_FpXQE}{GEN a4, GEN a6, GEN T, GEN p}
+
+\fun{GEN}{FpXQE_log}{GEN P, GEN G, GEN o, GEN a4, GEN T, GEN p} Let \kbd{G} be a
+point of order \kbd{o}, return $e$ such that $e.P=G$. If $e$ does not exists,
+the result is currently undefined.
+
+\fun{GEN}{FpXQE_order}{GEN P, GEN o, GEN a4, GEN T, GEN p} returns the order of $P$ in
+the group $E(\F_p[X]/(T))$, where $o$ is a multiple of the order of $P$, or its
+factorization.
 
 \section{Integral, rational and generic linear algebra}
 \subsec{\kbd{ZC} / \kbd{ZV}, \kbd{ZM}} A \kbd{ZV} (resp.~a~\kbd{ZM},
@@ -5347,6 +5383,9 @@ and $0$ otherwise.
 \fun{GEN}{zero_zv}{long n} as \kbd{zero\_Flv}.
 
 \fun{GEN}{row_zm}{GEN A, long x0} as \kbd{row\_Flm}.
+
+\fun{int}{zvV_equal}{GEN x, GEN y} returns $1$ if the two \kbd{zvV} (vectors of \kbd{zv})
+are equal and $0$ otherwise.
 
 \subsec{\kbd{RgC} / \kbd{RgV}, \kbd{RgM}}
 
@@ -5630,6 +5669,12 @@ $\kbd{l} = \kbd{lg(x)}$, in place.
 
 \fun{int}{ZX_equal}{GEN x, GEN y} returns $1$ if the two \kbd{ZX} are equal
 and $0$ otherwise.
+
+\fun{int}{ZX_equal1}{GEN x} returns $1$ if the \kbd{ZX} is equal to $1$
+and $0$ otherwise.
+
+\fun{GEN}{ZXV_equal}{GEN x,GEN y} returns $1$ if the two vectors of \kbd{ZX}
+are equal and $0$ otherwise.
 
 \fun{GEN}{ZX_add}{GEN x,GEN y} adds \kbd{x} and \kbd{y}.
 
@@ -6028,6 +6073,9 @@ coefficients are $0$ using \kbd{gequal0}.
 
 \fun{GEN}{RgX_deriv}{GEN x} returns the derivative of \kbd{x} with respect to
 its main variable.
+
+\fun{GEN}{RgX_integ}{GEN x} returns the primitive of \kbd{x} vanishing at
+$0$, with respect to its main variable.
 
 \fun{GEN}{RgX_gcd}{GEN x, GEN y} returns the GCD of \kbd{x} and \kbd{y},
 assumed to be \typ{POL}s in the same variable.
@@ -7364,6 +7412,7 @@ do not need this. Leaves some garbage on stack, but suitable for
 To describe the following functions, we use the following private typedefs
 to simplify the description:
 \bprog
+  typedef (*F0)(void *);
   typedef (*F1)(void *, GEN);
   typedef (*F2)(void *, GEN, GEN);
 @eprog
@@ -7392,6 +7441,12 @@ $y$)} returning $xy^2$. In particular \kbd{D} must implicitly contain $x$.
 
 \fun{GEN}{leftright_pow_u_fold}{GEN x, ulong n, void *D, F1 sqr, F1 msqr}, see
 the previous \tet{leftright_pow_fold}
+
+\fun{GEN}{gen_powers}{GEN x, long n, long use_sqr, void *D, F1 sqr, F2 mul, F0 one}
+returns $[\kbd{x}^0, \dots, \kbd{x}^\kbd{n}]$ as a \typ{VEC};
+\kbd{mul(D, $x$, $y$)} implements the multiplication
+in the underlying monoid; \kbd{sqr} is a (presumably optimized) shortcut for
+\kbd{mul(D, $x$, $x$)}; \kbd{one} returns the monoid unit.
 
 \fun{GEN}{gen_factorback}{GEN L, GEN e, F2 mul, F2 pow, void *D} generic form
 of \tet{factorback}. The pair $[L,e]$ is of the form
@@ -7812,7 +7867,7 @@ approximation of $B_k$ to accuracy \kbd{prec} is enough to reconstruct it
 exactly, a \typ{FRAC} is stored; otherwise a \typ{REAL} at the requested
 accuracy. No more than $n$ Bernoulli numbers will ever be stored (by
 \tet{bernfrac} or \tet{bernreal}), unless a subsequent call to \kbd{mpbern}
-increases the cache.
+increases the cache. If \kbd{prec} is $0$, the $B_k$ are computed exactly.
 
 The following functions use cached data if \kbd{prec} is smaller than the
 precision of the cached value; otherwise the newly computed data replaces the

@@ -365,7 +365,7 @@ Flx_shift(GEN a, long n)
 {
   long i, l = lg(a);
   GEN  b;
-  if (l==2 || !n) return vecsmall_copy(a);
+  if (l==2 || !n) return Flx_copy(a);
   if (l+n<=2) return pol0_Flx(a[1]);
   b = cgetg(l+n, t_VECSMALL);
   b[1] = a[1];
@@ -832,7 +832,7 @@ Flx_recip(GEN x)
  * x/polrecip(P)+O(x^n)
  */
 static GEN
-Flx_invMontgomery_basecase(GEN T, ulong p)
+Flx_invBarrett_basecase(GEN T, ulong p)
 {
   long i, l=lg(T)-1, lr=l-1, k;
   GEN r=cgetg(lr,t_VECSMALL); r[1] = T[1];
@@ -864,7 +864,7 @@ Flx_lgrenormalizespec(GEN x, long lx)
   return i+1;
 }
 static GEN
-Flx_invMontgomery_Newton(GEN T, ulong p)
+Flx_invBarrett_Newton(GEN T, ulong p)
 {
   long nold, lx, lz, lq, l = degpol(T), lQ;
   GEN q, y, z, x = const_vecsmall(l+1, 0) + 2;
@@ -920,35 +920,35 @@ Flx_invMontgomery_Newton(GEN T, ulong p)
 
 /* x/polrecip(T)+O(x^deg(T)) */
 GEN
-Flx_invMontgomery(GEN T, ulong p)
+Flx_invBarrett(GEN T, ulong p)
 {
   pari_sp ltop=avma;
   long l=lg(T);
   GEN r;
   if (l<5) return pol0_Flx(T[1]);
-  if (l<=Flx_INVMONTGOMERY_LIMIT)
+  if (l<=Flx_INVBARRETT_LIMIT)
   {
     ulong c = T[l-1];
     if (c!=1)
     {
       ulong ci = Fl_inv(c,p);
       T=Flx_Fl_mul(T, ci, p);
-      r=Flx_invMontgomery_basecase(T,p);
+      r=Flx_invBarrett_basecase(T,p);
       r=Flx_Fl_mul(r,ci,p);
     }
     else
-      r=Flx_invMontgomery_basecase(T,p);
+      r=Flx_invBarrett_basecase(T,p);
   }
   else
-    r = Flx_invMontgomery_Newton(T,p);
+    r = Flx_invBarrett_Newton(T,p);
   return gerepileuptoleaf(ltop, r);
 }
 
 /* Compute x mod T where lg(x)<=2*lg(T)-2
- * and mg is the Montgomery inverse of T.
+ * and mg is the Barrett inverse of T.
  */
 GEN
-Flx_rem_Montgomery(GEN x, GEN mg, GEN T, ulong p)
+Flx_rem_Barrett(GEN x, GEN mg, GEN T, ulong p)
 {
   pari_sp ltop=avma;
   GEN z;
@@ -956,7 +956,7 @@ Flx_rem_Montgomery(GEN x, GEN mg, GEN T, ulong p)
   long lt = degpol(T); /*We discard the leading term*/
   long ld, lm, lT, lmg;
   if (l<=lt)
-    return vecsmall_copy(x);
+    return Flx_copy(x);
   (void)new_chunk(lt+2);
   ld = l-lt;
   lm = minss(ld, lgpol(mg));
@@ -984,7 +984,7 @@ Flx_rem_basecase(GEN x, GEN y, ulong p)
 
   dy = degpol(y); if (!dy) return pol0_Flx(x[1]);
   dx = degpol(x);
-  dz = dx-dy; if (dz < 0) return vecsmall_copy(x);
+  dz = dx-dy; if (dz < 0) return Flx_copy(x);
   x += 2; y += 2;
   inv = y[dy];
   if (inv != 1UL) inv = Fl_inv(inv,p);
@@ -1045,13 +1045,13 @@ Flx_rem(GEN x, GEN y, ulong p)
 {
   long dy = degpol(y), dx = degpol(x), d = dx-dy;
   if (d < 0) return Flx_copy(x);
-  if (d+3 < Flx_REM_MONTGOMERY_LIMIT || d>dy-2)
+  if (d+3 < Flx_REM_BARRETT_LIMIT || d>dy-2)
     return Flx_rem_basecase(x,y,p);
   else
   {
     pari_sp av=avma;
-    GEN mg = Flx_invMontgomery(y, p);
-    return gerepileupto(av, Flx_rem_Montgomery(x, mg, y, p));
+    GEN mg = Flx_invBarrett(y, p);
+    return gerepileupto(av, Flx_rem_Barrett(x, mg, y, p));
   }
 }
 
@@ -1071,7 +1071,7 @@ Flx_divrem(GEN x, GEN y, ulong p, GEN *pr)
   if (!dy)
   {
     if (pr && pr != ONLY_DIVIDES) *pr = pol0_Flx(sv);
-    if (y[2] == 1UL) return vecsmall_copy(x);
+    if (y[2] == 1UL) return Flx_copy(x);
     return Flx_Fl_mul(x, Fl_inv(y[2], p), p);
   }
   dx = degpol(x);
@@ -1079,7 +1079,7 @@ Flx_divrem(GEN x, GEN y, ulong p, GEN *pr)
   if (dz < 0)
   {
     q = pol0_Flx(sv);
-    if (pr && pr != ONLY_DIVIDES) *pr = vecsmall_copy(x);
+    if (pr && pr != ONLY_DIVIDES) *pr = Flx_copy(x);
     return q;
   }
   x += 2;
@@ -1192,7 +1192,7 @@ Flx_deflate(GEN x0, long d)
 {
   GEN z, y, x;
   long i,id, dy, dx = degpol(x0);
-  if (d <= 1) return vecsmall_copy(x0);
+  if (d <= 1) return Flx_copy(x0);
   if (dx < 0) return pol0_Flx(x0[1]);
   dy = dx/d;
   y = cgetg(dy+3, t_VECSMALL); y[1] = x0[1];
@@ -1352,7 +1352,7 @@ GEN
 Flx_gcd(GEN x, GEN y, ulong p)
 {
   pari_sp av = avma, lim = stack_lim(av,2);
-  if (!lgpol(x)) return vecsmall_copy(y);
+  if (!lgpol(x)) return Flx_copy(y);
   while (lg(y)>Flx_GCD_LIMIT)
   {
     GEN c;
@@ -1743,7 +1743,7 @@ Flxq_mul_mg(GEN x,GEN y,GEN mg,GEN T,ulong p)
 {
   GEN z = Flx_mul(x,y,p);
   if (lg(T) > lg(z)) return z;
-  return Flx_rem_Montgomery(z, mg, T, p);
+  return Flx_rem_Barrett(z, mg, T, p);
 }
 
 /* Square of y in Z/pZ[X]/(T), as t_VECSMALL. */
@@ -1752,7 +1752,7 @@ Flxq_sqr_mg(GEN y,GEN mg,GEN T,ulong p)
 {
   GEN z = Flx_sqr(y,p);
   if (lg(T) > lg(z)) return z;
-  return Flx_rem_Montgomery(z, mg, T, p);
+  return Flx_rem_Barrett(z, mg, T, p);
 }
 
 typedef struct {
@@ -1762,13 +1762,13 @@ typedef struct {
 } Flxq_muldata;
 
 static GEN
-_sqr_Montgomery(void *data, GEN x)
+_sqr_Barrett(void *data, GEN x)
 {
   Flxq_muldata *D = (Flxq_muldata*)data;
   return Flxq_sqr_mg(x,D->mg, D->T, D->p);
 }
 static GEN
-_mul_Montgomery(void *data, GEN x, GEN y)
+_mul_Barrett(void *data, GEN x, GEN y)
 {
   Flxq_muldata *D = (Flxq_muldata*)data;
   return Flxq_mul_mg(x,y,D->mg, D->T, D->p);
@@ -1786,6 +1786,12 @@ _Flxq_mul(void *data, GEN x, GEN y)
   Flxq_muldata *D = (Flxq_muldata*)data;
   return Flxq_mul(x,y, D->T, D->p);
 }
+static GEN
+_Flxq_one(void *data)
+{
+  Flxq_muldata *D = (Flxq_muldata*)data;
+  return pol1_Flx(D->T[1]);
+}
 
 /* n-Power of x in Z/pZ[X]/(T), as t_VECSMALL. */
 GEN
@@ -1797,14 +1803,14 @@ Flxq_powu(GEN x, ulong n, GEN T, ulong p)
   switch(n)
   {
     case 0: return pol1_Flx(T[1]);
-    case 1: return vecsmall_copy(x);
+    case 1: return Flx_copy(x);
     case 2: return Flxq_sqr(x, T, p);
   }
   D.T = T; D.p = p;
-  if (lg(T) >= Flx_POW_MONTGOMERY_LIMIT)
+  if (lg(T) >= Flx_POW_BARRETT_LIMIT)
   {
-    D.mg  = Flx_invMontgomery(T,p);
-    y = gen_powu(x, n, (void*)&D, &_sqr_Montgomery, &_mul_Montgomery);
+    D.mg  = Flx_invBarrett(T,p);
+    y = gen_powu(x, n, (void*)&D, &_sqr_Barrett, &_mul_Barrett);
   }
   else
     y = gen_powu(x, n, (void*)&D, &_Flxq_sqr, &_Flxq_mul);
@@ -1822,13 +1828,13 @@ Flxq_pow(GEN x, GEN n, GEN T, ulong p)
   if (!s) return pol1_Flx(T[1]);
   if (s < 0)
     x = Flxq_inv(x,T,p);
-  if (is_pm1(n)) return s < 0 ? x : vecsmall_copy(x);
+  if (is_pm1(n)) return s < 0 ? x : Flx_copy(x);
   D.T = T;
   D.p = p;
-  if (lg(T) >= Flx_POW_MONTGOMERY_LIMIT)
+  if (lg(T) >= Flx_POW_BARRETT_LIMIT)
   {
-    D.mg  = Flx_invMontgomery(T,p);
-    y = gen_pow(x, n, (void*)&D, &_sqr_Montgomery, &_mul_Montgomery);
+    D.mg  = Flx_invBarrett(T,p);
+    y = gen_pow(x, n, (void*)&D, &_sqr_Barrett, &_mul_Barrett);
   }
   else
     y = gen_pow(x, n, (void*)&D, &_Flxq_sqr, &_Flxq_mul);
@@ -1867,20 +1873,16 @@ Flxq_div(GEN x,GEN y,GEN T,ulong p)
 GEN
 Flxq_powers(GEN x, long l, GEN T, ulong p)
 {
-  GEN mg=Flx_invMontgomery(T,p);
-  GEN V = cgetg(l+2,t_VEC);
-  long i, v = T[1];
-  gel(V,1) = pol1_Flx(v);  if (l==0) return V;
-  gel(V,2) = vecsmall_copy(x); if (l==1) return V;
-  gel(V,3) = Flxq_sqr_mg(x,mg,T,p);
-  if ((degpol(x)<<1) < degpol(T))
-    for(i = 4; i < l+2; i++)
-      gel(V,i) = Flxq_mul_mg(gel(V,i-1),x,mg,T,p);
+  Flxq_muldata D;
+  int use_sqr = (degpol(x)<<1)>=degpol(T);
+  D.T = T; D.p = p;
+  if (l>2 && lg(T) >= Flx_POW_BARRETT_LIMIT)
+  {
+    D.mg  = Flx_invBarrett(T,p);
+    return gen_powers(x, l, use_sqr, (void*)&D, &_sqr_Barrett, &_mul_Barrett,&_Flxq_one);
+  }
   else
-    for(i = 4; i < l+2; i++)
-      gel(V,i) = (i&1)? Flxq_sqr_mg(gel(V, (i+1)>>1),mg,T,p)
-                      : Flxq_mul_mg(gel(V, i-1),x,mg,T,p);
-  return V;
+    return gen_powers(x, l, use_sqr, (void*)&D, &_Flxq_sqr, &_Flxq_mul, &_Flxq_one);
 }
 
 GEN
@@ -1977,26 +1979,6 @@ _Flxq_rand(void *data)
     z = random_Flx(degpol(D->T),D->T[1],D->p);
   } while (lgpol(z)==0);
   return z;
-}
-
-static ulong
-_Flxq_hash(GEN x)
-{
-  ulong h = 0;
-  long i, l=lgpol(x);
-  for (i=0;i<l;i++)
-    h ^= x[2+i]<<(i&(BITS_IN_LONG-1));
-  return h;
-}
-
-static const struct bb_group Flxq_star={_Flxq_mul,_Flxq_pow,_Flxq_rand,_Flxq_hash,vecsmall_lexcmp,Flx_equal1};
-
-GEN
-Flxq_order(GEN a, GEN ord, GEN T, ulong p)
-{
-  Flxq_muldata E;
-  E.T=T; E.p=p;
-  return gen_order(a,ord,(void*)&E,&Flxq_star);
 }
 
 /* Let [ be the following order on Fp: 0 [ p-1 [ 1 [ p-2 [ 2 .. [ p\2
@@ -2373,6 +2355,17 @@ Flxq_easylog(void* E, GEN a, GEN g, GEN ord)
   return Flxq_log_index(a,g,ord,f->T,f->p);
 }
 
+static const struct bb_group Flxq_star={_Flxq_mul,_Flxq_pow,_Flxq_rand,hash_GEN,zv_equal,Flx_equal1,Flxq_easylog};
+
+GEN
+Flxq_order(GEN a, GEN ord, GEN T, ulong p)
+{
+  Flxq_muldata E;
+  E.T=T; E.p=p;
+  return gen_order(a,ord,(void*)&E,&Flxq_star);
+}
+
+
 GEN
 Flxq_log(GEN a, GEN g, GEN ord, GEN T, ulong p)
 {
@@ -2380,7 +2373,7 @@ Flxq_log(GEN a, GEN g, GEN ord, GEN T, ulong p)
   GEN v = dlog_get_ordfa(ord);
   ord = mkvec2(gel(v,1),ZM_famat_limit(gel(v,2),int2n(27)));
   E.T=T; E.p=p;
-  return gen_PH_log(a,g,ord,(void*)&E,&Flxq_star,Flxq_easylog);
+  return gen_PH_log(a,g,ord,(void*)&E,&Flxq_star);
 }
 
 GEN
@@ -2456,7 +2449,7 @@ Flxq_conjvec(GEN x, GEN T, ulong p)
 {
   long i, l = lgpol(T);
   GEN z = cgetg(l,t_COL);
-  gel(z,1) = vecsmall_copy(x);
+  gel(z,1) = Flx_copy(x);
   for (i=2; i<l; i++) gel(z,i) = Flxq_powu(gel(z,i-1), p, T, p);
   return z;
 }
@@ -2737,7 +2730,7 @@ FlxX_add(GEN x, GEN y, ulong p)
   if (ly>lx) swapspec(x,y, lx,ly);
   lz = lx; z = cgetg(lz, t_POL); z[1]=x[1];
   for (i=2; i<ly; i++) gel(z,i) = Flx_add(gel(x,i), gel(y,i), p);
-  for (   ; i<lx; i++) gel(z,i) = vecsmall_copy(gel(x,i));
+  for (   ; i<lx; i++) gel(z,i) = Flx_copy(gel(x,i));
   return FlxX_renormalize(z, lz);
 }
 
@@ -2751,13 +2744,13 @@ FlxX_subspec(GEN x, GEN y, ulong p, long lx, long ly)
   {
     lz = lx+2; z = cgetg(lz, t_POL)+2;
     for (i=0; i<ly; i++) gel(z,i) = Flx_sub(gel(x,i),gel(y,i),p);
-    for (   ; i<lx; i++) gel(z,i) = vecsmall_copy(gel(x,i));
+    for (   ; i<lx; i++) gel(z,i) = Flx_copy(gel(x,i));
   }
   else
   {
     lz = ly+2; z = cgetg(lz, t_POL)+2;
     for (i=0; i<lx; i++) gel(z,i) = Flx_sub(gel(x,i),gel(y,i),p);
-    for (   ; i<ly; i++) gel(z,i) = Flx_neg(gel(x,i),p);
+    for (   ; i<ly; i++) gel(z,i) = Flx_neg(gel(y,i),p);
   }
  return FlxX_renormalize(z-2, lz);
 }
@@ -2774,7 +2767,7 @@ FlxX_sub(GEN x, GEN y, ulong p)
   {
     z[1] = x[1];
     for (i=2; i<ly; i++) gel(z,i) = Flx_sub(gel(x,i),gel(y,i),p);
-    for (   ; i<lx; i++) gel(z,i) = vecsmall_copy(gel(x,i));
+    for (   ; i<lx; i++) gel(z,i) = Flx_copy(gel(x,i));
     if (lx==ly) z = FlxX_renormalize(z, lz);
   }
   else
@@ -2829,7 +2822,7 @@ FlxX_recipspec(GEN x, long l, long n, long vs)
   long i;
   GEN z=cgetg(n+2,t_POL)+2;
   for(i=0; i<l; i++)
-    gel(z,n-i-1) = vecsmall_copy(gel(x,i));
+    gel(z,n-i-1) = Flx_copy(gel(x,i));
   for(   ; i<n; i++)
     gel(z,n-i-1) = pol0_Flx(vs);
   return FlxX_renormalize(z-2,n+2);
@@ -2974,7 +2967,7 @@ FlxqX_divrem(GEN x, GEN y, GEN T, ulong p, GEN *pr)
       if (pr == ONLY_REM) return pol_0(vx);
       *pr = pol_0(vx);
     }
-    if (Flx_equal1(lead)) return vecsmall_copy(x);
+    if (Flx_equal1(lead)) return gcopy(x);
     av0 = avma;
     return gerepileupto(av0,FlxqX_Flxq_mul(x,Flxq_inv(lead,T,p),T,p));
   }
@@ -3032,22 +3025,21 @@ FlxqX_divrem(GEN x, GEN y, GEN T, ulong p, GEN *pr)
 }
 
 static GEN
-FlxqX_invMontgomery_basecase(GEN T, GEN Q, ulong p)
+FlxqX_invBarrett_basecase(GEN T, GEN Q, ulong p)
 {
-  long i, l=lg(T)-1, k;
+  long i, l=lg(T)-1, lr = l-1, k;
   long sv=Q[1];
-  GEN r=cgetg(l,t_POL); r[1]=T[1];
-  gel(r,2) = pol0_Flx(sv);
-  gel(r,3) = pol1_Flx(sv);
-  for (i=4;i<l;i++)
+  GEN r=cgetg(lr,t_POL); r[1]=T[1];
+  gel(r,2) = pol1_Flx(sv);
+  for (i=3;i<lr;i++)
   {
     pari_sp ltop=avma;
-    GEN z = pol0_Flx(sv);
+    GEN u = Flx_neg(gel(T,l-i+2),p);
     for (k=3;k<i;k++)
-      z = Flx_sub(z,Flxq_mul(gel(T,l-i+k),gel(r,k),Q,p),p);
-    gel(r,i) = gerepileupto(ltop, z);
+      u = Flx_sub(u, Flxq_mul(gel(T,l-i+k),gel(r,k),Q,p),p);
+    gel(r,i) = gerepileupto(ltop, u);
   }
-  r = FlxX_renormalize(r,l);
+  r = FlxX_renormalize(r,lr);
   return r;
 }
 
@@ -3057,12 +3049,12 @@ FlxX_lgrenormalizespec(GEN x, long lx)
 {
   long i;
   for (i = lx-1; i>=0; i--)
-    if (!lgpol(gel(x,i))) break;
+    if (lgpol(gel(x,i))) break;
   return i+1;
 }
 
 static GEN
-FlxqX_invMontgomery_Newton(GEN S, GEN T, ulong p)
+FlxqX_invBarrett_Newton(GEN S, GEN T, ulong p)
 {
   pari_sp av = avma;
   long nold, lx, lz, lq, l = degpol(S), i, lQ;
@@ -3074,10 +3066,10 @@ FlxqX_invMontgomery_Newton(GEN S, GEN T, ulong p)
 
   /* initialize */
   gel(x,0) = Flxq_inv(gel(q,0),T, p);
-  if (lQ>1 && signe(gel(q,1)))
+  if (lQ>1 && lgpol(gel(q,1)))
   {
     GEN u = gel(q, 1);
-    if (!equali1(gel(x,0))) u = Flxq_mul(u, Flxq_sqr(gel(x,0), T,p), T,p);
+    if (!Flx_equal1(gel(x,0))) u = Flxq_mul(u, Flxq_sqr(gel(x,0), T,p), T,p);
     gel(x,1) = Flx_neg(u, p); lx = 2;
   }
   else
@@ -3096,7 +3088,7 @@ FlxqX_invMontgomery_Newton(GEN S, GEN T, ulong p)
     lz = lgpol(z); if (lz > lnew) lz = lnew;
     z += 2;
     /* subtract 1 [=>first nold words are 0]: renormalize so that z(0) != 0 */
-    for (i = nold; i < lz; i++) if (signe(gel(z,i))) break;
+    for (i = nold; i < lz; i++) if (lgpol(gel(z,i))) break;
     nold = nnew;
     if (i >= lz) continue; /* z-1 = 0(t^(nnew + 1)) */
 
@@ -3114,34 +3106,34 @@ FlxqX_invMontgomery_Newton(GEN S, GEN T, ulong p)
   return gerepilecopy(av, x);
 }
 
-static const long FlxqX_INVMONTGOMERY_LIMIT = 5;
+static const long FlxqX_INVBARRETT_LIMIT = 5;
 
 /* x/polrecip(P)+O(x^n) */
 GEN
-FlxqX_invMontgomery(GEN T, GEN Q, ulong p)
+FlxqX_invBarrett(GEN T, GEN Q, ulong p)
 {
   pari_sp ltop=avma;
-  long l=lg(T);
+  long l=lg(T), v = varn(T);
   GEN r;
   GEN c = gel(T,l-1);
-  if (l<5) return pol0_Flx(T[1]);
-  if (l<=FlxqX_INVMONTGOMERY_LIMIT)
+  if (l<5) return pol_0(v);
+  if (l<=FlxqX_INVBARRETT_LIMIT)
   {
     if (!Flx_equal1(c))
     {
       GEN ci = Flxq_inv(c,Q,p);
       T = FlxqX_Flxq_mul(T, ci, Q, p);
-      r = FlxqX_invMontgomery_basecase(T,Q,p);
+      r = FlxqX_invBarrett_basecase(T,Q,p);
       r = FlxqX_Flxq_mul(r,ci,Q,p);
     } else
-      r = FlxqX_invMontgomery_basecase(T,Q,p);
+      r = FlxqX_invBarrett_basecase(T,Q,p);
   } else
-    r = FlxqX_invMontgomery_Newton(T,Q,p);
+    r = FlxqX_invBarrett_Newton(T,Q,p);
   return gerepileupto(ltop, r);
 }
 
 GEN
-FlxqX_rem_Montgomery(GEN x, GEN mg, GEN T, GEN Q, ulong p)
+FlxqX_rem_Barrett(GEN x, GEN mg, GEN T, GEN Q, ulong p)
 {
   pari_sp ltop=avma;
   GEN z;
@@ -3160,7 +3152,7 @@ FlxqX_rem_Montgomery(GEN x, GEN mg, GEN T, GEN Q, ulong p)
   z = FlxX_recipspec(z+2,minss(ld,lgpol(z)),ld,vs);/*z= rec(rec(x)*mg) lz<=ld*/
   z = FlxqX_mulspec(z+2,T+2,Q,p,lgpol(z),lT);    /* z*= pol        lz<=ld+lt*/
   z = FlxX_subspec(x+2,z+2,p,lt,minss(lt,lgpol(z)));/*z = x - z    lz<=lt */
-  z[1]=T[1];
+  setvarn(z,varn(x));
   return gerepileupto(ltop,z);
 }
 
@@ -3184,8 +3176,8 @@ FlxqX_safegcd(GEN P, GEN Q, GEN T, ulong p)
 {
   pari_sp btop, ltop = avma, st_lim;
   GEN U;
-  if (!signe(P)) return vecsmall_copy(Q);
-  if (!signe(Q)) return vecsmall_copy(P);
+  if (!signe(P)) return gcopy(Q);
+  if (!signe(Q)) return gcopy(P);
   btop = avma; st_lim = stack_lim(btop, 1);
   for(;;)
   {

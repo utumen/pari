@@ -4044,52 +4044,7 @@ tors(GEN e, long k, GEN p, GEN q, GEN v)
 static GEN
 _pow(void *E, GEN x, GEN n) { return ellpow_Z((GEN)E,x,n); }
 
-static GEN
-topol(GEN x)
-{
-  switch(typ(x))
-  {
-    case t_INTMOD: return gel(x,2);
-    case t_POLMOD: return gtovecrev(gel(x,2));
-    case t_FFELT:  return gtovecrev(FF_to_FpXQ(x));
-  }
-  return x;
-}
-
-static ulong
-_hash(GEN x)
-{
-  pari_sp av;
-  GEN r;
-  ulong h=0;
-  if (ell_is_inf(x)) return 0;
-  av = avma;
-  r = topol(gel(x,1));
-  if (typ(r)==t_INT) h=signe(r)?mod2BIL(r):0;
-  else
-  {
-    long i, l=lg(r);
-    for (i=1;i<l;i++)
-      if (signe(gel(r,i)))
-        h ^= mod2BIL(gel(r,i))<<((i-1)&(BITS_IN_LONG-1));
-  }
-  avma = av; return h;
-}
-
-static int
-_cmp(GEN x, GEN y)
-{
-  pari_sp av;
-  int r;
-  if (ell_is_inf(x)) return !ell_is_inf(y);
-  if (ell_is_inf(y)) return -1;
-  av = avma;
-  r = lexcmp(topol(gel(x,1)), topol(gel(y,1)));
-  if (!r) r = lexcmp(topol(gel(x,2)), topol(gel(y,2)));
-  avma = av; return r;
-}
-
-static const struct bb_group ell_group={_mul,_pow,NULL,_hash,_cmp,ell_is_inf};
+static const struct bb_group ell_group={_mul,_pow,NULL,hash_GEN,gequal,ell_is_inf};
 
 static GEN
 elllog_modp(GEN e, GEN P, GEN Q, GEN o, GEN p)
@@ -4114,7 +4069,7 @@ elllog(GEN e, GEN a, GEN g, GEN o)
   }
   else if (!o)
     pari_err(e_MISC,"group order required for non-prime finite field");
-  z = gen_PH_log(a,g,o, (void*)e,&ell_group,NULL);
+  z = gen_PH_log(a,g,o, (void*)e,&ell_group);
   return gerepileupto(av, z? z: cgetg(1,t_VEC));
 }
 

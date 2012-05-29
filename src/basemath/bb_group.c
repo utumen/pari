@@ -169,6 +169,25 @@ gen_pow(GEN x, GEN n, void *E, GEN (*sqr)(void*,GEN),
   return sliding_window_pow(x, n, 7, E, sqr, mul);
 }
 
+GEN
+gen_powers(GEN x, long l, int use_sqr, void *E, GEN (*sqr)(void*,GEN),
+                                      GEN (*mul)(void*,GEN,GEN), GEN (*one)(void*))
+{
+  long i;
+  GEN V = cgetg(l+2,t_VEC);
+  gel(V,1) = one(E); if (l==0) return V;
+  gel(V,2) = gcopy(x); if (l==1) return V;
+  gel(V,3) = sqr(E,x);
+  if (use_sqr)
+    for(i = 4; i < l+2; i++)
+      gel(V,i) = (i&1)? sqr(E,gel(V, (i+1)>>1))
+                      : mul(E,gel(V, i-1),x);
+  else
+    for(i = 4; i < l+2; i++)
+      gel(V,i) = mul(E,gel(V,i-1),x);
+  return V;
+}
+
 /***********************************************************************/
 /**                                                                   **/
 /**                    DISCRETE LOGARITHM                             **/
@@ -221,7 +240,7 @@ gen_Pollard_log(GEN x, GEN g, GEN q, void *E, const struct bb_group *grp)
         gerepileall(av, 2, &A, &B);
       }
       i++;
-    } while (grp->cmp(gel(A,1), gel(B,1)));
+    } while (!grp->equal(gel(A,1), gel(B,1)));
     gel(A,2) = modii(gel(A,2), q);
     gel(B,2) = modii(gel(B,2), q);
     h++;
@@ -236,37 +255,49 @@ gen_Shanks_log(GEN x, GEN g0,GEN q, void *E, const struct bb_group *grp)
 {
   pari_sp av=avma,av1,lim;
   long lbaby,i,k;
-  GEN p1,smalltable,giant,perm,v,g0inv;
+  GEN p1,table,giant,perm,g0inv;
   p1 = sqrti(q);
   if (cmpiu(p1,LGBITS) >= 0)
     pari_err_OVERFLOW("gen_Shanks_log() [order too large]");
-  lbaby = itos(p1)+1; smalltable = cgetg(lbaby+1,t_VEC);
+  lbaby = itos(p1)+1; table = cgetg(lbaby+1,t_VECSMALL);
   g0inv = grp->pow(E,g0,gen_m1);
-
+  av1 = avma; lim=stack_lim(av1,2);
   for (p1=x, i=1;;i++)
   {
-    av1 = avma;
     if (grp->equal1(p1)) { avma = av; return stoi(i-1); }
-    gel(smalltable,i) = p1; if (i==lbaby) break;
-    p1 = gerepileupto(av1, grp->mul(E,p1,g0inv));
+    table[i] = grp->hash(p1); if (i==lbaby) break;
+    p1 = grp->mul(E,p1,g0inv);
+    if (low_stack(lim, stack_lim(av1,2)))
+    {
+      if(DEBUGMEM>1) pari_warn(warnmem,"gen_Shanks_log, baby = %ld", i);
+      p1 = gerepileupto(av1, p1);
+    }
   }
-  p1 = giant = grp->mul(E,x,grp->pow(E, p1, gen_m1));
-  gen_sort_inplace(smalltable, (void*)grp->cmp, &cmp_nodata, &perm);
+  p1 = giant = gerepileupto(av1, grp->mul(E,x,grp->pow(E, p1, gen_m1)));
+  perm = vecsmall_indexsort(table);
+  table = perm_mul(table,perm);
 
-  av1 = avma; lim=stack_lim(av1,2);
   for (k=1; k<= lbaby; k++)
   {
-    i=tablesearch(smalltable,p1,grp->cmp);
+    long h = grp->hash(p1);
+    long i = zv_search(table, h);
     if (i)
     {
-      v=addis(mulss(lbaby-1,k),perm[i]);
-      return gerepileuptoint(av,addsi(-1,v));
+      while (table[i] == h && i) i--;
+      for (i++; table[i] == h && i <= lbaby; i++)
+      {
+        GEN v=addis(mulss(lbaby-1,k),perm[i]-1);
+        if (grp->equal(grp->pow(E,g0,v),x))
+          return gerepileuptoint(av,v);
+        else if (DEBUGLEVEL)
+          err_printf("gen_Shanks_log: false positive, giant = %ld: %lu: %Ps\n", k,h,p1);
+      }
     }
     p1 = grp->mul(E,p1,giant);
 
     if (low_stack(lim, stack_lim(av1,2)))
     {
-      if(DEBUGMEM>1) pari_warn(warnmem,"gen_Shanks_log, k = %ld", k);
+      if(DEBUGMEM>1) pari_warn(warnmem,"gen_Shanks_log, giant = %ld", k);
       p1 = gerepileupto(av1, p1);
     }
   }
@@ -275,17 +306,16 @@ gen_Shanks_log(GEN x, GEN g0,GEN q, void *E, const struct bb_group *grp)
 
 /*Generic discrete logarithme in a group of prime order p*/
 GEN
-gen_plog(GEN x, GEN g, GEN p, void *E, const struct bb_group *grp,
-    GEN easy(void*E, GEN, GEN, GEN))
+gen_plog(GEN x, GEN g, GEN p, void *E, const struct bb_group *grp)
 {
-  if (easy)
+  if (grp->easylog)
   {
-    GEN e = easy(E, x, g, p);
+    GEN e = grp->easylog(E, x, g, p);
     if (e) return e;
   }
   if (grp->equal1(x)) return gen_0;
-  if (!grp->cmp(x,g)) return gen_1;
-  if (grp->hash==NULL || expi(p)<32) return gen_Shanks_log(x,g,p,E,grp);
+  if (grp->equal(x,g)) return gen_1;
+  if (expi(p)<32) return gen_Shanks_log(x,g,p,E,grp);
   return gen_Pollard_log(x, g, p, E, grp);
 }
 
@@ -331,23 +361,22 @@ dlog_get_ord(GEN o)
   return NULL; /* not reached */
 }
 
-/* easy() is an optional trapdoor function that catch easy logarithms*/
+/* grp->easylog() is an optional trapdoor function that catch easy logarithms*/
 /* Generic Pohlig-Hellman discrete logarithm*/
 /* smallest integer n such that g^n=a. Assume g has order ord */
 GEN
-gen_PH_log(GEN a, GEN g, GEN ord, void *E, const struct bb_group *grp,
-    GEN easy(void *E, GEN, GEN, GEN))
+gen_PH_log(GEN a, GEN g, GEN ord, void *E, const struct bb_group *grp)
 {
   pari_sp av = avma;
   GEN v,t0,a0,b,q,g_q,n_q,ginv0,qj,ginv;
   GEN fa, ex;
   long e,i,j,l;
 
-  if (grp->cmp(g, a)==0) /* frequent special case */
+  if (grp->equal(g, a)) /* frequent special case */
     return grp->equal1(g)? gen_0: gen_1;
-  if (easy)
+  if (grp->easylog)
   {
-    GEN e = easy(E, a, g, ord);
+    GEN e = grp->easylog(E, a, g, ord);
     if (e) return e;
   }
   v = dlog_get_ordfa(ord);
@@ -379,7 +408,7 @@ gen_PH_log(GEN a, GEN g, GEN ord, void *E, const struct bb_group *grp,
       if (j == 0 && !grp->equal1(grp->pow(E,b,q))) {
         avma = av; return cgetg(1, t_VEC);
       }
-      b = gen_plog(b, g_q, q, E, grp, easy);
+      b = gen_plog(b, g_q, q, E, grp);
       if (typ(b) != t_INT) { avma = av; return cgetg(1, t_VEC); }
       n_q = addii(n_q, mulii(b, gel(qj,j)));
       if (j == e-1) break;
@@ -563,7 +592,7 @@ gen_Shanks_sqrtl(GEN a, GEN l, GEN q,long e, GEN r, GEN y, GEN m,void *E, const 
       k++;
     } while(!grp->equal1(p1));
     if (k==e) { avma = av; return NULL; }
-    dl = gen_plog(z,m,l,E,grp,NULL);
+    dl = gen_plog(z,m,l,E,grp);
     if (typ(dl) != t_INT) { avma = av; return NULL; }
     dl = negi(dl);
     p1 = grp->pow(E,y, Fp_mul(dl,powiu(l,e-k-1),q));

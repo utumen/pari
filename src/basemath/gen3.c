@@ -1320,7 +1320,7 @@ gsubst(GEN x, long v, GEN y)
   long tx = typ(x), ty = typ(y), lx = lg(x), ly = lg(y);
   long l, vx, vy, e, ex, ey, i, j, k, jb;
   pari_sp av, av2, lim;
-  GEN X, t, p1, p2, z;
+  GEN X, t, p1, p2, modp1, z;
 
   switch(ty)
   {
@@ -1347,9 +1347,18 @@ gsubst(GEN x, long v, GEN y)
     if (typ(p1)!=t_POL)
       pari_err(e_MISC,"forbidden substitution in a scalar type");
     if (varncmp(vy, vx) >= 0) return gerepileupto(av, gmodulo(p2,p1));
+    modp1 = mkpolmod(gen_1,p1);
     lx = lg(p2);
     z = cgetg(lx,t_POL); z[1] = p2[1];
-    for (i=2; i<lx; i++) gel(z,i) = gmodulo(gel(p2,i),p1);
+    for (i=2; i<lx; i++)
+    {
+      GEN c = gel(p2,i);
+      if (varncmp(vx, gvar(c)) <= 0)
+        c = gmodulo(c,p1);
+      else
+        c = gmul(c, modp1);
+      gel(z,i) = c;
+    }
     return gerepileupto(av, normalizepol_lg(z,lx));
   }
 
@@ -1842,6 +1851,17 @@ triv_integ(GEN x, long v)
 }
 
 GEN
+RgX_integ(GEN x)
+{
+  long i, lx = lg(x);
+  GEN y;
+  if (lx == 2) return gcopy(x);
+  y = cgetg(lx+1, t_POL); y[1] = x[1]; gel(y,2) = gen_0;
+  for (i=3; i<=lx; i++) gel(y,i) = gdivgs(gel(x,i-1),i-2);
+  return y;
+}
+
+GEN
 integ(GEN x, long v)
 {
   long lx, tx, e, i, vx, n;
@@ -1865,16 +1885,15 @@ integ(GEN x, long v)
   switch(tx)
   {
     case t_POL:
-      vx = varn(x); lx = lg(x);
+      vx = varn(x);
+      if (v == vx) return RgX_integ(x);
+      lx = lg(x);
       if (lx == 2) {
         if (varncmp(vx, v) < 0) v = vx;
         return zeropol(v);
       }
       if (varncmp(vx, v) > 0) return deg1pol(x, gen_0, v);
-      if (varncmp(vx, v) < 0) return triv_integ(x,v);
-      y = cgetg(lx+1, t_POL); y[1] = x[1]; gel(y,2) = gen_0;
-      for (i=3; i<=lx; i++) gel(y,i) = gdivgs(gel(x,i-1),i-2);
-      return y;
+      return triv_integ(x,v);
 
     case t_SER:
       lx = lg(x); vx = varn(x); e = valp(x);

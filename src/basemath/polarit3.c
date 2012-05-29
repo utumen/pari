@@ -337,6 +337,16 @@ FpXX_sub(GEN x, GEN y, GEN p)
 }
 
 GEN
+FpXX_neg(GEN x, GEN p)
+{
+  long i, lx = lg(x);
+  GEN y = cgetg(lx,t_POL);
+  y[1] = x[1];
+  for(i=2; i<lx; i++) gel(y,i) = Fq_neg(gel(x,i), NULL, p);
+  return FpXX_renormalize(y, lx);
+}
+
+GEN
 FpXX_Fp_mul(GEN P, GEN u, GEN p)
 {
   long i, lP;
@@ -790,25 +800,26 @@ FpXQXQ_sqr(GEN x, GEN S, GEN T, GEN p) {
   return FpXQX_rem(t, S, T, p);
 }
 
-typedef struct {
-  GEN T, p, S;
-} kronecker_muldata;
+struct FpXQXQ_muldata
+{
+  GEN S, T, p;
+};
 
 static GEN
-_FpXQXQ_red(void *data, GEN x)
-{
-  kronecker_muldata *D = (kronecker_muldata*)data;
-  GEN t = Kronecker_to_FpXQX(x, D->T, D->p);
-  t = FpXQX_rem(t, D->S, D->T, D->p);
-  return mod_to_Kronecker(t, D->T);
-}
-static GEN
 _FpXQXQ_mul(void *data, GEN x, GEN y) {
-  return _FpXQXQ_red(data, ZX_mul(x,y));
+  struct FpXQXQ_muldata *d = (struct FpXQXQ_muldata *) data;
+  return FpXQXQ_mul(x,y,d->S,d->T,d->p);
 }
 static GEN
 _FpXQXQ_sqr(void *data, GEN x) {
-  return _FpXQXQ_red(data, ZX_sqr(x));
+  struct FpXQXQ_muldata *d = (struct FpXQXQ_muldata *) data;
+  return FpXQXQ_sqr(x,d->S,d->T,d->p);
+}
+
+static GEN
+_FpXQXQ_one(void *data) {
+  struct FpXQXQ_muldata *d = (struct FpXQXQ_muldata *) data;
+  return pol_1(varn(d->S));
 }
 
 /* x over Fq, return lift(x^n) mod S */
@@ -817,7 +828,7 @@ FpXQXQ_pow(GEN x, GEN n, GEN S, GEN T, GEN p)
 {
   pari_sp ltop = avma;
   GEN y;
-  kronecker_muldata D;
+  struct FpXQXQ_muldata D;
   long s = signe(n);
   if (!s) return pol_1(varn(x));
   if (is_pm1(n)) /* +/- 1 */
@@ -835,12 +846,9 @@ FpXQXQ_pow(GEN x, GEN n, GEN S, GEN T, GEN p)
   }
   else
   {
-    D.S = S;
-    D.T = T;
-    D.p = p;
+    D.S = S; D.T = T; D.p = p;
     if (s < 0) x = FpXQXQ_inv(x,S,T,p);
-    y = gen_pow(mod_to_Kronecker(x,T), n, (void*)&D,&_FpXQXQ_sqr,&_FpXQXQ_mul);
-    y = Kronecker_to_FpXQX(y, T,p);
+    y = gen_pow(x, n, (void*)&D,&_FpXQXQ_sqr,&_FpXQXQ_mul);
   }
   return gerepileupto(ltop, y);
 }
@@ -849,20 +857,10 @@ FpXQXQ_pow(GEN x, GEN n, GEN S, GEN T, GEN p)
 GEN
 FpXQXQ_powers(GEN x, long l, GEN S, GEN T, GEN p)
 {
-  GEN V=cgetg(l+2,t_VEC);
-  long i;
-  gel(V,1) = pol_1(varn(x)); if (l==0) return V;
-  gel(V,2) = gcopy(x);       if (l==1) return V;
-  gel(V,3) = FpXQXQ_sqr(x,S,T,p);
-  if ((degpol(x)<<1) < degpol(S)) {
-    for(i = 4; i < l+2; i++)
-      gel(V,i) = FpXQXQ_mul(gel(V,i-1),x,S,T,p);
-  } else { /* use squarings if degree(x) is large */
-    for(i = 4; i < l+2; i++)
-      gel(V,i) = odd(i)? FpXQXQ_sqr(gel(V, (i+1)>>1),S,T,p)
-                       : FpXQXQ_mul(gel(V, i-1),x,S,T,p);
-  }
-  return V;
+  struct FpXQXQ_muldata D;
+  int use_sqr = (degpol(x)<<1)>=degpol(T);
+  D.S = S; D.T = T; D.p = p;
+  return gen_powers(x, l, use_sqr, (void*)&D, &_FpXQXQ_sqr, &_FpXQXQ_mul,&_FpXQXQ_one);
 }
 
 GEN

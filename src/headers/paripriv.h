@@ -420,8 +420,8 @@ char *file_getline(Buffer *b, char **s0, input_method *IM);
 
 GEN     zxX_to_Kronecker(GEN P, GEN Q);
 GEN     Kronecker_to_FlxqX(GEN z, GEN T, ulong p);
-GEN     FlxqX_invMontgomery(GEN T, GEN Q, ulong p);
-GEN     FlxqX_rem_Montgomery(GEN x, GEN mg, GEN T, GEN Q, ulong p);
+GEN     FlxqX_invBarrett(GEN T, GEN Q, ulong p);
+GEN     FlxqX_rem_Barrett(GEN x, GEN mg, GEN T, GEN Q, ulong p);
 
 /* Qfb.c */
 
@@ -566,6 +566,9 @@ long    BPSW_psp_nosmalldiv(GEN N);
 int     Fl_MR_Jaeschke(ulong n, long k);
 int     MR_Jaeschke(GEN n, long k);
 long    isanypower_nosmalldiv(GEN N, GEN *px);
+void    prime_table_closest_p(ulong n, byteptr *pd, ulong *pp, ulong *pn);
+void    prime_table_find_n(ulong N, byteptr *pd, ulong *pp);
+void    prime_table_next_p(ulong a, byteptr *pd, ulong *pp, ulong *pn);
 int     uisprime_nosmalldiv(ulong n);
 
 /* init.c */

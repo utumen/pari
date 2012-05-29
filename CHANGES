@@ -94,6 +94,7 @@ BA 70- ellpointtoz was numerically unstable
    75- core(5*(huge composite)^2) was very slow [#1305]
    76- sqrt(0.E-97-1.12-97*I) -> div by 0 [#1309]
 BA 77- FpX_gcd(0,x) -> div by 0
+   78- x; y; p; q; subst(Mod(q,p), q, x + y) --> Mod(1, p)*x [#1321]
 
   Changed
     1- mathnf: swapped flag 3 and 5.
@@ -173,6 +174,16 @@ BA 48- agm now returns the optimal AGM
    55- format of cached Bernoulli table: now a t_VEC of t_FRAC / t_REALs.
        Removed bern() macro. The new data must be accessed using bernfrac /
        bernreal.
+   56- [libpari] simplify init_primepointer(n, p, &pd) interface
+       => init_primepointer(n, &pd). Remove argument 'p', ignore the previous
+       value of pd [ remove assumption that it pointed into a prime table ]
+       and always set pd to a pointer into the private prime table.
+   57- forprime loop: no longer allow to modify the loop index
+       ? forprime(p = 2, 10, p = [])
+        ***   at top-level: forprime(p=2,10,p=[])
+        ***                                   ^---
+        ***   prime index read-only: was changed to [].
+   58- faster forparii() [ for() with t_INT lower bound ]
 
   Added
     1- mathnf for matrices over K[X] [#41]
@@ -250,12 +261,17 @@ BA 56- GP function FpE_log
    68- libpari functions uissquarefree, uposisfundamental, unegisfundamental
    69- istotient() function
    70- implement Haible/Papanikolaou binary splitting
-BA 71- PARI functions FlxqX_nbroots, Flxq_sqrt, FpXQ_sqrt
+BA 71- PARI functions FlxqX_nbroots, FpXQX_nbroots, FpXQX_nbfact.
 BA 72- PARI function zv_search
 BA 73- GP syntax: multiif if(a==1,b,a==2,c,default).
 BA 74- GP syntax: multi assignement: [a,b,c]=V -> a=V[1];b=V[2];c=V[3]
-BA 75- PARI functions gen_gener, gen_ellgroup, gen_ellgens.
-BA 76- FlxqE functions family (for elliptic curves over field of small characteristic>3).
+BA 75- PARI functions gen_gener, gen_ellgroup, gen_ellgens, gen_powers
+BA 76- FlxqE functions family (for elliptic curves over field of small characteristic>3)
+BA 77- PARI functions Flxq_sqrt, FpXQ_sqrt
+   78- bernpol() function
+   79- sumformal() function
+BA 80- PARI function ZX_equal1, zvV_equal, ZXV_equal, FpXX_neg, FqX_neg, FpX_mulu
+BA 81- FpXQE functions family (for elliptic curves over field of large characteristic)
 
   Removed
     1- dropped DOS support

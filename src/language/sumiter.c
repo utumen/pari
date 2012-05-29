@@ -74,13 +74,21 @@ forparii(GEN a, GEN b, GEN code)
     closure_evalvoid(code); if (loop_break()) break;
     if (cmpii(a,b) >= 0) break;
     a = get_lex(-1);
-    a = a==aa? incloop(a): gaddgs(a,1);
-    if (low_stack(lim, stack_lim(av,1)))
+    if (a == aa)
     {
-      if (DEBUGMEM>1) pari_warn(warnmem,"forparii");
-      a = gerepileupto(av,a);
+      a = incloop(a);
+      if (a != aa) { set_lex(-1,a); aa = a; }
     }
-    set_lex(-1,a);
+    else
+    { /* 'code' modified a ! Be careful (and slow) from now on */
+      a = gaddgs(a,1);
+      if (low_stack(lim, stack_lim(av,1)))
+      {
+        if (DEBUGMEM>1) pari_warn(warnmem,"forparii");
+        a = gerepileupto(av,a);
+      }
+      set_lex(-1,a);
+    }
   }
   pop_lex(1);  avma = av0;
 }
@@ -177,27 +185,6 @@ forstep(GEN a, GEN b, GEN s, GEN code)
   pop_lex(1); avma = av0;
 }
 
-/* value changed during the loop, replace by the first prime whose
-   value is strictly larger than new value */
-static void
-update_p(byteptr *ptr, ulong prime[])
-{
-  GEN z = get_lex(-1);
-  ulong a, c;
-
-  if (typ(z) == t_INT) a = 1; else { z = gceil(z); a = 0; }
-  if (lgefint(z) > 3) { prime[2] = ULONG_MAX; /* = infinity */ return; }
-  a += itou(z); c = prime[2];
-  if (c < a)
-    prime[2] = init_primepointer(a, c, ptr); /* increased */
-  else if (c > a)
-  { /* lowered, reset p */
-    *ptr = diffptr;
-    prime[2] = init_primepointer(a, 0, ptr);
-  }
-  set_lex(-1,(GEN)prime);
-}
-
 static byteptr
 prime_loop_init(GEN ga, GEN gb, ulong *a, ulong *b, ulong *p)
 {
@@ -216,7 +203,7 @@ prime_loop_init(GEN ga, GEN gb, ulong *a, ulong *b, ulong *p)
   *a = itou(ga);
   *b = itou(gb); if (*a > *b) return NULL;
   maxprime_check(*b);
-  *p = init_primepointer(*a, 0, &d); return d;
+  *p = init_primepointer(*a, &d); return d;
 }
 
 void
@@ -235,10 +222,10 @@ forprime(GEN ga, GEN gb, GEN code)
   while (prime[2] < b)
   {
     closure_evalvoid(code); if (loop_break()) break;
-    if (get_lex(-1) == (GEN) prime)
-      NEXT_PRIME_VIADIFF(prime[2], d);
-    else
-      update_p(&d, prime);
+    /* p changed in 'code', complain */
+    if (get_lex(-1) != (GEN) prime)
+      pari_err(e_MISC,"prime index read-only: was changed to %Ps", get_lex(-1));
+    NEXT_PRIME_VIADIFF(prime[2], d);
     avma = av;
   }
   /* if b = P --> *d = 0 now and the loop wouldn't end if it read 'while
