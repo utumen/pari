@@ -2474,7 +2474,7 @@ static long
 timer_aux(pari_timer *T, pari_timer *U)
 {
   long s = T->s, us = T->us; timer_start(U);
-  return 1000 * (U->s - s) + (U->us - us + 500) / 1000;
+  return 1000000 * (U->s - s) + U->us - us;
 }
 /* return delay, reset timer */
 long

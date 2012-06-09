@@ -689,36 +689,39 @@ what_cc(void)
 }
 
 static void
-convert_time(char *s, long delay)
+convert_time(char *s, long delay0)
 {
-  if (delay >= 3600000)
+  ulong delay = (ulong)delay0;
+  if (delay >= 3600000000)
   {
-    sprintf(s, "%ldh, ", delay / 3600000); s+=strlen(s);
-    delay %= 3600000;
+    sprintf(s, "%luh, ", (ulong)(delay / 3600000000)); s+=strlen(s);
+    delay %= 3600000000;
   }
-  if (delay >= 60000)
+  if (delay >= 60000000)
   {
-    sprintf(s, "%ldmin, ", delay / 60000); s+=strlen(s);
-    delay %= 60000;
+    sprintf(s, "%ldmin, ", delay / 60000000); s+=strlen(s);
+    delay %= 60000000;
   }
-  if (delay >= 1000)
+  if (delay >= 1000000)
   {
-    sprintf(s, "%ld,", delay / 1000); s+=strlen(s);
-    delay %= 1000;
-    if (delay < 100)
+    long zd;
+    sprintf(s, "%lds, ", delay / 1000000); s+=strlen(s);
+    delay %= 1000000;
+    zd = delay;
+    while (zd < 100000)
     {
-      sprintf(s, "%s", (delay<10)? "00": "0");
-      s+=strlen(s);
+      *s++ = '0';
+      zd *= 10;
     }
   }
-  sprintf(s, "%ld ms", delay); s+=strlen(s);
+  sprintf(s, "%ld us", delay); s+=strlen(s);
 }
 
-/* Format a time of 'delay' ms */
+/* Format a time of 'delay' us */
 const char *
 gp_format_time(long delay)
 {
-  static char buf[64];
+  static char buf[80];
   char *s = buf;
 
   term_get_color(s, c_TIME);
@@ -1226,7 +1229,7 @@ static THREAD pari_timer ti_alarm;
 #if defined(_WIN32) || defined(SIGALRM)
 static void
 gp_alarm_fun(void) {
-  char buf[64];
+  char buf[80];
   if (cb_pari_start_output) cb_pari_start_output();
   convert_time(buf, timer_get(&ti_alarm));
   pari_err(e_ALARM, buf);
@@ -1235,7 +1238,7 @@ gp_alarm_fun(void) {
 
 void
 gp_sigint_fun(void) {
-  char buf[64];
+  char buf[80];
 #if defined(_WIN32)
   if (win32alrm) { win32alrm = 0; gp_alarm_fun(); return;}
 #endif
