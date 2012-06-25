@@ -203,7 +203,7 @@ greffe_aux(GEN x, long l, long lx, long v)
     for (i = 2; i <lx; i++) gel(y,i) = gel(x,i);
     for (     ; i < l; i++) gel(y,i) = gen_0;
   }
-  return y;
+  return normalize(y);
 }
 /* enlarge/truncate t_POL x to a t_SER with lg l */
 GEN
@@ -211,7 +211,7 @@ RgX_to_ser(GEN x, long l)
 {
   long i, lx = lg(x);
   /* analogous to RgX_valrem + normalize */
-  i = 2; while (i<lx && isexactzero(gel(x,i))) i++;
+  i = 2; while (i<lx && isrationalzero(gel(x,i))) i++;
   return greffe_aux(x, l, lx, i - 2);
 }
 GEN
@@ -1059,7 +1059,7 @@ minval(GEN x, GEN p, long first)
   long i,k, val = LONG_MAX, lx = lg(x);
   for (i=first; i<lx; i++)
   {
-    k = ggval(gel(x,i),p);
+    k = gvaluation(gel(x,i),p);
     if (k < val) val = k;
   }
   return val;
@@ -1080,43 +1080,53 @@ long
 Q_pval(GEN x, GEN p) { return (typ(x) == t_INT)? Z_pval(x, p): ratval(x, p); }
 
 long
-ggval(GEN x, GEN p)
+gvaluation(GEN x, GEN p)
 {
-  long tx = typ(x), tp = typ(p), vx, vp, i, val;
+  long tx = typ(x), tp = typ(p);
   pari_sp av, limit;
-  GEN p1, p2;
 
-  if (isexactzero(x)) return LONG_MAX;
-  if (is_const_t(tx) && tp==t_POL) return 0;
-  if (tp == t_INT && (!signe(p) || is_pm1(p)))
-    pari_err(e_MISC, "forbidden divisor %Ps in ggval", p);
+  switch(tp)
+  {
+    case t_INT:
+      if (signe(p) && !is_pm1(p)) break;
+      pari_err(e_MISC, "forbidden divisor %Ps in gvaluation", p);
+    case t_POL:
+      if (degpol(p) > 0) break;
+    default:
+      pari_err(e_MISC, "forbidden divisor %Ps in gvaluation", p);
+  }
+
   switch(tx)
   {
     case t_INT:
-      if (tp != t_INT) break;
+      if (!signe(x)) return LONG_MAX;
+      if (tp == t_POL) return 0;
       return Z_pval(x,p);
 
-    case t_INTMOD:
-      if (tp != t_INT) break;
+    case t_INTMOD: {
+      GEN a = gel(x,1), b = gel(x,2);
+      long val;
+      if (tp == t_POL) return signe(b)? 0: LONG_MAX;
       av = avma;
-      if (!intdvd(gel(x,1),p, &p1)) break;
-      if (!intdvd(gel(x,2),p, &p2)) { avma = av; return 0; }
-      val = 1; while (intdvd(p1,p,&p1) && intdvd(p2,p,&p2)) val++;
+      if (!intdvd(a, p, &a)) break;
+      if (!intdvd(b, p, &b)) { avma = av; return 0; }
+      val = 1; while (intdvd(a,p,&a) && intdvd(b,p,&b)) val++;
       avma = av; return val;
+    }
 
     case t_FRAC:
-      if (tp != t_INT) break;
+      if (tp == t_POL) return 0;
       return ratval(x, p);
 
     case t_PADIC:
+      if (tp == t_POL) return 0;
       if (!equalii(p,gel(x,2))) break;
       return valp(x);
 
     case t_POLMOD: {
       GEN a = gel(x,1), b = gel(x,2);
-      long v;
-      if (tp == t_INT) return ggval(b,p);
-      if (tp != t_POL) break;
+      long v, val;
+      if (tp == t_INT) return gvaluation(b,p);
       v = varn(p);
       if (varn(a) != v) return 0;
       av = avma;
@@ -1129,13 +1139,10 @@ ggval(GEN x, GEN p)
              (b = RgX_divrem(b, p, ONLY_DIVIDES)) ) val++;
       avma = av; return val;
     }
-    case t_POL:
-      if (tp==t_POL)
-      {
-        long vp = varn(p);
-        if (degpol(p) <= 0)
-          pari_err(e_MISC, "forbidden divisor %Ps in ggval", p);
-        vx = varn(x);
+    case t_POL: {
+      long i, val;
+      if (tp == t_POL) {
+        long vp = varn(p), vx = varn(x);
         if (vp == vx)
         {
           if (RgX_is_monomial(p)) return RgX_val(x) / degpol(p);
@@ -1146,32 +1153,33 @@ ggval(GEN x, GEN p)
             if (!x) { avma = av; return val; }
             if (low_stack(limit, stack_lim(av,1)))
             {
-              if(DEBUGMEM>1) pari_warn(warnmem,"ggval");
+              if(DEBUGMEM>1) pari_warn(warnmem,"gvaluation");
               x = gerepilecopy(av, x);
             }
           }
         }
         if (varncmp(vx, vp) > 0) return 0;
       }
-      else
-        if (tp != t_INT) break;
       i=2; while (isrationalzero(gel(x,i))) i++;
       return minval(x,p,i);
+    }
 
-    case t_SER:
-      if (tp!=t_POL && tp!=t_SER && tp!=t_INT) break;
-      vp = gvar(p);
-      vx = varn(x);
-      if (vp == vx) {
-        vp = RgX_val(p);
-        if (!vp) pari_err(e_MISC, "forbidden divisor %Ps in ggval", p);
-        return (long)(valp(x) / vp);
+    case t_SER: {
+      if (tp == t_POL) {
+        long vx = varn(x), vp = varn(p), val;
+        if (vp == vx)
+        {
+          val = RgX_val(p);
+          if (!val) pari_err(e_MISC, "forbidden divisor %Ps in gvaluation", p);
+          return (long)(valp(x) / val);
+        }
+        if (varncmp(vx, vp) > 0) return 0;
       }
-      if (varncmp(vx, vp) > 0) return 0;
       return minval(x,p,2);
+    }
 
     case t_RFRAC:
-      return ggval(gel(x,1),p) - ggval(gel(x,2),p);
+      return gvaluation(gel(x,1),p) - gvaluation(gel(x,2),p);
 
     case t_COMPLEX: case t_QUAD: case t_VEC: case t_COL: case t_MAT:
       return minval(x,p,1);
@@ -1880,69 +1888,115 @@ gmin(GEN x, GEN y) { return gcopy(gcmp(x,y)<0? x: y); }
 GEN
 gmings(GEN x, long s) { return (gcmpsg(s,x)>0)? gcopy(x): stoi(s); }
 
-GEN
-vecmax(GEN x)
+long
+vecindexmax(GEN x)
 {
-  long lx = lg(x), i, j;
+  long lx = lg(x), i0, i;
   GEN s;
 
-  if (lx==1) pari_err(e_MISC, "empty vector in vecmax");
+  if (lx==1) pari_err(e_MISC, "empty vector in vecindexmax");
   switch(typ(x))
   {
     case t_VEC: case t_COL:
-      s = gel(x,1);
+      s = gel(x,i0=1);
       for (i=2; i<lx; i++)
-        if (gcmp(gel(x,i),s) > 0) s = gel(x,i);
-      return gcopy(s);
+        if (gcmp(gel(x,i),s) > 0) s = gel(x,i0=i);
+      return i0;
+    case t_VECSMALL:
+      return vecsmall_indexmax(x);
+    default: pari_err_TYPE("vecindexmax",x);
+  }
+  /* NOT REACHED */
+  return 0;
+}
+long
+vecindexmin(GEN x)
+{
+  long lx = lg(x), i0, i;
+  GEN s;
+
+  if (lx==1) pari_err(e_MISC, "empty vector in vecindexmin");
+  switch(typ(x))
+  {
+    case t_VEC: case t_COL:
+      s = gel(x,i0=1);
+      for (i=2; i<lx; i++)
+        if (gcmp(gel(x,i),s) < 0) s = gel(x,i0=i);
+      return i0;
+    case t_VECSMALL:
+      return vecsmall_indexmin(x);
+    default: pari_err_TYPE("vecindexmin",x);
+  }
+  /* NOT REACHED */
+  return 0;
+}
+
+
+GEN
+vecmax0(GEN x, int flag)
+{
+  long i0, j0, i, j;
+  GEN s;
+  switch(typ(x))
+  {
+    case t_VEC: case t_COL:
+      i = vecindexmax(x);
+      return (flag & 1) ? stoi(i) : gcopy(gel(x, i));
     case t_MAT: {
-      long lx2 = lg(x[1]);
-      if (lx2==1) pari_err(e_MISC, "empty vector in vecmax");
-      s = gcoeff(x,1,1); i = 2;
+      long lx2, lx = lg(x);
+      if (lx==1 || (lx2 = lg(x[1])) == 1)
+        pari_err(e_MISC, "empty vector in vecmax");
+      s = gcoeff(x,i0=1,j0=1); i = 2;
       for (j=1; j<lx; j++,i=1)
       {
         GEN c = gel(x,j);
         for (; i<lx2; i++)
-          if (gcmp(gel(c,i),s) > 0) s = gel(c,i);
+          if (gcmp(gel(c,i),s) > 0) { s = gel(c,i); j0=j; i0=i; }
       }
-      return gcopy(s);
+      return (flag & 1) ? mkvecsmall2(i0,j0) : gcopy(s);
     }
     case t_VECSMALL:
-      return stoi(vecsmall_max(x));
-    default: return gcopy(x);
+      i = vecsmall_indexmax(x);
+      return (flag & 1) ? stoi(i) : stoi(x[i]);
+    default:
+      return gcopy(x);
   }
 }
-
 GEN
-vecmin(GEN x)
+vecmin0(GEN x, int flag)
 {
-  long lx = lg(x), i, j;
+  long i0, j0, i, j;
   GEN s;
-
-  if (lx==1) pari_err(e_MISC, "empty vector in vecmin");
   switch(typ(x))
   {
     case t_VEC: case t_COL:
-      s = gel(x,1);
-      for (i=2; i<lx; i++)
-        if (gcmp(gel(x,i),s) < 0) s = gel(x,i);
-      return gcopy(s);
+      i = vecindexmin(x);
+      return (flag & 1) ? stoi(i) : gcopy(gel(x, i));
     case t_MAT: {
-      long lx2 = lg(x[1]);
-      if (lx2==1) pari_err(e_MISC, "empty vector in vecmin");
-      s = gcoeff(x,1,1); i = 2;
+      long lx2, lx = lg(x);
+      if (lx==1 || (lx2 = lg(x[1])) == 1)
+        pari_err(e_MISC, "empty vector in vecmin");
+      s = gcoeff(x,i0=1,j0=1); i = 2;
       for (j=1; j<lx; j++,i=1)
       {
         GEN c = gel(x,j);
         for (; i<lx2; i++)
-          if (gcmp(gel(c,i),s) < 0) s = gel(c,i);
+          if (gcmp(gel(c,i),s) < 0) { s = gel(c,i); j0=j; i0=i; }
       }
-      return gcopy(s);
+      return (flag & 1) ? mkvecsmall2(i0,j0) : gcopy(s);
     }
     case t_VECSMALL:
-      return stoi(vecsmall_min(x));
-    default: return gcopy(x);
+      i = vecsmall_indexmin(x);
+      return (flag & 1) ? stoi(i) : stoi(x[i]);
+    default:
+      return gcopy(x);
   }
 }
+
+GEN
+vecmax(GEN x) { return vecmax0(x, 0); }
+GEN
+vecmin(GEN x) { return vecmin0(x, 0); }
 
 /*******************************************************************/
 /*                                                                 */
@@ -2211,7 +2265,7 @@ ctop(GEN x, GEN p, long d)
   pari_sp av = avma;
   GEN z, u = gel(x,1), v = gel(x,2);
   if (isrationalzero(v)) return cvtop(u, p, d);
-  z = Qp_sqrt(cvtop(gen_m1, p, d - ggval(v, p))); /* = I */
+  z = Qp_sqrt(cvtop(gen_m1, p, d - gvaluation(v, p))); /* = I */
 
   z = gadd(u, gmul(v, z));
   if (typ(z) != t_PADIC) /* t_INTMOD for t_COMPLEX of t_INTMODs... */

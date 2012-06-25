@@ -95,6 +95,12 @@ BA 70- ellpointtoz was numerically unstable
    76- sqrt(0.E-97-1.12-97*I) -> div by 0 [#1309]
 BA 77- FpX_gcd(0,x) -> div by 0
    78- x; y; p; q; subst(Mod(q,p), q, x + y) --> Mod(1, p)*x [#1321]
+   79- off-by-1 error when placing prime table sentinel after e.g.
+       default(primelimit, 2);
+   80- t_REAL with huge exponents print incorrectly [#1322]
+   81- a1;a2;a3;a4;a6;ellinit([a1,a2,a3,a4,a6],1) was very slow
+   82- FpX_factorff and FpX_rootsff were not using standard argument order.
+PB 83- printf("%.6f", 5E-5) -> SEGV
 
   Changed
     1- mathnf: swapped flag 3 and 5.
@@ -184,6 +190,13 @@ BA 48- agm now returns the optimal AGM
         ***                                   ^---
         ***   prime index read-only: was changed to [].
    58- faster forparii() [ for() with t_INT lower bound ]
+   59- forprime(p = a, b, ...) now iterates over arbitrary ranges of primes,
+       independently of 'primelimit'. Parameter 'b' can be omitted (no upper
+       limit)
+   60- rename ggval -> gvaluation
+BA 70- GP function ellpow is renamed to ellmul
+BA 71- rename powell->ellmul, addell->elladd, subell->ellsub
+   72- is_pth_power interface [ pass a forprime_t iterator ]
 
   Added
     1- mathnf for matrices over K[X] [#41]
@@ -270,8 +283,20 @@ BA 76- FlxqE functions family (for elliptic curves over field of small character
 BA 77- PARI functions Flxq_sqrt, FpXQ_sqrt
    78- bernpol() function
    79- sumformal() function
-BA 80- PARI function ZX_equal1, zvV_equal, ZXV_equal, FpXX_neg, FqX_neg, FpX_mulu
+BA 80- PARI functions ZX_equal1, zvV_equal, ZXV_equal, FpXX_neg, FqX_neg, FpX_mulu
 BA 81- FpXQE functions family (for elliptic curves over field of large characteristic)
+BA 82- added GP function ellcard
+BA 83- PARI functions FpXQ_powu, Fq_powu, FpXX_muluu, Fq_mulu, Fq_div
+BA 84- PARI functions FqXQ_powers, FqXQ_matrix_pow, FqX_mulu, FqX_Fq_add
+BA 85- PARI functions FqXY_eval, FqXY_evalx, FpXY_Fq_evaly
+BA 86- SEA over non-prime finite field (for char p > 1000)
+LGr87- Add clock_gettime timer option
+   88- add new error type e_DOMAIN
+BA 89- Add blackbox finite field for generic linear algebra
+BA 90- PARI functions FlxqM_image, FlxqM_ker, FqM_deplin
+BA 91- GP function ellneg
+BA 92- PARI functions Fp_ellcard, FpXQ_ellcard, Flxq_ellcard
+LGr93- vecmax / vecmin: add flag to return index of largest/smallest entry
 
   Removed
     1- dropped DOS support

@@ -150,28 +150,6 @@ Rg_to_Fp(GEN x, GEN p)
       return NULL; /* not reached */
   }
 }
-ulong
-Rg_to_Fl(GEN x, ulong p)
-{
-  switch(typ(x))
-  {
-    case t_INT: return umodiu(x, p);
-    case t_FRAC: {
-      ulong z = umodiu(gel(x,1), p);
-      if (!z) return 0;
-      return Fl_div(z, umodiu(gel(x,2), p), p);
-    }
-    case t_PADIC: return padic_to_Fl(x, p);
-    case t_INTMOD: {
-      GEN q = gel(x,1), a = gel(x,2);
-      if (equaliu(q, p)) return itou(a);
-      if (!dvdiu(q,p)) pari_err_MODULUS("Rg_to_Fl", q, utoi(p));
-      return umodiu(a, p);
-    }
-    default: pari_err_TYPE("Rg_to_Fl",x);
-      return 0; /* not reached */
-  }
-}
 /* If x is a POLMOD, assume modulus is a multiple of T. */
 GEN
 Rg_to_FpXQ(GEN x, GEN T, GEN p)
@@ -188,7 +166,7 @@ Rg_to_FpXQ(GEN x, GEN T, GEN p)
     case t_POLMOD:
       b = gel(x,1);
       a = gel(x,2); ta = typ(a);
-      if (is_const_t(ta)) return Rg_to_Fp(a, p);
+      if (is_const_t(ta)) return scalar_ZX(Rg_to_Fp(a, p), v);
       b = RgX_to_FpX(b, p); if (varn(b) != v) break;
       a = RgX_to_FpX(a, p); if (ZX_equal(b,T)) return a;
       return FpX_rem(a, T, p);
@@ -359,6 +337,19 @@ FpXX_Fp_mul(GEN P, GEN u, GEN p)
   return FpXX_renormalize(res,lP);
 }
 
+GEN
+FpXX_mulu(GEN P, ulong u, GEN p)
+{
+  long i, lP;
+  GEN res = cgetg_copy(P, &lP); res[1] = P[1];
+  for(i=2; i<lP; i++)
+  {
+    GEN x = gel(P,i);
+    gel(res,i) = typ(x)==t_INT? Fp_mulu(x,u,p): FpX_mulu(x,u,p);
+  }
+  return FpXX_renormalize(res,lP);
+}
+
 /*******************************************************************/
 /*                                                                 */
 /*                             (Fp[X]/(Q))[Y]                      */
@@ -432,6 +423,21 @@ FpXQX_FpXQ_mul(GEN P, GEN U, GEN T, GEN p)
 }
 
 GEN
+FqX_Fq_add(GEN y, GEN x, GEN T, GEN p)
+{
+  long i, lz = lg(y);
+  GEN z;
+  if (!T) return FpX_Fp_add(y, x, p);
+  if (lz == 2) return scalarpol(x, varn(y));
+  z = cgetg(lz,t_POL); z[1] = y[1];
+  gel(z,2) = Fq_add(gel(y,2),x, T, p);
+  if (lz == 3) z = FpXX_renormalize(z,lz);
+  else
+    for(i=3;i<lz;i++) gel(z,i) = gcopy(gel(y,i));
+  return z;
+}
+
+GEN
 FqX_Fq_mul_to_monic(GEN P, GEN U, GEN T, GEN p)
 {
   long i, lP;
@@ -467,12 +473,36 @@ FqX_eval(GEN x, GEN y, GEN T, GEN p)
       if (j==2)
       {
         if (i!=j) y = Fq_pow(y,utoipos(i-j+1), T, p);
-        return gerepileupto(av, gmul(p1,y));
+        return gerepileupto(av, Fq_mul(p1,y, T, p));
       }
     r = (i==j)? y: Fq_pow(y, utoipos(i-j+1), T, p);
-    p1 = Fq_red(gadd(gmul(p1,r), gel(x,j)), T, p);
+    p1 = Fq_add(Fq_mul(p1,r,T,p), gel(x,j), T, p);
   }
   return gerepileupto(av, p1);
+}
+
+GEN
+FqXY_evalx(GEN Q, GEN x, GEN T, GEN p)
+{
+  long i, lb = lg(Q);
+  GEN z;
+  if (!T) return FpXY_evalx(Q, x, p);
+  z = cgetg(lb, t_POL); z[1] = Q[1];
+  for (i=2; i<lb; i++)
+  {
+    GEN q = gel(Q,i);
+    gel(z,i) = typ(q) == t_INT? modii(q,p): FqX_eval(q, x, T, p);
+  }
+  return FpXQX_renormalize(z, lb);
+}
+
+/* Q an FpXY, evaluate at (X,Y) = (x,y) */
+GEN
+FqXY_eval(GEN Q, GEN y, GEN x, GEN T, GEN p)
+{
+  pari_sp av = avma;
+  if (!T) return FpXY_eval(Q, y, x, p);
+  return gerepileupto(av, FqX_eval(FqXY_evalx(Q, x, T, p), y, T, p));
 }
 
 /* a X^d */
@@ -864,9 +894,21 @@ FpXQXQ_powers(GEN x, long l, GEN S, GEN T, GEN p)
 }
 
 GEN
+FqXQ_powers(GEN x, long l, GEN S, GEN T, GEN p)
+{
+  return T ? FpXQXQ_powers(x, l, S, T, p): FpXQ_powers(x, l, S, p);
+}
+
+GEN
 FpXQXQ_matrix_pow(GEN y, long n, long m, GEN S, GEN T, GEN p)
 {
   return RgXV_to_RgM(FpXQXQ_powers(y,m-1,S,T,p),n);
+}
+
+GEN
+FqXQ_matrix_pow(GEN y, long n, long m, GEN S, GEN T, GEN p)
+{
+  return T ? FpXQXQ_matrix_pow(y, n, m, S, T, p): FpXQ_matrix_pow(y, n, m, S, p);
 }
 
 /*******************************************************************/
@@ -925,6 +967,15 @@ Fq_mul(GEN x, GEN y, GEN T, GEN p)
   }
   return NULL;
 }
+
+/* If T==NULL do not reduce*/
+GEN
+Fq_mulu(GEN x, ulong y, /*unused*/GEN T, GEN p)
+{
+  (void) T;
+  return typ(x)==t_POL ? FpX_Fp_mul(x,utoi(y),p): Fp_mulu(x, y, p);
+}
+
 /* y t_INT */
 GEN
 Fq_Fp_mul(GEN x, GEN y, GEN T/*unused*/, GEN p)
@@ -969,10 +1020,30 @@ Fq_inv(GEN x, GEN pol, GEN p)
 }
 
 GEN
+Fq_div(GEN x, GEN y, GEN pol, GEN p)
+{
+  switch((typ(x)==t_POL)|((typ(y)==t_POL)<<1))
+  {
+    case 0: return Fp_div(x,y,p);
+    case 1: return FpX_Fp_mul(x,Fp_inv(y,p),p);
+    case 2: return FpX_Fp_mul(FpXQ_inv(y,pol,p),x,p);
+    case 3: return FpXQ_div(x,y,pol,p);
+  }
+  return NULL;
+}
+
+GEN
 Fq_pow(GEN x, GEN n, GEN pol, GEN p)
 {
   if (typ(x) == t_INT) return Fp_pow(x,n,p);
   return FpXQ_pow(x,n,pol,p);
+}
+
+GEN
+Fq_powu(GEN x, ulong n, GEN pol, GEN p)
+{
+  if (typ(x) == t_INT) return Fp_powu(x,n,p);
+  return FpXQ_powu(x,n,pol,p);
 }
 
 GEN
@@ -983,6 +1054,69 @@ Fq_sqrt(GEN x, GEN T, GEN p)
   else
     return Fp_sqrt(x,p);
   return NULL;
+}
+
+struct _Fq_field
+{
+  GEN T, p;
+};
+
+static GEN
+_Fq_red(void *E, GEN x)
+{ struct _Fq_field *s = (struct _Fq_field *)E;
+  return Fq_red(x, s->T, s->p);
+}
+
+static GEN
+_Fq_add(void *E, GEN x, GEN y)
+{
+  (void) E;
+  switch((typ(x)==t_POL)|((typ(y)==t_POL)<<1))
+  {
+    case 0: return addii(x,y);
+    case 1: return ZX_Z_add(x,y);
+    case 2: return ZX_Z_add(y,x);
+    default: return ZX_add(x,y);
+  }
+}
+
+static GEN
+_Fq_neg(void *E, GEN x) { (void) E; return typ(x)==t_POL?ZX_neg(x):negi(x); }
+
+static GEN
+_Fq_mul(void *E, GEN x, GEN y)
+{
+  (void) E;
+  switch((typ(x)==t_POL)|((typ(y)==t_POL)<<1))
+  {
+    case 0: return mulii(x,y);
+    case 1: return ZX_Z_mul(x,y);
+    case 2: return ZX_Z_mul(y,x);
+    default: return ZX_mul(x,y);
+  }
+}
+
+static GEN
+_Fq_inv(void *E, GEN x)
+{ struct _Fq_field *s = (struct _Fq_field *)E;
+  return Fq_inv(x,s->T,s->p);
+}
+
+static int
+_Fq_equal0(GEN x) { return signe(x)==0; }
+
+static GEN
+_Fq_s(void *E, long x) { (void) E; return stoi(x); }
+
+static const struct bb_field Fq_field={_Fq_red,_Fq_add,_Fq_mul,_Fq_neg,
+                                       _Fq_inv,_Fq_equal0,_Fq_s};
+
+const struct bb_field *get_Fq_field(void **E, GEN T, GEN p)
+{
+  GEN z = new_chunk(sizeof(struct _Fq_field));
+  struct _Fq_field *e = (struct _Fq_field *) z;
+  e->T = T; e->p  = p; *E = (void*)e;
+  return &Fq_field;
 }
 
 /*******************************************************************/
@@ -1071,6 +1205,39 @@ FqV_red(GEN z, GEN T, GEN p)
   GEN res = cgetg(l, typ(z));
   for(i=1;i<l;i++) gel(res,i) = Fq_red(gel(z,i),T,p);
   return res;
+}
+
+GEN
+FqC_add(GEN x, GEN y, GEN T, GEN p)
+{
+  long i, lx = lg(x);
+  GEN z;
+  if (!T) return FpC_add(x, y, p);
+  z = cgetg(lx, t_COL);
+  for (i = 1; i < lx; i++) gel(z, i) = Fq_add(gel(x, i), gel(y, i), T, p);
+  return z;
+}
+
+GEN
+FqC_sub(GEN x, GEN y, GEN T, GEN p)
+{
+  long i, lx = lg(x);
+  GEN z;
+  if (!T) return FpC_sub(x, y, p);
+  z = cgetg(lx, t_COL);
+  for (i = 1; i < lx; i++) gel(z, i) = Fq_sub(gel(x, i), gel(y, i), T, p);
+  return z;
+}
+
+GEN
+FqC_Fq_mul(GEN x, GEN y, GEN T, GEN p)
+{
+  long i, l = lg(x);
+  GEN z;
+  if (!T) return FpC_Fp_mul(x, y, p);
+  z = cgetg(l, t_COL);
+  for (i=1;i<l;i++) gel(z,i) = Fq_mul(gel(x,i),y,T,p);
+  return z;
 }
 
 GEN
@@ -2195,6 +2362,22 @@ FpXY_eval(GEN Q, GEN y, GEN x, GEN p)
   return gerepileuptoint(av, FpX_eval(FpXY_evalx(Q, x, p), y, p));
 }
 
+GEN
+FpXY_Fq_evaly(GEN Q, GEN y, GEN T, GEN p, long vx)
+{
+  pari_sp av = avma;
+  long i, lb = lg(Q);
+  GEN z;
+  if (!T) return FpXY_evaly(Q, y, p, vx);
+  if (lb == 2) return pol_0(vx);
+  z = gel(Q, lb-1);
+  if (lb == 3 || !signe(y)) return typ(z)==t_INT? scalar_ZX(z, vx): ZX_copy(z);
+
+  if (typ(z) == t_INT) z = scalar_ZX_shallow(z, vx);
+  for (i=lb-2; i>=2; i--) z = FqX_add(gel(Q,i), FqX_Fq_mul(z, y, T, p), T, p);
+  return gerepileupto(av, z);
+}
+
 static GEN
 ZX_norml1(GEN x)
 {
@@ -3141,7 +3324,7 @@ static GEN
 init_Fq_i(GEN p, long n, long v)
 {
   GEN P;
-  if (n <= 0) pari_err_TYPE("ffinit [degree <= 0]", stoi(n));
+  if (n <= 0) pari_err_DOMAIN("ffinit", "degree", "<=", gen_0, stoi(n));
   if (typ(p) != t_INT) pari_err_TYPE("ffinit",p);
   if (signe(p) <= 0) pari_err_PRIME("ffinit",p);
   if (v < 0) v = 0;
@@ -3215,10 +3398,8 @@ ffsumnbirred(GEN p, long n)
 GEN
 ffnbirred0(GEN p, long n, long flag)
 {
-  if (typ(p) != t_INT)
-    pari_err_TYPE("ffnbirred", p);
-  if (n <= 0)
-    pari_err_TYPE("ffnbirred [degree <= 0]", stoi(n));
+  if (typ(p) != t_INT) pari_err_TYPE("ffnbirred", p);
+  if (n <= 0) pari_err_DOMAIN("ffnbirred", "degree", "<=", gen_0, stoi(n));
   switch(flag)
   {
     case 0:

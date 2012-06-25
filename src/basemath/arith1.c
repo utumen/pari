@@ -848,7 +848,7 @@ ispolygonal(GEN x, GEN S, GEN *N)
   GEN D, d, n;
   if (typ(x) != t_INT) pari_err_TYPE("ispolygonal", x);
   if (typ(S) != t_INT) pari_err_TYPE("ispolygonal", S);
-  if (cmpiu(S,3) < 0) pari_err(e_MISC,"s < 3 in ispolygonal");
+  if (cmpiu(S,3) < 0) pari_err_DOMAIN("ispolygonal","s","<", utoipos(3),S);
   if (signe(x) < 0) return 0;
   if (signe(x) == 0) { if (N) *N = gen_0; return 1; }
   if (is_pm1(x)) { if (N) *N = gen_1; return 1; }
@@ -943,7 +943,7 @@ Z_ispowerall(GEN x, ulong k, GEN *pt)
     if (k == 3) { mask = 1; return !!is_357_power(x, pt, &mask); }
     if (k == 5) { mask = 2; return !!is_357_power(x, pt, &mask); }
     if (k == 7) { mask = 4; return !!is_357_power(x, pt, &mask); }
-    return is_kth_power(x, k, pt, NULL);
+    return is_kth_power(x, k, pt);
   }
   if (!odd(k)) return 0;
   if (Z_ispowerall(absi(x), k, pt))
@@ -1111,7 +1111,7 @@ gisanypower(GEN x, GEN *pty)
       p = P[i];
       e = E[i];
       for (j = 0; j < e; j++)
-        if (!is_kth_power(b, p, &b, NULL)) break;
+        if (!is_kth_power(b, p, &b)) break;
       if (j < e) k /= upowuu(p, e - j);
     }
     if (k == 1) { avma = av; return 0; }
@@ -1129,9 +1129,9 @@ static long
 Z_isanypower_aux(GEN x, GEN *pty)
 {
   long ex, v, i, j, l, k;
-  GEN logx, y, fa, P, E, Pe, Ee;
+  GEN y, fa, P, E, Pe, Ee;
   byteptr d = diffptr;
-  ulong mask, p = 0, ex0 = 11, e = 0, e2;
+  ulong mask, p = 0, e = 0, e2;
 
   if (absi_cmp(x, gen_2) < 0) return 0; /* -1,0,1 */
 
@@ -1195,7 +1195,7 @@ Z_isanypower_aux(GEN x, GEN *pty)
       p = Pe[i];
       for (j = 0; j < Ee[i]; j++)
       {
-        if (!is_kth_power(x, p, &y, NULL)) break;
+        if (!is_kth_power(x, p, &y)) break;
         k *= p; x = y;
       }
     }
@@ -1203,29 +1203,36 @@ Z_isanypower_aux(GEN x, GEN *pty)
   else
   { /* any prime divisor of x is > 102 */
     const double LOG2_103 = 6.6865; /* lower bound for log_2(103) */
+    forprime_t T;
 
     while (Z_issquareall(x, &y)) { k <<= 1; x = y; }
     mask = 7;
     while ( (ex = is_357_power(x, &y, &mask)) ) { k *= ex; x = y; }
-    /* cut off at 4 bits which seems to be about optimum;  for primes
-     * >> 10^3 the modular checks are no longer competitively fast */
-    while ( (ex = is_pth_power(x, &y, &ex0, 4)) ) { k *= ex; x = y; }
-    if (DEBUGLEVEL>4) err_printf("Z_isanypower: now k=%ld, x=%Ps\n", k, x);
-    do {
-      if (!*d) { p = unextprime(ex0); break; }
-      NEXT_PRIME_VIADIFF(p,d);
-    } while (p < ex0);
-
-    /* upper bound for log(x) / log(103) */
-    e2 = (long)((expi(x) + 1) / LOG2_103);
-    logx = logr_abs( itor(x, DEFAULTPREC + (lg(x)-2) / p) );
-    while (p < e2)
+    e2 = (long)((expi(x) + 1) / LOG2_103); /* >= log_103 (x) */
+    if (u_forprime_init(&T, 11, e2))
     {
-      if (pow_check(p, &x, &logx, &k)) {
+      GEN logx = NULL;
+      /* cut off at 4 bits which seems to be about optimum;  for primes
+       * >> 10^3 the modular checks are no longer competitively fast */
+      while ( (ex = is_pth_power(x, &y, &T, 4)) )
+      {
+        k *= ex; x = y;
         e2 = (long)((expi(x) + 1) / LOG2_103);
-        continue; /* if success, retry same p */
+        u_forprime_restrict(&T, e2);
       }
-      if (*d) NEXT_PRIME_VIADIFF(p, d); else p = unextprime(p+1);
+      if (DEBUGLEVEL>4) err_printf("Z_isanypower: now k=%ld, x=%Ps\n", k, x);
+      p = u_forprime_next(&T);
+      if (p)
+        logx = logr_abs( itor(x, DEFAULTPREC + (lg(x)-2) / p) );
+      while (p && p < e2)
+      {
+        if (pow_check(p, &x, &logx, &k)) {
+          e2 = (long)((expi(x) + 1) / LOG2_103);
+          u_forprime_restrict(&T, e2);
+          continue; /* if success, retry same p */
+        }
+        p = u_forprime_next(&T);
+      }
     }
   }
 END:
@@ -2279,6 +2286,35 @@ static GEN Fp_easylog(void *E, GEN a, GEN g, GEN ord);
 static const struct bb_group Fp_star={_Fp_mul,_Fp_pow,_Fp_rand,hash_GEN,
                                       equalii,equali1,Fp_easylog};
 
+static GEN
+_Fp_red(void *E, GEN x) { return Fp_red(x, (GEN)E); }
+
+static GEN
+_Fp_add(void *E, GEN x, GEN y) { (void) E; return addii(x,y); }
+
+static GEN
+_Fp_neg(void *E, GEN x) { (void) E; return negi(x); }
+
+static GEN
+_Fp_rmul(void *E, GEN x, GEN y) { (void) E; return mulii(x,y); }
+
+static GEN
+_Fp_inv(void *E, GEN x) { return Fp_inv(x,(GEN)E); }
+
+static int
+_Fp_equal0(GEN x) { return signe(x)==0; }
+
+static GEN
+_Fp_s(void *E, long x) { (void) E; return stoi(x); }
+
+const struct bb_field Fp_field={_Fp_red,_Fp_add,_Fp_rmul,_Fp_neg,
+                                        _Fp_inv,_Fp_equal0,_Fp_s};
+
+const struct bb_field *get_Fp_field(void **E, GEN p)
+{
+  *E = (void*)p; return &Fp_field;
+}
+
 /*********************************************************************/
 /**                                                                 **/
 /**               ORDER of INTEGERMOD x  in  (Z/nZ)*                **/
@@ -2755,7 +2791,7 @@ znlog(GEN h, GEN g, GEN o)
       long v = valp(g);
       if (v < 0) pari_err_DIM("znlog");
       if (v > 0) {
-        long k = ggval(h, p);
+        long k = gvaluation(h, p);
         if (k % v) return cgetg(1,t_VEC);
         k /= v;
         if (!gequal(h, gpowgs(g,k))) { avma = av; return cgetg(1,t_VEC); }

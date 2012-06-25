@@ -14,7 +14,7 @@ Doc: evaluates the expression sequence \var{seq1}. If an error of type
    {
      for(a = 1, t,
        iferrname("e_INTMOD",
-         ellpow(ellinit([a,1]*Mod(1,N)), [0,1]*Mod(1,N), B),
+         ellmul(ellinit([a,1]*Mod(1,N)), [0,1]*Mod(1,N), B),
          E, return(gcd(lift(component(E,1)),N))));
    }
  ? ecm(2^101-1)
@@ -86,6 +86,14 @@ Doc: evaluates the expression sequence \var{seq1}. If an error of type
   (\typ{POL}): the argument $x$, 3 (\typ{POL}): the argument $y$.
 
   \misctitle{Overflows}
+
+  \item \kbd{"e\_DOMAIN"}. An argument is not in the function's domain.
+  \var{E} has five components, 1 (\typ{STR}): the function name,
+  2 (\typ{STR}): the mathematical name of the out-of-domain argument
+  3 (\typ{STR}): an operator $\var{op}$ describing the domain error,
+  4 (\typ{GEN}): the numerical limit $l$ describing the domain error,
+  5 (\kbd{GEN}): the out-of-domain argument $x$. The argument satisfies $x$
+  \var{op} $l$, which prevents it from belonging to the function's domain.
 
   \item \kbd{"e\_MAXPRIME"}. A function using the precomputed list of prime
   numbers ran out of primes.

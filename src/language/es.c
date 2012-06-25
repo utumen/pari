@@ -465,9 +465,28 @@ pari_flush(void) { pariOut->flush(); }
 void
 err_flush(void) { pariErr->flush(); }
 
+static GEN
+log10_2()
+{ return divrr(mplog2(LOWDEFAULTPREC), mplog(utor(10,LOWDEFAULTPREC))); }
+
 /* e binary exponent, return exponent in base ten */
 static long
-ex10(long e) { return (long) ((e >= 0)? e*LOG10_2: -(-e*LOG10_2)-1); }
+ex10(long e) {
+  pari_sp av;
+  GEN z;
+  if (e >= 0) {
+    if (e < 1e15) return e*LOG10_2;
+    av = avma; z = mulur(e, log10_2());
+    z = floorr(z); e = itos(z);
+  }
+  else /* e < 0 */
+  {
+    if (e > -1e15) return -(-e*LOG10_2)-1;
+    av = avma; z = mulsr(e, log10_2());
+    z = floorr(z); e = itos(z) - 1;
+  }
+  avma = av; return e;
+}
 
 static char *
 zeros(char *b, long nb) { while (nb-- > 0) *b++ = '0'; *b = 0; return b; }
@@ -584,7 +603,7 @@ static char *
 absrtostr_width_frac(GEN x, int width_frac)
 {
   long beta, ls, point, lx, sx = signe(x);
-  char *s, *buf, *buf0;
+  char *s, *buf;
   GEN z;
 
   if (!sx) return real0tostr_width_frac(width_frac);
@@ -605,22 +624,25 @@ absrtostr_width_frac(GEN x, int width_frac)
   if (!signe(z)) return real0tostr_width_frac(width_frac);
 
   s = itostr_sign(z, 1, &ls); /* ls > 0, number of digits in s */
-  /* '.', trailing \0 */
-  buf0 = buf = stack_malloc( ls + 1+1 );
   point = ls - beta; /* position of . in s; <= ls, may be < 0 */
   if (point > 0) /* write integer_part.fractional_part */
   {
+    /* '.', trailing \0 */
+    buf = stack_malloc( ls + 1+1 );
     if (ls == point)
       strcpy(buf, s); /* no '.' */
     else
       wr_dec(buf, s, point);
   } else { /* point <= 0, fractional part must be written */
-    *buf++ = '0';
-    *buf++ = '.';
-    buf = zeros(buf, -point);
-    strcpy(buf, s);
+    char *t;
+    /* '0', '.', zeroes, trailing \0 */
+    buf = t = stack_malloc( 1 + 1 - point + ls + 1 );
+    *t++ = '0';
+    *t++ = '.';
+    t = zeros(t, -point);
+    strcpy(t, s);
   }
-  return buf0;
+  return buf;
 }
 
 /* Return t_REAL |x| in floating point format.
@@ -650,12 +672,12 @@ absrtostr(GEN x, int sp, char FORMAT, long wanted_dec)
   { /* z = |x| 10^beta, 10^b = 5^b * 2^b, 2^b goes into exponent */
     if (beta > 0)
     {
-      if (beta > 4e9) lx++;
+      if (beta > 4e9) { lx++; x = rtor(x, lx); }
       z = mulrr(x, rpowuu(5UL, (ulong)beta, lx+1));
     }
     else
     {
-      if (beta < -4e9) lx++;
+      if (beta < -4e9) { lx++; x = rtor(x, lx); }
       z = divrr(x, rpowuu(5UL, (ulong)-beta, lx+1));
     }
     setsigne(z, 1);
@@ -2682,9 +2704,13 @@ bruti_intern(GEN g, pariout_t *T, outString *S, int addsign)
 
     case t_SER: v = get_var(varn(g), buf);
       i = valp(g);
-      if (lgpol(g))
-      { /* hack: we want g[i] = coeff of degree i. */
-        l = i + lgpol(g); g -= i-2;
+      l = lgpol(g);
+      if (l)
+      {
+        /* See normalize(): Mod(0,2)*x^i*(1+O(x)), has valp = i+1 */
+        if (l == 1 && !signe(g)) i--;
+        /* hack: we want g[i] = coeff of degree i */
+        l += i; g -= i-2;
         wr_lead_monome(T,S,gel(g,i),v,i,addsign);
         while (++i < l)
         {
@@ -4577,7 +4603,7 @@ env_ok(const char *s)
   char *t = os_getenv(s);
   if (t && !pari_is_rwx(t))
   {
-    pari_warn(warner,"%s is set (%s), but is not writeable", s,t);
+    pari_warn(warner,"%s is set (%s), but is not writable", s,t);
     t = NULL;
   }
   if (t && !pari_is_dir(t))

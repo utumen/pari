@@ -1202,7 +1202,7 @@ Flx_factcantor_i(GEN f, ulong p, long flag)
     default: return Flx_factor_2(f, p, d);
   }
   /* to hold factors and exponents */
-  t = flag ? cgetg(d+1,t_VECSMALL): cgetg(d+1,t_VEC);
+  t = cgetg(d+1, flag? t_VECSMALL: t_VEC);
   E = cgetg(d+1, t_VECSMALL);
   vf=f[1]; e = nbfact = 1;
   for(;;)
@@ -1841,7 +1841,7 @@ ZXV_to_ZpXQV(GEN z, GEN T, GEN p, long prec)
 }
 
 static GEN
-QpXQ_to_ZXY(GEN f, GEN p)
+QpXQX_to_ZXY(GEN f, GEN p)
 {
   GEN c = get_padic_content(f, p);
   long i, l = lg(f);
@@ -1851,6 +1851,10 @@ QpXQ_to_ZXY(GEN f, GEN p)
     GEN t = gel(f,i);
     switch(typ(t))
     {
+      case t_POLMOD:
+        t = gel(t,2);
+        t = (typ(t) == t_POL)? ZpX_to_ZX(t, p): Zp_to_Z(t, p);
+        break;
       case t_POL: t = ZpX_to_ZX(t, p); break;
       default: t = Zp_to_Z(t, p); break;
     }
@@ -1865,14 +1869,14 @@ QpXQ_to_ZXY(GEN f, GEN p)
 /*                                                                 */
 /*******************************************************************/
 
-/* f primitive ZX, squarefree, leading term prime to p. a in Z such that
+/* f primitive ZX, squarefree, leading term prime to p; a in Z such that
  * f(a) = 0 mod p. Return p-adic roots of f equal to a mod p, in
  * precision >= prec */
 static GEN
 ZX_Zp_root(GEN f, GEN a, GEN p, long prec)
 {
   GEN z, R, a0 = modii(a, p);
-  long i, j, k;
+  long i, j, k, v;
 
   if (signe(FpX_eval(FpX_deriv(f, p), a0, p)))
   { /* simple zero mod p, go all the way to p^prec */
@@ -1880,8 +1884,9 @@ ZX_Zp_root(GEN f, GEN a, GEN p, long prec)
     return mkcol(a0);
   }
 
-  f = poleval(f, deg1pol_shallow(p, a, varn(f)));
-  f = ZX_Z_divexact(f, powiu(p,ggval(f, p)));
+  f = ZX_unscale_div(RgX_translate(f,a), p); /* f(pX + a) / p */
+  v = ZX_pval(f,p);
+  if (v) f = ZX_Z_divexact(f, powiu(p,v));
   z = cgetg(degpol(f)+1,t_COL);
 
   R = FpX_roots(f, p);
@@ -2022,9 +2027,8 @@ ZXY_ZpQ_root(GEN f, GEN a, GEN T, GEN p, long prec)
     if (prec > 1) a = ZpXQX_liftroot(f, a, T, p, prec);
     return mkcol(a);
   }
-  /* TODO: need RgX_RgYQX_compo ? */
-  f = lift_intern(poleval(f, deg1pol_shallow(p, mkpolmod(a,T), varn(f))));
-  f = gdiv(f, powiu(p, ggval(f,p)));
+  f = RgX_unscale(RgXQX_translate(f, a, T), p);
+  f = RgX_Rg_div(f, powiu(p, gvaluation(f,p)));
   z = cgetg(degpol(f)+1,t_COL);
   R = FqX_roots_i(FqX_red(f,T,p), T, p); lR = lg(R);
   for(j=i=1; i<lR; i++)
@@ -2057,7 +2061,7 @@ padicappr(GEN f, GEN a)
   p = NULL; prec = LONG_MAX;
   getprec(a, &prec, &p);
   getprec(T, &prec, &p); if (!p) pari_err_TYPE("padicappr",T);
-  f = QpXQ_to_ZXY(f, p);
+  f = QpXQX_to_ZXY(f, p);
   a = QpX_to_ZX(a,p);
   T = QpX_to_ZX(T,p);
   z = ZXY_ZpQ_root(f, a, T, p, prec);
@@ -2615,7 +2619,7 @@ FqX_split_all(GEN z, GEN T, GEN p)
 
 /* not memory-clean, as FpX_factorff_i, returning only linear factors */
 static GEN
-FpX_rootsff_i(GEN P, GEN p, GEN T)
+FpX_rootsff_i(GEN P, GEN T, GEN p)
 {
   GEN V, F = gel(FpX_factor(P,p), 1);
   long i, lfact = 1, nmax = lgpol(P), n = lg(F), dT = degpol(T);
@@ -2636,10 +2640,10 @@ FpX_rootsff_i(GEN P, GEN p, GEN T)
   return V;
 }
 GEN
-FpX_rootsff(GEN P, GEN p, GEN T)
+FpX_rootsff(GEN P, GEN T, GEN p)
 {
   pari_sp av = avma;
-  return gerepilecopy(av, FpX_rootsff_i(P, p, T));
+  return gerepilecopy(av, FpX_rootsff_i(P, T, p));
 }
 
 static GEN
@@ -2707,7 +2711,7 @@ FqX_roots_i(GEN f, GEN T, GEN p)
   GEN R;
   f = FqX_normalize(f, T, p);
   if (!signe(f)) pari_err_ROOTS0("FqX_roots");
-  if (isabsolutepol(f)) return FpX_rootsff_i(simplify_shallow(f), p, T);
+  if (isabsolutepol(f)) return FpX_rootsff_i(simplify_shallow(f), T, p);
   if (degpol(f)==2)
     return gen_sort(FqX_quad_roots(f,T,p), (void*) &cmp_RgX, &cmp_nodata);
   switch( FqX_split_deg1(&R, f, powiu(p, degpol(T)), T, p) )
@@ -2762,7 +2766,7 @@ FqX_sqf_split(GEN *t0, GEN q, GEN T, GEN p)
 
 /* not memory-clean */
 static GEN
-FpX_factorff_i(GEN P, GEN p, GEN T)
+FpX_factorff_i(GEN P, GEN T, GEN p)
 {
   GEN V, E, F = FpX_factor(P,p);
   long i, lfact = 1, nmax = lgpol(P), n = lg(gel(F,1));
@@ -2783,10 +2787,10 @@ FpX_factorff_i(GEN P, GEN p, GEN T)
   setlg(E,lfact); return sort_factor_pol(mkvec2(V,E), cmp_RgX);
 }
 GEN
-FpX_factorff(GEN P, GEN p, GEN T)
+FpX_factorff(GEN P, GEN T, GEN p)
 {
   pari_sp av = avma;
-  return gerepilecopy(av, FpX_factorff_i(P, p, T));
+  return gerepilecopy(av, FpX_factorff_i(P, T, p));
 }
 
 /* assumes varncmp (varn(T), varn(f)) > 0 */
@@ -2803,7 +2807,7 @@ FqX_factor_i(GEN f, GEN T, GEN p)
   }
   T = FpX_normalize(T, p);
   f = FqX_normalize(f, T, p);
-  if (isabsolutepol(f)) return FpX_factorff_i(simplify_shallow(f), p, T);
+  if (isabsolutepol(f)) return FpX_factorff_i(simplify_shallow(f), T, p);
 
   pg = itos_or_0(p);
   df2  = NULL; /* gcc -Wall */

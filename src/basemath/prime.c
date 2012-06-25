@@ -532,12 +532,14 @@ long
 isanypower_nosmalldiv(GEN N, GEN *px)
 {
   GEN x = N, y;
-  ulong mask = 7, ex0 = 11;
+  ulong mask = 7;
   long ex, k = 1;
+  forprime_t T;
   while (Z_issquareall(x, &y)) { k <<= 1; x = y; }
   while ( (ex = is_357_power(x, &y, &mask)) ) { k *= ex; x = y; }
+  (void)u_forprime_init(&T, 11, ULONG_MAX);
   /* stop when x^(1/k) < 2^14 */
-  while ( (ex = is_pth_power(x, &y, &ex0, 15)) ) { k *= ex; x = y; }
+  while ( (ex = is_pth_power(x, &y, &T, 15)) ) { k *= ex; x = y; }
   *px = x; return k;
 }
 
@@ -776,7 +778,8 @@ isprime(GEN x) { return BPSW_psp(x) && BPSW_isprime(x); }
 /***********************************************************************/
 
 static struct {
-  long p, n, off;
+  ulong p;
+  long n, off;
 } prime_table[] = {
   {           0,          0,          0},
   {        7919,       1000,       1000},
@@ -807,8 +810,8 @@ static struct {
   {   373587883,   20000000,   20000000},
   {   982451653,   50000000,   50000003},
   {  2038074743,  100000000,  100000027},
-  {  4000000483,  189961831,  189961927},
-  {  4222234741,  200000000,  200000115},
+  {  4000000483UL,  189961831,  189961927},
+  {  4222234741UL,  200000000,  200000115},
 #if BITS_IN_LONG == 64
   { 11037271757,  500000000,  500000668},
   { 22801763489, 1000000000, 1000002238},
@@ -827,7 +830,8 @@ pari_err_Dusart(long m)
 void
 prime_table_closest_p(ulong n, byteptr *pd, ulong *pp, ulong *pn)
 {
-  ulong i, maxp = maxprime();
+  ulong maxp = maxprime();
+  long i;
   for (i = 1; i < prime_table_len; i++)
   {
     ulong p = prime_table[i].p;
@@ -849,7 +853,8 @@ void
 prime_table_find_n(ulong N, byteptr *pd, ulong *pp)
 {
   byteptr d;
-  ulong i, n, p, maxp = maxprime();
+  ulong n, p, maxp = maxprime();
+  long i;
   for (i = 1; i < prime_table_len; i++)
   {
     n = prime_table[i].n;
@@ -989,7 +994,7 @@ primes(long m)
   long n = m;
   GEN y, z;
 
-  if (n < 0)  pari_err_TYPE("primes [negative dimension]", stoi(m));
+  if (n < 0)  pari_err_DOMAIN("primes", "dimension", "<", gen_0, stoi(m));
   z = y = cgetg(n+1,t_VEC);
   while (n--)
   {

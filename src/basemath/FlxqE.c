@@ -32,6 +32,13 @@ small characteristic. */
  */
 
 GEN
+RgE_to_FlxqE(GEN x, GEN T, ulong p)
+{
+  if (ell_is_inf(x)) return x;
+  retmkvec2(Rg_to_Flxq(gel(x,1),T,p),Rg_to_Flxq(gel(x,2),T,p));
+}
+
+GEN
 FlxqE_changepoint(GEN x, GEN ch, GEN T, ulong p)
 {
   pari_sp av = avma;
@@ -190,9 +197,8 @@ random_FlxqE(GEN a4, GEN a6, GEN T, ulong p)
     x   = random_Flx(degpol(T),T[1],p); /*  x^3+a4*x+a6 = x*(x^2+a4)+a6  */
     x2  = Flxq_sqr(x, T, p);
     rhs = Flx_add(Flxq_mul(x, Flx_add(x2, a4, p), T, p), a6, p);
-    if (!lgpol(rhs) && !lgpol(Flx_add(Flx_Fl_mul(x2, 3, p), a4, p)))
-      continue;
-  } while (!Flxq_issquare(rhs, T, p));
+  } while ((!lgpol(rhs) && !lgpol(Flx_add(Flx_Fl_mul(x2, 3, p), a4, p)))
+          || !Flxq_issquare(rhs, T, p));
   y = Flxq_sqrt(rhs, T, p);
   if (!y) pari_err_PRIME("random_FlxqE", T);
   return gerepilecopy(ltop, mkvec2(x, y));
@@ -206,6 +212,15 @@ _FlxqE_rand(void *E)
 }
 
 static const struct bb_group FlxqE_group={_FlxqE_add,_FlxqE_mul,_FlxqE_rand,hash_GEN,zvV_equal,ell_is_inf, NULL};
+
+const struct bb_group *
+get_FlxqE_group(void ** pt_E, GEN a4, GEN a6, GEN T, ulong p)
+{
+  struct _FlxqE *e = (struct _FlxqE *) stack_malloc(sizeof(struct _FlxqE));
+  e->a4 = a4; e->a6 = a6; e->T = T; e->p = p;
+  *pt_E = (void *) e;
+  return &FlxqE_group;
+}
 
 GEN
 FlxqE_order(GEN z, GEN o, GEN a4, GEN T, ulong p)
@@ -237,7 +252,7 @@ static GEN
 FlxqE_vert(GEN P, GEN Q, GEN T, ulong p)
 {
   if (ell_is_inf(P))
-    return gen_1;
+    return pol1_Flx(T[1]);
   return Flx_sub(gel(Q, 1), gel(P, 1), p);
 }
 
@@ -251,7 +266,7 @@ FlxqE_tangent_update(GEN R, GEN Q, GEN a4, GEN T, ulong p, GEN *pt_R)
   if (ell_is_inf(R))
   {
     *pt_R = ellinf();
-    return gen_1;
+    return pol1_Flx(T[1]);
   }
   else if (!lgpol(gel(R,2)))
   {
@@ -276,7 +291,7 @@ FlxqE_chord_update(GEN R, GEN P, GEN Q, GEN a4, GEN T, ulong p, GEN *pt_R)
   if (ell_is_inf(R))
   {
     *pt_R = ellinf();
-    return gen_1;
+    return pol1_Flx(T[1]);
   }
   else if (zv_equal(gel(P, 1), gel(R, 1)))
   {
@@ -290,7 +305,7 @@ FlxqE_chord_update(GEN R, GEN P, GEN Q, GEN a4, GEN T, ulong p, GEN *pt_R)
   } else {
     GEN slope, tmp1, tmp2;
     *pt_R = FlxqE_add_slope(P, R, a4, T, p, &slope);
-    tmp1  = Flxq_mul(Flx_add(gel(Q, 1), Flx_neg(gel(R, 1), p), p), slope, T, p);
+    tmp1  = Flxq_mul(Flx_sub(gel(Q, 1), gel(R, 1), p), slope, T, p);
     tmp2  = Flx_add(tmp1, gel(R, 2), p);
     return Flx_sub(gel(Q, 2), tmp2, p);
   }
@@ -346,13 +361,14 @@ FlxqE_Miller(GEN Q, GEN P, GEN m, GEN a4, GEN T, ulong p)
 {
   pari_sp ltop = avma;
   struct _FlxqE_miller d;
-  GEN v, result, num, denom;
+  GEN v, result, num, denom, g1;
 
   d.a4 = a4; d.T = T; d.p = p; d.P = P;
-  v = gen_pow(mkvec3(gen_1,gen_1,Q), m, (void*)&d, FlxqE_Miller_dbl, FlxqE_Miller_add);
+  g1 = pol1_Flx(T[1]);
+  v = gen_pow(mkvec3(g1,g1,Q), m, (void*)&d, FlxqE_Miller_dbl, FlxqE_Miller_add);
   num = gel(v,1); denom = gel(v,2);
-  result = lgpol(denom) ? Flxq_div(num, denom, T, p): gen_1;
-  return gerepileupto(ltop, lgpol(result) ? result: gen_1);
+  result = lgpol(denom) ? Flxq_div(num, denom, T, p): g1;
+  return gerepileupto(ltop, lgpol(result) ? result: g1);
 }
 
 GEN
@@ -361,7 +377,7 @@ FlxqE_weilpairing(GEN P, GEN Q, GEN m, GEN a4, GEN T, ulong p)
   pari_sp ltop = avma;
   GEN num, denom, result;
   if (ell_is_inf(P) || ell_is_inf(Q) || zv_equal(P,Q))
-    return gen_1;
+    return pol1_Flx(T[1]);
   num    = FlxqE_Miller(P, Q, m, a4, T, p);
   denom  = FlxqE_Miller(Q, P, m, a4, T, p);
   result = Flxq_div(num, denom, T, p);
@@ -374,7 +390,7 @@ GEN
 FlxqE_tatepairing(GEN P, GEN Q, GEN m, GEN a4, GEN T, ulong p)
 {
   if (ell_is_inf(P) || ell_is_inf(Q))
-    return gen_1;
+    return pol1_Flx(T[1]);
   return FlxqE_Miller(P, Q, m, a4, T, p);
 }
 
@@ -504,15 +520,49 @@ FlxqE_find_order(GEN f, GEN h, GEN bound, GEN B, GEN a4, GEN T, ulong p)
   }
 }
 
-GEN
-Flxq_ellap(GEN a4, GEN a6, GEN T, ulong p)
+static void
+Flx_next(GEN t, ulong p)
+{
+  long i;
+  for(i=2;;i++)
+    if ((ulong)t[i]==p)
+      t[i]=0;
+    else
+    {
+      t[i]++;
+      break;
+    }
+}
+
+static ulong
+Flxq_ellcard_naive(GEN a4, GEN a6, GEN T, ulong p)
+{
+  pari_sp av = avma;
+  long i, d = degpol(T), lx = d+1;
+  long q = upowuu(p, d), a;
+  GEN x = const_vecsmall(lx,0);
+  for(a=0, i=0; i<q; i++)
+  {
+    GEN x2, rhs;
+    x = Flx_renormalize(x,lx);
+    x2  = Flxq_sqr(x, T, p);
+    rhs = Flx_add(Flxq_mul(x, Flx_add(x2, a4, p), T, p), a6, p);
+    if (!lgpol(rhs)) a++; else if (Flxq_issquare(x,T,p)) a+=2;
+    Flx_next(x,p);
+  }
+  avma = av;
+  return p+1-a;
+}
+
+static GEN
+Flxq_ellcard_Shanks(GEN a4, GEN a6, GEN q, GEN T, ulong p)
 {
   pari_sp av = avma;
   long vn = T[1];
   long i, twistp, twistpold=0;
   GEN h,f, ta4, u, x, A, B;
   long n = degpol(T);
-  GEN q = powuu(p, n), q1p = addsi(1, q), q2p = shifti(q1p, 1);
+  GEN q1p = addsi(1, q), q2p = shifti(q1p, 1);
   GEN bound = addis(sqrti(gmul2n(q,4)), 1); /* ceil( 4sqrt(q) ) */
   /* once #E(Flxq) is know mod B >= bound, it is completely determined */
   /* how many 2-torsion points ? */
@@ -551,11 +601,28 @@ Flxq_ellap(GEN a4, GEN a6, GEN T, ulong p)
     i = (cmpii(B, bound) < 0);
     /* If we are not done, update A mod B for the _next_ curve, isomorphic to
      * the quadratic twist of this one */
-    if (i) A = remii(subii(q2p,A), B); /* #E(Flxq)+#E'(Flxq) = 2p+2 */
+    if (i) A = remii(subii(q2p,A), B); /* #E(Fq)+#E'(Fq) = 2q+2 */
 
     /* h = A mod B, closest lift to p+1 */
     h = closest_lift(A, B, q1p);
     if (!i) break;
   }
-  return gerepileuptoint(av, twistp? subii(q1p,h): subii(h,q1p));
+  return gerepileuptoint(av, twistp? h: subii(shifti(q1p,1),h));
+}
+
+GEN
+Flxq_ellcard(GEN a4, GEN a6, GEN T, ulong p)
+{
+  pari_sp av = avma;
+  long n = degpol(T);
+  GEN r, q = powuu(p,  n);
+  if (degpol(a4)<=0 && degpol(a6)<=0)
+    r = Fp_ffellcard(utoi(Flx_eval(a4,0,p)),utoi(Flx_eval(a6,0,p)),q,n,utoi(p));
+  else if (cmpis(q,100)<0)
+    r = utoi(Flxq_ellcard_naive(a4, a6, T, p));
+  else if (expi(q)<=62)
+    r = Flxq_ellcard_Shanks(a4, a6, q, T, p);
+  else
+    r = Fq_ellcard_SEA(Flx_to_ZX(a4),Flx_to_ZX(a6),q,Flx_to_ZX(T),utoi(p),0);
+  return gerepileuptoint(av, r);
 }

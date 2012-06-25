@@ -399,11 +399,17 @@ gen_PH_log(GEN a, GEN g, GEN ord, void *E, const struct bb_group *grp)
     t0 = diviiexact(ord, gel(qj,e));
     a0 = grp->pow(E, a, t0);
     ginv0 = grp->pow(E, ginv, t0); /* order q^e */
-    g_q = grp->pow(E,g, mulii(t0, gel(qj,e-1))); /* order q */
+    if (grp->equal1(ginv0))
+    {
+      gel(v,i) = mkintmod(gen_0, gen_1);
+      continue;
+    }
+    do { g_q = grp->pow(E,g, mulii(t0, gel(qj,--e))); /* order q */
+    } while (grp->equal1(g_q));
     n_q = gen_0;
     for (j=0;; j++)
     { /* n_q = sum_{i<j} b_i q^i */
-      b = grp->pow(E,a0, gel(qj,e-1-j));
+      b = grp->pow(E,a0, gel(qj,e-j));
       /* early abort: cheap and very effective */
       if (j == 0 && !grp->equal1(grp->pow(E,b,q))) {
         avma = av; return cgetg(1, t_VEC);
@@ -411,12 +417,12 @@ gen_PH_log(GEN a, GEN g, GEN ord, void *E, const struct bb_group *grp)
       b = gen_plog(b, g_q, q, E, grp);
       if (typ(b) != t_INT) { avma = av; return cgetg(1, t_VEC); }
       n_q = addii(n_q, mulii(b, gel(qj,j)));
-      if (j == e-1) break;
+      if (j == e) break;
 
       a0 = grp->mul(E,a0, grp->pow(E,ginv0, b));
       ginv0 = grp->pow(E,ginv0, q);
     }
-    gel(v,i) = mkintmod(n_q, gel(qj,e));
+    gel(v,i) = mkintmod(n_q, gel(qj,e+1));
   }
   return gerepileuptoint(av, lift(chinese1_coprime_Z(v)));
 }
@@ -546,24 +552,27 @@ gen_lgener(GEN l, long e, GEN r,GEN *zeta, void *E, const struct bb_group *grp)
 GEN
 gen_gener(GEN o, void *E, const struct bb_group *grp)
 {
-  GEN F = dlog_get_ordfa(o);
-  GEN N = gel(F,1), pr = gel(F,2), z = NULL;
-  long i, lpr = lg(gel(pr,1));
-  pari_sp av = avma, lim = stack_lim(av,2);
+  pari_sp ltop = avma, av, lim;
+  long i, lpr;
+  GEN F, N, pr, z=NULL;
+  F = dlog_get_ordfa(o);
+  N = gel(F,1); pr = gel(F,2); lpr = lg(gel(pr,1));
+  av = avma; lim = stack_lim(av,2);
+
   for (i = 1; i < lpr; i++)
   {
     GEN l = gcoeff(pr,i,1);
     long e = itos(gcoeff(pr,i,2));
     GEN r = diviiexact(N,powis(l,e));
     GEN zetan, zl = gen_lgener(l,e,r,&zetan,E,grp);
-    z = i==1 ? zl: grp->mul(E,z, zl);
+    z = i==1 ? zl: grp->mul(E,z,zl);
     if (low_stack(lim, stack_lim(av,2)))
     { /* n can have lots of prime factors*/
-      if(DEBUGMEM>1) pari_warn(warnmem,"gen_Shanks_sqrtn");
+      if(DEBUGMEM>1) pari_warn(warnmem,"gen_gener");
       z = gerepileupto(av, z);
     }
   }
-  return gerepileupto(av, z);
+  return gerepileupto(ltop, z);
 }
 
 /* solve x^l = a , l prime in G of order q.
@@ -735,22 +744,27 @@ gen_ellgroup(GEN N, GEN d, GEN *pt_m, void *E, const struct bb_group *grp,
 }
 
 GEN
-gen_ellgens(GEN d1, GEN d2, GEN m, void *E, const struct bb_group *grp,
+gen_ellgens(GEN D1, GEN d2, GEN m, void *E, const struct bb_group *grp,
              GEN pairorder(void *E, GEN P, GEN Q, GEN m, GEN F))
 {
-  GEN F = mkvec2(d1, Z_factor(d1));
-  GEN dm = diviiexact(d1,m);
-  pari_sp av = avma;
-  while(1)
+  pari_sp ltop = avma, av;
+  GEN F, d1, dm;
+  GEN P, Q, d, s;
+  F = dlog_get_ordfa(D1);
+  d1 = gel(F, 1), dm =  diviiexact(d1,m);
+  av = avma;
+  do
   {
-    GEN P = grp->rand(E);
-    GEN s = gen_order(P, F, E, grp);
-    if (equalii(s, d1))
-    {
-      GEN Q = grp->rand(E);
-      GEN d = pairorder(E, grp->pow(E, P, dm), grp->pow(E, Q, dm), m, F);
-      if (equalii(d, d2)) return mkvec2(P,Q);
-    }
     avma = av;
-  }
+    P = grp->rand(E);
+    s = gen_order(P, F, E, grp);
+  } while (!equalii(s, d1));
+  av = avma;
+  do
+  {
+    avma = av;
+    Q = grp->rand(E);
+    d = pairorder(E, grp->pow(E, P, dm), grp->pow(E, Q, dm), m, F);
+  } while (!equalii(d, d2));
+  return gerepilecopy(ltop, mkvec2(P,Q));
 }

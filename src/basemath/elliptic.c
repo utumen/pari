@@ -21,7 +21,32 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "pari.h"
 #include "paripriv.h"
 
-static GEN ell_to_a4a6(GEN E, GEN p);
+/* Transforms a curve E into short Weierstrass form E' modulo p.
+   Returns a vector, the first two entries of which are a4' and a6'.
+   The third entry is a vector describing the isomorphism E' \to E.
+*/
+
+static GEN
+ell_to_a4a6(GEN E, GEN p, GEN *a6)
+{
+  GEN c4 = Rg_to_Fp(ell_get_c4(E),p);
+  GEN c6 = Rg_to_Fp(ell_get_c6(E),p);
+  *a6 = Fp_neg(Fp_mulu(c6, 54, p), p);
+  return Fp_neg(Fp_mulu(c4, 27, p), p);
+}
+
+static GEN
+ell_to_a4a6_bc(GEN E, GEN p)
+{
+  GEN a1, a3, b2, c4, c6;
+  a1 = Rg_to_Fp(ell_get_a1(E),p);
+  a3 = Rg_to_Fp(ell_get_a3(E),p);
+  b2 = Rg_to_Fp(ell_get_b2(E),p);
+  c4 = Rg_to_Fp(ell_get_c4(E),p);
+  c6 = Rg_to_Fp(ell_get_c6(E),p);
+  retmkvec3(Fp_neg(Fp_mulu(c4, 27, p), p), Fp_neg(Fp_mulu(c6, 54, p), p),
+            mkvec4(modsi(6,p),Fp_mulu(b2,3,p),Fp_mulu(a1,3,p),Fp_mulu(a3,108,p)));
+}
 
 void
 checkellpt(GEN z)
@@ -145,9 +170,7 @@ static int
 initsmall(GEN x, GEN y)
 {
   GEN a1,a2,a3,a4,a6, b2,b4,b6,b8, c4,c6, D, j, a11, a13, a33, b22;
-  long l = lg(x);
-
-  switch(l)
+  switch(lg(x))
   {
     case 1:
     case 2:
@@ -168,8 +191,6 @@ initsmall(GEN x, GEN y)
       a6 = gel(x,5);
       break;
   }
-  if (typ(x)!=t_VEC)
-    pari_err_TYPE("ellxxx [not an elliptic curve (ell5)]",x);
   gel(y,1) = a1;
   gel(y,2) = a2;
   gel(y,3) = a3;
@@ -199,9 +220,36 @@ initsmall(GEN x, GEN y)
   D = gsub(gmul(b4, gadd(gmulsg(9,gmul(b2,b6)),gmulsg(-8,gsqr(b4)))),
            gadd(gmul(b22,b8),gmulsg(27,gsqr(b6))));
   gel(y,12) = D;
-  if (gequal0(D)) return 0;
+  if (gequal0(D)) { gel(y, 13) = gen_0; return 0; }
 
-  j = gdiv(gmul(gsqr(c4),c4), D);
+  if (typ(D) == t_POL && typ(c4) == t_POL && varn(D) == varn(c4))
+  { /* c4^3 / D, simplifying incrementally */
+    GEN g = RgX_gcd(D, c4);
+    if (degpol(g) == 0)
+      j = gred_rfrac_simple(gmul(gsqr(c4),c4), D);
+    else
+    {
+      GEN d, c = RgX_div(c4, g);
+      D = RgX_div(D, g);
+      g = RgX_gcd(D,c4);
+      if (degpol(g) == 0)
+        j = gred_rfrac_simple(gmul(gsqr(c4),c), D);
+      else
+      {
+        D = RgX_div(D, g);
+        d = RgX_div(c4, g);
+        g = RgX_gcd(D,c4);
+        if (degpol(g))
+        {
+          D = RgX_div(D, g);
+          c4 = RgX_div(c4, g);
+        }
+        j = gred_rfrac_simple(gmul(gmul(c4, d),c), D);
+      }
+    }
+  }
+  else
+    j = gdiv(gmul(gsqr(c4),c4), D);
   gel(y,13) = j; return 1;
 }
 
@@ -420,7 +468,7 @@ get_ell(GEN x)
   switch(typ(x))
   {
     case t_STR: return gel(ellsearchcurve(x),2);
-    case t_VEC: switch(lg(x)) { case 3: case 6: case 14: case 20: return x; }
+    case t_VEC: switch(lg(x)) { case 3: case 6: case 14: case 19: case 20: return x; }
     /*fall through*/
   }
   pari_err_TYPE("ellxxx [not an elliptic curve (ell5)]",x);
@@ -751,7 +799,7 @@ ellisoncurve(GEN e, GEN x)
 }
 
 GEN
-addell(GEN e, GEN z1, GEN z2)
+elladd(GEN e, GEN z1, GEN z2)
 {
   GEN p1, p2, x, y, x1, x2, y1, y2;
   pari_sp av = avma, tetpil;
@@ -791,7 +839,7 @@ addell(GEN e, GEN z1, GEN z2)
 }
 
 static GEN
-invell(GEN e, GEN z)
+ellneg_i(GEN e, GEN z)
 {
   GEN t;
   if (ell_is_inf(z)) return z;
@@ -802,11 +850,26 @@ invell(GEN e, GEN z)
 }
 
 GEN
-subell(GEN e, GEN z1, GEN z2)
+ellneg(GEN e, GEN z)
+{
+  pari_sp av;
+  GEN t, y;
+  checkell5(e); checkellpt(z);
+  if (ell_is_inf(z)) return z;
+  t = cgetg(3,t_VEC);
+  gel(t,1) = gcopy(gel(z,1));
+  av = avma;
+  y = gneg(gadd(gel(z,2), ellLHS0(e,gel(z,1))));
+  gel(t,2) = gerepileupto(av, y);
+  return t;
+}
+
+GEN
+ellsub(GEN e, GEN z1, GEN z2)
 {
   pari_sp av = avma;
   checkell5(e); checkellpt(z2);
-  return gerepileupto(av, addell(e, z1, invell(e,z2)));
+  return gerepileupto(av, elladd(e, z1, ellneg_i(e,z2)));
 }
 
 /* e an ell5, x a scalar */
@@ -912,15 +975,15 @@ ellrandom(GEN e)
 
 /* n t_QUAD or t_COMPLEX, z != [0] */
 static GEN
-ellpow_CM(GEN e, GEN z, GEN n)
+ellmul_CM(GEN e, GEN z, GEN n)
 {
   GEN p1p, q1p, x, y, p0, p1, q0, q1, z1, z2, grdx, b2ov12, N = gnorm(n);
   long ln, ep, vn;
 
   if (typ(N) != t_INT)
-    pari_err_TYPE("powell (non integral CM exponent)",N);
+    pari_err_TYPE("ellmul (non integral CM exponent)",N);
   ln = itos_or_0(shifti(addsi(1, N), 3));
-  if (!ln) pari_err_OVERFLOW("ellpow_CM [norm too large]");
+  if (!ln) pari_err_OVERFLOW("ellmul_CM [norm too large]");
   vn = ((ln>>1)-4)>>2;
   z1 = ellwpseries(e, 0, ln);
   z2 = gsubst(z1, 0, monomial(n, 1, 0));
@@ -943,7 +1006,7 @@ ellpow_CM(GEN e, GEN z, GEN n)
   }
   while (degpol(p1) < vn);
   if (degpol(p1) > vn || signe(z2))
-    pari_err_TYPE("powell [not a complex multiplication]", n);
+    pari_err_TYPE("ellmul [not a complex multiplication]", n);
   q1p = RgX_deriv(q1);
   b2ov12 = gdivgs(ell_get_b2(e), 12); /* x - b2/12 */
   grdx = gadd(gel(z,1), b2ov12);
@@ -963,31 +1026,32 @@ ellpow_CM(GEN e, GEN z, GEN n)
 }
 
 static GEN
-_sqr(void *e, GEN x) { return addell((GEN)e, x, x); }
+_sqr(void *e, GEN x) { return elladd((GEN)e, x, x); }
 static GEN
-_mul(void *e, GEN x, GEN y) { return addell((GEN)e, x, y); }
+_mul(void *e, GEN x, GEN y) { return elladd((GEN)e, x, y); }
 
 static GEN
-ellpow_modp(GEN e, GEN P, GEN n, GEN p)
+ellmul_modp(GEN e, GEN P, GEN n, GEN p)
 {
-  GEN v = ell_to_a4a6(e, p), a4 = gel(v,1), m = gel(v,3);
+  GEN v = ell_to_a4a6_bc(e, p), a4 = gel(v,1), m = gel(v,3);
   GEN Pp = FpE_changepointinv(RgV_to_FpV(P,p), m, p);
   GEN Qp = FpE_mul(Pp, n, a4, p);
-  return FpV_to_mod(FpE_changepoint(Qp, m, p), p);
+  return FpE_to_mod(FpE_changepoint(Qp, m, p), p);
 }
 
 /* [n] z, n integral */
 static GEN
-ellpow_Z(GEN e, GEN z, GEN n)
+ellmul_Z(GEN e, GEN z, GEN n)
 {
   long s;
   GEN p=NULL;
   if (ell_is_inf(z)) return ellinf();
+  if (lg(e)==19) return ellffmul(e,z,n);
   if (ell_is_FpE(e,z,&p) && p && cmpiu(p,3)>0)
-    return ellpow_modp(e, z, n, p);
+    return ellmul_modp(e, z, n, p);
   s = signe(n);
   if (!s) return ellinf();
-  if (s < 0) z = invell(e,z);
+  if (s < 0) z = ellneg_i(e,z);
   if (is_pm1(n)) return z;
   return gen_pow(z, n, (void*)e, &_sqr, &_mul);
 }
@@ -1073,19 +1137,19 @@ CM_factor(GEN E, GEN Q)
 
 /* [a + w] z, a integral, w pure imaginary */
 static GEN
-ellpow_CM_aux(GEN e, GEN z, GEN a, GEN w)
+ellmul_CM_aux(GEN e, GEN z, GEN a, GEN w)
 {
   GEN A, B, q;
-  if (typ(a) != t_INT) pari_err_TYPE("ellpow_Z",a);
+  if (typ(a) != t_INT) pari_err_TYPE("ellmul_Z",a);
   q = CM_factor(e, w);
-  if (!q) pari_err_TYPE("powell [not a complex multiplication]",w);
+  if (!q) pari_err_TYPE("ellmul [not a complex multiplication]",w);
   if (q != gen_1) w = gdiv(w, q);
   /* compute [a + q w] z, z has CM by w */
   if (typ(w) == t_QUAD && is_pm1(gel(gel(w,1), 3)))
   { /* replace w by w - u, u in Z, so that N(w-u) is minimal
      * N(w - u) = N w - Tr w u + u^2, minimal for u = Tr w / 2 */
     GEN u = gtrace(w);
-    if (typ(u) != t_INT) pari_err_TYPE("ellpow_CM",w);
+    if (typ(u) != t_INT) pari_err_TYPE("ellmul_CM",w);
     u = shifti(u, -1);
     if (signe(u))
     {
@@ -1094,13 +1158,13 @@ ellpow_CM_aux(GEN e, GEN z, GEN a, GEN w)
     }
     /* [a + w]z = [(a + qu)] z + [q] [(w - u)] z */
   }
-  A = ellpow_Z(e,z,a);
-  B = ellpow_CM(e,z,w);
-  if (q != gen_1) B = ellpow_Z(e, B, q);
-  return addell(e, A, B);
+  A = ellmul_Z(e,z,a);
+  B = ellmul_CM(e,z,w);
+  if (q != gen_1) B = ellmul_Z(e, B, q);
+  return elladd(e, A, B);
 }
 GEN
-powell(GEN e, GEN z, GEN n)
+ellmul(GEN e, GEN z, GEN n)
 {
   pari_sp av = avma;
 
@@ -1108,18 +1172,18 @@ powell(GEN e, GEN z, GEN n)
   if (ell_is_inf(z)) return ellinf();
   switch(typ(n))
   {
-    case t_INT: return gerepilecopy(av, ellpow_Z(e,z,n));
+    case t_INT: return gerepilecopy(av, ellmul_Z(e,z,n));
     case t_QUAD: {
       GEN pol = gel(n,1), a = gel(n,2), b = gel(n,3);
-      if (signe(pol[2]) < 0) pari_err_TYPE("ellpow_CM",n); /* disc > 0 ? */
-      return gerepileupto(av, ellpow_CM_aux(e,z,a,mkquad(pol, gen_0,b)));
+      if (signe(pol[2]) < 0) pari_err_TYPE("ellmul_CM",n); /* disc > 0 ? */
+      return gerepileupto(av, ellmul_CM_aux(e,z,a,mkquad(pol, gen_0,b)));
     }
     case t_COMPLEX: {
       GEN a = gel(n,1), b = gel(n,2);
-      return gerepileupto(av, ellpow_CM_aux(e,z,a,mkcomplex(gen_0,b)));
+      return gerepileupto(av, ellmul_CM_aux(e,z,a,mkcomplex(gen_0,b)));
     }
   }
-  pari_err_TYPE("powell (non integral, non CM exponent)",n);
+  pari_err_TYPE("ellmul (non integral, non CM exponent)",n);
   return NULL; /* not reached */
 }
 
@@ -1476,7 +1540,8 @@ elleisnum(GEN om, long k, long flag, long prec)
   GEN p1, y;
   SL2_red T;
 
-  if (k&1 || k<=0) pari_err_TYPE("elleisnum [k not positive even]",stoi(k));
+  if (k<=0) pari_err_DOMAIN("elleisnum", "k", "<=", gen_0, stoi(k));
+  if (k&1) pari_err_DOMAIN("elleisnum", "k % 2", "!=", gen_0, stoi(k));
   if (!get_periods(om, &T)) pari_err_TYPE("elleisnum",om);
   y = _elleisnum(&T, k, prec);
   if (k==2 && signe(T.c))
@@ -2691,7 +2756,6 @@ ellrootno(GEN e, GEN p)
 /**                                                                **/
 /********************************************************************/
 
-/* compute a_2 */
 static long
 cardmod2(GEN e)
 { /* solve y(1 + a1x + a3) = x (1 + a2 + a4) + a6 */
@@ -2707,677 +2771,53 @@ cardmod2(GEN e)
   else if (a2 ^ a4 ^ a6) N += 2; /* x = 1, y arbitrary */
   return N;
 }
-/* a_p using Jacobi sums */
-static long
-ap_jacobi(GEN e, ulong p)
-{
-  if (p == 2) return 3 - cardmod2(e);
-  else
-  {
-    ulong i;
-    ulong e6 = Rg_to_Fl(ell_get_b2(e), p);
-    ulong e72= Rg_to_Fl(ell_get_b4(e), p) << 1;
-    ulong e8 = Rg_to_Fl(ell_get_b6(e), p);
-    long s = krouu(e8, p) + krouu((e8 + e72 + e6 + 4) % p, p); /* i = 0,1 */
-    if (p < 757UL)
-      for (i=2; i<p; i++)
-        s += krouu((e8 + i*(e72 + i*(e6 + (i<<2)))) % p, p);
-    else
-      for (i=2; i<p; i++)
-        s += krouu(e8 + Fl_mul(i, e72 + Fl_mul(i, e6 + (i<<2), p), p), p);
-    return -s;
-  }
-}
-
-/* z1 <-- z1 + z2, with precomputed inverse */
-static void
-FpE_add_ip(GEN z1, GEN z2, GEN a4, GEN p, GEN p2inv)
-{
-  GEN p1,x,x1,x2,y,y1,y2;
-
-  x1 = gel(z1,1); y1 = gel(z1,2);
-  x2 = gel(z2,1); y2 = gel(z2,2);
-  if (x1 == x2)
-    p1 = Fp_add(a4, mulii(x1,mului(3,x1)), p);
-  else
-    p1 = Fp_sub(y2,y1, p);
-
-  p1 = Fp_mul(p1, p2inv, p);
-  x = Fp_sub(sqri(p1), addii(x1,x2), p);
-  y = Fp_sub(mulii(p1,subii(x1,x)), y1, p);
-  affii(x, x1);
-  affii(y, y1);
-}
-
-/* make sure *x has lgefint >= k */
-static void
-_fix(GEN x, long k)
-{
-  GEN y = (GEN)*x;
-  if (lgefint(y) < k) { GEN p1 = cgeti(k); affii(y,p1); *x = (long)p1; }
-}
-
-/* Return the lift of a (mod b), which is closest to h */
-static GEN
-closest_lift(GEN a, GEN b, GEN h)
-{
-  return addii(a, mulii(b, diviiround(subii(h,a), b)));
-}
 
 static long
-get_table_size(GEN pordmin, GEN B)
+cardmod3(GEN e)
 {
-  pari_sp av = avma;
-  GEN t = ceilr( sqrtr( divri(itor(pordmin, DEFAULTPREC), B) ) );
-  if (is_bigint(t))
-    pari_err_OVERFLOW("ellap [large prime: install the 'seadata' package]");
-  avma = av;
-  return itos(t) >> 1;
-}
-
-/* compute a_p using Shanks/Mestre + Montgomery's trick. Assume p > 457 */
-static GEN
-ellap1(GEN e, GEN p)
-{
-  pari_timer T;
-  long *tx, *ty, *ti, pfinal, i, j, s, KRO, KROold, nb;
-  ulong x;
-  pari_sp av = avma, av2;
-  GEN p1, P, h, mfh, F,f, fh,fg, pordmin, u, v, p1p, p2p, A, B, c4,c6, a4, pts;
-  tx = NULL;
-  ty = ti = NULL; /* gcc -Wall */
-
-  if (DEBUGLEVEL) timer_start(&T);
-  c4 = Rg_to_Fp(gdivgs(ell_get_c4(e),  -48), p);
-  c6 = Rg_to_Fp(gdivgs(ell_get_c6(e), -864), p);
-  /* once #E(Fp) is know mod B >= pordmin, it is completely determined */
-  pordmin = addis(sqrti(gmul2n(p,4)), 1); /* ceil( 4sqrt(p) ) */
-  p1p = addsi(1, p);
-  p2p = shifti(p1p, 1);
-  x = 0; u = c6; KRO = kronecker(u, p); KROold = - KRO;
-  /* how many 2-torsion points ? */
-  switch(FpX_nbroots(mkpoln(4, gen_1, gen_0, c4, c6), p))
-  {
-    case 3:  A = gen_0; B = utoipos(4); break;
-    case 1:  A = gen_0; B = gen_2; break;
-    default: A = gen_1; B = gen_2; break; /* 0 */
-  }
-  h = closest_lift(A, B, p1p);
-  for(;;)
-  {
-    long CODE;
-    while (!KRO || KRO == KROold)
-    { /* look for points alternatively on E and its quadratic twist E' */
-      x++; /* u = x^3 + c4 x + c6 */
-      u = modii(addii(c6, mului(x, addii(c4, sqru(x)))), p);
-      KRO = kronecker(u, p);
-    }
-    KROold = KRO;
-    /* [ux, u^2] is on E_u: y^2 = x^3 + c4 u^2 x + c6 u^3
-     * E_u isomorphic to E (resp. E') iff KRO = 1 (resp. -1)
-     * #E(F_p) = p+1 - a_p, #E'(F_p) = p+1 + a_p
-     *
-     * #E_u(Fp) = A (mod B),  h is close to #E_u(Fp) */
-
-    f = cgetg(3,t_VEC);
-    gel(f,1) = modii(mului(x,u), p);
-    gel(f,2) = modii(sqri(u),    p);
-    a4 = modii(mulii(c4, gel(f,2)), p); /* c4 for E_u */
-    fh = FpE_mul(f, h, a4, p);
-    if (ell_is_inf(fh)) goto FOUND;
-
-    s = get_table_size(pordmin, B);
-    CODE = evaltyp(t_VECSMALL) | evallg(s+1);
-    /* look for h s.t f^h = 0 */
-    if (!tx)
-    { /* first time: initialize */
-      tx = newblock(3*(s+1));
-      ty = tx + (s+1);
-      ti = ty + (s+1);
-    }
-    F = FpE_mul(f,B,a4,p);
-    *tx = CODE;
-
-    /* F = B.f */
-    P = gcopy(fh);
-    if (s < 3)
-    { /* we're nearly done: naive search */
-      GEN q1 = P, mF = FpE_neg(F, p); /* -F */
-      for (i=1;; i++)
-      {
-        P = FpE_add(P,F,a4,p); /* h.f + i.F */
-        if (ell_is_inf(P)) { h = addii(h, mului(i,B)); goto FOUND; }
-        q1 = FpE_add(q1,mF,a4,p); /* h.f - i.F */
-        if (ell_is_inf(q1)) { h = subii(h, mului(i,B)); goto FOUND; }
-      }
-    }
-    /* Baby Step/Giant Step */
-    nb = minss(128, s >> 1); /* > 0. Will do nb pts at a time: faster inverse */
-    pts = cgetg(nb+1, t_VEC);
-    j = lgefint(p);
-    for (i=1; i<=nb; i++)
-    { /* baby steps */
-      gel(pts,i) = P; /* h.f + (i-1).F */
-      _fix(P+1, j); tx[i] = mod2BIL(gel(P,1));
-      _fix(P+2, j); ty[i] = mod2BIL(gel(P,2));
-      P = FpE_add(P,F,a4,p); /* h.f + i.F */
-      if (ell_is_inf(P)) { h = addii(h, mului(i,B)); goto FOUND; }
-    }
-    mfh = FpE_neg(fh, p);
-    fg = FpE_add(P,mfh,a4,p); /* h.f + nb.F - h.f = nb.F */
-    if (ell_is_inf(fg)) { h = mului(nb,B); goto FOUND; }
-    u = cgetg(nb+1, t_VEC);
-    av2 = avma; /* more baby steps, nb points at a time */
-    while (i <= s)
-    {
-      long maxj;
-      for (j=1; j<=nb; j++) /* adding nb.F (part 1) */
-      {
-        P = gel(pts,j); /* h.f + (i-nb-1+j-1).F */
-        gel(u,j) = subii(gel(fg,1), gel(P,1));
-        if (!signe(gel(u,j))) /* sum = 0 or doubling */
-        {
-          long k = i+j-2;
-          if (equalii(gel(P,2),gel(fg,2))) k -= 2*nb; /* fg == P */
-          h = addii(h, mulsi(k,B)); goto FOUND;
-        }
-      }
-      v = FpV_inv(u, p);
-      maxj = (i-1 + nb <= s)? nb: s % nb;
-      for (j=1; j<=maxj; j++,i++) /* adding nb.F (part 2) */
-      {
-        P = gel(pts,j);
-        FpE_add_ip(P,fg, a4,p, gel(v,j));
-        tx[i] = mod2BIL(gel(P,1));
-        ty[i] = mod2BIL(gel(P,2));
-      }
-      avma = av2;
-    }
-    P = FpE_add(gel(pts,j-1),mfh,a4,p); /* = (s-1).F */
-    if (ell_is_inf(P)) { h = mului(s-1,B); goto FOUND; }
-    if (DEBUGLEVEL) timer_printf(&T, "[ellap1] baby steps, s = %ld",s);
-
-    /* giant steps: fg = s.F */
-    fg = FpE_add(P,F,a4,p);
-    if (ell_is_inf(fg)) { h = mului(s,B); goto FOUND; }
-    pfinal = mod2BIL(p); av2 = avma;
-    /* Goal of the following: sort points by increasing x-coordinate hash.
-     * Done in a complicated way to avoid allocating a large temp vector */
-    p1 = vecsmall_indexsort(tx); /* = permutation sorting tx */
-    for (i=1; i<=s; i++) ti[i] = tx[p1[i]];
-    /* ti = tx sorted */
-    for (i=1; i<=s; i++) { tx[i] = ti[i]; ti[i] = ty[p1[i]]; }
-    /* tx is sorted. ti = ty sorted */
-    for (i=1; i<=s; i++) { ty[i] = ti[i]; ti[i] = p1[i]; }
-    /* ty is sorted. ti = permutation sorting tx */
-    if (DEBUGLEVEL) timer_printf(&T, "[ellap1] sorting");
-    avma = av2;
-
-    gaffect(fg, gel(pts,1));
-    for (j=2; j<=nb; j++) /* pts[j] = j.fg = (s*j).F */
-    {
-      P = FpE_add(gel(pts,j-1),fg,a4,p);
-      if (ell_is_inf(P)) { h = mulii(mulss(s,j), B); goto FOUND; }
-      gaffect(P, gel(pts,j));
-    }
-    /* replace fg by nb.fg since we do nb points at a time */
-    avma = av2;
-    fg = gcopy(gel(pts,nb)); /* copy: we modify (temporarily) pts[nb] below */
-    av2 = avma;
-
-    for (i=1,j=1; ; i++)
-    {
-      GEN ftest = gel(pts,j);
-      ulong m, l = 1, r = s+1;
-      long k, k2, j2;
-
-      avma = av2;
-      k = mod2BIL(gel(ftest,1));
-      while (l<r)
-      {
-        m = (l+r) >> 1;
-        if (tx[m] < k) l = m+1; else r = m;
-      }
-      if (r <= (ulong)s && tx[r] == k)
-      {
-        while (tx[r] == k && r) r--;
-        k2 = mod2BIL(gel(ftest,2));
-        for (r++; tx[r] == k && r <= (ulong)s; r++)
-          if (ty[r] == k2 || ty[r] == pfinal - k2)
-          { /* [h+j2] f == +/- ftest (= [i.s] f)? */
-            j2 = ti[r] - 1;
-            if (DEBUGLEVEL) timer_printf(&T, "[ellap1] giant steps, i = %ld",i);
-            P = FpE_add(FpE_mul(F,stoi(j2),a4,p),fh,a4,p);
-            if (equalii(gel(P,1), gel(ftest,1)))
-            {
-              if (equalii(gel(P,2), gel(ftest,2))) i = -i;
-              h = addii(h, mulii(addis(mulss(s,i), j2), B));
-              goto FOUND;
-            }
-          }
-      }
-      if (++j > nb)
-      { /* compute next nb points */
-        long save = 0; /* gcc -Wall */;
-        for (j=1; j<=nb; j++)
-        {
-          P = gel(pts,j);
-          gel(u,j) = subii(gel(fg,1), gel(P,1));
-          if (gel(u,j) == gen_0) /* occurs once: i = j = nb, P == fg */
-          {
-            gel(u,j) = shifti(gel(P,2),1);
-            save = fg[1]; fg[1] = P[1];
-          }
-        }
-        v = FpV_inv(u, p);
-        for (j=1; j<=nb; j++)
-          FpE_add_ip(gel(pts,j),fg,a4,p, gel(v,j));
-        if (i == nb) { fg[1] = save; }
-        j = 1;
-      }
-    }
-FOUND: /* found a point of exponent h on E_u */
-    h = FpE_order(f, h, a4, p);
-    /* h | #E_u(Fp) = A (mod B) */
-    if (B == gen_1)
-      B = h;
-    else
-      A = Z_chinese_all(A, gen_0, B, h, &B);
-
-    i = (cmpii(B, pordmin) < 0);
-    /* If we are not done, update A mod B for the _next_ curve, isomorphic to
-     * the quadratic twist of this one */
-    if (i) A = remii(subii(p2p,A), B); /* #E(Fp)+#E'(Fp) = 2p+2 */
-
-    /* h = A mod B, closest lift to p+1 */
-    h = closest_lift(A, B, p1p);
-    if (!i) break;
-  }
-  if (tx) killblock(tx);
-  return gerepileuptoint(av, KRO==1? subii(p1p,h): subii(h,p1p));
-}
-
-typedef struct
-{
-  int isnull;
-  long x,y;
-} sellpt;
-
-/* P <-- P + Q, safe with P = Q */
-static void
-s_addell(sellpt *P, sellpt *Q, long c4, long p)
-{
-  ulong num, den, lambda;
-
-  if (P->isnull) { *P = *Q; return; }
-  if (Q->isnull) return;
-  if (P->x == Q->x)
-  {
-    if (! P->y || P->y != Q->y) { P->isnull = 1; return; }
-    num = Fl_add(c4, Fl_mul(3, Fl_mul(P->x, P->x, p), p), p);
-    den = Fl_add(P->y, P->y, p);
-  }
-  else
-  {
-    num = Fl_sub(P->y, Q->y, p);
-    den = Fl_sub(P->x, Q->x, p);
-  }
-  lambda = Fl_div(num, den, p);
-  num = Fl_sub(Fl_mul(lambda, lambda, p), Fl_add(P->x, Q->x, p), p);
-  P->y = Fl_sub(Fl_mul(lambda, Fl_sub(Q->x, num, p), p), Q->y, p);
-  P->x = num; /* necessary in case P = Q: we need Q->x above */
-}
-
-/* Q <-- P^n */
-static void
-s_powell(sellpt *Q, sellpt *P, long n, long c4, long p)
-{
-  sellpt R = *P;
-
-  if (n < 0) { n = -n; if (R.y) R.y = p - R.y; }
-  Q->isnull = 1;
-  Q->x = Q->y = 0; /* -Wall */
-  for(;;)
-  {
-    if (n&1) s_addell(Q, &R, c4, p);
-    n >>= 1; if (!n) return;
-    s_addell(&R, &R, c4, p);
-  }
-}
-
-/* assume H.f = 0, return exact order of f, cf. exact_order */
-static long
-sexact_order(long H, sellpt *f, long c4, long p)
-{
-  GEN P, e, fa = factoru(H);
-  long h = H, pp, i, j, l;
-  sellpt fh;
-
-  P = gel(fa,1); l = lg(P);
-  e = gel(fa,2);
-  for (i=1; i<l; i++)
-  {
-    pp = P[i];
-    for (j=e[i]; j; j--)
-    {
-      long n = h / pp;
-      s_powell(&fh, f, n, c4, p);
-      if (!fh.isnull) break;
-      h = n;
-    }
-  }
-  return h;
-}
-
-typedef struct
-{
-  long x,y,i;
-} multiple;
-
-static int
-compare_multiples(multiple *a, multiple *b) { return a->x - b->x; }
-
-static long
-sclosest_lift(long A, long B, ulong p2p)
-{
-  return A + B * (((ulong)(p2p + B - (A << 1))) / (B << 1));
-}
-
-/* assume p > 99 and e has good reduction at p. Should use Montgomery.
- * See ellap1() */
-static long
-ellap2(GEN e, ulong p)
-{
-  sellpt f, fh, fg, ftest, F;
-  ulong x, u, c4, c6, cp4, p1p, p2p, h;
-  long pordmin,A,B;
-  long i, s, KRO, KROold, l, r, m;
-  pari_sp av;
-  multiple *table = NULL;
-
-  av = avma;
-  c4 = Rg_to_Fl(gdivgs(ell_get_c4(e),  -48), p);
-  c6 = Rg_to_Fl(gdivgs(ell_get_c6(e), -864), p);
-  pordmin = (long)(1 + 4*sqrt((float)p));
-  p1p = p+1;
-  p2p = p1p << 1;
-  x = 0; u = c6; KRO = kross(u, p); KROold = -KRO;
-
-  switch(Flx_nbroots(mkvecsmalln(5,0, 1, 0, c4, c6), p))
-  {
-    case 3:  A = 0; B = 4; break;
-    case 1:  A = 0; B = 2; break;
-    default: A = 1; B = 2; break; /* 0 */
-  }
-  h = sclosest_lift(A, B, p2p);
-  for(;;)
-  {
-    while (!KRO || KRO == KROold)
-    {
-      ulong t;
-      if (++x >= p) pari_err_PRIME("ellap",utoi(p));
-      t = Fl_add(c4, Fl_mul(x,x,p), p);
-      u = Fl_add(c6, Fl_mul(x, t, p), p);
-      KRO = kross(u,p);
-    }
-    KROold = KRO;
-    f.isnull = 0;
-    f.x = Fl_mul(x, u, p);
-    f.y = Fl_mul(u, u, p);
-    cp4 = Fl_mul(c4, f.y, p);
-    s_powell(&fh, &f, h, cp4, p);
-    s = (long) (sqrt(((float)pordmin)/B) / 2);
-    if (!s) s = 1;
-    if (!table)
-    {
-      table = (multiple *) pari_malloc((s+1) * sizeof(multiple));
-      F = f;
-    }
-    s_powell(&F, &f, B, cp4, p);
-    for (i=0; i < s; i++)
-    {
-      if (fh.isnull) { h += B*i; goto FOUND; }
-      table[i].x = fh.x;
-      table[i].y = fh.y;
-      table[i].i = i;
-      s_addell(&fh, &F, cp4, p);
-    }
-    qsort(table,s,sizeof(multiple),(QSCOMP)compare_multiples);
-    s_powell(&fg, &F, s, cp4, p); ftest = fg;
-    for (i=1; ; i++)
-    {
-      if (ftest.isnull) {
-        if (!uisprime(p)) pari_err_PRIME("ellap",utoi(p));
-        pari_err_BUG("ellap (f^(i*s) = 1)");
-      }
-      l=0; r=s;
-      while (l<r)
-      {
-        m = (l+r) >> 1;
-        if (table[m].x < ftest.x) l=m+1; else r=m;
-      }
-      if (r < s && table[r].x == ftest.x) break;
-      s_addell(&ftest, &fg, cp4, p);
-    }
-    h += table[r].i * B;
-    if (table[r].y == ftest.y) i = -i;
-    h += s * i * B;
-
-FOUND:
-    h = sexact_order(h, &f, cp4, p);
-    if (B == 1) B = h;
-    else
-    {
-      GEN C;
-      A = itos( Z_chinese_all(gen_0, modss(A,B), utoipos(h), utoipos(B), &C) );
-      if (is_bigint(C)) { h = A; break; }
-      B = itos(C);
-    }
-
-    i = (B < pordmin);
-    if (i)
-    {
-      A = (p2p - A) % B;
-      if ((A << 1) > B) A -= B;
-    }
-    /* h = A mod B, closest lift to p+1 */
-    h = sclosest_lift(A, B, p2p);
-    avma = av; if (!i) break;
-  }
-  if (table) pari_free(table);
-  return KRO==1? p1p-h: h-p1p;
-}
-
-/** ellap from CM (original code contributed by Mark Watkins) **/
-
-static ulong
-Mod16(GEN x) {
-  long s = signe(x);
-  ulong m;
-  if (!s) return 0;
-  m = mod16(x); if (!m) return m;
-  if (s < 0) m = 16 - m;
-  return m;
-}
-#define Mod2(x) (Mod16(x) & 1)
-#define Mod4(x) (Mod16(x) & 3)
-#define Mod8(x) (Mod16(x) & 7)
-
-static GEN
-ap_j0(GEN E,GEN p)
-{
-  GEN a, b, e, d;
-  if (umodiu(p,3) != 1) return gen_0;
-  (void)cornacchia2(utoipos(27),p, &a,&b);
-  if (umodiu(a, 3) == 1) a = negi(a);
-  d = Rg_to_Fp(gmulgs(ell_get_c6(E), 8), p);
-  e = diviuexact(shifti(p,-1), 3); /* (p-1) / 6 */
-  return centermod(mulii(a, Fp_pow(d, e, p)), p);
-}
-static GEN
-ap_j1728(GEN E,GEN p)
-{
-  GEN a, b, d, e;
-  if (mod4(p) != 1) return gen_0;
-  (void)cornacchia2(utoipos(4),p, &a,&b);
-  if (Mod4(a)==0) a = b;
-  if (Mod2(a)==1) a = shifti(a,1);
-  if (Mod8(a)==6) a = negi(a);
-  d = Rg_to_Fp(gmulgs(ell_get_c4(E), -27), p);
-  e = shifti(p,-2); /* (p-1) / 4 */
-  return centermod(mulii(a, Fp_pow(d, e, p)), p);
-}
-static GEN
-ap_j8000(GEN p)
-{
-  GEN a, b;
-  long r = mod8(p);
-  if (r != 1 && r != 3) return gen_0;
-  (void)cornacchia2(utoipos(8),p, &a,&b);
-  switch(Mod16(a)) {
-    case 2: case 6:   if (Mod4(b)) a = negi(a);
-      break;
-    case 10: case 14: if (!Mod4(b)) a = negi(a);
-      break;
-  }
-  return a;
-}
-static GEN
-ap_j287496(GEN p)
-{
-  GEN a, b;
-  if (mod4(p) != 1) return gen_0;
-  (void)cornacchia2(utoipos(4),p, &a,&b);
-  if (Mod4(a)==0) a = b;
-  if (Mod2(a)==1) a = shifti(a,1);
-  if (Mod8(a)==6) a = negi(a);
-  if (krosi(2,p) < 0) a = negi(a);
-  return a;
-}
-static GEN
-ap_cm(int CM, GEN p)
-{
-  GEN a, b;
-  if (krosi(CM,p) < 0) return gen_0;
-  (void)cornacchia2(utoipos(-CM),p, &a, &b);
-  if ((CM&3) == 0) CM >>= 2;
-  if ((krois(a, -CM) > 0) ^ (CM == -7)) a = negi(a);
-  return a;
-}
-static GEN
-ec_ap_cm(GEN J,GEN C6B,GEN C6E,int CM,GEN jd,GEN jn,GEN p)
-{
-  GEN a;
-  if (!equalii(modii(mulii(jd,J),p), jn)) return NULL;
-  if      (CM == -8)  a = ap_j8000(p);
-  else if (CM == -16) a = ap_j287496(p);
-  else                a = ap_cm(CM,p);
-  if (kronecker(mulii(C6E,C6B), p) < 0) a = negi(a);
-  return a;
-}
-
-static GEN
-ap_bad_red(GEN e, GEN p)
-{
-  pari_sp av = avma;
-  GEN c6;
-  long s;
-  if (equaliu(p, 2)) return stoi(3 - cardmod2(e));
-  c6 = Rg_to_Fp(ell_get_c6(e), p);
-  s = kronecker(c6, p);
-  if (mod4(p) == 3) s = -s;
-  avma = av; return stoi(s);
-}
-static GEN
-u2tonegi(ulong a, ulong b) { GEN z = uu32toi(a,b); setsigne(z, -1); return z; }
-
-static GEN
-CM_ellap(GEN E, GEN p)
-{
-  pari_sp av = avma;
-  GEN C4E, C6E, j, jn, jd, a, t, u;
-
-#define CHECK(CM,J,C6B) a = ec_ap_cm(J,C6B,C6E,CM,jd,jn,p); if (a) goto DONE;
-  C4E = Rg_to_Fp(ell_get_c4(E), p);
-  if (!signe(C4E)) { a = ap_j0(E,p); goto DONE;}
-  C6E = Rg_to_Fp(ell_get_c6(E), p);
-  if (!signe(C6E)) { a = ap_j1728(E,p); goto DONE;}
-  j = ell_get_j(E);
-  jn = Rg_to_Fp(numer(j), p);
-  jd = Rg_to_Fp(denom(j), p); /* j = jn/jd */
-  CHECK(-7,  utoineg(3375),      utoipos(1323));
-  CHECK(-8,  utoipos(8000),      utoineg(1792));
-  CHECK(-12, utoipos(54000),     utoineg(19008));
-  CHECK(-11, utoineg(32768),     utoineg(6776));
-  CHECK(-16, utoipos(287496),    utoipos(12096));
-  CHECK(-19, utoineg(884736),    utoineg(77976));
-  CHECK(-27, utoineg(12288000),  utoineg(54648));
-  CHECK(-7,  utoipos(16581375),  utoipos(75411));
-  CHECK(-43, utoineg(884736000), utoineg(8387064));
-  t = u2tonegi(0x00000022UL, 0x45ae8000UL); /* -27878400*5280 */
-  CHECK(-67, t, utoineg(210408408));
-  t = u2tonegi(0x03a4b862UL, 0xc4b40000UL); /* -640320^3 */
-  u = u2tonegi(0x000000f8UL, 0x4414c858UL); /* -705220967*1512 */
-  CHECK(-163, t, u);
-#undef CHECK
-  avma = av; return NULL;
-DONE:
-  return gerepileuptoint(av, icopy(a));
-}
-
-static GEN
-easy_ap(GEN E, GEN p)
-{
-  pari_sp av = avma;
-  GEN D = Rg_to_Fp(ell_get_disc(E), p);
-  avma = av;
-  if (!signe(D)) return ap_bad_red(E,p);
-  if (cmpiu(p, 99) < 0) return stoi(ap_jacobi(E, itou(p)));
-  return CM_ellap(E, p);
+  ulong b2 = Rg_to_Fl(ell_get_b2(e), 3);
+  ulong b4 = Rg_to_Fl(ell_get_b4(e), 3);
+  ulong b6 = Rg_to_Fl(ell_get_b6(e), 3);
+  ulong Po = 1+2*b4, Pe = b2+b6;
+  /* kro(x,3)+1 = (x+1)%3, N = 4 + sum(kro) = 1+ sum(1+kro) */
+  return 1+(b6+1)%3+(Po+Pe+1)%3+(2*Po+Pe+1)%3;
 }
 
 /* assume e is at least a 'small ell' */
 static GEN
-get_p(GEN e)
+get_p(GEN e, GEN p, const char *name)
 {
   GEN disc = ell_get_disc(e);
-  switch(typ(disc))
+  GEN pp = p;
+  if (p && (typ(p)!=t_INT || signe(p) <= 0))
+    pari_err_PRIME(name, p);
+  if (lg(e)==19) pp = pp ? p :gen_0;
+  else switch(typ(disc))
   {
-    case t_INTMOD: return gel(disc,1);
-    case t_PADIC: return gel(disc,2);
+    case t_INTMOD: pp = gel(disc,1); break;
+    case t_FFELT:  pp = gel(disc,2); break;
   }
-  pari_err(e_MISC,"cannot determine the prime p in elliptic curve function");
-  return NULL; /*notreached*/
-}
-
-GEN
-ellap(GEN e, GEN p)
-{
-  GEN a;
-  long lp;
-  checksmallell(e);
-  if (!p)
-    p = get_p(e);
-  else
-    if (typ(p)!=t_INT || signe(p) <= 0) pari_err_PRIME("ellap",p);
-  if ( (a = easy_ap(e, p)) ) return a;
-  lp = expi(p);
-  if (lp < 30) return stoi(ellap2(e, itou(p)));
-  if (lp >= 62) { a = ellsea(e, p, 0); if (a) return a; }
-  return ellap1(e, p);
+  if (!pp)
+    pari_err(e_MISC,"cannot determine the prime p in %s", name);
+  if (p && !equalii(p, pp))
+    pari_err(e_MISC,"incompatible prime number in %s", name);
+  return pp;
 }
 
 /* assume e has good reduction mod p */
 static long
 ellap_small_goodred(GEN E, ulong p)
 {
-  pari_sp av;
-  GEN a;
-  if (p < 99) return ap_jacobi(E, p);
-  av = avma; a = CM_ellap(E, utoipos(p));
-  avma = av; if (a) return itos(a);
-  if (p > 0x3fffffff) { a = ellap1(E, utoipos(p)); avma = av; return itos(a); }
-  return ellap2(E, p);
+  pari_sp av = avma;
+  GEN a4, a6, pp;
+  long c;
+  if (p == 2) return 3 - cardmod2(E);
+  if (p == 3) return 4 - cardmod3(E);
+  pp=utoi(p);
+  a4 = ell_to_a4a6(E,pp,&a6);
+  c = itos(Fp_ellcard(a4, a6, pp));
+  avma = av;
+  return p+1-c;
 }
 
 static void
@@ -3702,7 +3142,7 @@ exp4hellagm(GEN e, GEN z, long prec)
   GEN e1 = ell_realrootprec(e, prec+EXTRAPRECWORD), x = gel(z,1);
   if (gcmp(x, e1) < 0) /* z not on neutral component */
   {
-    GEN eh = exphellagm(e, addell(e, z,z), e1, 0, prec);
+    GEN eh = exphellagm(e, elladd(e, z,z), e1, 0, prec);
     /* h_oo(2P) = 4h_oo(P) - log |2y + a1x + a3| */
     return gmul(eh, gabs(d_ellLHS(e, z), prec));
   }
@@ -3718,7 +3158,7 @@ ellheightoo(GEN e, GEN z, long prec)
   e1 = ell_realrootprec(e, prec+EXTRAPRECWORD);
   if (gcmp(x, e1) < 0) /* z not on neutral component */
   {
-    GEN eh = exphellagm(e, addell(e, z,z), e1, 0, prec);
+    GEN eh = exphellagm(e, elladd(e, z,z), e1, 0, prec);
     /* h_oo(2P) = 4h_oo(P) - log |2y + a1x + a3| */
     h = gmul(eh, gabs(d_ellLHS(e, z), prec));
   }
@@ -3822,7 +3262,7 @@ mathell(GEN e, GEN x, long prec)
     gcoeff(y,i,i) = gel(pdiag,i);
     for (j=i+1; j<lx; j++)
     {
-      h = ghell(e, addell(e,gel(x,i),gel(x,j)), prec);
+      h = ghell(e, elladd(e,gel(x,i),gel(x,j)), prec);
       h = gsub(h, gadd(gel(pdiag,i),gel(pdiag,j)));
       gcoeff(y,j,i) = gcoeff(y,i,j) = gmul2n(h, -1);
     }
@@ -3842,7 +3282,7 @@ bilhells(GEN e, GEN z1, GEN z2, GEN h2, long prec)
   tx = typ(z1[1]);
   if (!is_matvec_t(tx))
   {
-    p1 = ghell(e, addell(e,z1,z2),prec);
+    p1 = ghell(e, elladd(e,z1,z2),prec);
     p2 = gadd(h2, ghell(e,z1,prec));
     return gerepileupto(av, gmul2n(gsub(p1,p2), -1));
   }
@@ -3988,10 +3428,10 @@ best_in_cycle(GEN e, GEN p, long k)
 
   for (i=2; i+i<k; i++)
   {
-    q = addell(e,q,p0);
+    q = elladd(e,q,p0);
     if (ugcd(i,k)==1 && smaller_x(gel(q,1), gel(p,1))) p = q;
   }
-  return (gsigne(d_ellLHS(e,p)) < 0)? invell(e,p): p;
+  return (gsigne(d_ellLHS(e,p)) < 0)? ellneg_i(e,p): p;
 }
 
 /* <p,q> = E_tors, possibly NULL (= oo), p,q independent unless NULL
@@ -4003,11 +3443,11 @@ tors(GEN e, long k, GEN p, GEN q, GEN v)
   if (q)
   {
     long n = k>>1;
-    GEN p1, best = q, np = ellpow_Z(e,p,utoipos(n));
+    GEN p1, best = q, np = ellmul_Z(e,p,utoipos(n));
     if (n % 2 && smaller_x(gel(np,1), gel(best,1))) best = np;
-    p1 = addell(e,q,np);
+    p1 = elladd(e,q,np);
     if (smaller_x(gel(p1,1), gel(best,1))) q = p1;
-    else if (best == np) { p = addell(e,p,q); q = np; }
+    else if (best == np) { p = elladd(e,p,q); q = np; }
     p = best_in_cycle(e,p,k);
     if (v)
     {
@@ -4042,16 +3482,17 @@ tors(GEN e, long k, GEN p, GEN q, GEN v)
 }
 
 static GEN
-_pow(void *E, GEN x, GEN n) { return ellpow_Z((GEN)E,x,n); }
+_pow(void *E, GEN x, GEN n) { return ellmul_Z((GEN)E,x,n); }
 
 static const struct bb_group ell_group={_mul,_pow,NULL,hash_GEN,gequal,ell_is_inf};
 
 static GEN
 elllog_modp(GEN e, GEN P, GEN Q, GEN o, GEN p)
 {
-  GEN v = ell_to_a4a6(e, p), a4 = gel(v,1), m = gel(v,3);
+  GEN v = ell_to_a4a6_bc(e, p), a4 = gel(v,1), m = gel(v,3);
   GEN Pp = FpE_changepointinv(RgV_to_FpV(P,p), m, p);
   GEN Qp = FpE_changepointinv(RgV_to_FpV(Q,p), m, p);
+  if (!o) o = FpE_order(Qp, ellcard(e,p), a4, p);
   return FpE_log(Pp, Qp, o, a4, p);
 }
 
@@ -4061,11 +3502,12 @@ elllog(GEN e, GEN a, GEN g, GEN o)
   pari_sp av = avma;
   GEN z, p=NULL;
   checksmallell(e); checkellpt(a); checkellpt(g);
+  if (lg(e)==19) return ellfflog(e,a,g,o);
   if (ell_is_FpE(e, a, &p) && RgV_is_FpV(g, &p) && p)
   {
-    if (!o) o = subii(addis(p,1), ellap(e,p));
     if (cmpiu(p,3) > 0)
       return gerepileuptoint(av, elllog_modp(e,a,g,o,p));
+    else if (!o) o = ellorder(e,g,o);
   }
   else if (!o)
     pari_err(e_MISC,"group order required for non-prime finite field");
@@ -4111,7 +3553,7 @@ _orderell(GEN E, GEN P)
   /* transform E into short Weierstrass form Ep modulo p
      and P to Pp on Ep */
   p = utoipos(pp);
-  tmp = ell_to_a4a6(E, p);
+  tmp = ell_to_a4a6_bc(E, p);
   a4 = gel(tmp, 1);
   Pp = FpE_changepointinv(RgV_to_FpV(P, p), gel(tmp,3), p);
 
@@ -4122,9 +3564,9 @@ _orderell(GEN E, GEN P)
 
   if (k != 13)
     /* check over Q; one could also run more tests modulo primes */
-    for (Q = addell(E, P, P), k = 2;
+    for (Q = elladd(E, P, P), k = 2;
         !ell_is_inf(Q) && k <= 12;
-        Q = addell(E, Q, P), k++) /* empty */;
+        Q = elladd(E, Q, P), k++) /* empty */;
 
   avma = av;
   return (k == 13 ? 0 : k);
@@ -4141,11 +3583,12 @@ ellorder(GEN e, GEN z, GEN o)
   if (is_rational_t(typ(disc)) &&
       is_rational_t(typ(gel(z,1))) && is_rational_t(typ(gel(z,2))))
     return utoi( _orderell(e, z) );
+  if (lg(e)==19) return ellfforder(e, z, o);
   if (!o)
   {
     GEN p=NULL;
     if (ell_is_FpE(e, z, &p) && p)
-      o = subii(addis(p,1), ellap(e,p));
+      o = ellcard(e,p);
     else
       pari_err(e_MISC,"curve order required");
   }
@@ -4187,7 +3630,7 @@ is_new_torsion(GEN e, GEN v, GEN p, long t2) {
 
   for (k=2; k<=6; k++)
   {
-    pk = addell(e,pk,p); /* = [k] p */
+    pk = elladd(e,pk,p); /* = [k] p */
     if (ell_is_inf(pk)) return 1;
 
     for (l=2; l<=t2; l++)
@@ -4257,7 +3700,7 @@ nagelllutz(GEN e)
       if (_orderell(e,gel(r,k)) == t2) break;
     if (k>t) pari_err_BUG("elltors (bug3)");
 
-    p1 = ellpow_Z(e,gel(r,k),utoipos(t>>2));
+    p1 = ellmul_Z(e,gel(r,k),utoipos(t>>2));
     k2 = (!ell_is_inf(p1) && gequal(gel(r,2),p1))? 3: 2;
     w3 = mkvec2(gel(r,k), gel(r,k2));
   }
@@ -4317,7 +3760,7 @@ torspnt(GEN E, GEN w, long n, long prec)
   gel(p,2) = gmul2n(myround(gmul2n(gel(q,2),3), &e),-3);
   if (e > -5 || typ(p[2]) == t_COMPLEX) return NULL;
   return (oncurve(E,p)
-      && ell_is_inf(ellpow_Z(E,p,utoipos(n)))
+      && ell_is_inf(ellmul_Z(E,p,utoipos(n)))
       && _orderell(E,p) == n)? p: NULL;
 }
 
@@ -4489,7 +3932,7 @@ ellmiller_dbl(void* data, GEN d)
   GEN point = gel(d,3);
   line = ellfftang(E, point, P);
   num  = gmul(num, line);
-  point = addell(E, point, point);
+  point = elladd(E, point, point);
   v = ellffvert(point, P);
   denom = gmul(denom, v);
   return mkvec3(num, denom, point);
@@ -4506,7 +3949,7 @@ ellmiller_add(void* data, GEN va, GEN vb)
   GEN num   = gmul(na, nb);
   GEN denom = gmul(da, db);
   line = ellffchord(E, pa, pb, P);
-  point = addell(E, pa, pb);
+  point = elladd(E, pa, pb);
   num  = gmul(num, line);
   v = ellffvert(point, P);
   denom = gmul(denom, v);
@@ -4527,37 +3970,19 @@ ellmiller(GEN E, GEN Q, GEN P, GEN m)
   return gerepileupto(ltop, gequal0(result)? gen_1: result);
 }
 
-/* Transforms a curve E into short Weierstrass form E' modulo p.
-   Returns a vector, the first two entries of which are a4' and a6'.
-   The third entry is a vector describing the isomorphism E' \to E.
-*/
-
-static GEN
-ell_to_a4a6(GEN E, GEN p)
-{
-  GEN a1, a3, b2, c4, c6;
-  checkell5(E);
-  a1 = Rg_to_Fp(ell_get_a1(E),p);
-  a3 = Rg_to_Fp(ell_get_a3(E),p);
-  b2 = Rg_to_Fp(ell_get_b2(E),p);
-  c4 = Rg_to_Fp(ell_get_c4(E),p);
-  c6 = Rg_to_Fp(ell_get_c6(E),p);
-  retmkvec3(Fp_neg(Fp_mulu(c4, 27, p), p), Fp_neg(Fp_mulu(c6, 54, p), p),
-            mkvec4(modsi(6,p),Fp_mulu(b2,3,p),Fp_mulu(a1,3,p),Fp_mulu(a3,108,p)));
-}
-
 GEN
 ellweilpairing(GEN E, GEN P, GEN Q, GEN m)
 {
   pari_sp ltop = avma;
   GEN num, denom, result, p=NULL;
   checksmallell(E); checkellpt(P); checkellpt(Q);
+  if (lg(E)==19) return ellffweilpairing(E,P,Q,m);
   if (typ(m)!=t_INT) pari_err_TYPE("ellweilpairing",m);
   if (ell_is_inf(P) || ell_is_inf(Q) || gequal(P,Q))
     return gpowgs(ell_get_disc(E), 0);
   if (ell_is_FpE(E, P, &p) && RgV_is_FpV(Q, &p) && p && cmpiu(p,3)>0)
   {
-    GEN S = ell_to_a4a6(E, p);
+    GEN S = ell_to_a4a6_bc(E, p);
     GEN z = FpE_weilpairing(FpE_changepointinv(RgV_to_FpV(P,p),gel(S,3),p),
                             FpE_changepointinv(RgV_to_FpV(Q,p),gel(S,3),p),m,gel(S,1),p);
     return gerepileupto(ltop, Fp_to_mod(z, p));
@@ -4581,12 +4006,68 @@ elltatepairing(GEN E, GEN P, GEN Q, GEN m)
   if (ell_is_FpE(E, P, &p) && RgV_is_FpV(Q, &p) && p && cmpiu(p,3)>0)
   {
     pari_sp ltop = avma;
-    GEN S = ell_to_a4a6(E, p);
+    GEN S = ell_to_a4a6_bc(E, p);
     GEN z = FpE_tatepairing(FpE_changepointinv(RgV_to_FpV(P,p),gel(S,3),p),
                             FpE_changepointinv(RgV_to_FpV(Q,p),gel(S,3),p),m,gel(S,1),p);
     return gerepileupto(ltop, Fp_to_mod(z, p));
   }
   return ellmiller(E, P, Q, m);
+}
+
+static GEN /*assume p odd, p |disc(e) */
+ellcard_oddbad_red(GEN e, GEN p)
+{
+  pari_sp av = avma;
+  GEN c6;
+  long s;
+  c6 = Rg_to_Fp(ell_get_c6(e), p);
+  s = kronecker(c6, p);
+  if (mod4(p) == 3) s = -s;
+  avma = av; return addis(p,1-s);
+}
+/* Cardinal including the ramified point */
+static GEN
+ellcard_ram(GEN E, GEN p)
+{
+  GEN a4, a6;
+  GEN D = Rg_to_Fp(ell_get_disc(E), p);
+  if (equaliu(p,2)) return utoi(cardmod2(E));
+  if (equaliu(p,3)) return utoi(cardmod3(E));
+  if (!signe(D)) return ellcard_oddbad_red(E,p);
+  a4 = ell_to_a4a6(E,p,&a6);
+  return Fp_ellcard(a4, a6, p);
+}
+
+GEN
+ellap(GEN e, GEN p)
+{
+  pari_sp av = avma;
+  checksmallell(e);
+  p = get_p(e,p,"ellap");
+  return gerepileuptoint(av, subii(addis(p,1),ellcard_ram(e,p)));
+}
+
+GEN
+ellcard(GEN E, GEN p)
+{
+  if (lg(E)==19)
+    return icopy(ellff_get_card(E));
+  else
+  {
+    pari_sp av = avma;
+    GEN N = ellcard_ram(E, p);
+    GEN D = Rg_to_Fp(ell_get_disc(E), p);
+    if (!signe(D)) N = subis(N, 1); /* remove singular point */
+    return gerepileuptoint(av, N);
+  }
+}
+
+GEN
+ellcard0(GEN E, GEN p)
+{
+  checksmallell(E);
+  p = get_p(E,p,"ellcard");
+  return ellcard(E, p);
 }
 
 /* D = [d_1, ..., d_r ] the elementary divisors for E(Fp), r = 0,1,2.
@@ -4645,7 +4126,7 @@ ellgen(GEN E, GEN D, GEN m, GEN p)
   }
   else
   {
-    GEN e = ell_to_a4a6(E, p), a4 = gel(e, 1), a6 = gel(e, 2);
+    GEN e = ell_to_a4a6_bc(E, p), a4 = gel(e, 1), a6 = gel(e, 2);
     return gerepileupto(av, Fp_ellgens(a4,a6,gel(e,3),D,m,p));
   }
 }
@@ -4653,15 +4134,8 @@ ellgen(GEN E, GEN D, GEN m, GEN p)
 static GEN
 ellgroup_m(GEN E, GEN p, GEN *pt_m)
 {
-  GEN e, a4, a6;
-  GEN N = subii(addis(p, 1), ellap(E, p));
-  GEN D = Rg_to_Fp(ell_get_disc(E), p);
-  if (!signe(D))
-  {
-    N = subis(N, 1); /* remove singular point */
-    if (equali1(N)) return cgetg(1,t_VEC);
-    return mkvec(N);
-  }
+  GEN a4, a6;
+  GEN N = ellcard(E, p);
   if (equali1(N)) return cgetg(1,t_VEC);
   if (equaliu(p, 2)) return mkvec(N); /* Takes care of p=2 */
   if (equaliu(p, 3))
@@ -4678,7 +4152,7 @@ ellgroup_m(GEN E, GEN p, GEN *pt_m)
     if ((1 + b2 + (b4<<1)) % 3) return mkvec(N);
     return mkvec2s(2, 2);
   } /* Now assume p > 3 */
-  e = ell_to_a4a6(E, p); a4 = gel(e, 1); a6 = gel(e, 2);
+  a4 = ell_to_a4a6(E, p, &a6);
   return Fp_ellgroup(a4,a6,N,p,pt_m);
 }
 
@@ -4686,6 +4160,7 @@ GEN
 ellgroup(GEN E, GEN p)
 {
   pari_sp av = avma;
+  if (lg(E)==19) return ellffcyc(E);
   return gerepilecopy(av, ellgroup_m(E, p, NULL));
 }
 
@@ -4695,15 +4170,157 @@ ellgroup0(GEN E, GEN p, long flag)
   pari_sp av = avma;
   GEN G, F,m;
   checksmallell(E);
-  if (!p)
-    p = get_p(E);
-  else
-    if (typ(p)!=t_INT) pari_err_TYPE("ellgroup",p);
+  p = get_p(E,p,"ellgroup");
   if (flag==0) return ellgroup(E, p);
   if (flag!=1) pari_err_FLAG("ellgroup");
+  if (lg(E)==19) return ellffgen(E);
   G = ellgroup_m(E, p, &m);
   F = FpVV_to_mod(ellgen(E,G,m,p),p);
   return gerepilecopy(av, mkvec3(ZV_prod(G),G,F));
+}
+
+GEN
+ellgenerators(GEN E)
+{
+  pari_sp ltop=avma;
+  if (lg(E)==19)
+    return gerepilecopy(ltop, gel(ellffgen(E),3));
+  else return elldatagenerators(E);
+}
+
+GEN
+ellffinit(GEN x, GEN fg)
+{
+  pari_sp av = avma;
+  GEN E = cgetg(19,t_VEC);
+  GEN e, N, G, m = gen_1, d1;
+  long is_reg = initsmall(get_ell(x), E);
+  if(!is_reg) pari_warn(warner,"curve is singular");
+  if (typ(fg)==t_INTMOD) fg=gel(fg,1);
+  if (typ(fg)==t_FFELT)
+    G = FF_ellinit(E,fg,&e,&N,&m);
+  else if (typ(fg)==t_INT)
+  {
+    long i;
+    GEN p = fg;
+    for(i=1;i<=13;i++)
+      gel(E,i) = Fp_to_mod(Rg_to_Fp(gel(E,i),p),p);
+    e = ell_to_a4a6_bc(E, p);
+    N = ellcard_ram(E, p);
+    G = Fp_ellgroup(gel(e,1),gel(e,2),N,p,&m);
+  }
+  else { pari_err_TYPE("ellffinit",fg); return NULL; /*NOTREACHED*/ }
+  d1 = lg(G)>1 ? gel(G,1): gen_1;
+  gel(E,14) = fg;
+  gel(E,15) = e;
+  gel(E,16) = N;
+  gel(E,17) = mkvec2(d1, Z_factor(d1));
+  gel(E,18) = m;
+  return gerepilecopy(av,E);
+}
+
+GEN
+ellffcyc(GEN E)
+{
+  GEN N = ellff_get_card(E), d1 = ellff_get_d1(E);
+  if (equali1(N))     return cgetg(1,t_VEC);
+  if (equalii(N, d1)) return mkveccopy(N);
+  retmkvec2(icopy(d1), diviiexact(N,d1));
+}
+
+GEN
+ellfffactcyc(GEN E)
+{
+  GEN N = ellff_get_card(E), d1 = ellff_get_d1(E), o = ellff_get_o(E);
+  if (equali1(N))     return cgetg(1,t_VEC);
+  if (equalii(N, d1)) return mkveccopy(o);
+  retmkvec2(gcopy(o), diviiexact(N,d1));
+}
+
+GEN
+ellffgen(GEN E)
+{
+  GEN fg = ellff_get_field(E);
+  if (typ(fg)==t_FFELT)
+    return FF_ellgens(E);
+  else
+  {
+    pari_sp av = avma;
+    GEN p = fg ,e = ellff_get_a4a6(E);
+    GEN N = ellff_get_card(E), m = ellff_get_m(E);
+    GEN G = ellfffactcyc(E), F;
+    F = Fp_ellgens(gel(e,1),gel(e,2),gel(e,3),G,m,p);
+    F = FpVV_to_mod(F,p);
+    return gerepilecopy(av, mkvec3(N,G,F));
+  }
+}
+
+GEN
+ellffmul(GEN E, GEN P, GEN n)
+{
+  GEN fg = ellff_get_field(E);
+  if (typ(fg)==t_FFELT)
+    return FF_ellmul(E, P, n);
+  else
+  {
+    pari_sp av = avma;
+    GEN p = fg, e = ellff_get_a4a6(E), Q;
+    GEN Pp = FpE_changepointinv(RgE_to_FpE(P, p), gel(e,3), p);
+    GEN Qp = FpE_mul(Pp, n, gel(e,1), p);
+    Q= FpE_to_mod(FpE_changepoint(Qp, gel(e,3), p), p);
+    return gerepileupto(av, Q);
+  }
+}
+
+GEN
+ellfforder(GEN E, GEN P, GEN o)
+{
+  GEN fg = ellff_get_field(E);
+  if (!o) o = ellff_get_o(E);
+  if (typ(fg)==t_FFELT)
+    return FF_ellorder(E, P, o);
+  else
+  {
+    pari_sp av = avma;
+    GEN p = fg, e = ellff_get_a4a6(E), r;
+    GEN Pp = FpE_changepointinv(RgE_to_FpE(P,p), gel(e,3), p);
+    r = FpE_order(Pp, o, gel(e,1), p);
+    return gerepileuptoint(av, r);
+  }
+}
+
+GEN
+ellfflog(GEN E, GEN P, GEN Q, GEN o)
+{
+  pari_sp av = avma;
+  GEN fg = ellff_get_field(E);
+  if (!o) o = ellff_get_o(E);
+  if (typ(fg)==t_FFELT)
+    return FF_elllog(E, P, Q, o);
+  else
+  {
+    GEN p = fg, e = ellff_get_a4a6(E), r;
+    GEN Pp = FpE_changepointinv(RgE_to_FpE(P,p), gel(e,3), p);
+    GEN Qp = FpE_changepointinv(RgE_to_FpE(Q,p), gel(e,3), p);
+    r = FpE_log(Pp, Qp, o, gel(e,1), p);
+    return gerepileuptoint(av, r);
+  }
+}
+
+GEN
+ellffweilpairing(GEN E, GEN P, GEN Q, GEN m)
+{
+  GEN fg = ellff_get_field(E);
+  if (typ(fg)==t_FFELT)
+    return FF_ellweilpairing(E, P, Q, m);
+  else
+  {
+    pari_sp av = avma;
+    GEN p = fg, e = ellff_get_a4a6(E);
+    GEN z = FpE_weilpairing(FpE_changepointinv(RgV_to_FpV(P,p),gel(e,3),p),
+                            FpE_changepointinv(RgV_to_FpV(Q,p),gel(e,3),p),m,gel(e,1),p);
+    return gerepileupto(av, Fp_to_mod(z, p));
+  }
 }
 
 static GEN

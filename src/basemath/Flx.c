@@ -146,6 +146,24 @@ FlxM_to_ZXM(GEN z)
   return x;
 }
 
+GEN
+FlxM_Flx_add_shallow(GEN x, GEN y, ulong p)
+{
+  long l = lg(x), i, j;
+  GEN z = cgetg(l,t_MAT);
+
+  if (l==1) return z;
+  if (l != lg(x[1])) pari_err_OP( "+", x, y);
+  for (i=1; i<l; i++)
+  {
+    GEN zi = cgetg(l,t_COL), xi = gel(x,i);
+    gel(z,i) = zi;
+    for (j=1; j<l; j++) gel(zi,j) = gel(xi,j);
+    gel(zi,i) = Flx_add(gel(zi,i), y, p);
+  }
+  return z;
+}
+
 /***********************************************************************/
 /**                                                                   **/
 /**          Conversion to Flx                                        **/
@@ -175,6 +193,30 @@ ZX_to_Flx(GEN x, ulong p)
   for (i=2; i<lx; i++) a[i] = umodiu(gel(x,i), p);
   return Flx_renormalize(a,lx);
 }
+
+ulong
+Rg_to_Fl(GEN x, ulong p)
+{
+  switch(typ(x))
+  {
+    case t_INT: return umodiu(x, p);
+    case t_FRAC: {
+      ulong z = umodiu(gel(x,1), p);
+      if (!z) return 0;
+      return Fl_div(z, umodiu(gel(x,2), p), p);
+    }
+    case t_PADIC: return padic_to_Fl(x, p);
+    case t_INTMOD: {
+      GEN q = gel(x,1), a = gel(x,2);
+      if (equaliu(q, p)) return itou(a);
+      if (!dvdiu(q,p)) pari_err_MODULUS("Rg_to_Fl", q, utoi(p));
+      return umodiu(a, p);
+    }
+    default: pari_err_TYPE("Rg_to_Fl",x);
+      return 0; /* not reached */
+  }
+}
+
 GEN
 RgX_to_Flx(GEN x, ulong p)
 {
@@ -183,6 +225,39 @@ RgX_to_Flx(GEN x, ulong p)
   a[1]=((ulong)x[1])&VARNBITS;
   for (i=2; i<lx; i++) a[i] = Rg_to_Fl(gel(x,i), p);
   return Flx_renormalize(a,lx);
+}
+
+/* If x is a POLMOD, assume modulus is a multiple of T. */
+GEN
+Rg_to_Flxq(GEN x, GEN T, ulong p)
+{
+  long ta, tx = typ(x), v = T[1];
+  GEN a, b;
+  if (is_const_t(tx))
+  {
+    if (tx == t_FFELT) return FF_to_Flxq(x);
+    return Fl_to_Flx(Rg_to_Fl(x, p), v);
+  }
+  switch(tx)
+  {
+    case t_POLMOD:
+      b = gel(x,1);
+      a = gel(x,2); ta = typ(a);
+      if (is_const_t(ta)) return Fl_to_Flx(Rg_to_Fl(a, p), v);
+      b = RgX_to_Flx(b, p); if (b[1] != v) break;
+      a = RgX_to_Flx(a, p); if (zv_equal(b,T)) return a;
+      return Flx_rem(a, T, p);
+    case t_POL:
+      x = RgX_to_Flx(x,p);
+      if (x[1] != v) break;
+      return Flx_rem(x, T, p);
+    case t_RFRAC:
+      a = Rg_to_Flxq(gel(x,1), T,p);
+      b = Rg_to_Flxq(gel(x,2), T,p);
+      return Flxq_div(a,b, T,p);
+  }
+  pari_err_TYPE("Rg_to_Flxq",x);
+  return NULL; /* not reached */
 }
 
 /***********************************************************************/
@@ -1755,41 +1830,41 @@ Flxq_sqr_mg(GEN y,GEN mg,GEN T,ulong p)
   return Flx_rem_Barrett(z, mg, T, p);
 }
 
-typedef struct {
+struct _Flxq {
   GEN mg;
   GEN T;
   ulong p;
-} Flxq_muldata;
+};
 
 static GEN
 _sqr_Barrett(void *data, GEN x)
 {
-  Flxq_muldata *D = (Flxq_muldata*)data;
+  struct _Flxq *D = (struct _Flxq*)data;
   return Flxq_sqr_mg(x,D->mg, D->T, D->p);
 }
 static GEN
 _mul_Barrett(void *data, GEN x, GEN y)
 {
-  Flxq_muldata *D = (Flxq_muldata*)data;
+  struct _Flxq *D = (struct _Flxq*)data;
   return Flxq_mul_mg(x,y,D->mg, D->T, D->p);
 }
 
 static GEN
 _Flxq_sqr(void *data, GEN x)
 {
-  Flxq_muldata *D = (Flxq_muldata*)data;
+  struct _Flxq *D = (struct _Flxq*)data;
   return Flxq_sqr(x, D->T, D->p);
 }
 static GEN
 _Flxq_mul(void *data, GEN x, GEN y)
 {
-  Flxq_muldata *D = (Flxq_muldata*)data;
+  struct _Flxq *D = (struct _Flxq*)data;
   return Flxq_mul(x,y, D->T, D->p);
 }
 static GEN
 _Flxq_one(void *data)
 {
-  Flxq_muldata *D = (Flxq_muldata*)data;
+  struct _Flxq *D = (struct _Flxq*)data;
   return pol1_Flx(D->T[1]);
 }
 
@@ -1798,7 +1873,7 @@ GEN
 Flxq_powu(GEN x, ulong n, GEN T, ulong p)
 {
   pari_sp av = avma;
-  Flxq_muldata D;
+  struct _Flxq D;
   GEN y;
   switch(n)
   {
@@ -1822,7 +1897,7 @@ GEN
 Flxq_pow(GEN x, GEN n, GEN T, ulong p)
 {
   pari_sp av = avma;
-  Flxq_muldata D;
+  struct _Flxq D;
   GEN y;
   long s = signe(n);
   if (!s) return pol1_Flx(T[1]);
@@ -1873,7 +1948,7 @@ Flxq_div(GEN x,GEN y,GEN T,ulong p)
 GEN
 Flxq_powers(GEN x, long l, GEN T, ulong p)
 {
-  Flxq_muldata D;
+  struct _Flxq D;
   int use_sqr = (degpol(x)<<1)>=degpol(T);
   D.T = T; D.p = p;
   if (l>2 && lg(T) >= Flx_POW_BARRETT_LIMIT)
@@ -1963,7 +2038,7 @@ Flxq_issquare(GEN x, GEN T, ulong p)
 static GEN
 _Flxq_pow(void *data, GEN x, GEN n)
 {
-  Flxq_muldata *D = (Flxq_muldata*)data;
+  struct _Flxq *D = (struct _Flxq*)data;
   return Flxq_pow(x,n, D->T, D->p);
 }
 
@@ -1971,7 +2046,7 @@ static GEN
 _Flxq_rand(void *data)
 {
   pari_sp av=avma;
-  Flxq_muldata *D = (Flxq_muldata*)data;
+  struct _Flxq *D = (struct _Flxq*)data;
   GEN z;
   do
   {
@@ -2347,7 +2422,7 @@ Flxq_log_index(GEN a0, GEN b0, GEN m, GEN T0, ulong p)
 static GEN
 Flxq_easylog(void* E, GEN a, GEN g, GEN ord)
 {
-  Flxq_muldata *f = (Flxq_muldata *)E;
+  struct _Flxq *f = (struct _Flxq *)E;
   if (Flx_equal1(a)) return gen_0;
   if (zv_equal(a,g)) return gen_1;
   if (!degpol(a) && !degpol(g)) return Fp_log(utoi(a[2]),utoi(g[2]),ord, utoi(f->p));
@@ -2360,7 +2435,7 @@ static const struct bb_group Flxq_star={_Flxq_mul,_Flxq_pow,_Flxq_rand,hash_GEN,
 GEN
 Flxq_order(GEN a, GEN ord, GEN T, ulong p)
 {
-  Flxq_muldata E;
+  struct _Flxq E;
   E.T=T; E.p=p;
   return gen_order(a,ord,(void*)&E,&Flxq_star);
 }
@@ -2369,7 +2444,7 @@ Flxq_order(GEN a, GEN ord, GEN T, ulong p)
 GEN
 Flxq_log(GEN a, GEN g, GEN ord, GEN T, ulong p)
 {
-  Flxq_muldata E;
+  struct _Flxq E;
   GEN v = dlog_get_ordfa(ord);
   ord = mkvec2(gel(v,1),ZM_famat_limit(gel(v,2),int2n(27)));
   E.T=T; E.p=p;
@@ -2379,7 +2454,7 @@ Flxq_log(GEN a, GEN g, GEN ord, GEN T, ulong p)
 GEN
 Flxq_sqrtn(GEN a, GEN n, GEN T, ulong p, GEN *zeta)
 {
-  Flxq_muldata E;
+  struct _Flxq E;
   if (!lgpol(a))
   {
     if (zeta)
@@ -2521,6 +2596,52 @@ gener_Flxq(GEN T, ulong p, GEN *po)
     gerepileall(av0, 2, &g, po);
   }
   return g;
+}
+
+static GEN
+_Flxq_red(void *E, GEN x)
+{ struct _Flxq *s = (struct _Flxq *)E;
+  return Flx_rem(x, s->T, s->p); }
+
+static GEN
+_Flxq_add(void *E, GEN x, GEN y)
+{ struct _Flxq *s = (struct _Flxq *)E;
+  return Flx_add(x,y,s->p); }
+
+static GEN
+_Flxq_neg(void *E, GEN x)
+{ struct _Flxq *s = (struct _Flxq *)E;
+  return Flx_neg(x,s->p); }
+
+static GEN
+_Flxq_rmul(void *E, GEN x, GEN y)
+{ struct _Flxq *s = (struct _Flxq *)E;
+  return Flx_mul(x,y,s->p); }
+
+static GEN
+_Flxq_inv(void *E, GEN x)
+{ struct _Flxq *s = (struct _Flxq *)E;
+  return Flxq_inv(x,s->T,s->p); }
+
+static int
+_Flxq_equal0(GEN x) { return lgpol(x)==0; }
+
+static GEN
+_Flxq_s(void *E, long x)
+{ struct _Flxq *s = (struct _Flxq *)E;
+  ulong u = x<0 ? s->p+x: x;
+  return Fl_to_Flx(u, s->T[1]);
+}
+
+static const struct bb_field Flxq_field={_Flxq_red,_Flxq_add,_Flxq_rmul,_Flxq_neg,
+                                         _Flxq_inv,_Flxq_equal0,_Flxq_s};
+
+const struct bb_field *get_Flxq_field(void **E, GEN T, ulong p)
+{
+  GEN z = new_chunk(sizeof(struct _Flxq));
+  struct _Flxq *e = (struct _Flxq *) z;
+  e->T = T; e->p  = p; *E = (void*)e;
+  return &Flxq_field;
 }
 
 /***********************************************************************/
@@ -3277,20 +3398,42 @@ FlxqXQ_inv(GEN x, GEN S, GEN T,ulong p)
   return gerepileupto(av, U);
 }
 
+static GEN
+FlxqXQ_mul_mg(GEN x,GEN y,GEN mg, GEN S, GEN T,ulong p)
+{
+  GEN z = FlxqX_mul(x,y,T,p);
+  if (lg(S) > lg(z)) return z;
+  return FlxqX_rem_Barrett(z, mg, S, T, p);
+}
+
+static GEN
+FlxqXQ_sqr_mg(GEN y,GEN mg,GEN S, GEN T,ulong p)
+{
+  GEN z = FlxqX_sqr(y,T,p);
+  if (lg(S) > lg(z)) return z;
+  return FlxqX_rem_Barrett(z, mg, S, T, p);
+}
+
 typedef struct {
-  GEN T, S;
+  GEN T, S, mg;
   ulong p;
 } FlxqXQ_muldata;
 
 static GEN
 _FlxqXQ_mul(void *data, GEN x, GEN y) {
   FlxqXQ_muldata *d = (FlxqXQ_muldata*) data;
-  return FlxqXQ_mul(x,y, d->S,d->T, d->p);
+  return FlxqXQ_mul_mg(x,y, d->mg, d->S,d->T, d->p);
 }
 static GEN
 _FlxqXQ_sqr(void *data, GEN x) {
   FlxqXQ_muldata *d = (FlxqXQ_muldata*) data;
-  return FlxqXQ_sqr(x, d->S,d->T, d->p);
+  return FlxqXQ_sqr_mg(x, d->mg, d->S,d->T, d->p);
+}
+
+static GEN
+_FlxqXQ_one(void *data) {
+  FlxqXQ_muldata *d = (FlxqXQ_muldata*) data;
+  return pol_1(varn(d->S));
 }
 
 /* x over Fq, return lift(x^n) mod S */
@@ -3302,10 +3445,30 @@ FlxqXQ_pow(GEN x, GEN n, GEN S, GEN T, ulong p)
   if (!s) return pol1_FlxX(varn(S),T[1]);
   if (s < 0) x = FlxqXQ_inv(x,S,T,p);
   if (is_pm1(n)) return s < 0 ? x : gcopy(x);
+  if (degpol(x)>=degpol(S)) x = FlxqX_rem(x,S,T,p);
+  D.mg = FlxqX_invBarrett(S,T,p);
   D.S = S;
   D.T = T;
   D.p = p;
   return gen_pow(x, n, (void*)&D, &_FlxqXQ_sqr, &_FlxqXQ_mul);
+}
+
+GEN
+FlxqXQ_powers(GEN x, long l, GEN S, GEN T, ulong p)
+{
+  FlxqXQ_muldata D;
+  int use_sqr;
+  if (degpol(x)>=degpol(S)) x = FlxqX_rem(x,S,T,p);
+  use_sqr = (degpol(x)<<1)>=degpol(S);
+  D.mg = FlxqX_invBarrett(S,T,p);
+  D.S = S; D.T = T; D.p = p;
+  return gen_powers(x, l, use_sqr, (void*)&D, &_FlxqXQ_sqr, &_FlxqXQ_mul,&_FlxqXQ_one);
+}
+
+GEN
+FlxqXQ_matrix_pow(GEN y, long n, long m, GEN S, GEN T, ulong p)
+{
+  return RgXV_to_RgM(FlxqXQ_powers(y,m-1,S,T,p),n);
 }
 
 /*******************************************************************/
