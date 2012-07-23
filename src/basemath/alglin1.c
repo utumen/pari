@@ -1,6 +1,6 @@
 /* $Id$
 
-Copyright (C) 2000  The PARI group.
+Copyright (C) 2000, 2012  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -1374,15 +1374,17 @@ is_modular_solve(GEN a, GEN b, GEN *u)
   }
   *u = a; return 1;
 }
-/* Gaussan Elimination. Compute a^(-1)*b
- * b is a matrix or column vector, NULL meaning: take the identity matrix
+/* Gaussan Elimination. If a is square, return a^(-1)*b;
+ * if a has more rows than columns and b is NULL, return c such that c a = Id.
+ * a is a (not necessarily square) matrix
+ * b is a matrix or column vector, NULL meaning: take the identity matrix,
+ *   effectively returning the inverse of a
  * If a and b are empty, the result is the empty matrix.
  *
- * li: nb lines of a and b
- * aco: nb columns of a
- * bco: nb columns of b (if matrix)
- *
- * li > aco is allowed if b = NULL, in which case return c such that c a = Id */
+ * li: number of rows of a and b
+ * aco: number of columns of a
+ * bco: number of columns of b (if matrix)
+ */
 GEN
 RgM_solve(GEN a, GEN b)
 {
@@ -1394,6 +1396,23 @@ RgM_solve(GEN a, GEN b)
 
   if (is_modular_solve(a,b,&u)) return gerepileupto(av, u);
   avma = av;
+
+  if (lg (a) == 3 && lg (a [1]) == 3) {
+    /* 2x2 matrix, start by inverting a */
+    GEN detinv = ginv (det (a));
+    GEN ainv = cgetg (3, t_MAT);
+    for (j = 1; j <= 2; j++)
+      gel (ainv, j) = cgetg (3, t_COL);
+    gcoeff (ainv, 1, 1) = gcoeff (a, 2, 2);
+    gcoeff (ainv, 2, 2) = gcoeff (a, 1, 1);
+    gcoeff (ainv, 1, 2) = gneg (gcoeff (a, 1, 2));
+    gcoeff (ainv, 2, 1) = gneg (gcoeff (a, 2, 1));
+    ainv = gmul (ainv, detinv);
+    if (b != NULL)
+      ainv = gmul (ainv, b);
+    return gerepileupto (av, ainv);
+  }
+
   if (!init_gauss(a, &b, &aco, &li, &iscol)) return cgetg(1, iscol?t_COL:t_MAT);
   pivot = get_pivot_fun(a, &data);
   a = RgM_shallowcopy(a);
@@ -2910,6 +2929,22 @@ det0(GEN a,long flag)
 }
 
 static GEN
+det2x2 (GEN A)
+  /* A a 2x2 matrix
+     returns the determinant of A computed by the simple formula
+  */
+{
+  pari_sp av = avma;
+  GEN a = gcoeff (A, 1, 1),
+      b = gcoeff (A, 1, 2),
+      c = gcoeff (A, 2, 1),
+      d = gcoeff (A, 2, 2);
+
+  return gerepileupto (av, gsub (gmul (a, d), gmul (b, c)));
+}
+
+
+static GEN
 det_simple_gauss(GEN a, GEN data, pivot_fun pivot)
 {
   pari_sp av = avma, lim = stack_lim(av,1);
@@ -2961,6 +2996,8 @@ det2(GEN a)
   if (typ(a)!=t_MAT) pari_err_TYPE("det2",a);
   if (!nbco) return gen_1;
   if (nbco != lg(a[1])-1) pari_err_DIM("det2");
+  if (nbco == 2)
+    return det2x2 (a);
   pivot = get_pivot_fun(a, &data);
   return det_simple_gauss(a, data, pivot);
 }
@@ -3098,11 +3135,7 @@ det_develop(GEN M, long max, double bound)
   {
     case 0: return gen_1;
     case 1: return gcopy(gcoeff(M,1,1));
-    case 2: {
-      GEN a = gcoeff(M,1,1), b = gcoeff(M,1,2);
-      GEN c = gcoeff(M,2,1), d = gcoeff(M,2,2);
-      return gerepileupto(av, gsub(gmul(a,d), gmul(b,c)));
-    }
+    case 2: return det2x2 (M);
   }
   if (max > ((n+2)>>1)) max = (n+2)>>1;
   for (j = 1; j <= n; j++)
@@ -3260,6 +3293,8 @@ det(GEN a)
     av = avma;
     return gerepilecopy(av, Fp_to_mod(FpM_det(RgM_to_FpM(a, p), p), p));
   }
+  if (n == 2)
+    return det2x2 (a);
   pivot = get_pivot_fun(a, &data);
   if (pivot != gauss_get_pivot_NZ) return det_simple_gauss(a, data, pivot);
   B = (double)n; B = B*B; B = B*B;

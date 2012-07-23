@@ -900,7 +900,7 @@ ellordinate_i(GEN e, GEN x, long prec)
   }
   if (td == t_FFELT && equaliu(FF_p_i(D),2))
   {
-    GEN F = FFX_roots(mkpoln(3, gen_1, b, gneg(a)), D);
+    GEN F = FFX_roots(mkpoln(3, gen_1, b, a), D);
     if (lg(F) == 1) { avma = av; return cgetg(1,t_VEC); }
     return gerepileupto(av, F);
   }
@@ -4189,7 +4189,7 @@ ellgenerators(GEN E)
 }
 
 GEN
-ellffinit(GEN x, GEN fg)
+ellffinit(GEN x, GEN fg, long flag)
 {
   pari_sp av = avma;
   GEN E = cgetg(19,t_VEC);
@@ -4214,7 +4214,7 @@ ellffinit(GEN x, GEN fg)
   gel(E,14) = fg;
   gel(E,15) = e;
   gel(E,16) = N;
-  gel(E,17) = mkvec2(d1, Z_factor(d1));
+  gel(E,17) = flag ? d1: mkvec2(d1, Z_factor(d1));
   gel(E,18) = m;
   return gerepilecopy(av,E);
 }

@@ -298,6 +298,11 @@ returns $[o,F]$, where $o$ is the order of $x$ and $F$ is the factorization
 of $o$. If $N$ is not \kbd{NULL} it is a multiple of the order, as a
 \typ{INT} or a factorization matrix.
 
+\fun{GEN}{gen_select_order}{GEN v, GEN N, void *E, const struct bb_group *grp}
+$v$ being a vector of possible order of the group, try to find the true order
+by checking orders of random points. This will not terminate if there is an
+ambiguity.
+
 \fun{GEN}{gen_gener}{GEN o, void *E, const struct bb_group *grp}
 returns a random generator of the group, assuming it is of order exactly
 $o$ (which can be given by a factorization matrix).
@@ -340,6 +345,9 @@ with $a_4$ and $a_6$ in $\F_p[X]/(T)$.
 
 \fun{const struct bb_group *}{get_FlxqE_group}{void **pt_E, GEN a4, GEN a6, GEN T, ulong p}
 idem for small $p$.
+
+\fun{const struct bb_group *}{get_F2xqE_group}{void **pt_E, GEN a2, GEN a6, GEN T}
+idem for $p=2$.
 
 \section{Black-box finite fields}
 
@@ -408,8 +416,9 @@ without any separator; entries of type \typ{STR} are printed without enclosing
 quotes. \fl is one of \tet{f_RAW}, \tet{f_PRETTYMAT} or \tet{f_TEX}, using the
 current default output context.
 
-\fun{void}{out_print0}{PariOUT *out, GEN g, long flag} as \tet{print0},
-using output context \kbd{out}.
+\fun{void}{out_print0}{PariOUT *out, const char *sep, GEN g, long flag} as
+\tet{print0}, using output context \kbd{out} and separator \kbd{sep} between
+successive entries (no separator if \kbd{NULL}).
 
 \fun{void}{print}{GEN g} equivalent to \kbd{print0(g, f\_RAW)}, followed
 by a \kbd{\bs n} then an \kbd{fflush}.

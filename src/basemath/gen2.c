@@ -1013,8 +1013,13 @@ gequal(GEN x, GEN y)
             && gequal(gel(x,3),gel(y,3));
 
       case t_RFRAC:
-        av=avma; i=gequal(gmul(gel(x,1),gel(y,2)),gmul(gel(x,2),gel(y,1)));
-        avma=av; return i;
+      {
+        GEN a = gel(x,1), b = gel(x,2), c = gel(y,1), d = gel(y,2);
+        if (gequal(b,d)) return gequal(a,c); /* simple case */
+        av = avma;
+        i = gequal(simplify_shallow(gmul(a,d)), simplify_shallow(gmul(b,c)));
+        avma = av; return i;
+      }
 
       case t_STR:
         return !strcmp(GSTR(x),GSTR(y));
@@ -1102,6 +1107,14 @@ gvaluation(GEN x, GEN p)
       if (!signe(x)) return LONG_MAX;
       if (tp == t_POL) return 0;
       return Z_pval(x,p);
+
+    case t_REAL:
+      if (tp == t_POL) return 0;
+      break;
+
+    case t_FFELT:
+      if (tp == t_POL) return FF_equal0(x)? LONG_MAX: 0;
+      break;
 
     case t_INTMOD: {
       GEN a = gel(x,1), b = gel(x,2);
@@ -1933,7 +1946,7 @@ vecindexmin(GEN x)
 
 
 GEN
-vecmax0(GEN x, int flag)
+vecmax0(GEN x, GEN *pi)
 {
   long i0, j0, i, j;
   GEN s;
@@ -1941,11 +1954,15 @@ vecmax0(GEN x, int flag)
   {
     case t_VEC: case t_COL:
       i = vecindexmax(x);
-      return (flag & 1) ? stoi(i) : gcopy(gel(x, i));
+      if (pi) *pi = utoipos(i);
+      return gcopy(gel(x, i));
     case t_MAT: {
       long lx2, lx = lg(x);
       if (lx==1 || (lx2 = lg(x[1])) == 1)
+      {
         pari_err(e_MISC, "empty vector in vecmax");
+        return NULL;/*not reached*/
+      }
       s = gcoeff(x,i0=1,j0=1); i = 2;
       for (j=1; j<lx; j++,i=1)
       {
@@ -1953,17 +1970,19 @@ vecmax0(GEN x, int flag)
         for (; i<lx2; i++)
           if (gcmp(gel(c,i),s) > 0) { s = gel(c,i); j0=j; i0=i; }
       }
-      return (flag & 1) ? mkvecsmall2(i0,j0) : gcopy(s);
+      if (pi) *pi = mkvec2(utoipos(i0), utoipos(j0));
+      return gcopy(s);
     }
     case t_VECSMALL:
       i = vecsmall_indexmax(x);
-      return (flag & 1) ? stoi(i) : stoi(x[i]);
+      if (pi) *pi = utoipos(i);
+      return stoi(x[i]);
     default:
       return gcopy(x);
   }
 }
 GEN
-vecmin0(GEN x, int flag)
+vecmin0(GEN x, GEN *pi)
 {
   long i0, j0, i, j;
   GEN s;
@@ -1971,11 +1990,15 @@ vecmin0(GEN x, int flag)
   {
     case t_VEC: case t_COL:
       i = vecindexmin(x);
-      return (flag & 1) ? stoi(i) : gcopy(gel(x, i));
+      if (pi) *pi = utoipos(i);
+      return gcopy(gel(x, i));
     case t_MAT: {
       long lx2, lx = lg(x);
       if (lx==1 || (lx2 = lg(x[1])) == 1)
+      {
         pari_err(e_MISC, "empty vector in vecmin");
+        return NULL;/*not reached*/
+      }
       s = gcoeff(x,i0=1,j0=1); i = 2;
       for (j=1; j<lx; j++,i=1)
       {
@@ -1983,20 +2006,22 @@ vecmin0(GEN x, int flag)
         for (; i<lx2; i++)
           if (gcmp(gel(c,i),s) < 0) { s = gel(c,i); j0=j; i0=i; }
       }
-      return (flag & 1) ? mkvecsmall2(i0,j0) : gcopy(s);
+      if (pi) *pi = mkvec2(utoipos(i0), utoipos(j0));
+      return gcopy(s);
     }
     case t_VECSMALL:
       i = vecsmall_indexmin(x);
-      return (flag & 1) ? stoi(i) : stoi(x[i]);
+      if (pi) *pi = utoipos(i);
+      return stoi(x[i]);
     default:
       return gcopy(x);
   }
 }
 
 GEN
-vecmax(GEN x) { return vecmax0(x, 0); }
+vecmax(GEN x) { return vecmax0(x, NULL); }
 GEN
-vecmin(GEN x) { return vecmin0(x, 0); }
+vecmin(GEN x) { return vecmin0(x, NULL); }
 
 /*******************************************************************/
 /*                                                                 */

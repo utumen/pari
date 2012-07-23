@@ -58,23 +58,9 @@ myround(GEN x, long dir)
   return gmul(x, gadd(gen_1, eps));
 }
 
-/* Returns the index of the largest element in a vector */
+/* v a t_VEC/t_VEC */
 static GEN
-_Vecmax(GEN Vec, long *ind)
-{
-  long k, tno = 1, l = lg(Vec);
-  GEN tmax = gel(Vec,1);
-  for (k = 2; k < l; k++)
-    if (gcmp(gel(Vec,k),tmax) > 0) { tmax = gel(Vec,k); tno = k; }
-  if (ind) *ind = tno;
-  return tmax;
-}
-
-static GEN
-Vecmax(GEN v) { return _Vecmax(v, NULL); }
-
-static long
-Vecmaxind(GEN v) { long i; (void)_Vecmax(v, &i); return i; }
+vecmax_shallow(GEN v) { return gel(v, vecindexmax(v)); }
 
 static GEN
 tnf_get_roots(GEN poly, long prec, long S, long T)
@@ -243,7 +229,7 @@ inithue(GEN P, GEN bnf, long flag, long prec)
     gpmin = gprec_w(gpmin, DEFAULTPREC);
 
     /* Compute x0. See paper, Prop. 2.2.1 */
-    x0 = gmul(gpmin, Vecmax(gabs(imag_i(ro), prec)));
+    x0 = gmul(gpmin, vecmax_shallow(gabs(imag_i(ro), prec)));
     x0 = sqrtnr(gdiv(int2n(n-1), x0), n);
   }
   if (DEBUGLEVEL>1)
@@ -460,17 +446,18 @@ CheckSol(GEN *pS, GEN z1, GEN z2, GEN P, GEN rhs, GEN ro)
 static GEN
 GuessQi(GEN b, GEN c, GEN *eps)
 {
-  GEN Q, Lat, C = int2n(33);
+  const long shift = 33;
+  GEN Q, Lat, C = int2n(shift);
 
   Lat = matid(3);
-  gcoeff(Lat,3,1) = C;
-  gcoeff(Lat,3,2) = ground(gmul(C,b));
-  gcoeff(Lat,3,3) = ground(gmul(C,c));
+  gcoeff(Lat,3,1) = ground(gmul2n(b, shift));
+  gcoeff(Lat,3,2) = ground(gmul2n(c, shift));
+  gcoeff(Lat,3,3) = C;
 
   Q = gel(lllint(Lat),1);
-  if (gequal0(gel(Q,3))) return NULL; /* FAIL */
+  if (gequal0(gel(Q,2))) return NULL; /* FAIL */
 
-  *eps = gadd(gadd(gel(Q,1), gmul(gel(Q,2),b)), gmul(gel(Q,3),c));
+  *eps = gadd(gadd(gel(Q,3), gmul(gel(Q,1),b)), gmul(gel(Q,2),c));
   *eps = mpabs(*eps); return Q;
 }
 
@@ -509,7 +496,7 @@ MiddleSols(GEN *pS, GEN bound, GEN roo, GEN poly, GEN rhs, long s, GEN c1)
       if (cmpii(q, bound) > 0) break;
       if (DEBUGLEVEL >= 2) err_printf("Checking (+/- %Ps, +/- %Ps)\n",p, q);
 
-      z = poleval(RgX_rescale(poly,q), p); /* = P(p/q) q^dep(P) */
+      z = poleval(ZX_rescale(poly,q), p); /* = P(p/q) q^dep(P) */
       Q = dvmdii(rhs, z, &R);
       if (R != gen_0) continue;
       setabssign(Q);
@@ -755,7 +742,7 @@ static GEN
 get_B0(long i1, GEN Delta, GEN Lambda, GEN eps5, long prec, baker_s *BS)
 {
   GEN B0 = Baker(BS);
-  long i2 = (i1 == 1)? 2: 1;
+  long step = 0, i2 = (i1 == 1)? 2: 1;
   for(;;) /* i2 from 1 to r unless r = 1 [then i2 = 2] */
   {
     init_get_B(i1,i2, Delta,Lambda,eps5, BS, prec);
@@ -773,22 +760,23 @@ get_B0(long i1, GEN Delta, GEN Lambda, GEN eps5, long prec, baker_s *BS)
         if (res) break;
         if (DEBUGLEVEL>1) err_printf("CF failed. Increasing kappa\n");
       }
-      if (cf == 10)
+      if (!step && cf == 10)
       { /* Semirational or totally rational case */
         GEN Q, ep, q, l0, denbound;
 
         if (! (Q = GuessQi(BS->delta, BS->lambda, &ep)) ) break;
 
-        denbound = gadd(B0, absi(gel(Q,2)));
+        denbound = gadd(B0, absi(gel(Q,1)));
         q = denom( bestappr(BS->delta, denbound) );
         l0 = subrr(errnum(BS->delta, q), ep);
         if (signe(l0) <= 0) break;
 
-        B0 = divrr(mplog(divrr(mulir(gel(Q,3), BS->c15), l0)),  BS->c13);
+        B0 = divrr(mplog(divrr(mulir(gel(Q,2), BS->c15), l0)),  BS->c13);
         if (DEBUGLEVEL>1) err_printf("Semirat. reduction: B0 -> %Ps\n",B0);
       }
       /* if no progress, stop */
       if (gcmp(oldB0, gadd(B0,dbltor(0.1))) <= 0) return gmin(oldB0, B0);
+      else step++;
     }
     i2++; if (i2 == i1) i2++;
     if (i2 > BS->r) break;
@@ -801,7 +789,7 @@ static GEN
 get_Bx_LLL(long i1, GEN Delta, GEN Lambda, GEN eps5, long prec, baker_s *BS)
 {
   GEN B0 = Baker(BS), Bx = NULL;
-  long i2 = (i1 == 1)? 2: 1;
+  long step = 0, i2 = (i1 == 1)? 2: 1;
   for(;;) /* i2 from 1 to r unless r = 1 [then i2 = 2] */
   {
     init_get_B(i1,i2, Delta,Lambda,eps5, BS, prec);
@@ -820,17 +808,17 @@ get_Bx_LLL(long i1, GEN Delta, GEN Lambda, GEN eps5, long prec, baker_s *BS)
       }
 
       /* FIXME: TO BE COMPLETED */
-      if (cf == 10)
+      if (!step && cf == 10)
       { /* Semirational or totally rational case */
         GEN Q, ep, q, l0, denbound;
 
         if (! (Q = GuessQi(BS->delta, BS->lambda, &ep)) ) break;
 
         /* Beware Q[2]] = gen_0 */
-        denbound = gadd(mulri(B0, absi(gel(Q,2))),
-                        mulii(BS->Ind, absi(gel(Q,3))));
+        denbound = gadd(mulri(B0, absi(gel(Q,1))),
+                        mulii(BS->Ind, absi(gel(Q,2))));
         q = denom( bestappr(BS->delta, denbound) );
-        l0 = divri(subrr(errnum(BS->delta, q), ep), absi(gel(Q,3)));
+        l0 = divri(subrr(errnum(BS->delta, q), ep), absi(gel(Q,2)));
         if (signe(l0) <= 0) break;
 
         get_B0Bx(BS, l0, &B0, &Bx);
@@ -838,7 +826,7 @@ get_Bx_LLL(long i1, GEN Delta, GEN Lambda, GEN eps5, long prec, baker_s *BS)
           err_printf("Semirat. reduction: B0 -> %Ps x <= %Ps\n",B0, Bx);
       }
       /* if no progress, stop */
-      if (oldBx && gcmp(oldBx, Bx) <= 0) return oldBx;
+      if (oldBx && gcmp(oldBx, Bx) <= 0) return oldBx; else step++;
     }
     i2++; if (i2 == i1) i2++;
     if (i2 > BS->r) break;
@@ -892,7 +880,7 @@ LargeSols(GEN P, GEN tnf, GEN rhs, GEN ne, GEN *pS)
   x1 = gmax(x0, sqrtnr(shiftr(tmp,1),n));
 
   Vect = gmul(gabs(A,DEFAULTPREC), const_col(r, gen_1));
-  c14 = mulrr(c4, Vecmax(Vect));
+  c14 = mulrr(c4, vecmax_shallow(Vect));
   x2 = gmax(x1, sqrtnr(mulur(10,c14), n));
   if (DEBUGLEVEL>1) {
     err_printf("x1 -> %Ps\n",x1);
@@ -915,7 +903,7 @@ LargeSols(GEN P, GEN tnf, GEN rhs, GEN ne, GEN *pS)
     if (iroot <= r) gel(Vect,iroot) = stoi(1-n);
     Delta = RgM_RgC_mul(A,Vect);
 
-    c5 = Vecmax(gabs(Delta,Prec));
+    c5 = vecmax_shallow(gabs(Delta,Prec));
     c5  = myround(gprec_w(c5,DEFAULTPREC), 1);
     c7  = mulur(r,c5);
     BS.c10 = divur(n,c7);
@@ -955,7 +943,7 @@ LargeSols(GEN P, GEN tnf, GEN rhs, GEN ne, GEN *pS)
       }
       Lambda = RgM_RgC_mul(A,Vect2);
 
-      c6 = addrr(dbltor(0.1), Vecmax(gabs(Lambda,DEFAULTPREC)));
+      c6 = addrr(dbltor(0.1), vecmax_shallow(gabs(Lambda,DEFAULTPREC)));
       c6 = myround(c6, 1);
       c8 = addrr(dbltor(1.23), mulur(r,c6));
       c11= mulrr(shiftr(c3,1) , mpexp(divrr(mulur(n,c8),c7)));
@@ -972,7 +960,7 @@ LargeSols(GEN P, GEN tnf, GEN rhs, GEN ne, GEN *pS)
       BS.NE = NE;
       BS.Hmu = gel(Hmu,ine);
 
-      i1 = Vecmaxind(gabs(Delta,prec));
+      i1 = vecindexmax(gabs(Delta,prec));
       if (is_pm1(BS.Ind))
       {
         if (! (B0 = get_B0(i1, Delta, Lambda, eps5, prec, &BS)) ) goto PRECPB;
@@ -1012,7 +1000,7 @@ LargeSols(GEN P, GEN tnf, GEN rhs, GEN ne, GEN *pS)
       }
     }
   }
-  return MiddleSols(pS, x3, ro, P, rhs, s, c1);
+  return gmax(x0, MiddleSols(pS, x3, ro, P, rhs, s, c1));
 
 PRECPB:
   ne = gerepilecopy(av, ne);

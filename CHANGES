@@ -99,8 +99,11 @@ BA 77- FpX_gcd(0,x) -> div by 0
        default(primelimit, 2);
    80- t_REAL with huge exponents print incorrectly [#1322]
    81- a1;a2;a3;a4;a6;ellinit([a1,a2,a3,a4,a6],1) was very slow
-   82- FpX_factorff and FpX_rootsff were not using standard argument order.
+BA 82- FpX_factorff and FpX_rootsff were not using standard argument order
 PB 83- printf("%.6f", 5E-5) -> SEGV
+BA 84- diffop(Mod(y,x^2-y),[y],[1]) -> wrong result
+BA 85- calling a GP function with a lot of ommited arguments could cause a crash
+GH 86- missing solutions in thue(), e.g. thue(thueinit(x^3+92*x+1),3^3)
 
   Changed
     1- mathnf: swapped flag 3 and 5.
@@ -197,6 +200,7 @@ BA 48- agm now returns the optimal AGM
 BA 70- GP function ellpow is renamed to ellmul
 BA 71- rename powell->ellmul, addell->elladd, subell->ellsub
    72- is_pth_power interface [ pass a forprime_t iterator ]
+   73- polrootsmod(, 4) is no longer accepted
 
   Added
     1- mathnf for matrices over K[X] [#41]
@@ -296,7 +300,11 @@ BA 89- Add blackbox finite field for generic linear algebra
 BA 90- PARI functions FlxqM_image, FlxqM_ker, FqM_deplin
 BA 91- GP function ellneg
 BA 92- PARI functions Fp_ellcard, FpXQ_ellcard, Flxq_ellcard
-LGr93- vecmax / vecmin: add flag to return index of largest/smallest entry
+LGr93- vecmax / vecmin: add optional pointer argument (to hold index of a
+       largest/smallest entry)
+   94- printsep() function
+   95- isprimepower() function
+   96- PARI functions F2v_to_F2x, F2x_valrem, F2x_deflate
 
   Removed
     1- dropped DOS support

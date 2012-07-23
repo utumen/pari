@@ -389,18 +389,20 @@ _fputs(const char *s, FILE *f ) {
 static void
 _putc_log(char c) { if (pari_logfile) (void)putc(c, pari_logfile); }
 static void
-_puts_log(const char *s) {
+_puts_log(const char *s)
+{
   FILE *f = pari_logfile;
-  const char *t;
+  const char *p;
   if (!f) return;
-  if (logstyle == logstyle_color) { (void)fputs(s, f); return; }
-  for (t = s; *t; t++)
-  {
-    if (*t != esc) { (void)fputc(*t, f); continue; }
-    /* skip ANSI color escape sequence */
-    while (*++t != 'm')
-      if (!*t) return;
-  }
+  if (logstyle != logstyle_color)
+    while ( (p = strchr(s, esc)) )
+    { /* skip ANSI color escape sequence */
+      fwrite(s, 1, p-s-1, f);
+      s = strchr(p, 'm');
+      if (!s) return;
+      s++;
+    }
+  fputs(s, f);
 }
 static void
 _flush_log(void) { (void)fflush(pari_logfile); }
@@ -475,13 +477,13 @@ ex10(long e) {
   pari_sp av;
   GEN z;
   if (e >= 0) {
-    if (e < 1e15) return e*LOG10_2;
+    if (e < 1e15) return (long)(e*LOG10_2);
     av = avma; z = mulur(e, log10_2());
     z = floorr(z); e = itos(z);
   }
   else /* e < 0 */
   {
-    if (e > -1e15) return -(-e*LOG10_2)-1;
+    if (e > -1e15) return (long)(-(-e*LOG10_2)-1);
     av = avma; z = mulsr(e, log10_2());
     z = floorr(z); e = itos(z) - 1;
   }
@@ -4276,10 +4278,12 @@ readbin(const char *name, FILE *f, int *vector)
 /**                             GP I/O                            **/
 /**                                                               **/
 /*******************************************************************/
-/* print a vector of GENs */
+/* print a vector of GENs, in output context 'out', using 'sep' as a
+ * separator between sucessive entries [ NULL = no separator ]*/
 void
-out_print0(PariOUT *out, GEN g, long flag)
+out_print0(PariOUT *out, const char *sep, GEN g, long flag)
 {
+  pari_sp av0 = avma;
   OUT_FUN f = get_fun(flag);
   long i, l = lg(g);
   for (i = 1; i < l; i++)
@@ -4288,7 +4292,9 @@ out_print0(PariOUT *out, GEN g, long flag)
     GEN x = gel(g,i);
     char *s = GENtostr_fun_unquoted(x, GP_DATA->fmt, f);
     out_puts(out, s); avma = av;
+    if (sep && i+1 < l) out_puts(out, sep);
   }
+  avma = av0;
 }
 
 static void
@@ -4322,7 +4328,10 @@ pari_sprint0(const char *s, GEN g, long flag)
 }
 
 void
-print0(GEN g, long flag) { out_print0(pariOut, g, flag); }
+print0(GEN g, long flag) { out_print0(pariOut, NULL, g, flag); }
+
+void
+printsep(const char *s, GEN g, long flag) { out_print0(pariOut, s, g, flag); }
 
 /* dummy needed to pass a (empty!) va_list to sm_dopr */
 static char *

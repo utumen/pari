@@ -2659,9 +2659,10 @@ found by trial division; for maximal speed, you should start by a round of
 trial division, but the cut-off may also be set to $1$ for a rigorous result
 without any trial division.
 
-Otherwise returns the smallest suitable prime $p$ and set \kbd{*ptn} to $n$;
-we may immediately recall the function with the same parameters after setting
-$x = \kbd{*ptn}$.
+Otherwise returns the smallest suitable prime power $p^i$ and set \kbd{*ptn}
+to the $p^i$-th root of $x$ (which is now not a $p$-th power). We may
+immediately recall the function with the same parameters after setting $x =
+\kbd{*ptn}$: it will start at the next prime.
 
 \subsec{Factorization}
 
@@ -3780,7 +3781,7 @@ Assumes that \kbd{p} is prime.
 
 \fun{GEN}{FpX_roots}{GEN f, GEN p} returns the roots in \kbd{\Z/p\Z} of
 the \kbd{FpX}~\kbd{f} (without multiplicity, as a vector of \kbd{Fp}s).
-Assumes that \kbd{p} is prime.
+Assumes that \kbd{p} is prime or $4$.
 
 \fun{GEN}{random_FpX}{long d, long v, GEN p} returns a random \kbd{FpX}
 in variable \kbd{v}, of degree less than~\kbd{d}.
@@ -4298,6 +4299,10 @@ by an exhaustive search. Efficient for small $p$ and small degrees !
 
 \fun{GEN}{Flx_normalize}{GEN z, ulong p}, as \kbd{FpX\_normalize}.
 
+\fun{GEN}{Flx_roots}{GEN f, ulong p} returns the vector of roots
+of $f$ (without multiplicity, as a \typ{VECSMALL}). Assumes that $p$ is prime
+or $4$.
+
 \fun{GEN}{random_Flx}{long d, long sv, ulong p} returns a random \kbd{Flx}
 in variable \kbd{v}, of degree less than~\kbd{d}.
 
@@ -4358,6 +4363,8 @@ are of degree at most $r$, $0$ otherwise.
 \fun{long}{Flx_nbroots}{GEN f, ulong p}, as \kbd{FpX\_nbroots}.
 
 \fun{long}{Flx_nbfact}{GEN z, ulong p}, as \kbd{FpX\_nbfact}.
+
+\fun{GEN}{FlX_degfact}{GEN f, ulong p}, as \kbd{FpX\_degfact}.
 
 \fun{GEN}{Flx_nbfact_by_degree}{GEN z, long *nb, ulong p} Assume
 that the \kbd{Flx} $z$ is squarefree mod the prime $p$. Returns a
@@ -4632,6 +4639,9 @@ $[x,x^2,x^{2^2},\ldots,x^{2^{n-1}}]$ where $n$ is the degree of $T$.
 
 \fun{GEN}{F2xq_order}{GEN a, GEN ord, GEN T}
 
+\fun{GEN}{F2xq_Artin_Schreier}{GEN a, GEN T} returns a solution of $x^2+x=a$,
+assuming it exists.
+
 \fun{GEN}{F2xq_sqrt}{GEN a, GEN T}
 
 \fun{GEN}{F2xq_sqrtn}{GEN a, GEN n, GEN T, GEN *zeta}
@@ -4838,6 +4848,11 @@ $1$ congruent to $x$ modulo $p$, modulo $p^e$. For convenience, $p = 2$ is
 also allowed and we return $1$ ($x$ is $1$ mod $4$) or $2^e - 1$ ($x$ is $3$
 mod $4$).
 
+\fun{GEN}{ZpXQ_invlift}{GEN b, GEN a, GEN T, GEN p, long e} let
+$p$ be a prime \typ{INT} and $a,b$ be \kbd{FpXQ}s (modulo $T$) such that $a\*b
+\equiv 1 \mod (p,T)$.  Returns an \kbd{FpXQ} $A$ such that
+$A\*b \equiv 1 \mod (p^e, T)$.  Special case of \tet{ZpXQ_liftroot}.
+
 \fun{GEN}{ZpXQ_sqrtnlift}{GEN b, GEN n, GEN a, GEN T, GEN p, long e} let
 $n,p$ be \typ{INT}s, with $n,p > 1$ and $p$ coprime to $n$, and $a,b$
 be \kbd{Fq}s (modulo $T$) such that $a^n \equiv b \mod (p,T)$.
@@ -4967,8 +4982,17 @@ accuracy of the input). Returns \kbd{lift(z * Mod(1,p))}, normalized, as an
 \fun{ulong}{padic_to_Fl}{GEN x, ulong p} special case of \tet{Rg_to_Fl},
 for a $x$ a \typ{PADIC}.
 
+\fun{GEN}{RgX_to_F2x}{GEN x}, \kbd{x} a \typ{POL}, returns the
+\kbd{F2x} obtained by applying \kbd{Rg\_to\_Fl} coefficientwise.
+
 \fun{GEN}{RgX_to_Flx}{GEN x, ulong p}, \kbd{x} a \typ{POL}, returns the
 \kbd{Flx} obtained by applying \kbd{Rg\_to\_Fl} coefficientwise.
+
+\fun{GEN}{Rg_to_F2xq}{GEN z, GEN T}, \kbd{z} a \kbd{GEN} which can be
+mapped to $\F_2[X]/(T)$: anything \kbd{Rg\_to\_Fl} can be applied to,
+a \typ{POL} to which \kbd{RgX\_to\_F2x} can be applied to, a \typ{POLMOD}
+whose modulus is divisible by $T$ (once mapped to a \kbd{F2x}), a suitable
+\typ{RFRAC}. Returns \kbd{z} as an \kbd{F2xq}, normalized.
 
 \fun{GEN}{Rg_to_Flxq}{GEN z, GEN T, ulong p}, \kbd{z} a \kbd{GEN} which can be
 mapped to $\F_p[X]/(T)$: anything \kbd{Rg\_to\_Fl} can be applied to,
@@ -5188,7 +5212,7 @@ the result is currently undefined.
 \fun{GEN}{FpE_tatepairing}{GEN P, GEN Q, GEN m, GEN a4, GEN p} returns the
 Tate pairing of the point of $m$-torsion $P$ and the point $Q$.
 
-\fun{GEN}{FpE_weilpairing}{GEN Q, GEN Q, GEN m, GEN a4, GEN p} returns the
+\fun{GEN}{FpE_weilpairing}{GEN P, GEN Q, GEN m, GEN a4, GEN p} returns the
 Weil pairing of the points of $m$-torsion $P$ and $Q$.
 
 \fun{GEN}{FpE_to_mod}{GEN P, GEN p} returns $P$ as a vector of \typ{INTMOD}s.
@@ -5196,8 +5220,71 @@ Weil pairing of the points of $m$-torsion $P$ and $Q$.
 \fun{GEN}{RgE_to_FpE}{GEN P, GEN p} returns the \kbd{FpE} obtained by applying
 \kbd{Rg\_to\_Fp} coefficientwise.
 
+\subsec{Elliptic curves over $\F_{2^n}$}
+Let $T$ be an irreducible \kbd{F2x} and $E$ the
+elliptic curve given by either the equation
+$E:y^2+x*y=x^3+a_2\*x^2+a_6$ with $a_2$ and $a_6$ being \kbd{F2x} in $\F_2[X]/(T)$
+(ordinary case)
+or
+$E:y^2+a_3*y=x^3+a_4\*x+a_6$ with $a_3$, $a_4$ and $a_6$ being \kbd{F2x} in $\F_2[X]/(T)$
+(supersingular case).
+
+A \kbd{F2xqE} is a point of $E(\F_2[X]/(T))$.  In the supersingular case, the
+parameter $a_2$ is actually the \typ{VEC} $[a_3,a_4,a_3^{-1}]$.
+
+\fun{GEN}{F2xq_ellcard}{GEN a2, GEN a6, GEN T}
+Return the order of the group $E(\F_p[X]/(T))$.
+
+\fun{GEN}{F2xq_ellgroup}{GEN a2, GEN a6, GEN N, GEN T, GEN *pt_m}
+Return the group structure $D$ of the group $E(\F_2[X]/(T))$,
+which is assumed to be of order $N$ and set $*pt_m=m$.
+
+\fun{GEN}{F2xq_ellgens}{GEN a2, GEN a6, GEN ch, GEN D, GEN m, GEN T}
+Returns generators of the group $E(\F_2[X]/(T))$ with the base change \kbd{ch}
+(see \kbd{FlxqE\_changepoint}), where $D$ and $m$ are as returned by
+\kbd{Flxq\_ellgroup}.
+
+\subsec{\kbd{F2xqE}}
+
+\fun{GEN}{F2xqE_changepoint}{GEN P, GEN m, GEN a2, GEN T} returns the image
+$Q$ of the point $P$ on the curve $E:y^2+x*y=x^3+a_2\*x^2+a_6$ by the coordinate
+change $m$ (which is a \kbd{FlxqV}).
+
+\fun{GEN}{F2xqE_changepointinv}{GEN P, GEN m, GEN a2, GEN T} returns the image
+$Q$ on the curve $E:y^2=x^3+a_4\*x+a_6$ of the point $P$ by the inverse of the
+coordinate change $m$ (which is a \kbd{FlxqV}).
+
+\fun{GEN}{F2xqE_add}{GEN P, GEN Q, GEN a2, GEN T}
+
+\fun{GEN}{F2xqE_sub}{GEN P, GEN Q, GEN a2, GEN T}
+
+\fun{GEN}{F2xqE_dbl}{GEN P, GEN a2, GEN T}
+
+\fun{GEN}{F2xqE_neg}{GEN P, GEN a2, GEN T}
+
+\fun{GEN}{F2xqE_mul}{GEN P, GEN n, GEN a2, GEN T}
+
+\fun{GEN}{random_F2xqE}{GEN a2, GEN a6, GEN T}
+
+\fun{GEN}{F2xqE_order}{GEN P, GEN o, GEN a2, GEN T} returns the order of $P$ in
+the group $E(\F_p)$, where $o$ is a multiple of the order of $P$, or its
+factorization.
+
+\fun{GEN}{F2xqE_log}{GEN P, GEN G, GEN o, GEN a2, GEN T} Let \kbd{G} be a
+point of order \kbd{o}, return $e$ such that $e.P=G$. If $e$ does not exists,
+the result is currently undefined.
+
+\fun{GEN}{F2xqE_tatepairing}{GEN P, GEN Q, GEN m, GEN a2, GEN T} returns the
+Tate pairing of the point of $m$-torsion $P$ and the point $Q$.
+
+\fun{GEN}{F2xqE_weilpairing}{GEN Q, GEN Q, GEN m, GEN a2, GEN T} returns the
+Weil pairing of the points of $m$-torsion $P$ and $Q$.
+
+\fun{GEN}{RgE_to_F2xqE}{GEN P, GEN T} returns the \kbd{F2xqE} obtained by applying
+\kbd{Rg\_to\_F2xq} coefficientwise.
+
 \subsec{Elliptic curves over $\F_q$, small characteristic $p>3$ }
-Let $p$ a prime \kbd{ulong}, $T$ an irreducible \kbd{Flx} mod $p$, and $E$ the
+Let $p$ be a prime \kbd{ulong}, $T$ an irreducible \kbd{Flx} mod $p$, and $E$ the
 elliptic curve given by the equation $E:y^2=x^3+a_4\*x+a_6$ with $a_4$ and $a_6$
 being \kbd{Flx} in $\F_p[X]/(T)$.  A \kbd{FlxqE} is a point of $E(\F_p[X]/(T))$.
 
@@ -5246,7 +5333,7 @@ the result is currently undefined.
 \fun{GEN}{FlxqE_tatepairing}{GEN P, GEN Q, GEN m, GEN a4, GEN T, ulong p} returns the
 Tate pairing of the point of $m$-torsion $P$ and the point $Q$.
 
-\fun{GEN}{FlxqE_weilpairing}{GEN Q, GEN Q, GEN m, GEN a4, GEN T, ulong p} returns the
+\fun{GEN}{FlxqE_weilpairing}{GEN P, GEN Q, GEN m, GEN a4, GEN T, ulong p} returns the
 Weil pairing of the points of $m$-torsion $P$ and $Q$.
 
 \fun{GEN}{RgE_to_FlxqE}{GEN P, GEN T, ulong p} returns the \kbd{FlxqE} obtained by applying
@@ -5255,7 +5342,7 @@ Weil pairing of the points of $m$-torsion $P$ and $Q$.
 
 \subsec{Elliptic curves over $\F_q$, large characteristic }
 
-Let $p$ a prime number, $T$ an irreducible polynomial mod $p$, and $E$ the
+Let $p$ be a prime number, $T$ an irreducible polynomial mod $p$, and $E$ the
 elliptic curve given by the equation $E:y^2=x^3+a_4\*x+a_6$ with $a_4$ and $a_6$
 in $\F_p[X]/(T)$.  A \kbd{FpXQE} is a point of $E(\F_p[X]/(T))$.
 
@@ -5304,7 +5391,7 @@ factorization.
 \fun{GEN}{FpXQE_tatepairing}{GEN P, GEN Q, GEN m, GEN a4, GEN T, GEN p} returns the
 Tate pairing of the point of $m$-torsion $P$ and the point $Q$.
 
-\fun{GEN}{FpXQE_weilpairing}{GEN Q, GEN Q, GEN m, GEN a4, GEN T, GEN p} returns the
+\fun{GEN}{FpXQE_weilpairing}{GEN P, GEN Q, GEN m, GEN a4, GEN T, GEN p} returns the
 Weil pairing of the points of $m$-torsion $P$ and $Q$.
 
 \fun{GEN}{RgE_to_FpXQE}{GEN P, GEN T, GEN p} returns the \kbd{FpXQE} obtained by applying
@@ -5634,8 +5721,11 @@ non-empty invertible upper triangular matrix, hence a little faster.
 value of $\text{det}(a)$. The bound is a \typ{INT}.
 
 \fun{GEN}{RgM_solve}{GEN a, GEN b} returns $a^{-1}b$ where $a$ is a square
-\typ{MAT} and $b$ is a \typ{COL} or \typ{MAT}.
-Returns \kbd{NULL} if $a^{-1}$ cannot be computed, see \tet{RgM_inv}.
+\typ{MAT} and $b$ is a \typ{COL} or \typ{MAT}. Returns \kbd{NULL} if $a^{-1}$
+cannot be computed, see \tet{RgM_inv}.
+
+If $b = \kbd{NULL}$, the matrix $a$ need no longer be square, and we strive
+to return a left inverse for $a$ (\kbd{NULL} if it does not exist).
 
 \fun{GEN}{RgM_solve_realimag}{GEN M, GEN b} $M$ being a \typ{MAT}
 with $r_1+r_2$ rows and $r_1+2r_2$ columns, $y$ a \typ{COL} or \typ{MAT}
@@ -5849,6 +5939,9 @@ are exact.
 by the integer \kbd{y}.
 
 \fun{GEN}{ZX_mul}{GEN x,GEN y} multiplies \kbd{x} and \kbd{y}.
+
+\fun{GEN}{ZX_shifti}{GEN x, long n} shifts all coefficients of \kbd{x} by $n$ bits,
+which can be negative.
 
 \fun{GEN}{ZX_sqr}{GEN x,GEN p} returns $\kbd{x}^2$.
 
@@ -7786,10 +7879,17 @@ display $g$.
 
 \fun{GEN}{FF_to_FpXQ_i}{GEN a} shallow version of \kbd{FF\_to\_FpXQ}.
 
+\fun{GEN}{FF_to_F2xq}{GEN a} converts the \typ{FFELT} \kbd{a} to a \kbd{F2x}
+$P$ such that $a=P(g)$ where $g$ is the generator of the finite field returned
+by \kbd{ffgen}, in the variable used to display $g$. This only work if the
+characteristic is $2$.
+
+\fun{GEN}{FF_to_F2xq_i}{GEN a} shallow version of \kbd{FF\_to\_F2xq}.
+
 \fun{GEN}{FF_to_Flxq}{GEN a} converts the \typ{FFELT} \kbd{a} to a \kbd{Flx}
-$P$ such that $a=P(g)$ where $g$ is the
-generator of the finite field returned by \kbd{ffgen}, in the variable used to
-display $g$. This only work if the characteristic is small enough.
+$P$ such that $a=P(g)$ where $g$ is the generator of the finite field returned
+by \kbd{ffgen}, in the variable used to display $g$. This only work if the
+characteristic is small enough.
 
 \fun{GEN}{FF_to_Flxq_i}{GEN a} shallow version of \kbd{FF\_to\_Flxq}.
 
@@ -7914,6 +8014,26 @@ and compatible with \kbd{a}.
 of the univariate polynomial \kbd{f} over the definition field of the
 \typ{FFELT} \kbd{a}. The coefficients of \kbd{f} must be of type \typ{INT},
 \typ{INTMOD} or \typ{FFELT} and compatible with \kbd{a}.
+
+\subsec{Functions to handle elliptic curves over finite field}
+
+In this subsection, $E$ is assumed to be an \tet{ellff} structure generated by
+\tet{ellffinit}, when the second argument is a \typ{FFELT}.
+
+\fun{GEN}{FF_ellgens}{GEN E} returns the generators of the group $E$.
+
+\fun{GEN}{FF_elllog}{GEN E, GEN P, GEN G, GEN o} Let \kbd{G} be a point of
+order \kbd{o}, return $e$ such that $e.P=G$. If $e$ does not exists, the result
+is currently undefined.
+
+\fun{GEN}{FF_ellmul}{GEN E, GEN P, GEN n} returns $n.P$ where $n$ is an integer
+and $P$ is a point on the curve $E$.
+
+\fun{GEN}{FF_ellorder}{GEN E, GEN P, GEN o} returns the order of the point $P$,
+where $o$ is a multiple of the order of $P$, or its factorization.
+
+\fun{GEN}{FF_ellweilpairing}{GEN E, GEN P, GEN Q, GEN m} returns the
+Weil pairing of the points of $m$-torsion $P$ and $Q$.
 
 \section{Transcendental functions}
 

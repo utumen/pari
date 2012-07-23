@@ -140,6 +140,58 @@ F2x_to_F2v(GEN x, long N)
 }
 
 GEN
+RgX_to_F2x(GEN x)
+{
+  long l=nbits2lg(lgpol(x));
+  GEN z=cgetg(l,t_VECSMALL);
+  long i,j,k;
+  z[1]=((ulong)x[1])&VARNBITS;
+  for(i=2, k=1,j=BITS_IN_LONG;i<lg(x);i++,j++)
+  {
+    if (j==BITS_IN_LONG)
+    {
+      j=0; k++; z[k]=0;
+    }
+    if (Rg_to_Fl(gel(x,i),2))
+      z[k]|=1UL<<j;
+  }
+  return F2x_renormalize(z,l);
+}
+
+/* If x is a POLMOD, assume modulus is a multiple of T. */
+GEN
+Rg_to_F2xq(GEN x, GEN T)
+{
+  long ta, tx = typ(x), v = T[1];
+  GEN a, b;
+  if (is_const_t(tx))
+  {
+    if (tx == t_FFELT) return FF_to_F2xq(x);
+    return Rg_to_Fl(x, 2)? pol1_F2x(v): pol0_F2x(v);
+  }
+  switch(tx)
+  {
+    case t_POLMOD:
+      b = gel(x,1);
+      a = gel(x,2); ta = typ(a);
+      if (is_const_t(ta)) return Rg_to_Fl(a, 2)? pol1_F2x(v): pol0_F2x(v);
+      b = RgX_to_F2x(b); if (b[1] != v) break;
+      a = RgX_to_F2x(a); if (zv_equal(b,T)) return a;
+      return F2x_rem(a, T);
+    case t_POL:
+      x = RgX_to_F2x(x);
+      if (x[1] != v) break;
+      return F2x_rem(x, T);
+    case t_RFRAC:
+      a = Rg_to_F2xq(gel(x,1), T);
+      b = Rg_to_F2xq(gel(x,2), T);
+      return F2xq_div(a,b, T);
+  }
+  pari_err_TYPE("Rg_to_F2xq",x);
+  return NULL; /* not reached */
+}
+
+GEN
 F2x_add(GEN x, GEN y)
 {
   long i,lz;
@@ -492,6 +544,51 @@ F2x_divrem(GEN x, GEN y, GEN *pr)
   *pr = x; return z;
 }
 
+long
+F2x_valrem(GEN x, GEN *Z)
+{
+  long v, v2, i, l=lg(x);
+  GEN y;
+  if (l==2) { *Z = leafcopy(x); return LONG_MAX; }
+  for (i=2; i<l && x[i]==0; i++) /*empty*/;
+  v = i-2;
+  v2 = (i < l)? vals(x[i]): 0;
+  if (v+v2 == 0) { *Z = x; return 0; }
+  l -= i-2;
+  y = cgetg(l, t_VECSMALL); y[1] = x[1];
+  if (v2 == 0)
+    for (i=2; i<l; i++) y[i] = x[i+v];
+  else if (l == 3)
+    y[2] = x[2+v] >> v2;
+  else
+  {
+    const ulong sh = BITS_IN_LONG - v2;
+    ulong r = x[2+v];
+    for (i=3; i<l; i++)
+    {
+      y[i-1] = (x[i+v] << sh) | (r >> v2);
+      r = x[i+v];
+    }
+    y[l-1] = r >> v2;
+    (void)F2x_renormalize(y,l);
+  }
+  *Z = y; return (v << TWOPOTBITS_IN_LONG) + v2;
+}
+
+GEN
+F2x_deflate(GEN x, long d)
+{
+  GEN y;
+  long i,id, dy, dx = F2x_degree(x);
+  if (d <= 1) return Flx_copy(x);
+  if (dx < 0) return leafcopy(x);
+  dy = dx/d; /* dy+1 coefficients + 1 extra word for variable */
+  y = const_vecsmall(nbits2lg(dy+1)-1, 0); y[1] = x[1];
+  for (i=id=0; i<=dy; i++,id+=d)
+    if (F2x_coeff(x,id)) F2x_set(y, i);
+  return y;
+}
+
 GEN
 F2x_deriv(GEN z)
 {
@@ -798,6 +895,28 @@ F2xq_log(GEN a, GEN g, GEN ord, GEN T)
 {
   GEN z = gen_PH_log(a,g,ord,(void*)T,&F2xq_star);
   return z? z: cgetg(1,t_VEC);
+}
+
+GEN
+F2xq_Artin_Schreier(GEN a, GEN T)
+{
+  pari_sp ltop=avma;
+  long j,N = F2x_degree(T);
+  GEN Q, XP;
+  pari_timer ti;
+  timer_start(&ti);
+  XP = F2xq_sqr(polx_F2x(T[1]),T);
+  Q  = F2xq_matrix_pow(XP,N,N,T);
+  for (j=1; j<=N; j++)
+    F2m_flip(Q,j,j);
+  if(DEBUGLEVEL>=9) timer_printf(&ti,"Berlekamp matrix");
+  F2v_add_inplace(gel(Q,1),a);
+  Q = F2m_ker_sp(Q,0);
+  if(DEBUGLEVEL>=9) timer_printf(&ti,"kernel");
+  if (lg(Q)!=2) return NULL;
+  Q = gel(Q,1);
+  Q[1] = T[1];
+  return gerepileuptoleaf(ltop, Q);
 }
 
 GEN

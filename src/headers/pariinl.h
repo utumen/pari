@@ -207,6 +207,16 @@ zeropadic(GEN p, long e)
   y[1] = evalvalp(e) | evalprecp(0);
   return y;
 }
+INLINE GEN
+zeropadic_shallow(GEN p, long e)
+{
+  GEN y = cgetg(5,t_PADIC);
+  gel(y,4) = gen_0;
+  gel(y,3) = gen_1;
+  gel(y,2) = p;
+  y[1] = evalvalp(e) | evalprecp(0);
+  return y;
+}
 /* O(pol_x(v)^e) */
 INLINE GEN
 zeroser(long v, long e)
@@ -1714,6 +1724,11 @@ INLINE GEN
 FpXQX_renormalize(GEN x, long lx) { return ZX_renormalize(x,lx); }
 INLINE GEN
 F2x_renormalize(GEN x, long lx)   { return Flx_renormalize(x,lx); }
+INLINE GEN
+F2v_to_F2x(GEN x, long sv) {
+  GEN y = leafcopy(x);
+  y[1] = sv; F2x_renormalize(y, lg(y)); return y;
+}
 
 INLINE GEN
 ZX_ZXY_resultant(GEN a, GEN b) { return ZX_ZXY_rnfequation(a,b,NULL); }
@@ -2135,7 +2150,7 @@ ellinf(void) { return mkvec(gen_0); }
 INLINE GEN ellff_get_field(GEN x) { return gel(x, 14); }
 INLINE GEN ellff_get_a4a6(GEN x)  { return gel(x, 15); }
 INLINE GEN ellff_get_card(GEN x)  { return gel(x, 16); }
-INLINE GEN ellff_get_d1(GEN x)    { return gmael(x, 17, 1); }
+INLINE GEN ellff_get_d1(GEN x)    { GEN D = gel(x, 17); return typ(D)==t_VEC ? gel(D,1): D; }
 INLINE GEN ellff_get_o(GEN x)     { return gel(x, 17); }
 INLINE GEN ellff_get_m(GEN x)     { return gel(x, 18); }
 
