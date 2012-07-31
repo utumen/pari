@@ -8,7 +8,8 @@ Done for version 2.5.3 (released ??/10/2012):
 PB  1- printf("%.6f", 5E-5) -> SEGV                                        [F83]
 BA  2- diffop(Mod(y,x^2-y),[y],[1]) -> wrong result                        [F84]
 BA  3- calling a GP function with a lot of omitted arguments could crashes [F85]
-    4- obscure bug in polroots() (sage #13314)                             [F88]
+    4- t_RFRAC == t_RFRAC could return a wrong result                      [F87]
+    5- obscure bug in polroots() (sage #13314)                             [F88]
 
 [last column crossreferences current development release 2.6.0]
 Done for version 2.5.2 (released 20/06/2012):
