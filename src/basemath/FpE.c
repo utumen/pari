@@ -290,7 +290,7 @@ FpE_tangent_update(GEN R, GEN Q, GEN a4, GEN p, GEN *pt_R)
 }
 
 /* Computes the equation of the line through R and P, and returns its
-   evaluation at the point Q. Also adds Q to the point R.
+   evaluation at the point Q. Also adds P to the point R.
  */
 
 static GEN
@@ -298,8 +298,13 @@ FpE_chord_update(GEN R, GEN P, GEN Q, GEN a4, GEN p, GEN *pt_R)
 {
   if (ell_is_inf(R))
   {
-    *pt_R = ellinf();
-    return gen_1;
+    *pt_R = gcopy(P);
+    return FpE_vert(P, Q, p);
+  }
+  else if (ell_is_inf(P))
+  {
+    *pt_R = gcopy(R);
+    return FpE_vert(R, Q, p);
   }
   else if (equalii(gel(P, 1), gel(R, 1)))
   {
@@ -365,13 +370,13 @@ FpE_Miller(GEN Q, GEN P, GEN m, GEN a4, GEN p)
 {
   pari_sp ltop = avma;
   struct _FpE_miller d;
-  GEN v, result, num, denom;
+  GEN v, num, denom;
 
   d.a4 = a4; d.p = p; d.P = P;
   v = gen_pow(mkvec3(gen_1,gen_1,Q), m, (void*)&d, FpE_Miller_dbl, FpE_Miller_add);
   num = gel(v,1); denom = gel(v,2);
-  result = signe(denom) ? Fp_div(num, denom, p): gen_1;
-  return gerepileupto(ltop, signe(result) ? result: gen_1);
+  if (!signe(num) || !signe(denom)) { avma = ltop; return NULL; }
+  return gerepileupto(ltop, Fp_div(num, denom, p));
 }
 
 GEN
@@ -382,7 +387,9 @@ FpE_weilpairing(GEN P, GEN Q, GEN m, GEN a4, GEN p)
   if (ell_is_inf(P) || ell_is_inf(Q) || ZV_equal(P,Q))
     return gen_1;
   num    = FpE_Miller(P, Q, m, a4, p);
+  if (!num) return gen_1;
   denom  = FpE_Miller(Q, P, m, a4, p);
+  if (!denom) { avma = ltop; return gen_1; }
   result = Fp_div(num, denom, p);
   if (mpodd(m))
     result  = Fp_neg(result, p);
@@ -392,9 +399,11 @@ FpE_weilpairing(GEN P, GEN Q, GEN m, GEN a4, GEN p)
 GEN
 FpE_tatepairing(GEN P, GEN Q, GEN m, GEN a4, GEN p)
 {
+  GEN num;
   if (ell_is_inf(P) || ell_is_inf(Q))
     return gen_1;
-  return FpE_Miller(P, Q, m, a4, p);
+  num = FpE_Miller(P, Q, m, a4, p);
+  return num? num: gen_1;
 }
 
 /***********************************************************************/
@@ -1320,7 +1329,7 @@ FpXQE_tangent_update(GEN R, GEN Q, GEN a4, GEN T, GEN p, GEN *pt_R)
 }
 
 /* Computes the equation of the line through R and P, and returns its
-   evaluation at the point Q. Also adds Q to the point R.
+   evaluation at the point Q. Also adds P to the point R.
  */
 
 static GEN
@@ -1328,8 +1337,13 @@ FpXQE_chord_update(GEN R, GEN P, GEN Q, GEN a4, GEN T, GEN p, GEN *pt_R)
 {
   if (ell_is_inf(R))
   {
-    *pt_R = ellinf();
-    return pol_1(varn(T));
+    *pt_R = gcopy(P);
+    return FpXQE_vert(P, Q, T, p);
+  }
+  else if (ell_is_inf(P))
+  {
+    *pt_R = gcopy(R);
+    return FpXQE_vert(R, Q, T, p);
   }
   else if (ZX_equal(gel(P, 1), gel(R, 1)))
   {
@@ -1399,14 +1413,14 @@ FpXQE_Miller(GEN Q, GEN P, GEN m, GEN a4, GEN T, GEN p)
 {
   pari_sp ltop = avma;
   struct _FpXQE_miller d;
-  GEN v, result, num, denom, g1;
+  GEN v, num, denom, g1;
 
   d.a4 = a4; d.T = T; d.p = p; d.P = P;
   g1 = pol_1(varn(T));
   v = gen_pow(mkvec3(g1,g1,Q), m, (void*)&d, FpXQE_Miller_dbl, FpXQE_Miller_add);
   num = gel(v,1); denom = gel(v,2);
-  result = signe(denom) ? FpXQ_div(num, denom, T, p): g1;
-  return gerepileupto(ltop, signe(result) ? result: g1);
+  if (!signe(num) || !signe(denom)) { avma = ltop; return NULL; }
+  return gerepileupto(ltop, FpXQ_div(num, denom, T, p));
 }
 
 GEN
@@ -1417,7 +1431,9 @@ FpXQE_weilpairing(GEN P, GEN Q, GEN m, GEN a4, GEN T, GEN p)
   if (ell_is_inf(P) || ell_is_inf(Q) || ZX_equal(P,Q))
     return pol_1(varn(T));
   num    = FpXQE_Miller(P, Q, m, a4, T, p);
+  if (!num) return pol_1(varn(T));
   denom  = FpXQE_Miller(Q, P, m, a4, T, p);
+  if (!denom) { avma = ltop; return pol_1(varn(T)); }
   result = FpXQ_div(num, denom, T, p);
   if (mpodd(m))
     result  = FpX_neg(result, p);
@@ -1427,9 +1443,11 @@ FpXQE_weilpairing(GEN P, GEN Q, GEN m, GEN a4, GEN T, GEN p)
 GEN
 FpXQE_tatepairing(GEN P, GEN Q, GEN m, GEN a4, GEN T, GEN p)
 {
+  GEN num;
   if (ell_is_inf(P) || ell_is_inf(Q))
     return pol_1(varn(T));
-  return FpXQE_Miller(P, Q, m, a4, T, p);
+  num = FpXQE_Miller(P, Q, m, a4, T, p);
+  return num? num: pol_1(varn(T));
 }
 
 GEN

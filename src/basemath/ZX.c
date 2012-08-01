@@ -189,6 +189,18 @@ ZX_Z_add(GEN y, GEN x)
   if (lz==3) z = ZX_renormalize(z,lz);
   return z;
 }
+GEN
+ZX_Z_add_shallow(GEN y, GEN x)
+{
+  long lz, i;
+  GEN z = cgetg_copy(y, &lz);
+  if (lz == 2) { avma = (pari_sp)(z + 2); return scalar_ZX_shallow(x,varn(y)); }
+  z[1] = y[1];
+  gel(z,2) = addii(gel(y,2),x);
+  for(i=3; i<lz; i++) gel(z,i) = gel(y,i);
+  if (lz==3) z = ZX_renormalize(z,lz);
+  return z;
+}
 
 GEN
 ZX_Z_sub(GEN y, GEN x)
@@ -621,4 +633,21 @@ ZX_eval1(GEN x)
     if (signe(c)) s = addii(s, c);
   }
   return gerepileuptoint(av,s);
+}
+
+/* reduce T mod X^n - 1. Shallow function */
+GEN
+ZX_mod_Xn_1(GEN T, ulong n)
+{
+  long i, j, L = lg(T), l = n+2;
+  GEN S;
+  if (L <= l) return T;
+  S = cgetg(l, t_POL);
+  S[1] = T[1];
+  for (i = 2; i < l; i++) gel(S,i) = gel(T,i);
+  for (j = 2; i < L; i++) {
+    gel(S,j) = addii(gel(S,j), gel(T,i));
+    if (++j == l) j = 2;
+  }
+  return normalizepol_lg(S, l);
 }

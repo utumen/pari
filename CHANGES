@@ -104,6 +104,7 @@ PB 83- printf("%.6f", 5E-5) -> SEGV
 BA 84- diffop(Mod(y,x^2-y),[y],[1]) -> wrong result
 BA 85- calling a GP function with a lot of ommited arguments could cause a crash
 GH 86- missing solutions in thue(), e.g. thue(thueinit(x^3+92*x+1),3^3)
+   87- t_RFRAC == t_RFRAC could return a wrong result
 
   Changed
     1- mathnf: swapped flag 3 and 5.
@@ -201,6 +202,7 @@ BA 70- GP function ellpow is renamed to ellmul
 BA 71- rename powell->ellmul, addell->elladd, subell->ellsub
    72- is_pth_power interface [ pass a forprime_t iterator ]
    73- polrootsmod(, 4) is no longer accepted
+   74- revert to Ramanujan's formula to compute Pi [ + binary splitting ]
 
   Added
     1- mathnf for matrices over K[X] [#41]

@@ -2647,6 +2647,6 @@ mod(391, 3120), mod(2081, 3120)]]
 ? getstack()
 200
 ? getheap()
-[602, 99534]
+[602, 99437]
 ? print("Total time spent: ",gettime);
-Total time spent: 144
+Total time spent: 152

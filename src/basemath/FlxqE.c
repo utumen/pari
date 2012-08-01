@@ -282,7 +282,7 @@ FlxqE_tangent_update(GEN R, GEN Q, GEN a4, GEN T, ulong p, GEN *pt_R)
 }
 
 /* Computes the equation of the line through R and P, and returns its
-   evaluation at the point Q. Also adds Q to the point R.
+   evaluation at the point Q. Also adds P to the point R.
  */
 
 static GEN
@@ -290,8 +290,13 @@ FlxqE_chord_update(GEN R, GEN P, GEN Q, GEN a4, GEN T, ulong p, GEN *pt_R)
 {
   if (ell_is_inf(R))
   {
-    *pt_R = ellinf();
-    return pol1_Flx(T[1]);
+    *pt_R = gcopy(P);
+    return FlxqE_vert(P, Q, T, p);
+  }
+  else if (ell_is_inf(P))
+  {
+    *pt_R = gcopy(R);
+    return FlxqE_vert(R, Q, T, p);
   }
   else if (zv_equal(gel(P, 1), gel(R, 1)))
   {
@@ -361,14 +366,14 @@ FlxqE_Miller(GEN Q, GEN P, GEN m, GEN a4, GEN T, ulong p)
 {
   pari_sp ltop = avma;
   struct _FlxqE_miller d;
-  GEN v, result, num, denom, g1;
+  GEN v, num, denom, g1;
 
   d.a4 = a4; d.T = T; d.p = p; d.P = P;
   g1 = pol1_Flx(T[1]);
   v = gen_pow(mkvec3(g1,g1,Q), m, (void*)&d, FlxqE_Miller_dbl, FlxqE_Miller_add);
   num = gel(v,1); denom = gel(v,2);
-  result = lgpol(denom) ? Flxq_div(num, denom, T, p): g1;
-  return gerepileupto(ltop, lgpol(result) ? result: g1);
+  if (!lgpol(num) || !lgpol(denom)) { avma = ltop; return NULL; }
+  return gerepileupto(ltop, Flxq_div(num, denom, T, p));
 }
 
 GEN
@@ -379,7 +384,9 @@ FlxqE_weilpairing(GEN P, GEN Q, GEN m, GEN a4, GEN T, ulong p)
   if (ell_is_inf(P) || ell_is_inf(Q) || zv_equal(P,Q))
     return pol1_Flx(T[1]);
   num    = FlxqE_Miller(P, Q, m, a4, T, p);
+  if (!num) return pol1_Flx(T[1]);
   denom  = FlxqE_Miller(Q, P, m, a4, T, p);
+  if (!denom) {avma = ltop; return pol1_Flx(T[1]); }
   result = Flxq_div(num, denom, T, p);
   if (mpodd(m))
     result  = Flx_neg(result, p);
@@ -389,9 +396,11 @@ FlxqE_weilpairing(GEN P, GEN Q, GEN m, GEN a4, GEN T, ulong p)
 GEN
 FlxqE_tatepairing(GEN P, GEN Q, GEN m, GEN a4, GEN T, ulong p)
 {
+  GEN num;
   if (ell_is_inf(P) || ell_is_inf(Q))
     return pol1_Flx(T[1]);
-  return FlxqE_Miller(P, Q, m, a4, T, p);
+  num = FlxqE_Miller(P, Q, m, a4, T, p);
+  return num? num: pol1_Flx(T[1]);
 }
 
 static GEN

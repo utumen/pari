@@ -756,10 +756,10 @@ to \kbd{M[i,j]}.
 of the right dimension to \kbd{M[i,]}.
 
 \item \kbd{M[,j]} refers to its $j$-th column; you can assign a \typ{COL}
-of the right dimension do \kbd{M[,j]}.
+of the right dimension to \kbd{M[,j]}.
 
 \noindent \emph{But} \kbd{M[i]} is meaningless and triggers an error. The
-``range'' notation $i..j$ is available as for vectors :
+``range'' notation $i..j$ is available as for vectors:
 
 \item \kbd{M[i..j, k..l]}, $i\leq j$, $k\leq l$, returns the submatrix built
 from the rows $i$ to $j$ and columns $k$ to $l$ of $M$; you can \emph{not}
@@ -883,7 +883,7 @@ error is printed immediately, the computation is aborted, and GP enters the
 
 @eprog\noindent Here the computation is aborted as soon as we try to evaluate
 $1/0$, and $1 + 1$ is never executed. Exceptions can be trapped
-using \tet{iferr} or \tet{iferrname}, however : we can evaluate some
+using \tet{iferr} or \tet{iferrname}, however: we can evaluate some
 expression and either recover an ordinary result (no error occurred), or an
 exception (an error did occur).
 \bprog
@@ -891,7 +891,7 @@ exception (an error did occur).
   error("impossible inverse modulo: Mod(6, 12).")
   %1 = 2
 @eprog\noindent One can ignore the exception, print it as above, or extract
-non trivial information from the error context :
+non trivial information from the error context:
 \bprog
   ? i = Mod(6,12); iferr(1/i, E, print(component(E,1)));
   Mod(6, 12)
@@ -1061,7 +1061,7 @@ returning 1 for \kbd{true} and 0 for \kbd{false}. For instance,
 but a different distance component are tested as equal.
 
 \kbd{===}: test whether two objects are identical component-wise. This is
-stricter than \kbd{==} : for instance, the integer 0, a 0 polynomial or a
+stricter than \kbd{==}: for instance, the integer 0, a 0 polynomial or a
 vector with 0 entries, are all tested equal by \kbd{==}, but they are not
 identical.
 
@@ -1095,7 +1095,7 @@ before the left hand side.
 It is crucial that the left hand-side be an \var{lvalue} there, it avoids
 ambiguities in expressions like \kbd{1 + x = 1}. The latter evaluates as
 \kbd{1 + (x = 1)}, not as \kbd{(1 + x) = 1}, even though the priority of
-\kbd{=} is lower than the priority of \kbd{+} : \kbd{1 + x} is not an lvalue.
+\kbd{=} is lower than the priority of \kbd{+}: \kbd{1 + x} is not an lvalue.
 
 If the expression cannot be parsed in a way where the left hand side is an
 lvalue, raise an error.
@@ -1121,7 +1121,7 @@ is invalid. These assignment operators are right-associative:
   %1 = 3*x
 @eprog
 
-\point{Priority 0}
+\point{Priority 1}
 \kbd{->} (function definition): \kbd{(\var{vars})->\var{expr}} returns a
 function object, of type \typ{CLOSURE}.
 
@@ -1232,10 +1232,10 @@ computations are then done formally on the coefficients as if the
 polynomial was univariate.
 
 This is not symmetrical. So if I enter \kbd{x + y} in a clean session,
-what happens ? This is understood as
+what happens? This is understood as
 $$ x^1 + (y^1 + 0*y^0)*x^0 \in (\Z[y])[x] $$
 but how do we know that $x$ is ``more important'' than $y$ ? Why not $y^1 +
-x*y^0$, which is the same mathematical entity after all ?
+x*y^0$, which is the same mathematical entity after all?
 
 The answer is that variables are ordered implicitly by the interpreter:
 when a new identifier (e.g~$x$, or $y$ as above) is input, the corresponding
@@ -1297,7 +1297,7 @@ or \tet{content}:
 ? content(2 / x)
 %5 = 2
 @eprog
-\noindent Can you see why ? Hint: $x/y = (1/y) * x$ is in $\Q(y)[x]$ and
+\noindent Can you see why? Hint: $x/y = (1/y) * x$ is in $\Q(y)[x]$ and
 denominator is taken with respect to $\Q(y)(x)$; $y/x = (y*x^0) / x$ is in
 $\Q(y)(x)$ so $y$ is invertible in the coefficient ring. On the other hand,
 $2/x$ involves a single variable and the coefficient ring is simply $\Z$.
@@ -1342,7 +1342,7 @@ Here is a more involved example:
 @eprog\noindent
 The discrepancy between \kbd{\%2} and \kbd{\%3} is surprising. Why does
 \kbd{\%2} contain a spurious constant term, which cannot be
-deduced from the input ? Well, we ignored the rule that forbids to
+deduced from the input? Well, we ignored the rule that forbids to
 substitute an expression involving high-priority variables
 to a low-priority variable. The result \kbd{\%4} is correct according to
 our rules since the implicit constant in $O(x)$ may depend on $z$. It is
@@ -1875,8 +1875,8 @@ lexically scope it to the place where it is useful:
   my ( add = init(5) );
 @eprog
 
-How about multiple functions then ? We can use the last idea and return a
-vector of functions, but if we insist on global variables ?
+How about multiple functions then? We can use the last idea and return a
+vector of functions, but if we insist on global variables?
 The first idea
 \bprog
 init(x) = add(y) = x+y; mul(y) = x*y;
@@ -1982,7 +1982,7 @@ by any number of keyword characters: \kbd{\_} or alphanumeric characters
 ([\kbd{A-Za-z0-9}]). The built-in member function names are reserved and
 cannot be used (see the list with \kbd{?.}). Finally, names starting with
 \kbd{e} or \kbd{E} followed by a digit are forbidden, due to a clash with
-the floating point exponent notation : we understand \kbd{1.e2} as
+the floating point exponent notation: we understand \kbd{1.e2} as
 $100.000\dots$, not as extracting member \kbd{e2} of object \kbd{1}.
 
 \section{Strings and Keywords}\sidx{string}\sidx{keyword}
@@ -2272,7 +2272,7 @@ To get out of a break loop, you can use \tet{next}, \tet{break}, \tet{return},
 or type \kbd{C-d} (\kbd{EOF}), any of which will let \kbd{gp} perform its
 usual cleanup, and send you back to the \kbd{gp} prompt. Note that \kbd{C-d}
 is slightly dangerous, since typing it \emph{twice} will not only send you
-back to the \kbd{gp} prompt, but to your shell prompt ! (Since \kbd{C-d} at
+back to the \kbd{gp} prompt, but to your shell prompt! (Since \kbd{C-d} at
 the \kbd{gp} prompt exits the gp session.)
 
 If the break loop was started by a user interrupt (and not by an error),
@@ -2398,10 +2398,10 @@ final example, to check in a safe way whether \tet{install} works correctly
 in your \kbd{gp}:
 \bprog
 broken_install() =
-{ \\ can we install ?
+{ \\ can we install?
   iferr(install(addii,GG),
         ERR, return ("OS"));
-  \\ can we use the installed function ?
+  \\ can we use the installed function?
   iferr(if (addii(1,1) != 2, return("BROKEN")),
         ERR, return("USE"));
   return (0);
@@ -2851,6 +2851,8 @@ following places (in this order, only the first one found will be loaded):
 \+&\kbd{setenv GPRC /my/dir/anyname} &in \kbd{csh} syntax
 (in your \kbd{.login} or \kbd{.cshrc} file).\cr
 
+\+&\kbd{env GPRC=/my/dir/anyname gp} &on the command line launching \kbd{gp}.\cr
+
 \noindent If so, the file named by \kbd{\$GPRC} is the \kbd{gprc}.
 
 \noindent$\bullet$ If \kbd{GPRC} is not set, and if the environment variable
@@ -2859,11 +2861,6 @@ following places (in this order, only the first one found will be loaded):
 \kbd{\$HOME/.gprc} on a Unix system
 
 \kbd{\$HOME\bs gprc.txt} on a DOS, OS/2, or Windows system.
-
-\noindent$\bullet$ If \kbd{HOME} also leaves us clueless, we try
-
-\strut\kbd{\til/.gprc} on a Unix system (where as usual \kbd{\til} stands for
-your home directory), or
 
 \noindent$\bullet$ If no gprc was found among the user files mentioned above
 we look for \kbd{/etc/gprc} for a system-wide gprc file (you will need root
@@ -2930,7 +2927,7 @@ $if Pari-GP
   "\C-h": backward-delete-char
   "\e\C-h": backward-kill-word
   "\C-xd": dump-functions
-  (: "\C-v()\C-b"       #@com can be annoying when copy-pasting !
+  (: "\C-v()\C-b"       #@com can be annoying when copy-pasting!
   [: "\C-v[]\C-b"
 $endif
 @eprog

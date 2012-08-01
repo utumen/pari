@@ -321,7 +321,7 @@ F2xqE_tangent_update(GEN R, GEN Q, GEN a2, GEN T, GEN *pt_R)
 }
 
 /* Computes the equation of the line through R and P, and returns its
-   evaluation at the point Q. Also adds Q to the point R.
+   evaluation at the point Q. Also adds P to the point R.
  */
 
 static GEN
@@ -329,8 +329,13 @@ F2xqE_chord_update(GEN R, GEN P, GEN Q, GEN a2, GEN T, GEN *pt_R)
 {
   if (ell_is_inf(R))
   {
-    *pt_R = ellinf();
-    return pol1_F2x(T[1]);
+    *pt_R = gcopy(P);
+    return F2xqE_vert(P, Q, T);
+  }
+  else if (ell_is_inf(P))
+  {
+    *pt_R = gcopy(R);
+    return F2xqE_vert(R, Q, T);
   }
   else if (zv_equal(gel(P, 1), gel(R, 1)))
   {
@@ -397,14 +402,14 @@ F2xqE_Miller(GEN Q, GEN P, GEN m, GEN a2, GEN T)
 {
   pari_sp ltop = avma;
   struct _F2xqE_miller d;
-  GEN v, result, num, denom, g1;
+  GEN v, num, denom, g1;
 
   d.a2 = a2; d.T = T; d.P = P;
   g1 = pol1_F2x(T[1]);
   v = gen_pow(mkvec3(g1,g1,Q), m, (void*)&d, F2xqE_Miller_dbl, F2xqE_Miller_add);
   num = gel(v,1); denom = gel(v,2);
-  result = lgpol(denom) ? F2xq_div(num, denom, T): g1;
-  return gerepileupto(ltop, lgpol(result) ? result: g1);
+  if (!lgpol(num) || !lgpol(denom)) { avma = ltop; return NULL; }
+  return gerepileupto(ltop, F2xq_div(num, denom, T));
 }
 
 GEN
@@ -415,7 +420,9 @@ F2xqE_weilpairing(GEN P, GEN Q, GEN m, GEN a2, GEN T)
   if (ell_is_inf(P) || ell_is_inf(Q) || zv_equal(P,Q))
     return pol1_F2x(T[1]);
   num    = F2xqE_Miller(P, Q, m, a2, T);
+  if (!num) return pol1_F2x(T[1]);
   denom  = F2xqE_Miller(Q, P, m, a2, T);
+  if (!denom) { avma=ltop; return pol1_F2x(T[1]); }
   result = F2xq_div(num, denom, T);
   return gerepileupto(ltop, result);
 }
@@ -423,9 +430,11 @@ F2xqE_weilpairing(GEN P, GEN Q, GEN m, GEN a2, GEN T)
 GEN
 F2xqE_tatepairing(GEN P, GEN Q, GEN m, GEN a2, GEN T)
 {
+  GEN num;
   if (ell_is_inf(P) || ell_is_inf(Q))
     return pol1_F2x(T[1]);
-  return F2xqE_Miller(P, Q, m, a2, T);
+  num = F2xqE_Miller(P, Q, m, a2, T);
+  return num? num: pol1_F2x(T[1]);
 }
 
 /* Assume b == 1 mod 8 is known to precision e+1,
@@ -468,7 +477,7 @@ F2xq_elltrace_AGM(GEN a6, GEN Tb)
   if (DEBUGLEVEL) timer_start(&ti);
   av = avma; lim = stack_lim(av, 1);
   a = pol_1(v);
-  b = ZX_Z_add(ZX_shifti(F2x_to_ZX(a6),3),gen_1);
+  b = ZX_Z_add_shallow(ZX_shifti(F2x_to_ZX(a6),3),gen_1);
   for (n=5; n<=M+3; n++)
   {
     GEN aa = ZX_shifti(ZX_add(a, b),-1);

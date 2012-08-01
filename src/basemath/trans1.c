@@ -142,70 +142,54 @@ swap_clone(GEN *old, GEN c)
   *old = c;
   if (tmp) gunclone(tmp);
 }
-#if 0
-/* Ramanujan's formula:
- *                         ----
+
+/*                         ----
  *  53360 (640320)^(1/2)   \    (6n)! (545140134 n + 13591409)
  *  -------------------- = /    ------------------------------
  *        Pi               ----   (n!)^3 (3n)! (-640320)^(3n)
  *                         n>=0
- */
-GEN
-piold(long prec)
+ *
+ * Ramanujan's formula + binary splitting */
+static GEN
+pi_ramanujan(long prec)
 {
-  const long k1 = 545140134, k2 = 13591409, k3 = 640320;
-  const double alpha2 = 47.11041314; /* 3log(k3/12) / log(2) */
-  GEN p1,p2,p3,tmppi;
-  long l, n, n1;
-  pari_sp av = avma, av2;
-  double alpha;
+  const ulong B = 545140134, A = 13591409, C = 640320;
+  const double alpha2 = 47.11041314; /* 3log(C/12) / log(2) */
+  long n, nmax;
+  struct abpq_res R;
+  struct abpq S;
+  GEN D, u;
 
-  tmppi = cgetr(prec);
-  incrprec(prec);
-  n = (long)(1 + prec2nbits(prec)/alpha2);
-  n1 = 6*n - 1;
-  p2 = addsi(k2, mulss(n,k1));
-  p1 = itor(p2, prec);
-
-  /* initialize mantissa length */
-  if (prec>=4) l=4; else l=prec;
-  setlg(p1,l); alpha = (double)l;
-
-  av2 = avma;
-  while (n)
-  {
-    if (n < CBRTVERYBIGINT) /* p3 = n1(n1-2)(n1-4) / n^3 */
-      p3 = divru(mulur(n1-4,mulur(n1*(n1-2),p1)),n*n*n);
-    else
-    {
-      if (n1 < SQRTVERYBIGINT)
-        p3 = divru(divru(mulur(n1-4,mulur(n1*(n1-2),p1)),n*n),n);
-      else
-        p3 = divru(divru(divru(mulur(n1-4,mulur(n1,mulur(n1-2,p1))),n),n),n);
-    }
-    p3 = divru(divru(p3,100100025), 327843840);
-    subisz(p2,k1,p2);
-    subirz(p2,p3,p1);
-    alpha += alpha2; l = (long)(1+alpha); /* new mantissa length */
-    if (l > prec) l = prec;
-    setlg(p1,l); avma = av2;
-    n--; n1-=6;
-  }
-  p1 = divur(53360,p1);
-  return gerepileuptoleaf(av, mulrr(p1,sqrtr_abs(stor(k3,prec))));
-}
+  nmax = (long)(1 + prec2nbits(prec)/alpha2);
+#ifdef LONG_IS_64BIT
+  D = utoipos(10939058860032000); /* C^3/24 */
+#else
+  D = uutoi(2546948,495419392);
 #endif
+  abpq_init(&S, nmax);
+  S.a[0] = utoipos(A);
+  S.b[0] = S.p[0] = S.q[0] = gen_1;
+  for (n = 1; n <= nmax; n++)
+  {
+    S.a[n] = addiu(muluu(B, n), A);
+    S.b[n] = gen_1;
+    S.p[n] = mulis(muluu(6*n-5, 2*n-1), 1-6*n);
+    S.q[n] = mulii(sqru(n), muliu(D,n));
+  }
+  abpq_sum(&R, 0, nmax, &S);
+  u = rdivii(R.Q, R.T, prec); /* = 12 Pi / C^{3/2} */
+  return mulrr( mulru(u, C/12), sqrtr_abs(utor(C,prec)) );
+}
+
+#if 0 /* Much slower than binary splitting at least up to prec = 10^8 */
 /* Gauss - Brent-Salamin AGM iteration */
-GEN
-constpi(long prec)
+static GEN
+pi_brent_salamin(long prec)
 {
-  GEN A, B, C, tmppi;
+  GEN A, B, C;
+  pari_sp av2;
   long i, G;
-  pari_sp av, av2;
 
-  if (gpi && realprec(gpi) >= prec) return gpi;
-
-  av = avma; tmppi = cgetr_block(prec);
   G = - prec2nbits(prec);
   incrprec(prec);
 
@@ -226,9 +210,34 @@ constpi(long prec)
     affrr(subrr(C, y), C); avma = av2;
   }
   shiftr_inplace(C, 2);
-  affrr(divrr(sqrr(addrr(A,B)), C), tmppi);
-  swap_clone(&gpi, tmppi);
+  return divrr(sqrr(addrr(A,B)), C);
+}
+GEN
+constpi(long prec)
+{
+  pari_sp av;
+  GEN tmp;
+  if (gpi && realprec(gpi) >= prec) return gpi;
+
+  tmp = cgetr_block(prec);
+  av = avma;
+  affrr(pi_brent_salamin(prec), tmp);
+  swap_clone(&gpi, tmp);
   avma = av;  return gpi;
+}
+#endif
+
+GEN
+constpi(long prec)
+{
+  pari_sp av;
+  GEN tmp;
+  if (gpi && realprec(gpi) >= prec) return gpi;
+
+  av = avma;
+  tmp = gclone(pi_ramanujan(prec+EXTRAPRECWORD));
+  swap_clone(&gpi,tmp);
+  avma = av; return gpi;
 }
 
 GEN
@@ -2123,23 +2132,60 @@ agm(GEN x, GEN y, long prec)
 /**                             LOG(X)                             **/
 /**                                                                **/
 /********************************************************************/
+/* atanh(u/v) using binary splitting */
+static GEN
+atanhQ_split(ulong u, ulong v, long prec)
+{ /* satisfies (2n+1) (v/u)^2n > 2^bitprec */
+  long i, nmax = bit_accuracy(prec);
+  GEN u2 = sqru(u), v2 = sqru(v);
+  double d = ((double)v) / u;
+  struct abpq_res R;
+  struct abpq A;
+  nmax = bit_accuracy(prec) / (2*log2(d));
+  abpq_init(&A, nmax);
+  A.a[0] = A.b[0] = gen_1;
+  A.p[0] = utoipos(u);
+  A.q[0] = utoipos(v);
+  for (i = 1; i <= nmax; i++)
+  {
+    A.a[i] = gen_1;
+    A.b[i] = utoipos((i<<1)+1);
+    A.p[i] = u2;
+    A.q[i] = v2;
+  }
+  abpq_sum(&R, 0, nmax, &A);
+  return rdivii(R.T, mulii(R.B,R.Q),prec);
+}
+/* log(2) = 10*atanh(1/17)+4*atanh(13/499) */
+static GEN
+log2_split(long prec)
+{ /* satisfies (n+1) 2^n > 2^bitprec */
+  GEN u = atanhQ_split(1, 17, prec);
+  GEN v = atanhQ_split(13, 499, prec);
+  shiftr_inplace(v, 2);
+  return addrr(mulur(10, u), v);
+}
+#if 0 /* slower ! */
+static GEN
+log2_agm(long prec)
+{
+  long n = prec2nbits(prec) >> 1;
+  GEN y = divrr(Pi2n(-1, prec), agm1r_abs( real2n(2 - n, prec) ));
+  return divru(y, n);
+}
+#endif
 /* cf logagmr_abs(). Compute Pi/2agm(1, 4/2^n) ~ log(2^n) = n log(2) */
 GEN
 constlog2(long prec)
 {
   pari_sp av;
-  long l, n;
-  GEN y, tmplog2;
-
+  GEN tmp;
   if (glog2 && realprec(glog2) >= prec) return glog2;
 
-  tmplog2 = cgetr_block(prec);
+  tmp = cgetr_block(prec);
   av = avma;
-  l = prec+EXTRAPRECWORD;
-  n = prec2nbits(l) >> 1;
-  y = divrr(Pi2n(-1, prec), agm1r_abs( real2n(2 - n, l) ));
-  affrr(divru(y,n), tmplog2);
-  swap_clone(&glog2,tmplog2);
+  affrr(log2_split(prec+EXTRAPRECWORD), tmp);
+  swap_clone(&glog2,tmp);
   avma = av; return glog2;
 }
 

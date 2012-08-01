@@ -121,6 +121,6 @@ O(x^12)
   ***                                 ^---
   *** _^_: impossible inverse modulo: Mod(131, 49649).
 ? getheap
-[59, 808]
+[59, 809]
 ? print("Total time spent: ",gettime);
 Total time spent: 0
