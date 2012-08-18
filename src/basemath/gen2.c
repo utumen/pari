@@ -1059,10 +1059,10 @@ gequalsg(long s, GEN x)
 /*******************************************************************/
 
 static long
-minval(GEN x, GEN p, long first)
+minval(GEN x, GEN p)
 {
   long i,k, val = LONG_MAX, lx = lg(x);
-  for (i=first; i<lx; i++)
+  for (i=lontyp[typ(x)]; i<lx; i++)
   {
     k = gvaluation(gel(x,i),p);
     if (k < val) val = k;
@@ -1153,11 +1153,11 @@ gvaluation(GEN x, GEN p)
       avma = av; return val;
     }
     case t_POL: {
-      long i, val;
       if (tp == t_POL) {
         long vp = varn(p), vx = varn(x);
         if (vp == vx)
         {
+          long val;
           if (RgX_is_monomial(p)) return RgX_val(x) / degpol(p);
           av = avma; limit=stack_lim(av,1);
           for (val=0; ; val++)
@@ -1173,29 +1173,28 @@ gvaluation(GEN x, GEN p)
         }
         if (varncmp(vx, vp) > 0) return 0;
       }
-      i=2; while (isrationalzero(gel(x,i))) i++;
-      return minval(x,p,i);
+      return minval(x,p);
     }
 
     case t_SER: {
       if (tp == t_POL) {
-        long vx = varn(x), vp = varn(p), val;
+        long vp = varn(p), vx = varn(x);
         if (vp == vx)
         {
-          val = RgX_val(p);
+          long val = RgX_val(p);
           if (!val) pari_err(e_MISC, "forbidden divisor %Ps in gvaluation", p);
           return (long)(valp(x) / val);
         }
         if (varncmp(vx, vp) > 0) return 0;
       }
-      return minval(x,p,2);
+      return minval(x,p);
     }
 
     case t_RFRAC:
       return gvaluation(gel(x,1),p) - gvaluation(gel(x,2),p);
 
     case t_COMPLEX: case t_QUAD: case t_VEC: case t_COL: case t_MAT:
-      return minval(x,p,1);
+      return minval(x,p);
   }
   pari_err(e_MISC,"forbidden or conflicting type in gval");
   return 0; /* not reached */

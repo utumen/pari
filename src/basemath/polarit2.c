@@ -892,36 +892,33 @@ gen_factorback(GEN L, GEN e, GEN (*_mul)(void*,GEN,GEN),
                GEN (*_pow)(void*,GEN,GEN), void *data)
 {
   pari_sp av = avma;
-  long k, l, lx, t = typ(L);
+  long k, l, lx;
   GEN p,x;
 
   if (e) /* supplied vector of exponents */
     p = L;
   else
   {
-    if (t == t_MAT) { /* genuine factorization */
-      l = lg(L);
-      if (l == 1) return gen_1;
-      if (l != 3) pari_err(e_MISC,"not a factorisation in factorback");
-    } else {
-      if (!is_vec_t(t)) pari_err(e_MISC,"not a factorisation in factorback");
-      /* product of the L[i] */
-      return gerepileupto(av, divide_conquer_assoc(L, data, _mul));
+    switch(typ(L)) {
+      case t_VEC:
+      case t_COL: /* product of the L[i] */
+        return gerepileupto(av, divide_conquer_assoc(L, data, _mul));
+      case t_MAT: /* genuine factorization */
+        l = lg(L);
+        if (l == 1) return gen_1;
+        if (l == 3) break;
+        /*fall through*/
+      default:
+        pari_err_TYPE("factorback [not a factorization]", L);
     }
     p = gel(L,1);
     e = gel(L,2);
   }
   /* p = elts, e = expo */
   lx = lg(p);
-  t = t_INT; /* dummy */
   /* check whether e is an integral vector of correct length */
-  if (is_vec_t(typ(e)) && lx == lg(e))
-  {
-    for (k=1; k<lx; k++)
-      if (typ(e[k]) != t_INT) break;
-    if (k == lx) t = t_MAT;
-  }
-  if (t != t_MAT) pari_err(e_MISC,"not a factorisation in factorback");
+  if (!is_vec_t(typ(e)) || lx != lg(e) || !RgV_is_ZV(e))
+    pari_err_TYPE("factorback [not an exponent vector]", e);
   if (lx == 1) return gen_1;
   x = cgetg(lx,t_VEC);
   for (l=1,k=1; k<lx; k++)
@@ -947,13 +944,37 @@ factorback2(GEN L, GEN e) { return gen_factorback(L, e, &mul, &powi, NULL); }
 GEN
 factorback(GEN fa) { return factorback2(fa, NULL); }
 
+static int
+RgX_is_irred_i(GEN x)
+{
+  GEN y, p, pol;
+  long l = lg(x), pa;
+
+  if (!signe(x) || l <= 3) return 0;
+  switch(RgX_type(x,&p,&pol,&pa))
+  {
+    case t_INTMOD: return FpX_is_irred(RgX_to_FpX(x,p), p);
+    case t_COMPLEX: return l == 4;
+    case t_REAL:
+      if (l == 4) return 1;
+      if (l > 5) return 0;
+      return gsigne(RgX_disc(x)) > 0;
+  }
+  y = factor(x);
+  return (lg(gcoeff(y,1,1))==l);
+}
+static int
+RgX_is_irred(GEN x)
+{
+  pari_sp av = avma;
+  int r = RgX_is_irred_i(x);
+  avma = av; return r;
+}
 GEN
 gisirreducible(GEN x)
 {
   long l, i;
-  pari_sp av = avma;
   GEN y;
-
   switch(typ(x))
   {
     case t_INT: case t_REAL: case t_FRAC: return gen_0;
@@ -961,12 +982,10 @@ gisirreducible(GEN x)
       y = cgetg_copy(x, &l);
       for (i=1; i<l; i++) gel(y,i) = gisirreducible(gel(x,i));
       return y;
-    case t_POL: break;
+    case t_POL: return RgX_is_irred(x)? gen_1: gen_0;
     default: pari_err_TYPE("gisirreducible",x);
+             return NULL;
   }
-  l = lg(x); if (l<=3) return gen_0;
-  y = factor(x); avma = av;
-  return (lg(gcoeff(y,1,1))==l)?gen_1:gen_0;
 }
 
 /*******************************************************************/
