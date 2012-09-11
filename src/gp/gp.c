@@ -177,7 +177,8 @@ handle_texmacs_command(const char *s)
 }
 #else
 static void
-handle_texmacs_command(const char *s) { pari_err(talker, "readline not available"); }
+handle_texmacs_command(const char *s)
+{ (void)s;pari_err(talker, "readline not available"); }
 #endif
 
 /*******************************************************************/
