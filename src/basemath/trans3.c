@@ -609,9 +609,9 @@ hyperu(GEN a, GEN b, GEN gx, long prec)
   gaffect(u,y); avma = av; return y;
 }
 
-/* = incgam2(0, x, prec). typ(x) = t_REAL. Optimized for eint1 */
+/* = incgam_cf(0, x, prec). typ(x) = t_REAL, x > 0. Optimized for eint1 */
 static GEN
-incgam2_0(GEN x, GEN expx)
+incgamcf_0(GEN x, GEN expx)
 {
   long l = realprec(x), n, i;
   GEN z;
@@ -641,77 +641,62 @@ incgam2_0(GEN x, GEN expx)
   }
 }
 
-/* assume x != 0 */
+/* incgam using the continued fraction. x a t_REAL or t_COMPLEX, mx ~ |x|.
+ * Assume precision(s), precision(x) >= prec */
 static GEN
-incgam2(GEN s, GEN x, long prec)
+incgam_cf(GEN s, GEN x, double mx, long prec)
 {
-  GEN b, x_s, S, y;
-  long l, n, i;
+  GEN x_s, S, y;
+  long n, i;
   pari_sp av = avma, av2, avlim;
-  double m,mx;
+  double m;
 
-  if (typ(x) != t_REAL) x = gtofp(x, prec);
-  if (gequal0(s) && typ(x) == t_REAL && signe(x) > 0)
-    return gerepileuptoleaf(av, incgam2_0(x, mpexp(x)));
-  if (typ(x) == t_COMPLEX)
-  {
-    double a = rtodbl(gel(x,1));
-    double b = rtodbl(gel(x,2));
-    l = precision(x);
-    mx = sqrt(a*a + b*b);
-  }
-  else
-  {
-    l = realprec(x);
-    mx = fabs(rtodbl(x));
-  }
-  m = (prec2nbits_mul(l,LOG2) + mx)/4;
+  m = (prec2nbits_mul(prec,LOG2) + mx)/4;
   n = (long)(1+m*m/mx);
-  i = typ(s);
-  if (i == t_REAL) b = addsr(-1,s);
+  if (typ(s) == t_INT) /* y = x^(s-1) exp(-x) */
+    y = gmul(gexp(gneg(x), prec), powgi(x,subis(s,1)));
   else
-  { /* keep b integral : final powering more efficient */
-    GEN z = gtofp(s, prec);
-    b = (i == t_INT)? addsi(-1,s): gaddsg(-1,z);
-    s = z;
-  }
-  y = gmul(gexp(gneg(x), prec), gpow(x,b,prec));
+    y = gexp(gsub(gmul(gsubgs(s,1), glog(x, prec)), x), prec);
   x_s = gsub(x, s);
   av2 = avma; avlim = stack_lim(av2,3);
-  S = gdiv(gaddsg(-n,s), gaddgs(x_s,n<<1));
-  for (i=n-1; i>=1; i--)
+  S = gdiv(gsubgs(s,n), gaddgs(x_s,n<<1));
+  for (i=n-1; i >= 1; i--)
   {
-    S = gdiv(gaddsg(-i,s), gadd(gaddgs(x_s,i<<1),gmulsg(i,S)));
+    S = gdiv(gsubgs(s,i), gadd(gaddgs(x_s,i<<1),gmulsg(i,S)));
     if (low_stack(avlim,stack_lim(av2,3)))
     {
-      if(DEBUGMEM>1) pari_warn(warnmem,"incgam2");
+      if(DEBUGMEM>1) pari_warn(warnmem,"incgam_cf");
       S = gerepileupto(av2, S);
     }
   }
   return gerepileupto(av, gmul(y, gaddsg(1,S)));
 }
 
-/* use exp(-x) * (x^s/s) * sum_{k >= 0} x^k / prod(i=1,k, s+i) */
+/* use exp(-x) * (x^s/s) * sum_{k >= 0} x^k / prod(i=1, k, s+i) */
 GEN
 incgamc(GEN s, GEN x, long prec)
 {
-  GEN b, S, t, y;
-  long l, n, i;
+  GEN S, t, y;
+  long l, n, i, ex;
   pari_sp av = avma, av2, avlim;
 
   if (typ(x) != t_REAL) x = gtofp(x, prec);
   if (gequal0(x)) return gcopy(x);
 
   l = precision(x); n = -prec2nbits(l)-1;
-  i = typ(s); b = s;
-  if (i != t_REAL)
-  {
-    s = gtofp(s, prec);
-    if (i != t_INT) b = s;
+  ex = gexpo(x);
+  if (ex > 0 && ex > gexpo(s))
+  { /* take cancellation into account */
+    long p = LOWDEFAULTPREC;
+    double X = rtodbl(gabs(gtofp(x, p), p));
+    p = l + nbits2extraprec(X*log(X));
+    x = gtofp(x, p);
+    if (isinexactreal(s)) s = gtofp(s, p);
   }
   av2 = avma; avlim = stack_lim(av2,3);
-  S = t = real_1(l);
-  for (i=1; gexpo(S) >= n; i++)
+  S = gdiv(x, gaddsg(1,s));
+  t = gaddsg(1, S);
+  for (i=2; gexpo(S) >= n; i++)
   {
     S = gdiv(gmul(x,S), gaddsg(i,s)); /* x^i / ((s+1)...(s+i)) */
     t = gadd(S,t);
@@ -721,36 +706,183 @@ incgamc(GEN s, GEN x, long prec)
       gerepileall(av2, 2, &S, &t);
     }
   }
-  y = gdiv(gmul(gexp(gneg(x),prec), gpow(x,b,prec)), s);
-  return gerepileupto(av, gmul(y,t));
+  if (typ(s)==t_INT)
+    y = gmul(gexp(gneg(x), prec), powgi(x,s));
+  else
+    y = gexp(gsub(gmul(s, glog(x, prec)), x), prec);
+  return gerepileupto(av, gmul(gdiv(y,s), t));
 }
 
-/* If g != NULL, assume that g=gamma(s,prec). */
+/* incgamma using asymptotic expansion:
+ *   exp(-x)x^(s-1)(1 + (s-1)/x + (s-1)(s-2)/x^2 + ...) */
+static GEN
+incgam_asymp(GEN s, GEN x, long prec)
+{
+  pari_sp av = avma, av2, lim;
+  GEN S, q, cox, invx;
+  long oldeq = LONG_MAX, eq, esx, j;
+  invx = ginv(x);
+  esx = -prec2nbits(prec);
+  av2 = avma; lim = stack_lim(av2, 1);
+  q = gmul(gsubgs(s, 1), invx);
+  S = gaddgs(q, 1);
+  for (j = 2;; j++)
+  {
+    eq = gexpo(q); if (eq < esx) break;
+    if ((j & 3) == 0)
+    { /* guard against divergence */
+      if (eq > oldeq) { avma = av; return NULL; } /* regressing, abort */
+      oldeq = eq;
+    }
+    q = gmul(q, gmul(gsubgs(s, j), invx));
+    S = gadd(S, q);
+    if (low_stack(lim, stack_lim(av2, 1))) gerepileall(av2, 2, &S, &q);
+  }
+  if (typ(s) == t_INT) /* exp(-x) x^(s-1) */
+    cox = gmul(gexp(gneg(x), prec), powgi(x, subis(s, 1)));
+  else
+    cox = gexp(gsub(gmul(gsubgs(s, 1), glog(x,prec)), x), prec);
+  return gerepileupto(av, gmul(cox, S));
+}
+
+static GEN
+gexp1(GEN x, long prec)
+{
+  if (typ(x) != t_REAL) x = gtofp(x, prec);
+  return mpexp1(x);
+}
+
+/* assume s != 0 */
+static GEN
+incgamspec(GEN s, GEN x, GEN g, long prec)
+{
+  pari_sp av = avma;
+  GEN q, S, cox, P, sk, S1, S2, S3, F2, F3, logx, mx;
+  long esk, n, k = itos(ground(gneg(real_i(s))));
+
+  sk = gaddgs(s, k);
+  logx = glog(x, prec);
+  mx = gneg(x);
+  cox = gexp(gadd(mx, gmul(s, logx)), prec); /* x^s exp(-x) */
+  if (k == 0) { S = gen_0; P = gen_1; }
+  else
+  {
+    long j;
+    q = ginv(s); S = q; P = s;
+    for (j = 1; j < k; j++)
+    {
+      GEN sj = gaddgs(s, j);
+      q = gmul(q, gdiv(x, sj));
+      S = gadd(S, q);
+      P = gmul(P, sj);
+    }
+    S = gmul(S, gneg(cox));
+  }
+  if (k && gcmp0(sk))
+    return gerepileupto(av, gadd(S, gdiv(eint1(x, prec), P)));
+
+  esk = gexpo(sk);
+  if (esk > -7)
+  {
+    GEN a, b, PG = gmul(sk, P);
+    if (g) g = gmul(g, PG);
+    a = incgam0(gaddgs(sk,1), x, g, prec);
+    b = gmul(gpowgs(x, k), cox);
+    return gerepileupto(av, gadd(S, gdiv(gsub(a, b), PG)));
+  }
+  else if (2*esk > -prec2nbits(prec) - 4)
+  {
+    if (typ(sk) != t_REAL) sk = gtofp(sk, prec);
+    S1 = gdiv(gexp1(glngamma(gaddgs(sk, 1), prec), prec), sk);
+    F3 = gexp1(gmul(sk, logx), prec);
+    F2 = gneg(gdiv(F3, sk));
+    F3 = gaddsg(1, F3);
+  }
+  else
+  {
+    GEN EUL = mpeuler(prec);
+    S1 = gadd(negr(EUL), gmul(gdivgs(sk, 2), addrr(szeta(2,prec), sqrr(EUL))));
+    F2 = gmul(gneg(logx), gaddsg(1, gmul(gdivgs(sk, 2), logx)));
+    F3 = gexp(gmul(sk, logx), prec);
+  }
+  S2 = gmul(F2, gadd(gexp(mx, prec),
+                     gdiv(incgamc(gaddgs(sk,1), x, prec), F3)));
+  S3 = gdiv(x, gaddsg(1,sk));
+  q = x; n = 1;
+  while (gexpo(q) > -prec2nbits(prec))
+  {
+    n++; q = gmul(q, gdivgs(mx, n));
+    S3 = gadd(S3, gdiv(q, gaddsg(n, sk)));
+  }
+  return gerepileupto(av, gadd(S, gdiv(gadd(gadd(S1, S2), S3), P)));
+}
+
+#if 0
+static long
+precision2(GEN x, GEN y)
+{
+  long px = precision(x), py = precision(y);
+  if (!px) return py;
+  if (!py) return px;
+  return minss(px, py);
+}
+#endif
+
+/* return |x| */
+static double
+dblmodulus(GEN x)
+{
+  if (typ(x) == t_COMPLEX)
+  {
+    double a = gtodouble(gel(x,1));
+    double b = gtodouble(gel(x,2));
+    return sqrt(a*a + b*b);
+  }
+  else
+    return fabs(gtodouble(x));
+}
+
+/* Driver routine. If g != NULL, assume that g=gamma(s,prec). */
 GEN
 incgam0(GEN s, GEN x, GEN g, long prec)
 {
   pari_sp av;
-  long es, e;
-  GEN z;
+  long E, es, l;
+  double mx;
+  GEN z, rs;
 
   if (gequal0(x)) return g? gcopy(g): ggamma(s,prec);
+  if (gequal0(s)) return eint1(x, prec);
   av = avma;
-  es = gexpo(s); e = maxss(es, 0);
-  if (gsigne(real_i(s)) <= 0 || gexpo(x) > e)
-    z = incgam2(s,x,prec);
-  else
+  l = precision(s);
+  if (!l) l = prec;
+  E = prec2nbits(l) + 1;
+  if (typ(x) != t_REAL) x = gtofp(x, l);
+  /* avoid overflow in dblmodulus */
+  if (gexpo(x) > E) mx = E; else mx = dblmodulus(x);
+  /* use asymptotic expansion */
+  if (2*mx > E)
   {
-    if (es < 0) {
-      long l = precision(s);
-      if (!l) l = prec;
-      prec = l + nbits2extraprec(-es) + 1;
-      s = gtofp(s, prec);
-      x = gtofp(x, prec);
-    }
-    if (!g) g = ggamma(s,prec);
-    z = gsub(g, incgamc(s,x,prec));
+    z = incgam_asymp(s, x, l);
+    if (z) return z;
   }
-  return gerepileupto(av, z);
+  /* use continued fraction */
+  if (12.1*mx > E) return incgam_cf(s, x, mx, l);
+  rs = real_i(s);
+  if (gsigne(rs) > 0 && gexpo(rs) >= -1)
+  { /* use complementary incomplete gamma */
+    es = gexpo(s);
+    if (es < 0) {
+      l += nbits2extraprec(-es) + 1;
+      s = gtofp(s, l);
+      x = gtofp(x, l);
+    }
+    if (!g) g = ggamma(s,l);
+    z = gsub(g, incgamc(s,x,l));
+    return gerepileupto(av, z);
+  }
+  /* use power series */
+  return gerepilecopy(av, incgamspec(s, x, g, l));
 }
 
 GEN
@@ -761,41 +893,77 @@ GEN
 mpeint1(GEN x, GEN expx)
 {
   pari_sp av = avma;
-  return gerepileuptoleaf(av, incgam2_0(x, expx));
+  return gerepileuptoleaf(av, incgamcf_0(x, expx));
+}
+
+static GEN
+cxeint1(GEN x, long prec)
+{
+  pari_sp av = avma;
+  GEN q, S1, S2, S3, logx, mx;
+  long n, E = prec2nbits(prec);
+
+  if (gexpo(x) > E || dblmodulus(x) > 3*E/4)
+  {
+    GEN z = incgam_asymp(gen_0, x, prec);
+    if (z) return z;
+  }
+  logx = glog(x, prec);
+  mx = gneg(x);
+  S1 = negr(mpeuler(prec));
+  S2 = gneg(logx);
+  S3 = x;
+  q = x; n = 1;
+  while (gexpo(q) > -E)
+  {
+    n++; q = gmul(q, gdivgs(mx, n));
+    S3 = gadd(S3, gdivgs(q, n));
+  }
+  return gerepileupto(av, gadd(gadd(S1, S2), S3));
 }
 
 GEN
 eint1(GEN x, long prec)
 {
   long l, n, i;
-  pari_sp av = avma;
-  GEN p1, t, S, y;
+  pari_sp av;
+  GEN p1, t, S, y, res;
 
   if (typ(x) != t_REAL) {
     x = gtofp(x, prec);
-    if (typ(x) != t_REAL) pari_err_IMPL("non-real argument in eint1");
+    if (typ(x) != t_REAL) return cxeint1(x, prec);
   }
-  if (signe(x) >= 0) return gerepileuptoleaf(av, incgam2_0(x, mpexp(x)));
+  if (signe(x) >= 0)
+  {
+    av = avma;
+    return gerepileuptoleaf(av, incgamcf_0(x, mpexp(x)));
+  }
   /* rewritten from code contributed by Manfred Radimersky */
+  res = cgetg(3, t_COMPLEX);
+  av = avma;
   l  = lg(x);
   n  = prec2nbits(l);
   y  = negr(x);
   if (cmprs(y, (3*n)/4) < 0) {
     p1 = t = S = y;
     for (i = 2; expo(t) - expo(S) >= -n; i++) {
-      p1 = mulrr(y, divru(p1, i));
-      t = divru(p1, i); S = addrr(S, t);
+      p1 = mulrr(y, divru(p1, i)); /* (-x)^i/i! */
+      t = divru(p1, i);
+      S = addrr(S, t);
     }
-    y  = addrr(S, addrr(mplog(y), mpeuler(l)));
-  } else {
-    p1 = invr(y);
-    t = S = real_1(l);
-    for (i = 1; expo(t) - expo(S) >= -n; i++) {
-      t = mulrr(p1, mulru(t, i)); S = addrr(S, t);
+    y  = addrr(S, addrr(logr_abs(x), mpeuler(l)));
+  } else { /* asymptotic expansion */
+    p1 = t = invr(y);
+    S = addrs(t, 1);
+    for (i = 2; expo(t) - expo(S) >= -n; i++) {
+      t = mulrr(p1, mulru(t, i));
+      S = addrr(S, t);
     }
     y  = mulrr(S, mulrr(p1, mpexp(y)));
   }
-  return gerepileuptoleaf(av, negr(y));
+  gel(res, 1) = gerepileuptoleaf(av, negr(y));
+  y = mppi(prec); setsigne(y, -1);
+  gel(res, 2) = y; return res;
 }
 
 GEN
@@ -830,15 +998,14 @@ mpveceint1(GEN C, GEN eC, long n)
     if (nstop > n) nstop = n;
   }
   /* 1 <= nstop <= n */
-
   if (!eC) eC = mpexp(C);
   if (DEBUGLEVEL>5) err_printf("veceint1: (n, nstop) = (%ld, %ld)\n",n, nstop);
   e1 = rcopy(eC); av1 = avma;
-  affrr(incgam2_0(C, e1), gel(y,1));
+  affrr(incgamcf_0(C, e1), gel(y,1));
   for(i=2; i <= nstop; i++, avma = av1)
   {
     affrr(mulrr(e1, eC), e1); /* e1 = exp(iC) */
-    affrr(incgam2_0(mulur(i,C), e1), gel(y,i));
+    affrr(incgamcf_0(mulur(i,C), e1), gel(y,i));
   }
   if (nstop == n) { avma = av; return y; }
 

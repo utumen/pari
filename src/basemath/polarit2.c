@@ -44,7 +44,7 @@ polsym_gen(GEN P, GEN y0, long n, GEN T, GEN N)
   {
     if (typ(y0) != t_COL) pari_err_TYPE("polsym_gen",y0);
     m = lg(y0)-1;
-    for (i=1; i<=m; i++) y[i] = y0[i]; /* not memory clean */
+    for (i=1; i<=m; i++) gel(y,i) = gel(y0,i); /* not memory clean */
   }
   else
   {
@@ -428,8 +428,8 @@ static GEN
 gauss_normal(GEN x)
 {
   if (typ(x) != t_COMPLEX) return (signe(x) < 0)? absi(x): x;
-  if (signe(x[1]) < 0) x = gneg(x);
-  if (signe(x[2]) < 0) x = mulcxI(x);
+  if (signe(gel(x,1)) < 0) x = gneg(x);
+  if (signe(gel(x,2)) < 0) x = mulcxI(x);
   return x;
 }
 
@@ -589,7 +589,7 @@ factor(GEN x)
         case t_REAL: y=cgetg(3,t_MAT); lx=lg(x)-2; v=varn(x);
           av=avma; p1=cleanroots(x,pa); tetpil=avma;
           for(r1=1; r1<lx; r1++)
-            if (typ(p1[r1]) == t_COMPLEX) break;
+            if (typ(gel(p1,r1)) == t_COMPLEX) break;
           lx=(r1+lx)>>1; p2=cgetg(lx,t_COL);
           for(i=1; i<r1; i++)
             gel(p2,i) = deg1pol_shallow(gen_1, negr(gel(p1,i)), v);
@@ -840,7 +840,7 @@ divide_conquer_assoc(GEN x, void *data, GEN (*mul)(void *,GEN,GEN))
     lx = k; k = 1;
     for (i=1; i<lx-1; i+=2)
       gel(x,k++) = mul(data,gel(x,i),gel(x,i+1));
-    if (i < lx) x[k++] = x[i];
+    if (i < lx) gel(x,k++) = gel(x,i);
     if (low_stack(lim,stack_lim(av,1)))
       gerepilecoeffs(ltop,x+1,k-1);
   }
@@ -922,7 +922,7 @@ gen_factorback(GEN L, GEN e, GEN (*_mul)(void*,GEN,GEN),
   if (lx == 1) return gen_1;
   x = cgetg(lx,t_VEC);
   for (l=1,k=1; k<lx; k++)
-    if (signe(e[k])) gel(x,l++) = _pow(data, gel(p,k), gel(e,k));
+    if (signe(gel(e,k))) gel(x,l++) = _pow(data, gel(p,k), gel(e,k));
   x[0] = evaltyp(t_VEC) | _evallg(l);
   return gerepileupto(av, divide_conquer_assoc(x, data, _mul));
 }
@@ -1207,9 +1207,9 @@ ggcd(GEN x, GEN y)
           if (typ(p1)==t_INT) { avma=av; return gcopy(y); }
           tetpil=avma; return gerepile(av,tetpil, gdiv(y,gel(p1,2)));
         }
-        if (typ(p1[2])==t_INT && typ(p1[3])==t_INT) {avma=av; return gcopy(y);}
+        if (typ(gel(p1,2))==t_INT && typ(gel(p1,3))==t_INT) {avma=av; return gcopy(y);}
         p1 = ginv(p1); avma=av;
-        if (typ(p1[2])==t_INT && typ(p1[3])==t_INT) return gcopy(x);
+        if (typ(gel(p1,2))==t_INT && typ(gel(p1,3))==t_INT) return gcopy(x);
         return triv_cont_gcd(y,x);
 
       default: return gen_1; /* t_REAL */
@@ -1556,7 +1556,7 @@ content(GEN x)
       long hx, j;
       lx = lg(x);
       if (lx == 1) return gen_1;
-      hx = lg(x[1]);
+      hx = lgcols(x);
       if (hx == 1) return gen_1;
       if (lx == 2) { x = gel(x,1); lx = lg(x); break; }
       if (hx == 2) { x = row_i(x, 1, 1, lx-1); break; }
@@ -1577,7 +1577,7 @@ content(GEN x)
       return NULL; /* not reached */
   }
   for (i=lontyp[tx]; i<lx; i++)
-    if (typ(x[i]) != t_INT) break;
+    if (typ(gel(x,i)) != t_INT) break;
   lx--; c = gel(x,lx);
   t = typ(c); if (is_matvec_t(t)) c = content(c);
   if (i > lx)
@@ -2201,7 +2201,7 @@ RgXQ_ratlift(GEN x, GEN T, long amax, long bmax, GEN *P, GEN *Q)
   if (typ(x)!=t_POL) pari_err_TYPE("RgXQ_ratlift",x);
   if (typ(T)!=t_POL) pari_err_TYPE("RgXQ_ratlift",T);
   if ( varncmp(varn(x),varn(T)) ) pari_err_VAR("RgXQ_ratlift",x,T);
-  if (bmax < 0) pari_err(e_MISC, "ratlift: bmax must be >= 0");
+  if (bmax < 0) pari_err_DOMAIN("ratlift", "bmax", "<", gen_0, stoi(bmax));
   if (!signe(T)) {
     if (degpol(x) <= amax) {
       *P = gcopy(x);
@@ -2211,7 +2211,8 @@ RgXQ_ratlift(GEN x, GEN T, long amax, long bmax, GEN *P, GEN *Q)
     return 0;
   }
   if (amax+bmax >= degpol(T))
-    pari_err(e_MISC, "ratlift: must have amax+bmax < deg(T)");
+    pari_err_DOMAIN("ratlift", "amax+bmax", ">=", stoi(degpol(T)),
+                    mkvec3(stoi(amax), stoi(bmax), T));
   vx = varn(T);
   u = x = primitive_part(x, &cu);
   v = T = primitive_part(T, &cv);
@@ -2562,8 +2563,7 @@ RgXQ_charpoly(GEN x, GEN T, long v)
   vx = varn(x);
   vp = varn(T);
   if (varncmp(vx, vp) > 0) return caract_const(av, x, v, d);
-  if (varncmp(vx, vp) < 0)
-    pari_err(e_MISC,"incorrect variable priorities in RgXQ_charpoly");
+  if (varncmp(vx, vp) < 0) pari_err_VAR("RgXQ_charpoly [var priorities]",x,T);
   dx = degpol(x);
   if (dx <= 0)
     return dx? monomial(gen_1, d, v): caract_const(av, gel(x,2), v, d);

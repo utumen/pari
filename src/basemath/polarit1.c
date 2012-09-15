@@ -191,6 +191,7 @@ Flx_Xn1(long sv, long n, ulong p)
 {
   GEN t = cgetg(n+3, t_VECSMALL);
   long i;
+  (void) p;
   t[1] = sv;
   t[2] = 1;
   for (i = 3; i <= n+1; i++) t[i] = 0;
@@ -756,11 +757,14 @@ static GEN
 FlxqX_split_part(GEN f, GEN T, ulong p)
 {
   long n = degpol(f);
+  GEN xp,Xp,Xq;
   GEN z, X = pol_x(varn(f));
   if (n <= 1) return f;
   f = FlxqX_red(f, T, p);
-  z = FlxqXQ_pow(X, powuu(p, degpol(T)), f, T, p);
-  z = FlxX_sub(z, X , p);
+  xp = Flxq_powu(polx_Flx(T[1]), p, T, p);
+  Xp = FlxqXQ_pow(pol_x(0), utoi(p), f, T, p);
+  Xq = gel(FlxqXQV_autpow(mkvec2(xp,Xp), degpol(T), f, T, p),2);
+  z = FlxX_sub(Xq, X , p);
   return FlxqX_gcd(z, f, T, p);
 }
 
@@ -778,7 +782,14 @@ long
 FpXQX_nbroots(GEN f, GEN T, GEN p)
 {
   pari_sp av = avma;
-  GEN z = FpXQX_split_part(f, T, p);
+  GEN z;
+  if(lgefint(p)==3)
+  {
+    ulong pp=p[2];
+    z = FlxqX_split_part(ZXX_to_FlxX(f,pp,varn(T)),ZX_to_Flx(T,pp),pp);
+  }
+  else
+    z = FpXQX_split_part(f, T, p);
   avma = av; return degpol(z);
 }
 
@@ -806,7 +817,7 @@ FpX_is_totally_split(GEN f, GEN p)
   f = FpX_red(f, p);
   z = FpXQ_pow(pol_x(varn(f)), p, f, p);
   avma = av;
-  return degpol(z) == 1 && gequal1(gel(z,3)) && !signe(z[2]); /* x^p = x ? */
+  return degpol(z) == 1 && gequal1(gel(z,3)) && !signe(gel(z,2)); /* x^p = x ? */
 }
 
 /* Flv_Flx( Flm_Flc_mul(x, Flx_Flv(y), p) ) */
@@ -817,7 +828,7 @@ Flm_Flx_mul(GEN x, GEN y, ulong p)
   GEN z;
   long vs=y[1];
   if (ly==1) return zero_Flx(vs);
-  l = lg(x[1]);
+  l = lgcols(x);
   y++;
   z = const_vecsmall(l,0) + 1;
   if (SMALL_ULONG(p))
@@ -1823,7 +1834,7 @@ F2x_split_Berlekamp(GEN *t)
   }
 
   vker = F2x_Berlekamp_ker(u);
-  lb = lg(gel(vker,1));
+  lb = lgcols(vker);
   d = lg(vker)-1;
   ir = 0;
   /* t[i] irreducible for i < ir, still to be treated for i < L */
@@ -2060,7 +2071,7 @@ FqX_split_Berlekamp(GEN *t, GEN q, GEN T, GEN p)
   {
     GEN polt;
     gel(pol,2) = random_FpX(dT,vT,p);
-    setlg(pol, signe(pol[2])? 3: 2);
+    setlg(pol, signe(gel(pol,2))? 3: 2);
     pol[1] = u[1];
     for (i=2; i<=d; i++)
       pol = gadd(pol, gmul(gel(vker,i), random_FpX(dT,vT,p)));
@@ -2610,7 +2621,7 @@ scalar_getprec(GEN x, long *pprec, GEN *pp)
 {
   if (typ(x)==t_PADIC)
   {
-    long e = valp(x); if (signe(x[4])) e += precp(x);
+    long e = valp(x); if (signe(gel(x,4))) e += precp(x);
     if (e < *pprec) *pprec = e;
     check_padic_p(x, *pp);
     *pp = gel(x,2);
@@ -2786,7 +2797,7 @@ factorpadic2(GEN f, GEN p, long prec)
   for (i=1; i<l; i++)
   {
     gel(fa,i) = padicff(gel(fa,i),p,prec);
-    n += lg(fa[i])-1;
+    n += lg(gel(fa,i))-1;
   }
 
   y = fact_from_DDF(fa,ex,n);
@@ -2828,7 +2839,7 @@ ZX_monic_factorpadic(GEN f, GEN p, long prec)
       p2 = utoipos(ex[i]);
       for (k=1; k<lg(p1); k++,j++)
       {
-        P[j] = p1[k];
+        gel(P,j) = gel(p1,k);
         gel(E,j) = p2;
       }
       continue;
@@ -2842,7 +2853,7 @@ ZX_monic_factorpadic(GEN f, GEN p, long prec)
       p2 = gel(p2,2);
       for (k=1; k<lg(p1); k++,j++)
       {
-        P[j] = p1[k];
+        gel(P,j) = gel(p1,k);
         gel(E,j) = muliu(gel(p2,k),ex[i]);
       }
     }
@@ -3298,7 +3309,12 @@ FqX_roots_i(GEN f, GEN T, GEN p)
   GEN R;
   f = FqX_normalize(f, T, p);
   if (!signe(f)) pari_err_ROOTS0("FqX_roots");
-  if (isabsolutepol(f)) return FpX_rootsff_i(simplify_shallow(f), T, p);
+  if (isabsolutepol(f))
+  {
+    f = simplify_shallow(f);
+    if (typ(f) == t_INT) return cgetg(1, t_COL);
+    return FpX_rootsff_i(f, T, p);
+  }
   if (degpol(f)==2)
     return gen_sort(FqX_quad_roots(f,T,p), (void*) &cmp_RgX, &cmp_nodata);
   switch( FqX_split_deg1(&R, f, powiu(p, degpol(T)), T, p) )
@@ -3356,7 +3372,7 @@ static GEN
 FpX_factorff_i(GEN P, GEN T, GEN p)
 {
   GEN V, E, F = FpX_factor(P,p);
-  long i, lfact = 1, nmax = lgpol(P), n = lg(gel(F,1));
+  long i, lfact = 1, nmax = lgpol(P), n = lgcols(F);
 
   V = cgetg(nmax,t_VEC);
   E = cgetg(nmax,t_VECSMALL);

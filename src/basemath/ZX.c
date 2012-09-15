@@ -80,7 +80,7 @@ ZX_max_lg(GEN x)
 {
   long i, prec = 0, lx = lg(x);
 
-  for (i=2; i<lx; i++) { long l = lgefint(x[i]); if (l > prec) prec = l; }
+  for (i=2; i<lx; i++) { long l = lgefint(gel(x,i)); if (l > prec) prec = l; }
   return prec;
 }
 
@@ -263,6 +263,16 @@ ZX_shifti(GEN y, long n)
   long i, l;
   l = lg(y); z = cgetg(l,t_POL); z[1] = y[1];
   for(i=2; i<l; i++) gel(z,i) = shifti(gel(y,i),n);
+  return ZX_renormalize(z,l);
+}
+
+GEN
+ZX_remi2n(GEN y, long n)
+{
+  GEN z;
+  long i, l;
+  l = lg(y); z = cgetg(l,t_POL); z[1] = y[1];
+  for(i=2; i<l; i++) gel(z,i) = remi2n(gel(y,i),n);
   return ZX_renormalize(z,l);
 }
 

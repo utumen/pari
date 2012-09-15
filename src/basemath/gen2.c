@@ -143,7 +143,7 @@ cgetp(GEN x)
   y[1] = evalprecp(precp(x)) | _evalvalp(0);
   gel(y,2) = icopy(gel(x,2));
   gel(y,3) = icopy(gel(x,3));
-  gel(y,4) = cgeti(lgefint(x[3])); return y;
+  gel(y,4) = cgeti(lgefint(gel(x,3))); return y;
 }
 
 /*******************************************************************/
@@ -178,7 +178,7 @@ matsize(GEN x)
   {
     case t_VEC: return mkvec2s(1, L);
     case t_COL: return mkvec2s(L, 1);
-    case t_MAT: return mkvec2s(L? lg(x[1])-1: 0, L);
+    case t_MAT: return mkvec2s(L? nbrows(x): 0, L);
   }
   pari_err_TYPE("matsize",x);
   return NULL; /* not reached */
@@ -340,18 +340,18 @@ gequal0(GEN x)
       if (gequal0(gel(x,1)))
       {
         if (gequal0(gel(x,2))) return 1;
-        if (typ(x[1])!=t_REAL || typ(x[2])!=t_REAL) return 0;
+        if (typ(gel(x,1))!=t_REAL || typ(gel(x,2))!=t_REAL) return 0;
         return (expo(gel(x,1))>expo(gel(x,2)));
       }
       if (gequal0(gel(x,2)))
       {
-        if (typ(x[1])!=t_REAL || typ(x[2])!=t_REAL) return 0;
+        if (typ(gel(x,1))!=t_REAL || typ(gel(x,2))!=t_REAL) return 0;
         return (expo(gel(x,2))>expo(gel(x,1)));
       }
       return 0;
 
     case t_PADIC:
-      return !signe(x[4]);
+      return !signe(gel(x,4));
 
     case t_QUAD:
       return gequal0(gel(x,2)) && gequal0(gel(x,3));
@@ -407,7 +407,7 @@ mat_test(GEN x, int(*test)(GEN))
 {
   long i, j, l = lg(x);
   if (l == 1) return 1;
-  if (l != lg(gel(x,1))) return 0;
+  if (l != lgcols(x)) return 0;
   for (i = 1; i < l; i++)
     for (j = 1; j < l; j++)
       if (i == j) {
@@ -1957,7 +1957,7 @@ vecmax0(GEN x, GEN *pi)
       return gcopy(gel(x, i));
     case t_MAT: {
       long lx2, lx = lg(x);
-      if (lx==1 || (lx2 = lg(x[1])) == 1)
+      if (lx==1 || (lx2 = lgcols(x)) == 1)
       {
         pari_err(e_MISC, "empty vector in vecmax");
         return NULL;/*not reached*/
@@ -1993,7 +1993,7 @@ vecmin0(GEN x, GEN *pi)
       return gcopy(gel(x, i));
     case t_MAT: {
       long lx2, lx = lg(x);
-      if (lx==1 || (lx2 = lg(x[1])) == 1)
+      if (lx==1 || (lx2 = lgcols(x)) == 1)
       {
         pari_err(e_MISC, "empty vector in vecmin");
         return NULL;/*not reached*/
@@ -2032,7 +2032,7 @@ vecmin(GEN x) { return vecmin0(x, NULL); }
 static void
 padicaff0(GEN x)
 {
-  if (signe(x[4]))
+  if (signe(gel(x,4)))
   {
     setvalp(x, valp(x)|precp(x));
     affsi(0,gel(x,4));
@@ -2194,7 +2194,7 @@ gaffect(GEN x, GEN y)
           avma = av; break;
         case t_COMPLEX: gaffect(x,gel(y,1)); gaffsg(0,gel(y,2)); break;
         case t_PADIC:
-          if (!signe(x[1])) { padicaff0(y); break; }
+          if (!signe(gel(x,1))) { padicaff0(y); break; }
           num = gel(x,1);
           den = gel(x,2);
           av = avma; vx = Z_pvalrem(num, gel(y,2), &num);
@@ -2302,7 +2302,7 @@ GEN
 cvstop2(long s, GEN y)
 {
   GEN z, p = gel(y,2);
-  long v, d = signe(y[4])? precp(y): 0;
+  long v, d = signe(gel(y,4))? precp(y): 0;
   if (!s) return zeropadic(p, d);
   v = z_pvalrem(s, p, &s);
   if (d <= 0) return zeropadic(p, v);
@@ -2318,7 +2318,7 @@ GEN
 cvtop2(GEN x, GEN y)
 {
   GEN z, p = gel(y,2);
-  long v, d = signe(y[4])? precp(y): 0;
+  long v, d = signe(gel(y,4))? precp(y): 0;
   switch(typ(x))
   {
     case t_INT:
@@ -2553,7 +2553,7 @@ gsigne(GEN x)
   switch(typ(x))
   {
     case t_INT: case t_REAL: return signe(x);
-    case t_FRAC: return signe(x[1]);
+    case t_FRAC: return signe(gel(x,1));
   }
   pari_err_TYPE("gsigne",x);
   return 0; /* not reached */
@@ -2648,7 +2648,7 @@ listinsert(GEN L, GEN x, long index)
   if (index <= 0 || index > l) pari_err(e_MISC,"bad index in listinsert");
   ensure_nb(L, l);
   z = list_data(L);
-  for (i=l; i > index; i--) z[i] = z[i-1];
+  for (i=l; i > index; i--) gel(z,i) = gel(z,i-1);
   z[0] = evaltyp(t_VEC) | evallg(l+1);
   return gel(z,index) = gclone(x);
 }

@@ -304,7 +304,7 @@ nextK:
         if (j <= K && i == ind[j]) j++;
         else
         {
-          famod[k] = famod[i];
+          gel(famod,k) = gel(famod,i);
           trace1[k] = trace1[i];
           trace2[k] = trace2[i];
           deg[k] = deg[i]; k++;
@@ -471,7 +471,7 @@ GEN
 special_pivot(GEN x)
 {
   GEN t, perm, H = ZM_hnfperm(x,NULL,&perm);
-  long i,j, l = lg(H), h = lg(H[1]);
+  long i,j, l = lg(H), h = lgcols(H);
   for (i=1; i<h; i++)
   {
     int fl = 0;
@@ -494,7 +494,7 @@ chk_factors_get(GEN lt, GEN famod, GEN c, GEN T, GEN N)
   long i = 1, j, l = lg(famod);
   GEN V = cgetg(l, t_VEC);
   for (j = 1; j < l; j++)
-    if (signe(c[j])) V[i++] = famod[j];
+    if (signe(gel(c,j))) gel(V,i++) = gel(famod,j);
   if (lt && i > 1) gel(V,1) = RgX_Rg_mul(gel(V,1), lt);
   setlg(V, i);
   return T? FpXQXV_prod(V, T, N): FpXV_prod(V,N);
@@ -636,7 +636,7 @@ LLL_cmbf(GEN P, GEN famod, GEN p, GEN pa, GEN bound, long a, long rec)
       GEN p2 = polsym_gen(gel(famod,i), gel(TT,i), tnew, NULL, pa);
       gel(TT,i) = p2;
       p2 += 1+tmax; /* ignore traces number 0...tmax */
-      for (j=1; j<=N0; j++) p1[j] = p2[j];
+      for (j=1; j<=N0; j++) gel(p1,j) = gel(p2,j);
       if (lP)
       { /* make Newton sums integral */
         GEN lPpow = powiu(lP, tmax);
@@ -1016,7 +1016,7 @@ ZX_factor_i(GEN x)
   for (i=1; i<l; i++)
   {
     gel(fa,i) = ZX_DDF(gel(fa,i));
-    n += lg(fa[i])-1;
+    n += lg(gel(fa,i))-1;
   }
   y = fact_from_DDF(fa,ex,n);
   return sort_factor_pol(y, cmpii);

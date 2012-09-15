@@ -54,7 +54,7 @@ static void
 gen_gerepile_gauss_ker(GEN x, long k, long t, pari_sp av, void *E, GEN (*copy)(void*, GEN))
 {
   pari_sp tetpil = avma;
-  long u,i, n = lg(x)-1, m = n? lg(x[1])-1: 0;
+  long u,i, n = lg(x)-1, m = n? nbrows(x): 0;
 
   if (DEBUGMEM > 1) pari_warn(warnmem,"gauss_pivot_ker. k=%ld, n=%ld",k,n);
   for (u=t+1; u<=m; u++) gcoeff(x,u,k) = copy(E,gcoeff(x,u,k));
@@ -86,7 +86,7 @@ static void
 gerepile_gauss(GEN x,long k,long t,pari_sp av, long j, GEN c)
 {
   pari_sp tetpil = avma, A;
-  long u,i, n = lg(x)-1, m = n? lg(x[1])-1: 0;
+  long u,i, n = lg(x)-1, m = n? nbrows(x): 0;
   size_t dec;
 
   if (DEBUGMEM > 1) pari_warn(warnmem,"gauss_pivot. k=%ld, n=%ld",k,n);
@@ -127,7 +127,7 @@ gen_ker(GEN x, long deplin, void *E, const struct bb_field *ff)
   long i, j, k, r, t, n, m;
 
   n=lg(x)-1; if (!n) return cgetg(1,t_MAT);
-  m=lg(x[1])-1; r=0;
+  m=nbrows(x); r=0;
   x = RgM_shallowcopy(x);
   c = const_vecsmall(m, 0);
   d=new_chunk(n+1);
@@ -204,7 +204,7 @@ gen_Gauss_pivot(GEN x, long *rr, void *E, const struct bb_field *ff)
 
   if (!n) { *rr = 0; return NULL; }
 
-  m=lg(x[1])-1; r=0;
+  m=nbrows(x); r=0;
   d = cgetg(n+1, t_VECSMALL);
   x = RgM_shallowcopy(x);
   c = const_vecsmall(m, 0);
@@ -322,7 +322,7 @@ gen_Gauss(GEN a, GEN b, void *E, const struct bb_field *ff)
 
   lim = stack_lim(av,1);
   a = RgM_shallowcopy(a);
-  aco = lg(a)-1; bco = lg(b)-1; li = lg(gel(a,1))-1;
+  aco = lg(a)-1; bco = lg(b)-1; li = nbrows(a);
   for (i=1; i<=aco; i++)
   {
     GEN invpiv;
@@ -500,7 +500,7 @@ Flm_ker_sp(GEN x, ulong p, long deplin)
   const int OK_ulong = SMALL_ULONG(p);
 
   n = lg(x)-1;
-  m=lg(x[1])-1; r=0;
+  m=nbrows(x); r=0;
 
   c = const_vecsmall(m, 0);
   d = new_chunk(n+1);
@@ -780,7 +780,7 @@ Flm_gauss_pivot(GEN x, ulong p, long *rr)
 
   n=lg(x)-1; if (!n) { *rr=0; return NULL; }
 
-  m=lg(x[1])-1; r=0;
+  m=nbrows(x); r=0;
   d=cgetg(n+1,t_VECSMALL);
   c = const_vecsmall(m, 0);
   for (k=1; k<=n; k++)
@@ -944,7 +944,7 @@ sFlm_invimage(GEN mat, GEN y, ulong p)
   ulong t;
 
   if (l==1) return NULL;
-  if (lg(y) != lg(mat[1])) pari_err_DIM("Flm_invimage");
+  if (lg(y) != lgcols(mat)) pari_err_DIM("Flm_invimage");
 
   for (i=1; i<l; i++) gel(M,i) = gel(mat,i);
   gel(M,l) = y; M = Flm_ker(M,p);
@@ -993,7 +993,7 @@ sFpM_invimage(GEN mat, GEN y, GEN p)
   GEN M = cgetg(l+1,t_MAT), col, t;
 
   if (l==1) return NULL;
-  if (lg(y) != lg(mat[1])) pari_err_DIM("FpM_invimage");
+  if (lg(y) != lgcols(mat)) pari_err_DIM("FpM_invimage");
 
   for (i=1; i<l; i++) gel(M,i) = gel(mat,i);
   gel(M,l) = y; M = FpM_ker(M,p);
@@ -1212,7 +1212,7 @@ get_pivot_fun(GEN x, GEN *data)
 
   *data = NULL;
   if (lx == 1) return &gauss_get_pivot_NZ;
-  hx = lg(x[1]);
+  hx = lgcols(x);
   for (j=1; j<lx; j++)
   {
     GEN xj = gel(x,j);
@@ -1319,7 +1319,7 @@ init_gauss(GEN a, GEN *b, long *aco, long *li, int *iscol)
     if (*b && lg(*b) != 1) pari_err_DIM("gauss");
     *li = 0; return 0;
   }
-  *li = lg(a[1])-1;
+  *li = nbrows(a);
   if (*li < *aco) pari_err_DIM("gauss");
   if (*b)
   {
@@ -1335,7 +1335,7 @@ init_gauss(GEN a, GEN *b, long *aco, long *li, int *iscol)
         break;
       default: pari_err_TYPE("gauss",*b);
     }
-    if (lg((*b)[1])-1 != *li) pari_err_DIM("gauss");
+    if (nbrows(*b) != *li) pari_err_DIM("gauss");
   }
   else
     *b = matid(*li);
@@ -1397,20 +1397,20 @@ RgM_solve(GEN a, GEN b)
   if (is_modular_solve(a,b,&u)) return gerepileupto(av, u);
   avma = av;
 
-  if (lg (a) == 3 && lg (a [1]) == 3) {
+  if (lg(a)-1 == 2 && nbrows(a) == 2) {
     /* 2x2 matrix, start by inverting a */
-    GEN detinv = ginv (det (a));
-    GEN ainv = cgetg (3, t_MAT);
+    GEN detinv = ginv(det (a));
+    GEN ainv = cgetg(3, t_MAT);
     for (j = 1; j <= 2; j++)
       gel (ainv, j) = cgetg (3, t_COL);
-    gcoeff (ainv, 1, 1) = gcoeff (a, 2, 2);
-    gcoeff (ainv, 2, 2) = gcoeff (a, 1, 1);
-    gcoeff (ainv, 1, 2) = gneg (gcoeff (a, 1, 2));
-    gcoeff (ainv, 2, 1) = gneg (gcoeff (a, 2, 1));
-    ainv = gmul (ainv, detinv);
+    gcoeff(ainv, 1, 1) = gcoeff(a, 2, 2);
+    gcoeff(ainv, 2, 2) = gcoeff(a, 1, 1);
+    gcoeff(ainv, 1, 2) = gneg(gcoeff (a, 1, 2));
+    gcoeff(ainv, 2, 1) = gneg(gcoeff (a, 2, 1));
+    ainv = gmul(ainv, detinv);
     if (b != NULL)
-      ainv = gmul (ainv, b);
-    return gerepileupto (av, ainv);
+      ainv = gmul(ainv, b);
+    return gerepileupto(av, ainv);
   }
 
   if (!init_gauss(a, &b, &aco, &li, &iscol)) return cgetg(1, iscol?t_COL:t_MAT);
@@ -1515,7 +1515,7 @@ split_realimag(GEN x, long r1, long r2)
 GEN
 RgM_solve_realimag(GEN M, GEN y)
 {
-  long l = lg(M), r2 = l - lg(M[1]), r1 = l-1 - 2*r2;
+  long l = lg(M), r2 = l - lgcols(M), r1 = l-1 - 2*r2;
   return RgM_solve(split_realimag(M, r1,r2),
                    split_realimag(y, r1,r2));
 }
@@ -1622,7 +1622,7 @@ Flm_gauss_sp(GEN a, GEN b, ulong *detp, ulong p)
   GEN u;
 
   if (!aco) { if (detp) *detp = 1; return cgetg(1,t_MAT); }
-  li = lg(a[1])-1;
+  li = nbrows(a);
   bco = lg(b)-1;
   for (i=1; i<=aco; i++)
   {
@@ -1949,7 +1949,7 @@ ZM_detmult(GEN A)
   long rg, i, j, k, m, n = lg(A) - 1;
 
   if (!n) return gen_1;
-  m = lg(A[1]) - 1;
+  m = nbrows(A);
   if (n < m) return gen_0;
   c = const_vecsmall(m, 0);
   av1 = avma;
@@ -2055,7 +2055,7 @@ keri(GEN x)
   long i, j, k, r, t, n, m;
 
   n = lg(x)-1; if (!n) return cgetg(1,t_MAT);
-  av0 = avma; m = lg(x[1])-1;
+  av0 = avma; m = nbrows(x);
   pp = cgetg(n+1,t_COL);
   x = RgM_shallowcopy(x);
   c = const_vecsmall(m, 0);
@@ -2134,7 +2134,7 @@ deplin(GEN x0)
     x = gtomat(x0);
   }
   nc = lg(x)-1; if (!nc) { avma=av; return cgetg(1,t_COL); }
-  nl = lg(x[1])-1;
+  nl = nbrows(x);
   d = const_vec(nl, gen_1); /* pivot list */
   c = const_vecsmall(nl, 0);
   l = cgetg(nc+1, t_VECSMALL); /* not initialized */
@@ -2152,7 +2152,7 @@ deplin(GEN x0)
     i = gauss_get_pivot_NZ(x, NULL, k, c);
     if (i > nl) break;
 
-    d[k] = ck[i];
+    gel(d,k) = gel(ck,i);
     c[i] = k; l[k] = i; /* pivot d[k] in x[i,k] */
   }
   if (k > nc) { avma = av; return zerocol(nc); }
@@ -2187,7 +2187,7 @@ gauss_pivot_ker(GEN x0, GEN *dd, long *rr)
   pivot_fun pivot;
 
   n=lg(x0)-1; if (!n) { *dd=NULL; *rr=0; return cgetg(1,t_MAT); }
-  m=lg(x0[1])-1; r=0;
+  m=nbrows(x0); r=0;
   pivot = get_pivot_fun(x0, &data);
   x = RgM_shallowcopy(x0);
   c = const_vecsmall(m, 0);
@@ -2242,7 +2242,7 @@ RgM_pivots(GEN x0, GEN data, long *rr, pivot_fun pivot)
 
   d = cgetg(n+1, t_VECSMALL);
   x = RgM_shallowcopy(x0);
-  m = lg(x[1])-1; r = 0;
+  m = nbrows(x); r = 0;
   c = const_vecsmall(m, 0);
   av = avma; lim = stack_lim(av,1);
   for (k=1; k<=n; k++)
@@ -2294,7 +2294,7 @@ ZM_pivots(GEN M0, long *rr)
   zc = ZM_count_0_cols(M0);
   if (n == zc) { *rr = zc; return zero_zv(n); }
 
-  m = lg(M0[1])-1;
+  m = nbrows(M0);
   rmin = (m < n-zc) ? n-m : zc;
   bp = init_modular(&mod_p);
   imax = (n < (1<<4))? 1: (n>>3); /* heuristic */
@@ -2461,10 +2461,10 @@ sinverseimage(GEN mat, GEN y)
   GEN col,p1 = cgetg(nbcol+1,t_MAT);
 
   if (nbcol==1) return NULL;
-  if (lg(y) != lg(mat[1])) pari_err_DIM("inverseimage");
+  if (lg(y) != lgcols(mat)) pari_err_DIM("inverseimage");
 
   gel(p1,nbcol) = y;
-  for (i=1; i<nbcol; i++) p1[i]=mat[i];
+  for (i=1; i<nbcol; i++) gel(p1,i) = gel(mat,i);
   p1 = ker(p1); i=lg(p1)-1;
   if (!i) return NULL;
 
@@ -2510,7 +2510,7 @@ get_suppl(GEN x, GEN d, long r)
   long j, k, n, rx = lg(x)-1;
 
   if (!rx) pari_err(e_MISC,"empty matrix in suppl");
-  n = lg(x[1])-1;
+  n = nbrows(x);
   if (rx == n && r == 0) return gcopy(x);
   y = cgetg(n+1, t_MAT);
   av = avma; c = const_vecsmall(n,0);
@@ -2533,7 +2533,7 @@ init_suppl(GEN x)
 {
   if (lg(x) == 1) pari_err(e_MISC,"empty matrix in suppl");
   /* HACK: avoid overwriting d from gauss_pivot() after avma=av */
-  (void)new_chunk(lg(x[1]) * 2);
+  (void)new_chunk(lgcols(x) * 2);
 }
 
 /* x is an n x k matrix, rank(x) = k <= n. Return an invertible n x n matrix
@@ -2880,7 +2880,7 @@ eigen(GEN x, long prec)
   pari_sp av = avma;
 
   if (typ(x)!=t_MAT) pari_err_TYPE("eigen",x);
-  if (n != 1 && n != lg(x[1])) pari_err_DIM("eigen");
+  if (n != 1 && n != lgcols(x)) pari_err_DIM("eigen");
   if (n<=2) return gcopy(x);
 
   ex = 16 - prec2nbits(prec);
@@ -2928,21 +2928,54 @@ det0(GEN a,long flag)
   return NULL; /* not reached */
 }
 
+/* M a 2x2 matrix, returns det(M) */
 static GEN
-det2x2 (GEN A)
-  /* A a 2x2 matrix
-     returns the determinant of A computed by the simple formula
-  */
+RgM_det2(GEN M)
 {
   pari_sp av = avma;
-  GEN a = gcoeff (A, 1, 1),
-      b = gcoeff (A, 1, 2),
-      c = gcoeff (A, 2, 1),
-      d = gcoeff (A, 2, 2);
-
-  return gerepileupto (av, gsub (gmul (a, d), gmul (b, c)));
+  GEN a = gcoeff(M,1,1), b = gcoeff(M,1,2);
+  GEN c = gcoeff(M,2,1), d = gcoeff(M,2,2);
+  return gerepileupto(av, gsub(gmul(a,d), gmul(b,c)));
 }
-
+/* M a 2x2 ZM, returns det(M) */
+static GEN
+ZM_det2(GEN M)
+{
+  pari_sp av = avma;
+  GEN a = gcoeff(M,1,1), b = gcoeff(M,1,2);
+  GEN c = gcoeff(M,2,1), d = gcoeff(M,2,2);
+  return gerepileuptoint(av, subii(mulii(a,d), mulii(b, c)));
+}
+/* M a 3x3 ZM, return det(M) */
+static GEN
+ZM_det3(GEN M)
+{
+  pari_sp av = avma;
+  GEN a = gcoeff(M,1,1), b = gcoeff(M,1,2), c = gcoeff(M,1,3);
+  GEN d = gcoeff(M,2,1), e = gcoeff(M,2,2), f = gcoeff(M,2,3);
+  GEN g = gcoeff(M,3,1), h = gcoeff(M,3,2), i = gcoeff(M,3,3);
+  GEN p1,p2,p3,p4,p5,p6, D;
+  if (!signe(i)) p1 = p5 = gen_0;
+  else
+  {
+    p1 = mulii(mulii(a,e), i);
+    p5 = mulii(mulii(b,d), i);
+  }
+  if (!signe(g)) p2 = p6 = gen_0;
+  else
+  {
+    p2 = mulii(mulii(b,f), g);
+    p6 = mulii(mulii(c,e), g);
+  }
+  if (!signe(h)) p3 = p4 = gen_0;
+  else
+  {
+    p3 = mulii(mulii(c,d), h);
+    p4 = mulii(mulii(a,f), h);
+  }
+  D = subii(addii(p1,addii(p2,p3)), addii(p4,addii(p5,p6)));
+  return gerepileuptoint(av, D);
+}
 
 static GEN
 det_simple_gauss(GEN a, GEN data, pivot_fun pivot)
@@ -2992,12 +3025,12 @@ det2(GEN a)
 {
   GEN data;
   pivot_fun pivot;
-  long nbco = lg(a)-1;
+  long n = lg(a)-1;
   if (typ(a)!=t_MAT) pari_err_TYPE("det2",a);
-  if (!nbco) return gen_1;
-  if (nbco != lg(a[1])-1) pari_err_DIM("det2");
-  if (nbco == 2)
-    return det2x2 (a);
+  if (!n) return gen_1;
+  if (n != nbrows(a)) pari_err_DIM("det2");
+  if (n == 1) return gcopy(gcoeff(a,1,1));
+  if (n == 2) return RgM_det2(a);
   pivot = get_pivot_fun(a, &data);
   return det_simple_gauss(a, data, pivot);
 }
@@ -3135,7 +3168,7 @@ det_develop(GEN M, long max, double bound)
   {
     case 0: return gen_1;
     case 1: return gcopy(gcoeff(M,1,1));
-    case 2: return det2x2 (M);
+    case 2: return RgM_det2(M);
   }
   if (max > ((n+2)>>1)) max = (n+2)>>1;
   for (j = 1; j <= n; j++)
@@ -3166,9 +3199,10 @@ det_develop(GEN M, long max, double bound)
   }
   if (best_row)
   {
+    double d = lbest-1;
     GEN s = NULL;
     long k;
-    bound /= (lbest-1);
+    bound /= d*d*d;
     for (k = 1; k < lbest; k++)
     {
       GEN c = coeff_det(M, best_row, best[k], max, bound);
@@ -3178,9 +3212,10 @@ det_develop(GEN M, long max, double bound)
   }
   if (best_col)
   {
+    double d = lbest-1;
     GEN s = NULL;
     long k;
-    bound /= (lbest-1);
+    bound /= d*d*d;
     for (k = 1; k < lbest; k++)
     {
       GEN c = coeff_det(M, best[k], best_col, max, bound);
@@ -3215,46 +3250,50 @@ RgM_Hadamard(GEN a)
   return gerepileuptoint(av, ceil_safe(B));
 }
 
-/* assume dim(a) = n > 1 */
+/* assume dim(a) = n > 0 */
 static GEN
-ZM_det_i(GEN a, long n)
+ZM_det_i(GEN M, long n)
 {
+  const long DIXON_THRESHOLD = 40;
   pari_sp av = avma, av2;
   long i;
   ulong p, compp, Dp = 1;
   byteptr d;
   GEN D, h, q, v, comp;
-  if (n == 2) {
-    D = subii(mulii(gcoeff(a,1,1), gcoeff(a,2,2)),
-              mulii(gcoeff(a,2,1), gcoeff(a,1,2)));
-    return gerepileuptoint(av, D);
-  }
-  h = RgM_Hadamard(a);
+  if (n == 1) return icopy(gcoeff(M,1,1));
+  if (n == 2) return ZM_det2(M);
+  if (n == 3) return ZM_det3(M);
+  h = RgM_Hadamard(M);
   if (!signe(h)) { avma = av; return gen_0; }
   h = sqrti(h);
   for (q = gen_1, d = init_modular(&p); cmpii(q, h) <= 0; )
   {
     av2 = avma;
-    Dp = Flm_det(ZM_to_Flm(a, p), p);
+    Dp = Flm_det(ZM_to_Flm(M, p), p);
     avma = av2;
     if (Dp) break;
     q = muliu(q, p);
     NEXT_PRIME_VIADIFF_CHECK(p,d);
   }
   if (!Dp) { avma = av; return gen_0; }
-  av2 = avma;
-  v = cgetg(n+1, t_COL);
-  gel(v, 1) = gen_1; /* ensure content(v) = 1 */
-  for (i = 2; i <= n; i++) gel(v, i) = stoi(random_Fl(15) - 7);
-  D = Q_denom(ZM_gauss(a, v));
-  if (expi(D) < expi(h) >> 1)
-  { /* First try unlucky, try once more */
+  if (n <= DIXON_THRESHOLD)
+    D = q;
+  else
+  {
+    av2 = avma;
+    v = cgetg(n+1, t_COL);
+    gel(v, 1) = gen_1; /* ensure content(v) = 1 */
     for (i = 2; i <= n; i++) gel(v, i) = stoi(random_Fl(15) - 7);
-    D = lcmii(D, Q_denom(ZM_gauss(a, v)));
+    D = Q_denom(ZM_gauss(M, v));
+    if (expi(D) < expi(h) >> 1)
+    { /* First try unlucky, try once more */
+      for (i = 2; i <= n; i++) gel(v, i) = stoi(random_Fl(15) - 7);
+      D = lcmii(D, Q_denom(ZM_gauss(M, v)));
+    }
+    D = gerepileuptoint(av2, D);
+    if (q != gen_1) D = lcmii(D, q);
   }
-  D = gerepileuptoint(av2, D);
-  if (q != gen_1) D = lcmii(D, q);
-  /* determinant is a multiple of D */
+  /* determinant is M multiple of D */
   h = shifti(divii(h, D), 1);
 
   compp = Fl_div(Dp, umodiu(D,p), p);
@@ -3266,7 +3305,7 @@ ZM_det_i(GEN a, long n)
     Dp = umodiu(D, p);
     if (!Dp) continue;
     av2 = avma;
-    compp = Fl_div(Flm_det(ZM_to_Flm(a, p), p), Dp, p);
+    compp = Fl_div(Flm_det(ZM_to_Flm(M, p), p), Dp, p);
     avma = av2;
     (void) Z_incremental_CRT(&comp, compp, &q, p);
   }
@@ -3276,7 +3315,6 @@ ZM_det_i(GEN a, long n)
 GEN
 det(GEN a)
 {
-  const long DIXON_THRESHOLD = 40;
   long n = lg(a)-1;
   double B;
   GEN data, p=NULL;
@@ -3284,21 +3322,21 @@ det(GEN a)
 
   if (typ(a)!=t_MAT) pari_err_TYPE("det",a);
   if (!n) return gen_1;
-  if (n != lg(a[1])-1) pari_err_DIM("det");
+  if (n != nbrows(a)) pari_err_DIM("det");
   if (n == 1) return gcopy(gcoeff(a,1,1));
-  if (RgM_is_FpM(a, &p) && (p || n > DIXON_THRESHOLD))
+  if (n == 2) return RgM_det2(a);
+  if (RgM_is_FpM(a, &p))
   {
     pari_sp av;
-    if (!p) return ZM_det_i(a, n);
+    if (!p) return ZM_det_i(a, n); /* ZM */
+    /* FpM */
     av = avma;
     return gerepilecopy(av, Fp_to_mod(FpM_det(RgM_to_FpM(a, p), p), p));
   }
-  if (n == 2)
-    return det2x2 (a);
   pivot = get_pivot_fun(a, &data);
   if (pivot != gauss_get_pivot_NZ) return det_simple_gauss(a, data, pivot);
-  B = (double)n; B = B*B; B = B*B;
-  return det_develop(a, 7, B);
+  B = (double)n;
+  return det_develop(a, 7, B*B*B);
 }
 
 GEN
@@ -3307,9 +3345,8 @@ ZM_det(GEN a)
   long n = lg(a)-1;
   if (typ(a)!=t_MAT) pari_err_TYPE("ZM_det",a);
   if (!n) return gen_1;
-  if (n != lg(a[1])-1) pari_err_DIM("ZM_det");
+  if (n != nbrows(a)) pari_err_DIM("ZM_det");
   RgM_check_ZM(a, "ZM_det");
-  if (n == 1) return icopy(gcoeff(a,1,1));
   return ZM_det_i(a, n);
 }
 
@@ -3341,7 +3378,7 @@ gaussmoduloall(GEN M, GEN D, GEN Y, GEN *ptu1)
     if (ptu1) *ptu1 = cgetg(1, t_MAT);
     return gen_0;
   }
-  n = lg(M[1])-1;
+  n = nbrows(M);
   switch(typ(D))
   {
     case t_COL:

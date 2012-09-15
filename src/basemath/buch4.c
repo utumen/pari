@@ -530,7 +530,7 @@ bnfsunit(GEN bnf,GEN S,long prec)
     H = mathnfspec(U1,&perm,&dep,&B,&p1);
     lH = lg(H);
     lB = lg(B);
-    if (lg(dep) > 1 && lg(dep[1]) > 1) pari_err_BUG("bnfsunit");
+    if (lg(dep) > 1 && lgcols(dep) > 1) pari_err_BUG("bnfsunit");
    /*                   [ H B  ]            [ H^-1   - H^-1 B ]
     * perm o HNF(U1) =  [ 0 Id ], inverse = [  0         Id   ]
     * (permute the rows)
@@ -590,7 +590,7 @@ make_unit(GEN nf, GEN bnfS, GEN *px)
   perm = gel(p1,1);
   HB   = gel(p1,2);
   den  = gel(p1,3);
-  cH = lg(HB[1]) - 1;
+  cH = nbrows(HB);
   lB = lg(HB) - cH;
   v = const_vecsmall(ls-1, 0);
   N0 = N;
@@ -821,7 +821,7 @@ rnfisnorm(GEN T, GEN x, long flag)
 
   A = lift_intern(bnfissunit(bnf,bnfS,x));
   L = lg(sunitrel);
-  itu = lg(nf[6])-1; /* index of torsion unit in bnfsunit(nf) output */
+  itu = lg(nf_get_roots(nf))-1; /* index of torsion unit in bnfsunit(nf) output */
   M = cgetg(L+1,t_MAT);
   for (i=1; i<L; i++)
   {
@@ -841,7 +841,7 @@ rnfisnorm(GEN T, GEN x, long flag)
   setlg(Y, L);
   aux = factorback2(sunitrel, gfloor(Y));
   x = gdiv(mkpolmod(x,nfpol), RgXQ_norm(lift_intern(aux), relpol));
-  if (typ(x) == t_POLMOD && (typ(x[2]) != t_POL || !degpol(gel(x,2))))
+  if (typ(x) == t_POLMOD && (typ(gel(x,2)) != t_POL || !degpol(gel(x,2))))
   {
     x = gel(x,2); /* rational number */
     if (typ(x) == t_POL) x = gel(x,2);

@@ -367,12 +367,12 @@ Kronecker_to_FpXQX(GEN Z, GEN T, GEN p)
   x[1] = z[1];
   for (i=2; i<lx+2; i++)
   {
-    for (j=2; j<N; j++) t[j] = z[j];
+    for (j=2; j<N; j++) gel(t,j) = gel(z,j);
     z += (N-2);
     gel(x,i) = FpX_rem(FpX_renormalize(t,N), T,p);
   }
   N = (l-2) % (N-2) + 2;
-  for (j=2; j<N; j++) t[j] = z[j];
+  for (j=2; j<N; j++) gel(t,j) = gel(z,j);
   gel(x,i) = FpX_rem(FpX_renormalize(t,N), T,p);
   return FpXQX_renormalize(x, i+1);
 }
@@ -383,7 +383,7 @@ FpXQX_red(GEN z, GEN T, GEN p)
   long i, l = lg(z);
   GEN res = cgetg(l,t_POL); res[1] = z[1];
   for(i=2;i<l;i++)
-    if (typ(z[i]) == t_INT)
+    if (typ(gel(z,i)) == t_INT)
       gel(res,i) = modii(gel(z,i),p);
     else
       gel(res,i) = FpXQ_red(gel(z,i),T,p);
@@ -1248,8 +1248,8 @@ FqV_to_FlxV(GEN v, GEN T, GEN pp)
   ulong p = pp[2];
   GEN y = cgetg(N, t_VEC);
   for (j=1; j<N; j++)
-    gel(y,j) = (typ(v[j])==t_INT?  Z_to_Flx(gel(v,j), p, vT)
-                                  : ZX_to_Flx(gel(v,j), p));
+    gel(y,j) = (typ(gel(v,j))==t_INT?  Z_to_Flx(gel(v,j), p, vT)
+                                    : ZX_to_Flx(gel(v,j), p));
   return y;
 }
 
@@ -1261,8 +1261,8 @@ FqC_to_FlxC(GEN v, GEN T, GEN pp)
   ulong p = pp[2];
   GEN y = cgetg(N, t_COL);
   for (j=1; j<N; j++)
-    gel(y,j) = (typ(v[j])==t_INT?  Z_to_Flx(gel(v,j), p, vT)
-                                  : ZX_to_Flx(gel(v,j), p));
+    gel(y,j) = (typ(gel(v,j))==t_INT?  Z_to_Flx(gel(v,j), p, vT)
+                                    : ZX_to_Flx(gel(v,j), p));
   return y;
 }
 
@@ -1994,7 +1994,7 @@ ZX_init_CRT(GEN Hp, ulong p, long v)
 GEN
 ZM_init_CRT(GEN Hp, ulong p)
 {
-  long i,j, m = lg(Hp[1]), l = lg(Hp), lim = (long)(p>>1);
+  long i,j, m = lgcols(Hp), l = lg(Hp), lim = (long)(p>>1);
   GEN c,cp,H = cgetg(l, t_MAT);
   for (j=1; j<l; j++)
   {
@@ -2068,7 +2068,7 @@ ZM_incremental_CRT(GEN *pH, GEN Hp, GEN *ptq, ulong p)
 {
   GEN h, H = *pH, q = *ptq, qp = muliu(q, p), lim = shifti(qp,-1);
   ulong qinv = Fl_inv(umodiu(q,p), p);
-  long i,j, l = lg(H), m = lg(H[1]);
+  long i,j, l = lg(H), m = lgcols(H);
   int stable = 1;
   for (j=1; j<l; j++)
     for (i=1; i<m; i++)
@@ -2241,7 +2241,7 @@ FpV_polint(GEN xa, GEN ya, GEN p, long v)
   av = avma; lim = stack_lim(av,2);
   for (i=1; i<n; i++)
   {
-    if (!signe(ya[i])) continue;
+    if (!signe(gel(ya,i))) continue;
     T = FpX_div_by_X_x(Q, gel(xa,i), p, NULL);
     inv = Fp_inv(FpX_eval(T,gel(xa,i), p), p);
     if (i < n-1 && equalii(addii(gel(xa,i), gel(xa,i+1)), p))
@@ -2312,17 +2312,6 @@ FlxY_evalx_drop(GEN Q, ulong x, ulong p)
   z = cgetg(lb, t_VECSMALL); z[1] = vs;
   for (i=2; i<lb-1; i++) z[i] = Flx_eval(gel(Q,i), x, p);
   z[i] = leadz; return z;
-}
-
-/* as above, but don't care about degree drop */
-GEN
-FlxY_evalx(GEN Q, ulong x, ulong p)
-{
-  GEN z;
-  long i, lb = lg(Q);
-  z = cgetg(lb,t_VECSMALL); z[1]=mael(Q,2,1);
-  for (i=2; i<lb; i++) z[i] = Flx_eval(gel(Q,i), x, p);
-  return Flx_renormalize(z, lb);
 }
 
 /* Q an FpXY (t_POL with FpX coeffs), evaluate at X = x */

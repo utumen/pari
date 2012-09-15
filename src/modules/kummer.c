@@ -474,7 +474,7 @@ famat_factorback(GEN v, GEN e)
   long i, l = lg(e);
   GEN V = cgetg(1, t_MAT);
   for (i=1; i<l; i++)
-    if (signe(e[i])) V = famat_mul(V, famat_pow(gel(v,i), gel(e,i)));
+    if (signe(gel(e,i))) V = famat_mul(V, famat_pow(gel(v,i), gel(e,i)));
   return V;
 }
 
@@ -587,7 +587,7 @@ fix_kernel(GEN K, GEN M, GEN vecMsup, long lW, long ell)
   {
     GEN Msup = gel(vecMsup,i);
     ulong dotprod;
-    if (lg(gel(Msup,1)) != 2) continue;
+    if (lgcols(Msup) != 2) continue;
     Msup = row_zm(Msup, 1);
     for (j=ffree; --j > 0; )
     {
@@ -942,7 +942,7 @@ split_pol(GEN x, long v, long a, long b)
   if (a > b || varn(x) != v) return pol_0(v);
   l = b-a + 3;
   z = cgetg(l, t_POL); z[1] = x[1];
-  for (i = 2; i < l; i++) z[i] = y[i];
+  for (i = 2; i < l; i++) gel(z,i) = gel(y,i);
   return normalizepol_lg(z, l);
 }
 

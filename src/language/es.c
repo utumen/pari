@@ -885,7 +885,7 @@ fmtnum(outString *S, long lvalue, GEN gvalue, int base, int signvalue,
             str_puts(S, "[;]");
           else
           {
-            h = lg(gvalue[1]);
+            h = lgcols(gvalue);
             for (i=1; i<l; i++)
             {
               str_putc(S, '[');
@@ -1094,7 +1094,7 @@ fmtreal(outString *S, GEN gvalue, int space, int signvalue, int FORMAT,
           str_puts(S, "[;]");
         else
         {
-          h = lg(gvalue[1]);
+          h = lgcols(gvalue);
           for (i=1; i<l; i++)
           {
             str_putc(S, '[');
@@ -2317,7 +2317,7 @@ dbg_pari_heap(void)
   avma = av;
 }
 
-#define isnull_for_pol(g)  ((typ(g)==t_INTMOD)? !signe(g[2]): isnull(g))
+#define isnull_for_pol(g)  ((typ(g)==t_INTMOD)? !signe(gel(g,2)): isnull(g))
 
 /* is to be printed as '0' */
 static long
@@ -2621,7 +2621,7 @@ print_0_or_pm1(GEN g, outString *S, int addsign)
 static void
 print_context(GEN g, pariout_t *T, outString *S, long tex)
 {
-  if (lg(g)>=8 && lg(gel(g,7))>1 && lg(mael(g,5,3))>=2)
+  if (lg(g)>=8 && lg(gel(g,7))>1 && lg(gmael(g,5,3))>=2)
   {
     GEN v = gel(g,7), d = gmael3(g,5,3,1);
     long i, l = lg(v);
@@ -2820,7 +2820,7 @@ bruti_intern(GEN g, pariout_t *T, outString *S, int addsign)
       OUT_FUN print;
 
       r = lg(g); if (r==1) { str_puts(S, "[;]"); return; }
-      l = lg(g[1]);
+      l = lgcols(g);
       if (l==1)
       {
         str_puts(S, "matrix(0,");
@@ -2831,7 +2831,7 @@ bruti_intern(GEN g, pariout_t *T, outString *S, int addsign)
           str_puts(S, ",j,k,0)");
         return;
       }
-      print = (typ(g[1]) == t_VECSMALL)? prints: bruti;
+      print = (typ(gel(g,1)) == t_VECSMALL)? prints: bruti;
       if (l==2)
       {
         str_puts(S, new_fun_set? "Mat(": "mat(");
@@ -2871,9 +2871,9 @@ matbruti(GEN g, pariout_t *T, outString *S)
 
   if (typ(g) != t_MAT) { bruti(g,T,S); return; }
 
-  r=lg(g); if (r==1 || lg(g[1])==1) { str_puts(S, "[;]"); return; }
-  l = lg(g[1]); str_putc(S, '\n');
-  print = (typ(g[1]) == t_VECSMALL)? prints: bruti;
+  r=lg(g); if (r==1 || lgcols(g)==1) { str_puts(S, "[;]"); return; }
+  l = lgcols(g); str_putc(S, '\n');
+  print = (typ(gel(g,1)) == t_VECSMALL)? prints: bruti;
   av = avma;
   w = term_width();
   if (2*r < w)
@@ -3092,9 +3092,9 @@ texi_sign(GEN g, pariout_t *T, outString *S, int addsign)
       str_puts(S, "\\pmatrix{\n "); r = lg(g);
       if (r>1)
       {
-        OUT_FUN print = (typ(g[1]) == t_VECSMALL)? prints: texi;
+        OUT_FUN print = (typ(gel(g,1)) == t_VECSMALL)? prints: texi;
 
-        l = lg(g[1]);
+        l = lgcols(g);
         for (i=1; i<l; i++)
         {
           for (j=1; j<r; j++)
@@ -3540,7 +3540,7 @@ os_getenv(const char *s)
 #ifdef HAS_GETENV
   return getenv(s);
 #else
-  return NULL;
+  (void) s; return NULL;
 #endif
 }
 
@@ -3586,7 +3586,7 @@ pari_get_homedir(const char *user)
 }
 #else
 char *
-pari_get_homedir(const char *user) { return NULL; }
+pari_get_homedir(const char *user) { (void) user; return NULL; }
 #endif
 
 /*******************************************************************/
@@ -3627,7 +3627,7 @@ pari_is_dir(const char *name)
 #  ifdef HAS_OPENDIR
   return is_dir_opendir(name);
 #  else
-  return 0;
+  (void) name; return 0;
 #  endif
 #endif
 }
@@ -3642,7 +3642,7 @@ pari_is_file(const char *name)
   if (stat(name, &buf)) return 1;
   return S_ISREG(buf.st_mode);
 #else
-  return 1;
+  (void) name; return 1;
 #endif
 }
 
@@ -4600,7 +4600,7 @@ pari_is_rwx(const char *s)
 #if defined(UNIX) || defined (__EMX__)
   return access(s, R_OK | W_OK | X_OK) == 0;
 #else
-  return 1;
+  (void) s; return 1;
 #endif
 }
 
@@ -4617,7 +4617,7 @@ static int
 pari_dir_exists(const char *s) { return mkdir(s, 0777); }
 #elif defined(_WIN32)
 static int
-pari_file_exists(const char *s) { return GetFileAttributesA(s) != ~0; }
+pari_file_exists(const char *s) { return GetFileAttributesA(s) != ~0UL; }
 static int
 pari_dir_exists(const char *s) { return mkdir(s); }
 #else

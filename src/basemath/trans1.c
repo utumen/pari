@@ -490,7 +490,7 @@ gpowg0(GEN x)
 
     case t_MAT:
       lx=lg(x); if (lx==1) return cgetg(1,t_MAT);
-      if (lx != lg(x[1])) pari_err_DIM("gpow");
+      if (lx != lgcols(x)) pari_err_DIM("gpow");
       y = matid(lx-1);
       for (i=1; i<lx; i++) gcoeff(y,i,i) = gpowg0(gcoeff(x,i,i));
       return y;
@@ -722,7 +722,7 @@ powps(GEN x, long n)
   GEN t, y, mod, p = gel(x,2);
   pari_sp av;
 
-  if (!signe(x[4])) {
+  if (!signe(gel(x,4))) {
     if (n < 0) pari_err(e_INV);
     return zeropadic(p, e);
   }
@@ -756,7 +756,7 @@ powp(GEN x, GEN n)
 
   if (valp(x)) pari_err_OVERFLOW("valp()");
 
-  if (!signe(x[4])) {
+  if (!signe(gel(x,4))) {
     if (signe(n) < 0) pari_err(e_INV);
     return zeropadic(p, 0);
   }
@@ -1177,7 +1177,7 @@ Zn_sqrt(GEN d, GEN fn)
     fn = Z_factor(absi(fn));
   else if (!is_Z_factor(fn))
     pari_err_TYPE("Zn_sqrt",fn);
-  np = lg(gel(fn, 1))-1;
+  np = nbrows(fn);
   btop = avma; st_lim = stack_lim(btop, 1);
   for (j = 1; j <= np; ++j)
   {
@@ -1212,7 +1212,7 @@ Zn_issquare(GEN d, GEN fn)
     fn = Z_factor(absi(fn));
   else if (!is_Z_factor(fn))
     pari_err_TYPE("Zn_issquare",fn);
-  np = lg(gel(fn, 1))-1;
+  np = nbrows(fn);
   for (j = 1; j <= np; ++j)
   {
     GEN  r, p = gcoeff(fn, j, 1);
@@ -1259,7 +1259,7 @@ sqrt_ser(GEN b, long prec)
     for (j = lold+2; j < l+2; j++) gel(y,j) = gsub(gel(y,j), gel(a,j));
     y += lold; setvalp(y, lold);
     y = gsub(x, gdiv(y, x2)); /* = gmuloldn(gadd(x, gdiv(a,x)), -1); */
-    for (j = lold+2; j < l+2; j++) x[j] = y[j];
+    for (j = lold+2; j < l+2; j++) gel(x,j) = gel(y,j);
     lold = l;
   }
   x[1] = evalsigne(1) | evalvarn(vx) | _evalvalp(e >> 1);
@@ -1491,7 +1491,7 @@ Qp_sqrtn(GEN x, GEN n, GEN *zetan)
   pari_sp av = avma, tetpil;
   GEN q, p = gel(x,2);
   long e;
-  if (!signe(x[4]))
+  if (!signe(gel(x,4)))
   {
     q = divii(addis(n, valp(x)-1), n);
     if (zetan) *zetan = gen_1;
@@ -1913,7 +1913,7 @@ serexp(GEN x, long prec)
   }
   av = avma; y = cgetg(lx, t_SER);
   y[1] = x[1]; gel(y,2) = gen_0;
-  for (i=3; i <lx; i++) y[i] = x[i];
+  for (i=3; i <lx; i++) gel(y,i) = gel(x,i);
   p1 = gexp(gel(x,2),prec);
   y = gmul(p1, serexp(normalize(y),prec));
   return gerepileupto(av, y);
@@ -2463,8 +2463,8 @@ glog(GEN x, long prec)
 /********************************************************************/
 
 /* Reduce x0 mod Pi/2 to x in [-Pi/4, Pi/4]. Return cos(x)-1 */
-static GEN
-mpsc1(GEN x, long *ptmod8)
+GEN
+mpsincos1(GEN x, long *ptmod8)
 {
   long a = expo(x), l = realprec(x), b, L, i, n, m, B;
   GEN y, p2, x2;
@@ -2479,7 +2479,7 @@ mpsc1(GEN x, long *ptmod8)
     {
       GEN z, pitemp = Pi2n(-2, nbits2prec(a + 32));
       z = addrr(x,pitemp); /* = x + Pi/4 */
-      if (expo(z) >= bit_prec(z) + 3) pari_err_PREC("mpsc1");
+      if (expo(z) >= bit_prec(z) + 3) pari_err_PREC("mpsincos1");
       shiftr_inplace(pitemp, 1);
       q = floorr( divrr(z,pitemp) ); /* round ( x / (Pi/2) ) */
       p = l+EXTRAPRECWORD; x = rtor(x,p);
@@ -2491,7 +2491,7 @@ mpsc1(GEN x, long *ptmod8)
     {
       x = subrr(x, mulir(q, Pi2n(-1,p))); /* x mod Pi/2  */
       a = expo(x);
-      if (!signe(x) && a >= 0) pari_err_PREC("mpsc1");
+      if (!signe(x) && a >= 0) pari_err_PREC("mpsincos1");
       n = mod4(q); if (n && signe(q) < 0) n = 4 - n;
     }
   }
@@ -2596,7 +2596,7 @@ mpcos(GEN x)
     return real_1(l);
   }
 
-  av = avma; p1 = mpsc1(x,&mod8);
+  av = avma; p1 = mpsincos1(x,&mod8);
   switch(mod8)
   {
     case 0: case 4: y = addsr(1,p1); break;
@@ -2671,7 +2671,7 @@ mpsin(GEN x)
 
   if (!signe(x)) return real_0_bit(expo(x));
 
-  av = avma; p1 = mpsc1(x,&mod8);
+  av = avma; p1 = mpsincos1(x,&mod8);
   switch(mod8)
   {
     case 0: case 6: y=mpaut(p1); break;
@@ -2747,7 +2747,7 @@ mpsincos(GEN x, GEN *s, GEN *c)
     return;
   }
 
-  av=avma; p1=mpsc1(x,&mod8); tetpil=avma;
+  av=avma; p1=mpsincos1(x,&mod8); tetpil=avma;
   switch(mod8)
   {
     case 0: *c=addsr( 1,p1); *s=mpaut(p1); break;
@@ -2763,6 +2763,34 @@ mpsincos(GEN x, GEN *s, GEN *c)
   gerepilemanysp(av,tetpil,gptr,2);
 }
 
+/* SINE and COSINE - 1 */
+static void
+mpsincosm1(GEN x, GEN *s, GEN *c)
+{
+  long mod8;
+  pari_sp av, tetpil;
+  GEN p1, *gptr[2];
+
+  if (!signe(x))
+  {
+    long e = expo(x);
+    *s = real_0_bit(e);
+    *c = real_0_bit(2*e-1);
+    return;
+  }
+
+  av=avma; p1=mpsincos1(x,&mod8); tetpil=avma;
+  *c=gcopy(p1); *s=mpaut(p1);
+  switch(mod8)
+  {
+    case 0: break;
+    case 4: togglesign(*s); break;
+    default: pari_err_IMPL("mpsincosm1 for x far from 0");
+  }
+  gptr[0]=s; gptr[1]=c;
+  gerepilemanysp(av,tetpil,gptr,2);
+}
+
 /* return exp(ix), x a t_REAL */
 GEN
 exp_Ir(GEN x)
@@ -2772,6 +2800,33 @@ exp_Ir(GEN x)
   mpsincos(x, (GEN*)(v+2), (GEN*)(v+1));
   if (!signe(gel(v,2))) return gerepilecopy(av, gel(v,1));
   return v;
+}
+
+/* return exp(ix)-1, x a t_REAL */
+static GEN
+expm1_Ir(GEN x)
+{
+  pari_sp av = avma;
+  GEN v = cgetg(3,t_COMPLEX);
+  mpsincosm1(x, (GEN*)(v+2), (GEN*)(v+1));
+  if (!signe(gel(v,2))) return gerepilecopy(av, gel(v,1));
+  return v;
+}
+
+/* return exp(z)-1, z complex */
+GEN
+cxexp1(GEN z, long prec)
+{
+  pari_sp av = avma;
+  GEN X, Y, x = real_i(z), y = imag_i(z);
+  if (typ(x) != t_REAL) x = gtofp(x, prec);
+  if (typ(y) != t_REAL) y = gtofp(y, prec);
+  if (gcmp0(y)) return mpexp1(x);
+  if (gcmp0(x)) return expm1_Ir(y);
+  X = mpexp1(x); /* t_REAL */
+  Y = expm1_Ir(y);
+  /* exp(x+iy) - 1 = (exp(x)-1)(exp(iy)-1) + exp(x)-1 + exp(iy)-1 */
+  return gerepileupto(av, gadd(gadd(X,Y), gmul(X,Y)));
 }
 
 void

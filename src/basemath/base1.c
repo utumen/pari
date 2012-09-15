@@ -83,7 +83,7 @@ void
 checkbnrgen(GEN bnr)
 {
   checkbnr(bnr);
-  if (lg(bnr[5])<=3)
+  if (lg(bnr_get_clgp(bnr))<=3)
     pari_err_TYPE("checkbnrgen [apply bnrinit(,,1), not bnrinit()]",bnr);
 }
 
@@ -91,13 +91,13 @@ void
 checksqmat(GEN x, long N)
 {
   if (typ(x)!=t_MAT) pari_err_TYPE("checksqmat",x);
-  if (lg(x) == 1 || lg(x[1]) != N+1) pari_err_DIM("checksqmat");
+  if (lg(x) == 1 || lgcols(x) != N+1) pari_err_DIM("checksqmat");
 }
 
 GEN
 checkbid_i(GEN bid)
 {
-  if (typ(bid)!=t_VEC || lg(bid)!=6 || lg(bid[1])!=3) return NULL;
+  if (typ(bid)!=t_VEC || lg(bid)!=6 || lg(gel(bid,1))!=3) return NULL;
   return bid;
 }
 void
@@ -122,7 +122,7 @@ checkclgp(GEN v)
 void
 checkprid(GEN id)
 {
-  if (typ(id) != t_VEC || lg(id) != 6 || typ(id[2]) != t_COL)
+  if (typ(id) != t_VEC || lg(id) != 6 || typ(gel(id,2)) != t_COL)
     pari_err_TYPE("checkprid",id);
 }
 GEN
@@ -132,7 +132,7 @@ get_prid(GEN x)
   if (typ(x) != t_VEC) return NULL;
   lx = lg(x);
   if (lx == 3) { x = gel(x,1); lx = lg(x); }
-  if (lx != 6 || typ(x[3]) != t_INT) return NULL;
+  if (lx != 6 || typ(gel(x,3)) != t_INT) return NULL;
   return x;
 }
 
@@ -150,9 +150,9 @@ void
 check_ZKmodule(GEN x, const char *s)
 {
   if (typ(x) != t_VEC || lg(x) < 3) pari_err_TYPE(s,x);
-  if (typ(x[1]) != t_MAT) pari_err_TYPE(s,gel(x,1));
-  if (typ(x[2]) != t_VEC) pari_err_TYPE(s,gel(x,2));
-  if (lg(x[2]) != lg(x[1])) pari_err_DIM(s);
+  if (typ(gel(x,1)) != t_MAT) pari_err_TYPE(s,gel(x,1));
+  if (typ(gel(x,2)) != t_VEC) pari_err_TYPE(s,gel(x,2));
+  if (lg(gel(x,2)) != lgcols(x)) pari_err_DIM(s);
 }
 
 GEN
@@ -167,7 +167,7 @@ get_bnf(GEN x, long *t)
       {
         case 5 : *t = typ_QUA; return NULL;
         case 6 :
-          if (typ(x[1]) != t_VEC || typ(x[3]) != t_MAT) break;
+          if (typ(gel(x,1)) != t_VEC || typ(gel(x,3)) != t_MAT) break;
           *t = typ_BID; return NULL;
         case 10: *t = typ_NF; return NULL;
         case 11: *t = typ_BNF; return x;
@@ -198,7 +198,7 @@ get_nf(GEN x, long *t)
       switch(lg(x))
       {
         case 3:
-          if (typ(x[2]) != t_POLMOD) break;
+          if (typ(gel(x,2)) != t_POLMOD) break;
           return get_nf(gel(x,1),t);
         case 10: *t = typ_NF; return x;
         case 11: *t = typ_BNF;
@@ -209,7 +209,7 @@ get_nf(GEN x, long *t)
           x = bnf_get_nf(x);  if (typ(x)!=t_VEC || lg(x)!=10) break;
           return x;
         case 6 :
-          if (typ(x[1]) != t_VEC || typ(x[3]) != t_MAT) break;
+          if (typ(gel(x,1)) != t_VEC || typ(gel(x,3)) != t_MAT) break;
           *t = typ_BID; return NULL;
         case 9 :
           x = gel(x,2);
@@ -243,7 +243,7 @@ nftyp(GEN x)
           x = bnf_get_nf(x);  if (typ(x)!=t_VEC || lg(x)!=10) break;
           return typ_BNR;
         case 6 :
-          if (typ(x[1]) != t_VEC || typ(x[3]) != t_MAT) break;
+          if (typ(gel(x,1)) != t_VEC || typ(gel(x,3)) != t_MAT) break;
           return typ_BID;
         case 9 :
           x = gel(x,2);
@@ -320,7 +320,7 @@ ZX_Z_normalize(GEN pol, GEN *ptk)
     for (j=n-1; j>=0; j--)
     {
       long v;
-      if (!signe(a[j])) continue;
+      if (!signe(gel(a,j))) continue;
       v = Z_pval(gel(a,j), p) / (n - j);
       if (v < vmin) vmin = v;
     }
@@ -366,7 +366,7 @@ ZX_primitive_to_monic(GEN pol, GEN *ptlc)
     /* k = ceil(e[i] / n); find d, k such that  p^d pol(x / p^k) monic */
     for (j=n-1; j>0; j--)
     {
-      if (!signe(a[j])) continue;
+      if (!signe(gel(a,j))) continue;
       v = Z_pval(gel(a,j), p);
       while (v + d < k * j) { k++; d += n; }
     }
@@ -866,7 +866,7 @@ galoisapply(GEN nf, GEN aut, GEN x)
 
     case t_MAT: /* ideal */
       lx = lg(x); if (lx==1) return cgetg(1,t_MAT);
-      if (lg(x[1])-1 != nf_get_degree(nf)) break;
+      if (nbrows(x) != nf_get_degree(nf)) break;
       aut = algtobasis(nf, aut);
       y = cgetg(lx,t_MAT);
       for (j=1; j<lx; j++) gel(y,j) = ZC_galoisapply(nf, aut, gel(x,j));
@@ -2046,7 +2046,7 @@ ZX_canon_neg(GEN z)
 
   for (i = lg(z)-2; i >= 2; i -= 2)
   { /* examine the odd (resp. even) part of z if deg(z) even (resp. odd). */
-    s = signe(z[i]);
+    s = signe(gel(z,i));
     if (!s) continue;
     /* non trivial */
     if (s < 0) break; /* the condition is already satisfied */

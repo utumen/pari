@@ -153,7 +153,7 @@ FlxM_Flx_add_shallow(GEN x, GEN y, ulong p)
   GEN z = cgetg(l,t_MAT);
 
   if (l==1) return z;
-  if (l != lg(x[1])) pari_err_OP( "+", x, y);
+  if (l != lgcols(x)) pari_err_OP( "+", x, y);
   for (i=1; i<l; i++)
   {
     GEN zi = cgetg(l,t_COL), xi = gel(x,i);
@@ -2209,7 +2209,7 @@ Flx_addifsmooth3(pari_sp *av, struct Flxq_log_rel *r, GEN h, long u, long v, lon
    = R + (a*b-c^2)*C+a*b*c
  */
 static void
-Flxq_log_cubic(struct Flxq_log_rel *r, GEN C, GEN R, GEN T, ulong p)
+Flxq_log_cubic(struct Flxq_log_rel *r, GEN C, GEN R, ulong p)
 {
   long l = lg(C)-2, la, lb;
   GEN a = const_vecsmall(l+2,0); /*We allocate one extra word to catch overflow*/
@@ -2411,7 +2411,7 @@ Flxq_log_index(GEN a0, GEN b0, GEN m, GEN T0, ulong p)
   {
     GEN C = Flx_shift(pol1_Flx(T[1]), (n+2)/3);
     GEN R = Flxq_powu(C,3,T,p);
-    Flxq_log_cubic(&rel, C, R, T, p);
+    Flxq_log_cubic(&rel, C, R, p);
   }
   setlg(M,1+rel.nbrel);
   setlg(V,1+rel.nbrel);
@@ -2663,7 +2663,7 @@ _Flxq_equal0(GEN x) { return lgpol(x)==0; }
 static GEN
 _Flxq_s(void *E, long x)
 { struct _Flxq *s = (struct _Flxq *)E;
-  ulong u = x<0 ? s->p+x: x;
+  ulong u = x<0 ? s->p+x: (ulong)x;
   return Fl_to_Flx(u, s->T[1]);
 }
 
@@ -2785,7 +2785,7 @@ ZXX_to_FlxX(GEN B, ulong p, long v)
   GEN b=cgetg(lb,t_POL);
   b[1]=evalsigne(1)|(((ulong)B[1])&VARNBITS);
   for (i=2; i<lb; i++)
-    switch (typ(B[i]))
+    switch (typ(gel(B,i)))
     {
     case t_INT:
       gel(b,i) = Z_to_Flx(gel(B,i), p, v);
@@ -2842,7 +2842,7 @@ FlxX_swap(GEN x, long n, long ws)
     GEN p1 = cgetg(lx, t_VECSMALL);
     p1[1] = ws;
     for (k=2; k<lx; k++)
-      if( j<lg(x[k]))
+      if (j<lg(gel(x,k)))
         p1[k] = mael(x,k,j);
       else
         p1[k] = 0;
@@ -2933,6 +2933,37 @@ FlxX_sub(GEN x, GEN y, ulong p)
   }
   if (!lgpol(z)) { avma = (pari_sp)(z + lz); z = pol_0(varn(x)); }
   return z;
+}
+
+GEN
+FlxY_Flx_mul(GEN P, GEN U, ulong p)
+{
+  long i, lP = lg(P);
+  GEN res = cgetg(lP,t_POL);
+  res[1] = P[1];
+  for(i=2; i<lP; i++)
+    gel(res,i) = Flx_mul(U,gel(P,i), p);
+  return FlxX_renormalize(res, lP);
+}
+
+GEN
+FlxY_evalx(GEN Q, ulong x, ulong p)
+{
+  GEN z;
+  long i, lb = lg(Q);
+  z = cgetg(lb,t_VECSMALL); z[1]=mael(Q,2,1);
+  for (i=2; i<lb; i++) z[i] = Flx_eval(gel(Q,i), x, p);
+  return Flx_renormalize(z, lb);
+}
+
+GEN FlxY_Flxq_evalx(GEN P, GEN x, GEN T, ulong p)
+{
+  long i, lP = lg(P);
+  GEN res = cgetg(lP,t_POL);
+  res[1] = P[1];
+  for(i=2; i<lP; i++)
+    gel(res,i) = Flx_Flxq_eval(gel(P,i), x, T, p);
+  return FlxX_renormalize(res, lP);
 }
 
 GEN
@@ -3503,6 +3534,103 @@ GEN
 FlxqXQ_matrix_pow(GEN y, long n, long m, GEN S, GEN T, ulong p)
 {
   return RgXV_to_RgM(FlxqXQ_powers(y,m-1,S,T,p),n);
+}
+
+/*Close to FlxqXV_FlxqC_mul*/
+static GEN
+FlxqXQ_eval_powers(GEN P, GEN V, long a, long n, GEN T, ulong p)
+{
+  pari_sp av = avma;
+  GEN z = scalarpol_shallow(gel(P,2+a), varn(P)); /* V[1] = 1 */
+  long i;
+  for (i=1; i<=n; i++)
+  {
+    z = FlxX_add(z, FlxY_Flx_mul(gel(V,i+1),gel(P,2+a+i),p),p);
+    if ((i & 7) == 0) z = gerepileupto(av, z);
+  }
+  return FlxqX_red(z, T, p);
+}
+
+/* Brent & Kung
+ * (Fast algorithms for manipulating formal power series, JACM 25:581-595, 1978)
+ *
+ * V as output by FlxqXQ_powers(x,l,T,p). For optimal performance, l is as given
+ * by brent_kung_optpow */
+GEN
+FlxqX_FlxqXQV_eval(GEN P, GEN V, GEN S, GEN T, ulong p)
+{
+  pari_sp av = avma;
+  long l = lg(V)-1, d = degpol(P);
+  GEN z, u;
+
+  if (d < 0) return pol_0(varn(S));
+  if (d < l)
+  {
+    z = FlxqXQ_eval_powers(P,V,0,d,T,p);
+    return gerepileupto(av, z);
+  }
+  if (l<=1) pari_err(e_MISC,"powers is only [] or [1] in FlxqX_FlxqXQV_eval");
+  d -= l;
+  z = FlxqXQ_eval_powers(P,V,d+1,l-1,T,p);
+  while (d >= l-1)
+  {
+    d -= l-1;
+    u = FlxqXQ_eval_powers(P,V,d+1,l-2,T,p);
+    z = FlxX_add(u, FlxqXQ_mul(z,gel(V,l),S,T,p), p);
+    z = gerepileupto(av, z);
+  }
+  u = FlxqXQ_eval_powers(P,V,0,d,T,p);
+  z = FlxX_add(u, FlxqXQ_mul(z,gel(V,d+2),S,T,p), p);
+  if (DEBUGLEVEL>=8)
+  {
+    long cnt = 1 + (degpol(P) - l) / (l-1);
+    err_printf("FlxqX_FlxqXQV_eval: %ld FlxqXQ_mul [%ld]\n", cnt, l-1);
+  }
+  return gerepileupto(av, z);
+}
+
+/* Q in Z[X] and x in Flxq[X]/(T). Return a lift of Q(x) */
+GEN
+FlxqX_FlxqXQ_eval(GEN Q, GEN x, GEN S, GEN T, ulong p)
+{
+  pari_sp av = avma;
+  GEN z;
+  long d = degpol(Q), rtd;
+  if (d < 0) return pol_0(varn(Q));
+  rtd = (long) sqrt((double)d);
+  z = FlxqX_FlxqXQV_eval(Q, FlxqXQ_powers(x,rtd,S,T,p), S,T,p);
+  return gerepileupto(av, z);
+}
+
+static GEN
+FlxqXQ_autpow_sqr(void * T, GEN x)
+{
+  FlxqXQ_muldata *D = (FlxqXQ_muldata *)T;
+  GEN phi = gel(x,1), S = gel(x,2);
+  GEN phi2 = Flx_Flxq_eval(phi,phi,D->T,D->p);
+  GEN Sphi = FlxY_Flxq_evalx(S,phi,D->T,D->p);
+  GEN S2 = FlxqX_FlxqXQ_eval(Sphi, S, D->S,D->T,D->p);
+  return mkvec2(phi2, S2);
+}
+
+static GEN
+FlxqXQ_autpow_mul(void * T, GEN x, GEN y)
+{
+  FlxqXQ_muldata *D = (FlxqXQ_muldata *)T;
+  GEN phi1 = gel(x,1), S1 = gel(x,2);
+  GEN phi2 = gel(y,1), S2 = gel(y,2);
+  GEN phi3 = Flx_Flxq_eval(phi1,phi2,D->T,D->p);
+  GEN Sphi = FlxY_Flxq_evalx(S1,phi2,D->T,D->p);
+  GEN S3 = FlxqX_FlxqXQ_eval(Sphi, S2, D->S,D->T,D->p);
+  return mkvec2(phi3, S3);
+}
+
+GEN
+FlxqXQV_autpow(GEN aut, long n, GEN S, GEN T, ulong p)
+{
+  FlxqXQ_muldata D;
+  D.S=S; D.T=T; D.p=p;
+  return gen_powu(aut,n,&D,FlxqXQ_autpow_sqr,FlxqXQ_autpow_mul);
 }
 
 /*******************************************************************/

@@ -326,7 +326,7 @@ forprime_init(forprime_t *T, GEN a, GEN b)
   T->pp = cgeti(lb);
   /* a, b are positive integers, a <= b */
   if (lgefint(a) == 3) /* lb == 3 implies b != NULL */
-    return u_forprime_init(T, a[2], lb == 3? b[2]: ULONG_MAX);
+    return u_forprime_init(T, a[2], lb == 3? (ulong)b[2]: ULONG_MAX);
   T->strategy = 4;
   affii(subiu(a,1), T->pp);
   return 1;
@@ -1304,7 +1304,7 @@ polzagreel(long n, long m, long prec)
     {
       h = cgetg(n+3,t_POL);
       h[1] = evalsigne(1);
-      h[2] = g[2];
+      gel(h,2) = gel(g,2);
       for (k=1; k<n; k++)
         gel(h,k+2) = gadd(gmulsg(k+k+1,gel(g,k+2)), gmulsg(k<<1,gel(g,k+1)));
       gel(h,n+2) = gmulsg(n<<1, gel(g,n+1));

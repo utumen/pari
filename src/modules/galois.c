@@ -379,12 +379,12 @@ Monomial(GEN r, PERM bb, long nbv)
   for (i = 1; i <= nbv; i++)
   {
     t = gel(r,(int)bb[i]);
-    if (typ(t) == t_COMPLEX && signe(t[1]) < 0) { s = -s; t = gneg(t); }
+    if (typ(t) == t_COMPLEX && signe(gel(t,1)) < 0) { s = -s; t = gneg(t); }
     gel(R,i) = t;
   }
   if (nbv > 2)
     gen_sort_inplace(R, (void*)&cmp_re, cmp_nodata, NULL);
-  else if (nbv == 2 && typ(R[2]) != t_COMPLEX)
+  else if (nbv == 2 && typ(gel(R,2)) != t_COMPLEX)
     swap(gel(R,1), gel(R,2));
   t = NULL;
   for (i=1; i<=nbv; i++)
@@ -395,7 +395,7 @@ Monomial(GEN r, PERM bb, long nbv)
       GEN n = gel(R,++i);
       if (!absr_cmp(gel(n,1), gel(c,1))
        && !absr_cmp(gel(n,2), gel(c,2))
-       && signe(c[2]) != signe(n[2]))
+       && signe(gel(c,2)) != signe(gel(n,2)))
         c = addrr(sqrr(gel(c,1)), sqrr(gel(c,2)));
       else
         c = gmul(c,n);
@@ -739,9 +739,9 @@ sortroots(GEN newr, GEN oldr)
         e = gexpo(gsub(gel(oldr,i), gel(newr,j)));
         if (e < e0) { e0 = e; k = j; }
       }
-    z[i] = newr[k]; t[k] = 0;
+    gel(z,i) = gel(newr,k); t[k] = 0;
   }
-  for (i=1; i<l; i++) r[i] = z[i];
+  for (i=1; i<l; i++) gel(r,i) = gel(z,i);
   return r;
 }
 
@@ -2203,7 +2203,7 @@ closure11(long EVEN, buildroot *BR)
     h = leafcopy(h); setvarn(h, MAXVARN);
     setvarn(r, 0); r = nffactor(h, r);
     /* S11 of F_110[11] */
-    if (lg(r[1]) == 3) return 8; else return 4;
+    if (lgcols(r) == 3) return 8; else return 4;
   }
 }
 

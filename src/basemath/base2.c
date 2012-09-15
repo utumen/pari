@@ -70,7 +70,7 @@ fnz(GEN x,long j)
 {
   long i;
   for (i=1; i<j; i++)
-    if (signe(x[i])) return 0;
+    if (signe(gel(x,i))) return 0;
   return 1;
 }
 /* return list u[i], 2 by 2 coprime with the same prime divisors as ab */
@@ -248,22 +248,22 @@ mtran_long(GEN v, GEN w, long q, long m, long k0)
 static void
 rowred_long(GEN a, long rmod)
 {
-  long q,j,k,pro, c = lg(a), r = lg(a[1]);
+  long j,k, c = lg(a), r = lgcols(a);
 
   for (j=1; j<r; j++)
   {
     for (k=j+1; k<c; k++)
       while (coeff(a,j,k))
       {
-        q = coeff(a,j,j) / coeff(a,j,k);
-        pro=(long)mtran_long(gel(a,j),gel(a,k),q,rmod, j);
-        a[j]=a[k]; a[k]=pro;
+        long q = coeff(a,j,j) / coeff(a,j,k);
+        GEN pro = mtran_long(gel(a,j),gel(a,k),q,rmod, j);
+        gel(a, j) = gel(a, k); gel(a, k)=pro;
       }
     if (coeff(a,j,j) < 0)
       for (k=j; k<r; k++) coeff(a,k,j)=-coeff(a,k,j);
     for (k=1; k<j; k++)
     {
-      q = coeff(a,j,k) / coeff(a,j,j);
+      long q = coeff(a,j,k) / coeff(a,j,j);
       gel(a,k) = mtran_long(gel(a,k),gel(a,j),q,rmod, k);
     }
   }
@@ -275,24 +275,24 @@ rowred_long(GEN a, long rmod)
 static void
 rowred(GEN a, GEN rmod)
 {
-  long j,k,pro, c = lg(a), r = lg(a[1]);
+  long j,k, c = lg(a), r = lgcols(a);
   pari_sp av=avma, lim=stack_lim(av,1);
-  GEN q, rmodo2 = shifti(rmod,-1);
+  GEN rmodo2 = shifti(rmod,-1);
 
   for (j=1; j<r; j++)
   {
     for (k=j+1; k<c; k++)
       while (signe(gcoeff(a,j,k)))
       {
-        q=diviiround(gcoeff(a,j,j),gcoeff(a,j,k));
-        pro=(long)mtran(gel(a,j),gel(a,k),q,rmod,rmodo2, j);
-        a[j]=a[k]; a[k]=pro;
+        GEN q=diviiround(gcoeff(a,j,j),gcoeff(a,j,k));
+        GEN pro=mtran(gel(a,j),gel(a,k),q,rmod,rmodo2, j);
+        gel(a, j) = gel(a, k); gel(a, k)=pro;
       }
     if (signe(gcoeff(a,j,j)) < 0)
       for (k=j; k<r; k++) gcoeff(a,k,j) = negi(gcoeff(a,k,j));
     for (k=1; k<j; k++)
     {
-      q=diviiround(gcoeff(a,j,k),gcoeff(a,j,j));
+      GEN q=diviiround(gcoeff(a,j,k),gcoeff(a,j,j));
       gel(a,k) = mtran(gel(a,k),gel(a,j),q,rmod,rmodo2, k);
     }
     if (low_stack(lim, stack_lim(av,1)))
@@ -1786,7 +1786,7 @@ init_norm(norm_S *S, GEN nf, GEN p)
   S->D = NULL; /* -Wall */
   S->w = NULL; /* -Wall */
   S->T = NULL; /* -Wall */
-  if (typ(nf[5]) == t_VEC) /* beware dummy nf from padicff */
+  if (typ(gel(nf,5)) == t_VEC) /* beware dummy nf from padicff */
   {
     GEN M = nf_get_M(nf);
     long ex = gexpo(M) + gexpo(mului(8 * N, p));
@@ -1842,7 +1842,7 @@ Fp_basis(GEN nf, GEN pr)
   l = lg(x);
   y = cgetg(l, t_MAT);
   for (i=j=1; i<l; i++)
-    if (gequal1(gcoeff(x,i,i))) y[j++] = x[i];
+    if (gequal1(gcoeff(x,i,i))) gel(y,j++) = gel(x,i);
   setlg(y, j); return y;
 }
 /* Let Ip = prod_{ P | p } P be the p-radical. The list L contains the
@@ -1890,7 +1890,7 @@ uniformizer(GEN nf, norm_S *S, GEN P, GEN V, GEN p, int ramif)
   setlg(u, lg(P));
   u = centermod(ZM_ZC_mul(P, u), p);
   if (is_uniformizer(u, q, S)) return u;
-  if (signe(u[1]) <= 0) /* make sure u[1] in ]-p,p] */
+  if (signe(gel(u,1)) <= 0) /* make sure u[1] in ]-p,p] */
     gel(u,1) = addii(gel(u,1), p); /* try u + p */
   else
     gel(u,1) = subii(gel(u,1), p); /* try u - p */
@@ -1969,7 +1969,7 @@ pradical(GEN nf, GEN p, GEN *phi)
 static GEN
 get_powers(GEN mul, GEN p)
 {
-  long i, d = lg(mul[1]);
+  long i, d = lgcols(mul);
   GEN z, pow = cgetg(d+2,t_MAT), P = pow+1;
 
   gel(P,0) = scalarcol_shallow(gen_1, d-1);
@@ -2145,7 +2145,7 @@ lift_to_zk(GEN v, GEN c, long N)
 {
   GEN w = zerocol(N);
   long i, l = lg(c);
-  for (i=1; i<l; i++) w[c[i]] = v[i];
+  for (i=1; i<l; i++) gel(w,c[i]) = gel(v,i);
   return w;
 }
 
@@ -2498,7 +2498,7 @@ FqM_to_nfM(GEN A, GEN modpr)
   GEN B = cgetg(l, t_MAT);
 
   if (l == 1) return B;
-  h = lg(A[1]);
+  h = lgcols(A);
   for (j=1; j<l; j++)
   {
     GEN Aj = gel(A,j), Bj = cgetg(h,t_COL); gel(B,j) = Bj;
@@ -2542,7 +2542,7 @@ nfM_to_FqM(GEN A, GEN nf,GEN modpr)
   GEN B = cgetg(l,t_MAT);
 
   if (l == 1) return B;
-  h = lg(A[1]);
+  h = lgcols(A);
   for (j=1; j<l; j++)
   {
     GEN Aj = gel(A,j), Bj = cgetg(h,t_COL); gel(B,j) = Bj;
@@ -2920,7 +2920,7 @@ rnfordmax(GEN nf, GEN pol, GEN pr, long vdisc)
 
     /* compute Ip =  pr-radical [ could use Ker(trace) if q large ] */
     MWmod = nfM_to_FqM(MW,nf,modpr);
-    F = cgetg(n+1, t_MAT); F[1] = rnfId[1];
+    F = cgetg(n+1, t_MAT); gel(F,1) = gel(rnfId,1);
     for (j=2; j<=n; j++) gel(F,j) = rnfelementid_powmod(MWmod, j, q1, T,p);
     Ip = FqM_ker(F,T,p);
     if (lg(Ip) == 1) { W = W0; I = I0; break; }
@@ -2983,7 +2983,7 @@ check_pol(GEN *px)
   long i, lx = lg(x);
   for (i=2; i<lx; i++)
   {
-    long tx = typ(x[i]);
+    long tx = typ(gel(x,i));
     if (!is_rational_t(tx)) pari_err_TYPE("rnf function [coeff]", gel(x,i));
   }
   if (lx == 2) *px = gen_0;
@@ -2999,7 +2999,7 @@ rnf_fix_pol(GEN T, GEN P, int lift)
   GEN Q = cgetg(lP, t_POL);
   if (typ(P) != t_POL) pari_err_TYPE("rnf function [t_POL expected]", P);
   if (varncmp(varn(P), vT) >= 0)
-    pari_err(e_MISC,"incorrect polynomial in rnf function");
+    pari_err_VAR("rnf function [var priorities]", P, T);
   Q[1] = P[1];
   for (i=2; i<lP; i++)
   {
@@ -3126,9 +3126,9 @@ static int
 is_pseudo_matrix(GEN O)
 {
   return (typ(O) ==t_VEC && lg(O) >= 3
-          && typ(O[1]) == t_MAT
-          && typ(O[2]) == t_VEC
-          && lg(O[1]) == lg(O[2]));
+          && typ(gel(O,1)) == t_MAT
+          && typ(gel(O,2)) == t_VEC
+          && lgcols(O) == lg(gel(O,2)));
 }
 
 /* given bnf and a pseudo-basis of an order in HNF [A,I], tries to simplify

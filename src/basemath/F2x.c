@@ -589,6 +589,28 @@ F2x_deflate(GEN x, long d)
   return y;
 }
 
+/* write p(X) = e(X^2) + Xo(X^2), shallow function */
+void
+F2x_even_odd(GEN p, GEN *pe, GEN *po)
+{
+  long n = F2x_degree(p), n0, n1, i;
+  GEN p0, p1;
+
+  if (n <= 0) { *pe = leafcopy(p); *po = pol0_F2x(p[1]); return; }
+
+  n0 = (n>>1)+1; n1 = n+1 - n0; /* n1 <= n0 <= n1+1 */
+  p0 = const_vecsmall(nbits2lg(n0+1)-1, 0); p0[1] = p[1];
+  p1 = const_vecsmall(nbits2lg(n1+1)-1, 0); p1[1] = p[1];
+  for (i=0; i<n1; i++)
+  {
+    if (F2x_coeff(p,i<<1)) F2x_set(p0,i);
+    if (F2x_coeff(p,1+(i<<1))) F2x_set(p1,i);
+  }
+  if (n1 != n0 && F2x_coeff(p,i<<1)) F2x_set(p0,i);
+  *pe = F2x_renormalize(p0,lg(p0));
+  *po = F2x_renormalize(p1,lg(p1));
+}
+
 GEN
 F2x_deriv(GEN z)
 {
@@ -836,6 +858,18 @@ F2x_F2xq_eval(GEN Q, GEN x, GEN T)
   return gerepileupto(av, z);
 }
 
+static GEN
+F2xq_autpow_sqr(void * T, GEN x) { return F2x_F2xq_eval(x, x, (GEN) T); }
+
+static GEN
+F2xq_autpow_mul(void * T, GEN x, GEN y) { return F2x_F2xq_eval(x, y, (GEN) T); }
+
+GEN
+F2xq_autpow(GEN x, long n, GEN T)
+{
+  return gen_powu(x,n,(void*)T,F2xq_autpow_sqr,F2xq_autpow_mul);
+}
+
 ulong
 F2xq_trace(GEN x, GEN T)
 {
@@ -928,20 +962,26 @@ F2xq_Artin_Schreier(GEN a, GEN T)
 }
 
 GEN
+F2xq_sqrt_fast(GEN c, GEN sqx, GEN T)
+{
+  GEN c0, c1;
+  F2x_even_odd(c, &c0, &c1);
+  return F2x_add(c0, F2xq_mul(c1, sqx, T));
+}
+
+static int
+F2x_is_x(GEN a) { return lg(a)==3 && a[2]==2; }
+
+GEN
 F2xq_sqrt(GEN a, GEN T)
 {
-  pari_sp av = avma, lim = stack_lim(av,2);
-  long i,N = F2x_degree(T);
-  for(i=1;i<N;i++)
-  {
-    a = F2xq_sqr(a,T);
-    if (low_stack(lim,stack_lim(av,2)))
-    {
-      if (DEBUGMEM>1) pari_warn(warnmem,"F2xq_sqrt (i = %ld)",i);
-      a = gerepileuptoleaf(av, a);
-    }
-  }
-  return gerepileuptoleaf(av, a);
+  pari_sp av = avma;
+  long n = F2x_degree(T);
+  GEN sqx;
+  if (n==1) return leafcopy(a);
+  if (n==2) return F2xq_sqr(a,T);
+  sqx = F2xq_autpow(mkvecsmall2(T[1], 4),n-1,T);
+  return gerepileuptoleaf(av, F2x_is_x(a)? sqx: F2xq_sqrt_fast(a,sqx,T));
 }
 
 GEN
@@ -1003,7 +1043,7 @@ ZXX_to_F2xX(GEN B, long v)
   GEN b=cgetg(lb,t_POL);
   b[1]=evalsigne(1)|(((ulong)B[1])&VARNBITS);
   for (i=2; i<lb; i++)
-    switch (typ(B[i]))
+    switch (typ(gel(B,i)))
     {
     case t_INT:
       gel(b,i) = Z_to_F2x(gel(B,i), v);

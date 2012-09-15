@@ -376,7 +376,7 @@ isinexactreal(GEN x)
   switch(typ(x))
   {
     case t_REAL: return 1;
-    case t_COMPLEX: return (typ(x[1])==t_REAL || typ(x[2])==t_REAL);
+    case t_COMPLEX: return (typ(gel(x,1))==t_REAL || typ(gel(x,2))==t_REAL);
 
     case t_INT: case t_INTMOD: case t_FRAC:
     case t_FFELT: case t_PADIC: case t_QUAD:
@@ -1077,7 +1077,7 @@ ser2pol_i(GEN x, long lx)
   GEN y;
   while (i > 1 && isexactzero(gel(x,i))) i--;
   y = cgetg(i+1, t_POL); y[1] = x[1] & ~VALPBITS;
-  for ( ; i > 1; i--) y[i] = x[i];
+  for ( ; i > 1; i--) gel(y,i) = gel(x,i);
   return y;
 }
 
@@ -1249,7 +1249,7 @@ RgX_deflate_max(GEN x, long *m)
 static GEN
 RgM_eval_powers(GEN P, GEN V, long a, long n)
 {
-  GEN z = scalarmat_shallow(gel(P,2+a), lg(V[1])-1); /* V[1] = 1 */
+  GEN z = scalarmat_shallow(gel(P,2+a), nbrows(V)); /* V[1] = 1 */
   long i;
   for (i=1; i<=n; i++) z = RgM_add(z, RgM_Rg_mul(gel(V,i+1),gel(P,2+a+i)));
   return z;
@@ -1259,7 +1259,7 @@ GEN
 RgX_RgMV_eval(GEN P, GEN V)
 {
   pari_sp av = avma;
-  long l = lg(V)-1, d = degpol(P), n = lg(V[1])-1;
+  long l = lg(V)-1, d = degpol(P), n = nbrows(V);
   GEN z;
 
   if (d < 0) return zeromat(n, n);
@@ -1326,7 +1326,7 @@ gsubst(GEN x, long v, GEN y)
   {
     case t_MAT:
       if (ly==1) return cgetg(1,t_MAT);
-      if (ly != lg(y[1]))
+      if (ly != lgcols(y))
         pari_err(e_MISC,"forbidden substitution by a non square matrix");
       break;
     case t_QFR: case t_QFI: case t_VEC: case t_COL:
@@ -1930,7 +1930,7 @@ integ(GEN x, long v)
       if (varncmp(vx, v) > 0)
       {
         y=cgetg(4,t_POL);
-        y[1] = signe(x[1])? evalvarn(v) | evalsigne(1)
+        y[1] = signe(gel(x,1))? evalvarn(v) | evalsigne(1)
                           : evalvarn(v);
         gel(y,2) = gen_0;
         gel(y,3) = gcopy(x); return y;
@@ -1938,16 +1938,16 @@ integ(GEN x, long v)
       if (varncmp(vx, v) < 0)
         return gerepileupto(av, swapvar_act(x, vx, v, integ_act, NULL));
 
-      tx = typ(x[1]); i = is_scalar_t(tx)? 0: degpol(gel(x,1));
-      tx = typ(x[2]); n = is_scalar_t(tx)? 0: degpol(gel(x,2));
+      tx = typ(gel(x,1)); i = is_scalar_t(tx)? 0: degpol(gel(x,1));
+      tx = typ(gel(x,2)); n = is_scalar_t(tx)? 0: degpol(gel(x,2));
       y = integ(gadd(x, zeroser(v,i+n + 2)), v);
       y = gdiv(gtrunc(gmul(gel(x,2), y)), gel(x,2));
       if (!gequal(deriv(y,v),x)) pari_err(e_MISC,"a log/atan appears in intformal");
-      if (typ(y)==t_RFRAC && lg(y[1]) == lg(y[2]))
+      if (typ(y)==t_RFRAC && lg(gel(y,1)) == lg(gel(y,2)))
       {
         GEN p2;
-        tx=typ(y[1]); p1=is_scalar_t(tx)? gel(y,1): leading_term(gel(y,1));
-        tx=typ(y[2]); p2=is_scalar_t(tx)? gel(y,2): leading_term(gel(y,2));
+        tx=typ(gel(y,1)); p1=is_scalar_t(tx)? gel(y,1): leading_term(gel(y,1));
+        tx=typ(gel(y,2)); p2=is_scalar_t(tx)? gel(y,2): leading_term(gel(y,2));
         y = gsub(y, gdiv(p1,p2));
       }
       return gerepileupto(av,y);
@@ -2099,7 +2099,7 @@ ground(GEN x)
     case t_COMPLEX:
       av = avma; y = cgetg(3, t_COMPLEX);
       gel(y,2) = ground(gel(x,2));
-      if (!signe(y[2])) { avma = av; return ground(gel(x,1)); }
+      if (!signe(gel(y,2))) { avma = av; return ground(gel(x,1)); }
       gel(y,1) = ground(gel(x,1)); return y;
 
     case t_POL:
@@ -2160,7 +2160,7 @@ grndtoi(GEN x, long *e)
     case t_COMPLEX:
       av = avma; y = cgetg(3, t_COMPLEX);
       gel(y,2) = grndtoi(gel(x,2), e);
-      if (!signe(y[2])) {
+      if (!signe(gel(y,2))) {
         avma = av;
         y = grndtoi(gel(x,1), &e1);
       }
@@ -2378,7 +2378,7 @@ gtrunc(GEN x)
     case t_FRAC: return divii(gel(x,1),gel(x,2));
 
     case t_PADIC:
-      if (!signe(x[4])) return gen_0;
+      if (!signe(gel(x,4))) return gen_0;
       v = valp(x);
       if (!v) return icopy(gel(x,4));
       if (v>0)
@@ -2938,7 +2938,7 @@ gtocol(GEN x)
   tx = typ(x);
   if (tx != t_MAT) { y = gtovec(x); settyp(y, t_COL); return y; }
   lx = lg(x); if (lx == 1) return cgetg(1, t_COL);
-  h = lg(x[1]); y = cgetg(h, t_COL);
+  h = lgcols(x); y = cgetg(h, t_COL);
   for (i = 1 ; i < h; i++) {
     gel(y,i) = cgetg(lx, t_VEC);
     for (j = 1; j < lx; j++) gmael(y,i,j) = gcopy(gcoeff(x,i,j));
@@ -3272,7 +3272,7 @@ numer(GEN x)
       return gcopy(x);
 
     case t_FRAC:
-      return (signe(x[2])>0)? icopy(gel(x,1)): negi(gel(x,1));
+      return (signe(gel(x,2))>0)? icopy(gel(x,1)): negi(gel(x,1));
 
     case t_POLMOD:
       av=avma; s=numer(gel(x,2)); tetpil=avma;
@@ -3427,7 +3427,7 @@ centerlift0(GEN x, long v)
       gel(y,3) = centerlift0(gel(x,3),v); return y;
 
     case t_PADIC:
-      if (!signe(x[4])) return gen_0;
+      if (!signe(gel(x,4))) return gen_0;
       v = valp(x);
       if (v>=0)
       { /* here p^v is an integer */
@@ -3581,7 +3581,7 @@ RgM_mulreal(GEN x, GEN y)
 {
   long i, j, k, l, lx = lg(x), ly = lg(y);
   GEN z = cgetg(ly,t_MAT);
-  l = (lx == 1)? 1: lg(x[1]);
+  l = (lx == 1)? 1: lgcols(x);
   for (j=1; j<ly; j++)
   {
     GEN zj = cgetg(l,t_COL), yj = gel(y,j);
@@ -3824,7 +3824,7 @@ hqfeval(GEN q, GEN x)
 
   if (lg(x) != l) pari_err_DIM("hqfeval");
   if (l==1) return gen_0;
-  if (lg(q[1]) != l) pari_err(e_MISC,"invalid quadratic form in hqfeval");
+  if (lgcols(q) != l) pari_err(e_MISC,"invalid quadratic form in hqfeval");
   return hqfeval0(q,x,l);
 }
 
@@ -3838,13 +3838,13 @@ qfevalb0_Z(GEN q, GEN x, GEN y, long l)
   GEN res = gmul(gcoeff(q,1,1), mulii(gel(x,1),gel(y,1)));
   for (i=2;i<l;i++)
   {
-    if (!signe(x[i]))
+    if (!signe(gel(x,i)))
     {
-      if (!signe(y[i])) continue;
+      if (!signe(gel(y,i))) continue;
       for (j=1;j<i;j++)
         res = gadd(res, gmul(gcoeff(q,i,j), mulii(gel(x,j),gel(y,i))));
     }
-    else if (!signe(y[i]))
+    else if (!signe(gel(y,i)))
     {
       for (j=1;j<i;j++)
         res = gadd(res, gmul(gcoeff(q,i,j), mulii(gel(x,i),gel(y,j))));
@@ -3899,7 +3899,7 @@ init_qf_apply(GEN q, GEN M, long *k, long *l)
 {
   *l = lg(q); *k = lg(M);
   if (*l == 1) { if (*k == 1) return; }
-  else         { if (*k != 1 && lg(M[1]) == *l) return; }
+  else         { if (*k != 1 && lgcols(M) == *l) return; }
   pari_err_DIM("qf_apply_RgM");
 }
 /* Return X = M'.q.M, assuming q is a symetric matrix and M is a

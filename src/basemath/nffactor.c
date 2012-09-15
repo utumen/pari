@@ -87,7 +87,7 @@ FpM_ratlift(GEN M, GEN mod, GEN amax, GEN bmax, GEN denom)
   long i, j, h, l = lg(M);
   GEN a, N = cgetg_copy(M, &l);
   if (l == 1) return N;
-  h = lg(gel(M,1));
+  h = lgcols(M);
   for (j = 1; j < l; ++j)
   {
     gel(N,j) = cgetg(h, t_COL);
@@ -841,7 +841,7 @@ init_trace(trace_data *T, GEN S, nflift_t *L, GEN q)
 
   T->dPinvS = ZM_mul(L->iprk, S);
   l = lg(S);
-  h = lg(T->dPinvS[1]);
+  h = lgcols(T->dPinvS);
   T->PinvSdbl = (double**)cgetg(l, t_MAT);
   init_dalloc();
   for (j = 1; j < l; j++)
@@ -863,9 +863,9 @@ static void
 update_trace(trace_data *T, long k, long i)
 {
   if (!T) return;
-  T->S1[k]       = T->S1[i];
-  T->dPinvS[k]   = T->dPinvS[i];
-  T->PinvSdbl[k] = T->PinvSdbl[i];
+  gel(T->S1,k)     = gel(T->S1,i);
+  gel(T->dPinvS,k) = gel(T->dPinvS,i);
+  T->PinvSdbl[k]   = T->PinvSdbl[i];
 }
 
 /* reduce coeffs mod (T,pk), then center mod pk */
@@ -1068,7 +1068,7 @@ nextK:
         if (j <= K && i == ind[j]) j++;
         else
         {
-          famod[k] = famod[i];
+          gel(famod,k) = gel(famod,i);
           update_trace(T1, k, i);
           update_trace(T2, k, i);
           deg[k] = deg[i]; k++;

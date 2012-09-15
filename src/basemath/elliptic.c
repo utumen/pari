@@ -411,7 +411,7 @@ base_ring(GEN x, GEN *pp, long *prec)
     GEN q = gel(x,i);
     switch(typ(q)) {
       case t_PADIC: {
-        long e2 = signe(q[4])? precp(q)+valp(q): valp(q);
+        long e2 = signe(gel(q,4))? precp(q)+valp(q): valp(q);
         if (e2 < e) e = e2;
         if (!p)
           p = gel(q,2);
@@ -568,7 +568,7 @@ coordch4(GEN e, GEN u, GEN r, GEN s, GEN t)
   if (lx < 20) pari_err_TYPE("coordch [not an elliptic curve]",e);
   R = ell_get_roots(e);
   if (typ(R) != t_COL) set_dummy(y);
-  else if (typ(e[1])==t_PADIC)
+  else if (typ(gel(e,1))==t_PADIC)
   {
     gel(y,14) = mkvec( gmul(v2, gsub(gel(R,1),r)) );
     gel(y,15) = gmul(gel(e,15), gsqr(u));
@@ -684,7 +684,7 @@ ellchangepoint(GEN x, GEN ch)
   s = gel(ch,3);
   t = gel(ch,4);
   v = ginv(u); v2 = gsqr(v); v3 = gmul(v,v2);
-  tx = typ(x[1]);
+  tx = typ(gel(x,1));
   if (is_matvec_t(tx))
   {
     y = cgetg(lx,tx);
@@ -727,7 +727,7 @@ ellchangepointinv(GEN x, GEN ch)
   r = gel(ch,2);
   s = gel(ch,3);
   t = gel(ch,4);
-  tx = typ(x[1]);
+  tx = typ(gel(x,1));
   u2 = gsqr(u); u3 = gmul(u,u2);
   if (is_matvec_t(tx))
   {
@@ -788,7 +788,7 @@ ellisoncurve(GEN e, GEN x)
   checkell5(e);
   if (!is_vec_t(tx)) pari_err_TYPE("ellisoncurve [point]", x);
   lx = lg(x); if (lx==1) return cgetg(1,tx);
-  tx = typ(x[1]);
+  tx = typ(gel(x,1));
   if (is_vec_t(tx))
   {
     GEN z = cgetg(lx,tx);
@@ -887,7 +887,7 @@ ellordinate_i(GEN e, GEN x, long prec)
   if (td == t_INTMOD && equaliu(gel(D,1), 2))
   { /* curve over F_2 */
     avma = av;
-    if (!signe(D[2])) {
+    if (!signe(gel(D,2))) {
       y = cgetg(2,t_VEC);
       gel(y,1) = mkintmodu(gequal0(a)?0:1, 2);
     } else {
@@ -1175,7 +1175,7 @@ ellmul(GEN e, GEN z, GEN n)
     case t_INT: return gerepilecopy(av, ellmul_Z(e,z,n));
     case t_QUAD: {
       GEN pol = gel(n,1), a = gel(n,2), b = gel(n,3);
-      if (signe(pol[2]) < 0) pari_err_TYPE("ellmul_CM",n); /* disc > 0 ? */
+      if (signe(gel(pol,2)) < 0) pari_err_TYPE("ellmul_CM",n); /* disc > 0 ? */
       return gerepileupto(av, ellmul_CM_aux(e,z,a,mkquad(pol, gen_0,b)));
     }
     case t_COMPLEX: {
@@ -3178,7 +3178,7 @@ ellheight0(GEN e, GEN a, long flag, long prec)
   if (flag > 2 || flag < 0) pari_err_FLAG("ellheight");
   checksmallell_real(e); if (!is_matvec_t(tx)) pari_err_TYPE("ellheight",a);
   lx = lg(a); if (lx==1) return cgetg(1,tx);
-  tx = typ(a[1]);
+  tx = typ(gel(a,1));
   if (is_matvec_t(tx))
   {
     z = cgetg(lx,tx);
@@ -3279,7 +3279,7 @@ bilhells(GEN e, GEN z1, GEN z2, GEN h2, long prec)
 
   if (lz1==1) return cgetg(1,typ(z1));
 
-  tx = typ(z1[1]);
+  tx = typ(gel(z1,1));
   if (!is_matvec_t(tx))
   {
     p1 = ghell(e, elladd(e,z1,z2),prec);
@@ -3303,8 +3303,8 @@ bilhell(GEN e, GEN z1, GEN z2, long prec)
   if (lg(z1)==1) return cgetg(1,tz1);
   if (lg(z2)==1) return cgetg(1,tz2);
 
-  tz1 = typ(z1[1]);
-  tz2 = typ(z2[1]);
+  tz1 = typ(gel(z1,1));
+  tz2 = typ(gel(z2,1));
   if (is_matvec_t(tz2))
   {
     if (is_matvec_t(tz1)) pari_err_TYPE("bilhell",z1);
@@ -3758,9 +3758,9 @@ torspnt(GEN E, GEN w, long n, long prec)
   GEN p = cgetg(3,t_VEC), q = pointell(E, w, prec);
   long e;
   gel(p,1) = gmul2n(myround(gmul2n(gel(q,1),2), &e),-2);
-  if (e > -5 || typ(p[1]) == t_COMPLEX) return NULL;
+  if (e > -5 || typ(gel(p,1)) == t_COMPLEX) return NULL;
   gel(p,2) = gmul2n(myround(gmul2n(gel(q,2),3), &e),-3);
-  if (e > -5 || typ(p[2]) == t_COMPLEX) return NULL;
+  if (e > -5 || typ(gel(p,2)) == t_COMPLEX) return NULL;
   return (oncurve(E,p)
       && ell_is_inf(ellmul_Z(E,p,utoipos(n)))
       && _orderell(E,p) == n)? p: NULL;
@@ -4194,6 +4194,36 @@ ellgenerators(GEN E)
 }
 
 GEN
+ellfromj(GEN j)
+{
+  pari_sp av=avma;
+  GEN k, kj, k2j, T=NULL, p=NULL;
+  if (Rg_is_FpXQ(j,&T,&p) && p)
+  {
+    if (equaliu(p,2))
+    {
+      if (gequal0(j))
+        retmkvec5(gen_0,gen_0,mkintmodu(1,2),gen_0,gen_0);
+      else
+        retmkvec5(mkintmodu(1,2),gen_0,gen_0,gen_0,ginv(j));
+    }
+    if (equaliu(p,3))
+    {
+      if (gequal0(j))
+        retmkvec5(gen_0,gen_0,gen_0,mkintmodu(1,3),gen_0);
+      else
+        return gerepilecopy(av, mkvec5(gen_0,j,gen_0,gen_0,gneg(gsqr(j))));
+    }
+  }
+  if (gequal0(j))
+    retmkvec5(gen_0,gen_0,gen_0,gen_0,gen_1);
+  if (gequalgs(j,1728))
+    retmkvec5(gen_0,gen_0,gen_0,gen_1,gen_0);
+  k = gsubsg(1728,j); kj = gmul(k, j); k2j = gmul(kj, k);
+  return gerepilecopy(av, mkvec5(gen_0,gen_0,gen_0,gmulsg(3,kj),gmulsg(2,k2j)));
+}
+
+GEN
 ellffinit(GEN x, GEN fg, long flag)
 {
   pari_sp av = avma;
@@ -4386,7 +4416,7 @@ elldivpol(GEN e, long n, long v)
   checksmallell(e);
   if (v==-1) v = 0;
   if (varncmp(gvar(e), v) <= 0)
-    pari_err(e_MISC,"variable must have higher priority in elldivpol");
+    pari_err_VAR("elldivpol [var priorities]", e, pol_x(v));
   if (n<0) n = -n;
   if (n==1 || n==3)
     ret = elldivpol4(e, n, v);

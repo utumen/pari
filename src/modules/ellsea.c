@@ -694,14 +694,16 @@ find_kernel_power(GEN Eba4, GEN Eba6, GEN Eca4, GEN Eca6, ulong ell, struct meqn
 enum mod_type {MTpathological, MTAtkin, MTElkies, MTone_root, MTroots};
 
 static GEN
-Flxq_study_eqn(long ell, GEN q, GEN mpoly, GEN T, ulong p, long *pt_dG, long *pt_r)
+Flxq_study_eqn(long ell, GEN mpoly, GEN T, ulong p, long *pt_dG, long *pt_r)
 {
-  GEN XP = FlxqXQ_pow(pol_x(0), q, mpoly, T, p);
-  GEN G  = FlxqX_gcd(FlxX_sub(XP, pol_x(0), p), mpoly, T, p);
+  GEN xp = Flxq_powu(polx_Flx(T[1]), p, T, p);
+  GEN Xp = FlxqXQ_pow(pol_x(0), utoi(p), mpoly, T, p);
+  GEN Xq = gel(FlxqXQV_autpow(mkvec2(xp,Xp), degpol(T), mpoly, T, p),2);
+  GEN G  = FlxqX_gcd(FlxX_sub(Xq, pol_x(0), p), mpoly, T, p);
   *pt_dG = degpol(G);
   if (!*pt_dG)
   {
-    GEN L = FlxqXQ_matrix_pow(XP, ell+1, ell+1, mpoly, T, p);
+    GEN L = FlxqXQ_matrix_pow(Xq, ell+1, ell+1, mpoly, T, p);
     long s = ell + 1 - FlxqM_rank(FlxM_Flx_add_shallow(L, Fl_to_Flx(p-1, T[1]), p), T, p);
     *pt_r = (ell + 1)/s;
     return NULL;
@@ -734,7 +736,7 @@ Fq_study_eqn(long ell, GEN q, GEN mpoly, GEN T, GEN p, long *pt_dG, long *pt_r)
     ulong pp = p[2];
     GEN Tp = ZX_to_Flx(T,pp);
     GEN mpolyp = ZXX_to_FlxX(mpoly,pp,varn(Tp));
-    G = Flxq_study_eqn(ell, q, mpolyp, Tp, pp, pt_dG, pt_r);
+    G = Flxq_study_eqn(ell, mpolyp, Tp, pp, pt_dG, pt_r);
     if (!G) return NULL;
     G = FlxX_to_ZXX(G);
   }
@@ -1490,5 +1492,7 @@ ellsea(GEN E, GEN p, long smallfact)
   pari_sp av = avma;
   GEN a4 = modii(mulis(Rg_to_Fp(gel(E,10), p), -27), p);
   GEN a6 = modii(mulis(Rg_to_Fp(gel(E,11), p), -54), p);
-  return gerepileuptoint(av, subii(addis(p,1),Fp_ellcard_SEA(a4, a6, p, smallfact)));
+  GEN card = Fp_ellcard_SEA(a4, a6, p, smallfact);
+  if (!card) pari_err(e_MISC,"package seadata is required");
+  return gerepileuptoint(av, subii(addis(p,1),card));
 }

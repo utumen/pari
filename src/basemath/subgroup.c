@@ -411,7 +411,7 @@ expand_sub(GEN x, long n)
   for (i=1; i<m; i++)
   {
     q = gel(p,i); c = gel(x,i);
-    for (j=1; j<m; j++) q[j] = c[j];
+    for (j=1; j<m; j++) gel(q,j) = gel(c,j);
     for (   ; j<n; j++) gel(q,j) = gen_0;
   }
   return p;
@@ -453,7 +453,7 @@ subgroup_engine(subgp_iter *T)
     }
     avma = av; return;
   }
-  if (!signe(cyc[1])) pari_err_TYPE("forsubgroup [infinite group]", cyc);
+  if (!signe(gel(cyc,1))) pari_err_TYPE("forsubgroup [infinite group]", cyc);
   fa = Z_factor(gel(cyc,1)); primlist = gel(fa,1);
   nbprim = lg(primlist);
   listL = new_chunk(n); imax = k = 0;
@@ -533,7 +533,7 @@ get_snf(GEN x, long *N)
     case t_MAT:
       if (!RgM_isdiagonal(x)) return NULL;
       cyc = RgM_diagonal_shallow(x); break;
-    case t_VEC: if (lg(x) == 4 && typ(x[2]) == t_VEC) x = gel(x,2);
+    case t_VEC: if (lg(x) == 4 && typ(gel(x,2)) == t_VEC) x = gel(x,2);
     case t_COL: cyc = leafcopy(x); break;
     default: return NULL;
   }

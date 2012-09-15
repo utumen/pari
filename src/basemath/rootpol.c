@@ -170,12 +170,12 @@ RgX_addspec(GEN x, long nx, GEN y, long ny)
   if (ny < nx) {
     z = cgetg(nx+2,t_POL); z[1] = evalsigne(1)|evalvarn(0); t = z+2;
     for (i=0; i < ny; i++) gel(t,i) = gadd(gel(x,i),gel(y,i));
-    for (   ; i < nx; i++) t[i] = x[i];
+    for (   ; i < nx; i++) gel(t,i) = gel(x,i);
     return normalizepol_lg(z, nx+2);
   } else {
     z = cgetg(ny+2,t_POL); z[1] = evalsigne(1)|evalvarn(0); t = z+2;
     for (i=0; i < nx; i++) gel(t,i) = gadd(gel(x,i),gel(y,i));
-    for (   ; i < ny; i++) t[i] = y[i];
+    for (   ; i < ny; i++) gel(t,i) = gel(y,i);
     return normalizepol_lg(z, ny+2);
   }
 }
@@ -220,10 +220,10 @@ karasquare(GEN P, long nP)
   N = (n<<1) + 1;
   a = cgetg(N + 2, t_POL); a[1] = evalsigne(1)|evalvarn(0);
   t = a+2; l = lgpol(s0); s0 += 2; N0 = n0<<1;
-  for (i=0; i < l;  i++) t[i] = s0[i];
+  for (i=0; i < l;  i++) gel(t,i) = gel(s0,i);
   for (   ; i < N0; i++) gel(t,i) = gen_0;
   t = a+2 + N0; l = lgpol(s2); s2 += 2; N1 = N - N0;
-  for (i=0; i < l;  i++) t[i] = s2[i];
+  for (i=0; i < l;  i++) gel(t,i) = gel(s2,i);
   for (   ; i < N1; i++) gel(t,i) = gen_0;
   t = a+2 + n0; l = lgpol(s1); s1 += 2;
   for (i=0; i < l; i++)  gel(t,i) = gadd(gel(t,i), gel(s1,i));
@@ -497,8 +497,8 @@ myshiftrc(GEN z, long e)
 {
   if (typ(z)==t_COMPLEX)
   {
-    if (signe(z[1])) shiftr_inplace(gel(z,1), e);
-    if (signe(z[2])) shiftr_inplace(gel(z,2), e);
+    if (signe(gel(z,1))) shiftr_inplace(gel(z,1), e);
+    if (signe(gel(z,2))) shiftr_inplace(gel(z,2), e);
   }
   else
     if (signe(z)) shiftr_inplace(z, e);
@@ -510,7 +510,7 @@ myshiftic(GEN z, long e)
 {
   if (typ(z)==t_COMPLEX)
   {
-    gel(z,1) = signe(z[1])? mpshift(gel(z,1),e): gen_0;
+    gel(z,1) = signe(gel(z,1))? mpshift(gel(z,1),e): gen_0;
     gel(z,2) = mpshift(gel(z,2),e);
     return z;
   }
@@ -986,7 +986,7 @@ isreal(GEN p)
 {
   long i;
   for (i = lg(p)-1; i > 1; i--)
-    if (typ(p[i]) == t_COMPLEX) return 0;
+    if (typ(gel(p,i)) == t_COMPLEX) return 0;
   return 1;
 }
 
@@ -1036,7 +1036,7 @@ parameters(GEN p, long *LMAX, double *mu, double *gamma,
   q = mygprec(p,bit) + 2;
   A = cgetg(Lmax+1,t_VEC); A++;
   pc= cgetg(Lmax+1,t_VEC); pc++;
-  for (i=0; i <= n; i++) pc[i]= q[i];
+  for (i=0; i <= n; i++) gel(pc,i)= gel(q,i);
   for (   ; i<Lmax; i++) gel(pc,i) = gen_0;
 
   *mu = pariINFINITY;
@@ -2033,7 +2033,7 @@ roots_com(GEN q, long bit)
     z = real_0_bit(x); l = v + lg(L);
     M = cgetg(l, t_VEC); L -= v;
     for (i = 1; i <= v; i++) gel(M,i) = z;
-    for (     ; i <  l; i++) M[i] = L[i];
+    for (     ; i <  l; i++) gel(M,i) = gel(L,i);
     L = M;
   }
   return L;

@@ -31,7 +31,7 @@ static GEN
 get_tab(GEN nf, long *N)
 {
   GEN tab = (typ(nf) == t_MAT)? nf: gel(nf,9);
-  *N = lg(tab[1])-1; return tab;
+  *N = nbrows(tab); return tab;
 }
 
 /* x != 0, y t_INT. Return x * y (not memory clean if x = 1) */
@@ -108,7 +108,7 @@ ei_multable(GEN TAB, long i)
   GEN m, tab = get_tab(TAB, &N);
   tab += (i-1)*N;
   m = cgetg(N+1,t_MAT);
-  for (k=1; k<=N; k++) m[k] = tab[k];
+  for (k=1; k<=N; k++) gel(m,k) = gel(tab,k);
   return m;
 }
 
@@ -782,7 +782,7 @@ mulmat_pol(GEN A, GEN x)
   long i,l;
   GEN z;
   if (typ(x) != t_POL) return gmul(x,gel(A,1)); /* scalar */
-  l=lg(x)-1; if (l == 1) return typ(A)==t_VEC? gen_0: zerocol(lg(A[1])-1);
+  l=lg(x)-1; if (l == 1) return typ(A)==t_VEC? gen_0: zerocol(nbrows(A));
   x++; z = gmul(gel(x,1), gel(A,1));
   for (i=2; i<l ; i++)
     if (!gequal0(gel(x,i))) z = gadd(z, gmul(gel(x,i), gel(A,i)));
@@ -883,7 +883,7 @@ matbasistoalg(GEN nf,GEN x)
     case t_MAT: break;
     default: pari_err_TYPE("matbasistoalg",x);
   }
-  li = lg(x[1]);
+  li = lgcols(x);
   for (j=1; j<lx; j++)
   {
     GEN c = cgetg(li,t_COL), xj = gel(x,j);
@@ -908,7 +908,7 @@ matalgtobasis(GEN nf,GEN x)
     case t_MAT: break;
     default: pari_err_TYPE("matalgtobasis",x);
   }
-  li = lg(x[1]);
+  li = lgcols(x);
   for (j=1; j<lx; j++)
   {
     GEN c = cgetg(li,t_COL), xj = gel(x,j);
@@ -924,7 +924,7 @@ RgM_to_nfM(GEN nf,GEN x)
   GEN z = cgetg_copy(x, &lx);
 
   if (lx == 1) return z;
-  li = lg(x[1]);
+  li = lgcols(x);
   for (j=1; j<lx; j++)
   {
     GEN c = cgetg(li,t_COL), xj = gel(x,j);
@@ -1036,7 +1036,7 @@ vec01_to_indices(GEN v)
   l = lg(v);
   p = new_chunk(l) + l;
   for (k=1, i=l-1; i; i--)
-    if (signe(v[i])) { *--p = i; k++; }
+    if (signe(gel(v,i))) { *--p = i; k++; }
   *--p = evallg(k) | evaltyp(t_VECSMALL);
   avma = (pari_sp)p; return p;
 }
@@ -1400,11 +1400,11 @@ increment(GEN y, long k, long d)
 GEN
 archstar_full_rk(GEN x, GEN bas, GEN v, GEN gen)
 {
-  long i, r, lgmat, N = lg(bas)-1, nba = lg(v[1]) - 1;
+  long i, r, lgmat, N = lg(bas)-1, nba = nbrows(v);
   GEN lambda = cgetg(N+1, t_VECSMALL), mat = cgetg(nba+1,t_MAT);
 
   lgmat = lg(v); setlg(mat, lgmat+1);
-  for (i = 1; i < lgmat; i++) mat[i] = v[i];
+  for (i = 1; i < lgmat; i++) gel(mat,i) = gel(v,i);
   for (     ; i <= nba; i++)  gel(mat,i) = cgetg(nba+1, t_VECSMALL);
 
   if (x) { x = ZM_lll(x, 0.75, LLL_INPLACE); bas = RgV_RgM_mul(bas, x); }
@@ -1465,7 +1465,7 @@ nfarchstar(GEN nf, GEN x, GEN archp)
     else
     {
       GEN bas = nf_get_M(nf);
-      if (lg(bas[1]) > lg(archp)) bas = rowpermute(bas, archp);
+      if (lgcols(bas) > lg(archp)) bas = rowpermute(bas, archp);
       gen = cgetg(nba+1,t_VEC);
       gel(gen,1) = gZ;
       mat = archstar_full_rk(x, bas, mkmat(const_vecsmall(nba,1)), gen);
@@ -1939,8 +1939,8 @@ join_bid(GEN nf, GEN bid1, GEN bid2)
   lists2 = gel(bid2,4); lx2 = lg(lists2);
   /* concat (lists1 - last elt [nfarchstar]) + lists2 */
   lx = lx1+lx2-2; lists = cgetg(lx,t_VEC);
-  for (i=1; i<lx1-1; i++) lists[i] = lists1[i];
-  for (   ; i<lx; i++)    lists[i] = lists2[i-lx1+2];
+  for (i=1; i<lx1-1; i++) gel(lists,i) = gel(lists1,i);
+  for (   ; i<lx; i++)    gel(lists,i) = gel(lists2,i-lx1+2);
 
   cyc1 = gel(G1,2); l1 = lg(cyc1);
   cyc2 = gel(G2,2); l2 = lg(cyc2);

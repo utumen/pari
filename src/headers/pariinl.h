@@ -44,6 +44,13 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
        gel(_v,2) = (y);\
        gel(_v,3) = (z);\
        gel(_v,4) = (t); return _v; } while(0)
+#define retmkvec5(x,y,z,t,u)\
+  do { GEN _v = cgetg(6, t_VEC);\
+       gel(_v,1) = (x);\
+       gel(_v,2) = (y);\
+       gel(_v,3) = (z);\
+       gel(_v,4) = (t);\
+       gel(_v,5) = (u); return _v; } while(0)
 #define retmkcol(x)\
   do { GEN _v = cgetg(2, t_COL);\
        gel(_v,1) = (x); return _v; } while(0)
@@ -78,6 +85,9 @@ mkfraccopy(GEN x, GEN y) { GEN v = cgetg(3, t_FRAC);
 INLINE GEN
 mkrfrac(GEN x, GEN y) { GEN v = cgetg(3, t_RFRAC);
   gel(v,1) = x; gel(v,2) = y; return v; }
+INLINE GEN
+mkrfraccopy(GEN x, GEN y) { GEN v = cgetg(3, t_RFRAC);
+  gel(v,1) = gcopy(x); gel(v,2) = gcopy(y); return v; }
 INLINE GEN
 mkcomplex(GEN x, GEN y) { GEN v = cgetg(3, t_COMPLEX);
   gel(v,1) = x; gel(v,2) = y; return v; }
@@ -118,9 +128,7 @@ mkvec3(GEN x, GEN y, GEN z) { retmkvec3(x,y,z); }
 INLINE GEN
 mkvec4(GEN x, GEN y, GEN z, GEN t) { retmkvec4(x,y,z,t); }
 INLINE GEN
-mkvec5(GEN x, GEN y, GEN z, GEN t, GEN u) {
-  GEN v=cgetg(6,t_VEC); gel(v,1) = x; gel(v,2) = y; gel(v,3) = z;
-  gel(v,4) = t; gel(v,5) = u; return v; }
+mkvec5(GEN x, GEN y, GEN z, GEN t, GEN u) { retmkvec5(x,y,z,t,u); }
 INLINE GEN
 mkvecs(long x) { retmkvec(stoi(x)); }
 INLINE GEN
@@ -363,7 +371,7 @@ vec_shorten(GEN v, long n)
 {
   long i;
   GEN V = cgetg(n+1,t_VEC);
-  for(i=1;i<=n;i++) V[i] = v[i];
+  for(i=1;i<=n;i++) gel(V,i) = gel(v,i);
   return V;
 }
 /* shallow*/
@@ -373,7 +381,7 @@ vec_lengthen(GEN v, long n)
   long i;
   long l=lg(v);
   GEN V = cgetg(n+1,t_VEC);
-  for(i=1;i<l;i++) V[i] = v[i];
+  for(i=1;i<l;i++) gel(V,i) = gel(v,i);
   return V;
 }
 /* shallow*/
@@ -613,7 +621,7 @@ RgM_is_ZM(GEN x)
 {
   long i, j, h, l = lg(x);
   if (l == 1) return 1;
-  h = lg(gel(x,1));
+  h = lgcols(x);
   if (h == 1) return 1;
   for (j = l-1; j > 0; j--)
     for (i = h-1; i > 0; i--)
@@ -1648,6 +1656,10 @@ INLINE long
 degpol(GEN x) { return lg(x)-3; }
 INLINE long
 lgpol(GEN x) { return lg(x)-2; }
+INLINE long
+lgcols(GEN x) { return lg(gel(x,1)); }
+INLINE long
+nbrows(GEN x) { return lg(gel(x,1))-1; }
 INLINE GEN
 truecoeff(GEN x, long n) { return polcoeff0(x,n,-1); }
 
@@ -1758,7 +1770,7 @@ RgX_shift_inplace(GEN x, long v)
   z = x + lx;
   /* stackdummy from normalizepol: move it up */
   if (lg(z) != v) x[lx + v] = z[0];
-  for (i = lx-1; i >= 2; i--) y[i] = x[i];
+  for (i = lx-1; i >= 2; i--) gel(y,i) = gel(x,i);
   for (i = v+1;  i >= 2; i--) gel(x,i) = gen_0;
   /* leave x[1] alone: it is correct */
   x[0] = evaltyp(t_POL) | evallg(lx+v); return x;
@@ -2052,7 +2064,7 @@ sqrfrac(GEN x)
 
 INLINE void
 normalize_frac(GEN z) {
-  if (signe(z[2]) < 0) { togglesign(gel(z,1)); setabssign(gel(z,2)); }
+  if (signe(gel(z,2)) < 0) { togglesign(gel(z,1)); setabssign(gel(z,2)); }
 }
 
 INLINE GEN

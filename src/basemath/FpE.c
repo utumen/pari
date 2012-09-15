@@ -1021,7 +1021,10 @@ Fp_ellcard(GEN a4, GEN a6, GEN p)
   { GEN a = Fp_ellcard_CM(a4,a6,p); if (a) return a; }
   if (lp < 30)
     return utoi(Fl_ellcard_Shanks(itou(a4), itou(a6), pp));
-  if (lp >= 62) { GEN a = Fp_ellcard_SEA(a4, a6, p, 0); if (a) return a; }
+  if (lp >= 62)
+  { GEN a = Fp_ellcard_SEA(a4, a6, p, 0); if (a) return a; }
+  if (lp >= 90)
+    pari_err(e_MISC,"package seadata is required");
   return Fp_ellcard_Shanks(a4, a6, p);
 }
 
@@ -1168,7 +1171,7 @@ FpXQE_add(GEN P, GEN Q, GEN a4, GEN T, GEN p)
 }
 
 static GEN
-FpXQE_neg_i(GEN P, GEN T, GEN p)
+FpXQE_neg_i(GEN P, GEN p)
 {
   if (ell_is_inf(P)) return P;
   return mkvec2(gel(P,1), FpX_neg(gel(P,2), p));
@@ -1177,6 +1180,7 @@ FpXQE_neg_i(GEN P, GEN T, GEN p)
 GEN
 FpXQE_neg(GEN P, GEN T, GEN p)
 {
+  (void) T;
   if (ell_is_inf(P)) return ellinf();
   return mkvec2(gcopy(gel(P,1)), FpX_neg(gel(P,2), p));
 }
@@ -1186,7 +1190,7 @@ FpXQE_sub(GEN P, GEN Q, GEN a4, GEN T, GEN p)
 {
   pari_sp av = avma;
   GEN slope;
-  return gerepileupto(av, FpXQE_add_slope(P, FpXQE_neg_i(Q, T, p), a4, T, p, &slope));
+  return gerepileupto(av, FpXQE_add_slope(P, FpXQE_neg_i(Q, p), a4, T, p, &slope));
 }
 
 struct _FpXQE
@@ -1472,7 +1476,10 @@ FpXQ_ellcard(GEN a4, GEN a6, GEN T, GEN p)
     r =  Flxq_ellcard(ZX_to_Flx(a4,pp),ZX_to_Flx(a6,pp),ZX_to_Flx(T,pp),pp);
   }
   else
+  {
     r = Fq_ellcard_SEA(a4, a6, q, T, p, 0);
+    if (!r) pari_err(e_MISC,"package seadata is required");
+  }
   return gerepileuptoint(av, r);
 }
 

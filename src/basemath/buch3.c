@@ -95,7 +95,7 @@ static GEN
 compute_fact(GEN nf, GEN u1, GEN gen)
 {
   GEN G, basecl;
-  long i, j, l = lg(u1), h = lg(u1[1]); /* l > 1 */
+  long i, j, l = lg(u1), h = lgcols(u1); /* l > 1 */
 
   basecl = cgetg(l,t_VEC);
   G = cgetg(3,t_VEC);
@@ -423,7 +423,7 @@ Buchray(GEN bnf, GEN module, long flag)
   for (j=1; j<=ngen; j++)
   {
     p1 = gel(cycgen,j);
-    if (typ(El[j]) != t_INT) /* <==> != 1 */
+    if (typ(gel(El,j)) != t_INT) /* <==> != 1 */
     {
       GEN F = to_famat_shallow(gel(El,j), gel(cyc,j));
       p1 = famat_mul(F, p1);
@@ -445,9 +445,9 @@ Buchray(GEN bnf, GEN module, long flag)
 
   u2 = cgetg(Ri+1,t_MAT);
   u1 = cgetg(RU+1,t_MAT);
-  for (j=1; j<=RU; j++) { u1[j]=u[j]; setlg(u[j],RU+1); }
+  for (j=1; j<=RU; j++) { gel(u1,j) = gel(u,j); setlg(u[j],RU+1); }
   u += RU;
-  for (j=1; j<=Ri; j++) { u2[j]=u[j]; setlg(u[j],RU+1); }
+  for (j=1; j<=Ri; j++) { gel(u2,j) = gel(u,j); setlg(u[j],RU+1); }
 
   /* log(Units) U2 = H (mod D)
    * log(Units) U1 = 0 (mod D) */
@@ -532,7 +532,7 @@ bnrisprincipal(GEN bnr, GEN x, long flag)
     GEN beta = gel(idep,2);
     long i, j = lg(ep);
     for (i=1; i<j; i++) /* modify beta as if gen -> El.gen (coprime to bid) */
-      if (typ(El[i]) != t_INT && signe(ep[i])) /* <==> != 1 */
+      if (typ(gel(El,i)) != t_INT && signe(gel(ep,i))) /* <==> != 1 */
         beta = famat_mul(to_famat_shallow(gel(El,i), negi(gel(ep,i))), beta);
     ep = shallowconcat(ep, ideallog(nf,beta,bid));
   }
@@ -1274,11 +1274,11 @@ ideallog_to_bnr(GEN bnr, GEN z)
 
   if (lg(z) == 1) return z;
   col = (typ(z) == t_COL); /* else t_MAT */
-  lz = col? lg(z): lg(z[1]);
+  lz = col? lg(z): lgcols(z);
   lU = lg(U);
   if (lz != lU)
   {
-    if (lz == 1) return zerocol(lg(U[1]) - 1); /* lU != 1 */
+    if (lz == 1) return zerocol(nbrows(U)); /* lU != 1 */
     U = vecslice(U, lU-lz+1, lU-1); /* remove Cl(K) part */
   }
   if (col) {
@@ -1772,12 +1772,12 @@ factordivexact(GEN fa1,GEN fa2)
   for (c = i = 1; i < l; i++)
   {
     j = RgV_isin(P2,gel(P1,i));
-    if (!j) { P[c] = P1[i]; E[c] = E1[i]; c++; }
+    if (!j) { gel(P,c) = gel(P1,i); gel(E,c) = gel(E1,i); c++; }
     else
     {
       p1 = subii(gel(E1,i), gel(E2,j)); k = signe(p1);
       if (k < 0) pari_err(e_MISC,"factordivexact is not exact!");
-      if (k > 0) { P[c] = P1[i]; gel(E,c) = p1; c++; }
+      if (k > 0) { gel(P,c) = gel(P1,i); gel(E,c) = p1; c++; }
     }
   }
   setlg(P, c);
@@ -1821,7 +1821,7 @@ factormul(GEN fa1,GEN fa2)
     {
       c++; P = gel(pnew,i);
       gel(p,c) = P;
-      e[c] = enew[i];
+      gel(e,c) = gel(enew,i);
     }
   }
   setlg(p, c+1);
@@ -1836,7 +1836,7 @@ get_nz(GEN bnf, GEN ideal, GEN arch, long clhray)
   long nz = 0, l = lg(arch), k, clhss;
   for (k = 1; k < l; k++)
   { /* FIXME: this is wasteful. Use the same algorithm as bnrconductor */
-    if (signe(arch[k]))
+    if (signe(gel(arch,k)))
     {
       gel(arch2,k) = gen_0; clhss = itos(bnrclassno(bnf,mod));
       gel(arch2,k) = gen_1;
@@ -2038,7 +2038,7 @@ bnrclassnointernarch(GEN B, GEN h, GEN matU)
   if (!matU) return bnrclassnointern(B,h);
   lx = lg(B); if (lx == 1) return B;
 
-  r1 = lg(matU[1])-1; _2 = const_vec(r1, gen_2);
+  r1 = nbrows(matU); _2 = const_vec(r1, gen_2);
   L = cgetg(lx,t_VEC); nbarch = 1L<<r1;
   for (j=1; j<lx; j++)
   {
@@ -2073,7 +2073,7 @@ decodemodule(GEN nf, GEN fa)
 
   nf = checknf(nf);
   if (typ(fa)!=t_MAT || lg(fa)!=3)
-    pari_err(e_MISC,"not a factorisation in decodemodule");
+    pari_err_TYPE("decodemodule [not a factorization]", fa);
   n = nf_get_degree(nf); nn = n*n; id = NULL;
   G = gel(fa,1);
   E = gel(fa,2);
@@ -2081,7 +2081,7 @@ decodemodule(GEN nf, GEN fa)
   {
     long code = itos(gel(G,k)), p = code / nn, j = (code%n)+1;
     GEN P = idealprimedec(nf, utoipos(p)), e = gel(E,k);
-    if (lg(P) <= j) pari_err(e_MISC, "incorrect hash code in decodemodule");
+    if (lg(P) <= j) pari_err_BUG("decodemodule [incorrect hash code]");
     pr = gel(P,j);
     id = id? idealmulpowprime(nf,id, pr,e)
            : idealpow(nf, pr,e);
@@ -2132,7 +2132,7 @@ discrayabslistarch(GEN bnf, GEN arch, long bound)
     nba = r1;
   } else {
     matarchunit = NULL;
-    for (nba=0,i=1; i<=r1; i++) if (signe(arch[i])) nba++;
+    for (nba=0,i=1; i<=r1; i++) if (signe(gel(arch,i))) nba++;
   }
 
   /* what follows was rewritten from Ideallist */
@@ -2383,7 +2383,7 @@ GEN
 subgrouplist0(GEN bnr, GEN indexbound, long all)
 {
   if (typ(bnr)!=t_VEC) pari_err_TYPE("subgrouplist",bnr);
-  if (lg(bnr)!=1 && typ(bnr[1])!=t_INT)
+  if (lg(bnr)!=1 && typ(gel(bnr,1))!=t_INT)
   {
     checkbnr(bnr);
     if (!all) return subgroupcond(bnr,indexbound);

@@ -337,7 +337,7 @@ rnfidealhermite(GEN rnf, GEN x)
       gel(z,2) = gmul(x, gel(bas,2)); return z;
 
     case t_VEC:
-      if (lg(x) == 3 && typ(x[1]) == t_MAT) return nfhnf(nf, x);
+      if (lg(x) == 3 && typ(gel(x,1)) == t_MAT) return nfhnf(nf, x);
       return rnfidealabstorel(rnf, x);
 
     case t_POLMOD: case t_POL: case t_COL:
@@ -569,7 +569,7 @@ nftocomplex(GEN nf, GEN x)
 {
   GEN M = nf_get_M(nf);
   x = nf_to_scalar_or_basis(nf,x);
-  if (typ(x) != t_COL) return const_col(lg(M[1])-1, x);
+  if (typ(x) != t_COL) return const_col(nbrows(M), x);
   return RgM_RgC_mul(M, x);
 }
 /* assume x a square t_MAT, return a t_VEC of embeddings of its columns */
@@ -591,7 +591,7 @@ mattocomplex(GEN nf, GEN x)
 static GEN
 nf_all_roots(GEN nf, GEN x, long prec)
 {
-  long i, j, l = lg(x), ru = lg(nf[6]);
+  long i, j, l = lg(x), ru = lg(nf_get_roots(nf));
   GEN y = cgetg(l, t_POL), v, z;
 
   x = RgX_to_nfX(nf, x);
@@ -811,7 +811,7 @@ PRECPB:
   }
   if (DEBUGLEVEL) err_printf("k = ");
   gel(B,1) = real_i(rnfscal(mth,gel(MC,1),gel(MC,1)));
-  MCS[1] = MC[1];
+  gel(MCS,1) = gel(MC,1);
   kmax = 1; k = 2;
   do
   {
@@ -819,7 +819,7 @@ PRECPB:
     if (DEBUGLEVEL) err_printf("%ld ",k);
     if (k > kmax)
     { /* Incremental Gram-Schmidt */
-      kmax = k; MCS[k] = MC[k];
+      kmax = k; gel(MCS,k) = gel(MC,k);
       for (j=1; j<k; j++)
       {
         gcoeff(mu,k,j) = vecdiv(rnfscal(mth,gel(MCS,j),gel(MC,k)),

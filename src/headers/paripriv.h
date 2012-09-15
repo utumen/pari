@@ -265,7 +265,7 @@ int  gp_init_functions(void);
 GEN  pari_compile_str(char *lex, int strict);
 
 void pari_sigint(const char *s);
-pariFILE *pari_last_tmp_file();
+pariFILE *pari_last_tmp_file(void);
 void* get_stack(double fraction, long min);
 void  init_graph(void);
 void  free_graph(void);
@@ -581,7 +581,8 @@ long    isanypower_nosmalldiv(GEN N, GEN *px);
 void    prime_table_closest_p(ulong n, byteptr *pd, ulong *pp, ulong *pn);
 void    prime_table_find_n(ulong N, byteptr *pd, ulong *pp);
 void    prime_table_next_p(ulong a, byteptr *pd, ulong *pp, ulong *pn);
-int     uisprime_nosmalldiv(ulong n);
+int     uisprime_101(ulong n);
+int     uisprime_661(ulong n);
 
 /* init.c */
 

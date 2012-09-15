@@ -86,8 +86,8 @@ hnffinal(GEN matgen,GEN perm,GEN* ptdep,GEN* ptB,GEN* ptC)
   long lnz, nlze, lig;
 
   if (col == 0) return matgen;
-  lnz = lg(matgen[1])-1; /* was called lnz-1 - nr in hnfspec */
-  nlze = lg(dep[1])-1;
+  lnz = nbrows(matgen); /* was called lnz-1 - nr in hnfspec */
+  nlze = nbrows(dep);
   lig = nlze + lnz;
   /* H: lnz x lnz [disregarding initial 0 cols], U: col x col */
   H = ZM_hnflll(matgen, &U, 0);
@@ -102,8 +102,8 @@ hnffinal(GEN matgen,GEN perm,GEN* ptdep,GEN* ptB,GEN* ptC)
   av = avma; lim = stack_lim(av,1);
   Cnew = cgetg(co, typ(C));
   setlg(C, col+1); p1 = gmul(C,U);
-  for (j=1; j<=col; j++) Cnew[j] = p1[j];
-  for (   ; j<co ; j++)  Cnew[j] = C[j];
+  for (j=1; j<=col; j++) gel(Cnew,j) = gel(p1,j);
+  for (   ; j<co ; j++)  gel(Cnew,j) = gel(C,j);
 
   /* Clean up B using new H */
   for (s=0,i=lnz; i; i--)
@@ -130,10 +130,10 @@ hnffinal(GEN matgen,GEN perm,GEN* ptdep,GEN* ptB,GEN* ptC)
   p1 = cgetg(lnz+1,t_VEC); p2 = perm + nlze;
   for (i1=0, j1=lnz-s, i=1; i<=lnz; i++) /* push the 1 rows down */
     if (diagH1[i])
-      p1[++j1] = p2[i];
+      gel(p1,++j1) = gel(p2,i);
     else
-      p2[++i1] = p2[i];
-  for (i=i1+1; i<=lnz; i++) p2[i] = p1[i];
+      gel(p2,++i1) = gel(p2,i);
+  for (i=i1+1; i<=lnz; i++) gel(p2,i) = gel(p1,i);
 
   /* s = # extra redundant generators taken from H
    *          zc  col-s  co   zc = col - lnz
@@ -171,10 +171,10 @@ hnffinal(GEN matgen,GEN perm,GEN* ptdep,GEN* ptB,GEN* ptC)
   {
     GEN z = gel(B,j-s);
     p1 = cgetg(lig+1,t_COL); gel(Bnew,j) = p1;
-    for (i=1; i<=nlze; i++) p1[i] = z[i];
+    for (i=1; i<=nlze; i++) gel(p1,i) = gel(z,i);
     z += nlze; p1 += nlze;
     for (i=k=1; k<=lnz; i++)
-      if (!diagH1[i]) p1[k++] = z[i];
+      if (!diagH1[i]) gel(p1,k++) = gel(z,i);
   }
   *ptdep = depnew;
   *ptC = C;
@@ -220,7 +220,7 @@ hnfspec_i(GEN mat0, GEN perm, GEN* ptdep, GEN* ptB, GEN* ptC, long k0)
   long co, n, s, nlze, lnz, nr, i, j, k, lk0, col, lig, *p;
   GEN mat;
   GEN p1, p2, matb, matbnew, vmax, matt, T, extramat, B, C, H, dep, permpro;
-  const long li = lg(perm); /* = lg(mat0[1]) */
+  const long li = lg(perm); /* = lgcols(mat0) */
   const long CO = lg(mat0);
 
   n = 0; /* -Wall */
@@ -248,7 +248,7 @@ hnfspec_i(GEN mat0, GEN perm, GEN* ptdep, GEN* ptB, GEN* ptC, long k0)
   av = avma; lim = stack_lim(av,1);
 
   i = lig = li-1; col = co-1; lk0 = k0;
-  T = (k0 || (lg(C) > 1 && lg(C[1]) > 1))? matid(col): NULL;
+  T = (k0 || (lg(C) > 1 && lgcols(C) > 1))? matid(col): NULL;
   /* Look for lines with a single non-0 entry, equal to 1 in absolute value */
   while (i > lk0 && col)
     switch( count(mat,perm[i],col,&n) )
@@ -419,8 +419,8 @@ END2: /* clean up mat: remove everything to the right of the 1s on diagonal */
     GEN z = gel(matt,j);
     GEN t = (gel(matb,j)) + nlze - k0;
     p2=cgetg(lnz,t_COL); gel(extramat,j) = p2;
-    for (i=1; i<=k0; i++) p2[i] = z[i]; /* top k0 rows */
-    for (   ; i<lnz; i++) p2[i] = t[i]; /* other non-0 rows */
+    for (i=1; i<=k0; i++) gel(p2,i) = gel(z,i); /* top k0 rows */
+    for (   ; i<lnz; i++) gel(p2,i) = gel(t,i); /* other non-0 rows */
   }
   if (!col) {
     permpro = identity_perm(lnz);
@@ -474,12 +474,12 @@ END2: /* clean up mat: remove everything to the right of the 1s on diagonal */
     GEN y = gel(matt,j);
     GEN z = gel(matb,j);
     p1=cgetg(lig+1,t_COL); gel(B,j-col) = p1;
-    for (i=1; i<=nlze; i++) p1[i] = z[i];
+    for (i=1; i<=nlze; i++) gel(p1,i) = gel(z,i);
     p1 += nlze; z += nlze-k0;
     for (k=1; k<lnz; k++)
     {
       i = permpro[k];
-      p1[k] = (i <= k0)? y[i]: z[i];
+      gel(p1,k) = (i <= k0)? gel(y,i): gel(z,i);
     }
   }
   if (T) C = typ(C)==t_MAT? RgM_mul(C,T): RgV_RgM_mul(C,T);
@@ -503,7 +503,7 @@ END2: /* clean up mat: remove everything to the right of the 1s on diagonal */
       emb = cgetg(l + 1, typ(C));
       for (j = 1 ; j <= l; j++)
       {
-        MAT[j] = m0[j];
+        gel(MAT,j) = gel(m0,j);
         emb[j] = CC[j];
       }
       H = hnfadd_i(H, perm, ptdep, ptB, &C, MAT, emb);
@@ -531,7 +531,7 @@ mathnfspec(GEN x, GEN *ptperm, GEN *ptdep, GEN *ptB, GEN *ptC)
   long i,j,k,ly,lx = lg(x);
   GEN z, perm;
   if (lx == 1) return cgetg(1, t_MAT);
-  ly = lg(x[1]);
+  ly = lgcols(x);
   *ptperm = perm = identity_perm(ly-1);
   z = cgetg(lx,t_MAT);
   for (i=1; i<lx; i++)
@@ -553,7 +553,7 @@ mathnfspec(GEN x, GEN *ptperm, GEN *ptdep, GEN *ptB, GEN *ptC)
   return hnfspec(z,perm, ptdep, ptB, ptC, 0);
 
 TOOLARGE:
-  if (lg(*ptC) > 1 && lg((*ptC)[1]) > 1)
+  if (lg(*ptC) > 1 && lgcols(*ptC) > 1)
     pari_err_IMPL("mathnfspec with large entries");
   x = ZM_hnf(x); lx = lg(x); j = ly; k = 0;
   for (i=1; i<ly; i++)
@@ -693,7 +693,7 @@ gbezout_step(GEN *pa, GEN *pb, GEN *pu, GEN *pv, long vx)
   b = is_RgX(b,vx)? RgX_renormalize(b): scalarpol(b, vx);
   d = RgX_extgcd(a,b, pu,pv);
   if (degpol(d)) { a = RgX_div(a, d); b = RgX_div(b, d); }
-  else if (typ(d[2]) == t_REAL && lg(d[2]) <= 3)
+  else if (typ(gel(d,2)) == t_REAL && lg(gel(d,2)) <= 3)
 #if 1
   { /* possible accuracy problem */
     GEN D = RgX_gcd_simple(a,b);
@@ -872,7 +872,7 @@ hnfmerge_get_1(GEN A, GEN B)
         GEN u = gel(U,k);
         long h;
         for (h=1; h<l; h++)
-          if (lgefint(u[h]) > lb) gel(u,h) = remii(gel(u,h), b);
+          if (lgefint(gel(u,h)) > lb) gel(u,h) = remii(gel(u,h), b);
       }
     }
     if (j == 1)
@@ -910,7 +910,7 @@ hnf_i(GEN A, int remove)
 
   if (!n) return cgetg(1,t_MAT);
   av = avma; A = RgM_shallowcopy(A);
-  m = lg(A[1])-1;
+  m = nbrows(A);
 
   lim = stack_lim(av,1);
   def = n; ldef = (m>n)? m-n: 0;
@@ -961,15 +961,15 @@ FpV_Fp_mul_part_ip(GEN z, GEN u, GEN p, long k)
   if (is_pm1(u)) {
     if (signe(u) > 0) {
       for (i = 1; i <= k; i++)
-        if (signe(z[i])) gel(z,i) = modii(gel(z,i), p);
+        if (signe(gel(z,i))) gel(z,i) = modii(gel(z,i), p);
     } else {
       for (i = 1; i <= k; i++)
-        if (signe(z[i])) gel(z,i) = modii(negi(gel(z,i)), p);
+        if (signe(gel(z,i))) gel(z,i) = modii(negi(gel(z,i)), p);
     }
   }
   else {
     for (i = 1; i <= k; i++)
-      if (signe(z[i])) gel(z,i) = Fp_mul(u,gel(z,i), p);
+      if (signe(gel(z,i))) gel(z,i) = Fp_mul(u,gel(z,i), p);
   }
 }
 static void
@@ -993,7 +993,7 @@ ZM_hnfmodall(GEN x, GEN dm, long flag)
   GEN a, b, p1, p2, u, dm2;
 
   co = lg(x); if (co == 1) return cgetg(1,t_MAT);
-  li = lg(x[1]); dm2 = shifti(dm, -1);
+  li = lgcols(x); dm2 = shifti(dm, -1);
   av = avma; lim = stack_lim(av,1);
   x = RgM_shallowcopy(x);
 
@@ -1021,8 +1021,8 @@ ZM_hnfmodall(GEN x, GEN dm, long flag)
       p2 = gel(x,k);
       for (k = 1; k < i; k++)
       {
-        if (lgefint(p1[k]) > ldm) gel(p1,k) = centermodii(gel(p1,k), dm,dm2);
-        if (lgefint(p2[k]) > ldm) gel(p2,k) = centermodii(gel(p2,k), dm,dm2);
+        if (lgefint(gel(p1,k)) > ldm) gel(p1,k) = centermodii(gel(p1,k), dm,dm2);
+        if (lgefint(gel(p2,k)) > ldm) gel(p2,k) = centermodii(gel(p2,k), dm,dm2);
       }
       if (low_stack(lim, stack_lim(av,1)))
       {
@@ -1033,9 +1033,9 @@ ZM_hnfmodall(GEN x, GEN dm, long flag)
     if (modid && !signe(gcoeff(x,i,def)))
     { /* missing pivot on line i, insert column */
       GEN a = cgetg(co + 1, t_MAT);
-      for (k = 1; k <= def; k++) a[k] = x[k];
+      for (k = 1; k <= def; k++) gel(a,k) = gel(x,k);
       gel(a,k++) = Rg_col_ei(dm, li-1, i);
-      for (     ; k <= co;  k++) a[k] = x[k-1];
+      for (     ; k <= co;  k++) gel(a,k) = gel(x,k-1);
       ldef--; if (ldef < 0) ldef = 0;
       co++; def++; x = a;
     }
@@ -1044,7 +1044,7 @@ ZM_hnfmodall(GEN x, GEN dm, long flag)
   if (modid)
   { /* w[li] is an accumulator, discarded at the end */
     GEN w = cgetg(li+1, t_MAT);
-    for (i = li-1; i > ldef; i--) w[i] = x[i];
+    for (i = li-1; i > ldef; i--) gel(w,i) = gel(x,i);
     for (        ; i > 0;    i--) gel(w,i) = Rg_col_ei(dm, li-1, i);
     x = w;
     for (i = li-1; i > 0; i--)
@@ -1103,7 +1103,7 @@ ZM_hnfmodall(GEN x, GEN dm, long flag)
   for (i = li-2; i > 0; i--)
   {
     GEN diag = gcoeff(x,i,i);
-    ldm = lgefint(dm[i]);
+    ldm = lgefint(gel(dm,i));
     for (j = i+1; j < li; j++)
     {
       b = gcoeff(x,i,j);
@@ -1113,7 +1113,7 @@ ZM_hnfmodall(GEN x, GEN dm, long flag)
       ZC_lincomb1_inplace(gel(x,j), gel(x,i),b);
       p1 = gel(x,j);
       for (k=1; k<i; k++)
-        if (lgefint(p1[k]) > ldm) gel(p1,k) = remii(gel(p1,k), gel(dm,i));
+        if (lgefint(gel(p1,k)) > ldm) gel(p1,k) = remii(gel(p1,k), gel(dm,i));
       if (low_stack(lim, stack_lim(av,1)))
       {
         if (DEBUGMEM>1) pari_warn(warnmem,"ZM_hnfmod[3]. i=%ld", i);
@@ -1196,7 +1196,7 @@ findi(GEN M)
 {
   long i, n = lg(M);
   for (i=1; i<n; i++)
-    if (signe(M[i])) return i;
+    if (signe(gel(M,i))) return i;
   return 0;
 }
 
@@ -1204,7 +1204,7 @@ static long
 findi_normalize(GEN Aj, GEN B, long j, GEN lambda)
 {
   long r = findi(Aj);
-  if (r && signe(Aj[r]) < 0)
+  if (r && signe(gel(Aj,r)) < 0)
   {
     ZV_togglesign(Aj); if (B) ZV_togglesign(gel(B,j));
     Minus(j,lambda);
@@ -1239,18 +1239,18 @@ reduce2(GEN A, GEN B, long k, long j, long *row0, long *row1, GEN lambda, GEN D)
       if (signe(q) > 0)
       {
         for (i=1; i<j; i++)
-          if (signe(Lj[i])) gel(Lk,i) = addii(gel(Lk,i), gel(Lj,i));
+          if (signe(gel(Lj,i))) gel(Lk,i) = addii(gel(Lk,i), gel(Lj,i));
       }
       else
       {
         for (i=1; i<j; i++)
-          if (signe(Lj[i])) gel(Lk,i) = subii(gel(Lk,i), gel(Lj,i));
+          if (signe(gel(Lj,i))) gel(Lk,i) = subii(gel(Lk,i), gel(Lj,i));
       }
     }
     else
     {
       for (i=1; i<j; i++)
-        if (signe(Lj[i])) gel(Lk,i) = addii(gel(Lk,i), mulii(q,gel(Lj,i)));
+        if (signe(gel(Lj,i))) gel(Lk,i) = addii(gel(Lk,i), mulii(q,gel(Lj,i)));
     }
   }
 }
@@ -1287,7 +1287,7 @@ reverse_rows(GEN A)
 {
   long i, j, h, n = lg(A);
   if (n == 1) return A;
-  h = lg(A[1]);
+  h = lgcols(A);
   for (j=1; j<n; j++)
   {
     GEN c = gel(A,j);
@@ -1394,7 +1394,7 @@ reduce1(GEN A, GEN B, long k, long j, GEN lambda, GEN D)
   GEN q;
   long i;
 
-  if (signe(A[j]))
+  if (signe(gel(A,j)))
     q = diviiround(gel(A,k),gel(A,j));
   else if (absi_cmp(shifti(gcoeff(lambda,j,k), 1), gel(D,j)) > 0)
     q = diviiround(gcoeff(lambda,j,k), gel(D,j));
@@ -1409,7 +1409,7 @@ reduce1(GEN A, GEN B, long k, long j, GEN lambda, GEN D)
     ZC_lincomb1_inplace(gel(B,k),gel(B,j),q);
     gel(Lk,j) = addii(gel(Lk,j), mulii(q,gel(D,j)));
     for (i=1; i<j; i++)
-      if (signe(Lj[i])) gel(Lk,i) = addii(gel(Lk,i), mulii(q,gel(Lj,i)));
+      if (signe(gel(Lj,i))) gel(Lk,i) = addii(gel(Lk,i), mulii(q,gel(Lj,i)));
   }
 }
 
@@ -1434,8 +1434,8 @@ extendedgcd(GEN A)
     int do_swap;
 
     reduce1(A,B,k,k-1,lambda,D);
-    if (signe(A[k-1])) do_swap = 1;
-    else if (!signe(A[k]))
+    if (signe(gel(A,k-1))) do_swap = 1;
+    else if (!signe(gel(A,k)))
     {
       pari_sp av1 = avma;
       GEN z = addii(mulii(gel(D,k-2),gel(D,k)), sqri(gcoeff(lambda,k-1,k)));
@@ -1460,7 +1460,7 @@ extendedgcd(GEN A)
       k++;
     }
   }
-  if (signe(A[n-1]) < 0)
+  if (signe(gel(A,n-1)) < 0)
   {
     togglesign_safe(&gel(A,n-1));
     ZV_togglesign(gel(B,n-1));
@@ -1483,7 +1483,7 @@ ZM_hnfperm(GEN A, GEN *ptU, GEN *ptperm)
     if (ptperm) *ptperm = cgetg(1,t_VEC);
     return cgetg(1, t_MAT);
   }
-  m = lg(A[1])-1;
+  m = nbrows(A);
   c = const_vecsmall(m, 0);
   l = const_vecsmall(n, 0);
   perm = cgetg(m+1, t_VECSMALL);
@@ -1612,7 +1612,7 @@ ZM_hnfall(GEN A, GEN *ptB, long remove)
     if (ptB) *ptB = cgetg(1,t_MAT);
     return cgetg(1,t_MAT);
   }
-  m = lg(A[1])-1;
+  m = nbrows(A);
   c = const_vecsmall(m, 0);
   h = const_vecsmall(n, m);
   av1 = avma; lim = stack_lim(av1,1);
@@ -1755,7 +1755,7 @@ hnf_invimage(GEN A, GEN b)
   GEN u, r;
 
   if (!n) return NULL;
-  m = lg(A[1])-1; /* m >= n */
+  m = nbrows(A); /* m >= n */
   u = cgetg(n+1, t_COL);
   for (i = n, k = m; k > 0; k--)
   {
@@ -1897,7 +1897,7 @@ ZM_snfall_i(GEN x, GEN *ptU, GEN *ptV, int return_vec)
     return cgetg(1, return_vec? t_VEC: t_MAT);
   }
   av = avma;
-  m0 = m = lg(x[1])-1;
+  m0 = m = nbrows(x);
 
   U = ptU? gen_1: NULL; /* TRANSPOSE of row transform matrix [act on columns]*/
   V = ptV? gen_1: NULL;
@@ -2122,7 +2122,7 @@ smithclean(GEN z)
   D = gel(z,3);
   l = lg(D);
   if (l == 1) return gcopy(z);
-  h = lg(gel(D,1));
+  h = lgcols(D);
   if (h > l)
   { /* D = vconcat(zero matrix, diagonal matrix) */
     for (c=1+h-l, d=1; c<h; c++,d++)
@@ -2216,7 +2216,7 @@ RgM_hnfall(GEN A, GEN *pB, long remove)
     RgM_check_ZM(A, "mathnf0");
     return ZM_hnfall(A, pB, remove);
   }
-  m = lg(A[1]) - 1;
+  m = nbrows(A);
   av = avma; lim = stack_lim(av,1);
   A = RgM_shallowcopy(A);
   B = pB? matid(n): NULL;
@@ -2267,7 +2267,7 @@ gsmithall_i(GEN x,long all)
   if (vx==NO_VARIABLE) return all? smithall(x): smith(x);
   n = lg(x)-1;
   if (!n) return trivsmith(all);
-  if (lg(x[1]) != n+1) pari_err_DIM("gsmithall");
+  if (lgcols(x) != n+1) pari_err_DIM("gsmithall");
   av = avma; lim = stack_lim(av,1);
   x = RgM_shallowcopy(x);
   if (all) { U = matid(n); V = matid(n); }
@@ -2479,7 +2479,7 @@ matfrobenius(GEN M, long flag, long v)
   if (varncmp(gvar(M), v) <= 0)
     pari_err(e_MISC,"variable must have higher priority in matfrobenius");
   n = lg(M)-1;
-  if (n && lg(M[1])!=n+1) pari_err_DIM("matfrobenius");
+  if (n && lgcols(M)!=n+1) pari_err_DIM("matfrobenius");
   M_x = RgM_Rg_add_shallow(M, monomial(gen_m1, 1, v));
   if (flag<2)
   {

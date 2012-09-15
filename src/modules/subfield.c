@@ -87,9 +87,9 @@ calc_block(blockdata *B, GEN Z, GEN Y, GEN SB)
 
   Zp   = cgetg(lnon,t_VEC);
   Zpp  = cgetg(lnon,t_VEC); nn = 0;
-  for (i=1; i<r; i++) { n[i] = lg(Z[i])-1; nn += n[i]; }
+  for (i=1; i<r; i++) { n[i] = lg(gel(Z,i))-1; nn += n[i]; }
   lY = lg(Y); Yp = cgetg(lY+1,t_VEC);
-  for (j=1; j<lY; j++) Yp[j] = Y[j];
+  for (j=1; j<lY; j++) gel(Yp,j) = gel(Y,j);
 
   {
     pari_sp av = avma;
@@ -204,7 +204,7 @@ append(GEN D, GEN a)
 {
   long i,l = lg(D), m = lg(a);
   GEN x = D + (l-1);
-  for (i=1; i<m; i++) x[i] = a[i];
+  for (i=1; i<m; i++) gel(x,i) = gel(a,i);
   setlg(D, l+m-1);
 }
 
@@ -226,7 +226,7 @@ print_block_system(blockdata *B, GEN Y, GEN SB)
     GEN Yi = gel(Y,i);
     long ki = 0, si = lg(Yi)-1;
 
-    for (j=1; j<=si; j++) { n[j] = lg(Yi[j])-1; ki += n[j]; }
+    for (j=1; j<=si; j++) { n[j] = lg(gel(Yi,j))-1; ki += n[j]; }
     ki /= B->size;
     De = cgetg(ki+1,t_VEC);
     for (j=1; j<=ki; j++) gel(De,j) = VOID;
@@ -310,7 +310,7 @@ polsimplify(GEN x)
 {
   long i,lx = lg(x);
   for (i=2; i<lx; i++)
-    if (typ(x[i]) == t_POL) gel(x,i) = constant_term(gel(x,i));
+    if (typ(gel(x,i)) == t_POL) gel(x,i) = constant_term(gel(x,i));
   return x;
 }
 
@@ -576,7 +576,7 @@ bound_for_coeff(long m, GEN rr, GEN *maxroot)
   GEN p1,b1,b2,B,M, C = matpascal(m-1);
 
   for (r1=1; r1 < lrr; r1++)
-    if (typ(rr[r1]) != t_REAL) break;
+    if (typ(gel(rr,r1)) != t_REAL) break;
   r1--;
 
   rr = gabs(rr,0); *maxroot = vecmax(rr);
