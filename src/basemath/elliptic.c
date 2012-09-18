@@ -4157,6 +4157,7 @@ elltors(GEN e)
   w1 = gel(e,15);
   prec = precision(w1);
   if (pr < prec) { prec = pr; e = gprec_w(e, pr); w1 = gel(e,15); }
+  if (pr > prec) { prec = pr; e = ellinit_real(e, pr); w1 = gel(e,15); }
   if (v) gel(v,1) = ginv(gel(v,1));
   w22 = gmul2n(gel(e,16),-1);
   if (B % 4)

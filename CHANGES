@@ -14,6 +14,7 @@ BA  5- calling a GP function with a lot of omitted arguments could crashes [F85]
     7- obscure bug in polroots() (sage #13314)                             [F88]
 BA  8- printf() did not flush output                                       [F90]
     9- polrootsff(2*x+1,2,y) -> SEGV [#1350]                               [F93]
+BA 10- elltors() was using an insufficient precision  [#1326]
 
 [last column crossreferences current development release 2.6.0]
 Done for version 2.5.2 (released 20/06/2012):
