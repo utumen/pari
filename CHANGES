@@ -10,13 +10,14 @@ Done for version 2.5.3 (released ??/10/2012):
 PB  3- printf("%.6f", 5E-5) -> SEGV [#1328]                                [F83]
 BA  4- diffop(Mod(y,x^2-y),[y],[1]) -> wrong result                        [F84]
 BA  5- calling a GP function with a lot of omitted arguments could crashes [F85]
-GH  6- missing solutions in thue(), e.g. thue(thueinit(x^3+92*x+1),3^3)    [F86]
+GH  6- missing solutions in thue() [#951]                                  [F86]
     7- t_RFRAC == t_RFRAC could return a wrong result [#1339]              [F87]
     8- obscure bug in polroots() (sage #13314)                             [F88]
 BA  9- printf() did not flush output                                       [F90]
-    10- polrootsff(2*x+1,2,y) -> SEGV [#1350]                              [F93]
-BA  11- elltors() was using an insufficient precision  [#1326]
-    12- resultant(x,x,y) -> 0 and related problems                         [F94]
+   10- polrootsff(2*x+1,2,y) -> SEGV [#1350]                               [F93]
+BA 11- elltors() was using an insufficient precision  [#1326]
+   12- resultant(x,x,y) -> 0 and related problems                          [F94]
+   13- thue((x^4+1)^2, 4) -> no solution                                   [F95]
 
 [last column crossreferences current development release 2.6.0]
 Done for version 2.5.2 (released 20/06/2012):
