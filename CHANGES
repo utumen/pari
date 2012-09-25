@@ -2,7 +2,7 @@
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 
 [last column crossreferences current development release 2.6.0]
-Done for version 2.5.3 (released ??/10/2012):
+Done for version 2.5.3 (released 03/10/2012):
 
   Fixed
     1- padicappr(x^2+1+O(3), -1+O(5^10)) --> no error                      [F34]
@@ -18,6 +18,7 @@ BA  9- printf() did not flush output                                       [F90]
 BA 11- elltors() was using an insufficient precision  [#1326]
    12- resultant(x,x,y) -> 0 and related problems                          [F94]
    13- thue((x^4+1)^2, 4) -> no solution                                   [F95]
+BA 14- idealramgroups() and idealfrobenius() did not accept a bnf          [F96]
 
 [last column crossreferences current development release 2.6.0]
 Done for version 2.5.2 (released 20/06/2012):
