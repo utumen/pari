@@ -5092,6 +5092,8 @@ to coefficient in Flx.
 vector of polynomials with \typ{INT} coefficients (repeated calls to
 \kbd{Flx\_to\_ZX}).
 
+\fun{GEN}{FlxV_to_ZXV}{GEN x}, as above but return a \typ{VEC}.
+
 \fun{void}{F2xv_to_Flxv_inplace}{GEN v} v is destroyed.
 
 \fun{void}{F2xv_to_ZXV_inplace}{GEN v} v is destroyed.
@@ -5277,10 +5279,10 @@ $E:y^2+a_3*y=x^3+a_4\*x+a_6$ with $a_3$, $a_4$ and $a_6$ being \kbd{F2x} in $\F_
 (supersingular case).
 
 A \kbd{F2xqE} is a point of $E(\F_2[X]/(T))$.  In the supersingular case, the
-parameter $a_2$ is actually the \typ{VEC} $[a_3,a_4,a_3^{-1}]$.
+parameter \kbd{a2} is actually the \typ{VEC} $[a_3,a_4,a_3^{-1}]$.
 
 \fun{GEN}{F2xq_ellcard}{GEN a2, GEN a6, GEN T}
-Return the order of the group $E(\F_p[X]/(T))$.
+Return the order of the group $E(\F_2[X]/(T))$.
 
 \fun{GEN}{F2xq_ellgroup}{GEN a2, GEN a6, GEN N, GEN T, GEN *pt_m}
 Return the group structure $D$ of the group $E(\F_2[X]/(T))$,
@@ -5288,18 +5290,18 @@ which is assumed to be of order $N$ and set $*pt_m=m$.
 
 \fun{GEN}{F2xq_ellgens}{GEN a2, GEN a6, GEN ch, GEN D, GEN m, GEN T}
 Returns generators of the group $E(\F_2[X]/(T))$ with the base change \kbd{ch}
-(see \kbd{FlxqE\_changepoint}), where $D$ and $m$ are as returned by
-\kbd{Flxq\_ellgroup}.
+(see \kbd{F2xqE\_changepoint}), where $D$ and $m$ are as returned by
+\kbd{F2xq\_ellgroup}.
 
 \subsec{\kbd{F2xqE}}
 
 \fun{GEN}{F2xqE_changepoint}{GEN P, GEN m, GEN a2, GEN T} returns the image
 $Q$ of the point $P$ on the curve $E:y^2+x*y=x^3+a_2\*x^2+a_6$ by the coordinate
-change $m$ (which is a \kbd{FlxqV}).
+change $m$ (which is a \kbd{F2xqV}).
 
 \fun{GEN}{F2xqE_changepointinv}{GEN P, GEN m, GEN a2, GEN T} returns the image
 $Q$ on the curve $E:y^2=x^3+a_4\*x+a_6$ of the point $P$ by the inverse of the
-coordinate change $m$ (which is a \kbd{FlxqV}).
+coordinate change $m$ (which is a \kbd{F2xqV}).
 
 \fun{GEN}{F2xqE_add}{GEN P, GEN Q, GEN a2, GEN T}
 
@@ -5314,7 +5316,7 @@ coordinate change $m$ (which is a \kbd{FlxqV}).
 \fun{GEN}{random_F2xqE}{GEN a2, GEN a6, GEN T}
 
 \fun{GEN}{F2xqE_order}{GEN P, GEN o, GEN a2, GEN T} returns the order of $P$ in
-the group $E(\F_p)$, where $o$ is a multiple of the order of $P$, or its
+the group $E(\F_2[X]/(T))$, where $o$ is a multiple of the order of $P$, or its
 factorization.
 
 \fun{GEN}{F2xqE_log}{GEN P, GEN G, GEN o, GEN a2, GEN T} Let \kbd{G} be a
@@ -5334,6 +5336,11 @@ Weil pairing of the points of $m$-torsion $P$ and $Q$.
 Let $p$ be a prime \kbd{ulong}, $T$ an irreducible \kbd{Flx} mod $p$, and $E$ the
 elliptic curve given by the equation $E:y^2=x^3+a_4\*x+a_6$ with $a_4$ and $a_6$
 being \kbd{Flx} in $\F_p[X]/(T)$.  A \kbd{FlxqE} is a point of $E(\F_p[X]/(T))$.
+
+In the special case of characteristic $3$, an ordinary elliptic curve can be
+given by the equation $E:y^2=x^3+a_2\*x^2+a_6$ with $a_2$ and $a_6$ being
+\kbd{Flx} in $\F_3[X]/(T)$. In that case, the parameter parameter \kbd{a4} is
+actually the \typ{VEC} $[a_2]$.
 
 \fun{GEN}{Flxq_ellcard}{GEN a4, GEN a6, GEN T, ulong p}
 Return the order of the group $E(\F_p[X]/(T))$.
@@ -5370,7 +5377,7 @@ coordinate change $m$ (which is a \kbd{FlxqV}).
 \fun{GEN}{random_FlxqE}{GEN a4, GEN a6, GEN T, ulong p}
 
 \fun{GEN}{FlxqE_order}{GEN P, GEN o, GEN a4, GEN T, ulong p} returns the order of $P$ in
-the group $E(\F_p)$, where $o$ is a multiple of the order of $P$, or its
+the group $E(\F_p[X]/(T))$, where $o$ is a multiple of the order of $P$, or its
 factorization.
 
 \fun{GEN}{FlxqE_log}{GEN P, GEN G, GEN o, GEN a4, GEN T, ulong p} Let \kbd{G} be a
@@ -5678,6 +5685,9 @@ are equal and $0$ otherwise.
 \kbd{RgC} and \kbd{RgV} routines assume the inputs are \kbd{VEC} or \kbd{COL}
 of the same dimension. \kbd{RgM} assume the inputs are \kbd{MAT} of
 compatible dimensions.
+
+\fun{void}{RgM_dimensions}{GEN}{x, long *m, long *n} sets $m$, resp.~$n$, to
+the number of rows, resp.~columns of the \typ{MAT} $x$.
 
 \fun{GEN}{RgC_add}{GEN x, GEN y} returns $x + y$ as a \typ{COL}.
 
@@ -6277,6 +6287,10 @@ $x$ of degree $> 0$ are $0$ (as per \kbd{gequal0}).
 \fun{void}{RgX_even_odd}{GEN p, GEN *pe, GEN *po} write $p(X) = E(X^2) +
 X O(X^2)$ and set \kbd{*pe = E}, \kbd{*po = O}.
 
+\fun{GEN}{RgX_splitting}{GEN p, long k} write
+$p(X)=a_0(X^k)+X\*a_1(X^k)+\ldots+X^{k-1}\*a_{k-1}(X^k)$ and return
+$[a_0(X),a_1(X),\ldots,a_{k-1}(X)]$.  This is a shallow function.
+
 \fun{GEN}{RgX_add}{GEN x,GEN y} adds \kbd{x} and \kbd{y}.
 
 \fun{GEN}{RgX_sub}{GEN x,GEN y} subtracts \kbd{x} and \kbd{y}.
@@ -6518,7 +6532,7 @@ polynomial of \kbd{Mod(x, T)}, in variable $v$.
 $T$.
 
 \fun{GEN}{RgX_RgXQV_eval}{GEN f, GEN V} as \kbd{RgX\_RgXQ\_eval(f, x, T)},
-assuming $V$ was output by \kbd{RgXQ\_powers(x, n, T)}.
+assuming $V$ was output by \kbd{RgXQ\_powers(x, n, T)} for some $n\geq 1$.
 
 \fun{GEN}{QX_ZXQV_eval}{GEN f, GEN nV, GEN dV} as \kbd{RgX\_RgXQV\_eval},
 except that $f$ is assumed to be a \kbd{QX}, $V$ is given implicitly
@@ -7773,6 +7787,8 @@ returns $[\kbd{x}^0, \dots, \kbd{x}^\kbd{n}]$ as a \typ{VEC};
 \kbd{mul(D, $x$, $y$)} implements the multiplication
 in the underlying monoid; \kbd{sqr} is a (presumably optimized) shortcut for
 \kbd{mul(D, $x$, $x$)}; \kbd{one} returns the monoid unit.
+The flag \kbd{use\_sqr} should be set to $1$ if squaring are faster than
+multiplication by $x$.
 
 \fun{GEN}{gen_factorback}{GEN L, GEN e, F2 mul, F2 pow, void *D} generic form
 of \tet{factorback}. The pair $[L,e]$ is of the form
@@ -8474,6 +8490,9 @@ on the PARI stack (uses \kbd{stack\_malloc}).
 concatenation of $s$ and $t$, allocated on the PARI stack (uses
 \kbd{stack\_malloc}).
 
+\fun{char*}{stack_sprintf}{const char *fmt, ...} runs \kbd{pari\_sprintf}
+on the given arguments, returning a string allocated on the PARI stack.
+
 \fun{char*}{itostr}{GEN x} writes the \typ{INT} $x$ to a \tet{stack_malloc}'ed
 string.
 
@@ -8786,6 +8805,13 @@ this system}.
 @eprog\noindent prints the error message: \kbd{sorry, $s$ is not yet
 implemented}.
 
+\subsubsec{e\_PACKAGE} Missing optional package $s$.
+\bprog
+  pari_err(e_PACKAGE, const char *s)
+  pari_err_PACKAGE(const char *s)
+@eprog\noindent prints the error message: \kbd{package $s$ is required,
+please install it}
+
 \subsec{Syntax errors, type errors}
 
 \subsubsec{e\_DIM} arguments submitted to function $s$ have inconsistent
@@ -8821,6 +8847,17 @@ inspecting the objects and trying to perform the operation.
   pari_err_OP(const char *op, GEN x, GEN y)
 @eprog\noindent As \kbd{e\_TYPE2}, replacing \kbd{forbidden} by
 \kbd{inconsistent}.
+
+\subsubsec{e\_PRIORITY} object $o$ in function $s$ contains
+variables whose priority is incompatible with the expected operation.
+E.g.~\kbd{Pol([x,1], 'y)}: this raises an error because it's not possible to
+create a polynomial whose coefficients involve variables with higher priority
+than the main variable.
+\bprog
+  pari_err(e_PRIORITY, const char *s, GEN o, const char *op, long v)
+  pari_err_PRIORITY(const char *s, GEN o, const char *op, long v)
+@eprog\noindent prints the error message: \kbd{incorrect priority
+in $s$, variable $v_o$ \var{op} $v$}, were $v_o$ is \kbd{gvar{o}}.
 
 \subsubsec{e\_SYNTAX} Syntax error, generated by the PARI parser.
 \bprog
@@ -8864,7 +8901,9 @@ inconsistent variables. E.g., considering the algebraic number
 \bprog
   pari_err(e_VAR, const char *s, GEN x, GEN y)
   pari_err_VAR(const char *s, GEN x, GEN y)
-@eprog\noindent prints the error message: \kbd{inconsistent variables in $s$}.
+@eprog\noindent prints the error message: \kbd{inconsistent variables in $s$
+$X$ != $Y$}, where $X$ and $Y$ are the names of the variables of $x$ and $y$,
+respectively.
 
 \subsec{Overflows}
 
@@ -8874,7 +8913,9 @@ inconsistent variables. E.g., considering the algebraic number
   pari_err(e_DOMAIN, const char *f, const char *v, const char *op, GEN lim, GEN x)
   pari_err_DOMAIN(const char *f, const char *v, const char *op, GEN lim, GEN x)
 @eprog\noindent prints the error message: \kbd{domain error in $f$: $v$
-\var{op} \var{lim}}.
+\var{op} \var{lim}}. Special case: if \var{op} is the empty string, we ignore
+\var{lim} and print the error message: \kbd{domain error in $f$: $v$ out of
+range}.
 
 \subsubsec{e\_MAXPRIME} A function using the precomputed list of prime numbers
 ran out of primes.
@@ -8942,20 +8983,14 @@ receive $x$, $y$ which were not.
 @eprog\noindent prints the error message: \kbd{elements not coprime in $s$:
 $x, y$}.
 
-\subsubsec{e\_INTMOD} Tried to invert a non-invertible \typ{INTMOD}
-\kbd{Mod($a$,$b$)}. Provided $a$ is not $0$ mod $b$, this allows to factor
-the modulus, as \kbd{gcd($a$,$b$)} is a non-trivial divisor of $b$.
+\subsubsec{e\_INV} Tried to invert a non-invertible object $x$.
 \bprog
-  pari_err(e_INTMOD, GEN x)
-@eprog\noindent prints the error message: \kbd{impossible inverse modulo: $x$}.
-
-\subsubsec{e\_INV} Tried to invert a non-invertible object, which
-is not a \typ{INTMOD}. Indeed, in the latter case, we raise \kbd{e\_INTMOD}
-instead.
-\bprog
-  pari_err(e_INV)
-@eprog\noindent prints the error message: \kbd{division by a non-invertible
-object}.
+  pari_err(e_INV, GEN x)
+  pari_err_INV(GEN x)
+@eprog\noindent prints the error message: \kbd{impossible inverse: $x$}.
+If $x = \kbd{Mod}(a,b)$ is a \typ{INTMOD} and $a$ is not $0$ mod $b$, this
+allows to factor the modulus, as \kbd{gcd}$(a,b)$ is a non-trivial divisor of
+$b$.
 
 \subsubsec{e\_IRREDPOL} Function $s$ expected an irreducible polynomial,
 and did not receive one. (As in \kbd{nfinit(x\pow2-1)}.)
@@ -8979,14 +9014,6 @@ inconsistent. E.g., considering the algebraic number
 @eprog\noindent prints the error message: \kbd{inconsistent moduli in $s$},
 then the moduli.
 
-\subsubsec{e\_NEGVAL} An argument of function $s$ is a power series with
-negative valuation, which does not make sense since the function is not
-analytic at infinity. (As in \kbd{cos(1/x)}.)
-\bprog
-  pari_err(e_NEGVAL, const char *s)
-  pari_err_NEGVAL(const char *s)
-@eprog\noindent prints the error message: \kbd{negative valuation in $s$}.
-
 \subsubsec{e\_PRIME} Function $s$ expected a prime number, and did receive $p$,
 which was not. (As in \kbd{idealprimedec(nf, 4)}.)
 \bprog
@@ -9001,13 +9028,14 @@ we need to consider its roots. (As in \kbd{polroots(0)}.)
   pari_err_ROOTS0(const char *s)
 @eprog\noindent prints the error message: \kbd{zero polynomial in $s$}.
 
-\subsubsec{e\_SQRTN} Tried to compute an $n$-th root of $x$, which does not exist.
+\subsubsec{e\_SQRTN} Tried to compute an $n$-th root of $x$, which does not
+exist, in function $s$.
 (As in \kbd{sqrt(Mod(-1,3))}.)
 \bprog
   pari_err(e_SQRTN, GEN x)
   pari_err_SQRTN(GEN x)
 @eprog\noindent prints the error message: \kbd{not an n-th power residue in
-sqrtn: $x$}.
+$s$: $x$}.
 
 \section{Hashtables}
 A \tet{hashtable}, or associative array, is a set of pairs $(k,v)$ of keys

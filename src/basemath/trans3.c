@@ -42,9 +42,9 @@ _jbessel(GEN n, GEN z, long flag, long m)
   if (typ(z) == t_SER)
   {
     long v = valp(z);
+    if (v < 0) pari_err_DOMAIN("besselj","valuation", "<", gen_0, z);
     k = lg(Z)-2 - v;
-    if (v < 0) pari_err_NEGVAL("jbessel");
-    if (v == 0) pari_err_IMPL("jbessel around a!=0");
+    if (v == 0) pari_err_IMPL("besselj around a!=0");
     if (k <= 0) return scalarser(gen_1, varn(z), 2*v);
     setlg(Z, k+2);
   }
@@ -55,7 +55,7 @@ _jbessel(GEN n, GEN z, long flag, long m)
     s = gaddsg(1, gdiv(gmul(Z,s), gmulgs(gaddgs(n,k),k)));
     if (low_stack(lim, stack_lim(av,1)))
     {
-      if (DEBUGMEM>1) pari_warn(warnmem,"jbessel");
+      if (DEBUGMEM>1) pari_warn(warnmem,"besselj");
       s = gerepileupto(av, s);
     }
   }
@@ -216,13 +216,13 @@ jbesselh(GEN n, GEN z, long prec)
     default:
       av = avma; if (!(y = toser_i(z))) break;
       if (gequal0(y)) return gerepileupto(av, gpowgs(y,k));
-      if (valp(y) < 0) pari_err_NEGVAL("jbesselh");
+      if (valp(y) < 0) pari_err_DOMAIN("besseljh","valuation", "<", gen_0, y);
       y = gprec(y, lg(y)-2 + (2*k+1)*valp(y));
       p1 = gdiv(_jbesselh(k,y,prec),gpowgs(y,k));
       for (i=1; i<=k; i++) p1 = gmulgs(p1,2*i+1);
       return gerepilecopy(av,p1);
   }
-  pari_err_TYPE("jbesselh",z);
+  pari_err_TYPE("besseljh",z);
   return NULL; /* not reached */
 }
 
@@ -338,8 +338,8 @@ _kbessel1(long n, GEN z, long flag, long m, long prec)
   if (typ(z) == t_SER)
   {
     long v = valp(z);
+    if (v < 0) pari_err_DOMAIN("_kbessel1","valuation", "<", gen_0, z);
     k = lg(Z)-2 - v;
-    if (v < 0) pari_err_NEGVAL("_kbessel1");
     if (v == 0) pari_err_IMPL("Bessel K around a!=0");
     if (k <= 0) return gadd(gen_1, zeroser(varn(z), 2*v));
     setlg(Z, k+2);
@@ -382,6 +382,7 @@ _kbessel1(long n, GEN z, long flag, long m, long prec)
   return s;
 }
 
+/* flag = 0: K / flag = 1: N */
 static GEN
 kbesselintern(GEN n, GEN z, long flag, long prec)
 {
@@ -395,7 +396,8 @@ kbesselintern(GEN n, GEN z, long flag, long prec)
   {
     case t_INT: case t_FRAC: case t_QUAD:
     case t_REAL: case t_COMPLEX:
-      if (gequal0(z)) pari_err(e_MISC,"zero argument in a k/n bessel function");
+      if (gequal0(z))
+        pari_err_DOMAIN(flag? "besseln": "besselk", "argument", "=", gen_0, z);
       i = precision(z); if (i) prec = i;
       i = precision(n); if (i && prec > i) prec = i;
       ex = gexpo(z);
@@ -479,7 +481,7 @@ kbesselintern(GEN n, GEN z, long flag, long prec)
         return gerepilecopy(av, _kbessel1(k,y,flag+2,lg(y)-2,prec));
       }
       if (!issmall(gmul2n(n,1),&ki))
-        pari_err(e_MISC,"cannot give a power series result in k/n bessel function");
+        pari_err_DOMAIN(flag? "besseln": "besselk", "2n mod Z", "!=", gen_0,n);
       k = labs(ki); n = gmul2n(stoi(k),-1);
       fl2 = (k&3)==1;
       pm = jbesselintern(gneg(n),y,flag,prec);
@@ -538,8 +540,7 @@ hyperu(GEN a, GEN b, GEN gx, long prec)
   GEN y = ex? cgetc(l): cgetr(l);
   pari_sp av = avma;
 
-  if(gsigne(gx) <= 0)
-    pari_err(e_MISC,"hyperu's third argument must be positive");
+  if (gsigne(gx) <= 0) pari_err_IMPL("non-positive third argument in hyperu");
   x = gtofp(gx, l);
   a1 = gaddsg(1, gadd(a,mb)); P = gmul(a1, a);
   p1 = gabs(gtofp(P,LOWDEFAULTPREC), LOWDEFAULTPREC);
@@ -975,7 +976,7 @@ veceint1(GEN C, GEN nmax, long prec)
     C = gtofp(C, prec);
     if (typ(C) != t_REAL) pari_err_TYPE("veceint1",C);
   }
-  if (signe(C) <= 0) pari_err(e_MISC,"negative or zero constant in veceint1");
+  if (signe(C) <= 0) pari_err_DOMAIN("veceint1", "argument", "<=", gen_0,C);
   return mpveceint1(C, NULL, itos(nmax));
 }
 
@@ -1882,8 +1883,7 @@ zetap(GEN s)
   pari_sp av = avma;
   GEN gp, q, vz, is, cff, val, va, cft;
 
-  if (valp(s) < 0)
-    pari_err(e_MISC, "argument must be a p-adic integer");
+  if (valp(s) < 0) pari_err_DOMAIN("zetap", "v_p(s)", "<", gen_0, s);
   if (!prec) prec = 1;
 
   gp = gel(s,2); p = itou(gp);
@@ -2081,7 +2081,7 @@ polylog(long m, GEN x, long prec)
   pari_sp av, av1, limpile;
   GEN X, Xn, z, p1, p2, y, res;
 
-  if (m < 0) pari_err(e_MISC,"negative index in polylog");
+  if (m < 0) pari_err_DOMAIN("polylog", "index", "<", gen_0, stoi(m));
   if (!m) return mkfrac(gen_m1,gen_2);
   if (gequal0(x)) return gcopy(x);
   if (m==1)
@@ -2292,7 +2292,7 @@ gpolylog(long m, GEN x, long prec)
       if (m==1) return gerepileupto(av, gneg( glog(gsub(gen_1,y),prec) ));
       if (gequal0(y)) return gerepilecopy(av, y);
       v = valp(y);
-      if (v < 0) pari_err_NEGVAL("gpolylog");
+      if (v < 0) pari_err_DOMAIN("polylog","valuation", "<", gen_0, x);
       if (v > 0) {
         n = (lg(y)-3 + v) / v;
         a = zeroser(varn(y), lg(y)-2);
@@ -2335,8 +2335,15 @@ upper_half(GEN x, long *prec)
 {
   long tx = typ(x), l;
   if (tx == t_QUAD) { x = quadtofp(x, *prec); tx = typ(x); }
-  if (tx != t_COMPLEX || gsigne(gel(x,2)) <= 0)
-    pari_err(e_MISC,"argument '%Ps' does not belong to upper half-plane", x);
+  switch(tx)
+  {
+    case t_COMPLEX:
+      if (gsigne(gel(x,2)) > 0) break; /*fall through*/
+    case t_REAL: case t_INT: case t_FRAC:
+      pari_err_DOMAIN("modular function", "Im(argument)", "<=", gen_0, x);
+    default:
+      pari_err_TYPE("modular function", x);
+  }
   l = precision(x); if (l) *prec = l;
   return x;
 }
@@ -2421,6 +2428,7 @@ static GEN
 qq(GEN x, long prec)
 {
   long tx = typ(x);
+  GEN y;
 
   if (is_scalar_t(tx))
   {
@@ -2428,8 +2436,8 @@ qq(GEN x, long prec)
     x = upper_half(x, &prec);
     return exp_IPiC(gmul2n(x,1), prec); /* e(x) */
   }
-  if (! ( x = toser_i(x)) ) pari_err(e_MISC,"bad argument for modular function");
-  return x;
+  if (! ( y = toser_i(x)) ) pari_err_TYPE("modular function", x);
+  return y;
 }
 
 /* return (y * X^d) + x. Assume d > 0, x != 0, valp(x) = 0 */
@@ -2501,7 +2509,7 @@ inteta(GEN q)
   y = gen_1; qn = gen_1; ps = gen_1;
   if (tx==t_PADIC)
   {
-    if (valp(q) <= 0) pari_err(e_MISC,"non-positive valuation in eta");
+    if (valp(q) <= 0) pari_err_DOMAIN("eta", "v_p(q)", "<=",gen_0,q);
     for(;;)
     {
       GEN t = gneg_i(gmul(ps,gmul(q,gsqr(qn))));
@@ -2518,7 +2526,7 @@ inteta(GEN q)
     pari_sp av, lim;
 
     v = valp(q); /* handle valuation separately to avoid overflow */
-    if (v <= 0) pari_err(e_MISC,"non-positive valuation in eta");
+    if (v <= 0) pari_err_DOMAIN("eta", "v_p(q)", "<=",gen_0,q);
     y = ser2pol_i(q, l); /* t_SER inefficient when input has low degree */
     n = degpol(y);
     if (n == 1 || n < (l>>2)) return inteta_pol(y, v, l);
@@ -2554,12 +2562,10 @@ inteta(GEN q)
     long l; /* gcc -Wall */
     pari_sp av = avma, lim = stack_lim(av, 3);
 
-    if (is_scalar_t(tx)) l = -prec2nbits(precision(q));
+    if (tx == t_SER)
+      l = lg(q)-2;
     else
-    {
-      l = lg(q)-2; tx = 0;
-      if (valp(q) <= 0) pari_err(e_MISC,"non-positive valuation in eta");
-    }
+      l = -prec2nbits(precision(q));
     for(;;)
     {
       GEN t = gneg_i(gmul(ps,gmul(q,gsqr(qn))));
@@ -2568,10 +2574,10 @@ inteta(GEN q)
        * t = (-1)^(n+1) q^(n(3n+1)/2 + 2n+1) */
       y = gadd(y,t); qn = gmul(qn,q); ps = gmul(t,qn);
       y = gadd(y,ps);
-      if (tx)
-        { if (gexpo(ps)-gexpo(y) < l) return y; }
-      else
+      if (tx == t_SER)
         { if (valp(ps) >= l) return y; }
+      else
+        { if (gexpo(ps)-gexpo(y) < l) return y; }
       if (low_stack(lim, stack_lim(av,3)))
       {
         if(DEBUGMEM>1) pari_warn(warnmem,"eta");
@@ -2918,6 +2924,17 @@ weber0(GEN x, long flag,long prec)
   return NULL; /* not reached */
 }
 
+/* check |q| < 1 */
+static GEN
+check_unit_disc(const char *fun, GEN q, long prec)
+{
+  GEN Q = gtofp(q, prec), Qlow;
+  Qlow = (prec > LOWDEFAULTPREC)? gtofp(Q,LOWDEFAULTPREC): Q;
+  if (gcmp(gnorm(Qlow), gen_1) >= 0)
+    pari_err_DOMAIN(fun, "abs(q)", ">=", gen_1, q);
+  return Q;
+}
+
 GEN
 theta(GEN q, GEN z, long prec)
 {
@@ -2929,7 +2946,7 @@ theta(GEN q, GEN z, long prec)
   n = precision(z); if (n && n < l) l = n;
   if (l) prec = l;
   z = gtofp(z, prec);
-  q = gtofp(q, prec); if (gexpo(q) >= 0) pari_err(e_MISC,"q >= 1 in theta");
+  q = check_unit_disc("theta", q, prec);
   zold = NULL; /* gcc -Wall */
   zy = imag_i(z);
   if (gequal0(zy)) k = gen_0;
@@ -2982,10 +2999,11 @@ thetanullk(GEN q, long k, long prec)
   pari_sp av = avma;
   GEN p1, ps, qn, y, ps2;
 
-  if (k < 0) pari_err(e_MISC,"k < 0 in thetanullk");
+  if (k < 0)
+    pari_err_DOMAIN("thetanullk", "k", "<", gen_0, stoi(k));
   l = precision(q);
   if (l) prec = l;
-  q = gtofp(q, prec); if (gexpo(q) >= 0) pari_err(e_MISC,"q >= 1 in theta");
+  q = check_unit_disc("thetanullk", q, prec);
 
   if (!(k&1)) { avma = av; return gen_0; }
   qn = gen_1;
@@ -3014,7 +3032,7 @@ vecthetanullk(GEN q, long k, long prec)
   GEN p1, ps, qn, y, ps2;
 
   l = precision(q); if (l) prec = l;
-  q = gtofp(q, prec); if (gexpo(q) >= 0) pari_err(e_MISC,"q >= 1 in theta");
+  q = check_unit_disc("vecthetanullk", q, prec);
 
   qn = gen_1;
   ps2 = gsqr(q);

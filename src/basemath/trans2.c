@@ -149,7 +149,7 @@ gatan(GEN x, long prec)
 
     default:
       av = avma; if (!(y = toser_i(x))) break;
-      if (valp(y) < 0) pari_err_NEGVAL("gatan");
+      if (valp(y) < 0) pari_err_DOMAIN("atan","valuation", "<", gen_0, x);
       if (lg(y)==2) return gerepilecopy(av, y);
       /* lg(y) > 2 */
       a = integ(gdiv(derivser(y), gaddsg(1,gsqr(y))), varn(y));
@@ -211,7 +211,7 @@ gasin(GEN x, long prec)
       av = avma; if (!(y = toser_i(x))) break;
       if (gequal0(y)) return gerepilecopy(av, y);
       /* lg(y) > 2*/
-      if (valp(y) < 0) pari_err_NEGVAL("gasin");
+      if (valp(y) < 0) pari_err_DOMAIN("asin","valuation", "<", gen_0, x);
       p1 = gsubsg(1,gsqr(y));
       if (gequal0(p1))
       {
@@ -282,7 +282,7 @@ gacos(GEN x, long prec)
     case t_INTMOD: case t_PADIC: pari_err_TYPE("gacos",x);
     case t_SER:
       av = avma; if (!(y = toser_i(x))) break;
-      if (valp(y) < 0) pari_err_NEGVAL("gacos");
+      if (valp(y) < 0) pari_err_DOMAIN("acos","valuation", "<", gen_0, x);
       if (lg(y) > 2)
       {
         p1 = gsubsg(1,gsqr(y));
@@ -358,7 +358,7 @@ garg(GEN x, long prec)
   long tx = typ(x);
   pari_sp av;
 
-  if (gequal0(x)) pari_err(e_MISC,"zero argument in garg");
+  if (gequal0(x)) pari_err_DOMAIN("arg", "argument", "=", gen_0, x);
   switch(tx)
   {
     case t_REAL: prec = realprec(x); /* fall through */
@@ -576,7 +576,7 @@ gash(GEN x, long prec)
     default:
       av = avma; if (!(y = toser_i(x))) break;
       if (gequal0(y)) return gerepilecopy(av, y);
-      if (valp(y) < 0) pari_err_NEGVAL("gash");
+      if (valp(y) < 0) pari_err_DOMAIN("ash","valuation", "<", gen_0, x);
       p1 = gaddsg(1,gsqr(y));
       if (gequal0(p1))
       {
@@ -646,7 +646,7 @@ gach(GEN x, long prec)
       long v;
       av = avma; if (!(y = toser_i(x))) break;
       v = valp(y);
-      if (v < 0) pari_err_NEGVAL("gach");
+      if (v < 0) pari_err_DOMAIN("ach","valuation", "<", gen_0, x);
       if (gequal0(y))
       {
         if (!v) return gerepilecopy(av, y);
@@ -704,10 +704,10 @@ gath(GEN x, long prec)
       y = cgetg(3,t_COMPLEX);
       av = avma;
       z = subrs(x,1);
-      if (!signe(z)) pari_err(e_MISC,"singular argument in atanh");
+      if (!signe(z)) pari_err_DOMAIN("atanh", "argument", "=", gen_1, x);
       z = invr(z); shiftr_inplace(z, 1); /* 2/(x-1)*/
       z = addrs(z,1);
-      if (!signe(z)) pari_err(e_MISC,"singular argument in atanh");
+      if (!signe(z)) pari_err_DOMAIN("atanh", "argument", "=", gen_m1, x);
       z = logr_abs(z);
       shiftr_inplace(z, -1); /* (1/2)log((1+x)/(x-1)) */
       gel(y,1) = gerepileuptoleaf(av, z);
@@ -723,7 +723,7 @@ gath(GEN x, long prec)
     case t_INTMOD: case t_PADIC: pari_err_TYPE("gath",x);
     default:
       av = avma; if (!(y = toser_i(x))) break;
-      if (valp(y) < 0) pari_err_NEGVAL("gath");
+      if (valp(y) < 0) pari_err_DOMAIN("ath","valuation", "<", gen_0, x);
       z = gdiv(derivser(y), gsubsg(1,gsqr(y)));
       a = integ(z, varn(y));
       if (!valp(y)) a = gadd(a, gath(gel(y,2),prec));
@@ -1126,7 +1126,9 @@ cxgamma(GEN s0, int dolog, long prec)
   y = s;
   if (typ(s0) == t_INT)
   {
-    if (signe(s0) <= 0) pari_err(e_MISC,"non-positive integer argument in cxgamma");
+    if (signe(s0) <= 0)
+      pari_err_DOMAIN("gamma","argument", "=",
+                       strtoGENstr("non-positive integer"), s0);
     if (is_bigint(s0)) {
       for (i=1; i < nn; i++)
       {
@@ -1404,8 +1406,7 @@ Qp_gamma(GEN x)
 {
   GEN n, m, N, p = gel(x,2);
   long s, e = precp(x);
-  if (valp(x) < 0)
-    pari_err(e_MISC,"Gamma not defined for non-integral p-adic number");
+  if (valp(x) < 0) pari_err_DOMAIN("gamma","v_p(x)", "<", gen_0, x);
   n = gtrunc(x);
   m = gtrunc(gneg(x));
   N = cmpii(n,m)<=0?n:m;
@@ -1425,7 +1426,9 @@ ggamma(GEN x, long prec)
   switch(typ(x))
   {
     case t_INT:
-      if (signe(x) <= 0) pari_err(e_MISC,"non-positive integer argument in ggamma");
+      if (signe(x) <= 0)
+        pari_err_DOMAIN("gamma","argument", "=",
+                         strtoGENstr("non-positive integer"), x);
       if (cmpiu(x,481177) > 0) pari_err_OVERFLOW("ggamma");
       return mpfactr(itos(x) - 1, prec);
 
@@ -1478,7 +1481,9 @@ glngamma(GEN x, long prec)
   switch(typ(x))
   {
     case t_INT:
-      if (signe(x) <= 0) pari_err(e_MISC,"non-positive integer in glngamma");
+      if (signe(x) <= 0)
+        pari_err_DOMAIN("lngamma","argument", "=",
+                         strtoGENstr("non-positive integer"), x);
       if (cmpiu(x,200 + 50*(prec-2)) > 0) /* heuristic */
         return cxgamma(x, 1, prec);
       av = avma;
@@ -1489,7 +1494,7 @@ glngamma(GEN x, long prec)
 
     default:
       av = avma; if (!(y = toser_i(x))) break;
-      if (valp(y)) pari_err_NEGVAL("glngamma");
+      if (valp(y)) pari_err_DOMAIN("lngamma","valuation", "!=", gen_0, x);
       p1 = gsubsg(1,y);
       if (!valp(p1)) pari_err_IMPL("lngamma around a!=1");
       n = (lg(y)-3) / valp(p1);
@@ -1523,7 +1528,8 @@ cxpsi(GEN s0, long prec)
   s = trans_fix_arg(&prec,&s0,&sig,&av,&res);
   if (signe(sig) <= 0) { funeq = 1; s = gsub(gen_1, s); sig = real_i(s); }
   if (typ(s0) == t_INT && signe(s0) <= 0)
-    pari_err(e_MISC,"non-positive integer argument in cxpsi");
+    pari_err_DOMAIN("psi","argument", "=",
+                    strtoGENstr("non-positive integer"), s0);
 
   if (expo(sig) > 300 || (typ(s) == t_COMPLEX && gexpo(gel(s,2)) > 300))
   { /* |s| is HUGE. Play safe */

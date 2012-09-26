@@ -342,8 +342,8 @@ ellinit_padic(GEN x, GEN p, long prec)
   for (i=1; i<=13; i++)
     if (typ(gel(y,i)) != t_PADIC) gel(y,i) = cvtop(gel(y,i), p, prec);
   j = ell_get_j(y);
-  if (gequal0(j) || valp(j) >= 0) /* p | j */
-    pari_err(e_MISC,"valuation of j must be negative in p-adic ellinit");
+  if (valp(j) >= 0) /* p | j */
+    pari_err_DOMAIN("ellinit [p-adic]", "v(j)", ">=", gen_0, j);
   if (equaliu(p,2))
   {
     pv = utoipos(4);
@@ -416,7 +416,7 @@ base_ring(GEN x, GEN *pp, long *prec)
         if (!p)
           p = gel(q,2);
         else if (!equalii(p, gel(q,2)))
-          pari_err(e_MISC,"incompatible p-adic numbers in ellinit");
+          pari_err_MODULUS("ellinit", p,gel(q,2));
         break;
       }
       case t_INT: case t_REAL: case t_FRAC:
@@ -1437,7 +1437,8 @@ red_modSL2(SL2_red *T)
   long s;
   T->tau = gdiv(T->w1,T->w2);
   s = gsigne(imag_i(T->tau));
-  if (!s) pari_err(e_MISC,"w1 and w2 R-linearly dependent in elliptic function");
+  if (!s) pari_err_DOMAIN("elliptic function", "det(w1,w2)", "=", gen_0,
+                          mkvec2(T->w1,T->w2));
   T->swap = (s < 0);
   if (T->swap) { swap(T->w1, T->w2); T->tau = ginv(T->tau); }
   set_gamma(T->tau, &T->a, &T->b, &T->c, &T->d);
@@ -1758,7 +1759,7 @@ ellwp0(GEN w, GEN z, long flag, long prec)
   }
   if (!get_periods(w, &T)) pari_err_TYPE("ellwp",w);
   y = ellwpnum_all(&T,z,flag,prec);
-  if (!y) pari_err(e_MISC, "argument in lattice in ellwp");
+  if (!y) pari_err_DOMAIN("ellwp", "argument","=", gen_0,z);
   return gerepileupto(av, y);
 }
 
@@ -1785,7 +1786,7 @@ ellzeta(GEN w, GEN z, long prec0)
   }
   if (!get_periods(w, &T)) pari_err_TYPE("ellzeta", w);
   Z = reduce_z(z, &T);
-  if (!Z) pari_err(e_MISC,"can't evaluate ellzeta at a pole");
+  if (!Z) pari_err_DOMAIN("ellzeta", "z", "=", gen_0, z);
   prec = precision(Z);
   if (!prec) { prec = precision(T.tau); if (!prec) prec = prec0; }
   if (!gequal0(T.x) || !gequal0(T.y))
@@ -1837,8 +1838,8 @@ ellsigma(GEN w, GEN z, long flag, long prec0)
   {
     long vy = varn(y), v = valp(y);
     GEN P, Q;
-    if (v <= 0) pari_err(e_IMPL,"ellsigma(t_SER) away from 0");
-    if (dolog) pari_err(e_MISC,"can't compute log(ellsigma(t_SER))");
+    if (v <= 0) pari_err_IMPL("ellsigma(t_SER) away from 0");
+    if (dolog) pari_err_TYPE("log(ellsigma)",y);
     if (gequal0(y)) { check_periods(w); avma = av; return zeroser(vy, -v); }
     P = ellwpseries0(w, vy, lg(y)-2, prec0);
     P = integ(gneg(P), vy); /* \zeta' = - \wp*/
@@ -1854,7 +1855,7 @@ ellsigma(GEN w, GEN z, long flag, long prec0)
   if (!Z)
   {
     if (!dolog) return gen_0;
-    pari_err(e_MISC,"can't evaluate log(ellsigma) at lattice point");
+    pari_err_DOMAIN("log(ellsigma)", "argument","=",gen_0,z);
   }
   prec = precision(Z);
   if (!prec) { prec = precision(T.tau); if (!prec) prec = prec0; }
@@ -2789,18 +2790,15 @@ get_p(GEN e, GEN p, const char *name)
 {
   GEN disc = ell_get_disc(e);
   GEN pp = p;
-  if (p && (typ(p)!=t_INT || signe(p) <= 0))
-    pari_err_PRIME(name, p);
+  if (p && (typ(p)!=t_INT || signe(p) <= 0)) pari_err_PRIME(name, p);
   if (lg(e)==19) pp = pp ? p :gen_0;
   else switch(typ(disc))
   {
     case t_INTMOD: pp = gel(disc,1); break;
     case t_FFELT:  pp = gel(disc,2); break;
   }
-  if (!pp)
-    pari_err(e_MISC,"cannot determine the prime p in %s", name);
-  if (p && !equalii(p, pp))
-    pari_err(e_MISC,"incompatible prime number in %s", name);
+  if (!pp) pari_err_TYPE(stack_strcat(name," [can't determine p]"), e);
+  if (p && !equalii(p, pp)) pari_err_MODULUS(name, p, pp);
   return pp;
 }
 
@@ -2966,7 +2964,7 @@ elllseries(GEN e, GEN s, GEN A, long prec)
   else
   {
     if (gsigne(A)<=0)
-      pari_err(e_MISC,"cut-off point must be positive in lseriesell");
+      pari_err_DOMAIN("elllseries", "cut-off point", "<=", gen_0,A);
     if (gcmpgs(A,1) < 0) A = ginv(A);
   }
   if (isint(s, &s) && signe(s) <= 0) { avma = av; return gen_0; }
@@ -3186,8 +3184,8 @@ ellheight0(GEN e, GEN a, long flag, long prec)
     return z;
   }
   if (ell_is_inf(a)) return gen_0;
-  if (!oncurve(e,a)) pari_err(e_MISC, "point not on elliptic curve");
-
+  if (!oncurve(e,a))
+    pari_err_DOMAIN("ellheight", "point", "not on", strtoGENstr("E"),a);
   psi2 = numer(d_ellLHS(e,a));
   if (!signe(psi2)) { avma = av; return gen_0; }
   switch(flag)
@@ -3336,7 +3334,7 @@ elltaniyama(GEN e, long prec)
   pari_sp av = avma;
 
   checksmallell(e);
-  if (prec < 0) pari_err(e_MISC, "negative precision in elltaniyama");
+  if (prec < 0) pari_err_DOMAIN("elltaniyama","precision","<",gen_0,stoi(prec));
   if (!prec) retmkvec2(triv_ser(gen_1,-2), triv_ser(gen_m1,-3));
 
   x = cgetg(prec+3,t_SER);
@@ -3510,7 +3508,7 @@ elllog(GEN e, GEN a, GEN g, GEN o)
     else if (!o) o = ellorder(e,g,o);
   }
   else if (!o)
-    pari_err(e_MISC,"group order required for non-prime finite field");
+    pari_err_IMPL("elllog [non prime finite field without group order]");
   z = gen_PH_log(a,g,o, (void*)e,&ell_group);
   return gerepileupto(av, z? z: cgetg(1,t_VEC));
 }
@@ -3592,7 +3590,7 @@ ellorder(GEN e, GEN z, GEN o)
     if (ell_is_FpE(e, z, &p) && p)
       o = ellcard(e,p);
     else
-      pari_err(e_MISC,"curve order required");
+      pari_err_IMPL("ellorder [non prime finite field without group order]");
   }
   return gerepileuptoint(av, gen_order(z, o, (void*)e, &ell_group));
 }
@@ -3720,25 +3718,27 @@ nagelllutz(GEN e)
 static long
 torsbound(GEN e)
 {
-  long m, b, bold, p = 2;
-  pari_sp av = avma;
-  byteptr diff = diffptr+1;
   GEN D = ell_get_disc(e);
-  long n = expi(D) >> 3;
-  /* n = number of primes to try ~ 1 prime every 8 bits in D */
+  pari_sp av = avma, av2;
+  long m, b, bold, nb = expi(D) >> 3;
+  forprime_t S;
+  /* nb = number of primes to try ~ 1 prime every 8 bits in D */
   b = bold = 5040; /* = 2^4 * 3^2 * 5 * 7 */
   m = 0;
-  while (m < n)
+  (void)u_forprime_init(&S, 3, ULONG_MAX);
+  av2 = avma;
+  while (m < nb || (b > 12 && b != 16))
   {
-    NEXT_PRIME_VIADIFF_CHECK(p,diff);
+    ulong p = u_forprime_next(&S);
+    if (!p) pari_err_BUG("torsbound [ran out of primes]");
     if (!umodiu(D, p)) continue;
 
     b = ugcd(b, p+1 - ellap_small_goodred(e, p));
-    avma = av;
+    avma = av2;
     if (b == 1) break;
     if (b == bold) m++; else { bold = b; m = 0; }
   }
-  return b;
+  avma = av; return b;
 }
 
 static GEN
@@ -3746,7 +3746,7 @@ myround(GEN x, long *e)
 {
   GEN y = grndtoi(x,e);
   if (*e > -5 && prec2nbits(gprecision(x)) < gexpo(y) - 10)
-    pari_err(e_MISC, "ellinit data not accurate enough. Increase precision");
+    pari_err_PREC("elltors");
   return y;
 }
 
@@ -3767,7 +3767,7 @@ torspnt(GEN E, GEN w, long n, long prec)
 }
 
 GEN
-elltors(GEN e)
+elltors_doud(GEN e)
 {
   long B, i, ord, pr, prec, k = 1;
   pari_sp av=avma;
@@ -3864,6 +3864,134 @@ elltors(GEN e)
   return gerepileupto(av, tors(e,k,p,tor2, v));
 }
 
+/* return a rational point of order pk = p^k on E, or NULL if E(Q)[k] = O.
+ * *fk is either NULL (pk = 4 or prime) or elldivpol(p^(k-1)).
+ * Set *fk to elldivpol(p^k) */
+static GEN
+tpoint(GEN E, long pk, GEN *fk)
+{
+  GEN f = elldivpol(E,pk,0), g = *fk, v;
+  long i, l;
+  *fk = f;
+  if (g) f = RgX_div(f, g);
+  v = nfrootsQ(f); l = lg(v);
+  for (i = 1; i < l; i++)
+  {
+    GEN x = gel(v,i);
+    GEN y = ellordinate_i(E,x,0);
+    if (lg(y) != 1) return mkvec2(x,gel(y,1));
+  }
+  return NULL;
+}
+/* return E(Q)[2] */
+static GEN
+t2points(GEN E, GEN *f2)
+{
+  long i, l;
+  GEN v;
+  *f2 = RHSpol(E);
+  v = nfrootsQ(*f2); l = lg(v);
+  for (i = 1; i < l; i++)
+  {
+    GEN x = gel(v,i);
+    GEN y = ellordinate_i(E,x,0);
+    if (lg(y) != 1) gel(v,i) = mkvec2(x,gel(y,1));
+  }
+  return v;
+}
+
+static GEN
+elltors_divpol(GEN E)
+{
+  GEN T2 = NULL, p, P, Q, v;
+  long v2, r2, B;
+
+  checkell_real(E);
+  v = ellintegralmodel(E);
+  if (v) E = _coordch(E,v);
+
+  B = torsbound(E); /* #E_tor | B */
+  if (B == 1) return tors(E,1,NULL,NULL, v);
+  v2 = vals(B); /* bound for v_2(point order) */
+  B >>= v2;
+  p = const_vec(9, NULL);
+  if (v) gel(v,1) = ginv(gel(v,1));
+  r2 = 0;
+  if (v2) {
+    GEN f;
+    T2 = t2points(E, &f);
+    switch(lg(T2)-1)
+    {
+      case 0:  v2 = 0; break;
+      case 1:  r2 = 1; if (v2 == 4) v2 = 3; break;
+      default: r2 = 2; v2--; break; /* 3 */
+    }
+    if (v2) gel(p,2) = gel(T2,1);
+    /* f = f_2 */
+    if (v2 > 1) { gel(p,4) = tpoint(E,4, &f); if (!gel(p,4)) v2 = 1; }
+    /* if (v2>1) now f = f4 */
+    if (v2 > 2) { gel(p,8) = tpoint(E,8, &f); if (!gel(p,8)) v2 = 2; }
+  }
+  B <<= v2;
+  if (B % 3 == 0) {
+    GEN f3 = NULL;
+    gel(p,3) = tpoint(E,3,&f3);
+    if (!gel(p,3)) B /= (B%9)? 3: 9;
+    if (gel(p,3) && B % 9 == 0)
+    {
+      gel(p,9) = tpoint(E,9,&f3);
+      if (!gel(p,9)) B /= 3;
+    }
+  }
+  if (B % 5 == 0) {
+    GEN junk = NULL;
+    gel(p,5) = tpoint(E,5,&junk);
+    if (!gel(p,5)) B /= 5;
+  }
+  if (B % 7 == 0) {
+    GEN junk = NULL;
+    gel(p,7) = tpoint(E,7,&junk);
+    if (!gel(p,7)) B /= 7;
+  }
+  /* B is the exponent of E_tors(Q), r2 is the rank of its 2-Sylow,
+   * for i > 2, p[i] is a point of order i if one exists and i is a prime power
+   * and NULL otherwise */
+  if (r2 == 2) /* 2 cyclic factors */
+  { /* C2 x C2 */
+    if (B == 2) return tors(E,2, gel(T2,1), gel(T2,2), v);
+    else if (B == 6)
+    { /* C2 x C6 */
+      P = elladd(E, gel(p,3), gel(T2,1));
+      Q = gel(T2,2);
+    }
+    else
+    { /* C2 x C4 or C2 x C8 */
+      P = gel(p, B);
+      Q = gel(T2,2);
+      if (gequal(Q, ellmul(E, P, utoipos(B>>1)))) Q = gel(T2,1);
+    }
+  }
+  else /* cyclic */
+  {
+    Q = NULL;
+    if (v2)
+    {
+      if (B>>v2 == 1)
+        P = gel(p, B);
+      else
+        P = elladd(E, gel(p, B>>v2), gel(T2,1));
+    }
+    else P = gel(p, B);
+  }
+  return tors(E,B, P, Q, v);
+}
+GEN
+elltors(GEN e)
+{
+  pari_sp av = avma;
+  return gerepileupto(av, elltors_divpol(e));
+}
+
 GEN
 elltors0(GEN e, long flag)
 {
@@ -3871,6 +3999,7 @@ elltors0(GEN e, long flag)
   {
     case 0: return elltors(e);
     case 1: return nagelllutz(e);
+    case 2: return elltors_doud(e);
     default: pari_err_FLAG("elltors");
   }
   return NULL; /* not reached */
@@ -4197,8 +4326,8 @@ GEN
 ellfromj(GEN j)
 {
   pari_sp av=avma;
-  GEN k, kj, k2j, T=NULL, p=NULL;
-  if (Rg_is_FpXQ(j,&T,&p) && p)
+  GEN k, kj, k2j, T = NULL, p = typ(j)==t_FFELT? FF_p_i(j): NULL;
+  if (p || (Rg_is_FpXQ(j,&T,&p) && p))
   {
     if (equaliu(p,2))
     {
@@ -4234,7 +4363,14 @@ ellffinit(GEN x, GEN fg, long flag)
   if (typ(fg)==t_INTMOD) fg=gel(fg,1);
   if (typ(fg)==t_FFELT)
     G = FF_ellinit(E,fg,&e,&N,&m);
-  else if (typ(fg)==t_INT)
+  else if (typ(fg)!=t_INT)
+  { pari_err_TYPE("ellffinit",fg); return NULL; /*NOTREACHED*/ }
+  else if (cmpiu(fg,3)<=0) /* ell_to_a4a6_bc does not handle p<=3 */
+  {
+    fg = p_to_FF(fg,0);
+    G = FF_ellinit(E,fg,&e,&N,&m);
+  }
+  else
   {
     long i;
     GEN p = fg;
@@ -4244,7 +4380,6 @@ ellffinit(GEN x, GEN fg, long flag)
     N = ellcard_ram(E, p);
     G = Fp_ellgroup(gel(e,1),gel(e,2),N,p,&m);
   }
-  else { pari_err_TYPE("ellffinit",fg); return NULL; /*NOTREACHED*/ }
   d1 = lg(G)>1 ? gel(G,1): gen_1;
   gel(E,14) = fg;
   gel(E,15) = e;
@@ -4358,6 +4493,7 @@ ellffweilpairing(GEN E, GEN P, GEN Q, GEN m)
   }
 }
 
+/* n <= 4 */
 static GEN
 elldivpol4(GEN e, long n, long v)
 {
@@ -4415,18 +4551,13 @@ elldivpol(GEN e, long n, long v)
   GEN ret;
   checksmallell(e);
   if (v==-1) v = 0;
-  if (varncmp(gvar(e), v) <= 0)
-    pari_err_VAR("elldivpol [var priorities]", e, pol_x(v));
+  if (varncmp(gvar(e), v) <= 0) pari_err_PRIORITY("elldivpol", e, "<=", v);
   if (n<0) n = -n;
   if (n==1 || n==3)
     ret = elldivpol4(e, n, v);
   else
   {
-    GEN a1 = ell_get_a1(e), a2 = ell_get_a2(e), a3 = ell_get_a3(e);
-    GEN a4 = ell_get_a4(e), a6 = ell_get_a6(e);
-    GEN f1 = mkpoln(4, gen_1, a2, a4, a6); /* x^3 + a2 x^2 + a4 x + a6 */
-    GEN f2 = mkpoln(2, a1, a3); /* a1 x + a3 */
-    GEN d2 = RgX_add(gmulsg(4, f1), RgX_sqr(f2)); /* (2y + a1x + 3)^2 mod E */
+    GEN d2 = RHSpol(e); /* (2y + a1x + 3)^2 mod E */
     setvarn(d2,v);
     if (n <= 4)
       ret = elldivpol4(e, n, v);

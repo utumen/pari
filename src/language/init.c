@@ -33,7 +33,7 @@ const double LOG2    = 0.6931471805599453; /* log(2) */
 const double LOG10_2 = 0.3010299956639812; /* log_10(2) */
 const double LOG2_10 = 3.321928094887362;  /* log_2(10) */
 
-GEN     gnil, gen_0, gen_1, gen_m1, gen_2, gen_m2, ghalf;
+GEN gnil, gen_0, gen_1, gen_m1, gen_2, gen_m2, ghalf, err_e_STACK;
 
 static const ulong readonly_constants[] = {
   evaltyp(t_INT) | _evallg(2),  /* gen_0 */
@@ -57,6 +57,10 @@ static const long readonly_ghalf[] = {
   evaltyp(t_FRAC) | _evallg(3), /* ghalf */
   (long)(readonly_constants+4),
   (long)(readonly_constants+7)
+};
+static const ulong readonly_err_STACK[] = {
+  evaltyp(t_ERROR) | _evallg(2),
+  e_STACK
 };
 THREAD GEN    bernzone;
 GEN     primetab; /* private primetable */
@@ -453,6 +457,7 @@ init_universal_constants(void)
   gen_m1 = (GEN)readonly_constants+10;
   gen_m2 = (GEN)readonly_constants+13;
   ghalf  = (GEN)readonly_ghalf;
+  err_e_STACK = (GEN)readonly_err_STACK;
 }
 
 static size_t
@@ -486,6 +491,13 @@ pari_init_stack(size_t size, size_t old)
   memused = 0;
 }
 
+static void
+pari_init_errcatch(void)
+{
+  iferr_env = NULL;
+  global_err_data = NULL;
+}
+
 void
 allocatemem(ulong newsize)
 {
@@ -496,8 +508,7 @@ allocatemem(ulong newsize)
   pari_init_stack(newsize, old);
   s = top - bot;
   pari_warn(warner,"new stack size = %lu (%.3f Mbytes)", s, s/1048576.);
-  global_err_data = NULL;
-  iferr_env = NULL;
+  pari_init_errcatch();
   cb_pari_err_recover(-1);
 }
 
@@ -622,13 +633,6 @@ pari_add_oldmodule(entree *ep)
   if (!new_fun_set)
     pari_fill_hashtable(functions_hash, ep);
   pari_stack_pushp(&s_OLDMODULES, ep);
-}
-
-static void
-pari_init_errcatch(void)
-{
-  iferr_env = NULL;
-  global_err_data = NULL;
 }
 
 /*********************************************************************/
@@ -809,7 +813,6 @@ pari_close(void)
 /*                         ERROR RECOVERY                          */
 /*                                                                 */
 /*******************************************************************/
-
 void
 gp_context_save(struct gp_context* rec)
 {
@@ -866,8 +869,7 @@ err_recover(long numerr)
   evalstate_reset();
   initout(0);
   killallfiles();
-  iferr_env = NULL;
-  global_err_data = NULL;
+  pari_init_errcatch();
   out_puts(pariErr, "\n");
   pariErr->flush();
 
@@ -971,6 +973,13 @@ pari_sigint(const char *time_s)
        gel(_v,2) = (y);\
        gel(_v,3) = (z);\
        gel(_v,4) = (t); return _v; } while(0)
+#define retmkerr5(x,y,z,t,u)\
+  do { GEN _v = cgetg(6, t_ERROR);\
+       _v[1] = (x);\
+       gel(_v,2) = (y);\
+       gel(_v,3) = (z);\
+       gel(_v,4) = (t);\
+       gel(_v,5) = (u); return _v; } while(0)
 #define retmkerr6(x,y,z,t,u,v)\
   do { GEN _v = cgetg(7, t_ERROR);\
        _v[1] = (x);\
@@ -980,7 +989,6 @@ pari_sigint(const char *time_s)
        gel(_v,5) = (u);\
        gel(_v,6) = (v); return _v; } while(0)
 
-/* if numerr=e_STACK, return NULL */
 static GEN
 pari_err2GEN(long numerr, va_list ap)
 {
@@ -998,7 +1006,6 @@ pari_err2GEN(long numerr, va_list ap)
       const char *ch1 = va_arg(ap, char*);
       retmkerr2(numerr, gvsprintf(ch1,ap));
     }
-  case e_INTMOD:
   case e_NOTFUNC:
   case e_USER:
     retmkerr2(numerr,va_arg(ap, GEN));
@@ -1010,13 +1017,13 @@ pari_err2GEN(long numerr, va_list ap)
   case e_OVERFLOW:
   case e_IMPL:
   case e_DIM:
-  case e_NEGVAL:
   case e_CONSTPOL:
   case e_ROOTS0:
   case e_FLAG:
   case e_PREC:
   case e_BUG:
   case e_ARCH:
+  case e_PACKAGE:
     retmkerr2(numerr, strtoGENstr(va_arg(ap, char*)));
   case e_MODULUS:
   case e_VAR:
@@ -1026,6 +1033,7 @@ pari_err2GEN(long numerr, va_list ap)
       GEN y = va_arg(ap, GEN);
       retmkerr4(numerr, strtoGENstr(f), x,y);
     }
+  case e_INV:
   case e_IRREDPOL:
   case e_PRIME:
   case e_SQRTN:
@@ -1051,19 +1059,21 @@ pari_err2GEN(long numerr, va_list ap)
       GEN x = va_arg(ap, GEN);
       retmkerr6(numerr,strtoGENstr(f),strtoGENstr(v),strtoGENstr(op),l,x);
     }
+  case e_PRIORITY:
+    {
+      const char *f = va_arg(ap, const char*);
+      GEN x = va_arg(ap, GEN);
+      const char *op = va_arg(ap, const char *);
+      long v = va_arg(ap, long);
+      retmkerr5(numerr,strtoGENstr(f),x,strtoGENstr(op),stoi(v));
+    }
   case e_MAXPRIME:
     retmkerr2(numerr, utoi(va_arg(ap, ulong)));
   case e_STACK:
-    return NULL;
+    return err_e_STACK;
   default:
     return mkerr(numerr);
   }
-}
-
-long
-err_get_num(GEN e)
-{
-  return e? e[1]: e_STACK;
 }
 
 static char *
@@ -1091,42 +1101,42 @@ type_dim(GEN x)
 }
 
 char *
-pari_err2str(GEN err)
+pari_err2str(GEN e)
 {
-  long numerr = err_get_num(err);
+  long numerr = err_get_num(e);
   switch ((enum err_list) numerr)
   {
   case e_MISC: case e_ALARM:
-    return pari_sprintf("%Ps.",gel(err,2));
+    return pari_sprintf("%Ps.",gel(e,2));
 
   case e_ARCH:
-    return pari_sprintf("sorry, '%Ps' not available on this system.",gel(err,2));
+    return pari_sprintf("sorry, '%Ps' not available on this system.",gel(e,2));
   case e_BUG:
-    return pari_sprintf("bug in %Ps, please report.",gel(err,2));
+    return pari_sprintf("bug in %Ps, please report.",gel(e,2));
   case e_CONSTPOL:
-    return pari_sprintf("constant polynomial in %Ps.", gel(err,2));
+    return pari_sprintf("constant polynomial in %Ps.", gel(e,2));
   case e_COPRIME:
     return pari_sprintf("elements not coprime in %Ps:\n    %Ps\n    %Ps",
-                        gel(err,2), gel(err,3), gel(err,4));
+                        gel(e,2), gel(e,3), gel(e,4));
   case e_DIM:
-    return pari_sprintf("inconsistent dimensions in %Ps.", gel(err,2));
+    return pari_sprintf("inconsistent dimensions in %Ps.", gel(e,2));
   case e_FILE:
-    return pari_sprintf("error opening %Ps: `%Ps'.", gel(err,2), gel(err,3));
+    return pari_sprintf("error opening %Ps: `%Ps'.", gel(e,2), gel(e,3));
   case e_FLAG:
-    return pari_sprintf("invalid flag in %Ps.", gel(err,2));
+    return pari_sprintf("invalid flag in %Ps.", gel(e,2));
   case e_IMPL:
-    return pari_sprintf("sorry, %Ps is not yet implemented.", gel(err,2));
-  case e_INTMOD:
-    return pari_sprintf("impossible inverse modulo: %Ps.", gel(err,2));
+    return pari_sprintf("sorry, %Ps is not yet implemented.", gel(e,2));
+  case e_PACKAGE:
+    return pari_sprintf("package %Ps is required, please install it.", gel(e,2));
   case e_INV:
-    return pari_strdup("division by a non-invertible object");
+    return pari_sprintf("impossible inverse in %Ps: %Ps.", gel(e,2), gel(e,3));
   case e_IRREDPOL:
     return pari_sprintf("not an irreducible polynomial in %Ps: %Ps.",
-                        gel(err,2), gel(err,3));
+                        gel(e,2), gel(e,3));
   case e_MAXPRIME:
     {
       const char * msg = "not enough precomputed primes";
-      ulong c = itou(gel(err,2));
+      ulong c = itou(gel(e,2));
       if (c) return pari_sprintf("%s, need primelimit ~ %lu.",msg, c);
       else   return pari_strdup(msg);
     }
@@ -1134,12 +1144,10 @@ pari_err2str(GEN err)
     return pari_strdup("not enough memory");
   case e_MODULUS:
     {
-      GEN x = gel(err,3), y = gel(err,4);
-      return pari_sprintf("inconsistent moduli in %Ps:\n    %Ps\n    %Ps",
-                          gel(err,2), x, y);
+      GEN x = gel(e,3), y = gel(e,4);
+      return pari_sprintf("inconsistent moduli in %Ps: %Ps != %Ps",
+                          gel(e,2), x, y);
     }
-  case e_NEGVAL:
-    return pari_sprintf("negative valuation in %Ps.", gel(err,2));
   case e_NONE: return NULL;
   case e_NOTFUNC:
     return pari_strdup("not a function in function call");
@@ -1147,10 +1155,10 @@ pari_err2str(GEN err)
     {
       pari_sp av = avma;
       char *v;
-      const char *f, *op = GSTR(gel(err,2));
+      const char *f, *op = GSTR(gel(e,2));
       const char *what = numerr == e_OP? "inconsistent": "forbidden";
-      GEN x = gel(err,3);
-      GEN y = gel(err,4);
+      GEN x = gel(e,3);
+      GEN y = gel(e,4);
       switch(*op)
       {
       case '+': f = "addition"; break;
@@ -1164,24 +1172,35 @@ pari_err2str(GEN err)
     }
   case e_DOMAIN:
     {
-      const char *f = GSTR(gel(err,2));
-      const char *v = GSTR(gel(err,3));
-      const char *op= GSTR(gel(err,4));
-      GEN l = gel(err,5);
+      const char *f = GSTR(gel(e,2));
+      const char *v = GSTR(gel(e,3));
+      const char *op= GSTR(gel(e,4));
+      GEN l = gel(e,5);
+      if (!*op)
+        return pari_sprintf("domain error in %s: %s out of range",f,v);
       return pari_sprintf("domain error in %s: %s %s %Ps",f,v,op,l);
     }
+  case e_PRIORITY:
+    {
+      const char *f = GSTR(gel(e,2));
+      long vx = gvar(gel(e,3));
+      const char *op= GSTR(gel(e,4));
+      long v = itos(gel(e,5));
+      return pari_sprintf("incorrect priority in %s: variable %Ps %s %Ps",f,
+             pol_x(vx), op, pol_x(v));
+    }
   case e_OVERFLOW:
-    return pari_sprintf("overflow in %Ps.", gel(err,2));
+    return pari_sprintf("overflow in %Ps.", gel(e,2));
   case e_PREC:
-    return pari_sprintf("precision too low in %Ps.", gel(err,2));
+    return pari_sprintf("precision too low in %Ps.", gel(e,2));
   case e_PRIME:
     return pari_sprintf("not a prime number in %Ps: %Ps.",
-                        gel(err,2), gel(err,3));
+                        gel(e,2), gel(e,3));
   case e_ROOTS0:
-    return pari_sprintf("zero polynomial in %Ps.", gel(err,2));
+    return pari_sprintf("zero polynomial in %Ps.", gel(e,2));
   case e_SQRTN:
     return pari_sprintf("not an n-th power residue in %Ps: %Ps.",
-                        gel(err,2), gel(err,3));
+                        gel(e,2), gel(e,3));
   case e_STACK:
     {
       size_t d = top - bot;
@@ -1193,17 +1212,17 @@ pari_err2str(GEN err)
       return buf;
     }
   case e_SYNTAX:
-    return pari_strdup(GSTR(gel(err,2)));
+    return pari_strdup(GSTR(gel(e,2)));
   case e_TYPE:
     return pari_sprintf("incorrect type in %Ps (%s).",
-                        gel(err,2), type_name(typ(gel(err,3))));
+                        gel(e,2), type_name(typ(gel(e,3))));
   case e_USER:
-    return pari_sprint0("user error: ", gel(err,2), f_RAW);
+    return pari_sprint0("user error: ", gel(e,2), f_RAW);
   case e_VAR:
     {
-      GEN x = gel(err,3), y = gel(err,4);
+      GEN x = gel(e,3), y = gel(e,4);
       return pari_sprintf("inconsistent variables in %Ps, %Ps != %Ps.",
-                          gel(err,2), pol_x(varn(x)), pol_x(varn(y)));
+                          gel(e,2), pol_x(varn(x)), pol_x(varn(y)));
     }
   }
   return NULL; /*NOT REACHED*/
@@ -1244,16 +1263,22 @@ void
 pari_err(int numerr, ...)
 {
   va_list ap;
+  GEN E;
 
   va_start(ap,numerr);
 
-  global_err_data = numerr ? pari_err2GEN(numerr,ap):va_arg(ap,GEN);
-  if (!numerr) numerr = err_get_num(global_err_data);
-  if (*iferr_env)
-    longjmp(*iferr_env, numerr);
+  if (numerr)
+    E = pari_err2GEN(numerr,ap);
+  else
+  {
+    E = va_arg(ap,GEN);
+    numerr = err_get_num(E);
+  }
+  global_err_data = E;
+  if (*iferr_env) longjmp(*iferr_env, numerr);
   err_init();
   if (numerr != e_SYNTAX) closure_err(0);
-  pari_err_display(global_err_data);
+  pari_err_display(E);
   out_term_color(pariErr, c_NONE);
   va_end(ap);
   pariErr->flush();
@@ -1262,48 +1287,8 @@ pari_err(int numerr, ...)
   err_recover(numerr);
 }
 
-void
-pari_err_BUG(const char *f) { pari_err(e_BUG,f); }
-void
-pari_err_CONSTPOL(const char *f) { pari_err(e_CONSTPOL, f); }
-void
-pari_err_COPRIME(const char *f, GEN x, GEN y) { pari_err(e_COPRIME, f,x,y); }
-void
-pari_err_DIM(const char *f) { pari_err(e_DIM, f); }
-void
-pari_err_FILE(const char *f, const char *g) { pari_err(e_FILE, f,g); }
-void
-pari_err_FLAG(const char *f) { pari_err(e_FLAG,f); }
-void
-pari_err_IMPL(const char *f) { pari_err(e_IMPL,f); }
-void
-pari_err_IRREDPOL(const char *f, GEN x) { pari_err(e_IRREDPOL, f,x); }
-void
-pari_err_DOMAIN(const char *f, const char *v, const char *op, GEN l, GEN x) { pari_err(e_DOMAIN, f,v,op,l,x); }
-void
-pari_err_MAXPRIME(ulong c) { pari_err(e_MAXPRIME, c); }
-void
-pari_err_NEGVAL(const char *f) { pari_err(e_NEGVAL, f); }
-void
-pari_err_OP(const char *f, GEN x, GEN y) { pari_err(e_OP, f,x,y); }
-void
-pari_err_OVERFLOW(const char *f) { pari_err(e_OVERFLOW, f); }
-void
-pari_err_PREC(const char *f) { pari_err(e_PREC,f); }
-void
-pari_err_PRIME(const char *f, GEN x) { pari_err(e_PRIME, f,x); }
-void
-pari_err_MODULUS(const char *f, GEN x, GEN y) { pari_err(e_MODULUS, f,x,y); }
-void
-pari_err_ROOTS0(const char *f) { pari_err(e_ROOTS0, f); }
-void
-pari_err_SQRTN(const char *f, GEN x) { pari_err(e_SQRTN, f,x); }
-void
-pari_err_TYPE(const char *f, GEN x) { pari_err(e_TYPE, f,x); }
-void
-pari_err_TYPE2(const char *f, GEN x, GEN y) { pari_err(e_TYPE2, f,x,y); }
-void
-pari_err_VAR(const char *f, GEN x, GEN y) { pari_err(e_VAR, f,x,y); }
+GEN
+pari_err_last() { return global_err_data; }
 
 const char *
 numerr_name(long numerr)
@@ -1320,20 +1305,20 @@ numerr_name(long numerr)
   case e_FILE:     return "e_FILE";
   case e_FLAG:     return "e_FLAG";
   case e_IMPL:     return "e_IMPL";
-  case e_INTMOD:   return "e_INTMOD";
   case e_INV:      return "e_INV";
   case e_IRREDPOL: return "e_IRREDPOL";
   case e_MAXPRIME: return "e_MAXPRIME";
   case e_MEM:      return "e_MEM";
   case e_MISC:     return "e_MISC";
   case e_MODULUS:  return "e_MODULUS";
-  case e_NEGVAL:   return "e_NEGVAL";
   case e_NONE:     return "e_NONE";
   case e_NOTFUNC:  return "e_NOTFUNC";
   case e_OP:       return "e_OP";
   case e_OVERFLOW: return "e_OVERFLOW";
+  case e_PACKAGE:  return "e_PACKAGE";
   case e_PREC:     return "e_PREC";
   case e_PRIME:    return "e_PRIME";
+  case e_PRIORITY: return "e_PRIORITY";
   case e_ROOTS0:   return "e_ROOTS0";
   case e_SQRTN:    return "e_SQRTN";
   case e_STACK:    return "e_STACK";
@@ -1359,20 +1344,20 @@ name_numerr(const char *s)
   if (!strcmp(s,"e_FILE"))     return e_FILE;
   if (!strcmp(s,"e_FLAG"))     return e_FLAG;
   if (!strcmp(s,"e_IMPL"))     return e_IMPL;
-  if (!strcmp(s,"e_INTMOD"))   return e_INTMOD;
   if (!strcmp(s,"e_INV"))      return e_INV;
   if (!strcmp(s,"e_IRREDPOL")) return e_IRREDPOL;
   if (!strcmp(s,"e_MAXPRIME")) return e_MAXPRIME;
   if (!strcmp(s,"e_MEM"))      return e_MEM;
   if (!strcmp(s,"e_MISC"))     return e_MISC;
   if (!strcmp(s,"e_MODULUS"))  return e_MODULUS;
-  if (!strcmp(s,"e_NEGVAL"))   return e_NEGVAL;
   if (!strcmp(s,"e_NONE"))     return e_NONE;
   if (!strcmp(s,"e_NOTFUNC"))  return e_NOTFUNC;
   if (!strcmp(s,"e_OP"))       return e_OP;
   if (!strcmp(s,"e_OVERFLOW")) return e_OVERFLOW;
+  if (!strcmp(s,"e_PACKAGE"))  return e_PACKAGE;
   if (!strcmp(s,"e_PREC"))     return e_PREC;
   if (!strcmp(s,"e_PRIME"))    return e_PRIME;
+  if (!strcmp(s,"e_PRIORITY")) return e_PRIORITY;
   if (!strcmp(s,"e_ROOTS0"))   return e_ROOTS0;
   if (!strcmp(s,"e_SQRTN"))    return e_SQRTN;
   if (!strcmp(s,"e_STACK"))    return e_STACK;

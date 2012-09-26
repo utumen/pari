@@ -451,7 +451,7 @@ FF_Z_Z_muldiv(GEN x, GEN a, GEN b)
     r = FpX_Fp_mul(A, Fp_div(a,b,p), p);
     break;
   case t_FF_F2xq:
-    if (!mpodd(b)) pari_err(e_INV);
+    if (!mpodd(b)) pari_err_INV("FF_Z_Z_muldiv", b);
     r = mpodd(a)? vecsmall_copy(A): zero_Flx(A[1]);
     break;
   default:
@@ -498,7 +498,7 @@ FF_mul2n(GEN x, long n)
     }
     break;
   case t_FF_F2xq:
-    if (n<0) pari_err(e_INV);
+    if (n<0) pari_err_INV("FF_mul2n", gen_2);
     r = n==0? vecsmall_copy(A): zero_Flx(A[1]);
     break;
   default:
@@ -889,9 +889,31 @@ FpXQ_ell_to_a4a6(GEN E, GEN T, GEN p)
 }
 
 static GEN
+F3xq_ell_to_a4a6(GEN E, GEN T)
+{
+  GEN a1, a3, b2, b4, b6;
+  a1 = Rg_to_Flxq(ell_get_a1(E),T,3);
+  a3 = Rg_to_Flxq(ell_get_a3(E),T,3);
+  b2 = Rg_to_Flxq(ell_get_b2(E),T,3);
+  b4 = Rg_to_Flxq(ell_get_b4(E),T,3);
+  b6 = Rg_to_Flxq(ell_get_b6(E),T,3);
+  if(lgpol(b2)) /* ordinary case */
+  {
+    GEN b4b2 = Flxq_div(b4,b2,T,3);
+    GEN a6 = Flx_sub(b6,Flxq_mul(b4b2,Flx_add(b4,Flxq_sqr(b4b2,T,3),3),T,3),3);
+    retmkvec3(mkvec(b2), a6,
+       mkvec4(Fl_to_Flx(1,T[1]),b4b2,Flx_neg(a1,3),Flx_neg(a3,3)));
+  }
+  else /* super-singular case */
+    retmkvec3(Flx_neg(b4, 3), b6,
+       mkvec4(Fl_to_Flx(1,T[1]),zero_Flx(T[1]), Flx_neg(a1,3), Flx_neg(a3,3)));
+}
+
+static GEN
 Flxq_ell_to_a4a6(GEN E, GEN T, ulong p)
 {
   GEN a1, a3, b2, c4, c6;
+  if(p==3) return F3xq_ell_to_a4a6(E, T);
   a1 = Rg_to_Flxq(ell_get_a1(E),T,p);
   a3 = Rg_to_Flxq(ell_get_a3(E),T,p);
   b2 = Rg_to_Flxq(ell_get_b2(E),T,p);
@@ -1281,6 +1303,42 @@ ffgen(GEN T, long v)
     ff[1] = t_FF_FpXQ;
     setvarn(T,v);
     A = pol_x(v); if (d == 1) A = FpX_rem(A, T, p);
+    p = icopy(p);
+  }
+  gel(ff,2) = A;
+  gel(ff,3) = T;
+  gel(ff,4) = p; return ff;
+}
+
+GEN
+p_to_FF(GEN p, long v)
+{
+  GEN A, T;
+  GEN ff = cgetg(5,t_FFELT);
+  if (lgefint(p)==3)
+  {
+    ulong pp = p[2];
+    long sv = evalvarn(v);
+    if (pp==2)
+    {
+      ff[1] = t_FF_F2xq;
+      T = polx_F2x(sv);
+      A = pol1_F2x(sv);
+      p = gen_2;
+    }
+    else
+    {
+      ff[1] = t_FF_Flxq;
+      T = polx_Flx(sv);
+      A = pol1_Flx(sv);
+      p = icopy(p);
+    }
+  }
+  else
+  {
+    ff[1] = t_FF_FpXQ;
+    T = pol_x(v);
+    A = pol_1(v);
     p = icopy(p);
   }
   gel(ff,2) = A;

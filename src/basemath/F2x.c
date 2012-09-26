@@ -508,7 +508,7 @@ F2x_divrem(GEN x, GEN y, GEN *pr)
   GEN z;
 
   dy = F2x_degree(y);
-  if (dy<0) pari_err(e_INV);
+  if (dy<0) pari_err_INV("F2x_divrem",y);
   if (pr == ONLY_REM) return F2x_rem(x, y);
   if (!dy)
   {
@@ -731,7 +731,7 @@ F2xq_inv(GEN x,GEN T)
 {
   pari_sp av=avma;
   GEN U = F2xq_invsafe(x, T);
-  if (!U) pari_err(e_INV);
+  if (!U) pari_err_INV("F2xq_inv",x);
   return gerepileuptoleaf(av, U);
 }
 
@@ -825,7 +825,7 @@ F2x_F2xqV_eval(GEN P, GEN V, GEN T)
     z = F2xq_eval_powers(P,V,0,d);
     return gerepileuptoleaf(av, z);
   }
-  if (l<=1) pari_err(e_MISC,"powers is only [] or [1] in F2x_F2xqV_eval");
+  if (l<=1) pari_err_DOMAIN("F2x_F2xqV_eval", "#powers", "<=", gen_1, V);
   d -= l;
   btop = avma;
   z = F2xq_eval_powers(P,V,d+1,l-1);

@@ -391,7 +391,7 @@ transc(GEN (*f)(GEN,long), GEN x, long prec)
   GEN p1, y;
   long lx, i;
 
-  if (prec < 3) pari_err(e_MISC, "incorrect precision in transc");
+  if (prec < 3) pari_err_BUG("transc [prec < 3]");
   switch(typ(x))
   {
     case t_INT:
@@ -556,7 +556,7 @@ powis(GEN x, long n)
   if (!n) return gen_1;
   sx = signe(x);
   if (!sx) {
-    if (n < 0) pari_err(e_INV);
+    if (n < 0) pari_err_INV("powis",gen_0);
     return gen_0;
   }
   s = (sx < 0 && odd(n))? -1: 1;
@@ -723,7 +723,7 @@ powps(GEN x, long n)
   pari_sp av;
 
   if (!signe(gel(x,4))) {
-    if (n < 0) pari_err(e_INV);
+    if (n < 0) pari_err_INV("powps",x);
     return zeropadic(p, e);
   }
   v = z_pval(n, p);
@@ -757,7 +757,7 @@ powp(GEN x, GEN n)
   if (valp(x)) pari_err_OVERFLOW("valp()");
 
   if (!signe(gel(x,4))) {
-    if (signe(n) < 0) pari_err(e_INV);
+    if (signe(n) < 0) pari_err_INV("powp",x);
     return zeropadic(p, 0);
   }
   v = Z_pval(n, p);
@@ -835,12 +835,7 @@ gpowgs(GEN x, long n)
     case t_FRAC:
     {
       GEN a = gel(x,1), b = gel(x,2);
-      long sx = signe(a), s;
-      if (!sx) {
-        if (n < 0) pari_err(e_INV);
-        return gen_0;
-      }
-      s = (sx < 0 && odd(n))? -1: 1;
+      long s = (signe(a) < 0 && odd(n))? -1: 1;
       if (n < 0) {
         n = -n;
         if (is_pm1(a)) return powiu_sign(b, n, s); /* +-1/x[2] inverts to t_INT */
@@ -895,7 +890,7 @@ powgi(GEN x, GEN n)
     case t_INT:
       if (is_pm1(x)) return (signe(x) < 0 && mpodd(n))? gen_m1: gen_1;
       if (signe(x)) pari_err_OVERFLOW("lg()");
-      if (signe(n) < 0) pari_err(e_INV);
+      if (signe(n) < 0) pari_err_INV("powgi",gen_0);
       return gen_0;
     case t_FRAC:
       pari_err_OVERFLOW("lg()");
@@ -971,7 +966,7 @@ ser_powfrac(GEN x, GEN q, long prec)
 
   if (!signe(x)) return zeroser(varn(x), val_from_i(gfloor(E)));
   if (typ(E) != t_INT)
-    pari_err(e_MISC,"%Ps should divide valuation (= %ld) in sqrtn",q[2], e);
+    pari_err_DOMAIN("sqrtn", "valuation", "!=", mkintmod(gen_0, gel(q,2)), x);
   e = val_from_i(E);
   y = leafcopy(x); setvalp(y, 0);
   y = ser_pow(y, q, prec);
@@ -1004,17 +999,21 @@ gpow(GEN x, GEN n, long prec)
     case t_SER:
       if (tn == t_FRAC) return gerepileupto(av, ser_powfrac(x, n, prec));
       if (valp(x))
-        pari_err(e_MISC,"gpow: need integer exponent if series valuation != 0");
+        pari_err_DOMAIN("gpow [irrational exponent]",
+                        "valuation", "!=", gen_0, x);
       if (lg(x) == 2) return gerepilecopy(av, x); /* O(1) */
       return gerepileupto(av, ser_pow(x, n, prec));
   }
   if (gequal0(x))
   {
-    if (!is_scalar_t(tn) || tn == t_PADIC || tn == t_INTMOD)
-      pari_err(e_MISC,"gpow: 0 to a forbidden power");
+    switch(tn)
+    {
+      case t_REAL: case t_FRAC: case t_COMPLEX: case t_QUAD:
+        break;
+      default: pari_err_TYPE("gpow(0,n)", n);
+    }
     n = real_i(n);
-    if (gsigne(n) <= 0)
-      pari_err(e_MISC,"gpow: 0 to a non positive exponent");
+    if (gsigne(n) <= 0) pari_err_DOMAIN("gpow(0,n)", "n", "<=", gen_0, n);
     if (!precision(x)) return gcopy(x);
 
     x = ground(gmulsg(gexpo(x),n));
@@ -1040,7 +1039,7 @@ gpow(GEN x, GEN n, long prec)
       }
 
     case t_PADIC:
-      z = equaliu(d, 2)? Qp_sqrt(x): Qp_sqrtn(x, d, NULL);
+      z = Qp_sqrtn(x, d, NULL);
       if (!z) pari_err_SQRTN("gpow",x);
       return gerepileupto(av, powgi(z, a));
 
@@ -1145,7 +1144,8 @@ Qp_sqrt(GEN x)
   GEN z,y,mod, p = gel(x,2);
 
   if (gequal0(x)) return zeropadic(p, (e+1) >> 1);
-  if (e & 1) pari_err(e_MISC,"odd valuation in p-adic sqrt");
+  if (e & 1)
+    pari_err_DOMAIN("sqrt", "valuation", "!=", mkintmod(gen_0, gen_2), x);
 
   y = cgetg(5,t_PADIC);
   pp = precp(x);
@@ -1238,7 +1238,8 @@ sqrt_ser(GEN b, long prec)
   if (!signe(b)) return zeroser(vx, e>>1);
   a = leafcopy(b);
   x = cgetg_copy(b, &lx);
-  if (e & 1) pari_err(e_MISC,"2 should divide valuation (= %ld) in sqrtn",e);
+  if (e & 1)
+    pari_err_DOMAIN("sqrtn", "valuation", "!=", mkintmod(gen_0, gen_2), x);
   a[1] = x[1] = evalsigne(1) | evalvarn(0) | _evalvalp(0);
   if (gissquareall(gel(a,2), &gel(x,2)) == gen_0)
     gel(x,2) = gsqrt(gel(a,2), prec);
@@ -1402,7 +1403,7 @@ Qp_log(GEN x)
   pari_sp av = avma;
   GEN y, p = gel(x,2), a = gel(x,4);
 
-  if (!signe(a)) pari_err(e_MISC,"zero argument in Qp_log");
+  if (!signe(a)) pari_err_DOMAIN("Qp_log", "argument", "=", gen_0, x);
   y = leafcopy(x); setvalp(y,0);
   if (equaliu(p,2))
     y = palogaux(gsqr(y));
@@ -1488,9 +1489,15 @@ Qp_sqrtn_unram(GEN x, GEN n, GEN *zetan)
 GEN
 Qp_sqrtn(GEN x, GEN n, GEN *zetan)
 {
-  pari_sp av = avma, tetpil;
-  GEN q, p = gel(x,2);
+  pari_sp av, tetpil;
+  GEN q, p;
   long e;
+  if (equaliu(n, 2))
+  {
+    if (zetan) *zetan = gen_m1;
+    return Qp_sqrt(x);
+  }
+  av = avma; p = gel(x,2);
   if (!signe(gel(x,4)))
   {
     q = divii(addis(n, valp(x)-1), n);
@@ -1534,7 +1541,7 @@ gsqrtn(GEN x, GEN n, GEN *zetan, long prec)
   pari_sp av;
   GEN y, z;
   if (typ(n)!=t_INT) pari_err_TYPE("gsqrtn",n);
-  if (!signe(n)) pari_err(e_MISC,"1/0 exponent in gsqrtn");
+  if (!signe(n)) pari_err_DOMAIN("sqrtn", "n", "=", gen_0, n);
   if (is_pm1(n))
   {
     if (zetan) *zetan = gen_1;
@@ -1584,7 +1591,7 @@ gsqrtn(GEN x, GEN n, GEN *zetan, long prec)
       y = real_1(prec);
     else if (gequal0(x))
     {
-      if (signe(n) < 0) pari_err(e_INV);
+      if (signe(n) < 0) pari_err_INV("gsqrtn",x);
       if (isinexactreal(x))
       {
         long e = gexpo(x), junk;
@@ -1739,7 +1746,8 @@ mpexp_basecase(GEN x)
 #ifdef DEBUG
 {
   GEN t = mplog(z), u = divrr(subrr(x, t),x);
-  if (signe(u) && expo(u) > 5-prec2nbits(minss(l,realprec(t)))) pari_err(e_MISC,"");
+  if (signe(u) && expo(u) > 5-prec2nbits(minss(l,realprec(t))))
+    pari_err_BUG("exp");
 }
 #endif
   return gerepileuptoleaf(av, z); /* NOT affrr, precision often increases */
@@ -1823,7 +1831,7 @@ GEN
 Qp_exp(GEN x)
 {
   GEN y = Qp_exp_safe(x);
-  if (!y) pari_err(e_MISC,"p-adic argument out of range in gexp");
+  if (!y) pari_err_DOMAIN("gexp(t_PADIC)","argument","",gen_0,x);
   return y;
 }
 
@@ -1889,7 +1897,7 @@ serexp(GEN x, long prec)
   GEN p1,y,xd,yd;
 
   ex = valp(x);
-  if (ex < 0) pari_err_NEGVAL("gexp");
+  if (ex < 0) pari_err_DOMAIN("exp","valuation", "<", gen_0, x);
   if (gequal0(x)) return gaddsg(1,x);
   lx = lg(x);
   if (ex)
@@ -2113,13 +2121,10 @@ agm1(GEN x, long prec)
 GEN
 agm(GEN x, GEN y, long prec)
 {
-  long ty = typ(y);
   pari_sp av;
-
-  if (is_matvec_t(ty))
+  if (is_matvec_t(typ(y)))
   {
-    ty = typ(x);
-    if (is_matvec_t(ty)) pari_err(e_MISC,"agm of two vector/matrices");
+    if (is_matvec_t(typ(x))) pari_err_TYPE2("agm",x,y);
     swap(x, y);
   }
   if (gequal0(y)) return gcopy(y);
@@ -2346,7 +2351,7 @@ logagmcx(GEN q, long prec)
 GEN
 mplog(GEN x)
 {
-  if (signe(x)<=0) pari_err(e_MISC,"non positive argument in mplog");
+  if (signe(x)<=0) pari_err_DOMAIN("mplog", "argument", "<=", gen_0, x);
   return logr_abs(x);
 }
 
@@ -2427,7 +2432,7 @@ glog(GEN x, long prec)
     case t_REAL:
       if (signe(x) >= 0)
       {
-        if (!signe(x)) pari_err(e_MISC,"zero argument in mplog");
+        if (!signe(x)) pari_err_DOMAIN("log", "argument", "=", gen_0, x);
         return logr_abs(x);
       }
       y = cgetg(3,t_COMPLEX);
@@ -2449,7 +2454,8 @@ glog(GEN x, long prec)
     case t_INTMOD: pari_err_TYPE("glog",x);
     default:
       av = avma; if (!(y = toser_i(x))) break;
-      if (valp(y) || gequal0(y)) pari_err(e_MISC,"log is not meromorphic at 0");
+      if (!signe(y)) pari_err_DOMAIN("log", "argument", "=", gen_0, x);
+      if (valp(y)) pari_err_DOMAIN("log", "series valuation", "!=", gen_0, x);
       p1 = integ(gdiv(derivser(y), y), varn(y)); /* log(y)' = y'/y */
       if (!gequal1(gel(y,2))) p1 = gadd(p1, glog(gel(y,2),prec));
       return gerepileupto(av, p1);
@@ -2645,14 +2651,15 @@ gcos(GEN x, long prec)
 
     case t_INTMOD: pari_err_TYPE("gcos",x);
 
-    case t_PADIC: x = cos_p(x);
-      if (!x) pari_err(e_MISC,"p-adic argument out of range in gcos");
-      return x;
+    case t_PADIC: y = cos_p(x);
+      if (!y) pari_err_DOMAIN("gcos(t_PADIC)","argument","",gen_0,x);
+      return y;
 
     default:
       av = avma; if (!(y = toser_i(x))) break;
       if (gequal0(y)) return gerepileupto(av, gaddsg(1,y));
-      if (valp(y) < 0) pari_err_NEGVAL("gcos");
+      if (valp(y) < 0)
+        pari_err_DOMAIN("cos","valuation", "<", gen_0, x);
       gsincos(y,&u,&v,prec);
       return gerepilecopy(av,v);
   }
@@ -2715,14 +2722,15 @@ gsin(GEN x, long prec)
 
     case t_INTMOD: pari_err_TYPE("gsin",x);
 
-    case t_PADIC: x = sin_p(x);
-      if (!x) pari_err(e_MISC,"p-adic argument out of range in gsin");
-      return x;
+    case t_PADIC: y = sin_p(x);
+      if (!y) pari_err_DOMAIN("gsin(t_PADIC)","argument","",gen_0,x);
+      return y;
 
     default:
       av = avma; if (!(y = toser_i(x))) break;
       if (gequal0(y)) return gerepilecopy(av, y);
-      if (valp(y) < 0) pari_err_NEGVAL("gsin");
+      if (valp(y) < 0)
+        pari_err_DOMAIN("sin","valuation", "<", gen_0, x);
       gsincos(y,&u,&v,prec);
       return gerepilecopy(av,u);
   }
@@ -2872,7 +2880,7 @@ gsincos(GEN x, GEN *s, GEN *c, long prec)
       if (gequal0(y)) { *s = gerepilecopy(av,y); *c = gaddsg(1,*s); return; }
 
       ex = valp(y); lx = lg(y); ex2 = 2*ex+2;
-      if (ex < 0) pari_err(e_MISC,"non zero exponent in gsincos");
+      if (ex < 0) pari_err_DOMAIN("gsincos","valuation", "<", gen_0, x);
       if (ex2 > lx)
       {
         *s = x == y? gcopy(y): gerepilecopy(av, y); av = avma;
@@ -2936,7 +2944,8 @@ mptan(GEN x)
   GEN s, c;
 
   mpsincos(x,&s,&c);
-  if (!signe(c)) pari_err(e_MISC, "can't compute tan(Pi/2 + kPi)");
+  if (!signe(c))
+    pari_err_DOMAIN("tan", "argument", "=", strtoGENstr("Pi/2 + kPi"),x);
   return gerepileuptoleaf(av, divrr(s,c));
 }
 
@@ -2973,7 +2982,8 @@ gtan(GEN x, long prec)
     default:
       av = avma; if (!(y = toser_i(x))) break;
       if (gequal0(y)) return gerepilecopy(av, y);
-      if (valp(y) < 0) pari_err_NEGVAL("gtan");
+      if (valp(y) < 0)
+        pari_err_DOMAIN("tan","valuation", "<", gen_0, x);
       gsincos(y,&s,&c,prec);
       return gerepileupto(av, gdiv(s,c));
   }
@@ -3025,8 +3035,8 @@ gcotan(GEN x, long prec)
 
     default:
       av = avma; if (!(y = toser_i(x))) break;
-      if (gequal0(y)) pari_err(e_MISC,"0 argument in cotan");
-      if (valp(y) < 0) pari_err_NEGVAL("cotan"); /* fall through */
+      if (gequal0(y)) pari_err_DOMAIN("cotan", "argument", "=", gen_0, y);
+      if (valp(y) < 0) pari_err_DOMAIN("cotan","valuation", "<", gen_0, x);
       gsincos(y,&s,&c,prec);
       return gerepileupto(av, gdiv(c,s));
   }

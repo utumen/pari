@@ -45,12 +45,16 @@ pari_close_seadata(void) { if (modular_eqn) gunclone(modular_eqn); }
 static int
 FqX_equal(GEN x, GEN y) { return gequal(x,y); }
 
+static char *
+seadata_filename(ulong ell)
+{ return pari_sprintf("%s/seadata/sea%ld", pari_datadir, ell); }
+
 static GEN
 get_seadata(ulong ell)
 {
   pari_sp av=avma;
   GEN eqn;
-  char *s = pari_sprintf("%s/seadata/sea%ld", pari_datadir, ell);
+  char *s = seadata_filename(ell);
   pariFILE *F = pari_fopengz(s);
   free(s); if (!F) return NULL;
   if (ell==0)
@@ -85,9 +89,7 @@ get_modular_eqn(struct meqn *M, ulong ell, long vx, long vy)
 {
   GEN eqn;
   long idx = uprimepi(ell)-1;
-  if (!modular_eqn && !get_seadata(0))
-    pari_err_FILE("seadata package",
-                  stack_strcat(pari_datadir,"/seadata/sea0"));
+  if (!modular_eqn && !get_seadata(0)) pari_err_PACKAGE("seadata");
   if (idx && idx<lg(modular_eqn))
     eqn = gel(modular_eqn, idx);
   else eqn = get_seadata(ell);
@@ -97,6 +99,13 @@ get_modular_eqn(struct meqn *M, ulong ell, long vx, long vy)
   return 1;
 }
 
+static void
+err_modular_eqn(long ell)
+{
+  char *s = seadata_filename(ell), *t = stack_strdup(s);
+  free(s); pari_err_FILE("seadata file", t);
+}
+
 GEN
 ellmodulareqn(long ell, long vx, long vy)
 {
@@ -104,13 +113,14 @@ ellmodulareqn(long ell, long vx, long vy)
   GEN res;
   if (vx<0) vx=0;
   if (vy<0) vy=fetch_user_var("y");
-  if (varncmp(vx,vy)>=0) pari_err(e_MISC,"wrong variable priority");
+  if (varncmp(vx,vy)>=0)
+    pari_err_PRIORITY("ellmodulareqn", pol_x(vx), ">=", vy);
   if (ell < 0 || !uisprime(ell))
     pari_err_PRIME("ellmodulareqn (level)", stoi(ell));
 
   res = cgetg(3, t_VEC);
   if (!get_modular_eqn(&meqn, ell, vx, vy))
-    pari_err(e_MISC,"modular equation of level %ld is not available", ell);
+    err_modular_eqn(ell);
   else
   {
     gel(res,1) = meqn.eq;
@@ -911,8 +921,7 @@ find_trace(GEN a4, GEN a6, ulong ell, GEN q, GEN T, GEN p, long *ptr_kt, ulong s
     }
   }
   kt = k;
-  if (!get_modular_eqn(&MEQN, ell, 0, MAXVARN))
-    pari_err(e_MISC,"not enough modular polynomials");
+  if (!get_modular_eqn(&MEQN, ell, 0, MAXVARN)) err_modular_eqn(ell);
   if (DEBUGLEVEL)
   { err_printf("Process prime %5ld. ", ell); timer_start(&ti); }
   meqnj = FqXY_evalx(MEQN.eq, Fq_ellj(a4, a6, T, p), T, p);
@@ -1493,6 +1502,6 @@ ellsea(GEN E, GEN p, long smallfact)
   GEN a4 = modii(mulis(Rg_to_Fp(gel(E,10), p), -27), p);
   GEN a6 = modii(mulis(Rg_to_Fp(gel(E,11), p), -54), p);
   GEN card = Fp_ellcard_SEA(a4, a6, p, smallfact);
-  if (!card) pari_err(e_MISC,"package seadata is required");
+  if (!card) pari_err_PACKAGE("seadata");
   return gerepileuptoint(av, subii(addis(p,1),card));
 }

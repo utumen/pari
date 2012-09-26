@@ -16,6 +16,99 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "pari.h"
 #include "paripriv.h"
 
+/*******************************************************************/
+/*                                                                 */
+/*                         GENERIC                                 */
+/*                                                                 */
+/*******************************************************************/
+
+/* Return optimal parameter l for the evaluation of n/m polynomials of degree d
+   Fractional values can be used if the evaluations are done with different
+   accuracies, and thus have different weights.
+ */
+long
+brent_kung_optpow(long d, long n, long m)
+{
+  long p, r;
+  long pold=1, rold=n*(d-1);
+  for(p=2; p<=d; p++)
+  {
+    r = m*(p-1) + n*((d-1)/p);
+    if (r<rold) { pold=p; rold=r; }
+  }
+  return pold;
+}
+
+static GEN
+gen_RgXQ_eval_powers(GEN P, GEN V, long a, long n, void *E, struct bb_algebra *ff)
+{
+  pari_sp av = avma, lim=stack_lim(av,2);
+  long i;
+  GEN z = ff->smul(E,ff->one(E),gel(P,2+a));
+  for (i=1; i<=n; i++)
+  {
+    z = ff->add(E, z, ff->smul(E, gel(V,i+1),gel(P,2+a+i)));
+    if (low_stack(lim, stack_lim(av,2)))
+      z = gerepileupto(av, z);
+  }
+  return ff->red(E,z);
+}
+
+/* Brent & Kung
+ * (Fast algorithms for manipulating formal power series, JACM 25:581-595, 1978)
+ *
+ * V as output by FpXQ_powers(x,l,T,p). For optimal performance, l is as given
+ * by brent_kung_optpow */
+GEN
+gen_RgX_bkeval_powers(GEN P, GEN V, void *E, struct bb_algebra *ff)
+{
+  pari_sp av = avma, lim;
+  long l = lg(V)-1, d = degpol(P);
+  GEN z, u;
+
+  if (d < 0) return ff->zero(E);
+  if (d < l)
+    return gerepileupto(av, gen_RgXQ_eval_powers(P,V,0,d,E,ff));
+  if (l<=1) pari_err(e_MISC,"powers is only [] or [1] in gen_RgX_bkeval_powers");
+  d -= l;
+  z = gen_RgXQ_eval_powers(P,V,d+1,l-1,E,ff);
+  lim = stack_lim(av,2);
+  while (d >= l-1)
+  {
+    d -= l-1;
+    u = gen_RgXQ_eval_powers(P,V,d+1,l-2,E,ff);
+    z = ff->add(E,u, ff->mul(E,z,gel(V,l)));
+    if (low_stack(lim, stack_lim(av,2)))
+      z = gerepileupto(av, z);
+  }
+  u = gen_RgXQ_eval_powers(P,V,0,d,E,ff);
+  z = ff->add(E,u, ff->mul(E,z,gel(V,d+2)));
+  if (DEBUGLEVEL>=8)
+  {
+    long cnt = 1 + (degpol(P) - l) / (l-1);
+    err_printf("RgX_RgXQV_eval: %ld RgXQ_mul [%ld]\n", cnt, l-1);
+  }
+  return gerepileupto(av, ff->red(E,z));
+}
+
+GEN
+gen_RgX_bkeval(GEN Q, GEN x, int use_sqr, void *E, struct bb_algebra *ff)
+{
+  pari_sp av = avma;
+  GEN z;
+  long d = degpol(Q), rtd;
+  if (d < 0) return ff->zero(E);
+  rtd = (long) sqrt((double)d);
+  z = gen_RgX_bkeval_powers(Q, gen_powers(x,rtd,use_sqr,E,ff->sqr,ff->mul,ff->one), E, ff);
+  return gerepileupto(av, z);
+}
+
+/*******************************************************************/
+/*                                                                 */
+/*                         RgX                                     */
+/*                                                                 */
+/*******************************************************************/
+
 long
 RgX_equal(GEN x, GEN y)
 {
@@ -63,73 +156,6 @@ RgX_get_0(GEN x)
     case t_FFELT: return FF_zero(T);
     default: return gen_0;
   }
-}
-
-/********************************************************************/
-/**                                                                **/
-/**                         COMPOSITION                            **/
-/**                                                                **/
-/********************************************************************/
-
-static GEN
-RgXQ_eval_powers(GEN P, GEN V, long a, long n)
-{
-  GEN z = scalarpol(gel(P,2+a), varn(P)); /* V[1] = 1 */
-  long i;
-  for (i=1; i<=n; i++) z = RgX_add(z, RgX_Rg_mul(gel(V,i+1), gel(P,2+a+i)));
-  return z;
-}
-
-/* Brent & Kung
- * (Fast algorithms for manipulating formal power series, JACM 25:581-595, 1978)
- *
- * V as output by RgXQ_powers(x,l,T,p). For optimal performance, l is as given
- * by brent_kung_optpow */
-GEN
-RgX_RgXQV_eval(GEN P, GEN V, GEN T)
-{
-  pari_sp av = avma, btop;
-  long l = lg(V)-1, d = degpol(P);
-  GEN z, u;
-
-  if (d < 0) return pol_0(varn(T));
-  if (d < l)
-  {
-    z = RgXQ_eval_powers(P,V,0,d);
-    return gerepileupto(av, z);
-  }
-  if (l<=1) pari_err(e_MISC,"powers is only [] or [1] in RgX_RgXQV_eval");
-  d -= l;
-  btop = avma;
-  z = RgXQ_eval_powers(P,V,d+1,l-1);
-  while (d >= l-1)
-  {
-    d -= l-1;
-    u = RgXQ_eval_powers(P,V,d+1,l-2);
-    z = RgX_add(u, RgXQ_mul(z, gel(V,l), T));
-    z = gerepileupto(btop, z);
-  }
-  u = RgXQ_eval_powers(P,V,0,d);
-  z = RgX_add(u, RgXQ_mul(z, gel(V,d+2), T));
-  if (DEBUGLEVEL>=8)
-  {
-    long cnt = 1 + (degpol(P) - l) / (l-1);
-    err_printf("RgX_RgXQV_eval: %ld RgXQ_mul [%ld]\n", cnt, l-1);
-  }
-  return gerepileupto(av, z);
-}
-
-/* Q in Z[X] and x in Rg[X]/(T). Return a lift of Q(x) */
-GEN
-RgX_RgXQ_eval(GEN Q, GEN x, GEN T)
-{
-  pari_sp av = avma;
-  GEN z;
-  long d = degpol(Q), rtd;
-  if (d < 0) return pol_0(varn(Q));
-  rtd = (long) sqrt((double)d);
-  z = RgX_RgXQV_eval(Q, RgXQ_powers(x, rtd, T), T);
-  return gerepileupto(av, z);
 }
 
 GEN
@@ -1152,7 +1178,7 @@ RgX_divrem(GEN x, GEN y, GEN *pr)
   GEN z,p1,p2,rem,y_lead,mod;
   GEN (*f)(GEN,GEN);
 
-  if (!signe(y)) pari_err(e_INV);
+  if (!signe(y)) pari_err_INV("RgX_divrem",y);
 
   dy = degpol(y);
   y_lead = gel(y,dy+2);
@@ -1326,7 +1352,7 @@ RgXQX_divrem(GEN x, GEN y, GEN T, GEN *pr)
   pari_sp av0, av, tetpil;
   GEN z,p1,rem,lead;
 
-  if (!signe(y)) pari_err(e_INV);
+  if (!signe(y)) pari_err_INV("RgXQX_divrem",y);
   vx = varn(x);
   dx = degpol(x);
   dy = degpol(y);
@@ -1424,7 +1450,7 @@ ZXQX_dvd(GEN x, GEN y, GEN T)
   pari_sp av = avma, av2, lim;
   GEN y_lead;
 
-  if (!signe(y)) pari_err(e_INV);
+  if (!signe(y)) pari_err_INV("ZXQX_dvd",y);
   dy = degpol(y); y_lead = gel(y,dy+2);
   if (typ(y_lead) == t_POL) y_lead = gel(y_lead, 2); /* t_INT */
   /* if monic, no point in using pseudo-division */
@@ -1483,7 +1509,7 @@ RgXQX_pseudorem(GEN x, GEN y, GEN T)
   pari_sp av = avma, av2, lim;
   GEN y_lead;
 
-  if (!signe(y)) pari_err(e_INV);
+  if (!signe(y)) pari_err_INV("RgXQX_pseudorem",y);
   dy = degpol(y); y_lead = gel(y,dy+2);
   /* if monic, no point in using pseudo-division */
   if (gequal1(y_lead)) return T? RgXQX_rem(x, y, T): RgX_rem(x, y);
@@ -1552,7 +1578,7 @@ RgXQX_pseudodivrem(GEN x, GEN y, GEN T, GEN *ptr)
   pari_sp av = avma, av2, lim;
   GEN z, r, ypow, y_lead;
 
-  if (!signe(y)) pari_err(e_INV);
+  if (!signe(y)) pari_err_INV("RgXQX_pseudodivrem",y);
   dy = degpol(y); y_lead = gel(y,dy+2);
   if (gequal1(y_lead)) return T? RgXQX_divrem(x,y, T, ptr): RgX_divrem(x,y, ptr);
   dx = degpol(x);
@@ -1659,11 +1685,34 @@ RgXQX_sqr(GEN x, GEN T)
 }
 
 static GEN
+_add(void *data, GEN x, GEN y) { (void)data; return RgX_add(x, y); }
+static GEN
 _sqr(void *data, GEN x) { return RgXQ_sqr(x, (GEN)data); }
 static GEN
 _mul(void *data, GEN x, GEN y) { return RgXQ_mul(x,y, (GEN)data); }
 static GEN
+_smul(void *data, GEN x, GEN y) { (void)data; return RgX_Rg_mul(x,y); }
+static GEN
 _one(void *data) { return pol_1(varn((GEN)data)); }
+static GEN
+_zero(void *data) { return pol_0(varn((GEN)data)); }
+static GEN
+_red(void *data, GEN x) { (void)data; return gcopy(x); }
+
+static struct bb_algebra RgXQ_algebra = { _red,_add,_smul, _mul,_sqr,_one,_zero };
+
+GEN
+RgX_RgXQV_eval(GEN Q, GEN x, GEN T)
+{
+  return gen_RgX_bkeval_powers(Q,x,(void*)T,&RgXQ_algebra);
+}
+
+GEN
+RgX_RgXQ_eval(GEN Q, GEN x, GEN T)
+{
+  int use_sqr = (degpol(x)<<1) >= degpol(T);
+  return gen_RgX_bkeval(Q,x,use_sqr,(void*)T,&RgXQ_algebra);
+}
 
 /* x,T in Rg[X], n in N, compute lift(x^n mod T)) */
 GEN
@@ -1749,4 +1798,51 @@ RgXQ_norm(GEN x, GEN T)
   L = leading_term(T);
   if (gequal1(L) || dx < 0) return y;
   return gerepileupto(av, gdiv(y, gpowgs(L, dx)));
+}
+
+/* write p(X) = e(X^2) + Xo(X^2), shallow function */
+void
+RgX_even_odd(GEN p, GEN *pe, GEN *po)
+{
+  long n = degpol(p), v = varn(p), n0, n1, i;
+  GEN p0, p1;
+
+  if (n <= 0) { *pe = gcopy(p); *po = zeropol(v); return; }
+
+  n0 = (n>>1)+1; n1 = n+1 - n0; /* n1 <= n0 <= n1+1 */
+  p0 = cgetg(n0+2, t_POL); p0[1] = evalvarn(v)|evalsigne(1);
+  p1 = cgetg(n1+2, t_POL); p1[1] = evalvarn(v)|evalsigne(1);
+  for (i=0; i<n1; i++)
+  {
+    p0[2+i] = p[2+(i<<1)];
+    p1[2+i] = p[3+(i<<1)];
+  }
+  if (n1 != n0)
+    p0[2+i] = p[2+(i<<1)];
+  *pe = normalizepol(p0);
+  *po = normalizepol(p1);
+}
+
+/* write p(X) = a_0(X^k) + Xa_1(X^k) + ... + X^(k-1)a_{k-1}(X^k), shallow function */
+GEN
+RgX_splitting(GEN p, long k)
+{
+  long n = degpol(p), v = varn(p), m, i, j, l;
+  GEN r;
+
+  m = n/k;
+  r = cgetg(k+1,t_VEC);
+  for(i=1; i<=k; i++)
+  {
+    gel(r,i) = cgetg(m+3, t_POL);
+    mael(r,i,1) = evalvarn(v)|evalsigne(1);
+  }
+  for (j=1, i=0, l=2; i<=n; i++)
+  {
+    gmael(r,j,l) = gel(p,2+i);
+    if (j==k) { j=1; l++; } else j++;
+  }
+  for(i=1; i<=k; i++)
+    gel(r,i) = normalizepol_lg(gel(r,i),i<j?l+1:l);
+  return r;
 }

@@ -19,13 +19,13 @@ enum err_list {
 
   e_ALARM, e_FILE,
 
-  e_MISC, e_FLAG, e_IMPL, e_ARCH, e_NOTFUNC,
+  e_MISC, e_FLAG, e_IMPL, e_ARCH, e_PACKAGE, e_NOTFUNC,
 
-  e_PREC, e_TYPE, e_DIM, e_VAR, e_USER,
+  e_PREC, e_TYPE, e_DIM, e_VAR, e_PRIORITY, e_USER,
 
   e_STACK, e_OVERFLOW, e_DOMAIN,
 
-  e_MAXPRIME, e_INTMOD,
+  e_MAXPRIME,
 
   e_CONSTPOL, e_IRREDPOL, e_COPRIME, e_PRIME, e_MODULUS, e_ROOTS0,
 
@@ -33,7 +33,7 @@ enum err_list {
 
   e_MEM,
 
-  e_NEGVAL, e_SQRTN,
+  e_SQRTN,
 
 /* NO ERROR */
   e_NONE

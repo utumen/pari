@@ -232,8 +232,7 @@ nffactormod(GEN nf, GEN x, GEN pr)
   nf = checknf(nf);
   vn = nf_get_varn(nf);
   if (typ(x)!=t_POL) pari_err_TYPE("nffactormod",x);
-  if (varncmp(vx,vn) >= 0)
-    pari_err(e_MISC,"polynomial variable must have highest priority in nffactormod");
+  if (varncmp(vx,vn) >= 0) pari_err_PRIORITY("nffactormod", x, ">=", vn);
 
   modpr = nf_to_Fq_init(nf, &pr, &T, &p);
   xrd = nfX_to_FqX(x, nf, modpr);
@@ -1696,7 +1695,7 @@ nfsqff_trager(GEN u, GEN T, GEN dent)
     F = RgXQX_translate(F, x0, T);
     /* F = gcd(f, u(t - x0)) [t + x0] = gcd(f(t + x0), u), more efficient */
     if (typ(F) != t_POL || degpol(F) == 0)
-      pari_err(e_MISC,"reducible modulus in factornf");
+      pari_err_IRREDPOL("factornf [modulus]",T);
     gel(P,i) = QXQX_normalize(F, T);
   }
   return P;

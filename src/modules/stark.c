@@ -2469,8 +2469,8 @@ bnrstark(GEN bnr, GEN subgrp, long prec)
 
   /* check the bnf */
   if (!nf_get_varn(nf))
-    pari_err(e_MISC, "main variable in bnrstark must not be x");
-  if (nf_get_r2(nf)) pari_err(e_MISC, "base field not totally real in bnrstark");
+    pari_err_PRIORITY("bnrstark", nf_get_pol(nf), "=", 0);
+  if (nf_get_r2(nf)) pari_err_DOMAIN("bnrstark", "r2", "!=", gen_0, nf);
   Mcyc = diagonal_shallow(bnr_get_cyc(bnr));
   subgrp = get_subgroup(subgrp,Mcyc,"bnrstark");
 
@@ -2482,7 +2482,7 @@ bnrstark(GEN bnr, GEN subgrp, long prec)
 
   /* check the class field */
   if (!gequal0(gel(bnr_get_mod(bnr), 2)))
-    pari_err(e_MISC, "class field not totally real in bnrstark");
+    pari_err_DOMAIN("bnrstark", "r2(class field)", "!=", gen_0, bnr);
 
   /* find a suitable extension N */
   dtQ = InitQuotient(subgrp);
@@ -2691,14 +2691,14 @@ quadray_init(GEN *pD, GEN f, GEN *pbnf, long prec)
     }
     else
       isfund = Z_isfundamental(D);
-    if (!isfund) pari_err(e_MISC,"quadray needs a fundamental discriminant");
+    if (!isfund) pari_err_DOMAIN("quadray", "isfundamental(D)", "=",gen_0, D);
   }
   else
   {
     bnf = checkbnf(D);
     nf = bnf_get_nf(bnf);
     if (nf_get_degree(nf) != 2)
-      pari_err(e_MISC,"not a polynomial of degree 2 in quadray");
+      pari_err_DOMAIN("quadray", "degree", "!=", gen_2, nf_get_pol(nf));
     D = nf_get_disc(nf);
   }
   if (pbnf) *pbnf = bnf;
@@ -2733,13 +2733,13 @@ quadhilbertreal(GEN D, long prec)
 
   for(;;) {
     VOLATILE GEN pol = NULL;
-    CATCH(e_PREC) {
+    pari_CATCH(e_PREC) {
       prec += EXTRA_PREC;
       if (DEBUGLEVEL) pari_warn(warnprec, "quadhilbertreal", prec);
       bnr = bnrnewprec_shallow(bnr, prec);
       bnf = bnr_get_bnf(bnr);
       nf  = bnf_get_nf(bnf);
-    } TRY {
+    } pari_TRY {
       /* find the modulus defining N */
       pari_timer T;
       if (DEBUGLEVEL) timer_start(&T);
@@ -2765,7 +2765,7 @@ quadhilbertreal(GEN D, long prec)
         nf = nfnewprec_shallow(nf, newprec);
       }
       pol = AllStark(data, nf, 0, newprec);
-    } ENDCATCH;
+    } pari_ENDCATCH;
     if (pol) {
       pol = makescind(nf, pol);
       return gerepileupto(av, polredbest(pol, 0));

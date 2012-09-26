@@ -23,21 +23,19 @@ iferrnum(long errnum, GEN a, GEN b)
   GEN res;
   struct pari_evalstate state;
   evalstate_save(&state);
-  CATCH(errnum)
+  pari_CATCH(errnum)
   {
+    GEN E;
     evalstate_restore(&state);
     if (!b) return gnil;
-    if (global_err_data)
-      global_err_data = gerepilecopy(avma, global_err_data);
-    else
-      global_err_data = mkerr(e_STACK);
-    push_lex(global_err_data,b);
+    E = gerepilecopy(avma, pari_err_last());
+    push_lex(E,b);
     res = closure_evalgen(b);
     pop_lex(1);
     return res;
-  } TRY {
+  } pari_TRY {
     res = closure_evalgen(a);
-  } ENDCATCH;
+  } pari_ENDCATCH;
   return res;
 }
 
@@ -528,6 +526,46 @@ forprime(GEN a, GEN b, GEN code)
     /* p changed in 'code', complain */
     if (get_lex(-1) != T.pp)
       pari_err(e_MISC,"prime index read-only: was changed to %Ps", get_lex(-1));
+  }
+  pop_lex(1); avma = av;
+}
+
+void
+forcomposite(GEN a, GEN b, GEN code)
+{
+  pari_sp av = avma;
+  GEN n, p;
+  forprime_t T;
+
+  a = gceil(a);
+  b = gfloor(b);
+  if (!forprime_init(&T, a,b)) { avma = av; return; }
+  if (signe(a) < 0) pari_err_DOMAIN("forcomposite", "a", "<", gen_0, a);
+  if (cmpiu(a, 2) < 0) a = gen_2;
+
+  n = setloop(a);
+
+  push_lex(n,code);
+  while( (p = forprime_next(&T)))
+  {
+    while(cmpii(n, p) < 0)
+    {
+      closure_evalvoid(code); if (loop_break()) break;
+      /* n changed in 'code', complain */
+      if (get_lex(-1) != n)
+        pari_err(e_MISC,"index read-only: was changed to %Ps", get_lex(-1));
+      incloop(n);
+    }
+    incloop(n);
+    /* n = p+1 */
+  }
+  while(cmpii(n, b) <= 0)
+  {
+    closure_evalvoid(code); if (loop_break()) break;
+    /* n changed in 'code', complain */
+    if (get_lex(-1) != n)
+      pari_err(e_MISC,"index read-only: was changed to %Ps", get_lex(-1));
+    incloop(n);
   }
   pop_lex(1); avma = av;
 }

@@ -4,17 +4,17 @@
   ***                             ^-----
   ***   in function f: 1/x
   ***                   ^--
-  *** _/_: division by a non-invertible object
+  *** _/_: impossible inverse in gdiv: 0.
 
   ***   at top-level: f(Mat(0),Col(1))
   ***                 ^----------------
   ***   in function f: matsolve
   ***                  ^--------
-  *** matsolve: division by a non-invertible object
+  *** matsolve: impossible inverse in gauss: Mat(0).
 
   ***   at top-level: (matsolve)(Mat(0),Col
   ***                  ^--------------------
-  *** matsolve: division by a non-invertible object
+  *** matsolve: impossible inverse in gauss: Mat(0).
 
   ***   at top-level: g(I)
   ***                 ^----
@@ -22,13 +22,13 @@
   ***                     ^----
   ***   in member function foo: 1/(1+a^2)
   ***                            ^--------
-  *** _/_: division by a non-invertible object
+  *** _/_: impossible inverse in gdiv: 0.
 
   ***   at top-level: (x->1/x)(0)
   ***                  ^----------
   ***   in anonymous function: 1/x
   ***                           ^--
-  *** _/_: division by a non-invertible object
+  *** _/_: impossible inverse in gdiv: 0.
 
 274177
 274177
@@ -42,7 +42,7 @@
   ***   incorrect type in matrix col assignment (t_INT).
   ***   at top-level: M[,3]=1
   ***                  ^------
-  ***   array index (3) out of allowed range [1-2].
+  ***   domain error in check_array_index: array index > 2
   ***   at top-level: M[,1]=[1,2]
   ***                 ^-----------
   ***   incorrect type in matrix col assignment (t_VEC).
@@ -54,7 +54,7 @@
   ***   incorrect type in matrix row assignment (t_INT).
   ***   at top-level: M[3,]=1
   ***                  ^------
-  ***   array index (3) out of allowed range [1-2].
+  ***   domain error in check_array_index: array index > 2
   ***   at top-level: M[1,]=[1,2]~
   ***                 ^------------
   ***   incorrect type in matrix row assignment (t_COL).
@@ -63,10 +63,10 @@
   ***   inconsistent dimensions in matrix row assignment.
   ***   at top-level: [;][1,]
   ***                    ^----
-  ***   array index (1) out of allowed range [none].
+  ***   domain error in check_array_index: array index > 0
   ***   at top-level: [;][,1]
   ***                    ^----
-  ***   array index (1) out of allowed range [none].
+  ***   domain error in check_array_index: array index > 0
   ***   at top-level: 1[1]
   ***                  ^---
   ***   incorrect type in _[_] OCcompo1 [not a vector] (t_INT).
@@ -90,7 +90,7 @@
   ***   incorrect type in &_[_,] OCcompoLptr [not a matrix] (t_POL).
   ***   at top-level: v[2]=1
   ***                  ^-----
-  ***   array index (2) out of allowed range [1].
+  ***   domain error in check_array_index: array index > 1
   ***   at top-level: v[1]=Pi
   ***                 ^-------
   ***   incorrect type in t_VECSMALL assignment (t_REAL).
@@ -108,9 +108,7 @@
   *** addprimes: incorrect type in addprimes [integer vector] (t_VEC).
   ***   at top-level: nfalgtobasis(nfinit(
   ***                 ^--------------------
-  *** nfalgtobasis: inconsistent moduli in algtobasis:
-    t^3 - 2
-    t^2 + 1
+  *** nfalgtobasis: inconsistent moduli in algtobasis: t^3 - 2 != t^2 + 1
   ***   at top-level: vector(-1,i,0)
   ***                 ^--------------
   *** vector: domain error in vector: dimension < 0
@@ -126,4 +124,263 @@
   ***   at top-level: matrix(1,-1,i,j,0)
   ***                 ^------------------
   *** matrix: domain error in matrix: nbcols < 0
-Total time spent: 20
+  ***   at top-level: next(-1)
+  ***                 ^--------
+  *** next: domain error in next: n < 1
+  ***   at top-level: break(-1)
+  ***                 ^---------
+  *** break: domain error in break: n < 1
+  ***   at top-level: v[-1]
+  ***                  ^----
+  ***   domain error in check_array_index: array index < 1
+  ***   at top-level: v[#v+1]
+  ***                  ^------
+  ***   domain error in check_array_index: array index > 1
+  ***   variable name expected: subst(x,1,0)
+  ***                                   ^----
+  ***   at top-level: exp(1/x)
+  ***                 ^--------
+  *** exp: domain error in exp: valuation < 0
+  ***   at top-level: cos(1/x)
+  ***                 ^--------
+  *** cos: domain error in cos: valuation < 0
+  ***   at top-level: sin(1/x)
+  ***                 ^--------
+  *** sin: domain error in sin: valuation < 0
+  ***   at top-level: tan(1/x)
+  ***                 ^--------
+  *** tan: domain error in tan: valuation < 0
+  ***   at top-level: cotan(1/x)
+  ***                 ^----------
+  *** cotan: domain error in cotan: valuation < 0
+  ***   at top-level: atan(1/x)
+  ***                 ^---------
+  *** atan: domain error in atan: valuation < 0
+  ***   at top-level: asin(1/x)
+  ***                 ^---------
+  *** asin: domain error in asin: valuation < 0
+  ***   at top-level: acos(1/x)
+  ***                 ^---------
+  *** acos: domain error in acos: valuation < 0
+  ***   at top-level: asinh(1/x)
+  ***                 ^----------
+  *** asinh: domain error in ash: valuation < 0
+  ***   at top-level: acosh(1/x)
+  ***                 ^----------
+  *** acosh: domain error in ach: valuation < 0
+  ***   at top-level: atanh(1/x)
+  ***                 ^----------
+  *** atanh: domain error in ath: valuation < 0
+  ***   at top-level: lngamma(x)
+  ***                 ^----------
+  *** lngamma: domain error in lngamma: valuation != 0
+  ***   at top-level: besselj(2,1/x)
+  ***                 ^--------------
+  *** besselj: domain error in besselj: valuation < 0
+  ***   at top-level: besseljh(2,1/x)
+  ***                 ^---------------
+  *** besseljh: domain error in besseljh: valuation < 0
+  ***   at top-level: besselk(2,1/x)
+  ***                 ^--------------
+  *** besselk: domain error in _kbessel1: valuation < 0
+  ***   at top-level: besselk(1/3,O(x))
+  ***                 ^-----------------
+  *** besselk: domain error in besselk: 2n mod Z != 0
+  ***   at top-level: besseln(2,1/x)
+  ***                 ^--------------
+  *** besseln: domain error in _kbessel1: valuation < 0
+  ***   at top-level: besseln(1/3,O(x))
+  ***                 ^-----------------
+  *** besseln: domain error in besseln: 2n mod Z != 0
+  ***   at top-level: polylog(2,1/x)
+  ***                 ^--------------
+  *** polylog: domain error in polylog: valuation < 0
+  ***   at top-level: sqrt(x)
+  ***                 ^-------
+  *** sqrt: domain error in sqrtn: valuation != Mod(0, 2)
+  ***   at top-level: sqrt(2+O(2^2))
+  ***                 ^--------------
+  *** sqrt: domain error in sqrt: valuation != Mod(0, 2)
+  ***   at top-level: sqrtn(x,3)
+  ***                 ^----------
+  *** sqrtn: domain error in sqrtn: valuation != Mod(0, 3)
+  ***   at top-level: sqrtn(2+O(2^2),3)
+  ***                 ^-----------------
+  *** sqrtn: not an n-th power residue in gsqrtn: 2 + O(2^2).
+  ***   at top-level: log(x)
+  ***                 ^------
+  *** log: domain error in log: series valuation != 0
+  ***   at top-level: log(0)
+  ***                 ^------
+  *** log: domain error in log: argument = 0
+  ***   at top-level: abs(x+O(x^2))
+  ***                 ^-------------
+  *** abs: domain error in abs: series valuation != 0
+  ***   at top-level: vecmax([])
+  ***                 ^----------
+  *** vecmax: domain error in vecindexmax: empty argument = []
+  ***   at top-level: vecmax([],&i)
+  ***                 ^-------------
+  *** vecmax: domain error in vecindexmax: empty argument = []
+  ***   at top-level: vecmin([])
+  ***                 ^----------
+  *** vecmin: domain error in vecindexmin: empty argument = []
+  ***   unexpected character '&': vecmmin([],&i)
+  ***                                        ^---
+  ***   at top-level: vecmax(matrix(0,2))
+  ***                 ^-------------------
+  *** vecmax: domain error in vecmax: empty argument = matrix(0,2)
+  ***   at top-level: listput(L,x,-1)
+  ***                 ^---------------
+  *** listput: domain error in listput: index < 0
+  ***   at top-level: listinsert(L,x,-1)
+  ***                 ^------------------
+  *** listinsert: domain error in listinsert: index <= 0
+  ***   at top-level: listinsert(L,x,10)
+  ***                 ^------------------
+  *** listinsert: domain error in listinsert: index > 1
+  ***   at top-level: listpop(L)
+  ***                 ^----------
+  *** listpop: domain error in listpop: list = List([])
+  ***   at top-level: ellj(Mod(1,2))
+  ***                 ^--------------
+  *** ellj: incorrect type in modular function (t_INTMOD).
+  ***   at top-level: ellj(Qfb(1,1,1))
+  ***                 ^----------------
+  *** ellj: incorrect type in modular function (t_QFI).
+  ***   at top-level: eta(1+O(2))
+  ***                 ^-----------
+  *** eta: domain error in eta: v_p(q) <= 0
+  ***   at top-level: eta(1/x)
+  ***                 ^--------
+  *** eta: domain error in eta: v_p(q) <= 0
+  ***   at top-level: idealhnf(K,Qfb(1,1,1
+  ***                 ^--------------------
+  *** idealhnf: domain error in idealhnf [Qfb]: disc(q) != -4
+  ***   at top-level: idealfactor(K,[;])
+  ***                 ^------------------
+  *** idealfactor: domain error in idealfactor: ideal = 0
+  ***   at top-level: idealdiv(K,2,0,1)
+  ***                 ^-----------------
+  *** idealdiv: impossible inverse in idealdivexact: 0.
+  ***   at top-level: valuation(Pi,2)
+  ***                 ^---------------
+  *** valuation: inconsistent valuation t_REAL , t_INT.
+  ***   at top-level: x^Pi
+  ***                  ^---
+  *** _^_: domain error in gpow [irrational exponent]: valuation != 0
+  ***   at top-level: x^x
+  ***                  ^--
+  *** _^_: domain error in gpow [irrational exponent]: valuation != 0
+  ***   at top-level: 0^0.
+  ***                  ^---
+  *** _^_: domain error in gpow(0,n): n <= 0
+  ***   at top-level: agm([],[])
+  ***                 ^----------
+  *** agm: forbidden agm t_VEC (0 elts) , t_VEC (0 elts).
+  ***   at top-level: sin(1/2+O(2^1))
+  ***                 ^---------------
+  *** sin: domain error in gsin(t_PADIC): argument out of range
+  ***   at top-level: cos(1/9+O(3^1))
+  ***                 ^---------------
+  *** cos: domain error in gcos(t_PADIC): argument out of range
+  ***   at top-level: exp(1/9+O(3^1))
+  ***                 ^---------------
+  *** exp: domain error in gexp(t_PADIC): argument out of range
+  ***   at top-level: ...],Vecsmall([2,2,2,2,3])];galoissubgroups(G)
+  ***                                             ^------------------
+  *** galoissubgroups: sorry, group_quotient for a non-WSS group is not yet implemented.
+  ***   at top-level: bnrstark(bnrinit(bnf
+  ***                 ^--------------------
+  *** bnrstark: domain error in bnrstark: r2 != 0
+  ***   at top-level: bnrstark(bnrinit(bnf
+  ***                 ^--------------------
+  *** bnrstark: domain error in bnrstark: r2(class field) != 0
+  ***   at top-level: quadray(-16,1)
+  ***                 ^--------------
+  *** quadray: domain error in quadray: isfundamental(D) = 0
+  ***   at top-level: quadray(bnfinit(x^3-
+  ***                 ^--------------------
+  *** quadray: domain error in quadray: degree != 2
+  ***   at top-level: galoissubcyclo(-1)
+  ***                 ^------------------
+  *** galoissubcyclo: domain error in galoissubcyclo: degree <= 0
+  ***   at top-level: galoissubcyclo(6,Mod
+  ***                 ^--------------------
+  *** galoissubcyclo: inconsistent moduli in galoissubcyclo: 6 != 3
+  ***   at top-level: galoissubcyclo(6,[;]
+  ***                 ^--------------------
+  *** galoissubcyclo: incorrect type in galoissubcyclo [H not in HNF] (t_MAT).
+  ***   at top-level: galoissubcyclo(6,Mat
+  ***                 ^--------------------
+  *** galoissubcyclo: incorrect type in galoissubcyclo [N not a bnrinit or znstar] (t_MAT).
+  ***   at top-level: galoissubcyclo(znsta
+  ***                 ^--------------------
+  *** galoissubcyclo: inconsistent dimensions in galoissubcyclo.
+  ***   at top-level: galoissubcyclo(bnrin
+  ***                 ^--------------------
+  *** galoissubcyclo: domain error in bnr_to_znstar: bnr != Q
+  ***   at top-level: polsubcyclo(-1,2)
+  ***                 ^-----------------
+  *** polsubcyclo: domain error in polsubcyclo: n <= 0
+  ***   at top-level: polsubcyclo(2,-1)
+  ***                 ^-----------------
+  *** polsubcyclo: domain error in polsubcyclo: d <= 0
+  ***   at top-level: random(-1)
+  ***                 ^----------
+  *** random: domain error in random: N <= 0
+  ***   at top-level: znprimroot(0)
+  ***                 ^-------------
+  *** znprimroot: domain error in znprimroot: modulus = 0
+  ***   at top-level: sqrtint(-1)
+  ***                 ^-----------
+  *** sqrtint: domain error in sqrtint: argument < 0
+  ***   at top-level: znprimroot(8)
+  ***                 ^-------------
+  *** znprimroot: domain error in znprimroot: modulus = 8
+  ***   at top-level: polroots(x^2+Mod(1,2
+  ***                 ^--------------------
+  *** polroots: incorrect type in roots (t_INTMOD).
+  ***   at top-level: prime(-2)
+  ***                 ^---------
+  *** prime: domain error in prime: n <= 0
+  ***   at top-level: addprimes(-1)
+  ***                 ^-------------
+  *** addprimes: domain error in addprimes: p < 2
+  ***   at top-level: padicappr(x^2+1+O(3^
+  ***                 ^--------------------
+  *** padicappr: inconsistent moduli in Zp_to_Z: 5 != 3
+  ***   at top-level: factorpadic(x^2+1,2,
+  ***                 ^--------------------
+  *** factorpadic: domain error in factorpadic: precision <= 0
+  ***   at top-level: polrootspadic(x^2+1,
+  ***                 ^--------------------
+  *** polrootspadic: domain error in rootpadic: precision <= 0
+  ***   at top-level: ellinit([1+O(3),1+O(
+  ***                 ^--------------------
+  *** ellinit: inconsistent moduli in ellinit: 3 != 5
+  ***   at top-level: ellwp([1,I],I)
+  ***                 ^--------------
+  *** ellwp: domain error in ellwp: argument = 0
+  ***   at top-level: ellsigma([1,I],x,1)
+  ***                 ^-------------------
+  *** ellsigma: incorrect type in log(ellsigma) (t_SER).
+  ***   at top-level: ellsigma([1,I],1,1)
+  ***                 ^-------------------
+  *** ellsigma: domain error in log(ellsigma): argument = 0
+  ***   at top-level: ellap(E)
+  ***                 ^--------
+  *** ellap: incorrect type in ellap [can't determine p] (t_VEC).
+  ***   at top-level: elltaniyama(E,-1)
+  ***                 ^-----------------
+  *** elltaniyama: domain error in elltaniyama: precision < 0
+  ***   at top-level: ellheight(E,[2,2])
+  ***                 ^------------------
+  *** ellheight: domain error in ellheight: point not on E
+  ***   at top-level: elllog(ellinit([ffge
+  ***                 ^--------------------
+  *** elllog: sorry, elllog [non prime finite field without group order] is not yet implemented.
+  ***   at top-level: ellorder(ellinit([ff
+  ***                 ^--------------------
+  *** ellorder: sorry, ellorder [non prime finite field without group order] is not yet implemented.
+Total time spent: 16

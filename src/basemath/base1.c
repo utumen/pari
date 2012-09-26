@@ -139,10 +139,8 @@ get_prid(GEN x)
 GEN
 checknfelt_mod(GEN nf, GEN x, const char *s)
 {
-  GEN T = gel(x,1), a = gel(x,2);
-  if (!RgX_equal_var(T, nf_get_pol(nf)))
-    pari_err(e_MISC, "incompatible modulus in %s:\n  mod = %Ps,\n  nf  = %Ps",
-             s, a, T);
+  GEN T = gel(x,1), a = gel(x,2), Tnf = nf_get_pol(nf);
+  if (!RgX_equal_var(T, Tnf)) pari_err_MODULUS(s, T, Tnf);
   return a;
 }
 
@@ -919,7 +917,7 @@ idealfrobenius(GEN nf, GEN gal, GEN pr)
   GEN S=NULL, g=NULL; /*-Wall*/
   GEN T, p, a, b, modpr;
   long f, n, s;
-  checknf(nf);
+  nf = checknf(nf);
   checkgal(gal);
   checkprid(pr);
   if (!gequal(nf_get_pol(nf), gal_get_pol(gal)))
@@ -1060,7 +1058,7 @@ idealramgroups(GEN nf, GEN gal, GEN pr)
   GEN tbl, idx, res, set, sub;
   long i, j, e, n, maxm, p;
   ulong et;
-  checknf(nf);
+  nf = checknf(nf);
   checkgal(gal);
   checkprid(pr);
   if (!gequal(nf_get_pol(nf), gal_get_pol(gal)))

@@ -9,10 +9,12 @@ Description:
  (empty, bool, small_int, small)
  (empty, void, negbool, bool)
  (empty, typ, str, genstr,gen)
+ (empty, errtyp, str)
  (empty, vecsmall, gen)
  (empty, vec, gen)
  (empty, list, gen)
  (empty, closure, gen)
+ (empty, error, gen)
  (empty, bnr, bnf, nf, vec)
  (empty, bnr, bnf, clgp, vec)
  (empty, bell, ell, vec)
@@ -84,6 +86,7 @@ Description:
  (#small):lg:parens            ${1 1 value add}
  (small):lg:parens             $(1)+1
 
+ (gen):error
  (gen):closure
  (gen):vecsmall
 
@@ -112,6 +115,7 @@ Description:
  (list):gen
  (pol):gen
  (genstr):gen
+ (error):gen
  (closure):gen
 
  (gen):genstr GENtoGENstr($1)
@@ -120,8 +124,10 @@ Description:
  (gen):str GENtostr_unquoted($1)
  (genstr):str GSTR($1)
  (typ):str type_name($1)
+ (errtyp):str numerr_name($1)
 
  (#str):typ  ${1 str_format}
+ (#str):errtyp  ${1 str_format}
 
  (bnf):nf              bnf_get_nf($1)
  (gen):nf

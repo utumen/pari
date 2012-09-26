@@ -356,29 +356,6 @@ polgraeffe(GEN p)
   return gerepileupto(av, RgX_sub(s0, RgX_shift_shallow(s1,1)));
 }
 
-/* write p(X) = e(X^2) + Xo(X^2), shallow function */
-void
-RgX_even_odd(GEN p, GEN *pe, GEN *po)
-{
-  long n = degpol(p), v = varn(p), n0, n1, i;
-  GEN p0, p1;
-
-  if (n <= 0) { *pe = gcopy(p); *po = zeropol(v); return; }
-
-  n0 = (n>>1)+1; n1 = n+1 - n0; /* n1 <= n0 <= n1+1 */
-  p0 = cgetg(n0+2, t_POL); p0[1] = evalvarn(v)|evalsigne(1);
-  p1 = cgetg(n1+2, t_POL); p1[1] = evalvarn(v)|evalsigne(1);
-  for (i=0; i<n1; i++)
-  {
-    p0[2+i] = p[2+(i<<1)];
-    p1[2+i] = p[3+(i<<1)];
-  }
-  if (n1 != n0)
-    p0[2+i] = p[2+(i<<1)];
-  *pe = normalizepol(p0);
-  *po = normalizepol(p1);
-}
-
 /********************************************************************/
 /**                                                                **/
 /**                       MODULUS OF ROOTS                         **/
@@ -956,7 +933,7 @@ initRUgen(long N, long bit)
 GEN
 FFTinit(long k, long prec)
 {
-  if (k <= 0) pari_err(e_MISC, "non-positive k in FFTinit");
+  if (k <= 0) pari_err_DOMAIN("FFTinit", "k", "<=", gen_0, stoi(k));
   return initRU(1L << k, prec2nbits(prec)) - 1;
 }
 
@@ -1977,13 +1954,12 @@ isvalidcoeff(GEN x)
   return 0;
 }
 
-static long
-isvalidpol(GEN p)
+static void
+checkvalidpol(GEN p)
 {
   long i,n = lg(p);
   for (i=2; i<n; i++)
-    if (!isvalidcoeff(gel(p,i))) return 0;
-  return 1;
+    if (!isvalidcoeff(gel(p,i))) pari_err_TYPE("roots", gel(p,i));
 }
 
 static GEN
@@ -2101,7 +2077,7 @@ roots_aux(GEN p, long l, long clean)
     return cgetg(1,t_COL); /* constant polynomial */
   }
   if (!signe(p)) pari_err_ROOTS0("roots");
-  if (!isvalidpol(p)) pari_err(e_MISC,"invalid coefficients in roots");
+  checkvalidpol(p);
   if (lg(p) == 3) return cgetg(1,t_COL); /* constant polynomial */
 
   if (l < LOWDEFAULTPREC) l = LOWDEFAULTPREC;
