@@ -85,9 +85,12 @@ _\\_
 _^_
 _^s
 __
+_derivfun
+_eval_mnemonic
 _void_if
 _||_
 _~
+Str
 abs
 acos
 acosh
