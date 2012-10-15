@@ -350,7 +350,8 @@ elladd0(GEN N, GEN *gl, long nbc, long nbc1,
     { /* cannot add on one of the curves mod N:  make sure X3 contains
        * something useful before letting caller proceed */
       long k;
-      for (k = 2*nbc; k--; ) affii(X2[k],X3[k]);
+      for (k = nbc; k--; ) affii(X2[k],X3[k]);
+      if (Y3) for (k = nbc; k--; ) affii(Y2[k],Y3[k]);
     }
     avma = av; return 1;
   }
