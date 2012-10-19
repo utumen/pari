@@ -6,7 +6,8 @@ Done for version 2.5.4 (released ??/01/2013):
 
   Fixed
     1- sin'(1) with default(compatible,3) caused a crash                   [F97]
-    2- rare corruption in ECM [#1240] factorint(,1) => SEGV                [F99]
+    2- rare corruption in ECM [#1240] factorint(,1) => SEGV                [F98]
+    3- add missing call to normalize() in lift(t_POL/t_SER) [#1359]        [F99]
 
 [last column crossreferences current development release 2.6.0]
 Done for version 2.5.3 (released 03/10/2012):
