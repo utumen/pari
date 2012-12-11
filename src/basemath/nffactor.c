@@ -50,7 +50,7 @@ typedef struct
 {
   nflift_t *L;
   GEN nf;
-  GEN pol, polbase;
+  GEN pol, polbase; /* leading coeff is a t_INT */
   GEN fact;
   GEN pr;
   GEN Br, bound, ZC, BS_2;
@@ -157,8 +157,7 @@ nfgcd_all(GEN P, GEN Q, GEN T, GEN den, GEN *Pnew)
   pari_sp btop, st_lim, ltop = avma;
   GEN lP, lQ, M, dsol, R, bo, sol, mod = NULL;
   long vP = varn(P), vT = varn(T), dT = degpol(T), dM = 0, dR;
-  ulong p;
-  byteptr primepointer;
+  forprime_t S;
 
   if (!signe(P)) { if (Pnew) *Pnew = pol_0(vT); return gcopy(Q); }
   if (!signe(Q)) { if (Pnew) *Pnew = pol_1(vT);   return gcopy(P); }
@@ -169,11 +168,12 @@ nfgcd_all(GEN P, GEN Q, GEN T, GEN den, GEN *Pnew)
   if ( !((typ(lP)==t_INT && is_pm1(lP)) || (typ(lQ)==t_INT && is_pm1(lQ))) )
     den = mulii(den, gcdii(ZX_resultant(lP, T), ZX_resultant(lQ, T)));
 
+  init_modular(&S);
   btop = avma; st_lim = stack_lim(btop, 1);
-  primepointer = init_modular(&p);
-  for (;;)
+  for(;;)
   {
-    NEXT_PRIME_VIADIFF_CHECK(p, primepointer);
+    ulong p = u_forprime_next(&S);
+    if (!p) pari_err_OVERFLOW("nfgcd [ran out of primes]");
     /*Discard primes dividing disc(T) or lc(PQ) */
     if (!umodiu(den, p)) continue;
     if (DEBUGLEVEL>5) err_printf("nfgcd: p=%d\n",p);
@@ -269,8 +269,13 @@ static GEN
 RgX_int_normalize(GEN P)
 {
   GEN P0 = leading_term(P);
-  /* cater for t_POL (paranoia) */
-  if (typ(P0) == t_POL) P0 = gel(P0,2); /* non-0 constant */
+  /* cater for t_POL */
+  if (typ(P0) == t_POL)
+  {
+    P0 = gel(P0,2); /* non-0 constant */
+    P = shallowcopy(P);
+    gel(P,lg(P)-1) = P0; /* now leading term is a t_INT */
+  }
   if (is_pm1(P0)) return signe(P0) > 0? P: RgX_neg(P);
   return RgX_Rg_div(P, P0);
 }
@@ -359,7 +364,7 @@ nfroots(GEN nf,GEN pol)
   if (!nf) return nfrootsQ(pol);
   T = get_nfpol(nf, &nf);
   RgX_check_ZX(T,"nfroots");
-  A = rnf_fix_pol(T,pol,1);
+  A = RgX_rnf_fix("nfroots", T,pol,1);
   d = degpol(A);
   if (d < 0) pari_err_ROOTS0("nfroots");
   if (d == 0) return cgetg(1,t_VEC);
@@ -388,7 +393,7 @@ nfissplit(GEN nf, GEN x)
   pari_sp av = avma;
   long l;
   nf = checknf(nf);
-  x = rnf_fix_pol(nf_get_pol(nf), x, 1);
+  x = RgX_rnf_fix("nfissplit", nf_get_pol(nf), x, 1);
   if (typ(x) != t_POL) pari_err_TYPE("nfissplit",x);
   l = lg(nfsqff(nf, x, ROOTS_SPLIT, gen_1));
   avma = av; return l != 1;
@@ -547,7 +552,7 @@ nffactor(GEN nf,GEN pol)
   if (DEBUGLEVEL>2) { timer_start(&ti); err_printf("\nEntering nffactor:\n"); }
   T = get_nfpol(nf, &nf);
   RgX_check_ZX(T,"nffactor");
-  A = rnf_fix_pol(T,pol,1);
+  A = RgX_rnf_fix("nffactor",T,pol,1);
   dA = degpol(A);
   if (dA <= 0) {
     avma = (pari_sp)(rep + 3);
@@ -715,7 +720,7 @@ nf_root_bounds(GEN P, GEN T)
   T = get_nfpol(T, &nf);
 
   P = Q_primpart(P);
-  prec = ZXY_max_lg(P) + 1;
+  prec = ZXX_max_lg(P) + 1;
   l = lg(P);
   if (nf && nf_get_prec(nf) >= prec)
     R = nf_get_roots(nf);
@@ -1191,7 +1196,7 @@ ZqX(GEN P, GEN pk, GEN T, GEN proj)
 static GEN
 ZqX_normalize(GEN P, GEN lt, nflift_t *L)
 {
-  GEN R = lt? gmul(Fp_inv(lt, L->pk), P): P;
+  GEN R = lt? RgX_Rg_mul(P, Fp_inv(lt, L->pk)): P;
   return ZqX(R, L->pk, L->Tpk, L->ZqProj);
 }
 
@@ -1598,8 +1603,8 @@ nf_pick_prime(long ct, GEN nf, GEN polbase, long fl,
 {
   GEN nfpol = nf_get_pol(nf), bad = mulii(nf_get_disc(nf), nf_get_index(nf));
   long maxf, nfdeg = degpol(nfpol), dpol = degpol(polbase), nbf = 0;
-  byteptr pt = diffptr;
-  ulong pp = 0;
+  ulong pp;
+  forprime_t S;
   pari_timer ti_pr;
 
   if (DEBUGLEVEL>3) timer_start(&ti_pr);
@@ -1610,8 +1615,9 @@ nf_pick_prime(long ct, GEN nf, GEN polbase, long fl,
   *Tp = NULL;
 
   maxf = get_maxf(nfdeg);
+  (void)u_forprime_init(&S, 2, ULONG_MAX);
   /* select pr such that pol has the smallest number of factors, ct attempts */
-  for (;;)
+  while ((pp = u_forprime_next(&S)))
   {
     GEN aT, apr, ap, amodpr, red, r, fa = NULL;
     long anbf;
@@ -1619,7 +1625,6 @@ nf_pick_prime(long ct, GEN nf, GEN polbase, long fl,
     pari_sp av2 = avma;
 
     /* first step : select prime of high inertia degree */
-    NEXT_PRIME_VIADIFF_CHECK(pp, pt);
     if (! umodiu(bad,pp)) continue;
     if (*lt) { ltp = umodiu(*lt, pp); if (!ltp) continue; }
     r = get_good_factor(nfpol, pp, maxf);
@@ -1640,12 +1645,10 @@ nf_pick_prime(long ct, GEN nf, GEN polbase, long fl,
     }
     else
     {
-      GEN q;
       if (ltp) red = FqX_normalize(red, aT,ap);
       if (!FqX_is_squarefree(red,aT,ap)) { avma = av2; continue; }
-      q = powiu(ap, degpol(aT));
-      anbf = fl == FACTORS? FqX_split_by_degree(&fa, red, q, aT, ap)
-                          : FqX_split_deg1(&fa, red, q, aT, ap);
+      anbf = fl == FACTORS? FqX_split_by_degree(&fa, red, aT, ap)
+                          : FqX_split_deg1(&fa, red, aT, ap);
     }
     if (fl == ROOTS_SPLIT && anbf < dpol) return anbf;
     if (anbf <= 1)
@@ -1666,8 +1669,10 @@ nf_pick_prime(long ct, GEN nf, GEN polbase, long fl,
     if (DEBUGLEVEL>3)
       err_printf("%3ld %s at prime\n  %Ps\nTime: %ld\n",
                  anbf, fl == FACTORS?"factors": "roots", apr, timer_delay(&ti_pr));
-    if (--ct <= 0) return nbf;
+    if (--ct <= 0) break;
   }
+  if (!nbf) pari_err_OVERFLOW("nf_pick_prime [ran out of primes]");
+  return nbf;
 }
 
 /* assume lt(T) is a t_INT and T square free */
@@ -1714,7 +1719,7 @@ polfnf(GEN a, GEN T)
   if (typ(T)!=t_POL) pari_err_TYPE("polfnf",T);
   T = Q_primpart(T); tmonic = is_pm1(leading_term(T));
   RgX_check_ZX(T,"polfnf");
-  A = Q_primpart( QXQX_normalize(rnf_fix_pol(T,a,1), T) );
+  A = Q_primpart( QXQX_normalize(RgX_rnf_fix("polfnf",T,a,1), T) );
   dA = degpol(A);
   if (dA <= 0)
   {
@@ -1900,18 +1905,18 @@ nf_pick_prime_for_units(GEN nf, prklift_t *P)
 {
   GEN nfpol = nf_get_pol(nf), bad = mulii(nf_get_disc(nf), nf_get_index(nf));
   GEN aT, amodpr, apr, ap = NULL, r = NULL;
-  long maxf, nfdeg = degpol(nfpol);
-  byteptr pt = diffptr;
-  ulong pp = 0;
+  long nfdeg = degpol(nfpol), maxf = get_maxf(nfdeg);
+  ulong pp;
+  forprime_t S;
 
-  maxf = get_maxf(nfdeg);
-  for (;;)
+  (void)u_forprime_init(&S, 2, ULONG_MAX);
+  while ( (pp = u_forprime_next(&S)) )
   {
-    NEXT_PRIME_VIADIFF_CHECK(pp, pt);
     if (! umodiu(bad,pp)) continue;
     r = get_good_factor(nfpol, pp, maxf);
     if (r) break;
   }
+  if (!r) pari_err_OVERFLOW("nf_pick_prime [ran out of primes]");
   ap = utoipos(pp);
   apr = primedec_apply_kummer(nf, Flx_to_ZX(r), 1, ap);
   amodpr = zk_to_Fq_init(nf,&apr,&aT,&ap);
@@ -1950,14 +1955,14 @@ nfcyclo_root(GEN nf, long n_cyclo, prklift_t *P)
   GEN z, nfpol = nf_get_pol(nf), pol = polcyclo(n_cyclo, MAXVARN);
   long nbf, deg = degpol(pol); /* = eulerphi(n_cyclo) */
   if (P->L->Tp)
-    nbf = FqX_split_deg1(&init_fa, pol, P->q, P->L->Tp, P->L->p);
+    nbf = FqX_split_deg1(&init_fa, pol, P->L->Tp, P->L->p);
   else
   {
     ulong p = itou(P->L->p);
     nbf = Flx_nbroots(ZX_to_Flx(pol,p), p);
   }
   if (nbf != deg) return NULL; /* no roots in residue field */
-  z = nf_DDF_roots(pol, pol, nfpol, gen_1, init_fa, nbf, ROOTS_SPLIT, P->L);
+  z = nf_DDF_roots(pol, pol, nfpol, NULL, init_fa, nbf, ROOTS_SPLIT, P->L);
   if (lg(z) == 1) { avma = av; return NULL; } /* no roots */
   return gel(z,1);
 }
@@ -1968,21 +1973,23 @@ nfcyclo_root(GEN nf, long n_cyclo, prklift_t *P)
 static long
 guess_roots(GEN nf)
 {
-  long c = 0, nfdegree = nf_get_degree(nf), l;
+  long c = 0, nfdegree = nf_get_degree(nf), B = nfdegree + 20, l;
   ulong p = 2;
-  byteptr pt = diffptr+1;
-  GEN T = nf_get_pol(nf), nbroots = NULL;
-  pari_sp av = avma;
+  GEN T = nf_get_pol(nf), D = nf_get_disc(nf), index = nf_get_index(nf);
+  GEN nbroots = NULL;
+  forprime_t S;
+  pari_sp av;
 
-  /* result must be stationnary (counter c) for at least nfdegree+20 loops */
-  for (l=1;; l++)
+  (void)u_forprime_init(&S, 3, ULONG_MAX);
+  av = avma;
+  /* result must be stationnary (counter c) for at least B loops */
+  for (l=1; (p = u_forprime_next(&S)); l++)
   {
-    GEN old, Tp, F, pf_1;
+    GEN old, F, pf_1, Tp;
     long i, nb, gcdf = 0;
 
-    NEXT_PRIME_VIADIFF_CHECK(p,pt);
-    Tp = ZX_to_Flx(T,p);
-    if (!Flx_is_squarefree(Tp, p)) continue;
+    if (!umodiu(D,p) || !umodiu(index,p)) continue;
+    Tp = ZX_to_Flx(T,p); /* squarefree */
     F = Flx_nbfact_by_degree(Tp, &nb, p);
     /* the gcd of the p^f - 1 is p^(gcd of the f's) - 1 */
     for (i = 1; i <= nfdegree; i++)
@@ -1997,10 +2004,11 @@ guess_roots(GEN nf)
       err_printf("p=%ld; gcf(f(P/p))=%ld; nbroots | %Ps",p, gcdf, nbroots);
     /* if same result go on else reset the stop counter [c] */
     if (old && equalii(nbroots,old))
-    { if (!is_bigint(nbroots) && ++c > nfdegree + 20) break; }
+    { if (!is_bigint(nbroots) && ++c > B) break; }
     else
       c = 0;
   }
+  if (!nbroots) pari_err_OVERFLOW("guess_roots [ran out of primes]");
   if (DEBUGLEVEL>5) err_printf("%ld loops\n",l);
   avma = av; return itos(nbroots);
 }

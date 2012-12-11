@@ -42,7 +42,7 @@
   ***   incorrect type in matrix col assignment (t_INT).
   ***   at top-level: M[,3]=1
   ***                  ^------
-  ***   domain error in check_array_index: array index > 2
+  ***   domain error in component: index > 2
   ***   at top-level: M[,1]=[1,2]
   ***                 ^-----------
   ***   incorrect type in matrix col assignment (t_VEC).
@@ -54,7 +54,7 @@
   ***   incorrect type in matrix row assignment (t_INT).
   ***   at top-level: M[3,]=1
   ***                  ^------
-  ***   domain error in check_array_index: array index > 2
+  ***   domain error in component: index > 2
   ***   at top-level: M[1,]=[1,2]~
   ***                 ^------------
   ***   incorrect type in matrix row assignment (t_COL).
@@ -63,10 +63,10 @@
   ***   inconsistent dimensions in matrix row assignment.
   ***   at top-level: [;][1,]
   ***                    ^----
-  ***   domain error in check_array_index: array index > 0
+  ***   domain error in component: index > 0
   ***   at top-level: [;][,1]
   ***                    ^----
-  ***   domain error in check_array_index: array index > 0
+  ***   domain error in component: index > 0
   ***   at top-level: 1[1]
   ***                  ^---
   ***   incorrect type in _[_] OCcompo1 [not a vector] (t_INT).
@@ -90,7 +90,7 @@
   ***   incorrect type in &_[_,] OCcompoLptr [not a matrix] (t_POL).
   ***   at top-level: v[2]=1
   ***                  ^-----
-  ***   domain error in check_array_index: array index > 1
+  ***   domain error in component: index > 1
   ***   at top-level: v[1]=Pi
   ***                 ^-------
   ***   incorrect type in t_VECSMALL assignment (t_REAL).
@@ -132,10 +132,10 @@
   *** break: domain error in break: n < 1
   ***   at top-level: v[-1]
   ***                  ^----
-  ***   domain error in check_array_index: array index < 1
+  ***   domain error in component: index < 1
   ***   at top-level: v[#v+1]
   ***                  ^------
-  ***   domain error in check_array_index: array index > 1
+  ***   domain error in component: index > 1
   ***   variable name expected: subst(x,1,0)
   ***                                   ^----
   ***   at top-level: exp(1/x)
@@ -383,4 +383,195 @@
   ***   at top-level: ellorder(ellinit([ff
   ***                 ^--------------------
   *** ellorder: sorry, ellorder [non prime finite field without group order] is not yet implemented.
+  ***   at top-level: Qfb(0,0,0)
+  ***                 ^----------
+  *** Qfb: domain error in Qfb: issquare(disc) = 1
+  ***   at top-level: quadpoly(2)
+  ***                 ^-----------
+  *** quadpoly: domain error in quadpoly: disc % 4 > 1
+  ***   at top-level: qfbprimeform(2,5)
+  ***                 ^-----------------
+  *** qfbprimeform: domain error in primeform: disc % 4 > 1
+  ***   at top-level: qfbcomp(Qfb(1,1,1),Q
+  ***                 ^--------------------
+  ***   not a function in function call
+  ***   at top-level: qfbcompraw(Qfb(21,1,
+  ***                 ^--------------------
+  *** qfbcompraw: forbidden composition t_QFI , t_QFI.
+  ***   at top-level: galoisinit(x^2)
+  ***                 ^---------------
+  *** galoisinit: domain error in galoisinit: issquarefree(pol) = 0
+  ***   at top-level: galoisinit(2*x)
+  ***                 ^---------------
+  *** galoisinit: sorry, galoisinit(non-monic) is not yet implemented.
+  ***   at top-level: ellL1(1,-1)
+  ***                 ^-----------
+  *** ellL1: domain error in ellL1: derivative order < 0
+  ***   at top-level: ellheegner(ellinit([
+  ***                 ^--------------------
+  *** ellheegner: domain error in ellheegner: (analytic rank)%2 = 0
+  ***   at top-level: ellheegner(ellinit([
+  ***                 ^--------------------
+  *** ellheegner: domain error in ellheegner: analytic rank > 1
+  ***   at top-level: substpol(x+O(x^2),x^
+  ***                 ^--------------------
+  *** substpol: domain error in gdeflate: valuation(x) % 3 != 0
+  ***   at top-level: intformal(1/(x^2+1))
+  ***                 ^--------------------
+  *** intformal: domain error in intformal: residue(series, pole) != 0
+  ***   at top-level: component(x,-1)
+  ***                 ^---------------
+  *** component: domain error in component: index < 1
+  ***   at top-level: component(O(x),2)
+  ***                 ^-----------------
+  *** component: domain error in component: index > 1
+  ***   at top-level: component(Vecsmall([
+  ***                 ^--------------------
+  *** component: domain error in component: index > 0
+  ***   at top-level: polcoeff(O(x),2)
+  ***                 ^----------------
+  *** polcoeff: domain error in polcoeff: t_SER = O(x)
+  ***   at top-level: polcoeff(x+O(x^2),2)
+  ***                 ^--------------------
+  *** polcoeff: domain error in polcoeff: degree > 1
+  ***   at top-level: polcoeff([],2)
+  ***                 ^--------------
+  *** polcoeff: domain error in polcoeff: index > 0
+  ***   at top-level: polcoeff([],-1)
+  ***                 ^---------------
+  *** polcoeff: domain error in polcoeff: index < 1
+  ***   at top-level: polcoeff("",2)
+  ***                 ^--------------
+  *** polcoeff: incorrect type in polcoeff (t_STR).
+  ***   at top-level: matcompanion(0*x)
+  ***                 ^-----------------
+  *** matcompanion: domain error in matcompanion: polynomial = 0
+  ***   at top-level: matrixqz(Mat([1,2]))
+  ***                 ^--------------------
+  *** matrixqz: domain error in QM_minors_coprime: n > m
+  ***   at top-level: matrixqz(Mat(0))
+  ***                 ^----------------
+  *** matrixqz: domain error in QM_minors_coprime: rank(A) < 1
+  ***   at top-level: vecextract([1],[-1])
+  ***                 ^--------------------
+  *** vecextract: domain error in vecextract: index <= 0
+  ***   at top-level: vecextract([1],[2])
+  ***                 ^-------------------
+  *** vecextract: domain error in vecextract: index >= 2
+  ***   at top-level: idealfrobenius(K,gal
+  ***                 ^--------------------
+  *** idealfrobenius: domain error in idealfrobenius: pr.e > 1
+  ***   at top-level: nfisincl(x^2,x^2)
+  ***                 ^-----------------
+  *** nfisincl: not an irreducible polynomial in nfisincl: x^2.
+  ***   at top-level: polcompositum(x^2,x)
+  ***                 ^--------------------
+  *** polcompositum: domain error in polcompositum: issquarefree(arg) = 0
+  ***   at top-level: rnfdedekind(K,x^2+x-
+  ***                 ^--------------------
+  *** rnfdedekind: incorrect type in rnfdedekind [non integral pol] (t_POL).
+  ***   at top-level: hilbert(Mod(1,2),1)
+  ***                 ^-------------------
+  *** hilbert: precision too low in hilbert.
+  ***   at top-level: hilbert(Mod(1,3),Mod
+  ***                 ^--------------------
+  *** hilbert: inconsistent moduli in hilbert: 5 != 3
+  ***   at top-level: hilbert(Mod(1,3),2,0
+  ***                 ^--------------------
+  *** hilbert: inconsistent moduli in hilbert: 3 != oo
+  ***   at top-level: znorder(0)
+  ***                 ^----------
+  *** znorder: incorrect type in znorder [t_INTMOD expected] (t_INT).
+  ***   at top-level: znorder(Mod(2,4))
+  ***                 ^-----------------
+  *** znorder: elements not coprime in znorder:
+    2
+    4
+  ***   at top-level: contfrac(1e100)
+  ***                 ^---------------
+  *** contfrac: precision too low in gboundcf.
+  ***   at top-level: contfrac(1.,[1],10)
+  ***                 ^-------------------
+  *** contfrac: inconsistent dimensions in contfrac [too few denominators].
+  ***   at top-level: contfrac(1,,-1)
+  ***                 ^---------------
+  *** contfrac: domain error in gboundcf: nmax < 0
+  ***   at top-level: contfracpnqn(matrix(
+  ***                 ^--------------------
+  *** contfracpnqn: inconsistent dimensions in pnqn [ nbrows != 1,2 ].
+  ***   at top-level: divisors(1/2)
+  ***                 ^-------------
+  *** divisors: incorrect type in divisors [denominator] (t_MAT).
+  ***   at top-level: idealstar(K,0)
+  ***                 ^--------------
+  *** idealstar: domain error in Idealstar: ideal = 0
+  ***   at top-level: idealstar(K,1/2)
+  ***                 ^----------------
+  *** idealstar: domain error in Idealstar: denominator(ideal) != 1
+  ***   at top-level: idealaddtoone(K,[[;]
+  ***                 ^--------------------
+  *** idealaddtoone: domain error in idealaddmultoone: sum(ideals) != 1
+  ***   at top-level: idealdiv(K,1,2,1)
+  ***                 ^-----------------
+  *** idealdiv: domain error in idealdivexact: denominator(x/y) != 1
+  ***   at top-level: idealred(K,matid(2),
+  ***                 ^--------------------
+  *** idealred: inconsistent dimensions in idealred.
+  ***   at top-level: idealtwoelt(K,matid(
+  ***                 ^--------------------
+  *** idealtwoelt: domain error in idealtwoelt2: element mod ideal != 0
+  ***   at top-level: rnf=rnfinit(K,x^2-y);rnfeltdown(rnf,x)
+  ***                                      ^-----------------
+  *** rnfeltdown: domain error in rnfelementdown: element not in the base field
+  ***   at top-level: matid(-1)
+  ***                 ^---------
+  *** matid: domain error in fill_scalmat: size < 0
+  ***   at top-level: polinterpolate([1,1]
+  ***                 ^--------------------
+  *** polinterpolate: domain error in polinterpolate: X[1] = X[2]
+  ***   at top-level: modreverse(Mod(-x^3+
+  ***                 ^--------------------
+  *** modreverse: domain error in modreverse: deg(minpoly(z)) < 4
+  ***   at top-level: bnrconductor(bnfinit
+  ***                 ^--------------------
+  *** bnrconductor: inconsistent subgroup t_MAT (1x1) , t_MAT (1x1).
+  ***   at top-level: rnfnormgroup(bnrinit
+  ***                 ^--------------------
+  *** rnfnormgroup: domain error in rnfnormgroup: rnfisabelian(bnr,pol) = 0
+  ***   at top-level: concat([1,2],[3,4]~)
+  ***                 ^--------------------
+  *** concat: inconsistent concatenation t_VEC (2 elts) , t_COL (2 elts).
+  ***   at top-level: concat([])
+  ***                 ^----------
+  *** concat: domain error in concat: vector = []
+  ***   at top-level: concat(List())
+  ***                 ^--------------
+  *** concat: domain error in concat: vector = List([])
+  ***   at top-level: mathnfmod([1;2],2)
+  ***                 ^------------------
+  *** mathnfmod: domain error in ZM_hnfmod: nb lines > nb columns
+  ***   at top-level: polsturm(x^2)
+  ***                 ^-------------
+  *** polsturm: domain error in polsturm: issquarefree(pol) = 0
+  ***   at top-level: removeprimes(2)
+  ***                 ^---------------
+  *** removeprimes: domain error in removeprime: prime not in primetable
+  ***   at top-level: forstep(a=1,2,0,)
+  ***                 ^-----------------
+  ***   domain error in forstep: step = 0
+  ***   at top-level: e.omega
+  ***                   ^-----
+  *** _.omega: incorrect type in omega [not defined over R] (t_VEC).
+  ***   at top-level: e.eta
+  ***                   ^---
+  *** _.eta: incorrect type in eta [not defined over R] (t_VEC).
+  ***   at top-level: e.area
+  ***                   ^----
+  *** _.area: incorrect type in area [not defined over R] (t_VEC).
+  ***   at top-level: e.tate
+  ***                   ^----
+  *** _.tate: incorrect type in tate [not defined over Qp] (t_VEC).
+  ***   at top-level: e.w
+  ***                   ^-
+  *** _.w: incorrect type in w [not defined over Qp] (t_VEC).
 Total time spent: 16

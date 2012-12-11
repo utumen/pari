@@ -45,6 +45,9 @@ pari_close_seadata(void) { if (modular_eqn) gunclone(modular_eqn); }
 static int
 FqX_equal(GEN x, GEN y) { return gequal(x,y); }
 
+static int
+FlxX_equal(GEN x, GEN y) { return gequal(x,y); }
+
 static char *
 seadata_filename(ulong ell)
 { return pari_sprintf("%s/seadata/sea%ld", pari_datadir, ell); }
@@ -153,68 +156,6 @@ find_coeff(GEN a4, GEN a6, GEN T, GEN p, long precS)
   return res;
 }
 
-/*Computes the n-division polynomial modulo the polynomial h \in Fq[x] */
-static GEN
-a4a6_divpolmod(GEN a4, GEN a6, long n, GEN h, GEN T, GEN p)
-{
-  pari_sp ltop = avma;
-  GEN f, f2, ff, rhs, inv2y, a42, res;
-  long N, m, l;
-  if (n <= 2) return n==1 ?gen_1: gen_2;
-  N = maxss(5, (n+1)/2 + 3);
-  f  = cgetg(N+1, t_VEC);
-  f2 = cgetg(N+1, t_VEC); /*f2[m]=f[m]^2 */
-  ff = cgetg(N+1, t_VEC); /*ff[m]=f[m]*f[m-2] */
-  rhs = FqX_rem(mkpoln(4, gen_1, gen_0, a4, a6), h, T, p);
-  inv2y = FqXQ_inv(FqX_mulu(rhs, 2, T, p), h, T, p);
-  gel(f, 2) = scalarpol(gen_2,0);
-  gel(f2, 2) = FqX_mulu(rhs, 4, T, p);
-  a42 = Fq_sqr(a4, T, p);
-  gel(f, 3) = FqX_rem(mkpoln(5, utoi(3), gen_0, Fq_mulu(a4, 6, T, p),
-                        Fq_mulu(a6, 12, T, p), Fq_neg(a42, T, p)), h, T, p);
-  if (n == 3) return gerepileupto(ltop, gel(f, 3));
-  gel(f, 4) = FqX_rem(FqX_mulu(mkpoln(7, gen_1, gen_0,
-    Fq_mulu(a4, 5, T, p), Fq_mulu(a6, 20, T, p),
-    Fq_Fp_mul(a42,stoi(-5), T, p), Fq_Fp_mul(Fq_mul(a4, a6, T, p), stoi(-4), T, p),
-    Fq_sub(Fq_Fp_mul(Fq_sqr(a6, T, p), stoi(-8), T, p), Fq_mul(a4,a42, T, p), T, p)),
-                                  4, T, p), h, T, p);
-  if (n == 4) return gerepileupto(ltop, gel(f, 4));
-  gel(f2, 3) = FqXQ_sqr(gel(f, 3), h, T, p);
-  gel(ff, 3) = gel(f, 3);
-  gel(ff, 4) = FqX_mulu(FqXQ_mul(rhs, gel(f, 4), h, T, p), 2, T, p);
-  gel(f, 5)  = FqX_sub(FqXQ_mul(gel(ff, 4), gel(f2, 2), h, T, p),
-                      FqXQ_mul(gel(ff, 3), gel(f2, 3), h, T, p), T, p);
-  if (n == 5) return gerepileupto(ltop, gel(f, 5));
-  gel(f2, 4) = FqXQ_mul(rhs, FqXQ_sqr(gel(f, 4), h, T, p), h, T, p);
-  gel(f2, 5) = FqXQ_sqr(gel(f, 5), h, T, p);
-  gel(ff, 5) = FqXQ_mul(gel(f, 3), gel(f, 5), h, T, p);
-  l = ((n/2) + 2)/2;
-  for (m = 3; m <= l; m++)
-  {
-    gel(f, 2*m) = FqXQ_mul(
-                      FqX_sub(FqXQ_mul(gel(ff, m+2), gel(f2, m-1), h, T, p),
-                              FqXQ_mul(gel(ff, m), gel(f2, m+1), h, T, p), T, p),
-                      inv2y, h, T, p);
-    gel(f2, 2*m) = FqXQ_mul(rhs, FqXQ_sqr(gel(f, 2*m), h, T, p), h, T, p);
-    gel(ff, 2*m) = FqXQ_mul(rhs,
-                            FqXQ_mul(gel(f, 2*m), gel(f, 2*m-2), h, T, p), h, T, p);
-    gel(f, 2*m+1) = FqX_sub(FqXQ_mul(gel(ff, m+2), gel(f2, m), h, T, p),
-                            FqXQ_mul(gel(ff, m+1), gel(f2, m+1), h, T, p), T, p);
-    gel(f2, 2*m+1) = FqXQ_sqr(gel(f, 2*m+1), h, T, p);
-    gel(ff, 2*m+1) = FqXQ_mul(gel(f, 2*m+1), gel(f, 2*m-1), h, T, p);
-  }
-  m = n/2;
-  if (n&1L)
-    res = FqX_sub(FqXQ_mul(gel(ff, m+2), gel(f2, m), h, T, p),
-                  FqXQ_mul(gel(ff, m+1), gel(f2, m+1), h, T, p), T, p);
-  else
-    res = FqXQ_mul(
-               FqX_sub(FqXQ_mul(gel(ff, m+2), gel(f2, m-1), h, T, p),
-                       FqXQ_mul(gel(ff, m), gel(f2, m+1), h, T, p), T, p),
-               inv2y, h, T, p);
-  return gerepileupto(ltop, res);
-}
-
 /* Given power series s1 and s2, finds a polynomial P such that s2 = P(s1) */
 static GEN
 find_transformation(GEN s2, GEN s1)
@@ -281,14 +222,9 @@ Fq_ellj(GEN a4, GEN a6, GEN T, GEN p)
 
 struct eigen_ellinit
 {
-  GEN a4;
-  GEN h;
-  GEN T;
-  GEN p;
-  GEN RHS;
-  GEN DRHS;
-  GEN X12;
-  GEN Gr;
+  GEN a4, h, T, p;
+  GEN RHS, DRHS, X12, Gr, nGr,O;
+  ulong pp;
 };
 
 static void
@@ -301,19 +237,50 @@ init_eigen(struct eigen_ellinit *Edat, GEN a4, GEN a6, GEN h, GEN T, GEN p)
   GEN C = FqX_sub(FqXQ_mul(lambda, DRHS, h, T, p), monomial(gen_2,1,0), T, p);
   GEN D = FqXQ_mul(FqX_mulu(lambda, 2, T, p),FqX_sub(pol_x(0), C, T, p), h, T, p);
   GEN X12 = mkvec2(C, FqX_Fq_add(D, gen_m1, T, p));
-  GEN q = T ? powiu(p, degpol(T)) : p;
-  GEN Gr = FqXQ_pow(RHS, shifti(q, -1), h, T, p);
-  gerepileall(ltop, 4, &RHS, &DRHS, &X12, &Gr);
+  GEN Gr = T ? FpXQXQ_halfFrobenius(RHS, h, T, p):
+               FpXQ_pow(RHS, shifti(p, -1), h, p);
+  GEN nGr = FqX_neg(Gr, T, p);
+  gerepileall(ltop, 5, &RHS, &DRHS, &X12, &Gr, &nGr);
   Edat->a4    = gcopy(a4);
   Edat->h     = gcopy(h);
   Edat->T     = T;
   Edat->p     = p;
+  Edat->pp    = 0;
   Edat->RHS   = RHS;
   Edat->DRHS  = DRHS;
   Edat->X12   = X12;
   Edat->Gr    = Gr;
+  Edat->nGr   = nGr;
+  Edat->O     = mkvec2(pol_x(0), pol_1(0));
 }
 
+static void
+init_eigenu(struct eigen_ellinit *Edat, GEN a4, GEN a6, GEN h, GEN T, ulong p)
+{
+  pari_sp ltop = avma;
+  GEN g1 = pol1_Flx(T[1]), g0 = pol0_Flx(T[1]);
+  GEN RHS  = FlxqX_rem(mkpoln(4, g1, g0, a4, a6), h, T, p);
+  GEN DRHS = FlxqX_rem(mkpoln(3, Fl_to_Flx(3, T[1]), g0, a4), h, T, p);
+  GEN lambda = FlxqXQ_div(DRHS, FlxX_Fl_mul(RHS, 4, p), h, T, p);
+  GEN C = FlxX_sub(FlxqXQ_mul(lambda, DRHS, h, T, p), monomial(Fl_to_Flx(2,T[1]),1,0), p);
+  GEN D = FlxqXQ_mul(FlxX_Fl_mul(lambda, 2, p),FlxX_sub(pol_x(0), C, p), h, T, p);
+  GEN X12 = mkvec2(C, FlxX_Flx_add(D, Fl_to_Flx(p-1,T[1]), p));
+  GEN Gr = FlxqXQ_halfFrobenius(RHS,h,T,p);
+  GEN nGr = FlxX_neg(Gr, p);
+  GEN O = mkvec2(monomial(g1,1,0), monomial(g1,0,0));
+  gerepileall(ltop, 6, &RHS, &DRHS, &X12, &Gr, &nGr, &O);
+  Edat->a4    = gcopy(a4);
+  Edat->h     = gcopy(h);
+  Edat->T     = T;
+  Edat->p     = NULL;
+  Edat->pp    = p;
+  Edat->RHS   = RHS;
+  Edat->DRHS  = DRHS;
+  Edat->X12   = X12;
+  Edat->Gr    = Gr;
+  Edat->nGr   = nGr;
+  Edat->O     = O;
+}
 static GEN
 eigen_elldbl(void *E, GEN P)
 {
@@ -357,11 +324,64 @@ eigen_elladd(void *E, GEN P, GEN Q)
     if (FqX_equal(Py, Qy))
       return eigen_elldbl(E, P);
     else
-      return mkvec(gen_0);
+      return ellinf();
   }
   lambda = FqXQ_div(FqX_sub(Py, Qy, T, p), FqX_sub(Px, Qx, T, p), h, T, p);
   C = FqX_sub(FqX_sub(FqXQ_mul(FqXQ_sqr(lambda, h, T, p), Edat->RHS, h, T, p), Px, T, p), Qx, T, p);
   D = FqX_sub(FqXQ_mul(lambda, FqX_sub(Px, C, T, p), h, T, p), Py, T, p);
+  return gerepilecopy(ltop, mkvec2(C,D));
+}
+
+static GEN
+eigenu_elldbl(void *E, GEN P)
+{
+  pari_sp ltop = avma;
+  struct eigen_ellinit *Edat=(struct eigen_ellinit *)E;
+  GEN T = Edat->T, h = Edat->h, x, y;
+  ulong p = Edat->pp;
+  if (ell_is_inf(P)) return gcopy(P);
+  x = gel(P,1), y = gel(P,2);
+  if (FlxX_equal(x, monomial(pol1_Flx(T[1]),1,0)) && FlxX_equal(y, monomial(pol1_Flx(T[1]),0,0)))
+    return Edat->X12;
+  else
+  {
+    GEN t1 = FlxX_Flx_add(FlxX_Fl_mul(FlxqXQ_sqr(x,h,T,p),3,p), Edat->a4, p);
+    GEN t2 = FlxqXQ_mul(FlxX_Fl_mul(y, 2, p), Edat->RHS, h, T, p);
+    GEN lambda = FlxqXQ_div(t1, t2, h, T, p);
+    GEN C = FlxX_sub(FlxqXQ_mul(FlxqXQ_sqr(lambda, h, T, p), Edat->RHS, h, T, p),
+                    FlxX_Fl_mul(x, 2, p), p);
+    GEN D = FlxX_sub(FlxqXQ_mul(lambda, FlxX_sub(x, C, p), h, T, p), y, p);
+    return gerepilecopy(ltop, mkvec2(C,D));
+  }
+}
+
+/* Returns the addition of [P[1], P[2]*Y] and of [Q[1], Q[2]*Y]
+ * Computations are done modulo Y^2 - (X^3 + a4X + a6)
+ * An inversion is equivalent to 4M, so that this function requires about 7M
+ * which is the same as with the method using ell-division polynomials
+ * Working in mixed projective coordinates would require 11M */
+static GEN
+eigenu_elladd(void *E, GEN P, GEN Q)
+{
+  pari_sp ltop = avma;
+  struct eigen_ellinit *Edat=(struct eigen_ellinit *)E;
+  GEN Px, Py, Qx, Qy;
+  GEN T = Edat->T, h = Edat->h, lambda, C, D;
+  ulong p = Edat->pp;
+  if (ell_is_inf(P)) return gcopy(Q);
+  if (ell_is_inf(Q)) return gcopy(P);
+  Px = gel(P,1); Py = gel(P,2);
+  Qx = gel(Q,1); Qy = gel(Q,2);
+  if (FlxX_equal(Px, Qx))
+  {
+    if (FlxX_equal(Py, Qy))
+      return eigenu_elldbl(E, P);
+    else
+      return ellinf();
+  }
+  lambda = FlxqXQ_div(FlxX_sub(Py, Qy, p), FlxX_sub(Px, Qx, p), h, T, p);
+  C = FlxX_sub(FlxX_sub(FlxqXQ_mul(FlxqXQ_sqr(lambda, h, T, p), Edat->RHS, h, T, p), Px, p), Qx, p);
+  D = FlxX_sub(FlxqXQ_mul(lambda, FlxX_sub(Px, C, p), h, T, p), Py, p);
   return gerepilecopy(ltop, mkvec2(C,D));
 }
 
@@ -371,7 +391,10 @@ eigen_ellmulu(struct eigen_ellinit *E, GEN z, ulong n)
   pari_sp av = avma;
   if (!n || ell_is_inf(z)) return mkvec(gen_0);
   if (n == 1) return gcopy(z);
-  return gerepileupto(av, gen_powu(z, n, E, &eigen_elldbl, &eigen_elladd));
+  if (E->pp)
+    return gerepileupto(av, gen_powu(z, n, E, &eigenu_elldbl, &eigenu_elladd));
+  else
+    return gerepileupto(av, gen_powu(z, n, E, &eigen_elldbl, &eigen_elladd));
 }
 
 /*Finds the eigenvalue of the Frobenius given E, ell odd prime, h factor of the
@@ -381,12 +404,16 @@ static ulong
 find_eigen_value(GEN a4, GEN a6, ulong ell, GEN h, GEN T, GEN p, GEN tr)
 {
   pari_sp ltop = avma;
-  GEN BP, Dr, nGr;
+  GEN BP, Dr;
   ulong t;
   struct eigen_ellinit Edat;
-  init_eigen(&Edat, a4, a6, h, T, p);
-  nGr = FqX_neg(Edat.Gr, T, p);
-  Dr = BP = mkvec2(pol_x(0), pol_1(0));
+  ulong pp = T ?itou_or_0(p): 0;
+  if (pp)
+    init_eigenu(&Edat, ZX_to_Flx(a4,pp), ZX_to_Flx(a6,pp),
+                       ZXX_to_FlxX(h,pp,varn(T)), ZX_to_Flx(T,pp), pp);
+  else
+    init_eigen(&Edat, a4, a6, h, T, p);
+  Dr = BP = Edat.O;
   /*[0,Gr], BP, Dr are not points on the curve. */
   /*To obtain the corresponding points, multiply the y-coordinates by Y */
   if (!tr || lg(tr)==1)
@@ -394,11 +421,12 @@ find_eigen_value(GEN a4, GEN a6, ulong ell, GEN h, GEN T, GEN p, GEN tr)
     pari_sp btop = avma;
     for (t = 1; t <= (ell>>1); t++)
     {
-      if (FqX_equal(gel(Dr,2), Edat.Gr)) { avma = ltop; return t; }
-      if (FqX_equal(gel(Dr,2), nGr))     { avma = ltop; return ell-t; }
-      Dr = gerepileupto(btop, eigen_elladd((void*)&Edat, Dr, BP));
+      if (gequal(gel(Dr,2), Edat.Gr))  { avma = ltop; return t; }
+      if (gequal(gel(Dr,2), Edat.nGr)) { avma = ltop; return ell-t; }
+      Dr = pp ? eigenu_elladd(&Edat, Dr, BP): eigen_elladd(&Edat, Dr, BP);
+      Dr = gerepileupto(btop, Dr);
     }
-    pari_err_BUG("find_eigen_value_power");
+    pari_err_BUG("find_eigen_value");
     return 0; /* NOT REACHED */
   }
   else
@@ -406,7 +434,7 @@ find_eigen_value(GEN a4, GEN a6, ulong ell, GEN h, GEN T, GEN p, GEN tr)
     t = Fl_div(tr[1], 2, ell);
     if (t < (ell>>1)) t = ell - t;
     Dr = eigen_ellmulu(&Edat, BP, t);
-    if (!FqX_equal(gel(Dr,2), Edat.Gr)) t = ell - t;
+    if (!gequal(gel(Dr,2), Edat.Gr)) t = ell - t;
     avma = ltop; return t;
   }
 }
@@ -419,24 +447,28 @@ find_eigen_value_power(GEN a4, GEN a6, ulong ell, long k, GEN h, ulong lambda, G
   pari_sp ltop = avma;
   pari_sp btop, st_lim;
   struct eigen_ellinit Edat;
-  GEN P, BP, Dr, Gr, negGr;
+  GEN BP, Dr, Gr, nGr;
   /*[0,Gr], BP, Dr are not points on the curve. */
   /*To obtain the corresponding points, multiply the y-coordinates by Y */
   ulong t, ellk1 = upowuu(ell, k-1), ellk = ell*ellk1;
-  init_eigen(&Edat, a4, a6, h, T, p);
-  P = mkvec2(pol_x(0), pol_1(0));
-  BP = eigen_ellmulu(&Edat, P, ellk1);
-  Dr = eigen_ellmulu(&Edat, P, lambda);
-  Gr = Edat.Gr;
-  negGr = FqX_neg(Edat.Gr, T, p);
+  ulong pp = T ?itou_or_0(p): 0;
+  if (pp)
+    init_eigenu(&Edat, ZX_to_Flx(a4,pp), ZX_to_Flx(a6,pp),
+        ZXX_to_FlxX(h,pp,varn(T)), ZX_to_Flx(T,pp), pp);
+  else
+    init_eigen(&Edat, a4, a6, h, T, p);
+  BP = eigen_ellmulu(&Edat, Edat.O, ellk1);
+  Dr = eigen_ellmulu(&Edat, Edat.O, lambda);
+  Gr = Edat.Gr; nGr = Edat.nGr;
 
   btop = avma; st_lim = stack_lim(btop, 1);
   for (t = 0; t < ellk; t += ellk1)
   {
-    if (FqX_equal(gel(Dr,2), Gr)) { avma = ltop; return t+lambda; }
-    if (FqX_equal(gel(Dr,2), negGr)) { avma = ltop; return ellk-(t+lambda); }
-    Dr = eigen_elladd((void*)&Edat, Dr, BP);
-    if (low_stack(st_lim, stack_lim(btop, 1))) Dr = gerepileupto(btop, Dr);
+    if (gequal(gel(Dr,2), Gr))  { avma = ltop; return t+lambda; }
+    if (gequal(gel(Dr,2), nGr)) { avma = ltop; return ellk-(t+lambda); }
+    Dr = pp ? eigenu_elladd(&Edat, Dr, BP): eigen_elladd(&Edat, Dr, BP);
+    if (low_stack(st_lim, stack_lim(btop, 1)))
+      Dr = gerepileupto(btop, Dr);
   }
   pari_err_BUG("find_eigen_value_power");
   return 0; /* NOT REACHED */
@@ -686,7 +718,7 @@ find_kernel_power(GEN Eba4, GEN Eba6, GEN Eca4, GEN Eca6, ulong ell, struct meqn
     /*check that the kernel kpoly is the good one */
     kpoly2 = FqX_sqr(kpoly, T, p);
     h = lift(lift(numer(gsubst(gtmp, vx, gdiv(num_iso, kpoly2)))));
-    if (signe(a4a6_divpolmod(Eba4, Eba6, ell, h, T, p)))
+    if (signe(Fq_elldivpolmod(Eba4, Eba6, ell, h, T, p)))
     {
       GEN Ic = gdiv(gsubst(num_iso, vx, Ib), gsqr(gsubst(kpoly, vx, Ib)));
       GEN kpoly_new = lift(lift(numer(gsubst(gtmp, vx, Ic))));
@@ -706,9 +738,7 @@ enum mod_type {MTpathological, MTAtkin, MTElkies, MTone_root, MTroots};
 static GEN
 Flxq_study_eqn(long ell, GEN mpoly, GEN T, ulong p, long *pt_dG, long *pt_r)
 {
-  GEN xp = Flxq_powu(polx_Flx(T[1]), p, T, p);
-  GEN Xp = FlxqXQ_pow(pol_x(0), utoi(p), mpoly, T, p);
-  GEN Xq = gel(FlxqXQV_autpow(mkvec2(xp,Xp), degpol(T), mpoly, T, p),2);
+  GEN Xq = FlxqX_Frobenius(mpoly, T, p);
   GEN G  = FlxqX_gcd(FlxX_sub(Xq, pol_x(0), p), mpoly, T, p);
   *pt_dG = degpol(G);
   if (!*pt_dG)
@@ -722,9 +752,9 @@ Flxq_study_eqn(long ell, GEN mpoly, GEN T, ulong p, long *pt_dG, long *pt_r)
 }
 
 static GEN
-Fp_study_eqn(long ell, GEN q, GEN mpoly, GEN p, long *pt_dG, long *pt_r)
+Fp_study_eqn(long ell, GEN mpoly, GEN p, long *pt_dG, long *pt_r)
 {
-  GEN XP = FpXQ_pow(pol_x(0), q, mpoly, p);
+  GEN XP = FpXQ_pow(pol_x(0), p, mpoly, p);
   GEN G  = FpX_gcd(FpX_sub(XP, pol_x(0), p), mpoly, p);
   *pt_dG = degpol(G);
   if (!*pt_dG)
@@ -738,7 +768,7 @@ Fp_study_eqn(long ell, GEN q, GEN mpoly, GEN p, long *pt_dG, long *pt_r)
 }
 
 static GEN
-Fq_study_eqn(long ell, GEN q, GEN mpoly, GEN T, GEN p, long *pt_dG, long *pt_r)
+FpXQ_study_eqn(long ell, GEN mpoly, GEN T, GEN p, long *pt_dG, long *pt_r)
 {
   GEN G;
   if (lgefint(p)==3)
@@ -752,12 +782,12 @@ Fq_study_eqn(long ell, GEN q, GEN mpoly, GEN T, GEN p, long *pt_dG, long *pt_r)
   }
   else
   {
-    GEN XP = FqXQ_pow(pol_x(0), q, mpoly, T, p);
-    G  = FqX_gcd(FqX_sub(XP, pol_x(0), T, p), mpoly, T, p);
+    GEN Xq = FpXQX_Frobenius(mpoly, T, p);
+    G  = FpXQX_gcd(FpXX_sub(Xq, pol_x(0), p), mpoly, T, p);
     *pt_dG = degpol(G);
     if (!*pt_dG)
     {
-      GEN L = FqXQ_matrix_pow(XP, ell+1, ell+1, mpoly, T, p);
+      GEN L = FpXQXQ_matrix_pow(Xq, ell+1, ell+1, mpoly, T, p);
       long s = ell + 1 - FqM_rank(RgM_Rg_add(L, gen_m1), T, p);
       *pt_r = (ell + 1)/s;
       return NULL;
@@ -768,7 +798,7 @@ Fq_study_eqn(long ell, GEN q, GEN mpoly, GEN T, GEN p, long *pt_dG, long *pt_r)
 
 /* Berlekamp variant */
 static GEN
-study_modular_eqn(long ell, GEN mpoly, GEN q, GEN T, GEN p, enum mod_type *mt, long *ptr_r)
+study_modular_eqn(long ell, GEN mpoly, GEN T, GEN p, enum mod_type *mt, long *ptr_r)
 {
   pari_sp ltop = avma;
   GEN g = gen_0;
@@ -778,8 +808,8 @@ study_modular_eqn(long ell, GEN mpoly, GEN q, GEN T, GEN p, enum mod_type *mt, l
   else
   {
     long dG;
-    g = T ? Fq_study_eqn(ell, q, mpoly, T, p, &dG, ptr_r)
-          : Fp_study_eqn(ell, q, mpoly, p, &dG, ptr_r);
+    g = T ? FpXQ_study_eqn(ell, mpoly, T, p, &dG, ptr_r)
+            : Fp_study_eqn(ell, mpoly, p, &dG, ptr_r);
     switch(dG)
     {
       case 0:  *mt = MTAtkin; break;
@@ -925,7 +955,7 @@ find_trace(GEN a4, GEN a6, ulong ell, GEN q, GEN T, GEN p, long *ptr_kt, ulong s
   if (DEBUGLEVEL)
   { err_printf("Process prime %5ld. ", ell); timer_start(&ti); }
   meqnj = FqXY_evalx(MEQN.eq, Fq_ellj(a4, a6, T, p), T, p);
-  g = study_modular_eqn(ell, meqnj, q, T, p, &mt, &r);
+  g = study_modular_eqn(ell, meqnj, T, p, &mt, &r);
   /* If l is an Elkies prime, search for a factor of the l-division polynomial.
   * Then deduce the trace by looking for eigenvalues of the Frobenius by
   * computing modulo this factor */

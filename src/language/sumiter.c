@@ -160,7 +160,7 @@ forstep(GEN a, GEN b, GEN s, GEN code)
     for (i=lg(v)-1; i; i--) s = gadd(s,gel(v,i));
   }
   ss = gsigne(s);
-  if (!ss) pari_err(e_MISC, "step equal to zero in forstep");
+  if (!ss) pari_err_DOMAIN("forstep","step","=",gen_0,s);
   cmp = (ss > 0)? &gcmp: &negcmp;
   i = 0;
   while (cmp(a,b) <= 0)
@@ -236,12 +236,13 @@ u_forprime_set_prime_table(forprime_t *T, ulong a)
 int
 u_forprime_arith_init(forprime_t *T, ulong a, ulong b, ulong c, ulong q)
 {
-  ulong maxp;
+  ulong maxp, maxp2;
   if (a > b || b < 2)
   {
     T->strategy = 1; /* paranoia */
     T->p = 0; /* empty */
     T->b = 0; /* empty */
+    T->d = diffptr;
     return 0;
   }
   maxp = maxprime();
@@ -265,7 +266,9 @@ u_forprime_arith_init(forprime_t *T, ulong a, ulong b, ulong c, ulong q)
   else
     u_forprime_set_prime_table(T, a);
 
-  if (q != 1 || T->b - maxp < maxp / expu(b)) /* not worth sieving */
+  maxp2 = (maxp & HIGHMASK)? 0 : maxp*maxp;
+  if (q != 1 || (maxp2 && maxp2 <= a)
+             || T->b - maxuu(a,maxp) < maxp / expu(b)) /* not worth sieving */
   { if (!T->strategy) T->strategy = 3; }
   else
   {
@@ -274,15 +277,12 @@ u_forprime_arith_init(forprime_t *T, ulong a, ulong b, ulong c, ulong q)
 #else
     const ulong UPRIME_MAX = 4294967291UL;
 #endif
-    pari_sp av = avma;
-    GEN B = sqru(maxp);
     ulong sieveb;
     if (b > UPRIME_MAX) b = UPRIME_MAX;
-    if (lgefint(B) == 3)
-      sieveb = minuu(B[2], b);
-    else
+    if (!maxp2) /* maxp^2 > ULONG_MAX */
       sieveb = b;
-    avma = av;
+    else
+      sieveb = minuu(maxp2, b);
     if (!T->strategy) T->strategy = 2;
     if (!odd(sieveb)) sieveb--;
     sieve_init(T, maxuu(maxp+2, a), sieveb);
@@ -435,14 +435,14 @@ NEXT_CHUNK:
       ulong p = T->a + (n<<4);
       long i = 0;
       T->pos = n;
-      if (!(mask &  1) && p   <= T->sieveb) T->cache[i++] = p;
-      if (!(mask &  2) && p+2 <= T->sieveb) T->cache[i++] = p+2;
-      if (!(mask &  4) && p+4 <= T->sieveb) T->cache[i++] = p+4;
-      if (!(mask &  8) && p+6 <= T->sieveb) T->cache[i++] = p+6;
-      if (!(mask & 16) && p+8 <= T->sieveb) T->cache[i++] = p+8;
-      if (!(mask & 32) && p+10<= T->sieveb) T->cache[i++] = p+10;
-      if (!(mask & 64) && p+12<= T->sieveb) T->cache[i++] = p+12;
-      if (!(mask &128) && p+14<= T->sieveb) T->cache[i++] = p+14;
+      if (!(mask &  1) && p <= T->sieveb) T->cache[i++] = p;
+      if (!(mask &  2) && p <= T->sieveb-2) T->cache[i++] = p+2;
+      if (!(mask &  4) && p <= T->sieveb-4) T->cache[i++] = p+4;
+      if (!(mask &  8) && p <= T->sieveb-6) T->cache[i++] = p+6;
+      if (!(mask & 16) && p <= T->sieveb-8) T->cache[i++] = p+8;
+      if (!(mask & 32) && p <= T->sieveb-10) T->cache[i++] = p+10;
+      if (!(mask & 64) && p <= T->sieveb-12) T->cache[i++] = p+12;
+      if (!(mask &128) && p <= T->sieveb-14) T->cache[i++] = p+14;
       if (i)
       {
         T->cache[i] = 0;
@@ -459,8 +459,8 @@ NEXT_CHUNK:
         T->a |= 1; /* first time; ensure odd */
       else
         T->a = (T->end + 2) | 1;
-      T->end = T->a + T->chunk;
-      if (T->end > T->sieveb) T->end = T->sieveb;
+      T->end = T->a + T->chunk; /* may overflow */
+      if (T->end < T->a || T->end > T->sieveb) T->end = T->sieveb;
       /* end and a are odd; sieve[k] contains the a + 8*2k + (0,2,...,14).
        * The largest k is (end-a) >> 4 */
       T->pos = 0;
@@ -1062,6 +1062,10 @@ GEN
 prodeuler0(GEN a, GEN b, GEN code, long prec)
 { EXPR_WRAP(code, prodeuler(EXPR_ARG, a, b, prec)); }
 
+static void
+err_direuler(GEN x)
+{ pari_err_DOMAIN("direuler","constant term","!=", gen_1,x); }
+
 GEN
 direuler(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN c)
 {
@@ -1108,7 +1112,7 @@ direuler(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN c)
     {
       if (!gequal1(polnum))
       {
-        if (!gequalm1(polnum)) pari_err(e_MISC,"constant term != 1 in direuler");
+        if (!gequalm1(polnum)) err_direuler(polnum);
         polden = gneg(polden);
       }
     }
@@ -1117,11 +1121,11 @@ direuler(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN c)
       ulong k1, q, qlim;
       if (tx != t_POL) pari_err_TYPE("direuler",polnum);
       lx = degpol(polnum);
-      if (lx < 0) pari_err(e_MISC,"constant term != 1 in direuler");
+      if (lx < 0) err_direuler(polnum);
       c = gel(polnum,2);
       if (!gequal1(c))
       {
-        if (!gequalm1(c)) pari_err(e_MISC,"constant term != 1 in direuler");
+        if (!gequalm1(c)) err_direuler(polnum);
         polnum = gneg(polnum);
         polden = gneg(polden);
       }

@@ -1436,28 +1436,6 @@ factorial_lval(ulong n, ulong p)
   return (long)v;
 }
 
-long
-Z_issmooth(GEN m, ulong lim)
-{
-  pari_sp av=avma;
-  ulong p = 2;
-  byteptr d = diffptr+1;
-  m = icopy(m);
-  for(;;)
-  {
-    if (!*d) break;
-    if (!umodiu(m,p))
-    {
-      int stop;
-      Z_lvalrem_stop(m, p, &stop);
-      if (stop) { avma = av; return cmpiu(m,lim)<=0; }
-    }
-    NEXT_PRIME_VIADIFF(p,d);
-    if (p > lim) break;
-  }
-  avma = av; return 0;
-}
-
 /********** Same for "containers" ZX / ZV / ZC **********/
 
 /* If the t_INT q divides the ZX/ZV x, return the quotient. Otherwise NULL.
@@ -1712,13 +1690,13 @@ gneg(GEN x)
       break;
 
     case t_POLMOD: y=cgetg(3,t_POLMOD);
-      gel(y,1) = gcopy(gel(x,1));
+      gel(y,1) = RgX_copy(gel(x,1));
       gel(y,2) = gneg(gel(x,2)); break;
 
     case t_RFRAC:
       y = cgetg(3, t_RFRAC);
       gel(y,1) = gneg(gel(x,1));
-      gel(y,2) = gcopy(gel(x,2)); break;
+      gel(y,2) = RgX_copy(gel(x,2)); break;
 
     case t_PADIC:
       if (!signe(gel(x,4))) return gcopy(x);
@@ -1874,8 +1852,8 @@ gabs(GEN x, long prec)
       return gerepileuptoleaf(av, gabs(quadtofp(x, prec), prec));
 
     case t_POL:
-      lx = lg(x); if (lx<=2) return gcopy(x);
-      return is_negative(gel(x,lx-1))? gneg(x): gcopy(x);
+      lx = lg(x); if (lx<=2) return RgX_copy(x);
+      return is_negative(gel(x,lx-1))? gneg(x): RgX_copy(x);
 
     case t_SER:
      if (!signe(x)) pari_err_DOMAIN("abs", "argument", "=", gen_0, x);
@@ -2104,7 +2082,9 @@ padic_to_Fl(GEN x, ulong Y) {
 
 static void
 croak(const char *s) {
-  pari_err(e_MISC,"trying to overwrite a universal object in gaffect (%s)", s);
+  char *t;
+  t = stack_sprintf("gaffect [overwriting universal object: %s]",s);
+  pari_err_BUG(t);
 }
 
 void
@@ -2633,8 +2613,9 @@ listput(GEN L, GEN x, long index)
     l++;
   } else
     gunclone_deep( gel(z, index) );
-  z[0] = evaltyp(t_VEC) | evallg(l);
-  return gel(z,index) = gclone(x);
+  gel(z,index) = gclone(x);
+  z[0] = evaltyp(t_VEC) | evallg(l); /*must be after gel(z,index) is set*/
+  return gel(z,index);
 }
 
 GEN

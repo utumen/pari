@@ -90,20 +90,23 @@ gen_BG_rec(void *E, bg_fun *fun, struct bg_data *bg, GEN sum0)
 {
   long i, j, lp = bg->lp;
   GEN bndov2 = shifti(bg->bnd, -1);
-  pari_sp av = avma;
-  GEN sum = gcopy(sum0), p;
+  pari_sp av = avma, av2;
+  GEN sum, p;
+  forprime_t S;
+  (void)forprime_init(&S, utoipos(bg->p[lp]+1), bg->bnd);
+  av2 = avma;
   if(DEBUGLEVEL)
     err_printf("1st stage, using recursion for p <= %ld\n", bg->p[lp]);
+  sum = gcopy(sum0);
   for (i = 1; i <= lp; i++)
   {
     ulong pp = bg->p[i];
     long ap = bg->ap[i];
     gen_BG_add(E, fun, bg, &sum, utoipos(pp), i, stoi(ap), gen_1);
-    sum = gerepileupto(av, sum);
+    sum = gerepileupto(av2, sum);
   }
-  p = nextprime(utoipos(bg->p[lp]+1));
   if (DEBUGLEVEL) err_printf("2nd stage, looping for p <= %Ps\n", bndov2);
-  for (  ; cmpii(p, bndov2)<=0; p = nextprime(addis(p,1)))
+  while ( (p = forprime_next(&S)) )
   {
     long jmax;
     GEN ap = ellap(bg->E, p);
@@ -120,15 +123,16 @@ gen_BG_rec(void *E, bg_fun *fun, struct bg_data *bg, GEN sum0)
       n = muliu(p, j);
       fun(E, &sum, n, a, j);
     }
-    gerepileall(av, 2, &sum, &p);
+    sum = gerepilecopy(av2, sum);
+    if (absi_cmp(p, bndov2) >= 0) break;
   }
   if (DEBUGLEVEL) err_printf("3nd stage, looping for p <= %Ps\n", bg->bnd);
-  for (  ; cmpii(p, bg->bnd)<=0; p = nextprime(addis(p,1)))
+  while ( (p = forprime_next(&S)) )
   {
-    GEN a = ellap(bg->E, p);
-    if (!signe(a)) continue;
-    fun(E, &sum, p, a, 0);
-    gerepileall(av, 2, &p, &sum);
+    GEN ap = ellap(bg->E, p);
+    if (!signe(ap)) continue;
+    fun(E, &sum, p, ap, 0);
+    sum = gerepilecopy(av2, sum);
   }
   return gerepileupto(av, sum);
 }
@@ -462,7 +466,7 @@ ellL1_bitprec(GEN E, long r, long bitprec)
   struct bg_data bg;
   long parity;
   long prec = nbits2prec(bitprec)+1;
-  if (r<0) pari_err(e_MISC,"derivative order must be nonnegative");
+  if (r<0) pari_err_DOMAIN("ellL1","derivative order","<",gen_0,stoi(r));
   init_el(&el, E, &parity, bitprec);
   if (parity != (r & 1)) return gen_0;
   return gerepileuptoleaf(av, ellL1_i(&el, &bg, r, NULL, prec));
@@ -588,52 +592,46 @@ heegner_psi(GEN E, GEN N, GEN ymin, GEN points, long bitprec)
 static GEN
 lambda1(GEN E, GEN p, long prec)
 {
-  pari_sp ltop = avma;
+  pari_sp av;
   GEN res, lp;
   long kod = itos(gel(elllocalred(E, p), 2));
-  avma = ltop;
-  if (kod==2 || kod ==-2) return mkvec(gen_0);
-  lp = glog(p, prec);
+  if (kod==2 || kod ==-2) return cgetg(1,t_VEC);
+  av = avma; lp = glog(p, prec);
   if (kod > 4)
   {
-    long j, m = kod - 4;
     long n = Z_pval(ell_get_disc(E), p);
-    long nl = 1 + (m >> 1L);
-    res = cgetg(nl+1, t_VEC);
-    for (j = 1; j <= nl; j++)
-      /* *= (j-1)^2/n - (j-1) */
-      gel(res, j) = gmul(lp, gsubgs(gdivgs(sqrs(j - 1), n), j - 1));
+    long j, m = kod - 4, nl = 1 + (m >> 1L);
+    res = cgetg(nl, t_VEC);
+    for (j = 1; j < nl; j++)
+      gel(res, j) = gmul(lp, gsubgs(gdivgs(sqru(j), n), j)); /* j^2/n - j */
   }
   else if (kod < -4)
-    res = mkvec3(gen_0, negr(lp), divrs(mulrs(lp, kod), 4));
+    res = mkvec2(negr(lp), divrs(mulrs(lp, kod), 4));
   else
   {
     const long lam[] = {8,9,0,6,0,0,0,3,4};
     long m = -lam[kod+4];
-    res = mkvec2(gen_0, divrs(mulrs(lp, m), 6));
+    res = mkvec(divrs(mulrs(lp, m), 6));
   }
-  return gerepilecopy(ltop, res);
+  return gerepilecopy(av, res);
 }
 
 static GEN
 lambdalist(GEN E, GEN faN, long prec)
 {
   pari_sp ltop = avma;
-  GEN res;
-  long i, j, k, l, m, n;
-  GEN plist = gel(faN, 1);
-  long np = lg(plist);
-  GEN dis = ell_get_disc(E);
-  GEN v = cgetg(np, t_VEC);
-  long lr = 1;
+  GEN plist = gel(faN,1);
+  GEN res, v, D = ell_get_disc(E);
+  long i, j, k, l, m, n, np = lg(plist), lr = 1;
+  v = cgetg(np, t_VEC);
   for (j = 1, i = 1 ; j < np; ++j)
   {
     GEN p = gel(plist, j);
-    if (dvdii(dis, sqri(p)))
+    if (dvdii(D, sqri(p)))
     {
-      GEN l = lambda1(E, p, prec);
-      gel(v, i++) = l;
-      lr *= lg(l)-1;
+      GEN la = lambda1(E, p, prec);
+      gel(v, i++) = la;
+      lr *= lg(la);
     }
   }
   np = i;
@@ -646,103 +644,12 @@ lambdalist(GEN E, GEN faN, long prec)
     for (k = 1; k <= n; k++)
     {
       GEN t = gel(res, k);
-      for (l = 1, m = 0; l < lw; l++, m+=n)
-        gel(res, k + m) = mpadd(t , gel(w, l));
+      for (l = 1, m = n; l < lw; l++, m+=n)
+        gel(res, k + m) = mpadd(t, gel(w, l));
     }
     n = m;
   }
   return gerepilecopy(ltop, res);
-}
-
-static long
-testdisc(GEN badp, long d)
-{
-  long k, l = lg(badp);
-  for (k = 1; k < l; ++k)
-    if (d % badp[k] == 0) return 0;
-  return 1;
-}
-
-static GEN
-listedisc(GEN fa4N, GEN badp, long d)
-{
-  const long NBR_disc = 10;
-  GEN v = cgetg(NBR_disc+1, t_VECSMALL);
-  pari_sp av = avma;
-  long j = 1;
-  for ( ;; d -= odd(d)? 1: 3)
-  {
-    GEN dd = stoi(d);
-    if (testdisc(badp, d) && Z_isfundamental(dd) && Zn_issquare(dd, fa4N))
-    {
-      v[j++] = d;
-      if (j > NBR_disc) break;
-    }
-    avma = av;
-  }
-  avma = av; return v;
-}
-
-/* L = vector of [q1,q2] or [q1,q2,q2']
- * cd = (b^2 - D)/(4N) */
-static void
-remplirliste(GEN N, GEN b, GEN c, GEN d, GEN L, long *s)
-{
-  long k, l = lg(L);
-  GEN add, frm2, a = mulii(d, N), V = mkqfi(a,b,c), frm = redimag(V);
-  for (k = 1; k < l; ++k)
-  {
-    GEN Lk = gel(L,k), Lk1 = gel(Lk, 1);
-    long i;
-    for (i = 2; i < lg(Lk); i++)
-      if (gequal(frm, gel(Lk,i)))
-      {
-        if (cmpii(a, gel(Lk1,1)) < 0) gel(Lk,1) = V;
-        return;
-      }
-  }
-  frm2 = redimag( mkqfi(d, negi(b), mulii(c,N)) );
-  add = gequal(frm, frm2)? mkvec2(V,frm): mkvec3(V,frm,frm2);
-  vectrunc_append(L, add);
-  *s += lg(add) - 2;
-}
-
-static GEN
-listepoints(GEN L)
-{
-  long k, l = lg(L);
-  GEN v = cgetg(l, t_VEC);
-  for (k = 1; k < l; ++k)
-  {
-    GEN Lk = gel(L,k);
-    gel(v, k) = mkvec2(gcopy(gel(Lk,1)), stoi(lg(Lk) - 2));
-  }
-  return v;
-}
-
-/* faN4 = factor(4*N) */
-static GEN
-listeheegner(GEN N, GEN faN4, GEN D)
-{
-  pari_sp av = avma;
-  const long kmin = 30;
-  GEN b = Zn_sqrt(D, faN4);
-  long h = itos(gel(quadclassunit0(D, 0, NULL, DEFAULTPREC), 1));
-  GEN LISTE = vectrunc_init(h+1);
-  long k, s = 0;
-  for (k = 0; k < kmin || s < h; k++)
-  {
-    GEN bk = addii(b, mulsi(2*k, N));
-    GEN C = diviiexact(shifti(subii(sqri(bk), D), -2), N);
-    GEN div = divisors(C);
-    long i, l = lg(div);
-    for (i = 1; i < l; i++)
-    {
-      GEN d = gel(div, i), c = gel(div, l-i); /* cd = C */
-      remplirliste(N, bk, c, d, LISTE, &s);
-    }
-  }
-  return gerepileupto(av, listepoints(LISTE));
 }
 
 /* P a t_INT or t_FRAC, return its logarithmic height */
@@ -814,16 +721,6 @@ qimag2(GEN Q)
 /*Routines for increasing the imaginary parts using*/
 /*Atkin-Lehner operators                           */
 /***************************************************/
-
-static long
-myatk(GEN ell, GEN W)
-{
-  GEN M = gel(Z_factor(W), 1);
-  long k, l = lg(M);
-  long s = 1;
-  for (k = 1; k < l; ++k) s *= ellrootno(ell, gel(M, k));
-  return s;
-}
 
 static GEN
 qfb_mult(GEN Q, GEN M)
@@ -1013,37 +910,24 @@ best_lift(GEN N, GEN Q, GEN NQ, GEN f)
 {
   GEN a,b,c,d,M;
   best_point(Q, NQ, f, &c, &d);
-  bezout(mulii(d, Q), mulii(NQ, c), &a, &b);
+  (void)bezout(mulii(d, Q), mulii(NQ, c), &a, &b);
   M = mkmat2( mkcol2(mulii(d, Q), mulii(negi(N), c)),
               mkcol2(b, mulii(a, Q)));
   return qfb_mult(f, M);
 }
 
 static GEN
-lift_points(GEN ell, GEN N, GEN faN, GEN f)
+lift_points(GEN N, GEN listQ, GEN f, GEN *pt, GEN *pQ)
 {
-  GEN div = divisors(faN);
-  GEN tf = best_lift(N, gen_1, N, f);
-  GEN yf = qimag2(tf);
-  GEN Qf = gen_1;
-  long l = lg(div);
-  long k;
-  for (k = 2; k < l; ++k)
+  GEN yf = gen_0, tf = NULL, Qf = NULL;
+  long k, l = lg(listQ);
+  for (k = 1; k < l; ++k)
   {
-    GEN Q = gel(div, k);
-    GEN NQ = diviiexact(N, Q);
-    if (gequal1(gcdii(Q, NQ)))
-    {
-      GEN ti = best_lift(N, Q, NQ, f);
-      if (gcmp(qimag2(ti), yf) > 0)
-      {
-        yf = qimag2(ti);
-        Qf = Q;
-        tf = ti;
-      }
-    }
+    GEN c = gel(listQ, k), Q = gel(c,1), NQ = gel(c,2);
+    GEN t = best_lift(N, Q, NQ, f), y = qimag2(t);
+    if (gcmp(y, yf) > 0) { yf = y; Qf = Q; tf = t; }
   }
-  return mkvec3(tf, stoi(myatk(ell, Qf)),yf);
+  *pt = tf; *pQ = Qf; return yf;
 }
 
 /***************************/
@@ -1070,40 +954,39 @@ ltwist1(GEN ell, GEN D, long bitprec)
 /* Return O_re*c(E)/(4*O_vol*|E_t|^2) */
 
 static GEN
-heegner_indexmult(GEN E, long t, GEN tam, long prec)
+heegner_indexmult(GEN om, long t, GEN tam, long prec)
 {
   pari_sp av = avma;
-  GEN om = gabs(gimag(gel(E, 16)), prec); /* O_vol/O_re, t_REAL */
-  return gerepileupto(av, divrs(divir(tam, om), 4*t*t));
+  GEN Ovr = gabs(gimag(gel(om, 2)), prec); /* O_vol/O_re, t_REAL */
+  return gerepileupto(av, divrs(divir(tam, Ovr), 4*t*t));
 }
 
 
 /* omega(gcd(D, N)), given faN = factor(N) */
 static long
-omega_N_D(GEN faN, GEN D)
+omega_N_D(GEN faN, ulong D)
 {
   GEN P = gel(faN, 1);
   long i, l = lg(P), w = 0;
   for (i = 1; i < l; i++)
-    if (dvdii(D, gel(P,i))) w++;
+    if (dvdui(D, gel(P,i))) w++;
   return w;
 }
 
 static GEN
-heegner_indexmultD(GEN faN, GEN a, GEN D, long prec)
+heegner_indexmultD(GEN faN, GEN a, long D, GEN sqrtD)
 {
   pari_sp av = avma;
-  GEN b, c;
-  long wd22;
-  b = sqrtr_abs(itor(D, prec)); /* sqrt(|D|) */
-  if (equalis(D, -3))
-    wd22 = 9;
-  else if (equalis(D, -4))
-    wd22 = 4;
-  else
-    wd22 = 1; /* (w(D)/2)^2 */
-  c = shifti(stoi(wd22), omega_N_D(faN,D)); /* (w(D)/2)^2 * 2^omega(gcd(D,N)) */
-  return gerepileupto(av, mulri(mulrr(a, b), c));
+  GEN c;
+  long w;
+  switch(D)
+  {
+    case -3: w = 9; break;
+    case -4: w = 4; break;
+    default: w = 1;
+  }
+  c = shifti(stoi(w), omega_N_D(faN,-D)); /* (w(D)/2)^2 * 2^omega(gcd(D,N)) */
+  return gerepileupto(av, mulri(mulrr(a, sqrtD), c));
 }
 
 /* E integral model, P != oo in E(Q) */
@@ -1142,7 +1025,7 @@ heegner_try_point(GEN E, GEN lambdas, GEN ht, GEN torsion, GEN z, long prec)
 {
   long l = lg(lambdas);
   long i, eps;
-  GEN P = greal(pointell(E, z, prec)), x =  gel(P,1);
+  GEN P = greal(pointell(E, z, prec)), x = gel(P,1);
   GEN rh = subrr(ht, shiftr(ellheightoo(E, P, prec),1));
   for (i = 1; i < l; ++i)
   {
@@ -1153,20 +1036,15 @@ heegner_try_point(GEN E, GEN lambdas, GEN ht, GEN torsion, GEN z, long prec)
     d = grndtoi(approxd, &eps);
     if (signe(d) > 0 && eps<-10)
     {
-      GEN d2 = sqri(d);
-      GEN approxn = mulir(d2, x);
-      GEN n, ylist;
-      if (DEBUGLEVEL > 1)
-        err_printf("approxn=%Ps  eps=%ld\n", approxn,eps);
-      n = ground(approxn);
-      ylist = ellordinate(E, gdiv(n, d2), prec);
+      GEN X, ylist, d2 = sqri(d), approxn = mulir(d2, x);
+      if (DEBUGLEVEL > 1) err_printf("approxn=%Ps  eps=%ld\n", approxn,eps);
+      X = gdiv(ground(approxn), d2);
+      ylist = ellordinate(E, X, prec);
       if (lg(ylist) > 1)
       {
-        GEN P = mkvec2(gdiv(n, d2), gel(ylist, 1));
-        if (DEBUGLEVEL > 0)
-          err_printf("Found point %Ps\n", P);
-        if (!is_tors(E,torsion,P))
-          return P;
+        GEN P = mkvec2(X, gel(ylist, 1));
+        if (DEBUGLEVEL > 0) err_printf("Found point %Ps\n", P);
+        if (!is_tors(E,torsion,P)) return P;
       }
     }
   }
@@ -1174,12 +1052,12 @@ heegner_try_point(GEN E, GEN lambdas, GEN ht, GEN torsion, GEN z, long prec)
 }
 
 static GEN
-heegner_find_point(GEN e, GEN ht, GEN faN, GEN torsion, GEN z1, long k, long prec)
+heegner_find_point(GEN e, GEN om, GEN ht, GEN faN, GEN torsion, GEN z1, long k, long prec)
 {
   GEN lambdas = lambdalist(e, faN, prec);
   pari_sp av = avma;
   long m;
-  GEN Ore = gel(e, 15), Oim=gel(e, 16);
+  GEN Ore = gel(om, 1), Oim = gel(om, 2);
   for (m = 0; m < k; m++)
   {
     GEN P, z2 = divrs(addrr(z1, mulsr(m, Ore)), k);
@@ -1189,31 +1067,14 @@ heegner_find_point(GEN e, GEN ht, GEN faN, GEN torsion, GEN z1, long k, long pre
     if (P) return P;
     if (signe(ell_get_disc(e)) > 0)
     {
-      P = heegner_try_point(e, lambdas, ht, torsion, gadd(z2, gmul2n(Oim, -1)), prec);
+      z2 = gadd(z2, gmul2n(Oim, -1));
+      P = heegner_try_point(e, lambdas, ht, torsion, z2, prec);
       if (P) return P;
     }
     avma = av;
   }
   pari_err_BUG("ellheegner, point not found");
   return NULL; /* NOT REACHED */
-}
-
-/* faN = factor(N), faN4 = factor(4*N) */
-static GEN
-process_points(GEN ell, GEN N, GEN faN, GEN faN4, long D)
-{
-  GEN LISTE = listeheegner(N, faN4, stoi(D));
-  long k, l = lg(LISTE);
-  GEN ymin = qimag2(gmael(LISTE, 1, 1));
-  for (k = 2; k<l; k++)
-  {
-    GEN rel = lift_points(ell, N, faN, gmael(LISTE, k, 1));
-    gmael(LISTE, k, 1) = gel(rel, 1);
-    gmael(LISTE, k, 2) = gmul(gel(rel, 2), gmael(LISTE, k, 2));
-    if (gcmp(gel(rel,3), ymin) < 0)
-      ymin = gel(rel,3);
-  }
-  return mkvec3(ymin,LISTE,stoi(D));
 }
 
 /* N > 1, fa = factor(N), return factor(4*N) */
@@ -1234,58 +1095,189 @@ fa_shift2(GEN fa)
   return mkmat2(P, E);
 }
 
-/* P = prime divisors of N(E). Return the list of primes p in P, a_p != -1
+/* P = prime divisors of N(E). Return the product of primes p in P, a_p != -1
  * HACK: restrict to small primes since large ones won't divide our C-long
  * discriminants */
 static GEN
-get_badp(GEN E, GEN P)
+get_bad(GEN E, GEN P)
 {
-  long k, l = lg(P), ibadp = 1;
-  GEN badp = cgetg(l, t_VECSMALL);
+  long k, l = lg(P), ibad = 1;
+  GEN B = cgetg(l, t_VECSMALL);
   for (k = 1; k < l; k++)
   {
     GEN p = gel(P,k);
     long pp = itos_or_0(p);
     if (!pp) break;
-    if (! equalim1(ellap(E,p))) badp[ibadp++] = pp;
+    if (! equalim1(ellap(E,p))) B[ibad++] = pp;
   }
-  setlg(badp, ibadp); return badp;
+  setlg(B, ibad); return ibad == 1? NULL: zv_prod_Z(B);
+}
+
+/* list of pairs [Q,N/Q], where Q | N and gcd(Q,N/Q) = 1 */
+static GEN
+find_div(GEN N, GEN faN)
+{
+  GEN listQ = divisors(faN);
+  long j, k, l = lg(listQ);
+
+  gel(listQ, 1) = mkvec2(gen_1, N);
+  for (j = k = 2; k < l; ++k)
+  {
+    GEN Q = gel(listQ, k), NQ = diviiexact(N, Q);
+    if (is_pm1(gcdii(Q,NQ))) gel(listQ, j++) = mkvec2(Q,NQ);
+  }
+  setlg(listQ, j); return listQ;
+}
+
+static long
+testDisc(GEN bad, long d)
+{ return !bad || ugcd(umodiu(bad, -d), -d) == 1; }
+/* bad = product of bad primes. Return the NDISC largest fundamental
+ * discriminants D < d such that (D,bad) = 1 and d is a square mod 4N */
+static GEN
+listDisc(GEN fa4N, GEN bad, long d)
+{
+  const long NDISC = 10;
+  GEN v = cgetg(NDISC+1, t_VECSMALL);
+  pari_sp av = avma;
+  long j = 1;
+  for(;;)
+  {
+    d -= odd(d)? 1: 3;
+    if (testDisc(bad,d) && unegisfundamental(-d) && Zn_issquare(stoi(d), fa4N))
+    {
+      v[j++] = d;
+      if (j > NDISC) break;
+    }
+    avma = av;
+  }
+  avma = av; return v;
+}
+/* L = vector of [q1,q2] or [q1,q2,q2']
+ * cd = (b^2 - D)/(4N) */
+static void
+listfill(GEN N, GEN b, GEN c, GEN d, GEN L, long *s)
+{
+  long k, l = lg(L);
+  GEN add, frm2, a = mulii(d, N), V = mkqfi(a,b,c), frm = redimag(V);
+  for (k = 1; k < l; ++k)
+  { /* Lk = [v,frm] or [v,frm,frm2] */
+    GEN Lk = gel(L,k);
+    long i;
+    for (i = 2; i < lg(Lk); i++) /* 1 or 2 elements */
+      if (gequal(frm, gel(Lk,i)))
+      {
+        GEN v = gel(Lk, 1);
+        if (cmpii(a, gel(v,1)) < 0) gel(Lk,1) = V;
+        return;
+      }
+  }
+  frm2 = redimag( mkqfi(d, negi(b), mulii(c,N)) );
+  add = gequal(frm, frm2)? mkvec2(V,frm): mkvec3(V,frm,frm2);
+  vectrunc_append(L, add);
+  *s += lg(add) - 2;
+}
+/* faN4 = factor(4*N) */
+static GEN
+listheegner(GEN N, GEN faN4, GEN listQ, GEN D)
+{
+  const long kmin = 30;
+  long h = itos(gel(quadclassunit0(D, 0, NULL, DEFAULTPREC), 1));
+  GEN ymin, b = Zn_sqrt(D, faN4), L = vectrunc_init(h+1);
+  long l, k, s = 0;
+  for (k = 0; k < kmin || s < h; k++)
+  {
+    GEN bk = addii(b, mulsi(2*k, N));
+    GEN C = diviiexact(shifti(subii(sqri(bk), D), -2), N);
+    GEN div = divisors(C);
+    long i, l = lg(div);
+    for (i = 1; i < l; i++)
+    {
+      GEN d = gel(div, i), c = gel(div, l-i); /* cd = C */
+      listfill(N, bk, c, d, L, &s);
+    }
+  }
+  l = lg(L); ymin = NULL;
+  for (k = 1; k < l; k++)
+  {
+    GEN t, Q, Lk = gel(L,k), f = gel(Lk,1);
+    GEN y = lift_points(N, listQ, f, &t, &Q);
+    gel(L, k) = mkvec3(t, stoi(lg(Lk) - 2), Q);
+    if (!ymin || gcmp(y, ymin) < 0) ymin = y;
+  }
+  return mkvec3(ymin, L, D);
+}
+
+/* Q | N, P = prime divisors of N, R[i] = local epsilon-factor at P[i].
+ * Return \prod_{p | Q} R[i] */
+static long
+rootno(GEN E, GEN Q, GEN P)
+{
+  long s = 1, i, l = lg(P);
+  for (i = 1; i < l; i++)
+    if (dvdii(Q, gel(P,i))) s *= ellrootno(E, gel(P,i));
+  return s;
 }
 
 static void
-heegner_find_disc(GEN *ppointsf, long *pind, GEN ell, GEN N, GEN faN, GEN indmult, long prec)
+heegner_find_disc(GEN *ymin, GEN *points, GEN *coefs, long *pind, GEN E, GEN faN,
+                  GEN N, GEN indmult, long prec)
 {
   long d = 0;
-  GEN faN4 = fa_shift2(faN);
-  GEN badp = get_badp(ell, gel(faN, 1));
+  GEN faN4, bad, listQ;
+
+  faN4 = fa_shift2(faN);
+  listQ = find_div(N, faN);
+  bad = get_bad(E, gel(faN, 1));
   for(;;)
   {
-    GEN liste, listed = listedisc(faN4, badp, d);
-    long k, l = lg(listed);
-    if (DEBUGLEVEL)
-      err_printf("List of discriminants...%Ps\n", listed);
-    liste = cgetg(l, t_VEC);
+    pari_sp av = avma;
+    GEN list, listD = listDisc(faN4, bad, d);
+    long k, l = lg(listD);
+    if (DEBUGLEVEL) err_printf("List of discriminants...%Ps\n", listD);
+    list = cgetg(l, t_VEC);
     for (k = 1; k < l; ++k)
-      gel(liste, k) = process_points(ell, N, faN, faN4, listed[k]);
-    liste = vecsort0(liste, gen_1, 4);
-    for (k = 1; k < l; ++k)
+      gel(list, k) = listheegner(N, faN4, listQ, stoi(listD[k]));
+    list = vecsort0(list, gen_1, 0);
+    for (k = l-1; k > 0; --k)
     {
-      GEN P = gel(liste,k), D = gel(P,3);
-      GEN indmultD = heegner_indexmultD(faN, indmult, D, prec);
-      GEN mulf = ltwist1(ell, D, 8+expo(indmultD));
-      GEN indr = mulrr(indmultD, mulf);
-      if (DEBUGLEVEL>=1) err_printf("Index^2 = %Ps\n", indr);
-      if (signe(indr)>0 && expo(indr) >= -1) /* indr >=.5 */
+      long bprec = 8;
+      GEN Lk = gel(list,k), D = gel(Lk,3);
+      GEN sqrtD = sqrtr_abs(itor(D, prec)); /* sqrt(|D|) */
+      GEN indmultD = heegner_indexmultD(faN, indmult, itos(D), sqrtD);
+      do
       {
-        long e;
-        GEN indi = grndtoi(sqrtr_abs(indr), &e);
-        if (e > expi(indi)-7) pari_err_BUG("ellheegner");
-        *ppointsf = P;
-        *pind = itos(indi);
-        return;
-      }
+        GEN mulf = ltwist1(E, D, bprec+expo(indmultD));
+        GEN indr = mulrr(indmultD, mulf);
+        if (DEBUGLEVEL>=1) err_printf("Disc = %Ps, Index^2 = %Ps\n", D, indr);
+        if (signe(indr)>0 && expo(indr) >= -1) /* indr >=.5 */
+        {
+          long e, i, l;
+          GEN pts, cfs, L, indi = grndtoi(sqrtr_abs(indr), &e);
+          if (e > expi(indi)-7)
+          {
+            pari_warn(warnprec, "ellL1",bprec);
+            bprec++; continue;
+          }
+          *pind = itos(indi);
+          *ymin = gsqrt(gel(Lk, 1), prec);
+          L = gel(Lk, 2); l = lg(L);
+          pts = cgetg(l, t_VEC);
+          cfs = cgetg(l, t_VECSMALL);
+          for (i = 1; i < l; ++i)
+          {
+            GEN P = gel(L,i), z = gel(P,2), Q = gel(P,3); /* [1 or 2, Q] */
+            long c;
+            gel(pts, i) = qfb_root(gel(P,1), sqrtD);
+            c = rootno(E, Q, gel(faN,1));
+            if (!equali1(z)) c *= 2;
+            cfs[i] = c;
+          }
+          *coefs = cfs; *points = pts; return;
+        }
+      } while(0);
     }
-    d = listed[l-1];
+    d = listD[l-1]; avma = av;
   }
 }
 
@@ -1301,29 +1293,29 @@ GEN
 ellheegner(GEN E)
 {
   pari_sp av = avma;
-  GEN z, vDi;
-  GEN P, ht, pointsf, pts, points, ymin, D, s, w1;
-  long ind, lint;
-  long i,k,l;
-  long bitprec=16, prec=nbits2prec(bitprec)+1;
+  GEN z, P, ht, points, coefs, ymin, s, om, indmult;
+  long ind, lint, k, l, wtor, etor;
+  long bitprec = 16, prec = nbits2prec(bitprec)+1;
   pari_timer T;
   GEN red = ellglobalred(E), N = gel(red, 1), cb = gel(red,2), faN = gel(red,4);
   GEN tam = signe(ell_get_disc(E))>0 ? shifti(gel(red,3),1):gel(red,3);
-  GEN torsion = elltors(E);
-  long wtor = itos( gel(torsion,1) );
+  GEN torsion;
 
   if (trivial_change(cb)) cb = NULL; else E = ellchangecurve(E, cb);
   if (ellrootno_global(E, faN) == 1)
-    pari_err(e_MISC, "The curve has even analytic rank");
-  w1 = gel(E,15); /* real period */
+    pari_err_DOMAIN("ellheegner", "(analytic rank)%2","=",gen_0,E);
+  torsion = elltors(E);
+  wtor = itos( gel(torsion,1) ); /* #E(Q)_tor */
+  etor = wtor > 1? itos(gmael(torsion, 2, 1)): 1; /* exponent of E(Q)_tor */
   while (1)
   {
-    GEN hnaive;
-    GEN l1 = ellL1_bitprec(E, 1, bitprec);
+    GEN hnaive, l1;
     long bitneeded;
+    l1 = ellL1_bitprec(E, 1, bitprec);
     if (expo(l1) < 1 - bitprec/2)
-      pari_err(e_MISC, "The curve has (probably) analytic rank > 1");
-    ht = divrr(mulrs(l1, wtor * wtor), mulri(w1, tam));
+      pari_err_DOMAIN("ellheegner", "analytic rank",">",gen_1,E);
+    om = ellomega_real(E,prec);
+    ht = divrr(mulru(l1, wtor * wtor), mulri(gel(om,1), tam));
     if (DEBUGLEVEL) err_printf("Expected height=%Ps\n", ht);
     hnaive = hnaive_max(E, ht);
     if (DEBUGLEVEL) err_printf("Naive height <= %Ps\n", hnaive);
@@ -1333,32 +1325,21 @@ ellheegner(GEN E)
     bitprec = bitneeded;
     prec = nbits2prec(bitprec)+1;
     E = ellinit(E, prec);
-    w1 = gel(E,15);
   }
-  heegner_find_disc(&pointsf, &ind, E, N, faN, heegner_indexmult(E, wtor, tam, prec), prec);
-  ymin = gsqrt(gel(pointsf, 1), prec);
+  indmult = heegner_indexmult(om, wtor, tam, prec);
+  heegner_find_disc(&ymin, &points, &coefs, &ind, E, faN, N, indmult, prec);
   if (DEBUGLEVEL == 1) err_printf("N = %Ps, ymin*N = %Ps\n",N,gmul(ymin,N));
-  pts = gel(pointsf, 2);
-  D = gel(pointsf, 3);
-  vDi = gsqrt(negi(D), prec);
-  l = lg(pts);
-  points = cgetg(l, t_VEC);
-  for (i = 1; i < l; ++i)
-    gel(points, i) = qfb_root(gmael(pts, i, 1), vDi);
   if (DEBUGLEVEL) timer_start(&T);
   s = heegner_psi(E, N, ymin, points, bitprec);
-  if (DEBUGLEVEL)
-    timer_printf(&T,"heegner_psi");
-  z = mulir(gmael(pts, 1, 2), gel(s, 1));
-  for (k = 2; k < l; ++k)
-    z = addrr(z, mulir(gmael(pts, k, 2), gel(s, k)));
+  if (DEBUGLEVEL) timer_printf(&T,"heegner_psi");
+  l = lg(points);
+  z = mulsr(coefs[1], gel(s, 1));
+  for (k = 2; k < l; ++k) z = addrr(z, mulsr(coefs[k], gel(s, k)));
   if (DEBUGLEVEL) err_printf("z=%Ps\n", z);
-  z = gsub(z, gmul(w1, ground(gdiv(z, w1))));
-  lint = lg(gel(torsion, 2)) >= 2 ? cgcd(ind, itos(gmael(torsion, 2, 1))): 1;
-  P = heegner_find_point(E, ht, faN, torsion, gmulsg(2*lint, z), lint*2*ind, prec);
-  if (DEBUGLEVEL)
-    timer_printf(&T,"heegner_find_point");
-  if (cb)
-    P = ellchangepointinv(P, cb);
+  z = gsub(z, gmul(gel(om,1), ground(gdiv(z, gel(om,1)))));
+  lint = wtor > 1 ? cgcd(ind, etor): 1;
+  P = heegner_find_point(E, om, ht, faN, torsion, gmulsg(2*lint, z), lint*2*ind, prec);
+  if (DEBUGLEVEL) timer_printf(&T,"heegner_find_point");
+  if (cb) P = ellchangepointinv(P, cb);
   return gerepilecopy(av, P);
 }

@@ -55,7 +55,7 @@ ZX_divides_i(GEN x, GEN y, GEN B)
     gel(z,i-dy) = p1;
   }
   av = avma;
-  for (;; i--)
+  for (; i >= 0; i--)
   {
     p1 = gel(x,i);
     /* we always enter this loop at least once */
@@ -63,7 +63,6 @@ ZX_divides_i(GEN x, GEN y, GEN B)
       p1 = subii(p1, mulii(gel(z,j),gel(y,i-j)));
     if (signe(p1)) return NULL;
     avma = av;
-    if (!i) break;
   }
   return z - 2;
 }
@@ -959,8 +958,8 @@ ZX_DDF(GEN x)
 GEN
 ZX_squff(GEN f, GEN *ex)
 {
-  GEN T, V, W, P, e;
-  long i, k, dW, n, val;
+  GEN T, V, P, e;
+  long i, k, n, val;
 
   if (signe(leading_term(f)) < 0) f = gneg_i(f);
   val = ZX_valrem(f, &f);
@@ -971,11 +970,24 @@ ZX_squff(GEN f, GEN *ex)
   T = ZX_gcd_all(f, ZX_deriv(f), &V);
   for (k=i=1;; k++)
   {
-    W = ZX_gcd_all(T,V, &T); dW = degpol(W);
+    pari_sp av = avma;
+    GEN W = ZX_gcd_all(T,V, &T);
+    long dW = degpol(W);
     /* W = prod P^e, e > k; V = prod P^e, e >= k */
-    if (dW != degpol(V)) { gel(P,i) = Q_primpart(RgX_div(V,W)); e[i] = k; i++; }
-    if (dW <= 0) break;
-    V = W;
+    if (dW == degpol(V)) /* V | T */
+    {
+      GEN U;
+      if (!dW) { avma = av; break; }
+      while ( (U = ZX_divides(T, V)) ) { k++; T = U; }
+      T = gerepileupto(av, T);
+    }
+    else
+    {
+      gel(P,i) = Q_primpart(RgX_div(V,W));
+      e[i] = k; i++;
+      if (!dW) break;
+      V = W;
+    }
   }
   if (val) { gel(P,i) = pol_x(varn(f)); e[i] = val; i++;}
   setlg(P,i);
@@ -1104,7 +1116,7 @@ ZX_gcd_all(GEN A, GEN B, GEN *Anew)
   long m, n, valX, valA, vA = varn(A);
   ulong p;
   pari_sp ltop, av, avlim;
-  byteptr d;
+  forprime_t S;
 
   if (!signe(A)) { if (Anew) *Anew = pol_0(vA); return ZX_copy(B); }
   if (!signe(B)) { if (Anew) *Anew = pol_1(vA); return ZX_copy(A); }
@@ -1122,12 +1134,11 @@ ZX_gcd_all(GEN A, GEN B, GEN *Anew)
     Ag = ZX_Z_mul(A,g);
     Bg = ZX_Z_mul(B,g);
   }
-
+  init_modular(&S);
   av = avma; avlim = stack_lim(av, 1);
-  H = NULL; d = init_modular(&p);
-  for(;;)
+  H = NULL;
+  while ((p = u_forprime_next(&S)))
   {
-    NEXT_PRIME_VIADIFF_CHECK(p,d);
     if (g && !umodiu(g,p)) continue;
     a = ZX_to_Flx(A, p);
     b = ZX_to_Flx(B, p); Hp = Flx_gcd(a,b, p);
@@ -1165,14 +1176,15 @@ ZX_gcd_all(GEN A, GEN B, GEN *Anew)
     /* H stable: check divisibility */
     if (!ZX_divides(Bg, H)) continue;
     R = ZX_divides(Ag, H);
-    if (!R) continue;
-    if (Anew) {
-      A = R;
-      if (valA != valX) A = RgX_shift(A, valA - valX);
-      *Anew = A;
-    }
-    return valX ? RgX_shift(H, valX): H;
+    if (R) break;
   }
+  if (!p) pari_err_OVERFLOW("ZX_gcd_all [ran out of primes]");
+  if (Anew) {
+    A = R;
+    if (valA != valX) A = RgX_shift(A, valA - valX);
+    *Anew = A;
+  }
+  return valX ? RgX_shift(H, valX): H;
 }
 GEN
 ZX_gcd(GEN A, GEN B) { return ZX_gcd_all(A,B,NULL); }
@@ -1391,7 +1403,7 @@ BD_iscyclo(GEN f)
   /* f = product of Phi_n, n = 2 mod 4 */
   if (ZX_equal(f1, fn)) return 2*BD_odd_iscyclo(fn);
 
-  if (gissquareall(f1, &f2) == gen_1)
+  if (issquareall(f1, &f2))
   {
     GEN lt = leading_term(f2);
     long c;

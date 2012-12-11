@@ -14,52 +14,6 @@ with the package; see the file 'COPYING'. If not, write to the Free Software
 Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "pari.h"
 #include "paripriv.h"
-/********************************************************************/
-/**                                                                **/
-/**              INSERT PERMANENT OBJECT IN STRUCTURE              **/
-/**                                                                **/
-/********************************************************************/
-static const long OBJMAX = 2; /* maximum number of insertable objects */
-
-/* insert O in S [last position] */
-static void
-obj_insert(GEN S, GEN O, long K)
-{
-  long l = lg(S)-1;
-  GEN v = gel(S,l);
-  if (typ(v) != t_VEC)
-  {
-    GEN w = zerovec(OBJMAX); gel(w,K) = O;
-    gel(S,l) = gclone(w);
-  }
-  else
-    gel(v,K) = gclone(O);
-}
-
-static GEN
-get_extra_obj(GEN S, long K)
-{
-  GEN v = gel(S,lg(S)-1);
-  if (typ(v) == t_VEC)
-  {
-    GEN O = gel(v,K);
-    if (!isintzero(O)) return O;
-  }
-  return NULL;
-}
-
-GEN
-check_and_build_obj(GEN S, long tag, GEN (*build)(GEN))
-{
-  GEN O = get_extra_obj(S, tag);
-  if (!O)
-  {
-    pari_sp av = avma;
-    obj_insert(S, build(S), tag); avma = av;
-    O = get_extra_obj(S, tag);
-  }
-  return O;
-}
 /*******************************************************************/
 /*                                                                 */
 /*         CLASS GROUP AND REGULATOR (McCURLEY, BUCHMANN)          */
@@ -498,6 +452,8 @@ init_GRHcheck(GRHcheck_t *S, long N, long R1, double LOGD)
   S->maxprimes = 16000; /* sufficient for LIMC=176081*/
   S->primes = (GRHprime_t*)pari_malloc(S->maxprimes*sizeof(*S->primes));
   S->nprimes = 0;
+  S->limp = 0;
+  u_forprime_init(&S->P, 2, ULONG_MAX);
 }
 
 int
@@ -506,65 +462,66 @@ GRHok(GRHcheck_t *S, double L, double SA, double SB)
   return (S->cD + (S->cN + 2*SB) / L - 2*SA < -1e-8);
 }
 
-static void
-check_prime_dec(GRHcheck_t *S, long np, GEN nf, GEN P)
+static GEN
+get_fs(GEN nf, GEN P, GEN index, ulong p)
 {
-  byteptr delta = diffptr;
-  GEN index;
-  long i, p;
-  if (S->nprimes >= np) return;
-  if (S->nprimes)
-    p = uprime(S->nprimes);
-  else
-    p = 0;
-  if (S->maxprimes <= np)
-  {
-    do
-      S->maxprimes *= 2;
-    while (S->maxprimes <= np);
-    S->primes = (GRHprime_t*)pari_realloc((void*)S->primes,
-                                          S->maxprimes*sizeof(*S->primes));
+  long j, k, f, n, l;
+  GEN fs, ns, dec = cgetg(3, t_MAT);
+
+  (void)new_chunk((degpol(P)+1)<<1); /*HACK*/
+  if (umodiu(index, p))
+  { /* p does not divide index */
+    GEN F = Flx_degfact(ZX_to_Flx(P,p), p);
+    fs = gel(F,1); l = lg(fs);
+    ns = gel(F,2); /*to be overwritten*/
   }
-  index = nf_get_index(nf);
-  for (i = S->nprimes, delta = diffptr + i; i <= np; i++)
+  else
   {
-    pari_sp av = avma;
-    long j, k, f, n, l;
-    GRHprime_t *pr = S->primes + i;
-    GEN dec, fs, ns;
-    NEXT_PRIME_VIADIFF_CHECK(p, delta);
-    pr->logp = log(p);
-    if (umodiu(index, p))
-    { /* p does not divide index */
-      dec = Flx_degfact(ZX_to_Flx(P,p), p);
-      fs = gel(dec,1);
-      ns = gel(dec,2);
-      l = lg(fs);
-    }
+    GEN F = idealprimedec(nf, utoipos(p));
+    l = lg(F);
+    fs = cgetg(l, t_VECSMALL);
+    for (j = 1; j < l; j++) fs[j] = pr_get_f(gel(F,j));
+    ns = cgetg(l, t_VECSMALL);
+  }
+  f = fs[1]; n = 1;
+  for (j = 2, k = 1; j < l; j++)
+    if (fs[j] == f)
+      n++;
     else
     {
-      GEN dec0 = idealprimedec(nf, utoipos(p));
-      l = lg(dec0);
-      dec = cgetg(3, t_MAT);
-      gel(dec, 1) = fs = cgetg(l, t_VECSMALL);
-      for (j = 1; j < l; j++) fs[j] = pr_get_f(gel(dec0,j));
-      gel(dec, 2) = ns = cgetg(l, t_VECSMALL);
+      ns[k] = n; fs[k] = f; k++;
+      f = fs[j]; n = 1;
     }
-    f = fs[1]; n = 1;
-    for (j = 2, k = 1; j < l; j++)
-      if (fs[j] == f)
-        n++;
-      else
-      {
-        ns[k] = n; fs[k] = f; k++;
-        f = fs[j]; n = 1;
-      }
-    ns[k] = n; fs[k] = f; k++;
-    setlg(fs, k);
-    setlg(ns, k);
-    pr->dec = gerepilecopy(av, dec);
+  ns[k] = n; fs[k] = f; k++;
+  avma = (pari_sp)dec;
+  setlg(fs, k); gel(dec,1) = leafcopy(fs);
+  setlg(ns, k); gel(dec,2) = leafcopy(ns); return dec;
+}
+
+/* cache data for all rational primes up to the LIM */
+static void
+cache_prime_dec(GRHcheck_t *S, ulong LIM, GEN nf)
+{
+  GRHprime_t *pr;
+  GEN index, P;
+  double nb;
+
+  if (S->limp >= LIM) return;
+  nb = primepi_upper_bound((double)LIM); /* #{p <= LIM} <= nb */
+  GRH_ensure(S, nb+1); /* room for one extra prime */
+  P = nf_get_pol(nf);
+  index = nf_get_index(nf);
+  for (pr = S->primes + S->nprimes;;)
+  {
+    ulong p = u_forprime_next(&(S->P));
+    pr->p = p;
+    pr->logp = log((double)p);
+    pr->dec = get_fs(nf, P, index, p);
+    S->nprimes++;
+    pr++;
+    /* store up to nextprime(LIM) included */
+    if (p >= LIM) { S->limp = p; break; }
   }
-  S->nprimes = np;
 }
 
 static GEN
@@ -573,14 +530,13 @@ compute_invres(GRHcheck_t *S)
   pari_sp av = avma;
   GEN invres = real_1(DEFAULTPREC);
   GRHprime_t *pr = S->primes;
-  byteptr delta = diffptr;
-  long i = S->nprimes, p = 0, LIMC = uprime(i+1) - 1;
+  long i = S->nprimes, LIMC = GRH_last_prime(S)+diffptr[i]-1; /* nextprime(p+1)-1*/
   double llimc = log(LIMC);
-  for (i = S->nprimes; i > 0; pr++, i--)
+  for (; i > 0; pr++, i--)
   {
     GEN dec, a = NULL, b = NULL, fs, ns;
     long j, k, limp = llimc/pr->logp;
-    NEXT_PRIME_VIADIFF(p, delta);
+    ulong p = pr->p;
     dec = pr->dec;
     fs = gel(dec, 1); ns = gel(dec, 2);
     k = lg(fs);
@@ -588,8 +544,7 @@ compute_invres(GRHcheck_t *S)
     {
       long f, nb;
       GEN nor;
-      f = fs[j];
-      if (f > limp) continue;
+      f = fs[j]; if (f > limp) continue;
       nb = ns[j];
       nor = powuu(p, f);
       if (a)
@@ -615,38 +570,38 @@ static long
 nthideal(GRHcheck_t *S, GEN nf, long n)
 {
   pari_sp av = avma;
-  byteptr delta = diffptr + 1;
-  GEN P = nf_get_pol(nf), vecN = const_vecsmall(n, LONG_MAX);
-  long i, j, k, l, p = 2, res, N = poldegree(P, -1);
+  GEN P = nf_get_pol(nf);
+  ulong p = 0, *vecN = (ulong*)const_vecsmall(n, LONG_MAX);
+  long i, res, N = poldegree(P, -1);
   for (i = 0; ; i++)
   {
     GRHprime_t *pr;
-    GEN ns, fs;
-    check_prime_dec(S, i+1, nf, P);
+    GEN fs;
+    cache_prime_dec(S, p+1, nf);
     pr = S->primes + i;
     fs = gel(pr->dec, 1);
-    if (fs[1] == N) goto INERT;
-    ns = gel(pr->dec, 2);
-    j = lg(fs);
-    while (--j > 0)
+    p = pr->p;
+    if (fs[1] != N)
     {
-      GEN Np = powuu(p, fs[j]);
-      long sNp;
-      if (is_bigint(Np)) continue;
-      sNp = itos(Np);
-      for (k = 1; k <= n; k++) if (vecN[k] > sNp) break;
-      if (k > n) continue;
-      for (l = k+ns[j]; l <= n; l++) vecN[l] = vecN[l-ns[j]];
-      for (l = 0; l < ns[j] && k+l <= n; l++) vecN[k+l] = sNp;
-      while (l <= k) vecN[l++] = sNp;
+      GEN ns = gel(pr->dec, 2);
+      long k, l, j = lg(fs);
+      while (--j > 0)
+      {
+        ulong NP = upowuu(p, fs[j]);
+        long nf;
+        if (!NP) continue;
+        for (k = 1; k <= n; k++) if (vecN[k] > NP) break;
+        if (k > n) continue;
+        /* vecN[k] <= NP */
+        nf = ns[j]; /*#{primes of norme NP} = nf, insert them here*/
+        for (l = k+nf; l <= n; l++) vecN[l] = vecN[l-nf];
+        for (l = 0; l < nf && k+l <= n; l++) vecN[k+l] = NP;
+        while (l <= k) vecN[l++] = NP;
+      }
     }
-INERT:
-    NEXT_PRIME_VIADIFF(p, delta);
     if (p > vecN[n]) break;
   }
-  res = vecN[n];
-  avma = av;
-  return res;
+  res = vecN[n]; avma = av; return res;
 }
 
 
@@ -657,32 +612,30 @@ INERT:
  * Return prod_{p<=C2} (1-1/p) / prod_{Norm(P)<=C2} (1-1/Norm(P)),
  * close to residue of zeta_K at 1 = 2^r1 (2pi)^r2 h R / (w D) */
 static void
-FBgen(FB_t *F, GEN nf, long N, long C1, long C2, GRHcheck_t *S)
+FBgen(FB_t *F, GEN nf, long N, ulong C1, ulong C2, GRHcheck_t *S)
 {
-  byteptr delta = diffptr;
-  long i, p, ip;
   GRHprime_t *pr;
+  long i, ip;
   GEN prim;
   const double L = log((double)C2 + 0.5);
 
-  maxprime_check((ulong)C2);
-  check_prime_dec(S, uprimepi((ulong)C2), nf, nf_get_pol(nf));
+  cache_prime_dec(S, C2, nf);
   pr = S->primes;
   F->sfb_chg = 0;
   F->FB  = cgetg(C2+1, t_VECSMALL);
   F->iLP = cgetg(C2+1, t_VECSMALL);
-  F->LV = (GEN*)new_chunk(C2+1);
+  F->LV = (GEN*)const_vec(C2, NULL);
 
   prim = icopy(gen_1);
   i = ip = 0;
   F->KC = F->KCZ = 0;
-  for (p = 0;; pr++) /* p <= C2 */
+  for (;; pr++) /* p <= C2 */
   {
+    ulong p = pr->p;
     pari_sp av = avma;
     long k, l, m;
     GEN LP, nb, f;
 
-    NEXT_PRIME_VIADIFF(p, delta);
     if (!F->KC && p > C1) { F->KCZ = i; F->KC = ip; }
     if (p > C2) break;
 
@@ -726,26 +679,28 @@ FBgen(FB_t *F, GEN nf, long N, long C1, long C2, GRHcheck_t *S)
 }
 
 static int
-GRHchk(GEN nf, GEN P, GRHcheck_t *S, long LIMC)
+GRHchk(GEN nf, GRHcheck_t *S, ulong LIMC)
 {
-  long i, np = uprimepi(LIMC);
-  double logC = log(LIMC), SA = 0, SB = 0;
-  byteptr delta;
-  ulong p;
-  check_prime_dec(S, np, nf, P);
-  p = 0; delta = diffptr;
-  for (i = 0; i <= np; i++)
+  double logC = log((ulong)LIMC), SA = 0, SB = 0;
+  long i;
+
+  cache_prime_dec(S, LIMC, nf);
+  for (i = 0;; i++)
   {
     GRHprime_t *pr = S->primes+i;
-    GEN dec = pr->dec, fs = gel(dec, 1);
-    double logCslogp = logC/pr->logp;
-    long j = lg(fs), lim = (long)logCslogp;
-    NEXT_PRIME_VIADIFF(p, delta);
-    while (--j)
+    ulong p = pr->p;
+    GEN dec, fs, ns;
+    double logCslogp;
+    long j;
+
+    if (p > LIMC) break;
+    dec = pr->dec; fs = gel(dec, 1); ns = gel(dec,2);
+    logCslogp = logC/pr->logp;
+    for (j = 1; j < lg(fs); j++)
     {
       long f = fs[j], M, nb;
       double logNP, q, A, B;
-      if (f > lim) continue;
+      if (f > logCslogp) break;
       logNP = f * pr->logp;
       q = 1/sqrt(upowuu(p, f));
       A = logNP * q; B = logNP * A; M = (long)(logCslogp/f);
@@ -755,7 +710,7 @@ GRHchk(GEN nf, GEN P, GRHcheck_t *S, long LIMC)
         A *= (1 - pow(q, M)) * inv1_q;
         B *= (1 - pow(q, M)*(M+1 - M*q)) * inv1_q * inv1_q;
       }
-      nb = coeff(dec, j, 2);
+      nb = ns[j];
       SA += nb * A;
       SB += nb * B;
     }
@@ -774,59 +729,58 @@ store(long i, long e, FACT *fact)
 
 /* divide out x by all P|p, where x as in can_factor().  k = v_p(Nx) */
 static int
-divide_p_elt(FB_t *F, long p, long k, GEN nf, GEN m, FACT *fact)
+divide_p_elt(GEN LP, long ip, long k, GEN nf, GEN m, FACT *fact)
 {
-  GEN P, LP = F->LV[p];
-  long j, v, l = lg(LP), ip = F->iLP[p];
+  long j, l = lg(LP);
   for (j=1; j<l; j++)
   {
-    P = gel(LP,j);
-    v = int_elt_val(nf, m, pr_get_p(P), gel(P,5), NULL); /* v_P(m) */
+    GEN P = gel(LP,j);
+    long v = int_elt_val(nf, m, pr_get_p(P), gel(P,5), NULL); /* v_P(m) */
     if (!v) continue;
     store(ip + j, v, fact); /* v = v_P(m) > 0 */
-    k -= v * itos(gel(P,4));
+    k -= v * pr_get_f(P);
     if (!k) return 1;
   }
   return 0;
 }
 static int
-divide_p_id(FB_t *F, long p, long k, GEN nf, GEN I, FACT *fact)
+divide_p_id(GEN LP, long ip, long k, GEN nf, GEN I, FACT *fact)
 {
-  GEN P, LP = F->LV[p];
-  long j, v, l = lg(LP), ip = F->iLP[p];
+  long j, l = lg(LP);
   for (j=1; j<l; j++)
   {
-    P = gel(LP,j);
-    v = idealval(nf,I, P);
+    GEN P = gel(LP,j);
+    long v = idealval(nf,I, P);
     if (!v) continue;
     store(ip + j, v, fact); /* v = v_P(I) > 0 */
-    k -= v * itos(gel(P,4));
+    k -= v * pr_get_f(P);
     if (!k) return 1;
   }
   return 0;
 }
 static int
-divide_p_quo(FB_t *F, long p, long k, GEN nf, GEN I, GEN m, FACT *fact)
+divide_p_quo(GEN LP, long ip, long k, GEN nf, GEN I, GEN m, FACT *fact)
 {
-  GEN P, LP = F->LV[p];
-  long j, v, l = lg(LP), ip = F->iLP[p];
+  long j, l = lg(LP);
   for (j=1; j<l; j++)
   {
-    P = gel(LP,j);
-    v = int_elt_val(nf, m, pr_get_p(P), gel(P,5), NULL); /* v_P(m) */
+    GEN P = gel(LP,j);
+    long v = int_elt_val(nf, m, pr_get_p(P), gel(P,5), NULL); /* v_P(m) */
     if (!v) continue;
     v -= idealval(nf,I, P);
     if (!v) continue;
     store(ip + j, v, fact); /* v = v_P(m / I) > 0 */
-    k -= v * itos(gel(P,4));
+    k -= v * pr_get_f(P);
     if (!k) return 1;
   }
   return 0;
 }
 
-/* is *N > 0 a smooth rational integer wrt F ? (put the exponents in *ex) */
+/* *N > 0 is the norm of a primitive ideal, in particular not divisible by
+ * any inert prime. Is *N > 0 a smooth rational integer wrt F ?
+ * (put the exponents in *ex) */
 static int
-smooth_int(FB_t *F, GEN *N, GEN *ex)
+smooth_norm(FB_t *F, GEN *N, GEN *ex)
 {
   GEN FB = F->FB;
   const long KCZ = F->KCZ;
@@ -848,15 +802,22 @@ smooth_int(FB_t *F, GEN *N, GEN *ex)
 static int
 divide_p(FB_t *F, long p, long k, GEN nf, GEN I, GEN m, FACT *fact)
 {
-  if (!m) return divide_p_id (F,p,k,nf,I,fact);
-  if (!I) return divide_p_elt(F,p,k,nf,m,fact);
-  return divide_p_quo(F,p,k,nf,I,m,fact);
+  GEN LP = F->LV[p];
+  long ip = F->iLP[p];
+  if (!LP)
+  {
+    if (!I) pari_err_BUG("divide_p");
+    pari_err_TYPE("divide_p [not an ideal]", I);
+  }
+  if (!m) return divide_p_id (LP,ip,k,nf,I,fact);
+  if (!I) return divide_p_elt(LP,ip,k,nf,m,fact);
+  return divide_p_quo(LP,ip,k,nf,I,m,fact);
 }
 
 /* Let x = m if I == NULL,
  *         I if m == NULL,
  *         m/I otherwise.
- * Can we factor the integral ideal x ? N = Norm x > 0 [DESTROYED] */
+ * Can we factor the integral primitive ideal x ? N = Norm x > 0 [DESTROYED] */
 static long
 can_factor(FB_t *F, GEN nf, GEN I, GEN m, GEN N, FACT *fact)
 {
@@ -864,7 +825,7 @@ can_factor(FB_t *F, GEN nf, GEN I, GEN m, GEN N, FACT *fact)
   long i;
   fact[0].pr = 0;
   if (is_pm1(N)) return 1;
-  if (!smooth_int(F, &N, &ex)) return 0;
+  if (!smooth_norm(F, &N, &ex)) return 0;
   for (i=1; i<=ex[0]; i++)
     if (ex[i] && !divide_p(F, F->FB[i], ex[i], nf, I, m, fact)) return 0;
   return is_pm1(N) || divide_p(F, itos(N), 1, nf, I, m, fact);
@@ -917,7 +878,7 @@ cleanarch(GEN x, long N, long prec)
     }
     return y;
   }
-  if (!is_vec_t(tx)) pari_err(e_MISC,"not a vector/matrix in cleanarch");
+  if (!is_vec_t(tx)) pari_err_TYPE("cleanarch",x);
   RU = lg(x)-1; R1 = (RU<<1)-N;
   s = gdivgs(RgV_sum(real_i(x)), -N); /* -log |norm(x)| / N */
   y = cgetg(RU+1,tx);
@@ -1042,7 +1003,7 @@ init_units(GEN BNF)
     GEN nf = bnf_get_nf(bnf), A = bnf_get_logfu(bnf);
     funits = gerepilecopy(av, getfu(nf, &A, &l, 0));
     if (typ(funits) == t_MAT)
-      pari_err(e_MISC, "bnf accuracy too low to compute units on the fly");
+      pari_err_PREC("init_units [can't compute units on the fly]");
   }
   l = lg(funits) + 1;
   v = cgetg(l, t_VEC); gel(v,1) = bnf_get_tuU(bnf);
@@ -1195,6 +1156,9 @@ SPLIT(FB_t *F, GEN nf, GEN x, GEN Vbase, FACT *fact)
   long nbtest_lim, nbtest, i, j, ru, lgsub;
   pari_sp av;
 
+  if (nf_get_degree(nf) != lg(x)-1)
+    pari_err_TYPE("idealtyp [dimension != degree]", x);
+
   /* try without reduction if x is small.
    * N.B. can_factor() destroys its NI argument */
   if (gexpo(gcoeff(x,1,1)) < 100 &&
@@ -1311,17 +1275,15 @@ void
 testprimes(GEN bnf, GEN BOUND)
 {
   pari_sp av0 = avma, av;
-  ulong p, pmax, bound, boundp = itou_or_0(BOUND);
+  ulong pmax;
+  GEN Vbase, fb, p, nf = bnf_get_nf(bnf), dK = nf_get_disc(nf);
+  forprime_t S;
   FACT *fact;
-  GEN nf = bnf_get_nf(bnf), f = nf_get_index(nf), dK = nf_get_disc(nf);
-  GEN Vbase, fb, gp;
-  byteptr d = diffptr + 1;
   FB_t F;
 
-  bound = maxprime();
-  if (boundp && boundp < bound) bound = boundp;
-
-  if (!is_pm1(f))
+  if (is_bigint(BOUND))
+    pari_warn(warner,"Zimmert's bound is large (%Ps), certification will take a long time", BOUND);
+  if (!is_pm1(nf_get_index(nf)))
   {
     GEN D = nf_get_diff(nf), L;
     if (DEBUGLEVEL>1) err_printf("**** Testing Different = %Ps\n",D);
@@ -1334,15 +1296,19 @@ testprimes(GEN bnf, GEN BOUND)
   Vbase = get_Vbase(bnf);
   (void)recover_partFB(&F, Vbase, nf_get_degree(nf));
   fact = (FACT*)stack_malloc((F.KC+1)*sizeof(FACT));
-
-  /* loop up to min(maxprime, BOUND) */
-  for (av=avma, p=2; p < bound; avma=av)
+  forprime_init(&S, gen_2, BOUND);
+  av = avma;
+  while (( p = forprime_next(&S) ))
   {
-    GEN vP = idealprimedec(bnf, utoipos(p));
-    long i, l = lg(vP);
-    if (DEBUGLEVEL>1) err_printf("*** p = %lu\n",p);
+    GEN vP;
+    long i, l;
+
+    avma = av;
+    vP = idealprimedec(bnf, p);
+    l = lg(vP);
+    if (DEBUGLEVEL>1) err_printf("*** p = %Ps\n",p);
     /* loop through all P | p if ramified, all but one otherwise */
-    if (umodiu(dK,p)) l--;
+    if (!dvdii(dK,p)) l--;
     for (i=1; i<l; i++)
     {
       GEN P = gel(vP,i);
@@ -1353,37 +1319,9 @@ testprimes(GEN bnf, GEN BOUND)
         if (DEBUGLEVEL>1) err_printf("    Norm(P) > Zimmert bound\n");
         break;
       }
-      if (p <= pmax && (k = tablesearch(fb, P, &cmp_prime_ideal)))
+      if (cmpiu(p, pmax) <= 0 && (k = tablesearch(fb, P, &cmp_prime_ideal)))
       { if (DEBUGLEVEL>1) err_printf("    #%ld in factor base\n",k); }
       else if (DEBUGLEVEL>1)
-        err_printf("    is %Ps\n", isprincipal(bnf,P));
-      else /* faster: don't compute result */
-        (void)SPLIT(&F, nf, idealhnf_two(nf,P), Vbase, fact);
-    }
-    NEXT_PRIME_VIADIFF(p, d);
-  }
-  if (boundp == bound) { avma = av0; return; }
-
-  /* finish looping up to BOUND */
-  pari_warn(warner,"Zimmert's bound is large (%Pd), certification will take a long time", BOUND);
-  gp = utoipos(bound);
-  for (av=avma;; gp = gerepileuptoint(av, nextprime(addis(gp,1))))
-  {
-    GEN vP = idealprimedec(bnf, gp);
-    long i, l = lg(vP);
-    if (DEBUGLEVEL>1) err_printf("*** p = %Pu\n",gp);
-    /* loop through all P | p if ramified, all but one otherwise */
-    if (!dvdii(dK,gp)) l--;
-    for (i=1; i<l; i++)
-    {
-      GEN P = gel(vP,i);
-      if (DEBUGLEVEL>1) err_printf("  Testing P = %Ps\n",P);
-      if (cmpii(pr_norm(P), BOUND) >= 0)
-      {
-        if (DEBUGLEVEL>1) err_printf("    Norm(P) > Zimmert bound\n");
-        break;
-      }
-      if (DEBUGLEVEL>1)
         err_printf("    is %Ps\n", isprincipal(bnf,P));
       else /* faster: don't compute result */
         (void)SPLIT(&F, nf, idealhnf_two(nf,P), Vbase, fact);
@@ -1465,7 +1403,7 @@ scalar_get_arch_real(GEN nf, GEN u, GEN *emb)
   GEN v, logu;
   long i, s = signe(u), RU = lg(nf_get_roots(nf))-1, R1 = nf_get_r1(nf);
 
-  if (!s) pari_err(e_MISC,"0 in get_arch_real");
+  if (!s) pari_err_DOMAIN("get_arch_real","argument","=",gen_0,u);
   v = cgetg(RU+1, t_COL);
   logu = logr_abs(u);
   for (i=1; i<=R1; i++) gel(v,i) = logu;
@@ -1665,7 +1603,7 @@ fact_ok(GEN nf, GEN y, GEN C, GEN g, GEN e)
 static GEN
 isprincipalall(GEN bnf, GEN x, long *ptprec, long flag)
 {
-  long i,lW,lB,e,c, prec = *ptprec;
+  long i,nW,nB,e,c, prec = *ptprec;
   GEN Q,xar,Wex,Bex,U,p1,gen,cyc,xc,ex,d,col,A;
   GEN W    = gel(bnf,1);
   GEN B    = gel(bnf,2);
@@ -1690,12 +1628,12 @@ isprincipalall(GEN bnf, GEN x, long *ptprec, long flag)
 
   fact = (FACT*)stack_malloc((F.KC+1)*sizeof(FACT));
   xar = split_ideal(nf, &F, x, Vbase, L, fact);
-  lW = lg(W)-1; Wex = const_vecsmall(lW, 0);
-  lB = lg(B)-1; Bex = const_vecsmall(lB, 0);
+  nW = lg(W)-1; Wex = const_vecsmall(nW, 0);
+  nB = lg(B)-1; Bex = const_vecsmall(nB, 0);
   for (i=1; i<=fact[0].pr; i++)
   {
     long k = fact[i].pr;
-    long l = k - lW;
+    long l = k - nW;
     if (l <= 0) Wex[k] = fact[i].ex;
     else        Bex[l] = fact[i].ex;
   }
@@ -1705,11 +1643,21 @@ isprincipalall(GEN bnf, GEN x, long *ptprec, long flag)
    * since g_W B + g_B = [C_B] */
   if (xar)
   {
-    A = ZC_sub(ZM_zc_mul(B,Bex), zc_to_ZC(Wex));
-    Bex = zv_neg(Bex);
+    if (!nB) /*treat specially B = matrix(n,0): PARI can't represent it*/
+      A = zc_to_ZC(zv_neg(Wex));
+    else
+    {
+      A = ZC_sub(ZM_zc_mul(B,Bex), zc_to_ZC(Wex));
+      Bex = zv_neg(Bex);
+    }
   }
   else
-    A = ZC_sub(zc_to_ZC(Wex), ZM_zc_mul(B,Bex));
+  {
+    if (!nB)
+      A = zc_to_ZC(Wex);
+    else
+      A = ZC_sub(zc_to_ZC(Wex), ZM_zc_mul(B,Bex));
+  }
   Q = ZM_ZC_mul(U, A);
   for (i=1; i<=c; i++)
     gel(Q,i) = truedvmdii(gel(Q,i), gel(cyc,i), (GEN*)(ex+i));
@@ -1722,8 +1670,8 @@ isprincipalall(GEN bnf, GEN x, long *ptprec, long flag)
   { /* g A = G Ur A + [ga]A, Ur A = D Q + R as above (R = ex)
            = G R + [GD]Q + [ga]A */
     GEN ga = gel(clg2,2), GD = gel(clg2,3);
-    if (lB) col = act_arch(Bex, WB_C + lW); else col = zerovec(1); /* nf=Q ! */
-    if (lW) col = gadd(col, act_arch(A, ga));
+    if (nB) col = act_arch(Bex, WB_C + nW); else col = triv_arch(nf);
+    if (nW) col = gadd(col, act_arch(A, ga));
     if (c)  col = gadd(col, act_arch(Q, GD));
   }
   if (xar)
@@ -1787,7 +1735,7 @@ bnfisprincipal0(GEN bnf,GEN x,long flag)
   switch( idealtyp(&x, &arch) )
   {
     case id_PRINCIPAL:
-      if (gequal0(x)) pari_err(e_MISC,"zero ideal in isprincipal");
+      if (gequal0(x)) pari_err_DOMAIN("bnfisprincipal","ideal","=",gen_0,x);
       return triv_gen(bnf, x, flag);
     case id_PRIME:
       if (pr_is_inert(x))
@@ -1795,7 +1743,7 @@ bnfisprincipal0(GEN bnf,GEN x,long flag)
       x = idealhnf_two(bnf_get_nf(bnf), x);
       break;
     case id_MAT:
-      if (lg(x)==1) pari_err(e_MISC,"zero ideal in isprincipal");
+      if (lg(x)==1) pari_err_DOMAIN("bnfisprincipal","ideal","=",gen_0,x);
   }
   pr = prec_arch(bnf); /* precision of unit matrix */
   c = getrand();
@@ -2756,7 +2704,8 @@ be_honest(FB_t *F, GEN nf, GEN auts, FACT *fact)
         avma = av2;
         if (++nbtest > maxtry_HONEST)
         {
-          pari_warn(warner,"be_honest() failure on prime %Ps\n", P[j]);
+          if (DEBUGLEVEL)
+            pari_warn(warner,"be_honest() failure on prime %Ps\n", P[j]);
           return 0;
         }
         ideal = ideal0;
@@ -3199,11 +3148,11 @@ makematal(GEN bnf)
 #define CYCGEN 2
 GEN
 check_and_build_cycgen(GEN bnf) {
-  return check_and_build_obj(bnf, CYCGEN, &makecycgen);
+  return obj_checkbuild(bnf, CYCGEN, &makecycgen);
 }
 GEN
 check_and_build_matal(GEN bnf) {
-  return check_and_build_obj(bnf, MATAL, &makematal);
+  return obj_checkbuild(bnf, MATAL, &makematal);
 }
 
 static GEN
@@ -3345,7 +3294,7 @@ buchall_end(GEN nf,GEN res, GEN clg2, GEN W, GEN B, GEN A, GEN C,GEN Vbase)
   gel(z,7) = nf;
   gel(z,8) = res;
   gel(z,9) = clg2;
-  gel(z,10) = gen_0; /* dummy: we MUST have lg(bnf) != lg(nf) */
+  gel(z,10) = zerovec(2);
   return z;
 }
 
@@ -3806,15 +3755,16 @@ Buchall_param(GEN P, double cbach, double cbach2, long nbrelpid, long flun, long
     if (cbach2 < cbach) cbach2 = cbach;
     cbach = 12.;
   }
-  if (cbach < 0.) pari_err(e_MISC,"Bach constant < 0 in buch");
+  if (cbach < 0.)
+    pari_err_DOMAIN("Buchall","Bach constant","<",gen_0,dbltor(cbach));
 
   cache.base = NULL; F.subFB = NULL; F.LP = NULL;
   init_GRHcheck(&GRHcheck, N, R1, LOGD);
   high = low = LIMC0 = maxss((long)(cbach2*LOGD2), 1);
   LIMCMAX = (long)(12.*LOGD2);
-  /* XXX 25 and 200 below to ensure a good enough approximation of residue */
-  check_prime_dec(&GRHcheck, expi(D) < 16 ? 25 : 200, nf, P);
-  while (!GRHchk(nf, P, &GRHcheck, high))
+  /* 97/1223 below to ensure a good enough approximation of residue */
+  cache_prime_dec(&GRHcheck, expi(D) < 16 ? 97: 1223, nf);
+  while (!GRHchk(nf, &GRHcheck, high))
   {
     low = high;
     high *= 2;
@@ -3822,12 +3772,12 @@ Buchall_param(GEN P, double cbach, double cbach2, long nbrelpid, long flun, long
   while (high - low > 1)
   {
     long test = (low+high)/2;
-    if (GRHchk(nf, P, &GRHcheck, test))
+    if (GRHchk(nf, &GRHcheck, test))
       high = test;
     else
       low = test;
   }
-  if (high == LIMC0+1 && GRHchk(nf, P, &GRHcheck, LIMC0))
+  if (high == LIMC0+1 && GRHchk(nf, &GRHcheck, LIMC0))
     LIMC2 = LIMC0;
   else
     LIMC2 = high;
@@ -4104,7 +4054,7 @@ START:
         if (lg(W) > 2 && squash_index % (lg(W) - 1))
         {
           long j, l = lg(W) - 1;
-          F.L_jid = gcopy(F.perm);
+          F.L_jid = leafcopy(F.perm);
           for (j = 1; j <= l; j++)
             F.L_jid[j] = F.perm[1 + (j + squash_index - 1) % l];
         }

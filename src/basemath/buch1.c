@@ -175,25 +175,10 @@ qfi_random(struct buch_quad *B,GEN ex) { return random_form(B, ex, &QFI_comp); }
 /*                     Common subroutines                          */
 /*                                                                 */
 /*******************************************************************/
-double
-check_bach(double cbach, double B)
-{
-  if (cbach >= B)
-   pari_err(e_MISC,"sorry, couldn't deal with this field. PLEASE REPORT");
-  if (cbach <= 0.3)
-    cbach *= 2;
-  else
-    cbach += 0.2;
-  if (cbach > B) cbach = B;
-  if (DEBUGLEVEL) err_printf("\n*** Bach constant: %f\n", cbach);
-  return cbach;
-}
-
 long
 check_LIMC(long LIMC, long LIMCMAX)
 {
-  if (LIMC >= LIMCMAX)
-   pari_err(e_MISC,"sorry, couldn't deal with this field. PLEASE REPORT");
+  if (LIMC >= LIMCMAX) pari_err_BUG("Buchmann's algorithm");
   if (LIMC <= LIMCMAX/40) /* cbach <= 0.3 */
     LIMC *= 2;
   else if (LIMCMAX < 60) /* \Delta_K <= 9 */
@@ -300,54 +285,57 @@ clearhash(long **hash)
   }
 }
 
-static void
-check_prime_quad(GRHcheck_t *S, long np, GEN D)
+/* last prime stored */
+ulong
+GRH_last_prime(GRHcheck_t *S) { return (S->primes + S->nprimes-1)->p; }
+/* ensure that S->primes can hold at least nb primes */
+void
+GRH_ensure(GRHcheck_t *S, long nb)
 {
-  long p, i;
-  byteptr delta;
-  pari_sp av = avma;
-
-  if (S->nprimes >= np) return;
-  if (S->nprimes)
-    p = uprime(S->nprimes);
-  else
-    p = 0;
-  if (S->maxprimes <= np)
+  if (S->maxprimes <= nb)
   {
-    do
-      S->maxprimes *= 2;
-    while (S->maxprimes <= np);
+    do S->maxprimes *= 2; while (S->maxprimes <= nb);
     S->primes = (GRHprime_t*)pari_realloc((void*)S->primes,
                                           S->maxprimes*sizeof(*S->primes));
   }
-  for (i = S->nprimes, delta = diffptr + i; i <= np; i++)
+}
+/* cache data for all primes up to the LIM */
+static void
+cache_prime_quad(GRHcheck_t *S, ulong LIM, GEN D)
+{
+  GRHprime_t *pr;
+  double nb;
+
+  if (S->limp >= LIM) return;
+  nb = primepi_upper_bound((double)LIM); /* #{p <= LIM} <= nb */
+  GRH_ensure(S, nb+1); /* room for one extra prime */
+  for (pr = S->primes + S->nprimes;;)
   {
-    long s;
-    GRHprime_t *pr = S->primes + i;
-    NEXT_PRIME_VIADIFF(p, delta);
-    pr->logp = log(p);
-    s = krois(D,p);
-    pr->dec = (GEN)s;
+    ulong p = u_forprime_next(&(S->P));
+    pr->p = p;
+    pr->logp = log((double)p);
+    pr->dec = (GEN)kroiu(D,p);
+    S->nprimes++;
+    pr++;
+    /* store up to nextprime(LIM) included */
+    if (p >= LIM) { S->limp = p; break; }
   }
-  S->nprimes = np;
-  avma = av;
 }
 
 static GEN
 compute_invresquad(GRHcheck_t *S)
 {
   pari_sp av = avma;
-  GEN invres = dbltor(1.);
+  GEN invres = real_1(DEFAULTPREC);
   GRHprime_t *pr = S->primes;
-  byteptr delta = diffptr;
-  long i = S->nprimes, p = 0, LIMC = uprime(i+1) - 1;
+  long i = S->nprimes, LIMC = GRH_last_prime(S)+diffptr[i]-1; /* nextprime(p+1)-1*/
   double limp = log(LIMC) / 2;
-  for (i = S->nprimes; i > 0; pr++, i--)
+  for (; i > 0; pr++, i--)
   {
     long s = (long)pr->dec;
-    NEXT_PRIME_VIADIFF(p, delta);
     if (s)
     {
+      ulong p = pr->p;
       if (s>0 || pr->logp <= limp)
         /* Both p and P contribute */
         invres = mulur(p - s, divru(invres, p));
@@ -375,34 +363,36 @@ is_bad(GEN D, ulong p)
   avma = av; return r;
 }
 
+/* returns the n-th suitable ideal for the factorbase */
 static long
 nthidealquad(GEN D, long n)
 {
-  byteptr delta = diffptr;
-  long p = 0;
+  pari_sp av = avma;
+  forprime_t S;
+  ulong p;
+  (void)u_forprime_init(&S, 2, ULONG_MAX);
   while (n > 0)
   {
-    NEXT_PRIME_VIADIFF(p, delta);
-    if (!is_bad(D, (ulong)p) && krois(D, p) >= 0) n--;
+    p = u_forprime_next(&S);
+    if (!is_bad(D, p) && kroiu(D, p) >= 0) n--;
   }
-  return p;
+  avma = av; return p;
 }
 
 static int
-quadGRHchk(GEN D, GRHcheck_t *S, long LIMC)
+quadGRHchk(GEN D, GRHcheck_t *S, ulong LIMC)
 {
-  long i, np = uprimepi(LIMC);
-  double logC = log(LIMC), SA = 0, SB = 0;
-  byteptr delta;
-  ulong p;
-  check_prime_quad(S, np, D);
-  p = 0; delta = diffptr;
-  for (i = 0; i <= np; i++)
+  double logC = log((double)LIMC), SA = 0, SB = 0;
+  long i;
+
+  cache_prime_quad(S, LIMC, D);
+  for (i = 0;; i++)
   {
     GRHprime_t *pr = S->primes+i;
+    ulong p = pr->p;
     long M;
     double logNP, q, A, B;
-    NEXT_PRIME_VIADIFF(p, delta);
+    if (p > LIMC) break;
     if ((long)pr->dec < 0)
     {
       logNP = 2 * pr->logp;
@@ -427,32 +417,30 @@ quadGRHchk(GEN D, GRHcheck_t *S, long LIMC)
 
 /* create B->FB, B->numFB; set B->badprim. Return L(kro_D, 1) */
 static void
-FBquad(struct buch_quad *B, long C2, long C1, GRHcheck_t *S)
+FBquad(struct buch_quad *B, ulong C2, ulong C1, GRHcheck_t *S)
 {
   GEN D = B->QFR->D;
-  long i, p;
+  long i;
   pari_sp av;
-  byteptr d = diffptr;
   GRHprime_t *pr;
 
-  check_prime_quad(S, uprimepi((ulong)C2), D);
+  cache_prime_quad(S, C2, D);
   pr = S->primes;
   B->numFB = cgetg(C2+1, t_VECSMALL);
   B->FB    = cgetg(C2+1, t_VECSMALL);
   av = avma;
   B->KC = 0; i = 0;
-  maxprime_check((ulong)C2);
   B->badprim = gen_1;
-  for (p = 0;; pr++) /* p <= C2 */
+  for (;; pr++) /* p <= C2 */
   {
-    NEXT_PRIME_VIADIFF(p, d);
+    ulong p = pr->p;
     if (!B->KC && p > C1) B->KC = i;
     if (p > C2) break;
     switch ((long)pr->dec)
     {
       case -1: break; /* inert */
       case  0: /* ramified */
-        if (is_bad(D, (ulong)p)) { B->badprim = muliu(B->badprim, p); break; }
+        if (is_bad(D, p)) { B->badprim = muliu(B->badprim, p); break; }
         /* fall through */
       default:  /* split */
         i++; B->numFB[p] = i; B->FB[i] = p; break;
@@ -1009,15 +997,16 @@ Buchquad(GEN D, double cbach, double cbach2, long prec)
     if (cbach2 < cbach) cbach2 = cbach;
     cbach = 6.;
   }
-  if (cbach < 0.) pari_err(e_MISC,"Bach constant < 0 in Buchquad");
+  if (cbach < 0.)
+    pari_err_DOMAIN("Buchquad","Bach constant","<",gen_0,dbltor(cbach));
   av = avma;
   BQ.powsubFB = BQ.subFB = NULL;
   minSFB = (expi(D) > 15)? 3: 2;
   init_GRHcheck(&GRHcheck, 2, BQ.PRECREG? 2: 0, LOGD);
   high = low = LIMC0 = maxss((long)(cbach2*LOGD2), 1);
   LIMCMAX = (long)(6.*LOGD2);
-  /* XXX 25 and 200 below to ensure a good enough approximation of residue */
-  check_prime_quad(&GRHcheck, expi(D) < 16 ? 25 : 200, D);
+  /* 97/1223 below to ensure a good enough approximation of residue */
+  cache_prime_quad(&GRHcheck, expi(D) < 16 ? 97: 1223, D);
   while (!quadGRHchk(D, &GRHcheck, high))
   {
     low = high;
@@ -1179,8 +1168,8 @@ quadclassunit0(GEN x, long flag, GEN data, long prec)
   else
   {
     lx = lg(data);
-    if (typ(data)!=t_VEC || lx > 7)
-      pari_err(e_MISC,"incorrect parameters in quadclassunit");
+    if (typ(data)!=t_VEC) pari_err_TYPE("quadclassunit", data);
+    if (lx > 7) pari_err_DIM("quadclassunit [tech vector]");
     if (lx > 3) lx = 3;
   }
   switch(lx)

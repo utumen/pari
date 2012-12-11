@@ -471,7 +471,239 @@ Flxq_ellgens(GEN a4, GEN a6, GEN ch, GEN D, GEN m, GEN T, ulong p)
   }
   return gerepilecopy(av, P);
 }
+/***********************************************************************/
+/**                                                                   **/
+/**                          Point counting                           **/
+/**                                                                   **/
+/***********************************************************************/
 
+static GEN _can_invl(void *E, GEN V) {(void) E; return V; }
+
+static GEN _can_lin(void *E, GEN F, GEN V, GEN q)
+{
+  GEN v = RgX_splitting(V, 3);
+  (void) E;
+  return FpX_sub(V,ZXV_dotproduct(v, F), q);
+}
+
+static GEN
+_can_iter(void *E, GEN f, GEN q)
+{
+  GEN h = RgX_splitting(f,3);
+  GEN h1s = ZX_sqr(gel(h,1)), h2s = ZX_sqr(gel(h,2)), h3s = ZX_sqr(gel(h,3));
+  GEN h12 = ZX_mul(gel(h,1), gel(h,2));
+  GEN h13 = ZX_mul(gel(h,1), gel(h,3));
+  GEN h23 = ZX_mul(gel(h,2), gel(h,3));
+  GEN h1c = ZX_mul(gel(h,1), h1s);
+  GEN h3c = ZX_mul(gel(h,3), h3s);
+  GEN th = ZX_mul(ZX_sub(h2s,ZX_mulu(h13,3)),gel(h,2));
+  GEN y = FpX_sub(f,ZX_add(RgX_shift(h3c,2),ZX_add(RgX_shift(th,1),h1c)),q);
+  (void) E;
+  return mkvecn(7,y,h1s,h2s,h3s,h12,h13,h23);
+}
+
+static GEN
+_can_invd(void *E, GEN V, GEN v, GEN qM, long M)
+{
+  GEN h1s=gel(v,2), h2s=gel(v,3), h3s=gel(v,4);
+  GEN h12=gel(v,5), h13=gel(v,6), h23=gel(v,7);
+  GEN F = mkvec3(ZX_sub(h1s,RgX_shift(h23,1)),RgX_shift(ZX_sub(h2s,h13),1),
+                 ZX_sub(RgX_shift(h3s,2),RgX_shift(h12,1)));
+  (void)E;
+  return gen_ZpX_Dixon(ZXV_Z_mul(F, utoi(3)), V, qM, utoi(3), M, NULL,
+                                                 _can_lin, _can_invl);
+}
+
+static GEN
+F3x_canonlift(GEN P, long n)
+{ return gen_ZpX_Newton(Flx_to_ZX(P),utoi(3), n, NULL, _can_iter, _can_invd); }
+
+static GEN
+ZpXQ_frob(GEN x, GEN Xm, GEN B, GEN T, GEN q, ulong p)
+{
+  long n = degpol(T);
+  GEN V = RgX_blocks(RgX_inflate(x, p), n, p);
+  GEN W = ZXV_dotproduct(V, Xm);
+  return FpX_rem_Barrett(W, B, T, q);
+}
+
+struct _lift_lin
+{
+  ulong p;
+  GEN sqx, Tp;
+  GEN ai, Xm;
+};
+
+static GEN _lift_invl(void *E, GEN x)
+{
+  struct _lift_lin *d = (struct _lift_lin *) E;
+  GEN T = d->Tp;
+  ulong p = d->p;
+  GEN xai = Flxq_mul(ZX_to_Flx(x, p), d->ai, T, p);
+  return Flx_to_ZX(Flxq_lroot_fast(xai, d->sqx, T, p));
+}
+
+static GEN _lift_lin(void *E, GEN F, GEN x2, GEN q)
+{
+  struct _lift_lin *d = (struct _lift_lin *) E;
+  pari_sp av = avma;
+  GEN B = gel(F,3), T = gel(F,4), Xm = gel(F,5);
+  GEN y2  = ZpXQ_frob(x2, Xm, B, T, q, d->p);
+  GEN lin = FpX_add(ZX_mul(gel(F,1), y2), ZX_mul(gel(F,2), x2), q);
+  return gerepileupto(av, FpX_rem_Barrett(lin, B, T, q));
+}
+
+static GEN
+FpM_FpXV_bilinear(GEN P, GEN Y, GEN X, GEN p)
+{
+   pari_sp av = avma;
+   GEN s =  ZX_mul(FpXV_FpC_mul(X,gel(P,1),p),gel(Y,1));
+   long i, l = lg(P);
+   for(i=2; i<l; i++)
+     s = ZX_add(s, ZX_mul(FpXV_FpC_mul(X,gel(P,i),p),gel(Y,i)));
+   return gerepileupto(av, FpX_red(s, p));
+}
+
+static GEN
+FpM_FpXQV_bilinear(GEN P, GEN X, GEN Y, GEN B,GEN T, GEN p)
+{
+  return FpX_rem_Barrett(FpM_FpXV_bilinear(P,X,Y,p),B,T,p);
+}
+
+struct _lift_iso
+{
+  GEN phi,phix;
+  GEN Xm,B,T;
+  GEN sqx, Tp;
+  ulong p;
+};
+
+static GEN
+_lift_iter(void *E, GEN x2, GEN q)
+{
+  struct _lift_iso *d = (struct _lift_iso *) E;
+  ulong p = d->p, p1 = (p>>1)+2;
+  GEN BN = FpX_red(d->B, q), TN = FpX_red(d->T, q), XN = FpXV_red(d->Xm, q);
+  GEN y2 = ZpXQ_frob(x2, XN, BN, TN, q, p);
+  GEN xp = FpXQ_powers(x2, p, TN, q);
+  GEN yp = FpXQ_powers(y2, p, TN, q);
+  GEN V  = FpM_FpXV_bilinear(d->phi,xp,yp,q);
+  V = ZX_add(V,ZX_add(ZX_sqr(gel(xp,p1)),ZX_sqr(gel(yp,p1))));
+  V = FpX_rem_Barrett(V,BN,TN,q);
+  return mkvec3(V,xp,yp);
+}
+
+static GEN
+_lift_invd(void *E, GEN V, GEN v, GEN qM, long M)
+{
+  struct _lift_iso *d = (struct _lift_iso *) E;
+  struct _lift_lin e;
+  ulong p = d->p;
+  GEN BM = FpX_red(d->B, qM), TM = FpX_red(d->T, qM), XM = FpXV_red(d->Xm, qM);
+  GEN xp = FpXV_red(gel(v,2), qM);
+  GEN yp = FpXV_red(gel(v,3), qM);
+  GEN Dx = FpM_FpXQV_bilinear(d->phix, xp, yp, BM, TM, qM);
+  GEN Dy = FpM_FpXQV_bilinear(d->phix, yp, xp, BM, TM, qM);
+  GEN F = mkvec5(Dy, Dx, BM, TM, XM);
+  e.ai = Flxq_inv(ZX_to_Flx(Dy,p),d->Tp,p);
+  e.sqx = d->sqx; e.Tp = d->Tp; e.p=p; e.Xm = XM;
+  return gen_ZpX_Dixon(F,V,qM,utoi(p),M,(void*) &e, _lift_lin, _lift_invl);
+}
+
+static GEN
+lift_isogeny(GEN phi, GEN phix, GEN x0, long n, GEN Xm,
+                      GEN B, GEN T, GEN sqx, GEN Tp, ulong p)
+{
+  struct _lift_iso d;
+  d.phi=phi, d.phix=phix; d.Xm=Xm; d.B=B; d.T=T;
+  d.sqx=sqx; d.Tp=Tp; d.p=p;
+  return gen_ZpX_Newton(x0,utoi(p), n,(void*)&d, _lift_iter, _lift_invd);
+}
+
+static GEN
+getc2(GEN X, GEN A60, GEN A61, GEN T, GEN q, long N)
+{
+  GEN p = utoi(3);
+  GEN X2 = FpXQ_sqr(X,T,q), X3 = FpXQ_mul(X,X2,T,q);
+  GEN P = Z_ZX_sub(gen_2,ZX_add(ZX_add(ZX_mulu(ZX_add(X3,X2),1890),
+                                ZX_mulu(X,252)), ZX_mulu(A60,729)));
+  GEN Q1 = ZX_Z_add(ZX_mulu(A61,27),gen_2);
+  GEN Q2 = ZX_Z_add(ZX_add(ZX_mulu(X2,90),ZX_mulu(X,60)),gen_1);
+  GEN Q = FpXQ_mul(Q1,Q2,T,q);
+  return FpXQ_mul(P,ZpXQ_inv(Q,T,p,N),T,q);
+}
+
+static GEN
+liftcurve(GEN J, GEN T, GEN p, long N)
+{
+  pari_sp av = avma;
+  GEN P = mkpoln(3,ZX_mulu(J,27),ZX_shifti(J,2),utoi(256));
+  GEN r = ZpXQX_liftroot(P,FpX_neg(FpXQ_inv(J,T,p),p),T,p,N);
+  return gerepileupto(av, r);
+}
+
+static GEN
+liftX(GEN a6, GEN A6, GEN T, GEN p, long N)
+{
+  pari_sp av = avma;
+  GEN P = mkpoln(5,p,utoi(4),gen_0,ZX_mulu(A6,12),ZX_shifti(A6,2));
+  GEN a = Flx_to_ZX(Flx_neg(a6,3));
+  return gerepileupto(av, ZpXQX_liftroot_vald(P,a,1,T,p,N));
+}
+
+/* Assume a = 1 [p], return the square root of the norm */
+static GEN
+ZpXQ_sqrtnorm(GEN a, GEN T, GEN p, long e)
+{
+  GEN pe = powiu(p,e);
+  GEN s = Fp_div(FpXQ_trace(ZpXQ_log(a, T, p, e), T, pe), gen_2, pe);
+  return modii(gel(Qp_exp(cvtop(s, p, e-1)),4),pe);
+}
+
+#define ss(a,b) shifti(stoi(a),b)
+
+static GEN
+F3xq_elltrace_Harley(GEN a6, GEN T)
+{
+  pari_sp av = avma, av2;
+  pari_timer ti;
+  long n = degpol(T), N = (n+4)/2;
+  GEN a12 = ss(52734375,45), a13 = ss(421875,30), a14 = stoi(36864000);
+  GEN a23 = ss(135806625,16), a24 = stoi(-1069956), a34 = stoi(2232);
+  GEN phi = mkmat4( mkcol4(gen_0,a12,a13,a14),
+                    mkcol4(a12,ss(-358953125,31),a23,a24),
+                    mkcol4(a13,a23,ss(1293959043,1),a34),
+                    mkcol4(a14,a24,a34,gen_m1));
+  GEN phix = mkmat4(gel(phi,2),ZC_z_mul(gel(phi,3),2),
+                    ZC_z_mul(gel(phi,4),3),mkcol4s(4,0,0,0));
+  GEN q = powuu(3, N), p =utoi(3);
+  GEN T2, B, Xm, j, c2, t;
+  GEN J1,A60,A61,X, sqx;
+  timer_start(&ti);
+  T2 = F3x_canonlift(T,N);
+  av2 = avma;
+  if (DEBUGLEVEL) timer_printf(&ti,"Teich");
+  B = FpX_invBarrett(T2, q);
+  if (DEBUGLEVEL) timer_printf(&ti,"Barrett");
+  Xm = FpXQ_powers(monomial(gen_1,n,varn(T)),2,T2,q);
+  if (DEBUGLEVEL) timer_printf(&ti,"Xm");
+  j = Flx_neg(Flxq_inv(a6,T,3),3);
+  sqx = Flxq_powers(Flxq_lroot(polx_Flx(T[1]), T, 3), 2, T, 3);
+  J1 = lift_isogeny(phi, phix, Flx_to_ZX(j), N, Xm, B,T2,sqx,T,3);
+  if (DEBUGLEVEL) timer_printf(&ti,"Lift isogeny");
+  A61 = liftcurve(J1,T2,p,N);
+  A60 = ZpXQ_frob(A61,Xm,B,T2,q,3);
+  if (DEBUGLEVEL) timer_printf(&ti,"liftcurve");
+  X = liftX(a6,A60,T2,p,N);
+  if (DEBUGLEVEL) timer_printf(&ti,"X");
+  c2 = gerepileupto(av2, getc2(X,A60,A61,T2,q,N));
+  if (DEBUGLEVEL) timer_printf(&ti,"c2");
+  t = Fp_center(ZpXQ_sqrtnorm(c2,T2,p,N),q,shifti(q,-1));
+  if (DEBUGLEVEL) timer_printf(&ti,"Norm");
+  return gerepileupto(av, umodiu(t,3)==1 ? t: negi(t));
+}
+
+#undef ss
 
 /***************************************************************************/
 /*                                                                         */
@@ -584,19 +816,19 @@ Flx_renormalize_ip(GEN x, long lx)
 }
 
 static ulong
-F3xq_ellcard_naive(GEN a2, GEN a6, GEN T, ulong p)
+F3xq_ellcard_naive(GEN a2, GEN a6, GEN T)
 {
   pari_sp av = avma;
   long i, d = degpol(T), lx = d+2;
-  long q = upowuu(p, d), a;
+  long q = upowuu(3, d), a;
   GEN x = const_vecsmall(lx,0); x[1] = T[1];
   for(a=1, i=0; i<q; i++)
   {
     GEN rhs;
     Flx_renormalize_ip(x, lx);
-    rhs = Flx_add(Flxq_mul(Flxq_sqr(x, T, p), Flx_add(x, a2, p), T, p), a6, p);
-    if (!lgpol(rhs)) a++; else if (Flxq_issquare(rhs,T,p)) a+=2;
-    Flx_next(x,p);
+    rhs = Flx_add(Flxq_mul(Flxq_sqr(x, T, 3), Flx_add(x, a2, 3), T, 3), a6, 3);
+    if (!lgpol(rhs)) a++; else if (Flxq_issquare(rhs, T, 3)) a+=2;
+    Flx_next(x, 3);
   }
   avma = av;
   return a;
@@ -678,16 +910,132 @@ Flxq_ellcard_Shanks(GEN a4, GEN a6, GEN q, GEN T, ulong p)
   return gerepileuptoint(av, twistp? h: subii(shifti(q1p,1),h));
 }
 
+static GEN
+F3xq_ellcard(GEN a2, GEN a6, GEN T)
+{
+  long n = degpol(T);
+  if (n <= 2)
+    return utoi(F3xq_ellcard_naive(a2, a6, T));
+  else
+  {
+    GEN q1 = addis(powuu(3, degpol(T)), 1), t;
+    GEN a = Flxq_div(a6,Flxq_powu(a2,3,T,3),T,3);
+    if (Flx_equal1(Flxq_powu(a, 8, T, 3)))
+    {
+      GEN P = Flxq_minpoly(a,T,3);
+      long dP = degpol(P); /* dP <= 2 */
+      ulong q = upowuu(3,dP);
+      GEN A2 = pol1_Flx(P[1]), A6 = Flx_rem(polx_Flx(P[1]), P, 3);
+      long tP = q + 1 - F3xq_ellcard_naive(A2, A6, P);
+      t = elltrace_extension(stoi(tP), n/dP, utoi(q));
+      if (umodiu(t, 3)!=1) t = negi(t);
+    }
+    else t = F3xq_elltrace_Harley(a, T);
+    return Flx_equal1(a2) || Flxq_issquare(a2,T,3) ? subii(q1,t): addii(q1,t);
+  }
+}
+
+GEN
+Flxq_ellj(GEN a4, GEN a6, GEN T, ulong p)
+{
+  pari_sp av=avma;
+  if (p==3)
+  {
+    GEN J;
+    if (typ(a4)!=t_VEC) return pol0_Flx(T[1]);
+    J = Flxq_div(Flxq_powu(gel(a4,1),3, T, p),Flx_neg(a6,p), T, p);
+    return gerepileuptoleaf(av, J);
+  }
+  else
+  {
+    pari_sp av=avma;
+    GEN a43 = Flxq_mul(a4,Flxq_sqr(a4,T,p),T,p);
+    GEN a62 = Flxq_sqr(a6,T,p);
+    GEN num = Flx_mulu(a43,6912,p);
+    GEN den = Flx_add(Flx_mulu(a43,4,p),Flx_mulu(a62,27,p),p);
+    return gerepileuptoleaf(av, Flxq_div(num, den, T, p));
+  }
+}
+
+static GEN
+Flxq_ellcardj(GEN a4, GEN a6, ulong j, GEN T, GEN q, ulong p, long n)
+{
+  GEN q1 = addis(q,1);
+  if (j==0 && p!=3)
+  {
+    ulong w;
+    GEN W, t, N;
+    if (umodiu(q,6)!=1) return q1;
+    N = Fp_ffellcard(gen_0,gen_1,q,n,utoi(p));
+    t = subii(q1, N);
+    W = Flxq_pow(a6,diviuexact(shifti(q,-1), 3),T,p);
+    if (degpol(W)>0) /*p=5 mod 6*/
+      return Flx_equal1(Flxq_powu(W,3,T,p)) ? addii(q1,shifti(t,-1)):
+                                              subii(q1,shifti(t,-1));
+    w = W[2];
+    if (w==1)   return N;
+    if (w==p-1) return addii(q1,t);
+    else /*p=1 mod 6*/
+    {
+      GEN u = shifti(t,-1), v = sqrtint(diviuexact(subii(q,sqri(u)),3));
+      GEN a = addii(u,v), b = shifti(v,1);
+      if (Fl_powu(w,3,p)==1)
+      {
+        if (Fl_add(umodiu(a,p),Fl_mul(w,umodiu(b,p),p),p)==0)
+          return subii(q1,subii(shifti(b,1),a));
+        else
+          return addii(q1,addii(a,b));
+      }
+      else
+      {
+        if (Fl_sub(umodiu(a,p),Fl_mul(w,umodiu(b,p),p),p)==0)
+          return subii(q1,subii(a,shifti(b,1)));
+        else
+          return subii(q1,addii(a,b));
+      }
+    }
+  } else if (j==1728%p)
+  {
+    ulong w;
+    GEN W, N, t;
+    if (mod4(q)==3) return q1;
+    W = Flxq_pow(a4,shifti(q,-2),T,p);
+    if (degpol(W)>0) return q1; /*p=3 mod 4*/
+    w = W[2];
+    N = Fp_ffellcard(gen_1,gen_0,q,n,utoi(p));
+    if(w==1) return N;
+    t = subii(q1, N);
+    if(w==p-1) return addii(q1, t);
+    else /*p=1 mod 4*/
+    {
+      GEN u = shifti(t,-1), v = sqrtint(subii(q,sqri(u)));
+      if (Fl_add(umodiu(u,p),Fl_mul(w,umodiu(v,p),p),p)==0)
+        return subii(q1,shifti(v,1));
+      else
+        return addii(q1,shifti(v,1));
+    }
+  } else
+  {
+    ulong g = Fl_div(j, Fl_sub(1728%p, j, p), p);
+    GEN l = Flxq_div(Flx_Fl_mul(a6,3,p),Flx_Fl_mul(a4,2,p),T,p);
+    GEN N = Fp_ffellcard(utoi(Fl_mul(g,3,p)),utoi(Fl_mul(g,2,p)),q,n,utoi(p));
+    if (Flxq_issquare(l,T,p)) return N;
+    return subii(shifti(q1,1),N);
+  }
+}
+
 GEN
 Flxq_ellcard(GEN a4, GEN a6, GEN T, ulong p)
 {
   pari_sp av = avma;
   long n = degpol(T);
-  GEN r, q = powuu(p,  n);
+  GEN J, r, q = powuu(p,  n);
   if (typ(a4)==t_VEC)
-    r = utoi(F3xq_ellcard_naive(gel(a4,1), a6, T, p));
+    r = F3xq_ellcard(gel(a4,1), a6, T);
   else if (degpol(a4)<=0 && degpol(a6)<=0)
     r = Fp_ffellcard(utoi(Flx_eval(a4,0,p)),utoi(Flx_eval(a6,0,p)),q,n,utoi(p));
+  else if (degpol(J=Flxq_ellj(a4,a6,T,p))<=0)
+    r = Flxq_ellcardj(a4,a6,lgpol(J)?J[2]:0,T,q,p,n);
   else if (cmpis(q,100)<0)
     r = utoi(Flxq_ellcard_naive(a4, a6, T, p));
   else if (expi(q)<=62)

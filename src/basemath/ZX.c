@@ -21,50 +21,29 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /*                                ZX                               */
 /*                                                                 */
 /*******************************************************************/
-static int
-_check_QX(GEN x)
-{
-  long k = lg(x)-1;
-  for ( ; k>1; k--)
-    if (!is_rational_t(typ(gel(x,k)))) return 0;
-  return 1;
-}
-static int
-_check_ZX(GEN x)
-{
-  long k = lg(x)-1;
-  for ( ; k>1; k--)
-    if (typ(gel(x,k))!=t_INT) return 0;
-  return 1;
-}
 void
 RgX_check_QX(GEN x, const char *s)
-{
-  if (! _check_QX(x)) pari_err(e_MISC,"polynomial not in Q[X] in %s",s);
-}
-
+{ if (!RgX_is_QX(x)) pari_err_TYPE(stack_strcat(s," [not in Q[X]]"), x); }
 void
 RgX_check_ZX(GEN x, const char *s)
-{
-  if (! _check_ZX(x)) pari_err(e_MISC,"polynomial not in Z[X] in %s",s);
-}
+{ if (!RgX_is_ZX(x)) pari_err_TYPE(stack_strcat(s," [not in Z[X]]"), x); }
 void
-RgX_check_ZXY(GEN x, const char *s)
+RgX_check_ZXX(GEN x, const char *s)
 {
   long k = lg(x)-1;
   for ( ; k>1; k--) {
     GEN t = gel(x,k);
     switch(typ(t)) {
       case t_INT: break;
-      case t_POL: if (_check_ZX(t)) break;
+      case t_POL: if (RgX_is_ZX(t)) break;
       /* fall through */
-      default: pari_err(e_MISC,"polynomial not in Z[X,Y] in %s",s);
+      default: pari_err_TYPE(stack_strcat(s, " not in Z[X,Y]"),x);
     }
   }
 }
 
 long
-ZXY_max_lg(GEN x)
+ZXX_max_lg(GEN x)
 {
   long i, prec = 0, lx = lg(x);
   for (i=2; i<lx; i++)
@@ -257,6 +236,17 @@ ZX_Z_mul(GEN y,GEN x)
 }
 
 GEN
+ZX_mulu(GEN y, ulong x)
+{
+  GEN z;
+  long i, l;
+  if (!x) return pol_0(varn(y));
+  l = lg(y); z = cgetg(l,t_POL); z[1] = y[1];
+  for(i=2; i<l; i++) gel(z,i) = mului(x,gel(y,i));
+  return z;
+}
+
+GEN
 ZX_shifti(GEN y, long n)
 {
   GEN z;
@@ -274,15 +264,6 @@ ZX_remi2n(GEN y, long n)
   l = lg(y); z = cgetg(l,t_POL); z[1] = y[1];
   for(i=2; i<l; i++) gel(z,i) = remi2n(gel(y,i),n);
   return ZX_renormalize(z,l);
-}
-
-GEN
-ZXV_Z_mul(GEN y, GEN x)
-{
-  long i, l;
-  GEN z = cgetg_copy(y, &l);
-  for(i=1; i<l; i++) gel(z,i) = ZX_Z_mul(gel(y,i), x);
-  return z;
 }
 
 GEN
@@ -313,16 +294,6 @@ ZX_equal(GEN V, GEN W)
   if (lg(W) != l || V[1] != W[1]) return 0;
   for (i = 2; i < l; i++)
     if (!equalii(gel(V,i), gel(W,i))) return 0;
-  return 1;
-}
-
-int
-ZXV_equal(GEN V, GEN W)
-{
-  long l = lg(V);
-  if (l!=lg(W)) return 0;
-  while (--l > 0)
-    if (!ZX_equal(gel(V,l), gel(W,l))) return 0;
   return 1;
 }
 
@@ -660,4 +631,66 @@ ZX_mod_Xn_1(GEN T, ulong n)
     if (++j == l) j = 2;
   }
   return normalizepol_lg(S, l);
+}
+
+GEN
+ZXX_Z_divexact(GEN y, GEN x)
+{
+  long i, l = lg(y);
+  GEN z = cgetg(l,t_POL); z[1] = y[1];
+  for(i=2; i<l; i++)
+    if(typ(gel(y,i))==t_INT)
+      gel(z,i) = diviiexact(gel(y,i),x);
+    else
+      gel(z,i) = ZX_Z_divexact(gel(y,i),x);
+  return z;
+}
+
+/*******************************************************************/
+/*                                                                 */
+/*                                ZXV                              */
+/*                                                                 */
+/*******************************************************************/
+
+int
+ZXV_equal(GEN V, GEN W)
+{
+  long l = lg(V);
+  if (l!=lg(W)) return 0;
+  while (--l > 0)
+    if (!ZX_equal(gel(V,l), gel(W,l))) return 0;
+  return 1;
+}
+
+GEN
+ZXV_Z_mul(GEN y, GEN x)
+{
+  long i, l;
+  GEN z = cgetg_copy(y, &l);
+  for(i=1; i<l; i++) gel(z,i) = ZX_Z_mul(gel(y,i), x);
+  return z;
+}
+
+GEN
+ZXV_remi2n(GEN y, long N)
+{
+  long i, l;
+  GEN z = cgetg_copy(y, &l);
+  for(i=1; i<l; i++) gel(z,i) = ZX_remi2n(gel(y,i), N);
+  return z;
+}
+GEN
+ZXV_dotproduct(GEN x, GEN y)
+{
+  pari_sp av = avma;
+  long i, lx = lg(x);
+  GEN c;
+  if (lx == 1) return pol_0(varn(x));
+  c = ZX_mul(gel(x,1), gel(y,1));
+  for (i = 2; i < lx; i++)
+  {
+    GEN t = ZX_mul(gel(x,i), gel(y,i));
+    if (signe(t)) c = ZX_add(c, t);
+  }
+  return gerepileupto(av, c);
 }

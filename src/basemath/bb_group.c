@@ -46,7 +46,7 @@ static GEN
 sliding_window_powu(GEN x, ulong n, long e, void *E, GEN (*sqr)(void*,GEN),
                                                      GEN (*mul)(void*,GEN,GEN))
 {
-  pari_sp ltop = avma, av, lim;
+  pari_sp av, lim;
   long i, l = expu(n), u = (1UL<<(e-1));
   long w, v;
   GEN tab = cgetg(1+u, t_VEC);
@@ -69,14 +69,14 @@ sliding_window_powu(GEN x, ulong n, long e, void *E, GEN (*sqr)(void*,GEN),
     {
       if (low_stack(lim, stack_lim(av,1)))
       {
-        if (DEBUGMEM>1) pari_warn(warnmem,"sliding_window_powu");
+        if (DEBUGMEM>1) pari_warn(warnmem,"sliding_window_powu (%ld)", l);
         z = gerepilecopy(av, z);
       }
       if (n&(1UL<<l)) break;
       z = sqr(E, z); l--;
     }
   }
-  return gerepilecopy(ltop, z);
+  return z;
 }
 
 
@@ -85,7 +85,7 @@ static GEN
 sliding_window_pow(GEN x, GEN n, long e, void *E, GEN (*sqr)(void*,GEN),
                                                   GEN (*mul)(void*,GEN,GEN))
 {
-  pari_sp ltop = avma, av, lim;
+  pari_sp av, lim;
   long i, l = expi(n), u = (1UL<<(e-1));
   long w, v;
   GEN tab = cgetg(1+u, t_VEC);
@@ -108,14 +108,14 @@ sliding_window_pow(GEN x, GEN n, long e, void *E, GEN (*sqr)(void*,GEN),
     {
       if (low_stack(lim, stack_lim(av,1)))
       {
-        if (DEBUGMEM>1) pari_warn(warnmem,"sliding_window_pow");
+        if (DEBUGMEM>1) pari_warn(warnmem,"sliding_window_pow (%ld)", l);
         z = gerepilecopy(av, z);
       }
       if (int_bit(n,l)) break;
       z = sqr(E, z); l--;
     }
   }
-  return gerepilecopy(ltop, z);
+  return z;
 }
 
 /* assume n != 0, t_INT. Compute x^|n| using leftright binary powering */
@@ -136,37 +136,135 @@ leftright_binary_powu(GEN x, long n, void *E, GEN (*sqr)(void*,GEN),
     if (m < 0) y = mul(E,y,x); /* first bit set: multiply by base */
     if (low_stack(lim, stack_lim(av,1)))
     {
-      if (DEBUGMEM>1) pari_warn(warnmem,"leftright_powu");
+      if (DEBUGMEM>1) pari_warn(warnmem,"leftright_powu (%ld)", j);
       y = gerepilecopy(av, y);
     }
   }
-  return gerepilecopy(av, y);
+  return y;
+}
+
+GEN
+gen_powu_i(GEN x, ulong n, void *E, GEN (*sqr)(void*,GEN),
+                                    GEN (*mul)(void*,GEN,GEN))
+{
+  long l;
+  if (n == 1) return gcopy(x);
+  l = expu(n);
+  if (l<=8)
+    return leftright_binary_powu(x, n, E, sqr, mul);
+  else
+    return sliding_window_powu(x, n, l<=24? 2: 3, E, sqr, mul);
 }
 
 GEN
 gen_powu(GEN x, ulong n, void *E, GEN (*sqr)(void*,GEN),
                                   GEN (*mul)(void*,GEN,GEN))
 {
-  long l;
+  pari_sp av = avma;
   if (n == 1) return gcopy(x);
-  l = expu(n);
-  if (l<=8) return leftright_binary_powu(x, n, E, sqr, mul);
-  if (l<=24)  return sliding_window_powu(x, n, 2, E, sqr, mul);
-  return sliding_window_powu(x, n, 3, E, sqr, mul);
+  return gerepilecopy(av, gen_powu_i(x,n,E,sqr,mul));
+}
+
+GEN
+gen_pow_i(GEN x, GEN n, void *E, GEN (*sqr)(void*,GEN),
+                                 GEN (*mul)(void*,GEN,GEN))
+{
+  long l, e;
+  if (lgefint(n)==3) return gen_powu_i(x,(ulong)n[2],E,sqr,mul);
+  l = expi(n);
+  if      (l<=64)  e = 3;
+  else if (l<=160) e = 4;
+  else if (l<=384) e = 5;
+  else if (l<=896) e = 6;
+  else             e = 7;
+  return sliding_window_pow(x, n, e, E, sqr, mul);
 }
 
 GEN
 gen_pow(GEN x, GEN n, void *E, GEN (*sqr)(void*,GEN),
                                GEN (*mul)(void*,GEN,GEN))
 {
-  long l;
-  if (lgefint(n)==3) return gen_powu(x,(ulong)n[2],E,sqr,mul);
-  l = expi(n);
-  if (l<=64)  return sliding_window_pow(x, n, 3, E, sqr, mul);
-  if (l<=160) return sliding_window_pow(x, n, 4, E, sqr, mul);
-  if (l<=384) return sliding_window_pow(x, n, 5, E, sqr, mul);
-  if (l<=896) return sliding_window_pow(x, n, 6, E, sqr, mul);
-  return sliding_window_pow(x, n, 7, E, sqr, mul);
+  pari_sp av = avma;
+  return gerepilecopy(av, gen_pow_i(x,n,E,sqr,mul));
+}
+
+/* assume n > 0. Compute x^n using left-right binary powering */
+GEN
+gen_powu_fold_i(GEN x, ulong n, void *E, GEN  (*sqr)(void*,GEN),
+                                         GEN (*msqr)(void*,GEN))
+{
+  GEN y;
+  long m, j;
+  pari_sp av = avma, lim = stack_lim(av, 1);
+
+  if (n == 1) return gcopy(x);
+  m = (long)n; j = 1+bfffo(m);
+  y = x;
+
+  /* normalize, i.e set highest bit to 1 (we know m != 0) */
+  m<<=j; j = BITS_IN_LONG-j;
+  /* first bit is now implicit */
+  for (; j; m<<=1,j--)
+  {
+    if (m < 0) y = msqr(E,y); /* first bit set: multiply by base */
+    else y = sqr(E,y);
+    if (low_stack(lim, stack_lim(av,1)))
+    {
+      if (DEBUGMEM>1) pari_warn(warnmem,"gen_powu_fold (%ld)", j);
+      y = gerepilecopy(av, y);
+    }
+  }
+  return y;
+}
+GEN
+gen_powu_fold(GEN x, ulong n, void *E, GEN (*sqr)(void*,GEN),
+                                       GEN (*msqr)(void*,GEN))
+{
+  pari_sp av = avma;
+  if (n == 1) return gcopy(x);
+  return gerepilecopy(av, gen_powu_fold_i(x,n,E,sqr,msqr));
+}
+
+/* assume n != 0, t_INT. Compute x^|n| using left-right binary powering */
+GEN
+gen_pow_fold_i(GEN x, GEN n, void *E, GEN (*sqr)(void*,GEN),
+                                      GEN (*msqr)(void*,GEN))
+{
+  long ln = lgefint(n);
+  if (ln == 3) return gen_powu_fold_i(x, n[2], E, sqr, msqr);
+  else
+  {
+    GEN nd = int_MSW(n), y = x;
+    long i, m = *nd, j = 1+bfffo((ulong)m);
+    pari_sp av = avma, lim = stack_lim(av, 1);
+
+    /* normalize, i.e set highest bit to 1 (we know m != 0) */
+    m<<=j; j = BITS_IN_LONG-j;
+    /* first bit is now implicit */
+    for (i=ln-2;;)
+    {
+      for (; j; m<<=1,j--)
+      {
+        if (m < 0) y = msqr(E,y); /* first bit set: multiply by base */
+        else y = sqr(E,y);
+        if (low_stack(lim, stack_lim(av,1)))
+        {
+          if (DEBUGMEM>1) pari_warn(warnmem,"gen_pow_fold (%ld)", j);
+          y = gerepilecopy(av, y);
+        }
+      }
+      if (--i == 0) return y;
+      nd=int_precW(nd);
+      m = *nd; j = BITS_IN_LONG;
+    }
+  }
+}
+GEN
+gen_pow_fold(GEN x, GEN n, void *E, GEN (*sqr)(void*,GEN),
+                                    GEN (*msqr)(void*,GEN))
+{
+  pari_sp av = avma;
+  return gerepilecopy(av, gen_pow_fold_i(x,n,E,sqr,msqr));
 }
 
 GEN
@@ -625,7 +723,8 @@ gen_Shanks_sqrtl(GEN a, GEN l, GEN q,long e, GEN r, GEN y, GEN m,void *E, const 
 
   (void)bezout(r,l,&u1,&u2);
   v = grp->pow(E,a,u2);
-  w = grp->pow(E,a,Fp_mul(negi(u1),r,q));
+  w = grp->pow(E,v,l);
+  w = grp->mul(E,w,grp->pow(E,a,gen_m1));
   lim = stack_lim(av,1);
   while (!grp->equal1(w))
   {

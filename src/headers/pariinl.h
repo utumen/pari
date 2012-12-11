@@ -58,6 +58,24 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
   do { GEN _v = cgetg(3, t_COL);\
        gel(_v,1) = (x);\
        gel(_v,2) = (y); return _v; } while(0)
+#define retmkcol3(x,y,z)\
+  do { GEN _v = cgetg(4, t_COL);\
+       gel(_v,1) = (x);\
+       gel(_v,2) = (y);\
+       gel(_v,3) = (z); return _v; } while(0)
+#define retmkcol4(x,y,z,t)\
+  do { GEN _v = cgetg(5, t_COL);\
+       gel(_v,1) = (x);\
+       gel(_v,2) = (y);\
+       gel(_v,3) = (z);\
+       gel(_v,4) = (t); return _v; } while(0)
+#define retmkcol5(x,y,z,t,u)\
+  do { GEN _v = cgetg(6, t_COL);\
+       gel(_v,1) = (x);\
+       gel(_v,2) = (y);\
+       gel(_v,3) = (z);\
+       gel(_v,4) = (t);\
+       gel(_v,5) = (u); return _v; } while(0)
 #define retmkmat(x)\
   do { GEN _v = cgetg(2, t_MAT);\
        gel(_v,1) = (x); return _v; } while(0)
@@ -65,6 +83,24 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
   do { GEN _v = cgetg(3, t_MAT);\
        gel(_v,1) = (x);\
        gel(_v,2) = (y); return _v; } while(0)
+#define retmkmat3(x,y,z)\
+  do { GEN _v = cgetg(4, t_MAT);\
+       gel(_v,1) = (x);\
+       gel(_v,2) = (y);\
+       gel(_v,3) = (z); return _v; } while(0)
+#define retmkmat4(x,y,z,t)\
+  do { GEN _v = cgetg(5, t_MAT);\
+       gel(_v,1) = (x);\
+       gel(_v,2) = (y);\
+       gel(_v,3) = (z);\
+       gel(_v,4) = (t); return _v; } while(0)
+#define retmkmat5(x,y,z,t,u)\
+  do { GEN _v = cgetg(6, t_MAT);\
+       gel(_v,1) = (x);\
+       gel(_v,2) = (y);\
+       gel(_v,3) = (z);\
+       gel(_v,4) = (t);\
+       gel(_v,5) = (u); return _v; } while(0)
 
 INLINE GEN
 mkintmod(GEN x, GEN y) { retmkintmod(x,y); }
@@ -148,12 +184,32 @@ mkcol(GEN x) { retmkcol(x); }
 INLINE GEN
 mkcol2(GEN x, GEN y) { retmkcol2(x,y); }
 INLINE GEN
+mkcol3(GEN x, GEN y, GEN z) { retmkcol3(x,y,z); }
+INLINE GEN
+mkcol4(GEN x, GEN y, GEN z, GEN t) { retmkcol4(x,y,z,t); }
+INLINE GEN
+mkcol5(GEN x, GEN y, GEN z, GEN t, GEN u) { retmkcol5(x,y,z,t,u); }
+INLINE GEN
+mkcols(long x) { retmkcol(stoi(x)); }
+INLINE GEN
+mkcol2s(long x, long y) { retmkcol2(stoi(x),stoi(y)); }
+INLINE GEN
+mkcol3s(long x, long y, long z) { retmkcol3(stoi(x),stoi(y),stoi(z)); }
+INLINE GEN
+mkcol4s(long x, long y, long z, long t) { retmkcol4(stoi(x),stoi(y),stoi(z),stoi(t)); }
+INLINE GEN
 mkcolcopy(GEN x) { GEN v = cgetg(2, t_COL); gel(v,1) = gcopy(x); return v; }
 /* mat */
 INLINE GEN
 mkmat(GEN x) { retmkmat(x); }
 INLINE GEN
 mkmat2(GEN x, GEN y) { retmkmat2(x,y); }
+INLINE GEN
+mkmat3(GEN x, GEN y, GEN z) { retmkmat3(x,y,z); }
+INLINE GEN
+mkmat4(GEN x, GEN y, GEN z, GEN t) { retmkmat4(x,y,z,t); }
+INLINE GEN
+mkmat5(GEN x, GEN y, GEN z, GEN t, GEN u) { retmkmat5(x,y,z,t,u); }
 INLINE GEN
 mkmatcopy(GEN x) { GEN v = cgetg(2, t_MAT); gel(v,1) = gcopy(x); return v; }
 INLINE GEN
@@ -600,6 +656,14 @@ RgX_is_ZX(GEN x)
   return 1;
 }
 INLINE int
+RgX_is_QX(GEN x)
+{
+  long k = lg(x)-1;
+  for ( ; k>1; k--)
+    if (!is_rational_t(typ(gel(x,k)))) return 0;
+  return 1;
+}
+INLINE int
 RgX_is_monomial(GEN x)
 {
   long i;
@@ -956,6 +1020,16 @@ icopy_avma(GEN x, pari_sp av)
   q[0] = evaltyp(t_INT)|evallg(lq);
   return q;
 }
+/* copy leaf x as if we had avma = av */
+INLINE GEN
+leafcopy_avma(GEN x, pari_sp av)
+{
+  long lx = lg(x);
+  GEN q = ((GEN)av) - lx;
+  while (--lx > 0) q[lx] = x[lx];
+  q[0] = x[0] & (~CLONEBIT);
+  return q;
+}
 INLINE GEN
 gerepileuptoleaf(pari_sp av, GEN x)
 {
@@ -996,8 +1070,22 @@ gerepileupto(pari_sp av, GEN x)
 INLINE GEN
 gerepilecopy(pari_sp av, GEN x)
 {
-  GENbin *p = copy_bin(x);
-  avma = av; return bin_copy(p);
+  if (is_recursive_t(typ(x)))
+  {
+    GENbin *p = copy_bin(x);
+    avma = av; return bin_copy(p);
+  }
+  else
+  {
+    avma = av;
+    if (x < (GEN)av) {
+      if (x < (GEN)bot) new_chunk(lg(x));
+      x = leafcopy_avma(x, av);
+      avma = (pari_sp)x;
+    } else
+      x = leafcopy(x);
+    return x;
+  }
 }
 
 /* Takes an array of pointers to GENs, of length n. Copies all
@@ -1140,7 +1228,13 @@ absfrac(GEN x)
   gel(y,2) = icopy(gel(x,2)); return y;
 }
 INLINE GEN
+absfrac_shallow(GEN x)
+{ return signe(gel(x,1))>0? x: mkfrac(negi(gel(x,1)), gel(x,2)); }
+INLINE GEN
 Q_abs(GEN x) { return (typ(x) == t_INT)? absi(x): absfrac(x); }
+INLINE GEN
+Q_abs_shallow(GEN x)
+{ return (typ(x) == t_INT)? absi_shallow(x): absfrac_shallow(x); }
 
 /* Force z to be of type real/complex with floating point components */
 INLINE GEN
@@ -1442,6 +1536,9 @@ Fp_div(GEN a, GEN b, GEN m)
   avma = av; return modii(p,m);
 }
 
+INLINE GEN
+Flx_mulu(GEN x, ulong a, ulong p) { return Flx_Fl_mul(x,a%p,p); }
+
 /*******************************************************************/
 /*                                                                 */
 /*                        ADDMULII / SUBMULII                      */
@@ -1674,6 +1771,14 @@ INLINE GEN
 ZXQ_sqr(GEN x, GEN T) { return ZX_rem(ZX_sqr(x), T); }
 
 INLINE GEN
+RgX_copy(GEN x)
+{
+  long lx, i;
+  GEN y = cgetg_copy(x, &lx); y[1] = x[1];
+  for (i = 2; i<lx; i++) gel(y,i) = gcopy(gel(x,i));
+  return y;
+}
+INLINE GEN
 RgX_div(GEN x, GEN y) { return RgX_divrem(x,y,NULL); }
 INLINE GEN
 RgX_rem(GEN x, GEN y) { return RgX_divrem(x,y,ONLY_REM); }
@@ -1844,8 +1949,6 @@ Fq_red(GEN x, GEN T, GEN p)
 { return typ(x)==t_INT? Fp_red(x,p): FpXQ_red(x,T,p); }
 
 /* FpXQX */
-INLINE GEN
-FpXQX_rem(GEN x, GEN y, GEN T, GEN p) { return FpXQX_divrem(x, y, T, p, ONLY_REM); }
 INLINE GEN
 FpXQX_div(GEN x, GEN y, GEN T, GEN p) { return FpXQX_divrem(x, y, T, p, NULL); }
 INLINE GEN

@@ -101,9 +101,10 @@ ell_rootsprec(GEN e, long prec)
   if (lg(e)>14 && gel(e,14) && precision(gmael(e,14,1))>=prec)
     return gprec_w(gel(e,14), prec);
   R = cleanroots(RHSpol(e), prec);
-  /* sort roots in decreasing order */
-  if (gsigne(ell_get_disc(e)) > 0) gen_sort_inplace(R, NULL, &invcmp, NULL);
-  else if (signe(gmael(R,2,2)) < 0) swap(gel(R,2), gel(R,3));
+  if (gsigne(ell_get_disc(e)) > 0) /* sort 3 real roots in decreasing order */
+    gen_sort_inplace(R, NULL, &invcmp, NULL);
+  else /* make sure e1 is real, imag(e2) > 0 and imag(e3) < 0 */
+    if (signe(gmael(R,2,2)) < 0) swap(gel(R,2), gel(R,3));
   return R;
 }
 
@@ -433,26 +434,14 @@ base_ring(GEN x, GEN *pp, long *prec)
 GEN
 ellinit_real(GEN x, long prec)
 {
-  GEN y, D, T, w;
-  long PREC, e;
-
-  y = cgetg(20,t_VEC);
+  GEN T, w, y = cgetg(20,t_VEC);
   if (!initsmall(x,y)) return cgetg(1,t_VEC);
   if (!prec) { set_dummy(y); return y; }
 
-  D = gel(y,12);
-  switch(typ(D))
-  {
-    case t_INT: e = expi(D); break;
-    case t_FRAC:e = maxss(expi(gel(D,1)), expi(gel(D,2))); break;
-    default: e = -1; break;
-  }
-  PREC = prec;
-  if (e > 0) PREC += nbits2extraprec(e >> 1);
   gel(y,14) = NULL;
-  gel(y,14) = ell_rootsprec(y, PREC);
+  gel(y,14) = ell_rootsprec(y, prec);
   gel(y,15) = NULL;
-  w = ellomega_real(y, PREC);
+  w = ellomega_real(y, prec);
   gel(y,15) = gel(w,1);
   gel(y,16) = gel(w,2);
   T = elleta(w, prec);
@@ -917,7 +906,7 @@ ellordinate_i(GEN e, GEN x, long prec)
       if (!Z_issquareall(D,&d)) { avma = av; return cgetg(1,t_VEC); }
       break;
     case t_FRAC:
-      if (gissquareall(D,&d) == gen_0) { avma = av; return cgetg(1,t_VEC); }
+      if (!issquareall(D,&d)) { avma = av; return cgetg(1,t_VEC); }
       break;
     case t_FFELT:
       if (!FF_issquareall(D,&d)) { avma = av; return cgetg(1,t_VEC); }
@@ -1201,8 +1190,9 @@ ellmul(GEN e, GEN z, GEN n)
 static GEN
 ellomega_agm(GEN a, GEN b, GEN c, long prec)
 {
-  retmkvec2(gdiv(mppi(prec),agm(a, c, prec)),
-            gdiv(gneg(PiI2n(0,prec)),agm(b, c, prec)));
+  GEN pi = mppi(prec), mIpi = mkcomplex(gen_0, negr(pi));
+  GEN Mac = agm(a,c,prec), Mbc = agm(b,c,prec);
+  retmkvec2(gdiv(pi, Mac), gdiv(mIpi, Mbc));
 }
 
 static GEN
@@ -1217,26 +1207,24 @@ ellomega_cx(GEN E, long prec)
   return gerepileupto(av, ellomega_agm(a,b,c,prec));
 }
 
+/* return [w1,w2] for E over the reals; w1 > 0 is real.
+ * If e.disc > 0, w2 = -I r; else w2 = w1/2 - I r, for some real r > 0.
+ * => tau = w1/w2 is in upper half plane */
 static GEN
 doellomega_real(GEN E, long prec)
 {
   pari_sp av = avma;
-  GEN roots = ell_rootsprec(E,prec), D = ell_get_disc(E);
-  GEN e1=gel(roots,1), e2=gel(roots,2), e3=gel(roots,3);
-  if (gsigne(D)>0)
-  {
-    GEN a = gsqrt(gsub(e1,e2),prec);
-    GEN b = gsqrt(gsub(e2,e3),prec);
-    GEN c = gsqrt(gsub(e1,e3),prec);
-    return gerepileupto(av, ellomega_agm(a,b,c,prec));
-  }
-  else
-  {
-    GEN z = gsqrt(gsub(e1,e3),prec); /* This assumes imag(e3)<0, so that b > 0*/
-    GEN a = gel(z,1), b = gel(z,2), c = gabs(z, prec);
-    z = ellomega_agm(a,b,c,prec);
-    return gerepilecopy(av, mkvec2(gel(z,1),gmul2n(gadd(gel(z,1),gel(z,2)),-1)));
-  }
+  GEN roots, e1, e3, z, a, b, c;
+  if (gsigne(ell_get_disc(E)) > 0) return ellomega_cx(E, prec);
+  roots = ell_rootsprec(E,prec);
+  e1 = gel(roots,1);
+  e3 = gel(roots,3);
+  z = gsqrt(gsub(e1,e3),prec); /* imag(e1-e3) > 0, so that b > 0*/
+  a = gel(z,1); /* >= 0 */
+  b = gel(z,2);
+  c = gabs(z, prec);
+  z = ellomega_agm(a,b,c,prec);
+  return gerepilecopy(av, mkvec2(gel(z,1),gmul2n(gadd(gel(z,1),gel(z,2)),-1)));
 }
 
 GEN
@@ -1373,15 +1361,26 @@ zell(GEN e, GEN z, long prec)
   return gerepileupto(av,t);
 }
 
+enum period_type { t_W, t_WETA, t_SMALLELL, t_ELL };
+/* normalization / argument reduction for ellptic functions */
 typedef struct {
+  enum period_type type;
+  GEN in; /* original input */
   GEN w1,w2,tau; /* original basis for L = <w1,w2> = w2 <1,tau> */
   GEN W1,W2,Tau; /* new basis for L = <W1,W2> = W2 <1,tau> */
-  GEN a,b,c,d; /* tau in F = h/Sl2, tau = g.t, g=[a,b;c,d] in SL(2,Z) */
-  GEN x,y; /* z/w2 defined mod <1,tau> --> z + x tau + y reduced mod <1,tau> */
+  GEN a,b,c,d; /* t_INT; tau in F = h/Sl2, tau = g.t, g=[a,b;c,d] in SL(2,Z) */
+  GEN z,Z; /* z/w2 defined mod <1,tau>, Z = z + x*tau + y reduced mod <1,tau> */
+  GEN x,y; /* t_INT */
   int swap; /* 1 if we swapped w1 and w2 */
-} SL2_red;
+  int some_q_is_real; /* exp(2iPi g.tau) for some g \in SL(2,Z) */
+  int some_z_is_real; /* z + xw1 + yw2 is real for some x,y \in Z */
+  int some_z_is_pure_imag; /* z + xw1 + yw2 = it, t \in R */
+  int q_is_real; /* exp(2iPi tau) \in R */
+  int abs_u_is_1; /* |exp(2iPi Z)| = 1 */
+  long prec; /* precision(Z) */
+} ellred_t;
 
-/* compute gamma in SL_2(Z) gamma(t) is in the usual
+/* compute g in SL_2(Z), g.t is in the usual
    fundamental domain. Internal function no check, no garbage. */
 static void
 set_gamma(GEN t, GEN *pa, GEN *pb, GEN *pc, GEN *pd)
@@ -1432,10 +1431,11 @@ redtausl2(GEN t, GEN *pU)
 /* swap w1, w2 so that Im(t := w1/w2) > 0. Set tau = representative of t in
  * the standard fundamental domain, and g in Sl_2, such that tau = g.t */
 static void
-red_modSL2(SL2_red *T)
+red_modSL2(ellred_t *T, long prec)
 {
-  long s;
+  long s, p;
   T->tau = gdiv(T->w1,T->w2);
+  if (isexactzero(real_i(T->tau))) T->some_q_is_real = 1;
   s = gsigne(imag_i(T->tau));
   if (!s) pari_err_DOMAIN("elliptic function", "det(w1,w2)", "=", gen_0,
                           mkvec2(T->w1,T->w2));
@@ -1446,49 +1446,134 @@ red_modSL2(SL2_red *T)
   T->W1 = gadd(gmul(T->a,T->w1), gmul(T->b,T->w2));
   T->W2 = gadd(gmul(T->c,T->w1), gmul(T->d,T->w2));
   T->Tau = gdiv(T->W1, T->W2);
-}
-static GEN
-reduce_z(GEN z, SL2_red *T)
-{
-  GEN Z = gdiv(z, T->W2);
-  long t = typ(z), pr;
-
-  if (!is_scalar_t(t) || t == t_INTMOD || t == t_PADIC || t == t_POLMOD)
-    pari_err_TYPE("reduction mod SL2 (reduce_z)", z);
-  T->x = ground(gdiv(imag_i(Z), imag_i(T->Tau)));
-  Z = gsub(Z, gmul(T->x,T->Tau));
-  T->y = ground(real_i(Z));
-  Z = gsub(Z, T->y);
-  pr = gprecision(Z);
-  if (gequal0(Z) || (pr && gexpo(Z) < 5 - prec2nbits(pr))) Z = NULL; /*z in L*/
-  return Z;
-}
-
-static int
-get_periods(GEN e, SL2_red *T)
-{
-  long tx = typ(e);
-  if (is_vec_t(tx))
-    switch(lg(e))
-    {
-      case  3: T->w1 = ell_get_a1(e);  T->w2 = ell_get_a2(e); red_modSL2(T); return 1;
-      case 20: T->w1 = gel(e,15); T->w2 = gel(e,16);red_modSL2(T); return 1;
-    }
-  return 0;
+  if (isexactzero(real_i(T->Tau))) T->some_q_is_real = T->q_is_real = 1;
+  p = precision(T->Tau); if (!p) p = prec;
+  T->prec = p;
 }
 static void
-check_periods(GEN w)
+reduce_z(GEN z, ellred_t *T)
 {
-  SL2_red T;
-  if (lg(w) > 3) checksmallell(w);
-  if (!get_periods(w, &T)) pari_err_TYPE("check_periods",w);
+  long p;
+  GEN Z;
+  T->abs_u_is_1 = 0;
+  T->some_z_is_real = 0;
+  T->some_z_is_pure_imag = 0;
+  switch(typ(z))
+  {
+    case t_INT: case t_REAL: case t_FRAC: case t_COMPLEX: break;
+    case t_QUAD:
+      z = isexactzero(gel(z,2))? gel(z,1): quadtofp(z, T->prec);
+      break;
+    default: pari_err_TYPE("reduction mod 2-dim lattice (reduce_z)", z);
+  }
+  T->z = z;
+  Z = gdiv(z, T->W2);
+  T->x = ground(gdiv(imag_i(Z), imag_i(T->Tau)));
+  if (signe(T->x)) Z = gsub(Z, gmul(T->x,T->Tau));
+  T->y = ground(real_i(Z));
+  if (signe(T->y)) Z = gsub(Z, T->y);
+  if (typ(Z) != t_COMPLEX)
+    T->some_z_is_real = T->abs_u_is_1 = 1;
+  else if (typ(z) != t_COMPLEX)
+    T->some_z_is_real = 1;
+  else if (isexactzero(gel(z,1)) || isexactzero(gel(Z,1)))
+    T->some_z_is_pure_imag = 1;
+  p = precision(Z);
+  if (gequal0(Z) || (p && gexpo(Z) < 5 - prec2nbits(p)))
+    Z = NULL; /*z in L*/
+  if (p && p < T->prec) T->prec = p;
+  T->Z = Z;
+}
+/* return x.eta1 + y.eta2 */
+static GEN
+eta_correction(ellred_t *T, GEN eta)
+{
+  GEN y1 = NULL, y2 = NULL;
+  if (signe(T->x)) y1 = gmul(T->x, gel(eta,1));
+  if (signe(T->y)) y2 = gmul(T->y, gel(eta,2));
+  if (!y1) return y2? y2: gen_0;
+  return y2? gadd(y1, y2): y1;
+}
+/* e is either
+ * - [w1,w2]
+ * - [[w1,w2],[eta1,eta2]]
+ * - an ellinit structure */
+static void
+compute_periods(ellred_t *T, GEN z, long prec)
+{
+  GEN w1, w2, w, e;
+  T->q_is_real = 0;
+  T->some_q_is_real = 0;
+  switch(T->type)
+  {
+    case t_SMALLELL:
+    {
+      long pr, p = prec;
+      if (z && (pr = precision(z))) p = pr;
+      e = T->in;
+      w = doellomega_real(e, p);
+      T->some_q_is_real = T->q_is_real = 1;
+    } /* fall through */
+    case  t_W:
+      w = T->in;
+      w1 = gel(w,1);
+      w2 = gel(w,2); break;
+    case  t_WETA:
+      w = gel(T->in,1);
+      w1 = gel(w,1);
+      w2 = gel(w,2); break;
+    case t_ELL:
+      e = T->in;
+      w1 = gel(e,15);
+      w2 = gel(e,16);
+      T->some_q_is_real = 1; break;
+  }
+  T->w1 = w1;
+  T->w2 = w2;
+  red_modSL2(T, prec);
+  if (z) reduce_z(z, T);
+}
+static int
+check_periods(GEN e, ellred_t *T)
+{
+  GEN w1;
+  if (typ(e) != t_VEC) return 0;
+  T->in = e;
+  switch(lg(e))
+  {
+    case 14:
+      T->type = t_SMALLELL;
+      break;
+    case 20:
+      if (!ell_is_real(e)) return 0;
+      T->type = t_ELL;
+      break;
+    case 3:
+      w1 = gel(e,1);
+      if (typ(w1) != t_VEC)
+        T->type = t_W;
+      else
+      {
+        if (lg(w1) != 3) return 0;
+        T->type = t_WETA;
+      }
+      break;
+    default: return 0;
+  }
+  return 1;
+}
+static int
+get_periods(GEN e, GEN z, ellred_t *T, long prec)
+{
+  if (!check_periods(e, T)) return 0;
+  compute_periods(T, z, prec); return 1;
 }
 
 /* 2iPi/x, more efficient when x pure imaginary */
 static GEN
 PiI2div(GEN x, long prec) { return gdiv(Pi2n(1, prec), mulcxmI(x)); }
 /* exp(I x y), more efficient for x in R, y pure imaginary */
-static GEN
+GEN
 expIxy(GEN x, GEN y, long prec) { return gexp(gmul(x, mulcxI(y)), prec); }
 
 static GEN
@@ -1503,6 +1588,7 @@ trueE(GEN tau, long k, long prec)
   GEN p1, q, y, qn;
   long n = 1;
 
+  if (k == 2) return trueE2(tau, prec);
   q = expIxy(Pi2n(1, prec), tau, prec);
   q = check_real(q);
   y = gen_0;
@@ -1524,10 +1610,10 @@ trueE(GEN tau, long k, long prec)
 
 /* (2iPi/W2)^k E_k(W1/W2) */
 static GEN
-_elleisnum(SL2_red *T, long k, long prec)
+_elleisnum(ellred_t *T, long k)
 {
-  GEN y = trueE(T->Tau, k, prec);
-  y = gmul(y, gpowgs(mulcxI(gdiv(Pi2n(1,prec), T->W2)),k));
+  GEN y = trueE(T->Tau, k, T->prec);
+  y = gmul(y, gpowgs(mulcxI(gdiv(Pi2n(1,T->prec), T->W2)),k));
   return check_real(y);
 }
 
@@ -1538,33 +1624,31 @@ GEN
 elleisnum(GEN om, long k, long flag, long prec)
 {
   pari_sp av = avma;
-  GEN p1, y;
-  SL2_red T;
+  GEN y;
+  ellred_t T;
 
   if (k<=0) pari_err_DOMAIN("elleisnum", "k", "<=", gen_0, stoi(k));
   if (k&1) pari_err_DOMAIN("elleisnum", "k % 2", "!=", gen_0, stoi(k));
-  if (!get_periods(om, &T)) pari_err_TYPE("elleisnum",om);
-  y = _elleisnum(&T, k, prec);
+  if (!get_periods(om, NULL, &T, prec)) pari_err_TYPE("elleisnum",om);
+  y = _elleisnum(&T, k);
   if (k==2 && signe(T.c))
   {
-    p1 = gmul(Pi2n(1,prec), mului(12, T.c));
-    y = gsub(y, mulcxI(gdiv(p1, gmul(T.w2, T.W2))));
+    GEN a = gmul(Pi2n(1,T.prec), mului(12, T.c));
+    y = gsub(y, mulcxI(gdiv(a, gmul(T.w2, T.W2))));
   }
   else if (k==4 && flag) y = gdivgs(y,  12);
   else if (k==6 && flag) y = gdivgs(y,-216);
   return gerepileupto(av,y);
 }
 
-/* return quasi-periods associated to [w1,w2] */
+/* return quasi-periods associated to [T->W1,T->W2] */
 static GEN
-_elleta(SL2_red *T, long prec)
+_elleta(ellred_t *T)
 {
-  GEN y, y1, y2, e2 = gdivgs(_elleisnum(T,2,prec), 12);
+  GEN y1, y2, e2 = gdivgs(_elleisnum(T,2), 12);
   y2 = gmul(T->W2, e2);
-  y1 = gadd(PiI2div(T->W2, prec), gmul(T->W1,e2));
-  y = cgetg(3,t_VEC);
-  gel(y,1) = gneg(y1);
-  gel(y,2) = gneg(y2); return y;
+  y1 = gadd(PiI2div(T->W2, T->prec), gmul(T->W1,e2));
+  retmkvec2(gneg(y1), gneg(y2));
 }
 
 /* compute eta1, eta2 */
@@ -1573,14 +1657,15 @@ elleta(GEN om, long prec)
 {
   pari_sp av = avma;
   GEN y1, y2, E2, pi;
-  SL2_red T;
+  ellred_t T;
 
   if (typ(om) == t_VEC && lg(om) == 20)
     return mkvec2copy(gel(om,17), gel(om,18));
 
-  if (!get_periods(om, &T)) pari_err_TYPE("elleta",om);
+  if (!get_periods(om, NULL, &T, prec)) pari_err_TYPE("elleta",om);
+  prec = T.prec;
   pi = mppi(prec);
-  E2 = trueE(T.Tau, 2, prec); /* E_2(Tau) */
+  E2 = trueE2(T.Tau, prec); /* E_2(Tau) */
   if (signe(T.c))
   {
     GEN u = gdiv(T.w2, T.W2);
@@ -1595,72 +1680,108 @@ elleta(GEN om, long prec)
   }
   else
     y1 = gsub(gmul(T.tau,y2), PiI2div(T.w2, prec));
+  switch(typ(T.w1))
+  {
+    case t_INT: case t_FRAC: case t_REAL:
+      y1 = real_i(y1);
+  }
   return gerepilecopy(av, mkvec2(y1,y2));
 }
+GEN
+ellperiods(GEN w, long flag, long prec)
+{
+  pari_sp av = avma;
+  ellred_t T;
+  if (!get_periods(w, NULL, &T, prec)) pari_err_TYPE("ellperiods",w);
+  switch(flag)
+  {
+    case 0: return gerepilecopy(av, mkvec2(T.W1, T.W2));
+    case 1: return gerepilecopy(av, mkvec2(mkvec2(T.W1, T.W2), _elleta(&T)));
+    default: pari_err_FLAG("ellperiods");
+             return NULL;/*not reached*/
+  }
+}
+
+/* 2Pi Im(z)/log(2) */
+static double
+get_toadd(GEN z) { return (2*PI/LOG2)*gtodouble(imag_i(z)); }
 
 /* computes the numerical value of wp(z | L), L = om1 Z + om2 Z
  * return NULL if z in L.  If flall=1, compute also wp' */
 static GEN
-ellwpnum_all(SL2_red *T, GEN z, long flall, long prec0)
+ellwpnum_all(GEN e, GEN z, long flall, long prec)
 {
-  long toadd, prec;
-  pari_sp av=avma, lim, av1;
-  GEN p1, pi2, q, u, y, yp, u1, u2, qn, v;
+  long toadd;
+  pari_sp av = avma, lim, av1;
+  GEN pi2, q, u, y, yp, u1, u2, qn;
+  ellred_t T;
+  int simple_case;
 
-  z = reduce_z(z, T);
-  if (!z) return NULL;
-  prec = precision(z);
-  if (!prec) { prec = precision(T->tau); if (!prec) prec = prec0; }
+  if (!get_periods(e, z, &T, prec)) pari_err_TYPE("ellwp",e);
+  if (!T.Z) return NULL;
+  prec = T.prec;
 
-  /* Now L,z normalized to <1,tau>. z in fund. domain of <1, tau> */
+  /* Now L,Z normalized to <1,tau>. Z in fund. domain of <1, tau> */
   pi2 = Pi2n(1, prec);
-  q = expIxy(pi2, T->Tau, prec);
-  u = expIxy(pi2, z, prec);
-  u1= gsubsg(1,u); u2 = gsqr(u1);
+  q = expIxy(pi2, T.Tau, prec);
+  u = expIxy(pi2, T.Z, prec);
+  u1 = gsubsg(1,u);
+  u2 = gsqr(u1); /* (1-u)^2 = -4u sin^2(Pi Z) */
   if (gcmp0(u2)) return NULL; /* possible if loss of accuracy */
-  y = gadd(mkfrac(gen_1, utoipos(12)), gdiv(u,u2));
-  if (flall) yp = gdiv(gadd(gen_1,u), gmul(u1,u2));
-  toadd = (long)ceil(9.065*gtodouble(imag_i(z)));
+  y = gdiv(u,u2); /* -1/4(sin^2(Pi Z)) */
+  if (T.abs_u_is_1) y = real_i(y);
+  simple_case = T.abs_u_is_1 && T.q_is_real;
+  y = gadd(mkfrac(gen_1, utoipos(12)), y);
+  yp = flall? gdiv(gaddsg(1,u), gmul(u1,u2)): NULL;
+  toadd = (long)ceil(get_toadd(T.Z));
 
   av1 = avma; lim = stack_lim(av1,1); qn = q;
   for(;;)
-  {
-    GEN qnu,qnu1,qnu2,qnu3,qnu4;
-
-    qnu = gmul(qn,u);     /* q^n u */
-    qnu1 = gsubsg(1,qnu); /* 1 - q^n u */
-    qnu2 = gsqr(qnu1);    /* (1 - q^n u)^2 */
-    qnu3 = gsub(qn,u);    /* q^n - u */
-    qnu4 = gsqr(qnu3);    /* (q^n - u)^2 */
-    p1 = gsub(gmul(u, gadd(ginv(qnu2),ginv(qnu4))),
-              gmul2n(ginv(gsqr(gsubsg(1,qn))), 1));
-    y = gadd(y, gmul(qn,p1));
-    if (flall)
-    {
-      p1 = gadd(gdiv(gadd(gen_1,qnu),gmul(qnu1,qnu2)),
-                gdiv(gadd(qn,u),gmul(qnu3,qnu4)));
-
-      yp = gadd(yp, gmul(qn,p1));
+  { /* y += u q^n [ 1/(1-q^n u)^2 + 1/(q^n-u)^2 ] - 2q^n /(1-q^n)^2 */
+    /* analogous formula for yp */
+    GEN yadd, ypadd = NULL;
+    GEN qnu = gmul(qn,u); /* q^n u */
+    GEN a = gsubsg(1,qnu);/* 1 - q^n u */
+    GEN a2 = gsqr(a);     /* (1 - q^n u)^2 */
+    if (yp) ypadd = gdiv(gaddsg(1,qnu),gmul(a,a2));
+    if (simple_case)
+    { /* conj(u) = 1/u: formula simplifies */
+      yadd = gdiv(u, a2);
+      yadd = gmul2n(real_i(yadd), 1);
+      if (yp) ypadd = gmul2n(real_i(ypadd), 1);
     }
+    else
+    {
+      GEN b = gsub(qn,u);/* q^n - u */
+      GEN b2 = gsqr(b);  /* (q^n - u)^2 */
+      yadd = gmul(u, gadd(ginv(a2),ginv(b2)));
+      if (yp) ypadd = gadd(ypadd, gdiv(gadd(qn,u),gmul(b,b2)));
+    }
+    yadd = gsub(yadd, gmul2n(ginv(gsqr(gsubsg(1,qn))), 1));
+    y = gadd(y, gmul(qn,yadd));
+    if (yp) yp = gadd(yp, gmul(qn,ypadd));
+
     qn = gmul(q,qn);
     if (gexpo(qn) <= - prec2nbits(prec) - 5 - toadd) break;
     if (low_stack(lim, stack_lim(av1,1)))
     {
-      if(DEBUGMEM>1) pari_warn(warnmem,"ellwpnum_all");
+      if(DEBUGMEM>1) pari_warn(warnmem,"ellwp");
       gerepileall(av1, flall? 3: 2, &y, &qn, &yp);
     }
   }
 
-  u1 = gdiv(pi2, mulcxmI(T->W2));
+  u1 = gdiv(pi2, mulcxmI(T.W2));
   u2 = gsqr(u1);
   y = gmul(u2,y); /* y *= (2i pi / w2)^2 */
-  if (flall)
+  if (T.some_q_is_real && (T.some_z_is_real || T.some_z_is_pure_imag))
+    y = real_i(y);
+  if (yp)
   {
     yp = gmul(u, gmul(gmul(u1,u2),yp));/* yp *= u (2i pi / w2)^3 */
-    v = mkvec2(y, gmul2n(yp,-1));
+    if (T.some_q_is_real && T.some_z_is_real) yp = real_i(yp);
+    y = mkvec2(y, gmul2n(yp,-1));
   }
-  else v = y;
-  return gerepilecopy(av, v);
+  return gerepilecopy(av, y);
 }
 static GEN
 ellwpseries_aux(GEN c4, GEN c6, long v, long PRECDL)
@@ -1703,6 +1824,21 @@ ellwpseries_aux(GEN c4, GEN c6, long v, long PRECDL)
   return res;
 }
 
+static void
+get_c4c6(ellred_t *T, GEN *c4, GEN *c6)
+{
+  switch(T->type)
+  {
+    case t_ELL: case t_SMALLELL:
+      *c4 = ell_get_c4(T->in);
+      *c6 = ell_get_c6(T->in);
+      break;
+    default:
+      *c4 = _elleisnum(T, 4);
+      *c6 = gneg(_elleisnum(T, 6));
+  }
+}
+
 GEN
 ellwpseries(GEN e, long v, long PRECDL)
 {
@@ -1713,13 +1849,10 @@ ellwpseries(GEN e, long v, long PRECDL)
 }
 
 static GEN
-ellwpseries0(GEN e, long v, long PRECDL, long prec)
+ellwpseries0(ellred_t *T, long v, long PRECDL)
 {
   GEN c4,c6;
-
-  if (lg(e) > 3) return ellwpseries(e, v, PRECDL);
-  c4 = elleisnum(e, 4, 0, prec);
-  c6 = elleisnum(e, 6, 0, prec); c6 = gneg(c6);
+  get_c4c6(T, &c4, &c6);
   return ellwpseries_aux(c4,c6,v,PRECDL);
 }
 
@@ -1730,9 +1863,9 @@ ellwp(GEN w, GEN z, long prec)
 GEN
 ellwp0(GEN w, GEN z, long flag, long prec)
 {
+  ellred_t T;
   GEN y;
   pari_sp av = avma;
-  SL2_red T;
 
   if (flag && flag != 1) pari_err_FLAG("ellwp");
   if (!z) z = pol_x(0);
@@ -1741,13 +1874,14 @@ ellwp0(GEN w, GEN z, long flag, long prec)
   {
     long vy = varn(y), v = valp(y);
     GEN P, Q;
+    if (!check_periods(w,&T)) pari_err_TYPE("ellwp",w);
     if (v <= 0) pari_err(e_IMPL,"ellwp(t_SER) away from 0");
     if (gequal0(y)) {
-      check_periods(w); avma = av;
+      avma = av;
       if (!flag) return zeroser(vy, -2*v);
       retmkvec2(zeroser(vy, -2*v), zeroser(vy, -3*v));
     }
-    P = ellwpseries0(w, vy, lg(y)-2, prec);
+    P = ellwpseries0(&T, vy, lg(y)-2);
     Q = gsubst(P, varn(P), y);
     if (!flag)
       return gerepileupto(av, Q);
@@ -1757,8 +1891,7 @@ ellwp0(GEN w, GEN z, long flag, long prec)
       return gerepilecopy(av, R);
     }
   }
-  if (!get_periods(w, &T)) pari_err_TYPE("ellwp",w);
-  y = ellwpnum_all(&T,z,flag,prec);
+  y = ellwpnum_all(w,z,flag,prec);
   if (!y) pari_err_DOMAIN("ellwp", "argument","=", gen_0,z);
   return gerepileupto(av, y);
 }
@@ -1766,10 +1899,11 @@ ellwp0(GEN w, GEN z, long flag, long prec)
 GEN
 ellzeta(GEN w, GEN z, long prec0)
 {
-  long toadd, prec;
-  pari_sp av = avma, lim, av1;
-  GEN Z, pi2, q, u, y, qn, et = NULL;
-  SL2_red T;
+  long prec;
+  pari_sp av = avma;
+  GEN pi2, q, u, v, y, et = NULL;
+  ellred_t T;
+  int simple_case;
 
   if (!z) z = pol_x(0);
   y = toser_i(z);
@@ -1777,60 +1911,70 @@ ellzeta(GEN w, GEN z, long prec0)
   {
     long vy = varn(y), v = valp(y);
     GEN P, Q;
+    if (!check_periods(w,&T)) pari_err_TYPE("ellzeta",w);
     if (v <= 0) pari_err(e_IMPL,"ellzeta(t_SER) away from 0");
-    if (gequal0(y)) { check_periods(w); avma = av; return zeroser(vy, -v); }
-    P = ellwpseries0(w, vy, lg(y)-2, prec0);
+    if (gequal0(y)) { avma = av; return zeroser(vy, -v); }
+    P = ellwpseries0(&T, vy, lg(y)-2);
     P = integ(gneg(P), vy); /* \zeta' = - \wp*/
     Q = gsubst(P, varn(P), y);
     return gerepileupto(av, Q);
   }
-  if (!get_periods(w, &T)) pari_err_TYPE("ellzeta", w);
-  Z = reduce_z(z, &T);
-  if (!Z) pari_err_DOMAIN("ellzeta", "z", "=", gen_0, z);
-  prec = precision(Z);
-  if (!prec) { prec = precision(T.tau); if (!prec) prec = prec0; }
-  if (!gequal0(T.x) || !gequal0(T.y))
-  {
-    et = _elleta(&T,prec);
-    et = gadd(gmul(T.x,gel(et,1)), gmul(T.y,gel(et,2)));
-  }
+  if (!get_periods(w, z, &T, prec0)) pari_err_TYPE("ellzeta", w);
+  if (!T.Z) pari_err_DOMAIN("ellzeta", "z", "=", gen_0, z);
+  prec = T.prec;
+  if (signe(T.x) || signe(T.y)) et = eta_correction(&T, _elleta(&T));
 
   pi2 = Pi2n(1, prec);
   q = expIxy(pi2, T.Tau, prec);
-  u = expIxy(pi2, Z, prec);
+  u = expIxy(pi2, T.Z, prec);
+  simple_case = T.abs_u_is_1 && T.q_is_real;
 
-  y = mulcxmI(gdiv(gmul(gsqr(T.W2),_elleisnum(&T,2,prec)), pi2));
-  y = gadd(ghalf, gdivgs(gmul(Z,y),-12));
-  y = gadd(y, ginv(gsubgs(u, 1)));
-  toadd = (long)ceil(9.065*gtodouble(imag_i(Z)));
-  av1 = avma; lim = stack_lim(av1,1);
+  y = mulcxI(gmul(trueE2(T.Tau,prec), gmul(T.Z,divrs(pi2,-12))));
+  v = gadd(ghalf, ginv(gsubgs(u, 1)));
+  if (T.abs_u_is_1) gel(v,1) = gen_0; /*v = (u+1)/2(u-1), pure imaginary*/
+  y = gadd(y, v);
 
-  /* y += sum q^n ( u/(u*q^n - 1) + 1/(u - q^n) ) */
-  for (qn = q;;)
+  if (!simple_case)/* otherwise |u|=1 and all terms in sum are 0 */
   {
-    GEN p1 = gadd(gdiv(u,gsubgs(gmul(qn,u),1)), ginv(gsub(u,qn)));
-    y = gadd(y, gmul(qn,p1));
-    qn = gmul(q,qn);
-    if (gexpo(qn) <= - prec2nbits(prec) - 5 - toadd) break;
-    if (low_stack(lim, stack_lim(av1,1)))
-    {
-      if(DEBUGMEM>1) pari_warn(warnmem,"ellzeta");
-      gerepileall(av1,2, &y,&qn);
+    long toadd = (long)ceil(get_toadd(T.Z));
+    pari_sp av1 = avma, lim = stack_lim(av1,1);
+    GEN qn;
+    for (qn = q;;)
+    { /* y += sum q^n ( u/(u*q^n - 1) + 1/(u - q^n) ) */
+      GEN p1 = gadd(gdiv(u,gsubgs(gmul(qn,u),1)), ginv(gsub(u,qn)));
+      y = gadd(y, gmul(qn,p1));
+      qn = gmul(q,qn);
+      if (gexpo(qn) <= - prec2nbits(prec) - 5 - toadd) break;
+      if (low_stack(lim, stack_lim(av1,1)))
+      {
+        if(DEBUGMEM>1) pari_warn(warnmem,"ellzeta");
+        gerepileall(av1,2, &y,&qn);
+      }
     }
   }
   y = mulcxI(gmul(gdiv(pi2,T.W2), y));
-  return et? gerepileupto(av, gadd(y,et)): gerepilecopy(av, y);
+  if (et) y = gadd(y,et);
+  if (T.some_q_is_real)
+  {
+    if (T.some_z_is_real)
+      y = real_i(y);
+    else if (T.some_z_is_pure_imag)
+      gel(y,1) = gen_0;
+  }
+  return gerepilecopy(av, y);
 }
 
 /* if flag=0, return ellsigma, otherwise return log(ellsigma) */
 GEN
 ellsigma(GEN w, GEN z, long flag, long prec0)
 {
-  long toadd, prec;
+  long toadd, prec, n;
   pari_sp av = avma, lim, av1;
-  GEN Z, zinit, p1, pi, pi2, q, u, y, y1, u1, qn, uinv, et, etnew, uhalf;
-  int doprod = (flag >= 2), dolog = (flag & 1);
-  SL2_red T;
+  GEN zinit, pi, pi2, q, q8, qn2, qn, y, y1, uinv, et, etnew;
+  GEN u, uhalf, urn, urninv;
+  ellred_t T;
+
+  if (flag < 0 || flag > 1) pari_err_FLAG("ellsigma");
 
   if (!z) z = pol_x(0);
   y = toser_i(z);
@@ -1838,10 +1982,11 @@ ellsigma(GEN w, GEN z, long flag, long prec0)
   {
     long vy = varn(y), v = valp(y);
     GEN P, Q;
+    if (!check_periods(w,&T)) pari_err_TYPE("ellsigma",w);
     if (v <= 0) pari_err_IMPL("ellsigma(t_SER) away from 0");
-    if (dolog) pari_err_TYPE("log(ellsigma)",y);
-    if (gequal0(y)) { check_periods(w); avma = av; return zeroser(vy, -v); }
-    P = ellwpseries0(w, vy, lg(y)-2, prec0);
+    if (flag) pari_err_TYPE("log(ellsigma)",y);
+    if (gequal0(y)) { avma = av; return zeroser(vy, -v); }
+    P = ellwpseries0(&T, vy, lg(y)-2);
     P = integ(gneg(P), vy); /* \zeta' = - \wp*/
     /* (log \sigma)' = \zeta; remove log-singularity first */
     P = integ(gsub(P, monomial(gen_1,-1,vy)), vy);
@@ -1850,78 +1995,70 @@ ellsigma(GEN w, GEN z, long flag, long prec0)
     Q = gsubst(P, varn(P), y);
     return gerepileupto(av, Q);
   }
-  if (!get_periods(w, &T)) pari_err_TYPE("ellsigma",w);
-  Z = reduce_z(z, &T);
-  if (!Z)
+  if (!get_periods(w, z, &T, prec0)) pari_err_TYPE("ellsigma",w);
+  if (!T.Z)
   {
-    if (!dolog) return gen_0;
+    if (!flag) return gen_0;
     pari_err_DOMAIN("log(ellsigma)", "argument","=",gen_0,z);
   }
-  prec = precision(Z);
-  if (!prec) { prec = precision(T.tau); if (!prec) prec = prec0; }
-  et = _elleta(&T, prec);
-  etnew = gadd(gmul(T.x,gel(et,1)), gmul(T.y,gel(et,2)));
-
+  prec = T.prec;
   pi2 = Pi2n(1,prec);
   pi  = mppi(prec);
-  zinit = gmul(Z,T.W2);
-  p1 = gadd(zinit, gmul2n(gadd(gmul(T.x,T.W1), gmul(T.y,T.W2)),-1));
-  etnew = gmul(etnew, p1);
-  if (mpodd(T.x) || mpodd(T.y)) etnew = gadd(etnew, mulcxI(pi));
 
-  y1 = gadd(etnew, gmul2n(gmul(gmul(Z,zinit),gel(et,2)),-1));
-
-  toadd = (long)ceil((2*PI/LOG2) * fabs(gtodouble(imag_i(Z))));
-  uhalf = expIxy(pi, Z, prec); /* exp(i Pi Z) */
+  toadd = (long)ceil(fabs( get_toadd(T.Z) ));
+  uhalf = expIxy(pi, T.Z, prec); /* exp(i Pi Z) */
   u = gsqr(uhalf);
-  if (doprod) { /* use product */
-    q = expIxy(pi2, T.Tau, prec);
-    uinv = ginv(u);
-    u1 = gsub(uhalf,ginv(uhalf));
-    y = mulcxmI(gdiv(gmul(T.W2,u1), pi2));
-    av1 = avma; lim = stack_lim(av1,1); qn=q;
-    for(;;)
+  q8 = expIxy(gmul2n(pi2,-3), T.Tau, prec);
+  q = gpowgs(q8,8);
+  u = gneg_i(u); uinv = ginv(u);
+  y = gen_0;
+  av1 = avma; lim = stack_lim(av1,1);
+  qn = q; qn2 = gen_1;
+  urn = uhalf; urninv = ginv(uhalf);
+  for(n=0;;n++)
+  {
+    y = gadd(y,gmul(qn2,gsub(urn,urninv)));
+    qn2 = gmul(qn,qn2);
+    if (gexpo(qn2) + n*toadd <= - prec2nbits(prec) - 5) break;
+    qn  = gmul(q,qn);
+    urn = gmul(urn,u);
+    urninv = gmul(urninv,uinv);
+    if (low_stack(lim, stack_lim(av1,1)))
     {
-      p1 = gmul(gadd(gmul(qn,u),gen_m1),gadd(gmul(qn,uinv),gen_m1));
-      p1 = gdiv(p1,gsqr(gadd(qn,gen_m1)));
-      y = gmul(y,p1);
-      qn = gmul(q,qn);
-      if (gexpo(qn) <= - prec2nbits(prec) - 5 - toadd) break;
-      if (low_stack(lim, stack_lim(av1,1)))
-      {
-        if(DEBUGMEM>1) pari_warn(warnmem,"ellsigma");
-        gerepileall(av1,2, &y,&qn);
-      }
+      if(DEBUGMEM>1) pari_warn(warnmem,"ellsigma");
+      gerepileall(av1,5, &y,&qn,&qn2,&urn,&urninv);
     }
-  } else { /* use sum */
-    GEN q8, qn2, urn, urninv;
-    long n;
-    q8 = expIxy(gmul2n(pi2,-3), T.Tau, prec);
-    q = gpowgs(q8,8);
-    u = gneg_i(u); uinv = ginv(u);
-    y = gen_0;
-    av1 = avma; lim = stack_lim(av1,1);
-    qn = q; qn2 = gen_1;
-    urn = uhalf; urninv = ginv(uhalf);
-    for(n=0;;n++)
-    {
-      y = gadd(y,gmul(qn2,gsub(urn,urninv)));
-      qn2 = gmul(qn,qn2);
-      qn  = gmul(q,qn);
-      urn = gmul(urn,u);
-      urninv = gmul(urninv,uinv);
-      if (gexpo(qn2) + n*toadd <= - prec2nbits(prec) - 5) break;
-      if (low_stack(lim, stack_lim(av1,1)))
-      {
-        if(DEBUGMEM>1) pari_warn(warnmem,"ellsigma");
-        gerepileall(av1,5, &y,&qn,&qn2,&urn,&urninv);
-      }
-    }
-    p1 = gmul(gmul(y,q8),
-              gdiv(mulcxmI(T.W2), gmul(pi2,gpowgs(trueeta(T.Tau,prec),3))));
   }
-  y1 = dolog? gadd(y1, glog(p1,prec)): gmul(p1, gexp(y1,prec));
-  return gerepileupto(av, y1);
+  y = gmul(gmul(y,q8),
+           gdiv(mulcxmI(T.W2), gmul(pi2,gpowgs(trueeta(T.Tau,prec),3))));
+
+  et = _elleta(&T);
+  etnew = eta_correction(&T, et);
+  zinit = gmul(T.Z,T.W2);
+  etnew = gmul(etnew, gadd(zinit,
+                           gmul2n(gadd(gmul(T.x,T.W1), gmul(T.y,T.W2)),-1)));
+  if (mpodd(T.x) || mpodd(T.y)) etnew = gadd(etnew, mulcxI(pi));
+  y1 = gadd(etnew, gmul2n(gmul(gmul(T.Z,zinit),gel(et,2)),-1));
+  if (flag)
+  {
+    y = gadd(y1, glog(y,prec));
+    if (T.some_q_is_real && T.some_z_is_real)
+    { /* y = log(some real number): im(y) is 0 or Pi */
+      if (gexpo(imag_i(y)) < 1) y = real_i(y);
+    }
+  }
+  else
+  {
+    y = gmul(y, gexp(y1,prec));
+    if (T.some_q_is_real)
+    {
+      if (T.some_z_is_real)
+        y = real_i(y);
+      else if (T.some_z_is_pure_imag)
+        gel(y,1) = gen_0;
+    }
+  }
+  return gerepilecopy(av, y);
 }
 
 GEN
@@ -1929,10 +2066,9 @@ pointell(GEN e, GEN z, long prec)
 {
   pari_sp av = avma;
   GEN v;
-  SL2_red T;
 
-  checkell_real(e); (void)get_periods(e, &T);
-  v = ellwpnum_all(&T,z,1,prec);
+  checkell_real(e);
+  v = ellwpnum_all(e,z,1,prec);
   if (!v) { avma = av; return ellinf(); }
   gel(v,1) = gsub(gel(v,1), gdivgs(ell_get_b2(e),12));
   gel(v,2) = gsub(gel(v,2), gmul2n(ellLHS0(e,gel(v,1)),-1));
@@ -2854,7 +2990,7 @@ anellsmall(GEN e, long n0)
     if (an[p] != LONG_MAX) continue; /* p not prime */
 
     if (!umodiu(D,p)) /* bad reduction, p | D */
-      switch (tab[p&3] * krois(c6,p)) /* (-c6/p) */
+      switch (tab[p&3] * kroiu(c6,p)) /* (-c6/p) */
       {
         case -1: /* non deployee */
           for (m=p; m<=n; m+=p)
@@ -3720,8 +3856,10 @@ torsbound(GEN e)
 {
   GEN D = ell_get_disc(e);
   pari_sp av = avma, av2;
-  long m, b, bold, nb = expi(D) >> 3;
+  long m, b, bold, nb;
   forprime_t S;
+  if (typ(D) != t_INT) pari_err_TYPE("elltors [not an ell]",e);
+  nb = expi(D) >> 3;
   /* nb = number of primes to try ~ 1 prime every 8 bits in D */
   b = bold = 5040; /* = 2^4 * 3^2 * 5 * 7 */
   m = 0;
@@ -3766,7 +3904,7 @@ torspnt(GEN E, GEN w, long n, long prec)
       && _orderell(E,p) == n)? p: NULL;
 }
 
-GEN
+static GEN
 elltors_doud(GEN e)
 {
   long B, i, ord, pr, prec, k = 1;
@@ -3906,7 +4044,6 @@ elltors_divpol(GEN E)
   GEN T2 = NULL, p, P, Q, v;
   long v2, r2, B;
 
-  checkell_real(E);
   v = ellintegralmodel(E);
   if (v) E = _coordch(E,v);
 
@@ -4362,13 +4499,13 @@ ellffinit(GEN x, GEN fg, long flag)
   if(!is_reg) pari_warn(warner,"curve is singular");
   if (typ(fg)==t_INTMOD) fg=gel(fg,1);
   if (typ(fg)==t_FFELT)
-    G = FF_ellinit(E,fg,&e,&N,&m);
+    G = FF_ellinit(E,fg,&e,&N,&m,flag);
   else if (typ(fg)!=t_INT)
   { pari_err_TYPE("ellffinit",fg); return NULL; /*NOTREACHED*/ }
   else if (cmpiu(fg,3)<=0) /* ell_to_a4a6_bc does not handle p<=3 */
   {
     fg = p_to_FF(fg,0);
-    G = FF_ellinit(E,fg,&e,&N,&m);
+    G = FF_ellinit(E,fg,&e,&N,&m, flag);
   }
   else
   {
@@ -4378,7 +4515,7 @@ ellffinit(GEN x, GEN fg, long flag)
       gel(E,i) = Fp_to_mod(Rg_to_Fp(gel(E,i),p),p);
     e = ell_to_a4a6_bc(E, p);
     N = ellcard_ram(E, p);
-    G = Fp_ellgroup(gel(e,1),gel(e,2),N,p,&m);
+    G = flag==2 ? mkvec(N): Fp_ellgroup(gel(e,1),gel(e,2),N,p,&m);
   }
   d1 = lg(G)>1 ? gel(G,1): gen_1;
   gel(E,14) = fg;

@@ -405,7 +405,7 @@ static GEN
 _RgM_add(void *E, GEN x, GEN y) { (void)E; return RgM_add(x, y); }
 
 static GEN
-_RgM_smul(void *E, GEN x, GEN y) { (void)E; return RgM_Rg_mul(x,y); }
+_RgM_cmul(void *E, GEN P, long a, GEN x) { (void)E; return RgM_Rg_mul(x,gel(P,a+2)); }
 
 static GEN
 _RgM_sqr(void *E, GEN x) { (void) E; return RgM_sqr(x); }
@@ -422,7 +422,7 @@ _RgM_zero(void *E) { long *n = (long*) E; return zeromat(*n,*n); }
 static GEN
 _RgM_red(void *E, GEN x) { (void)E; return x; }
 
-static struct bb_algebra RgM_algebra = { _RgM_red,_RgM_add,_RgM_smul,_RgM_mul,_RgM_sqr,_RgM_one,_RgM_zero };
+static struct bb_algebra RgM_algebra = { _RgM_red,_RgM_add,_RgM_mul,_RgM_sqr,_RgM_one,_RgM_zero };
 
 /* generates the list of powers of x of degree 0,1,2,...,l*/
 GEN
@@ -436,14 +436,14 @@ GEN
 RgX_RgMV_eval(GEN Q, GEN x)
 {
   long n = lg(x)>1 ? lg(gel(x,1))-1:0;
-  return gen_RgX_bkeval_powers(Q,x,(void*)&n,&RgM_algebra);
+  return gen_bkeval_powers(Q,degpol(Q),x,(void*)&n,&RgM_algebra,&_RgM_cmul);
 }
 
 GEN
 RgX_RgM_eval(GEN Q, GEN x)
 {
   long n = lg(x)-1;
-  return gen_RgX_bkeval(Q,x,1,(void*)&n,&RgM_algebra);
+  return gen_bkeval(Q,degpol(Q),x,1,(void*)&n,&RgM_algebra,&_RgM_cmul);
 }
 
 GEN
@@ -506,7 +506,7 @@ static void
 fill_scalmat(GEN y, GEN t, GEN _0, long n)
 {
   long i;
-  if (n < 0) pari_err(e_MISC,"negative size in fill_scalmat");
+  if (n < 0) pari_err_DOMAIN("fill_scalmat", "size", "<", gen_0, stoi(n));
   for (i = 1; i <= n; i++)
   {
     gel(y,i) = const_col(n, _0);
@@ -538,7 +538,7 @@ static void
 fill_scalcol(GEN y, GEN t, long n)
 {
   long i;
-  if (n < 0) pari_err(e_MISC,"negative size in fill_scalcol");
+  if (n < 0) pari_err_DOMAIN("fill_scalcol", "size", "<", 0, stoi(n));
   if (n) {
     gel(y,1) = t;
     for (i=2; i<=n; i++) gel(y,i) = gen_0;

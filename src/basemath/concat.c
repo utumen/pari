@@ -99,11 +99,7 @@ vconcat(GEN A, GEN B)
 }
 
 static void
-err_cat(GEN x, GEN y)
-{
-  pari_err(e_MISC,"impossible concatenation: %s %Ps . %s %Ps",
-      type_name(typ(x)), matsize(x), type_name(typ(y)), matsize(y));
-}
+err_cat(GEN x, GEN y) { pari_err_OP("concatenation",x,y); }
 
 GEN
 shallowconcat(GEN x, GEN y)
@@ -296,12 +292,14 @@ shallowconcat1(GEN x)
   long tx = typ(x), lx, t, i;
   GEN z;
 
-  if      (tx == t_VEC) lx = lg(x);
-  else if (tx == t_LIST)
-  { x = list_data(x); lx = x ? lg(x): 1; }
+  if (tx == t_VEC) {
+    lx = lg(x);
+    if (lx==1) pari_err_DOMAIN("concat","vector","=",x,x);
+  } else if (tx == t_LIST) {
+    if (!list_data(x)) pari_err_DOMAIN("concat","vector","=",x,x);
+    x = list_data(x); lx = lg(x); }
   else
   { pari_err_TYPE("concat",x); return NULL; /* not reached */ }
-  if (lx==1) pari_err(e_MISC,"trying to concat elements of an empty vector");
   if (lx==2) return gel(x,1);
 
   z = gel(x,1);

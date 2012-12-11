@@ -835,20 +835,20 @@ static struct {
 };
 static const int prime_table_len = sizeof(prime_table)/sizeof(prime_table[0]);
 
+#if 0
 /* use something close to Dusart's bound */
 static void
 pari_err_Dusart(long m)
 { pari_err_MAXPRIME((ulong)(m*( log((double)m*log((double)m))-0.948 ))); }
+#endif
 /* find prime closest to n in prime_table. */
-void
-prime_table_closest_p(ulong n, byteptr *pd, ulong *pp, ulong *pn)
+static long
+prime_table_closest_p(ulong n)
 {
-  ulong maxp = maxprime();
   long i;
   for (i = 1; i < prime_table_len; i++)
   {
     ulong p = prime_table[i].p;
-    if (p > maxp) { i--; break; }
     if (p > n)
     {
       ulong u = n - prime_table[i-1].p;
@@ -857,13 +857,22 @@ prime_table_closest_p(ulong n, byteptr *pd, ulong *pp, ulong *pn)
     }
   }
   if (i == prime_table_len) i = prime_table_len - 1;
-  *pn = prime_table[i].n;
-  *pp = prime_table[i].p;
-  *pd = diffptr+prime_table[i].off;
+  return i;
+}
+
+/* return the n-th successor of prime p > 2 */
+static GEN
+prime_successor(ulong p, ulong n)
+{
+  forprime_t S;
+  ulong i;
+  forprime_init(&S, utoipos(p+1), NULL);
+  for (i = 1; i < n; i++) (void)forprime_next(&S);
+  return forprime_next(&S);
 }
 /* find the N-th prime */
-void
-prime_table_find_n(ulong N, byteptr *pd, ulong *pp)
+static GEN
+prime_table_find_n(ulong N)
 {
   byteptr d;
   ulong n, p, maxp = maxprime();
@@ -871,7 +880,6 @@ prime_table_find_n(ulong N, byteptr *pd, ulong *pp)
   for (i = 1; i < prime_table_len; i++)
   {
     n = prime_table[i].n;
-    if (prime_table[i].p > maxp) { i--; break; }
     if (n > N)
     {
       ulong u = N - prime_table[i-1].n;
@@ -882,6 +890,13 @@ prime_table_find_n(ulong N, byteptr *pd, ulong *pp)
   if (i == prime_table_len) i = prime_table_len - 1;
   p = prime_table[i].p;
   n = prime_table[i].n;
+  if (n > N && p > maxp)
+  {
+    i--;
+    p = prime_table[i].p;
+    n = prime_table[i].n;
+  }
+  /* if beyond prime table, then n <= N */
   d = diffptr + prime_table[i].off;
   if (n > N)
   {
@@ -891,27 +906,35 @@ prime_table_find_n(ulong N, byteptr *pd, ulong *pp)
   else if (n < N)
   {
     n = N-n;
+    if (p > maxp) return prime_successor(p, n);
     do {
-      if (!*d) pari_err_Dusart(N);
+      if (!*d) return prime_successor(p, n);
       n--; NEXT_PRIME_VIADIFF(p,d);
     } while (n) ;
   }
-  *pp = p;
-  *pd = d;
+  return utoipos(p);
 }
 
-/* assume all primes up to 59359 are precomputed */
 ulong
 uprime(long N)
 {
-  byteptr d;
-  ulong p;
+  pari_sp av = avma;
+  GEN p;
   if (N <= 0) pari_err_DOMAIN("prime", "n", "<=",gen_0, stoi(N));
-  prime_table_find_n(N, &d, &p);
-  return p;
+  p = prime_table_find_n(N);
+  if (lgefint(p) != 3) pari_err_OVERFLOW("uprime");
+  avma = av; return p[2];
 }
 GEN
-prime(long n) { return utoipos(uprime(n)); }
+prime(long N)
+{
+  pari_sp av = avma;
+  GEN p;
+  if (N <= 0) pari_err_DOMAIN("prime", "n", "<=",gen_0, stoi(N));
+  new_chunk(4); /*HACK*/
+  p = prime_table_find_n(N);
+  avma = av; return icopy(p);
+}
 
 /* random b-bit prime */
 GEN
@@ -961,11 +984,20 @@ void
 prime_table_next_p(ulong a, byteptr *pd, ulong *pp, ulong *pn)
 {
   byteptr d;
-  ulong p, n;
-  prime_table_closest_p(a, &d, &p, &n);
+  ulong p, n, maxp = maxprime();
+  long i = prime_table_closest_p(a);
+  p = prime_table[i].p;
+  if (p > a && p > maxp)
+  {
+    i--;
+    p = prime_table[i].p;
+  }
+  /* if beyond prime table, then p <= a */
+  n = prime_table[i].n;
+  d = diffptr+prime_table[i].off;
   if (p < a)
   {
-    if (a > maxprime()) pari_err_MAXPRIME(a);
+    if (a > maxp) pari_err_MAXPRIME(a);
     do { n++; NEXT_PRIME_VIADIFF(p,d); } while (p < a);
   }
   else if (p != a)
@@ -981,9 +1013,26 @@ prime_table_next_p(ulong a, byteptr *pd, ulong *pp, ulong *pn)
 ulong
 uprimepi(ulong a)
 {
-  byteptr d;
-  ulong p, n;
-  prime_table_next_p(a, &d, &p, &n);
+  ulong p, n, maxp = maxprime();
+  if (a <= maxp)
+  {
+    byteptr d;
+    prime_table_next_p(a, &d, &p, &n);
+  }
+  else
+  {
+    long i = prime_table_closest_p(a);
+    forprime_t S;
+    p = prime_table[i].p;
+    if (p > maxp)
+    {
+      i--;
+      p = prime_table[i].p;
+    }
+    n = prime_table[i].n;
+    (void)u_forprime_init(&S, p+1, a);
+    for (; p; n++) p = u_forprime_next(&S);
+  }
   return p == a? n: n-1;
 }
 
@@ -991,46 +1040,72 @@ GEN
 primepi(GEN x)
 {
   pari_sp av = avma;
-  GEN N = typ(x) == t_INT? x: gfloor(x);
+  GEN pp, nn, N = typ(x) == t_INT? x: gfloor(x);
+  forprime_t S;
+  ulong n, p;
+  long i;
   if (typ(N) != t_INT) pari_err_TYPE("primepi",N);
   if (signe(N) <= 0) return gen_0;
-  avma = av; return utoi(uprimepi(itou(N)));
+  avma = av;
+  if (lgefint(N) == 3) return utoi(uprimepi(N[2]));
+  new_chunk(lg(N)); /*HACK*/
+  i = prime_table_len-1;
+  p = prime_table[i].p;
+  n = prime_table[i].n;
+  (void)forprime_init(&S, utoipos(p+1), NULL);
+  nn = setloop(utoipos(n));
+  pp = gen_0;
+  for (; pp; incloop(nn)) pp = forprime_next(&S);
+  avma = av; return icopy(nn);
+}
+
+/* pi(x) <= x/log x * (1 + 1 /log x + 2.51/log^2 x)), x>=355991 [ Dusart ]
+ * pi(x) <= x/(log x - 1.1), x >= 60184 [ Dusart ]
+ * ? M = 0; for(x = 4, 60184, M = max(M, log(x) - x/primepi(x))); M
+ * %1 = 1.1119625213904091133964707910302542917
+ * */
+double
+primepi_upper_bound(double x)
+{
+  if (x >= 355991)
+  {
+    double L = 1/log(x);
+    return x * L * (1 + L + 2.51*L*L);
+  }
+  if (x >= 60184) return x / (log(x) - 1.1);
+  if (x < 4) {
+    if (x >= 3) return 2;
+    if (x >= 2) return 1;
+    return 0;
+  }
+  return x / (log(x) - 1.111963);
 }
 
 GEN
-primes(long m)
+primes(long n)
 {
-  byteptr p = diffptr;
-  ulong prime = 0;
-  long n = m;
-  GEN y, z;
-
-  if (n < 0)  pari_err_DOMAIN("primes", "dimension", "<", gen_0, stoi(m));
-  z = y = cgetg(n+1,t_VEC);
-  while (n--)
-  {
-    NEXT_PRIME_VIADIFF(prime,p);
-    if (!*p) pari_err_Dusart(m);
-    gel(++z, 0) = utoipos(prime);
-  }
+  forprime_t S;
+  long i;
+  GEN y;
+  if (n <= 0) return cgetg(1, t_VEC);
+  y = cgetg(n+1, t_VEC);
+  (void)new_chunk(3*n); /*HACK*/
+  u_forprime_init(&S, 2, ULONG_MAX);
+  avma = (pari_sp)y;
+  for (i = 1; i <= n; i++) gel(y, i) = utoipos( u_forprime_next(&S) );
   return y;
 }
 GEN
-primes_zv(long m)
+primes_zv(long n)
 {
-  byteptr p = diffptr;
-  ulong prime = 0;
-  long n = (m < 0)? 0: m;
-  GEN y, z;
-
-  z = y = cgetg(n+1,t_VECSMALL);
-  while (n--)
-  {
-    NEXT_PRIME_VIADIFF(prime,p);
-    if (!*p) pari_err_Dusart(m);
-    *++z = prime;
-  }
-  return y;
+  forprime_t S;
+  long i;
+  GEN y;
+  if (n <= 0) return cgetg(1, t_VECSMALL);
+  y = cgetg(n+1,t_VECSMALL);
+  u_forprime_init(&S, 2, ULONG_MAX);
+  for (i = 1; i <= n; i++) y[i] =  u_forprime_next(&S);
+  avma = (pari_sp)y; return y;
 }
 
 /***********************************************************************/
@@ -1052,9 +1127,11 @@ static void
 rmprime(GEN T, GEN p)
 {
   long i;
-  if (typ(p) != t_INT) pari_err_TYPE("rmprime",p);
+  if (typ(p) != t_INT) pari_err_TYPE("removeprimes",p);
   i = ZV_search(T, p);
-  if (!i) pari_err(e_MISC,"prime %Ps is not in primetable", p);
+  if (!i)
+    pari_err_DOMAIN("removeprime","prime","not in",
+                    strtoGENstr("primetable"), p);
   gunclone(gel(T,i)); gel(T,i) = NULL;
   cleanprimetab(T);
 }

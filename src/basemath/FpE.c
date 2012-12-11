@@ -790,7 +790,7 @@ Fl_ellcard_Shanks(ulong c4, ulong c6, ulong p)
   pordmin = (long)(1 + 4*sqrt((float)p));
   p1p = p+1;
   p2p = p1p << 1;
-  x = 0; u = c6; KRO = kross(u, p); KROold = -KRO;
+  x = 0; u = c6; KRO = krouu(u, p); KROold = -KRO;
 
   switch(Flx_nbroots(mkvecsmalln(5,0, 1, 0, c4, c6), p))
   {
@@ -999,7 +999,16 @@ static GEN
 Fp_ellj_nodiv(GEN a4, GEN a6, GEN p)
 {
   GEN a43 = Fp_mulu(Fp_powu(a4, 3, p), 4, p);
-  return mkvec2(Fp_mulu(a43, 1728, p), Fp_add(a43, Fp_mulu(Fp_sqr(a6, p), 27, p), p));
+  GEN a62 = Fp_mulu(Fp_sqr(a6, p), 27, p);
+  return mkvec2(Fp_mulu(a43, 1728, p), Fp_add(a43, a62, p));
+}
+
+GEN
+Fp_ellj(GEN a4, GEN a6, GEN p)
+{
+  pari_sp av=avma;
+  GEN z = Fp_ellj_nodiv(a4, a6, p);
+  return gerepileuptoint(av,Fp_div(gel(z,1),gel(z,2),p));
 }
 
 static GEN /* Only compute a mod p, so assume p>=17 */
@@ -1453,12 +1462,108 @@ FpXQE_tatepairing(GEN P, GEN Q, GEN m, GEN a4, GEN T, GEN p)
   return num? num: pol_1(varn(T));
 }
 
+/***********************************************************************/
+/**                                                                   **/
+/**                           Point counting                          **/
+/**                                                                   **/
+/***********************************************************************/
+
+GEN
+FpXQ_ellj(GEN a4, GEN a6, GEN T, GEN p)
+{
+  if (equaliu(p,3)) return pol_0(varn(T));
+  else
+  {
+    pari_sp av=avma;
+    GEN a43 = FpXQ_mul(a4,FpXQ_sqr(a4,T,p),T,p);
+    GEN a62 = FpXQ_sqr(a6,T,p);
+    GEN num = FpX_mulu(a43,6912,p);
+    GEN den = FpX_add(FpX_mulu(a43,4,p),FpX_mulu(a62,27,p),p);
+    return gerepileuptoleaf(av, FpXQ_div(num, den, T, p));
+  }
+}
+
+GEN
+elltrace_extension(GEN t, long n, GEN q)
+{
+  pari_sp av = avma;
+  GEN v = RgX_to_RgV(RgXQ_powu(pol_x(0), n, mkpoln(3,gen_1,negi(t),q)),2);
+  GEN te = addii(shifti(gel(v,1),1), mulii(t,gel(v,2)));
+  return gerepileuptoint(av, te);
+}
+
 GEN
 Fp_ffellcard(GEN a4, GEN a6, GEN q, long n, GEN p)
 {
-  GEN nap = subii(Fp_ellcard(a4,a6,p),addis(p,1));
-  GEN v = RgX_to_RgV(RgXQ_powu(pol_x(0),n,mkpoln(3,gen_1,nap,p)),2);
-  return subii(addis(q,1),subii(shifti(gel(v,1),1),mulii(nap,gel(v,2))));
+  pari_sp av = avma;
+  GEN ap = subii(addis(p, 1), Fp_ellcard(a4, a6, p));
+  GEN te = elltrace_extension(ap, n, p);
+  return gerepileuptoint(av, subii(addis(q, 1), te));
+}
+
+static GEN
+FpXQ_ellcardj(GEN a4, GEN a6, GEN j, GEN T, GEN q, GEN p, long n)
+{
+  GEN q1 = addis(q,1);
+  if (signe(j)==0)
+  {
+    GEN W, w, t, N;
+    if (umodiu(q,6)!=1) return q1;
+    N = Fp_ffellcard(gen_0,gen_1,q,n,p);
+    t = subii(q1, N);
+    W = FpXQ_pow(a6,diviuexact(shifti(q,-1), 3),T,p);
+    if (degpol(W)>0) /*p=5 mod 6*/
+      return ZX_equal1(FpXQ_powu(W,3,T,p)) ? addii(q1,shifti(t,-1)):
+                                             subii(q1,shifti(t,-1));
+    w = modii(gel(W,2),p);
+    if (equali1(w))  return N;
+    if (equalii(w,subiu(p,1))) return addii(q1,t);
+    else /*p=1 mod 6*/
+    {
+      GEN u = shifti(t,-1), v = sqrtint(diviuexact(subii(q,sqri(u)),3));
+      GEN a = addii(u,v), b = shifti(v,1);
+      if (equali1(Fp_powu(w,3,p)))
+      {
+        if (signe(Fp_add(modii(a,p),Fp_mul(w,modii(b,p),p),p))==0)
+          return subii(q1,subii(shifti(b,1),a));
+        else
+          return addii(q1,addii(a,b));
+      }
+      else
+      {
+        if (signe(Fp_sub(modii(a,p),Fp_mul(w,modii(b,p),p),p))==0)
+          return subii(q1,subii(a,shifti(b,1)));
+        else
+          return subii(q1,addii(a,b));
+      }
+    }
+  } else if (equalii(j,modsi(1728,p)))
+  {
+    GEN w, W, N, t;
+    if (mod4(q)==3) return q1;
+    W = FpXQ_pow(a4,shifti(q,-2),T,p);
+    if (degpol(W)>0) return q1; /*p=3 mod 4*/
+    w = modii(gel(W,2),p);
+    N = Fp_ffellcard(gen_1,gen_0,q,n,p);
+    if (equali1(w)) return N;
+    t = subii(q1, N);
+    if (equalii(w,subiu(p,1))) return addii(q1,t);
+    else /*p=1 mod 4*/
+    {
+      GEN u = shifti(t,-1), v = sqrtint(subii(q,sqri(u)));
+      if (signe(Fp_add(modii(u,p),Fp_mul(w,modii(v,p),p),p))==0)
+        return subii(q1,shifti(v,1));
+      else
+        return addii(q1,shifti(v,1));
+    }
+  } else
+  {
+    GEN g = Fp_div(j, Fp_sub(utoi(1728), j, p), p);
+    GEN l = FpXQ_div(FpX_mulu(a6,3,p),FpX_mulu(a4,2,p),T,p);
+    GEN N = Fp_ffellcard(Fp_mulu(g,3,p),Fp_mulu(g,2,p),q,n,p);
+    if (FpXQ_issquare(l,T,p)) return N;
+    return subii(shifti(q1,1),N);
+  }
 }
 
 GEN
@@ -1466,14 +1571,16 @@ FpXQ_ellcard(GEN a4, GEN a6, GEN T, GEN p)
 {
   pari_sp av = avma;
   long n = degpol(T);
-  GEN q = powiu(p, n), r;
+  GEN q = powiu(p, n), r, J;
   if (degpol(a4)<=0 && degpol(a6)<=0)
     r = Fp_ffellcard(constant_term(a4),constant_term(a6),q,n,p);
-  else if (lgefint(p)==3 && expi(q)<=62)
+  else if (lgefint(p)==3)
   {
     ulong pp = p[2];
     r =  Flxq_ellcard(ZX_to_Flx(a4,pp),ZX_to_Flx(a6,pp),ZX_to_Flx(T,pp),pp);
   }
+  else if (degpol(J=FpXQ_ellj(a4,a6,T,p))<=0)
+    r = FpXQ_ellcardj(a4,a6,constant_term(J),T,q,p,n);
   else
   {
     r = Fq_ellcard_SEA(a4, a6, q, T, p, 0);
@@ -1518,4 +1625,130 @@ FpXQ_ellgens(GEN a4, GEN a6, GEN ch, GEN D, GEN m, GEN T, GEN p)
     break;
   }
   return gerepilecopy(av, P);
+}
+
+/***********************************************************************/
+/**                                                                   **/
+/**                      n-division polynomial                        **/
+/**                                                                   **/
+/***********************************************************************/
+
+struct divpol_red
+{
+  GEN h, T, p;
+};
+
+INLINE GEN
+_red(GEN x, struct divpol_red *r)
+{ return r->h ? FqX_rem(x,r->h,r->T,r->p): gcopy(x); }
+
+INLINE GEN
+_rsqr(GEN x, struct divpol_red *r)
+{
+  GEN h=r->h, T=r->T, p=r->p;
+  return h ? FqXQ_sqr(x,h,T,p): FqX_sqr(x,T,p);
+}
+
+INLINE GEN
+_rmul(GEN x, GEN y, struct divpol_red *r)
+{
+  GEN h=r->h, T=r->T, p=r->p;
+  return h ? FqXQ_mul(x,y,h,T,p): FqX_mul(x,y,T,p);
+}
+
+static GEN divpol(GEN t, GEN a4, GEN a6, GEN r2, long n, struct divpol_red *r);
+
+static GEN
+divpol_f2(GEN t, GEN a4, GEN a6, GEN r2, long n, struct divpol_red *r)
+{
+  if (gmael(t,2,n)) return gmael(t,2,n);
+  if (n<=2) return scalarpol(gen_1,0);
+  gmael(t,2,n) = _rsqr(divpol(t,a4,a6,r2,n,r),r);
+  return gmael(t,2,n);
+}
+
+static GEN
+divpol_ff(GEN t, GEN a4, GEN a6, GEN r2, long n, struct divpol_red *r)
+{
+  if(gmael(t,3,n)) return gmael(t,3,n);
+  if (n<=4) return divpol(t,a4,a6,r2,n,r);
+  gmael(t,3,n) = _rmul(divpol(t,a4,a6,r2,n,r), divpol(t,a4,a6,r2,n-2,r),r);
+  return gmael(t,3,n);
+}
+
+static GEN
+divpol(GEN t, GEN a4, GEN a6, GEN r2, long n, struct divpol_red *r)
+{
+  long m = n/2;
+  GEN res;
+  GEN T=r->T, p=r->p;
+  if (gmael(t,1,n)) return gmael(t,1,n);
+  switch(n)
+  {
+  case 1:
+  case 2:
+    res = scalarpol(gen_1,0);
+    break;
+  case 3:
+    res = _red(mkpoln(5, utoi(3), gen_0, Fq_mulu(a4, 6, T, p),
+          Fq_mulu(a6, 12, T, p), Fq_neg(Fq_sqr(a4, T, p), T, p)), r);
+    break;
+  case 4:
+    {
+      GEN a42 = Fq_sqr(a4, T, p);
+      res = _red(FqX_mulu(mkpoln(7, gen_1, gen_0, Fq_mulu(a4, 5, T, p),
+              Fq_mulu(a6, 20, T, p), Fq_Fp_mul(a42,stoi(-5), T, p),
+              Fq_Fp_mul(Fq_mul(a4, a6, T, p), stoi(-4), T, p),
+              Fq_sub(Fq_Fp_mul(Fq_sqr(a6, T, p), stoi(-8), T, p),
+                Fq_mul(a4,a42, T, p), T, p)), 2, T, p), r);
+    }
+    break;
+  default:
+    if (odd(n))
+      if (odd(m))
+        res = FqX_sub(_rmul(divpol_ff(t,a4,a6,r2,m+2,r),
+              divpol_f2(t,a4,a6,r2,m,r), r),
+            _rmul(r2,  _rmul(divpol_ff(t,a4,a6,r2,m+1,r),
+                divpol_f2(t,a4,a6,r2,m+1,r), r), r), T, p);
+      else
+        res = FqX_sub(_rmul(r2, _rmul(divpol_ff(t,a4,a6,r2,m+2,r),
+                divpol_f2(t,a4,a6,r2,m,r), r), r),
+            _rmul(divpol_ff(t,a4,a6,r2,m+1,r),
+              divpol_f2(t,a4,a6,r2,m+1,r), r), T, p);
+    else
+      res = FqX_sub(_rmul(divpol_ff(t,a4,a6,r2,m+2,r),
+            divpol_f2(t,a4,a6,r2,m-1,r), r),
+          _rmul(divpol_ff(t,a4,a6,r2,m,r),
+            divpol_f2(t,a4,a6,r2,m+1,r), r), T, p);
+  }
+  gmael(t,1,n) = res;
+  return res;
+}
+
+/*Computes the n-division polynomial modulo the polynomial h \in Fq[x] */
+GEN
+Fq_elldivpolmod(GEN a4, GEN a6, long n, GEN h, GEN T, GEN p)
+{
+  struct divpol_red r;
+  pari_sp ltop = avma;
+  GEN t, rhs, r2;
+  if (n <= 2) return scalarpol(gen_1,0);
+  r.h=h; r.T=T;
+  r.p=p;
+  t  = mkvec3(const_vec(n, NULL),const_vec(n, NULL),const_vec(n, NULL));
+  rhs = FqX_mulu(_red(mkpoln(4, gen_1, gen_0, a4, a6), &r), 4, T, p);
+  r2 = _rsqr(rhs,&r);
+  return gerepilecopy(ltop, divpol(t,a4,a6,r2,n,&r));
+}
+
+GEN
+FpXQ_elldivpol(GEN a4, GEN a6, long n, GEN T, GEN p)
+{
+  return Fq_elldivpolmod(a4,a6,n,NULL,T,p);
+}
+
+GEN
+Fp_elldivpol(GEN a4, GEN a6, long n, GEN p)
+{
+  return Fq_elldivpolmod(a4,a6,n,NULL,NULL,p);
 }

@@ -37,9 +37,9 @@ _checkrnfeq(GEN x)
 GEN
 checkrnfeq(GEN x)
 {
-  x = _checkrnfeq(x);
-  if (!x) pari_err(e_MISC,"please apply rnfequation(,,1)");
-  return x;
+  GEN y = _checkrnfeq(x);
+  if (!y) pari_err_TYPE("checkrnfeq [please apply rnfequation(,,1)]", x);
+  return y;
 }
 
 GEN
@@ -71,7 +71,7 @@ eltreltoabs(GEN rnfeq, GEN x)
       case t_POL:
         c = RgX_RgXQ_eval(c, alpha, polabs); break;
       default:
-        if (!is_const_t(tc)) pari_err(e_MISC, "incorrect data in eltreltoabs");
+        if (!is_const_t(tc)) pari_err_TYPE("eltreltoabs",c);
     }
     s = RgX_rem(gadd(c, gmul(teta,s)), polabs);
   }
@@ -151,11 +151,11 @@ makenorms(GEN rnf)
 #define NORMS 2
 GEN
 check_and_build_nfabs(GEN rnf) {
-  return check_and_build_obj(rnf, NFABS, &makenfabs);
+  return obj_checkbuild(rnf, NFABS, &makenfabs);
 }
 GEN
 check_and_build_norms(GEN rnf) {
-  return check_and_build_obj(rnf, NORMS, &makenorms);
+  return obj_checkbuild(rnf, NORMS, &makenorms);
 }
 
 GEN
@@ -181,7 +181,7 @@ rnfinit(GEN nf, GEN pol)
   gel(rnf,9) = cgetg(1,t_VEC); /* dummy */
   gel(rnf,10) = nf;
   gel(rnf,11) = rnfequation2(nf,pol);
-  gel(rnf,12) = gen_0;
+  gel(rnf,12) = zerovec(2);
   return gerepilecopy(av, rnf);
 }
 
@@ -301,7 +301,8 @@ rnfelementdown(GEN rnf,GEN x)
         lx = lg(z);
         if (lx == 2) { avma = av; return gen_0; }
         if (lx > 3)
-          pari_err(e_MISC,"element is not in the base field in rnfelementdown");
+          pari_err_DOMAIN("rnfelementdown","element","not in",
+                          strtoGENstr("the base field"),x);
         z = gel(z,2);
       }
       return gerepilecopy(av, z);
@@ -511,13 +512,12 @@ rnfequationall(GEN A, GEN B, long *pk, GEN *pLPRS)
     if (lA<=3) pari_err_CONSTPOL("rnfequation");
     RgX_check_ZX(A,"rnfequation");
   }
-  B = rnf_fix_pol(A,B,1); lB = lg(B);
+  B = RgX_rnf_fix("rnfequation", A,B,1); lB = lg(B);
   if (lB<=3) pari_err_CONSTPOL("rnfequation");
   B = Q_primpart(B);
-  RgX_check_ZXY(B,"rnfequation");
 
   if (!nfissquarefree(A,B))
-    pari_err(e_MISC,"inseparable relative equation in rnfequation");
+    pari_err_DOMAIN("rnfequation","issquarefree(B)","=",gen_0,B);
 
   *pk = 0; C = ZX_ZXY_resultant_all(A, B, pk, pLPRS);
   if (gsigne(leading_term(C)) < 0) C = RgX_neg(C);
@@ -978,7 +978,7 @@ rnfpolredabs(GEN nf, GEN relpol, long flag)
   nf = checknf(nf);
   if (DEBUGLEVEL>1) timer_start(&ti);
   T = nf_get_pol(nf);
-  relpol = rnf_fix_pol(T, relpol, 0);
+  relpol = RgX_rnf_fix("rnfpolredabs", T, relpol, 0);
   if ((flag & nf_ADDZK) && !(flag & nf_ABSOLUTE))
     pari_err_IMPL("this combination of flags in rnfpolredabs");
   if (flag & nf_PARTIALFACT)
@@ -1008,7 +1008,7 @@ rnfpolredabs(GEN nf, GEN relpol, long flag)
     return gerepilecopy(av, (flag & nf_ADDZK)? red: pol);
 
   elt = RgXQX_translate(gel(red,2), deg1pol_shallow(a,gen_0,varn(T)), T);
-  elt = rnf_fix_pol(T, elt, 0);
+  elt = RgX_rnf_fix("rnfpolredabs", T, elt, 0);
   pol = RgXQ_charpoly(elt, relpol, varn(relpol));
   pol = lift_if_rational(pol);
   if (flag & nf_ORIG) pol = mkvec2(pol, mkpolmod(RgXQ_reverse(elt,relpol),pol));

@@ -412,7 +412,6 @@ struct bb_algebra
 {
   GEN (*red)(void *E, GEN x);
   GEN (*add)(void *E, GEN x, GEN y);
-  GEN (*smul)(void *E, GEN x, GEN y);
   GEN (*mul)(void *E, GEN x, GEN y);
   GEN (*sqr)(void *E, GEN x);
   GEN (*one)(void *E);
@@ -427,8 +426,6 @@ Note that, in contrast of black box group, elements can have non canonical forms
 
 \kbd{add(E,x,y)} returns the sum $x+y$.
 
-\kbd{smul(E,x,a)} $a$ being an element of the base field, returns $a\*x$.
-
 \kbd{mul(E,x,y)} returns the product $x\*y$.
 
 \kbd{sqr(E,x)} returns the square $x^2$.
@@ -441,12 +438,18 @@ An algebra is thus described by a \kbd{struct bb\_algebra} as above and auxiliar
 data typecast to \kbd{void*}. The following functions operate on black box
 algebra:
 
-\fun{GEN}{gen_RgX_bkeval}{GEN P, GEN x, int use_sqr, void *E, const struct bb_field *ff}
-$P$ being a \typ{POL} with coefficients in the base field, and $x$ an element of the
-black box algebra, returns $P(x)$. The flag \kbd{use\_sqr} has the same meaning as for
+\fun{GEN}{gen_bkeval}{GEN P, long d, GEN x, int use_sqr, void *E,
+          const struct bb_field *ff, GEN cmul(void *E, GEN P, long a, GEN x)}
+$x$ being an element of the black box algebra, and $P$ some black box
+polynomial of degree $d$ over the base field,  returns $P(x)$. The function
+\kbd{cmul(E,P,a,y)} must return the coefficient of degree $a$ of $P$ multiplied
+by $y$.
+
+The flag \kbd{use\_sqr} has the same meaning as for
 \kbd{gen\_powers}. This implement an algorithm of Brent and Kung (1978).
 
-\fun{GEN}{gen_RgX_bkeval_powers}{GEN P, GEN V, void *E, const struct bb_field *ff}
+\fun{GEN}{gen_bkeval_powers}{GEN P, long d, GEN V, void *E, const struct bb_field *ff,
+                                      GEN cmul(void *E, GEN P, long a, GEN x)}
 as \kbd{gen\_RgX\_bkeval} assuming $V$ was output by \kbd{gen\_powers(x, l, E, ff)}
 for some $l\geq 1$. For optimal performance, $l$ should be computed by
 \kbd{brent\_kung\_optpow}.
@@ -455,6 +458,51 @@ for some $l\geq 1$. For optimal performance, $l$ should be computed by
 parameter $l$ for the evaluation of $n/m$ polynomials of degree $d$ Fractional
 values can be used if the evaluations are done with different accuracies, and
 thus have different weights.
+
+\section{Black box free $\Z_p$-modules}
+
+(Very experimental)
+
+\fun{GEN}{gen_ZpX_Dixon}{GEN F, GEN V, GEN q, GEN p, long N, void *E,
+                            GEN lin(void *E, GEN F, GEN z, GEN q),
+                            GEN invl(void *E, GEN z)}
+
+Let $F$ be a \typ{VEC} of \kbd{ZpX} being the coefficients of some abstract
+linear mapping $f$ over $\Z_p[X]$ seen as a free $\Z_p$-module, let $V$ be
+an element of $\Z_p[X]$ and let $q = p^N$.  Return $y\in\Z_p[X]$ such that
+$f(y)=V\pmod{p^N}$ assuming the following holds for $n\leq N$:
+
+\item $\kbd{lin}(E, \kbd{FpX\_red}(F, p^n), z, p^n) \equiv f(z) \pmod{p^n}$
+
+\item $f(\kbd{invl}(E, z)) \equiv z \pmod{p}$
+
+The rationale for the argument $F$ being that it allows \kbd{gen\_ZpX\_Dixon}
+to reduce it to the required $p$-adic precision.
+
+
+\fun{GEN}{gen_ZpX_Newton}{GEN x, GEN p, long n, void *E,
+                          GEN eval(void *E, GEN a, GEN q),
+                          GEN invd(void *E, GEN b, GEN v, GEN q, long N)}
+
+Let $x$ be an element of $\Z_p[X]$ seen as a free  $\Z_p$-module, and $f$
+some differentiable function over $\Z_p[X]$ such that $f(x) \equiv 0
+\pmod{p}$. Return $y$ such that $f(y) \equiv 0\pmod{p^n}$, assuming the
+following holds for all $a, b\in \Z_p[X]$ and $M\leq N$:
+
+\item $v = \kbd{eval}(E,a,p^N)$ is a vector of elements of $\Z_p[X]$,
+
+\item $w = \kbd{invd}(E,b,v,p^M,M)$ is an element in $\Z_p[X]$,
+
+\item $v[1] \equiv f(a) \pmod{p^N\Z_p[X]}$,
+
+\item $df_a(w) \equiv b \pmod{p^M\Z_p[X]}$
+
+\noindent and $df_a$ denotes the differential of $f$ at $a$. Motivation:
+\kbd{eval} allows to evaluate $f$ and \kbd{invd} allows to invert its
+differential. Frequently, data useful to compute the differential appear as a
+subproduct of computing the function. The vector $v$ allows \kbd{eval} to
+provide these to \kbd{invd}. The implementation of \kbd{invd} will generally
+involves the use of the function \kbd{gen\_ZpX\_Dixon}.
 
 \section{Public functions useless outside of GP context}
 

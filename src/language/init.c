@@ -97,7 +97,7 @@ int  (*cb_pari_whatnow)(PariOUT *out, const char *, int);
 void (*cb_pari_sigint)(void);
 void (*cb_pari_err_recover)(long);
 
-THREAD GEN global_err_data;
+static THREAD GEN global_err_data;
 THREAD jmp_buf *iferr_env;
 const long CATCH_ALL = -1;
 
@@ -464,7 +464,7 @@ static size_t
 fix_size(size_t a)
 {
   size_t b = (a / sizeof(long)) * sizeof(long); /* Align */
-  if (b < 1024) b = 1024;
+  if (b < 500000) b = 500000;
   return b;
 }
 /* old = current stack size (0 = unallocated), size = new size */
@@ -743,8 +743,8 @@ pari_init_opts(size_t parisize, ulong maxprime, ulong init_opts)
 
   if ((init_opts&INIT_SIGm)) pari_sig_init(pari_sighandler);
   pari_init_stack(parisize, 0);
-  diffptr = NULL; initprimetable(maxprime);
   init_universal_constants();
+  diffptr = NULL; initprimetable(maxprime);
   pari_kernel_init();
 
   primetab = cgetalloc(t_VEC, 1);
@@ -1506,12 +1506,9 @@ gcopy_avma(GEN x, pari_sp *AVMA)
     case t_INT:
       *AVMA = (pari_sp)icopy_avma(x, *AVMA);
       return (GEN)*AVMA;
-    case t_REAL:
-    case t_STR:
-    case t_VECSMALL:
-      y = cgetg_copy_avma(x, &lx, AVMA);
-      for (i=1; i<lx; i++) y[i] = x[i];
-      break;
+    case t_REAL: case t_STR: case t_VECSMALL:
+      *AVMA = (pari_sp)leafcopy_avma(x, *AVMA);
+      return (GEN)*AVMA;
 
     /* one more special case */
     case t_LIST:
@@ -1540,14 +1537,9 @@ gcopy_av0(GEN x, pari_sp *AVMA)
       if (!signe(x)) return NULL; /* special marker */
       *AVMA = (pari_sp)icopy_avma(x, *AVMA);
       return (GEN)*AVMA;
-    case t_REAL:
-    case t_STR:
-    case t_VECSMALL:
-    /* one more special case */
-    case t_LIST:
-      y = cgetg_copy_avma(x, &lx, AVMA);
-      for (i=1; i<lx; i++) y[i] = x[i];
-      break;
+    case t_REAL: case t_STR: case t_VECSMALL: case t_LIST:
+      *AVMA = (pari_sp)leafcopy_avma(x, *AVMA);
+      return (GEN)*AVMA;
     default:
       y = cgetg_copy_avma(x, &lx, AVMA);
       if (lontyp[tx] == 1) i = 1; else { y[1] = x[1]; i = 2; }
@@ -1581,12 +1573,9 @@ gcopy_av0_canon(GEN x, pari_sp *AVMA)
       if (!signe(x)) return NULL; /* special marker */
       *AVMA = (pari_sp)icopy_avma_canon(x, *AVMA);
       return (GEN)*AVMA;
-    case t_REAL:
-    case t_STR:
-    case t_VECSMALL:
-      y = cgetg_copy_avma(x, &lx, AVMA);
-      for (i=1; i<lx; i++) y[i] = x[i];
-      break;
+    case t_REAL: case t_STR: case t_VECSMALL:
+      *AVMA = (pari_sp)leafcopy_avma(x, *AVMA);
+      return (GEN)*AVMA;
 
     /* one more special case */
     case t_LIST:
@@ -1808,6 +1797,38 @@ shiftaddress_canon(GEN x, long dec)
         }
       }
   }
+}
+
+/********************************************************************/
+/**                                                                **/
+/**                INSERT DYNAMIC OBJECT IN STRUCTURE              **/
+/**                                                                **/
+/********************************************************************/
+/* insert O in S [last position] at position K, return it */
+GEN
+obj_insert(GEN S, long K, GEN O)
+{
+  GEN v = gel(S, lg(S)-1);
+  if (typ(v) != t_VEC) pari_err_TYPE("obj_insert", S);
+  return gel(v,K) = gclone(O);
+}
+
+/* Does S [last position] contain data at position K ? Return it, or NULL */
+GEN
+obj_check(GEN S, long K)
+{
+  GEN O, v = gel(S, lg(S)-1);
+  if (typ(v) != t_VEC) pari_err_TYPE("obj_check", S);
+  O = gel(v,K); return isintzero(O)? NULL: O;
+}
+
+GEN
+obj_checkbuild(GEN S, long tag, GEN (*build)(GEN))
+{
+  GEN O = obj_check(S, tag);
+  if (!O)
+  { pari_sp av = avma; O = obj_insert(S, tag, build(S)); avma = av; }
+  return O;
 }
 
 /*******************************************************************/

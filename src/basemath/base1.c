@@ -906,9 +906,13 @@ idealquasifrob(GEN nf, GEN gal, GEN pr, GEN subg, GEN *S)
       avma = av;
     }
   }
-  pari_err(e_MISC,"Frobenius element not found");
+  pari_err_BUG("idealquasifrob [Frobenius not foundelement]");
   return NULL; /*NOT REACHED*/
 }
+
+static void
+gal_check_pol(const char *f, GEN x, GEN y)
+{ if (!RgX_equal_var(x,y)) pari_err_MODULUS(f,x,y); }
 
 GEN
 idealfrobenius(GEN nf, GEN gal, GEN pr)
@@ -920,10 +924,8 @@ idealfrobenius(GEN nf, GEN gal, GEN pr)
   nf = checknf(nf);
   checkgal(gal);
   checkprid(pr);
-  if (!gequal(nf_get_pol(nf), gal_get_pol(gal)))
-    pari_err(e_MISC,"incompatible data in idealfrobenius");
-  if (pr_get_e(pr)>1)
-    pari_err(e_MISC,"ramified prime in idealfrobenius");
+  gal_check_pol("idealfrobenius",nf_get_pol(nf),gal_get_pol(gal));
+  if (pr_get_e(pr)>1) pari_err_DOMAIN("idealfrobenius","pr.e", ">", gen_1,pr);
   f = pr_get_f(pr); n = nf_get_degree(nf);
   if (f==1) { avma = av; return identity_perm(n); }
   modpr = nf_to_Fq_init(nf,&pr,&T,&p);
@@ -966,7 +968,7 @@ idealinertiagroup(GEN nf, GEN gal, GEN pr)
       avma = ltop;
     }
   }
-  pari_err(e_MISC,"no isotrope element not found");
+  pari_err_BUG("idealinertiagroup [no isotropic element]");
   return NULL;
 }
 
@@ -1061,8 +1063,7 @@ idealramgroups(GEN nf, GEN gal, GEN pr)
   nf = checknf(nf);
   checkgal(gal);
   checkprid(pr);
-  if (!gequal(nf_get_pol(nf), gal_get_pol(gal)))
-    pari_err(e_MISC,"incompatible data in idealramgroups");
+  gal_check_pol("idealramgroups",nf_get_pol(nf),gal_get_pol(gal));
   e = pr_get_e(pr); n = nf_get_degree(nf);
   p = itos(pr_get_p(pr));
   if (e%p) return idealramgroupstame(nf, gal, pr);
@@ -1124,14 +1125,15 @@ tests_OK(GEN a, GEN nfa, GEN b, GEN nfb, long fliso)
               dvdii(nf_get_disc(nfb), powiu(nf_get_disc(nfa), q)));
   }
   da = nfa? nf_get_disc(nfa): ZX_disc(a);
+  if (!signe(da)) pari_err_IRREDPOL("nfisincl",a);
   db = nfb? nf_get_disc(nfb): ZX_disc(b);
-  if (fliso) return (gissquare(gdiv(da,db)) == gen_1);
+  if (!signe(db)) pari_err_IRREDPOL("nfisincl",a);
+  if (fliso) return issquare(gdiv(da,db));
 
   if (odd(q) && signe(da) != signe(db)) return 0;
   fa = Z_factor_limit(absi(da), 0);
   P = gel(fa,1);
   E = gel(fa,2); nP = lg(P) - 1;
-  if (!nP) pari_err(e_MISC,"inconsistent data in nfisincl");
   for (i=1; i<nP; i++)
     if (mod2(gel(E,i)) && !dvdii(db, powiu(gel(P,i),q))) return 0;
   U = gel(P,nP);
@@ -1958,29 +1960,34 @@ static GEN
 get_polchar(CG_data *d, GEN x)
 { return get_pol(d, RgM_RgC_mul(d->ZKembed,x)); }
 
-/* return a defining polynomial for Q(w_k) */
+
+/* return a defining polynomial for Q(alpha), v = embeddings of alpha.
+ * Return NULL on failure (low accuracy) */
 static GEN
-get_polmin_w(CG_data *d, long k)
+try_polmin(pari_sp av, CG_data *d, GEN v)
 {
-  GEN g = get_pol(d, gel(d->ZKembed,k));
-  if (g) (void)ZX_gcd_all(g, ZX_deriv(g), &g);
-  return g;
+  GEN g = get_pol(d, v);
+  if (!g) { avma = av; return NULL; }
+  (void)ZX_gcd_all(g, ZX_deriv(g), &g);
+  return gerepilecopy(av, g);
 }
-/* return a defining polynomial for Q(w_k+w_l) */
+/* defining polynomial for Q(w_k) */
 static GEN
-get_polmin_add2(CG_data *d, long k, long l)
-{
-  GEN g = get_pol(d, RgV_add(gel(d->ZKembed,k), gel(d->ZKembed,l)));
-  if (g) (void)ZX_gcd_all(g, ZX_deriv(g), &g);
-  return g;
+get_polmin_w(CG_data *d, long k) {
+  pari_sp av = avma;
+  return try_polmin(av, d, gel(d->ZKembed,k));
 }
-/* return a defining polynomial for Q(w_k-w_l) */
+/* defining polynomial for Q(w_k+w_l) */
 static GEN
-get_polmin_sub2(CG_data *d, long k, long l)
-{
-  GEN g = get_pol(d, RgV_sub(gel(d->ZKembed,k), gel(d->ZKembed,l)));
-  if (g) (void)ZX_gcd_all(g, ZX_deriv(g), &g);
-  return g;
+get_polmin_add2(CG_data *d, long k, long l) {
+  pari_sp av = avma;
+  return try_polmin(av, d, RgV_add(gel(d->ZKembed,k), gel(d->ZKembed,l)));
+}
+/* defining polynomial for Q(w_k-w_l) */
+static GEN
+get_polmin_sub2(CG_data *d, long k, long l) {
+  pari_sp av = avma;
+  return try_polmin(av, d, RgV_sub(gel(d->ZKembed,k), gel(d->ZKembed,l)));
 }
 
 /* does x generate the correct field ? */
@@ -2110,7 +2117,8 @@ filter(GEN y, GEN b, long n)
     GEN yi = gel(y,i), ai = gel(b,i);
     if (degpol(yi) == n)
     {
-      if (dx && !ZX_is_better(yi,x,&dx)) continue;
+      pari_sp av = avma;
+      if (dx && !ZX_is_better(yi,x,&dx)) { avma = av; continue; }
       if (!dx) dx = ZX_disc(yi);
       x = yi; a = ai; continue;
     }
@@ -2253,7 +2261,7 @@ ordred(GEN x)
 
   if (typ(x) != t_POL) pari_err_TYPE("ordred",x);
   if (!gequal1(leading_term(x))) pari_err_IMPL("ordred");
-  if (!signe(x)) return gcopy(x);
+  if (!signe(x)) return RgX_copy(x);
   y = mkvec2(x, matid(degpol(x)));
   return gerepileupto(av, Polred(y, 0, NULL));
 }

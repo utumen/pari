@@ -577,10 +577,10 @@ nfmaxord(nfmaxord_t *S, GEN T, long flag, GEN fa)
     if (E[i] <= 1) { ordmax = shallowconcat(ordmax, gen_1); continue; }
     av = avma;
     pari_CATCH(e_INV) { /* caught false prime, update factorization */
-      GEN x, N, p, u, E = pari_err_last();
+      GEN x, N, p, u, ERR = pari_err_last();
       long l;
-      x = err_get_compo(E, 2);
-      if (typ(x) != t_INTMOD) pari_err(0, E);
+      x = err_get_compo(ERR, 2);
+      if (typ(x) != t_INTMOD) pari_err(0, ERR);
       p = gcdii(gel(x,1), gel(x,2));
       u = diviiexact(gel(x,1),p);
       if (DEBUGLEVEL) pari_warn(warner,"impossible inverse: %Ps", x);
@@ -676,7 +676,7 @@ nfdisc0(GEN x, long flag, GEN fa)
 {
   pari_sp av = avma;
   GEN dK; _nfbasis(x, flag, fa, NULL, &dK);
-  return gerepilecopy(av, dK);
+  dK = icopy_avma(dK, av); avma = (pari_sp)dK; return dK;
 }
 GEN
 nfdisc(GEN x) { return nfdisc0(x, 0, NULL); }
@@ -2432,9 +2432,9 @@ nfreducemodpr_i(GEN x, GEN prh)
 
 /* nf a true nf */
 static GEN
-Rg_to_ff(GEN nf, GEN x, GEN modpr)
+Rg_to_ff(GEN nf, GEN x0, GEN modpr)
 {
-  GEN den, pr = gel(modpr,mpr_PR), p = pr_get_p(pr);
+  GEN x = x0, den, pr = gel(modpr,mpr_PR), p = pr_get_p(pr);
   long tx = typ(x);
 
   if (tx == t_POLMOD) { x = gel(x,2); tx = typ(x); }
@@ -2443,7 +2443,11 @@ Rg_to_ff(GEN nf, GEN x, GEN modpr)
     case t_INT: return modii(x, p);
     case t_FRAC: return Rg_to_Fp(x, p);
     case t_POL:
-      if (lg(x) == 3) return Rg_to_Fp(gel(x,2), p);
+      switch(lg(x))
+      {
+        case 2: return gen_0;
+        case 3: return Rg_to_Fp(gel(x,2), p);
+      }
       x = Q_remove_denom(x, &den);
       x = poltobasis(nf, x);
       break;
@@ -2458,7 +2462,7 @@ Rg_to_ff(GEN nf, GEN x, GEN modpr)
     if (v)
     {
       GEN tau = modpr_TAU(modpr);
-      if (!tau) pari_err(e_MISC,"modpr initialized for integers only!");
+      if (!tau) pari_err_TYPE("zk_to_ff", x0);
       x = nfmuli(nf,x, nfpow_u(nf, tau, v));
       x = ZC_Z_divexact(x, powiu(p, v));
     }
@@ -2633,7 +2637,7 @@ rnfelementid_powmod(GEN multab, long h, GEN n, GEN T, GEN p)
   D.h = h;
   D.T = T;
   D.p = p;
-  y = leftright_pow_fold(NULL, n, (void*)&D, &_sqr, &_msqr);
+  y = gen_pow_fold(NULL, n, (void*)&D, &_sqr, &_msqr);
   return gerepilecopy(av, y);
 }
 
@@ -2684,8 +2688,7 @@ rnfdedekind_i(GEN nf, GEN P, GEN pr, long vdisc, long only_maximal)
   GEN Ppr, A, I, p, tau, g, h, k, base, T, gzk, hzk, prinvp, pal, nfT, modpr;
   long m, vt, r, d, i, j, mpr;
 
-  if (vdisc < 0)
-    pari_err(e_MISC,"relative polynomial with non-integral coefficients");
+  if (vdisc < 0) pari_err_TYPE("rnfdedekind [non integral pol]", P);
   if (vdisc == 1) return NULL; /* pr-maximal */
   if (!only_maximal && !gequal1(leading_term(P)))
     pari_err_IMPL( "the full Dedekind criterion in the non-monic case");
@@ -2782,7 +2785,7 @@ rnfdedekind(GEN nf, GEN P, GEN pr, long flag)
   GEN z, dP;
 
   nf = checknf(nf);
-  P = rnf_fix_pol(nf_get_pol(nf), P, 0);
+  P = RgX_rnf_fix("rnfdedekind", nf_get_pol(nf), P, 0);
   dP = RgX_disc(P); P = lift_intern(P);
   if (!pr) {
     GEN fa = idealfactor(nf, dP);
@@ -2979,29 +2982,25 @@ rnfordmax(GEN nf, GEN pol, GEN pr, long vdisc)
   return gerepilecopy(av, mkvec2(W, I));
 }
 
-static void
-check_pol(GEN *px)
+static GEN
+RgX_simplify(GEN x)
 {
-  GEN x = *px;
-  long i, lx = lg(x);
-  for (i=2; i<lx; i++)
+  switch(lg(x))
   {
-    long tx = typ(gel(x,i));
-    if (!is_rational_t(tx)) pari_err_TYPE("rnf function [coeff]", gel(x,i));
+    case 2: return gen_0; break;
+    case 3: return gel(x,2); break;
+    default: return x;
   }
-  if (lx == 2) *px = gen_0;
-  if (lx == 3) *px = gel(x,2);
 }
 
-/* check whether P is a polynomials with coeffs in the number field defined
- * by the absolute equation T(y) = 0 */
+/* check whether P is a polynomials with coeffs in number field Q[y]/(T) */
 GEN
-rnf_fix_pol(GEN T, GEN P, int lift)
+RgX_rnf_fix(const char *f, GEN T, GEN P, int lift)
 {
   long i, vT = varn(T), lP = lg(P);
   GEN Q = cgetg(lP, t_POL);
-  if (typ(P) != t_POL) pari_err_TYPE("rnf function [t_POL expected]", P);
-  if (varncmp(varn(P), vT) >= 0) pari_err_PRIORITY("rnf function", P, ">=", vT);
+  if (typ(P) != t_POL) pari_err_TYPE(stack_strcat(f," [t_POL expected]"), P);
+  if (varncmp(varn(P), vT) >= 0) pari_err_PRIORITY(f, P, ">=", vT);
   Q[1] = P[1];
   for (i=2; i<lP; i++)
   {
@@ -3010,19 +3009,26 @@ rnf_fix_pol(GEN T, GEN P, int lift)
     {
       case t_INT: case t_FRAC: break;
       case t_POL:
-        if (varn(c) != vT) pari_err_VAR("rnf function", c,T);
+        if (varn(c) != vT) pari_err_VAR(f, c,T);
         if (lg(c) >= lg(T)) c = RgX_rem(c,T);
-        check_pol(&c);
+        if (!RgX_is_QX(c)) pari_err_TYPE(f, c);
+        c = RgX_simplify(c);
         if (!lift && typ(c) == t_POL) c = mkpolmod(c, T);
         break;
       case t_POLMOD:
-        if (!RgX_equal_var(gel(c,1), T))
-          pari_err_MODULUS("rnf function", gel(c,1),T);
+        if (!RgX_equal_var(gel(c,1), T)) pari_err_MODULUS(f, gel(c,1),T);
         c = gel(c,2);
-        if (typ(c) == t_POL) check_pol(&c);
+        switch(typ(c))
+        {
+          case t_POL:
+            if (!RgX_is_QX(c)) pari_err_TYPE(f, c);
+            c = RgX_simplify(c); break;
+          case t_INT: case t_FRAC: break;
+          default: pari_err_TYPE(f, c);
+        }
         if (!lift && typ(c) == t_POL) c = mkpolmod(c, T);
         break;
-      default: pari_err_TYPE("rnf function",c);
+      default: pari_err_TYPE(f,c);
     }
     gel(Q,i) = c;
   }
@@ -3061,7 +3067,7 @@ rnfallbase(GEN nf, GEN *ppol, GEN *pD, GEN *pd, GEN *pf)
   GEN A, nfT, fa, E, P, I, z, d, D, disc, pol = *ppol;
 
   nf = checknf(nf); nfT = nf_get_pol(nf);
-  pol = rnf_fix_pol(nfT,pol,0);
+  pol = RgX_rnf_fix("rnfallbase", nfT,pol,0);
   if (!gequal1(leading_term(pol)))
     pari_err_IMPL("non-monic relative polynomials");
 
@@ -3357,6 +3363,14 @@ rnfisfree(GEN bnf, GEN order)
 /**                   COMPOSITUM OF TWO NUMBER FIELDS                **/
 /**                                                                  **/
 /**********************************************************************/
+static GEN
+compositum_fix(GEN A)
+{
+  A = Q_primpart(A); RgX_check_ZX(A,"polcompositum");
+  if (!ZX_is_squarefree(A))
+    pari_err_DOMAIN("polcompositum","issquarefree(arg)","=",gen_0,A);
+  return A;
+}
 /* modular version */
 GEN
 polcompositum0(GEN A, GEN B, long flall)
@@ -3366,18 +3380,14 @@ polcompositum0(GEN A, GEN B, long flall)
   long v, k;
   GEN C, D, LPRS;
 
-  if (typ(A)!=t_POL) pari_err_TYPE("polcompositum0",A);
-  if (typ(B)!=t_POL) pari_err_TYPE("polcompositum0",B);
-  if (degpol(A)<=0 || degpol(B)<=0) pari_err_CONSTPOL("compositum");
+  if (typ(A)!=t_POL) pari_err_TYPE("polcompositum",A);
+  if (typ(B)!=t_POL) pari_err_TYPE("polcompositum",B);
+  if (degpol(A)<=0 || degpol(B)<=0) pari_err_CONSTPOL("polcompositum");
   v = varn(A);
-  if (varn(B) != v) pari_err_VAR("compositum", A,B);
+  if (varn(B) != v) pari_err_VAR("polcompositum", A,B);
   same = (A == B || RgX_equal(A,B));
-  A = Q_primpart(A); RgX_check_ZX(A,"compositum");
-  if (!ZX_is_squarefree(A)) pari_err(e_MISC,"compositum: %Ps inseparable", A);
-  if (!same) {
-    B = Q_primpart(B); RgX_check_ZX(B,"compositum");
-    if (!ZX_is_squarefree(B)) pari_err(e_MISC,"compositum: %Ps inseparable", B);
-  }
+  A = compositum_fix(A);
+  if (!same) B = compositum_fix(B);
 
   D = NULL; /* -Wall */
   k = same? -1: 1;

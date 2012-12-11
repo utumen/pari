@@ -397,7 +397,7 @@ _puts_log(const char *s)
   if (logstyle != logstyle_color)
     while ( (p = strchr(s, esc)) )
     { /* skip ANSI color escape sequence */
-      fwrite(s, 1, p-s-1, f);
+      if ( p!=s ) fwrite(s, 1, p-s, f);
       s = strchr(p, 'm');
       if (!s) return;
       s++;
@@ -4352,7 +4352,11 @@ void
 print0(GEN g, long flag) { out_print0(pariOut, NULL, g, flag); }
 
 void
-printsep(const char *s, GEN g, long flag) { out_print0(pariOut, s, g, flag); }
+printsep(const char *s, GEN g, long flag)
+{ out_print0(pariOut, s, g, flag); pari_putc('\n'); pari_flush(); }
+
+void
+printsep1(const char *s, GEN g, long flag) { out_print0(pariOut, s, g, flag); }
 
 /* dummy needed to pass a (empty!) va_list to sm_dopr */
 static char *
@@ -4666,7 +4670,7 @@ pari_tmp_dir(void)
 #endif
   s = env_ok("GPTMPDIR"); if (s) return s;
   s = env_ok("TMPDIR"); if (s) return s;
-#ifdef __EMX__
+#if defined(_WIN32) || defined(__EMX__)
   s = env_ok("TMP"); if (s) return s;
   s = env_ok("TEMP"); if (s) return s;
 #endif

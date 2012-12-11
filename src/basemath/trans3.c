@@ -98,9 +98,9 @@ jbesselintern(GEN n, GEN z, long flag, long prec)
       if (flz0) return gerepileupto(av, p2);
       L = HALF_E * gtodouble(gabs(gtofp(z,LOWDEFAULTPREC),prec));
       precnew = prec;
-      if (L >= 1.0) precnew += nbits2extraprec((long)(L/(HALF_E*LOG2) + BITS_IN_LONG));
-      if (issmall(n,&ki))
-      {
+      if (L >= 1.0)
+        precnew += nbits2extraprec((long)(L/(HALF_E*LOG2) + BITS_IN_LONG));
+      if (issmall(n,&ki)) {
         k = labs(ki);
         n = utoi(k);
       } else {
@@ -162,12 +162,13 @@ _jbesselh(long k, GEN z, long prec)
   return p1;
 }
 
+/* J_{n+1/2}(z) */
 GEN
 jbesselh(GEN n, GEN z, long prec)
 {
-  long gz, k, l, linit, i, lz;
+  long k, i, lz;
   pari_sp av;
-  GEN res, y, p1;
+  GEN y;
 
   if (typ(n)!=t_INT) pari_err_TYPE("jbesselh",n);
   k = itos(n);
@@ -177,6 +178,9 @@ jbesselh(GEN n, GEN z, long prec)
   {
     case t_INT: case t_FRAC: case t_QUAD:
     case t_REAL: case t_COMPLEX:
+    {
+      long bits, precnew, gz, pr;
+      GEN p1;
       if (gequal0(z))
       {
         av = avma;
@@ -185,18 +189,20 @@ jbesselh(GEN n, GEN z, long prec)
         return gerepileupto(av, gmul2n(p1,2*k));
       }
       gz = gexpo(z);
-      linit = precision(z); if (!linit) linit = prec;
-      res = cgetc(linit);
+      if ( (pr = precision(z)) ) prec = pr;
+      y = cgetc(prec);
+      bits = -2*k*gz - BITS_IN_LONG;
       av = avma;
-      if (gz>=0) l = linit;
-      else l = linit + nbits2extraprec(-2*k*gz - BITS_IN_LONG);
-      if (l>prec) prec = l;
-      prec += nbits2extraprec(-gz);
-      if (prec < LOWDEFAULTPREC) prec = LOWDEFAULTPREC;
-      z = gadd(z, real_0(prec));
-      if (typ(z) == t_COMPLEX) gel(z,2) = gadd(gel(z,2), real_0(prec));
+      if (bits <= 0)
+        precnew = prec;
+      else
+      {
+        precnew = prec + nbits2extraprec(bits);
+        if (pr) z = gtofp(z, precnew);
+      }
       p1 = gmul(_jbesselh(k,z,prec), gsqrt(gdiv(z,Pi2n(-1,prec)),prec));
-      avma = av; return affc_fixlg(p1, res);
+      avma = av; return affc_fixlg(p1, y);
+    }
 
     case t_VEC: case t_COL: case t_MAT:
       y = cgetg_copy(z, &lz);
@@ -214,13 +220,18 @@ jbesselh(GEN n, GEN z, long prec)
 
     case t_PADIC: pari_err_IMPL("p-adic jbesselh function");
     default:
+    {
+      GEN p1, v;
       av = avma; if (!(y = toser_i(z))) break;
       if (gequal0(y)) return gerepileupto(av, gpowgs(y,k));
       if (valp(y) < 0) pari_err_DOMAIN("besseljh","valuation", "<", gen_0, y);
       y = gprec(y, lg(y)-2 + (2*k+1)*valp(y));
       p1 = gdiv(_jbesselh(k,y,prec),gpowgs(y,k));
-      for (i=1; i<=k; i++) p1 = gmulgs(p1,2*i+1);
+      v = cgetg(k+1, t_VECSMALL);
+      for (i=1; i<=k; i++) v[i] = 2*i+1;
+      p1 = gmul(p1, zv_prod_Z(v));
       return gerepilecopy(av,p1);
+    }
   }
   pari_err_TYPE("besseljh",z);
   return NULL; /* not reached */
@@ -1270,21 +1281,25 @@ optim_zeta(GEN S, long prec, long *pp, long *pn)
 GEN
 inv_szeta_euler(long n, double lba, long prec)
 {
-  GEN z, res = cgetr(prec);
-  pari_sp av = avma, avlim = stack_lim(av, 1);
-  byteptr d =  diffptr + 2;
-  double A = n / LOG2, D;
+  GEN z, res;
+  pari_sp av, av2, avlim;
+  double A, D;
   ulong p, lim;
+  forprime_t S;
 
   if (n > prec2nbits(prec)) return real_1(prec);
+
   if (!lba) lba = prec2nbits_mul(prec, LOG2);
   D = exp((lba - log(n-1)) / (n-1));
   lim = 1 + (ulong)ceil(D);
-  maxprime_check(lim);
-
-  incrprec(prec);
+  if (lim < 3) return subir(gen_1,real2n(-n,prec));
+  res = cgetr(prec); incrprec(prec);
+  av = avma; avlim = stack_lim(av, 1);
   z = subir(gen_1, real2n(-n, prec));
-  for (p = 3; p <= lim;)
+
+  (void)u_forprime_init(&S, 3, lim);
+  av2 = avma; A = n / LOG2;
+  while ((p = u_forprime_next(&S)))
   {
     long l = prec - nbits2extraprec((long)floor(A * log(p)) - BITS_IN_LONG);
     GEN h;
@@ -1296,9 +1311,8 @@ inv_szeta_euler(long n, double lba, long prec)
     if (low_stack(avlim, stack_lim(av,1)))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"inv_szeta_euler, p = %lu/%lu", p,lim);
-      affrr(z, res); avma = av;
+      affrr(z, res); avma = av2;
     }
-    NEXT_PRIME_VIADIFF(p,d);
   }
   affrr(z, res); avma = av; return res;
 }
@@ -1522,33 +1536,15 @@ szeta(long k, long prec)
   return szeta_odd(k, prec);
 }
 
-/* return x^n, assume n > 0 */
-static long
-pows(long x, long n)
-{
-  long i, y = x;
-  for (i=1; i<n; i++) y *= x;
-  return y;
-}
-
 /* return n^-s, n > 1 odd. tab[q] := q^-s, q prime power */
 static GEN
 n_s(ulong n, GEN *tab)
 {
-  byteptr d =  diffptr + 2;
-  GEN x = NULL;
-  long p, e;
+  GEN x, f = factoru(n), P = gel(f,1), E = gel(f,2);
+  long i, l = lg(P);
 
-  for (p = 3; n > 1; )
-  {
-    e = u_lvalrem(n, p, &n);
-    if (e)
-    {
-      GEN y = tab[pows(p,e)];
-      if (!x) x = y; else x = gmul(x,y);
-    }
-    NEXT_PRIME_VIADIFF_CHECK(p,d);
-  }
+  x = tab[ upowuu(P[1], E[1]) ];
+  for (i = 2; i < l; i++) x = gmul(x, tab[ upowuu(P[i], E[i]) ]);
   return x;
 }
 
@@ -1563,8 +1559,8 @@ czeta(GEN s0, long prec)
   ulong p, sqn;
   long i, nn, lim, lim2, ct;
   pari_sp av0 = avma, av, av2, avlim;
-  byteptr d;
   pari_timer T;
+  forprime_t S;
 
   if (DEBUGLEVEL>2) timer_start(&T);
   s = trans_fix_arg(&prec,&s0,&sig,&av,&res);
@@ -1583,29 +1579,26 @@ czeta(GEN s0, long prec)
     return gerepileupto(av0, funeq_factor);
   }
   optim_zeta(s, prec, &lim, &nn);
-  maxprime_check((ulong)nn);
+  u_forprime_init(&S, 2, nn-1);
   incrprec(prec); unr = real_1(prec); /* one extra word of precision */
 
   tab = (GEN*)cgetg(nn, t_VEC); /* table of q^(-s), q = p^e */
   { /* general case */
     GEN ms = gneg(s), rp = cgetr(prec);
-    d = diffptr + 1;
-    for (p=2; p < (ulong)nn;)
+    while ((p = u_forprime_next(&S)))
     {
       affur(p, rp);
       tab[p] = gexp(gmul(ms, mplog(rp)), prec);
-      NEXT_PRIME_VIADIFF(p,d);
     }
     affsr(nn, rp);
     a = gexp(gmul(ms, mplog(rp)), prec);
   }
   sqn = (ulong)sqrt(nn-1.);
-  d = diffptr + 2; /* fill in odd prime powers */
-  for (p=3; p <= sqn; )
+  u_forprime_init(&S, 3, sqn); /* fill in odd prime powers */
+  while ((p = u_forprime_next(&S)))
   {
     ulong oldq = p, q = p*p;
     while (q<(ulong)nn) { tab[q] = gmul(tab[p], tab[oldq]); oldq = q; q *= p; }
-    NEXT_PRIME_VIADIFF(p,d);
   }
   if (DEBUGLEVEL>2) timer_printf(&T,"tab[q^-s] from 1 to N-1");
 
@@ -2847,12 +2840,113 @@ double_eta_quotient(GEN a, GEN w, GEN D, long p, long q, GEN pq, GEN sqrtD)
   return gmul(z, exp_IPiQ(t, prec));
 }
 
+typedef struct { GEN u; long v, t; } cxanalyze_t;
+
+/* typ(x) = t_INT, t_FRAC or t_REAL */
+INLINE GEN
+R_abs_shallow(GEN x)
+{ return (typ(x) == t_FRAC)? absfrac_shallow(x): mpabs_shallow(x); }
+
+/* Check whether a t_COMPLEX or t_INT z != 0 can be written as
+ * z = u * 2^(v/2) * exp(I Pi/4 t), u > 0, v = 0,1 and -3 <= t <= 4.
+ * Allow z t_INT to simplify handling of eta_correction() output */
+static int
+cxanalyze(cxanalyze_t *T, GEN z)
+{
+  GEN a, b;
+  long ta, tb;
+
+  T->v = 0;
+  if (typ(z) == t_INT)
+  {
+    T->u = absi_shallow(z);
+    T->t = signe(z) < 0? 4: 0;
+    return 1;
+  }
+  a = gel(z,1); ta = typ(a);
+  b = gel(z,2); tb = typ(b);
+
+  T->t = 0;
+  if (ta == t_INT && !signe(a))
+  {
+    T->u = R_abs_shallow(b);
+    T->t = gsigne(b) < 0? -2: 2;
+    return 1;
+  }
+  if (tb == t_INT && !signe(b))
+  {
+    T->u = R_abs_shallow(a);
+    T->t = gsigne(a) < 0? 4: 0;
+    return 1;
+  }
+  if (ta != tb || ta == t_REAL) { T->u = z; return 0; }
+  /* a,b both non zero, both t_INT or t_FRAC */
+  if (ta == t_INT)
+  {
+    if (!absi_equal(a, b)) return 0;
+    T->u = absi_shallow(a);
+    T->v = 1;
+    if (signe(a) == signe(b))
+    { T->t = signe(a) < 0? -3: 1; }
+    else
+    { T->t = signe(a) < 0? 3: -1; }
+  }
+  else
+  {
+    if (!absi_equal(gel(a,2), gel(b,2)) || !absi_equal(gel(a,1),gel(b,1)))
+      return 0;
+    T->u = absfrac_shallow(a);
+    T->v = 1;
+    a = gel(a,1);
+    b = gel(b,1);
+    if (signe(a) == signe(b))
+    { T->t = signe(a) < 0? -3: 1; }
+    else
+    { T->t = signe(a) < 0? 3: -1; }
+  }
+  return 1;
+}
+
+/* z * sqrt(st_b) / sqrt(st_a) exp(I Pi (t + t0)). Assume that
+ * sqrt2 = gsqrt(gen_2, prec) or NULL */
+static GEN
+apply_eta_correction(GEN z, GEN st_a, GEN st_b, GEN t0, GEN sqrt2, long prec)
+{
+  GEN t, s_a = gel(st_a, 1), s_b = gel(st_b, 1);
+  cxanalyze_t Ta, Tb;
+  int ca, cb;
+
+  t = gsub(gel(st_b,2), gel(st_a,2));
+  if (t0 != gen_0) t = gadd(t, t0);
+  ca = cxanalyze(&Ta, s_a);
+  cb = cxanalyze(&Tb, s_b);
+  if (ca || cb)
+  { /* compute sqrt(s_b) / sqrt(s_a) in a more efficient way:
+     * sb = ub sqrt(2)^vb exp(i Pi/4 tb) */
+    GEN u = gdiv(Tb.u,Ta.u);
+    switch(Tb.v - Ta.v)
+    {
+      case -1: u = gmul2n(u,-1); /* fall through: write 1/sqrt2 = sqrt2/2 */
+      case 1: u = gmul(u, sqrt2? sqrt2: sqrtr_abs(real2n(1, prec)));
+    }
+    if (!isint1(u)) z = gmul(z, gsqrt(u, prec));
+    t = gadd(t, gmul2n(stoi(Tb.t - Ta.t), -3));
+  }
+  else
+  {
+    z = gmul(z, gsqrt(s_b, prec));
+    z = gdiv(z, gsqrt(s_a, prec));
+  }
+  return gmul(z, exp_IPiQ(t, prec));
+}
+
 /* sqrt(2) eta(2x) / eta(x) */
 GEN
 weberf2(GEN x, long prec)
 {
   pari_sp av = avma;
-  GEN z, t, a,b, Ua,Ub, s_a, s_b, st_a,st_b;
+  GEN z, sqrt2, a,b, Ua,Ub, st_a,st_b;
+
   x = upper_half(x, &prec);
   a = redtausl2(x, &Ua);
   b = redtausl2(gmul2n(x,1), &Ub);
@@ -2860,13 +2954,11 @@ weberf2(GEN x, long prec)
     z = gen_1;
   else
     z = gdiv(eta_reduced(b,prec), eta_reduced(a,prec));
-  st_a = eta_correction(a, Ua, 1); s_a = gel(st_a, 1);
-  st_b = eta_correction(b, Ub, 1); s_b = gel(st_b, 1);
-  t = gsub(gel(st_b,2), gel(st_a,2));
-  z = gmul(z, exp_IPiQ(t, prec));
-  if (s_b != gen_1) z = gmul(z, gsqrt(s_b, prec));
-  if (s_a != gen_1) z = gdiv(z, gsqrt(s_a, prec));
-  return gerepileupto(av, gmul(z, sqrtr(real2n(1, prec))));
+  st_a = eta_correction(a, Ua, 1);
+  st_b = eta_correction(b, Ub, 1);
+  sqrt2 = sqrtr_abs(real2n(1, prec));
+  z = apply_eta_correction(z, st_a, st_b, gen_0, sqrt2, prec);
+  return gerepileupto(av, gmul(z, sqrt2));
 }
 
 /* eta(x/2) / eta(x) */
@@ -2874,7 +2966,8 @@ GEN
 weberf1(GEN x, long prec)
 {
   pari_sp av = avma;
-  GEN z, t, a,b, Ua,Ub, s_a, s_b, st_a,st_b;
+  GEN z, a,b, Ua,Ub, st_a,st_b;
+
   x = upper_half(x, &prec);
   a = redtausl2(x, &Ua);
   b = redtausl2(gmul2n(x,-1), &Ub);
@@ -2882,12 +2975,9 @@ weberf1(GEN x, long prec)
     z = gen_1;
   else
     z = gdiv(eta_reduced(b,prec), eta_reduced(a,prec));
-  st_a = eta_correction(a, Ua, 1); s_a = gel(st_a, 1);
-  st_b = eta_correction(b, Ub, 1); s_b = gel(st_b, 1);
-  t = gsub(gel(st_b,2), gel(st_a,2));
-  z = gmul(z, exp_IPiQ(t, prec));
-  if (s_b != gen_1) z = gmul(z, gsqrt(s_b, prec));
-  if (s_a != gen_1) z = gdiv(z, gsqrt(s_a, prec));
+  st_a = eta_correction(a, Ua, 1);
+  st_b = eta_correction(b, Ub, 1);
+  z = apply_eta_correction(z, st_a, st_b, gen_0, NULL, prec);
   return gerepileupto(av, z);
 }
 /* e(-1/24) * eta((x+1)/2) / eta(x) */
@@ -2895,7 +2985,7 @@ GEN
 weberf(GEN x, long prec)
 {
   pari_sp av = avma;
-  GEN z, t, a,b, Ua,Ub, s_a, s_b, st_a,st_b;
+  GEN z, t0, a,b, Ua,Ub, st_a,st_b;
   x = upper_half(x, &prec);
   a = redtausl2(x, &Ua);
   b = redtausl2(gmul2n(gaddgs(x,1),-1), &Ub);
@@ -2903,13 +2993,15 @@ weberf(GEN x, long prec)
     z = gen_1;
   else
     z = gdiv(eta_reduced(b,prec), eta_reduced(a,prec));
-  st_a = eta_correction(a, Ua, 1); s_a = gel(st_a, 1);
-  st_b = eta_correction(b, Ub, 1); s_b = gel(st_b, 1);
-  t = gsub(gsub(gel(st_b,2), gel(st_a,2)), mkfrac(gen_1, utoipos(24)));
-  z = gmul(z, exp_IPiQ(t, prec));
-  if (s_b != gen_1) z = gmul(z, gsqrt(s_b, prec));
-  if (s_a != gen_1) z = gdiv(z, gsqrt(s_a, prec));
-  return gerepileupto(av, z);
+  st_a = eta_correction(a, Ua, 1);
+  st_b = eta_correction(b, Ub, 1);
+  t0 = mkfrac(gen_m1, utoipos(24));
+  z = apply_eta_correction(z, st_a, st_b, t0, NULL, prec);
+  if (typ(z) == t_COMPLEX && isexactzero(real_i(a)))
+    z = gerepilecopy(av, gel(z,1));
+  else
+    z = gerepileupto(av, z);
+  return z;
 }
 GEN
 weber0(GEN x, long flag,long prec)
@@ -3023,34 +3115,78 @@ thetanullk(GEN q, long k, long prec)
   return gerepileupto(av, gmul(p1, y));
 }
 
-/* [d^i theta/dz^i(q, 0), i = 1, 3, .., 2*k - 1] */
-GEN
-vecthetanullk(GEN q, long k, long prec)
+/* q2 = q^2 */
+static GEN
+vecthetanullk_loop(GEN q2, long k, long prec)
 {
-  long i, l, n;
-  pari_sp av = avma;
-  GEN p1, ps, qn, y, ps2;
+  GEN ps, qn = gen_1, y = const_vec(k, gen_1);
+  pari_sp av = avma, lim = stack_lim(av,2);
+  const long bit = prec2nbits(prec);
+  long i, n;
 
-  l = precision(q); if (l) prec = l;
-  q = check_unit_disc("vecthetanullk", q, prec);
-
-  qn = gen_1;
-  ps2 = gsqr(q);
-  ps = gneg_i(ps2);
-  y = const_vec(k, gen_1);
+  ps = gneg_i(q2);
   for (n = 3;; n += 2)
   {
     GEN t = NULL/*-Wall*/, P = utoipos(n), N2 = sqru(n);
     qn = gmul(qn,ps);
-    ps = gmul(ps,ps2);
+    ps = gmul(ps,q2);
     for (i = 1; i <= k; i++)
     {
       t = gmul(qn, P); gel(y,i) = gadd(gel(y,i), t);
       P = mulii(P, N2);
     }
-    if (gexpo(t) < -prec2nbits(prec)) break;
+    if (gexpo(t) < -bit) return y;
+    if (low_stack(lim, stack_lim(av,2)))
+    {
+      if (DEBUGMEM>1) pari_warn(warnmem,"vecthetanullk_loop, n = %ld",n);
+      gerepileall(av, 3, &qn, &ps, &y);
+    }
   }
+}
+/* [d^i theta/dz^i(q, 0), i = 1, 3, .., 2*k - 1] */
+GEN
+vecthetanullk(GEN q, long k, long prec)
+{
+  long i, l = precision(q);
+  pari_sp av = avma;
+  GEN p1, y;
+
+  if (l) prec = l;
+  q = check_unit_disc("vecthetanullk", q, prec);
+  y = vecthetanullk_loop(gsqr(q), k, prec);
+
   p1 = gmul2n(gsqrt(gsqrt(q,prec),prec),1);
   for (i = 2; i <= k; i+=2) gel(y,i) = gneg_i(gel(y,i));
   return gerepileupto(av, gmul(p1, y));
+}
+/* [d^i theta/dz^i(q, 0), i = 1, 3, .., 2*k - 1], q = exp(2iPi tau) */
+GEN
+vecthetanullk_tau(GEN tau, long k, long prec)
+{
+  long i, l = precision(tau);
+  pari_sp av = avma;
+  GEN p1, q4, y;
+
+  if (l) prec = l;
+  if (typ(tau) != t_COMPLEX || gsigne(gel(tau,2)) <= 0)
+    pari_err_DOMAIN("vecthetanullk_tau", "imag(tau)", "<=", gen_0, tau);
+
+  q4 = expIxy(Pi2n(-1, prec), tau, prec); /* q^(1/4) */
+  y = vecthetanullk_loop(gpowgs(q4,8), k, prec);
+  p1 = gmul2n(q4,1);
+  for (i = 2; i <= k; i+=2) gel(y,i) = gneg_i(gel(y,i));
+  return gerepileupto(av, gmul(p1, y));
+}
+
+/* -theta^(3)(tau/2) / theta^(1)(tau/2). Assume that Im tau > 0 */
+GEN
+trueE2(GEN tau, long prec)
+{
+  long l = precision(tau);
+  pari_sp av = avma;
+  GEN q2, y;
+  if (l) prec = l;
+  q2 = expIxy(Pi2n(1, prec), tau, prec);
+  y = vecthetanullk_loop(q2, 3, prec);
+  return gerepileupto(av, gdiv(gel(y,2), gel(y,1)));
 }

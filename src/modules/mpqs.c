@@ -142,7 +142,7 @@ mpqs_set_parameters(mpqs_handle_t *h)
   h->tolerance        = P->tolerance;
   h->lp_scale         = P->lp_scale;
   /* make room for prime factors of k if any: */
-  h->size_of_FB       = P->size_of_FB + h->_k.omega_k;
+  h->size_of_FB       = P->size_of_FB + h->_k->omega_k;
   /* for the purpose of Gauss elimination etc., prime factors of k behave
    * like real FB primes, so take them into account when setting the goal: */
   h->target_no_rels   = (h->size_of_FB >= 200 ?
@@ -153,7 +153,7 @@ mpqs_set_parameters(mpqs_handle_t *h)
   h->no_B             = 1UL << (P->omega_A - 1);
   h->pmin_index1      = P->pmin_index1;
   /* certain subscripts into h->FB should also be offset by omega_k: */
-  h->index0_FB        = 3 + h->_k.omega_k;
+  h->index0_FB        = 3 + h->_k->omega_k;
   /* following are converted from % to parts per thousand: */
   h->first_sort_point = 10 * P->first_sort_point;
   h->sort_pt_interval = 10 * P->sort_pt_interval;
@@ -217,18 +217,9 @@ mpqs_FB_ctor(mpqs_handle_t *h)
   fbl = (((long)fbp) + 64) & ~0x3FL;
   /* and put the actual array there */
   h->FB = (mpqs_FB_entry_t *)fbl;
-#ifdef MPQS_DEBUG_VERBOSE
-  err_printf("MPQS DEBUG: FB chunk allocated @0x%p\n", (void *)fbp);
-  err_printf("MPQS DEBUG: FB aligned to 0x%p\n", (void *)fbl);
-#endif
 
   iahl = (((long)iahp) + 64) & ~0x3FL;
   h->inv_A_H = (mpqs_inv_A_H_t *)iahl;
-#ifdef MPQS_DEBUG_VERBOSE
-  err_printf("MPQS DEBUG: inv_A_H chunk allocated @0x%p\n", (void *)iahp);
-  err_printf("MPQS DEBUG: inv_A_H aligned to 0x%p\n", (void *)iahl);
-#endif
-
   return (mpqs_FB_entry_t *)fbl;
 }
 
@@ -240,22 +231,10 @@ mpqs_sieve_array_ctor(mpqs_handle_t *h)
   long size = (h->M << 1) + 1;
   mpqs_int32_t size_of_FB = h->size_of_FB;
 
-  h->sieve_array =
-    (unsigned char *) pari_malloc(size * sizeof(unsigned char));
-#ifdef MPQS_DEBUG_VERBOSE
-  err_printf("MPQS DEBUG: sieve_array allocated @0x%p\n",
-             (void *)h->sieve_array);
-#endif
-  h->sieve_array_end =
-    h->sieve_array + size - 2;
+  h->sieve_array = (unsigned char *) pari_malloc(size * sizeof(unsigned char));
+  h->sieve_array_end = h->sieve_array + size - 2;
   h->sieve_array_end[1] = 255; /* sentinel */
-
-  h->candidates =
-    (long *) pari_malloc(MPQS_CANDIDATE_ARRAY_SIZE * sizeof(long));
-#ifdef MPQS_DEBUG_VERBOSE
-  err_printf("MPQS DEBUG: candidates table allocated @0x%p\n",
-             (void *)h->candidates);
-#endif
+  h->candidates = (long *)pari_malloc(MPQS_CANDIDATE_ARRAY_SIZE * sizeof(long));
 
   /* Room needed for string representation of a relation - worst case:
    * + leading " 1 1"
@@ -349,96 +328,66 @@ mpqs_handle_dtor(mpqs_handle_t *h)
 /**                        FACTOR BASE SETUP                        **/
 /**                                                                 **/
 /*********************************************************************/
-
-/* our own pointer to PARI's or to our own prime diffs table.
- * NB the latter is never freed, unless we need to replace it with
- * an even larger one. */
-static THREAD byteptr mpqs_diffptr = NULL;
-static THREAD long mpqs_prime_count = 0;
-static THREAD int mpqs_use_our_diffptr = 0;
-
-/* return next prime larger than p, using *primes_ptr on the diffptr table
- * first and pari's other wits after that */
-static byteptr
-mpqs_iterate_primes(ulong *p, byteptr primes_ptr)
-{
-  ulong prime = *p;
-  if (*primes_ptr)
-    NEXT_PRIME_VIADIFF(prime,primes_ptr);
-  else
-    prime = unextprime(prime+1);
-  *p = prime; return primes_ptr;
-}
-
 /* fill in the best-guess multiplier k for N. We force kN = 1 mod 4.
  * Caller should proceed to fill in kN */
-static void
+static ulong
 mpqs_find_k(mpqs_handle_t *h)
 {
-  pari_sp av = avma;
-  const mpqs_multiplier_t *cand_k;
-  long best_i = -1 /* never best */, k, N_mod_4 = mod4(h->N);
-  ulong p;
-  GEN kN;
-  double best_value = -1000. /* essentially -infinity */, value, dp;
-  long i, j;
-  byteptr primes_ptr;
+  const pari_sp av = avma;
+  const long N_mod_8 = mod8(h->N), N_mod_4 = N_mod_8 & 3;
+  forprime_t S;
+  struct {
+    const mpqs_multiplier_t *_k;
+    long np; /* number of primes in factorbase so far for this k */
+    double value; /* the larger, the better */
+  } cache[MPQS_POSSIBLE_MULTIPLIERS];
+  ulong p, i, j, nbk = MPQS_POSSIBLE_MULTIPLIERS;
 
-  for (i = 0; i < MPQS_POSSIBLE_MULTIPLIERS; i++)
+  for (i = j = 0; i < sizeof(cand_multipliers)/sizeof(mpqs_multiplier_t); i++)
   {
-    cand_k = &cand_multipliers[i];
-    k = cand_k->k;
-    if ((k & 3) == N_mod_4) /* kN = 1 (mod 4) */
-    {
-      value = -0.7 * log2 ((double) k);
-      kN = muliu(h->N, k);
-      if (mod8(kN) == 1) value += 1.38629;
-
-      j = 0; p = 0;
-      primes_ptr = diffptr; /* that's PARI's, not our private one */
-      while (j <= MPQS_MULTIPLIER_SEARCH_DEPTH)
-      {
-        primes_ptr = mpqs_iterate_primes(&p, primes_ptr);
-        if (krouu(umodiu(kN, p), p) == 1)
-        {
-          j++;
-          dp = log2((double) p) / p;
-          value += (k % p == 0) ? dp : 2 * dp;
-        }
-      }
-      if (value > best_value) { best_value = value; best_i = i; }
-    }
+    const mpqs_multiplier_t *cand_k = &cand_multipliers[i];
+    long k = cand_k->k;
+    double v;
+    if ((k & 3) != N_mod_4) continue; /* want kN = 1 (mod 4) */
+    v = -0.35 * log2((double)k);
+    if ((k & 7) == N_mod_8) v += LOG2; /* kN = 1 (mod 8) */
+    cache[j].np = 0;
+    cache[j]._k = cand_k;
+    cache[j].value = v;
+    if (++j == nbk) break; /* enough */
   }
-  avma = av; h->_k = cand_multipliers[best_i];
+  nbk = j;
+  u_forprime_init(&S, 2, ULONG_MAX);
+  while ( (p = u_forprime_next(&S)) )
+  {
+    ulong Np = umodiu(h->N, p);
+    long kroNp, seen = 0;
+    if (!Np) return p;
+    kroNp = krouu(Np, p);
+    for (i = 0; i < nbk; i++)
+    {
+      if (cache[i].np > MPQS_MULTIPLIER_SEARCH_DEPTH) continue;
+      seen++;
+      if (krouu(cache[i]._k->k % p, p) == kroNp) /* kronecker(k*N, p)=1 */
+      {
+        cache[i].value += log2((double) p)/p;
+        cache[i].np++;
+      }
+    }
+    if (!seen) break; /* we're gone through SEARCH_DEPTH primes for all k */
+  }
+  if (!p) pari_err_OVERFLOW("mpqs_find_k [ran out of primes]");
+  {
+    long best_i = 0;
+    double v = cache[0].value;
+    for (i = 1; i < nbk; i++)
+      if (cache[i].value > v) { best_i = i; v = cache[i].value; }
+    h->_k = cache[best_i]._k; avma = av; return 0;
+  }
 }
 
 /******************************/
-
-/* guesstimate up to what size we're going to need precomputed small primes */
-static long
-mpqs_find_maxprime(long size)
-{
-  double x;
-
-  if (size < 16000) return 176000;
-  x  = log((double)size);
-  x += log(x) - 0.9427;
-  return (long)(x * size);
-}
-
-/* return the number of primes in mpqs_diffptr */
-static long
-mpqs_count_primes(void)
-{
-  byteptr p = mpqs_diffptr;
-  long gaps = 0;
-
-  for ( ; *p; p++)
-    if (*p == DIFFPTR_SKIP) gaps++;
-  return (p - mpqs_diffptr - gaps);
-}
-
-/* Create a factor base of size primes p_i such that legendre(k*N, p_i) != -1
+/* Create a factor base of 'size' primes p_i such that legendre(k*N, p_i) != -1
  * We could have shifted subscripts down from their historical arrangement,
  * but this seems too risky for the tiny potential gain in memory economy.
  * The real constraint is that the subscripts of anything which later shows
@@ -451,14 +400,15 @@ mpqs_count_primes(void)
  * FB[1] is not explicitly used but stands for -1.
  * FB[2] contains 2 (always).
  * Before we are called, the size_of_FB field in the handle will already have
- * been adjusted by _k.omega_k, so there's room for the primes dividing k,
+ * been adjusted by _k->omega_k, so there's room for the primes dividing k,
  * which when present will occupy FB[3] and following.
  * The "real" odd FB primes begin at FB[h->index0_FB].
  * FB[size_of_FB+1] is the last prime p_i.
  * FB[size_of_FB+2] is a sentinel to simplify some of our loops.
  * Thus we allocate size_of_FB+3 slots for FB.
+ *
  * If a prime factor of N is found during the construction, it is returned
- * in f, otherwise f = 0  (such a factor necessarily fits into a C long).
+ * in f, otherwise f = 0.
  * We use PARI's normal diffptr array if it's large enough, or otherwise
  * our own because we don't want to pull out PARI's array under our caller
  * if someone was in the middle of using it while calling us. (But note
@@ -470,45 +420,25 @@ mpqs_count_primes(void)
 static mpqs_FB_entry_t *
 mpqs_create_FB(mpqs_handle_t *h, ulong *f)
 {
-  ulong p = 0;
+  const pari_sp av = avma;
   mpqs_int32_t size = h->size_of_FB;
-  long i, kr /* , *FB */;
-  mpqs_uint32_t k = h->_k.k;
-  mpqs_FB_entry_t *FB;          /* for ease of reference */
-  byteptr primes_ptr;
+  long i;
+  mpqs_uint32_t k = h->_k->k;
+  mpqs_FB_entry_t *FB;
+  forprime_t S;
 
   FB = mpqs_FB_ctor(h);
-
-  /* tentatively pick up PARI's current differences-of-small-primes array
-   * unless we already have our own */
-  if (!mpqs_use_our_diffptr) mpqs_diffptr = diffptr;
-
-  if ((mpqs_prime_count? mpqs_prime_count: mpqs_count_primes()) < 3 * size)
-  {
-    /* not large enough - must use our own then */
-    long newsize = 3 * mpqs_find_maxprime(size);
-    if (mpqs_use_our_diffptr) pari_free((void *) mpqs_diffptr);
-    if (DEBUGLEVEL >= 2)
-      err_printf("MPQS: precomputing auxiliary primes up to %ld\n", newsize);
-    /* the following three assignments must happen in this order, to
-     * safeguard against corruption when we are being interrupted at
-     * the wrong moment: */
-    mpqs_diffptr = initprimes(newsize);
-    mpqs_use_our_diffptr = 1;   /* and will remain true forever */
-    mpqs_prime_count = mpqs_count_primes(); /* count once and remember */
-  }
 
   if (MPQS_DEBUGLEVEL >= 7) err_printf("MPQS: FB [-1,2");
   FB[2].fbe_p = 2;
   /* the fbe_logval and the fbe_sqrt_kN for 2 are never used */
   FB[2].fbe_flags = MPQS_FBE_CLEAR;
-  primes_ptr = mpqs_diffptr;
-  primes_ptr = mpqs_iterate_primes(&p, primes_ptr); /* move past 2 */
+  (void)u_forprime_init(&S, 3, ULONG_MAX);
 
-  /* the first loop executes h->_k.omega_k = 0, 1, or 2 times */
+  /* the first loop executes h->_k->omega_k = 0, 1, or 2 times */
   for (i = 3; i < h->index0_FB; i++)
   {
-    mpqs_uint32_t kp = (ulong)h->_k.kp[i-3];
+    mpqs_uint32_t kp = (ulong)h->_k->kp[i-3];
     if (MPQS_DEBUGLEVEL >= 7) err_printf(",<%lu>", (ulong)kp);
     FB[i].fbe_p = kp;
     /* we *could* flag divisors of k here, but so far I see no need,
@@ -520,36 +450,28 @@ mpqs_create_FB(mpqs_handle_t *h, ulong *f)
   /* now i == h->index0_FB */
   while (i < size + 2)
   {
-    primes_ptr = mpqs_iterate_primes(&p, primes_ptr);
-
-    if ((p > k) || (k%p != 0))
+    ulong p = u_forprime_next(&S);
+    if (p > k || k % p)
     {
       ulong kN_mod_p = umodiu(h->kN, p);
-      kr = krouu(kN_mod_p, p);
+      long kr = krouu(kN_mod_p, p);
       if (kr != -1)
       {
-        if (kr == 0)
-        {
-          if (MPQS_DEBUGLEVEL >= 7)
-            err_printf(",%lu...] Wait a second --\n", p);
-          *f = p;
-          return FB;
-        }
+        if (kr == 0) { *f = p; return FB; }
         if (MPQS_DEBUGLEVEL >= 7) err_printf(",%lu", p);
         FB[i].fbe_p = (mpqs_uint32_t) p;
         FB[i].fbe_flags = MPQS_FBE_CLEAR;
         /* dyadic logarithm of p; single precision suffices */
         FB[i].fbe_flogp = (float) log2((double)p);
-        /* cannot yet fill in fbe_logval because the scaling multiplier for
-         * it depends on the largest prime in FB, which we're still in the
-         * process of finding here! */
+        /* cannot yet fill in fbe_logval because the scaling multiplier
+         * depends on the largest prime in FB, as yet unknown */
 
-        /* x_i such that x_i^2 = (kN % p_i) mod p_i */
-        FB[i++].fbe_sqrt_kN =
-          (mpqs_uint32_t) Fl_sqrt(kN_mod_p, p);
+        /* x such that x^2 = kN (mod p_i) */
+        FB[i++].fbe_sqrt_kN = (mpqs_uint32_t)Fl_sqrt(kN_mod_p, p);
       }
     }
   }
+  avma = av;
 
   if (MPQS_DEBUGLEVEL >= 7) err_printf("]\n");
 
@@ -578,10 +500,8 @@ mpqs_create_FB(mpqs_handle_t *h, ulong *f)
   for (i = h->index0_FB; FB[i].fbe_p != 0; i++)
     if (FB[i].fbe_p >= h->pmin_index1) break;
   h->index1_FB = i;
-  /* assert: with our parameters this will never fall of the end of the FB */
-
-  *f = 0;
-  return FB;
+  /* with our parameters this will never fall of the end of the FB */
+  *f = 0; return FB;
 }
 
 /*********************************************************************/
@@ -2855,10 +2775,11 @@ mpqs_i(mpqs_handle_t *handle)
     err_printf("MPQS: factoring number of %ld decimal digits\n",
                handle->digit_size_N);
 
-  mpqs_find_k(handle);
+  p = mpqs_find_k(handle);
+  if (p) { avma = av; return utoipos(p); }
   if (DEBUGLEVEL >= 5) err_printf("MPQS: found multiplier %ld for N\n",
-                                  handle->_k.k);
-  handle->kN = muliu(N, handle->_k.k);
+                                  handle->_k->k);
+  handle->kN = muliu(N, handle->_k->k);
 
   if (!mpqs_set_parameters(handle))
   {
@@ -2875,12 +2796,7 @@ mpqs_i(mpqs_handle_t *handle)
   if (DEBUGLEVEL >= 5)
     err_printf("MPQS: creating factor base and allocating arrays...\n");
   FB = mpqs_create_FB(handle, &p);
-  if (p)
-  {
-    if (DEBUGLEVEL >= 4)
-      err_printf("\nMPQS: found factor = %ld whilst creating factor base\n", p);
-    avma = av; return utoipos(p);
-  }
+  if (p) { avma = av; return utoipos(p); }
   mpqs_sieve_array_ctor(handle);
   mpqs_poly_ctor(handle);
 

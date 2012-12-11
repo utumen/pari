@@ -197,11 +197,12 @@ GEN  bezout_lift_fact(GEN T, GEN Tmod, GEN p, long e);
 GEN  Kronecker_to_FpXQX(GEN z, GEN pol, GEN p);
 long F2x_split_Berlekamp(GEN *t);
 long Flx_split_Berlekamp(GEN *t, ulong p);
-GEN  FpX_quad_root(GEN x, GEN p, int unknown);
 long FpX_split_Berlekamp(GEN *t, GEN pp);
+long FqX_split_Berlekamp(GEN *t, GEN T, GEN p);
+GEN  FpX_quad_root(GEN x, GEN p, int unknown);
 GEN  FqX_split_all(GEN z, GEN T, GEN p);
-long FqX_split_by_degree(GEN *pz, GEN u, GEN q, GEN T, GEN p);
-long FqX_split_deg1(GEN *pz, GEN u, GEN q, GEN T, GEN p);
+long FqX_split_by_degree(GEN *pz, GEN u, GEN T, GEN p);
+long FqX_split_deg1(GEN *pz, GEN u, GEN T, GEN p);
 GEN  FqX_split_roots(GEN z, GEN T, GEN p, GEN pol);
 GEN  polsym_gen(GEN P, GEN y0, long n, GEN T, GEN N);
 GEN  ZXQ_charpoly_sqf(GEN A, GEN B, long *lambda, long v);
@@ -229,7 +230,7 @@ GEN ZX_monic_factorpadic(GEN f, GEN p, long prec);
 /* Finite field */
 
 enum { t_FF_FpXQ = 0, t_FF_Flxq = 1, t_FF_F2xq = 2 };
-GEN     FF_ellinit(GEN E, GEN fg, GEN *pt_e, GEN *pt_N, GEN *pt_m);
+GEN     FF_ellinit(GEN E, GEN fg, GEN *pt_e, GEN *pt_N, GEN *pt_m, long flag);
 
 /* for Buchall_param */
 enum { fupb_NONE, fupb_RELAT, fupb_LARGE, fupb_PRECI };
@@ -501,9 +502,11 @@ GEN     qfbforms(GEN D);
 
 /* buch2.c */
 
-typedef struct GRHprime_t { double logp; GEN dec; } GRHprime_t;
-typedef struct GRHcheck_t { double cD, cN; GRHprime_t *primes; long nprimes, maxprimes; } GRHcheck_t;
+typedef struct GRHprime_t { ulong p; double logp; GEN dec; } GRHprime_t;
+typedef struct GRHcheck_t { double cD, cN; GRHprime_t *primes; long nprimes, maxprimes; ulong limp; forprime_t P; } GRHcheck_t;
 void    init_GRHcheck(GRHcheck_t *S, long N, long R1, double LOGD);
+void    GRH_ensure(GRHcheck_t *S, long nb);
+ulong   GRH_last_prime(GRHcheck_t *S);
 int     GRHok(GRHcheck_t *S, double L, double SA, double SB);
 GEN     check_and_build_matal(GEN bnf);
 GEN     extract_full_lattice(GEN x);
@@ -579,8 +582,6 @@ long    BPSW_psp_nosmalldiv(GEN N);
 int     Fl_MR_Jaeschke(ulong n, long k);
 int     MR_Jaeschke(GEN n, long k);
 long    isanypower_nosmalldiv(GEN N, GEN *px);
-void    prime_table_closest_p(ulong n, byteptr *pd, ulong *pp, ulong *pn);
-void    prime_table_find_n(ulong N, byteptr *pd, ulong *pp);
 void    prime_table_next_p(ulong a, byteptr *pd, ulong *pp, ulong *pn);
 int     uisprime_101(ulong n);
 int     uisprime_661(ulong n);
@@ -609,12 +610,12 @@ GEN     perm_to_GAP(GEN p);
 GEN     F2x_Berlekamp_ker(GEN u);
 GEN     Flx_Berlekamp_ker(GEN u, ulong p);
 GEN     FpX_Berlekamp_ker(GEN u, GEN p);
+GEN     FlxqX_Berlekamp_ker(GEN u, GEN T, ulong p);
+GEN     FpXQX_Berlekamp_ker(GEN u, GEN T, GEN p);
 GEN     F2x_factcantor(GEN f, long flag);
 GEN     Flx_factcantor(GEN f, ulong p, long flag);
 GEN     FpX_factcantor(GEN f, GEN pp, long flag);
-GEN     FqX_Berlekamp_ker(GEN u, GEN q, GEN T, GEN p);
 GEN     FqX_rand(long d1, long v, GEN T, GEN p);
-long    FqX_split_Berlekamp(GEN *t, GEN q, GEN T, GEN p);
 GEN     Zp_appr(GEN f, GEN a);
 int     cmp_padic(GEN x, GEN y);
 GEN     factcantor0(GEN f, GEN pp, long flag);
@@ -642,7 +643,7 @@ GEN     FpX_direct_compositum(GEN A, GEN B, GEN p);
 ulong   ZX_ZXY_ResBound(GEN A, GEN B, GEN dB);
 GEN     ffinit_Artin_Shreier(GEN ip, long l);
 GEN     ffinit_rand(GEN p, long n);
-byteptr init_modular(ulong *p);
+void    init_modular(forprime_t *S);
 GEN     polint_triv(GEN xa, GEN ya);
 
 /* random.c */
@@ -690,6 +691,7 @@ GEN     czeta(GEN s0, long prec);
 GEN     double_eta_quotient(GEN a, GEN w, GEN D, long p, long q, GEN pq, GEN sqrtD);
 GEN     inv_szeta_euler(long n, double lba, long prec);
 GEN     polylogd0(long m, GEN x, long flag, long prec);
+GEN     trueE2(GEN tau, long prec);
 GEN     twistpartialzeta(GEN q, long f, long c, GEN va, GEN cff);
 
 ENDEXTERN

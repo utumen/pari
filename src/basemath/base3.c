@@ -602,12 +602,12 @@ pow_ei_mod_p(GEN nf, long I, GEN n, GEN p)
   if (typ(n) != t_INT) pari_err_TYPE("nfpow",n);
   nf = checknf(nf); N = nf_get_degree(nf);
   s = signe(n);
-  if (s < 0) pari_err(e_MISC,"negative power in pow_ei_mod_p");
+  if (s < 0) pari_err_IMPL("negative power in pow_ei_mod_p");
   if (!s || I == 1) return scalarcol_shallow(gen_1,N);
   D.nf = nf;
   D.p = p;
   D.I = I;
-  y = leftright_pow_fold(col_ei(N, I), n, (void*)&D, &sqr_mod, &ei_msqr_mod);
+  y = gen_pow_fold(col_ei(N, I), n, (void*)&D, &sqr_mod, &ei_msqr_mod);
   return gerepileupto(av,y);
 }
 
@@ -690,13 +690,13 @@ basistoalg(GEN nf, GEN x)
       T = nf_get_pol(nf);
       if (varn(T) != varn(x)) pari_err_VAR("basistoalg",x,T);
       z = cgetg(3,t_POLMOD);
-      gel(z,1) = gcopy(T);
+      gel(z,1) = ZX_copy(T);
       gel(z,2) = RgX_rem(x, T); return z;
     case t_INT:
     case t_FRAC:
       T = nf_get_pol(nf);
       z = cgetg(3,t_POLMOD);
-      gel(z,1) = gcopy(T);
+      gel(z,1) = ZX_copy(T);
       gel(z,2) = gcopy(x); return z;
     default:
       pari_err_TYPE("basistoalg",x);
@@ -841,7 +841,7 @@ rnfbasistoalg(GEN rnf,GEN x)
 {
   long lx, i;
   pari_sp av = avma;
-  GEN z, nf;
+  GEN z, nf, T;
 
   checkrnf(rnf);
   switch(typ(x))
@@ -850,7 +850,8 @@ rnfbasistoalg(GEN rnf,GEN x)
       z = cgetg_copy(x, &lx); nf = gel(rnf,10);
       for (i=1; i<lx; i++) gel(z,i) = nf_to_scalar_or_alg(nf, gel(x,i));
       z = RgV_RgC_mul(gmael(rnf,7,1), z);
-      return gerepileupto(av, gmodulo(z,gel(rnf,1)));
+      T = gel(rnf,1);
+      return gerepileupto(av, gmodulo(z,T));
 
     case t_MAT:
       z = cgetg_copy(x, &lx);
@@ -858,13 +859,15 @@ rnfbasistoalg(GEN rnf,GEN x)
       return z;
 
     case t_POLMOD:
-      if (!RgX_equal_var(gel(rnf,1),gel(x,1)))
-        pari_err_MODULUS("rnfbasistoalg", gel(rnf,1),gel(x,1));
+      T = gel(rnf,1);
+      if (!RgX_equal_var(T,gel(x,1)))
+        pari_err_MODULUS("rnfbasistoalg", T,gel(x,1));
       return gcopy(x);
 
     default: z = cgetg(3,t_POLMOD);
-      gel(z,1) = gcopy(gel(rnf,1));
-      gel(z,2) = gtopoly(x, varn(rnf[1])); return z;
+      T = gel(rnf,1);
+      gel(z,1) = RgX_copy(T);
+      gel(z,2) = gtopoly(x, varn(T)); return z;
   }
 }
 
@@ -1735,8 +1738,9 @@ Idealstar(GEN nf, GEN ideal, long flag)
     archp = cgetg(1, t_VECSMALL);
   }
   x = idealhnf_shallow(nf, ideal);
-  if (lg(x) == 1 || typ(gcoeff(x,1,1)) != t_INT)
-    pari_err(e_MISC,"Idealstar needs an integral non-zero ideal: %Ps",x);
+  if (lg(x) == 1) pari_err_DOMAIN("Idealstar", "ideal","=",gen_0,x);
+  if (typ(gcoeff(x,1,1)) != t_INT)
+    pari_err_DOMAIN("Idealstar","denominator(ideal)", "!=",gen_1,x);
   sarch = nfarchstar(nf, x, archp);
   fa = idealfactor(nf, ideal);
   P = gel(fa,1);
@@ -2049,10 +2053,10 @@ Ideallist(GEN bnf, ulong bound, long flag)
 {
   const long do_units = flag & 2, big_id = !(flag & 4);
   const long istar_flag = (flag & nf_GEN) | nf_INIT;
-  byteptr ptdif = diffptr;
   pari_sp lim, av, av0 = avma;
   long i, j, l;
   GEN nf, z, p, fa, id, U, empty = cgetg(1,t_VEC);
+  forprime_t S;
   ideal_data ID;
   GEN (*join_z)(ideal_data*, GEN) =
     do_units? &join_unit
@@ -2079,17 +2083,17 @@ Ideallist(GEN bnf, ulong bound, long flag)
   ID.nf = nf;
 
   p = cgetipos(3);
+  u_forprime_init(&S, 2, bound);
   av = avma; lim = stack_lim(av,1);
-  maxprime_check(bound);
-  for (p[2] = 0; (ulong)p[2] <= bound; )
+  while ((p[2] = u_forprime_next(&S)))
   {
-    NEXT_PRIME_VIADIFF(p[2], ptdif);
     if (DEBUGLEVEL>1) { err_printf("%ld ",p[2]); err_flush(); }
     fa = idealprimedec(nf, p);
     for (j=1; j<lg(fa); j++)
     {
       GEN pr = gel(fa,j), z2;
-      ulong q, iQ, Q = itou_or_0(pr_norm(pr));
+      long f = pr_get_f(pr);
+      ulong q, Q = upowuu(p[2], f);
       if (!Q || Q > bound) break;
 
       z2 = leafcopy(z);
@@ -2097,6 +2101,7 @@ Ideallist(GEN bnf, ulong bound, long flag)
       ID.pr = ID.prL = pr;
       for (l=1; Q <= bound; l++, Q *= q) /* add pr^l */
       {
+        ulong iQ;
         ID.L = utoipos(l);
         if (big_id) {
           if (l > 1) ID.prL = idealpow(nf,pr,ID.L);

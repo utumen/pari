@@ -1166,7 +1166,7 @@ bnfcertify0(GEN bnf, long flag)
     err_printf("  Testing primes <= %Ps\n\n", B); err_flush();
   }
   bound = itou_or_0(B);
-  if (!bound) pari_err(e_MISC,"sorry, too many primes to check");
+  if (!bound) pari_err_OVERFLOW("bnfcertify [too many primes to check]");
   if (u_forprime_init(&T, 2, bound))
     while ( (p = u_forprime_next(&T)) ) check_prime(p,bnf, &S);
   if (lg(cyc) > 1)
@@ -1224,7 +1224,7 @@ ABC_to_bnr(GEN A, GEN B, GEN C, GEN *H, int gen)
       case 7: /* bnr */
         *H = B; return A;
       case 11: /* bnf */
-        if (!B) pari_err(e_MISC,"missing conductor in ABC_to_bnr");
+        if (!B) pari_err_TYPE("ABC_to_bnr [bnf+missing conductor]",A);
         *H = C; return Buchray(A,B, gen? nf_INIT | nf_GEN: nf_INIT);
     }
   pari_err_TYPE("ABC_to_bnr",A);
@@ -1246,7 +1246,7 @@ bnrisconductor0(GEN A,GEN B,GEN C)
 }
 
 static GEN
-check_subgroup(GEN bnr, GEN H, GEN *clhray, int triv_is_NULL, const char *s)
+check_subgroup(GEN bnr, GEN H, GEN *clhray, int triv_is_NULL)
 {
   GEN h, D = NULL;
   if (H && gequal0(H)) H = NULL;
@@ -1256,7 +1256,7 @@ check_subgroup(GEN bnr, GEN H, GEN *clhray, int triv_is_NULL, const char *s)
     if (typ(H) != t_MAT) pari_err_TYPE("check_subgroup",H);
     RgM_check_ZM(H, "check_subgroup");
     H = ZM_hnf(H);
-    if (!hnfdivide(H, D)) pari_err(e_MISC,"incorrect subgroup in %s", s);
+    if (!hnfdivide(H, D)) pari_err_OP("subgroup",H,D);
     h = ZM_det_triangular(H);
     if (equalii(h, *clhray)) H = NULL; else *clhray = h;
   }
@@ -1322,7 +1322,7 @@ bnrconductor(GEN bnr, GEN H0, long flag)
   bid = bnr_get_bid(bnr); init_zlog_bid(&S, bid);
   clhray = bnr_get_no(bnr);
   nf = bnf_get_nf(bnf);
-  H = check_subgroup(bnr, H0, &clhray, 1, "conductor");
+  H = check_subgroup(bnr, H0, &clhray, 1);
 
   archp = S.archp;
   e     = S.e; l = lg(e);
@@ -1378,7 +1378,7 @@ bnrisconductor(GEN bnr, GEN H0)
   bid = bnr_get_bid(bnr); init_zlog_bid(&S, bid);
   clhray = bnr_get_no(bnr);
   nf = bnf_get_nf(bnf);
-  H = check_subgroup(bnr, H0, &clhray, 1, "conductor");
+  H = check_subgroup(bnr, H0, &clhray, 1);
 
   archp = S.archp;
   e     = S.e; l = lg(e);
@@ -1392,6 +1392,10 @@ bnrisconductor(GEN bnr, GEN H0)
     if (contains(H, bnr_log_gen_arch(bnr, &S, k))) { avma = av; return 0; }
   avma = av; return 1;
 }
+
+static void
+err_rnfnormgroup(GEN T)
+{ pari_err_DOMAIN("rnfnormgroup","rnfisabelian(bnr,pol)","=", gen_0,T); }
 
 /* return the norm group corresponding to the relative extension given by
  * polrel over bnr.bnf, assuming it is abelian and the modulus of bnr is a
@@ -1408,7 +1412,7 @@ rnfnormgroup(GEN bnr, GEN polrel)
 
   checkbnr(bnr); bnf = bnr_get_bnf(bnr);
   nf = bnf_get_nf(bnf); cnd = gel(bnr_get_mod(bnr), 1);
-  polrel = rnf_fix_pol(nf_get_pol(nf),polrel,1);
+  polrel = RgX_rnf_fix("rnfnormgroup", nf_get_pol(nf),polrel,1);
   if (!gequal1(leading_term(polrel)))
     pari_err_IMPL("rnfnormgroup for non-monic polynomials");
 
@@ -1421,8 +1425,7 @@ rnfnormgroup(GEN bnr, GEN polrel)
   detgroup = ZV_prod(group);
   group = diagonal_shallow(group);
   k = cmpiu(detgroup,reldeg);
-  if (k < 0)
-    pari_err(e_MISC,"not an Abelian extension in rnfnormgroup?");
+  if (k < 0) err_rnfnormgroup(polrel);
   if (!k) return gerepilecopy(av, group);
 
   discnf = nf_get_disc(nf);
@@ -1457,8 +1460,7 @@ rnfnormgroup(GEN bnr, GEN polrel)
       nfac = lg(fac)-1;
       /* check decomposition of pr has Galois type */
       for (j=2; j<=nfac; j++)
-        if (degpol(gel(fac,j)) != f)
-          pari_err(e_MISC,"non Galois extension in rnfnormgroup");
+        if (degpol(gel(fac,j)) != f) err_rnfnormgroup(polrel);
       if (oldf < 0) oldf = f; else if (oldf != f) oldf = 0;
       if (f == reldeg) continue; /* reldeg-th powers already included */
 
@@ -1470,7 +1472,7 @@ rnfnormgroup(GEN bnr, GEN polrel)
       group = ZM_hnf(shallowconcat(group, col));
       detgroup = ZM_det_triangular(group);
       k = cmpiu(detgroup,reldeg);
-      if (k < 0) pari_err(e_MISC,"not an Abelian extension in rnfnormgroup");
+      if (k < 0) err_rnfnormgroup(polrel);
       if (!k) { cgiv(detgroup); return gerepileupto(av,group); }
     }
   }
@@ -1597,7 +1599,7 @@ Discrayrel(GEN bnr, GEN H0, long flag)
   clhray = bnr_get_no(bnr);
   nf = bnf_get_nf(bnf);
   ideal= bid_get_ideal(bid);
-  H0 = H = check_subgroup(bnr, H0, &clhray, 0, "bnrdiscray");
+  H0 = H = check_subgroup(bnr, H0, &clhray, 0);
   archp = S.archp;
   P     = S.P;
   e     = S.e; l = lg(e);
@@ -1680,7 +1682,7 @@ KerChar(GEN chi, GEN cyc)
   GEN m, U, d1;
 
   if (typ(chi) != t_VEC) pari_err_TYPE("KerChar",chi);
-  if (lg(chi) != l) pari_err(e_MISC,"incorrect character length in KerChar");
+  if (lg(chi) != l) pari_err_DIM("KerChar [incorrect character length]");
   if (l == 1) return NULL; /* trivial subgroup */
   d1 = gel(cyc,1); m = cgetg(l+1,t_MAT);
   for (i=1; i<l; i++)
@@ -1776,7 +1778,7 @@ factordivexact(GEN fa1,GEN fa2)
     else
     {
       p1 = subii(gel(E1,i), gel(E2,j)); k = signe(p1);
-      if (k < 0) pari_err(e_MISC,"factordivexact is not exact!");
+      if (k < 0) pari_err_BUG("factordivexact [not exact]");
       if (k > 0) { gel(P,c) = gel(P1,i); gel(E,c) = p1; c++; }
     }
   }
@@ -1889,7 +1891,7 @@ get_discray(disc_data *D, GEN V, GEN z, long N)
     GEN pr = gel(P,k), p = pr_get_p(pr);
     long e, ep = E[k], f = pr_get_f(pr);
     long S = 0, norm = N, Npr, clhss;
-    Npr = itos(powiu(p,f));
+    Npr = upowuu(p[2],f);
     for (e=1; e<=ep; e++)
     {
       GEN fad;
@@ -1951,8 +1953,8 @@ discrayabslist(GEN bnf, GEN L)
  * in a unique huge vector V. */
 static const int SHLGVINT = 15;
 static const long LGVINT = 1L << 15;
-INLINE long vext0(long i) { return ((i-1)>>SHLGVINT) + 1; }
-INLINE long vext1(long i) { return i & (LGVINT-1); }
+INLINE long vext0(ulong i) { return ((i-1)>>SHLGVINT) + 1; }
+INLINE long vext1(ulong i) { return i & (LGVINT-1); }
 #define bigel(v,i) gmael((v), vext0(i), vext1(i))
 
 /* allocate an extended vector (t_VEC of t_VEC) for N _true_ components */
@@ -2079,8 +2081,8 @@ decodemodule(GEN nf, GEN fa)
   E = gel(fa,2);
   for (k=1; k<lg(G); k++)
   {
-    long code = itos(gel(G,k)), p = code / nn, j = (code%n)+1;
-    GEN P = idealprimedec(nf, utoipos(p)), e = gel(E,k);
+    long code = G[k], p = code / nn, j = (code%n)+1;
+    GEN P = idealprimedec(nf, utoipos(p)), e = stoi(E[k]);
     if (lg(P) <= j) pari_err_BUG("decodemodule [incorrect hash code]");
     pr = gel(P,j);
     id = id? idealmulpowprime(nf,id, pr,e)
@@ -2103,16 +2105,18 @@ decodemodule(GEN nf, GEN fa)
  *
  * + otherwise [m,N,R1,D] */
 GEN
-discrayabslistarch(GEN bnf, GEN arch, long bound)
+discrayabslistarch(GEN bnf, GEN arch, ulong bound)
 {
-  byteptr dif = diffptr + 1;
   int allarch = (arch==NULL), flbou = 0;
-  long degk, i, j, k, sqbou, l, nba, nbarch, ii, r1, c;
+  long degk, j, k, l, nba, nbarch, r1, c;
   pari_sp av0 = avma,  av,  av1,  lim;
-  GEN nf, p, Z, fa, ideal, bidp, matarchunit, Disc, U, sgnU, EMPTY;
+  GEN nf, p, Z, fa, ideal, bidp, matarchunit, Disc, U, sgnU, EMPTY, empty;
   GEN res, embunit, h, Ray, discall, idealrel, idealrelinit, fadkabs;
+  ulong i, ii, sqbou;
+  forprime_t S;
 
-  if (bound <= 0) pari_err(e_MISC,"non-positive bound in Discrayabslist");
+  if (bound == 0)
+    pari_err_DOMAIN("discrayabslistarch","bound","==",gen_0,utoi(bound));
   res = discall = NULL; /* -Wall */
 
   bnf = checkbnf(bnf);
@@ -2128,30 +2132,31 @@ discrayabslistarch(GEN bnf, GEN arch, long bound)
   if (allarch) {
     matarchunit = zlog_units(nf, U, sgnU, bidp);
     bidp = Idealstar(nf,matid(degk), nf_INIT);
-    if (r1>15) pari_err(e_MISC,"r1>15 in discrayabslistarch");
+    if (r1>15) pari_err_IMPL("r1>15 in discrayabslistarch");
     nba = r1;
   } else {
     matarchunit = NULL;
-    for (nba=0,i=1; i<=r1; i++) if (signe(gel(arch,i))) nba++;
+    for (nba=0,k=1; k<=r1; k++) if (signe(gel(arch,k))) nba++;
   }
 
+  empty = cgetg(1,t_VEC);
   /* what follows was rewritten from Ideallist */
-  p = utoipos(2);
+  p = cgetipos(3);
+  u_forprime_init(&S, 2, bound);
   av = avma; lim = stack_lim(av,1);
-  sqbou = (long)sqrt((double)bound) + 1;
+  sqbou = (ulong)sqrt((double)bound) + 1;
   Z = bigcgetvec(bound);
-  for (i=2; i<=bound; i++) bigel(Z,i) = cgetg(1,t_VEC);
+  for (i=2; i<=bound; i++) bigel(Z,i) = empty;
   embunit = zlog_units(nf, U, sgnU, bidp);
   bigel(Z,1) = mkvec(zsimp(bidp,embunit));
   if (DEBUGLEVEL>1) err_printf("Starting zidealstarunits computations\n");
-  maxprime_check((ulong)bound);
   /* The goal is to compute Ray (lists of bnrclassno). Z contains "zsimps",
    * simplified bid, from which bnrclassno is easy to compute.
    * Once p > sqbou, delete Z[i] for i > sqbou and compute directly Ray */
   Ray = Z;
-  while (p[2] <= bound)
+  while ((p[2] = u_forprime_next(&S)))
   {
-    if (!flbou && p[2] > sqbou)
+    if (!flbou && (ulong)p[2] > sqbou)
     {
       GEN z;
       flbou = 1;
@@ -2169,19 +2174,21 @@ discrayabslistarch(GEN bnf, GEN arch, long bound)
     for (j=1; j<lg(fa); j++)
     {
       GEN pr = gel(fa,j);
-      long prcode, q, f = pr_get_f(pr), Q = itos_or_0(powiu(p,f));
-      if (!Q || Q > bound) continue;
+      long prcode, f = pr_get_f(pr);
+      ulong q, Q = upowuu(p[2], f);
+      if (!Q || Q > bound) break;
 
       /* p, f-1, j-1 as a single integer in "base degk" (f,j <= degk)*/
       prcode = (p[2]*degk + f-1)*degk + j-1;
       q = Q; ideal = pr;
       for (l=1;; l++) /* Q <= bound */
       {
+        ulong iQ;
         bidp = Idealstar(nf,ideal, nf_INIT);
         embunit = zlog_units_noarch(nf, U, bidp);
-        for (i=Q; i<=bound; i+=Q)
+        for (iQ = Q, i = 1; iQ <= bound; iQ += Q, i++)
         {
-          GEN pz, p2, p1 = bigel(Z,i/Q);
+          GEN pz, p2, p1 = bigel(Z,i);
           long lz = lg(p1);
           if (lz == 1) continue;
 
@@ -2191,17 +2198,17 @@ discrayabslistarch(GEN bnf, GEN arch, long bound)
             GEN z = gel(p1,k), v = gmael(z,1,1); /* primes in zsimp's fact. */
             long lv = lg(v);
             /* If z has a power of pr in its modulus, skip it */
-            if (Q != i && lv > 1 && v[lv-1] == prcode) break;
+            if (i != 1 && lv > 1 && v[lv-1] == prcode) break;
             gel(p2,++c) = zsimpjoin(z,bidp,embunit,prcode,l);
           }
 
           setlg(p2, c+1);
-          pz = bigel(Ray,i);
+          pz = bigel(Ray,iQ);
           if (flbou) p2 = bnrclassnointernarch(p2,h,matarchunit);
           if (lg(pz) > 1) p2 = shallowconcat(pz,p2);
-          bigel(Ray,i) = p2;
+          bigel(Ray,iQ) = p2;
         }
-        Q = itos_or_0( mulss(Q, q) );
+        Q = itou_or_0( muluu(Q, q) );
         if (!Q || Q > bound) break;
 
         ideal = idealmul(nf,ideal,pr);
@@ -2212,7 +2219,6 @@ discrayabslistarch(GEN bnf, GEN arch, long bound)
       if(DEBUGMEM>1) pari_warn(warnmem,"[1]: discrayabslistarch");
       gerepileall(av, flbou? 2: 1, &Z, &Ray);
     }
-    NEXT_PRIME_VIADIFF(p[2], dif);
   }
   if (!flbou) /* occurs iff bound = 1,2,4 */
   {
@@ -2234,7 +2240,7 @@ discrayabslistarch(GEN bnf, GEN arch, long bound)
   idealrelinit = trivial_fact();
   av1 = avma; lim = stack_lim(av1,1);
   Disc = bigcgetvec(bound);
-  for (i=1; i<=bound; i++) bigel(Disc,i) = cgetg(1,t_VEC);
+  for (i=1; i<=bound; i++) bigel(Disc,i) = empty;
   for (ii=1; ii<=bound; ii++)
   {
     GEN sous, sousdisc;
@@ -2265,12 +2271,13 @@ discrayabslistarch(GEN bnf, GEN arch, long bound)
         idealrel = idealrelinit;
         for (k=1; k<lP; k++) /* cf get_discray */
         {
-          long e, ep = E[k], pf = P[k] / degk, f = (pf%degk) + 1;
-          long S = 0, normi = i, Npr, clhss;
+          long e, ep = E[k], pf = P[k] / degk, f = (pf%degk) + 1, S = 0;
+          ulong normi = i, Npr;
           p = utoipos(pf / degk);
-          Npr = itos(powiu(p,f));
+          Npr = upowuu(p[2],f);
           for (e=1; e<=ep; e++)
           {
+            long clhss;
             GEN fad;
             if (e < ep) { E[k] = ep-e; fad = Fa; }
             else fad = factorsplice(Fa, k);
@@ -2306,7 +2313,7 @@ STORE:  gel(discall,karch+1) = res;
   return gerepilecopy(av0, Disc);
 }
 GEN
-discrayabslistlong(GEN bnf, long bound) {
+discrayabslistlong(GEN bnf, ulong bound) {
   GEN nf = checknf(bnf);
   long r1 = nf_get_r1(nf);
   return discrayabslistarch(bnf,zerovec(r1),bound);
