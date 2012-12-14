@@ -9,6 +9,7 @@ Done for version 2.5.4 (released ??/01/2013):
     2- rare corruption in ECM [#1240] factorint(,1) => SEGV                [F98]
     3- add missing call to normalize() in lift(t_POL/t_SER) [#1359]        [F99]
 BA  4- listput was not SIGINT safe                                        [F100]
+BA  5- znorder(Mod(5,16),200) -> 5 instead of 4                           [F101]
 
 [last column crossreferences current development release 2.6.0]
 Done for version 2.5.3 (released 03/10/2012):
