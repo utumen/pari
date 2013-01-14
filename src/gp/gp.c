@@ -501,29 +501,30 @@ area : area                                           ell\n\
 bid  : big ideal                     bid,                           bnr\n\
 bnf  : big number field                                        bnf, bnr\n\
 clgp : class group                   bid,                      bnf, bnr\n\
-cyc  : cyclic decomposition (SNF)    bid,       clgp,          bnf, bnr\n\
+cyc  : cyclic decomposition (SNF)    bid,       clgp, ell,     bnf, bnr\n\
 diff, codiff: different and codifferent                    nf, bnf, bnr\n\
 disc : discriminant                                   ell, nf, bnf, bnr\n\
 e, f : inertia/residue  degree            prid\n\
 fu   : fundamental units                                       bnf, bnr\n\
-gen  : generators                    bid, prid, clgp,          bnf, bnr\n\
+gen  : generators                    bid, prid, clgp, ell,     bnf, bnr, gal\n\
+group: group                                          ell,             , gal\n\
 index: index                                               nf, bnf, bnr\n\
 j    : j-invariant                                    ell\n");
 /* split: some compilers can't handle long constant strings */
   pari_puts("\
-mod  : modulus                       bid,                           bnr\n\
+mod  : modulus                       bid,                           bnr, gal\n\
 nf   : number field                                        nf, bnf, bnr\n\
-no   : number of elements            bid,       clgp,          bnf, bnr\n\
+no   : number of elements            bid,       clgp, ell,     bnf, bnr\n\
 omega, eta: [w1,w2] and [eta1, eta2]                  ell\n\
-p    : rational prime below prid          prid\n\
-pol  : defining polynomial                                 nf, bnf, bnr\n\
+orders: relative orders of generators                                    gal\n\
+p    : rational prime                     prid,       ell,             , gal\n\
+pol  : defining polynomial                                 nf, bnf, bnr, gal\n\
 reg  : regulator                                               bnf, bnr\n\
-roots: roots                                          ell, nf, bnf, bnr\n\
+roots: roots                                          ell, nf, bnf, bnr, gal\n\
 sign,r1,r2 : signature                                     nf, bnf, bnr\n\
 t2   : t2 matrix                                           nf, bnf, bnr\n\
-tate : Tate's [u^2, u, q]                             ell\n\
+tate : Tate's [u^2, u, q, [a,b]]                      ell\n\
 tu   : torsion unit and its order                              bnf, bnr\n\
-w    : Mestre's w                                     ell\n\
 zk   : integral basis                                      nf, bnf, bnr\n\
 zkst : structure of (Z_K/m)*         bid,                           bnr\n");
 }
@@ -1785,6 +1786,9 @@ dbg_down(long k)
   if (dbg_level<0) dbg_level=0;
   gp_err_recover(e_NONE);
 }
+
+GEN
+dbg_err(void) { GEN E = pari_err_last(); return E? gcopy(E):gnil; }
 
 void
 pari_breakpoint(void)

@@ -194,7 +194,6 @@ GEN  RgX_recipspec_shallow(GEN x, long l, long n);
 
 /* b) Modular */
 GEN  bezout_lift_fact(GEN T, GEN Tmod, GEN p, long e);
-GEN  Kronecker_to_FpXQX(GEN z, GEN pol, GEN p);
 long F2x_split_Berlekamp(GEN *t);
 long Flx_split_Berlekamp(GEN *t, ulong p);
 long FpX_split_Berlekamp(GEN *t, GEN pp);
@@ -227,10 +226,21 @@ GEN special_pivot(GEN x);
 GEN vandermondeinversemod(GEN L, GEN T, GEN den, GEN mod);
 GEN ZX_monic_factorpadic(GEN f, GEN p, long prec);
 
-/* Finite field */
+/* Finite fields */
 
 enum { t_FF_FpXQ = 0, t_FF_Flxq = 1, t_FF_F2xq = 2 };
-GEN     FF_ellinit(GEN E, GEN fg, GEN *pt_e, GEN *pt_N, GEN *pt_m, long flag);
+GEN FF_ellinit(GEN E, GEN fg);
+GEN FF_elldata(GEN E, GEN fg);
+
+/* Elliptic curves */
+/* common to Q and Rg */
+enum { R_PERIODS = 1, R_ETA, R_ROOTS, R_AB };
+
+enum { Qp_ROOT = 1, Qp_TATE };
+enum { Q_GROUPGEN = 5, Q_GLOBALRED, Q_ROOTNO };
+
+/* common to Fp and Fq */
+enum { FF_CARD = 1, FF_GROUP, FF_GROUPGEN, FF_O };
 
 /* for Buchall_param */
 enum { fupb_NONE, fupb_RELAT, fupb_LARGE, fupb_PRECI };
@@ -430,13 +440,6 @@ char *file_getline(Buffer *b, char **s0, input_method *IM);
 
 /* By files */
 
-/* Flx.c */
-
-GEN     zxX_to_Kronecker(GEN P, GEN Q);
-GEN     Kronecker_to_FlxqX(GEN z, GEN T, ulong p);
-GEN     FlxqX_invBarrett(GEN T, GEN Q, ulong p);
-GEN     FlxqX_rem_Barrett(GEN x, GEN mg, GEN T, GEN Q, ulong p);
-
 /* Qfb.c */
 
 GEN     redimagsl2(GEN q, GEN *U);
@@ -616,7 +619,6 @@ GEN     F2x_factcantor(GEN f, long flag);
 GEN     Flx_factcantor(GEN f, ulong p, long flag);
 GEN     FpX_factcantor(GEN f, GEN pp, long flag);
 GEN     FqX_rand(long d1, long v, GEN T, GEN p);
-GEN     Zp_appr(GEN f, GEN a);
 int     cmp_padic(GEN x, GEN y);
 GEN     factcantor0(GEN f, GEN pp, long flag);
 

@@ -23,15 +23,11 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /********************************************************************/
 INLINE int is_ell5(GEN x) {
   long lx = lg(x);
-  return (typ(x) == t_VEC && (lx == 6 || lx == 14 || lx == 19 || lx == 20));
-}
-INLINE int is_smallell(GEN x) {
-  long lx = lg(x);
-  return (typ(x) == t_VEC && (lx == 14 || lx == 19 || lx == 20));
+  return (typ(x) == t_VEC && (lx == 6 || lx==17));
 }
 INLINE int is_ell(GEN x) {
   long lx = lg(x);
-  return (typ(x) == t_VEC && lx == 20);
+  return (typ(x) == t_VEC && lx == 17);
 }
 
 static void
@@ -58,6 +54,13 @@ member_p(GEN x)
 {
   long t; (void)get_nf(x,&t);
   if (t == typ_GAL) return gal_get_p(x);
+  if (t == typ_ELL) switch(ell_get_type(x))
+  {
+    case t_ELL_Fp:
+    case t_ELL_Fq: return ellff_get_p(x);
+    case t_ELL_Qp: return ellQp_get_p(x);
+    default: member_err("p",x);
+  }
   switch(typ(x)) {
     case t_VEC:
     {
@@ -244,8 +247,14 @@ member_roots(GEN x) /* roots */
   long t; GEN y = get_nf(x,&t);
   if (!y)
   {
-    if (t == typ_ELL && is_ell(x)) return ell_get_roots(x);
     if (t == typ_GAL) return gal_get_roots(x);
+    if (t == typ_ELL)
+      switch(ell_get_type(x))
+      {
+        case t_ELL_Qp: return mkcol( ellQp_root(x, ellQp_get_prec(x)) );
+        case t_ELL_Q:
+        case t_ELL_Rg: return ellR_roots(x, ellR_get_prec(x));
+      }
     member_err("roots",x);
   }
   return nf_get_roots(y);
@@ -260,10 +269,10 @@ check_RES(GEN x, const char *s)
   return y;
 }
 
-GEN
-member_clgp(GEN x) /* class group (3-component row vector) */
+/* y = get_bnf(x, &t) */
+static GEN
+_member_clgp(GEN x, GEN y, long t) /* class group (3-component row vector) */
 {
-  long t; GEN y = get_bnf(x,&t);
   if (!y)
   {
     switch(t)
@@ -280,9 +289,14 @@ member_clgp(GEN x) /* class group (3-component row vector) */
     member_err("clgp",x);
   }
   if (t==typ_BNR) return gel(x,5);
-  y = check_RES(y, "clgp");
-  return gel(y,1);
+  y = check_RES(y, "clgp"); return gel(y,1);
 }
+static GEN
+_check_clgp(GEN x, GEN y, long t)
+{ GEN c = _member_clgp(x,y,t); checkclgp(c); return c; }
+GEN
+member_clgp(GEN x)
+{ long t; GEN y = get_bnf(x,&t); return _check_clgp(x,y,t); }
 
 GEN
 member_reg(GEN x) /* regulator */
@@ -375,7 +389,13 @@ GEN
 member_no(GEN x) /* number of elements of a group (of type clgp) */
 {
   pari_sp av = avma;
-  x = member_clgp(x); checkclgp(x);
+  long t; GEN y = get_bnf(x,&t);
+  if (t == typ_ELL) switch(ell_get_type(x))
+  {
+    case t_ELL_Fp:
+    case t_ELL_Fq: return ellcard(x, NULL);
+  }
+  x = _check_clgp(x,y,t);
   avma = av; return gel(x,1);
 }
 
@@ -383,7 +403,13 @@ GEN
 member_cyc(GEN x) /* cyclic decomposition (SNF) of a group (of type clgp) */
 {
   pari_sp av = avma;
-  x = member_clgp(x); checkclgp(x);
+  long t; GEN y = get_bnf(x,&t);
+  if (t == typ_ELL) switch(ell_get_type(x))
+  {
+    case t_ELL_Fp:
+    case t_ELL_Fq: return ellgroup(x, NULL);
+  }
+  x = _check_clgp(x,y,t);
   avma = av; return gel(x,2);
 }
 
@@ -393,13 +419,12 @@ GEN
 member_gen(GEN x)
 {
   pari_sp av;
-  long t;
-  GEN y = get_prid(x);
-  if (y) return mkvec2(gel(y,1), gel(y,2));
-  (void)get_nf(x,&t);
+  long t; GEN y = get_bnf(x,&t);
+  if (t == typ_PRID) return mkvec2(gel(x,1), gel(x,2));
   if (t == typ_GAL) return gal_get_gen(x);
+  if (t == typ_ELL) return ellgenerators(x);
   av = avma;
-  x = member_clgp(x); checkclgp(x);
+  x = _check_clgp(x,y,t);
   if (lg(x)!=4) member_err("gen",x);
   avma = av; return gel(x,3);
 }
@@ -408,6 +433,7 @@ member_group(GEN x)
 {
   long t; (void)get_nf(x,&t);
   if (t == typ_GAL) return gal_get_group(x);
+  if (t == typ_ELL) return ellgroup0(x, NULL, 1);
   member_err("group",x);
   return NULL; /* not reached */
 }
@@ -458,88 +484,93 @@ member_a6(GEN x)
 GEN
 member_b2(GEN x)
 {
-  if (!is_smallell(x)) member_err("b2",x);
+  if (!is_ell(x)) member_err("b2",x);
   return ell_get_b2(x);
 }
 
 GEN
 member_b4(GEN x)
 {
-  if (!is_smallell(x)) member_err("b4",x);
+  if (!is_ell(x)) member_err("b4",x);
   return ell_get_b4(x);
 }
 
 GEN
 member_b6(GEN x)
 {
-  if (!is_smallell(x)) member_err("b6",x);
+  if (!is_ell(x)) member_err("b6",x);
   return ell_get_b6(x);
 }
 
 GEN
 member_b8(GEN x)
 {
-  if (!is_smallell(x)) member_err("b8",x);
+  if (!is_ell(x)) member_err("b8",x);
   return ell_get_b8(x);
 }
 
 GEN
 member_c4(GEN x)
 {
-  if (!is_smallell(x)) member_err("c4",x);
+  if (!is_ell(x)) member_err("c4",x);
   return ell_get_c4(x);
 }
 
 GEN
 member_c6(GEN x)
 {
-  if (!is_smallell(x)) member_err("c6",x);
+  if (!is_ell(x)) member_err("c6",x);
   return ell_get_c6(x);
 }
 
 GEN
 member_j(GEN x)
 {
-  if (!is_smallell(x)) member_err("j",x);
+  if (!is_ell(x)) member_err("j",x);
   return ell_get_j(x);
 }
+
+static int
+ell_is_complex(GEN x)
+{ long t = ell_get_type(x); return t == t_ELL_Q || t == t_ELL_Rg; }
 
 GEN
 member_omega(GEN x)
 {
   if (!is_ell(x)) member_err("omega",x);
-  if (!ell_is_real(x)) pari_err_TYPE("omega [not defined over R]",x);
-  return mkvec2(gel(x,15), gel(x,16));
+  if (!ell_is_complex(x)) pari_err_TYPE("omega [not defined over C]",x);
+  return ellR_omega(x, ellR_get_prec(x));
 }
 
 GEN
 member_eta(GEN x)
 {
   if (!is_ell(x)) member_err("eta",x);
-  if (!ell_is_real(x)) pari_err_TYPE("eta [not defined over R]",x);
-  return mkvec2(gel(x,17), gel(x,18));
+  if (!ell_is_complex(x)) pari_err_TYPE("eta [not defined over C]",x);
+  return ellR_eta(x, ellR_get_prec(x));
 }
 
 GEN
 member_area(GEN x)
 {
+  GEN w, w1, w2, a,b,c,d;
+  long prec;
   if (!is_ell(x)) member_err("area",x);
-  if (!ell_is_real(x)) pari_err_TYPE("area [not defined over R]",x);
-  return gel(x,19);
+  if (!ell_is_complex(x)) pari_err_TYPE("area [not defined over C]",x);
+  prec = ellR_get_prec(x);
+  w = ellR_omega(x, prec);
+  w1 = gel(w,1); a = real_i(w1); b = imag_i(w1);
+  w2 = gel(w,2); c = real_i(w2); d = imag_i(w2);
+  return gabs(gsub(gmul(a,d),gmul(b,c)), prec);
 }
 
 GEN
 member_tate(GEN x)
 {
+  long prec;
   if (!is_ell(x)) member_err("tate",x);
-  if (!ell_is_padic(x)) pari_err_TYPE("tate [not defined over Qp]",x);
-  return mkvec3(gel(x,15), gel(x,16), gel(x,17));
-}
-
-GEN
-member_w(GEN x)
-{
-  if (!is_ell(x)) member_err("w",x);
-  if (!ell_is_padic(x)) pari_err_TYPE("w [not defined over Qp]",x);
-  return gel(x,18);
+  if (ell_get_type(x) != t_ELL_Qp)
+    pari_err_TYPE("tate [not defined over Qp]",x);
+  prec = ellQp_get_prec(x);
+  return ellQp_Tate_uniformization(x, prec);
 }

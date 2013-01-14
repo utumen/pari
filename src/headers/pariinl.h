@@ -18,6 +18,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /*                          CONSTRUCTORS                           */
 /*                                                                 */
 /*******************************************************************/
+#define retmkfrac(x,y)\
+  do { GEN _v = cgetg(3, t_FRAC);\
+       gel(_v,1) = (y);\
+       gel(_v,2) = (x); return _v; } while(0)
 #define retmkintmod(x,y)\
   do { GEN _v = cgetg(3, t_INTMOD);\
        gel(_v,1) = (y);\
@@ -1511,6 +1515,28 @@ Fp_mulu(GEN a, ulong b, GEN m)
     avma = av; return modii(p,m);
   }
 }
+INLINE GEN
+Fp_muls(GEN a, long b, GEN m)
+{
+  long l = lgefint(m);
+  if (l == 3)
+  {
+    ulong mm = m[2];
+    if (b < 0)
+    {
+      ulong t = Fl_mul(umodiu(a, mm), -b, mm);
+      return t? utoipos(mm - t): gen_0;
+    }
+    else
+      return utoi( Fl_mul(umodiu(a, mm), b, mm) );
+  } else {
+    pari_sp av = avma;
+    GEN p; /*HACK: assume modii use <=lg(p)+(lg(m)<<1) space*/
+    (void)new_chunk(lg(a)+1+(l<<1));
+    p = mulis(a,b);
+    avma = av; return modii(p,m);
+  }
+}
 
 INLINE GEN
 Fp_inv(GEN a, GEN m)
@@ -1832,11 +1858,13 @@ INLINE int
 ZX_equal1(GEN x) { return degpol(x)==0 && equali1(gel(x,2)); }
 
 INLINE GEN
-FpX_renormalize(GEN x, long lx)   { return ZX_renormalize(x,lx); }
+ZX_renormalize(GEN x, long lx)    { return ZXX_renormalize(x,lx); }
 INLINE GEN
-FpXX_renormalize(GEN x, long lx)  { return ZX_renormalize(x,lx); }
+FpX_renormalize(GEN x, long lx)   { return ZXX_renormalize(x,lx); }
 INLINE GEN
-FpXQX_renormalize(GEN x, long lx) { return ZX_renormalize(x,lx); }
+FpXX_renormalize(GEN x, long lx)  { return ZXX_renormalize(x,lx); }
+INLINE GEN
+FpXQX_renormalize(GEN x, long lx) { return ZXX_renormalize(x,lx); }
 INLINE GEN
 F2x_renormalize(GEN x, long lx)   { return Flx_renormalize(x,lx); }
 INLINE GEN
@@ -2251,23 +2279,17 @@ INLINE GEN ell_get_c4(GEN e) { return gel(e,10); }
 INLINE GEN ell_get_c6(GEN e) { return gel(e,11); }
 INLINE GEN ell_get_disc(GEN e) { return gel(e,12); }
 INLINE GEN ell_get_j(GEN e) { return gel(e,13); }
-INLINE GEN ell_get_roots(GEN e) { return gel(e,14); }
+INLINE long ell_get_type(GEN e) { return mael(e,14,1); }
+INLINE GEN ellff_get_field(GEN x) { return gmael(x, 15, 1); }
+INLINE GEN ellff_get_a4a6(GEN x)  { return gmael(x, 15, 2); }
+INLINE GEN ellQp_get_zero(GEN x) { return gmael(x, 15, 1); }
+INLINE long ellQp_get_prec(GEN E) { GEN z = ellQp_get_zero(E); return valp(z); }
+INLINE GEN ellQp_get_p(GEN E) { GEN z = ellQp_get_zero(E); return gel(z,2); }
+INLINE long ellR_get_prec(GEN x) { return nbits2prec(mael3(x, 15, 1, 1)); }
+INLINE long ellR_get_sign(GEN x) { return mael3(x, 15, 1, 2); }
 
-INLINE int
-ell_is_inf(GEN z) { return lg(z) < 3; }
-INLINE int
-ell_is_padic(GEN x) { return lg(x) == 20 && typ(gel(x,19)) == t_INT; }
-INLINE int
-ell_is_real(GEN x) { return lg(x) == 20 && typ(gel(x,19)) != t_INT; }
-INLINE GEN
-ellinf(void) { return mkvec(gen_0); }
-
-INLINE GEN ellff_get_field(GEN x) { return gel(x, 14); }
-INLINE GEN ellff_get_a4a6(GEN x)  { return gel(x, 15); }
-INLINE GEN ellff_get_card(GEN x)  { return gel(x, 16); }
-INLINE GEN ellff_get_d1(GEN x)    { GEN D = gel(x, 17); return typ(D)==t_VEC ? gel(D,1): D; }
-INLINE GEN ellff_get_o(GEN x)     { return gel(x, 17); }
-INLINE GEN ellff_get_m(GEN x)     { return gel(x, 18); }
+INLINE int ell_is_inf(GEN z) { return lg(z) < 3; }
+INLINE GEN ellinf(void) { return mkvec(gen_0); }
 
 /*******************************************************************/
 /*                                                                 */

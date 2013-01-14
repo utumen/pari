@@ -118,6 +118,12 @@ BA 96- idealramgroups() and idealfrobenius() did not accept a bnf
    98- rare corruption in ECM [#1240] factorint(,1) => SEGV
    99- add missing call to normalize() in lift(t_POL/t_SER) [#1359]
 BA 100- listput was not SIGINT safe
+BA 101- znorder(Mod(5,16),200) -> 5 instead of 4
+   102- e.tate lost accuracy
+   103- 2-adic ellinit
+   104- allow ellinit over C
+   105- ellpointtoz(E / Qp, ...)  [ wrong result / error messages ]
+JD 106- galoisinit(x^3+x^2-2*x-1) -> uninitialized read [#1389]
 
   Changed
     1- mathnf: swapped flag 3 and 5.
@@ -248,7 +254,14 @@ HC 78- reimplement incgam()
 BA 95- rename RgX_check_ZXY -> RgX_check_ZXX, ZXY_max_lg -> to ZXX_max_lg
    96- elleta() and elleisnum(e, 2) to use a theta series formula in
        O~(prec^(3/2)) instead of O~(prec^2).
-BA 97 zv_cmp0 renamed to zv_equal0
+BA 97- zv_cmp0 renamed to zv_equal0
+   98- allow ellinit / Qp for arbitrary reduction type
+   99- ellpointtoz(E / Qp, ...), now return phi(P) [ used to return the same
+       result for phi(P) and phi(-P) [ split multiplicative reduction ],
+       resp. phi(P) + 1/phi(P) [ non-split reduction ]
+  100- ellinit(E / Qp).tate : the u component is now always a square root
+       of u2, also in the non-split case (in which case it lives in a
+       quadratic extension of Qp)
 
   Added
     1- mathnf for matrices over K[X] [#41]
@@ -386,6 +399,10 @@ BA 122- PARI functions Fp_ellj, FpXQ_ellj, Flxq_ellj
 BA 123- PARI functions FpX_mulu, Flx_mulu, ZX_mulu
 BA 124- PARI functions FlxqXQV_autpow, FlxqXQV_autsum
 BA 125- PARI functions FpXQXQV_autpow, FpXQXQV_autsum
+BA 126- PARI functions FpXT_red, FlxT_red, ZXT_to_FlxT, ZXT_remi2n
+BA 127- Support for preconditionned reduction in FpXQ/Flxq
+   128- PARI functions padic_to_Q, padic_to_Q_shallow, QpV_to_QV, Q_pvalrem,
+        ZX_Zp_root, Zp_appr, Fp_muls, retmkfrac
 
   Removed
     1- dropped DOS support
@@ -403,3 +420,5 @@ BA  6- [libpari] removed unusable functions dbg_close/dbg_release.
        gsumdiv, gdumdivk, znprimroot0
     8- ellsigma: flags 3 and 4 [ inefficient algorithm using the product
        formula ]
+    9- Member function 'w' (this is technical, and no longer needed:-)
+   10- obsolete function weipell(). Use ellwpseries()

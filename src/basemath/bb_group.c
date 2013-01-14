@@ -715,7 +715,8 @@ gen_gener(GEN o, void *E, const struct bb_group *grp)
  * y is not an l-th power, hence generates the l-Sylow of G
  * m = y^(q/l) != 1 */
 static GEN
-gen_Shanks_sqrtl(GEN a, GEN l, GEN q,long e, GEN r, GEN y, GEN m,void *E, const struct bb_group *grp)
+gen_Shanks_sqrtl(GEN a, GEN l, long e, GEN r, GEN y, GEN m,void *E,
+                 const struct bb_group *grp)
 {
   pari_sp av = avma,lim;
   long k;
@@ -739,7 +740,7 @@ gen_Shanks_sqrtl(GEN a, GEN l, GEN q,long e, GEN r, GEN y, GEN m,void *E, const 
     dl = gen_plog(z,m,l,E,grp);
     if (typ(dl) != t_INT) { avma = av; return NULL; }
     dl = negi(dl);
-    p1 = grp->pow(E,y, Fp_mul(dl,powiu(l,e-k-1),q));
+    p1 = grp->pow(E, grp->pow(E,y, dl), powiu(l,e-k-1));
     m = grp->pow(E,m,dl);
     e = k;
     v = grp->mul(E,p1,v);
@@ -795,7 +796,7 @@ gen_Shanks_sqrtn(GEN a, GEN n, GEN q, GEN *zetan, void *E, const struct bb_group
       if (!is_1) {
         do
         {
-          a = gen_Shanks_sqrtl(a,l,q,e,r,y,zeta,E,grp);
+          a = gen_Shanks_sqrtl(a,l,e,r,y,zeta,E,grp);
           if (!a) { avma = ltop; return NULL;}
         } while (--j);
       }
@@ -850,6 +851,7 @@ gen_ellgroup(GEN N, GEN d, GEN *pt_m, void *E, const struct bb_group *grp,
 {
   pari_sp av = avma;
   GEN N0, N1, F = ellgroup_d2(N, d);
+  if (pt_m) *pt_m = gen_1;
   if (!F) {avma = av; return mkveccopy(N);}
   N0 = gel(F,1); N1 = diviiexact(N, N0);
   while(1)

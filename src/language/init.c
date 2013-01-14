@@ -909,7 +909,7 @@ pari_warn(int numerr, ...)
   err_init_msg(numerr);
   switch (numerr)
   {
-    case e_USER:
+    case warnuser:
       out_puts(pariErr, "user warning: ");
       out_print0(pariErr, NULL, va_arg(ap, GEN), f_RAW);
       break;
@@ -1804,13 +1804,23 @@ shiftaddress_canon(GEN x, long dec)
 /**                INSERT DYNAMIC OBJECT IN STRUCTURE              **/
 /**                                                                **/
 /********************************************************************/
+GEN
+obj_init(long d, long n)
+{
+  GEN S = cgetg(d+2, t_VEC);
+  gel(S, d+1) = zerovec(n);
+  return S;
+}
 /* insert O in S [last position] at position K, return it */
 GEN
 obj_insert(GEN S, long K, GEN O)
 {
-  GEN v = gel(S, lg(S)-1);
+  GEN o, v = gel(S, lg(S)-1);
   if (typ(v) != t_VEC) pari_err_TYPE("obj_insert", S);
-  return gel(v,K) = gclone(O);
+  o = gel(v,K);
+  gel(v,K) = gclone(O); /*SIGINT: before unclone(o)*/
+  if (isclone(o)) gunclone(o);
+  return gel(v,K);
 }
 
 /* Does S [last position] contain data at position K ? Return it, or NULL */
@@ -1829,6 +1839,49 @@ obj_checkbuild(GEN S, long tag, GEN (*build)(GEN))
   if (!O)
   { pari_sp av = avma; O = obj_insert(S, tag, build(S)); avma = av; }
   return O;
+}
+
+GEN
+obj_checkbuild_prec(GEN S, long tag, GEN (*build)(GEN,long), long prec)
+{
+  pari_sp av = avma;
+  GEN w = obj_check(S, tag);
+  if (w)
+  {
+    long p = gprecision(w);
+    if (p >= prec) return gprec_w(w, prec);
+  }
+  w = obj_insert(S, tag, build(S, prec));
+  avma = av; return gcopy(w);
+}
+
+GEN
+obj_checkbuild_padicprec(GEN S, long tag, GEN (*build)(GEN,long), long prec)
+{
+  pari_sp av = avma;
+  GEN w = obj_check(S, tag);
+  if (w)
+  {
+    long p = padicprec_relative(w);
+    if (p >= prec) return gprec_w(w, prec);
+  }
+  w = obj_insert(S, tag, build(S, prec));
+  avma = av; return gcopy(w);
+}
+
+/* Reset S [last position], freeing all clones */
+void
+obj_free(GEN S)
+{
+  GEN v = gel(S, lg(S)-1);
+  long i;
+  if (typ(v) != t_VEC) pari_err_TYPE("obj_free", S);
+  for (i = 1; i < lg(v); i++)
+  {
+    GEN o = gel(v,i);
+    if (isclone(o)) gunclone(o);
+    gel(v,i) = gen_0;
+  }
 }
 
 /*******************************************************************/
@@ -1989,8 +2042,8 @@ void
 debug_stack(void)
 {
   GEN z;
-  err_printf("bot=0x%lx\ttop=0x%lx\n", bot, top);
-  for (z = (GEN)top; z >= (GEN)avma; z--)
+  err_printf("bot=0x%lx\ttop=0x%lx\tavma=0x%lx\n", bot, top, avma);
+  for (z = ((GEN)top)-1; z >= (GEN)avma; z--)
     err_printf("%p:\t0x%lx\t%lu\n",z,*z,*z);
 }
 
@@ -2189,6 +2242,7 @@ pari_version(void)
  *  V  lexical variable
  *  C  lexical context
  *  n  variable number
+ *  W  GEN, which will be modified in place (for t_LIST)
  *  &  *GEN
  *  f  Fake *long (function requires it, but we don't use the resulting long)
  *  p  real precision (prec for the C library)
@@ -2208,7 +2262,7 @@ pari_version(void)
  *     Special syntax:
  *       if type = G, &, r, s, I or V:  D[G&rsIV] all send NULL.
  *       if type = n: Dn sends -1.
- *       if type = &: argument must be prepened by '&'.
+ *       if type = &: argument must be prefixed by '&'.
  *
  *     The user-given args are read first, then completed by the defaults
  *
