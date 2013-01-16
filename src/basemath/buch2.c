@@ -3651,6 +3651,7 @@ Buchall_param(GEN P, double cbach, double cbach2, long Nrelid, long flag, long p
   GEN res, L, invhr, B, C, C0, lambda, dep, clg1, clg2, Vbase;
   const char *precpb = NULL;
   nfmaxord_t nfT;
+  REL_t *relation_needed;
   RELCACHE_t cache;
   FB_t F;
   GRHcheck_t GRHcheck;
@@ -3790,6 +3791,7 @@ START:
   av2 = avma;
   init_rel(&cache, &F, RELSUP + RU-1);
   old_need = need = cache.end - cache.last;
+  relation_needed = cache.base + F.KC + RU - 1;
   add_cyclotomic_units(nf, zu, &cache, &F);
   if (DEBUGLEVEL) err_printf("\n");
   cache.end = cache.last + need;
@@ -3939,8 +3941,7 @@ START:
         }
         if (DEBUGLEVEL) timer_printf(&T, "increasing accuracy");
       }
-      set_avma(av4);
-      if (cache.chk != cache.last)
+      if (cache.chk != cache.last && cache.last >= relation_needed)
       { /* Reduce relation matrices */
         long l = cache.last - cache.chk + 1, j;
         GEN mat = cgetg(l, t_MAT);
@@ -3986,7 +3987,8 @@ START:
       }
       else if (!W)
       {
-        need = old_need; continue;
+        need = cache.missing + cache.relsup;
+        continue;
       }
       need = F.KC - (lg(W)-1) - (lg(B)-1);
       if (!need && cache.missing)
