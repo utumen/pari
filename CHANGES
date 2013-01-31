@@ -12,6 +12,7 @@ BA  4- listput was not SIGINT safe                                        [F100]
 BA  5- znorder(Mod(5,16),200) -> 5 instead of 4                           [F101]
 JD  6- galoisinit(x^3+x^2-2*x-1) -> uninitialized read [#1389]            [F106]
 BA  7- polhermite(66) -> corrupted result [#1393]                         [F107]
+    8- polred() could return non-squarefree polynomials [#1395]
 
 [last column crossreferences current development release 2.6.0]
 Done for version 2.5.3 (released 03/10/2012):

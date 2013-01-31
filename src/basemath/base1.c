@@ -2067,7 +2067,11 @@ polred_aux(nfbasic_t *T, GEN *pro, long flag)
     GEN ch, ai = gel(T->bas,i);
     ch = get_polmin_w(&d, i);
     /* if accuracy too low, compute algebraically */
-    if (!ch) ch = ZXQ_charpoly(ai, x, v);
+    if (!ch)
+    {
+      ch = ZXQ_charpoly(ai, x, v);
+      (void)ZX_gcd_all(ch, ZX_deriv(ch), &ch);
+    }
     if (ZX_canon_neg(ch) && orig) ai = RgX_neg(ai);
     if (nfred && degpol(ch) == l-1) return mkvec2(ch, ai);
     if (DEBUGLEVEL>3) err_printf("polred: generator %Ps\n", ch);
