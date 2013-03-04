@@ -763,12 +763,12 @@ pari_init_opts(size_t parisize, ulong maxprime, ulong init_opts)
   pari_init_functions();
   pari_var_init();
   try_to_recover = 1;
-  pari_mt_init();
+  if ((init_opts&INIT_IMTm)) pari_mt_init();
 }
 
 void
 pari_init(size_t parisize, ulong maxprime)
-{ pari_init_opts(parisize, maxprime, INIT_JMPm | INIT_SIGm | INIT_DFTm); }
+{ pari_init_opts(parisize, maxprime, INIT_JMPm | INIT_SIGm | INIT_DFTm | INIT_IMTm); }
 
 void
 pari_close_opts(ulong init_opts)
