@@ -2797,6 +2797,7 @@ GEN     vecvecsmall_sort_uniq(GEN x);
 
 void    mt_err_recover(long er);
 void    mt_init_stack(size_t s);
+int     mt_is_parallel(void);
 void    mt_queue_end(struct pari_mt *pt);
 GEN     mt_queue_get(struct pari_mt *pt, long *jobid, long *pending);
 void    mt_queue_start(struct pari_mt *pt, GEN worker);

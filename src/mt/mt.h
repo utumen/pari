@@ -14,5 +14,4 @@ with the package; see the file 'COPYING'. If not, write to the Free Software
 Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA. */
 
 void mtsingle_queue_start(struct pari_mt *pt, GEN worker);
-int  mt_is_parallel(void);
 void mt_queue_reset(void);

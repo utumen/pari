@@ -220,6 +220,8 @@ err_var(GEN x) { pari_err_TYPE("evaluator [variable name expected]", x); }
 INLINE void
 checkvalue(entree *ep)
 {
+  if (mt_is_parallel())
+    pari_err(e_MISC,"mt: global variable not supported :%s",ep->name);
   if (ep->valence==EpNEW)
   {
     pari_var_create(ep);
@@ -1260,9 +1262,10 @@ closure_eval(GEN C)
         break;
       }
     case OCnewframe:
+      if (operand>0) nbmvar+=operand;
+      else operand=-operand;
       pari_stack_alloc(&s_var,operand);
       s_var.n+=operand;
-      nbmvar+=operand;
       for(j=1;j<=operand;j++)
       {
         var[s_var.n-j].flag=PUSH_VAL;
