@@ -16,6 +16,7 @@ BA  7- polhermite(66) -> corrupted result [#1393]                         [F107]
     9- bnrdisc could return a wrong result if the modulus had more than   [F111]
        2 prime divisors [#1399]
    10- thue(thueinit(x^3-1493,1),3) -> error                              [F116]
+   11- typo in modr_safe -> precision error [#1413]                       [F117]
 
 [last column crossreferences current development release 2.6.0]
 Done for version 2.5.3 (released 03/10/2012):
