@@ -2,7 +2,7 @@
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 
 [last column crossreferences current development release 2.6.0]
-Done for version 2.5.4 (released ??/01/2013):
+Done for version 2.5.4 (released 13/05/2013):
 
   Fixed
     1- sin'(1) with default(compatible,3) caused a crash                   [F97]
