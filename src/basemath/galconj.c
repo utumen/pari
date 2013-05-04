@@ -335,7 +335,7 @@ galoisborne(GEN T, GEN dn, struct galois_borne *gb, long d)
 {
   pari_sp ltop = avma, av2;
   GEN borne, borneroots, borneabs;
-  long n, prec;
+  long prec;
   GEN L, M, prep, den;
   pari_timer ti;
 
@@ -347,7 +347,6 @@ galoisborne(GEN T, GEN dn, struct galois_borne *gb, long d)
   if (DEBUGLEVEL>=4) timer_printf(&ti,"vandermondeinverse");
   borne = matrixnorm(M, prec);
   borneroots = gsupnorm(L, prec); /*t_REAL*/
-  n = degpol(T);
   borneabs = addsr(1, gmul(borne,gmulsg(d, powru(borneroots, d))));
   borneroots = addsr(1, gmul(borne, borneroots));
   av2 = avma;
@@ -1379,7 +1378,6 @@ a4galoisgen(struct galois_test *td)
         ar[1] = ar[2] + mael(MT,t[4],t[5]);
         break;
       case 11:
-        y = 10;
         x = t[0]; t[0] = t[8]; t[8] = t[7]; t[7] = t[5]; t[5] = t[1];
         t[1] = t[6]; t[6] = t[3]; t[3] = t[2]; t[2] = t[4]; t[4] = x;
         lswap(t[10], t[10-a]);
