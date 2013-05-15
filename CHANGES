@@ -1,10 +1,12 @@
 # $Id$
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 
-[last column crossreferences current development release 2.6.0]
+[last column crossreferences current development release 2.6.1]
 Done for version 2.5.5 (released ??/09/2013):
 
   Fixed
+BA  1- [native kernel] FFT mulii relied on unspecified order
+       of evaluation                                                [2.6.0-F118]
 
 [last column crossreferences current development release 2.6.0]
 Done for version 2.5.4 (released 13/05/2013):
