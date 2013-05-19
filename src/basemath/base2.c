@@ -2417,6 +2417,7 @@ Rg_to_ff(GEN nf, GEN x, GEN modpr)
       x = Q_remove_denom(x, &den);
       if (lg(x) == lg(nf_get_zk(nf))) break;
     default: pari_err(typeer,"Rg_to_ff");
+      return NULL; /* NOT REACHED */
   }
   if (den)
   {
