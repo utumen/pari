@@ -167,7 +167,7 @@ compilestate_restore(struct pari_compilestate *comp)
 }
 
 static GEN
-getfunction(struct codepos *pos, long arity, long nbmvar, GEN text)
+getfunction(struct codepos *pos, long arity, long nbmvar, GEN text, long gap)
 {
   long lop =s_opcode.n+1-pos->opcode;
   long ldat=s_data.n+1-pos->data;
@@ -192,6 +192,7 @@ getfunction(struct codepos *pos, long arity, long nbmvar, GEN text)
     s[i] = opcode[i+pos->opcode-1];
     mael(cl, 3, i) = operand[i+pos->opcode-1];
     dbg[i] = dbginfo[i+pos->opcode-1]-dbgstart;
+    if (dbg[i]<0) dbg[i]+=gap;
   }
   s[i]=0;
   s_opcode.n=pos->opcode;
@@ -221,7 +222,7 @@ getfunction(struct codepos *pos, long arity, long nbmvar, GEN text)
 static GEN
 getclosure(struct codepos *pos)
 {
-  return getfunction(pos,0,0,NULL);
+  return getfunction(pos,0,0,NULL,0);
 }
 
 static void
@@ -623,17 +624,25 @@ str_defproto(const char *p, const char *q, const char *loc)
   op_push_loc(OCpushgen,data_push(strntoGENexp(q+1,len)),loc);
 }
 
+static long
+countlisttogen(long n, Ffunc f)
+{
+  long x,i;
+  if (n==-1 || tree[n].f==Fnoarg) return 0;
+  for(x=n, i=0; tree[x].f==f ;x=tree[x].x, i++);
+  return i+1;
+}
+
 static GEN
 listtogen(long n, Ffunc f)
 {
-  GEN z;
-  long x,i,nb;
-  if (n==-1 || tree[n].f==Fnoarg) return cgetg(1,t_VECSMALL);
-  for(x=n, i=0; tree[x].f==f ;x=tree[x].x, i++);
-  nb=i+1;
-  z=cgetg(nb+1, t_VECSMALL);
-  for (x=n; i>0; z[i+1]=tree[x].y, x=tree[x].x, i--);
-  z[1]=x;
+  long x,i,nb = countlisttogen(n, f);
+  GEN z=cgetg(nb+1, t_VECSMALL);
+  if (nb)
+  {
+    for (x=n, i = nb-1; i>0; z[i+1]=tree[x].y, x=tree[x].x, i--);
+    z[1]=x;
+  }
   return z;
 }
 
@@ -965,6 +974,143 @@ compilefuncinline(long c, long a, long flag, long isif, long lev, long *ev)
   return getclosure(&pos);
 }
 
+static long
+countvar(GEN arg)
+{
+  long i, l = lg(arg);
+  long n = l-1;
+  for(i=1; i<l; i++)
+  {
+    long a=arg[i];
+    if (tree[a].f==Fassign)
+    {
+      long x = detag(tree[a].x);
+      if (tree[x].f==Fvec && tree[x].x>=0)
+        n += countlisttogen(tree[x].x,Fmatrixelts)-1;
+    }
+  }
+  return n;
+}
+
+static void
+compilemy(GEN arg, const char *str)
+{
+  long i, j, k, l = lg(arg);
+  long n = countvar(arg);
+  GEN vep = cgetg(n+1,t_VECSMALL);
+  GEN ver = cgetg(n+1,t_VECSMALL);
+  for(k=0, i=1; i<l; i++)
+  {
+    long a=arg[i];
+    if (tree[a].f==Fassign)
+    {
+       long x = detag(tree[a].x);
+       if (tree[x].f==Fvec && tree[x].x>=0)
+       {
+         GEN vars = listtogen(tree[x].x,Fmatrixelts);
+         long nv = lg(vars)-1;
+         for (j=1; j<=nv; j++)
+         {
+           ver[++k] = vars[j];
+           vep[k] = (long)getvar(ver[k]);
+         }
+         continue;
+       } else ver[++k] = x;
+    } else ver[++k] = a;
+    vep[k] = (long)getvar(ver[k]);
+  }
+  checkdups(ver,vep);
+  for(i=1; i<=n; i++) var_push(NULL,Lmy);
+  op_push_loc(OCnewframe,n,str);
+  frame_push(vep);
+  for (k=0, i=1; i<l; i++)
+  {
+    long a=arg[i];
+    if (tree[a].f==Fassign)
+    {
+      long x = detag(tree[a].x);
+      if (tree[x].f==Fvec && tree[x].x>=0)
+      {
+        GEN vars = listtogen(tree[x].x,Fmatrixelts);
+        long nv = lg(vars)-1;
+        compilenode(tree[a].y,Ggen,FLnocopy);
+        op_push(OCdup,nv-1,x);
+        for (j=1; j<=nv; j++)
+        {
+          long v = detag(vars[j]);
+          op_push(OCpushlong,j,v);
+          op_push(OCcompo1,Ggen,v);
+          k++;
+          op_push(OCstorelex,-n+k-1,a);
+          localvars[s_lvar.n-n+k-1].ep=(entree*)vep[k];
+        }
+        continue;
+      }
+      else if (!is_node_zero(tree[a].y))
+      {
+        compilenode(tree[a].y,Ggen,FLnocopy);
+        op_push(OCstorelex,-n+k,a);
+      }
+    }
+    k++;
+    localvars[s_lvar.n-n+k-1].ep=(entree*)vep[k];
+  }
+}
+
+static long
+localpush(op_code op, long a)
+{
+  entree *ep = getvar(a);
+  long vep  = (long) ep;
+  op_push(op,vep,a);
+  var_push(ep,Llocal);
+  return vep;
+}
+
+static void
+compilelocal(GEN arg)
+{
+  long i, j, k, l = lg(arg);
+  long n = countvar(arg);
+  GEN vep = cgetg(n+1,t_VECSMALL);
+  GEN ver = cgetg(n+1,t_VECSMALL);
+  for(k=0, i=1; i<l; i++)
+  {
+    long a=arg[i];
+    if (tree[a].f==Fassign)
+    {
+      long x = detag(tree[a].x);
+      if (tree[x].f==Fvec && tree[x].x>=0)
+      {
+        GEN vars = listtogen(tree[x].x,Fmatrixelts);
+        long nv = lg(vars)-1;
+        compilenode(tree[a].y,Ggen,FLnocopy);
+        op_push(OCdup,nv-1,x);
+        for (j=1; j<=nv; j++)
+        {
+          long v = detag(vars[j]);
+          op_push(OCpushlong,j,v);
+          op_push(OCcompo1,Ggen,v);
+          vep[++k] = localpush(OClocalvar, v);
+          ver[k] = v;
+        }
+        continue;
+      } else if (!is_node_zero(tree[a].y))
+      {
+        compilenode(tree[a].y,Ggen,FLnocopy);
+        ver[++k] = x;
+        vep[k] = localpush(OClocalvar, ver[k]);
+        continue;
+      }
+      else
+        ver[++k] = x;
+    } else
+      ver[++k] = a;
+    vep[k] = localpush(OClocalvar0, ver[k]);
+  }
+  checkdups(ver,vep);
+}
+
 static void
 compilefunc(entree *ep, long n, int mode, long flag)
 {
@@ -1017,60 +1163,14 @@ compilefunc(entree *ep, long n, int mode, long flag)
   }
   else if (is_func_named(ep,"my"))
   {
-    long lgarg;
-    GEN vep = cgetg_copy(arg, &lgarg);
-
-    if (nb)
-    {
-      long i;
-      for(i=1;i<=nb;i++)
-      {
-        long a=arg[i];
-        vep[i]=(long)getvar(tree[a].f==Fassign?tree[a].x:a);
-        var_push(NULL,Lmy);
-      }
-      checkdups(arg,vep);
-      op_push_loc(OCnewframe,nb,str);
-      frame_push(vep);
-      for (i=1;i<=nb;i++)
-      {
-        long a=arg[i];
-        if (tree[a].f==Fassign && !is_node_zero(tree[a].y))
-        {
-          compilenode(tree[a].y,Ggen,FLnocopy);
-          op_push(OCstorelex,-nb+i-1,a);
-        }
-        localvars[s_lvar.n-nb+i-1].ep=(entree*)vep[i];
-      }
-    }
+    compilemy(arg, str);
     compilecast(n,Gvoid,mode);
     avma=ltop;
     return;
   }
   else if (is_func_named(ep,"local"))
   {
-    long lgarg;
-    long i;
-    GEN vep = cgetg_copy(arg, &lgarg);
-    for (i=1;i<=nb;i++)
-    {
-      entree *en;
-      long a=arg[i];
-      op_code op=OClocalvar0;
-      if (tree[a].f==Fassign)
-      {
-        if (!is_node_zero(tree[a].y))
-        {
-          compilenode(tree[a].y,Ggen,FLnocopy);
-          op=OClocalvar;
-        }
-        a=tree[a].x;
-      }
-      vep[i] = (long) (en = getvar(a));
-      op_push(op,vep[i],a);
-      var_push(en,Llocal);
-    }
-    checkdups(arg,vep);
+    compilelocal(arg);
     compilecast(n,Gvoid,mode);
     avma=ltop;
     return;
@@ -1599,7 +1699,7 @@ genclosure(entree *ep, const char *loc, long  nbdata, int check)
   op_push_loc(ret_op, (long) ep, loc);
   if (ret_flag==FLnocopy) op_push_loc(OCcopy,0,loc);
   compilecast_loc(ret_typ, Ggen, loc);
-  return getfunction(&pos,nb+arity,0,strtoGENstr(ep->name));
+  return getfunction(&pos,nb+arity,0,strtoGENstr(ep->name),0);
 }
 
 GEN
@@ -1665,6 +1765,10 @@ static void
 compilenode(long n, int mode, long flag)
 {
   long x,y;
+#ifdef STACK_CHECK
+  if (PARI_stack_limit && (void*) &x <= PARI_stack_limit)
+    pari_err(e_MISC, "expression nested too deeply");
+#endif
   if (n<0) pari_err_BUG("compilenode");
   x=tree[n].x;
   y=tree[n].y;
@@ -1712,17 +1816,18 @@ compilenode(long n, int mode, long flag)
     {
       entree *ep=getlvalue(x);
       long vn=getmvar(ep);
+      if (tree[x].f!=Fentry)
+      {
+        compilenewptr(vn,ep,n);
+        compilelvalue(x);
+      }
       compilenode(y,Ggen,mode==Gvoid?FLnocopy:flag&FLsurvive);
       if (mode!=Gvoid)
         op_push(OCdup,1,n);
       if (tree[x].f==Fentry)
         compilestore(vn,ep,n);
       else
-      {
-        compilenewptr(vn,ep,n);
-        compilelvalue(x);
         op_push(OCstoreptr,0,x);
-      }
       if (mode!=Gvoid)
         compilecast(n,Ggen,mode);
     }
@@ -1815,13 +1920,15 @@ compilenode(long n, int mode, long flag)
       pari_sp ltop=avma;
       struct codepos pos;
       GEN arg=listtogen(x,Flistarg);
-      long nb, lgarg, nbmvar;
+      long nb, lgarg, nbmvar, gap;
+      long strict = GP_DATA->strictargs;
       GEN vep = cgetg_copy(arg, &lgarg);
       GEN text=cgetg(3,t_VEC);
       gel(text,1)=strntoGENstr(tree[x].str,tree[x].len);
       gel(text,2)=strntoGENstr(tree[y].str,tree[y].len);
       getcodepos(&pos);
       dbgstart=tree[x].str+tree[x].len;
+      gap = tree[y].str-dbgstart;
       nbmvar=ctxmvar();
       nb = lgarg-1;
       if (nb)
@@ -1834,28 +1941,36 @@ compilenode(long n, int mode, long flag)
           var_push(NULL,Lmy);
         }
         checkdups(arg,vep);
-        op_push(OCgetargs,nb,y);
+        op_push(OCgetargs,nb,x);
         frame_push(vep);
         for (i=1;i<=nb;i++)
         {
           long a=arg[i];
-          if (tree[a].f==Fassign)
+          long y = tree[a].y;
+          if (tree[a].f==Fassign && (strict || !is_node_zero(y)))
           {
-            struct codepos lpos;
-            getcodepos(&lpos);
-            compilenode(tree[a].y,Ggen,0);
-            op_push(OCpushgen, data_push(getclosure(&lpos)),a);
+            if (tree[y].f==Fsmall)
+              compilenode(y,Ggen,a);
+            else
+            {
+              struct codepos lpos;
+              getcodepos(&lpos);
+              compilenode(y,Ggen,a);
+              op_push(OCpushgen, data_push(getclosure(&lpos)),a);
+            }
             op_push(OCdefaultarg,-nb+i-1,a);
           }
           localvars[s_lvar.n-nb+i-1].ep=(entree*)vep[i];
         }
       }
+      if (strict)
+        op_push(OCcheckuserargs,nb,x);
       dbgstart=tree[y].str;
       if (y>=0 && tree[y].f!=Fnoarg)
         compilenode(y,Ggen,FLsurvive|FLreturn);
       else
         compilecast(n,Gvoid,Ggen);
-      op_push(OCpushgen, data_push(getfunction(&pos,nb,nbmvar,text)),n);
+      op_push(OCpushgen, data_push(getfunction(&pos,nb,nbmvar,text,gap)),n);
       if (nbmvar) op_push(OCsaveframe,!!(flag&FLsurvive),n);
       compilecast(n, Gclosure, mode);
       avma=ltop;
@@ -1879,7 +1994,7 @@ gp_closure(long n)
   getcodepos(&pos);
   dbgstart=tree[n].str;
   compilenode(n,Ggen,FLsurvive|FLreturn);
-  return getfunction(&pos,0,0,strntoGENstr(tree[n].str,tree[n].len));
+  return getfunction(&pos,0,0,strntoGENstr(tree[n].str,tree[n].len),0);
 }
 
 GEN
@@ -1916,7 +2031,7 @@ closure_deriv(GEN G)
   op_push_loc(OCpop,1,code);
   op_push_loc(OCprecreal,0,code);
   op_push_loc(OCcallgen,(long)is_entry("_derivfun"),code);
-  return gerepilecopy(ltop, getfunction(&pos,arity,0,text));
+  return gerepilecopy(ltop, getfunction(&pos,arity,0,text,0));
 }
 
 static long
@@ -2126,6 +2241,10 @@ void
 optimizenode(long n)
 {
   long x,y;
+#ifdef STACK_CHECK
+  if (PARI_stack_limit && (void*) &x <= PARI_stack_limit)
+    pari_err(e_MISC, "expression nested too deeply");
+#endif
   if (n<0)
     pari_err_BUG("optimizenode");
   x=tree[n].x;

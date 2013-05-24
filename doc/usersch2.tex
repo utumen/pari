@@ -23,17 +23,18 @@ this Emacs shell are indicated by an EMACS sign in the left margin.
 
 To start the calculator, the general command line syntax is:
 
-\kbd{gp [-s \var{parisize}] [-p \var{primelimit}] [\var{files}]}
+\kbd{gp [-D \var{key}=\var{val}] [\var{files}]}
 
 \noindent
 where items within brackets are optional. The [\var{files}] argument is a
 list of files written in the GP scripting language, which will be loaded on
-startup. The ones starting with a minus sign are \emph{flags}, setting some
-internal parameters of \kbd{gp}, or \var{defaults}. See \secref{se:defaults}
-below for a list and explanation of all defaults, there are many more than
-just those two. These defaults can be changed by adding parameters to the
-input line as above, or interactively during a \kbd{gp} session, or in a
-preferences file also known as \tet{gprc}.
+startup. There can be any number of arguments of the form
+\kbd{-D \var{key}=\var{val}}, setting some internal parameters of \kbd{gp},
+or \var{defaults}: each sets the default \var{key} to the value \var{val}. See
+\secref{se:defaults} below for a list and explanation of all defaults. These
+defaults can be changed by adding parameters to the input line as above, or
+interactively during a \kbd{gp} session, or in a preferences file also known
+as \tet{gprc}.
 
 If a \idx{preferences file} (to be discussed in \secref{se:gprc}) is
 found, \kbd{gp} then reads it and executes the commands it contains. This
@@ -759,17 +760,39 @@ of the right dimension to \kbd{M[i,]}.
 of the right dimension to \kbd{M[,j]}.
 
 \noindent \emph{But} \kbd{M[i]} is meaningless and triggers an error. The
-``range'' notation $i..j$ is available as for vectors:
+``range'' $i..j$ and ``caret'' \kbd{\pow}$c$ notations are available as for
+vectors; you can not \emph{assign} to any of these:
 
 \item \kbd{M[i..j, k..l]}, $i\leq j$, $k\leq l$, returns the submatrix built
-from the rows $i$ to $j$ and columns $k$ to $l$ of $M$; you can \emph{not}
+from the rows $i$ to $j$ and columns $k$ to $l$ of $M$.
 assign to \kbd{M[i..j, j..l]}.
 
 \item \kbd{M[i..j,]} returns the submatrix built from the rows $i$ to
-$j$ of $M$; you can \emph{not} assign to \kbd{M[i..j, ]}.
+$j$ of $M$.
 
 \item \kbd{M[,i..j]} returns the submatrix built from the columns $i$ to
-$j$ of $M$; you can \emph{not} assign to \kbd{M[,i..j]}.
+$j$ of $M$.
+
+\item \kbd{M[i..j, \pow k]}, $i\leq j$, returns the submatrix built
+from the rows $i$ to $j$ and column $k$ removed.
+
+\item \kbd{M[\pow k,]} returns the submatrix with row $k$ removed.
+
+\item \kbd{M[,\pow k]} returns the submatrix with column $k$ removed.
+
+\noindent Finally,
+
+\item \kbd{M[i..j, k]} returns the \typ{COL} built from the $k$-th column
+  (entries $i$ to $j$).
+
+\item \kbd{M[\pow i, k]} returns the \typ{COL} built from the $k$-th column
+  (entry $i$ removed).
+
+\item \kbd{M[k, i..j]} returns the \typ{VEC} built from the $k$-th row
+  (entries $i$ to $j$).
+
+\item \kbd{M[k, \pow i]} returns the \typ{VEC} built from the $k$-th row
+  (entry $i$ removed).
 
 \bprog
 ? M = [1,2,3;4,5,6;7,8,9];
@@ -883,9 +906,8 @@ error is printed immediately, the computation is aborted, and GP enters the
 
 @eprog\noindent Here the computation is aborted as soon as we try to evaluate
 $1/0$, and $1 + 1$ is never executed. Exceptions can be trapped
-using \tet{iferr} or \tet{iferrname}, however: we can evaluate some
-expression and either recover an ordinary result (no error occurred), or an
-exception (an error did occur).
+using \tet{iferr}, however: we can evaluate some expression and either recover
+an ordinary result (no error occurred), or an exception (an error did occur).
 \bprog
   ? i = Mod(6,12); iferr(1/i, E, print(E)); 1 + 1
   error("impossible inverse modulo: Mod(6, 12).")
@@ -1660,15 +1682,15 @@ parameters, or for example
 \+& \kbd{f(2)}  & equivalent to &\kbd{f(2,0)},\cr
 \+& \kbd{f()}   & & \kbd{f(0,0)},\cr
 \+& \kbd{f(,3)} & &\kbd{f(0,3)}.  (``Empty argument'' trick)\cr
-\noindent
-More generally, the argument list is filled with user supplied values, in
-order. A comma or closing parenthesis, where a value should have been,
-signals we must use a default value. When no input arguments are left, the
-defaults are used instead to fill in remaining formal parameters.
+\noindent This \emph{implicit} default value of $0$, is actually deprecated
+and setting
+\bprog
+  default(strictargs, 1)
+@eprog\noindent allows to disable it (see \secref{se:def,strictargs}).\kbdsidx{strictargs}
 
-Of course, you can change these default values to something more useful than
-$0$. In the function definition, you can append \kbd{=}\var{expr} to a formal
-parameter, to give that variable an explicit default value. The expression
+The recommended practice is to \emph{explicitly} set a default value:
+in the function definition, you can append \kbd{=}\var{expr} to a formal
+parameter, to give that variable a default value. The expression
 gets evaluated the moment the function is called, and may involve the
 preceding function parameters: a default value for $x_i$ may involve $x_j$
 for $j < i$. For instance, after
@@ -1681,7 +1703,11 @@ they stand, use the ``empty argument'' trick: \kbd{f(6,,1)} would yield
 \kbd{f(6,2,1)}. Of course, \kbd{f()} by itself yields \kbd{f(1,2,3)} as was
 to be expected.
 
-More specifically,
+In short, the argument list is filled with user supplied values, in
+order. A comma or closing parenthesis, where a value should have been,
+signals we must use a default value. When no input arguments are left, the
+defaults are used instead to fill in remaining formal parameters.
+A final example:
 \bprog
 f(x, y=2, z=3) = print(x, ":", y, ":", z);
 @eprog
@@ -1694,6 +1720,18 @@ them), separated by colons.
 0:5:3
 ? f()
 0:2:3
+@eprog\noindent If \kbd{strictargs} is set (recommended), $x$ is now a
+mandatory argument, and the above becomes:
+\bprog
+? default(strictargs,1)
+? f(6,7)
+6:7:3
+? f(,5)
+  ***   at top-level: f(,5)
+  ***                 ^-----
+  ***   in function f: x,y=2,z=3
+  ***                  ^---------
+  ***   missing mandatory argument 'x' in user function.
 @eprog
 
 \misctitle{Example} We conclude with an amusing example, intended to
@@ -2253,8 +2291,8 @@ the computation at a slightly higher precision.
 
 We now describe \tev{error trapping}, a useful mechanism which alleviates
 much of the pain in the first situation (the break loop debugger), and
-provides satisfactory ways out of the second one (the \tet{iferr} and
-\tet{iferrname} exception handlers).
+provides satisfactory ways out of the second one (the \tet{iferr} exception
+handler).
 
 \subsec{Break loop}\label{se:break_loop}
 
@@ -2383,9 +2421,7 @@ stack would immediately overflow again! Still, as explained above, you do not
 lose the value of any \kbd{gp} variable in the process.
 
 \subsec{Protecting code}
- The \tet{iferr} and \tet{iferrname} functions allow to define a temporary
-handler used within the scope of a code fragment, protecting it from errors,
-by providing replacement code should the trap be activated. The expression
+The expression
 
   \kbd{iferr(\var{statements}, ERR, \var{recovery})}
 
@@ -2398,27 +2434,25 @@ the name of a variable, lexically scoped to the \var{recovery} expression
 sequence, whose value is set by the exception handler to help the recovery
 code decide what to do about the error.
 
-For instance one could define a fault tolerant inversion function as follows:
+For instance one can define a fault tolerant inversion function as follows:
 \bprog
-? inv(x) = iferr(1/x, ERR, "oo")
+? inv(x) = iferr(1/x, ERR, "oo")    \\ ERR is unused...
 ? for (i=-1,1, print(inv(i)))
 -1
 oo
 1
-@eprog\noindent Protected codes can be nested without adverse effect, the
-last trap seen being the first to spring. Let's now see how \kbd{ERR} can be
-used; as written, \kbd{inv} is too tolerant:
+@eprog\noindent Protected codes can be nested without adverse effect.
+Let's now see how \kbd{ERR} can be used; as written, \kbd{inv} is too
+tolerant:
 \bprog
 ? inv("blah")
 %2 = "oo"
-@eprog Let's improve it by checking that we did trap a ``division by 0''
-error, and not an unrelated one like the type error \kbd{1 / "blah"}.
+@eprog Let's improve it by checking that we caught a ``division by 0''
+exception, and not an unrelated one like the type error \kbd{1 / "blah"}.
 \bprog
 ? inv2(x) = {
   iferr(1/x,
-        ERR, if (errname(ERR) != "e_INV", error(ERR));
-             "oo")
-
+        ERR, if (errname(ERR) != "e_INV", error(ERR)); "oo")
 }
 ? inv2(0)
 %3 = "oo"  \\ as before
@@ -2428,20 +2462,27 @@ error, and not an unrelated one like the type error \kbd{1 / "blah"}.
   ***   in function inv2: ...f(errname(ERR)!="e_INV",error(ERR));"oo")
   ***                                                 ^-----------------
   *** error: forbidden division t_INT / t_STR.
-@eprog\noindent In the last example, the error type was not expected, so we
-rethrow the error: \kbd{error(ERR)} triggers the original error that we
-mistakenly trapped. Since the recovery code should always check whether the
-error is the one expected, this construction is very common and can be
-simplified as:
+  @eprog\noindent In the \kbd{inv2("blah")} example, the error type was not
+expected, so we rethrow the exception: \kbd{error(ERR)} triggers the original
+error that we mistakenly trapped. Since the recovery code should always check
+whether the error is the one expected, this construction is very common and
+can be simplified to
 \bprog
-? inv3(x) = iferrname("e_INV", 1/x, ERR, "oo")
-@eprog\noindent Rather than trapping everything, then rethrowing whatever we
-do not like, we advise to only trap errors of a specific kind, as above. Of
-course, sometimes, one just want to trap \emph{everything}:
+? inv3(x) = iferr(1/x,
+                  ERR, "oo",
+                  errname(ERR) == "e_INV")
+@eprog\noindent More generally
 
- Here is a
-final example, to check in a safe way whether \tet{install} works correctly
-in your \kbd{gp}:
+  \kbd{iferr(\var{statements}, ERR, \var{recovery}, \var{predicate})}
+
+\noindent only catches the exception if \var{predicate} (allowed to check
+various things about \kbd{ERR}, not only its name) is non-zero.
+
+Rather than trapping everything, then rethrowing whatever we do not like, we
+advise to only trap errors of a specific kind, as above. Of course,
+sometimes, one just want to trap \emph{everything} because we do not know
+what to expect. The following function check whether \tet{install} works
+correctly in your \kbd{gp}:
 \bprog
 broken_install() =
 { \\ can we install?
@@ -2464,7 +2505,7 @@ name, which we recovered using \kbd{errname(ERR)}. In fact, a \typ{ERROR}
 object usually has extra components, which can be accessed as
 \kbd{component(ERR,1)}, \kbd{component(ERR,2)}, and so on. Or globally by
 casting the error to a \typ{VEC}: \kbd{Vec(ERR)} returns the vector
-of all comonents at once. See \secref{se:iferrname} for the list of all
+of all components at once. See \secref{se:iferr} for the list of all
 exception types, and the corresponding contents of \kbd{ERR}.
 
 \section{Interfacing GP with other languages}
@@ -2532,8 +2573,8 @@ not tamper with factory settings using command-line switches or a~\tet{gprc}.
 a \var{value} which is a numeric argument, with the effect of multiplying it
 by $10^3$, $10^6$ and $10^9$ respectively. Case is not taken into account
 there, so for instance \kbd{30k} and \kbd{30K} both stand for $30000$. This
-is mostly useful to modify or set the defaults \kbd{primelimit} or
-\kbd{parisize} which typically involve a lot of trailing zeroes.
+is mostly useful to modify or set the default \kbd{parisize} which typically
+involve a lot of trailing zeroes.
 
 \misctitle{(somewhat technical) Note} As we saw in \secref{se:strings},
 the second argument to \kbd{default} is subject to string context
@@ -2931,7 +2972,7 @@ This very useful library provides line editing and contextual completion
 to \kbd{gp}. You are encouraged to read the \kbd{readline} user manual,
 but we describe basic usage here.
 
-\subsec{A (too) short introduction to readline}\label{se:readline}
+\misctitle{A (too) short introduction to readline}\label{se:readline}
 In the following, \kbd{C-} stands for ``the \kbd{Control} key combined with
 another'' and the same for \kbd{M-} with the \kbd{Meta} key; generally
 \kbd{C-} combinations act on characters, while the \kbd{M-} ones operate on
@@ -3000,8 +3041,7 @@ combination, put the following two lines in your \kbd{.inputrc}:
   set output-meta off
 @eprog
 
-% don't remove this leading space (prevent gphelp from splitting the entry)
- \subsec{Command completion and online help} Hitting
+\misctitle{Command completion and online help} Hitting
 \kbd{<TAB>} will complete words for you. This mechanism is context-dependent:
 \kbd{gp} will strive to only give you meaningful completions in a given
 context (it will fail sometimes, but only under rare and restricted

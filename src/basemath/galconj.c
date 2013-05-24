@@ -326,11 +326,11 @@ matrixnorm(GEN M, long prec)
 }
 
 static GEN
-galoisborne(GEN T, GEN dn, struct galois_borne *gb)
+galoisborne(GEN T, GEN dn, struct galois_borne *gb, long d)
 {
   pari_sp ltop = avma, av2;
   GEN borne, borneroots, borneabs;
-  long n, prec;
+  long prec;
   GEN L, M, prep, den;
   pari_timer ti;
 
@@ -342,8 +342,7 @@ galoisborne(GEN T, GEN dn, struct galois_borne *gb)
   if (DEBUGLEVEL>=4) timer_printf(&ti,"vandermondeinverse");
   borne = matrixnorm(M, prec);
   borneroots = gsupnorm(L, prec); /*t_REAL*/
-  n = degpol(T);
-  borneabs = addsr(1, gmulsg(n, powru(borneroots, n)));
+  borneabs = addsr(1, gmul(borne,gmulsg(d, powru(borneroots, d))));
   borneroots = addsr(1, gmul(borne, borneroots));
   av2 = avma;
   /*We use d-1 test, so we must overlift to 2^BITS_IN_LONG*/
@@ -699,7 +698,7 @@ inittest(GEN L, GEN M, GEN borne, GEN ladic, struct galois_test *td)
   td->L = L;
   td->M = M;
   td->TM = shallowtrans(M);
-  td->PV = const_vecsmall(n, 0);
+  td->PV = zero_zv(n);
   gel(td->PV, 2) = Vmatrix(2, td);
 }
 
@@ -1189,7 +1188,7 @@ galoisanalysis(GEN T, struct galois_analysis *ga, long calcul_l)
   forprime_t S;
   if (DEBUGLEVEL >= 1) timer_start(&ti);
   n = degpol(T);
-  O = const_vecsmall(n, 0);
+  O = zero_zv(n);
   F = factoru_pow(n);
   Fp = gel(F,1); np = lg(Fp)-1;
   Fe = gel(F,2);
@@ -1363,7 +1362,6 @@ a4galoisgen(struct galois_test *td)
         ar[1] = ar[2] + mael(MT,t[4],t[5]);
         break;
       case 11:
-        y = 10;
         x = t[0]; t[0] = t[8]; t[8] = t[7]; t[7] = t[5]; t[5] = t[1];
         t[1] = t[6]; t[6] = t[3]; t[3] = t[2]; t[2] = t[4]; t[4] = x;
         lswap(t[10], t[10-a]);
@@ -1589,7 +1587,7 @@ s4galoisgen(struct galois_lift *gl)
   gel(res,2) = mkvecsmall4(2,2,3,2);
   ltop2 = avma;
   sg = identity_perm(6);
-  pj = const_vecsmall(6, 0);
+  pj = zero_zv(6);
   sigma = cgetg(n+1, t_VECSMALL);
   tau = cgetg(n+1, t_VECSMALL);
   phi = cgetg(n+1, t_VECSMALL);
@@ -1798,8 +1796,8 @@ galoisfrobeniuslift(GEN T, GEN den, GEN L,  GEN Lden,
   gt.C = cgetg(gf->fp+1,t_VEC);
   gt.Cd= cgetg(gf->fp+1,t_VEC);
   for (i = 1; i <= gf->fp; i++) {
-    gel(gt.C,i)  = const_vecsmall(gt.g, 0);
-    gel(gt.Cd,i) = const_vecsmall(gt.g, 0);
+    gel(gt.C,i)  = zero_zv(gt.g);
+    gel(gt.Cd,i) = zero_zv(gt.g);
   }
 
   F =factoru(gf->fp);
@@ -1956,7 +1954,7 @@ galoisgenfixedfield(GEN Tp, GEN Pmod, GEN V, GEN ip, struct galois_borne *gb, GE
     long j;
     if (!galoisanalysis(P, &Pga, 0)) return NULL;
     Pgb.l = gb->l;
-    Pden = galoisborne(P, NULL, &Pgb);
+    Pden = galoisborne(P, NULL, &Pgb, degpol(P));
 
     if (Pgb.valabs > gb->valabs)
     {
@@ -2206,7 +2204,7 @@ galoisconj4_main(GEN T, GEN den, long flag)
   }
   gb.l = utoipos(ga.l);
   if (DEBUGLEVEL >= 1) timer_start(&ti);
-  den = galoisborne(T, den, &gb);
+  den = galoisborne(T, den, &gb, degpol(T));
   if (DEBUGLEVEL >= 1) timer_printf(&ti, "galoisborne()");
   L = rootpadicfast(T, gb.l, gb.valabs);
   if (DEBUGLEVEL >= 1) timer_printf(&ti, "rootpadicfast()");
@@ -2320,18 +2318,6 @@ galoisconj0(GEN nf, long flag, GEN d, long prec)
 }
 
 /******************************************************************************/
-/* Isomorphism between number fields                                          */
-/******************************************************************************/
-long
-isomborne(GEN P, GEN den, GEN p)
-{
-  pari_sp av = avma;
-  struct galois_borne gb;
-  gb.l = p; (void)galoisborne(P,den,&gb);
-  avma = av; return gb.valsol;
-}
-
-/******************************************************************************/
 /* Galois theory related algorithms                                           */
 /******************************************************************************/
 GEN
@@ -2394,7 +2380,7 @@ galoiscosets(GEN O, GEN perm)
   long i, j, k, u, f, l = lg(O);
   GEN RC, C = cgetg(l,t_VECSMALL), o = gel(O,1);
   pari_sp av = avma;
-  f = lg(o); u = o[1]; RC = const_vecsmall(lg(perm)-1, 0);
+  f = lg(o); u = o[1]; RC = zero_zv(lg(perm)-1);
   for(i=1,j=1; j<l; i++)
   {
     GEN p = gel(perm,i);
@@ -2488,14 +2474,14 @@ galoisfixedfield(GEN gal, GEN perm, long flag, long y)
     struct galois_borne Pgb;
     long val = itos(gal_get_e(gal));
     Pgb.l = gal_get_p(gal);
-    Pden = galoisborne(P, NULL, &Pgb);
+    Pden = galoisborne(P, NULL, &Pgb, degpol(T)/degpol(P));
     if (Pgb.valabs > val)
     {
       if (DEBUGLEVEL>=4)
         err_printf("GaloisConj:increase p-adic prec by %ld.\n", Pgb.valabs-val);
       PL = ZpX_liftroots(P, PL, Pgb.l, Pgb.valabs);
       L  = ZpX_liftroots(T, L, Pgb.l, Pgb.valabs);
-      mod = Pgb.ladicabs;
+      mod = Pgb.ladicabs; mod2 = shifti(mod,-1);
     }
     PM = vandermondeinversemod(PL, P, Pden, mod);
     if (y < 0) y = fetch_user_var("y");

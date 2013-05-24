@@ -535,12 +535,8 @@ sd_parisize(const char *v, long flag)
 
 GEN
 sd_primelimit(const char *v, long flag)
-{
-  ulong max = maxprime(), n = max;
-  GEN r = sd_ulong(v,flag,"primelimit",&n, 0,2*(ulong)(LONG_MAX-1024) + 1,NULL);
-  if (n != max) initprimetable(n);
-  return r;
-}
+{ return sd_ulong(v,flag,"primelimit",&(GP_DATA->primelimit),
+                  0,2*(ulong)(LONG_MAX-1024) + 1,NULL); }
 
 GEN
 sd_simplify(const char *v, long flag)
@@ -551,6 +547,10 @@ sd_strictmatch(const char *v, long flag)
 { return sd_toggle(v,flag,"strictmatch", &(GP_DATA->strictmatch)); }
 
 GEN
+sd_strictargs(const char *v, long flag)
+{ return sd_toggle(v,flag,"strictargs", &(GP_DATA->strictargs)); }
+
+GEN
 sd_string(const char *v, long flag, const char *s, char **pstr)
 {
   char *old = *pstr;
@@ -558,7 +558,7 @@ sd_string(const char *v, long flag, const char *s, char **pstr)
   {
     char *str, *ev = path_expand(v);
     long l = strlen(ev) + 256;
-    str = (char *) malloc(l);
+    str = (char *) pari_malloc(l);
     strftime_expand(ev,str, l-1); pari_free(ev);
     if (GP_DATA->secure)
     {
@@ -773,6 +773,7 @@ default_gp_data(void)
   static pari_timer __T;
 
   D->flags       = 0;
+  D->primelimit  = 500000;
 
   /* GP-specific */
   D->breakloop   = 1;
@@ -782,6 +783,7 @@ default_gp_data(void)
   D->recover     = 1;
   D->chrono      = 0;
 
+  D->strictargs  = 0;
   D->strictmatch = 1;
   D->simplify    = 1;
   D->secure      = 0;

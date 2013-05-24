@@ -55,8 +55,7 @@ GEN resetloop(GEN a, GEN b);
 GEN setloop(GEN a);
 
 /* parser */
-GEN  iferrpari(GEN a, GEN b);
-GEN  iferrnamepari(const char *s, GEN a, GEN b);
+GEN  iferrpari(GEN a, GEN b, GEN c);
 void forpari(GEN a, GEN b, GEN node);
 void untilpari(GEN a, GEN b);
 void whilepari(GEN a, GEN b);
@@ -83,7 +82,6 @@ GEN  gshift_right(GEN x, long n);
 GEN  derivnum0(GEN a, GEN code, long prec);
 GEN  derivfun0(GEN code, GEN args, long prec);
 GEN  direuler0(GEN a, GEN b, GEN code, GEN c);
-GEN  divsum(GEN num, GEN code);
 void forcomposite(GEN a, GEN b, GEN code);
 void fordiv(GEN a, GEN code);
 void forell0(long a, long b, GEN code);
@@ -108,12 +106,15 @@ GEN  prodinf0(GEN a, GEN code, long flag, long prec);
 GEN  produit(GEN a, GEN b, GEN code, GEN x);
 GEN  somme(GEN a, GEN b, GEN code, GEN x);
 GEN  sumalt0(GEN a, GEN code,long flag, long prec);
+GEN  sumdivexpr(GEN num, GEN code);
+GEN  sumdivmultexpr(GEN num, GEN code);
 GEN  suminf0(GEN a, GEN code, long prec);
 GEN  sumnum0(GEN a, GEN sig, GEN code, GEN tab, long flag, long prec);
 GEN  sumnumalt0(GEN a, GEN sig, GEN code, GEN tab, long flag, long prec);
 GEN  sumnuminit0(GEN a, GEN tab, long sgn, long prec);
 GEN  sumpos0(GEN a, GEN code, long flag,long prec);
 GEN  vecexpr0(GEN nmax, GEN code, GEN pred);
+GEN  vecexpr1(GEN nmax, GEN code, GEN pred);
 GEN  vecteursmall(GEN nmax, GEN code);
 GEN  vecteur(GEN nmax, GEN n);
 GEN  vvecteur(GEN nmax, GEN n);
@@ -147,7 +148,6 @@ double dabs(double s, double t);
 void   dcxlog(double s, double t, double *a, double *b);
 double dnorm(double s, double t);
 double dbllog2(GEN z);
-ulong  usqrtsafe(ulong a);
 
 /* hnf */
 GEN hnfadd(GEN m,GEN p,GEN* ptdep,GEN* ptA,GEN* ptC,GEN extramat,GEN extraC);
@@ -155,6 +155,7 @@ GEN hnfadd_i(GEN m,GEN p,GEN* ptdep,GEN* ptA,GEN* ptC,GEN extramat,GEN extraC);
 GEN hnfspec_i(GEN m,GEN p,GEN* ptdep,GEN* ptA,GEN* ptC,long k0);
 GEN hnfspec(GEN m,GEN p,GEN* ptdep,GEN* ptA,GEN* ptC,long k0);
 GEN mathnfspec(GEN x, GEN *ptperm, GEN *ptdep, GEN *ptB, GEN *ptC);
+GEN ZM_hnfmodall_i(GEN x, GEN dm, long flag);
 
 GEN LLL_check_progress(GEN Bnorm, long n0, GEN m, int final, long *ti_LLL);
 GEN extendedgcd(GEN A);
@@ -162,8 +163,6 @@ GEN extendedgcd(GEN A);
 /* miscellaneous linear algebra */
 GEN  imagecomplspec(GEN x, long *nlze);
 GEN  ZM_imagecomplspec(GEN x, long *nlze);
-INLINE void rowselect_p(GEN A, GEN B, GEN p, long init);
-
 GEN  dim1proj(GEN prh);
 GEN  detcyc(GEN cyc, long *L);
 
@@ -237,7 +236,7 @@ GEN FF_elldata(GEN E, GEN fg);
 enum { R_PERIODS = 1, R_ETA, R_ROOTS, R_AB };
 
 enum { Qp_ROOT = 1, Qp_TATE };
-enum { Q_GROUPGEN = 5, Q_GLOBALRED, Q_ROOTNO };
+enum { Q_GROUPGEN = 5, Q_GLOBALRED, Q_ROOTNO, Q_MINIMALMODEL };
 
 /* common to Fp and Fq */
 enum { FF_CARD = 1, FF_GROUP, FF_GROUPGEN, FF_O };
@@ -246,11 +245,11 @@ enum { FF_CARD = 1, FF_GROUP, FF_GROUPGEN, FF_O };
 enum { fupb_NONE, fupb_RELAT, fupb_LARGE, fupb_PRECI };
 
 /* Allocation / gerepile */
+void   setdebugvar(long n);
 void   debug_stack(void);
 void   fill_stack(void);
 void   init_dalloc(void);
 double *dalloc(size_t n);
-INLINE void   gerepilecoeffs2(pari_sp av, GEN x, int n, GEN y, int o);
 void   minim_alloc(long n, double ***q, GEN *x, double **y,  double **z, double **v);
 int    pop_entree_block(entree *ep, long loc);
 int    pop_val_if_newer(entree *ep, long loc);
@@ -329,6 +328,7 @@ typedef struct {
 
 void lim_lines_output(char *s, long n, long max);
 void gen_output(GEN x, pariout_t *T);
+void fputGEN_pariout(GEN x, pariout_t *T, FILE *out);
 
 void parsestate_reset(void);
 void parsestate_save(struct pari_parsestate *state);
@@ -353,8 +353,9 @@ typedef struct {
   pariout_t *fmt;
   ulong lim_lines, flags, linewrap;
   int echo, breakloop, recover, use_readline; /* GP-specific */
-  int secure, simplify, strictmatch, chrono; /* libpari ? */
+  int secure, simplify, strictmatch, strictargs, chrono; /* libpari ? */
   pari_timer *T;
+  ulong primelimit; /* deprecated */
   long last_time; /* duration of last interactive gp command */
 } gp_data;
 extern gp_data *GP_DATA;
@@ -451,7 +452,6 @@ GEN     redtausl2(GEN t, GEN *U);
 typedef long (*pivot_fun)(GEN,GEN,long,GEN);
 GEN ZM_pivots(GEN x0, long *rr);
 GEN RgM_pivots(GEN x0, GEN data, long *rr, pivot_fun pivot);
-INLINE void vecselect_p(GEN A, GEN B, GEN p, long init, long lB);
 
 /* arith1.c */
 
@@ -460,7 +460,7 @@ int     is_gener_Fl(ulong x, ulong p, ulong p_1, GEN L);
 
 /* arith2.c */
 
-byteptr initprimes0(ulong maxnum, long *lenp, ulong *lastp);
+int     divisors_init(GEN n, GEN *pP, GEN *pE);
 long    set_optimize(long what, GEN g);
 
 /* base1.c */
@@ -474,6 +474,8 @@ GEN     gen_if_principal(GEN bnf, GEN x);
 int     nfissquarefree(GEN nf, GEN x);
 GEN     nfreducemodpr_i(GEN x, GEN prh);
 GEN     polsymmodp(GEN g, GEN p);
+GEN     nfbasis_gp(GEN T, GEN P, GEN junk);
+GEN     nfdisc_gp(GEN T, GEN P, GEN junk);
 
 /* base3.c */
 
@@ -493,10 +495,6 @@ long    val_norm(GEN x, GEN p, long *vz);
 GEN     check_and_build_nfabs(GEN rnf);
 GEN     check_and_build_norms(GEN rnf);
 GEN     checkrnfeq(GEN x);
-
-/* bibli1.c */
-
-GEN     plindep(GEN x);
 
 /* buch1.c */
 
@@ -546,7 +544,6 @@ pariFILE* try_pipe(const char *cmd, int flag);
 
 GEN     galoiscosets(GEN O, GEN perm);
 long    intheadlong(GEN x, GEN mod);
-long    isomborne(GEN P, GEN den, GEN p);
 GEN     listznstarelts(long m, long p);
 GEN     matheadlong(GEN W, GEN mod);
 GEN     matrixnorm(GEN M, long prec);
@@ -591,7 +588,6 @@ int     uisprime_661(ulong n);
 
 /* init.c */
 
-void    err_recover(long numerr);
 void    pari_init_defaults(void);
 void    pari_init_stack(size_t size, size_t old);
 

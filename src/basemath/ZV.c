@@ -391,6 +391,15 @@ ZC_z_mul(GEN X, long c)
   return A;
 }
 
+GEN
+zv_z_mul(GEN M, long n)
+{
+  long l;
+  GEN N = cgetg_copy(M, &l);
+  while (--l > 0) N[l] = M[l]*n;
+  return N;
+}
+
 /* return a ZM */
 GEN
 nm_Z_mul(GEN X, GEN c)
@@ -439,6 +448,13 @@ ZC_lincomb1_inplace(GEN X, GEN Y, GEN v)
   long i, m = lgefint(v);
   if (m == 2) return; /* v = 0 */
   for (i = lg(X)-1; i; i--) gel(X,i) = addmulii_inplace(gel(X,i), gel(Y,i), v);
+}
+void
+Flc_lincomb1_inplace(GEN X, GEN Y, ulong v, ulong q)
+{
+  long i;
+  if (!v) return; /* v = 0 */
+  for (i = lg(X)-1; i; i--) X[i] = Fl_add(X[i], Fl_mul(Y[i], v, q), q);
 }
 
 /* X + v Y, wasteful if (v = 0) */
@@ -529,6 +545,24 @@ ZM_to_zm(GEN z)
   return x;
 }
 
+GEN
+zv_to_Flv(GEN z, ulong p)
+{
+  long i, l = lg(z);
+  GEN x = cgetg(l,t_VECSMALL);
+  for (i=1; i<l; i++) x[i] = smodss(z[i],p);
+  return x;
+}
+
+GEN
+zm_to_Flm(GEN z, ulong p)
+{
+  long i, l = lg(z);
+  GEN x = cgetg(l,t_MAT);
+  for (i=1; i<l; i++) gel(x,i) = zv_to_Flv(gel(z,i),p);
+  return x;
+}
+
 /********************************************************************/
 /**                                                                **/
 /**                         COPY, NEGATION                         **/
@@ -577,6 +611,13 @@ zv_neg(GEN M)
   GEN N = cgetg_copy(M, &l);
   while (--l > 0) N[l] = -M[l];
   return N;
+}
+GEN
+zv_neg_inplace(GEN M)
+{
+  long l = lg(M);
+  while (--l > 0) M[l] = -M[l];
+  return M;
 }
 GEN
 ZM_neg(GEN x)

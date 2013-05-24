@@ -106,7 +106,7 @@ checkbid(GEN bid)
   if (!checkbid_i(bid)) pari_err_TYPE("checkbid",bid);
 }
 void
-checkclgp(GEN v)
+checkabelian_group(GEN v)
 {
   if (typ(v) == t_VEC) switch(lg(v))
   {
@@ -116,7 +116,7 @@ checkclgp(GEN v)
             return;/*OK*/
     default: break;
   }
-  pari_err_TYPE("checkclgp",v);
+  pari_err_TYPE("checkabelian_group",v);
 }
 
 void
@@ -307,8 +307,7 @@ ZX_Z_normalize(GEN pol, GEN *ptk)
   }
   sk = signe(k);
   if (!sk) { if (ptk) *ptk = gen_1; return pol; /* monomial! */ }
-  if (sk < 0) k = absi(k);
-  fa = Z_factor_limit(k, 0); k = gen_1;
+  fa = absi_factor_limit(k, 0); k = gen_1;
   P = gel(fa,1);
   E = gel(fa,2);
   POL = leafcopy(pol); a = POL+2;
@@ -337,24 +336,25 @@ ZX_Z_normalize(GEN pol, GEN *ptk)
 }
 
 /* Assume pol != 0 in Z[X]. Find C in Q, L in Z such that POL = C pol(x/L) monic
- * in Z[X]. Return POL and set *ptlc = L. Wasteful (but correct) if pol is not
+ * in Z[X]. Return POL and set *pL = L. Wasteful (but correct) if pol is not
  * primitive: better if caller used Q_primpart already. No GC. */
 GEN
-ZX_primitive_to_monic(GEN pol, GEN *ptlc)
+ZX_primitive_to_monic(GEN pol, GEN *pL)
 {
   long i,j, n = degpol(pol);
-  GEN lc = leading_term(pol), fa, P, E, a, POL;
+  GEN lc = leading_term(pol), L, fa, P, E, a, POL;
 
+  if (is_pm1(lc))
+  {
+    if (pL) *pL = gen_1;
+    return signe(lc) < 0? ZX_neg(pol): pol;
+  }
   if (signe(lc) < 0)
     POL = ZX_neg(pol);
   else
     POL = leafcopy(pol);
   a = POL+2; lc = gel(a,n);
-  if (is_pm1(lc)) {
-    if (ptlc) *ptlc = gen_1;
-    return POL;
-  }
-  fa = Z_factor_limit(lc,0); lc = gen_1;
+  fa = Z_factor_limit(lc,0); L = gen_1;
   P = gel(fa,1);
   E = gel(fa,2);
   for (i = lg(P)-1; i > 0; i--)
@@ -371,7 +371,7 @@ ZX_primitive_to_monic(GEN pol, GEN *ptlc)
       while (v + d < k * j) { k++; d += n; }
     }
     pk = powiu(p,k); j0 = d/k;
-    lc = mulii(lc, pk);
+    L = mulii(L, pk);
 
     pku = powiu(p,d - k*j0);
     /* a[j] *= p^(d - kj) */
@@ -389,19 +389,19 @@ ZX_primitive_to_monic(GEN pol, GEN *ptlc)
       gel(a,j) = diviiexact(gel(a,j), pku);
     }
   }
-  if (ptlc) *ptlc = lc;
+  if (pL) *pL = L;
   return POL;
 }
 /* Assume pol != 0 in Z[X]. Find C,L in Q such that POL = C pol(x/L)
- * monic in Z[X]. Return POL and set *ptlc = L.
+ * monic in Z[X]. Return POL and set *pL = L.
  * Wasteful (but correct) if pol is not primitive: better if caller used
  * Q_primpart already. No GC. */
 GEN
-ZX_Q_normalize(GEN pol, GEN *ptlc)
+ZX_Q_normalize(GEN pol, GEN *pL)
 {
-  GEN lc = NULL, POL = ZX_primitive_to_monic(pol, ptlc? &lc : NULL);
-  POL = ZX_Z_normalize(POL, ptlc);
-  if (ptlc) *ptlc = gdiv(lc, *ptlc);
+  GEN lc, POL = ZX_primitive_to_monic(pol, &lc);
+  POL = ZX_Z_normalize(POL, pL);
+  if (pL) *pL = gdiv(lc, *pL);
   return POL;
 }
 /* pol != 0 in Z[x], returns a monic polynomial POL in Z[x] generating the
@@ -1133,7 +1133,7 @@ tests_OK(GEN a, GEN nfa, GEN b, GEN nfb, long fliso)
   if (fliso) return issquare(gdiv(da,db));
 
   if (odd(q) && signe(da) != signe(db)) return 0;
-  fa = Z_factor_limit(absi(da), 0);
+  fa = absi_factor_limit(da, 0);
   P = gel(fa,1);
   E = gel(fa,2); nP = lg(P) - 1;
   for (i=1; i<nP; i++)
@@ -1507,10 +1507,10 @@ nffp_init(nffp_t *F, nfbasic_t *T, GEN ro, long prec)
 }
 
 static void
-get_nf_fp_compo(nfbasic_t *T, nffp_t *F, GEN ro, long prec)
+get_nf_fp_compo(nfbasic_t *T, nffp_t *F, GEN ro, int trunc, long prec)
 {
   nffp_init(F,T,ro,prec);
-  make_M_G(F, 1);
+  make_M_G(F, trunc);
 }
 
 static GEN
@@ -1520,10 +1520,10 @@ GEN
 nfbasic_to_nf(nfbasic_t *T, GEN ro, long prec)
 {
   GEN nf = cgetg(10,t_VEC);
-  GEN x = T->x, absdK, Tr, D, TI, A, dA, MDI, mat = cgetg(8,t_VEC);
+  GEN x = T->x, absdK, Tr, D, TI, A, dA, MDI, mat = cgetg(9,t_VEC);
   long n = degpol(T->x);
   nffp_t F;
-  get_nf_fp_compo(T, &F, ro, prec);
+  get_nf_fp_compo(T, &F, ro, 0, prec);
 
   gel(nf,1) = T->x;
   gel(nf,2) = get_sign(T->r1, n);
@@ -1557,7 +1557,28 @@ nfbasic_to_nf(nfbasic_t *T, GEN ro, long prec)
   gel(mat,3) = RM_round_maxrank(F.G);
   gel(mat,4) = Tr;
   gel(mat,5) = D;
+  gel(mat,8) = T->dKP? shallowtrans(T->dKP): cgetg(1,t_VEC);
   return nf;
+}
+
+static GEN
+primes_certify(GEN dKP)
+{
+  long i, l = lg(dKP);
+  GEN v;
+  v = vectrunc_init(l);
+  for (i = 1; i < l; i++)
+  {
+    GEN p = gel(dKP,i);
+    if (!isprime(p)) vectrunc_append(v, icopy(p));
+  }
+  fixlg(v, lg(v)); return v;
+}
+GEN
+nfcertify(GEN nf)
+{
+  nf = checknf(nf);
+  return primes_certify(gmael(nf, 5, 8));
 }
 
 static GEN
@@ -1754,12 +1775,30 @@ get_nfindex(GEN bas)
   return gerepileuptoint(av, D);
 }
 
-/* monic integral polynomial + integer basis */
-static int
-is_polbas(GEN x)
+/* Either nf type or ZX or [monic ZX, data], where data is either an integral
+ * basis (deprecated), or listP data (nfbasis input format) to specify
+ * a set of primes at with the basis order must be maximal.
+ * 1) nf type: return t_VEC
+ * 2) ZX or [ZX, listP]: return t_POL
+ * 3) [ZX, order basis]: return 0 (deprecated) */
+static long
+nf_input_type(GEN x)
 {
-  return (typ(x) == t_VEC && lg(x)==3
-          && typ(gel(x,1))==t_POL && lg(gel(x,2))-1 == degpol(gel(x,1)));
+  switch(typ(x))
+  {
+    case t_POL: return t_POL;
+    case t_VEC:
+      if (lg(x) == 3 && typ(gel(x,1)) == t_POL) {
+        GEN v = gel(x,2);
+        switch(typ(v))
+        {
+          case t_INT: case t_MAT: return t_POL;
+          case t_VEC: return RgV_is_ZV(v)? t_POL: 0;
+        }
+        if (lg(gel(x,2))-1 == degpol(gel(x,1))) return t_POL;
+      }
+    default: return t_VEC; /* nf */
+  }
 }
 
 static void
@@ -1771,53 +1810,56 @@ nfbasic_add_disc(nfbasic_t *T)
 }
 
 static void
-nfbasic_init(GEN x, long flag, GEN fa, nfbasic_t *T)
+nfbasic_init(GEN x, long flag, nfbasic_t *T)
 {
-  GEN bas, dK, dx, index;
+  GEN bas, dK, dx, index, unscale = gen_1;
   long r1;
 
-  T->basden = NULL;
-  T->lead   = gen_1;
-  if (typ(x) == t_POL)
+  T->dKP = NULL;
+  switch (nf_input_type(x))
   {
-    nfmaxord_t S;
-    x = Q_primpart(x);
-    RgX_check_ZX(x, "nfinit");
-    if (!ZX_is_irred(x)) pari_err_IRREDPOL("nfinit",x);
-    if (flag & nf_RED || !equali1(gel(x,lg(x)-1)))
-      x = ZX_Q_normalize(x, &(T->lead));
-    nfmaxord(&S, x, flag, fa);
-    index = S.index;
-    dx = S.dT;
-    dK = S.dK;
-    bas = S.basis;
-    r1 = sturm(x);
+    case t_POL:
+    {
+      nfmaxord_t S;
+      nfmaxord(&S, x, flag);
+      x = S.T; if (!ZX_is_irred(x)) pari_err_IRREDPOL("nfinit",x);
+      T->x0 = S.T0;
+      T->dKP = S.dKP;
+      dK = S.dK;
+      index = S.index;
+      bas = S.basis;
+      dx = S.dT;
+      unscale = S.unscale;
+      r1 = sturm(x);
+      break;
+    }
+    case t_VEC:
+    { /* nf, bnf, bnr */
+      GEN nf = checknf(x);
+      x     = nf_get_pol(nf);
+      dK    = nf_get_disc(nf);
+      index = nf_get_index(nf);
+      bas   = nf_get_zk(nf);
+      T->x0 = x;
+      dx = NULL;
+      r1 = nf_get_r1(nf);
+      break;
+    }
+    default: /* monic integral polynomial + integer basis */
+      bas = gel(x,2); x = gel(x,1);
+      T->x0 = x;
+      index = NULL;
+      dx = NULL;
+      dK = NULL;
+      r1 = sturm(x);
   }
-  else if (is_polbas(x))
-  { /* monic integral polynomial + integer basis */
-    bas = gel(x,2); x = gel(x,1);
-    if (typ(bas) == t_MAT) bas = RgM_to_RgXV(bas,varn(x));
-    index = NULL;
-    dx = NULL;
-    dK = NULL;
-    r1 = sturm(x);
-  }
-  else
-  { /* nf, bnf, bnr */
-    GEN nf = checknf(x);
-    x     = nf_get_pol(nf);
-    dK    = nf_get_disc(nf);
-    index = nf_get_index(nf);
-    bas   = nf_get_zk(nf);
-    dx = NULL;
-    r1 = nf_get_r1(nf);
-  }
-
   T->x     = x;
+  T->unscale = unscale;
   T->r1    = r1;
   T->dx    = dx;
   T->dK    = dK;
   T->bas   = bas;
+  T->basden= NULL;
   T->index = index;
 }
 
@@ -1830,32 +1872,43 @@ GEN
 nfinitall(GEN x, long flag, long prec)
 {
   const pari_sp av = avma;
-  GEN nf, lead;
+  GEN nf, unscale;
   nfbasic_t T;
 
-  nfbasic_init(x, flag, NULL, &T);
-  nfbasic_add_disc(&T); /* more expensive after set_LLL_basis */
-  lead = T.lead;
-  if (lead != gen_1 && !(flag & nf_RED))
+  nfbasic_init(x, flag, &T);
+  if (!equali1(leading_term(T.x0)) && !(flag & nf_RED))
   {
     pari_warn(warner,"non-monic polynomial. Result of the form [nf,c]");
     flag |= nf_RED | nf_ORIG;
   }
+  unscale = T.unscale;
+  if (!(flag & nf_RED) && !isint1(unscale))
+  { /* implies lc(x0) = 1 and L := 1/unscale is integral */
+    long d = degpol(T.x0);
+    GEN L = ginv(unscale); /* x = L^(-deg(x)) x0(L X) */
+    GEN f= powiu(L, (d*(d-1)) >> 1);
+    T.x = T.x0; /* restore original user-supplied x0, unscale data */
+    T.unscale = gen_1;
+    T.dx    = gmul(T.dx, sqri(f));
+    T.bas   = RgXV_unscale(T.bas, unscale);
+    T.index = gmul(T.index, f);
+  }
+  nfbasic_add_disc(&T); /* more expensive after set_LLL_basis */
   if (flag & nf_RED)
   {
     GEN ro, rev;
     /* lie to polred: more efficient to update *after* modreverse, than to
      * unscale in the polred subsystem */
-    T.lead = gen_1;
+    T.unscale = gen_1;
     rev = nfpolred(&T, &ro);
     nf = nfbasic_to_nf(&T, ro, prec);
     if (flag & nf_ORIG)
     {
       if (!rev) rev = pol_x(varn(T.x)); /* no improvement */
-      if (lead != gen_1) rev = RgX_Rg_div(rev, lead);
+      if (!isint1(unscale)) rev = RgX_Rg_div(rev, unscale);
       nf = mkvec2(nf, mkpolmod(rev, T.x));
     }
-    T.lead = lead; /* restore */
+    T.unscale = unscale; /* restore */
   } else {
     GEN ro; set_LLL_basis(&T, &ro, 0.99);
     nf = nfbasic_to_nf(&T, ro, prec);
@@ -2075,7 +2128,7 @@ polred_init(nfbasic_t *T, nffp_t *F, CG_data *d)
   e = n * (long)(log2rho + log2((double)n)) + 1;
   if (e < 0) e = 0; /* can occur if n = 1 */
   prec = chk_gen_prec(n, e);
-  get_nf_fp_compo(T, F, ro, prec);
+  get_nf_fp_compo(T, F, ro, 1, prec);
   d->v = varn(T->x);
   d->r1= T->r1; return prec;
 }
@@ -2090,7 +2143,7 @@ update(GEN *pai, GEN *pch, nfbasic_t *T, long orig)
   }
   if (ZX_canon_neg(ch) && orig) ai = RgX_neg(ai);
   if (DEBUGLEVEL>3) err_printf("polred: generator %Ps\n", ch);
-  if (T->lead != gen_1 && orig) ai = RgX_unscale(ai, ginv(T->lead));
+  if (!isint1(T->unscale) && orig) ai = RgX_unscale(ai, T->unscale);
   *pch = ch; *pai = ai;
 }
 static GEN
@@ -2188,12 +2241,12 @@ polred_aux(nfbasic_t *T, GEN *pro, long orig)
   settyp(y, t_COL); return mkmat2(b, y);
 }
 
-GEN
+static GEN
 Polred(GEN x, long flag, GEN fa)
 {
   pari_sp av = avma;
   GEN ro;
-  nfbasic_t T; nfbasic_init(x, flag & nf_PARTIALFACT, fa, &T);
+  nfbasic_t T; nfbasic_init(fa? mkvec2(x,fa): x, flag & nf_PARTIALFACT, &T);
   return gerepilecopy(av, polred_aux(&T, &ro, flag & nf_ORIG));
 }
 
@@ -2233,7 +2286,7 @@ polredbest(GEN x, long flag)
     case 0: fl = nf_PARTIALFACT; break;
     case 1: fl = nf_PARTIALFACT|nf_ORIG; break;
   }
-  nfbasic_init(x, fl, NULL, &T);
+  nfbasic_init(x, fl, &T);
   polredbest_aux(&T, &ro, &x, &dx, &b);
   if (flag)
   {
@@ -2264,8 +2317,8 @@ ordred(GEN x)
   if (typ(x) != t_POL) pari_err_TYPE("ordred",x);
   if (!gequal1(leading_term(x))) pari_err_IMPL("ordred");
   if (!signe(x)) return RgX_copy(x);
-  y = mkvec2(x, matid(degpol(x)));
-  return gerepileupto(av, Polred(y, 0, NULL));
+  y = mkvec2(x, pol_x_powers(degpol(x), varn(x)));
+  return gerepileupto(av, polred(y));
 }
 
 GEN
@@ -2303,6 +2356,18 @@ set_mulid(GEN V, GEN M, GEN Mi, long r1, long r2, long N, long k)
   gel(V,k) = Mk; return Mk;
 }
 
+static GEN
+ZM_image_shallow(GEN M, long *pr)
+{
+  long j, k, r;
+  GEN y, d = ZM_pivots(M, &k);
+  r = lg(M)-1 - k;
+  y = cgetg(r+1,t_MAT);
+  for (j=k=1; j<=r; k++)
+    if (d[k]) gel(y,j++) = gel(M,k);
+  *pr = r; return y;
+}
+
 /* U = base change matrix, R = Cholesky form of the quadratic form [matrix
  * Q from algo 2.7.6] */
 static GEN
@@ -2321,14 +2386,15 @@ chk_gen_init(FP_chk_fun *chk, GEN R, GEN U)
   S = cgetg(N+1, t_VECSMALL);
   for (i = 1; i <= N; i++)
   {
+    pari_sp av2 = avma;
     P = get_polmin_w(d, i); if (!P) pari_err_PREC("chk_gen_init");
     S[i] = degpol(P);
     if (S[i] == N)
     { /* primitive element */
       GEN B = T2_from_embed(gel(d->ZKembed,i), r1);
-      if (gcmp(B,bound) < 0) bound = B ;
       if (!firstprim) firstprim = i; /* index of first primitive element */
       if (DEBUGLEVEL>2) err_printf("chk_gen_init: generator %Ps\n",P);
+      if (gcmp(B,bound) < 0) bound = gerepileuptoleaf(av2, B);
     }
     else
     {
@@ -2396,10 +2462,9 @@ chk_gen_init(FP_chk_fun *chk, GEN R, GEN U)
       for (h = 1; h < dP; h++)
       {
         long r; /* add to M2 the elts of M * nf.zk[i]  */
-        for (j = 1; j <= rkM; j++) gel(M2,k++) = RgM_RgC_mul(Mx, gel(M,j));
+        for (j = 1; j <= rkM; j++) gel(M2,k++) = ZM_ZC_mul(Mx, gel(M,j));
         setlg(M2, k); k = 1;
-        M = image(shallowconcat(M, M2));
-        r = lg(M) - 1;
+        M = ZM_image_shallow(shallowconcat(M,M2), &r);
         if (r == rkM) break;
         if (r > rkM)
         {
@@ -2435,7 +2500,7 @@ store(GEN x, GEN z, GEN a, nfbasic_t *T, long flag, GEN u)
   if (flag & (nf_ORIG|nf_ADDZK))
   {
     b = QXQ_reverse(a, x);
-    if (T->lead != gen_1) b = RgX_Rg_div(b, T->lead);
+    if (!isint1(T->unscale)) b = RgX_Rg_div(b, T->unscale);
   }
   else
     b = NULL;
@@ -2477,7 +2542,7 @@ polredabs_aux(nfbasic_t *T, GEN *u)
       if (v) break;
     }
     prec = precdbl(prec);
-    get_nf_fp_compo(T, &F, NULL, prec);
+    get_nf_fp_compo(T, &F, NULL, 1, prec);
     if (DEBUGLEVEL) pari_warn(warnprec,"polredabs0",prec);
   }
   *u = d.u; return v;
@@ -2491,7 +2556,7 @@ polredabs0(GEN x, long flag)
   GEN y, a, u;
   nfbasic_t T;
 
-  nfbasic_init(x, flag & nf_PARTIALFACT, NULL, &T);
+  nfbasic_init(x, flag & nf_PARTIALFACT, &T);
   x = T.x; vx = varn(x);
 
   if (degpol(x) == 1)
@@ -2503,7 +2568,10 @@ polredabs0(GEN x, long flag)
   }
   else
   {
-    GEN v = polredabs_aux(&T, &u);
+    GEN v;
+    if (!(flag & nf_PARTIALFACT)
+        && T.dKP && lg(primes_certify(T.dKP)) != 1) return gen_0;
+    v = polredabs_aux(&T, &u);
     y = gel(v,1);
     a = gel(v,2); l = lg(a);
     for (i=1; i<l; i++)

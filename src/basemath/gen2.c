@@ -210,6 +210,7 @@ GEN
 RgX_to_ser(GEN x, long l)
 {
   long i, lx = lg(x);
+  if (lx == 2) return zeroser(varn(x), l-2);
   /* analogous to RgX_valrem + normalize */
   i = 2; while (i<lx && isrationalzero(gel(x,i))) i++;
   return greffe_aux(x, l, lx, i - 2);
@@ -220,6 +221,7 @@ RgX_to_ser_inexact(GEN x, long l)
   long i, lx = lg(x);
   int first = 1;
   /* analogous to RgX_valrem + normalize */
+  if (lx == 2) return zeroser(varn(x), l-2);
   i = 2;
   while (i<lx && gequal0(gel(x,i))) {
     if (first && !isexactzero(gel(x,i)))
@@ -230,6 +232,11 @@ RgX_to_ser_inexact(GEN x, long l)
     i++;
   }
   return greffe_aux(x, l, lx, i - 2);
+}
+GEN
+rfrac_to_ser(GEN x, long l)
+{
+  return gdiv(gel(x,1), RgX_to_ser(gel(x,2), l));
 }
 /*******************************************************************/
 /*                                                                 */
@@ -2615,7 +2622,7 @@ listput(GEN L, GEN x, long index)
   GEN z;
 
   if (typ(L) != t_LIST) pari_err_TYPE("listput",L);
-  if (index < 0) pari_err_DOMAIN("listput", "index", "<", gen_0, stoi(index));
+  if (index < 0) pari_err_COMPONENT("listput", "<", gen_0, stoi(index));
   z = list_data(L);
   l = z? lg(z): 1;
 
@@ -2640,10 +2647,8 @@ listinsert(GEN L, GEN x, long index)
 
   if (typ(L) != t_LIST) pari_err_TYPE("listinsert",L);
   z = list_data(L); l = z? lg(z): 1;
-  if (index <= 0)
-    pari_err_DOMAIN("listinsert", "index", "<=", gen_0, stoi(index));
-  if (index > l)
-    pari_err_DOMAIN("listinsert", "index", ">", stoi(l), stoi(index));
+  if (index <= 0) pari_err_COMPONENT("listinsert", "<=", gen_0, stoi(index));
+  if (index > l) pari_err_COMPONENT("listinsert", ">", stoi(l), stoi(index));
   ensure_nb(L, l);
   z = list_data(L);
   for (i=l; i > index; i--) gel(z,i) = gel(z,i-1);
@@ -2658,10 +2663,9 @@ listpop(GEN L, long index)
   GEN z;
 
   if (typ(L) != t_LIST) pari_err_TYPE("listinsert",L);
-  if (index < 0)
-    pari_err_DOMAIN("listpop", "index", "<", gen_0, stoi(index));
+  if (index < 0) pari_err_COMPONENT("listpop", "<", gen_0, stoi(index));
   z = list_data(L);
-  if (!z || (l = lg(z)-1) == 0) pari_err_DOMAIN("listpop", "list", "=", L,L);
+  if (!z || (l = lg(z)-1) == 0) return;
 
   if (!index || index > l) index = l;
   gunclone_deep( gel(z, index) );

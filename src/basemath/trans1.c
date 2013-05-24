@@ -1066,14 +1066,18 @@ val_from_i(GEN E)
   return itos(E);
 }
 
-/* return x^q, assume typ(x) = t_SER, typ(q) = t_FRAC and q != 0 */
+/* return x^q, assume typ(x) = t_SER, typ(q) = t_INT/t_FRAC and q != 0 */
 static GEN
 ser_powfrac(GEN x, GEN q, long prec)
 {
   long e = valp(x);
   GEN y, E = gmulsg(e, q);
 
-  if (!signe(x)) return zeroser(varn(x), val_from_i(gfloor(E)));
+  if (!signe(x))
+  {
+    if (gsigne(q) < 0) pari_err_INV("gpow", x);
+    return zeroser(varn(x), val_from_i(gfloor(E)));
+  }
   if (typ(E) != t_INT)
     pari_err_DOMAIN("sqrtn", "valuation", "!=", mkintmod(gen_0, gel(q,2)), x);
   e = val_from_i(E);
@@ -1232,20 +1236,6 @@ Up_sqrt(GEN x, GEN p, long e)
   }
 }
 
-/* x unit defined modulo p^e, e > 0 */
-static int
-Up_issquare(GEN x, GEN p, long e)
-{
-  if (equaliu(p,2))
-  {
-    long r = signe(x)>=0?mod8(x):8-mod8(x);
-    if (e==1) return 1;
-    if (e==2) return (r&3L) == 1;
-    return r == 1;
-  }
-  return kronecker(x,p)==1;
-}
-
 GEN
 Qp_sqrt(GEN x)
 {
@@ -1283,7 +1273,7 @@ Zn_sqrt(GEN d, GEN fn)
   long j, np;
   if (typ(d) != t_INT) pari_err_TYPE("Zn_sqrt",d);
   if (typ(fn) == t_INT)
-    fn = Z_factor(absi(fn));
+    fn = absi_factor(fn);
   else if (!is_Z_factor(fn))
     pari_err_TYPE("Zn_sqrt",fn);
   np = nbrows(fn);
@@ -1310,31 +1300,6 @@ Zn_sqrt(GEN d, GEN fn)
       gerepileall(btop, 2, &b, &m);
   }
   return gerepileupto(ltop, b);
-}
-
-long
-Zn_issquare(GEN d, GEN fn)
-{
-  long j, np;
-  if (typ(d) != t_INT) pari_err_TYPE("Zn_issquare",d);
-  if (typ(fn) == t_INT)
-    fn = Z_factor(absi(fn));
-  else if (!is_Z_factor(fn))
-    pari_err_TYPE("Zn_issquare",fn);
-  np = nbrows(fn);
-  for (j = 1; j <= np; ++j)
-  {
-    GEN  r, p = gcoeff(fn, j, 1);
-    long e = itos(gcoeff(fn, j, 2));
-    long v = Z_pvalrem(d,p,&r);
-    if (v < e)
-    {
-      if (odd(v)) return 0;
-      if (!Up_issquare(r, p, e-v))
-        return 0;
-    }
-  }
-  return 1;
 }
 
 static GEN
@@ -1453,7 +1418,7 @@ rootsof1complex(GEN n, long prec)
   pari_sp av = avma;
   if (is_pm1(n)) return real_1(prec);
   if (equaliu(n, 2)) return stor(-1, prec);
-  return gerepileupto(av, exp_Ir( divri(Pi2n(1, prec), n) ));
+  return gerepileupto(av, expIr( divri(Pi2n(1, prec), n) ));
 }
 
 /*Only the O() of y is used*/
@@ -1603,11 +1568,13 @@ Qp_sqrtn(GEN x, GEN n, GEN *zetan)
   if (equaliu(n, 2))
   {
     if (zetan) *zetan = gen_m1;
+    if (signe(n) < 0) x = ginv(x);
     return Qp_sqrt(x);
   }
   av = avma; p = gel(x,2);
   if (!signe(gel(x,4)))
   {
+    if (signe(n) < 0) pari_err_INV("Qp_sqrtn", x);
     q = divii(addis(n, valp(x)-1), n);
     if (zetan) *zetan = gen_1;
     avma = av; return zeropadic(p, itos(q));
@@ -1640,6 +1607,70 @@ Qp_sqrtn(GEN x, GEN n, GEN *zetan)
     return x;
   }
   return gerepile(av,tetpil,x);
+}
+
+GEN
+sqrtnint(GEN a, long n)
+{
+  pari_sp ltop = avma;
+  GEN x, b, q;
+  long s, k, e;
+  const ulong nm1 = n - 1;
+  if (typ(a) != t_INT) pari_err_TYPE("sqrtnint",a);
+  if (n <= 0) pari_err_DOMAIN("sqrtnint", "n", "<=", gen_0, stoi(n));
+  if (n == 1) return icopy(a);
+  s = signe(a);
+  if (s < 0) pari_err_DOMAIN("sqrtnint", "x", "<", gen_0, a);
+  if (!s) return gen_0;
+  if (lgefint(a) == 3) return utoi(usqrtn(itou(a), n));
+  e = expi(a); k = e/(2*n);
+  if (k == 0)
+  {
+    long flag;
+    if (n > e) {avma = ltop; return gen_1;}
+    flag = cmpii(a, powuu(3, n)); avma = ltop;
+    return (flag < 0) ? gen_2: stoi(3);
+  }
+  if (e < n*(BITS_IN_LONG - 1))
+  {
+    ulong s, xs, qs;
+    s = 1 + e/n; xs = 1UL << s;
+    qs = itou(shifti(a, -nm1*s));
+    while (qs < xs) {
+      xs -= (xs - qs + nm1)/n;
+      q = divii(a, powuu(xs, nm1));
+      if (lgefint(q) > 3) break;
+      qs = itou(q);
+    }
+    return utoi(xs);
+  }
+  b = addsi(1, shifti(a, -n*k));
+  x = shifti(addsi(1, sqrtnint(b, n)), k);
+  q = divii(a, powiu(x, nm1));
+  while (cmpii(q, x) < 0) /* a priori one iteration, no GC necessary */
+  {
+    x = subii(x, divis(addsi(nm1, subii(x, q)), n));
+    q = divii(a, powiu(x, nm1));
+  }
+  return gerepileuptoleaf(ltop, x);
+}
+
+ulong
+usqrtn(ulong a, ulong n)
+{
+  ulong x, s, q;
+  const ulong nm1 = n - 1;
+  if (!n) pari_err_DOMAIN("sqrtnint", "n", "=", gen_0, utoi(n));
+  if (n == 1 || a == 0) return a;
+  s = 1 + expu(a)/n; x = 1UL << s;
+  q = (nm1*s >= BITS_IN_LONG)? 0: a >> (nm1*s);
+  while (q < x) {
+    ulong X;
+    x -= (x - q + nm1)/n;
+    X = upowuu(x, nm1);
+    q = X? a/X: 0;
+  }
+  return x;
 }
 
 GEN
@@ -1694,19 +1725,23 @@ gsqrtn(GEN x, GEN n, GEN *zetan, long prec)
 
   case t_INT: case t_FRAC: case t_REAL: case t_COMPLEX:
     i = precision(x); if (i) prec = i;
-    if (tx==t_INT && is_pm1(x) && signe(x) > 0)
-     /*speed-up since there is no way to call rootsof1complex from gp*/
+    if (isint1(x))
       y = real_1(prec);
     else if (gequal0(x))
     {
+      long b;
       if (signe(n) < 0) pari_err_INV("gsqrtn",x);
       if (isinexactreal(x))
+        b = sdivsi(gexpo(x), n);
+      else
+        b = -prec2nbits(prec);
+      if (typ(x) == t_COMPLEX)
       {
-        long e = gexpo(x), junk;
-        y = real_0_bit(e < 2? 0: sdivsi_rem(e, n, &junk));
+        y = cgetg(3,t_COMPLEX);
+        gel(y,1) = gel(y,2) = real_0_bit(b);
       }
       else
-        y = real_0(prec);
+        y = real_0_bit(b);
     }
     else
       y = gerepileupto(av, gexp(gdiv(glog(x,prec), n), prec));
@@ -2086,7 +2121,7 @@ agm1r_abs(GEN x)
   affrr_fixlg(a1,y); avma = av; return y;
 }
 
-struct agmcx_gap_t { long L, ex, cnt; } agmcx_gap_t;
+struct agmcx_gap_t { long L, ex, cnt; };
 
 static void
 agmcx_init(GEN x, long *prec, struct agmcx_gap_t *S)
@@ -2548,6 +2583,19 @@ glog(GEN x, long prec)
       gel(y,1) = logr_abs(x);
       gel(y,2) = mppi(realprec(x)); return y;
 
+    case t_FRAC:
+    {
+      GEN a, b;
+      long e1, e2;
+      av = avma;
+      a = gel(x,1);
+      b = gel(x,2);
+      e1 = expi(subii(a,b)); e2 = expi(b);
+      if (e2 > e1) prec += nbits2nlong(e2 - e1);
+      x = fractor(x, prec);
+      return gerepileupto(av, glog(x, prec));
+    }
+
     case t_COMPLEX:
       if (ismpzero(gel(x,2))) return glog(gel(x,1), prec);
       l = precision(x); if (l > prec) prec = l;
@@ -2910,7 +2958,7 @@ mpsincosm1(GEN x, GEN *s, GEN *c)
 
 /* return exp(ix), x a t_REAL */
 GEN
-exp_Ir(GEN x)
+expIr(GEN x)
 {
   pari_sp av = avma;
   GEN v = cgetg(3,t_COMPLEX);
@@ -2938,8 +2986,8 @@ cxexp1(GEN z, long prec)
   GEN X, Y, x = real_i(z), y = imag_i(z);
   if (typ(x) != t_REAL) x = gtofp(x, prec);
   if (typ(y) != t_REAL) y = gtofp(y, prec);
-  if (gcmp0(y)) return mpexp1(x);
-  if (gcmp0(x)) return expm1_Ir(y);
+  if (gequal0(y)) return mpexp1(x);
+  if (gequal0(x)) return expm1_Ir(y);
   X = mpexp1(x); /* t_REAL */
   Y = expm1_Ir(y);
   /* exp(x+iy) - 1 = (exp(x)-1)(exp(iy)-1) + exp(x)-1 + exp(iy)-1 */

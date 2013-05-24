@@ -468,9 +468,12 @@ myfloor(GEN x) { return expo(x) > 30 ? ceil_safe(x): floorr(x); }
 static GEN
 MiddleSols(GEN *pS, GEN bound, GEN roo, GEN poly, GEN rhs, long s, GEN c1)
 {
-  long j, k, nmax, d = degpol(poly);
-  GEN bndcf = sqrtnr(shiftr(c1,1), d - 2);
+  long j, k, nmax, d;
+  GEN bndcf;
 
+  if (expo(bound) < 0) return bound;
+  d = degpol(poly);
+  bndcf = sqrtnr(shiftr(c1,1), d - 2);
   if (cmprr(bound, bndcf) < 0) return bound;
   /* divide by log((1+sqrt(5))/2)
    * 1 + ==> ceil
@@ -1084,7 +1087,7 @@ thue(GEN tnf, GEN rhs, GEN ne)
     GEN P, D, v = gmael(tnf, 2, 1), R = gmael(tnf, 2, 2);
     long i, l, degf = v[1], e = v[2], va = v[3], vb = v[4];
     if (!signe(rhs)) {
-      if (degf == 1) pari_err(e_MISC,"infinitely many solutions in thue");
+      if (degf == 1) pari_err_DOMAIN("thue","#sols","=",strtoGENstr("oo"),rhs);
       avma = av; return cgetg(1, t_VEC);
     }
     P = cgetg(lg(POL), t_POL); P[1] = POL[1];
@@ -1234,7 +1237,7 @@ static int
 get_sol_abs(struct sol_abs *T, GEN bnf, GEN a, GEN *ptPR)
 {
   GEN nf = bnf_get_nf(bnf);
-  GEN fact = Z_factor(a), P = gel(fact,1), E = gel(fact,2), PR;
+  GEN fact = absi_factor(a), P = gel(fact,1), E = gel(fact,2), PR;
   long N = nf_get_degree(nf), nP = lg(P)-1, Ngen, max, nPR, i, j;
 
   max = nP*N; /* upper bound for T->nPR */
@@ -1340,7 +1343,7 @@ bnfisintnormabs(GEN bnf, GEN a)
   if (!signe(a)) return mkvec(gen_0);
   if (is_pm1(a)) return mkvec(gen_1);
 
-  if (!get_sol_abs(&T, bnf, absi(a), &PR)) return cgetg(1, t_VEC);
+  if (!get_sol_abs(&T, bnf, a, &PR)) return cgetg(1, t_VEC);
   /* |a| > 1 => T.nPR > 0 */
   res = cgetg(T.sindex+1, t_VEC);
   for (i=1; i<=T.sindex; i++)

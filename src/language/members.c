@@ -210,7 +210,7 @@ nfmats(GEN x)
   GEN y;
   if (!x) return NULL;
   y = gel(x,5);
-  if (typ(y) == t_VEC && lg(y) != 8) return NULL;
+  if (typ(y) == t_VEC && lg(y) < 8) return NULL;
   return y;
 }
 
@@ -293,7 +293,7 @@ _member_clgp(GEN x, GEN y, long t) /* class group (3-component row vector) */
 }
 static GEN
 _check_clgp(GEN x, GEN y, long t)
-{ GEN c = _member_clgp(x,y,t); checkclgp(c); return c; }
+{ GEN c = _member_clgp(x,y,t); checkabelian_group(c); return c; }
 GEN
 member_clgp(GEN x)
 { long t; GEN y = get_bnf(x,&t); return _check_clgp(x,y,t); }

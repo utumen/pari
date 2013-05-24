@@ -127,6 +127,7 @@ check_padic_p(GEN x, GEN p)
   GEN q = gel(x,2);
   if (p && !equalii(p, q)) pari_err_MODULUS("Zp_to_Z", p,q);
 }
+/* shallow */
 static GEN
 Zp_to_Z(GEN x, GEN p) {
   switch(typ(x))
@@ -139,12 +140,13 @@ Zp_to_Z(GEN x, GEN p) {
   }
   return x;
 }
+/* shallow */
 static GEN
 ZpX_to_ZX(GEN f, GEN p) {
   long i, l = lg(f);
-  GEN F = cgetg(l, t_POL); F[1] = f[1];
-  for (i=2; i<l; i++) gel(f,i) = Zp_to_Z(gel(f,i), p);
-  return f;
+  GEN F = cgetg_copy(f, &l); F[1] = f[1];
+  for (i=2; i<l; i++) gel(F,i) = Zp_to_Z(gel(f,i), p);
+  return F;
 }
 
 static GEN
@@ -159,7 +161,7 @@ get_padic_content(GEN f, GEN p)
   }
   return c;
 }
-/* make f suitable for [root|factor]padic */
+/* make f suitable for [root|factor]padic. Shallow */
 static GEN
 QpX_to_ZX(GEN f, GEN p)
 {
@@ -168,7 +170,7 @@ QpX_to_ZX(GEN f, GEN p)
   return ZpX_to_ZX(f, p);
 }
 
-/* x in Z return x + O(pr), pr = p^r */
+/* x in Z return x + O(pr), pr = p^r. Shallow */
 static GEN
 Z_to_Zp(GEN x, GEN p, GEN pr, long r)
 {
@@ -187,6 +189,7 @@ Z_to_Zp(GEN x, GEN p, GEN pr, long r)
   gel(y,3) = pr;
   gel(y,4) = modii(x,pr); return y;
 }
+/* shallow */
 static GEN
 ZV_to_ZpV(GEN z, GEN p, long prec)
 {
@@ -195,6 +198,7 @@ ZV_to_ZpV(GEN z, GEN p, long prec)
   for (i=1; i<lg(z); i++) gel(Z,i) = Z_to_Zp(gel(z,i),p,q,prec);
   return Z;
 }
+/* shallow */
 static GEN
 ZX_to_ZpX(GEN z, GEN p, GEN q, long prec)
 {
@@ -204,7 +208,7 @@ ZX_to_ZpX(GEN z, GEN p, GEN q, long prec)
   return Z;
 }
 /* return (x + O(p^r)) normalized (multiply by a unit such that leading coeff
- * is a power of p), x in Z[X] (or Z_p[X]) */
+ * is a power of p), x in Z[X] (or Z_p[X]). Shallow */
 static GEN
 ZX_to_ZpX_normalized(GEN x, GEN p, GEN pr, long r)
 {
@@ -226,7 +230,7 @@ ZXV_to_ZpXQV(GEN z, GEN T, GEN p, long prec)
   for (i=1; i<lg(z); i++) gel(Z,i) = mkpolmod(ZX_to_ZpX(gel(z,i),p,q,prec),T);
   return Z;
 }
-
+/* shallow */
 static GEN
 QpXQX_to_ZXY(GEN f, GEN p)
 {
@@ -301,7 +305,7 @@ Zp_appr(GEN f, GEN a)
   z = ZX_Zp_root(f, gtrunc(a), p, prec);
   return gerepilecopy(av, ZV_to_ZpV(z, p, prec));
 }
-/* vector of p-adic roots of the ZX f, leading term prime to p */
+/* vector of p-adic roots of the ZX f, leading term prime to p. Shallow */
 static GEN
 ZX_Zp_roots(GEN f, GEN p, long prec)
 {
@@ -476,9 +480,9 @@ cmp_padic(GEN x, GEN y)
 /*   Using Buchmann--Lenstra   */
 /*******************************/
 
-/* factor T = nf_get_pol(nf) in Zp to precision k */
+/* factor T = nf_get_pol(nf) in Zp to precision k. Shallow */
 static GEN
-padicff2(GEN nf,GEN p,long k)
+padicff2(GEN nf, GEN unscale, GEN p, long k)
 {
   GEN z, mat, D, U, fa, pk, dec_p, Ui, mulx;
   GEN invzk = nf_get_invzk(nf);
@@ -506,42 +510,31 @@ padicff2(GEN nf,GEN p,long k)
   pk = gel(D,1); /* = p^k */
   z = cgetg(l,t_COL); pk = icopy(pk);
   for (i=1; i<l; i++)
-    gel(z,i) = ZX_to_ZpX_normalized(gel(fa,i),p,pk,k);
+  {
+    GEN t = gel(fa,i);
+    if (unscale != gen_1) t = Q_primpart(ZX_unscale(t, unscale));
+    gel(z,i) = ZX_to_ZpX_normalized(t,p,pk,k);
+  }
   return z;
 }
 
 static GEN
-padicff(GEN x,GEN p,long pr)
+padicff(GEN x, GEN p, long k)
 {
-  pari_sp av = avma;
-  GEN q, nf, g, e;
-  long v = Z_pvalrem(absi(ZX_disc(x)), p, &q);
+  GEN nf = zerovec(9); /* dummy nf */
   nfmaxord_t S;
-
-  if (is_pm1(q)) {
-    e = mkcol(utoi(v));
-    g = mkcol(p);
-  } else {
-    e = mkcol2(utoi(v), gen_1);
-    g = mkcol2(p, q);
-  }
-  nfmaxord(&S, x, nf_ROUND2, mkmat2(g,e));
-
-  nf = cgetg(10,t_VEC);
-  gel(nf,1) = x;
+  nfmaxord(&S, mkvec2(x, mkvec(p)), nf_ROUND2);
+  gel(nf,1) = S.T;
   gel(nf,3) = S.dK;
   gel(nf,4) = dvdii(S.index, p)? p: gen_1;
-  gel(nf,2) = gel(nf,5) = gel(nf,6) = gen_0;
   nf_set_multable(nf, S.basis, NULL);
-  return gerepileupto(av, padicff2(nf,p,pr));
+  return padicff2(nf, S.unscale, p, k);
 }
 
+/* shallow */
 static GEN
 padic_trivfact(GEN x, GEN p, long r)
-{
-  retmkmat2(mkcol(ZX_to_ZpX_normalized(x, p, powiu(p,r), r)),
-                mkcol(gen_1));
-}
+{ retmkmat2(mkcol(ZX_to_ZpX_normalized(x, p, powiu(p,r), r)), mkcol(gen_1)); }
 
 static GEN
 factorpadic2(GEN f, GEN p, long prec)
@@ -554,9 +547,6 @@ factorpadic2(GEN f, GEN p, long prec)
 
   f = QpX_to_ZX(f, p);
   if (n==1) return gerepilecopy(av, padic_trivfact(f,p,prec));
-  if (!gequal1(leading_term(f)))
-    pari_err_IMPL("factorpadic2 for non-monic polynomial");
-
   fa = ZX_squff(f, &ex);
   l = lg(fa); n = 0;
   for (i=1; i<l; i++)
@@ -566,7 +556,7 @@ factorpadic2(GEN f, GEN p, long prec)
   }
 
   y = fact_from_DDF(fa,ex,n);
-  return gerepileupto(av, sort_factor_pol(y, cmp_padic));
+  return gerepilecopy(av, sort_factor_pol(y, cmp_padic));
 }
 
 /***********************/
@@ -665,7 +655,7 @@ factorpadic0(GEN f,GEN p,long r,long flag)
 {
   if (typ(f)!=t_POL) pari_err_TYPE("factorpadic",f);
   if (typ(p)!=t_INT) pari_err_TYPE("factorpadic",p);
-  if (!signe(f)) return zero_fact(f);
+  if (!signe(f)) return prime_fact(f);
   if (r <= 0)
     pari_err_DOMAIN("factorpadic", "precision", "<=",gen_0,stoi(r));
   switch(flag)

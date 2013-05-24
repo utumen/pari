@@ -279,12 +279,16 @@ FpX_otherroot(GEN x, GEN r, GEN p)
   return s;
 }
 
+/* disc(x^2+bx+c) = b^2 - 4c */
+static ulong
+Fl_disc_bc(ulong b, ulong c, ulong p)
+{ return Fl_sub(Fl_sqr(b,p), Fl_double(Fl_double(c,p),p), p); }
 /* p > 2 */
 static ulong
 Flx_quad_root(GEN x, ulong p, int unknown)
 {
   ulong s, u, b = x[3], c = x[2];
-  ulong D = Fl_sub(Fl_sqr(b,p), Fl_mul(c,4,p), p);
+  ulong D = Fl_disc_bc(b, c, p);
   if (unknown && krouu(D,p) == -1) return p;
   s = Fl_sqrt(D,p);
   if (s==~0UL) return p;
@@ -298,7 +302,7 @@ Flx_otherroot(GEN x, ulong r, ulong p)
 
 /* 'todo' contains the list of factors to be split.
  * 'done' the list of finished factors, no longer touched */
-struct split_t { GEN todo, done; } split_t;
+struct split_t { GEN todo, done; };
 static void
 split_init(struct split_t *S, long max)
 {
@@ -665,7 +669,7 @@ Flm_Flx_mul(GEN x, GEN y, ulong p)
   if (ly==1) return zero_Flx(vs);
   l = lgcols(x);
   y++;
-  z = const_vecsmall(l,0) + 1;
+  z = zero_zv(l) + 1;
   if (SMALL_ULONG(p))
   {
     for (k=1; k<ly; k++)
@@ -713,7 +717,7 @@ GEN
 Flx_nbfact_by_degree(GEN z, long *nb, ulong p)
 {
   long lgg, d = 0, e = degpol(z);
-  GEN D = const_vecsmall(e, 0);
+  GEN D = zero_zv(e);
   pari_sp av = avma;
   GEN g, w,  PolX = polx_Flx(z[1]);
   GEN XP = Flxq_powu(PolX,p,z,p);
@@ -842,7 +846,7 @@ F2x_split(ulong m, GEN *t, long d)
   v=(*t)[1]; av0=avma;
   for(av=avma;;avma=av)
   {
-    GEN w0 = w = F2xq_pow(polx_F2x(v), utoi(m-1), *t); m += 2;
+    GEN w0 = w = F2xq_powu(polx_F2x(v), m-1, *t); m += 2;
     for (l=1; l<d; l++) w = F2x_add(w0, F2xq_sqr(w, *t));
     w = F2x_gcd(*t,w);
     l = F2x_degree(w); if (l && l!=dv) break;
@@ -940,7 +944,7 @@ FpX_degfact_2(GEN f, GEN p, long d)
 }
 
 GEN
-zero_fact(GEN x) { retmkmat2(mkcolcopy(x), mkcol(gen_1)); }
+prime_fact(GEN x) { retmkmat2(mkcolcopy(x), mkcol(gen_1)); }
 GEN
 trivial_fact(void) { retmkmat2(cgetg(1,t_COL), cgetg(1,t_COL)); }
 
@@ -949,7 +953,7 @@ static GEN
 Mod0pX(GEN f, GEN p)
 { return scalarpol(mkintmod(gen_0, p), varn(f)); }
 static GEN
-zero_fact_intmod(GEN f, GEN p) { return zero_fact(Mod0pX(f,p)); }
+zero_fact_intmod(GEN f, GEN p) { return prime_fact(Mod0pX(f,p)); }
 
 /* not gerepile safe */
 static GEN
@@ -1158,9 +1162,8 @@ Flx_roots(GEN f, ulong p)
 static int
 Flx_quad_factortype(GEN x, ulong p)
 {
-  ulong b = x[3], c = x[2], D;
-  D = Fl_sub(Fl_sqr(b, p), Fl_mul(c, 4, p), p);
-  return krouu(D, p);
+  ulong b = x[3], c = x[2];
+  return krouu(Fl_disc_bc(b, c, p), p);
 }
 static GEN
 Flx_is_irred_2(GEN f, ulong p, long d)
@@ -1660,7 +1663,7 @@ F2x_split_Berlekamp(GEN *t)
       pol = F2v_to_F2x(gel(vker,2), sv);
     else
     {
-      GEN v = const_vecsmall(lb,0);
+      GEN v = zero_zv(lb);
       v[1] = du;
       v[2] = random_Fl(2); /*Assume vker[1]=1*/
       for (i=2; i<=d; i++)
@@ -1737,7 +1740,7 @@ Flx_split_Berlekamp(GEN *t, ulong p)
   /* t[i] irreducible for i < ir, still to be treated for i < L */
   for (L=1; L<d; )
   {
-    GEN pol = const_vecsmall(l-2,0);
+    GEN pol = zero_zv(l-2);
     pol[1] = sv;
     pol[2] = random_Fl(p); /*Assume vker[1]=1*/
     for (i=2; i<=d; i++)
@@ -2778,7 +2781,7 @@ FqX_factor_i(GEN f, GEN T, GEN p)
 
   switch(d)
   {
-    case -1: return zero_fact(f);
+    case -1: return prime_fact(f);
     case 0: return trivial_fact();
   }
   T = FpX_normalize(T, p);

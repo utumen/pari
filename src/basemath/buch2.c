@@ -369,7 +369,7 @@ subFB_change(FB_t *F)
 {
   long i, iyes, minsFB, lv = F->KC + 1, l = lg(F->subFB)-1;
   pari_sp av = avma;
-  GEN yes, L_jid = F->L_jid, present = const_vecsmall(lv-1, 0);
+  GEN yes, L_jid = F->L_jid, present = zero_zv(lv-1);
 
   switch (F->sfb_chg)
   {
@@ -661,6 +661,11 @@ FBgen(FB_t *F, GEN nf, long N, ulong C1, ulong C2, GRHcheck_t *S)
     F->FB[++i]= p;
     F->LV[p]  = LP;
     F->iLP[p] = ip; ip += k;
+    if (p == C2)
+    {
+      if (!F->KC) { F->KCZ = i; F->KC = ip; }
+      break;
+    }
   }
   /* Note F->KC > 0 otherwise GRHchk is false */
   setlg(F->FB, F->KCZ+1); F->KCZ2 = i;
@@ -682,12 +687,11 @@ static int
 GRHchk(GEN nf, GRHcheck_t *S, ulong LIMC)
 {
   double logC = log((ulong)LIMC), SA = 0, SB = 0;
-  long i;
+  GRHprime_t *pr = S->primes;
 
   cache_prime_dec(S, LIMC, nf);
-  for (i = 0;; i++)
+  for (pr = S->primes;; pr++)
   {
-    GRHprime_t *pr = S->primes+i;
     ulong p = pr->p;
     GEN dec, fs, ns;
     double logCslogp;
@@ -714,6 +718,7 @@ GRHchk(GEN nf, GRHcheck_t *S, ulong LIMC)
       SA += nb * A;
       SB += nb * B;
     }
+    if (p == LIMC) break;
   }
   return GRHok(S, logC, SA, SB);
 }
@@ -1628,8 +1633,8 @@ isprincipalall(GEN bnf, GEN x, long *ptprec, long flag)
 
   fact = (FACT*)stack_malloc((F.KC+1)*sizeof(FACT));
   xar = split_ideal(nf, &F, x, Vbase, L, fact);
-  nW = lg(W)-1; Wex = const_vecsmall(nW, 0);
-  nB = lg(B)-1; Bex = const_vecsmall(nB, 0);
+  nW = lg(W)-1; Wex = zero_zv(nW);
+  nB = lg(B)-1; Bex = zero_zv(nB);
   for (i=1; i<=fact[0].pr; i++)
   {
     long k = fact[i].pr;
@@ -2380,11 +2385,10 @@ Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, long N, GEN M, long R1,
   GEN Nideal = nbrelpid ? NULL : idealnorm(nf, ideal0);
   double BOUND;
   long j, k, skipfirst, nbrelideal = 0, dependent = 0, try_factor = 0;
-  const long maxtry_DEP  = 20, maxtry_FACT = 500;
 
   u = ZM_lll(ZM_mul(F->G0, ideal0), 0.99, LLL_IM);
   ideal = ZM_mul(ideal0,u); /* approximate T2-LLL reduction */
-  r = Q_from_QR(RgM_mul(G, ideal), prec); /* Cholesky for T2 | ideal */
+  r = gaussred_from_QR(RgM_mul(G, ideal), prec); /* Cholesky for T2 | ideal */
   if (!r) pari_err_BUG("small_norm (precision too low)");
 
   skipfirst = ZV_isscalar(gel(ideal,1))? 1: 0; /* 1 probable */
@@ -2677,7 +2681,7 @@ be_honest(FB_t *F, GEN nf, GEN auts, FACT *fact)
     /* all P|p in FB + last is unramified --> check all but last */
     if (isclone(P) && pr_get_e(gel(P,J-1)) == 1) J--;
     if (DEBUGLEVEL>1) err_printf("%ld ", p);
-    done_by_autom = const_vecsmall(J, 0);
+    done_by_autom = zero_zv(J);
 
     for (j=1; j<J; j++)
     {
@@ -3267,13 +3271,13 @@ bnrnewprec(GEN bnr, long prec)
 static void
 nfbasic_from_sbnf(GEN sbnf, nfbasic_t *T)
 {
-  T->x    = gel(sbnf,1);
+  T->x0 = T->x    = gel(sbnf,1);
   T->dK   = gel(sbnf,3);
   T->bas  = gel(sbnf,4);
   T->index= get_nfindex(T->bas);
   T->r1   = itos(gel(sbnf,2));
   T->dx   = NULL;
-  T->lead = NULL;
+  T->dKP  = NULL;
   T->basden = NULL;
 }
 
@@ -3546,7 +3550,7 @@ automorphism_perms(GEN M, GEN auts, GEN cyclic, long N)
   for (l = 1; l < nauts; l++)
     gel(perms, l) = cgetg(r1plusr2, t_VECSMALL);
   av = avma;
-  Mt = shallowtrans(M);
+  Mt = shallowtrans(gprec_w(M, 3)); /* need little accuracy */
   Mt = shallowconcat(Mt, gconj(vecslice(Mt, r1+1, r1+r2)));
   for (l = 1; l < ncyc; l++)
   {
@@ -3554,7 +3558,8 @@ automorphism_perms(GEN M, GEN auts, GEN cyclic, long N)
     long k = thiscyc[1];
     GEN Nt = RgM_mul(shallowtrans(gel(auts, k)), Mt);
     GEN perm = gel(perms, k), permprec;
-    for (i = 1; i < r1plusr2; i++)
+    pari_sp av2 = avma;
+    for (i = 1; i < r1plusr2; i++, avma = av2)
     {
       GEN vec = gel(Nt, i), minnorm;
       minnorm = gnorml2(gsub(vec, gel(Mt, 1)));
@@ -3955,7 +3960,7 @@ START:
         if (!F.sfb_chg) rnd_rel(&cache, &F, nf, fact);
         F.L_jid = F.perm;
       }
-      timer_start(&T);
+      if (DEBUGLEVEL) timer_start(&T);
       if (precpb)
       {
         GEN nf0 = nf;
@@ -4129,8 +4134,7 @@ START:
       if (DEBUGLEVEL) timer_printf(&T, "getfu");
       if ((flun & nf_FORCE) && typ(fu) == t_MAT)
       { /* units not found but we want them */
-        if (e > 0)
-          pari_err(e_MISC, "bnfinit: fundamental units too large");
+        if (e > 0) pari_err_OVERFLOW("bnfinit [fundamental units too large]");
         if (e < 0) precadd = nbits2extraprec( (-e - (BITS_IN_LONG - 1)) + 64);
         avma = av3; precpb = "getfu"; continue;
       }

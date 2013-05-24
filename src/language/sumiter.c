@@ -17,18 +17,27 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "paripriv.h"
 #include "anal.h"
 
-static GEN
-iferrnum(long errnum, GEN a, GEN b)
+GEN
+iferrpari(GEN a, GEN b, GEN c)
 {
   GEN res;
   struct pari_evalstate state;
   evalstate_save(&state);
-  pari_CATCH(errnum)
+  pari_CATCH(CATCH_ALL)
   {
     GEN E;
+    if (!b&&!c) return gnil;
     evalstate_restore(&state);
-    if (!b) return gnil;
     E = gerepilecopy(avma, pari_err_last());
+    if (c)
+    {
+      push_lex(E,c);
+      res = closure_evalgen(c);
+      pop_lex(1);
+      if (gequal0(res))
+        pari_err(0, E);
+    }
+    if (!b) return gnil;
     push_lex(E,b);
     res = closure_evalgen(b);
     pop_lex(1);
@@ -37,18 +46,6 @@ iferrnum(long errnum, GEN a, GEN b)
     res = closure_evalgen(a);
   } pari_ENDCATCH;
   return res;
-}
-
-GEN
-iferrpari(GEN a, GEN b)
-{
-  return iferrnum(CATCH_ALL, a, b);
-}
-
-GEN
-iferrnamepari(const char *err, GEN a, GEN b)
-{
-  return iferrnum(name_numerr(err), a, b);
 }
 
 /********************************************************************/
@@ -67,10 +64,9 @@ forparii(GEN a, GEN b, GEN code)
   aa = a = setloop(a);
   av=avma; lim = stack_lim(av,1);
   push_lex(a,code);
-  for(;;)
+  while (gcmp(a,b) <= 0)
   {
     closure_evalvoid(code); if (loop_break()) break;
-    if (cmpii(a,b) >= 0) break;
     a = get_lex(-1);
     if (a == aa)
     {
@@ -190,7 +186,7 @@ optimize_chunk(ulong a, ulong b)
   /* TODO: Optimize size (surely < 512k to stay in L1 cache, but not so large */
   /* as to force recalculating too often). */
   /* Guesstimate: greater of sqrt(n) * lg(n) or 1M */
-  ulong chunk = maxuu(0x100000, usqrtsafe(b) * expu(b));
+  ulong chunk = maxuu(0x100000, usqrt(b) * expu(b));
   ulong tmp = (b - a) / chunk + 1;
 
   if (tmp == 1)
@@ -225,10 +221,7 @@ u_forprime_set_prime_table(forprime_t *T, ulong a)
     T->d = diffptr;
   }
   else
-  {
-    T->p = init_primepointer(a, &T->d);
-    PREC_PRIME_VIADIFF(T->p, T->d);
-  }
+    T->p = init_primepointer_lt(a, &T->d);
 }
 
 /* run through primes in arithmetic progression = c (mod q).
@@ -336,7 +329,7 @@ forprime_init(forprime_t *T, GEN a, GEN b)
 static void
 sieve_block(ulong a, ulong b, ulong maxpos, unsigned char* sieve)
 {
-  ulong p = 2, lim = usqrtsafe(b), sz = (b-a) >> 1;
+  ulong p = 2, lim = usqrt(b), sz = (b-a) >> 1;
   byteptr d = diffptr+1;
   (void)memset(sieve, 0, maxpos+1);
   for (;;)
@@ -923,7 +916,7 @@ suminf0(GEN a, GEN code, long prec)
 { EXPR_WRAP(code, suminf(EXPR_ARG, a, prec)); }
 
 GEN
-divsum(GEN num, GEN code)
+sumdivexpr(GEN num, GEN code)
 {
   pari_sp av = avma;
   GEN y = gen_0, t = divisors(num);
@@ -934,6 +927,30 @@ divsum(GEN num, GEN code)
   {
     set_lex(-1,gel(t,i));
     y = gadd(y, closure_evalnobrk(code));
+  }
+  pop_lex(1); return gerepileupto(av,y);
+}
+GEN
+sumdivmultexpr(GEN num, GEN code)
+{
+  pari_sp av = avma;
+  GEN y = gen_1, P,E;
+  int isint = divisors_init(num, &P,&E);
+  long i, l = lg(P);
+
+  if (l == 1) { avma = av; return gen_1; }
+  push_lex(gen_0, code);
+  for (i=1; i<l; i++)
+  {
+    GEN p = gel(P,i), q = p, z = gen_1;
+    long j, e = E[i];
+    for (j = 1; j <= e; j++, q = isint?mulii(q, p): gmul(q,p))
+    {
+      set_lex(-1, q);
+      z = gadd(z, closure_evalnobrk(code));
+      if (j == e) break;
+    }
+    y = gmul(y, z);
   }
   pop_lex(1); return gerepileupto(av,y);
 }
@@ -1144,13 +1161,15 @@ direuler(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN c)
     tx = typ(polden);
     if (is_scalar_t(tx))
     {
-      if (!gequal1(polden)) pari_err(e_MISC,"constant term != 1 in direuler");
+      if (!gequal1(polden))
+        pari_err_DOMAIN("direuler","constant term", "!=", gen_1,polden);
     }
     else
     {
       if (tx != t_POL) pari_err_TYPE("direuler",polden);
       c = gel(polden,2);
-      if (!gequal1(c)) pari_err(e_MISC,"constant term != 1 in direuler");
+      if (!gequal1(c))
+        pari_err_DOMAIN("direuler","constant term", "!=", gen_1,polden);
       lx = degpol(polden);
       for (i=p; i<=n; i+=p)
       {
@@ -1213,6 +1232,12 @@ vecexpr0(GEN vec, GEN code, GEN pred)
 }
 
 GEN
+vecexpr1(GEN vec, GEN code, GEN pred)
+{
+  return shallowconcat1(vecexpr0(vec, code, pred));
+}
+
+GEN
 vecteur(GEN nmax, GEN code)
 {
   GEN y,p1;
@@ -1241,7 +1266,7 @@ vecteursmall(GEN nmax, GEN code)
 
   m = gtos(nmax);
   if (m < 0)  pari_err_DOMAIN("vectorsmall", "dimension", "<", gen_0, stoi(m));
-  if (!code) return const_vecsmall(m, 0);
+  if (!code) return zero_zv(m);
   y = cgetg(m+1,t_VECSMALL); push_lex(c,code);
   for (i=1; i<=m; i++)
   {
@@ -1555,7 +1580,7 @@ zbrent(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, long prec)
   fa = eval(E, a);
   fb = eval(E, b);
   if (gsigne(fa)*gsigne(fb) > 0)
-    pari_err(e_MISC,"roots must be bracketed in solve");
+    pari_err_DOMAIN("solve", "f(a)f(b)", ">", gen_0, mkvec2(fa,fb));
   itmax = prec2nbits(prec) * 2 + 1;
   tol = real2n(5-prec2nbits(prec), LOWDEFAULTPREC);
   fc = fb;
@@ -1606,7 +1631,7 @@ zbrent(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, long prec)
     else                          b = subrr(b,tol1);
     fb = eval(E, b);
   }
-  if (iter > itmax) pari_err(e_MISC,"too many iterations in solve");
+  if (iter > itmax) pari_err_IMPL("solve recovery [too many iterations]");
   return gerepileuptoleaf(av, rcopy(b));
 }
 

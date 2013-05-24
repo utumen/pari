@@ -394,6 +394,15 @@ F2x_sqr(GEN x)
   return F2x_renormalize(z, lz);
 }
 
+static GEN
+F2x_pow2n(GEN x, long n)
+{
+  long i;
+  for(i=1;i<=n;i++)
+    x = F2x_sqr(x);
+  return x;
+}
+
 int
 F2x_issquare(GEN x)
 {
@@ -458,10 +467,31 @@ F2x_addshiftip(GEN x, GEN y, ulong d)
       x[i+dl] ^= y[i];
 }
 
-#if 0
-/* assume d>=0 */
 static GEN
-F2x_shift(GEN y, ulong d)
+F2x_shiftneg(GEN y, ulong d)
+{
+  long db, dl=dvmdsBIL(d, &db);
+  long i, ly = lg(y), lx = ly-dl;
+  GEN x = cgetg(lx, t_VECSMALL);
+  x[1] = y[1];
+  if (db)
+  {
+    ulong dc=BITS_IN_LONG-db;
+    ulong r=0;
+    for(i=lx-1; i>=2; i--)
+    {
+      x[i] = (((ulong)y[i+dl])>>db)|r;
+      r = ((ulong)y[i+dl])<<dc;
+    }
+  }
+  else
+    for(i=2; i<lx; i++)
+      x[i] = y[i+dl];
+  return F2x_renormalize(x,lx);
+}
+
+static GEN
+F2x_shiftpos(GEN y, ulong d)
 {
   long db, dl=dvmdsBIL(d, &db);
   long i, ly = lg(y), lx = ly+dl+(!!db);
@@ -483,7 +513,12 @@ F2x_shift(GEN y, ulong d)
       x[i+dl] = y[i];
   return F2x_renormalize(x,lx);
 }
-#endif
+
+GEN
+F2x_shift(GEN y, long d)
+{
+  return d<0 ? F2x_shiftneg(y,-d): F2x_shiftpos(y,d);
+}
 
 /* separate from F2x_divrem for maximal speed. */
 GEN
@@ -527,7 +562,7 @@ F2x_divrem(GEN x, GEN y, GEN *pr)
     if (pr) *pr = vecsmall_copy(x);
     return z;
   }
-  z = const_vecsmall(lg(x)-lg(y)+2, 0); z[1] = vs;
+  z = zero_zv(lg(x)-lg(y)+2); z[1] = vs;
   x = vecsmall_copy(x);
   while (dx>=dy)
   {
@@ -585,7 +620,7 @@ F2x_deflate(GEN x, long d)
   if (d <= 1) return Flx_copy(x);
   if (dx < 0) return leafcopy(x);
   dy = dx/d; /* dy+1 coefficients + 1 extra word for variable */
-  y = const_vecsmall(nbits2lg(dy+1)-1, 0); y[1] = x[1];
+  y = zero_zv(nbits2lg(dy+1)-1); y[1] = x[1];
   for (i=id=0; i<=dy; i++,id+=d)
     if (F2x_coeff(x,id)) F2x_set(y, i);
   return y;
@@ -601,8 +636,8 @@ F2x_even_odd(GEN p, GEN *pe, GEN *po)
   if (n <= 0) { *pe = leafcopy(p); *po = pol0_F2x(p[1]); return; }
 
   n0 = (n>>1)+1; n1 = n+1 - n0; /* n1 <= n0 <= n1+1 */
-  p0 = const_vecsmall(nbits2lg(n0+1)-1, 0); p0[1] = p[1];
-  p1 = const_vecsmall(nbits2lg(n1+1)-1, 0); p1[1] = p[1];
+  p0 = zero_zv(nbits2lg(n0+1)-1); p0[1] = p[1];
+  p1 = zero_zv(nbits2lg(n1+1)-1); p1[1] = p[1];
   for (i=0; i<n1; i++)
   {
     if (F2x_coeff(p,i<<1)) F2x_set(p0,i);
@@ -793,6 +828,21 @@ F2xq_pow(GEN x, GEN n, GEN pol)
   return gerepileupto(av, y);
 }
 
+GEN
+F2xq_powu(GEN x, ulong n, GEN pol)
+{
+  pari_sp av=avma;
+  GEN y;
+  switch(n)
+  {
+    case 0: return pol1_F2x(x[1]);
+    case 1: return vecsmall_copy(x);
+    case 2: return F2xq_sqr(x,pol);
+  }
+  y = gen_powu(x, n, (void*)pol, &_F2xq_sqr, &_F2xq_mul);
+  return gerepileupto(av, y);
+}
+
 /* generates the list of powers of x of degree 0,1,2,...,l*/
 GEN
 F2xq_powers(GEN x, long l, GEN T)
@@ -890,7 +940,9 @@ _F2xq_rand(void *data)
   return z;
 }
 
-static const struct bb_group F2xq_star={_F2xq_mul,_F2xq_pow,_F2xq_rand,hash_GEN,zv_equal,F2x_equal1,NULL};
+static GEN F2xq_easylog(void* E, GEN a, GEN g, GEN ord);
+
+static const struct bb_group F2xq_star={_F2xq_mul,_F2xq_pow,_F2xq_rand,hash_GEN,zv_equal,F2x_equal1,F2xq_easylog};
 
 GEN
 F2xq_order(GEN a, GEN ord, GEN T)
@@ -898,10 +950,366 @@ F2xq_order(GEN a, GEN ord, GEN T)
   return gen_order(a,ord,(void*)T,&F2xq_star);
 }
 
+static long
+F2x_issmooth_squarefree(GEN f, long r)
+{
+  pari_sp av = avma;
+  long i;
+  GEN sx = polx_F2x(f[1]), a = sx;
+  for(i=1;  ;i++)
+  {
+    a = F2xq_sqr(F2x_rem(a,f),f);
+    if (zv_equal(a, F2x_rem(sx,f))) {avma = av; return 1;}
+    if (i==r) {avma = av; return 0;}
+    f = F2x_div(f, F2x_gcd(F2x_add(a,sx),f));
+  }
+}
+
+static long
+F2x_issmooth(GEN g, long r)
+{
+  GEN f = gen_0;
+  if (lgpol(g)==0) return 0;
+  while (1)
+  {
+    f = F2x_gcd(g, F2x_deriv(g));
+    if (!F2x_issmooth_squarefree(F2x_div(g, f), r))
+      return 0;
+    if (F2x_degree(f)==0) return 1;
+    g = F2x_issquare(f) ? F2x_sqrt(f): f;
+  }
+  return 0;
+}
+
+static GEN
+F2x_factorel(GEN h)
+{
+  GEN F = F2x_factcantor(h, 0);
+  GEN F1 = gel(F, 1), F2 = gel(F, 2);
+  long i, l1 = lg(F1)-1;
+  GEN p2 = cgetg(l1+1, t_VECSMALL);
+  GEN e2 = cgetg(l1+1, t_VECSMALL);
+  for (i = 1; i <= l1; ++i)
+  {
+    p2[i] = mael(F1, i, 2);
+    e2[i] = F2[i];
+  }
+  return mkmat2(p2, e2);
+}
+
+static GEN
+mkF2(ulong x, long v) { return mkvecsmall2(v, x); }
+
+static GEN F2xq_log_Coppersmith_d(GEN W, GEN g, long r, long n, GEN T, GEN mo);
+
+static GEN
+F2xq_log_from_rel(GEN W, GEN rel, long r, long n, GEN T, GEN m)
+{
+  pari_sp av = avma;
+  GEN F = gel(rel,1), E = gel(rel,2), o = gen_0;
+  long i, l = lg(F);
+  for(i=1; i<l; i++)
+  {
+    GEN R = gel(W, F[i]);
+    if (signe(R)==0) /* Already failed */
+      return NULL;
+    if (signe(R)<0) /* Not yet tested */
+    {
+      setsigne(gel(W,F[i]),0);
+      R = F2xq_log_Coppersmith_d(W, mkF2(F[i],T[1]), r, n, T, m);
+      if (!R) return NULL;
+    } else R = gel(W, F[i]);
+    o = Fp_add(o, mulis(R, E[i]), m);
+  }
+  return gerepileuptoint(av, o);
+}
+
+static GEN
+F2xq_log_Coppersmith_d(GEN W, GEN g, long r, long n, GEN T, GEN mo)
+{
+  pari_sp av = avma, av2;
+  long dg = F2x_degree(g), k = r-1, m = maxss((dg-k)/2,0);
+  long i, j, l = dg-m, N;
+  GEN v = cgetg(k+m+1,t_MAT);
+  long dT = F2x_degree(T);
+  long h = dT>>n, d = dT-(h<<n);
+  GEN R = F2x_add(F2x_shift(pol1_F2x(T[1]), dT), T);
+  GEN z = F2x_rem(F2x_shift(pol1_F2x(T[1]),h), g);
+  for(i=1; i<=k+m; i++)
+  {
+    gel(v,i) = F2x_to_F2v(F2x_shift(z,-l),m);
+    z = F2x_rem(F2x_shift(z,1),g);
+  }
+  v = F2m_ker(v);
+  for(i=1; i<=k; i++)
+    gel(v,i) = F2v_to_F2x(gel(v,i),T[1]);
+  N = 1<<k;
+  av2 = avma;
+  for (i=1; i<N; i++)
+  {
+    GEN p,q,qh,a,b;
+    avma = av2;
+    q = pol0_F2x(T[1]);
+    for(j=0; j<k; j++)
+      if (i&(1UL<<j))
+        q = F2x_add(q, gel(v,j+1));
+    qh= F2x_shift(q,h);
+    p = F2x_rem(qh,g);
+    b = F2x_add(F2x_mul(R, F2x_pow2n(q, n)), F2x_shift(F2x_pow2n(p, n), d));
+    if (lgpol(b)==0 || !F2x_issmooth(b, r)) continue;
+    a = F2x_div(F2x_add(qh,p),g);
+    if (F2x_degree(F2x_gcd(a,q)) &&  F2x_degree(F2x_gcd(a,p))) continue;
+    if (!(lgpol(a)==0 || !F2x_issmooth(a, r)))
+    {
+      GEN F = F2x_factorel(b);
+      GEN G = F2x_factorel(a);
+      GEN FG = vecsmall_concat(vecsmall_append(gel(F, 1), 2), gel(G, 1));
+      GEN E  = vecsmall_concat(vecsmall_append(gel(F, 2), -d),
+                               zv_z_mul(gel(G, 2),-(1L<<n)));
+      GEN R  = famatsmall_reduce(mkmat2(FG, E));
+      GEN l  = F2xq_log_from_rel(W, R, r, n, T, mo);
+      if (!l) continue;
+      l = Fp_div(l,int2n(n),mo);
+      if (dg <= r)
+      {
+        affii(l,gel(W,g[2]));
+        if (DEBUGLEVEL>1) err_printf("Found %lu\n", g[2]);
+      }
+      return gerepileuptoint(av, l);
+    }
+  }
+  avma = av;
+  return NULL;
+}
+
+static GEN
+F2xq_log_find_rel(GEN b, long r, GEN T, GEN *g, ulong *e)
+{
+  pari_sp av = avma, lim = stack_lim(av,2);
+  while (1)
+  {
+    GEN M;
+    *g = F2xq_mul(*g, b, T); (*e)++;
+    M = F2x_halfgcd(*g,T);
+    if (F2x_issmooth(gcoeff(M,1,1), r))
+    {
+      GEN z = F2x_add(F2x_mul(gcoeff(M,1,1),*g), F2x_mul(gcoeff(M,1,2),T));
+      if (F2x_issmooth(z, r))
+      {
+        GEN F = F2x_factorel(z);
+        GEN G = F2x_factorel(gcoeff(M,1,1));
+        GEN rel = mkmat2(vecsmall_concat(gel(F, 1),gel(G, 1)),
+                         vecsmall_concat(gel(F, 2),zv_neg(gel(G, 2))));
+        gerepileall(av, 2, g, &rel);
+        return rel;
+      }
+    }
+    if (low_stack(lim, stack_lim(av,2)))
+    {
+      if (DEBUGMEM>1) pari_warn(warnmem,"F2xq_log_find_rel");
+      *g = gerepileuptoleaf(av, *g);
+    }
+  }
+}
+
+static GEN
+F2xq_log_Coppersmith_rec(GEN W, long r2, GEN a, long r, long n, GEN T, GEN m)
+{
+  GEN b = polx_F2x(T[1]);
+  ulong AV = 0;
+  GEN g = a, bad = pol0_F2x(T[1]);
+  pari_timer ti;
+  while(1)
+  {
+    long i, l;
+    GEN V, F, E, Ao;
+    timer_start(&ti);
+    V = F2xq_log_find_rel(b, r2, T, &g, &AV);
+    if (DEBUGLEVEL>1) timer_printf(&ti,"%ld-smooth element",r2);
+    F = gel(V,1); E = gel(V,2);
+    l = lg(F);
+    Ao = gen_0;
+    for(i=1; i<l; i++)
+    {
+      GEN Fi = mkF2(F[i], T[1]);
+      GEN R;
+      if (F2x_degree(Fi) <= r)
+      {
+        if (signe(gel(W,F[i]))==0)
+          break;
+        else if (signe(gel(W,F[i]))<0)
+        {
+          setsigne(gel(W,F[i]),0);
+          R = F2xq_log_Coppersmith_d(W,Fi,r,n,T,m);
+        } else
+          R = gel(W,F[i]);
+      }
+      else
+      {
+        if (zv_equal(Fi,bad)) break;
+        R = F2xq_log_Coppersmith_d(W,Fi,r,n,T,m);
+        if (!R) bad = Fi;
+      }
+      if (!R) break;
+      Ao = Fp_add(Ao, mulis(R, E[i]), m);
+    }
+    if (i==l) return subis(Ao,AV);
+  }
+}
+
+/* Coppersmith:
+ T*X^e = X^(h*2^n)-R
+ (u*x^h + v)^(2^n) = u^(2^n)*X^(h*2^n)+v^(2^n)
+ (u*x^h + v)^(2^n) = u^(2^n)*R+v^(2^n)
+*/
+
+static GEN
+rel_Coppersmith(GEN u, GEN v, long h, GEN R, long r, long n, long d)
+{
+  GEN b, F, G, M;
+  GEN a = F2x_add(F2x_shift(u, h), v);
+  if (!F2x_issmooth(a, r)) return NULL;
+  b  = F2x_add(F2x_mul(R, F2x_pow2n(u, n)), F2x_shift(F2x_pow2n(v, n),d));
+  if (!F2x_issmooth(b, r)) return NULL;
+  F = F2x_factorel(a);
+  G = F2x_factorel(b);
+  M = mkmat2(vecsmall_concat(gel(F, 1), vecsmall_append(gel(G, 1), 2)),
+             vecsmall_concat(zv_z_mul(gel(F, 2),1UL<<n), vecsmall_append(zv_neg(gel(G, 2)),d)));
+  return famatsmall_reduce(M);
+}
+
+static GEN
+F2xq_log_Coppersmith(long nbrel, long r, long n, GEN T)
+{
+  long dT = F2x_degree(T);
+  long h = dT>>n, d = dT-(h<<n);
+  GEN R = F2x_add(F2x_shift(pol1_F2x(T[1]), dT), T);
+  GEN u = mkF2(0,T[1]), v = mkF2(0,T[1]);
+  long rel = 1, nbtest = 0;
+  GEN M = cgetg(nbrel+1, t_VEC);
+  pari_sp av = avma;
+  long i,j;
+  if (DEBUGLEVEL) err_printf("Coppersmith (R = %ld): ",F2x_degree(R));
+  for (i=1; ; i++)
+  {
+    u[2] = i;
+    for(j=1; j<=i; j++)
+    {
+      v[2] = j;
+      avma = av;
+      if (F2x_degree(F2x_gcd(u,v))==0)
+      {
+        GEN z = rel_Coppersmith(u, v, h, R, r, n, d);
+        nbtest++;
+        if (z)
+        {
+          gel(M,rel++) = gerepilecopy(av, z); av = avma;
+          if (DEBUGLEVEL && (rel&511UL)==0)
+            err_printf("%ld%%[%ld] ",rel*100/nbrel,i);
+        }
+        if (rel>nbrel) break;
+        if (i==j) continue;
+        z = rel_Coppersmith(v, u, h, R, r, n, d);
+        nbtest++;
+        if (!z) continue;
+        gel(M,rel++) = gerepilecopy(av, z); av = avma;
+        if (DEBUGLEVEL && (rel&511UL)==0)
+          err_printf("%ld%%[%ld] ",rel*100/nbrel,i);
+        if (rel>nbrel) break;
+      }
+    }
+    if (rel>nbrel) break;
+  }
+  if (DEBUGLEVEL) err_printf(": %ld tests\n", nbtest);
+  return M;
+}
+
+static GEN
+smallirred_F2x(ulong n, long sv)
+{
+  GEN a = zero_zv(nbits2lg(n+1)-1);
+  a[1] = sv; F2x_set(a,n); a[2]++;
+  while (!F2x_is_irred(a)) a[2]+=2;
+  return a;
+}
+
+static GEN
+check_kernel(long N, GEN M, GEN T, GEN m)
+{
+  pari_sp av = avma;
+  GEN K = FpMs_leftkernel_elt(M, N, m);
+  long i, f=0;
+  long l = lg(K), lm = lgefint(m);
+  GEN g = polx_F2x(T[1]);
+  GEN idx = diviiexact(subis(int2n(F2x_degree(T)),1),m);
+  pari_timer ti;
+  if (DEBUGLEVEL) timer_start(&ti);
+  K = FpC_Fp_mul(K, Fp_inv(gel(K,g[2]), m), m);
+  for(i=1; i<l; i++)
+  {
+    GEN k = gel(K,i);
+    if (signe(k)==0 || !zv_equal(F2xq_pow(g, mulii(k,idx), T),
+                                 F2xq_pow(mkF2(i,T[1]), idx, T)))
+      gel(K,i) = cgetineg(lm);
+    else
+      f++;
+  }
+  if (DEBUGLEVEL) timer_printf(&ti,"found %ld logs", f);
+  return gerepileupto(av, K);
+}
+
+static GEN
+F2xq_log_index(GEN a0, GEN b0, GEN m, GEN T0)
+{
+  pari_sp av = avma;
+  GEN  M, S, a, b, Ao=NULL, Bo=NULL, W, e;
+  pari_timer ti;
+  long n = F2x_degree(T0), r = (long) (sqrt((double) 2*n))-(n>100);
+  GEN T = smallirred_F2x(n,T0[1]);
+  long d = 2, r2 = 3*r/2, d2 = 2;
+  long N = (1UL<<(r+1))-1UL;
+  long nbi = itos(ffsumnbirred(gen_2, r)), nbrel=nbi*5/4;
+  if (DEBUGLEVEL)
+  {
+    err_printf("F2xq_log: Parameters r=%ld r2=%ld\n", r,r2);
+    err_printf("F2xq_log: Size FB=%ld rel. needed=%ld\n", nbi, nbrel);
+    timer_start(&ti);
+  }
+  S = Flx_to_F2x(Flx_ffisom(F2x_to_Flx(T0),F2x_to_Flx(T),2));
+  a = F2x_F2xq_eval(a0, S, T);
+  b = F2x_F2xq_eval(b0, S, T);
+  if (DEBUGLEVEL) timer_printf(&ti,"model change");
+  M = F2xq_log_Coppersmith(nbrel,r,d,T);
+  if(DEBUGLEVEL)
+    timer_printf(&ti,"relations");
+  W = check_kernel(N, M, T, m);
+  timer_start(&ti);
+  Ao = F2xq_log_Coppersmith_rec(W, r2, a, r, d2, T, m);
+  if (DEBUGLEVEL) timer_printf(&ti,"smooth element");
+  Bo = F2xq_log_Coppersmith_rec(W, r2, b, r, d2, T, m);
+  if (DEBUGLEVEL) timer_printf(&ti,"smooth generator");
+  e = Fp_div(Ao, Bo, m);
+  if (!zv_equal(F2xq_pow(b0,e,T0),a0))
+    pari_err_BUG("F2xq_log");
+  return gerepileupto(av, e);
+}
+
+static GEN
+F2xq_easylog(void* E, GEN a, GEN g, GEN ord)
+{
+  if (F2x_equal1(a)) return gen_0;
+  if (zv_equal(a,g)) return gen_1;
+  if (typ(ord)!=t_INT) return NULL;
+  if (expi(ord)<28) return NULL;
+  return F2xq_log_index(a,g,ord,(GEN)E);
+}
+
 GEN
 F2xq_log(GEN a, GEN g, GEN ord, GEN T)
 {
-  GEN z = gen_PH_log(a,g,ord,(void*)T,&F2xq_star);
+  GEN z, v = dlog_get_ordfa(ord);
+  ord = mkvec2(gel(v,1),ZM_famat_limit(gel(v,2),int2n(28)));
+  z = gen_PH_log(a,g,ord,(void*)T,&F2xq_star);
   return z? z: cgetg(1,t_VEC);
 }
 
@@ -946,7 +1354,7 @@ F2xq_sqrt(GEN a, GEN T)
   GEN sqx;
   if (n==1) return leafcopy(a);
   if (n==2) return F2xq_sqr(a,T);
-  sqx = F2xq_autpow(mkvecsmall2(T[1], 4),n-1,T);
+  sqx = F2xq_autpow(mkF2(4, T[1]), n-1, T);
   return gerepileuptoleaf(av, F2x_is_x(a)? sqx: F2xq_sqrt_fast(a,sqx,T));
 }
 
@@ -955,6 +1363,7 @@ F2xq_sqrtn(GEN a, GEN n, GEN T, GEN *zeta)
 {
   if (!lgpol(a))
   {
+    if (signe(n) < 0) pari_err_INV("F2xq_sqrtn",a);
     if (zeta)
       *zeta=pol1_F2x(T[1]);
     return pol0_F2x(T[1]);

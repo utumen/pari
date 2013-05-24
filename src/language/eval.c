@@ -251,8 +251,8 @@ lvar_make_safe(void)
 static void
 check_array_index(long c, long l)
 {
-  if (c < 1) pari_err_DOMAIN("component", "index", "<", gen_1, stoi(c));
-  if (c >= l) pari_err_DOMAIN("component", "index", ">", stoi(l-1), stoi(c));
+  if (c < 1) pari_err_COMPONENT("", "<", gen_1, stoi(c));
+  if (c >= l) pari_err_COMPONENT("", ">", stoi(l-1), stoi(c));
 }
 
 GEN*
@@ -303,7 +303,7 @@ typedef struct matcomp
 typedef struct gp_pointer
 {
   matcomp c;
-  GEN x;
+  GEN x, ox;
   entree *ep;
   long vn;
   long sp;
@@ -652,6 +652,13 @@ get_next_label(const char *s, int member, char **next_fun)
   *u++ = 0; return next_label;
 }
 
+static const char *
+get_arg_name(GEN C, long i)
+{
+  GEN e = gmael(closure_get_dbg(C), 3, 1);
+  return ((entree*)e[i])->name;
+}
+
 void
 closure_err(long level)
 {
@@ -723,6 +730,30 @@ st_alloc(long n)
   }
 }
 
+INLINE void
+clone_lock(GEN C)
+{
+  if (isclone(C)) ++bl_refc(C);
+}
+
+INLINE void
+clone_unlock(GEN C)
+{
+  if (isclone(C)) gunclone(C);
+}
+
+INLINE void
+ptr_proplock(gp_pointer *g, GEN C)
+{
+  g->x = C;
+  if (isclone(g->x))
+  {
+    clone_unlock(g->ox);
+    g->ox = g->x;
+    ++bl_refc(g->ox);
+  }
+}
+
 static void
 closure_eval(GEN C)
 {
@@ -734,7 +765,7 @@ closure_eval(GEN C)
   long saved_rp=rp;
   long j, nbmvar=0, nblvar=0;
   long pc, t;
-  if (isclone(C)) ++bl_refc(C);
+  clone_lock(C);
   t = trace_push(0, C);
   if (lg(C)==8)
   {
@@ -799,6 +830,7 @@ closure_eval(GEN C)
         g->ep = (entree*) operand;
         checkvalue(g->ep);
         g->x = (GEN) g->ep->value;
+        g->ox = g->x; clone_lock(g->ox);
         g->sp = sp;
         gel(st,sp++) = (GEN)&(g->x);
         break;
@@ -809,6 +841,7 @@ closure_eval(GEN C)
         g->vn=operand;
         g->ep=(entree *)0x1L;
         g->x = (GEN) var[s_var.n+operand].value;
+        g->ox = g->x; clone_lock(g->ox);
         g->sp = sp;
         gel(st,sp++) = (GEN)&(g->x);
         break;
@@ -821,6 +854,7 @@ closure_eval(GEN C)
         checkvalue(ep);
         g->sp = -1;
         g->x = copyvalue(ep);
+        g->ox = g->x; clone_lock(g->ox);
         g->vn=0;
         g->ep=NULL;
         C=&g->c;
@@ -835,6 +869,7 @@ closure_eval(GEN C)
         matcomp *C;
         g->sp = -1;
         g->x = copylex(operand);
+        g->ox = g->x; clone_lock(g->ox);
         g->vn=0;
         g->ep=NULL;
         C=&g->c;
@@ -862,6 +897,7 @@ closure_eval(GEN C)
             changevalue(g->ep, g->x);
         }
         else change_compo(&(g->c), g->x);
+        clone_unlock(g->ox);
       }
       break;
     case OCstoredyn:
@@ -878,6 +914,7 @@ closure_eval(GEN C)
       {
         gp_pointer *g = &ptrs[--rp];
         change_compo(&(g->c), gel(st,--sp));
+        clone_unlock(g->ox);
         break;
       }
     case OCstackgen:
@@ -988,7 +1025,7 @@ closure_eval(GEN C)
         case t_VEC: case t_COL:
           check_array_index(c, lg(p));
           C->ptcell = (GEN *) p+c;
-          g->x = *(C->ptcell);
+          ptr_proplock(g, *(C->ptcell));
           break;
         case t_VECSMALL:
           check_array_index(c, lg(p));
@@ -999,7 +1036,7 @@ closure_eval(GEN C)
           p = list_data(p); lx = p? lg(p): 1;
           check_array_index(c,lx);
           C->ptcell = (GEN *) p+c;
-          g->x = *(C->ptcell);
+          ptr_proplock(g, *(C->ptcell));
           break;
         default:
           pari_err_TYPE("&_[_] OCcompo1ptr [not a vector]", p);
@@ -1033,7 +1070,7 @@ closure_eval(GEN C)
         check_array_index(c, lg(gel(p,d)));
         C->ptcell = (GEN *) gel(p,d)+c;
         C->parent   = p;
-        g->x = *(C->ptcell);
+        ptr_proplock(g, *(C->ptcell));
         break;
       }
     case OCcompoC:
@@ -1060,7 +1097,7 @@ closure_eval(GEN C)
         C->ptcell = (GEN *) p+c;
         C->full_col = c;
         C->parent   = p;
-        g->x = *(C->ptcell);
+        ptr_proplock(g, *(C->ptcell));
         break;
       }
     case OCcompoL:
@@ -1094,8 +1131,8 @@ closure_eval(GEN C)
     case OCdefaultarg:
       if (var[s_var.n+operand].flag==DEFAULT_VAL)
       {
-        GEN z = closure_evalnobrk(gel(st,sp-1));
-        pushlex(operand,z);
+        GEN z = gel(st,sp-1);
+        pushlex(operand,typ(z)== t_CLOSURE? closure_evalnobrk(z): z);
       }
       sp--;
       break;
@@ -1260,6 +1297,12 @@ closure_eval(GEN C)
         }
       }
       break;
+    case OCcheckuserargs:
+      for (j=0; j<operand; j++)
+        if (var[s_var.n-operand+j].flag==DEFAULT_VAL)
+          pari_err(e_MISC,"missing mandatory argument"
+                   " '%s' in user function",get_arg_name(C,j+1));
+      break;
     case OCcheckargs:
       for (j=sp-1;operand;operand>>=1UL,j--)
         if ((operand&1L) && gel(st,j)==NULL)
@@ -1318,11 +1361,15 @@ closure_eval(GEN C)
   {
 endeval:
     sp = saved_sp;
-    rp = saved_rp;
+    for(  ; rp>saved_rp ;  )
+    {
+      gp_pointer *g = &ptrs[--rp];
+      clone_unlock(g->ox);
+    }
   }
   s_trace.n--;
   restore_vars(nbmvar, nblvar);
-  if (isclone(C)) gunclone(C);
+  clone_unlock(C);
 }
 
 GEN
@@ -1692,6 +1739,9 @@ closure_disassemble(GEN C)
     case OCcheckargs0:
       pari_printf("checkargs0\t0x%lx\n",operand);
       break;
+    case OCcheckuserargs:
+      pari_printf("checkuserargs\t%ld\n",operand);
+      break;
     case OCdefaultlong:
       pari_printf("defaultlong\t%ld\n",operand);
       break;
@@ -1825,6 +1875,7 @@ opcode_need_relink(op_code opcode)
   case OCcompoLptr:
   case OCcheckargs:
   case OCcheckargs0:
+  case OCcheckuserargs:
   case OCgetargs:
   case OCdefaultarg:
   case OCdefaultgen:

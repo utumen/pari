@@ -825,14 +825,14 @@ RgM_reduce(GEN A, GEN U, long i, long j0, long vx)
   for (j=j0+1; j<lA; j++)
   {
     GEN t = gcoeff(A,i,j), q;
-    if (gcmp0(t)) continue;
+    if (gequal0(t)) continue;
     if (T == gen_1)
       q = t;
     else if (is_RgX(t,vx))
       q = RgX_div(t, T);
     else continue;
 
-    if (gcmp0(q)) continue;
+    if (gequal0(q)) continue;
     gel(A,j) = RgC_sub(gel(A,j), RgC_Rg_mul(gel(A,j0), q));
     if (U) gel(U,j) = RgC_sub(gel(U,j), RgC_Rg_mul(gel(U,j0), q));
   }
@@ -906,13 +906,12 @@ static GEN
 hnf_i(GEN A, int remove)
 {
   pari_sp av0 = avma, av, lim;
-  long s, m, n = lg(A)-1, j, k, li, def, ldef;
+  long s, n, m, j, k, li, def, ldef;
 
+  RgM_dimensions(A, &m, &n);
   if (!n) return cgetg(1,t_MAT);
-  av = avma; A = RgM_shallowcopy(A);
-  m = nbrows(A);
-
-  lim = stack_lim(av,1);
+  av = avma; lim = stack_lim(av,1);
+  A = RgM_shallowcopy(A);
   def = n; ldef = (m>n)? m-n: 0;
   for (li=m; li>ldef; li--)
   {
@@ -978,15 +977,146 @@ FpV_red_part_ip(GEN z, GEN p, long k)
   long i;
   for (i = 1; i <= k; i++) gel(z,i) = modii(gel(z,i), p);
 }
+
+/* return x * U, in echelon form (mod p^m), where (det(U),p) = 1.
+ * If early_abort is set, return NULL as soon as one pivot is 0 (mod p^m) */
+GEN
+ZpM_echelon(GEN x, long early_abort, GEN p, GEN pm)
+{
+  pari_sp av0 = avma, av, lim;
+  long m, li, co, i, j, k, def, ldef;
+
+  co = lg(x); if (co == 1) return cgetg(1,t_MAT);
+  li = lgcols(x);
+  av = avma; lim = stack_lim(av,1);
+  x = RgM_shallowcopy(x);
+  m = Z_pval(pm, p);
+
+  ldef = (li > co)? li - co: 0;
+  for (def = co-1,i = li-1; i > ldef; i--)
+  {
+    long vmin = LONG_MAX, kmin = 0;
+    GEN umin = gen_0, pvmin, q;
+    for (k = 1; k <= def; k++)
+    {
+      GEN u = gcoeff(x,i,k);
+      long v;
+      if (!signe(u)) continue;
+      v = Z_pvalrem(u, p, &u);
+      if (v >= m) gcoeff(x,i,k) = gen_0;
+      else if (v < vmin) {
+        vmin = v; kmin = k; umin = u;
+        if (!vmin) break;
+      }
+    }
+    if (!kmin)
+    {
+      if (early_abort) return NULL;
+      gcoeff(x,i,def) = gen_0;
+      ldef--;
+      if (ldef < 0) ldef = 0;
+      continue;
+    }
+    if (kmin != def) swap(gel(x,def), gel(x,kmin));
+    q = vmin? powiu(p, m-vmin): pm;
+    /* pivot has valuation vmin */
+    umin = modii(umin, q);
+    if (!equali1(umin))
+      FpV_Fp_mul_part_ip(gel(x,def), Fp_inv(umin,q), pm, i-1);
+    gcoeff(x, i, def) = pvmin = powiu(p, vmin);
+    for (j = def-1; j; j--)
+    { /* zero x[i, 1..def-1] using x[i,def] = pvmin */
+      GEN t, a = gcoeff(x,i,j) = modii(gcoeff(x,i,j), pm);
+      if (!signe(a)) continue;
+
+      t = diviiexact(a, pvmin); togglesign(t);
+      ZC_lincomb1_inplace(gel(x,j), gel(x,def), t);
+      if (low_stack(lim, stack_lim(av,1)))
+      {
+        if (DEBUGMEM>1) pari_warn(warnmem,"ZpM_echelon. i=%ld",i);
+        x = gerepilecopy(av, x); pvmin = gcoeff(x,i,def);
+      }
+    }
+    def--;
+  }
+  if (co > li)
+  {
+    x += co - li;
+    x[0] = evaltyp(t_MAT) | evallg(li);
+  }
+  return gerepilecopy(av0, x);
+}
+GEN
+zlm_echelon(GEN x, long early_abort, ulong p, ulong pm)
+{
+  pari_sp av0 = avma;
+  long li, co, i, j, k, def, ldef;
+  ulong m;
+
+  co = lg(x); if (co == 1) return cgetg(1,t_MAT);
+  li = lgcols(x);
+  x = Flm_copy(x);
+  m = u_lval(pm, p);
+
+  ldef = (li > co)? li - co: 0;
+  for (def = co-1,i = li-1; i > ldef; i--)
+  {
+    long vmin = LONG_MAX, kmin = 0;
+    ulong umin = 0, pvmin, q;
+    for (k = 1; k <= def; k++)
+    {
+      ulong u = ucoeff(x,i,k);
+      long v;
+      if (!u) continue;
+      v = u_lvalrem(u, p, &u);
+      if (v >= (long) m) ucoeff(x,i,k) = 0;
+      else if (v < vmin) {
+        vmin = v; kmin = k; umin = u;
+        if (!vmin) break;
+      }
+    }
+    if (!kmin)
+    {
+      if (early_abort) return NULL;
+      ucoeff(x,i,def) = 0;
+      ldef--;
+      if (ldef < 0) ldef = 0;
+      continue;
+    }
+    if (kmin != def) swap(gel(x,def), gel(x,kmin));
+    q = vmin? upowuu(p, m-vmin): pm;
+    /* pivot has valuation vmin */
+    umin %= q;
+    if (umin != 1)
+      Flc_Fl_mul_part_inplace(gel(x,def), Fl_inv(umin,q), pm, i-1);
+    ucoeff(x, i, def) = pvmin = upowuu(p, vmin);
+    for (j = def-1; j; j--)
+    { /* zero x[i, 1..def-1] using x[i,def] = pvmin */
+      ulong t, a = ucoeff(x,i,j);
+      if (!a) continue;
+
+      t = Fl_neg(a / pvmin, q);
+      Flc_lincomb1_inplace(gel(x,j), gel(x,def), t, pm);
+    }
+    def--;
+  }
+  if (co > li)
+  {
+    x += co - li;
+    x[0] = evaltyp(t_MAT) | evallg(li);
+  }
+  return gerepilecopy(av0, x);
+}
+
 /* dm = multiple of diag element (usually detint(x))
  * flag & hnf_MODID: reduce mod dm * matid [ otherwise as above ].
  * flag & hnf_PART: don't reduce once diagonal is known; */
 
 /* x a ZM, dm a t_INT */
 GEN
-ZM_hnfmodall(GEN x, GEN dm, long flag)
+ZM_hnfmodall_i(GEN x, GEN dm, long flag)
 {
-  pari_sp av0 = avma, av, lim;
+  pari_sp av, lim;
   const long modid = (flag & hnf_MODID);
   const long center = (flag & hnf_CENTER);
   long li, co, i, j, k, def, ldef, ldm;
@@ -1122,7 +1252,13 @@ ZM_hnfmodall(GEN x, GEN dm, long flag)
       }
     }
   }
-  return gerepilecopy(av0, x);
+  return x;
+}
+GEN
+ZM_hnfmodall(GEN x, GEN dm, long flag)
+{
+  pari_sp av = avma;
+  return gerepilecopy(av, ZM_hnfmodall_i(x, dm, flag));
 }
 GEN
 ZM_hnfmod(GEN x, GEN d) { return ZM_hnfmodall(x,d,0); }
@@ -1485,8 +1621,8 @@ ZM_hnfperm(GEN A, GEN *ptU, GEN *ptperm)
     return cgetg(1, t_MAT);
   }
   m = nbrows(A);
-  c = const_vecsmall(m, 0);
-  l = const_vecsmall(n, 0);
+  c = zero_zv(m);
+  l = zero_zv(n);
   perm = cgetg(m+1, t_VECSMALL);
   av1 = avma; lim = stack_lim(av1,1);
   A = RgM_shallowcopy(A);
@@ -1607,14 +1743,13 @@ ZM_hnfall(GEN A, GEN *ptB, long remove)
   long m, n, r, i, j, k, li;
   GEN B, c, h, a;
 
-  n = lg(A)-1;
+  RgM_dimensions(A, &m,&n);
   if (!n)
   {
     if (ptB) *ptB = cgetg(1,t_MAT);
     return cgetg(1,t_MAT);
   }
-  m = nbrows(A);
-  c = const_vecsmall(m, 0);
+  c = zero_zv(m);
   h = const_vecsmall(n, m);
   av1 = avma; lim = stack_lim(av1,1);
   A = RgM_shallowcopy(A);
@@ -2178,11 +2313,11 @@ gsnf_no_divide(GEN x, long i, long vx)
   GEN b = gcoeff(x,i,i);
   long j, k;
 
-  if (gcmp0(b))
+  if (gequal0(b))
   {
     for (k = 1; k < i; k++)
       for (j = 1; j < i; j++)
-        if (!gcmp0(gcoeff(x,k,j))) return k;
+        if (!gequal0(gcoeff(x,k,j))) return k;
     return 0;
   }
 
@@ -2234,13 +2369,13 @@ RgM_hnfall(GEN A, GEN *pB, long remove)
       RgC_elem(a,gcoeff(A,li,k), A,B, j,k, li, vx);
     }
     T = gcoeff(A,li,def);
-    if (gcmp0(T))
+    if (gequal0(T))
     { if (ldef) ldef--; }
     else
     {
       GEN d;
       gcoeff(A,li,def) = RgX_normalize(T, &d);
-      if (B && !gcmp1(d)) gel(B, def) = RgC_Rg_div(gel(B, def), d);
+      if (B && !gequal1(d)) gel(B, def) = RgC_Rg_div(gel(B, def), d);
       RgM_reduce(A, B, li, def, vx);
       def--;
     }

@@ -435,6 +435,22 @@ Flx_neg_inplace(GEN x, ulong p)
 }
 
 GEN
+Flx_double(GEN y, ulong p)
+{
+  long i, l;
+  GEN z = cgetg_copy(y, &l); z[1] = y[1];
+  for(i=2; i<l; i++) z[i] = Fl_double(y[i], p);
+  return Flx_renormalize(z, l);
+}
+GEN
+Flx_triple(GEN y, ulong p)
+{
+  long i, l;
+  GEN z = cgetg_copy(y, &l); z[1] = y[1];
+  for(i=2; i<l; i++) z[i] = Fl_triple(y[i], p);
+  return Flx_renormalize(z, l);
+}
+GEN
 Flx_Fl_mul(GEN y, ulong x, ulong p)
 {
   GEN z;
@@ -968,7 +984,7 @@ static GEN
 Flx_invBarrett_Newton(GEN T, ulong p)
 {
   long nold, lx, lz, lq, l = degpol(T), lQ;
-  GEN q, y, z, x = const_vecsmall(l+1, 0) + 2;
+  GEN q, y, z, x = zero_zv(l+1) + 2;
   ulong mask = quadratic_prec_mask(l-2); /* assume l > 2 */
   pari_sp av;
 
@@ -1255,7 +1271,7 @@ Flx_divrem_Barrett_noGC(GEN x, GEN mg, GEN T, ulong p, GEN *pr)
   if (lt <= 1)
     return Flx_divrem_basecase(x,T,p,pr);
   if (pr != ONLY_REM && l>lm)
-    q = const_vecsmall(l-lt+1, 0);
+    q = zero_zv(l-lt+1);
   r = Flx_copy(x);
   while (l>lm)
   {
@@ -1881,24 +1897,14 @@ GEN
 Flv_roots_to_pol(GEN a, ulong p, long vs)
 {
   long i,k,lx = lg(a);
-  GEN p1,p2;
+  GEN p1;
   if (lx == 1) return pol1_Flx(vs);
   p1 = cgetg(lx, t_VEC);
   for (k=1,i=1; i<lx-1; i+=2)
-  {
-    p2 = cgetg(5,t_VECSMALL); gel(p1,k++) = p2;
-    p2[1] = vs;
-    p2[2] = Fl_mul(a[i], a[i+1], p);
-    p2[3] = Fl_neg(Fl_add(a[i],a[i+1],p),p);
-    p2[4] = 1;
-  }
+    gel(p1,k++) = mkvecsmall4(vs, Fl_mul(a[i], a[i+1], p),
+                              Fl_neg(Fl_add(a[i],a[i+1],p),p), 1);
   if (i < lx)
-  {
-    p2 = cgetg(4,t_VECSMALL); gel(p1,k++) = p2;
-    p2[1] = vs;
-    p2[2] = Fl_neg(a[i],p);
-    p2[3] = 1;
-  }
+    gel(p1,k++) = mkvecsmall3(vs, Fl_neg(a[i],p), 1);
   setlg(p1, k); return divide_conquer_assoc(p1, (void *)&p, _Flx_mul);
 }
 
@@ -2322,7 +2328,7 @@ static GEN
 smallirred_Flx(long p, ulong n, long sv)
 {
   long i;
-  GEN a = const_vecsmall(n+2,0);
+  GEN a = zero_zv(n+2);
   a[1] = sv; a[n+2] = 1;
   while (!Flx_is_irred(a, p))
    for(i=2;;i++)
@@ -2356,13 +2362,6 @@ factorel(GEN h, ulong p)
   return mkmat2(p2, e2);
 }
 
-static GEN
-rel21(GEN z, long off, long u, long v)
-{
-  retmkmat2(vecsmall_concat(gel(z,1),mkvecsmall2(off+u,off+v)),
-            vecsmall_concat(gel(z,2),mkvecsmall2(-2,-1)));
-}
-
 static long
 Flx_addifsmooth3(pari_sp *av, struct Flxq_log_rel *r, GEN h, long u, long v, long w, ulong p)
 {
@@ -2373,21 +2372,10 @@ Flx_addifsmooth3(pari_sp *av, struct Flxq_log_rel *r, GEN h, long u, long v, lon
     GEN z = factorel(h, p);
     if (v<0)
       z = mkmat2(vecsmall_append(gel(z,1),off+u),vecsmall_append(gel(z,2),-1));
-    else if (u==v)
-    {
-      if (v==w)
-        z = mkmat2(vecsmall_concat(gel(z,1),mkvecsmall(off+u)),
-            vecsmall_concat(gel(z,2),mkvecsmall(-3)));
-      else
-        z = rel21(z,off,u,w);
-    }
-    else if (u==w)
-        z = rel21(z,off,w,v);
-    else if (v==w)
-        z = rel21(z,off,v,u);
     else
-      z = mkmat2(vecsmall_concat(gel(z,1),mkvecsmall3(off+u,off+v,off+w)),
-          vecsmall_concat(gel(z,2),mkvecsmall3(-1,-1,-1)));
+      z = famatsmall_reduce(mkmat2(
+            vecsmall_concat(gel(z,1),mkvecsmall3(off+u,off+v,off+w)),
+            vecsmall_concat(gel(z,2),mkvecsmall3(-1,-1,-1))));
     gel(r->rel,++r->nbrel) = gerepilecopy(*av,z);
     *av = avma;
   } else avma = *av;
@@ -2405,8 +2393,8 @@ static void
 Flxq_log_cubic(struct Flxq_log_rel *r, GEN C, GEN R, ulong p)
 {
   long l = lg(C)-2, la, lb;
-  GEN a = const_vecsmall(l+2,0); /*We allocate one extra word to catch overflow*/
-  GEN b = const_vecsmall(l+2,0);
+  GEN a = zero_zv(l+2); /*We allocate one extra word to catch overflow*/
+  GEN b = zero_zv(l+2);
   pari_sp av = avma;
   long i,j,k, dh=0;
   for(i=0; ; i++, Flx_cnext(a, p))
@@ -2484,6 +2472,7 @@ smoothness_vec(ulong p, long r, long n)
     {
       long l = j/k;
       GEN s = gen_0;
+      pari_sp av2 = avma;
       if (l*k == j)
       {
         s = binomial(addis(Ik,l-1), l);
@@ -2491,7 +2480,7 @@ smoothness_vec(ulong p, long r, long n)
       }
       for (i = 0; i <= l; ++i)
         s = addii(s, mulii(gel(V, j-k*i), binomial(addis(Ik,i-1), i)));
-      gel(W, j) = s;
+      gel(W, j) = gerepileuptoint(av2, s);
     }
     V = W;
     gel(R, k) = gel(V, n);
@@ -2532,18 +2521,19 @@ smooth_best(long p, long n, long *pt_r, long *pt_nb)
     GEN prC = gdiv(gel(smoothC,r), powuu(p,dC));
     ulong rels = 0;
     av2 = avma;
-    for(d=0; d<dC; d++)
+    for(d=0; d<dC && rels < ULONG_MAX; d++)
     {
       GEN c;
       long dt = dC+2*d;
       GEN smooth = smoothness_vec(p,r,dt);
       GEN pr = gdiv(gel(smooth,r), powuu(p,dt));
       GEN FB = addii(fb,powuu(p,d));
-      GEN N = smooth_cost(subis(FB,rels),pr,prC);
+      GEN N = smooth_cost(subiu(FB,rels),pr,prC);
       GEN Nmax = powuu(p,d+1);
       if (gcmp(N,Nmax) >= 0)
       {
-        rels += gtos(gceil(gmul(gdivgs(sqri(Nmax),6),pr)));
+        rels = itou_or_0(addui(rels, gceil(gmul(gdivgs(sqri(Nmax),6),pr))));
+        if (!rels) rels = ULONG_MAX;
         avma = av2;
         continue;
       }
@@ -2551,7 +2541,9 @@ smooth_best(long p, long n, long *pt_r, long *pt_nb)
       FB = addii(FB,N);
       if ((!bestc || gcmp(gmul2n(c,r), gmul2n(bestc,bestr)) < 0))
       {
-        if (DEBUGLEVEL) err_printf("d=%ld r=%ld fb=%Ps rels=%lu P=%.5Pe -> C=%.5Pe \n",d,r,FB,rels,pr, c);
+        if (DEBUGLEVEL)
+          err_printf("d=%ld r=%ld fb=%Ps early rels=%lu P=%.5Pe -> C=%.5Pe \n"
+                     ,dt,r,FB,rels,pr,c);
         bestc = c;
         bestr = r;
         bestFB = itos_or_0(FB);
@@ -2590,7 +2582,7 @@ Flxq_log_index(GEN a0, GEN b0, GEN m, GEN T0, ulong p)
   if (DEBUGLEVEL) timer_printf(&ti," model change");
   AV = 0; aa=a;
   M = cgetg(2*nb+1, t_VEC);
-  V = const_vecsmall(2*nb,0);
+  V = zero_zv(2*nb);
   e = 0; g = pol1_Flx(b[1]);
   gel(M, 1) = Flxq_log_find_rel(b, r, T, p, &g, &e);
   V[1] = e;
@@ -2686,6 +2678,7 @@ Flxq_sqrtn(GEN a, GEN n, GEN T, ulong p, GEN *zeta)
   GEN o;
   if (!lgpol(a))
   {
+    if (signe(n) < 0) pari_err_INV("Flxq_sqrtn",a);
     if (zeta)
       *zeta=pol1_Flx(get_Flx_var(T));
     return pol0_Flx(get_Flx_var(T));
@@ -2708,11 +2701,26 @@ Flxq_issquare(GEN x, GEN T, ulong p)
   pari_sp av;
   GEN m;
   ulong z;
-  if (lg(x) == 2 || p == 2) return 1;
+  if (lgpol(x) == 0 || p == 2) return 1;
   av = avma;
   m = diviuexact(subis(powuu(p, get_Flx_degree(T)), 1), p - 1);
   z = Flxq_pow(x, m, T, p)[2];
   avma = av; return krouu(z, p) == 1;
+}
+
+/* assume T irreducible mod p */
+int
+Flxq_is2npower(GEN x, long n, GEN T, ulong p)
+{
+  pari_sp av;
+  GEN m;
+  int z;
+  if (n==1) return Flxq_issquare(x, T, p);
+  if (lgpol(x) == 0 || p == 2) return 1;
+  av = avma;
+  m = shifti(subis(powuu(p, get_Flx_degree(T)), 1), -n);
+  z = Flx_equal1(Flxq_pow(x, m, T, p));
+  avma = av; return z;
 }
 
 GEN
@@ -3206,6 +3214,26 @@ FlxX_Fl_mul(GEN x, ulong y, ulong p)
   return FlxX_renormalize(z, lx);
 }
 
+GEN
+FlxX_triple(GEN x, ulong p)
+{
+  long i, lx=lg(x);
+  GEN z = cgetg(lx, t_POL);
+  z[1]=x[1];
+  for (i=2; i<lx; i++) gel(z,i) = Flx_triple(gel(x,i), p);
+  return FlxX_renormalize(z, lx);
+}
+
+GEN
+FlxX_double(GEN x, ulong p)
+{
+  long i, lx=lg(x);
+  GEN z = cgetg(lx, t_POL);
+  z[1]=x[1];
+  for (i=2; i<lx; i++) gel(z,i) = Flx_double(gel(x,i), p);
+  return FlxX_renormalize(z, lx);
+}
+
 static GEN
 FlxX_subspec(GEN x, GEN y, ulong p, long lx, long ly)
 {
@@ -3268,7 +3296,7 @@ FlxY_evalx(GEN Q, ulong x, ulong p)
 {
   GEN z;
   long i, lb = lg(Q);
-  z = cgetg(lb,t_VECSMALL); z[1]=mael(Q,2,1);
+  z = cgetg(lb,t_VECSMALL); z[1] = evalvarn(varn(Q));
   for (i=2; i<lb; i++) z[i] = Flx_eval(gel(Q,i), x, p);
   return Flx_renormalize(z, lb);
 }
@@ -3727,6 +3755,18 @@ static GEN _FlxqX_mul(void *data,GEN a,GEN b)
 {
   struct _FlxqX *d=(struct _FlxqX*)data;
   return FlxqX_mul(a,b,d->T,d->p);
+}
+static GEN _FlxqX_sqr(void *data,GEN a)
+{
+  struct _FlxqX *d=(struct _FlxqX*)data;
+  return FlxqX_sqr(a,d->T,d->p);
+}
+
+GEN
+FlxqX_pow(GEN V, long n, GEN T, ulong p)
+{
+  struct _FlxqX d; d.p=p; d.T=T;
+  return gen_powu(V, n, (void*)&d, &_FlxqX_sqr, &_FlxqX_mul);
 }
 
 GEN

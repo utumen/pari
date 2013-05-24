@@ -382,7 +382,7 @@ gen_Shanks_log(GEN x, GEN g0,GEN q, void *E, const struct bb_group *grp)
     if (i)
     {
       while (table[i] == h && i) i--;
-      for (i++; table[i] == h && i <= lbaby; i++)
+      for (i++; i <= lbaby && table[i] == h; i++)
       {
         GEN v=addis(mulss(lbaby-1,k),perm[i]-1);
         if (grp->equal(grp->pow(E,g0,v),x))
@@ -625,7 +625,7 @@ gen_select_order(GEN o, void *E, const struct bb_group *grp)
   long lo = lg(o), nbo=lo-1;
   if (nbo == 1) return icopy(gel(o,1));
   so = ZV_indexsort(o); /* minimize max( o[i+1] - o[i] ) */
-  vo = const_vecsmall(lo, 0);
+  vo = zero_zv(lo);
   lastgood = gel(o, so[nbo]);
   btop = avma;
   for(;;)
@@ -772,7 +772,7 @@ gen_Shanks_sqrtn(GEN a, GEN n, GEN q, GEN *zetan, void *E, const struct bb_group
   if (is_pm1(n))
   {
     if (zetan) *zetan = grp->pow(E,a,gen_0);
-    return gcopy(a);
+    return signe(n) < 0? grp->pow(E,a,gen_m1): gcopy(a);
   }
   is_1 = grp->equal1(a);
   if (is_1 && !zetan) return gcopy(a);

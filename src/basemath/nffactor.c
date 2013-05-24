@@ -296,7 +296,7 @@ get_den(GEN *pnf, GEN T)
     *pnf = nfinitall(T, nf_PARTIALFACT, DEFAULTPREC);
     D = nf_get_disc(proper_nf(*pnf));
     if (is_pm1(D)) return gen_1;
-    fa = Z_factor_limit(D, 0);
+    fa = absi_factor_limit(D, 0);
     P = gel(fa,1); q = gel(P, lg(P)-1);
     if (!BPSW_psp(q)) den = q; /* nf_get_disc(nf) may be incorrect */
   }
@@ -676,7 +676,7 @@ nf_Beauzamy_bound(GEN nf, GEN polbase)
     for (i=0; i<=d; i++)
     {
       GEN c = gel(POL,i);
-      if (gcmp0(c)) continue;
+      if (gequal0(c)) continue;
       c = gnorml2(arch_for_T2_prec(G, c, prec));
       if (!signe(c)) goto PRECPB;
       /* s += T2(POL[i]) / binomial(d,i) */
@@ -1222,7 +1222,7 @@ get_R(GEN M)
 
   for(;;)
   {
-    R = Q_from_QR(M, prec);
+    R = gaussred_from_QR(M, prec);
     if (R) break;
     prec = precdbl(prec);
   }
@@ -2112,13 +2112,13 @@ rootsof1(GEN nf)
     if (elt)
     {
       if (DEBUGLEVEL>2)
-        msgTIMER(&ti, "checking for cyclotomic polynomial [yes]");
+        timer_printf(&ti, "checking for cyclotomic polynomial [yes]");
       return gerepilecopy(av, mkvec2(utoipos(nbguessed), elt));
     }
     avma = av;
   }
   if (DEBUGLEVEL>2)
-    msgTIMER(&ti, "checking for cyclotomic polynomial [no]");
+    timer_printf(&ti, "checking for cyclotomic polynomial [no]");
 
   /* Step 2 : choose a prime ideal for local lifting */
   P.L = &L; nf_pick_prime_for_units(nf, &P);

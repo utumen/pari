@@ -493,7 +493,7 @@ uissquareall(ulong A, ulong *sqrtA)
   if (!A) { *sqrtA = 0; return 1; }
   if (carremod(A))
   {
-    ulong a = usqrtsafe(A);
+    ulong a = usqrt(A);
     if (a * a == A) { *sqrtA = a; return 1; }
   }
   return 0;
@@ -504,7 +504,7 @@ uissquare(ulong A)
   if (!A) return 1;
   if (carremod(A))
   {
-    ulong a = usqrtsafe(A);
+    ulong a = usqrt(A);
     if (a * a == A) return 1;
   }
   return 0;
@@ -653,10 +653,149 @@ END:
   return 1;
 }
 
+/* b unit mod p */
+static int
+Up_ispower(GEN b, GEN K, GEN p, long d, GEN *pt)
+{
+  if (d == 1)
+  { /* mod p: faster */
+    if (!Fp_ispower(b, K, p)) return 0;
+    if (pt) *pt = Fp_sqrtn(b, K, p, NULL);
+  }
+  else
+  { /* mod p^{2 +} */
+    if (!ispower(cvtop(b, p, d), K, pt)) return 0;
+    if (pt) *pt = gtrunc(*pt);
+  }
+  return 1;
+}
+
+/* We're studying whether a mod (q*p^e) is a K-th power, (q,p) = 1.
+ * Decide mod p^e, then reduce a mod q unless q = NULL. */
+static int
+handle_pe(GEN *pa, GEN q, GEN L, GEN K, GEN p, long e)
+{
+  GEN t, A;
+  long v = Z_pvalrem(*pa, p, &A), d = e - v;
+  if (d <= 0) t = gen_0;
+  else
+  {
+    ulong r;
+    v = udivui_rem(v, K, &r);
+    if (r || !Up_ispower(A, K, p, d, L? &t: NULL)) return 0;
+    if (L && v) t = mulii(t, powiu(p, v));
+  }
+  if (q) *pa = modii(*pa, q);
+  if (L) vectrunc_append(L, mkintmod(t, powiu(p, e)));
+  return 1;
+}
+long
+Zn_ispower(GEN a, GEN q, GEN K, GEN *pt)
+{
+  GEN L, N;
+  pari_sp av;
+  long e, i, l;
+  ulong pp;
+  forprime_t S;
+
+  if (!signe(a))
+  {
+    if (pt) {
+      GEN t = cgetg(3, t_INTMOD);
+      gel(t,1) = gen_0; gel(t,2) = icopy(q); *pt = t;
+    }
+    return 1;
+  }
+  /* a != 0 */
+  av = avma;
+
+  if (typ(q) != t_INT) /* integer factorization */
+  {
+    GEN P = gel(q,1), E = gel(q,2);
+    l = lg(P);
+    L = pt? vectrunc_init(l): NULL;
+    for (i = 1; i < l; i++)
+    {
+      GEN p = gel(P,i);
+      long e = itos(gel(E,i));
+      if (!handle_pe(&a, NULL, L, K, p, e)) { avma = av; return 0; }
+    }
+    goto END;
+  }
+  L = pt? vectrunc_init(expi(q)+1): NULL;
+  q = icopy(q);
+  u_forprime_init(&S, 2, tridiv_bound(q));
+  while ((pp = u_forprime_next(&S)))
+  {
+    int stop;
+    e = Z_lvalrem_stop(q, pp, &stop);
+    if (!e) continue;
+    if (!handle_pe(&a, q, L, K, utoipos(pp), e)) { avma = av; return 0; }
+    if (stop)
+    {
+      if (!handle_pe(&a, q, L, K, q, 1)) { avma = av; return 0; }
+      goto END;
+    }
+  }
+  l = lg(primetab);
+  for (i = 1; i < l; i++)
+  {
+    GEN p = gel(primetab,i);
+    e = Z_pvalrem(q, p, &q);
+    if (!e) continue;
+    if (!handle_pe(&a, q, L, K, p, e)) { avma = av; return 0; }
+    if (is_pm1(q)) goto END;
+  }
+  N = gcdii(a,q);
+  if (!is_pm1(N))
+  {
+    if (ifac_isprime(N))
+    {
+      e = Z_pvalrem(q, N, &q);
+      if (!handle_pe(&a, q, L, K, N, e)) { avma = av; return 0; }
+    }
+    else
+    {
+      GEN part = ifac_start(N, 0);
+      for(;;)
+      {
+        long e;
+        GEN p;
+        if (!ifac_next(&part, &p, &e)) break;
+        e = Z_pvalrem(q, p, &q);
+        if (!handle_pe(&a, q, L, K, p, e)) { avma = av; return 0; }
+      }
+    }
+  }
+  if (!is_pm1(q))
+  {
+    if (ifac_isprime(q))
+    {
+      if (!handle_pe(&a, q, L, K, q, 1)) { avma = av; return 0; }
+    }
+    else
+    {
+      GEN part;
+      if (!mod2(K) && kronecker(a,q) == -1) { avma = av; return 0; }
+      part = ifac_start(q, 0);
+      for(;;)
+      {
+        long e;
+        GEN p;
+        if (!ifac_next(&part, &p, &e)) break;
+        if (!handle_pe(&a, q, L, K, p, e)) { avma = av; return 0; }
+      }
+    }
+  }
+END:
+  if (pt) *pt = gerepileupto(av, chinese1_coprime_Z(L));
+  return 1;
+}
+
 long
 issquareall(GEN x, GEN *pt)
 {
-  long l, tx = typ(x);
+  long tx = typ(x);
   GEN F;
   pari_sp av;
 
@@ -682,30 +821,7 @@ issquareall(GEN x, GEN *pt)
       *pt = gsqrt(x, DEFAULTPREC); return 1;
 
     case t_INTMOD:
-    {
-      GEN L, P, E, q = gel(x,1), a = gel(x,2);
-      long i;
-      if (!signe(a)) { *pt = gcopy(x); return 1; }
-      av = avma;
-      L = Z_factor(q);
-      P = gel(L,1); l = lg(P);
-      E = gel(L,2);
-      L = cgetg(l, t_VEC);
-      for (i = 1; i < l; i++)
-      {
-        GEN p = gel(P,i), t, b;
-        long e = itos(gel(E,i)), v = Z_pvalrem(a, p, &b);
-        if (v >= e) { gel(L, i) = mkintmod(gen_0, powiu(p, e)); continue; }
-        if (odd(v)) { avma = av; return 0; }
-        t = cvtop(b, gel(P,i), e - v);
-        if (!issquare(t)) { avma = av; return 0; }
-        t = gtrunc(Qp_sqrt(t));
-        if (v) t = mulii(t, powiu(p, v>>1));
-        gel(L,i) = mkintmod(t, powiu(p, e));
-      }
-      *pt = gerepileupto(av, chinese1_coprime_Z(L));
-      return 1;
-    }
+      return Zn_ispower(gel(x,2), gel(x,1), gen_2, pt);
 
     case t_FFELT: return FF_issquareall(x, pt);
 
@@ -718,8 +834,8 @@ long
 issquare(GEN x)
 {
   pari_sp av;
-  GEN p1,a,p;
-  long l, i, v;
+  GEN a, p;
+  long i, v;
 
   switch(typ(x))
   {
@@ -730,52 +846,7 @@ issquare(GEN x)
       return (signe(x)>=0);
 
     case t_INTMOD:
-    {
-      GEN b, q;
-      long w;
-      a = gel(x,2); if (!signe(a)) return 1;
-      av = avma;
-      q = gel(x,1); v = vali(q);
-      if (v) /* > 0 */
-      {
-        long dv;
-        w = vali(a); dv = v - w;
-        if (dv > 0)
-        {
-          if (w & 1) { avma = av; return 0; }
-          if (dv >= 2)
-          {
-            b = w? shifti(a,-w): a;
-            if ((dv>=3 && mod8(b) != 1) ||
-                (dv==2 && mod4(b) != 1)) { avma = av; return 0; }
-          }
-        }
-        q = shifti(q, -v);
-      }
-      /* q is now odd */
-      i = kronecker(a,q);
-      if (i < 0) { avma = av; return 0; }
-      if (i==0)
-      {
-        GEN d = gcdii(a,q);
-        p = gel(Z_factor(d),1); l = lg(p);
-        for (i=1; i<l; i++)
-        {
-          v = Z_pvalrem(a,gel(p,i),&p1);
-          w = Z_pvalrem(q,gel(p,i), &q);
-          if (v < w && (v&1 || kronecker(p1,gel(p,i)) == -1))
-            { avma = av; return 0; }
-        }
-        a = modii(a, q);
-        if (kronecker(a,q) == -1) { avma = av; return 0; }
-      }
-      /* kro(a,q) = 1, q odd: need to factor q and check all p|q
-       * (can't use product formula in case v_p(q) is even for some p) */
-      p = gel(Z_factor(q),1); l = lg(p);
-      for (i=1; i<l; i++)
-        if (kronecker(a,gel(p,i)) == -1) { avma = av; return 0; }
-      return 1;
-    }
+      return Zn_ispower(gel(x,2), gel(x,1), gen_2, NULL);
 
     case t_FRAC:
       return Z_issquare(gel(x,1)) && Z_issquare(gel(x,2));
@@ -934,11 +1005,44 @@ Fp_ispower(GEN x, GEN K, GEN p)
   long r;
   x = modii(x, p);
   if (!signe(x) || equali1(x)) { avma = av; return 1; }
-  p_1 = subis(p,1);
+  /* implies p > 2 */
+  p_1 = subiu(p,1);
   K = gcdii(K, p_1);
   if (equaliu(K, 2)) { r = kronecker(x,p); avma = av; return r; }
   x = Fp_pow(x, diviiexact(p_1,K), p);
   avma = av; return equali1(x);
+}
+
+/* x unit defined modulo 2^e, e > 0, p prime */
+static int
+U2_issquare(GEN x, long e)
+{
+  long r = signe(x)>=0?mod8(x):8-mod8(x);
+  if (e==1) return 1;
+  if (e==2) return (r&3L) == 1;
+  return r == 1;
+}
+/* x unit defined modulo p^e, e > 0, p prime */
+static int
+Up_issquare(GEN x, GEN p, long e)
+{ return (equaliu(p,2))? U2_issquare(x, e): kronecker(x,p)==1; }
+
+long
+Zn_issquare(GEN d, GEN fn)
+{
+  long j, np;
+  if (typ(d) != t_INT) pari_err_TYPE("Zn_issquare",d);
+  if (typ(fn) == t_INT) return Zn_ispower(d, fn, gen_2, NULL);
+  /* integer factorization */
+  np = nbrows(fn);
+  for (j = 1; j <= np; ++j)
+  {
+    GEN  r, p = gcoeff(fn, j, 1);
+    long e = itos(gcoeff(fn, j, 2));
+    long v = Z_pvalrem(d,p,&r);
+    if (v < e && (odd(v) || !Up_issquare(r, p, e-v))) return 0;
+  }
+  return 1;
 }
 
 long
@@ -967,50 +1071,7 @@ ispower(GEN x, GEN K, GEN *pt)
       return Z_ispower(a, k) && Z_ispower(b, k);
     }
     case t_INTMOD:
-    {
-      GEN L, P, E, q = gel(x,1), a = gel(x,2);
-      pari_sp av;
-      long i, l;
-      if (!signe(a)) {
-        if (pt) *pt = gcopy(x);
-        return 1;
-      }
-      /* a != 0 */
-      av = avma;
-      L = Z_factor(q);
-      P = gel(L,1); l = lg(P);
-      E = gel(L,2);
-      L = cgetg(l, t_VEC);
-      for (i = 1; i < l; i++)
-      {
-        GEN p = gel(P,i), t, b;
-        long w, e = itos(gel(E,i)), v = Z_pvalrem(a, p, &b);
-        ulong r;
-        if (v >= e) { gel(L, i) = mkintmod(gen_0, powiu(p, e)); continue; }
-        w = udivui_rem(v, K, &r);
-        if (r) { avma = av; return 0; }
-        /* b unit mod p */
-        if (e - v == 1)
-        { /* mod p: faster */
-          if (!Fp_ispower(b, K, p)) { avma = av; return 0; }
-          if (pt) t = Fp_sqrtn(b, K, p, NULL);
-        }
-        else
-        {
-          /* mod p^{2 +} */
-          t = cvtop(b, gel(P,i), e - v);
-          if (!ispower(t, K, &t)) { avma = av; return 0; }
-          t = gtrunc(t);
-        }
-        if (pt)
-        {
-          if (w) t = mulii(t, powiu(p, w));
-          gel(L,i) = mkintmod(t, powiu(p, e));
-        }
-      }
-      if (pt) *pt = gerepileupto(av, chinese1_coprime_Z(L));
-      return 1;
-    }
+      return Zn_ispower(gel(x,2), gel(x,1), K, pt);
     case t_FFELT:
       return FF_ispower(x, K, pt);
 
@@ -1274,21 +1335,18 @@ Z_isanypower(GEN x, GEN *pty)
 /* even for single-word values, and much faster for multiword values. */
 /* If all you have is a word, you can just use n & !(n & (n-1)). */
 long
-ispow2(GEN n)
+Z_ispow2(GEN n)
 {
   GEN xp;
   long i, lx;
   ulong u;
-  if (typ(n) != t_INT) pari_err_TYPE("ispow2", n);
   if (signe(n) != 1) return 0;
-
   xp = int_LSW(n);
   lx = lgefint(n);
   u = *xp;
-
   for (i = 3; i < lx; ++i)
   {
-    if (u != 0) return 0;
+    if (u) return 0;
     xp = int_nextW(xp);
     u = *xp;
   }
@@ -1873,8 +1931,6 @@ sqrt_Cipolla(GEN a, GEN p)
   u = utoipos(t);
   y = gen_pow_fold(mkvec2(u, gen_1), pov2, mkvec4(a,p,n,u),
                          sqrt_Cipolla_sqr, sqrt_Cipolla_msqr);
-  u = gel(y,1);
-  v = gel(y,2);
   /* Now u+vX = (t+X)^((p-1)/2); thus
    *   (u+vX)(t+X) = sqrt(a) + 0 X
    * Whence,
@@ -1882,7 +1938,7 @@ sqrt_Cipolla(GEN a, GEN p)
    *   0       = (u+vt)
    * Thus a square root is v*a */
 
-  v = Fp_mul(v,a, p);
+  v = Fp_mul(gel(y, 2), a, p);
   if (cmpii(v,pov2) > 0) v = subii(p,v);
   return v;
 }
@@ -2453,7 +2509,7 @@ _Fp_equal0(GEN x) { return signe(x)==0; }
 static GEN
 _Fp_s(void *E, long x) { (void) E; return stoi(x); }
 
-const struct bb_field Fp_field={_Fp_red,_Fp_add,_Fp_rmul,_Fp_neg,
+static const struct bb_field Fp_field={_Fp_red,_Fp_add,_Fp_rmul,_Fp_neg,
                                         _Fp_inv,_Fp_equal0,_Fp_s};
 
 const struct bb_field *get_Fp_field(void **E, GEN p)
@@ -2569,15 +2625,14 @@ static GEN
 Fp_log_halfgcd(ulong bnd, GEN C, GEN g, GEN p)
 {
   pari_sp av = avma;
-  GEN h1, h2;
+  GEN h1, h2, F, G;
   if (!Fp_ratlift(g,p,C,shifti(C,-1),&h1,&h2)) return NULL;
-  h1 = absi(h1); h2 = absi(h2);
-  if (Z_issmooth(h1, bnd) && Z_issmooth(h2, bnd))
+  if ((F = Z_issmooth_fact(h1, bnd)) && (G = Z_issmooth_fact(h2, bnd)))
   {
-    GEN F = ZM_to_zm(Z_factor_limit(h1, bnd));
-    GEN G = ZM_to_zm(Z_factor_limit(h2, bnd));
-    retmkmat2(vecsmall_concat(gel(F, 1),gel(G, 1)),
-              vecsmall_concat(gel(F, 2),zv_neg(gel(G, 2))));
+    GEN M = cgetg(3, t_MAT);
+    gel(M,1) = vecsmall_concat(gel(F, 1),gel(G, 1));
+    gel(M,2) = vecsmall_concat(gel(F, 2),zv_neg_inplace(gel(G, 2)));
+    return gerepileupto(av, M);
   }
   avma = av; return NULL;
 }
@@ -2602,22 +2657,37 @@ struct Fp_log_rel
   long nbrel, nbmax;
 };
 
+/* add u^e */
 static long
-addifsmooth(struct Fp_log_rel *r, GEN h, long u, long v)
+addifsmooth1(struct Fp_log_rel *r, GEN h, long u, long e)
 {
-  long off = r->prmax+1;
-  h = absi(h);
-  if (Z_issmooth(h, r->prmax))
+  pari_sp av = avma;
+  GEN z;
+  if ((z = Z_issmooth_fact(h, r->prmax)))
   {
-    GEN z = ZM_to_zm(Z_factor_limit(h, r->prmax));
-    if (v<0)
-      z = mkmat2(vecsmall_append(gel(z,1),off+u),vecsmall_append(gel(z,2),-1));
-    else if (u==v)
-      z = mkmat2(vecsmall_append(gel(z,1),off+u),vecsmall_append(gel(z,2),-2));
-    else
-      z = mkmat2(vecsmall_concat(gel(z,1),mkvecsmall2(off+u,off+v)),
-                 vecsmall_concat(gel(z,2),mkvecsmall2(-1,-1)));
-    gel(r->rel,++r->nbrel) = z;
+    long off = r->prmax+1;
+    GEN F = cgetg(3, t_MAT);
+    gel(F,1) = vecsmall_append(gel(z,1), off+u);
+    gel(F,2) = vecsmall_append(gel(z,2), e);
+    gel(r->rel,++r->nbrel) = gerepileupto(av, F);
+  }
+  return r->nbrel==r->nbmax;
+}
+
+/* add u^-1 v^-1 */
+static long
+addifsmooth2(struct Fp_log_rel *r, GEN h, long u, long v)
+{
+  pari_sp av = avma;
+  GEN z;
+  if ((z = Z_issmooth_fact(h, r->prmax)))
+  {
+    long off = r->prmax+1;
+    GEN P = mkvecsmall2(off+u,off+v), E = mkvecsmall2(-1,-1);
+    GEN F = cgetg(3, t_MAT);
+    gel(F,1) = vecsmall_concat(gel(z,1), P);
+    gel(F,2) = vecsmall_concat(gel(z,2), E);
+    gel(r->rel,++r->nbrel) = gerepileupto(av, F);
   }
   return r->nbrel==r->nbmax;
 }
@@ -2635,7 +2705,7 @@ Fp_log_sieve_h(struct Fp_log_rel *r, GEN C, GEN c, GEN Ci, GEN ci, long a, GEN p
 {
   long th = expi(C), n = lg(pr)-1;
   long i,j;
-  if (addifsmooth(r, addis(C,a),a,-1)) return;
+  if (addifsmooth1(r, addis(C,a), a, -1)) return;
   for(j=0; j<=a; j++)
     r->sieve[j]=0;
   for(i=1; i<=n; i++)
@@ -2648,11 +2718,17 @@ Fp_log_sieve_h(struct Fp_log_rel *r, GEN C, GEN c, GEN Ci, GEN ci, long a, GEN p
       r->sieve[j] += s;
   }
   th = th - expu(th)-1;
-  for(j=0; j<=a; j++)
+  for(j=0; j<a; j++)
     if (r->sieve[j]>=th)
     {
-      GEN h = addis(subii(muliu(C,a+j),c), a*j);
-      if (addifsmooth(r, h, a, j)) return;
+      GEN h = addiu(subii(muliu(C,a+j),c), a*j);
+      if (addifsmooth2(r, h, a, j)) return;
+    }
+  /* j = a */
+    if (r->sieve[a]>=th)
+    {
+      GEN h = addiu(subii(muliu(C,2*a),c), a*a);
+      if (addifsmooth1(r, h, a, -2)) return;
     }
 }
 
@@ -2776,7 +2852,7 @@ Fp_log_index(GEN a, GEN b, GEN m, GEN p)
   }
   setlg(r.rel,r.nbrel+1); s.M = r.rel;
   gerepileall(av2, 2, &s.M, &s.g);
-  s.V = const_vecsmall(r.nbrel,0);
+  s.V = zero_zv(r.nbrel);
   s.V[1] = s.e;
   AV = 0; aa=a; BV = 0; bb=b; l=NULL;
   while (1)
@@ -2969,6 +3045,7 @@ Fp_sqrtn(GEN a, GEN n, GEN p, GEN *zeta)
   if (!signe(a))
   {
     if (zeta) *zeta = gen_1;
+    if (signe(n) < 0) pari_err_INV("Fp_sqrtn", mkintmod(gen_0,p));
     return gen_0;
   }
   return gen_Shanks_sqrtn(a,n,addis(p,-1),zeta,(void*)p,&Fp_star);
@@ -3576,7 +3653,9 @@ bestappr_Q(GEN x, GEN k)
         a = bestappr_Q(gel(x,i),k); if (!a) return NULL;
         gel(y,i) = a;
       }
-      return gnormalize(y);
+      if (tx == t_POL) return normalizepol(y);
+      if (tx == t_SER) return normalize(y);
+      return y;
   }
   pari_err_TYPE("bestappr_Q",x);
   return NULL; /* not reached */
@@ -3650,7 +3729,7 @@ bestappr_RgX(GEN x, long B)
         t = bestappr_RgX(gel(x,i),B); if (!t) return NULL;
         gel(y,i) = t;
       }
-      return gnormalize(y);
+      return y;
   }
   pari_err_TYPE("bestappr_RgX",x);
   return NULL; /* not reached */
@@ -3872,7 +3951,7 @@ static void
 corediscfact(GEN x, long xmod4, GEN *ptD, GEN *ptP, GEN *ptE)
 {
   long s = signe(x), l, i;
-  GEN fa = Z_factor(s < 0? absi(x): x);
+  GEN fa = absi_factor(x);
   GEN d, P = gel(fa,1), E = gtovecsmall(gel(fa,2));
 
   l = lg(P); d = gen_1;
@@ -3928,7 +4007,7 @@ conductor_part(GEN x, long xmod4, GEN *ptD, GEN *ptreg)
 static long
 two_rank(GEN x)
 {
-  GEN p = gel(Z_factor(absi(x)),1);
+  GEN p = gel(absi_factor(x),1);
   long l = lg(p)-1;
 #if 0 /* positive disc not needed */
   if (signe(x) > 0)

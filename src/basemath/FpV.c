@@ -49,6 +49,15 @@ FpC_center(GEN z, GEN p, GEN pov2)
   return x;
 }
 
+GEN
+Flv_center(GEN z, ulong p, ulong ps2)
+{
+  long i, l = lg(z);
+  GEN x = cgetg(l,t_VECSMALL);
+  for (i=1; i<l; i++) x[i] = Fl_center(z[i],p,ps2);
+  return x;
+}
+
 /* z in Mat m,n(Z), return lift(z * Mod(1,p)) */
 GEN
 FpM_red(GEN z, GEN p)
@@ -64,6 +73,15 @@ FpM_center(GEN z, GEN p, GEN pov2)
   long i, l = lg(z);
   GEN x = cgetg(l,t_MAT);
   for (i=1; i<l; i++) gel(x,i) = FpC_center(gel(z,i), p, pov2);
+  return x;
+}
+
+GEN
+Flm_center(GEN z, ulong p, ulong ps2)
+{
+  long i, l = lg(z);
+  GEN x = cgetg(l,t_MAT);
+  for (i=1; i<l; i++) gel(x,i) = Flv_center(gel(z,i),p,ps2);
   return x;
 }
 
@@ -208,11 +226,14 @@ Flc_Fl_div_inplace(GEN x, ulong y, ulong p)
 
 /* x *= y */
 void
-Flc_Fl_mul_inplace(GEN x, ulong y, ulong p)
+Flc_Fl_mul_part_inplace(GEN x, ulong y, ulong p, long l)
 {
-  long i, l = lg(x);
-  for (i=1;i<l;i++) x[i] = Fl_mul(x[i], y, p);
+  long i;
+  for (i=1;i<=l;i++) x[i] = Fl_mul(x[i], y, p);
 }
+void
+Flc_Fl_mul_inplace(GEN x, ulong y, ulong p)
+{ Flc_Fl_mul_part_inplace(x, y, p, lg(x)-1); }
 
 /* set y *= x */
 void
@@ -258,6 +279,45 @@ ZMrow_ZC_mul_i(GEN x, GEN y, long lx, long i)
   }
   return c;
 }
+
+static long
+zmrow_zc_mul(GEN x, GEN y, long lx, long i)
+{
+  long k;
+  long c = coeff(x,i,1) * y[1];
+  for (k = 2; k < lx; k++)
+    c += coeff(x,i,k) * y[k];
+  return c;
+}
+
+GEN
+zm_zc_mul(GEN x, GEN y)
+{
+  long lx = lg(x);
+  GEN z = cgetg(lx,t_VECSMALL);
+  long i;
+  for (i=1; i<lx; i++)
+    z[i] = zmrow_zc_mul(x, y, lx, i);
+  return z;
+}
+
+GEN
+zm_mul(GEN x, GEN y)
+{
+  long i,j,lx=lg(x), ly=lg(y);
+  GEN z;
+  if (ly==1) return cgetg(1,t_MAT);
+  z = cgetg(ly,t_MAT);
+  if (lx==1)
+  {
+    for (i=1; i<ly; i++) gel(z,i) = cgetg(1,t_VECSMALL);
+    return z;
+  }
+  for (j=1; j<ly; j++)
+    gel(z,j) = zm_zc_mul(x, gel(y,j));
+  return z;
+}
+
 static ulong
 Flmrow_Flc_mul_SMALL(GEN x, GEN y, ulong p, long lx, long i)
 {
@@ -291,7 +351,7 @@ Flm_Flc_mul_i_2(GEN x, GEN y, long lx, long l)
     if (!z) z = Flv_copy(gel(x,j));
     else for (i = 1; i < l; i++) z[i] ^= coeff(x,i,j);
   }
-  if (!z) z = const_vecsmall(l-1, 0);
+  if (!z) z = zero_zv(l-1);
   return z;
 }
 
@@ -400,7 +460,7 @@ F2m_mul(GEN x, GEN y)
   z = cgetg(ly,t_MAT);
   if (lx==1)
   {
-    for (i=1; i<ly; i++) gel(z,i) = const_vecsmall(1,0);
+    for (i=1; i<ly; i++) gel(z,i) = mkvecsmall(0);
     return z;
   }
   l = coeff(x,1,1);
@@ -773,7 +833,7 @@ gen_FpM_Wiedemann(void *E, GEN (*f)(void*, GEN), GEN B, GEN p)
 }
 
 GEN
-ZMs_ZC_mul(GEN M, GEN B)
+zMs_ZC_mul(GEN M, GEN B)
 {
   long i, j;
   long n = lg(B)-1;
@@ -804,7 +864,42 @@ ZMs_ZC_mul(GEN M, GEN B)
 }
 
 GEN
-FpMs_FpC_mul(GEN M, GEN B, GEN p) { return FpC_red(ZMs_ZC_mul(M, B), p); }
+FpMs_FpC_mul(GEN M, GEN B, GEN p) { return FpC_red(zMs_ZC_mul(M, B), p); }
+
+GEN
+ZV_zMs_mul(GEN B, GEN M)
+{
+  long i, j;
+  long m = lg(M)-1;
+  GEN V = cgetg(m+1,t_VEC);
+  for (i = 1; i <= m; ++i)
+  {
+    GEN R = gel(M, i), C = gel(R, 1), E = gel(R, 2);
+    long l = lg(C);
+    GEN z = mulis(gel(B, C[1]), E[1]);
+    for (j = 2; j < l; ++j)
+    {
+      long k = C[j];
+      switch(E[j])
+      {
+      case 1:
+        z = addii(z, gel(B,k));
+        break;
+      case -1:
+        z = subii(z, gel(B,k));
+        break;
+      default:
+        z = addii(z, mulis(gel(B,k), E[j]));
+        break;
+      }
+    }
+    gel(V,i) = z;
+  }
+  return V;
+}
+
+GEN
+FpV_FpMs_mul(GEN B, GEN M, GEN p) { return FpV_red(ZV_zMs_mul(B, M), p); }
 
 GEN
 ZlM_gauss(GEN a, GEN b, ulong p, long e, GEN C)
@@ -849,7 +944,10 @@ wrap_relcomb_modp(void *E, GEN x)
   return FpC_red(W->f(W->E, x), W->p);
 }
 static GEN
-wrap_relcomb(void*E, GEN x) { return ZMs_ZC_mul((GEN)E, x); }
+wrap_relcomb(void*E, GEN x) { return zMs_ZC_mul((GEN)E, x); }
+
+static GEN
+wrap_relker(void*E, GEN x) { return ZV_zMs_mul(x, (GEN)E); }
 
 /* Solve f(X) = B (mod p^e); blackbox version of ZlM_gauss */
 GEN
@@ -950,4 +1048,97 @@ FpMs_FpCs_solve_safe(GEN M, GEN A, long nbrow, GEN p)
     res = ZpMs_ZpCs_solve(M, A, nbrow, p, 1);
   } pari_ENDCATCH
   return res;
+}
+
+static GEN
+FpMs_structelim_back(GEN M, GEN V, GEN prow, GEN p)
+{
+  long i, j, oldf = 0, f = 0;
+  long lrow = lg(prow), lM = lg(M);
+  GEN W = const_vecsmall(lM-1,1);
+  GEN R = cgetg(lrow, t_VEC);
+  for (i=1; i<lrow; i++)
+    gel(R,i) = prow[i]==0 ? NULL: gel(V,prow[i]);
+  do
+  {
+    oldf = f;
+    for(i=1; i<lM; i++)
+      if (W[i])
+      {
+        GEN C = gel(M,i), F = gel(C,1), E = gel(C,2);
+        long c=0, cj=0, lF = lg(F);
+        for(j=1; j<lF; j++)
+          if (!gel(R,F[j]))
+          { c++; cj=j; }
+        if (c>=2) continue;
+        if (c==1)
+        {
+          pari_sp av = avma;
+          GEN s = gen_0;
+          for(j=1; j<lF; j++)
+            if (j!=cj) s = Fp_add(s, mulis(gel(R,F[j]), E[j]), p);
+          gel(R,F[cj]) = gerepileupto(av, Fp_div(Fp_neg(s, p), stoi(E[cj]), p));
+          f++;
+        }
+        W[i]=0;
+      }
+  } while(oldf!=f);
+  for (i=1; i<lrow; i++)
+    if (!gel(R,i)) gel(R,i) = gen_0;
+  return R;
+}
+
+/* Return a linear form Y such that YM is essentially 0 */
+GEN
+FpMs_leftkernel_elt(GEN M, long nbrow, GEN p)
+{
+  pari_sp av = avma, av2;
+  GEN pcol, prow;
+  long nbi=lg(M)-1;
+  long i, n;
+  GEN Mp, B, MB, R, Rp;
+  pari_timer ti;
+  struct wrapper_modp_s W;
+  if (DEBUGLEVEL) timer_start(&ti);
+  RgMs_structelim(M, nbrow, cgetg(1,t_VECSMALL), &pcol, &prow);
+  if (!pcol) { avma = av; return NULL; }
+  if (DEBUGLEVEL)
+    timer_printf(&ti,"structured elimination (%ld -> %ld)",nbi,lg(pcol)-1);
+  n = lg(pcol)-1;
+  Mp = cgetg(n+1, t_MAT);
+  for(i=1; i<=n; i++)
+    gel(Mp, i) = vecprow(gel(M,pcol[i]), prow);
+  W.E = (void*) Mp;
+  W.f = wrap_relker;
+  W.p = p;
+  av2 = avma;
+  for(;;)
+  {
+    avma = av2;
+    B = cgetg(n+1,t_VEC);
+    for(i=1; i<=n; i++)
+      gel(B,i) = randomi(p);
+    MB = FpV_FpMs_mul(B, Mp, p);
+    if (DEBUGLEVEL) timer_start(&ti);
+    pari_CATCH(e_INV)
+    {
+      GEN E = pari_err_last();
+      GEN x = err_get_compo(E,2);
+      if (typ(x) != t_INTMOD) pari_err(0,E);
+      if (DEBUGLEVEL)
+        pari_warn(warner,"FpMs_leftkernel_elt, impossible inverse %Ps", x);
+      Rp = NULL;
+    } pari_TRY {
+      Rp = gen_FpM_Wiedemann((void*)&W, wrap_relcomb_modp, MB, p);
+    } pari_ENDCATCH
+    if (!Rp) continue;
+    if (typ(Rp)==t_COL)
+    {
+      Rp = FpC_sub(Rp,B,p);
+      if (ZV_equal0(Rp)) continue;
+    }
+    R = FpMs_structelim_back(M, Rp, prow, p);
+    if (DEBUGLEVEL) timer_printf(&ti,"Wiedemann left kernel");
+    return gerepilecopy(av, R);
+  }
 }

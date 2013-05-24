@@ -129,7 +129,7 @@ gen_ker(GEN x, long deplin, void *E, const struct bb_field *ff)
   n=lg(x)-1; if (!n) return cgetg(1,t_MAT);
   m=nbrows(x); r=0;
   x = RgM_shallowcopy(x);
-  c = const_vecsmall(m, 0);
+  c = zero_zv(m);
   d=new_chunk(n+1);
   av=avma; lim=stack_lim(av,1);
   for (k=1; k<=n; k++)
@@ -207,7 +207,7 @@ gen_Gauss_pivot(GEN x, long *rr, void *E, const struct bb_field *ff)
   m=nbrows(x); r=0;
   d = cgetg(n+1, t_VECSMALL);
   x = RgM_shallowcopy(x);
-  c = const_vecsmall(m, 0);
+  c = zero_zv(m);
   av=avma; lim=stack_lim(av,1);
   for (k=1; k<=n; k++)
   {
@@ -502,7 +502,7 @@ Flm_ker_sp(GEN x, ulong p, long deplin)
   n = lg(x)-1;
   m=nbrows(x); r=0;
 
-  c = const_vecsmall(m, 0);
+  c = zero_zv(m);
   d = new_chunk(n+1);
   a = 0; /* for gcc -Wall */
   for (k=1; k<=n; k++)
@@ -782,7 +782,7 @@ Flm_gauss_pivot(GEN x, ulong p, long *rr)
 
   m=nbrows(x); r=0;
   d=cgetg(n+1,t_VECSMALL);
-  c = const_vecsmall(m, 0);
+  c = zero_zv(m);
   for (k=1; k<=n; k++)
   {
     for (j=1; j<=m; j++)
@@ -1320,7 +1320,7 @@ init_gauss(GEN a, GEN *b, long *aco, long *li, int *iscol)
     *li = 0; return 0;
   }
   *li = nbrows(a);
-  if (*li < *aco) pari_err_DIM("gauss");
+  if (*li < *aco) pari_err_INV("gauss [no left inverse]", a);
   if (*b)
   {
     if (*li != *aco) pari_err_DIM("gauss");
@@ -1717,7 +1717,7 @@ matid_Flm(long n)
   GEN y = cgetg(n+1,t_MAT);
   long i;
   if (n < 0) pari_err_DOMAIN("matid_Flm", "dimension","<",gen_0,stoi(n));
-  for (i=1; i<=n; i++) { gel(y,i) = const_vecsmall(n, 0); ucoeff(y, i,i) = 1; }
+  for (i=1; i<=n; i++) { gel(y,i) = zero_zv(n); ucoeff(y, i,i) = 1; }
   return y;
 }
 
@@ -1768,7 +1768,7 @@ FpM_gauss(GEN a, GEN b, GEN p)
   }
   ff = get_Fp_field(&E,p);
   u = gen_Gauss(a,b,E,ff);
-  return gerepilecopy(av, iscol? gel(u,1): u);
+  return u ? gerepilecopy(av, iscol? gel(u,1): u): u;
 }
 GEN
 FqM_gauss(GEN a, GEN b, GEN T, GEN p)
@@ -1784,7 +1784,7 @@ FqM_gauss(GEN a, GEN b, GEN T, GEN p)
   if (!init_gauss(a, &b, &aco, &li, &iscol)) return cgetg(1, iscol?t_COL:t_MAT);
   ff= get_Fq_field(&E,T,p);
   u = gen_Gauss(a,b,E,ff);
-  return gerepilecopy(av, iscol? gel(u,1): u);
+  return u ? gerepilecopy(av, iscol? gel(u,1): u): u;
 }
 
 /* Dixon p-adic lifting algorithm.
@@ -1794,7 +1794,7 @@ ZM_gauss(GEN a, GEN b0)
 {
   pari_sp av = avma, av2;
   int iscol;
-  long n, ncol, i, m;
+  long n, ncol, i, m, elim;
   ulong p;
   GEN N, C, delta, xb, nb, nmin, res, b = b0;
 
@@ -1817,7 +1817,8 @@ ZM_gauss(GEN a, GEN b0)
     else
       delta = mulii(delta, ni);
   }
-  if (!signe(nmin)) { avma = av; return NULL; }
+  if (!signe(nmin)) return NULL;
+  elim = expi(delta)+1;
   av2 = avma;
 #ifdef LONG_IS_64BIT
   p = 1000000000000000000;
@@ -1829,6 +1830,8 @@ ZM_gauss(GEN a, GEN b0)
     p = unextprime(p+1);
     C = Flm_inv(ZM_to_Flm(a, p), p);
     if (C) break;
+    elim -= expu(p);
+    if (elim < 0) return NULL;
     avma = av2;
   }
   /* N.B. Our delta/lambda are SQUARES of those in the paper
@@ -1951,7 +1954,7 @@ ZM_detmult(GEN A)
   if (!n) return gen_1;
   m = nbrows(A);
   if (n < m) return gen_0;
-  c = const_vecsmall(m, 0);
+  c = zero_zv(m);
   av1 = avma;
   B = zeromatcopy(m,m);
   v = cgetg(m+1, t_COL);
@@ -2058,7 +2061,7 @@ keri(GEN x)
   av0 = avma; m = nbrows(x);
   pp = cgetg(n+1,t_COL);
   x = RgM_shallowcopy(x);
-  c = const_vecsmall(m, 0);
+  c = zero_zv(m);
   l = cgetg(n+1, t_VECSMALL);
   av = avma; lim = stack_lim(av,1);
   for (r=0, p=gen_1, k=1; k<=n; k++)
@@ -2136,7 +2139,7 @@ deplin(GEN x0)
   nc = lg(x)-1; if (!nc) { avma=av; return cgetg(1,t_COL); }
   nl = nbrows(x);
   d = const_vec(nl, gen_1); /* pivot list */
-  c = const_vecsmall(nl, 0);
+  c = zero_zv(nl);
   l = cgetg(nc+1, t_VECSMALL); /* not initialized */
   ck = NULL; /* gcc -Wall */
   for (k=1; k<=nc; k++)
@@ -2155,7 +2158,7 @@ deplin(GEN x0)
     gel(d,k) = gel(ck,i);
     c[i] = k; l[k] = i; /* pivot d[k] in x[i,k] */
   }
-  if (k > nc) { avma = av; return zerocol(nc); }
+  if (k > nc) { avma = av; return cgetg(1,t_COL); }
   if (k == 1) { avma = av; return scalarcol_shallow(gen_1,nc); }
   y = cgetg(nc+1,t_COL);
   gel(y,1) = gel(ck, l[1]);
@@ -2190,7 +2193,7 @@ gauss_pivot_ker(GEN x0, GEN *dd, long *rr)
   m=nbrows(x0); r=0;
   pivot = get_pivot_fun(x0, &data);
   x = RgM_shallowcopy(x0);
-  c = const_vecsmall(m, 0);
+  c = zero_zv(m);
   d = cgetg(n+1,t_VECSMALL);
   av=avma; lim=stack_lim(av,1);
   for (k=1; k<=n; k++)
@@ -2243,7 +2246,7 @@ RgM_pivots(GEN x0, GEN data, long *rr, pivot_fun pivot)
   d = cgetg(n+1, t_VECSMALL);
   x = RgM_shallowcopy(x0);
   m = nbrows(x); r = 0;
-  c = const_vecsmall(m, 0);
+  c = zero_zv(m);
   av = avma; lim = stack_lim(av,1);
   for (k=1; k<=n; k++)
   {
@@ -2513,7 +2516,7 @@ get_suppl(GEN x, GEN d, long r)
   n = nbrows(x);
   if (rx == n && r == 0) return gcopy(x);
   y = cgetg(n+1, t_MAT);
-  av = avma; c = const_vecsmall(n,0);
+  av = avma; c = zero_zv(n);
   /* c = lines containing pivots (could get it from gauss_pivot, but cheap)
    * In theory r = 0 and d[j] > 0 for all j, but why take chances? */
   for (k = j = 1; j<=rx; j++)
@@ -2823,11 +2826,11 @@ RgMs_structelim(GEN M, long nbrow, GEN A, GEN *p_col, GEN *p_row)
   long i,j,k;
   long nbcol = lg(M)-1, lA = lg(A);
   GEN prow = cgetg(nbrow+1, t_VECSMALL);
-  GEN pcol = const_vecsmall(nbcol, 0);
+  GEN pcol = zero_zv(nbcol);
   pari_sp av = avma;
-  long rcol = nbcol, rrow = 0, imin = nbcol - usqrtsafe(nbcol);
+  long rcol = nbcol, rrow = 0, imin = nbcol - usqrt(nbcol);
   GEN iscol = const_vecsmall(nbcol, 1);
-  GEN Wrow  = const_vecsmall(nbrow, 0);
+  GEN Wrow  = zero_zv(nbrow);
   GEN wcol = cgetg(nbcol+1, t_VECSMALL);
   pari_sp av2=avma;
   for (i = 1; i <= nbcol; ++i)
@@ -3314,6 +3317,15 @@ ZM_det_i(GEN M, long n)
   return gerepileuptoint(av, mulii(comp, D));
 }
 
+static long
+det_init_max(long n)
+{
+  if (n > 100) return 0;
+  if (n > 50) return 1;
+  if (n > 30) return 4;
+  return 7;
+}
+
 GEN
 det(GEN a)
 {
@@ -3338,17 +3350,14 @@ det(GEN a)
   pivot = get_pivot_fun(a, &data);
   if (pivot != gauss_get_pivot_NZ) return det_simple_gauss(a, data, pivot);
   B = (double)n;
-  return det_develop(a, 7, B*B*B);
+  return det_develop(a, det_init_max(n), B*B*B);
 }
 
 GEN
 ZM_det(GEN a)
 {
   long n = lg(a)-1;
-  if (typ(a)!=t_MAT) pari_err_TYPE("ZM_det",a);
   if (!n) return gen_1;
-  if (n != nbrows(a)) pari_err_DIM("ZM_det");
-  RgM_check_ZM(a, "ZM_det");
   return ZM_det_i(a, n);
 }
 

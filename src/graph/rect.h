@@ -98,6 +98,7 @@ struct plot_points { long x, y; };
 
 struct plot_eng {
   PARI_plot *pl;
+  void *data;
   void (*sc)(void *data, long col);
   void (*pt)(void *data, long x, long y);
   void (*ln)(void *data, long x1, long y1, long x2, long y2);
@@ -213,8 +214,6 @@ struct plot_eng {
 #define PLOT_NODOUBLETICK 0x00800
 #define PLOT_COMPLEX      0x01000
 
-#define PLOT_POSTSCRIPT   0x80000
-
 #define RECT_CP_RELATIVE  0x1
 #define RECT_CP_NW        0x0
 #define RECT_CP_SW        0x2
@@ -253,6 +252,7 @@ void  postdraw_flag(GEN list, long flag);
 GEN   postploth(GEN a,GEN b,GEN code,long prec,long flag,long numpoints);
 GEN   postploth2(GEN a,GEN b,GEN code,long prec,long numpoints);
 GEN   postplothraw(GEN listx, GEN listy, long flag);
+void  psplot_init(struct plot_eng *S, FILE *f, double xscale, double yscale, long fontsize);
 void  Printx(dblPointList *f);
 void  rectbox(long ne, GEN gx2, GEN gy2);
 void  rectcolor(long ne, long color);
@@ -280,10 +280,10 @@ void  rectstring(long ne, char *x);
 void  rectstring3(long ne, char *x, long dir);
 void  rectclip(long rect);
 
-void gen_rectdraw0(struct plot_eng *eng, void *data, long *w, long *x, long *y, long lw, double xs, double ys);
+void gen_rectdraw0(struct plot_eng *eng, long *w, long *x, long *y, long lw, double xs, double ys);
 
 /* architecture-dependent plot file (plotX.c ...) */
-void  PARI_get_plot(long fatal);
+void  PARI_get_plot();
 void  rectdraw0(long *w, long *x, long *y, long lw);
 
 ENDEXTERN

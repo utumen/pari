@@ -1,14 +1,48 @@
 # $Id$
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 
-Done for version 2.6.0 (released ??/??/20??):
+Done for version 2.6.1 (released ??/??/2013):
+
+  Fixed
+    1- Allow compounding 1-letter flags to gp, e.g. qp -qf [ used to silently
+       ignore the 'f' ]
+
+  Added
+    1- genus2red: an implementation of Liu's algorithm to determine the
+       reduction of a genus 2 curve (at p > 2). Based on genus2reduction-0.3,
+         http://www.math.u-bordeaux1.fr/~liu/G2R/ (Cohen & Liu, 1994)
+       mostly rewritten from scratch:
+       - adapted to pari-2.*
+       - somewhat modularized
+       - fixes all known instances of 'bug27' and 'bug28' (at p = 3, reported
+         through Sage users).
+       - bench 'genus2red' contains a check of at least one instalce of each
+         of Namikawa-Ueno's types + all cases on which the original
+         genus2reduction was known to fail. [CAVEAT: the interface will change]
+    2- allow to startup gp with flags --default key=val (or -D key=val):
+       execute default(key,val) on startup
+BA  3- Flm_center, Flv_center, zv_to_Flv, zm_to_Flm, zm_mul, zm_zc_mul
+
+  Changed
+    1- gp --primelimit lim (gp -p lim) is deprecated. Use the generic form
+       'gp -D primelimit=lim' (setting primelimit is now mostly useless, anyway)
+    2- gp --stacksize lim is deprecated. Use gp -s lim or the generic form
+       'gp -D parisize=lim' .
+
+  Removed
+    1- drop support for "gp -b buffersize" (obsolete since 2.2.10, 04/2005)
+    2- drop backward compatibility 'gp -emacs', 'gp -test'. Use the '--emacs'
+       and '--test' forms.
+
+Done for version 2.6.0 (released 15/05/2013):
 
   Fixed
     1- Euclidean chains were confused by t_POLs with t_INTMOD/t_POLMOD coeffs
        [ because a 0 polynomial could have lg() == 3 ]
     2- numerical instability in ellheightoo [#1204]
     3- Flm_gauss(m, smallish p): fix and enable the OK_ulong switch [ faster ]
-    4- remi2n didn't allow negative arguments [native kernel] [#1215] 5- ellrootno(e, p) started by computing a global minimal model for e
+    4- remi2n didn't allow negative arguments [native kernel] [#1215]
+    5- ellrootno(e, p) started by computing a global minimal model for e
        instead of a local one at p.
     6- qfbred(t_QFR) wrong when frac( sqrt(D) ) > 0.5
     7- add GC in sumalt()
@@ -124,6 +158,23 @@ BA 101- znorder(Mod(5,16),200) -> 5 instead of 4
    104- allow ellinit over C
    105- ellpointtoz(E / Qp, ...)  [ wrong result / error messages ]
 JD 106- galoisinit(x^3+x^2-2*x-1) -> uninitialized read [#1389]
+BA 107- polhermite(66) -> corrupted result [#1393]
+   108- nfhnf() would only accept matrices of maximal rank
+BA 109- galoisfixedfield() could return a wrong result for polynomials with
+        large roots [#1406]
+   110- bnrdisc could return a wrong result if the modulus had more than
+        2 prime divisors [#1399]
+   111- a = Mod(1,2)*x; gcd(a,a) return x instead of Mod(1,2)*x
+   112- changing primelimit from within forprime loop yielded unpredictable
+        results (potential SEGV)
+   113- y;z;(x^2+y)*w/z/x -> significant pointers lost [#1248]
+   114- log(t_FRAC close to 1) => junk (idem lngamma) [#1238]
+   115- thue(thueinit(x^3-1493,1),3) -> error
+LGr116- typo in modr_safe -> precision error [#1413]
+   117- nfhnfmod(non-integral module) => wrong result
+        nf=nfinit(y); A = [[1,1/2;0,1],[1,1]];
+        nfhnfmod(nf, A, nfdetint(nf,A))
+BA 118- [native kernel] FFT mulii relied on unspecified order of evaluation
 
   Changed
     1- mathnf: swapped flag 3 and 5.
@@ -149,7 +200,14 @@ BA 12- [darwin] do not use dylib_ prefix to ld options [#1210]
        underlying (Z/N)^* is cyclic
    17- renamed gen_eltorder -> gen_order
    18- logfile: strip properly color escape sequences [#1225]
-   19- allow nfdisc / nfbasis(f,, p) for a p-adic discriminant / max. order
+   19- change nfbasis(T, flag, fa) to nfbasis(T, listP). flag was used to invoke
+       round2 instead of round4 (inefficient=> useless) OR to only
+       partially factor poldisc(T), up to primelimit (very dangerous since
+       primelimit is a global variable). Now listP describes a list of primes,
+       and we return a basis of an order which is p-maximal at all those primes:
+       either a vector of primes, a factorisation (as fa before) or an integer
+       B to indicated {p <= B} (a safe and flexible version of nfbasis(T, 1)).
+       nfdisc() was changed similarly.
    20- first call isanypower() in BPSP_psp_nosmalldiv() when input is > 2^512
        [ < 1% of required time, 1 order of magnitude faster when it succeeds ]
        [ #1074 ]
@@ -215,7 +273,8 @@ BA 48- agm now returns the optimal AGM
    58- faster forparii() [ for() with t_INT lower bound ]
    59- forprime(p = a, b, ...) now iterates over arbitrary ranges of primes,
        independently of 'primelimit'. Parameter 'b' can be omitted (no upper
-       limit)
+       limit). More generally primelimit is no longer a true limit to iterate
+       over primes: all libpari functions use the forprime_t interface
    60- rename ggval -> gvaluation
 BA 70- GP function ellpow is renamed to ellmul
 BA 71- rename powell->ellmul, addell->elladd, subell->ellsub
@@ -262,11 +321,44 @@ BA 97- zv_cmp0 renamed to zv_equal0
   100- ellinit(E / Qp).tate : the u component is now always a square root
        of u2, also in the non-split case (in which case it lives in a
        quadratic extension of Qp)
+  101- renamed library function divsum() => sumdivexpr()
+  102- listpop(empty list) => no-op [ was "domain error" ]
+  103- ellap, ellak, ellan: allow non-minimal model
+  104- when timer = 1, no longer print timing if the time is negligible;
+       in particular, no timing should be printed when defining a user function
+       or and alias.
+  105- The proper way to initialize an nf structure when the polynomial
+       discriminant is hard to factor is nfinit([T, listP]), where listP
+       specifies a list of primes (see ??nfinit). nfdisc, nfbasis, all the
+       polred functions allow analogous arguments (see Changed-19). This is
+       cleaner and more flexible than old flags relying on the value
+       primelimit (e.g. nfinit([T, nfbasis(T, 1)]), now deprecated). Also,
+       the nfinit function now sees the local specifications and can
+       take steps to avoid problems (instead of taking for granted a basis,
+       without knowing whether it is correct or not). The result can
+       also be certified (nfcertify)
+  106- polredabs() with (deprecated) nf_PARTIALFACT flag (or new [T,listP]
+       argument) now returns 0 if the resulting order cannot be proven to be
+       maximal.
+  107- rename bezout() -> gcdext(), polresultant() -> polresultantext()
+  108- the prime table is now computed once and for all on startup and can
+       no longer be increased by modifying primelimit: the dynamic forprime
+       machinery allows fast primes up to primelimit^2 which is more than
+       enough even with a small table. The default value of 500.000 is already
+       larger than necessary
+  109- removed the mechanism allowing prime gaps larger than 255 in the
+       prime table: as a result it now limited to 436273290, allowing fast
+       primes up to 1.9 10^17
+BA110- permtonum/numtoperm now use the standard lexicographic numbering
+  111- issquare(t_INTMOD), ispower(t_INTMOD): factor modulus incrementally,
+       in case we hit a local non-residue -> early abort [#1376]
+  112- gphelp + OS/X : make "open" the default PDF viewer (was "acroread")
+  113- renamed exp_Ir -> expIr
 
   Added
     1- mathnf for matrices over K[X] [#41]
 BA  2- GP function ellheegner
-BA  3- asm inline macro addllx8 for faster addition.
+BA  3- asm inline macro addllx8 for faster addition
 BA  4- Library function FpXQ_autpowers
     5- GP default 'linewrap'
     6- functions Fp_issquare, Fq_issquare.
@@ -365,7 +457,7 @@ LGr93- vecmax / vecmin: add optional pointer argument (to hold index of a
        largest/smallest entry)
    94- printsep() function
 CG 95- isprimepower() function
-   96- PARI functions F2v_to_F2x, F2x_valrem, F2x_deflate
+   96- PARI functions F2v_to_F2x, F2x_valrem, F2x_deflate, F2x_shift
    97- PARI function RgV_polint
 BA 98- GP function digits
    99- GP default 'sopath' [ rewritten from initial patch by GTo ]
@@ -404,6 +496,31 @@ BA 127- Support for preconditionned reduction in FpXQ/Flxq
    128- PARI functions padic_to_Q, padic_to_Q_shallow, QpV_to_QV, Q_pvalrem,
         ZX_Zp_root, Zp_appr, Fp_muls, retmkfrac
 BA 129- Add safegel et al. for GP2C -C option
+HC 130- Function sqrtnint
+   131- sumdivmult() to sum multiplicative functions
+   132- ?? online help: allow searching labels, e.g. ??"se:priority"@
+   133- PARI function ZpM_echelon, zlm_echelon
+   134- GP functions matqr and mathouseholder, PARI functions QR_init,
+        QgM_QR_init, gaussred_from_QR, R_from_QR, gtomp, RgC_gtomp, RgM_gtomp
+   135- PARI functions trivial_fact, prime_fact
+   136- PARI function rfrac_to_ser
+   137- PARI functions padic_lindep, Xadic_lindep
+   138- GP function seralgdep
+BA 139- arm, mips and mips64 level0 inline assembly kernel
+   140- new error class e_COMPONENT
+   141- PARI functions init_primepointer_geq, init_primepointer_gt,
+        init_primepointer_leq, init_primepointer_lt
+BA 142- new default strictargs for mandatory arguments
+   143- GP function nfcertify
+   144- GP function ellchangepointinv
+   145- optional 'variable' argument to polresultantext()
+   146- export part of the ifac_* interface (ifact_start, ifact_next,
+        ifac_read, ifac_skip, ifac_isprime)
+   147- PARI function expIxy
+   148- poor man's graphic engine 'plotps' (Configure --graphic=ps) when
+        no graphic library is available; dumps the hi-res plot to a temporary
+        PostScript file, then opens a PostScript viewer ('open -W' by default,
+        $GP_POSTSCRIPT_VIEWER otherwise). Works around #1354 on OS/X.
 
   Removed
     1- dropped DOS support
@@ -423,3 +540,5 @@ BA  6- [libpari] removed unusable functions dbg_close/dbg_release.
        formula ]
     9- Member function 'w' (this is technical, and no longer needed:-)
    10- obsolete function weipell(). Use ellwpseries()
+   11- [libpari] obsolete function Polred. Use polredbest
+   12- old logo misc/pari.xpm, see http://pari.math.u-bordeaux1.fr/logo.html

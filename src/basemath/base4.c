@@ -1121,6 +1121,40 @@ famat_reduce(GEN fa)
 }
 
 GEN
+famatsmall_reduce(GEN fa)
+{
+  GEN E, G, L, g, e;
+  long i, k, l;
+  if (lg(fa) == 1) return fa;
+  g = gel(fa,1); l = lg(g);
+  e = gel(fa,2);
+  L = vecsmall_indexsort(g);
+  G = cgetg(l, t_VECSMALL);
+  E = cgetg(l, t_VECSMALL);
+  /* merge */
+  for (k=i=1; i<l; i++,k++)
+  {
+    G[k] = g[L[i]];
+    E[k] = e[L[i]];
+    if (k > 1 && G[k] == G[k-1])
+    {
+      E[k-1] += E[k];
+      k--;
+    }
+  }
+  /* kill 0 exponents */
+  l = k;
+  for (k=i=1; i<l; i++)
+    if (E[i])
+    {
+      G[k] = G[i];
+      E[k] = E[i]; k++;
+    }
+  setlg(G, k);
+  setlg(E, k); return mkmat2(G,E);
+}
+
+GEN
 ZM_famat_limit(GEN fa, GEN limit)
 {
   pari_sp av;
@@ -1470,8 +1504,10 @@ idealnorm(GEN nf, GEN x)
 static GEN
 idealinv_HNF_aux(GEN nf, GEN I)
 {
-  GEN dual, IZ = gcoeff(I,1,1); /* I \cap Z */
-  GEN J = idealmul_HNF(nf,I, gmael(nf,5,7));
+  GEN J, dual, IZ = gcoeff(I,1,1); /* I \cap Z */
+
+  if (isint1(IZ)) return matid(lg(I)-1);
+  J = idealmul_HNF(nf,I, gmael(nf,5,7));
  /* I in HNF, hence easily inverted; multiply by IZ to get integer coeffs
   * missing content cancels while solving the linear equation */
   dual = shallowtrans( hnf_divscale(J, gmael(nf,5,6), IZ) );
@@ -2476,26 +2512,20 @@ element_close(GEN nf, GEN x, GEN ideal)
   return gerepileupto(av, x);
 }
 
-/* u A + v B */
-static GEN
-colcomb(GEN nf, GEN u, GEN v, GEN A, GEN B)
-{
-  GEN z;
-  if (gequal0(u))
-    z = nfC_nf_mul(nf,B,v);
-  else
-  {
-    z = u==gen_1? A: nfC_nf_mul(nf,A,u);
-    if (!gequal0(v)) z = RgC_add(z, nfC_nf_mul(nf,B,v));
-  }
-  return RgC_to_nfC(nf, z);
-}
 /* A + v B */
 static GEN
 colcomb1(GEN nf, GEN v, GEN A, GEN B)
 {
-  if (gequal0(v)) return A;
+  if (isintzero(v)) return A;
   return RgC_to_nfC(nf, RgC_add(A, nfC_nf_mul(nf,B,v)));
+}
+/* u A + v B */
+static GEN
+colcomb(GEN nf, GEN u, GEN v, GEN A, GEN B)
+{
+  if (isintzero(u)) return nfC_nf_mul(nf,B,v);
+  if (u != gen_1) A = nfC_nf_mul(nf,A,u);
+  return colcomb1(nf, v, A, B);
 }
 
 /* return m[i,1..lim] * x */
@@ -2545,16 +2575,25 @@ rowcomb(GEN nf, GEN u, GEN v, long s, long t, GEN Z, long lim)
   return z;
 }
 
+/* nfbezout(0,b,A,B). Either bB = NULL or b*B */
 static GEN
-zero_nfbezout(GEN nf,GEN b, GEN A,GEN B,GEN *u,GEN *v,GEN *w,GEN *di)
+zero_nfbezout(GEN nf,GEN bB, GEN b, GEN A,GEN B,GEN *u,GEN *v,GEN *w,GEN *di)
 {
-  GEN d = idealmul(nf,b,B);
-  pari_sp av;
-
-  *di = idealinv(nf,d);
-  av = avma;
-  *w = gerepileupto(av, idealmul(nf, idealmul(nf,A,B), *di));
-  *v = nfinv(nf,b);
+  GEN d;
+  if (isint1(b))
+  {
+    *v = gen_1;
+    *w = A;
+    d = B;
+    *di = idealinv(nf,d);
+  }
+  else
+  {
+    *v = nfinv(nf,b);
+    *w = idealmul(nf,A,*v);
+    d = bB? bB: idealmul(nf,b,B);
+    *di = idealinv_HNF(nf,d);
+  }
   *u = gen_0; return d;
 }
 
@@ -2564,10 +2603,10 @@ zero_nfbezout(GEN nf,GEN b, GEN A,GEN B,GEN *u,GEN *v,GEN *w,GEN *di)
 static GEN
 nfbezout(GEN nf,GEN a,GEN b, GEN A,GEN B, GEN *pu,GEN *pv,GEN *pw,GEN *pdi)
 {
-  GEN w, u,v, d, di, aA, bB;
+  GEN w, u,v,uv, d, di, aA, bB;
 
-  if (gequal0(a)) return zero_nfbezout(nf,b,A,B,pu,pv,pw,pdi);
-  if (gequal0(b)) return zero_nfbezout(nf,a,B,A,pv,pu,pw,pdi);
+  if (isintzero(a)) return zero_nfbezout(nf,NULL,b,A,B,pu,pv,pw,pdi);
+  if (isintzero(b)) return zero_nfbezout(nf,NULL,a,B,A,pv,pu,pw,pdi);
 
   if (a != gen_1) /* frequently called with a = gen_1 */
   {
@@ -2577,40 +2616,20 @@ nfbezout(GEN nf,GEN a,GEN b, GEN A,GEN B, GEN *pu,GEN *pv,GEN *pw,GEN *pdi)
   aA = (a == gen_1)? A: idealmul(nf,a,A);
   bB = idealmul(nf,b,B);
   d = idealadd(nf,aA,bB);
+  if (gequal(aA, d)) return zero_nfbezout(nf,aA, a,B,A,pv,pu,pw,pdi);
+  if (gequal(bB, d)) return zero_nfbezout(nf,bB, b,A,B,pu,pv,pw,pdi);
+  /* general case is slow */
   di = idealinv_HNF(nf,d);
-  if (gequal(aA, d))
-  { /* aA | bB  (frequent) */
-    w = B;
-    v = gen_0;
-    if (a == gen_1)
-      u = gen_1;
-    else
-    {
-      u = nfinv(nf, a);
-      w = idealmul(nf, u, w); /* AB/d */
-    }
-  }
-  else if (gequal(bB, d))
-  { /* bB | aA  (slightly less frequent) */
-    w = A;
-    u = gen_0;
-    v = nfinv(nf, b);
-    w = idealmul(nf, v, w); /* AB/d */
-  }
-  else
-  { /* general case. Slow */
-    GEN uv;
-    w = idealmul(nf,aA,di); /* integral */
-    uv = idealaddtoone(nf, w, idealmul(nf,bB,di));
-    w = idealmul(nf,w,B);
-    u = gel(uv,1);
-    v = nfdiv(nf,gel(uv,2),b);
-    if (a != gen_1)
-    {
-      GEN inva = nfinv(nf, a);
-      u =  nfmul(nf,u,inva);
-      w = idealmul(nf, inva, w); /* AB/d */
-    }
+  w = idealmul(nf,aA,di); /* integral */
+  uv = idealaddtoone(nf, w, idealmul(nf,bB,di));
+  w = idealmul(nf,w,B);
+  u = gel(uv,1);
+  v = nfdiv(nf,gel(uv,2),b);
+  if (a != gen_1)
+  {
+    GEN inva = nfinv(nf, a);
+    u =  nfmul(nf,u,inva);
+    w = idealmul(nf, inva, w); /* AB/d */
   }
   *pu = u;
   *pv = v;
@@ -2622,62 +2641,72 @@ nfbezout(GEN nf,GEN a,GEN b, GEN A,GEN B, GEN *pu,GEN *pv,GEN *pw,GEN *pdi)
 GEN
 nfhnf(GEN nf, GEN x)
 {
-  long i, j, def, k, m;
+  long i, j, def, idef, m, n;
   pari_sp av0 = avma, av, lim;
   GEN y, A, I, J;
 
   nf = checknf(nf);
   check_ZKmodule(x, "nfhnf");
-  A = gel(x,1);
+  A = gel(x,1); RgM_dimensions(A, &m, &n);
   I = gel(x,2);
-  RgM_dimensions(A, &m, &k);
-  if (!k || k < m) pari_err(e_MISC,"not a matrix of maximal rank in nfhnf");
-
+  if (!n) return gcopy(x);
+  idef = (n < m)? m-n : 0;
   av = avma; lim = stack_lim(av, 2);
   A = RgM_to_nfM(nf,A);
   I = leafcopy(I);
-  J = zerovec(k); def = k+1;
-  for (i=m; i>=1; i--)
+  J = zerovec(n); def = n;
+  for (i=m; i>idef; i--)
   {
     GEN d, di = NULL;
 
-    def--; j=def; while (j>=1 && gequal0(gcoeff(A,i,j))) j--;
-    if (!j) pari_err(e_MISC,"not a matrix of maximal rank in nfhnf");
-    if (j==def) j--; else {
-      swap(gel(A,j), gel(A,def)); swap(gel(I,j), gel(I,def));
+    j=def; while (j>=1 && isintzero(gcoeff(A,i,j))) j--;
+    if (!j)
+    { /* no pivot on line i */
+      if (idef) idef--;
+      continue;
     }
-
-    y = gcoeff(A,i,def);
-    gel(A,def) = nfC_nf_mul(nf, gel(A,def), nfinv(nf,y));
-    gel(I,def) = idealmul(nf, y, gel(I,def));
+    if (j==def) j--;
+    else {
+      swap(gel(A,j), gel(A,def));
+      swap(gel(I,j), gel(I,def));
+    }
     for (  ; j; j--)
     {
-      GEN b, u,v,w, S, T, S0, T0 = gel(A,j);
-      b = gel(T0,i); if (gequal0(b)) continue;
+      GEN a,b, u,v,w, S, T, S0, T0 = gel(A,j);
+      b = gel(T0,i); if (isintzero(b)) continue;
 
-      S0 = gel(A,def);
-      d = nfbezout(nf, gen_1,b, gel(I,def),gel(I,j), &u,&v,&w,&di);
-      S = colcomb(nf, u,v, S0,T0);     gel(S,i) = gen_1;
-      T = colcomb1(nf,gneg(b), T0,S0); gel(T,i) = gen_0;
+      S0 = gel(A,def); a = gel(S0,i);
+      d = nfbezout(nf, a,b, gel(I,def),gel(I,j), &u,&v,&w,&di);
+      S = colcomb(nf, u,v, S0,T0);
+      T = colcomb(nf, a,gneg(b), T0,S0);
       gel(A,def) = S; gel(A,j) = T;
       gel(I,def) = d; gel(I,j) = w;
     }
-    d = gel(I,def);
-    if (!di) di = idealinv(nf,d);
-    gel(J,def) = di;
-    for (j=def+1; j<=k; j++)
+    y = gcoeff(A,i,def);
+    if (!isint1(y))
     {
-      GEN c = element_close(nf,gcoeff(A,i,j), idealmul(nf,d,gel(J,j)));
+      gel(A,def) = nfC_nf_mul(nf, gel(A,def), nfinv(nf,y));
+      gel(I,def) = idealmul(nf, y, gel(I,def));
+      di = NULL;
+    }
+    if (!di) di = idealinv(nf,gel(I,def));
+    d = gel(I,def);
+    gel(J,def) = di;
+    for (j=def+1; j<=n; j++)
+    {
+      GEN c = gcoeff(A,i,j); if (isintzero(c)) continue;
+      c = element_close(nf, c, idealmul(nf,d,gel(J,j)));
       gel(A,j) = colcomb1(nf, gneg(c), gel(A,j),gel(A,def));
     }
+    def--;
     if (low_stack(lim, stack_lim(av1,2)))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"nfhnf, i = %ld", i);
       gerepileall(av,3, &A,&I,&J);
     }
   }
-  A += k-m; A[0] = evaltyp(t_MAT)|evallg(m+1);
-  I += k-m; I[0] = evaltyp(t_VEC)|evallg(m+1);
+  A += def; A[0] = evaltyp(t_MAT)|evallg(n+1-def);
+  I += def; I[0] = evaltyp(t_VEC)|evallg(n+1-def);
   return gerepilecopy(av0, mkvec2(A, I));
 }
 
@@ -2978,7 +3007,13 @@ nfcleanmod(GEN nf, GEN x, long lim, GEN D)
         GEN dc;
         c = Q_remove_denom(c, &dc);
         c = ZC_hnfrem(c, dc? ZM_Z_mul(D,dc): D);
-        if (dD) c = RgC_Rg_div(c, dD);
+        if (ZV_isscalar(c))
+        {
+          c = gel(c,1);
+          if (dD) c = gred_frac2(c,dD);
+        }
+        else
+          if (dD) c = RgC_Rg_div(c, dD);
         break;
       }
     }
@@ -2991,7 +3026,7 @@ nfhnfmod(GEN nf, GEN x, GEN detmat)
 {
   long li, co, i, j, def, ldef;
   pari_sp av0=avma, av, lim;
-  GEN d0, w, p1, d, u, v, A, I, J, di;
+  GEN dA, dI, d0, w, p1, d, u, v, A, I, J, di;
 
   nf = checknf(nf);
   check_ZKmodule(x, "nfhnfmod");
@@ -3000,17 +3035,21 @@ nfhnfmod(GEN nf, GEN x, GEN detmat)
   co = lg(A); if (co==1) return cgetg(1,t_MAT);
 
   li = lgcols(A);
+  if (typ(detmat)!=t_MAT) detmat = idealhnf_shallow(nf, detmat);
   detmat = Q_remove_denom(detmat, NULL);
-  if (typ(detmat)!=t_MAT) pari_err_TYPE("nfhnfmod",detmat);
   RgM_check_ZM(detmat, "nfhnfmod");
 
   av = avma; lim = stack_lim(av,2);
   A = RgM_to_nfM(nf, A);
-  I = leafcopy(I);
+  A = Q_remove_denom(A, &dA);
+  I = Q_remove_denom(leafcopy(I), &dI);
+  dA = mul_denom(dA,dI);
+  if (dA) detmat = ZM_Z_mul(detmat, powiu(dA, minss(li,co)));
+
   def = co; ldef = (li>co)? li-co+1: 1;
   for (i=li-1; i>=ldef; i--)
   {
-    def--; j=def; while (j>=1 && gequal0(gcoeff(A,i,j))) j--;
+    def--; j=def; while (j>=1 && isintzero(gcoeff(A,i,j))) j--;
     if (!j) continue;
     if (j==def) j--;
     else {
@@ -3020,7 +3059,7 @@ nfhnfmod(GEN nf, GEN x, GEN detmat)
     for (  ; j; j--)
     {
       GEN a, b, S, T, S0, T0 = gel(A,j);
-      b = gel(T0,i); if (gequal0(b)) continue;
+      b = gel(T0,i); if (isintzero(b)) continue;
 
       S0 = gel(A,def); a = gel(S0,i);
       d = nfbezout(nf, a,b, gel(I,def),gel(I,j), &u,&v,&w,&di);
@@ -3041,10 +3080,12 @@ nfhnfmod(GEN nf, GEN x, GEN detmat)
   def--; d0 = detmat;
   A += def; A[0] = evaltyp(t_MAT)|evallg(li);
   I += def; I[0] = evaltyp(t_VEC)|evallg(li);
+  J = cgetg(li,t_VEC);
   for (i=li-1; i>=1; i--)
   {
-    d = nfbezout(nf, gen_1,gcoeff(A,i,i), d0,gel(I,i), &u,&v,&w,&di);
-    p1 = RgC_to_nfC(nf, nfC_nf_mul(nf,gel(A,i),v));
+    GEN b = gcoeff(A,i,i);
+    d = nfbezout(nf, gen_1,b, d0,gel(I,i), &u,&v,&w,&di);
+    p1 = nfC_nf_mul(nf,gel(A,i),v);
     if (i > 1)
     {
       d0 = idealmul(nf,d0,di);
@@ -3052,15 +3093,15 @@ nfhnfmod(GEN nf, GEN x, GEN detmat)
     }
     gel(A,i) = p1; gel(p1,i) = gen_1;
     gel(I,i) = d;
+    gel(J,i) = di;
   }
-  J = cgetg(li,t_VEC); gel(J,1) = gen_0;
-  for (j=2; j<li; j++) gel(J,j) = idealinv(nf,gel(I,j));
   for (i=li-2; i>=1; i--)
   {
     d = gel(I,i);
     for (j=i+1; j<li; j++)
     {
-      GEN c = element_close(nf, gcoeff(A,i,j), idealmul(nf,d,gel(J,j)));
+      GEN c = gcoeff(A,i,j); if (isintzero(c)) continue;
+      c = element_close(nf, c, idealmul(nf,d,gel(J,j)));
       gel(A,j) = colcomb1(nf, gneg(c), gel(A,j),gel(A,i));
     }
     if (low_stack(lim, stack_lim(av,2)))
@@ -3069,5 +3110,6 @@ nfhnfmod(GEN nf, GEN x, GEN detmat)
       gerepileall(av,3, &A,&I,&J);
     }
   }
+  if (dA) I = gdiv(I,dA);
   return gerepilecopy(av0, mkvec2(A, I));
 }

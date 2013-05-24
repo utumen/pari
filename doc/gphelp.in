@@ -196,7 +196,9 @@ sub safe_setsid {
 sub open_viewer_then_quit {
   my $F = shift;
   my ($f, $viewer, $redirect);
-  my $win32 = ($^O =~ /(cyg|ms)win/);
+  my $cygwin = ($^O =~ /cygwin/);
+  my $win32 = ($^O =~ /ms(win|ys)/);
+  my $osx = ($^O =~ /darwin/);
 
   $f = "$F.dvi";
   $f = "$F.dvi.gz" if (! -f "$f");
@@ -208,7 +210,7 @@ sub open_viewer_then_quit {
   { # DVI
     $viewer = ($f =~ /refcard/)? $xdviref: $xdvi;
   }
-  elsif ($win32)
+  elsif ($cygwin)
   { # PDF Win32
     @_ = split(/"/, `acro.exe`);
     ($viewer = $_[1]) =~ s,\\,/,g;
@@ -218,6 +220,16 @@ sub open_viewer_then_quit {
     $F      = "\"$F\"";
     $viewer = "\"$viewer\"";
   }
+  elsif ($win32)
+  { # PDF Win32
+    @_ = split(/"/, "$ENV{GP_PDF_VIEWER}");
+    $viewer = $_[1];
+    print "using \'$viewer\', ";
+  }
+  elsif ($osx)
+  {
+    $viewer = "open";
+  }
   else
   { # PDF generic
     $viewer = "acroread";
@@ -226,7 +238,14 @@ sub open_viewer_then_quit {
   print "displaying \'$F\'.";
   print "\n" if (!$fromgp);
   safe_setsid();
-  system("$viewer $F$redirect");
+  if ($win32)
+  {
+    system($viewer,$F);
+  }
+  else
+  {
+    system("$viewer $F$redirect");
+  }
   cleanexit();
 }
 
@@ -278,9 +297,11 @@ sub treat {
   $help = $_;
 
   my ($first);
+  my ($pat) = $help;
+  if ($pat =~ /^[a-zA-Z]/) { $pat .= '\b'; } else { $pat .= '}'; }
   while (<DOC>)
   {
-    if (/^\\(subsubsec[a-z]*|subsec[a-z]*|section|chapter){$help\b/)
+    if (/\\(subsubsec[a-z]*|subsec[a-z]*|section|chapter|label){$pat/)
       { $first = $_; last; }
   }
   if (eof(DOC))
@@ -561,7 +582,8 @@ sub format_text {
       {
 	s/\Q$tr{nbrk}/ /g; push(@w, $_);
         # these codes will be replaced by 1 character
-        s/\@\[(obr|cbr|ouml|uuml|agrav|eacute|ldollar|pm|lt|gt|\{|\})]/\@/g;
+        s/\@\[(obr|cbr|ouml|uuml|agrav|eacute|ldollar|lt|gt|\{|\})]/\@/g;
+        s/\@\[pm]/+\/-/g;
         # the rest will be replaced by zero-width characters
 	s/\@\[\w+\]//g;    push(@l, length($_));
       }
@@ -737,7 +759,7 @@ sub basic_subst {
   s/\\synt?\{\s*((?:[^{}]|\{[^{}]*\})*)\}\{\s*((?:[^{}]|\{[^{}]*\})*)\}/\\synx{$1}{$2}{$1}/g;
   # \def\synx#1#2#3{\sidx{#3}The library syntax is $\key{#1}({#2})$}
   # Often used with embedded {}.
-  s/\\synx\{\s*((?:[^{}]|\{[^{}]*\})*)\}\{\s*((?:[^{}]|\{[^{}]*\})*)\}\{((?:[^{}]|\{[^{}]*\})*)\}/\\sidx{$3}The library syntax is $tr{startbold}$1$tr{endbold}$tr{startpodcode}($2)$tr{endpodcode}/;
+  s/\\synx\{\s*((?:[^{}]|\{[^{}]*\})*)\}\{\s*((?:[^{}]|\{[^{}]*\})*)\}\{((?:[^{}]|\{[^{}]*\})*)\}/\\sidx{$3}The library syntax is $tr{startcode}$tr{startbold}$1$tr{endbold}($2)$tr{endcode}/;
 
   # May be used with an empty arg
   s/\\typ\{([^\}]*)\}/$tr{startcode}t_$1$tr{endcode}/g;
@@ -757,7 +779,7 @@ sub basic_subst {
   s/ *\\pmod(?![a-zA-Z]) *\{\s*((?:[^{}]|\{[^{}]*\})*)\}/ (mod $1)/g;
   s/ *\\cdot(?![a-zA-Z]) */./g;		# Maybe " . "?
   s/ *(\\|\@)[lc]?dots(?![a-zA-Z]) */.../g;
-  s/\\(Cl|log|sin|cos|lim(proj)?|tan|mod|sqrt|exp|ln|det|Re|Im|deg|wp|cap|oplus)(?![a-zA-Z])/$tr{startlword}$1$tr{endlword}/g;
+  s/\\(Id|Norm|disc|Cl|log|sin|cos|lim(proj)?|tan|mod|sqrt|exp|ln|det|Re|Im|deg|wp|cap|oplus)(?![a-zA-Z])/$tr{startlword}$1$tr{endlword}/g;
   s/\\pi(?![a-zA-Z])/$tr{startword}Pi$tr{endword}/g;
   s/\\(Alpha | Beta | Chi | Delta | Epsilon | Phi | Gamma | Eta | Iota
       | vartheta | Kappa | Lambda | Mu | Nu | Omicron | Pi | Theta | Rho

@@ -206,9 +206,10 @@ void Plotter::draw(QPainter *p){
   plotQt.ml=&DrawLines;
   plotQt.st=&DrawString;
   plotQt.pl=&pari_plot;
+  plotQt.data=(void *)&d;
   double xs = double(this->width()) / pari_plot.width,
          ys = double(this->height()) / pari_plot.height;
-  gen_rectdraw0(&plotQt, (void *)&d, this->w, this->x, this->y,this->lw,xs,ys);
+  gen_rectdraw0(&plotQt, this->w, this->x, this->y,this->lw,xs,ys);
 }
 
 void Plotter::save( const QString& s, const QString& f)
@@ -567,7 +568,7 @@ rectdraw0(long *w, long *x, long *y, long lw)
     if (pari_daemon()) return;  // parent process returns
 
     pari_close();
-    PARI_get_plot(1);
+    PARI_get_plot();
 
     // launch Qt window
     int argc = 1;                         // set argc = 2 for cross
@@ -594,10 +595,9 @@ rectdraw0(long *w, long *x, long *y, long lw)
 }
 
 void
-PARI_get_plot(long f)
+PARI_get_plot()
 /* This function initialises the structure rect.h: pari_plot */
 {
-    (void)f;
     if (pari_plot.init) return;      // pari_plot is already set
 #ifdef __QPE__
     pari_plot.width   = 240;         // width and

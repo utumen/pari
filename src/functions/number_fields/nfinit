@@ -113,39 +113,46 @@ Doc: \var{pol} being a non-constant,
  [[2, [0, 0, -1]~, 3, 1, [0, 1, 0]~] 3]  \\ @com $\goth{p}_2^3$
  @eprog
 
+ \misctitle{Huge discriminants, helping nfdisc}
+
  In case \var{pol} has a huge discriminant which is difficult to factor,
- the special input format $[\var{pol},B]$ is also accepted where \var{pol} is a
- polynomial as above and $B$ is the integer basis, as would be computed by
- \tet{nfbasis}. This is useful if the integer basis is known in advance,
- or was computed conditionally.
+ it is hard to compute from scratch the maximal order. The special input
+ format $[\var{pol}, B]$ is also accepted where \var{pol} is a polynomial as
+ above and $B$ has one of the following forms
+
+ \item an integer basis, as would be computed by \tet{nfbasis}: a vector of
+ polynomials with first element $1$. This is useful if the maximal order is
+ known in advance.
+
+ \item an argument \kbd{listP} which specifies a list of primes (see
+ \tet{nfbasis}). Instead of the maximal order, \kbd{nfinit} then computes an
+ order which is maximal at these particular primes as well as the primes
+ contained in the private prime table (see \tet{addprimes}). The result is
+ unconditionnaly correct when the discriminant \kbd{nf.disc} factors
+ completely over this set of primes. The function \tet{nfcertify} automates
+ this:
  \bprog
  ? pol = polcompositum(x^5 - 101, polcyclo(7))[1];
- ? B = nfbasis(pol, 1);   \\ faster than nfbasis(pol), but conditional
- ? nf = nfinit( [pol, B] );
- ? factor( abs(nf.disc) )
- [5 18]
-
- [7 25]
-
- [101 24]
- @eprog
- \kbd{B} is conditional when its discriminant, which is \kbd{nf.disc}, can't be
- factored. In this example, the above factorization proves the correctness of
- the computation.
+ ? nf = nfinit( [pol, 10^3] );
+ ? nfcertify(nf)
+ %3 = []
+ @eprog\noindent A priori, \kbd{nf.zk} defines an order which is only known
+ to be maximal at all primes $\leq 10^3$ (no prime $\leq 10^3$ divides
+ \kbd{nf.index}). The certification step proves the correctness of the
+ computation.
  \medskip
 
  If $\fl=2$: \var{pol} is changed into another polynomial $P$ defining the same
- number field, which is as simple as can easily be found using the \kbd{polred}
- algorithm, and all the subsequent computations are done using this new
- polynomial. In particular, the first component of the result is the modified
- polynomial.
+ number field, which is as simple as can easily be found using the
+ \tet{polredbest} algorithm, and all the subsequent computations are done
+ using this new polynomial. In particular, the first component of the result
+ is the modified polynomial.
 
- If $\fl=3$, does a \kbd{polred} as in case 2, but outputs
+ If $\fl=3$, apply \kbd{polredbest} as in case 2, but outputs
  $[\var{nf},\kbd{Mod}(a,P)]$, where $\var{nf}$ is as before and
  $\kbd{Mod}(a,P)=\kbd{Mod}(x,\var{pol})$ gives the change of
  variables. This is implicit when \var{pol} is not monic: first a linear change
- of variables is performed, to get a monic polynomial, then a \kbd{polred}
- reduction.
+ of variables is performed, to get a monic polynomial, then \kbd{polredbest}.
 Variant: Also available are
  \fun{GEN}{nfinit}{GEN x, long prec} ($\fl = 0$),
  \fun{GEN}{nfinitred}{GEN x, long prec} ($\fl = 2$),
@@ -160,13 +167,9 @@ Variant: Also available are
 
  \item \tet{nf_ORIG}: if \tet{nf_RED} set, also return the change of variable,
 
- \item \tet{nf_ROUND2}: slow down the routine by using an obsolete
- normalization algorithm (do not use this one!),
+ \item \tet{nf_ROUND2}: \emph{Deprecated}. Slow down the routine by using an
+ obsolete normalization algorithm (do not use this one!),
 
- \item \tet{nf_PARTIALFACT}: lazy factorization of the polynomial discriminant.
- Result is conditional unless the \emph{field} discriminant obtained
- is fully factored by
- \bprog
-   Z_factor_limit(disc, 0)
- @eprog\noindent Namely the ``maximal order'' may not be maximal at any prime
- bigger than \kbd{primelimit} dividing the field discriminant.
+ \item \tet{nf_PARTIALFACT}: \emph{Deprecated}. Lazy factorization of the
+ polynomial discriminant. Result is conditional unless \kbd{nfcertify}
+ can certify it.

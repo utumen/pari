@@ -13,20 +13,36 @@ Check the License for details. You should have received a copy of it, along
 with the package; see the file 'COPYING'. If not, write to the Free Software
 Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
-/* Written by Vasili Burdo */
+/* Originally written by Vasili Burdo */
 
 #include <windows.h>
 #include <stdio.h>
 #include "mingw.h"
 
-char* win32_datadir(void)
+static const char * pariwin32_basedir = NULL;
+
+const char*
+win32_basedir(void)
 {
-  char datadir[1024];
-  char* slash;
-  GetModuleFileNameA(0, datadir, sizeof(datadir) );
-  slash = strrchr(datadir, '\\');
-  if( slash ) *(slash+1) = 0;
-  strcat(datadir, "data");
+  if (pariwin32_basedir) return pariwin32_basedir;
+  else
+  {
+    char basedir[1024];
+    char* slash;
+    GetModuleFileNameA(0, basedir, sizeof(basedir) );
+    slash = strrchr(basedir, '\\');
+    if (slash) slash[1] = 0;
+    pariwin32_basedir = strdup(basedir);
+    return pariwin32_basedir;
+  }
+}
+
+char*
+win32_datadir(void)
+{
+  char datadir[1029];
+  const char * basedir = win32_basedir();
+  sprintf(datadir, "%sdata",basedir);
   return strdup(datadir);
 }
 
@@ -74,7 +90,7 @@ win32_ansi_fputs(const char* s, void* f)
     if( p )
       p += 2;
     else {
-      (fputs)(s,f);
+      fputs(s,f);
       return;
     }
     nbarg = 0;
@@ -95,13 +111,15 @@ win32_ansi_fputs(const char* s, void* f)
         color = win32_console_color(c[1]) | win32_console_color(c[2]);
         if (c[0]&4) color |= 0x8000;
       }
+      fflush(f);
       SetConsoleTextAttribute(GetStdHandle(STD_OUTPUT_HANDLE),color);
     }
     s = p;
   }
 }
 
-int win32_terminal_width(void)
+int
+win32_terminal_width(void)
 {
   CONSOLE_SCREEN_BUFFER_INFO sbi;
   if( !GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &sbi) )
@@ -109,10 +127,34 @@ int win32_terminal_width(void)
   return (sbi.srWindow.Right - sbi.srWindow.Left);
 }
 
-int win32_terminal_height(void)
+int
+win32_terminal_height(void)
 {
   CONSOLE_SCREEN_BUFFER_INFO sbi;
   if( !GetConsoleScreenBufferInfo(GetStdHandle(STD_OUTPUT_HANDLE), &sbi) )
       return 0;
   return (sbi.srWindow.Bottom - sbi.srWindow.Top);
+}
+
+void
+win32_set_pdf_viewer(void)
+{
+  char *s = getenv("GP_PDF_VIEWER");
+  if (!s)
+  {
+    HKEY handle;
+    const char *key = "AcroExch.Document\\shell\\open\\command";
+    const long SZ = 512;
+    char str[SZ], *buf;
+    int status;
+    DWORD L = SZ;
+
+    (void)RegOpenKeyEx(HKEY_CLASSES_ROOT, key, 0, KEY_READ, &handle);
+    status = RegQueryValueEx(handle, NULL, 0, NULL, (LPBYTE)str, &L);
+    RegCloseKey(handle);
+    if (status) return;
+    buf = malloc(strlen(str)+16); /*must not be freed*/
+    sprintf(buf,"GP_PDF_VIEWER=%s",str);
+    putenv(buf);
+  }
 }

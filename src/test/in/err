@@ -24,16 +24,18 @@ ecm(N,t,B)=
      iferr(
        my(E=ellinit([0,0,0,a,1]*Mod(1,N)));
        ellmul(E,[0,1]*Mod(1,N),B),
-       err,if(errname(err)=="e_INV",return(gcd(lift(component(err,2)),N)),error(err))));
+       err,if(errname(err)=="e_INV",return(gcd(lift(component(err,2)),N))
+            ,error(err))));
 }
 ecm(2^64+1,10,200!)
 ecm2(N,t,B)=
 {
   for(a=1,t,
-     iferrname("e_INV",
+     iferr(
        my(E=ellinit([0,0,0,a,1]*Mod(1,N)));
        ellmul(E,[0,1]*Mod(1,N),B),
-       err,my(d=gcd(lift(component(err,2)),N));if(d>1,return(d))));
+       err,return(gcd(lift(component(err,2)),N))
+          ,errname(err)=="e_INV"));
 }
 ecm2(2^64+1,10,200!)
 \\ e_COPRIME
@@ -153,6 +155,8 @@ polsubcyclo(2,-1);
 random(-1)
 znprimroot(0)
 sqrtint(-1)
+sqrtnint(-1,2)
+sqrtnint(2,-2)
 znprimroot(8)
 polroots(x^2+Mod(1,2))
 prime(-2)
@@ -232,3 +236,7 @@ e.eta
 e.area
 e=ellinit([0,1]);
 e.tate
+ellorder(e, [0,0]*Mod(1,2))
+thue(x*(x^3-2),0);
+direuler(p=2, 10, 2/(1-p*X))
+solve(x=0,1,x^2+1)

@@ -29,7 +29,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /* see try_name() */
 static void *
 try_dlopen(char *s, int flag)
-{ void *h = dlopen(s, flag); free((void*)s); return h; }
+{ void *h = dlopen(s, flag); pari_free((void*)s); return h; }
 
 /* like dlopen, but using default(sopath) */
 static void *
@@ -58,7 +58,7 @@ gp_dlopen(char *name, int flag)
   return NULL;
 }
 
-void
+static void
 install0(char *name, char *code, char *gpname, char *lib)
 {
   void *f, *handle;
@@ -90,7 +90,7 @@ install0(char *name, char *code, char *gpname, char *lib)
 #  include <windows.h>
 static HMODULE
 try_LoadLibrary(char *s)
-{ void *h = LoadLibrary(s); free((void*)s); return h; }
+{ void *h = LoadLibrary(s); pari_free((void*)s); return h; }
 
 /* like LoadLibrary, but using default(sopath) */
 static HMODULE
@@ -112,7 +112,7 @@ gp_LoadLibrary(char *name)
   }
   return NULL;
 }
-void
+static void
 install0(char *name, char *code, char *gpname, char *lib)
 {
   FARPROC f;
@@ -146,7 +146,7 @@ install0(char *name, char *code, char *gpname, char *lib)
   install((void*)f,gpname,code);
 }
 #  else
-void
+static void
 install0(char *name, char *code, char *gpname, char *lib)
 { pari_err(e_ARCH,"install"); }
 #endif

@@ -70,6 +70,7 @@ char    *current_logfile, *current_psfile, *pari_datadir;
 long    gp_colors[c_LAST];
 int     disable_color;
 ulong   DEBUGFILES, DEBUGLEVEL, DEBUGMEM;
+long    DEBUGVAR;
 ulong   compatible, precreal, precdl, logstyle;
 gp_data *GP_DATA;
 
@@ -95,6 +96,7 @@ void (*cb_pari_ask_confirm)(const char *);
 int  (*cb_pari_handle_exception)(long);
 int  (*cb_pari_whatnow)(PariOUT *out, const char *, int);
 void (*cb_pari_sigint)(void);
+void (*cb_pari_pre_recover)(long);
 void (*cb_pari_err_recover)(long);
 
 static THREAD GEN global_err_data;
@@ -508,6 +510,7 @@ allocatemem(ulong newsize)
   pari_init_stack(newsize, old);
   s = top - bot;
   pari_warn(warner,"new stack size = %lu (%.3f Mbytes)", s, s/1048576.);
+  if (cb_pari_pre_recover) cb_pari_pre_recover(-1);
   pari_init_errcatch();
   cb_pari_err_recover(-1);
 }
@@ -650,7 +653,7 @@ pari_mainstack_alloc(struct pari_mainstack *st, size_t s)
 static void
 pari_mainstack_free(struct pari_mainstack *st)
 {
-  free((void*)st->bot);
+  pari_free((void*)st->bot);
   st->avma = st->top = st->bot = 0;
 }
 
@@ -730,21 +733,23 @@ pari_init_opts(size_t parisize, ulong maxprime, ulong init_opts)
   ulong u;
 
   cb_pari_whatnow = NULL;
+  cb_pari_pre_recover = NULL;
   cb_pari_sigint = dflt_sigint_fun;
-  if ((init_opts&INIT_JMPm)) cb_pari_err_recover = dflt_err_recover;
+  if (init_opts&INIT_JMPm) cb_pari_err_recover = dflt_err_recover;
 
   pari_stackcheck_init(&u);
   pari_init_homedir();
-  if ((init_opts&INIT_DFTm)) {
+  if (init_opts&INIT_DFTm) {
     pari_init_defaults();
     GP_DATA = default_gp_data();
     gp_expand_path(GP_DATA->path);
   }
 
-  if ((init_opts&INIT_SIGm)) pari_sig_init(pari_sighandler);
+  if (init_opts&INIT_SIGm) pari_sig_init(pari_sighandler);
   pari_init_stack(parisize, 0);
   init_universal_constants();
-  diffptr = NULL; initprimetable(maxprime);
+  diffptr = NULL;
+  if (!(init_opts&INIT_noPRIMEm)) initprimetable(maxprime);
   pari_kernel_init();
 
   primetab = cgetalloc(t_VEC, 1);
@@ -787,7 +792,7 @@ pari_close_opts(ulong init_opts)
   free((void*)functions_hash);
   free((void*)defaults_hash);
   free((void*)bot);
-  free((void*)diffptr);
+  if (diffptr) free((void*)diffptr);
   free(current_logfile);
   free(current_psfile);
   pari_stack_delete(&s_MODULES);
@@ -819,6 +824,7 @@ gp_context_save(struct gp_context* rec)
   rec->file = pari_last_tmp_file();
   if (DEBUGFILES>1)
     err_printf("gp_context_save: %s\n", rec->file ? rec->file->name: "NULL");
+  rec->prettyp = GP_DATA->fmt->prettyp;
   rec->listloc = next_block;
   rec->iferr_env = iferr_env;
   rec->err_data  = global_err_data;
@@ -841,6 +847,7 @@ gp_context_restore(struct gp_context* rec)
   filestate_restore(rec->file);
   global_err_data = rec->err_data;
   iferr_env = rec->iferr_env;
+  GP_DATA->fmt->prettyp = rec->prettyp;
 
   for (i = 0; i < functions_tblsz; i++)
   {
@@ -863,11 +870,12 @@ gp_context_restore(struct gp_context* rec)
   try_to_recover = 1;
 }
 
-void
+static void
 err_recover(long numerr)
 {
+  if (cb_pari_pre_recover)
+    cb_pari_pre_recover(numerr);
   evalstate_reset();
-  initout(0);
   killallfiles();
   pari_init_errcatch();
   out_puts(pariErr, "\n");
@@ -954,6 +962,8 @@ pari_sigint(const char *time_s)
   pariErr->flush();
   if (cb_pari_handle_exception)
     recover = cb_pari_handle_exception(-1);
+  if (!recover && !block)
+    PARI_SIGINT_pending = 0;
   BLOCK_SIGINT_END
   if (!recover) err_recover(e_MISC);
 }
@@ -1050,6 +1060,14 @@ pari_err2GEN(long numerr, va_list ap)
       GEN y = va_arg(ap, GEN);
       retmkerr4(numerr,strtoGENstr(f),x,y);
     }
+  case e_COMPONENT:
+    {
+      const char *f= va_arg(ap, const char *);
+      const char *op = va_arg(ap, const char *);
+      GEN l = va_arg(ap, GEN);
+      GEN x = va_arg(ap, GEN);
+      retmkerr5(numerr,strtoGENstr(f),strtoGENstr(op),l,x);
+    }
   case e_DOMAIN:
     {
       const char *f = va_arg(ap, const char*);
@@ -1106,7 +1124,9 @@ pari_err2str(GEN e)
   long numerr = err_get_num(e);
   switch ((enum err_list) numerr)
   {
-  case e_MISC: case e_ALARM:
+  case e_ALARM:
+    return pari_sprintf("alarm interrupt after %Ps.",gel(e,2));
+  case e_MISC:
     return pari_sprintf("%Ps.",gel(e,2));
 
   case e_ARCH:
@@ -1169,6 +1189,15 @@ pari_err2str(GEN e)
       }
       v = pari_sprintf("%s %s %s %s %s.", what,f,type_dim(x),op,type_dim(y));
       avma = av; return v;
+    }
+  case e_COMPONENT:
+    {
+      const char *f= GSTR(gel(e,2));
+      const char *op= GSTR(gel(e,3));
+      GEN l = gel(e,4);
+      if (!*f)
+        return pari_sprintf("non-existent component: index %s %Ps",op,l);
+      return pari_sprintf("non-existent component in %s: index %s %Ps",f,op,l);
     }
   case e_DOMAIN:
     {
@@ -1288,7 +1317,7 @@ pari_err(int numerr, ...)
 }
 
 GEN
-pari_err_last() { return global_err_data; }
+pari_err_last(void) { return global_err_data; }
 
 const char *
 numerr_name(long numerr)
@@ -1298,6 +1327,7 @@ numerr_name(long numerr)
   case e_ALARM:    return "e_ALARM";
   case e_ARCH:     return "e_ARCH";
   case e_BUG:      return "e_BUG";
+  case e_COMPONENT: return "e_COMPONENT";
   case e_CONSTPOL: return "e_CONSTPOL";
   case e_COPRIME:  return "e_COPRIME";
   case e_DIM:      return "e_DIM";
@@ -1337,6 +1367,7 @@ name_numerr(const char *s)
   if (!strcmp(s,"e_ALARM"))    return e_ALARM;
   if (!strcmp(s,"e_ARCH"))     return e_ARCH;
   if (!strcmp(s,"e_BUG"))      return e_BUG;
+  if (!strcmp(s,"e_COMPONENT")) return e_COMPONENT;
   if (!strcmp(s,"e_CONSTPOL")) return e_CONSTPOL;
   if (!strcmp(s,"e_COPRIME"))  return e_COPRIME;
   if (!strcmp(s,"e_DIM"))      return e_DIM;
@@ -1814,11 +1845,16 @@ obj_init(long d, long n)
 /* insert O in S [last position] at position K, return it */
 GEN
 obj_insert(GEN S, long K, GEN O)
+{ return obj_insert_shallow(S, K, gclone(O)); }
+/* as obj_insert. WITHOUT cloning (for libpari, when creating a *new* obj
+ * from an existing one) */
+GEN
+obj_insert_shallow(GEN S, long K, GEN O)
 {
   GEN o, v = gel(S, lg(S)-1);
   if (typ(v) != t_VEC) pari_err_TYPE("obj_insert", S);
   o = gel(v,K);
-  gel(v,K) = gclone(O); /*SIGINT: before unclone(o)*/
+  gel(v,K) = O; /*SIGINT: before unclone(o)*/
   if (isclone(o)) gunclone(o);
   return gel(v,K);
 }
@@ -2046,6 +2082,9 @@ debug_stack(void)
   for (z = ((GEN)top)-1; z >= (GEN)avma; z--)
     err_printf("%p:\t0x%lx\t%lu\n",z,*z,*z);
 }
+
+void
+setdebugvar(long n) { DEBUGVAR=n; }
 
 long
 getstack(void) { return top-avma; }

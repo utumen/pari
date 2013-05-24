@@ -77,6 +77,10 @@ This one \emph{must} be enabled once. If you close pari, then restart it,
 you need not reinitialize \kbd{GP\_DATA}; if you do not, then old values are
 restored.
 
+  \kbd{INIT\_noPRIMEm}: do not compute the prime table (ignore the
+  \kbd{maxprime} argument). The user \emph{must} call
+  \tet{initprimetable} later.
+
 \fun{void}{pari_close_opts}{ulong init_opts} as \kbd{pari\_close},
 for a library initialized with a mask of options using
 \kbd{pari\_init\_opts}. \kbd{opts} is a mask of flags among
@@ -182,22 +186,28 @@ initialized to \kbd{NULL}. Called with argument $s$ whenever PARI wants
 confirmation for action $s$, for instance in \tet{secure} mode.
 
 \doc{cb_pari_handle_exception}{extern int (*cb_pari_handle_exception)(long)}
-initialized to \kbd{NULL}. If not \kbd{NULL} called with argument $-1$
-on \kbd{SIGINT}, and argument \kbd{err} on error \kbd{err}. If it returns a
-non-zero value, the error or signal handler returns, in effect further
-ignoring the error or signal, otherwise it raises a fatal error.
+initialized to \kbd{NULL}. If not \kbd{NULL}, this routine is called with
+argument $-1$ on \kbd{SIGINT}, and argument \kbd{err} on error \kbd{err}. If
+it returns a non-zero value, the error or signal handler returns, in effect
+further ignoring the error or signal, otherwise it raises a fatal error.
 
 \doc{cb_pari_sigint}{void (*cb_pari_sigint)(void)}.
-Function called when \kbd{SIGINT} is raised. By default, raises
+Function called when we receive \kbd{SIGINT}. By default, raises
 \bprog
   pari_err(e_MISC, "user interrupt");
 @eprog
 
+\doc{cb_pari_pre_recover}{extern void (*cb_pari_err_recover)(long)}
+initialized to \kbd{NULL}. If not \kbd{NULL}, this routine is called just
+before PARI cleans up from an error. It is not required to return.  The error
+number is passed as argument, unless the PARI stack has been destroyed
+(\kbd{allocatemem}), in which case $-1$ is passed.
+
 \doc{cb_pari_err_recover}{extern void (*cb_pari_err_recover)(long)}
-initialized to \kbd{pari\_exit()}. This call-back must not return.
-This call-back is called after PARI has cleaned-up from an error.
-The error number is passed as argument, unless the PARI stack
-has been destroyed, in which case it is called with argument $-1$.
+initialized to \kbd{pari\_exit()}. This callback must not return.
+It is called after PARI has cleaned-up from an error. The error number is
+passed as argument, unless the PARI stack has been destroyed, in which case
+it is called with argument $-1$.
 
 \doc{cb_pari_whatnow}{int (*cb_pari_whatnow)(PariOUT *out, const char *s, int
 flag)} initialized to \kbd{NULL}. If not \kbd{NULL}, must check whether $s$
@@ -293,6 +303,12 @@ An other possibility is simply to allocate using \kbd{cgetg(l, t)} then fill
 the components as they become available: this time the downside is that we do
 not obtain a correct \kbd{GEN} until the vector is complete. Almost no PARI
 function will be able to operate on it.
+
+\fun{void}{vectrunc_append_batch}{GEN x, GEN y} successively apply
+\bprog
+  vectrunc_append(x, gel(y, i))
+@eprog
+for all elements of the vector $y$.
 
 \fun{GEN}{vecsmalltrunc_init}{long l}
 
@@ -719,6 +735,100 @@ These are \kbd{double} approximations to useful constants:
 
 \noindent \tet{PI}: $\pi$.
 
+\section{Iterating over small primes, low-level interface}
+\label{se:primetable}
+
+One of the methods used by the high-level prime iterator (see
+\secref{se:primeiter}), is a precomputed table. Its direct use is deprecated,
+but documented here.
+
+After \kbd{pari\_init(size, maxprime)}, a ``prime table'' is
+initialized with the successive \emph{differences} of primes up to (possibly
+just a little beyond) \kbd{maxprime}. The prime table occupies roughly
+$\kbd{maxprime}/\log(\kbd{maxprime})$ bytes in memory, so be sensible when
+choosing \kbd{maxprime}; it is $500000$ by default under \kbd{gp} and there
+is no real benefit in choosing a much larger value: the high-level
+iterator provide \emph{fast} access to primes up to the \emph{square}
+of \kbd{maxprime}. In any case, the implementation requires that
+$\tet{maxprime} < 2^{\B} - 2048$, whatever memory is available.
+
+PARI currently guarantees that the first 6547 primes, up to and including
+65557, are present in the table, even if you set \kbd{maxprime} to zero.
+in the \kbd{pari\_init} call.
+
+\noindent Some convenience functions:
+
+\fun{ulong}{maxprime}{} the largest prime computable using our prime table.
+
+\fun{void}{maxprime_check}{ulong B} raise an error if \kbd{maxprime()} is $< B$.
+
+After the following initializations (the names $p$ and \var{ptr} are
+arbitrary of course)
+\bprog
+byteptr ptr = diffptr;
+ulong p = 0;
+@eprog
+\noindent calling the macro \tet{NEXT_PRIME_VIADIFF_CHECK}$(p, \var{ptr})$
+repeatedly will assign the successive prime numbers to $p$. Overrunning the
+prime table boundary will raise the error \tet{e_MAXPRIME}, which will just
+print the error message:
+
+\kbd{*** not enough precomputed primes, need primelimit \til $c$}
+
+\noindent (for some numerical value $c$), then abort the computation. The
+alternative macro \tet{NEXT_PRIME_VIADIFF} operates in the same way, but will
+omit that check, and is slightly faster. It should be used in the following
+way:
+%
+\bprog
+byteptr ptr = diffptr;
+ulong p = 0;
+
+if (maxprime() < goal) pari_err_MAXPRIME(goal); /*@Ccom not enough primes */
+while (p <= goal) /*@Ccom run through all primes up to \kbd{goal} */
+{
+  NEXT_PRIME_VIADIFF(p, ptr);
+  ...
+}
+@eprog\noindent
+Here, we use the general error handling function \kbd{pari\_err} (see
+\secref{se:err}), with the codeword \kbd{e\_MAXPRIME}, raising the ``not enough
+primes'' error. This could be rewritten as
+\bprog
+maxprime_check(goal);
+while (p <= goal) /*@Ccom run through all primes up to \kbd{goal} */
+{
+  NEXT_PRIME_VIADIFF(p, ptr);
+  ...
+}
+@eprog
+
+\fun{bytepr}{initprimes}{ulong maxprime, long *L, ulong *lastp}
+computes a (malloc'ed) ``prime table'', in fact a table of all prime
+differences for $p < \kbd{maxprime}$ (and possibly a little beyond). Set $L$
+to the table length (argument to \kbd{malloc}), and \var{lastp} to the last
+prime in the table.
+
+\fun{void}{initprimetable}{ulong maxprime} computes a prime table (of all prime
+differences for $p < \kbd{maxprime}$) and assign it to the global variable
+\kbd{diffptr}. Don't change \kbd{diffptr} directly, call this function
+instead. This calls \kbd{initprimes} and updates internal data recording the
+table size.
+
+\fun{ulong}{init_primepointer_geq}{ulong a, byteptr *pd}
+returns the smallest prime $p \geq a$, and sets \kbd{*pd} to the proper offset
+of \kbd{diffptr} so that \kbd{NEXT\_PRIME\_VIADIFF(p, *pd)} correctly
+returns \kbd{unextprime(p + 1)}.
+
+\fun{ulong}{init_primepointer_gt}{ulong a, byteptr *pd} returns the smallest
+prime $p > a$.
+
+\fun{ulong}{init_primepointer_leq}{ulong a, byteptr *pd} returns the largest
+prime $p \leq a$.
+
+\fun{ulong}{init_primepointer_lt}{ulong a, byteptr *pd} returns the largest
+prime $p < a$.
+
 \section{Handling the PARI stack}
 
 \subsec{Allocating memory on the stack}
@@ -801,6 +911,21 @@ absolute ones, and converts leaves from a canonical form to the one
 specific to the multiprecision kernel in use. The \kbd{GENbin} type stores
 whether leaves are stored in canonical form, so \kbd{bin\_copy} can call
 the right variant.
+
+\noindent Objects containing closures are harder to e.g. copy and save to disk,
+since closures contain pointers to libpari functions that will not be valid in
+another gp instance: there is little chance for them to be loaded at the exact
+same address in memory. Such objects must be saved along with a linking table.
+
+\fun{GEN}{copybin_unlink}{GEN C} returns a linking table allowing to safely
+store and transmit \typ{CLOSURE} objects in $C$.  If $C = \kbd{NULL}$ return a
+linking table corresponding to the content of all gp variables. $C$ may then be
+dumped to disk in binary form, for instance.
+
+\fun{void}{bincopy_relink}{GEN C, GEN V} given a binary object $C$, as dumped
+by writebin and read back into a session, and a linking table $V$, restore all
+closures contained in $C$ (function pointers are translated to their current
+value).
 
 \subsec{Garbage collection}
 See \secref{se:garbage} for a detailed explanation and many examples.
@@ -1010,9 +1135,15 @@ Fatal error if $x$ not a block.
 \fun{GEN}{gclone}{GEN x} creates a new permanent copy of $x$ on the heap
 (allocated using \kbd{newblock}). The \emph{clone bit} of the result is set.
 
-\fun{void}{gunclone}{GEN x} deletes a clone. In the current implementation,
-this is an alias for \kbd{killblock}, but it is cleaner to kill clones (valid
-\kbd{GEN}s) using this function, and other blocks using \kbd{killblock}.
+\fun{GEN}{gcloneref}{GEN x} if $x$ is not a clone, clone it and return the
+result; otherwise, increase the clone reference count and return $x$.
+
+\fun{void}{gunclone}{GEN x} deletes a clone. Deletion at first only decreases
+the reference count by $1$. If the count remains positive, no further action is
+taken; if the count becomes zero, then the clone is actually deleted. In the
+current implementation, this is an alias for \kbd{killblock}, but it is cleaner
+to kill clones (valid \kbd{GEN}s) using this function, and other blocks using
+\kbd{killblock}.
 
 \fun{void}{gunclone_deep}{GEN x} is only useful in the context of the GP
 interpreter which may replace arbitrary components of container types
@@ -1186,11 +1317,11 @@ creation of the library. If possible, compile it as a shared library (see
 the \kbd{Makefile} coming with the \kbd{extgcd} example in the
 distribution). It is however still inaccessible from \kbd{gp}.\smallskip
 
-\subsec{Interlude: parser codes}
+\subsec{GP prototypes, parser codes}
 \label{se:gp.interface}
-A \idx{parser code} is a character string describing all the GP parser
-needs to know about the function prototype. It contains a sequence of the
-following atoms:
+A \tev{GP prototype} is a character string describing all the GP parser needs
+to know about the function prototype. It contains a sequence of the following
+atoms:
 
 \settabs\+\indent&\kbd{Dxxx}\quad&\cr
 
@@ -1587,6 +1718,10 @@ $\kbd{mo2}  = m >> 1$.
 \fun{ulong}{Fl_mul}{ulong x, ulong y, ulong m} returns the smallest positive
 representative of $x y$ modulo $m$.
 
+\fun{ulong}{Fl_double}{ulong x, ulong m} returns $2x$ modulo $m$.
+
+\fun{ulong}{Fl_triple}{ulong x, ulong m} returns $3x$ modulo $m$.
+
 \fun{ulong}{Fl_sqr}{ulong x, ulong m} returns the smallest positive
 representative of $x^2$ modulo $m$.
 
@@ -1741,6 +1876,9 @@ $2^n$ if $n \geq 0$, and $0$ otherwise).
 \fun{GEN}{real2n}{long n, long prec} create a \typ{REAL} equal to $2^n$
 to \kbd{prec} words of accuracy.
 
+\fun{GEN}{real_m2n}{long n, long prec} create a \typ{REAL} equal to $-2^n$
+to \kbd{prec} words of accuracy.
+
 \fun{GEN}{strtoi}{char *s} convert the character string \kbd{s} to a
 non-negative \typ{INT}. The string \kbd{s} consists exclusively of digits (no
 leading sign).
@@ -1828,6 +1966,10 @@ but simpler: assume $x$ is a leaf and return a copy allocated as if
 initially we had \kbd{avma} equal to \kbd{av}. There is no need to pass a
 pointer and update the value of the second argument: the new (fictitious)
 \kbd{avma} is just the return value (typecast to \kbd{pari\_sp}).
+
+\fun{GEN}{icopyspec}{GEN x, long nx} copy the \kbd{nx} words
+\kbd{x[2]}, \dots, \kbd{x[nx+1]} to make up a new \typ{INT}. Set the sign
+to $1$.
 
 \subsec{Conversions}
 
@@ -1970,6 +2112,9 @@ by~$2^{-\kbd{n}}$.
 
 \fun{GEN}{shiftr}{GEN x, long n} shifts the \typ{REAL}~$x$ by~$n$.
 
+\fun{void}{shiftr_inplace}{GEN x, long n} shifts the \typ{REAL}~$x$ by~$n$,
+in place.
+
 \fun{GEN}{trunc2nr}{GEN x, long n} given a \typ{REAL} $x$, returns
 \kbd{truncr(shiftr(x,n))}, but faster, without leaving garbage on the stack
 and never raising a \emph{precision loss in truncation} error.
@@ -1978,6 +2123,16 @@ Called by \tet{gtrunc2n}.
 \fun{GEN}{trunc2nr_lg}{GEN x, long lx, long n} given a \typ{REAL} $x$, returns
 \kbd{trunc2nr(x,n)}, pretending that the length of $x$ is \kbd{lx}, which
 must be $\leq \kbd{lg}(x)$.
+
+\fun{GEN}{mantissa2nr}{GEN x, long n} given a \typ{REAL} $x$, returns
+the mantissa of $x 2^n$ (disregards the exponent of $x$). Equivalent to
+\bprog
+  trunc2nr(x, n-expo(x)+bit_prec(x)-1)
+@eprog
+
+\fun{GEN}{mantissa_real}{GEN z, long *e} returns the mantissa $m$ of $z$, and
+sets \kbd{*e} to the exponent $\kbd{bit\_accuracy(lg(z))}-1-\kbd{expo}(z)$,
+so that $z = m / 2^e$.
 
 \misctitle{Low-level} In the following two functions, $s$(ource) and $t$(arget)
 need not be valid \kbd{GEN}s (in practice, they usually point to some part of a
@@ -2631,11 +2786,19 @@ $n$ is indeed a square, set \kbd{sqrtn} to its integer square root.
 Uses a fast congruence test mod $64\times 63\times 65\times 11$ before
 computing an integer square root.
 
+\fun{long}{Z_ispow2}{GEN x} returns $1$ if the \typ{INT} $x$ is a power of
+$2$, and $0$ otherwise.
+
 \fun{long}{uissquare}{ulong n} as \kbd{Z\_issquare},
 for an \kbd{ulong} operand \kbd{n}.
 
 \fun{long}{uissquareall}{ulong n, ulong *sqrtn} as \kbd{Z\_issquareall},
 for an \kbd{ulong} operand \kbd{n}.
+
+\fun{ulong}{usqrt}{ulong a} returns the floor of the square root of $a$.
+
+\fun{ulong}{usqrtn}{ulong a, ulong n} returns the floow of the $n$-th root
+of $a$.
 
 \fun{long}{Z_ispower}{GEN x, ulong k} returns $1$ if the \typ{INT} $n$ is a
 $k$-th power, and $0$ otherwise; assume that $k > 1$.
@@ -2700,13 +2863,20 @@ immediately recall the function with the same parameters after setting $x =
 \fun{GEN}{Z_factor}{GEN n} factors the \typ{INT} \kbd{n}. The ``primes''
 in the factorization are actually strong pseudoprimes.
 
+\fun{GEN}{absi_factor}{GEN n} returns \kbd{Z\_factor(absi(n))}.
+
 \fun{int}{is_Z_factor}{GEN f} returns $1$ if $f$ looks like the factorization
 of a positive integer, and $0$ otherwise. Useful for sanity checks but not
 100\% foolproof. Specifically, this routine checks that $f$ is a two-column
 matrix all of whose entries are positive integers.
 
 \fun{long}{Z_issmooth}{GEN n, ulong lim} returns $1$ if all the
-prime factors of the \typ{INT} \kbd{n} are less or equal to $lim$.
+prime factors of the \typ{INT} $n$ are less or equal to $lim$.
+
+\fun{GEN}{Z_issmooth_fact}{GEN n, ulong lim} returns \kbd{NULL} if a prime
+factor of the \typ{INT} $n$ is $> lim$, and returns the factorization
+of $n$ otherwise, as a \typ{MAT} with \typ{VECSMALL} columns (word-size
+primes and exponents).
 
 \fun{long}{Z_issquarefree}{GEN n} returns $1$ if the \typ{INT} \kbd{n}
 is square-free, and $0$ otherwise.
@@ -2727,6 +2897,9 @@ composite.
 
 If $\kbd{lim} = 0$, the effect is the same as setting $\kbd{lim} =
 \kbd{maxprime()} + 1$: use all precomputed primes.
+
+\fun{GEN}{absi_factor_limit}{GEN n, ulong all}returns
+\kbd{Z\_factor\_limit(absi(n))}.
 
 \fun{GEN}{boundfact}{GEN x, ulong lim} as \tet{Z_factor_limit}, applying to
 \typ{INT} or \typ{FRAC} inputs.
@@ -2775,6 +2948,53 @@ containing the prime divisors of $n$, and the $v_p(n)$.
 is a $3$-component vector $[P,E,C]$, where $P$, $E$ and $C$ are
 \typ{VECSMALL} containing the prime divisors of $n$, the $v_p(n)$
 and the $p^{v_p(n)}$.
+
+\fun{ulong}{tridiv_bound}{GEN n} returns the trial division bound used by
+\tet{Z_factor}$(n)$.
+
+\subsec{Incremental integer factorization}
+
+Routines associated to the dynamic factorization of an integer $n$, iterating
+over successive prime divisors. This is useful to implement high-level
+routines allowed to take shortcuts given enough partial information: e.g.
+\kbd{moebius}$(n)$ can be trivially computed if we hit $p$ such that $p^2
+\mid n$. For efficiency, trial division by small primes should have already
+taken place. In any case, the functions below assume that no prime $< 2^{14}$
+divides $n$.
+
+\fun{GEN}{ifac_start}{GEN n, int moebius} schedules a new factorization
+attempt for the integer $n$. If \kbd{moebius} is non-zero, the factorization
+will be aborted as soon as a repeated factor is detected (Moebius mode).
+The function assumes that $n > 1$ is a \emph{composite} \typ{INT} whose prime
+divisors satisfy $p > 2^{14}$ \emph{and} that one can write to $n$ in place.
+
+This function stores data on the stack, no \kbd{gerepile} call should
+delete this data until the factorization is complete. Returns \kbd{partial},
+a data structure recording the partial factorization state.
+
+\fun{int}{ifac_next}{GEN *partial, GEN *p, long *e} deletes a primary factor
+$p^e$ from \kbd{partial} and sets \kbd{p} (prime) and \kbd{e} (exponent), and
+normally returns $1$. Whatever remains in the \kbd{partial} structure is now
+coprime to $p$.
+
+Returns $0$ if all primary factors have been used already, so we are done
+with the factorization. In this case $p$ is set to \kbd{NULL}. If we ran in
+Moebius mode and the factorization was in fact aborted, we have $e = 1$,
+otherwise $e = 0$.
+
+\fun{int}{ifac_read}{GEN part, GEN *k, long *e} peeks at the next integer
+to be factored in the list $k^e$, where $k$ is not necessarily prime
+and can be a perfect power as well, but will be factored by the next call to
+\tet{ifac_next}. You can remove this factorization from the schedule by
+calling:
+
+\fun{void}{ifac_skip}{GEN part} removes the next scheduled factorization.
+
+\fun{int}{ifac_isprime}{GEN n} given $n$ whose prime divisors are $> 2^{14}$,
+returns the decision the factoring engine would take abount the compositeness
+of $n$: $0$ if $n$ is a proven composite, and $1$ if we believe it to be
+prime; more precisely, $n$ is a proven prime if \tet{factor_proven} is
+set, and only a BPSW-pseudoprime otherwise.
 
 \subsec{Primality and compositeness tests}
 
@@ -2841,12 +3061,11 @@ would be exhibited in this way, though.) This should be slower than
 \fun{GEN}{forprime_next}{forprime_t *T}
 
 \fun{void}{u_forprime_restrict}{forprime_t *T, ulong c} let $T$ an iterator
-initialized via \kbd{u\_forprime\_init(\&T, a, b)}, possibly followed by a
-number of calls to \tet{u_forprime_next}, and $a \leq c \leq b$. Restrict the
-range of primes considered to $[a,c]$.
+over primes initialized via \kbd{u\_forprime\_init(\&T, a, b)}, possibly
+followed by a number of calls to \tet{u_forprime_next}, and $a \leq c \leq
+b$. Restrict the range of primes considered to $[a,c]$.
 
-\fun{int}{u_forprime_arith_init}{forprime_t *T, ulong a, ulong b, ulong c,
-ulong q} initialize an iterator over primes in $[a,b]$, congruent to $c$
+\fun{int}{u_forprime_arith_init}{forprime_t *T, ulong a,ulong b, ulong c,ulong q} initialize an iterator over primes in $[a,b]$, congruent to $c$
 modulo $q$. Assume $0 \leq c < q$ and $(c,q) = 1$. Subsequent calls to
 \tet{u_forprime_next} will only return primes congruent to $c$ modulo $q$.
 
@@ -3014,6 +3233,12 @@ a $p$-adic square, $0$ otherwise.
 \fun{long}{Zn_issquare}{GEN x, GEN n} returns 1 if \typ{INT} $x$ is
 a square modulo \kbd{n} (possibly not prime), where $n$ is either a \typ{INT}
 or is given by its factorisation matrix. Return $0$ otherwise.
+
+\fun{long}{Zn_ispower}{GEN x, GEN n, GEN K, GEN *py} returns 1 if \typ{INT}
+$x$ is a $K$-th power modulo \kbd{n} (possibly not prime), where $n$ is
+either a \typ{INT} or is given by its factorisation matrix. Return $0$
+otherwise. If \kbd{py} is not \kbd{NULL}, set it to $y$ such that $y^K = x$
+modulo $n$.
 
 \fun{GEN}{pgener_Fp_local}{GEN p, GEN L}, \kbd{L} being a vector of
 primes dividing $p - 1$, returns an integer $x$ which is a generator of the
@@ -3429,7 +3654,11 @@ operations.
 
 \fun{GEN}{Flv_copy}{GEN x} returns a copy of \kbd{x}.
 
+\fun{GEN}{Flv_center}{GEN z, ulong p, ulong ps2}
+
 \fun{GEN}{Flm_copy}{GEN x} returns a copy of \kbd{x}.
+
+\fun{GEN}{Flm_center}{GEN z, ulong p, ulong ps2}
 
 \fun{GEN}{Flm_Fl_add}{GEN x, ulong y, ulong p} returns $x + y*\text{Id}$
 ($x$ must be square).
@@ -3449,11 +3678,18 @@ the \kbd{Flm} \kbd{x} by $\kbd{x}*\kbd{y}$.
 \fun{void}{Flc_Fl_mul_inplace}{GEN x, ulong y, ulong p} replaces
 the \kbd{Flc} \kbd{x} by $\kbd{x}*\kbd{y}$.
 
+\fun{void}{Flc_Fl_mul_part_inplace}{GEN x, ulong y, ulong p, long l}
+multiplies $x[1..l]$ by $y$ modulo $p$. In place.
+
 \fun{GEN}{Flc_Fl_div}{GEN x, ulong y, ulong p} divides the \kbd{Flv}
 \kbd{x} by \kbd{y}.
 
 \fun{void}{Flc_Fl_div_inplace}{GEN x, ulong y, ulong p} replaces
 the \kbd{Flv} \kbd{x} by $\kbd{x}/\kbd{y}$.
+
+\fun{void}{Flc_lincomb1_inplace}{GEN X, GEN Y, ulong v, ulong q}
+sets $X\leftarrow X + vY$, where $X,Y$ are \kbd{Flc}. Memory efficient (e.g.
+no-op if $v = 0$), and gerepile-safe.
 
 \fun{GEN}{Flv_add}{GEN x, GEN y, ulong p} adds two \kbd{Flv}.
 
@@ -3715,6 +3951,9 @@ of~\kbd{x}.
 This function is not memory-clean, but nevertheless suitable for
 \kbd{gerepileupto}.
 
+\fun{GEN}{FpX_translate}{GEN P, GEN c, GEN p} let $c$ be an \kbd{Fp} and let
+$P$ be an \kbd{FpX}; returns the translated \kbd{FpX} of $P(X+c)$.
+
 \fun{GEN}{FpX_gcd}{GEN x, GEN y, GEN p} returns a (not necessarily monic)
 greatest common divisor of $x$  and $y$.
 
@@ -3869,7 +4108,7 @@ Besides \kbd{T} and \kbd{p}, arguments are either \kbd{FpXQ} or \kbd{Fq}
 depending on the function name. (All \kbd{Fq} routines accept \kbd{FpXQ}s by
 definition, not the other way round.)
 
-\subsec{Preconditioned reduction}
+\subsubsec{Preconditioned reduction}
 
 For faster reduction, the modulus \kbd{T} can be replaced by an extended
 modulus, which is an \kbd{FpXT}, in all \kbd{FpXQ}- and \kbd{Fq}-classes
@@ -3889,7 +4128,7 @@ accessors are defined:
 Furthermore, \kbd{ZXT\_to\_FlxT} allows to convert an extended modulus for
 a \kbd{FpX} to an extended modulus of for the corresponding \kbd{Flx}.
 
-\subsec{Conversions}
+\subsubsec{Conversions}
 
 \fun{GEN}{Rg_is_FpXQ}{GEN z, GEN *T, GEN *p}, checks if \kbd{z} is a \kbd{GEN}
 which can be mapped to $\F_p[X]/(T)$: anything for which \kbd{Rg\_is\_Fp} return
@@ -4260,9 +4499,9 @@ returning \kbd{NULL} if \kbd{x} is not invertible.
 \kbd{S} being \kbd{FpXQX}s, returns $[\kbd{x}^0, \dots, \kbd{x}^\kbd{n}]$ as a
 \typ{VEC} of \kbd{FpXQXQ}s.
 
-\fun{GEN}{FpXQXQ_matrix_pow}{GEN x, long m, long n, GEN S, GEN T, GEN p}, as
-\kbd{FpXQXQ\_powers}$(x, n-1,S, T, p)$, but returns the powers as a an
-$m\times n$ matrix.
+\fun{GEN}{FpXQXQ_matrix_pow}{GEN x, long m, long n, GEN S, GEN T, GEN p}
+returns the same powers of \kbd{x} as \kbd{FpXQXQ\_powers}$(x, n-1,S, T, p)$,
+but as an $m\times n$ matrix.
 
 \fun{GEN}{FpXQXQV_autpow}{GEN a, long n, GEN S, GEN T, GEN p}
 $\sigma$ being the automorphism defined by $\sigma(X)=a[1]\pmod{T(X)}$,
@@ -4304,9 +4543,9 @@ returning \kbd{NULL} if \kbd{x} is not invertible.
 \kbd{S} being \kbd{FqX}s, returns $[\kbd{x}^0, \dots, \kbd{x}^\kbd{n}]$ as a
 \typ{VEC} of \kbd{FqXQ}s.
 
-\fun{GEN}{FqXQ_matrix_pow}{GEN x, long m, long n, GEN S, GEN T, GEN p}, as
-\kbd{FqXQ\_powers}$(x, n-1,S, T, p)$, but returns the powers as a an
-$m\times n$ matrix.
+\fun{GEN}{FqXQ_matrix_pow}{GEN x, long m, long n, GEN S, GEN T, GEN p}
+returns the same powers of \kbd{x} as \kbd{FqXQ\_powers}$(x, n-1,S, T, p)$,
+but as an $m\times n$ matrix.
 
 \fun{GEN}{FqV_roots_to_pol}{GEN V, GEN T, GEN p, long v},
 \kbd{V} being a vector of \kbd{Fq}s, returns the monic \kbd{FqX}
@@ -4382,7 +4621,7 @@ $X^{q}\pmod{S(X)}$ over the finite field $\F_q$ defined by $T$ and $p$, thus
 $q=p^n$ where $n$ is the degree of $T$.
 
 \fun{GEN}{FpXQXQ_halfFrobenius}{GEN A, GEN S, GEN T, GEN p} returns
-$A(X)^{{q-1}\over 2}\pmod{S(X)}$ over the finite field $\F_q$ defined by $T$
+$A(X)^{(q-1)/2}\pmod{S(X)}$ over the finite field $\F_q$ defined by $T$
 and $p$, thus $q=p^n$ where $n$ is the degree of $T$.
 
 \subsec{\kbd{Flx}} Let \kbd{p} an understood \kbd{ulong}, assumed to be
@@ -4396,7 +4635,7 @@ variable $v$, then the coefficients by increasing degree. An \kbd{FlxX} is a
 \noindent In the following, an argument called \kbd{sv} is of the form
 \kbd{evalvarn}$(v)$ for some variable number~$v$.
 
-\subsec{Preconditioned reduction}
+\subsubsec{Preconditioned reduction}
 
 For faster reduction, the modulus \kbd{T} can be replaced by an extended
 modulus, which is an \kbd{FlxT}, in all \kbd{Flxq}-classes functions, and in
@@ -4440,6 +4679,10 @@ non-negative coefficients to \kbd{Flx} (by reducing them mod \kbd{p}).
 \fun{GEN}{Flx_mul}{GEN x, GEN y, ulong p}
 
 \fun{GEN}{Flx_Fl_mul}{GEN y, ulong x, ulong p}
+
+\fun{GEN}{Flx_double}{GEN y, ulong p} returns $2y$.
+
+\fun{GEN}{Flx_triple}{GEN y, ulong p} returns $3y$.
 
 \fun{GEN}{Flx_mulu}{GEN y, ulong x, ulong p} as \kbd{Flx\_Fl\_mul} but do not
 assume that $x<p$.
@@ -4570,8 +4813,9 @@ that the \kbd{Flx} $z$ is squarefree mod the prime $p$. Returns a
 irreducible factors of degree $i$. Set \kbd{nb} to the total number of
 irreducible factors (the sum of the $D[i]$).
 
-\fun{void}{Flx_ffintersect}{GEN P, GEN Q, long n, ulong p, GEN *SP,GEN *SQ, GEN
-MA,GEN MB}, as \kbd{FpX\_ffintersect}
+\fun{void}{Flx_ffintersect}{GEN P,GEN Q, long n, ulong p, GEN*SP, GEN*SQ, GEN
+MA,GEN MB},\hfil\break
+as \kbd{FpX\_ffintersect}
 
 \fun{GEN}{Flv_polint}{GEN x, GEN y, ulong p, long sv} as \kbd{FpV\_polint},
 returning an \kbd{Flx} in variable $v$.
@@ -4637,7 +4881,11 @@ If \kbd{o} is non-\kbd{NULL}, it is assumed that \kbd{o} is a multiple of the
 order of \kbd{a}, either as a \typ{INT} or a factorization matrix.
 
 \fun{int}{Flxq_issquare}{GEN x, GEN T, ulong p} returns $1$ if $x$ is a square
-and $0$ otherwise. Assumes that \kbd{T} is irreducible mod \kbd{p}.
+and $0$ otherwise. Assume that \kbd{T} is irreducible mod \kbd{p}.
+
+\fun{int}{Flxq_is2npower}{GEN x, long n, GEN T, ulong p} returns $1$ if $x$ is
+a $2^n$-th power and $0$ otherwise. Assume that \kbd{T} is irreducible mod
+\kbd{p}.
 
 \fun{GEN}{Flxq_log}{GEN a, GEN g, GEN ord, GEN T, ulong p} Let $g$ of exact
 order \kbd{ord} in the field $F_p[X]/(T)$. Return $e$ such that $a^e=g$. If
@@ -4690,6 +4938,10 @@ its factorization.
 
 \fun{GEN}{FlxX_Fl_mul}{GEN x, ulong y, ulong p}
 
+\fun{GEN}{FlxX_double}{GEN x, ulong p}
+
+\fun{GEN}{FlxX_triple}{GEN x, ulong p}
+
 \fun{GEN}{FlxX_neg}{GEN x, ulong p}
 
 \fun{GEN}{FlxX_Flx_add}{GEN y, GEN x, ulong p}
@@ -4735,6 +4987,10 @@ form of $P$, this function returns $Q\in \Z[X,t]$ such that $Q$ is congruent to
 $P(X,t)$ mod $(p, T(X))$, $\deg_X Q < n$, and all coefficients are in $[0,p[$.
 Not stack-clean. Note that $t$ need not be the same variable as $Y$!
 
+\fun{GEN}{FlxqX_red}{GEN z, GEN T, ulong p}
+
+\fun{GEN}{FlxqX_normalize}{GEN z, GEN T, ulong p}
+
 \fun{GEN}{FlxqX_mul}{GEN x, GEN y, GEN T, ulong p}
 
 \fun{GEN}{FlxqX_Flxq_mul}{GEN P, GEN U, GEN T, ulong p}
@@ -4743,11 +4999,9 @@ Not stack-clean. Note that $t$ need not be the same variable as $Y$!
 returns $P*U$ assuming the result is monic of the same degree as $P$ (in
 particular $U\neq 0$).
 
-\fun{GEN}{FlxqX_red}{GEN z, GEN T, ulong p}
-
-\fun{GEN}{FlxqX_normalize}{GEN z, GEN T, ulong p}
-
 \fun{GEN}{FlxqX_sqr}{GEN x, GEN T, ulong p}
+
+\fun{GEN}{FlxqX_pow}{GEN x, long n, GEN T, ulong p}
 
 \fun{GEN}{FlxqX_divrem}{GEN x, GEN y, GEN T, ulong p, GEN *pr}
 
@@ -4878,6 +5132,8 @@ degree of $0$ is defined as $-1$.
 
 \fun{GEN}{F2x_deflate}{GEN x, long d}
 
+\fun{void}{F2x_shift}{GEN x, long d} as \tet{RgX_shift}
+
 \fun{void}{F2x_even_odd}{GEN p, GEN *pe, GEN *po} as \tet{RgX_even_odd}
 
 \fun{long}{F2x_valrem}{GEN x, GEN *Z}
@@ -4911,6 +5167,8 @@ square of a \kbd{F2x}.
 \fun{GEN}{F2xq_invsafe}{GEN x, GEN T}
 
 \fun{GEN}{F2xq_pow}{GEN x, GEN n, GEN pol}
+
+\fun{GEN}{F2xq_powu}{GEN x, ulong n, GEN pol}
 
 \fun{ulong}{F2xq_trace}{GEN x, GEN T}
 
@@ -5176,9 +5434,10 @@ $S[i]$ mod $p$.
 a root in the unramified extension of $\Q_p$ with residue field $\F_p[Y]/(T)$,
 assuming $v_p(f(a))>0$ and $v_p(f'(a))=0$.
 
-\fun{GEN}{ZpXQX_liftroot_vald}{GEN f, GEN a, long v, GEN T, GEN p, long e} as
-\tet{ZpXQX_liftroot}, when $v$ is the valuation of the content of $f'$ and it
-is required that $v_p(f(a))>v$ and $v_p(f'(a))=v$.
+\fun{GEN}{ZpXQX_liftroot_vald}{GEN f, GEN a, long v, GEN T, GEN p, long e}
+returns the foots of $f$ as \tet{ZpXQX_liftroot}, where $v$ is the valuation
+of the content of $f'$ and it is required that $v_p(f(a))>v$ and
+$v_p(f'(a))=v$.
 
 \fun{GEN}{ZpX_liftfact}{GEN A, GEN B, GEN T, GEN p, long e, GEN pe} is
 the routine underlying \tet{polhensellift}. Here, $p$ is prime, $T(Y)$
@@ -5248,14 +5507,21 @@ and that $p$ is a prime number. Proceeds by dynamically increasing the
 $p$-adic accuracy; infinite loop if the discriminant of $f$ is
 $0$.
 
-\fun{GEN}{ZpX_gcd}{GEN f,GEN g, GEN pm} $f$ a monic \kbd{ZX}, $g$ a \kbd{ZX},
-$\kbd{pm} = p^m$ a prime power. There is a unique integer $r\geq 0$
-and a monic $h\in \Q_p[X]$ such that
+\fun{long}{ZpX_resultant_val}{GEN f, GEN g, GEN p, long M} returns the
+valuation at $p$ of $\text{Res}(f,g)$. Assume $f,g$ are both \kbd{ZX},
+and that $p$ is a prime number coprime to the leading coefficient of $f$.
+Proceeds by dynamically increasing the $p$-adic accuracy.
+To avoid an infinite loop when the resultant is $0$, we return $M$ if
+the Sylvester matrix mod $p^M$ still does not have maximal rank.
+
+\fun{GEN}{ZpX_gcd}{GEN f,GEN g, GEN p, GEN pm} $f$ a monic \kbd{ZX},
+$g$ a \kbd{ZX}, $\kbd{pm} = p^m$ a prime power. There is a unique integer
+$r\geq 0$ and a monic $h\in \Q_p[X]$ such that
 $$p^rh\Z_p[X] + p^m\Z_p[X] = f\Z_p[X] + g\Z_p[X] + p^m\Z_p[X].$$
 Return the $0$ polynomial if $r\geq m$ and a monic $h\in\Z[1/p][X]$ otherwise
 (whose valuation at $p$ is $> -m$).
 
-\fun{GEN}{ZpX_reduced_resultant}{GEN f, GEN g, GEN pm} $f$ a monic
+\fun{GEN}{ZpX_reduced_resultant}{GEN f, GEN g, GEN p, GEN pm} $f$ a monic
 \kbd{ZX}, $g$ a \kbd{ZX}, $\kbd{pm} = p^m$ a prime power. The $p$-adic
 \emph{reduced resultant}\varsidx{resultant (reduced)} of $f$ and $g$ is
 $0$ if $f$, $g$ not coprime in $\Z_p[X]$, and otherwise the generator of the
@@ -5270,6 +5536,17 @@ computes resultants for a sequence of increasing $p$-adic accuracies
 (up to $M$ $p$-adic digits), returning as soon as it obtains a non-zero
 result. It is very inefficient when the resultant is $0$, but otherwise
 usually more efficient than computations using a priori bounds.
+
+\fun{GEN}{ZpM_echelon}{GEN M, long early_abort, GEN p, GEN pm} given a
+\kbd{ZM} $M$, a prime $p$ and $\kbd{pm} = p^m$, returns an echelon form
+$E$ for $M$ mod $p^m$. I.e. there exist a square integral matrix $U$ with
+$\det U$ coprime to $p$ such that $E = MU$ modulo $p^m$. I
+\kbd{early\_abort} is non-zero, return NULL as soon as one pivot in
+the echelon form is divisible by $p^m$. The echelon form is an upper
+triangular HNF, we do not waste time to reduce it to Gauss-Jordan form.
+
+\fun{GEN}{zlm_echelon}{GEN M, long early_abort, ulong p, ulong pm}
+variant of \kbd{ZpM\_echelon}, for a \kbd{Zlm} $M$.
 
 \fun{GEN}{ZpXQ_log}{GEN a, GEN T, GEN p, long e} $T$ being a \kbd{ZpX}
 irreducible modulo $p$, return the logarithm of $a$ in $\Z_p[X]/(T)$ to
@@ -5400,6 +5677,10 @@ coefficients are non-negative.
 
 \fun{GEN}{zm_to_ZM}{GEN z} as \kbd{Flm\_to\_ZM}, without assuming
 coefficients are non-negative.
+
+\fun{GEN}{zv_to_Flv}{GEN z, ulong p}
+
+\fun{GEN}{zm_to_Flm}{GEN z, ulong p}
 
 \subsubsec{Mixed precision linear algebra} Assumes dimensions are compatible.
 Multiply a multiprecision object by a single-precision one.
@@ -5671,6 +5952,17 @@ $x_{i,i}>x_{i,j} \ge 0$.
 \fun{GEN}{zv_neg}{GEN x} return $-x$. No check for overflow is done, which
 occurs in the fringe case where an entry is equal to $2^{\B-1}$.
 
+\fun{GEN}{zv_neg_inplace}{GEN x} negates $x$ in place and return it. No check
+for overflow is done, which occurs in the fringe case where an entry is equal
+to $2^{\B-1}$.
+
+\fun{GEN}{zm_zc_mul}{GEN x, GEN y}
+
+\fun{GEN}{zm_mul}{GEN x, GEN y}
+
+\fun{GEN}{zv_z_mul}{GEN x, long n} return $n\*x$. No check for overflow is
+done.
+
 \fun{long}{zv_content}{GEN x} returns the gcd of the entries of $x$.
 
 \fun{long}{zv_prod}{GEN x} returns the product of all the components
@@ -5714,6 +6006,8 @@ of \kbd{zv}) are equal and $0$ otherwise.
 \kbd{RgC} and \kbd{RgV} routines assume the inputs are \kbd{VEC} or \kbd{COL}
 of the same dimension. \kbd{RgM} assume the inputs are \kbd{MAT} of
 compatible dimensions.
+
+\subsubsec{Matrix arithmetic}
 
 \fun{void}{RgM_dimensions}{GEN}{x, long *m, long *n} sets $m$, resp.~$n$, to
 the number of rows, resp.~columns of the \typ{MAT} $x$.
@@ -5775,10 +6069,10 @@ $(x_iy_j)$).
 The following two functions are not well defined in general and only provided
 for convenience in specific cases:
 
-\fun{GEN}{RgC_RgM_mul}{GEN x, GEN y} returns $x\times y[1,]$ is $y$ is
+\fun{GEN}{RgC_RgM_mul}{GEN x, GEN y} returns $x\times y[1,]$ if $y$ is
 a row matrix $1\times n$, error otherwise.
 
-\fun{GEN}{RgM_RgV_mul}{GEN x, GEN y} returns $x\times y[,1]$ is $y$ is
+\fun{GEN}{RgM_RgV_mul}{GEN x, GEN y} returns $x\times y[,1]$ if $y$ is
 a column matrix $n\times 1$, error otherwise.
 
 \fun{GEN}{RgM_powers}{GEN x, long n} returns $[\kbd{x}^0,
@@ -5798,10 +6092,77 @@ when $m > n$.
 
 \fun{GEN}{RgV_dotsquare}{GEN x} returns the scalar product of $x$ with itself.
 
+\fun{GEN}{gram_matrix}{GEN v} returns the \idx{Gram matrix} $(v_i\cdot v_j)$
+associated to the entries of $v$ (matrix or vector).
+
 \fun{GEN}{RgV_polint}{GEN X, GEN Y, long v} $X$ and $Y$ being two vectors of
 the same length, returns the polynomial $T$ in variable $v$ such that
 $T(X[i]) = Y[i]$ for all $i$. The special case $X = \kbd{NULL}$
 corresponds to $X = [1,2,\dots,n]$, where $n$ is the length of $Y$.
+
+\subsubsec{Special shapes}
+
+The following routines check whether matrices or vectors have a special
+shape, using \kbd{gequal1} and \kbd{gequal0} to test components. (This makes
+a difference when components are inexact.)
+
+\fun{int}{RgV_isscalar}{GEN x} return 1 if all the entries of $x$ are $0$
+(as per \kbd{gequal0}), except possibly the first one. The name comes from
+vectors expressing polynomials on the standard basis $1,T,\dots, T^{n-1}$, or
+on \kbd{nf.zk} (whose first element is $1$).
+
+\fun{int}{QV_isscalar}{GEN x} as \kbd{RgV\_isscalar}, assuming $x$ is a
+\kbd{QV} (\typ{INT} and \typ{FRAC} entries only).
+
+\fun{int}{ZV_isscalar}{GEN x} as \kbd{RgV\_isscalar}, assuming $x$ is a
+\kbd{ZV} (\typ{INT} entries only).
+
+\fun{int}{RgM_isscalar}{GEN x, GEN s} return 1 if $x$ is the scalar matrix
+equal to $s$ times the identity, and 0 otherwise. If $s$ is \kbd{NULL}, test
+whether $x$ is an arbitrary scalar matrix.
+
+\fun{int}{RgM_isidentity}{GEN x} return 1 is the \typ{MAT} $x$ is the
+identity matrix, and 0 otherwise.
+
+\fun{int}{RgM_isdiagonal}{GEN x} return 1 is the \typ{MAT} $x$ is a
+diagonal matrix, and 0 otherwise.
+
+\fun{int}{RgM_is_ZM}{GEN x} return 1 is the \typ{MAT}~$x$ has only
+\typ{INT} coefficients, and 0 otherwise.
+
+\fun{long}{RgV_isin}{GEN v, GEN x} return the first index $i$ such that
+$v[i] = x$ if it exists, and $0$ otherwise. Naive search in linear time, does
+not assume that \kbd{v} is sorted.
+
+\fun{GEN}{RgM_diagonal}{GEN m} returns the diagonal of $m$ as a \typ{VEC}.
+
+\fun{GEN}{RgM_diagonal_shallow}{GEN m} shallow version of \kbd{RgM\_diagonal}
+
+\subsubsec{Conversion to floating point entries}
+
+\fun{GEN}{RgC_gtofp}{GEN x, GEN prec} returns the \typ{COL} obtained by
+applying \kbd{gtofp(gel(x,i), prec)} to all coefficients of $x$.
+
+\fun{GEN}{RgC_gtomp}{GEN x, long prec} returns the \typ{COL} obtained by
+applying \kbd{gtomp(gel(x,i), prec)} to all coefficients of $x$.
+
+\fun{GEN}{RgC_fpnorml2}{GEN x, long prec} returns (a stack-clean variant of)
+\bprog
+  gnorml2( RgC_gtofp(x, prec) )
+@eprog
+
+\fun{GEN}{RgM_gtofp}{GEN x, GEN prec} returns the \typ{MAT} obtained by
+applying \kbd{gtofp(gel(x,i), prec)} to all coefficients of $x$.
+
+\fun{GEN}{RgM_gtomp}{GEN x, long prec} returns the \typ{MAT} obtained by
+applying \kbd{gtomp(gel(x,i), prec)} to all coefficients of $x$.
+
+\fun{GEN}{RgM_fpnorml2}{GEN x, long prec} returns (a stack-clean variant of)
+\bprog
+  gnorml2( RgM_gtofp(x, prec) )
+@eprog
+
+\subsubsec{Linear algebra, linear systems}
 
 \fun{GEN}{RgM_inv}{GEN a} returns a left inverse of $a$ (which needs not be
 square), or \kbd{NULL} if this turns out to be impossible. The latter
@@ -5840,64 +6201,34 @@ of the last $r_2$ rows of $x$. Called by \tet{RgM_solve_realimag}.
 \fun{GEN}{RgM_det_triangular}{GEN x} returns the product of the diagonal
 entries of $x$ (its determinant if it is indeed triangular).
 
-\fun{GEN}{RgM_diagonal}{GEN m} returns the diagonal of $m$ as a \typ{VEC}.
-
-\fun{GEN}{RgM_diagonal_shallow}{GEN m} shallow version of \kbd{RgM\_diagonal}
-
-\fun{GEN}{gram_matrix}{GEN v} returns the \idx{Gram matrix} $(v_i\cdot v_j)$
-associated to the entries of $v$ (matrix or vector).
-
-\fun{GEN}{RgC_gtofp}{GEN x, GEN prec} returns the \typ{COL} obtained by
-applying \kbd{gtofp(gel(x,i), prec)} to all coefficients of $x$.
-
-\fun{GEN}{RgC_fpnorml2}{GEN x, long prec} returns (a stack-clean variant of)
-\bprog
-  gnorml2( RgC_gtofp(x, prec) )
-@eprog
-
-\fun{GEN}{RgM_gtofp}{GEN x, GEN prec} returns the \typ{MAT} obtained by
-applying \kbd{gtofp(gel(x,i), prec)} to all coefficients of $x$.
-
-\fun{GEN}{RgM_fpnorml2}{GEN x, long prec} returns (a stack-clean variant of)
-\bprog
-  gnorml2( RgM_gtofp(x, prec) )
-@eprog
-
-The following routines check whether matrices or vectors have a special
-shape, using \kbd{gequal1} and \kbd{gequal0} to test components. (This makes a
-difference when components are inexact.)
-
-\fun{int}{RgV_isscalar}{GEN x} return 1 if all the entries of $x$ are $0$
-(as per \kbd{gequal0}), except possibly the first one. The name comes from
-vectors expressing polynomials on the standard basis $1,T,\dots, T^{n-1}$, or
-on \kbd{nf.zk} (whose first element is $1$).
-
-\fun{int}{QV_isscalar}{GEN x} as \kbd{RgV\_isscalar}, assuming $x$ is a
-\kbd{QV} (\typ{INT} and \typ{FRAC} entries only).
-
-\fun{int}{ZV_isscalar}{GEN x} as \kbd{RgV\_isscalar}, assuming $x$ is a
-\kbd{ZV} (\typ{INT} entries only).
-
-\fun{int}{RgM_isscalar}{GEN x, GEN s} return 1 if $x$ is the scalar matrix
-equal to $s$ times the identity, and 0 otherwise. If $s$ is \kbd{NULL}, test
-whether $x$ is an arbitrary scalar matrix.
-
-\fun{int}{RgM_isidentity}{GEN x} return 1 is the \typ{MAT} $x$ is the
-identity matrix, and 0 otherwise.
-
-\fun{int}{RgM_isdiagonal}{GEN x} return 1 is the \typ{MAT} $x$ is a
-diagonal matrix, and 0 otherwise.
-
-\fun{int}{RgM_is_ZM}{GEN x} return 1 is the \typ{MAT}~$x$ has only
-\typ{INT} coefficients, and 0 otherwise.
-
-\fun{long}{RgV_isin}{GEN v, GEN x} return the first index $i$ such that
-$v[i] = x$ if it exists, and $0$ otherwise. Naive search in linear time, does
-not assume that \kbd{v} is sorted.
-
 \fun{GEN}{Frobeniusform}{GEN V, long n} given the vector $V$ of elementary
 divisors for $M - x\text{Id}$, where $M$ is an $n\times n$ square matrix.
 Returns the Frobenius form of $M$. Used by \kbd{matfrobenius}.
+
+\fun{int}{RgM_QR_init}{GEN x, GEN *pB, GEN *pQ, GEN *pL, long prec}
+QR-decomposition of a square invertible \typ{MAT} $x$ with real coefficients.
+Sets \kbd{*pB} to the vector of squared lengths of the $x[i]$, \kbd{*pL} to
+the Gram-Schmidt coefficients and \kbd{*pQ} to a vector of successive
+Householder transforms. If $R$ denotes the transpose of $L$ and $Q$ is the
+result of applying \kbd{*pQ} to the identity matrix, then $x = QR$ is the QR
+decomposition of $x$. Returns $0$ is $x$ is not invertible or we hit a
+precision problem, and $1$ otherwise.
+
+\fun{int}{QR_init}{GEN x, GEN *pB, GEN *pQ, GEN *pL, long prec} as
+\kbd{RgM\_QR\_init}, assuming further that $x$ has \typ{INT} or \typ{REAL}
+coefficients.
+
+\fun{GEN}{R_from_QR}{GEN x, long prec} assuming that $x$ is a square
+invertible \typ{MAT} with \typ{INT} or \typ{REAL} coefficients, return
+the upper triangular $R$ from the $QR$ docomposition of $x$. Not memory
+clean. If the matrix is not known to have \typ{INT} or \typ{REAL}
+coefficients, apply \tet{RgM_gtomp} first.
+
+\fun{GEN}{gaussred_from_QR}{GEN x, long prec} assuming that $x$ is a square
+invertible \typ{MAT} with \typ{INT} or \typ{REAL} coefficients, returns
+\kbd{qfgaussred(x\til * x)}; this is essentially the upper triangular $R$
+matrix from the $QR$ decomposition of $x$, renormalized to accomodate
+\kbd{qfgaussred} conventions. Not memory clean.
 
 \subsec{Blackbox linear algebra}
 
@@ -5919,24 +6250,42 @@ It is not possible to derive the space dimension (number of rows) from the
 above data. Thus most functions take an argument \kbd{nbrow} which is the
 number of rows of the corresponding column/matrix in dense representation.
 
-%\fun{GEN}{FpCs_to_FpC}{GEN C}
-
-\fun{GEN}{FpMs_FpC_mul}{GEN M, GEN B, GEN p} multiply the sparse matrix $M$
-(over $\F_p$) by the sparse vector $B$. The result is an \kbd{FpC}, i.e.~a
-dense vector.
-
-\fun{GEN}{ZMs_ZC_mul}{GEN M, GEN B, GEN p} multiply the sparse matrix $M$
-(over $\Z$) by the sparse vector $B$. The result is an \kbd{ZC}, i.e.~a
-dense vector.
-
 \fun{GEN}{zCs_to_ZC}{GEN C, long nbrow} convert the sparse vector $C$
 to a dense \kbd{ZC} of dimension \kbd{nbrow}.
 
 \fun{GEN}{zMs_to_ZM}{GEN M, long nbrow} convert the sparse matrix $M$
 to a dense \kbd{ZM} whose columns have dimension \kbd{nbrow}.
 
+\fun{GEN}{FpMs_FpC_mul}{GEN M, GEN B, GEN p} multiply the sparse matrix $M$
+(over $\F_p$) by the sparse vector $B$. The result is an \kbd{FpC}, i.e.~a
+dense vector.
+
+\fun{GEN}{zMs_ZC_mul}{GEN M, GEN B, GEN p} multiply the sparse matrix $M$
+by the sparse vector $B$ (over $\Z$). The result is an \kbd{ZC}, i.e.~a
+dense vector.
+
+\fun{GEN}{FpV_FpMs_mul}{GEN B, GEN M, GEN p} multiply the sparse vector $B$
+by the sparse matrix $M$ (over $\F_p$). The result is an \kbd{FpV}, i.e.~a
+dense vector.
+
+\fun{GEN}{ZV_zMs_mul}{GEN B, GEN M, GEN p} multiply the sparse vector $B$ (over
+$\Z$) by the sparse matrix $M$. The result is an \kbd{ZV}, i.e.~a
+dense vector.
+
+\fun{void}{RgMs_structelim}{GEN M, long nbrow, GEN A, GEN *p_col, GEN *p_row}
+$M$ being a RgMs with \kbd{nbrow} rows, $A$ being a list of row indices,
+Perform structured elimination on $M$ by removing some rows and columns until
+the number of effectively present rows is equal to the number of columns.
+the result is stored in two \typ{VECSMALL}s, \kbd{*p\_col} and \kbd{*p\_row}:
+\kbd{*p\_col} is a map from the new columns indices to the old one.
+\kbd{*p\_row} is a map from the old rows indices to the new one ($0$ if removed).
+
+\fun{GEN}{FpMs_leftkernel_elt}{GEN M, long nbrow, GEN p}
+$M$ being a sparse matrix over $\F_p$, return a non-zero kbd{FpV} $X$ such
+that $X\*M$ components are almost all $0$.
+
 \fun{GEN}{FpMs_FpCs_solve}{GEN M, GEN B, long nbrow, GEN p}
-solve the equation $MX = B$, where $M$ is a sparse matrix and $B$ is a sparse
+solve the equation $M\*X = B$, where $M$ is a sparse matrix and $B$ is a sparse
 vector, both over $\F_p$. Return either a solution as a \typ{COL} (dense
 vector), the index of a column which is linearly dependent from the
 others as a \typ{VECSMALL} with a single component, or \kbd{NULL}
@@ -5953,8 +6302,8 @@ vector), or the index of a column which is linearly dependent from the
 others as a \typ{VECSMALL} with a single component.
 
 \fun{GEN}{gen_FpM_Wiedemann}{void *E, GEN (*f)(void*, GEN), GEN B, GEN p}
-solve equation $f(X) = B$ over $\F_p$, where $B$ is a \kbd{FpV}, and $f$ is a
-blackbox endomorphism, where $f(E, X)$ computes the value of $f$ at the
+solve the equation $f(X) = B$ over $\F_p$, where $B$ is a \kbd{FpV}, and $f$
+is a blackbox endomorphism, where $f(E, X)$ computes the value of $f$ at the
 (dense) column vector $X$. Returns either a solution \typ{COL}, or a kernel
 vector as a \typ{VEC}.
 
@@ -6460,6 +6809,10 @@ and $\kbd{x} \bs t^{-n}$ otherwise.
 \fun{GEN}{RgX_shift_shallow}{GEN x, long n} as \kbd{RgX\_shift}, but
 shallow (coefficients are not copied).
 
+\fun{GEN}{RgX_rotate_shallow}{GEN P, long k, long p} returns $\kbd{P} * X^k
+\pmod {X^p-1}$, assuming the degree of $P$ is strictly less than $p$, and
+$k\geq 0$.
+
 \fun{void}{RgX_shift_inplace_init}{long v} $v \geq 0$, prepare for a later
 call to \tet{RgX_shift_inplace}. Reserves $v$ words on the stack.
 
@@ -6523,6 +6876,10 @@ where $n\geq 0$. Shallow function.
 
 \fun{GEN}{RgX_renormalize}{GEN x} remove leading terms in \kbd{x} which are
 equal to (necessarily inexact) zeros.
+
+\fun{GEN}{RgX_renormalize_lg}{GEN x, long lx} as \kbd{setlg(x, lx)}
+followed by \kbd{RgX\_renormalize(x)}. Assumes that $\kbd{lx} \leq
+\kbd{lg(x)}$.
 
 \fun{GEN}{RgX_gtofp}{GEN x, GEN prec} returns the polynomial obtained by
 applying
@@ -6781,6 +7138,11 @@ if the real part of the input is an exact $0$; indeed, converting it to
 \kbd{real\_0(prec)} would be wrong if the imaginary part is tiny, since the
 modulus would then become equal to $0$, as in $1.E-100 + 0.E-28 = 0.E-28$.
 
+\fun{GEN}{gtomp}{GEN z, long prec} converts the real number~\kbd{x}
+(\typ{INT}, \typ{REAL}, \typ{FRAC}, real \typ{QUAD}) to either
+a \typ{INT} or a \typ{REAL} of precision \kbd{prec}. Not memory clean
+if $x$ is a \typ{INT}: we return $x$ itself and not a copy.
+
 \fun{GEN}{gcvtop}{GEN x, GEN p, long l} converts $x$ into a \typ{PADIC}
 of precision~$l$. Works componentwise on recursive objects,
 e.g.~\typ{POL} or \typ{VEC}. Converting $0$ yields $O(p^l)$; converting a
@@ -6913,6 +7275,10 @@ Unless the polynomial is zero, the coefficient of lowest degree
 $T^d$ of the result is not zero (as per \kbd{gequal0}). The
 remainder is $O(T^{d+l})$.
 
+\fun{GEN}{rfrac_to_ser}{GEN x, long l} applied to a \typ{RFRAC}~\kbd{x},
+creates a \typ{SER} of length~\kbd{l} congruent to $x$. Not memory-clean
+but suitable for \kbd{gerepileupto}.
+
 \fun{GEN}{gtoser}{GEN x, long v} converts the object~\kbd{x} into a \typ{SER}
 with main variable number~\kbd{v}.
 
@@ -6976,6 +7342,12 @@ set to \kbd{gen\_0}, but for the \kbd{i}-th one which is set to \kbd{gen\_1}
 set to \kbd{gen\_0}, but for the \kbd{i}-th one which is set to \kbd{gen\_1}
 (\kbd{i}-th vector in the canonical basis).
 
+\fun{GEN}{trivial_fact}{void} returns the trivial (empty) factorization
+\kbd{Mat([]\til,[]\til)}
+
+\fun{GEN}{prime_fact}{GEN x} returns the factorization
+\kbd{Mat([x]\til, [1]\til)}
+
 \fun{GEN}{Rg_col_ei}{GEN x, long n, long i} creates a \typ{COL} with \kbd{n}
 components set to \kbd{gen\_0}, but for the \kbd{i}-th one which is set to
 \kbd{x}.
@@ -7009,6 +7381,10 @@ components \kbd{gen\_1} and\kbd{gen\_0}).
 
 \fun{GEN}{scalarmat_s}{long x, long n} scalar matrix, \kbd{stoi(x)} times
 the identity.
+
+\fun{GEN}{vecrange}{GEN a, GEN b} returns the \typ{VEC} $[a..b]$.
+
+\fun{GEN}{vecrangess}{long a, long b} returns the \typ{VEC} $[a..b]$.
 
 \smallskip
 See also next section for analogs of the following functions:
@@ -7185,7 +7561,7 @@ returns the $3$-dimensional \typ{VEC} \kbd{[x,y,z]}.
 returns the $4$-dimensional \typ{VEC} \kbd{[x,y,z,t]}.
 
 \fun{GEN}{retmkvec5}{GEN x, GEN y, GEN z, GEN t, GEN u}
-returns the $5$-dimensional \typ{VEC} \kbd{[x,y,z,t,u]}.
+returns the $5$-dimensional row vector \kbd{[x,y,z,t,u]}.
 
 \fun{GEN}{retconst_vec}{long n, GEN x}
 returns the $n$-dimensional \typ{VEC} whose entries are constant and all
@@ -7204,7 +7580,7 @@ returns the $3$-dimensional \typ{COL} \kbd{[x,y,z]~}.
 returns the $4$-dimensional \typ{COL} \kbd{[x,y,z,t]~}.
 
 \fun{GEN}{retmkcol5}{GEN x, GEN y, GEN z, GEN t, GEN u}
-returns the $5$-dimensional \typ{COL} \kbd{[x,y,z,t,u]~}.
+returns the $5$-dimensional column vector \kbd{[x,y,z,t,u]~}.
 
 \fun{GEN}{retconst_col}{long n, GEN x}
 returns the $n$-dimensional \typ{COL} whose entries are constant and all
@@ -7217,13 +7593,16 @@ returns the $1$-column \typ{MAT} with colum \kbd{x}.
 returns the $2$-column \typ{MAT} with colums \kbd{x}, \kbd{y}.
 
 \fun{GEN}{retmkmat3}{GEN x, GEN y, GEN z}
-returns the $3$-dimensional \typ{MAT} \kbd{[x,y,z]}.
+returns the $3$-dimensional \typ{MAT} with columns
+\kbd{x}, \kbd{y}, \kbd{z}.
 
 \fun{GEN}{retmkmat4}{GEN x, GEN y, GEN z, GEN t}
-returns the $4$-dimensional \typ{MAT} \kbd{[x,y,z,t]}.
+returns the $4$-dimensional \typ{MAT} with columns
+\kbd{x}, \kbd{y}, \kbd{z}, \kbd{t}.
 
 \fun{GEN}{retmkmat5}{GEN x, GEN y, GEN z, GEN t, GEN u}
-returns the $5$-dimensional \typ{MAT} \kbd{[x,y,z,t,u]}.
+returns the $5$-dimensional \typ{MAT} with columns
+\kbd{x}, \kbd{y}, \kbd{z}, \kbd{t}, \kbd{u}.
 
 \fun{GEN}{retmkfrac}{GEN x, GEN y}
 returns the \typ{FRAC} \kbd{x / y}. Assume $x$ and $y$ are coprime and $y > 1$.
@@ -7586,6 +7965,10 @@ assuming \kbd{y} is a factorization matrix, sorts its rows in place (no copy
 is made) according to the comparison function \kbd{cmp} applied to its first
 column.
 
+\fun{GEN}{merge_sort_uniq}{GEN x,GEN y, void *data, int (*cmp)(void *,GEN,GEN)}
+assuming \kbd{x} and \kbd{y} are sorted vectors, with respect to the \kbd{cmp}
+comparison function, return a sorted concatenation, with duplicates removed.
+
 \fun{GEN}{merge_factor}{GEN fx, GEN fy, void *data, int (*cmp)(void *,GEN,GEN)}
 let \kbd{fx} and \kbd{fy} be factorization matrices for $X$ and $Y$
 sorted with respect to the comparison function \kbd{cmp} (see
@@ -7731,9 +8114,10 @@ scalars (treated as polynomials of degree $0$)
 and~\kbd{y}, and puts (the addresses of) objects $u$ and~$v$ such that
 $u\kbd{x}+v\kbd{y}=\gcd(\kbd{x},\kbd{y})$ into \kbd{*u} and~\kbd{*v}.
 
-\fun{GEN}{subresext}{GEN x, GEN y, GEN *U, GEN *V} returns the GCD of \kbd{x}
-and~\kbd{y}, and puts (the addresses of) objects $u$ and~$v$ such that
-$u\kbd{x}+v\kbd{y}=\text{Res}(\kbd{x},\kbd{y})$ into \kbd{*U} and~\kbd{*V}.
+\fun{GEN}{subresext}{GEN x, GEN y, GEN *U, GEN *V} returns the resultant
+of \kbd{x} and~\kbd{y}, and puts (the addresses of) polynomials $u$ and~$v$
+such that $u\kbd{x}+v\kbd{y}=\text{Res}(\kbd{x},\kbd{y})$ into \kbd{*U}
+and~\kbd{*V}.
 
 \fun{GEN}{content}{GEN x} returns the GCD of all the components of~\kbd{x}.
 
@@ -7951,18 +8335,31 @@ in the underlying monoid; \kbd{sqr} is a (presumably optimized) shortcut for
 \fun{GEN}{gen_powu}{GEN x, ulong n, void *D, F1 sqr, F2 mul} $n > 0$,
 returns $x^n$. See \tet{gen_pow}.
 
-\fun{GEN}{gen_pow_fold}{GEN x, GEN n, void *D, F1 sqr, F1 msqr} as
-\tet{gen_pow}, \kbd{mul} being replaced by \kbd{msqr}, with \kbd{msqr(D,
-$y$)} returning $xy^2$. In particular \kbd{D} must implicitly contain $x$.
+\fun{GEN}{gen_pow_i}{GEN x, GEN n, void *E, F1 sqr, F2 mul}
+internal variant of \tet{gen_pow}, not memory-clean.
+
+\fun{GEN}{gen_powu_i}{GEN x, ulong n, void *E, F1 sqr, F2 mul}
+internal variant of \tet{gen_powu}, not memory-clean.
+
+\fun{GEN}{gen_pow_fold}{GEN x, GEN n, void *D, F1 sqr, F1 msqr} variant
+of \tet{gen_pow}, where \kbd{mul} is replaced by \kbd{msqr}, with
+\kbd{msqr(D, $y$)} returning $xy^2$. In particular \kbd{D} must implicitly
+contain $x$.
+
+\fun{GEN}{gen_pow_fold_i}{GEN x, GEN n, void *E, F1 sqr, F1 msqr}
+internal variant of the function \tet{gen_pow_fold}, not memory-clean.
 
 \fun{GEN}{gen_powu_fold}{GEN x, ulong n, void *D, F1 sqr, F1 msqr}, see
-the previous \tet{gen_pow_fold}
+\tet{gen_pow_fold}.
 
-\fun{GEN}{gen_powers}{GEN x, long n, long use_sqr, void *D, F1 sqr, F2 mul, F0 one}
+\fun{GEN}{gen_powu_fold_i}{GEN x, ulong n, void *E, F1 sqr, F1 msqr}
+see \tet{gen_pow_fold_i}.
+
+\fun{GEN}{gen_powers}{GEN x, long n, long usesqr, void *D, F1 sqr, F2 mul, F0 one}
 returns $[\kbd{x}^0, \dots, \kbd{x}^\kbd{n}]$ as a \typ{VEC}; \kbd{mul(D,
 $x$, $y$)} implements the multiplication in the underlying monoid; \kbd{sqr}
 is a (presumably optimized) shortcut for \kbd{mul(D, $x$, $x$)}; \kbd{one}
-returns the monoid unit. The flag \kbd{use\_sqr} should be set to $1$ if
+returns the monoid unit. The flag \kbd{usesqr} should be set to $1$ if
 squaring are faster than multiplication by $x$.
 
 \fun{GEN}{gen_factorback}{GEN L, GEN e, F2 mul, F2 pow, void *D} generic form
@@ -8370,9 +8767,12 @@ function at the (possibly negative) integer $s\neq 1$, in relative accuracy
 \fun{void}{mpsincos}{GEN x, GEN *s, GEN *c} sets $s$ and $c$ to
 $\sin(x)$ and $\cos(x)$ respectively, where $x$ is a \typ{REAL}
 
-\fun{GEN}{exp_Ir}{GEN x} returns $\exp(ix)$, where $x$ is a \typ{REAL}.
+\fun{GEN}{expIr}{GEN x} returns $\exp(ix)$, where $x$ is a \typ{REAL}.
 The return type is \typ{COMPLEX} unless the imaginary part is equal to $0$
 to the current accuracy (its sign is $0$).
+
+\fun{GEN}{expIxy}{GEN x, GEN y, long prec} returns $\exp(ixy)$. Efficient
+when $x$ is real and $y$ pure imaginary.
 
 \fun{void}{gsincos}{GEN x, GEN *s, GEN *c, long prec} general case.
 
@@ -8859,6 +9259,10 @@ file (in the \tet{writebin} sense), $0$ otherwise.
 \fun{void}{pari_unlink}{const char *s} deletes the file named $s$. Warn
 if the operation fails.
 
+\fun{void}{pari_fread_chars}{void *b, size_t n, FILE *f} read $n$ chars from
+stream $f$, storing the result in pre-allocated buffer $b$ (assumed to be
+large enough).
+
 \fun{char*}{path_expand}{const char *s} perform tilde and environment expansion
 on $s$. Returns a \kbd{malloc}'ed buffer.
 
@@ -9078,11 +9482,22 @@ respectively.
 
 \subsec{Overflows}
 
+\subsubsec{e\_COMPONENT} Trying to access an inexistent component in a
+vector/matrix/list in a function: the index is less than $1$ or greater
+than the allowed length.
+\bprog
+  pari_err(e_COMPONENT, const char *f, const char *op, GEN lim, GEN x)
+  pari_err_COMPONENT(const char *f, const char *op, GEN lim, GEN x)
+@eprog\noindent prints the error message: \kbd{non-existent component in $f$:
+index \var{op} \var{lim}}. Special case: if $f$ is the empty string (no
+meaningful public function name can be used), we ignore it and print the
+message: \kbd{non-existent component: index \var{op} \var{lim}}.
+
 \subsubsec{e\_DOMAIN} An argument $x$ is not in the function's domain (as in
 \kbd{moebius(0)} or \kbd{zeta(1)}).
 \bprog
-  pari_err(e_DOMAIN, const char *f, const char *v, const char *op, GEN lim, GEN x)
-  pari_err_DOMAIN(const char *f, const char *v, const char *op, GEN lim, GEN x)
+  pari_err(e_DOMAIN, char *f, char *v, char *op, GEN lim, GEN x)
+  pari_err_DOMAIN(char *f, char *v, char *op, GEN lim, GEN x)
 @eprog\noindent prints the error message: \kbd{domain error in $f$: $v$
 \var{op} \var{lim}}. Special case: if \var{op} is the empty string, we ignore
 \var{lim} and print the error message: \kbd{domain error in $f$: $v$ out of
@@ -9208,6 +9623,19 @@ exist, in function $s$.
 @eprog\noindent prints the error message: \kbd{not an n-th power residue in
 $s$: $x$}.
 
+\subsec{Miscellaneous functions}
+
+\fun{long}{name_numerr}{const char *s} return the error number corresponding to
+an error name. E.g. \kbd{name\_numerr("e\_DIM")} returns \kbd{e\_DIM}.
+
+\fun{const char*}{numerr_name}{long errnum} returns the error name
+corresponding to an error number. E.g. \kbd{name\_numerr(e\_DIM)} returns
+\kbd{"e\_DIM"}.
+
+\fun{char*}{pari_err2str}{GEN err} returns the error message that would be
+printed on \typ{ERROR} \kbd{err}. The name is allocated on the PARI stack and
+must not be freed.
+
 \section{Hashtables}
 A \tet{hashtable}, or associative array, is a set of pairs $(k,v)$ of keys
 and values. PARI implements general extensible hashtables for fast data
@@ -9250,11 +9678,17 @@ typedef struct {
 } hashtable;
 @eprog\noindent
 
-\fun{hashtable*}{hash_create}{ulong size, ulong (*hash)(void*), int
-(*eq)(void*,void*), int use_stack}\hfil\break
-creates a hashtable with enough room to contain \kbd{size} entries.
-The functions \kbd{hash} and \kbd{eq} will be used to compute the hash value
-of keys and test keys for equality, respectively. If \kbd{use\_stack}
+\fun{hashtable*}{hash_create}{size, hash, eq, use_stack}
+\vskip -1em % switch to K&R style to avoid atrocious line break
+\bprog
+  ulong size;
+  ulong (*hash)(void*);
+  int (*eq)(void*,void*);
+  int use_stack;
+@eprog\noindent
+creates a hashtable with enough room to contain
+\kbd{size} entries. The functions \kbd{hash} and \kbd{eq} compute the hash
+value of keys and test keys for equality, respectively. If \kbd{use\_stack}
 is non zero, the resulting table will use the PARI stack; otherwise, we use
 \kbd{malloc}.
 
@@ -9327,29 +9761,9 @@ void swapfoo(long a, long b)
 @eprog
 
 \subsec{Stack of stacks}
-Changing the address of \kbd{t\_foo} is not supported in general,
-however changing both the address of \kbd{t\_foo} and \kbd{s\_foo}
-is supported as long as the offset \kbd{\&t\_foo-\&s\_foo} do not change.
-This allow to create stacks of stacks as follow:
-
-\bprog
-struct foo_s
-{
-  foo t_foo;
-  pari_stack s_foo;
-} tt_foo;
-pari_stack st_foo;
-pari_stack_init(&st_foo, sizeof(*tt_foo), (void**)&tt_foo);
-long new_stack(void)
-{
-  long n = pari_stack_new(&st_foo);
-  struct foo_s *st = tt_foo+n;
-  pari_stack_init(&st->s_foo, sizeof(*st->t_foo), (void**)&st->t_foo);
-  return n;
-}
-@eprog
-When a reallocation of \kbd{tt\_foo} occurs, the offset between the components
-\kbd{.t\_foo} and \kbd{.s\_foo} does not change.
+Changing the address of \kbd{t\_foo} is not supported in general.
+In particular \kbd{realloc()}'ed array of stacks and stack of stacks are not
+supported.
 
 \subsec{Public interface}
 Let \kbd{s} be a \kbd{pari\_stack} and \kbd{data} the data linked to it. The
@@ -9429,6 +9843,8 @@ copying components, i.~e.,~it returns a \kbd{GEN} whose components are
 \fun{GEN}{shallowconcat1}{GEN x}
 $x$ must be \typ{VEC} or \typ{LIST}, concatenate
 its elements from left to right. Shallow version of \kbd{concat1}.
+
+\fun{GEN}{shallowmatconcat}{GEN v} shallow version of \kbd{matconcat}.
 
 \fun{GEN}{shallowextract}{GEN x, GEN y} extract components
 of the vector or matrix $x$ according to the selection parameter $y$.
@@ -9744,6 +10160,9 @@ the number of variables allocated through \kbd{push\_lex}.
 
 \subsec{Functions returning new closures}
 
+\fun{GEN}{compile_str}{const char *s} returns the closure corresponding to the
+GP expression $s$.
+
 \fun{GEN}{closure_deriv}{GEN code} returns a closure corresponding to the
 numerical derivative of the closure \kbd{code}.
 
@@ -9793,6 +10212,13 @@ with the lexical variable number $-1$ set to $x$.
 \fun{long}{gp_evalvoid}{void *E, GEN x} is used for the prototype code
 \kbd{`I'}. The resulting value is discarded.  Return a non-zero value if a
 control-flow instruction request the iterator to terminate immediatly.
+
+\fun{long}{gp_evalbool}{void *E, GEN x} returns the boolean
+\kbd{gp\_eval(E, x)} evaluates to (i.e. true iff the value is non-zero).
+
+\fun{GEN}{gp_evalupto}{void *E, GEN x} memory-safe version of \kbd{gp\_eval},
+\kbd{gcopy}-ing the result, when the evaluator returns components of
+previously allocated objects (e.g. member functions).
 
 \subsubsec{Standard wrappers for true closures}
 These wrappers are used to implement GP functions taking true closures as
@@ -9883,6 +10309,10 @@ a \typ{STR} otherwise.
 \fun{GEN}{sd_seriesprecision}{const char *v, long flag}
 
 \fun{GEN}{sd_simplify}{const char *v, long flag}
+
+\fun{GEN}{sd_sopath}{char *v, int flag}
+
+\fun{GEN}{sd_strictargs}{const char *v, long flag}
 
 \fun{GEN}{sd_strictmatch}{const char *v, long flag}
 
@@ -10008,6 +10438,9 @@ is non empty, return it. Otherwhise return \kbd{NULL}. The \typ{INT} $0$
 \fun{GEN}{obj_insert}{GEN S, long tag, GEN O} insert (a clone of) $O$
 as \emph{tag}-component of $S$. Any previous value is deleted, and
 data pointing to it become invalid.
+
+\fun{GEN}{obj_insert_shallow}{GEN S, long K, GEN O} as \tet{obj_insert},
+inserting $O$ as-is, not via a clone.
 
 \fun{GEN}{obj_checkbuild}{GEN S, long tag, GEN (*build)(GEN)} if the
 \emph{tag}-component of $S$ is non empty, return it. Otherwise insert

@@ -468,7 +468,7 @@ void
 err_flush(void) { pariErr->flush(); }
 
 static GEN
-log10_2()
+log10_2(void)
 { return divrr(mplog2(LOWDEFAULTPREC), mplog(utor(10,LOWDEFAULTPREC))); }
 
 /* e binary exponent, return exponent in base ten */
@@ -2099,7 +2099,7 @@ dbg(GEN x, long nb, long bl)
       blancs(bl); pari_puts("code = "); dbg(closure_get_code(x),nb,bl);
       blancs(bl); pari_puts("operand = "); dbg(closure_get_oper(x),nb,bl);
       blancs(bl); pari_puts("data = "); dbg(closure_get_data(x),nb,bl);
-      blancs(bl); pari_puts("debug = "); dbg(closure_get_dbg(x),nb,bl);
+      blancs(bl); pari_puts("dbg/frpc/fram = "); dbg(closure_get_dbg(x),nb,bl);
       if (lg(x)>=7)
       {
         blancs(bl); pari_puts("text = "); dbg(closure_get_text(x),nb,bl);
@@ -2352,6 +2352,8 @@ isone(GEN g)
   {
     case t_INT:
       return (signe(g) && is_pm1(g))? signe(g): 0;
+    case t_FFELT:
+      return FF_equal1(g);
     case t_COMPLEX:
       return isnull(gel(g,2))? isone(gel(g,1)): 0;
     case t_QUAD:
@@ -2621,17 +2623,21 @@ print_context(GEN g, pariout_t *T, outString *S, long tex)
   if (lg(g)>=8 && lg(gel(g,7))>1 && lg(gmael(g,5,3))>=2)
   {
     GEN v = gel(g,7), d = gmael3(g,5,3,1);
-    long i, l = lg(v);
+    long i, l = lg(v), n=0;
+    for(i=1; i<l; i++)
+      if (gel(d,i))
+        n++;
+    if (n==0) return;
     str_puts(S,"my(");
     for(i=1; i<l; i++)
       if (gel(d,i))
       {
         entree *ep = (entree*) gel(d,i);
-        if (i>1)
-          str_putc(S,',');
         str_puts(S,ep->name);
         str_putc(S,'=');
         if (tex) texi(gel(v,l-i),T,S); else bruti(gel(v,l-i),T,S);
+        if (--n)
+          str_putc(S,',');
       }
     str_puts(S,");");
   }
@@ -2785,7 +2791,7 @@ bruti_intern(GEN g, pariout_t *T, outString *S, int addsign)
       {
         char *s = pari_err2str(g);
         str_puts(S, "error(");
-        quote_string(S, s); free(s);
+        quote_string(S, s); pari_free(s);
         str_puts(S, ")"); break;
       }
     case t_CLOSURE:
@@ -3123,7 +3129,15 @@ static void
 gen_output_fun(GEN x, pariout_t *T, OUT_FUN out)
 {
   char *s = GENtostr_fun(x, T, out);
-  pari_puts(s); free(s);
+  pari_puts(s); pari_free(s);
+}
+
+void
+fputGEN_pariout(GEN x, pariout_t *T, FILE *out)
+{
+  char *s = GENtostr_fun(x, T, get_fun(T->prettyp));
+  if (*s) set_last_newline(s[strlen(s)-1]);
+  fputs(s, out); pari_free(s);
 }
 
 void
@@ -3277,6 +3291,13 @@ pari_fopen(const char *s, const char *mode)
 {
   FILE *f = fopen(s, mode);
   return f? pari_open_file(f, s, mode): NULL;
+}
+
+void
+pari_fread_chars(void *b, size_t n, FILE *f)
+{
+  if (fread(b, sizeof(char), n, f) < n)
+    pari_err_FILE("input file [fread]", "FILE*");
 }
 
 /* FIXME: HAS_FDOPEN & allow standard open() flags */
@@ -3671,7 +3692,7 @@ _path_expand(const char *s)
     char *user = (char*)pari_malloc(len+1);
     (void)strncpy(user,s,len); user[len] = 0;
     dir = pari_get_homedir(user);
-    free(user);
+    pari_free(user);
   }
   if (!dir) return pari_strdup(s);
   ret = (char*)pari_malloc(strlen(dir) + strlen(t) + 1);
@@ -3741,7 +3762,7 @@ path_expand(const char *s)
   for (p = ss; *p != 0; ++p)
     if (*p == '\\') *p = '/';
   p = _expand_env(_path_expand(ss));
-  free(ss);
+  pari_free(ss);
   return p;
 #else
   return _expand_env(_path_expand(s));
@@ -3972,29 +3993,31 @@ switchin(const char *name)
 
 static int is_magic_ok(FILE *f);
 
+static FILE *
+switchout_get_FILE(const char *name)
+{
+  FILE* f;
+  /* only for ordinary files (to avoid blocking on pipes). */
+  if (pari_is_file(name))
+  {
+    f = fopen(name, "r");
+    if (f)
+    {
+      int magic = is_magic_ok(f);
+      fclose(f);
+      if (magic) pari_err_FILE("binary output file [ use writebin ! ]", name);
+    }
+  }
+  f = fopen(name, "a");
+  if (!f) pari_err_FILE("output file",name);
+  return f;
+}
+
 void
 switchout(const char *name)
 {
   if (name)
-  {
-    FILE* f;
-
-    /* Only do the read-check for ordinary files
-     * (to avoid blocking on pipes for example). */
-    if (pari_is_file(name))
-    {
-      f = fopen(name, "r");
-      if (f)
-      {
-        if (is_magic_ok(f))
-          pari_err_FILE("binary output file [ use writebin ! ]", name);
-        fclose(f);
-      }
-    }
-    f = fopen(name, "a");
-    if (!f) pari_err_FILE("output file",name);
-    pari_outfile = f;
-  }
+    pari_outfile = switchout_get_FILE(name);
   else if (pari_outfile != stdout)
   {
     fclose(pari_outfile);
@@ -4008,12 +4031,9 @@ switchout(const char *name)
 /**                                                               **/
 /*******************************************************************/
 static void
-_fread(void *a, size_t b, size_t c, FILE *d)
-{ if (fread(a,b,c,d) < c) pari_err_FILE("input file [fread]", "FILE*"); }
-static void
-_lfread(void *a, size_t b, FILE *c) { _fread(a,sizeof(long),b,c); }
-static void
-_cfread(void *a, size_t b, FILE *c) { _fread(a,sizeof(char),b,c); }
+pari_fread_longs(void *a, size_t c, FILE *d)
+{ if (fread(a,sizeof(long),c,d) < c)
+    pari_err_FILE("input file [fread]", "FILE*"); }
 
 static void
 _fwrite(const void *a, size_t b, size_t c, FILE *d)
@@ -4026,7 +4046,7 @@ _cfwrite(const void *a, size_t b, FILE *c) { _fwrite(a,sizeof(char),b,c); }
 enum { BIN_GEN, NAM_GEN, VAR_GEN, RELINK_TABLE };
 
 static long
-rd_long(FILE *f) { long L; _lfread(&L, 1UL, f); return L; }
+rd_long(FILE *f) { long L; pari_fread_longs(&L, 1UL, f); return L; }
 static void
 wr_long(long L, FILE *f) { _lfwrite(&L, 1UL, f); }
 
@@ -4062,7 +4082,7 @@ rdstr(FILE *f)
   char *s;
   if (!L) return NULL;
   s = (char*)pari_malloc(L);
-  _cfread(s, L, f); return s;
+  pari_fread_chars(s, L, f); return s;
 }
 
 static void
@@ -4093,7 +4113,7 @@ rdGEN(FILE *f)
   p->x    = (GEN)rd_long(f);
   p->base = (GEN)rd_long(f);
   p->canon= 1;
-  _lfread(GENbinbase(p), L,f);
+  pari_fread_longs(GENbinbase(p), L,f);
   return bin_copy(p);
 }
 
@@ -4328,7 +4348,7 @@ str_print0(outString *S, GEN g, long flag)
     else
     {
       char *s = GENtostr_fun(x, GP_DATA->fmt, f);
-      str_puts(S, s); free(s);
+      str_puts(S, s); pari_free(s);
     }
   }
 }
@@ -4343,6 +4363,17 @@ pari_sprint0(const char *s, GEN g, long flag)
   str_puts(&S, s);
   str_print0(&S, g, flag);
   *S.cur = 0; return S.string;
+}
+static void
+print0_file(FILE *out, GEN g, long flag)
+{
+  pari_sp av = avma;
+  outString S;
+  str_init(&S, 1);
+  str_print0(&S, g, flag);
+  *S.cur = 0;
+  fputs(S.string, out);
+  avma = av;
 }
 
 void
@@ -4369,18 +4400,18 @@ dopr_arg_vector(GEN arg_vector, const char* fmt, ...)
 void
 printf0(const char *fmt, GEN args)
 { char *s = dopr_arg_vector(args, fmt);
-  pari_puts(s); free(s); pari_flush(); }
+  pari_puts(s); pari_free(s); pari_flush(); }
 /* GP only */
 GEN
 Strprintf(const char *fmt, GEN args)
 { char *s = dopr_arg_vector(args, fmt);
-  GEN z = strtoGENstr(s); free(s); return z; }
+  GEN z = strtoGENstr(s); pari_free(s); return z; }
 
 void
 out_vprintf(PariOUT *out, const char *fmt, va_list ap)
 {
   char *s = sm_dopr(fmt, NULL, ap);
-  out_puts(out, s); free(s);
+  out_puts(out, s); pari_free(s);
 }
 void
 pari_vprintf(const char *fmt, va_list ap) { out_vprintf(pariOut, fmt, ap); }
@@ -4408,7 +4439,7 @@ gvsprintf(const char *fmt, va_list ap)
 {
   char *s = sm_dopr(fmt, NULL, ap);
   GEN z = strtoGENstr(s);
-  free(s); return z;
+  pari_free(s); return z;
 }
 
 char *
@@ -4430,7 +4461,7 @@ stack_sprintf(const char *fmt, ...)
   s = pari_vsprintf(fmt, ap);
   va_end(ap);
   t = stack_strdup(s);
-  free(s); return t;
+  pari_free(s); return t;
 }
 
 GEN
@@ -4448,7 +4479,7 @@ void
 pari_vfprintf(FILE *file, const char *fmt, va_list ap)
 {
   char *s = sm_dopr(fmt, NULL, ap);
-  fputs(s, file); free(s);
+  fputs(s, file); pari_free(s);
 }
 void
 pari_fprintf(FILE *file, const char *fmt, ...)
@@ -4482,32 +4513,20 @@ wr_check(const char *s) {
   return t;
 }
 
-/* Store last_was_newline before writing to restore it after writing. */
-static int wr_last_was_newline;
-
-/* Start writing to file s */
+/* write to file s */
 static void
-wr_init(const char *s)
+wr(const char *s, GEN g, long flag, int addnl)
 {
   char *t = wr_check(s);
-  switchout(t); pari_free(t);
-  wr_last_was_newline = pari_last_was_newline();
+  FILE *out = switchout_get_FILE(t);
+  pari_free(t);
+  print0_file(out, g, flag);
+  if (addnl) fputc('\n', out);
+  fflush(out);
 }
-
-/* End writing to file s, go back to stdout */
-static void
-wr_finish(void)
-{
-  pari_flush(); switchout(NULL);
-  pari_set_last_newline(wr_last_was_newline);
-}
-
-static void WR_NL(void) { pari_putc('\n'); wr_finish(); }
-static void WR_NO(void) { wr_finish(); }
-void write0  (const char *s, GEN g) { wr_init(s); print0(g, f_RAW); WR_NL(); }
-void writetex(const char *s, GEN g) { wr_init(s); print0(g, f_TEX); WR_NL(); }
-void write1  (const char *s, GEN g) { wr_init(s); print0(g, f_RAW); WR_NO(); }
-
+void write0  (const char *s, GEN g) { wr(s, g, f_RAW, 1); }
+void writetex(const char *s, GEN g) { wr(s, g, f_TEX, 1); }
+void write1  (const char *s, GEN g) { wr(s, g, f_RAW, 0); }
 void gpwritebin(const char *s, GEN x) { char *t=wr_check(s); writebin(t, x); pari_free(t);}
 
 /*******************************************************************/

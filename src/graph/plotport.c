@@ -25,25 +25,20 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 void postdraw0(long *w, long *x, long *y, long lw, long scale);
 static void PARI_get_psplot(void);
 
-#define NUMRECT 18
-
 /* no need for THREAD: OK to share this */
 static hashtable *rgb_colors = NULL;
-PariRect *rectgraph[NUMRECT];
+PariRect *rectgraph[18]; /*NUMRECT*/
 
 /* no need for THREAD: gp-specific */
-static long current_color[NUMRECT];
+static long current_color[18]; /*NUMRECT*/
 
 PARI_plot pari_plot, pari_psplot;
 PARI_plot *pari_plot_engine = &pari_plot;
 long rectpoint_itype = 0, rectline_itype  = 0;
 
-const long STRINGRECT = NUMRECT-2, DRAWRECT = NUMRECT-1;
-
-const long PLOTH_NUMPOINTS = 1000, PARAM_NUMPOINTS = 1500, RECUR_NUMPOINTS = 8;
+const long NUMRECT = 18;
 const long RECUR_MAXDEPTH = 10;
 const double RECUR_PREC = 0.001;
-
 const long DEFAULT_COLOR = 1, AXIS_COLOR = 2;
 
 INLINE long
@@ -56,7 +51,6 @@ DTOL(double t) { return (long)(t + 0.5); }
 /********************************************************************/
 #define ISCR 64
 #define JSCR 22
-const char BLANK = ' ', YY = '|', XX_UPPER = '\'', XX_LOWER = '.';
 static char
 PICT(long j) {
   switch(j%3) {
@@ -112,26 +106,18 @@ fill_gap(screen scr, long i, int jnew, int jpre)
 static double
 todbl(GEN x) { return rtodbl(gtofp(x, LOWDEFAULTPREC)); }
 
+/* code is either a t_CLOSURE (from GP: ploth, etc.) or a t_POL/t_VEC of
+ * two t_POLs from rectsplines */
 static GEN
 READ_EXPR(GEN code, GEN x) {
   if (typ(code)!=t_CLOSURE) return gsubst(code,0,x);
   set_lex(-1, x); return closure_evalgen(code);
 }
-/* as READ_EXPR, but make sure that result is a vector */
-static GEN
-READ_EXPR_VEC(GEN code, GEN x) {
-  GEN z;
-  if (typ(code)!=t_CLOSURE)
-    z = gsubst(code,0,x);
-  else
-  { set_lex(-1, x); z = closure_evalgen(code); }
-  if (typ(z) != t_VEC) z = mkvec(z);
-  return z;
-}
 
 void
 plot(GEN a, GEN b, GEN code, GEN ysmlu,GEN ybigu, long prec)
 {
+  const char BLANK = ' ', YY = '|', XX_UPPER = '\'', XX_LOWER = '.';
   long jz, j, i, sig;
   pari_sp av = avma, av2, limite;
   int jnew, jpre = 0; /* for lint */
@@ -172,7 +158,7 @@ plot(GEN a, GEN b, GEN code, GEN ysmlu,GEN ybigu, long prec)
   if (!diff) { ybig += 1; diff= 1.; }
   dyj = ((JSCR-1)*3+2) / diff;
   jz = 3 - DTOL(ysml*dyj);
-  z = PICTZERO(jz); jz = jz/3;
+  z = PICTZERO(jz); jz /= 3;
   for (i=1; i<=ISCR; i++, avma = av2)
   {
     if (0<=jz && jz<=JSCR) scr[i][jz]=z;
@@ -234,11 +220,11 @@ free_graph(void)
   }
   if (rgb_colors)
   {
-    free((void*)rgb_colors->table);
-    free((void*)rgb_colors);
+    pari_free((void*)rgb_colors->table);
+    pari_free((void*)rgb_colors);
   }
-  if (pari_colormap) free(pari_colormap);
-  if (pari_graphcolors) free(pari_graphcolors);
+  if (pari_colormap) pari_free(pari_colormap);
+  if (pari_graphcolors) pari_free(pari_graphcolors);
 }
 
 static PariRect *
@@ -264,13 +250,14 @@ check_rect_init(long ne)
 static long
 initrect_get_arg(GEN x, long flag, long *dft)
 { /* FIXME: gequal0(x) undocumented backward compatibility hack */
-  if (!x || gequal0(x) || flag) { PARI_get_plot(0); return *dft - 1; }
+  if (!x || gequal0(x) || flag) { PARI_get_plot(); return *dft - 1; }
   if (typ(x) != t_INT) pari_err_TYPE("initrect",x);
   return itos(x);
 }
 void
 initrect_gen(long ne, GEN x, GEN y, long flag)
 {
+  const long m = NUMRECT-3;
   long xi, yi;
 
   xi = initrect_get_arg(x, flag, &pari_plot.width);
@@ -279,6 +266,8 @@ initrect_gen(long ne, GEN x, GEN y, long flag)
     if (x) xi = DTOL(xi * gtodouble(x));
     if (y) yi = DTOL(yi * gtodouble(y));
   }
+  if (ne > m)
+    pari_err_DOMAIN("graphic function", "rectwindow", ">", stoi(m), stoi(ne));
   initrect(ne, xi, yi);
 }
 
@@ -741,9 +730,12 @@ rectlines(long ne, GEN listx, GEN listy, long flag)
 }
 
 static void
-put_string(long win, long x, long y, char *str, long dir)
+put_label(long ne, long x, long y, double d, long dir)
 {
-  rectmove0(win,(double)x,(double)y,0); rectstring3(win,str,dir);
+  char c[16];
+  sprintf(c,"%.5g", d);
+  rectmove0(ne,(double)x,(double)y,0);
+  rectstring3(ne, c, dir);
 }
 
 void
@@ -761,7 +753,7 @@ rectstring3(long ne, char *str, long dir) /* code = ROt_ST */
   long l = strlen(str);
   char *s = (char *) pari_malloc(l+1);
 
-  strcpy(s,str);
+  memcpy(s,str,l+1);
   RoType(z) = ROt_ST;
   RoSTl(z) = l;
   RoSTs(z) = s;
@@ -825,7 +817,7 @@ rectcopy_gen(long source, long dest, GEN xoff, GEN yoff, long flag)
   if (flag & RECT_CP_RELATIVE) {
     double xd = gtodouble(xoff), yd = gtodouble(yoff);
 
-    PARI_get_plot(0);
+    PARI_get_plot();
     xi = pari_plot.width - 1;
     yi = pari_plot.height - 1;
     xi = DTOL(xd*xi);
@@ -1143,16 +1135,16 @@ static void
 Appendx(dblPointList *f, dblPointList *l,double x)
 {
   (l->d)[l->nb++]=x;
-  if (x < f->xsml) f->xsml=x;
-  else if (x > f->xbig) f->xbig=x;
+  if (x < f->xsml) f->xsml = x;
+  if (x > f->xbig) f->xbig = x;
 }
 
 static void
 Appendy(dblPointList *f, dblPointList *l,double y)
 {
   (l->d)[l->nb++]=y;
-  if (y < f->ysml) f->ysml=y;
-  else if (y > f->ybig) f->ybig=y;
+  if (y < f->ysml) f->ysml = y;
+  if (y > f->ybig) f->ybig = y;
 }
 
 static void
@@ -1160,24 +1152,30 @@ get_xy(long cplx, GEN t, double *x, double *y)
 {
   if (cplx)
   {
-    if (lg(t) != 2) pari_err_DIM("get_xy");
-    *x = gtodouble( real_i(gel(t,1)) );
-    *y = gtodouble( imag_i(gel(t,1)) );
+    if (typ(t) == t_VEC)
+    {
+      if (lg(t) != 2) pari_err_DIM("get_xy");
+      t = gel(t,1);
+    }
+    *x = gtodouble( real_i(t) );
+    *y = gtodouble( imag_i(t) );
   }
   else
   {
-    if (lg(t) != 3) pari_err_DIM("get_xy");
+    if (typ(t) != t_VEC || lg(t) != 3) pari_err_DIM("get_xy");
     *x = gtodouble( gel(t,1) );
     *y = gtodouble( gel(t,2) );
   }
 }
-/* t a t_VEC, get next (x,y) coordinate starting at index *i [update i] */
+/* t a t_VEC (possibly a scalar if cplx), get next (x,y) coordinate starting
+ * at index *i [update i] */
 static void
 get_xy_from_vec(long cplx, GEN t, long *i, double *x, double *y)
 {
   if (cplx)
   {
-    GEN z = gel(t,(*i)++);
+    GEN z;
+    if (typ(t) == t_VEC) z = gel(t,(*i)++); else { z = t; (*i)++; }
     *x = gtodouble( real_i(z) );
     *y = gtodouble( imag_i(z) );
   }
@@ -1205,42 +1203,41 @@ get_xy_from_vec2(long cplx, GEN X, GEN Y, long i, double *x, double *y)
   }
 }
 
-/* Convert data from GEN to double before we call rectplothrawin */
+/* Convert data from GEN to double before we call rectplothrawin. */
 static dblPointList*
 gtodblList(GEN data, long flags)
 {
   dblPointList *l;
-  double xsml,xbig,ysml,ybig;
-  long tx=typ(data), ty, nl=lg(data)-1, lx1,lx;
-  long i, j;
-  long param=(flags & (PLOT_PARAMETRIC|PLOT_COMPLEX));
-  long cplx=(flags & PLOT_COMPLEX);
-  GEN x, y;
+  double xsml, xbig, ysml, ybig;
+  long nl=lg(data)-1, lx1, i, j;
+  const long param = (flags & (PLOT_PARAMETRIC|PLOT_COMPLEX));
+  const long cplx = (flags & PLOT_COMPLEX);
 
-  if (! is_vec_t(tx)) pari_err_TYPE("gtodblList",data);
+  if (! is_vec_t(typ(data))) pari_err_TYPE("gtodblList",data);
   if (!nl) return NULL;
   lx1 = lg(gel(data,1));
+  if (!param && lx1 == 1) return NULL;
 
   if (nl == 1 && !cplx) pari_err_DIM("gtodblList");
   /* Allocate memory, then convert coord. to double */
-  l = (dblPointList*) pari_malloc((cplx ? 2*nl:nl)*sizeof(dblPointList));
-  for (i=0; i<nl-1; i+=2)
+  l = (dblPointList*)pari_malloc((cplx? 2*nl: nl)*sizeof(dblPointList));
+  for (i=0; i<nl; i += (cplx? 1: 2))
   {
     dblPointList *LX = l + i, *LY = l + (i+1);
-    x = gel(data,i+1);   tx = typ(x); lx = lg(x);
-    if (!is_vec_t(tx)) pari_err_TYPE("gtodblList",x);
-    if (cplx)
-      y = NULL;
+    GEN x = gel(data,i+1), y;
+    long lx = lg(x);
+    if (!is_vec_t(typ(x))) pari_err_TYPE("gtodblList",x);
+    if (cplx) y = NULL;
     else
     {
-      y = gel(data,i+2); ty = typ(y);
-      if (!is_vec_t(ty)) pari_err_TYPE("gtodblList",y);
+      y = gel(data,i+2);
+      if (!is_vec_t(typ(y))) pari_err_TYPE("gtodblList",y);
       if (lg(y) != lx || (!param && lx != lx1)) pari_err_DIM("gtodblList");
     }
 
     lx--;
-    LX->d = (double*) pari_malloc(lx*sizeof(double));
-    LY->d = (double*) pari_malloc(lx*sizeof(double));
+    LX->d = (double*)pari_malloc(lx*sizeof(double));
+    LY->d = (double*)pari_malloc(lx*sizeof(double));
     for (j=1; j<=lx; j++)
     {
       double xx, yy;
@@ -1254,49 +1251,42 @@ gtodblList(GEN data, long flags)
   /* Now compute extremas */
   if (param)
   {
-    l[0].nb = nl/2;
+    l[0].nb = cplx? nl: nl/2;
     for (i=0; i < l[0].nb; i+=2)
       if (l[i+1].nb) break;
     if (i >= l[0].nb) { pari_free(l); return NULL; }
     xsml = xbig = l[i  ].d[0];
     ysml = ybig = l[i+1].d[0];
-
-    for (i=0; i < l[0].nb; i+=2)
+    for (; i < l[0].nb; i+=2)
     {
       dblPointList *LX = l + i, *LY = l + (i+1);
       for (j=0; j < LY->nb; j++)
       {
-        if      (LX->d[j] < xsml) xsml = LX->d[j];
-        else if (LX->d[j] > xbig) xbig = LX->d[j];
-
-        if      (LY->d[j] < ysml) ysml = LY->d[j];
-        else if (LY->d[j] > ybig) ybig = LY->d[j];
+        double x = LX->d[j], y = LY->d[j];
+        if (x < xsml) xsml = x; else if (x > xbig) xbig = x;
+        if (y < ysml) ysml = y; else if (y > ybig) ybig = y;
       }
     }
   }
   else
   {
-    if (!l[0].nb) { pari_free(l); return NULL; }
     l[0].nb = nl-1;
-
     xsml = xbig = l[0].d[0];
     ysml = ybig = l[1].d[0];
-
     for (j=0; j < l[1].nb; j++)
     {
-      if      (l[0].d[j] < xsml) xsml = l[0].d[j];
-      else if (l[0].d[j] > xbig) xbig = l[0].d[j];
+      double x = l[0].d[j];
+      if (x < xsml) xsml = x; else if (x > xbig) xbig = x;
     }
     for (i=1; i <= l[0].nb; i++)
       for (j=0; j < l[i].nb; j++)
       {
-        if      (l[i].d[j] < ysml) ysml = l[i].d[j];
-        else if (l[i].d[j] > ybig) ybig = l[i].d[j];
+        double y = l[i].d[j];
+        if (y < ysml) ysml = y; else if (y > ybig) ybig = y;
       }
   }
   l[0].xsml = xsml; l[0].xbig = xbig;
-  l[0].ysml = ysml; l[0].ybig = ybig;
-  return l;
+  l[0].ysml = ysml; l[0].ybig = ybig; return l;
 }
 
 /* (x+y)/2 */
@@ -1338,7 +1328,7 @@ param_recursion(long cplx, dblPointList *pl,GEN code,GEN tleft,double xleft,
   if (depth==RECUR_MAXDEPTH) return;
 
   tt = rmiddle(tleft,tright);
-  p1 = READ_EXPR_VEC(code,tt);
+  p1 = READ_EXPR(code,tt);
   get_xy(cplx, p1, &xx,&yy);
 
   if (dx && dy && fabs(xleft+xright-2*xx) < dx*RECUR_PREC
@@ -1352,98 +1342,84 @@ param_recursion(long cplx, dblPointList *pl,GEN code,GEN tleft,double xleft,
   avma = av;
 }
 
-/*  Pure graphing. If testpoints is 0, it is set to the default.
- *  Returns a dblPointList of (absolute) coordinates. */
+/* Graph 'code' for parameter values in [a,b], using 'testpoints' sample
+ * points (0 = use a default value); code is either a t_CLOSURE (from GP:
+ * ploth, etc.) or a t_POL/t_VEC of two t_POLs from rectsplines. Returns a
+ * dblPointList of (absolute) coordinates. */
 static dblPointList *
-rectplothin(GEN a, GEN b, GEN code, long prec, ulong flags,
-            long testpoints)
+rectplothin(GEN a, GEN b, GEN code, long prec, ulong flags, long testpoints)
 {
-  long single_c;
-  long param=flags & (PLOT_PARAMETRIC|PLOT_COMPLEX);
-  long recur=flags & PLOT_RECURSIVE;
-  long cplx=flags & PLOT_COMPLEX;
+  const double INF = 1./0.;
+  const long param = flags & (PLOT_PARAMETRIC|PLOT_COMPLEX);
+  const long recur = flags & PLOT_RECURSIVE;
+  const long cplx = flags & PLOT_COMPLEX;
   GEN t,dx,x;
   dblPointList *pl;
-  long tx, i, j, sig, nc, nl, nbpoints;
+  long tx, i, j, sig, nc, nl, ncoords, nbpoints, non_vec = 0;
   pari_sp av = avma;
-  double xsml,xbig,ysml,ybig,fx,fy;
 
   sig = gcmp(b,a); if (!sig) return NULL;
-  if (sig<0) swap(a, b);
-
-  if (!testpoints)
+  if (sig < 0) swap(a, b);
+  if (testpoints)
   {
-    if (recur) testpoints = RECUR_NUMPOINTS;
-    else       testpoints = param? PARAM_NUMPOINTS : PLOTH_NUMPOINTS;
-  }
-  x = gtofp(a, prec);
-  if (typ(code) == t_CLOSURE) push_lex(x, code);
-  t = cplx? READ_EXPR_VEC(code,x)
-          : READ_EXPR(code,x);
-  tx = typ(t);
-  /* nc = nb of curves; nl = nb of coord. lists */
-  if (!is_matvec_t(tx))
-  {
-    if (param && !cplx)
-      pari_err_TYPE("ploth [not a t_VEC with PLOT_PARAMETRIC]", t);
-    xsml = gtodouble(a);
-    xbig = gtodouble(b);
-    ysml = ybig = gtodouble(t);
-    nc=1; nl=2; single_c=1;
+    if (testpoints < 2)
+      pari_err_DOMAIN("ploth", "#points", "<", gen_2, stoi(testpoints));
   }
   else
   {
-    if (tx != t_VEC) pari_err_TYPE("ploth [not a row vector]",t);
-    nl = lg(t)-1;
-    if (!nl) { avma=av; return NULL; }
-    if (cplx)
-      nc = nl;
-    else if (param) {
+    if (recur) testpoints = 8;
+    else       testpoints = param? 1500: 1000;
+  }
+  /* compute F(a) to determine nc = #curves; nl = #coord. lists */
+  x = gtofp(a, prec);
+  if (typ(code) == t_CLOSURE) push_lex(x, code);
+  t = READ_EXPR(code,x); tx = typ(t);
+  if (param)
+  {
+    if (cplx) nc = nl = (tx == t_VEC)? lg(t)-1: 1;
+    else
+    {
+      if (tx != t_VEC)
+        pari_err_TYPE("ploth [not a t_VEC with PLOT_PARAMETRIC]", t);
+      nl = lg(t)-1;
       nc = nl/2;
       if (odd(nl))
         pari_err_TYPE("ploth [parametric ploc with odd # of components]",t);
-    } else {
-      nc = nl;
-      nl++;
     }
-    if (recur && nc > 1)
-      pari_err_TYPE("ploth [multi-curves cannot be plot recursively]",t);
-    single_c=0;
-
-    if (param)
-    {
-      i = 1;
-      get_xy_from_vec(cplx,t, &i, &fx,&fy);
-      xbig = xsml = fx;
-      ybig = ysml = fy;
-      while (i<=nl)
-      {
-        get_xy_from_vec(cplx,t, &i, &fx,&fy);
-        if (xsml>fx) xsml=fx; else if (xbig<fx) xbig=fx;
-        if (ysml>fy) ysml=fy; else if (ybig<fy) ybig=fy;
-      }
-    }
+  }
+  else
+  {
+    if (!is_matvec_t(tx)) { nl = 2; non_vec = 1; }
     else
     {
-      xsml = gtodouble(a); ysml = gtodouble(vecmin(t));
-      xbig = gtodouble(b); ybig = gtodouble(vecmax(t));
+      if (tx != t_VEC) pari_err_TYPE("ploth [not a t_VEC]",t);
+      nl = lg(t);
     }
+    nc = nl-1;
   }
+  if (!nc) { avma = av; return NULL; }
+  if (recur && nc > 1)
+    pari_err_TYPE("ploth [multi-curves cannot be plot recursively]",t);
 
+  ncoords = cplx? 2*nl: nl;
   nbpoints = recur? testpoints << RECUR_MAXDEPTH: testpoints;
-  pl=(dblPointList*) pari_malloc((cplx?2*nl:nl)*sizeof(dblPointList));
-  for (i = 0; i < nl; i++)
+  pl=(dblPointList*) pari_malloc(ncoords*sizeof(dblPointList));
+  /* set [xy]sml,[xy]big to default values */
+  if (param)
   {
-    pl[i].d = (double*) pari_malloc((nbpoints+1)*sizeof(double));
-    pl[i].nb=0;
-    if (cplx)
-    {
-      pl[i+nl].d = (double*) pari_malloc((nbpoints+1)*sizeof(double));
-      pl[i+nl].nb=0;
-    }
+    pl[0].xsml = INF;
+    pl[0].xbig =-INF;
+  } else {
+    pl[0].xsml = gtodouble(a);
+    pl[0].xbig = gtodouble(b);
   }
-  pl[0].xsml=xsml; pl[0].ysml=ysml; pl[0].xbig=xbig; pl[0].ybig=ybig;
-
+  pl[0].ysml = INF;
+  pl[0].ybig =-INF;
+  for (i = 0; i < ncoords; i++)
+  {
+    pl[i].d = (double*)pari_malloc((nbpoints+1)*sizeof(double));
+    pl[i].nb=0;
+  }
   dx = divru(gtofp(gsub(b,a),prec), testpoints-1);
   if (recur) /* recursive plot */
   {
@@ -1454,15 +1430,13 @@ rectplothin(GEN a, GEN b, GEN code, long prec, ulong flags,
       double xleft, xright = 0;
       pari_sp av2 = avma;
       affgr(a,tleft);
-      t = cplx? READ_EXPR_VEC(code,tleft)
-              : READ_EXPR(code,tleft);
+      t = READ_EXPR(code,tleft);
       get_xy(cplx,t, &xleft,&yleft);
       for (i=0; i<testpoints-1; i++, avma = av2)
       {
         if (i) { affrr(tright,tleft); xleft = xright; yleft = yright; }
         addrrz(tleft,dx,tright);
-        t = cplx? READ_EXPR_VEC(code,tright)
-                : READ_EXPR(code,tright);
+        t = READ_EXPR(code,tright);
         get_xy(cplx,t, &xright,&yright);
         Appendx(&pl[0],&pl[0],xleft);
         Appendy(&pl[0],&pl[1],yleft);
@@ -1471,7 +1445,7 @@ rectplothin(GEN a, GEN b, GEN code, long prec, ulong flags,
       Appendx(&pl[0],&pl[0],xright);
       Appendy(&pl[0],&pl[1],yright);
     }
-    else /* single_c */
+    else /* single curve */
     {
       GEN xleft = cgetr(prec), xright = cgetr(prec);
       pari_sp av2 = avma;
@@ -1495,21 +1469,20 @@ rectplothin(GEN a, GEN b, GEN code, long prec, ulong flags,
   else /* non-recursive plot */
   {
     pari_sp av2 = avma;
-    if (single_c)
-      for (i=0; i<testpoints; i++, affrr(addrr(x,dx), x), avma = av2)
-      {
-        t = READ_EXPR(code,x);
-        pl[0].d[i] = gtodouble(x);
-        Appendy(&pl[0],&pl[1], gtodouble(t));
-      }
-    else if (param)
+    if (param)
     {
       for (i=0; i<testpoints; i++, affrr(addrr(x,dx), x), avma = av2)
       {
-        long k;
-        t = cplx? READ_EXPR_VEC(code,x)
-                : READ_EXPR(code,x);
-        if (lg(t)!=nl+1) pari_err_DIM("rectplothin");
+        long k, nt;
+        t = READ_EXPR(code,x);
+        if (typ(t) != t_VEC)
+        {
+          if (cplx) nt = 1;
+          else nt = 0; /* trigger error */
+        }
+        else
+          nt = lg(t)-1;
+        if (nt != nl) pari_err_DIM("rectploth");
         k = 0; j = 1;
         while (j <= nl)
         {
@@ -1517,22 +1490,27 @@ rectplothin(GEN a, GEN b, GEN code, long prec, ulong flags,
           get_xy_from_vec(cplx, t, &j, &xx, &yy);
           Appendx(&pl[0], &pl[k++], xx);
           Appendy(&pl[0], &pl[k++], yy);
-
         }
       }
     }
-    else /* plothmult */
+    else if (non_vec)
       for (i=0; i<testpoints; i++, affrr(addrr(x,dx), x), avma = av2)
       {
         t = READ_EXPR(code,x);
-        if (lg(t) != nl) pari_err_DIM("rectplothin");
+        pl[0].d[i] = gtodouble(x);
+        Appendy(&pl[0],&pl[1], gtodouble(t));
+      }
+    else /* vector of non-parametric curves */
+      for (i=0; i<testpoints; i++, affrr(addrr(x,dx), x), avma = av2)
+      {
+        t = READ_EXPR(code,x);
+        if (typ(t) != t_VEC || lg(t) != nl) pari_err_DIM("rectploth");
         pl[0].d[i] = gtodouble(x);
         for (j=1; j<nl; j++) Appendy(&pl[0],&pl[j], gtodouble(gel(t,j)));
       }
   }
-  pl[0].nb = nc;
   if (typ(code) == t_CLOSURE) pop_lex(1);
-  avma = av; return pl;
+  pl[0].nb = nc; avma = av; return pl;
 }
 
 /* Uses highlevel plotting functions to implement splines as
@@ -1579,8 +1557,17 @@ rectsplines(long ne, double *x, double *y, long lx, long flag)
   avma = av0;
 }
 
+static void
+set_range(double m, double M, double *sml, double *big)
+{
+  if (M - m < 1.e-9)
+  {
+    double d = fabs(m)/10; if (!d) d = 0.1;
+    M += d; m -= d;
+  }
+  *sml = m; *big = M;
+}
 /* Plot a dblPointList. Complete with axes, bounding box, etc.
- * We use two drawing rectangles: one for strings, another for graphs.
  *
  * data is an array of structs. Its meaning depends on flags :
  *
@@ -1596,115 +1583,98 @@ rectsplines(long ne, double *x, double *y, long lx, long flag)
  *
  * + If there is no such flag, the first element is an array with
  *   x-coordinates and the following ones contain y-coordinates.
- *
- * Additional flags: PLOT_NO_AXE_X, PLOT_NO_AXE_Y, PLOT_NO_FRAME. */
+ * If grect >= 0, output to this rectwindow. Otherwise draw immediately to
+ * screen (grect=-1) or to screen (grect=-2), using two drawing rectangles:
+ * one for labels, another for graphs.*/
 static GEN
-rectplothrawin(long stringrect, long drawrect, dblPointList *data,
-               long flags, PARI_plot *WW)
+rectplothrawin(long grect, dblPointList *data, long flags)
 {
-  GEN res;
+  const long param = flags & (PLOT_PARAMETRIC|PLOT_COMPLEX);
+  const pari_sp av = avma;
+  PARI_plot *W;
   dblPointList y,x;
-  double xsml,xbig,ysml,ybig,tmp;
+  double xsml, xbig, ysml, ybig;
   long ltype, max_graphcolors;
-  long param = flags & (PLOT_PARAMETRIC|PLOT_COMPLEX);
-  pari_sp ltop = avma;
   long i,nc,nbpoints, w[2], wx[2], wy[2];
 
   if (!data) return cgetg(1,t_VEC);
-
-  w[0] = stringrect;
-  w[1] = drawrect;
   x = data[0]; nc = x.nb;
-  xsml = x.xsml; xbig = x.xbig;
-  ysml = x.ysml; ybig = x.ybig;
-  if (xbig-xsml < 1.e-9)
+  set_range(x.xsml, x.xbig, &xsml, &xbig);
+  set_range(x.ysml, x.ybig, &ysml, &ybig);
+  if (grect >= 0) /* output to rectwindow, no labels */
+    W = NULL;
+  else
   {
-    tmp=fabs(xsml)/10; if (!tmp) tmp=0.1;
-    xbig+=tmp; xsml-=tmp;
+    const long srect = NUMRECT-2;
+    long lm, rm, tm, bm;
+
+    if (grect == -1) /* output to screen */
+    { W = &pari_plot; PARI_get_plot(); }
+    else /* output to file */
+    { W = &pari_psplot; PARI_get_psplot(); }
+    grect = NUMRECT-1;
+    /* left/right/top/bottom margin */
+    lm = W->fwidth*10;
+    rm = W->hunit-1;
+    tm = W->vunit-1;
+    bm = W->vunit+W->fheight-1;
+    w[0] = srect; wx[0] = 0;  wy[0] = 0;
+    w[1] = grect;   wx[1] = lm; wy[1] = tm;
+   /* Window (width x height) is given in pixels, correct pixels are 0..n-1,
+    * whereas rect functions work with windows whose pixel range is [0,n] */
+    initrect(srect, W->width - 1, W->height - 1);
+    rectlinetype(srect,-2); /* Frame */
+    current_color[srect] = DEFAULT_COLOR;
+    initrect(grect, W->width - (lm+rm) - 1, W->height - (tm+bm) - 1);
+    /* draw labels on srect */
+    put_label(srect, lm, 0, ybig, RoSTdirRIGHT|RoSTdirHGAP|RoSTdirTOP);
+    put_label(srect, lm, W->height-bm, ysml, RoSTdirRIGHT|RoSTdirHGAP|RoSTdirVGAP);
+    put_label(srect, lm, W->height - bm, xsml, RoSTdirLEFT|RoSTdirTOP);
+    put_label(srect, W->width-rm-1, W->height-bm, xbig, RoSTdirRIGHT|RoSTdirTOP);
   }
-  if (ybig-ysml < 1.e-9)
-  {
-    tmp=fabs(ysml)/10; if (!tmp) tmp=0.1;
-    ybig+=tmp; ysml-=tmp;
-  }
-
-  if (WW)
-  { /* no rectwindow supplied ==> ps or screen output */
-    char c1[16],c2[16],c3[16],c4[16];
-    PARI_plot W = *WW;
-    long lm = W.fwidth*10; /* left margin   */
-    long rm = W.hunit-1; /* right margin  */
-    long tm = W.vunit-1; /* top margin    */
-    long bm = W.vunit+W.fheight-1; /* bottom margin */
-    long is = W.width - (lm+rm);
-    long js = W.height - (tm+bm);
-
-    wx[0]=wy[0]=0; wx[1]=lm; wy[1]=tm;
-   /* Window size (W.width x W.height) is given in pixels, and
-    * correct pixels are 0..W.width-1.
-    * On the other hand, rect functions work with windows whose pixel
-    * range is [0,width]. */
-    initrect(stringrect, W.width-1, W.height-1);
-    if (drawrect != stringrect) initrect(drawrect, is-1, js-1);
-
-    /* draw labels on stringrect */
-    sprintf(c1,"%.5g",ybig); sprintf(c2,"%.5g",ysml);
-    sprintf(c3,"%.5g",xsml); sprintf(c4,"%.5g",xbig);
-
-    rectlinetype(stringrect,-2); /* Frame */
-    rectcolor(stringrect, DEFAULT_COLOR);
-    put_string(stringrect, lm, 0, c1,
-                RoSTdirRIGHT | RoSTdirHGAP | RoSTdirTOP);
-    put_string(stringrect, lm, W.height - bm, c2,
-                RoSTdirRIGHT | RoSTdirHGAP | RoSTdirVGAP);
-    put_string(stringrect, lm, W.height - bm, c3,
-                RoSTdirLEFT | RoSTdirTOP);
-    put_string(stringrect, W.width - rm - 1, W.height - bm, c4,
-                RoSTdirRIGHT | RoSTdirTOP);
-  }
-  RHasGraph(check_rect(drawrect)) = 1;
+  RHasGraph(check_rect(grect)) = 1;
 
   if (!(flags & PLOT_NO_RESCALE))
-    rectscale0(drawrect, xsml, xbig, ysml, ybig);
+    rectscale0(grect, xsml, xbig, ysml, ybig);
 
   if (!(flags & PLOT_NO_FRAME))
   {
     int do_double = (flags & PLOT_NODOUBLETICK) ? TICKS_NODOUBLE : 0;
-    PARI_plot *pl = WW;
-    if (!pl) { PARI_get_plot(0); pl = &pari_plot; }
+    PARI_plot *pl = W;
+    if (!pl) { PARI_get_plot(); pl = &pari_plot; }
 
-    rectlinetype(drawrect, -2); /* Frame. */
-    current_color[drawrect] = DEFAULT_COLOR;
-    rectmove0(drawrect,xsml,ysml,0);
-    rectbox0(drawrect,xbig,ybig,0);
+    rectlinetype(grect, -2); /* Frame. */
+    current_color[grect] = DEFAULT_COLOR;
+    rectmove0(grect,xsml,ysml,0);
+    rectbox0(grect,xbig,ybig,0);
     if (!(flags & PLOT_NO_TICK_X)) {
-      rectticks(pl, drawrect, xsml, ysml, xbig, ysml, xsml, xbig,
+      rectticks(pl, grect, xsml, ysml, xbig, ysml, xsml, xbig,
         TICKS_CLOCKW | do_double);
-      rectticks(pl, drawrect, xbig, ybig, xsml, ybig, xbig, xsml,
+      rectticks(pl, grect, xbig, ybig, xsml, ybig, xbig, xsml,
         TICKS_CLOCKW | do_double);
     }
     if (!(flags & PLOT_NO_TICK_Y)) {
-      rectticks(pl, drawrect, xbig, ysml, xbig, ybig, ysml, ybig,
+      rectticks(pl, grect, xbig, ysml, xbig, ybig, ysml, ybig,
         TICKS_CLOCKW | do_double);
-      rectticks(pl, drawrect, xsml, ybig, xsml, ysml, ybig, ysml,
+      rectticks(pl, grect, xsml, ybig, xsml, ysml, ybig, ysml,
         TICKS_CLOCKW | do_double);
     }
   }
 
   if (!(flags & PLOT_NO_AXE_Y) && (xsml<=0 && xbig >=0))
   {
-    rectlinetype(drawrect, -1); /* Axes. */
-    current_color[drawrect] = AXIS_COLOR;
-    rectmove0(drawrect,0.0,ysml,0);
-    rectline0(drawrect,0.0,ybig,0);
+    rectlinetype(grect, -1); /* Axes. */
+    current_color[grect] = AXIS_COLOR;
+    rectmove0(grect,0.0,ysml,0);
+    rectline0(grect,0.0,ybig,0);
   }
 
   if (!(flags & PLOT_NO_AXE_X) && (ysml<=0 && ybig >=0))
   {
-    rectlinetype(drawrect, -1); /* Axes. */
-    current_color[drawrect] = AXIS_COLOR;
-    rectmove0(drawrect,xsml,0.0,0);
-    rectline0(drawrect,xbig,0.0,0);
+    rectlinetype(grect, -1); /* Axes. */
+    current_color[grect] = AXIS_COLOR;
+    rectmove0(grect,xsml,0.0,0);
+    rectline0(grect,xbig,0.0,0);
   }
 
   if (param) {
@@ -1715,14 +1685,14 @@ rectplothrawin(long stringrect, long drawrect, dblPointList *data,
   max_graphcolors = lg(pari_graphcolors)-1;
   for (ltype = 0; ltype < nc; ltype++)
   {
-    current_color[drawrect] = pari_graphcolors[1+(ltype%max_graphcolors)];
+    current_color[grect] = pari_graphcolors[1+(ltype%max_graphcolors)];
     if (param) x = data[i++];
 
     y = data[i++]; nbpoints = y.nb;
     if (flags & (PLOT_POINTS_LINES|PLOT_POINTS)) {
-      rectlinetype(drawrect, rectpoint_itype + ltype); /* Graphs */
-      rectpointtype(drawrect,rectpoint_itype + ltype); /* Graphs */
-      rectpoints0(drawrect,x.d,y.d,nbpoints);
+      rectlinetype(grect, rectpoint_itype + ltype); /* Graphs */
+      rectpointtype(grect,rectpoint_itype + ltype); /* Graphs */
+      rectpoints0(grect,x.d,y.d,nbpoints);
       if (!(flags & PLOT_POINTS_LINES)) continue;
     }
 
@@ -1731,31 +1701,27 @@ rectplothrawin(long stringrect, long drawrect, dblPointList *data,
       int old = rectline_itype;
 
       rectline_itype = rectline_itype + ltype;
-      rectsplines(drawrect,x.d,y.d,nbpoints,flags);
+      rectsplines(grect,x.d,y.d,nbpoints,flags);
       rectline_itype = old;
     } else {
-      rectlinetype(drawrect, rectline_itype + ltype); /* Graphs */
-      rectlines0(drawrect,x.d,y.d,nbpoints,0);
+      rectlinetype(grect, rectline_itype + ltype); /* Graphs */
+      rectlines0(grect,x.d,y.d,nbpoints,0);
     }
   }
   for (i--; i>=0; i--) pari_free(data[i].d);
   pari_free(data);
 
-  if (WW)
+  if (W)
   {
-    if (flags & PLOT_POSTSCRIPT)
-      postdraw0(w,wx,wy,2, 0);
-    else
+    if (W == &pari_plot)
       rectdraw0(w,wx,wy,2);
-
-    killrect(drawrect); if (stringrect != drawrect) killrect(stringrect);
+    else
+      postdraw0(w,wx,wy,2, 0);
+    killrect(w[1]);
+    killrect(w[0]);
   }
-
-  avma=ltop;
-  res = cgetg(5,t_VEC);
-  gel(res,1) = dbltor(xsml); gel(res,2) = dbltor(xbig);
-  gel(res,3) = dbltor(ysml); gel(res,4) = dbltor(ybig);
-  return res;
+  avma = av;
+  retmkvec4(dbltor(xsml), dbltor(xbig), dbltor(ysml), dbltor(ybig));
 }
 
 /*************************************************************************/
@@ -1765,78 +1731,60 @@ rectplothrawin(long stringrect, long drawrect, dblPointList *data,
 /*************************************************************************/
 
 GEN
-rectploth(long drawrect,GEN a,GEN b,GEN code,
-          long prec,ulong flags,long testpoints)
+rectploth(long ne, GEN a,GEN b,GEN code, long prec,ulong flags,long tpts)
 {
-  dblPointList *pl=rectplothin(a,b, code, prec, flags,testpoints);
-  return rectplothrawin(0,drawrect, pl, flags,NULL);
+  dblPointList *pl = rectplothin(a,b, code, prec, flags, tpts);
+  return rectplothrawin(ne, pl, flags);
 }
 
 GEN
-rectplothraw(long drawrect, GEN data, long flags)
+rectplothraw(long ne, GEN data, long flags)
 {
-  dblPointList *pl=gtodblList(data,flags);
-  return rectplothrawin(0,drawrect,pl,flags,NULL);
+  dblPointList *pl = gtodblList(data,flags);
+  return rectplothrawin(ne, pl, flags);
 }
 
-static PARI_plot*
-init_output(long flags)
+static long
+plothraw_flags(long fl)
 {
-  if (flags & PLOT_POSTSCRIPT)
-    { PARI_get_psplot(); return &pari_psplot; }
-  else
-    { PARI_get_plot(0); return &pari_plot; }
+  switch(fl)
+  {
+    case 0: return PLOT_PARAMETRIC|PLOT_POINTS;
+    case 1: return PLOT_PARAMETRIC;
+    default:return PLOT_PARAMETRIC|fl;
+  }
 }
-
 static GEN
-ploth0(GEN a,GEN b,GEN code, long prec,ulong flags,long testpoints)
+plothraw0(long ne, GEN listx, GEN listy, long flags)
 {
-  PARI_plot *output = init_output(flags);
-  dblPointList *pl=rectplothin(a,b, code, prec, flags,testpoints);
-  return rectplothrawin(STRINGRECT,DRAWRECT, pl, flags, output);
-}
-
-static GEN
-plothraw0(GEN listx, GEN listy, long flags)
-{
-  PARI_plot *output = init_output(flags);
-  long data[] = {evaltyp(t_VEC) | _evallg(3), 0, 0};
-  dblPointList *pl;
-
-  gel(data,1) = listx;
-  gel(data,2) = listy;
-  pl=gtodblList(data,PLOT_PARAMETRIC|(flags&PLOT_COMPLEX));
-  if (!pl) return cgetg(1,t_VEC);
-  return rectplothrawin(STRINGRECT,DRAWRECT,pl,flags | PLOT_PARAMETRIC,output);
+  pari_sp av = avma;
+  GEN z = rectplothraw(ne, mkvec2(listx,listy), plothraw_flags(flags));
+  return gerepileupto(av, z);
 }
 
 GEN
 plothraw(GEN listx, GEN listy, long flags)
-{
-  if (flags <= 1) flags = flags? 0: PLOT_POINTS;
-  return plothraw0(listx, listy, flags);
-}
+{ return plothraw0(-1, listx, listy, flags); }
 
 GEN
 ploth(GEN a, GEN b, GEN code, long prec,long flags,long numpoints)
-{ return ploth0(a,b,code,prec,flags,numpoints); }
+{ return rectploth(-1, a,b,code,prec,flags,numpoints); }
 GEN
 ploth2(GEN a, GEN b, GEN code, long prec)
-{ return ploth0(a,b,code,prec,PLOT_PARAMETRIC,0); }
+{ return rectploth(-1, a,b,code,prec,PLOT_PARAMETRIC,0); }
 GEN
 plothmult(GEN a, GEN b, GEN code, long prec)
-{ return ploth0(a,b,code,prec,0,0); }
+{ return rectploth(-1, a,b,code,prec,0,0); }
 
 GEN
 postplothraw(GEN listx, GEN listy, long flags)
-{ return plothraw0(listx, listy, flags? PLOT_POSTSCRIPT
-                                      : PLOT_POINTS|PLOT_POSTSCRIPT); }
+{ return plothraw0(-2, listx, listy, flags); }
 GEN
 postploth(GEN a, GEN b, GEN code, long prec,long flags, long numpoints)
-{ return ploth0(a,b,code,prec,flags|PLOT_POSTSCRIPT, numpoints); }
+{ return rectploth(-2, a,b,code,prec, flags,numpoints); }
 GEN
 postploth2(GEN a, GEN b, GEN code, long prec, long numpoints)
-{ return ploth0(a,b,code,prec, PLOT_PARAMETRIC|PLOT_POSTSCRIPT,numpoints); }
+{ return rectploth(-2, a,b,code,prec, PLOT_PARAMETRIC,numpoints); }
 
 GEN
 plothsizes(void) { return plothsizes_flag(0); }
@@ -1845,7 +1793,7 @@ plothsizes_flag(long flag)
 {
   GEN vect = cgetg(1+6,t_VEC);
 
-  PARI_get_plot(0);
+  PARI_get_plot();
   gel(vect,1) = stoi(pari_plot.width);
   gel(vect,2) = stoi(pari_plot.height);
   if (flag) {
@@ -1919,8 +1867,7 @@ gendraw(GEN list, long ps, long flag)
   w = (long*)pari_malloc(n*sizeof(long));
   x = (long*)pari_malloc(n*sizeof(long));
   y = (long*)pari_malloc(n*sizeof(long));
-  if (flag)
-    PARI_get_plot(0);
+  if (flag) PARI_get_plot();
   for (i=0; i<n; i++)
   {
     GEN win = gel(list,3*i+1), x0 = gel(list,3*i+2), y0 = gel(list,3*i+3);
@@ -2022,30 +1969,11 @@ ps_string(void *data, long x, long y, char *s, long length)
 }
 
 void
-postdraw0(long *w, long *x, long *y, long lw, long scale)
+psplot_init(struct plot_eng *S, FILE *f, double xscale, double yscale, long fontsize)
 {
-  struct plot_eng plot;
-  FILE *psfile;
-  double xscale = 0.65, yscale = 0.65;
-  long fontsize = 16;
-
   PARI_get_psplot();
-  if (scale) {
-    double psxscale, psyscale;
-
-    PARI_get_plot(0);
-    psxscale = pari_psplot.width * 1.0/pari_plot.width ;
-    psyscale = pari_psplot.height* 1.0/pari_plot.height;
-    fontsize = (long) (fontsize/psxscale);
-    xscale *= psxscale;
-    yscale *= psyscale;
-  }
-  psfile = fopen(current_psfile, "a");
-  if (!psfile)
-    pari_err_FILE("postscript file",current_psfile);
-
   /* Definitions taken from post terminal of Gnuplot. */
-  fprintf(psfile,"%%!\n\
+  fprintf(f, "%%!\n\
 50 50 translate\n\
 /p {moveto 0 2 rlineto 2 0 rlineto 0 -2 rlineto closepath fill} def\n\
 /l {lineto} def\n\
@@ -2053,24 +1981,48 @@ postdraw0(long *w, long *x, long *y, long lw, long scale)
 /Times-Roman findfont %ld scalefont setfont\n\
 %g %g scale\n", fontsize, yscale, xscale);
 
-  plot.sc = &ps_sc;
-  plot.pt = &ps_point;
-  plot.ln = &ps_line;
-  plot.bx = &ps_rect;
-  plot.mp = &ps_points;
-  plot.ml = &ps_lines;
-  plot.st = &ps_string;
-  plot.pl = &pari_psplot;
+  S->sc = &ps_sc;
+  S->pt = &ps_point;
+  S->ln = &ps_line;
+  S->bx = &ps_rect;
+  S->mp = &ps_points;
+  S->ml = &ps_lines;
+  S->st = &ps_string;
+  S->pl = &pari_psplot;
+  S->data = (void*)f;
+}
 
-  gen_rectdraw0(&plot, (void*)psfile, w, x, y, lw, 1, 1);
+void
+postdraw0(long *w, long *x, long *y, long lw, long scale)
+{
+  struct plot_eng plot;
+  FILE *psfile;
+  double xscale = 0.65, yscale = 0.65;
+  long fontsize = 16;
+
+  psfile = fopen(current_psfile, "a");
+  if (!psfile) pari_err_FILE("postscript file",current_psfile);
+  if (scale) {
+    double psxscale, psyscale;
+    PARI_get_psplot();
+    PARI_get_plot();
+    psxscale = pari_psplot.width * 1.0/pari_plot.width ;
+    psyscale = pari_psplot.height* 1.0/pari_plot.height;
+    fontsize = (long) (fontsize/psxscale);
+    xscale *= psxscale;
+    yscale *= psyscale;
+  }
+  psplot_init(&plot, psfile, xscale, yscale, fontsize);
+  gen_rectdraw0(&plot, w, x, y, lw, 1, 1);
   fprintf(psfile,"stroke showpage\n"); fclose(psfile);
 }
 
 #define RoColT(R) minss(numcolors,RoCol(R))
 
 void
-gen_rectdraw0(struct plot_eng *eng, void *data, long *w, long *x, long *y, long lw, double xs, double ys)
+gen_rectdraw0(struct plot_eng *eng, long *w, long *x, long *y, long lw, double xs, double ys)
 {
+  void *data = eng->data;
   long i, j;
   long hgapsize = eng->pl->hunit, fheight = eng->pl->fheight;
   long vgapsize = eng->pl->vunit,  fwidth = eng->pl->fwidth;

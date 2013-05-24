@@ -156,7 +156,7 @@ EltsOfGroup(long order, GEN cyc)
 
   G.cyc = gtovecsmall(cyc);
   G.r = lg(cyc)-1;
-  G.j = const_vecsmall(G.r, 0);
+  G.j = zero_zv(G.r);
 
   rep = cgetg(order + 1, t_VEC);
   gel(rep,order) = vecsmall_to_col(G.j);
@@ -253,7 +253,7 @@ get_prdiff(GEN bnr, GEN condc)
   long nd, i, l  = lg(D);
   prdiff = cgetg(l, t_COL);
   for (nd=1, i=1; i < l; i++)
-    if (!idealval(nf, M, gel(D,i))) prdiff[nd++] = D[i];
+    if (!idealval(nf, M, gel(D,i))) gel(prdiff,nd++) = gel(D,i);
   setlg(prdiff, nd); return prdiff;
 }
 
@@ -286,6 +286,7 @@ GetPrimChar(GEN chi, GEN bnr, GEN bnrc, long prec)
 #define ch_diff(x) gel(x,6)
 #define ch_cond(x) gel(x,7)
 #define ch_CHI0(x) gel(x,8)
+#define ch_comp(x) gel(x,9)
 
 static GEN
 GetDeg(GEN dataCR)
@@ -362,44 +363,70 @@ Order(GEN cyc, GEN x)
   return gerepileuptoint(av, f);
 }
 
-/* Let pr be a prime (pr may divide mod(bnr)), compute the indexes
-   e,f of the splitting of pr in the class field nf(bnr/subgroup) */
-static GEN
-GetIndex(GEN pr, GEN bnr, GEN subgroup)
+/* Let H be a subgroup of cl(bnr)/sugbroup, return 1 if
+   cl(bnr)/subgoup/H is cyclic and the signature of the
+   corresponding field is equal to sig and no finite prime
+   dividing cond(bnr) is totally split in this field. Return 0
+   otherwise. */
+static long
+IsGoodSubgroup(GEN H, GEN bnr, GEN map)
 {
-  long v, e, f;
   pari_sp av = avma;
-  GEN bnf, mod, mod0, bnrpr, subpr, M, dtQ, p1;
-  GEN cycpr, cycQ;
+  long j, f;
+  GEN bnf, mod, mod0, mod1, modH, modH0, p1, p2, p3, p4;
+  GEN bnrH, cycH, iH, qH;
+
+  p1 = InitQuotient(H);
+  p2 = gel(p1, 2);
+  /* quotient is non cyclic */
+  if ((lg(p2) > 2) && !gequal1(gel(p2, 2))) { avma = av; return 0; }
 
   bnf  = bnr_get_bnf(bnr);
   mod  = bnr_get_mod(bnr);
   mod0 = gel(mod,1);
+  mod1 = gel(mod,2);
 
-  v = idealval(bnf, mod0, pr);
-  if (v == 0)
+  p1 = concat(map, H);
+  p2 = ZM_hnfall(p1, &p3, 0);
+  setlg(p3, lg(H));
+  for (j = 1; j < lg(p3); j++) setlg(p3[j], lg(H));
+  p1 = ZM_hnf(concat(p3, diagonal_shallow(bnr_get_cyc(bnr)))); /* H as a subgroup of bnr */
+  modH = bnrconductor(bnr, p1, 0);
+
+  /* is the signature correct? */
+  if (!gequal(gel(modH, 2), mod1)) { avma = av; return 0; }
+
+  /* if the finite part are the same, then it's good */
+  if (gequal(gel(modH, 1), mod0)) { avma = av; return 1; }
+
+  /* we need to check the splitting of primes dividing mod0/p2 */
+  modH0 = gel(modH, 1);
+  p3 = idealdivexact(bnf, mod0, modH0);
+  p4 = gel(idealfactor(bnf, p3), 1);
+
+  bnrH = Buchray(bnf, mkvec2(modH, mod1), nf_INIT|nf_GEN);
+  cycH = bnr_get_cyc(bnrH);
+  p2 = ZM_mul(bnrsurjection(bnr, bnrH), p1);
+  /* H as a subgroup of bnrH */
+  iH = ZM_hnf(shallowconcat(p2, diagonal_shallow(cycH)));
+  qH = InitQuotient(iH);
+
+  for (j = 1; j < lg(p4); j++)
   {
-    bnrpr = bnr;
-    subpr = subgroup;
-    e = 1;
-  }
-  else
-  { /* part of mod coprime to pr */
-    GEN mpr0 = idealdivpowprime(bnf, mod0, pr, utoipos(v));
-    bnrpr = Buchray(bnf, mkvec2(mpr0, gel(mod,2)), nf_INIT|nf_GEN);
-    cycpr = bnr_get_cyc(bnrpr);
-    M = ZM_mul(bnrsurjection(bnr, bnrpr), subgroup);
-    subpr = ZM_hnf(shallowconcat(M, diagonal_shallow(cycpr)));
-    /* e = #(bnr/subgroup) / #(bnrpr/subpr) */
-    e = itos( diviiexact(ZM_det_triangular(subgroup), ZM_det_triangular(subpr)) );
+    GEN pr = gel(p4, j);
+    /* if pr divides modH0, it is ramified, so it's good */
+    if (!idealval(bnf, modH0, pr))
+    {
+      /* we compute the inertia degree of pr in bnr(modH)/H*/
+      p1 = ZM_ZC_mul(gel(qH, 3), isprincipalray(bnrH, pr));
+      p2 = gel(qH, 2);
+      f  = itos(Order(p2, p1));
+      if (f == 1) { avma = av; return 0; }
+    }
   }
 
-  /* f = order of [pr] in bnrpr/subpr */
-  dtQ  = InitQuotient(subpr);
-  p1   = ZM_ZC_mul(gel(dtQ,3), isprincipalray(bnrpr, pr));
-  cycQ = gel(dtQ,2);
-  f  = itos( Order(cycQ, p1) );
-  avma = av; return mkvecsmall2(e, f);
+  avma = av;
+  return 1;
 }
 
 static GEN get_listCR(GEN bnr, GEN dtQ);
@@ -437,24 +464,25 @@ CplxModulus(GEN data, long *newprec)
   *newprec = dprec; return ex;
 }
 
-/* Let f be a conductor without infinite part and let C be a
+ /* Let f be a conductor without infinite part and let C be a
    congruence group modulo f, compute (m,D) such that D is a
    congruence group of conductor m where m is a multiple of f
    divisible by all the infinite places but one, D is a subgroup of
-   index 2 of Im(C) in Clk(m), no prime dividing f splits in the
-   corresponding quadratic extension and m is of minimal norm. Return
-   bnr(m), D, quotient Ck(m) / D and Clk(m) / C */
+   index 2 of Im(C) in Clk(m), and m is such that the intersection
+   of the subgroups H of Clk(n)/Im(C) such that the quotient is
+   cyclic and no prime divding m, but the one infinite prime, is
+   totally split in the extension corresponding to H is trival.
+   Return bnr(m), D, the quotient Ck(m)/D and Clk(m)/C */
 static GEN
 FindModulus(GEN bnr, GEN dtQ, long *newprec)
 {
   const long limnorm = 400;
-  long n, i, narch, nbp, maxnorm, minnorm, N, nbidnn, s, c, j, nbcand;
+  long n, i, narch, maxnorm, minnorm, N, nbidnn, s, c, j, k, nbcand;
   long first = 1, pr, rb, oldcpl = -1, iscyc = 0;
   pari_sp av = avma, av1;
   GEN bnf, nf, f, arch, m, listid, idnormn, bnrm, ImC, rep = NULL;
-  GEN candD, bpr, indpr, sgp, p2;
+  GEN candD, p2;
 
-  sgp = gel(dtQ,4);
   bnf = bnr_get_bnf(bnr);
   nf  = bnf_get_nf(bnf);
   N   = nf_get_degree(nf);
@@ -462,16 +490,6 @@ FindModulus(GEN bnr, GEN dtQ, long *newprec)
 
   /* if cpl < rb, it is not necessary to try another modulus */
   rb = expi( powii(mulii(nf_get_disc(nf), ZM_det_triangular(f)), gmul2n(bnr_get_no(bnr), 3)) );
-
-  bpr = divcond(bnr);
-  nbp = lg(bpr) - 1;
-
-  indpr = cgetg(nbp + 1,t_VECSMALL);
-  for (i = 1; i <= nbp; i++)
-  {
-    GEN ef = GetIndex(gel(bpr,i), bnr, sgp);
-    indpr[i] = ef[1] * ef[2];
-  }
 
   /* Initialization of the possible infinite part */
   arch = const_vec(N, gen_1);
@@ -486,7 +504,7 @@ FindModulus(GEN bnr, GEN dtQ, long *newprec)
   minnorm = 1;
 
   /* if the extension is cyclic then we _must_ find a suitable conductor */
-  if (lg(gel(dtQ,2)) == 2) iscyc = 1;
+  if (lg(gel(dtQ,2)) == 2 || gequal1(gmael(dtQ,2,2))) iscyc = 1;
 
   if (DEBUGLEVEL>1)
     err_printf("Looking for a modulus of norm: ");
@@ -528,13 +546,48 @@ FindModulus(GEN bnr, GEN dtQ, long *newprec)
             GEN D  = gel(candD,c);
             long cpl;
 
-            /* check the splitting of primes */
-            for (j = 1; j <= nbp; j++)
+            /* check if the conductor is suitable */
             {
-              GEN ef = GetIndex(gel(bpr,j), bnrm, D);
-              if (ef[1] * ef[2] == indpr[j]) break; /* no good */
+              GEN p1 = InitQuotient(D), p2, ord = gel(p1, 1);
+              GEN map = gel(p1, 3), cyc = gel(p1, 2), H;
+              GEN lH = subgrouplist(cyc, NULL), IK = NULL;
+              long ok = 0;
+
+              /* if the extension is cyclic, then it's suitable */
+              if ((lg(cyc) > 2) && !gequal1(gel(cyc, 2)))
+              {
+                for (j = 1; j < lg(lH); j++)
+                {
+                  H = gel(lH, j);
+                  /* if IK != NULL and H > IK, no need to test H */
+                  if (IK)
+                  {
+                    p1 = RgM_mul(IK, RgM_inv_upper(H));
+                    if (RgM_is_ZM(p1)) continue;
+                  }
+                  if (IsGoodSubgroup(H, bnrm, map))
+                  {
+                    if (!IK)
+                      IK = H;
+                    else
+                    {
+                      /* compute the intersection of IK and H */
+                      p1 = shallowconcat(IK, H);
+                      p1 = ZM_hnfall(p1, &p2, 1);
+                      setlg(p2, lg(IK));
+                      for (k = 1; k < lg(p2); k++) setlg(p2[k], lg(p1));
+                      IK = ZM_mul(IK, p2);
+                      IK = ZM_hnf(shallowconcat(IK, diagonal(cyc)));
+                    }
+                    if (gequal(ord, ZM_det_triangular(IK)))
+                    {
+                      ok = 1; break;
+                    }
+                  }
+                }
+                if (!ok) continue;
+              }
             }
-            if (j <= nbp) continue;
 
             p2 = cgetg(6, t_VEC); /* p2[5] filled in CplxModulus */
             gel(p2,1) = bnrm;
@@ -672,10 +725,10 @@ ArtinNumber(GEN bnr, GEN LCHI, long check, long prec)
   vt = ZV_ZM_mul(vt, zk_multable(nf, muslambda)); /*den (Tr(w_i mu/lambda))_i */
   G.cyc = gtovecsmall(cyc);
   G.r = nz;
-  G.j = const_vecsmall(nz, 0);
+  G.j = zero_zv(nz);
 
   vN = cgetg(nChar+1, t_VEC);
-  for (ic = 1; ic <= nChar; ic++) gel(vN,ic) = const_vecsmall(nz, 0);
+  for (ic = 1; ic <= nChar; ic++) gel(vN,ic) = zero_zv(nz);
 
   av2 = avma; lim = stack_lim(av2, 1);
   vB = const_vec(nz, gen_1);
@@ -819,7 +872,7 @@ static GEN
 ComputeAChi(GEN dtcr, long *r, long flag, long prec)
 {
   long l, i;
-  GEN p1, A, diff, chi, bnrc;
+  GEN A, diff, chi, bnrc;
 
   bnrc = ch_bnr(dtcr);
   diff = ch_diff(dtcr); l = lg(diff);
@@ -830,20 +883,38 @@ ComputeAChi(GEN dtcr, long *r, long flag, long prec)
   for (i = 1; i < l; i++)
   {
     GEN pr = gel(diff,i), B;
-    p1  = ComputeImagebyChar(chi, isprincipalray(bnrc, pr));
+    GEN z = ComputeImagebyChar(chi, isprincipalray(bnrc, pr));
 
     if (flag)
-      B = gsubsg(1, gdiv(p1, pr_norm(pr)));
-    else if (gequal1(p1))
+      B = gsubsg(1, gdiv(z, pr_norm(pr)));
+    else if (gequal1(z))
     {
       B = glog(pr_norm(pr), prec);
       (*r)++;
     }
     else
-      B = gsubsg(1, p1);
+      B = gsubsg(1, z);
     A = gmul(A, B);
   }
   return A;
+}
+/* simplified version of ComputeAchi: return 1 if L(0,chi) = 0 */
+static int
+L_vanishes_at_0(GEN dtcr)
+{
+  long l, i;
+  GEN diff, chi, bnrc;
+
+  bnrc = ch_bnr(dtcr);
+  diff = ch_diff(dtcr); l = lg(diff);
+  chi  = ch_CHI0(dtcr);
+  for (i = 1; i < l; i++)
+  {
+    GEN pr = gel(diff,i);
+    GEN z = ComputeImagebyChar(chi, isprincipalray(bnrc, pr));
+    if (gequal1(z)) return 1;
+  }
+  return 0;
 }
 
 static GEN
@@ -872,7 +943,8 @@ _data4(GEN arch, long r1, long r2)
 
    1: chi
    5: [(c_i), z, d] in bnr(m)
-   8: [(c_i), z, d] in bnr(F) */
+   8: [(c_i), z, d] in bnr(F)
+   9: if NULL then does not compute (for AllStark) */
 static GEN
 InitChar(GEN bnr, GEN listCR, long prec)
 {
@@ -892,7 +964,7 @@ InitChar(GEN bnr, GEN listCR, long prec)
   dataCR = cgetg_copy(listCR, &l);
   for (i = 1; i < l; i++)
   {
-    GEN olddtcr, dtcr = cgetg(9, t_VEC);
+    GEN olddtcr, dtcr = cgetg(10, t_VEC);
     gel(dataCR,i) = dtcr;
 
     chi  = gmael(listCR, i, 1);
@@ -930,6 +1002,7 @@ InitChar(GEN bnr, GEN listCR, long prec)
 
     ch_chi(dtcr) = chi; /* the character */
     ch_CHI(dtcr) = get_Char(chi,initc,NULL,prec); /* associated to bnr(m) */
+    ch_comp(dtcr) = gen_1; /* compute this character (by default) */
     chi = GetPrimChar(chi, bnr, ch_bnr(dtcr), prec2);
     if (!chi) chi = ch_CHI(dtcr);
     ch_CHI0(dtcr) = chi;
@@ -1949,15 +2022,31 @@ computean(GEN dtcr, LISTray *R, long n, long deg)
   avma = av; return an;
 }
 
-/* compute S and T for the quadratic case where
-   the extension is of the type used to construct
-   abelian extensions using Stark units */
+/* return the vector of A^i/i for i = 1...n */
+static GEN
+mpvecpowdiv(GEN A, long n)
+{
+  GEN v = powruvec(A, n);
+  pari_sp av = avma;
+  long i;
+
+  for (i=2; i<=n; i++) affrr(divru(gel(v,i), i), gel(v,i));
+  avma = av; return v;
+}
+
+static void GetST0(GEN bnr, GEN *pS, GEN *pT, GEN dataCR, GEN vChar, long prec);
+
+/* compute S and T for the quadratic case. The following cases (cs) are:
+   1) bnr complex;
+   2) bnr real and no infinite place divide cond_chi (TBD);
+   3) bnr real and one infinite place divide cond_chi;
+   4) bnr real and both infinite places divide cond_chi (TBD) */
 static void
 QuadGetST(GEN bnr, GEN *pS, GEN *pT, GEN dataCR, GEN vChar, long prec)
 {
   pari_sp av = avma, av1, av2;
   long ncond, n, j, k, n0;
-  GEN N0, C, T = *pT, S = *pS, cf, cfh, an, degs;
+  GEN N0, C, T = *pT, S = *pS, an, degs, cs;
   LISTray LIST;
 
   /* initializations */
@@ -1965,36 +2054,72 @@ QuadGetST(GEN bnr, GEN *pS, GEN *pT, GEN dataCR, GEN vChar, long prec)
   ncond = lg(vChar)-1;
   C    = cgetg(ncond+1, t_VEC);
   N0   = cgetg(ncond+1, t_VECSMALL);
+  cs   = cgetg(ncond+1, t_VECSMALL);
   n0 = 0;
   for (j = 1; j <= ncond; j++)
   {
-    GEN dtcr = gel(dataCR, mael(vChar,j,1)), c = ch_C(dtcr);
+    /* FIXME: make sure that this value of c is correct for the general case */
+    long r1, r2, q;
+    GEN dtcr = gel(dataCR, mael(vChar,j,1)), p1 = ch_4(dtcr), c = ch_C(dtcr);
+
     gel(C,j) = c;
-    N0[j] = (long)prec2nbits_mul(prec, 0.35 * gtodouble(c));
+    q = p1[1];
+
+    nf_get_sign(bnr_get_nf(gel(dtcr, 3)), &r1, &r2);
+    if (r1 == 2) /* real quadratic */
+    {
+      cs[j] = 2 + q;
+      /* FIXME:
+         make sure that this value of N0 is correct for the general case */
+      N0[j] = (long)prec2nbits_mul(prec, 0.35 * gtodouble(c));
+      if (cs[j] == 2 || cs[j] == 4) /* NOT IMPLEMENTED YET */
+      {
+        GetST0(bnr, pS, pT, dataCR, vChar, prec);
+        return;
+      }
+    }
+    else /* complex quadratic */
+    {
+      cs[j] = 1;
+      N0[j] = (long)prec2nbits_mul(prec, 0.7 * gtodouble(c));
+    }
     if (n0 < N0[j]) n0 = N0[j];
   }
   if (DEBUGLEVEL>1) err_printf("N0 = %ld\n", n0);
   InitPrimesQuad(bnr, n0, &LIST);
 
-  cfh = sqrtr(mppi(prec));
-  cf  = gmul2n(cfh, 1);
   av1 = avma;
   /* loop over conductors */
   for (j = 1; j <= ncond; j++)
   {
-    GEN c1 = gel(C,j), c2 = divur(2,c1), ec2 = mpexp(c2);
-    GEN LChar = gel(vChar,j);
+    GEN c0 = gel(C,j), c1 = divur(1, c0), c2 = divur(2, c0);
+    GEN ec1 = mpexp(c1), ec2 = mpexp(c2), LChar = gel(vChar,j);
+    GEN vf0, vf1, cf0, cf1;
     const long nChar = lg(LChar)-1, NN = N0[j];
-    GEN veint1, vcn;
 
     if (DEBUGLEVEL>1)
       err_printf("* conductor no %ld/%ld (N = %ld)\n\tInit: ", j,ncond,NN);
+    if (realprec(ec1) > prec) ec1 = rtor(ec1, prec);
     if (realprec(ec2) > prec) ec2 = rtor(ec2, prec);
-    veint1 = mpveceint1(rtor(c2, prec), ec2, NN);
-    vcn = powruvec(invr(ec2), NN);
-    av2 = avma;
-    for (n=2; n<=NN; n++, avma = av2) affrr(divru(gel(vcn,n), n), gel(vcn,n));
+    switch(cs[j])
+    {
+    case 1:
+      cf0 = gen_1;
+      cf1 = c0;
+      vf0 = mpveceint1(rtor(c1, prec), ec1, NN);
+      vf1 = mpvecpowdiv(invr(ec1), NN); break;
 
+    case 3:
+      cf0 = sqrtr(mppi(prec));
+      cf1 = gmul2n(cf0, 1);
+      cf0 = gmul(cf0, c0);
+      vf0 = mpvecpowdiv(invr(ec2), NN);
+      vf1 = mpveceint1(rtor(c2, prec), ec2, NN); break;
+
+    default:
+      cf0 = cf1 = NULL; /* FIXME: not implemented */
+      vf0 = vf1 = NULL;
+    }
     for (k = 1; k <= nChar; k++)
     {
       const long t = LChar[k], d = degs[t];
@@ -2005,16 +2130,22 @@ QuadGetST(GEN bnr, GEN *pS, GEN *pT, GEN dataCR, GEN vChar, long prec)
 
       if (DEBUGLEVEL>1)
         err_printf("\tcharacter no: %ld (%ld/%ld)\n", t,k,nChar);
+      if (isintzero( ch_comp(gel(dataCR, t)) ))
+      {
+        if (DEBUGLEVEL>1) err_printf("\t  no need to compute this character\n");
+        continue;
+      }
+      av2 = avma;
       matan = computean(gel(dataCR,t), &LIST, NN, d);
       for (n = 1; n <= NN; n++)
         if ((an = EvalCoeff(z, matan[n], d)))
         {
-          p1 = gadd(p1, gmul(an, gel(vcn,n)));
-          p2 = gadd(p2, gmul(an, gel(veint1,n)));
+          p1 = gadd(p1, gmul(an, gel(vf0,n)));
+          p2 = gadd(p2, gmul(an, gel(vf1,n)));
           if (++c == 256) { gerepileall(av2,2, &p1,&p2); c = 0; }
         }
-      gaffect(gmul(cfh, gmul(p1,c1)), gel(S,t));
-      gaffect(gmul(cf,  gconj(p2)),   gel(T,t));
+      gaffect(gmul(cf0, p1), gel(S,t));
+      gaffect(gmul(cf1,  gconj(p2)), gel(T,t));
       FreeMat(matan,NN); avma = av2;
     }
     if (DEBUGLEVEL>1) err_printf("\n");
@@ -2113,31 +2244,14 @@ init_cScT(ST_t *T, GEN dtcr, long N, long prec)
 }
 
 static void
-GetST(GEN bnr, GEN *pS, GEN *pT, GEN dataCR, GEN vChar, long prec)
+GetST0(GEN bnr, GEN *pS, GEN *pT, GEN dataCR, GEN vChar, long prec)
 {
-  const long cl = lg(dataCR) - 1;
-  pari_sp av, av1, av2;
+  pari_sp av = avma, av1, av2;
   long ncond, n, j, k, jc, n0, prec2, i0, r1, r2;
-  GEN nf, racpi, powracpi;
-  GEN N0, C, T, S, an, degs, limx;
+  GEN nf = checknf(bnr), racpi, powracpi;
+  GEN N0, C, T = *pT, S = *pS, an, degs, limx;
   LISTray LIST;
   ST_t cScT;
-
-  nf  = checknf(bnr);
-  /* allocate memory for answer */
-  *pS = S = cgetg(cl+1, t_VEC);
-  *pT = T = cgetg(cl+1, t_VEC);
-  for (j = 1; j <= cl; j++)
-  {
-    gel(S,j) = cgetc(prec);
-    gel(T,j) = cgetc(prec);
-  }
-  if (nf_get_degree(nf) == 2)
-  {
-    QuadGetST(bnr, pS,pT,dataCR,vChar,prec);
-    return;
-  }
-  av = avma;
 
   /* initializations */
   degs = GetDeg(dataCR);
@@ -2185,32 +2299,60 @@ GetST(GEN bnr, GEN *pS, GEN *pT, GEN dataCR, GEN vChar, long prec)
     av2 = avma;
     for (k = 1; k <= nChar; k++)
     {
-      const long t = LChar[k], d = degs[t];
-      const GEN dtcr = gel(dataCR, t), z = gel(ch_CHI(dtcr), 2);
-      GEN p1 = gen_0, p2 = gen_0;
-      long c = 0;
-      int **matan;
-
+      const long t = LChar[k];
       if (DEBUGLEVEL>1)
         err_printf("\tcharacter no: %ld (%ld/%ld)\n", t,k,nChar);
-      matan = ComputeCoeff(gel(dataCR,t), &LIST, NN, d);
-      for (n = 1; n <= NN; n++)
-        if ((an = EvalCoeff(z, matan[n], d)))
-        {
-          get_cS_cT(&cScT, n);
-          p1 = gadd(p1, gmul(an, gel(cScT.cS,n)));
-          p2 = gadd(p2, gmul(an, gel(cScT.cT,n)));
-          if (++c == 256) { gerepileall(av2,2, &p1,&p2); c = 0; }
-        }
-      gaffect(p1,        gel(S,t));
-      gaffect(gconj(p2), gel(T,t));
-      FreeMat(matan, NN); avma = av2;
+
+      if (!isintzero( ch_comp(gel(dataCR, t)) ))
+      {
+        const long d = degs[t];
+        const GEN dtcr = gel(dataCR, t), z = gel(ch_CHI(dtcr), 2);
+        GEN p1 = gen_0, p2 = gen_0;
+        long c = 0;
+        int **matan = ComputeCoeff(gel(dataCR,t), &LIST, NN, d);
+        for (n = 1; n <= NN; n++)
+          if ((an = EvalCoeff(z, matan[n], d)))
+          {
+           get_cS_cT(&cScT, n);
+           p1 = gadd(p1, gmul(an, gel(cScT.cS,n)));
+           p2 = gadd(p2, gmul(an, gel(cScT.cT,n)));
+           if (++c == 256) { gerepileall(av2,2, &p1,&p2); c = 0; }
+          }
+        gaffect(p1,        gel(S,t));
+        gaffect(gconj(p2), gel(T,t));
+        FreeMat(matan, NN); avma = av2;
+      }
+      else if (DEBUGLEVEL>1)
+        err_printf("\t  no need to compute this character\n");
     }
     if (DEBUGLEVEL>1) err_printf("\n");
     avma = av1;
   }
   clear_cScT(&cScT, n0);
   avma = av;
+}
+
+static void
+GetST(GEN bnr, GEN *pS, GEN *pT, GEN dataCR, GEN vChar, long prec)
+{
+  const long cl = lg(dataCR) - 1;
+  GEN S, T, nf  = checknf(bnr);
+  long j;
+
+  /* allocate memory for answer */
+  *pS = S = cgetg(cl+1, t_VEC);
+  *pT = T = cgetg(cl+1, t_VEC);
+  for (j = 1; j <= cl; j++)
+  {
+    gel(S,j) = cgetc(prec);
+    gel(T,j) = cgetc(prec);
+  }
+  if (nf_get_degree(nf) == 2)
+  {
+    QuadGetST(bnr, pS, pT, dataCR, vChar, prec);
+    return;
+  }
+  GetST0(bnr, pS, pT, dataCR, vChar, prec);
 }
 
 /*******************************************************************/
@@ -2262,7 +2404,7 @@ GenusFieldQuadImag(GEN disc)
   pari_sp av = avma;
   GEN T = NULL, P;
 
-  P = gel(Z_factor(absi(disc)), 1);
+  P = gel(absi_factor(disc), 1);
   l = lg(P);
   l--; /* remove last prime */
   for (i = 1; i < l; i++)
@@ -2312,6 +2454,14 @@ AllStark(GEN data,  GEN nf,  long flag,  long newprec)
 LABDOUB:
   if (DEBUGLEVEL) timer_start(&ti);
   av = avma;
+
+  /* characters with rank > 1 should not be computed */
+  for (i = 1; i <= cl; i++)
+  {
+    GEN chi = gel(dataCR, i);
+    if (L_vanishes_at_0(chi)) ch_comp(chi) = gen_0;
+  }
+
   W = ComputeAllArtinNumbers(dataCR, vChar, (flag >= 0), newprec);
   if (DEBUGLEVEL) timer_printf(&ti,"Compute W");
   Lp = cgetg(cl + 1, t_VEC);
@@ -2320,8 +2470,12 @@ LABDOUB:
     GetST(bnr, &S, &T, dataCR, vChar, newprec);
     if (DEBUGLEVEL) timer_printf(&ti, "S&T");
     for (i = 1; i <= cl; i++)
-      Lp[i] = GetValue(gel(dataCR,i), gel(W,i), gel(S,i), gel(T,i),
-                       2, newprec)[2];
+    {
+      GEN chi = gel(dataCR, i), v = gen_0;
+      if (!isintzero( ch_comp(chi) ))
+        v = gel(GetValue(chi, gel(W,i), gel(S,i), gel(T,i), 2, newprec), 2);
+      gel(Lp, i) = v;
+    }
   }
   else
   { /* compute a crude approximation of the result */

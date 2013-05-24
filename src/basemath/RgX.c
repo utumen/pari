@@ -248,7 +248,7 @@ RgXV_unscale(GEN v, GEN h)
 {
   long i, l;
   GEN w;
-  if (!h) return v;
+  if (!h || isint1(h)) return v;
   w = cgetg_copy(v, &l);
   for (i=1; i<l; i++) gel(w,i) = RgX_unscale(gel(v,i), h);
   return w;
@@ -481,9 +481,9 @@ QXQV_to_mod(GEN V, GEN T)
 }
 
 GEN
-RgX_renormalize(GEN x)
+RgX_renormalize_lg(GEN x, long lx)
 {
-  long i, lx = lg(x);
+  long i;
   for (i = lx-1; i>1; i--)
     if (! gequal0(gel(x,i))) break; /* _not_ isexactzero */
   stackdummy((pari_sp)(x + lg(x)), (pari_sp)(x + i+1));
@@ -517,6 +517,7 @@ RgX_to_RgV(GEN x, long N)
     return z;
   }
   l = lg(x)-1; x++;
+  if (l > N+1) l = N+1; /* truncate higher degree terms */
   for (i=1; i<l ; i++) gel(z,i) = gel(x,i);
   for (   ; i<=N; i++) gel(z,i) = gen_0;
   return z;
@@ -657,6 +658,23 @@ RgX_shift(GEN a, long n)
   }
   return b;
 }
+
+GEN
+RgX_rotate_shallow(GEN P, long k, long p)
+{
+  long i, l = lgpol(P);
+  GEN r;
+  if (signe(P)==0)
+    return pol_0(varn(P));
+  r = cgetg(p+2,t_POL); r[1] = P[1];
+  for(i=0; i<p; i++)
+  {
+    long s = 2+(i+k)%p;
+    gel(r,s) = i<l? gel(P,2+i): gen_0;
+  }
+  return RgX_renormalize(r);
+}
+
 GEN
 RgX_mulXn(GEN x, long d)
 {
@@ -1642,7 +1660,15 @@ RgXQX_pseudodivrem(GEN x, GEN y, GEN T, GEN *ptr)
   dy = degpol(y); y_lead = gel(y,dy+2);
   if (gequal1(y_lead)) return T? RgXQX_divrem(x,y, T, ptr): RgX_divrem(x,y, ptr);
   dx = degpol(x);
-  if (dx < dy) { *ptr = RgX_copy(x); return pol_0(varn(x)); }
+  if (dx < dy) { *ptr = RgX_copy(x); return pol_0(vx); }
+  if (dx == dy)
+  {
+    GEN x_lead = gel(x,lg(x)-1);
+    x = RgX_renormalize_lg(leafcopy(x), lg(x)-1);
+    y = RgX_renormalize_lg(leafcopy(y), lg(y)-1);
+    r = RgX_sub(RgX_Rg_mul(x, y_lead), RgX_Rg_mul(y, x_lead));
+    *ptr = gerepileupto(av, r); return scalarpol(x_lead, vx);
+  }
   (void)new_chunk(2);
   x = RgX_recip_shallow(x)+2;
   y = RgX_recip_shallow(y)+2;
@@ -1650,7 +1676,10 @@ RgXQX_pseudodivrem(GEN x, GEN y, GEN T, GEN *ptr)
   for (i = 1; i <= dy; i++)
     if (isexactzero(gel(y,i))) gel(y,i) = NULL;
   dz = dx-dy; p = dz+1;
-  lz = dz+3; z = cgetg(lz, t_POL) + 2;
+  lz = dz+3;
+  z = cgetg(lz, t_POL);
+  z[1] = evalsigne(1) | evalvarn(vx);
+  for (i = 2; i < lz; i++) gel(z,i) = gen_0;
   ypow = new_chunk(dz+1);
   gel(ypow,0) = gen_1;
   gel(ypow,1) = y_lead;
@@ -1660,7 +1689,7 @@ RgXQX_pseudodivrem(GEN x, GEN y, GEN T, GEN *ptr)
     gel(ypow,i) = rem(c,T);
   }
   av2 = avma; lim = stack_lim(av2,1);
-  for (iz=0;;)
+  for (iz=2;;)
   {
     p--;
     gel(z,iz++) = rem(gmul(gel(x,0), gel(ypow,p)), T);
@@ -1676,12 +1705,14 @@ RgXQX_pseudodivrem(GEN x, GEN y, GEN T, GEN *ptr)
       gel(x,i) = rem(c,T);
     }
     x++; dx--;
-    while (dx >= dy && gequal0(gel(x,0))) { x++; dx--; gel(z,iz++) = gen_0; }
+    while (dx >= dy && gequal0(gel(x,0))) { x++; dx--; iz++; }
     if (dx < dy) break;
     if (low_stack(lim,stack_lim(av2,1)))
     {
-      if(DEBUGMEM>1) pari_warn(warnmem,"RgX_pseudodivrem dx = %ld >= %ld",dx,dy);
-      gerepilecoeffs2(av2,x,dx+1, z,iz);
+      GEN X = x-2;
+      if(DEBUGMEM>1) pari_warn(warnmem,"RgX_pseudodivrem dx=%ld >= %ld",dx,dy);
+      X[0] = evaltyp(t_POL)|evallg(dx+3); X[1] = z[1]; /* hack */
+      gerepileall(av2,2, &X, &z); x = X+2;
     }
   }
   while (dx >= 0 && gequal0(gel(x,0))) { x++; dx--; }
@@ -1694,10 +1725,6 @@ RgXQX_pseudodivrem(GEN x, GEN y, GEN T, GEN *ptr)
     x[1] = evalsigne(1) | evalvarn(vx);
     x = RgX_recip_shallow(x);
   }
-
-  z -= 2;
-  z[0] = evaltyp(t_POL) | evallg(lz);
-  z[1] = evalsigne(1) | evalvarn(vx);
   z = RgX_recip_shallow(z);
   r = x;
   if (p)

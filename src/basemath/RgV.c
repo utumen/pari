@@ -16,6 +16,19 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "pari.h"
 #include "paripriv.h"
 
+int
+RgM_is_ZM(GEN x)
+{
+  long i, j, h, l = lg(x);
+  if (l == 1) return 1;
+  h = lgcols(x);
+  if (h == 1) return 1;
+  for (j = l-1; j > 0; j--)
+    for (i = h-1; i > 0; i--)
+      if (typ(gcoeff(x,i,j)) != t_INT) return 0;
+  return 1;
+}
+
 /********************************************************************/
 /**                                                                **/
 /**                   GENERIC LINEAR ALGEBRA                       **/
@@ -503,13 +516,12 @@ RgM_Rg_mul(GEN X, GEN c) {
 /********************************************************************/
 /* fill the square nxn matrix equal to t*Id */
 static void
-fill_scalmat(GEN y, GEN t, GEN _0, long n)
+fill_scalmat(GEN y, GEN t, long n)
 {
   long i;
-  if (n < 0) pari_err_DOMAIN("fill_scalmat", "size", "<", gen_0, stoi(n));
   for (i = 1; i <= n; i++)
   {
-    gel(y,i) = const_col(n, _0);
+    gel(y,i) = zerocol(n);
     gcoeff(y,i,i) = t;
   }
 }
@@ -517,43 +529,44 @@ fill_scalmat(GEN y, GEN t, GEN _0, long n)
 GEN
 scalarmat(GEN x, long n) {
   GEN y = cgetg(n+1, t_MAT);
-  fill_scalmat(y, gcopy(x), gen_0, n); return y;
+  if (!n) return y;
+  fill_scalmat(y, gcopy(x), n); return y;
 }
 GEN
 scalarmat_shallow(GEN x, long n) {
   GEN y = cgetg(n+1, t_MAT);
-  fill_scalmat(y, x, gen_0, n); return y;
+  fill_scalmat(y, x, n); return y;
 }
 GEN
 scalarmat_s(long x, long n) {
   GEN y = cgetg(n+1, t_MAT);
-  fill_scalmat(y, stoi(x), gen_0, n); return y;
+  if (!n) return y;
+  fill_scalmat(y, stoi(x), n); return y;
 }
 GEN
 matid(long n) {
-  GEN y = cgetg(n+1, t_MAT);
-  fill_scalmat(y, gen_1, gen_0, n); return y;
+  GEN y;
+  if (n < 0) pari_err_DOMAIN("matid", "size", "<", gen_0, stoi(n));
+  y = cgetg(n+1, t_MAT);
+  fill_scalmat(y, gen_1, n); return y;
 }
-static void
-fill_scalcol(GEN y, GEN t, long n)
+
+INLINE GEN
+scalarcol_i(GEN x, long n, long c)
 {
   long i;
-  if (n < 0) pari_err_DOMAIN("fill_scalcol", "size", "<", 0, stoi(n));
-  if (n) {
-    gel(y,1) = t;
-    for (i=2; i<=n; i++) gel(y,i) = gen_0;
-  }
-}
-GEN
-scalarcol(GEN x, long n) {
   GEN y = cgetg(n+1,t_COL);
-  fill_scalcol(y, gcopy(x), n); return y;
+  if (!n) return y;
+  gel(y,1) = c? gcopy(x): x;
+  for (i=2; i<=n; i++) gel(y,i) = gen_0;
+  return y;
 }
+
 GEN
-scalarcol_shallow(GEN x, long n) {
-  GEN y = cgetg(n+1,t_COL);
-  fill_scalcol(y, x, n); return y;
-}
+scalarcol(GEN x, long n) { return scalarcol_i(x,n,1); }
+
+GEN
+scalarcol_shallow(GEN x, long n) { return scalarcol_i(x,n,0); }
 
 int
 RgM_isscalar(GEN x, GEN s)

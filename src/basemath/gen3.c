@@ -572,7 +572,7 @@ modr_safe(GEN x, GEN y)
   q = gdiv(x,y); /* t_REAL */
 
   e = expo(q);
-  if (e >= 0 && nbits2prec(e) > realprec(x)) return NULL;
+  if (e >= 0 && nbits2prec(e) > realprec(q)) return NULL;
   f = floorr(q);
   if (gsigne(y) < 0 && signe(subri(q,f))) f = addis(f, 1);
   return signe(f)? gsub(x, mulir(f,y)): x;
@@ -773,14 +773,6 @@ gmodulss(long x, long y)
   gel(z,2) = modss(x, y); return z;
 }
 
-static GEN
-specialmod(GEN x, GEN y)
-{
-  GEN z = gmod(x,y);
-  if (varncmp(gvar(z), varn(y)) < 0) z = gen_0;
-  return z;
-}
-
 GEN
 gmodulo(GEN x,GEN y)
 {
@@ -795,23 +787,19 @@ gmodulo(GEN x,GEN y)
   }
   switch(typ(y))
   {
-    case t_INT: z = cgetg(3,t_INTMOD);
-      gel(z,1) = absi(y);
-      gel(z,2) = Rg_to_Fp(x,y); return z;
+    case t_INT: retmkintmod(Rg_to_Fp(x,y), absi(y));
 
-    case t_POL: z = cgetg(3,t_POLMOD);
+    case t_POL:
       if (tx == t_POLMOD)
       {
         long vx = varn(gel(x,1)), vy = varn(y);
         if (vx == vy) return polmod_mod(x,y);
-        if (varncmp(vx, vy) < 0)
-          gel(z,2) = gen_0;
-        else if (vx > vy)
-          gel(z,2) = (lg(y) > 3)? gcopy(x): gen_0;
+        z = cgetg(3,t_POLMOD);
         gel(z,1) = RgX_copy(y);
+        gel(z,2) =  (varncmp(vx, vy) > 0 && lg(y) > 3)? gcopy(x): gen_0;
         return z;
       }
-
+      z = cgetg(3,t_POLMOD);
       gel(z,1) = RgX_copy(y);
       if (is_const_t(tx))
       {
@@ -821,7 +809,8 @@ gmodulo(GEN x,GEN y)
       switch(tx)
       {
         case t_POL: case t_RFRAC: case t_SER:
-          gel(z,2) = specialmod(x,y); return z;
+          gel(z,2) = (varncmp(gvar(x), varn(y)) >= 0)? gmod(x,y): gen_0;
+          return z;
       }
   }
   pari_err_TYPE2("%",x,y);
@@ -2660,7 +2649,6 @@ poltoser(GEN x, long v, long prec)
 
   if (varncmp(vx, v) > 0) return scalarser(x, v, prec);
   if (varncmp(vx, v) < 0) return coefstoser(x, v, prec);
-  if (!lgpol(x)) return zeroser(v, prec);
   y = RgX_to_ser(x, prec+2);
   setvarn(y, v); return y;
 }
@@ -2683,8 +2671,8 @@ toser_i(GEN x)
   switch(typ(x))
   {
     case t_SER: return x;
-    case t_POL: return poltoser(x, varn(x), precdl);
-    case t_RFRAC: return rfractoser(x, gvar(x), precdl);
+    case t_POL: return RgX_to_ser(x, precdl+2);
+    case t_RFRAC: return rfrac_to_ser(x, precdl+2);
   }
   return NULL;
 }
@@ -2871,7 +2859,6 @@ gtovec(GEN x)
       gel(y,1) = errname(x);
       for (i=2; i<lx; i++) gel(y,i) = gcopy(gel(x,i));
       return y;
-  return vecsmall_to_vec(x);
     default: pari_err_TYPE("gtovec",x);
       return NULL; /*notreached*/
   }
@@ -3054,14 +3041,13 @@ compo(GEN x, long n)
   {
     if (tx == t_VECSMALL)
     {
-      if (n < 1) pari_err_DOMAIN("component", "index", "<", gen_1, stoi(n));
-      if ((ulong)n >= lx)
-        pari_err_DOMAIN("component", "index", ">", utoi(lx-1), stoi(n));
+      if (n < 1) pari_err_COMPONENT("", "<", gen_1, stoi(n));
+      if ((ulong)n >= lx) pari_err_COMPONENT("", ">", utoi(lx-1), stoi(n));
       return stoi(x[n]);
     }
     pari_err_TYPE("component [leaf]", x);
   }
-  if (n < 1) pari_err_DOMAIN("component", "index", "<", gen_1, stoi(n));
+  if (n < 1) pari_err_COMPONENT("", "<", gen_1, stoi(n));
   if (tx == t_POL && (ulong)n+1 >= lx) return gen_0;
   if (tx == t_LIST) {
     tx = t_VEC;
@@ -3069,7 +3055,7 @@ compo(GEN x, long n)
     lx = (ulong)(x? lg(x): 1);
   }
   l = (ulong)lontyp[tx] + (ulong)n-1; /* beware overflow */
-  if (l >= lx) pari_err_DOMAIN("component", "index", ">", utoi(lx-1), utoi(l));
+  if (l >= lx) pari_err_COMPONENT("", ">", utoi(lx-1), utoi(l));
   return gcopy(gel(x,l));
 }
 
@@ -3170,9 +3156,9 @@ polcoeff0(GEN x, long n, long v)
     case t_RFRAC: x = _rfraccoeff(x,n,v); break;
 
     case t_QFR: case t_QFI: case t_VEC: case t_COL: case t_MAT:
-      if (n < 1) pari_err_DOMAIN("polcoeff","index","<",gen_1,stoi(n));
+      if (n < 1) pari_err_COMPONENT("polcoeff","<",gen_1,stoi(n));
       lx = lg(x);
-      if (n >= lx) pari_err_DOMAIN("polcoeff","index",">",stoi(lx-1),stoi(n));
+      if (n >= lx) pari_err_COMPONENT("polcoeff",">",stoi(lx-1),stoi(n));
       return gcopy(gel(x,n));
 
     default: pari_err_TYPE("polcoeff", x);

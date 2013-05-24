@@ -23,8 +23,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #define NMAX 11 /* maximum degree */
 
-typedef char IND;
-typedef IND *PERM;
+typedef GEN PERM;
 typedef PERM *GROUP;
 typedef struct {
   PERM *a;
@@ -120,13 +119,13 @@ _typ(long l,...)
 
 /* create a permutation with the N arguments of the function */
 static PERM
-_cr(long N, IND a,...)
+_cr(long N, long a,...)
 {
-  static IND x[NMAX+1];
+  static long x[NMAX+1];
   va_list args;
   long i;
 
-  va_start(args, a); x[0] = (IND)N; x[1] = a;
+  va_start(args, a); x[0] = N; x[1] = a;
   for (i=2; i<=N; i++) x[i] = va_arg(args,int);
   va_end(args); return x;
 }
@@ -135,9 +134,9 @@ static PERM
 permmul(PERM s1, PERM s2)
 {
   long i, n1 = s1[0];
-  PERM s3 = (PERM)stack_malloc((n1+1) * sizeof(IND));
-  for (i=1; i<=n1; i++) s3[i] = s1[(int)s2[i]];
-  s3[0] = (IND)n1; return s3;
+  PERM s3 = (PERM)stack_malloc((n1+1) * sizeof(long));
+  for (i=1; i<=n1; i++) s3[i] = s1[s2[i]];
+  s3[0] = n1; return s3;
 }
 
 static void
@@ -273,7 +272,7 @@ static PERM *
 alloc_pobj(long n, long m)
 {
   long i;
-  PERM *g = (PERM*) stack_malloc( (m+1)*sizeof(PERM) + (n+1)*m * sizeof(IND) );
+  PERM *g = (PERM*) stack_malloc( (m+1)*sizeof(PERM) + (n+1)*m * sizeof(long) );
   PERM gpt = (PERM) (g + (m+1));
 
   for (i=1; i<=m; i++) { g[i] = gpt; gpt += (n+1); }
@@ -286,7 +285,7 @@ allocgroup(long n, long card)
   GROUP gr = alloc_pobj(n,card);
   long i;
 
-  for (i=1; i<=card; i++) gr[i][0]=(char)n;
+  for (i=1; i<=card; i++) gr[i][0] = n;
   return gr;
 }
 
@@ -306,9 +305,9 @@ galopen(const char *pre, long n, long n1, long n2)
 static char
 bin(char c)
 {
-  if (c>='0' && c<='9') c=c-'0';
-  else if (c>='A' && c<='Z') c=c-'A'+10;
-  else if (c>='a' && c<='z') c=c-'a'+36;
+  if (c>='0' && c<='9') c -= '0';
+  else if (c>='A' && c<='Z') c -= 'A'-10;
+  else if (c>='a' && c<='z') c -= 'a'-36;
   else pari_err_TYPE("bin [not alphanumeric]", stoi(c));
   return c;
 }
@@ -318,16 +317,11 @@ bin(char c)
 static void
 read_obj(PERM *g, pariFILE *f, long n, long m)
 {
-  char ch[BUFFS];
-  long i,j, k = BUFFS;
-
-  i = j = 1;
-  for(;;)
-  {
-    if (k==BUFFS) { (void)fread(ch,sizeof(char),BUFFS, f->file); k=0; }
-    g[i][j] = bin(ch[k++]);
-    if (++j>m) { j=1; if (++i>n) break; }
-  }
+  long i, j, k, N = m*n;
+  char *ch = stack_malloc(N);
+  pari_fread_chars(ch, N, f->file);
+  for (k = 0, i = 1; i <= n; i++)
+    for (j = 1; j <= m; j++,k++) g[i][j] = bin(ch[k]);
   pari_fclose(f);
 }
 #undef BUFFS
@@ -340,9 +334,9 @@ lirecoset(long n1, long n2, long n)
   char c, ch[8];
   long m, cardgr;
   pariFILE *f = galopen("COS", n, n1, n2);
-  (void)fread(&c,sizeof(char), 1, f->file); m=bin(c);
-  (void)fread(&c,sizeof(char), 1, f->file);
-  (void)fread(ch,sizeof(char), 6, f->file); cardgr=atol(ch);
+  pari_fread_chars(&c, 1, f->file); m=bin(c);
+  pari_fread_chars(&c, 1, f->file);
+  pari_fread_chars(ch, 6, f->file); cardgr=atol(ch);
   gr=allocgroup(m,cardgr);
   read_obj(gr, f,cardgr,m); return gr;
 }
@@ -353,8 +347,8 @@ lireresolv(long n1, long n2, long n, resolv *R)
   char ch[5];
   long nm, nv;
   pariFILE *f = galopen("RES", n, n1, n2);
-  (void)fread(ch,sizeof(char),5,f->file); nm = atol(ch);
-  (void)fread(ch,sizeof(char),3,f->file); nv = atol(ch);
+  pari_fread_chars(ch,5,f->file); nm = atol(ch);
+  pari_fread_chars(ch,3,f->file); nv = atol(ch);
   R->a = alloc_pobj(nv,nm);
   read_obj(R->a, f,nm,nv);
   R->nm = nm;
@@ -378,7 +372,7 @@ Monomial(GEN r, PERM bb, long nbv)
 
   for (i = 1; i <= nbv; i++)
   {
-    t = gel(r,(int)bb[i]);
+    t = gel(r,bb[i]);
     if (typ(t) == t_COMPLEX && signe(gel(t,1)) < 0) { s = -s; t = gneg(t); }
     gel(R,i) = t;
   }
@@ -786,7 +780,7 @@ get_ro(long N, GEN rr, PERM S1, PERM S2, resolv *R)
 {
   GEN r = cgetg(N+1, t_VEC);
   long i;
-  for (i=1; i<=N; i++) r[i] = rr[ (int)S1[(int)S2[i] ] ];
+  for (i=1; i<=N; i++) r[i] = rr[ S1[S2[i] ] ];
   return R->a? gpolynomial(r, R): gpoly(r,R->nm,R->nv);
 }
 /* typ(z) = t_REAL, return zi = t_INT approximation */
@@ -2318,7 +2312,8 @@ isin_G_H(buildroot *BR, long n1, long n2)
   ww = check_isin(BR, &R, tau, ss);
   if (ww)
   {
-    long z[NMAX+1], i , j, l = lg(BR->r);
+    GEN z = cgetg(N+1, t_VEC);
+    long i, j, l = lg(BR->r);
     s0 = permmul(ww, s0);
     if (DEBUGLEVEL)
     {
@@ -2329,8 +2324,8 @@ isin_G_H(buildroot *BR, long n1, long n2)
     for (i = 1; i < l; i++)
     {
       GEN p1 = gel(BR->r,i);
-      for (j=1; j<=N; j++) z[j] = p1[(int)s0[j]];
-      for (j=1; j<=N; j++) p1[j] = z[j];
+      for (j=1; j<=N; j++) gel(z,j) = gel(p1,s0[j]);
+      for (j=1; j<=N; j++) gel(p1,j) = gel(z,j);
     }
     avma = av; return n2;
   }

@@ -24,6 +24,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #ifdef _WIN32
 #  include <windows.h>
+#  include "../systems/mingw/mingw.h"
 #  ifndef WINCE
 #    include <process.h>
 #  endif
@@ -244,6 +245,9 @@ init_help(void)
 # ifdef GPHELP
   if (!h) h = (char*)GPHELP;
 # endif
+#ifdef _WIN32
+  win32_set_pdf_viewer();
+#endif
   if (h) h = pari_strdup(h);
   return h;
 }
@@ -255,6 +259,7 @@ hit_return(void)
   if (GP_DATA->flags & (gpd_EMACS|gpd_TEXMACS)) return;
   disable_exception_handler = 1;
   pari_puts("/*-- (type RETURN to continue) --*/");
+  pari_flush();
   /* if called from a readline callback, may be in a funny TTY mode */
   do c = fgetc(stdin); while (c >= 0 && c != '\n' && c != '\r');
   pari_putc('\n');
@@ -358,17 +363,17 @@ static void
 usage(char *s)
 {
   printf("### Usage: %s [options] [GP files]\n", s);
-  printf("Options are:\n");
-  printf("\t[-f,--fast]\tFaststart: do not read .gprc\n");
-  printf("\t[-q,--quiet]\tQuiet mode: do not print banner and history numbers\n");
-  printf("\t[-p,--primelimit limit]\n\t\t\tPrecalculate primes up to 'limit'\n");
-  printf("\t[-s,--stacksize stacksize]\n\t\t\tStart with the PARI stack of given size (in bytes)\n");
-  printf("\t[--emacs]\tRun as if in Emacs shell\n");
-  printf("\t[--help]\tPrint this message\n");
-  printf("\t[--test]\tTest mode. No history, wrap long lines (bench only)\n");
-  printf("\t[--texmacs]\tRun as if using TeXmacs frontend\n");
-  printf("\t[--version]\tOutput version info and exit\n");
-  printf("\t[--version-short]\tOutput version number and exit\n\n");
+  printf("Available options:\n");
+  printf("  [-f,--fast]\t\tFast start: do not read .gprc\n");
+  printf("  [-q,--quiet]\t\tQuiet mode: do not print banner and history numbers\n");
+  printf("  [-s stacksize]\tStart with the PARI stack of given size (in bytes)\n");
+  printf("  [--default key=val]\tExecute default(key,val) on startup\n");
+  printf("  [--emacs]\t\tRun as if in Emacs shell\n");
+  printf("  [--help]\t\tPrint this message\n");
+  printf("  [--test]\t\tTest mode. No history, wrap long lines (bench only)\n");
+  printf("  [--texmacs]\t\tRun as if using TeXmacs frontend\n");
+  printf("  [--version]\t\tOutput version info and exit\n");
+  printf("  [--version-short]\tOutput version number and exit\n\n");
   exit(0);
 }
 
@@ -423,7 +428,7 @@ gentypes(void)
   t_STR    : string            [ code ] [ man_1 ] ... [ man_k ]\n\
   t_VECSMALL: vec. small ints  [ code ] [ x_1 ] ... [ x_k ]\n\
   t_CLOSURE: functions [ code ] [ arity ] [ code ] [ operand ] [ data ] [ text ]\n\
-  t_ERROR  : errors messages   [ code ] [ errnum ] [ dat_1 ] ... [ dat_k ]\n\
+  t_ERROR  : error context     [ code ] [ errnum ] [ dat_1 ] ... [ dat_k ]\n\
 \n");
 }
 
@@ -474,7 +479,7 @@ slash_commands(void)
 \\h {m-n}: hashtable information\n\
 \\l {f}  : enable/disable logfile (set logfile=f)\n\
 \\m {n}  : print result in prettymatrix format\n\
-\\o {n}  : change output method (0=raw, 1=prettymatrix, 2=prettyprint, 3=2-dim)\n\
+\\o {n}  : set output method (0=raw, 1=prettymatrix, 2=prettyprint, 3=2-dim)\n\
 \\p {n}  : change real precision\n\
 \\ps{n}  : change series precision\n\
 \\q      : quit completely this GP session\n\
@@ -579,23 +584,29 @@ static void
 external_help(const char *s, int num)
 {
   long nbli = term_height()-3, li = 0;
-  char buf[256], ar[32], *str;
-  const char *opt = "";
-  char *t;
+  char buf[256], *str;
+  const char *opt = "", *ar = "", *cdir = "";
+  char *t, *help = Help;
   pariFILE *z;
   FILE *f;
 
   if (!has_ext_help()) pari_err(e_MISC,"no external help program");
   t = filter_quotes(s);
-  str = (char*)pari_malloc(strlen(Help) + strlen(t) + 64);
-  *ar = 0;
   if (num < 0)
     opt = "-k";
   else if (t[strlen(t)-1] != '@')
-    sprintf(ar,"@%d",num);
-  sprintf(str,"%s -fromgp %s %c%s%s%c",Help,opt, SHELL_Q,t,ar,SHELL_Q);
+    ar = stack_sprintf("@%d",num);
+#ifdef _WIN32
+  if (*help=='@')
+  {
+    const char *basedir = win32_basedir();
+    help++;
+    cdir = stack_sprintf("%c:& cd %s & ", *basedir, basedir);
+  }
+#endif
+  str=stack_sprintf("%s%s -fromgp %s %c%s%s%c",cdir,help,opt,
+                                               SHELL_Q,t,ar,SHELL_Q);
   z = try_pipe(str,0); f = z->file;
-  pari_free(str);
   pari_free(t);
   while (fgets(buf, nbof(buf), f))
   {
@@ -622,6 +633,7 @@ const char *keyword_list[]={
   "rnf",
   "bid",
   "modulus",
+  "prototype",
   NULL
 };
 
@@ -863,13 +875,14 @@ gp_head(void)
 #endif
   print_version();
   pari_putc('\n');
-  center("Copyright (C) 2000-2011 The PARI Group");
+  center("Copyright (C) 2000-2013 The PARI Group");
   pari_putc('\n');
   print_text("PARI/GP is free software, covered by the GNU General Public \
 License, and comes WITHOUT ANY WARRANTY WHATSOEVER.");
   pari_puts("\nType ? for help, \\q to quit.\n");
   print_text("Type ?12 for how to get moral (and possibly technical) support.");
-  pari_printf("\nparisize = %lu, primelimit = %lu\n", top - bot, maxprime());
+  pari_printf("\nparisize = %lu, primelimit = %lu\n",
+              top - bot, GP_DATA->primelimit);
 }
 
 /********************************************************************/
@@ -882,7 +895,7 @@ License, and comes WITHOUT ANY WARRANTY WHATSOEVER.");
 void
 gp_quit(long exitcode)
 {
-  if (Help) free((void*)Help);
+  if (Help) pari_free((void*)Help);
   free_graph();
   pari_close();
   kill_buffers_upto(NULL);
@@ -1026,14 +1039,9 @@ escape(char *tch, int ismain)
   }
 }
 
-/* Format a time of 'delay' ms */
-static char *
-gp_format_time(long delay)
+static void
+convert_time(char *s, long delay)
 {
-  static char buf[64];
-  char *s = buf;
-
-  term_get_color(s, c_TIME); s+=strlen(s);
   if (delay >= 3600000)
   {
     sprintf(s, "%ldh, ", delay / 3600000); s+=strlen(s);
@@ -1055,7 +1063,20 @@ gp_format_time(long delay)
     }
   }
   sprintf(s, "%ld ms", delay); s+=strlen(s);
-  term_get_color(s, c_NONE); s+=strlen(s);
+}
+
+/* Format a time of 'delay' ms */
+static char *
+gp_format_time(long delay)
+{
+  static char buf[64];
+  char *s = buf;
+
+  term_get_color(s, c_TIME);
+  convert_time(s + strlen(s), delay);
+  s+=strlen(s);
+  term_get_color(s, c_NONE);
+  s+=strlen(s);
   *s++ = '.'; *s++ = '\n'; *s = 0; return buf;
 }
 
@@ -1097,7 +1118,12 @@ check_meta(char *buf, int ismain)
 /* LOCATE GPRC */
 
 static int get_line_from_file(const char *prompt, filtre_t *F, FILE *file);
-#define err_gprc(s,t,u) { err_printf("\n"); pari_err(e_SYNTAX,s,t,u); }
+static void
+err_gprc(const char *s, char *t, char *u)
+{
+  err_printf("\n");
+  pari_err(e_SYNTAX,s,t,u);
+}
 
 /* return $HOME or the closest we can find */
 static const char *
@@ -1143,7 +1169,7 @@ gprc_get(void)
     if (free_it) pari_free((void*)home);
     s = str + l;
     if (c != '/' && c != '\\') *s++ = '/';
-#ifdef UNIX
+#ifndef _WIN32
     strcpy(s, ".gprc");
 #else
     strcpy(s, "gprc.txt");
@@ -1152,13 +1178,15 @@ gprc_get(void)
     if (!f) f = gprc_chk(s); /* in . */
 #ifndef _WIN32
     if (!f) f = gprc_chk("/etc/gprc");
-#endif
-    if (!f)  /* in datadir */
+#else
+    if (!f)  /* in basedir */
     {
-      char *t = (char *) pari_malloc(strlen(pari_datadir) + 9);
-      sprintf(t, "%s/%s", pari_datadir, s);
+      const char *basedir = win32_basedir();
+      char *t = (char *) pari_malloc(strlen(basedir) + 9);
+      sprintf(t, "%s/%s", basedir, s);
       f = gprc_chk(t);
     }
+#endif
     pari_free(str);
   }
   return f;
@@ -1258,6 +1286,19 @@ filtered_buffer(filtre_t *F)
 
 static jmp_buf *env;
 static pari_stack s_env;
+/* parse src of the form s=t (or s="t"), set *ps to s, and *pt to t.
+ * modifies src (replaces = by \0) */
+static void
+parse_key_val(char *src, char **ps, char **pt)
+{
+  char *s_end, *t;
+  t = src; while (*t && *t != '=') t++;
+  if (*t != '=') err_gprc("missing '='",t,src);
+  s_end = t;
+  t++;
+  if (*t == '"') (void)readstring(t, t, src);
+  *s_end = 0; *ps = src; *pt = t;
+}
 
 static void
 gp_initrc(pari_stack *p_A)
@@ -1309,13 +1350,7 @@ gp_initrc(pari_stack *p_A)
       }
       else
       { /* set default */
-        char *s_end;
-        t = s; while (*t && *t != '=') t++;
-        if (*t != '=') err_gprc("missing '='",t,b->buf);
-        s_end = t;
-        t++;
-        if (*t == '"') (void)readstring(t, t, s);
-        *s_end = 0;
+        parse_key_val(s, &s,&t);
         (void)setdefault(s,t,d_INITRC);
       }
     }
@@ -1548,30 +1583,11 @@ END:
   return res;
 }
 
-/* kill all history entries since loc */
-static void
-prune_history(gp_hist *H, long loc)
-{
-  long i, j;
-  i = (H->total-1) % H->size;
-  j = H->total - loc;
-  for ( ; j > 0; i--,j--)
-  {
-    if (H->res[i])
-    {
-      gunclone(H->res[i]);
-      H->res[i] = NULL;
-    }
-    if (!i) i = H->size;
-  }
-  H->total = loc;
-}
-
 static int
 is_silent(char *s) { return s[strlen(s) - 1] == ';'; }
 
 static void
-reset_ctrlc()
+reset_ctrlc(void)
 {
 #if defined(_WIN32) || defined(__CYGWIN32__)
   win32ctrlc = 0;
@@ -1590,33 +1606,29 @@ gp_main_loop(long flag)
   filtre_t F;
   Buffer *b = filtered_buffer(&F);
   struct gp_context rec;
+
+  if (dorecover) /* set recovery point */
+  {
+    long er;
+    if ((er = setjmp(env[s_env.n-1])))
+    { /* recover: jump from error [ > 0 ] or allocatemem [ -1 ] */
+      if (er > 0) { /* true error */
+        if (!(GP_DATA->recover)) exit(1);
+        gp_context_restore(&rec);
+        /* true error not from main instance, let caller sort it out */
+        if (!ismain) { kill_buffers_upto_including(b); return NULL; }
+      } else { /* allocatemem */
+        filestate_restore(rec.file);
+        gp_context_save(&rec);
+      }
+      avma = av = top;
+      kill_buffers_upto(b);
+      alarm0(0);
+    }
+  }
   for(;;)
   {
-    if (dorecover)
-    { /* set a recovery point */
-      static long tloc, outtyp;
-      long er;
-      outtyp = GP_DATA->fmt->prettyp;
-      tloc = pari_nb_hist(); gp_context_save(&rec);
-      /* recover: jump from error [ > 0 ] or allocatemem [ -1 ] */
-      if ((er = setjmp(env[s_env.n-1])))
-      {
-        if (er > 0) { /* true error */
-          if (!(GP_DATA->recover)) exit(1);
-          gp_context_restore(&rec);
-          /* true error not from main instance, let caller sort it out */
-          if (!ismain) { kill_buffers_upto_including(b); return NULL; }
-          GP_DATA->fmt->prettyp = outtyp;
-          prune_history(GP_DATA->hist, tloc);
-        } else { /* allocatemem */
-          filestate_restore(rec.file);
-          gp_context_save(&rec);
-        }
-        avma = av = top;
-        kill_buffers_upto(b);
-      }
-    }
-
+    if (dorecover) gp_context_save(&rec);
     if (! gp_read_line(&F, NULL))
     {
       if (popinfile()) gp_quit(0);
@@ -1639,7 +1651,7 @@ gp_main_loop(long flag)
     if (!pari_last_was_newline()) pari_putc('\n');
 
     GP_DATA->last_time = timer_delay(GP_DATA->T);
-    if (GP_DATA->chrono)
+    if (GP_DATA->chrono && GP_DATA->last_time)
     {
       pari_puts( "time = " );
       pari_puts( gp_format_time(GP_DATA->last_time) );
@@ -1659,15 +1671,19 @@ gp_main_loop(long flag)
 /********************************************************************/
 static void
 gp_sigint_fun(void) {
+  char buf[64];
   if (GP_DATA->flags & gpd_TEXMACS) tm_start_output();
-  pari_sigint( gp_format_time(timer_get(GP_DATA->T)) );
+  convert_time(buf, timer_get(GP_DATA->T));
+  pari_sigint(buf);
 }
 
 #ifdef SIGALRM
 static void
 gp_alarm_fun(void) {
+  char buf[64];
   if (GP_DATA->flags & gpd_TEXMACS) tm_start_output();
-  pari_err(e_ALARM, gp_format_time(timer_get(GP_DATA->T)));
+  convert_time(buf, timer_get(GP_DATA->T));
+  pari_err(e_ALARM, buf);
 }
 #endif /* SIGALRM */
 
@@ -1702,6 +1718,7 @@ break_loop(int numerr)
   b = filtered_buffer(&F);
   nenv=pari_stack_new(&s_env);
   gp_context_save(&rec);
+  iferr_env = NULL;
   dbg_level = 0;
   frame_level = closure_context(oldframe_level, dbg_level);
   pari_infile = newfile(stdin, "stdin", mf_IN)->file;
@@ -1723,6 +1740,7 @@ break_loop(int numerr)
     {
       if (er<0) { s_env.n=1; longjmp(env[s_env.n-1], er); }
       gp_context_restore(&rec);
+      iferr_env = NULL;
       closure_err(dbg_level);
       (void) closure_context(oldframe_level, dbg_level);
       pari_infile = newfile(stdin, "stdin", mf_IN)->file;
@@ -1760,6 +1778,17 @@ BR_EXIT:
   frame_level = oldframe_level;
   gp_context_restore(&rec);
   pop_buffer(); return go_on;
+}
+
+/* numerr < 0: from SIGINT */
+static void
+gp_pre_recover(long numerr)
+{
+  if (numerr>=0)
+  {
+    out_puts(pariErr, "\n"); pariErr->flush();
+  }
+  longjmp(env[s_env.n-1], numerr);
 }
 
 /* numerr < 0: from SIGINT */
@@ -1805,10 +1834,6 @@ gp_handle_exception(long numerr)
 {
   if (disable_exception_handler) disable_exception_handler = 0;
   else if ((GP_DATA->breakloop) && break_loop(numerr)) return 1;
-  if (s_env.n>=1) {
-    err_printf("\n"); err_flush();
-    gp_err_recover(numerr>=0? numerr: e_MISC);
-  }
   return 0;
 }
 
@@ -1927,7 +1952,7 @@ system0(const char *s)
 #endif
 }
 
-GEN
+static GEN
 closure_alarmer(GEN C, long s)
 {
   struct pari_evalstate state;
@@ -1950,7 +1975,7 @@ closure_alarmer(GEN C, long s)
 void
 alarm0(long s)
 {
-  if (s < 0) pari_err(e_MISC,"delay must be non-negative");
+  if (s < 0) pari_err_DOMAIN("alarm","delay","<",gen_0,stoi(s));
 #ifdef HAS_ALARM
   alarm(s);
 #else
@@ -1996,15 +2021,34 @@ init_trivial_stack(void)
   avma = top = bot + s;
 }
 
+typedef struct { char *key, *val; } pair_t;
+/* If ab of the form key=val, record pair in new stack entry
+ * P[n].key must be freed by caller to avoid memory leak */
+static void
+record_default(pari_stack *s_P, char *ab)
+{
+  pair_t *P = (pair_t*)*pari_stack_base(s_P);
+  char *k, *v;
+  long n;
+  ab = pari_strdup(ab);
+  parse_key_val(ab, &k, &v);
+  n = pari_stack_new(s_P);
+  P[n].key = k;
+  P[n].val = v;
+}
 static void
 read_opt(pari_stack *p_A, long argc, char **argv)
 {
+  pair_t *P;
+  pari_stack s_P; /* key / value to record default() settings */
   char *b = NULL, *p = NULL, *s = NULL;
   ulong f = GP_DATA->flags;
   long i = 1, initrc = 1;
 
   (void)&p; (void)&b; (void)&s; /* -Wall gcc-2.95 */
 
+  pari_stack_init(&s_P,sizeof(*P),(void**)&P);
+  pari_stack_alloc(&s_P, 64);
   pari_outfile = stderr;
   while (i < argc)
   {
@@ -2012,29 +2056,37 @@ read_opt(pari_stack *p_A, long argc, char **argv)
 
     if (*t++ != '-') break;
     i++;
+START:
     switch(*t++)
     {
-      case 'b': b = read_arg(&i,t,argc,argv);
-        pari_warn(warner, "buffersize is no longer used. -b ignored");
-        break;
       case 'p': p = read_arg(&i,t,argc,argv); break;
       case 's': s = read_arg(&i,t,argc,argv); break;
-
       case 'e':
-        if (strncmp(t,"macs",4)) usage(argv[0]); /* obsolete */
-        f |= gpd_EMACS; break;
+        f |= gpd_EMACS; if (*t) goto START;
+        break;
       case 'q':
-        f |= gpd_QUIET; break;
+        f |= gpd_QUIET; if (*t) goto START;
+        break;
       case 't':
-        if (strncmp(t,"est",3)) usage(argv[0]); /* obsolete */
-        f |= gpd_TEST; break;
+        f |= gpd_TEST; if (*t) goto START;
+        break;
       case 'f':
-        initrc = 0; break;
+        initrc = 0; if (*t) goto START;
+        break;
+      case 'D':
+        if (*t || i == argc) usage(argv[0]);
+        record_default(&s_P, argv[i++]);
+        break;
       case '-':
         if (strcmp(t, "version-short") == 0) { print_shortversion(); exit(0); }
         if (strcmp(t, "version") == 0) {
           init_trivial_stack(); print_version();
           pari_free((void*)bot); exit(0);
+        }
+        if (strcmp(t, "default") == 0) {
+          if (i == argc) usage(argv[0]);
+          record_default(&s_P, argv[i++]);
+          break;
         }
         if (strcmp(t, "texmacs") == 0) { f |= gpd_TEXMACS; break; }
         if (strcmp(t, "emacs") == 0) { f |= gpd_EMACS; break; }
@@ -2067,6 +2119,11 @@ read_opt(pari_stack *p_A, long argc, char **argv)
   /* override the values from gprc */
   if (p) (void)sd_primelimit(p, d_INITRC);
   if (s) (void)sd_parisize(s, d_INITRC);
+  for (i = 0; i < s_P.n; i++) {
+    setdefault(P[i].key, P[i].val, d_INITRC);
+    free((void*)P[i].key);
+  }
+  pari_stack_delete(&s_P);
 
   if (GP_DATA->flags & (gpd_EMACS|gpd_TEXMACS|gpd_TEST)) disable_color = 1;
   pari_outfile = stdout;
@@ -2141,7 +2198,8 @@ main(int argc, char **argv)
   pari_stack_init(&s_A,sizeof(*A),(void**)&A);
   pari_stack_init(&s_bufstack, sizeof(Buffer*), (void**)&bufstack);
   cb_pari_err_recover = gp_err_recover;
-  pari_init_opts(1000000 * sizeof(long), 500000, INIT_SIGm);
+  pari_init_opts(1000000 * sizeof(long), 0, INIT_SIGm | INIT_noPRIMEm);
+  cb_pari_pre_recover = gp_pre_recover;
   pari_add_defaults_module(functions_gp_default);
   (void)sd_graphcolormap("[\"white\",\"black\",\"blue\",\"violetred\",\"red\",\"green\",\"grey\",\"gainsboro\"]", d_SILENT);
   (void)sd_graphcolors("[4, 5]", d_SILENT);
@@ -2150,6 +2208,7 @@ main(int argc, char **argv)
   Help = init_help();
 
   read_opt(&s_A, argc,argv);
+  initprimetable(GP_DATA->primelimit);
 #ifdef SIGALRM
   (void)os_signal(SIGALRM,gp_alarm_handler);
 #endif
@@ -2194,14 +2253,14 @@ main(int argc, char **argv)
  * the output.  Fill the output buffer, wait until it is read.
  * Better than sleep(2): give possibility to print */
 static void
-prettyp_wait(void)
+prettyp_wait(FILE *out)
 {
   const char *s = "                                                     \n";
   long i = 2000;
 
-  pari_puts("\n\n"); pari_flush(); /* start translation */
-  while (--i) pari_puts(s);
-  pari_puts("\n"); pari_flush();
+  fputs("\n\n", out); fflush(out); /* start translation */
+  while (--i) fputs(s, out);
+  fputs("\n", out); fflush(out);
 }
 
 /* initialise external prettyprinter (tex2mail) */
@@ -2223,18 +2282,14 @@ static int
 tex2mail_output(GEN z, long n)
 {
   pariout_t T = *(GP_DATA->fmt); /* copy */
-  FILE *o_out, *o_logfile = pari_logfile;
+  FILE *log = pari_logfile, *out;
 
   if (!prettyp_init()) return 0;
-  o_out = pari_outfile; /* save state */
-
+  out = GP_DATA->pp->file->file;
   /* Emit first: there may be lines before the prompt */
   if (n) term_color(c_OUTPUT);
   pari_flush();
-  pari_outfile = GP_DATA->pp->file->file;
   T.prettyp = f_TEX;
-  pari_logfile = NULL;
-
   /* history number */
   if (n)
   {
@@ -2243,48 +2298,42 @@ tex2mail_output(GEN z, long n)
     const char *c_out = term_get_color(NULL, c_OUTPUT);
     if (!(GP_DATA->flags & gpd_QUIET))
     {
-      char s[128];
       if (*c_hist || *c_out)
-        sprintf(s, "\\LITERALnoLENGTH{%s}\\%%%ld =\\LITERALnoLENGTH{%s} ",
-                c_hist, n, c_out);
+        fprintf(out, "\\LITERALnoLENGTH{%s}\\%%%ld =\\LITERALnoLENGTH{%s} ",
+                     c_hist, n, c_out);
       else
-        sprintf(s, "\\%%%ld = ", n);
-      pari_puts(s);
+        fprintf(out, "\\%%%ld = ", n);
     }
-    if (o_logfile) {
+    if (log) {
       switch (logstyle) {
       case logstyle_plain:
-        fprintf(o_logfile, "%%%ld = ", n);
+        fprintf(log, "%%%ld = ", n);
         break;
       case logstyle_color:
-        fprintf(o_logfile, "%s%%%ld = %s", c_hist, n, c_out);
+        fprintf(log, "%s%%%ld = %s", c_hist, n, c_out);
         break;
       case logstyle_TeX:
-        fprintf(o_logfile, "\\PARIout{%ld}", n);
+        fprintf(log, "\\PARIout{%ld}", n);
         break;
       }
     }
     avma = av;
   }
   /* output */
-  gen_output(z, &T);
-
+  fputGEN_pariout(z, &T, out);
   /* flush and restore, output to logfile */
-  prettyp_wait();
-  if (o_logfile) {
-    pari_outfile = o_logfile;
+  prettyp_wait(out);
+  if (log) {
     if (logstyle == logstyle_TeX) {
       T.TeXstyle |= TEXSTYLE_BREAK;
-      gen_output(z, &T);
-      pari_putc('%');
+      fputGEN_pariout(z, &T, log);
+      fputc('%', log);
     } else {
       T.prettyp = f_RAW;
-      gen_output(z, &T);
+      fputGEN_pariout(z, &T, log);
     }
-    pari_putc('\n'); pari_flush();
+    fputc('\n', log); fflush(log);
   }
-  pari_logfile = o_logfile;
-  pari_outfile = o_out;
   if (n) term_color(c_NONE);
   return 1;
 }
@@ -2325,7 +2374,7 @@ normal_output(GEN z, long n)
     lim_lines_output(s, l, GP_DATA->lim_lines);
   else
     pari_puts(s);
-  free(s);
+  pari_free(s);
   term_color(c_NONE); pari_putc('\n');
 }
 
@@ -2430,7 +2479,7 @@ sd_graphcolormap(const char *v, long flag)
       default:
         pari_err(e_SYNTAX, "incorrect value for graphcolormap", p, t);
       }
-    free(t);
+    pari_free(t);
   }
   if (flag == d_RETURN || flag == d_ACKNOWLEDGE)
   {
@@ -2477,7 +2526,7 @@ sd_graphcolors(const char *v, long flag)
       }
       pari_graphcolors[++i] = n;
     }
-    free(t);
+    pari_free(t);
   }
   switch(flag)
   {
@@ -2498,7 +2547,11 @@ sd_help(const char *v, long flag)
     if (GP_DATA->secure)
       pari_err(e_MISC,"[secure mode]: can't modify 'help' default (to %s)",v);
     if (Help) pari_free((void*)Help);
+#ifndef _WIN32
     Help = path_expand(v);
+#else
+    Help = strdup(v);
+#endif
   }
   str = Help? Help: "none";
   if (flag == d_RETURN) return strtoGENstr(str);

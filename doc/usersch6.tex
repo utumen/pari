@@ -80,6 +80,10 @@ prime ideal structure.
 if one can be extracted from \kbd{ideal} (ideal or extended ideal), and
 return \kbd{NULL} otherwise.
 
+\fun{void}{checkabelian_group}{GEN v} Raise an exception if the argument
+is not an abelian group structure, i.e. a \typ{VEC} with either $2$ or $3$
+entries: $[N,\var{cyc}]$ or $[N,\var{cyc}, \var{gen}]$.
+
 \fun{void}{checkmodpr}{GEN modpr} Raise an exception if the argument is not a
  prime ideal structure.
 
@@ -441,6 +445,7 @@ it by the element $x$ (arbitrary form). This is faster than multiplying
 coordinatewise since pre-computations related to $x$ (computing the
 multiplication table) are done only once. The components of the result
 are in most cases \typ{COL}s but are allowed to be \typ{INT}s or \typ{FRAC}s.
+Shallow function.
 
 \fun{GEN}{zk_multable}{GEN nf, GEN x} given a \kbd{ZC} $x$ (implicitly
 representing an algebraic integer), returns the \kbd{ZM} giving the
@@ -525,6 +530,8 @@ by $n$). Otherwise, understand it as an element and returns the $1$-line
 
 \fun{GEN}{famat_inv}{GEN f} returns $f^{-1}$.
 
+\fun{GEN}{famat_inv_shallow}{GEN f} shallow version of \tet{famat_inv}.
+
 \fun{GEN}{to_famat}{GEN x, GEN k} given an element $x$ and an exponent
 $k$, returns the \var{famat} $x^k$.
 
@@ -561,6 +568,9 @@ modulo $\ell$-th powers); see the end of \secref{se:Ideal_reduction}.
 \misctitle{Caveat} Receiving a \var{famat} input, \kbd{bnfisunit} assumes that
 it is an algebraic integer, since this is expensive to check, and normally
 easy to ensure from the user's side; do not feed it ridiculous inputs.
+
+\fun{GEN}{famatsmall_reduce}{GEN f} as \kbd{famat\_reduce}, but for exponents
+given by a \typ{VECSMALL}.
 
 \subsec{Ideal arithmetic}
 
@@ -888,19 +898,34 @@ which is square and invertible over $\F_2$.
 A number field $K = \Q[X]/(T)$ is defined by a monic $T\in\Z[X]$. The
 low-level function computing a maximal order is
 
-\fun{void}{nfmaxord}{nfmaxord_t *S, GEN T, long flag, GEN fa}, where
-the polynomial $T$ is as above.
+\fun{void}{nfmaxord}{nfmaxord_t *S, GEN T0, long flag}, where
+the polynomial $T_0$ is squarefree with integer coefficients. Let $K$ be the
+\'etale algebra $\Q[X]/(T_0)$ and let $T = \kbd{ZX\_Q\_normalize}(T_0)$,
+i.e. $T = C T_0(X/L)$ is monic and integral for some $C,Q\in \Q$.
 
 The structure \tet{nfmaxord_t} is initialized by the call; it has the
 following fields:
 \bprog
-  GEN dT, dK; /* discriminants of T and K */
+  GEN T0, T, dT, dK; /* T0, T, discriminants of T and K */
+  GEN unscale; /* the integer L */
   GEN index; /* index of power basis in maximal order */
   GEN dTP, dTE; /* factorization of |dT|, primes / exponents */
   GEN dKP, dKE; /* factorization of |dK|, primes / exponents */
-  GEN basis; /* Z-basis for maximal order */
+  GEN basis; /* Z-basis for maximal order of Q[X]/(T) */
 @eprog\noindent The exponent vectors are \typ{VECSMALL}. The primes
-in \kbd{dTP} and \kbd{dKP} are pseudoprimes, not proven primes.
+in \kbd{dTP} and \kbd{dKP} are pseudoprimes, not proven primes. We recommend
+restricting to $T = T_0$, i.e. either to pass the input polynomial through
+\tet{ZX_Q_normalize} \emph{before} the call, or to forget about $T_0$
+and go on with the polynomial $T$; otherwise $\kbd{unscale}\neq 1$, all data
+is expressed in terms of $T\neq T_0$, and needs to be converted to $T_0$. For
+instance to convert the basis to $\Q[X]/(T_0)$:
+\bprog
+  RgXV_unscale(S.basis, S.unscale)
+@eprog
+
+Instead of passing $T$, one can use the format $[T,\var{listP}]$ as in
+\kbd{nfbasis} or \kbd{nfinit}, which computes an order which is maximal
+at a set of primes, but need not be the maximal order.
 
 The \kbd{flag} is an or-ed combination of the binary flags:
 
@@ -908,16 +933,16 @@ The \kbd{flag} is an or-ed combination of the binary flags:
 primes less than \kbd{primelimit}. In that case, the elements in \kbd{dTP}
 and \kbd{dKP} need not all be primes. But the resulting \kbd{dK},
 \kbd{index} and \kbd{basis} are correct provided there exists no prime $p >
-\kbd{primelimit}$ with $p^2$ divides the field discriminant \kbd{dK}.
+\kbd{primelimit}$ such that $p^2$ divides the field discriminant \kbd{dK}.
+This flag is \emph{deprecated}: the $[T,\var{listP}]$ is safer and more
+flexible.
 
-\tet{nf_ROUND2}: use the ROUND2 algorithm instead of the default ROUND4
-(do not use that, it is slower).
+\tet{nf_ROUND2}: use the ROUND2 algorithm instead of the default ROUND4.
+This flag is \emph{deprecated}: this algorithm is consistently slower.
 
-If \kbd{fa} is not \kbd{NULL}, it is assumed to be the factorization of
-the absolute value of the discriminant of $T$. It is not mandatory that all
-entries in the first column be primes; this is useful if only a local  integral
-basis  for  some small set of places is desired: only factors with exponents
-greater or equal to $2$ will be considered.
+$T$ is the input polynomial (monic \kbd{ZX}). The format $[T, \kbd{listP}]$
+is also recognized, where \kbd{listP} is as in \tet{nfbasis} and is used to
+compute a local integral basis with respect to a specific set of primes.
 
 \fun{GEN}{indexpartial}{GEN T, GEN dT} $T$ a monic separable \kbd{ZX},
 \kbd{dT} is either \kbd{NULL} (no information) or a multiple of the
@@ -1227,13 +1252,6 @@ multiple for the number of  $\Q$-automorphism of the (integral, monic)
 actual number of conjugates. Of course, you should use \tet{nfgaloisconj}
 to be sure.
 
-\subsec{Miscellaneous routines}
-
-\fun{GEN}{bnfisintnormabs}{GEN bnf, GEN a} as \tet{bnfisintnorm}, but
-returns a complete system of solutions modulo units of the absolute norm
-equation $|\Norm(x)| = |a|$. As fast as \kbd{bnfisintnorm}, but solves
-the two equations $\Norm(x) = \pm a$ simultaneously.
-
 \subsec{Obsolete routines}
 
 Still provided for backward compatibility, but should not be used in new
@@ -1270,14 +1288,11 @@ not \kbd{nf\_GENMAT}. Don't use them:
 
 \fun{GEN}{isprincipalraygen}{GEN bnr, GEN x}, use \tet{bnrisprincipal}.
 
-\noindent Variants on \kbd{polred}: use \kbd{polredabs0}. You almost
-certainly want to include the \tet{nf_PARTIALFACT} flag.
+\noindent Variants on \kbd{polred}: use \kbd{polredbest}.
 
 \fun{GEN}{factoredpolred}{GEN x, GEN fa}
 
 \fun{GEN}{factoredpolred2}{GEN x, GEN fa}
-
-\fun{GEN}{polred2}{GEN x}
 
 \fun{GEN}{smallpolred}{GEN x}
 
@@ -1288,6 +1303,15 @@ certainly want to include the \tet{nf_PARTIALFACT} flag.
 \fun{GEN}{polredabs2}{GEN x}
 
 \fun{GEN}{polredabsall}{GEN x, long flun}
+
+\noindent \kbd{nfmaxord} wrappers implementing the old \kbd{nfbasis} interface:
+use the $[T,\var{listP}$ format.
+
+\fun{GEN}{polred0}{GEN x, long flag, GEN p}
+
+\fun{GEN}{nfbasis0}{GEN x,long flag,GEN p}
+
+\fun{GEN}{nfdisc0}{GEN x,long flag, GEN p}
 
 \noindent Superseded by \tet{bnrdisc}:
 

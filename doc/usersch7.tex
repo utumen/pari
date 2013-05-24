@@ -129,8 +129,17 @@ ordered as in \kbd{faN} above.
 \fun{GEN}{elldatagenerators}{GEN E} returns generators for $E(\Q)$
 extracted from Cremona's table.
 
-\fun{GEN}{ell_apply_globalred}{GEN e} takes an \var{ell} over $\Q$
-and returns a global minimal model for $e$.
+\fun{GEN}{ellanal_globalred}{GEN e, GEN *v} takes an \var{ell} over $\Q$
+and returns a global minimal model $E$ (in \kbd{ellinit} form, over $\Q$) for
+$e$ suitable for analytic computations related to the curve $L$ series: it
+contains \kbd{ellglobalred} data, as well as global and local root numbers. If
+\kbd{v} is not \kbd{NULL}, set \kbd{*v} to the needed change of variable:
+\kbd{NULL} if $e$ was already the standard minimal model, such that $E =
+\kbd{ellchangecurve(e,v)}$ otherwise. Compared to the direct use of
+\kbd{ellchangecurve} followed by \kbd{ellrootno}, this function avoids
+converting unneeded dynamic data and avoids potential memory leaks
+(the changed curve would have had to be deleted using \tet{obj_free}). The
+original curve $e$ is updated as well with the same information.
 
 \subsubsec{Curves over $\Q_p$}
 
@@ -319,8 +328,8 @@ $E(\F_p)$.
 \tet{ellsea} when only $[a_4,a_6]$ are given.
 
 \fun{GEN}{Fq_ellcard_SEA}{GEN a4, GEN a6, GEN q, GEN T, GEN p, long s} same
-when only $[a_4,a_6]$ are given, over $\F_p[t]/(T)$, assume $p\neq 2,3$.
-
+as \tet{ellsea} when only $[a_4,a_6]$ are given, over $\F_p[t]/(T)$.
+Assume $p\neq 2,3$.
 
 \fun{GEN}{Fp_ffellcard}{GEN a4, GEN a6, GEN q, long n, GEN p} returns the
 cardinal of the group $E(\F_q)$ where $q=p^n$.
@@ -380,6 +389,26 @@ Weil pairing of the points of $m$-torsion $P$ and $Q$.
 
 \fun{GEN}{RgE_to_FpE}{GEN P, GEN p} returns the \kbd{FpE} obtained by applying
 \kbd{Rg\_to\_Fp} coefficientwise.
+
+\subsec{\kbd{Fle}}
+Let $p$ be a prime \kbd{ulong}, and $E$ the elliptic curve given by the
+equation $E:y^2=x^3+a_4\*x+a_6$, where $a_4$ and $a_6$ are \kbd{ulong}.
+A \kbd{Fle} is either the point at infinity (\kbd{ellinf()}), or a \kbd{Flv}
+with two components.
+
+\fun{GEN}{Fle_add}{GEN P, GEN Q, ulong a4, ulong p}
+
+\fun{GEN}{Fle_dbl}{GEN P, ulong a4, ulong p}
+
+\fun{GEN}{Fle_sub}{GEN P, GEN Q, ulong a4, ulong p}
+
+\fun{GEN}{Fle_mul}{GEN P, GEN n, ulong a4, ulong p}
+
+\fun{GEN}{Fle_mulu}{GEN P, ulong n, ulong a4, ulong p}
+
+\fun{GEN}{Fle_order}{GEN P, GEN o, ulong a4, ulong p}
+
+\fun{GEN}{random_Fle}{ulong a4, ulong a6, ulong p}
 
 \subsec{Elliptic curves over $\F_{2^n}$}
 Let $T$ be an irreducible \kbd{F2x} and $E$ the
@@ -457,7 +486,7 @@ $a_2$ and $a_6$ being \kbd{Flx} in $\F_3[X]/(T)$. In that case, the parameter
 returns the $j$-invariant of the curve $E$.
 
 \fun{GEN}{Flxq_ellcard}{GEN a4, GEN a6, GEN T, ulong p}
-returns the order of the group $E(\F_p[X]/(T))$.
+returns the order of $E(\F_p[X]/(T))$.
 
 \fun{GEN}{Flxq_ellgroup}{GEN a4, GEN a6, GEN N, GEN T, ulong p, GEN *pt_m}
 returns the group structure $D$ of the group $E(\F_p[X]/(T))$,
@@ -517,7 +546,7 @@ in $\F_p[X]/(T)$.  A \kbd{FpXQE} is a point of $E(\F_p[X]/(T))$.
 returns the $j$-invariant of the curve $E$.
 
 \fun{GEN}{FpXQ_ellcard}{GEN a4, GEN a6, GEN T, GEN p}
-Return the order of the group $E(\F_p[X]/(T))$.
+returns the order of $E(\F_p[X]/(T))$.
 
 \fun{GEN}{FpXQ_ellgroup}{GEN a4, GEN a6, GEN N, GEN T, GEN p, GEN *pt_m}
 Return the group structure $D$ of the group $E(\F_p[X]/(T))$,
@@ -531,7 +560,7 @@ Returns generators of the group $E(\F_p[X]/(T))$ with the base change \kbd{ch}
 \fun{GEN}{FpXQ_elldivpol}{GEN a4, GEN a6, long n, GEN T, GEN p} returns the
 $n$-division polynomial of the elliptic curve $E$.
 
-\fun{GEN}{Fq_elldivpolmod}{GEN a4, GEN a6, long n, GEN h, GEN T, GEN p}
+\fun{GEN}{Fq_elldivpolmod}{GEN a4,GEN a6, long n, GEN h, GEN T, GEN p}
 returns the $n$-division polynomial of the elliptic curve $E$ modulo the
 polynomial $h$.
 
@@ -565,10 +594,10 @@ the result is currently undefined.
 of $P$ in the group $E(\F_p[X]/(T))$, where $o$ is a multiple of the order of
 $P$, or its factorization.
 
-\fun{GEN}{FpXQE_tatepairing}{GEN P, GEN Q, GEN m, GEN a4, GEN T, GEN p}
+\fun{GEN}{FpXQE_tatepairing}{GEN P,GEN Q, GEN m, GEN a4, GEN T, GEN p}
 returns the Tate pairing of the point of $m$-torsion $P$ and the point $Q$.
 
-\fun{GEN}{FpXQE_weilpairing}{GEN P, GEN Q, GEN m, GEN a4, GEN T, GEN p}
+\fun{GEN}{FpXQE_weilpairing}{GEN P,GEN Q, GEN m, GEN a4, GEN T, GEN p}
 returns the Weil pairing of the points of $m$-torsion $P$ and $Q$.
 
 \fun{GEN}{RgE_to_FpXQE}{GEN P, GEN T, GEN p} returns the \kbd{FpXQE} obtained

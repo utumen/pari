@@ -30,8 +30,9 @@ no_prec_pb(GEN x)
   return (typ(x) != t_REAL || realprec(x) > LOWDEFAULTPREC
                            || expo(x) < BITS_IN_LONG/2);
 }
-/* zero x[1..k-1], fill L = (mu_{i,j}). Return 0 if precision problem
- * [obtained a 0 vector], 1 otherwise */
+/* Find a Householder transformation which, applied to x[k..#x], zeroes
+ * x[k+1..#x]; fill L = (mu_{i,j}). Return 0 if precision problem [obtained
+ * a 0 vector], 1 otherwise */
 static int
 FindApplyQ(GEN x, GEN L, GEN B, long k, GEN Q, long prec)
 {
@@ -68,6 +69,8 @@ FindApplyQ(GEN x, GEN L, GEN B, long k, GEN Q, long prec)
   return no_prec_pb(x2);
 }
 
+/* apply Householder transformation Q = [beta,v] to r with t_INT/t_REAL
+ * coefficients, in place: r -= ((0|v).r * beta) v */
 static void
 ApplyQ(GEN Q, GEN r)
 {
@@ -81,47 +84,125 @@ ApplyQ(GEN Q, GEN r)
   for (i=1; i<l; i++)
     if (signe(gel(v,i))) gel(rd,i) = mpsub(gel(rd,i), mpmul(s, gel(v,i)));
 }
+/* apply Q[1], ..., Q[j-1] to r */
 static GEN
-ApplyAllQ(GEN Q, GEN r0, long k)
+ApplyAllQ(GEN Q, GEN r, long j)
 {
   pari_sp av = avma;
-  GEN r = leafcopy(r0);
-  long j;
-  for (j=1; j<k; j++) ApplyQ(gel(Q,j), r);
+  long i;
+  r = leafcopy(r);
+  for (i=1; i<j; i++) ApplyQ(gel(Q,i), r);
   return gerepilecopy(av, r);
 }
-/* compute B[k] = | x[k] |^2, update mu(k, 1..k-1) using Householder matrices
- * (Q = Householder(x[1..k-1]) in factored form) */
-static int
-incrementalQ(GEN x, GEN L, GEN B, GEN Q, long k, long prec)
+
+/* same, arbitrary coefficients [20% slower for t_REAL at DEFAULTPREC] */
+static void
+RgC_ApplyQ(GEN Q, GEN r)
 {
-  GEN r = ApplyAllQ(Q, gel(x,k), k);
-  return FindApplyQ(r, L, B, k, Q, prec);
+  GEN s, rd, beta = gel(Q,1), v = gel(Q,2);
+  long i, l = lg(v), lr = lg(r);
+
+  rd = r + (lr - l);
+  s = gmul(gel(v,1), gel(rd,1));
+  for (i=2; i<l; i++) s = gadd(s, gmul(gel(v,i) ,gel(rd,i)));
+  s = gmul(beta, s);
+  for (i=1; i<l; i++)
+    if (signe(gel(v,i))) gel(rd,i) = gsub(gel(rd,i), gmul(s, gel(v,i)));
 }
-/* x a square t_MAT with t_INT / t_REAL entries and maximal rank */
+static GEN
+RgC_ApplyAllQ(GEN Q, GEN r, long j)
+{
+  pari_sp av = avma;
+  long i;
+  r = leafcopy(r);
+  for (i=1; i<j; i++) RgC_ApplyQ(gel(Q,i), r);
+  return gerepilecopy(av, r);
+}
+
+int
+RgM_QR_init(GEN x, GEN *pB, GEN *pQ, GEN *pL, long prec)
+{
+  x = RgM_gtomp(x, prec);
+  return QR_init(x, pB, pQ, pL, prec);
+}
+
+static void
+check_householder(GEN Q)
+{
+  long i, l = lg(Q);
+  if (typ(Q) != t_VEC) pari_err_TYPE("mathouseholder", Q);
+  for (i = 1; i < l; i++)
+  {
+    GEN q = gel(Q,i), v;
+    if (typ(q) != t_VEC || lg(q) != 3) pari_err_TYPE("mathouseholder", Q);
+    v = gel(q,2);
+    if (typ(v) != t_VEC || lg(v)+i-2 != l) pari_err_TYPE("mathouseholder", Q);
+  }
+}
+
 GEN
-Q_from_QR(GEN x, long prec)
+mathouseholder(GEN Q, GEN v)
+{
+  long l = lg(Q);
+  check_householder(Q);
+  if (typ(v) == t_MAT)
+  {
+    long lx, i;
+    GEN M = cgetg_copy(v, &lx);
+    for (i = 1; i < lx; i++) gel(M,i) = RgC_ApplyAllQ(Q, gel(v,i), l);
+    return M;
+  }
+  return RgC_ApplyAllQ(Q, v, l);
+}
+
+GEN
+matqr(GEN x, long flag, long prec)
+{
+  pari_sp av = avma;
+  GEN B, Q, L;
+  if (typ(x) != t_MAT) pari_err_TYPE("matqr",x);
+  if (!RgM_QR_init(x, &B,&Q,&L, prec)) pari_err_PREC("matqr");
+  if (!flag) Q = shallowtrans(mathouseholder(Q, matid(lg(x)-1)));
+  return gerepilecopy(av, mkvec2(Q, shallowtrans(L)));
+}
+
+/* compute B = | x[k] |^2, Q = Householder transforms and L = mu_{i,j} */
+int
+QR_init(GEN x, GEN *pB, GEN *pQ, GEN *pL, long prec)
 {
   long j, k = lg(x)-1;
-  GEN B = cgetg(k+1, t_VEC), Q = cgetg(k+1, t_VEC), L = zeromatcopy(k,k);
+  GEN B = cgetg(k+1, t_VEC), Q = cgetg(k, t_VEC), L = zeromatcopy(k,k);
   for (j=1; j<=k; j++)
-    if (! incrementalQ(x, L, B, Q, j, prec)) return NULL;
+  {
+    GEN r = gel(x,j);
+    if (j > 1) r = ApplyAllQ(Q, r, j);
+    if (!FindApplyQ(r, L, B, j, Q, prec)) return 0;
+  }
+  *pB = B; *pQ = Q; *pL = L; return 1;
+}
+/* x a square t_MAT with t_INT / t_REAL entries and maximal rank. Return
+ * qfgaussred(x~*x) */
+GEN
+gaussred_from_QR(GEN x, long prec)
+{
+  long j, k = lg(x)-1;
+  GEN B, Q, L;
+  if (!QR_init(x, &B,&Q,&L, prec)) return NULL;
   for (j=1; j<k; j++)
-  { /* should set gel(m,j) = gen_1; but need it later */
+  {
     GEN m = gel(L,j), invNx = invr(gel(m,j));
     long i;
+    gel(m,j) = gel(B,j);
     for (i=j+1; i<=k; i++) gel(m,i) = mpmul(invNx, gel(m,i));
   }
-  for (j=1; j<=k; j++) gcoeff(L,j,j) = gel(B,j);
+  gcoeff(L,j,j) = gel(B,j);
   return shallowtrans(L);
 }
 GEN
 R_from_QR(GEN x, long prec)
 {
-  long j, k = lg(x)-1;
-  GEN B = cgetg(k+1, t_VEC), Q = cgetg(k+1, t_VEC), L = zeromatcopy(k,k);
-  for (j=1; j<=k; j++)
-    if (!incrementalQ(x, L, B, Q, j, prec)) return NULL;
+  GEN B, Q, L;
+  if (!QR_init(x, &B,&Q,&L, prec)) return NULL;
   return shallowtrans(L);
 }
 
@@ -681,7 +762,7 @@ dalloc(size_t n)
 
 /* x is a vector of elts of a p-adic field */
 GEN
-plindep(GEN x)
+padic_lindep(GEN x)
 {
   long i, j, prec = LONG_MAX, nx = lg(x)-1, v;
   pari_sp av = avma;
@@ -695,11 +776,11 @@ plindep(GEN x)
 
     j = precp(c); if (j < prec) prec = j;
     q = gel(c,2);
-    if (!p) p = q; else if (!equalii(p, q)) pari_err_MODULUS("plindep", p, q);
+    if (!p) p = q; else if (!equalii(p, q)) pari_err_MODULUS("padic_lindep", p, q);
   }
-  if (!p) pari_err_TYPE("plindep [not a p-adic vector]",x);
+  if (!p) pari_err_TYPE("padic_lindep [not a p-adic vector]",x);
   v = gvaluation(x,p); pn = powiu(p,prec);
-  if (v != 0) x = gmul(x, powis(p, -v));
+  if (v) x = gmul(x, powis(p, -v));
   x = RgV_to_FpV(x, pn);
 
   a = negi(gel(x,1));
@@ -714,6 +795,36 @@ plindep(GEN x)
   m = ZM_lll(ZM_hnfmodid(m, pn), 0.99, LLL_INPLACE);
   return gerepilecopy(av, gel(m,1));
 }
+/* x is a vector of t_POL/t_SER */
+GEN
+Xadic_lindep(GEN x)
+{
+  long i, prec = LONG_MAX, deg = 0, lx = lg(x), vx, v;
+  pari_sp av = avma;
+  GEN m;
+
+  if (lx == 1) return cgetg(1,t_COL);
+  vx = gvar(x);
+  v = gvaluation(x, pol_x(vx));
+  if (v) x = gmul(x, monomial(gen_1, -v, vx)); else x = shallowcopy(x);
+  /* all t_SER have valuation >= 0 */
+  for (i=1; i<lx; i++)
+  {
+    GEN c = gel(x,i);
+    if (gvar(c) != vx) { gel(x,i) = scalarpol_shallow(c, vx); continue; }
+    switch(typ(c))
+    {
+      case t_POL: deg = maxss(deg, degpol(c)); break;
+      case t_RFRAC: pari_err_TYPE("Xadic_lindep", c);
+      case t_SER:
+        prec = minss(prec, valp(c)+lg(c)-2);
+        gel(x,i) = ser2rfrac_i(c);
+    }
+  }
+  if (prec == LONG_MAX) prec = deg+1;
+  m = RgXV_to_RgM(x, prec);
+  return gerepileupto(av, deplin(m));
+}
 
 GEN
 lindep(GEN x) { return lindep2(x, 0); }
@@ -722,17 +833,17 @@ GEN
 lindep0(GEN x,long bit)
 {
   long i, tx = typ(x);
-  if (! is_vec_t(tx) && tx != t_MAT) pari_err_TYPE("lindep",x);
+  if (tx == t_MAT) return deplin(x);
+  if (! is_vec_t(tx)) pari_err_TYPE("lindep",x);
   for (i = 1; i < lg(x); i++)
-    if (typ(gel(x,i)) == t_PADIC) return plindep(x);
-  switch (bit)
-  {
-    case -1:
-    case -3:
-    case -4: pari_err_FLAG("lindep0");
-    case -2: return deplin(x);
-    default: return lindep2(x, bit);
-  }
+    switch(typ(gel(x,i)))
+    {
+      case t_PADIC: return padic_lindep(x);
+      case t_POL:
+      case t_RFRAC:
+      case t_SER: return Xadic_lindep(x);
+    }
+  return lindep2(x, bit);
 }
 
 GEN
@@ -756,19 +867,60 @@ algdep0(GEN x, long n, long bit)
   gel(y,2) = x; /* n >= 1 */
   for (i=3; i<=n+1; i++) gel(y,i) = gmul(gel(y,i-1),x);
   if (typ(x) == t_PADIC)
-    y = plindep(y);
+    y = padic_lindep(y);
   else
-    y = lindep0(y, bit);
-  if (lg(y) == 1) pari_err(e_MISC,"higher degree than expected in algdep");
+    y = lindep2(y, bit);
+  if (lg(y) == 1) pari_err(e_DOMAIN,"algdep", "degree(x)",">", stoi(n), x);
   y = RgV_to_RgX(y, 0);
-  if (gsigne(leading_term(y)) > 0) return gerepilecopy(av, y);
-  return gerepileupto(av, RgX_neg(y));
+  if (signe(leading_term(y)) > 0) return gerepilecopy(av, y);
+  return gerepileupto(av, ZX_neg(y));
 }
 
 GEN
 algdep(GEN x, long n)
 {
   return algdep0(x,n,0);
+}
+
+GEN
+seralgdep(GEN s, long p, long r)
+{
+  pari_sp av = avma;
+  long vy, i, m, n, prec;
+  GEN S, v, D;
+
+  if (typ(s) != t_SER) pari_err_TYPE("seralgdep",s);
+  if (p <= 0) pari_err_DOMAIN("seralgdep", "p", "<=", gen_0, stoi(p));
+  if (r < 0) pari_err_DOMAIN("seralgdep", "r", "<", gen_0, stoi(r));
+  if (is_bigint(addiu(muluu(p, r), 1))) pari_err_OVERFLOW("seralgdep");
+  vy = varn(s);
+  if (!vy) pari_err_PRIORITY("seralgdep", s, ">", 0);
+  r++; p++;
+  prec = valp(s) + lg(s)-2;
+  if (r > prec) r = prec;
+  S = cgetg(p+1, t_VEC); gel(S, 1) = s;
+  for (i = 2; i <= p; i++) gel(S,i) = gmul(gel(S,i-1), s);
+  v = cgetg(r*p+1, t_VEC); /* v[r*n+m+1] = s^n * y^m */
+  /* n = 0 */
+  for (m = 0; m < r; m++)
+    gel(v, m + 1) = monomial(gen_1, m, vy);
+  for(n=1; n < p; n++)
+    for (m = 0; m < r; m++)
+    {
+      GEN c = gel(S,n);
+      if (m)
+      {
+        c = shallowcopy(c);
+        setvalp(c, valp(c) + m);
+      }
+      gel(v, r*n + m + 1) = c;
+    }
+  D = Xadic_lindep(v);
+  if (lg(D) == 1) { avma = av; return gen_0; }
+  v = cgetg(p+1, t_VEC);
+  for (n = 0; n < p; n++)
+    gel(v, n+1) = RgV_to_RgX(vecslice(D, r*n+1, r*n+r), vy);
+  return gerepilecopy(av, RgV_to_RgX(v, 0));
 }
 
 /********************************************************************/
@@ -995,7 +1147,7 @@ minim0(GEN a, GEN BORNE, GEN STOCKMAX, long flag)
     case min_VECSMALL:
     case min_VECSMALL2:
       if (sBORNE <= 0) return cgetg(1, t_VECSMALL);
-      L = const_vecsmall(sBORNE, 0);
+      L = zero_zv(sBORNE);
       if (flag == min_VECSMALL2) sBORNE <<= 1;
       if (n == 1) return L;
       break;
@@ -1048,7 +1200,7 @@ minim0(GEN a, GEN BORNE, GEN STOCKMAX, long flag)
     case min_PERF:
       avma = av1;
       maxrank = (n*(n+1)) >> 1;
-      L = const_vecsmall(maxrank, 0);
+      L = zero_zv(maxrank);
       V = cgetg(1+maxrank, t_VECSMALL);
   }
 
@@ -1615,7 +1767,7 @@ fincke_pohst(GEN a, GEN B0, long stockmax, long PREC, FP_chk_fun *CHECK)
   pari_TRY {
     GEN q;
     if (CHECK && CHECK->f_init) bound = CHECK->f_init(CHECK, r, u);
-    q = Q_from_QR(r, gprecision(vnorm));
+    q = gaussred_from_QR(r, gprecision(vnorm));
     if (!q) pari_err_PREC("fincke_pohst");
     res = smallvectors(q, bound, stockmax, CHECK);
   } pari_ENDCATCH;

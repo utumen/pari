@@ -42,7 +42,7 @@
   ***   incorrect type in matrix col assignment (t_INT).
   ***   at top-level: M[,3]=1
   ***                  ^------
-  ***   domain error in component: index > 2
+  ***   non-existent component: index > 2
   ***   at top-level: M[,1]=[1,2]
   ***                 ^-----------
   ***   incorrect type in matrix col assignment (t_VEC).
@@ -54,7 +54,7 @@
   ***   incorrect type in matrix row assignment (t_INT).
   ***   at top-level: M[3,]=1
   ***                  ^------
-  ***   domain error in component: index > 2
+  ***   non-existent component: index > 2
   ***   at top-level: M[1,]=[1,2]~
   ***                 ^------------
   ***   incorrect type in matrix row assignment (t_COL).
@@ -63,10 +63,10 @@
   ***   inconsistent dimensions in matrix row assignment.
   ***   at top-level: [;][1,]
   ***                    ^----
-  ***   domain error in component: index > 0
+  ***   non-existent component: index > 0
   ***   at top-level: [;][,1]
   ***                    ^----
-  ***   domain error in component: index > 0
+  ***   non-existent component: index > 0
   ***   at top-level: 1[1]
   ***                  ^---
   ***   incorrect type in _[_] OCcompo1 [not a vector] (t_INT).
@@ -90,7 +90,7 @@
   ***   incorrect type in &_[_,] OCcompoLptr [not a matrix] (t_POL).
   ***   at top-level: v[2]=1
   ***                  ^-----
-  ***   domain error in component: index > 1
+  ***   non-existent component: index > 1
   ***   at top-level: v[1]=Pi
   ***                 ^-------
   ***   incorrect type in t_VECSMALL assignment (t_REAL).
@@ -132,10 +132,10 @@
   *** break: domain error in break: n < 1
   ***   at top-level: v[-1]
   ***                  ^----
-  ***   domain error in component: index < 1
+  ***   non-existent component: index < 1
   ***   at top-level: v[#v+1]
   ***                  ^------
-  ***   domain error in component: index > 1
+  ***   non-existent component: index > 1
   ***   variable name expected: subst(x,1,0)
   ***                                   ^----
   ***   at top-level: exp(1/x)
@@ -232,16 +232,13 @@
   *** vecmax: domain error in vecmax: empty argument = matrix(0,2)
   ***   at top-level: listput(L,x,-1)
   ***                 ^---------------
-  *** listput: domain error in listput: index < 0
+  *** listput: non-existent component in listput: index < 0
   ***   at top-level: listinsert(L,x,-1)
   ***                 ^------------------
-  *** listinsert: domain error in listinsert: index <= 0
+  *** listinsert: non-existent component in listinsert: index <= 0
   ***   at top-level: listinsert(L,x,10)
   ***                 ^------------------
-  *** listinsert: domain error in listinsert: index > 1
-  ***   at top-level: listpop(L)
-  ***                 ^----------
-  *** listpop: domain error in listpop: list = List([])
+  *** listinsert: non-existent component in listinsert: index > 1
   ***   at top-level: ellj(Mod(1,2))
   ***                 ^--------------
   *** ellj: incorrect type in modular function (t_INTMOD).
@@ -335,6 +332,12 @@
   ***   at top-level: sqrtint(-1)
   ***                 ^-----------
   *** sqrtint: domain error in sqrtint: argument < 0
+  ***   at top-level: sqrtnint(-1,2)
+  ***                 ^--------------
+  *** sqrtnint: domain error in sqrtnint: x < 0
+  ***   at top-level: sqrtnint(2,-2)
+  ***                 ^--------------
+  *** sqrtnint: domain error in sqrtnint: n <= 0
   ***   at top-level: znprimroot(8)
   ***                 ^-------------
   *** znprimroot: domain error in znprimroot: modulus = 8
@@ -415,13 +418,13 @@
   *** intformal: domain error in intformal: residue(series, pole) != 0
   ***   at top-level: component(x,-1)
   ***                 ^---------------
-  *** component: domain error in component: index < 1
+  *** component: non-existent component: index < 1
   ***   at top-level: component(O(x),2)
   ***                 ^-----------------
-  *** component: domain error in component: index > 1
+  *** component: non-existent component: index > 1
   ***   at top-level: component(Vecsmall([
   ***                 ^--------------------
-  *** component: domain error in component: index > 0
+  *** component: non-existent component: index > 0
   ***   at top-level: polcoeff(O(x),2)
   ***                 ^----------------
   *** polcoeff: domain error in polcoeff: t_SER = O(x)
@@ -430,10 +433,10 @@
   *** polcoeff: domain error in polcoeff: degree > 1
   ***   at top-level: polcoeff([],2)
   ***                 ^--------------
-  *** polcoeff: domain error in polcoeff: index > 0
+  *** polcoeff: non-existent component in polcoeff: index > 0
   ***   at top-level: polcoeff([],-1)
   ***                 ^---------------
-  *** polcoeff: domain error in polcoeff: index < 1
+  *** polcoeff: non-existent component in polcoeff: index < 1
   ***   at top-level: polcoeff("",2)
   ***                 ^--------------
   *** polcoeff: incorrect type in polcoeff (t_STR).
@@ -448,10 +451,10 @@
   *** matrixqz: domain error in QM_minors_coprime: rank(A) < 1
   ***   at top-level: vecextract([1],[-1])
   ***                 ^--------------------
-  *** vecextract: domain error in vecextract: index <= 0
+  *** vecextract: non-existent component in vecextract: index <= 0
   ***   at top-level: vecextract([1],[2])
   ***                 ^-------------------
-  *** vecextract: domain error in vecextract: index >= 2
+  *** vecextract: non-existent component in vecextract: index >= 2
   ***   at top-level: idealfrobenius(K,gal
   ***                 ^--------------------
   *** idealfrobenius: domain error in idealfrobenius: pr.e > 1
@@ -519,7 +522,7 @@
   *** rnfeltdown: domain error in rnfelementdown: element not in the base field
   ***   at top-level: matid(-1)
   ***                 ^---------
-  *** matid: domain error in fill_scalmat: size < 0
+  *** matid: domain error in matid: size < 0
   ***   at top-level: polinterpolate([1,1]
   ***                 ^--------------------
   *** polinterpolate: domain error in polinterpolate: X[1] = X[2]
@@ -565,4 +568,16 @@
   ***   at top-level: e.tate
   ***                   ^----
   *** _.tate: incorrect type in tate [not defined over Qp] (t_VEC).
-Total time spent: 32
+  ***   at top-level: ellorder(e,[0,0]*Mod
+  ***                 ^--------------------
+  *** ellorder: sorry, ellorder for curve with singular reduction is not yet implemented.
+  ***   at top-level: thue(x*(x^3-2),0)
+  ***                 ^-----------------
+  *** thue: domain error in thue: #sols = oo
+  ***   at top-level: direuler(p=2,10,2/(1-p*X))
+  ***                                 ^----------
+  ***   domain error in direuler: constant term != 1
+  ***   at top-level: solve(x=0,1,x^2+1)
+  ***                             ^------
+  ***   domain error in solve: f(a)f(b) > 0
+Total time spent: 37

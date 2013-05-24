@@ -350,7 +350,7 @@ INLINE GEN
 zero_F2v(long m)
 {
   long l = nbits2nlong(m);
-  GEN v  = const_vecsmall(l+1, 0);
+  GEN v  = zero_Flv(l+1);
   v[1] = m;
   return v;
 }
@@ -392,7 +392,7 @@ col_ei(long n, long i) { GEN e = zerocol(n); gel(e,i) = gen_1; return e; }
 INLINE GEN
 vec_ei(long n, long i) { GEN e = zerovec(n); gel(e,i) = gen_1; return e; }
 INLINE GEN
-vecsmall_ei(long n, long i) { GEN e = const_vecsmall(n,0); e[i] = 1; return e; }
+vecsmall_ei(long n, long i) { GEN e = zero_zv(n); e[i] = 1; return e; }
 INLINE GEN
 Rg_col_ei(GEN x, long n, long i) { GEN e = zerocol(n); gel(e,i) = x; return e; }
 
@@ -410,6 +410,14 @@ vectrunc_init(long l)
 INLINE void
 vectrunc_append(GEN x, GEN t)
 { long l = lg(x); gel(x,l) = t; setlg(x, l+1); }
+INLINE void
+vectrunc_append_batch(GEN x, GEN y)
+{
+  long i, l = lg(x), ly = lg(y);
+  GEN z = x + l-1;
+  for (i = 1; i < ly; i++) gel(z,i) = gel(y,i);
+  setlg(x, l+ly-1);
+}
 INLINE GEN
 vecsmalltrunc_init(long l)
 {
@@ -684,18 +692,6 @@ RgV_is_ZV(GEN x)
     if (typ(gel(x,i)) != t_INT) return 0;
   return 1;
 }
-INLINE int
-RgM_is_ZM(GEN x)
-{
-  long i, j, h, l = lg(x);
-  if (l == 1) return 1;
-  h = lgcols(x);
-  if (h == 1) return 1;
-  for (j = l-1; j > 0; j--)
-    for (i = h-1; i > 0; i--)
-      if (typ(gcoeff(x,i,j)) != t_INT) return 0;
-  return 1;
-}
 
 /********************************************************************/
 /**                                                                **/
@@ -703,12 +699,12 @@ RgM_is_ZM(GEN x)
 /**                                                                **/
 /********************************************************************/
 INLINE void **
-pari_stack_base(pari_stack *s) { return (void **) ((ulong)s + (ulong)s->offset); }
+pari_stack_base(pari_stack *s) { return s->data; }
 
 INLINE void
 pari_stack_init(pari_stack *s, size_t size, void **data)
 {
-  s->offset = (ulong)data-(ulong)s;
+  s->data = data;
   *data = NULL;
   s->n = 0;
   s->alloc = 0;
@@ -868,21 +864,6 @@ rowpermute(GEN A, GEN p)
   GEN B = cgetg(lB, typ(A));
   for (i=1; i<lB; i++) gel(B, i) = vecpermute(gel(A, i), p);
   return B;
-}
-INLINE void
-vecselect_p(GEN A, GEN B, GEN p, long init, long lB)
-{
-  long i; setlg(B, lB);
-  for (i=init; i<lB; i++) B[i] = A[p[i]];
-}
-/* B := p . A = row selection according to permutation p. Treat only lower
- * right corner init x init */
-INLINE void
-rowselect_p(GEN A, GEN B, GEN p, long init)
-{
-  long i, lB = lg(A), lp = lg(p);
-  for (i=1; i<init; i++) setlg(B[i],lp);
-  for (   ; i<lB;   i++) vecselect_p(gel(A,i),gel(B,i),p,init,lp);
 }
 /*******************************************************************/
 /*                                                                 */
@@ -1138,17 +1119,6 @@ gerepilecoeffs(pari_sp av, GEN x, int n)
   for (i=0; i<n; i++) gel(x,i) = bin_copy((GENbin*)x[i]);
 }
 
-INLINE void
-gerepilecoeffs2(pari_sp av, GEN x, int n, GEN y, int o)
-{
-  int i;
-  for (i=0; i<n; i++) gel(x,i) = (GEN)copy_bin(gel(x,i));
-  for (i=0; i<o; i++) gel(y,i) = (GEN)copy_bin(gel(y,i));
-  avma = av;
-  for (i=0; i<n; i++) gel(x,i) = bin_copy((GENbin*)x[i]);
-  for (i=0; i<o; i++) gel(y,i) = bin_copy((GENbin*)y[i]);
-}
-
 /* p from copy_bin. Copy p->x back to stack, then destroy p */
 INLINE GEN
 bin_copy(GENbin *p)
@@ -1264,6 +1234,20 @@ gtofp(GEN z, long prec)
     default: pari_err_TYPE("gtofp",z); return NULL; /* not reached */
   }
 }
+/* Force z to be of type real / int */
+INLINE GEN
+gtomp(GEN z, long prec)
+{
+  switch(typ(z))
+  {
+    case t_INT:  return z;
+    case t_FRAC: return fractor(z, prec);
+    case t_REAL: return rtor(z, prec);
+    case t_QUAD: z = quadtofp(z, prec);
+                 if (typ(z) == t_REAL) return z;
+    default: pari_err_TYPE("gtomp",z); return NULL; /* not reached */
+  }
+}
 
 INLINE GEN
 RgX_gtofp(GEN x, long prec)
@@ -1287,6 +1271,22 @@ RgM_gtofp(GEN x, long prec)
   long l;
   GEN y = cgetg_copy(x, &l);
   while (--l > 0) gel(y,l) = RgC_gtofp(gel(x,l), prec);
+  return y;
+}
+INLINE GEN
+RgC_gtomp(GEN x, long prec)
+{
+  long l = lg(x);
+  GEN y = cgetg(l, t_COL);
+  while (--l > 0) gel(y,l) = gtomp(gel(x,l), prec);
+  return y;
+}
+INLINE GEN
+RgM_gtomp(GEN x, long prec)
+{
+  long l;
+  GEN y = cgetg_copy(x, &l);
+  while (--l > 0) gel(y,l) = RgC_gtomp(gel(x,l), prec);
   return y;
 }
 
@@ -1758,18 +1758,6 @@ mul_denom(GEN dx, GEN dy)
   return mulii(dx,dy);
 }
 
-/* normalizepol / normalize / identity : in place */
-INLINE GEN
-gnormalize(GEN x)
-{
-  switch(typ(x))
-  {
-    case t_POL: return normalizepol(x);
-    case t_SER: return normalize(x);
-    default: return x;
-  }
-}
-
 /* POLYNOMIALS */
 INLINE GEN
 constant_term(GEN x) { return signe(x)? gel(x,2): gen_0; }
@@ -1804,6 +1792,8 @@ RgX_copy(GEN x)
   for (i = 2; i<lx; i++) gel(y,i) = gcopy(gel(x,i));
   return y;
 }
+INLINE GEN
+RgX_renormalize(GEN x) { return RgX_renormalize_lg(x, lg(x)); }
 INLINE GEN
 RgX_div(GEN x, GEN y) { return RgX_divrem(x,y,NULL); }
 INLINE GEN
@@ -2509,6 +2499,8 @@ INLINE void
 pari_err_IRREDPOL(const char *f, GEN x) { pari_err(e_IRREDPOL, f,x); }
 INLINE void
 pari_err_DOMAIN(const char *f, const char *v, const char *op, GEN l, GEN x) { pari_err(e_DOMAIN, f,v,op,l,x); }
+INLINE void
+pari_err_COMPONENT(const char *f, const char *op, GEN l, GEN x) { pari_err(e_COMPONENT, f,op,l,x); }
 INLINE void
 pari_err_MAXPRIME(ulong c) { pari_err(e_MAXPRIME, c); }
 INLINE void

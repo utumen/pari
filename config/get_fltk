@@ -17,11 +17,8 @@ yes)
 esac
 if test -n "$FLTKDIR"; then
   echo "Using FLTK library, FLTKDIR = $FLTKDIR"
+  FLTK_LIBS="`fltk-config --ldflags` -lstdc++"
 else
   echo "### FLTK not found. Building without FLTK support"
+  FLTK_LIBS=
 fi
-case "$osname" in
-  cygwin) FLTK_LIBS="-lgdi32 -lole32 -luuid -lwsock32 -lsupc++" ;;
-  darwin) FLTK_LIBS="-framework Carbon -framework Cocoa -lsupc++" ;;
-  *)      FLTK_LIBS="$X11_LIBS -lstdc++" ;;
-esac

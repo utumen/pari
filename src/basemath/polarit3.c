@@ -614,6 +614,31 @@ const struct bb_field *get_Fq_field(void **E, GEN T, GEN p)
 /*                             Fq[X]                               */
 /*                                                                 */
 /*******************************************************************/
+/* P(X + c) */
+GEN
+FpX_translate(GEN P, GEN c, GEN p)
+{
+  pari_sp av = avma, lim;
+  GEN Q, *R;
+  long i, k, n;
+
+  if (!signe(P) || !signe(c)) return ZX_copy(P);
+  Q = leafcopy(P);
+  R = (GEN*)(Q+2); n = degpol(P);
+  lim = stack_lim(av, 2);
+  for (i=1; i<=n; i++)
+  {
+    for (k=n-i; k<n; k++)
+      R[k] = Fp_add(R[k], Fp_mul(c, R[k+1], p), p);
+
+    if (low_stack(lim, stack_lim(av,2)))
+    {
+      if(DEBUGMEM>1) pari_warn(warnmem,"FpX_translate, i = %ld/%ld", i,n);
+      Q = gerepilecopy(av, Q); R = (GEN*)Q+2;
+    }
+  }
+  return gerepilecopy(av, FpX_renormalize(Q, lg(Q)));
+}
 /* P(X + c), c an Fq */
 GEN
 FqX_translate(GEN P, GEN c, GEN T, GEN p)
@@ -1031,9 +1056,8 @@ Flx_ffintersect(GEN P, GEN Q, long n, ulong l,GEN *SP, GEN *SQ, GEN MA, GEN MB)
       if (DEBUGLEVEL>=4) timer_printf(&T, "FpM_ker");
       An = Flxq_powu(A,pg,P,l)[2];
       Bn = Flxq_powu(B,pg,Q,l)[2];
-      z = Fl_invsafe(Bn,l);
-      if (!z) pari_err_IRREDPOL("FpX_ffintersect", mkvec2(P,Q));
-      z = Fl_mul(An,z,l);
+      if (!Bn) pari_err_IRREDPOL("FpX_ffintersect", mkvec2(P,Q));
+      z = Fl_div(An,Bn,l);
       L = Fp_sqrtn(utoi(z),ipg,utoipos(l),NULL);
       if (!L) pari_err_IRREDPOL("FpX_ffintersect", mkvec2(P,Q));
       if (DEBUGLEVEL>=4) timer_printf(&T, "Fp_sqrtn");
@@ -1049,10 +1073,10 @@ Flx_ffintersect(GEN P, GEN Q, long n, ulong l,GEN *SP, GEN *SQ, GEN MA, GEN MB)
       An = gel(FlxYqQ_pow(A,ipg,U,P,l),2);
       Bn = gel(FlxYqQ_pow(B,ipg,U,Q,l),2);
       if (DEBUGLEVEL>=4) timer_printf(&T,"pows [P,Q]");
-      z = Flxq_mul(An,Flxq_inv(Bn,U,l),U,l);
+      z = Flxq_div(An,Bn,U,l);
       L = Flxq_sqrtn(z,ipg,U,l,NULL);
-      if (DEBUGLEVEL>=4) timer_printf(&T,"FpXQ_sqrtn");
       if (!L) pari_err_IRREDPOL("FpX_ffintersect", mkvec2(P,Q));
+      if (DEBUGLEVEL>=4) timer_printf(&T,"FpXQ_sqrtn");
       B = FlxqX_Flxq_mul(B,L,U,l);
       A = FlxY_evalx(A,0,l);
       B = FlxY_evalx(B,0,l);
@@ -1150,8 +1174,8 @@ FpX_ffintersect(GEN P, GEN Q, long n, GEN l, GEN *SP, GEN *SQ, GEN MA, GEN MB)
       if (DEBUGLEVEL>=4) timer_printf(&T, "FpM_ker");
       An = gel(FpXQ_pow(A,ipg,P,l),2);
       Bn = gel(FpXQ_pow(B,ipg,Q,l),2);
-      if (!invmod(Bn,l,&z)) pari_err_IRREDPOL("FpX_ffintersect", mkvec2(P,Q));
-      z = Fp_mul(An,z,l);
+      if (!signe(Bn)) pari_err_IRREDPOL("FpX_ffintersect", mkvec2(P,Q));
+      z = Fp_div(An,Bn,l);
       L = Fp_sqrtn(z,ipg,l,NULL);
       if (!L) pari_err_IRREDPOL("FpX_ffintersect", mkvec2(P,Q));
       if (DEBUGLEVEL>=4) timer_printf(&T, "Fp_sqrtn");
@@ -1167,11 +1191,12 @@ FpX_ffintersect(GEN P, GEN Q, long n, GEN l, GEN *SP, GEN *SQ, GEN MA, GEN MB)
       An = gel(FpXYQQ_pow(A,ipg,U,P,l),2);
       Bn = gel(FpXYQQ_pow(B,ipg,U,Q,l),2);
       if (DEBUGLEVEL>=4) timer_printf(&T,"pows [P,Q]");
-      z = Fq_mul(An,Fq_inv(Bn,U,l),U,l);
+      if (!signe(Bn)) pari_err_IRREDPOL("FpX_ffintersect", mkvec2(P,Q));
+      z = Fq_div(An,Bn,U,l);
       if (typ(z)==t_INT) z = scalarpol(z,MAXVARN);
       L = FpXQ_sqrtn(z,ipg,U,l,NULL);
-      if (DEBUGLEVEL>=4) timer_printf(&T,"FpXQ_sqrtn");
       if (!L) pari_err_IRREDPOL("FpX_ffintersect", mkvec2(P,Q));
+      if (DEBUGLEVEL>=4) timer_printf(&T,"FpXQ_sqrtn");
       B = FqX_Fq_mul(B,L,U,l);
       A = FpXY_evalx(A,gen_0,l);
       B = FpXY_evalx(B,gen_0,l);
@@ -1522,7 +1547,6 @@ Flx_resultant_set_dglist(GEN a, GEN b, GEN dglist, ulong p)
       if (DEBUGMEM>1) pari_warn(warnmem,"Flx_resultant_all");
       gerepileall(av, 2, &a,&b);
     }
-    da = db; /* = degpol(a) */
     db = dc; /* = degpol(b) */
   }
   if (ind+1 > lg(dglist)) setlg(dglist,ind+1);
