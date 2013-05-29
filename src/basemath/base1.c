@@ -515,7 +515,7 @@ polgalois(GEN x, long prec)
         prec = nbits2prec((long)(cb*(18./ LOG2)) + 64);
         for(;;)
         {
-          p1=cleanroots(x,prec);
+          p1=QX_complex_roots(x,prec);
           gel(z,1) = F4(p1);
           gel(z,2) = F4(transroot(p1,1,2));
           gel(z,3) = F4(transroot(p1,1,3));
@@ -549,7 +549,7 @@ polgalois(GEN x, long prec)
         {
           for(;;)
           {
-            p1=cleanroots(x,prec);
+            p1=QX_complex_roots(x,prec);
             for (l=1; l<=6; l++)
             {
               p2=(l==1)?p1: ((l<6)?transroot(p1,1,l): transroot(p1,2,5));
@@ -606,7 +606,7 @@ polgalois(GEN x, long prec)
         {
           for(;;)
           {
-            p1=cleanroots(x,prec);
+            p1=QX_complex_roots(x,prec);
             for (l=1; l<=6; l++)
             {
               p2=(l==1)?p1:transroot(p1,1,l);
@@ -693,7 +693,7 @@ polgalois(GEN x, long prec)
         prec = nbits2prec((long)(cb*(7. / LOG2)) + 64);
         for(;;)
         {
-          ind = 0; p1=cleanroots(x,prec);
+          ind = 0; p1=QX_complex_roots(x,prec);
           for (i=1; i<=5; i++)
             for (j=i+1; j<=6; j++)
             {
@@ -1224,7 +1224,7 @@ nfisincl(GEN a, GEN b) { return nfiso0(a,b,0); }
 GEN
 get_roots(GEN x, long r1, long prec)
 {
-  GEN roo = (typ(x)!=t_POL)? leafcopy(x): cleanroots(x,prec);
+  GEN roo = (typ(x)!=t_POL)? leafcopy(x): QX_complex_roots(x,prec);
   long i, ru = (lg(roo)-1 + r1) >> 1;
 
   for (i=r1+1; i<=ru; i++) gel(roo,i) = gel(roo, (i<<1)-r1);
@@ -1822,7 +1822,7 @@ nfbasic_init(GEN x, long flag, nfbasic_t *T)
     {
       nfmaxord_t S;
       nfmaxord(&S, x, flag);
-      x = S.T; if (!ZX_is_irred(x)) pari_err_IRREDPOL("nfinit",x);
+      x = S.T;
       T->x0 = S.T0;
       T->dKP = S.dKP;
       dK = S.dK;
@@ -1876,6 +1876,7 @@ nfinitall(GEN x, long flag, long prec)
   nfbasic_t T;
 
   nfbasic_init(x, flag, &T);
+  if (!ZX_is_irred(T.x)) pari_err_IRREDPOL("nfinit",x);
   if (!equali1(leading_term(T.x0)) && !(flag & nf_RED))
   {
     pari_warn(warner,"non-monic polynomial. Result of the form [nf,c]");
@@ -2312,13 +2313,30 @@ GEN
 ordred(GEN x)
 {
   pari_sp av = avma;
-  GEN y;
+  GEN v, lt;
+  long i, n, vx;
 
-  if (typ(x) != t_POL) pari_err_TYPE("ordred",x);
-  if (!gequal1(leading_term(x))) pari_err_IMPL("ordred");
-  if (!signe(x)) return RgX_copy(x);
-  y = mkvec2(x, pol_x_powers(degpol(x), varn(x)));
-  return gerepileupto(av, polred(y));
+  if (typ(x) != t_POL) pari_err_TYPE("polredord",x);
+  x = Q_primpart(x); RgX_check_ZX(x,"polredord");
+  n = degpol(x); if (n <= 0) pari_err_CONSTPOL("polredord");
+  lt = leading_term(x); vx = varn(x);
+  if (is_pm1(lt))
+  {
+    if (signe(lt) < 0) x = ZX_neg(x);
+    v = pol_x_powers(n, vx);
+  }
+  else
+  { GEN L;
+    /* basis for Dedekind order */
+    v = cgetg(n+1, t_VEC);
+    gel(v,1) = scalarpol_shallow(lt, vx);
+    for (i = 2; i <= n; i++)
+      gel(v,i) = RgX_Rg_add(RgX_mulXn(gel(v,i-1), 1), gel(x,n+3-i));
+    gel(v,1) = pol_1(vx);
+    x = ZX_Q_normalize(x, &L);
+    v = gsubst(v, vx, monomial(ginv(L),1,vx));
+  }
+  return gerepileupto(av, polred(mkvec2(x, v)));
 }
 
 GEN
