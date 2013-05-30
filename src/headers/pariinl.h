@@ -20,8 +20,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /*******************************************************************/
 #define retmkfrac(x,y)\
   do { GEN _v = cgetg(3, t_FRAC);\
-       gel(_v,1) = (y);\
-       gel(_v,2) = (x); return _v; } while(0)
+       gel(_v,1) = (x);\
+       gel(_v,2) = (y); return _v; } while(0)
 #define retmkintmod(x,y)\
   do { GEN _v = cgetg(3, t_INTMOD);\
        gel(_v,1) = (y);\
@@ -39,6 +39,11 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
        gel(_v,2) = (y); return _v; } while(0)
 #define retmkvec3(x,y,z)\
   do { GEN _v = cgetg(4, t_VEC);\
+       gel(_v,1) = (x);\
+       gel(_v,2) = (y);\
+       gel(_v,3) = (z); return _v; } while(0)
+#define retmkqfi(x,y,z)\
+  do { GEN _v = cgetg(4, t_QFI);\
        gel(_v,1) = (x);\
        gel(_v,2) = (y);\
        gel(_v,3) = (z); return _v; } while(0)
@@ -117,11 +122,9 @@ mkintmodu(ulong x, ulong y) {
 INLINE GEN
 mkpolmod(GEN x, GEN y) { retmkpolmod(x,y); }
 INLINE GEN
-mkfrac(GEN x, GEN y) { GEN v = cgetg(3, t_FRAC);
-  gel(v,1) = x; gel(v,2) = y; return v; }
+mkfrac(GEN x, GEN y) { retmkfrac(x,y); }
 INLINE GEN
-mkfraccopy(GEN x, GEN y) { GEN v = cgetg(3, t_FRAC);
-  gel(v,1) = icopy(x); gel(v,2) = icopy(y); return v; }
+mkfraccopy(GEN x, GEN y) { retmkfrac(icopy(x), icopy(y)); }
 INLINE GEN
 mkrfrac(GEN x, GEN y) { GEN v = cgetg(3, t_RFRAC);
   gel(v,1) = x; gel(v,2) = y; return v; }
@@ -156,8 +159,7 @@ mkvecsmall4(long x,long y,long z,long t) { GEN v = cgetg(5, t_VECSMALL);
   v[1]=x; v[2]=y; v[3]=z; v[4]=t; return v; }
 
 INLINE GEN
-mkqfi(GEN x, GEN y, GEN z)
-{ GEN v=cgetg(4,t_QFI); gel(v,1)=x; gel(v,2)=y; gel(v,3)=z; return v; }
+mkqfi(GEN x, GEN y, GEN z) { retmkqfi(x,y,z); }
 /* vec */
 INLINE GEN
 mkvec(GEN x) { retmkvec(x); }
