@@ -21,9 +21,6 @@ void hashstr_dbg(hashtable *h);
 /* for qsort */
 typedef int (*QSCOMP)(const void *, const void *);
 
-/* for (ulong*) GENs */
-typedef ulong *uGEN;
-#define ugel(a,i) ((uGEN*)(a))[i]
 #define ucoeff(a,i,j)  (((ulong**)(a))[j][i])
 #define umael(a,i,j)   (((ulong**)(a))[i][j])
 #define uel(a,i)       (((ulong*)(a))[i])
@@ -542,6 +539,11 @@ void    pari_init_files(void);
 void    pari_close_files(void);
 int     popinfile(void);
 pariFILE* try_pipe(const char *cmd, int flag);
+
+/* FlxqE.c */
+
+GEN     ZpXQ_norm_pcyc(GEN x, GEN T, GEN q, GEN p);
+long    zx_is_pcyc(GEN T);
 
 /* galconj.c */
 
