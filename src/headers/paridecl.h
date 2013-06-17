@@ -2512,6 +2512,10 @@ GEN     sumnum(void *E, GEN (*f) (void *, GEN), GEN a, GEN sig, GEN tab, long fl
 GEN     sumnumalt(void *E, GEN (*f) (void *, GEN), GEN a, GEN s, GEN tab, long flag, long prec);
 GEN     sumnuminit(GEN sig, long m, long sgn, long prec);
 
+/* intde.c */
+GEN     integration_until(void *E, GEN (*eval) (GEN, void *), GEN h, long moreprec, long prec);
+GEN     integration_exp_until(void *E, GEN (*eval) (GEN, void *), GEN alpha, GEN beta, GEN h, long moreprec, long prec);
+
 /* krasner.c */
 
 GEN     padicfields0(GEN p, GEN n, long flag);
