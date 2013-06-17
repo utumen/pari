@@ -3250,7 +3250,6 @@ glambertW(GEN y, long prec)
   }
 }
 
-#if 0
 /* Another Lambert-like function: solution of exp(x)/x=y, y >= e t_REAL,
  * using Newton with constant prec. Good for low accuracy */
 GEN
@@ -3268,4 +3267,3 @@ mplambertX(GEN y)
   } while(expo(tmp)-expo(subrr(x,tmp)) < bitprec);
   return x;
 }
-#endif

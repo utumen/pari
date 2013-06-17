@@ -2513,8 +2513,8 @@ GEN     sumnumalt(void *E, GEN (*f) (void *, GEN), GEN a, GEN s, GEN tab, long f
 GEN     sumnuminit(GEN sig, long m, long sgn, long prec);
 
 /* intde.c */
-GEN     integration_until(void *E, GEN (*eval) (GEN, void *), GEN h, long moreprec, long prec);
-GEN     integration_exp_until(void *E, GEN (*eval) (GEN, void *), GEN alpha, GEN beta, GEN h, long moreprec, long prec);
+GEN     integration_until(void *E, GEN (*eval) (void *,GEN), GEN h, long moreprec, long prec);
+GEN     integration_exp_until(void *E, GEN (*eval) (void *,GEN), GEN alpha, GEN beta, GEN h, long moreprec, long prec);
 
 /* krasner.c */
 
@@ -3127,6 +3127,7 @@ GEN     jbessel(GEN n, GEN z, long prec);
 GEN     jbesselh(GEN n, GEN z, long prec);
 GEN     mpeint1(GEN x, GEN expx);
 GEN     mplambertX(GEN y);
+GEN     mplambertW(GEN y);
 GEN     mpveceint1(GEN C, GEN eC, long n);
 GEN     powruvec(GEN e, ulong n);
 GEN     nbessel(GEN n, GEN z, long prec);
