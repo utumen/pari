@@ -12,6 +12,9 @@ Done for version 2.6.1 (released ??/??/2013):
        (introduced in 2.6.0)
     4- local() could corrupt polynomial variable of the same name
     5- write did not fclose() the output file handle [from 2.6.0, #1425]
+PB  6- issquare(Mod(1,2)) -> domain error [#1429]
+PB  7- issquare(Mod(0,2),&s); s -> Mod(2,0) error [#1430]
+    8- ellheight(E not given by minimal model, P) -> domain error [#1432]
 
   Added
     1- genus2red: an implementation of Liu's algorithm to determine the
@@ -32,6 +35,10 @@ BA  3- functions Flm_center, Flv_center, zv_to_Flv, zm_to_Flm, zm_mul,
 BA  4- function minim_raw
     5- function QX_complex_roots
 PMo 6- function forpart for looping over partitions
+    7- [libpari] forcomposite_init / forcomposite_next, reimplement
+       forcomposite() using this iterator
+    8- Configure now generates a file 'config.log' to help debugging when it
+       makes a mistake (contains all messages from compilers)
 
   Changed
     1- gp --primelimit lim (gp -p lim) is deprecated. Use the generic form
@@ -40,6 +47,8 @@ PMo 6- function forpart for looping over partitions
        'gp -D parisize=lim'
     3- partitions() interface to match forpart()
     4- improve qfbred(t_QFI) for "small" inputs
+    5- bnfnewprec: ensure we recompute bnf from scratch at most once (could
+       happen many times in makematal())
 
   Removed
     1- drop support for "gp -b buffersize" (obsolete since 2.2.10, 04/2005)
