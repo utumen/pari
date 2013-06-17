@@ -20,59 +20,53 @@ Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA. */
 /********************************************************************/
 #include "pari.h"
 #include "paripriv.h"
+#include "../language/anal.h"
 
 /***********************************************************************/
 /**                                                                   **/
 /**                        INTEGRATION ROUTINES                       **/
 /**                                                                   **/
 /***********************************************************************/
-#define EXPR_WRAP(code, call) \
-{ GEN z; GEN __E = code; \
-            push_lex(gen_0, __E); z = call; pop_lex(1); return z; }
-#define EXPR_ARG __E, &gp_eval
-
 /* integrate with trapeze formula over R until values become negligible */
 GEN
-integration_until(void* e, GEN (*f)(void *e, GEN x), GEN h, long moreprec, long prec)
+integration_until(void* e, GEN (*f)(void *,GEN), GEN h, long bit, long prec)
 {
-  pari_sp av=avma;
+  pari_sp av = avma;
   GEN kh, res, tmp, supres, absres, abstmp;
-  long npoints=1, bitprec = bit_accuracy(prec)+moreprec;
+  long n, bitprec = bit_accuracy(prec)+ bit;
+
   if (typ(h)!=t_REAL) pari_err_TYPE("integration_until", h);
-  kh=h;
+  kh = h;
   res = f(e, gen_0);
   supres = gen_0;
-  for(;;npoints++) {
+  for(n = 1;; n++) {
     tmp = gadd(f(e, negr(kh)), f(e, kh));
     res = gadd(res, tmp);
     absres = gabs(res,prec);
     abstmp = gabs(tmp,prec);
-    if( mpcmp(absres,supres) > 0 ) supres = absres; /* track max partial sum */
-    if( !gequal0(abstmp) && gexpo(absres) - gexpo(abstmp) - 1 > bitprec ) {
-      if(DEBUGLEVEL>0) err_printf("npoints=%i\n",npoints);
-      break;
-    }
+    if (mpcmp(absres,supres) > 0) supres = absres; /* track max partial sum */
+    if (!gequal0(abstmp) && gexpo(absres)-gexpo(abstmp)-1 > bitprec) break;
     kh = addrr(kh,h);
   }
-  if(DEBUGLEVEL>2)
-    pari_warn(warner, "[integration] precision lost = %ld bits\n",
-              gexpo(supres) - gexpo(res) + gexpo(stoi(npoints)));
-  res = gmul(res, h);
-  return gerepileupto(av,res);
+  if (DEBUGLEVEL>2)
+  {
+    long e = gexpo(supres) - gexpo(res) + expu(n);
+    err_printf("[integration] n = %ld, precision lost = %ld bits\n", e);
+  }
+  return gerepileupto(av, gmul(res, h));
 }
 
 GEN
-integration_until0(GEN code, GEN h, long moreprec, long prec)
-{ EXPR_WRAP(code, integration_until(EXPR_ARG, h, moreprec, prec)); }
+integration_until0(GEN code, GEN h, long bit, long prec)
+{ EXPR_WRAP(code, integration_until(EXPR_ARG,h,bit,prec)); }
 
 /* integration over [0,oo[ with exponential decay exp(-alpha*x^beta) */
 GEN
-integration_exp_until(void* e, GEN (*f)(void *e, GEN x),GEN alpha, GEN beta, GEN h, long moreprec/*=2*/, long prec)
+integration_exp_until(void* e, GEN (*f)(void *, GEN),GEN alpha, GEN beta, GEN h, long bit, long prec)
 {
-  pari_sp av=avma;
-  GEN kh;   /* real */
-  GEN tmp, res, ebh, ebh_inv, ebkh, ebkh_inv, phikh, supres, absres, abstmp;
-  long npoints=1, bitprec = bit_accuracy(prec)+moreprec;
+  pari_sp av = avma;
+  GEN kh, tmp, res, ebh, ebh_inv, ebkh, ebkh_inv, phikh, supres, absres, abstmp;
+  long n, bitprec = bit_accuracy(prec)+bit;
   if (typ(h) != t_REAL) pari_err_TYPE("integration_exp_until", h);
   ebh = gexp(gmul(gneg(beta), h), prec);
   ebh_inv = ginv(ebh);
@@ -81,7 +75,7 @@ integration_exp_until(void* e, GEN (*f)(void *e, GEN x),GEN alpha, GEN beta, GEN
   kh = h;
   res = gmul(gmul(gaddsg(1, gmul(beta, alpha)), gexp(gneg(alpha), prec)), f(e, gexp(gneg(alpha), prec)));
   supres = gen_0;
-  for(;;npoints++)
+  for (n = 1;;n++)
   {
     phikh = gexp(gsub(kh, ebkh), prec);
     tmp = gmul(gmul(gaddsg(1, gmul(beta, ebkh)), phikh), f(e, phikh));
@@ -90,41 +84,37 @@ integration_exp_until(void* e, GEN (*f)(void *e, GEN x),GEN alpha, GEN beta, GEN
     res = gadd(res, tmp);
     absres = gabs(res,prec);
     abstmp = gabs(tmp,prec);
-    if( mpcmp(absres,supres) > 0 ) supres = absres; /* track max partial sum */
-    if( !gequal0(abstmp) && gexpo(absres) - gexpo(abstmp) - 1 > bitprec ) {
-      if (DEBUGLEVEL > 1) err_printf("npoints=%ld\n", npoints);
-      break;
-    }
+    if (mpcmp(absres,supres) > 0) supres = absres; /* track max partial sum */
+    if (!gequal0(abstmp) && gexpo(absres)-gexpo(abstmp)-1 > bitprec) break;
     kh = addrr(kh, h);
     ebkh = gmul(ebkh, ebh);
     ebkh_inv = gmul(ebkh_inv, ebh_inv);
   }
   if (DEBUGLEVEL > 2)
   {
-    GEN E = gmulsg(npoints,gabs(gdiv(supres, res), prec));
-    err_printf("[integration] lost %ld digits",  dbllog2(E) / LOG2_10);
+    long e = gexpo(supres) - gexpo(res) + expu(n);
+    err_printf("[integration] n = %ld, precision lost = %ld bits\n", e);
   }
-  res = gmul(res, h);
-  return gerepileupto(av,res);
+  return gerepileupto(av, gmul(res,h));
 }
 /*GP;install("integration_exp_until0","VEGGGD5,L,p","integration_exp_until");*/
 GEN
-integration_exp_until0(GEN code, GEN alpha, GEN beta, GEN h, long moreprec, long prec)
-{ EXPR_WRAP(code, integration_exp_until(EXPR_ARG, alpha, beta, h, moreprec, prec)); }
+integration_exp_until0(GEN code, GEN alpha, GEN beta, GEN h, long bit, long prec)
+{ EXPR_WRAP(code, integration_exp_until(EXPR_ARG,alpha,beta,h,bit,prec)); }
 
 GEN
-integration_thsh_until(void* e, GEN (*f)(void *e, GEN x), GEN h, GEN lambda, long moreprec, long prec)
+integration_thsh_until(void* e, GEN (*f)(void *e, GEN x), GEN h, GEN lambda, long bit, long prec)
 {
   pari_sp av=avma;
   GEN tmp, res, eh, eh_inv, ekh, ekh_inv, ch, sh, thsh, supres, absres, abstmp;
-  long npoints=1, bitprec = bit_accuracy(prec)+moreprec;
+  long n, bitprec = bit_accuracy(prec)+bit;
   if (typ(h) != t_REAL) pari_err_TYPE("integration_thsh_until", h);
   eh = gexp(h, prec);
   eh_inv = ginv(eh);
   ekh = ekh_inv = gen_1;
   res = f(e, gen_0);
   supres = gen_0;
-  for(;;npoints++)
+  for (n = 1;;n++)
   {
     ekh = gmul(ekh, eh);
     ekh_inv = gmul(ekh_inv, eh_inv);
@@ -135,122 +125,33 @@ integration_thsh_until(void* e, GEN (*f)(void *e, GEN x), GEN h, GEN lambda, lon
     res = gadd(res, tmp);
     absres = gabs(res,prec);
     abstmp = gabs(tmp,prec);
-    if( mpcmp(absres,supres) > 0 ) supres = absres; /* track max partial sum */
-    if( !gequal0(abstmp) && gexpo(absres) - gexpo(abstmp) - 1 > bitprec ) {
-      if (DEBUGLEVEL > 1) err_printf("npoints=%ld\n", npoints);
-      break;
-    }
+    if (mpcmp(absres,supres) > 0) supres = absres; /* track max partial sum */
+    if (!gequal0(abstmp) && gexpo(absres)-gexpo(abstmp)-1 > bitprec) break;
   }
   if (DEBUGLEVEL > 2)
   {
-    GEN E = gmulsg(npoints,gabs(gdiv(supres, res), prec));
-    err_printf("[integration] lost %ld digits",  dbllog2(E) / LOG2_10);
+    long e = gexpo(supres) - gexpo(res) + expu(n);
+    err_printf("[integration] n = %ld, precision lost = %ld bits\n", e);
   }
-  res = gmul(res, gmul(h, lambda));
-  return gerepileupto(av,res);
+  return gerepileupto(av, gmul(res, gmul(h, lambda)));
 }
 
 /*GP;install("integration_thsh_until0","VEGGD5,L,p","integration_thsh_until");*/
 GEN
-integration_thsh_until0(GEN code, GEN h, GEN lambda, long moreprec, long prec)
-{ EXPR_WRAP(code, integration_thsh_until(EXPR_ARG, h, lambda, moreprec, prec)); }
-
-/* compute integration step under various hypothesis */
+integration_thsh_until0(GEN code, GEN h, GEN lambda, long bit, long prec)
+{ EXPR_WRAP(code, integration_thsh_until(EXPR_ARG,h,lambda,bit,prec)); }
 
 /***********************************************************************/
 /**                                                                   **/
 /**                  COMPUTE INTEGRATION STEP                         **/
 /**                                                                   **/
 /***********************************************************************/
-
-/* gp original code {{{ */
-#if 0
-/** hypotheses du theoreme DE 1
-        norme = norm(hatg)
- */
-pas_h_DE1(norme,tau,D) = {
-        my(h);
-        h = 2*Pi*tau/(D+log(4*norme+2*exp(-D)));
-        if(default(debug)>1,
-                        printf("\th=%1.2e\n",h)
-                );
-        return(h);
-};
-addhelp(pas_h_DE1,"pas_h_DE1(norme,tau,D)");
-
-/** hypotheses du theoreme DE 2
-        g = O(e^{-a e^b})
-        g <= M2 sur Delta_t
- */
-pas_h_DE2(M2,alpha,beta,tau,D) = {
-        my(h,at,bt);
-        if(beta*tau<Pi/2,delta=1/tan(beta*tau),delta=0);
-        bt = atan((D-beta*delta*tau)/(delta*D+beta*tau));
-        at = alpha*(cos(bt)-delta*sin(bt));
-        h = 2*Pi*bt/(beta*(D+log(4*M2*exp(-at)/(at*beta)+2*exp(-D))));
-        if(default(debug)>1,
-                        printf("\th=%1.2e\n",h)
-                );
-        return(h);
-};
-addhelp(pas_h_DE2,"pas_h_DE2(M2,alpha,beta,tau,D)");
-
-/** hypotheses du theoreme DE 3
-        g = O(e^{-a e^b})
-        g <= M2e^{l z+Ae^g z} sur Delta_t
- */
-/* premier cas : A = 0 */
-pas_h_DE3_noA(M2,alpha,beta,lambda,tau,D) = {
-        my(Dtilde,a,t,delta,at,Ct,l);
-        if(lambda=0,return(pas_h_DE2(M2,alpha,beta,tau,D)));
-        a = alpha*beta*(sin(beta*tau)+1/sin(beta*tau));
-        l = (lambda+1)/beta;
-        Dtilde = (D+log(4*M2+2*exp(-D)))/l+log(l/a)-1;
-        /* ne pas descendre en dessous de tau/2 */
-        if(tau/2*log(tau/2)+tau-tau/2*(Dtilde+1)>=0,
-                        t = tau/2,
-                        \\t = tau-solve(x=exp(-D),tau/2,x*log(x)+tau-x*(Dtilde+1))
-                        t = tau*(1-1/Lx(exp(Dtilde+1)/tau));
-                );
-        if(beta*tau>=Pi/2,delta=0,delta=1/tan(beta*tau));
-        at = alpha*(cos(beta*t)-delta*sin(beta*t));
-        Ct = l*(log(l/at)-1);
-        return(pas_h_DE1(M2,t,D+Ct));
-};
-addhelp(pas_h_DE3_noA,"pas_h_DE3_noA(M2,alpha,beta,lambda,tau,D)");
-pas_h_DE3(M2,alpha,beta,lambda,A,gamma_,tau,D) = {
-        my(a1,l,U,Dtilde,X,t,at,At,Ct);
-        if(A<=0,return(pas_h_DE3_noA(M2,alpha,beta,lambda,tau,D)));
-        /* at ~ a1(tau-t) = Ux */
-        a1 = alpha*beta*(sin(beta*tau)+1/sin(beta*tau));
-        /* Ct ~ U x^(-l) */
-        l =  gamma_/(beta-gamma_);
-        U = A*((A*gamma_+lambda+1)/(beta*a1))^l-a1*((A*gamma_)/(beta*a1))^(l+1);
-        Dtilde = D+log(4*M2+2*exp(-D));
-        /* t = tau-X */
-        X = myXsolve(tau,Dtilde,l,U);
-        t = max(tau-X,tau/2);
-        if(beta*tau>=Pi/2,delta=0,delta=1/tan(beta*tau));
-        at = alpha*(cos(beta*t)-delta*sin(beta*t));
-        At = A*cos(gamma_*t)/cos(gamma_*tau);
-        num = At*gamma_+lambda+1; den = at*beta;
-        Ct = At*(num/den)^l -at*(At*gamma_/den)^(l+1)
-                +(lambda+1)/(beta-gamma_)*log(num/den);
-        if(default(debug)>1,
-                        printf("\tt=tau-%1.2e\n\tCt=%1.2e\n",X,Ct)
-                );
-        return(pas_h_DE1(M2,t,D+Ct));
-};
-addhelp(pas_h_DE3,"pas_h_DE3(M2,alpha,beta,lambda,A,gamma,tau,D)");
-#endif
-/* }}} */
-
 /* hypothesis of thDE1: norme = norm(hatg) */
 GEN
 pas_h_DE1(GEN norme, GEN tau, GEN D, long prec)
 {
   GEN h = gen_0;
-  h = gdiv(gmul(mulsr(2, mppi(prec)), tau), gadd(D, glog(gadd(gmulsg(4, norme), gmulsg(2, gexp(gneg(D), prec))), prec)));
+  h = gdiv(gmul(Pi2n(1, prec), tau), gadd(D, glog(gadd(gmulsg(4, norme), gmulsg(2, gexp(gneg(D), prec))), prec)));
   if (DEBUGLEVEL > 1) err_printf("\th=%1.2e\n", gtodouble(h));
   return h;
 }
@@ -263,13 +164,13 @@ GEN
 pas_h_DE2(GEN M2, GEN alpha, GEN beta, GEN tau, GEN D, long prec)
 {
   GEN h = gen_0, at = gen_0, bt = gen_0, delta = pol_x(fetch_user_var("delta"));
-  if (gcmp(gmul(beta, tau), divrs(mppi(prec), 2)) < 0)
+  if (gcmp(gmul(beta, tau), Pi2n(-1,prec)) < 0)
     delta = ginv(gtan(gmul(beta, tau), prec));
   else
     delta = gen_0;
   bt = gatan(gdiv(gsub(D, gmul(gmul(beta, delta), tau)), gadd(gmul(delta, D), gmul(beta, tau))), prec);
   at = gmul(alpha, gsub(gcos(bt, prec), gmul(delta, gsin(bt, prec))));
-  h = gdiv(gmul(mulsr(2, mppi(prec)), bt), gmul(beta, gadd(D, glog(gadd(gdiv(gmul(gmulsg(4, M2), gexp(gneg(at), prec)), gmul(at, beta)), gmulsg(2, gexp(gneg(D), prec))), prec))));
+  h = gdiv(gmul(Pi2n(1,prec), bt), gmul(beta, gadd(D, glog(gadd(gdiv(gmul(gmulsg(4, M2), gexp(gneg(at), prec)), gmul(at, beta)), gmulsg(2, gexp(gneg(D), prec))), prec))));
   if (DEBUGLEVEL > 1) err_printf("\th=%1.2e\n", gtodouble(h));
   return h;
 }
@@ -293,7 +194,7 @@ pas_h_DE3_noA(GEN M2, GEN alpha, GEN beta, GEN lambda, GEN tau, GEN D, long prec
   else
     /*t = tau-solve(x=exp(-D),tau/2,x*log(x)+tau-x*(Dtilde+1)) */
     t = gmul(tau, gsubsg(1, ginv(mplambertX(gdiv(gexp(gaddgs(Dtilde, 1), prec), tau)))));
-  if (gcmp(gmul(beta, tau), divrs(mppi(prec), 2)) >= 0)
+  if (gcmp(gmul(beta, tau), Pi2n(-1,prec)) >= 0)
     delta = gen_0;
   else
     delta = ginv(gtan(gmul(beta, tau), prec));
@@ -340,7 +241,7 @@ pas_h_DE3(GEN M2, GEN alpha, GEN beta, GEN lambda, GEN A, GEN gamma_, GEN tau, G
   /* t = tau-X */
   X = myXsolve(tau, Dtilde, l, U, prec);
   t = gmax(gsub(tau, X), gdivgs(tau, 2));
-  if (gcmp(gmul(beta, tau), divrs(mppi(prec), 2)) >= 0)
+  if (gcmp(gmul(beta, tau), Pi2n(-1,prec)) >= 0)
     delta = gen_0;
   else
     delta = ginv(gtan(gmul(beta, tau), prec));
@@ -359,7 +260,6 @@ pas_h_DE3(GEN M2, GEN alpha, GEN beta, GEN lambda, GEN A, GEN gamma_, GEN tau, G
 /**                  via numerical integration                        **/
 /**                                                                   **/
 /***********************************************************************/
-
 struct incgamfunc_E {
   GEN s, X, eit;
   long prec;
@@ -399,15 +299,20 @@ incgamintegrate_angle(GEN s, GEN X, GEN eit, GEN alpha, GEN h, long prec)
   return gmul(eit, integration_exp_until(&e, &incgamfunc_angle, alpha, gen_1, h, 2, prec));
 }
 
+static GEN
+real(double r, long prec)
+{
+  GEN z = cgetr(prec);
+  pari_sp av = avma; affrr(dbltor(r), z); avma = av; return z;
+}
+
 /* choose cone T_tau not containing X */
 GEN
 param_tau(GEN X, long prec)
 {
-  GEN x = pol_x(fetch_user_var("x")), y = pol_x(fetch_user_var("y"));
-  x = greal(X);
-  y = gimag(X);
-  if (gcmpgs(x, 0) >= 0) return strtor("1.508", prec); /* ~0.96*Pi/2 */
-  return gmul(strtor("0.96", prec), gatan(gdiv(gneg(y), x), prec));
+  GEN x = real_i(X), y = imag_i(X);
+  if (gcmpgs(x, 0) >= 0) return real(1.508, prec); /* ~0.96 Pi/2 */
+  return gmul(real(0.96, prec), gatan(gdiv(gneg(y), x), prec));
 }
 /* majoration on the cone T_tau */
 GEN
@@ -420,7 +325,7 @@ maj_R(GEN s, GEN X, GEN teta, long prec)          /* real */
   u = greal(gsubgs(s, 1));
   x = greal(X);
   y = gimag(X);
-  lambda = gmul(strtor("0.1", prec), gcos(teta, prec));
+  lambda = gmul(real(0.1, prec), gcos(teta, prec));
   mu = gsub(gcos(teta, prec), lambda);
   /* product of imaginary parts -im(s)*arg(X+r*exp(I*teta)) */
   /* max on a ray : rotation of -Pi/2-teta to make it vertical */
@@ -440,7 +345,7 @@ maj_R(GEN s, GEN X, GEN teta, long prec)          /* real */
       /* it amounts to set v=-v */
       v = mpneg(v);
     /* value r=0 */
-    maj_arg = gmul(mpneg(v), gadd(gsub(divrs(mppi(prec), 2), teta), gatan(divrr(y0, x0), prec)));
+    maj_arg = gmul(mpneg(v), gadd(gsub(Pi2n(-1,prec), teta), gatan(divrr(y0, x0), prec)));
   }
   if (mpcmp(lambda, gen_0) > 0)
   { /* if lambda>0, two other points to consider */
@@ -453,7 +358,7 @@ maj_R(GEN s, GEN X, GEN teta, long prec)          /* real */
       {
         if (gcmpgs(root, 0) <= 0)
           break;
-        maj_arg = gmax(maj_arg, gmul(mpneg(v), gadd(gsub(divrs(mppi(prec), 2), teta), gatan(divrr(subrr(y0, root), x0), prec))));
+        maj_arg = gmax(maj_arg, gmul(mpneg(v), gadd(gsub(Pi2n(-1,prec), teta), gatan(divrr(subrr(y0, root), x0), prec))));
         root = subrr(root, mulsr(2, d));
       }
     }
@@ -487,23 +392,23 @@ maj_R(GEN s, GEN X, GEN teta, long prec)          /* real */
 }
 
 /* if x<alpha */
-GEN
-param_tetatau(GEN X, long prec)   /* vec */
+static void
+param_tetatau(GEN X, GEN *pteta, GEN *ptau, GEN *palpha, long prec)
 {
-  GEN x, y, alpha, tau1, tau2, teta, tau;         /* real */
-  x = greal(X);
-  y = gabs(gimag(X), prec);
-  alpha = gminsg(1, gmul(strtor("0.98", prec), gabs(X, prec)));
+  GEN x, y, alpha, tau1, tau2, teta, tau;
+  x = real_i(X);
+  y = gabs(imag_i(X), prec);
+  *palpha = alpha = gminsg(1, gmul(real(0.98, prec), gabs(X, prec)));
   if (mpcmp(x, alpha) >= 0)
   { /* right half plane : maximal angle */
-    GEN z = divrs(mulrr(strtor("0.96", prec), mppi(prec)), 2);
-    return mkvec3(gen_0, z, alpha);
+    *ptau = real(1.508); /* ~ 0.96 Pi/2 */
+    *pteta = gen_0; return;
   }
   /* the vertex x-alpha is on the left, at the following angle */
   x = subrr(x, alpha);
   tau1 = gneg(gatan(divrr(y, x), prec));
   /* shift of contour of angle teta */
-  teta = mulrr(strtor("0.47", prec), addrr(divrs(mppi(prec), 2), tau1));
+  teta = mulrr(real(0.47, prec), addrr(Pi2n(-1,prec), tau1));
   /* rotation teta */
   tau2 = param_tau(gsub(X, gmul(alpha, gexp(gmul(gen_I(), teta), prec))), prec);
   tau = gadd(param_tau(gsub(X, gmul(alpha, gexp(gmul(gen_I(), teta), prec))), prec), teta);
@@ -512,12 +417,13 @@ param_tetatau(GEN X, long prec)   /* vec */
                gtodouble(tau1), gtodouble(teta),
                gtodouble(tau2), gtodouble(tau));
   /* check */
-  if (mpcmp(addrr(tau, teta), divrs(mppi(prec), 2)) >= 0)
+  if (mpcmp(addrr(tau, teta), Pi2n(-1,prec)) >= 0)
   {
-    pari_warn(warner, "teta+tau>Pi/2\n");
-    tau = mulrr(strtor("0.98", prec), subrr(divrs(mppi(prec), 2), teta));
+    if (DEBUGLEVEL) pari_warn(warner, "teta+tau > Pi/2\n");
+    tau = mulrr(real(0.98, prec), subrr(Pi2n(-1,prec), teta));
   }
-  return mkvec3(teta, tau, alpha);
+  *pteta = teta;
+  *ptau = tau;
 }
 
 /* install("incgamma","D0,G,D0,G,p") */
@@ -529,17 +435,13 @@ incgamma(GEN s, GEN X, long prec)
 {
   pari_sp av=avma;
   GEN D, Dcalc;   /* real */
-  GEN tetatau = gen_0;
   GEN teta, tau, alpha;   /* real */
   GEN Y;          /* mp */
   GEN logM2, h;   /* real */
   GEN res, eit;   /* mp */
   if (gequal0(X)) return ggamma(s, prec);
   D = gmul(precision0(real_1(prec), 0), glog(stoi(10), prec));
-  tetatau = param_tetatau(X, prec);
-  teta = gcopy(gel(tetatau, 1));
-  tau = gcopy(gel(tetatau, 2));
-  alpha = gcopy(gel(tetatau, 3));
+  param_tetatau(X, &teta, &tau, &alpha, prec);
   eit = gexp(gmul(gen_I(), teta), prec);
   Y = gsub(X, gmul(alpha, eit)); /* origin of the cone */
   logM2 = gmax(maj_R(s, Y, subrr(teta, tau), prec), maj_R(s, Y, addrr(teta, tau), prec));
@@ -564,7 +466,7 @@ incgamma(GEN s, GEN X, long prec)
     err_printf("\tlogM2=%1.3e\n",gtodouble(logM2));
     err_printf("\talpha=%1.3e\n",gtodouble(alpha));
   }
-  res = incgamintegrate_angle(gsubgs(s, 1), X, eit, gmul(alpha, gcos(teta, prec)), h, prec);
+  res = incgamintegrate_angle(gsubgs(s,1), X, eit, gmul(alpha, gcos(teta, prec)), h, prec);
   setrealprecision(gtos(ground(gdiv(D, glog(stoi(10), prec)))), &prec);
   return gerepileupto(av,gmul(res, gexp(gsub(gmul(gsubgs(s,1),glog(X,prec)),X), prec)));
 }
