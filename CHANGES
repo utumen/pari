@@ -15,6 +15,7 @@ Done for version 2.6.1 (released ??/??/2013):
 PB  6- issquare(Mod(1,2)) -> domain error [#1429]
 PB  7- issquare(Mod(0,2),&s); s -> Mod(2,0) error [#1430]
     8- ellheight(E not given by minimal model, P) -> domain error [#1432]
+    9- ellchangecurve(E, [1,0,0,0]) lost Q_MINIMALMODEL ->SEGV later
 
   Added
     1- genus2red: an implementation of Liu's algorithm to determine the
@@ -49,6 +50,7 @@ PMo 6- function forpart for looping over partitions
     4- improve qfbred(t_QFI) for "small" inputs
     5- bnfnewprec: ensure we recompute bnf from scratch at most once (could
        happen many times in makematal())
+    6- [make bench] properly align results if 'printf' is available
 
   Removed
     1- drop support for "gp -b buffersize" (obsolete since 2.2.10, 04/2005)
