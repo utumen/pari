@@ -65,7 +65,7 @@ GEN
 integration_exp_until(void* e, GEN (*f)(void *, GEN),GEN alpha, GEN beta, GEN h, long bit, long prec)
 {
   pari_sp av = avma;
-  GEN kh, tmp, res, ebh, ebh_inv, ebkh, ebkh_inv, phikh, supres, absres, abstmp;
+  GEN kh, res, ebh, ebh_inv, ebkh, ebkh_inv, supres;
   long n, bitprec = bit_accuracy(prec)+bit;
   if (typ(h) != t_REAL) pari_err_TYPE("integration_exp_until", h);
   ebh = gexp(gmul(gneg(beta), h), prec);
@@ -77,6 +77,7 @@ integration_exp_until(void* e, GEN (*f)(void *, GEN),GEN alpha, GEN beta, GEN h,
   supres = gen_0;
   for (n = 1;;n++)
   {
+    GEN tmp, absres, abstmp, phikh;
     phikh = gexp(gsub(kh, ebkh), prec);
     tmp = gmul(gmul(gaddsg(1, gmul(beta, ebkh)), phikh), f(e, phikh));
     phikh = gexp(gsub(negr(kh), ebkh_inv), prec);
@@ -150,8 +151,7 @@ integration_thsh_until0(GEN code, GEN h, GEN lambda, long bit, long prec)
 static GEN
 pas_h_DE1(GEN norme, GEN tau, GEN D, long prec)
 {
-  GEN h;
-  h = gdiv(gmul(Pi2n(1, prec), tau), gadd(D, glog(gadd(gmulsg(4, norme), gmulsg(2, gexp(gneg(D), prec))), prec)));
+  GEN h = gdiv(gmul(Pi2n(1, prec), tau), gadd(D, glog(gadd(gmulsg(4, norme), gmulsg(2, gexp(gneg(D), prec))), prec)));
   if (DEBUGLEVEL > 1) err_printf("\th=%1.2e\n", gtodouble(h));
   return h;
 }
@@ -183,8 +183,7 @@ static GEN
 pas_h_DE3_noA(GEN M2, GEN alpha, GEN beta, GEN lambda, GEN tau, GEN D, long prec)
 {
   GEN Dtilde = gen_0, a = gen_0, t = gen_0, delta = gen_0, at = gen_0, Ct = gen_0, l = gen_0;
-  /* FIXME */
-  if (!gequal0(lambda = gen_0)) return pas_h_DE2(M2, alpha, beta, tau, D, prec);
+  if (gequal0(lambda)) return pas_h_DE2(M2, alpha, beta, tau, D, prec);
   a = gmul(gmul(alpha, beta), gadd(gsin(gmul(beta, tau), prec), ginv(gsin(gmul(beta, tau), prec))));
   l = gdiv(gaddgs(lambda, 1), beta);
   Dtilde = gsubgs(gadd(gdiv(gadd(D, glog(gadd(gmulsg(4, M2), gmulsg(2, gexp(gneg(D), prec))), prec)), l), glog(gdiv(l, a), prec)), 1);
@@ -321,31 +320,31 @@ static GEN
 maj_R(GEN s, GEN X, GEN teta, long prec)
 {
   GEN u, v, x, y, lambda, mu, d, root, x0, y0, maj_mod, maj_arg, tmp;
+  GEN costeta = gcos(teta, prec), sinteta = gsin(teta, prec);
   v = imag_i(s);
   u = gsubgs(real_i(s), 1);
   x = real_i(X);
   y = imag_i(X);
-  lambda = gmul(real(0.1, prec), gcos(teta, prec));
-  mu = gsub(gcos(teta, prec), lambda);
+  lambda = gmul(real(0.1, prec), costeta);
+  mu = gsub(costeta, lambda);
   /* product of imaginary parts -im(s)*arg(X+r*exp(I*teta)) */
   /* max on a ray : rotation of -Pi/2-teta to make it vertical */
-  x0 = gadd(gmul(mpneg(x), gsin(teta, prec)), gmul(y, gcos(teta, prec)));
+  x0 = gadd(gmul(mpneg(x), sinteta), gmul(y, costeta));
   /* >0 */
-  y0 = gsub(gmul(mpneg(x), gcos(teta, prec)), gmul(y, gsin(teta, prec)));
+  y0 = gsub(gmul(mpneg(x), costeta), gmul(y, sinteta));
   if (!signe(x0))
   { /* constant angle on the ray, no need to introduce lambda */
     lambda = gen_0;
-    mu = gcos(teta, prec);
+    mu = costeta;
     maj_arg = gmul(mpneg(v), teta);
   }
   else
-  {
-    /* 0 is above the ray: rotation Pi/2-teta is better, amounts to v = -v */
+  { /* 0 is above the ray: rotation Pi/2-teta is better, amounts to v = -v */
     if (gcmpgs(x0, 0) < 0) v = mpneg(v);
     /* value r=0 */
-    maj_arg = gmul(mpneg(v), gadd(gsub(Pi2n(-1,prec), teta), gatan(divrr(y0, x0), prec)));
+    maj_arg = gmul(mpneg(v), gadd(gsub(Pi2n(-1,prec), teta), mpatan(divrr(y0, x0))));
   }
-  if (mpcmp(lambda, gen_0) > 0)
+  if (signe(lambda) > 0)
   { /* if lambda>0, two other points to consider */
     if (mpcmp(mpabs(v), mpmul(lambda, mpabs(x0))) > 0)
     {
@@ -355,7 +354,7 @@ maj_R(GEN s, GEN X, GEN teta, long prec)
       for (i = 1; i <= 2; ++i)
       {
         if (gcmpgs(root, 0) <= 0) break;
-        maj_arg = gmax(maj_arg, gmul(mpneg(v), gadd(gsub(Pi2n(-1,prec), teta), gatan(divrr(subrr(y0, root), x0), prec))));
+        maj_arg = gmax(maj_arg, gmul(mpneg(v), gadd(gsub(Pi2n(-1,prec), teta), mpatan(divrr(subrr(y0, root), x0)))));
         root = subrr(root, mulsr(2, d));
       }
     }
@@ -368,7 +367,7 @@ maj_R(GEN s, GEN X, GEN teta, long prec)
   /* r=0 */
   d = subrr(sqrr(mpadd(y0, mpdiv(u, mulsr(2, mu)))), mpadd(mpadd(mpsqr(x), mpsqr(y)), divrr(y0, mu)));
   /* disc */
-  if (gcmpgs(d, 0) >= 0)
+  if (gsigne(d) >= 0)
   {
     long i;
     d = sqrtr(d);
@@ -431,21 +430,23 @@ incgamma(GEN s, GEN X, long prec)
   pari_sp av = avma;
   GEN D, Dcalc, teta, tau, alpha, Y, logM2, h, res, eit;
   if (gequal0(X)) return ggamma(s, prec);
-  D = gmul(precision0(real_1(prec), 0), glog(stoi(10), prec));
+  D = gmul(utoi(prec2ndec(prec)), glog(stoi(10), prec));
   param_tetatau(X, &teta, &tau, &alpha, prec);
-  eit = gexp(gmul(gen_I(), teta), prec);
+  eit = teta == gen_0? gen_1: expIr(teta);
   Y = gsub(X, gmul(alpha, eit)); /* origin of the cone */
-  logM2 = gmax(maj_R(s, Y, subrr(teta, tau), prec), maj_R(s, Y, addrr(teta, tau), prec));
+  logM2 = gmax(maj_R(s, Y, gsub(teta, tau), prec),
+               maj_R(s, Y, gadd(teta, tau), prec));
   h = pas_h_DE3_noA(mpexp(logM2), gmul(alpha, gcos(teta, prec)), gen_1, gen_1, tau, addrs(D, 2), prec);
   Dcalc = gceil(gdiv(mpadd(D, gmaxsg(5, maj_R(s, X, teta, prec))), glog(stoi(10), prec)));
   default0("realprecision", GSTR(GENtoGENstr(Dcalc)));
   h = gprec(h, itos(Dcalc));
   s = gprec(s, itos(Dcalc));
   X = gprec(X, itos(Dcalc));
-  if (signe(teta)) teta = gprec(teta, itos(Dcalc));
-  else
-    teta = real_0(prec);
-  eit = gprec(eit, itos(Dcalc));
+  if (signe(teta))
+  {
+    teta = gprec(teta, itos(Dcalc));
+    eit = gprec(eit, itos(Dcalc));
+  }
   alpha = gprec(alpha, itos(Dcalc));
   if (DEBUGLEVEL > 1)
   {

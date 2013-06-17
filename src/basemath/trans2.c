@@ -51,7 +51,7 @@ trans_fix_arg(long *prec, GEN *s0, GEN *sig, pari_sp *av, GEN *res)
 /**                          ARCTANGENT                            **/
 /**                                                                **/
 /********************************************************************/
-static GEN
+GEN
 mpatan(GEN x)
 {
   long l, l1, l2, n, m, i, lp, e, s, sx = signe(x);

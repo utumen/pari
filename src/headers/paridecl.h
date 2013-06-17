@@ -3103,6 +3103,7 @@ GEN     glngamma(GEN x, long prec);
 GEN     gpsi(GEN x, long prec);
 GEN     gsh(GEN x, long prec);
 GEN     gth(GEN x, long prec);
+GEN     mpatan(GEN x);
 void    mpbern(long nomb, long prec);
 GEN     mpfactr(long n, long prec);
 GEN     sumformal(GEN T, long v);
