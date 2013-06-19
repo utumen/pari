@@ -2989,7 +2989,6 @@ GEN     nfsubfields(GEN nf, long d);
 /* subgroup.c */
 
 GEN     subgrouplist(GEN cyc, GEN bound);
-void    forsubgroup(void *E, long fun(void*,GEN), GEN cyc, GEN B);
 
 /* stark.c */
 
