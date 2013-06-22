@@ -152,7 +152,7 @@ gatan(GEN x, long prec)
       if (valp(y) < 0) pari_err_DOMAIN("atan","valuation", "<", gen_0, x);
       if (lg(y)==2) return gerepilecopy(av, y);
       /* lg(y) > 2 */
-      a = integ(gdiv(derivser(y), gaddsg(1,gsqr(y))), varn(y));
+      a = integser(gdiv(derivser(y), gaddsg(1,gsqr(y))));
       if (!valp(y)) a = gadd(a, gatan(gel(y,2),prec));
       return gerepileupto(av, a);
   }
@@ -220,7 +220,7 @@ gasin(GEN x, long prec)
         return gerepileupto(av, scalarser(t, varn(y), valp(p1)>>1));
       }
       p1 = gdiv(derivser(y), gsqrt(p1,prec));
-      a = integ(p1,varn(y));
+      a = integser(p1);
       if (!valp(y)) a = gadd(a, gasin(gel(y,2),prec));
       return gerepileupto(av, a);
   }
@@ -287,9 +287,9 @@ gacos(GEN x, long prec)
       {
         p1 = gsubsg(1,gsqr(y));
         if (gequal0(p1)) return zeroser(varn(y), valp(p1)>>1);
-        p1 = integ(gdiv(gneg(derivser(y)), gsqrt(p1,prec)), varn(y));
-        if (gequal1(gel(y,2)) && !valp(y)) /*y(t) = 1+O(t)*/
-          return gerepileupto(av, p1);
+        p1 = integser(gdiv(gneg(derivser(y)), gsqrt(p1,prec)));
+        /*y(t) = 1+O(t)*/
+        if (gequal1(gel(y,2)) && !valp(y)) return gerepileupto(av, p1);
       }
       else p1 = y;
       a = (lg(y)==2 || valp(y))? Pi2n(-1, prec): gacos(gel(y,2),prec);
@@ -585,7 +585,7 @@ gash(GEN x, long prec)
         return gerepileupto(av, scalarser(t, varn(y), valp(p1)>>1));
       }
       p1 = gdiv(derivser(y), gsqrt(p1,prec));
-      a = integ(p1,varn(y));
+      a = integser(p1);
       if (!valp(y)) a = gadd(a, gash(gel(y,2),prec));
       return gerepileupto(av, a);
   }
@@ -655,7 +655,7 @@ gach(GEN x, long prec)
       p1 = gsubgs(gsqr(y),1);
       if (gequal0(p1)) { avma = av; return zeroser(varn(y), valp(p1)>>1); }
       p1 = gdiv(derivser(y), gsqrt(p1,prec));
-      a = integ(p1, varn(y));
+      a = integser(p1);
       if (v)
         p1 = PiI2n(-1, prec); /* I Pi/2 */
       else
@@ -725,7 +725,7 @@ gath(GEN x, long prec)
       av = avma; if (!(y = toser_i(x))) break;
       if (valp(y) < 0) pari_err_DOMAIN("ath","valuation", "<", gen_0, x);
       z = gdiv(derivser(y), gsubsg(1,gsqr(y)));
-      a = integ(z, varn(y));
+      a = integser(z);
       if (!valp(y)) a = gadd(a, gath(gel(y,2),prec));
       return gerepileupto(av, a);
   }
@@ -1293,22 +1293,19 @@ gammahs(long m, long prec)
 GEN
 ggamd(GEN x, long prec)
 {
-  pari_sp av, tetpil;
-
   switch(typ(x))
   {
-    case t_INT:
-    {
+    case t_INT: {
       long k = itos(x);
       if (labs(k) > 962353) pari_err_OVERFLOW("ggamd");
       return gammahs(k<<1, prec);
     }
-    case t_REAL: case t_FRAC: case t_COMPLEX: case t_QUAD: case t_PADIC:
-      av=avma; x = gadd(x,ghalf); tetpil=avma;
-      return gerepile(av,tetpil,ggamma(x,prec));
-
+    case t_REAL: case t_FRAC: case t_COMPLEX: case t_QUAD:
+    case t_PADIC: case t_SER: {
+      pari_sp av = avma;
+      return gerepileupto(av, ggamma(gadd(x,ghalf), prec));
+    }
     case t_INTMOD: pari_err_TYPE("ggamd",x);
-    case t_SER: pari_err_IMPL("gamd of a power series");
   }
   return transc(ggamd,x,prec);
 }
@@ -1459,10 +1456,22 @@ ggamma(GEN x, long prec)
     case t_INTMOD: pari_err_TYPE("ggamma",x);
     default:
       av = avma; if (!(y = toser_i(x))) break;
-      if (valp(y)>0)
+      /* exp(lngamma) */
+      if (valp(y)>0 || lg(y) == 2)
         z = gdiv(gexp(glngamma(gaddgs(y,1),prec),prec),y);
       else
-        z = gexp(glngamma(y,prec),prec);
+      { /* use fun eq. to avoid log singularity of lngamma at negative ints */
+        GEN Y = y, y0 = gel(y,2), t = ground(y0), pi = NULL;
+        if (gequal(y0, t) && typ(t) == t_INT && signe(t) < 0)
+        {
+          pi = mppi(prec);
+          Y = gsubsg(1, y);
+        }
+        z = gexp(glngamma(Y,prec),prec);
+        if (pi)
+          z = gdiv(mpodd(t)? negr(pi): pi,
+                   gmul(z, gsin(gmul(pi,serchop0(y)), prec)));
+      }
       return gerepileupto(av, z);
   }
   return transc(ggamma,x,prec);
@@ -1484,9 +1493,8 @@ mpfactr(long n, long prec)
 GEN
 glngamma(GEN x, long prec)
 {
-  long i, n;
   pari_sp av;
-  GEN a, y, p1;
+  GEN y, p1;
 
   switch(typ(x))
   {
@@ -1517,13 +1525,10 @@ glngamma(GEN x, long prec)
     default:
       av = avma; if (!(y = toser_i(x))) break;
       if (valp(y)) pari_err_DOMAIN("lngamma","valuation", "!=", gen_0, x);
-      p1 = gsubsg(1,y);
-      if (!valp(p1)) pari_err_IMPL("lngamma around a!=1");
-      n = (lg(y)-3) / valp(p1);
-      a = zeroser(varn(y), lg(y)-2);
-      for (i=n; i>=2; i--) a = gmul(p1, gadd(a, gdivgs(szeta(i, prec),i)));
-      a = gadd(a, mpeuler(prec));
-      return gerepileupto(av, gmul(a, p1));
+      /* (lngamma y)' = y' psi(y) */
+      p1 = integser(gmul(derivser(y), gpsi(y, prec)));
+      if (!gequal1(gel(y,2))) p1 = gadd(p1, glngamma(gel(y,2),prec));
+      return gerepileupto(av, p1);
 
     case t_PADIC: av = avma; return gerepileupto(av, Qp_log(Qp_gamma(x)));
     case t_INTMOD: pari_err_TYPE("glngamma",x);
@@ -1622,6 +1627,124 @@ cxpsi(GEN s0, long prec)
   avma = av; return affc_fixlg(z, res);
 }
 
+/* psi(1+x) + O(x^n), x = pol_x(v) */
+static GEN
+serpsi1(long n, long v, long prec)
+{
+  long i, l = n+3;
+  GEN g, s = cgetg(l, t_SER);
+  s[1] = evalsigne(1)|evalvalp(0)|evalvarn(v);
+  g = mpeuler(prec); setsigne(g, -1);
+  gel(s,2) = g;
+  for (i = 2; i < l-1; i++)
+  {
+    GEN c = szeta(i, prec);
+    if (odd(i)) setsigne(c, -1);
+    gel(s,i+1) = c;
+  }
+  return s;
+}
+/* T an RgX, return T(X + z0) + O(X^L) */
+static GEN
+tr(GEN T, GEN z0, long L)
+{
+  GEN s = RgX_to_ser(RgX_translate(T, z0), L+3);
+  setvarn(s, 0); return s;
+}
+/* psi(z0+x) + O(x^n) */
+static GEN
+serpsiz0(GEN z0, long L, long v, long prec)
+{
+  pari_sp av, lim;
+  GEN A,A1,A2, B,B1,B2, Q;
+  long n;
+
+  if (equali1(z0)) return serpsi1(L, v, prec);
+  /* otherwise use Luke's rational approximations for psi(x) */
+  n = gprecision(z0); if (n) prec = n;
+  z0 = gtofp(z0, prec + EXTRAPRECWORD);
+  /* Start from n = 3; in Luke's notation, A2 := A_{n-2}, A1 := A_{n-1},
+   * A := A_n. Same for B */
+  av = avma; lim = stack_lim(av,1);
+  A2= gdivgs(mkpoln(2, gen_1, utoipos(6)), 2);
+  B2 = scalarpol_shallow(utoipos(4), 0);
+  A1= gdivgs(mkpoln(3, gen_1, utoipos(82), utoipos(96)), 6);
+  B1 = mkpoln(2, utoipos(8), utoipos(28));
+  A = gdivgs(mkpoln(4, gen_1, utoipos(387), utoipos(2906), utoipos(1920)), 12);
+  B = mkpoln(3, utoipos(14), utoipos(204), utoipos(310));
+  A2= tr(A2,z0, L);
+  B2= tr(B2,z0, L);
+  A1= tr(A1,z0, L);
+  B1= tr(B1,z0, L);
+  A = tr(A, z0, L);
+  B = tr(B, z0, L); Q = gdiv(A, B);
+  /* work with z0+x as a variable */
+  for (n = 4;; n++)
+  {
+    GEN Q0 = Q, a, b, r, c3,c2,c1,c0 = muluu(2*n-3, n+1);
+    GEN u = subiu(muluu(n, 7*n-9), 6);
+    GEN t = addiu(muluu(n, 7*n-19), 4);
+    /* c1=(2*n-1)*(3*(n-1)*z+7*n^2-9*n-6);
+     * c2=(2*n-3)*(z-n-1)*(-3*(n-1)*z+7*n^2-19*n+4);
+     * c3=(2*n-1)*(n-3)*(z-n)*(z-(n+1))*(z+(n-4)); */
+    c1 = deg1pol_shallow(muluu(3*(n-1),2*n-1), muliu(u,2*n-1), 0);
+    c2 = ZX_mul(deg1pol_shallow(utoipos(2*n-3), negi(muluu(2*n-3,n+1)), 0),
+                deg1pol_shallow(utoineg(3*(n-1)), t, 0));
+    r = mkvec3(utoipos(n), utoipos(n+1), stoi(4-n));
+    c3 = ZX_Z_mul(roots_to_pol(r,0), muluu(2*n-1,n-3));
+    c1 = tr(c1, z0, L+3);
+    c2 = tr(c2, z0, L+3);
+    c3 = tr(c3, z0, L+3);
+
+    /* A_{n+1}, B_{n+1} */
+    a = gdiv(gadd(gadd(gmul(c1,A),gmul(c2,A1)),gmul(c3,A2)), c0);
+    b = gdiv(gadd(gadd(gmul(c1,B),gmul(c2,B1)),gmul(c3,B2)), c0);
+    Q = gdiv(a,b);
+    if (gexpo(gsub(Q,Q0)) < -bit_accuracy(prec)) break;
+    A2 = A1; A1 = A; A = a;
+    B2 = B1; B1 = B; B = b;
+    if (low_stack(lim,stack_lim(av,1)))
+    {
+      if(DEBUGMEM>1) pari_warn(warnmem,"serpsiz0, n = %ld", n);
+      gerepileall(av, 7, &A,&A1,&A2, &B,&B1,&B2, &Q);
+    }
+  }
+  Q = gmul(Q, gmul2n(gsubsg(1, ginv(tr(pol_x(v),z0, L))), 1));
+  return gadd(negr(mpeuler(prec)), Q);
+}
+static GEN
+serpsi(GEN y, long prec)
+{
+  pari_sp av = avma;
+  GEN Q, z0, Y;
+  long L = lg(y)-2, v  = varn(y), vy = valp(y);
+  int reflect;
+
+  if (!L) pari_err_DOMAIN("psi", "argument", "=", gen_0,y);
+  if (vy < 0) pari_err_DOMAIN("psi", "series valuation", "<", gen_0,y);
+  if (vy)
+    z0 = gen_0;
+  else
+  {
+    GEN t;
+    z0 = gel(y,2); t = ground(z0);
+    if (gequal(t,z0)) z0 = t;
+  }
+  reflect = (gcmp(real_i(z0),ghalf) < 0); /* use reflection formula */
+  if (reflect) { z0 = gsubsg(1,z0); Y = gsubsg(1,y); } else Y = y;
+  Q = serpsiz0(z0, L, v, prec);
+  Q = gsubst(Q, v, serchop0(Y)); /* psi(Y) */
+  if (reflect)
+  { /* psi(y) = psi(Y) + Pi cotan(Pi Y) = psi(Y) - Pi cotan(Pi y) */
+    GEN pi = mppi(prec);
+    if (equali1(z0))
+      Q = gsub(Q, gmul(pi, gcotan(gmul(pi,y), prec)));
+    else
+      Q = gadd(Q, gmul(pi, gcotan(gmul(pi,Y), prec)));
+  }
+  return gerepileupto(av, Q);
+}
+
 GEN
 gpsi(GEN x, long prec)
 {
@@ -1629,7 +1752,7 @@ gpsi(GEN x, long prec)
   {
     case t_REAL: case t_COMPLEX: return cxpsi(x,prec);
     case t_INTMOD: case t_PADIC: pari_err_TYPE("gpsi",x);
-    case t_SER: pari_err_IMPL("psi of power series");
+    case t_SER: return serpsi(x,prec);
   }
   return transc(gpsi,x,prec);
 }

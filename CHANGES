@@ -16,6 +16,13 @@ PB  6- issquare(Mod(1,2)) -> domain error [#1429]
 PB  7- issquare(Mod(0,2),&s); s -> Mod(2,0) error [#1430]
     8- ellheight(E not given by minimal model, P) -> domain error [#1432]
     9- ellchangecurve(E, [1,0,0,0]) lost Q_MINIMALMODEL ->SEGV later
+   10- warning() would print "warning: user warning:"-> "user warning:"
+   11- matinverseimage(A, t_MAT B) would treat individual columns B[,i]
+       independently and successively. Now use a single Gauss reduction.
+   12- Flm_Fl_mul returned a wrong result
+   13- ellinit(ellfromj(Mod(0,17))) -> curve defined over Z [#1436]
+   14- factor((x^2-1)*(x^2-2)*(x^2-5)) => inconsistent concatenation [#1438]
+   15- isquare(t_INTMOD) always returned 1 ([#1440], introduced in 9813a639)
 
   Added
     1- genus2red: an implementation of Liu's algorithm to determine the
@@ -40,6 +47,12 @@ PMo 6- function forpart for looping over partitions
        forcomposite() using this iterator
     8- Configure now generates a file 'config.log' to help debugging when it
        makes a mistake (contains all messages from compilers)
+    9- [libpari] RgM_invimage, RgM_RgC_invimage, FpM_invimage,
+       FpM_FpC_invimage, Flm_invimage, Flm_Flc_invimage, Flm_neg
+   10- [libpari] serchop0, integser functions
+   11- psi(t_SER) using Luke's recursion, then lngamma, gamma, gammah
+       for t_SER arguments around an arbitrary complex z0 (was implemented
+       for z0 = 0,1 only)
 
   Changed
     1- gp --primelimit lim (gp -p lim) is deprecated. Use the generic form
@@ -51,6 +64,11 @@ PMo 6- function forpart for looping over partitions
     5- bnfnewprec: ensure we recompute bnf from scratch at most once (could
        happen many times in makematal())
     6- [make bench] properly align results if 'printf' is available
+    7- [libpari] the *_invimage function no longer accept a t_COL second
+       argument: use the RgM_RgC_invimage variant. They now return NULL when
+       no solution exist (used to return a t_COL / t_MAT of length 1)
+    8- [libpari] replace the forvec_start() function by a standard
+       iterator: forvec_init() / forvec_next()
 
   Removed
     1- drop support for "gp -b buffersize" (obsolete since 2.2.10, 04/2005)

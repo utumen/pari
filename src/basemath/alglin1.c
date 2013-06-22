@@ -117,8 +117,6 @@ gerepile_gauss(GEN x,long k,long t,pari_sp av, long j, GEN c)
 /*                         GENERIC                                 */
 /*                                                                 */
 /*******************************************************************/
-
-/* assume x has integer entries */
 GEN
 gen_ker(GEN x, long deplin, void *E, const struct bb_field *ff)
 {
@@ -936,104 +934,6 @@ FqM_rank(GEN x, GEN T, GEN p)
 }
 
 static GEN
-sFlm_invimage(GEN mat, GEN y, ulong p)
-{
-  pari_sp av = avma;
-  long i, l = lg(mat);
-  GEN M = cgetg(l+1,t_MAT), col;
-  ulong t;
-
-  if (l==1) return NULL;
-  if (lg(y) != lgcols(mat)) pari_err_DIM("Flm_invimage");
-
-  for (i=1; i<l; i++) gel(M,i) = gel(mat,i);
-  gel(M,l) = y; M = Flm_ker(M,p);
-  i = lg(M)-1; if (!i) return NULL;
-
-  col = gel(M,i); t = col[l];
-  if (!t) return NULL;
-
-  t = Fl_inv(Fl_neg(t,p),p);
-  setlg(col,l);
-  if (t==1) return gerepilecopy(av, col);
-  return gerepileupto(av, Flc_Fl_mul(col, t, p));
-}
-
-/* inverse image of v by m */
-
-GEN
-Flm_invimage(GEN m, GEN v, ulong p)
-{
-  pari_sp av = avma;
-  long j, l;
-  GEN y, c;
-
-  if (typ(v) == t_VECSMALL)
-  {
-    c = sFlm_invimage(m,v,p);
-    if (c) return c;
-    avma = av; return cgetg(1,t_MAT);
-  }
-  /* t_MAT */
-  y = cgetg_copy(v, &l);
-  for (j=1; j < l; j++)
-  {
-    c = sFlm_invimage(m,gel(v,j),p);
-    if (!c) { avma = av; return cgetg(1,t_MAT); }
-    gel(y,j) = c;
-  }
-  return y;
-}
-
-static GEN
-sFpM_invimage(GEN mat, GEN y, GEN p)
-{
-  pari_sp av = avma;
-  long i, l = lg(mat);
-  GEN M = cgetg(l+1,t_MAT), col, t;
-
-  if (l==1) return NULL;
-  if (lg(y) != lgcols(mat)) pari_err_DIM("FpM_invimage");
-
-  for (i=1; i<l; i++) gel(M,i) = gel(mat,i);
-  gel(M,l) = y; M = FpM_ker(M,p);
-  i = lg(M)-1; if (!i) return NULL;
-
-  col = gel(M,i); t = gel(col,l);
-  if (!signe(t)) return NULL;
-
-  t = Fp_inv(negi(t),p);
-  setlg(col,l);
-  if (is_pm1(t)) return gerepilecopy(av, col);
-  return gerepileupto(av, FpC_Fp_mul(col, t, p));
-}
-
-/* inverse image of v by m */
-GEN
-FpM_invimage(GEN m, GEN v, GEN p)
-{
-  pari_sp av = avma;
-  long j, l;
-  GEN y, c;
-
-  if (typ(v) == t_COL)
-  {
-    c = sFpM_invimage(m,v,p);
-    if (c) return c;
-    avma = av; return cgetg(1,t_MAT);
-  }
-  /* t_MAT */
-  y = cgetg_copy(v, &l);
-  for (j=1; j < l; j++)
-  {
-    c = sFpM_invimage(m,gel(v,j),p);
-    if (!c) { avma = av; return cgetg(1,t_MAT); }
-    gel(y,j) = c;
-  }
-  return y;
-}
-
-static GEN
 FpM_ker_i(GEN x, GEN p, long deplin)
 {
   const struct bb_field *ff;
@@ -1478,6 +1378,67 @@ RgM_inv_upper(GEN A)
   long i, l;
   GEN B = cgetg_copy(A, &l);
   for (i = 1; i < l; i++) gel(B,i) = RgM_inv_upper_ind(A, i);
+  return B;
+}
+
+/* assume dim A >= 1, A invertible + upper triangular, 1s on diagonal  */
+static GEN
+FpM_inv_upper_1_ind(GEN A, long index, GEN p)
+{
+  long n = lg(A)-1, i = index, j;
+  GEN u = zerocol(n);
+  gel(u,i) = gen_1;
+  for (i--; i>0; i--)
+  {
+    pari_sp av = avma;
+    GEN m = negi(mulii(gcoeff(A,i,i+1),gel(u,i+1))); /* j = i+1 */
+    for (j=i+2; j<=n; j++) m = subii(m, mulii(gcoeff(A,i,j),gel(u,j)));
+    gel(u,i) = gerepileuptoint(av, modii(m,p));
+  }
+  return u;
+}
+static GEN
+FpM_inv_upper_1(GEN A, GEN p)
+{
+  long i, l;
+  GEN B = cgetg_copy(A, &l);
+  for (i = 1; i < l; i++) gel(B,i) = FpM_inv_upper_1_ind(A, i, p);
+  return B;
+}
+/* assume dim A >= 1, A invertible + upper triangular, 1s on diagonal,
+ * reduced mod p */
+static GEN
+Flm_inv_upper_1_ind(GEN A, long index, ulong p)
+{
+  long n = lg(A)-1, i = index, j;
+  GEN u = const_vecsmall(n, 0);
+  u[i] = 1;
+  if (SMALL_ULONG(p))
+    for (i--; i>0; i--)
+    {
+      ulong m = ucoeff(A,i,i+1) * uel(u,i+1); /* j = i+1 */
+      for (j=i+2; j<=n; j++)
+      {
+        if (m & HIGHMASK) m %= p;
+        m += ucoeff(A,i,j) * uel(u,j);
+      }
+      u[i] = Fl_neg(m % p, p);
+    }
+  else
+    for (i--; i>0; i--)
+    {
+      ulong m = Fl_mul(ucoeff(A,i,i+1),uel(u,i+1), p); /* j = i+1 */
+      for (j=i+2; j<=n; j++) m = Fl_add(m, Fl_mul(ucoeff(A,i,j),uel(u,j),p), p);
+      u[i] = Fl_neg(m, p);
+    }
+  return u;
+}
+static GEN
+Flm_inv_upper_1(GEN A, ulong p)
+{
+  long i, l;
+  GEN B = cgetg_copy(A, &l);
+  for (i = 1; i < l; i++) gel(B,i) = Flm_inv_upper_1_ind(A, i, p);
   return B;
 }
 
@@ -2436,53 +2397,237 @@ GEN
 ZM_imagecomplspec(GEN x, long *nlze)
 { return imagecomplspec_aux(x,nlze,&ZM_pivots); }
 
-static GEN
-sinverseimage(GEN mat, GEN y)
+GEN
+RgM_RgC_invimage(GEN A, GEN y)
 {
   pari_sp av = avma;
-  long i, nbcol = lg(mat);
-  GEN col,p1 = cgetg(nbcol+1,t_MAT);
+  long i, l = lg(A);
+  GEN M, x, t, p = NULL;
 
-  if (nbcol==1) return NULL;
-  if (lg(y) != lgcols(mat)) pari_err_DIM("inverseimage");
+  if (RgM_is_FpM(A, &p) && RgV_is_FpV(y, &p) && p)
+  {
+    if (lgefint(p) == 3)
+    {
+      ulong pp = p[2];
+      A = RgM_to_Flm(A,pp);
+      y = RgC_to_Flc(y,pp);
+      x = Flm_Flc_invimage(A, y, pp);
+      x = Flc_to_ZC(x);
+    }
+    else
+    {
+      A = RgM_to_FpM(A,p);
+      y = RgC_to_FpC(y,p);
+      x = FpM_FpC_invimage(A, y, p);
+    }
+    if (!x) { avma = av; return NULL; }
+    return gerepileupto(av, FpC_to_mod(x, p));
+  }
 
-  gel(p1,nbcol) = y;
-  for (i=1; i<nbcol; i++) gel(p1,i) = gel(mat,i);
-  p1 = ker(p1); i=lg(p1)-1;
-  if (!i) return NULL;
+  if (l==1) return NULL;
+  if (lg(y) != lgcols(A)) pari_err_DIM("inverseimage");
+  M = ker(shallowconcat(A, y));
+  i = lg(M)-1;
+  if (!i) { avma = av; return NULL; }
 
-  col = gel(p1,i); p1 = gel(col,nbcol);
-  if (gequal0(p1)) return NULL;
+  x = gel(M,i); t = gel(x,l);
+  if (gequal0(t)) { avma = av; return NULL; }
 
-  p1 = gneg_i(p1); setlg(col,nbcol);
-  return gerepileupto(av, RgC_Rg_div(col, p1));
+  t = gneg_i(t); setlg(x,l);
+  return gerepileupto(av, RgC_Rg_div(x, t));
+}
+GEN
+FpM_FpC_invimage(GEN A, GEN y, GEN p)
+{
+  pari_sp av = avma;
+  long i, l = lg(A);
+  GEN M, x, t;
+
+  if (lgefint(p) == 3)
+  {
+    ulong pp = p[2];
+    A = ZM_to_Flm(A, pp);
+    y = ZV_to_Flv(y, pp);
+    x = Flm_Flc_invimage(A,y,pp);
+    if (!x) { avma = av; return NULL; }
+    return gerepileupto(av, Flc_to_ZC(x));
+  }
+  if (l==1) return NULL;
+  if (lg(y) != lgcols(A)) pari_err_DIM("FpM_FpC_invimage");
+  M = FpM_ker(shallowconcat(A,y),p);
+  i = lg(M)-1; if (!i) { avma = av; return NULL; }
+
+  x = gel(M,i); t = gel(x,l);
+  if (!signe(t)) { avma = av; return NULL; }
+
+  setlg(x,l); t = Fp_inv(negi(t),p);
+  if (is_pm1(t)) return gerepilecopy(av, x);
+  return gerepileupto(av, FpC_Fp_mul(x, t, p));
+}
+GEN
+Flm_Flc_invimage(GEN A, GEN y, ulong p)
+{
+  pari_sp av = avma;
+  long i, l = lg(A);
+  GEN M, x;
+  ulong t;
+
+  if (l==1) return NULL;
+  if (lg(y) != lgcols(A)) pari_err_DIM("Flm_Flc_invimage");
+  M = cgetg(l+1,t_MAT);
+  for (i=1; i<l; i++) gel(M,i) = gel(A,i);
+  gel(M,l) = y; M = Flm_ker(M,p);
+  i = lg(M)-1; if (!i) { avma = av; return NULL; }
+
+  x = gel(M,i); t = x[l];
+  if (!t) { avma = av; return NULL; }
+
+  setlg(x,l); t = Fl_inv(Fl_neg(t,p),p);
+  if (t!=1) x = Flc_Fl_mul(x, t, p);
+  return gerepileuptoleaf(av, x);
 }
 
-/* Calcule l'image reciproque de v par m */
+/* Return X such that m X = v (t_COL or t_MAT), resp. an empty t_COL / t_MAT
+ * if no solution exist */
 GEN
-inverseimage(GEN m,GEN v)
+inverseimage(GEN m, GEN v)
 {
-  pari_sp av=avma;
-  long j,lv,tv=typ(v);
-  GEN y,p1;
-
+  GEN y;
   if (typ(m)!=t_MAT) pari_err_TYPE("inverseimage",m);
-  if (tv==t_COL)
+  switch(typ(v))
   {
-    p1 = sinverseimage(m,v);
-    if (p1) return p1;
-    avma = av; return cgetg(1,t_COL);
+    case t_COL:
+      y = RgM_RgC_invimage(m,v);
+      return y? y: cgetg(1,t_COL);
+    case t_MAT:
+      y = RgM_invimage(m, v);
+      return y? y: cgetg(1,t_MAT);
   }
-  if (tv!=t_MAT) pari_err_TYPE("inverseimage",v);
+  pari_err_TYPE("inverseimage",v);
+  return NULL;/*not reached*/
+}
 
-  lv=lg(v)-1; y=cgetg(lv+1,t_MAT);
-  for (j=1; j<=lv; j++)
+static GEN
+Flm_invimage_i(GEN A, GEN B, ulong p)
+{
+  GEN d, x, X, Y;
+  long i, j, nY, nA = lg(A)-1, nB = lg(B)-1;
+  x = Flm_ker_sp(shallowconcat(Flm_neg(A,p), B), p, 0);
+  /* AX = BY, Y in strict upper echelon form with pivots = 1.
+   * We must find T such that Y T = Id_nB then X T = Z. This exists iff
+   * Y has at least nB columns and full rank */
+  nY = lg(x)-1;
+  if (nY < nB) return NULL;
+  Y = rowslice(x, nA+1, nA+nB); /* nB rows */
+  d = cgetg(nB+1, t_VECSMALL);
+  for (i = nB, j = nY; i >= 1; i--)
   {
-    p1 = sinverseimage(m,gel(v,j));
-    if (!p1) { avma = av; return cgetg(1,t_MAT); }
-    gel(y,j) = p1;
+    for (; j>=1; j--)
+      if (coeff(Y,i,j)) { d[i] = j; break; }
+    if (!j) return NULL;
   }
-  return y;
+  /* reduce to the case Y square, upper triangular with 1s on diagonal */
+  Y = vecpermute(Y, d);
+  x = vecpermute(x, d);
+  X = rowslice(x, 1, nA);
+  return Flm_mul(X, Flm_inv_upper_1(Y,p), p);
+}
+GEN
+Flm_invimage(GEN A, GEN B, ulong p)
+{
+  pari_sp av = avma;
+  GEN X = Flm_invimage_i(A,B,p);
+  if (!X) { avma = av; return NULL; }
+  return gerepileupto(av, X);
+}
+static GEN
+FpM_invimage_i(GEN A, GEN B, GEN p)
+{
+  GEN d, x, X, Y;
+  long i, j, nY, nA = lg(A)-1, nB = lg(B)-1;
+  if (lgefint(p) == 3)
+  {
+    ulong pp = p[2];
+    A = ZM_to_Flm(A, pp);
+    B = ZM_to_Flm(B, pp);
+    x = Flm_invimage_i(A, B, pp);
+    return x? Flm_to_ZM(x): NULL;
+  }
+  x = FpM_ker(shallowconcat(ZM_neg(A), B), p);
+  /* AX = BY, Y in strict upper echelon form with pivots = 1.
+   * We must find T such that Y T = Id_nB then X T = Z. This exists iff
+   * Y has at least nB columns and full rank */
+  nY = lg(x)-1;
+  if (nY < nB) return NULL;
+  Y = rowslice(x, nA+1, nA+nB); /* nB rows */
+  d = cgetg(nB+1, t_VECSMALL);
+  for (i = nB, j = nY; i >= 1; i--)
+  {
+    for (; j>=1; j--)
+      if (signe(gcoeff(Y,i,j))) { d[i] = j; break; }
+    if (!j) return NULL;
+  }
+  /* reduce to the case Y square, upper triangular with 1s on diagonal */
+  Y = vecpermute(Y, d);
+  x = vecpermute(x, d);
+  X = rowslice(x, 1, nA);
+  return FpM_mul(X, FpM_inv_upper_1(Y,p), p);
+}
+GEN
+FpM_invimage(GEN A, GEN B, GEN p)
+{
+  pari_sp av = avma;
+  GEN X = FpM_invimage_i(A,B,p);
+  if (!X) { avma = av; return NULL; }
+  return gerepileupto(av, X);
+}
+
+/* find Z such that A Z = B. Return NULL if no solution */
+GEN
+RgM_invimage(GEN A, GEN B)
+{
+  pari_sp av = avma;
+  GEN d, x, X, Y;
+  long i, j, nY, nA = lg(A)-1, nB = lg(B)-1;
+  GEN p = NULL;
+  if (RgM_is_FpM(A, &p) && RgM_is_FpM(B, &p) && p)
+  {
+    if (lgefint(p) == 3)
+    {
+      ulong pp = p[2];
+      A = RgM_to_Flm(A,pp);
+      B = RgM_to_Flm(B,pp);
+      x = Flm_invimage_i(A, B, pp);
+      x = Flm_to_ZM(x);
+    }
+    else
+    {
+      A = RgM_to_FpM(A,p);
+      B = RgM_to_FpM(B,p);
+      x = FpM_invimage_i(A, B, p);
+    }
+    if (!x) { avma = av; return NULL; }
+    return gerepileupto(av, FpM_to_mod(x, p));
+  }
+  x = ker(shallowconcat(RgM_neg(A), B));
+  /* AX = BY, Y in strict upper echelon form with pivots = 1.
+   * We must find T such that Y T = Id_nB then X T = Z. This exists iff
+   * Y has at least nB columns and full rank */
+  nY = lg(x)-1;
+  if (nY < nB) { avma = av; return NULL; }
+  Y = rowslice(x, nA+1, nA+nB); /* nB rows */
+  d = cgetg(nB+1, t_VECSMALL);
+  for (i = nB, j = nY; i >= 1; i--)
+  {
+    for (; j>=1; j--)
+      if (!gequal0(gcoeff(Y,i,j))) { d[i] = j; break; }
+    if (!j) { avma = av; return NULL; }
+  }
+  /* reduce to the case Y square, upper triangular with 1s on diagonal */
+  Y = vecpermute(Y, d);
+  x = vecpermute(x, d);
+  X = rowslice(x, 1, nA);
+  return gerepileupto(av, RgM_mul(X, RgM_inv_upper(Y)));
 }
 
 static GEN

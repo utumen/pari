@@ -2033,6 +2033,18 @@ cxexp(GEN x, long prec)
   return y;
 }
 
+/* given a t_SER x^v s(x), with s(0) != 0, return x^v(s - s(0)), shallow */
+GEN
+serchop0(GEN s)
+{
+  long i, l = lg(s);
+  GEN y;
+  if (l == 2) return s;
+  y = cgetg(l, t_SER); y[1] = s[1];
+  gel(y,2) = gen_0; for (i=3; i <l; i++) gel(y,i) = gel(s,i);
+  return normalize(y);
+}
+
 static GEN
 serexp(GEN x, long prec)
 {
@@ -2063,12 +2075,8 @@ serexp(GEN x, long prec)
     }
     return y;
   }
-  av = avma; y = cgetg(lx, t_SER);
-  y[1] = x[1]; gel(y,2) = gen_0;
-  for (i=3; i <lx; i++) gel(y,i) = gel(x,i);
-  p1 = gexp(gel(x,2),prec);
-  y = gmul(p1, serexp(normalize(y),prec));
-  return gerepileupto(av, y);
+  av = avma;
+  return gerepileupto(av, gmul(gexp(gel(x,2),prec), serexp(serchop0(x),prec)));
 }
 
 GEN
@@ -2613,7 +2621,7 @@ glog(GEN x, long prec)
       av = avma; if (!(y = toser_i(x))) break;
       if (!signe(y)) pari_err_DOMAIN("log", "argument", "=", gen_0, x);
       if (valp(y)) pari_err_DOMAIN("log", "series valuation", "!=", gen_0, x);
-      p1 = integ(gdiv(derivser(y), y), varn(y)); /* log(y)' = y'/y */
+      p1 = integser(gdiv(derivser(y), y)); /* log(y)' = y'/y */
       if (!gequal1(gel(y,2))) p1 = gadd(p1, glog(gel(y,2),prec));
       return gerepileupto(av, p1);
   }
@@ -2997,7 +3005,7 @@ cxexp1(GEN z, long prec)
 void
 gsincos(GEN x, GEN *s, GEN *c, long prec)
 {
-  long ii, i, j, ex, ex2, lx, ly, mi;
+  long i, j, ex, ex2, lx, ly, mi;
   pari_sp av, tetpil;
   GEN y, r, u, v, u1, v1, p1, p2, p3, p4, ps, pc;
   GEN *gptr[4];
@@ -3046,8 +3054,7 @@ gsincos(GEN x, GEN *s, GEN *c, long prec)
       }
       if (!ex)
       {
-        p1 = leafcopy(y); gel(p1,2) = gen_0;
-        gsincos(normalize(p1),&u,&v,prec);
+        gsincos(serchop0(y),&u,&v,prec);
         gsincos(gel(y,2),&u1,&v1,prec);
         p1 = gmul(v1,v);
         p2 = gmul(u1,u);
@@ -3071,7 +3078,8 @@ gsincos(GEN x, GEN *s, GEN *c, long prec)
       for (i=3; i< ex2; i++) gel(pc,i) = gen_0;
       for (i=ex2; i<ly; i++)
       {
-        ii = i-ex; av = avma; p1 = gen_0;
+        long ii = i-ex;
+        av = avma; p1 = gen_0;
         for (j=ex; j<=minss(ii-2,mi); j++)
           p1 = gadd(p1, gmulgs(gmul(gel(y,j-ex+2),gel(ps,ii-j)),j));
         gel(pc,i) = gerepileupto(av, gdivgs(p1,2-i));
@@ -3081,7 +3089,7 @@ gsincos(GEN x, GEN *s, GEN *c, long prec)
           for (j=ex; j<=minss(i-ex2,mi); j++)
             p1 = gadd(p1,gmulgs(gmul(gel(y,j-ex+2),gel(pc,i-j)),j));
           p1 = gdivgs(p1,i-2);
-          gel(ps,i-ex) = gerepileupto(av, gadd(p1,gel(y,i-ex)));
+          gel(ps,ii) = gerepileupto(av, gadd(p1,gel(y,ii)));
         }
       }
       return;

@@ -3618,7 +3618,13 @@ or \kbd{NULL} if none exist.
 \fun{GEN}{FpM_inv}{GEN x, GEN p} returns the inverse of \kbd{x}, or
 \kbd{NULL} if \kbd{x} is not invertible.
 
-\fun{GEN}{FpM_invimage}{GEN m, GEN v, GEN p} as \kbd{inverseimage}
+\fun{GEN}{FpM_FpC_invimage}{GEN m, GEN v, GEN p}
+ given an \kbd{FpM} $x$ and an \kbd{FpC} $y$, returns an $x$ such that $Ax =
+ y$, or \kbd{NULL} if no such vector exist.
+
+\fun{GEN}{FpM_invimage}{GEN m, GEN v, GEN p}
+given two \kbd{FpM} $x$ and $y$, returns $x$ such that $Ax = y$, or \kbd{NULL}
+if no such matrix exist.
 
 \fun{GEN}{FpM_ker}{GEN x, GEN p} as \kbd{ker}
 
@@ -3680,6 +3686,8 @@ the $n \times n$ identity matrix.
 
 \fun{GEN}{Flm_Fl_mul}{GEN x, ulong y, ulong p} multiplies the \kbd{Flm}
 \kbd{x} by \kbd{y}.
+
+\fun{GEN}{Flm_neg}{GEN x, ulong p} negates the \kbd{Flm} \kbd{x}.
 
 \fun{void}{Flm_Fl_mul_inplace}{GEN x, ulong y, ulong p} replaces
 the \kbd{Flm} \kbd{x} by $\kbd{x}*\kbd{y}$.
@@ -3751,7 +3759,13 @@ the square \kbd{Flm} $x$, as a \kbd{Flx}.
 
 \fun{GEN}{Flm_inv}{GEN x, ulong p}
 
+\fun{GEN}{Flm_Flc_invimage}{GEN A, GEN y, ulong p} given an \kbd{Flm}
+$x$ and an \kbd{Flc} $y$, returns an $x$ such that $Ax = y$, or \kbd{NULL}
+if no such vector exist.
+
 \fun{GEN}{Flm_invimage}{GEN x, GEN y, ulong p}
+given two \kbd{Flm} $x$ and $y$, returns $x$ such that $Ax = y$, or \kbd{NULL}
+if no such matrix exist.
 
 \fun{GEN}{Flm_ker}{GEN x, ulong p}
 
@@ -6181,6 +6195,12 @@ make it appear so).
 \fun{GEN}{RgM_inv_upper}{GEN a} as \kbd{RgM\_inv}, assuming that $a$ is a
 non-empty invertible upper triangular matrix, hence a little faster.
 
+\fun{GEN}{RgM_RgC_invimage}{GEN A, GEN B} returns a \typ{COL} $X$ such that
+$A X = B$ if one such exists, and \kbd{NULL} otherwise.
+
+\fun{GEN}{RgM_invimage}{GEN A, GEN B} returns a \typ{MAT} $X$ such that
+$A X = B$ if one such exists, and \kbd{NULL} otherwise.
+
 \fun{GEN}{RgM_Hadamard}{GEN a} returns a upper bound for the absolute
 value of $\text{det}(a)$. The bound is a \typ{INT}.
 
@@ -7308,6 +7328,9 @@ with main variable number~\kbd{v}.
 (i.e.~type \typ{SER} with all coefficients correctly set except that \kbd{x[2]}
 might be zero), normalizes \kbd{x} correctly in place. Returns~\kbd{x}.
 For internal use.
+
+\fun{GEN}{serchop0}{GEN s} given a \typ{SER} of the form $x^v s(x)$, with
+$s(0)\neq 0$, return $x^v(s - s(0))$. Shallow function.
 
 \section{Constructors}
 
@@ -8527,6 +8550,9 @@ inputs are \typ{INT}s. Not stack-clean.
 \section{Polynomial and power series}
 
 \fun{GEN}{derivser}{GEN x} returns the derivative of the \typ{SER} \kbd{x}
+with respect to its main variable.
+
+\fun{GEN}{integser}{GEN x} returns the primitive of the \typ{SER} \kbd{x}
 with respect to its main variable.
 
 \fun{GEN}{truecoeff}{GEN x, long n} returns \kbd{polcoeff0(x,n, -1)}, i.e.
