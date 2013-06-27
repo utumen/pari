@@ -11,6 +11,7 @@ BA  2- [Configure] fix support for multiarch systems for GMP
     3- local() could corrupt polynomial variable of the same name           [F4]
     4- Flm_Fl_mul returned a wrong result                                  [F12]
     5- allocatemem(2^36-1) --> corrupted stack [#1437]                     [F14]
+    6- stack corruption in carberkowitz / charpoly(,,3) [ session crash ]  [F19]
 
 [last column crossreferences current development release 2.6.0]
 Done for version 2.5.4 (released 13/05/2013):
