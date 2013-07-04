@@ -8,8 +8,8 @@ Done for version 2.5.5 (released ??/09/2013):
 BA  1- [native kernel] FFT mulii relied on unspecified order
        of evaluation                                                [2.6.0-F118]
     2- local() could corrupt polynomial variable of the same name           [F4]
-    3- allocatemem(2^36-1) --> corrupted stack [#1437]                     [F16]
-BA  4- [Configure] fix support for multiarch GMP systems
+    3- allocatemem(2^36-1) --> corrupted stack [#1437]                     [F14]
+BA  4- [Configure] fix support for multiarch systems for GMP
 
 [last column crossreferences current development release 2.6.0]
 Done for version 2.5.4 (released 13/05/2013):
