@@ -487,7 +487,7 @@ carberkowitz(GEN x, long v)
   pari_sp av0, av, lim;
   if ((V = easychar(x,v,NULL))) return V;
 
-  lx = lg(x); av0 = avma;
+  lx = lg(x); av0 = avma; lim = stack_lim(av0,1);
   V = cgetg(lx+1, t_VEC);
   S = cgetg(lx+1, t_VEC);
   C = cgetg(lx+1, t_VEC);
@@ -499,7 +499,6 @@ carberkowitz(GEN x, long v)
   for (i=2;i<=lx; i++) gel(S,i) = gen_0;
   for (i=2;i<=lx; i++) gel(C,i) = gen_0;
   for (i=2;i<=lx; i++) gel(Q,i) = gen_0;
-  gel(C,1) = gen_m1;
   for (r = 2; r < lx; r++)
   {
     pari_sp av2;
