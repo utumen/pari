@@ -208,7 +208,7 @@ Flm_Fl_mul_inplace(GEN y, ulong x, ulong p)
     for(j=1; j<l; j++)
       for(i=1; i<m; i++) ucoeff(y,i,j) = (ucoeff(y,i,j) * x) % p;
 }
-/* set y = x * y */
+/* return x * y */
 GEN
 Flm_Fl_mul(GEN y, ulong x, ulong p)
 {
@@ -224,7 +224,7 @@ Flm_Fl_mul(GEN y, ulong x, ulong p)
       GEN c = cgetg(m, t_VECSMALL); gel(z,j) = c;
       for(i=1; i<m; i++) c[i] = (ucoeff(y,i,j) * x) % p;
     }
-  return y;
+  return z;
 }
 
 /* x[i,]*y. Assume lx > 1 and 0 < i < lg(x[1]) */
