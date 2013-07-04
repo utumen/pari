@@ -11,7 +11,7 @@ if test "$kernlvl1" = "gmp"; then
 fi
 
 if test -n "$gmp"; then
-  pth="$with_gmp_include $basic_include_path"
+  pth="$with_gmp_include $basic_include_path /usr/include/$multiarch"
   x=`./locate 'gmp.h' '' $pth`
   case $x in
    ?:/*|/*) gmp_include=`dirname $x`
