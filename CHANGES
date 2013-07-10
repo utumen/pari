@@ -12,6 +12,7 @@ BA  2- [Configure] fix support for multiarch systems for GMP
     4- Flm_Fl_mul returned a wrong result                                  [F12]
     5- allocatemem(2^36-1) --> corrupted stack [#1437]                     [F14]
     6- stack corruption in carberkowitz / charpoly(,,3) [ session crash ]  [F19]
+    7- subst(O(x^2),x,0*x) => SEGV [#1447]                                 [F20]
 
 [last column crossreferences current development release 2.6.0]
 Done for version 2.5.4 (released 13/05/2013):
