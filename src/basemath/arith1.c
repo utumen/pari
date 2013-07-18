@@ -27,6 +27,48 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /*                 GENERATOR of (Z/mZ)*                           */
 /*                                                                */
 /******************************************************************/
+static GEN
+remove2(GEN q) { long v = vali(q); return v? shifti(q, -v): q; }
+static ulong
+u_remove2(ulong q) { return q >> vals(q); }
+static GEN
+odd_prime_divisors(GEN q) { return gel(Z_factor(remove2(q)), 1); }
+static GEN
+u_odd_prime_divisors(ulong q) { return gel(factoru(u_remove2(q)), 1); }
+/* p odd prime, q=(p-1)/2; L0 list of (some) divisors of q = (p-1)/2 or NULL
+ * (all prime divisors of q); return the q/l, l in L0 */
+static GEN
+is_gener_expo(GEN p, GEN L0)
+{
+  GEN L, q = shifti(p,-1);
+  long i, l;
+  if (L0) {
+    l = lg(L0);
+    L = cgetg(l, t_VEC);
+  } else {
+    L0 = L = odd_prime_divisors(q);
+    l = lg(L);
+  }
+  for (i=1; i<l; i++) gel(L,i) = diviiexact(q, gel(L0,i));
+  return L;
+}
+static GEN
+u_is_gener_expo(ulong p, GEN L0)
+{
+  const ulong q = p >> 1;
+  long i, l;
+  GEN L;
+  if (L0) {
+    l = lg(L0);
+    L = cgetg(l, t_VECSMALL);
+  } else {
+    L0 = L = u_odd_prime_divisors(q);
+    l = lg(L);
+  }
+  for (i=1; i<l; i++) L[i] = q / (ulong)L0[i];
+  return L;
+}
+
 int
 is_gener_Fl(ulong x, ulong p, ulong p_1, GEN L)
 {
@@ -44,32 +86,17 @@ ulong
 pgener_Fl_local(ulong p, GEN L0)
 {
   const pari_sp av = avma;
-  const ulong p_1 = p - 1;
-  const ulong q = p_1 >>1;
-  long i, x, l ;
+  const ulong p_1 = p-1;
+  long x;
   GEN L;
-  if (p <= 19)
+  if (p <= 19) switch(p)
   { /* quick trivial cases */
-    switch(p)
-    {
-      case 2:  return 1;
-      case 7:
-      case 17: return 3;
-      default: return 2;
-    }
+    case 2:  return 1;
+    case 7:
+    case 17: return 3;
+    default: return 2;
   }
-
-  if (!L0) {
-    ulong t;
-    (void)u_lvalrem(q, 2, &t);
-    L0 = L = gel(factoru(t), 1);
-    l = lg(L);
-  } else {
-    l = lg(L0);
-    L = cgetg(l, t_VECSMALL);
-  }
-
-  for (i=1; i<l; i++) L[i] = q / (ulong)L0[i];
+  L = u_is_gener_expo(p,L0);
   for (x=2;;x++) { if (is_gener_Fl(x,p,p_1,L)) break; }
   avma = av; return x;
 }
@@ -83,7 +110,8 @@ is_gener_Fp(GEN x, GEN p, GEN p_1, GEN L)
 {
   long i, t = lgefint(x)==3? krosi(x[2], p): kronecker(x, p);
   if (t >= 0) return 0;
-  for (i = lg(L)-1; i; i--) {
+  for (i = lg(L)-1; i; i--)
+  {
     GEN t = Fp_pow(x, gel(L,i), p);
     if (equalii(t, p_1) || equali1(t)) return 0;
   }
@@ -95,8 +123,7 @@ GEN
 pgener_Fp_local(GEN p, GEN L0)
 {
   pari_sp av0 = avma;
-  long l, i;
-  GEN x, q, p_1, L;
+  GEN x, p_1, L;
   if (lgefint(p) == 3)
   {
     ulong z;
@@ -105,19 +132,7 @@ pgener_Fp_local(GEN p, GEN L0)
     z = pgener_Fl_local((ulong)p[2], L0);
     avma = av0; return utoipos(z);
   }
-  p_1 = subis(p,1);
-  q = shifti(p_1, -1);
-  if (!L0) {
-    GEN t;
-    (void)Z_lvalrem(q, 2, &t);
-    L0 = L = gel(Z_factor(t), 1);
-    l = lg(L);
-  } else {
-    l = lg(L0);
-    L = cgetg(l, t_VEC);
-  }
-
-  for (i=1; i<l; i++) gel(L,i) = diviiexact(q, gel(L0,i));
+  p_1 = subis(p,1); L = is_gener_expo(p, L0);
   x = utoipos(2);
   for (;; x[2]++) { if (is_gener_Fp(x, p, p_1, L)) break; }
   avma = av0; return utoipos((ulong)x[2]);
@@ -126,41 +141,43 @@ pgener_Fp_local(GEN p, GEN L0)
 GEN
 pgener_Fp(GEN p) { return pgener_Fp_local(p, NULL); }
 
-/* Can fail if 2p > 2^BIL */
 ulong
 pgener_Zl(ulong p)
 {
-  ulong x;
   if (p == 2) pari_err_DOMAIN("pgener_Zl","p","=",gen_2,gen_2);
   /* only p < 2^32 such that znprimroot(p) != znprimroot(p^2) */
-  if (p == 40487) return 40492;
-  x = pgener_Fl(p);
-#ifdef LONG_IS_64BIT
-{
-  pari_sp av = avma;
-  GEN q = sqru(p);
-  GEN y = Fp_powu(utoipos(x), p-1, q);
-  if (equali1(y)) {
-    x += p;
-    if (x < p) pari_err_OVERFLOW("pgener_Zl [large prime]");
+  if (p == 40487) return 10;
+#ifndef LONG_IS_64BIT
+  return pgener_Fl(p);
+#else
+  if (p < (1UL<<32)) return pgener_Fl(p);
+  else
+  {
+    const pari_sp av = avma;
+    const ulong p_1 = p-1;
+    long x ;
+    GEN p2 = sqru(p), L = u_is_gener_expo(p, NULL);
+    for (x=2;;x++)
+      if (is_gener_Fl(x,p,p_1,L) && !is_pm1(Fp_powu(utoipos(x),p_1,p2))) break;
+    avma = av; return x;
   }
-  avma = av;
-}
 #endif
-  return x;
 }
 
 /* p prime. Return a primitive root modulo p^e, e > 1 */
 GEN
 pgener_Zp(GEN p)
 {
-  GEN x, y;
-
-  if (lgefint(p) == 3 && !(p[2] & HIGHBIT)) return utoipos( pgener_Zl(p[2]) );
-  x = pgener_Fp(p);
-  y = Fp_pow(x, subis(p,1), sqri(p));
-  if (equali1(y)) x = addii(x,p); else avma = (pari_sp)x;
-  return x;
+  if (lgefint(p) == 3) return utoipos(pgener_Zl(p[2]));
+  else
+  {
+    const pari_sp av = avma;
+    GEN p_1 = subis(p,1), p2 = sqri(p), L = is_gener_expo(p,NULL);
+    GEN x = utoipos(2);
+    for (;; x[2]++)
+      if (is_gener_Fp(x,p,p_1,L) && !equali1(Fp_pow(x,p_1,p2))) break;
+    avma = av; return utoipos((ulong)x[2]);
+  }
 }
 
 static GEN
@@ -208,9 +225,8 @@ GEN
 rootsof1_Fp(GEN n, GEN p)
 {
   pari_sp av = avma;
-  GEN z;
-  GEN t; (void)Z_lvalrem(n, 2, &t); /* 2 implicit in pgener_Fp_local */
-  z = pgener_Fp_local(p, gel(Z_factor(t), 1));
+  GEN L = odd_prime_divisors(n); /* 2 implicit in pgener_Fp_local */
+  GEN z = pgener_Fp_local(p, L);
   z = Fp_pow(z, diviiexact(subis(p,1), n), p); /* prim. n-th root of 1 */
   return gerepileuptoint(av, z);
 }
@@ -219,9 +235,8 @@ GEN
 rootsof1u_Fp(ulong n, GEN p)
 {
   pari_sp av = avma;
-  GEN z;
-  ulong t; (void)u_lvalrem(n, 2, &t); /* 2 implicit in pgener_Fp_local */
-  z = pgener_Fp_local(p, gel(Z_factor(utoipos(t)), 1));
+  GEN z, L = u_odd_prime_divisors(n); /* 2 implicit in pgener_Fp_local */
+  z = pgener_Fp_local(p, Flv_to_ZV(L));
   z = Fp_pow(z, diviuexact(subis(p,1), n), p); /* prim. n-th root of 1 */
   return gerepileuptoint(av, z);
 }
@@ -230,8 +245,8 @@ ulong
 rootsof1_Fl(ulong n, ulong p)
 {
   pari_sp av = avma;
-  ulong z, t; (void)u_lvalrem(n, 2, &t); /* 2 implicit in pgener_Fp_local */
-  z = pgener_Fl_local(p, gel(factoru(t), 1));
+  GEN L = u_odd_prime_divisors(n); /* 2 implicit in pgener_Fl_local */
+  ulong z = pgener_Fl_local(p, L);
   z = Fl_powu(z, (p-1) / n, p); /* prim. n-th root of 1 */
   avma = av; return z;
 }
@@ -723,12 +738,11 @@ Zn_ispower(GEN a, GEN q, GEN K, GEN *pt)
     goto END;
   }
   L = pt? vectrunc_init(expi(q)+1): NULL;
-  q = icopy(q);
   u_forprime_init(&S, 2, tridiv_bound(q));
   while ((pp = u_forprime_next(&S)))
   {
     int stop;
-    e = Z_lvalrem_stop(q, pp, &stop);
+    e = Z_lvalrem_stop(&q, pp, &stop);
     if (!e) continue;
     if (!handle_pe(&a, q, L, K, utoipos(pp), e)) { avma = av; return 0; }
     if (stop)
@@ -1225,13 +1239,12 @@ Z_isanypower_aux(GEN x, GEN *pty)
   k = l = 1;
   P = cgetg(26 + 1, t_VECSMALL);
   E = cgetg(26 + 1, t_VECSMALL);
-  x = absi(x); /* Z_lvalrem_stop assigns to x */
   /* trial division */
   for(i = 0; i < 26; i++)
   {
     ulong p = tinyprimes[i];
     int stop;
-    v = Z_lvalrem_stop(x, p, &stop);
+    v = Z_lvalrem_stop(&x, p, &stop);
     if (v)
     {
       P[l] = p;
@@ -1239,7 +1252,7 @@ Z_isanypower_aux(GEN x, GEN *pty)
       e = ugcd(e, v); if (e == 1) goto END;
     }
     if (stop) {
-      if (equali1(x)) k = e;
+      if (is_pm1(x)) k = e;
       goto END;
     }
   }

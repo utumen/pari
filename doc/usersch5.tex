@@ -1751,15 +1751,11 @@ prime, and \kbd{x} to be a square modulo \kbd{p}.
 \fun{ulong}{random_Fl}{ulong p} returns a pseudo-random integer uniformly
 distributed in $0, 1, \dots p-1$.
 
-\fun{ulong}{pgener_Fl}{ulong p} returns a \idx{primitive root} modulo \kbd{p},
-assuming \kbd{p} is prime.
+\fun{ulong}{pgener_Fl}{ulong p} returns the smallest \idx{primitive root}
+modulo \kbd{p}, assuming \kbd{p} is prime.
 
-\fun{ulong}{pgener_Zl}{ulong p} returns a primitive root modulo $p^k$, $k
-> 1$, assuming $p$ is an odd prime. On a 64-bit machine,
-this function may fail and raise an exception, if $p > 2^{63}$; namely
-when $g := \kbd{pgener\_Fl}(p)$ is not a primitive element and $g + p$ no
-longer fits in an \kbd{ulong}. (It turns out that this cannot happen on a
-32-bit architecture.) Use \kbd{gener\_Fp} if this is a problem.
+\fun{ulong}{pgener_Zl}{ulong p} returns the smallest primitive root modulo
+$p^k$, $k > 1$, assuming $p$ is an odd prime.
 
 \fun{ulong}{pgener_Fl_local}{ulong p, GEN L}, see \kbd{gener\_Fp\_local},
 \kbd{L} is an \kbd{Flv}.
@@ -2154,25 +2150,37 @@ shifts the mantissa
 $$f, s[m], s[m+1],\ldots s[M]$$
 right by $n$ bits.
 
-\subsec{Valuations}
-\fun{long}{Z_pvalrem}{GEN x, GEN p, GEN *r} applied to \typ{INT}s
-$\kbd{x}\neq 0$ and~\kbd{p}, $|\kbd{p}| > 1$, returns the highest
-exponent $e$ such that $\kbd{p}^{e}$ divides~\kbd{x}. The quotient
-$\kbd{x}/\kbd{p}^{e}$ is returned in~\kbd{*r}. In particular, if \kbd{p} is a
-prime, this returns the valuation at \kbd{p} of~\kbd{x}, and \kbd{*r} is
-the prime-to-\kbd{p} part of~\kbd{x}.
+\subsec{Integer valuation}
+For integers $x$ and $p$, such that $x\neq 0$ and $|p| > 1$, we define
+$v_p(x)$ to be the largest integer exponent $e$ such that $p^e$ divides $x$.
+If $p$ is prime, this is the ordinary valuation of $x$ at $p$.
 
-\fun{long}{Z_pval}{GEN x, GEN p} as \kbd{Z\_pvalrem} but only returns the
-``valuation''.
+\fun{long}{Z_pvalrem}{GEN x, GEN p, GEN *r} applied to \typ{INT}s
+$\kbd{x}\neq 0$ and~\kbd{p}, $|\kbd{p}| > 1$, returns $e := v_p(x)$
+The quotient $\kbd{x}/\kbd{p}^e$ is returned in~\kbd{*r}. If
+$|\kbd{p}|$ is a prime, \kbd{*r} is the prime-to-\kbd{p} part of~\kbd{x}.
+
+\fun{long}{Z_pval}{GEN x, GEN p} as \kbd{Z\_pvalrem} but only returns
+$v_p(x)$.
 
 \fun{long}{Z_lvalrem}{GEN x, ulong p, GEN *r} as \kbd{Z\_pvalrem},
 except that \kbd{p} is an \kbd{ulong} ($\kbd{p} > 1$).
+
+\fun{long}{Z_lvalrem_stop}{GEN *x, ulong p, int *stop} returns $e := v_p(x)$
+and replaces $x$ by $x / p^e$. Set \kbd{stop} to $1$ if the new value
+of $x$ is $ < p^2$ (and $0$ otherwise). To be used when trial dividing $x$
+by successive primes: the \kbd{stop} condition is cheaply tested while
+testing whether $p$ divides $x$ (is the quotient less than $p$?), and allows
+to decide that $n$ is prime if no prime $< p$ divides $n$. Not memory-clean.
 
 \fun{long}{Z_lval}{GEN x, ulong p} as \kbd{Z\_pval},
 except that \kbd{p} is an \kbd{ulong} ($\kbd{p} > 1$).
 
 \fun{long}{u_lvalrem}{ulong x, ulong p, ulong *r} as \kbd{Z\_pvalrem},
 except the inputs/outputs are now \kbd{ulong}s.
+
+\fun{long}{u_lvalrem_stop}{ulong *n, ulong p, int *stop} as
+\kbd{Z\_pvalrem\_stop}.
 
 \fun{long}{u_pvalrem}{ulong x, GEN p, ulong *r} as \kbd{Z\_pvalrem},
 except \kbd{x} and \kbd{r} are now \kbd{ulong}s.
@@ -2877,7 +2885,8 @@ prime factors of the \typ{INT} $n$ are less or equal to $lim$.
 \fun{GEN}{Z_issmooth_fact}{GEN n, ulong lim} returns \kbd{NULL} if a prime
 factor of the \typ{INT} $n$ is $> lim$, and returns the factorization
 of $n$ otherwise, as a \typ{MAT} with \typ{VECSMALL} columns (word-size
-primes and exponents).
+primes and exponents). Neither memory-clean nor suitable for
+\kbd{gerepileupto}.
 
 \fun{long}{Z_issquarefree}{GEN n} returns $1$ if the \typ{INT} \kbd{n}
 is square-free, and $0$ otherwise.
@@ -3227,11 +3236,11 @@ of \kbd{long}~x and \typ{INT}~\kbd{y}. As \kbd{kross} otherwise.
 \fun{long}{kronecker}{GEN x, GEN y} returns the \idx{Kronecker symbol} $(x|y)$
 of \typ{INT}s~x and~\kbd{y}. As \kbd{kross} otherwise.
 
-\fun{GEN}{pgener_Fp}{GEN p} returns a primitive root modulo \kbd{p}, assuming
-\kbd{p} is prime.
+\fun{GEN}{pgener_Fp}{GEN p} returns the smallest primitive root modulo
+\kbd{p}, assuming \kbd{p} is prime.
 
-\fun{GEN}{pgener_Zp}{GEN p} returns a primitive root modulo $p^k$, $k > 1$,
-assuming \kbd{p} is an odd prime.
+\fun{GEN}{pgener_Zp}{GEN p} returns the smallest primitive root modulo $p^k$,
+$k > 1$, assuming \kbd{p} is an odd prime.
 
 \fun{long}{Zp_issquare}{GEN x, GEN p} returns 1 if the \typ{INT} $x$ is
 a $p$-adic square, $0$ otherwise.
@@ -3247,13 +3256,13 @@ otherwise. If \kbd{py} is not \kbd{NULL}, set it to $y$ such that $y^K = x$
 modulo $n$.
 
 \fun{GEN}{pgener_Fp_local}{GEN p, GEN L}, \kbd{L} being a vector of
-primes dividing $p - 1$, returns an integer $x$ which is a generator of the
-$\ell$-Sylow of $\F_p^*$ for every $\ell$ in \kbd{L}. In other words,
-$x^{(p-1)/\ell} \neq 1$ for all such $\ell$. In particular, returns
-\kbd{pgener\_Fp(p)} if \kbd{L} contains all primes dividing $p - 1$.
+primes dividing $p - 1$, returns the smallest integer $x > 1$ which is a
+generator of the $\ell$-Sylow of $\F_p^*$ for every $\ell$ in \kbd{L}. In
+other words, $x^{(p-1)/\ell} \neq 1$ for all such $\ell$. In particular,
+returns \kbd{pgener\_Fp(p)} if \kbd{L} contains all primes dividing $p - 1$.
 It is not necessary, and in fact slightly inefficient, to include $\ell=2$,
-since 2 is treated separately in any case, i.e. the generator
-obtained is never a square.
+since 2 is treated separately in any case, i.e. the generator obtained is
+never a square.
 
 \fun{GEN}{rootsof1_Fp}{GEN n, GEN p} returns a primitive $n$-th root modulo
 the prime $p$.
@@ -3634,6 +3643,10 @@ if no such matrix exist.
 \typ{VECSMALL}
 
 \fun{GEN}{FpM_suppl}{GEN x, GEN p} as \kbd{suppl}
+
+\fun{GEN}{FpM_hess}{GEN x, GEN p} upper Hessenberg form of $x$ over $\F_p$.
+
+\fun{GEN}{FpM_charpoly}{GEN x, GEN p} characteristic polynomial of $x$.
 
 \subsubsec{\kbd{FqC}, \kbd{FqM} and \kbd{Fq}-linear algebra}
 
@@ -5643,7 +5656,12 @@ repeatedly called on the polynomial's coefficients.
 \fun{GEN}{ZXXV_to_FlxXV}{GEN V, ulong p, long v}, as \kbd{ZXX\_to\_FlxX},
 repeatedly called on the vector's coefficients.
 
-\fun{GEN}{ZM_to_Flm}{GEN x, ulong p} reduce \kbd{ZM}~\kbd{x} modulo \kbd{p}
+\fun{GEN}{RgC_to_Flc}{GEN x, ulong p} reduce the \typ{VEC}/\typ{COL}
+$x$ modulo $p$, yielding a \typ{VECSMALL}.
+
+\fun{GEN}{RgM_to_Flm}{GEN x, ulong p} reduce the \typ{MAT} $x$ modulo $p$.
+
+\fun{GEN}{ZM_to_Flm}{GEN x, ulong p} reduce \kbd{ZM}~$x$ modulo $p$
 (yielding an \kbd{Flm}).
 
 \fun{GEN}{ZV_to_zv}{GEN z}, converts coefficients using \kbd{itos}
@@ -5657,6 +5675,7 @@ to coefficient in Flx, result being a column vector.
 
 \fun{GEN}{FqV_to_FlxV}{GEN x, GEN T, GEN p}, converts coefficients in \kbd{Fq}
 to coefficient in Flx, result being a line vector.
+
 
 \fun{GEN}{FqM_to_FlxM}{GEN x, GEN T, GEN p}, converts coefficients in \kbd{Fq}
 to coefficient in Flx.
@@ -5995,6 +6014,8 @@ done.
 
 \fun{long}{zv_content}{GEN x} returns the gcd of the entries of $x$.
 
+\fun{long}{zv_dotproduct}{GEN x, GEN y}
+
 \fun{long}{zv_prod}{GEN x} returns the product of all the components
 of~\kbd{x} (assumes no overflow occurs).
 
@@ -6031,6 +6052,15 @@ $0$ otherwise.
 \fun{int}{zvV_equal}{GEN x, GEN y} returns $1$ if the two \kbd{zvV} (vectors
 of \kbd{zv}) are equal and $0$ otherwise.
 
+\subsec{\kbd{ZMV} / \kbd{zmV} (vectors of \kbd{ZM}/\kbd{zm})}
+
+\fun{int}{RgV_is_ZMV}{GEN x} Assuming \kbd{x} is a \typ{VEC}
+or \typ{COL} return $1$ if its components are \kbd{ZM}, and $0$ otherwise.
+
+\fun{GEN}{ZMV_to_zmv}{GEN z}
+
+\fun{GEN}{zmV_to_ZMV}{GEN z}
+
 \subsec{\kbd{RgC} / \kbd{RgV}, \kbd{RgM}}
 
 \kbd{RgC} and \kbd{RgV} routines assume the inputs are \kbd{VEC} or \kbd{COL}
@@ -6064,6 +6094,12 @@ the number of rows, resp.~columns of the \typ{MAT} $x$.
 and $y$ a scalar, returns the square matrix $x + y*\text{Id}$.
 
 \fun{GEN}{RgM_Rg_add_shallow}{GEN x, GEN y} as \kbd{RgM\_Rg\_add} with much
+fewer copies. Not suitable for \kbd{gerepileupto}.
+
+\fun{GEN}{RgM_Rg_sub}{GEN x, GEN y} assuming $x$ is a square matrix
+and $y$ a scalar, returns the square matrix $x - y*\text{Id}$.
+
+\fun{GEN}{RgM_Rg_sub_shallow}{GEN x, GEN y} as \kbd{RgM\_Rg\_sub} with much
 fewer copies. Not suitable for \kbd{gerepileupto}.
 
 \fun{GEN}{RgC_Rg_add}{GEN x, GEN y} assuming $x$ is a non-empty column vector
@@ -6479,8 +6515,13 @@ where $L > 0$ is allowed to be rational, the monic $Q\in \Z[X]$ has possibly
 smaller coefficients.
 
 \fun{GEN}{ZX_rescale}{GEN P, GEN h} returns $h^{\deg(P)} P(x/h)$.
-\kbd{P} is a \kbd{ZX} and \kbd{h} is a non-zero integer. (Leaves small
-objects on the stack. Suitable but inefficient for \kbd{gerepileupto}.)
+\kbd{P} is a \kbd{ZX} and \kbd{h} is a non-zero integer. Neither memory-clean
+nor suitable for \kbd{gerepileupto}.
+
+\fun{GEN}{ZX_rescale_lt}{GEN P} returns the monic integral polynomial
+$h^{\deg(P)-1} P(x/h)$, where \kbd{P} is a non-zero \kbd{ZX} and \kbd{h} is
+its leading coefficient. Neither memory-clean nor suitable for
+\kbd{gerepileupto}.
 
 \fun{GEN}{ZX_translate}{GEN P, GEN c} assume $P$ is a \kbd{ZX} and $c$ an
 integer. Returns $P(X + c)$ (optimized for $c = \pm 1$).
@@ -8802,6 +8843,9 @@ $x\geq 0$, assuming that \kbd{expx} is \kbd{mpexp}$(x)$.
 function at the (possibly negative) integer $s\neq 1$, in relative accuracy
 \kbd{prec}.
 
+\fun{GEN}{mplambertW}{GEN y} solution $x$ of the implicit equation
+$x \exp(x) = y$, for $y > 0$ a \typ{REAL}.
+
 \noindent Useful low-level functions which \emph{disregard} the sign of $x$:
 
 \fun{GEN}{sqrtr_abs}{GEN x} returns $\sqrt{|x|}$ assuming $x\neq 0$.
@@ -10015,6 +10059,9 @@ components.
 
 \fun{GEN}{vec_lengthen}{GEN v, long n} lengthens the vector \kbd{v}
 to \kbd{n} components. The extra components are not initialized.
+
+\fun{GEN}{vec_insert}{GEN v, long n, GEN x} inserts $x$ at position $n$ in the vector
+$v$.
 
 \section{Vectors of small integers}
 

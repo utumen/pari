@@ -299,6 +299,7 @@ GEN     random_FlxqE(GEN a4, GEN a6, GEN T, ulong p);
 
 /* FpE.c */
 
+long    Fl_elltrace(ulong a4, ulong a6, ulong p);
 GEN     Fle_add(GEN P, GEN Q, ulong a4, ulong p);
 GEN     Fle_dbl(GEN P, ulong a4, ulong p);
 GEN     Fle_mul(GEN P, GEN n, ulong a4, ulong p);
@@ -540,7 +541,6 @@ GEN     FpC_Fp_mul(GEN x, GEN y, GEN p);
 GEN     FpC_center(GEN z, GEN p, GEN pov2);
 GEN     FpC_red(GEN z, GEN p);
 GEN     FpC_to_mod(GEN z, GEN p);
-GEN     FpCs_to_FpC(GEN C);
 GEN     FpM_FpC_mul(GEN x, GEN y, GEN p);
 GEN     FpM_FpC_mul_FpX(GEN x, GEN y, GEN p, long v);
 GEN     FpM_center(GEN z, GEN p, GEN pov2);
@@ -620,6 +620,8 @@ GEN     RgM_Rg_add(GEN x, GEN y);
 GEN     RgM_Rg_add_shallow(GEN x, GEN y);
 GEN     RgM_Rg_div(GEN x, GEN y);
 GEN     RgM_Rg_mul(GEN x, GEN y);
+GEN     RgM_Rg_sub(GEN x, GEN y);
+GEN     RgM_Rg_sub_shallow(GEN x, GEN y);
 GEN     RgM_RgC_mul(GEN x, GEN y);
 GEN     RgM_RgV_mul(GEN x, GEN y);
 GEN     RgM_add(GEN x, GEN y);
@@ -641,6 +643,7 @@ GEN     RgV_Rg_mul(GEN x, GEN y);
 GEN     RgV_add(GEN x, GEN y);
 GEN     RgV_dotproduct(GEN x, GEN y);
 GEN     RgV_dotsquare(GEN x);
+int     RgV_is_ZMV(GEN V);
 long    RgV_isin(GEN v, GEN x);
 GEN     RgV_neg(GEN x);
 GEN     RgV_sub(GEN x, GEN y);
@@ -785,6 +788,7 @@ GEN     ZM_sub(GEN x, GEN y);
 GEN     ZM_supnorm(GEN x);
 GEN     ZM_to_Flm(GEN x, ulong p);
 GEN     ZM_to_zm(GEN z);
+GEN     ZMV_to_zmV(GEN z);
 void    ZM_togglesign(GEN M);
 GEN     ZM_zc_mul(GEN x, GEN y);
 GEN     ZM_zm_mul(GEN x, GEN y);
@@ -809,7 +813,9 @@ GEN     zm_mul(GEN x, GEN y);
 GEN     zm_to_Flm(GEN z, ulong p);
 GEN     zm_to_ZM(GEN z);
 GEN     zm_zc_mul(GEN x, GEN y);
+GEN     zmV_to_ZMV(GEN z);
 long    zv_content(GEN x);
+long    zv_dotproduct(GEN x, GEN y);
 int     zv_equal(GEN V, GEN W);
 int     zv_equal0(GEN V);
 GEN     zv_neg(GEN x);
@@ -846,6 +852,7 @@ GEN     ZX_neg(GEN x);
 GEN     ZX_rem(GEN x, GEN y);
 GEN     ZX_remi2n(GEN y, long n);
 GEN     ZX_rescale(GEN P, GEN h);
+GEN     ZX_rescale_lt(GEN P);
 GEN     ZX_shifti(GEN x, long n);
 GEN     ZX_sqr(GEN x);
 GEN     ZX_sqrspec(GEN a, long na);
@@ -951,6 +958,7 @@ GEN     indexrank(GEN x);
 GEN     inverseimage(GEN mat, GEN y);
 GEN     ker(GEN x);
 GEN     keri(GEN x);
+GEN     mateigen(GEN x, long flag, long prec);
 GEN     matimage0(GEN x,long flag);
 GEN     matker0(GEN x, long flag);
 GEN     matsolvemod0(GEN M, GEN D, GEN Y,long flag);
@@ -962,6 +970,8 @@ GEN     suppl(GEN x);
 
 /* alglin2.c */
 
+GEN     FpM_charpoly(GEN x, GEN p);
+GEN     FpM_hess(GEN x, GEN p);
 GEN     Flm_charpoly(GEN x, long p);
 GEN     Flm_hess(GEN x, ulong p);
 GEN     QM_minors_coprime(GEN x, GEN pp);
@@ -975,6 +985,7 @@ GEN     caract(GEN x, long v);
 GEN     caradj(GEN x, long v, GEN *py);
 GEN     carberkowitz(GEN x, long v);
 GEN     carhess(GEN x, long v);
+GEN     charpoly(GEN x, long v);
 GEN     charpoly0(GEN x, long v,long flag);
 GEN     gnorm(GEN x);
 GEN     gnorml1(GEN x,long prec);
@@ -1546,9 +1557,9 @@ GEN     minim(GEN a, GEN borne, GEN stockmax);
 GEN     minim_raw(GEN a, GEN borne, GEN stockmax);
 GEN     minim2(GEN a, GEN borne, GEN stockmax);
 GEN     padic_lindep(GEN x);
+GEN     perf(GEN a);
 GEN     qfrep0(GEN a, GEN borne, long flag);
 GEN     qfminim0(GEN a, GEN borne, GEN stockmax,long flag, long prec);
-GEN     perf(GEN a);
 GEN     seralgdep(GEN s, long p, long r);
 GEN     zncoppersmith(GEN P0, GEN N, GEN X, GEN B) ;
 
@@ -2138,6 +2149,7 @@ long    ZX_pval(GEN x, GEN p);
 long    ZX_pvalrem(GEN x, GEN p, GEN *px);
 long    Z_lval(GEN n, ulong p);
 long    Z_lvalrem(GEN n, ulong p, GEN *py);
+long    Z_lvalrem_stop(GEN *n, ulong p, int *stop);
 long    Z_pval(GEN n, GEN p);
 long    Z_pvalrem(GEN x, GEN p, GEN *py);
 GEN     cgetp(GEN x);
@@ -2189,6 +2201,7 @@ GEN     rfrac_to_ser(GEN x, long l);
 long    sizedigit(GEN x);
 long    u_lval(ulong x, ulong p);
 long    u_lvalrem(ulong x, ulong p, ulong *py);
+long    u_lvalrem_stop(ulong *n, ulong p, int *stop);
 long    u_pval(ulong x, GEN p);
 long    u_pvalrem(ulong x, GEN p, ulong *py);
 long    vecindexmax(GEN x);
@@ -2749,6 +2762,7 @@ GEN     subgroups_tableset(GEN S, long n);
 long    tableset_find_index(GEN tbl, GEN set);
 GEN     trivialgroup(void);
 GEN     vecperm_orbits(GEN v, long n);
+GEN     vec_insert(GEN v, long n, GEN x);
 int     vec_is1to1(GEN v);
 int     vec_isconst(GEN v);
 long    vecsmall_duplicate(GEN x);
@@ -2960,6 +2974,13 @@ int     uisprime(ulong n);
 ulong   uprime(long n);
 ulong   uprimepi(ulong n);
 
+/* qfisom.c */
+
+GEN     qfauto0(GEN g, GEN flags);
+GEN     qfautoexport(GEN g, long flag);
+GEN     qfisom0(GEN g, GEN h, GEN flags);
+GEN     qfisominit0(GEN g, GEN flags);
+
 /* random.c */
 
 GEN     genrand(GEN N);
@@ -2979,7 +3000,7 @@ int     isrealappr(GEN x, long l);
 GEN     polgraeffe(GEN p);
 GEN     roots(GEN x,long l);
 
-/* polsubcyclo.c */
+/* subcyclo.c */
 
 GEN     factor_Aurifeuille(GEN p, long n);
 GEN     factor_Aurifeuille_prime(GEN p, long n);
