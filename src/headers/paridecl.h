@@ -2338,6 +2338,7 @@ GEN     roundr_safe(GEN x);
 GEN     scalarpol(GEN x, long v);
 GEN     scalarpol_shallow(GEN x, long v);
 GEN     scalarser(GEN x, long v, long prec);
+GEN     ser_unscale(GEN P, GEN h);
 GEN     simplify(GEN x);
 GEN     simplify_shallow(GEN x);
 GEN     tayl(GEN x, long v, long precdl);
@@ -2443,6 +2444,7 @@ long    uissquarefree(ulong n);
 long    uissquarefree_fact(GEN f);
 ulong   unextprime(ulong n);
 ulong   uprecprime(ulong n);
+GEN     usumdivkvec(ulong n, GEN K);
 
 /* init.c */
 
