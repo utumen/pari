@@ -41,6 +41,9 @@ GEN     isprincipalforce(GEN bnf,GEN x);
 GEN     isprincipalgen(GEN bnf, GEN x);
 GEN     isprincipalgenforce(GEN bnf,GEN x);
 
+/* characters.c */
+GEN     charinit(GEN G, GEN v);
+
 /* F2x.c */
 
 GEN     F2c_to_Flc(GEN x);
