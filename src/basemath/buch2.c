@@ -1194,7 +1194,7 @@ testprimes(GEN bnf, GEN BOUND)
   /* finish looping up to BOUND */
   pari_warn(warner,"Zimmert's bound is large (%Pd), certification will take a long time", BOUND);
   gp = utoipos(bound);
-  for (av=avma;; gp = gerepileuptoint(av, nextprime(addis(gp,1))))
+  for (av=avma; cmpii(gp, BOUND) < 0; gp = gerepileuptoint(av, nextprime(addis(gp,1))))
   {
     GEN vP = idealprimedec(bnf, gp);
     long i, l = lg(vP);
