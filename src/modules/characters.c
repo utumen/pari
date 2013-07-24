@@ -34,17 +34,15 @@ is_bnr(GEN G)    /* bool */
 static GEN
 charlog(GEN G, GEN x)
 {
-  GEN p1 = gen_0;
   if (isbnr(G))
-    p1 = bnrisprincipal(G, x, 0);
+    return bnrisprincipal(G, x, 0);
   else if (isnfbid(G))
-    ideallog(gel(G, 1), x, gel(G, 2));
+    return ideallog(gel(G, 1), x, gel(G, 2));
   else
   {
     pari_err(e_MISC, "arg1 must be a nfbid or a bnr");
-    p1 = gen_0;
+    return NULL;
   }
-  return p1;
 }
 
 /* gcd of all components in vec */
@@ -64,10 +62,10 @@ vecgcd(GEN v)
 
 /* embed prod Z/d_iZ, dn|...d2|d1,  in prod Z/d_1Z */
 static GEN
-cyclic2torus(GEN cyc, GEN v)	  /* vec */
+cyclic2torus(GEN cyc, GEN v)    /* vec */
 {
   long l1;
-  GEN p2;	  /* vec */
+  GEN p2;    /* vec */
   l1 = glength(v);
   {
     long k;
@@ -79,10 +77,10 @@ cyclic2torus(GEN cyc, GEN v)	  /* vec */
 }
 
 static GEN
-torus2cyclic(GEN cyc, GEN v)	  /* vec */
+torus2cyclic(GEN cyc, GEN v)    /* vec */
 {
   long l1;
-  GEN p2;	  /* vec */
+  GEN p2;    /* vec */
   l1 = glength(v);
   {
     long k;
@@ -95,10 +93,10 @@ torus2cyclic(GEN cyc, GEN v)	  /* vec */
 
 /* product of chi^v[i] where chi is of order expo */
 GEN
-charinitZ1(GEN expo, GEN v)	  /* vec */
+charinitZ1(GEN expo, GEN v)    /* vec */
 {
   GEN order, chi = pol_x(fetch_user_var("chi"));
-  GEN p1;	  /* vec */
+  GEN p1;    /* vec */
   order = gdivent(expo, vecgcd(chi));
   p1 = cgetg(4, t_VEC);
   gel(p1, 1) = gmod(chi, expo);
@@ -109,7 +107,7 @@ charinitZ1(GEN expo, GEN v)	  /* vec */
 
 /* keep char as [ chi, mod, order ] */
 GEN
-charinit(GEN G, GEN v)	  /* vec */
+charinit(GEN G, GEN v)    /* vec */
 {
   GEN cyc = gen_0, chi;
   if (isnfbid(G))
@@ -136,21 +134,17 @@ charorder(GEN G, GEN chi)
 GEN
 charconductor(GEN G, GEN chi)
 {
-  GEN p1 = gen_0;
   if (isbnr(G))
-    p1 = bnrconductorofchar(G, torus2cyclic(member_cyc(G), chi));
+    return bnrconductorofchar(G, torus2cyclic(member_cyc(G), chi));
   else if (isnfbid(G))
     pari_err(e_MISC, "WIP");
   else
-  {
     pari_err(e_MISC, "arg1 must be a nfbid or a bnr");
-    p1 = gen_0;
-  }
-  return p1;
+  return NULL;
 }
 
 GEN
-charmul(GEN G, GEN chi1, GEN chi2)	  /* vec */
+charmul(GEN G, GEN chi1, GEN chi2)    /* vec */
 {
   if (!gequal(gel(chi1, 2), gel(chi2, 2)))
     pari_err(e_MISC, "WIP");
@@ -158,7 +152,7 @@ charmul(GEN G, GEN chi1, GEN chi2)	  /* vec */
 }
 
 GEN
-charpow(GEN G, GEN chi, GEN n)	  /* vec */
+charpow(GEN G, GEN chi, GEN n)    /* vec */
 {
   return charinitZ1(gel(chi, 2), gmul(n, gel(chi, 1)));
 }
@@ -166,16 +160,15 @@ charpow(GEN G, GEN chi, GEN n)	  /* vec */
 GEN
 chareval(GEN G, GEN chi, GEN x, GEN z, long prec)
 {
-  GEN e, p1 = gen_0;
+  GEN e;
   /* FIXME: be more careful since both elts and log can be t_COLS */ 
   if (typ(x) != t_COL)
     x = charlog(G, x);
   e = gmod(gmul(gel(chi, 1), x), gel(chi, 2));
   if (gequal0(z))
-    p1 = e;
+    return e;
   else if (typ(z) == t_VEC)
-    gel(z, gtos(e));
+    return gel(z, gtos(e));
   else
-    p1 = gpow(z, e, prec);
-  return p1;
+    return gpow(z, e, prec);
 }
