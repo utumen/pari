@@ -307,8 +307,7 @@ static GEN
 qfr3_1(struct qfr_data *S)
 {
   GEN y = cgetg(4, t_VEC);
-  qfr_1_fill(y, S);
-  return y;
+  qfr_1_fill(y, S); return y;
 }
 
 static GEN
@@ -747,12 +746,10 @@ redimag_1(pari_sp av, GEN a, GEN b, GEN c)
 static GEN
 redimag_av(pari_sp av, GEN q)
 {
-  GEN Q, a = gel(q,1), b = gel(q,2), c = gel(q,3);
-  long cmp, lb, la = lgefint(a), lc = lgefint(c);
+  GEN a = gel(q,1), b = gel(q,2), c = gel(q,3);
+  long cmp, lc = lgefint(c);
 
-  if (la == 3 && lc == 3) return redimag_1(av, a, b, c);
-  /* upper bound for size of final Qfb(a,b,c) */
-  lb = lgefint(b); (void)new_chunk(la + lb + lc + 7);
+  if (lgefint(a) == 3 && lc == 3) return redimag_1(av, a, b, c);
   cmp = absi_cmp(a, b);
   if (cmp < 0)
     REDB(a,&b,&c);
@@ -761,16 +758,17 @@ redimag_av(pari_sp av, GEN q)
   for(;;)
   {
     cmp = absi_cmp(a, c); if (cmp <= 0) break;
-    if (lgefint(a) == 3) return redimag_1(av, a, b, c);
+    lc = lgefint(a); /* lg(future c): we swap a & c next */
+    if (lc == 3) return redimag_1(av, a, b, c);
     swap(a,c); b = negi(b); /* apply rho */
     REDB(a,&b,&c);
   }
   if (cmp == 0 && signe(b) < 0) b = negi(b);
+  /* size of reduced Qfb(a,b,c) <= 3 lg(c) + 4 <= 4 lg(c) */
+  (void)new_chunk(lc<<2);
+  a = icopy(a); b = icopy(b); c = icopy(c);
   avma = av;
-  Q = cgetg(4, t_QFI);
-  gel(Q,1) = icopy(a);
-  gel(Q,2) = icopy(b);
-  gel(Q,3) = icopy(c); return Q;
+  retmkqfi(icopy(a), icopy(b), icopy(c));
 }
 GEN
 redimag(GEN q) { return redimag_av(avma, q); }
@@ -852,13 +850,9 @@ rho_get_BC(GEN *B, GEN *C, GEN b, GEN c, struct qfr_data *S)
 GEN
 qfr3_rho(GEN x, struct qfr_data *S)
 {
-  GEN B, C, y, b = gel(x,2), c = gel(x,3);
-
+  GEN B, C, b = gel(x,2), c = gel(x,3);
   rho_get_BC(&B, &C, b, c, S);
-  y = cgetg(4, t_VEC);
-  gel(y,1) = c;
-  gel(y,2) = B;
-  gel(y,3) = C; return y;
+  return mkvec3(c,B,C);
 }
 /* Not stack-clean */
 GEN
@@ -1242,38 +1236,26 @@ primeform(GEN x, GEN p, long prec)
   return y;
 }
 
-/* Let M and N in SL_2(Z), return (N*M^-1)[,1]
- *
-*/
+/* Let M and N in SL2(Z), return (N*M^-1)[,1] */
 static GEN
 SL2_div_mul_e1(GEN N, GEN M)
 {
-  GEN b = gcoeff(M, 2, 1);
-  GEN d = gcoeff(M, 2, 2);
-  GEN p2 = cgetg(3, t_VEC);
-  gel(p2,1) = subii(mulii(gcoeff(N, 1, 1), d),
-                    mulii(gcoeff(N, 1, 2), b));
-  gel(p2,2) = subii(mulii(gcoeff(N, 2, 1), d),
-                    mulii(gcoeff(N, 2, 2), b));
-  return p2;
+  GEN b = gcoeff(M,2,1), d = gcoeff(M,2,2);
+  GEN p = subii(mulii(gcoeff(N,1,1), d), mulii(gcoeff(N,1,2), b));
+  GEN q = subii(mulii(gcoeff(N,2,1), d), mulii(gcoeff(N,2,2), b));
+  return mkvec2(p,q);
 }
-/* Let M and N in SL_2(Z), return (N*[1,0;0,-1]*M^-1)[,1]
- *
-*/
+/* Let M and N in SL2(Z), return (N*[1,0;0,-1]*M^-1)[,1] */
 static GEN
 SL2_swap_div_mul_e1(GEN N, GEN M)
 {
-  GEN b = gcoeff(M, 2, 1);
-  GEN d = gcoeff(M, 2, 2);
-  GEN p2 = cgetg(3, t_VEC);
-  gel(p2,1) = addii(mulii(gcoeff(N, 1, 1), d),
-                    mulii(gcoeff(N, 1, 2), b));
-  gel(p2,2) = addii(mulii(gcoeff(N, 2, 1), d),
-                    mulii(gcoeff(N, 2, 2), b));
-  return p2;
+  GEN b = gcoeff(M,2,1), d = gcoeff(M,2,2);
+  GEN p = addii(mulii(gcoeff(N,1,1), d), mulii(gcoeff(N,1,2), b));
+  GEN q = addii(mulii(gcoeff(N,2,1), d), mulii(gcoeff(N,2,2), b));
+  return mkvec2(p,q);
 }
 
-/*Test equality modulo GL2*/
+/* Test equality modulo GL2 of two reduced forms */
 static int
 GL2_qfb_equal(GEN a, GEN b)
 {
@@ -1302,8 +1284,8 @@ qfisolvep(GEN Q, GEN p)
   {
     a = gel(Q,1);
     c = gel(Q,3); /* if principal form, use faster cornacchia */
-    if (gequal1(a)) return qfbsolve_cornacchia(c, p, 0);
-    if (gequal1(c)) return qfbsolve_cornacchia(a, p, 1);
+    if (equali1(a)) return qfbsolve_cornacchia(c, p, 0);
+    if (equali1(c)) return qfbsolve_cornacchia(a, p, 1);
   }
   d = qfb_disc(Q); if (kronecker(d,p) < 0) return gen_0;
   a = redimagsl2(Q, &N);
@@ -1335,24 +1317,18 @@ qfisolvep(GEN Q, GEN p)
 }
 
 GEN
-redrealsl2step(GEN A)
+redrealsl2step(GEN A, GEN d, GEN rd)
 {
   pari_sp ltop = avma;
-  GEN N;
-  GEN V = gel(A,1);
-  GEN M = gel(A,2);
-  GEN a = gel(V,1);
-  GEN b = gel(V,2);
-  GEN c = gel(V,3);
-  GEN d = qfb_disc3(a,b,c);
-  GEN rd = sqrti(d);
+  GEN N, V = gel(A,1), M = gel(A,2);
+  GEN a = gel(V,1), b = gel(V,2), c = gel(V,3);
   GEN ac = mpabs(c);
   GEN r = addii(b, gmax(rd, ac));
   GEN q = truedvmdii(r, shifti(ac, 1), NULL);
   r = subii(mulii(shifti(q, 1), ac), b);
   a = c; b = r;
   c = truedvmdii(subii(sqri(r), d), shifti(c,2), NULL);
-  if (signe(a) < 0) q = negi(q);
+  if (signe(a) < 0) togglesign(q);
   N = mkmat2(gel(M,2),
              mkcol2(subii(mulii(q, gcoeff(M, 1, 2)), gcoeff(M, 1, 1)),
                     subii(mulii(q, gcoeff(M, 2, 2)), gcoeff(M, 2, 1))));
@@ -1360,17 +1336,11 @@ redrealsl2step(GEN A)
 }
 
 GEN
-redrealsl2(GEN V)
+redrealsl2(GEN V, GEN d, GEN rd)
 {
-  pari_sp ltop = avma, btop, st_lim;
-  GEN u1, u2, v1, v2;
-  GEN M;
-  GEN a = gel(V,1);
-  GEN b = gel(V,2);
-  GEN c = gel(V,3);
-  GEN d = qfb_disc3(a,b,c);
-  GEN rd = sqrti(d);
-  btop = avma; st_lim = stack_lim(btop, 1);
+  pari_sp ltop = avma, st_lim = stack_lim(ltop, 1);
+  GEN M, u1, u2, v1, v2;
+  GEN a = gel(V,1), b = gel(V,2), c = gel(V,3);
   u1 = v2 = gen_1; v1 = u2 = gen_0;
   while (!ab_isreduced(a,b,rd))
   {
@@ -1383,10 +1353,10 @@ redrealsl2(GEN V)
     if (signe(a) < 0) togglesign(q);
     r = u1; u1 = v1; v1 = subii(mulii(q, v1), r);
     r = u2; u2 = v2; v2 = subii(mulii(q, v2), r);
-    if (low_stack(st_lim, stack_lim(btop, 1)))
+    if (low_stack(st_lim, stack_lim(ltop, 1)))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"redrealsl2");
-      gerepileall(btop, 7, &a,&b,&c,&u1,&u2,&v1,&v2);
+      gerepileall(ltop, 7, &a,&b,&c,&u1,&u2,&v1,&v2);
     }
   }
   M = mkmat2(mkcol2(u1,u2), mkcol2(v1,v2));
@@ -1397,21 +1367,23 @@ GEN
 qfrsolvep(GEN Q, GEN p)
 {
   pari_sp ltop = avma, btop, st_lim;
-  GEN N, P, P1, P2, M, d = qfb_disc(Q);
+  GEN N, P, P1, P2, M, rd, d = qfb_disc(Q);
   if (kronecker(d, p) < 0) { avma = ltop; return gen_0; }
-  M = N = redrealsl2(Q);
+  rd = sqrti(d);
+  M = N = redrealsl2(Q, d,rd);
   P = primeform(d, p, DEFAULTPREC);
-  P1 = redrealsl2(P);
+  P1 = redrealsl2(P, d,rd);
   togglesign( gel(P,2) );
-  P2 = redrealsl2(P);
+  P2 = redrealsl2(P, d,rd);
   btop = avma; st_lim = stack_lim(btop, 1);
-  while (!ZV_equal(gel(M,1), gel(P1,1)) && !ZV_equal(gel(M,1), gel(P2,1)))
+  for(;;)
   {
-    M = redrealsl2step(M);
+    if (ZV_equal(gel(M,1), gel(P1,1))) { N = gel(P1,2); break; }
+    if (ZV_equal(gel(M,1), gel(P2,1))) { N = gel(P2,2); break; }
+    M = redrealsl2step(M, d,rd);
     if (ZV_equal(gel(M,1), gel(N,1))) { avma = ltop; return gen_0; }
     if (low_stack(st_lim, stack_lim(btop, 1))) M = gerepileupto(btop, M);
   }
-  N = ZV_equal(gel(M,1),gel(P1,1))? gel(P1,2): gel(P2,2);
   return gerepilecopy(ltop, SL2_div_mul_e1(gel(M,2),N));
 }
 
