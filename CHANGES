@@ -29,6 +29,8 @@ PB  7- issquare(Mod(0,2),&s); s -> Mod(2,0) error [2.6.0, #1430]
    19- mateigen([5/3,7/45;0,21/10]) => precision error (missing eigenspace)
    20- subst(O(x^2),x,0*x) => SEGV [#1447]
    21- memory corruption in aprcl [2.6.0]
+   22- factormod(,2) => wrong result [2.6.0, #1451]
+   23- dirmul/dirdiv: incorrect result length when valuation > 1
 
   Added
     1- genus2red: an implementation of Liu's algorithm to determine the
@@ -92,6 +94,8 @@ BA 19- Port of the program ISOM by Bernt Souvignier for computation of
     9- [libpari] Z_lvalrem would destroy its argument. No longer.
    10- znprimroot(p^k) now always returns the smallest primitive root (was
        only true for k = 1)
+   11- gmul / gsqr for t_SER with t_INTMOD coefficients: reduce to Z[X] +
+       Kronecker substititution (quasi-linear vs. Karatsuba)
 
   Removed
     1- drop support for "gp -b buffersize" (obsolete since 2.2.10, 04/2005)
