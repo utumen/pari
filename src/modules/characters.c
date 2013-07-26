@@ -31,12 +31,12 @@ is_bnr(GEN G)    /* bool */
   return glength(G) == 6;
 }
 
-static GEN
+GEN
 charlog(GEN G, GEN x)
 {
-  if (isbnr(G))
+  if (is_bnr(G))
     return bnrisprincipal(G, x, 0);
-  else if (isnfbid(G))
+  else if (is_nfbid(G))
     return ideallog(gel(G, 1), x, gel(G, 2));
   else
   {
@@ -47,9 +47,9 @@ charlog(GEN G, GEN x)
 
 /* gcd of all components in vec */
 static GEN
-vecgcd(GEN v)
+vecgcd(GEN v, GEN expo)
 {
-  GEN g = gen_0;
+  GEN g = expo;
   long l1;
   l1 = glength(v);
   {
@@ -62,47 +62,49 @@ vecgcd(GEN v)
 
 /* embed prod Z/d_iZ, dn|...d2|d1,  in prod Z/d_1Z */
 static GEN
-cyclic2torus(GEN cyc, GEN v)    /* vec */
+cyclic2torus(GEN cyc, GEN v)
 {
   long l1;
-  GEN p2;    /* vec */
+  GEN res, d1 = gel(cyc, 1);
   l1 = glength(v);
   {
     long k;
-    p2 = cgetg(l1+1, t_VEC);
+    res = cgetg(l1+1, t_VEC);
     for (k = 1; k <= l1; ++k)
-      gel(p2, k) = gmod(gdivent(gmul(gel(v, k), gel(cyc, 1)), gel(cyc, k)), gel(cyc, 1));
+      gel(res, k) = modii(truedivii(mulii(gel(v, k), gel(cyc, 1)), gel(cyc, k)),
+                   d1);
   }
-  return p2;
+  return res;
 }
-
+/* inverse map (assume defined) */
 static GEN
 torus2cyclic(GEN cyc, GEN v)    /* vec */
 {
   long l1;
-  GEN p2;    /* vec */
+  GEN res, d1 = gel(cyc, 1);
   l1 = glength(v);
   {
     long k;
-    p2 = cgetg(l1+1, t_VEC);
+    res = cgetg(l1+1, t_VEC);
     for (k = 1; k <= l1; ++k)
-      gel(p2, k) = gmod(gdivent(gel(v, k), gdivent(gel(cyc, 1), gel(cyc, k))), gel(cyc, k));
+      gel(res, k) = modii(truedivii(gel(v, k), truedivii(d1, gel(cyc, k))),
+          gel(cyc, k));
   }
-  return p2;
+  return res;
 }
 
-/* product of chi^v[i] where chi is of order expo */
-GEN
-charinitZ1(GEN expo, GEN v)    /* vec */
+/* product of chi^v[i] where each chi is of order expo */
+static GEN
+charinitZ1(GEN expo, GEN chi)    /* vec */
 {
-  GEN order, chi = pol_x(fetch_user_var("chi"));
-  GEN p1;    /* vec */
-  order = gdivent(expo, vecgcd(chi));
-  p1 = cgetg(4, t_VEC);
-  gel(p1, 1) = gmod(chi, expo);
-  gel(p1, 2) = gcopy(expo);
-  gel(p1, 3) = gcopy(order);
-  return p1;
+  GEN order;
+  GEN res;    /* vec */
+  order = truedivii(expo, vecgcd(chi, expo));
+  res = cgetg(4, t_VEC);
+  gel(res, 1) = gmod(chi, expo);
+  gel(res, 2) = gcopy(expo);
+  gel(res, 3) = gcopy(order);
+  return res;
 }
 
 /* keep char as [ chi, mod, order ] */
@@ -110,9 +112,9 @@ GEN
 charinit(GEN G, GEN v)    /* vec */
 {
   GEN cyc = gen_0, chi;
-  if (isnfbid(G))
+  if (is_nfbid(G))
     cyc = gcopy(member_cyc(gel(G, 2)));
-  else if (isbnr(G))
+  else if (is_bnr(G))
     cyc = gcopy(member_cyc(G));
   else
     pari_err(e_MISC, "arg1 must be a nfbid or a bnr");
@@ -134,9 +136,9 @@ charorder(GEN G, GEN chi)
 GEN
 charconductor(GEN G, GEN chi)
 {
-  if (isbnr(G))
+  if (is_bnr(G))
     return bnrconductorofchar(G, torus2cyclic(member_cyc(G), chi));
-  else if (isnfbid(G))
+  else if (is_nfbid(G))
     pari_err(e_MISC, "WIP");
   else
     pari_err(e_MISC, "arg1 must be a nfbid or a bnr");
@@ -164,9 +166,8 @@ chareval(GEN G, GEN chi, GEN x, GEN z, long prec)
   /* FIXME: be more careful since both elts and log can be t_COLS */ 
   if (typ(x) != t_COL)
     x = charlog(G, x);
-  e = gmod(gmul(gel(chi, 1), x), gel(chi, 2));
-  if (gequal0(z))
-    return e;
+  e = modii(RgV_RgC_mul(gel(chi, 1), x), gel(chi, 2));
+  if (!z) return e;
   else if (typ(z) == t_VEC)
     return gel(z, gtos(e));
   else
