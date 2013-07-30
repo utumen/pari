@@ -3810,7 +3810,7 @@ START:
   {
     do
     {
-      pari_sp av4 = avma;
+      pari_sp av3 = avma;
       long n = W ? lg(W) - 1 : 0, LIE = (R && n && (squash_index % 2));
       if (need > 0)
       {
@@ -3857,7 +3857,6 @@ START:
       {
         long j, k;
         REL_t *last = cache.last;
-        pari_sp av3 = avma;
         GEN p0;
         j = done_small % (F.KC+1);
         if (j == 0) p0 = NULL;
@@ -3881,14 +3880,12 @@ START:
         }
         if (lg(F.L_jid) > 1)
           small_norm(&cache, &F, nf, Nrelid, M_sn, fact, p0);
-        set_avma(av3);
         if (!A && cache.last != last) small_fail = 0; else small_fail++;
         done_small++;
         F.sfb_chg = 0;
       }
       else if (need > 0)
       { /* Random relations */
-        pari_sp av3 = avma;
         if (++nreldep > F.MAXDEPSIZESFB) {
           if (++sfb_trials > SFB_MAX && LIMC < LIMCMAX/6) goto START;
           F.sfb_chg = sfb_INCREASE;
@@ -3898,8 +3895,8 @@ START:
           F.sfb_chg = sfb_CHANGE;
         if (F.sfb_chg && !subFB_change(&F)) goto START;
         rnd_rel(&cache, &F, nf, fact);
-        set_avma(av3);
       }
+      set_avma(av3);
       if (A) cache.end = cache.last;
       if (LIE)
       { /* restore add_rel subsystem: undo above lie */
@@ -3920,18 +3917,18 @@ START:
         M = nf_get_M(nf);
         if (precdouble) gunclone(nf0);
         precdouble++; precpb = NULL;
+        set_avma(av3);
 
         if (flag)
         { /* recompute embs only, no need to redo HNF */
           long j, le = lg(embs), lC = lg(C);
           GEN E;
-          set_avma(av4);
           for (rel = cache.base+1, i = 1; i < le; i++,rel++)
             gel(embs,i) = rel_embed(rel, &F, embs, i, M, RU, R1, PREC);
           E = RgM_mul(embs, rowslice(C, RU+1, nbrows(C)));
           for (j = 1; j < lC; j++)
             for (i = 1; i <= RU; i++) gcoeff(C,i,j) = gcoeff(E,i,j);
-          av4 = avma;
+          av3 = avma;
         }
         else
         { /* recompute embs + HNF */
