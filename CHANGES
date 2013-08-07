@@ -14,6 +14,7 @@ BA  2- [Configure] fix support for multiarch systems for GMP
     6- stack corruption in carberkowitz / charpoly(,,3) [ session crash ]  [F19]
     7- subst(O(x^2),x,0*x) => SEGV [#1447]                                 [F20]
     8- bnfcertify() when primelimit < Zimmert bound => oo loop
+    9- x,y a t_PADIC, x === y always returned 0                            [F24]
 
 [last column crossreferences current development release 2.6.0]
 Done for version 2.5.4 (released 13/05/2013):
