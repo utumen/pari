@@ -157,18 +157,22 @@ charinit(GEN G, GEN v)    /* vec */
   return charinitZ1(gel(cyc, 1), chi);
 }
 
-static GEN
+GEN
 char_next(GEN G, GEN chi)
 {
-  GEN cyc = getcyc(G), ;
-  long i = 1;
-  if (G->r == 0) return 0; /* no more elt */
-  while (++G->j[i] == G->cyc[i]) /* from 0 to cyc[i]-1 */
-  {
-    G->j[i] = 0;
-    if (++i > G->r) return 0; /* no more elt */
-  }
-  return i; /* we have multiplied by gen[i] */
+  GEN expo, cyc, c;
+  long i;
+  cyc = getcyc(G);
+  expo = gel(cyc, 1);
+  i = glength(cyc);
+  c = gcopy(gel(chi, 1));
+  if (glength(c) != i) pari_err(e_MISC, "bad number of components");
+  output(cyc);
+  do {
+    if( !i ) pari_err(e_MISC, "last character");
+    gel(c, i) = modii(addii(gel(c, i), truedivii(expo, gel(cyc, i))), expo);
+  } while ( !signe(gel(c, i--)) );
+  return charinitZ1( expo, c);
 }
 
 GEN
