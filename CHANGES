@@ -16,6 +16,7 @@ BA  2- [Configure] fix support for multiarch systems for GMP
     8- bnfcertify() when primelimit < Zimmert bound => oo loop
     9- dirmul/dirdiv: incorrect result length when valuation > 1           [F23]
    10- x,y a t_PADIC, x === y always returned 0                            [F24]
+   11- round((1e-40+x) / (1e-39+x)) would create the invalid object x/x    [F26]
 
 [last column crossreferences current development release 2.6.0]
 Done for version 2.5.4 (released 13/05/2013):
