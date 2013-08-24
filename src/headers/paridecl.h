@@ -3182,6 +3182,7 @@ GEN     thetanullk(GEN q, long k, long prec);
 GEN     trueeta(GEN x, long prec);
 GEN     u_sumdedekind_coprime(long h, long k);
 GEN     veceint1(GEN nmax, GEN C, long prec);
+GEN     vecincgam(GEN s, GEN C, GEN eC, long N, long prec);
 GEN     vecthetanullk(GEN q, long k, long prec);
 GEN     vecthetanullk_tau(GEN tau, long k, long prec);
 GEN     weber0(GEN x, long flag,long prec);

@@ -1111,6 +1111,94 @@ mpveceint1(GEN C, GEN eC, long N)
   avma = av0; return w;
 }
 
+/* n^s, n = 1..N */
+static GEN
+vecns(GEN s, ulong N, long prec)
+{
+  GEN v = const_vec(N, NULL);
+  forprime_t S;
+  ulong p;
+  u_forprime_init(&S, 2, N);
+  while ( (p = u_forprime_next(&S)) )
+  {
+    GEN ps = gpow(utoipos(p), s, prec);
+    ulong m, q;
+    for (q = p; q <= N; q *= p)
+      for (m = q; m <= N; m += q)
+        gel(v,m) = gel(v,m)? gmul(gel(v,m), ps): ps;
+  }
+  return v;
+}
+
+/* C > 0 t_REAL, eC = exp(C), 0 <= A < B */
+/* returns vector(N,n,if(n % B == A,incgam(s,n*C),0)). */
+//  eps = exp(-DL);
+//  if (real(s)<=eps && abs(s-round(real(s)))<10^5*eps,ga=0,ga=gamma(s));
+GEN
+vecincgam_i(GEN s, GEN C, GEN eC, long N, long A, long B, GEN vns, GEN ga,
+            long prec)
+{
+  double DL;
+  long Nmin = 15; /* >= 1. E.g. between 10 and 30, but little effect */
+  long n, n0, j, jmin, jmax;
+  GEN w;
+  GEN en, Cs, v, sj;
+  pari_sp av0;
+  if (!N) return cgetg(1,t_VEC);
+  if (B == 1)
+    w = cgetg(N+1, t_VEC);
+  else
+    w = const_vec(N, gen_0);
+  n0 = A? A: B;
+  if (typ(s) != t_COMPLEX)
+    for (n = n0; n <= N; n += B) gel(w,n) = cgetr(prec);
+  else
+    for (n = n0; n <= N; n += B) gel(w,n) = cgetc(prec);
+  av0 = avma;
+  if (N < Nmin) Nmin = N;
+  for (n = n0; n <= Nmin; n += B, avma = av0)
+    gaffect(incgam0(s, gmulgs(C,n), ga, prec), gel(w,n));
+  if (Nmin == N) return w;
+
+  DL = bit_accuracy_mul(prec, LOG2) + 5;
+  jmin = ceil(DL/log(N)) + 1;
+  jmax = ceil(DL/log(Nmin)) + 1;
+
+  if (!eC) eC = mpexp(C);
+  if (!vns) vns = vecns(s,N,prec);
+  if (B != 1) N -= (N-A) % B; /* largest n = A mod B, n <= N */
+  en = powrs(eC, -N);
+  if (B != 1) eC = powrs(eC, B);
+  v = sum_jall(mulrs(C,B), jmax, prec);
+  sj = utor(B, prec);
+  Cs = gpow(C,s,prec);
+  for(j = 1; j <= jmax; j++)
+  {
+    gel(v,j) = gmul(gel(v,j), gmul(Cs,sj));
+    sj = gmul(sj, gmulgs(gsubgs(gdivgs(s,j), 1), B));
+  }
+  gaffect(incgam0(s, mulrs(C,N), ga, prec), gel(w,N));
+  for (j = jmin, n = N-B; j <= jmax; j++)
+  {
+    long limN = maxss((long)ceil(exp(DL/j)), Nmin);
+    GEN polsh;
+    setlg(v, j+1);
+    polsh = RgV_to_RgX_reverse(v, 0);
+    for (; n >= limN; n -= B)
+    {
+      GEN S = gdiv(poleval(polsh, utoipos(n)), rpowuu(n,j,prec));
+      gaffect(gadd(gel(w, n+B), gmul(en, gmul(gel(vns,n),S))), gel(w,n));
+      en = mulrr(en,eC); /* exp(-n C) */
+    }
+  }
+  avma = av0; return w;
+}
+GEN
+vecincgam(GEN s, GEN C, GEN eC, long N, long prec)
+{
+  return vecincgam_i(s,C,eC,N,0,1,NULL,NULL,prec);
+}
+
 /* e t_REAL, vector of e^i, 1 <= i <= n */
 GEN
 powruvec(GEN e, ulong n)
