@@ -1,7 +1,11 @@
 # $Id$
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 
-Done for version 2.6.1 (released ??/??/2013):
+Done for version 2.6.2 (released ??/??/2013):
+  Fixed
+    1- eulerphi(t_INT factorization) corrupted the input
+
+Done for version 2.6.1 (released 20/09/2013):
 
   Fixed
     1- Allow compounding 1-letter flags to gp, e.g. qp -qf [ used to silently
@@ -31,7 +35,15 @@ PB  7- issquare(Mod(0,2),&s); s -> Mod(2,0) error [2.6.0, #1430]
    21- memory corruption in aprcl [2.6.0]
    22- factormod(,2) => wrong result [2.6.0, #1451]
    23- dirmul/dirdiv: incorrect result length when valuation > 1
-   24- x,y a t_PADIC, x === y always returned 0
+   24- x,y a t_PADIC, x === y always returned 0 [2.6.0]
+   25- bernpol(0) => memory corruption [2.6.0, #1458]
+   26- round((1e-40+x) / (1e-39+x)) would create the invalid object x/x
+   27- polgalois(x^11 + 627*x^4 - 584) -> F_110 instead of S_11 [#1460]
+   28- input lines with more than 2^31 characters (without \n) resulted in a
+       truncated read [#1461]
+   29- znlog(1,Mod(8,9)) -> division by 0 [#1463]
+   30- plot(x=1,2,x) gave a graph with 0<=y<=2, instead of ymin<=y<=ymax
+   31- ?= or even = would apparently hang GP (waiting for further input)
 
   Added
     1- genus2red: an implementation of Liu's algorithm to determine the
@@ -77,6 +89,10 @@ BA 19- Port of the program ISOM by Bernt Souvignier for computation of
        automorphisms and isomorphisms of lattices.
        New GP functions qfauto, qfisom, qfisominit, qfautoexport
    20- [libpari] RgX_mullow, RgX_sqrlow
+   21- [libpari] embed_T2, embednorm_T2, embed_roots, embed_disc, embed_norm
+   22- arithmetic functions now accept factorization matrices, you can use any
+       of f(N), f(factor(N)) or f([N, factor(N)])
+   23- GP function readstr
 
   Changed
     1- gp --primelimit lim (gp -p lim) is deprecated. Use the generic form
@@ -100,6 +116,8 @@ BA 19- Port of the program ISOM by Bernt Souvignier for computation of
        Kronecker substititution (quasi-linear vs. Karatsuba)
    12- Mulders/Hanrot-Zimmerman short products for power series
 HC 13- new mpveceint1 implementation: faster and more precise
+   14- version string for development versions: added number of reachable
+       commits (as per git rev-list). Affects version() [#1346]
 
   Removed
     1- drop support for "gp -b buffersize" (obsolete since 2.2.10, 04/2005)

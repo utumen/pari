@@ -359,9 +359,11 @@ bachcomp(GEN pol, long I, long S, GEN V, GEN W, GEN Fv)
     }
   }
   if (nlist != sum)
-  /* the number of vectors with scalar product S is already different */
-    return 0;
-  if (nlist == 0) return 1;
+  {
+    /* the number of vectors with scalar product S is already different */
+    avma=av; return 0;
+  }
+  if (nlist == 0) { avma=av; return 1; }
   /* listxy is the list of the nxy vectors from list that have scalar product S
      with v[list[i]] */
   listxy = cgetg(nlist+1,t_VECSMALL);
@@ -440,9 +442,8 @@ operate(long nr, GEN A, GEN V)
   pari_sp av = avma;
   long im,eps;
   GEN w = zm_zc_mul(A,gel(V,labs(nr)));
-  if (nr < 0)
-    w = zv_neg(w);
   eps = zv_canon(w);
+  if (nr < 0) eps = -eps; /* -w */
   im = vecvecsmall_search(V,w,0);
   if (!im) pari_err_BUG("qfauto, image of vector not found");
   avma = av;
@@ -452,11 +453,10 @@ operate(long nr, GEN A, GEN V)
 static GEN
 orbit(GEN pt, long ipt, long npt, GEN H, GEN V)
 {
-  pari_sp av = avma;
   long i, cnd, im;
   long n = lg(V)-1, nH = lg(H)-1, norb = npt+16, no = npt;
   GEN flag = zero_Flv(2*n+1)+n+1; /*We need negative indices*/
-  pari_sp av2 = avma;
+  pari_sp av = avma;
   GEN orb = cgetg(norb+1,t_VECSMALL);
   for (i = 1; i <= npt; ++i)
   {
@@ -473,14 +473,13 @@ orbit(GEN pt, long ipt, long npt, GEN H, GEN V)
         if (no==norb)
         {
           norb<<=1;
-          orb = gerepileuptoleaf(av2, vecsmall_lengthen(orb, norb));
+          orb = gerepileuptoleaf(av, vecsmall_lengthen(orb, norb));
         }
         orb[++no] = im;
         flag[im] = 1;
       }
     }
-  setlg(orb,no+1);
-  return gerepilecopy(av,orb);
+  setlg(orb,no+1); return orb;
 }
 
 /* return the length of the orbit of pt under the first nG matrices in G */
@@ -537,6 +536,17 @@ orbdelete(GEN orb1, GEN orb2)
     }
   }
   return len;
+}
+
+static long
+orbsubtract(GEN Cs, GEN pt, long ipt, long npt, GEN H, GEN V, long *len)
+{
+  pari_sp av = avma;
+  long nC;
+  GEN orb = orbit(pt, ipt, npt, H, V);
+  if (len) *len = lg(orb)-1;
+  nC = orbdelete(Cs, orb);
+  avma = av; return nC;
 }
 
 /* Generates the matrix X which has as row per[i] the vector nr. x[i] from the
@@ -1006,7 +1016,7 @@ autom(struct group *G, struct qfauto *qf, struct fingerprint *fp,
                                           struct qfcand *cand)
 {
   long i, j, step, im, nC, nH, found, tries;
-  GEN  x, orb, bad, H;
+  GEN  x, bad, H;
   long nbad;
   GEN V = qf->V;
   long dim = qf->dim, n = lg(V)-1;
@@ -1042,10 +1052,8 @@ autom(struct group *G, struct qfauto *qf, struct fingerprint *fp,
       mael(C,step,1) = fp->e[step];
       nC = 1;
     }
-    orb = orbit(fp->e, step-1, 1, H, V);
-    G->ord[step] = lg(orb)-1;
     /* delete the orbit of the step-th base-vector from the candidates */
-    nC = orbdelete(gel(C,step), orb);
+    nC = orbsubtract(gel(C,step), fp->e, step-1, 1, H, V, &(G->ord[step]));
     while (nC > 0  &&  (im = mael(C,step,1)) != 0)
     {
       found = 0;
@@ -1068,15 +1076,14 @@ autom(struct group *G, struct qfauto *qf, struct fingerprint *fp,
       if (found == 0)
         /* x[0]...x[step] can not be continued to an automorphism */
       {
-        GEN oc = orbit(mkvecsmall(im), 0, 1, H, V);
         /* delete the orbit of im from the candidates for x[step] */
-        nC = orbdelete(gel(C,step), oc);
+        nC = orbsubtract(gel(C,step),mkvecsmall(im), 0, 1, H, V, NULL);
         bad[++nbad] = im;
       }
       else
         /* a new generator has been found */
       {
-        GEN Gstep, oc;
+        GEN Gstep;
         ++G->ng[step];
         /* append the new generator to G->g[step] */
         Gstep = vec_lengthen(gel(G->g,step),G->ng[step]);
@@ -1087,16 +1094,8 @@ autom(struct group *G, struct qfauto *qf, struct fingerprint *fp,
         for (nH = 0, i = step; i <= dim; ++i)
           for (j = 1; j <= G->ng[i]; ++j)
             gel(H,++nH) = gmael(G->g,i,j);
-        /* compute the new orbit of fp.e[step] */
-        orb = orbit(fp->e, step-1, 1, H, V);
-        G->ord[step] = lg(orb)-1;
-        /* delete the orbit from the candidates for x[step] */
-        nC = orbdelete(gel(C,step), orb);
-        /* compute the new orbit of the vectors, which could not be continued
-           to an automorphism */
-        oc = orbit(bad, 0, nbad, H, V);
-        /* delete the orbit from the candidates */
-        nC = orbdelete(gel(C,step), oc);
+        nC = orbsubtract(gel(C,step), fp->e, step-1, 1, H, V, &(G->ord[step]));
+        nC = orbsubtract(gel(C,step), bad, 0, nbad, H, V, NULL);
       }
     }
     /* test, whether on step STAB some generators may be omitted */
@@ -1147,8 +1146,8 @@ init_qfauto(GEN F, long max, struct qfauto *qf, GEN norm)
 {
   long i, j, k;
   GEN W, v;
-  GEN M = minim_raw(zm_to_ZM(gel(F,1)), stoi(max), NULL);
-  GEN V = gel(M, 3);
+  GEN M = minim(zm_to_ZM(gel(F,1)), stoi(max), NULL);
+  GEN V = ZM_to_zm(gel(M, 3));
   long n = lg(V)-1, f = lg(F)-1, dim = lg(gel(F,1))-1;
   for (i = 1; i <= n; ++i)
   {
@@ -1163,8 +1162,7 @@ init_qfauto(GEN F, long max, struct qfauto *qf, GEN norm)
         max = l;
     }
   }
-  if (max > MAXENTRY)
-    pari_err(e_MISC,"qfisom: lattice too large");
+  if (max > MAXENTRY) pari_err_OVERFLOW("qfisom [lattice too large]");
   qf->p = unextprime(2*max+1);
   V = vecvecsmall_sort_uniq(V);
   if (!norm)
@@ -1197,8 +1195,7 @@ init_qfauto(GEN F, long max, struct qfauto *qf, GEN norm)
       for (k = 1; k <= dim; ++k)
       {
         vij[k] = zv_dotproduct(gel(Fi,k), Vj);
-        if (labs(vij[k]) > max)
-          pari_err(e_MISC,"qfisom: lattice too large");
+        if (labs(vij[k]) > max) pari_err_OVERFLOW("qfisom [lattice too large]");
       }
     }
   }
@@ -1346,17 +1343,16 @@ scpforms(GEN b, struct qfauto *qf)
 static GEN
 gen_comb(long cdep, GEN A, GEN e, struct qfauto *qf, long lim)
 {
-  long i;
-  long dim = lg(A)-1;
+  long i, dim = lg(A)-1;
   GEN comb = cgetg(dim+1,t_VEC);
-  pari_sp av = avma;
   for (i = 1; i <= dim; ++i)
   {
+    pari_sp av = avma;
     GEN trans, ccoef, cF, B, BI;
     GEN sumveclist, sumvecbase;
     GEN list = scpvecs(&sumveclist, i, e, cdep, qf);
     GEN M = zm_to_ZM(sumveclist);
-    GEN T = lllgramint(gmul(gmul(shallowtrans(M),A),M));
+    GEN T = lllgramint(qf_apply_ZM(A,M));
     if (lim && lg(T)-1>=lim) return NULL;
     B = ZM_mul(M,T);
     BI = RgM_solve(B,NULL);
@@ -1365,7 +1361,6 @@ gen_comb(long cdep, GEN A, GEN e, struct qfauto *qf, long lim)
     ccoef = ZM_trunc_to_zm(RgM_mul(BI,M));
     cF = scpforms(sumvecbase, qf);
     gel(comb,i) = gerepilecopy(av, mkvec4(list, trans, ccoef, cF));
-    av=avma;
   }
   return comb;
 }
@@ -1400,6 +1395,7 @@ init_flags(struct qfcand *cand, GEN A, struct fingerprint *fp,
       pari_err_TYPE("qfisominit",flags);
     cdep = gtos(gel(flags,1));
     bach = minss(gtos(gel(flags,2)),lg(fp->e)-1);
+    if (cdep<0 || bach<0) pari_err_FLAG("qfisom");
     cand->cdep = cdep;
     cand->comb = cdep ? gen_comb(cdep, zm_to_ZM(A), fp->e, qf, 0): NULL;
     cand->bacher_pol = init_bacher(bach, fp, qf);
@@ -1619,7 +1615,7 @@ iso(long step, GEN x, GEN C, struct qfauto *qf, struct qfauto *qff,
     struct fingerprint *fp, GEN G, struct qfcand *cand)
 {
   int  i, Maxfail;
-  GEN H, orb;
+  GEN H;
   long dim = qf->dim;
   long found = 0;
   while (mael(C,step,1) != 0  &&  found == 0)
@@ -1650,9 +1646,8 @@ iso(long step, GEN x, GEN C, struct qfauto *qf, struct qfauto *qff,
       }
       if (found == 1)
         return 1;
-      orb = orbit(x, step-1, 1, G, qff->V);
       /* delete the orbit of the chosen vector from the list of candidates */
-      orbdelete(gel(C,step), orb);
+      orbsubtract(gel(C,step), x, step-1, 1, G, qff->V, NULL);
     }
     else
     {
@@ -1720,6 +1715,9 @@ qfisom(GEN F, GEN FF, GEN flags)
   long max;
   GEN norm = init_qfisom(F, &fp, &cand, &qf, flags, &max);
   init_qfauto(FF, max, &qff, norm);
+  if (lg(qf.W)!=lg(qff.W)
+      || !zvV_equal(vecvecsmall_sort(qf.W), vecvecsmall_sort(qff.W)))
+    { avma=av; return gen_0; }
   G = mkvec(scalar_Flm(-1, qff.dim));
   res = isometry(&qf, &qff, &fp, G, &cand);
   if (!res) { avma=av; return gen_0; }

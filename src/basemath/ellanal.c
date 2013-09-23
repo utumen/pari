@@ -36,6 +36,9 @@ struct bg_data
 
 typedef void bg_fun(void*el, GEN *psum, GEN n, GEN a, long jmax);
 
+/* a = a_n, where p = bg->pp[i] divides n, and lasta = a_{n/p}.
+ * Call fun(E, psum, N, a_N, 0), for all N, n | N, P^+(N) <= p, a_N != 0,
+ * i.e. assumes that fun accumulates psum += a_N * w(N) */
 static void
 gen_BG_add(void *E, bg_fun *fun, struct bg_data *bg, GEN *psum, GEN n, long i, GEN a, GEN lasta)
 {
@@ -158,19 +161,29 @@ gen_BG_rec(void *E, bg_fun *fun, struct bg_data *bg, GEN sum0)
    by Bill Allombert.
 */
 
+/* used to compute exp((g*bgbnd + b) C) = baby[b] * giant[g] */
+struct babygiant
+{
+  GEN baby, giant;
+  ulong bgbnd;
+};
+
 struct ellld {
   GEN E, N; /* ell, conductor */
   GEN bnd; /* t_INT; will need all an for n <= bnd */
   ulong rootbnd; /* floor(sqrt(bnd)) */
-  ulong bgbnd; /* rootbnd+1 */
-  long r; /* we are comuting L^{(r)}(1) */
+  long r; /* we are computing L^{(r)}(1) */
   GEN X; /* t_REAL, 2Pi / sqrt(N) */
   GEN eX; /* t_REAL, exp(X) */
   GEN emX; /* t_REAL, exp(-X) */
-  GEN gcache, gjcache, baby, giant; /* t_VEC of t_REALs */
+  long epsbit;
+  /* only if r > 1 */
   GEN alpha; /* t_VEC of t_REALs, except alpha[1] = gen_1 */
   GEN A; /* t_VEC of t_REALs, A[1] = 1 */
-  long epsbit;
+  /* only if r = 1 */
+  GEN gcache, gjcache; /* t_VEC of t_REALs */
+  /* only if r = 0 */
+  struct babygiant BG[1];
 };
 
 static GEN
@@ -363,17 +376,22 @@ compute_Gr_Sx(struct ellld *el, GEN m, ulong sm)
   return gerepileuptoleaf(av, odd(r)? subrr(p4, p3): subrr(p3, p4));
 }
 
+/* return G_r(X), cache values G(n*X), n < rootbnd.
+ * If r = 0, G(x) = exp(-x), cache Baby/Giant struct in el->BG
+ * If r >= 2, precompute the expansions at 0 and oo of G */
 static GEN
-init_Gr(struct ellld *el, long prec)
+init_G(struct ellld *el, long prec)
 {
   if (el->r == 0)
   {
-    el->bgbnd = el->rootbnd+1;
-    el->baby  = powruvec(el->emX, el->bgbnd);
-    el->giant = powruvec(gel(el->baby,el->bgbnd), el->bgbnd);
-    return gel(el->baby, 1);
+    ulong bnd = el->rootbnd+1;
+    el->BG->bgbnd = bnd;
+    el->BG->baby  = powruvec(el->emX, bnd);
+    el->BG->giant = powruvec(gel(el->BG->baby,bnd), bnd);
+    return gel(el->BG->baby, 1);
   }
-  else if (el->r == 1) el->gcache = mpveceint1(el->X, el->eX, el->rootbnd);
+  if (el->r == 1)
+    el->gcache = mpveceint1(el->X, el->eX, el->rootbnd);
   else
   {
     long m, j, l = el->rootbnd;
@@ -388,52 +406,79 @@ init_Gr(struct ellld *el, long prec)
   return gel(el->gcache, 1);
 }
 
-/* m t_INT, returns a t_REAL */
-static GEN
-ellld_G(struct ellld *el, GEN m)
-{
-  if (cmpiu(m, el->rootbnd) <= 0) return gel(el->gcache, itos(m));
-  if (el->r == 1) return mpeint1(mulir(m, el->X), powgi(el->eX,m));
-  return compute_Gr_Sx(el, m, 0); /* r >= 2 */
-}
-
-
-/* el->r<=1 */
-static GEN
-ellld_Gmulti(struct ellld *el, GEN p, long jmax)
-{
-  el->gjcache = mpveceint1(mulir(p,el->X), powgi(el->eX,p), jmax);
-  return gel(el->gjcache, 1);
-}
-
+/* r >= 2; sum += G(n*X) * a_n / n */
 static void
 ellld_L1(void *E, GEN *psum, GEN n, GEN a, long j)
 {
-  struct ellld *el = (struct ellld *) E;
+  struct ellld *el = (struct ellld *)E;
   GEN G;
-  if (j==0 || el->r>=2) G = ellld_G(el, n);
-  else if (j < 0)  G = ellld_Gmulti(el, n, -j);
-  else G = gel(el->gjcache, j);
+  (void)j;
+  if (cmpiu(n, el->rootbnd) <= 0)
+    G = gel(el->gcache, itou(n));
+  else
+    G = compute_Gr_Sx(el, n, 0);
+  *psum = addrr(*psum, divri(mulir(a, G), n));
+}
+/* r = 1; sum += G(n*X) * a_n / n, where G = eint1.
+ * If j < 0, cache values G(n*a*X), 1 <= a <= |j| in gjcache
+ * If j > 0, assume n = N*j and retrieve G(N*j*X), from gjcache */
+static void
+ellld_L1r1(void *E, GEN *psum, GEN n, GEN a, long j)
+{
+  struct ellld *el = (struct ellld *)E;
+  GEN G;
+  if (j==0)
+  {
+    if (cmpiu(n, el->rootbnd) <= 0)
+      G = gel(el->gcache, itou(n));
+    else
+      G = mpeint1(mulir(n,el->X), powgi(el->eX,n));
+  }
+  else if (j < 0)
+  {
+    el->gjcache = mpveceint1(mulir(n,el->X), powgi(el->eX,n), -j);
+    G = gel(el->gjcache, 1);
+  }
+  else
+    G = gel(el->gjcache, j);
   *psum = addrr(*psum, divri(mulir(a, G), n));
 }
 
-static GEN
-ellld_L1r0_G(struct ellld *el, GEN n)
+/* assume n / h->bgbnd fits in an ulong */
+static void
+get_baby_giant(struct babygiant *h, GEN n, GEN *b, GEN *g)
 {
-  GEN q, r;
-  if (cmpiu(n, el->bgbnd) <= 0) return gel(el->baby, itou(n));
-  q = truedvmdis(n,el->bgbnd,&r);
-  if (signe(r)==0) return gel(el->giant, itou(q));
-  return gmul(gel(el->baby, itou(r)), gel(el->giant, itou(q)));
+  ulong r, q = udiviu_rem(n, h->bgbnd, &r);
+  *b = r? gel(h->baby,r): NULL;
+  *g = q? gel(h->giant,q): NULL;
 }
-
 static void
 ellld_L1r0(void *E, GEN *psum, GEN n, GEN a, long j)
 {
-  struct ellld *el = (struct ellld *) E;
-  GEN G = ellld_L1r0_G(el, n);
-  (void) j;
+  GEN b, g, G;
+  get_baby_giant(((struct ellld*)E)->BG, n, &b, &g);
+  (void)j;
+  if (!b)      G = g;
+  else if (!g) G = b;
+  else         G = mulrr(b,g);
   *psum = addrr(*psum, divri(mulir(a, G), n));
+}
+static void
+heegner_L1(void*E, GEN *psum, GEN n, GEN a, long jmax)
+{
+  long j, l = lg(*psum);
+  GEN b, g, sum = cgetg(l, t_VEC);
+  get_baby_giant((struct babygiant*)E, n, &b, &g);
+  (void)jmax;
+  for (j = 1; j < l; j++)
+  {
+    GEN G;
+    if (!b)      G = real_i(gel(g,j));
+    else if (!g) G = real_i(gel(b,j));
+    else         G = mulreal(gel(b,j), gel(g,j));
+    gel(sum, j) = addrr(gel(*psum,j), divri(mulir(a, G), n));
+  }
+  *psum = sum;
 }
 
 /* Basic data independent from r (E, N, X, eX, emX) already filled,
@@ -447,9 +492,9 @@ ellL1_i(struct ellld *el, struct bg_data *bg, long r, GEN ap, long prec)
   el->bnd = cutoff_point(r, el->X, el->emX, el->epsbit, prec);
   gen_BG_init(bg,el->E,el->N,el->bnd,ap);
   el->rootbnd = bg->rootbnd;
-  sum = init_Gr(el, prec);
+  sum = init_G(el, prec);
   if (DEBUGLEVEL>=3) err_printf("el_bnd = %Ps, N=%Ps\n", el->bnd, el->N);
-  sum = gen_BG_rec(el, r?ellld_L1:ellld_L1r0, bg, sum);
+  sum = gen_BG_rec(el, r>=2? ellld_L1: (r==1? ellld_L1r1: ellld_L1r0), bg, sum);
   return mulri(shiftr(sum, 1), mpfact(r));
 }
 
@@ -507,8 +552,7 @@ ellanalyticrank(GEN e, GEN eps, long prec)
     }
   init_el(&el, e, &rk, prec2nbits(prec)); /* set rk to rank parity (0 or 1) */
   if (DEBUGLEVEL) {
-    err_printf("ellanalyticrank: Rank is %s, eps= % Ps\n",
-                rk == 0? "even": "odd",eps);
+    err_printf("ellanalyticrank: rank is %s, eps=%Ps\n", rk? "odd": "even",eps);
     timer_start(&T);
   }
   av2 = avma;
@@ -526,77 +570,40 @@ ellanalyticrank(GEN e, GEN eps, long prec)
    Reference: Henri Cohen's book GTM 239.
 */
 
-struct heegner
-{
-  GEN baby, giant;
-  ulong rootbnd;
-};
-
+/* Return C, C[i][j] = Q[j]^i, i = 1..nb */
 static GEN
-heegner_G(struct heegner *h, GEN n)
+fillstep(GEN Q, long nb)
 {
-  GEN q, G, baby, giant;
-  ulong r;
-  long j,l;
-  if (cmpiu(n, h->rootbnd) <= 0) return gel(h->baby, itou(n));
-  q = diviu_rem(n,h->rootbnd,&r);
-  giant = gel(h->giant, itou(q));
-  if (!r) return giant;
-  baby = gel(h->baby, r);
-  l = lg(baby);
-  G = cgetg(l, t_VEC);
-  for (j = 1; j < l; j++) gel(G, j) = gmul(gel(baby,j), gel(giant,j));
-  return G;
-}
-
-static void
-heegner_L1(void*E, GEN *psum, GEN n, GEN a, long jmax)
-{
-  struct heegner *h = (struct heegner *) E;
-  long j, l = lg(*psum);
-  GEN G = heegner_G(h,n);
-  GEN sum = cgetg(l, t_VEC);
-  (void)jmax;
-  for (j = 1; j < l; j++)
-    gel(sum, j) = addrr(gel(*psum,j), divri(mulir(a, real_i(gel(G,j))), n));
-  *psum = sum;
-}
-
-static GEN
-fillstep(GEN qi, long nb)
-{
-  long i, k, np=lg(qi);
-  GEN cache = cgetg(nb+1,t_VEC);
-  gel(cache,1) = qi;
+  long i, k, l = lg(Q);
+  GEN C = cgetg(nb+1,t_VEC);
+  gel(C,1) = Q;
   for (i = 2; i<=nb; ++i)
   {
-    gel(cache,i) = cgetg(np, t_VEC);
-    for (k = 1; k<np; ++k)
-      gmael(cache,i,k) = gmul(gel(qi,k),gmael(cache,i-1,k));
+    gel(C,i) = cgetg(l, t_VEC);
+    for (k = 1; k<l; ++k) gmael(C,i,k) = gmul(gel(Q,k),gmael(C,i-1,k));
   }
-  return cache;
+  return C;
 }
 
+/* ymin a t_REAL */
 static GEN
 heegner_psi(GEN E, GEN N, GEN ymin, GEN points, long bitprec)
 {
   pari_sp av = avma;
-  struct heegner h;
+  struct babygiant BG[1];
   struct bg_data bg;
-  GEN sum, qi;
-  long k, np = lg(points);
-  long prec = nbits2prec(bitprec)+1;
-  GEN bnd = gceil(gdiv(mulsr(bitprec,mplog2(prec)),
-                       gmul(Pi2n(1, prec), ymin)));
-  GEN pim = PiI2(prec);
-  gen_BG_init(&bg,E,N,bnd,NULL);
-  h.rootbnd = bg.rootbnd + 1;
-  qi = cgetg(np, t_VEC);
-  for (k = 1; k<np; ++k)
-    gel(qi, k) = gexp(gmul(pim, gel(points, k)), prec);
-  h.baby  = fillstep(qi,h.rootbnd);
-  h.giant = fillstep(gel(h.baby,h.rootbnd),h.rootbnd);
-  sum = gen_BG_rec(&h, heegner_L1, &bg, real_i(qi));
+  ulong bnd;
+  long k, np = lg(points), prec = nbits2prec(bitprec)+1;
+  GEN sum, Q, pi2 = Pi2n(1, prec);
+  GEN B = ceilr(divrr(mulur(bitprec,mplog2(DEFAULTPREC)), mulrr(pi2, ymin)));
+  gen_BG_init(&bg,E,N,B,NULL);
+  bnd = bg.rootbnd + 1;
+  BG->bgbnd = bnd;
+  Q = cgetg(np, t_VEC);
+  for (k = 1; k<np; ++k) gel(Q, k) = expIxy(pi2, gel(points, k), prec);
+  BG->baby  = fillstep(Q, bnd);
+  BG->giant = fillstep(gel(BG->baby, bnd), bnd);
+  sum = gen_BG_rec((void*)BG, heegner_L1, &bg, real_i(Q));
   return gerepileupto(av, sum);
 }
 

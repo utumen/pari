@@ -129,14 +129,14 @@ filtre0(filtre_t *F)
 
       case '\\':
         if (!*s) {
-          if (t-2 >= F->t && t[-2] == '?') break; /* '?\' */
+          if (*F->buf->buf == '?') break; /* '?...\' */
           t--;
           if (!F->more_input) F->more_input = 1;
           goto END;
         }
         if (*s == '\r') s++; /* DOS */
         if (*s == '\n') {
-          if (t-2 >= F->t && t[-2] == '?') break; /* '?\' */
+          if (*F->buf->buf == '?') break; /* '?...\' */
           t--; s++;
           if (!*s)
           {
@@ -166,8 +166,9 @@ filtre0(filtre_t *F)
 
   if (t != F->t) /* non empty input */
   {
-    c = t[-1]; /* = last input char */
-    if (c == '=')                 F->more_input = 2;
+    c = t[-1]; /* last char */
+    if (c == '=')
+    { if (*F->buf->buf != '?') F->more_input = 2; }
     else if (! F->wait_for_brace) F->more_input = 0;
     else if (c == RBRACE)       { F->more_input = 0; t--; F->wait_for_brace--;}
   }
@@ -309,27 +310,30 @@ gp_readvec_file(char *s)
 char *
 file_getline(Buffer *b, char **s0, input_method *IM)
 {
-  int first = 1;
+  const ulong MAX = (1UL << 31) - 1;
   ulong used0, used;
 
+  **s0 = 0; /* paranoia */
   used0 = used = *s0 - b->buf;
   for(;;)
   {
-    ulong left = b->len - used, l;
+    ulong left = b->len - used, l, read;
     char *s;
 
+    /* If little space left, double the buffer size before next read. */
     if (left < 512)
     {
       fix_buffer(b, b->len << 1);
       left = b->len - used;
       *s0 = b->buf + used0;
     }
+    /* # of chars read by fgets is an int; be careful */
+    read = minuu(left, MAX);
     s = b->buf + used;
-    if (! IM->fgets(s, left, IM->file))
-      return first? NULL: *s0; /* EOF */
+    if (! IM->fgets(s, (int)read, IM->file)) return **s0? *s0: NULL; /* EOF */
 
-    l = strlen(s); first = 0;
-    if (l+1 < left || s[l-1] == '\n') return *s0; /* \n */
+    l = strlen(s);
+    if (l+1 < read || s[l-1] == '\n') return *s0; /* \n */
     used += l;
   }
 }

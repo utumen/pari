@@ -661,35 +661,57 @@ factor_eulerphi(GEN n)
 /**                (ultimately depend on Z_factor())                  **/
 /**                                                                   **/
 /***********************************************************************/
+/* set P,E from F. Check whether F is an integer and kill "factor" -1 */
+static void
+set_fact_check(GEN F, GEN *pP, GEN *pE, int *isint)
+{
+  GEN E, P;
+  if (lg(F) != 3) pari_err_TYPE("divisors",F);
+  P = gel(F,1);
+  E = gel(F,2);
+  RgV_check_ZV(E, "divisors");
+  *isint = RgV_is_ZV(P);
+  if (*isint)
+  {
+    long i, l = lg(P);
+    /* skip -1 */
+    if (l>1 && signe(gel(P,1)) < 0) { E++; P = vecslice(P,2,--l); }
+    /* test for 0 */
+    for (i = 1; i < l; i++)
+      if (!signe(gel(P,i)) && signe(gel(E,i)))
+        pari_err_DOMAIN("divisors", "argument", "=", gen_0, F);
+  }
+  *pP = P;
+  *pE = E;
+}
+static void
+set_fact(GEN F, GEN *pP, GEN *pE) { *pP = gel(F,1); *pE = gel(F,2); }
 
 int
 divisors_init(GEN n, GEN *pP, GEN *pE)
 {
-  long tn = typ(n), i,l;
+  long i,l;
   GEN E, P, e;
-  int isint = 1;
+  int isint;
 
-  if (tn == t_MAT && lg(n) == 3)
+  switch(typ(n))
   {
-    P = gel(n,1); l = lg(P);
-    for (i = 1; i < l; i++)
-      if (typ(gel(P,i)) != t_INT) { isint = 0; break; }
-    RgV_check_ZV(gel(n,2), "divisors");
+    case t_INT:
+      if (!signe(n)) pari_err_DOMAIN("divisors", "argument", "=", gen_0, gen_0);
+      set_fact(absi_factor(n), &P,&E);
+      isint = 1; break;
+    case t_VEC:
+      if (lg(n) != 3) pari_err_TYPE("divisors",n);
+      set_fact_check(gel(n,2), &P,&E, &isint);
+      break;
+    case t_MAT:
+      set_fact_check(n, &P,&E, &isint);
+      break;
+    default:
+      set_fact(factor(n), &P,&E);
+      isint = 0; break;
   }
-  else
-  {
-    if (tn == t_INT)
-      n = absi_factor(n);
-    else {
-      if (is_matvec_t(tn)) pari_err_TYPE("divisors",n);
-      isint = 0;
-      n = factor(n);
-    }
-    P = gel(n,1); l = lg(P);
-  }
-  E = gel(n,2);
-  /* skip -1 */
-  if (isint && l>1 && signe(gel(P,1)) < 0) { E++; P = vecslice(P,2,--l); }
+  l = lg(P);
   e = cgetg(l, t_VECSMALL);
   for (i=1; i<l; i++)
   {
@@ -791,6 +813,11 @@ core2_i(GEN n)
 {
   GEN f = core(n);
   if (!signe(f)) return mkvec2(gen_0, gen_1);
+  switch(typ(n))
+  {
+    case t_VEC: n = gel(n,1); break;
+    case t_MAT: n = factorback(n); break;
+  }
   return mkvec2(f, sqrtint(diviiexact(n, f)));
 }
 GEN
