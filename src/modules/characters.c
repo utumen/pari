@@ -167,7 +167,6 @@ char_next(GEN G, GEN chi)
   i = glength(cyc);
   c = gcopy(gel(chi, 1));
   if (glength(c) != i) pari_err(e_MISC, "bad number of components");
-  output(cyc);
   do {
     if( !i ) pari_err(e_MISC, "last character");
     gel(c, i) = modii(addii(gel(c, i), truedivii(expo, gel(cyc, i))), expo);
@@ -191,6 +190,12 @@ charconductor(GEN G, GEN chi)
   else
     pari_err(e_MISC, "arg1 must be a nfbid or a bnr");
   return NULL;
+}
+
+long
+charisprimitive(GEN G, GEN chi)
+{
+  return gequal(bnr_get_mod(G),charconductor(G,chi));
 }
 
 GEN
