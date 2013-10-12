@@ -222,7 +222,7 @@ mt_queue_start(struct pari_mt *pt, GEN worker)
   {
     long NBT = pari_mt_nbthreads;
     struct mt_pstate *mt = pari_malloc(sizeof(struct mt_pstate));
-    long mtparisize = (long) (top-bot);
+    long mtparisize = GP_DATA->threadsize? GP_DATA->threadsize: top-bot;
     long i;
     mt->mq  = pari_malloc(sizeof(*mt->mq) *NBT);
     mt->th  = pari_malloc(sizeof(*mt->th) *NBT);

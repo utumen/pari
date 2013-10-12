@@ -538,6 +538,19 @@ sd_parisize(const char *v, long flag)
 }
 
 GEN
+sd_threadsize(const char *v, long flag)
+{
+  ulong size = GP_DATA->threadsize, n = size;
+  GEN r = sd_ulong(v,flag,"threadsize",&n, 0,LONG_MAX,NULL);
+  if (n != size)
+  {
+    GP_DATA->threadsize = n;
+    mt_init_stack(n? n: top-bot);
+  }
+  return r;
+}
+
+GEN
 sd_primelimit(const char *v, long flag)
 { return sd_ulong(v,flag,"primelimit",&(GP_DATA->primelimit),
                   0,2*(ulong)(LONG_MAX-1024) + 1,NULL); }

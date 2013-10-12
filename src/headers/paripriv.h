@@ -358,6 +358,7 @@ typedef struct {
   int secure, simplify, strictmatch, strictargs, chrono; /* libpari ? */
   pari_timer *T;
   ulong primelimit; /* deprecated */
+  ulong threadsize;
   long last_time; /* duration of last interactive gp command */
 } gp_data;
 extern gp_data *GP_DATA;
