@@ -74,14 +74,14 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 %left "++" "--"
 %left '('
 %left ':'
-%type <val> seq sequnused
+%type <val> seq sequnused eqseq
 %type <val> range matrix matrix_index expr
 %type <val> lvalue
 %type <val> matrixelts matrixlines arg listarg definition
 %type <val> funcid memberid
 %type <val> backticks history
 %type <val> compr in inseq
-%destructor { pari_discarded++; } seq matrix range matrix_index expr lvalue matrixelts matrixlines arg listarg definition funcid memberid backticks history compr in inseq
+%destructor { pari_discarded++; } seq eqseq matrix range matrix_index expr lvalue matrixelts matrixlines arg listarg definition funcid memberid backticks history compr in inseq
 %%
 
 sequnused: seq       {$$=$1;}
@@ -92,6 +92,10 @@ seq: /**/ %prec SEQ  {$$=NOARG(@$);}
    | expr %prec SEQ  {$$=$1;}
    | seq ';'         {$$=$1; @$=@1;}
    | seq ';' expr    {$$=newnode(Fseq,$1,$3,&@$);}
+;
+
+eqseq: '=' seq %prec DEFFUNC  {$$=$2;}
+     | '=' '{' seq '}'        {$$=$3;}
 ;
 
 range: /* */          { $$=newnode(Frange,NOARG(@$),NOARG(@$),&@$); }
@@ -222,10 +226,8 @@ funcid: KENTRY '(' listarg ')' {$$=newnode(Ffunction,newconst(CSTentry,&@1),$3,&
 memberid: expr '.' KENTRY {$$=newnode(Ffunction,newconst(CSTmember,&@3),$1,&@$);}
 ;
 
-definition: KENTRY '(' listarg ')' '=' seq %prec DEFFUNC
-                                   {$$=newfunc(CSTentry,&@1,$3,$6,&@$);}
-          | expr '.' KENTRY '=' seq %prec DEFFUNC
-                                   {$$=newfunc(CSTmember,&@3,$1,$5,&@$);}
+definition: KENTRY '(' listarg ')' eqseq {$$=newfunc(CSTentry,&@1,$3,$5,&@$);}
+          | expr '.' KENTRY eqseq        {$$=newfunc(CSTmember,&@3,$1,$4,&@$);}
           | lvalue "->" seq              {$$=newnode(Flambda, $1,$3,&@$);}
           | '(' listarg ")->" seq        {$$=newnode(Flambda, $2,$4,&@$);}
 ;

@@ -412,7 +412,7 @@ void fix_buffer(Buffer *b, long newlbuf);
 typedef struct {
   const char *s; /* source */
   char *t, *end; /* target, last char read */
-  int in_string, in_comment, more_input, wait_for_brace, downcase;
+  int in_string, in_comment, more_input, wait_for_brace, downcase, brace_level;
   Buffer *buf;
 } filtre_t;
 void init_filtre(filtre_t *F, Buffer *buf);

@@ -150,16 +150,23 @@ filtre0(filtre_t *F)
         break;
 
       case LBRACE:
-        t--;
-        if (F->wait_for_brace) pari_err_IMPL("embedded braces (in parser)");
-        F->more_input = 2;
-        F->wait_for_brace = 1;
+        if (F->brace_level==0)
+        {
+          t--;
+          F->more_input = 2;
+          F->wait_for_brace = 1;
+        }
+        F->brace_level++;
         break;
 
       case RBRACE:
-        if (!F->wait_for_brace) pari_err(e_MISC,"unexpected closing brace");
-        F->more_input = 0; t--;
-        F->wait_for_brace = 0;
+        if (F->brace_level==0) pari_err(e_MISC,"unexpected closing brace");
+        F->brace_level--;
+        if (F->brace_level==0)
+        {
+          F->more_input = 0; t--;
+          F->wait_for_brace = 0;
+        }
         break;
     }
   }
@@ -170,7 +177,11 @@ filtre0(filtre_t *F)
     if (c == '=')
     { if (*F->buf->buf != '?') F->more_input = 2; }
     else if (! F->wait_for_brace) F->more_input = 0;
-    else if (c == RBRACE)       { F->more_input = 0; t--; F->wait_for_brace--;}
+    else if (c == RBRACE && F->brace_level==0)
+    {
+      F->more_input = 0; t--;
+      F->wait_for_brace = 0;
+    }
   }
 
 END:
@@ -185,7 +196,7 @@ filtre(const char *s, int downcase)
   filtre_t T;
   T.s = s;    T.in_string = 0; T.more_input = 0;
   T.t = NULL; T.in_comment= 0; T.wait_for_brace = 0;
-  T.downcase = downcase;
+  T.downcase = downcase; T.brace_level = 0;
   return filtre0(&T);
 }
 
@@ -360,6 +371,7 @@ input_loop(filtre_t *F, input_method *IM)
   F->in_string = 0;
   F->more_input= 0;
   F->wait_for_brace = 0;
+  F->brace_level = 0;
   for(;;)
   {
     F->s = to_read;
