@@ -189,7 +189,11 @@ pari_move(GEN a, GEN b, long n)
   switch(n)
   {
   default:
-    memmove(a,b,n*sizeof(GEN));
+#if !defined(copydown)
+  memmove(a,b,n*sizeof(GEN));
+#else
+  copydown(a,b,n);
+#endif
     break;
   case 2:
    a[1]=b[1];

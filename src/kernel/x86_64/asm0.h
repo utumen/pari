@@ -125,4 +125,14 @@ __extension__ ({ ulong __arg = (x); \
   __asm__ ("bsrq %1,%0" : "=r" (leading_one_position) : "rm" (__arg)); \
   63 - leading_one_position; \
 })
+
+#define copydown(dst, src, size) \
+__extension__ ({ \
+  long *dst_o, *src_o, size_o; \
+  __asm__ __volatile__ ("std; rep ; movsq; cld"  \
+  :"=D" (dst_o), "=S" (src_o), "=c" (size_o) \
+  :"0" (((long*)dst)+size-1), "1" (((long*)src)+size-1), "2" (size) \
+  :"memory");\
+})
+
 #endif
