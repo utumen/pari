@@ -186,10 +186,13 @@ cgetr(long x)
 INLINE void
 pari_move(GEN a, GEN b, long n)
 {
+#if defined(MOVE_WHILE)
+  while(--n>=0) a[n] = b[n];
+#else
   switch(n)
   {
   default:
-#if !defined(copydown)
+#if !defined(copydown) || defined(MOVE_MEMMOVE)
   memmove(a,b,n*sizeof(GEN));
 #else
   copydown(a,b,n);
@@ -199,7 +202,10 @@ pari_move(GEN a, GEN b, long n)
    a[1]=b[1];
   case 1:
    a[0]=b[0];
+  case 0:
+   break;
   }
+#endif
 }
 
 /* cannot do memcpy because sometimes x and y overlap */
