@@ -5,7 +5,7 @@ VersionMajor='2'
 VersionMinor='6'
 
 # Patch level
-patch='1'
+patch='2'
 
 # Version code
 version_code=`expr $VersionMajor \\* 65536 + $VersionMinor \\* 256 + $patch`
@@ -20,7 +20,10 @@ patchlevel_verbose=
 case "$stat" in # $stat rewritten by config/settar ?
   *git-*) patchlevel_verbose="[ $stat ]";;
   *) if test -d "$TOP/.git"; then
-       vcsversion="git-"`git log -1 --pretty=format:%h`
+       t=`git rev-list HEAD --count 2>/dev/null` # ~ svn revision number
+       T=`git log -1 --pretty=format:%h` # commit hash
+       if test -z "$t"; then t=0; fi
+       vcsversion=$t-$T
        status="$stat $vcsversion"
        patchlevel_verbose="[ $status ]"
      fi

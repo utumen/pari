@@ -444,6 +444,7 @@ init_GRHcheck(GRHcheck_t *S, long N, long R1, double LOGD)
   const double c1 = PI*PI/2;
   const double c2 = 3.663862376709;
   const double c3 = 3.801387092431; /* Euler + log(8*Pi)*/
+  S->clone = 0;
   S->cN = R1*c2 + N*c1;
   S->cD = LOGD - N*c3 - R1*PI/2;
   S->maxprimes = 16000; /* sufficient for LIMC=176081*/
@@ -453,21 +454,34 @@ init_GRHcheck(GRHcheck_t *S, long N, long R1, double LOGD)
   u_forprime_init(&S->P, 2, ULONG_MAX);
 }
 
+void
+free_GRHcheck(GRHcheck_t *S)
+{
+  if (S->clone)
+  {
+    long i = S->nprimes;
+    GRHprime_t *pr;
+    for (pr = S->primes, i = S->nprimes; i > 0; pr++, i--) gunclone(pr->dec);
+  }
+  pari_free(S->primes);
+}
+
 int
 GRHok(GRHcheck_t *S, double L, double SA, double SB)
 {
   return (S->cD + (S->cN + 2*SB) / L - 2*SA < -1e-8);
 }
 
+/* Return factorization pattern of p: [f,n], where n[i] primes of
+ * residue degree f[i] */
 static GEN
 get_fs(GEN nf, GEN P, GEN index, ulong p)
 {
   long j, k, f, n, l;
-  GEN fs, ns, dec = cgetg(3, t_MAT);
+  GEN fs, ns;
 
-  (void)new_chunk((degpol(P)+1)<<1); /*HACK*/
   if (umodiu(index, p))
-  { /* p does not divide index */
+  { /* easy case: p does not divide index */
     GEN F = Flx_degfact(ZX_to_Flx(P,p), p);
     fs = gel(F,1); l = lg(fs);
     ns = gel(F,2); /*to be overwritten*/
@@ -490,20 +504,21 @@ get_fs(GEN nf, GEN P, GEN index, ulong p)
       f = fs[j]; n = 1;
     }
   ns[k] = n; fs[k] = f; k++;
-  avma = (pari_sp)dec;
-  setlg(fs, k); gel(dec,1) = leafcopy(fs);
-  setlg(ns, k); gel(dec,2) = leafcopy(ns); return dec;
+  setlg(fs, k);
+  setlg(ns, k); return mkvec2(fs,ns);
 }
 
 /* cache data for all rational primes up to the LIM */
 static void
 cache_prime_dec(GRHcheck_t *S, ulong LIM, GEN nf)
 {
+  pari_sp av = avma;
   GRHprime_t *pr;
   GEN index, P;
   double nb;
 
   if (S->limp >= LIM) return;
+  S->clone = 1;
   nb = primepi_upper_bound((double)LIM); /* #{p <= LIM} <= nb */
   GRH_ensure(S, nb+1); /* room for one extra prime */
   P = nf_get_pol(nf);
@@ -513,12 +528,13 @@ cache_prime_dec(GRHcheck_t *S, ulong LIM, GEN nf)
     ulong p = u_forprime_next(&(S->P));
     pr->p = p;
     pr->logp = log((double)p);
-    pr->dec = get_fs(nf, P, index, p);
+    pr->dec = gclone(get_fs(nf, P, index, p));
     S->nprimes++;
     pr++;
     /* store up to nextprime(LIM) included */
     if (p >= LIM) { S->limp = p; break; }
   }
+  avma = av;
 }
 
 static GEN
@@ -842,7 +858,7 @@ factorgen(FB_t *F, GEN nf, GEN I, GEN NI, GEN m, FACT *fact)
 {
   long e, r1 = nf_get_r1(nf);
   GEN M = nf_get_M(nf);
-  GEN N = divri(norm_by_embed(r1, RgM_RgC_mul(M,m)), NI); /* ~ N(m/I) */
+  GEN N = divri(embed_norm(RgM_RgC_mul(M,m), r1), NI); /* ~ N(m/I) */
   N = grndtoi(N, &e);
   if (e > -1)
   {
@@ -2390,11 +2406,12 @@ step(GEN x, double *y, GEN inc, long k)
 }
 
 INLINE long
-Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, long N, GEN M, long R1,
+Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M,
     GEN G, GEN ideal0, FACT *fact, long nbrelpid, FP_t *fp,
     RNDREL_t *rr, long prec, long *nbsmallnorm, long *nbfact)
 {
   pari_sp av;
+  const long N = nf_get_degree(nf), R1 = nf_get_r1(nf);
   GEN r, u, gx, inc=const_vecsmall(N, 1), ideal;
   GEN Nideal = nbrelpid ? NULL : idealnorm(nf, ideal0);
   double BOUND;
@@ -2481,7 +2498,7 @@ Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, long N, GEN M, long R1,
       GEN Nx, xembed = RgM_RgC_mul(M, gx);
       long e;
       if (nbsmallnorm) (*nbsmallnorm)++;
-      Nx = grndtoi(norm_by_embed(R1,xembed), &e);
+      Nx = grndtoi(embed_norm(xembed, R1), &e);
       if (e >= 0) {
         if (DEBUGLEVEL > 1) { err_printf("+"); err_flush(); }
         continue;
@@ -2511,7 +2528,7 @@ small_norm(RELCACHE_t *cache, FB_t *F, GEN nf, long nbrelpid,
            double LOGD, double LIMC2, FACT *fact, GEN p0)
 {
   pari_timer T;
-  const long N = nf_get_degree(nf), R1 = nf_get_r1(nf), prec = nf_get_prec(nf);
+  const long N = nf_get_degree(nf), prec = nf_get_prec(nf);
   FP_t fp;
   pari_sp av;
   GEN M = nf_get_M(nf), G = nf_get_G(nf), L_jid = F->L_jid;
@@ -2548,7 +2565,7 @@ small_norm(RELCACHE_t *cache, FB_t *F, GEN nf, long nbrelpid,
       ideal = idealmul(nf, p0, ideal);
     else
       ideal = idealhnf_two(nf, ideal);
-    if (Fincke_Pohst_ideal(cache, F, nf, N, M, R1, G, ideal, fact,
+    if (Fincke_Pohst_ideal(cache, F, nf, M, G, ideal, fact,
           nbrelpid, &fp, NULL, prec, &nbsmallnorm, &nbfact))
       break;
     if (DEBUGLEVEL>1) timer_printf(&T, "for this ideal");
@@ -2605,7 +2622,7 @@ rnd_rel(RELCACHE_t *cache, FB_t *F, GEN nf, FACT *fact)
   RNDREL_t rr;
   FP_t fp;
   const long nbG = lg(F->vecG)-1, lgsub = lg(F->subFB), l_jid = lg(L_jid);
-  const long N = nf_get_degree(nf), R1 = nf_get_r1(nf), prec = nf_get_prec(nf);
+  const long N = nf_get_degree(nf), prec = nf_get_prec(nf);
   long jlist;
   pari_sp av;
 
@@ -2635,8 +2652,8 @@ rnd_rel(RELCACHE_t *cache, FB_t *F, GEN nf, FACT *fact)
       err_printf("(%ld) ", jlist, rr.jid);
     ideal = idealmul_HNF(nf, baseideal, ideal);
     rr.Nideal = ZM_det_triangular(ideal);
-    if (Fincke_Pohst_ideal(cache, F, nf, N, M, R1, G, ideal, fact,
-                              RND_REL_RELPID, &fp, &rr, prec, NULL, NULL))
+    if (Fincke_Pohst_ideal(cache, F, nf, M, G, ideal, fact,
+                           RND_REL_RELPID, &fp, &rr, prec, NULL, NULL))
       break;
     if (PREVENT_LLL_IN_RND_REL || cache->last != last) continue;
     for (av1 = avma, j = 1; j <= nbG; j++, avma = av1)
@@ -2675,7 +2692,7 @@ be_honest(FB_t *F, GEN nf, GEN auts, FACT *fact)
   GEN P, done_by_autom;
   long ex, i, j, J, iz, nbtest;
   long lgsub = lg(F->subFB), KCZ0 = F->KCZ;
-  long N = nf_get_degree(nf), R1 = nf_get_r1(nf), prec = nf_get_prec(nf);
+  long N = nf_get_degree(nf), prec = nf_get_prec(nf);
   GEN M = nf_get_M(nf), G = nf_get_G(nf);
   FP_t fp;
   pari_sp av;
@@ -2714,7 +2731,7 @@ be_honest(FB_t *F, GEN nf, GEN auts, FACT *fact)
       }
       for(nbtest=0;;)
       {
-        if (Fincke_Pohst_ideal(NULL, F, nf, N, M, R1, G, ideal, fact, 0, &fp,
+        if (Fincke_Pohst_ideal(NULL, F, nf, M, G, ideal, fact, 0, &fp,
               NULL, prec, NULL, NULL))
           break;
         avma = av2;
@@ -4193,8 +4210,7 @@ START:
     }
   } while (need || precpb);
 
-  delete_cache(&cache); delete_FB(&F);
-  pari_free(GRHcheck.primes);
+  delete_cache(&cache); delete_FB(&F); free_GRHcheck(&GRHcheck);
   Vbase = vecpermute(F.LP, F.perm);
   class_group_gen(nf,W,C,Vbase,PRECREG,NULL, &clg1, &clg2);
   res = get_clfu(clg1, R, zu, fu);

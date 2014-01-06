@@ -1234,19 +1234,7 @@ get_roots(GEN x, long r1, long prec)
 GEN
 nf_get_allroots(GEN nf)
 {
-  long i, j, n, r1, r2;
-  GEN ro = nf_get_roots(nf), v;
-  nf_get_sign(nf, &r1,&r2);
-  n = r1 + (r2<<1);
-  v = cgetg(n+1, t_VEC);
-  for (i = 1; i <= r1; i++) gel(v,i) = gel(ro,i);
-  for (j = i; j <= n; i++)
-  {
-    GEN z = gel(ro,i);
-    gel(v,j++) = z;
-    gel(v,j++) = mkcomplex(gel(z,1), gneg(gel(z,2)));
-  }
-  return v;
+  return embed_roots(nf_get_roots(nf), nf_get_r1(nf));
 }
 
 /* For internal use. compute trace(x mod pol), sym=polsym(pol,deg(pol)-1) */
@@ -1984,15 +1972,77 @@ nfnewprec(GEN nf, long prec)
 /**                                                                **/
 /********************************************************************/
 GEN
-T2_from_embed_norm(GEN x, long r1)
+embednorm_T2(GEN x, long r1)
 {
+  pari_sp av = avma;
   GEN p = RgV_sumpart(x, r1);
   GEN q = RgV_sumpart2(x,r1+1, lg(x)-1);
   if (q != gen_0) p = gadd(p, gmul2n(q,1));
-  return p;
+  return avma == av? gcopy(p): gerepileupto(av, p);
 }
+
+/* simplified version of gnorm for scalar, non-complex inputs, without GC */
+static GEN
+real_norm(GEN x)
+{
+  switch(typ(x))
+  {
+    case t_INT:  return sqri(x);
+    case t_REAL: return sqrr(x);
+    case t_FRAC: return sqrfrac(x);
+  }
+  pari_err_TYPE("real_norm", x);
+  return NULL;
+}
+/* simplified version of gnorm, without GC */
+static GEN
+complex_norm(GEN x)
+{
+  return typ(x) == t_COMPLEX? cxnorm(x): real_norm(x);
+}
+/* return T2(x), argument r1 needed in case x has components whose type
+ * is unexpected, e.g. all of them t_INT for embed(gen_1) */
 GEN
-T2_from_embed(GEN x, long r1) { return T2_from_embed_norm(gnorm(x), r1); }
+embed_T2(GEN x, long r1)
+{
+  pari_sp av = avma;
+  long i, l = lg(x);
+  GEN c, s = NULL, t = NULL;
+  if (typ(gel(x,1)) == t_INT) return muliu(gel(x,1), 2*(l-1)-r1);
+  for (i = 1; i <= r1; i++)
+  {
+    c = real_norm(gel(x,i));
+    s = s? gadd(s, c): c;
+  }
+  for (; i < l; i++)
+  {
+    c = complex_norm(gel(x,i));
+    t = t? gadd(t, c): c;
+  }
+  if (t) { t = gmul2n(t,1); s = s? gadd(s,t): t; }
+  return gerepileupto(av, s);
+}
+/* return N(x) */
+GEN
+embed_norm(GEN x, long r1)
+{
+  pari_sp av = avma;
+  long i, l = lg(x);
+  GEN c, s = NULL, t = NULL;
+  if (typ(gel(x,1)) == t_INT) return powiu(gel(x,1), 2*(l-1)-r1);
+  for (i = 1; i <= r1; i++)
+  {
+    c = gel(x,i);
+    s = s? gmul(s, c): c;
+  }
+  for (; i < l; i++)
+  {
+    c = complex_norm(gel(x,i));
+    t = t? gmul(t, c): c;
+  }
+  if (t) s = s? gmul(s,t): t;
+  return gerepileupto(av, s);
+}
 
 typedef struct {
   long r1, v, prec;
@@ -2050,7 +2100,7 @@ try_polmin(CG_data *d, nfbasic_t *T, GEN v, long flag, GEN *ai)
   GEN g;
   if (best)
   {
-    ed = expo(nfroots_to_disc(v, d->r1, LOWDEFAULTPREC));
+    ed = expo(embed_disc(v, d->r1, LOWDEFAULTPREC));
     avma = av; if (d->expo_best_disc < ed) return NULL;
   }
   else
@@ -2437,7 +2487,7 @@ chk_gen_init(FP_chk_fun *chk, GEN R, GEN U)
     D[i] = degpol(P);
     if (D[i] == N)
     { /* primitive element */
-      GEN B = T2_from_embed(gel(M,i), r1);
+      GEN B = embed_T2(gel(M,i), r1);
       if (!firstprim) firstprim = i; /* index of first primitive element */
       if (DEBUGLEVEL>2) err_printf("chk_gen_init: generator %Ps\n",P);
       if (gcmp(B,bound) < 0) bound = gerepileuptoleaf(av2, B);
@@ -2474,7 +2524,7 @@ chk_gen_init(FP_chk_fun *chk, GEN R, GEN U)
       GEN e, B;
       for (j = 1; j <= N; j++) x[j] = (long)random_Fl(7) - 3;
       e = RgM_zc_mul(M, x);
-      B = T2_from_embed(e, r1);
+      B = embed_T2(e, r1);
       if (gcmp(B,bound) >= 0) continue;
       P = get_pol(d, e); if (!P) pari_err_PREC( "chk_gen_init");
       if (!ZX_is_squarefree(P)) continue;
@@ -2577,7 +2627,7 @@ polredabs_aux(nfbasic_t *T, GEN *u)
   CG_data d; chk.data = (void*)&d;
 
   prec = polred_init(T, &F, &d);
-  d.bound = T2_from_embed(F.ro, T->r1);
+  d.bound = embed_T2(F.ro, d.r1);
   if (realprec(d.bound) > prec) d.bound = rtor(d.bound, prec);
   for (;;)
   {
