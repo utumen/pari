@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -26,6 +24,7 @@ enum {
   typ_GAL, /* galoisinit     */
   typ_BID,
   typ_PRID,
+  typ_MODPR,
   typ_RNF
 };
 
@@ -74,41 +73,6 @@ typedef struct {
   GEN M;
   GEN G;
 } nffp_t;
-
-/* black box groups */
-struct bb_group
-{
-  GEN   (*mul)(void *E, GEN, GEN);
-  GEN   (*pow)(void *E, GEN, GEN);
-  GEN   (*rand)(void *E);
-  ulong (*hash)(GEN);
-  int   (*equal)(GEN,GEN);
-  int   (*equal1)(GEN);
-  GEN   (*easylog)(void *E, GEN, GEN, GEN);
-};
-
-/* black box fields */
-struct bb_field
-{
-  GEN (*red)(void *E ,GEN);
-  GEN (*add)(void *E ,GEN, GEN);
-  GEN (*mul)(void *E ,GEN, GEN);
-  GEN (*neg)(void *E ,GEN);
-  GEN (*inv)(void *E ,GEN);
-  int (*equal0)(GEN);
-  GEN (*s)(void *E, long);
-};
-
-/* black box algebra */
-struct bb_algebra
-{
-  GEN (*red)(void *E, GEN x);
-  GEN (*add)(void *E, GEN x, GEN y);
-  GEN (*mul)(void *E, GEN x, GEN y);
-  GEN (*sqr)(void *E, GEN x);
-  GEN (*one)(void *E);
-  GEN (*zero)(void *E);
-};
 
 /* qfr3 / qfr5 */
 struct qfr_data { GEN D, sqrtD, isqrtD; };
@@ -201,8 +165,6 @@ GEN    checkbid_i(GEN bid);
 GEN    checkbnf_i(GEN bnf);
 GEN    checknf_i(GEN nf);
 GEN    pow_ei_mod_p(GEN nf, long I, GEN n, GEN p);
-GEN    eltabstorel(GEN x, GEN T, GEN pol, GEN k);
-GEN    eltreltoabs(GEN rnfeq, GEN x);
 GEN    galoisbig(GEN x, long prec);
 GEN    get_arch_real(GEN nf,GEN x,GEN *emb,long prec);
 GEN    get_bas_den(GEN bas);
@@ -214,7 +176,6 @@ GEN    get_theta_abstorel(GEN T, GEN pol, GEN k);
 GEN    idealsqrtn(GEN nf, GEN x, GEN gn, int strict);
 GEN    init_unif_mod_fZ(GEN L);
 GEN    init_units(GEN BNF);
-long   int_elt_val(GEN nf, GEN x, GEN p, GEN bp, GEN *t);
 GEN    make_integral(GEN nf, GEN L0, GEN f, GEN listpr);
 GEN    maxord_i(GEN p, GEN f, long mf, GEN w, long flag);
 GEN    nf_deg1_prime(GEN nf);
@@ -224,6 +185,7 @@ GEN    pidealprimeinv(GEN nf, GEN x);
 GEN    primedec_apply_kummer(GEN nf,GEN pol,long e,GEN p);
 GEN    prodid(GEN nf, GEN I);
 GEN    rnfallbase(GEN nf, GEN *ppol, GEN *pD, GEN *pd, GEN *pfi);
+GEN    rnf_basM(GEN rnf);
 GEN    special_anti_uniformizer(GEN nf, GEN pr);
 GEN    subgroupcondlist(GEN cyc, GEN bound, GEN listKer);
 void   testprimes(GEN bnf, GEN bound);

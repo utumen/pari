@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -55,6 +53,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 BEGINEXTERN
 #include "paridecl.h"
 #include "paritune.h"
+#include "parimt.h"
 #ifndef PARI_NO_MPINL_H
 #  include "mpinl.h"
 #endif

@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -23,7 +21,7 @@ typedef struct slist {
 } slist;
 
 typedef struct {
-  GEN hnfgroup, gen;
+  GEN cyc, gen;
   ulong count;
   slist *list;
 } sublist_t;
@@ -123,7 +121,7 @@ static long
 list_fun(void *E, GEN x)
 {
   sublist_t *S = (sublist_t*)E;
-  GEN H = ZM_hnf(shallowconcat(S->hnfgroup,x));
+  GEN H = ZM_hnfmodid(x, S->cyc);
   if (!S->gen || subgroup_conductor_ok(H, S->gen)) addcell(S, H);
   return 0;
 }
@@ -421,7 +419,7 @@ init_powlist(long k, GEN p)
   GEN z = new_chunk(k+1);
   long i;
   gel(z,0) = gen_1; gel(z,1) = p;
-  for (i=1; i<=k; i++) gel(z,i) = mulii(p, gel(z,i-1));
+  for (i=2; i<=k; i++) gel(z,i) = mulii(p, gel(z,i-1));
   return z;
 }
 
@@ -432,7 +430,7 @@ subgroup_engine(subgp_iter *T)
   pari_sp av = avma;
   GEN B,L,fa,primlist,p,listL,indexsubq = NULL;
   GEN cyc = T->cyc;
-  long i,j,k,imax,nbprim, n = lg(cyc);
+  long i,j,k,imax,lprim, n = lg(cyc);
 
   if (typ(cyc) != t_VEC)
   {
@@ -453,9 +451,9 @@ subgroup_engine(subgp_iter *T)
   }
   if (!signe(gel(cyc,1))) pari_err_TYPE("forsubgroup [infinite group]", cyc);
   fa = Z_factor(gel(cyc,1)); primlist = gel(fa,1);
-  nbprim = lg(primlist);
-  listL = new_chunk(n); imax = k = 0;
-  for (i=1; i<nbprim; i++)
+  listL = cgetg_copy(primlist, &lprim);
+  imax = k = 0;
+  for (i=1; i<lprim; i++)
   {
     L = new_chunk(n); p = gel(primlist,i);
     for (j=1; j<n; j++)
@@ -474,7 +472,7 @@ subgroup_engine(subgp_iter *T)
   B = T->bound;
   parse_bound(T);
 
-  if (nbprim == 2)
+  if (lprim == 2)
   {
     T->subq = NULL;
     if (T->boundtype == b_EXACT)
@@ -603,7 +601,7 @@ subgrouplist_i(GEN CYC, GEN bound, GEN expoI, GEN gen)
   n = lg(cyc)-1; /* not necessarily = N */
 
   S.list = sublist = (slist*) pari_malloc(sizeof(slist));
-  S.hnfgroup = diagonal_shallow(cyc);
+  S.cyc = cyc;
   S.gen = gen;
   S.count = 0;
   T.fun = &list_fun;

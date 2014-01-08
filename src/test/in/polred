@@ -1,8 +1,19 @@
-rnfpolredabs(nfinit(quadpoly(5,y)),x^7-14*x^5+56*x^3-56*x+22)
+rnfpolredbest(nfinit(quadpoly(5,y)),x^7-14*x^5+56*x^3-56*x+22)
 \\ rnfpolred(nfinit(quadpoly(1996,y)),quadray(1996,1))
 \\ rnfpolred(nfinit(quadpoly(904,y)),quadray(904,1))
-rnfpolredabs(nfinit(quadpoly(29,y)),quadray(29,17))
-rnfpolredabs(nfinit(y^3-y-1),x^3-x-1)
+K=nfinit(quadpoly(29,y)); T=quadray(29,17)
+rnfpolredabs(K,T)
+rnfpolredbest(K,T)
+rnfpolredabs(K,[T,100],16)
+rnfpolredbest(K,[T,100])
+K=nfinit(y^3-y-1); T=x^3-x-1;
+rnfpolredabs(K,T)
+rnfpolredabs(K,T,2)
+[P,a]=rnfpolredbest(K,T,1);
+subst(K.pol,y,a)
+[P,a,b]=rnfpolredbest(K,T,3);
+subst(K.pol,y,a)
+substvec(T,[x,y],[a,b])
 rnfpolred(nfinit(quadpoly(1129,y)),quadray(1129,1));
 
 nfinit(Pol([256,-2560,5120,6400,-60320,6976,116320,72560,-456615,270630,-129362]));
@@ -26,3 +37,15 @@ polredabs(x^5-13*x^3+3*x^2+5*x-1)
 polredabs(x^6+21471450*x^2+71643071500)
 polredbest(x^6+21471450*x^2+71643071500)
 polredbest(4*x^4+146077*x^2+2629386)
+
+polredabs(2*x+1)
+polredabs(2*x+1,1)
+polred([x,[1]])
+polred(2*x+1)
+polred(2*x+1,1)
+polred(4*x^2+1,2)
+polredbest(2*x+1)
+polredbest(2*x+1,1)
+polredbest(4*x^2+1,1)
+polredord(2*x+1)
+polredord(4*x^2+1)

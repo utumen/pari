@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -383,47 +381,36 @@ mpcatalan(long prec) { return rtor(constcatalan(prec), prec); }
 /**          TYPE CONVERSION FOR TRANSCENDENTAL FUNCTIONS          **/
 /**                                                                **/
 /********************************************************************/
+static GEN
+transcvec(GEN (*f)(GEN,long), GEN x, long prec)
+{
+  long i, l;
+  GEN y = cgetg_copy(x, &l);
+  for (i=1; i<l; i++) gel(y,i) = f(gel(x,i),prec);
+  return y;
+}
 
 GEN
 transc(GEN (*f)(GEN,long), GEN x, long prec)
 {
-  pari_sp tetpil, av = avma;
-  GEN p1, y;
-  long lx, i;
-
+  pari_sp av = avma;
   if (prec < 3) pari_err_BUG("transc [prec < 3]");
   switch(typ(x))
   {
-    case t_INT:
-      p1 = itor(x, prec); tetpil=avma;
-      return gerepile(av,tetpil,f(p1,prec));
-
-    case t_FRAC:
-      p1 = rdivii(gel(x,1), gel(x,2), prec); tetpil=avma;
-      return gerepile(av,tetpil,f(p1,prec));
-
-    case t_QUAD:
-      p1 = quadtofp(x, prec); tetpil = avma;
-      return gerepile(av,tetpil,f(p1,prec));
-
-    case t_POL: case t_RFRAC:
-      return gerepileupto(av, f(toser_i(x), prec));
-
-    case t_VEC: case t_COL: case t_MAT:
-      y = cgetg_copy(x, &lx);
-      for (i=1; i<lx; i++) gel(y,i) = f(gel(x,i),prec);
-      return y;
-
-    case t_POLMOD:
-      p1 = cleanroots(gel(x,1),prec); lx = lg(p1);
-      for (i=1; i<lx; i++) gel(p1,i) = poleval(gel(x,2),gel(p1,i));
-      tetpil = avma; y = cgetg(lx,t_COL);
-      for (i=1; i<lx; i++) gel(y,i) = f(gel(p1,i),prec);
-      return gerepile(av,tetpil,y);
+    case t_INT:    x = f(itor(x,prec),prec); break;
+    case t_FRAC:   x = f(fractor(x, prec),prec); break;
+    case t_QUAD:   x = f(quadtofp(x,prec),prec); break;
+    case t_POL:
+    case t_RFRAC:  x = f(toser_i(x), prec); break;
+    case t_POLMOD: x = transcvec(f, polmod_to_embed(x,prec), prec); break;
+    case t_VEC:
+    case t_COL:
+    case t_MAT: return transcvec(f, x, prec);
 
     default: pari_err_TYPE("a transcendental function",x);
+             return NULL;
   }
-  return f(x,prec);
+  return gerepileupto(av, x);
 }
 
 /*******************************************************************/
@@ -1700,16 +1687,17 @@ gsqrtn(GEN x, GEN n, GEN *zetan, long prec)
   {
   case t_INTMOD:
     {
-      GEN p = gel(x,1);
+      GEN p = gel(x,1), s;
       z = gen_0;
       y = cgetg(3,t_INTMOD);  gel(y,1) = icopy(p);
       if (zetan) { z = cgetg(3,t_INTMOD); gel(z,1) = gel(y,1); }
-      gel(y,2) = Fp_sqrtn(gel(x,2),n,p,zetan);
-      if (!y[2]) {
+      s = Fp_sqrtn(gel(x,2),n,p,zetan);
+      if (!s) {
         if (zetan) {avma=av; return gen_0;}
         if (!BPSW_psp(p)) pari_err_PRIME("sqrtn [modulus]",p);
         pari_err_SQRTN("gsqrtn",x);
       }
+      gel(y,2) = s;
       if (zetan) { gel(z,2) = *zetan; *zetan = z; }
       return y;
     }

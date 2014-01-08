@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -373,19 +371,27 @@ RgM_RgV_mul(GEN x, GEN y)
   return RgC_RgV_mul(gel(x,1), y);
 }
 
-/* compatible t_MAT * t_COL, l = lg(x) = lg(y), lz = l>1? lgcols(x): 1 */
+/* x[i,]*y, l = lg(y) > 1 */
 static GEN
-RgM_RgC_mul_i(GEN x, GEN y, long l, long lz)
+RgMrow_RgC_mul_i(GEN x, GEN y, long i, long l)
 {
-  GEN z = cgetg(lz,t_COL);
-  long i, j;
-  for (i=1; i<lz; i++)
-  {
-    pari_sp av = avma;
-    GEN t = gmul(gcoeff(x,i,1), gel(y,1)); /* l > 1 ! */
-    for (j=2; j<l; j++) t = gadd(t, gmul(gcoeff(x,i,j), gel(y,j)));
-    gel(z,i) = gerepileupto(av,t);
-  }
+  pari_sp av = avma;
+  GEN t = gmul(gcoeff(x,i,1), gel(y,1)); /* l > 1 ! */
+  long j;
+  for (j=2; j<l; j++) t = gadd(t, gmul(gcoeff(x,i,j), gel(y,j)));
+  return gerepileupto(av,t);
+}
+GEN
+RgMrow_RgC_mul(GEN x, GEN y, long i)
+{ return RgMrow_RgC_mul_i(x, y, i, lg(x)); }
+
+/* compatible t_MAT * t_COL, lx = lg(x) = lg(y) > 1, l = lgcols(x) */
+static GEN
+RgM_RgC_mul_i(GEN x, GEN y, long lx, long l)
+{
+  GEN z = cgetg(l,t_COL);
+  long i;
+  for (i=1; i<l; i++) gel(z,i) = RgMrow_RgC_mul_i(x,y,i,lx);
   return z;
 }
 GEN
@@ -393,7 +399,8 @@ RgM_RgC_mul(GEN x, GEN y)
 {
   long lx = lg(x);
   if (lx != lg(y)) pari_err_OP("operation 'RgM_RgC_mul'", x,y);
-  return RgM_RgC_mul_i(x, y, lx, (lx == 1)? 1: lgcols(x));
+  if (lx == 1) return cgetg(1,t_COL);
+  return RgM_RgC_mul_i(x, y, lx, lgcols(x));
 }
 GEN
 RgV_RgM_mul(GEN x, GEN y)
@@ -412,21 +419,43 @@ static int
 is_modular_mul(GEN a, GEN b, GEN *z)
 {
   GEN p1 = NULL, p2 = NULL, p;
+  ulong pp;
   if (!RgM_is_FpM(a, &p1) || !p1) return 0;
   if (!RgM_is_FpM(b, &p2) || !p2) return 0;
   p = gcdii(p1, p2);
-  a = RgM_to_FpM(a, p);
-  b = RgM_to_FpM(b, p);
-  *z = FpM_to_mod(FpM_mul(a, b, p), p);
+  a = RgM_Fp_init(a, p, &pp);
+  switch(pp)
+  {
+  case 0:
+    b = RgM_to_FpM(b,p);
+    b = FpM_mul(a,b,p);
+    *z = FpM_to_mod(b,p);
+    break;
+  case 2:
+    b = RgM_to_F2m(b);
+    b = F2m_mul(a,b);
+    *z = F2m_to_mod(b);
+    break;
+  default:
+    b = RgM_to_Flm(b,pp);
+    b = Flm_mul(a,b,pp);
+    *z = Flm_to_mod(b,pp);
+  }
   return 1;
 }
 static int
 is_modular_sqr(GEN a, GEN *z)
 {
   GEN p = NULL;
+  ulong pp;
   if (!RgM_is_FpM(a, &p) || !p) return 0;
-  a = RgM_to_FpM(a, p);
-  *z = FpM_to_mod(FpM_mul(a, a, p), p);
+  a = RgM_Fp_init(a, p, &pp);
+  switch(pp)
+  {
+    case 0: *z = FpM_to_mod(FpM_mul(a,a, p), p); break;
+    case 2: *z = F2m_to_mod(F2m_mul(a,a)); break;
+    default:*z = Flm_to_mod(Flm_mul(a,a, pp), pp); break;
+  }
   return 1;
 }
 
@@ -439,12 +468,96 @@ RgM_mul(GEN x, GEN y)
   if (ly == 1) return cgetg(1,t_MAT);
   lx = lg(x);
   if (lx != lgcols(y)) pari_err_OP("operation 'RgM_mul'", x,y);
+  if (lx == 1) return zeromat(0,lx-1);
   if (is_modular_mul(x,y,&z)) return gerepileupto(av, z);
   z = cgetg(ly, t_MAT);
-  l = (lx == 1)? 1: lgcols(x);
+  l = lgcols(x);
   for (j=1; j<ly; j++) gel(z,j) = RgM_RgC_mul_i(x, gel(y,j), lx, l);
   return z;
 }
+/* assume result is symmetric */
+GEN
+RgM_multosym(GEN x, GEN y)
+{
+  long j, lx, ly = lg(y);
+  GEN M;
+  if (ly == 1) return cgetg(1,t_MAT);
+  lx = lg(x);
+  if (lx != lgcols(y)) pari_err_OP("operation 'RgM_multosym'", x,y);
+  if (lx == 1) return cgetg(1,t_MAT);
+  if (ly != lgcols(x)) pari_err_OP("operation 'RgM_multosym'", x,y);
+  M = cgetg(ly, t_MAT);
+  for (j=1; j<ly; j++)
+  {
+    GEN z = cgetg(ly,t_COL), yj = gel(y,j);
+    long i;
+    for (i=1; i<j; i++) gel(z,i) = gcoeff(M,j,i);
+    for (i=j; i<ly; i++)gel(z,i) = RgMrow_RgC_mul_i(x,yj,i,lx);
+    gel(M,j) = z;
+  }
+  return M;
+}
+/* x~ * y, assuming result is symmetric */
+GEN
+RgM_transmultosym(GEN x, GEN y)
+{
+  long i, j, l, ly = lg(y);
+  GEN M;
+  if (ly == 1) return cgetg(1,t_MAT);
+  if (lg(x) != ly) pari_err_OP("operation 'RgM_transmultosym'", x,y);
+  l = lgcols(y);
+  if (lgcols(x) != l) pari_err_OP("operation 'RgM_transmultosym'", x,y);
+  M = cgetg(ly, t_MAT);
+  for (i=1; i<ly; i++)
+  {
+    GEN xi = gel(x,i), c = cgetg(ly,t_COL);
+    gel(M,i) = c;
+    for (j=1; j<i; j++)
+      gcoeff(M,i,j) = gel(c,j) = RgV_dotproduct_i(xi,gel(y,j),l);
+    gel(c,i) = RgV_dotproduct_i(xi,gel(y,i),l);
+  }
+  return M;
+}
+/* x~ * y */
+GEN
+RgM_transmul(GEN x, GEN y)
+{
+  long i, j, l, lx, ly = lg(y);
+  GEN M;
+  if (ly == 1) return cgetg(1,t_MAT);
+  lx = lg(x);
+  l = lgcols(y);
+  if (lgcols(x) != l) pari_err_OP("operation 'RgM_transmul'", x,y);
+  M = cgetg(ly, t_MAT);
+  for (i=1; i<ly; i++)
+  {
+    GEN xi = gel(x,i), c = cgetg(lx,t_COL);
+    gel(M,i) = c;
+    for (j=1; j<lx; j++) gel(c,j) = RgV_dotproduct_i(xi,gel(y,j),l);
+  }
+  return M;
+}
+
+GEN
+gram_matrix(GEN x)
+{
+  long i,j, l, lx = lg(x);
+  GEN M;
+  if (!is_matvec_t(typ(x))) pari_err_TYPE("gram",x);
+  if (lx == 1) return cgetg(1,t_MAT);
+  l = lgcols(x);
+  M = cgetg(lx,t_MAT);
+  for (i=1; i<lx; i++)
+  {
+    GEN xi = gel(x,i), c = cgetg(lx,t_COL);
+    gel(M,i) = c;
+    for (j=1; j<i; j++)
+      gcoeff(M,i,j) = gel(c,j) = RgV_dotproduct_i(xi,gel(x,j),l);
+    gel(c,i) = RgV_dotsquare(xi);
+  }
+  return M;
+}
+
 GEN
 RgM_sqr(GEN x)
 {

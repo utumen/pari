@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -126,6 +124,7 @@ multable(GEN M, GEN x)
 {
   long i, N;
   GEN mul;
+  if (typ(x) == t_MAT) return x;
   M = get_tab(M, &N);
   if (typ(x) != t_COL) return scalarmat(x, N);
   mul = cgetg(N+1,t_MAT);
@@ -155,6 +154,17 @@ nftrace(GEN nf, GEN x)
                        : gmulgs(x, nf_get_degree(nf));
   return gerepileupto(av, x);
 }
+GEN
+rnfelttrace(GEN rnf, GEN x)
+{
+  pari_sp av = avma;
+  checkrnf(rnf);
+  x = rnfeltabstorel(rnf, x);
+  x = (typ(x) == t_POLMOD)? rnfeltdown(rnf, gtrace(x))
+                          : gmulgs(x, rnf_get_degree(rnf));
+  return gerepileupto(av, x);
+}
+
 /* assume nf is a genuine nf, fa a famat */
 static GEN
 famat_norm(GEN nf, GEN fa)
@@ -175,6 +185,17 @@ nfnorm(GEN nf, GEN x)
   x = nf_to_scalar_or_alg(nf, x);
   x = (typ(x) == t_POL)? RgXQ_norm(x, nf_get_pol(nf))
                        : gpowgs(x, nf_get_degree(nf));
+  return gerepileupto(av, x);
+}
+
+GEN
+rnfeltnorm(GEN rnf, GEN x)
+{
+  pari_sp av = avma;
+  checkrnf(rnf);
+  x = rnfeltabstorel(rnf, x);
+  x = (typ(x) == t_POLMOD)? rnfeltdown(rnf, gnorm(x))
+                          : gpowgs(x, rnf_get_degree(rnf));
   return gerepileupto(av, x);
 }
 
@@ -301,22 +322,33 @@ nfC_nf_mul(GEN nf, GEN v, GEN x)
   }
   return dx? RgC_Rg_div(y, dx): y;
 }
+static GEN
+mulbytab(GEN M, GEN c)
+{ return typ(c) == t_COL? RgM_RgC_mul(M,c): RgC_Rg_mul(gel(M,1), c); }
 GEN
 tablemulvec(GEN M, GEN x, GEN v)
 {
   long l, i;
-  GEN y, dx = NULL;
+  GEN y;
 
-  if (RgV_isscalar(x)) return RgV_Rg_mul(v, gel(x,1));
-  x = multable(M, x);
-  l = lg(v); y = cgetg(l, t_VEC);
-  for (i=1; i < l; i++)
+  if (typ(x) == t_COL && RgV_isscalar(x))
   {
-    GEN c = gel(v,i);
-    if (typ(c)!=t_COL) c = RgC_Rg_mul(gel(x,1), c); else c = RgM_RgC_mul(x,c);
-    gel(y,i) = c;
+    x = gel(x,1);
+    return typ(v) == t_POL? RgX_Rg_mul(v,x): RgV_Rg_mul(v,x);
   }
-  return dx? gdiv(y, dx): y;
+  x = multable(M, x); /* multiplication table by x */
+  y = cgetg_copy(v, &l);
+  if (typ(v) == t_POL)
+  {
+    y[1] = v[1];
+    for (i=2; i < l; i++) gel(y,i) = mulbytab(x, gel(v,i));
+    y = normalizepol(y);
+  }
+  else
+  {
+    for (i=1; i < l; i++) gel(y,i) = mulbytab(x, gel(v,i));
+  }
+  return y;
 }
 
 /* inverse of x in nf */
@@ -611,36 +643,54 @@ pow_ei_mod_p(GEN nf, long I, GEN n, GEN p)
   return gerepileupto(av,y);
 }
 
-/* valuation of integer x, with resp. to prime ideal P above p.
- * p.P^(-1) Z_{K,P} = b Z_{K,P}, where b is integral; it may be given as an
- * element of Z_K (t_INT or ZV), or via the 'multiplication by b' ZM matrix */
+/* valuation of integral x (ZV), with resp. to prime ideal pr */
 long
-int_elt_val(GEN nf, GEN x, GEN p, GEN b, GEN *newx)
+ZC_nfvalrem(GEN nf, GEN x, GEN pr, GEN *newx)
 {
-  long i, k, w, N;
-  GEN r, a, y, mul = zk_scalar_or_multable(nf, b);
+  long i, v, l;
+  GEN r, y, p = pr_get_p(pr), mul = zk_scalar_or_multable(nf, pr_get_tau(pr));
 
   if (typ(mul) == t_INT) return newx? ZV_pvalrem(x, p, newx):ZV_pval(x, p);
-
-  N = nf_get_degree(nf);
-  y = cgetg(N+1, t_COL); /* will hold the new x */
+  y = cgetg_copy(x, &l); /* will hold the new x */
   x = leafcopy(x);
-  for(w=0;; w++)
+  for(v=0;; v++)
   {
-    for (i=1; i<=N; i++)
-    { /* compute (x.b)_i */
-      a = mulii(gel(x,1), gcoeff(mul,i,1));
-      for (k=2; k<=N; k++) a = addii(a, mulii(gel(x,k), gcoeff(mul,i,k)));
-      /* is it divisible by p ? */
-      gel(y,i) = dvmdii(a,p,&r);
-      if (r != gen_0)
-      {
-        if (newx) *newx = x;
-        return w;
-      }
+    for (i=1; i<l; i++)
+    { /* is (x.b)[i] divisible by p ? */
+      gel(y,i) = dvmdii(ZMrow_ZC_mul(mul,x,i),p,&r);
+      if (r != gen_0) { if (newx) *newx = x; return v; }
     }
     swap(x, y);
   }
+}
+long
+ZC_nfval(GEN nf, GEN x, GEN P)
+{ return ZC_nfvalrem(nf, x, P, NULL); }
+
+/* v_P(x) != 0, x a ZV. Simpler version of ZC_nfvalrem */
+int
+ZC_prdvd(GEN nf, GEN x, GEN P)
+{
+  pari_sp av = avma;
+  long i, l;
+  GEN p = pr_get_p(P), mul = zk_scalar_or_multable(nf, pr_get_tau(P));
+  if (typ(mul) == t_INT) return ZV_Z_dvd(x, p);
+  l = lg(x);
+  for (i=1; i<l; i++)
+    if (remii(ZMrow_ZC_mul(mul,x,i), p) != gen_0) { avma = av; return 0; }
+  avma = av; return 1;
+}
+
+int
+pr_equal(GEN nf, GEN P, GEN Q)
+{
+  GEN gQ, p = pr_get_p(P);
+  long e = pr_get_e(P), f = pr_get_f(P), n;
+  if (!equalii(p, pr_get_p(Q)) || e != pr_get_e(Q) || f != pr_get_f(Q))
+    return 0;
+  gQ = pr_get_gen(Q); n = lg(gQ)-1;
+  if (2*e*f > n) return 1; /* room for only one such pr */
+  return ZV_equal(pr_get_gen(P), gQ) || ZC_prdvd(nf, gQ, P);
 }
 
 long
@@ -648,7 +698,7 @@ nfval(GEN nf, GEN x, GEN pr)
 {
   pari_sp av = avma;
   long w, e;
-  GEN cx,p;
+  GEN cx, p;
 
   if (gequal0(x)) return LONG_MAX;
   nf = checknf(nf);
@@ -656,9 +706,9 @@ nfval(GEN nf, GEN x, GEN pr)
   p = pr_get_p(pr);
   e = pr_get_e(pr);
   x = nf_to_scalar_or_basis(nf, x);
-  if (typ(x) != t_COL) return e * Q_pval(x,p);
+  if (typ(x) != t_COL) return e*Q_pval(x,p);
   x = Q_primitive_part(x, &cx);
-  w = int_elt_val(nf,x,p, pr_get_tau(pr), NULL);
+  w = ZC_nfval(nf,x,pr);
   if (cx) w += e*Q_pval(cx,p);
   avma = av; return w;
 }
@@ -775,7 +825,7 @@ nf_to_scalar_or_alg(GEN nf, GEN x)
   return NULL; /* not reached */
 }
 
-/* gmul(A, RgX_to_RgV(x)), A t_MAT (or t_VEC) of compatible dimensions */
+/* gmul(A, RgX_to_Rg(x)), A t_MAT (or t_VEC) of compatible dimensions */
 GEN
 mulmat_pol(GEN A, GEN x)
 {
@@ -789,8 +839,7 @@ mulmat_pol(GEN A, GEN x)
   return z;
 }
 
-/* valid for t_POL, nf a genuine nf or an rnf !
- * No garbage collecting. No check.  */
+/* x a t_POL, nf a genuine nf. No garbage collecting. No check.  */
 GEN
 poltobasis(GEN nf, GEN x)
 {
@@ -827,6 +876,7 @@ algtobasis(GEN nf, GEN x)
       return gerepileupto(av,poltobasis(nf,x));
 
     case t_COL:
+      if (lg(x)-1 != nf_get_degree(nf)) pari_err_DIM("nfalgtobasis");
       return gcopy(x);
 
     case t_INT:
@@ -839,36 +889,46 @@ algtobasis(GEN nf, GEN x)
 GEN
 rnfbasistoalg(GEN rnf,GEN x)
 {
+  const char *f = "rnfbasistoalg";
   long lx, i;
   pari_sp av = avma;
-  GEN z, nf, T;
+  GEN z, nf, relpol, T;
 
   checkrnf(rnf);
+  nf = rnf_get_nf(rnf);
+  T = nf_get_pol(nf);
+  relpol = QXQX_to_mod_shallow(rnf_get_pol(rnf), T);
   switch(typ(x))
   {
-    case t_VEC: case t_COL:
-      z = cgetg_copy(x, &lx); nf = gel(rnf,10);
-      for (i=1; i<lx; i++) gel(z,i) = nf_to_scalar_or_alg(nf, gel(x,i));
-      z = RgV_RgC_mul(gmael(rnf,7,1), z);
-      T = gel(rnf,1);
-      return gerepileupto(av, gmodulo(z,T));
-
-    case t_MAT:
+    case t_COL:
       z = cgetg_copy(x, &lx);
-      for (i=1; i<lx; i++) gel(z,i) = rnfbasistoalg(rnf,gel(x,i));
-      return z;
+      for (i=1; i<lx; i++)
+      {
+        GEN c = nf_to_scalar_or_alg(nf, gel(x,i));
+        if (typ(c) == t_POL) c = mkpolmod(c,T);
+        gel(z,i) = c;
+      }
+      z = RgV_RgC_mul(gel(rnf_get_zk(rnf),1), z);
+      return gerepileupto(av, gmodulo(z,relpol));
 
     case t_POLMOD:
-      T = gel(rnf,1);
-      if (!RgX_equal_var(T,gel(x,1)))
-        pari_err_MODULUS("rnfbasistoalg", T,gel(x,1));
-      return gcopy(x);
-
-    default: z = cgetg(3,t_POLMOD);
-      T = gel(rnf,1);
-      gel(z,1) = RgX_copy(T);
-      gel(z,2) = gtopoly(x, varn(T)); return z;
+      x = polmod_nffix(f, rnf, x, 0);
+      if (typ(x) != t_POL) break;
+      retmkpolmod(RgX_copy(x), RgX_copy(relpol));
+    case t_POL:
+      if (varn(x) == varn(T))
+      {
+        if (!RgX_is_QX(x)) pari_err_TYPE(f,x);
+        x = gmodulo(x,T); break;
+      }
+      if (varn(x) == varn(relpol))
+      {
+        x = RgX_nffix(f,nf_get_pol(nf),x,0);
+        return gmodulo(x, relpol);
+      }
+      pari_err_VAR(f, x,relpol);
   }
+  retmkpolmod(scalarpol(x, varn(relpol)), RgX_copy(relpol));
 }
 
 GEN
@@ -945,32 +1005,61 @@ RgC_to_nfC(GEN nf,GEN x)
   return z;
 }
 
+/* x a t_POLMOD, supposedly in rnf = K[z]/(T), K = Q[y]/(Tnf) */
+GEN
+polmod_nffix(const char *f, GEN rnf, GEN x, int lift)
+{ return polmod_nffix2(f, rnf_get_nfpol(rnf), rnf_get_pol(rnf), x,lift); }
+GEN
+polmod_nffix2(const char *f, GEN T, GEN relpol, GEN x, int lift)
+{
+  if (RgX_equal_var(gel(x,1),relpol))
+  {
+    x = gel(x,2);
+    if (typ(x) == t_POL && varn(x) == varn(relpol))
+    {
+      x = RgX_nffix(f, T, x, lift);
+      switch(lg(x))
+      {
+        case 2: return gen_0;
+        case 3: return gel(x,2);
+      }
+      return x;
+    }
+  }
+  return Rg_nffix(f, T, x, lift);
+}
 GEN
 rnfalgtobasis(GEN rnf,GEN x)
 {
-  long i, lx;
-  GEN z;
+  const char *f = "rnfalgtobasis";
+  pari_sp av = avma;
+  GEN T, relpol;
 
   checkrnf(rnf);
+  relpol = rnf_get_pol(rnf);
+  T = rnf_get_nfpol(rnf);
   switch(typ(x))
   {
-    case t_VEC: case t_COL: case t_MAT:
-      z = cgetg_copy(x, &lx);
-      for (i=1; i<lx; i++) gel(z,i) = rnfalgtobasis(rnf,gel(x,i));
-      return z;
+    case t_COL:
+      if (lg(x)-1 != rnf_get_degree(rnf)) pari_err_DIM(f);
+      x = RgV_nffix(f, T, x, 0);
+      return gerepilecopy(av, x);
 
     case t_POLMOD:
-      if (!RgX_equal_var(gel(rnf,1),gel(x,1)))
-        pari_err_MODULUS("rnfalgtobasis", gel(rnf,1),gel(x,1));
-      x = gel(x,2);
-      if (typ(x) != t_POL) { GEN A = gel(rnf,8); return gmul(x, gel(A,1)); }
-      /* fall through */
-    case t_POL: {
-      pari_sp av = avma;
-      return gerepileupto(av, poltobasis(rnf, x));
-    }
+      x = polmod_nffix(f, rnf, x, 0);
+      if (typ(x) != t_POL) break;
+      return gerepileupto(av, mulmat_pol(rnf_get_invzk(rnf), x));
+    case t_POL:
+      if (varn(x) == varn(T))
+      {
+        if (!RgX_is_QX(x)) pari_err_TYPE(f,x);
+        x = mkpolmod(x,T); break;
+      }
+      x = RgX_nffix(f, T, x, 0);
+      if (degpol(x) >= degpol(relpol)) x = RgX_rem(x,relpol);
+      return gerepileupto(av, mulmat_pol(rnf_get_invzk(rnf), x));
   }
-  return scalarcol(x, rnf_get_degree(rnf));
+  return gerepileupto(av, scalarcol(x, rnf_get_degree(rnf)));
 }
 
 /* Given a and b in nf, gives an algebraic integer y in nf such that a-b.y
@@ -1330,8 +1419,9 @@ static GEN
 zprimestar(GEN nf, GEN pr, GEN ep, GEN x, GEN arch)
 {
   pari_sp av = avma;
-  long a, b, e = itos(ep), f = pr_get_f(pr);
+  long a, e = itos(ep), f = pr_get_f(pr);
   GEN p = pr_get_p(pr), list, g, g0, y, u,v, prh, prb, pre;
+  ulong mask;
 
   if(DEBUGLEVEL>3) err_printf("treating pr^%ld, pr = %Ps\n",e,pr);
   if (f == 1)
@@ -1355,20 +1445,24 @@ zprimestar(GEN nf, GEN pr, GEN ep, GEN x, GEN arch)
     g0 = makeprimetoideal(x,u,v,g);
   }
 
-  list = vectrunc_init(e+1);
   y = mkvec5(mkvec(addis(powiu(p,f), -1)),
              mkvec(g),
              mkvec(g0),
              mkvec(nfsign_arch(nf,g0,arch)),
              gen_1);
+  if (e == 1) return gerepilecopy(av, mkvec(y));
+  list = vectrunc_init(e+1);
   vectrunc_append(list, y);
+  mask = quadratic_prec_mask(e);
   prb = prh;
-  for (a = b = 1; a < e; a = b)
+  a = 1;
+  while (mask > 1)
   {
     GEN pra = prb, gen, z, s, U;
-    long i, l;
+    long i, l, b = a << 1;
 
-    b <<= 1;
+    if (mask & 1) b--;
+    mask >>= 1;
     /* compute 1 + pr^a / 1 + pr^b, 2a <= b */
     if(DEBUGLEVEL>3) err_printf("  treating a = %ld, b = %ld\n",a,b);
     prb = (b >= e)? pre: idealpows(nf,pr,b);
@@ -1383,6 +1477,7 @@ zprimestar(GEN nf, GEN pr, GEN ep, GEN x, GEN arch)
     }
     y = mkvec5(gel(z,1), gel(z,2), gen, s, U);
     vectrunc_append(list, y);
+    a = b;
   }
   return gerepilecopy(av, list);
 }
@@ -1726,11 +1821,23 @@ Idealstar(GEN nf, GEN ideal, long flag)
   R1 = nf_get_r1(nf);
   if (typ(ideal) == t_VEC && lg(ideal) == 3)
   {
-    arch = gel(ideal,2); ideal = gel(ideal,1);
-    i = typ(arch);
-    if (!is_vec_t(i) || lg(arch) != R1+1)
-      pari_err_TYPE("Idealstar [incorrect archimedean component]",arch);
-    archp = vec01_to_indices(arch);
+    arch = gel(ideal,2);
+    ideal= gel(ideal,1);
+    switch(typ(arch))
+    {
+      case t_VEC:
+        if (lg(arch) != R1+1)
+          pari_err_TYPE("Idealstar [incorrect archimedean component]",arch);
+        archp = vec01_to_indices(arch);
+        break;
+      case t_VECSMALL:
+        archp = arch;
+        arch = vec01_to_indices(archp);
+        break;
+      default:
+        pari_err_TYPE("Idealstar [incorrect archimedean component]",arch);
+        return NULL;
+    }
   }
   else
   {
@@ -2041,8 +2148,9 @@ static GEN
 zlog_unitsarch(GEN sgnU, GEN bid)
 {
   GEN lists = gel(bid,4), arch = gmael(bid,1,2);
-  return Flm_Flc_mul(gmael(lists, lg(lists)-1, 3),
-                     rowpermute(sgnU, vec01_to_indices(arch)), 2);
+  GEN listslast = gel(lists,lg(lists)-1);
+  GEN m = rowpermute(sgnU, vec01_to_indices(arch));
+  return Flm_mul(gel(listslast,3), m, 2);
 }
 
 /*  flag & nf_GEN : generators, otherwise no
@@ -2143,18 +2251,15 @@ static GEN
 join_bid_arch(GEN nf, GEN bid1, GEN arch)
 {
   pari_sp av = avma;
-  long i, lx1;
-  GEN f1, G1, fa1, lists1, U;
+  GEN f1, G1, fa1, U;
   GEN lists, cyc, y, u1 = NULL, x, sarch, gen;
 
   checkbid(bid1);
   f1 = gel(bid1,1); G1 = gel(bid1,2); fa1 = gel(bid1,3);
   x = gel(f1,1);
   sarch = nfarchstar(nf, x, arch);
-  lists1 = gel(bid1,4); lx1 = lg(lists1);
-  lists = cgetg(lx1,t_VEC);
-  for (i=1; i<lx1-1; i++) lists[i] = lists1[i];
-  gel(lists,i) = sarch;
+  lists = leafcopy(gel(bid1,4));
+  gel(lists,lg(lists)-1) = sarch;
 
   gen = (lg(G1)>3)? gen_1: NULL;
   cyc = diagonal_shallow(shallowconcat(gel(G1,2), gel(sarch,1)));
@@ -2175,7 +2280,7 @@ join_arch(ideal_data *D, GEN x) {
 static GEN
 join_archunit(ideal_data *D, GEN x) {
   GEN bid = join_arch(D, gel(x,1)), U = gel(x,2);
-  U = ZM_mul(gel(bid,5), vconcat(U, zlog_unitsarch(D->sgnU, bid)));
+  U = ZM_mul(gel(bid,5), vconcat(U, zm_to_ZM(zlog_unitsarch(D->sgnU, bid))));
   return mkvec2(bid, U);
 }
 

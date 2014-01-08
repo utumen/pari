@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -91,9 +89,9 @@ typedef unsigned long pari_ulong;
 #define evaltyp(x)    (((ulong)(x)) << TYPSHIFT)
 #define evalvarn(x)   (((ulong)(x)) << VARNSHIFT)
 #define evalsigne(x)  ((ulong)(((long)(x)) << SIGNSHIFT))
-#define evalprecp(x)   (((long)(x)) << PRECPSHIFT)
 #define _evalexpo(x)  (HIGHEXPOBIT + (x))
 #define _evalvalp(x)  (HIGHVALPBIT + (x))
+#define _evalprecp(x) (((long)(x)) << PRECPSHIFT)
 #define evallgefint(x)  (x)
 #define evallgeflist(x) (x)
 #define _evallg(x)    (x)

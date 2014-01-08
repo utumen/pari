@@ -283,9 +283,9 @@ sub treat {
   {
     $_ = "users" if (/^$/);
     open_viewer_then_quit($_) if (/^(users|tutorial|refcard|libpari)$/);
+    if ($transl{$_}) { $_ = $transl{$_}; &choose_chap; }
   }
 
-  if (!$apropos && $transl{$_}) { $_ = $transl{$_}; &choose_chap; }
   s/(\W)/\\$1/g;
   s/_/\\\\_/g;
       ($pipe && open(DOC,"$pipe $docfile |"))
@@ -506,7 +506,10 @@ sub fit_loop {
        return if ($miss == 0);
     }
 #  print "5:$miss "; print @_;print "\n";
-    for (@_) { $miss--; s/$/ /;
+    for (@_)
+    {
+       next if (/^ *$/);
+       $miss--; s/$/ /;
        return if ($miss == 0);
     }
   }
@@ -518,11 +521,11 @@ sub fit_line {
   my($rem) = $_[0];
   for (@l)
   {
-     $l2 = $l; $l += ($_ + 1);
-     last if ($l > $rem);
+     my ($l2) = $l; $l += ($_ + 1);
+     if ($l > $rem) { $l = $l2; last; }
      $wi++;
   }
-  $miss = $rem - $l2;
+  $miss = $rem - $l;
   splice(@l, 0, $wi);
   @a = splice(@w, 0, $wi-1); &fit_loop(@a);
   push(@a, shift(@w)); return join(' ', @a);
@@ -538,9 +541,34 @@ sub is_void {
 
 sub nl { push(@f_text, shift); }
 
+sub split_words { my ($txt) = @_;
+  $txt =~ s/^ +//;
+  for ( split(/\s+/, $txt) )
+  {
+    s/\Q$tr{nbrk}/ /g;
+    my ($w) = $_;
+    # these codes will be replaced by 1 character
+    s/\@\[(obr|cbr|ouml|uuml|agrav|eacute|ldollar|lt|gt|\{|\})]/\@/g;
+    s/\@\[pm]/+\/-/g;
+    # the rest will be replaced by zero-width characters
+    s/\@\[\w+\]//g;
+    my ($l) = length($_);
+    # zero-width word
+    if (!$l && $#w >= 0) { $w[$#w] .= $w; next; }
+    push(@l, $l);
+    push(@w, $w);
+  }
+  # first word might still be zero-width
+  if ($#w >= 1 && !$l[0])
+  {
+    splice(@w, 0,2, "$w[0]$w[1]");
+    splice(@l, 0,1);
+  }
+}
+
 sub format_text {
   my($last_void) = 0;
-  my($add_stuff) = 0;
+  my($noindent) = 0;
   my($init) = 1;
   my($cols) = ($ENV{'COLUMNS'} || 80) - 1;
   my($first) = $cols - length($indent);
@@ -551,43 +579,41 @@ sub format_text {
     {
       nl(&fit_line($first)) if (@w);
       nl("") if (!$last_void && !is_void($_)); # add empty line
-      nl("$indent$_");
+      nl("$indent$_"); next;
     }
-    elsif (s/^\@0//)    # verbatim lines
+    if (s/^\@0//)    # verbatim lines
     {
-      nl("$indent$_");
+      nl("$indent$_"); next;
     }
-    elsif (s/^\@2//)       # end verbatim
+
+    if (s/^\@2//)       # end verbatim, add indent
     {
-      nl("$indent$_");
-      $last_void = is_void($_);
+      nl("") if (!$last_void);
+      $last_void = 1;
+      split_words($_); next;
     }
-    elsif (is_void($_))    # line is empty
+
+    if (s/^\@3//)       # end verbatim + no indent
     {
-      next if (!$add_stuff);
-      if ($init) {
-        nl(&fit_line($first));
-      } else {
-        nl("") if (!$last_void);
-        nl("\@[endbold]$indent" . &fit_line($first));
-      }
-      while (@w) { nl(&fit_line($cols)); }
-      $init = $last_void = $add_stuff = 0;
+      nl("") if (!$last_void);
+      $noindent = 1;
+      $last_void = 1;
+      split_words($_); next;
     }
-    else
-    {
-      $add_stuff = 1; s/^ +//;
-      @_ = split(/\s+/, $_);
-      for (@_)
-      {
-	s/\Q$tr{nbrk}/ /g; push(@w, $_);
-        # these codes will be replaced by 1 character
-        s/\@\[(obr|cbr|ouml|uuml|agrav|eacute|ldollar|lt|gt|\{|\})]/\@/g;
-        s/\@\[pm]/+\/-/g;
-        # the rest will be replaced by zero-width characters
-	s/\@\[\w+\]//g;    push(@l, length($_));
-      }
+
+    if (!is_void($_)) { split_words($_); next; }
+
+    # line is empty, split out previous paragraph
+    next if (!@l || !$l[0]); # nothing
+    if ($init) {
+      nl(&fit_line($first));
+    } else {
+      nl("") if (!$last_void);
+      nl("\@[endbold]" . ($noindent? "": $indent) 
+                       . &fit_line($noindent? $cols: $first));
     }
+    while (@w) { nl(&fit_line($cols)); }
+    $noindent = $init = $last_void = 0;
   }
 }
 
@@ -798,7 +824,8 @@ sub basic_subst {
   s/\\secref\{([^\}]*)\}/Section [$tr{startbold}Label: $1$tr{endbold}]/g unless $to_pod;
   s/\\label\{[^\}]*\}//g unless $to_pod;
 
-  s/\\(noindent|medskip|bigskip|smallskip|left|right)(?![a-zA-Z])[ \t]*//g;
+  s/ *\\noindent\b */\@3/;
+  s/\\(medskip|bigskip|smallskip|left|right)(?![a-zA-Z])[ \t]*//g;
   s/\\vfill *(\\eject)?//g;
   s/\\(q|quad)(?![a-zA-Z])\s*/  /g;
   s/\\qquad(?![a-zA-Z])\s*/    /g;
@@ -809,7 +836,7 @@ sub basic_subst {
   s/\\big\b//g;
 
   s/\\settabs.*//;
-  s/^\\\+/$tr{nbrk}/gm;
+  s/^\\\+/\n$tr{nbrk}/gm;
   s/\\\+//g;
   s/\\cr(?![a-zA-Z])//g;
   s/\\B(?![a-zA-Z])/\\kbd{BIL}/g;
@@ -841,10 +868,13 @@ sub basic_subst {
   s/(^|\s)\{(\w+)\}/$1$2/g;
 
   s/\\p(?![a-zA-Z])/$tr{startbold}p$tr{endbold}$1/g;
-  s/\\point\{([^\}]*)\}/$tr{startbold}* $1$tr{endbold}/g;
-  s/(\\bullet|\\item)/$tr{startbold}*$tr{endbold}/g;
-  s/\\misctitle\{([^\}]*)\}/$tr{startbold}$1.$tr{endbold}/g;
-  s/\\subsec\{([^\}]*)\}/$tr{startbold}$1.$tr{endbold}/g unless $to_pod;
+  s/^ *\\point\{([^\}]*)\}/\\item $1/g;
+  s/\@\[dollar]\\bullet\@\[dollar]/\\item /g;
+  s/\\bullet/\\item/g;
+  s/^ *\\item/\@3$tr{startbold}*$tr{endbold}/g;
+  s/\\item/$tr{startbold}*$tr{endbold}/g;
+  s/^ *\\misctitle\{([^\}]*)\}/\@3$tr{startbold}$1.$tr{endbold}/g;
+  s/\\subsec\{([^\}]*)\}/\@3$tr{startbold}$1.$tr{endbold}/g unless $to_pod;
   s/\\teb\{([^\}]*)\}/\\sidx{$1}$tr{startbold}$1$tr{endbold}/g;
   s/\\tet\{([^\}]*)\}/\\sidx{$1}$tr{startcode}$1$tr{endcode}/g;
   s/\\tev\{([^\}]*)\}/\\sidx{$1}$tr{startit}$1$tr{endit}/g;
@@ -901,10 +931,11 @@ sub basic_subst {
 
 sub presubst {
   chomp;
-  if ($in_prog && /(\\|\@)eprog/)
+  if ($in_prog && /\@eprog *(\\noindent)? */)
   {
+    my ($eprog) = $1? '@3': '@2';
     $in_prog = 0;
-    $_ = "\@2" . &code_subst($`) . $tr{endcode};
+    $_ = $eprog . &code_subst($`) . $tr{endcode};
     push(@text, $_);
     $_ = &basic_subst($');
   }
@@ -917,7 +948,14 @@ sub presubst {
     s/^/\@0/ if ($in_prog > 2);
   }
   else { $_ = &basic_subst($_); }
-  push(@text, $_);
+  if (/^ *$/)
+  {
+    push(@text,"\n");
+  }
+  else
+  {
+    for (split(/\n/, $_)) { push(@text, $_); }
+  }
 }
 
 sub code_subst {

@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -2023,13 +2021,24 @@ roots_com(GEN q, long bit)
 }
 
 static GEN
-tocomplex(GEN x, long l)
+tocomplex(GEN x, long l, long bit)
 {
   GEN y;
-  if (typ(x) == t_COMPLEX) return cxtofp(x, l);
-  y = cgetg(3,t_COMPLEX);
-  gel(y,1) = gtofp(x, l);
-  gel(y,2) = real_0(l); return y;
+  if (typ(x) == t_COMPLEX)
+  {
+    if (signe(gel(x,1))) return mygprecrc(x, l, -bit);
+    x = gel(x,2);
+    y = cgetg(3,t_COMPLEX);
+    gel(y,1) = real_0_bit(-bit);
+    gel(y,2) = mygprecrc(x, l, -bit);
+  }
+  else
+  {
+    y = cgetg(3,t_COMPLEX);
+    gel(y,1) = mygprecrc(x, l, -bit);
+    gel(y,2) = real_0_bit(-bit);
+  }
+  return y;
 }
 
 /* x,y are t_COMPLEX of t_REALs or t_REAL, compare lexicographically,
@@ -2080,10 +2089,10 @@ clean_roots(GEN L, long l, long bit, long clean)
     if (clean && isrealappr(c,ex))
     {
       if (typ(c) == t_COMPLEX) c = gel(c,1);
-      c = gtofp(c, l);
+      c = mygprecrc(c, l, -bit);
     }
     else
-      c = tocomplex(c, l);
+      c = tocomplex(c, l, bit);
     gel(res,i) = c;
   }
   gen_sort_inplace(res, (void*)ex, &cmp_complex_appr, NULL);
@@ -2117,6 +2126,23 @@ roots(GEN p, long l) { return roots_aux(p,l, 0); }
 /* clean up roots. If root is real replace it by its real part */
 GEN
 cleanroots(GEN p, long l) { return roots_aux(p,l, 1); }
+
+/* private variant of conjvec. Allow non rational coefficients, shallow
+ * function. */
+GEN
+polmod_to_embed(GEN x, long prec)
+{
+  GEN v, T = gel(x,1), A = gel(x,2);
+  long i, l;
+  if (typ(A) != t_POL || varn(A) != varn(T))
+  {
+    checkvalidpol(T);
+    return const_col(degpol(T), A);
+  }
+  v = cleanroots(T,prec); l = lg(v);
+  for (i=1; i<l; i++) gel(v,i) = poleval(A,gel(v,i));
+  return v;
+}
 
 GEN
 QX_complex_roots(GEN p, long l)

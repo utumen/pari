@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000-2003  The PARI group.
+/* Copyright (C) 2000-2003  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -71,6 +69,7 @@ long    gp_colors[c_LAST];
 int     disable_color;
 ulong   DEBUGFILES, DEBUGLEVEL, DEBUGMEM;
 long    DEBUGVAR;
+ulong   pari_mt_nbthreads;
 ulong   compatible, precreal, precdl, logstyle;
 gp_data *GP_DATA;
 
@@ -85,12 +84,6 @@ static void ** MODULES, ** OLDMODULES;
 static pari_stack s_MODULES, s_OLDMODULES;
 const long functions_tblsz = 135; /* size of functions_hash */
 entree **functions_hash, **defaults_hash;
-
-void *foreignHandler;                       /* Handler for foreign commands.   */
-char foreignExprSwitch = 3;               /* Just some unprobable char.      */
-GEN  (*foreignExprHandler)(char*);    /* Handler for foreign expressions.*/
-entree* (*foreignAutoload)(const char*, long len); /* Autoloader         */
-void (*foreignFuncFree)(entree *);    /* How to free external entree.    */
 
 void (*cb_pari_ask_confirm)(const char *);
 int  (*cb_pari_handle_exception)(long);
@@ -379,14 +372,22 @@ pari_sighandler(int sig)
   {
 #ifdef SIGBREAK
     case SIGBREAK:
-      if (PARI_SIGINT_block==1) PARI_SIGINT_pending=SIGBREAK;
+      if (PARI_SIGINT_block==1)
+      {
+        PARI_SIGINT_pending=SIGBREAK;
+        mt_sigint();
+      }
       else pari_handle_SIGINT();
       return;
 #endif
 
 #ifdef SIGINT
     case SIGINT:
-      if (PARI_SIGINT_block==1) PARI_SIGINT_pending=SIGINT;
+      if (PARI_SIGINT_block==1)
+      {
+        PARI_SIGINT_pending=SIGINT;
+        mt_sigint();
+      }
       else pari_handle_SIGINT();
       return;
 #endif
@@ -760,7 +761,9 @@ pari_init_opts(size_t parisize, ulong maxprime, ulong init_opts)
   pari_init_seadata();
   pari_init_functions();
   pari_var_init();
+  (void)getabstime();
   try_to_recover = 1;
+  if (!(init_opts&INIT_noIMTm)) pari_mt_init();
 }
 
 void
@@ -774,6 +777,7 @@ pari_close_opts(ulong init_opts)
 
   BLOCK_SIGINT_START;
   if ((init_opts&INIT_SIGm)) pari_sig_init(SIG_DFL);
+  if (!(init_opts&INIT_noIMTm)) pari_mt_close();
 
   while (delete_var()) /* empty */;
   for (i = 0; i < functions_tblsz; i++)
@@ -803,7 +807,7 @@ pari_close_opts(ulong init_opts)
   if (pari_datadir) free(pari_datadir);
   if (init_opts&INIT_DFTm)
   { /* delete GP_DATA */
-    if (GP_DATA->hist->res) free((void*)GP_DATA->hist->res);
+    if (GP_DATA->hist->v) free((void*)GP_DATA->hist->v);
     if (GP_DATA->pp->cmd) free((void*)GP_DATA->pp->cmd);
     delete_dirs(GP_DATA->path);
     free((void*)GP_DATA->path->PATH);
@@ -1279,7 +1283,7 @@ pari_err_display(GEN err)
     if (numerr==e_NOTFUNC)
     {
       GEN fun = gel(err,2);
-      if (gcmpX(fun))
+      if (gequalX(fun))
       {
         entree *ep = varentries[varn(fun)];
         const char *s = ep->name;
@@ -1307,6 +1311,7 @@ pari_err(int numerr, ...)
   }
   global_err_data = E;
   if (*iferr_env) longjmp(*iferr_env, numerr);
+  mt_err_recover(numerr);
   err_init();
   if (numerr != e_SYNTAX) closure_err(0);
   pari_err_display(E);
@@ -2126,7 +2131,7 @@ timer_start(pari_timer *T)
 {
   struct timeb t;
   ftime(&t);
-  T->us = t.millitm * 1000;
+  T->us = ((long)t.millitm) * 1000;
   T->s  = t.time;
 }
 
@@ -2203,7 +2208,7 @@ timer(void)  { static THREAD pari_timer T; return timer_delay(&T);}
 long
 gettime(void)  { static THREAD pari_timer T; return timer_delay(&T);}
 
-static THREAD pari_timer timer2_T;
+static THREAD pari_timer timer2_T, abstimer_T;
 long
 timer2(void) {  return timer_delay(&timer2_T);}
 void
@@ -2213,6 +2218,8 @@ msgtimer(const char *format, ...)
   timer_vprintf(&timer2_T, format, args);
   va_end(args);
 }
+long
+getabstime(void)  { return timer_get(&abstimer_T);}
 
 /*******************************************************************/
 /*                                                                 */
@@ -2286,6 +2293,7 @@ pari_version(void)
  * Arguments:
  *  I  closure whose value is ignored, like in for() loop
  *  E  closure whose value is used, like in sum() loop
+ *  J  implicit function of arity 1, like in parsum() loop
  *  G  GEN
  *  L  long
  *  V  lexical variable
@@ -2323,13 +2331,6 @@ pari_version(void)
  *
  * Syntax requirements:
  *  = Separator '=' required.
- *
- * Origin:
- *  x Installed foreign function. Put the ep of the function as the
- *       first argument, fill the rest with PARI arguments,
- *       then call installedHandler with these arguments.
- *       Should be the first char in the code.
- *
  ****************************************************************************
  */
 #include "init.h"

@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2004  The PARI group.
+/* Copyright (C) 2004  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -239,6 +237,29 @@ Rg_to_Fl(GEN x, ulong p)
       return umodiu(a, p);
     }
     default: pari_err_TYPE("Rg_to_Fl",x);
+      return 0; /* not reached */
+  }
+}
+
+ulong
+Rg_to_F2(GEN x)
+{
+  switch(typ(x))
+  {
+    case t_INT: return mpodd(x);
+    case t_FRAC:
+      if (!mpodd(gel(x,2))) (void)Fl_inv(0,2); /* error */
+      return mpodd(gel(x,1));
+    case t_PADIC:
+      if (!equaliu(gel(x,2),2)) pari_err_OP("",x, mkintmodu(1,2));
+      if (valp(x) < 0) (void)Fl_inv(0,2);
+      return valp(x) & 1;
+    case t_INTMOD: {
+      GEN q = gel(x,1), a = gel(x,2);
+      if (mpodd(q)) pari_err_MODULUS("Rg_to_F2", q, gen_2);
+      return mpodd(a);
+    }
+    default: pari_err_TYPE("Rg_to_F2",x);
       return 0; /* not reached */
   }
 }
@@ -2468,7 +2489,7 @@ gener_Flxq(GEN T, ulong p, GEN *po)
   long i, j;
   long vT = get_Flx_var(T), f =get_Flx_degree(T);
   ulong p_1;
-  GEN g, L, L2, o, q;
+  GEN g, L, L2, o, q, F;
   pari_sp av0, av;
 
   if (f == 1) {
@@ -2501,6 +2522,7 @@ gener_Flxq(GEN T, ulong p, GEN *po)
     gel(L2,j++) = diviiexact(q, gel(L2,i));
   }
   setlg(L2, j);
+  F = Flxq_powu(polx_Flx(evalvarn(vT)), p, T, p); /* Frobenius */
   for (av = avma;; avma = av)
   {
     ulong RES;
@@ -2517,7 +2539,7 @@ gener_Flxq(GEN T, ulong p, GEN *po)
     RES = p_1;
     for (i = 1; i < j; i++)
     {
-      GEN a = Flxq_pow(tt, gel(L2,i), T, p);
+      GEN a = Flxq_pow_Frobenius(tt, gel(L2,i), F, T, p);
       if (!degpol(a) && (ulong)a[2] == RES) break;
     }
     if (i == j) break;
@@ -2794,14 +2816,16 @@ FlxX_swap(GEN x, long n, long ws)
 }
 
 static GEN
-zxX_to_Kronecker_spec(GEN P, long lp, GEN Q)
+zxX_to_Kronecker_spec(GEN P, long lp, long n)
 { /* P(X) = sum Pi(Y) * X^i, return P( Y^(2n-1) ) */
-  long i, j, k, l, N = (degpol(Q)<<1) + 1;
+  long i, j, k, l, N = (n<<1) + 1;
   GEN y = cgetg((N-2)*lp + 2, t_VECSMALL) + 2;
   for (k=i=0; i<lp; i++)
   {
     GEN c = gel(P,i);
     l = lg(c);
+    if (l-3 >= n)
+      pari_err_BUG("zxX_to_Kronecker, P is not reduced mod Q");
     for (j=2; j < l; j++) y[k++] = c[j];
     if (i == lp-1) break;
     for (   ; j < N; j++) y[k++] = 0;
@@ -2813,7 +2837,7 @@ zxX_to_Kronecker_spec(GEN P, long lp, GEN Q)
 GEN
 zxX_to_Kronecker(GEN P, GEN Q)
 {
-  GEN z = zxX_to_Kronecker_spec(P+2, lg(P)-2, Q);
+  GEN z = zxX_to_Kronecker_spec(P+2, lg(P)-2, degpol(Q));
   z[1] = P[1]; return z;
 }
 
@@ -3058,8 +3082,9 @@ FlxqX_mulspec(GEN x, GEN y, GEN T, ulong p, long lx, long ly)
 {
   pari_sp ltop=avma;
   GEN z,kx,ky;
-  kx= zxX_to_Kronecker_spec(x,lx,get_Flx_mod(T));
-  ky= zxX_to_Kronecker_spec(y,ly,get_Flx_mod(T));
+  long dT =  get_Flx_degree(T);
+  kx= zxX_to_Kronecker_spec(x,lx,dT);
+  ky= zxX_to_Kronecker_spec(y,ly,dT);
   z = Flx_mul(ky, kx, p);
   z = Kronecker_to_FlxqX(z,T,p);
   return gerepileupto(ltop,z);
@@ -3242,14 +3267,17 @@ FlxqX_invBarrett_Newton(GEN S, GEN T, ulong p)
   pari_sp av = avma;
   long nold, lx, lz, lq, l = degpol(S), i, lQ;
   GEN q, y, z, x = cgetg(l+2, t_POL) + 2;
+  long dT = get_Flx_degree(T);
   ulong mask = quadratic_prec_mask(l-2); /* assume l > 2 */
   for (i=0;i<l;i++) gel(x,i) = gen_0;
-  q = FlxX_recipspec(S+2,l+1,l+1,get_Flx_degree(T));
+  q = FlxX_recipspec(S+2,l+1,l+1,dT);
   lQ = lgpol(q); q+=2;
   /* We work on _spec_ FlxX's, all the l[xzq] below are lgpol's */
 
   /* initialize */
   gel(x,0) = Flxq_inv(gel(q,0),T, p);
+  if (lQ>1 && degpol(gel(q,1)) >= dT)
+    gel(q,1) = Flx_rem(gel(q,1), T, p);
   if (lQ>1 && lgpol(gel(q,1)))
   {
     GEN u = gel(q, 1);

@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -125,12 +123,15 @@ znstar_generate(long n, GEN V)
   setlg(ord,r+1); return gerepilecopy(av, mkvec3(gen,ord,bits));
 }
 
+static ulong
+znstar_order(GEN H) { return zv_prod(gel(H,2)); }
+
 /* Return the lists of element of H.
  * This can be implemented with znstar_coset_func instead. */
 GEN
 znstar_elts(long n, GEN H)
 {
-  long card = group_order(H);
+  long card = znstar_order(H);
   GEN gen = gel(H,1), ord = gel(H,2);
   GEN sg = cgetg(1 + card, t_VECSMALL);
   long k, j, l;
@@ -204,7 +205,7 @@ znstar_cosets(long n, long phi_n, GEN H)
 {
   long    k;
   long    c = 0;
-  long    card   = group_order(H);
+  long    card   = znstar_order(H);
   long    index  = phi_n/card;
   GEN     cosets = cgetg(index+1,t_VECSMALL);
   pari_sp ltop = avma;
@@ -350,7 +351,6 @@ polsubcyclo_cyclic(long n, long d, long m ,long z, long g, GEN powz, GEN le)
   long i,k;
   pari_timer ti;
   if (DEBUGLEVEL >= 6) timer_start(&ti);
-  if (DEBUGLEVEL >= 6) timer_printf(&ti, "polsubcyclo_cyclic");
   for (i=1; i<=d; i++, base = Fl_mul(base,z,n))
   {
     pari_sp av = avma;
@@ -418,8 +418,6 @@ polsubcyclo_start(long n, long d, long o, GEN borne, long *ptr_val,long *ptr_l)
   pari_sp av;
   GEN le, z, gl;
   long i, l, e, val;
-  pari_timer ti;
-  if (DEBUGLEVEL >= 1) timer_start(&ti);
   l = n+1; e = 1;
   while(!uisprime(l)) { l += n; e++; }
   if (DEBUGLEVEL >= 4) err_printf("Subcyclo: prime l=%ld\n",l);
@@ -429,14 +427,13 @@ polsubcyclo_start(long n, long d, long o, GEN borne, long *ptr_val,long *ptr_l)
     i = d-(1+d)/(1+o);
     borne = mulii(binomial(utoipos(d),i),powuu(o,i));
   }
-  if (DEBUGLEVEL >= 4) err_printf("Subcyclo: borne=%Ps\n",borne);
+  if (DEBUGLEVEL >= 4) err_printf("Subcyclo: bound=2^%ld\n",expi(borne));
   val = logint(shifti(borne,2), gl, NULL);
   avma = av;
   if (DEBUGLEVEL >= 4) err_printf("Subcyclo: val=%ld\n",val);
   le = powiu(gl,val);
   z = utoipos( Fl_powu(pgener_Fl(l), e, l) );
   z = Zp_sqrtnlift(gen_1,utoipos(n),z,gl,val);
-  if (DEBUGLEVEL >= 1) timer_printf(&ti, "Zp_sqrtnlift");
   *ptr_val = val;
   *ptr_l = l;
   return gmodulo(z,le);
@@ -654,12 +651,11 @@ galoissubcyclo(GEN N, GEN sg, long flag, long v)
     H = znstar_reduce_modulus(H, cnd);
     n = cnd;
   }
-  card = group_order(H);
+  card = znstar_order(H);
   phi_n = eulerphiu(n);
   if (card == phi_n)
   {
     avma = ltop;
-    if (flag==3) return galoiscyclo(n,v);
     return gscycloconductor(polcyclo(n,v),n,flag);
   }
   O = znstar_cosets(n, phi_n, H);

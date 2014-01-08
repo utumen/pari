@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -15,6 +13,14 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 /* For compatibility with 1.x.x */
 /*functions renamed*/
+#define recip serreverse
+#define gcmpX gequalX
+#define ZM_hnfremdiv ZM_hnfdivrem
+#define rnfidealhermite rnfidealhnf
+#define rnfelementabstorel rnfeltabstorel
+#define rnfelementreltoabs rnfeltreltoabs
+#define rnfelementdown rnfeltdown
+#define rnfelementup rnfeltup
 #define exp_Ir expIr
 #define vecbezout gcdext0
 #define vecbezoutres polresultantext

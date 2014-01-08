@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -40,7 +38,7 @@ brent_kung_optpow(long d, long n, long m)
 }
 
 static GEN
-gen_RgXQ_eval_powers(GEN P, GEN V, long a, long n, void *E, struct bb_algebra *ff,
+gen_RgXQ_eval_powers(GEN P, GEN V, long a, long n, void *E, const struct bb_algebra *ff,
                                            GEN cmul(void *E, GEN P, long a, GEN x))
 {
   pari_sp av = avma, lim=stack_lim(av,2);
@@ -61,7 +59,7 @@ gen_RgXQ_eval_powers(GEN P, GEN V, long a, long n, void *E, struct bb_algebra *f
  * V as output by FpXQ_powers(x,l,T,p). For optimal performance, l is as given
  * by brent_kung_optpow */
 GEN
-gen_bkeval_powers(GEN P, long d, GEN V, void *E, struct bb_algebra *ff,
+gen_bkeval_powers(GEN P, long d, GEN V, void *E, const struct bb_algebra *ff,
                                      GEN cmul(void *E, GEN P, long a, GEN x))
 {
   pari_sp av = avma, lim;
@@ -93,7 +91,7 @@ gen_bkeval_powers(GEN P, long d, GEN V, void *E, struct bb_algebra *ff,
 }
 
 GEN
-gen_bkeval(GEN Q, long d, GEN x, int use_sqr, void *E, struct bb_algebra *ff,
+gen_bkeval(GEN Q, long d, GEN x, int use_sqr, void *E, const struct bb_algebra *ff,
                                       GEN cmul(void *E, GEN P, long a, GEN x))
 {
   pari_sp av = avma;
@@ -122,9 +120,6 @@ RgX_equal(GEN x, GEN y)
     if (!gequal(gel(x,i),gel(y,i))) return 0;
   return 1;
 }
-long
-RgX_equal_var(GEN x, GEN y) { return varn(x) == varn(y) && RgX_equal(x,y); }
-
 
 /* Returns 1 in the base ring over which x is defined */
 /* HACK: this also works for t_SER */
@@ -435,9 +430,10 @@ RgXQX_translate(GEN P, GEN c, GEN T)
 /**                       (not memory clean)                       **/
 /**                                                                **/
 /********************************************************************/
-/* to INT / FRAC / (POLMOD mod T), not memory clean because T not copied */
+/* to INT / FRAC / (POLMOD mod T), not memory clean because T not copied,
+ * but everything else is */
 static GEN
-RgXQ_to_mod(GEN x, GEN T)
+QXQ_to_mod_copy(GEN x, GEN T)
 {
   long d;
   switch(typ(x))
@@ -451,32 +447,57 @@ RgXQ_to_mod(GEN x, GEN T)
       return mkpolmod(RgX_copy(x), T);
   }
 }
-/* T a ZX, z lifted from (Q[Y]/(T(Y)))[X], apply RgXQ_to_mod to all coeffs.
- * Not memory clean because T not copied */
+/* pure shallow version */
 static GEN
-RgXQX_to_mod(GEN z, GEN T)
+QXQ_to_mod(GEN x, GEN T)
+{
+  long d;
+  switch(typ(x))
+  {
+    case t_INT:
+    case t_FRAC: return x;
+    default:
+      d = degpol(x);
+      if (d < 0) return gen_0;
+      if (d == 0) return gel(x,2);
+      return mkpolmod(x, T);
+  }
+}
+/* T a ZX, z lifted from (Q[Y]/(T(Y)))[X], apply QXQ_to_mod_copy to all coeffs.
+ * Not memory clean because T not copied, but everything else is */
+static GEN
+QXQX_to_mod(GEN z, GEN T)
 {
   long i,l = lg(z);
   GEN x = cgetg(l,t_POL);
-  for (i=2; i<l; i++) gel(x,i) = RgXQ_to_mod(gel(z,i), T);
+  for (i=2; i<l; i++) gel(x,i) = QXQ_to_mod_copy(gel(z,i), T);
   x[1] = z[1]; return normalizepol_lg(x,l);
 }
-/* Apply RgXQX_to_mod to all entries. Memory-clean ! */
+/* pure shallow version */
+GEN
+QXQX_to_mod_shallow(GEN z, GEN T)
+{
+  long i,l = lg(z);
+  GEN x = cgetg(l,t_POL);
+  for (i=2; i<l; i++) gel(x,i) = QXQ_to_mod(gel(z,i), T);
+  x[1] = z[1]; return normalizepol_lg(x,l);
+}
+/* Apply QXQX_to_mod to all entries. Memory-clean ! */
 GEN
 QXQXV_to_mod(GEN V, GEN T)
 {
   long i, l = lg(V);
   GEN z = cgetg(l, t_VEC); T = ZX_copy(T);
-  for (i=1;i<l; i++) gel(z,i) = RgXQX_to_mod(gel(V,i), T);
+  for (i=1;i<l; i++) gel(z,i) = QXQX_to_mod(gel(V,i), T);
   return z;
 }
-/* Apply RgXQ_to_mod to all entries. Memory-clean ! */
+/* Apply QXQ_to_mod_copy to all entries. Memory-clean ! */
 GEN
 QXQV_to_mod(GEN V, GEN T)
 {
   long i, l = lg(V);
   GEN z = cgetg(l, t_VEC); T = ZX_copy(T);
-  for (i=1;i<l; i++) gel(z,i) = RgXQ_to_mod(gel(V,i), T);
+  for (i=1;i<l; i++) gel(z,i) = QXQ_to_mod_copy(gel(V,i), T);
   return z;
 }
 
@@ -526,18 +547,18 @@ GEN
 RgX_to_RgV(GEN x, long N)
 {
   long i, l;
-  GEN z = cgetg(N+1,t_COL);
-  if (typ(x) != t_POL)
-  {
-    gel(z,1) = x;
-    for (i=2; i<=N; i++) gel(z,i) = gen_0;
-    return z;
-  }
+  GEN z;
   l = lg(x)-1; x++;
   if (l > N+1) l = N+1; /* truncate higher degree terms */
+  z = cgetg(N+1,t_COL);
   for (i=1; i<l ; i++) gel(z,i) = gel(x,i);
   for (   ; i<=N; i++) gel(z,i) = gen_0;
   return z;
+}
+GEN
+Rg_to_RgV(GEN x, long N)
+{
+  return (typ(x) == t_POL)? RgX_to_RgV(x,N): scalarcol_shallow(x, N);
 }
 
 /* vector of polynomials (in v) whose coeffs are given by the columns of x */
@@ -557,7 +578,7 @@ RgXV_to_RgM(GEN v, long n)
 {
   long j, N = lg(v);
   GEN y = cgetg(N, t_MAT);
-  for (j=1; j<N; j++) gel(y,j) = RgX_to_RgV(gel(v,j), n);
+  for (j=1; j<N; j++) gel(y,j) = Rg_to_RgV(gel(v,j), n);
   return y;
 }
 
@@ -580,7 +601,7 @@ RgXX_to_RgM(GEN v, long n)
 {
   long j, N = lg(v)-1;
   GEN y = cgetg(N, t_MAT);
-  for (j=1; j<N; j++) gel(y,j) = RgX_to_RgV(gel(v,j+1), n);
+  for (j=1; j<N; j++) gel(y,j) = Rg_to_RgV(gel(v,j+1), n);
   return y;
 }
 
@@ -703,7 +724,7 @@ RgX_mulXn(GEN x, long d)
   v = RgX_val(x);
   if (v >= d) return RgX_shift(x, -d);
   av = avma;
-  z = gred_rfrac_simple( RgX_shift(x, -v),
+  z = gred_rfrac_simple( RgX_shift_shallow(x, -v),
                          monomial(gen_1, d - v, varn(x)));
   return gerepileupto(av, z);
 }
@@ -2022,6 +2043,29 @@ QXQ_powers(GEN a, long n, GEN T)
   }
   return v;
 }
+
+static GEN
+do_QXQ_eval(GEN v, long imin, GEN a, GEN T)
+{
+  long l, i, m = degpol(T);
+  GEN dz, z = Q_remove_denom(QXQ_powers(a, m-1, T), &dz);
+  GEN V = cgetg_copy(v, &l);
+  for (i = 1; i < imin; i++) V[i] = v[i];
+  for (i = imin; i < l; i++)
+  {
+    GEN c = gel(v,i);
+    if (typ(c) == t_POL) c = QX_ZXQV_eval(c, z, dz);
+    gel(V,i) = c;
+  }
+  return V;
+}
+/* [ s(a mod T) | s <- lift(v) ], a,T are QX, v a QXV */
+GEN
+QXV_QXQ_eval(GEN v, GEN a, GEN T)
+{ return do_QXQ_eval(v, 1, a, T); }
+GEN
+QXX_QXQ_eval(GEN v, GEN a, GEN T)
+{ return normalizepol(do_QXQ_eval(v, 2, a, T)); }
 
 GEN
 RgXQ_matrix_pow(GEN y, long n, long m, GEN P)

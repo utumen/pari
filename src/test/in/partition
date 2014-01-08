@@ -15,17 +15,19 @@ test(N) = /* pentagonal numbers recurrence */
     if (s != numbpart(n), error([n, s]))
   );
 }
-test(2*10^4);
+test(10^4);
 
 numbpart(0)
 numbpart(52602)
 numbpart(147007)
 numbpart(10^15+2)
+partitions(0)
 partitions(1)
 partitions(9)
 partitions(9,3)
 partitions(-1)
 partitions(5,[3,4],[1,2])
+forpart(v=-1,)
 forpart(v=5,print(Vec(v)),4,3)
 forpart(v=5,print(Vec(v)),[0,5],[2,4])
 my(i=0); forpart(x=55,i++); i

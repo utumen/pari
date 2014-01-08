@@ -28,6 +28,7 @@ K = nfinit(x^2-x+2); M = [1, 0, x; 0, x, 0; 0,0,2+x]; N = [1, 1, 1];
 nfsnf(K, [M, N, N])
 rnfisabelian(y,x)
 rnfisabelian(y^2+23,x^3+x^2-1)
+rnfisabelian(y^2+23, polcyclo(7, x+Mod(y,y^2+23)))
 
 pol = y^3+y^2-2*y-1;
 bnf = bnfinit(pol);
@@ -51,3 +52,60 @@ rnfeltdown(rnf, a)
 
 nf=nfinit(y); A = [[1,1/2;0,1],[1,1]];
 nfhnfmod(nf, A, nfdetint(nf,A))
+
+K=bnfinit(y^2-40);
+bnfisnorm(K,2, 0)
+bnfisnorm(K,6, 0)
+K=bnfinit(y^3-21);
+bnfisnorm(K,2)
+bnfisnorm(K,6)
+
+L=rnfinit(K,x^2-y);
+v = [2,1/2,x+y,Mod(1,K.pol),Mod(1/2,K.pol),Mod(y,K.pol),Mod(1,L.pol),Mod(1/2,L.pol),Mod(x,L.pol),Mod(x+y/2,x^2-y),y,z,Mod(y+1/2,y^2+1),[1]~,[1,2]~,[1,y]~,[1,I]~, y+I,x^2];
+f=[rnfalgtobasis,rnfbasistoalg,rnfeltabstorel,rnfeltreltoabs,rnfeltup,rnfeltdown,rnfelttrace,rnfeltnorm];
+{
+for (i=1,#v,
+  print(i,":");
+  for (j=1,#f, print(iferr(f[j](L,v[i]), E,E)))
+)
+}
+{
+for (i=1,#v,
+  print(i,":");
+  print(iferr(rnfcharpoly(K,x^2-y,v[i]),E,E))
+)
+}
+
+Labs = nfinit(L.pol);
+idL = idealhnf(Labs, x^3+x^2+10);
+idK = idealhnf(K, y^2+10*y+5);
+id = rnfidealabstorel(L,Labs.zk*idL)
+rnfidealnormabs(L,id) == idealnorm(Labs, idL);
+m = rnfidealreltoabs(L, id)
+mathnf(matalgtobasis(Labs,m)) == idL
+
+m = rnfidealup(L, idK)
+rnfidealdown(L, m) == idK
+m = rnfidealdown(L, Labs.zk*idL)
+rnfidealup(L, m)
+\\
+V=concat(v, [[;], [], 0, [[;],[]], idealprimedec(K,2)[1], idK, idL, Labs.zk*idL, id]);
+f=[rnfidealhnf,rnfidealreltoabs,rnfidealabstorel,rnfidealdown,rnfidealup,rnfidealnormrel,rnfidealnormabs,rnfidealtwoelt];
+{
+for (i=1,#V,
+  print(i,":");
+  for (j=1, #f,
+    print(iferr(f[j](L,V[i]),E,E))
+  )
+)
+}
+rnfidealmul(L, 0,1)
+rnfidealmul(L, 1,0)
+rnfidealmul(L, x,y)
+rnfidealmul(L, y,x)
+rnfidealmul(L, id,x)
+rnfidealmul(L, x,id)
+rnfdet(L,[[;],[]])
+rnfdet(K,[[;],[]])
+rnfdet(K,id)
+rnfbasis(bnfinit(y^2-1105),x^2-y)

@@ -1,4 +1,3 @@
-% $Id$
 % Copyright (c) 2000  The PARI Group
 %
 % This file is part of the PARI/GP documentation
@@ -257,10 +256,52 @@ to the \var{bnr}.
 
 \subsec{Extracting info from an \kbd{rnf} structure}
 
-These functions expect a true \var{rnf} argument.
+These functions expect a true \var{rnf} argument, associated to an extension
+$L/K$, $K = \Q[y]/(T)$, $L = K[x]/(P)$.
 
-\fun{long}{rnf_get_degree}{GEN rnf} returns the \emph{relative} degree of the
-extension.
+\fun{long}{rnf_get_degree}{GEN rnf} returns the \emph{relative} degree
+$[L:K]$.
+
+\fun{long}{rnf_get_absdegree}{GEN rnf} returns the absolute degree
+$[L:\Q]$.
+
+\fun{long}{rnf_get_nfdegree}{GEN rnf} returns the degree of the base
+field $[K:\Q]$.
+
+\fun{GEN}{rnf_get_nf}{GEN rnf} returns the base field $K$, an \var{nf}
+structure.
+
+\fun{GEN}{rnf_get_nfpol}{GEN rnf} returns the polynomial $T$ defining the
+base field $K$.
+
+\fun{long}{rnf_get_nfvarn}{GEN rnf} returns the variable $y$ associated to the
+base field $K$.
+
+\fun{void}{rnf_get_nfzk}{GEN rnf, GEN *b, GEN *cb} returns the integer basis
+of the base field $K$.
+
+\fun{GEN}{rnf_get_pol}{GEN rnf} returns the relative polynomial defining
+$L/K$.
+
+\fun{long}{rnf_get_varn}{GEN rnf} returns the variable $x$ associated to $L$.
+
+\fun{GEN}{rnf_get_zk}{GEN nf} returns the relative integer basis generating
+$\Z_L$ as a $\Z_K$-module, as a pseudo-matrix $(A,I)$ in HNF.
+
+\fun{GEN}{rnf_get_disc}{GEN rnf} is the output $[\goth{d}, s]$
+ of \kbd{rnfdisc}
+
+\fun{GEN}{rnf_get_index}{GEN rnf} is the index ideal $\goth{f}$
+
+\fun{GEN}{rnf_get_polabs}{GEN rnf} returns an absolute polynomial defining
+$L/\Q$.
+
+\fun{GEN}{rnf_get_invzk}{GEN rnf} contains $A^{-1}$, where $(A,I)$
+is the chosen pseudo-basis for $\Z_L$ over $\Z_K$.
+
+\fun{GEN}{rnf_get_map}{GEN rnf} returns technical data associated to the map
+$K\to L$. Currently, this contains data from \kbd{rnfequation},
+as well as the polynomials $T$ and $P$.
 
 \subsec{Extracting info from a \kbd{bid} structure}
 
@@ -547,7 +588,7 @@ regular algebraic numbers (not \var{famat}s) over a given number field:
 
 \fun{GEN}{famat_reduce}{GEN f} given a \var{famat} $f$, returns a \var{famat}
 $g$ without repeated elements or 0 exponents, such that the expanded forms
-of $f$ and $g$ would be equal.
+of $f$ and $g$ would be equal. Shallow function.
 
 \fun{GEN}{ZM_famat_limit}{GEN f, GEN limit} given a \var{famat} $f$ with
 \typ{INT} entries, returns a \var{famat} $g$ with all factors larger than
@@ -748,7 +789,9 @@ The following functions are shallow and return directly components of the
 
 \fun{long}{pr_get_f}{GEN pr} returns $f$.
 
-\fun{GEN}{pr_get_tau}{GEN pr} returns $\tau$. Shallow function.
+\fun{GEN}{pr_get_tau}{GEN pr} returns
+$\tet{zk_scalar_or_multable}(\var{nf}, \tau)$, which is the \typ{INT}~$1$
+iff $p$ is inert, and a \kbd{ZM} otherwise. Shallow function.
 
 \fun{int}{pr_is_inert}{GEN pr} returns $1$ if $p$ is inert, $0$ otherwise.
 
@@ -818,6 +861,29 @@ with \kbd{nf} coefficients to the residue field; returns an \kbd{FqX}.
 
 \fun{GEN}{FqX_to_nfX}{GEN Q, GEN modpr} lifts an \kbd{FqX} to a polynomial
 with coefficients in \kbd{nf}.
+
+\subsec{Valuations}
+
+\fun{long}{nfval}{GEN nf, GEN x, GEN P} return $v_P(x)$
+
+\misctitle{Unsafe functions} assume \var{nf} is a genuine \kbd{nf}
+structure, that $P$, $Q$ are \kbd{prid}.
+
+\fun{long}{ZC_nfval}{GEN nf, GEN x, GEN P} returns $v_P(x)$,
+assuming $x$ is a \kbd{ZC}, representing an algebraic integer.
+
+\fun{long}{ZC_nfvalrem}{GEN nf, GEN x, GEN pr, GEN *newx} returns $v = v_P(x)$,
+assuming $x$ is a \kbd{ZC}, representing an algebraic integer, and sets
+\kbd{*newx} to $x\tau^v$ which is an algebraic integer coprime to $p$.
+
+\fun{int}{ZC_prdvd}{GEN nf, GEN x, GEN P} returns $1$ is $P$ divides $x$ and
+$0$ otherwise. Assumes that $x$ is a \kbd{ZC}, representing an algebraic
+integer. Faster than computing $v_P(x)$.
+
+\fun{int}{pr_equal}{GEN nf, GEN P, GEN Q} returns 1 is $P$ and $Q$ represent
+the same maximal ideal: they must lie above the same $p$ and share the same
+$e,f$ invariants, but the $p$-uniformizer and $\tau$ element may differ.
+Returns $0$ otherwise.
 
 \subsec{Signatures}
 
@@ -1266,27 +1332,83 @@ remainder sequence associated to $A(Y)$ and $B(X-kY)$, leading to $C =
 \text{Res}_Y(A(Y), B(Y-kX))$. In particular $a := -h_0/h_1$ is a root of $A$
 in $\Q[X]/(C)$, and $X - ka$ is a root of $B$.
 
-\fun{GEN}{RgX_rnf_fix}{const char *f, GEN T, GEN B, int lift} check whether
-$B$ is a polynomials with coefficients in the number field defined by the
-absolute equation $T(y) = 0$, where $T$ is a \kbd{ZX} and returns a cleaned
-up version of $B$. The string $f$ is the calling function name, used to
-report errors.
+\fun{GEN}{nf_rnfeq}{GEN A, GEN B} wrapper around \tet{rnfequationall} to allow
+maping $K\to L$ (\kbd{eltup}) and converting elements of $L$
+between absolute and relative form (\kbd{reltoabs}, \kbd{abstorel}),
+\emph{without} computing a full \var{rnf} structure, which is useful if the
+relative integral basis is not required. In fact, since $A$ may be a \typ{POL}
+or an \var{nf}, the integral basis of the base field is not needed either. The
+return value is the same as \tet{rnf_get_map}. Shallow function.
 
-This means that $B$ is a \typ{POL} whose coefficients are
-\typ{INT}, \typ{FRAC}, \typ{POL} in the variable $y$ with rational
-coefficients, or \typ{POLMOD} modulo $T$ which lift to a rational \typ{POL}
-as above. The cleanup consists in the following improvements:
+\fun{GEN}{nf_rnfeqsimple}{GEN nf, GEN relpol} as \tet{nf_rnfeq} except some
+fields are omitted, so that only the \tet{abstorel} operation is supported.
+Shallow function.
+
+\fun{GEN}{eltabstorel}{GEN rnfeq, GEN x} \kbd{rnfeq} is as
+given by \tet{rnf_get_map} (but in this case \tet{rnfeltabstorel} is more
+robust), \tet{nf_rnfeq} or \tet{nf_rnfeqsimple}, return $x$ as an element
+of $L/K$, i.e. as a \typ{POLMOD} with \typ{POLMOD} coefficients. Shallow
+function.
+
+\fun{GEN}{eltabstorel_lift}{GEN rnfeq, GEN x} same as \tet{eltabstorel},
+except that $x$ is returned in partially lifted form, i.e.~ as a
+\typ{POL} with \typ{POLMOD} coefficients.
+
+\fun{GEN}{eltreltoabs}{GEN rnfeq, GEN x} \kbd{rnfeq} is as given by
+\tet{rnf_get_map} (but in this case \tet{rnfeltreltoabs} is more robust)
+or \tet{nf_rnfeq}, return $x$ in absolute form.
+
+\fun{void}{nf_nfzk}{GEN nf, GEN rnfeq, GEN *zknf, GEN *czknf} \kbd{rnfeq} as
+given by \tet{nf_rnfeq}, \kbd{nf} a true \var{nf} structure, set \kbd{*zknf}
+and \kbd{*czknf} to a suitable representation of \kbd{nf.zk} allowing quick
+computation of the map $K\to L$ by the function \tet{nfeltup}, \emph{without}
+computing a full \var{rnf} structure, which is useful if the relative
+integral basis is not required. The computed values are the same as in
+\tet{rnf_get_nfzk}. Shallow function.
+
+\fun{GEN}{nfeltup}{GEN nf, GEN x, GEN zknf, GEN czknf} \kbd{zknf} and
+\kbd{czknf} are initialized by \tet{nf_nfzk} or \tet{rnf_get_nfzk} (but in
+this case \tet{rnfeltup} is more robust); \kbd{nf} is a true \var{nf}
+structure for $K$, returns $x \in K$ as a (lifted) element of $L$, in
+absolute form.
+
+\fun{GEN}{Rg_nffix}{const char *f, GEN T, GEN c, int lift} given
+a \kbd{ZX} $T$ and a ``coefficient'' $c$ supposedly belonging to $\Q[y]/(T)$,
+check whether this is a the case and return a cleaned up version of $c$.
+The string $f$ is the calling function name, used to report errors.
+
+This means that $c$ must be one of \typ{INT}, \typ{FRAC}, \typ{POL} in the
+variable $y$ with rational coefficients, or \typ{POLMOD} modulo $T$ which lift
+to a rational \typ{POL} as above. The cleanup consists in the following
+improvements:
 
 \item \typ{POL} coefficients are reduced modulo $T$.
 
-\item \typ{POL} and \typ{POLMOD} coefficients belonging to the base field are
-converted to rationals.
+\item \typ{POL} and \typ{POLMOD} belonging to $\Q$ are converted to rationals,
+\typ{INT} or \typ{FRAC}.
 
-\item if \kbd{lift} is non-zero, lift all \typ{POLMOD}, otherwise convert all
-\typ{POL} to \typ{POLMOD}s modulo $T$.
+\item if \kbd{lift} is non-zero, convert \typ{POLMOD} to \typ{POL},
+and otherwise convert \typ{POL} to \typ{POLMOD}s modulo $T$.
 
-\noindent For instance, \kbd{rnfequationall} applies \tet{RgX_rnf_fix} to its
-argument $B$ (with \kbd{lift} equal to $1$).
+\fun{GEN}{RgX_nffix}{const char *f, GEN T, GEN P, int lift} check whether
+$P$ is a polynomials with coefficients in the number field defined by the
+absolute equation $T(y) = 0$, where $T$ is a \kbd{ZX} and returns a cleaned
+up version of $P$. This checks whether $P$ is indeed a \typ{POL}
+with variable compatible with coefficients in $\Q[y]/(T)$, i.e.
+\bprog
+  varncmp(varn(P), varn(T)) < 0
+@eprog\noindent and applies \tet{Rg_nffix} to each coefficient.
+
+\fun{GEN}{RgV_nffix}{const char *f, GEN T, GEN P, int lift} as \tet{RgX_nffix}
+for a vector of coefficients.
+
+\fun{GEN}{polmod_nffix}{const char *f, GEN rnf, GEN x, int lift} given
+a \typ{POLMOD} $x$ supposedly defining an element of \var{rnf}, check this
+and perform \tet{Rg_nffix} cleanups.
+
+\fun{GEN}{polmod_nffix2}{const char *f, GEN T, GEN P, GEN x, int lift} as
+\tet{polmod_nffix}, where the relative extension is explicitly defined
+as $L = (\Q[y]/(T))[x]/(P)$, instead of by an \kbd{rnf} structure.
 
 \fun{long}{numberofconjugates}{GEN T, long pinit} returns a quick
 multiple for the number of  $\Q$-automorphism of the (integral, monic)
@@ -1355,6 +1477,8 @@ use the $[T,\var{listP}$ format.
 \fun{GEN}{nfbasis0}{GEN x,long flag,GEN p}
 
 \fun{GEN}{nfdisc0}{GEN x,long flag, GEN p}
+
+\fun{GEN}{factorpadic0}{GEN f,GEN p,long r,long flag}
 
 \noindent Superseded by \tet{bnrdisc}:
 
@@ -1898,7 +2022,7 @@ Stack clean \emph{unless} $x$ is already reduced (in which case, returns $x$
 itself, not a copy). If $Q$ is not \kbd{NULL}, set it to the \kbd{ZC} such that
 $x = yQ + R$.
 
-\fun{GEN}{ZM_hnfremdiv}{GEN x, GEN y, GEN *Q} reduce
+\fun{GEN}{ZM_hnfdivrem}{GEN x, GEN y, GEN *Q} reduce
 each column of the \kbd{ZM} $x$ using \kbd{ZC\_hnfremdiv}. If $Q$ is not
 \kbd{NULL}, set it to the \kbd{ZM} such that $x = yQ + R$.
 

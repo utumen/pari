@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -217,40 +215,41 @@ idealaddtoone0(GEN nf, GEN arg1, GEN arg2)
   return idealaddtoone(nf,arg1,arg2);
 }
 
+/* b not a scalar */
+static GEN
+hnf_Z_ZC(GEN nf, GEN a, GEN b) { return hnfmodid(zk_multable(nf,b), a); }
+/* b not a scalar */
 static GEN
 hnf_Z_QC(GEN nf, GEN a, GEN b)
 {
   GEN db;
   b = Q_remove_denom(b, &db);
   if (db) a = mulii(a, db);
-  b = zk_scalar_or_multable(nf, b);
-  if (typ(b) == t_INT) {
-    b = gcdii(b,a);
-    return db? mkfraccopy(b, db): a;
-  } else {
-    b = hnfmodid(b, a);
-    return db? RgM_Rg_div(b, db): b;
-  }
+  b = hnf_Z_ZC(nf,a,b);
+  return db? RgM_Rg_div(b, db): b;
 }
+/* b not a scalar (not point in trying to optimize for this case) */
 static GEN
 hnf_Q_QC(GEN nf, GEN a, GEN b)
 {
-  GEN db, da;
-
+  GEN da, db;
   if (typ(a) == t_INT) return hnf_Z_QC(nf, a, b);
   da = gel(a,2);
   a = gel(a,1);
   b = Q_remove_denom(b, &db);
-  b = ZC_Z_mul(b, da);
-  if (db) {
+  /* write da = d*A, db = d*B, gcd(A,B) = 1
+   * gcd(a/(d A), b/(d B)) = gcd(a B, A b) / A B d = gcd(a B, b) / A B d */
+  if (db)
+  {
     GEN d = gcdii(da,db);
-    db = diviiexact(db,d);
-    a = mulii(a, db);
-    da = mulii(da, db); /* lcm(denom(a),denom(b)) */
+    if (!is_pm1(d)) db = diviiexact(db,d); /* B */
+    if (!is_pm1(db))
+    {
+      a = mulii(a, db); /* a B */
+      da = mulii(da, db); /* A B d = lcm(denom(a),denom(b)) */
+    }
   }
-  b = zk_scalar_or_multable(nf, b);
-  if (typ(b) == t_INT) return gdiv(gcdii(b, a), da);
-  return RgM_Rg_div(hnfmodid(b, a), da);
+  return RgM_Rg_div(hnf_Z_ZC(nf,a,b), da);
 }
 static GEN
 hnf_QC_QC(GEN nf, GEN a, GEN b)
@@ -266,7 +265,7 @@ hnf_QC_QC(GEN nf, GEN a, GEN b)
   return d? RgM_Rg_div(x, d): x;
 }
 static GEN
-hnf_Q_Q(GEN nf, GEN a, GEN b) {return scalarmat(ggcd(a,b), nf_get_degree(nf));}
+hnf_Q_Q(GEN nf, GEN a, GEN b) {return scalarmat(Q_gcd(a,b), nf_get_degree(nf));}
 GEN
 idealhnf0(GEN nf, GEN a, GEN b)
 {
@@ -454,20 +453,12 @@ idealtwoelt(GEN nf, GEN x)
   pari_sp av;
   GEN z;
   long tx = idealtyp(&x,&z);
-
   nf = checknf(nf);
   if (tx == id_MAT) return mat_ideal_two_elt(nf,x);
   if (tx == id_PRIME) return mkvec2copy(gel(x,1), gel(x,2));
   /* id_PRINCIPAL */
-  z = cgetg(3,t_VEC); av = avma;
-  x = nf_to_scalar_or_basis(nf, x);
-  if (typ(x) != t_COL) {
-    gel(z,1) = gerepilecopy(av, x);
-    gel(z,2) = gen_0; return z;
-  }
-  gel(z,1) = gen_0;
-  gel(z,2) = x = (avma == av)? gcopy(x): gerepileupto(av, x);
-  return z;
+  av = avma; x = nf_to_scalar_or_basis(nf, x);
+  return gerepilecopy(av, typ(x)==t_COL? mkvec2(gen_0,x): mkvec2(Q_abs(x),gen_0));
 }
 
 /*******************************************************************/
@@ -629,23 +620,18 @@ idealval(GEN nf, GEN ix, GEN P)
 {
   pari_sp av = avma, av1, lim;
   long N, vmax, vd, v, e, f, i, j, k, tx = typ(ix);
-  GEN mul, B, a, x, y, r, t0, p, pk, cx, vals;
-  int do_mul;
+  GEN mul, B, a, x, y, r, p, pk, cx, vals;
 
   if (is_extscalar_t(tx) || tx==t_COL) return nfval(nf,ix,P);
   tx = idealtyp(&ix,&a);
   if (tx == id_PRINCIPAL) return nfval(nf,ix,P);
   checkprid(P);
-  p = pr_get_p(P);
-  if (tx == id_PRIME) {
-    if (!equalii(p, pr_get_p(ix))) return 0;
-    return (ZV_equal(pr_get_gen(P), pr_get_gen(ix))
-         || nfval(nf, pr_get_gen(ix), P))? 1: 0;
-  }
+  if (tx == id_PRIME) return pr_equal(nf, P, ix)? 1: 0;
   /* id_MAT */
   nf = checknf(nf);
   N = nf_get_degree(nf);
   ix = Q_primitive_part(ix, &cx);
+  p = pr_get_p(P);
   f = pr_get_f(P);
   if (f == N) { v = cx? Q_pval(cx,p): 0; avma = av; return v; }
   i = val_norm(ix,p, &k);
@@ -659,25 +645,15 @@ idealval(GEN nf, GEN ix, GEN P)
   i = i / f;
   vmax = minss(i,j); /* v_P(ix) <= vmax */
 
-  t0 = pr_get_tau(P);
-  if (typ(t0) == t_MAT)
-  { /* t0 given by a multiplication table */
-    mul = t0;
-    do_mul = 0;
-  }
-  else /* always a t_COL since f < N, never a t_INT */
-  {
-    mul = cgetg(N+1,t_MAT);
-    gel(mul,1) = t0;
-    do_mul = 1;
-  }
+  mul = pr_get_tau(P);
+  /* occurs when reading from file a prid in old format */
+  if (typ(mul) != t_MAT) mul = zk_scalar_or_multable(nf,mul);
   B = cgetg(N+1,t_MAT);
   pk = powiu(p, (ulong)ceil((double)vmax / e));
   /* B[1] not needed: v_pr(ix[1]) = v_pr(ix \cap Z) is known already */
   gel(B,1) = gen_0; /* dummy */
   for (j=2; j<=N; j++)
   {
-    if (do_mul) gel(mul,j) = zk_ei_mul(nf,t0,j);
     x = gel(ix,j);
     y = cgetg(N+1, t_COL); gel(B,j) = y;
     for (i=1; i<=N; i++)
@@ -1245,7 +1221,6 @@ famat_makecoprime(GEN nf, GEN g, GEN e, GEN pr, GEN prk, GEN EX)
 {
   long i, l = lg(g);
   GEN prkZ, u, vden = gen_0, p = pr_get_p(pr);
-  GEN mul = zk_scalar_or_multable(nf, pr_get_tau(pr));
   pari_sp av = avma, lim = stack_lim(av, 2);
   GEN newg = cgetg(l+1, t_VEC); /* room for z */
 
@@ -1268,7 +1243,7 @@ famat_makecoprime(GEN nf, GEN g, GEN e, GEN pr, GEN prk, GEN EX)
     if (typ(x) == t_INT) {
       if (!vdx) vden = subii(vden, mului(Z_pvalrem(x, p, &x), gel(e,i)));
     } else {
-      (void)int_elt_val(nf, x, p, mul, &x);
+      (void)ZC_nfvalrem(nf, x, pr, &x);
       x =  ZC_hnfrem(x, prk);
     }
     gel(newg,i) = x;
@@ -1287,6 +1262,7 @@ famat_makecoprime(GEN nf, GEN g, GEN e, GEN pr, GEN prk, GEN EX)
     GEN t = special_anti_uniformizer(nf, pr);
     if (typ(t) == t_INT) setlg(newg, l); /* = 1 */
     else {
+      if (typ(t) == t_MAT) t = gel(t,1); /* multiplication table */
       gel(newg,i) = FpC_red(t, prkZ);
       e = shallowconcat(e, negi(vden));
     }
@@ -1629,6 +1605,7 @@ idealpowprime(GEN nf, GEN pr, GEN n, GEN *d)
     q = pr_get_p(pr);
     if (s < 0) {
       gen = pr_get_tau(pr);
+      if (typ(gen) == t_MAT) gen = gel(gen,1);
       *d = q;
     } else {
       gen = pr_get_gen(pr);
@@ -1644,8 +1621,10 @@ idealpowprime(GEN nf, GEN pr, GEN n, GEN *d)
     q = powii(p,m);
     if (s < 0)
     {
+      gen = pr_get_tau(pr);
+      if (typ(gen) == t_MAT) gen = gel(gen,1);
       n = negi(n);
-      gen = ZC_Z_divexact(nfpow(nf, pr_get_tau(pr), n), powii(p, subii(n,m)));
+      gen = ZC_Z_divexact(nfpow(nf, gen, n), powii(p, subii(n,m)));
       *d = q;
     }
     else
@@ -1813,7 +1792,7 @@ isideal(GEN nf,GEN x)
     case t_INT: case t_FRAC: return 1;
     case t_POL: return varn(x) == varn(T);
     case t_POLMOD: return RgX_equal_var(T, gel(x,1));
-    case t_VEC: return (lx==6);
+    case t_VEC: return get_prid(x)? 1 : 0;
     case t_MAT: break;
     default: return 0;
   }
@@ -1823,12 +1802,9 @@ isideal(GEN nf,GEN x)
 
   av = avma; x = Q_primpart(x);
   if (!ZM_ishnf(x)) return 0;
-  for (i=1; i<=N; i++)
+  for (i=2; i<=N; i++)
     for (j=2; j<=N; j++)
-      if (! hnf_invimage(x, zk_ei_mul(nf,gel(x,i),j)))
-      {
-        avma = av; return 0;
-      }
+      if (! hnf_invimage(x, zk_ei_mul(nf,gel(x,i),j))) { avma = av; return 0; }
   avma=av; return 1;
 }
 
@@ -1992,7 +1968,7 @@ RM_round_maxrank(GEN G0)
   for (e = 4; ; e <<= 1)
   {
     GEN H = ground(G);
-    if (rank(H) == r) return H; /* maximal rank ? */
+    if (ZM_rank(H) == r) return H; /* maximal rank ? */
     avma = av;
     G = gmul2n(G0, e);
   }
@@ -2369,10 +2345,10 @@ idealchinese(GEN nf, GEN x, GEN w)
   if (!is_vec_t(ty) || lg(w) != r) pari_err_TYPE("idealchinese",w);
   if (r == 1) return scalarcol_shallow(gen_1,N);
 
-  w = Q_remove_denom(w, &den);
+  w = Q_remove_denom(matalgtobasis(nf,w), &den);
   if (den)
   {
-    GEN p = gen_indexsort(x, (void*)&cmp_prime_ideal, cmp_nodata);
+    GEN p = gen_indexsort(L, (void*)&cmp_prime_ideal, cmp_nodata);
     GEN fa = idealfactor(nf, den); /* sorted */
     L = vecpermute(L, p);
     e = vecpermute(e, p);
@@ -2636,7 +2612,17 @@ nfbezout(GEN nf,GEN a,GEN b, GEN A,GEN B, GEN *pu,GEN *pv,GEN *pw,GEN *pdi)
   *pw = w;
   *pdi = di; return d;
 }
-
+/* v a vector of ideals, simplify in place the ones generated by elts of Q */
+static void
+idV_simplify(GEN v)
+{
+  long i, l = lg(v);
+  for (i = 1; i < l; i++)
+  {
+    GEN M = gel(v,i);
+    if (typ(M)==t_MAT && RgM_isscalar(M,NULL)) gel(v,i) = Q_abs(gcoeff(M,1,1));
+  }
+}
 /* Given a torsion-free module x outputs a pseudo-basis for x in HNF */
 GEN
 nfhnf(GEN nf, GEN x)
@@ -2699,14 +2685,16 @@ nfhnf(GEN nf, GEN x)
       gel(A,j) = colcomb1(nf, gneg(c), gel(A,j),gel(A,def));
     }
     def--;
-    if (low_stack(lim, stack_lim(av1,2)))
+    if (low_stack(lim, stack_lim(av,2)))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"nfhnf, i = %ld", i);
       gerepileall(av,3, &A,&I,&J);
     }
   }
-  A += def; A[0] = evaltyp(t_MAT)|evallg(n+1-def);
-  I += def; I[0] = evaltyp(t_VEC)|evallg(n+1-def);
+  n -= def;
+  A += def; A[0] = evaltyp(t_MAT)|evallg(n+1);
+  I += def; I[0] = evaltyp(t_VEC)|evallg(n+1);
+  idV_simplify(I);
   return gerepilecopy(av0, mkvec2(A, I));
 }
 
@@ -2832,7 +2820,9 @@ nfmulmodpr(GEN nf, GEN x, GEN y, GEN modpr)
   GEN z, p, pr = modpr, T;
 
   nf = checknf(nf); modpr = nf_to_Fq_init(nf,&pr,&T,&p);
-  z = Fq_mul(nf_to_Fq(nf,x,modpr), nf_to_Fq(nf,y,modpr),T,p);
+  x = nf_to_Fq(nf,x,modpr);
+  y = nf_to_Fq(nf,y,modpr);
+  z = Fq_mul(x,y,T,p);
   return gerepileupto(av, algtobasis(nf, Fq_to_nf(z,modpr)));
 }
 
@@ -2871,25 +2861,29 @@ nfkermodpr(GEN nf, GEN x, GEN modpr)
 GEN
 nfsolvemodpr(GEN nf, GEN a, GEN b, GEN pr)
 {
+  const char *f = "nfsolvemodpr";
   pari_sp av = avma;
   GEN T, p, modpr;
-  long tb = typ(b);
 
   nf = checknf(nf);
   modpr = nf_to_Fq_init(nf, &pr,&T,&p);
-  if (typ(a)!=t_MAT) pari_err_TYPE("nfsolvemodpr",a);
+  if (typ(a)!=t_MAT) pari_err_TYPE(f,a);
   a = nfM_to_FqM(a, nf, modpr);
-  switch(tb)
+  switch(typ(b))
   {
     case t_MAT:
       b = nfM_to_FqM(b, nf, modpr);
-      a = FqM_to_nfM(FqM_gauss(a,b,T,p), modpr);
+      b = FqM_gauss(a,b,T,p);
+      if (!b) pari_err_INV(f,a);
+      a = FqM_to_nfM(b, modpr);
       break;
     case t_COL:
       b = nfV_to_FqV(b, nf, modpr);
-      a = FqV_to_nfV(FqM_gauss(a,b,T,p), modpr);
+      b = FqM_FqC_gauss(a,b,T,p);
+      if (!b) pari_err_INV(f,a);
+      a = FqV_to_nfV(b, modpr);
       break;
-    default: pari_err_TYPE("nfsolvemodpr",b);
+    default: pari_err_TYPE(f,b);
   }
   return gerepilecopy(av, a);
 }
@@ -3110,6 +3104,7 @@ nfhnfmod(GEN nf, GEN x, GEN detmat)
       gerepileall(av,3, &A,&I,&J);
     }
   }
+  idV_simplify(I);
   if (dA) I = gdiv(I,dA);
   return gerepilecopy(av0, mkvec2(A, I));
 }

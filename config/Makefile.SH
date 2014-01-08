@@ -24,6 +24,8 @@ gp=`ls $src_dir/gp/*.c | sed 's,.*/\(.*\)\.c,\1,'`
 language=`ls $src_dir/language/*.c | sed 's,.*/\(.*\)\.c,\1,'`
 basemath=`ls $src_dir/basemath/*.c | sed 's,.*/\(.*\)\.c,\1,'`
 modules=`ls $src_dir/modules/*.c   | sed 's,.*/\(.*\)\.c,\1,'`
+mt="mt $thread_engine"
+
 systems=
 if test -d "$src_dir/systems/$osname"; then
   systems=`ls $src_dir/systems/$osname/*.c | sed 's,.*/\(.*\)\.c,\1,'`
@@ -102,14 +104,14 @@ for f in $kernel; do
   KERNOBJS="$KERNOBJS $f\$(_O)"
 done
 OBJS=$KERNOBJS
-for f in $basemath $language $modules $systems; do
+for f in $basemath $language $modules $systems $mt; do
   OBJS="$OBJS $f\$(_O)"
 done
 OBJSGP=
 for f in $gp $graph; do
   OBJSGP="$OBJSGP $f\$(_O)"
 done
-HEADERS=mpinl.h
+HEADERS="mpinl.h parimt.h"
 for f in $hlist; do
   HEADERS="$HEADERS $src/headers/$f.h";
 done
@@ -230,9 +232,10 @@ RUNPTH_FINAL = $RUNPTH_FINAL
 LDDYN        = $LDDYN
 LIBS         = $LIBS
 GMPLIBS      = $GMPLIBS
+MT_LIBS      = $MT_LIBS
 RT_LIBS      = $RT_LIBS
 DL_LIBS      = $DL_LIBS
-STA_LIBS     = \$(GMPLIBS) \$(RT_LIBS) \$(LIBS)
+STA_LIBS     = \$(GMPLIBS) \$(RT_LIBS) \$(MT_LIBS) \$(LIBS)
 
 RM = rm -f
 MV = mv -f
@@ -337,9 +340,11 @@ gp-sta: $add_funclist \$(OBJS) \$(OBJSGP)
 	$postconfig gp-sta
 
 cleantest:
-	\$(RM) *.dif gp.out pari.ps
+	\$(RM) *.dif gp.out io-testfile pari.ps
 cleanobj:
 	-\$(RM) *\$(_O) mpker.c *.s mpinl.h parilvl0.h parilvl1.h libpari* $exec kerntest
+	-\$(RM) gmon.out
+	-\$(RM) *.gcno *.gcda
 cleandesc:
 	-\$(RM) $desc/\$(DESC) *\$(TMPSUF)
 cleantune:
@@ -364,7 +369,7 @@ install: install-nodata install-data
 
 install-include:
 	-mkdir -p \$(INCLUDEDIR)/pari
-	-for i in paricfg.h mpinl.h; do \\
+	-for i in paricfg.h mpinl.h parimt.h; do \\
 	  \$(INSTALL_DATA) \$\$i \$(INCLUDEDIR)/pari; done
 	-for i in $headerlist; do \\
 	   \$(INSTALL_DATA) $src/headers/\$\$i.h  \$(INCLUDEDIR)/pari; done
@@ -485,7 +490,7 @@ install-lib-sta: \$(LIBPARI_STA)
 install-lib-dyn-base:
 	-mkdir -p \$(LIBDIR)
 	-\$(RM) \$(LIBDIR)/\$(LIBPARI_DYN) \$(LIBDIR)/\$(LIBPARI_SONAME) \$(LIBDIR)/\$(LIBPARI_SO)
-	\$(DLLD_IGNORE)\$(DLLD) -o \$(LIBDIR)/\$(LIBPARI_DYN) \$(DLLDFLAGS) \$(OBJS) \$(EXTRADLLDFLAGS) \$(GMPLIBS) \$(RT_LIBS) \$(EXPORT_FILE) \$(LD_INSTALL_NAME)
+	\$(DLLD_IGNORE)\$(DLLD) -o \$(LIBDIR)/\$(LIBPARI_DYN) \$(DLLDFLAGS) \$(OBJS) \$(EXTRADLLDFLAGS) \$(GMPLIBS) \$(RT_LIBS) \$(MT_LIBS) \$(EXPORT_FILE) \$(LD_INSTALL_NAME)
 	$install_implib
 
 install-lib-dyn-link: install-lib-dyn-base
@@ -497,6 +502,9 @@ install-lib-dyn: \$(LIBPARI_DYN) install-lib-dyn-link
 nsis: gp
 	-cd $doc; \$(MAKE) docpdf
 	makensis pari.nsi
+
+parimt.h: $src/mt/$thread_engine.h
+	cat $src/mt/$thread_engine.h > parimt.h
 
 mpinl.h: parilvl0.h parilvl1.h
 	cat parilvl0.h parilvl1.h > mpinl.h
@@ -513,15 +521,40 @@ dyntest-all: gp-dyn
 	@env dotestSUF=dyn make test-all
 statest-all: gp-sta
 	@env dotestSUF=sta make test-all
+
+dotest-env::
+	@export AAA=XXX BBB=YYY; \$(DOTEST) env
 EOT
+for i in $test_extra $test_extra_out $test_extra_OUT; do
+  echo "test-$i: $exec dotest-$i" >>$file
+done
 for i in $test_extra $test_extra_out; do
   cat >> $file << EOT
-test-$i: $exec
-	@\$(DOTEST) $i
 dotest-$i::
 	@\$(DOTEST) $i
 EOT
 done
+
+if test "$optimization" = gcov; then
+  cat >> $file << EOT
+
+.PHONY: lcov-report lcov-reset
+LCOV_TRACE = lcov.info
+LCOV_REPORT= lcov-report
+LCOV_FLAGS=
+GENHTML_FLAGS=
+LCOV_TITLE="PARI/GP v$version.$patch lcov report ($status)"
+
+lcov-report:
+	\$(RM) \$(LCOV_TRACE)
+	rm -rf \$(LCOV_REPORT)
+	lcov -c \$(LCOV_FLAGS) -d . -b . -o \$(LCOV_TRACE)
+	genhtml \$(GENHTML_FLAGS) --legend -t \$(LCOV_TITLE) -o \$(LCOV_REPORT) \$(LCOV_TRACE)
+
+lcov-reset:
+	\$(RM) *.gcda
+EOT
+fi
 
 if test -z "$DLLD"; then
   cat >> $file << EOT
@@ -567,7 +600,7 @@ gp-dyn: $add_funclist \$(OBJSGP) \$(LIBPARI_DYN) \$(EXPORT_LIB)
 
 \$(LIBPARI_DYN): $add_funclist \$(OBJS) \$(EXPORT_FILE)
 	-\$(RM) \$(LIBPARI_DYN)
-	\$(DLLD_IGNORE)\$(DLLD) -o \$(TOPLDDYN)/\$(LIBPARI_DYN) \$(DLLDFLAGS) \$(OBJS) \$(EXTRADLLDFLAGS) \$(GMPLIBS) \$(RT_LIBS) \$(EXPORT_FILE)
+	\$(DLLD_IGNORE)\$(DLLD) -o \$(TOPLDDYN)/\$(LIBPARI_DYN) \$(DLLDFLAGS) \$(OBJS) \$(EXTRADLLDFLAGS) \$(GMPLIBS) \$(RT_LIBS) \$(MT_LIBS) \$(EXPORT_FILE)
 	-if test "\$(LIBPARI_DYN)" != "\$(LIBPARI_SO)"; then \
 	  \$(RM) \$(LIBPARI_SO);\
 	  \$(LN) \$(LIBPARI_DYN) \$(LIBPARI_SO); fi
@@ -664,7 +697,7 @@ if test -s $f; then . $f; fi
 ANAL_H=$src/language/anal.h
 RECT_H=$src/graph/rect.h
 HUGELINE=
-for dir in basemath modules language gp graph systems; do
+for dir in basemath modules language gp graph systems mt; do
   eval list='$'$dir
   case "$dir" in
     systems)  SRC=$src/$dir/$osname;;

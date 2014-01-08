@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -323,7 +321,11 @@ ibitnegimply(GEN x, GEN y)
   return out;
 }
 
-#define signs(x,y) (((signe(x) >= 0) << 1) | (signe(y) >= 0))
+static int
+signs(GEN x, GEN y) { return (((signe(x) >= 0) << 1) | (signe(y) >= 0)); }
+static void
+checkint2(const char *f,GEN x, GEN y)
+{ if (typ(x)!=t_INT || typ(y)!=t_INT) pari_err_TYPE2(f,x,y); }
 
 GEN
 gbitor(GEN x, GEN y)
@@ -331,7 +333,7 @@ gbitor(GEN x, GEN y)
   pari_sp ltop = avma;
   GEN z;
 
-  if (typ(x) != t_INT || typ(y) != t_INT) pari_err_TYPE2( "bitwise or",x,y);
+  checkint2("bitwise or",x,y);
   switch (signs(x, y))
   {
     case 3: /*1,1*/
@@ -342,10 +344,9 @@ gbitor(GEN x, GEN y)
     case 1: /*-1,1*/
       z = ibitnegimply(inegate(x),y);
       break;
-    case 0: /*-1,-1*/
+    default: /*-1,-1*/
       z = ibitand(inegate(x),inegate(y));
       break;
-    default: return NULL;
   }
   return gerepileuptoint(ltop, inegate(z));
 }
@@ -356,7 +357,7 @@ gbitand(GEN x, GEN y)
   pari_sp ltop = avma;
   GEN z;
 
-  if (typ(x) != t_INT || typ(y) != t_INT) pari_err_TYPE2( "bitwise and",x,y);
+  checkint2("bitwise and",x,y);
   switch (signs(x, y))
   {
     case 3: /*1,1*/
@@ -367,10 +368,9 @@ gbitand(GEN x, GEN y)
     case 1: /*-1,1*/
       z = ibitnegimply(y,inegate(x));
       break;
-    case 0: /*-1,-1*/
+    default: /*-1,-1*/
       z = inegate(ibitor(inegate(x),inegate(y)));
       break;
-    default: return NULL;
   }
   return gerepileuptoint(ltop, z);
 }
@@ -381,7 +381,7 @@ gbitxor(GEN x, GEN y)
   pari_sp ltop = avma;
   GEN z;
 
-  if (typ(x) != t_INT || typ(y) != t_INT) pari_err_TYPE2( "bitwise xor",x,y);
+  checkint2("bitwise xor",x,y);
   switch (signs(x, y))
   {
     case 3: /*1,1*/
@@ -392,10 +392,9 @@ gbitxor(GEN x, GEN y)
     case 1: /*-1,1*/
       z = inegate(ibitxor(inegate(x),y));
       break;
-    case 0: /*-1,-1*/
+    default: /*-1,-1*/
       z = ibitxor(inegate(x),inegate(y));
       break;
-    default: return NULL;
   }
   return gerepileuptoint(ltop,z);
 }
@@ -407,8 +406,7 @@ gbitnegimply(GEN x, GEN y)
   pari_sp ltop = avma;
   GEN z;
 
-  if (typ(x) != t_INT || typ(y) != t_INT)
-    pari_err_TYPE2( "bitwise negated imply",x,y);
+  checkint2("bitwise negated imply",x,y);
   switch (signs(x, y))
   {
     case 3: /*1,1*/
@@ -419,10 +417,9 @@ gbitnegimply(GEN x, GEN y)
     case 1: /*-1,1*/
       z = inegate(ibitor(y,inegate(x)));
       break;
-    case 0: /*-1,-1*/
+    default: /*-1,-1*/
       z = ibitnegimply(inegate(y),inegate(x));
       break;
-    default: return NULL;
   }
   return gerepileuptoint(ltop,z);
 }

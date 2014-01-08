@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2012  The PARI group.
+/* Copyright (C) 2012  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -21,6 +19,37 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /********************************************************************/
 #include "pari.h"
 #include "paripriv.h"
+
+/*******************************************************************/
+/*                                                                 */
+/*                               SUM                               */
+/*                                                                 */
+/*******************************************************************/
+
+GEN
+vecsum(GEN v)
+{
+  pari_sp av = avma, lim;
+  long i, l;
+  GEN p;
+  if (!is_vec_t(typ(v)))
+    pari_err_TYPE("vecsum", v);
+  l = lg(v);
+  if (l == 1) return gen_0;
+  p = gel(v,1);
+  if (l == 2) return gcopy(p);
+  lim = stack_lim(av, 2);
+  for (i=2; i<l; i++)
+  {
+    p = gadd(p, gel(v,i));
+    if (low_stack(lim, stack_lim(av, 2)))
+    {
+      if (DEBUGMEM>1) pari_warn(warnmem,"sum");
+      p = gerepileupto(av, p);
+    }
+  }
+  return gerepileupto(av, p);
+}
 
 /*******************************************************************/
 /*                                                                 */
@@ -49,25 +78,18 @@ row_transposecopy(GEN A, long x0)
 GEN
 shallowtrans(GEN x)
 {
-  long i, dx, lx, tx = typ(x);
+  long i, dx, lx;
   GEN y;
-
-  if (! is_matvec_t(tx)) pari_err_TYPE("shallowtrans",x);
-  switch(tx)
+  switch(typ(x))
   {
-    case t_VEC:
-      y = leafcopy(x); settyp(y,t_COL); break;
-
-    case t_COL:
-      y = leafcopy(x); settyp(y,t_VEC); break;
-
+    case t_VEC: y = leafcopy(x); settyp(y,t_COL); break;
+    case t_COL: y = leafcopy(x); settyp(y,t_VEC); break;
     case t_MAT:
       lx = lg(x); if (lx==1) return cgetg(1,t_MAT);
-      dx = lgcols(x); y = cgetg(dx,tx);
+      dx = lgcols(x); y = cgetg(dx,t_MAT);
       for (i = 1; i < dx; i++) gel(y,i) = row_transpose(x,i);
       break;
-
-    default: y = x; break;
+    default: pari_err_TYPE("shallowtrans",x); return NULL;
   }
   return y;
 }
@@ -75,25 +97,18 @@ shallowtrans(GEN x)
 GEN
 gtrans(GEN x)
 {
-  long i, dx, lx, tx = typ(x);
+  long i, dx, lx;
   GEN y;
-
-  if (! is_matvec_t(tx)) pari_err_TYPE("gtrans",x);
-  switch(tx)
+  switch(typ(x))
   {
-    case t_VEC:
-      y = gcopy(x); settyp(y,t_COL); break;
-
-    case t_COL:
-      y = gcopy(x); settyp(y,t_VEC); break;
-
+    case t_VEC: y = gcopy(x); settyp(y,t_COL); break;
+    case t_COL: y = gcopy(x); settyp(y,t_VEC); break;
     case t_MAT:
       lx = lg(x); if (lx==1) return cgetg(1,t_MAT);
-      dx = lgcols(x); y = cgetg(dx,tx);
+      dx = lgcols(x); y = cgetg(dx,t_MAT);
       for (i = 1; i < dx; i++) gel(y,i) = row_transposecopy(x,i);
       break;
-
-    default: y = gcopy(x); break;
+    default: pari_err_TYPE("gtrans",x); return NULL;
   }
   return y;
 }
@@ -436,8 +451,8 @@ matslice0(GEN A, long x1, long x2, long y1, long y2)
   /* lA > 1 */
   rlB = vecslice_parse_arg(lg(gel(A,1)), &x1, &x2, &rskip);
   t = typ(gel(A,1));
-  if (is_row) return t_COL ? rowslice_i(A, lB, x1, y1, skip):
-                             rowsmallslice_i(A, lB, x1, y1, skip);
+  if (is_row) return t == t_COL ? rowslice_i(A, lB, x1, y1, skip):
+                                  rowsmallslice_i(A, lB, x1, y1, skip);
   slice = t == t_COL? &vecslice_i: &vecsmallslice_i;
 
   B = cgetg(lB, t_MAT);
@@ -481,14 +496,27 @@ vecrangess(long a, long b)
 GEN
 genindexselect(void *E, long (*f)(void* E, GEN x), GEN A)
 {
-  long l = lg(A), i, lv = 1;
-  GEN v = cgetg(l, t_VECSMALL);
-  pari_sp av = avma;
-  for (i = 1; i < l; i++) {
-    if (f(E, gel(A,i))) v[lv++] = i;
+  long l, i, lv;
+  GEN v, z;
+  pari_sp av;
+  clone_lock(A);
+  if (typ(A) == t_LIST)
+  {
+    z = list_data(A);
+    l = z? lg(z): 1;
+  }
+  else
+  {
+    l = lg(A);
+    z = A;
+  }
+  v = cgetg(l, t_VECSMALL);
+  av = avma;
+  for (i = lv = 1; i < l; i++) {
+    if (f(E, gel(z,i))) v[lv++] = i;
     avma = av;
   }
-  fixlg(v, lv); return v;
+  clone_unlock(A); fixlg(v, lv); return v;
 }
 static GEN
 extract_copy(GEN A, GEN v)
@@ -502,33 +530,41 @@ extract_copy(GEN A, GEN v)
 GEN
 vecselect(void *E, long (*f)(void* E, GEN x), GEN A)
 {
-  GEN v = genindexselect(E, f, A);
+  GEN v;
+  clone_lock(A);
+  v = genindexselect(E, f, A);
   A = extract_copy(A, v); settyp(A, t_VEC);
-  return A;
+  clone_unlock(A); return A;
 }
 GEN
 genselect(void *E, long (*f)(void* E, GEN x), GEN A)
 {
-  GEN v;/* v left on stack for efficiency */
+  GEN y, z, v;/* v left on stack for efficiency */
+  clone_lock(A);
   switch(typ(A))
   {
     case t_LIST:
-    {
-      GEN L, B;
-      A = list_data(A);
-      if (!A) return listcreate();
-      L = cgetg(3, t_LIST);
-      v = genindexselect(E, f, A);
-      B = extract_copy(A, v);
-      list_nmax(L) = lg(B)-1;
-      list_data(L) = B; return L;
-    }
+      z = list_data(A);
+      if (!z) y = listcreate();
+      else
+      {
+        GEN B;
+        y = cgetg(3, t_LIST);
+        v = genindexselect(E, f, z);
+        B = extract_copy(z, v);
+        list_nmax(y) = lg(B)-1;
+        list_data(y) = B;
+      }
+      break;
     case t_VEC: case t_COL: case t_MAT:
       v = genindexselect(E, f, A);
-      return extract_copy(A, v);
+      y = extract_copy(A, v);
+      break;
+    default:
+      pari_err_TYPE("select",A);
+      return NULL;/*not reached*/
   }
-  pari_err_TYPE("select",A);
-  return NULL; /*not reached*/
+  clone_unlock(A); return y;
 }
 
 GEN
@@ -544,14 +580,32 @@ select0(GEN f, GEN x, long flag)
   }
 }
 
-/* as genapply, but treat A [ t_VEC,t_COL, or t_MAT] as a t_VEC */
 GEN
-vecapply(void *E, GEN (*f)(void* E, GEN x), GEN x)
+parselect(GEN C, GEN D, long flag)
 {
-  long i, lx;
-  GEN y = cgetg_copy(x, &lx);
-  for (i = 1; i < lx; i++) gel(y,i) = f(E, gel(x,i));
-  settyp(y, t_VEC); return y;
+  pari_sp av, av2;
+  long lv, l = lg(D), i, pending = 0, workid;
+  GEN V, worker, done;
+  struct pari_mt pt;
+  if (typ(C) != t_CLOSURE || closure_arity(C) < 1) pari_err_TYPE("parapply",C);
+  if (!is_vec_t(typ(D))) pari_err_TYPE("parapply",D);
+  V = cgetg(l, t_VECSMALL); av = avma;
+  worker = strtoclosure("_parapply_worker", 1, C);
+  av2 = avma;
+  mt_queue_start(&pt, worker);
+  for (i=1; i<l || pending; i++)
+  {
+    mt_queue_submit(&pt, i, i<l? mkvec(gel(D,i)): NULL);
+    done = mt_queue_get(&pt, &workid, &pending);
+    if (done) V[workid] = !gequal0(done);
+    avma = av2;
+  }
+  mt_queue_end(&pt);
+  avma = av;
+  for (lv=1, i=1; i<l; i++)
+    if (V[i]) V[lv++]=i;
+  fixlg(V, lv);
+  return flag? V: extract_copy(D, V);
 }
 
 GEN
@@ -562,43 +616,61 @@ veccatapply(void *E, GEN (*f)(void* E, GEN x), GEN x)
   return gerepilecopy(av, z);
 }
 
+static GEN
+vecapply2(void *E, GEN (*f)(void* E, GEN x), GEN x)
+{
+  long i, lx;
+  GEN y = cgetg_copy(x, &lx); y[1] = x[1];
+  for (i=2; i<lx; i++) gel(y,i) = f(E, gel(x,i));
+  return y;
+}
+static GEN
+vecapply1(void *E, GEN (*f)(void* E, GEN x), GEN x)
+{
+  long i, lx;
+  GEN y = cgetg_copy(x, &lx);
+  for (i=1; i<lx; i++) gel(y,i) = f(E, gel(x,i));
+  return y;
+}
+/* as genapply, but treat A [ t_VEC,t_COL, or t_MAT] as a t_VEC */
+GEN
+vecapply(void *E, GEN (*f)(void* E, GEN x), GEN x)
+{
+  GEN y;
+  clone_lock(x); y = vecapply1(E,f,x);
+  clone_unlock(x); settyp(y, t_VEC); return y;
+}
 GEN
 genapply(void *E, GEN (*f)(void* E, GEN x), GEN x)
 {
   long i, lx, tx = typ(x);
-  GEN y;
+  GEN y, z;
   if (is_scalar_t(tx)) return f(E, x);
+  clone_lock(x);
   switch(tx) {
-    case t_POL:
-      y = cgetg_copy(x, &lx); y[1] = x[1];
-      for (i=2; i<lx; i++) gel(y,i) = f(E, gel(x,i));
-      return normalizepol_lg(y, lx);
-    case t_SER:
-      y = cgetg_copy(x, &lx); y[1] = x[1];
-      for (i=2; i<lx; i++) gel(y,i) = f(E, gel(x,i));
-      return normalize(y);
-    case t_LIST: {
-      GEN L;
-      x = list_data(x);
-      if (!x) return listcreate();
-      L = cgetg(3, t_LIST);
-      y = cgetg_copy(x, &lx);
-      for (i = 1; i < lx; i++) gel(y,i) = f(E, gel(x,i));
-      list_nmax(L) = lx-1;
-      list_data(L) = y; return L;
-    }
+    case t_POL: y = normalizepol(vecapply2(E,f,x)); break;
+    case t_SER: y = normalize(vecapply2(E,f,x)); break;
+    case t_LIST:
+      z = list_data(x);
+      if (!z)
+        y = listcreate();
+      else
+      {
+        y = cgetg(3, t_LIST);
+        list_nmax(y) = lg(z)-1;
+        list_data(y) = vecapply1(E,f,z);
+      }
+      break;
     case t_MAT:
       y = cgetg_copy(x, &lx);
-      for (i = 1; i < lx; i++) gel(y,i) = genapply(E, f, gel(x,i));
-      return y;
+      for (i = 1; i < lx; i++) gel(y,i) = vecapply1(E,f,gel(x,i));
+      break;
 
-    case t_VEC: case t_COL:
-      y = cgetg_copy(x, &lx);
-      for (i = 1; i < lx; i++) gel(y,i) = f(E, gel(x,i));
-      return y;
+    case t_VEC: case t_COL: y = vecapply1(E,f,x); break;
+    default:
+      pari_err_TYPE("apply",x); return NULL;/*not reached*/
   }
-  pari_err_TYPE("apply",x);
-  return NULL; /* not reached */
+  clone_unlock(x); return y;
 }
 
 GEN
@@ -614,12 +686,10 @@ vecselapply(void *Epred, long (*pred)(void* E, GEN x), void *Efun,
 {
   GEN y;
   long i, l = lg(A), nb=1;
-  y = cgetg(l, t_VEC);
+  clone_lock(A); y = cgetg(l, t_VEC);
   for (i=1; i<l; i++)
-    if (pred(Epred, gel(A,i)))
-      gel(y,nb++) = fun(Efun, gel(A,i));
-  fixlg(y,nb);
-  return y;
+    if (pred(Epred, gel(A,i))) gel(y,nb++) = fun(Efun, gel(A,i));
+  fixlg(y,nb); clone_unlock(A); return y;
 }
 
 GEN
@@ -629,6 +699,34 @@ veccatselapply(void *Epred, long (*pred)(void* E, GEN x), void *Efun,
   pari_sp av = avma;
   GEN z = shallowconcat1(vecselapply(Epred, pred, Efun, fun, A));
   return gerepilecopy(av, z);
+}
+
+GEN
+parapply_worker(GEN d, GEN C)
+{
+  return closure_callgen1(C, d);
+}
+
+GEN
+parapply(GEN C, GEN D)
+{
+  pari_sp av = avma;
+  long l = lg(D), i, pending = 0, workid;
+  GEN V, worker, done;
+  struct pari_mt pt;
+  if (typ(C) != t_CLOSURE || closure_arity(C) < 1) pari_err_TYPE("parapply",C);
+  if (!is_vec_t(typ(D))) pari_err_TYPE("parapply",D);
+  worker = strtoclosure("_parapply_worker", 1, C);
+  V = cgetg(l, typ(D));
+  mt_queue_start(&pt, worker);
+  for (i=1; i<l || pending; i++)
+  {
+    mt_queue_submit(&pt, i, i<l? mkvec(gel(D,i)): NULL);
+    done = mt_queue_get(&pt, &workid, &pending);
+    if (done) gel(V,workid) = done;
+  }
+  mt_queue_end(&pt);
+  return gerepilecopy(av, V);
 }
 
 /*******************************************************************/

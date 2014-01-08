@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2012  The PARI group.
+/* Copyright (C) 2012  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -1590,7 +1588,7 @@ Flx_addmul_inplace(GEN gx, GEN gy, ulong c, ulong p)
 GEN
 FqX_rand(long d1, long v, GEN T, GEN p)
 {
-  long i, d = d1+2, k = degpol(T), w = varn(T);
+  long i, d = d1+2, k = get_FpX_degree(T), w = get_FpX_var(T);
   GEN y = cgetg(d,t_POL); y[1] = evalsigne(1) | evalvarn(v);
   for (i=2; i<d; i++) gel(y,i) = random_FpX(k, w, p);
   (void)normalizepol_lg(y,d); return y;
@@ -2163,10 +2161,10 @@ to_FqC(GEN P, GEN T, GEN p, pari_sp av)
 GEN
 FlxqXQ_halfFrobenius(GEN a, GEN S, GEN T, ulong p)
 {
-  GEN xp = Flxq_powu(polx_Flx(T[1]), p, T, p);
+  GEN xp = Flxq_powu(polx_Flx(get_Flx_var(T)), p, T, p);
   GEN Xp = FlxqXQ_pow(pol_x(varn(S)), utoi(p), S, T, p);
   GEN ap2 = FlxqXQ_pow(a,utoi(p>>1), S, T, p);
-  GEN V = FlxqXQV_autsum(mkvec3(xp,Xp,ap2), degpol(T), S, T, p);
+  GEN V = FlxqXQV_autsum(mkvec3(xp, Xp, ap2), get_Flx_degree(T), S, T, p);
   return gel(V,3);
 }
 
@@ -2176,16 +2174,16 @@ FpXQXQ_halfFrobenius(GEN a, GEN S, GEN T, GEN p)
   if (lgefint(p)==3)
   {
     ulong pp = p[2];
-    long v = varn(T);
-    GEN Tp = ZX_to_Flx(T,pp), Sp = ZXX_to_FlxX(S,pp,v);
+    long v = get_FpX_var(T);
+    GEN Tp = ZXT_to_FlxT(T,pp), Sp = ZXX_to_FlxX(S, pp, v);
     return FlxX_to_ZXX(FlxqXQ_halfFrobenius(ZXX_to_FlxX(a,pp,v),Sp,Tp,pp));
   }
   else
   {
-    GEN xp = FpXQ_pow(pol_x(varn(T)), p, T, p);
+    GEN xp = FpXQ_pow(pol_x(get_FpX_var(T)), p, T, p);
     GEN Xp = FpXQXQ_pow(pol_x(varn(S)), p, S, T, p);
     GEN ap2 = FpXQXQ_pow(a,shifti(p,-1), S, T, p);
-    GEN V = FpXQXQV_autsum(mkvec3(xp,Xp,ap2), degpol(T), S, T, p);
+    GEN V = FpXQXQV_autsum(mkvec3(xp,Xp,ap2), get_FpX_degree(T), S, T, p);
     return gel(V,3);
   }
 }
@@ -2194,9 +2192,9 @@ GEN
 FlxqX_Frobenius(GEN S, GEN T, ulong p)
 {
   pari_sp av = avma;
-  long n = degpol(T);
+  long n = get_Flx_degree(T);
   GEN X  = pol_x(varn(S));
-  GEN xp = Flxq_powu(polx_Flx(T[1]), p, T, p);
+  GEN xp = Flxq_powu(polx_Flx(get_Flx_var(T)), p, T, p);
   GEN Xp = FlxqXQ_pow(X, utoi(p), S, T, p);
   GEN Xq = gel(FlxqXQV_autpow(mkvec2(xp,Xp), n, S, T, p), 2);
   return gerepilecopy(av, Xq);
@@ -2206,9 +2204,9 @@ GEN
 FpXQX_Frobenius(GEN S, GEN T, GEN p)
 {
   pari_sp av = avma;
-  long n = degpol(T);
+  long n = get_FpX_degree(T);
   GEN X  = pol_x(varn(S));
-  GEN xp = FpXQ_pow(pol_x(varn(T)), p, T, p);
+  GEN xp = FpXQ_pow(pol_x(get_FpX_var(T)), p, T, p);
   GEN Xp = FpXQXQ_pow(X, p, S, T, p);
   GEN Xq = gel(FpXQXQV_autpow(mkvec2(xp,Xp), n, S, T, p), 2);
   return gerepilecopy(av, Xq);
@@ -2221,7 +2219,7 @@ FqX_Frobenius_powers(GEN S, GEN T, GEN p)
   if (lgefint(p)==3)
   {
     ulong pp = p[2];
-    GEN Tp = ZX_to_Flx(T,pp), Sp=ZXX_to_FlxX(S,pp,varn(T));
+    GEN Tp = ZXT_to_FlxT(T, pp), Sp = ZXX_to_FlxX(S, pp, get_FpX_var(T));
     GEN Xq = FlxqX_Frobenius(Sp, Tp, pp);
     return FlxqXQ_powers(Xq, N-1, Sp, Tp, pp);
   } else
@@ -2237,8 +2235,10 @@ FqX_Frobenius_eval(GEN x, GEN V, GEN S, GEN T, GEN p)
   if (lgefint(p)==3)
   {
     ulong pp = p[2];
-    GEN Tp = ZX_to_Flx(T,pp), Sp = ZXX_to_FlxX(S,pp,varn(T));
-    return FlxX_to_ZXX(FlxqX_FlxqXQV_eval(ZXX_to_FlxX(x,pp,varn(T)), V, Sp, Tp, pp));
+    long v = get_FpX_var(T);
+    GEN Tp = ZXT_to_FlxT(T, pp), Sp = ZXX_to_FlxX(S, pp, v);
+    GEN xp = ZXX_to_FlxX(x, pp, v);
+    return FlxX_to_ZXX(FlxqX_FlxqXQV_eval(xp, V, Sp, Tp, pp));
   }
   else
     return FpXQX_FpXQXQV_eval(x, V, S, T, p);
@@ -2276,7 +2276,7 @@ FpXQX_nbroots(GEN f, GEN T, GEN p)
   if(lgefint(p)==3)
   {
     ulong pp=p[2];
-    z = FlxqX_split_part(ZXX_to_FlxX(f,pp,varn(T)),ZX_to_Flx(T,pp),pp);
+    z = FlxqX_split_part(ZXX_to_FlxX(f,pp,varn(T)),ZXT_to_FlxT(T,pp),pp);
   }
   else
     z = FpXQX_split_part(f, T, p);
@@ -2313,7 +2313,8 @@ FpXQX_Berlekamp_ker(GEN u, GEN T, GEN p)
   if (lgefint(p)==3)
   {
     ulong pp=p[2];
-    GEN Tp = ZX_to_Flx(T,pp), Sp = ZXX_to_FlxX(u,pp,varn(T));
+    long v = get_FpX_var(T);
+    GEN Tp = ZXT_to_FlxT(T,pp), Sp = ZXX_to_FlxX(u,pp,v);
     return FlxM_to_ZXM(FlxqX_Berlekamp_ker(Sp, Tp, pp));
   } else
   {
@@ -2347,7 +2348,7 @@ FqX_split_Berlekamp(GEN *t, GEN T, GEN p)
   GEN u = *t, a,b,vker,pol;
   long vu = varn(u), vT = varn(T), dT = degpol(T);
   long d, i, ir, L, la, lb;
-
+  T = FpX_get_red(T, p);
   vker = FpXQX_Berlekamp_ker(u,T,p);
   vker = RgM_to_RgXV(vker,vu);
   d = lg(vker)-1;
@@ -2453,14 +2454,16 @@ FqX_frob_deflate(GEN f, GEN T, GEN p)
 static GEN
 FqX_split_Trager(GEN A, GEN T, GEN p)
 {
-  GEN x0, P, u, fa, n;
+  GEN c, P, u, fa, n;
   long lx, i, k;
 
   u = A;
   n = NULL;
   for (k = 0; cmpui(k, p) < 0; k++)
   {
-    GEN U = poleval(u, deg1pol_shallow(gen_1, gmulsg(k, pol_x(varn(T))), varn(A)));
+    GEN U;
+    c = deg1pol_shallow(stoi(k) , gen_0, varn(T));
+    U = FqX_translate(u, c, T, p);
     n = FpX_FpXY_resultant(T, U, p);
     if (FpX_is_squarefree(n, p)) break;
     n = NULL;
@@ -2472,10 +2475,10 @@ FqX_split_Trager(GEN A, GEN T, GEN p)
   if (lx == 2) return mkcol(A); /* P^k, P irreducible */
 
   P = cgetg(lx,t_COL);
-  x0 = gadd(pol_x(varn(A)), gmulsg(-k, mkpolmod(pol_x(varn(T)), T)));
+  c = FpX_neg(c,p);
   for (i=lx-1; i>1; i--)
   {
-    GEN f = gel(fa,i), F = lift_intern(poleval(f, x0));
+    GEN F = FqX_translate(gel(fa,i), c, T, p);
     F = FqX_normalize(FqX_gcd(u, F, T, p), T, p);
     if (typ(F) != t_POL || degpol(F) == 0)
       pari_err_IRREDPOL("FqX_split_Trager [modulus]",T);
@@ -2636,8 +2639,8 @@ FqX_quad_roots(GEN x, GEN T, GEN p)
   GEN s, u, D, nb, b = gel(x,3), c = gel(x,2);
   if (equaliu(p, 2))
   {
-    GEN f2 = ZXX_to_F2xX(x,T[1]);
-    s = F2xqX_quad_roots(f2, ZX_to_F2x(T));
+    GEN f2 = ZXX_to_F2xX(x, get_FpX_var(T));
+    s = F2xqX_quad_roots(f2, ZX_to_F2x(get_FpX_mod(T)));
     return F2xC_to_ZXC(s);
   }
   D = Fq_sub(Fq_sqr(b,T,p), Fq_Fp_mul(c,utoi(4),T,p), T,p);
@@ -2753,7 +2756,7 @@ FqX_factor_i(GEN f, GEN T, GEN p)
 
   switch(d)
   {
-    case -1: return prime_fact(f);
+    case -1: retmkmat2(mkcolcopy(f), mkvecsmall(1));
     case 0: return trivial_fact();
   }
   T = FpX_normalize(T, p);

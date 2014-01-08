@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2008  The PARI group.
+/* Copyright (C) 2008  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -742,15 +740,13 @@ rescale_to_int(GEN x)
   return grndtoi(gmul2n(x, -emin), &e);
 }
 
-/* If gram = 1, x = Gram(b_i), x = (b_i) otherwise
- * Quality ratio = D in ]0.25, 1[. Suggested values: 0.75 or 0.99 */
 GEN
 lllfp(GEN x, double D, long flag)
 {
   long n = lg(x)-1;
   pari_sp av = avma;
   GEN h;
-  if (n <= 1) return matid(n);
+  if (n <= 1) return lll_trivial(x,flag);
   h = ZM_lll(rescale_to_int(x), D, flag);
   return gerepilecopy(av, h);
 }

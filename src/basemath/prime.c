@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -611,7 +609,7 @@ BLS_test(GEN N, GEN f)
   c2 = dvmdii(q, f, &c1);
   /* N = 1 + f c1 + f^2 c2, 0 <= c_i < f; check whether it is of the form
    * (1 + f a)(1 + fb) */
-  return ! Z_issquare(subii(c2, shifti(c1,2)));
+  return ! Z_issquare(subii(sqri(c1), shifti(c2,2)));
 }
 
 /*assume N>1, p^e || N-1. Find a witness a(p) such that
@@ -649,9 +647,9 @@ check_prime(GEN p)
 static int
 selfridge_init(GEN N, GEN *pF, GEN *pf)
 {
-  GEN cbrtN = gsqrtn(N, utoi(3), NULL, nbits2prec((expi(N)+2)/3));
+  GEN cbrtN = sqrtnint(N, 3);
   GEN N_1 = addis(N,-1);
-  GEN F = Z_factor_until(N_1, sqri(floorr(cbrtN)));
+  GEN F = Z_factor_until(N_1, sqri(cbrtN));
   GEN f = factorback(F); /* factored part of N-1, f^3 > N */
   *pF = gel(F,1);
   *pf = f;
@@ -944,23 +942,44 @@ randomprime(GEN N)
     }
   switch(typ(N))
   {
-    case t_INT: a = gen_2; b = N; break; /* between 2 and N-1 */
+    case t_INT:
+      a = gen_2;
+      b = subiu(N,1); /* between 2 and N-1 */
+      d = subiu(N,2);
+      if (signe(d) <= 0)
+        pari_err_DOMAIN("randomprime","N", "<", gen_2, N);
+      break;
     case t_VEC:
-      if (lg(N) == 3) {
-        a = gel(N,1); if (typ(a) != t_INT) a = gceil(a);
-        b = gel(N,2); if (typ(b) != t_INT) b = gceil(b);
-        if (typ(a) == t_INT && typ(b) == t_INT)
-        {
-          if (cmpiu(a, 2) < 0) a = gen_2;
-          break;
-        }
-      } /*fall through*/
-    default: pari_err_TYPE("randomprime", N);
-             return NULL; /*notreached*/
+      if (lg(N) != 3) pari_err_TYPE("randomprime",N);
+      a = gel(N,1);
+      b = gel(N,2);
+      if (gcmp(b, a) < 0)
+        pari_err_DOMAIN("randomprime","b-a", "<", gen_0, mkvec2(a,b));
+      if (typ(a) != t_INT)
+      {
+        a = gceil(a);
+        if (typ(a) != t_INT) pari_err_TYPE("randomprime",a);
+      }
+      if (typ(b) != t_INT)
+      {
+        b = gfloor(b);
+        if (typ(b) != t_INT) pari_err_TYPE("randomprime",b);
+      }
+      if (cmpis(a, 2) < 0)
+      {
+        a = gen_2;
+        d = subiu(b,1);
+      }
+      else
+        d = addiu(subii(b,a), 1);
+      if (signe(d) <= 0)
+        pari_err_DOMAIN("randomprime","floor(b) - max(ceil(a),2)", "<",
+                        gen_0, mkvec2(a,b));
+      break;
+    default:
+      pari_err_TYPE("randomprime", N);
+      return NULL; /*notreached*/
   }
-  d = subii(b,a);
-  if (signe(d) < 0) pari_err_TYPE("randomprime([a,b]) (a > b)", N);
-  if (typ(N) != t_INT) d = addis(d,1);
   av2 = avma;
   for (;;)
   {
@@ -1053,11 +1072,11 @@ primepi(GEN x)
   avma = av; return icopy(nn);
 }
 
-/* pi(x) <= x/log x * (1 + 1 /log x + 2.51/log^2 x)), x>=355991 [ Dusart ]
- * pi(x) <= x/(log x - 1.1), x >= 60184 [ Dusart ]
+/* pi(x) < x/log x * (1 + 1/log x + 2.51/log^2 x)), x>=355991 [ Dusart ]
+ * pi(x) < x/(log x - 1.1), x >= 60184 [ Dusart ]
+ * ? \p9
  * ? M = 0; for(x = 4, 60184, M = max(M, log(x) - x/primepi(x))); M
- * %1 = 1.1119625213904091133964707910302542917
- * */
+ * %1 = 1.11196252 */
 double
 primepi_upper_bound(double x)
 {
@@ -1067,12 +1086,54 @@ primepi_upper_bound(double x)
     return x * L * (1 + L + 2.51*L*L);
   }
   if (x >= 60184) return x / (log(x) - 1.1);
-  if (x < 4) {
-    if (x >= 3) return 2;
-    if (x >= 2) return 1;
-    return 0;
-  }
+  if (x < 5) return 2; /* don't bother */
   return x / (log(x) - 1.111963);
+}
+/* pi(x) > x/log x (1 + 1/log x), x >= 599 [ Dusart ]
+ * pi(x) > x / (log x + 2), x >= 55 [ Rosser ] */
+double
+primepi_lower_bound(double x)
+{
+  if (x >= 599)
+  {
+    double L = 1/log(x);
+    return x * L * (1 + L);
+  }
+  if (x < 55) return 0; /* don't bother */
+  return x / (log(x) + 2.);
+}
+GEN
+gprimepi_upper_bound(GEN x)
+{
+  pari_sp av = avma;
+  double L;
+  if (typ(x) != t_INT) x = gfloor(x);
+  if (expi(x) <= 1022)
+  {
+    avma = av;
+    return dbltor(primepi_upper_bound(gtodouble(x)));
+  }
+  x = itor(x, LOWDEFAULTPREC);
+  L = 1 / rtodbl(logr_abs(x));
+  x = mulrr(x, dbltor(L * (1 + L + 2.51*L*L)));
+  return gerepileuptoleaf(av, x);
+}
+GEN
+gprimepi_lower_bound(GEN x)
+{
+  pari_sp av = avma;
+  double L;
+  if (typ(x) != t_INT) x = gfloor(x);
+  if (cmpiu(x, 55) <= 0) return gen_0;
+  if (expi(x) <= 1022)
+  {
+    avma = av;
+    return dbltor(primepi_lower_bound(gtodouble(x)));
+  }
+  x = itor(x, LOWDEFAULTPREC);
+  L = 1 / rtodbl(logr_abs(x));
+  x = mulrr(x, dbltor(L * (1 + L)));
+  return gerepileuptoleaf(av, x);
 }
 
 GEN
@@ -1100,6 +1161,84 @@ primes_zv(long n)
   u_forprime_init(&S, 2, ULONG_MAX);
   for (i = 1; i <= n; i++) y[i] =  u_forprime_next(&S);
   avma = (pari_sp)y; return y;
+}
+GEN
+primes0(GEN N)
+{
+  switch(typ(N))
+  {
+    case t_INT: return primes(itos(N));
+    case t_VEC:
+      if (lg(N) == 3) return primes_interval(gel(N,1),gel(N,2));
+  }
+  pari_err_TYPE("primes", N);
+  return NULL;
+}
+
+GEN
+primes_interval(GEN a, GEN b)
+{
+  pari_sp av = avma;
+  forprime_t S;
+  long i, n;
+  GEN y, d, p;
+  if (typ(a) != t_INT) a = gceil(a);
+  if (typ(b) != t_INT) b = gfloor(b);
+  d = subii(b, a);
+  if (signe(d) < 0 || signe(b) <= 0) { avma = av; return cgetg(1, t_VEC); }
+  if (lgefint(b) == 3)
+  {
+    avma = av;
+    y = primes_interval_zv(itou(a), itou(b));
+    n = lg(y); settyp(y, t_VEC);
+    for (i = 1; i < n; i++) gel(y,i) = utoipos(y[i]);
+    return y;
+  }
+  /* at most d+1 primes in [a,b]. If d large, try better bound to lower
+   * memory use */
+  if (cmpiu(d,100000) > 0)
+  {
+    GEN D = gsub(gprimepi_upper_bound(b), gprimepi_lower_bound(a));
+    D = ceil_safe(D);
+    if (cmpii(D, d) < 0) d = D;
+  }
+  n = itos(d)+1;
+  forprime_init(&S, a, b);
+  y = cgetg(n+1, t_VEC); i = 1;
+  while ((p = forprime_next(&S))) gel(y, i++) = icopy(p);
+  setlg(y, i); return gerepileupto(av, y);
+}
+
+/* a <= b, at most d primes in [a,b]. Return them */
+static GEN
+primes_interval_i(ulong a, ulong b, ulong d)
+{
+  ulong p, i = 1, n = d + 1;
+  forprime_t S;
+  GEN y = cgetg(n+1, t_VECSMALL);
+  pari_sp av = avma;
+  u_forprime_init(&S, a, b);
+  while ((p = u_forprime_next(&S))) y[i++] = p;
+  avma = av; setlg(y, i); stackdummy((pari_sp)(y + i), (pari_sp)(y + n+1));
+  return y;
+}
+GEN
+primes_interval_zv(ulong a, ulong b)
+{
+  ulong d;
+  if (!a) return primes_upto_zv(b);
+  if (b < a) return cgetg(1, t_VECSMALL);
+  d = b - a;
+  if (d > 100000UL) d = primepi_upper_bound(b) - primepi_lower_bound(a);
+  return primes_interval_i(a, b, d);
+}
+GEN
+primes_upto_zv(ulong b)
+{
+  ulong d;
+  if (b < 2) return cgetg(1, t_VECSMALL);
+  d = (b > 100000UL)? primepi_upper_bound(b): b;
+  return primes_interval_i(2, b, d);
 }
 
 /***********************************************************************/

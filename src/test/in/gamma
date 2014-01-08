@@ -9,3 +9,12 @@ lngamma(-2+x)
 psi(2+I+x)
 psi(1+x)
 psi(-2+x)
+
+psi(x)
+gamma(x)
+gamma(1000)
+psi(2^400)
+psi(-1.5)
+
+binomial(2^64+1,2)
+binomial(1001.,1000)

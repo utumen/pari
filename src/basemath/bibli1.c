@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -145,12 +143,18 @@ mathouseholder(GEN Q, GEN v)
 {
   long l = lg(Q);
   check_householder(Q);
-  if (typ(v) == t_MAT)
+  switch(typ(v))
   {
-    long lx, i;
-    GEN M = cgetg_copy(v, &lx);
-    for (i = 1; i < lx; i++) gel(M,i) = RgC_ApplyAllQ(Q, gel(v,i), l);
-    return M;
+    case t_MAT:
+    {
+      long lx, i;
+      GEN M = cgetg_copy(v, &lx);
+      for (i = 1; i < lx; i++) gel(M,i) = RgC_ApplyAllQ(Q, gel(v,i), l);
+      return M;
+    }
+    case t_COL: if (lg(v) == l) break;
+      /* fall through */
+    default: pari_err_TYPE("mathouseholder", v);
   }
   return RgC_ApplyAllQ(Q, v, l);
 }
@@ -246,22 +250,6 @@ gram_schmidt(GEN e, GEN *ptB)
 /**                          LLL ALGORITHM                         **/
 /**                                                                **/
 /********************************************************************/
-GEN
-gram_matrix(GEN x)
-{
-  long i,j, lx = lg(x), tx = typ(x);
-  GEN g;
-  if (!is_matvec_t(tx)) pari_err_TYPE("gram",x);
-  g = cgetg(lx,t_MAT);
-  for (i=1; i<lx; i++)
-  {
-    gel(g,i) = cgetg(lx,t_COL);
-    for (j=1; j<=i; j++)
-      gcoeff(g,i,j) = gcoeff(g,j,i) = RgV_dotproduct(gel(x,i),gel(x,j));
-  }
-  return g;
-}
-
 /* Def: a matrix M is said to be -partially reduced- if | m1 +- m2 | >= |m1|
  * for any two columns m1 != m2, in M.
  *
@@ -505,7 +493,7 @@ choose_params(GEN P, GEN N, GEN X, GEN B, long *pdelta, long *pt)
   double tau, beta, rho;
   long delta, t;
   tau = gtodouble(glog(X, DEFAULTPREC)) / logN;
-  beta = gtodouble(glog(B, DEFAULTPREC)) / logN;
+  beta = B? gtodouble(glog(B, DEFAULTPREC)) / logN: 1.;
   if (tau >= beta * beta / d)
     pari_err_OVERFLOW("zncoppersmith [bound too large]");
   /* TODO : remove P0 completely ! */
@@ -526,30 +514,33 @@ choose_params(GEN P, GEN N, GEN X, GEN B, long *pdelta, long *pt)
   }
 }
 
+static int
+sol_OK(GEN x, GEN N, GEN B)
+{ return B? (cmpii(gcdii(x,N),B) >= 0): !signe(resii(x,N)); }
+/* deg(P) > 0, x >= 0. Find all j such that gcd(P(j), N) >= B, |j| <= x */
 static GEN
 do_exhaustive(GEN P, GEN N, long x, GEN B)
 {
-  GEN tst, sol = vecsmalltrunc_init(2*x + 2);
-  long j, l;
-
-  for (j = -x; j <= x; j++)
+  GEN Pe, Po, sol = vecsmalltrunc_init(2*x + 2);
+  pari_sp av;
+  long j;
+  RgX_even_odd(P, &Pe,&Po); av = avma;
+  if (sol_OK(gel(P,2), N,B)) vecsmalltrunc_append(sol, 0);
+  for (j = 1; j <= x; j++, avma = av)
   {
-    tst = gcdii(FpX_eval(P, stoi(j), N), N);
-
-    if (cmpii(tst, B) >= 0) /* We have found a factor of N >= B */
-    {
-      for (l = 1; l < lg(sol) && j != sol[l]; l++) /*empty*/;
-      if (l == lg(sol)) vecsmalltrunc_append(sol, j);
-    }
+    GEN j2 = sqru(j), E = FpX_eval(Pe,j2,N), O = FpX_eval(Po,j2,N);
+    if (sol_OK(addmuliu(E,O,j), N,B)) vecsmalltrunc_append(sol, j);
+    if (sol_OK(submuliu(E,O,j), N,B)) vecsmalltrunc_append(sol,-j);
   }
-  return zv_to_ZV(sol);
+  vecsmall_sort(sol); return zv_to_ZV(sol);
 }
 
-/* General Coppersmith, look for a root x0 <= p, p >= B, p | N, |x0| <= X */
+/* General Coppersmith, look for a root x0 <= p, p >= B, p | N, |x0| <= X.
+ * B = N coded as NULL */
 GEN
 zncoppersmith(GEN P0, GEN N, GEN X, GEN B)
 {
-  GEN Q, R, N0, M, sh, short_pol, *Xpowers, z, r, sol, nsp, P, tst, Z;
+  GEN Q, R, N0, M, sh, short_pol, *Xpowers, sol, nsp, P, Z;
   long delta, i, j, row, d, l, dim, t, bnd = 10;
   const ulong X_SMALL = 1000;
 
@@ -562,21 +553,20 @@ zncoppersmith(GEN P0, GEN N, GEN X, GEN B)
     if (typ(X) != t_INT) pari_err_TYPE("zncoppersmith",X);
   }
   if (signe(X) < 0) pari_err_DOMAIN("zncoppersmith", "X", "<", gen_0, X);
-  if (!B) B = N;
-  if (typ(B) != t_INT) B = gceil(B);
+  d = degpol(P0);
+  if (d == 0) { avma = av; return cgetg(1, t_VEC); }
+  if (d < 0) pari_err_ROOTS0("zncoppersmith");
+  if (B && typ(B) != t_INT) B = gceil(B);
 
   if (cmpiu(X, X_SMALL) <= 0)
     return gerepileupto(av, do_exhaustive(P0, N, itos(X), B));
 
-  /* bnd-hack is only for the case B = N */
-  if (!equalii(B,N)) bnd = 1;
-
-  P = leafcopy(P0); d = degpol(P);
-  if (d == 0) { avma = av; return cgetg(1, t_VEC); }
-  if (d < 0) pari_err_ROOTS0("zncoppersmith");
-
+  if (B && equalii(B,N)) B = NULL;
+  if (B) bnd = 1; /* bnd-hack is only for the case B = N */
+  P = leafcopy(P0);
   if (!gequal1(gel(P,d+2)))
   {
+    GEN r, z;
     gel(P,d+2) = bezout(gel(P,d+2), N, &z, &r);
     for (j = 0; j < d; j++) gel(P,j+2) = modii(mulii(gel(P,j+2), z), N);
   }
@@ -630,7 +620,7 @@ zncoppersmith(GEN P0, GEN N, GEN X, GEN B)
     }
     /* Z is the upper bound for the L^1 norm of the polynomial,
        ie. N^delta if B = N, B^delta otherwise */
-    if (B != N) Z = powiu(B, delta); else Z = N0;
+    if (B) Z = powiu(B, delta); else Z = N0;
 
     if (DEBUGLEVEL >= 2)
     {
@@ -672,23 +662,17 @@ zncoppersmith(GEN P0, GEN N, GEN X, GEN B)
   sol = cgetg(1, t_VEC);
   for (i = -bnd + 1; i < bnd; i++)
   {
-    r = nfrootsQ(R);
+    GEN r = nfrootsQ(R);
     if (DEBUGLEVEL >= 2) err_printf("Roots: %Ps\n", r);
-
     for (j = 1; j < lg(r); j++)
     {
-      z = gel(r,j);
-      tst = gcdii(FpX_eval(P, z, N), N);
-
-      if (cmpii(tst, B) >= 0) /* We have found a factor of N >= B */
-      {
-        for (l = 1; l < lg(sol) && !equalii(z, gel(sol,l)); l++) /*empty*/;
-        if (l == lg(sol)) sol = shallowconcat(sol, z);
-      }
+      GEN z = gel(r,j);
+      if (typ(z) == t_INT && sol_OK(FpX_eval(P,z,N), N,B))
+        sol = shallowconcat(sol, z);
     }
     if (i < bnd) gel(R,2) = addii(gel(R,2), Z);
   }
-  return gerepilecopy(av, sol);
+  return gerepileupto(av, ZV_sort_uniq(sol));
 }
 
 /********************************************************************/
@@ -713,7 +697,11 @@ lindep2(GEN x, long bit)
   GEN re, im, M;
 
   if (! is_vec_t(tx)) pari_err_TYPE("lindep2",x);
-  if (lx<=2) return cgetg(1,t_COL);
+  if (lx<=2)
+  {
+    if (lx == 2 && gequal0(x)) return mkcol(gen_1);
+    return cgetg(1,t_COL);
+  }
   if (bit < 0) pari_err_DOMAIN("lindep2", "accuracy", "<", gen_0, stoi(bit));
   if (!bit)
   {
@@ -998,7 +986,7 @@ forqfvec_init_dolll(struct qfvec *qv, GEN a, long dolll)
   {
     u = lllgramint(a);
     if (lg(u) != lg(a)) err_minim(a);
-    a = qf_apply_ZM(a, u);
+    a = qf_apply_ZM(a,u);
   } else u = NULL;
   qv->a = RgM_gtofp(a, DEFAULTPREC);
   r = qfgaussred_positive(qv->a);
@@ -1031,6 +1019,7 @@ forqfvec(void *E, long (*fun)(void *, GEN, GEN, double), struct qfvec *qv, GEN B
     BORNE = gfloor(BORNE);
     if (typ(BORNE) != t_INT) pari_err_TYPE("minim0",BORNE);
   }
+  if (n == 1) return;
   minim_alloc(n, &q, &x, &y, &z, &v);
   n--;
   for (j=1; j<=n; j++)
@@ -1746,7 +1735,7 @@ fincke_pohst(GEN a, GEN B0, long stockmax, long PREC, FP_chk_fun *CHECK)
     }
     u = lllfp(a, 0.75, LLL_GRAM);
     if (lg(u) != lg(a)) return NULL;
-    r = qf_apply_ZM(a,u);
+    r = qf_apply_RgM(a,u);
     i = gprecision(r);
     if (i)
       prec = i;

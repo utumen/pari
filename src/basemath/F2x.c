@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2007  The PARI group.
+/* Copyright (C) 2007  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -84,8 +82,9 @@ F2x_to_Flx(GEN x)
 }
 
 GEN
-Z_to_F2x(GEN x, long sv)
+Z_to_F2x(GEN x, long v)
 {
+  long sv = evalvarn(v);
   return mpodd(x) ? pol1_F2x(sv): pol0_F2x(sv);
 }
 
@@ -1430,6 +1429,36 @@ ZXX_to_F2xX(GEN B, long v)
   return FlxX_renormalize(b, lb);
 }
 
+static GEN
+_F2xq_neg(void *E, GEN x)
+{ (void) E; return vecsmall_copy(x); }
+
+static GEN
+_F2xq_rmul(void *E, GEN x, GEN y)
+{ (void) E; return F2x_mul(x,y); }
+
+static GEN
+_F2xq_inv(void *E, GEN x)
+{ return F2xq_inv(x, (GEN) E); }
+
+static int
+_F2xq_equal0(GEN x) { return lgpol(x)==0; }
+
+static GEN
+_F2xq_s(void *E, long x)
+{ GEN T = (GEN) E;
+  return odd(x)? pol1_F2x(T[1]): pol0_F2x(T[0]);
+}
+
+static const struct bb_field F2xq_field={_F2xq_red,_F2xq_add,_F2xq_rmul,_F2xq_neg,
+                                         _F2xq_inv,_F2xq_equal0,_F2xq_s};
+
+const struct bb_field *get_F2xq_field(void **E, GEN T)
+{
+  *E = (void *) T;
+  return &F2xq_field;
+}
+
 /***********************************************************************/
 /**                                                                   **/
 /**                             F2v                                   **/
@@ -1449,12 +1478,49 @@ GEN
 F2c_to_ZC(GEN x)
 {
   long l=x[1]+1;
-  GEN  z=cgetg(l, t_COL);
+  GEN  z = cgetg(l, t_COL);
   long i,j,k;
   for (i=2,k=1; i<lg(x); i++)
     for (j=0; j<BITS_IN_LONG && k<l; j++,k++)
-      gel(z,k)=(x[i]&(1UL<<j))?gen_1:gen_0;
+      gel(z,k) = (x[i]&(1UL<<j))? gen_1: gen_0;
   return z;
+}
+GEN
+F2c_to_mod(GEN x)
+{
+  long l=x[1]+1;
+  GEN  z = cgetg(l, t_COL);
+  GEN _0 = mkintmod(gen_0,gen_2);
+  GEN _1 = mkintmod(gen_1,gen_2);
+  long i,j,k;
+  for (i=2,k=1; i<lg(x); i++)
+    for (j=0; j<BITS_IN_LONG && k<l; j++,k++)
+      gel(z,k) = (x[i]&(1UL<<j))? _1: _0;
+  return z;
+}
+
+/* x[a..b], a <= b */
+GEN
+F2v_slice(GEN x, long a, long b)
+{
+  long i,j,k, l = b-a+1;
+  GEN z = cgetg(nbits2lg(l), t_VECSMALL);
+  z[1] = l;
+  for(i=a,k=1,j=BITS_IN_LONG; i<=b; i++,j++)
+  {
+    if (j==BITS_IN_LONG) { j=0; z[++k]=0; }
+    if (F2v_coeff(x,i)) z[k] |= 1UL<<j;
+  }
+  return z;
+}
+/* x[a..b,], a <= b */
+GEN
+F2m_rowslice(GEN x, long a, long b)
+{
+  long i, l;
+  GEN y = cgetg_copy(x, &l);
+  for (i = 1; i < l; i++) gel(y,i) = F2v_slice(gel(x,i),a,b);
+  return y;
 }
 
 GEN
@@ -1463,6 +1529,14 @@ F2m_to_ZM(GEN z)
   long i, l = lg(z);
   GEN x = cgetg(l,t_MAT);
   for (i=1; i<l; i++) gel(x,i) = F2c_to_ZC(gel(z,i));
+  return x;
+}
+GEN
+F2m_to_mod(GEN z)
+{
+  long i, l = lg(z);
+  GEN x = cgetg(l,t_MAT);
+  for (i=1; i<l; i++) gel(x,i) = F2c_to_mod(gel(z,i));
   return x;
 }
 
@@ -1494,14 +1568,25 @@ ZV_to_F2v(GEN x)
   GEN z = cgetg(nbits2lg(l), t_VECSMALL);
   long i,j,k;
   z[1] = l;
-  for(i=1, k=1,j=BITS_IN_LONG;i<=l;i++,j++)
+  for(i=1,k=1,j=BITS_IN_LONG; i<=l; i++,j++)
   {
-    if (j==BITS_IN_LONG)
-    {
-      j=0; k++; z[k]=0;
-    }
-    if (mpodd(gel(x,i)))
-      z[k]|=1UL<<j;
+    if (j==BITS_IN_LONG) { j=0; z[++k]=0; }
+    if (mpodd(gel(x,i))) z[k] |= 1UL<<j;
+  }
+  return z;
+}
+
+GEN
+RgV_to_F2v(GEN x)
+{
+  long l = lg(x)-1;
+  GEN z = cgetg(nbits2lg(l), t_VECSMALL);
+  long i,j,k;
+  z[1] = l;
+  for(i=1,k=1,j=BITS_IN_LONG; i<=l; i++,j++)
+  {
+    if (j==BITS_IN_LONG) { j=0; z[++k]=0; }
+    if (Rg_to_F2(gel(x,i))) z[k] |= 1UL<<j;
   }
   return z;
 }
@@ -1513,14 +1598,10 @@ Flv_to_F2v(GEN x)
   GEN z = cgetg(nbits2lg(l), t_VECSMALL);
   long i,j,k;
   z[1] = l;
-  for(i=1, k=1,j=BITS_IN_LONG;i<=l;i++,j++)
+  for(i=1,k=1,j=BITS_IN_LONG; i<=l; i++,j++)
   {
-    if (j==BITS_IN_LONG)
-    {
-      j=0; k++; z[k]=0;
-    }
-    if (x[i]&1L)
-      z[k]|=1UL<<j;
+    if (j==BITS_IN_LONG) { j=0; z[++k]=0; }
+    if (x[i]&1L) z[k] |= 1UL<<j;
   }
   return z;
 }
@@ -1532,6 +1613,16 @@ ZM_to_F2m(GEN x)
   GEN y = cgetg(l,t_MAT);
   if (l == 1) return y;
   for (j=1; j<l; j++) gel(y,j) = ZV_to_F2v(gel(x,j));
+  return y;
+}
+
+GEN
+RgM_to_F2m(GEN x)
+{
+  long j, l = lg(x);
+  GEN y = cgetg(l,t_MAT);
+  if (l == 1) return y;
+  for (j=1; j<l; j++) gel(y,j) = RgV_to_F2v(gel(x,j));
   return y;
 }
 

@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -239,7 +237,9 @@ gred_rfrac_simple(GEN n, GEN d)
   if (dd <= 0)
   {
     if (dd < 0) pari_err_INV("gred_rfrac_simple", d);
-    return scalarpol(gdiv(n, gel(d,2)), varn(d));
+    n = gdiv(n, gel(d,2));
+    if (typ(n) != t_POL || varn(n) != varn(d)) n = scalarpol(n, varn(d));
+    return n;
   }
 
   cd = content(d);
@@ -755,7 +755,7 @@ add_ser_scal(GEN y, GEN x)
   avma = av; /* first coeff is rational 0 */
   i = 3;
   while (i<ly && isrationalzero(gel(y,i))) i++;
-  if (i == ly) return zeroser(vy, ly-1);
+  if (i == ly) return zeroser(vy, ly-2);
   t = gel(y,i);
   while (i<ly && isexactzero(gel(y,i))) i++;
   if (i == ly)
@@ -1279,7 +1279,7 @@ gsub(GEN x, GEN y)
         return sub_intmod_same(z, X, gel(x,2), gel(y,2));
       gel(z,1) = gcdii(X,Y);
       av = avma; p1 = subii(gel(x,2),gel(y,2));
-      gel(z,2) = gerepileuptoint(av, remii(p1, gel(z,1))); return z;
+      gel(z,2) = gerepileuptoint(av, modii(p1, gel(z,1))); return z;
     }
     case t_FRAC: return addsub_frac(x,y, subii);
     case t_COMPLEX: z = cgetg(3,t_COMPLEX);
@@ -2396,7 +2396,7 @@ divpp(GEN x, GEN y) {
   a = precp(x);
   b = precp(y); if (a > b) { M = gel(y,3); } else { M = gel(x,3); b = a; }
   z = cgetg(5, t_PADIC);
-  z[1] = evalprecp(b) | evalvalp(valp(x) - valp(y));
+  z[1] = _evalprecp(b) | evalvalp(valp(x) - valp(y));
   gel(z,2) = icopy(gel(x,2));
   gel(z,3) = icopy(M); av = avma;
   gel(z,4) = gerepileuptoint(av, remii(mulii(gel(x,4), Fp_inv(gel(y,4), M)), M) );
@@ -3273,7 +3273,7 @@ ginv(GEN x)
 
     case t_PADIC: z = cgetg(5,t_PADIC);
       if (!signe(gel(x,4))) pari_err_INV("ginv",x);
-      z[1] = evalprecp(precp(x)) | evalvalp(-valp(x));
+      z[1] = _evalprecp(precp(x)) | evalvalp(-valp(x));
       gel(z,2) = icopy(gel(x,2));
       gel(z,3) = icopy(gel(x,3));
       gel(z,4) = Fp_inv(gel(x,4),gel(z,3)); return z;
@@ -3319,9 +3319,15 @@ ginv(GEN x)
         togglesign(gel(y,2));
       return y;
     case t_MAT:
-      y = RgM_inv(x);
+    {
+      GEN ff = NULL;
+      if (RgM_is_FFM(x,&ff))
+        y = FFM_inv(x, ff);
+      else
+        y = RgM_inv(x);
       if (!y) pari_err_INV("ginv",x);
       return y;
+    }
     case t_VECSMALL:
     {
       long i, lx = lg(x)-1;

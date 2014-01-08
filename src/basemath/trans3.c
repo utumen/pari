@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -75,10 +73,45 @@ bessel_get_lim(double B, double L)
   return lim;
 }
 
+static GEN jbesselintern(GEN n, GEN z, long flag, long prec);
+static GEN kbesselintern(GEN n, GEN z, long flag, long prec);
+static GEN
+jbesselvec(GEN n, GEN x, long fl, long prec)
+{
+  long i, l;
+  GEN y = cgetg_copy(x, &l);
+  for (i=1; i<l; i++) gel(y,i) = jbesselintern(n,gel(x,i),fl,prec);
+  return y;
+}
+static GEN
+jbesselhvec(GEN n, GEN x, long prec)
+{
+  long i, l;
+  GEN y = cgetg_copy(x, &l);
+  for (i=1; i<l; i++) gel(y,i) = jbesselh(n,gel(x,i),prec);
+  return y;
+}
+static GEN
+polylogvec(long m, GEN x, long prec)
+{
+  long l, i;
+  GEN y = cgetg_copy(x, &l);
+  for (i=1; i<l; i++) gel(y,i) = gpolylog(m,gel(x,i),prec);
+  return y;
+}
+static GEN
+kbesselvec(GEN n, GEN x, long fl, long prec)
+{
+  long i, l;
+  GEN y = cgetg_copy(x, &l);
+  for (i=1; i<l; i++) gel(y,i) = kbesselintern(n,gel(x,i),fl,prec);
+  return y;
+}
+
 static GEN
 jbesselintern(GEN n, GEN z, long flag, long prec)
 {
-  long i, lz, ki;
+  long i, ki;
   pari_sp av = avma;
   GEN y;
 
@@ -115,18 +148,11 @@ jbesselintern(GEN n, GEN z, long flag, long prec)
     }
 
     case t_VEC: case t_COL: case t_MAT:
-      y = cgetg_copy(z, &lz);
-      for (i=1; i<lz; i++)
-        gel(y,i) = jbesselintern(n,gel(z,i),flag,prec);
-      return y;
+      return jbesselvec(n, z, flag, prec);
 
     case t_POLMOD:
-      y = cleanroots(gel(z,1), prec); lz = lg(y);
-      for (i=1; i<lz; i++) {
-        GEN t = poleval(gel(z,2), gel(y,i));
-        gel(y,i) = jbesselintern(n,t,flag,prec);
-      }
-      return gerepilecopy(av,y);
+      y = jbesselvec(n, polmod_to_embed(z, prec), flag, prec);
+      return gerepileupto(av,y);
 
     case t_PADIC: pari_err_IMPL("p-adic jbessel function");
     default:
@@ -166,7 +192,7 @@ _jbesselh(long k, GEN z, long prec)
 GEN
 jbesselh(GEN n, GEN z, long prec)
 {
-  long k, i, lz;
+  long k, i;
   pari_sp av;
   GEN y;
 
@@ -205,18 +231,11 @@ jbesselh(GEN n, GEN z, long prec)
     }
 
     case t_VEC: case t_COL: case t_MAT:
-      y = cgetg_copy(z, &lz);
-      for (i=1; i<lz; i++) gel(y,i) = jbesselh(n,gel(z,i),prec);
-      return y;
+      return jbesselhvec(n, z, prec);
 
     case t_POLMOD:
       av = avma;
-      y = cleanroots(gel(z,1), prec); lz = lg(y);
-      for (i=1; i<lz; i++) {
-        GEN t = poleval(gel(z,2), gel(y,i));
-        gel(y,i) = jbesselh(n,t,prec);
-      }
-      return gerepilecopy(av, y);
+      return gerepileupto(av, jbesselhvec(n, polmod_to_embed(z,prec), prec));
 
     case t_PADIC: pari_err_IMPL("p-adic jbesselh function");
     default:
@@ -243,7 +262,7 @@ kbessel2(GEN nu, GEN x, long prec)
   pari_sp av = avma;
   GEN p1, x2, a;
 
-  if (typ(x)==t_REAL) prec = lg(x);
+  if (typ(x)==t_REAL) prec = realprec(x);
   x2 = gshift(x,1);
   a = gtofp(gaddgs(gshift(nu,1), 1), prec);
   p1 = hyperu(gshift(a,-1),a,x2,prec);
@@ -270,7 +289,7 @@ kbessel1(GEN nu, GEN gx, long prec)
   y = cgetr(l); l1=lnew+1;
   av = avma; x = gtofp(gx, lnew); nu = gtofp(nu, lnew);
   nu2 = gmul2n(sqrr(nu), 2); togglesign(nu2);
-  n = (long) (prec2nbits_mul(l,LOG2) + PI*sqrt(gtodouble(gnorm(nu)))) / 2;
+  n = (long) (prec2nbits_mul(l,LOG2) + PI*fabs(rtodbl(nu))) / 2;
   n2 = n<<1; pitemp=mppi(l1);
   r = gmul2n(x,1);
   if (cmprs(x, n) < 0)
@@ -397,18 +416,18 @@ _kbessel1(long n, GEN z, long flag, long m, long prec)
 static GEN
 kbesselintern(GEN n, GEN z, long flag, long prec)
 {
-  long i, k, ki, lz, lim, precnew, fl, fl2, ex;
+  const char *f = flag? "besseln": "besselk";
+  const long flK = (flag == 0);
+  long i, k, ki, lim, precnew, fl2, ex;
   pari_sp av = avma;
   GEN p1, p2, y, p3, pp, pm, s, c;
   double B, L;
 
-  fl = (flag & 1) == 0;
   switch(typ(z))
   {
     case t_INT: case t_FRAC: case t_QUAD:
     case t_REAL: case t_COMPLEX:
-      if (gequal0(z))
-        pari_err_DOMAIN(flag? "besseln": "besselk", "argument", "=", gen_0, z);
+      if (gequal0(z)) pari_err_DOMAIN(f, "argument", "=", gen_0, z);
       i = precision(z); if (i) prec = i;
       i = precision(n); if (i && prec > i) prec = i;
       ex = gexpo(z);
@@ -419,7 +438,7 @@ kbesselintern(GEN n, GEN z, long flag, long prec)
       precnew = prec;
       if (L >= HALF_E) {
         long rab = nbits2extraprec((long) (L/(HALF_E*LOG2)));
-        if (fl) rab *= 2;
+        if (flK) rab *= 2;
          precnew += 1 + rab;
       }
       z = gtofp(z, precnew);
@@ -428,14 +447,14 @@ kbesselintern(GEN n, GEN z, long flag, long prec)
         GEN z2 = gmul2n(z, -1);
         k = labs(ki);
         B = prec2nbits_mul(prec,LOG2/2) / L;
-        if (fl) B += 0.367879;
+        if (flK) B += 0.367879;
         lim = bessel_get_lim(B, L);
         p1 = gmul(gpowgs(z2,k), _kbessel1(k,z,flag,lim,precnew));
         p2 = gadd(mpeuler(precnew), glog(z2,precnew));
         p3 = jbesselintern(stoi(k),z,flag,precnew);
         p2 = gsub(gmul2n(p1,-1),gmul(p2,p3));
         p2 = gprec_wtrunc(p2, prec);
-        if (fl) {
+        if (flK) {
           if (k & 1) p2 = gneg(p2);
         }
         else
@@ -452,7 +471,7 @@ kbesselintern(GEN n, GEN z, long flag, long prec)
       if (ex < 0)
       {
         long rab = nbits2extraprec(-ex);
-        if (fl) rab *= 2;
+        if (flK) rab *= 2;
         precnew += rab;
       }
       if (i && i < precnew) {
@@ -463,7 +482,7 @@ kbesselintern(GEN n, GEN z, long flag, long prec)
 
       pp = jbesselintern(n,      z,flag,precnew);
       pm = jbesselintern(gneg(n),z,flag,precnew);
-      if (fl)
+      if (flK)
         p1 = gmul(gsub(pm,pp), Pi2n(-1,precnew));
       else
         p1 = gsub(gmul(c,pp),pm);
@@ -471,19 +490,13 @@ kbesselintern(GEN n, GEN z, long flag, long prec)
       return gerepilecopy(av, gprec_wtrunc(p1,prec));
 
     case t_VEC: case t_COL: case t_MAT:
-      y = cgetg_copy(z, &lz);
-      for (i=1; i<lz; i++) gel(y,i) = kbesselintern(n,gel(z,i),flag,prec);
-      return y;
+      return kbesselvec(n,z,flag,prec);
 
     case t_POLMOD:
-      y = cleanroots(gel(z,1), prec); lz = lg(y);
-      for (i=1; i<lz; i++) {
-        GEN t = poleval(gel(z,2), gel(y,i));
-        gel(y,i) = kbesselintern(n,t,flag,prec);
-      }
-      return gerepilecopy(av, y);
+      y = kbesselvec(n,polmod_to_embed(z,prec),flag,prec);
+      return gerepileupto(av, y);
 
-    case t_PADIC: pari_err_IMPL("p-adic Bessel K function");
+    case t_PADIC: pari_err_IMPL(stack_strcat("p-adic ",f));
     default:
       if (!(y = toser_i(z))) break;
       if (issmall(n,&ki))
@@ -492,11 +505,11 @@ kbesselintern(GEN n, GEN z, long flag, long prec)
         return gerepilecopy(av, _kbessel1(k,y,flag+2,lg(y)-2,prec));
       }
       if (!issmall(gmul2n(n,1),&ki))
-        pari_err_DOMAIN(flag? "besseln": "besselk", "2n mod Z", "!=", gen_0,n);
+        pari_err_DOMAIN(f, "2n mod Z", "!=", gen_0,n);
       k = labs(ki); n = gmul2n(stoi(k),-1);
       fl2 = (k&3)==1;
       pm = jbesselintern(gneg(n),y,flag,prec);
-      if (fl)
+      if (flK)
       {
         pp = jbesselintern(n,y,flag,prec);
         p2 = gpowgs(y,-k); if (fl2 == 0) p2 = gneg(p2);
@@ -508,7 +521,7 @@ kbesselintern(GEN n, GEN z, long flag, long prec)
       else p1 = pm;
       return gerepileupto(av, fl2? gneg(p1): gcopy(p1));
   }
-  pari_err_TYPE("kbesselintern",z);
+  pari_err_TYPE(f,z);
   return NULL; /* not reached */
 }
 
@@ -625,31 +638,41 @@ hyperu(GEN a, GEN b, GEN gx, long prec)
 static GEN
 incgamcf_0(GEN x, GEN expx)
 {
+  pari_sp av;
   long l = realprec(x), n, i;
+  double mx = rtodbl(x), L = prec2nbits_mul(l,LOG2);
   GEN z;
 
-  if (expo(x) >= 4)
+  if (mx > L)
   {
-    double mx = rtodbl(x), m = (prec2nbits_mul(l,LOG2) + mx)/4;
+    double m = (L + mx)/4;
     n = (long)(1+m*m/mx);
+    av = avma;
     z = divsr(-n, addsr(n<<1,x));
     for (i=n-1; i >= 1; i--)
+    {
       z = divsr(-i, addrr(addsr(i<<1,x), mulur(i,z))); /* -1 / (2 + z + x/i) */
-    return divrr(addrr(real_1(l),z), mulrr(expx, x));
+      if ((i & 0x1ff) == 0) z = gerepileuptoleaf(av, z);
+    }
+    return divrr(addrr(real_1(l),z), mulrr(expx? expx: mpexp(x), x));
   }
   else
   {
-    GEN S, t, H, run = real_1(l+EXTRAPRECWORD);
-    n = -prec2nbits(l)-1;
-    x = rtor(x, l+EXTRAPRECWORD);
+    long prec = l + EXTRAPRECWORD;
+    GEN S, t, H, run = real_1(prec);
+    n = -prec2nbits(prec);
+    x = rtor(x, prec);
+    av = avma;
     S = z = t = H = run;
     for (i = 2; expo(t) - expo(S) >= n; i++)
     {
       H = addrr(H, divru(run,i)); /* H = sum_{k<=i} 1/k */
       z = divru(mulrr(x,z), i);   /* z = x^(i-1)/i! */
       t = mulrr(z, H); S = addrr(S, t);
+      if ((i & 0x1ff) == 0) gerepileall(av, 4, &z,&t,&S,&H);
     }
-    return subrr(mulrr(x, divrr(S,expx)), addrr(mplog(x), mpeuler(l)));
+    return subrr(mulrr(x, divrr(S,expx? expx: mpexp(x))),
+                 addrr(mplog(x), mpeuler(prec)));
   }
 }
 
@@ -904,8 +927,10 @@ incgam(GEN s, GEN x, long prec) { return incgam0(s, x, NULL, prec); }
 GEN
 mpeint1(GEN x, GEN expx)
 {
+  GEN z = cgetr(lg(x));
   pari_sp av = avma;
-  return gerepileuptoleaf(av, incgamcf_0(x, expx));
+  affrr(incgamcf_0(x, expx), z);
+  avma = av; return z;
 }
 
 static GEN
@@ -949,11 +974,7 @@ eint1(GEN x, long prec)
     x = gtofp(x, prec);
     if (typ(x) != t_REAL) return cxeint1(x, prec);
   }
-  if (signe(x) >= 0)
-  {
-    av = avma;
-    return gerepileuptoleaf(av, incgamcf_0(x, mpexp(x)));
-  }
+  if (signe(x) >= 0) return mpeint1(x,NULL);
   /* rewritten from code contributed by Manfred Radimersky */
   res = cgetg(3, t_COMPLEX);
   av = avma;
@@ -1420,6 +1441,7 @@ szeta_odd(long k, long prec)
 
   q = mpexp(pi2); kk = k+1; /* >= 4 */
   y = NULL; /* gcc -Wall */
+  mpbern(kk>>1,prec);
   if ((k&3)==3)
   {
     for (n=0; n <= kk>>1; n+=2)
@@ -1507,22 +1529,20 @@ GEN
 bernreal(long n, long prec)
 {
   GEN B, storeB;
-  long k;
-  if (n <= 1)
-    switch(n)
-    {
-      case 1: return real_m2n(-1,prec); /*-1/2*/
-      case 0: return real_1(prec);
-      default: return real_0(prec);
-    }
+  long k, lbern;
+  if (n < 0) pari_err_DOMAIN("bernreal", "index", "<", gen_0, stoi(n));
+  if (n == 0) return real_1(prec);
+  if (n == 1) return real_m2n(-1,prec); /*-1/2*/
   if (odd(n)) return real_0(prec);
 
   k = n >> 1;
   if (!bernzone && k < 100) mpbern(k, prec);
-  if (bernzone && k < lg(bernzone))
+  lbern = bernzone? lg(bernzone): 0;
+  if (k < lbern)
   {
     B = gel(bernzone,k);
-    if (typ(B) != t_REAL || realprec(B) >= prec) return gtofp(B, prec);
+    if (typ(B) != t_REAL) return fractor(B, prec);
+    if (realprec(B) >= prec) return rtor(B, prec);
   }
   /* not cached, must compute */
   if (n * log(n) > prec2nbits_mul(prec, LOG2))
@@ -1532,7 +1552,7 @@ bernreal(long n, long prec)
     storeB = bernfrac_using_zeta(n);
     B = fractor(storeB, prec);
   }
-  if (bernzone && k < lg(bernzone))
+  if (k < lbern)
   {
     GEN old = gel(bernzone, k);
     gel(bernzone, k) = gclone(storeB);
@@ -1663,6 +1683,7 @@ czeta(GEN s0, long prec)
   if (DEBUGLEVEL>2) timer_printf(&T,"sum from 1 to N-1");
 
   invn2 = divri(unr, mulss(nn,nn)); lim2 = lim<<1;
+  mpbern(lim,prec);
   tes = bernreal(lim2, prec);
   {
     GEN s1, s2, s3, s4, s5;
@@ -2296,7 +2317,7 @@ polylogP(long m, GEN x, long prec)
 GEN
 gpolylog(long m, GEN x, long prec)
 {
-  long i, lx, n, v;
+  long i, n, v;
   pari_sp av = avma;
   GEN a, y, p1;
 
@@ -2314,15 +2335,11 @@ gpolylog(long m, GEN x, long prec)
   {
     case t_INT: case t_REAL: case t_FRAC: case t_COMPLEX: case t_QUAD:
       return polylog(m,x,prec);
-
     case t_POLMOD:
-      p1=cleanroots(gel(x,1),prec); lx=lg(p1);
-      for (i=1; i<lx; i++) gel(p1,i) = poleval(gel(x,2),gel(p1,i));
-      y=cgetg(lx,t_COL);
-      for (i=1; i<lx; i++) gel(y,i) = polylog(m,gel(p1,i),prec);
-      return gerepileupto(av, y);
-
+      return gerepileupto(av, polylogvec(m, polmod_to_embed(x, prec), prec));
     case t_INTMOD: case t_PADIC: pari_err_IMPL( "padic polylogarithm");
+    case t_VEC: case t_COL: case t_MAT:
+      return polylogvec(m, x, prec);
     default:
       av = avma; if (!(y = toser_i(x))) break;
       if (!m) { avma = av; return mkfrac(gen_m1,gen_2); }
@@ -2343,11 +2360,6 @@ gpolylog(long m, GEN x, long prec)
           a = gadd(gpolylog(i, a0, prec), integ(gmul(yprimeovery, a), vy));
       }
       return gerepileupto(av, a);
-
-    case t_VEC: case t_COL: case t_MAT:
-      y = cgetg_copy(x, &lx);
-      for (i=1; i<lx; i++) gel(y,i) = gpolylog(m,gel(x,i),prec);
-      return y;
   }
   pari_err_TYPE("gpolylog",x);
   return NULL; /* not reached */
@@ -2599,10 +2611,7 @@ inteta(GEN q)
     long l; /* gcc -Wall */
     pari_sp av = avma, lim = stack_lim(av, 3);
 
-    if (tx == t_SER)
-      l = lg(q)-2;
-    else
-      l = -prec2nbits(precision(q));
+    l = -prec2nbits(precision(q));
     for(;;)
     {
       GEN t = gneg_i(gmul(ps,gmul(q,gsqr(qn))));
@@ -2611,10 +2620,7 @@ inteta(GEN q)
        * t = (-1)^(n+1) q^(n(3n+1)/2 + 2n+1) */
       y = gadd(y,t); qn = gmul(qn,q); ps = gmul(t,qn);
       y = gadd(y,ps);
-      if (tx == t_SER)
-        { if (valp(ps) >= l) return y; }
-      else
-        { if (gexpo(ps)-gexpo(y) < l) return y; }
+      if (gexpo(ps)-gexpo(y) < l) return y;
       if (low_stack(lim, stack_lim(av,3)))
       {
         if(DEBUGMEM>1) pari_warn(warnmem,"eta");
@@ -2643,9 +2649,12 @@ sumdedekind_coprime(GEN h, GEN k)
   long s;
   if (lgefint(k) == 3 && (ulong)k[2] <= (2*(ulong)LONG_MAX) / 3)
   {
-    ulong kk = k[2];
-    GEN v = u_sumdedekind_coprime(umodiu(h, kk), kk);
-    long s1 = v[1], s2 = v[2];
+    ulong kk = k[2], hh = umodiu(h, kk);
+    long s1, s2;
+    GEN v;
+    if (signe(k) < 0) { k = negi(k); hh = Fl_neg(hh, kk); }
+    v = u_sumdedekind_coprime(hh, kk);
+    s1 = v[1]; s2 = v[2];
     return gerepileupto(av, gdiv(addis(mulis(k,s1), s2), muluu(12, kk)));
   }
   s = 1;
@@ -2696,8 +2705,7 @@ sumdedekind(GEN h, GEN k)
   if (typ(k) != t_INT) pari_err_TYPE("sumdedekind",k);
   d = gcdii(h,k);
   if (!is_pm1(d))
-    avma = av;
-  else {
+  {
     h = diviiexact(h, d);
     k = diviiexact(k, d);
   }
@@ -2828,7 +2836,7 @@ jell(GEN x, long prec)
 
   if (!is_scalar_t(tx))
   {
-    if (gcmpX(x)) { h = ser_j(precdl); setvarn(h, varn(x)); return h; }
+    if (gequalX(x)) { h = ser_j(precdl); setvarn(h, varn(x)); return h; }
     q = toser_i(x);
     if (!q) pari_err_TYPE("ellj",x);
     h = ser_j(lg(q) - 2);

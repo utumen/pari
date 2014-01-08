@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -308,21 +306,19 @@ tauofideal(GEN id, tau_s *tau)
 }
 
 static int
-isprimeidealconj(GEN nfz, GEN pr1, GEN pr2, tau_s *tau)
+isprimeidealconj(GEN nfz, GEN P, GEN Q, tau_s *tau)
 {
-  GEN p = gel(pr1,1);
-  GEN x = gel(pr1,2);
-  GEN b1= gel(pr1,5);
-  GEN b2= gel(pr2,5);
-  if (!equalii(p, gel(pr2,1))
-   || pr_get_e(pr1) != pr_get_e(pr2)
-   || pr_get_f(pr1) != pr_get_f(pr2)) return 0;
-  if (ZV_equal(x,gel(pr2,2))) return 1;
+  GEN p = pr_get_p(P);
+  GEN x = pr_get_gen(P);
+  if (!equalii(p, pr_get_p(Q))
+   || pr_get_e(P) != pr_get_e(Q)
+   || pr_get_f(P) != pr_get_f(Q)) return 0;
+  if (ZV_equal(x, pr_get_gen(Q))) return 1;
   for(;;)
   {
-    if (int_elt_val(nfz,x,p,b2,NULL)) return 1;
+    if (ZC_prdvd(nfz,x,Q)) return 1;
     x = FpC_red(tauofelt(x, tau), p);
-    if (int_elt_val(nfz,x,p,b1,NULL)) return 0;
+    if (ZC_prdvd(nfz,x,P)) return 0;
   }
 }
 
@@ -343,7 +339,7 @@ static GEN
 downtoK(toK_s *T, GEN x)
 {
   long degKz = lg(T->invexpoteta1) - 1;
-  GEN y = gmul(T->invexpoteta1, RgX_to_RgV(lift_intern(x), degKz));
+  GEN y = gmul(T->invexpoteta1, Rg_to_RgV(lift_intern(x), degKz));
   return gmodulo(gtopolyrev(y,varn(T->polnf)), T->polnf);
 }
 
@@ -358,9 +354,9 @@ static GEN
 get_gell(GEN bnr, GEN subgp, long all)
 {
   GEN gell;
-  if (all && all != -1) gell = stoi(all);
-  else if (subgp)       gell = det(subgp);
-  else                  gell = det(diagonal_shallow(bnr_get_cyc(bnr)));
+  if (all && all != -1) return utoipos(labs(all));
+  if (!subgp) return ZV_prod(bnr_get_cyc(bnr));
+  gell = det(subgp);
   if (typ(gell) != t_INT) pari_err_TYPE("rnfkummer",gell);
   return gell;
 }
@@ -893,7 +889,7 @@ invimsubgroup(GEN bnrz, GEN bnr, GEN subgroup, toK_s *T)
   }
   (void)ZM_hnfall(shallowconcat(P, subgroup), &U, 1);
   setlg(U, l); for (j=1; j<l; j++) setlg(U[j], l);
-  return ZM_hnfmodid(shallowconcat(U, diagonal_shallow(raycycz)), gel(raycycz,1));
+  return ZM_hnfmodid(U, raycycz);
 }
 
 static GEN
@@ -902,11 +898,11 @@ pol_from_Newton(GEN S)
   long i, k, l = lg(S);
   GEN C = cgetg(l+1, t_VEC), c = C + 1;
   gel(c,0) = gen_1;
-  c[1] = S[1];
+  gel(c,1) = gel(S,1); /* gen_0 in our case */
   for (k = 2; k < l; k++)
   {
     GEN s = gel(S,k);
-    for (i = 1; i < k; i++) s = gadd(s, gmul(gel(S,i), gel(c,k-i)));
+    for (i = 2; i < k-1; i++) s = gadd(s, gmul(gel(S,i), gel(c,k-i)));
     gel(c,k) = gdivgs(s, -k);
   }
   return gtopoly(C, 0);
@@ -1123,10 +1119,12 @@ _rnfkummer(GEN bnr, GEN subgroup, long all, long prec)
   if (DEBUGLEVEL) timer_printf(&t, "[rnfkummer] conductor");
   bnr      = gel(p1,2);
   subgroup = gel(p1,3);
-  gell = get_gell(bnr,subgroup,all<-1?-all:all);
+  gell = get_gell(bnr,subgroup,all);
   ell = itos(gell);
   if (ell == 1) return pol_x(0);
   if (!uisprime(ell)) pari_err_IMPL("kummer for composite relative degree");
+  if (all && all != -1 && umodiu(bnr_get_no(bnr), ell))
+    return cgetg(1, t_VEC);
   if (bnf_get_tuN(bnf) % ell == 0)
     return rnfkummersimple(bnr, subgroup, gell, all);
 

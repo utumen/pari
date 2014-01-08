@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -20,11 +18,15 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "pari.h"
 #include "paripriv.h"
 
-/* allow p = -1 from factorizations */
+/* allow p = -1 from factorizations, avoid oo loop on p = 1 */
 static long
 safe_Z_pvalrem(GEN x, GEN p, GEN *z)
 {
-  if (signe(p) < 0) { *z = absi(x); return 1; }
+  if (is_pm1(p))
+  {
+    if (signe(p) > 0) return gvaluation(x,p); /*error*/
+    *z = absi(x); return 1;
+  }
   return Z_pvalrem(x, p, z);
 }
 /* D an integer, P a ZV, return a factorization matrix for D over P, removing
@@ -1248,7 +1250,7 @@ dbasis(GEN p, GEN f, long mf, GEN a, GEN U)
   GEN b, h;
 
   if (n == 1) return matid(1);
-  if (a && gcmpX(a)) a = NULL;
+  if (a && gequalX(a)) a = NULL;
   if (DEBUGLEVEL>5)
   {
     err_printf("  entering Dedekind Basis with parameters p=%Ps\n",p);
@@ -1305,11 +1307,12 @@ get_partial_order_as_pols(GEN p, GEN f)
   return O == gen_1? pol_x_powers(degpol(f), v): RgM_to_RgXV(O, v);
 }
 
-typedef struct __decomp {
+typedef struct {
   /* constants */
   long pisprime; /* -1: unknown, 1: prime,  0: composite */
   GEN p, f; /* goal: factor f p-adically */
-  long df; /* p^df = reduced discriminant of f */
+  long df;
+  GEN pdf; /* p^df = reduced discriminant of f */
   long mf; /* */
   GEN psf, pmf; /* stability precision for f, wanted precision for f */
   long vpsf; /* v_p(p_f) */
@@ -1651,22 +1654,26 @@ static GEN
 get_nu(GEN chi, GEN p, long *ptl)
 {
   GEN P = gel(FpX_factor(chi, p),1);
-  *ptl = lg(P) - 1;
-  return gel(P,*ptl);
+  *ptl = lg(P) - 1; return gel(P,*ptl);
 }
 
-/* Factor characteristic polynomial of S->phi mod (p, S->chi) */
-static long
-factcp(decomp_t *S)
+/* Factor characteristic polynomial chi of phi mod p. If it splits, update
+ * S->{phi, chi, nu} and return 1. In any case, set *nu to an irreducible
+ * factor mod p of chi */
+static int
+split_char(decomp_t *S, GEN chi, GEN phi, GEN phi0, GEN *nu)
 {
-  GEN chi = mycaract(S, S->chi, S->phi, S->psf, S->prc);
   long l;
+  *nu  = get_nu(chi, S->p, &l);
+  if (l == 1) return 0; /* single irreducible factor: doesn't split */
+  /* phi o phi0 mod (p, f) */
+  S->phi = compmod(S->p, phi, phi0, S->f, S->p, 0);
   S->chi = chi;
-  S->nu  = get_nu(chi, S->p, &l); return l;
+  S->nu = *nu; return 1;
 }
 
 /* Return the prime element in Zp[phi], a t_INT (iff *Ep = 1) or QX;
- * nup, chip are ZX.
+ * nup, chip are ZX. phi = NULL codes X
  * If *Ep < oE or Ep divides Ediv (!=0) return NULL (uninteresting) */
 static GEN
 getprime(decomp_t *S, GEN phi, GEN chip, GEN nup, long *Lp, long *Ep,
@@ -1675,6 +1682,12 @@ getprime(decomp_t *S, GEN phi, GEN chip, GEN nup, long *Lp, long *Ep,
   GEN chin, q, qp;
   long r, s;
 
+  if (phi && dvdii(constant_term(chip), S->psc))
+  {
+    chip = mycaract(S, S->chi, phi, S->pmf, S->prc);
+    if (dvdii(constant_term(chip), S->pmf))
+      chip = ZXQ_charpoly(phi, S->chi, varn(chip));
+  }
   if (degpol(nup) == 1)
   {
     GEN c = gel(nup,2); /* nup = X + c */
@@ -1706,27 +1719,11 @@ getprime(decomp_t *S, GEN phi, GEN chip, GEN nup, long *Lp, long *Ep,
 static void
 kill_cache(decomp_t *S) { S->precns = NULL; }
 
-/* S->phi := T o T0 mod (p, f) */
-static void
-composemod(decomp_t *S, GEN T, GEN T0) {
-  S->phi = compmod(S->p, T, T0, S->f, S->p, 0);
-}
-
 static int
-update_phi(decomp_t *S, long *ptl, long flag)
+update_phi(decomp_t *S)
 {
-  GEN PHI = NULL, prc, psc = S->psc, X = pol_x(varn(S->f));
-  GEN pdf = powiu(S->p, S->df);
+  GEN PHI = NULL, prc, psc, X = pol_x(varn(S->f));
   long k;
-
-  if (!S->chi)
-  {
-    kill_cache(S);
-    S->chi = mycaract(S, S->f, S->phi, S->psf, pdf);
-    S->nu = get_nu(S->chi, S->p, ptl);
-    if (*ptl > 1) return 0; /* we can get a decomposition */
-  }
-
   for (k = 1;; k++)
   {
     kill_cache(S);
@@ -1740,7 +1737,7 @@ update_phi(decomp_t *S, long *ptl, long flag)
     PHI = S->phi0? compmod(S->p, S->phi, S->phi0, S->f, S->psc, 0)
                  : S->phi;
     PHI = gadd(PHI, ZX_Z_mul(X, mului(k, S->p)));
-    S->chi = mycaract(S, S->f, PHI, S->psc, pdf);
+    S->chi = mycaract(S, S->f, PHI, S->psc, S->pdf);
   }
   psc = mulii(sqri(prc), S->p);
   S->chi = FpX_red(S->chi, psc);
@@ -1749,35 +1746,34 @@ update_phi(decomp_t *S, long *ptl, long flag)
                  : S->phi;
   S->phi = PHI;
 
-  if (is_pm1(prc))
-  { /* may happen if p is unramified */
-    if (!flag) { *ptl = 1; return 0; }
-    S->nu = get_nu(S->chi, S->p, ptl);
-    return 0;
-  }
+  /* may happen if p is unramified */
+  if (is_pm1(prc)) return 0;
   S->psc = psc;
   S->vpsc = 2*Z_pval(prc, S->p) + 1;
   S->prc = mulii(prc, S->p); return 1;
 }
 
-/* return 1 if at least 2 factors mod p ==> chi can be split
+/* return 1 if at least 2 factors mod p ==> chi splits
  * Replace S->phi such that F increases (to D) */
 static int
 testb2(decomp_t *S, long D, GEN theta)
 {
   long v = varn(S->chi), dlim = degpol(S->chi)-1;
-  GEN T0 = S->phi, chi0 = S->chi;
-
+  GEN T0 = S->phi, chi, phi, nu;
   if (DEBUGLEVEL>4) err_printf("  Increasing Fa\n");
   for (;;)
   {
-    S->phi = gadd(theta, random_FpX(dlim, v, S->p));
+    phi = gadd(theta, random_FpX(dlim, v, S->p));
+    chi = mycaract(S, S->chi, phi, S->psf, S->prc);
     /* phi non-primary ? */
-    if (factcp(S) > 1) { composemod(S, S->phi, T0); return 1; }
-    if (degpol(S->nu) == D) break;
-    S->chi = chi0;
+    if (split_char(S, chi, phi, T0, &nu)) return 1;
+    if (degpol(nu) == D) break;
   }
-  S->phi0 = T0; return 0; /* F_phi=lcm(F_alpha, F_theta)=D and E_phi=E_alpha */
+  /* F_phi=lcm(F_alpha, F_theta)=D and E_phi=E_alpha */
+  S->phi0 = T0;
+  S->chi = chi;
+  S->phi = phi;
+  S->nu = nu; return 0;
 }
 
 /* return 1 if at least 2 factors mod p ==> chi can be split.
@@ -1786,7 +1782,7 @@ testb2(decomp_t *S, long D, GEN theta)
 static int
 testc2(decomp_t *S, GEN A, long Ea, GEN T, long Et)
 {
-  GEN c, T0 = S->phi;
+  GEN c, chi, phi, nu, T0 = S->phi;
 
   if (DEBUGLEVEL>4) err_printf("  Increasing Ea\n");
   if (Et == 1) /* same as other branch, split for efficiency */
@@ -1803,9 +1799,14 @@ testc2(decomp_t *S, GEN A, long Ea, GEN T, long Et)
     c = RgX_Rg_div(c, powiu(S->p, t));
     c = redelt(c, S->psc, S->p);
   }
-  S->phi = RgX_add(c,  pol_x(varn(S->chi)));
-  if (factcp(S) > 1) { composemod(S, S->phi, T0); return 1; }
-  S->phi0 = T0; return 0; /* E_phi = lcm(E_alpha,E_theta) */
+  phi = RgX_add(c,  pol_x(varn(S->chi)));
+  chi = mycaract(S, S->chi, phi, S->psf, S->prc);
+  if (split_char(S, chi, phi, T0, &nu)) return 1;
+  /* E_phi = lcm(E_alpha,E_theta) */
+  S->phi0 = T0;
+  S->chi = chi;
+  S->phi = phi;
+  S->nu = nu; return 0;
 }
 
 /* Return h^(-degpol(P)) P(x * h) if result is integral, NULL otherwise */
@@ -1853,9 +1854,9 @@ get_gamma(decomp_t *S, GEN x, long eq, long er)
   if (!is_pm1(Dg)) g = RgX_Rg_div(g, Dg);
   return g;
 }
-static void
-get_g(decomp_t *S, long Ea, long L, long E, GEN beta,
-      GEN *pg, GEN *pchig, long *peq, long *per)
+static GEN
+get_g(decomp_t *S, long Ea, long L, long E, GEN beta, GEN *pchig,
+      long *peq, long *per)
 {
   long eq, er;
   GEN g, chig, chib = NULL;
@@ -1885,20 +1886,9 @@ get_g(decomp_t *S, long Ea, long L, long E, GEN beta,
     /* if g fails the v*-test, v(beta) was wrong. Retry once */
     L = -1;
   }
-  *pg = g; *pchig = chig; *peq = eq; *per = er;
+  *pchig = chig; *peq = eq; *per = er; return g;
 }
 
-static GEN
-fix_charpoly(decomp_t *S, GEN e, GEN chie)
-{
-  if (dvdii(constant_term(chie), S->psc))
-  {
-    chie = mycaract(S, S->chi, e, S->pmf, S->prc);
-    if (dvdii(constant_term(chie), S->pmf))
-      chie = ZXQ_charpoly(e, S->chi, varn(chie));
-  }
-  return chie;
-}
 /* return 1 if at least 2 factors mod p ==> chi can be split */
 static int
 loop(decomp_t *S, long Ea)
@@ -1909,32 +1899,26 @@ loop(decomp_t *S, long Ea)
   S->invnu = NULL;
   for (;;)
   { /* beta tends to a factor of chi */
-    long L, i, l, Fg, eq, er;
+    long L, i, Fg, eq, er;
     GEN chig = NULL, d, g, nug;
 
     if (DEBUGLEVEL>4) err_printf("  beta = %Ps\n", beta);
     L = ZpX_resultant_val(S->chi, beta, S->p, S->mf+1);
     if (L > S->mf) L = -1; /* from scratch */
-    get_g(S, Ea, L, N, beta, &g, &chig, &eq, &er);
+    g = get_g(S, Ea, L, N, beta, &chig, &eq, &er);
     if (DEBUGLEVEL>4) err_printf("  (eq,er) = (%ld,%ld)\n", eq,er);
     /* g = beta p^-eq  nu^-er (a unit), chig = charpoly(g) */
-    nug = get_nu(chig, S->p, &l);
-    if (l > 1)
-    {
-      S->chi = chig;
-      S->nu  = nug; composemod(S, g, S->phi); return 1;
-    }
+    if (split_char(S, chig, g,S->phi, &nug)) return 1;
 
     Fg = degpol(nug);
     if (Fg == 1)
-    { /* frequent special case */
+    { /* frequent special case nug = x - d */
       long Le, Ee;
       GEN chie, nue, e, pie;
       d = negi(gel(nug,2));
       chie = RgX_translate(chig, d);
       nue = pol_x(v);
       e = RgX_Rg_sub(g, d);
-      chie = fix_charpoly(S, e, chie);
       pie = getprime(S, e, chie, nue, &Le, &Ee,  0,Ea);
       if (pie) return testc2(S, S->nu, Ea, pie, Ee);
     }
@@ -1964,16 +1948,11 @@ loop(decomp_t *S, long Ea)
           continue;
         e = RgX_Rg_div(nume, deng);
         chie = mycaract(S, S->chi, e, S->psc, S->prc);
-        nue = get_nu(chie, S->p, &l);
-        if (l > 1) {
-          S->nu = nue;
-          S->chi= chie; composemod(S, e, S->phi); return 1;
-        }
+        if (split_char(S, chie, e,S->phi, &nue)) return 1;
         if (RgX_is_monomial(nue))
         { /* v_p(e) = v_p(g - d) > 0 */
           long Le, Ee;
           GEN pie;
-          chie = fix_charpoly(S, e, chie);
           pie = getprime(S, e, chie, nue, &Le, &Ee,  0,Ea);
           if (pie) return testc2(S, S->nu, Ea, pie, Ee);
           break;
@@ -1997,13 +1976,40 @@ loop(decomp_t *S, long Ea)
   }
 }
 
+static long
+loop_init(decomp_t *S, GEN *popa, long *poE)
+{
+  long oE = *poE;
+  GEN opa = *popa;
+  for(;;)
+  {
+    long l, La, Ea; /* N.B If oE = 0, getprime cannot return NULL */
+    GEN pia  = getprime(S, NULL, S->chi, S->nu, &La, &Ea, oE,0);
+    if (pia) { /* success, we break out in THIS loop */
+      opa = (typ(pia) == t_POL)? RgX_RgXQ_eval(pia, S->phi, S->f): pia;
+      oE = Ea;
+      if (La == 1) break; /* no need to change phi so that nu = pia */
+    }
+    /* phi += prime elt */
+    S->phi = typ(opa) == t_INT? RgX_Rg_add_shallow(S->phi, opa)
+                              : RgX_add(S->phi, opa);
+    /* recompute char. poly. chi from scratch */
+    kill_cache(S);
+    S->chi = mycaract(S, S->f, S->phi, S->psf, S->pdf);
+    S->nu = get_nu(S->chi, S->p, &l);
+    if (l > 1) return l; /* we can get a decomposition */
+    if (!update_phi(S)) return 1; /* unramified / irreducible */
+    if (pia) break;
+  }
+  *poE = oE; *popa = opa; return 0;
+}
 /* flag != 0 iff we're looking for the p-adic factorization,
    in which case it is the p-adic precision we want */
 static GEN
 nilord(decomp_t *S, GEN dred, long flag)
 {
   GEN p = S->p;
-  long Fa, oE, l, N  = degpol(S->f), v = varn(S->f);
+  long oE, l, N  = degpol(S->f), v = varn(S->f);
   GEN opa; /* t_INT or QX */
 
   if (DEBUGLEVEL>2)
@@ -2028,43 +2034,25 @@ nilord(decomp_t *S, GEN dred, long flag)
   S->precns = NULL;
   oE = 0;
   opa = NULL; /* -Wall */
-  l = 2; /* Decomp by default */
-
   for(;;)
   {
+    long Fa = degpol(S->nu);
     S->phi0 = NULL; /* no delayed composition */
-    Fa = degpol(S->nu);
-    for(;;)
-    {
-      long La, Ea;
-      /* N.B If oE = 0, getprime cannot return NULL */
-      GEN pia  = getprime(S, NULL, S->chi, S->nu, &La, &Ea, oE,0);
-      if (pia) { /* success, we break out in THIS loop */
-        opa = (Ea > 1)? RgX_RgXQ_eval(pia, S->phi, S->f): pia;
-        oE = Ea;
-        if (La == 1) break; /* no need to change phi so that nu = pia */
-      }
-      /* phi += prime elt */
-      S->phi = typ(opa) == t_INT? RgX_Rg_add_shallow(S->phi, opa)
-                                : RgX_add(S->phi, opa);
-      S->chi = NULL;
-      if (!update_phi(S, &l, flag)) goto DONE;
-      if (pia) break;
-    }
-
+    l = loop_init(S, &opa, &oE);
+    if (l > 1) return Decomp(S,flag);
+    if (l == 1) break;
     if (DEBUGLEVEL>4) err_printf("  (Fa, oE) = (%ld,%ld)\n", Fa, oE);
     if (oE*Fa == N)
     { /* O = Zp[phi] */
-      if (!flag) S->phi = redelt(S->phi, sqri(p), p);
-      S->chi = NULL; l = 1; goto DONE;
+      if (flag) return NULL;
+      return dbasis(p, S->f, S->mf, redelt(S->phi,sqri(p),p), NULL);
     }
-    l = 2;
-    if (loop(S, oE)) goto DONE;
-    if (!update_phi(S, &l, flag)) goto DONE;
+    if (loop(S, oE)) return Decomp(S,flag);
+    if (!update_phi(S)) break; /* unramified / irreducible */
   }
-DONE:
-  if (l == 1) return flag? NULL: dbasis(p, S->f, S->mf, S->phi, S->chi);
-  return Decomp(S, flag);
+  if (flag) return NULL;
+  S->nu = get_nu(S->chi, S->p, &l);
+  return l != 1? Decomp(S,flag): dbasis(p, S->f, S->mf, S->phi, S->chi);
 }
 
 GEN
@@ -2081,6 +2069,7 @@ maxord_i(GEN p, GEN f, long mf, GEN w, long flag)
   S.mf = mf;
   S.nu = h;
   S.df = Z_pval(D, p);
+  S.pdf = powiu(p, S.df);
   if (l == 1) return nilord(&S, D, flag);
   if (flag && flag <= mf) flag = mf + 1;
   S.phi = pol_x(varn(f));
@@ -2146,16 +2135,17 @@ init_norm(norm_S *S, GEN nf, GEN p)
   GEN T = nf_get_pol(nf);
   long N = degpol(T);
 
-  S->r1 = nf_get_r1(nf);
+  S->r1 = 0;   /* -Wall */
   S->M = NULL; /* -Wall */
   S->D = NULL; /* -Wall */
   S->w = NULL; /* -Wall */
   S->T = NULL; /* -Wall */
-  if (typ(gel(nf,5)) == t_VEC) /* beware dummy nf from padicff */
+  if (typ(gel(nf,5)) == t_VEC) /* beware dummy nf from rnf/makenfabs */
   {
     GEN M = nf_get_M(nf);
     long ex = gexpo(M) + gexpo(mului(8 * N, p));
     /* enough prec to use embed_norm */
+    S->r1 = nf_get_r1(nf);
     if (N * ex <= prec2nbits(gprecision(M))) S->M = M;
   }
   if (!S->M)
@@ -2303,6 +2293,7 @@ primedec_apply_kummer(GEN nf,GEN u,long e,GEN p)
       if (!is_uniformizer(u, powiu(p,f+1), &S)) gel(u,2) = addii(gel(u,2), p);
     }
     u = poltobasis(nf,u);
+    t = zk_scalar_or_multable(nf, t);
   }
   return mk_pr(p,u,e,f,t);
 }
@@ -2355,22 +2346,39 @@ pol_min(GEN mul, GEN p)
 }
 
 static GEN
-get_pr(GEN nf, norm_S *S, GEN p, GEN P, GEN V, int ramif)
+get_pr(GEN nf, norm_S *S, GEN p, GEN P, GEN V, int ramif, long N)
 {
   GEN u, t;
-  long e, f, N;
+  long e, f;
 
   if (typ(P) == t_VEC) return P; /* already done (Kummer) */
-  N = nf_get_degree(nf);
   f = N - (lg(P)-1);
-  if (f == N)
-    return mk_pr(p,scalarcol_shallow(p,N),1,f,gen_1);
-
-  u = uniformizer(nf, S, P, V, p, ramif);
-  /* P = (p,u) prime. t is an anti-uniformizer: Z_K + t/p Z_K = P^(-1) */
-  t = FpM_deplin(zk_multable(nf, u), p);
-  e = ramif? 1 + int_elt_val(nf,t,p,t,NULL): 1;
+  /* P = (p,u) prime. t is an anti-uniformizer: Z_K + t/p Z_K = P^(-1),
+   * so that v_P(t) = e(P/p)-1 */
+  if (f == N) {
+    u = scalarcol_shallow(p,N);
+    t = gen_1;
+    e = 1;
+  } else {
+    u = uniformizer(nf, S, P, V, p, ramif);
+    t = FpM_deplin(zk_multable(nf,u), p);
+    e = ramif? 1 + ZC_nfval(nf,t,mk_pr(p,u,0,0,t)): 1;
+    t = zk_scalar_or_multable(nf, t);
+  }
   return mk_pr(p,u,e,f,t);
+}
+
+static GEN
+primedec_end(GEN nf, GEN L, GEN p)
+{
+  long i, l = lg(L), N = nf_get_degree(nf);
+  GEN Lpr = cgetg(l, t_VEC);
+  GEN LV = get_LV(nf, L,p,N);
+  int ramif = dvdii(nf_get_disc(nf), p);
+  norm_S S; init_norm(&S, nf, p);
+  for (i=1; i<l; i++)
+    gel(Lpr,i) = get_pr(nf, &S, p, gel(L,i), gel(LV,i), ramif, N);
+  return Lpr;
 }
 
 /* prime ideal decomposition of p */
@@ -2466,15 +2474,7 @@ primedec_aux(GEN nf, GEN p)
       gel(L,iL++) = H;
   }
   setlg(L, iL);
-{
-  GEN Lpr = cgetg(iL, t_VEC);
-  GEN LV = get_LV(nf, L,p,N);
-  int ramif = dvdii(nf_get_disc(nf), p);
-  norm_S S; init_norm(&S, nf, p);
-  for (i=1; i<iL; i++)
-    gel(Lpr,i) = get_pr(nf, &S, p, gel(L,i), gel(LV,i), ramif);
-  return Lpr;
-}
+  return primedec_end(nf, L, p);
 }
 
 GEN
@@ -2516,10 +2516,14 @@ lift_to_zk(GEN v, GEN c, long N)
 GEN
 special_anti_uniformizer(GEN nf, GEN pr)
 {
-  GEN b = pr_get_tau(pr);
+  GEN q, b = pr_get_tau(pr);
   long e = pr_get_e(pr);
   if (e == 1) return b;
-  return ZC_Z_divexact(nfpow_u(nf, b, e), powiu(pr_get_p(pr), e-1));
+  q = powiu(pr_get_p(pr), e-1);
+  if (typ(b) == t_MAT)
+    return ZM_Z_divexact(ZM_powu(b,e), q);
+  else
+    return ZC_Z_divexact(nfpow_u(nf,b,e), q);
 }
 
 /* return t = 1 mod pr, t = 0 mod p / pr^e(pr/p) */
@@ -2527,11 +2531,17 @@ static GEN
 anti_uniformizer2(GEN nf, GEN pr)
 {
   GEN p = pr_get_p(pr), z;
-  long N = nf_get_degree(nf), e = pr_get_e(pr), f = pr_get_f(pr);
-  if (e*f == N) return col_ei(N, 1);
+  long N = nf_get_degree(nf);
+  if (pr_get_e(pr)*pr_get_f(pr) == N) return col_ei(N, 1);
 
-  z = FpC_red(special_anti_uniformizer(nf, pr), p);
-  z = zk_scalar_or_multable(nf, z); /* not a scalar */
+  z = special_anti_uniformizer(nf,pr);
+  if (typ(z) == t_MAT)
+    z = FpM_red(z,p);
+  else
+  {
+    z = FpC_red(z,p);
+    z = zk_scalar_or_multable(nf, z); /* not a scalar */
+  }
   z = ZM_hnfmodid(z, p);
   z = idealaddtoone_i(nf, pr, z);
   return unnf_minus_x(z);
@@ -2578,13 +2588,16 @@ get_proj_modT(GEN basis, GEN T, GEN p)
   for (i = 1; i < l; i++)
   {
     GEN cx, w = gel(basis,i);
-    if (typ(w) != t_INT)
+    if (typ(w) == t_INT)
+      w = scalarcol_shallow(w, f);
+    else
     {
       w = Q_primitive_part(w, &cx);
       w = FpXQ_red(w, T, p);
       if (cx) w = FpX_Fp_mul(w, Rg_to_Fp(cx, p), p);
+      w = RgX_to_RgV(w, f);
     }
-    gel(z,i) = RgX_to_RgV(w, f); /* w_i mod (T,p) */
+    gel(z,i) = w; /* w_i mod (T,p) */
   }
   return z;
 }
@@ -2707,14 +2720,37 @@ nfmodprinit(GEN nf, GEN pr) { return modprinit(nf, pr, 0); }
 GEN
 zkmodprinit(GEN nf, GEN pr) { return modprinit(nf, pr, 1); }
 
+/* x may be a modpr */
+static int
+ok_modpr(GEN x)
+{ return typ(x) == t_COL && lg(x) >= SMALLMODPR && lg(x) <= LARGEMODPR; }
 void
-checkmodpr(GEN modpr)
+checkmodpr(GEN x)
 {
-  if (typ(modpr) != t_COL || lg(modpr) < SMALLMODPR)
-    pari_err_TYPE("checkmodpr [use nfmodprinit]", modpr);
-  checkprid(gel(modpr,mpr_PR));
+  if (!ok_modpr(x)) pari_err_TYPE("checkmodpr [use nfmodprinit]", x);
+  checkprid(gel(x,mpr_PR));
 }
-
+static int
+is_prid(GEN x)
+{
+  return (typ(x) == t_VEC && lg(x) == 6
+          && typ(gel(x,2)) == t_COL && typ(gel(x,3)) == t_INT);
+}
+void
+checkprid(GEN x)
+{ if (!is_prid(x)) pari_err_TYPE("checkprid",x); }
+GEN
+get_prid(GEN x)
+{
+  long lx = lg(x);
+  if (lx == 3 && typ(x) == t_VEC) x = gel(x,1);
+  if (is_prid(x)) return x;
+  if (ok_modpr(x)) {
+    x = gel(x,mpr_PR);
+    if (is_prid(x)) return x;
+  }
+  return NULL;
+}
 
 static GEN
 to_ff_init(GEN nf, GEN *pr, GEN *T, GEN *p, int zk)
@@ -2767,28 +2803,6 @@ zk_to_Fq(GEN x, GEN modpr)
 
 /* REDUCTION Modulo a prime ideal */
 
-/* x integral, reduce mod prh in HNF */
-GEN
-nfreducemodpr_i(GEN x, GEN prh)
-{
-  GEN p = gcoeff(prh,1,1);
-  long i,j;
-
-  x = leafcopy(x);
-  for (i=lg(x)-1; i>=2; i--)
-  {
-    GEN t = gel(prh,i), p1 = remii(gel(x,i), p);
-    gel(x,i) = p1;
-    if (signe(p1) && is_pm1(gel(t,i)))
-    {
-      for (j=1; j<i; j++)
-        gel(x,j) = subii(gel(x,j), mulii(p1, gel(t,j)));
-      gel(x,i) = gen_0;
-    }
-  }
-  gel(x,1) = remii(gel(x,1), p); return x;
-}
-
 /* nf a true nf */
 static GEN
 Rg_to_ff(GEN nf, GEN x0, GEN modpr)
@@ -2822,9 +2836,12 @@ Rg_to_ff(GEN nf, GEN x0, GEN modpr)
     if (v)
     {
       GEN tau = modpr_TAU(modpr);
+      long w;
       if (!tau) pari_err_TYPE("zk_to_ff", x0);
       x = nfmuli(nf,x, nfpow_u(nf, tau, v));
-      x = ZC_Z_divexact(x, powiu(p, v));
+      w = ZV_pvalrem(x, p, &x);
+      if (w < v) pari_err_INV("Rg_to_ff", mkintmod(gen_0,p));
+      if (w != v) return gen_0;
     }
     if (!is_pm1(den)) x = ZC_Z_mul(x, Fp_inv(den, p));
     x = FpC_red(x, p);
@@ -2985,7 +3002,7 @@ _msqr(void *data, GEN x)
 
 /* Compute W[h]^n mod (T,p) in the extension, assume n >= 0. T a ZX */
 static GEN
-rnfelementid_powmod(GEN multab, long h, GEN n, GEN T, GEN p)
+rnfeltid_powmod(GEN multab, long h, GEN n, GEN T, GEN p)
 {
   pari_sp av = avma;
   GEN y;
@@ -3089,12 +3106,17 @@ rnfdedekind_i(GEN nf, GEN P, GEN pr, long vdisc, long only_maximal)
 
   k = gsub(P, RgXQX_mul(gzk,hzk, nfT));
   tau = pr_get_tau(pr);
-  if (typ(tau) == t_INT)
-    k = gdiv(k, p);
-  else
+  switch(typ(tau))
   {
-    tau = coltoliftalg(nf, tau);
-    k = gdiv(RgXQX_RgXQ_mul(k, tau, nfT), p);
+    case t_INT: k = gdiv(k, p); break;
+    case t_MAT:
+      k = RgX_to_nfX(nf, k);
+      k = RgX_Rg_div(tablemulvec(NULL,tau, k), p);
+      break;
+    case t_COL:
+      tau = coltoliftalg(nf, tau);
+      k = RgX_Rg_div(RgXQX_RgXQ_mul(k, tau, nfT), p);
+      break;
   }
   k = nfX_to_FqX(k, nf, modpr);
   k  = FqX_normalize(FqX_gcd(FqX_gcd(g,h,  T,p), k, T,p), T,p);
@@ -3117,7 +3139,7 @@ rnfdedekind_i(GEN nf, GEN P, GEN pr, long vdisc, long only_maximal)
   {
     gel(A,j) = RgX_to_RgV(pal,m);
     gel(I,j) = prinvp;
-    if (j < m+d) pal = RgXQX_rem(RgX_shift(pal,1),P,nfT);
+    if (j < m+d) pal = RgXQX_rem(RgX_shift_shallow(pal,1),P,nfT);
   }
   /* the modulus is integral */
   base = nfhnfmod(nf,base, ZM_Z_mul(idealpows(nf, prinvp, d), powiu(p, m-d)));
@@ -3145,7 +3167,7 @@ rnfdedekind(GEN nf, GEN P, GEN pr, long flag)
   GEN z, dP;
 
   nf = checknf(nf);
-  P = RgX_rnf_fix("rnfdedekind", nf_get_pol(nf), P, 0);
+  P = RgX_nffix("rnfdedekind", nf_get_pol(nf), P, 0);
   dP = RgX_disc(P); P = lift_intern(P);
   if (!pr) {
     GEN fa = idealfactor(nf, dP);
@@ -3287,7 +3309,7 @@ rnfmaxord(GEN nf, GEN pol, GEN pr, long vdisc)
     /* compute Ip =  pr-radical [ could use Ker(trace) if q large ] */
     MWmod = nfM_to_FqM(MW,nf,modpr);
     F = cgetg(n+1, t_MAT); gel(F,1) = gel(rnfId,1);
-    for (j=2; j<=n; j++) gel(F,j) = rnfelementid_powmod(MWmod, j, q1, T,p);
+    for (j=2; j<=n; j++) gel(F,j) = rnfeltid_powmod(MWmod, j, q1, T,p);
     Ip = FqM_ker(F,T,p);
     if (lg(Ip) == 1) { W = W0; I = I0; break; }
 
@@ -3342,57 +3364,58 @@ rnfmaxord(GEN nf, GEN pol, GEN pr, long vdisc)
   return gerepilecopy(av, mkvec2(W, I));
 }
 
-static GEN
-RgX_simplify(GEN x)
+GEN
+Rg_nffix(const char *f, GEN T, GEN c, int lift)
 {
-  switch(lg(x))
+  switch(typ(c))
   {
-    case 2: return gen_0; break;
-    case 3: return gel(x,2); break;
-    default: return x;
+    case t_INT: case t_FRAC: return c;
+    case t_POL:
+      if (lg(c) >= lg(T)) c = RgX_rem(c,T);
+      break;
+    case t_POLMOD:
+      if (!RgX_equal_var(gel(c,1), T)) pari_err_MODULUS(f, gel(c,1),T);
+      c = gel(c,2);
+      switch(typ(c))
+      {
+        case t_POL: break;
+        case t_INT: case t_FRAC: return c;
+        default: pari_err_TYPE(f, c);
+      }
+      break;
+    default: pari_err_TYPE(f,c);
   }
+  /* typ(c) = t_POL */
+  if (varn(c) != varn(T)) pari_err_VAR(f, c,T);
+  switch(lg(c))
+  {
+    case 2: return gen_0;
+    case 3:
+      c = gel(c,2); if (is_rational_t(typ(c))) return c;
+      pari_err_TYPE(f,c);
+  }
+  if (!RgX_is_QX(c)) pari_err_TYPE(f, c);
+  return lift? c: mkpolmod(c, T);
 }
-
 /* check whether P is a polynomials with coeffs in number field Q[y]/(T) */
 GEN
-RgX_rnf_fix(const char *f, GEN T, GEN P, int lift)
+RgX_nffix(const char *f, GEN T, GEN P, int lift)
 {
-  long i, vT = varn(T), lP = lg(P);
-  GEN Q = cgetg(lP, t_POL);
+  long i, l, vT = varn(T);
+  GEN Q = cgetg_copy(P, &l);
   if (typ(P) != t_POL) pari_err_TYPE(stack_strcat(f," [t_POL expected]"), P);
   if (varncmp(varn(P), vT) >= 0) pari_err_PRIORITY(f, P, ">=", vT);
   Q[1] = P[1];
-  for (i=2; i<lP; i++)
-  {
-    GEN c = gel(P,i);
-    switch(typ(c))
-    {
-      case t_INT: case t_FRAC: break;
-      case t_POL:
-        if (varn(c) != vT) pari_err_VAR(f, c,T);
-        if (lg(c) >= lg(T)) c = RgX_rem(c,T);
-        if (!RgX_is_QX(c)) pari_err_TYPE(f, c);
-        c = RgX_simplify(c);
-        if (!lift && typ(c) == t_POL) c = mkpolmod(c, T);
-        break;
-      case t_POLMOD:
-        if (!RgX_equal_var(gel(c,1), T)) pari_err_MODULUS(f, gel(c,1),T);
-        c = gel(c,2);
-        switch(typ(c))
-        {
-          case t_POL:
-            if (!RgX_is_QX(c)) pari_err_TYPE(f, c);
-            c = RgX_simplify(c); break;
-          case t_INT: case t_FRAC: break;
-          default: pari_err_TYPE(f, c);
-        }
-        if (!lift && typ(c) == t_POL) c = mkpolmod(c, T);
-        break;
-      default: pari_err_TYPE(f,c);
-    }
-    gel(Q,i) = c;
-  }
-  return normalizepol_lg(Q, lP);
+  for (i=2; i<l; i++) gel(Q,i) = Rg_nffix(f, T, gel(P,i), lift);
+  return normalizepol_lg(Q, l);
+}
+GEN
+RgV_nffix(const char *f, GEN T, GEN P, int lift)
+{
+  long i, l;
+  GEN Q = cgetg_copy(P, &l);
+  for (i=1; i<l; i++) gel(Q,i) = Rg_nffix(f, T, gel(P,i), lift);
+  return Q;
 }
 
 /* determinant of the trace pairing */
@@ -3427,7 +3450,7 @@ rnfallbase(GEN nf, GEN *ppol, GEN *pD, GEN *pd, GEN *pf)
   GEN A, nfT, fa, E, P, I, z, d, D, disc, pol = *ppol;
 
   nf = checknf(nf); nfT = nf_get_pol(nf);
-  pol = RgX_rnf_fix("rnfallbase", nfT,pol,0);
+  pol = RgX_nffix("rnfallbase", nfT,pol,0);
   if (!gequal1(leading_term(pol)))
     pari_err_IMPL("non-monic relative polynomials");
 
@@ -3445,8 +3468,7 @@ rnfallbase(GEN nf, GEN *ppol, GEN *pD, GEN *pd, GEN *pf)
   if (!z) z = triv_order(n);
   A = gel(z,1); d = get_d(nf, pol, A);
   I = gel(z,2);
-
-  i=1; while (i<=n && ideal_is1(gel(I,i))) { gel(I,i) = gen_1; i++; }
+  i=1; while (i<=n && equali1(gel(I,i))) i++;
   if (i > n) { D = gen_1; if (pf) *pf = gen_1; }
   else
   {
@@ -3485,7 +3507,7 @@ gen_if_principal(GEN bnf, GEN x)
 {
   pari_sp av = avma;
   GEN z = bnfisprincipal0(bnf,x, nf_GEN_IF_PRINCIPAL | nf_FORCE);
-  if (z == gen_0) { avma = av; return NULL; }
+  if (isintzero(z)) { avma = av; return NULL; }
   return z;
 }
 

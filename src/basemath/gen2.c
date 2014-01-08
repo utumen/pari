@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -54,46 +52,6 @@ map_proto_lG(long f(GEN), GEN x)
 }
 
 GEN
-map_proto_GG(GEN f(GEN,GEN), GEN x, GEN n)
-{
-  if (is_matvec_t(typ(x)))
-  {
-    long l, i;
-    GEN y = cgetg_copy(x, &l);
-    for (i=1; i<l; i++) gel(y,i) = map_proto_GG(f,gel(x,i),n);
-    return y;
-  }
-  if (is_matvec_t(typ(n)))
-  {
-    long l, i;
-    GEN y = cgetg_copy(n, &l);
-    for (i=1; i<l; i++) gel(y,i) = map_proto_GG(f,x,gel(n,i));
-    return y;
-  }
-  return f(x,n);
-}
-
-GEN
-map_proto_lGG(long f(GEN,GEN), GEN x, GEN n)
-{
-  long l, i;
-  GEN y;
-  if (is_matvec_t(typ(x)))
-  {
-    y = cgetg_copy(x, &l);
-    for (i=1; i<l; i++) gel(y,i) = map_proto_lGG(f,gel(x,i),n);
-    return y;
-  }
-  if (is_matvec_t(typ(n)))
-  {
-    y = cgetg_copy(n, &l);
-    for (i=1; i<l; i++) gel(y,i) = map_proto_lGG(f,x,gel(n,i));
-    return y;
-  }
-  return stoi(f(x,n));
-}
-
-GEN
 map_proto_lGL(long f(GEN,long), GEN x, long y)
 {
   if (is_matvec_t(typ(x)))
@@ -107,26 +65,19 @@ map_proto_lGL(long f(GEN,long), GEN x, long y)
 }
 
 GEN
-map_proto_GL(GEN f(GEN,long), GEN x, long y)
-{
-  if (is_matvec_t(typ(x)))
-  {
-    long l, i;
-    GEN t = cgetg_copy(x, &l);
-    for (i=1; i<l; i++) gel(t,i) = map_proto_GL(f,gel(x,i),y);
-    return t;
-  }
-  return f(x,y);
-}
-
-GEN
 gassoc_proto(GEN f(GEN,GEN), GEN x, GEN y)
 {
   if (!y)
   {
     pari_sp av = avma;
-    long tx = typ(x);
-    if (!is_vec_t(tx)) pari_err_TYPE("association",x);
+    switch(typ(x))
+    {
+      case t_LIST:
+        x = list_data(x); if (!x) return gen_1;
+      case t_VEC:
+      case t_COL: break;
+      default: pari_err_TYPE("association",x);
+    }
     return gerepileupto(av, divide_conquer_prod(x,f));
   }
   return f(x,y);
@@ -140,7 +91,7 @@ GEN
 cgetp(GEN x)
 {
   GEN y = cgetg(5,t_PADIC);
-  y[1] = evalprecp(precp(x)) | _evalvalp(0);
+  y[1] = (x[1]&PRECPBITS) | _evalvalp(0);
   gel(y,2) = icopy(gel(x,2));
   gel(y,3) = icopy(gel(x,3));
   gel(y,4) = cgeti(lgefint(gel(x,3))); return y;
@@ -515,7 +466,7 @@ gequalm1(GEN x)
 }
 
 int
-gcmpX(GEN x) { return typ(x) == t_POL && lg(x) == 4
+gequalX(GEN x) { return typ(x) == t_POL && lg(x) == 4
                       && isintzero(gel(x,2)) && isint1(gel(x,3)); }
 
 static int
@@ -1604,6 +1555,16 @@ long
 ZX_pval(GEN x, GEN p) { return gen_pval(x, p, 2); }
 long
 ZV_pval(GEN x, GEN p) { return gen_pval(x, p, 1); }
+/* v = 0 (mod p) */
+int
+ZV_Z_dvd(GEN v, GEN p)
+{
+  pari_sp av = avma;
+  long i, l = lg(v);
+  for (i=1; i<l; i++)
+    if (remii(gel(v,i), p) != gen_0) { avma = av; return 0; }
+  avma = av; return 1;
+}
 
 static long
 gen_2valrem(GEN x, GEN *px, long imin)
@@ -2292,7 +2253,9 @@ qtop(GEN x, GEN p, long d)
   b = gel(P,3);
   av = avma; D = quad_disc(x);
   if (equaliu(p,2)) d += 2;
-  z = gmul2n(gsub(Qp_sqrt(cvtop(D,p,d)), b), -1);
+  z = Qp_sqrt(cvtop(D,p,d));
+  if (!z) pari_err_SQRTN("Qp_sqrt",D);
+  z = gmul2n(gsub(z, b), -1);
 
   z = gadd(u, gmul(v, z));
   if (typ(z) != t_PADIC) /* t_INTMOD for t_QUAD of t_INTMODs... */

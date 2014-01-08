@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -97,7 +95,10 @@ checksqmat(GEN x, long N)
 GEN
 checkbid_i(GEN bid)
 {
-  if (typ(bid)!=t_VEC || lg(bid)!=6 || lg(gel(bid,1))!=3) return NULL;
+  GEN f;
+  if (typ(bid)!=t_VEC || lg(bid)!=6) return NULL;
+  f = gel(bid,1);
+  if (typ(f)!=t_VEC || lg(f)!=3) return NULL;
   return bid;
 }
 void
@@ -117,23 +118,6 @@ checkabelian_group(GEN v)
     default: break;
   }
   pari_err_TYPE("checkabelian_group",v);
-}
-
-void
-checkprid(GEN id)
-{
-  if (typ(id) != t_VEC || lg(id) != 6 || typ(gel(id,2)) != t_COL)
-    pari_err_TYPE("checkprid",id);
-}
-GEN
-get_prid(GEN x)
-{
-  long lx;
-  if (typ(x) != t_VEC) return NULL;
-  lx = lg(x);
-  if (lx == 3) { x = gel(x,1); lx = lg(x); }
-  if (lx != 6 || typ(gel(x,3)) != t_INT) return NULL;
-  return x;
 }
 
 GEN
@@ -167,7 +151,7 @@ get_bnf(GEN x, long *t)
         case 6:
           if (typ(gel(x,1)) == t_VEC && typ(gel(x,3)) == t_MAT)
           { *t = typ_BID; return NULL; }
-          if (typ(gel(x,1)) == t_INT && typ(gel(x,3)) == t_INT)
+          if (typ(gel(x,2)) == t_COL && typ(gel(x,3)) == t_INT)
           { *t = typ_PRID; return NULL; }
           break;
         case 7:  *t = typ_BNR;
@@ -182,6 +166,10 @@ get_bnf(GEN x, long *t)
         case 13: *t = typ_RNF; return NULL;
         case 17: *t = typ_ELL; return NULL;
       }
+      break;
+    case t_COL:
+      if (get_prid(x)) { *t = typ_MODPR; return NULL; }
+      break;
   }
   *t = typ_NULL; return NULL;
 }
@@ -203,7 +191,7 @@ get_nf(GEN x, long *t)
         case 6:
           if (typ(gel(x,1)) == t_VEC && typ(gel(x,3)) == t_MAT)
           { *t = typ_BID; return NULL; }
-          if (typ(gel(x,1)) == t_INT && typ(gel(x,3)) == t_INT)
+          if (typ(gel(x,2)) == t_COL && typ(gel(x,3)) == t_INT)
           { *t = typ_PRID; return NULL; }
           break;
         case 7: *t = typ_BNR;
@@ -221,6 +209,10 @@ get_nf(GEN x, long *t)
         case 13: *t = typ_RNF; return NULL;
         case 17: *t = typ_ELL; return NULL;
       }
+      break;
+    case t_COL:
+      if (get_prid(x)) { *t = typ_MODPR; return NULL; }
+      break;
   }
   *t = typ_NULL; return NULL;
 }
@@ -235,7 +227,9 @@ nftyp(GEN x)
     case t_VEC:
       switch(lg(x))
       {
-        case 10: return typ_NF;
+        case 10:
+          if (typ(gel(x,1))!=t_POL) break;
+          return typ_NF;
         case 11:
           x = bnf_get_nf(x); if (typ(x)!=t_VEC || lg(x)!=10) break;
           return typ_BNF;
@@ -737,6 +731,21 @@ nfpoleval(GEN nf, GEN pol, GEN s)
   return gerepileupto(av, res);
 }
 
+static GEN
+QX_table_nfpoleval(GEN nf, GEN pol, GEN m)
+{
+  pari_sp av = avma;
+  long i = lg(pol)-1;
+  GEN res, den;
+  if (i==1) return gen_0;
+  pol = Q_remove_denom(pol, &den);
+  res = scalarcol_shallow(gel(pol,i), nf_get_degree(nf));
+  for (i-- ; i>=2; i--)
+    res = ZC_Z_add(ZM_ZC_mul(m, res), gel(pol,i));
+  if (den) res = RgC_Rg_div(res, den);
+  return gerepileupto(av, res);
+}
+
 GEN
 FpX_FpC_nfpoleval(GEN nf, GEN pol, GEN a, GEN p)
 {
@@ -754,12 +763,22 @@ FpX_FpC_nfpoleval(GEN nf, GEN pol, GEN a, GEN p)
   return gerepileupto(av, res);
 }
 
-/* compute s(x) */
+/* compute s(x), not stack clean */
+static GEN
+table_galoisapply(GEN nf, GEN m, GEN x)
+{
+  x = nf_to_scalar_or_alg(nf, x);
+  if (typ(x) != t_POL) return scalarcol(x, nf_get_degree(nf));
+  return QX_table_nfpoleval(nf, x, m);
+}
+
+/* compute s(x), not stack clean */
 static GEN
 ZC_galoisapply(GEN nf, GEN s, GEN x)
 {
   x = nf_to_scalar_or_alg(nf, x);
-  return typ(x) == t_POL? nfpoleval(nf,x,s): scalarcol(x, nf_get_degree(nf));
+  if (typ(x) != t_POL) return scalarcol(x, nf_get_degree(nf));
+  return QX_table_nfpoleval(nf, x, zk_multable(nf, s));
 }
 
 static GEN
@@ -786,15 +805,20 @@ pr_galoisapply(GEN nf, GEN pr, GEN aut)
   if (typ(pr_get_tau(pr)) == t_INT) return pr; /* inert */
   p = pr_get_p(pr);
   u = QX_galoisapplymod(nf, coltoliftalg(nf, pr_get_gen(pr)), aut, p);
-#if 1
   b = FpM_deplin(zk_multable(nf, u), p);
-#else /* Slower */
-  b = QX_galoisapplymod(nf, coltoliftalg(nf, pr_get_tau(pr)), aut, p);
-#endif
   return mkvec5(p, u, gel(pr,3), gel(pr,4), b);
 }
 
-/* fa : famat or standard algebraic number, aut automorphism in ZC form
+static GEN
+vecgaloisapply(GEN nf, GEN aut, GEN v)
+{
+  long i, l;
+  GEN V = cgetg_copy(v, &l);
+  for (i = 1; i < l; i++) gel(V,i) = galoisapply(nf, aut, gel(v,i));
+  return V;
+}
+
+/* x: famat or standard algebraic number, aut automorphism in ZC form
  * simplified from general galoisapply */
 static GEN
 elt_galoisapply(GEN nf, GEN aut, GEN x)
@@ -804,26 +828,18 @@ elt_galoisapply(GEN nf, GEN aut, GEN x)
   {
     case t_INT:  return icopy(x);
     case t_FRAC: return gcopy(x);
-
     case t_POLMOD: x = gel(x,2); /* fall through */
     case t_POL: {
-      GEN y = basistoalg(nf,ZC_galoisapply(nf, aut, x));
+      GEN y = basistoalg(nf, ZC_galoisapply(nf, aut, x));
       return gerepileupto(av,y);
     }
     case t_COL:
       return gerepileupto(av, ZC_galoisapply(nf, aut, x));
-    case t_MAT: {
-      GEN G, g;
-      long i, lx;
+    case t_MAT:
       switch(lg(x)) {
         case 1: return cgetg(1, t_MAT);
-        case 3: break;
-        default: pari_err_TYPE("galoisapply",x);
+        case 3: retmkmat2(vecgaloisapply(nf,aut,gel(x,1)), ZC_copy(gel(x,2)));
       }
-      g = gel(x,1); G = cgetg_copy(g, &lx);
-      for (i = 1; i < lx; i++) gel(G,i) = galoisapply(nf, aut, gel(g,i));
-      return mkmat2(g, ZC_copy(gel(x,2)));
-    }
   }
   pari_err_TYPE("galoisapply",x);
   return NULL; /* not reached */
@@ -867,9 +883,9 @@ galoisapply(GEN nf, GEN aut, GEN x)
     case t_MAT: /* ideal */
       lx = lg(x); if (lx==1) return cgetg(1,t_MAT);
       if (nbrows(x) != nf_get_degree(nf)) break;
-      aut = algtobasis(nf, aut);
+      aut = zk_multable(nf, algtobasis(nf, aut));
       y = cgetg(lx,t_MAT);
-      for (j=1; j<lx; j++) gel(y,j) = ZC_galoisapply(nf, aut, gel(x,j));
+      for (j=1; j<lx; j++) gel(y,j) = table_galoisapply(nf, aut, gel(x,j));
       return gerepileupto(av, idealhnf_shallow(nf,y));
   }
   pari_err_TYPE("galoisapply",x);
@@ -879,14 +895,16 @@ galoisapply(GEN nf, GEN aut, GEN x)
 GEN
 nfgaloismatrix(GEN nf, GEN s)
 {
-  GEN zk, M;
+  GEN zk, M, m;
   long k, l;
   nf = checknf(nf);
   zk = nf_get_zk(nf);
   if (typ(s) != t_COL) s = algtobasis(nf, s); /* left on stack for efficiency */
+  m = zk_multable(nf, s);
   l = lg(s); M = cgetg(l, t_MAT);
   gel(M, 1) = col_ei(l-1, 1); /* s(1) = 1 */
-  for (k = 2; k < l; k++) gel(M, k) = ZC_galoisapply(nf, s, gel(zk, k));
+  for (k = 2; k < l; k++)
+    gel(M, k) = QX_table_nfpoleval(nf, gel(zk, k), m);
   return M;
 }
 
@@ -903,12 +921,11 @@ idealquasifrob(GEN nf, GEN gal, GEN pr, GEN subg, GEN *S)
       || (subg && perm_relorder(g, subg)==f))
     {
       *S = poltobasis(nf, galoispermtopol(gal, g));
-      if (idealval(nf, galoisapply(nf, *S, pi), pr)==1)
-        return g;
+      if (ZC_prdvd(nf, ZC_galoisapply(nf, *S, pi), pr)) return g;
       avma = av;
     }
   }
-  pari_err_BUG("idealquasifrob [Frobenius not foundelement]");
+  pari_err_BUG("idealquasifrob [Frobenius not found]");
   return NULL; /*NOT REACHED*/
 }
 
@@ -930,7 +947,7 @@ idealfrobenius(GEN nf, GEN gal, GEN pr)
   if (pr_get_e(pr)>1) pari_err_DOMAIN("idealfrobenius","pr.e", ">", gen_1,pr);
   f = pr_get_f(pr); n = nf_get_degree(nf);
   if (f==1) { avma = av; return identity_perm(n); }
-  modpr = nf_to_Fq_init(nf,&pr,&T,&p);
+  modpr = zk_to_Fq_init(nf,&pr,&T,&p);
   g = idealquasifrob(nf, gal, pr, NULL, &S);
   a = pol_x(nf_get_varn(nf));
   b = nf_to_Fq(nf, QX_galoisapplymod(nf, modpr_genFq(modpr), S, p), modpr);
@@ -943,13 +960,10 @@ idealfrobenius(GEN nf, GEN gal, GEN pr)
 static GEN
 idealinertiagroup(GEN nf, GEN gal, GEN pr)
 {
-  pari_sp av = avma;
   long i, n = nf_get_degree(nf);
-  GEN p, T, modpr = nf_to_Fq_init(nf,&pr,&T,&p);
-  GEN a = pol_x(nf_get_varn(nf));
+  GEN p, T, modpr = zk_to_Fq_init(nf,&pr,&T,&p);
   GEN b = modpr_genFq(modpr);
-  long e = pr_get_e(pr), f = pr_get_f(pr);
-  long coprime = cgcd(e, f) == 1;
+  long e = pr_get_e(pr), coprime = cgcd(e, pr_get_f(pr)) == 1;
   GEN grp = gal_get_group(gal), pi = pr_get_gen(pr);
   pari_sp ltop = avma;
   for (i=1; i<=n; i++)
@@ -958,15 +972,9 @@ idealinertiagroup(GEN nf, GEN gal, GEN pr)
     if (perm_order(iso) == e)
     {
       GEN S = poltobasis(nf, galoispermtopol(gal, iso));
-      if (idealval(nf, galoisapply(nf, S, pi), pr)==1)
-      {
-        if (coprime) { avma = av; return iso; }
-        else
-        {
-          GEN c = nf_to_Fq(nf, galoisapply(nf, S, b), modpr);
-          if (ZX_equal(a, c)) { avma = av; return iso; }
-        }
-      }
+      if (ZC_prdvd(nf, ZC_galoisapply(nf, S, pi), pr)
+          && (coprime || gequalX(nf_to_Fq(nf, galoisapply(nf,S,b), modpr))))
+          return iso;
       avma = ltop;
     }
   }
@@ -991,7 +999,9 @@ idealramgroupstame(GEN nf, GEN gal, GEN pr)
     return res;
   }
   res = cgetg(3, t_VEC);
+  av = avma;
   iso = idealinertiagroup(nf, gal, pr);
+  avma = av;
   giso = cyclicgroup(iso, e);
   gel(res, 2) = giso;
   if (f==1)
@@ -1011,17 +1021,16 @@ static GEN
 idealramgroupindex(GEN nf, GEN gal, GEN pr)
 {
   pari_sp av = avma;
-  GEN p, T, a, g, idx, modpr;
+  GEN p, T, g, idx, modpr;
   long i, e, f, n;
   ulong nt,rorder;
   GEN grp = vecvecsmall_sort(gal_get_group(gal));
   e = pr_get_e(pr); f = pr_get_f(pr); n = nf_get_degree(nf);
-  modpr = nf_to_Fq_init(nf,&pr,&T,&p);
+  modpr = zk_to_Fq_init(nf,&pr,&T,&p);
   (void) u_pvalrem(n,p,&nt);
   rorder = e*f*(n/nt);
   idx = const_vecsmall(n,-1);
   g = modpr_genFq(modpr);
-  a = pol_x(nf_get_varn(nf));
   for (i=2; i<=n; i++)
   {
     GEN iso;
@@ -1033,7 +1042,7 @@ idealramgroupindex(GEN nf, GEN gal, GEN pr)
       GEN piso = iso;
       GEN S = poltobasis(nf, galoispermtopol(gal, iso));
       GEN pi = pr_get_gen(pr);
-      GEN spi = galoisapply(nf, S, pi);
+      GEN spi = ZC_galoisapply(nf, S, pi);
       long j;
       idx[i] = idealval(nf, gsub(spi,pi), pr);
       if (idx[i] >=1)
@@ -1041,7 +1050,7 @@ idealramgroupindex(GEN nf, GEN gal, GEN pr)
         if (f>1)
         {
           GEN b = nf_to_Fq(nf, QX_galoisapplymod(nf, g, S, p), modpr);
-          if (!gequal(a, b)) idx[i] = 0;
+          if (!gequalX(b)) idx[i] = 0;
         }
       }
       else idx[i] = -1;
@@ -1052,7 +1061,7 @@ idealramgroupindex(GEN nf, GEN gal, GEN pr)
       }
     }
   }
-  return gerepilecopy(av, idx);
+  return gerepileuptoleaf(av, idx);
 }
 
 GEN
@@ -1550,25 +1559,33 @@ nfbasic_to_nf(nfbasic_t *T, GEN ro, long prec)
 }
 
 static GEN
-primes_certify(GEN dKP)
+primes_certify(GEN dK, GEN dKP)
 {
+  pari_sp av = avma;
   long i, l = lg(dKP);
-  GEN v;
+  GEN v, D = dK;
   v = vectrunc_init(l);
   for (i = 1; i < l; i++)
   {
     GEN p = gel(dKP,i);
-    if (!isprime(p)) vectrunc_append(v, icopy(p));
+    if (!isprime(p)) vectrunc_append(v, p);
+    (void)Z_pvalrem(D, p, &D);
   }
-  fixlg(v, lg(v)); return v;
+  if (!is_pm1(D))
+  {
+    if (signe(D) < 0) D = negi(D);
+    if (!isprime(D)) vectrunc_append(v, D);
+  }
+  fixlg(v, lg(v)); return gerepilecopy(av, v);
 }
 GEN
 nfcertify(GEN nf)
 {
   nf = checknf(nf);
-  return primes_certify(gmael(nf, 5, 8));
+  return primes_certify(nf_get_disc(nf),gmael(nf, 5, 8));
 }
 
+#if 0 /* used to check benches between HNF nf.zk and LLL-reduced nf.zk */
 static GEN
 hnffromLLL(GEN nf)
 {
@@ -1627,6 +1644,7 @@ nftohnfbasis(GEN nf, GEN x)
   u = ZM_inv(hnffromLLL(nf), gen_1);
   return gerepilecopy(av, nfbasechange(u, x));
 }
+#endif
 
 /* set *pro to roots of T->x */
 static GEN
@@ -1704,8 +1722,8 @@ static void polredbest_aux(nfbasic_t *T, GEN *pro, GEN *px, GEN *pdx, GEN *pa);
 static GEN
 nfpolred(nfbasic_t *T, GEN *pro)
 {
-  GEN x = T->x, dx, b, rev, pow, dpow;
-  long i, n = degpol(x), v = varn(x);
+  GEN x = T->x, dx, b, rev;
+  long n = degpol(x), v = varn(x);
 
   if (n == 1) {
     T->x = deg1pol_shallow(gen_1, gen_m1, v);
@@ -1717,9 +1735,7 @@ nfpolred(nfbasic_t *T, GEN *pro)
 
   /* update T */
   rev = QXQ_reverse(b, T->x);
-  pow = QXQ_powers(rev, n-1, x);
-  pow = Q_remove_denom(pow, &dpow);
-  for (i=2; i<=n; i++) gel(T->bas,i) = QX_ZXQV_eval(gel(T->bas,i), pow, dpow);
+  T->bas = QXV_QXQ_eval(T->bas, rev, x);
   (void)Z_issquareall(diviiexact(dx,T->dK), &(T->index));
   T->basden = get_bas_den(T->bas);
   T->dx = dx;
@@ -1757,8 +1773,8 @@ get_nfindex(GEN bas)
     bas = Q_remove_denom(bas, &d);
     if (!d) { avma = av; return D; }
     mat = RgXV_to_RgM(bas, n);
-    d = diviiexact(powiu(d, n), det(mat));
-    D = mulii(D,d);
+    d = diviiexact(powiu(d, n), ZM_det(mat));
+    D = mulii(D,absi(d));
   }
   return gerepileuptoint(av, D);
 }
@@ -1766,27 +1782,46 @@ get_nfindex(GEN bas)
 /* Either nf type or ZX or [monic ZX, data], where data is either an integral
  * basis (deprecated), or listP data (nfbasis input format) to specify
  * a set of primes at with the basis order must be maximal.
- * 1) nf type: return t_VEC
+ * 1) nf type (or unrecognized): return t_VEC
  * 2) ZX or [ZX, listP]: return t_POL
- * 3) [ZX, order basis]: return 0 (deprecated) */
+ * 3) [ZX, order basis]: return 0 (deprecated)
+ * incorrect: return -1 */
 static long
 nf_input_type(GEN x)
 {
+  GEN T, V;
+  long i, d, v;
   switch(typ(x))
   {
     case t_POL: return t_POL;
     case t_VEC:
-      if (lg(x) == 3 && typ(gel(x,1)) == t_POL) {
-        GEN v = gel(x,2);
-        switch(typ(v))
-        {
-          case t_INT: case t_MAT: return t_POL;
-          case t_VEC: return RgV_is_ZV(v)? t_POL: 0;
-        }
-        if (lg(gel(x,2))-1 == degpol(gel(x,1))) return t_POL;
+      if (lg(x) != 3) return t_VEC; /* nf or incorrect */
+      T = gel(x,1); V = gel(x,2);
+      if (typ(T) != t_POL) return -1;
+      switch(typ(V))
+      {
+        case t_INT: case t_MAT: return t_POL;
+        case t_VEC:
+          if (RgV_is_ZV(V)) return t_POL;
+          break;
+        default: return -1;
       }
-    default: return t_VEC; /* nf */
+      d = degpol(T); v = varn(T);
+      if (d<1 || !RgX_is_ZX(T) || !isint1(gel(T,d+2)) || lg(V)-1!=d) return -1;
+      for (i = 1; i <= d; i++)
+      { /* check integer basis */
+        GEN c = gel(V,i);
+        switch(typ(c))
+        {
+          case t_INT: break;
+          case t_POL: if (varn(c) == v && RgX_is_QX(c) && degpol(c) < d) break;
+          /* fall through */
+          default: return -1;
+        }
+      }
+      return 0;
   }
+  return t_VEC; /* nf or incorrect */
 }
 
 static void
@@ -1833,13 +1868,17 @@ nfbasic_init(GEN x, long flag, nfbasic_t *T)
       r1 = nf_get_r1(nf);
       break;
     }
-    default: /* monic integral polynomial + integer basis */
+    case 0: /* monic integral polynomial + integer basis */
       bas = gel(x,2); x = gel(x,1);
       T->x0 = x;
       index = NULL;
       dx = NULL;
       dK = NULL;
       r1 = sturm(x);
+      break;
+    default: /* -1 */
+      pari_err_TYPE("nfbasic_init", x);
+      return;
   }
   T->x     = x;
   T->unscale = unscale;
@@ -2247,8 +2286,13 @@ polred_aux(nfbasic_t *T, GEN *pro, long flag)
 
   if (n == 1)
   {
-    GEN ch = deg1pol_shallow(gen_1, gen_m1, v);
-    return orig? mkmat2(mkcol(ch),mkcol(gen_1)): mkvec(ch);
+    if (!best)
+    {
+      GEN ch = deg1pol_shallow(gen_1, gen_m1, v);
+      return orig? mkmat2(mkcol(ch),mkcol(gen_1)): mkvec(ch);
+    }
+    else
+      return orig? trivial_fact(): cgetg(1,t_VEC);
   }
 
   (void)polred_init(T, &F, &d);
@@ -2347,28 +2391,29 @@ polredbest_aux(nfbasic_t *T, GEN *pro, GEN *px, GEN *pdx, GEN *pb)
   *px = x;
 }
 GEN
-polredbest(GEN x, long flag)
+polredbest(GEN x0, long flag)
 {
   pari_sp av = avma;
-  GEN dx, ro, b;
-  long fl;
+  GEN x, dx, ro, a;
   nfbasic_t T;
-  switch(flag)
+  if (flag < 0 || flag > 1) pari_err_FLAG("polredbest");
+  x = x0; nfbasic_init(x, nf_PARTIALFACT, &T);
+  polredbest_aux(&T, &ro, &x, &dx, flag? &a: NULL);
+  if (flag)
   {
-    default: pari_err_FLAG("polredbest");
-    case 0: fl = nf_PARTIALFACT; break;
-    case 1: fl = nf_PARTIALFACT|nf_ORIG; break;
-  }
-  nfbasic_init(x, fl, &T);
-  if (!flag) polredbest_aux(&T, &ro, &x, &dx, NULL);
-  else
-  {
-    polredbest_aux(&T, &ro, &x, &dx, &b);
-    if (x == T.x)
+    GEN b;
+    if (x0 == x)
       b = pol_x(varn(x)); /* no improvement */
     else
-      b = QXQ_reverse(b, T.x);
-    x = mkvec2(x, mkpolmod(b,x));
+      b = QXQ_reverse(a, x0);
+    if (degpol(x) == 1)
+      b = gmodulo(b, x);
+    else
+    {
+      if (!isint1(T.unscale)) b = RgX_Rg_div(b, T.unscale);
+      b = mkpolmod(b,x);
+    }
+    x = mkvec2(x, b);
   }
   return gerepilecopy(av, x);
 }
@@ -2383,7 +2428,7 @@ polred0(GEN x, long flag, GEN fa)
 }
 
 GEN
-ordred(GEN x)
+polredord(GEN x)
 {
   pari_sp av = avma;
   GEN v, lt;
@@ -2392,6 +2437,7 @@ ordred(GEN x)
   if (typ(x) != t_POL) pari_err_TYPE("polredord",x);
   x = Q_primpart(x); RgX_check_ZX(x,"polredord");
   n = degpol(x); if (n <= 0) pari_err_CONSTPOL("polredord");
+  if (n == 1) return gerepilecopy(av, mkvec(x));
   lt = leading_term(x); vx = varn(x);
   if (is_pm1(lt))
   {
@@ -2598,7 +2644,7 @@ store(GEN x, GEN z, GEN a, nfbasic_t *T, long flag, GEN u)
   if (flag & (nf_ORIG|nf_ADDZK))
   {
     b = QXQ_reverse(a, x);
-    if (!isint1(T->unscale)) b = RgX_Rg_div(b, T->unscale);
+    if (!isint1(T->unscale)) b = gdiv(b, T->unscale); /* not RgX_Rg_div */
   }
   else
     b = NULL;
@@ -2668,7 +2714,7 @@ polredabs0(GEN x, long flag)
   {
     GEN v;
     if (!(flag & nf_PARTIALFACT)
-        && T.dKP && lg(primes_certify(T.dKP)) != 1) return gen_0;
+        && T.dKP && lg(primes_certify(T.dK, T.dKP)) != 1) return gen_0;
     v = polredabs_aux(&T, &u);
     y = gel(v,1);
     a = gel(v,2); l = lg(a);
@@ -2695,3 +2741,94 @@ GEN
 polredabs(GEN x) { return polredabs0(x,0); }
 GEN
 polredabs2(GEN x) { return polredabs0(x,nf_ORIG); }
+
+/* relative polredabs/best. Returns relative polynomial by default (flag = 0)
+ * flag & nf_ORIG: + element (base change)
+ * flag & nf_ABSOLUTE: absolute polynomial */
+static GEN
+rnfpolred_i(GEN nf, GEN relpol, long flag, long best)
+{
+  const char *f = best? "rnfpolredbest": "rnfpolredabs";
+  const long abs = ((flag & nf_ORIG) && (flag & nf_ABSOLUTE));
+  pari_timer ti;
+  GEN listP = NULL, red, bas, A, P, pol, T, rnfeq;
+  long ty = typ(relpol);
+  pari_sp av = avma;
+
+  if (ty == t_VEC) {
+    if (lg(relpol) != 3) pari_err_TYPE(f,relpol);
+    listP = gel(relpol,2);
+    relpol = gel(relpol,1);
+  }
+  if (typ(relpol) != t_POL) pari_err_TYPE(f,relpol);
+  nf = checknf(nf);
+  if (DEBUGLEVEL>1) timer_start(&ti);
+  T = nf_get_pol(nf);
+  relpol = RgX_nffix(f, T, relpol, 0);
+  if (best || (flag & nf_PARTIALFACT))
+  {
+    if (abs)
+    {
+      rnfeq = nf_rnfeq(nf, relpol);
+      pol = gel(rnfeq,1);
+    }
+    else
+    {
+      long sa;
+      pol = rnfequationall(nf, relpol, &sa, NULL);
+      rnfeq = mkvec5(gen_0,gen_0,stoi(sa),T,relpol);
+    }
+    bas = listP? mkvec2(pol, listP): pol;
+    if (best)
+    {
+      if (abs) red = polredbest(bas, 1);
+      else
+      {
+        GEN ro, x, dx, a;
+        nfbasic_t T;
+        nfbasic_init(bas, nf_PARTIALFACT, &T);
+        polredbest_aux(&T, &ro, &x, &dx, &a);
+        red = mkvec2(x, a);
+      }
+    }
+    else
+      red = polredabs0(bas, (abs? nf_ORIG: nf_RAW)|nf_PARTIALFACT);
+  }
+  else
+  {
+    GEN rnf = rnfinit(nf, relpol), M = rnf_basM(rnf);
+    rnfeq = rnf_get_map(rnf);
+    pol = rnf_get_polabs(rnf);
+    bas = mkvec2(pol, RgM_to_RgXV(M, varn(pol)));
+    if (DEBUGLEVEL>1) timer_printf(&ti, "absolute basis");
+    red = polredabs0(bas, nf_RAW);
+  }
+  P = gel(red,1);
+  A = gel(red,2);
+  if (DEBUGLEVEL>1) err_printf("reduced absolute generator: %Ps\n",P);
+  if (flag & nf_ABSOLUTE)
+  {
+    if (flag & nf_ORIG)
+    {
+      GEN a = gel(rnfeq,2); /* Mod(a,pol) root of T */
+      GEN k = gel(rnfeq,3); /* Mod(variable(relpol),relpol) + k*a root of pol */
+      a = RgX_RgXQ_eval(a, lift_intern(A), P); /* Mod(a, P) root of T */
+      P = mkvec3(P, mkpolmod(a,P), gsub(A, gmul(k,a)));
+    }
+    return gerepilecopy(av, P);
+  }
+  A = eltabstorel_lift(rnfeq, A);
+  P = RgXQ_charpoly(A, relpol, varn(relpol));
+  P = lift_if_rational(P);
+  if (flag & nf_ORIG) P = mkvec2(P, mkpolmod(RgXQ_reverse(A,relpol),P));
+  return gerepilecopy(av, P);
+}
+GEN
+rnfpolredabs(GEN nf, GEN relpol, long flag)
+{ return rnfpolred_i(nf,relpol,flag, 0); }
+GEN
+rnfpolredbest(GEN nf, GEN relpol, long flag)
+{
+  if (flag < 0 || flag > 3) pari_err_FLAG("rnfpolredbest");
+  return rnfpolred_i(nf,relpol,flag, 1);
+}

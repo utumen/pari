@@ -197,19 +197,53 @@ A typical low-level construct:
   for (i = 1; i < l; i++) gel(L, i) = gclone( ... );
 @eprog\noindent
 
-\section{Otherwise undocumented global variables}
+\section{Protection of non-interruptible code}
 
-\tet{PARI_SIGINT_block}: set this to $1$ (resp. $2$) if you want to block
-the signals \kbd{SIGINT} and \kbd{SIGALRM} (resp. only \kbd{SIGALRM}) in a
-critical part of your code.
-We set it to $1$ before calling \kbd{malloc}, \kbd{free} and such. (Because
-\kbd{SIGINT} is non-fatal for us, and we don't want to leave the system stack
-in an inconsistent state.). We set it to $2$ in the \kbd{SIGINT} handler itself
-to delay an eventual pending alarm.
+GP allows the user to interrupt a computation by issuing SIGINT
+(usually by entering control-C) or SIGALRM (usually using alarm()).
+To avoid such interruption to occurs in section of code which are not
+reentrant (in particular \kbd{malloc} and \kbd{free})
+the following mechanism is provided:
+
+\fun{}{BLOCK_SIGINT_START}{}
+  Start a non-interruptible block code. Block both \kbd{SIGINT} and \kbd{SIGARLM}.
+
+\fun{}{BLOCK_SIGALRM_START}{}
+  Start a non-interruptible block code. Block only \kbd{SIGARLM}.
+This is used in the \kbd{SIGINT} handler itself to delay an eventual pending
+alarm.
+
+\fun{}{BLOCK_SIGINT_END}{}
+  End a non-interruptible block code
+
+The above macros make use of the following global variables:
+
+\tet{PARI_SIGINT_block}: set to $1$ (resp. $2$) by \kbd{BLOCK\_SIGINT\_START}
+(resp. \kbd{BLOCK\_SIGALRM\_START}).
 
 \tet{PARI_SIGINT_pending}: Either $0$ (no signal was blocked), \kbd{SIGINT}
 (\kbd{SIGINT} was blocked) or \kbd{SIGALRM} (\kbd{SIGALRM} was blocked).
-Take action as appropriate.
+This need to be set by the signal handler.
+
+Inside a block, a auto variable \kbd{int block} is defined which holds the
+value of \kbd{PARI\_SIGINT\_block} when entering the block.
+
+\subsec{Multithread interruptions}
+
+To support multithread, \kbd{BLOCK\_SIGINT\_START} and
+\kbd{BLOCK\_SIGALRM\_START} calls \kbd{MT\_SIGINT\_BLOCK(block);}, and
+\kbd{BLOCK\_SIGINT\_END} calls \kbd{MT\_SIGINT\_UNBLOCK(block);}.
+
+\tet{MT_SIGINT_BLOCK} and \tet{MT_SIGINT_UNBLOCK} are defined by the
+multithread engine. They can calls the following public functions defined by
+the multithread engine.
+
+\fun{void}{mt_sigint_block}{void}
+
+\fun{void}{mt_sigint_unblock}{void}
+
+In practice this mechanism is used by the POSIX thread engine to protect against
+asychronous cancellation.
 
 \section{Black box groups}
 
@@ -333,6 +367,9 @@ $Q$ is of order $m$. (Note: $Q$ needs not be of order $d_2$).
 
 \subsec{Functions returning black box groups}
 
+\fun{const struct bb_group *}{get_FpXQ_star}{void **E, GEN T, GEN p}
+returns a pointer to the black box group $(\F_p[x]/(T))^*$.
+
 \fun{const struct bb_group *}{get_FpE_group}{void **pt_E, GEN a4, GEN a6, GEN p}
 returns a pointer to a black box group and set \kbd{*pt\_E} to the necessary data for
 computing in the group $E(\F_p)$ where $E$ is the elliptic curve $E:y^2=x^3+a_4\*x+a_6$,
@@ -395,6 +432,8 @@ fields:
 
 \fun{GEN}{gen_ker}{GEN x, long deplin, void *E, const struct bb_field *ff}
 
+\fun{GEN}{gen_matid}{long n, void *E, const struct bb_field *S}
+
 \subsec{Functions returning black box fields}
 
 \fun{const struct bb_field *}{get_Fp_field}{void **pt_E, GEN p}
@@ -402,6 +441,8 @@ fields:
 \fun{const struct bb_field *}{get_Fq_field}{void **pt_E, GEN T, GEN p}
 
 \fun{const struct bb_field *}{get_Flxq_field}{void **pt_E, GEN T, ulong p}
+
+\fun{const struct bb_field *}{get_F2xq_field}{void **pt_E, GEN T}
 
 \section{Black box algebra}
 
@@ -419,8 +460,8 @@ struct bb_algebra
 };
 @eprog
 
-Note that, in contrast of black box group, elements can have non canonical forms, and
-\kbd{add} and \kbd{smul} are not required to return a canonical form.
+Note that, in contrast with black box groups, elements can have non canonical
+forms, but only \kbd{add} is allowed to return a non canonical form.
 
 \kbd{red(E,x)} returns the canonical form of $x$.
 
@@ -434,30 +475,30 @@ Note that, in contrast of black box group, elements can have non canonical forms
 
 \kbd{zero(E)} returns the zero element.
 
-An algebra is thus described by a \kbd{struct bb\_algebra} as above and auxiliary
-data typecast to \kbd{void*}. The following functions operate on black box
-algebra:
+An algebra is thus described by a \kbd{struct bb\_algebra} as above and
+auxiliary data typecast to \kbd{void*}. The following functions operate on
+black box algebra:
 
 \fun{GEN}{gen_bkeval}{GEN P, long d, GEN x, int use_sqr, void *E,
-          const struct bb_field *ff, GEN cmul(void *E, GEN P, long a, GEN x)}
+          const struct bb_algebra *ff, GEN cmul(void *E, GEN P, long a, GEN x)}
 $x$ being an element of the black box algebra, and $P$ some black box
 polynomial of degree $d$ over the base field,  returns $P(x)$. The function
-\kbd{cmul(E,P,a,y)} must return the coefficient of degree $a$ of $P$ multiplied
-by $y$.
+\kbd{cmul(E,P,a,y)} must return the coefficient of degree $a$ of $P$
+multiplied by $y$. \kbd{cmul} is allowed to return a non canonical form.
 
-The flag \kbd{use\_sqr} has the same meaning as for
-\kbd{gen\_powers}. This implement an algorithm of Brent and Kung (1978).
+The flag \kbd{use\_sqr} has the same meaning as for \kbd{gen\_powers}. This
+implements an algorithm of Brent and Kung (1978).
 
-\fun{GEN}{gen_bkeval_powers}{GEN P, long d, GEN V, void *E, const struct bb_field *ff,
-                                      GEN cmul(void *E, GEN P, long a, GEN x)}
-as \kbd{gen\_RgX\_bkeval} assuming $V$ was output by \kbd{gen\_powers(x, l, E, ff)}
-for some $l\geq 1$. For optimal performance, $l$ should be computed by
-\kbd{brent\_kung\_optpow}.
+\fun{GEN}{gen_bkeval_powers}{GEN P, long d, GEN V, void *E,
+ const struct bb_algebra *ff, GEN cmul(void *E, GEN P, long a, GEN x)}
+as \tet{gen_RgX_bkeval} assuming $V$ was output by
+\tet{gen_powers}$(x, l, E, \var{ff})$ for some $l\geq 1$. For optimal
+performance, $l$ should be computed by \tet{brent_kung_optpow}.
 
 \fun{long}{brent_kung_optpow}{long d, long n, long m} returns the optimal
-parameter $l$ for the evaluation of $n/m$ polynomials of degree $d$ Fractional
-values can be used if the evaluations are done with different accuracies, and
-thus have different weights.
+parameter $l$ for the evaluation of $n/m$ polynomials of degree $d$.
+Fractional values can be used if the evaluations are done with different
+accuracies, and thus have different weights.
 
 \section{Black box free $\Z_p$-modules}
 
@@ -671,9 +712,9 @@ good first step.
 message and a \kbd{.dif} file in the relevant object directory \kbd{Oxxx}.
 In fact, we compared the output to a non-existing template, so this must fail.
 
-\item Go to the relevant \kbd{Oxxx} directory, then
+\item Now
 \bprog
-  patch -p0 < fun.dif
+  patch -p1 < Oxxx/fun.dif
 @eprog\noindent
 generates a template output in the right place \kbd{src/test/32/fun}, for
 instance on a 32-bit machine.
@@ -721,6 +762,79 @@ it is actually valid. This is used by GP2C -C.
 
 \fun{GEN*}{safegcoeff}{GEN x, long a, long b} safe version of
 \kbd{gcoeff(x,a, b)} for \typ{MAT}.
+
+\chapter{Parallelism}
+
+\section{The PARI MT interface}
+
+PARI provides an abstraction for doing parallel computations.
+
+\fun{void}{mt_queue_start}{struct pari\_mt *pt, GEN worker} Let \kbd{worker}
+be a \typ{CLOSURE} object of arity $1$.  Initialize the structure \kbd{pt}
+to evaluate \kbd{worker} in parallel.
+
+\fun{void}{mt_queue_submit}{struct pari\_mt *pt, long taskid, GEN task} Submit
+\kbd{task} to be evaluated by \kbd{worker}, or \kbd{NULL} if no further task
+is left to be submitted. The value \kbd{taskid} is user-specified and allows
+to later match up results and submitted tasks.
+
+\fun{GEN}{mt_queue_get}{struct pari\_mt *pt, long *taskid, long *pending}
+Return the result of the evaluation by \kbd{worker} of one of the previously
+submitted tasks. Set \kbd{pending} to the number of remaining pending tasks.
+Set \kbd{taskid} to the value associate to this task by
+\kbd{mt\_queue\_submit}.  Returns \kbd{NULL} if more tasks need to be
+submitted.
+
+\fun{void}{mt_queue_end}{struct pari\_mt *pt} End the parallel execution.
+
+Calls to \tet{mt_queue_submit} and \tet{mt_queue_get} must alternate: each
+call to \tet{mt_queue_submit} must be followed by a call to
+\tet{mt_queue_get} before any other call to \tet{mt_queue_submit},
+and conversely.
+
+The first call to \tet{mt_queue_get} will return \kbd{NULL} until a
+sufficient number of tasks have been submitted. If no more tasks are left
+to be submitted, use
+\bprog
+  mt_queue_submit(handle, id, NULL)
+@eprog\noindent
+to allow further calls to \tet{mt_queue_get}.  If \tet{mt_queue_get} sets
+\kbd{pending} to $0$, then no more tasks are pending and it is safe to call
+\tet{mt_queue_end}.
+
+The parameter \kbd{taskid} can be chosen arbitrarily. It is associated to a
+task but is not available to \kbd{worker}.  It provides an efficient way to
+match a tasks and results. It is ignored when the parameter \kbd{task} is
+\kbd{NULL}.
+
+\section{Initialization}
+
+This section is technical.
+
+\fun{void}{pari_mt_init}{void} \label{pari_mt_init}
+When using MPI, it is sometimes necessary to run initialization code on the
+child nodes after PARI is initialized. This can be done as follow:
+
+\item call \tet{pari_init_opts} with the flag \tet{INIT_noIMTm}.
+This initializes PARI, but not the MT engine.
+
+\item call the required initialization code.
+
+\item call \tet{pari_mt_init} to initialize the MT engine.
+Note that under MPI, this function only returns on the master node. On the
+child nodes, it enters slave mode. Thus it is no longer possible to run
+initialization code on the child nodes.
+
+See the file \kbd{examples/pari-mt.c} for an example.
+
+\fun{void}{pari_mt_close}{void} \label{pari_mt_close}
+When using MPI, calling \tet{pari_close} will terminate the MPI execution
+environment. If this is undesirable, you should call \tet{pari_close_opts} with
+the flag \tet{INIT_noIMTm}.  This closes PARI without terminating the MPI
+execution environment It is allowed to call \kbd{pari\_mt\_close} later to
+terminate it.  Note that the once MPI is terminated it cannot be restarted, and
+that it is considered an error for a program to end without having terminated
+the MPI execution environment.
 
 \vfill\eject
 \input index\end
