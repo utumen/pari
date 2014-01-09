@@ -74,7 +74,7 @@ extern ulong pari_mt_nbthreads;
 extern THREAD GEN  bernzone;
 extern GEN primetab;
 extern GEN gen_m1,gen_1,gen_2,gen_m2,ghalf,gen_0,gnil,err_e_STACK;
-extern VOLATILE THREAD int PARI_SIGINT_block, PARI_SIGINT_pending;
+extern THREAD VOLATILE int PARI_SIGINT_block, PARI_SIGINT_pending;
 
 extern const long lontyp[];
 extern void (*cb_pari_ask_confirm)(const char *);
@@ -83,6 +83,7 @@ extern void (*cb_pari_sigint)(void);
 extern int (*cb_pari_handle_exception)(long);
 extern void (*cb_pari_pre_recover)(long);
 extern void (*cb_pari_err_recover)(long);
+extern const char *pari_library_path;
 
 enum manage_var_t {
   manage_var_create,

@@ -2169,17 +2169,17 @@ cyg_environment(int argc, char ** argv)
 }
 #endif
 
-#ifdef WINCE
+#ifndef WINCE
+int
+main(int argc, char **argv)
+{
+#else
 int
 WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
         LPWSTR lpCmdLine, int nShowCmd)
 {
   char **argv = NULL;
   int argc = 1;
-#else
-int
-main(int argc, char **argv)
-{
 #endif
   void **A;
   pari_stack s_A;
@@ -2198,6 +2198,7 @@ main(int argc, char **argv)
 #endif
   gp_is_interactive = pari_stdin_isatty();
   pari_init_defaults();
+  pari_library_path = DL_DFLT_NAME;
   pari_stack_init(&s_A,sizeof(*A),(void**)&A);
   pari_stack_init(&s_bufstack, sizeof(Buffer*), (void**)&bufstack);
   cb_pari_err_recover = gp_err_recover;

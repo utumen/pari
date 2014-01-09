@@ -79,6 +79,8 @@ BA 32- doing allocatemem in the break loop would corrupt the new break loop
    59- nfcertify might miss a factor to be certified, e.g.
        P=polcompositum(x^4+437*x+19,x^5-571*x+27)[1];
        nfcertify(nfinit(P, [2,3,5])) was empty
+   60- make clean did not remove Oxxx/parimt.h
+   61- polresultantext(t_POL in y, t_POL in y,y) -> U/V as t_POL in x [#1509]
 
   Changed
     1- default help text for a user function is now as in \u:
@@ -127,7 +129,12 @@ JD 14- polcyclo(n, x) now works for all roots of 1
        via its multiplication table
    28- rnfpolredabs(x,3) did not conform to the documentation (which did not
        make sense). Fix documentation and function, for rnfpolredbest as well.
-   29 [libpari] renamed recip -> serreverse
+   29- [libpari] renamed recip -> serreverse
+   30- lift(x,'v) / centerlift(x,'v) now only lift t_POLMODs in variable v,
+       no longer (most) t_INTMOD / t_PADICs met along the way
+   31- lift / centerlift no longer raise an exception when they encounter
+       a non-arithmetic type (e.g. a t_REAL or even a t_STR) in a structure.
+       They just copy the offending sub-object as-is.
 
   Added
 EP  1- Configure option for gcov/lcov support
@@ -177,6 +184,7 @@ BA 24- GP function vecsum
        eltabstorel_lift, nf_nfzk, nfeltup, QXV_QXQ_eval, QXX_QXQ_eval
    31- [libpari] factor_pn_1_limit
    32- [libpari] get_FpXQ_star, gener_FpXQ_local
+BA 33- move gpinstall to libpari
 
   Removed
     1- optional flag to factorpadic() [ enabling Buchman-Lenstra + round2 ]

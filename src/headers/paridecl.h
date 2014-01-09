@@ -1132,7 +1132,7 @@ long    fetch_user_var(const char *s);
 long    fetch_var(void);
 GEN     fetch_var_value(long vx, GEN t);
 GEN     gp_read_str(const char *t);
-entree* install(void *f, char *name, char *code);
+entree* install(void *f, const char *name, const char *code);
 entree* is_entry(const char *s);
 void    kill0(const char *e);
 long    manage_var(long n, entree *ep);
@@ -2020,6 +2020,8 @@ GEN     gp_read_file(char *s);
 GEN     gp_read_stream(FILE *f);
 GEN     gp_readvec_file(char *s);
 GEN     gp_readvec_stream(FILE *f);
+void    gpinstall(const char *s, const char *code,
+                  const char *gpname, const char *lib);
 GEN     gsprintf(const char *fmt, ...);
 GEN     gvsprintf(const char *fmt, va_list ap);
 char*   itostr(GEN x);
@@ -2909,6 +2911,7 @@ GEN     vecvecsmall_sort_uniq(GEN x);
 
 /* mt.c */
 
+void    mt_broadcast(GEN code);
 void    mt_sigint_block(void);
 void    mt_sigint_unblock(void);
 void    mt_queue_end(struct pari_mt *pt);
