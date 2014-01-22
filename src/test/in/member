@@ -1,5 +1,5 @@
 \\package:elldata
-\p38
+default(realprecision,38);
 {
 members=[
 a1,
@@ -36,6 +36,7 @@ omega,
 orders,
 p,
 pol,
+polabs,
 r1,
 r2,
 reg,

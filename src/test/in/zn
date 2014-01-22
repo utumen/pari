@@ -5,11 +5,18 @@ p=9223372036854775837;
 znprimroot(p)
 znprimroot(p^2)
 znprimroot(2*p^2)
+znprimroot([2,1;p,2])
+znprimroot([2*p^2,[2,1;p,2]])
+eulerphi(0)
+eulerphi(factor(0))
 znstar(0)
 znstar(1)
 znstar(10)
 znstar(14)
 znstar(247)
+znstar(-247)
+znstar(factor(-247))
+znstar(factor(0))
 Mod(10,148)^(2^64)
 do(n)= {
   g = Mod(3,n); phi = eulerphi(n); G = g^(phi-1);

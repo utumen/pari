@@ -292,7 +292,7 @@ Rg_to_Flxq(GEN x, GEN T, ulong p)
       a = gel(x,2); ta = typ(a);
       if (is_const_t(ta)) return Fl_to_Flx(Rg_to_Fl(a, p), v);
       b = RgX_to_Flx(b, p); if (b[1] != v) break;
-      a = RgX_to_Flx(a, p); if (zv_equal(b,T)) return a;
+      a = RgX_to_Flx(a, p); if (Flx_equal(b,T)) return a;
       return Flx_rem(a, T, p);
     case t_POL:
       x = RgX_to_Flx(x,p);
@@ -1691,7 +1691,7 @@ Flx_is_smooth_squarefree(GEN f, long r, ulong p)
   {
     if (degpol(f)<=r) {avma = av; return 1;}
     a = Flxq_pow(Flx_rem(a,f,p),utoi(p),f,p);
-    if (zv_equal(a, sx)) {avma = av; return 1;}
+    if (Flx_equal(a, sx)) {avma = av; return 1;}
     if (i==r) {avma = av; return 0;}
     f = Flx_div(f, Flx_gcd(Flx_sub(a,sx,p),f,p),p);
   }
@@ -2126,7 +2126,7 @@ Flxq_inv(GEN x,GEN T,ulong p)
 {
   pari_sp av=avma;
   GEN U = Flxq_invsafe(x, T, p);
-  if (!U) pari_err_INV("Flxq_inv",x);
+  if (!U) pari_err_INV("Flxq_inv",Flx_to_ZX(x));
   return gerepileuptoleaf(av, U);
 }
 
@@ -2315,15 +2315,24 @@ Flxq_easylog(void* E, GEN a, GEN g, GEN ord)
 {
   struct _Flxq *f = (struct _Flxq *)E;
   if (Flx_equal1(a)) return gen_0;
-  if (zv_equal(a,g)) return gen_1;
+  if (Flx_equal(a,g)) return gen_1;
   if (!degpol(a) && !degpol(g))
     return Fp_log(utoi(a[2]),utoi(g[2]),ord, utoi(f->p));
   if (typ(ord)!=t_INT || get_Flx_degree(f->T)<4 || cmpiu(ord,1UL<<27)<0)
     return NULL;
   return Flxq_log_index(a,g,ord,f->T,f->p);
 }
+int
+Flx_equal(GEN V, GEN W)
+{
+  long l = lg(V);
+  if (lg(W) != l) return 0;
+  while (--l > 1) /* do not compare variables, V[1] */
+    if (V[l] != W[l]) return 0;
+  return 1;
+}
 
-static const struct bb_group Flxq_star={_Flxq_mul,_Flxq_pow,_Flxq_rand,hash_GEN,zv_equal,Flx_equal1,Flxq_easylog};
+static const struct bb_group Flxq_star={_Flxq_mul,_Flxq_pow,_Flxq_rand,hash_GEN,Flx_equal,Flx_equal1,Flxq_easylog};
 
 GEN
 Flxq_order(GEN a, GEN ord, GEN T, ulong p)
@@ -3691,48 +3700,47 @@ FlxqXQV_autsum(GEN aut, long n, GEN S, GEN T, ulong p)
 
 /*Preliminary implementation to speed up FpX_ffisom*/
 typedef struct {
-  GEN S, T, mg;
+  GEN S, T;
   ulong p;
-} FlxYqQ_muldata;
+} FlxYqq_muldata;
 
 /* reduce x in Fl[X, Y] in the algebra Fl[X, Y]/ (P(X),Q(Y)) */
 static GEN
-FlxYqQ_redswap(GEN x, GEN S, GEN mg, GEN T, ulong p)
+FlxYqq_redswap(GEN x, GEN S, GEN T, ulong p)
 {
   pari_sp ltop=avma;
-  long n=degpol(S);
-  long m=get_Flx_degree(T);
-  long w = S[1];
-  GEN V = FlxX_swap(x,n,w);
-  (void) mg; /*TODO really use mg*/
-  V = FlxqX_red(V,T,p);
-  V = FlxX_swap(V,m,w);
+  long n = get_Flx_degree(S);
+  long m = get_Flx_degree(T);
+  long w = get_Flx_var(T);
+  GEN V = FlxX_swap(x,m,w);
+  V = FlxqX_red(V,S,p);
+  V = FlxX_swap(V,n,w);
   return gerepilecopy(ltop,V);
 }
 static GEN
-FlxYqQ_sqr(void *data, GEN x)
+FlxYqq_sqr(void *data, GEN x)
 {
-  FlxYqQ_muldata *D = (FlxYqQ_muldata*)data;
-  return FlxYqQ_redswap(FlxqX_sqr(x, D->S, D->p),D->S,D->mg,D->T,D->p);
+  FlxYqq_muldata *D = (FlxYqq_muldata*)data;
+  return FlxYqq_redswap(FlxqX_sqr(x, D->T, D->p),D->S,D->T,D->p);
 }
 
 static GEN
-FlxYqQ_mul(void *data, GEN x, GEN y)
+FlxYqq_mul(void *data, GEN x, GEN y)
 {
-  FlxYqQ_muldata *D = (FlxYqQ_muldata*)data;
-  return FlxYqQ_redswap(FlxqX_mul(x,y, D->S, D->p),D->S,D->mg,D->T,D->p);
+  FlxYqq_muldata *D = (FlxYqq_muldata*)data;
+  return FlxYqq_redswap(FlxqX_mul(x,y, D->T, D->p),D->S,D->T,D->p);
 }
 
 /* x in Z[X,Y], S in Z[X] over Fq = Z[Y]/(p,T); compute lift(x^n mod (S,T,p)) */
 GEN
-FlxYqQ_pow(GEN x, GEN n, GEN S, GEN T, ulong p)
+FlxYqq_pow(GEN x, GEN n, GEN S, GEN T, ulong p)
 {
   pari_sp av = avma;
-  FlxYqQ_muldata D;
+  FlxYqq_muldata D;
   GEN y;
   D.S = S;
   D.T = T;
   D.p = p;
-  y = gen_pow(x, n, (void*)&D, &FlxYqQ_sqr, &FlxYqQ_mul);
+  y = gen_pow(x, n, (void*)&D, &FlxYqq_sqr, &FlxYqq_mul);
   return gerepileupto(av, y);
 }

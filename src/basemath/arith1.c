@@ -179,43 +179,55 @@ pgener_Zp(GEN p)
 }
 
 static GEN
-gener_Zp(GEN q)
+gener_Zp(GEN q, GEN F)
 {
-  GEN p;
-  long e = Z_isanypower(q, &p);
+  GEN p = NULL;
+  long e = 0;
+  if (F)
+  {
+    GEN P = gel(F,1), E = gel(F,2);
+    long i, l = lg(P);
+    for (i = 1; i < l; i++)
+    {
+      p = gel(P,i);
+      if (equaliu(p, 2)) continue;
+      if (i < l-1) pari_err_DOMAIN("znprimroot", "argument","=",F,F);
+      e = itos(gel(E,i));
+    }
+    if (!p) pari_err_DOMAIN("znprimroot", "argument","=",F,F);
+  }
+  else
+    e = Z_isanypower(q, &p);
   return e > 1? pgener_Zp(p): pgener_Fp(q);
 }
 
 GEN
-znprimroot(GEN m)
+znprimroot(GEN N)
 {
-  pari_sp av;
-  GEN x, z;
+  pari_sp av = avma;
+  GEN x, n, F;
 
-  if (typ(m) != t_INT) pari_err_TYPE("znprimroot",m);
-  if (!signe(m)) pari_err_DOMAIN("znprimroot","modulus","=",gen_0,gen_0);
-  if (is_pm1(m)) return mkintmodu(0,1);
-  z = cgetg(3, t_INTMOD);
-  m = absi(m);
-  gel(z,1) = m; av = avma;
-
-  switch(mod4(m))
+  if ((F = check_arith_non0(N,"znprimroot")))
   {
-    case 0: /* m = 0 mod 4 */
-      /* m != 4, non cyclic */
-      if (!equaliu(m,4)) pari_err_DOMAIN("znprimroot", "modulus","=",m,m);
-      x = utoipos(3);
+    F = clean_Z_factor(F);
+    N = typ(N) == t_VEC? gel(N,1): factorback(F);
+  }
+  if (signe(N) < 0) N = absi(N);
+  if (cmpiu(N, 4) <= 0) { avma = av; return mkintmodu(N[2]-1,N[2]); }
+  switch(mod4(N))
+  {
+    case 0: /* N = 0 mod 4 */
+      pari_err_DOMAIN("znprimroot", "argument","=",N,N);
+      x = NULL; break;
+    case 2: /* N = 2 mod 4 */
+      n = shifti(N,-1); /* becomes odd */
+      x = gener_Zp(n,F); if (!mod2(x)) x = addii(x,n);
       break;
-    case 2: /* m = 2 mod 4 */
-      m = shifti(m,-1); /* becomes odd */
-      if (equali1(m)) { x = gen_1; break; }
-      x = gener_Zp(m); if (!mod2(x)) x = addii(x,m);
-      break;
-    default: /* m odd */
-      x = gener_Zp(m);
+    default: /* N odd */
+      x = gener_Zp(N,F);
       break;
   }
-  gel(z,2) = gerepileuptoint(av, x); return z;
+  return gerepilecopy(av, mkintmod(x, N));
 }
 
 /* n | (p-1), returns a primitive n-th root of 1 in F_p^* */
@@ -252,28 +264,29 @@ rootsof1_Fl(ulong n, ulong p)
 GEN
 znstar(GEN N)
 {
-  GEN res = cgetg(4,t_VEC), z, P, E, cyc, gen, mod;
+  GEN F = NULL, P, E, cyc, gen, mod;
   long i, j, nbp, sizeh;
-  pari_sp av;
+  pari_sp av = avma;
 
-  if (typ(N) != t_INT) pari_err_TYPE("znstar",N);
+  if ((F = check_arith_all(N,"znstar")))
+  {
+    F = clean_Z_factor(F);
+    N = typ(N) == t_VEC? gel(N,1): factorback(F);
+  }
   if (!signe(N))
   {
-    gel(res,1) = gen_2;
-    gel(res,2) = mkvec(gen_2);
-    gel(res,3) = mkvec(gen_m1); return res;
+    avma = av;
+    retmkvec3(gen_2, mkvec(gen_2), mkvec(gen_m1));
   }
+  if (signe(N) < 0) N = absi(N);
   if (cmpiu(N,2) <= 0)
   {
-    gel(res,1) = gen_1;
-    gel(res,2) = cgetg(1,t_VEC);
-    gel(res,3) = cgetg(1,t_VEC); return res;
+    avma = av;
+    retmkvec3(gen_1, cgetg(1,t_VEC), cgetg(1,t_VEC));
   }
-  N = absi(N); /* copy needed: will be part of res (mkintmod) */
-  av = avma;
-  z = Z_factor(N);
-  P = gel(z,1);
-  E = gel(z,2); nbp = lg(P)-1;
+  if (!F) F = Z_factor(N);
+  P = gel(F,1);
+  E = gel(F,2); nbp = lg(P)-1;
   cyc = cgetg(nbp+2,t_VEC);
   gen = cgetg(nbp+2,t_VEC);
   mod = cgetg(nbp+2,t_VEC);
@@ -349,11 +362,7 @@ znstar(GEN N)
       ci = d; if (equaliu(ci, 2)) break;
     }
   }
-  gerepileall(av, 2, &cyc, &gen);
-  gel(res,1) = ZV_prod(cyc);
-  gel(res,2) = cyc;
-  for (i = 1; i <= sizeh; i++) gel(gen,i) = mkintmod(gel(gen,i), N);
-  gel(res,3) = gen; return res;
+  return gerepilecopy(av, mkvec3(ZV_prod(cyc), cyc, FpV_to_mod(gen,N)));
 }
 
 /*********************************************************************/
@@ -512,6 +521,31 @@ logint(GEN B, GEN y, GEN *ptq)
   if (fl <= 0) { e++; r = mulii(r,y); }
 END:
   if (ptq) *ptq = gerepileuptoint(av, r); else avma = av;
+  return e;
+}
+
+long
+logint0(GEN B, GEN y, GEN *ptq)
+{
+  long e;
+  if (typ(B) != t_INT) pari_err_TYPE("logint",B);
+  if (signe(B)<=0)
+    pari_err_DOMAIN("logint", "x" ,"<=", gen_0, B);
+  if (typ(y) != t_INT) pari_err_TYPE("logint",y);
+  if (signe(y)<=0 || equali1(y))
+    pari_err_DOMAIN("logint", "b" ,"<=", gen_1, y);
+  if (equaliu(y, 2))
+  {
+    e = expi(B);
+    if (ptq) *ptq = int2n(e);
+    return e;
+  }
+  e = logint(B,y,ptq)-1;
+  if (ptq)
+  {
+    pari_sp av = avma;
+    *ptq = gerepileuptoint(av, diviiexact(*ptq, y));
+  }
   return e;
 }
 
@@ -2858,8 +2892,8 @@ check_kernel(long N, long prmax, GEN C, GEN M, GEN p, GEN m)
   {
     GEN k = gel(K,i);
     GEN j = i<=prmax ? utoi(i): addis(C,i-(prmax+1));
-    if (signe(k)==0 || !zv_equal(Fp_pow(g, mulii(k,idx), p),
-                                 Fp_pow(j, idx, p)))
+    if (signe(k)==0 || !equalii(Fp_pow(g, mulii(k,idx), p),
+                                Fp_pow(j, idx, p)))
       gel(K,i) = cgetineg(lm);
     else
       f++;
@@ -3130,6 +3164,11 @@ Fp_sqrtn(GEN a, GEN n, GEN p, GEN *zeta)
     if (zeta) *zeta = gen_1;
     if (signe(n) < 0) pari_err_INV("Fp_sqrtn", mkintmod(gen_0,p));
     return gen_0;
+  }
+  if (equaliu(n,2))
+  {
+    if (zeta) *zeta = addis(p,-1);
+    return Fp_sqrt(a,p);
   }
   return gen_Shanks_sqrtn(a,n,addis(p,-1),zeta,(void*)p,&Fp_star);
 }

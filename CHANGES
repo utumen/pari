@@ -10,7 +10,8 @@ BA  2- 8bit chars were interpreted as end of input
     4- typo in Brillhart, Lehmer, Selfridge primality test [#1467]
     5- [Configure] confusing error messages when C compiler doesn't work
     6- scalar + t_SER = 0 => wrong valuation (1+O(x)-1 => O(x^2))
-BA  7- squaring of t_REAL was not faster than multiply 8- 1+O(2^(2^18)) => O(2^0) (silent overflow)
+BA  7- squaring of t_REAL was not faster than multiply
+    8- 1+O(2^(2^18)) => O(2^0) (silent overflow)
 PB  9- Mod(1, 2) - Mod(2, 4) => Mod(-1,2) [#1469]
    10- memory corruption in subgrouplist: e.g. subgrouplist([53835600, 29], 5)
    11- SEGV in zncoppersmith (when auxilliary polynomial was non-monic)
@@ -79,8 +80,20 @@ BA 32- doing allocatemem in the break loop would corrupt the new break loop
    59- nfcertify might miss a factor to be certified, e.g.
        P=polcompositum(x^4+437*x+19,x^5-571*x+27)[1];
        nfcertify(nfinit(P, [2,3,5])) was empty
-   60- make clean did not remove Oxxx/parimt.h
-   61- polresultantext(t_POL in y, t_POL in y,y) -> U/V as t_POL in x [#1509]
+   60- polresultantext(t_POL in y, t_POL in y,y) -> U/V as t_POL in x [#1509]
+   61- inconsistent handling of t_POL "divided by" scalar among the variants
+       of Euclidean division (%, divrem, \, ...). E.g. x % 2 is OK, but
+       x % Mod(2,3) was not. We now follow the semantic of
+       grem/gdeuc/poldivrem: a scalar is understood as a t_POL of degree 0
+       in the proper variable [#1510]
+   62- incorrect rounding in mulur
+BA 63- Configure: --includedir was ignored
+   64- add GC in RgV_dotproduct / RgV_dotsquare
+   65- ZX equal was checking variables, contrary to the spirit of the
+       specification (and contrary to RgX_equal). Specify behaviour properly:
+       none of the internal .*[xX]_equal function check variable numbers.
+   66- arithmetic functions did not accept factorizations of negative integers
+       (whereas most of them are defined for negetive integers)
 
   Changed
     1- default help text for a user function is now as in \u:
@@ -135,6 +148,17 @@ JD 14- polcyclo(n, x) now works for all roots of 1
    31- lift / centerlift no longer raise an exception when they encounter
        a non-arithmetic type (e.g. a t_REAL or even a t_STR) in a structure.
        They just copy the offending sub-object as-is.
+   32- generic polynomial Euclidean division (grem, gmod, poldivrem): when
+       result is the zero polynomial, use RgX_get_0, not gen_0 / pol_0
+   33- rnf.pol (absolute defining polynomial / Q) is now called rnf.polabs,
+       rnf.pol is now the relative polynomial, defining the relative extension
+       over the base.
+BA 34- FpXYQQ_pow: change order of moduli to be consstent with FpXQXQ_pow.
+BA 35- FlxYqQ_pow: renamed to FlxYqq_pow, and moduli order changed.
+   36- idealstar(K,id), allow to input 'id' as a factorization into prime
+       ideals, as produced by idealfactor
+   37- define eulerphi(0) = 2 [ now eulerphi(n) = znstar(n).no for all n ]
+   38- allow subst(t_SER,x,exact 0): subst(2+O(x),x,Mod(0,3))->Mod(2,3) [#1513]
 
   Added
 EP  1- Configure option for gcov/lcov support
@@ -185,6 +209,15 @@ BA 24- GP function vecsum
    31- [libpari] factor_pn_1_limit
    32- [libpari] get_FpXQ_star, gener_FpXQ_local
 BA 33- move gpinstall to libpari
+   34- liftall() lifts recursively all t_INTMOD/t_PADIC/t_POLMOD components
+   35- liftint() lifts recursively all t_INTMOD/t_PADIC components
+   36- liftpol() lifts recursively all t_POLMOD components
+BA 37- GP function logint
+PB 38- [libpari] gen_matmul, gen_matcolmul, FFM_mul, FqM_FqC_mul, FqM_mul,
+       F2xqM_mul, F2xqM_F2xqC_mul, FlxqM_FlxqC_mul, FlxqM_mul.
+   39- [libpari] Flx_equal, F2x_equal
+BA 40- [libpari] FpM_powu/Flm_powu/F2m_powu
+   41- [libpari] principal_units
 
   Removed
     1- optional flag to factorpadic() [ enabling Buchman-Lenstra + round2 ]

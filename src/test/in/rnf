@@ -28,7 +28,9 @@ K = nfinit(x^2-x+2); M = [1, 0, x; 0, x, 0; 0,0,2+x]; N = [1, 1, 1];
 nfsnf(K, [M, N, N])
 rnfisabelian(y,x)
 rnfisabelian(y^2+23,x^3+x^2-1)
-rnfisabelian(y^2+23, polcyclo(7, x+Mod(y,y^2+23)))
+T = polcyclo(7, x+Mod(y, nf.pol));
+rnfisabelian(nf.pol, T)
+rnfisabelian(nf, T)
 
 pol = y^3+y^2-2*y-1;
 bnf = bnfinit(pol);
@@ -56,27 +58,39 @@ nfhnfmod(nf, A, nfdetint(nf,A))
 K=bnfinit(y^2-40);
 bnfisnorm(K,2, 0)
 bnfisnorm(K,6, 0)
+
 K=bnfinit(y^3-21);
 bnfisnorm(K,2)
 bnfisnorm(K,6)
-
 L=rnfinit(K,x^2-y);
-v = [2,1/2,x+y,Mod(1,K.pol),Mod(1/2,K.pol),Mod(y,K.pol),Mod(1,L.pol),Mod(1/2,L.pol),Mod(x,L.pol),Mod(x+y/2,x^2-y),y,z,Mod(y+1/2,y^2+1),[1]~,[1,2]~,[1,y]~,[1,I]~, y+I,x^2];
+v = [2,1/2,x+y,Mod(1,K.pol),Mod(1/2,K.pol),Mod(y,K.pol),Mod(1,L.polabs),Mod(1/2,L.polabs),Mod(x,L.polabs),Mod(x+y/2,L.pol),y,z,Mod(y+1/2,y^2+1),[1]~,[1,2]~,[1,y]~,[1,I]~, y+I,x^2];
 f=[rnfalgtobasis,rnfbasistoalg,rnfeltabstorel,rnfeltreltoabs,rnfeltup,rnfeltdown,rnfelttrace,rnfeltnorm];
-{
-for (i=1,#v,
-  print(i,":");
-  for (j=1,#f, print(iferr(f[j](L,v[i]), E,E)))
-)
-}
-{
-for (i=1,#v,
-  print(i,":");
-  print(iferr(rnfcharpoly(K,x^2-y,v[i]),E,E))
-)
-}
 
-Labs = nfinit(L.pol);
+test(L,v) =
+{
+  for (i=1,#v,
+    print(i,":");
+    for (j=1,#f, print(iferr(f[j](L,v[i]), E,E)))
+  );
+  my (K = L.nf);
+  for (i=1,#v,
+    print(i,":");
+    print(iferr(rnfcharpoly(K,x^2-y,v[i]),E,E))
+  );
+}
+test(L,v);
+KQ = nfinit(y+1);
+LQ = rnfinit(KQ, x^2-y);
+vQ = [2,1/2,x+y, Mod(1/2,KQ.pol), y, Mod(Mod(x/2+1,KQ.pol),LQ.pol), Mod(x,LQ.pol), Mod(x,LQ.polabs), Mod(x+y/2,x^2-y), x, [1]~,[1,2]~,[y]~];
+test(LQ, vQ);
+
+nf = nfinit(y);
+rnf = rnfinit(nf,x^2-2);
+rel = Mod(Mod(1,y)+0*y,x^2-2);
+a = rnfeltreltoabs(rnf,rel)
+variable(lift(a))
+
+Labs = nfinit(L.polabs);
 idL = idealhnf(Labs, x^3+x^2+10);
 idK = idealhnf(K, y^2+10*y+5);
 id = rnfidealabstorel(L,Labs.zk*idL)
@@ -110,4 +124,4 @@ rnfdet(K,[[;],[]])
 rnfdet(K,id)
 rnfbasis(bnfinit(y^2-1105),x^2-y)
 \\ #1508
-K=nfinit(y); L=rnfinit(K,x^3-2); rnfeltdown(L,Mod(Mod(1,K.pol),L[1]))
+K=nfinit(y); L=rnfinit(K,x^3-2); rnfeltdown(L,Mod(Mod(1,K.pol),L.polabs))
