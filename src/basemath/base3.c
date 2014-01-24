@@ -1331,7 +1331,8 @@ zidealij(GEN x, GEN y, GEN *U)
   for (j=1; j<N; j++)
   {
     GEN c = gel(G,j);
-    gel(c,1) = addsi(1, gel(c,1)); /* 1 + g_j */
+    gel(c,1) = addiu(gel(c,1), 1); /* 1 + g_j */
+    if (ZV_isscalar(c)) gel(G,j) = gel(c,1);
   }
   if (U) *U = RgM_mul(*U, RgM_inv(x));
   return mkvec2(cyc, G);
@@ -1374,28 +1375,26 @@ detcyc(GEN cyc, long *L)
   *L = i; return i <= 2? icopy(s): gerepileuptoint(av,s);
 }
 
+/* (U,V) = 1. Return y = x mod U, = 1 mod V (uv: u + v = 1, u in U, v in V),
+ * namely u + x*v.
+ * Either (u,mv) are both t_INT, or
+ * u is a t_COL, mv is a t_MAT, multiplication table by v */
 static GEN
-makeprimetoideal_i(GEN u,GEN mv, GEN x)
+makeprimetoideal(GEN UV, GEN u,GEN mv, GEN x)
 {
-  GEN xv;
-  if (typ(mv) == t_INT)
+  GEN t;
+  if (typ(mv) == t_INT) /* u t_INT */
   {
-    if (typ(x) == t_INT) return ZC_Z_add(u, mulii(x,mv));
-    xv = ZC_Z_mul(x,mv);
+    if (typ(x) == t_INT) return addii(mulii(x,mv), u);
+    t = ZC_Z_add(ZC_Z_mul(x,mv), u);
   }
   else
   {
-    if (typ(x) == t_INT) xv = ZC_Z_mul(gel(mv,1),x); else xv = ZM_ZC_mul(mv,x);
+    t = typ(x) == t_INT? ZC_Z_mul(gel(mv,1),x): ZM_ZC_mul(mv,x);
+    t = ZC_add(t, u);
   }
-  return ZC_add(u, xv);
+  return ZC_hnfrem(t, UV);
 }
-
-/* (U,V) = 1. Return y = x mod U, = 1 mod V (uv: u + v = 1, u in U, v in V),
- * namely u + x*v.
- * u is a t_COL, mv = multiplication table by v is a t_MAT or t_INT */
-static GEN
-makeprimetoideal(GEN UV, GEN u,GEN mv, GEN x)
-{ return ZC_hnfrem(makeprimetoideal_i(u, mv, x), UV); }
 
 static GEN
 makeprimetoidealvec(GEN UV, GEN u,GEN mv, GEN gen)
@@ -1425,7 +1424,7 @@ zprimestar(GEN nf, GEN pr, GEN ep, GEN x, GEN arch)
 
   if(DEBUGLEVEL>3) err_printf("treating pr^%ld, pr = %Ps\n",e,pr);
   if (f == 1)
-    g = scalarcol_shallow(pgener_Fp(p), nf_get_degree(nf));
+    g = pgener_Fp(p);
   else
   {
     GEN T, modpr = zk_to_Fq_init(nf, &pr, &T, &p);
@@ -1437,10 +1436,12 @@ zprimestar(GEN nf, GEN pr, GEN ep, GEN x, GEN arch)
   pre = (e==1)? prb: idealpow(nf,pr,ep);
   if (x)
   {
-    GEN uv = idealaddtoone(nf,pre, idealdivpowprime(nf,x,pr,ep));
-    u = gel(uv,1);
-    v = zk_scalar_or_multable(nf, gel(uv,2));
-    g0 = makeprimetoideal(x,u,v,g);
+    GEN mv;
+    v = idealaddtoone_i(nf,idealdivpowprime(nf,x,pr,ep), pre);
+    mv = zk_scalar_or_multable(nf, v);
+    u = typ(mv) == t_INT? subui(1,mv): unnf_minus_x(v);
+    v = mv;
+    g0 = makeprimetoideal(x,u,mv,g);
   }
   else
   {
@@ -1448,7 +1449,7 @@ zprimestar(GEN nf, GEN pr, GEN ep, GEN x, GEN arch)
     g0 = g;
   }
 
-  y = mkvec5(mkvec(addis(powiu(p,f), -1)),
+  y = mkvec5(mkvec(subiu(powiu(p,f), 1)),
              mkvec(g),
              mkvec(g0),
              mkvec(nfsign_arch(nf,g0,arch)),
@@ -1951,7 +1952,7 @@ Idealstar(GEN nf, GEN ideal, long flag)
 
 /* vectors of [[cyc],[g],U.X^-1] */
 static GEN
-principal_units_i(GEN nf, GEN pr, long e)
+principal_units(GEN nf, GEN pr, long e)
 {
   pari_sp av = avma;
   long a;
@@ -2007,7 +2008,7 @@ log_prk(GEN nf, GEN a, long nbgen, GEN list, GEN prk)
 
 /* multiplicative group (1 + pr) / (1 + pr^e) */
 GEN
-principal_units(GEN nf, GEN pr, long e)
+idealprincipalunits(GEN nf, GEN pr, long e)
 {
   pari_sp av = avma;
   long c, i, j, k, nbgen;
@@ -2016,7 +2017,7 @@ principal_units(GEN nf, GEN pr, long e)
   long cp = 0;
 
   nf = checknf(nf); pre = idealpows(nf, pr, e);
-  L2 = principal_units_i(nf, pr, e);
+  L2 = principal_units(nf, pr, e);
   c = lg(L2); gen = cgetg(c, t_VEC);
   for (j = 1; j < c; j++) gel(gen, j) = gmael(L2,j,2);
   gen = shallowconcat1(gen); nbgen = lg(gen)-1;
@@ -2158,16 +2159,17 @@ join_bid(GEN nf, GEN bid1, GEN bid2)
 {
   pari_sp av = avma;
   long i, nbgen, lx, lx1,lx2, l1,l2;
-  GEN I1,I2, f1,f2, G1,G2, fa1,fa2, lists1,lists2, cyc1,cyc2;
+  GEN I1,I2, G1,G2, fa1,fa2, lists1,lists2, cyc1,cyc2;
   GEN lists, fa, U, cyc, y, u1 = NULL, x, gen;
 
-  f1 = gel(bid1,1); I1 = gel(f1,1);
-  f2 = gel(bid2,1); I2 = gel(f2,1);
+  I1 = bid_get_ideal(bid1);
+  I2 = bid_get_ideal(bid2);
   if (gequal1(gcoeff(I1,1,1))) return bid2; /* frequent trivial case */
-  G1 = gel(bid1,2); G2 = gel(bid2,2);
-  fa1= gel(bid1,3); fa2= gel(bid2,3); x = idealmul(nf, I1,I2);
+  G1 = bid_get_grp(bid1);
+  G2 = bid_get_grp(bid2);
+  fa1= gel(bid1,3);
+  fa2= gel(bid2,3); x = idealmul(nf, I1,I2);
   fa = famat_mul_shallow(fa1, fa2);
-
   lists1 = gel(bid1,4); lx1 = lg(lists1);
   lists2 = gel(bid2,4); lx2 = lg(lists2);
   /* concat (lists1 - last elt [nfarchstar]) + lists2 */
@@ -2175,12 +2177,12 @@ join_bid(GEN nf, GEN bid1, GEN bid2)
   for (i=1; i<lx1-1; i++) gel(lists,i) = gel(lists1,i);
   for (   ; i<lx; i++)    gel(lists,i) = gel(lists2,i-lx1+2);
 
-  cyc1 = gel(G1,2); l1 = lg(cyc1);
-  cyc2 = gel(G2,2); l2 = lg(cyc2);
+  cyc1 = abgrp_get_cyc(G1); l1 = lg(cyc1);
+  cyc2 = abgrp_get_cyc(G2); l2 = lg(cyc2);
   gen = (lg(G1)>3 && lg(G2)>3)? gen_1: NULL;
   nbgen = l1+l2-2;
   cyc = ZM_snf_group(diagonal_shallow(shallowconcat(cyc1,cyc2)),
-                 &U, gen? &u1: NULL);
+                     &U, gen? &u1: NULL);
   if (nbgen) {
     GEN U1 = gel(bid1,5), U2 = gel(bid2,5);
     U1 = l1 == 1? zeromat(nbgen,lg(U1)-1): ZM_mul(vecslice(U, 1, l1-1),   U1);
@@ -2192,19 +2194,23 @@ join_bid(GEN nf, GEN bid1, GEN bid2)
 
   if (gen)
   {
-    GEN mu,mv, u,v, uv = idealaddtoone(nf,gel(f1,1),gel(f2,1));
-    u = gel(uv,1);
-    v = gel(uv,2);
+    GEN mu,mv, u,v = idealaddtoone_i(nf,I2,I1);
     mv = zk_scalar_or_multable(nf, v);
     if (typ(mv) == t_INT)
-      mu = subsi(1,mv);
+    {
+      mu = u = subui(1,mv);
+      v = mv;
+    }
     else
+    {
+      u = unnf_minus_x(v);
       mu = RgM_Rg_add(ZM_neg(mv), gen_1); /* mult by u = 1-v */
-    gen = shallowconcat(makeprimetoidealvec(x,u,mv, gel(G1,3)),
-                        makeprimetoidealvec(x,v,mu, gel(G2,3)));
+    }
+    gen = shallowconcat(makeprimetoidealvec(x,u,mv, abgrp_get_gen(G1)),
+                        makeprimetoidealvec(x,v,mu, abgrp_get_gen(G2)));
   }
   y = cgetg(6,t_VEC);
-  gel(y,1) = mkvec2(x, gel(f1,2));
+  gel(y,1) = mkvec2(x, bid_get_arch(bid1));
   gel(y,3) = fa;
   gel(y,4) = lists;
   gel(y,5) = U;

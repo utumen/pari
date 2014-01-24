@@ -97,7 +97,7 @@ checkbid_i(GEN bid)
 {
   GEN f;
   if (typ(bid)!=t_VEC || lg(bid)!=6) return NULL;
-  f = gel(bid,1);
+  f = bid_get_mod(bid);
   if (typ(f)!=t_VEC || lg(f)!=3) return NULL;
   return bid;
 }
@@ -107,7 +107,7 @@ checkbid(GEN bid)
   if (!checkbid_i(bid)) pari_err_TYPE("checkbid",bid);
 }
 void
-checkabelian_group(GEN v)
+checkabgrp(GEN v)
 {
   if (typ(v) == t_VEC) switch(lg(v))
   {
@@ -117,7 +117,7 @@ checkabelian_group(GEN v)
             return;/*OK*/
     default: break;
   }
-  pari_err_TYPE("checkabelian_group",v);
+  pari_err_TYPE("checkabgrp",v);
 }
 
 GEN
