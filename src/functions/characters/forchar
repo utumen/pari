@@ -1,0 +1,5 @@
+Function: forchar
+Section: number_theoretical
+C-Name: forchar0
+Prototype: vV=GI
+Help: forchar(chi=G,E): evaluate expression E on each Dirichlet character of G.

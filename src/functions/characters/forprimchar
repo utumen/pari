@@ -1,0 +1,6 @@
+Function: forprimchar
+Section: number_theoretical
+C-Name: forprimchar
+Prototype: vV=GI
+Help: forprimchar(chi=G,E): evaluate expression E on each primitive Dirichlet
+  character of G.

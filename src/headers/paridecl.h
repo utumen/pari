@@ -1361,6 +1361,23 @@ GEN     gzetakall(GEN nfz, GEN s, long flag, long prec);
 GEN     initzeta(GEN pol, long prec);
 GEN     dirzetak(GEN nf, GEN b);
 
+/* dirichlet.c */
+void    checkchargroup(GEN c);
+void    checkchar(GEN chi);
+void    checkprimchar(GEN C, GEN chi);
+GEN     chargroupinit(GEN N);
+GEN     charinit(GEN C, GEN a);
+GEN     chargrouplog(GEN C, GEN k);
+GEN     chareval(GEN C, GEN chi, GEN k, GEN z, long prec);
+long    charisprimitive(GEN C, GEN chi);
+long    charparity(GEN C, GEN chi);
+GEN     charvecevallog(GEN C, GEN chi, long K);
+GEN     charevallog0(GEN C, GEN chi, GEN b);
+GEN     charveceval(GEN C, GEN chi, long K, long prec);
+GEN     charnumprimitive(GEN N);
+void    forprimchar(GEN C, GEN code);
+void    forchar0(GEN G, GEN code);
+
 /* base1.c */
 
 GEN     FpX_FpC_nfpoleval(GEN nf, GEN pol, GEN a, GEN p);

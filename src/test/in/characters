@@ -1,0 +1,42 @@
+/*default(parisize,"50M");*/
+/* chargroupinit */
+G8 = chargroupinit(8)
+G95 = chargroupinit(95)
+NN = 40487*4*27; GG = chargroupinit(NN)
+nn = 487*27; gg = chargroupinit(nn)
+/* charinit */
+c8 = charinit(G8,3)
+charinit(G8,chargrouplog(G8,3))
+c95 = charinit(G95, 27)
+cc = charinit(gg,59)
+cc = charinit(gg,61)
+/*charparity(gg,cc)*/
+/* operations */
+/*charpow(G8,c8,3)*/
+/* number primitive and list primitive */
+/*#charvecprimitive(G95)*/
+n = 0; forprimchar(c=GG,n++); n == charnumprimitive(GG)
+/* Dirichlet series, log form */
+a = Vec(charvecevallog(G95, c95,0))
+vector(#a, k, charevallog(G95, c95, k))
+round(chareval(G95, c95, 12),&e)
+/* check orthogonality relations, in cyclotomic field */
+expo = G95[2];
+phi = polcyclo(expo); z = Mod(x,phi);
+s = 0; forchar(c=G95, s += chareval(G95,c,11,z^(expo\c[1]))); s
+s = 0; forchar(c=G95, s += chareval(G95,c,1,z^(expo\c[1]))); s
+z = z^(expo\c95[1]);
+s = 0; for(k=0,95, s += chareval(G95,c95,k,z)); s
+/* root number using L series (here the character is even) */
+\p54
+K = ceil(sqrt(nn/Pi*54*log(10)));
+a = charvecevallog(gg, cc, K);
+z = exp(2*I*Pi/cc[1]);
+t = exp(-Pi/nn); t2 = t^2; dt = t;
+s1 = t; for(k=2,K,dt *= t2; t *= dt; if(a[k]>=0, s1 += z^a[k]*t));
+2*arg(s1)
+/* root number by complete Gauss sum -- *much* slower */
+a = charvecevallog(gg, cc, 0);
+zN = exp(2*I*Pi/nn);
+s2 = 0; forstep(k=nn-1,1,-1, s2 = if(a[k]>=0,z^a[k],0)+zN*s2); s2*= zN;
+arg(s2)

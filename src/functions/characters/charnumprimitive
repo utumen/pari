@@ -1,0 +1,8 @@
+Function: charnumprimitive
+Section: number_theoretical
+C-Name: charnumprimitive
+Prototype: G
+Help: charnumprimitive(N): number of primitive characters modulo N.
+Doc:
+  computes the number of primitive characters modulo N, that is
+  $\prod_{p^e\| N} \phi(p^e) - \phi(p^{e-1})$.

@@ -1,0 +1,5 @@
+Function: charisprimitive
+Section: number_theoretical
+C-Name: charisprimitive
+Prototype: lGG
+Help: charisprimitive(G,chi): returns G[1] == chi[4]

@@ -1,0 +1,7 @@
+Function: charevallog
+Section: number_theoretical
+C-Name: charevallog0
+Prototype: GGG
+Help: charevallog(G,chi,k): G being a Dirichlet group and chi a character of order
+  o = chi[1], returns the exponent x such that chi(k) = e(x/o), with 0 <= x < o.
+  If k is not invertible, return -1.

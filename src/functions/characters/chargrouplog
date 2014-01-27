@@ -1,0 +1,14 @@
+Function: chargrouplog
+Section: number_theoretical
+C-Name: chargrouplog
+Prototype: GG
+Help: chargrouplog(G,k): return the Conrey logarithm of k in the Dirichlet
+  group G.
+Doc:
+  Let $N = \prod p^{e_p}$ a modulus, the Conrey logarithm is an explicit
+  isomorphism between $(Z/N\Z)^\ast$ and the product of cyclic groups
+  $\Z/\phi(p^e)\Z$ for odd p, and split component at p=2 if $8\mid N$.
+  
+  The isomorphism is obtained by choosing at each odd prime $p$ the smallest
+  generator of $(Z/p^2\Z)^\ast$, and generators $-1$ and $5$ on even
+  components.
