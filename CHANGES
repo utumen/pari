@@ -98,6 +98,10 @@ BA 67- Configure --time=ftime actually tested times, not ftime. Remove ftime
        from the default list of timer functions (reports wallclock time, not
        CPU time) [#1523]
    68- polredabs() could (find then) forget some polynomials [#1511]
+   69- poldisc(x^3 + Mod(2,3)*x^2) --> e_INV
+   70- (Mod(4.,y^2+1)*(1 + O(x)))^(1/2) -> junk (= [2.0+O(x)),2.0+O(x)]~).
+       Worse if other t_POLMOD coefficients. Now exception.
+   71- sin(O(p)) returned 1+O(p) instead of O(p)
 
   Changed
     1- default help text for a user function is now as in \u:
@@ -129,7 +133,7 @@ JD 14- polcyclo(n, x) now works for all roots of 1
    17- x t_REAL * y t_INT: either convert y to t_REAL (as before) or use
        integer multiplication (if lg(x) >> lg(y))
    18- GP: all results are now stored in GP history, together with the time
-       to obtain them [ used to only store non-gnil results, and no timings ]
+       to obtain them [ we used to only store non-gnil results, and no timings ]
    19- chinese(t_POL,t_POL): allow polynomials of different degrees
    20- deplin(): use FpM/Flm/F2m routines if possible (like all other generic
        linear algebra routines)
@@ -163,6 +167,16 @@ BA 35- FlxYqQ_pow: renamed to FlxYqq_pow, and moduli order changed.
        ideals, as produced by idealfactor
    37- define eulerphi(0) = 2 [ now eulerphi(n) = znstar(n).no for all n ]
    38- allow subst(t_SER,x,exact 0): subst(2+O(x),x,Mod(0,3))->Mod(2,3) [#1513]
+   39- [libpari] rename gsh -> gsinh, gch -> gcosh, gth -> gtanh,
+       gash -> gasinh, gach -> gacosh, gath -> gatanh, ggamd -> ggammah
+       (follow GP names)
+   40- no longer naively use the Karatsuba/3M formula to multiply t_COMPLEX
+       of t_REALs: loss of accuracy is too important and unpredictable from the
+       user's point of view [ e.g. (1+ 1e-90*I)*(1e90+I) -> 1. E90 + 0.E52*I,
+       when the definition directly yields 1. E90 + 2*I ]. Could use it when
+       the exponents of real/imaginary parts are close, increasing the
+       precision by the exponent difference (increasing overhead...): not done
+       yet.
 
   Added
 EP  1- Configure option for gcov/lcov support
@@ -224,6 +238,8 @@ BA 40- [libpari] FpM_powu/Flm_powu/F2m_powu
    41- new GP function idealprincipalunits
    42- [libpari] checkabgrp, abgrp_get_no, abgrp_get_cyc, abgrp_get_gen,
        bid_get_grp, bid_get_no
+   43- [libpari] FpX_disc
+   44- [libpari] retmkcomplex
 
   Removed
     1- optional flag to factorpadic() [ enabling Buchman-Lenstra + round2 ]

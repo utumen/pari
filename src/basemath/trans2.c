@@ -136,15 +136,10 @@ gatan(GEN x, long prec)
 
   switch(typ(x))
   {
-    case t_REAL:
-      return mpatan(x);
-
+    case t_REAL: return mpatan(x);
     case t_COMPLEX: /* atan(x) = -i atanh(ix) */
       if (ismpzero(gel(x,2))) return gatan(gel(x,1), prec);
-      av = avma; return gerepilecopy(av, mulcxmI(gath(mulcxI(x),prec)));
-
-    case t_INTMOD: case t_PADIC: pari_err_TYPE("gatan",x);
-
+      av = avma; return gerepilecopy(av, mulcxmI(gatanh(mulcxI(x),prec)));
     default:
       av = avma; if (!(y = toser_i(x))) break;
       if (valp(y) < 0) pari_err_DOMAIN("atan","valuation", "<", gen_0, x);
@@ -154,7 +149,7 @@ gatan(GEN x, long prec)
       if (!valp(y)) a = gadd(a, gatan(gel(y,2),prec));
       return gerepileupto(av, a);
   }
-  return transc(gatan,x,prec);
+  return trans_eval("atan",gatan,x,prec);
 }
 /********************************************************************/
 /**                                                                **/
@@ -176,7 +171,7 @@ mpasin(GEN x) {
   return gerepileuptoleaf(av, z);
 }
 
-static GEN mpach(GEN x);
+static GEN mpacosh(GEN x);
 GEN
 gasin(GEN x, long prec)
 {
@@ -195,16 +190,14 @@ gasin(GEN x, long prec)
       if (expo(x) < 0) return mpasin(x);
       y = cgetg(3,t_COMPLEX);
       gel(y,1) = Pi2n(-1, realprec(x));
-      gel(y,2) = mpach(x);
+      gel(y,2) = mpacosh(x);
       if (sx < 0) togglesign(gel(y,1)); else togglesign(gel(y,2));
       return y;
 
     case t_COMPLEX: /* asin(z) = -i asinh(iz) */
       if (ismpzero(gel(x,2))) return gasin(gel(x,1), prec);
       av = avma;
-      return gerepilecopy(av, mulcxmI(gash(mulcxI(x), prec)));
-
-    case t_INTMOD: case t_PADIC: pari_err_TYPE("gasin",x);
+      return gerepilecopy(av, mulcxmI(gasinh(mulcxI(x), prec)));
     default:
       av = avma; if (!(y = toser_i(x))) break;
       if (gequal0(y)) return gerepilecopy(av, y);
@@ -222,7 +215,7 @@ gasin(GEN x, long prec)
       if (!valp(y)) a = gadd(a, gasin(gel(y,2),prec));
       return gerepileupto(av, a);
   }
-  return transc(gasin,x,prec);
+  return trans_eval("asin",gasin,x,prec);
 }
 /********************************************************************/
 /**                                                                **/
@@ -265,7 +258,7 @@ gacos(GEN x, long prec)
         return sx > 0? real_0_bit( -(bit_prec(x)>>1) ) : mppi(realprec(x));
       if (expo(x) < 0) return mpacos(x);
 
-      y = cgetg(3,t_COMPLEX); p1 = mpach(x);
+      y = cgetg(3,t_COMPLEX); p1 = mpacosh(x);
       if (sx < 0) { gel(y,1) = mppi(realprec(x)); togglesign(p1); }
       else gel(y,1) = gen_0;
       gel(y,2) = p1; return y;
@@ -276,9 +269,7 @@ gacos(GEN x, long prec)
       p1 = gadd(x, mulcxI(gsqrt(gsubsg(1,gsqr(x)), prec)));
       y = glog(p1,prec); /* log(x + I*sqrt(1-x^2)) */
       return gerepilecopy(av, mulcxmI(y));
-
-    case t_INTMOD: case t_PADIC: pari_err_TYPE("gacos",x);
-    case t_SER:
+    default:
       av = avma; if (!(y = toser_i(x))) break;
       if (valp(y) < 0) pari_err_DOMAIN("acos","valuation", "<", gen_0, x);
       if (lg(y) > 2)
@@ -293,7 +284,7 @@ gacos(GEN x, long prec)
       a = (lg(y)==2 || valp(y))? Pi2n(-1, prec): gacos(gel(y,2),prec);
       return gerepileupto(av, gadd(a,p1));
   }
-  return transc(gacos,x,prec);
+  return trans_eval("acos",gacos,x,prec);
 }
 /********************************************************************/
 /**                                                                **/
@@ -353,28 +344,14 @@ cxarg(GEN x, GEN y, long prec)
 GEN
 garg(GEN x, long prec)
 {
-  long tx = typ(x);
-  pari_sp av;
-
   if (gequal0(x)) pari_err_DOMAIN("arg", "argument", "=", gen_0, x);
-  switch(tx)
+  switch(typ(x))
   {
     case t_REAL: prec = realprec(x); /* fall through */
-    case t_INT: case t_FRAC:
-      return (gsigne(x)>0)? real_0(prec): mppi(prec);
-
-    case t_QUAD:
-      av = avma;
-      return gerepileuptoleaf(av, garg(quadtofp(x, prec), prec));
-
-    case t_COMPLEX:
-      return cxarg(gel(x,1),gel(x,2),prec);
-
-    case t_VEC: case t_COL: case t_MAT:
-      return transc(garg,x,prec);
+    case t_INT: case t_FRAC: return (gsigne(x)>0)? real_0(prec): mppi(prec);
+    case t_COMPLEX: return cxarg(gel(x,1),gel(x,2),prec);
   }
-  pari_err_TYPE("garg",x);
-  return NULL; /* not reached */
+  return trans_eval("arg",garg,x,prec);
 }
 
 /********************************************************************/
@@ -384,7 +361,7 @@ garg(GEN x, long prec)
 /********************************************************************/
 
 static GEN
-mpch(GEN x)
+mpcosh(GEN x)
 {
   pari_sp av;
   GEN z;
@@ -399,28 +376,27 @@ mpch(GEN x)
 }
 
 GEN
-gch(GEN x, long prec)
+gcosh(GEN x, long prec)
 {
   pari_sp av;
   GEN y, p1;
 
   switch(typ(x))
   {
-    case t_REAL: return mpch(x);
+    case t_REAL: return mpcosh(x);
     case t_COMPLEX:
       if (isintzero(gel(x,1))) return gcos(gel(x,2),prec);
       /* fall through */
     case t_PADIC:
       av = avma; p1 = gexp(x,prec); p1 = gadd(p1, ginv(p1));
       return gerepileupto(av, gmul2n(p1,-1));
-    case t_INTMOD: pari_err_TYPE("gch",x);
     default:
       av = avma; if (!(y = toser_i(x))) break;
       if (gequal0(y) && valp(y) == 0) return gerepilecopy(av, y);
       p1 = gexp(y,prec); p1 = gadd(p1, ginv(p1));
       return gerepileupto(av, gmul2n(p1,-1));
   }
-  return transc(gch,x,prec);
+  return trans_eval("cosh",gcosh,x,prec);
 }
 /********************************************************************/
 /**                                                                **/
@@ -429,7 +405,7 @@ gch(GEN x, long prec)
 /********************************************************************/
 
 static GEN
-mpsh(GEN x)
+mpsinh(GEN x)
 {
   pari_sp av;
   long ex = expo(x), lx;
@@ -443,32 +419,27 @@ mpsh(GEN x)
 }
 
 GEN
-gsh(GEN x, long prec)
+gsinh(GEN x, long prec)
 {
   pari_sp av;
   GEN y, p1;
 
   switch(typ(x))
   {
-    case t_REAL: return mpsh(x);
+    case t_REAL: return mpsinh(x);
     case t_COMPLEX:
-      if (isintzero(gel(x,1))) {
-        GEN z = cgetg(3, t_COMPLEX);
-        gel(z,1) = gen_0;
-        gel(z,2) = gsin(gel(x,2),prec); return z;
-      }
+      if (isintzero(gel(x,1))) retmkcomplex(gen_0, gsin(gel(x,2),prec));
       /* fall through */
     case t_PADIC:
       av = avma; p1 = gexp(x,prec); p1 = gsub(p1, ginv(p1));
       return gerepileupto(av, gmul2n(p1,-1));
-    case t_INTMOD:
     default:
       av = avma; if (!(y = toser_i(x))) break;
       if (gequal0(y) && valp(y) == 0) return gerepilecopy(av, y);
       p1 = gexp(y, prec); p1 = gsub(p1, ginv(p1));
       return gerepileupto(av, gmul2n(p1,-1));
   }
-  return transc(gsh,x,prec);
+  return trans_eval("sinh",gsinh,x,prec);
 }
 /********************************************************************/
 /**                                                                **/
@@ -477,7 +448,7 @@ gsh(GEN x, long prec)
 /********************************************************************/
 
 static GEN
-mpth(GEN x)
+mptanh(GEN x)
 {
   long lx, s = signe(x);
   GEN y;
@@ -499,27 +470,22 @@ mpth(GEN x)
 }
 
 GEN
-gth(GEN x, long prec)
+gtanh(GEN x, long prec)
 {
   pari_sp av;
   GEN y, t;
 
   switch(typ(x))
   {
-    case t_REAL: return mpth(x);
+    case t_REAL: return mptanh(x);
     case t_COMPLEX:
-      if (isintzero(gel(x,1))) {
-        GEN z = cgetg(3, t_COMPLEX);
-        gel(z,1) = gen_0;
-        gel(z,2) = gtan(gel(x,2),prec); return z;
-      }
+      if (isintzero(gel(x,1))) retmkcomplex(gen_0, gtan(gel(x,2),prec));
       /* fall through */
     case t_PADIC:
       av = avma;
       t = gexp(gmul2n(x,1),prec);
       t = gdivsg(-2, gaddgs(t,1));
       return gerepileupto(av, gaddsg(1,t));
-    case t_INTMOD: pari_err_TYPE("gth",x);
     default:
       av = avma; if (!(y = toser_i(x))) break;
       if (gequal0(y)) return gerepilecopy(av, y);
@@ -527,7 +493,7 @@ gth(GEN x, long prec)
       t = gdivsg(-2, gaddgs(t,1));
       return gerepileupto(av, gaddsg(1,t));
   }
-  return transc(gth,x,prec);
+  return trans_eval("tanh",gtanh,x,prec);
 }
 /********************************************************************/
 /**                                                                **/
@@ -537,7 +503,7 @@ gth(GEN x, long prec)
 
 /* x != 0 */
 static GEN
-mpash(GEN x)
+mpasinh(GEN x)
 {
   GEN z, res;
   pari_sp av;
@@ -551,7 +517,7 @@ mpash(GEN x)
 }
 
 GEN
-gash(GEN x, long prec)
+gasinh(GEN x, long prec)
 {
   pari_sp av;
   GEN a, y, p1;
@@ -560,21 +526,20 @@ gash(GEN x, long prec)
   {
     case t_REAL:
       if (!signe(x)) return rcopy(x);
-      return mpash(x);
+      return mpasinh(x);
 
     case t_COMPLEX:
-      if (ismpzero(gel(x,2))) return gash(gel(x,1), prec);
+      if (ismpzero(gel(x,2))) return gasinh(gel(x,1), prec);
       av = avma;
       if (ismpzero(gel(x,1))) /* avoid cancellation */
         return gerepilecopy(av, mulcxI(gasin(gel(x,2), prec)));
       p1 = gadd(x, gsqrt(gaddsg(1,gsqr(x)), prec));
       y = glog(p1,prec); /* log (x + sqrt(1+x^2)) */
       return gerepileupto(av, y);
-    case t_INTMOD: case t_PADIC: pari_err_TYPE("gash",x);
     default:
       av = avma; if (!(y = toser_i(x))) break;
       if (gequal0(y)) return gerepilecopy(av, y);
-      if (valp(y) < 0) pari_err_DOMAIN("ash","valuation", "<", gen_0, x);
+      if (valp(y) < 0) pari_err_DOMAIN("asinh","valuation", "<", gen_0, x);
       p1 = gaddsg(1,gsqr(y));
       if (gequal0(p1))
       {
@@ -584,10 +549,10 @@ gash(GEN x, long prec)
       }
       p1 = gdiv(derivser(y), gsqrt(p1,prec));
       a = integser(p1);
-      if (!valp(y)) a = gadd(a, gash(gel(y,2),prec));
+      if (!valp(y)) a = gadd(a, gasinh(gel(y,2),prec));
       return gerepileupto(av, a);
   }
-  return transc(gash,x,prec);
+  return trans_eval("asinh",gasinh,x,prec);
 }
 /********************************************************************/
 /**                                                                **/
@@ -597,7 +562,7 @@ gash(GEN x, long prec)
 
 /* |x| >= 1, return ach(|x|) */
 static GEN
-mpach(GEN x)
+mpacosh(GEN x)
 {
   pari_sp av = avma;
   GEN z;
@@ -607,7 +572,7 @@ mpach(GEN x)
 }
 
 GEN
-gach(GEN x, long prec)
+gacosh(GEN x, long prec)
 {
   pari_sp av;
   GEN y, p1;
@@ -617,34 +582,31 @@ gach(GEN x, long prec)
     case t_REAL: {
       long s = signe(x), e = expo(x);
       GEN a, b;
-      if (s > 0 && e >= 0) return mpach(x);
+      if (s > 0 && e >= 0) return mpacosh(x);
       /* x < 1 */
       y = cgetg(3,t_COMPLEX); a = gen_0;
       if (s == 0) b = acos0(e);
       else if (e < 0) b = mpacos(x); /* -1 < x < 1 */
       else {
-        if (!absrnz_equal1(x)) a = mpach(x);
+        if (!absrnz_equal1(x)) a = mpacosh(x);
         b = mppi(realprec(x));
       }
       gel(y,1) = a;
       gel(y,2) = b; return y;
     }
     case t_COMPLEX:
-      if (ismpzero(gel(x,2))) return gach(gel(x,1), prec);
+      if (ismpzero(gel(x,2))) return gacosh(gel(x,1), prec);
       av = avma;
       p1 = gadd(x, gsqrt(gaddsg(-1,gsqr(x)), prec));
       y = glog(p1,prec); /* log(x + sqrt(x^2-1)) */
       if (signe(real_i(y)) < 0) y = gneg(y);
       return gerepileupto(av, y);
-
-    case t_INTMOD: case t_PADIC: pari_err_TYPE("gach",x);
-
     default: {
       GEN a;
       long v;
       av = avma; if (!(y = toser_i(x))) break;
       v = valp(y);
-      if (v < 0) pari_err_DOMAIN("ach","valuation", "<", gen_0, x);
+      if (v < 0) pari_err_DOMAIN("acosh","valuation", "<", gen_0, x);
       if (gequal0(y))
       {
         if (!v) return gerepilecopy(av, y);
@@ -659,12 +621,12 @@ gach(GEN x, long prec)
       else
       {
         p1 = gel(y,2); if (gequal1(p1)) return gerepileupto(av,a);
-        p1 = gach(p1, prec);
+        p1 = gacosh(p1, prec);
       }
       return gerepileupto(av, gadd(p1,a));
     }
   }
-  return transc(gach,x,prec);
+  return trans_eval("acosh",gacosh,x,prec);
 }
 /********************************************************************/
 /**                                                                **/
@@ -674,7 +636,7 @@ gach(GEN x, long prec)
 
 /* |x| < 1, x != 0 */
 static GEN
-mpath(GEN x)
+mpatanh(GEN x)
 {
   pari_sp av = avma;
   long ex = expo(x);
@@ -686,7 +648,7 @@ mpath(GEN x)
 }
 
 GEN
-gath(GEN x, long prec)
+gatanh(GEN x, long prec)
 {
   long sx;
   pari_sp av;
@@ -697,7 +659,7 @@ gath(GEN x, long prec)
     case t_REAL:
       sx = signe(x);
       if (!sx) return real_0_bit(expo(x));
-      if (expo(x) < 0) return mpath(x);
+      if (expo(x) < 0) return mpatanh(x);
 
       y = cgetg(3,t_COMPLEX);
       av = avma;
@@ -714,20 +676,19 @@ gath(GEN x, long prec)
       return y;
 
     case t_COMPLEX: /* 2/(1-z) - 1 = (1+z) / (1-z) */
-      if (ismpzero(gel(x,2))) return gath(gel(x,1), prec);
+      if (ismpzero(gel(x,2))) return gatanh(gel(x,1), prec);
       av = avma; z = glog( gaddgs(gdivsg(2,gsubsg(1,x)),-1), prec );
       return gerepileupto(av, gmul2n(z,-1));
 
-    case t_INTMOD: case t_PADIC: pari_err_TYPE("gath",x);
     default:
       av = avma; if (!(y = toser_i(x))) break;
-      if (valp(y) < 0) pari_err_DOMAIN("ath","valuation", "<", gen_0, x);
+      if (valp(y) < 0) pari_err_DOMAIN("atanh","valuation", "<", gen_0, x);
       z = gdiv(derivser(y), gsubsg(1,gsqr(y)));
       a = integser(z);
-      if (!valp(y)) a = gadd(a, gath(gel(y,2),prec));
+      if (!valp(y)) a = gadd(a, gatanh(gel(y,2),prec));
       return gerepileupto(av, a);
   }
-  return transc(gath,x,prec);
+  return trans_eval("atanh",gatanh,x,prec);
 }
 /********************************************************************/
 /**                                                                **/
@@ -1294,23 +1255,22 @@ gammahs(long m, long prec)
   affrr(z, y); avma = av; return y;
 }
 GEN
-ggamd(GEN x, long prec)
+ggammah(GEN x, long prec)
 {
   switch(typ(x))
   {
-    case t_INT: {
+    case t_INT:
+    {
       long k = itos(x);
-      if (labs(k) > 962353) pari_err_OVERFLOW("ggamd");
+      if (labs(k) > 962353) pari_err_OVERFLOW("gammah");
       return gammahs(k<<1, prec);
     }
-    case t_REAL: case t_FRAC: case t_COMPLEX: case t_QUAD:
-    case t_PADIC: case t_SER: {
+    case t_REAL: case t_COMPLEX: case t_PADIC: case t_SER: {
       pari_sp av = avma;
       return gerepileupto(av, ggamma(gadd(x,ghalf), prec));
     }
-    case t_INTMOD: pari_err_TYPE("ggamd",x);
   }
-  return transc(ggamd,x,prec);
+  return trans_eval("gammah",ggammah,x,prec);
 }
 
 /* find n such that n+v_p(n!)>=k p^2/(p-1)^2 */
@@ -1440,7 +1400,7 @@ ggamma(GEN x, long prec)
       if (signe(x) <= 0)
         pari_err_DOMAIN("gamma","argument", "=",
                          strtoGENstr("non-positive integer"), x);
-      if (cmpiu(x,481177) > 0) pari_err_OVERFLOW("ggamma");
+      if (cmpiu(x,481177) > 0) pari_err_OVERFLOW("gamma");
       return mpfactr(itos(x) - 1, prec);
 
     case t_REAL: case t_COMPLEX:
@@ -1451,13 +1411,12 @@ ggamma(GEN x, long prec)
       z = gel(x,1); /* true argument is z/2 */
       if (is_bigint(z) || labs(m = itos(z)) > 962354)
       {
-        pari_err_OVERFLOW("ggamma");
+        pari_err_OVERFLOW("gamma");
         return NULL; /* not reached */
       }
       return gammahs(m-1, prec);
 
     case t_PADIC: return Qp_gamma(x);
-    case t_INTMOD: pari_err_TYPE("ggamma",x);
     default:
       av = avma; if (!(y = toser_i(x))) break;
       /* exp(lngamma) */
@@ -1478,7 +1437,7 @@ ggamma(GEN x, long prec)
       }
       return gerepileupto(av, z);
   }
-  return transc(ggamma,x,prec);
+  return trans_eval("gamma",ggamma,x,prec);
 }
 
 GEN
@@ -1535,9 +1494,8 @@ glngamma(GEN x, long prec)
       return gerepileupto(av, p1);
 
     case t_PADIC: av = avma; return gerepileupto(av, Qp_log(Qp_gamma(x)));
-    case t_INTMOD: pari_err_TYPE("glngamma",x);
   }
-  return transc(glngamma,x,prec);
+  return trans_eval("lngamma",glngamma,x,prec);
 }
 /********************************************************************/
 /**                                                                **/
@@ -1721,7 +1679,6 @@ serpsiz0(GEN z0, long L, long v, long prec)
 static GEN
 serpsi(GEN y, long prec)
 {
-  pari_sp av = avma;
   GEN Q, z0, Y;
   long L = lg(y)-2, v  = varn(y), vy = valp(y);
   int reflect;
@@ -1748,17 +1705,20 @@ serpsi(GEN y, long prec)
     else
       Q = gadd(Q, gmul(pi, gcotan(gmul(pi,Y), prec)));
   }
-  return gerepileupto(av, Q);
+  return Q;
 }
 
 GEN
 gpsi(GEN x, long prec)
 {
+  pari_sp av;
+  GEN y;
   switch(typ(x))
   {
     case t_REAL: case t_COMPLEX: return cxpsi(x,prec);
-    case t_INTMOD: case t_PADIC: pari_err_TYPE("gpsi",x);
-    case t_SER: return serpsi(x,prec);
+    default:
+      av = avma; if (!(y = toser_i(x))) break;
+      return gerepileupto(av, serpsi(y,prec));
   }
-  return transc(gpsi,x,prec);
+  return trans_eval("psi",gpsi,x,prec);
 }

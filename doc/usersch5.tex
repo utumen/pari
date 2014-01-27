@@ -105,8 +105,9 @@ engine.
 \fun{void}{pari_stackcheck_init}{void *stackbase} controls the system stack
 exhaustion checking code in the GP interpreter. This should be used when the
 system stack base address change or when the address seen by \kbd{pari\_init}
-is too far from the base address. If stackbase is \kbd{NULL}, disable the
-check, else set the base address to stackbase. It is normally used this way
+is too far from the base address. If \kbd{stackbase} is \kbd{NULL}, disable the
+check, else set the base address to \kbd{stackbase}. It is normally used this
+way
 \bprog
 int thread_start (...)
 {
@@ -3948,6 +3949,9 @@ in variable \kbd{v}, of degree less than~\kbd{d}.
 of \kbd{x} and \kbd{y}, both \kbd{FpX}. The result is a \typ{INT}
 belonging to $[0,p-1]$.
 
+\fun{GEN}{FpX_disc}{GEN x, GEN p} returns the discriminant
+of the \kbd{FpX} \kbd{x}. The result is a \typ{INT} belonging to $[0,p-1]$.
+
 \fun{GEN}{FpX_FpXY_resultant}{GEN a, GEN b, GEN p}, \kbd{a} a \typ{POL} of
 \typ{INT}s (say in variable $X$), \kbd{b} a \typ{POL} (say in variable $X$)
 whose coefficients are either \typ{POL}s in $\Z[Y]$ or \typ{INT}s.
@@ -6953,7 +6957,8 @@ caller).
 
 \fun{GEN}{QX_complex_roots}{GEN p, long l} returns the complex roots of the
 \kbd{QX} $p$ at accuracy $l$, where real roots are returned as \typ{REAL}s.
-More efficient when $p$ is irreducible and primitive.
+More efficient when $p$ is irreducible and primitive. Special case
+of \tet{cleanroots}.
 
 \subsec{\kbd{QXQ}}
 
@@ -8041,6 +8046,9 @@ returns the $4$-dimensional \typ{MAT} with columns
 returns the $5$-dimensional \typ{MAT} with columns
 \kbd{x}, \kbd{y}, \kbd{z}, \kbd{t}, \kbd{u}.
 
+\fun{GEN}{retmkcomplex}{GEN x, GEN y}
+returns the \typ{COMPLEX} \kbd{x + I*y}.
+
 \fun{GEN}{retmkfrac}{GEN x, GEN y}
 returns the \typ{FRAC} \kbd{x / y}. Assume $x$ and $y$ are coprime and $y > 1$.
 
@@ -9000,6 +9008,15 @@ non-zero remainder in the polynomial remainder sequence if such a sequence
 was computed, and to \kbd{gen\_0} otherwise (e.g. polynomials of degree 0,
 $u,v$ in $\Q[X]$).
 
+\fun{GEN}{cleanroots}{GEN x, long prec} returns the complex roots of
+the complex polynomial $x$ (with coefficients \typ{INT}, \typ{FRAC},
+\typ{REAL} or \typ{COMPLEX} of the above). The roots are returned
+as \typ{REAL} or \typ{COMPLEX} of \typ{REAL}s of precision \kbd{prec}
+(guaranteeing a non-$0$ imaginary part). See \tet{QX_complex_roots}.
+
+\fun{GEN}{polmod_to_embed}{GEN x, long prec} return the vector of complex
+embeddings of the \typ{POLMOD} $x$ (with complex coefficients). Shallow
+function, simple complex variant of \tet{conjvec}.
 
 \section{Power series}
 
@@ -9013,6 +9030,10 @@ with respect to its main variable.
 the coefficient of the term of degree \kbd{n} in the main variable.
 
 \fun{GEN}{ser_unscale}{GEN P, GEN h} return $P(h x)$, not memory clean.
+
+\fun{GEN}{ser_normalize}{GEN x} divide $x$ by its ``leading term'' so that
+the series is either $0$ or equal to $t^v(1+O(t))$. Shallow function if the
+``leading term'' is $1$.
 
 \section{Functions to handle \typ{FFELT}}
 These functions define the public interface of the \typ{FFELT} type to use in
@@ -9300,6 +9321,21 @@ when $x$ is real and $y$ pure imaginary.
 with \typ{REAL} components. Assign $x$ to \kbd{res}, first shortening
 the components of \kbd{res} if needed (in a \kbd{gerepile}-safe way). Further
 convert \kbd{res} to a \typ{REAL} if $x$ is a \typ{REAL}.
+
+\fun{GEN}{trans_eval}{const char *fun, GEN (*f) (GEN, long), GEN x, long prec}
+evaluate transcendantal function $f$ (named \kbd{"fun"} at the argument
+$x$ and precision \kbd{prec}. This is a quick way to implement a transcendental
+function to be made available under GP, starting from a $C$ function
+handling only \typ{REAL} and \typ{COMPLEX} arguments. This routine first
+converts $x$ to a suitable type:
+
+\item \typ{INT}/\typ{FRAC} to \typ{REAL} of precision \kbd{prec}, \typ{QUAD} to
+\typ{REAL} or \typ{COMPLEX} of precision \kbd{prec}.
+
+\item \typ{POLMOD} to a \typ{COL} of complex embeddings (as in \tet{conjvec})
+
+Then evaluates the function at \typ{VEC}, \typ{COL}, \typ{MAT} arguments
+coefficientwise.
 
 \subsec{Transcendental functions with \typ{PADIC} arguments}
 
