@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2010  The PARI group.
+/* Copyright (C) 2010  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -31,7 +29,6 @@ struct bg_data
   GEN an; /* t_VECSMALL: cache of ap, n <= rootbnd */
   GEN ap; /* t_VECSMALL: cache of ap, p <= rootbnd */
   GEN p;  /* t_VECSMALL: primes <= rootbnd */
-  long lp;
 };
 
 typedef void bg_fun(void*el, GEN *psum, GEN n, GEN a, long jmax);
@@ -42,6 +39,7 @@ typedef void bg_fun(void*el, GEN *psum, GEN n, GEN a, long jmax);
 static void
 gen_BG_add(void *E, bg_fun *fun, struct bg_data *bg, GEN *psum, GEN n, long i, GEN a, GEN lasta)
 {
+  pari_sp av = avma, lim = stack_lim(av,2);
   long j;
   ulong nn = itou_or_0(n);
   if (nn && nn <= bg->rootbnd) bg->an[nn] = itos(a);
@@ -61,6 +59,11 @@ gen_BG_add(void *E, bg_fun *fun, struct bg_data *bg, GEN *psum, GEN n, long i, G
     nexta = mulis(a, bg->ap[j]);
     if (i == j && umodiu(bg->N, p)) nexta = subii(nexta, mului(p, lasta));
     gen_BG_add(E, fun, bg, psum, pn, j, nexta, a);
+    if (low_stack(lim, stack_lim(av,2)))
+    {
+      if (DEBUGMEM>1) pari_warn(warnmem,"gen_BG_add, p=%lu",p);
+      *psum = gerepilecopy(av, *psum);
+    }
   }
 }
 
@@ -68,21 +71,20 @@ static void
 gen_BG_init(struct bg_data *bg, GEN E, GEN N, GEN bnd, GEN ap)
 {
   pari_sp av;
-  long i = 1;
+  long i = 1, l;
   bg->E = E; bg->N = N;
   bg->bnd = bnd;
   bg->rootbnd = itou(sqrtint(bnd));
-  bg->lp = uprimepi(bg->rootbnd);
-  bg->p = primes_zv(bg->lp);
+  bg->p = primes_upto_zv(bg->rootbnd);
+  l = lg(bg->p);
   if (ap)
   { /* reuse known values */
     i = lg(ap);
-    bg->ap = vecsmall_lengthen(ap, maxss(bg->lp,i-1));
+    bg->ap = vecsmall_lengthen(ap, maxss(l,i)-1);
   }
-  else bg->ap = cgetg(bg->lp+1, t_VECSMALL);
+  else bg->ap = cgetg(l, t_VECSMALL);
   av = avma;
-  for (  ; i <= bg->lp; i++, avma = av)
-    bg->ap[i] = itos(ellap(E, utoipos(bg->p[i])));
+  for (  ; i < l; i++, avma = av) bg->ap[i] = itos(ellap(E, utoipos(bg->p[i])));
   avma = av;
   bg->an = zero_zv(bg->rootbnd);
   bg->an[1] = 1;
@@ -91,13 +93,13 @@ gen_BG_init(struct bg_data *bg, GEN E, GEN N, GEN bnd, GEN ap)
 static GEN
 gen_BG_rec(void *E, bg_fun *fun, struct bg_data *bg, GEN sum0)
 {
-  long i, j, lp = bg->lp, lim;
+  long i, j, lp = lg(bg->p)-1, lim;
   GEN bndov2 = shifti(bg->bnd, -1);
   pari_sp av = avma, av2;
   GEN sum, p;
   forprime_t S;
   (void)forprime_init(&S, utoipos(bg->p[lp]+1), bg->bnd);
-  av2 = avma; lim = stack_lim(av2,2);
+  av2 = avma; lim = stack_lim(av2,1);
   if(DEBUGLEVEL)
     err_printf("1st stage, using recursion for p <= %ld\n", bg->p[lp]);
   sum = gcopy(sum0);
@@ -106,7 +108,7 @@ gen_BG_rec(void *E, bg_fun *fun, struct bg_data *bg, GEN sum0)
     ulong pp = bg->p[i];
     long ap = bg->ap[i];
     gen_BG_add(E, fun, bg, &sum, utoipos(pp), i, stoi(ap), gen_1);
-    if (low_stack(lim, stack_lim(av,2)))
+    if (low_stack(lim, stack_lim(av2,1)))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"ellL1, p=%lu",pp);
       sum = gerepileupto(av2, sum);
@@ -130,7 +132,7 @@ gen_BG_rec(void *E, bg_fun *fun, struct bg_data *bg, GEN sum0)
       n = muliu(p, j);
       fun(E, &sum, n, a, j);
     }
-    if (low_stack(lim, stack_lim(av,2)))
+    if (low_stack(lim, stack_lim(av2,1)))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"ellL1, p=%Ps",p);
       sum = gerepilecopy(av2, sum);
@@ -143,7 +145,7 @@ gen_BG_rec(void *E, bg_fun *fun, struct bg_data *bg, GEN sum0)
     GEN ap = ellap(bg->E, p);
     if (!signe(ap)) continue;
     fun(E, &sum, p, ap, 0);
-    if (low_stack(lim, stack_lim(av,2)))
+    if (low_stack(lim, stack_lim(av2,1)))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"ellL1, p=%Ps",p);
       sum = gerepilecopy(av2, sum);

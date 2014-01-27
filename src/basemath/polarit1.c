@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000-2004  The PARI group.
+/* Copyright (C) 2000-2004  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -21,98 +19,151 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /***********************************************************************/
 #include "pari.h"
 #include "paripriv.h"
-
 /*******************************************************************/
 /*                                                                 */
 /*                  POLYNOMIAL EUCLIDEAN DIVISION                  */
 /*                                                                 */
 /*******************************************************************/
+/* x t_POLMOD, y t_POL in the same variable as x[1], return x % y */
+static GEN
+polmod_mod(GEN x, GEN y)
+{
+  GEN z, a, T = gel(x,1);
+  if (RgX_equal(T, y)) return gcopy(x);
+  z = cgetg(3,t_POLMOD); T = RgX_gcd(T,y); a = gel(x,2);
+  gel(z,1) = T;
+  gel(z,2) = (typ(a)==t_POL && varn(a)==varn(T))? RgX_rem(a, T): gcopy(a);
+  return z;
+}
+/* x,y two "scalars", return 0 with type info */
+static GEN
+rem_scal_scal(GEN x, GEN y)
+{
+  pari_sp av = avma;
+  GEN z = gadd(gmul(gen_0,x), gmul(gen_0,y));
+  if (gequal0(y)) pari_err_INV("grem",y);
+  return gerepileupto(av, simplify(z));
+}
+/* x pol, y "scalar", return 0 with type info */
+static GEN
+rem_pol_scal(GEN x, GEN y)
+{
+  pari_sp av = avma;
+  if (gequal0(y)) pari_err_INV("grem",y);
+  return gerepileupto(av, simplify(gmul(RgX_get_0(x),y)));
+}
+/* x "scalar", y pol, return x % y with type info */
+static GEN
+rem_scal_pol(GEN x, GEN y)
+{
+  if (degpol(y))
+  {
+    if (!signe(y)) pari_err_INV("grem",y);
+    return gmul(x, RgX_get_1(y));
+  }
+  y = gel(y,2); return rem_scal_scal(x,y);
+}
 GEN
 poldivrem(GEN x, GEN y, GEN *pr)
 {
-  long ty = typ(y), tx, vx = gvar(x), vy = gvar(y);
-  GEN p1;
+  const char *f = "euclidean division";
+  long tx = typ(x), ty = typ(y), vx = gvar(x), vy = gvar(y);
+  GEN z;
 
-  if (is_scalar_t(ty) || varncmp(vx, vy) < 0)
+  if (!is_extscalar_t(tx) || !is_extscalar_t(ty)) pari_err_TYPE2(f,x,y);
+  if (vx == vy && ((tx==t_POLMOD) ^ (ty==t_POLMOD))) pari_err_TYPE2(f,x,y);
+  if (ty != t_POL || varncmp(vx, vy) < 0) /* y "scalar" */
   {
-    if (pr == ONLY_REM) {
-      if (gequal0(y)) pari_err_INV("poldivrem",y);
-      return gen_0;
-    }
-    if (pr && pr != ONLY_DIVIDES) *pr=gen_0;
-    return gdiv(x,y);
+    if (!pr || pr == ONLY_DIVIDES) return gdiv(x,y);
+    if (tx != t_POL || varncmp(vy, vx) < 0) /* x "scalar" */
+      z = rem_scal_scal(x,y);
+    else
+      z = rem_pol_scal(x,y);
+    if (pr == ONLY_REM) return z;
+    *pr = z; return gdiv(x,y);
   }
-  if (ty != t_POL) pari_err_TYPE2("euclidean division",x,y);
-  tx = typ(x);
-  if (is_scalar_t(tx) || varncmp(vx, vy) > 0)
+  if (tx != t_POL || varncmp(vx, vy) > 0) /* x "scalar" */
   {
+    if (!degpol(y)) /* constant t_POL, treat as scalar */
+    {
+      y = gel(y,2);
+      if (!pr || pr == ONLY_DIVIDES) gdiv(x,y);
+      z = rem_scal_scal(x,y);
+      if (pr == ONLY_REM) return z;
+      *pr = z; return gdiv(x,y);
+    }
     if (!signe(y)) pari_err_INV("poldivrem",y);
-    if (!degpol(y)) /* constant */
-    {
-      if (pr == ONLY_REM) return pol_0(vy);
-      p1 = gdiv(x, gel(y,2));
-      if (pr == ONLY_DIVIDES) return p1;
-      if (pr) *pr = pol_0(vy);
-      return p1;
-    }
-    if (pr == ONLY_REM) return gcopy(x);
-    if (pr == ONLY_DIVIDES) return gequal0(x)? gen_0: NULL;
-    if (pr) *pr = gcopy(x);
-    return gen_0;
+    if (!pr || pr == ONLY_DIVIDES) return gequal0(x)? RgX_get_0(y): NULL;
+    z = gmul(x, RgX_get_1(y));
+    if (pr == ONLY_REM) return z;
+    *pr = z; return RgX_get_0(y);
   }
-  if (tx != t_POL) pari_err_TYPE2("euclidean division",x,y);
-
-  if (varncmp(vx, vy) < 0)
-  {
-    if (pr && pr != ONLY_DIVIDES)
-    {
-      p1 = pol_0(vx); if (pr == ONLY_REM) return p1;
-      *pr = p1;
-    }
-    return gdiv(x,y);
-  }
-  return RgX_divrem(x, y, pr);
+  return RgX_divrem(x,y,pr);
 }
 GEN
 gdeuc(GEN x, GEN y)
 {
-  long ty = typ(y), tx, vx = gvar(x), vy = gvar(y);
-
-  if (is_scalar_t(ty) || varncmp(vx, vy) < 0) return gdiv(x,y);
-  if (ty != t_POL) pari_err_TYPE2("euclidean division",x,y);
-  tx = typ(x);
-  if (is_scalar_t(tx) || varncmp(vx, vy) > 0)
-  {
+  const char *f = "euclidean division";
+  long tx = typ(x), ty = typ(y), vx = gvar(x), vy = gvar(y);
+  if (!is_extscalar_t(tx) || !is_extscalar_t(ty)) pari_err_TYPE2(f,x,y);
+  if (vx == vy && ((tx==t_POLMOD) ^ (ty==t_POLMOD))) pari_err_TYPE2(f,x,y);
+  if (ty != t_POL || varncmp(vx, vy) < 0) return gdiv(x,y); /* y "scalar" */
+  if (tx != t_POL || varncmp(vx, vy) > 0)
+  { /* x "scalar" */
     if (!signe(y)) pari_err_INV("gdeuc",y);
     if (!degpol(y)) return gdiv(x, gel(y,2)); /* constant */
-    return gen_0;
+    return RgX_get_0(y);
   }
-  if (tx != t_POL) pari_err_TYPE2("euclidean division",x,y);
-  if (varncmp(vx, vy) < 0) return gdiv(x,y);
-  return RgX_div(x, y);
+  return RgX_div(x,y);
 }
 GEN
 grem(GEN x, GEN y)
 {
-  long ty = typ(y), tx, vx = gvar(x), vy = gvar(y);
+  const char *f = "euclidean division";
+  long tx = typ(x), ty = typ(y), vx = gvar(x), vy = gvar(y);
 
-  if (is_scalar_t(ty) || varncmp(vx, vy) < 0)
+  if (ty == t_POL)
   {
-    if (gequal0(y)) pari_err_INV("grem",y);
-    return gen_0;
+    if (varncmp(vx,vy) >= 0)
+    {
+      pari_sp av;
+      GEN z;
+      if (!signe(y)) pari_err_INV("grem",y);
+      if (vx != vy) return rem_scal_pol(x,y);
+      switch(tx)
+      {
+        case t_POLMOD: return polmod_mod(x,y);
+        case t_POL: return RgX_rem(x,y);
+        case t_RFRAC:
+          av = avma; z = gmul(gel(x,1), RgXQ_inv(gel(x,2),y));
+          return gerepileupto(av, grem(z,y));
+        case t_SER:
+          if (RgX_is_monomial(y))
+          {
+            if (lg(x)-2 + valp(x) < degpol(y)) pari_err_OP("%",x,y);
+            av = avma;
+            return gerepileupto(av, gmod(ser2rfrac_i(x), y));
+          }
+        default: pari_err_TYPE2("%",x,y);
+      }
+    }
+    else switch(tx)
+    {
+      case t_POL:
+      case t_RFRAC: return rem_pol_scal(x,y);
+      default: pari_err_TYPE2("%",x,y);
+    }
   }
-  if (ty != t_POL) pari_err_TYPE2("euclidean division",x,y);
-  tx = typ(x);
-  if (is_scalar_t(tx) || varncmp(vx, vy) > 0)
-  {
-    if (!signe(y)) pari_err_INV("grem",y);
-    if (!degpol(y)) return pol_0(vy); /* constant */
-    return gcopy(x);
+  if (!is_extscalar_t(tx) || !is_extscalar_t(ty)) pari_err_TYPE2(f,x,y);
+  if (vx == vy && ty==t_POLMOD) pari_err_TYPE2(f,x,y);
+  if (tx != t_POL || varncmp(vx,vy) > 0)
+  { /* x a "scalar" */
+    if (ty != t_POL || varncmp(vx, vy) < 0) return rem_scal_scal(x,y);
+    return rem_scal_pol(x,y);
   }
-  if (tx != t_POL) pari_err_TYPE2("euclidean division",x,y);
-
-  if (varncmp(vx, vy) < 0) return pol_0(vx);
-  return RgX_rem(x, y);
+  if (ty != t_POL || varncmp(vx, vy) < 0) /* y a "scalar" */
+    return rem_pol_scal(x,y);
+  return RgX_rem(x,y);
 }
 
 /*******************************************************************/
@@ -180,7 +231,8 @@ Z_to_Zp(GEN x, GEN p, GEN pr, long r)
   if (!sx) return zeropadic_shallow(p,r);
   v = Z_pvalrem(x,p,&x);
   if (v) {
-    r -= v; if (r <= 0) return zeropadic_shallow(p,r);
+    if (r <= v) return zeropadic_shallow(p,r);
+    r -= v;
     pr = powiu(p,r);
   }
   y = cgetg(5,t_PADIC);
@@ -459,7 +511,7 @@ padicappr(GEN f, GEN a)
 
 /*******************************************************************/
 /*                                                                 */
-/*                      FACTORIZATION in Zp[X]                     */
+/*             FACTORIZATION in Zp[X], using ROUND4                */
 /*                                                                 */
 /*******************************************************************/
 
@@ -476,92 +528,6 @@ cmp_padic(GEN x, GEN y)
   return cmpii(gel(x,4), gel(y,4));
 }
 
-/*******************************/
-/*   Using Buchmann--Lenstra   */
-/*******************************/
-
-/* factor T = nf_get_pol(nf) in Zp to precision k. Shallow */
-static GEN
-padicff2(GEN nf, GEN unscale, GEN p, long k)
-{
-  GEN z, mat, D, U, fa, pk, dec_p, Ui, mulx;
-  GEN invzk = nf_get_invzk(nf);
-  long i, l, v = nf_get_varn(nf);
-
-  if (lg(invzk) == 2)
-  { /* trivial case deg = 1 */
-    z = nf_get_pol(nf);
-    retmkcol( ZX_to_ZpX_normalized(z, p, powiu(p, k), k) );
-  }
-  mulx = zk_scalar_or_multable(nf, gel(invzk,2)); /* mul by (x mod T) */
-  dec_p = idealprimedec(nf,p);
-  fa = cgetg_copy(dec_p, &l);
-  D = NULL; /* -Wall */
-  for (i=1; i<l; i++)
-  {
-    GEN P = gel(dec_p,i);
-    long e = pr_get_e(P), ef = e * pr_get_f(P);
-    D = ZM_snfall_i(idealpows(nf,P, k*e), &U, NULL, 1);
-    Ui= ZM_inv(U, gen_1); setlg(Ui, ef+1); /* cf ZM_snf_group */
-    U = rowslice(U, 1, ef);
-    mat = ZM_mul(U, ZM_mul(mulx, Ui));
-    gel(fa,i) = ZM_charpoly(mat); setvarn(gel(fa,i), v);
-  }
-  pk = gel(D,1); /* = p^k */
-  z = cgetg(l,t_COL); pk = icopy(pk);
-  for (i=1; i<l; i++)
-  {
-    GEN t = gel(fa,i);
-    if (unscale != gen_1) t = Q_primpart(ZX_unscale(t, unscale));
-    gel(z,i) = ZX_to_ZpX_normalized(t,p,pk,k);
-  }
-  return z;
-}
-
-static GEN
-padicff(GEN x, GEN p, long k)
-{
-  GEN nf = zerovec(9); /* dummy nf */
-  nfmaxord_t S;
-  nfmaxord(&S, mkvec2(x, mkvec(p)), nf_ROUND2);
-  gel(nf,1) = S.T;
-  gel(nf,3) = S.dK;
-  gel(nf,4) = dvdii(S.index, p)? p: gen_1;
-  nf_set_multable(nf, S.basis, NULL);
-  return padicff2(nf, S.unscale, p, k);
-}
-
-/* shallow */
-static GEN
-padic_trivfact(GEN x, GEN p, long r)
-{ retmkmat2(mkcol(ZX_to_ZpX_normalized(x, p, powiu(p,r), r)), mkcol(gen_1)); }
-
-static GEN
-factorpadic2(GEN f, GEN p, long prec)
-{
-  pari_sp av = avma;
-  GEN fa,ex,y;
-  long i,l, n = degpol(f);
-
-  if (n==0) return trivial_fact();
-
-  f = QpX_to_ZX(f, p);
-  if (n==1) return gerepilecopy(av, padic_trivfact(f,p,prec));
-  fa = ZX_squff(f, &ex);
-  l = lg(fa); n = 0;
-  for (i=1; i<l; i++)
-  {
-    gel(fa,i) = padicff(gel(fa,i),p,prec);
-    n += lg(gel(fa,i))-1;
-  }
-
-  y = fact_from_DDF(fa,ex,n);
-  return gerepilecopy(av, sort_factor_pol(y, cmp_padic));
-}
-
-/***********************/
-/*   Using ROUND 4     */
-/***********************/
 static int
 expo_is_squarefree(GEN e)
 {
@@ -650,6 +616,7 @@ factorpadic(GEN f,GEN p,long prec)
   return gerepilecopy(av, sort_factor_pol(y, cmp_padic));
 }
 
+/* deprecated: backward compatibility */
 GEN
 factorpadic0(GEN f,GEN p,long r,long flag)
 {
@@ -660,8 +627,8 @@ factorpadic0(GEN f,GEN p,long r,long flag)
     pari_err_DOMAIN("factorpadic", "precision", "<=",gen_0,stoi(r));
   switch(flag)
   {
-     case 0: return factorpadic(f,p,r);
-     case 1: return factorpadic2(f,p,r);
+    case 0: case 1:
+       return factorpadic(f,p,r);
      default: pari_err_FLAG("factorpadic");
   }
   return NULL; /* not reached */

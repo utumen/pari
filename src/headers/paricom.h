@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2004  The PARI group.
+/* Copyright (C) 2004  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -72,10 +70,11 @@ extern const double LOG2, LOG10_2, LOG2_10;
 extern int new_galois_format, factor_add_primes, factor_proven;
 extern ulong DEBUGFILES, DEBUGLEVEL, DEBUGMEM, precdl;
 extern long DEBUGVAR;
+extern ulong pari_mt_nbthreads;
 extern THREAD GEN  bernzone;
 extern GEN primetab;
 extern GEN gen_m1,gen_1,gen_2,gen_m2,ghalf,gen_0,gnil,err_e_STACK;
-extern VOLATILE THREAD int PARI_SIGINT_block, PARI_SIGINT_pending;
+extern THREAD VOLATILE int PARI_SIGINT_block, PARI_SIGINT_pending;
 
 extern const long lontyp[];
 extern void (*cb_pari_ask_confirm)(const char *);
@@ -84,6 +83,7 @@ extern void (*cb_pari_sigint)(void);
 extern int (*cb_pari_handle_exception)(long);
 extern void (*cb_pari_pre_recover)(long);
 extern void (*cb_pari_err_recover)(long);
+extern const char *pari_library_path;
 
 enum manage_var_t {
   manage_var_create,
@@ -99,7 +99,8 @@ enum {
   INIT_JMPm = 1,
   INIT_SIGm = 2,
   INIT_DFTm = 4,
-  INIT_noPRIMEm = 8
+  INIT_noPRIMEm = 8,
+  INIT_noIMTm = 16
 };
 
 #ifndef HAS_EXP2

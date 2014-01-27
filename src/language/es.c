@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -678,12 +676,12 @@ absrtostr(GEN x, int sp, char FORMAT, long wanted_dec)
   { /* z = |x| 10^beta, 10^b = 5^b * 2^b, 2^b goes into exponent */
     if (beta > 0)
     {
-      if (beta > 4e9) { lx++; x = rtor(x, lx); }
+      if (beta > 18) { lx++; x = rtor(x, lx); }
       z = mulrr(x, rpowuu(5UL, (ulong)beta, lx+1));
     }
     else
     {
-      if (beta < -4e9) { lx++; x = rtor(x, lx); }
+      if (beta < -18) { lx++; x = rtor(x, lx); }
       z = divrr(x, rpowuu(5UL, (ulong)-beta, lx+1));
     }
     setsigne(z, 1);
@@ -1428,7 +1426,9 @@ strlen_real(const char *s)
 /********************************************************************/
 #undef larg /* problems with SCO Unix headers (ioctl_arg) */
 #ifdef HAS_TIOCGWINSZ
-#  include <sys/termios.h>
+#  ifdef __sun
+#    include <sys/termios.h>
+#  endif
 #  include <sys/ioctl.h>
 #endif
 
@@ -4543,13 +4543,13 @@ void gpwritebin(const char *s, GEN x) { char *t=wr_check(s); writebin(t, x); par
 /**                                                               **/
 /*******************************************************************/
 /* history management function:
- *   p > 0, called from %p
- *   p <= 0, called from %` (|p| backquotes, possibly 0) */
-GEN
-gp_history(gp_hist *H, long p, char *old, char *entry)
+ *   p > 0, called from %p or %#p
+ *   p <= 0, called from %` or %#` (|p| backquotes, possibly 0) */
+static gp_hist_cell *
+history(gp_hist *H, long p, char *old, char *entry)
 {
   ulong t = H->total, s = H->size;
-  GEN z;
+  gp_hist_cell *c;
 
   if (!t)
     pari_err(old?e_SYNTAX:e_MISC,"The result history is empty", old, entry);
@@ -4563,35 +4563,34 @@ gp_history(gp_hist *H, long p, char *old, char *entry)
     sprintf(str, "History result %%%ld not available [%%%ld-%%%lu]", p,pmin,t);
     pari_err(e_SYNTAX, str, old, entry);
   }
-  z = H->res[ (p-1) % s ];
-  if (!z)
+  c = H->v + ((p-1) % s);
+  if (!c->z)
   {
     char *str = stack_malloc(128);
     sprintf(str, "History result %%%ld has been deleted (histsize changed)", p);
     pari_err(e_SYNTAX, str, old, entry);
   }
-  return z;
+  return c;
 }
-
-static GEN
-set_hist_entry(gp_hist *H, GEN x)
-{
-  int i = H->total % H->size;
-  H->total++;
-  if (H->res[i]) gunclone(H->res[i]);
-  return H->res[i] = gclone(x);
-}
-
+GEN
+gp_history(gp_hist *H, long p, char *old, char *entry)
+{ return history(H,p,old,entry)->z; }
 GEN
 pari_get_hist(long p)
-{
-  return gp_history(GP_DATA->hist, p, NULL,NULL);
-}
+{ return history(GP_DATA->hist, p, NULL,NULL)->z; }
+long
+pari_get_histtime(long p)
+{ return history(GP_DATA->hist, p, NULL,NULL)->t; }
 
-GEN
-pari_add_hist(GEN x)
+void
+pari_add_hist(GEN x, long time)
 {
-  return set_hist_entry(GP_DATA->hist, x);
+  gp_hist *H = GP_DATA->hist;
+  ulong i = H->total % H->size;
+  H->total++;
+  if (H->v[i].z) gunclone(H->v[i].z);
+  H->v[i].t = time;
+  H->v[i].z = gclone(x);
 }
 
 ulong
@@ -4788,4 +4787,155 @@ pari_unique_dir(const char *s)
   if (pari_dir_exists(buf) && !get_file(buf, pari_dir_exists))
     pari_err(e_MISC,"couldn't find a suitable name for a tempdir (%s)",s);
   return buf;
+}
+
+/*******************************************************************/
+/**                                                               **/
+/**                             INSTALL                           **/
+/**                                                               **/
+/*******************************************************************/
+
+#ifdef HAS_DLOPEN
+#include <dlfcn.h>
+
+/* see try_name() */
+static void *
+try_dlopen(const char *s, int flag)
+{ void *h = dlopen(s, flag); pari_free((void*)s); return h; }
+
+/* like dlopen, but using default(sopath) */
+static void *
+gp_dlopen(const char *name, int flag)
+{
+  void *handle;
+  char *s;
+
+  if (!name) return dlopen(NULL, flag);
+  s = path_expand(name);
+
+  /* if sopath empty or path is absolute, use dlopen */
+  if (!GP_DATA || *(GP_DATA->sopath->PATH)==0 || path_is_absolute(s))
+    return try_dlopen(s, flag);
+  else
+  {
+    forpath_t T;
+    char *t;
+    forpath_init(&T, GP_DATA->sopath, s);
+    while ( (t = forpath_next(&T)) )
+    {
+      if ( (handle = try_dlopen(t,flag)) ) return handle;
+      (void)dlerror(); /* clear error message */
+    }
+  }
+  return NULL;
+}
+
+static void *
+install0(const char *name, const char *lib)
+{
+  void *handle;
+
+#ifndef RTLD_GLOBAL /* OSF1 has dlopen but not RTLD_GLOBAL*/
+#  define RTLD_GLOBAL 0
+#endif
+  handle = gp_dlopen(lib, RTLD_LAZY|RTLD_GLOBAL);
+
+  if (!handle)
+  {
+    const char *s = dlerror(); if (s) err_printf("%s\n\n",s);
+    if (lib) pari_err(e_MISC,"couldn't open dynamic library '%s'",lib);
+    pari_err(e_MISC,"couldn't open dynamic symbol table of process");
+  }
+  return dlsym(handle, name);
+}
+#else
+#  ifdef _WIN32
+#  include <windows.h>
+static HMODULE
+try_LoadLibrary(const char *s)
+{ void *h = LoadLibrary(s); pari_free((void*)s); return h; }
+
+/* like LoadLibrary, but using default(sopath) */
+static HMODULE
+gp_LoadLibrary(const char *name)
+{
+  HMODULE handle;
+  char *s = path_expand(name);
+
+  /* if sopath empty or path is absolute, use LoadLibrary */
+  if (!GP_DATA || *(GP_DATA->sopath->PATH)==0 || path_is_absolute(s))
+    return try_LoadLibrary(s);
+  else
+  {
+    forpath_t T;
+    char *t;
+    forpath_init(&T, GP_DATA->sopath, s);
+    while ( (t = forpath_next(&T)) )
+      if ( (handle = try_LoadLibrary(t)) ) return handle;
+  }
+  return NULL;
+}
+static void *
+install0(const char *name, const char *lib)
+{
+  HMODULE handle;
+#ifdef WINCE
+  short wlib[256], wname[256];
+
+  MultiByteToWideChar(CP_ACP, 0, lib, strlen(lib)+1, wlib, 256);
+  MultiByteToWideChar(CP_ACP, 0, name, strlen(name)+1, wname, 256);
+  lib = wlib;
+  name = wname;
+#endif
+
+  handle = gp_LoadLibrary(lib);
+  if (!handle)
+  {
+    if (lib) pari_err(e_MISC,"couldn't open dynamic library '%s'",lib);
+    pari_err(e_MISC,"couldn't open dynamic symbol table of process");
+  }
+  return (void *) GetProcAddress(handle,name);
+}
+#  else
+static void *
+install0(const char *name, const char *lib)
+{ pari_err(e_ARCH,"install"); return NULL; }
+#endif
+#endif
+
+static char *
+dft_help(const char *gp, const char *s, const char *code)
+{ return stack_sprintf("%s: installed function\nlibrary name: %s\nprototype: %s" , gp, s, code); }
+
+void
+gpinstall(const char *s, const char *code, const char *gpname, const char *lib)
+{
+  pari_sp av = avma;
+  const char *gp = *gpname? gpname: s;
+  void *f;
+  entree *ep;
+  if (GP_DATA->secure)
+  {
+    char *msg = pari_sprintf("[secure mode]: about to install '%s'", s);
+    pari_ask_confirm(msg);
+    pari_free(msg);
+  }
+  ep = is_entry(gp);
+  if (ep && ep->valence == EpINSTALL
+      && strcmp(ep->code, code)
+      && !strcmp(ep->help, dft_help(gp,s,ep->code)))
+  { /* help is the default AND prototype changes: delete help */
+    pari_free((void*)ep->help); ep->help = NULL;
+  }
+  f = install0(s, *lib ?lib :pari_library_path);
+  if (!f)
+  {
+    if (*lib) pari_err(e_MISC,"can't find symbol '%s' in library '%s'",s,lib);
+    pari_err(e_MISC,"can't find symbol '%s' in dynamic symbol table of process",s);
+  }
+  ep = install(f,gp,code);
+  if (ep && !ep->help) addhelp(gp, dft_help(gp,s,code));
+  mt_broadcast(strtoclosure("install",4,strtoGENstr(s),strtoGENstr(code),
+                                       strtoGENstr(gp),strtoGENstr(lib)));
+  avma = av;
 }

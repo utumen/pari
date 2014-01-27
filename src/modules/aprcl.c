@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -939,7 +937,7 @@ step6(GEN N, ulong t, GEN et)
 static GEN
 aprcl(GEN N)
 {
-  GEN et, fat, flaglp, faet;
+  GEN et, fat, flaglp, faet = NULL; /*-Wall*/
   long i, j, l, ltab, lfat, lpC;
   ulong t;
   Red R;

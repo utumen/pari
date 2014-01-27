@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2004  The PARI group.
+/* Copyright (C) 2004  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -25,6 +23,18 @@ typedef int (*QSCOMP)(const void *, const void *);
 #define umael(a,i,j)   (((ulong**)(a))[i][j])
 #define uel(a,i)       (((ulong*)(a))[i])
 
+/* to manipulate 'blocs' */
+#define BL_HEAD 4
+#define bl_base(x) (void*)((x) - BL_HEAD)
+#define bl_refc(x) (((GEN)x)[-4])
+#define bl_next(x) (((GEN*)x)[-3])
+#define bl_prev(x) (((GEN*)x)[-2])
+#define bl_num(x)  (((GEN)x)[-1])
+INLINE void
+clone_lock(GEN C) { if (isclone(C)) ++bl_refc(C); }
+INLINE void
+clone_unlock(GEN C) { if (isclone(C)) gunclone(C); }
+
 /* swap */
 #define lswap(x,y) {long _z=x; x=y; y=_z;}
 #define pswap(x,y) {GEN *_z=x; x=y; y=_z;}
@@ -45,7 +55,6 @@ void abpq_sum(struct abpq_res *r, long n1, long n2, struct abpq *A);
 
 /* generic */
 GEN trans_fix_arg(long *prec, GEN *s0, GEN *sig, pari_sp *av, GEN *res);
-GEN transc(GEN (*f) (GEN, long), GEN x, long prec);
 GEN sort_factor_pol(GEN y, int (*cmp)(GEN,GEN));
 
 /* loops */
@@ -119,6 +128,18 @@ GEN  vecteursmall(GEN nmax, GEN code);
 GEN  vecteur(GEN nmax, GEN n);
 GEN  vvecteur(GEN nmax, GEN n);
 GEN  zbrent0(GEN a, GEN b, GEN code, long prec);
+
+/* mt */
+void mt_sigint(void);
+void mt_err_recover(long er);
+void mt_init_stack(size_t s);
+int  mt_is_thread(void);
+GEN  parapply_worker(GEN d, GEN code);
+GEN  pareval_worker(GEN code);
+void parfor(GEN a, GEN b, GEN code, GEN code2);
+GEN  parfor_worker(GEN i, GEN C);
+void parforprime(GEN a, GEN b, GEN code, GEN code2);
+GEN  parvector_worker(GEN i, GEN C);
 
 /* multiprecision */
 GEN   addrex01(GEN x);
@@ -206,8 +227,7 @@ GEN  ZX_disc_all(GEN,ulong);
 GEN  ZX_resultant_all(GEN A, GEN B, GEN dB, ulong bound);
 GEN  ZX_ZXY_resultant_all(GEN A, GEN B, long *lambda, GEN *LPRS);
 GEN  RgXQ_minpoly_naive(GEN y, GEN P);
-GEN lift_intern0(GEN x,long v);
-#define lift_intern(x) (lift_intern0((x),-1))
+GEN lift_intern(GEN x);
 
 /* c) factorization */
 double cauchy_bound(GEN p);
@@ -298,7 +318,11 @@ extern ulong precreal;
 
 /* history */
 typedef struct {
-  GEN *res;    /* array of previous results, FIFO */
+  GEN z; /* result */
+  time_t t; /* time to obtain result */
+} gp_hist_cell;
+typedef struct {
+  gp_hist_cell *v; /* array of previous results, FIFO */
   size_t size; /* # res */
   ulong total; /* # of results computed since big bang */
 } gp_hist;
@@ -341,6 +365,10 @@ void evalstate_reset(void);
 void evalstate_restore(struct pari_evalstate *state);
 void evalstate_save(struct pari_evalstate *state);
 
+void mtstate_save(long *pending);
+void mtstate_reset(void);
+void mtstate_restore(long *pending);
+
 void debug_context(void);
 
 /* GP_DATA */
@@ -354,7 +382,7 @@ typedef struct {
   int secure, simplify, strictmatch, strictargs, chrono; /* libpari ? */
   pari_timer *T;
   ulong primelimit; /* deprecated */
-  long last_time; /* duration of last interactive gp command */
+  ulong threadsize;
 } gp_data;
 extern gp_data *GP_DATA;
   /* GP_DATA->flags */
@@ -439,6 +467,9 @@ char *file_getline(Buffer *b, char **s0, input_method *IM);
 
 /* By files */
 
+/* FpE.c */
+long Fl_elltrace_CM(int CM, ulong a4, ulong a6, ulong p);
+
 /* Qfb.c */
 
 GEN     redimagsl2(GEN q, GEN *U);
@@ -461,16 +492,10 @@ int     is_gener_Fl(ulong x, ulong p, ulong p_1, GEN L);
 int     divisors_init(GEN n, GEN *pP, GEN *pE);
 long    set_optimize(long what, GEN g);
 
-/* base1.c */
-
-GEN     nffromhnfbasis(GEN nf, GEN x);
-GEN     nftohnfbasis(GEN nf, GEN x);
-
 /* base2.c */
 
 GEN     gen_if_principal(GEN bnf, GEN x);
 int     nfissquarefree(GEN nf, GEN x);
-GEN     nfreducemodpr_i(GEN x, GEN prh);
 GEN     polsymmodp(GEN g, GEN p);
 GEN     nfbasis_gp(GEN T, GEN P, GEN junk);
 GEN     nfdisc_gp(GEN T, GEN P, GEN junk);
@@ -492,7 +517,6 @@ long    val_norm(GEN x, GEN p, long *vz);
 
 GEN     check_and_build_nfabs(GEN rnf);
 GEN     check_and_build_norms(GEN rnf);
-GEN     checkrnfeq(GEN x);
 
 /* buch1.c */
 
@@ -633,7 +657,6 @@ GEN     sylvestermatrix_i(GEN x, GEN y);
 /* QX_factor */
 
 void    factor_quad(GEN x, GEN res, long *ptcnt);
-long    logint(GEN B, GEN y, GEN *ptq);
 
 /* FpX.c */
 

@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -310,6 +308,13 @@ intinit_end(intdata *D, long pnt, long mnt)
   TABwm(v) = D->tabwm; setlg(D->tabwm, mnt+1); return v;
 }
 
+static const long EXTRAPREC =
+#ifdef LONG_IS_64BIT
+  1;
+#else
+  2;
+#endif
+
 /* divide by 2 in place */
 static GEN
 divr2_ip(GEN x) { shiftr_inplace(x, -1); return x; }
@@ -331,8 +336,8 @@ inittanhsinh(long m, long prec)
   et = ex = mpexp(h);
   for (k = 1; k <= lim; k++)
   {
-    gel(D.tabxp,k) = cgetr(prec+EXTRAPRECWORD);
-    gel(D.tabwp,k) = cgetr(prec+EXTRAPRECWORD); av = avma;
+    gel(D.tabxp,k) = cgetr(prec+EXTRAPREC);
+    gel(D.tabwp,k) = cgetr(prec+EXTRAPREC); av = avma;
     ct = divr2_ip(addrr(et, invr(et)));
     st = subrr(et, ct);
     ext = invr( addrs(mpexp(mulur(3, st)), 1) );
@@ -363,8 +368,8 @@ initsinhsinh(long m, long prec)
   et = ex = mpexp(h);
   for (k = 1; k <= lim; k++)
   {
-    gel(D.tabxp,k) = cgetr(prec+EXTRAPRECWORD);
-    gel(D.tabwp,k) = cgetr(prec+EXTRAPRECWORD); av = avma;
+    gel(D.tabxp,k) = cgetr(prec+EXTRAPREC);
+    gel(D.tabwp,k) = cgetr(prec+EXTRAPREC); av = avma;
     ct = divr2_ip(addrr(et, invr(et)));
     st = subrr(et, ct);
     ext = mpexp(st);
@@ -395,8 +400,8 @@ initsinh(long m, long prec)
   et = ex = mpexp(h);
   for (k = 1; k <= lim; k++)
   {
-    gel(D.tabxp,k) = cgetr(prec+EXTRAPRECWORD);
-    gel(D.tabwp,k) = cgetr(prec+EXTRAPRECWORD); av = avma;
+    gel(D.tabxp,k) = cgetr(prec+EXTRAPREC);
+    gel(D.tabwp,k) = cgetr(prec+EXTRAPREC); av = avma;
     eti = invr(et);
     xp = subrr(et, eti);
     wp = addrr(et, eti);
@@ -454,10 +459,10 @@ initexpexp(long m, long prec)
   et = ex = mpexp(negr(h));
   for (k = 1; k <= lim; k++)
   {
-    gel(D.tabxp,k) = cgetr(prec+EXTRAPRECWORD);
-    gel(D.tabwp,k) = cgetr(prec+EXTRAPRECWORD);
-    gel(D.tabxm,k) = cgetr(prec+EXTRAPRECWORD);
-    gel(D.tabwm,k) = cgetr(prec+EXTRAPRECWORD); av = avma;
+    gel(D.tabxp,k) = cgetr(prec+EXTRAPREC);
+    gel(D.tabwp,k) = cgetr(prec+EXTRAPREC);
+    gel(D.tabxm,k) = cgetr(prec+EXTRAPREC);
+    gel(D.tabwm,k) = cgetr(prec+EXTRAPREC); av = avma;
     eti = invr(et); kh = mulur(k,h);
     xp = mpexp(subrr(kh, et));
     xm = mpexp(negr(addrr(kh, eti)));
@@ -489,10 +494,10 @@ initnumsine(long m, long prec)
   et = ex = mpexp(h);
   for (k = 1; k <= lim; k++)
   {
-    gel(D.tabxp,k) = cgetr(prec+EXTRAPRECWORD);
-    gel(D.tabwp,k) = cgetr(prec+EXTRAPRECWORD);
-    gel(D.tabxm,k) = cgetr(prec+EXTRAPRECWORD);
-    gel(D.tabwm,k) = cgetr(prec+EXTRAPRECWORD); av = avma;
+    gel(D.tabxp,k) = cgetr(prec+EXTRAPREC);
+    gel(D.tabwp,k) = cgetr(prec+EXTRAPREC);
+    gel(D.tabxm,k) = cgetr(prec+EXTRAPREC);
+    gel(D.tabwm,k) = cgetr(prec+EXTRAPREC); av = avma;
     eti = invr(et); /* exp(-kh) */
     ct = divr2_ip(addrr(et, eti));
     st = divr2_ip(subrr(et, eti));
@@ -552,8 +557,8 @@ sumnuminit(GEN sig, long m, long sgn, long prec)
     tab = intnuminit(gen_0, b, m, prec);
   eps = prec2nbits(prec);
   t = gmul(pi, TABx0(tab));
-  if (sgn < 0) TABw0(tab) = gdiv(TABw0(tab), gch(t, prec));
-  else         TABw0(tab) = gmul(TABw0(tab), gth(t, prec));
+  if (sgn < 0) TABw0(tab) = gdiv(TABw0(tab), gcosh(t, prec));
+  else         TABw0(tab) = gmul(TABw0(tab), gtanh(t, prec));
   tabxp = TABxp(tab); L = lg(tabxp);
   tabwp = TABwp(tab);
   tabxm = TABxm(tab);
@@ -563,16 +568,16 @@ sumnuminit(GEN sig, long m, long sgn, long prec)
     if (cmprs(gel(tabxp,k), eps) < 0)
     {
       t = mulrr(pi, gel(tabxp,k));
-      gel(tabwp,k) = (sgn < 0)? divrr(gel(tabwp,k), gch(t, prec))
-                              : mulrr(gel(tabwp,k), gth(t, prec));
+      gel(tabwp,k) = (sgn < 0)? divrr(gel(tabwp,k), gcosh(t, prec))
+                              : mulrr(gel(tabwp,k), gtanh(t, prec));
     }
     else
       if (sgn < 0) gel(tabwp,k) = real_0_bit(-eps);
     if (!flii)
     {
       t = mulrr(pi, gel(tabxm,k));
-      gel(tabwm,k) = (sgn < 0)? divrr(gel(tabwm,k), gch(t, prec))
-                              : mulrr(gel(tabwm,k), gth(t, prec));
+      gel(tabwm,k) = (sgn < 0)? divrr(gel(tabwm,k), gcosh(t, prec))
+                              : mulrr(gel(tabwm,k), gtanh(t, prec));
     }
   }
   return gerepilecopy(ltop, tab);
@@ -920,7 +925,7 @@ intnuminit(GEN a, GEN b, long m, long prec)
   GEN T, U, km, kma, kmb, tmp;
 
   if (m > 30) pari_err_OVERFLOW("intnuminit [m]");
-  l = prec+EXTRAPRECWORD;
+  l = prec+EXTRAPREC;
   codea = transcode(a, "a");
   codeb = transcode(b, "b");
   if (is_fin_f(codea) && is_fin_f(codeb)) return inittanhsinh(m, l);
@@ -1097,7 +1102,7 @@ intnuminitgen(void *E, GEN (*eval)(void*, GEN), GEN a, GEN b, long m,
   };
   pari_sp ltop = avma;
   GEN hnpr, eps, v;
-  long k, h, newprec, lim, precl = prec+EXTRAPRECWORD;
+  long k, h, newprec, lim, precl = prec+EXTRAPREC;
   long flag, codea = transcode(a, "a"), codeb = transcode(b, "b");
   int NOT_OSC, NOT_ODD;
   intdata D; intinit_start(&D, m, flext, precl);
@@ -1331,7 +1336,7 @@ GEN
 intnum(void *E, GEN (*eval)(void*, GEN), GEN a, GEN b, GEN tab, long prec)
 {
   pari_sp ltop = avma;
-  long l = prec+EXTRAPRECWORD;
+  long l = prec+EXTRAPREC;
   GEN S;
 
   tab = intnuminit0(a, b, tab, prec);
@@ -1342,6 +1347,7 @@ intnum(void *E, GEN (*eval)(void*, GEN), GEN a, GEN b, GEN tab, long prec)
 typedef struct auxint_s {
   GEN a, R, pi;
   GEN (*f)(void*, GEN);
+  GEN (*w)(GEN, long);
   long prec;
   void *E;
 } auxint_t;
@@ -1376,35 +1382,20 @@ gettmpP(GEN x) { return mkvec2(mkvec(gen_1), x); }
 static GEN
 gettmpN(GEN tmpP) { return mkvec2(gneg(gel(tmpP,1)), gel(tmpP,2)); }
 
+/* w(Rt) f(a+it) */
 static GEN
-auxinvcos(void *E, GEN t)
+auxinv(void *E, GEN t)
 {
   auxint_t *D = (auxint_t*) E;
-  GEN tmp = gcos(gmul(D->R, t), D->prec);
+  GEN tmp = D->w(gmul(D->R, t), D->prec);
   return gmul(tmp, D->f(D->E, gadd(D->a, mulcxI(t))));
 }
 static GEN
-auxinvsin(void *E, GEN t)
-{
-  auxint_t *D = (auxint_t*) E;
-  GEN tmp = gsin(gmul(D->R, t), D->prec);
-  return gmul(tmp, D->f(D->E, gadd(D->a, mulcxI(t))));
-}
-static GEN
-auxinvexp(void *E, GEN t)
-{
-  auxint_t *D = (auxint_t*) E;
-  GEN tmp = gexp(gmul(D->R, t), D->prec);
-  return gmul(tmp, D->f(D->E, gadd(D->a, mulcxI(t))));
-}
-
-static GEN
-intinvintern(void *E, GEN (*eval)(void*, GEN), GEN sig, GEN x, GEN tab, long flag, long prec)
+intinvintern(void *E, GEN (*eval)(void*, GEN), GEN sig, GEN x, GEN tab, long prec)
 {
   auxint_t D;
   GEN z, zR, zI, tmpP, tmpN;
 
-  if (typ(sig) != t_VEC) sig = mkvec2(sig, stoi(flag));
   if (lg(sig) != 3 || !isinR(gel(sig,1)) || !isinR(gel(sig,2)))
     pari_err_TYPE("integral transform",sig);
   if (gsigne(gel(sig,2)) < 0)
@@ -1419,16 +1410,19 @@ intinvintern(void *E, GEN (*eval)(void*, GEN), GEN sig, GEN x, GEN tab, long fla
     tmpP = gettmpP(mulcxI(gabs(x, prec)));
     tmpN = gettmpN(tmpP);
     tab = intnuminit0(tmpN, tmpP, tab, prec);
-    zR = intnum_i(&D, &auxinvcos, tmpN, tmpP, tab, prec);
+    D.w = gcos;
+    zR = intnum_i(&D, &auxinv, tmpN, tmpP, tab, prec);
     gel(tmpP,2) = gneg(gel(tmpP,2));
-    zI = intnum_i(&D, &auxinvsin, gettmpN(tmpP), tmpP, tab, prec);
+    D.w = gsin;
+    zI = intnum_i(&D, &auxinv, gettmpN(tmpP), tmpP, tab, prec);
     z = gadd(zR, mulcxI(zI));
   }
   else
   {
     D.R = mulcxI(x);
     tmpP = gettmpP(gel(sig,2));
-    z = intnum(&D, &auxinvexp, gettmpN(tmpP), tmpP, tab, prec);
+    D.w = gexp;
+    z = intnum(&D, &auxinv, gettmpN(tmpP), tmpP, tab, prec);
   }
   return gdiv(gmul(gexp(gmul(gel(sig,1), x), prec), z), Pi2n(1, prec));
 }
@@ -1438,7 +1432,8 @@ intinvintern(void *E, GEN (*eval)(void*, GEN), GEN sig, GEN x, GEN tab, long fla
 GEN
 intmellininv(void *E, GEN (*eval)(void*, GEN), GEN sig, GEN x, GEN tab, long prec)
 {
-  return intinvintern(E, eval, sig, gneg(glog(x, prec)), tab, 1, prec);
+  if (typ(sig) != t_VEC) sig = mkvec2(sig, gen_1);
+  return intinvintern(E, eval, sig, gneg(glog(x, prec)), tab, prec);
 }
 
 /* If sig = [sigR, e]: if e = 0, slowly decreasing, if e > 0, exponentially
@@ -1446,7 +1441,8 @@ intmellininv(void *E, GEN (*eval)(void*, GEN), GEN sig, GEN x, GEN tab, long pre
 GEN
 intlaplaceinv(void *E, GEN (*eval)(void*, GEN), GEN sig, GEN x, GEN tab, long prec)
 {
-  return intinvintern(E, eval, sig, x, tab, 0, prec);
+  if (typ(sig) != t_VEC) sig = mkvec2(sig, gen_0);
+  return intinvintern(E, eval, sig, x, tab, prec);
 }
 
 /* assume tab computed with additional weights f(sig + I*T) */
@@ -1504,25 +1500,19 @@ mytra(GEN a, GEN x, long flag, const char *name)
   return NULL;
 }
 
+/* w(ta) f(t) */
 static GEN
-auxfoursin(void *E, GEN t)
+auxfour(void *E, GEN t)
 {
   auxint_t *D = (auxint_t*) E;
-  return gmul(gsin(gmul(t, D->a), D->prec), D->f(D->E, t));
-}
-
-static GEN
-auxfourcos(void *E, GEN t)
-{
-  auxint_t *D = (auxint_t*) E;
-  return gmul(gcos(gmul(t, D->a), D->prec), D->f(D->E, t));
+  return gmul(D->w(gmul(t, D->a), D->prec), D->f(D->E, t));
 }
 
 GEN
 intfouriersin(void *E, GEN (*eval)(void*, GEN), GEN a, GEN b, GEN x, GEN tab, long prec)
 {
   auxint_t D;
-  GEN z, tmp;
+  GEN tmp;
 
   if (gequal0(x)) return gcopy(x);
   tmp = gmul(x, Pi2n(1, prec));
@@ -1533,15 +1523,15 @@ intfouriersin(void *E, GEN (*eval)(void*, GEN), GEN a, GEN b, GEN x, GEN tab, lo
   D.E = E;
   a = mytra(a,tmp,0,"a");
   b = mytra(b,tmp,0,"b");
-  z = intnum(&D, &auxfoursin, a, b, tab, prec);
-  return z;
+  D.w = gsin;
+  return intnum(&D, &auxfour, a, b, tab, prec);
 }
 
 GEN
 intfouriercos(void *E, GEN (*eval)(void*, GEN), GEN a, GEN b, GEN x, GEN tab, long prec)
 {
   auxint_t D;
-  GEN z, tmp;
+  GEN tmp;
 
   if (gequal0(x)) return intnum(E, eval, a, b, tab, prec);
   tmp = gmul(x, Pi2n(1, prec));
@@ -1552,8 +1542,8 @@ intfouriercos(void *E, GEN (*eval)(void*, GEN), GEN a, GEN b, GEN x, GEN tab, lo
   D.E = E;
   a = mytra(a,tmp,1,"a");
   b = mytra(b,tmp,1,"b");
-  z = intnum(&D, &auxfourcos, a, b, tab, prec);
-  return z;
+  D.w = gcos;
+  return intnum(&D, &auxfour, a, b, tab, prec);
 }
 
 GEN

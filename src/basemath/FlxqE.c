@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2012  The PARI group.
+/* Copyright (C) 2012  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -107,9 +105,9 @@ FlxqE_add_slope(GEN P, GEN Q, GEN a4, GEN T, ulong p, GEN *slope)
   if (ell_is_inf(Q)) return P;
   Px = gel(P,1); Py = gel(P,2);
   Qx = gel(Q,1); Qy = gel(Q,2);
-  if (zv_equal(Px, Qx))
+  if (Flx_equal(Px, Qx))
   {
-    if (zv_equal(Py, Qy))
+    if (Flx_equal(Py, Qy))
       return FlxqE_dbl_slope(P, a4, T, p, slope);
     else
       return ellinf();
@@ -329,9 +327,9 @@ FlxqE_chord_update(GEN R, GEN P, GEN Q, GEN a4, GEN T, ulong p, GEN *pt_R)
     *pt_R = gcopy(R);
     return FlxqE_vert(R, Q, T, p);
   }
-  else if (zv_equal(gel(P, 1), gel(R, 1)))
+  else if (Flx_equal(gel(P, 1), gel(R, 1)))
   {
-    if (zv_equal(gel(P, 2), gel(R, 2)))
+    if (Flx_equal(gel(P, 2), gel(R, 2)))
       return FlxqE_tangent_update(R, Q, a4, T, p, pt_R);
     else
     {
@@ -412,7 +410,7 @@ FlxqE_weilpairing(GEN P, GEN Q, GEN m, GEN a4, GEN T, ulong p)
 {
   pari_sp ltop = avma;
   GEN num, denom, result;
-  if (ell_is_inf(P) || ell_is_inf(Q) || zv_equal(P,Q))
+  if (ell_is_inf(P) || ell_is_inf(Q) || Flx_equal(P,Q))
     return pol1_Flx(get_Flx_var(T));
   num    = FlxqE_Miller(P, Q, m, a4, T, p);
   if (!num) return pol1_Flx(get_Flx_var(T));
@@ -497,7 +495,7 @@ _can_iter(void *E, GEN f, GEN q)
   GEN h1c = ZX_mul(gel(h,1), h1s);
   GEN h3c = ZX_mul(gel(h,3), h3s);
   GEN th = ZX_mul(ZX_sub(h2s,ZX_mulu(h13,3)),gel(h,2));
-  GEN y = FpX_sub(f,ZX_add(RgX_shift(h3c,2),ZX_add(RgX_shift(th,1),h1c)),q);
+  GEN y = FpX_sub(f,ZX_add(RgX_shift_shallow(h3c,2),ZX_add(RgX_shift_shallow(th,1),h1c)),q);
   (void) E;
   return mkvecn(7,y,h1s,h2s,h3s,h12,h13,h23);
 }
@@ -507,8 +505,8 @@ _can_invd(void *E, GEN V, GEN v, GEN qM, long M)
 {
   GEN h1s=gel(v,2), h2s=gel(v,3), h3s=gel(v,4);
   GEN h12=gel(v,5), h13=gel(v,6), h23=gel(v,7);
-  GEN F = mkvec3(ZX_sub(h1s,RgX_shift(h23,1)),RgX_shift(ZX_sub(h2s,h13),1),
-                 ZX_sub(RgX_shift(h3s,2),RgX_shift(h12,1)));
+  GEN F = mkvec3(ZX_sub(h1s,RgX_shift_shallow(h23,1)),RgX_shift_shallow(ZX_sub(h2s,h13),1),
+                 ZX_sub(RgX_shift_shallow(h3s,2),RgX_shift_shallow(h12,1)));
   (void)E;
   return gen_ZpX_Dixon(ZXV_Z_mul(F, utoi(3)), V, qM, utoi(3), M, NULL,
                                                  _can_lin, _can_invl);
@@ -587,7 +585,7 @@ _can5_iter(void *E, GEN f, GEN q)
   V = cgetg(p+1,t_VEC);
   gel(V,1) = ZX_mulu(gel(d,1), p);
   for(i=2; i<= (long)p; i++)
-    gel(V,i) = ZX_mulu(RgX_shift(gel(d,p+2-i), 1), p);
+    gel(V,i) = ZX_mulu(RgX_shift_shallow(gel(d,p+2-i), 1), p);
   return gerepilecopy(av, mkvec2(ZX_sub(f,P),V));
 }
 
@@ -1002,11 +1000,11 @@ Flxq_ellcard_Harley(GEN a4, GEN a6, GEN T, ulong p)
   if (DEBUGLEVEL) timer_printf(&ti,"Lift isogeny");
   c2 = getc2(act, S1, T2, q, p, N);
   if (DEBUGLEVEL) timer_printf(&ti,"c^2");
-  if (p>3)
+  if (p>3 && !ispcyc)
   {
     GEN c2p = Flx_to_ZX(Flxq_inv(ZX_to_Flx(c2,p),T,p));
     GEN tc2 = Teichmuller_lift(c2p,Xm, T2,sqx,T,p,N);
-    if (DEBUGLEVEL) timer_printf(&ti,"teichmuller");
+    if (DEBUGLEVEL) timer_printf(&ti,"Teichmuller/Fq");
     c2 = FpX_rem(FpX_mul(tc2,c2,q),T2,q);
   }
   c2 = gerepileupto(av2, c2);
@@ -1014,6 +1012,13 @@ Flxq_ellcard_Harley(GEN a4, GEN a6, GEN T, ulong p)
   Nc2 = (ispcyc? ZpXQ_sqrtnorm_pcyc: ZpXQ_sqrtnorm)(c2, T2, q, utoi(p), N);
   if (DEBUGLEVEL) timer_printf(&ti,"Norm");
   Np = get_norm(a4,a6,T,p,N);
+  if (p>3 && ispcyc)
+  {
+    GEN Ncpi =  utoi(Fl_inv(umodiu(Nc2,p), p));
+    GEN tNc2 = Zp_sqrtnlift(gen_1, subss(p,1), Ncpi, utoi(p),N);
+    if (DEBUGLEVEL) timer_printf(&ti,"Teichmuller/Fp");
+    Nc2 = Fp_mul(Nc2,tNc2,q);
+  }
   t = Fp_center(Fp_mul(Nc2,Np,q),q,shifti(q,-1));
   return gerepileupto(av, subii(addis(powuu(p,n),1),t));
 }
@@ -1089,9 +1094,9 @@ FlxqE_find_order(GEN f, GEN h, GEN bound, GEN B, GEN a4, GEN T, ulong p)
         long j = ti[r]-1;
         GEN Q = FlxqE_add(FlxqE_mul(F, stoi(j), a4, T, p), fh, a4, T, p);
         if (DEBUGLEVEL) timer_printf(&Ti, "[ellap3] giant steps, i = %ld",i);
-        if (zv_equal(gel(P,1), gel(Q,1)))
+        if (Flx_equal(gel(P,1), gel(Q,1)))
         {
-          if (zv_equal(gel(P,2), gel(Q,2))) i = -i;
+          if (Flx_equal(gel(P,2), gel(Q,2))) i = -i;
           return gerepileupto(av,addii(h, mulii(addis(mulss(s,i), j), B)));
         }
       }

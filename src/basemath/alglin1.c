@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000, 2012  The PARI group.
+/* Copyright (C) 2000, 2012  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -362,6 +360,54 @@ gen_Gauss(GEN a, GEN b, void *E, const struct bb_field *ff)
   return u;
 }
 
+/* compatible t_MAT * t_COL, lgA = lg(A) = lg(B) > 1, l = lgcols(A) */
+static GEN
+gen_matcolmul_i(GEN A, GEN B, ulong lgA, ulong l,
+                void *E, const struct bb_field *ff)
+{
+  GEN C = cgetg(l, t_COL);
+  ulong i;
+  for (i = 1; i < l; i++) {
+    pari_sp av = avma;
+    GEN e = ff->mul(E, gcoeff(A, i, 1), gel(B, 1));
+    ulong k;
+    for(k = 2; k < lgA; k++)
+      e = ff->add(E, e, ff->mul(E, gcoeff(A, i, k), gel(B, k)));
+    gel(C, i) = gerepileupto(av, ff->red(E, e));
+  }
+  return C;
+}
+
+GEN
+gen_matcolmul(GEN A, GEN B, void *E, const struct bb_field *ff)
+{
+  ulong lgA = lg(A);
+  if (lgA != lg(B))
+    pari_err_OP("operation 'gen_matcolmul'", A, B);
+  if (lgA == 1)
+    return cgetg(1, t_COL);
+  return gen_matcolmul_i(A, B, lgA, lgcols(A), E, ff);
+}
+
+GEN
+gen_matmul(GEN A, GEN B, void *E, const struct bb_field *ff)
+{
+  ulong j, l, lgA, lgB = lg(B);
+  GEN C;
+  if (lgB == 1)
+    return cgetg(1, t_MAT);
+  lgA = lg(A);
+  if (lgA != (ulong)lgcols(B))
+    pari_err_OP("operation 'gen_matmul'", A, B);
+  if (lgA == 1)
+    return zeromat(0, lgB - 1);
+  l = lgcols(A);
+  C = cgetg(lgB, t_MAT);
+  for(j = 1; j < lgB; j++)
+    gel(C, j) = gen_matcolmul_i(A, gel(B, j), lgA, l, E, ff);
+  return C;
+}
+
 static GEN
 image_from_pivot(GEN x, GEN d, long r)
 {
@@ -697,24 +743,47 @@ Flm_det(GEN x, ulong p)
   avma = av; return d;
 }
 
+static GEN
+FpM_init(GEN a, GEN p, ulong *pp)
+{
+  if (lgefint(p) == 3)
+  {
+    *pp = (ulong)p[2];
+    return (*pp==2)? ZM_to_F2m(a): ZM_to_Flm(a, *pp);
+  }
+  *pp = 0; return a;
+}
+GEN
+RgM_Fp_init(GEN a, GEN p, ulong *pp)
+{
+  if (lgefint(p) == 3)
+  {
+    *pp = (ulong)p[2];
+    return (*pp==2)? RgM_to_F2m(a): RgM_to_Flm(a, *pp);
+  }
+  *pp = 0; return RgM_to_FpM(a,p);
+}
+
+static GEN
+FpM_det_gen(GEN a, GEN p)
+{
+  void *E;
+  const struct bb_field *S = get_Fp_field(&E,p);
+  return gen_det(a, E, S);
+}
 GEN
 FpM_det(GEN a, GEN p)
 {
-  const struct bb_field *ff;
-  void *E;
-  if (lgefint(p) == 3)
+  pari_sp av = avma;
+  ulong pp, d;
+  a = FpM_init(a, p, &pp);
+  switch(pp)
   {
-    pari_sp av = avma;
-    ulong d, pp = (ulong)p[2];
-    if (pp==2)
-      d = F2m_det_sp(ZM_to_F2m(a));
-    else
-      d = Flm_det_sp(ZM_to_Flm(a, pp), pp);
-    avma = av;
-    return utoi(d);
+  case 0: return FpM_det_gen(a, p);
+  case 2: d = F2m_det_sp(a); break;
+  default:d = Flm_det_sp(a,pp); break;
   }
-  ff = get_Fp_field(&E,p);
-  return gen_det(a, E, ff);
+  avma = av; return utoi(d);
 }
 
 /* Destroy x */
@@ -749,24 +818,6 @@ F2m_gauss_pivot(GEN x, long *rr)
   }
 
   *rr = r; avma = (pari_sp)d; return d;
-}
-
-GEN
-F2m_image(GEN x)
-{
-  long r;
-  GEN d = F2m_gauss_pivot(F2m_copy(x),&r);
-  /* d left on stack for efficiency */
-  return image_from_pivot(x,d,r);
-}
-
-long
-F2m_rank(GEN x)
-{
-  pari_sp av = avma;
-  long r;
-  (void)F2m_gauss_pivot(F2m_copy(x),&r);
-  avma = av; return lg(x)-1 - r;
 }
 
 /* Destroy x */
@@ -814,50 +865,46 @@ Flm_gauss_pivot(GEN x, ulong p, long *rr)
   *rr = r; avma = (pari_sp)d; return d;
 }
 
-GEN
-Flm_image(GEN x, ulong p)
+static GEN
+FpM_gauss_pivot_gen(GEN x, GEN p, long *rr)
 {
-  long r;
-  GEN d = Flm_gauss_pivot(Flm_copy(x),p,&r);
-  /* d left on stack for efficiency */
-  return image_from_pivot(x,d,r);
+  void *E;
+  const struct bb_field *S = get_Fp_field(&E,p);
+  return gen_Gauss_pivot(x, rr, E, S);
 }
-
-long
-Flm_rank(GEN x, ulong p)
-{
-  pari_sp av = avma;
-  long r;
-  (void)Flm_gauss_pivot(Flm_copy(x),p,&r);
-  avma = av; return lg(x)-1 - r;
-}
-
-
 static GEN
 FpM_gauss_pivot(GEN x, GEN p, long *rr)
 {
-  const struct bb_field *ff;
-  void *E;
-
+  ulong pp;
   if (lg(x)==1) { *rr = 0; return NULL; }
-  if (lgefint(p) == 3)
+  x = FpM_init(x, p, &pp);
+  switch(pp)
   {
-    ulong pp = (ulong)p[2];
-    if (pp == 2)
-      return F2m_gauss_pivot(ZM_to_F2m(x), rr);
-    else
-      return Flm_gauss_pivot(ZM_to_Flm(x, pp), pp, rr);
+  case 0: return FpM_gauss_pivot_gen(x, p, rr);
+  case 2: return F2m_gauss_pivot(x, rr);
+  default:return Flm_gauss_pivot(x, pp, rr);
   }
-  ff = get_Fp_field(&E,p);
-  return gen_Gauss_pivot(x, rr, E, ff);
 }
 
 GEN
 FpM_image(GEN x, GEN p)
 {
   long r;
-  GEN d = FpM_gauss_pivot(x,p,&r);
-  /* d left on stack for efficiency */
+  GEN d = FpM_gauss_pivot(x,p,&r); /* d left on stack for efficiency */
+  return image_from_pivot(x,d,r);
+}
+GEN
+Flm_image(GEN x, ulong p)
+{
+  long r;
+  GEN d = Flm_gauss_pivot(Flm_copy(x),p,&r); /* d left on stack for efficiency */
+  return image_from_pivot(x,d,r);
+}
+GEN
+F2m_image(GEN x)
+{
+  long r;
+  GEN d = F2m_gauss_pivot(F2m_copy(x),&r); /* d left on stack for efficiency */
   return image_from_pivot(x,d,r);
 }
 
@@ -869,22 +916,37 @@ FpM_rank(GEN x, GEN p)
   (void)FpM_gauss_pivot(x,p,&r);
   avma = av; return lg(x)-1 - r;
 }
+long
+Flm_rank(GEN x, ulong p)
+{
+  pari_sp av = avma;
+  long r;
+  (void)Flm_gauss_pivot(Flm_copy(x),p,&r);
+  avma = av; return lg(x)-1 - r;
+}
+long
+F2m_rank(GEN x)
+{
+  pari_sp av = avma;
+  long r;
+  (void)F2m_gauss_pivot(F2m_copy(x),&r);
+  avma = av; return lg(x)-1 - r;
+}
+
 
 static GEN
 FlxqM_gauss_pivot(GEN x, GEN T, ulong p, long *rr)
 {
-  const struct bb_field *ff;
   void *E;
-  ff = get_Flxq_field(&E, T, p);
-  return gen_Gauss_pivot(x, rr, E, ff);
+  const struct bb_field *S = get_Flxq_field(&E, T, p);
+  return gen_Gauss_pivot(x, rr, E, S);
 }
 
 GEN
 FlxqM_image(GEN x, GEN T, ulong p)
 {
   long r;
-  GEN d = FlxqM_gauss_pivot(x,T,p,&r);
-  /* d left on stack for efficiency */
+  GEN d = FlxqM_gauss_pivot(x,T,p,&r); /* d left on stack for efficiency */
   return image_from_pivot(x,d,r);
 }
 
@@ -896,31 +958,97 @@ FlxqM_rank(GEN x, GEN T, ulong p)
   (void)FlxqM_gauss_pivot(x,T,p,&r);
   avma = av; return lg(x)-1 - r;
 }
+GEN
+FlxqM_det(GEN a, GEN T, ulong p)
+{
+  void *E;
+  const struct bb_field *S = get_Flxq_field(&E, T, p);
+  return gen_det(a, E, S);
+}
 
+GEN
+FlxqM_FlxqC_mul(GEN A, GEN B, GEN T, unsigned long p) {
+  void *E;
+  const struct bb_field *ff = get_Flxq_field(&E, T, p);
+  return gen_matcolmul(A, B, E, ff);
+}
+
+GEN
+FlxqM_mul(GEN A, GEN B, GEN T, unsigned long p) {
+  void *E;
+  const struct bb_field *ff = get_Flxq_field(&E, T, p);
+  return gen_matmul(A, B, E, ff);
+}
+
+GEN
+F2xqM_det(GEN a, GEN T)
+{
+  void *E;
+  const struct bb_field *S = get_F2xq_field(&E, T);
+  return gen_det(a, E, S);
+}
+
+static GEN
+F2xqM_gauss_gen(GEN a, GEN b, GEN T)
+{
+  void *E;
+  const struct bb_field *S = get_F2xq_field(&E, T);
+  return gen_Gauss(a, b, E, S);
+}
+GEN
+F2xqM_inv(GEN a, GEN T)
+{
+  pari_sp av = avma;
+  long n = lg(a)-1;
+  GEN u;
+  if (!n) { avma = av; return cgetg(1, t_MAT); }
+  u = F2xqM_gauss_gen(a, matid_F2xqM(n,T), T);
+  if (!u) { avma = av; return NULL; }
+  return gerepilecopy(av, u);
+}
+
+GEN
+F2xqM_F2xqC_mul(GEN A, GEN B, GEN T) {
+  void *E;
+  const struct bb_field *ff = get_F2xq_field(&E, T);
+  return gen_matcolmul(A, B, E, ff);
+}
+
+GEN
+F2xqM_mul(GEN A, GEN B, GEN T) {
+  void *E;
+  const struct bb_field *ff = get_F2xq_field(&E, T);
+  return gen_matmul(A, B, E, ff);
+}
+
+static GEN
+FqM_gauss_pivot_gen(GEN x, GEN T, GEN p, long *rr)
+{
+  void *E;
+  const struct bb_field *S = get_Fq_field(&E,T,p);
+  return gen_Gauss_pivot(x, rr, E, S);
+}
 static GEN
 FqM_gauss_pivot(GEN x, GEN T, GEN p, long *rr)
 {
-  const struct bb_field *ff;
-  void *E;
   if (lg(x)==1) { *rr = 0; return NULL; }
   if (!T) return FpM_gauss_pivot(x, p, rr);
   if (lgefint(p) == 3)
   {
     pari_sp av = avma;
     ulong pp = (ulong)p[2];
-    GEN d = FlxqM_gauss_pivot(FqM_to_FlxM(x, T, p), ZX_to_Flx(T,pp), pp, rr);
+    GEN Tp = ZXT_to_FlxT(T, pp);
+    GEN d = FlxqM_gauss_pivot(FqM_to_FlxM(x, T, p), Tp, pp, rr);
     return d ? gerepileuptoleaf(av, d): d;
   }
-  ff = get_Fq_field(&E, T, p);
-  return gen_Gauss_pivot(x, rr, E, ff);
+  return FqM_gauss_pivot_gen(x, T, p, rr);
 }
 
 GEN
 FqM_image(GEN x, GEN T, GEN p)
 {
   long r;
-  GEN d = FqM_gauss_pivot(x,T,p,&r);
-  /* d left on stack for efficiency */
+  GEN d = FqM_gauss_pivot(x,T,p,&r); /* d left on stack for efficiency */
   return image_from_pivot(x,d,r);
 }
 
@@ -933,34 +1061,58 @@ FqM_rank(GEN x, GEN T, GEN p)
   avma = av; return lg(x)-1 - r;
 }
 
+GEN
+FqM_det(GEN x, GEN T, GEN p)
+{
+  void *E;
+  const struct bb_field *S = get_Fq_field(&E,T,p);
+  return gen_det(x, E, S);
+}
+
+GEN
+FqM_FqC_mul(GEN A, GEN B, GEN T, GEN p) {
+  void *E;
+  const struct bb_field *ff = get_Fq_field(&E, T, p);
+  return gen_matcolmul(A, B, E, ff);
+}
+
+GEN
+FqM_mul(GEN A, GEN B, GEN T, GEN p) {
+  void *E;
+  const struct bb_field *ff = get_Fq_field(&E, T, p);
+  return gen_matmul(A, B, E, ff);
+}
+
+static GEN
+FpM_ker_gen(GEN x, GEN p, long deplin)
+{
+  void *E;
+  const struct bb_field *S = get_Fp_field(&E,p);
+  return gen_ker(x, deplin, E, S);
+}
 static GEN
 FpM_ker_i(GEN x, GEN p, long deplin)
 {
-  const struct bb_field *ff;
-  void *E;
+  pari_sp av = avma;
+  ulong pp;
+  GEN y;
 
   if (lg(x)==1) return cgetg(1,t_MAT);
-  if (lgefint(p) == 3)
+  x = FpM_init(x, p, &pp);
+  switch(pp)
   {
-    pari_sp av0 = avma;
-    ulong pp = (ulong)p[2];
-    if (pp==2)
-    {
-      GEN y = ZM_to_F2m(x);
-      y = F2m_ker_sp(y, deplin);
-      if (!y) return y;
-      y = deplin? F2c_to_ZC(y): F2m_to_ZM(y);
-      return gerepileupto(av0, y);
-    } else {
-      GEN y = ZM_to_Flm(x, pp);
-      y = Flm_ker_sp(y, pp, deplin);
-      if (!y) return y;
-      y = deplin? Flc_to_ZC(y): Flm_to_ZM(y);
-      return gerepileupto(av0, y);
-    }
+  case 0: return FpM_ker_gen(x,p,deplin);
+  case 2:
+    y = F2m_ker_sp(x, deplin);
+    if (!y) return y;
+    y = deplin? F2c_to_ZC(y): F2m_to_ZM(y);
+    return gerepileupto(av, y);
+  default:
+    y = Flm_ker_sp(x, pp, deplin);
+    if (!y) return y;
+    y = deplin? Flc_to_ZC(y): Flm_to_ZM(y);
+    return gerepileupto(av, y);
   }
-  ff = get_Fp_field(&E,p);
-  return gen_ker(x, deplin, E, ff);
 }
 
 GEN
@@ -970,10 +1122,15 @@ GEN
 FpM_deplin(GEN x, GEN p) { return FpM_ker_i(x,p,1); }
 
 static GEN
+FqM_ker_gen(GEN x, GEN T, GEN p, long deplin)
+{
+  void *E;
+  const struct bb_field *S = get_Fq_field(&E,T,p);
+  return gen_ker(x,deplin,E,S);
+}
+static GEN
 FqM_ker_i(GEN x, GEN T, GEN p, long deplin)
 {
-  const struct bb_field *ff;
-  void *E;
   if (!T) return FpM_ker_i(x,p,deplin);
   if (lg(x)==1) return cgetg(1,t_MAT);
 
@@ -982,12 +1139,11 @@ FqM_ker_i(GEN x, GEN T, GEN p, long deplin)
     pari_sp ltop=avma;
     ulong l= p[2];
     GEN Ml = FqM_to_FlxM(x, T, p);
-    GEN Tl = ZX_to_Flx(T,l);
+    GEN Tl = ZXT_to_FlxT(T,l);
     GEN p1 = FlxM_to_ZXM(FlxqM_ker(Ml,Tl,l));
     return gerepileupto(ltop,p1);
   }
-  ff = get_Fq_field(&E,T,p);
-  return gen_ker(x,deplin,E,ff);
+  return FqM_ker_gen(x, T, p, deplin);
 }
 
 GEN
@@ -1013,6 +1169,44 @@ FlxqM_ker(GEN x, GEN T, ulong p)
   return FlxqM_ker_i(x, T, p, 0);
 }
 
+static GEN
+F2xqM_ker_i(GEN x, GEN T, long deplin)
+{
+  const struct bb_field *ff;
+  void *E;
+
+  if (lg(x)==1) return cgetg(1,t_MAT);
+  ff = get_F2xq_field(&E,T);
+  return gen_ker(x,deplin, E, ff);
+}
+
+GEN
+F2xqM_ker(GEN x, GEN T)
+{
+  return F2xqM_ker_i(x, T, 0);
+}
+static GEN
+F2xqM_gauss_pivot(GEN x, GEN T, long *rr)
+{
+  void *E;
+  const struct bb_field *S = get_F2xq_field(&E,T);
+  return gen_Gauss_pivot(x, rr, E, S);
+}
+GEN
+F2xqM_image(GEN x, GEN T)
+{
+  long r;
+  GEN d = F2xqM_gauss_pivot(x,T,&r); /* d left on stack for efficiency */
+  return image_from_pivot(x,d,r);
+}
+long
+F2xqM_rank(GEN x, GEN T)
+{
+  pari_sp av = avma;
+  long r;
+  (void)F2xqM_gauss_pivot(x,T,&r);
+  avma = av; return lg(x)-1 - r;
+}
 /*******************************************************************/
 /*                                                                 */
 /*                       Solve A*X=B (Gauss pivot)                 */
@@ -1249,31 +1443,73 @@ static int
 is_modular_solve(GEN a, GEN b, GEN *u)
 {
   GEN p = NULL;
+  ulong pp;
   if (!RgM_is_FpM(a, &p) || !p) return 0;
-  a = RgM_to_FpM(a, p);
   if (!b)
   {
-    a = FpM_inv(a,p);
-    if (a) a = FpM_to_mod(a, p);
-  }
-  else
-  {
-    switch(typ(b))
+    a = RgM_Fp_init(a, p, &pp);
+    switch(pp)
     {
-      case t_COL:
-        if (!RgV_is_FpV(b, &p)) return 0;
+    case 0:
+      a = FpM_inv(a,p);
+      if (a) a = FpM_to_mod(a, p);
+      break;
+    case 2:
+      a = F2m_inv(a);
+      if (a) a = F2m_to_mod(a);
+      break;
+    default:
+      a = Flm_inv(a,pp);
+      if (a) a = Flm_to_mod(a, pp);
+    }
+  }
+  else switch(typ(b))
+  {
+    case t_COL:
+      if (!RgV_is_FpV(b, &p)) return 0;
+      a = RgM_Fp_init(a, p, &pp);
+      switch(pp)
+      {
+      case 0:
         b = RgC_to_FpC(b, p);
-        a = FpM_gauss(a,b,p);
+        a = FpM_FpC_gauss(a,b,p);
         if (a) a = FpC_to_mod(a, p);
         break;
-      case t_MAT:
-        if (!RgM_is_FpM(b, &p)) return 0;
+      case 2:
+        b = RgV_to_F2v(b);
+        a = F2m_F2c_gauss(a,b);
+        if (a) a = F2c_to_mod(a);
+        break;
+      default:
+        b = RgC_to_Flc(b, pp);
+        a = Flm_Flc_gauss(a,b,pp);
+        if (a) a = Flc_to_mod(a, pp);
+        break;
+      }
+      break;
+    case t_MAT:
+      if (!RgM_is_FpM(b, &p)) return 0;
+      a = RgM_Fp_init(a, p, &pp);
+      switch(pp)
+      {
+      case 0:
         b = RgM_to_FpM(b, p);
         a = FpM_gauss(a,b,p);
         if (a) a = FpM_to_mod(a, p);
         break;
-      default: return 0;
-    }
+      case 2:
+        b = RgM_to_F2m(b);
+        a = F2m_gauss(a,b);
+        if (a) a = F2m_to_mod(a);
+        break;
+      default:
+        b = RgM_to_Flm(b, pp);
+        a = Flm_gauss(a,b,pp);
+        if (a) a = Flm_to_mod(a, pp);
+        break;
+      }
+      break;
+    default: return 0;
   }
   *u = a; return 1;
 }
@@ -1437,11 +1673,34 @@ Flm_inv_upper_1_ind(GEN A, long index, ulong p)
   return u;
 }
 static GEN
+F2m_inv_upper_1_ind(GEN A, long index)
+{
+  pari_sp av = avma;
+  long n = lg(A)-1, i = index, j;
+  GEN u = const_vecsmall(n, 0);
+  u[i] = 1;
+  for (i--; i>0; i--)
+  {
+    ulong m = F2m_coeff(A,i,i+1) & uel(u,i+1); /* j = i+1 */
+    for (j=i+2; j<=n; j++) m ^= F2m_coeff(A,i,j) & uel(u,j);
+    u[i] = m & 1;
+  }
+  return gerepileuptoleaf(av, Flv_to_F2v(u));
+}
+static GEN
 Flm_inv_upper_1(GEN A, ulong p)
 {
   long i, l;
   GEN B = cgetg_copy(A, &l);
   for (i = 1; i < l; i++) gel(B,i) = Flm_inv_upper_1_ind(A, i, p);
+  return B;
+}
+static GEN
+F2m_inv_upper_1(GEN A)
+{
+  long i, l;
+  GEN B = cgetg_copy(A, &l);
+  for (i = 1; i < l; i++) gel(B,i) = F2m_inv_upper_1_ind(A, i);
   return B;
 }
 
@@ -1555,15 +1814,27 @@ F2m_gauss_sp(GEN a, GEN b)
 }
 
 GEN
-F2m_gauss(GEN a, GEN b) {
+F2m_gauss(GEN a, GEN b)
+{
+  pari_sp av = avma;
   if (lg(a) == 1) return cgetg(1,t_MAT);
-  return F2m_gauss_sp(F2m_copy(a), F2m_copy(b));
+  return gerepileupto(av, F2m_gauss_sp(F2m_copy(a), F2m_copy(b)));
+}
+GEN
+F2m_F2c_gauss(GEN a, GEN b)
+{
+  pari_sp av = avma;
+  GEN z = F2m_gauss(a, mkmat(b));
+  if (lg(z) == 1) { avma = av; return cgetg(1,t_VECSMALL); }
+  return gerepileuptoleaf(av, gel(z,1));
 }
 
 GEN
-F2m_inv(GEN a) {
+F2m_inv(GEN a)
+{
+  pari_sp av = avma;
   if (lg(a) == 1) return cgetg(1,t_MAT);
-  return F2m_gauss_sp(F2m_copy(a), matid_F2m(lg(a)-1));
+  return gerepileupto(av, F2m_gauss_sp(F2m_copy(a), matid_F2m(lg(a)-1)));
 }
 
 /* destroy a, b */
@@ -1677,88 +1948,174 @@ GEN
 Flm_inv(GEN a, ulong p) {
   return Flm_inv_sp(RgM_shallowcopy(a), NULL, p);
 }
+GEN
+Flm_Flc_gauss(GEN a, GEN b, ulong p) {
+  pari_sp av = avma;
+  GEN z = Flm_gauss(a, mkmat(b), p);
+  if (lg(z) == 1) { avma = av; return cgetg(1,t_VECSMALL); }
+  return gerepileuptoleaf(av, gel(z,1));
+}
 
+static GEN
+FpM_gauss_gen(GEN a, GEN b, GEN p)
+{
+  void *E;
+  const struct bb_field *S = get_Fp_field(&E,p);
+  return gen_Gauss(a,b, E, S);
+}
+/* a an FpM; b an FpM or NULL (replace by identity) */
+static GEN
+FpM_gauss_i(GEN a, GEN b, GEN p, ulong *pp)
+{
+  long n = lg(a)-1;
+  a = FpM_init(a,p,pp);
+  switch(*pp)
+  {
+  case 0:
+    if (!b) b = matid(n);
+    return FpM_gauss_gen(a,b,p);
+  case 2:
+    if (b) b = ZM_to_F2m(b); else b = matid_F2m(n);
+    return F2m_gauss_sp(a,b);
+  default:
+    if (b) b = ZM_to_Flm(b, *pp); else b = matid_Flm(n);
+    return Flm_gauss_sp(a,b, NULL, *pp);
+  }
+}
 GEN
 FpM_gauss(GEN a, GEN b, GEN p)
 {
   pari_sp av = avma;
-  long li,aco;
-  int iscol;
+  ulong pp;
   GEN u;
-  const struct bb_field *ff;
-  void *E;
-
-  if (!init_gauss(a, &b, &aco, &li, &iscol)) return cgetg(1, iscol?t_COL:t_MAT);
-  if (lgefint(p) == 3)
+  if (lg(a) == 1 || lg(b)==1) return cgetg(1, t_MAT);
+  u = FpM_gauss_i(a, b, p, &pp);
+  if (!u) { avma = av; return NULL; }
+  switch(pp)
   {
-    ulong pp = (ulong)p[2];
-    if (pp == 2)
-    {
-      a = ZM_to_F2m(a);
-      b = ZM_to_F2m(b);
-      u = F2m_gauss_sp(a,b);
-      if (!u) {avma = av; return u;}
-      u = iscol? F2c_to_ZC(gel(u,1)): F2m_to_ZM(u);
-    }
-    else
-    {
-      a = ZM_to_Flm(a, pp);
-      b = ZM_to_Flm(b, pp);
-      u = Flm_gauss_sp(a,b, NULL, pp);
-      if (!u) {avma = av; return u;}
-      u = iscol? Flc_to_ZC(gel(u,1)): Flm_to_ZM(u);
-    }
-    return gerepileupto(av, u);
+  case 0: return gerepilecopy(av, u);
+  case 2:  u = F2m_to_ZM(u); break;
+  default: u = Flm_to_ZM(u); break;
   }
-  ff = get_Fp_field(&E,p);
-  u = gen_Gauss(a,b,E,ff);
-  return u ? gerepilecopy(av, iscol? gel(u,1): u): u;
+  return gerepileupto(av, u);
+}
+GEN
+FpM_inv(GEN a, GEN p)
+{
+  pari_sp av = avma;
+  ulong pp;
+  GEN u;
+  if (lg(a) == 1) return cgetg(1, t_MAT);
+  u = FpM_gauss_i(a, NULL, p, &pp);
+  if (!u) { avma = av; return NULL; }
+  switch(pp)
+  {
+  case 0: return gerepilecopy(av, u);
+  case 2:  u = F2m_to_ZM(u); break;
+  default: u = Flm_to_ZM(u); break;
+  }
+  return gerepileupto(av, u);
 }
 
+GEN
+FpM_FpC_gauss(GEN a, GEN b, GEN p)
+{
+  pari_sp av = avma;
+  ulong pp;
+  GEN u;
+  if (lg(a) == 1) return cgetg(1, t_COL);
+  u = FpM_gauss_i(a, mkmat(b), p, &pp);
+  if (!u) { avma = av; return NULL; }
+  switch(pp)
+  {
+  case 0: return gerepilecopy(av, gel(u,1));
+  case 2:  u = F2c_to_ZC(gel(u,1)); break;
+  default: u = Flc_to_ZC(gel(u,1)); break;
+  }
+  return gerepileupto(av, u);
+}
+
+static GEN
+FlxqM_gauss_gen(GEN a, GEN b, GEN T, ulong p)
+{
+  void *E;
+  const struct bb_field *S = get_Flxq_field(&E, T, p);
+  return gen_Gauss(a, b, E, S);
+}
 GEN
 FlxqM_gauss(GEN a, GEN b, GEN T, ulong p)
 {
   pari_sp av = avma;
-  long li, aco = lg(a)-1;
-  int iscol;
+  long n = lg(a)-1;
   GEN u;
-  const struct bb_field *ff;
-  void *E;
-
-  if (!init_gauss(a, &b, &aco, &li, &iscol))
-    return cgetg(1, iscol ? t_COL : t_MAT);
-  ff= get_Flxq_field(&E, T, p);
-  u = gen_Gauss(a, b, E, ff);
-  return u ? gerepilecopy(av, iscol ? gel(u,1) : u) : u;
+  if (!n || lg(b)==1) { avma = av; return cgetg(1, t_MAT); }
+  u = FlxqM_gauss_gen(a, b, T, p);
+  if (!u) { avma = av; return NULL; }
+  return gerepilecopy(av, u);
 }
-
 GEN
 FlxqM_inv(GEN a, GEN T, ulong p)
 {
-  return FlxqM_gauss(a, NULL, T, p);
+  pari_sp av = avma;
+  long n = lg(a)-1;
+  GEN u;
+  if (!n) { avma = av; return cgetg(1, t_MAT); }
+  u = FlxqM_gauss_gen(a, matid_FlxqM(n,T,p), T,p);
+  if (!u) { avma = av; return NULL; }
+  return gerepilecopy(av, u);
+}
+GEN
+FlxqM_FlxqC_gauss(GEN a, GEN b, GEN T, ulong p)
+{
+  pari_sp av = avma;
+  GEN u;
+  if (lg(a) == 1) return cgetg(1, t_COL);
+  u = FlxqM_gauss_gen(a, mkmat(b), T, p);
+  if (!u) { avma = av; return NULL; }
+  return gerepilecopy(av, gel(u,1));
 }
 
+static GEN
+FqM_gauss_gen(GEN a, GEN b, GEN T, GEN p)
+{
+  void *E;
+  const struct bb_field *S = get_Fq_field(&E,T,p);
+  return gen_Gauss(a,b,E,S);
+}
 GEN
 FqM_gauss(GEN a, GEN b, GEN T, GEN p)
 {
-  pari_sp  av = avma;
-  long li, aco = lg(a)-1;
-  int iscol;
+  pari_sp av = avma;
   GEN u;
-  const struct bb_field *ff;
-  void *E;
-
+  long n;
   if (!T) return FpM_gauss(a,b,p);
-  if (!init_gauss(a, &b, &aco, &li, &iscol)) return cgetg(1, iscol?t_COL:t_MAT);
-  ff= get_Fq_field(&E,T,p);
-  u = gen_Gauss(a,b,E,ff);
-  return u ? gerepilecopy(av, iscol? gel(u,1): u): u;
+  n = lg(a)-1; if (!n || lg(b)==1) return cgetg(1, t_MAT);
+  u = FqM_gauss_gen(a,b,T,p);
+  if (!u) { avma = av; return NULL; }
+  return gerepilecopy(av, u);
 }
-
 GEN
 FqM_inv(GEN a, GEN T, GEN p)
 {
-  return FqM_gauss(a, NULL, T, p);
+  pari_sp av = avma;
+  GEN u;
+  long n;
+  if (!T) return FpM_inv(a,p);
+  n = lg(a)-1; if (!n) return cgetg(1, t_MAT);
+  u = FqM_gauss_gen(a,matid(n),T,p);
+  if (!u) { avma = av; return NULL; }
+  return gerepilecopy(av, u);
+}
+GEN
+FqM_FqC_gauss(GEN a, GEN b, GEN T, GEN p)
+{
+  pari_sp av = avma;
+  GEN u;
+  if (!T) return FpM_FpC_gauss(a,b,p);
+  if (lg(a) == 1) return cgetg(1, t_COL);
+  u = FqM_gauss_gen(a,mkmat(b),T,p);
+  if (!u) { avma = av; return NULL; }
+  return gerepilecopy(av, gel(u,1));
 }
 
 /* Dixon p-adic lifting algorithm.
@@ -1822,9 +2179,6 @@ ZM_gauss(GEN a, GEN b0)
     res = FpM_ratlift(xb, N, delta,delta, NULL);
   return gerepileupto(av, res);
 }
-
-GEN
-FpM_inv(GEN x, GEN p) { return FpM_gauss(x, NULL, p); }
 
 /* M integral, dM such that M' = dM M^-1 is integral [e.g det(M)]. Return M' */
 GEN
@@ -2096,21 +2450,15 @@ keri(GEN x)
   return gerepileupto(av0, y);
 }
 
-GEN
-deplin(GEN x0)
+static GEN
+deplin_aux(GEN x0)
 {
   pari_sp av = avma;
-  long i,j,k,t,nc,nl;
+  long i, j, k, nl, nc = lg(x0)-1;
   GEN D, x, y, c, l, d, ck;
 
-  t = typ(x0);
-  if (t == t_MAT) x = RgM_shallowcopy(x0);
-  else
-  {
-    if (t != t_VEC) pari_err_TYPE("deplin",x0);
-    x = gtomat(x0);
-  }
-  nc = lg(x)-1; if (!nc) { avma=av; return cgetg(1,t_COL); }
+  if (!nc) { avma=av; return cgetg(1,t_COL); }
+  x = RgM_shallowcopy(x0);
   nl = nbrows(x);
   d = const_vec(nl, gen_1); /* pivot list */
   c = zero_zv(nl);
@@ -2146,7 +2494,63 @@ deplin(GEN x0)
   y = primitive_part(y, &c);
   return c? gerepileupto(av, y): gerepilecopy(av, y);
 }
+static GEN
+RgV_deplin(GEN v)
+{
+  pari_sp av = avma;
+  long n = lg(v)-1;
+  GEN y, p = NULL;
+  if (n <= 1)
+  {
+    if (n == 1 && gequal0(gel(v,1))) return mkcol(gen_1);
+    return cgetg(1, t_COL);
+  }
+  if (gequal0(gel(v,1))) return scalarcol_shallow(gen_1, n);
+  v = primpart(mkvec2(gel(v,1),gel(v,2)));
+  if (RgV_is_FpV(v, &p) && p) v = centerlift(v);
+  y = zerocol(n);
+  gel(y,1) = gneg(gel(v,2));
+  gel(y,2) = gcopy(gel(v,1));
+  return gerepileupto(av, y);
 
+}
+GEN
+deplin(GEN x)
+{
+  GEN p = NULL;
+  switch(typ(x))
+  {
+    case t_MAT: break;
+    case t_VEC: return RgV_deplin(x);
+    default: pari_err_TYPE("deplin",x);
+  }
+  if (RgM_is_FpM(x, &p) && p)
+  {
+    pari_sp av = avma;
+    ulong pp;
+    x = RgM_Fp_init(x, p, &pp);
+    switch(pp)
+    {
+    case 0:
+      x = FpM_ker_gen(x,p,1);
+      if (!x) { avma = av; return cgetg(1,t_COL); }
+      x = FpC_center(x,p,shifti(p,-1));
+      break;
+    case 2:
+      x = F2m_ker_sp(x,1);
+      if (!x) { avma = av; return cgetg(1,t_COL); }
+      x = F2c_to_ZC(x); break;
+    default:
+      x = Flm_ker_sp(x,pp,1);
+      if (!x) { avma = av; return cgetg(1,t_COL); }
+      x = Flv_center(x, pp, pp>>1);
+      x = zc_to_ZC(x);
+      break;
+    }
+    return gerepileupto(av, x);
+  }
+  return deplin_aux(x);
+}
 /*******************************************************************/
 /*                                                                 */
 /*         GAUSS REDUCTION OF MATRICES  (m lines x n cols)         */
@@ -2320,11 +2724,12 @@ END:
   return gerepileuptoleaf(av0, d);
 }
 
+/* set *pr = dim Ker x */
 static GEN
-gauss_pivot(GEN x, long *rr) {
+gauss_pivot(GEN x, long *pr) {
   GEN data;
   pivot_fun pivot = get_pivot_fun(x, x, &data);
-  return RgM_pivots(x, data, rr, pivot);
+  return RgM_pivots(x, data, pr, pivot);
 }
 
 /* compute ker(x), x0 is a reference point when guessing whether x[i,j] ~ 0
@@ -2360,9 +2765,20 @@ GEN
 ker(GEN x)
 {
   pari_sp av = avma;
-  GEN p = NULL;
+  GEN p = NULL, ff = NULL;
   if (RgM_is_FpM(x, &p) && p)
-    return gerepileupto(av, FpM_to_mod(FpM_ker(RgM_to_FpM(x, p), p), p));
+  {
+    ulong pp;
+    x = RgM_Fp_init(x, p, &pp);
+    switch(pp)
+    {
+    case 0: x = FpM_to_mod(FpM_ker_gen(x,p,0),p); break;
+    case 2: x = F2m_to_mod(F2m_ker_sp(x,0)); break;
+    default:x = Flm_to_mod(Flm_ker_sp(x,pp,0), pp); break;
+    }
+    return gerepileupto(av, x);
+  }
+  if (RgM_is_FFM(x, &ff)) return FFM_ker(x, ff);
   return ker_aux(x,x);
 }
 GEN
@@ -2378,12 +2794,23 @@ GEN
 image(GEN x)
 {
   pari_sp av = avma;
-  GEN d, p = NULL;
+  GEN d, ff = NULL, p = NULL;
   long r;
 
   if (typ(x)!=t_MAT) pari_err_TYPE("matimage",x);
   if (RgM_is_FpM(x, &p) && p)
-    return gerepileupto(av, FpM_to_mod(FpM_image(RgM_to_FpM(x, p), p), p));
+  {
+    ulong pp;
+    x = RgM_Fp_init(x, p, &pp);
+    switch(pp)
+    {
+    case 0: x = FpM_to_mod(FpM_image(x,p), p); break;
+    case 2: x = F2m_to_mod(F2m_image(x)); break;
+    default:x = Flm_to_mod(Flm_image(x,pp), pp);
+    }
+    return gerepileupto(av, x);
+  }
+  if (RgM_is_FFM(x, &ff)) return FFM_image(x, ff);
   d = gauss_pivot(x,&r); /* d left on stack for efficiency */
   return image_from_pivot(x,d,r);
 }
@@ -2443,22 +2870,27 @@ RgM_RgC_invimage(GEN A, GEN y)
 
   if (RgM_is_FpM(A, &p) && RgV_is_FpV(y, &p) && p)
   {
-    if (lgefint(p) == 3)
+    ulong pp;
+    A = RgM_Fp_init(A,p,&pp);
+    switch(pp)
     {
-      ulong pp = p[2];
-      A = RgM_to_Flm(A,pp);
-      y = RgC_to_Flc(y,pp);
-      x = Flm_Flc_invimage(A, y, pp);
-      if (x) x = Flc_to_ZC(x);
-    }
-    else
-    {
-      A = RgM_to_FpM(A,p);
+    case 0:
       y = RgC_to_FpC(y,p);
       x = FpM_FpC_invimage(A, y, p);
+      if (x) x = FpC_to_mod(x,p);
+      break;
+    case 2:
+      y = RgV_to_F2v(y);
+      x = F2m_F2c_invimage(A, y);
+      if (x) x = F2c_to_mod(x);
+      break;
+    default:
+      y = RgC_to_Flc(y,pp);
+      x = Flm_Flc_invimage(A, y, pp);
+      if (x) x = Flc_to_mod(x,pp);
     }
     if (!x) { avma = av; return NULL; }
-    return gerepileupto(av, FpC_to_mod(x, p));
+    return gerepileupto(av, x);
   }
 
   if (l==1) return NULL;
@@ -2523,6 +2955,25 @@ Flm_Flc_invimage(GEN A, GEN y, ulong p)
   if (t!=1) x = Flc_Fl_mul(x, t, p);
   return gerepileuptoleaf(av, x);
 }
+GEN
+F2m_F2c_invimage(GEN A, GEN y)
+{
+  pari_sp av = avma;
+  long i, l = lg(A);
+  GEN M, x;
+
+  if (l==1) return NULL;
+  if (lg(y) != lgcols(A)) pari_err_DIM("F2m_F2c_invimage");
+  M = cgetg(l+1,t_MAT);
+  for (i=1; i<l; i++) gel(M,i) = gel(A,i);
+  gel(M,l) = y; M = F2m_ker(M);
+  i = lg(M)-1; if (!i) { avma = av; return NULL; }
+
+  x = gel(M,i);
+  if (!F2v_coeff(x,l)) { avma = av; return NULL; }
+  x[1]--; /* remove last coord */
+  return gerepileuptoleaf(av, x);
+}
 
 /* Return X such that m X = v (t_COL or t_MAT), resp. an empty t_COL / t_MAT
  * if no solution exist */
@@ -2569,11 +3020,46 @@ Flm_invimage_i(GEN A, GEN B, ulong p)
   X = rowslice(x, 1, nA);
   return Flm_mul(X, Flm_inv_upper_1(Y,p), p);
 }
+
+static GEN
+F2m_invimage_i(GEN A, GEN B)
+{
+  GEN d, x, X, Y;
+  long i, j, nY, nA = lg(A)-1, nB = lg(B)-1;
+  x = F2m_ker_sp(shallowconcat(A, B), 0);
+  /* AX = BY, Y in strict upper echelon form with pivots = 1.
+   * We must find T such that Y T = Id_nB then X T = Z. This exists iff
+   * Y has at least nB columns and full rank */
+  nY = lg(x)-1;
+  if (nY < nB) return NULL;
+
+  /* implicitly: Y = rowslice(x, nA+1, nA+nB), nB rows */
+  d = cgetg(nB+1, t_VECSMALL);
+  for (i = nB, j = nY; i >= 1; i--)
+  {
+    for (; j>=1; j--)
+      if (F2m_coeff(x,nA+i,j)) { d[i] = j; break; } /* Y[i,j] */
+    if (!j) return NULL;
+  }
+  x = vecpermute(x, d);
+
+  X = F2m_rowslice(x, 1, nA);
+  Y = F2m_rowslice(x, nA+1, nA+nB);
+  return F2m_mul(X, F2m_inv_upper_1(Y));
+}
 GEN
 Flm_invimage(GEN A, GEN B, ulong p)
 {
   pari_sp av = avma;
   GEN X = Flm_invimage_i(A,B,p);
+  if (!X) { avma = av; return NULL; }
+  return gerepileupto(av, X);
+}
+GEN
+F2m_invimage(GEN A, GEN B)
+{
+  pari_sp av = avma;
+  GEN X = F2m_invimage_i(A,B);
   if (!X) { avma = av; return NULL; }
   return gerepileupto(av, X);
 }
@@ -2629,22 +3115,28 @@ RgM_invimage(GEN A, GEN B)
   GEN p = NULL;
   if (RgM_is_FpM(A, &p) && RgM_is_FpM(B, &p) && p)
   {
-    if (lgefint(p) == 3)
+    ulong pp;
+    A = RgM_Fp_init(A,p,&pp);
+    switch(pp)
     {
-      ulong pp = p[2];
-      A = RgM_to_Flm(A,pp);
-      B = RgM_to_Flm(B,pp);
-      x = Flm_invimage_i(A, B, pp);
-      x = Flm_to_ZM(x);
-    }
-    else
-    {
-      A = RgM_to_FpM(A,p);
+    case 0:
       B = RgM_to_FpM(B,p);
       x = FpM_invimage_i(A, B, p);
+      if (x) x = FpM_to_mod(x, p);
+    break;
+    case 2:
+      B = RgM_to_F2m(B);
+      x = F2m_invimage_i(A, B);
+      if (x) x = F2m_to_mod(x);
+      break;
+    default:
+      B = RgM_to_Flm(B,pp);
+      x = Flm_invimage_i(A, B, pp);
+      if (x) x = Flm_to_mod(x,pp);
+      break;
     }
     if (!x) { avma = av; return NULL; }
-    return gerepileupto(av, FpM_to_mod(x, p));
+    return gerepileupto(av, x);
   }
   x = ker(shallowconcat(RgM_neg(A), B));
   /* AX = BY, Y in strict upper echelon form with pivots = 1.
@@ -2667,29 +3159,28 @@ RgM_invimage(GEN A, GEN B)
   return gerepileupto(av, RgM_mul(X, RgM_inv_upper(Y)));
 }
 
+/* r = dim Ker x, n = nbrows(x) */
 static GEN
-get_suppl(GEN x, GEN d, long r)
+get_suppl(GEN x, GEN d, long n, long r, GEN(*ei)(long,long))
 {
   pari_sp av;
   GEN y, c;
-  long j, k, n, rx = lg(x)-1;
+  long j, k, rx = lg(x)-1; /* != 0 due to init_suppl() */
 
-  if (!rx) pari_err_IMPL("suppl [empty matrix]");
-  n = nbrows(x);
   if (rx == n && r == 0) return gcopy(x);
   y = cgetg(n+1, t_MAT);
   av = avma; c = zero_zv(n);
   /* c = lines containing pivots (could get it from gauss_pivot, but cheap)
    * In theory r = 0 and d[j] > 0 for all j, but why take chances? */
   for (k = j = 1; j<=rx; j++)
-    if (d[j]) { c[ d[j] ] = 1; y[k++] = x[j]; }
+    if (d[j]) { c[ d[j] ] = 1; gel(y,k++) = gel(x,j); }
   for (j=1; j<=n; j++)
-    if (!c[j]) y[k++] = j;
+    if (!c[j]) gel(y,k++) = (GEN)j; /* HACK */
   avma = av;
 
   rx -= r;
   for (j=1; j<=rx; j++) gel(y,j) = gcopy(gel(y,j));
-  for (   ; j<=n; j++)  gel(y,j) = col_ei(n, y[j]);
+  for (   ; j<=n; j++)  gel(y,j) = ei(n, y[j]);
   return y;
 }
 
@@ -2712,10 +3203,20 @@ suppl(GEN x)
 
   if (typ(x)!=t_MAT) pari_err_TYPE("suppl",x);
   if (RgM_is_FpM(x, &p) && p)
-    return gerepileupto(av, FpM_to_mod(FpM_suppl(RgM_to_FpM(x, p), p), p));
+  {
+    ulong pp;
+    x = RgM_Fp_init(x, p, &pp);
+    switch(pp)
+    {
+    case 0: x = FpM_to_mod(FpM_suppl(x,p), p); break;
+    case 2: x = F2m_to_mod(F2m_suppl(x)); break;
+    default:x = Flm_to_mod(Flm_suppl(x,pp), pp); break;
+    }
+    return gerepileupto(av, x);
+  }
   avma = av; init_suppl(x);
   d = gauss_pivot(X,&r);
-  avma = av; return get_suppl(X,d,r);
+  avma = av; return get_suppl(X,d,nbrows(X),r,&col_ei);
 }
 GEN
 FpM_suppl(GEN x, GEN p)
@@ -2723,11 +3224,29 @@ FpM_suppl(GEN x, GEN p)
   pari_sp av = avma;
   GEN d;
   long r;
-
-  init_suppl(x);
-  d = FpM_gauss_pivot(x,p, &r);
-  avma = av; return get_suppl(x,d,r);
+  init_suppl(x); d = FpM_gauss_pivot(x,p, &r);
+  avma = av; return get_suppl(x,d,nbrows(x),r,&col_ei);
 }
+GEN
+Flm_suppl(GEN x, ulong p)
+{
+  pari_sp av = avma;
+  GEN d;
+  long r;
+  init_suppl(x); d = Flm_gauss_pivot(Flm_copy(x),p, &r);
+  avma = av; return get_suppl(x,d,nbrows(x),r,&vecsmall_ei);
+
+}
+GEN
+F2m_suppl(GEN x)
+{
+  pari_sp av = avma;
+  GEN d;
+  long r;
+  init_suppl(x); d = F2m_gauss_pivot(F2m_copy(x), &r);
+  avma = av; return get_suppl(x,d,mael(x,1,1),r,&F2v_ei);
+}
+
 GEN
 FqM_suppl(GEN x, GEN T, GEN p)
 {
@@ -2738,7 +3257,7 @@ FqM_suppl(GEN x, GEN T, GEN p)
   if (!T) return FpM_suppl(x,p);
   init_suppl(x);
   d = FqM_gauss_pivot(x,T,p,&r);
-  avma = av; return get_suppl(x,d,r);
+  avma = av; return get_suppl(x,d,nbrows(x),r,&col_ei);
 }
 
 GEN
@@ -2775,68 +3294,24 @@ rank(GEN x)
 {
   pari_sp av = avma;
   long r;
-  GEN p = NULL;
+  GEN ff = NULL, p = NULL;
 
   if (typ(x)!=t_MAT) pari_err_TYPE("rank",x);
   if (RgM_is_FpM(x, &p) && p)
   {
-    r = FpM_rank(RgM_to_FpM(x, p), p);
+    ulong pp;
+    x = RgM_Fp_init(x,p,&pp);
+    switch(pp)
+    {
+    case 0: r = FpM_rank(x,p); break;
+    case 2: r = F2m_rank(x); break;
+    default:r = Flm_rank(x,pp); break;
+    }
     avma = av; return r;
   }
+  if (RgM_is_FFM(x, &ff)) return FFM_rank(x, ff);
   (void)gauss_pivot(x, &r);
   avma = av; return lg(x)-1 - r;
-}
-
-GEN
-F2m_indexrank(GEN x)
-{
-  long i,j,r;
-  GEN res,d,p1,p2;
-  pari_sp av = avma;
-  long n = lg(x)-1;
-  (void)new_chunk(3+n+1+n+1);
-  /* yield r = dim ker(x) */
-  d = F2m_gauss_pivot(F2m_copy(x),&r);
-  avma = av;
-  /* now r = dim Im(x) */
-  r = n - r;
-
-  res=cgetg(3,t_VEC);
-  p1 = cgetg(r+1,t_VECSMALL); gel(res,1) = p1;
-  p2 = cgetg(r+1,t_VECSMALL); gel(res,2) = p2;
-  if (d)
-  {
-    for (i=0,j=1; j<=n; j++)
-      if (d[j]) { i++; p1[i] = d[j]; p2[i] = j; }
-    vecsmall_sort(p1);
-  }
-  return res;
-}
-
-GEN
-Flm_indexrank(GEN x, ulong p)
-{
-  long i,j,r;
-  GEN res,d,p1,p2;
-  pari_sp av = avma;
-  long n = lg(x)-1;
-  (void)new_chunk(3+n+1+n+1);
-  /* yield r = dim ker(x) */
-  d = Flm_gauss_pivot(Flm_copy(x),p,&r);
-  avma = av;
-  /* now r = dim Im(x) */
-  r = n - r;
-
-  res=cgetg(3,t_VEC);
-  p1 = cgetg(r+1,t_VECSMALL); gel(res,1) = p1;
-  p2 = cgetg(r+1,t_VECSMALL); gel(res,2) = p2;
-  if (d)
-  {
-    for (i=0,j=1; j<=n; j++)
-      if (d[j]) { i++; p1[i] = d[j]; p2[i] = j; }
-    vecsmall_sort(p1);
-  }
-  return res;
 }
 
 /* d a t_VECSMALL of integers in 1..n. Return the vector of the d[i]
@@ -2872,6 +3347,19 @@ indexrank0(long n, long r, GEN d)
   }
   return res;
 }
+/* n = dim x, r = dim Ker(x), d from gauss_pivot */
+static GEN
+indeximage0(long n, long r, GEN d)
+{
+  long i, j;
+  GEN v;
+
+  r = n - r; /* now r = dim Im(x) */
+  v = cgetg(r+1,t_VECSMALL);
+  if (d) for (i=j=1; j<=n; j++)
+    if (d[j]) v[i++] = j;
+  return v;
+}
 /* x an m x n t_MAT, n > 0, r = dim Ker(x), d from gauss_pivot */
 static void
 indexrank_all(long m, long n, long r, GEN d, GEN *prow, GEN *pcol)
@@ -2891,10 +3379,20 @@ indexrank(GEN x) {
   long r;
   GEN d, p = NULL;
   if (typ(x)!=t_MAT) pari_err_TYPE("indexrank",x);
-  if (RgM_is_FpM(x, &p) && p)
-    return gerepileupto(av, FpM_indexrank(RgM_to_FpM(x, p), p));
   init_indexrank(x);
-  d = gauss_pivot(x,&r);
+  if (RgM_is_FpM(x, &p) && p)
+  {
+    ulong pp;
+    x = RgM_Fp_init(x,p,&pp);
+    switch(pp)
+    {
+    case 0: d = FpM_gauss_pivot(x,p,&r); break;
+    case 2: d = F2m_gauss_pivot(x,&r); break;
+    default:d = Flm_gauss_pivot(x,pp,&r); break;
+    }
+  }
+  else
+    d = gauss_pivot(x,&r);
   avma = av; return indexrank0(lg(x)-1, r, d);
 }
 
@@ -2906,6 +3404,41 @@ FpM_indexrank(GEN x, GEN p) {
   init_indexrank(x);
   d = FpM_gauss_pivot(x,p,&r);
   avma = av; return indexrank0(lg(x)-1, r, d);
+}
+GEN
+Flm_indexrank(GEN x, ulong p) {
+  pari_sp av = avma;
+  long r;
+  GEN d;
+  init_indexrank(x);
+  d = Flm_gauss_pivot(Flm_copy(x),p,&r);
+  avma = av; return indexrank0(lg(x)-1, r, d);
+}
+GEN
+F2m_indexrank(GEN x) {
+  pari_sp av = avma;
+  long r;
+  GEN d;
+  init_indexrank(x);
+  d = F2m_gauss_pivot(F2m_copy(x),&r);
+  avma = av; return indexrank0(lg(x)-1, r, d);
+}
+
+GEN
+ZM_indeximage(GEN x) {
+  pari_sp av = avma;
+  long r;
+  GEN d;
+  init_indexrank(x);
+  d = ZM_pivots(x,&r);
+  avma = av; return indeximage0(lg(x)-1, r, d);
+}
+long
+ZM_rank(GEN x) {
+  pari_sp av = avma;
+  long r;
+  (void)ZM_pivots(x,&r);
+  avma = av; return lg(x)-1-r;
 }
 
 /*******************************************************************/
@@ -3068,8 +3601,9 @@ mateigen(GEN x, long flag, long prec)
     R = nfrootsQ(T);
     if (lg(R)-1 < degpol(T))
     { /* add missing complex roots */
-      T = RgX_div(T, roots_to_pol(R, 0));
-      R = shallowconcat(R, cleanroots(T,prec));
+      GEN r = cleanroots(RgX_div(T, roots_to_pol(R, 0)), prec);
+      settyp(r, t_VEC);
+      R = shallowconcat(R, r);
     }
   }
   else
@@ -3085,7 +3619,7 @@ mateigen(GEN x, long flag, long prec)
       if (r1)
       {
         r = gsub(r1,r2);
-        if (gcmp0(r) || gexpo(r) < ex) continue;
+        if (gequal0(r) || gexpo(r) < ex) continue;
       }
       vectrunc_append(v, r2);
       r1 = r2;
@@ -3181,7 +3715,7 @@ ZM_det3(GEN M)
 static GEN
 det_simple_gauss(GEN a, GEN data, pivot_fun pivot)
 {
-  pari_sp av = avma, lim = stack_lim(av,1);
+  pari_sp av = avma, lim = stack_lim(av,3);
   long i,j,k, s = 1, nbco = lg(a)-1;
   GEN p, x = gen_1;
 
@@ -3207,7 +3741,7 @@ det_simple_gauss(GEN a, GEN data, pivot_fun pivot)
       for (j=i+1; j<=nbco; j++)
       {
         gcoeff(a,j,k) = gsub(gcoeff(a,j,k), gmul(m,gcoeff(a,j,i)));
-        if (low_stack(lim, stack_lim(av,1)))
+        if (low_stack(lim, stack_lim(av,3)))
         {
           if(DEBUGMEM>1) pari_warn(warnmem,"det. col = %ld",i);
           gerepileall(av,2, &a,&x);
@@ -3529,7 +4063,7 @@ det(GEN a)
 {
   long n = lg(a)-1;
   double B;
-  GEN data, p=NULL;
+  GEN data, ff = NULL, p = NULL;
   pivot_fun pivot;
 
   if (typ(a)!=t_MAT) pari_err_TYPE("det",a);
@@ -3539,12 +4073,20 @@ det(GEN a)
   if (n == 2) return RgM_det2(a);
   if (RgM_is_FpM(a, &p))
   {
-    pari_sp av;
+    pari_sp av = avma;
+    ulong pp, d;
     if (!p) return ZM_det_i(a, n); /* ZM */
     /* FpM */
-    av = avma;
-    return gerepilecopy(av, Fp_to_mod(FpM_det(RgM_to_FpM(a, p), p), p));
+    a = RgM_Fp_init(a,p,&pp);
+    switch(pp)
+    {
+    case 0: return gerepileupto(av, Fp_to_mod(FpM_det(a,p),p)); break;
+    case 2: d = F2m_det(a); break;
+    default:d = Flm_det(a,pp); break;
+    }
+    avma = av; return mkintmodu(d, pp);
   }
+  if (RgM_is_FFM(a, &ff)) return FFM_det(a, ff);
   pivot = get_pivot_fun(a, a, &data);
   if (pivot != gauss_get_pivot_NZ) return det_simple_gauss(a, data, pivot);
   B = (double)n;
@@ -3576,12 +4118,14 @@ gaussmoduloall(GEN M, GEN D, GEN Y, GEN *ptu1)
     {
       case t_INT: break;
       case t_COL: if (lg(Y) != 1) pari_err_DIM("gaussmodulo");
+                  break;
       default: pari_err_TYPE("gaussmodulo",Y);
     }
     switch(typ(D))
     {
       case t_INT: break;
       case t_COL: if (lg(D) != 1) pari_err_DIM("gaussmodulo");
+                  break;
       default: pari_err_TYPE("gaussmodulo",D);
     }
     if (ptu1) *ptu1 = cgetg(1, t_MAT);

@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2007  The PARI group.
+/* Copyright (C) 2007  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -84,8 +82,9 @@ F2x_to_Flx(GEN x)
 }
 
 GEN
-Z_to_F2x(GEN x, long sv)
+Z_to_F2x(GEN x, long v)
 {
+  long sv = evalvarn(v);
   return mpodd(x) ? pol1_F2x(sv): pol0_F2x(sv);
 }
 
@@ -152,7 +151,7 @@ RgX_to_F2x(GEN x)
     {
       j=0; k++; z[k]=0;
     }
-    if (Rg_to_Fl(gel(x,i),2))
+    if (Rg_to_F2(gel(x,i)))
       z[k]|=1UL<<j;
   }
   return F2x_renormalize(z,l);
@@ -167,16 +166,16 @@ Rg_to_F2xq(GEN x, GEN T)
   if (is_const_t(tx))
   {
     if (tx == t_FFELT) return FF_to_F2xq(x);
-    return Rg_to_Fl(x, 2)? pol1_F2x(v): pol0_F2x(v);
+    return Rg_to_F2(x)? pol1_F2x(v): pol0_F2x(v);
   }
   switch(tx)
   {
     case t_POLMOD:
       b = gel(x,1);
       a = gel(x,2); ta = typ(a);
-      if (is_const_t(ta)) return Rg_to_Fl(a, 2)? pol1_F2x(v): pol0_F2x(v);
+      if (is_const_t(ta)) return Rg_to_F2(a)? pol1_F2x(v): pol0_F2x(v);
       b = RgX_to_F2x(b); if (b[1] != v) break;
-      a = RgX_to_F2x(a); if (zv_equal(b,T)) return a;
+      a = RgX_to_F2x(a); if (F2x_equal(b,T)) return a;
       return F2x_rem(a, T);
     case t_POL:
       x = RgX_to_F2x(x);
@@ -942,7 +941,7 @@ _F2xq_rand(void *data)
 
 static GEN F2xq_easylog(void* E, GEN a, GEN g, GEN ord);
 
-static const struct bb_group F2xq_star={_F2xq_mul,_F2xq_pow,_F2xq_rand,hash_GEN,zv_equal,F2x_equal1,F2xq_easylog};
+static const struct bb_group F2xq_star={_F2xq_mul,_F2xq_pow,_F2xq_rand,hash_GEN,F2x_equal,F2x_equal1,F2xq_easylog};
 
 GEN
 F2xq_order(GEN a, GEN ord, GEN T)
@@ -959,7 +958,7 @@ F2x_is_smooth_squarefree(GEN f, long r)
   for(i=1;  ;i++)
   {
     a = F2xq_sqr(F2x_rem(a,f),f);
-    if (zv_equal(a, F2x_rem(sx,f))) {avma = av; return 1;}
+    if (F2x_equal(a, F2x_rem(sx,f))) {avma = av; return 1;}
     if (i==r) {avma = av; return 0;}
     f = F2x_div(f, F2x_gcd(F2x_add(a,sx),f));
   }
@@ -1146,7 +1145,7 @@ F2xq_log_Coppersmith_rec(GEN W, long r2, GEN a, long r, long n, GEN T, GEN m)
       }
       else
       {
-        if (zv_equal(Fi,bad)) break;
+        if (F2x_equal(Fi,bad)) break;
         R = F2xq_log_Coppersmith_d(W,Fi,r,n,T,m);
         if (!R) bad = Fi;
       }
@@ -1248,8 +1247,8 @@ check_kernel(long N, GEN M, GEN T, GEN m)
   for(i=1; i<l; i++)
   {
     GEN k = gel(K,i);
-    if (signe(k)==0 || !zv_equal(F2xq_pow(g, mulii(k,idx), T),
-                                 F2xq_pow(mkF2(i,T[1]), idx, T)))
+    if (signe(k)==0 || !F2x_equal(F2xq_pow(g, mulii(k,idx), T),
+                                  F2xq_pow(mkF2(i,T[1]), idx, T)))
       gel(K,i) = cgetineg(lm);
     else
       f++;
@@ -1289,8 +1288,7 @@ F2xq_log_index(GEN a0, GEN b0, GEN m, GEN T0)
   Bo = F2xq_log_Coppersmith_rec(W, r2, b, r, d2, T, m);
   if (DEBUGLEVEL) timer_printf(&ti,"smooth generator");
   e = Fp_div(Ao, Bo, m);
-  if (!zv_equal(F2xq_pow(b0,e,T0),a0))
-    pari_err_BUG("F2xq_log");
+  if (!F2x_equal(F2xq_pow(b0,e,T0),a0)) pari_err_BUG("F2xq_log");
   return gerepileupto(av, e);
 }
 
@@ -1298,7 +1296,7 @@ static GEN
 F2xq_easylog(void* E, GEN a, GEN g, GEN ord)
 {
   if (F2x_equal1(a)) return gen_0;
-  if (zv_equal(a,g)) return gen_1;
+  if (F2x_equal(a,g)) return gen_1;
   if (typ(ord)!=t_INT) return NULL;
   if (expi(ord)<28) return NULL;
   return F2xq_log_index(a,g,ord,(GEN)E);
@@ -1430,6 +1428,36 @@ ZXX_to_F2xX(GEN B, long v)
   return FlxX_renormalize(b, lb);
 }
 
+static GEN
+_F2xq_neg(void *E, GEN x)
+{ (void) E; return vecsmall_copy(x); }
+
+static GEN
+_F2xq_rmul(void *E, GEN x, GEN y)
+{ (void) E; return F2x_mul(x,y); }
+
+static GEN
+_F2xq_inv(void *E, GEN x)
+{ return F2xq_inv(x, (GEN) E); }
+
+static int
+_F2xq_equal0(GEN x) { return lgpol(x)==0; }
+
+static GEN
+_F2xq_s(void *E, long x)
+{ GEN T = (GEN) E;
+  return odd(x)? pol1_F2x(T[1]): pol0_F2x(T[0]);
+}
+
+static const struct bb_field F2xq_field={_F2xq_red,_F2xq_add,_F2xq_rmul,_F2xq_neg,
+                                         _F2xq_inv,_F2xq_equal0,_F2xq_s};
+
+const struct bb_field *get_F2xq_field(void **E, GEN T)
+{
+  *E = (void *) T;
+  return &F2xq_field;
+}
+
 /***********************************************************************/
 /**                                                                   **/
 /**                             F2v                                   **/
@@ -1449,12 +1477,49 @@ GEN
 F2c_to_ZC(GEN x)
 {
   long l=x[1]+1;
-  GEN  z=cgetg(l, t_COL);
+  GEN  z = cgetg(l, t_COL);
   long i,j,k;
   for (i=2,k=1; i<lg(x); i++)
     for (j=0; j<BITS_IN_LONG && k<l; j++,k++)
-      gel(z,k)=(x[i]&(1UL<<j))?gen_1:gen_0;
+      gel(z,k) = (x[i]&(1UL<<j))? gen_1: gen_0;
   return z;
+}
+GEN
+F2c_to_mod(GEN x)
+{
+  long l=x[1]+1;
+  GEN  z = cgetg(l, t_COL);
+  GEN _0 = mkintmod(gen_0,gen_2);
+  GEN _1 = mkintmod(gen_1,gen_2);
+  long i,j,k;
+  for (i=2,k=1; i<lg(x); i++)
+    for (j=0; j<BITS_IN_LONG && k<l; j++,k++)
+      gel(z,k) = (x[i]&(1UL<<j))? _1: _0;
+  return z;
+}
+
+/* x[a..b], a <= b */
+GEN
+F2v_slice(GEN x, long a, long b)
+{
+  long i,j,k, l = b-a+1;
+  GEN z = cgetg(nbits2lg(l), t_VECSMALL);
+  z[1] = l;
+  for(i=a,k=1,j=BITS_IN_LONG; i<=b; i++,j++)
+  {
+    if (j==BITS_IN_LONG) { j=0; z[++k]=0; }
+    if (F2v_coeff(x,i)) z[k] |= 1UL<<j;
+  }
+  return z;
+}
+/* x[a..b,], a <= b */
+GEN
+F2m_rowslice(GEN x, long a, long b)
+{
+  long i, l;
+  GEN y = cgetg_copy(x, &l);
+  for (i = 1; i < l; i++) gel(y,i) = F2v_slice(gel(x,i),a,b);
+  return y;
 }
 
 GEN
@@ -1463,6 +1528,14 @@ F2m_to_ZM(GEN z)
   long i, l = lg(z);
   GEN x = cgetg(l,t_MAT);
   for (i=1; i<l; i++) gel(x,i) = F2c_to_ZC(gel(z,i));
+  return x;
+}
+GEN
+F2m_to_mod(GEN z)
+{
+  long i, l = lg(z);
+  GEN x = cgetg(l,t_MAT);
+  for (i=1; i<l; i++) gel(x,i) = F2c_to_mod(gel(z,i));
   return x;
 }
 
@@ -1494,14 +1567,25 @@ ZV_to_F2v(GEN x)
   GEN z = cgetg(nbits2lg(l), t_VECSMALL);
   long i,j,k;
   z[1] = l;
-  for(i=1, k=1,j=BITS_IN_LONG;i<=l;i++,j++)
+  for(i=1,k=1,j=BITS_IN_LONG; i<=l; i++,j++)
   {
-    if (j==BITS_IN_LONG)
-    {
-      j=0; k++; z[k]=0;
-    }
-    if (mpodd(gel(x,i)))
-      z[k]|=1UL<<j;
+    if (j==BITS_IN_LONG) { j=0; z[++k]=0; }
+    if (mpodd(gel(x,i))) z[k] |= 1UL<<j;
+  }
+  return z;
+}
+
+GEN
+RgV_to_F2v(GEN x)
+{
+  long l = lg(x)-1;
+  GEN z = cgetg(nbits2lg(l), t_VECSMALL);
+  long i,j,k;
+  z[1] = l;
+  for(i=1,k=1,j=BITS_IN_LONG; i<=l; i++,j++)
+  {
+    if (j==BITS_IN_LONG) { j=0; z[++k]=0; }
+    if (Rg_to_F2(gel(x,i))) z[k] |= 1UL<<j;
   }
   return z;
 }
@@ -1513,14 +1597,10 @@ Flv_to_F2v(GEN x)
   GEN z = cgetg(nbits2lg(l), t_VECSMALL);
   long i,j,k;
   z[1] = l;
-  for(i=1, k=1,j=BITS_IN_LONG;i<=l;i++,j++)
+  for(i=1,k=1,j=BITS_IN_LONG; i<=l; i++,j++)
   {
-    if (j==BITS_IN_LONG)
-    {
-      j=0; k++; z[k]=0;
-    }
-    if (x[i]&1L)
-      z[k]|=1UL<<j;
+    if (j==BITS_IN_LONG) { j=0; z[++k]=0; }
+    if (x[i]&1L) z[k] |= 1UL<<j;
   }
   return z;
 }
@@ -1532,6 +1612,16 @@ ZM_to_F2m(GEN x)
   GEN y = cgetg(l,t_MAT);
   if (l == 1) return y;
   for (j=1; j<l; j++) gel(y,j) = ZV_to_F2v(gel(x,j));
+  return y;
+}
+
+GEN
+RgM_to_F2m(GEN x)
+{
+  long j, l = lg(x);
+  GEN y = cgetg(l,t_MAT);
+  if (l == 1) return y;
+  for (j=1; j<l; j++) gel(y,j) = RgV_to_F2v(gel(x,j));
   return y;
 }
 

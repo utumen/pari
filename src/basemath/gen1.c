@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -239,7 +237,9 @@ gred_rfrac_simple(GEN n, GEN d)
   if (dd <= 0)
   {
     if (dd < 0) pari_err_INV("gred_rfrac_simple", d);
-    return scalarpol(gdiv(n, gel(d,2)), varn(d));
+    n = gdiv(n, gel(d,2));
+    if (typ(n) != t_POL || varn(n) != varn(d)) n = scalarpol(n, varn(d));
+    return n;
   }
 
   cd = content(d);
@@ -755,7 +755,7 @@ add_ser_scal(GEN y, GEN x)
   avma = av; /* first coeff is rational 0 */
   i = 3;
   while (i<ly && isrationalzero(gel(y,i))) i++;
-  if (i == ly) return zeroser(vy, ly-1);
+  if (i == ly) return zeroser(vy, ly-2);
   t = gel(y,i);
   while (i<ly && isexactzero(gel(y,i))) i++;
   if (i == ly)
@@ -1279,7 +1279,7 @@ gsub(GEN x, GEN y)
         return sub_intmod_same(z, X, gel(x,2), gel(y,2));
       gel(z,1) = gcdii(X,Y);
       av = avma; p1 = subii(gel(x,2),gel(y,2));
-      gel(z,2) = gerepileuptoint(av, remii(p1, gel(z,1))); return z;
+      gel(z,2) = gerepileuptoint(av, modii(p1, gel(z,1))); return z;
     }
     case t_FRAC: return addsub_frac(x,y, subii);
     case t_COMPLEX: z = cgetg(3,t_COMPLEX);
@@ -1579,6 +1579,7 @@ mul_polmod(GEN X, GEN Y, GEN x, GEN y)
   gel(z,2) = gmul(x, y); return z;
 }
 
+#if 0 /* used by 3M only */
 /* set z = x+y and return 1 if x,y have the same sign
  * set z = x-y and return 0 otherwise */
 static int
@@ -1623,6 +1624,7 @@ did_add(GEN x, GEN y, GEN *z)
   }
   *z = gadd(x,y); return 1;
 }
+#endif
 /* x * I * y, x t_COMPLEX with non-intzero real part, y non-intzero "scalar" */
 static GEN
 mulcIR(GEN x, GEN y)
@@ -1654,7 +1656,9 @@ mulcc(GEN x, GEN y)
   if (isintzero(yr)) return mulcIR(x, yi);
 
   z = cgetg(3,t_COMPLEX); av = avma;
-  /* 3M method avoiding catastrophic cancellation */
+#if 0
+  /* 3M method avoiding catastrophic cancellation, BUT loses accuracy due to
+   * e.g. xr + xi if exponents differ */
   if (did_add(xr, xi, &p3))
   {
     if (did_add(yr, yi, &p4)) {
@@ -1694,12 +1698,38 @@ mulcc(GEN x, GEN y)
   tetpil = avma;
   gel(z,1) = gadd(p1,p2);
   gel(z,2) = gadd(p3,p4);
-
-  if (isintzero(gel(z,2)))
-  {
-    cgiv(gel(z,2));
-    return gerepileupto((pari_sp)(z+3), gel(z,1));
+#else
+  if (typ(xr)==t_INT && typ(yr)==t_INT && typ(xi)==t_INT && typ(yr)==t_INT)
+  { /* 3M formula */
+    p3 = addii(xr,xi);
+    p4 = addii(yr,yi);
+    p1 = mulii(xr,yr);
+    p2 = mulii(xi,yi);
+    p3 = mulii(p3,p4);
+    p4 = addii(p2,p1);
+    tetpil = avma;
+    gel(z,1) = subii(p1,p2);
+    gel(z,2) = subii(p3,p4);
+    if (!signe(gel(z,2)))
+      return gerepileuptoint((pari_sp)(z+3), gel(z,1));
   }
+  else
+  { /* naive 4M formula: avoid all loss of accuracy */
+    p1 = gmul(xr,yr);
+    p2 = gmul(xi,yi);
+    p3 = gmul(xr,yi);
+    p4 = gmul(xi,yr);
+    tetpil = avma;
+    gel(z,1) = gsub(p1,p2);
+    gel(z,2) = gadd(p3,p4);
+    if (isintzero(gel(z,2)))
+    {
+      cgiv(gel(z,2));
+      return gerepileupto((pari_sp)(z+3), gel(z,1));
+    }
+  }
+#endif
+
   gerepilecoeffssp(av,tetpil, z+1,2); return z;
 }
 /* x,y PADIC */
@@ -2299,6 +2329,16 @@ div_ser_scal(GEN x, GEN y) {
   for (i=2; i<lx; i++) gel(z,i) = gdiv(gel(x,i),y);
   return normalize(z);
 }
+GEN
+ser_normalize(GEN x)
+{
+  long i, lx;
+  GEN c, z = cgetg_copy(x, &lx);
+  z[1] = x[1]; if (lx == 2 || gequal1(c = gel(x,2))) return z;
+  gel(z,2) = gen_1; for (i=3; i<lx; i++) gel(z,i) = gdiv(gel(x,i),c);
+  return z;
+}
+
 static GEN
 div_T_scal(GEN x, GEN y, long tx) {
   switch(tx)
@@ -2396,7 +2436,7 @@ divpp(GEN x, GEN y) {
   a = precp(x);
   b = precp(y); if (a > b) { M = gel(y,3); } else { M = gel(x,3); b = a; }
   z = cgetg(5, t_PADIC);
-  z[1] = evalprecp(b) | evalvalp(valp(x) - valp(y));
+  z[1] = _evalprecp(b) | evalvalp(valp(x) - valp(y));
   gel(z,2) = icopy(gel(x,2));
   gel(z,3) = icopy(M); av = avma;
   gel(z,4) = gerepileuptoint(av, remii(mulii(gel(x,4), Fp_inv(gel(y,4), M)), M) );
@@ -2923,7 +2963,8 @@ gmulsg(long s, GEN y)
       gel(z,2) = gmulsg(s,gel(y,2)); return z;
 
     case t_POL:
-      if (!s || !signe(y)) return zeropol(varn(y));
+      if (!signe(y)) return RgX_copy(y);
+      if (!s) return scalarpol(RgX_get_0(y), varn(y));
       z = cgetg_copy(y, &ly); z[1]=y[1];
       for (i=2; i<ly; i++) gel(z,i) = gmulsg(s,gel(y,i));
       return normalizepol_lg(z, ly);
@@ -3273,7 +3314,7 @@ ginv(GEN x)
 
     case t_PADIC: z = cgetg(5,t_PADIC);
       if (!signe(gel(x,4))) pari_err_INV("ginv",x);
-      z[1] = evalprecp(precp(x)) | evalvalp(-valp(x));
+      z[1] = _evalprecp(precp(x)) | evalvalp(-valp(x));
       gel(z,2) = icopy(gel(x,2));
       gel(z,3) = icopy(gel(x,3));
       gel(z,4) = Fp_inv(gel(x,4),gel(z,3)); return z;
@@ -3319,9 +3360,15 @@ ginv(GEN x)
         togglesign(gel(y,2));
       return y;
     case t_MAT:
-      y = RgM_inv(x);
+    {
+      GEN ff = NULL;
+      if (RgM_is_FFM(x,&ff))
+        y = FFM_inv(x, ff);
+      else
+        y = RgM_inv(x);
       if (!y) pari_err_INV("ginv",x);
       return y;
+    }
     case t_VECSMALL:
     {
       long i, lx = lg(x)-1;

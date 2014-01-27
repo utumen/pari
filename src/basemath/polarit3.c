@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000-2005  The PARI group.
+/* Copyright (C) 2000-2005  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -27,6 +25,83 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
  **                      Ring membership                               **
  **                                                                    **
  ************************************************************************/
+struct charact {
+  GEN q;
+  int isprime;
+};
+static void
+char_update_prime(struct charact *S, GEN p)
+{
+  if (!S->isprime) { S->isprime = 1; S->q = p; }
+  if (!equalii(p, S->q)) pari_err_MODULUS("characteristic", S->q, p);
+}
+static void
+char_update_int(struct charact *S, GEN n)
+{
+  if (S->isprime)
+  {
+    if (dvdii(n, S->q)) return;
+    pari_err_MODULUS("characteristic", S->q, n);
+  }
+  S->q = gcdii(S->q, n);
+}
+static void
+charact(struct charact *S, GEN x)
+{
+  const long tx = typ(x);
+  long i, l;
+  switch(tx)
+  {
+    case t_INTMOD:char_update_int(S, gel(x,1)); break;
+    case t_FFELT: char_update_prime(S, gel(x,4)); break;
+    case t_COMPLEX: case t_QUAD:
+    case t_POLMOD: case t_POL: case t_SER: case t_RFRAC:
+    case t_VEC: case t_COL: case t_MAT:
+      l = lg(x);
+      for (i=lontyp[tx]; i < l; i++) charact(S,gel(x,i));
+      break;
+    case t_LIST:
+      x = list_data(x);
+      if (x) charact(S, x);
+      break;
+  }
+}
+static void
+charact_res(struct charact *S, GEN x)
+{
+  const long tx = typ(x);
+  long i, l;
+  switch(tx)
+  {
+    case t_INTMOD:char_update_int(S, gel(x,1)); break;
+    case t_FFELT: char_update_prime(S, gel(x,4)); break;
+    case t_PADIC: char_update_prime(S, gel(x,2)); break;
+    case t_COMPLEX: case t_QUAD:
+    case t_POLMOD: case t_POL: case t_SER: case t_RFRAC:
+    case t_VEC: case t_COL: case t_MAT:
+      l = lg(x);
+      for (i=lontyp[tx]; i < l; i++) charact_res(S,gel(x,i));
+      break;
+    case t_LIST:
+      x = list_data(x);
+      if (x) charact_res(S, x);
+      break;
+  }
+}
+GEN
+characteristic(GEN x)
+{
+  struct charact S;
+  S.q = gen_0; S.isprime = 0;
+  charact(&S, x); return S.q;
+}
+GEN
+residual_characteristic(GEN x)
+{
+  struct charact S;
+  S.q = gen_0; S.isprime = 0;
+  charact_res(&S, x); return S.q;
+}
 
 int
 Rg_is_Fp(GEN x, GEN *pp)
@@ -555,11 +630,25 @@ Fq_powu(GEN x, ulong n, GEN pol, GEN p)
 GEN
 Fq_sqrt(GEN x, GEN T, GEN p)
 {
-  if (typ(x) == t_POL)
-    return FpXQ_sqrt(x,T,p);
-  else
-    return Fp_sqrt(x,p);
-  return NULL;
+  if (typ(x) == t_INT)
+  {
+    if (!T || odd(get_FpX_degree(T))) return Fp_sqrt(x,p);
+    x = scalarpol_shallow(x, get_FpX_var(T));
+  }
+  return FpXQ_sqrt(x,T,p);
+}
+GEN
+Fq_sqrtn(GEN x, GEN n, GEN T, GEN p, GEN *zeta)
+{
+  if (typ(x) == t_INT)
+  {
+    long d;
+    if (!T) return Fp_sqrtn(x,n,p,zeta);
+    d = get_FpX_degree(T);
+    if (ugcd(umodiu(n,d),d) == 1) return Fp_sqrtn(x,n,p,zeta);
+    x = scalarpol_shallow(x, get_FpX_var(T));
+  }
+  return FpXQ_sqrtn(x,n,T,p,zeta);
 }
 
 struct _Fq_field
@@ -761,7 +850,7 @@ GEN
 FqC_to_FlxC(GEN v, GEN T, GEN pp)
 {
   long j, N = lg(v);
-  long vT = varn(T);
+  long vT = get_FpX_var(T);
   ulong p = pp[2];
   GEN y = cgetg(N, t_COL);
   for (j=1; j<N; j++)
@@ -1086,8 +1175,8 @@ Flx_ffintersect(GEN P, GEN Q, long n, ulong l,GEN *SP, GEN *SQ, GEN MA, GEN MB)
       A = Flx_intersect_ker(P, MA, U, l);
       B = Flx_intersect_ker(Q, MB, U, l);
       if (DEBUGLEVEL>=4) timer_start(&T);
-      An = gel(FlxYqQ_pow(A,ipg,U,P,l),2);
-      Bn = gel(FlxYqQ_pow(B,ipg,U,Q,l),2);
+      An = gel(FlxYqq_pow(A,ipg,P,U,l),2);
+      Bn = gel(FlxYqq_pow(B,ipg,Q,U,l),2);
       if (DEBUGLEVEL>=4) timer_printf(&T,"pows [P,Q]");
       z = Flxq_div(An,Bn,U,l);
       L = Flxq_sqrtn(z,ipg,U,l,NULL);
@@ -1202,13 +1291,12 @@ FpX_ffintersect(GEN P, GEN Q, long n, GEN l, GEN *SP, GEN *SQ, GEN MA, GEN MB)
       A = FpX_intersect_ker(P, MA, U, l);
       B = FpX_intersect_ker(Q, MB, U, l);
       if (DEBUGLEVEL>=4) timer_start(&T);
-      An = gel(FpXYQQ_pow(A,ipg,U,P,l),2);
-      Bn = gel(FpXYQQ_pow(B,ipg,U,Q,l),2);
+      An = gel(FpXYQQ_pow(A,ipg,P,U,l),2);
+      Bn = gel(FpXYQQ_pow(B,ipg,Q,U,l),2);
       if (DEBUGLEVEL>=4) timer_printf(&T,"pows [P,Q]");
       if (!signe(Bn)) pari_err_IRREDPOL("FpX_ffintersect", mkvec2(P,Q));
       z = Fq_div(An,Bn,U,l);
-      if (typ(z)==t_INT) z = scalarpol(z,MAXVARN);
-      L = FpXQ_sqrtn(z,ipg,U,l,NULL);
+      L = Fq_sqrtn(z,ipg,U,l,NULL);
       if (!L) pari_err_IRREDPOL("FpX_ffintersect", mkvec2(P,Q));
       if (DEBUGLEVEL>=4) timer_printf(&T,"FpXQ_sqrtn");
       B = FqX_Fq_mul(B,L,U,l);
@@ -2088,7 +2176,7 @@ GEN
 ZX_ZXY_resultant_all(GEN A, GEN B0, long *plambda, GEN *LERS)
 {
   int checksqfree = plambda? 1: 0, delvar = 0, stable;
-  long lambda = plambda? *plambda: 0;
+  long lambda = plambda? *plambda: 0, cnt = 0;
   ulong bound, p, dp;
   pari_sp av = avma, av2 = 0, lim;
   long i,n, lb, degA = degpol(A), dres = degA*degpol(B0);
@@ -2248,8 +2336,8 @@ INIT:
     }
     /* could make it probabilistic for H ? [e.g if stable twice, etc]
      * Probabilistic anyway for H0, H1 */
-    if (DEBUGLEVEL>5)
-      err_printf("resultant mod %ld (bound 2^%ld, stable=%ld)\n", p,expi(q),stable);
+    if (DEBUGLEVEL>5 && (stable ||  ++cnt==100))
+    { cnt=0; err_printf("%ld%%%s ",100*expi(q)/bound,stable?"s":""); }
     if (stable && (ulong)expi(q) >= bound) break; /* DONE */
     if (low_stack(lim, stack_lim(av,2)))
     {
@@ -2259,6 +2347,7 @@ INIT:
   }
   if (!p) pari_err_OVERFLOW("ZX_ZXY_rnfequation [ran out of primes]");
 END:
+  if (DEBUGLEVEL>5) err_printf(" done\n");
   setvarn(H, vX); if (delvar) (void)delete_var();
   if (plambda) *plambda = lambda;
   if (LERS)
@@ -2372,7 +2461,7 @@ ZX_resultant_all(GEN A, GEN B, GEN dB, ulong bound)
 {
   ulong Hp, dp, p;
   pari_sp av = avma, av2, lim;
-  long degA, degB;
+  long degA, degB, cnt=0;
   int stable;
   GEN q, a, b, H;
   forprime_t S;
@@ -2441,8 +2530,8 @@ ZX_resultant_all(GEN A, GEN B, GEN dB, ulong bound)
     }
     else /* could make it probabilistic ??? [e.g if stable twice, etc] */
       stable = Z_incremental_CRT(&H, Hp, &q, p);
-    if (DEBUGLEVEL>5)
-      err_printf("resultant mod %ld (bound 2^%ld, stable = %d)\n",p,expi(q),stable);
+    if (DEBUGLEVEL>5 && (stable ||  cnt++==2000))
+    { cnt=0; err_printf("%ld%%%s ",100*expi(q)/bound,stable?"s":""); }
     if (stable && (ulong)expi(q) >= bound) break; /* DONE */
     if (low_stack(lim, stack_lim(av,2)))
     {
@@ -2450,6 +2539,7 @@ ZX_resultant_all(GEN A, GEN B, GEN dB, ulong bound)
       gerepileall(av2, 2, &H,&q);
     }
   }
+  if (DEBUGLEVEL>5) err_printf("done\n");
   return gerepileuptoint(av, icopy(H));
 }
 

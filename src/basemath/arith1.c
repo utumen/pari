@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -31,7 +29,7 @@ static GEN
 remove2(GEN q) { long v = vali(q); return v? shifti(q, -v): q; }
 static ulong
 u_remove2(ulong q) { return q >> vals(q); }
-static GEN
+GEN
 odd_prime_divisors(GEN q) { return gel(Z_factor(remove2(q)), 1); }
 static GEN
 u_odd_prime_divisors(ulong q) { return gel(factoru(u_remove2(q)), 1); }
@@ -181,43 +179,55 @@ pgener_Zp(GEN p)
 }
 
 static GEN
-gener_Zp(GEN q)
+gener_Zp(GEN q, GEN F)
 {
-  GEN p;
-  long e = Z_isanypower(q, &p);
+  GEN p = NULL;
+  long e = 0;
+  if (F)
+  {
+    GEN P = gel(F,1), E = gel(F,2);
+    long i, l = lg(P);
+    for (i = 1; i < l; i++)
+    {
+      p = gel(P,i);
+      if (equaliu(p, 2)) continue;
+      if (i < l-1) pari_err_DOMAIN("znprimroot", "argument","=",F,F);
+      e = itos(gel(E,i));
+    }
+    if (!p) pari_err_DOMAIN("znprimroot", "argument","=",F,F);
+  }
+  else
+    e = Z_isanypower(q, &p);
   return e > 1? pgener_Zp(p): pgener_Fp(q);
 }
 
 GEN
-znprimroot(GEN m)
+znprimroot(GEN N)
 {
-  pari_sp av;
-  GEN x, z;
+  pari_sp av = avma;
+  GEN x, n, F;
 
-  if (typ(m) != t_INT) pari_err_TYPE("znprimroot",m);
-  if (!signe(m)) pari_err_DOMAIN("znprimroot","modulus","=",gen_0,gen_0);
-  if (is_pm1(m)) return mkintmodu(0,1);
-  z = cgetg(3, t_INTMOD);
-  m = absi(m);
-  gel(z,1) = m; av = avma;
-
-  switch(mod4(m))
+  if ((F = check_arith_non0(N,"znprimroot")))
   {
-    case 0: /* m = 0 mod 4 */
-      /* m != 4, non cyclic */
-      if (!equaliu(m,4)) pari_err_DOMAIN("znprimroot", "modulus","=",m,m);
-      x = utoipos(3);
+    F = clean_Z_factor(F);
+    N = typ(N) == t_VEC? gel(N,1): factorback(F);
+  }
+  if (signe(N) < 0) N = absi(N);
+  if (cmpiu(N, 4) <= 0) { avma = av; return mkintmodu(N[2]-1,N[2]); }
+  switch(mod4(N))
+  {
+    case 0: /* N = 0 mod 4 */
+      pari_err_DOMAIN("znprimroot", "argument","=",N,N);
+      x = NULL; break;
+    case 2: /* N = 2 mod 4 */
+      n = shifti(N,-1); /* becomes odd */
+      x = gener_Zp(n,F); if (!mod2(x)) x = addii(x,n);
       break;
-    case 2: /* m = 2 mod 4 */
-      m = shifti(m,-1); /* becomes odd */
-      if (equali1(m)) { x = gen_1; break; }
-      x = gener_Zp(m); if (!mod2(x)) x = addii(x,m);
-      break;
-    default: /* m odd */
-      x = gener_Zp(m);
+    default: /* N odd */
+      x = gener_Zp(N,F);
       break;
   }
-  gel(z,2) = gerepileuptoint(av, x); return z;
+  return gerepilecopy(av, mkintmod(x, N));
 }
 
 /* n | (p-1), returns a primitive n-th root of 1 in F_p^* */
@@ -254,28 +264,29 @@ rootsof1_Fl(ulong n, ulong p)
 GEN
 znstar(GEN N)
 {
-  GEN res = cgetg(4,t_VEC), z, P, E, cyc, gen, mod;
+  GEN F = NULL, P, E, cyc, gen, mod;
   long i, j, nbp, sizeh;
-  pari_sp av;
+  pari_sp av = avma;
 
-  if (typ(N) != t_INT) pari_err_TYPE("znstar",N);
+  if ((F = check_arith_all(N,"znstar")))
+  {
+    F = clean_Z_factor(F);
+    N = typ(N) == t_VEC? gel(N,1): factorback(F);
+  }
   if (!signe(N))
   {
-    gel(res,1) = gen_2;
-    gel(res,2) = mkvec(gen_2);
-    gel(res,3) = mkvec(gen_m1); return res;
+    avma = av;
+    retmkvec3(gen_2, mkvec(gen_2), mkvec(gen_m1));
   }
+  if (signe(N) < 0) N = absi(N);
   if (cmpiu(N,2) <= 0)
   {
-    gel(res,1) = gen_1;
-    gel(res,2) = cgetg(1,t_VEC);
-    gel(res,3) = cgetg(1,t_VEC); return res;
+    avma = av;
+    retmkvec3(gen_1, cgetg(1,t_VEC), cgetg(1,t_VEC));
   }
-  N = absi(N); /* copy needed: will be part of res (mkintmod) */
-  av = avma;
-  z = Z_factor(N);
-  P = gel(z,1);
-  E = gel(z,2); nbp = lg(P)-1;
+  if (!F) F = Z_factor(N);
+  P = gel(F,1);
+  E = gel(F,2); nbp = lg(P)-1;
   cyc = cgetg(nbp+2,t_VEC);
   gen = cgetg(nbp+2,t_VEC);
   mod = cgetg(nbp+2,t_VEC);
@@ -351,11 +362,7 @@ znstar(GEN N)
       ci = d; if (equaliu(ci, 2)) break;
     }
   }
-  gerepileall(av, 2, &cyc, &gen);
-  gel(res,1) = ZV_prod(cyc);
-  gel(res,2) = cyc;
-  for (i = 1; i <= sizeh; i++) gel(gen,i) = mkintmod(gel(gen,i), N);
-  gel(res,3) = gen; return res;
+  return gerepilecopy(av, mkvec3(ZV_prod(cyc), cyc, FpV_to_mod(gen,N)));
 }
 
 /*********************************************************************/
@@ -461,6 +468,89 @@ istotient(GEN n, GEN *px)
 
 /*********************************************************************/
 /**                                                                 **/
+/**                     INTEGRAL LOGARITHM                          **/
+/**                                                                 **/
+/*********************************************************************/
+
+/* y > 1 and B > 0 integers. Return e such that y^(e-1) <= B < y^e, i.e
+ * e = 1 + floor(log_y B). Set *ptq = y^e if non-NULL */
+long
+logint(GEN B, GEN y, GEN *ptq)
+{
+  pari_sp av = avma, av2;
+  long eB, ey, e, i, fl;
+  GEN q,pow2, r = y;
+
+  if (typ(B) != t_INT) B = ceil_safe(B);
+  eB = expi(B); /* 2^eB <= B < 2^(eB + 1) */
+  ey = expi(y); /* result e satisfies e > eB / (ey+1) */
+  if (eB <= 13 * ey) /* e small, be naive */
+  {
+    for (e=1;; e++)
+    { /* here, r = y^e */
+      fl = cmpii(r, B);
+      if (fl > 0) goto END;
+      r = mulii(r,y);
+    }
+  }
+  /* e > 13 ey / (ey + 1) >= 6.5 */
+
+  /* binary splitting: compute bits of e one by one */
+  /* compute pow2[i] = y^(2^i) [i < crude upper bound for log_2 log_y(B)] */
+  pow2 = new_chunk((long)log2(eB)+2);
+  gel(pow2,0) = y;
+  for (i=0,q=r;; )
+  { /* r = y^2^i */
+    fl = cmpii(r,B);
+    if (!fl) { e = 1L<<i; e++; r = mulii(r,y); goto END; }
+    if (fl > 0) break;
+    q = r; r = sqri(q);
+    i++; gel(pow2,i) = r;
+  }
+
+  av2 = avma;
+  for (i--, e=1L<<i;;)
+  { /* y^e = q < B <= r = q * y^(2^i) */
+    if (!fl) break; /* B = r */
+    /* q < B < r */
+    if (--i < 0) { if (fl > 0) e++; break; }
+    r = mulii(q, gel(pow2,i));
+    fl = cmpii(r, B);
+    if (fl <= 0) { e += (1L<<i); q = r = gerepileuptoint(av2, r); }
+  }
+  if (fl <= 0) { e++; r = mulii(r,y); }
+END:
+  if (ptq) *ptq = gerepileuptoint(av, r); else avma = av;
+  return e;
+}
+
+long
+logint0(GEN B, GEN y, GEN *ptq)
+{
+  long e;
+  if (typ(B) != t_INT) pari_err_TYPE("logint",B);
+  if (signe(B)<=0)
+    pari_err_DOMAIN("logint", "x" ,"<=", gen_0, B);
+  if (typ(y) != t_INT) pari_err_TYPE("logint",y);
+  if (signe(y)<=0 || equali1(y))
+    pari_err_DOMAIN("logint", "b" ,"<=", gen_1, y);
+  if (equaliu(y, 2))
+  {
+    e = expi(B);
+    if (ptq) *ptq = int2n(e);
+    return e;
+  }
+  e = logint(B,y,ptq)-1;
+  if (ptq)
+  {
+    pari_sp av = avma;
+    *ptq = gerepileuptoint(av, diviiexact(*ptq, y));
+  }
+  return e;
+}
+
+/*********************************************************************/
+/**                                                                 **/
 /**                     INTEGRAL SQUARE ROOT                        **/
 /**                                                                 **/
 /*********************************************************************/
@@ -538,10 +628,10 @@ Z_issquareall(GEN x, GEN *pt)
   }
   if (lgefint(x) == 3)
   {
-    ulong a;
-    if (!uissquareall((ulong)x[2], &a)) return 0;
-    if (pt) *pt = utoipos(a);
-    return 1;
+    ulong u = (ulong)x[2], a;
+    if (!pt) return uissquare(u);
+    if (!uissquareall(u, &a)) return 0;
+    *pt = utoipos(a); return 1;
   }
   if (!carremod(umodiu(x, 64*63*65*11))) return 0;
   av = avma; y = sqrtremi(x, &r);
@@ -944,15 +1034,6 @@ ispolygonal(GEN x, GEN S, GEN *N)
 /**                        PERFECT POWER                            **/
 /**                                                                 **/
 /*********************************************************************/
-static int
-pow_check(ulong p, GEN *x, GEN *logx, double *dlogx, long *k)
-{
-  long e;
-  GEN u = divru(*logx, p), y = grndtoi(mpexp(u), &e);
-  if (e >= -10 || !equalii(powiu(y, p), *x)) return 0;
-  *k *= p; *x = y; *logx = u; *dlogx /= p; return 1;
-}
-
 static long
 polispower(GEN x, GEN K, GEN *pt)
 {
@@ -1169,6 +1250,30 @@ gisanypower(GEN x, GEN *pty)
   return 0; /* not reached */
 }
 
+/* v_p(x) = e != 0 for some p; return ispower(x,,&x), updating x.
+ * No need to optimize for 2,3,5,7 powers (done before) */
+static long
+split_exponent(ulong e, GEN *x)
+{
+  GEN fa, P, E;
+  long i, j, l, k = 1;
+  if (e == 1) return 1;
+  fa = factoru(e);
+  P = gel(fa,1);
+  E = gel(fa,2); l = lg(P);
+  for (i = 1; i < l; i++)
+  {
+    ulong p = P[i];
+    for (j = 0; j < E[i]; j++)
+    {
+      GEN y;
+      if (!is_kth_power(*x, p, &y)) break;
+      k *= p; *x = y;
+    }
+  }
+  return k;
+}
+
 static long
 Z_isanypower_nosmalldiv(GEN *px)
 { /* any prime divisor of x is > 102 */
@@ -1186,7 +1291,8 @@ Z_isanypower_nosmalldiv(GEN *px)
   if (u_forprime_init(&T, 11, e2))
   {
     GEN logx = NULL;
-    ulong p;
+    const ulong Q = 30011; /* prime */
+    ulong p, xmodQ;
     double dlogx = 0;
     /* cut off at x^(1/p) ~ 2^30 bits which seems to be about optimum;
      * for large p the modular checks are no longer competitively fast */
@@ -1196,18 +1302,30 @@ Z_isanypower_nosmalldiv(GEN *px)
       e2 = (ulong)((expi(x) + 1) / LOG2_103);
       u_forprime_restrict(&T, e2);
     }
-    if (DEBUGLEVEL>4) err_printf("Z_isanypower: now k=%ld, x=%Ps\n", k, x);
+    if (DEBUGLEVEL>4) err_printf("Z_isanypower: now k=%ld, x=%ld-bit\n", k, expi(x));
+    xmodQ = umodiu(x, Q);
+    /* test Q | x, just in case */
+    if (!xmodQ) return k * split_exponent(Z_lval(x,Q), px);
     /* x^(1/p) < 2^31 */
-    p = u_forprime_next(&T);
-    if (p)
+    p = T.p;
+    if (p <= e2)
     {
       logx = logr_abs( itor(x, DEFAULTPREC) );
       dlogx = rtodbl(logx);
       e2 = (ulong)(dlogx / LOG103); /* >= log_103(x) */
     }
     while (p && p <= e2)
-    {
-      if (pow_check(p, &x, &logx, &dlogx, &k)) {
+    { /* is x a p-th power ? By computing y = round(x^(1/p)).
+       * Check whether y^p = x, first mod Q, then exactly. */
+      pari_sp av = avma;
+      long e;
+      GEN logy = divru(logx, p), y = grndtoi(mpexp(logy), &e);
+      ulong ymodQ = umodiu(y,Q);
+      if (e >= -10 || Fl_powu(ymodQ, p % (Q-1), Q) != xmodQ
+                   || !equalii(powiu(y, p), x)) avma = av;
+      else
+      {
+        k *= p; x = y; xmodQ = ymodQ; logx = logy; dlogx /= p;
         e2 = (ulong)(dlogx / LOG103); /* >= log_103(x) */
         u_forprime_restrict(&T, e2);
         continue; /* if success, retry same p */
@@ -1228,8 +1346,8 @@ static ulong tinyprimes[] = {
 static long
 Z_isanypower_aux(GEN x, GEN *pty)
 {
-  long ex, v, i, j, l, k;
-  GEN y, fa, P, E, Pe, Ee;
+  long ex, v, i, l, k;
+  GEN y, P, E;
   ulong mask, e = 0;
 
   if (absi_cmp(x, gen_2) < 0) return 0; /* -1,0,1 */
@@ -1257,7 +1375,7 @@ Z_isanypower_aux(GEN x, GEN *pty)
 
   if (e)
   { /* Bingo. Result divides e */
-    long v3, v5, v7, le;
+    long v3, v5, v7;
     ulong e2 = e;
     v = u_lvalrem(e2, 2, &e2);
     if (v)
@@ -1281,20 +1399,7 @@ Z_isanypower_aux(GEN x, GEN *pty)
         case 7: k *= 7; if (--v7 == 0) mask &= ~4; break;
       }
     }
-
-    if (e2 == 1) goto END;
-    fa = factoru(e2);
-    Pe = gel(fa,1); le = lg(Pe);
-    Ee = gel(fa,2);
-    for (i = 1; i < le; i++)
-    {
-      ulong p = Pe[i];
-      for (j = 0; j < Ee[i]; j++)
-      {
-        if (!is_kth_power(x, p, &y)) break;
-        k *= p; x = y;
-      }
-    }
+    k *= split_exponent(e2, &x);
   }
   else
     k = Z_isanypower_nosmalldiv(&x);
@@ -2094,7 +2199,7 @@ GEN
 chinese(GEN x, GEN y)
 {
   pari_sp av,tetpil;
-  long i,lx, tx = typ(x);
+  long tx = typ(x);
   GEN z,p1,p2,d,u,v;
 
   if (!y) return chinese1(x);
@@ -2138,15 +2243,23 @@ chinese(GEN x, GEN y)
       avma = (pari_sp)gel(z,2); return z;
     }
     case t_POL:
-      z = cgetg_copy(x, &lx); z[1] = x[1];
-      if (lx != lg(y) || varn(x) != varn(y)) break;
-      for (i=2; i<lx; i++) gel(z,i) = chinese(gel(x,i),gel(y,i));
+    {
+      long i, lx = lg(x), ly = lg(y);
+      if (varn(x) != varn(y)) break;
+      if (lx < ly) { swap(x,y); lswap(lx,ly); }
+      z = cgetg(lx, t_POL); z[1] = x[1];
+      for (i=2; i<ly; i++) gel(z,i) = chinese(gel(x,i),gel(y,i));
+      for (   ; i<lx; i++) gel(z,i) = gcopy(gel(x,i));
       return z;
+    }
 
     case t_VEC: case t_COL: case t_MAT:
+    {
+      long i, lx;
       z = cgetg_copy(x, &lx); if (lx!=lg(y)) break;
       for (i=1; i<lx; i++) gel(z,i) = chinese(gel(x,i),gel(y,i));
       return z;
+    }
   }
   pari_err_OP("chinese",x,y);
   return NULL; /* not reached */
@@ -2779,8 +2892,8 @@ check_kernel(long N, long prmax, GEN C, GEN M, GEN p, GEN m)
   {
     GEN k = gel(K,i);
     GEN j = i<=prmax ? utoi(i): addis(C,i-(prmax+1));
-    if (signe(k)==0 || !zv_equal(Fp_pow(g, mulii(k,idx), p),
-                                 Fp_pow(j, idx, p)))
+    if (signe(k)==0 || !equalii(Fp_pow(g, mulii(k,idx), p),
+                                Fp_pow(j, idx, p)))
       gel(K,i) = cgetineg(lm);
     else
       f++;
@@ -2817,26 +2930,23 @@ Fp_log_index(GEN a, GEN b, GEN m, GEN p)
 {
   pari_sp av = avma, av2;
   long i, nbi, nbrow;
-  GEN pr, sz, l, Ao, Bo, K, d;
+  GEN C, c, Ci, ci, pr, sz, l, Ao, Bo, K, d, p_1;
   pari_timer ti;
   struct Fp_log_rel r;
-  GEN C, c, Ci, ci;
   ulong bnds = itou(roundr_safe(opt_param(sqrti(p),DEFAULTPREC)));
   ulong bnd = 4*bnds;
-  if (cmpii(sqru(bnds),m)>=0) return NULL;
-  if (!is_pm1(gcdii(m,diviiexact(subis(p,1),m))))
-  {
-    GEN d = coprime_part(subis(p,1), m);
-    m = diviiexact(subis(p,1), d);
-  }
-  nbi = uprimepi(bnd);
-  if (nbi<=1) return NULL;
+  if (!bnds || cmpii(sqru(bnds),m)>=0) return NULL;
+
+  p_1 = subiu(p,1);
+  if (!is_pm1(gcdii(m,diviiexact(p_1,m))))
+    m = diviiexact(p_1, coprime_part(p_1, m));
+  pr = primes_upto_zv(bnd);
+  nbi = lg(pr)-1;
   if (DEBUGLEVEL)
   {
     err_printf("bnd=%lu Size FB=%ld\n", bnd, nbi);
     timer_start(&ti);
   }
-  pr = primes_zv(nbi);
   C = sqrtremi(p, &c);
   av2 = avma;
   Ci = cgetg(nbi+1,t_VECSMALL);
@@ -3054,6 +3164,11 @@ Fp_sqrtn(GEN a, GEN n, GEN p, GEN *zeta)
     if (zeta) *zeta = gen_1;
     if (signe(n) < 0) pari_err_INV("Fp_sqrtn", mkintmod(gen_0,p));
     return gen_0;
+  }
+  if (equaliu(n,2))
+  {
+    if (zeta) *zeta = addis(p,-1);
+    return Fp_sqrt(a,p);
   }
   return gen_Shanks_sqrtn(a,n,addis(p,-1),zeta,(void*)p,&Fp_star);
 }

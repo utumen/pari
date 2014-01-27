@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -281,12 +279,12 @@ Flm_neg(GEN y, ulong p)
 static GEN
 ZMrow_ZC_mul_i(GEN x, GEN y, long lx, long i)
 {
-  GEN c = mulii(gcoeff(x,i,1), gel(y,1)), ZERO = gen_0;
+  GEN c = mulii(gcoeff(x,i,1), gel(y,1));
   long k;
   for (k = 2; k < lx; k++)
   {
     GEN t = mulii(gcoeff(x,i,k), gel(y,k));
-    if (t != ZERO) c = addii(c, t);
+    if (signe(t)) c = addii(c, t);
   }
   return c;
 }
@@ -479,6 +477,57 @@ F2m_mul(GEN x, GEN y)
   return z;
 }
 
+static GEN
+_Flm_mul(void *p , GEN x, GEN y)
+{ return Flm_mul(x,y,*(ulong*)p); }
+static GEN
+_Flm_sqr(void *p, GEN x)
+{ return Flm_mul(x,x,*(ulong*)p); }
+GEN
+Flm_powu(GEN x, ulong n, ulong p)
+{
+  pari_sp av = avma;
+  if (!n) return matid(lg(x)-1);
+  return gerepileupto(av, gen_powu(x, n, (void*)&p, &_Flm_sqr, &_Flm_mul));
+}
+static GEN
+_F2m_mul(void *data, GEN x, GEN y)
+{ (void) data; return F2m_mul(x,y); }
+static GEN
+_F2m_sqr(void *data, GEN x)
+{ (void) data; return F2m_mul(x,x); }
+GEN
+F2m_powu(GEN x, ulong n)
+{
+  pari_sp av = avma;
+  if (!n) return matid(lg(x)-1);
+  return gerepileupto(av, gen_powu(x, n,NULL, &_F2m_sqr, &_F2m_mul));
+}
+static GEN
+_FpM_mul(void *p , GEN x, GEN y)
+{ return FpM_mul(x,y,(GEN)p); }
+static GEN
+_FpM_sqr(void *p, GEN x)
+{ return FpM_mul(x,x,(GEN)p); }
+GEN
+FpM_powu(GEN x, ulong n, GEN p)
+{
+  pari_sp av = avma;
+  if (!n) return matid(lg(x)-1);
+  if (lgefint(p) == 3)
+  {
+    pari_sp av = avma;
+    ulong pp = (ulong)p[2];
+    GEN z;
+    if (pp == 2)
+      z = F2m_to_ZM(F2m_powu(ZM_to_F2m(x),n));
+    else
+      z = Flm_to_ZM(Flm_powu(ZM_to_Flm(x, pp), n, pp));
+    return gerepileupto(av, z);
+  }
+  return gerepileupto(av, gen_powu(x, n, (void*)p, &_FpM_sqr, &_FpM_mul));
+}
+
 /*Multiple a column vector by a line vector to make a matrix*/
 GEN
 FpC_FpV_mul(GEN x, GEN y, GEN p)
@@ -634,6 +683,22 @@ Flm_transpose(GEN x)
 /********************************************************************/
 
 GEN
+gen_matid(long n, void *E, const struct bb_field *S)
+{
+  GEN y = cgetg(n+1,t_MAT), _0, _1;
+  long i;
+  if (n < 0) pari_err_DOMAIN("gen_matid", "dimension","<",gen_0,stoi(n));
+  _0 = S->s(E,0);
+  _1 = S->s(E,1);
+  for (i=1; i<=n; i++)
+  {
+    GEN z = const_col(n, _0); gel(z,i) = _1;
+    gel(y, i) = z;
+  }
+  return y;
+}
+
+GEN
 matid_F2m(long n)
 {
   GEN y = cgetg(n+1,t_MAT);
@@ -641,6 +706,21 @@ matid_F2m(long n)
   if (n < 0) pari_err_DOMAIN("matid_F2m", "dimension","<",gen_0,stoi(n));
   for (i=1; i<=n; i++) { gel(y,i) = zero_F2v(n); F2v_set(gel(y,i),i); }
   return y;
+}
+
+GEN
+matid_F2xqM(long n, GEN T)
+{
+  void *E;
+  const struct bb_field *S = get_F2xq_field(&E, T);
+  return gen_matid(n, E, S);
+}
+GEN
+matid_FlxqM(long n, GEN T, ulong p)
+{
+  void *E;
+  const struct bb_field *S = get_Flxq_field(&E, T, p);
+  return gen_matid(n, E, S);
 }
 
 GEN
@@ -688,6 +768,8 @@ ZM_to_Flm(GEN x, ulong p)
 /*                          TO INTMOD                        */
 static GEN
 to_intmod(GEN x, GEN p) { retmkintmod(modii(x, p), p); }
+static GEN
+Fl_to_intmod(ulong x, GEN p) { retmkintmod(utoi(x), p); }
 
 GEN
 Fp_to_mod(GEN z, GEN p)
@@ -742,6 +824,32 @@ FpM_to_mod(GEN z, GEN p)
     gel(x,i) = cgetg(m,t_COL);
     y = gel(x,i); zi= gel(z,i);
     for (j=1; j<m; j++) gel(y,j) = to_intmod(gel(zi,j), p);
+  }
+  return x;
+}
+GEN
+Flc_to_mod(GEN z, ulong pp)
+{
+  long i, l = lg(z);
+  GEN p, x = cgetg(l, t_COL);
+  if (l == 1) return x;
+  p = utoipos(pp);
+  for (i=1; i<l; i++) gel(x,i) = Fl_to_intmod(z[i], p);
+  return x;
+}
+GEN
+Flm_to_mod(GEN z, ulong pp)
+{
+  long i, j, m, l = lg(z);
+  GEN p, x = cgetg(l,t_MAT), y, zi;
+  if (l == 1) return x;
+  m = lgcols(z);
+  p = utoipos(pp);
+  for (i=1; i<l; i++)
+  {
+    gel(x,i) = cgetg(m,t_COL);
+    y = gel(x,i); zi= gel(z,i);
+    for (j=1; j<m; j++) gel(y,j) = Fl_to_intmod(zi[j], p);
   }
   return x;
 }

@@ -39,7 +39,7 @@ echo "Configuring pari-$pari_release_verbose $patchlevel_verbose"
 . ./get_PATH
 #  We might need the following :
 echo Looking for some tools first ...
-_tools_list='gzip ld perl zcat'
+_tools_list='gzip cc gcc ld perl zcat'
 pathspace=`echo $PATH | sed -e "s/$dir_sep/ /g" | sed -e 's,\\\\,/,g'`
 
 for file in $_tools_list; do
@@ -68,6 +68,8 @@ exec 5>> $config_log
 ####################### CONFIGURE - COMPILATION #############################
 # $_cc_list (includes 'optimization'), extraflag
 . ./get_cc
+#
+. ./get_mt
 # doubleformat, sizeof_long
 . ./get_double_format
 # asmarch, pretty
@@ -128,6 +130,7 @@ case "$osname" in
 esac
 ####################### CONFIGURE - CLEANUP #################################
 rm -f gmon.out # created by Configure -pg
+rm -f *.gcno *.gcda # created by Configure -gcov
 ####################### CONFIGURE - SPIT ####################################
 . ./get_tests #_test_list
 # Now spit out the results
@@ -151,11 +154,11 @@ esac
 for variable in\
   pari_release pari_release_verbose version libpari_base static TOP objdir\
   arch asmarch osname pretty\
-  kernlvl0 kernlvl1 RT_LIBS DL_LIBS LIBS\
+  kernlvl0 kernlvl1 RT_LIBS DL_LIBS MT_LIBS LIBS\
   dir_sep runpath runpathprefix LDDYN RUNTEST\
   ln_s make_sh\
   sizeof_long doubleformat\
-  enable_tls\
+  thread_engine enable_tls\
   $_tools_list\
   $_test_list\
   $_install_list\

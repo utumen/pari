@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -169,9 +167,7 @@ ZMrow_ZC_mul_i(GEN x, GEN y, long i, long lx)
 }
 GEN
 ZMrow_ZC_mul(GEN x, GEN y, long i)
-{
-  return ZMrow_ZC_mul_i(x, y, i, lg(x));
-}
+{ return ZMrow_ZC_mul_i(x, y, i, lg(x)); }
 
 /* return x * y, 1 < lx = lg(x), l = lgcols(x) */
 static GEN
@@ -179,7 +175,7 @@ ZM_ZC_mul_i(GEN x, GEN y, long lx, long l)
 {
   GEN z = cgetg(l,t_COL);
   long i;
-  for (i = 1; i < l; i++) gel(z,i) = ZMrow_ZC_mul_i(x, y, i, lx);
+  for (i=1; i<l; i++) gel(z,i) = ZMrow_ZC_mul_i(x,y,i,lx);
   return z;
 }
 GEN
@@ -192,6 +188,63 @@ ZM_mul(GEN x, GEN y)
   l = lgcols(x); z = cgetg(ly,t_MAT);
   for (j=1; j<ly; j++) gel(z,j) = ZM_ZC_mul_i(x, gel(y,j), lx, l);
   return z;
+}
+/* assume result is symmetric */
+GEN
+ZM_multosym(GEN x, GEN y)
+{
+  long j, lx, ly = lg(y);
+  GEN M;
+  if (ly == 1) return cgetg(1,t_MAT);
+  lx = lg(x); /* = lgcols(y) */
+  if (lx == 1) return cgetg(1,t_MAT);
+  /* ly = lgcols(x) */
+  M = cgetg(ly, t_MAT);
+  for (j=1; j<ly; j++)
+  {
+    GEN z = cgetg(ly,t_COL), yj = gel(y,j);
+    long i;
+    for (i=1; i<j; i++) gel(z,i) = gcoeff(M,j,i);
+    for (i=j; i<ly; i++)gel(z,i) = ZMrow_ZC_mul_i(x,yj,i,lx);
+    gel(M,j) = z;
+  }
+  return M;
+}
+
+/* assume lx > 1 is lg(x) = lg(y) */
+static GEN
+ZV_dotproduct_i(GEN x, GEN y, long lx)
+{
+  pari_sp av = avma;
+  GEN c = mulii(gel(x,1), gel(y,1));
+  long i;
+  for (i = 2; i < lx; i++)
+  {
+    GEN t = mulii(gel(x,i), gel(y,i));
+    if (t != gen_0) c = addii(c, t);
+  }
+  return gerepileuptoint(av, c);
+}
+
+/* x~ * y, assuming result is symmetric */
+GEN
+ZM_transmultosym(GEN x, GEN y)
+{
+  long i, j, l, ly = lg(y);
+  GEN M;
+  if (ly == 1) return cgetg(1,t_MAT);
+  /* lg(x) = ly */
+  l = lgcols(y); /* = lgcols(x) */
+  M = cgetg(ly, t_MAT);
+  for (i=1; i<ly; i++)
+  {
+    GEN xi = gel(x,i), c = cgetg(ly,t_COL);
+    gel(M,i) = c;
+    for (j=1; j<i; j++)
+      gcoeff(M,i,j) = gel(c,j) = ZV_dotproduct_i(xi,gel(y,j),l);
+    gel(c,i) = ZV_dotproduct_i(xi,gel(y,i),l);
+  }
+  return M;
 }
 GEN
 ZM_ZC_mul(GEN x, GEN y)
@@ -210,21 +263,6 @@ zv_dotproduct(GEN x, GEN y)
   for (i = 2; i < lx; i++)
     c += uel(x,i)*uel(y,i);
   return c;
-}
-
-/* assume lx > 1 is lg(x) = lg(y) */
-static GEN
-ZV_dotproduct_i(GEN x, GEN y, long lx)
-{
-  pari_sp av = avma;
-  GEN c = mulii(gel(x,1), gel(y,1));
-  long i;
-  for (i = 2; i < lx; i++)
-  {
-    GEN t = mulii(gel(x,i), gel(y,i));
-    if (t != gen_0) c = addii(c, t);
-  }
-  return gerepileuptoint(av, c);
 }
 
 GEN
@@ -288,6 +326,13 @@ ZM_pow(GEN x, GEN n)
   pari_sp av = avma;
   if (!signe(n)) return matid(lg(x)-1);
   return gerepileupto(av, gen_pow(x, n, NULL, &_ZM_sqr, &_ZM_mul));
+}
+GEN
+ZM_powu(GEN x, ulong n)
+{
+  pari_sp av = avma;
+  if (!n) return matid(lg(x)-1);
+  return gerepileupto(av, gen_powu(x, n, NULL, &_ZM_sqr, &_ZM_mul));
 }
 /********************************************************************/
 /**                                                                **/
@@ -699,7 +744,7 @@ ZC_hnfremdiv(GEN x, GEN y, GEN *Q)
 
 /* x = y Q + R, may return some columns of x (not copies) */
 GEN
-ZM_hnfremdiv(GEN x, GEN y, GEN *Q)
+ZM_hnfdivrem(GEN x, GEN y, GEN *Q)
 {
   long lx = lg(x), i;
   GEN R = cgetg(lx, t_MAT);

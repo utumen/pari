@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -382,27 +380,22 @@ usage(char *s)
 static void
 community(void)
 {
-  pari_sp av = avma;
-  char *s = stack_malloc(strlen(pari_datadir) + 1024);
-
-  (void)sprintf(s, "The standard distribution of GP/PARI includes a \
-reference manual, a tutorial, a reference card and quite a few examples. They \
-should have been installed in the directory '%s'. If not, ask the person \
-who installed PARI on your system where they can be found. You can also \
-download them from the PARI WWW site 'http://pari.math.u-bordeaux.fr/'."
-                 , pari_datadir);
-  print_text(s); avma = av;
-
-  pari_puts("\nThree mailing lists are devoted to PARI:\n\
+  print_text("The PARI/GP distribution includes a reference manual, a \
+tutorial, a reference card and quite a few examples. They have been installed \
+in the directory ");
+  pari_puts("  ");
+  pari_puts(pari_datadir);
+  pari_puts("\nYou can also download them from http://pari.math.u-bordeaux.fr/.\
+\n\nThree mailing lists are devoted to PARI:\n\
   - pari-announce (moderated) to announce major version changes.\n\
   - pari-dev for everything related to the development of PARI, including\n\
     suggestions, technical questions, bug reports and patch submissions.\n\
-  - pari-users for everything else!\n");
-  print_text("\
-To subscribe, send an empty message to <listname>-request@pari.math.u-bordeaux.fr, \
-with a Subject: field containing the word \"subscribe\".  \
-An archive is kept at the WWW site mentioned above. You can also reach the \
-authors directly by email: pari@math.u-bordeaux.fr (answer not guaranteed)."); }
+  - pari-users for everything else!\n\
+To subscribe, send an empty message to\n\
+  <pari_list_name>-request@pari.math.u-bordeaux.fr\n\
+with a Subject: field containing the word 'subscribe'.\n\n");
+  print_text("An archive is kept at the WWW site mentioned above. You can also \
+reach the authors at pari@math.u-bordeaux.fr (answer not guaranteed)."); }
 
 static void
 gentypes(void)
@@ -503,37 +496,38 @@ member_commands(void)
 {
   pari_puts("\
 Member functions, followed by relevant objects\n\n\
-a1-a6, b2-b8, c4-c6 : coeff. of the curve.            ell\n\
-area : area                                           ell\n\
-bid  : big ideal                     bid,                           bnr\n\
-bnf  : big number field                                        bnf, bnr\n\
-clgp : class group                   bid,                      bnf, bnr\n\
-cyc  : cyclic decomposition (SNF)    bid,       clgp, ell,     bnf, bnr\n\
-diff, codiff: different and codifferent                    nf, bnf, bnr\n\
-disc : discriminant                                   ell, nf, bnf, bnr\n\
-e, f : inertia/residue  degree            prid\n\
-fu   : fundamental units                                       bnf, bnr\n\
-gen  : generators                    bid, prid, clgp, ell,     bnf, bnr, gal\n\
-group: group                                          ell,             , gal\n\
-index: index                                               nf, bnf, bnr\n\
-j    : j-invariant                                    ell\n");
+a1-a6, b2-b8, c4-c6 : coeff. of the curve.         ell\n\
+area : area                                        ell\n\
+bid  : big ideal                     bid,                     bnr\n\
+bnf  : big number field                                   bnf,bnr\n\
+clgp : class group                   bid,                 bnf,bnr\n\
+cyc  : cyclic decomposition (SNF)    bid,     clgp,ell,   bnf,bnr\n\
+diff, codiff: different and codifferent                nf,bnf,bnr\n\
+disc : discriminant                                ell,nf,bnf,bnr,rnf\n\
+e, f : inertia/residue  degree           prid\n\
+fu   : fundamental units                                  bnf,bnr\n\
+gen  : generators                    bid,prid,clgp,ell,   bnf,bnr,    gal\n\
+group: group                                       ell,          ,rnf,gal\n\
+index: index                                           nf,bnf,bnr\n\
+j    : j-invariant                                 ell\n");
 /* split: some compilers can't handle long constant strings */
   pari_puts("\
-mod  : modulus                       bid,                           bnr, gal\n\
-nf   : number field                                        nf, bnf, bnr\n\
-no   : number of elements            bid,       clgp, ell,     bnf, bnr\n\
-omega, eta: [w1,w2] and [eta1, eta2]                  ell\n\
-orders: relative orders of generators                                    gal\n\
-p    : rational prime                     prid,       ell,             , gal\n\
-pol  : defining polynomial                                 nf, bnf, bnr, gal\n\
-reg  : regulator                                               bnf, bnr\n\
-roots: roots                                          ell, nf, bnf, bnr, gal\n\
-sign,r1,r2 : signature                                     nf, bnf, bnr\n\
-t2   : t2 matrix                                           nf, bnf, bnr\n\
-tate : Tate's [u^2, u, q, [a,b]]                      ell\n\
-tu   : torsion unit and its order                              bnf, bnr\n\
-zk   : integral basis                                      nf, bnf, bnr\n\
-zkst : structure of (Z_K/m)*         bid,                           bnr\n");
+mod  : modulus                       bid,                     bnr,    gal\n\
+nf   : number field                                    nf,bnf,bnr,rnf\n\
+no   : number of elements            bid,     clgp,ell,   bnf,bnr\n\
+omega, eta: [w1,w2] and [eta1, eta2]               ell\n\
+orders: relative orders of generators                                 gal\n\
+p    : rational prime                    prid,     ell,           rnf,gal\n\
+pol  : defining polynomial                             nf,bnf,bnr,    gal\n\
+polabs: defining polynomial over Q                                rnf\n\
+reg  : regulator                                          bnf,bnr\n\
+roots: roots                                       ell,nf,bnf,bnr,    gal\n\
+sign,r1,r2 : signature                                 nf,bnf,bnr\n\
+t2   : t2 matrix                                       nf,bnf,bnr\n\
+tate : Tate's [u^2, u, q, [a,b]]                   ell\n\
+tu   : torsion unit and its order                         bnf,bnr\n\
+zk   : integral basis                                  nf,bnf,bnr,rnf\n\
+zkst : structure of (Z_K/m)*         bid,                     bnr\n");
 }
 
 #define QUOTE "_QUOTE"
@@ -659,40 +653,64 @@ cut_trailing_garbage(char *s)
   while ( (c = *s++) )
   {
     if (c == '\\' && ! *s++) return; /* gobble next char, return if none. */
-    else
-      if (!is_keyword_char(c) && c != '@') { s[-1] = 0; return; }
+    if (!is_keyword_char(c) && c != '@') { s[-1] = 0; return; }
   }
 }
 
-/* don't mess readline display */
 static void
-aide_print(const char *s1, const char *s2) { pari_printf("%s: %s\n", s1, s2); }
+digit_help(char *s, long flag)
+{
+  long n = atoi(s);
+  if (n < 0 || n > 15) pari_err(e_SYNTAX,"no such section in help: ?",s,s);
+  if (n == 12)
+    community();
+  else if (flag & h_LONG)
+    external_help(s,3);
+  else
+    commands(n);
+  return;
+}
+
+static void
+simple_help(const char *s1, const char *s2) { pari_printf("%s: %s\n", s1, s2); }
+
+static void
+default_help(char *s, long flag)
+{
+  if (flag & h_LONG)
+    external_help(stack_strcat("se:def,",s),3);
+  else
+    simple_help(s,"default");
+}
 
 static void
 aide0(const char *s0, int flag)
 {
-  long n, long_help = flag & h_LONG;
-  entree *ep,*ep1;
-  char *s;
+  const long long_help = flag & h_LONG;
+  long n;
+  entree *ep;
+  char *s = get_sep(s0);
 
-  s = get_sep(s0);
-  if (isdigit((int)*s))
-  {
-    n = atoi(s);
-    if (n < 0 || n > 15) pari_err(e_SYNTAX,"no such section in help: ?",s,s);
-    if (n == 12)
-      community();
-    else if (long_help)
-      external_help(s,3);
-    else
-      commands(n);
-    return;
-  }
+  if (isdigit((int)*s)) { digit_help(s,flag); return; }
+  if (flag & h_APROPOS) { external_help(s,-1); return; }
   /* Get meaningful answer on '\ps 5' (e.g. from <F1>) */
   if (*s == '\\') { char *t = s+1; skip_alpha(&t); *t = '\0'; }
-  if (isalpha((int)*s)) cut_trailing_garbage(s);
+  if (isalpha((int)*s))
+  {
+    if (!strncmp(s, "default", 7))
+    { /* special-case ?default(dft_name), e.g. default(log) */
+      char *t = s+7;
+      skip_space(&t);
+      if (*t == '(')
+      {
+        t++; skip_space(&t);
+        cut_trailing_garbage(t);
+        if (pari_is_default(t)) { default_help(t,flag); return; }
+      }
+    }
+    cut_trailing_garbage(s);
+  }
 
-  if (flag & h_APROPOS) { external_help(s,-1); return; }
   if (long_help && (n = ok_external_help(&s))) { external_help(s,n); return; }
   switch (*s)
   {
@@ -702,69 +720,58 @@ aide0(const char *s0, int flag)
     case '.' : member_commands(); return;
   }
   ep = is_entry(s);
-  if (ep && long_help)
-  {
-    if (!strcmp(ep->name, "default"))
-    {
-      char *t = s+7, *e;
-      skip_space(&t);
-      if (*t == '(') {
-        t++; skip_space(&t);
-        e = t; skip_alpha(&e); *e = '\0'; /* safe: get_sep() made it a copy */
-        if (pari_is_default(t)) { external_help(t, 2); return; }
-      }
-    }
-  }
   if (!ep)
   {
-    if (long_help)
+    if (pari_is_default(s))
+      default_help(s,flag);
+    else if (long_help)
       external_help(s,3);
-    else
-    {
-      if (pari_is_default(s))
-        aide_print(s,"default");
-      else if (!cb_pari_whatnow(pariOut, s,1))
-        aide_print(s,"unknown identifier");
-    }
+    else if (!cb_pari_whatnow(pariOut, s,1))
+      simple_help(s,"unknown identifier");
     return;
   }
 
-  ep1 = ep;  ep = do_alias(ep); s0 = s;
-  if (ep1 != ep) { pari_printf("%s is aliased to:\n\n",s0); s0 = ep->name; }
-
+  if (EpVALENCE(ep) == EpALIAS)
+  {
+    pari_printf("%s is aliased to:\n\n",s);
+    ep = do_alias(ep);
+  }
   switch(EpVALENCE(ep))
   {
     case EpVAR:
-      if (typ((GEN)ep->value)==t_CLOSURE && typ(closure_get_text((GEN)ep->value))==t_VEC)
+      if (!ep->help)
       {
-        GEN str = closure_get_text((GEN)ep->value);
-        if (!ep->help || long_help)
-          pari_printf("%s(%s)=%s",ep->name,GSTR(gel(str,1)),GSTR(gel(str,2)));
-        if (!ep->help) return;
-        if (long_help) { pari_puts("\n\n"); long_help=0; }
+        if (typ((GEN)ep->value)!=t_CLOSURE)
+          simple_help(s, "user defined variable");
+        else
+        {
+          GEN str = closure_get_text((GEN)ep->value);
+          if (typ(str) == t_VEC)
+            pari_printf("%s =\n  %Ps\n", ep->name, ep->value);
+        }
+        return;
       }
-      else if (!ep->help) { aide_print(s, "user defined variable"); return; }
-      long_help=0; break;
+      break;
 
     case EpINSTALL:
-      if (!ep->help) { aide_print(s, "installed function"); return; }
-      long_help=0; break;
+      if (!ep->help) { simple_help(s, "installed function"); return; }
+      break;
 
     case EpNEW:
-      if (!ep->help) {
-        aide_print(s, "new identifier (no valence assigned)"); return;
-      };
-      long_help=0; break;
-  }
-  if (long_help) { external_help(ep->name,3); return; }
-  if (ep->help) { print_text(ep->help); return; }
+      if (!ep->help) { simple_help(s, "new identifier"); return; };
+      break;
 
-  pari_err_BUG("aide (no help found)");
+    default: /* built-in function */
+      if (!ep->help) pari_err_BUG("aide (no help found)"); /*paranoia*/
+      if (long_help) { external_help(ep->name,3); return; }
+  }
+  print_text(ep->help);
 }
 
 void
 aide(const char *s, long flag)
 {
+  pari_sp av = avma;
   if ((flag & h_RL) == 0)
   {
     if (*s == '?') { flag |= h_LONG; s++; }
@@ -772,6 +779,7 @@ aide(const char *s, long flag)
   }
   term_color(c_HELP); aide0(s,flag); term_color(c_NONE);
   if ((flag & h_RL) == 0) pari_putc('\n');
+  avma = av;
 }
 
 /********************************************************************/
@@ -840,6 +848,8 @@ print_version(void)
   if (ver) (void)sprintf(buf, "compiled: %s, %s", date, ver);
   else     (void)sprintf(buf, "compiled: %s", date);
   center(buf);
+  sprintf(buf, "threading engine: %s",paricfg_mt_engine);
+  center(buf);
   ver = what_readline();
   buf = stack_malloc(strlen(ver) + 64);
   (void)sprintf(buf, "(readline %s, extended help%s enabled)", ver,
@@ -857,7 +867,7 @@ gp_head(void)
 #endif
   print_version();
   pari_putc('\n');
-  center("Copyright (C) 2000-2013 The PARI Group");
+  center("Copyright (C) 2000-2014 The PARI Group");
   pari_putc('\n');
   print_text("PARI/GP is free software, covered by the GNU General Public \
 License, and comes WITHOUT ANY WARRANTY WHATSOEVER.");
@@ -1003,7 +1013,7 @@ escape(char *tch, int ismain)
         {
           long i, l = lg(x);
           pari_warn(warner,"setting %ld history entries", l-1);
-          for (i=1; i<l; i++) (void)pari_add_hist(gel(x,i));
+          for (i=1; i<l; i++) pari_add_hist(gel(x,i), 0);
         }
       }
       break;
@@ -1059,7 +1069,9 @@ gp_format_time(long delay)
   s+=strlen(s);
   term_get_color(s, c_NONE);
   s+=strlen(s);
-  *s++ = '.'; *s++ = '\n'; *s = 0; return buf;
+  s[0] = '.';
+  s[1] = '\n';
+  s[2] = 0; return buf;
 }
 
 static int
@@ -1067,10 +1079,11 @@ chron(char *s)
 {
   if (*s)
   { /* if "#" or "##" timer metacommand. Otherwise let the parser get it */
+    char *t;
     if (*s == '#') s++;
     if (*s) return 0;
-    pari_puts( "  ***   last result computed in " );
-    pari_puts( gp_format_time(GP_DATA->last_time) );
+    t = gp_format_time(pari_get_histtime(0));
+    pari_printf("  ***   last result computed in %s", t);
   }
   else { GP_DATA->chrono ^= 1; (void)sd_timer(NULL,d_ACKNOWLEDGE); }
   return 1;
@@ -1578,6 +1591,7 @@ gp_main_loop(long flag)
   VOLATILE const long dorecover = flag & gp_RECOVER;
   VOLATILE const long ismain    = flag & gp_ISMAIN;
   VOLATILE GEN z = gnil;
+  VOLATILE long t = 0;
   VOLATILE pari_sp av = avma;
   filtre_t F;
   Buffer *b = filtered_buffer(&F);
@@ -1626,17 +1640,15 @@ gp_main_loop(long flag)
 
     if (!pari_last_was_newline()) pari_putc('\n');
 
-    GP_DATA->last_time = timer_delay(GP_DATA->T);
-    if (GP_DATA->chrono && GP_DATA->last_time)
+    t = timer_delay(GP_DATA->T);
+    if (t && GP_DATA->chrono)
     {
-      pari_puts( "time = " );
-      pari_puts( gp_format_time(GP_DATA->last_time) );
+      pari_puts("time = ");
+      pari_puts(gp_format_time(t));
     }
-    if (z == gnil) continue;
-
     if (GP_DATA->simplify) z = simplify_shallow(z);
-    z = pari_add_hist(z);
-    if (! is_silent(b->buf) ) gp_output(z, GP_DATA);
+    pari_add_hist(z, t);
+    if (z != gnil && ! is_silent(b->buf) ) gp_output(z, GP_DATA);
   }
 }
 
@@ -1714,7 +1726,12 @@ break_loop(int numerr)
     avma = av;
     if ((er=setjmp(env[nenv])))
     {
-      if (er<0) { s_env.n=1; longjmp(env[s_env.n-1], er); }
+      if (er < 0)
+      {
+        s_env.n = 1;
+        frame_level = oldframe_level;
+        longjmp(env[s_env.n-1], er);
+      }
       gp_context_restore(&rec);
       iferr_env = NULL;
       closure_err(dbg_level);
@@ -2153,17 +2170,17 @@ cyg_environment(int argc, char ** argv)
 }
 #endif
 
-#ifdef WINCE
+#ifndef WINCE
+int
+main(int argc, char **argv)
+{
+#else
 int
 WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance,
         LPWSTR lpCmdLine, int nShowCmd)
 {
   char **argv = NULL;
   int argc = 1;
-#else
-int
-main(int argc, char **argv)
-{
 #endif
   void **A;
   pari_stack s_A;
@@ -2182,6 +2199,7 @@ main(int argc, char **argv)
 #endif
   gp_is_interactive = pari_stdin_isatty();
   pari_init_defaults();
+  pari_library_path = DL_DFLT_NAME;
   pari_stack_init(&s_A,sizeof(*A),(void**)&A);
   pari_stack_init(&s_bufstack, sizeof(Buffer*), (void**)&bufstack);
   cb_pari_err_recover = gp_err_recover;

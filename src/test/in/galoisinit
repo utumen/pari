@@ -24,12 +24,16 @@ do(x^48+688253440*x^36+64889579202*x^24+688253440*x^12+1);
 
 nfgaloisconj(x^3-x-1)
 nfgaloisconj(x^24+2814)
+nfgaloisconj(x^4+1)
 
 
 nf=nfinit(polcyclo(7)); s = nfgaloisconj(nf)[2]; pr = idealprimedec(nf,11)[1];
 nfgaloisapply(nf,s,idealhnf(nf,pr))
 nfgaloisapply(nf,s,pr)
 nfgaloisapply(nf,s,x^2+x)
+nfgaloisapply(nf,s,1/2)
+v=[1,1/2,Mod(x,nf.pol),x,vectorv(6),[;],[1,2;x,3]];
+for (i=1,#v, print(nfgaloisapply(nf,s,[1,v[i]])))
 
 galoistest(P)=
 {
@@ -43,3 +47,24 @@ galoistest(P)=
        error("galoissubfields2")));
 }
 galoistest(x^4 + 431452248691495692750746750*x^3+447244936830156353775324765*x^2+5580140636706480467906000*x - 238676773812533681600);
+
+G=galoisinit(x);
+galoisexport(G);
+galoisexport(G,1);
+G=galoisinit(x^12-30*x^8-370*x^6+1665*x^4+23166*x^2+81);
+galoisexport(G)
+galoisexport(G, 1)
+G=galoisinit(x^12-24*x^10-10*x^9+216*x^8+180*x^7-844*x^6-1080*x^5+1056*x^4+2200*x^3+720*x^2-240*x-80);
+L=galoissubgroups(G)
+apply(H->galoisisnormal(G,H),L)
+apply(H->galoisisabelian(H),L)
+apply(H->galoisisabelian(H,1),L)
+apply(H->galoisisabelian(H,2),L)
+
+vector(#G.group, i, galoisfixedfield(G,G.group[i],1))
+galoisfixedfield(G,G.group[2])
+galoisfixedfield(G,G.group[2],2,y)
+galoissubcyclo(17,2)
+
+G=galoisinit(polcyclo(20))
+galoissubfields(G)

@@ -25,10 +25,11 @@ testgroup(v,p)=
   forvec(v=vector(2,i,[0,4]), testgroup(v,5));
 }
 setrand(1)
-a=ffgen(ffinit(2,8),'a); E=ellinit([a,1,0,0,1]);
+a=ffgen(2^8,'a); E=ellinit([a,1,0,0,1]);
 P=[a^3,ellordinate(E,a^3)[1]]; Q=ellmul(E,P,113);
 e=elllog(E,P,Q,242)
 ellmul(E,Q,e) == P
+ellpow(E,Q,e) == P
 
 p=655637;
 E=ellinit([123,47], p);
@@ -65,11 +66,15 @@ ellinit(ellfromj(Mod(3,5))).j
 ellinit(ellfromj(j*Mod(1,2))).j
 ellinit(ellfromj(Mod(0,3))).j
 ellinit(ellfromj(j*Mod(1,3))).j
-a=ffgen(ffinit(2,5),'a);ellinit(ellfromj(a)).j
-a=ffgen(ffinit(3,5),'a);ellinit(ellfromj(a)).j
+a=ffgen(2^5,'a);ellinit(ellfromj(a)).j
+a=ffgen(3^5,'a);ellinit(ellfromj(a)).j
 elldivpol(ellinit([1,2,3,5,7]),4)
 elldivpol(ellinit([0,0,0,0,1]),8)
 
+e = ellinit([1.,2,3,4,5]);
+e.eta
+E = ellchangecurve(e, [2,3,4,5]);
+E.eta
 e = ellinit([1,2,3,4,5]); e.eta; e.roots;
 E = ellchangecurve(e, [2,3,4,5]);
 E.omega
@@ -87,7 +92,7 @@ E.group
 ellminimalmodel(ellinit([1/5,1/4,1/3,1/2,1],1),&v)
 v
 
-j=ffgen(ffinit(2,5),'a);e = ellinit(ellfromj(j)); e.group; elllog(e,e.gen[1],e.gen[1])
+j=ffgen(2^5,'a);e = ellinit(ellfromj(j)); e.group; elllog(e,e.gen[1],e.gen[1])
 E = ellchangecurve(e,[3,7,1,0]);
 E.group
 
@@ -116,15 +121,33 @@ ellmul(ellinit([3,0]), [1,2], -quadgen(-4))
 logsigma(e,z='x)=if(type(z) != "t_POL" && type(z) != "t_SER", ellsigma(e,z,1));
 v = [ellwp,ellzeta,ellsigma,logsigma];
 e = ellinit([1,1]);
+w = ellperiods([1,I])
+w2 = ellperiods([1,I], 1)
+u = [e,w,w2];
+{
+for (i = 1, #v,
+  my(f = v[i]);
+  for (j = 1, #u,
+    my (a = u[j]);
+    print([i,j]);
+    print(f(a));
+    print(f(a, x+O(x^10)));
+    print(f(a, 1/3));
+    print(f(a, I/3));
+    print(f(a, (1+I)/3));
+  )
+)
+}
+elleta(e)
+elleta([1,I])
+v = [x->elleisnum(x,2),x->elleisnum(x,4,1),x->elleisnum(x,6,1),x->elleisnum(x,10)];
 {
 for (i = 1, #v,
   my(f = v[i]);
   print(f);
   print(f(e));
-  print(f(e, x+O(x^10)));
-  print(f(e, 1/3));
-  print(f(e, I/3));
-  print(f(e, (1+I)/3));
+  print(f(w));
+  print(f(w2));
 )
 }
 
@@ -156,6 +179,7 @@ do([1, 1, 1, -10, -10])
 do([1, 0, 1, -19, 26])
 do([1, 0, 0, -1070, 7812])
 do([1,0,0,-372368141774940800,87459461608665181808640000])
+do([0,706607569223786457,0,-1866575649655837263252847197205171425,-1298198297451307472292414787720779720378300792679274425])
 
 e=ellinit([1,3.+I]); x=1/2; y=ellordinate(e,x)[1];
 ellztopoint(e,ellpointtoz(e,[x,y]))
@@ -189,4 +213,38 @@ E=ellinit([-3,-60,480,0,0]); ellheight(E,[0,0])
 e=ellminimalmodel(ellinit([1,1]));
 e=ellchangecurve(e,1)
 e=ellchangecurve(e,[2,0,0,0])
-ellinit(ellinit([0,1]*Mod(1,5),ffgen(ffinit(5,2))));
+ellinit(ellinit([0,1]*Mod(1,5),ffgen(5^2)));
+
+J=[0,1728,-3375,8000,54000,-32768,287496,-884736,-12288000,16581375,-884736000,-147197952000,-262537412640768000];
+{
+for (i=1,#J,
+  my(e = ellinit(ellfromj(J[i])));
+  my(v = ellan(e,200));
+  print("\n", e.j);
+  forprime(p = 127, 200, print1(v[p]," "))
+);
+}
+
+p=2^32+15;
+ellcard(ellinit([1,2,3,4,5], p))
+ellinit([1])
+E=ellinit([625,15625]);
+elllocalred(E,5)
+ellisoncurve(E,[0.,125.])
+ellisoncurve(E,[0.,125+1e-50])
+elladd(E,[0.,125.],[0.,125+1e-38])
+ellinit([1])
+x='x;
+E=ellinit([x^2,x])
+ellminimalmodel(E)
+ellweilpairing(E,[0],[0],1)
+ellinit([1])
+ellinit([1,1],quadgen(5))
+ellinit([Mod(1,2),1],O(2))
+ellinit([O(2),1],ffgen(2^3))
+ellinit([O(2),1],1.)
+ellinit([1,2],1.)
+ellinit([ffgen(5),1],5)
+ellinit([ffgen(5),1],3)
+ellinit([1.,1],precision(1.,60))
+ellinit([1.,Mod(1,3)])

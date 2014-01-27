@@ -164,13 +164,13 @@
   *** acos: domain error in acos: valuation < 0
   ***   at top-level: asinh(1/x)
   ***                 ^----------
-  *** asinh: domain error in ash: valuation < 0
+  *** asinh: domain error in asinh: valuation < 0
   ***   at top-level: acosh(1/x)
   ***                 ^----------
-  *** acosh: domain error in ach: valuation < 0
+  *** acosh: domain error in acosh: valuation < 0
   ***   at top-level: atanh(1/x)
   ***                 ^----------
-  *** atanh: domain error in ath: valuation < 0
+  *** atanh: domain error in atanh: valuation < 0
   ***   at top-level: lngamma(x)
   ***                 ^----------
   *** lngamma: domain error in lngamma: valuation != 0
@@ -328,7 +328,7 @@
   *** random: domain error in random: N <= 0
   ***   at top-level: znprimroot(0)
   ***                 ^-------------
-  *** znprimroot: domain error in znprimroot: modulus = 0
+  *** znprimroot: domain error in znprimroot: argument = 0
   ***   at top-level: sqrtint(-1)
   ***                 ^-----------
   *** sqrtint: domain error in sqrtint: argument < 0
@@ -340,7 +340,7 @@
   *** sqrtnint: domain error in sqrtnint: n <= 0
   ***   at top-level: znprimroot(8)
   ***                 ^-------------
-  *** znprimroot: domain error in znprimroot: modulus = 8
+  *** znprimroot: domain error in znprimroot: argument = 8
   ***   at top-level: polroots(x^2+Mod(1,2
   ***                 ^--------------------
   *** polroots: incorrect type in roots (t_INTMOD).
@@ -522,7 +522,7 @@
   *** idealtwoelt: domain error in idealtwoelt2: element mod ideal != 0
   ***   at top-level: rnf=rnfinit(K,x^2-y);rnfeltdown(rnf,x)
   ***                                      ^-----------------
-  *** rnfeltdown: domain error in rnfelementdown: element not in the base field
+  *** rnfeltdown: domain error in rnfeltdown: element not in the base field
   ***   at top-level: matid(-1)
   ***                 ^---------
   *** matid: domain error in matid: size < 0
@@ -532,9 +532,6 @@
   ***   at top-level: modreverse(Mod(-x^3+
   ***                 ^--------------------
   *** modreverse: domain error in modreverse: deg(minpoly(z)) < 4
-  ***   at top-level: bnrconductor(bnfinit
-  ***                 ^--------------------
-  *** bnrconductor: inconsistent subgroup t_MAT (1x1) , t_MAT (1x1).
   ***   at top-level: rnfnormgroup(bnrinit
   ***                 ^--------------------
   *** rnfnormgroup: domain error in rnfnormgroup: rnfisabelian(bnr,pol) = 0
@@ -584,4 +581,10 @@
   ***                             ^------
   ***   domain error in solve: f(a)f(b) > 0
   ***   user warning: 1
+(x)->trap(e_INV,INFINITY,1/x)
+1/2
+INFINITY
+  ***   at top-level: trap(e_INV,INFINITY,log(0))
+  ***                                     ^-------
+  *** log: domain error in log: argument = 0
 Total time spent: 20

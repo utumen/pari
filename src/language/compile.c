@@ -1,5 +1,4 @@
-/*
-Copyright (C) 2006  The PARI group.
+/* Copyright (C) 2006  The PARI group.
 
 This file is part of the PARI package.
 
@@ -69,6 +68,7 @@ typedef enum {Llocal, Lmy} Ltype;
 struct vars_s
 {
   Ltype type; /*Only Llocal and Lmy are allowed */
+  int inl;
   entree *ep;
 };
 
@@ -167,7 +167,7 @@ compilestate_restore(struct pari_compilestate *comp)
 }
 
 static GEN
-getfunction(struct codepos *pos, long arity, long nbmvar, GEN text, long gap)
+getfunction(const struct codepos *pos, long arity, long nbmvar, GEN text, long gap)
 {
   long lop =s_opcode.n+1-pos->opcode;
   long ldat=s_data.n+1-pos->data;
@@ -205,7 +205,8 @@ getfunction(struct codepos *pos, long arity, long nbmvar, GEN text, long gap)
       gunclone(data[i+pos->data-1]);
     }
   s_data.n=pos->data;
-  s_lvar.n=pos->localvars;
+  while (s_lvar.n>pos->localvars && !localvars[s_lvar.n-1].inl)
+    s_lvar.n--;
   for(i=1;i<lfram;i++)
   {
     long j=i+pos->frames-1;
@@ -273,6 +274,7 @@ var_push(entree *ep, Ltype type)
 {
   long n=pari_stack_new(&s_lvar);
   localvars[n].ep   = ep;
+  localvars[n].inl  = 0;
   localvars[n].type = type;
 }
 
@@ -428,6 +430,7 @@ parseproto(char const **q, char *c, const char *str)
     case 'V':
     case 'I':
     case 'E':
+    case 'J':
     case 'n':
     case 'P':
     case 'r':
@@ -904,6 +907,19 @@ cattovec(long n, long fnum)
   return stack;
 }
 
+static GEN
+compilelambda(long n, long y, GEN vep, struct codepos *pos)
+{
+  long nbmvar, lev = vep ? lg(vep)-1 : 0;
+  GEN text=cgetg(3,t_VEC);
+  gel(text,1)=strtoGENstr(lev? ((entree*) vep[1])->name: "");
+  gel(text,2)=strntoGENstr(tree[y].str,tree[y].len);
+  nbmvar=ctxmvar()-lev;
+  if (lev) op_push(OCgetargs,lev,n);
+  compilenode(y,Ggen,FLsurvive|FLreturn);
+  return getfunction(pos,lev,nbmvar,text,2);
+}
+
 static void
 compilecall(long n, int mode)
 {
@@ -942,18 +958,19 @@ compileuserfunc(entree *ep, long n, int mode)
 }
 
 static GEN
-compilefuncinline(long c, long a, long flag, long isif, long lev, long *ev)
+compilefuncinline(long n, long c, long a, long flag, long isif, long lev, long *ev)
 {
   struct codepos pos;
   int type=c=='I'?Gvoid:Ggen;
   long rflag=c=='I'?0:FLsurvive;
+  GEN vep = NULL;
   if (isif && (flag&FLreturn)) rflag|=FLreturn;
   getcodepos(&pos);
   if (lev)
   {
     long i;
-    GEN vep=cgetg(lev+1,t_VECSMALL);
     GEN varg=cgetg(lev+1,t_VECSMALL);
+    vep=cgetg(lev+1,t_VECSMALL);
     for(i=0;i<lev;i++)
     {
       entree *ve;
@@ -967,7 +984,9 @@ compilefuncinline(long c, long a, long flag, long isif, long lev, long *ev)
     checkdups(varg,vep);
     frame_push(vep);
   }
-  if (tree[a].f==Fnoarg)
+  if (c=='J')
+    return compilelambda(n,a,vep,&pos);
+  else if (tree[a].f==Fnoarg)
     compilecast(a,Gvoid,type);
   else
     compilenode(a,type,rflag);
@@ -993,35 +1012,53 @@ countvar(GEN arg)
 }
 
 static void
-compilemy(GEN arg, const char *str)
+compileuninline(GEN arg)
+{
+  long j;
+  if (lg(arg) > 1)
+    compile_err("too many arguments",tree[arg[1]].str);
+  for(j=0; j<s_lvar.n; j++)
+    if(!localvars[j].inl)
+      pari_err(e_MISC,"uninline is only valid at top level");
+  s_lvar.n = 0;
+}
+
+static void
+compilemy(GEN arg, const char *str, int inl)
 {
   long i, j, k, l = lg(arg);
   long n = countvar(arg);
   GEN vep = cgetg(n+1,t_VECSMALL);
   GEN ver = cgetg(n+1,t_VECSMALL);
+  if (inl)
+  {
+    for(j=0; j<s_lvar.n; j++)
+      if(!localvars[j].inl)
+        pari_err(e_MISC,"inline is only valid at top level");
+  }
   for(k=0, i=1; i<l; i++)
   {
     long a=arg[i];
     if (tree[a].f==Fassign)
     {
-       long x = detag(tree[a].x);
-       if (tree[x].f==Fvec && tree[x].x>=0)
-       {
-         GEN vars = listtogen(tree[x].x,Fmatrixelts);
-         long nv = lg(vars)-1;
-         for (j=1; j<=nv; j++)
-         {
-           ver[++k] = vars[j];
-           vep[k] = (long)getvar(ver[k]);
-         }
-         continue;
-       } else ver[++k] = x;
+      long x = detag(tree[a].x);
+      if (tree[x].f==Fvec && tree[x].x>=0)
+      {
+        GEN vars = listtogen(tree[x].x,Fmatrixelts);
+        long nv = lg(vars)-1;
+        for (j=1; j<=nv; j++)
+        {
+          ver[++k] = vars[j];
+          vep[k] = (long)getvar(ver[k]);
+        }
+        continue;
+      } else ver[++k] = x;
     } else ver[++k] = a;
     vep[k] = (long)getvar(ver[k]);
   }
   checkdups(ver,vep);
   for(i=1; i<=n; i++) var_push(NULL,Lmy);
-  op_push_loc(OCnewframe,n,str);
+  op_push_loc(OCnewframe,inl?-n:n,str);
   frame_push(vep);
   for (k=0, i=1; i<l; i++)
   {
@@ -1043,6 +1080,7 @@ compilemy(GEN arg, const char *str)
           k++;
           op_push(OCstorelex,-n+k-1,a);
           localvars[s_lvar.n-n+k-1].ep=(entree*)vep[k];
+          localvars[s_lvar.n-n+k-1].inl=inl;
         }
         continue;
       }
@@ -1054,6 +1092,7 @@ compilemy(GEN arg, const char *str)
     }
     k++;
     localvars[s_lvar.n-n+k-1].ep=(entree*)vep[k];
+    localvars[s_lvar.n-n+k-1].inl=inl;
   }
 }
 
@@ -1161,9 +1200,23 @@ compilefunc(entree *ep, long n, int mode, long flag)
     avma=ltop;
     return;
   }
+  else if (is_func_named(ep,"inline"))
+  {
+    compilemy(arg, str, 1);
+    compilecast(n,Gvoid,mode);
+    avma=ltop;
+    return;
+  }
+  else if (is_func_named(ep,"uninline"))
+  {
+    compileuninline(arg);
+    compilecast(n,Gvoid,mode);
+    avma=ltop;
+    return;
+  }
   else if (is_func_named(ep,"my"))
   {
-    compilemy(arg, str);
+    compilemy(arg, str, 0);
     compilecast(n,Gvoid,mode);
     avma=ltop;
     return;
@@ -1249,7 +1302,7 @@ compilefunc(entree *ep, long n, int mode, long flag)
       {
       case PPstd:
         if (j>nb) compile_err("too few arguments", tree[n].str+tree[n].len-1);
-        if (c!='I' && c!='E')
+        if (c!='I' && c!='E' && c!='J')
         {
           long x = tree[arg[j]].x, f = tree[arg[j]].f;
           if (f==Fnoarg)
@@ -1331,10 +1384,12 @@ compilefunc(entree *ep, long n, int mode, long flag)
           }
         case 'I':
         case 'E':
+        case 'J':
           {
             long a = arg[j++];
-            GEN  d = compilefuncinline(c, a, flag, is_func_named(ep,"if"), lev, ev);
+            GEN  d = compilefuncinline(n, c, a, flag, is_func_named(ep,"if"), lev, ev);
             op_push(OCpushgen, data_push(d), a);
+            if (lg(d)==8) op_push(OCsaveframe,FLsurvive,n);
             break;
           }
         case 'V':
@@ -1470,7 +1525,7 @@ compilefunc(entree *ep, long n, int mode, long flag)
             long k, n=nb+1-j;
             GEN g=cgetg(n+1,t_VEC);
             for(k=1; k<=n; k++)
-              gel(g, k) = compilefuncinline(c, arg[j+k-1], flag, 1, lev, ev);
+              gel(g, k) = compilefuncinline(n, c, arg[j+k-1], flag, 1, lev, ev);
             op_push(OCpushgen, data_push(g), arg[j]);
             j=nb+1;
             break;
@@ -1762,6 +1817,18 @@ closurefunc(entree *ep, long n, long mode)
 }
 
 static void
+compileseq(long n, int mode, long flag)
+{
+  pari_sp av = avma;
+  GEN L = listtogen(n, Fseq);
+  long i, l = lg(L)-1;
+  for(i = 1; i < l; i++)
+    compilenode(L[i],Gvoid,0);
+  compilenode(L[l],mode,flag&(FLreturn|FLsurvive));
+  avma = av;
+}
+
+static void
 compilenode(long n, int mode, long flag)
 {
   long x,y;
@@ -1776,9 +1843,7 @@ compilenode(long n, int mode, long flag)
   switch(tree[n].f)
   {
   case Fseq:
-    if (tree[x].f!=Fnoarg)
-      compilenode(x,Gvoid,0);
-    compilenode(y,mode,flag&(FLreturn|FLsurvive));
+    compileseq(n, mode, flag);
     return;
   case Fmatcoeff:
     compilematcoeff(n,mode);
@@ -2137,6 +2202,7 @@ optimizefunc(entree *ep, long n)
           break;
         case 'I':
         case 'E':
+        case 'J':
           optimizenode(arg[j]);
           fl&=tree[arg[j]].flags;
           tree[arg[j++]].flags=COsafelex|COsafedyn;
@@ -2237,6 +2303,21 @@ optimizecall(long n)
   avma=av;
 }
 
+static void
+optimizeseq(long n)
+{
+  pari_sp av = avma;
+  GEN L = listtogen(n, Fseq);
+  long i, l = lg(L)-1, flags=-1L;
+  for(i = 1; i <= l; i++)
+  {
+    optimizenode(L[i]);
+    flags &= tree[L[i]].flags;
+  }
+  avma = av;
+  tree[n].flags = flags;
+}
+
 void
 optimizenode(long n)
 {
@@ -2253,10 +2334,7 @@ optimizenode(long n)
   switch(tree[n].f)
   {
   case Fseq:
-    if (tree[x].f!=Fnoarg)
-      optimizenode(x);
-    optimizenode(y);
-    tree[n].flags=tree[x].flags&tree[y].flags;
+    optimizeseq(n);
     return;
   case Frange:
     optimizenode(x);

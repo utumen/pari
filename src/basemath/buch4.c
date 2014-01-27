@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -153,7 +151,7 @@ psquarenf(GEN nf,GEN x,GEN pr,GEN modpr)
     if (v&1) return 0;
     v = (Z_quad_char(x, pr) == 1);
   } else {
-    v = int_elt_val(nf, x, p, pr_get_tau(pr), &x);
+    v = ZC_nfvalrem(nf, x, pr, &x);
     if (v&1) return 0;
     v = (quad_char(nf, x, modpr) == 1);
   }
@@ -184,7 +182,7 @@ psquare2nf(GEN nf,GEN x,GEN pr,GEN zinit)
     if (!signe(x)) return 1;
     v = Z_lvalrem(x, 2, &x) * pr_get_e(pr);
   } else
-    v = int_elt_val(nf, x, pr_get_p(pr), pr_get_tau(pr), &x);
+    v = ZC_nfvalrem(nf, x, pr, &x);
   if (v&1) return 0;
   /* now (x,pr) = 1 */
   v = check2(nf,x,zinit); avma = av; return v;
@@ -219,7 +217,7 @@ lemma7nf(GEN nf, GEN T, GEN pr, long nu, GEN x, GEN zinit)
 
   gpx = nfpoleval(nf, RgX_deriv(T), x);
   /* gx /= pi^la, pi a pr-uniformizer */
-  la = int_elt_val(nf, gx, pr_get_p(pr), pr_get_tau(pr), &gx);
+  la = ZC_nfvalrem(nf, gx, pr, &gx);
   mu = gequal0(gpx)? la+nu+1: nfval(nf,gpx,pr);
 
   if (la > (mu<<1)) return 1;
@@ -312,9 +310,6 @@ nf_hyperell_locally_soluble(GEN nf,GEN T,GEN pr)
   if (typ(T)!=t_POL) pari_err_TYPE("nf_hyperell_locally_soluble",T);
   if (gequal0(T)) return 1;
   checkprid(pr); nf = checknf(nf);
-  pr = shallowcopy(pr);
-  gel(pr,5) = zk_scalar_or_multable(nf, pr_get_tau(pr));
-
   if (equaliu(pr_get_p(pr), 2))
   { /* tough case */
     zinit = Idealstar(nf, idealpows(nf,pr,1+2*pr_get_e(pr)), nf_INIT);
@@ -682,30 +677,38 @@ fa_pr_append(GEN nf,GEN rel,GEN N,GEN *prod,GEN *S1,GEN *S2)
     Zfa_pr_append(nf,rel,N,prod,S1,S2);
 }
 
+/* apply lift(rnfeltup) to all coeffs, without rnf structure */
 static GEN
-pol_up(GEN rnfeq, GEN x, long v)
+nfX_eltup(GEN nf, GEN rnfeq, GEN x)
 {
-  long i, l = lg(x);
-  GEN y = cgetg(l, t_POL); y[1] = x[1];
+  long i, l;
+  GEN zknf, czknf, y = cgetg_copy(x, &l);
+  y[1] = x[1]; nf_nfzk(nf, rnfeq, &zknf, &czknf);
+  for (i=2; i<l; i++) gel(y,i) = nfeltup(nf, gel(x,i), zknf, czknf);
+  return y;
+}
+/* FIXME: remove this */
+static void
+nfX_fix_var(GEN P, long v)
+{
+  long i, l = lg(P);
   for (i=2; i<l; i++)
   {
-    GEN t = eltreltoabs(rnfeq, gel(x,i));
-    if (typ(t) == t_POL) setvarn(t, v);
-    gel(y,i) = t;
+    GEN c = gel(P,i);
+    if (typ(c) == t_POL) setvarn(c, v);
   }
-  return y;
 }
 
 GEN
 rnfisnorminit(GEN T, GEN relpol, int galois)
 {
   pari_sp av = avma;
-  long i, l, drel, vbas;
+  long i, l, drel;
   GEN prod, S1, S2, gen, cyc, bnf, nf, nfabs, rnfeq, bnfabs, k, polabs;
   GEN y = cgetg(9, t_VEC);
 
   if (galois < 0 || galois > 2) pari_err_FLAG("rnfisnorminit");
-  T = get_bnfpol(T, &bnf, &nf); vbas = varn(T);
+  T = get_bnfpol(T, &bnf, &nf);
   if (!bnf) bnf = Buchall(nf? nf: T, nf_FORCE, DEFAULTPREC);
   if (!nf) nf = bnf_get_nf(bnf);
 
@@ -714,29 +717,32 @@ rnfisnorminit(GEN T, GEN relpol, int galois)
   drel = degpol(relpol);
   if (drel <= 2) galois = 1;
 
-  relpol = RgX_rnf_fix("rnfisnorminit", T, relpol, 1);
-  rnfeq = NULL; /* no reltoabs needed */
-  if (nf_get_degree(nf) == 1) { /* over Q */
-    polabs = relpol;
-    k = gen_0;
-  } else if (galois == 2) { /* needs reltoabs */
-    rnfeq = rnfequation2(bnf, relpol);
-    polabs = gel(rnfeq,1);
-    gel(rnfeq,2) = lift_intern(gel(rnfeq,2));
-    k = gel(rnfeq,3);
-  } else {
-    long sk;
-    polabs = rnfequationall(bnf, relpol, &sk, NULL);
-    k = stoi(sk);
-  }
+  relpol = RgX_nffix("rnfisnorminit", T, relpol, 1);
+  if (nf_get_degree(nf) == 1) /* over Q */
+    rnfeq = mkvec5(relpol,gen_0,gen_0,T,relpol);
+  else if (galois == 2) /* needs eltup+abstorel */
+    rnfeq = nf_rnfeq(nf, relpol);
+  else /* needs abstorel */
+    rnfeq = nf_rnfeqsimple(nf, relpol);
+  polabs = gel(rnfeq,1);
+  k = gel(rnfeq,3);
   if (!bnfabs || !gequal0(k))
     bnfabs = Buchall(polabs, nf_FORCE, nf_get_prec(nf));
   if (!nfabs) nfabs = bnf_get_nf(bnfabs);
 
   if (galois == 2)
   {
-    GEN P = rnfeq? pol_up(rnfeq, relpol, vbas): relpol;
-    galois = nfissplit(gsubst(nfabs, nf_get_varn(nfabs), pol_x(vbas)), P);
+    GEN P;
+    long v = varn(T);
+    if (polabs == relpol)
+      P = relpol;
+    else
+    { /* FIXME: don't mess with variables, use proper priorities in nfabs. */
+      P = nfX_eltup(nf, rnfeq, relpol);
+      nfX_fix_var(P, v);
+    }
+    /* FIXME */
+    galois = nfissplit(gsubst(nfabs, nf_get_varn(nfabs), pol_x(v)), P);
   }
 
   prod = gen_1; S1 = S2 = cgetg(1, t_VEC);
@@ -757,7 +763,7 @@ rnfisnorminit(GEN T, GEN relpol, int galois)
   gel(y,1) = bnf;
   gel(y,2) = bnfabs;
   gel(y,3) = relpol;
-  gel(y,4) = get_theta_abstorel(T, relpol, k);
+  gel(y,4) = rnfeq;
   gel(y,5) = prod;
   gel(y,6) = S1;
   gel(y,7) = S2;
@@ -775,7 +781,7 @@ GEN
 rnfisnorm(GEN T, GEN x, long flag)
 {
   pari_sp av = avma;
-  GEN bnf, rel, relpol, theta, nfpol;
+  GEN bnf, rel, relpol, rnfeq, nfpol;
   GEN nf, aux, H, U, Y, M, A, bnfS, sunitrel, futu, prod, S1, S2;
   long L, i, drel, itu;
 
@@ -784,7 +790,7 @@ rnfisnorm(GEN T, GEN x, long flag)
   bnf = gel(T,1);
   rel = gel(T,2);
   relpol = gel(T,3);
-  theta = gel(T,4);
+  rnfeq = gel(T,4);
   drel = degpol(relpol);
   bnf = checkbnf(bnf);
   rel = checkbnf(rel);
@@ -825,8 +831,7 @@ rnfisnorm(GEN T, GEN x, long flag)
   M = cgetg(L+1,t_MAT);
   for (i=1; i<L; i++)
   {
-    GEN u = poleval(gel(sunitrel,i), theta); /* abstorel */
-    if (typ(u) != t_POLMOD) u = mkpolmod(u, gel(theta,1));
+    GEN u = eltabstorel(rnfeq, gel(sunitrel,i));
     gel(sunitrel,i) = u;
     u = bnfissunit(bnf,bnfS, gnorm(u));
     if (lg(u) == 1) pari_err_BUG("rnfisnorm");

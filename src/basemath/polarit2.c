@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -240,6 +238,7 @@ RgX_type(GEN x, GEN *ptp, GEN *ptpol, long *ptpa)
               t[5]=1; break;
             case t_INTMOD:
               assign_or_fail(gel(d,1),p);
+              if (!signe(p) || mod4(p) != 3) return 0;
               assign_or_fail(pcx,pol);
               t[6]=1; break;
             case t_PADIC:
@@ -387,11 +386,9 @@ gauss_factor_p(GEN p)
 static GEN
 gauss_primpart(GEN x, GEN *c)
 {
-  GEN y, a = gel(x,1), b = gel(x,2), n = gcdii(a, b);
+  GEN a = gel(x,1), b = gel(x,2), n = gcdii(a, b);
   *c = n; if (n == gen_1) return x;
-  y = cgetg(3, t_COMPLEX);
-  gel(y,1) = diviiexact(a, n);
-  gel(y,2) = diviiexact(b, n); return y;
+  retmkcomplex(diviiexact(a,n), diviiexact(b,n));
 }
 
 static GEN
@@ -630,7 +627,13 @@ factor(GEN x)
           switch (t2)
           {
             case t_INT: p1 = polfnf(x,pol); break;
-            case t_INTMOD: p1 = factorff(x,p,pol); break;
+            case t_INTMOD:
+              pol = RgX_to_FpX(pol, p);
+              if (FpX_is_squarefree(pol,p) && FpX_nbfact(pol, p) == 1)
+              {
+                p1 = factorff(x,p,pol); break;
+              }
+            /*fall through*/
             default: pari_err_IMPL("factor for general polynomial");
               return NULL; /* not reached */
           }
@@ -770,7 +773,7 @@ divide_conquer_assoc(GEN x, void *data, GEN (*mul)(void *,GEN,GEN))
     for (i=1; i<lx-1; i+=2)
       gel(x,k++) = mul(data,gel(x,i),gel(x,i+1));
     if (i < lx) gel(x,k++) = gel(x,i);
-    if (low_stack(lim,stack_lim(av,1)))
+    if (low_stack(lim,stack_lim(ltop,1)))
       gerepilecoeffs(ltop,x+1,k-1);
   }
   return gel(x,1);
@@ -1114,6 +1117,10 @@ ggcd(GEN x, GEN y)
       case t_FRAC:
         return gcdqq(x,y);
 
+      case t_FFELT:
+        if (!FF_samefield(x,y)) pari_err_OP("gcd",x,y);
+        return FF_equal0(x) && FF_equal0(y)? FF_zero(y): FF_1(y);
+
       case t_COMPLEX:
         if (c_is_rational(x) && c_is_rational(y)) return gauss_gcd(x,y);
         return triv_cont_gcd(y,x);
@@ -1153,18 +1160,35 @@ ggcd(GEN x, GEN y)
             }
             gel(z,2) = p1; return z;
 
+          case t_REAL: return gen_1;
+
           case t_FRAC:
             return gcdiq(x,y);
 
           case t_COMPLEX:
             if (c_is_rational(y)) return gauss_gcd(x,y);
-          case t_QUAD:
             return triv_cont_gcd(y,x);
+
+          case t_FFELT:
+            if (!FF_equal0(y)) return FF_1(y);
+            return dvdii(x, gel(y,4))? FF_zero(y): FF_1(y);
 
           case t_PADIC:
             return padic_gcd(x,y);
 
-          default: return gen_1; /* t_REAL */
+          case t_QUAD:
+            return triv_cont_gcd(y,x);
+          default:
+            pari_err_TYPE2("gcd",x,y);
+        }
+
+      case t_REAL:
+        switch(ty)
+        {
+          case t_INTMOD:
+          case t_FFELT:
+          case t_PADIC: pari_err_TYPE2("gcd",x,y);
+          default: return gen_1;
         }
 
       case t_INTMOD:
@@ -1175,11 +1199,21 @@ ggcd(GEN x, GEN y)
             if (!is_pm1(p1)) pari_err_OP("gcd",x,y);
             return ggcd(gel(y,1), x);
 
+          case t_FFELT:
+          {
+            GEN p = gel(y,4);
+            if (!dvdii(gel(x,1), p)) pari_err_OP("gcd",x,y);
+            if (!FF_equal0(y)) return FF_1(y);
+            return dvdii(gel(x,2),p)? FF_zero(y): FF_1(y);
+          }
+
           case t_COMPLEX: case t_QUAD:
             return triv_cont_gcd(y,x);
 
           case t_PADIC:
             return padic_gcd(x,y);
+
+          default: pari_err_TYPE2("gcd",x,y);
         }
 
       case t_FRAC:
@@ -1187,18 +1221,48 @@ ggcd(GEN x, GEN y)
         {
           case t_COMPLEX:
             if (c_is_rational(y)) return gauss_gcd(x,y);
+          case t_FFELT:
+          {
+            GEN p = gel(y,4);
+            if (dvdii(gel(x,2), p)) pari_err_OP("gcd",x,y);
+            if (!FF_equal0(y)) return FF_1(y);
+            return dvdii(gel(x,1),p)? FF_zero(y): FF_1(y);
+          }
           case t_QUAD:
             return triv_cont_gcd(y,x);
 
           case t_PADIC:
             return padic_gcd(x,y);
+
+          default: pari_err_TYPE2("gcd",x,y);
+        }
+      case t_FFELT:
+        switch(ty)
+        {
+          case t_PADIC:
+          {
+            GEN p = gel(y,2);
+            long v = valp(y);
+            if (!equalii(p, gel(x,4)) || v < 0) pari_err_OP("gcd",x,y);
+            return (v && FF_equal0(x))? FF_zero(x): FF_1(x);
+          }
+          default: pari_err_TYPE2("gcd",x,y);
         }
 
-      case t_COMPLEX: /* ty = PADIC or QUAD */
-        return triv_cont_gcd(x,y);
+      case t_COMPLEX:
+        switch(ty)
+        {
+          case t_PADIC:
+          case t_QUAD: return triv_cont_gcd(x,y);
+          default: pari_err_TYPE2("gcd",x,y);
+        }
 
-      case t_PADIC: /* ty = QUAD */
-        return triv_cont_gcd(y,x);
+      case t_PADIC:
+        switch(ty)
+        {
+          case t_QUAD: return triv_cont_gcd(y,x);
+          default: pari_err_TYPE2("gcd",x,y);
+        }
 
       default: return gen_1; /* tx = t_REAL */
     }
@@ -1252,20 +1316,13 @@ ggcd(GEN x, GEN y)
   if (varncmp(vy, vx) < 0) return cont_gcd(y,ty, x);
   if (varncmp(vy, vx) > 0) return cont_gcd(x,tx, y);
 
-  /* same main variable */
+  /* vx = vy: same main variable */
   switch(tx)
   {
     case t_POL:
       switch(ty)
       {
-        case t_POL:
-          if (vx != vy)
-          {
-            if (!signe(y)) return RgX_copy(x);
-            if (!signe(x)) return RgX_copy(y);
-            return gen_1;
-          }
-          return RgX_gcd(x,y);
+        case t_POL: return RgX_gcd(x,y);
         case t_SER:
           z = ggcd(content(x), content(y));
           return monomialcopy(z, minss(valp(y),gval(x,vx)), vx);
@@ -2179,11 +2236,11 @@ RgXQ_ratlift(GEN x, GEN T, long amax, long bmax, GEN *P, GEN *Q)
 static GEN
 Lazard(GEN x, GEN y, long n)
 {
-  long a, b;
+  long a;
   GEN c;
 
   if (n == 1) return x;
-  a=1; while (n >= (b=a+a)) a=b; /* a = 2^k <= n < 2^(k+1) */
+  a = 1 << expu(n); /* a = 2^k <= n < 2^(k+1) */
   c=x; n-=a;
   while (a>1)
   {
@@ -2416,6 +2473,11 @@ resultant2(GEN x, GEN y)
   av = avma; return gerepileupto(av,det(sylvestermatrix_i(x,y)));
 }
 
+/* Let vx = main variable of x. Return a polynomial in variable 0:
+ * if vx is 0 and v != 0, set *mx = 1 and replace vx by pol_x(MAXVARN)
+ * if vx = v, copy x, set its main variable to 0 and return
+ * if vx < v, return subst(x, v, pol_x(0))
+ * if vx > v, return scalarpol(x, 0) */
 static GEN
 fix_pol(GEN x, long v, long *mx)
 {
@@ -2482,8 +2544,12 @@ polresultantext0(GEN x, GEN y, long v)
   {
     U = gsubst(gsubst(U, 0, pol_x(v)), MAXVARN, pol_x(0));
     V = gsubst(gsubst(V, 0, pol_x(v)), MAXVARN, pol_x(0));
-
     R = gsubst(R,MAXVARN,pol_x(0));
+  }
+  else
+  {
+    if (typ(U) == t_POL && varn(U) != v) U = poleval(U, pol_x(v));
+    if (typ(V) == t_POL && varn(V) != v) V = poleval(V, pol_x(v));
   }
   return gerepilecopy(av, mkvec3(U,V,R));
 }
@@ -2542,31 +2608,28 @@ RgXQ_charpoly(GEN x, GEN T, long v)
 GEN
 rnfcharpoly(GEN nf, GEN Q, GEN x, long v)
 {
-  long tx = typ(x), vQ = varn(Q), dQ = degpol(Q), vx, vT;
+  const char *f = "rnfcharpoly";
+  long dQ = degpol(Q);
   pari_sp av = avma;
   GEN T;
 
   if (v < 0) v = 0;
-  nf = checknf(nf); T = nf_get_pol(nf); vT = varn(T);
-  Q = RgX_rnf_fix("rnfcharpoly", T,Q,0);
-  if (tx == t_POLMOD) {
-    GEN M = gel(x,1);
-    long vM = varn(M);
-    if      (vM == vQ)
-    { if (!RgX_equal(M,Q)) pari_err_MODULUS("rnfcharpoly", M,Q); }
-    else if (vM == vT)
-    { if (!RgX_equal(M,T)) pari_err_MODULUS("rnfcharpoly", M,T); }
-    else pari_err_MODULUS("rnfcharpoly", M,T);
-    x = gel(x, 2); tx = typ(x);
+  nf = checknf(nf); T = nf_get_pol(nf);
+  Q = RgX_nffix(f, T,Q,0);
+  switch(typ(x))
+  {
+    case t_INT:
+    case t_FRAC: return caract_const(av, x, v, dQ);
+    case t_POLMOD:
+      x = polmod_nffix2(f,T,Q, x,0);
+      break;
+    case t_POL:
+      x = varn(x) == varn(T)? Rg_nffix(f,T,x,0): RgX_nffix(f, T,x,0);
+      break;
+    default: pari_err_TYPE(f,x);
   }
-  if (tx != t_POL) {
-    if (!is_rational_t(tx)) pari_err_TYPE("rnfcharpoly",x);
-    return caract_const(av, x, v, dQ);
-  }
-  vx = varn(x);
-  if (vx == vT) return caract_const(av, mkpolmod(x,T), v, dQ);
-  if (vx != vQ) pari_err_VAR("rnfcharpoly", x,Q);
-  x = RgX_rnf_fix("rnfcharpoly", T,x,0);
+  if (typ(x) != t_POL) return caract_const(av, x, v, dQ);
+  /* x a t_POL in variable vQ */
   if (degpol(x) >= dQ) x = RgX_rem(x, Q);
   if (dQ <= 1) return caract_const(av, constant_term(x), v, 1);
   return gerepilecopy(av, lift_if_rational( RgXQ_charpoly(x, Q, v) ));
@@ -2653,8 +2716,8 @@ RgX_gcd(GEN x, GEN y)
   GEN d, g, h, p1, p2, u, v;
   int simple = 0, rational = 1;
 
-  if (!signe(y)) return RgX_copy(x);
-  if (!signe(x)) return RgX_copy(y);
+  if (lg(y) == 2) return RgX_copy(x);
+  if (lg(x) == 2) return RgX_copy(y);
   if (RgX_is_monomial(x)) return gcdmonome(x,y);
   if (RgX_is_monomial(y)) return gcdmonome(y,x);
   if (isinexactall(x,&simple,&rational) || isinexactall(y,&simple,&rational))
@@ -2719,7 +2782,7 @@ static GEN
 RgX_disc_aux(GEN x)
 {
   long dx = degpol(x), Tx;
-  GEN D, L, y;
+  GEN D, L, y, p;
   if (!signe(x) || !dx) return RgX_get_0(x);
   if (dx == 1) return RgX_get_1(x);
   if (dx == 2) {
@@ -2729,13 +2792,19 @@ RgX_disc_aux(GEN x)
   Tx = RgX_simpletype(x);
   if (Tx == t_INT) return ZX_disc(x);
   if (Tx == t_FRAC) return QX_disc(x);
+  p = NULL;
+  if (RgX_is_FpX(x, &p) && p)
+    return Fp_to_mod(FpX_disc(RgX_to_FpX(x,p), p), p);
 
   y = RgX_deriv(x);
   if (!signe(y)) return RgX_get_0(y);
   if (Tx == t_REAL)
     D = resultant2(x,y);
   else
+  {
     D = RgX_resultant_all(x, y, NULL);
+    if (D == gen_0) return RgX_get_0(y);
+  }
   L = leading_term(x); if (!gequal1(L)) D = gdiv(D,L);
   if (dx & 2) D = gneg(D);
   return D;

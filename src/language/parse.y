@@ -1,7 +1,5 @@
 %{
-/* $Id$
-
-Copyright (C) 2006  The PARI group.
+/* Copyright (C) 2006  The PARI group.
 
 This file is part of the PARI package.
 
@@ -24,7 +22,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define NOARG(x) newnode(Fnoarg,-1,-1,&(x))
 %}
 %error-verbose
-%name-prefix="pari_"
+%name-prefix "pari_"
 %pure-parser
 %parse-param {char **lex}
 %lex-param {char **lex}
@@ -111,6 +109,9 @@ backticks: '`' {$$=1;}
 history: '%'           {$$=newopcall(OPhist,-1,-1,&@$);}
        | '%' KINTEGER  {$$=newopcall(OPhist,newintnode(&@2),-1,&@$);}
        | '%' backticks {$$=newopcall(OPhist,newnode(Fsmall,-$2,-1,&@$),-1,&@$);}
+       | '%' '#'          {$$=newopcall(OPhisttime,-1,-1,&@$);}
+       | '%' '#' KINTEGER {$$=newopcall(OPhisttime,newintnode(&@3),-1,&@$);}
+       | '%' '#' backticks{$$=newopcall(OPhisttime,newnode(Fsmall,-$3,-1,&@$),-1,&@$);}
 ;
 
 expr: KINTEGER %prec INT  {$$=newintnode(&@1);}

@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000-2003  The PARI group.
+/* Copyright (C) 2000-2003  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -202,6 +200,18 @@ FF_mod(GEN x)
     return F2x_to_ZX(gel(x,3));
   default:
     return Flx_to_ZX(gel(x,3));
+  }
+}
+
+long
+FF_f(GEN x)
+{
+  switch(x[1])
+  {
+  case t_FF_F2xq:
+    return F2x_degree(gel(x,3));
+  default:
+    return degpol(gel(x,3));
   }
 }
 
@@ -1120,6 +1130,10 @@ FF_ellinit(GEN E, GEN fg)
   return y;
 }
 
+static long
+F3x_equalm1(GEN x)
+{ return degpol(x)==0 && x[2] == 2; }
+
 GEN
 FF_ellrandom(GEN E)
 {
@@ -1135,10 +1149,27 @@ FF_ellrandom(GEN E)
     Q = FpXQE_changepoint(Q, FqV_to_FpXQV(gel(e,3), T) , T, p);
     break;
   case t_FF_F2xq:
-    Q = random_F2xqE(gel(e,1), gel(e,2), T);
-    Q = F2xqE_changepoint(Q, gel(e,3), T);
-    break;
+    {
+      long d = F2x_degree(T);
+      /* if #E(Fq) = 1 return [0] */
+      if (d<=2 && typ(gel(e,1)) == t_VEC)
+      { /* over F2 or F4, supersingular */
+        GEN v = gel(e,1), A6 = gel(e,2), a3 = gel(v,1), A4 = gel(v,2);
+        if (F2x_equal1(a3) &&
+             ((d==1 && F2x_equal1(A4) && F2x_equal1(A6))
+           || (d==2 && !lgpol(A4)     && F2x_degree(A6)==1))) return ellinf();
+      }
+      Q = random_F2xqE(gel(e,1), gel(e,2), T);
+      Q = F2xqE_changepoint(Q, gel(e,3), T);
+      break;
+    }
   default:
+    /* if #E(Fq) = 1 return [0] */
+    if (pp==3 && degpol(T)==1 && typ(gel(e,1))==t_VECSMALL)
+    { /* over F3, supersingular */
+      GEN mb4 = gel(e,1), b6 = gel(e,2);
+      if (F3x_equalm1(mb4) && F3x_equalm1(b6)) return ellinf();
+    }
     Q = random_FlxqE(gel(e,1), gel(e,2), T, pp);
     Q = FlxqE_changepoint(Q, gel(e,3), T, pp);
   }
@@ -1312,19 +1343,37 @@ to_FF(GEN x, GEN ff)
 
 /* in place */
 static GEN
-to_FF_pol(GEN x, GEN ff)
+to_FFX(GEN x, GEN ff)
 {
   long i, lx = lg(x);
-  if (typ(x) != t_POL) pari_err_TYPE("to_FF_pol",x);
+  if (typ(x) != t_POL) pari_err_TYPE("to_FFX",x);
   for (i=2; i<lx; i++) gel(x,i) = to_FF(gel(x,i), ff);
   return x;
 }
 /* in place */
 static GEN
-to_FF_col(GEN x, GEN ff)
+to_FFC(GEN x, GEN ff)
 {
   long i, lx = lg(x);
   for (i=1; i<lx; i++) gel(x,i) = to_FF(gel(x,i), ff);
+  return x;
+}
+
+/* in place */
+static GEN
+raw_to_FFC(GEN x, GEN ff)
+{
+  long i, lx = lg(x);
+  for (i=1; i<lx; i++) gel(x,i) = mkFF_i(ff, gel(x,i));
+  return x;
+}
+
+/* in place */
+static GEN
+raw_to_FFM(GEN x, GEN ff)
+{
+  long i, lx = lg(x);
+  for (i=1; i<lx; i++) gel(x,i) = raw_to_FFC(gel(x,i), ff);
   return x;
 }
 
@@ -1348,7 +1397,7 @@ to_FF_fact(long vP, GEN P, GEN E, GEN ff, pari_sp av)
   }
   y = gerepilecopy(av, y); u = gel(y,1);
   zf = FF_zero(ff);
-  for (j=1; j<nbf; j++) gel(u,j) = to_FF_pol(gel(u,j), zf);
+  for (j=1; j<nbf; j++) gel(u,j) = to_FFX(gel(u,j), zf);
   return y;
 }
 
@@ -1423,19 +1472,33 @@ FFX_roots(GEN P, GEN x)
 
   P = FFX_init_fix_varn(P, x, &T, &p);
   r = FqX_roots(P, T,p);
-  return gerepilecopy(av, to_FF_col(r, x));
+  return gerepilecopy(av, to_FFC(r, x));
 }
 
 GEN
 ffgen(GEN T, long v)
 {
-  GEN A, p = NULL, ff;
+  GEN A, p = NULL, ff = cgetg(5,t_FFELT);
   long d;
-  if (typ(T) != t_POL) pari_err_TYPE("ffgen",T);
-  d = degpol(T); p = NULL;
-  if (d < 1 || !RgX_is_FpX(T, &p) || !p) pari_err_TYPE("ffgen",T);
-  ff = cgetg(5,t_FFELT);
-  T = RgX_to_FpX(T, p);
+  switch(typ(T))
+  {
+    case t_POL:
+      d = degpol(T); p = NULL;
+      if (d < 1 || !RgX_is_FpX(T, &p) || !p) pari_err_TYPE("ffgen",T);
+      T = RgX_to_FpX(T, p);
+      /* testing for irreducibility is too costly */
+      if (!FpX_is_squarefree(T,p)) pari_err_IRREDPOL("ffgen",T);
+      break;
+    case t_INT:
+      d = Z_isanypower(T, &p);
+      if (!d) { d = 1; p = T; }
+      if (!BPSW_psp(p)) pari_err_PRIME("ffgen",p);
+      T = init_Fq(p, d, v);
+      break;
+    default:
+      pari_err_TYPE("ffgen",T);
+      return NULL;
+  }
   if (v < 0) v = varn(T);
   if (lgefint(p)==3)
   {
@@ -1543,4 +1606,171 @@ ffrandom(GEN ff)
     r = random_Flx(degpol(T), T[1], pp);
   }
   return _mkFF(ff,z,r);
+}
+
+int
+Rg_is_FF(GEN c, GEN *ff)
+{
+  switch(typ(c))
+  {
+  case t_FFELT:
+    if (!*ff) *ff = c;
+    else if (!FF_samefield(*ff, c)) return 0;
+    break;
+  default:
+    return 0;
+  }
+  return 1;
+}
+
+int
+RgC_is_FFC(GEN x, GEN *ff)
+{
+  long i, lx = lg(x);
+  for (i=lx-1; i>0; i--)
+    if (!Rg_is_FF(gel(x,i), ff)) return 0;
+  return (*ff != NULL);
+}
+
+int
+RgM_is_FFM(GEN x, GEN *ff)
+{
+  long j, lx = lg(x);
+  for (j=lx-1; j>0; j--)
+    if (!RgC_is_FFC(gel(x,j), ff)) return 0;
+  return (*ff != NULL);
+}
+
+static GEN
+FFC_to_raw(GEN x)
+{
+  long i, lx;
+  GEN y = cgetg_copy(x,&lx);
+  for(i=1; i<lx; i++)
+    gel(y, i) = gmael(x, i, 2);
+  return y;
+}
+
+static GEN
+FFM_to_raw(GEN x)
+{
+  long i, lx;
+  GEN y = cgetg_copy(x,&lx);
+  for(i=1; i<lx; i++)
+    gel(y, i) = FFC_to_raw(gel(x, i));
+  return y;
+}
+
+static GEN
+FqC_to_FpXQC(GEN x, GEN T)
+{
+  long i, lx;
+  GEN y = cgetg_copy(x,&lx);
+  for(i=1; i<lx; i++)
+    gel(y, i) = Fq_to_FpXQ(gel(x, i), T);
+  return y;
+}
+
+static GEN
+FqM_to_FpXQM(GEN x, GEN T)
+{
+  long i, lx;
+  GEN y = cgetg_copy(x,&lx);
+  for(i=1; i<lx; i++)
+    gel(y, i) = FqC_to_FpXQC(gel(x, i), T);
+  return y;
+}
+
+static GEN
+FFM_wrap(GEN M, GEN ff, GEN (*Fq)(GEN,GEN,GEN),
+                       GEN (*Flxq)(GEN,GEN,ulong),
+                       GEN (*F2xq)(GEN,GEN))
+{
+  pari_sp av = avma;
+  ulong pp;
+  GEN T, p;
+  _getFF(ff,&T,&p,&pp); M = FFM_to_raw(M);
+  switch(ff[1])
+  {
+  case t_FF_FpXQ: M = FqM_to_FpXQM(Fq(M,T,p), T); break;
+  case t_FF_F2xq: M = F2xq(M,T); break;
+  default: M = Flxq(M,T,pp); break;
+  }
+  return gerepilecopy(av, raw_to_FFM(M, ff));
+}
+GEN
+FFM_ker(GEN M, GEN ff)
+{ return FFM_wrap(M,ff, &FqM_ker,&FlxqM_ker,&F2xqM_ker); }
+GEN
+FFM_image(GEN M, GEN ff)
+{ return FFM_wrap(M,ff, &FqM_image,&FlxqM_image,&F2xqM_image); }
+GEN
+FFM_inv(GEN M, GEN ff)
+{ return FFM_wrap(M,ff, &FqM_inv,&FlxqM_inv,&F2xqM_inv); }
+long
+FFM_rank(GEN M, GEN ff)
+{
+  pari_sp av = avma;
+  long r;
+  ulong pp;
+  GEN T, p;
+  _getFF(ff,&T,&p,&pp); M = FFM_to_raw(M);
+  switch(ff[1])
+  {
+  case t_FF_FpXQ: r = FqM_rank(M,T,p); break;
+  case t_FF_F2xq: r = F2xqM_rank(M,T); break;
+  default: r = FlxqM_rank(M,T,pp); break;
+  }
+  avma = av; return r;
+}
+GEN
+FFM_det(GEN M, GEN ff)
+{
+  pari_sp av = avma;
+  ulong pp;
+  GEN d, T, p;
+  _getFF(ff,&T,&p,&pp); M = FFM_to_raw(M);
+  switch(ff[1])
+  {
+  case t_FF_FpXQ: d = FqM_det(M,T,p); break;
+  case t_FF_F2xq: d = F2xqM_det(M,T); break;
+  default: d = FlxqM_det(M,T,pp); break;
+  }
+  return gerepilecopy(av, mkFF_i(ff, d));
+}
+
+GEN
+FFM_FFC_mul(GEN M, GEN C, GEN ff)
+{
+  pari_sp av = avma;
+  ulong pp;
+  GEN P, T, p;
+  _getFF(ff, &T, &p, &pp);
+  M = FFM_to_raw(M);
+  C = FFC_to_raw(C);
+  switch (ff[1])
+  {
+  case t_FF_FpXQ: P = FqM_FqC_mul(M, C, T, p); break;
+  case t_FF_F2xq: P = F2xqM_F2xqC_mul(M, C, T); break;
+  default: P = FlxqM_FlxqC_mul(M, C, T, pp); break;
+  }
+  return gerepilecopy(av, raw_to_FFM(P, ff));
+}
+
+GEN
+FFM_mul(GEN M, GEN N, GEN ff)
+{
+  pari_sp av = avma;
+  ulong pp;
+  GEN P, T, p;
+  _getFF(ff, &T, &p, &pp);
+  M = FFM_to_raw(M);
+  N = FFM_to_raw(N);
+  switch (ff[1])
+  {
+  case t_FF_FpXQ: P = FqM_mul(M, N, T, p); break;
+  case t_FF_F2xq: P = F2xqM_mul(M, N, T); break;
+  default: P = FlxqM_mul(M, N, T, pp); break;
+  }
+  return gerepilecopy(av, raw_to_FFM(P, ff));
 }

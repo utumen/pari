@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000-2003  The PARI group.
+/* Copyright (C) 2000-2003  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -255,7 +253,7 @@ vandermondeinverse(GEN L, GEN T, GEN den, GEN prep)
   M = cgetg(n+1, t_MAT);
   for (i = 1; i <= n; i++)
   {
-    P = gdiv(RgX_div_by_X_x(T, gel(L,i), NULL), gel(prep,i));
+    P = RgX_Rg_div(RgX_div_by_X_x(T, gel(L,i), NULL), gel(prep,i));
     gel(M,i) = RgX_to_RgV(P,n);
   }
   return gerepileupto(ltop, gmul(den, M));
@@ -344,7 +342,7 @@ initgaloisborne(GEN T, GEN dn, long prec, GEN *ptL, GEN *ptprep, GEN *ptdis)
   if (!dn)
   {
     GEN dis, res = divide_conquer_prod(gabs(prep,prec), mpmul);
-    dis = ZX_disc_all(T, 1+logint(res,gen_2,NULL));
+    dis = ZX_disc_all(T, expi(ceil_safe(res)));
     den = indexpartial(T,dis);
     if (ptdis) *ptdis = dis;
   }
@@ -391,17 +389,17 @@ galoisborne(GEN T, GEN dn, struct galois_borne *gb, long d)
   if (DEBUGLEVEL>=4) timer_printf(&ti,"vandermondeinverse");
   borne = matrixnorm(M, prec);
   borneroots = gsupnorm(L, prec); /*t_REAL*/
-  borneabs = addsr(1, gmul(borne,gmulsg(d, powru(borneroots, d))));
-  borneroots = addsr(1, gmul(borne, borneroots));
+  borneabs = ceil_safe(gmul(borne,gmulsg(d, powru(borneroots, d))));
+  borneroots = ceil_safe(gmul(borne, borneroots));
   av2 = avma;
   /*We use d-1 test, so we must overlift to 2^BITS_IN_LONG*/
-  gb->valsol = logint(gmul2n(borneroots,2+BITS_IN_LONG), gb->l,NULL);
-  gb->valabs = logint(gmul2n(borneabs,2), gb->l,NULL);
+  gb->valsol = logint(shifti(borneroots,2+BITS_IN_LONG), gb->l,NULL);
+  gb->valabs = logint(shifti(borneabs,2), gb->l, NULL);
   gb->valabs = maxss(gb->valsol, gb->valabs);
   if (DEBUGLEVEL >= 4)
     err_printf("GaloisConj:val1=%ld val2=%ld\n", gb->valsol, gb->valabs);
   avma = av2;
-  gb->bornesol = gerepileuptoint(ltop, ceil_safe(shiftr(borneroots,1)));
+  gb->bornesol = gerepileuptoint(ltop, shifti(borneroots,1));
   if (DEBUGLEVEL >= 9)
     err_printf("GaloisConj: Bound %Ps\n",borneroots);
   gb->ladicsol = powiu(gb->l, gb->valsol);
@@ -426,7 +424,7 @@ initlift(GEN T, GEN den, GEN p, GEN L, GEN Lden, struct galois_borne *gb, struct
   gl->p = p;
   gl->L = L;
   gl->Lden = Lden;
-  e = logint(gmul2n(gb->bornesol, 2+BITS_IN_LONG),p,NULL);
+  e = logint(shifti(gb->bornesol, 2+BITS_IN_LONG),p,NULL);
   avma = av;
   if (e < 2) e = 2;
   gl->e = e;
@@ -1964,20 +1962,33 @@ galoisfindfrobenius(GEN T, GEN L, GEN den, struct galois_frobenius *gf,
   return NULL;
 }
 
+/* compute g such that tau(Pmod[#])= tau(Pmod[g]) */
+
+static long
+get_image(GEN tau, GEN P, GEN Pmod, GEN p)
+{
+  pari_sp av = avma;
+  long g, gp = lg(Pmod)-1;
+  tau = RgX_to_FpX(tau, p);
+  tau = FpX_FpXQ_eval(gel(Pmod, gp), tau, P, p);
+  tau = FpX_normalize(FpX_gcd(P, tau, p), p);
+  for (g = 1; g <= gp; g++)
+    if (ZX_equal(tau, gel(Pmod,g))) { avma = av; return g; }
+  avma = av; return 0;
+}
+
 static GEN
 galoisgen(GEN T, GEN L, GEN M, GEN den, struct galois_borne *gb,
           const struct galois_analysis *ga);
 static GEN
-galoisgenfixedfield(GEN Tp, GEN Pmod, GEN V, GEN ip, struct galois_borne *gb, GEN Pg)
+galoisgenfixedfield(GEN Tp, GEN Pmod, GEN V, GEN ip, struct galois_borne *gb)
 {
-  pari_sp ltop=avma;
-  GEN     P, PL, Pden, PM, Pp;
-  GEN     tau, PG;
-  long    g,gp;
-  long    x=varn(Tp);
+  GEN  P, PL, Pden, PM, Pp;
+  GEN  tau, PG, Pg;
+  long g, lP;
+  long x=varn(Tp);
   P=gel(V,3);
   PL=gel(V,2);
-  gp=lg(Pmod)-1;
   Pp = FpX_red(P,ip);
   if (DEBUGLEVEL>=6)
     err_printf("GaloisConj: Fixed field %Ps\n",P);
@@ -1987,14 +1998,9 @@ galoisgenfixedfield(GEN Tp, GEN Pmod, GEN V, GEN ip, struct galois_borne *gb, GE
     gel(PG,1) = mkvec( mkvecsmall2(2,1) );
     gel(PG,2) = mkvecsmall(2);
     tau = deg1pol_shallow(gen_m1, negi(gel(P,3)), x);
-    tau = RgX_to_FpX(tau, ip);
-    tau = FpX_FpXQ_eval(gel(Pmod,gp), tau,Pp,ip);
-    tau = FpX_gcd(Pp, tau,ip);
-    tau = FpX_normalize(tau, ip);
-    for (g = 1; g <= gp; g++)
-      if (ZX_equal(tau, gel(Pmod,g))) break;
-    if (g == lg(Pmod)) return NULL;
-    Pg[1]=g;
+    g = get_image(tau, Pp, Pmod, ip);
+    if (!g) return NULL;
+    Pg = mkvecsmall(g);
   }
   else
   {
@@ -2017,24 +2023,21 @@ galoisgenfixedfield(GEN Tp, GEN Pmod, GEN V, GEN ip, struct galois_borne *gb, GE
       PL = FpC_red(PL, Pgb.ladicabs);
     PM = vandermondeinversemod(PL, P, Pden, Pgb.ladicabs);
     PG = galoisgen(P, PL, PM, Pden, &Pgb, &Pga);
-    mod = Pgb.ladicabs; mod2 = shifti(mod, -1);
     if (PG == gen_0) return NULL;
-    for (j = 1; j < lg(gel(PG,1)); j++)
+    lP = lg(gel(PG,1));
+    mod = Pgb.ladicabs; mod2 = shifti(mod, -1);
+    Pg = cgetg(lP, t_VECSMALL);
+    for (j = 1; j < lP; j++)
     {
       pari_sp btop=avma;
       tau = permtopol(gmael(PG,1,j), PL, PM, Pden, mod, mod2, x);
-      tau = RgX_to_FpX(tau, ip);
-      tau = FpX_FpXQ_eval(gel(Pmod,gp), tau,Pp,ip);
-      tau = FpX_gcd(Pp, tau,ip);
-      tau = FpX_normalize(tau, ip);
-      for (g = 1; g < lg(Pmod); g++)
-        if (ZX_equal(tau, gel(Pmod,g))) break;
-      if (g == lg(Pmod)) return NULL;
-      avma=btop;
-      Pg[j]=g;
+      g = get_image(tau, Pp, Pmod, ip);
+      if (!g) return NULL;
+      Pg[j] = g;
+      avma = btop;
     }
   }
-  return gerepilecopy(ltop,PG);
+  return mkvec2(PG,Pg);
 }
 
 /* Let sigma^m=1,  tau*sigma*tau^-1=sigma^s.
@@ -2071,14 +2074,77 @@ wpow(long s, long m, long e, long n)
 }
 
 static GEN
+galoisgenliftauto(GEN O, GEN gj, long s, long n, struct galois_test *td)
+{
+  pari_sp av = avma;
+  long sr, k;
+  long deg = lg(gel(O,1))-1;
+  GEN  X  = cgetg(lg(O), t_VECSMALL);
+  GEN  oX = cgetg(lg(O), t_VECSMALL);
+  GEN  B  = perm_cycles(gj);
+  long oj = lg(gel(B,1)) - 1;
+  GEN  F  = factoru(oj);
+  GEN  Fp = gel(F,1);
+  GEN  Fe = gel(F,2);
+  GEN  pf = identity_perm(n);
+  if (DEBUGLEVEL >= 6)
+    err_printf("GaloisConj: %Ps of relative order %d\n", gj, oj);
+  for (k=lg(Fp)-1; k>=1; k--)
+  {
+    long f, dg = 1, el = oj, osel = 1, a = 0;
+    long p  = Fp[k], e  = Fe[k], op = oj / upowuu(p,e);
+    long i;
+    GEN  pf1 = NULL, w, wg, Be = cgetg(e+1,t_VEC);
+    gel(Be,e) = cyc_pow(B, op);
+    for(i=e-1; i>=1; i--) gel(Be,i) = cyc_pow(gel(Be,i+1), p);
+    w = wpow(Fl_powu(s,op,deg),deg,p,e);
+    wg = cgetg(e+2,t_VECSMALL);
+    wg[e+1] = deg;
+    for (i=e; i>=1; i--) wg[i] = ugcd(wg[i+1], w[i]);
+    for (i=1; i<lg(O); i++) oX[i] = 0;
+    for (f=1; f<=e; f++)
+    {
+      long sel, t;
+      GEN Bel = gel(Be,f);
+      dg *= p; el /= p;
+      sel = Fl_powu(s,el,deg);
+      if (DEBUGLEVEL >= 6) err_printf("GaloisConj: B=%Ps\n", Bel);
+      sr  = cgcd(stpow(sel,p,deg),deg);
+      if (DEBUGLEVEL >= 6)
+        err_printf("GaloisConj: exp %d: s=%ld [%ld] a=%ld w=%ld wg=%ld sr=%ld\n",
+            dg, sel, deg, a, w[f], wg[f+1], sr);
+      for (t = 0; t < sr; t++)
+        if ((a+t*w[f])%wg[f+1]==0)
+        {
+          long i, j, k, st;
+          for (i = 1; i < lg(X); i++) X[i] = 0;
+          for (i = 0; i < lg(X)-1; i+=dg)
+            for (j = 1, k = p, st = t; k <= dg; j++, k += p)
+            {
+              X[k+i] = (oX[j+i] + st)%deg;
+              st = (t + st*osel)%deg;
+            }
+          pf1 = testpermutation(O, Bel, X, sel, p, sr, td);
+          if (pf1) break;
+        }
+      if (!pf1) return NULL;
+      for (i=1; i<lg(O); i++) oX[i] = X[i];
+      osel = sel; a = (a+t*w[f])%deg;
+    }
+    pf = perm_mul(pf, perm_pow(pf1, el));
+  }
+  return gerepileuptoleaf(av, pf);
+}
+
+static GEN
 galoisgen(GEN T, GEN L, GEN M, GEN den, struct galois_borne *gb,
           const struct galois_analysis *ga)
 {
   struct galois_test td;
   struct galois_frobenius gf;
-  pari_sp lbot, ltop2, ltop = avma;
-  long p, deg, x, i, j, n = degpol(T);
-  GEN sigma, Tmod, res, res1, res2, pf, ip, frob, O, PG, PG1, PG2, Pg;
+  pari_sp ltop = avma;
+  long p, deg, x, j, n = degpol(T), lP;
+  GEN sigma, Tmod, res, res1, ip, frob, O, PG, PG1, PG2, Pg;
 
   if (!ga->deg) return gen_0;
   x = varn(T);
@@ -2088,10 +2154,9 @@ galoisgen(GEN T, GEN L, GEN M, GEN den, struct galois_borne *gb,
     pari_sp av = avma;
     if (DEBUGLEVEL >= 4) err_printf("GaloisConj:Testing A4 first\n");
     inittest(L, M, gb->bornesol, gb->ladicsol, &td);
-    lbot = avma;
     PG = a4galoisgen(&td);
     freetest(&td);
-    if (PG != gen_0) return gerepile(ltop, lbot, PG);
+    if (PG != gen_0) return gerepileupto(ltop, PG);
     avma = av;
   }
   if (n == 24 && ga->ord==3)
@@ -2099,10 +2164,9 @@ galoisgen(GEN T, GEN L, GEN M, GEN den, struct galois_borne *gb,
     pari_sp av = avma;
     struct galois_lift gl;
     if (DEBUGLEVEL >= 4) err_printf("GaloisConj:Testing S4 first\n");
-    lbot = avma;
     initlift(T, den, stoi(ga->p4), L, makeLden(L,den,gb), gb, &gl);
     PG = s4galoisgen(&gl);
-    if (PG != gen_0) return gerepile(ltop, lbot, PG);
+    if (PG != gen_0) return gerepileupto(ltop, PG);
     avma = av;
   }
   frob = galoisfindfrobenius(T, L, den, &gf, gb, ga);
@@ -2111,108 +2175,58 @@ galoisgen(GEN T, GEN L, GEN M, GEN den, struct galois_borne *gb,
   Tmod = gf.Tmod;
   O = perm_cycles(frob);
   deg = lg(gel(O,1))-1;
-  sigma = permtopol(frob, L, M, den, gb->ladicabs, shifti(gb->ladicabs,-1), x);
   if (DEBUGLEVEL >= 9) err_printf("GaloisConj:Orbite:%Ps\n", O);
   if (deg == n)        /* cyclic */
-  {
-    lbot = avma;
-    res = cgetg(3, t_VEC);
-    gel(res,1) = mkvec( cyc_pow_perm(O,1) );
-    gel(res,2) = mkvecsmall(deg);
-    return gerepile(ltop, lbot, res);
-  }
+    return gerepilecopy(ltop, mkvec2(mkvec(frob), mkvecsmall(deg)));
+  sigma = permtopol(frob, L, M, den, gb->ladicabs, shifti(gb->ladicabs,-1), x);
   if (DEBUGLEVEL >= 9) err_printf("GaloisConj:Frobenius:%Ps\n", sigma);
-  Pg=cgetg(lg(O),t_VECSMALL);
   {
     pari_sp btop=avma;
-    GEN     V, Tp, Sp, Pmod;
+    GEN V, Tp, Sp, Pmod;
     GEN OL = fixedfieldorbits(O,L);
     V  = fixedfieldsympol(OL, gb->ladicabs, gb->l, ip, x);
     Tp = FpX_red(T,ip);
     Sp = sympol_aut_evalmod(gel(V,1),deg,sigma,Tp,ip);
     Pmod = fixedfieldfactmod(Sp,ip,Tmod);
-    PG = galoisgenfixedfield(Tp, Pmod, V, ip, gb, Pg);
+    PG = galoisgenfixedfield(Tp, Pmod, V, ip, gb);
     if (PG == NULL) { avma = ltop; return gen_0; }
     if (DEBUGLEVEL >= 4) err_printf("GaloisConj:Back to Earth:%Ps\n", PG);
-    PG=gerepileupto(btop, PG);
+    PG=gerepilecopy(btop, PG);
   }
   inittest(L, M, gb->bornesol, gb->ladicsol, &td);
-  PG1 = gel(PG, 1);
-  PG2 = gel(PG, 2);
-  lbot = avma;
+  PG1 = gmael(PG, 1, 1); lP = lg(PG1);
+  PG2 = gmael(PG, 1, 2);
+  Pg = gel(PG, 2);
   res = cgetg(3, t_VEC);
-  gel(res,1) = res1 = cgetg(lg(PG1) + 1, t_VEC);
-  gel(res,2) = res2 = cgetg(lg(PG1) + 1, t_VECSMALL);
-  gel(res1, 1) = cyc_pow_perm(O,1);
-  res2[1] = deg;
-  for (i = 2; i < lg(res1); i++) gel(res1,i) = cgetg(n+1, t_VECSMALL);
-  ltop2 = avma;
-  for (j = 1; j < lg(PG1); j++)
+  gel(res,1) = res1 = cgetg(lP + 1, t_VEC);
+  gel(res,2) = vecsmall_prepend(PG2, deg);
+  gel(res1, 1) = vecsmall_copy(frob);
+  for (j = 1; j < lP; j++)
   {
-    long sr, k;
-    GEN  X  = cgetg(lg(O), t_VECSMALL);
-    GEN  oX = cgetg(lg(O), t_VECSMALL);
-    GEN  gj = gel(PG1, j);
-    long s  = gf.psi[Pg[j]];
-    GEN  B  = perm_cycles(gj);
-    long oj = lg(gel(B,1)) - 1;
-    GEN  F  = factoru(oj);
-    GEN  Fp = gel(F,1);
-    GEN  Fe = gel(F,2);
-    if (DEBUGLEVEL >= 6)
-      err_printf("GaloisConj: G[%d]=%Ps of relative order %d\n", j, gj, oj);
-    B = perm_cycles(gel(PG1,j));
-    pf = identity_perm(n);
-    for (k=lg(Fp)-1; k>=1; k--)
-    {
-      long f, dg = 1, el = oj, osel = 1, a = 0;
-      long p  = Fp[k], e  = Fe[k], op = oj / upowuu(p,e);
-      GEN  pf1 = NULL, w, wg, Be = cgetg(e+1,t_VEC);
-      gel(Be,e) = cyc_pow(B, op);
-      for(i=e-1; i>=1; i--) gel(Be,i) = cyc_pow(gel(Be,i+1), p);
-      w = wpow(Fl_powu(s,op,deg),deg,p,e);
-      wg = cgetg(e+2,t_VECSMALL);
-      wg[e+1] = deg;
-      for (i=e; i>=1; i--) wg[i] = ugcd(wg[i+1], w[i]);
-      for (i=1; i<lg(O); i++) oX[i] = 0;
-      for (f=1; f<=e; f++)
-      {
-        long sel, t;
-        GEN Bel = gel(Be,f);
-        dg *= p; el /= p;
-        sel = Fl_powu(s,el,deg);
-        if (DEBUGLEVEL >= 6) err_printf("GaloisConj: B=%Ps\n", Bel);
-        sr  = cgcd(stpow(sel,p,deg),deg);
-        if (DEBUGLEVEL >= 6)
-          err_printf("GaloisConj: exp %d: s=%ld [%ld] a=%ld w=%ld wg=%ld sr=%ld\n",
-              dg, sel, deg, a, w[f], wg[f+1], sr);
-        for (t = 0; t < sr; t++)
-          if ((a+t*w[f])%wg[f+1]==0)
-          {
-            long i, j, k, st;
-            for (i = 1; i < lg(X); i++) X[i] = 0;
-            for (i = 0; i < lg(X); i+=dg)
-              for (j = 1, k = p, st = t; k <= dg; j++, k += p)
-              {
-                X[k+i] = (oX[j+i] + st)%deg;
-                st = (t + st*osel)%deg;
-              }
-            pf1 = testpermutation(O, Bel, X, sel, p, sr, &td);
-            if (pf1) break;
-          }
-        if (!pf1) { freetest(&td); avma = ltop; return gen_0; }
-        for (i=1; i<lg(O); i++) oX[i] = X[i];
-        osel = sel; a = (a+t*w[f])%deg;
-      }
-      pf = perm_mul(pf, perm_pow(pf1, el));
-    }
-    for (k = 1; k <= n; k++) gmael(res1, j+1,k) = gel(pf,k);
-    res2[j+1] = PG2[j];
-    avma = ltop2;
+    GEN pf = galoisgenliftauto(O, gel(PG1, j), gf.psi[Pg[j]], n, &td);
+    if (!pf) { freetest(&td); avma = ltop; return gen_0; }
+    gel(res1, j+1) = pf;
   }
   if (DEBUGLEVEL >= 4) err_printf("GaloisConj:Fini!\n");
   freetest(&td);
-  return gerepile(ltop, lbot, res);
+  return gerepileupto(ltop, res);
+}
+
+/* T = polcyclo(N) */
+static GEN
+conjcyclo(GEN T, long N)
+{
+  pari_sp av = avma;
+  long i, k = 1, d = eulerphiu(N), v = varn(T);
+  GEN L = cgetg(d+1,t_COL);
+  for (i=1; i<=N; i++)
+    if (ugcd(i, N)==1)
+    {
+      GEN s = monomial(gen_1, i, v);
+      if (i >= d) s = ZX_rem(s, T);
+      gel(L,k++) = s;
+    }
+  return gerepileupto(av, gen_sort(L, (void*)&gcmp, &gen_cmp_RgX));
 }
 
 /* T: polynomial or nf, den multiple of common denominator of solutions or
@@ -2227,7 +2241,10 @@ galoisconj4_main(GEN T, GEN den, long flag)
   long n;
   pari_timer ti;
 
-  T = get_nfpol(T, &nf); n = degpol(T);
+  T = get_nfpol(T, &nf);
+  n = poliscyclo(T);
+  if (n) return flag? galoiscyclo(n, varn(T)): conjcyclo(T, n);
+  n = degpol(T);
   if (nf)
   { if (!den) den = Q_denom(nf_get_zk(nf)); }
   else
@@ -2486,7 +2503,7 @@ is_group(GEN g)
 GEN
 galoisfixedfield(GEN gal, GEN perm, long flag, long y)
 {
-  pari_sp lbot, ltop = avma;
+  pari_sp ltop = avma;
   GEN T, L, P, S, PL, O, res, mod, mod2;
   long vT, n, i;
   if (flag<0 || flag>2) pari_err_FLAG("galoisfixedfield");
@@ -2517,7 +2534,7 @@ galoisfixedfield(GEN gal, GEN perm, long flag, long y)
   S = fixedfieldinclusion(O, PL);
   S = vectopol(S, gal_get_invvdm(gal), gal_get_den(gal), mod, mod2, vT);
   if (flag==0)
-  { lbot = avma; res = cgetg(3, t_VEC); }
+    res = cgetg(3, t_VEC);
   else
   {
     GEN PM, Pden;
@@ -2537,12 +2554,12 @@ galoisfixedfield(GEN gal, GEN perm, long flag, long y)
     if (y < 0) y = fetch_user_var("y");
     if (varncmp(y, vT) <= 0)
       pari_err_PRIORITY("galoisfixedfield", T, "<=", y);
-    lbot = avma; res = cgetg(4, t_VEC);
+    res = cgetg(4, t_VEC);
     gel(res,3) = fixedfieldfactor(L,O,gal_get_group(gal), PM,Pden,mod,mod2,vT,y);
   }
   gel(res,1) = gcopy(P);
   gel(res,2) = gmodulo(S, T);
-  return gerepile(ltop, lbot, res);
+  return gerepileupto(ltop, res);
 }
 
 /* gal a galois group output the underlying wss group */

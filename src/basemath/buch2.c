@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -30,6 +28,7 @@ static const long MINFAIL = 10;
 /* small_norm */
 static const long BNF_RELPID = 4;
 static const long BMULT = 8;
+static const long maxtry_ELEMENT = 1000*1000;
 static const long maxtry_DEP = 20;
 static const long maxtry_FACT = 500;
 /* rnd_rel */
@@ -753,7 +752,7 @@ divide_p_elt(GEN LP, long ip, long k, GEN nf, GEN m, FACT *fact)
   for (j=1; j<l; j++)
   {
     GEN P = gel(LP,j);
-    long v = int_elt_val(nf, m, pr_get_p(P), gel(P,5), NULL); /* v_P(m) */
+    long v = ZC_nfval(nf, m, P);
     if (!v) continue;
     store(ip + j, v, fact); /* v = v_P(m) > 0 */
     k -= v * pr_get_f(P);
@@ -783,7 +782,7 @@ divide_p_quo(GEN LP, long ip, long k, GEN nf, GEN I, GEN m, FACT *fact)
   for (j=1; j<l; j++)
   {
     GEN P = gel(LP,j);
-    long v = int_elt_val(nf, m, pr_get_p(P), gel(P,5), NULL); /* v_P(m) */
+    long v = ZC_nfval(nf, m, P);
     if (!v) continue;
     v -= idealval(nf,I, P);
     if (!v) continue;
@@ -2084,10 +2083,11 @@ nfsign_from_logarch(GEN LA, GEN invpi, GEN archp)
 GEN
 nfsign_units(GEN bnf, GEN archp, int add_zu)
 {
-  GEN y, A = bnf_get_logfu(bnf), invpi = invr( mppi(DEFAULTPREC) );
+  GEN invpi, y, A = bnf_get_logfu(bnf), nf = bnf_get_nf(bnf);
   long j = 1, RU = lg(A);
 
-  if (!archp) archp = identity_perm( nf_get_r1(bnf_get_nf(bnf)) );
+  invpi = invr( mppi(nf_get_prec(nf)) );
+  if (!archp) archp = identity_perm( nf_get_r1(nf) );
   if (add_zu) { RU++; A--; }
   y = cgetg(RU,t_MAT);
   if (add_zu)
@@ -2415,7 +2415,7 @@ Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M,
   GEN r, u, gx, inc=const_vecsmall(N, 1), ideal;
   GEN Nideal = nbrelpid ? NULL : idealnorm(nf, ideal0);
   double BOUND;
-  long j, k, skipfirst, nbrelideal = 0, dependent = 0, try_factor = 0;
+  long j, k, skipfirst, nbrelideal=0, dependent=0, try_elt=0,  try_factor=0;
 
   u = ZM_lll(ZM_mul(F->G0, ideal0), 0.99, LLL_IM);
   ideal = ZM_mul(ideal0,u); /* approximate T2-LLL reduction */
@@ -2459,6 +2459,7 @@ Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M,
       }
       for(;; step(fp->x,fp->y,inc,k))
       {
+        if (++try_elt > maxtry_ELEMENT) return 0;
         if (!fl)
         {
           p = (double)fp->x[k] + fp->z[k];
@@ -2992,8 +2993,8 @@ class_group_gen(GEN nf,GEN W,GEN C,GEN Vbase,long prec, GEN nf0,
   * 1) gain is negligible (avoid computing z^0 if lo < lo0)
   * 2) when computing ga, the products XU and VY use the original matrices
   */
-  Ur  = ZM_hnfremdiv(U, D, &Y);
-  Uir = ZM_hnfremdiv(Ui,W, &X);
+  Ur  = ZM_hnfdivrem(U, D, &Y);
+  Uir = ZM_hnfdivrem(Ui,W, &X);
  /* [x] = logarithmic embedding of x (arch. component)
   * NB: z = idealred(I) --> I = y z[1], with [y] = - z[2]
   * P invertible diagonal matrix (\pm 1) which is only implicitly defined
@@ -3107,24 +3108,28 @@ codeprimes(GEN Vbase, long N)
 static GEN
 makecycgen(GEN bnf)
 {
-  GEN cyc,gen,h,nf,y,GD,D;
+  GEN cyc,gen,h,nf,y,GD;
   long e,i,l;
 
   if (DEBUGLEVEL) pari_warn(warner,"completing bnf (building cycgen)");
   nf = bnf_get_nf(bnf);
-  cyc = bnf_get_cyc(bnf); D = diagonal_shallow(cyc);
+  cyc = bnf_get_cyc(bnf);
   gen = bnf_get_gen(bnf); GD = gmael(bnf,9,3);
   h = cgetg_copy(gen, &l);
   for (i=1; i<l; i++)
   {
-    if (cmpiu(gel(cyc,i), 5) < 0)
+    GEN gi = gel(gen,i), ci = gel(cyc,i);
+    if (cmpiu(ci, 5) < 0)
     {
-      GEN N = ZM_det_triangular(gel(gen,i));
-      y = isprincipalarch(bnf,gel(GD,i), N, gel(cyc,i), gen_1, &e);
-      if (y && !fact_ok(nf,y,NULL,gen,gel(D,i))) y = NULL;
-      if (y) { gel(h,i) = to_famat_shallow(y,gen_1); continue; }
+      GEN N = ZM_det_triangular(gi);
+      y = isprincipalarch(bnf,gel(GD,i), N, ci, gen_1, &e);
+      if (y && fact_ok(nf,y,NULL,mkvec(gi),mkvec(ci)))
+      {
+        gel(h,i) = to_famat_shallow(y,gen_1);
+        continue;
+      }
     }
-    y = isprincipalfact(bnf, NULL, gen, gel(D,i), nf_GENMAT|nf_FORCE);
+    y = isprincipalfact(bnf, NULL, mkvec(gi), mkvec(ci), nf_GENMAT|nf_FORCE);
     h[i] = y[2];
   }
   return h;
@@ -3589,7 +3594,7 @@ compute_vecG(GEN nf, FB_t *F, long n)
   for (e = 32;;)
   {
     G = gmul2n(G, e);
-    G0 = ground(G); if (rank(G0) == r) break; /* maximal rank ? */
+    G0 = ground(G); if (ZM_rank(G0) == r) break; /* maximal rank ? */
   }
   Gtw0 = ground(gmul2n(G, 10));
   vecG = cgetg(1 + n*(n+1)/2,t_VEC);
@@ -3744,6 +3749,7 @@ trim_list(FB_t *F)
 static void
 try_elt(RELCACHE_t *cache, FB_t *F, GEN nf, GEN x, FACT *fact)
 {
+  pari_sp av = avma;
   GEN R, Nx;
   long nz, tx = typ(x);
 
@@ -3758,6 +3764,7 @@ try_elt(RELCACHE_t *cache, FB_t *F, GEN nf, GEN x, FACT *fact)
   R = set_fact(F, fact, NULL, &nz);
   /* make sure we get maximal rank first, then allow all relations */
   (void) add_rel(cache, F, R, nz, x, 0);
+  avma = av;
 }
 
 GEN

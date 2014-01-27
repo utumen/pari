@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -25,8 +23,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 GEN
 buchnarrow(GEN bnf)
 {
-  GEN nf, cyc, gen, GD, v, invpi, logs, p1, p2, R, basecl, met, u1, archp;
-  long r1, i, j, ngen, t, lo, c;
+  GEN nf, cyc, gen, A, NO, GD, v, invpi, logs, R, basecl, met, u1, archp;
+  long r1, j, ngen, t, RU;
   pari_sp av = avma;
 
   bnf = checkbnf(bnf);
@@ -34,22 +32,27 @@ buchnarrow(GEN bnf)
 
   if (!r1) return gcopy( bnf_get_clgp(bnf) );
 
+  /* simplified version of nfsign_units; r1 > 0 so bnf.tu = -1 */
+  archp = identity_perm(r1);
+  A = bnf_get_logfu(bnf); RU = lg(A)+1;
+  invpi = invr( mppi(nf_get_prec(nf)) );
+  v = cgetg(RU,t_MAT); gel(v, 1) = const_vecsmall(r1, 1); /* nfsign(-1) */
+  for (j=2; j<RU; j++) gel(v,j) = nfsign_from_logarch(gel(A,j-1), invpi, archp);
+  /* up to here */
+
   cyc = bnf_get_cyc(bnf);
   gen = bnf_get_gen(bnf);
-  v = Flm_image(nfsign_units(bnf,NULL,1), 2);
+  v = Flm_image(v, 2);
   t = lg(v)-1;
   if (t == r1) { avma = av; return gcopy( bnf_get_clgp(bnf) ); }
+  NO = shifti(bnf_get_no(bnf), r1-t);
 
   ngen = lg(gen)-1;
-  p1 = cgetg(ngen+r1-t + 1,t_COL);
-  for (i=1; i<=ngen; i++) p1[i] = gen[i];
-  gen = p1;
-  v = archstar_full_rk(NULL, nf_get_M(nf), v, gen + (ngen - t));
+  gen = vec_lengthen(gen, r1 + (ngen-t));
+  v = archstar_full_rk(NULL, nf_get_M(nf), v, gen + (ngen-t));
   v = rowslice(v, t+1, r1);
 
-  logs = cgetg(ngen+1,t_MAT);
-  GD = gmael(bnf,9,3); invpi = invr( mppi(DEFAULTPREC) );
-  archp = identity_perm(r1);
+  logs = cgetg(ngen+1,t_MAT); GD = gmael(bnf,9,3);
   for (j=1; j<=ngen; j++)
   {
     GEN z = nfsign_from_logarch(gel(GD,j), invpi, archp);
@@ -61,28 +64,11 @@ buchnarrow(GEN bnf)
     vconcat(diagonal_shallow(cyc), logs),
     vconcat(zeromat(ngen, r1-t), scalarmat(gen_2,r1-t))
   );
-
   met = ZM_snf_group(R,NULL,&u1);
-  lo = lg(R); c = lg(met);
-
-  basecl = cgetg(c,t_VEC);
-  for (j=1; j<c; j++)
-  {
-    p1 = gcoeff(u1,1,j);
-    p2 = idealpow(nf,gel(gen,1),p1);
-    if (signe(p1) < 0) p2 = Q_primpart(p2);
-    for (i=2; i<lo; i++)
-    {
-      p1 = gcoeff(u1,i,j);
-      if (signe(p1))
-      {
-        p2 = idealmul(nf,p2, idealpow(nf,gel(gen,i),p1));
-        p2 = Q_primpart(p2);
-      }
-    }
-    gel(basecl,j) = p2;
-  }
-  return gerepilecopy(av, mkvec3(shifti(bnf_get_no(bnf), r1-t), met,basecl));
+  t = lg(met); basecl = cgetg(t,t_VEC);
+  for (j=1; j<t; j++)
+    gel(basecl,j) = Q_primpart( idealfactorback(nf,gen,gel(u1,j),0) );
+  return gerepilecopy(av, mkvec3(NO, met, basecl));
 }
 
 /********************************************************************/
@@ -174,16 +160,15 @@ idealmoddivisor(GEN bnr, GEN x)
   return idealmoddivisor_aux(checknf(bnr), x, bid_get_mod(bid), sarch);
 }
 
-/* v_pr(L0 * cx). tau = pr[5] or (more efficient) mult. table for pr[5] */
+/* v_pr(L0 * cx) */
 static long
-fast_val(GEN nf,GEN L0,GEN cx,GEN pr,GEN tau)
+fast_val(GEN nf,GEN L0,GEN cx,GEN pr)
 {
   pari_sp av = avma;
-  GEN p = pr_get_p(pr);
-  long v = typ(L0) == t_INT? 0: int_elt_val(nf,L0,p,tau,NULL);
+  long v = typ(L0) == t_INT? 0: ZC_nfval(nf,L0,pr);
   if (cx)
   {
-    long w = Q_pval(cx, p);
+    long w = Q_pval(cx, pr_get_p(pr));
     if (w) v += w * pr_get_e(pr);
   }
   avma = av; return v;
@@ -220,7 +205,7 @@ static GEN
 compute_raygen(GEN nf, GEN u1, GEN gen, GEN bid)
 {
   GEN f, fZ, basecl, module, fa, fa2, pr, t, EX, sarch, cyc, F;
-  GEN listpr, vecpi, vecpinvpi, vectau;
+  GEN listpr, vecpi, vecpinvpi;
   long i,j,l,lp;
 
   if (lg(u1) == 1) return cgetg(1, t_VEC);
@@ -238,13 +223,11 @@ compute_raygen(GEN nf, GEN u1, GEN gen, GEN bid)
   lp = lg(listpr);
   vecpinvpi = cgetg(lp, t_VEC);
   vecpi  = cgetg(lp, t_VEC);
-  vectau = cgetg(lp, t_VEC);
   for (i=1; i<lp; i++)
   {
     pr = gel(listpr,i);
     gel(vecpi,i)    = NULL; /* to be computed if needed */
     gel(vecpinvpi,i) = NULL; /* to be computed if needed */
-    gel(vectau,i) = zk_scalar_or_multable(nf, pr_get_tau(pr));
   }
 
   l = lg(basecl);
@@ -299,7 +282,7 @@ compute_raygen(GEN nf, GEN u1, GEN gen, GEN bid)
       for (j=1; j<lp; j++)
       {
         pr = gel(listpr,j);
-        v  = fast_val(nf, L0,cx, pr,gel(vectau,j)); /* = val_pr(LL) */
+        v  = fast_val(nf, L0,cx, pr); /* = val_pr(LL) */
         if (!v) continue;
         p  = pr_get_p(pr);
         pi = get_pi(F, pr, &gel(vecpi,j));
@@ -344,6 +327,23 @@ compute_raygen(GEN nf, GEN u1, GEN gen, GEN bid)
 /**                                                                **/
 /********************************************************************/
 static GEN
+check_subgroup(GEN bnr, GEN H, GEN *clhray, int triv_is_NULL)
+{
+  GEN h, cyc = bnr_get_cyc(bnr);
+  if (H && gequal0(H)) H = NULL;
+  if (H)
+  {
+    if (typ(H) != t_MAT) pari_err_TYPE("check_subgroup",H);
+    RgM_check_ZM(H, "check_subgroup");
+    H = ZM_hnfmodid(H, cyc);
+    h = ZM_det_triangular(H);
+    if (equalii(h, *clhray)) H = NULL; else *clhray = h;
+  }
+  if (!H && !triv_is_NULL) H = diagonal_shallow(cyc);
+  return H;
+}
+
+static GEN
 get_dataunit(GEN bnf, GEN bid)
 {
   GEN D, cyc = bid_get_cyc(bid), U = init_units(bnf), nf = bnf_get_nf(bnf);
@@ -355,7 +355,7 @@ get_dataunit(GEN bnf, GEN bid)
     GEN v = zlog(nf, gel(U,i),gel(D,i), &S);
     gel(D,i) = vecmodii(ZM_ZC_mul(S.U, v), cyc);
   }
-  return shallowconcat(D, diagonal_shallow(cyc));
+  return D;
 }
 
 GEN
@@ -374,9 +374,10 @@ Buchray(GEN bnf, GEN module, long flag)
   cyc = bnf_get_cyc(bnf);
   gen = bnf_get_gen(bnf); ngen = lg(cyc)-1;
 
-  bid = Idealstar(nf,module, nf_GEN|nf_INIT);
+  bid = checkbid_i(module);
+  if (!bid) bid = Idealstar(nf,module,nf_GEN|nf_INIT);
   cycbid = bid_get_cyc(bid);
-  genbid = bid_get_gen_nocheck(bid);
+  genbid = bid_get_gen(bid);
   Ri = lg(cycbid)-1; lh = ngen+Ri;
   if (Ri || add_gen || do_init)
   {
@@ -414,7 +415,13 @@ Buchray(GEN bnf, GEN module, long flag)
 
   cycgen = check_and_build_cycgen(bnf);
   /* (log(Units)|D) * u = (0 | H) */
-  H = ZM_hnfall( get_dataunit(bnf, bid), do_init? &u: NULL, 1);
+  if (do_init)
+  {
+    GEN D = shallowconcat(get_dataunit(bnf, bid), diagonal_shallow(cycbid));
+    H = ZM_hnfall(D, do_init? &u: NULL, 1);
+  }
+  else
+    H = ZM_hnfmodid(get_dataunit(bnf, bid), cycbid);
   logs = cgetg(ngen+1, t_MAT);
   /* FIXME: cycgen[j] is not necessarily coprime to bid, but it is made coprime
    * in famat_zlog using canonical uniformizers [from bid data]: no need to
@@ -503,7 +510,34 @@ bnrclassno(GEN bnf,GEN ideal)
   cycbid = bid_get_cyc(bid);
   if (lg(cycbid) == 1) { avma = av; return icopy(h); }
   D = get_dataunit(bnf, bid); /* (Z_K/f)^* / units ~ Z^n / D */
-  return gerepileuptoint(av, mulii(h, ZM_det_triangular(ZM_hnf(D))));
+  D = ZM_hnfmodid(D,cycbid);
+  return gerepileuptoint(av, mulii(h, ZM_det_triangular(D)));
+}
+GEN
+bnrclassno0(GEN A, GEN B, GEN C)
+{
+  pari_sp av = avma;
+  GEN h, H = NULL;
+  /* adapted from ABC_to_bnr, avoid costly bnrinit if possible */
+  if (typ(A) == t_VEC)
+    switch(lg(A))
+    {
+      case 7: /* bnr */
+        checkbnr(A); H = B;
+        break;
+      case 11: /* bnf */
+        if (!B) pari_err_TYPE("bnrclassno [bnf+missing conductor]",A);
+        if (!C) return bnrclassno(A, B);
+        A = Buchray(A, B, nf_INIT); H = C;
+        break;
+      default: checkbnf(A);/*error*/
+    }
+  else checkbnf(A);/*error*/
+
+  h = bnr_get_no(A);
+  H = check_subgroup(A, H, &h, 1);
+  if (!H) { avma = av; return icopy(h); }
+  return gerepileuptoint(av, h);
 }
 
 GEN
@@ -816,7 +850,7 @@ compute_M0(GEN M_star,long N)
   GEN f1,f2,f3,g1,g2,g3,pg1,pg2,pg3,pf1,pf2,pf3,X,Y,Z;
   long bitprec = 24;
 
-  if (N == 2) return gmul2n(sqrr(gach(gmul2n(M_star,-1),0)), -1);
+  if (N == 2) return gmul2n(sqrr(gacosh(gmul2n(M_star,-1),0)), -1);
   vM = fetch_var(); M = pol_x(vM);
   vz = fetch_var(); Z = pol_x(vz);
   vy = fetch_var(); Y = pol_x(vy);
@@ -952,39 +986,27 @@ compute_M0(GEN M_star,long N)
 static GEN
 lowerboundforregulator(GEN bnf, GEN units)
 {
-  long N,R1,R2,RU,i;
-  GEN nf,M0,M,G,bound,minunit,newminunit;
-  GEN vecminim,p1,pol,y;
+  long i, N, R2, RU = lg(units)-1;
+  GEN nf, M0, M, G, bound, minunit, vecminim;
 
-  nf = bnf_get_nf(bnf); N = nf_get_degree(nf);
-  nf_get_sign(nf, &R1, &R2); RU = R1+R2-1;
   if (!RU) return gen_1;
+  nf = bnf_get_nf(bnf);
+  N = nf_get_degree(nf);
+  R2 = nf_get_r2(nf);
 
   G = nf_get_G(nf);
   minunit = gnorml2(RgM_RgC_mul(G, gel(units,1))); /* T2(units[1]) */
   for (i=2; i<=RU; i++)
   {
-    newminunit = gnorml2(RgM_RgC_mul(G, gel(units,i)));
-    if (gcmp(newminunit,minunit) < 0) minunit = newminunit;
+    GEN t = gnorml2(RgM_RgC_mul(G, gel(units,i)));
+    if (gcmp(t,minunit) < 0) minunit = t;
   }
   if (gexpo(minunit) > 30) return NULL;
 
   vecminim = minimforunits(nf, itos(gceil(minunit)), bnf_get_tuN(bnf));
   if (!vecminim) return NULL;
   bound = gel(vecminim,3);
-  if (DEBUGLEVEL>1)
-  {
-    err_printf("M* = %Ps\n", bound);
-    if (DEBUGLEVEL>2)
-    {
-      pol = gaddgs(gsub(monomial(gen_1,N,0),monomial(bound,1,0)),N-1);
-      p1 = roots(pol,DEFAULTPREC);
-      y= real_i(gel(p1, 2 + (N&1)));
-      M0 = gmul2n(gmulsg(N*(N-1),sqrr(glog(y,DEFAULTPREC))),-2);
-      err_printf("pol = %Ps\n",pol);
-      err_printf("old method: y = %Ps, M0 = %.28Pg\n",y,M0);
-    }
-  }
+  if (DEBUGLEVEL>1) err_printf("M* = %Ps\n", bound);
   M0 = compute_M0(bound, N);
   if (DEBUGLEVEL>1) { err_printf("M0 = %.28Pg\n",M0); err_flush(); }
   M = gmul2n(divru(gdiv(powrs(M0,RU),hermiteconstant(RU)),N),R2);
@@ -1051,7 +1073,7 @@ primecertify(GEN bnf, GEN beta, ulong p, GEN bad)
         err_printf("       column #%ld of the matrix log(b_j/Q): %Ps\n",
                    nbcol, newcol);
       }
-      mat1 = shallowconcat(mat,newcol); ra = rank(mat1);
+      mat1 = shallowconcat(mat,newcol); ra = ZM_rank(mat1);
       if (ra==nbcol) continue;
 
       if (DEBUGLEVEL>2) err_printf("       new rank: %ld\n",ra);
@@ -1192,11 +1214,10 @@ bnrsurjection(GEN bnr1, GEN bnr2)
 static GEN
 imageofgroup(GEN bnr, GEN bnr2, GEN H)
 {
-  GEN H2, Delta = diagonal_shallow( bnr_get_cyc(bnr2) ); /* SNF of Cl_n */
-
-  if (!H) return Delta;
+  GEN H2, cyc2 = bnr_get_cyc(bnr2);
+  if (!H) return diagonal_shallow(cyc2);
   H2 = ZM_mul(bnrsurjection(bnr, bnr2), H);
-  return ZM_hnf( shallowconcat(H2, Delta) ); /* s(H) in Cl_n */
+  return ZM_hnfmodid(H2, cyc2); /* s(H) in Cl_n */
 }
 
 /* convert A,B,C to [bnr, H] */
@@ -1228,25 +1249,6 @@ bnrisconductor0(GEN A,GEN B,GEN C)
 {
   GEN H, bnr = ABC_to_bnr(A,B,C,&H, 0);
   return bnrisconductor(bnr, H);
-}
-
-static GEN
-check_subgroup(GEN bnr, GEN H, GEN *clhray, int triv_is_NULL)
-{
-  GEN h, D = NULL;
-  if (H && gequal0(H)) H = NULL;
-  if (H)
-  {
-    D = diagonal_shallow(bnr_get_cyc(bnr));
-    if (typ(H) != t_MAT) pari_err_TYPE("check_subgroup",H);
-    RgM_check_ZM(H, "check_subgroup");
-    H = ZM_hnf(H);
-    if (!hnfdivide(H, D)) pari_err_OP("subgroup",H,D);
-    h = ZM_det_triangular(H);
-    if (equalii(h, *clhray)) H = NULL; else *clhray = h;
-  }
-  if (!H && !triv_is_NULL) H = D? D: diagonal_shallow(bnr_get_cyc(bnr));
-  return H;
 }
 
 /* return bnrisprincipal(bnr, (x)), assuming z = ideallog(x) */
@@ -1397,7 +1399,7 @@ rnfnormgroup(GEN bnr, GEN polrel)
 
   checkbnr(bnr); bnf = bnr_get_bnf(bnr);
   nf = bnf_get_nf(bnf); cnd = gel(bnr_get_mod(bnr), 1);
-  polrel = RgX_rnf_fix("rnfnormgroup", nf_get_pol(nf),polrel,1);
+  polrel = RgX_nffix("rnfnormgroup", nf_get_pol(nf),polrel,1);
   if (!gequal1(leading_term(polrel)))
     pari_err_IMPL("rnfnormgroup for non-monic polynomials");
 
@@ -1464,16 +1466,6 @@ rnfnormgroup(GEN bnr, GEN polrel)
   return NULL;
 }
 
-static GEN
-liftpol(GEN pol, GEN q)
-{
-  long i, l = lg(pol);
-  GEN y = cgetg(l, t_POL); y[1] = pol[1];
-  for (i = 2; i < l; i++)
-    gel(y,i) = lift_intern(poleval(lift_intern(gel(pol,i)), q));
-  return y;
-}
-
 GEN
 nf_deg1_prime(GEN nf)
 {
@@ -1503,20 +1495,22 @@ nf_deg1_prime(GEN nf)
 long
 rnfisabelian(GEN nf, GEN pol)
 {
-  GEN modpr, pr, T, pp, ro, nfL, C, z, a, sig, eq;
+  GEN modpr, pr, T, Tnf, pp, ro, nfL, C, z, a, sig, eq;
   long i, j, l, v;
   ulong p, k, ka;
 
   if (typ(nf) == t_POL)
-    v = varn(nf);
+    Tnf = nf;
   else {
     nf = checknf(nf);
-    v = nf_get_varn(nf);
+    Tnf = nf_get_pol(nf);
   }
-  eq = rnfequation2(nf,pol);
-  C = gel(eq,1); setvarn(C, v);
-  a = lift_intern(gel(eq,2)); setvarn(a, v); /* root of nf[1] */
-  z = nfroots_split(C, liftpol(pol, a));
+  v = varn(Tnf);
+  pol = RgX_nffix("rnfisabelian",Tnf,pol,1);
+  eq = nf_rnfeq(nf,pol); /* init L := K[x]/(pol), nf associated to K */
+  C = gel(eq,1); setvarn(C, v); /* L = Q[t]/(C) */
+  a = gel(eq,2); setvarn(a, v); /* root of K.pol in L */
+  z = nfroots_split(C, QXX_QXQ_eval(pol, a, C));
   if (!z) return 0;
   ro = gel(z,1); l = lg(ro)-1;
   /* small groups are abelian, as are groups of prime order */
@@ -1696,9 +1690,8 @@ bnrconductorofchar(GEN bnr, GEN chi)
 static GEN
 get_classno(GEN t, GEN h)
 {
-  GEN bid = gel(t,1), cyc = bid_get_cyc(bid);
-  GEN m = shallowconcat(gel(t,2), diagonal_shallow(cyc));
-  return mulii(h, ZM_det_triangular(ZM_hnf(m)));
+  GEN bid = gel(t,1), m = gel(t,2), cyc = bid_get_cyc(bid);
+  return mulii(h, ZM_det_triangular(ZM_hnfmodid(m, cyc)));
 }
 
 static void
@@ -1819,11 +1812,16 @@ factormul(GEN fa1,GEN fa2)
 static long
 get_nz(GEN bnf, GEN ideal, GEN arch, long clhray)
 {
-  GEN arch2 = leafcopy(arch), mod = mkvec2(ideal, arch2);
+  GEN arch2, mod;
   long nz = 0, l = lg(arch), k, clhss;
+  if (typ(arch) == t_VECSMALL)
+    arch2 = indices_to_vec01(arch,nf_get_r1(bnf_get_nf(bnf)));
+  else
+    arch2 = leafcopy(arch);
+  mod = mkvec2(ideal, arch2);
   for (k = 1; k < l; k++)
   { /* FIXME: this is wasteful. Use the same algorithm as bnrconductor */
-    if (signe(gel(arch,k)))
+    if (signe(gel(arch2,k)))
     {
       gel(arch2,k) = gen_0; clhss = itos(bnrclassno(bnf,mod));
       gel(arch2,k) = gen_1;
@@ -1839,7 +1837,7 @@ get_NR1D(long Nf, long clhray, long degk, long nz, GEN fadkabs, GEN idealrel)
 {
   long n, R1;
   GEN dlk;
-  if (nz < 0) return NULL;
+  if (nz < 0) mkvec3(gen_0,gen_0,gen_0); /*EMPTY*/
   n  = clhray * degk;
   R1 = clhray * nz;
   dlk = factordivexact(factorpow(Z_factor(utoipos(Nf)),clhray), idealrel);
@@ -1875,8 +1873,7 @@ get_discray(disc_data *D, GEN V, GEN z, long N)
   {
     GEN pr = gel(P,k), p = pr_get_p(pr);
     long e, ep = E[k], f = pr_get_f(pr);
-    long S = 0, norm = N, Npr, clhss;
-    Npr = upowuu(p[2],f);
+    long S = 0, norm = N, Npr = upowuu(p[2],f), clhss;
     for (e=1; e<=ep; e++)
     {
       GEN fad;
@@ -1901,8 +1898,8 @@ GEN
 discrayabslist(GEN bnf, GEN L)
 {
   pari_sp av = avma;
-  long i, j, lz, l = lg(L);
-  GEN nf, v, z, V, D, d, h;
+  long i, l = lg(L);
+  GEN nf, V, D, h;
   disc_data ID;
 
   chk_listBU(L, "discrayabslist");
@@ -1917,7 +1914,8 @@ discrayabslist(GEN bnf, GEN L)
   D = cgetg(l, t_VEC);
   for (i = 1; i < l; i++)
   {
-    z = gel(L,i); lz = lg(z);
+    GEN z = gel(L,i), v, d;
+    long j, lz = lg(z);
     gel(V,i) = v = cgetg(lz,t_VEC);
     gel(D,i) = d = cgetg(lz,t_VEC);
     for (j=1; j<lz; j++) {
@@ -2006,12 +2004,12 @@ static GEN
 bnrclassnointern(GEN B, GEN h)
 {
   long lx = lg(B), j;
-  GEN b, m, qm, L = cgetg(lx,t_VEC);
+  GEN L = cgetg(lx,t_VEC);
   for (j=1; j<lx; j++)
   {
-    b = gel(B,j); qm = ZM_mul(gel(b,3),gel(b,4));
-    m = ZM_hnf( shallowconcat(qm, diagonal_shallow(gel(b,2))) );
-    gel(L,j) = mkvec2(gel(b,1), mkvecsmall( itou( mulii(h, ZM_det_triangular(m)) ) ));
+    GEN b = gel(B,j), qm = ZM_mul(gel(b,3),gel(b,4));
+    GEN m = ZM_det_triangular( ZM_hnfmodid(qm, gel(b,2)) );
+    gel(L,j) = mkvec2(gel(b,1), mkvecsmall( itou( mulii(h, m) ) ));
   }
   return L;
 }
@@ -2049,8 +2047,8 @@ bnrclassnointernarch(GEN B, GEN h, GEN matU)
     cyc = gel(b,2); nc = lg(cyc)-1;
     /* [ qm   cyc 0 ]
      * [ matU  0  2 ] */
-    m = shallowconcat(vconcat(qm, matU), diagonal_shallow(shallowconcat(cyc, _2)));
-    m = ZM_hnf(m); mm = RgM_shallowcopy(m);
+    m = ZM_hnfmodid(vconcat(qm, matU), shallowconcat(cyc,_2));
+    mm = RgM_shallowcopy(m);
     H = cgetg(nbarch+1,t_VECSMALL);
     rowsel = cgetg(nc+r1+1,t_VECSMALL);
     for (k = 0; k < nbarch; k++)
@@ -2354,9 +2352,9 @@ subgrouplist_cond_sub(GEN bnr, GEN C, GEN bound)
 {
   pari_sp av = avma;
   long l, i, j;
-  GEN D, Mr, U, T, subgrp, L;
+  GEN D, Mr, U, T, subgrp, L, cyc = bnr_get_cyc(bnr);
 
-  Mr = diagonal_shallow(bnr_get_cyc(bnr));
+  Mr = diagonal_shallow(cyc);
   D = ZM_snfall_i(hnf_solve(C, Mr), &U, NULL, 1);
   T = ZM_mul(C, RgM_inv(U));
   L = conductor_elts(bnr);
@@ -2364,7 +2362,7 @@ subgrouplist_cond_sub(GEN bnr, GEN C, GEN bound)
   l = lg(subgrp);
   for (i = j = 1; i < l; i++)
   {
-    GEN H = ZM_hnf(shallowconcat(ZM_mul(T, gel(subgrp,i)), Mr));
+    GEN H = ZM_hnfmodid(ZM_mul(T, gel(subgrp,i)), cyc);
     if (subgroup_conductor_ok(H, L)) gel(subgrp, j++) = H;
   }
   setlg(subgrp, j);

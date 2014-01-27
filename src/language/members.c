@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000-2003  The PARI group.
+/* Copyright (C) 2000-2003  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -21,9 +19,12 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /**                          MEMBER FUNCTIONS                      **/
 /**                                                                **/
 /********************************************************************/
-INLINE int is_ell5(GEN x) {
-  long lx = lg(x);
-  return (typ(x) == t_VEC && (lx == 6 || lx==17));
+INLINE int
+is_ell5(GEN x) {
+  long lx;
+  if (typ(x) != t_VEC) return 0;
+  lx = lg(x);
+  return lx == 17 || (lx == 6 && !is_vec_t(typ(gel(x,2))));
 }
 INLINE int is_ell(GEN x) {
   long lx = lg(x);
@@ -45,7 +46,11 @@ GEN
 member_f(GEN x)
 {
   GEN y = get_prid(x);
-  if (!y) member_err("f",x);
+  if (!y)
+  {
+    if (typ(x) == t_FFELT) return utoipos(FF_f(x));
+    member_err("f",x);
+  }
   return gel(y,4);
 }
 
@@ -53,24 +58,22 @@ GEN
 member_p(GEN x)
 {
   long t; (void)get_nf(x,&t);
-  if (t == typ_GAL) return gal_get_p(x);
-  if (t == typ_ELL) switch(ell_get_type(x))
+  switch(t)
   {
-    case t_ELL_Fp:
-    case t_ELL_Fq: return ellff_get_p(x);
-    case t_ELL_Qp: return ellQp_get_p(x);
-    default: member_err("p",x);
+    case typ_GAL: return gal_get_p(x);
+    case typ_ELL: switch(ell_get_type(x))
+    {
+      case t_ELL_Fp:
+      case t_ELL_Fq: return ellff_get_p(x);
+      case t_ELL_Qp: return ellQp_get_p(x);
+      default: member_err("p",x);
+    }
+    case typ_MODPR: x = get_prid(x);
+    case typ_PRID: return pr_get_p(x);
   }
   switch(typ(x)) {
-    case t_VEC:
-    {
-      GEN y = get_prid(x); if (!y) break;
-      return pr_get_p(y);
-    }
-    case t_PADIC:
-      return gel(x,2);
-    case t_FFELT:
-      return FF_p_i(x);
+    case t_PADIC: return gel(x,2);
+    case t_FFELT: return FF_p_i(x);
   }
   member_err("p",x);
   return NULL;
@@ -138,6 +141,7 @@ member_disc(GEN x) /* discriminant */
     {
       case typ_Q  : return quad_disc(x);
       case typ_ELL: return ell_get_disc(x);
+      case typ_RNF: return rnf_get_disc(x);
     }
     member_err("disc",x);
   }
@@ -155,13 +159,21 @@ member_pol(GEN x) /* polynomial */
       case typ_POL: return x;
       case typ_Q  : return gel(x,1);
       case typ_GAL: return gal_get_pol(x);
-      case typ_RNF: return gmael(x,11,1);
+      case typ_RNF: return rnf_get_pol(x);
     }
     if (typ(x)==t_POLMOD) return gel(x,2);
     if (typ(x)==t_FFELT) return FF_to_FpXQ(x);
     member_err("pol",x);
   }
   return nf_get_pol(y);
+}
+
+GEN
+member_polabs(GEN x)
+{
+  long t; (void)get_nf(x,&t);
+  if (t != typ_RNF) member_err("pol",x);
+  return rnf_get_polabs(x);
 }
 
 GEN
@@ -199,7 +211,11 @@ GEN
 member_index(GEN x)
 {
   long t; GEN y = get_nf(x,&t);
-  if (!y) member_err("index",x);
+  if (!y)
+  {
+    if (t == typ_RNF) return rnf_get_index(x);
+    member_err("index",x);
+  }
   return nf_get_index(y);
 }
 
@@ -293,7 +309,7 @@ _member_clgp(GEN x, GEN y, long t) /* class group (3-component row vector) */
 }
 static GEN
 _check_clgp(GEN x, GEN y, long t)
-{ GEN c = _member_clgp(x,y,t); checkabelian_group(c); return c; }
+{ GEN c = _member_clgp(x,y,t); checkabgrp(c); return c; }
 GEN
 member_clgp(GEN x)
 { long t; GEN y = get_bnf(x,&t); return _check_clgp(x,y,t); }
@@ -420,9 +436,13 @@ member_gen(GEN x)
 {
   pari_sp av;
   long t; GEN y = get_bnf(x,&t);
-  if (t == typ_PRID) return mkvec2(gel(x,1), gel(x,2));
-  if (t == typ_GAL) return gal_get_gen(x);
-  if (t == typ_ELL) return ellgenerators(x);
+  switch(t)
+  {
+    case typ_MODPR: x = get_prid(x);
+    case typ_PRID: return mkvec2(gel(x,1), gel(x,2));
+    case typ_GAL: return gal_get_gen(x);
+    case typ_ELL: return ellgenerators(x);
+  }
   av = avma;
   x = _check_clgp(x,y,t);
   if (lg(x)!=4) member_err("gen",x);

@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000-2010  The PARI group.
+/* Copyright (C) 2000-2010  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -26,6 +24,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
   do { GEN _v = cgetg(3, t_INTMOD);\
        gel(_v,1) = (y);\
        gel(_v,2) = (x); return _v; } while(0)
+#define retmkcomplex(x,y)\
+  do { GEN _v = cgetg(3, t_COMPLEX);\
+       gel(_v,1) = (x);\
+       gel(_v,2) = (y); return _v; } while(0)
 #define retmkpolmod(x,y)\
   do { GEN _v = cgetg(3, t_POLMOD);\
        gel(_v,1) = (y);\
@@ -44,6 +46,17 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
        gel(_v,3) = (z); return _v; } while(0)
 #define retmkqfi(x,y,z)\
   do { GEN _v = cgetg(4, t_QFI);\
+       gel(_v,1) = (x);\
+       gel(_v,2) = (y);\
+       gel(_v,3) = (z); return _v; } while(0)
+#define retmkqfr(x,y,z,d)\
+  do { GEN _v = cgetg(5, t_QFR);\
+       gel(_v,1) = (x);\
+       gel(_v,2) = (y);\
+       gel(_v,3) = (z);\
+       gel(_v,4) = (d); return _v; } while(0)
+#define retmkquad(x,y,z)\
+  do { GEN _v = cgetg(4, t_QUAD);\
        gel(_v,1) = (x);\
        gel(_v,2) = (y);\
        gel(_v,3) = (z); return _v; } while(0)
@@ -132,16 +145,11 @@ INLINE GEN
 mkrfraccopy(GEN x, GEN y) { GEN v = cgetg(3, t_RFRAC);
   gel(v,1) = gcopy(x); gel(v,2) = gcopy(y); return v; }
 INLINE GEN
-mkcomplex(GEN x, GEN y) { GEN v = cgetg(3, t_COMPLEX);
-  gel(v,1) = x; gel(v,2) = y; return v; }
+mkcomplex(GEN x, GEN y) { retmkcomplex(x,y); }
 INLINE GEN
 gen_I(void) { return mkcomplex(gen_0, gen_1); }
 INLINE GEN
-cgetc(long l)
-{
-  GEN u = cgetg(3,t_COMPLEX);
-  gel(u,1) = cgetr(l); gel(u,2) = cgetr(l); return u;
-}
+cgetc(long l) { retmkcomplex(cgetr(l), cgetr(l)); }
 INLINE GEN
 mkquad(GEN n, GEN x, GEN y) { GEN v = cgetg(4, t_QUAD);
   gel(v,1) = n; gel(v,2) = x; gel(v,3) = y; return v; }
@@ -272,7 +280,7 @@ zeropadic(GEN p, long e)
   gel(y,4) = gen_0;
   gel(y,3) = gen_1;
   gel(y,2) = icopy(p);
-  y[1] = evalvalp(e) | evalprecp(0);
+  y[1] = evalvalp(e) | _evalprecp(0);
   return y;
 }
 INLINE GEN
@@ -282,7 +290,7 @@ zeropadic_shallow(GEN p, long e)
   gel(y,4) = gen_0;
   gel(y,3) = gen_1;
   gel(y,2) = p;
-  y[1] = evalvalp(e) | evalprecp(0);
+  y[1] = evalvalp(e) | _evalprecp(0);
   return y;
 }
 /* O(pol_x(v)^e) */
@@ -393,6 +401,8 @@ INLINE GEN
 col_ei(long n, long i) { GEN e = zerocol(n); gel(e,i) = gen_1; return e; }
 INLINE GEN
 vec_ei(long n, long i) { GEN e = zerovec(n); gel(e,i) = gen_1; return e; }
+INLINE GEN
+F2v_ei(long n, long i) { GEN e = zero_F2v(n); F2v_set(e,i); return e; }
 INLINE GEN
 vecsmall_ei(long n, long i) { GEN e = zero_zv(n); e[i] = 1; return e; }
 INLINE GEN
@@ -652,6 +662,8 @@ RgX_isscalar(GEN x)
     if (!gequal0(gel(x, i))) return 0;
   return 1;
 }
+INLINE long
+RgX_equal_var(GEN x, GEN y) { return varn(x) == varn(y) && RgX_equal(x,y); }
 
 INLINE int
 RgX_is_rational(GEN x)
@@ -692,6 +704,14 @@ RgV_is_ZV(GEN x)
   long i;
   for (i = lg(x)-1; i > 0; i--)
     if (typ(gel(x,i)) != t_INT) return 0;
+  return 1;
+}
+INLINE int
+RgV_is_QV(GEN x)
+{
+  long i;
+  for (i = lg(x)-1; i > 0; i--)
+    if (!is_rational_t(typ(gel(x,i)))) return 0;
   return 1;
 }
 
@@ -928,15 +948,18 @@ perm_conj(GEN s, GEN t)
 #define BLOCK_SIGALRM_START          \
 {                                    \
   int block=PARI_SIGINT_block;       \
-  PARI_SIGINT_block = 2;
+  PARI_SIGINT_block = 2;             \
+  MT_SIGINT_BLOCK(block);
 
 #define BLOCK_SIGINT_START           \
 {                                    \
   int block=PARI_SIGINT_block;       \
-  PARI_SIGINT_block = 1;
+  PARI_SIGINT_block = 1;             \
+  MT_SIGINT_BLOCK(block);
 
 #define BLOCK_SIGINT_END             \
   PARI_SIGINT_block = block;         \
+  MT_SIGINT_UNBLOCK(block);          \
   if (!block && PARI_SIGINT_pending) \
   {                                  \
     int sig = PARI_SIGINT_pending;   \
@@ -1174,10 +1197,8 @@ cxcompotor(GEN z, long prec)
   }
 }
 INLINE GEN
-cxtofp(GEN x, long prec) { GEN z = cgetg(3,t_COMPLEX);
-  gel(z,1) = cxcompotor(gel(x,1),prec);
-  gel(z,2) = cxcompotor(gel(x,2),prec); return z;
-}
+cxtofp(GEN x, long prec)
+{ retmkcomplex(cxcompotor(gel(x,1),prec), cxcompotor(gel(x,2),prec)); }
 
 INLINE double
 gtodouble(GEN x)
@@ -1321,7 +1342,7 @@ affgr(GEN x, GEN y)
     case t_REAL: affrr(x,y); break;
     case t_FRAC: rdiviiz(gel(x,1),gel(x,2), y); break;
     case t_QUAD: av = avma; affgr(quadtofp(x,realprec(y)), y); avma = av; break;
-    default: pari_err_TYPE2("",x,y);
+    default: pari_err_TYPE2("=",x,y);
   }
 }
 
@@ -1700,12 +1721,9 @@ is_vec_t(long t) { return (t == t_VEC || t == t_COL); }
 INLINE GEN
 sqrtr(GEN x) {
   long s = signe(x);
-  GEN y;
   if (s == 0) return real_0_bit(expo(x) >> 1);
   if (s >= 0) return sqrtr_abs(x);
-  y = cgetg(3,t_COMPLEX);
-  gel(y,2) = sqrtr_abs(x);
-  gel(y,1) = gen_0; return y;
+  retmkcomplex(gen_0, sqrtr_abs(x));
 }
 /* x^(1/n) */
 INLINE GEN
@@ -1836,6 +1854,8 @@ INLINE GEN
 polx_F2x(long sv) { return mkvecsmall2(sv, 2); }
 INLINE int
 F2x_equal1(GEN x) { return Flx_equal1(x); }
+INLINE int
+F2x_equal(GEN V, GEN W) { return Flx_equal(V,W); }
 INLINE GEN
 F2v_copy(GEN x) { return leafcopy(x); }
 INLINE GEN
@@ -1931,7 +1951,7 @@ row_zm(GEN x, long i) { return row_Flm(x,i); }
 INLINE GEN
 ZC_hnfrem(GEN x, GEN y) { return ZC_hnfremdiv(x,y,NULL); }
 INLINE GEN
-ZM_hnfrem(GEN x, GEN y) { return ZM_hnfremdiv(x,y,NULL); }
+ZM_hnfrem(GEN x, GEN y) { return ZM_hnfdivrem(x,y,NULL); }
 INLINE GEN
 ZM_lll(GEN x, double D, long f) { return ZM_lll_norms(x,D,f,NULL); }
 INLINE void
@@ -2280,7 +2300,7 @@ INLINE GEN ellQp_get_p(GEN E) { GEN z = ellQp_get_zero(E); return gel(z,2); }
 INLINE long ellR_get_prec(GEN x) { return nbits2prec(mael3(x, 15, 1, 1)); }
 INLINE long ellR_get_sign(GEN x) { return mael3(x, 15, 1, 2); }
 
-INLINE int ell_is_inf(GEN z) { return lg(z) < 3; }
+INLINE int ell_is_inf(GEN z) { return lg(z) == 2 && isintzero(gel(z,1)); }
 INLINE GEN ellinf(void) { return mkvec(gen_0); }
 
 /*******************************************************************/
@@ -2339,15 +2359,21 @@ nf_get_sign(GEN nf, long *r1, long *r2)
 }
 
 INLINE GEN
+abgrp_get_no(GEN x) { return gel(x,1); }
+INLINE GEN
+abgrp_get_cyc(GEN x) { return gel(x,2); }
+INLINE GEN
+abgrp_get_gen(GEN x) { return gel(x,3); }
+INLINE GEN
 bnf_get_nf(GEN bnf) { return gel(bnf,7); }
 INLINE GEN
 bnf_get_clgp(GEN bnf) { return gmael(bnf,8,1); }
 INLINE GEN
-bnf_get_no(GEN bnf) { return gmael3(bnf,8,1,1); }
+bnf_get_no(GEN bnf) { return abgrp_get_no(bnf_get_clgp(bnf)); }
 INLINE GEN
-bnf_get_cyc(GEN bnf) { return gmael3(bnf,8,1,2); }
+bnf_get_cyc(GEN bnf) { return abgrp_get_cyc(bnf_get_clgp(bnf)); }
 INLINE GEN
-bnf_get_gen(GEN bnf) { return gmael3(bnf,8,1,3); }
+bnf_get_gen(GEN bnf)  { return abgrp_get_gen(bnf_get_clgp(bnf)); }
 INLINE GEN
 bnf_get_reg(GEN bnf) { return gmael(bnf,8,2); }
 INLINE GEN
@@ -2376,11 +2402,11 @@ bnr_get_nf(GEN bnr) { return gmael(bnr,1,7); }
 INLINE GEN
 bnr_get_clgp(GEN bnr) { return gel(bnr,5); }
 INLINE GEN
-bnr_get_no(GEN bnr) { return gmael(bnr,5,1); }
+bnr_get_no(GEN bnr) { return abgrp_get_no(bnr_get_clgp(bnr)); }
 INLINE GEN
-bnr_get_cyc(GEN bnr) { return gmael(bnr,5,2); }
+bnr_get_cyc(GEN bnr) { return abgrp_get_cyc(bnr_get_clgp(bnr)); }
 INLINE GEN
-bnr_get_gen_nocheck(GEN bnr) { return gmael(bnr,5,3); }
+bnr_get_gen_nocheck(GEN bnr) { return abgrp_get_gen(bnr_get_clgp(bnr)); }
 INLINE GEN
 bnr_get_gen(GEN bnr) {
   GEN G = bnr_get_clgp(bnr);
@@ -2396,14 +2422,18 @@ bid_get_ideal(GEN bid) { return gmael(bid,1,1); }
 INLINE GEN
 bid_get_arch(GEN bid) { return gmael(bid,1,2); }
 INLINE GEN
-bid_get_cyc(GEN bid) { return gmael(bid,2,2); }
+bid_get_grp(GEN bid) { return gel(bid,2); }
 INLINE GEN
-bid_get_gen_nocheck(GEN bid) { return gmael(bid,2,3); }
+bid_get_no(GEN bid) { return abgrp_get_no(bid_get_grp(bid)); }
+INLINE GEN
+bid_get_cyc(GEN bid) { return abgrp_get_cyc(bid_get_grp(bid)); }
+INLINE GEN
+bid_get_gen_nocheck(GEN bid)  { return abgrp_get_gen(bid_get_grp(bid)); }
 INLINE GEN
 bid_get_gen(GEN bid) {
-  GEN G = gel(bid, 2);
+  GEN G = bid_get_grp(bid);
   if (lg(G) != 4) pari_err(e_MISC,"missing bid generators. Use idealstar(,,2)");
-  return gel(G,3);
+  return abgrp_get_gen(G);
 }
 INLINE GEN
 gal_get_pol(GEN gal) { return gel(gal,1); }
@@ -2428,7 +2458,35 @@ gal_get_orders(GEN gal) { return gel(gal,8); }
 
 /* assume rnf a genuine rnf */
 INLINE long
-rnf_get_degree(GEN rnf) { return degpol(gel(rnf,1)); }
+rnf_get_degree(GEN rnf) { return degpol(rnf_get_pol(rnf)); }
+INLINE long
+rnf_get_nfdegree(GEN rnf) { return degpol(nf_get_pol(rnf_get_nf(rnf))); }
+INLINE long
+rnf_get_absdegree(GEN rnf) { return degpol(gmael(rnf,11,1)); }
+INLINE GEN
+rnf_get_nf(GEN rnf) { return gel(rnf,10); }
+INLINE void
+rnf_get_nfzk(GEN rnf, GEN *b, GEN *cb) {*b=gmael(rnf,2,1); *cb=gmael(rnf,2,2);}
+INLINE GEN
+rnf_get_polabs(GEN rnf) { return gmael(rnf,11,1); }
+INLINE GEN
+rnf_get_pol(GEN rnf) { return gel(rnf,1); }
+INLINE GEN
+rnf_get_disc(GEN rnf) { return gel(rnf,3); }
+INLINE GEN
+rnf_get_index(GEN rnf) { return gel(rnf,4); }
+INLINE long
+rnf_get_varn(GEN rnf) { return varn(gel(rnf,1)); }
+INLINE GEN
+rnf_get_nfpol(GEN rnf) { return gmael(rnf,10,1); }
+INLINE long
+rnf_get_nfvarn(GEN rnf) { return varn(gmael(rnf,10,1)); }
+INLINE GEN
+rnf_get_zk(GEN rnf) { return gel(rnf,7); }
+INLINE GEN
+rnf_get_map(GEN rnf) { return gel(rnf,11); }
+INLINE GEN
+rnf_get_invzk(GEN rnf) { return gel(rnf,8); }
 
 /* I integral (not necessarily HNF), G ZM, rounded Cholesky form of a weighted
  * T2 matrix. Return m in I with T2(m) small */

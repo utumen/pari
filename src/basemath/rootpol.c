@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2000  The PARI group.
+/* Copyright (C) 2000  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -1156,7 +1154,7 @@ refine_H(GEN F, GEN G, GEN HH, long bit, long Sbit)
   pari_sp ltop = avma, lim = stack_lim(ltop, 1);
   long error, i, bit1, bit2;
 
-  D = gsub(gen_1, grem(gmul(H,G),F)); error = gexpo(D);
+  D = Rg_RgX_sub(gen_1, RgX_rem(RgX_mul(H,G),F)); error = gexpo(D);
   bit2 = bit + Sbit;
   for (i=0; error>-bit && i<NEWTON_MAX && error<=0; i++)
   {
@@ -1166,12 +1164,12 @@ refine_H(GEN F, GEN G, GEN HH, long bit, long Sbit)
       gerepileall(ltop,2, &D,&H);
     }
     bit1 = -error + Sbit;
-    aux = gmul(mygprec(H,bit1), mygprec(D,bit1));
-    aux = grem(mygprec(aux,bit1), mygprec(F,bit1));
+    aux = RgX_mul(mygprec(H,bit1), mygprec(D,bit1));
+    aux = RgX_rem(mygprec(aux,bit1), mygprec(F,bit1));
 
     bit1 = -error*2 + Sbit; if (bit1 > bit2) bit1 = bit2;
-    H = gadd(mygprec(H,bit1), aux);
-    D = gsub(gen_1, grem(gmul(H,G),F));
+    H = RgX_add(mygprec(H,bit1), aux);
+    D = Rg_RgX_sub(gen_1, RgX_rem(RgX_mul(H,G),F));
     error = gexpo(D); if (error < -bit1) error = -bit1;
   }
   if (error > -bit/2) return NULL; /* FAIL */
@@ -1186,7 +1184,7 @@ refine_F(GEN p, GEN *F, GEN *G, GEN H, long bit, double gamma)
   long error, i, bit1 = 0, bit2, Sbit, Sbit2,  enh, normF, normG, n = degpol(p);
   pari_sp av = avma, lim = stack_lim(av, 1);
 
-  FF = *F; GG = poldivrem(p, FF, &r);
+  FF = *F; GG = RgX_divrem(p, FF, &r);
   error = gexpo(r); if (error <= -bit) error = 1-bit;
   normF = gexpo(FF);
   normG = gexpo(GG);
@@ -1209,14 +1207,14 @@ refine_F(GEN p, GEN *F, GEN *G, GEN H, long bit, double gamma)
     if (!HH) return 0; /* FAIL */
 
     bit1 = -error + Sbit;
-    r = gmul(mygprec(HH,bit1), mygprec(r,bit1));
-    f0 = grem(mygprec(r,bit1), mygprec(FF,bit1));
+    r = RgX_mul(mygprec(HH,bit1), mygprec(r,bit1));
+    f0 = RgX_rem(mygprec(r,bit1), mygprec(FF,bit1));
 
     bit1 = -2*error + Sbit; if (bit1 > bit2) bit1 = bit2;
     FF = gadd(mygprec(FF,bit1),f0);
 
     bit1 = -3*error + Sbit; if (bit1 > bit2) bit1 = bit2;
-    GG = poldivrem(mygprec(p,bit1), mygprec(FF,bit1), &r);
+    GG = RgX_divrem(mygprec(p,bit1), mygprec(FF,bit1), &r);
     error = gexpo(r); if (error < -bit1) error = -bit1;
   }
   if (error>-bit) return 0; /* FAIL */
@@ -2023,13 +2021,24 @@ roots_com(GEN q, long bit)
 }
 
 static GEN
-tocomplex(GEN x, long l)
+tocomplex(GEN x, long l, long bit)
 {
   GEN y;
-  if (typ(x) == t_COMPLEX) return cxtofp(x, l);
-  y = cgetg(3,t_COMPLEX);
-  gel(y,1) = gtofp(x, l);
-  gel(y,2) = real_0(l); return y;
+  if (typ(x) == t_COMPLEX)
+  {
+    if (signe(gel(x,1))) return mygprecrc(x, l, -bit);
+    x = gel(x,2);
+    y = cgetg(3,t_COMPLEX);
+    gel(y,1) = real_0_bit(-bit);
+    gel(y,2) = mygprecrc(x, l, -bit);
+  }
+  else
+  {
+    y = cgetg(3,t_COMPLEX);
+    gel(y,1) = mygprecrc(x, l, -bit);
+    gel(y,2) = real_0_bit(-bit);
+  }
+  return y;
 }
 
 /* x,y are t_COMPLEX of t_REALs or t_REAL, compare lexicographically,
@@ -2080,10 +2089,10 @@ clean_roots(GEN L, long l, long bit, long clean)
     if (clean && isrealappr(c,ex))
     {
       if (typ(c) == t_COMPLEX) c = gel(c,1);
-      c = gtofp(c, l);
+      c = mygprecrc(c, l, -bit);
     }
     else
-      c = tocomplex(c, l);
+      c = tocomplex(c, l, bit);
     gel(res,i) = c;
   }
   gen_sort_inplace(res, (void*)ex, &cmp_complex_appr, NULL);
@@ -2117,6 +2126,23 @@ roots(GEN p, long l) { return roots_aux(p,l, 0); }
 /* clean up roots. If root is real replace it by its real part */
 GEN
 cleanroots(GEN p, long l) { return roots_aux(p,l, 1); }
+
+/* private variant of conjvec. Allow non rational coefficients, shallow
+ * function. */
+GEN
+polmod_to_embed(GEN x, long prec)
+{
+  GEN v, T = gel(x,1), A = gel(x,2);
+  long i, l;
+  if (typ(A) != t_POL || varn(A) != varn(T))
+  {
+    checkvalidpol(T);
+    return const_col(degpol(T), A);
+  }
+  v = cleanroots(T,prec); l = lg(v);
+  for (i=1; i<l; i++) gel(v,i) = poleval(A,gel(v,i));
+  return v;
+}
 
 GEN
 QX_complex_roots(GEN p, long l)

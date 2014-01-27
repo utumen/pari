@@ -1,4 +1,3 @@
-% $Id$
 % Copyright (c) 2000  The PARI Group
 %
 % This file is part of the PARI/GP documentation
@@ -53,7 +52,7 @@ they are not. Do this as well if there is no mention of the GMP kernel.
 \subsec{Getting help}
 
 To get help, type a \kbd{?} and hit return. A menu appears, describing the
-eleven main categories of available functions and how to get more detailed
+main categories of available functions and how to get more detailed
 help. If you now type \kbd{?$n$} with $1\le n\le11$, you get the list of
 commands corresponding to category $n$ and simultaneously to Section $3.n$ of
 this manual. If you type \kbd{?}\var{functionname} where \var{functionname}
@@ -161,12 +160,12 @@ Hello           \\@com \kbd{void} return value
 \noindent In the third example, \kbd{Hello} is printed as a side effect, but
 is not the return value. The \kbd{print} command is a \emph{procedure},
 which conceptually returns nothing. But in fact procedures return a special
-\kbd{void} object, meant to be ignored; in particular, it does not clutter
-the history (but evaluates to $0$ in a numeric context). The final example
-assigns to the variable \kbd{f} the function $x\mapsto x^2$, the alternative
-form \kbd{f = x->x\pow2} achieving the same effect; the return value of a
-function definition is, unsurprisingly, a function object (of type
-\typ{CLOSURE}).
+\kbd{void} object, meant to be ignored (but which evaluates
+to $0$ in a numeric context, and stored as $0$ in the history or results).
+The final example assigns to the variable \kbd{f} the function $x\mapsto
+x^2$, the alternative form \kbd{f = x->x\pow2} achieving the same effect; the
+return value of a function definition is, unsurprisingly, a function object
+(of type \typ{CLOSURE}).
 
 Several expressions are combined on a single line by separating them with
 semicolons ('\kbd{;}'). Such an expression sequence will be called a
@@ -182,16 +181,12 @@ with a semicolon \kbd{;}.
 
 This is not to be confused with the history of your \emph{commands},
 maintained by \kbd{readline}. The \kbd{gp} history contains the \emph{results}
-they produced, in sequence. More precisely, several inputs act through side
-effects and produce a \kbd{void} result, for instance a \kbd{print} statement
-or a \kbd{for} loop. The \kbd{gp} history consists exactly of the
-non-\kbd{void} results.
+they produced, in sequence.
 
 The successive elements of the history array are called \kbd{\%1}, \kbd{\%2},
 \dots As a shortcut, the latest computed expression can also be
 called \kbd{\%}, the previous one \kbd{\%`},
-the one before that \kbd{\%``} and so on. The total number of history entries
-is \kbd{\%\#}.
+the one before that \kbd{\%``} and so on.
 
 When you suppress the printing of the result with a semicolon, it is still
 stored in the history, but its history number will not appear either. It is a
@@ -199,7 +194,13 @@ better idea to assign it to a variable for later use than to mentally
 recompute what its number is. Of course, on the next line, you may just use
 \kbd{\%}.
 
-This history ``array'' is in fact better thought of as a queue: its size is
+The time used to compute that history entry is also stored as part of the entry
+and can be recovered using the \kbd{\%\#} operator: \kbd{\%\#1}, \kbd{\%\#2},
+\kbd{\%\#`}; \kbd{\%\#} by itself returns the time needed to compute the last
+result (the one returned by \kbd{\%}).
+
+\misctitle{Remark}
+The history ``array'' is in fact better thought of as a queue: its size is
 limited to 5000 entries by default, after which \kbd{gp} starts forgetting
 the initial entries. So \kbd{\%1} becomes unavailable as \kbd{gp} prints
 \kbd{\%5001}. You can modify the history size using \tet{histsize}.
@@ -390,15 +391,18 @@ write
 @eprog\noindent
 The second (optional) parameter to \tet{ffgen} is only used to display
 the result; it is customary to use the name of the variable we assign the
-generator to. If \kbd{f} is a \typ{FFELT}, the following member functions are
+generator to. If \kbd{g} is a \typ{FFELT}, the following member functions are
 defined:
 
-\kbd{f.pol}: the polynomial (with reduced integer coefficients)
-expressing \kbd{f} in term of the field generator.
+\kbd{g.pol}: the polynomial (with reduced integer coefficients)
+expressing \kbd{g} in term of the field generator.
 
-\kbd{f.p}: the characteristic of the finite field.
+\kbd{g.p}: the characteristic of the finite field.
 
-\kbd{f.mod}: the minimal polynomial (with reduced integer
+\kbd{g.f}: the dimension of the definition field over its prime field; the
+cardinality of the definition field is thus $p^f$.
+
+\kbd{g.mod}: the minimal polynomial (with reduced integer
 coefficients) of the field generator.
 
 \subsec{Complex numbers (\typ{COMPLEX})}%
@@ -972,7 +976,7 @@ expression is an \tev{lvalue} if something can be assigned to it. (The name
 comes from left-value, to the left of a \kbd{=} operator; e.g.
 \kbd{x}, or \kbd{v[1]} are lvalues, but \kbd{x + 1} is not.)
 
-\def\point#1{\noindent $\bullet$ #1\hfill\break\indent\strut}
+\def\point#1{\noindent\item #1\hfill\break\indent\strut}
 \point{Priority 14}
 %
 \kbd{:} as in \kbd{x:small}, is used to indicate to the GP2C compiler that the
@@ -2068,7 +2072,7 @@ devoted to special syntactical tricks which can be used with such arguments
 (and only here; you will get an error message if you try these outside of
 string context):
 
-$\bullet$ Writing two strings alongside one another will just concatenate
+\item Writing two strings alongside one another will just concatenate
 them, producing a longer string. Thus it is equivalent to type in
 \kbd{"a " "b"} or \kbd{"a b"}. A little tricky point in the first expression:
 the first whitespace is enclosed between quotes, and so is part of a string;
@@ -2076,7 +2080,7 @@ while the second (before the \kbd{"b"}) is completely optional and \kbd{gp}
 actually suppresses it, as it would with any number of whitespace characters
 at this point (i.e.~outside of any string).
 
-$\bullet$ If you insert any expression when a string is expected, it gets
+\item If you insert any expression when a string is expected, it gets
 ``expanded'': it is evaluated as a standard GP expression, and the final
 result (as would have been printed if you had typed it by itself) is then
 converted to a string, as if you had typed it directly. For instance \kbd{"a"
@@ -2590,7 +2594,7 @@ Some special defaults, corresponding to file names and prompts, expand further
 the resulting value at the time they are set. Two kinds of expansions may be
 performed:
 
-$\bullet$ \teb{time expansion}: the string is sent through the library
+\item \teb{time expansion}: the string is sent through the library
 function \tet{strftime}. This means that \kbd{\%}\var{char} combinations have
 a special meaning, usually related to the time and date. For instance,
 \kbd{\%H} = hour (24-hour clock) and \kbd{\%M} = minute [00,59] (on a Unix
@@ -2604,7 +2608,7 @@ instance,
 will prepend the time of day, in the form \kbd{(\var{hh}:\var{mm})}
 to \kbd{gp}'s usual prompt.
 
-$\bullet$ \teb{environment expansion}: When the string contains a sequence of
+\item \teb{environment expansion}: When the string contains a sequence of
 the form \kbd{\$\var{SOMEVAR}}, e.g.~\kbd{\$HOME}, the environment is
 searched and if \var{SOMEVAR} is defined, the sequence is replaced by the
 corresponding value. Also the \kbd{\til} symbol has the same meaning as in
@@ -2646,7 +2650,7 @@ available (this means \kbd{perl} is present on your system and the PARI
 distribution was correctly installed), you can add more \kbd{?} signs for
 extended functionality:
 
-\kbd{??~\var{keyword}} yields the functions description as it stands in this
+\kbd{??~\var{keyword}} yields the function description as it stands in this
 manual, usually in Chapter~2 or~3. If you're not satisfied with the default
 chapter chosen, you can impose a given chapter by ending the keyword with
 \kbd{@} followed by the chapter number, e.g.~\kbd{??~Hello@2} will look in
@@ -2658,9 +2662,10 @@ e.g.~\kbd{readline} (the line editor), \kbd{integer}, \kbd{nf} (``number
 field'' as used in most algebraic number theory computations), \kbd{ell}
 (elliptic curves), etc.
 
-In case of conflicts between function and default names (e.g \tet{log},
-\tet{simplify}), the function has higher priority. To get the default help,
-use
+In case of conflicts between \emph{function} and \emph{default} names
+(e.g \tet{log},
+\tet{simplify}), the function has higher priority. To get the \emph{default}
+help, use
 \bprog
   ?? default(log)
   ?? default(simplify)
@@ -2844,11 +2849,11 @@ recognized).
 \subsubsec{Preprocessor:}
 Two types of lines are first dealt with by a preprocessor:
 
-$\bullet$ comments are removed. This applies to all text surrounded by
+\item comments are removed. This applies to all text surrounded by
 \kbd{/*~\dots~*/} as well as to everything following \kbd{\bs\bs} on a given
 line.
 
-$\bullet$ lines starting with \kbd{\#if} \var{boolean} are treated as
+\item lines starting with \kbd{\#if} \var{boolean} are treated as
 comments if \var{boolean} evaluates to \kbd{false}, and read normally
 otherwise. The condition can be negated using either \kbd{\#if not} (or
 \kbd{\#if !}). If the rest of the current line is empty, the test applies to
@@ -2873,12 +2878,12 @@ After preprocessing, the remaining lines are executed as
 sequence of expressions (as usual, separated by \kbd{;} if necessary). Only
 two kinds of expressions are recognized:
 
-$\bullet$ \var{default} \kbd{=} \var{value}, where \var{default} is one of
+\item \var{default} \kbd{=} \var{value}, where \var{default} is one of
 the available defaults (see \secref{se:defaults}), which will be set to
 \var{value} on actual startup. Don't forget the quotes around strings
 (e.g.~for \kbd{prompt} or \kbd{help}).
 
-$\bullet$ \kbd{read "\var{some\_GP\_file}"} where \kbd{\var{some\_GP\_file}}
+\item \kbd{read "\var{some\_GP\_file}"} where \kbd{\var{some\_GP\_file}}
 is a regular GP script this time, which will be read just before \kbd{gp}
 prompts you for commands, but after initializing the defaults. In particular,
 file input is delayed until the \kbd{gprc} has been fully loaded. This is the
@@ -2928,7 +2933,7 @@ When \kbd{gp} is started, it looks for a customization file, or \kbd{gprc} in
 the following places (in this order, only the first one found will be
 loaded):
 
-\noindent$\bullet$ \kbd{gp} checks whether the environment variable
+\noindent\item \kbd{gp} checks whether the environment variable
 \tet{GPRC} is set. On Unix, this can be done with something like: \smallskip
 
 \settabs\+\indent&\kbd{GPRC=/my/dir/anyname; export GPRC}\quad&\cr
@@ -2943,18 +2948,18 @@ loaded):
 
 \noindent If so, the file named by \kbd{\$GPRC} is the \kbd{gprc}.
 
-\noindent$\bullet$ If \kbd{GPRC} is not set, and if the environment variable
+\noindent\item If \kbd{GPRC} is not set, and if the environment variable
 \kbd{HOME} is defined, \kbd{gp} then tries
 
 \kbd{\$HOME/.gprc} on a Unix system
 
 \kbd{\$HOME\bs gprc.txt} on a DOS, OS/2, or Windows system.
 
-\noindent$\bullet$ If no gprc was found among the user files mentioned above
+\noindent\item If no gprc was found among the user files mentioned above
 we look for \kbd{/etc/gprc} for a system-wide gprc file (you will need root
 privileges to set up such a file yourself).
 
-\noindent$\bullet$ Finally, we look in pari's \kbd{datadir} for a file named
+\noindent\item Finally, we look in pari's \kbd{datadir} for a file named
 
 \kbd{.gprc} on a Unix system
 
@@ -3058,9 +3063,9 @@ yours and GP's), and variables.
   If, at any time, only one completion is meaningful, \kbd{gp} will provide it
 together with
 
-$\bullet$ an ending comma if we are completing a default,
+\item an ending comma if we are completing a default,
 
-$\bullet$ a pair of parentheses if we are completing a function name. In
+\item a pair of parentheses if we are completing a function name. In
 that case hitting \kbd{<TAB>} again will provide the argument list as given
 by the online help\footnote{*}{recall that you can always undo the effect
 of the preceding keys by hitting \kbd{C-\_}}.

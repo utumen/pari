@@ -1,7 +1,5 @@
 #line 2 "../src/kernel/gmp/mp.c"
-/* $Id$
-
-Copyright (C) 2002-2003  The PARI group.
+/* Copyright (C) 2002-2003  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -1113,6 +1111,22 @@ diviiexact(GEN x, GEN y)
 }
 #endif
 
+/* assume yz != and yz | x */
+GEN
+diviuuexact(GEN x, ulong y, ulong z)
+{
+  long tmp[4];
+  ulong t;
+  LOCAL_HIREMAINDER;
+  t = mulll(y, z);
+  if (!hiremainder) return diviuexact(x, t);
+  tmp[0] = evaltyp(t_INT)|_evallg(4);
+  tmp[1] = evalsigne(1)|evallgefint(4);
+  tmp[2] = t;
+  tmp[3] = hiremainder;
+  return diviiexact(x, tmp);
+}
+
 
 /********************************************************************/
 /**                                                                **/
@@ -1141,6 +1155,26 @@ muliispec(GEN x, GEN y, long nx, long ny)
   zd[1] = evalsigne(1) | evallgefint(lz);
   return zd;
 }
+GEN
+muluui(ulong x, ulong y, GEN z)
+{
+  long t, s = signe(z);
+  GEN r;
+  LOCAL_HIREMAINDER;
+
+  if (!x || !y || !signe(z)) return gen_0;
+  t = mulll(x,y);
+  if (!hiremainder)
+    r = muluispec(t, z+2, lgefint(z)-2);
+  else
+  {
+    long tmp[2];
+    tmp[1] = hiremainder;
+    tmp[0] = t;
+    r = muliispec(z+2,tmp, lgefint(z)-2, 2);
+  }
+  setsigne(r,s); return r;
+}
 
 GEN
 sqrispec(GEN x, long nx)
@@ -1153,31 +1187,49 @@ sqrispec(GEN x, long nx)
 
   lz = (nx<<1)+2;
   zd = cgeti(lz);
+#ifdef mpn_sqr
+  mpn_sqr(LIMBS(zd), (mp_limb_t *)x, nx);
+#else
   mpn_mul_n(LIMBS(zd), (mp_limb_t *)x, (mp_limb_t *)x, nx);
+#endif
   if (zd[lz-1]==0) lz--;
 
   zd[1] = evalsigne(1) | evallgefint(lz);
   return zd;
 }
 
-/* We must have nx>=ny. This lets garbage on the stack.
-   This handle squares correctly (mpn_mul is optimized
-   for squares).
-*/
+INLINE GEN
+sqrispec_mirror(GEN x, long nx)
+{
+  GEN cx=new_chunk(nx);
+  GEN z;
+  xmpn_mirrorcopy((mp_limb_t *)cx,(mp_limb_t *)x,nx);
+  z=sqrispec(cx, nx);
+  xmpn_mirror(LIMBS(z), NLIMBS(z));
+  return z;
+}
 
+/* leaves garbage on the stack. */
 INLINE GEN
 muliispec_mirror(GEN x, GEN y, long nx, long ny)
 {
-  GEN cx=new_chunk(nx),cy;
-  GEN z;
+  GEN cx, cy, z;
+  long s = 0;
+  while (nx && x[nx-1]==0) { nx--; s++; }
+  while (ny && y[ny-1]==0) { ny--; s++; }
+  cx=new_chunk(nx); cy=new_chunk(ny);
   xmpn_mirrorcopy((mp_limb_t *)cx,(mp_limb_t *)x,nx);
-  if (x==y) cy=cx; /*If nx<ny cy will be too short*/
-  else
+  xmpn_mirrorcopy((mp_limb_t *)cy,(mp_limb_t *)y,ny);
+  z =  nx>=ny ? muliispec(cx, cy, nx, ny): muliispec(cy, cx, ny, nx);
+  if (s)
   {
-    cy=new_chunk(ny);
-    xmpn_mirrorcopy((mp_limb_t *)cy,(mp_limb_t *)y,ny);
+    long i, lz = lgefint(z) + s;
+    (void)new_chunk(s);
+    z -= s;
+    for (i=0; i<s; i++) z[2+i]=0;
+    z[1] = evalsigne(1) | evallgefint(lz);
+    z[0] = evaltyp(t_INT) | evallg(lz);
   }
-  z=muliispec(cx, cy, nx, ny);
   xmpn_mirror(LIMBS(z), NLIMBS(z));
   return z;
 }

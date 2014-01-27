@@ -1,6 +1,5 @@
 default(realprecision,38);
 default(echo,1);
-gettime;
 test(D) =
 {
   for (d = D, D+10^3,
@@ -19,3 +18,6 @@ setrand(1); quadclassunit(-13163208).cyc
 \\ #1195 with non-fundamental discriminants [oo loop]
 setrand(38);quadclassunit(-29920).cyc
 
+quadclassunit(-13163208,,[0.1]).cyc
+setrand(1); quadclassunit((2^70+25)).cyc
+setrand(1); quadclassunit(8*3*5*7).cyc

@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2012  The PARI group.
+/* Copyright (C) 2012  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -180,6 +178,33 @@ Kronecker_to_FpXQX(GEN Z, GEN T, GEN p)
   gel(x,i) = FpX_rem(FpX_renormalize(t,N), T,p);
   return FpXQX_renormalize(x, i+1);
 }
+
+/* shallow, n = deg(T) */
+GEN
+Kronecker_to_ZXX(GEN z, long n, long v)
+{
+  long i,j,lx,l, N = (n<<1)+1;
+  GEN x, t;
+  l = lg(z); lx = (l-2) / (N-2);
+  x = cgetg(lx+3,t_POL);
+  x[1] = z[1];
+  for (i=2; i<lx+2; i++)
+  {
+    t = cgetg(N,t_POL); t[1] = evalvarn(v);
+    for (j=2; j<N; j++) gel(t,j) = gel(z,j);
+    z += (N-2);
+    gel(x,i) = ZXX_renormalize(t,N);
+  }
+  N = (l-2) % (N-2) + 2;
+  t = cgetg(N,t_POL); t[1] = evalvarn(v);
+  for (j=2; j<N; j++) gel(t,j) = gel(z,j);
+  gel(x,i) = ZXX_renormalize(t,N);
+  return ZXX_renormalize(x, i+1);
+}
+/* shallow */
+GEN
+ZXX_mul_Kronecker(GEN x, GEN y, long n)
+{ return ZX_mul(ZXX_to_Kronecker(x,n), ZXX_to_Kronecker(y,n)); }
 
 GEN
 FpXQX_red(GEN z, GEN T, GEN p)
@@ -500,6 +525,7 @@ FpXQX_invBarrett_Newton(GEN S, GEN T, GEN p)
 
   /* initialize */
   gel(x,0) = Fq_inv(gel(q,0), T, p);
+  if (lQ>1) gel(q,1) = Fq_red(gel(q,1), T, p);
   if (lQ>1 && signe(gel(q,1)))
   {
     GEN u = gel(q, 1);
@@ -793,7 +819,7 @@ typedef struct {
   GEN S, T, p;
 } FpXYQQ_muldata;
 
-/* reduce x in Fp[X, Y] in the algebra Fp[X, Y]/ (P(X),Q(Y)) */
+/* reduce x in Fp[X, Y] in the algebra Fp[X,Y]/ (S(X),T(Y)) */
 static GEN
 FpXYQQ_redswap(GEN x, GEN S, GEN T, GEN p)
 {
@@ -801,23 +827,23 @@ FpXYQQ_redswap(GEN x, GEN S, GEN T, GEN p)
   long n = get_FpX_degree(S);
   long m = get_FpX_degree(T);
   long v = get_FpX_var(T);
-  GEN V = RgXY_swap(x,n,v);
-  V = FpXQX_red(V,T,p);
-  V = RgXY_swap(V,m,v);
+  GEN V = RgXY_swap(x,m,v);
+  V = FpXQX_red(V,S,p);
+  V = RgXY_swap(V,n,v);
   return gerepilecopy(ltop,V);
 }
 static GEN
 FpXYQQ_sqr(void *data, GEN x)
 {
   FpXYQQ_muldata *D = (FpXYQQ_muldata*)data;
-  return FpXYQQ_redswap(FpXQX_sqr(x, D->S, D->p),D->S,D->T,D->p);
+  return FpXYQQ_redswap(FpXQX_sqr(x, D->T, D->p),D->S,D->T,D->p);
 
 }
 static GEN
 FpXYQQ_mul(void *data, GEN x, GEN y)
 {
   FpXYQQ_muldata *D = (FpXYQQ_muldata*)data;
-  return FpXYQQ_redswap(FpXQX_mul(x,y, D->S, D->p),D->S,D->T,D->p);
+  return FpXYQQ_redswap(FpXQX_mul(x,y, D->T, D->p),D->S,D->T,D->p);
 }
 
 /* x in Z[X,Y], S in Z[X] over Fq = Z[Y]/(p,T); compute lift(x^n mod (S,T,p)) */
@@ -831,7 +857,7 @@ FpXYQQ_pow(GEN x, GEN n, GEN S, GEN T, GEN p)
   {
     ulong pp = to_FlxqX(x, NULL, T, p, &x, NULL, &T);
     S = ZX_to_Flx(S, pp);
-    y = FlxX_to_ZXX( FlxYqQ_pow(x, n, S, T, pp) );
+    y = FlxX_to_ZXX( FlxYqq_pow(x, n, S, T, pp) );
   }
   else
   {

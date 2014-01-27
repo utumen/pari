@@ -2,9 +2,6 @@ file=Makefile
 echo "Extracting $file"
 rm -f $file
 
-dbgobjdir=`echo "$objdir" | sed -e 's/\.[dbgprf]*$//'`
-dbgobjdir=$dbgobjdir.dbg
-
 dosversion=`echo $version|sed -e 's/\.//g'`
 dosversion="_$dosversion$patch"
 __status__=$status
@@ -21,30 +18,31 @@ VERS = pari-$version.$patch $__status__
 TAG=release-$VersionMajor-$VersionMinor-$patch
 
 dft target::
-	@echo "Possible targets are:"
-	@echo "	all             	 Compilation + Documentation"
-	@echo "	gp			 Compilation"
-	@echo "	bench                    Compilation + quick test"
-	@echo "	dobench                	 Test only"
-	@echo "	doc			 Documentation"
-	@echo "	install			 Installation"
-	@echo "	clean, cleantest         Clean up"
-	@echo "For pari maintainers..."
-	@echo "	dbg	                Compile gp binary suitable for debugging"
-	@echo "	prf	                Compile gp binary suitable for profiling"
-	@echo "	distrib,alpha,beta,release  Create a new distribution"
-	@echo "	nsis                    Create a NSIS installer for win32"
-	@echo "	snapshot                Create a snapshot"
-	@echo "	ctags			Generate VI/VIM tags file in ./src"
-	@echo "	etags			Generate Emacs  tags file in ./src"
-	@echo "	tune	                Generate tuning utility"
-	@echo "	test-all	        Thorough regression tests (slow)"
+	@echo "Main targets: we suggest 'make all', then 'make install' as root"
+	@echo "    all                    Compilation + Documentation"
+	@echo "    gp                     Compilation"
+	@echo "    bench                  Compilation + Quick test"
+	@echo "    dobench                Quick test only"
+	@echo "    doc                    Documentation only"
+	@echo "    install                Installation"
+	@echo "    clean, cleantest       Clean up"
+	@echo "For pari maintainers:"
+	@echo "    dbg                    Compile gp binary suitable for debugging"
+	@echo "    prf                    Compile gp binary suitable for profiling"
+	@echo "    gcov                   Compile gp binary for test coverage reporting"
+	@echo "    alpha, beta, release   Tarfile for official source distribution"
+	@echo "    snapshot, distrib      Tarfile for source snapshot"
+	@echo "    nsis                   Create a NSIS installer for win32"
+	@echo "    ctags                  Generate VI/VIM tags file in ./src"
+	@echo "    etags                  Generate Emacs  tags file in ./src"
+	@echo "    tune                   Generate tuning utility"
+	@echo "    test-all               Thorough regression tests (slow)"
 
 all::
 	@\$(MAKE) gp
 	@-cd doc && \$(MAKE) doc
 
-gp bench test-kernel test-all $top_test_extra $top_dotest_extra install cleanall cleanobj cleantest nsis install-bin install-doc install-docpdf install-nodata install-data install-lib-sta install-bin-sta dobench dyntest-all statest-all tune::
+gp bench test-kernel test-all install cleanall cleanobj cleantest nsis install-bin install-doc install-docpdf install-nodata install-data install-lib-sta install-bin-sta dobench dyntest-all statest-all tune $top_test_extra $top_dotest_extra::
 	@dir=\`config/objdir\`; echo "Making \$@ in \$\$dir";\\
 	 if test ! -d \$\$dir; then echo "Please run Configure first!"; exit 1; fi;\\
 	cd \$\$dir && \$(MAKE) \$@
@@ -59,10 +57,45 @@ prf gp.prf::
 	 if test ! -d \$\$dir; then echo "Please run Configure -pg first!"; exit 1; fi;\\
 	cd \$\$dir && \$(MAKE) gp
 
+gcov gp.gcov::
+	@dir=\`config/objdir\`.gcov; echo "Making gp in \$\$dir";\\
+	 if test ! -d \$\$dir; then echo "Please run Configure -gcov first!"; exit 1; fi;\\
+	cd \$\$dir && \$(MAKE) gp
+
 doc docps docpdf gpman cleandoc::
 	cd doc && \$(MAKE) \$@
 
 clean:: cleandoc cleanall
+
+clean.dbg::
+	@dir=\`config/objdir\`.dbg; echo "Making clean in \$\$dir";\\
+	 if test ! -d \$\$dir; then echo "Nothing to be done"; exit 1; fi;\\
+	cd \$\$dir && \$(MAKE) clean
+
+clean.prf::
+	@dir=\`config/objdir\`.prf; echo "Making clean in \$\$dir";\\
+	 if test ! -d \$\$dir; then echo "Nothing to be done"; exit 1; fi;\\
+	cd \$\$dir && \$(MAKE) clean
+
+clean.gcov::
+	@dir=\`config/objdir\`.gcov; echo "Making clean in \$\$dir";\\
+	 if test ! -d \$\$dir; then echo "Nothing to be done"; exit 1; fi;\\
+	cd \$\$dir && \$(MAKE) clean
+
+bench.dbg::
+	@dir=\`config/objdir\`.dbg; echo "Making bench in \$\$dir";\\
+	 if test ! -d \$\$dir; then echo "Please run Configure -g first!"; exit 1; fi;\\
+	cd \$\$dir && \$(MAKE) bench
+
+bench.prf::
+	@dir=\`config/objdir\`.prf; echo "Making bench in \$\$dir";\\
+	 if test ! -d \$\$dir; then echo "Please run Configure -pg first!"; exit 1; fi;\\
+	cd \$\$dir && \$(MAKE) bench
+
+bench.gcov::
+	@dir=\`config/objdir\`.gcov; echo "Making bench in \$\$dir";\\
+	 if test ! -d \$\$dir; then echo "Please run Configure -gcov first!"; exit 1; fi;\\
+	cd \$\$dir && \$(MAKE) bench
 
 distrib:
 	$config_dir/settar \$(VERS) $__status__

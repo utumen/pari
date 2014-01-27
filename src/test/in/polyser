@@ -1,6 +1,7 @@
+HEAP=[62, if(precision(1.)==38,7190,7252)];
 default(realprecision,154); Pi; default(realprecision,38);
 \e
-gettime; apol=y^3+5*y+1
+apol=y^3+5*y+1
 deriv((x+y)^5,y)
 ((x+y)^5)'
 dz=vector(30,k,1);dd=vector(30,k,k==1);dm=dirdiv(dd,dz)
@@ -48,4 +49,4 @@ subst(sin(x),x,y)
 subst(sin(x),x,x+x^2)
 taylor(y/(x-y),y)
 variable(name^4-other)
-getheap
+if (getheap()!=HEAP, getheap())

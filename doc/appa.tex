@@ -1,4 +1,3 @@
-% $Id$
 % Copyright (c) 2000  The PARI Group
 %
 % This file is part of the PARI/GP documentation
@@ -29,24 +28,24 @@ The download page on our website
 \kbd{http://pari.math.u-bordeaux.fr/download.html} contains pointers on how
 to get these.
 
-  $\bullet$ GNU \kbd{MP} library. This provides an alternative multiprecision
+  \item GNU \kbd{MP} library. This provides an alternative multiprecision
 kernel, which is faster than PARI's native one, but unfortunately binary
 incompatible, so the resulting PARI library SONAME is libpari-gmp.
 
-  $\bullet$ GNU \kbd{readline} library. This provides line editing under
+  \item GNU \kbd{readline} library. This provides line editing under
 \kbd{gp}, an automatic context-dependent completion, and an editable history
 of commands.
 
-  $\bullet$ GNU \kbd{emacs} and the \tet{PariEmacs} package. The \kbd{gp}
+  \item GNU \kbd{emacs} and the \tet{PariEmacs} package. The \kbd{gp}
 calculator can be run in an Emacs buffer, with all the obvious advantages if
 you are familiar with this editor. Note that \kbd{readline} is still useful
 in this case since it provides a better automatic completion than is provided
 by Emacs's GP-mode.
 
-  $\bullet$ GNU \kbd{gzip/gunzip/gzcat} package enables \kbd{gp} to read
+  \item GNU \kbd{gzip/gunzip/gzcat} package enables \kbd{gp} to read
 compressed data.
 
-  $\bullet$ \kbd{perl} provides extended online help (full text from the
+  \item \kbd{perl} provides extended online help (full text from the
 manual) about functions and concepts. The script handling this online help
 can be used under \kbd{gp} or independently.
 
@@ -128,6 +127,33 @@ one, \kbd{ftime}, gives timings in terms of absolute (wall-clock) time.
 Moreover, the \kbd{clock\_gettime} function is more precise, but much slower
 (at the time of this writing), than \kbd{getrusage} or \kbd{times}.
 
+
+The remaining options are specific to parallel programming. We provide an
+\emph{Introduction to parallel GP programming} in the file
+\kbd{doc/parallel.dvi}, and to multi-threaded \kbd{libpari} programs
+in Appendix~D. Beware that these options change the library ABI:
+
+\kbd{--mt=}\var{engine}: specify the engine used for parallel computations.
+Supported value are
+
+\item single: (default) no parallellism.
+
+\item pthread: use POSIX threads. This is well-suited for multi-core systems.
+Setting this option also set \kbd{--enable-tls}, see below. This option
+requires the pthread library.
+For benchmarking, it is often useful to set \kbd{--time=ftime} so that GP
+report wall-clock instead of the sum of the time spent by each threads.
+
+\item mpi: use the MPI interface to parallelism.  This allows to take
+advantage of clusters using MPI. This option requires a MPI library.
+It is usually necessary to set the environment variable \kbd{CC} to
+\kbd{mpicc}.
+
+\kbd{--enable-tls}: build the thread-safe version of the library. Implied by
+\kbd{--mt=pthread}. This tends to slow down the \emph{shared} library
+\kbd{libpari.so} by about $15\%$, so you probably want to use the static
+library \kbd{libpari.a} instead.
+
 \subsec{Compilation} To compile the \kbd{gp} binary and build the
 documentation, type
 
@@ -145,18 +171,20 @@ directory.
 
 \subsec{Basic tests}
 
-To test the binary, type \kbd{make bench}. This will build a static
-executable (the default, built by \kbd{make gp} is probably dynamic) and
-run a series of comparative tests on those two. To test only the default
-binary, use \kbd{make dobench} which starts the bench immediately.
-The static binary should be slightly faster. In any case, this should not
-take more than a few seconds on modern machines.
+To test the binary, type \kbd{make bench}. This runs a quick series of
+tests, for a few seconds on modern machines.
+
+In many cases, this will also build a different binary (named \kbd{gp-sta} or
+\kbd{gp-dyn}) linked in a slightly different way and run the tests with both.
+(In exotic configurations, one may pass all the tests while the other fails
+and we want to check for this.) To test only the default binary, use
+\kbd{make dobench} which starts the bench immediately.
 
 If a \kbd{[BUG]} message shows up, something went wrong. The testing utility
 directs you to files containing the differences between the test output and
 the expected results. Have a look and decide for yourself if something is
 amiss. If it looks like a bug in the Pari system, we would appreciate a
-report (see the last section).
+report, see the last section.
 
 \subsec{Cross-compiling}
 
@@ -280,10 +308,10 @@ one of the assembler micro-kernels
 
 Level 1: \kbd{auto} (as detected), \kbd{none} (native code only), or \kbd{gmp}
 
-\noindent$\bullet$ A fully qualified kernel name is of the form
+\noindent\item A fully qualified kernel name is of the form
 \kbd{\var{Level0}-\var{Level1}}, the default value being \kbd{auto-auto}.
 
-\noindent$\bullet$ A \emph{name} not containing a dash '\kbd{-}' is an alias
+\noindent\item A \emph{name} not containing a dash '\kbd{-}' is an alias
 for a fully qualified kernel name. An alias stands for
 \kbd{\emph{name}-none}, but \kbd{gmp} stands for \kbd{auto-gmp}.
 
@@ -301,7 +329,7 @@ You can invoke \kbd{Configure} with one of the following arguments:
 
 \misctitle{Known problems}
 
-$\bullet$ on Linux: Linux distributions have separate \kbd{readline} and
+\item on Linux: Linux distributions have separate \kbd{readline} and
 \kbd{readline-devel} packages. You need both of them installed to
 compile gp with readline support. If only \kbd{readline} is installed,
 \kbd{Configure} will complain. \kbd{Configure} may also complain about a
@@ -310,7 +338,7 @@ missing libncurses.so, in which case, you have to install the
 \kbd{readline-devel} without \kbd{ncurses-devel}, which is a bug in
 their package dependency handling).
 
-$\bullet$ on OS X.4 or higher: these systems comes equipped with a fake
+\item on OS X.4 or higher: these systems comes equipped with a fake
 \kbd{readline}, which is not sufficient for our purpose. As a result, gp is
 built without readline support. Since \kbd{readline} is not trivial to
 install in this environment, a step by step solution can be found in the PARI
@@ -323,12 +351,12 @@ FAQ, see
 
 \subsubsec{Known problems} if \kbd{BUG} shows up in \kbd{make bench}
 
-$\bullet$ \kbd{program}: the GP function \kbd{install} may not be available on
+\item \kbd{program}: the GP function \kbd{install} may not be available on
 your platform, triggering an error message (``not yet available for this
 architecture''). Have a look at the \kbd{MACHINES} files to check if your
 system is known not to support it, or has never been tested yet.
 
-$\bullet$ If when running \kbd{gp-dyn}, you get a message of the form
+\item If when running \kbd{gp-dyn}, you get a message of the form
 
 \kbd{ld.so: warning: libpari.so.$xxx$ has older revision than expected $xxx$}
 
@@ -339,7 +367,7 @@ disable this variable in any case if anything \emph{very} wrong occurs with
 the \kbd{gp-dyn} binary, like an Illegal Instruction on startup. It does not
 affect \kbd{gp-sta}.
 
-$\bullet$ Some implementations of the \kbd{diff} utility (on HPUX for
+\item Some implementations of the \kbd{diff} utility (on HPUX for
 instance) output \kbd{No differences encountered} or some similar
 message instead of the expected empty input, thus producing a spurious
 \kbd{[BUG]} message.
@@ -397,34 +425,43 @@ files if you wish: \kbd{usersch*.tex} and all \kbd{dvi} files (assuming your
 \kbd{xdvi} knows how to deal with compressed files); the online-help system
 can handle it.
 
-By default, if a dynamic library \kbd{libpari.so} can be built, the static
-library \kbd{libpari.a} is not created. If you want it as well, use the target
-\kbd{make install-lib-sta}. You can install a statically
-linked \kbd{gp} with the target \kbd{make install-bin-sta}. As a rule,
-programs linked statically (with \kbd{libpari.a}) may be slightly faster
-(about 5\% gain), but use more disk space and take more time to compile.
-They are also harder to upgrade: you will have to recompile them all instead
-of just installing the new dynamic library. On the other hand, there is no
-risk of breaking them by installing a new pari library.
+\subsec{Static binaries and libraries}
+By default, if a dynamic library \kbd{libpari.so} can be built, the \kbd{gp}
+binary we install is \kbd{gp-dyn}, pointing to \kbd{libpari.so}. On the other
+hand, we can build a \kbd{gp} binary into which the \kbd{libpari} is
+statically linked (the library code is copied into the binary); that binary
+is not independent of the machine it was compiled on, and may still refer to
+other dynamic libraries than \kbd{libpari}.
+
+You may want to compile your own programs in the same way, using the static
+\kbd{libpari.a} instead of \kbd{libpari.so}. By default this static library
+\kbd{libpari.a} is not created. If you want it as well, use the target
+\kbd{make install-lib-sta}. You can install a statically linked \kbd{gp} with
+the target \kbd{make install-bin-sta}. As a rule, programs linked statically
+(with \kbd{libpari.a}) may be slightly faster (about 5\% gain, possibly
+up to 20\% when using \kbd{pthreads}), but use more disk space and take more
+time to compile. They are also harder to upgrade: you will have to recompile
+them all instead of just installing the new dynamic library. On the other
+hand, there is no risk of breaking them by installing a new pari library.
 
 \subsec{Extra packages} The following optional packages endow PARI with some
 extra capabilities:
 
-$\bullet$ \kbd{elldata}: This package contains the elliptic curves in
+\item \kbd{elldata}: This package contains the elliptic curves in
 John Cremona's database. It is needed by the functions \kbd{ellidentify},
 \kbd{ellsearch}, \kbd{forell} and can be used by \kbd{ellinit} to initialize a curve given by its standard code.
 
-$\bullet$ \kbd{galdata}: The default \kbd{polgalois} function can only
+\item \kbd{galdata}: The default \kbd{polgalois} function can only
 compute Galois groups of polynomials of degree less or equal to 7. Install
 this package if you want to handle polynomials of degree bigger than 7 (and
 less than 11).
 
-$\bullet$ \kbd{seadata}: This package contains the database of modular
+\item \kbd{seadata}: This package contains the database of modular
 polynomials extracted from the ECHIDNA databases and computed by David R.
 Kohel. It is needed by the functions \kbd{ellap} and \kbd{ellgroup} for
 primes larger than $10^{20}$.
 
-$\bullet$ \kbd{galpol}: This package contains the GALPOL database of polynomials
+\item \kbd{galpol}: This package contains the GALPOL database of polynomials
 defining Galois extensions of the rationals, accessed by \kbd{galoisgetpol}.
 
 \medskip
@@ -525,15 +562,15 @@ should be directed there. Instructions and archives can be consulted at
   http://pari.math.u-bordeaux1.fr/lists-index.html
 @eprog\noindent The most important are:
 
-$\bullet$ \kbd{pari-announce} (\emph{read-only}): to announce major version
+\item \kbd{pari-announce} (\emph{read-only}): to announce major version
 changes. You cannot write to this one, but you should probably subscribe.
 
-$\bullet$ \kbd{pari-dev}: for everything related to the development of PARI,
+\item \kbd{pari-dev}: for everything related to the development of PARI,
 including suggestions, technical questions or patch submissions. Bug reports
 can be discussed here, but as a rule it is better to submit them directly
 to the BTS.
 
- $\bullet$ \kbd{pari-users}: for everything else.
+\item \kbd{pari-users}: for everything else.
 
 \noindent You may send an email to the last two without being subscribed.
 To subscribe, send an message respectively to

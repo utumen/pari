@@ -1,6 +1,4 @@
-/* $Id$
-
-Copyright (C) 2007  The PARI group.
+/* Copyright (C) 2007  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -52,21 +50,19 @@ get_FpX_degree(GEN T) { return typ(T)==t_VEC? degpol(gel(T,2)): degpol(T); }
  */
 
 static ulong
-to_Flx(GEN P, GEN Q, GEN p, GEN *pt_P, GEN *pt_Q)
+to_Flx(GEN *P, GEN *Q, GEN p)
 {
   ulong pp = (ulong)p[2];
-  *pt_P = ZX_to_Flx(P, pp);
-  *pt_Q = ZX_to_Flx(Q, pp);
-  return pp;
+  *P = ZX_to_Flx(*P, pp);
+  *Q = ZX_to_Flx(*Q, pp); return pp;
 }
 
 static ulong
-to_Flxq(GEN P, GEN T, GEN p, GEN *pt_P, GEN *pt_T)
+to_Flxq(GEN *P, GEN *T, GEN p)
 {
   ulong pp = (ulong)p[2];
-  if (pt_P) *pt_P = ZX_to_Flx(P, pp);
-  *pt_T = ZXT_to_FlxT(T, pp);
-  return pp;
+  if (P) *P = ZX_to_Flx(*P, pp);
+  *T = ZXT_to_FlxT(*T, pp); return pp;
 }
 
 GEN
@@ -363,7 +359,7 @@ FpX_divrem_basecase(GEN x, GEN y, GEN p, GEN *pr)
   av0 = avma; dz = dx-dy;
   if (lgefint(p) == 3)
   { /* assume ab != 0 mod p */
-    ulong pp = to_Flx(x, y, p, &x, &y);
+    ulong pp = to_Flx(&x, &y, p);
     z = Flx_divrem(x, y, pp, pr);
     avma = av0; /* HACK: assume pr last on stack, then z */
     if (!z) return NULL;
@@ -532,12 +528,12 @@ FpX_halfgcd_split(GEN x, GEN y, GEN p)
   GEN y1, r, q;
   long l = lgpol(x), n = l>>1, k;
   if (lgpol(y)<=n) return matid2_FpXM(varn(x));
-  R = FpX_halfgcd(RgX_shift(x,-n),RgX_shift(y,-n),p);
+  R = FpX_halfgcd(RgX_shift_shallow(x,-n),RgX_shift_shallow(y,-n),p);
   V = FpXM_FpX_mul2(R,x,y,p); y1 = gel(V,2);
   if (lgpol(y1)<=n) return gerepilecopy(av, R);
   q = FpX_divrem(gel(V,1), y1, p, &r);
   k = 2*n-degpol(y1);
-  S = FpX_halfgcd(RgX_shift(y1,-k), RgX_shift(r,-k),p);
+  S = FpX_halfgcd(RgX_shift_shallow(y1,-k), RgX_shift_shallow(r,-k),p);
   return gerepileupto(av, FpXM_mul2(S,FpX_FpXM_qmul(q,R,p),p));
 }
 
@@ -559,7 +555,7 @@ FpX_halfgcd(GEN x, GEN y, GEN p)
   GEN M,q,r;
   if (lgefint(p)==3)
   {
-    ulong pp = to_Flx(x, y, p, &x, &y);
+    ulong pp = to_Flx(&x, &y, p);
     M = FlxM_to_ZXM(Flx_halfgcd(x, y, pp));
   }
   else
@@ -604,7 +600,7 @@ FpX_gcd(GEN x, GEN y, GEN p)
   {
     ulong pp;
     (void)new_chunk((lg(x) + lg(y)) << 2); /* scratch space */
-    pp = to_Flx(x, y, p, &x, &y);
+    pp = to_Flx(&x, &y, p);
     x = Flx_gcd(x, y, pp);
     avma = av; return Flx_to_ZX(x);
   }
@@ -706,7 +702,7 @@ FpX_extgcd(GEN x, GEN y, GEN p, GEN *ptu, GEN *ptv)
   pari_sp ltop=avma;
   if (lgefint(p)==3)
   {
-    ulong pp = to_Flx(x, y, p, &x, &y);
+    ulong pp = to_Flx(&x, &y, p);
     d = Flx_extgcd(x,y, pp, ptu,ptv);
     d = Flx_to_ZX(d);
     if (ptu) *ptu=Flx_to_ZX(*ptu);
@@ -854,6 +850,17 @@ FpX_resultant(GEN a, GEN b, GEN p)
   return gerepileuptoint(av, res);
 }
 
+GEN
+FpX_disc(GEN x, GEN p)
+{
+  pari_sp av = avma;
+  GEN L, D = FpX_resultant(x, FpX_deriv(x,p), p);
+  if (!D || !signe(D)) return gen_0;
+  L = leading_term(x); if (!equali1(L)) D = Fp_div(D,L,p);
+  if (degpol(x) & 2) D = Fp_neg(D,p);
+  return gerepileuptoint(av, D);
+}
+
 static GEN _FpX_mul(void *p,GEN a,GEN b){return FpX_mul(a,b,(GEN)p);}
 GEN
 FpXV_prod(GEN V, GEN p)
@@ -961,6 +968,7 @@ FpX_invBarrett_Newton(GEN T, GEN p)
 
   /* initialize */
   gel(x,0) = Fp_inv(gel(q,0), p);
+  if (lQ>1) gel(q,1) = Fp_red(gel(q,1), p);
   if (lQ>1 && signe(gel(q,1)))
   {
     GEN u = gel(q, 1);
@@ -1129,7 +1137,7 @@ FpX_divrem(GEN x, GEN T, GEN p, GEN *pr)
   else if (lgefint(p)==3)
   {
     pari_sp av = avma;
-    ulong pp = to_Flxq(x, T, p, &x, &T);
+    ulong pp = to_Flxq(&x, &T, p);
     GEN z = Flx_divrem(x, T, pp, pr);
     if (!z) return NULL;
     if (!pr || pr == ONLY_DIVIDES)
@@ -1161,7 +1169,7 @@ FpX_rem(GEN x, GEN T, GEN p)
   else if (lgefint(p)==3)
   {
     pari_sp av = avma;
-    ulong pp = to_Flxq(x, T, p, &x, &T);
+    ulong pp = to_Flxq(&x, &T, p);
     return Flx_to_ZX_inplace(gerepileuptoleaf(av, Flx_rem(x, T, pp)));
   } else
   {
@@ -1291,7 +1299,7 @@ FpXQ_pow(GEN x, GEN n, GEN T, GEN p)
   av = avma;
   if (!is_bigint(p))
   {
-    ulong pp = to_Flxq(x, T, p, &x, &T);
+    ulong pp = to_Flxq(&x, &T, p);
     y = Flxq_pow(x, n, T, pp);
     return Flx_to_ZX_inplace(gerepileuptoleaf(av, y));
   }
@@ -1312,7 +1320,7 @@ FpXQ_powu(GEN x, ulong n, GEN T, GEN p)
   av = avma;
   if (!is_bigint(p))
   {
-    ulong pp = to_Flxq(x, T, p, &x, &T);
+    ulong pp = to_Flxq(&x, &T, p);
     y = Flxq_powu(x, n, T, pp);
     return Flx_to_ZX_inplace(gerepileuptoleaf(av, y));
   }
@@ -1329,7 +1337,7 @@ FpXQ_powers(GEN x, long l, GEN T, GEN p)
   int use_sqr;
   if (l>2 && lgefint(p) == 3) {
     pari_sp av = avma;
-    ulong pp = to_Flxq(x, T, p, &x, &T);
+    ulong pp = to_Flxq(&x, &T, p);
     GEN z = FlxV_to_ZXV(Flxq_powers(x, l, T, pp));
     return gerepileupto(av, z);
   }
@@ -1360,7 +1368,7 @@ FpX_FpXQ_eval(GEN Q, GEN x, GEN T, GEN p)
   if (lgefint(p) == 3)
   {
     pari_sp av = avma;
-    ulong pp = to_Flxq(x, T, p, &x, &T);
+    ulong pp = to_Flxq(&x, &T, p);
     GEN z = Flx_Flxq_eval(ZX_to_Flx(Q, pp), x, T, pp);
     return Flx_to_ZX_inplace(gerepileuptoleaf(av, z));
   }
@@ -1500,25 +1508,16 @@ FpXQ_pow_Frobenius(GEN x, GEN n, GEN aut, GEN T, GEN p)
   return gerepileupto(av,signe(n)>0 ? z : FpXQ_inv(z,T,p));
 }
 
-static GEN
-FpX_Frobenius(GEN T, GEN p)
-{
-  return FpXQ_pow(pol_x(get_FpX_var(T)), p, T, p);
-}
-
 /* assume T irreducible mod p */
 int
 FpXQ_issquare(GEN x, GEN T, GEN p)
 {
   pari_sp av;
-  GEN m, z;
   long res;
   if (lg(x) == 2 || equalui(2, p)) return 1;
   if (lg(x) == 3) return Fq_issquare(gel(x,2), T, p);
-  av = avma;
-  m = diviiexact(subis(powiu(p, get_FpX_degree(T)), 1), subis(p,1));
-  z = constant_term( FpXQ_pow(x, m, T, p) );
-  res = kronecker(z, p) == 1;
+  /* Ng = g^((q-1)/(p-1)) */
+  av = avma; res = kronecker(FpX_resultant(T,x,p), p) == 1;
   avma = av; return res;
 }
 int
@@ -1621,21 +1620,29 @@ _FpXQ_easylog(void *E, GEN a, GEN g, GEN ord)
 
 static const struct bb_group FpXQ_star={_FpXQ_mul,_FpXQ_pow,_FpXQ_rand,hash_GEN,ZX_equal,ZX_equal1,_FpXQ_easylog};
 
+const struct bb_group *get_FpXQ_star(void **E, GEN T, GEN p)
+{
+  GEN z = new_chunk(sizeof(struct _FpXQ));
+  struct _FpXQ *e = (struct _FpXQ *) z;
+  e->T = T; e->p  = p; e->aut =  FpXQ_pow(pol_x(get_FpX_var(T)), p, T, p);
+  *E = (void*)e; return &FpXQ_star;
+}
+
 GEN
 FpXQ_order(GEN a, GEN ord, GEN T, GEN p)
 {
   if (lgefint(p)==3)
   {
     pari_sp av=avma;
-    ulong pp = to_Flxq(a, T, p, &a, &T);
+    ulong pp = to_Flxq(&a, &T, p);
     GEN z = Flxq_order(a, ord, T, pp);
     return gerepileuptoint(av,z);
   }
   else
   {
-    struct _FpXQ s;
-    s.T=T; s.p=p; s.aut = FpX_Frobenius(T, p);
-    return gen_order(a,ord, (void*)&s,&FpXQ_star);
+    void *E;
+    const struct bb_group *S = get_FpXQ_star(&E,T,p);
+    return gen_order(a,ord,E,S);
   }
 }
 
@@ -1645,16 +1652,15 @@ FpXQ_log(GEN a, GEN g, GEN ord, GEN T, GEN p)
   if (lgefint(p)==3)
   {
     pari_sp av=avma;
-    ulong pp = to_Flxq(a, T, p, &a, &T);
+    ulong pp = to_Flxq(&a, &T, p);
     GEN z = Flxq_log(a, ZX_to_Flx(g, pp), ord, T, pp);
     return gerepileuptoint(av,z);
   }
   else
   {
-    struct _FpXQ s;
-    GEN z;
-    s.T=T; s.p=p; s.aut = FpX_Frobenius(T, p);
-    z = gen_PH_log(a,g,ord, (void*)&s,&FpXQ_star);
+    void *E;
+    const struct bb_group *S = get_FpXQ_star(&E,T,p);
+    GEN z = gen_PH_log(a,g,ord,E,S);
     return z? z: cgetg(1,t_VEC);
   }
 }
@@ -1662,6 +1668,8 @@ FpXQ_log(GEN a, GEN g, GEN ord, GEN T, GEN p)
 GEN
 FpXQ_sqrtn(GEN a, GEN n, GEN T, GEN p, GEN *zeta)
 {
+  pari_sp av = avma;
+  GEN z;
   if (!signe(a))
   {
     long v=varn(a);
@@ -1671,24 +1679,24 @@ FpXQ_sqrtn(GEN a, GEN n, GEN T, GEN p, GEN *zeta)
   }
   if (lgefint(p)==3)
   {
-    pari_sp av=avma;
-    ulong pp = to_Flxq(a, T, p, &a, &T);
-    GEN z = Flxq_sqrtn(a, n, T, pp, zeta);
+    ulong pp = to_Flxq(&a, &T, p);
+    z = Flxq_sqrtn(a, n, T, pp, zeta);
     if (!z) return NULL;
-    if (!zeta)
-      return Flx_to_ZX_inplace(gerepileuptoleaf(av, z));
+    if (!zeta) return Flx_to_ZX_inplace(gerepileuptoleaf(av, z));
     z = Flx_to_ZX(z);
     *zeta=Flx_to_ZX(*zeta);
-    gerepileall(av,2,&z,zeta);
-    return z;
   }
   else
   {
-    struct _FpXQ s;
+    void *E;
+    const struct bb_group *S = get_FpXQ_star(&E,T,p);
     GEN o = addis(powiu(p,get_FpX_degree(T)),-1);
-    s.T=T; s.p=p; s.aut = FpX_Frobenius(T, p);
-    return gen_Shanks_sqrtn(a,n,o,zeta, (void*)&s,&FpXQ_star);
+    z = gen_Shanks_sqrtn(a,n,o,zeta,E,S);
+    if (!z) return NULL;
+    if (!zeta) return gerepileupto(av, z);
   }
+  gerepileall(av, 2, &z,zeta);
+  return z;
 }
 
 GEN
@@ -1765,70 +1773,137 @@ FpXQ_conjvec(GEN x, GEN T, GEN p)
   return gerepilecopy(av,z);
 }
 
+/* p prime, p_1 = p-1, q = p^deg T, Lp = cofactors of some prime divisors
+ * l_p of p-1, Lq = cofactors of some prime divisors l_q of q-1, return a
+ * g in Fq such that
+ * - Ng generates all l_p-Sylows of Fp^*
+ * - g generates all l_q-Sylows of Fq^* */
+static GEN
+gener_FpXQ_i(GEN T, GEN p, GEN p_1, GEN Lp, GEN Lq)
+{
+  pari_sp av;
+  long vT = varn(T), f = degpol(T), l = lg(Lq);
+  GEN F = FpXQ_pow(pol_x(vT), p, T, p); /* Frobenius */
+  int p_is_2 = is_pm1(p_1);
+  for (av = avma;; avma = av)
+  {
+    GEN t, g = random_FpX(f, vT, p);
+    long i;
+    if (degpol(g) < 1) continue;
+    if (p_is_2)
+      t = g;
+    else
+    {
+      t = FpX_resultant(T, g, p); /* Ng = g^((q-1)/(p-1)), assuming T monic */
+      if (kronecker(t, p) == 1) continue;
+      if (lg(Lp) > 1 && !is_gener_Fp(t, p, p_1, Lp)) continue;
+      t = FpXQ_pow(g, shifti(p_1,-1), T, p);
+    }
+    for (i = 1; i < l; i++)
+    {
+      GEN a = FpXQ_pow_Frobenius(t, gel(Lq,i), F, T, p);
+      if (!degpol(a) && equalii(gel(a,2), p_1)) break;
+    }
+    if (i == l) return g;
+  }
+}
+
 GEN
 gener_FpXQ(GEN T, GEN p, GEN *po)
 {
-  long i, j, vT = get_FpX_var(T), f = get_FpX_degree(T);
-  GEN g, L, L2, p_1, q, o;
-  pari_sp av0 = avma, av;
+  long i, j, f = get_FpX_degree(T);
+  GEN g, Lp, Lq, p_1, q_1, N, o;
+  pari_sp av = avma;
 
+  p_1 = subiu(p,1);
   if (f == 1) {
-    GEN L, fa;
-    o = subis(p, 1);
+    GEN Lp, fa;
+    o = p_1;
     fa = Z_factor(o);
-    L = gel(fa,1);
-    L = vecslice(L, 2, lg(L)-1); /* remove 2 for efficiency */
+    Lp = gel(fa,1);
+    Lp = vecslice(Lp, 2, lg(Lp)-1); /* remove 2 for efficiency */
 
     g = cgetg(3, t_POL);
-    g[1] = evalsigne(1) | evalvarn(vT);
-    gel(g,2) = pgener_Fp_local(p, L);
+    g[1] = evalsigne(1) | evalvarn(get_FpX_var(T));
+    gel(g,2) = pgener_Fp_local(p, Lp);
     if (po) *po = mkvec2(o, fa);
     return g;
   }
   if (lgefint(p) == 3)
   {
-    ulong pp = to_Flxq(NULL, T, p, NULL, &T);
+    ulong pp = to_Flxq(NULL, &T, p);
     g = gener_Flxq(T, pp, po);
-    if (!po) return Flx_to_ZX_inplace(gerepileuptoleaf(av0, g));
+    if (!po) return Flx_to_ZX_inplace(gerepileuptoleaf(av, g));
     g = Flx_to_ZX(g);
     gel(*po,2) = Flx_to_ZX(gel(*po,2));
-    gerepileall(av0, 2, &g, po);
+    gerepileall(av, 2, &g, po);
     return g;
   }
-  p_1 = subis(p,1);
-  q = diviiexact(subis(powiu(p,f), 1), p_1);
-
-  L = NULL;
-  (void)Z_lvalrem(p_1, 2, &L);
-  L = gel(Z_factor(L),1);
-  for (i=lg(L)-1; i; i--) gel(L,i) = diviiexact(p_1, gel(L,i));
+  /* p now odd */
+  q_1 = subiu(powiu(p,f), 1);
+  N = diviiexact(q_1, p_1);
+  Lp = odd_prime_divisors(p_1);
+  for (i=lg(Lp)-1; i; i--) gel(Lp,i) = diviiexact(p_1, gel(Lp,i));
   o = factor_pn_1(p,f);
-  L2 = leafcopy( gel(o, 1) );
-  for (i = j = 1; i < lg(L2); i++)
+  Lq = leafcopy( gel(o, 1) );
+  for (i = j = 1; i < lg(Lq); i++)
   {
-    if (remii(p_1, gel(L2,i)) == gen_0) continue;
-    gel(L2,j++) = diviiexact(q, gel(L2,i));
+    if (remii(p_1, gel(Lq,i)) == gen_0) continue;
+    gel(Lq,j++) = diviiexact(N, gel(Lq,i));
   }
-  setlg(L2, j);
-  for (av = avma;; avma = av)
-  {
-    GEN t;
-    g = random_FpX(f, vT, p);
-    if (degpol(g) < 1) continue;
-    t = FpX_resultant(T, g, p); /* Ng = g^q, assuming T is monic */
-    if (equali1(t) || !is_gener_Fp(t, p, p_1, L)) continue;
-    t = FpXQ_pow(g, shifti(p_1,-1), T, p);
-    for (i = 1; i < j; i++)
-    {
-      GEN a = FpXQ_pow(t, gel(L2,i), T, p);
-      if (!degpol(a) && equalii(gel(a,2), p_1)) break;
-    }
-    if (i == j) break;
-  }
-  if (!po) g = gerepilecopy(av0, g);
+  setlg(Lq, j);
+  g = gener_FpXQ_i(get_FpX_mod(T), p, p_1, Lp, Lq);
+  if (!po) g = gerepilecopy(av, g);
   else {
-    *po = mkvec2(subis(powiu(p,f), 1), o);
-    gerepileall(av0, 2, &g, po);
+    *po = mkvec2(q_1, o);
+    gerepileall(av, 2, &g, po);
   }
   return g;
+}
+
+#if 0 /* generic version: slower */
+GEN
+gener_FpXQ2(GEN T, GEN p, GEN *po)
+{
+  pari_sp av = avma;
+  void *E;
+  long f = get_FpX_degree(T);
+  GEN g, o = factor_pn_1(p,f);
+  const struct bb_group *S = get_FpXQ_star(&E,T,p);
+  g = gen_gener(o,E,S);
+  if (!po) g = gerepilecopy(av, g);
+  else {
+    *po = mkvec2(powiu(p,f), o);
+    gerepileall(av, 2, &g, po);
+  }
+  return g;
+}
+#endif
+
+GEN
+gener_FpXQ_local(GEN T, GEN p, GEN L)
+{
+  GEN Lp, Lq, p_1 = subiu(p,1), q_1, N, Q;
+  long f, i, ip, iq, l = lg(L);
+  T = get_FpX_mod(T);
+  f = degpol(T);
+  q_1 = subiu(powiu(p,f), 1);
+  N = diviiexact(q_1, p_1);
+
+  Q = is_pm1(p_1)? gen_1: shifti(p_1,-1);
+  Lp = cgetg(l, t_VEC); ip = 1;
+  Lq = cgetg(l, t_VEC); iq = 1;
+  for (i=1; i < l; i++)
+  {
+    GEN a, b, ell = gel(L,i);
+    if (equaliu(ell,2)) continue;
+    a = dvmdii(Q, ell, &b);
+    if (b == gen_0)
+      gel(Lp,ip++) = a;
+    else
+      gel(Lq,iq++) = diviiexact(N,ell);
+  }
+  setlg(Lp, ip);
+  setlg(Lq, iq);
+  return gener_FpXQ_i(T, p, p_1, Lp, Lq);
 }
