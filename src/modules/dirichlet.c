@@ -1,4 +1,3 @@
-
 /* *****************************************************************
  *
  * Dirichlet characters, using Conrey labels
@@ -608,6 +607,18 @@ charisprimitive(GEN C, GEN chi)
 charparity(GEN C, GEN chi)
 {
   return !gequal0(charevallog(C, chi, stoi(-1)));
+}
+
+  long
+charparity0(GEN C, GEN chi)
+{
+  long l;
+  pari_sp av = avma;
+  checkchargroup(C);
+  checkchar(chi);
+  l = !gequal0(charevallog(C, chi, stoi(-1)));
+  avma = av; 
+  return l;
 }
 
 /* assume same modulus */

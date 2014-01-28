@@ -10,11 +10,10 @@ charinit(G8,chargrouplog(G8,3))
 c95 = charinit(G95, 27)
 cc = charinit(gg,59)
 cc = charinit(gg,61)
-/*charparity(gg,cc)*/
+charparity(gg,cc)
 /* operations */
 /*charpow(G8,c8,3)*/
 /* number primitive and list primitive */
-/*#charvecprimitive(G95)*/
 n = 0; forprimchar(c=GG,n++); n == charnumprimitive(GG)
 /* Dirichlet series, log form */
 a = Vec(charvecevallog(G95, c95,0))

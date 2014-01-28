@@ -1371,6 +1371,7 @@ GEN     chargrouplog(GEN C, GEN k);
 GEN     chareval(GEN C, GEN chi, GEN k, GEN z, long prec);
 long    charisprimitive(GEN C, GEN chi);
 long    charparity(GEN C, GEN chi);
+long    charparity0(GEN C, GEN chi);
 GEN     charvecevallog(GEN C, GEN chi, long K);
 GEN     charevallog0(GEN C, GEN chi, GEN b);
 GEN     charveceval(GEN C, GEN chi, long K, long prec);
