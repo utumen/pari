@@ -126,6 +126,23 @@ chargroupinit(GEN N)
   GEN P = NULL, E = NULL, PE, G, GPE, PHI, C, expo, GmodN;
   long l, neven=0;
   pari_sp av = avma;
+  if(typ(N) != t_INT || signe(N) <= 0)
+    pari_err_TYPE("chargroupinit", N);
+  if(isint1(N))
+  {
+    C = cgetg(G_LEN, t_VEC);
+    gel(C, G_MOD) = gen_1;
+    gel(C, G_EXPO) = gen_1;
+    gel(C, G_CYC) = cgetg(1, t_VEC);
+    gel(C, G_FP) = cgetg(1, t_COL);
+    gel(C, G_FE) = cgetg(1, t_VECSMALL);
+    gel(C, G_GENS) = cgetg(1, t_VEC);
+    gel(C, G_NGEN) = cgetg(1, t_VEC);
+    gel(C, G_FPE) = cgetg(1, t_VEC);
+    gel(C, G_GENPE) = cgetg(1, t_VEC);
+    return C;
+  }
+  /* fixme: return trivial group and work things accordingly */
   Z_factor2(N, &P, &E);
   l = lg(P);
   PE = cgetg(l, t_VEC);
@@ -377,12 +394,12 @@ charinit(GEN C, GEN a)
   {
     case t_VEC: case t_COL:
       if( lg(a) != lg(gel(C, G_GENS)) )
-        pari_err_TYPE("wrong length", a);
+        pari_err_TYPE("charinit (wrong length)", a);
       return charinit_vec(C, a);
       break;
     case t_INT:
       if (!equali1(gcdii(a, gel(C, G_MOD))))
-        pari_err_TYPE("not invertible", a);
+        pari_err_TYPE("charinit (not invertible)", a);
       return charinit_int(C, a);
       break;
     default:
@@ -473,47 +490,59 @@ charvecevallog(GEN C, GEN chi, long K)
   a = cgetg((K ? K+1 : N+1), t_VECSMALL);
   av = avma;
   order = itos(gel(chi, C_ORD));
-  g = vec_to_vecsmall(gel(C, G_NGEN));
-  v = vec_to_vecsmall(gel(chi, C_RED));
-  l = lg(g);
-  e = cgetg(l, t_VECSMALL);
-  x = cgetg(l, t_VECSMALL);
-  /* forvec-type loop:
-     x is a vector g1^e1, g1^e1*g2^e2, .... g1^e1*...gl^el
-     multiply component j by gj when gj+1 = gj
-     */
-  for(j=1;j<l;j++) { e[j] = 0; x[j] = 1;}
-  l--;
-  while (1)
+  if(order==1) 
   {
-    /* by construction chi( x[l] ) = exp( e[l] / order ) */ 
-    if(!K||x[l]<=K) a[x[l]] = e[l];
-    /* next value: mult x[j] by g[j], go on while this is equal to x[j-1] */
-    for(j=l;j>0;j--)
+    /* needed for N <= 2 */
+    for(k=lg(a)-1;k>0;k--) a[k] = 0;
+    if (N == 1) return a;
+  }
+  else
+  {
+    g = vec_to_vecsmall(gel(C, G_NGEN));
+    v = vec_to_vecsmall(gel(chi, C_RED));
+    l = lg(g);
+    e = cgetg(l, t_VECSMALL);
+    x = cgetg(l, t_VECSMALL);
+    /* forvec-type loop:
+       x is a vector g1^e1, g1^e1*g2^e2, .... g1^e1*...gl^el
+       multiply component j by gj when gj+1 = gj
+       */
+    for(j=1;j<l;j++) { e[j] = 0; x[j] = 1;}
+    l--;
+    while (1)
     {
-      x[j] = ( x[j] * g[j] ) % N;
-      e[j] = ( e[j] + v[j] ) % order;
-      if (j > 1 && x[j] != x[j-1]) break;
+      /* by construction chi( x[l] ) = exp( e[l] / order ) */ 
+      if(!K||x[l]<=K) a[x[l]] = e[l];
+      /* next value: mult x[j] by g[j], go on while this is equal to x[j-1] */
+      for(j=l;j>0;j--)
+      {
+        x[j] = ( x[j] * g[j] ) % N;
+        e[j] = ( e[j] + v[j] ) % order;
+        if (j > 1 && x[j] != x[j-1]) break;
+      }
+      /* finished ? */
+      if (!j)
+      {
+        if (x[1] == 1) break;
+        j++;
+      }
+      /* write next values */
+      for(k=j+1;k<=l;k++) { x[k] = x[j]; e[k] = e[j];}
     }
-    /* finished ? */
-    if (!j)
-    {
-      if (x[1] == 1) break;
-      j++;
-    }
-    /* write next values */
-    for(k=j+1;k<=l;k++) { x[k] = x[j]; e[k] = e[j];}
   }
   /* fill non invertibles with -1, by sieving */
   {
-    long step = 1;
     if( !K ) K = N;
-    for(j = 1 + (gel(C, G_FE)[1] == -2); j <= l; j++)
+    if( N % 2 == 0)
+      for(k=2;k<=K;k+=2) a[k] = -1;
+    /* start after even primes, if j = 2 or 3 if e[1] = -1 or -2 */
+    j = -gel(C, G_FE)[1]; 
+    j = j < 0 ? 1 : j;
+    for(; j <= l; j++)
     {
       long p = itos(gel(gel(C, G_FP), j));
       /* FIXME: really sieve ! */
-      step = p;
-      for(k=p;k<=K;k+=step) a[k] = -1;
+      for(k=p;k<=K;k+=p) a[k] = -1;
     }
   }
   /* copy if K > N */
@@ -647,7 +676,9 @@ charnumprimitive(GEN N)
   GEN R = gen_1;
   long l;
   pari_sp av = avma;
-  if(typ(N)!=t_INT || signe(N) <= 0 || smodis(N, 4) == 2) return gen_0;
+  if(typ(N)!=t_INT)
+    pari_err_TYPE("charnumprimitive", N);
+  if(signe(N) <= 0 || smodis(N, 4) == 2) return gen_0;
   fa = Z_factor(N);
   P = gel(fa,1);
   E = vec_to_vecsmall(gel(fa,2));
@@ -739,10 +770,9 @@ _charnext(forchar_t *d)
 int
 forchar_init(forchar_t *d, GEN C, long flag)
 {
-  long L, l, expo;
+  long l, expo;
   GEN prim, P, v, E;
-  L = itos(charnumprimitive(gel(C, 1)));
-  if(!L)  return 0;
+  if(flag && smodis(gel(C, G_MOD), 4)==2)  return 0;
   P = vec_to_vecsmall(gel(C, G_FP));
   E = gel(C, G_FE);
   l = lg(P);
