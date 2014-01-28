@@ -647,7 +647,7 @@ charnumprimitive(GEN N)
   GEN R = gen_1;
   long l;
   pari_sp av = avma;
-  if(smodis(N, 4) == 2) return gen_0;
+  if(typ(N)!=t_INT || signe(N) <= 0 || smodis(N, 4) == 2) return gen_0;
   fa = Z_factor(N);
   P = gel(fa,1);
   E = vec_to_vecsmall(gel(fa,2));
