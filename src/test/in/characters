@@ -2,16 +2,21 @@
 
 G8 = chargroupinit(8)
 G95 = chargroupinit(95)
-NN = 40487*4*27; GG = chargroupinit(NN)
-nn = 487*27; gg = chargroupinit(nn)
+chargroupinit(40487*2*27)
+nn = 487*27*4; gg = chargroupinit(nn)
+NN = nextprime(3^27+8)*nextprime(7^5-3)*8; GG = chargroupinit(NN)
+
+/* group log */
+vector(5, k, chargrouplog(GG,8*k+1))
+vector(8, k, if(k%2,chargrouplog(G8,k),0))
 
 /* charinit */
 
 c8 = charinit(G8,3)
 charinit(G8,chargrouplog(G8,3))
 c95 = charinit(G95, 27)
-cc = charinit(gg,59)
-cc = charinit(gg,61)
+cc = charinit(gg,[1,1,2]~)
+CC = charinit(GG, 1729)
 
 /* forchar */
 
@@ -19,12 +24,11 @@ n=0;for(N=1,120,g=chargroupinit(N);forchar(c=g,n++));
 [n, sum(N=1,120,eulerphi(N))]
 n=0;for(N=1,120,g=chargroupinit(N);forprimchar(c=g,n++));
 [n, sum(N=1,120,charnumprimitive(N))]
-n = 0; forprimchar(c=GG,n++);
-[n, charnumprimitive(GG[1])]
+n = 0; forprimchar(c=gg,n++);
+[n, charnumprimitive(gg[1])]
 
 /* operations */
 /*charpow(G8,c8,3)*/
-charparity(gg,cc)
 
 /* Dirichlet series, log form */
 
@@ -48,12 +52,13 @@ s = 0; for(k=0,95, s += chareval(G95,c95,k,z)); s
 /* root number using L series (here the character is even) */
 
 \p54
+charparity(gg,cc) 
 K = ceil(sqrt(nn/Pi*54*log(10)));
 a = charvecevallog(gg, cc, K);
 z = exp(2*I*Pi/cc[1]);
 t = exp(-Pi/nn); t2 = t^2; dt = t;
 s1 = t; for(k=2,K,dt *= t2; t *= dt; if(a[k]>=0, s1 += z^a[k]*t));
-2*arg(s1)
+2*arg(s1) - 2*Pi
 
 /* root number by complete Gauss sum -- *much* slower */
 
