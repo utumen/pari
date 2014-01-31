@@ -414,10 +414,13 @@ charinit(GEN C, GEN a)
   GEN
 charevallog(GEN C, GEN chi, GEN b)
 {
-  GEN r, v;
-  v = conrey_log(C, b);
-  if (v == NULL) return NULL;
-  r = ZV_dotproduct(gel(chi, C_RED), v);
+  GEN r;
+  if(typ(b) != t_COL)
+  {
+    b = conrey_log(C, b);
+    if (b == NULL) return NULL;
+  }
+  r = ZV_dotproduct(gel(chi, C_RED), b);
   return remii(r, gel(chi, C_ORD));
 }
 
@@ -833,3 +836,75 @@ forchar0(GEN C, GEN code)
 {
   forchar(C, code, 0);
 }
+
+#if 0 /* not faster than precomputing charvecevallog */
+/* compute a character sum */
+  GEN
+charsum(GEN C, GEN chi, GEN code, long prec)
+{
+  GEN e, x, g, v, s, order, c;
+  long N, l, j, k;
+  pari_sp av;
+  checkchargroup(C);
+  checkchar(chi);
+  N = itos(gel(C, G_MOD));
+  av = avma;
+  order = gel(chi, C_ORD);
+  s = gen_0;
+  if(isint1(order)) 
+  {
+    /* needed for N <= 2 */
+    pari_err_IMPL("charsum, order 1");
+  }
+  else
+  {
+    GEN z;
+    pari_sp av2, lim2;
+    z = rootsof1complex(order, prec);
+    g = vec_to_vecsmall(gel(C, G_NGEN));
+    /* write correct root of unity */
+    l = lg(g);
+    e = cgetg(l, t_VEC);
+    v = cgetg(l, t_VEC);
+    x = cgetg(l, t_VECSMALL);
+    /* forvec-type loop:
+       x is a vector g1^e1, g1^e1*g2^e2, .... g1^e1*...gl^el
+       multiply component j by gj when gj+1 = gj
+       */
+    for(j=1;j<l;j++) {
+      gel(e, j) = gen_1; x[j] = 1;
+      gel(v, j) = gpow(z, gel(gel(chi, C_RED), j), prec);
+    }
+    l--;
+    push_lex(gen_0,code);
+    av2 = avma; lim2 = stack_lim(avma, 1);
+    while (1)
+    {
+      /* by construction chi( x[l] ) = exp( e[l] / order ) */ 
+      set_lex(-1, stoi(x[l]));
+      c = closure_evalnobrk(code);
+      //if (loop_break()) break;
+      s = gadd(s, gmul(gel(e, l), c));
+      /* next value: mult x[j] by g[j], go on while this is equal to x[j-1] */
+      for(j=l;j>0;j--)
+      {
+        x[j] = ( x[j] * g[j] ) % N;
+        gel(e, j) = gmul( gel(e, j), gel(v, j));
+        if (j > 1 && x[j] != x[j-1]) break;
+      }
+      /* finished ? */
+      if (!j)
+      {
+        if (x[1] == 1) break;
+        j++;
+      }
+      /* write next values */
+      for(k=j+1;k<=l;k++) { x[k] = x[j]; gel(e, k) = gel(e, j);}
+      if(avma > lim2)
+        gerepileall(av2, 2, &s, &e);
+    }
+  pop_lex(1);
+  }
+  return gerepileupto(av,s);
+}
+#endif

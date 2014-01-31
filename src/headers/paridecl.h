@@ -1368,6 +1368,7 @@ void    checkprimchar(GEN C, GEN chi);
 GEN     chargroupinit(GEN N);
 GEN     charinit(GEN C, GEN a);
 GEN     chargrouplog(GEN C, GEN k);
+GEN     chargroupexp(GEN C, GEN v);
 GEN     chareval(GEN C, GEN chi, GEN k, GEN z, long prec);
 long    charisprimitive(GEN C, GEN chi);
 long    charparity(GEN C, GEN chi);
