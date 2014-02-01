@@ -1,0 +1,6 @@
+Function: chargroupexp
+Section: number_theoretical
+C-Name: chargroupexp
+Prototype: GG
+Help: chargroupexp(G,v): return the residue mod N=G[1] having Conrey logarithm v.
+  See chargrouplog.

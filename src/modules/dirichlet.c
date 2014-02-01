@@ -739,7 +739,7 @@ charvecprimitive(GEN C)
 
 typedef struct forchar_t {
   long l;
-  GEN v, prim, P, C;
+  GEN v, cyc, P, C;
   GEN chi;
   GEN (*next)( struct forchar_t *);
 } forchar_t;
@@ -751,7 +751,7 @@ _charnextprim(forchar_t *d)
   for(j=d->l;j>0;j--)
   {
     while(++d->v[j] % d->P[j] == 0);
-    if(d->v[j] < d->prim[j]) break;
+    if(d->v[j] < d->cyc[j]) break;
     d->v[j] = 1;
   }
   if(!j) return NULL;
@@ -764,36 +764,40 @@ _charnext(forchar_t *d)
   for(j=d->l;j>0;j--)
   {
     ++d->v[j];
-    if(d->v[j] < d->prim[j]) break;
+    if(d->v[j] < d->cyc[j]) break;
     d->v[j] = 0;
   }
   if(!j) return NULL;
   return d->v;
 }
 int
-forchar_init(forchar_t *d, GEN C, long flag)
+forchar_init(forchar_t *d, GEN C, long prim, long flag)
 {
   long l, expo;
-  GEN prim, P, v, E;
-  if(flag && smodis(gel(C, G_MOD), 4)==2)  return 0;
+  GEN cyc, P, v, E;
+  if(prim && smodis(gel(C, G_MOD), 4)==2)  return 0;
   P = vec_to_vecsmall(gel(C, G_FP));
   E = gel(C, G_FE);
   l = lg(P);
-  prim = cgetg(l, t_VECSMALL);
+  cyc = cgetg(l, t_VECSMALL);
   v = cgetg(l, t_VECSMALL);
   expo = itou(gel(C, G_EXPO));
   for(l = lg(P) - 1; l>0; l--)
   {
-    prim[l] = expo /  itou(gel(gel(C, G_CYC), l));
-    v[l] = (flag && (l>1 || E[1] != -2)) ? 1 : 0;
+    cyc[l] = expo /  itou(gel(gel(C, G_CYC), l));
+    v[l] = (prim && (l>1 || E[1] != -2)) ? 1 : 0;
   }
   l = lg(P) - 1;
+  if (flag && E[l] > 0 ) cyc[l] = (cyc[l] >> 1) + 1;
+  //  if (E[1] != -1) v[1] >>= 1;
+  //  else
+  //    if (lg(P) > 2) v[2] >>= 1;
   d->C = C;
   d->l = l;
   d->v = v;
-  d->prim = prim;
+  d->cyc = cyc;
   d->P = P;
-  if(flag)
+  if(prim)
     d->next = &_charnextprim;
   else
     d->next = &_charnext;
@@ -804,13 +808,13 @@ GEN
 forchar_next(forchar_t *d) { return d->next(d); }
 
 void
-forchar(GEN C, GEN code, long flag)
+forchar(GEN C, GEN code, long prim, long flag)
 {
   pari_sp av = avma, av2;
   forchar_t T;
   GEN chi, v;
   checkchargroup(C);
-  if (!forchar_init(&T, C, flag)) { avma = av; return; }
+  if (!forchar_init(&T, C, prim, flag)) { avma = av; return; }
   push_lex(gen_0, code);
   av2 = avma;
   do
@@ -826,15 +830,15 @@ forchar(GEN C, GEN code, long flag)
 }
 
 void
-forprimchar(GEN C, GEN code)
+forprimchar(GEN C, GEN code, long flag)
 {
-  forchar(C, code, 1);
+  forchar(C, code, 1, flag);
 }
 
 void
-forchar0(GEN C, GEN code)
+forchar0(GEN C, GEN code, long flag)
 {
-  forchar(C, code, 0);
+  forchar(C, code, 0, flag);
 }
 
 #if 0 /* not faster than precomputing charvecevallog */
