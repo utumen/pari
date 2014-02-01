@@ -490,7 +490,7 @@ chareval(GEN C, GEN chi, GEN b, GEN z, long prec)
 charvecevallog(GEN C, GEN chi, long K)
 {
   GEN a, e, x, g, v;
-  long N, order, l, j, k;
+  long N, order, l = 0, j, k;
   pari_sp av;
   checkchargroup(C);
   checkchar(chi);
