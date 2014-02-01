@@ -128,7 +128,7 @@ chargroupinit(GEN N)
   pari_sp av = avma;
   if(typ(N) != t_INT || signe(N) <= 0)
     pari_err_TYPE("chargroupinit", N);
-  if(isint1(N))
+  if(equali1(N))
   {
     C = cgetg(G_LEN, t_VEC);
     gel(C, G_MOD) = gen_1;
@@ -297,11 +297,12 @@ chargroupexp(GEN C, GEN v)
 }
 
 /* initialize Conrey character */
-#define C_ORD  1 /* its multiplicative order */
-#define C_LOG  2 /* the log x on the group */
-#define C_RED  3 /* the vector of reduced exponents */
-#define C_COND 4 /* the conductor */
-#define C_LEN  5
+#define C_ORD  1 /* multiplicative order */
+#define C_LOG  2 /* log x on the group */
+#define C_RED  3 /* vector of reduced exponents */
+#define C_COND 4 /* conductor */
+#define C_ODD  5 /* parity  */
+#define C_LEN  6
 
   void
 checkchar(GEN chi)
@@ -312,7 +313,8 @@ checkchar(GEN chi)
       || (typ(gel(chi,C_LOG)) != t_COL)
       || (typ(gel(chi,C_RED)) != t_VEC)
       || (lg(gel(chi, C_LOG)) != lg(gel(chi, C_RED)))
-      || (typ(gel(chi,C_COND)) != t_INT))
+      || (typ(gel(chi,C_COND)) != t_INT)
+      || (typ(gel(chi,C_ODD)) != t_INT))
     pari_err_TYPE("checkchar", chi);
 }
 
@@ -334,8 +336,8 @@ charinit_vec(GEN C, GEN v)
   GEN chi, order, red, cond;
   GEN g = gel(C, G_EXPO), P = gel(C, G_FP), E = gel(C, G_FE);
   pari_sp av = avma;
-  long l, neven = 0;
-  /* compute conductor */
+  long l, neven = 0, odd = 0;
+  /* compute conductor and parity */
   cond = gen_1;
   if( E[1] < 0 ) /* even components */
   {
@@ -346,6 +348,7 @@ charinit_vec(GEN C, GEN v)
       cond = int2n(E[2]-f);
     else
       cond = vali(gel(v, 1)) ? gen_1 : stoi(4);
+    if(equali1(gel(v,1))) odd = 1;
   }
   for(l = lg(P)-1;l>neven;l--) /* odd components */
   {
@@ -358,6 +361,7 @@ charinit_vec(GEN C, GEN v)
         cond = mulii(cond, powiu(gel(P, l), E[l] - f));
       else
         cond = mulii(cond, gel(gel(C, G_FPE), l));
+      if( *int_LSW( gel(v, l) ) & 1 ) odd = 1 - odd;
     }
   }
   /* now compute vector of modified exponents and reduce */
@@ -374,6 +378,7 @@ charinit_vec(GEN C, GEN v)
   gel(chi, C_LOG) = v;
   gel(chi, C_RED) = red;
   gel(chi, C_COND) = cond;
+  gel(chi, C_ODD) = odd ? gen_1 : gen_0;
   return gerepilecopy(av, chi);
 }
 
@@ -636,21 +641,16 @@ charisprimitive(GEN C, GEN chi)
 }
 
   long
-charparity(GEN C, GEN chi)
+charparity(GEN chi)
 {
-  return !gequal0(charevallog(C, chi, stoi(-1)));
+  return equali1(gel(chi, C_ODD));
 }
 
   long
-charparity0(GEN C, GEN chi)
+charparity0(GEN chi)
 {
-  long l;
-  pari_sp av = avma;
-  checkchargroup(C);
   checkchar(chi);
-  l = !gequal0(charevallog(C, chi, stoi(-1)));
-  avma = av; 
-  return l;
+  return equali1(gel(chi, C_ODD));
 }
 
 /* assume same modulus */

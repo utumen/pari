@@ -32,8 +32,8 @@ n = 0; forprimchar(c=gg,n++);
 
 /* Dirichlet series, log form */
 
-charvecevallog(chargroupinit(1),[1, []~, [], 1],10)
-charvecevallog(chargroupinit(2),[1, []~, [], 1],10)
+charvecevallog(chargroupinit(1),[1, []~, [], 1, 0],10)
+charvecevallog(chargroupinit(2),[1, []~, [], 1, 0],10)
 
 a = Vec(charvecevallog(G95, c95,0))
 vector(#a, k, charevallog(G95, c95, k))
@@ -52,7 +52,7 @@ s = 0; for(k=0,95, s += chareval(G95,c95,k,z)); s
 /* root number using L series (here the character is even) */
 
 \p54
-charparity(gg,cc) 
+charparity(cc) 
 K = ceil(sqrt(nn/Pi*54*log(10)));
 a = charvecevallog(gg, cc, K);
 z = exp(2*I*Pi/cc[1]);

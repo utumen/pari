@@ -1,6 +1,5 @@
 Function: charparity
 Section: number_theoretical
 C-Name: charparity
-Prototype: lGG
-Help: charparity(G,chi): test wether chi is odd or not, i.e. returns x such that
-  chi(-1)=(-1)^x.
+Prototype: lG
+Help: charparity(chi): returns x such that chi(-1)=(-1)^x.
