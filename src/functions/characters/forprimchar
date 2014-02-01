@@ -3,4 +3,4 @@ Section: number_theoretical
 C-Name: forprimchar
 Prototype: vV=GID0,L,
 Help: forprimchar(chi=G,E,{flag}): evaluate expression E on each primitive Dirichlet
-  character of G. If flag=1, take one for conjugate pair.
+  character of G. If flag=1, filter out conjugates.

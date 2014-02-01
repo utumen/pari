@@ -3,4 +3,4 @@ Section: number_theoretical
 C-Name: forchar0
 Prototype: vV=GID0,L,
 Help: forchar(chi=G,E,{flag}): evaluate expression E on each Dirichlet character of G.
-  If flag=1, take one of conjugate pairs.
+  If flag=1, filter out conjugates.
