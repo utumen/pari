@@ -275,6 +275,88 @@ chargrouplog(GEN C, GEN h)
 }
 
   GEN
+charvecgrouplog(GEN C, long K)
+{
+  GEN a, e, x, g;
+  long N, l = 0, j, k;
+  pari_sp av;
+  checkchargroup(C);
+  N = itos(gel(C, G_MOD));
+  a = cgetg((K ? K+1 : N+1), t_VEC);
+  av = avma;
+  if(N<=2) 
+  {
+    switch(N)
+    {
+      case 1:
+        for(k=lg(a)-1;k>0;k--) gel(a, k) = cgetg(1, t_COL);
+        return a;
+        break;
+      case 2:
+        l = lg(a);
+        for(k=1;k<l;k+=2)
+        {
+          gel(a, k) = cgetg(1, t_COL);
+          gel(a, k+1) = gen_0;
+        }
+        return a;
+        break;
+    }
+  }
+  else
+  {
+    g = vec_to_vecsmall(gel(C, G_NGEN));
+    l = lg(g);
+    e = cgetg(l, t_VECSMALL);
+    x = cgetg(l, t_VECSMALL);
+    /* forvec-type loop:
+       x is a vector g1^e1, g1^e1*g2^e2, .... g1^e1*...gl^el
+       multiply component j by gj when gj+1 = gj
+       */
+    for(j=1;j<l;j++) { e[j] = 0; x[j] = 1;}
+    l--;
+    while (1)
+    {
+      /* by construction chi( x[l] ) = exp( e[l] / order ) */ 
+      if(!K||x[l]<=K) gel(a, x[l]) = leafcopy(e);
+      /* next value: mult x[j] by g[j], go on while this is equal to x[j-1] */
+      for(j=l;j>0;j--)
+      {
+        x[j] = ( x[j] * g[j] ) % N;
+        e[j]++;
+        if (j > 1 && x[j] != x[j-1]) break;
+      }
+      /* finished ? */
+      if (!j)
+      {
+        if (x[1] == 1) break;
+        j++;
+      }
+      /* write next values */
+      for(k=j+1;k<=l;k++) { x[k] = x[j]; e[k] = 0;}
+    }
+  }
+  /* fill non invertibles with 0, by sieving */
+  {
+    if( !K ) K = N;
+    if( N % 2 == 0)
+      for(k=2;k<=K;k+=2) gel(a, k) = gen_0;
+    /* start after even primes, if j = 2 or 3 if e[1] = -1 or -2 */
+    j = -gel(C, G_FE)[1]; 
+    j = j < 0 ? 1 : j;
+    for(; j <= l; j++)
+    {
+      long p = itos(gel(gel(C, G_FP), j));
+      /* FIXME: really sieve ! */
+      for(k=p;k<=K;k+=p) gel(a, k) = gen_0;
+    }
+  }
+  /* copy if K > N ( no copies, in fact ) */
+  if( K > N ) for(j=N+1;j<=K;++j) gel(a, j) = gel(a, j-N);
+  return a; /* not memory clean, but memory friendly */
+}
+
+  GEN
 conrey_exp(GEN C, GEN v)
 {
   long l = lg(v);

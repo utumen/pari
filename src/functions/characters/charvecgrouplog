@@ -1,0 +1,7 @@
+Function: charvecgrouplog
+Section: number_theoretical
+C-Name: charvecgrouplog
+Prototype: GD0,L,
+Help: charvecgrouplog(G,{K}): return the Conrey logarithms of all values
+  1<=k<K in the Dirichlet group G. Default K=N=G[1]. Faster than making
+  a vector with chargrouplog if K is large.
