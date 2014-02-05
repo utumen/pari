@@ -1,6 +1,6 @@
 /* *****************************************************************
  *
- * Dirichlet characters, using Conrey labels
+ * Dirichlet characters, using Conrey logarithms
  *
  * Pascal Molin (molin.maths@gmail.com)
  *
@@ -921,6 +921,127 @@ void
 forchar0(GEN C, GEN code, long flag)
 {
   forchar(C, code, 0, flag);
+}
+
+/* loop over vector values of all primitive characters */
+  void
+forprimcharveceval(GEN v, GEN C, GEN code, long flag, long prec)
+{
+  long L, l, K, k, bad2;
+  GEN chi, chi2, a, phi, p;
+  checkchargroup(C);
+  L = lg(gel(C, G_CYC));
+  switch(typ(v))
+  {
+    case t_INT:
+      K = itos(v)+1;
+      v = cgetg(K, t_VEC);
+      for(k=1; k<K; ++k) gel(v, k) = gen_1;
+      break;
+    case t_VEC:
+      K = lg(v);
+      break;
+    default:
+      pari_err_TYPE("forprimcharveceval", v);
+      break;
+  }
+  p = vec_to_vecsmall(gel(C, G_FP));
+  phi = cgetg(L, t_VECSMALL);
+  bad2 = gel(C, G_FE)[1] == -2;
+  for(l=1;l<L;++l)
+    phi[l] = itou(divii(gel(C, G_EXPO), gmael(C, G_CYC, l)));
+  /* init L-1 vectors for character values
+     and set a[1] = v */
+  a = cgetg(L, t_VEC);
+  gel(a, 1) = gcopy(v);
+  for(l=2;l<L;++l) gel(a, l) = cgetg(K, t_VEC);
+  /* compute primitive character values 
+   * and fill a[1] with the products */
+  chi = cgetg(L, t_VEC); /* values chi(k) */
+  chi2 = cgetg(L, t_VEC); /* values chi(k) */
+  for(l=1;l<L;++l) {
+    /* values of primitive character [1] mod p^e */
+    long pl, e, pe, phil, x, k, g;
+    GEN zp, zpx;
+    pl = p[l];
+    e = gel(C, G_FE)[l];
+    pe = itos(gmael(C, G_FPE, l));
+    phil = phi[l];
+    g = itos(gmael(C, G_GENPE, l));
+    zp = rootsof1complex(stoi(phil), prec);
+    zpx = gen_1;
+    gel(chi, l) = cgetg(K+1, t_VEC);
+    if( e > 1 )
+      gel(chi2, l) = cgetg(K+1, t_VEC);
+    else
+      gel(chi2, l) = NULL;
+    for(k=pl; k < K; k+= pl)
+      gmael(a, 1, k) = gen_0;
+    for(k = 1, x = 1; x<phil; ++x)
+    {
+      k = k*g % pe;
+      zpx = gmul(zpx, zp);
+      gmael(chi, l, k) = zpx;
+      if(l>bad2)
+        gmael(a, 1, k) = gmul(gmael(a, 1, k), zpx);
+    }
+    for(k = pe+1; k < K; ++k)
+    {
+      /* copy pointers on chi */
+      gmael(chi, l, k) = gmael(chi, l, (k-1) % pe + 1);
+      /* multiply for a[1] */
+      gmael(a, 1, k) = gmul(gmael(a, 1, k), gmael(chi, l, k));
+    }
+    if( e > 1 )
+    {
+      for(k = 1; k < K; ++k)
+        gmael(chi2, l, k) = gmael(chi, l, (k*k-1) % pe + 1);
+    }
+  }
+  /* loop on primitive characters */
+  {
+    GEN e, lim = phi;
+    long l, i, j;
+    pari_sp av2;
+    /* exponent vector */
+    e = cgetg(L, t_VECSMALL);
+    for(l=1;l<L;++l) e[l] = 1;
+    if(bad2) e[1] = 0;
+    /* last exponent for loop: 1 <= e <= phi(p^ep)-1 */
+    for(l=1;l<L;++l) lim[l]--;
+    if(flag)
+    {
+      /* last component: 1 <= e <= phi(p^ep)/2, and e < phi(p^ep)/2 if ep > 1 */
+      if( p[L] > 2 ) lim[L] = (lim[l]>>1) + (gel(C, G_FE)[l]>1);
+    }
+    /* FIXME: case 2 */
+    L--; /* use correct value now */
+    av2 = avma;
+    while(1)
+    {
+      /* eval code */
+      /* find index to increment */
+      for(j=L; j>1 && e[j] == lim[j]; e[j--] = 1);
+      if(!j) break; /* end of loop */
+      /* find index giving previous value */
+      for(i=j; i>1 && e[i] == 1; --i);
+      /* update a[j] using a[i] values and multiplication by chi[j] */
+      e[j]++;
+      if (e[j] % p[j])
+      {
+        /* primitive */
+        for(k=1; k<K; ++k)
+          gmael(a, j, k) = gmul(gmael(a, i, k), gmael(chi, j, k));
+      } else {
+        /* mult by chi_j(k)^2 = chi_j(k^2) */
+        e[j]++;
+        for(k=1; k<K; ++k)
+          gmael(a, j, k) = gmul(gmael(a, i, k), gmael(chi2, j, k));
+      }
+      if (low_stack(lim, stack_lim(av2,1)))
+        a = gerepilecopy(av2, a);
+    }
+  }
 }
 
 #if 0 /* not faster than precomputing charvecevallog */
