@@ -279,11 +279,9 @@ charvecgrouplog(GEN C, long K)
 {
   GEN a, e, x, g;
   long N, l = 0, j, k;
-  pari_sp av;
   checkchargroup(C);
   N = itos(gel(C, G_MOD));
   a = cgetg((K ? K+1 : N+1), t_VEC);
-  av = avma;
   if(N<=2) 
   {
     switch(N)
@@ -927,9 +925,11 @@ forchar0(GEN C, GEN code, long flag)
   void
 forprimcharveceval(GEN v, GEN C, GEN code, long flag, long prec)
 {
-  long L, l, K, k, bad2;
+  long L, l, K = 1, k, bad2;
   GEN chi, chi2, a, phi, p;
+  pari_sp av = avma;
   checkchargroup(C);
+  if (smodis(gel(C, G_MOD), 4) == 2) return;
   L = lg(gel(C, G_CYC));
   switch(typ(v))
   {
@@ -954,12 +954,28 @@ forprimcharveceval(GEN v, GEN C, GEN code, long flag, long prec)
      and set a[1] = v */
   a = cgetg(L, t_VEC);
   gel(a, 1) = gcopy(v);
-  for(l=2;l<L;++l) gel(a, l) = cgetg(K, t_VEC);
+  for(l=2;l<L;++l)
+  {
+    gel(a, l) = cgetg(K, t_VEC);
+    for(k=1; k < K; ++k)
+      gmael(a, l, k) = gen_1; /* need to init before gerepilecopy */
+  }
   /* compute primitive character values 
    * and fill a[1] with the products */
   chi = cgetg(L, t_VEC); /* values chi(k) */
-  chi2 = cgetg(L, t_VEC); /* values chi(k) */
-  for(l=1;l<L;++l) {
+  for(l=1; l<L; ++l)
+    gel(chi, l) = cgetg(K+1, t_VEC);
+  chi2 = cgetg(L, t_VEC); /* values chi(k)^2 */
+  if( bad2 )
+  {
+    for(k=1; k<K; k+=4)
+      gmael(chi, 1, k) = gen_1;
+    for(k=3; k<K; k+=4)
+      gmael(chi, 1, k) = gmael(chi, 2, k) = gen_m1;
+    for(k=2; k<K; k+=2)
+      gmael(chi, 1, k) = gen_0;
+  }
+  for(l=bad2+1;l<L;++l) {
     /* values of primitive character [1] mod p^e */
     long pl, e, pe, phil, x, k, g;
     GEN zp, zpx;
@@ -967,23 +983,21 @@ forprimcharveceval(GEN v, GEN C, GEN code, long flag, long prec)
     e = gel(C, G_FE)[l];
     pe = itos(gmael(C, G_FPE, l));
     phil = phi[l];
-    g = itos(gmael(C, G_GENPE, l));
+    g = itos(gmael(C, G_GENS, l));
+    if( g < 0 )
+      g = pe + g;
     zp = rootsof1complex(stoi(phil), prec);
     zpx = gen_1;
-    gel(chi, l) = cgetg(K+1, t_VEC);
-    if( e > 1 )
-      gel(chi2, l) = cgetg(K+1, t_VEC);
-    else
-      gel(chi2, l) = NULL;
     for(k=pl; k < K; k+= pl)
-      gmael(a, 1, k) = gen_0;
-    for(k = 1, x = 1; x<phil; ++x)
+      gmael(a, 1, k) = gmael(chi, l, k) = gen_0;
+    gmael(chi, l, 1) = gen_1;
+    for(k = 1, x = 1; x<=phil; ++x)
     {
-      k = k*g % pe;
+      k = Fl_mul(k, g, pe);
       zpx = gmul(zpx, zp);
+      if (k >= K) continue;
       gmael(chi, l, k) = zpx;
-      if(l>bad2)
-        gmael(a, 1, k) = gmul(gmael(a, 1, k), zpx);
+      gmael(a, 1, k) = gmul(gmael(a, 1, k), zpx);
     }
     for(k = pe+1; k < K; ++k)
     {
@@ -994,8 +1008,15 @@ forprimcharveceval(GEN v, GEN C, GEN code, long flag, long prec)
     }
     if( e > 1 )
     {
+      gel(chi2, l) = cgetg(K + 1, t_VEC);
       for(k = 1; k < K; ++k)
-        gmael(chi2, l, k) = gmael(chi, l, (k*k-1) % pe + 1);
+      {
+        long k2 = (k*k - 1) % pe + 1;
+        if (k2 < K)
+          gmael(chi2, l, k) = gmael(chi, l, (k*k-1) % pe + 1);
+        else
+          gmael(chi2, l, k) = gsqr(gmael(chi, l, k));
+      }
     }
   }
   /* loop on primitive characters */
@@ -1009,19 +1030,27 @@ forprimcharveceval(GEN v, GEN C, GEN code, long flag, long prec)
     if(bad2) e[1] = 0;
     /* last exponent for loop: 1 <= e <= phi(p^ep)-1 */
     for(l=1;l<L;++l) lim[l]--;
+    L--; /* use correct value now */
     if(flag)
     {
       /* last component: 1 <= e <= phi(p^ep)/2, and e < phi(p^ep)/2 if ep > 1 */
-      if( p[L] > 2 ) lim[L] = (lim[l]>>1) + (gel(C, G_FE)[l]>1);
+      if( p[L] > 2)
+        lim[L] = (lim[L]>>1) + (gel(C, G_FE)[L] == 1);
+      if( p[L] == 2 && gel(C, G_FE)[L] > 3)
+        lim[L] = lim[L]>>1;
     }
     /* FIXME: case 2 */
-    L--; /* use correct value now */
     av2 = avma;
+    push_lex(gen_0, code);
+    j = 1;
     while(1)
     {
       /* eval code */
+      set_lex(-1, gel(a, j));
+      closure_evalvoid(code);
+      if (loop_break()) break;
       /* find index to increment */
-      for(j=L; j>1 && e[j] == lim[j]; e[j--] = 1);
+      for(j=L; j>0 && e[j] == lim[j]; e[j--] = 1);
       if(!j) break; /* end of loop */
       /* find index giving previous value */
       for(i=j; i>1 && e[i] == 1; --i);
@@ -1041,6 +1070,7 @@ forprimcharveceval(GEN v, GEN C, GEN code, long flag, long prec)
       if (low_stack(lim, stack_lim(av2,1)))
         a = gerepilecopy(av2, a);
     }
+    pop_lex(1); avma = av;
   }
 }
 
