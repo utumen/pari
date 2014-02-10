@@ -964,16 +964,36 @@ forprimcharveceval(GEN v, GEN C, GEN code, long flag, long prec)
    * and fill a[1] with the products */
   chi = cgetg(L, t_VEC); /* values chi(k) */
   for(l=1; l<L; ++l)
-    gel(chi, l) = cgetg(K+1, t_VEC);
+    gel(chi, l) = cgetg(K, t_VEC);
   chi2 = cgetg(L, t_VEC); /* values chi(k)^2 */
   if( bad2 )
   {
     for(k=1; k<K; k+=4)
       gmael(chi, 1, k) = gen_1;
     for(k=3; k<K; k+=4)
-      gmael(chi, 1, k) = gmael(chi, 2, k) = gen_m1;
+      gmael(chi, 1, k) = gen_m1;
     for(k=2; k<K; k+=2)
-      gmael(chi, 1, k) = gen_0;
+      gmael(chi, 1, k) = gmael(chi, 2, k) = gen_0;
+    /* powers 5^x and -5^x */
+#if 0
+    {
+    long x, phil = phi[2], pe = itos(gmael(C, G_FPE, 2)), g = 5;
+    GEN zp, zpx;
+    zp = rootsof1complex(stoi(phil), prec);
+    zpx = gen_1;
+    for(k = 1, x = 1; x <= phil; ++x)
+    {
+      k = Fl_mul(k, g, pe);
+      zpx = gmul(zpx, zp);
+      if(k < K)
+      {
+      gmael(chi, l, k) = zpx;
+      gmael(a, 1, k) = gmul(gmael(a, 1, k), zpx);
+      }
+
+    }
+    }
+#endif
   }
   for(l=bad2+1;l<L;++l) {
     /* values of primitive character [1] mod p^e */
@@ -995,9 +1015,21 @@ forprimcharveceval(GEN v, GEN C, GEN code, long flag, long prec)
     {
       k = Fl_mul(k, g, pe);
       zpx = gmul(zpx, zp);
-      if (k >= K) continue;
-      gmael(chi, l, k) = zpx;
-      gmael(a, 1, k) = gmul(gmael(a, 1, k), zpx);
+      if (k < K)
+      {
+        gmael(chi, l, k) = zpx;
+        gmael(a, 1, k) = gmul(gmael(a, 1, k), zpx);
+      }
+      if (bad2 && pl == 2)
+      {
+        /* power - 5^x */
+        k = pe - k;
+        if (k < K)
+        {
+          gmael(chi, l, k) = zpx;
+          gmael(a, 1, k) = gmul(gmael(a, 1, k), zpx);
+        }
+      }
     }
     for(k = pe+1; k < K; ++k)
     {
@@ -1049,11 +1081,22 @@ forprimcharveceval(GEN v, GEN C, GEN code, long flag, long prec)
       set_lex(-1, gel(a, j));
       closure_evalvoid(code);
       if (loop_break()) break;
+#if 1
+      if( bad2 )
+      {
+        /* mult by chi3 immediately (could use togglesign, but not safe) */
+        for(k=3; k < K; k+=4)
+          gmael(a, j, k) = gneg(gmael(a, j, k));
+        closure_evalvoid(code);
+        if (loop_break()) break;
+      }
+#endif
       /* find index to increment */
       for(j=L; j>0 && e[j] == lim[j]; e[j--] = 1);
       if(!j) break; /* end of loop */
       /* find index giving previous value */
       for(i=j; i>1 && e[i] == 1; --i);
+      if( bad2 && j == 1) break; /* new loop */
       /* update a[j] using a[i] values and multiplication by chi[j] */
       e[j]++;
       if (e[j] % p[j])
