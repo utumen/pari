@@ -923,7 +923,7 @@ forchar0(GEN C, GEN code, long flag)
 
 /* loop over vector values of all primitive characters */
   void
-forprimcharveceval(GEN v, GEN C, GEN code, long flag, long prec)
+forprimcharveceval(GEN v, GEN C, GEN code, GEN *pp, long flag, long prec)
 {
   long L, l, K = 1, k, bad2;
   GEN chi, chi2, a, phi, p;
@@ -974,26 +974,6 @@ forprimcharveceval(GEN v, GEN C, GEN code, long flag, long prec)
       gmael(chi, 1, k) = gen_m1;
     for(k=2; k<K; k+=2)
       gmael(chi, 1, k) = gmael(chi, 2, k) = gen_0;
-    /* powers 5^x and -5^x */
-#if 0
-    {
-    long x, phil = phi[2], pe = itos(gmael(C, G_FPE, 2)), g = 5;
-    GEN zp, zpx;
-    zp = rootsof1complex(stoi(phil), prec);
-    zpx = gen_1;
-    for(k = 1, x = 1; x <= phil; ++x)
-    {
-      k = Fl_mul(k, g, pe);
-      zpx = gmul(zpx, zp);
-      if(k < K)
-      {
-      gmael(chi, l, k) = zpx;
-      gmael(a, 1, k) = gmul(gmael(a, 1, k), zpx);
-      }
-
-    }
-    }
-#endif
   }
   for(l=bad2+1;l<L;++l) {
     /* values of primitive character [1] mod p^e */
@@ -1020,7 +1000,7 @@ forprimcharveceval(GEN v, GEN C, GEN code, long flag, long prec)
         gmael(chi, l, k) = zpx;
         gmael(a, 1, k) = gmul(gmael(a, 1, k), zpx);
       }
-      if (bad2 && pl == 2)
+      if (bad2 && l == 2)
       {
         /* power - 5^x */
         k = pe - k;
@@ -1055,11 +1035,13 @@ forprimcharveceval(GEN v, GEN C, GEN code, long flag, long prec)
   {
     GEN e, lim = phi;
     long l, i, j;
+    long par; /* parity */
     pari_sp av2;
     /* exponent vector */
     e = cgetg(L, t_VECSMALL);
     for(l=1;l<L;++l) e[l] = 1;
     if(bad2) e[1] = 0;
+    par = (L + bad2 + 1) % 2 ;
     /* last exponent for loop: 1 <= e <= phi(p^ep)-1 */
     for(l=1;l<L;++l) lim[l]--;
     L--; /* use correct value now */
@@ -1078,15 +1060,17 @@ forprimcharveceval(GEN v, GEN C, GEN code, long flag, long prec)
     while(1)
     {
       /* eval code */
+      if (pp) *pp = par ? gen_1 : gen_0;
       set_lex(-1, gel(a, j));
       closure_evalvoid(code);
       if (loop_break()) break;
 #if 1
       if( bad2 )
       {
-        /* mult by chi3 immediately (could use togglesign, but not safe) */
+        /* mult by chi3 immediately */
         for(k=3; k < K; k+=4)
           gmael(a, j, k) = gneg(gmael(a, j, k));
+        if (pp) *pp = par ? gen_0 : gen_1;
         closure_evalvoid(code);
         if (loop_break()) break;
       }
@@ -1098,7 +1082,7 @@ forprimcharveceval(GEN v, GEN C, GEN code, long flag, long prec)
       for(i=j; i>1 && e[i] == 1; --i);
       if( bad2 && j == 1) break; /* new loop */
       /* update a[j] using a[i] values and multiplication by chi[j] */
-      e[j]++;
+      e[j]++; par = 1 - par;
       if (e[j] % p[j])
       {
         /* primitive */
@@ -1106,7 +1090,7 @@ forprimcharveceval(GEN v, GEN C, GEN code, long flag, long prec)
           gmael(a, j, k) = gmul(gmael(a, i, k), gmael(chi, j, k));
       } else {
         /* mult by chi_j(k)^2 = chi_j(k^2) */
-        e[j]++;
+        e[j]++; par = 1 - par;
         for(k=1; k<K; ++k)
           gmael(a, j, k) = gmul(gmael(a, i, k), gmael(chi2, j, k));
       }

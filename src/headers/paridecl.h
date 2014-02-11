@@ -1380,7 +1380,7 @@ GEN     charveceval(GEN C, GEN chi, long K, long prec);
 GEN     charnumprimitive(GEN N);
 void    forprimchar(GEN C, GEN code, long flag);
 void    forchar0(GEN G, GEN code, long flag);
-void    forprimcharveceval(GEN C, GEN v, GEN code, long flag, long prec);
+void   forprimcharveceval(GEN v, GEN C, GEN code, GEN *pp, long flag, long prec);
 
 /* base1.c */
 
