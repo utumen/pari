@@ -471,6 +471,30 @@ charinit_int(GEN C, GEN a)
   return charinit_vec(C, v);
 }
 
+/* init from a vecsmall, conductor known */
+#if 0
+  GEN
+charinit_small(GEN v, long N)
+{
+  long l;
+  GEN chi, red;
+  red = cgetg(lg(v), t_VEC);
+  for(l = lg(v) - 1;l>0;l--)
+  {
+    gel(red, l) = modii(mulii(gel(gel(C, G_CYC), l), gel(v, l)), gel(C, G_EXPO));
+    g = gcdii(g, gel(red, l));
+  }
+  order = divii(gel(C, G_EXPO), g);
+  red = gdiv(red, g);
+  gel(chi, C_ORD) = order;
+  gel(chi, C_LOG) = vecsmall_to_col(v);
+  gel(chi, C_RED) = red;
+  gel(chi, C_COND) = stoi(N);
+  gel(chi, C_ODD) = odd ? gen_1 : gen_0;
+}
+#endif
+
+
   GEN
 charinit(GEN C, GEN a)
 {
@@ -923,7 +947,7 @@ forchar0(GEN C, GEN code, long flag)
 
 /* loop over vector values of all primitive characters */
   void
-forprimcharveceval(GEN v, GEN C, GEN code, GEN *pp, long flag, long prec)
+forprimcharveceval(GEN C, GEN v, GEN code, long flag, long prec)
 {
   long L, l, K = 1, k, bad2;
   GEN chi, chi2, a, phi, p;
@@ -975,7 +999,8 @@ forprimcharveceval(GEN v, GEN C, GEN code, GEN *pp, long flag, long prec)
     for(k=2; k<K; k+=2)
       gmael(chi, 1, k) = gmael(chi, 2, k) = gen_0;
   }
-  for(l=bad2+1;l<L;++l) {
+  for(l=bad2+1;l<L;++l)
+  {
     /* values of primitive character [1] mod p^e */
     long pl, e, pe, phil, x, k, g;
     GEN zp, zpx;
@@ -1034,6 +1059,7 @@ forprimcharveceval(GEN v, GEN C, GEN code, GEN *pp, long flag, long prec)
   /* loop on primitive characters */
   {
     GEN e, lim = phi;
+    GEN c;
     long l, i, j;
     long par; /* parity */
     pari_sp av2;
@@ -1056,21 +1082,23 @@ forprimcharveceval(GEN v, GEN C, GEN code, GEN *pp, long flag, long prec)
     /* FIXME: case 2 */
     av2 = avma;
     push_lex(gen_0, code);
+    push_lex(gen_0, code);
     j = 1;
     while(1)
     {
       /* eval code */
-      if (pp) *pp = par ? gen_1 : gen_0;
       set_lex(-1, gel(a, j));
+      c = charinit_vec(C, vecsmall_to_col(e));
+      set_lex(-2, c);
       closure_evalvoid(code);
       if (loop_break()) break;
-#if 1
+#define TOGGLE2 0
+#if TOGGLE2
       if( bad2 )
       {
         /* mult by chi3 immediately */
         for(k=3; k < K; k+=4)
           gmael(a, j, k) = gneg(gmael(a, j, k));
-        if (pp) *pp = par ? gen_0 : gen_1;
         closure_evalvoid(code);
         if (loop_break()) break;
       }
@@ -1080,7 +1108,9 @@ forprimcharveceval(GEN v, GEN C, GEN code, GEN *pp, long flag, long prec)
       if(!j) break; /* end of loop */
       /* find index giving previous value */
       for(i=j; i>1 && e[i] == 1; --i);
+#if TOGGLE2
       if( bad2 && j == 1) break; /* new loop */
+#endif
       /* update a[j] using a[i] values and multiplication by chi[j] */
       e[j]++; par = 1 - par;
       if (e[j] % p[j])
@@ -1097,7 +1127,7 @@ forprimcharveceval(GEN v, GEN C, GEN code, GEN *pp, long flag, long prec)
       if (low_stack(lim, stack_lim(av2,1)))
         a = gerepilecopy(av2, a);
     }
-    pop_lex(1); avma = av;
+    pop_lex(2); avma = av;
   }
 }
 

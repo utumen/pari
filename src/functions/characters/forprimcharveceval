@@ -1,8 +1,11 @@
 Function: forprimcharveceval
 Section: number_theoretical
 C-Name: forprimcharveceval
-Prototype: vV=GGID&D0,L,p
-Help: forprimcharveceval(a=v,N,code,{p},{flag}): evaluate code on all vectors
-  a = vector(#v,k,v[k]*chi(k)) for all primitive character chi of conductor N.
+Prototype: vV=GV=GID0,L,p
+Help: forprimcharveceval(chi=g,a=v,code,{p},{flag}): evaluate code on all vectors
+  a = vector(#v,k,v[k]*chi(k)) for all primitive character chi of g.
   If v is an integer, take v = vector(v, k, 1). If flag = 1, filter out
-  conjugates. If p is present, set it to the character parity.
+  conjugates.
+Doc:
+  Fast loop designed for evaluation of Dirichlet series of all primitive
+  characters. Each loop takes #v multiplications.
