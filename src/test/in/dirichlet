@@ -27,16 +27,35 @@ n=0;for(N=1,120,g=chargroupinit(N);forprimchar(c=g,n++));
 n = 0; forprimchar(c=gg,n++);
 [n, charnumprimitive(gg[1])]
 
+
+/* forprimcharveceval */
+badrootno(N,p=30) = {
+  if(N%4==2,return(loop));
+  my(g,K,t,t2,dt,v,eps,zn);
+  g = chargroupinit(N);
+  K = ceil(sqrt(N/Pi*p));
+  t = exp(-Pi/N); t2 = t^2; dt = t;
+  v = vector(K);v[1]=t;for(k=2,K,dt*=t2;v[k]=v[k-1]*dt);
+  zn = exp(2*I*Pi/g[2]);
+  eps = v[K]*sqrt(N/Pi);
+  forprimcharveceval(c=g,a=v,
+      my(s);
+      if(charparity(c), s = sum(k=1,K,k*a[k]), s = sum(k=1,K,a[k]));
+      if(abs(s)<eps, print([N,c]));
+    ,1);
+}
+for(N=250,350,badrootno(N));
+
 /* operations */
 /*charpow(G8,c8,3)*/
 
 /* Dirichlet series, log form */
 
-charvecevallog(chargroupinit(1),[1, []~, [], 1, 0],10)
-charvecevallog(chargroupinit(2),[1, []~, [], 1, 0],10)
+charvecevalint(chargroupinit(1),[1, []~, [], 1, 0],10)
+charvecevalint(chargroupinit(2),[1, []~, [], 1, 0],10)
 
-a = Vec(charvecevallog(G95, c95,0))
-vector(#a, k, charevallog(G95, c95, k))
+a = Vec(charvecevalint(G95, c95,0))
+vector(#a, k, charevalint(G95, c95, k))
 round(chareval(G95, c95, 12),&e)
 e
 
@@ -54,7 +73,7 @@ s = 0; for(k=0,95, s += chareval(G95,c95,k,z)); s
 \p54
 charparity(cc) 
 K = ceil(sqrt(nn/Pi*54*log(10)));
-a = charvecevallog(gg, cc, K);
+a = charvecevalint(gg, cc, K);
 z = exp(2*I*Pi/cc[1]);
 t = exp(-Pi/nn); t2 = t^2; dt = t;
 s1 = t; for(k=2,K,dt *= t2; t *= dt; if(a[k]>=0, s1 += z^a[k]*t));
@@ -62,7 +81,7 @@ s1 = t; for(k=2,K,dt *= t2; t *= dt; if(a[k]>=0, s1 += z^a[k]*t));
 
 /* root number by complete Gauss sum -- *much* slower */
 
-a = charvecevallog(gg, cc, 0);
+a = charvecevalint(gg, cc, 0);
 zN = exp(2*I*Pi/nn);
 s2 = 0; forstep(k=nn-1,1,-1, s2 = if(a[k]>=0,z^a[k],0)+zN*s2); s2*= zN;
 arg(s2)

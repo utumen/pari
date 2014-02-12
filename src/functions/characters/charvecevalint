@@ -1,7 +1,7 @@
-Function: charvecevallog
+Function: charvecevalint
 Section: number_theoretical
-C-Name: charvecevallog
+C-Name: charvecevalint
 Prototype: GGD0,L,
-Help: charvecevallog(G,chi{,K}): return the vector of K first evaluation
+Help: charvecevalint(G,chi{,K}): return the vector of K first evaluation
   exponents of chi as a Vecsmall, with non invertible values marked by -1. 
   If K is not given, take for K the modulus of G.

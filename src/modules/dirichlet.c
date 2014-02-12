@@ -9,7 +9,7 @@
  *   (just make copies)
  *
  * - implement powers of roots of unity mechanism (precompute some
- *   powers + baby-step giant step at d levels)
+ *   powers + baby-step giant-step)
  *
  * - use multiplicativity in charveceval ? (direuler-like)
  *
@@ -344,7 +344,7 @@ charvecgrouplog(GEN C, long K)
     j = j < 0 ? 1 : j;
     for(; j <= l; j++)
     {
-      long p = itos(gel(gel(C, G_FP), j));
+      long p = itos(gmael(C, G_FP, j));
       /* FIXME: really sieve ! */
       for(k=p;k<=K;k+=p) gel(a, k) = gen_0;
     }
@@ -440,7 +440,7 @@ charinit_vec(GEN C, GEN v)
       if (f)
         cond = mulii(cond, powiu(gel(P, l), E[l] - f));
       else
-        cond = mulii(cond, gel(gel(C, G_FPE), l));
+        cond = mulii(cond, gmael(C, G_FPE, l));
       if( *int_LSW( gel(v, l) ) & 1 ) odd = 1 - odd;
     }
   }
@@ -448,7 +448,7 @@ charinit_vec(GEN C, GEN v)
   red = cgetg(lg(P), t_VEC);
   for(l = lg(P) - 1;l>0;l--)
   {
-    gel(red, l) = modii(mulii(gel(gel(C, G_CYC), l), gel(v, l)), gel(C, G_EXPO));
+    gel(red, l) = modii(mulii(gmael(C, G_CYC, l), gel(v, l)), gel(C, G_EXPO));
     g = gcdii(g, gel(red, l));
   }
   order = divii(gel(C, G_EXPO), g);
@@ -481,7 +481,7 @@ charinit_small(GEN v, long N)
   red = cgetg(lg(v), t_VEC);
   for(l = lg(v) - 1;l>0;l--)
   {
-    gel(red, l) = modii(mulii(gel(gel(C, G_CYC), l), gel(v, l)), gel(C, G_EXPO));
+    gel(red, l) = modii(mulii(gmael(C, G_CYC, l), gel(v, l)), gel(C, G_EXPO));
     g = gcdii(g, gel(red, l));
   }
   order = divii(gel(C, G_EXPO), g);
@@ -521,7 +521,7 @@ charinit(GEN C, GEN a)
 /* evaluate characters */
 
   GEN
-charevallog(GEN C, GEN chi, GEN b)
+charevalint(GEN C, GEN chi, GEN b)
 {
   GEN r;
   if(typ(b) != t_COL)
@@ -534,10 +534,10 @@ charevallog(GEN C, GEN chi, GEN b)
 }
 
   GEN
-charevallog0(GEN C, GEN chi, GEN b)
+charevalint0(GEN C, GEN chi, GEN b)
 {
   pari_sp av = avma;
-  GEN r = charevallog(C, chi, b);
+  GEN r = charevalint(C, chi, b);
   if (r == NULL) {
     avma = av;
     return stoi(-1);
@@ -548,7 +548,7 @@ charevallog0(GEN C, GEN chi, GEN b)
   GEN
 charevalz(GEN C, GEN chi, GEN b, GEN z)
 {
-   GEN expo = charevallog(C, chi, b);
+   GEN expo = charevalint(C, chi, b);
    if (expo == NULL) return gen_0;
    //return powgi(z, expo);
    /* take inverse (conjugate) if larger than order/2 */
@@ -591,7 +591,7 @@ chareval(GEN C, GEN chi, GEN b, GEN z, long prec)
 /* compute all values: compute exponentiations instead of logarithms,
  * + restricted to small conductors hence result can be a vecsmall */
   GEN
-charvecevallog(GEN C, GEN chi, long K)
+charvecevalint(GEN C, GEN chi, long K)
 {
   GEN a, e, x, g, v;
   long N, order, l = 0, j, k;
@@ -652,7 +652,7 @@ charvecevallog(GEN C, GEN chi, long K)
     j = j < 0 ? 1 : j;
     for(; j <= l; j++)
     {
-      long p = itos(gel(gel(C, G_FP), j));
+      long p = itos(gmael(C, G_FP, j));
       /* FIXME: really sieve ! */
       for(k=p;k<=K;k+=p) a[k] = -1;
     }
@@ -714,14 +714,14 @@ charvecevalz(GEN C, GEN chi, long K, GEN z)
   GEN a, x;
   long k;
   pari_sp av = avma;
-  a = charvecevallog(C, chi, K);
+  a = charvecevalint(C, chi, K);
   K = lg(a);
   x = cgetg(K, t_VEC);
   for(k=1;k<K;++k)
   {
     if (a[k]>=0)
     {
-      gel(x, k) =  gpowgs(z, a[k]); /* fixme: use nice power */
+      gel(x, k) =  gpowgs(z, a[k]); /* FIXME: use nice power */
     }
     else gel(x, k) = gen_0;
   }
@@ -819,7 +819,7 @@ charvecprimitive(GEN C)
   expo = itou(gel(C, G_EXPO));
   for(l = lg(P) - 1; l>0; l--)
   {
-    prim[l] = expo /  itou(gel(gel(C, G_CYC), l));
+    prim[l] = expo /  itou(gmael(C, G_CYC, l));
     v[l] = (l>1 || E[1] != -2) ? 1 : 0;
   }
   V = cgetg(L + 1, t_VEC);
@@ -888,7 +888,7 @@ forchar_init(forchar_t *d, GEN C, long prim, long flag)
   expo = itou(gel(C, G_EXPO));
   for(l = lg(P) - 1; l>0; l--)
   {
-    cyc[l] = expo /  itou(gel(gel(C, G_CYC), l));
+    cyc[l] = expo /  itou(gmael(C, G_CYC, l));
     v[l] = (prim && (l>1 || E[1] != -2)) ? 1 : 0;
   }
   l = lg(P) - 1;
@@ -1131,7 +1131,7 @@ forprimcharveceval(GEN C, GEN v, GEN code, long flag, long prec)
   }
 }
 
-#if 0 /* not faster than precomputing charvecevallog */
+#if 0 /* not faster than precomputing charvecevalint */
 /* compute a character sum */
   GEN
 charsum(GEN C, GEN chi, GEN code, long prec)
