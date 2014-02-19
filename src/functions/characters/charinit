@@ -3,7 +3,7 @@ Section: number_theoretical
 C-Name: charinit
 Prototype: GG
 Help: charinit(G,v): initialize the Dirichlet character of index v over the
-  group G. The index v may be either a prime to modulus integer or column
-  vector corresponding to a Conrey logarithm in G.
+  character group G (see. chargroupinit). The index v may be either a prime
+  to modulus integer or column vector corresponding to a Conrey logarithm in G.
   Returns [o, v, c, p] where o is the order, v is the vector of exponents, c is
   the conductor of the character and p is its parity.

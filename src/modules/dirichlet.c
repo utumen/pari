@@ -409,12 +409,36 @@ checkprimchar(GEN C, GEN chi)
         "here conductor = ", gel(chi, C_COND), NULL);
 }
 
-/* init character from a log vector */
+/* init character from a vecsmall vector, knowing parity and conductor */
+static  GEN
+charinit_vec_cond(GEN cyc, GEN expo, GEN v, GEN cond, long odd)
+{
+  GEN red, order, chi, g;
+  long l = lg(cyc);
+  /* now compute vector of modified exponents and reduce */
+  red = cgetg(l, t_VEC);
+  g = expo;
+  for(l--; l > 0; l--)
+  {
+    gel(red, l) = modii(mulii(gel(cyc, l), gel(v, l)), expo);
+    g = gcdii(g, gel(red, l));
+  }
+  order = divii(expo, g);
+  red = gdiv(red, g);
+  chi = cgetg(C_LEN, t_VEC);
+  gel(chi, C_ORD) = order;
+  gel(chi, C_LOG) = v;
+  gel(chi, C_RED) = red;
+  gel(chi, C_COND) = cond;
+  gel(chi, C_ODD) = odd ? gen_1 : gen_0;
+  return chi;
+}
+
   GEN
 charinit_vec(GEN C, GEN v)
 {
-  GEN chi, order, red, cond;
-  GEN g = gel(C, G_EXPO), P = gel(C, G_FP), E = gel(C, G_FE);
+  GEN cond;
+  GEN P = gel(C, G_FP), E = gel(C, G_FE);
   pari_sp av = avma;
   long l, neven = 0, odd = 0;
   /* compute conductor and parity */
@@ -445,21 +469,7 @@ charinit_vec(GEN C, GEN v)
     }
   }
   /* now compute vector of modified exponents and reduce */
-  red = cgetg(lg(P), t_VEC);
-  for(l = lg(P) - 1;l>0;l--)
-  {
-    gel(red, l) = modii(mulii(gmael(C, G_CYC, l), gel(v, l)), gel(C, G_EXPO));
-    g = gcdii(g, gel(red, l));
-  }
-  order = divii(gel(C, G_EXPO), g);
-  red = gdiv(red, g);
-  chi = cgetg(C_LEN, t_VEC);
-  gel(chi, C_ORD) = order;
-  gel(chi, C_LOG) = v;
-  gel(chi, C_RED) = red;
-  gel(chi, C_COND) = cond;
-  gel(chi, C_ODD) = odd ? gen_1 : gen_0;
-  return gerepilecopy(av, chi);
+  return gerepilecopy(av, charinit_vec_cond(gel(C, G_CYC), gel(C, G_EXPO), v, cond, odd));
 }
 
   GEN
@@ -1060,14 +1070,15 @@ forprimcharveceval(GEN C, GEN v, GEN code, long flag, long prec)
   {
     GEN e, lim = phi;
     GEN c;
+    GEN N, cyc, expo;
     long l, i, j;
-    long par; /* parity */
+    long odd; /* parity */
     pari_sp av2;
     /* exponent vector */
     e = cgetg(L, t_VECSMALL);
     for(l=1;l<L;++l) e[l] = 1;
     if(bad2) e[1] = 0;
-    par = (L + bad2 + 1) % 2 ;
+    odd = (L + 1) % 2 ;
     /* last exponent for loop: 1 <= e <= phi(p^ep)-1 */
     for(l=1;l<L;++l) lim[l]--;
     L--; /* use correct value now */
@@ -1079,6 +1090,7 @@ forprimcharveceval(GEN C, GEN v, GEN code, long flag, long prec)
       if( p[L] == 2 && gel(C, G_FE)[L] > 3)
         lim[L] = lim[L]>>1;
     }
+    N = gel(C, G_MOD); cyc = gel(C, G_CYC); expo = gel(C, G_EXPO);
     /* FIXME: case 2 */
     av2 = avma;
     push_lex(gen_0, code);
@@ -1088,7 +1100,7 @@ forprimcharveceval(GEN C, GEN v, GEN code, long flag, long prec)
     {
       /* eval code */
       set_lex(-1, gel(a, j));
-      c = charinit_vec(C, vecsmall_to_col(e));
+      c = charinit_vec_cond(cyc, expo, vecsmall_to_col(e), N, odd);
       set_lex(-2, c);
       closure_evalvoid(code);
       if (loop_break()) break;
@@ -1112,7 +1124,8 @@ forprimcharveceval(GEN C, GEN v, GEN code, long flag, long prec)
       if( bad2 && j == 1) break; /* new loop */
 #endif
       /* update a[j] using a[i] values and multiplication by chi[j] */
-      e[j]++; par = 1 - par;
+      e[j]++;
+      if(!bad2 || j != 2) odd = 1 - odd;
       if (e[j] % p[j])
       {
         /* primitive */
@@ -1120,7 +1133,8 @@ forprimcharveceval(GEN C, GEN v, GEN code, long flag, long prec)
           gmael(a, j, k) = gmul(gmael(a, i, k), gmael(chi, j, k));
       } else {
         /* mult by chi_j(k)^2 = chi_j(k^2) */
-        e[j]++; par = 1 - par;
+        e[j]++;
+        if(!bad2 || j != 2) odd = 1 - odd;
         for(k=1; k<K; ++k)
           gmael(a, j, k) = gmul(gmael(a, i, k), gmael(chi2, j, k));
       }
