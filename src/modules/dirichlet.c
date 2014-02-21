@@ -275,64 +275,95 @@ chargrouplog(GEN C, GEN h)
 }
 
   GEN
-charvecgrouplog(GEN C, long K)
+charvecgrouplog_smallK(GEN C, long K)
+{
+  GEN a = cgetg(K, t_VEC);
+  long k;
+  for(k = 1; k< K; ++k)
+  {
+    gel(a, k) = conrey_log(C, utoi(k));
+    if( gel(a, k) == NULL ) gel(a, k) = gen_0;
+  }
+  return a;
+}
+
+  GEN
+charvecgrouplog_medK(GEN C, long K)
+{
+  /* prime by prime */
+  GEN a;
+  long L, l, k;
+  L = lg( gel(C, G_CYC) );
+  a = cgetg(K, t_VEC);
+  for(k = 1; k< K; ++k) gel(a, k) = cgetg(L, t_VECSMALL);
+  if( ( (*int_LSW( gel(C, G_MOD) )) & 1) == 0 )
+  {
+    for( k = 2; k < K; k += 2) gel(a, k) = gen_0;
+  }
+  for(l = 1; l < L; ++l)
+  {
+    long p, pe, g, x;
+    long j;
+    p = itou(gmael(C, G_FP, l));
+    pe = itou(gmael(C, G_FPE, l));
+    g = itos(gmael(C, G_GENS, l));
+    if( g < 0 ) g += pe;
+    /* remove all multiples of p */
+    for(k = p; k < K; k += p) gel(a, k) = gen_0;
+    /* fill with logarithm */
+    gel(a, 1)[l] = 0;
+    for(j = 1, x = g; x > 1; j++)
+    {
+      if( x < K && !gequal0(gel(a, x))) gel(a, x)[l] = j;
+      x = x*g % pe;
+    }
+    for(k = pe + 1; k < K; ++k)
+    {
+      if( gequal0(gel(a, k)) ) continue;
+      gel(a, k)[l] = gel(a, k % pe)[l];
+    }
+  }
+  return a;
+}
+
+  GEN
+charvecgrouplog_bigK(GEN C, long K)
 {
   GEN a, e, x, g;
   long N, l = 0, j, k;
   checkchargroup(C);
   N = itos(gel(C, G_MOD));
   a = cgetg((K ? K+1 : N+1), t_VEC);
-  if(N<=2) 
+  /* assume N > 2 */
+  g = vec_to_vecsmall(gel(C, G_NGEN));
+  l = lg(g);
+  e = cgetg(l, t_VECSMALL);
+  x = cgetg(l, t_VECSMALL);
+  /* forvec-type loop:
+     x is a vector g1^e1, g1^e1*g2^e2, .... g1^e1*...gl^el
+     multiply component j by gj when gj+1 = gj
+     */
+  for(j=1;j<l;j++) { e[j] = 0; x[j] = 1;}
+  l--;
+  while (1)
   {
-    switch(N)
+    /* by construction chi( x[l] ) = exp( e[l] / order ) */ 
+    if(!K||x[l]<=K) gel(a, x[l]) = leafcopy(e);
+    /* next value: mult x[j] by g[j], go on while this is equal to x[j-1] */
+    for(j=l;j>0;j--)
     {
-      case 1:
-        for(k=lg(a)-1;k>0;k--) gel(a, k) = cgetg(1, t_COL);
-        return a;
-        break;
-      case 2:
-        l = lg(a);
-        for(k=1;k<l;k+=2)
-        {
-          gel(a, k) = cgetg(1, t_COL);
-          gel(a, k+1) = gen_0;
-        }
-        return a;
-        break;
+      x[j] = ( x[j] * g[j] ) % N;
+      e[j]++;
+      if (j > 1 && x[j] != x[j-1]) break;
     }
-  }
-  else
-  {
-    g = vec_to_vecsmall(gel(C, G_NGEN));
-    l = lg(g);
-    e = cgetg(l, t_VECSMALL);
-    x = cgetg(l, t_VECSMALL);
-    /* forvec-type loop:
-       x is a vector g1^e1, g1^e1*g2^e2, .... g1^e1*...gl^el
-       multiply component j by gj when gj+1 = gj
-       */
-    for(j=1;j<l;j++) { e[j] = 0; x[j] = 1;}
-    l--;
-    while (1)
+    /* finished ? */
+    if (!j)
     {
-      /* by construction chi( x[l] ) = exp( e[l] / order ) */ 
-      if(!K||x[l]<=K) gel(a, x[l]) = leafcopy(e);
-      /* next value: mult x[j] by g[j], go on while this is equal to x[j-1] */
-      for(j=l;j>0;j--)
-      {
-        x[j] = ( x[j] * g[j] ) % N;
-        e[j]++;
-        if (j > 1 && x[j] != x[j-1]) break;
-      }
-      /* finished ? */
-      if (!j)
-      {
-        if (x[1] == 1) break;
-        j++;
-      }
-      /* write next values */
-      for(k=j+1;k<=l;k++) { x[k] = x[j]; e[k] = 0;}
+      if (x[1] == 1) break;
+      j++;
     }
+    /* write next values */
+    for(k=j+1;k<=l;k++) { x[k] = x[j]; e[k] = 0;}
   }
   /* fill non invertibles with 0, by sieving */
   {
@@ -349,9 +380,52 @@ charvecgrouplog(GEN C, long K)
       for(k=p;k<=K;k+=p) gel(a, k) = gen_0;
     }
   }
-  /* copy if K > N ( no copies, in fact ) */
+  /* leaf copies for K > N */
   if( K > N ) for(j=N+1;j<=K;++j) gel(a, j) = gel(a, j-N);
   return a; /* not memory clean, but memory friendly */
+}
+
+  GEN
+charvecgrouplog(GEN C, long K)
+{
+  long N;
+  checkchargroup(C);
+  N = itos(gel(C, G_MOD));
+  if(N<=2) 
+  {
+    GEN a;
+    long k;
+    K = K ? K+1 : N+1;
+    a = cgetg(K, t_VEC);
+    switch(N)
+    {
+      case 1:
+        for(k=1;k<K;++k) gel(a, k) = cgetg(1, t_COL);
+        return a;
+        break;
+      case 2:
+        for(k=1;k<K;k+=2)
+        {
+          gel(a, k) = cgetg(1, t_COL);
+          gel(a, k+1) = gen_0;
+        }
+        return a;
+        break;
+    }
+  }
+  /* if K big, use big loop */
+  if( !K || 5 * K >= N )
+    return charvecgrouplog_bigK(C, K);
+  /* otherwise smaller one */
+  {
+    /* FIXME: tune this limit, in particular when DL gets improved */
+    long lim = 0, L;
+    for( L = lg(gel(C, G_FPE))-1; L; L--)
+      lim += itou(gmael(C, G_FPE, L));
+    if ( K > usqrt(lim) )
+      return charvecgrouplog_medK(C, K + 1);
+    return charvecgrouplog_smallK(C, K + 1);
+  }
 }
 
   GEN
