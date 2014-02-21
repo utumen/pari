@@ -495,9 +495,9 @@ install-lib-dyn-base:
 	$install_implib
 
 install-lib-dyn-link: install-lib-dyn-base
+	\$(LN) \$(LIBPARI_DYN) \$(LIBDIR)/\$(LIBPARI_SO);
 	-if test "\$(LIBPARI_SONAME)" != "\$(LIBPARI_SO)"; then \
-	  \$(LN) \$(LIBPARI_DYN) \$(LIBDIR)/\$(LIBPARI_SONAME);\
-	  \$(LN) \$(LIBPARI_DYN) \$(LIBDIR)/\$(LIBPARI_SO); fi
+	  \$(LN) \$(LIBPARI_DYN) \$(LIBDIR)/\$(LIBPARI_SONAME); fi
 install-lib-dyn: \$(LIBPARI_DYN) install-lib-dyn-link
 
 nsis: gp
@@ -683,7 +683,7 @@ parilvl0.h: \$(L0MODS)
 EOT
 fi
 
-if test -f $TOP/.git/index; then
+if test -f "$TOP/.git/index"; then
   vcfile="../.git/index"
   cat >> $file <<EOT
 paricfg.h: $vcfile $cfg/version

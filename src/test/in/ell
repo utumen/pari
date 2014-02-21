@@ -108,6 +108,7 @@ e = ellinit(ellfromj(1/3),  O(3^5)); e.tate
 e.roots
 E = ellchangecurve(e,[3,1,1,2]);
 E.tate
+iferr(ellztopoint(e,3),E,E)
 
 e = ellinit(ellfromj(11/8),  O(2^5));
 e.tate
@@ -227,13 +228,11 @@ for (i=1,#J,
 
 p=2^32+15;
 ellcard(ellinit([1,2,3,4,5], p))
-ellinit([1])
 E=ellinit([625,15625]);
 elllocalred(E,5)
 ellisoncurve(E,[0.,125.])
 ellisoncurve(E,[0.,125+1e-50])
 elladd(E,[0.,125.],[0.,125+1e-38])
-ellinit([1])
 x='x;
 E=ellinit([x^2,x])
 ellminimalmodel(E)
@@ -248,3 +247,9 @@ ellinit([ffgen(5),1],5)
 ellinit([ffgen(5),1],3)
 ellinit([1.,1],precision(1.,60))
 ellinit([1.,Mod(1,3)])
+
+\\#1527
+E = ellinit([0,0,0,-82,0]);
+ellrootno(E,2)
+ellrootno(E)
+ellrootno(E,2)

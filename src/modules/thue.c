@@ -402,20 +402,25 @@ new_sol(GEN z, GEN S)
   return 1;
 }
 
+/* add solution (x,y) if not already known */
 static void
 add_sol(GEN *pS, GEN x, GEN y)
 {
   GEN u = mkvec2(x,y);
   if (new_sol(u, *pS)) *pS = shallowconcat(*pS, mkvec(u));
 }
-
+/* z = P(p,q), d = deg P, |z| = |rhs|. Check signs and (possibly)
+ * add solutions (p,q), (-p,-q) */
 static void
-check_sol(GEN x, GEN y, GEN P, GEN rhs, GEN *pS)
+add_pm(GEN *pS, GEN p, GEN q, GEN z, long d, GEN rhs)
 {
-  if (gequal0(y))
-  { if (equalii(powiu(x,degpol(P)), rhs)) add_sol(pS, x, gen_0); }
+  if (signe(z) == signe(rhs))
+  {
+    add_sol(pS, p, q);
+    if (!odd(d)) add_sol(pS, negi(p), negi(q));
+  }
   else
-  { if (equalii(poleval(RgX_rescale(P,y),x), rhs)) add_sol(pS, x, y); }
+    if (odd(d))  add_sol(pS, negi(p), negi(q));
 }
 
 /* Check whether a potential solution is a true solution. Return 0 if
@@ -428,13 +433,14 @@ CheckSol(GEN *pS, GEN z1, GEN z2, GEN P, GEN rhs, GEN ro)
 
   y = grndtoi(real_i(gdiv(gsub(z2,z1), gsub(ro1,ro2))), &e);
   if (e > 0) return 0;
+  if (!signe(y)) return 1; /* y = 0 taken care of in SmallSols */
   x = gadd(z1, gmul(ro1, y));
   x = grndtoi(real_i(x), &e);
   if (e > 0) return 0;
   if (e <= -13)
-  {
-    check_sol(     x ,      y,  P,rhs,pS);
-    check_sol(negi(x), negi(y), P,rhs,pS);
+  { /* y != 0 and rhs != 0; check whether P(x,y) = rhs or P(-x,-y) = rhs */
+    GEN z = poleval(RgX_rescale(P,y),x);
+    if (absi_equal(z, rhs)) add_pm(pS, x,y, z, degpol(P), rhs);
   }
   return 1;
 }
@@ -502,17 +508,8 @@ MiddleSols(GEN *pS, GEN bound, GEN roo, GEN poly, GEN rhs, long s, GEN c1)
       setabssign(Q);
       if (Z_ispowerall(Q, d, &Q))
       {
-        if (!is_pm1(Q)) {
-          p = mulii(p, Q);
-          q = mulii(q, Q);
-        }
-        if (signe(z) == signe(rhs))
-        {
-          add_sol(pS, p, q);
-          if (!odd(d)) add_sol(pS, negi(p), negi(q));
-        }
-        else
-          if (odd(d))  add_sol(pS, negi(p), negi(q));
+        if (!is_pm1(Q)) { p = mulii(p, Q); q = mulii(q, Q); }
+        add_pm(pS, p, q, z, d, rhs);
       }
     }
     if (j == lg(t)) pari_err_BUG("Short continued fraction in thue");
@@ -557,12 +554,7 @@ SmallSols(GEN S, GEN x3, GEN poly, GEN rhs)
 
   if (DEBUGLEVEL>1) err_printf("* Checking for small solutions <= %Ps\n", x3);
   if (lgefint(x3) > 3)
-  {
-    char *s = pari_sprintf("thue (SmallSols): y <= %Ps", x3);
-    char *t = pari_strdup(s);
-    pari_free(s);
-    pari_err_OVERFLOW(t);
-  }
+    pari_err_OVERFLOW(stack_sprintf("thue (SmallSols): y <= %Ps", x3));
   By = itou(x3);
   /* y = 0 first: solve X^n = rhs */
   if (odd(n))
@@ -594,7 +586,7 @@ SmallSols(GEN S, GEN x3, GEN poly, GEN rhs)
     if (low_stack(lim,stack_lim(av,1)))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"SmallSols");
-      S = gerepilecopy(av, S);
+      gerepileall(av, 2, &S, &rhs2);
       P = cgetg(l, t_POL); P[1] = poly[1];
     }
   }
@@ -1104,7 +1096,7 @@ thue(GEN tnf, GEN rhs, GEN ne)
       ry = nfrootsQ(Rab);
       for (k = 1; k < lg(ry); k++)
         if (typ(gel(ry,k)) == t_INT) check_y(&S, P, POL, gel(ry,k), rhs);
-      if (!odd(e)) {
+      if (odd(e)) {
         Rab = gsubst(gsubst(R, va, negi(df)), vb, negi(dg));
         ry = nfrootsQ(Rab);
         for (k = 1; k < lg(ry); k++)

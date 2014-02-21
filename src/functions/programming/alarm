@@ -21,7 +21,7 @@ Doc: if \var{code} is omitted, trigger an \var{e\_ALARM} exception after $s$
    ? type(E)
    %3 = "t_ERROR"
    ? print(E)
-   %4 = error("968 ms.\n.")
+   %4 = error("alarm interrupt after 964 ms.")
    ? alarm(10, factor(N));   \\ enough time
    %5 =
    [ 10000000000000000000000013 1]
@@ -40,10 +40,10 @@ Doc: if \var{code} is omitted, trigger an \var{e\_ALARM} exception after $s$
  }
  @eprog\noindent We either return the factorization directly, or replace the
  \typ{ERROR} result by a simple bounded factorization \kbd{factor(N, 2\pow 24)}.
- Note the \tet{factor_add_primes} trick: any prime larger than $2^24$
+ Note the \tet{factor_add_primes} trick: any prime larger than $2^{24}$
  discovered while attempting the initial factorization is stored and
  remembered. When the alarm rings, the subsequent bounded factorization finds
  it right away.
 
- It is not possible to set a new alarm \emph{within} another \kbd{alarm}
- code: the new timer erases the parent one.
+ \misctitle{Caveat} It is not possible to set a new alarm \emph{within}
+ another \kbd{alarm} code: the new timer erases the parent one.
