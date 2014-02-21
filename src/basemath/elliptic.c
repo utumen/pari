@@ -360,6 +360,7 @@ do_padic_agm(GEN *ptx, GEN *pty, GEN a1, GEN b1)
   {
     GEN p1, d, a = a1, b = b1;
     b1 = Qp_sqrt(gmul(a,b));
+    if (!b1) pari_err_PREC("p-adic AGM");
     if (!equalii(padic_mod(b1), bp)) b1 = gneg_i(b1);
     a1 = gmul2n(gadd(gadd(a,b),gmul2n(b1,1)),-2);
     d = gsub(a1,b1);
@@ -1713,16 +1714,18 @@ doellQp_root(GEN E, long prec)
   GEN c4=ell_get_c4(E), c6=ell_get_c6(E), j=ell_get_j(E), p=ellQp_get_p(E);
   GEN c4p, c6p, T, a, pe;
   long alpha;
+  int pis2 = equaliu(p, 2);
   if (Q_pval(j, p) >= 0) pari_err_DOMAIN(".root", "v_p(j)", ">=", gen_0, j);
   /* v(j) < 0 => v(c4^3) = v(c6^2) = 2 alpha */
   alpha = Q_pvalrem(ell_get_c4(E), p, &c4) >> 1;
   if (alpha) (void)Q_pvalrem(ell_get_c6(E), p, &c6);
   /* Renormalized so that v(c4) = v(c6) = 0; multiply by p^alpha at the end */
+  if (prec < 4 && pis2) prec = 4;
   pe = powiu(p, prec);
   c4 = Rg_to_Fp(c4, pe); c4p = remii(c4,p);
   c6 = Rg_to_Fp(c6, pe); c6p = remii(c6,p);
-  if (equaliu(p, 2))
-  { /* Use 432(X/4) = 27X^3 - 9c4 X - 2c6 to have integral root; a=0 mod 2 */
+  if (pis2)
+  { /* Use 432T(X/4) = 27X^3 - 9c4 X - 2c6 to have integral root; a=0 mod 2 */
     T = mkpoln(4, utoipos(27), gen_0, Fp_muls(c4, -9, pe), Fp_muls(c6, -2, pe));
     a = ZpX_liftroot(T, gen_0, p, prec);
     alpha -= 2;
@@ -3797,8 +3800,9 @@ doellrootno(GEN e)
   }
   else
   {
-    e = ellglobalred_all(e, &S, &v);
+    GEN E = ellglobalred_all(e, &S, &v);
     obj_insert(e, Q_GLOBALRED, S);
+    e = E;
   }
   P = gmael(S,3,1); l = lg(P);
   V = cgetg(l, t_VECSMALL);
@@ -3839,7 +3843,7 @@ ellrootno(GEN e, GEN p)
   if (!signe(p)) return -1; /* local factor at infinity */
   if ( (S = obj_check(e, Q_ROOTNO)) )
   {
-    GEN T = obj_check(e, Q_GLOBALRED), NP = gmael(T,4,1);
+    GEN T = obj_check(e, Q_GLOBALRED), NP = gmael(T,3,1);
     long i, l = lg(NP);
     for (i = 1; i < l; i++)
     {
@@ -4642,11 +4646,6 @@ tors(GEN e, long k, GEN p, GEN q, GEN v)
 }
 
 static GEN
-_pow(void *E, GEN x, GEN n) { return ellmul_Z((GEN)E,x,n); }
-
-static const struct bb_group ell_group={_mul,_pow,NULL,hash_GEN,gequal,ell_is_inf};
-
-static GEN
 doellff_get_o(GEN E)
 {
   GEN G = ellgroup(E, NULL), d1 = gel(G,1);
@@ -5111,7 +5110,7 @@ elltors_divpol(GEN E)
     if (!gel(p,7)) B /= 7;
   }
   /* B is the exponent of E_tors(Q), r2 is the rank of its 2-Sylow,
-   * for i > 2, p[i] is a point of order i if one exists and i is a prime power
+   * for i > 1, p[i] is a point of order i if one exists and i is a prime power
    * and NULL otherwise */
   if (r2 == 2) /* 2 cyclic factors */
   { /* C2 x C2 */
@@ -5136,7 +5135,7 @@ elltors_divpol(GEN E)
       if (B>>v2 == 1)
         P = gel(p, B);
       else
-        P = elladd(E, gel(p, B>>v2), gel(T2,1));
+        P = elladd(E, gel(p, B>>v2), gel(p,1<<v2));
     }
     else P = gel(p, B);
   }

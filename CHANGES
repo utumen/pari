@@ -1,7 +1,25 @@
 # $Id$
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 
-Done for version 2.6.2 (released ??/??/2014):
+Done for version ????? (released ??/??/2014):
+
+  Fixed
+    1- e = ellinit(E over Qp); ellztopoint(e, 3) --> SEGV
+    2- thue((x^2+1)^2*(x^2-2),-4) --> missing solutions [+-1, +-1]
+BA  3- spaces in directory names were not supported
+    4- silent overflow when inputing t_REAL of huge exponent [#1526]
+    5- zeta(2+10^-101*I) -> overflow
+    6- RgX_mullow(f,g,n) could return a result of degree n (instead of < n)
+       Same with RgX_sqrlow
+    7- ellrootno(E) could lead to a SEGV [#1527]
+    8- issquare(Mod(3,22)) -> 0 [#1528]
+JD  9- polcyclo(5, Mod(-1,3)) was the negative of correct value
+JD 10- elltors(ellinit("90c3")) returned Z/12 but a generator of order 6
+   11- thue(thueinit(x^3-x-1),1578191) => oo loop [#1532]
+   12- catastrophic cancellation in eint1 (x moderately large)
+   13- SEGV in ellweilpairing [#1535]
+
+Done for version 2.6.2 (released 30/01/2014):
 
   Fixed
     1- eulerphi(t_INT factorization) corrupted the input
@@ -146,8 +164,8 @@ JD 14- polcyclo(n, x) now works for all roots of 1
        of RgX_mul (~ Karatsuba)
    25- [libpari] renamed gcmpX -> gequalX
    26- [libpari] renamed ordred -> polredord
-   27- the prid structure: the anti-uniformizer tau (pr_get_tau) is now stored
-       via its multiplication table
+   27- the prid structure returned by idealprimedec: the anti-uniformizer
+       tau (pr_get_tau) is now stored via its multiplication table
    28- rnfpolredabs(x,3) did not conform to the documentation (which did not
        make sense). Fix documentation and function, for rnfpolredbest as well.
    29- [libpari] renamed recip -> serreverse
@@ -177,6 +195,8 @@ BA 35- FlxYqQ_pow: renamed to FlxYqq_pow, and moduli order changed.
        the exponents of real/imaginary parts are close, increasing the
        precision by the exponent difference (increasing overhead...): not done
        yet.
+   41- renamed mpexp1 -> mpexpm1, cxexp1 -> cxexpm1
+   42- change prototye of mpsincos1 and rename -> mpsincosm1
 
   Added
 EP  1- Configure option for gcov/lcov support
@@ -240,6 +260,7 @@ BA 40- [libpari] FpM_powu/Flm_powu/F2m_powu
        bid_get_grp, bid_get_no
    43- [libpari] FpX_disc
    44- [libpari] retmkcomplex
+   45- GP function expm1 (= exp - 1, avoiding cancellation)
 
   Removed
     1- optional flag to factorpadic() [ enabling Buchman-Lenstra + round2 ]
