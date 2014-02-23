@@ -1035,7 +1035,9 @@ ZV_to_nv(GEN x)
 
 GEN
 zm_to_ZM(GEN x)
-{ pari_APPLY_type(t_MAT, zc_to_ZC(gel(x,i))) }
+{
+  PARI_ASSERT(x, t_MAT);
+  pari_APPLY_type(t_MAT, zc_to_ZC(gel(x,i))) }
 
 GEN
 zmV_to_ZMV(GEN x)
@@ -1044,7 +1046,9 @@ zmV_to_ZMV(GEN x)
 /* same as Flm_to_ZM but do not assume positivity */
 GEN
 ZM_to_zm(GEN x)
-{ pari_APPLY_same(ZV_to_zv(gel(x,i))) }
+{
+  PARI_ASSERT(x, t_MAT);
+  pari_APPLY_same(ZV_to_zv(gel(x,i))) }
 
 GEN
 zv_to_Flv(GEN x, ulong p)

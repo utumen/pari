@@ -152,3 +152,16 @@ enum {
 #define PREC_PRIME_VIADIFF(p,d) STMT_START { (p) -= *--(d); } STMT_END
 #define NEXT_PRIME_VIADIFF_CHECK(p,d)  STMT_START \
   { if (!*(d)) pari_err_MAXPRIME(0); NEXT_PRIME_VIADIFF(p,d); } STMT_END
+
+#ifdef PARIASSERT
+#define PARI_ASSERT(x,t) STMT_START {\
+  if (typ(x)!=t) pari_err_TYPE(type_name(t), x); } STMT_END
+#define PARI_ASSERT2(x,t1,t2) STMT_START {\
+  if (typ(x)!=t1 && typ(x)!=t2) pari_err_TYPE(type_name(t1),x); } STMT_END
+#define PARI_ASSERT3(x,t1,t2,t3) STMT_START {\
+  if (typ(x)!=t1 && typ(x)!=t2 && typ(x)!=t3) pari_err_TYPE(type_name(t1),x); } STMT_END
+#else
+#define PARI_ASSERT(x,t)
+#define PARI_ASSERT2(x,t1,t2)
+#define PARI_ASSERT3(x,t1,t2,t3)
+#endif

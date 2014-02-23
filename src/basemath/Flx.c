@@ -325,6 +325,8 @@ int
 Flx_equal(GEN V, GEN W)
 {
   long l = lg(V);
+  PARI_ASSERT(V, t_VECSMALL);
+  PARI_ASSERT(W, t_VECSMALL);
   if (lg(W) != l) return 0;
   while (--l > 1) /* do not compare variables, V[1] */
     if (V[l] != W[l]) return 0;

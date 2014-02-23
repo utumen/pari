@@ -34,11 +34,20 @@ ZX_max_lg(GEN x)
   return prec;
 }
 
+#ifdef PARIASSERT
+#define PARI_ASSERT_ZX(x) STMT_START {\
+  if ((lgpol(x)==0 && signe(x)!=0) || (lgpol(x) && !signe(leading_term(x)))) pari_err_BUG("signe"); } STMT_END
+#else
+#define PARI_ASSERT_ZX(x)
+#endif
+
 GEN
 ZX_add(GEN x, GEN y)
 {
   long lx,ly,i;
   GEN z;
+  PARI_ASSERT_ZX(x);
+  PARI_ASSERT_ZX(y);
   lx = lg(x); ly = lg(y); if (lx < ly) swapspec(x,y, lx,ly);
   z = cgetg(lx,t_POL); z[1] = x[1];
   for (i=2; i<ly; i++) gel(z,i) = addii(gel(x,i),gel(y,i));
@@ -53,6 +62,8 @@ ZX_sub(GEN x,GEN y)
 {
   long i, lx = lg(x), ly = lg(y);
   GEN z;
+  PARI_ASSERT_ZX(x);
+  PARI_ASSERT_ZX(y);
   if (lx >= ly)
   {
     z = cgetg(lx,t_POL); z[1] = x[1];
@@ -78,6 +89,7 @@ GEN
 ZX_neg(GEN x)
 {
   long i, l = lg(x);
+  PARI_ASSERT_ZX(x);
   GEN y = cgetg(l,t_POL);
   y[1] = x[1]; for(i=2; i<l; i++) gel(y,i) = negi(gel(x,i));
   return y;
@@ -86,6 +98,7 @@ GEN
 ZX_copy(GEN x)
 {
   long i, l = lg(x);
+  PARI_ASSERT_ZX(x);
   GEN y = cgetg(l, t_POL);
   y[1] = x[1];
   for (i=2; i<l; i++)
@@ -120,6 +133,7 @@ GEN
 ZX_Z_add(GEN y, GEN x)
 {
   long lz, i;
+  PARI_ASSERT_ZX(y);
   GEN z = cgetg_copy(y, &lz);
   if (lz == 2) { set_avma((pari_sp)(z + 2)); return scalar_ZX(x,varn(y)); }
   z[1] = y[1];
@@ -132,6 +146,7 @@ GEN
 ZX_Z_add_shallow(GEN y, GEN x)
 {
   long lz, i;
+  PARI_ASSERT_ZX(y);
   GEN z = cgetg_copy(y, &lz);
   if (lz == 2) { set_avma((pari_sp)(z + 2)); return scalar_ZX_shallow(x,varn(y)); }
   z[1] = y[1];
@@ -145,6 +160,7 @@ GEN
 ZX_Z_sub(GEN y, GEN x)
 {
   long lz, i;
+  PARI_ASSERT_ZX(y);
   GEN z = cgetg_copy(y, &lz);
   if (lz == 2)
   { /* scalarpol(negi(x), v) */
@@ -166,6 +182,7 @@ GEN
 Z_ZX_sub(GEN x, GEN y)
 {
   long lz, i;
+  PARI_ASSERT_ZX(y);
   GEN z = cgetg_copy(y, &lz);
   if (lz == 2) { set_avma((pari_sp)(z + 2)); return scalar_ZX(x,varn(y)); }
   z[1] = y[1];
@@ -179,6 +196,7 @@ GEN
 ZX_Z_divexact(GEN y,GEN x)
 {
   long i, l = lg(y);
+  PARI_ASSERT_ZX(y);
   GEN z = cgetg(l,t_POL); z[1] = y[1];
   for(i=2; i<l; i++) gel(z,i) = diviiexact(gel(y,i),x);
   return z;
@@ -198,6 +216,7 @@ ZX_Z_mul(GEN y,GEN x)
 {
   GEN z;
   long i, l;
+  PARI_ASSERT_ZX(y);
   if (!signe(x)) return pol_0(varn(y));
   l = lg(y); z = cgetg(l,t_POL); z[1] = y[1];
   for(i=2; i<l; i++) gel(z,i) = mulii(gel(y,i),x);
@@ -209,6 +228,7 @@ ZX_mulu(GEN y, ulong x)
 {
   GEN z;
   long i, l;
+  PARI_ASSERT_ZX(y);
   if (!x) return pol_0(varn(y));
   l = lg(y); z = cgetg(l,t_POL); z[1] = y[1];
   for(i=2; i<l; i++) gel(z,i) = mului(x,gel(y,i));
@@ -220,6 +240,7 @@ ZX_shifti(GEN y, long n)
 {
   GEN z;
   long i, l;
+  PARI_ASSERT_ZX(y);
   l = lg(y); z = cgetg(l,t_POL); z[1] = y[1];
   for(i=2; i<l; i++) gel(z,i) = shifti(gel(y,i),n);
   return ZX_renormalize(z,l);
@@ -230,6 +251,7 @@ ZX_remi2n(GEN y, long n)
 {
   GEN z;
   long i, l;
+  PARI_ASSERT_ZX(y);
   l = lg(y); z = cgetg(l,t_POL); z[1] = y[1];
   for(i=2; i<l; i++) gel(z,i) = remi2n(gel(y,i),n);
   return ZX_renormalize(z,l);
@@ -263,7 +285,7 @@ ZX_deriv(GEN x)
 {
   long i,lx = lg(x)-1;
   GEN y;
-
+  PARI_ASSERT_ZX(x);
   if (lx<3) return pol_0(varn(x));
   y = cgetg(lx,t_POL);
   for (i=2; i<lx ; i++) gel(y,i) = mului(i-1,gel(x,i+1));
@@ -274,6 +296,8 @@ int
 ZX_equal(GEN V, GEN W)
 {
   long i, l = lg(V);
+  PARI_ASSERT_ZX(V);
+  PARI_ASSERT_ZX(W);
   if (lg(W) != l) return 0;
   for (i = 2; i < l; i++)
     if (!equalii(gel(V,i), gel(W,i))) return 0;
@@ -293,6 +317,7 @@ long
 ZX_val(GEN x)
 {
   long vx;
+  PARI_ASSERT_ZX(x);
   if (!signe(x)) return LONG_MAX;
   for (vx = 0;; vx++)
     if (signe(gel(x,2+vx))) break;
@@ -302,6 +327,7 @@ long
 ZX_valrem(GEN x, GEN *Z)
 {
   long vx;
+  PARI_ASSERT_ZX(x);
   if (!signe(x)) { *Z = pol_0(varn(x)); return LONG_MAX; }
   for (vx = 0;; vx++)
     if (signe(gel(x,2+vx))) break;
@@ -441,6 +467,7 @@ ZX_rescale2n(GEN P, long n)
 {
   long i, l = lg(P), ni = n;
   GEN Q;
+  PARI_ASSERT_ZX(P);
   if (l==2) return pol_0(varn(P));
   Q = cgetg(l,t_POL);
   gel(Q,l-1) = icopy(gel(P,l-1));
@@ -457,6 +484,7 @@ GEN
 ZX_rescale(GEN P, GEN h)
 {
   long l = lg(P);
+  PARI_ASSERT_ZX(P);
   GEN Q = cgetg(l,t_POL);
   if (l != 2)
   {
@@ -659,6 +687,7 @@ ZX_sqrspec(GEN x, long nx)
 GEN
 ZX_sqr(GEN x)
 {
+  PARI_ASSERT_ZX(x);
   GEN z = ZX_sqrspec(x+2, lgpol(x));
   z[1] = x[1];
   return z;
@@ -684,6 +713,8 @@ GEN
 ZX_mul(GEN x, GEN y)
 {
   GEN z;
+  PARI_ASSERT_ZX(x);
+  PARI_ASSERT_ZX(y);
   if (x == y) return ZX_sqr(x);
   z = ZX_mulspec(x+2,y+2,lgpol(x),lgpol(y));
   z[1] = x[1];
@@ -698,6 +729,8 @@ ZX_rem(GEN x, GEN y)
   long vx, dx, dy, dz, i, j, sx, lr;
   pari_sp av0, av;
   GEN z,p1,rem;
+  PARI_ASSERT_ZX(x);
+  PARI_ASSERT_ZX(y);
 
   vx = varn(x);
   dy = degpol(y);

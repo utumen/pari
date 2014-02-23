@@ -120,28 +120,40 @@ typedef long *GEN;
 #define setsigne(x,s) (((ulong*)(x))[1]=\
                         (((ulong*)(x))[1]&(~SIGNBITS)) | (ulong)evalsigne(s))
 
-#define lgefint(x)      ((long)(((ulong)((x)[1])) & LGBITS))
+#ifdef PARIASSERT
+#define WRAP_ASSERT(x,t,e) ({PARI_ASSERT(x,t); (e);})
+#define WRAP_ASSERT2(x,t1,t2,e) ({PARI_ASSERT2(x,t1,t2); (e);})
+#else
+#define WRAP_ASSERT(x,t,e) e
+#define WRAP_ASSERT2(x,t1,t2,e) e
+#endif
+
+#define lgefint(x)      WRAP_ASSERT(x,t_INT,((long)(((ulong)((x)[1])) & LGBITS)))
 #define setlgefint(x,s) (((ulong*)(x))[1]=\
                           (((ulong*)(x))[1]&(~LGBITS)) | (ulong)evallgefint(s))
 
-#define realprec(x)   ((long)(((ulong)((x)[0])) & LGBITS))
+#define realprec(x)   WRAP_ASSERT(x,t_REAL,((long)(((ulong)((x)[0])) & LGBITS)))
 #define setprec(x,s)  (((ulong*)(x))[0]=\
                       (((ulong*)(x))[0]&(~LGBITS)) | evallg(s))
 #define incrprec(x)   ((x)++)
 
-#define expo(x)       ((long) ((((ulong)((x)[1])) & EXPOBITS) - HIGHEXPOBIT))
+#define expo(x)       WRAP_ASSERT(x,t_REAL,\
+                      ((long) ((((ulong)((x)[1])) & EXPOBITS) - HIGHEXPOBIT)))
 #define setexpo(x,s)  (((ulong*)(x))[1]=\
                        (((ulong*)(x))[1]&(~EXPOBITS)) | (ulong)evalexpo(s))
 
-#define valp(x)       ((long) ((((ulong)((x)[1])) & VALPBITS) - HIGHVALPBIT))
+#define valp(x)       WRAP_ASSERT2(x,t_SER,t_PADIC,\
+                        ((long) ((((ulong)((x)[1])) & VALPBITS) - HIGHVALPBIT)))
 #define setvalp(x,s)  (((ulong*)(x))[1]=\
                        (((ulong*)(x))[1]&(~VALPBITS)) | (ulong)evalvalp(s))
 
-#define precp(x)      ((long) (((ulong)((x)[1])) >> PRECPSHIFT))
+#define precp(x)      WRAP_ASSERT2(x,t_SER,t_PADIC,\
+                        ((long) (((ulong)((x)[1])) >> PRECPSHIFT)))
 #define setprecp(x,s) (((ulong*)(x))[1]=\
                        (((ulong*)(x))[1]&(~PRECPBITS)) | (ulong)evalprecp(s))
 
-#define varn(x)       ((long)((((ulong)((x)[1]))&VARNBITS) >> VARNSHIFT))
+#define varn(x)       WRAP_ASSERT2(x,t_POL,t_SER,\
+                        ((long)((((ulong)((x)[1]))&VARNBITS) >> VARNSHIFT)))
 #define setvarn(x,s)  (((ulong*)(x))[1]=\
                        (((ulong*)(x))[1]&(~VARNBITS)) | (ulong)evalvarn(s))
 

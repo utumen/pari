@@ -218,6 +218,7 @@ leafcopy(GEN x)
 INLINE GEN
 icopy(GEN x)
 {
+  PARI_ASSERT(x, t_INT);
   long i = lgefint(x), lx = i;
   GEN y = new_chunk(lx); /* can't use cgeti, in case x,y overlap */
   while (--i > 0) y[i] = x[i];
@@ -234,11 +235,14 @@ icopyspec(GEN x, long nx)
   y[0] = evaltyp(t_INT) | evallg(lx);
   return y;
 }
-INLINE GEN rcopy(GEN x) { return leafcopy(x); }
-INLINE GEN mpcopy(GEN x) { return leafcopy(x); }
+INLINE GEN rcopy(GEN x) {
+  PARI_ASSERT(x, t_REAL); return leafcopy(x); }
+INLINE GEN mpcopy(GEN x) { PARI_ASSERT2(x,t_INT,t_REAL); return leafcopy(x); }
 
 INLINE GEN
-mpabs(GEN x) { GEN y = leafcopy(x); setabssign(y); return y; }
+mpabs(GEN x) {
+  PARI_ASSERT2(x,t_INT,t_REAL);
+  GEN y = leafcopy(x); setabssign(y); return y; }
 INLINE GEN
 mpabs_shallow(GEN x) { return signe(x) < 0? mpabs(x): x; }
 INLINE GEN absi(GEN x) { return mpabs(x); }
@@ -246,9 +250,10 @@ INLINE GEN absi_shallow(GEN x) { return signe(x) < 0? negi(x): x; }
 INLINE GEN absr(GEN x) { return mpabs(x); }
 
 INLINE GEN
-mpneg(GEN x) { GEN y = leafcopy(x); togglesign(y); return y; }
-INLINE GEN negi(GEN x) { return mpneg(x); }
-INLINE GEN negr(GEN x) { return mpneg(x); }
+mpneg(GEN x) { PARI_ASSERT2(x,t_INT,t_REAL);
+               GEN y = leafcopy(x); togglesign(y); return y; }
+INLINE GEN negi(GEN x) { PARI_ASSERT(x, t_INT); return mpneg(x); }
+INLINE GEN negr(GEN x) { PARI_ASSERT(x, t_REAL); return mpneg(x); }
 INLINE GEN gmax_shallow(GEN x, GEN y) { return gcmp(x,y)<0? y: x; }
 INLINE GEN gmin_shallow(GEN x, GEN y) { return gcmp(x,y)<0? x: y; }
 

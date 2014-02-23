@@ -14,6 +14,13 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "pari.h"
 #include "paripriv.h"
 
+#ifdef PARIASSERT
+#define PARI_ASSERT_ZX(x) STMT_START {\
+  if ((lgpol(x)==0 && signe(x)!=0) || (lgpol(x) && !signe(leading_term(x)))) pari_err_BUG("signe"); } STMT_END
+#else
+#define PARI_ASSERT_ZX(x)
+#endif
+
 /* Not so fast arithmetic with polynomials over Fp */
 
 static GEN
@@ -94,6 +101,8 @@ FpXT_red(GEN x, GEN p)
 GEN
 FpX_normalize(GEN z, GEN p)
 {
+  PARI_ASSERT_ZX(z);
+  PARI_ASSERT(p, t_INT);
   GEN p1 = leading_coeff(z);
   if (lg(z) == 2 || equali1(p1)) return z;
   return FpX_Fp_mul_to_monic(z, Fp_inv(p1,p), p);
@@ -102,6 +111,9 @@ FpX_normalize(GEN z, GEN p)
 GEN
 FpX_center(GEN T, GEN p, GEN pov2)
 {
+  PARI_ASSERT_ZX(T);
+  PARI_ASSERT(p, t_INT);
+  PARI_ASSERT(pov2, t_INT);
   long i, l = lg(T);
   GEN P = cgetg(l,t_POL);
   for(i=2; i<l; i++) gel(P,i) = Fp_center(gel(T,i), p, pov2);
@@ -110,6 +122,9 @@ FpX_center(GEN T, GEN p, GEN pov2)
 GEN
 FpX_center_i(GEN T, GEN p, GEN pov2)
 {
+  PARI_ASSERT_ZX(T);
+  PARI_ASSERT(p, t_INT);
+  PARI_ASSERT(pov2, t_INT);
   long i, l = lg(T);
   GEN P = cgetg(l,t_POL);
   for(i=2; i<l; i++) gel(P,i) = Fp_center_i(gel(T,i), p, pov2);
@@ -119,6 +134,9 @@ FpX_center_i(GEN T, GEN p, GEN pov2)
 GEN
 FpX_add(GEN x,GEN y,GEN p)
 {
+  PARI_ASSERT_ZX(x);
+  PARI_ASSERT_ZX(y);
+  PARI_ASSERT(p, t_INT);
   long lx = lg(x), ly = lg(y), i;
   GEN z;
   if (lx < ly) swapspec(x,y, lx,ly);
@@ -155,6 +173,9 @@ Fp_neg_FpX(GEN x, GEN p, long v)
 GEN
 FpX_Fp_add(GEN y,GEN x,GEN p)
 {
+  PARI_ASSERT_ZX(y);
+  PARI_ASSERT(x, t_INT);
+  PARI_ASSERT(p, t_INT);
   long i, lz = lg(y);
   GEN z;
   if (lz == 2) return Fp_red_FpX(x,p,varn(y));
@@ -168,6 +189,9 @@ FpX_Fp_add(GEN y,GEN x,GEN p)
 GEN
 FpX_Fp_add_shallow(GEN y,GEN x,GEN p)
 {
+  PARI_ASSERT_ZX(y);
+  PARI_ASSERT(x, t_INT);
+  PARI_ASSERT(p, t_INT);
   long i, lz = lg(y);
   GEN z;
   if (lz == 2) return scalar_ZX_shallow(x,varn(y));
@@ -181,6 +205,9 @@ FpX_Fp_add_shallow(GEN y,GEN x,GEN p)
 GEN
 FpX_Fp_sub(GEN y,GEN x,GEN p)
 {
+  PARI_ASSERT_ZX(y);
+  PARI_ASSERT(x, t_INT);
+  PARI_ASSERT(p, t_INT);
   long i, lz = lg(y);
   GEN z;
   if (lz == 2) return Fp_neg_FpX(x,p,varn(y));
@@ -194,6 +221,9 @@ FpX_Fp_sub(GEN y,GEN x,GEN p)
 GEN
 FpX_Fp_sub_shallow(GEN y,GEN x,GEN p)
 {
+  PARI_ASSERT_ZX(y);
+  PARI_ASSERT(x, t_INT);
+  PARI_ASSERT(p, t_INT);
   long i, lz = lg(y);
   GEN z;
   if (lz == 2) return Fp_neg_FpX(x,p,varn(y));
@@ -208,6 +238,8 @@ FpX_Fp_sub_shallow(GEN y,GEN x,GEN p)
 GEN
 FpX_neg(GEN x,GEN p)
 {
+  PARI_ASSERT_ZX(x);
+  PARI_ASSERT(p, t_INT);
   long i, lx = lg(x);
   GEN y = cgetg(lx,t_POL);
   y[1] = x[1];

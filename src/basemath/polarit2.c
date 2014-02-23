@@ -3897,6 +3897,7 @@ RgXQ_mul_fast(GEN x, GEN y, GEN T)
 GEN
 RgXQ_mul(GEN x, GEN y, GEN T)
 {
+  PARI_ASSERT(x, t_POL); PARI_ASSERT(y, t_POL);
   GEN z = RgXQ_mul_fast(x, y, T);
   if (!z) z = RgX_rem(RgX_mul(x, y), T);
   return z;
@@ -3923,6 +3924,7 @@ RgXQ_sqr_fast(GEN x, GEN T)
 GEN
 RgXQ_sqr(GEN x, GEN T)
 {
+  PARI_ASSERT(x, t_POL);
   GEN z = RgXQ_sqr_fast(x, T);
   if (!z) z = RgX_rem(RgX_sqr(x), T);
   return z;

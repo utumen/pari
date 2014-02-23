@@ -16,25 +16,32 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /*                          CONSTRUCTORS                           */
 /*                                                                 */
 /*******************************************************************/
+
 #define retmkfrac(x,y)\
   do { GEN _v = cgetg(3, t_FRAC);\
-       gel(_v,1) = (x);\
-       gel(_v,2) = (y); return _v; } while(0)
+       GEN _x = (x), _y = (y); \
+       PARI_ASSERT(_x, t_INT); PARI_ASSERT(_y, t_INT); \
+       gel(_v,1) = (_x);\
+       gel(_v,2) = (_y); return _v; } while(0)
 #define retmkrfrac(x,y)\
   do { GEN _v = cgetg(3, t_RFRAC);\
        gel(_v,1) = (x);\
        gel(_v,2) = (y); return _v; } while(0)
 #define retmkintmod(x,y)\
   do { GEN _v = cgetg(3, t_INTMOD);\
-       gel(_v,1) = (y);\
-       gel(_v,2) = (x); return _v; } while(0)
+       GEN _x = (x), _y = (y); \
+       PARI_ASSERT(_x, t_INT); PARI_ASSERT(_y, t_INT); \
+       gel(_v,1) = (_y);\
+       gel(_v,2) = (_x); return _v; } while(0)
 #define retmkcomplex(x,y)\
   do { GEN _v = cgetg(3, t_COMPLEX);\
        gel(_v,1) = (x);\
        gel(_v,2) = (y); return _v; } while(0)
 #define retmkpolmod(x,y)\
   do { GEN _v = cgetg(3, t_POLMOD);\
-       gel(_v,1) = (y);\
+       GEN _y = (y); \
+       PARI_ASSERT(_y, t_POL); \
+       gel(_v,1) = (_y);\
        gel(_v,2) = (x); return _v; } while(0)
 #define retmkvec(x)\
   do { GEN _v = cgetg(2, t_VEC);\
@@ -112,29 +119,49 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
        gel(_v,6) = (v); return _v; } while(0)
 #define retmkmat(x)\
   do { GEN _v = cgetg(2, t_MAT);\
-       gel(_v,1) = (x); return _v; } while(0)
+       GEN _x = (x); \
+       PARI_ASSERT2(_x, t_COL,t_VECSMALL); \
+       gel(_v,1) = (_x); return _v; } while(0)
 #define retmkmat2(x,y)\
   do { GEN _v = cgetg(3, t_MAT);\
-       gel(_v,1) = (x);\
-       gel(_v,2) = (y); return _v; } while(0)
+       GEN _x = (x), _y = (y); \
+       PARI_ASSERT2(x, t_COL,t_VECSMALL); \
+       PARI_ASSERT2(y, t_COL,t_VECSMALL); \
+       gel(_v,1) = (_x);\
+       gel(_v,2) = (_y); return _v; } while(0)
 #define retmkmat3(x,y,z)\
   do { GEN _v = cgetg(4, t_MAT);\
-       gel(_v,1) = (x);\
-       gel(_v,2) = (y);\
-       gel(_v,3) = (z); return _v; } while(0)
+       GEN _x = (x), _y = (y), _z = (z);  \
+       PARI_ASSERT2(_x, t_COL,t_VECSMALL); \
+       PARI_ASSERT2(_y, t_COL,t_VECSMALL); \
+       PARI_ASSERT2(_z, t_COL,t_VECSMALL); \
+       gel(_v,1) = (_x);\
+       gel(_v,2) = (_y);\
+       gel(_v,3) = (_z); return _v; } while(0)
 #define retmkmat4(x,y,z,t)\
   do { GEN _v = cgetg(5, t_MAT);\
-       gel(_v,1) = (x);\
-       gel(_v,2) = (y);\
-       gel(_v,3) = (z);\
-       gel(_v,4) = (t); return _v; } while(0)
+       GEN _x = (x), _y = (y), _z = (z), _t = (t); \
+       PARI_ASSERT2(_x, t_COL,t_VECSMALL); \
+       PARI_ASSERT2(_y, t_COL,t_VECSMALL); \
+       PARI_ASSERT2(_z, t_COL,t_VECSMALL); \
+       PARI_ASSERT2(_t, t_COL,t_VECSMALL); \
+       gel(_v,1) = (_x);\
+       gel(_v,2) = (_y);\
+       gel(_v,3) = (_z);\
+       gel(_v,4) = (_t); return _v; } while(0)
 #define retmkmat5(x,y,z,t,u)\
   do { GEN _v = cgetg(6, t_MAT);\
-       gel(_v,1) = (x);\
-       gel(_v,2) = (y);\
-       gel(_v,3) = (z);\
-       gel(_v,4) = (t);\
-       gel(_v,5) = (u); return _v; } while(0)
+       GEN _x = (x), _y = (y), _z = (z), _t = (t), _u = (u); \
+       PARI_ASSERT2(_x, t_COL,t_VECSMALL); \
+       PARI_ASSERT2(_y, t_COL,t_VECSMALL); \
+       PARI_ASSERT2(_z, t_COL,t_VECSMALL); \
+       PARI_ASSERT2(_t, t_COL,t_VECSMALL); \
+       PARI_ASSERT2(_u, t_COL,t_VECSMALL); \
+       gel(_v,1) = (_x);\
+       gel(_v,2) = (_y);\
+       gel(_v,3) = (_z);\
+       gel(_v,4) = (_t);\
+       gel(_v,5) = (_u); return _v; } while(0)
 
 INLINE GEN
 mkintmod(GEN x, GEN y) { retmkintmod(x,y); }
@@ -180,9 +207,11 @@ INLINE GEN
 mkfraccopy(GEN x, GEN y) { retmkfrac(icopy(x), icopy(y)); }
 INLINE GEN
 mkrfrac(GEN x, GEN y) { GEN v = cgetg(3, t_RFRAC);
+  PARI_ASSERT(y, t_POL);
   gel(v,1) = x; gel(v,2) = y; return v; }
 INLINE GEN
 mkrfraccopy(GEN x, GEN y) { GEN v = cgetg(3, t_RFRAC);
+  PARI_ASSERT(y, t_POL);
   gel(v,1) = gcopy(x); gel(v,2) = gcopy(y); return v; }
 INLINE GEN
 mkcomplex(GEN x, GEN y) { retmkcomplex(x,y); }
@@ -357,6 +386,7 @@ const_vecsmall(long n, long c)
 INLINE GEN
 zeropadic(GEN p, long e)
 {
+  PARI_ASSERT(p, t_INT);
   GEN y = cgetg(5,t_PADIC);
   gel(y,4) = gen_0;
   gel(y,3) = gen_1;
@@ -367,6 +397,7 @@ zeropadic(GEN p, long e)
 INLINE GEN
 zeropadic_shallow(GEN p, long e)
 {
+  PARI_ASSERT(p, t_INT);
   GEN y = cgetg(5,t_PADIC);
   gel(y,4) = gen_0;
   gel(y,3) = gen_1;
@@ -628,6 +659,7 @@ INLINE GEN
 vecsmall_shorten(GEN v, long n)
 {
   long i;
+  PARI_ASSERT(v, t_VECSMALL);
   GEN V = cgetg(n+1,t_VECSMALL);
   for(i=1;i<=n;i++) V[i] = v[i];
   return V;
@@ -636,6 +668,7 @@ INLINE GEN
 vecsmall_lengthen(GEN v, long n)
 {
   long i, l = lg(v);
+  PARI_ASSERT(v, t_VECSMALL);
   GEN V = cgetg(n+1,t_VECSMALL);
   for(i=1;i<l;i++) V[i] = v[i];
   return V;
@@ -643,25 +676,35 @@ vecsmall_lengthen(GEN v, long n)
 
 INLINE GEN
 vec_to_vecsmall(GEN x)
-{ pari_APPLY_long(itos(gel(x,i))) }
+{
+  PARI_ASSERT2(x, t_VEC, t_COL);
+  pari_APPLY_long(itos(gel(x,i)))
+}
 INLINE GEN
 vecsmall_to_vec(GEN x)
-{ pari_APPLY_type(t_VEC, stoi(x[i])) }
+{
+  PARI_ASSERT(x, t_VECSMALL);
+  pari_APPLY_type(t_VEC, stoi(x[i])) }
 INLINE GEN
 vecsmall_to_vec_inplace(GEN z)
 {
   long i, l = lg(z);
+  PARI_ASSERT(z, t_VECSMALL);
   for (i=1; i<l; i++) gel(z,i) = stoi(z[i]);
   settyp(z, t_VEC); return z;
 }
 INLINE GEN
 vecsmall_to_col(GEN x)
-{ pari_APPLY_type(t_COL, stoi(x[i])) }
+{
+  PARI_ASSERT(x, t_VECSMALL);
+  pari_APPLY_type(t_COL, stoi(x[i])) }
 
 INLINE int
 vecsmall_lexcmp(GEN x, GEN y)
 {
   long lx,ly,l,i;
+  PARI_ASSERT(x, t_VECSMALL);
+  PARI_ASSERT(y, t_VECSMALL);
   lx = lg(x);
   ly = lg(y); l = minss(lx,ly);
   for (i=1; i<l; i++)
@@ -673,6 +716,8 @@ vecsmall_lexcmp(GEN x, GEN y)
 INLINE int
 vecsmall_prefixcmp(GEN x, GEN y)
 {
+  PARI_ASSERT(x, t_VECSMALL);
+  PARI_ASSERT(y, t_VECSMALL);
   long i, lx = lg(x), ly = lg(y), l = minss(lx,ly);
   for (i=1; i<l; i++)
     if (x[i] != y[i]) return x[i]<y[i]? -1: 1;
@@ -684,6 +729,7 @@ INLINE GEN
 vecsmall_prepend(GEN V, long s)
 {
   long i, l2 = lg(V);
+  PARI_ASSERT(V, t_VECSMALL);
   GEN res = cgetg(l2+1, typ(V));
   res[1] = s;
   for (i = 2; i <= l2; ++i) res[i] = V[i - 1];
@@ -693,6 +739,7 @@ vecsmall_prepend(GEN V, long s)
 INLINE GEN
 vecsmall_append(GEN V, long s)
 {
+  PARI_ASSERT(V, t_VECSMALL);
   long i, l2 = lg(V);
   GEN res = cgetg(l2+1, t_VECSMALL);
   for (i = 1; i < l2; ++i) res[i] = V[i];
@@ -702,6 +749,8 @@ vecsmall_append(GEN V, long s)
 INLINE GEN
 vecsmall_concat(GEN u, GEN v)
 {
+  PARI_ASSERT(u, t_VECSMALL);
+  PARI_ASSERT(v, t_VECSMALL);
   long i, l1 = lg(u)-1, l2 = lg(v)-1;
   GEN res = cgetg(l1+l2+1, t_VECSMALL);
   for (i = 1; i <= l1; ++i) res[i]    = u[i];
@@ -713,6 +762,8 @@ vecsmall_concat(GEN u, GEN v)
 INLINE long
 vecsmall_coincidence(GEN u, GEN v)
 {
+  PARI_ASSERT(u, t_VECSMALL);
+  PARI_ASSERT(v, t_VECSMALL);
   long i, s = 0, l = minss(lg(u),lg(v));
   for(i=1; i<l; i++)
     if(u[i] == v[i]) s++;
@@ -723,6 +774,7 @@ vecsmall_coincidence(GEN u, GEN v)
 INLINE long
 vecsmall_isin(GEN v, long x)
 {
+  PARI_ASSERT(v, t_VECSMALL);
   long i, l = lg(v);
   for (i = 1; i < l; i++)
     if (v[i] == x) return i;
@@ -733,6 +785,7 @@ INLINE long
 vecsmall_pack(GEN V, long base, long mod)
 {
   long i, s = 0;
+  PARI_ASSERT(V, t_VECSMALL);
   for(i=1; i<lg(V); i++) s = (base*s + V[i]) % mod;
   return s;
 }
@@ -740,6 +793,7 @@ vecsmall_pack(GEN V, long base, long mod)
 INLINE long
 vecsmall_indexmax(GEN x)
 {
+  PARI_ASSERT(x, t_VECSMALL);
   long i, i0 = 1, t = x[1], lx = lg(x);
   for (i=2; i<lx; i++)
     if (x[i] > t) t = x[i0=i];
@@ -749,6 +803,7 @@ vecsmall_indexmax(GEN x)
 INLINE long
 vecsmall_max(GEN x)
 {
+  PARI_ASSERT(x, t_VECSMALL);
   long i, t = x[1], lx = lg(x);
   for (i=2; i<lx; i++)
     if (x[i] > t) t = x[i];
@@ -758,6 +813,7 @@ vecsmall_max(GEN x)
 INLINE long
 vecsmall_indexmin(GEN x)
 {
+  PARI_ASSERT(x, t_VECSMALL);
   long i, i0 = 1, t = x[1], lx =lg(x);
   for (i=2; i<lx; i++)
     if (x[i] < t) t = x[i0=i];
@@ -767,6 +823,7 @@ vecsmall_indexmin(GEN x)
 INLINE long
 vecsmall_min(GEN x)
 {
+  PARI_ASSERT(x, t_VECSMALL);
   long i, t = x[1], lx =lg(x);
   for (i=2; i<lx; i++)
     if (x[i] < t) t = x[i];
@@ -776,6 +833,7 @@ vecsmall_min(GEN x)
 INLINE int
 ZV_isscalar(GEN x)
 {
+  PARI_ASSERT2(x, t_VEC,t_COL);
   long l = lg(x);
   while (--l > 1)
     if (signe(gel(x, l))) return 0;
@@ -785,6 +843,7 @@ INLINE int
 QV_isscalar(GEN x)
 {
   long lx = lg(x),i;
+  PARI_ASSERT2(x, t_VEC,t_COL);
   for (i=2; i<lx; i++)
     if (!isintzero(gel(x, i))) return 0;
   return 1;
@@ -793,6 +852,7 @@ INLINE int
 RgV_isscalar(GEN x)
 {
   long lx = lg(x),i;
+  PARI_ASSERT2(x, t_VEC,t_COL);
   for (i=2; i<lx; i++)
     if (!gequal0(gel(x, i))) return 0;
   return 1;
@@ -801,6 +861,7 @@ INLINE int
 RgX_isscalar(GEN x)
 {
   long i;
+  PARI_ASSERT(x, t_POL);
   for (i=lg(x)-1; i>2; i--)
     if (!gequal0(gel(x, i))) return 0;
   return 1;
@@ -812,6 +873,7 @@ INLINE int
 RgX_is_rational(GEN x)
 {
   long i;
+  PARI_ASSERT(x, t_POL);
   for (i = lg(x)-1; i > 1; i--)
     if (!is_rational_t(typ(gel(x,i)))) return 0;
   return 1;
@@ -820,6 +882,7 @@ INLINE int
 RgX_is_ZX(GEN x)
 {
   long i;
+  PARI_ASSERT(x, t_POL);
   for (i = lg(x)-1; i > 1; i--)
     if (typ(gel(x,i)) != t_INT) return 0;
   return 1;
@@ -828,6 +891,7 @@ INLINE int
 RgX_is_QX(GEN x)
 {
   long k = lg(x)-1;
+  PARI_ASSERT(x, t_POL);
   for ( ; k>1; k--)
     if (!is_rational_t(typ(gel(x,k)))) return 0;
   return 1;
@@ -836,6 +900,7 @@ INLINE int
 RgX_is_monomial(GEN x)
 {
   long i;
+  PARI_ASSERT(x, t_POL);
   if (!signe(x)) return 0;
   for (i=lg(x)-2; i>1; i--)
     if (!isexactzero(gel(x,i))) return 0;
@@ -845,6 +910,7 @@ INLINE int
 RgV_is_ZV(GEN x)
 {
   long i;
+  PARI_ASSERT2(x, t_VEC,t_COL);
   for (i = lg(x)-1; i > 0; i--)
     if (typ(gel(x,i)) != t_INT) return 0;
   return 1;
@@ -853,6 +919,7 @@ INLINE int
 RgV_is_QV(GEN x)
 {
   long i;
+  PARI_ASSERT2(x, t_VEC,t_COL);
   for (i = lg(x)-1; i > 0; i--)
     if (!is_rational_t(typ(gel(x,i)))) return 0;
   return 1;
@@ -975,6 +1042,7 @@ vecsplice(GEN a, long j)
 INLINE GEN
 RgM_minor(GEN a, long i, long j)
 {
+  PARI_ASSERT(a, t_MAT);
   GEN b = vecsplice(a, j);
   long k, l = lg(b);
   for (k = 1; k < l; k++) gel(b,k) = vecsplice(gel(b,k), i);
@@ -984,18 +1052,25 @@ RgM_minor(GEN a, long i, long j)
 /* A[x0,] */
 INLINE GEN
 row(GEN x, long j)
-{ pari_APPLY_type(t_VEC, gcoeff(x, j, i)) }
+{
+  PARI_ASSERT(x, t_MAT);
+  pari_APPLY_type(t_VEC, gcoeff(x, j, i)) }
 INLINE GEN
 Flm_row(GEN x, long j)
-{ pari_APPLY_ulong((ulong)coeff(x, j, i)) }
+{
+  PARI_ASSERT(x, t_MAT);
+  pari_APPLY_ulong((ulong)coeff(x, j, i)) }
 /* A[x0,] */
 INLINE GEN
 rowcopy(GEN x, long j)
-{ pari_APPLY_type(t_VEC, gcopy(gcoeff(x, j, i))) }
+{
+  PARI_ASSERT(x, t_MAT);
+  pari_APPLY_type(t_VEC, gcopy(gcoeff(x, j, i))) }
 /* A[x0, x1..x2] */
 INLINE GEN
 row_i(GEN A, long x0, long x1, long x2)
 {
+  PARI_ASSERT(A, t_MAT);
   long i, lB = x2 - x1 + 2;
   GEN B  = cgetg(lB, t_VEC);
   for (i=x1; i<=x2; i++) gel(B, i) = gcoeff(A, x0, i);
@@ -1006,6 +1081,7 @@ INLINE GEN
 vecreverse(GEN A)
 {
   long i, l;
+  PARI_ASSERT2(A, t_VEC,t_COL);
   GEN B = cgetg_copy(A, &l);
   for (i=1; i<l; i++) gel(B, i) = gel(A, l-i);
   return B;
@@ -1037,11 +1113,17 @@ vecsmallpermute(GEN A, GEN p) { return perm_mul(A, p); }
 
 INLINE GEN
 vecpermute(GEN A, GEN x)
-{ pari_APPLY_type(typ(A), gel(A, x[i])) }
+{
+  PARI_ASSERT(x, t_VECSMALL);
+  PARI_ASSERT3(A, t_VEC, t_COL, t_MAT);
+  pari_APPLY_type(typ(A), gel(A, x[i])) }
 
 INLINE GEN
 rowpermute(GEN x, GEN p)
-{ pari_APPLY_same(typ(gel(x,i)) == t_VECSMALL ? vecsmallpermute(gel(x, i), p)
+{
+  PARI_ASSERT(p, t_VECSMALL);
+  PARI_ASSERT(x, t_MAT);
+  pari_APPLY_same(typ(gel(x,i)) == t_VECSMALL ? vecsmallpermute(gel(x, i), p)
                                               : vecpermute(gel(x, i), p))
 }
 /*******************************************************************/
@@ -1083,12 +1165,16 @@ cyclic_perm(long n, long d)
 /* Multiply (compose) two permutations */
 INLINE GEN
 perm_mul(GEN s, GEN x)
-{ pari_APPLY_long(s[x[i]]) }
+{
+  PARI_ASSERT(s, t_VECSMALL);
+  PARI_ASSERT(x, t_VECSMALL);
+  pari_APPLY_long(s[x[i]]) }
 
 /* Compute the inverse (reciprocal) of a permutation. */
 INLINE GEN
 perm_inv(GEN x)
 {
+  PARI_ASSERT(x, t_VECSMALL);
   long i, lx;
   GEN y = cgetg_copy(x, &lx);
   for (i=1; i<lx; i++) y[ x[i] ] = i;
@@ -1098,6 +1184,8 @@ perm_inv(GEN x)
 INLINE GEN
 perm_conj(GEN s, GEN t)
 {
+  PARI_ASSERT(s, t_VECSMALL);
+  PARI_ASSERT(t, t_VECSMALL);
   long i, l;
   GEN v = cgetg_copy(s, &l);
   for (i = 1; i < l; i++) v[ s[i] ] = s[ t[i] ];
@@ -2093,32 +2181,34 @@ mul_denom(GEN dx, GEN dy)
 
 /* POLYNOMIALS */
 INLINE GEN
-constant_coeff(GEN x) { return signe(x)? gel(x,2): gen_0; }
+constant_coeff(GEN x) { PARI_ASSERT(x, t_POL); return signe(x)? gel(x,2): gen_0; }
 INLINE GEN
-leading_coeff(GEN x) { return lg(x) == 2? gen_0: gel(x,lg(x)-1); }
+leading_coeff(GEN x) { PARI_ASSERT(x, t_POL); return lg(x) == 2? gen_0: gel(x,lg(x)-1); }
 INLINE ulong
-Flx_lead(GEN x) { return lg(x) == 2? 0: x[lg(x)-1]; }
+Flx_lead(GEN x) { PARI_ASSERT(x, t_VECSMALL);  return lg(x) == 2? 0: x[lg(x)-1]; }
 INLINE ulong
-Flx_constant(GEN x) { return lg(x) == 2? 0: x[2]; }
+Flx_constant(GEN x) { PARI_ASSERT(x, t_VECSMALL);  return lg(x) == 2? 0: x[2]; }
 INLINE long
-degpol(GEN x) { return lg(x)-3; }
+degpol(GEN x) { PARI_ASSERT2(x, t_POL,t_VECSMALL); return lg(x)-3; }
 INLINE long
-lgpol(GEN x) { return lg(x)-2; }
+lgpol(GEN x) { PARI_ASSERT2(x, t_POL,t_VECSMALL); return lg(x)-2; }
 INLINE long
-lgcols(GEN x) { return lg(gel(x,1)); }
+lgcols(GEN x) { PARI_ASSERT2(x, t_MAT, t_VEC); return lg(gel(x,1)); }
 INLINE long
-nbrows(GEN x) { return lg(gel(x,1))-1; }
+nbrows(GEN x) { PARI_ASSERT2(x, t_MAT, t_VEC); return lg(gel(x,1))-1; }
 INLINE GEN
 truecoef(GEN x, long n) { return polcoef(x,n,-1); }
 
 INLINE GEN
-ZXQ_mul(GEN y, GEN x, GEN T) { return ZX_rem(ZX_mul(y, x), T); }
+ZXQ_mul(GEN y, GEN x, GEN T) { PARI_ASSERT(x, t_POL); PARI_ASSERT(y, t_POL);
+                               return ZX_rem(ZX_mul(y, x), T); }
 INLINE GEN
-ZXQ_sqr(GEN x, GEN T) { return ZX_rem(ZX_sqr(x), T); }
+ZXQ_sqr(GEN x, GEN T) { PARI_ASSERT(x, t_POL); return ZX_rem(ZX_sqr(x), T); }
 
 INLINE GEN
 RgX_copy(GEN x)
 {
+  PARI_ASSERT(x, t_POL);
   long lx, i;
   GEN y = cgetg_copy(x, &lx); y[1] = x[1];
   for (i = 2; i<lx; i++) gel(y,i) = gcopy(gel(x,i));
