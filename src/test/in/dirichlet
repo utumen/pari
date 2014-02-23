@@ -53,9 +53,17 @@ for(N=250,350,badrootno(N));
 
 charvecevalint(chargroupinit(1),[1, []~, [], 1, 0],10)
 charvecevalint(chargroupinit(2),[1, []~, [], 1, 0],10)
-
 a = Vec(charvecevalint(G95, c95,0))
 vector(#a, k, charevalint(G95, c95, k))
+/* small, medium, big */
+charvecevalint(gg,cc,20)
+charvecevalint(gg,cc,sqrtint(nn))[11..41]
+charvecevalint(gg,cc)[11..41]
+/* bigger */
+apply(k->charevalint(GG,CC,k),[31..41])
+Vec(charvecevalint(GG,CC,100))[31..41]
+
+/* eval */
 round(chareval(G95, c95, 12),&e)
 e
 

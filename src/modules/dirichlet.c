@@ -274,6 +274,22 @@ chargrouplog(GEN C, GEN h)
   return conrey_log(C, h);
 }
 
+  void
+_fix_vecatprimes(GEN a, GEN v, GEN P, long K, long even)
+{
+  long k, l;
+  if (even)
+  {
+    for(k=2;k<=K;k+=2) gel(a, k) = v;
+  }
+  for(l = lg(P)-1;l>0; --l)
+  {
+    long p = itou(gel(P, l));
+    if( p == 2 ) break;
+    for(k=p; k<=K; k+=p) gel(a, k) = v;
+  }
+}
+
   GEN
 charvecgrouplog_smallK(GEN C, long K)
 {
@@ -296,10 +312,7 @@ charvecgrouplog_medK(GEN C, long K)
   L = lg( gel(C, G_CYC) );
   a = cgetg(K, t_VEC);
   for(k = 1; k< K; ++k) gel(a, k) = cgetg(L, t_VECSMALL);
-  if( ( (*int_LSW( gel(C, G_MOD) )) & 1) == 0 )
-  {
-    for( k = 2; k < K; k += 2) gel(a, k) = gen_0;
-  }
+  _fix_vecatprimes(a, gen_0, gel(C, G_FP), K, itos(gel(C, G_MOD)) % 2 == 0);
   for(l = 1; l < L; ++l)
   {
     long p, pe, g, x;
@@ -308,8 +321,6 @@ charvecgrouplog_medK(GEN C, long K)
     pe = itou(gmael(C, G_FPE, l));
     g = itos(gmael(C, G_GENS, l));
     if( g < 0 ) g += pe;
-    /* remove all multiples of p */
-    for(k = p; k < K; k += p) gel(a, k) = gen_0;
     /* fill with logarithm */
     gel(a, 1)[l] = 0;
     for(j = 1, x = g; x > 1; j++)
@@ -365,21 +376,8 @@ charvecgrouplog_bigK(GEN C, long K)
     /* write next values */
     for(k=j+1;k<=l;k++) { x[k] = x[j]; e[k] = 0;}
   }
-  /* fill non invertibles with 0, by sieving */
-  {
-    if( !K ) K = N;
-    if( N % 2 == 0)
-      for(k=2;k<=K;k+=2) gel(a, k) = gen_0;
-    /* start after even primes, if j = 2 or 3 if e[1] = -1 or -2 */
-    j = -gel(C, G_FE)[1]; 
-    j = j < 0 ? 1 : j;
-    for(; j <= l; j++)
-    {
-      long p = itos(gmael(C, G_FP, j));
-      /* FIXME: really sieve ! */
-      for(k=p;k<=K;k+=p) gel(a, k) = gen_0;
-    }
-  }
+  K = K ? K+1 : N+1;
+  _fix_vecatprimes(a, gen_0, gel(C, G_FP), K, N % 2 == 0);
   /* leaf copies for K > N */
   if( K > N ) for(j=N+1;j<=K;++j) gel(a, j) = gel(a, j-N);
   return a; /* not memory clean, but memory friendly */
@@ -443,7 +441,7 @@ conrey_exp(GEN C, GEN v)
 chargroupexp(GEN C, GEN v)
 {
   checkchargroup(C);
-  if( typ(v) != t_COL)
+  if( typ(v) != t_COL )
     pari_err_TYPE("need t_COL", v);
   if( lg(v) != lg(gel(C, G_CYC)) )
     pari_err_TYPE("bad number of components", v);
@@ -621,6 +619,8 @@ charevalint(GEN C, GEN chi, GEN b)
 charevalint0(GEN C, GEN chi, GEN b)
 {
   pari_sp av = avma;
+  checkchargroup(C);
+  checkchar(chi);
   GEN r = charevalint(C, chi, b);
   if (r == NULL) {
     avma = av;
@@ -672,79 +672,170 @@ chareval(GEN C, GEN chi, GEN b, GEN z, long prec)
 }
 
 
-/* compute all values: compute exponentiations instead of logarithms,
- * + restricted to small conductors hence result can be a vecsmall */
+  void
+_fix_vecsmallatprimes(GEN a, GEN P, long K, long even)
+{
+  long k, l;
+  if (even)
+  {
+    for(k=2;k<=K;k+=2) a[k] = -1;
+  }
+  l = lg(P)-1;
+  for(;l>0; --l)
+  {
+    long p = itou(gel(P, l));
+    if( p == 2 ) break;
+    for(k=p; k<=K; k+=p) a[k] = -1;
+  }
+}
+
   GEN
-charvecevalint(GEN C, GEN chi, long K)
+charvecevalint_smallK(GEN C, GEN chi, long K)
+{
+  GEN a, b;
+  long k, order;
+  printf("small K\n");
+  a = cgetg(K, t_VECSMALL);
+  order = itou(gel(chi, C_ORD));
+  for(k = 1; k < K; ++k)
+  {
+    b = conrey_log(C, utoi(k));
+    if (b == NULL)
+      a[k] = -1;
+    else
+    {
+      a[k] = smodis(ZV_dotproduct(gel(chi, C_RED), b), order);
+    }
+  }
+  return a;
+}
+
+  GEN
+charvecevalint_medK(GEN C, GEN chi, long K)
+{
+  /* prime by prime */
+  GEN a;
+  long L, l, k, order;
+  printf("med K\n");
+  L = lg( gel(C, G_CYC) );
+  a = cgetg(K, t_VECSMALL);
+  order = itou(gel(chi, C_ORD));
+  for(k = 1; k < K; ++k) a[k] = 0;
+  for(l = 1; l < L; ++l)
+  {
+    long p, pe, g, x, v;
+    long j, vj;
+    p = itou(gmael(C, G_FP, l));
+    pe = itou(gmael(C, G_FPE, l));
+    g = itos(gmael(C, G_GENS, l));
+    vj = v = itos(gmael(chi, C_RED, l));
+    if( g < 0 ) g += pe;
+    /* fill with logarithm */
+    for(j = 1, x = g; x > 1; j++)
+    {
+      if( x < K ) a[x] = (a[x] + vj) % order;
+      x = x*g % pe;
+      vj = (vj + v) % order; 
+    }
+    for(k = pe + 1; k < K; ++k)
+    {
+      //if( a[k] < 0 ) continue;
+      if( k % p == 0 ) continue;
+      //printf("a[%ld] += a[%ld]",k,k % pe);
+      a[k] = (a[k] + a[k % pe]) % order;
+      //printf(" -> %ld\n", a[k]);
+    }
+  }
+  _fix_vecsmallatprimes(a, gel(C, G_FP), K, itos(gel(C, G_MOD)) % 2 == 0);
+  return a;
+}
+
+  GEN
+charvecevalint_bigK(GEN C, GEN chi, long K)
 {
   GEN a, e, x, g, v;
   long N, order, l = 0, j, k;
   pari_sp av;
-  checkchargroup(C);
-  checkchar(chi);
+  printf("big K\n");
   N = itos(gel(C, G_MOD));
   a = cgetg((K ? K+1 : N+1), t_VECSMALL);
   av = avma;
   order = itos(gel(chi, C_ORD));
-  if(order==1) 
+  g = vec_to_vecsmall(gel(C, G_NGEN));
+  v = vec_to_vecsmall(gel(chi, C_RED));
+  l = lg(g);
+  e = cgetg(l, t_VECSMALL);
+  x = cgetg(l, t_VECSMALL);
+  /* forvec-type loop:
+     x is a vector g1^e1, g1^e1*g2^e2, .... g1^e1*...gl^el
+     multiply component j by gj when gj+1 = gj
+     */
+  for(j=1;j<l;j++) { e[j] = 0; x[j] = 1;}
+  l--;
+  while (1)
   {
-    /* needed for N <= 2 */
-    for(k=lg(a)-1;k>0;k--) a[k] = 0;
-    if (N == 1) return a;
-  }
-  else
-  {
-    g = vec_to_vecsmall(gel(C, G_NGEN));
-    v = vec_to_vecsmall(gel(chi, C_RED));
-    l = lg(g);
-    e = cgetg(l, t_VECSMALL);
-    x = cgetg(l, t_VECSMALL);
-    /* forvec-type loop:
-       x is a vector g1^e1, g1^e1*g2^e2, .... g1^e1*...gl^el
-       multiply component j by gj when gj+1 = gj
-       */
-    for(j=1;j<l;j++) { e[j] = 0; x[j] = 1;}
-    l--;
-    while (1)
+    /* by construction chi( x[l] ) = exp( e[l] / order ) */ 
+    if(!K||x[l]<=K) a[x[l]] = e[l];
+    /* next value: mult x[j] by g[j], go on while this is equal to x[j-1] */
+    for(j=l;j>0;j--)
     {
-      /* by construction chi( x[l] ) = exp( e[l] / order ) */ 
-      if(!K||x[l]<=K) a[x[l]] = e[l];
-      /* next value: mult x[j] by g[j], go on while this is equal to x[j-1] */
-      for(j=l;j>0;j--)
-      {
-        x[j] = ( x[j] * g[j] ) % N;
-        e[j] = ( e[j] + v[j] ) % order;
-        if (j > 1 && x[j] != x[j-1]) break;
-      }
-      /* finished ? */
-      if (!j)
-      {
-        if (x[1] == 1) break;
-        j++;
-      }
-      /* write next values */
-      for(k=j+1;k<=l;k++) { x[k] = x[j]; e[k] = e[j];}
+      x[j] = ( x[j] * g[j] ) % N;
+      e[j] = ( e[j] + v[j] ) % order;
+      if (j > 1 && x[j] != x[j-1]) break;
     }
+    /* finished ? */
+    if (!j)
+    {
+      if (x[1] == 1) break;
+      j++;
+    }
+    /* write next values */
+    for(k=j+1;k<=l;k++) { x[k] = x[j]; e[k] = e[j];}
   }
+  K = K ? K+1 : N+1;
   /* fill non invertibles with -1, by sieving */
-  {
-    if( !K ) K = N;
-    if( N % 2 == 0)
-      for(k=2;k<=K;k+=2) a[k] = -1;
-    /* start after even primes, if j = 2 or 3 if e[1] = -1 or -2 */
-    j = -gel(C, G_FE)[1]; 
-    j = j < 0 ? 1 : j;
-    for(; j <= l; j++)
-    {
-      long p = itos(gmael(C, G_FP, j));
-      /* FIXME: really sieve ! */
-      for(k=p;k<=K;k+=p) a[k] = -1;
-    }
-  }
+  _fix_vecsmallatprimes(a, gel(C, G_FP), K, (N%2==0) );
   /* copy if K > N */
   if( K > N ) for(j=N+1;j<=K;++j) a[j] = a[j-N];
   avma = av;
   return a;
+}
+
+  GEN
+charvecevalint(GEN C, GEN chi, long K)
+{
+  long N, order;
+  pari_sp av;
+  checkchargroup(C);
+  checkchar(chi);
+  N = itos(gel(C, G_MOD));
+  av = avma;
+  order = itos(gel(chi, C_ORD));
+  if(order==1) 
+  {
+    GEN a;
+    long k;
+    K = K ? K+1 : N+1;
+    a = cgetg(K, t_VECSMALL);
+    /* needed for N <= 2 */
+    for(k=1; k < K; ++k) a[k] = 0;
+    if (N == 1) return a;
+    _fix_vecsmallatprimes(a, gel(C, G_FP), K, (N%2==0) );
+    return a;
+  }
+  /* if K big, use big loop */
+  if( !K || 5 * K >= N )
+    return charvecevalint_bigK(C, chi, K);
+  /* otherwise smaller one */
+  {
+    /* FIXME: tune this limit, in particular when DL gets improved */
+    long lim = 0, L;
+    for( L = lg(gel(C, G_FPE))-1; L; L--)
+      lim += itou(gmael(C, G_FPE, L));
+    if ( K > usqrt(lim) )
+      return charvecevalint_medK(C, chi, K + 1);
+    return charvecevalint_smallK(C, chi, K + 1);
+  }
 }
 
 #if 0
