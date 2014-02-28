@@ -72,6 +72,8 @@ long    DEBUGVAR;
 ulong   pari_mt_nbthreads;
 ulong   compatible, precreal, precdl, logstyle;
 gp_data *GP_DATA;
+static void global_timer_init(void);
+
 
 GEN pari_colormap, pari_graphcolors;
 
@@ -762,6 +764,7 @@ pari_init_opts(size_t parisize, ulong maxprime, ulong init_opts)
   pari_init_seadata();
   pari_init_functions();
   pari_var_init();
+  global_timer_init();
   (void)getabstime();
   try_to_recover = 1;
   if (!(init_opts&INIT_noIMTm)) pari_mt_init();
@@ -2105,28 +2108,57 @@ getstack(void) { return top-avma; }
 
 #if defined(USE_CLOCK_GETTIME)
 #include <time.h>
+#if defined(HAS_THREAD_CPUTIME)
+static THREAD clockid_t time_type = CLOCK_THREAD_CPUTIME_ID;
+#else
+static const THREAD clockid_t time_type = CLOCK_PROCESS_CPUTIME_ID;
+#endif
+static void
+global_timer_init(void)
+{
+#if defined(HAS_THREAD_CPUTIME)
+  time_type = CLOCK_PROCESS_CPUTIME_ID;
+#endif
+}
+
 void
 timer_start(pari_timer *T)
 {
   struct timespec t;
-  clock_gettime(CLOCK_PROCESS_CPUTIME_ID,&t);
+  clock_gettime(time_type,&t);
   T->us = t.tv_nsec / 1000;
   T->s  = t.tv_sec;
 }
 #elif defined(USE_GETRUSAGE)
 # include <sys/time.h>
 # include <sys/resource.h>
+#if defined(HAS_RUSAGE_THREAD)
+static THREAD int rusage_type = RUSAGE_THREAD;
+#else
+static const THREAD int rusage_type = RUSAGE_SELF;
+#endif
+static void
+global_timer_init(void)
+{
+#if defined(HAS_RUSAGE_THREAD)
+  rusage_type = RUSAGE_SELF;
+#endif
+}
+
 void
 timer_start(pari_timer *T)
 {
   struct rusage r;
-  getrusage(RUSAGE_SELF,&r);
+  getrusage(rusage_type,&r);
   T->us = r.ru_utime.tv_usec;
   T->s  = r.ru_utime.tv_sec;
 }
 #elif defined(USE_FTIME)
 
 # include <sys/timeb.h>
+static void
+global_timer_init(void) { }
+
 void
 timer_start(pari_timer *T)
 {
@@ -2149,6 +2181,9 @@ _get_time(pari_timer *T, long Ticks, long TickPerSecond)
 #  include <sys/times.h>
 #  include <sys/time.h>
 #  include <time.h>
+static void
+global_timer_init(void) { }
+
 void
 timer_start(pari_timer *T)
 {
@@ -2161,6 +2196,9 @@ timer_start(pari_timer *T)
   _get_time(T, t.tms_utime, tck);
 }
 # elif defined(WINCE)
+static void
+global_timer_init(void) { }
+
 void
 timer_start(pari_timer *T)
 { _get_time(T, GetTickCount(), 1000); }
@@ -2169,6 +2207,9 @@ timer_start(pari_timer *T)
 #  ifndef CLOCKS_PER_SEC
 #   define CLOCKS_PER_SEC 1000000 /* may be false on YOUR system */
 #  endif
+static void
+global_timer_init(void) { }
+
 void
 timer_start(pari_timer *T)
 { _get_time(T, clock(), CLOCKS_PER_SEC); }

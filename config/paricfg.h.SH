@@ -111,9 +111,15 @@ esac
 
 
 case "$has_clock_gettime" in
-yes) echo '#define USE_CLOCK_GETTIME 1' >> $file;;
+yes) echo '#define USE_CLOCK_GETTIME 1' >> $file
+     if test "$thread_engine" = pthread -a "$has_THREAD_CPUTIME"; then
+       echo '#define HAS_THREAD_CPUTIME' >> $file
+     fi;;
   *) case "$has_getrusage" in
-     yes) echo '#define USE_GETRUSAGE 1' >> $file;;
+     yes) echo '#define USE_GETRUSAGE 1' >> $file
+       if test "$thread_engine" = pthread -a "$has_RUSAGE_THREAD"; then
+         echo '#define HAS_RUSAGE_THREAD 1' >> $file
+       fi;;
        *) case "$has_times" in
           yes) echo '#define USE_TIMES 1' >> $file;;
             *) case "$has_ftime" in
