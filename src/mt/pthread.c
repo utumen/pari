@@ -131,6 +131,7 @@ mt_queue_run(void *arg)
     avma = mq->avma;
     work = mq->input;
     (void)gettime();
+    pari_reset_logfile();
     pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS,NULL);
     done = closure_callgenvec(mq->worker,work);
     pthread_setcanceltype(PTHREAD_CANCEL_DEFERRED,NULL);
@@ -142,6 +143,7 @@ mt_queue_run(void *arg)
       pthread_cond_signal(mq->pcond);
     } UNLOCK(mq->pmut);
   }
+  pari_reset_logfile();
   return NULL;
 }
 

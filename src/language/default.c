@@ -474,13 +474,20 @@ sd_log(const char *v, long flag)
   if (!oldstyle != !logstyle)                /* Compare converts to boolean */
   { /* toggled LOG */
     if (oldstyle)
-    { /* close log */
-      if (flag == d_ACKNOWLEDGE)
-        pari_printf("   [logfile was \"%s\"]\n", current_logfile);
-      fclose(pari_logfile); pari_logfile = NULL;
+    {
+      if (thread_logfile)
+      { /* close log */
+        if (flag == d_ACKNOWLEDGE)
+          pari_printf("   [logfile was \"%s\"]\n", current_logfile);
+        fclose(pari_logfile);
+      }
+      pari_logfile = NULL;
     }
     else
+    {
       pari_logfile = open_logfile(current_logfile);
+      thread_logfile = 1;
+    }
   }
   if (pari_logfile && oldstyle != logstyle && logstyle == logstyle_TeX)
   {
@@ -619,7 +626,8 @@ sd_logfile(const char *v, long flag)
   if (v && pari_logfile)
   {
     FILE *log = open_logfile(current_logfile);
-    fclose(pari_logfile); pari_logfile = log;
+    if (thread_logfile) fclose(pari_logfile);
+    pari_logfile = log; thread_logfile = 1;
   }
   return r;
 }

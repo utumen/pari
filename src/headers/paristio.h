@@ -198,8 +198,10 @@ typedef struct {
 /* Common global variables: */
 
 extern PariOUT *pariOut, *pariErr;
-extern FILE    *pari_outfile, *pari_logfile, *pari_infile, *pari_errfile;
-extern ulong    logstyle;
+extern THREAD FILE    *pari_logfile;
+extern FILE    *pari_outfile, *pari_infile, *pari_errfile;
+extern THREAD int      thread_logfile;
+extern THREAD ulong    logstyle;
 
 enum logstyles {
     logstyle_none,        /* 0 */

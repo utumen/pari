@@ -3451,7 +3451,7 @@ pari_close_files(void)
   popinfile(); /* look for leaks */
   kill_file_stack(&last_file);
   if (last_filename) pari_free(last_filename);
-  if (pari_logfile) { fclose(pari_logfile); pari_logfile = NULL; }
+  if (thread_logfile&&pari_logfile) { fclose(pari_logfile);pari_logfile=NULL; }
   killallfiles();
 }
 

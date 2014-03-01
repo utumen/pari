@@ -397,7 +397,7 @@ char *forpath_next(forpath_t *T);
 
 /* GP output && output format */
 void gpwritebin(const char *s, GEN x);
-extern char *current_logfile;
+extern THREAD char *current_logfile;
 
 /* colors */
 extern long    gp_colors[];
@@ -617,6 +617,9 @@ int     uisprime_661(ulong n);
 /* init.c */
 
 void    pari_init_defaults(void);
+void    pari_reset_logfile(void);
+FILE**  global_pari_logfile;
+ulong*  global_logstyle;
 
 /* nffactor.c */
 

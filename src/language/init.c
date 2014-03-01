@@ -66,14 +66,20 @@ static const ulong readonly_err_STACK[] = {
 THREAD GEN    bernzone;
 GEN     primetab; /* private primetable */
 byteptr diffptr;
-FILE    *pari_outfile, *pari_errfile, *pari_logfile, *pari_infile;
-char    *current_logfile, *current_psfile, *pari_datadir;
+THREAD FILE    *pari_logfile;
+FILE    **global_pari_logfile;
+THREAD int     thread_logfile;
+FILE    *pari_outfile, *pari_errfile, *pari_infile;
+THREAD char    *current_logfile;
+char    *current_psfile, *pari_datadir;
 long    gp_colors[c_LAST];
 int     disable_color;
 ulong   DEBUGFILES, DEBUGLEVEL, DEBUGMEM;
 long    DEBUGVAR;
 ulong   pari_mt_nbthreads;
-ulong   compatible, precreal, precdl, logstyle;
+THREAD ulong   logstyle;
+ulong *global_logstyle;
+ulong   compatible, precreal, precdl;
 gp_data *GP_DATA;
 
 GEN pari_colormap, pari_graphcolors;
@@ -832,6 +838,21 @@ pari_thread_start(struct pari_thread *t)
   return t->data;
 }
 
+static void
+init_global_pointers(void)
+{
+  global_pari_logfile = &pari_logfile;
+  global_logstyle = &logstyle;
+}
+
+void
+pari_reset_logfile(void)
+{
+  if (thread_logfile) { fclose(pari_logfile); thread_logfile = 0; }
+  pari_logfile = *global_pari_logfile;
+  logstyle = *global_logstyle;
+}
+
 /*********************************************************************/
 /*                       LIBPARI INIT / CLOSE                        */
 /*********************************************************************/
@@ -870,6 +891,7 @@ pari_init_opts(size_t parisize, ulong maxprime, ulong init_opts)
   pari_mainstack_alloc(pari_mainstack, parisize, 0);
   pari_mainstack_use(pari_mainstack);
   init_universal_constants();
+  init_global_pointers();
   diffptr = NULL;
   if (!(init_opts&INIT_noPRIMEm)) initprimetable(maxprime);
   pari_kernel_init();
