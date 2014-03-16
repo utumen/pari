@@ -1143,7 +1143,7 @@ gadd(GEN x, GEN y)
   if (is_scalar_t(tx))  {
     if (tx == t_POLMOD)
     {
-      vx = varn(x[1]);
+      vx = varn(gel(x,1));
       vy = gvar(y);
       if (vx == vy) y = gmod(y, gel(x,1)); /* error if ty == t_SER */
       else
@@ -1371,7 +1371,14 @@ mul_rfrac_scal(GEN n, GEN d, GEN x)
   z = gred_rfrac2_i(x, d);
   n = simplify_shallow(n);
   if (typ(z) == t_RFRAC)
-    z = gred_rfrac_simple(gmul(gel(z,1), n), gel(z,2));
+  {
+    n = gmul(gel(z,1), n);
+    d = gel(z,2);
+    if (typ(n) == t_POL && varncmp(varn(n), varn(d)) < 0)
+      z = RgX_Rg_div(n, d);
+    else
+      z = gred_rfrac_simple(n, d);
+  }
   else
     z = gmul(z, n);
   return gerepileupto(av, z);
@@ -1381,7 +1388,9 @@ mul_scal(GEN y, GEN x, long ty)
 {
   switch(ty)
   {
-    case t_POL: return RgX_Rg_mul(y, x);
+    case t_POL:
+      if (lg(y) == 2) return scalarpol(gmul(gen_0,x), varn(y));
+      return RgX_Rg_mul(y, x);
     case t_SER: return mul_ser_scal(y, x);
     case t_RFRAC: return mul_rfrac_scal(gel(y,1),gel(y,2), x);
     case t_QFI: case t_QFR:
@@ -1425,19 +1434,20 @@ mul_rfrac(GEN x1, GEN x2, GEN y1, GEN y2)
     z = gmul(X, Y);
   return gerepileupto(av, z);
 }
-/* (x1/x2) /y2 */
+/* (x1/x2) /y2, x2 and y2 are t_POL in the same variable */
 static GEN
 div_rfrac_pol(GEN x1, GEN x2, GEN y2)
 {
-  GEN z, X;
   pari_sp av = avma;
-
-  X = gred_rfrac2_i(x1, y2);
-  if (typ(X) == t_RFRAC)
-     z = gred_rfrac_simple(gel(X,1), gmul(gel(X,2),x2));
+  GEN X = gred_rfrac2_i(x1, y2);
+  if (typ(X) == t_RFRAC && varn(gel(X,2)) == varn(x2))
+  {
+    x2 = RgX_mul(gel(X,2), x2);
+    x1 = gel(X,1);
+  }
   else
-    z = mul_gen_rfrac(X, mkrfrac(gen_1, x2));
-  return gerepileupto(av, z);
+    x1 = X;
+  return gerepileupto(av, gred_rfrac_simple(x1, x2));
 }
 
 /* Mod(y, Y) * x,  assuming x scalar */
@@ -2058,7 +2068,7 @@ gmul(GEN x, GEN y)
     return mul_polmod_scal(gel(y,1), gel(y,2), x);
   if (is_scalar_t(tx)) {
     if (tx == t_POLMOD) {
-      vx = varn(x[1]);
+      vx = varn(gel(x,1));
       vy = gvar(y);
       if (vx != vy) {
         if (varncmp(vx,vy) > 0) return mul_scal(y, x, ty);

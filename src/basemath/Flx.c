@@ -2436,7 +2436,7 @@ Flxq_norm(GEN x, GEN TB, ulong p)
 {
   GEN T = get_Flx_mod(TB);
   ulong y = Flx_resultant(T, x, p);
-  ulong L = T[lg(T)-1];
+  ulong L = Flx_lead(T);
   if ( L==1 || lgpol(x)==0) return y;
   return Fl_div(y, Fl_powu(L, (ulong)degpol(x), p), p);
 }
@@ -2716,6 +2716,15 @@ pol1_FlxX(long v, long sv)
   gel(z,2) = pol1_Flx(sv); return z;
 }
 
+GEN
+polx_FlxX(long v, long sv)
+{
+  GEN z = cgetg(4, t_POL);
+  z[1] = evalsigne(1) | evalvarn(v);
+  gel(z,2) = pol0_Flx(sv);
+  gel(z,3) = pol1_Flx(sv); return z;
+}
+
 /*Lift coefficient of B to constant Flx, to give a FlxY*/
 GEN
 Fly_to_FlxY(GEN B, long sv)
@@ -2776,6 +2785,28 @@ ZXXV_to_FlxXV(GEN V, ulong p, long v)
   long j, N = lg(V);
   GEN y = cgetg(N, t_VEC);
   for (j=1; j<N; j++) gel(y,j) = ZXX_to_FlxX(gel(V,j), p, v);
+  return y;
+}
+
+GEN
+FlxX_to_FlxC(GEN x, long N, long sv)
+{
+  long i, l;
+  GEN z;
+  l = lg(x)-1; x++;
+  if (l > N+1) l = N+1; /* truncate higher degree terms */
+  z = cgetg(N+1,t_COL);
+  for (i=1; i<l ; i++) gel(z,i) = gel(x,i);
+  for (   ; i<=N; i++) gel(z,i) = pol0_Flx(sv);
+  return z;
+}
+
+GEN
+FlxXV_to_FlxM(GEN v, long n, long sv)
+{
+  long j, N = lg(v);
+  GEN y = cgetg(N, t_MAT);
+  for (j=1; j<N; j++) gel(y,j) = FlxX_to_FlxC(gel(v,j), n, sv);
   return y;
 }
 
@@ -3278,7 +3309,7 @@ FlxqX_invBarrett_Newton(GEN S, GEN T, ulong p)
   GEN q, y, z, x = cgetg(l+2, t_POL) + 2;
   long dT = get_Flx_degree(T);
   ulong mask = quadratic_prec_mask(l-2); /* assume l > 2 */
-  for (i=0;i<l;i++) gel(x,i) = gen_0;
+  for (i=0;i<l;i++) gel(x,i) = pol0_Flx(T[1]);
   q = FlxX_recipspec(S+2,l+1,l+1,dT);
   lQ = lgpol(q); q+=2;
   /* We work on _spec_ FlxX's, all the l[xzq] below are lgpol's */
@@ -3358,7 +3389,7 @@ FlxqX_rem_Barrett(GEN x, GEN mg, GEN T, GEN Q, ulong p)
 {
   pari_sp ltop=avma;
   GEN z;
-  long vs=Q[1];
+  long vs = get_Flx_var(Q);
   long l=lgpol(x);
   long lt=degpol(T); /*We discard the leading term*/
   long ld, lm, lT, lmg;
@@ -3564,7 +3595,7 @@ _FlxqXQ_sqr(void *data, GEN x) {
 static GEN
 _FlxqXQ_one(void *data) {
   FlxqXQ_muldata *d = (FlxqXQ_muldata*) data;
-  return pol_1(varn(d->S));
+  return pol1_FlxX(varn(d->S),d->T[1]);
 }
 
 static GEN
@@ -3607,7 +3638,7 @@ FlxqXQ_powers(GEN x, long l, GEN S, GEN T, ulong p)
 GEN
 FlxqXQ_matrix_pow(GEN y, long n, long m, GEN S, GEN T, ulong p)
 {
-  return RgXV_to_RgM(FlxqXQ_powers(y,m-1,S,T,p),n);
+  return FlxXV_to_FlxM(FlxqXQ_powers(y,m-1,S,T,p), n, T[1]);
 }
 
 GEN

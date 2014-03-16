@@ -945,8 +945,8 @@ FpXQV_FpX_Frobenius(GEN V, GEN P, GEN T, GEN p)
 {
   pari_sp btop;
   long i;
-  long l=degpol(T);
-  long v=varn(T);
+  long l = get_FpX_degree(T);
+  long v = get_FpX_var(T);
   GEN M,W,Mi;
   GEN *gptr[2];
   long lV=lg(V);
@@ -980,8 +980,8 @@ FlxqV_Flx_Frobenius(GEN V, GEN P, GEN T, ulong p)
 {
   pari_sp btop;
   long i;
-  long l=degpol(T);
-  long v=varn(T);
+  long l = get_Flx_degree(T);
+  long v = get_Flx_var(T);
   GEN M,W,Mi;
   GEN PV=Flx_to_Flv(P, lgpol(P));
   GEN *gptr[2];
@@ -1387,7 +1387,7 @@ Flx_factorgalois(GEN P, ulong l, long d, long w, GEN MP)
   pari_sp ltop = avma;
   GEN R, V, Tl, z, M;
   long k, n = degpol(P), m = n/d;
-  long v = varn(P);
+  long v = P[1];
 
   if (m == 1) {
     R = polx_Flx(v);
@@ -1935,7 +1935,7 @@ FpX_FpXY_eval_resultant(GEN a, GEN b, GEN n, GEN p, GEN la)
 static GEN
 Flx_FlyX_resultant_polint(GEN a, GEN b, ulong p, ulong dres, long sx)
 {
-  ulong i, n, la = (ulong)leading_term(a);
+  ulong i, n, la = Flx_lead(a);
   GEN  x = cgetg(dres+2, t_VECSMALL);
   GEN  y = cgetg(dres+2, t_VECSMALL);
  /* Evaluate at dres+ 1 points: 0 (if dres even) and +/- n, so that P_n(X) =

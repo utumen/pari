@@ -714,7 +714,7 @@ gmodgs(GEN x, long y)
 
     case t_PADIC: return padic_to_Fp(x, stoi(y));
     case t_POL: return scalarpol(RgX_get_0(x), varn(x));
-    case t_POLMOD: retmkpolmod(RgX_get_0(x), RgX_copy(x));
+    case t_POLMOD: return gmul(gen_0,x);
   }
   pari_err_TYPE2("%",x,stoi(y));
   return NULL; /* not reached */
@@ -722,15 +722,14 @@ gmodgs(GEN x, long y)
 GEN
 gmodsg(long x, GEN y)
 {
-  long d;
   switch(typ(y))
   {
     case t_INT: return modsi(x,y);
     case t_REAL: return modsr(x,y);
     case t_FRAC: return modsf(x,y);
-    case t_POL: d = degpol(y);
+    case t_POL:
       if (!signe(y)) pari_err_INV("gmodsg",y);
-      return d? gmulsg(x, RgX_get_1(y)): RgX_get_0(y);
+      return degpol(y)? gmulsg(x, RgX_get_1(y)): RgX_get_0(y);
   }
   pari_err_TYPE2("%",stoi(x),y);
   return NULL; /* not reached */
@@ -1274,7 +1273,7 @@ gsubst(GEN x, long v, GEN y)
 
   if (is_scalar_t(tx))
   {
-    if (tx!=t_POLMOD || varncmp(v, varn(x[1])) <= 0)
+    if (tx!=t_POLMOD || varncmp(v, varn(gel(x,1))) <= 0)
     {
       if (ty==t_MAT) return scalarmat(x,ly-1);
       return gcopy(x);

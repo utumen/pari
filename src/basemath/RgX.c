@@ -440,11 +440,13 @@ QXQ_to_mod_copy(GEN x, GEN T)
   {
     case t_INT:  return icopy(x);
     case t_FRAC: return gcopy(x);
-    default:
+    case t_POL:
       d = degpol(x);
       if (d < 0) return gen_0;
       if (d == 0) return gcopy(gel(x,2));
       return mkpolmod(RgX_copy(x), T);
+    default: pari_err_TYPE("QXQ_to_mod",x);
+             return NULL;/* not reached */
   }
 }
 /* pure shallow version */
@@ -456,11 +458,13 @@ QXQ_to_mod(GEN x, GEN T)
   {
     case t_INT:
     case t_FRAC: return x;
-    default:
+    case t_POL:
       d = degpol(x);
       if (d < 0) return gen_0;
       if (d == 0) return gel(x,2);
       return mkpolmod(x, T);
+    default: pari_err_TYPE("QXQ_to_mod",x);
+             return NULL;/* not reached */
   }
 }
 /* T a ZX, z lifted from (Q[Y]/(T(Y)))[X], apply QXQ_to_mod_copy to all coeffs.
@@ -574,11 +578,19 @@ RgM_to_RgXV(GEN x, long v)
 /* matrix whose entries are given by the coeffs of the polynomials in
  * vector v (considered as degree n-1 polynomials) */
 GEN
-RgXV_to_RgM(GEN v, long n)
+RgV_to_RgM(GEN v, long n)
 {
   long j, N = lg(v);
   GEN y = cgetg(N, t_MAT);
   for (j=1; j<N; j++) gel(y,j) = Rg_to_RgV(gel(v,j), n);
+  return y;
+}
+GEN
+RgXV_to_RgM(GEN v, long n)
+{
+  long j, N = lg(v);
+  GEN y = cgetg(N, t_MAT);
+  for (j=1; j<N; j++) gel(y,j) = RgX_to_RgV(gel(v,j), n);
   return y;
 }
 
@@ -1459,6 +1471,7 @@ RgX_divrem(GEN x, GEN y, GEN *pr)
   else {
     for(;;) {
       p2 = f(gel(x,dx+2),y_lead);
+      p2 = simplify_shallow(p2);
       if (!isexactzero(p2) || (--dx < 0)) break;
     }
     if (dx < dy) /* leading coeff of x was in fact zero */
@@ -1522,7 +1535,7 @@ RgX_divrem(GEN x, GEN y, GEN *pr)
   {
     av1=avma; p1=gel(x,i);
     for (j=i-dy+1; j<=i && j<=dz; j++) p1 = gsub(p1, gmul(gel(z,j),gel(y,i-j)));
-    if (y_lead) p1 = f(p1,y_lead);
+    if (y_lead) p1 = simplify(f(p1,y_lead));
 
     if (isrationalzero(p1)) { avma=av1; p1 = gen_0; }
     else
@@ -2102,7 +2115,7 @@ RgXQ_norm(GEN x, GEN T)
 
   av = avma; y = resultant(T, x);
   L = leading_term(T);
-  if (gequal1(L) || dx < 0) return y;
+  if (gequal1(L) || !signe(x)) return y;
   return gerepileupto(av, gdiv(y, gpowgs(L, dx)));
 }
 

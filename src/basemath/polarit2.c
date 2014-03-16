@@ -1022,7 +1022,14 @@ cont_gcd_rfrac(GEN x, GEN y)
   GEN cx; x = primitive_part(x, &cx);
   return gerepileupto(av, gred_rfrac_simple(ggcd(cx? cx: gen_1, y), gel(x,2)));
 }
-/* !is_const(tx), tx != t_RFRAC, y considered as constant */
+/* tx = t_POL, y considered as constant */
+static GEN
+cont_gcd_pol(GEN x, GEN y)
+{
+  pari_sp av = avma;
+  return gerepileupto(av, scalarpol(ggcd(content(x),y), varn(x)));
+}
+/* !is_const_t(tx), tx != t_POL,t_RFRAC, y considered as constant */
 static GEN
 cont_gcd_gen(GEN x, GEN y)
 {
@@ -1033,7 +1040,12 @@ cont_gcd_gen(GEN x, GEN y)
 static GEN
 cont_gcd(GEN x, long tx, GEN y)
 {
-  return (tx == t_RFRAC)? cont_gcd_rfrac(x, y): cont_gcd_gen(x, y);
+  switch(tx)
+  {
+    case t_RFRAC: return cont_gcd_rfrac(x,y);
+    case t_POL: return cont_gcd_pol(x,y);
+    default: return cont_gcd_gen(x,y);
+  }
 }
 static GEN
 gcdiq(GEN x, GEN y)
@@ -1294,7 +1306,7 @@ ggcd(GEN x, GEN y)
     {
       case t_POL:
         vy = varn(y);
-        if (varncmp(vy,vx) < 0) return cont_gcd_gen(y, x);
+        if (varncmp(vy,vx) < 0) return cont_gcd_pol(y, x);
         z = cgetg(3,t_POLMOD);
         gel(z,1) = RgX_copy(gel(x,1));
         av = avma; p1 = ggcd(gel(x,1),gel(x,2));
@@ -1302,7 +1314,7 @@ ggcd(GEN x, GEN y)
         return z;
 
       case t_RFRAC:
-        vy = varn(y[2]);
+        vy = varn(gel(y,2));
         if (varncmp(vy,vx) < 0) return cont_gcd_rfrac(y, x);
         av = avma;
         p1 = ggcd(gel(x,1),gel(y,2));
@@ -1925,14 +1937,14 @@ init_resultant(GEN x, GEN y)
   long tx = typ(x), ty = typ(y), vx, vy;
   if (is_scalar_t(tx) || is_scalar_t(ty))
   {
-    if (gequal0(x) || gequal0(y)) return gen_0;
+    if (gequal0(x) || gequal0(y)) return gmul(x,y); /* keep type info */
     if (tx==t_POL) return gpowgs(y, degpol(x));
     if (ty==t_POL) return gpowgs(x, degpol(y));
     return gen_1;
   }
   if (tx!=t_POL) pari_err_TYPE("resultant_all",x);
   if (ty!=t_POL) pari_err_TYPE("resultant_all",y);
-  if (!signe(x) || !signe(y)) return gen_0;
+  if (!signe(x) || !signe(y)) return gmul(RgX_get_0(x),RgX_get_0(y)); /*type*/
   vx = varn(x);
   vy = varn(y); if (vx == vy) return NULL;
   return (varncmp(vx,vy) < 0)? gpowgs(y,degpol(x)): gpowgs(x,degpol(y));
@@ -2354,7 +2366,7 @@ RgX_resultant_all(GEN P, GEN Q, GEN *sol)
   av = avma;
   if (dQ <= 0)
   {
-    if (dQ < 0) return gen_0;
+    if (dQ < 0) return RgX_get_0(P);
     s = gpowgs(gel(Q,2), dP);
     if (sig == -1) s = gerepileupto(av, gneg(s));
     return s;
@@ -2381,7 +2393,7 @@ RgX_resultant_all(GEN P, GEN Q, GEN *sol)
     }
     s = leading_term(P);
   }
-  if (!signe(Q)) { avma = av; return gen_0; }
+  if (!signe(Q)) { avma = av; return RgX_get_0(Q); }
   av2 = avma;
   s = Lazard(leading_term(Q), s, degpol(P));
   if (sig == -1) s = gneg(s);
@@ -2546,7 +2558,7 @@ polresultantext0(GEN x, GEN y, long v)
     V = gsubst(gsubst(V, 0, pol_x(v)), MAXVARN, pol_x(0));
     R = gsubst(R,MAXVARN,pol_x(0));
   }
-  else
+  else if (v >= 0)
   {
     if (typ(U) == t_POL && varn(U) != v) U = poleval(U, pol_x(v));
     if (typ(V) == t_POL && varn(V) != v) V = poleval(V, pol_x(v));
@@ -2703,6 +2715,7 @@ gcdmonome(GEN x, GEN y)
   gel(v,1) = gel(x,dx+2);
   for (i = 2; i < l; i++) gel(v,i) = gel(y,i);
   t = content(v); /* gcd(lc(x), cont(y)) */
+  t = simplify_shallow(t);
   if (dx < e) e = dx;
   return gerepileupto(av, monomialcopy(t, e, varn(x)));
 }
@@ -2716,8 +2729,8 @@ RgX_gcd(GEN x, GEN y)
   GEN d, g, h, p1, p2, u, v;
   int simple = 0, rational = 1;
 
-  if (lg(y) == 2) return RgX_copy(x);
-  if (lg(x) == 2) return RgX_copy(y);
+  if (isexactzero(y)) return RgX_copy(x);
+  if (isexactzero(x)) return RgX_copy(y);
   if (RgX_is_monomial(x)) return gcdmonome(x,y);
   if (RgX_is_monomial(y)) return gcdmonome(y,x);
   if (isinexactall(x,&simple,&rational) || isinexactall(y,&simple,&rational))
