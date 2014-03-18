@@ -1,7 +1,7 @@
 # $Id$
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 
-Done for version ????? (released ??/??/2014):
+Done for version 2.7.0 (released 21/03/2014):
 
   Fixed
     1- e = ellinit(E over Qp); ellztopoint(e, 3) --> SEGV
@@ -41,6 +41,7 @@ JD 30- [libpari] initprimetable(2^20): infinite recursion
    31- very inefficient div_rfrac_pol() [#1537]
    32- polresultantext(x+1,x^2) -> [-# + 1, 1, 1]
    33- for(i=a, b, ) where a < 0, b < 0 : go through wrong indices if #a != #b
+   34- printf("%1.2f",Mat([1.,2.])) -> SEGV [#1550]
 
   Added
 BA  1- library functions FlxX_to_FlxC, FlxXV_to_FlxM, polx_FlxX
