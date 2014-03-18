@@ -242,8 +242,10 @@ GEN     FlxX_swap(GEN x, long n, long ws);
 GEN     FlxX_renormalize(GEN x, long lx);
 GEN     FlxX_shift(GEN a, long n);
 GEN     FlxX_to_Flm(GEN v, long n);
+GEN     FlxX_to_FlxC(GEN x, long N, long sv);
 GEN     FlxX_to_ZXX(GEN B);
 GEN     FlxX_triple(GEN x, ulong p);
+GEN     FlxXV_to_FlxM(GEN v, long n, long sv);
 GEN     FlxY_Flxq_evalx(GEN P, GEN x, GEN T, ulong p);
 GEN     FlxY_Flx_div(GEN x, GEN y, ulong p);
 GEN     FlxY_evalx(GEN Q, ulong x, ulong p);
@@ -315,6 +317,7 @@ GEN     get_Flx_mod(GEN T);
 long    get_Flx_var(GEN T);
 const struct bb_field *get_Flxq_field(void **E, GEN T, ulong p);
 GEN     pol1_FlxX(long v, long sv);
+GEN     polx_FlxX(long v, long sv);
 GEN     random_Flx(long d1, long v, ulong p);
 GEN     zxX_to_Kronecker(GEN P, GEN Q);
 
@@ -735,6 +738,7 @@ GEN     Rg_to_RgV(GEN x, long N);
 GEN     RgM_to_RgXV(GEN x, long v);
 GEN     RgM_to_RgXX(GEN x, long v,long w);
 GEN     RgV_to_RgX(GEN x, long v);
+GEN     RgV_to_RgM(GEN v, long n);
 GEN     RgV_to_RgX_reverse(GEN x, long v);
 GEN     RgXQC_red(GEN P, GEN T);
 GEN     RgXQV_red(GEN P, GEN T);
@@ -1981,6 +1985,9 @@ GEN     elladd(GEN e, GEN z1, GEN z2);
 GEN     ellap(GEN e, GEN p);
 GEN     ellcard(GEN E, GEN p);
 GEN     ellchangecurve(GEN e, GEN ch);
+GEN     ellchangeinvert(GEN w);
+GEN     ellchangepoint(GEN x, GEN ch);
+GEN     ellchangepointinv(GEN x, GEN ch);
 GEN     elldivpol(GEN e, long n, long v);
 GEN     elleisnum(GEN om, long k, long flag, long prec);
 GEN     elleta(GEN om, long prec);
@@ -2014,18 +2021,14 @@ GEN     ellsigma(GEN om, GEN z, long flag, long prec);
 GEN     ellsub(GEN e, GEN z1, GEN z2);
 GEN     elltaniyama(GEN e, long prec);
 GEN     elltatepairing(GEN E, GEN t, GEN s, GEN m);
+GEN     elltors(GEN e);
 GEN     elltors0(GEN e, long flag);
 GEN     ellweilpairing(GEN E, GEN t, GEN s, GEN m);
 GEN     ellwp(GEN w, GEN z, long prec);
 GEN     ellwp0(GEN w, GEN z, long flag, long prec);
 GEN     ellwpseries(GEN e, long v, long PRECDL);
 GEN     ellzeta(GEN om, GEN z, long prec);
-GEN     ellchangeinvert(GEN w);
-GEN     ellchangepoint(GEN x, GEN ch);
-GEN     ellchangepointinv(GEN x, GEN ch);
-GEN     elltors(GEN e);
 GEN     expIxy(GEN x, GEN y, long prec);
-GEN     genus2red(GEN Q, GEN P, GEN p);
 GEN     ghell(GEN e, GEN a, long prec);
 GEN     mathell(GEN e, GEN x, long prec);
 int     oncurve(GEN e, GEN z);
@@ -2273,6 +2276,11 @@ GEN     galoissubfields(GEN G, long flag, long v);
 long    numberofconjugates(GEN T, long pdepart);
 GEN     vandermondeinverse(GEN L, GEN T, GEN den, GEN prep);
 
+/* galpol.c */
+
+GEN     galoisnbpol(long a);
+GEN     galoisgetpol(long a, long b, long s);
+
 /* gen1.c */
 GEN     conjvec(GEN x,long prec);
 GEN     gadd(GEN x, GEN y);
@@ -2291,11 +2299,6 @@ GEN     inv_ser(GEN b);
 GEN     mulcxI(GEN x);
 GEN     mulcxmI(GEN x);
 GEN     ser_normalize(GEN x);
-
-/* galpol.c */
-
-GEN     galoisnbpol(long a);
-GEN     galoisgetpol(long a, long b, long s);
 
 /* gen2.c */
 
@@ -2524,6 +2527,10 @@ GEN     tayl(GEN x, long v, long precdl);
 GEN     toser_i(GEN x);
 GEN     trunc0(GEN x, GEN *pte);
 GEN     uu32toi(ulong a, ulong b);
+
+/* genus2red.c */
+
+GEN     genus2red(GEN Q, GEN P, GEN p);
 
 /* groupid.c */
 
@@ -3818,6 +3825,7 @@ INLINE GEN    Flv_copy(GEN x);
 INLINE int    Flx_equal1(GEN x);
 INLINE GEN    Flx_copy(GEN x);
 INLINE GEN    Flx_div(GEN x, GEN y, ulong p);
+INLINE ulong  Flx_lead(GEN x);
 INLINE GEN    Flx_mulu(GEN x, ulong a, ulong p);
 INLINE GEN    FpV_FpC_mul(GEN x, GEN y, GEN p);
 INLINE GEN    FpXQX_renormalize(GEN x, long lx);

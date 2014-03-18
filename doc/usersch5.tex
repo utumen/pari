@@ -428,11 +428,12 @@ $x$ is defined, e.g. if $x\in \Z[a][b]$ return (the variable number for)
 $a$. Return \tet{NO_VARIABLE} if $x$ has no variable or is not defined over a
 polynomial ring.
 
-\fun{long}{degpol}{GEN x} returns the degree of \typ{POL}~\kbd{x},
-\emph{assuming} its leading coefficient is non-zero (an exact $0$ is
-impossible, but an inexact $0$ is allowed). By convention the degree of an
-exact $0$ polynomial is $-1$. If the leading coefficient of \kbd{x} is $0$,
-the result is undefined.
+\fun{long}{degpol}{GEN x} is a simple macro returning \kbd{lg(x) - 3}.
+This is the degree of the \typ{POL}~\kbd{x} with respect to its main
+variable, \emph{if} its leading coefficient is non-zero (a rational $0$ is
+impossible, but an inexact $0$ is allowed, as well as an exact modular $0$,
+e.g. \kbd{Mod(0,2)}). If $x$ has no coefficients (rational $0$ polynomial),
+its length is $2$ and we return the expected $-1$.
 
 \fun{long}{lgpol}{GEN x} is equal to \kbd{degpol(x) + 1}. Used to loop over
 the coefficients of a \typ{POL} in the following situation:
@@ -632,12 +633,14 @@ and otherwise of the \kbd{n}-th component of~\kbd{x}.
 \noindent On the contrary, the following routines return the address of a
 \kbd{GEN} component. No copy is made on the stack:
 
-\fun{GEN}{constant_term}{GEN x} returns the address the constant term of
-\typ{POL}~\kbd{x}. By convention, a $0$ polynomial (whose \kbd{sign} is $0$)
-has \kbd{gen\_0} constant term.
+\fun{GEN}{constant_term}{GEN x} returns the address of the constant
+coefficient of \typ{POL}~\kbd{x}. By convention, a $0$ polynomial (whose
+\kbd{sign} is $0$) has \kbd{gen\_0} constant term.
 
-\fun{GEN}{leading_term}{GEN x} returns the address the leading term of
-\typ{POL}~\kbd{x}. This may be an inexact $0$.
+\fun{GEN}{leading_term}{GEN x} returns the address of the leading coefficient
+of \typ{POL}~\kbd{x}, i.e. the coefficient of largest index stored in the
+array representing $x$. This may be an inexact $0$. By convention, return
+\kbd{gen\_0} if the coefficient array is empty.
 
 \fun{GEN}{gel}{GEN x, long i} returns the address of the
 \kbd{x[i]} entry of~\kbd{x}. (\kbd{el} stands for element.)
@@ -3185,7 +3188,7 @@ the prime field.
   coefficients , similarly to a \typ{POL}. This is known as a 'POLSMALL'.
 
   \kbd{m} are implemented by a \typ{MAT} whose components (columns) are
-  \typ{VECSMALL}s. This is know as a 'MATSMALL'.
+  \typ{VECSMALL}s. This is known as a 'MATSMALL'.
 
   \kbd{v} and \kbd{c} are regular \typ{VECSMALL}s. Difference between the
   two is purely semantic.
@@ -4534,6 +4537,9 @@ a \kbd{FpX} to an extended modulus of for the corresponding \kbd{Flx}.
 
 \subsubsec{Basic operations}
 
+\fun{ulong}{Flx_lead}{GEN x} returns the leading coefficient of $x$ as a
+\kbd{ulong} (return $0$ for the zero polynomial).
+
 \fun{GEN}{Flx_red}{GEN z, ulong p} converts from \kbd{zx} with
 non-negative coefficients to \kbd{Flx} (by reducing them mod \kbd{p}).
 
@@ -4811,6 +4817,9 @@ its factorization.
 
 \fun{GEN}{pol1_FlxX}{long vX, long sx} returns the unit \kbd{FlxX} as a
 \typ{POL} in variable \kbd{vX} which only coefficient is \kbd{pol1\_Flx(sx)}.
+
+\fun{GEN}{polx_FlxX}{long vX, long sx} returns the variable $X$ as a
+degree~1~\typ{POL} with \kbd{Flx} coefficients in the variable $x$.
 
 \fun{GEN}{FlxX_add}{GEN P, GEN Q, ulong p}
 
@@ -5663,6 +5672,12 @@ an \kbd{Flm} with \kbd{n} rows (repeated calls to \kbd{Flx\_to\_Flv}).
 
 \fun{GEN}{FlxX_to_Flm}{GEN v, long n} reverse \kbd{Flm\_to\_FlxX}, to obtain
 an \kbd{Flm} with \kbd{n} rows (repeated calls to \kbd{Flx\_to\_Flv}).
+
+\fun{GEN}{FlxX_to_FlxC}{GEN B, long n, long sv} see \kbd{RgX\_to\_RgV}.
+The coefficients of \kbd{B} are assumed to be in the variable $v$.
+
+\fun{GEN}{FlxXV_to_FlxM}{GEN V, long n, long sv} see \kbd{RgXV\_to\_RgM}.
+The coefficients of \kbd{V[i]} are assumed to be in the variable $v$.
 
 \fun{GEN}{Fly_to_FlxY}{GEN a, long sv} convert coefficients of \kbd{a} to
 constant \kbd{Flx} in variable $v$.
@@ -7665,6 +7680,9 @@ constant polynomial.
 \fun{GEN}{RgM_to_RgXV}{GEN x, long v} converts the \kbd{RgM}~\kbd{x} to a
 \typ{VEC} of \kbd{RgX}, by repeated calls to \kbd{RgV\_to\_RgX}.
 
+\fun{GEN}{RgV_to_RgM}{GEN v, long N} converts the vector~\kbd{v} to
+a~\typ{MAT} with \kbd{N}~rows, by repeated calls to \kbd{Rg\_to\_RgV}.
+
 \fun{GEN}{RgXV_to_RgM}{GEN v, long N} converts the vector of \kbd{RgX}~\kbd{v}
 to a~\typ{MAT} with \kbd{N}~rows, by repeated calls to \kbd{RgX\_to\_RgV}.
 
@@ -8963,23 +8981,33 @@ or \typ{QFR} \kbd{x}.
 \fun{GEN}{qfb_disc3}{GEN x, GEN y, GEN z} returns $y^2 - 4xz$ assuming all
 inputs are \typ{INT}s. Not stack-clean.
 
-\section{Polynomials}
+\section{Polynomials}\label{se:polynomials}
 
 \fun{GEN}{truecoeff}{GEN x, long n} returns \kbd{polcoeff0(x,n, -1)}, i.e.
 the coefficient of the term of degree \kbd{n} in the main variable.
 
 \fun{GEN}{polcoeff_i}{GEN x, long n, long v} internal shallow function. Rewrite
 $x$ as a Laurent polynomial in the variable $v$ and returns its coefficient
-of degree $n$. Allow \typ{POL}, \typ{SER}, \typ{RFRAC} and scalars.
+of degree $n$ (\kbd{gen\_0} if this falls outside the coefficient array).
+Allow \typ{POL}, \typ{SER}, \typ{RFRAC} and scalars.
 
 \fun{long}{degree}{GEN x} returns \kbd{poldegree(x, -1)}, the degree of
-\kbd{x} with respect to its main variable.
+\kbd{x} with respect to its main variable, with the usual meaning if the
+leading coefficient of $x$ is non-zero. If the sign of $x$ is $0$, this
+function always returns $-1$. Otherwise, we return the index of the leading
+coefficient of $x$, i.e. the coefficient of largest index stored in $x$.
+For instance the ``degrees'' of
+\bprog
+  0. E-38 * x^4 + 0.E-19 * x + 1
+  Mod(0,2) * x^0    \\ sign is 0 !
+@eprog\noindent are $4$ and $-1$ respectively.
 
-\fun{long}{degpol}{GEN x} returns the degree of \typ{POL}~\kbd{x},
-\emph{assuming} its leading coefficient is non-zero (an exact $0$ is
-impossible, but an inexact $0$ is allowed). By convention the degree of an
-exact $0$ polynomial is $-1$. If the leading coefficient of \kbd{x} is $0$,
-the result is undefined.
+\fun{long}{degpol}{GEN x} is a simple macro returning \kbd{lg(x) - 3}.
+This is the degree of the \typ{POL}~\kbd{x} with respect to its main
+variable, \emph{if} its leading coefficient is non-zero (a rational $0$ is
+impossible, but an inexact $0$ is allowed, as well as an exact modular $0$,
+e.g. \kbd{Mod(0,2)}). If $x$ has no coefficients (rational $0$ polynomial),
+its length is $2$ and we return the expected $-1$.
 
 \fun{GEN}{characteristic}{GEN x} returns the characteristic of the
 base ring over which the polynomial is defined (as defined by \typ{INTMOD}
