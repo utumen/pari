@@ -17,8 +17,14 @@ Doc: evaluates the sequence \kbd{expr2} (dependent on $i$ and $j$) for $i$
  unless a subsequent \kbd{break}/\kbd{next}/\kbd{return} happens.
  %\syn{NO}
 
+Function: _parfor_worker2
+Section: programming/internals
+C-Name: parfor_worker2
+Prototype: GG
+Help: _parfor_worker(i,C): evaluate the closure C on i and return [i,C(i)]
+
 Function: _parfor_worker
 Section: programming/internals
 C-Name: parfor_worker
 Prototype: GG
-Help: _parfor_worker(i,C): evaluate the closure C on i and return [i,C(i)]
+Help: _parfor_worker(i,C): evaluate the closure C on i and return empty vec

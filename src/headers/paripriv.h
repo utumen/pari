@@ -138,6 +138,7 @@ GEN  parapply_worker(GEN d, GEN code);
 GEN  pareval_worker(GEN code);
 void parfor(GEN a, GEN b, GEN code, GEN code2);
 GEN  parfor_worker(GEN i, GEN C);
+GEN  parfor_worker2(GEN i, GEN C);
 void parforprime(GEN a, GEN b, GEN code, GEN code2);
 GEN  parvector_worker(GEN i, GEN C);
 

@@ -1535,6 +1535,15 @@ parvector_worker(GEN i, GEN C)
 GEN
 parfor_worker(GEN i, GEN C)
 {
+  pari_sp av = avma;
+  closure_callvoid1(C, i);
+  avma = av;
+  return cgetg(1, t_VEC); /* Only one word */
+}
+
+GEN
+parfor_worker2(GEN i, GEN C)
+{
   retmkvec2(gcopy(i), closure_callgen1(C, i));
 }
 
@@ -1599,12 +1608,15 @@ parfor(GEN a, GEN b, GEN code, GEN code2)
   pari_sp av = avma, av2;
   long running, pending = 0;
   long status = br_NONE;
-  GEN worker = snm_closure(is_entry("_parfor_worker"), mkvec(code));
-  GEN done, stop = NULL;
+  GEN worker, done, stop = NULL;
   struct pari_mt pt;
   if (typ(a) != t_INT) pari_err_TYPE("parfor",a);
   if (b && gcmp(b,a) < 0) return;
 
+  if (code2)
+    worker = snm_closure(is_entry("_parfor_worker2"), mkvec(code));
+  else
+    worker = snm_closure(is_entry("_parfor_worker"), mkvec(code));
   mt_queue_start(&pt, worker);
   b = b ? gfloor(b): NULL;
   a = mkvec(setloop(a));
