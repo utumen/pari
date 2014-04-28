@@ -94,6 +94,12 @@ mt_is_thread(void)
   return mt_thread_no>=0;
 }
 
+long
+mt_this_thread_no(void)
+{
+  return mt_thread_no;
+}
+
 void mt_broadcast(GEN code) {(void) code;}
 
 void pari_mt_init(void)

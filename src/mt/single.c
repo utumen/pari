@@ -21,6 +21,11 @@ void pari_mt_close(void) { }
 void mt_queue_reset(void) { }
 void mt_broadcast(GEN code) {(void) code;}
 
+long mt_this_thread_no(void)
+{
+  return 0;
+}
+
 void
 mt_sigint(void) {}
 

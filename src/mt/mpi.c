@@ -213,6 +213,12 @@ mt_is_thread(void)
   return pari_MPI_rank;
 }
 
+long
+mt_this_thread_no(void)
+{
+  return pari_MPI_rank;
+}
+
 void
 mt_broadcast(GEN code)
 {

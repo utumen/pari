@@ -1282,7 +1282,11 @@ pari_err2str(GEN e)
   case e_ARCH:
     return pari_sprintf("sorry, '%Ps' not available on this system.",gel(e,2));
   case e_BUG:
-    return pari_sprintf("bug in %Ps, please report.",gel(e,2));
+    if (mt_is_thread())
+      return pari_sprintf("bug in %Ps, thread %ld, please report.",
+                          gel(e,2),mt_this_thread_no());
+    else
+      return pari_sprintf("bug in %Ps, please report.",gel(e,2));
   case e_CONSTPOL:
     return pari_sprintf("constant polynomial in %Ps.", gel(e,2));
   case e_COPRIME:
