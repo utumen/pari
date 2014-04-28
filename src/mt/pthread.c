@@ -22,7 +22,8 @@ struct mt_queue
   GEN input, output;
   GEN worker;
   long workid;
-  int pipefd[2];
+  pthread_cond_t cond;
+  pthread_mutex_t mut;
   pthread_cond_t *pcond;
   pthread_mutex_t *pmut;
 };
@@ -127,10 +128,12 @@ mt_queue_run(void *arg)
   } UNLOCK(mq->pmut);
   for(;;)
   {
-    char c;
     GEN work, done;
-    read(mq->pipefd[0], &c, 1);
-    __asm("" ::: "memory");
+    LOCK(&mq->mut)
+    {
+      while(!mq->input)
+        pthread_cond_wait(&mq->cond, &mq->mut);
+    } UNLOCK(&mq->mut);
     avma = mq->avma;
     work = mq->input;
     (void)gettime();
@@ -142,7 +145,6 @@ mt_queue_run(void *arg)
     {
       mq->avma = av;
       mq->input = NULL;
-      __asm("" ::: "memory");
       mq->output = done;
       pthread_cond_signal(mq->pcond);
     } UNLOCK(mq->pmut);
@@ -221,14 +223,13 @@ mtpthread_queue_submit(struct mt_state *junk, long workid, GEN work)
     }
     mt->last = mq+1;
   }
+  LOCK(&mq->mut)
   {
     mq->output = NULL;
     mq->workid = workid;
-    __asm("" ::: "memory");
     mq->input = gcopy_avma(work, &mq->avma);
-    __asm("" ::: "memory");
-    write(mq->pipefd[1], "", 1);
-  }
+    pthread_cond_signal(&mq->cond);
+  } UNLOCK(&mq->mut);
   mt->pending++;
   BLOCK_SIGINT_END
 }
@@ -247,8 +248,8 @@ mt_queue_reset(void)
   for (i=0;i<mt->n;i++)
   {
     struct mt_queue *mq = mt->mq+i;
-    close(mq->pipefd[0]);
-    close(mq->pipefd[1]);
+    pthread_cond_destroy(&mq->cond);
+    pthread_mutex_destroy(&mq->mut);
     pari_thread_free(&mt->pth[i]);
   }
   pari_free(mt->mq);
@@ -290,7 +291,8 @@ mt_queue_start(struct pari_mt *pt, GEN worker)
       mq->output = NULL;
       mq->pcond  = &mt->pcond;
       mq->pmut   = &mt->pmut;
-      pipe(mq->pipefd);
+      pthread_cond_init(&mq->cond,NULL);
+      pthread_mutex_init(&mq->mut,NULL);
       if (mtparisizemax)
         pari_thread_valloc(&mt->pth[i],mtparisize,mtparisizemax,(GEN)mq);
       else
