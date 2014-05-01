@@ -32,8 +32,8 @@ struct mt_pstate
 {
   pthread_t *th;
   struct pari_thread *pth;
-  struct mt_queue *mq;
-  long n, nbint, last;
+  struct mt_queue *mq, *last;
+  long n, nbint;
   long pending;
   pthread_cond_t pcond;
   pthread_mutex_t pmut;
@@ -145,16 +145,12 @@ mt_queue_run(void *arg)
   return NULL;
 }
 
-static long
+static struct mt_queue *
 mt_queue_check(struct mt_pstate *mt)
 {
-  long i;
-  for(i=0; i<mt->n; i++)
-  {
-    struct mt_queue *mq = mt->mq+i;
-    if (mq->output) return i;
-  }
-  return -1;
+  struct mt_queue *mq = mt->mq, *endq = mq + mt->n;
+  for(; mq<endq; mq++) if (mq->output) return mq;
+  return NULL;
 }
 
 static GEN
@@ -163,15 +159,14 @@ mtpthread_queue_get(struct mt_state *junk, long *workid, long *pending)
   struct mt_pstate *mt = pari_mt;
   struct mt_queue *mq;
   GEN done = NULL;
-  long last;
   (void) junk;
-  if (mt->nbint<mt->n) { mt->last = mt->nbint; *pending = mt->pending; return NULL; }
-  if ((last = mt_queue_check(mt)) < 0)
+  if (mt->nbint<mt->n) { *pending = mt->pending; return NULL; }
+  if (!(mq = mt_queue_check(mt)))
   {
     BLOCK_SIGINT_START
     LOCK(&mt->pmut)
     {
-      while ((last = mt_queue_check(mt)) < 0)
+      while (!(mq = mt_queue_check(mt)))
       {
         pthread_cond_wait(&mt->pcond, &mt->pmut);
         if (PARI_SIGINT_pending)
@@ -188,13 +183,12 @@ mtpthread_queue_get(struct mt_state *junk, long *workid, long *pending)
     } UNLOCK(&mt->pmut);
     BLOCK_SIGINT_END
   }
-  mq = mt->mq+last;
   if (mq->output==err_e_STACK) pari_err(e_STACK);
   done = gcopy(mq->output);
   mq->output = NULL;
   if (workid) *workid = mq->workid;
   if (typ(done)==t_ERROR) pari_err(0,done);
-  mt->last = last;
+  mt->last = mq;
   mt->pending--;
   *pending = mt->pending;
   return done;
@@ -204,7 +198,7 @@ static void
 mtpthread_queue_submit(struct mt_state *junk, long workid, GEN work)
 {
   struct mt_pstate *mt = pari_mt;
-  struct mt_queue *mq = mt->mq+mt->last;
+  struct mt_queue *mq = mt->last;
   (void) junk;
   if (!work) { mt->nbint=mt->n; return; }
   BLOCK_SIGINT_START
@@ -219,6 +213,7 @@ mtpthread_queue_submit(struct mt_state *junk, long workid, GEN work)
           pthread_cond_wait(mq->pcond, mq->pmut);
       } UNLOCK(mq->pmut);
     }
+    mt->last = mq+1;
   }
   LOCK(&mq->mut)
   {
@@ -274,7 +269,7 @@ mt_queue_start(struct pari_mt *pt, GEN worker)
     mt->pending = 0;
     mt->n = NBT;
     mt->nbint = 0;
-    mt->last = 0;
+    mt->last = mt->mq;
     pari_mt = mt;
     pthread_cond_init(&mt->pcond,NULL);
     pthread_mutex_init(&mt->pmut,NULL);
