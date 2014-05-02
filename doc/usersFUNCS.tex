@@ -343,9 +343,9 @@ The extra operator \kbd{===} tests whether two objects are identical and is
 much stricter than \kbd{==} : objects of different type or length are never
 identical.
 
-For the purpose of comparison, \typ{STR} objects are strictly larger than any
-other non-string type; two \typ{STR} objects are compared using the standard
-lexicographic order.
+For the purpose of comparison, \typ{STR} objects are compared using
+the standard lexicographic order, and comparing them to objects
+of a different type raises an exception.
 
 GP accepts \kbd{<>} as a synonym for \kbd{!=}. On the other hand, \kbd{=} is
 definitely \emph{not} a synonym for \kbd{==}: it is the assignment statement.
@@ -719,6 +719,11 @@ memory and require at least 2MB stack to avoid stack overflows.
 
 \item \tet{gen} returns the generators of $E(\Q)$, if known (from John
   Cremona's database)
+
+\subsubsec{Curves over number fields}
+
+\item \tet{nf} returns the number field over which $E$ is defined.
+
 
 %SECTION: elliptic_curves
 
@@ -1327,7 +1332,7 @@ the difference between \emph{strings} and \emph{keywords} (see
 them without any enclosing quotes. The former are dynamic objects, where
 everything outside quotes gets immediately expanded.
 
-%SECTION: programming/parallel
+%SECTION: programming/specific
 
 \section{Parallel programming}
 
@@ -1343,10 +1348,11 @@ by most clusters. However the parallel GP interface does not depend on the
 chosen multithread interface: a properly written GP program will work
 identically with both.
 
-%SECTION: programming/specific
+%SECTION: programming/parallel
 
 \section{GP defaults}
-\label{se:gp_defaults} This section documents the GP defaults
+\label{se:gp_defaults} This section documents the GP defaults, be sure to
+check out \tet{parisize} and \tet{parisizemax} !
 
 %SECTION: default
 

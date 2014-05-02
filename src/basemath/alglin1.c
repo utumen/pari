@@ -29,7 +29,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 static void
 gerepile_mat(pari_sp av, pari_sp tetpil, GEN x, long k, long m, long n, long t)
 {
-  pari_sp A;
+  pari_sp A, bot = pari_mainstack->bot;
   long u, i;
   size_t dec;
 
@@ -83,7 +83,7 @@ gerepile_gauss_ker(GEN x, long k, long t, pari_sp av)
 static void
 gerepile_gauss(GEN x,long k,long t,pari_sp av, long j, GEN c)
 {
-  pari_sp tetpil = avma, A;
+  pari_sp tetpil = avma, A, bot;
   long u,i, n = lg(x)-1, m = n? nbrows(x): 0;
   size_t dec;
 
@@ -95,6 +95,7 @@ gerepile_gauss(GEN x,long k,long t,pari_sp av, long j, GEN c)
       for (i=k+1; i<=n; i++) COPY(gcoeff(x,u,i));
 
   (void)gerepile(av,tetpil,NULL); dec = av-tetpil;
+  bot = pari_mainstack->bot;
   for (u=t+1; u<=m; u++)
     if (u==j || !c[u])
     {
@@ -381,7 +382,7 @@ GEN
 gen_matcolmul(GEN A, GEN B, void *E, const struct bb_field *ff)
 {
   ulong lgA = lg(A);
-  if (lgA != lg(B))
+  if (lgA != (ulong)lg(B))
     pari_err_OP("operation 'gen_matcolmul'", A, B);
   if (lgA == 1)
     return cgetg(1, t_COL);
@@ -2482,7 +2483,7 @@ deplin_aux(GEN x0)
   if (k > nc) { avma = av; return cgetg(1,t_COL); }
   if (k == 1) { avma = av; return scalarcol_shallow(gen_1,nc); }
   y = cgetg(nc+1,t_COL);
-  gel(y,1) = gel(ck, l[1]);
+  gel(y,1) = gcopy(gel(ck, l[1]));
   for (D=gel(d,1),j=2; j<k; j++)
   {
     gel(y,j) = gmul(gel(ck, l[j]), D);
@@ -3688,26 +3689,17 @@ ZM_det3(GEN M)
   GEN a = gcoeff(M,1,1), b = gcoeff(M,1,2), c = gcoeff(M,1,3);
   GEN d = gcoeff(M,2,1), e = gcoeff(M,2,2), f = gcoeff(M,2,3);
   GEN g = gcoeff(M,3,1), h = gcoeff(M,3,2), i = gcoeff(M,3,3);
-  GEN p1,p2,p3,p4,p5,p6, D;
-  if (!signe(i)) p1 = p5 = gen_0;
-  else
+  GEN t, D = signe(i)? mulii(subii(mulii(a,e), mulii(b,d)), i): gen_0;
+  if (signe(g))
   {
-    p1 = mulii(mulii(a,e), i);
-    p5 = mulii(mulii(b,d), i);
+    t = mulii(subii(mulii(b,f), mulii(c,e)), g);
+    D = addii(D, t);
   }
-  if (!signe(g)) p2 = p6 = gen_0;
-  else
+  if (signe(h))
   {
-    p2 = mulii(mulii(b,f), g);
-    p6 = mulii(mulii(c,e), g);
+    t = mulii(subii(mulii(c,d), mulii(a,f)), h);
+    D = addii(D, t);
   }
-  if (!signe(h)) p3 = p4 = gen_0;
-  else
-  {
-    p3 = mulii(mulii(c,d), h);
-    p4 = mulii(mulii(a,f), h);
-  }
-  D = subii(addii(p1,addii(p2,p3)), addii(p4,addii(p5,p6)));
   return gerepileuptoint(av, D);
 }
 

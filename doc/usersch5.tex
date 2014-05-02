@@ -1754,6 +1754,9 @@ representative of $x y$ modulo $m$.
 
 \fun{ulong}{Fl_triple}{ulong x, ulong m} returns $3x$ modulo $m$.
 
+\fun{ulong}{Fl_halve}{ulong x, ulong m} returns $z$ such that $2\*z = x$ modulo
+$m$ assuming such $z$ exists.
+
 \fun{ulong}{Fl_sqr}{ulong x, ulong m} returns the smallest positive
 representative of $x^2$ modulo $m$.
 
@@ -1791,6 +1794,33 @@ $p^k$, $k > 1$, assuming $p$ is an odd prime.
 
 \fun{ulong}{pgener_Fl_local}{ulong p, GEN L}, see \kbd{gener\_Fp\_local},
 \kbd{L} is an \kbd{Flv}.
+
+\subsec{Modular kernel with ``precomputed inverse''}
+
+This is based on an algorithm by T. Grandlund and N. M\"{o}ller in
+``Improved division by invariant integers''
+\url{http://gmplib.org/~tege/division-paper.pdf}.
+
+In the following, we set $B=\B$.
+
+\fun{ulong}{get_Fl_red}{ulong p} returns a pseudo inverse \var{pi} for $p$
+
+\fun{ulong}{remll_pre}{ulong u1, ulong u0, ulong p, ulong pi} returns
+the Euclidean remainder of $u_1\*2^B+u_0$ modulo $p$, assuming $pi$ is the
+pseudo inverse of $p$.  This function is faster if $u_1 < p$.
+
+\fun{ulong}{remlll_pre}{ulong u2, ulong u1, ulong u0, ulong p, ulong pi}
+returns the Euclidean remainder of $u_2\*2^{2\*B}+u_1\*2^{B}+u_0$ modulo $p$,
+assuming $pi$ is the pseudo inverse of $p$.
+
+\fun{ulong}{Fl_sqr_pre}{ulong x, ulong p, ulong pi} returns $x^2$ modulo $p$,
+assuming $pi$ is the pseudo inverse of $p$.
+
+\fun{ulong}{Fl_mul_pre}{ulong x, ulong y, ulong p, ulong pi} returns $x\*y$
+modulo $p$, assuming $pi$ is the pseudo inverse of $p$.
+
+\fun{ulong}{Fl_powu_pre}{ulong x, ulong n, ulong p, ulong pi} returns
+$x^n$ modulo $p$, assuming $pi$ is the pseudo inverse of $p$.
 
 \subsec{Switching between Fl\_xxx and standard operators}
 
@@ -2181,6 +2211,27 @@ left by $n$ bits.
 shifts the mantissa
 $$f, s[m], s[m+1],\ldots s[M]$$
 right by $n$ bits.
+
+\subsec{From \typ{INT} to bits}
+
+\fun{GEN}{binary_zv}{GEN x} given a \typ{INT} $x$, return a \typ{VECSMALL} of
+bits, from most significant to least significant.
+
+\fun{GEN}{binary_2k}{GEN x, long k} given a \typ{INT} $x$, and
+$k > 0$, return a \typ{VEC} of digits of $x$ in base $2^k$, as \typ{INT}s, from
+most significant to least significant.
+
+\fun{GEN}{binary_2k_zv}{GEN x, long k} given a \typ{INT} $x$, and $0 < k <
+\tet{BITS_IN_LONG}$, return a \typ{VECSMALL} of digits of $x$ in base $2^k$, as
+\typ{ulong}s, from most significant to least significant.
+
+\fun{GEN}{bits_to_int}{GEN x, long l} given a vector $x$ of $l$ bits (as a
+\typ{VECSMALL} or even a pointer to a part of a larger vector, so not a
+proper \kbd{GEN}), return the integer $\sum_{i = 1}^l x[i] 2^{l-i}$, as a
+\typ{INT}.
+
+\fun{ulong}{bits_to_u}{GEN v, long l} same as \tet{bits_to_int}, where
+$l < \tet{BITS_IN_LONG}$, so we can return an \kbd{ulong}.
 
 \subsec{Integer valuation}
 For integers $x$ and $p$, such that $x\neq 0$ and $|p| > 1$, we define
@@ -2891,6 +2942,9 @@ returns the representative of \kbd{a} in the symmetric residue system.
 \fun{GEN}{Fp_muls}{GEN a, long b, GEN m} returns the product of \kbd{a} by
 \kbd{b} modulo \kbd{m} (smallest non-negative residue).
 
+\fun{GEN}{Fp_halve}{GEN x, GEN m} returns $z$ such that $2\*z = x$ modulo
+$m$ assuming such $z$ exists.
+
 \fun{GEN}{Fp_sqr}{GEN a, GEN m} returns $\kbd{a}^2$ modulo \kbd{m} (smallest
 non-negative residue).
 
@@ -3177,6 +3231,10 @@ the prime field.
 
   \kbd{Q}: representative (\typ{POL}) of a class in a polynomial quotient ring.
   E.g.~an \kbd{FpXQ} belongs to $(\Z/p\Z)[X]/(T(X))$, \kbd{FpXQV} means a
+  vector of such elements, etc.
+
+  \kbd{n}: representative (\typ{POL}) of power series modulo $X^n$.
+  E.g.~an \kbd{FpXn} belongs to $(\Z/p\Z)[X]/(X^n)$, \kbd{FpXnV} means a
   vector of such elements, etc.
 
   \kbd{x}, \kbd{y}, \kbd{m}, \kbd{v}, \kbd{c}, \kbd{q}: as their uppercase
@@ -3512,6 +3570,9 @@ of \kbd{x} and \kbd{y}
 
 \fun{ulong}{Flv_sum}{GEN x, ulong p} returns the sums of the components of $x$.
 
+\fun{GEN}{Flv_inv}{GEN x, ulong p} returns the vector of inverses of the elements
+of $x$ (as a \kbd{Flv}). Use Montgomery trick.
+
 \fun{GEN}{zero_Flm}{long m, long n} creates a \kbd{Flm} with \kbd{m} x \kbd{n}
 components set to $0$. Note that the result allocates a
 \emph{single} column, so modifying an entry in one column modifies it in
@@ -3765,7 +3826,7 @@ Mod(1,p))}, normalized.
 of \kbd{FpX}s).
 
 \fun{GEN}{FpXT_red}{GEN z, GEN p}, \kbd{z} a tree of \kbd{ZX}. Applies
-\kbd{FpX\_red} to each leaves and returns the result (and we obtain a tree
+\kbd{FpX\_red} to each leaf and returns the result (and we obtain a tree
 of \kbd{FpX}s).
 
 \subsubsec{Basic operations} In what follows \kbd{p} is always a \typ{INT},
@@ -3783,6 +3844,9 @@ between $0$ and $p$ if this is the case for the components of $x$.
 $\kbd{l} = \kbd{lg(x)}$, in place.
 
 \fun{GEN}{FpX_sub}{GEN x,GEN y,GEN p} returns $x-y$.
+
+\fun{GEN}{FpX_halve}{GEN x, GEN m} returns $z$ such that $2\*z = x$ modulo
+$m$ assuming such $z$ exists.
 
 \fun{GEN}{FpX_mul}{GEN x,GEN y,GEN p} returns $x\*y$.
 
@@ -3943,7 +4007,10 @@ Assumes that \kbd{p} is prime.
 
 \fun{GEN}{FpX_roots}{GEN f, GEN p} returns the roots in \kbd{\Z/p\Z} of
 the \kbd{FpX}~\kbd{f} (without multiplicity, as a vector of \kbd{Fp}s).
-Assumes that \kbd{p} is prime or $4$.
+Assumes that \kbd{p} is prime.
+
+\fun{GEN}{FpX_split_part}{GEN f, GEN p} returns the largest totally split
+squarefree factor of $f$.
 
 \fun{GEN}{random_FpX}{long d, long v, GEN p} returns a random \kbd{FpX}
 in variable \kbd{v}, of degree less than~\kbd{d}.
@@ -4101,6 +4168,9 @@ by the \typ{INT} $y$.
 \fun{GEN}{Fq_mulu}{GEN x, ulong y, GEN T, GEN p} multiplies the \kbd{Fq} $x$
 by the scalar $y$.
 
+\fun{GEN}{Fq_halve}{GEN x, GEN T, GEN p} returns $z$ such that $2\*z = x$
+assuming such $z$ exists.
+
 \fun{GEN}{Fq_sqr}{GEN x, GEN T, GEN p}
 
 \fun{GEN}{Fq_neg}{GEN x, GEN T, GEN p}
@@ -4125,6 +4195,12 @@ stack, besides the $N$ in the result.
 
 \fun{GEN}{Fq_powu}{GEN x, ulong n, GEN pol, GEN p} returns $\kbd{x}^\kbd{n}$
 for small $n$.
+
+\fun{GEN}{Fq_log}{GEN a, GEN g, GEN ord, GEN T, GEN p}
+Let \kbd{g} be of order \kbd{ord} in the finite field $\F_p[X]/(T)$, return $e$
+such that $a^e=g$. If $e$ does not exists, the result is currently undefined.
+Allow $T = \kbd{NULL}$ (discrete log over $\F_p$), otherwise
+assume that \kbd{T} is irreducible mod \kbd{p}.
 
 \fun{int}{Fq_issquare}{GEN x, GEN T, GEN p} returns $1$ if $x$ is a square
 and $0$ otherwise. Assumes that \kbd{T} is irreducible mod \kbd{p}. $T =
@@ -4164,6 +4240,11 @@ which is a generator of the $\ell$-Sylow of $G$ for every $\ell$ in
 \kbd{L}. It is not necessary, and in fact slightly inefficient, to include
 $\ell=2$, since 2 is treated separately in any case, i.e. the generator
 obtained is never a square if $p$ is odd.
+
+\fun{GEN}{gener_Fq_local}{GEN T, GEN p, GEN L} as
+\tet{pgener_Fp_local} (if $T$ is \kbd{NULL})
+or \tet{gener_FpXQ_local} (otherwise).
+
 
 \fun{GEN}{FpXQ_powers}{GEN x, long n, GEN T, GEN p} returns $[\kbd{x}^0,
 \dots, \kbd{x}^\kbd{n}]$ as a \typ{VEC} of \kbd{FpXQ}s.
@@ -4673,6 +4754,9 @@ Euclidean quotient of the \kbd{Flx}~\kbd{A} by $X - \kbd{a}$, and sets
 
 \fun{ulong}{Flx_eval}{GEN x, ulong y, ulong p}, as \kbd{FpX\_eval}.
 
+\fun{ulong}{Flx_Flv_eval}{GEN P, GEN v, ulong y, ulong p} returns the vector
+$[P(v[1]),\ldots,P(v[n])]$ as a \kbd{Flv}.
+
 \fun{GEN}{Flx_deflate}{GEN P, long d} assuming $P$ is a polynomial of the
 form $Q(X^d)$, return $Q$.
 
@@ -4691,7 +4775,7 @@ irreducible factors of $f$ are of degree at most $r$, $0$ otherwise.
 
 \fun{long}{Flx_nbfact}{GEN z, ulong p}, as \kbd{FpX\_nbfact}.
 
-\fun{GEN}{FlX_degfact}{GEN f, ulong p}, as \kbd{FpX\_degfact}.
+\fun{GEN}{Flx_degfact}{GEN f, ulong p}, as \kbd{FpX\_degfact}.
 
 \fun{GEN}{Flx_nbfact_by_degree}{GEN z, long *nb, ulong p} Assume
 that the \kbd{Flx} $z$ is squarefree mod the prime $p$. Returns a
@@ -4706,6 +4790,10 @@ as \kbd{FpX\_ffintersect}
 \fun{GEN}{Flv_polint}{GEN x, GEN y, ulong p, long sv} as \kbd{FpV\_polint},
 returning an \kbd{Flx} in variable $v$.
 
+\fun{GEN}{Flv_FlvV_polint}{GEN x, GEN V, ulong p, long sv} equivalent (but
+faster) to applying \kbd{Flv\_polint(x,$\ldots$)} to all the elements of the
+vector $V$ (thus, returns a \kbd{FlxV}).
+
 \fun{GEN}{Flv_roots_to_pol}{GEN a, ulong p, long sv} as
 \kbd{FpV\_roots\_to\_pol} returning an \kbd{Flx} in variable $v$.
 
@@ -4717,7 +4805,7 @@ returning an \kbd{Flx} in variable $v$.
 
 \subsec{\kbd{FlxT}} See \kbd{FpXT} operations.
 
-\fun{GEN}{FlxT_red}{GEN V, ulong p} reduces each leaves with \kbd{Flx\_red}.
+\fun{GEN}{FlxT_red}{GEN V, ulong p} reduces each leaf with \kbd{Flx\_red}.
 
 \subsec{\kbd{Flxq}} See \kbd{FpXQ} operations.
 
@@ -5326,10 +5414,9 @@ be \kbd{FpXQ}s (modulo $T$) such that $a^n \equiv b \mod (p,T)$.
 Returns an \kbd{Fq} $A$ such that $A^n \equiv b \mod (p^e, T)$.
 Special case of \tet{ZpXQ_liftroot}.
 
-\fun{GEN}{rootpadicfast}{GEN f, GEN p, long e} $f$ a \kbd{ZX} with leading
+\fun{GEN}{ZpX_roots}{GEN f, GEN p, long e} $f$ a \kbd{ZX} with leading
 term prime to $p$, and without multiple roots mod $p$. Return a vector
-of \typ{INT}s which are the roots of $f$ mod $p^e$. This is a very important
-special case of \kbd{rootpadic}.
+of \typ{INT}s which are the roots of $f$ mod $p^e$.
 
 \fun{GEN}{ZpX_liftroot}{GEN f, GEN a, GEN p, long e} $f$ a \kbd{ZX} with
 leading term prime to $p$, and $a$ a root mod $p$ such that
@@ -5692,7 +5779,7 @@ with \kbd{n} components (assumed larger than the number of coefficients of
 vector of polynomials with \typ{INT} coefficients (repeated calls to
 \kbd{F2x\_to\_ZX}).
 
-\fun{GEN}{F2xV_to_F2m}{GEN v, long n} \kbd{F2x\_to\_F2v} to each polynomials
+\fun{GEN}{F2xV_to_F2m}{GEN v, long n} \kbd{F2x\_to\_F2v} to each polynomial
 to get an \kbd{F2m} with \kbd{n} rows.
 
 \section{Higher arithmetic over $\Z$: primes, factorization}
@@ -6233,6 +6320,8 @@ dimensions).
 \fun{GEN}{ZM_multosym}{GEN x, GEN y}
 
 \fun{GEN}{ZM_transmultosym}{GEN x, GEN y}
+
+\fun{GEN}{ZM_transmul}{GEN x, GEN y}
 
 \fun{GEN}{ZMrow_ZC_mul}{GEN x, GEN y, long i} multiplies the $i$-th row
 of \kbd{ZM}~\kbd{x} by the \kbd{ZC}~\kbd{y} (seen as a column vector, assumed
@@ -6830,6 +6919,10 @@ smaller coefficients.
 \kbd{P} is a \kbd{ZX} and \kbd{h} is a non-zero integer. Neither memory-clean
 nor suitable for \kbd{gerepileupto}.
 
+\fun{GEN}{ZX_rescale2n}{GEN P, long n} returns $2^{n\deg(P)} P(x>>n)$ where
+\kbd{P} is a \kbd{ZX}. Neither memory-clean nor suitable for
+\kbd{gerepileupto}.
+
 \fun{GEN}{ZX_rescale_lt}{GEN P} returns the monic integral polynomial
 $h^{\deg(P)-1} P(x/h)$, where \kbd{P} is a non-zero \kbd{ZX} and \kbd{h} is
 its leading coefficient. Neither memory-clean nor suitable for
@@ -6840,6 +6933,9 @@ integer. Returns $P(X + c)$ (optimized for $c = \pm 1$).
 
 \fun{GEN}{ZX_unscale}{GEN P, GEN h} given a \kbd{ZX} $P$ and a \typ{INT} $h$,
 returns $P(hx)$. Not memory clean.
+
+\fun{GEN}{ZX_unscale2n}{GEN P, long n} given a \kbd{ZX} $P$, returns
+$P(x<<n)$. Not memory clean.
 
 \fun{GEN}{ZX_unscale_div}{GEN P, GEN h} given a \kbd{ZX} $P$ and a \typ{INT} $h$
 such that $h \mid P(0)$, returns $P(hx)/h$. Not memory clean.
@@ -6974,6 +7070,19 @@ caller).
 \kbd{QX} $p$ at accuracy $l$, where real roots are returned as \typ{REAL}s.
 More efficient when $p$ is irreducible and primitive. Special case
 of \tet{cleanroots}.
+
+\fun{GEN}{ZX_uspensky}{GEN P, long onlypos, long flag, long bitprec} let \kbd{P} be a
+primitive \kbd{ZX} polynomial whose real roots are simple and \kbd{bitprec} is
+the relative precision in bits. If \kbd{flag} is 0 returns a list of intervals
+that isolate the real roots of \kbd{P}. In that case the return value is a
+column of elements which are either vectors \kbd{[a,b]} meaning that there is a
+single root in the open interval \kbd{(a,b)} or elements \kbd{x0} such that
+\kbd{x0} is a root of \kbd{P}. There is no guarantee that all rational roots
+will be found (at most those with power of $2$ denominator can be found and
+even those are not guaranteed to be found). Beware that the limits of the open
+intervals can be roots of the polynomial. If \kbd{flag} is 1 returns an
+approximation of the real roots of \kbd{P}. If \kbd{onlypos} is non-zero, limit
+the results to the non-negative roots.
 
 \subsec{\kbd{QXQ}}
 
@@ -7126,6 +7235,10 @@ is defined, to the proper accuracy (e.g. \kbd{0}, \kbd{Mod(0,3)},
 \fun{int}{RgX_isscalar}{GEN x} return 1 if $x$ all the coefficients of
 $x$ of degree $> 0$ are $0$ (as per \kbd{gequal0}).
 
+\fun{GEN}{RgX_coeff}{GEN P, long n} return the coefficient of $x^n$ in $P$,
+defined as \kbd{gen\_0} if $n < 0$ or $n > \kbd{degpol}(P)$. Shallow
+function.
+
 \fun{int}{RgX_blocks}{GEN P, long n, long m} writes
 $P(X)=a_0(X)+X^n*a_1(X)*X^n+\ldots+X^{n*(m-1)}\*a_{m-1}(X)$,
 where the $a_i$ are polynomial of degree at most $n-1$
@@ -7155,6 +7268,21 @@ $[a_0(X),a_1(X),\ldots,a_{k-1}(X)]$.  This is a shallow function.
 
 \fun{GEN}{RgX_Rg_sub}{GEN y, GEN x} returns $x-y$
 
+\fun{GEN}{RgX_Rg_mul}{GEN y, GEN x} multiplies the \kbd{RgX} \kbd{y}
+by the scalar \kbd{x}.
+
+\fun{GEN}{RgX_muls}{GEN y, long s} multiplies the \kbd{RgX} \kbd{y}
+by the \kbd{long}~\kbd{s}.
+
+\fun{GEN}{RgX_Rg_div}{GEN y, GEN x} divides the \kbd{RgX} \kbd{y}
+by the scalar \kbd{x}.
+
+\fun{GEN}{RgX_divs}{GEN y, long s} divides the \kbd{RgX} \kbd{y}
+by the \kbd{long}~\kbd{s}.
+
+\fun{GEN}{RgX_Rg_divexact}{GEN x, GEN y} exact division of the \kbd{RgX}
+\kbd{y} by the scalar \kbd{x}.
+
 \fun{GEN}{RgX_mul}{GEN x, GEN y} multiplies the two \typ{POL} (in the same
 variable) \kbd{x} and \kbd{y}. Uses Karatsuba algorithm.
 
@@ -7168,10 +7296,6 @@ $\sum_{i = 0}^{\kbd{na-1}} \kbd{a}[i] X^i$ and
 $\sum_{i = 0}^{\kbd{nb-1}} \kbd{b}[i] X^i$. Returns their product (as a true
 \kbd{GEN}).
 
-\fun{GEN}{RgX_mullow}{GEN a, GEN b, long n} returns $a b$ modulo $X^n$,
-where $a,b$ are two \typ{POL} in the same variable $X$ and $n \geq 0$. Uses
-Karatsuba algorithm (Mulders, Hanrot-Zimmermann variant).
-
 \fun{GEN}{RgX_sqr}{GEN x} squares the \typ{POL} \kbd{x}. Uses Karatsuba
 algorithm.
 
@@ -7179,10 +7303,6 @@ algorithm.
 \kbd{a} is an array of coefficients representing polynomial
 $\sum_{i = 0}^{\kbd{na-1}} \kbd{a}[i] X^i$. Return its square (as a true
 \kbd{GEN}).
-
-\fun{GEN}{RgX_sqrlow}{GEN a, long n} returns $a^2$ modulo $X^n$,
-where $a$ is a \typ{POL} in the variable $X$ and $n \geq 0$. Uses
-Karatsuba algorithm (Mulders, Hanrot-Zimmermann variant).
 
 \fun{GEN}{RgX_divrem}{GEN x, GEN y, GEN *r} by default, returns the Euclidean
 quotient and store the remainder in $r$. Three special values of $r$ change
@@ -7298,13 +7418,6 @@ non-zero remainder in the polynomial remainder sequence if it exists and to
 \kbd{resultant\_all}, this function always uses the generic subresultant
 algorithm, hence always computes \kbd{sol}.
 
-\fun{GEN}{RgX_modXn_shallow}{GEN x, long n} return $\kbd{x \% } t^n$,
-where $n\geq 0$. Shallow function.
-
-\fun{GEN}{RgX_modXn_eval}{GEN Q, GEN x, long n} special case of
-\tet{RgX_RgXQ_eval}, when the modulus is a monomial:
-returns $\kbd{Q}(\kbd{x})$ modulo $t^n$, where $x \in R[t]$.
-
 \fun{GEN}{RgX_renormalize}{GEN x} remove leading terms in \kbd{x} which are
 equal to (necessarily inexact) zeros.
 
@@ -7350,6 +7463,10 @@ on the stack. Suitable but inefficient for \kbd{gerepileupto}.)
 \fun{GEN}{RgXV_unscale}{GEN v, GEN h} apply \kbd{RgX\_unscale} to a vector
 of \kbd{RgX}.
 
+\fun{GEN}{RgX_translate}{GEN P, GEN c} assume $c$ is a scalar or
+a polynomials whose main variable has lower priority than the main variable
+$X$ of $P$. Returns $P(X + c)$ (optimized for $c = \pm 1$).
+
 \fun{int}{RgX_is_rational}{GEN P} return 1 is the \kbd{RgX}~$P$ has only
 rational coefficients (\typ{INT} and \typ{FRAC}), and 0 otherwise.
 
@@ -7371,7 +7488,50 @@ the extra leading terms are $0$.
 
 \fun{long}{RgX_equal_var}{GEN x, GEN y} returns $1$ if $x$ and $y$
 have the same variable number and \kbd{RgX\_equal(x,y)} is $1$.
-\smallskip
+
+\subsec{\kbd{RgXn}}
+
+\fun{GEN}{RgXn_red_shallow}{GEN x, long n} return $\kbd{x \% } t^n$,
+where $n\geq 0$. Shallow function.
+
+\fun{GEN}{RgXn_mul}{GEN a, GEN b, long n} returns $a b$ modulo $X^n$,
+where $a,b$ are two \typ{POL} in the same variable $X$ and $n \geq 0$. Uses
+Karatsuba algorithm (Mulders, Hanrot-Zimmermann variant).
+
+\fun{GEN}{RgXn_sqr}{GEN a, long n} returns $a^2$ modulo $X^n$,
+where $a$ is a \typ{POL} in the variable $X$ and $n \geq 0$. Uses
+Karatsuba algorithm (Mulders, Hanrot-Zimmermann variant).
+
+\fun{GEN}{RgXn_inv}{GEN a, long n} returns $a^-1$ modulo $X^n$,
+where $a$ is a \typ{POL} in the variable $X$ and $n \geq 0$. Uses
+Newton-Raphson algorithm.
+
+\fun{GEN}{RgXn_powers}{GEN x, long m, long n} returns $[\kbd{x}^0,
+\dots, \kbd{x}^\kbd{m}]$ modulo $X^n$ as a \typ{VEC} of \kbd{RgXn}s.
+
+\fun{GEN}{RgXn_exp}{GEN a, long n} returns $exp(a)$ modulo $X^n$, assuming
+$a = 0 \mod{X}$. Uses Hanrot-Zimmermann algorithm.
+
+\fun{GEN}{RgXn_eval}{GEN Q, GEN x, long n} special case of
+\tet{RgX_RgXQ_eval}, when the modulus is a monomial:
+returns $\kbd{Q}(\kbd{x})$ modulo $t^n$, where $x \in R[t]$.
+
+\fun{GEN}{RgX_RgXn_eval}{GEN f, GEN x, long n} returns $\kbd{f}(\kbd{x})$ modulo
+$X^n$.
+
+\fun{GEN}{RgX_RgXnV_eval}{GEN f, GEN V, long n} as \kbd{RgX\_RgXn\_eval(f, x, n)},
+assuming $V$ was output by \kbd{RgXn\_powers(x, m, n)} for some $m\geq 1$.
+
+\fun{GEN}{RgXn_reverse}{GEN f, GEN n} assuming that $f = a\*x \mod{x^2}$
+with $a$ invertible, returns a \typ{POL} $g$ of degree $< n$ such that $(g
+\circ f)(x) = x$ modulo $x^n$.
+
+\subsec{\kbd{RgXnV}}
+
+\fun{GEN}{RgXnV_red_shallow}{GEN x, long n} apply \kbd{RgXn\_red\_shallow}
+to all the components of the vector $x$.
+
+\subsec{\kbd{RgXQ}}
 
 \fun{GEN}{RgXQ_mul}{GEN y, GEN x, GEN T} computes $xy$ mod $T$
 
@@ -7386,6 +7546,20 @@ $n$ being an \kbd{ulong}.
 
 \fun{GEN}{RgXQ_powers}{GEN x, long n, GEN T} returns $[\kbd{x}^0,
 \dots, \kbd{x}^\kbd{n}]$ as a \typ{VEC} of \kbd{RgXQ}s.
+
+\fun{GEN}{RgXQ_matrix_pow}{GEN y, long n, long m, GEN P} returns
+\kbd{RgXQ\_powers(y,m-1,P)}, as a matrix of dimension $n \geq \deg P$.
+
+\fun{GEN}{RgXQ_norm}{GEN x, GEN T} returns the norm of \kbd{Mod(x, T)}.
+
+\fun{GEN}{RgXQ_charpoly}{GEN x, GEN T, long v} returns the characteristic
+polynomial of \kbd{Mod(x, T)}, in variable $v$.
+
+\fun{GEN}{RgX_RgXQ_eval}{GEN f, GEN x, GEN T} returns $\kbd{f}(\kbd{x})$ modulo
+$T$.
+
+\fun{GEN}{RgX_RgXQV_eval}{GEN f, GEN V, GEN T} as \kbd{RgX\_RgXQ\_eval(f, x, T)},
+assuming $V$ was output by \kbd{RgXQ\_powers(x, n, T)} for some $n\geq 1$.
 
 \fun{int}{RgXQ_ratlift}{GEN x, GEN T, long amax, long bmax, GEN *P, GEN *Q}
 Assuming that $\kbd{amax}+\kbd{bmax}<\deg T$, attempts to recognize $x$ as a
@@ -7408,27 +7582,7 @@ needs not compute the characteristic polynomial of $f$ mod $T$ (often already
 known in applications). In the trivial case where $n \leq 1$, returns a
 scalar, not a constant \typ{POL}.
 
-\fun{GEN}{RgXQ_matrix_pow}{GEN y, long n, long m, GEN P} returns
-\kbd{RgXQ\_powers(y,m-1,P)}, as a matrix of dimension $n \geq \deg P$.
-
-\fun{GEN}{RgXQ_norm}{GEN x, GEN T} returns the norm of \kbd{Mod(x, T)}.
-
-\fun{GEN}{RgXQ_charpoly}{GEN x, GEN T, long v} returns the characteristic
-polynomial of \kbd{Mod(x, T)}, in variable $v$.
-
-\fun{GEN}{RgX_RgXQ_eval}{GEN f, GEN x, GEN T} returns $\kbd{f}(\kbd{x})$ modulo
-$T$.
-
-\fun{GEN}{RgX_RgXQV_eval}{GEN f, GEN V} as \kbd{RgX\_RgXQ\_eval(f, x, T)},
-assuming $V$ was output by \kbd{RgXQ\_powers(x, n, T)} for some $n\geq 1$.
-
-\fun{GEN}{RgX_translate}{GEN P, GEN c} assume $c$ is a scalar or
-a polynomials whose main variable has lower priority than the main variable
-$X$ of $P$. Returns $P(X + c)$ (optimized for $c = \pm 1$).
-
-\fun{GEN}{RgXQX_translate}{GEN P, GEN c, GEN T} assume the main variable
-$X$ of $P$ has higher priority than the main variable $Y$ of $T$ and $c$.
-Return a lift of $P(X+\text{Mod}(c(Y), T(Y)))$.
+\subsec{\kbd{RgXQV, RgXQC}}
 
 \fun{GEN}{RgXQC_red}{GEN z, GEN T} \kbd{z} a vector whose
 coefficients are \kbd{RgX}s (arbitrary \kbd{GEN}s in fact), reduce them to
@@ -7438,36 +7592,13 @@ coefficients are \kbd{RgX}s (arbitrary \kbd{GEN}s in fact), reduce them to
 coefficients are \kbd{RgX}s (arbitrary \kbd{GEN}s in fact), reduce them to
 \kbd{RgXQ}s (applying \kbd{grem} coefficientwise) in a \typ{VEC}.
 
+\subsec{\kbd{RgXQX}}
+
 \fun{GEN}{RgXQX_red}{GEN z, GEN T} \kbd{z} a \typ{POL} whose
 coefficients are \kbd{RgX}s (arbitrary \kbd{GEN}s in fact), reduce them to
 \kbd{RgXQ}s (applying \kbd{grem} coefficientwise).
 
 \fun{GEN}{RgXQX_mul}{GEN x, GEN y, GEN T}
-
-\fun{GEN}{Kronecker_to_mod}{GEN z, GEN T} $z\in R[X]$ represents an element
-$P(X,Y)$ in $R[X,Y]$ mod $T(Y)$ in Kronecker form, i.e. $z = P(X,X^{2*n-1})$
-
-Let $R$ be some commutative ring, $n = \deg T$ and let $P(X,Y)\in R[X,Y]$ lift
-a polynomial in $K[Y]$, where $K := R[X]/(T)$ and $\deg_X P < 2n-1$ --- such as
-would result from multiplying minimal degree lifts of two polynomials in
-$K[Y]$. Let $z = P(t,t^{2*n-1})$ be a Kronecker form of $P$, this function
-returns the image of $P(X,t)$ in $K[t]$, with \typ{POLMOD} coefficients.
-Not stack-clean. Note that $t$ need not be the same variable as $Y$!
-
-\fun{GEN}{RgX_Rg_mul}{GEN y, GEN x} multiplies the \kbd{RgX} \kbd{y}
-by the scalar \kbd{x}.
-
-\fun{GEN}{RgX_muls}{GEN y, long s} multiplies the \kbd{RgX} \kbd{y}
-by the \kbd{long}~\kbd{s}.
-
-\fun{GEN}{RgX_Rg_div}{GEN y, GEN x} divides the \kbd{RgX} \kbd{y}
-by the scalar \kbd{x}.
-
-\fun{GEN}{RgX_divs}{GEN y, long s} divides the \kbd{RgX} \kbd{y}
-by the \kbd{long}~\kbd{s}.
-
-\fun{GEN}{RgX_Rg_divexact}{GEN x, GEN y} exact division of the \kbd{RgX}
-\kbd{y} by the scalar \kbd{x}.
 
 \fun{GEN}{RgXQX_RgXQ_mul}{GEN x, GEN y, GEN T} multiplies the \kbd{RgXQX}
 \kbd{y} by the scalar (\kbd{RgXQ}) \kbd{x}.
@@ -7479,6 +7610,20 @@ by the \kbd{long}~\kbd{s}.
 \fun{GEN}{RgXQX_div}{GEN x, GEN y, GEN T, GEN *r}
 
 \fun{GEN}{RgXQX_rem}{GEN x, GEN y, GEN T, GEN *r}
+
+\fun{GEN}{RgXQX_translate}{GEN P, GEN c, GEN T} assume the main variable
+$X$ of $P$ has higher priority than the main variable $Y$ of $T$ and $c$.
+Return a lift of $P(X+\text{Mod}(c(Y), T(Y)))$.
+
+\fun{GEN}{Kronecker_to_mod}{GEN z, GEN T} $z\in R[X]$ represents an element
+$P(X,Y)$ in $R[X,Y]$ mod $T(Y)$ in Kronecker form, i.e. $z = P(X,X^{2*n-1})$
+
+Let $R$ be some commutative ring, $n = \deg T$ and let $P(X,Y)\in R[X,Y]$ lift
+a polynomial in $K[Y]$, where $K := R[X]/(T)$ and $\deg_X P < 2n-1$ --- such as
+would result from multiplying minimal degree lifts of two polynomials in
+$K[Y]$. Let $z = P(t,t^{2*n-1})$ be a Kronecker form of $P$, this function
+returns the image of $P(X,t)$ in $K[t]$, with \typ{POLMOD} coefficients.
+Not stack-clean. Note that $t$ need not be the same variable as $Y$!
 
 \newpage
 \chapter{Operations on general PARI objects}
@@ -9107,6 +9252,11 @@ characteristic is small enough.
 finite field $\Z/p\Z$. Useful for generic code that wants to handle
 (inefficiently) $\Z/p\Z$ as if it were not a prime field.
 
+\fun{GEN}{Tp_to_FF}{GEN T, GEN p} returns a \typ{FFELT} equal to $1$ in the
+finite field $\F_p/(T)$, where $T$ is a \kbd{ZX}, assumed to be irreducible
+modulo $p$, or \kbd{NULL} in which case the routine acts as \tet{p_to_FF(p,0)}.
+No checks.
+
 \fun{GEN}{FF_1}{GEN a} returns the unity in the definition field of the
 \typ{FFELT} element \kbd{a}.
 
@@ -10483,6 +10633,9 @@ type as $A$ (\typ{VEC}, \typ{COL} or \typ{MAT}), and whose components
 are $A[p_1],\dots,A[p_n]$. If $A$ is a \typ{MAT}, these are the
 \emph{columns} of $A$.
 
+\fun{GEN}{vecsmallpermute}{GEN A, GEN p} as \kbd{vecpermute} when \kbd{A} is a
+\typ{VECSMALL}.
+
 \fun{GEN}{vecslicepermute}{GEN A, GEN p, long y1, long y2} short for
 \bprog
   vecslice(vecpermute(A,p), y1, y2)
@@ -10541,6 +10694,8 @@ components to $x$.
 \fun{int}{vec_is1to1}{GEN v}  Returns 1 if the components of \kbd{v} are
 pair-wise distinct, i.e. if $i\mapsto v[i]$ is a 1-to-1 mapping, else returns
 0.
+
+\fun{GEN}{vec_append}{GEN V, GEN s} append \kbd{s} to the vector \kbd{V}.
 
 \fun{GEN}{vec_shorten}{GEN v, long n} shortens the vector \kbd{v} to \kbd{n}
 components.
@@ -10882,6 +11037,8 @@ a \typ{STR} otherwise.
 \fun{GEN}{sd_output}{const char *v, long flag}
 
 \fun{GEN}{sd_parisize}{const char *v, long flag}
+
+\fun{GEN}{sd_parisizemax}{const char *v, long flag}
 
 \fun{GEN}{sd_path}{const char *v, long flag}
 

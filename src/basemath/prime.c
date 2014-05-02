@@ -670,7 +670,7 @@ isprimePL(GEN N)
   pari_sp ltop = avma;
   long i, l;
   int eps;
-  GEN C, P, W, R, F, f;
+  GEN P, W, R, F, f;
 
   if (typ(N) != t_INT) pari_err_TYPE("isprimePL",N);
   eps = cmpis(N,2);
@@ -683,17 +683,17 @@ isprimePL(GEN N)
     err_printf("Pocklington-Lehmer: N-1 factored up to %Ps! (%.3Ps%%)\n", f, divri(itor(f,LOWDEFAULTPREC), N));
     err_printf("Pocklington-Lehmer: N-1 smooth enough! Computing certificate\n");
   }
-  C = cgetg(4,t_MAT); l = lg(F);
-  gel(C,1) = P = cgetg(l,t_COL);
-  gel(C,2) = W = cgetg(l,t_COL);
-  gel(C,3) = R = cgetg(l,t_COL);
+  l = lg(F);
+  P = cgetg(l,t_COL);
+  W = cgetg(l,t_COL);
+  R = cgetg(l,t_COL);
   for(i=1; i<l; i++)
   {
     GEN p = gel(F,i);
     ulong witness = pl831(N,p);
 
     if (!witness) { avma = ltop; return gen_0; }
-    gel(P,i) = icopy(p);
+    gel(P,i) = p;
     gel(W,i) = utoipos(witness);
     gel(R,i) = check_prime(p);
     if (gel(R,i) == gen_0)
@@ -702,7 +702,7 @@ isprimePL(GEN N)
       pari_err_BUG("isprimePL [false prime number]");
     }
   }
-  return gerepileupto(ltop,C);
+  return gerepilecopy(ltop, mkmat3(P,W,R));
 }
 
 /* F is a vector of BPSW pseudoprimes of N. For each of then, find a PL witness,
@@ -1230,7 +1230,7 @@ primes_interval_zv(ulong a, ulong b)
   if (!a) return primes_upto_zv(b);
   if (b < a) return cgetg(1, t_VECSMALL);
   d = b - a;
-  if (d > 100000UL) d = primepi_upper_bound(b) - primepi_lower_bound(a);
+  if (d > 100000UL) d = (ulong)(primepi_upper_bound(b)-primepi_lower_bound(a));
   return primes_interval_i(a, b, d);
 }
 GEN
@@ -1238,7 +1238,7 @@ primes_upto_zv(ulong b)
 {
   ulong d;
   if (b < 2) return cgetg(1, t_VECSMALL);
-  d = (b > 100000UL)? primepi_upper_bound(b): b;
+  d = (b > 100000UL)? (ulong)primepi_upper_bound(b): b;
   return primes_interval_i(2, b, d);
 }
 

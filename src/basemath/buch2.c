@@ -79,7 +79,6 @@ typedef struct FB_t {
   GEN vecG, G0;
   GEN idealperm; /* permutation of ideals under field automorphisms */
   GEN minidx; /* minidx[i] min ideal in orbit of LP[i] under field autom */
-  long orbits; /* number of ideal orbits */
   subFB_t *allsubFB; /* all subFB's used */
   GEN embperm; /* permutations of the complex embeddings */
   GEN invs; /* inverse of automorphism */
@@ -254,12 +253,10 @@ FB_aut_perm(FB_t *F, GEN nf, GEN auts, GEN cyclic)
   if (nauts == 1)
   {
     for (i = 1; i <= KC; i++) minidx[i] = i;
-    F->orbits = KC;
   }
   else
   {
     long j, m;
-    F->orbits = 0;
     for (m = 1; m < lg(cyclic); m++)
     {
       GEN thiscyc = gel(cyclic, m);
@@ -300,7 +297,6 @@ FB_aut_perm(FB_t *F, GEN nf, GEN auts, GEN cyclic)
     for (j = 1; j <= KC; j++)
     {
       if (minidx[j]) continue;
-      F->orbits++;
       minidx[j] = j;
       for (i = 1; i < nauts; i++) minidx[coeff(perm, j, i)] = j;
     }
@@ -547,7 +543,7 @@ compute_invres(GRHcheck_t *S)
   for (; i > 0; pr++, i--)
   {
     GEN dec, a = NULL, b = NULL, fs, ns;
-    long j, k, limp = llimc/pr->logp;
+    long j, k, limp = (long)(llimc/pr->logp);
     ulong p = pr->p;
     dec = pr->dec;
     fs = gel(dec, 1); ns = gel(dec, 2);
@@ -808,8 +804,16 @@ smooth_norm(FB_t *F, GEN *N, GEN *ex)
   for (i=1; ; i++)
   {
     int stop;
-    (*ex)[i] = Z_lvalrem_stop(N, (ulong)FB[i], &stop);
-    if (stop) break;
+    ulong p = (ulong)FB[i];
+    long v = Z_lvalrem_stop(N, p, &stop);
+    (*ex)[i] = v;
+    if (v)
+    {
+      GEN LP = F->LV[p];
+      if(!LP) pari_err_BUG("can_factor");
+      if (lg(LP) == 1) return 0;
+      if (stop) break;
+    }
     if (i == KCZ) return 0;
   }
   (*ex)[0] = i;
@@ -821,11 +825,6 @@ divide_p(FB_t *F, long p, long k, GEN nf, GEN I, GEN m, FACT *fact)
 {
   GEN LP = F->LV[p];
   long ip = F->iLP[p];
-  if (!LP)
-  {
-    if (!I) pari_err_BUG("divide_p");
-    pari_err_TYPE("divide_p [not an ideal]", I);
-  }
   if (!m) return divide_p_id (LP,ip,k,nf,I,fact);
   if (!I) return divide_p_elt(LP,ip,k,nf,m,fact);
   return divide_p_quo(LP,ip,k,nf,I,m,fact);
@@ -2156,7 +2155,7 @@ set_fact(FB_t *F, FACT *fact, GEN ex, long *pnz)
   long nz;
   GEN c = zero_Flv(F->KC);
   if (!n) /* trivial factorization */
-    *pnz = F->KC;
+    *pnz = F->KC+1;
   else {
     nz = fact[1].pr;
     if (fact[n].pr < nz) /* Possible with jid in rnd_rel */
@@ -2203,6 +2202,7 @@ add_rel_i(RELCACHE_t *cache, GEN R, long nz, GEN m, long orig, long aut, REL_t *
 {
   long i, k, n = lg(R)-1;
 
+  if (nz == n+1) { k = 0; goto ADD_REL; }
   if (already_known(cache, nz, R)) return -1;
   if (cache->last >= cache->base + cache->len) return 0;
   if (DEBUGLEVEL>6)
@@ -2264,8 +2264,9 @@ add_rel_i(RELCACHE_t *cache, GEN R, long nz, GEN m, long orig, long aut, REL_t *
   {
     REL_t *rel;
 
+ADD_REL:
     rel = ++cache->last;
-    if (!k && cache->relsup)
+    if (!k && cache->relsup && nz < n+1)
     {
       cache->relsup--;
       k = (rel - cache->base) + cache->missing;
@@ -3559,6 +3560,62 @@ init_rel(RELCACHE_t *cache, FB_t *F, long add_need)
   }
 }
 
+/* Let z = \zeta_n in nf. List of not-obviously-dependent generators for
+ * cyclotomic units modulo torsion in Q(z) [independent when n a prime power]:
+ * - z^a - 1,  n/(a,n) not a prime power, a \nmid n unless a=1,  1 <= a < n/2
+ * - (Z^a - 1)/(Z - 1),  p^k || n, Z = z^{n/p^k}, (p,a) = 1, 1 < a <= (p^k-1)/2
+ */
+static GEN
+cyclotomic_units(GEN nf, GEN zu)
+{
+  long n = itos(gel(zu, 1)), n2, lP, i, a;
+  GEN z, fa, P, E, L, mz, powz;
+  if (n <= 6) return cgetg(1, t_VEC);
+
+  z = algtobasis(nf,gel(zu, 2));
+  if ((n & 3) == 2) { n = n >> 1; z = ZC_neg(z); } /* ensure n != 2 (mod 4) */
+  n2 = n/2;
+  mz = zk_multable(nf, z); /* multiplication by z */
+  powz = cgetg(n2, t_VEC); gel(powz,1) = z;
+  for (i = 2; i < n2; i++) gel(powz,i) = ZM_ZC_mul(mz, gel(powz,i-1));
+  /* powz[i] = z^i */
+
+  L = vectrunc_init(n);
+  fa = factoru(n);
+  P = gel(fa,1); lP = lg(P);
+  E = gel(fa,2);
+  for (i = 1; i < lP; i++)
+  { /* second kind */
+    long p = P[i], k = E[i], pk = upowuu(p,k), pk2 = (pk-1) / 2;
+    GEN u = gen_1;
+    for (a = 2; a <= pk2; a++)
+    {
+      u = nfadd(nf, u, gel(powz, (n/pk) * (a-1))); /* = (Z^a-1)/(Z-1) */
+      if (a % p) vectrunc_append(L, u);
+    }
+  }
+  if (lP > 2) for (a = 1; a < n2; a++)
+  { /* first kind, when n not a prime power */
+    ulong p;
+    if (a > 1 && (n % a == 0 || uisprimepower(n/ugcd(a,n), &p))) continue;
+    vectrunc_append(L, nfadd(nf, gel(powz, a), gen_m1));
+  }
+  return L;
+}
+static void
+add_cyclotomic_units(GEN nf, GEN zu, RELCACHE_t *cache, FB_t *F)
+{
+  pari_sp av = avma;
+  GEN L = cyclotomic_units(nf, zu);
+  long i, l = lg(L);
+  if (l > 1)
+  {
+    GEN R = zero_Flv(F->KC);
+    for(i = 1; i < l; i++) add_rel(cache, F, R, F->KC+1, gel(L,i), 0);
+  }
+  avma = av;
+}
+
 static void
 shift_embed(GEN G, GEN Gtw, long a, long r1)
 {
@@ -3909,6 +3966,8 @@ START:
   av2 = avma;
   init_rel(&cache, &F, RELSUP + RU-1); /* trivial relations */
   old_need = need = cache.end - cache.last;
+  add_cyclotomic_units(nf, zu, &cache, &F);
+  cache.end = cache.last + need;
 
   W = NULL; zc = 0;
   sfb_trials = nreldep = 0;

@@ -228,6 +228,12 @@ INLINE GEN
 mkmatcopy(GEN x) { GEN v = cgetg(2, t_MAT); gel(v,1) = gcopy(x); return v; }
 INLINE GEN
 mkerr(long x) { GEN v = cgetg(2, t_ERROR); v[1] = x; return v; }
+INLINE GEN
+mkoo() { GEN v = cgetg(2, t_INFINITY); gel(v,1) = gen_1; return v; }
+INLINE GEN
+mkmoo() { GEN v = cgetg(2, t_INFINITY); gel(v,1) = gen_m1; return v; }
+INLINE long
+inf_get_sign(GEN x) { return signe(gel(x,1)); }
 /* pol */
 INLINE GEN
 pol_x(long v) {
@@ -466,6 +472,15 @@ vec_lengthen(GEN v, long n)
 }
 /* shallow*/
 INLINE GEN
+vec_append(GEN V, GEN s)
+{
+  long i, l2 = lg(V);
+  GEN res = cgetg(l2+1, typ(V));
+  for (i = 1; i < l2; ++i) gel(res, i) = gel(V,i);
+  gel(res,l2) = s; return res;
+}
+/* shallow*/
+INLINE GEN
 vec_setconst(GEN v, GEN x)
 {
   long i, l = lg(v);
@@ -546,12 +561,11 @@ vecsmall_prepend(GEN V, long s)
   return res;
 }
 
-/*Can be used on t_VEC, but coeffs not gcopy-ed*/
 INLINE GEN
 vecsmall_append(GEN V, long s)
 {
   long i, l2 = lg(V);
-  GEN res = cgetg(l2+1, typ(V));
+  GEN res = cgetg(l2+1, t_VECSMALL);
   for (i = 1; i < l2; ++i) res[i] = V[i];
   res[l2] = s; return res;
 }
@@ -872,6 +886,9 @@ vecreverse(GEN A)
 }
 
 INLINE GEN
+vecsmallpermute(GEN A, GEN p) { return perm_mul(A, p); }
+
+INLINE GEN
 vecpermute(GEN A, GEN p)
 {
   long i,lB = lg(p);
@@ -884,7 +901,9 @@ rowpermute(GEN A, GEN p)
 {
   long i, lB = lg(A);
   GEN B = cgetg(lB, typ(A));
-  for (i=1; i<lB; i++) gel(B, i) = vecpermute(gel(A, i), p);
+  for (i=1; i<lB; i++)
+    gel(B, i) = typ(gel(A,i)) == t_VECSMALL ? vecsmallpermute(gel(A, i), p):
+                                                    vecpermute(gel(A, i), p);
   return B;
 }
 /*******************************************************************/
@@ -1089,7 +1108,7 @@ gerepilecopy(pari_sp av, GEN x)
   {
     avma = av;
     if (x < (GEN)av) {
-      if (x < (GEN)bot) new_chunk(lg(x));
+      if (x < (GEN)pari_mainstack->bot) new_chunk(lg(x));
       x = leafcopy_avma(x, av);
       avma = (pari_sp)x;
     } else
@@ -1430,7 +1449,6 @@ remsBIL(long n) { return n & (BITS_IN_LONG-1); }
 
 INLINE GEN
 Fp_red(GEN a, GEN m) { return modii(a, m); }
-
 INLINE GEN
 Fp_add(GEN a, GEN b, GEN m)
 {
@@ -1488,6 +1506,14 @@ Fp_neg(GEN b, GEN m)
     p = remii(negi(b), m);
   return gerepileuptoint(av, p);
 }
+
+INLINE GEN
+Fp_halve(GEN a, GEN p)
+{
+  if (mpodd(a)) a = addii(a,p);
+  return shifti(a,-1);
+}
+
 /* assume 0 <= u < p and ps2 = p>>1 */
 INLINE GEN
 Fp_center(GEN u, GEN p, GEN ps2)
@@ -1752,7 +1778,9 @@ INLINE int odd(long x) { return x & 1; }
 INLINE int both_odd(long x, long y) { return x & y & 1; }
 
 INLINE int
-isonstack(GEN x) { return ((pari_sp)x >= bot && (pari_sp)x < top); }
+isonstack(GEN x)
+{ return ((pari_sp)x >= pari_mainstack->bot
+       && (pari_sp)x <  pari_mainstack->top); }
 
 /* assume 0 <= k <= BITS_IN_LONG. Return uniform random 0 <= x < (1<<k) */
 INLINE long
@@ -1813,6 +1841,14 @@ RgX_copy(GEN x)
   GEN y = cgetg_copy(x, &lx); y[1] = x[1];
   for (i = 2; i<lx; i++) gel(y,i) = gcopy(gel(x,i));
   return y;
+}
+/* have to use ulong to avoid silly warnings from gcc "assuming signed
+ * overflow does not occur" */
+INLINE GEN
+RgX_coeff(GEN x, long n)
+{
+  ulong l = lg(x);
+  return (n < 0 || ((ulong)n+3) > l)? gen_0: gel(x,n+2);
 }
 INLINE GEN
 RgX_renormalize(GEN x) { return RgX_renormalize_lg(x, lg(x)); }
@@ -1989,6 +2025,10 @@ ZV_dvd(GEN x, GEN y)
 INLINE GEN
 Fq_red(GEN x, GEN T, GEN p)
 { return typ(x)==t_INT? Fp_red(x,p): FpXQ_red(x,T,p); }
+INLINE GEN
+gener_Fq_local(GEN T, GEN p, GEN L)
+{ return T? gener_FpXQ_local(T,p, L)
+          : pgener_Fp_local(p, L); }
 
 /* FpXQX */
 INLINE GEN
@@ -2301,6 +2341,7 @@ INLINE long ellQp_get_prec(GEN E) { GEN z = ellQp_get_zero(E); return valp(z); }
 INLINE GEN ellQp_get_p(GEN E) { GEN z = ellQp_get_zero(E); return gel(z,2); }
 INLINE long ellR_get_prec(GEN x) { return nbits2prec(mael3(x, 15, 1, 1)); }
 INLINE long ellR_get_sign(GEN x) { return mael3(x, 15, 1, 2); }
+INLINE GEN ellnf_get_nf(GEN x) { return gmael(x, 15, 1); }
 
 INLINE int ell_is_inf(GEN z) { return lg(z) == 2; }
 INLINE GEN ellinf(void) { return mkvec(gen_0); }
@@ -2522,7 +2563,8 @@ idealred(GEN nf, GEN I) { return idealred0(nf, I, NULL); }
 /*                              CLOSURES                           */
 /*                                                                 */
 /*******************************************************************/
-INLINE long closure_arity(GEN C)    { return C[1]; }
+INLINE long closure_arity(GEN C)          { return ((ulong)C[1])&ARITYBITS; }
+INLINE long closure_is_variadic(GEN C) { return !!(((ulong)C[1])&VARARGBITS); }
 INLINE const char *closure_codestr(GEN C)  { return GSTR(gel(C,2))-1; }
 INLINE GEN closure_get_code(GEN C)  { return gel(C,2); }
 INLINE GEN closure_get_oper(GEN C)  { return gel(C,3); }

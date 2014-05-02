@@ -13,20 +13,22 @@ Compiling PARI requires an \kbd{ANSI C} or a \kbd{C++} compiler. If you do
 not have one, we suggest that you obtain the \kbd{gcc/g++} compiler. As for
 all GNU software mentioned afterwards, you can find the most convenient site
 to fetch \kbd{gcc} at the address
-
-\kbd{http://www.gnu.org/order/ftp.html}
-
-\noindent (On Mac OS X, this is also provided in the \kbd{Xcode} tool
-suite.) You can certainly compile PARI with a different compiler, but
-the PARI kernel takes advantage of optimizations provided by \kbd{gcc}.
-This results in at least 20\% speedup on most architectures.
+$$\url{http://www.gnu.org/order/ftp.html}$$
+%
+(On Mac OS X, this is also provided in the \kbd{Xcode} tool
+suite; or the lightweight ``Command-line tools for \kbd{Xcode}''.) You can
+certainly compile PARI with a different compiler, but the PARI kernel takes
+advantage of optimizations provided by \kbd{gcc}. This results in at least
+20\% speedup on most architectures.
 
 \misctitle{Optional libraries and programs} The following programs and libraries are useful
 in conjunction with \kbd{gp}, but not mandatory. In any case, get them before
 proceeding if you want the functionalities they provide. All of them are free.
 The download page on our website
-\kbd{http://pari.math.u-bordeaux.fr/download.html} contains pointers on how
-to get these.
+$$
+\url{http://pari.math.u-bordeaux.fr/download.html}
+$$
+contains pointers on how to get these.
 
   \item GNU \kbd{MP} library. This provides an alternative multiprecision
 kernel, which is faster than PARI's native one, but unfortunately binary
@@ -142,7 +144,7 @@ Supported value are
 Setting this option also set \kbd{--enable-tls}, see below. This option
 requires the pthread library.
 For benchmarking, it is often useful to set \kbd{--time=ftime} so that GP
-report wall-clock instead of the sum of the time spent by each threads.
+report wall-clock instead of the sum of the time spent by each thread.
 
 \item mpi: use the MPI interface to parallelism.  This allows to take
 advantage of clusters using MPI. This option requires a MPI library.
@@ -343,9 +345,9 @@ their package dependency handling).
 built without readline support. Since \kbd{readline} is not trivial to
 install in this environment, a step by step solution can be found in the PARI
 FAQ, see
-\bprog
-  http://pari.math.u-bordeaux.fr/
-@eprog
+$$
+\url{http://pari.math.u-bordeaux.fr/}.
+$$
 
 \subsec{Testing}
 
@@ -379,9 +381,10 @@ have to click on the mouse button after seeing each image. There will be
 eight of them, probably shown twice (try to resize at least one of them as a
 further test).
 
-The \kbd{make bench} and \kbd{make test-compat} runs produce a Postscript
-file \kbd{pari.ps} in \kbd{O$xxx$} which you can send to a Postscript
-printer. The output should bear some similarity to the screen images.
+The \kbd{make bench}, \kbd{make test-compat} and \kbd{make test-ploth} runs
+all produce a Postscript file \kbd{pari.ps} in \kbd{O$xxx$} which you can
+send to a Postscript printer. The output should bear some similarity to the
+screen images.
 
 \subsubsec{Heavy-duty testing} [{\sl Optional\/}]
 There are a few extra tests which should be useful only for developers.
@@ -399,6 +402,14 @@ to be available. If you want to test such an extra package \emph{before}
   env GP_DATA_DIR=$PWD/data make test-all
 @eprog\noindent from the PARI toplevel directory, otherwise the test will
 fail.
+
+\kbd{make test-io} tests writing to and reading from  files. It requires
+a working \kbd{system()} command (fails on Windows + MingW).
+
+\kbd{make test-time} tests absolute and relative timers. This test has a
+tendency to fail when the machine is heavily loaded or if the granularity
+of the chosen system timer is bigger than 2ms. Try it a few times before
+reporting a problem.
 
 \section{Installation} When everything looks fine, type
 
@@ -540,16 +551,14 @@ Mersenne numbers and a simple general class group and fundamental unit
 algorithm. See the file \kbd{examples/EXPLAIN} for some explanations.
 
 \subsec{The PARI Community} PARI's home page at the address
-\bprog
-  http://pari.math.u-bordeaux.fr/
-@eprog\noindent
+$$\url{http://pari.math.u-bordeaux.fr/}$$
+%
 maintains an archive of mailing lists dedicated to PARI, documentation
 (including Frequently Asked Questions), a download area and our Bug Tracking
 System (BTS). Bug reports should be submitted online to the BTS, which may be
 accessed from the navigation bar on the home page or directly at
-\bprog
-  http://pari.math.u-bordeaux.fr/Bugs/
-@eprog\noindent
+$$\url{http://pari.math.u-bordeaux.fr/Bugs/}$$
+%
 Further information can be found at that address but, to report a
 configuration problem, make sure to include the relevant \kbd{*.dif} files in
 the \kbd{O$xxx$} directory and the file \kbd{pari.cfg}.
@@ -557,9 +566,9 @@ the \kbd{O$xxx$} directory and the file \kbd{pari.cfg}.
 
 There are a number of mailing lists devoted to PARI/GP, and most feedback
 should be directed there. Instructions and archives can be consulted at
-\bprog
-  http://pari.math.u-bordeaux1.fr/lists-index.html
-@eprog\noindent The most important are:
+$$ \url{http://pari.math.u-bordeaux1.fr/lists-index.html} $$
+%
+The most important are:
 
 \item \kbd{pari-announce} (\emph{read-only}): to announce major version
 changes. You cannot write to this one, but you should probably subscribe.
@@ -589,12 +598,13 @@ If you have used PARI in the preparation of a paper, please cite it in the
 following form (BibTeX format):
 
 \bprog
+@@preamble{\usepackage{url}}
 @@manual{PARI2,
     organization = "{The PARI~Group}",
-    title        = "{PARI/GP, Version @vers}",
-    year         = 2012,
+    title        = "{PARI/GP version @vers}",
+    year         = 2014,
     address      = "Bordeaux",
-    note         = "available from {\tt http://pari.math.u-bordeaux.fr/}"
+    note         = "available from \url{http://pari.math.u-bordeaux.fr/}"
 }
 @eprog
 \smallskip

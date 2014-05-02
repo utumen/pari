@@ -424,6 +424,7 @@ gentypes(void)
   t_VECSMALL: vec. small ints  [ code ] [ x_1 ] ... [ x_k ]\n\
   t_CLOSURE: functions [ code ] [ arity ] [ code ] [ operand ] [ data ] [ text ]\n\
   t_ERROR  : error context     [ code ] [ errnum ] [ dat_1 ] ... [ dat_k ]\n\
+  t_INFINITY: a*infinity       [ code ] [ a ]\n\
 \n");
 }
 
@@ -873,8 +874,15 @@ gp_head(void)
 License, and comes WITHOUT ANY WARRANTY WHATSOEVER.");
   pari_puts("\nType ? for help, \\q to quit.\n");
   print_text("Type ?12 for how to get moral (and possibly technical) support.");
-  pari_printf("\nparisize = %lu, primelimit = %lu\n",
-              top - bot, GP_DATA->primelimit);
+  if (pari_mainstack->vsize)
+    pari_printf("\nparisizemax = %lu, primelimit = %lu",
+                pari_mainstack->vsize,GP_DATA->primelimit);
+  else
+    pari_printf("\nparisize = %lu, primelimit = %lu",
+                pari_mainstack->rsize,GP_DATA->primelimit);
+  if (pari_mt_nbthreads > 1)
+    pari_printf(", nbthreads = %lu", pari_mt_nbthreads);
+  pari_putc('\n');
 }
 
 /********************************************************************/
@@ -940,7 +948,7 @@ escape(char *tch, int ismain)
         d = atol(s); if (*s == '-') s++;
         while (isdigit((int)*s)) s++;
       }
-      x = gp_history(GP_DATA->hist, d, tch+1,tch-1);
+      x = pari_get_hist(d);
       switch (c)
       {
         case 'B':
@@ -1611,7 +1619,8 @@ gp_main_loop(long flag)
         filestate_restore(rec.file);
         gp_context_save(&rec);
       }
-      avma = av = top;
+      avma = av = pari_mainstack->top;
+      parivstack_reset();
       kill_buffers_upto(b);
       alarm0(0);
     }
@@ -1649,6 +1658,7 @@ gp_main_loop(long flag)
     if (GP_DATA->simplify) z = simplify_shallow(z);
     pari_add_hist(z, t);
     if (z != gnil && ! is_silent(b->buf) ) gp_output(z, GP_DATA);
+    parivstack_reset();
   }
 }
 
@@ -1704,7 +1714,7 @@ break_loop(int numerr)
   pari_sp av;
 
   if (numerr == e_SYNTAX) return 0;
-  if (numerr == e_STACK) { evalstate_clone(); avma = top; }
+  if (numerr == e_STACK) { evalstate_clone(); avma = pari_mainstack->top; }
 
   b = filtered_buffer(&F);
   nenv=pari_stack_new(&s_env);
@@ -1882,7 +1892,7 @@ read_main(const char *s)
     else z = gp_main_loop(gp_RECOVER);
   }
   if (!z) err_printf("... skipping file '%s'\n", s);
-  avma = top;
+  avma = pari_mainstack->top;
 }
 
 static GEN
@@ -2025,8 +2035,15 @@ static void
 init_trivial_stack(void)
 {
   const size_t s = 2048;
-  bot = (pari_sp)pari_malloc(s);
-  avma = top = bot + s;
+  pari_mainstack->size = s;
+  pari_mainstack->bot = (pari_sp)pari_malloc(s);
+  avma = pari_mainstack->top = pari_mainstack->bot + s;
+}
+
+static void
+free_trivial_stack(void)
+{
+  free((void*)pari_mainstack->bot);
 }
 
 typedef struct { char *key, *val; } pair_t;
@@ -2089,7 +2106,7 @@ START:
         if (strcmp(t, "version-short") == 0) { print_shortversion(); exit(0); }
         if (strcmp(t, "version") == 0) {
           init_trivial_stack(); print_version();
-          pari_free((void*)bot); exit(0);
+          free_trivial_stack(); exit(0);
         }
         if (strcmp(t, "default") == 0) {
           if (i == argc) usage(argv[0]);

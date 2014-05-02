@@ -57,6 +57,8 @@ is defined, one of
 
   \tet{t_ELL_Q} the field of rational numbers;
 
+  \tet{t_ELL_NF} a number field;
+
   \tet{t_ELL_Qp} the field of $p$-adic numbers, for some prime $p$;
 
   \tet{t_ELL_Fp} a prime finite field, base field elements are represented as
@@ -78,6 +80,8 @@ over $\Q$, raises \tet{pari_err_TYPE} otherwise.
 \fun{void}{checkell_Qp}{GEN e} checks whether $e$ is an \kbd{ell}, defined
 over some $\Q_p$, raises \tet{pari_err_TYPE} otherwise.
 
+\fun{void}{checkellisog}{GEN v} raise an error unless $v$ is an isogeny,
+from \tet{ellisogeny}.
 
 \subsec{Extracting info from an \kbd{ell} structure}
 
@@ -139,6 +143,11 @@ contains \kbd{ellglobalred} data, as well as global and local root numbers. If
 converting unneeded dynamic data and avoids potential memory leaks
 (the changed curve would have had to be deleted using \tet{obj_free}). The
 original curve $e$ is updated as well with the same information.
+
+\subsubsec{Curves over a number field \var{nf}}
+
+\fun{GEN}{ellnf_get_nf}{GEN x} returns the field over which $E$ is defined
+(\var{nf} or \var{bnf} structure).
 
 \subsubsec{Curves over $\Q_p$}
 
@@ -241,6 +250,29 @@ infinity.
 \fun{GEN}{ellchangeinvert}{GEN w} given a change of variables $w =
 [u,r,s,t]$, returns the inverse change of variables $w'$, such that if $E' =
 \kbd{ellchangecurve(E, w)}$, then $E = \kbd{ellchangecurve}(E, w')$.
+
+\subsec{Generic helper functions}
+
+The naming scheme assumes an affine equation
+$F(x,y) = f(x) - (y^2 + h(x)y) = 0$
+in standard Weierstrass form: $f = x^3+a_2x^2+a_4x+a_6$, $h = a_1x + a_3$.
+
+\fun{GEN}{ellbasechar}{GEN E} returns the characteristic of the base ring over
+which $E$ is defined.
+
+\fun{GEN}{ec_f_evalx}{GEN E, GEN x} returns $f(x)$.
+
+\fun{GEN}{ec_dFdx_evalQ}{GEN E, GEN Q} returns $3x^2 + 2a_2x + a_4 -a_1y$,
+where $Q = [x,y]$.
+
+\fun{GEN}{ec_dFdy_evalQ}{GEN E, GEN Q} returns $-(2y + a_1 x + a_3)$,
+where $Q = [x,y]$.
+
+\fun{GEN}{ec_2divpol_evalx}{GEN E, GEN x} returns
+$4x^3 + b_2x^2 + 2b_4x + b_6$.
+
+\fun{GEN}{ec_half_deriv_2divpol_evalx}{GEN E, GEN x} returns
+$6x^2 + b_2x + b_4$.
 
 \subsec{Functions to handle elliptic curves over finite fields}
 

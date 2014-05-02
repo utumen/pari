@@ -216,6 +216,24 @@ ZX_unscale(GEN P, GEN h)
   }
   return Q;
 }
+/* P a ZX. Return P(x << n), not memory clean */
+GEN
+ZX_unscale2n(GEN P, long n)
+{
+  long i, ni = n, l = lg(P);
+  GEN Q = cgetg(l, t_POL);
+  Q[1] = P[1];
+  if (l == 2) return Q;
+  gel(Q,2) = gel(P,2);
+  if (l == 3) return Q;
+  gel(Q,3) = shifti(gel(P,3), ni);
+  for (i=4; i<l; i++)
+  {
+    ni += n;
+    gel(Q,i) = shifti(gel(P,i), ni);
+  }
+  return Q;
+}
 /* P(h*X) / h, assuming h | P(0), i.e. the result is a ZX */
 GEN
 ZX_unscale_div(GEN P, GEN h)
@@ -652,16 +670,25 @@ RgXY_swap(GEN x, long n, long w)
 
 /* return (x % X^n). Shallow */
 GEN
-RgX_modXn_shallow(GEN a, long n)
+RgXn_red_shallow(GEN a, long n)
 {
   long i, L, l = lg(a);
   GEN  b;
   if (l == 2 || !n) return pol_0(varn(a));
-  if (n < 0) pari_err_DOMAIN("RgX_modXn", "n", "<", gen_0, stoi(n));
+  if (n < 0) pari_err_DOMAIN("RgXn_red", "n", "<", gen_0, stoi(n));
   L = n+2; if (L > l) L = l;
   b = cgetg(L, t_POL); b[1] = a[1];
   for (i=2; i<L; i++) gel(b,i) = gel(a,i);
   return b;
+}
+
+GEN
+RgXnV_red_shallow(GEN P, long n)
+{
+  long i, l = lg(P);
+  GEN Q = cgetg(l, t_VEC);
+  for (i=1; i<l; i++) gel(Q,i) = RgXn_red_shallow(gel(P,i), n);
+  return Q;
 }
 
 /* return (x * X^n). Shallow */
@@ -1130,7 +1157,7 @@ addmulXncopy(GEN x, GEN y, long d)
 
 /* return x * y mod t^n */
 static GEN
-RgX_mullow_basecase(GEN x, GEN y, long n)
+RgXn_mul_basecase(GEN x, GEN y, long n)
 {
   long i, lz = n+2, lx = lgpol(x), ly = lgpol(y);
   GEN z;
@@ -1151,19 +1178,19 @@ RgX_mullow_basecase(GEN x, GEN y, long n)
 }
 /* Mulders / Karatsuba product f*g mod t^n (Hanrot-Zimmermann variant) */
 GEN
-RgX_mullow(GEN f, GEN g, long n)
+RgXn_mul(GEN f, GEN g, long n)
 {
   pari_sp av = avma;
   GEN fe,fo, ge,go, l,h,m;
   long n0, n1;
   if (degpol(f) + degpol(g) < n) return RgX_mul(f,g);
-  if (n < 80) return RgX_mullow_basecase(f,g,n);
+  if (n < 80) return RgXn_mul_basecase(f,g,n);
   n0 = n>>1; n1 = n-n0;
   RgX_even_odd(f, &fe, &fo);
   RgX_even_odd(g, &ge, &go);
-  l = RgX_mullow(fe,ge,n1);
-  h = RgX_mullow(fo,go,n0);
-  m = RgX_sub(RgX_mullow(RgX_add(fe,fo),RgX_add(ge,go),n0), RgX_add(l,h));
+  l = RgXn_mul(fe,ge,n1);
+  h = RgXn_mul(fo,go,n0);
+  m = RgX_sub(RgXn_mul(RgX_add(fe,fo),RgX_add(ge,go),n0), RgX_add(l,h));
   /* n1-1 <= n0 <= n1, deg l,m <= n1-1, deg h <= n0-1
    * result is t^2 h(t^2) + t m(t^2) + l(t^2) */
   l = RgX_inflate(l,2); /* deg l <= 2n1 - 2 <= n-1 */
@@ -1269,7 +1296,7 @@ RgX_sqrspec_basecase(GEN x, long nx, long v)
 }
 /* return x^2 mod t^n */
 static GEN
-RgX_sqrlow_basecase(GEN x, long n)
+RgXn_sqr_basecase(GEN x, long n)
 {
   long i, lz = n+2, lx = lgpol(x);
   GEN z;
@@ -1285,18 +1312,18 @@ RgX_sqrlow_basecase(GEN x, long n)
 }
 /* Mulders / Karatsuba product f^2 mod t^n (Hanrot-Zimmermann variant) */
 GEN
-RgX_sqrlow(GEN f, long n)
+RgXn_sqr(GEN f, long n)
 {
   pari_sp av = avma;
   GEN fe,fo, l,h,m;
   long n0, n1;
   if (2*degpol(f) < n) return RgX_sqr(f);
-  if (n < 80) return RgX_sqrlow_basecase(f,n);
+  if (n < 80) return RgXn_sqr_basecase(f,n);
   n0 = n>>1; n1 = n-n0;
   RgX_even_odd(f, &fe, &fo);
-  l = RgX_sqrlow(fe,n1);
-  h = RgX_sqrlow(fo,n0);
-  m = RgX_sub(RgX_sqrlow(RgX_add(fe,fo),n0), RgX_add(l,h));
+  l = RgXn_sqr(fe,n1);
+  h = RgXn_sqr(fo,n0);
+  m = RgX_sub(RgXn_sqr(RgX_add(fe,fo),n0), RgX_add(l,h));
   /* n1-1 <= n0 <= n1, deg l,m <= n1-1, deg h <= n0-1
    * result is t^2 h(t^2) + t m(t^2) + l(t^2) */
   l = RgX_inflate(l,2); /* deg l <= 2n1 - 2 <= n-1 */
@@ -1973,12 +2000,12 @@ struct modXn {
 static GEN
 _sqrXn(void *data, GEN x) {
   struct modXn *S = (struct modXn*)data;
-  return RgX_sqrlow(x, S->n);
+  return RgXn_sqr(x, S->n);
 }
 static GEN
 _mulXn(void *data, GEN x, GEN y) {
   struct modXn *S = (struct modXn*)data;
-  return RgX_mullow(x,y, S->n);
+  return RgXn_mul(x,y, S->n);
 }
 static GEN
 _oneXn(void *data) {
@@ -1990,11 +2017,38 @@ _zeroXn(void *data) {
   struct modXn *S = (struct modXn*)data;
   return pol_0(S->v);
 }
-static struct bb_algebra RgX_modXn_algebra = { _red,_add, _mulXn,_sqrXn, _oneXn,_zeroXn };
+static struct bb_algebra RgXn_algebra = { _red,_add, _mulXn,_sqrXn, _oneXn,_zeroXn };
+
+GEN
+RgXn_powers(GEN x, long m, long n)
+{
+  long d = degpol(x);
+  int use_sqr = (d<<1) >= n;
+  struct modXn S;
+  S.v = varn(x); S.n = n;
+  return gen_powers(x,m,use_sqr,(void*)&S,_sqrXn,_mulXn,_oneXn);
+}
+
+GEN
+RgX_RgXnV_eval(GEN Q, GEN x, long n)
+{
+  struct modXn S;
+  S.v = varn(gel(x,2)); S.n = n;
+  return gen_bkeval_powers(Q,degpol(Q),x,(void*)&S,&RgXn_algebra,_cmul);
+}
+
+GEN
+RgX_RgXn_eval(GEN Q, GEN x, long n)
+{
+  int use_sqr = (degpol(x)<<1) >= n;
+  struct modXn S;
+  S.v = varn(x); S.n = n;
+  return gen_bkeval(Q,degpol(Q),x,use_sqr,(void*)&S,&RgXn_algebra,_cmul);
+}
 
 /* Q(x) mod t^n, x in R[t], n >= 1 */
 GEN
-RgX_modXn_eval(GEN Q, GEN x, long n)
+RgXn_eval(GEN Q, GEN x, long n)
 {
   long d = degpol(x);
   int use_sqr;
@@ -2007,7 +2061,111 @@ RgX_modXn_eval(GEN Q, GEN x, long n)
   S.v = varn(x);
   S.n = n;
   use_sqr = (d<<1) >= n;
-  return gen_bkeval(Q,degpol(Q),x,use_sqr,(void*)&S,&RgX_modXn_algebra,_cmul);
+  return gen_bkeval(Q,degpol(Q),x,use_sqr,(void*)&S,&RgXn_algebra,_cmul);
+}
+
+GEN
+RgXn_inv(GEN f, long e)
+{
+  pari_sp av = avma, av2, lim;
+  ulong mask;
+  GEN W;
+  long v = varn(f), n=1;
+  if (signe(f)==0)
+    pari_err_INV("RgXn_inv",f);
+  W = scalarpol(ginv(gel(f,2)),v);
+  mask = quadratic_prec_mask(e);
+  av2 = avma; lim = stack_lim(av2, 2);
+  for (;mask>1;)
+  {
+    GEN u, fr;
+    long n2 = n;
+    n<<=1; if (mask & 1) n--;
+    mask >>= 1;
+    fr = RgXn_red_shallow(f, n);
+    u = RgX_shift_shallow(RgXn_mul(W, fr, n), -n2);
+    W = RgX_sub(W, RgX_shift_shallow(RgXn_mul(u, W, n-n2), n2));
+    if (low_stack(lim, stack_lim(av2,2)))
+    {
+      if(DEBUGMEM>1) pari_warn(warnmem,"RgXn_inv, e = %ld", n);
+      W = gerepileupto(av2, W);
+    }
+  }
+  return gerepileupto(av, W);
+}
+
+GEN
+RgXn_exp(GEN h, long e)
+{
+  pari_sp av = avma, av2, lim;
+  long v = varn(h), n=1;
+  GEN f = pol_1(v), g = pol_1(v);
+  ulong mask = quadratic_prec_mask(e);
+  av2 = avma; lim = stack_lim(av2, 2);
+  if (signe(h)==0 || degpol(h)<1 || !gequal0(gel(h,2)))
+    pari_err_DOMAIN("RgXn_exp","valuation", "<", gen_1, h);
+  for (;mask>1;)
+  {
+    GEN q, w;
+    long n2 = n;
+    n<<=1; if (mask & 1) n--;
+    mask >>= 1;
+    g = RgX_sub(RgX_muls(g,2),RgXn_mul(f,RgXn_sqr(g,n2),n2));
+    q = RgX_deriv(RgXn_red_shallow(h,n2));
+    w = RgX_add(q, RgXn_mul(g, RgX_sub(RgX_deriv(f), RgXn_mul(f,q,n-1)),n-1));
+    f = RgX_add(f, RgXn_mul(f, RgX_sub(RgXn_red_shallow(h, n), RgX_integ(w)), n));
+    if (low_stack(lim, stack_lim(av2,2)))
+    {
+      if(DEBUGMEM>1) pari_warn(warnmem,"RgXn_exp, e = %ld", n);
+      gerepileall(av2, 2, &f, &g);
+    }
+  }
+  return gerepileupto(av, f);
+}
+
+GEN
+RgXn_reverse(GEN f, long e)
+{
+  pari_sp av = avma, av2, lim;
+  ulong mask;
+  GEN fi, a, df, W, an;
+  long v = varn(f), n=1;
+  if (degpol(f)<1 || !gequal0(gel(f,2)))
+    pari_err_INV("serreverse",f);
+  fi = ginv(gel(f,3));
+  a = deg1pol_shallow(fi,gen_0,v);
+  if (e <= 2) return gerepilecopy(av, a);
+  W = scalarpol(fi,v);
+  df = RgX_deriv(f);
+  mask = quadratic_prec_mask(e);
+  av2 = avma; lim = stack_lim(av2, 2);
+  for (;mask>1;)
+  {
+    GEN u, fa, fr;
+    long n2 = n, rt;
+    n<<=1; if (mask & 1) n--;
+    mask >>= 1;
+    fr = RgXn_red_shallow(f, n);
+    rt = brent_kung_optpow(degpol(fr), 4, 3);
+    an = RgXn_powers(a, rt, n);
+    if (n>1)
+    {
+      long n4 = (n2+1)>>1;
+      GEN dfr = RgXn_red_shallow(df, n2);
+      dfr = RgX_RgXnV_eval(dfr, RgXnV_red_shallow(an, n2), n2);
+      u = RgX_shift(RgX_Rg_sub(RgXn_mul(W, dfr, n2), gen_1), -n4);
+      W = RgX_sub(W, RgX_shift(RgXn_mul(u, W, n2-n4), n4));
+    }
+    fa = RgX_sub(RgX_RgXnV_eval(fr, an, n), pol_x(v));
+    fa = RgX_shift(fa, -n2);
+    a = RgX_sub(a, RgX_shift(RgXn_mul(W, fa, n-n2), n2));
+    if (low_stack(lim, stack_lim(av2,2)))
+    {
+      if(DEBUGMEM>1) pari_warn(warnmem,"RgXn_reverse, e = %ld", n);
+      gerepileall(av2, 2, &a, &W);
+    }
+  }
+  return gerepileupto(av, a);
 }
 
 /* x,T in Rg[X], n in N, compute lift(x^n mod T)) */

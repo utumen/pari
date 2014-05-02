@@ -43,10 +43,10 @@ Major contributors (large modules written or rewritten from scratch):
   Xavier GOURDON: polroots, initial Karatsuba/Toom Cook/fft implementations
   Louis GRANBOULAN: breakup of monolithic PARI into modules, first GMP
     kernel, first Configure
-  Loic GRENIE: bnfinit() rewrite, openMP / MPI implementations
+  Loic GRENIE: bnfinit() rewrite, openMP / MPI implementations, polrootsreal
   Bruno HAIBLE: micro assembly implementations, DOS/Windows support
-  Guillaume HANROT: thue, zncoppersmith
-  Pascal LETARD: basic number field (round2, initial round4)
+  Guillaume HANROT: thue, zncoppersmith, initial polrootsreal implementation
+  Pascal LETARD: basic number fields (round2, initial round4)
   Jean-Francois MESTRE: elliptic curves
   Gerhard NIKLASCH: binary powering, integer extended gcd and rational
     reconstruction, primality and compositeness test, integer factorization,
@@ -54,7 +54,7 @@ Major contributors (large modules written or rewritten from scratch):
   Michel OLIVIER: 68k multiprecision kernel, number fields, original polgalois
     and nfsubfields implementation
   Thomas PAPANIKOlAOU: MPQS integration, Pari-Lidia project
-  Xavier ROBLOT: MPQS integration, Stark, original nffactor
+  Xavier ROBLOT: MPQS integration, Stark, original nffactor, padicfields
   Denis SIMON: Norm equations, S-units, Hilbert symbols
   Emmanuel TOLLIS: primedec, zetak
   Ilya ZAKHAREVITCH: prime sieves, gphelp, tex2mail, major cleanup of the
@@ -90,6 +90,7 @@ GN = Gerhard Niklasch
 GT = Glenn Thobe
 GTo= Gonzalo Tornaria
 HC = Henri Cohen
+HIL= Hamish Ivey-Law
 HR = Harvey Rose
 IK = Iwao Kimura
 IM = Ivan Middleton
@@ -131,3 +132,4 @@ VB = Vasili Burdo
 VL = Vincent Lefevre
 XR = Xavier Roblot
 YU = Yoshiaki Uchikawa
+WH = William Hart
