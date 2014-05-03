@@ -101,6 +101,7 @@ THREAD jmp_buf *iferr_env;
 const long CATCH_ALL = -1;
 
 static void pari_init_timer(void);
+static void init_walltime(void);
 
 /*********************************************************************/
 /*                                                                   */
@@ -881,6 +882,7 @@ pari_init_opts(size_t parisize, ulong maxprime, ulong init_opts)
   pari_var_init();
   pari_init_timer();
   (void)getabstime();
+  init_walltime();
   try_to_recover = 1;
   if (!(init_opts&INIT_noIMTm)) pari_mt_init();
 }
@@ -2398,6 +2400,41 @@ msgtimer(const char *format, ...)
 }
 long
 getabstime(void)  { return timer_get(&abstimer_T);}
+#if defined(USE_CLOCK_GETTIME)
+static struct timespec t0;
+static void init_walltime(void) { (void)clock_gettime(CLOCK_MONOTONIC,&t0); }
+#elif defined(USE_GETTIMEOFDAY)
+static struct timeval tv0;
+static void init_walltime(void) { (void)gettimeofday(&tv0, NULL); }
+#elif defined(USE_FTIMEFORWALLTIME)
+static struct timeb tp0;
+static void init_walltime(void) { (void)ftime(&tp0, NULL); }
+#endif
+long
+getwalltime(void)
+{
+#if defined(USE_CLOCK_GETTIME)
+  struct timespec t;
+  if (!clock_gettime(CLOCK_MONOTONIC,&t))
+    return (t.tv_sec-t0.tv_sec)*1000 + (t.tv_nsec-t0.tv_nsec + 500000)/1000000;
+  else
+    return getabstime();
+#elif defined(USE_GETTIMEOFDAY)
+  struct timeval tv;
+  if (!gettimeofday(&tv, NULL))
+    return (tv.tv_sec-tv0.tv_sec)*1000 + (tv.tv_usec - tv0.tv_usec + 500)/1000;
+  else
+    return getabstime();
+#elif defined(USE_FTIMEFORWALLTIME)
+  struct timeb tp;
+  if (!ftime(&tp))
+    return (tp.time-tp0.time)*1000 + tp.millitm - tp0.millitm;
+  else
+    return getabstime(); /* should not happen */
+#else
+  return getabstime();
+#endif
+}
 
 /*******************************************************************/
 /*                                                                 */

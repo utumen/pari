@@ -1,0 +1,12 @@
+Function: getwalltime
+Section: programming/specific
+C-Name: getwalltime
+Prototype: l
+Help: getwalltime(): time (in milliseconds) since startup.
+Doc: returns the time (in milliseconds) elapsed since an arbitrary point in
+ the past.
+ \bprog
+ my (t = getwalltime());
+ ...
+ print("Time: ", getwalltime() - t);
+ @eprog
