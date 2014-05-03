@@ -166,6 +166,7 @@ pari_MPI_child(void)
       break;
     case PMPI_work:
       work = recvfrom_GEN(0);
+      (void)gettime();
       done = closure_callgenvec(worker, work);
       send_GEN(done, 0);
       avma = av;

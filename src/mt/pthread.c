@@ -130,6 +130,7 @@ mt_queue_run(void *arg)
     } UNLOCK(&mq->mut);
     avma = mq->avma;
     work = mq->input;
+    (void)gettime();
     pthread_setcanceltype(PTHREAD_CANCEL_ASYNCHRONOUS,NULL);
     done = closure_callgenvec(mq->worker,work);
     pthread_setcanceltype(PTHREAD_CANCEL_DEFERRED,NULL);
