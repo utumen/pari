@@ -16,6 +16,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /*        INITIALIZING THE SYSTEM, ERRORS, STACK MANAGEMENT        */
 /*                                                                 */
 /*******************************************************************/
+/* _GNU_SOURCE is needed before first include to get RUSAGE_THREAD */
+#define _GNU_SOURCE
 #include <string.h>
 #include "pari.h"
 #include "paripriv.h"
@@ -96,6 +98,8 @@ const char * pari_library_path = NULL;
 static THREAD GEN global_err_data;
 THREAD jmp_buf *iferr_env;
 const long CATCH_ALL = -1;
+
+static void pari_init_timer(void);
 
 /*********************************************************************/
 /*                                                                   */
@@ -868,6 +872,7 @@ pari_init_opts(size_t parisize, ulong maxprime, ulong init_opts)
   pari_init_seadata();
   pari_init_functions();
   pari_var_init();
+  pari_init_timer();
   (void)getabstime();
   try_to_recover = 1;
   if (!(init_opts&INIT_noIMTm)) pari_mt_init();
@@ -1568,7 +1573,7 @@ list_internal_copy(GEN z, long nmax)
   if (!z) return NULL;
   l = lg(z);
   a = (GEN)pari_malloc((nmax+1) * sizeof(long));
-  for (i = 1; i < l; i++) gel(a,i) = gclone( gel(z,i) );
+  for (i = 1; i < l; i++) gel(a,i) = gel(z,i)? gclone(gel(z,i)): gen_0;
   a[0] = z[0]; return a;
 }
 
@@ -1672,16 +1677,15 @@ gcopy_avma(GEN x, pari_sp *AVMA)
       y = cgetlist_avma(AVMA);
       listassign(x, y); return y;
 
-    default:
-      y = cgetg_copy_avma(x, &lx, AVMA);
-      if (lontyp[tx] == 1) i = 1; else { y[1] = x[1]; i = 2; }
-      for (; i<lx; i++) gel(y,i) = gcopy_avma(gel(x,i), AVMA);
   }
+  y = cgetg_copy_avma(x, &lx, AVMA);
+  if (lontyp[tx] == 1) i = 1; else { y[1] = x[1]; i = 2; }
+  for (; i<lx; i++) gel(y,i) = gcopy_avma(gel(x,i), AVMA);
   return y;
 }
 
 /* [copy_bin/bin_copy:] same as gcopy_avma but use NULL to code an exact 0, and
- * make shallow copies of t_LISTs */
+ * make shallow copies of finalized t_LISTs */
 static GEN
 gcopy_av0(GEN x, pari_sp *AVMA)
 {
@@ -1694,14 +1698,16 @@ gcopy_av0(GEN x, pari_sp *AVMA)
       if (!signe(x)) return NULL; /* special marker */
       *AVMA = (pari_sp)icopy_avma(x, *AVMA);
       return (GEN)*AVMA;
-    case t_REAL: case t_STR: case t_VECSMALL: case t_LIST:
+    case t_LIST:
+      if (list_data(x) && !list_nmax(x)) break; /* not finalized, need copy */
+      /* else finalized: shallow copy */
+    case t_REAL: case t_STR: case t_VECSMALL:
       *AVMA = (pari_sp)leafcopy_avma(x, *AVMA);
       return (GEN)*AVMA;
-    default:
-      y = cgetg_copy_avma(x, &lx, AVMA);
-      if (lontyp[tx] == 1) i = 1; else { y[1] = x[1]; i = 2; }
-      for (; i<lx; i++) gel(y,i) = gcopy_av0(gel(x,i), AVMA);
   }
+  y = cgetg_copy_avma(x, &lx, AVMA);
+  if (lontyp[tx] == 1) i = 1; else { y[1] = x[1]; i = 2; }
+  for (; i<lx; i++) gel(y,i) = gcopy_av0(gel(x,i), AVMA);
   return y;
 }
 
@@ -1747,12 +1753,11 @@ gcopy_av0_canon(GEN x, pari_sp *AVMA)
       }
       return y;
     }
-    default:
-      y = cgetg_copy_avma(x, &lx, AVMA);
-      if (lontyp[tx] == 1) i = 1; else { y[1] = x[1]; i = 2; }
-      for (; i<lx; i++) gel(y,i) = gcopy_av0_canon(gel(x,i), AVMA);
   }
-return y;
+  y = cgetg_copy_avma(x, &lx, AVMA);
+  if (lontyp[tx] == 1) i = 1; else { y[1] = x[1]; i = 2; }
+  for (; i<lx; i++) gel(y,i) = gcopy_av0_canon(gel(x,i), AVMA);
+  return y;
 }
 
 /* [copy_bin/bin_copy:] size (number of words) required for gcopy_av0(x) */
@@ -1773,11 +1778,10 @@ taille0(GEN x)
       GEN L = list_data(x);
       return L? 3 + taille0(L): 3;
     }
-    default:
-      n = lx = lg(x);
-      for (i=lontyp[tx]; i<lx; i++) n += taille0(gel(x,i));
-      return n;
   }
+  n = lx = lg(x);
+  for (i=lontyp[tx]; i<lx; i++) n += taille0(gel(x,i));
+  return n;
 }
 
 /* [copy_bin/bin_copy:] size (number of words) required for gcopy_av0(x) */
@@ -1790,16 +1794,20 @@ taille0_nolist(GEN x)
     case t_INT:
       lx = lgefint(x);
       return lx == 2? 0: lx;
+    case t_LIST:
+    {
+      GEN L = list_data(x);
+      if (L && !list_nmax(x)) break; /* not finalized, deep copy */
+    }
+    /* else finalized: shallow */
     case t_REAL:
     case t_STR:
     case t_VECSMALL:
-    case t_LIST:
       return lg(x);
-    default:
-      n = lx = lg(x);
-      for (i=lontyp[tx]; i<lx; i++) n += taille0_nolist(gel(x,i));
-      return n;
   }
+  n = lx = lg(x);
+  for (i=lontyp[tx]; i<lx; i++) n += taille0_nolist(gel(x,i));
+  return n;
 }
 
 /* How many words do we need to allocate to copy x ? t_LIST is a special case
@@ -1900,8 +1908,14 @@ void
 shiftaddress(GEN x, long dec)
 {
   long i, lx, tx = typ(x);
-  if (is_recursive_t(tx) && tx != t_LIST)
+  if (is_recursive_t(tx))
   {
+    if (tx == t_LIST)
+    {
+      if (!list_data(x) || list_nmax(x)) return; /* empty or finalized */
+      x = list_data(x); /* not finalized, update pointers  */
+      tx = t_VEC;
+    }
     lx = lg(x);
     for (i=lontyp[tx]; i<lx; i++) {
       if (!x[i]) gel(x,i) = gen_0;
@@ -2224,28 +2238,57 @@ getstack(void) { return pari_mainstack->top-avma; }
 
 #if defined(USE_CLOCK_GETTIME)
 #include <time.h>
+#if defined(_POSIX_THREAD_CPUTIME)
+static THREAD clockid_t time_type = CLOCK_THREAD_CPUTIME_ID;
+#else
+static const THREAD clockid_t time_type = CLOCK_PROCESS_CPUTIME_ID;
+#endif
+static void
+pari_init_timer(void)
+{
+#if defined(_POSIX_THREAD_CPUTIME)
+  time_type = CLOCK_PROCESS_CPUTIME_ID;
+#endif
+}
+
 void
 timer_start(pari_timer *T)
 {
   struct timespec t;
-  clock_gettime(CLOCK_PROCESS_CPUTIME_ID,&t);
+  clock_gettime(time_type,&t);
   T->us = t.tv_nsec / 1000;
   T->s  = t.tv_sec;
 }
 #elif defined(USE_GETRUSAGE)
 # include <sys/time.h>
 # include <sys/resource.h>
+#ifdef RUSAGE_THREAD
+static THREAD int rusage_type = RUSAGE_THREAD;
+#else
+static const THREAD int rusage_type = RUSAGE_SELF;
+#endif
+static void
+pari_init_timer(void)
+{
+#ifdef RUSAGE_THREAD
+  rusage_type = RUSAGE_SELF;
+#endif
+}
+
 void
 timer_start(pari_timer *T)
 {
   struct rusage r;
-  getrusage(RUSAGE_SELF,&r);
+  getrusage(rusage_type,&r);
   T->us = r.ru_utime.tv_usec;
   T->s  = r.ru_utime.tv_sec;
 }
 #elif defined(USE_FTIME)
 
 # include <sys/timeb.h>
+static void
+pari_init_timer(void) { }
+
 void
 timer_start(pari_timer *T)
 {
@@ -2268,6 +2311,9 @@ _get_time(pari_timer *T, long Ticks, long TickPerSecond)
 #  include <sys/times.h>
 #  include <sys/time.h>
 #  include <time.h>
+static void
+pari_init_timer(void) { }
+
 void
 timer_start(pari_timer *T)
 {
@@ -2280,6 +2326,9 @@ timer_start(pari_timer *T)
   _get_time(T, t.tms_utime, tck);
 }
 # elif defined(WINCE)
+static void
+pari_init_timer(void) { }
+
 void
 timer_start(pari_timer *T)
 { _get_time(T, GetTickCount(), 1000); }
@@ -2288,6 +2337,9 @@ timer_start(pari_timer *T)
 #  ifndef CLOCKS_PER_SEC
 #   define CLOCKS_PER_SEC 1000000 /* may be false on YOUR system */
 #  endif
+static void
+pari_init_timer(void) { }
+
 void
 timer_start(pari_timer *T)
 { _get_time(T, clock(), CLOCKS_PER_SEC); }

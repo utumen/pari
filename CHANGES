@@ -24,6 +24,8 @@ XR  9- padicfields(huge p, d) was very slow [even though ramification is tame]
    12- [libpari] RgM_transmul did not work
    13- [libpari] Fq_issquare didn't support T=NULL
    14- [libpari] nfpow_u didn't handle non-integral rational numbers
+   15- eint1(0) -> stack overflow [#1568]
+   16- liftint(List([0])) -> gerepile bug
 
   Added
     1- add optional argument to sumdigits to specify the base
@@ -54,6 +56,7 @@ BA 20- [libpari] New functions vecsmallpermute, vec_append
    21- GP functions qfsolve, qfparam [ adapted from Denis Simon's qfsolve.gp ]
    22- [libpari] New function ZM_transmul
    23- allow elliptic curves over number fields: ellinit([a1,...,a5], nf)
+   24- [libpari] ZX_sturm, ZX_sturmpart, RgX_sturmpart
 
   Changed
     1- make log(+/-I) return (+/-)Pi/2*I with gen_0 real part [#1556]
@@ -69,3 +72,14 @@ BA  2- [libpari] rename RgX_mullow -> RgXn_mul, RgX_sqrlow -> RgXn_sqr,
     6- valuation(0,p), nfeltval(nf,0,pr), idealval(nf,0) now all return +oo
        poldegree(0) now returns -oo
 BA  7- rootpadicfast renamed ZpX_roots
+    8- nfinit: switch from sturm() to ZX_sturm() [Uspensky], and from polroots
+       to polrootsreal (totally real fields). polsturm() now uses Uspensky in
+       most cases.
+    9- polsturm interface change
+         - polsturm(T, a, b) is still supported but deprecated, use
+           polsturm(T, [a,b])
+
+         - polsturm(T, a, b) used to return the number of roots in ]a,b],
+           we now use the closed interval [a,b]: more intuitive given the new
+           syntax, and compatible with polrootsreal()
+BA 10- [libpari] mkintn: handles arguments as 32bit unsigned int
