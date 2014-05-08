@@ -757,13 +757,13 @@ is_unit(GEN M, long r1, GEN x)
 }
 
 /* FIXME: should use smallvectors */
-static GEN
+static double
 minimforunits(GEN nf, long BORNE, ulong w)
 {
   const long prec = MEDDEFAULTPREC;
-  long n, r1, i, j, k, s, *x, cnt = 0;
+  long n, r1, i, j, k, *x, cnt = 0;
   pari_sp av = avma;
-  GEN u, r, M;
+  GEN r, M;
   double p, norme, normin, normax;
   double **q,*v,*y,*z;
   double eps=0.000001, BOUND = BORNE * 1.00001;
@@ -783,8 +783,8 @@ minimforunits(GEN nf, long BORNE, ulong w)
     v[j] = gtodouble(gcoeff(r,j,j));
     for (i=1; i<j; i++) q[i][j] = gtodouble(gcoeff(r,i,j));
   }
-  normax = 0.; normin = (double)BOUND;
-  s=0; k=n; y[n]=z[n]=0;
+  normax = 0.; normin = (double)BORNE*(1-eps);
+  k=n; y[n]=z[n]=0;
   x[n] = (long)(sqrt(BOUND/v[n]));
 
   for(;;x[1]--)
@@ -812,25 +812,22 @@ minimforunits(GEN nf, long BORNE, ulong w)
     if (!x[1] && y[1]<=eps) break;
 
     if (DEBUGLEVEL>8){ err_printf("."); err_flush(); }
-    if (++cnt == 5000) return NULL; /* too expensive */
+    if (++cnt == 5000) return -1.; /* too expensive */
 
-    p = (double)x[1] + z[1]; norme = y[1] + p*p*v[1] + eps;
-    if (norme > normax) normax = norme;
+    p = (double)x[1] + z[1]; norme = y[1] + p*p*v[1];
+    if (norme+eps > normax) normax = norme;
     if (is_unit(M, r1, x)
     && (norme > 2*n  /* exclude roots of unity */
         || !ZV_isscalar(nfpow_u(nf, zc_to_ZC(x), w))))
     {
-      if (norme < normin) normin = norme;
+      if (norme < normin) normin = norme*(1-eps);
       if (DEBUGLEVEL>=2) { err_printf("*"); err_flush(); }
     }
 
   }
   if (DEBUGLEVEL>=2){ err_printf("\n"); err_flush(); }
-  avma = av; u = cgetg(4,t_VEC);
-  gel(u,1) = stoi(s<<1);
-  gel(u,2) = dbltor(normax);
-  gel(u,3) = dbltor(normin);
-  return u;
+  avma = av;
+  return normin;
 }
 
 #undef NBMAX
@@ -987,7 +984,8 @@ static GEN
 lowerboundforregulator(GEN bnf, GEN units)
 {
   long i, N, R2, RU = lg(units)-1;
-  GEN nf, M0, M, G, bound, minunit, vecminim;
+  GEN nf, M0, M, G, minunit;
+  double bound;
 
   if (!RU) return gen_1;
   nf = bnf_get_nf(bnf);
@@ -1003,11 +1001,10 @@ lowerboundforregulator(GEN bnf, GEN units)
   }
   if (gexpo(minunit) > 30) return NULL;
 
-  vecminim = minimforunits(nf, itos(gceil(minunit)), bnf_get_tuN(bnf));
-  if (!vecminim) return NULL;
-  bound = gel(vecminim,3);
-  if (DEBUGLEVEL>1) err_printf("M* = %Ps\n", bound);
-  M0 = compute_M0(bound, N);
+  bound = minimforunits(nf, itos(gceil(minunit)), bnf_get_tuN(bnf));
+  if (bound < 0) return NULL;
+  if (DEBUGLEVEL>1) err_printf("M* = %Ps\n", dbltor(bound));
+  M0 = compute_M0(dbltor(bound), N);
   if (DEBUGLEVEL>1) { err_printf("M0 = %.28Pg\n",M0); err_flush(); }
   M = gmul2n(divru(gdiv(powrs(M0,RU),hermiteconstant(RU)),N),R2);
   if (cmprr(M, dbltor(0.04)) < 0) return NULL;
@@ -1380,19 +1377,14 @@ bnrisconductor(GEN bnr, GEN H0)
   avma = av; return 1;
 }
 
-static void
-err_rnfnormgroup(GEN T)
-{ pari_err_DOMAIN("rnfnormgroup","rnfisabelian(bnr,pol)","=", gen_0,T); }
-
 /* return the norm group corresponding to the relative extension given by
  * polrel over bnr.bnf, assuming it is abelian and the modulus of bnr is a
  * multiple of the conductor */
-GEN
-rnfnormgroup(GEN bnr, GEN polrel)
+static GEN
+rnfnormgroup_i(GEN bnr, GEN polrel)
 {
   long i, j, reldeg, nfac, k;
-  pari_sp av = avma;
-  GEN bnf, index, discnf, nf, group, detgroup, fa, greldeg;
+  GEN bnf, index, discnf, nf, G, detG, fa, greldeg;
   GEN fac, col, cnd;
   forprime_t S;
   ulong p;
@@ -1406,15 +1398,15 @@ rnfnormgroup(GEN bnr, GEN polrel)
   reldeg = degpol(polrel);
   /* reldeg-th powers are in norm group */
   greldeg = utoipos(reldeg);
-  group = FpC_red(bnr_get_cyc(bnr), greldeg);
-  for (i=1; i<lg(group); i++)
-    if (!signe(gel(group,i))) gel(group,i) = greldeg;
-  detgroup = ZV_prod(group);
-  group = diagonal_shallow(group);
-  k = cmpiu(detgroup,reldeg);
-  if (k < 0) err_rnfnormgroup(polrel);
-  if (!k) return gerepilecopy(av, group);
+  G = FpC_red(bnr_get_cyc(bnr), greldeg);
+  for (i=1; i<lg(G); i++)
+    if (!signe(gel(G,i))) gel(G,i) = greldeg;
+  detG = ZV_prod(G);
+  k = cmpiu(detG,reldeg);
+  if (k < 0) return NULL;
+  if (!k) return diagonal(G);
 
+  G = diagonal_shallow(G);
   discnf = nf_get_disc(nf);
   index  = nf_get_index(nf);
   u_forprime_init(&S, 2, ULONG_MAX);
@@ -1447,7 +1439,7 @@ rnfnormgroup(GEN bnr, GEN polrel)
       nfac = lg(fac)-1;
       /* check decomposition of pr has Galois type */
       for (j=2; j<=nfac; j++)
-        if (degpol(gel(fac,j)) != f) err_rnfnormgroup(polrel);
+        if (degpol(gel(fac,j)) != f) return NULL;
       if (oldf < 0) oldf = f; else if (oldf != f) oldf = 0;
       if (f == reldeg) continue; /* reldeg-th powers already included */
 
@@ -1456,14 +1448,22 @@ rnfnormgroup(GEN bnr, GEN polrel)
       /* pr^f = N P, P | pr, hence is in norm group */
       col = bnrisprincipal(bnr,pr,0);
       if (f > 1) col = ZC_z_mul(col, f);
-      group = ZM_hnf(shallowconcat(group, col));
-      detgroup = ZM_det_triangular(group);
-      k = cmpiu(detgroup,reldeg);
-      if (k < 0) err_rnfnormgroup(polrel);
-      if (!k) { cgiv(detgroup); return gerepileupto(av,group); }
+      G = ZM_hnf(shallowconcat(G, col));
+      detG = ZM_det_triangular(G);
+      k = cmpiu(detG,reldeg);
+      if (k < 0) return NULL;
+      if (!k) { cgiv(detG); return G; }
     }
   }
   return NULL;
+}
+GEN
+rnfnormgroup(GEN bnr, GEN polrel)
+{
+  pari_sp av = avma;
+  GEN G = rnfnormgroup_i(bnr, polrel);
+  if (!G) { avma = av; return cgetg(1,t_MAT); }
+  return gerepileupto(av, G);
 }
 
 GEN
@@ -2403,4 +2403,101 @@ bnrdisclist0(GEN bnf, GEN L, GEN arch)
 {
   if (typ(L)!=t_INT) return discrayabslist(bnf,L);
   return discrayabslistarch(bnf,arch,itos(L));
+}
+
+/****************************************************************************/
+/*                                Galois action on a BNR                    */
+/****************************************************************************/
+
+GEN
+bnrautmatrix(GEN bnr, GEN aut)
+{
+  pari_sp av=avma;
+  GEN gen, mat, nf;
+  long i, l;
+  nf = bnr_get_nf(bnr);
+  gen = bnr_get_gen(bnr); l = lg(gen);
+  aut = algtobasis(nf, aut);
+  mat = cgetg(l,t_MAT);
+  for (i=1; i<l; i++)
+    gel(mat, i) = bnrisprincipal(bnr,galoisapply(nf,aut,gel(gen,i)),0);
+  return gerepilecopy(av, mat);
+}
+
+GEN
+bnrgaloismatrix(GEN bnr, GEN aut)
+{
+  checkbnr(bnr);
+  switch (typ(aut))
+  {
+    case t_POL:
+    case t_COL:
+      return bnrautmatrix(bnr, aut);
+    case t_VEC:
+    {
+      long i, l = lg(aut);
+      GEN V;
+      if (l==9 && typ(gal_get_gen(aut))==t_VEC)
+      {
+        pari_sp av = avma;
+        V = galoispermtopol(aut, gal_get_gen(aut));
+        return gerepileupto(av, bnrgaloismatrix(bnr, V));
+      }
+      V = cgetg(l, t_VEC);
+      for(i=1; i<l; i++)
+        gel(V,i) = bnrautmatrix(bnr, gel(aut,i));
+      return V;
+    }
+    default:
+      pari_err_TYPE("bnrgaloismatrix", aut);
+      return NULL; /*NOT REACHED*/
+  }
+}
+
+GEN
+bnrgaloisapply(GEN bnr, GEN mat, GEN x)
+{
+  pari_sp av=avma;
+  GEN cyc;
+  checkbnr(bnr);
+  cyc = bnr_get_cyc(bnr);
+  if (typ(mat)!=t_MAT || !RgM_is_ZM(mat))
+    pari_err_TYPE("bnrgaloisapply",mat);
+  if (typ(x)!=t_MAT || !RgM_is_ZM(x))
+    pari_err_TYPE("bnrgaloisapply",x);
+  return gerepileupto(av, ZM_hnfmodid(ZM_mul(mat, x), cyc));
+}
+
+static GEN
+check_bnrgal(GEN bnr, GEN M)
+{
+  checkbnr(bnr);
+  if (typ(M)==t_MAT)
+    return mkvec(M);
+  else if (typ(M)==t_VEC && lg(M)==9 && typ(gal_get_gen(M))==t_VEC)
+  {
+    pari_sp av = avma;
+    GEN V = galoispermtopol(M, gal_get_gen(M));
+    return gerepileupto(av, bnrgaloismatrix(bnr, V));
+  }
+  else if (!is_vec_t(typ(M)))
+    pari_err_TYPE("bnrisgalois",M);
+  return M;
+}
+
+long
+bnrisgalois(GEN bnr, GEN M, GEN H)
+{
+  pari_sp av = avma;
+  long i, l;
+  if (typ(H)!=t_MAT || !RgM_is_ZM(H))
+    pari_err_TYPE("bnrisgalois",H);
+  M = check_bnrgal(bnr, M); l = lg(M);
+  for (i=1; i<l; i++)
+  {
+    long res = ZM_equal(bnrgaloisapply(bnr,gel(M,i), H), H);
+    if (!res) { avma = av; return 0; }
+  }
+  avma = av;
+  return 1;
 }

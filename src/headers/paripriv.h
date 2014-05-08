@@ -230,7 +230,6 @@ GEN  RgXQ_minpoly_naive(GEN y, GEN P);
 GEN lift_intern(GEN x);
 
 /* c) factorization */
-double cauchy_bound(GEN p);
 GEN chk_factors_get(GEN lt, GEN famod, GEN c, GEN T, GEN N);
 long cmbf_maxK(long nb);
 GEN ZX_DDF(GEN x);
@@ -382,7 +381,7 @@ typedef struct {
   int secure, simplify, strictmatch, strictargs, chrono; /* libpari ? */
   pari_timer *T;
   ulong primelimit; /* deprecated */
-  ulong threadsize;
+  ulong threadsizemax, threadsize;
 } gp_data;
 extern gp_data *GP_DATA;
   /* GP_DATA->flags */
@@ -443,7 +442,6 @@ char *filtre(const char *s, int flag);
 void check_filtre(filtre_t *F);
 
 gp_data *default_gp_data(void);
-GEN  gp_history(gp_hist *H, long p, char *old, char *entry);
 
 void delete_dirs(gp_path *p);
 void gp_expand_path(gp_path *p);
@@ -621,7 +619,6 @@ int     uisprime_661(ulong n);
 /* init.c */
 
 void    pari_init_defaults(void);
-void    pari_init_stack(size_t size, size_t old);
 
 /* nffactor.c */
 

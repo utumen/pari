@@ -313,6 +313,12 @@ poldegree(GEN x, long v)
   pari_err_TYPE("degree",x);
   return 0; /* not reached  */
 }
+GEN
+gppoldegree(GEN x, long v)
+{
+  long d = poldegree(x,v);
+  return d == -LONG_MAX? mkmoo(): stoi(d);
+}
 
 /* assume v >= 0 and x is a POLYNOMIAL in v, return deg_v(x) */
 long
@@ -1407,7 +1413,7 @@ gsubst(GEN x, long v, GEN y)
           y = (ty == t_RFRAC)? rfractoser(y, vy, n): poltoser(y, vy, n);
           x = ser2pol_i(x, lx);
           x = primitive_part(x, &cx);
-          z = RgX_modXn_eval(x, ser2rfrac_i(y), n);
+          z = RgXn_eval(x, ser2rfrac_i(y), n);
           z = RgX_to_ser(z, n+2);
           if (cx) z = gmul(z, cx);
           if (!ex && !cx) return gerepilecopy(av, z);
@@ -2442,11 +2448,11 @@ mkintn(long n, ...)
   for (i=0; i <n; i++)
   {
 #ifdef LONG_IS_64BIT
-    ulong a = (e && !i)? 0: va_arg(ap, long);
-    ulong b = va_arg(ap, long);
+    ulong a = (e && !i)? 0: (ulong) va_arg(ap, unsigned int);
+    ulong b = (ulong) va_arg(ap, unsigned int);
     *y = (a << 32) | b;
 #else
-    *y = va_arg(ap, long);
+    *y = (ulong) va_arg(ap, unsigned int);
 #endif
     y = int_precW(y);
   }
@@ -3103,7 +3109,7 @@ _polcoeff(GEN x, long n, long v)
 static GEN
 _sercoeff(GEN x, long n, long v)
 {
-  long w, dx = degpol(x), ex = valp(x), N = n - ex;
+  long w, dx = lg(x)-3, ex = valp(x), N = n - ex;
   GEN z;
   if (dx < 0)
   {
@@ -3678,7 +3684,8 @@ geval_gp(GEN x, GEN t)
       return y;
 
     case t_CLOSURE:
-      if (closure_arity(x)) pari_err_IMPL("eval on functions with parameters");
+      if (closure_arity(x) || closure_is_variadic(x))
+        pari_err_IMPL("eval on functions with parameters");
       return closure_evalres(x);
   }
   pari_err_TYPE("geval",x);
@@ -3698,7 +3705,7 @@ simplify_shallow(GEN x)
   {
     case t_INT: case t_REAL: case t_INTMOD: case t_FRAC: case t_FFELT:
     case t_PADIC: case t_QFR: case t_QFI: case t_LIST: case t_STR: case t_VECSMALL:
-    case t_CLOSURE: case t_ERROR:
+    case t_CLOSURE: case t_ERROR: case t_INFINITY:
       return x;
     case t_COMPLEX: return isintzero(gel(x,2))? gel(x,1): x;
     case t_QUAD:    return isintzero(gel(x,3))? gel(x,2): x;

@@ -16,6 +16,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /*        INITIALIZING THE SYSTEM, ERRORS, STACK MANAGEMENT        */
 /*                                                                 */
 /*******************************************************************/
+/* _GNU_SOURCE is needed before first include to get RUSAGE_THREAD */
+#define _GNU_SOURCE
 #include <string.h>
 #include "pari.h"
 #include "paripriv.h"
@@ -77,8 +79,8 @@ GEN pari_colormap, pari_graphcolors;
 
 entree  **varentries;
 
-THREAD pari_sp bot, top, avma;
-THREAD size_t memused;
+THREAD pari_sp avma;
+THREAD struct pari_mainstack *pari_mainstack;
 
 static void ** MODULES, ** OLDMODULES;
 static pari_stack s_MODULES, s_OLDMODULES;
@@ -96,6 +98,8 @@ const char * pari_library_path = NULL;
 static THREAD GEN global_err_data;
 THREAD jmp_buf *iferr_env;
 const long CATCH_ALL = -1;
+
+static void pari_init_timer(void);
 
 /*********************************************************************/
 /*                                                                   */
@@ -464,59 +468,11 @@ init_universal_constants(void)
   err_e_STACK = (GEN)readonly_err_STACK;
 }
 
-static const size_t MIN_STACK = 500032;
-static size_t
-fix_size(size_t a)
-{
-  size_t b = a & (~0x3fUL); /* Align */
-  if (b < MIN_STACK) b = MIN_STACK;
-  return b;
-}
-/* old = current stack size (0 = unallocated), size = new size */
-void
-pari_init_stack(size_t size, size_t old)
-{
-  size_t s = fix_size(size);
-  if (old != s) {
-    BLOCK_SIGINT_START;
-    if (old) pari_free((void*)bot);
-    for (;;)
-    {
-      char buf[128];
-      if (s < MIN_STACK) pari_err(e_MEM); /* no way out. Die */
-      bot = (pari_sp)malloc(s); /* NOT pari_malloc, e_MEM would be deadly */
-      if (bot) break;
-      /* must use sprintf: pari stack is currently dead */
-      s = fix_size(s>>1);
-      sprintf(buf, "not enough memory, new stack %lu", (ulong)s);
-      pari_warn(warner, buf, s);
-    }
-    BLOCK_SIGINT_END;
-  }
-  avma = top = bot+s;
-  memused = 0;
-}
-
 static void
 pari_init_errcatch(void)
 {
   iferr_env = NULL;
   global_err_data = NULL;
-}
-
-void
-allocatemem(ulong newsize)
-{
-  size_t s, old = top - bot;
-
-  evalstate_reset();
-  if (!newsize) newsize = old << 1;
-  pari_init_stack(newsize, old);
-  s = top - bot;
-  pari_warn(warner,"new stack size = %lu (%.3f Mbytes)", s, s/1048576.);
-  if (cb_pari_pre_recover) cb_pari_pre_recover(-1);
-  pari_init_errcatch();
-  cb_pari_err_recover(-1);
 }
 
 /*********************************************************************/
@@ -643,29 +599,181 @@ pari_add_oldmodule(entree *ep)
 }
 
 /*********************************************************************/
-/*                       PARI THREAD                                 */
+/*                       PARI MAIN STACK                             */
 /*********************************************************************/
 
-static void
-pari_mainstack_alloc(struct pari_mainstack *st, size_t s)
+#ifdef HAS_MMAP
+#include <sys/mman.h>
+#define PARI_STACK_ALIGN (sysconf(_SC_PAGE_SIZE))
+static void *
+pari_mainstack_malloc(size_t size)
 {
-  st->bot = (pari_sp)pari_malloc(s);
-  st->avma = st->top = st->bot+s;
+  void *b = mmap(NULL, size, PROT_READ|PROT_WRITE,
+                             MAP_PRIVATE|MAP_ANONYMOUS|MAP_NORESERVE,-1,0);
+  return (b == MAP_FAILED) ? NULL: b;
+}
+
+static void
+pari_mainstack_mfree(void *s, size_t size)
+{
+  munmap(s, size);
+}
+
+static void
+pari_mainstack_mreset(void *s, size_t size)
+{
+  madvise(s, size, MADV_DONTNEED);
+}
+
+#else
+#define PARI_STACK_ALIGN (0x40UL)
+static void *
+pari_mainstack_malloc(size_t s)
+{
+  return malloc(s); /* NOT pari_malloc, e_MEM would be deadly */
+}
+
+static void
+pari_mainstack_mfree(void *s, size_t size) { (void) size; free(s); }
+
+static void
+pari_mainstack_mreset(void *s, size_t size) { (void) s; (void) size; }
+
+#endif
+
+static const size_t MIN_STACK = 500032UL;
+static size_t
+fix_size(size_t a)
+{
+  size_t ps = PARI_STACK_ALIGN;
+  size_t b = a & ~(ps - 1); /* Align */
+  if (b < a) b += ps;
+  if (b < MIN_STACK) b = MIN_STACK;
+  return b;
+}
+
+static void
+pari_mainstack_alloc(struct pari_mainstack *st, size_t rsize, size_t vsize)
+{
+  size_t sizemax = vsize ? vsize: rsize, s = fix_size(sizemax);
+  for (;; s>>=1)
+  {
+    char buf[128];
+    if (s < MIN_STACK) pari_err(e_MEM); /* no way out. Die */
+    st->vbot = (pari_sp)pari_mainstack_malloc(s);
+    if (st->vbot) break;
+      /* must use sprintf: pari stack is currently dead */
+    sprintf(buf, "not enough memory, new stack %lu", (ulong)s);
+    pari_warn(warner, buf, s);
+  }
+  st->vsize = vsize ? s: 0;
+  st->rsize = minss(rsize, s);
+  st->size = st->rsize;
+  st->top = st->vbot+s;
+  st->bot = st->top - st->size;
   st->memused = 0;
 }
 
 static void
 pari_mainstack_free(struct pari_mainstack *st)
 {
-  pari_free((void*)st->bot);
-  st->avma = st->top = st->bot = 0;
+  pari_mainstack_mfree((void*)st->vbot, st->vsize ? st->vsize : fix_size(st->rsize));
+  st->top = st->bot = st->vbot = 0;
+  st->size = st->vsize =0;
+}
+
+static void
+pari_mainstack_resize(struct pari_mainstack *st, size_t rsize, size_t vsize)
+{
+  BLOCK_SIGINT_START;
+  pari_mainstack_free(st);
+  pari_mainstack_alloc(st, rsize, vsize);
+  BLOCK_SIGINT_END;
 }
 
 static void
 pari_mainstack_use(struct pari_mainstack *st)
 {
-  bot = st->bot; top = st->top; avma = st->avma;
-  memused = st->memused;
+  pari_mainstack = st;
+  avma = st->top;
+}
+
+void
+paristack_alloc(size_t rsize, size_t vsize)
+{
+  pari_mainstack_alloc(pari_mainstack, rsize, vsize);
+  pari_mainstack_use(pari_mainstack);
+}
+
+void
+paristack_setsize(size_t rsize, size_t vsize)
+{
+  pari_mainstack_resize(pari_mainstack, rsize, vsize);
+  pari_mainstack_use(pari_mainstack);
+}
+
+void
+parivstack_resize(ulong newsize)
+{
+  size_t s;
+  if (newsize && newsize < pari_mainstack->rsize)
+    pari_err_DIM("stack sizes");
+  if (newsize == pari_mainstack->vsize) return;
+  evalstate_reset();
+  paristack_setsize(pari_mainstack->rsize, newsize);
+  s = newsize ? newsize : pari_mainstack->rsize;
+  pari_warn(warner,"new maximum stack size = %lu (%.3f Mbytes)", s, s/1048576.);
+  global_err_data = NULL;
+  cb_pari_err_recover(-1);
+}
+
+void
+paristack_newrsize(ulong newsize)
+{
+  size_t s, vsize = pari_mainstack->vsize;
+  if (!newsize) newsize = pari_mainstack->rsize << 1;
+  if (newsize != pari_mainstack->rsize)
+    pari_mainstack_resize(pari_mainstack, newsize, vsize);
+  evalstate_reset();
+  s = pari_mainstack->rsize;
+  pari_warn(warner,"new stack size = %lu (%.3f Mbytes)", s, s/1048576.);
+  global_err_data = NULL;
+  cb_pari_err_recover(-1);
+}
+
+void
+paristack_resize(ulong newsize)
+{
+  size_t vsize = pari_mainstack->vsize;
+  if (!newsize)
+    newsize = pari_mainstack->size << 1;
+  newsize = maxuu(minuu(newsize, vsize), pari_mainstack->size);
+  pari_mainstack->size = newsize;
+  pari_mainstack->bot = pari_mainstack->top - pari_mainstack->size;
+  pari_warn(warner,"increasing stack size to %lu",newsize);
+}
+
+void
+parivstack_reset(void)
+{
+  pari_mainstack->size = pari_mainstack->rsize;
+  pari_mainstack->bot = pari_mainstack->top - pari_mainstack->size;
+  pari_mainstack_mreset((void *)pari_mainstack->vbot,
+                        pari_mainstack->bot-pari_mainstack->vbot);
+}
+
+/*********************************************************************/
+/*                       PARI THREAD                                 */
+/*********************************************************************/
+
+/* Initial PARI thread structure t with a stack of size s and virtual size v
+ * and argument arg */
+
+void
+pari_thread_valloc(struct pari_thread *t, size_t s, size_t v, GEN arg)
+{
+  pari_mainstack_alloc(&t->st,s,v);
+  t->data = arg;
 }
 
 /* Initial PARI thread structure t with a stack of size s and
@@ -674,7 +782,7 @@ pari_mainstack_use(struct pari_mainstack *st)
 void
 pari_thread_alloc(struct pari_thread *t, size_t s, GEN arg)
 {
-  pari_mainstack_alloc(&t->st,s);
+  pari_mainstack_alloc(&t->st,s,0);
   t->data = arg;
 }
 
@@ -749,8 +857,10 @@ pari_init_opts(size_t parisize, ulong maxprime, ulong init_opts)
     gp_expand_path(GP_DATA->path);
   }
 
-  if (init_opts&INIT_SIGm) pari_sig_init(pari_sighandler);
-  pari_init_stack(parisize, 0);
+  if ((init_opts&INIT_SIGm)) pari_sig_init(pari_sighandler);
+  pari_mainstack = (struct pari_mainstack *) malloc(sizeof(*pari_mainstack));
+  pari_mainstack_alloc(pari_mainstack, parisize, 0);
+  pari_mainstack_use(pari_mainstack);
   init_universal_constants();
   diffptr = NULL;
   if (!(init_opts&INIT_noPRIMEm)) initprimetable(maxprime);
@@ -762,6 +872,7 @@ pari_init_opts(size_t parisize, ulong maxprime, ulong init_opts)
   pari_init_seadata();
   pari_init_functions();
   pari_var_init();
+  pari_init_timer();
   (void)getabstime();
   try_to_recover = 1;
   if (!(init_opts&INIT_noIMTm)) pari_mt_init();
@@ -798,10 +909,11 @@ pari_close_opts(ulong init_opts)
 
   free((void*)functions_hash);
   free((void*)defaults_hash);
-  free((void*)bot);
   if (diffptr) free((void*)diffptr);
   free(current_logfile);
   free(current_psfile);
+  pari_mainstack_free(pari_mainstack);
+  free((void*)pari_mainstack);
   pari_stack_delete(&s_MODULES);
   pari_stack_delete(&s_OLDMODULES);
   pari_close_homedir();
@@ -1239,12 +1351,23 @@ pari_err2str(GEN e)
                         gel(e,2), gel(e,3));
   case e_STACK:
     {
-      size_t d = top - bot;
       char *buf = (char *) pari_malloc(512*sizeof(char));
-      sprintf(buf, "the PARI stack overflows !\n"
-          "  current stack size: %lu (%.3f Mbytes)\n"
-          "  [hint] you can increase GP stack with allocatemem()\n",
-          (ulong)d, (double)d/1048576.);
+      if (pari_mainstack->vsize)
+      {
+        size_t d = pari_mainstack->vsize;
+        sprintf(buf, "the PARI stack overflows !\n"
+            "  current stack size: %lu (%.3f Mbytes)\n"
+            "  [hint] you can increase 'parisizemax' using default()\n",
+            (ulong)d, (double)d/1048576.);
+      }
+      else
+      {
+        size_t d = pari_mainstack->rsize;
+        sprintf(buf, "the PARI stack overflows !\n"
+            "  current stack size: %lu (%.3f Mbytes)\n"
+            "  [hint] set 'parisizemax' to a non-zero value in your GPRC\n",
+            (ulong)d, (double)d/1048576.);
+      }
       return buf;
     }
   case e_SYNTAX:
@@ -1440,7 +1563,7 @@ trap0(const char *e, GEN r, GEN f)
 /*                                                                 */
 /*******************************************************************/
 /* lontyp[tx] = 0 (non recursive type) or number of codewords for type tx */
-const  long lontyp[] = { 0,0,0,1,1,2,1,2,1,1, 2,2,0,1,1,1,1,1,1,1, 2,0,0,2,2 };
+const  long lontyp[] = { 0,0,0,1,1,2,1,2,1,1, 2,2,0,1,1,1,1,1,1,1, 2,0,0,2,2,1 };
 
 static GEN
 list_internal_copy(GEN z, long nmax)
@@ -1450,7 +1573,7 @@ list_internal_copy(GEN z, long nmax)
   if (!z) return NULL;
   l = lg(z);
   a = (GEN)pari_malloc((nmax+1) * sizeof(long));
-  for (i = 1; i < l; i++) gel(a,i) = gclone( gel(z,i) );
+  for (i = 1; i < l; i++) gel(a,i) = gel(z,i)? gclone(gel(z,i)): gen_0;
   a[0] = z[0]; return a;
 }
 
@@ -1554,16 +1677,15 @@ gcopy_avma(GEN x, pari_sp *AVMA)
       y = cgetlist_avma(AVMA);
       listassign(x, y); return y;
 
-    default:
-      y = cgetg_copy_avma(x, &lx, AVMA);
-      if (lontyp[tx] == 1) i = 1; else { y[1] = x[1]; i = 2; }
-      for (; i<lx; i++) gel(y,i) = gcopy_avma(gel(x,i), AVMA);
   }
+  y = cgetg_copy_avma(x, &lx, AVMA);
+  if (lontyp[tx] == 1) i = 1; else { y[1] = x[1]; i = 2; }
+  for (; i<lx; i++) gel(y,i) = gcopy_avma(gel(x,i), AVMA);
   return y;
 }
 
 /* [copy_bin/bin_copy:] same as gcopy_avma but use NULL to code an exact 0, and
- * make shallow copies of t_LISTs */
+ * make shallow copies of finalized t_LISTs */
 static GEN
 gcopy_av0(GEN x, pari_sp *AVMA)
 {
@@ -1576,14 +1698,16 @@ gcopy_av0(GEN x, pari_sp *AVMA)
       if (!signe(x)) return NULL; /* special marker */
       *AVMA = (pari_sp)icopy_avma(x, *AVMA);
       return (GEN)*AVMA;
-    case t_REAL: case t_STR: case t_VECSMALL: case t_LIST:
+    case t_LIST:
+      if (list_data(x) && !list_nmax(x)) break; /* not finalized, need copy */
+      /* else finalized: shallow copy */
+    case t_REAL: case t_STR: case t_VECSMALL:
       *AVMA = (pari_sp)leafcopy_avma(x, *AVMA);
       return (GEN)*AVMA;
-    default:
-      y = cgetg_copy_avma(x, &lx, AVMA);
-      if (lontyp[tx] == 1) i = 1; else { y[1] = x[1]; i = 2; }
-      for (; i<lx; i++) gel(y,i) = gcopy_av0(gel(x,i), AVMA);
   }
+  y = cgetg_copy_avma(x, &lx, AVMA);
+  if (lontyp[tx] == 1) i = 1; else { y[1] = x[1]; i = 2; }
+  for (; i<lx; i++) gel(y,i) = gcopy_av0(gel(x,i), AVMA);
   return y;
 }
 
@@ -1629,12 +1753,11 @@ gcopy_av0_canon(GEN x, pari_sp *AVMA)
       }
       return y;
     }
-    default:
-      y = cgetg_copy_avma(x, &lx, AVMA);
-      if (lontyp[tx] == 1) i = 1; else { y[1] = x[1]; i = 2; }
-      for (; i<lx; i++) gel(y,i) = gcopy_av0_canon(gel(x,i), AVMA);
   }
-return y;
+  y = cgetg_copy_avma(x, &lx, AVMA);
+  if (lontyp[tx] == 1) i = 1; else { y[1] = x[1]; i = 2; }
+  for (; i<lx; i++) gel(y,i) = gcopy_av0_canon(gel(x,i), AVMA);
+  return y;
 }
 
 /* [copy_bin/bin_copy:] size (number of words) required for gcopy_av0(x) */
@@ -1655,11 +1778,10 @@ taille0(GEN x)
       GEN L = list_data(x);
       return L? 3 + taille0(L): 3;
     }
-    default:
-      n = lx = lg(x);
-      for (i=lontyp[tx]; i<lx; i++) n += taille0(gel(x,i));
-      return n;
   }
+  n = lx = lg(x);
+  for (i=lontyp[tx]; i<lx; i++) n += taille0(gel(x,i));
+  return n;
 }
 
 /* [copy_bin/bin_copy:] size (number of words) required for gcopy_av0(x) */
@@ -1672,16 +1794,20 @@ taille0_nolist(GEN x)
     case t_INT:
       lx = lgefint(x);
       return lx == 2? 0: lx;
+    case t_LIST:
+    {
+      GEN L = list_data(x);
+      if (L && !list_nmax(x)) break; /* not finalized, deep copy */
+    }
+    /* else finalized: shallow */
     case t_REAL:
     case t_STR:
     case t_VECSMALL:
-    case t_LIST:
       return lg(x);
-    default:
-      n = lx = lg(x);
-      for (i=lontyp[tx]; i<lx; i++) n += taille0_nolist(gel(x,i));
-      return n;
   }
+  n = lx = lg(x);
+  for (i=lontyp[tx]; i<lx; i++) n += taille0_nolist(gel(x,i));
+  return n;
 }
 
 /* How many words do we need to allocate to copy x ? t_LIST is a special case
@@ -1782,8 +1908,14 @@ void
 shiftaddress(GEN x, long dec)
 {
   long i, lx, tx = typ(x);
-  if (is_recursive_t(tx) && tx != t_LIST)
+  if (is_recursive_t(tx))
   {
+    if (tx == t_LIST)
+    {
+      if (!list_data(x) || list_nmax(x)) return; /* empty or finalized */
+      x = list_data(x); /* not finalized, update pointers  */
+      tx = t_VEC;
+    }
     lx = lg(x);
     for (i=lontyp[tx]; i<lx; i++) {
       if (!x[i]) gel(x,i) = gen_0;
@@ -2078,13 +2210,14 @@ gerepile(pari_sp av, pari_sp tetpil, GEN q)
 void
 fill_stack(void)
 {
-  GEN x = ((GEN)bot);
+  GEN x = ((GEN)pari_mainstack->bot);
   while (x < (GEN)avma) *x++ = 0xfefefefeUL;
 }
 
 void
 debug_stack(void)
 {
+  pari_sp top = pari_mainstack->top, bot = pari_mainstack->bot;
   GEN z;
   err_printf("bot=0x%lx\ttop=0x%lx\tavma=0x%lx\n", bot, top, avma);
   for (z = ((GEN)top)-1; z >= (GEN)avma; z--)
@@ -2095,7 +2228,7 @@ void
 setdebugvar(long n) { DEBUGVAR=n; }
 
 long
-getstack(void) { return top-avma; }
+getstack(void) { return pari_mainstack->top-avma; }
 
 /*******************************************************************/
 /*                                                                 */
@@ -2105,28 +2238,57 @@ getstack(void) { return top-avma; }
 
 #if defined(USE_CLOCK_GETTIME)
 #include <time.h>
+#if defined(_POSIX_THREAD_CPUTIME)
+static THREAD clockid_t time_type = CLOCK_THREAD_CPUTIME_ID;
+#else
+static const THREAD clockid_t time_type = CLOCK_PROCESS_CPUTIME_ID;
+#endif
+static void
+pari_init_timer(void)
+{
+#if defined(_POSIX_THREAD_CPUTIME)
+  time_type = CLOCK_PROCESS_CPUTIME_ID;
+#endif
+}
+
 void
 timer_start(pari_timer *T)
 {
   struct timespec t;
-  clock_gettime(CLOCK_PROCESS_CPUTIME_ID,&t);
+  clock_gettime(time_type,&t);
   T->us = t.tv_nsec / 1000;
   T->s  = t.tv_sec;
 }
 #elif defined(USE_GETRUSAGE)
 # include <sys/time.h>
 # include <sys/resource.h>
+#ifdef RUSAGE_THREAD
+static THREAD int rusage_type = RUSAGE_THREAD;
+#else
+static const THREAD int rusage_type = RUSAGE_SELF;
+#endif
+static void
+pari_init_timer(void)
+{
+#ifdef RUSAGE_THREAD
+  rusage_type = RUSAGE_SELF;
+#endif
+}
+
 void
 timer_start(pari_timer *T)
 {
   struct rusage r;
-  getrusage(RUSAGE_SELF,&r);
+  getrusage(rusage_type,&r);
   T->us = r.ru_utime.tv_usec;
   T->s  = r.ru_utime.tv_sec;
 }
 #elif defined(USE_FTIME)
 
 # include <sys/timeb.h>
+static void
+pari_init_timer(void) { }
+
 void
 timer_start(pari_timer *T)
 {
@@ -2149,6 +2311,9 @@ _get_time(pari_timer *T, long Ticks, long TickPerSecond)
 #  include <sys/times.h>
 #  include <sys/time.h>
 #  include <time.h>
+static void
+pari_init_timer(void) { }
+
 void
 timer_start(pari_timer *T)
 {
@@ -2161,6 +2326,9 @@ timer_start(pari_timer *T)
   _get_time(T, t.tms_utime, tck);
 }
 # elif defined(WINCE)
+static void
+pari_init_timer(void) { }
+
 void
 timer_start(pari_timer *T)
 { _get_time(T, GetTickCount(), 1000); }
@@ -2169,6 +2337,9 @@ timer_start(pari_timer *T)
 #  ifndef CLOCKS_PER_SEC
 #   define CLOCKS_PER_SEC 1000000 /* may be false on YOUR system */
 #  endif
+static void
+pari_init_timer(void) { }
+
 void
 timer_start(pari_timer *T)
 { _get_time(T, clock(), CLOCKS_PER_SEC); }

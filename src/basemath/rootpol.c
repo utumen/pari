@@ -1785,15 +1785,14 @@ split_complete(GEN p, long bit, GEN roots_pol)
 }
 
 static GEN
-quickabs(GEN x)
+quicktofp(GEN x)
 {
   const long prec = DEFAULTPREC;
-  GEN y;
   switch(typ(x))
   {
-    case t_INT: y = itor(x, prec); setabssign(y); return y;
-    case t_REAL: y = rtor(x, prec); setabssign(y); return y;
-    case t_FRAC: y = fractor(x, prec); setabssign(y); return y;
+    case t_INT: return itor(x, prec);
+    case t_REAL: return rtor(x, prec);
+    case t_FRAC: return fractor(x, prec);
     case t_COMPLEX: {
       GEN a = gel(x,1), b = gel(x,2);
       /* avoid problem with 0, e.g. x = 0 + I*1e-100. We don't want |x| = 0. */
@@ -1802,32 +1801,75 @@ quickabs(GEN x)
       a = cxcompotor(a, prec);
       b = cxcompotor(b, prec); return sqrtr(addrr(sqrr(a), sqrr(b)));
     }
-    default: pari_err_TYPE("quickabs",x);
+    default: pari_err_TYPE("quicktofp",x);
       return NULL;/*not reached*/
   }
 
 }
 
-/* bound ln |largest root of p| */
+/* bound log_2 |largest root of p| (Fujiwara's bound) */
 double
-cauchy_bound(GEN p)
+fujiwara_bound(GEN p)
 {
   pari_sp av = avma;
   long i, n = degpol(p);
-  GEN invlc;
-  double Lmax = -pariINFINITY;
+  GEN cc;
+  double loglc, Lmax;
 
-  if (n <= 0) pari_err_CONSTPOL("cauchy_bound");
-  invlc = invr( quickabs(gel(p,n+2)) ); /* 1 / |lc(p)| */
-  for (i = 0; i < n; i++)
+  if (n <= 0) pari_err_CONSTPOL("fujiwara_bound");
+  loglc = mydbllog2r( quicktofp(gel(p,n+2)) ); /* log_2 |lc(p)| */
+  cc = gel(p, 2);
+  if (gequal0(cc))
+    Lmax = -pariINFINITY-1;
+  else
+    Lmax = (mydbllog2r(quicktofp(cc)) - loglc - 1) / n;
+  for (i = 1; i < n; i++)
   {
     GEN y = gel(p,i+2);
     double L;
     if (gequal0(y)) continue;
-    L = mydbllogr(mulrr(quickabs(y), invlc)) / (n-i);
+    L = (mydbllog2r(quicktofp(y)) - loglc) / (n-i);
     if (L > Lmax) Lmax = L;
   }
-  avma = av; return Lmax + LOG2;
+  avma = av; return Lmax + 1;
+}
+
+/* Fujiwara's bound, real roots. Based on the following remark: if
+ *   p = x^n + sum a_i x^i and q = x^n + sum min(a_i,0)x^i
+ * then for all x >= 0, p(x) >= q(x). Thus any bound for the (positive) roots
+ * of q is a bound for the positive roots of p. */
+double
+fujiwara_bound_real(GEN p, long sign)
+{
+  pari_sp av = avma;
+  GEN x;
+  long n = degpol(p), i, signodd, signeven;
+  double fb;
+  if (n <= 0) pari_err_CONSTPOL("fujiwara_bound");
+  x = shallowcopy(p);
+  if (gsigne(gel(x, n+2)) > 0)
+  {
+    signeven = 1;
+    signodd = sign;
+  }
+  else
+  {
+    signeven = -1;
+    signodd = -sign;
+  }
+  for (i = 0; i < n; i++)
+  {
+    if ((n - i) % 2)
+    {
+      if (gsigne(gel(x, i+2)) == signodd ) gel(x, i+2) = gen_0;
+    }
+    else
+    {
+      if (gsigne(gel(x, i+2)) == signeven) gel(x, i+2) = gen_0;
+    }
+  }
+  fb = fujiwara_bound(x);
+  avma = av; return fb;
 }
 
 static GEN
@@ -1911,7 +1953,7 @@ all_roots(GEN p, long bit)
   pari_sp av;
 
   pd = RgX_deflate_max(p, &h); lc = leading_term(pd);
-  e = (long)((2/LOG2) * cauchy_bound(pd)); if (e < 0) e = 0;
+  e = (long)(2 * fujiwara_bound(pd)); if (e < 0) e = 0;
   bit0 = bit + gexpo(pd) - gexpo(lc) + (long)log2(n/h)+1+e;
   bit2 = bit0; e = 0;
   for (av=avma,i=1;; i++,avma=av)
@@ -2159,4 +2201,737 @@ QX_complex_roots(GEN p, long l)
   bit = prec2nbits(l);
   L = all_roots(Q_primpart(p), bit);
   return gerepileupto(av, clean_roots(L, l, bit, 1));
+}
+
+/********************************************************************/
+/**                                                                **/
+/**                REAL ROOTS OF INTEGER POLYNOMIAL                **/
+/**                                                                **/
+/********************************************************************/
+
+/* Count sign changes in the coefficients of (x+1)^deg(P)*P(1/(x+1))
+ * The inversion is implicit (we take coefficients backwards) */
+static long
+X2XP1(GEN P, long deg, GEN *Premapped)
+{
+  pari_sp av = avma, lim = stack_lim(av, 3);
+  GEN v = shallowcopy(P);
+  long i, j, vlim, nb, s, s2;
+  char flag;
+
+  vlim = deg+2;
+  nb = 0;
+  i = 0;
+  do
+  {
+    for (j = 2; j < vlim; j++) gel(v, j+1) = addii(gel(v, j), gel(v, j+1));
+    s = -signe(gel(v, vlim));
+    vlim--;
+    i++;
+  }
+  while (!s);
+  if (vlim != deg + 1 && Premapped) setlg(v, vlim + 2);
+
+  for (; i <= deg - 1; i++)
+  {
+    s2 = -signe(gel(v, 2));
+    flag = (s2 == s);
+    for (j = 2; j < vlim; j++)
+    {
+      gel(v, j+1) = addii(gel(v, j), gel(v, j+1));
+      if (flag) flag = (s2 != signe(gel(v, j+1)));
+    }
+
+    if (low_stack(lim, stack_lim(av, 3)))
+    {
+      if (!Premapped) setlg(v, vlim);
+      v = gerepileupto(av, v);
+      if (DEBUGMEM > 1) pari_warn(warnmem, "X2XP1");
+    }
+
+    if (s == signe(gel(v, vlim)))
+    {
+      nb++;
+      if (nb >= 2) { avma = av; return 2; }
+      s = -s;
+    }
+
+    if (flag && !Premapped) goto END;
+    vlim--;
+  }
+  if (s == signe(gel(v, vlim))) nb++;
+END:
+  if (Premapped && nb == 1)
+    *Premapped = gerepileupto(av, v);
+  else
+    avma = av;
+  return nb;
+}
+
+static long
+_intervalcmp(GEN x, GEN y)
+{
+  if (typ(x) == t_VEC) x = gel(x, 1);
+  if (typ(y) == t_VEC) y = gel(y, 1);
+  return gcmp(x, y);
+}
+
+static GEN
+_gen_nored(void *E, GEN x) { (void)E; return x; }
+static GEN
+_mp_add(void *E, GEN x, GEN y) { (void)E; return mpadd(x, y); }
+static GEN
+_mp_mul(void *E, GEN x, GEN y) { (void)E; return mpmul(x, y); }
+static GEN
+_mp_sqr(void *E, GEN x) { (void)E; return mpsqr(x); }
+static GEN
+_gen_one(void *E) { (void)E; return gen_1; }
+static GEN
+_gen_zero(void *E) { (void)E; return gen_0; }
+
+static struct bb_algebra mp_algebra = { _gen_nored,_mp_add,_mp_mul,_mp_sqr,_gen_one,_gen_zero };
+
+static GEN
+_mp_cmul(void *E, GEN P, long a, GEN x) {(void)E; return mpmul(gel(P,a+2), x);}
+
+/* Split the polynom P in two parts, each with unique sign.
+ * Moreover compute the two parts of the derivative of P. */
+static long
+split_polynoms(GEN P, long deg, long s0, GEN *Pp, GEN *Pm, GEN *Pprimep, GEN *Pprimem)
+{
+  long i, degneg, v = evalvarn(varn(P));
+  for(i=1; i <= deg; i++) if (signe(gel(P, i+2)) != s0) break;
+  degneg = i;
+  *Pm = cgetg(degneg + 2, t_POL);
+  (*Pm)[1] = v;
+  *Pprimem = cgetg(degneg + 1, t_POL);
+  (*Pprimem)[1] = v;
+  for(i=0; i < degneg; i++)
+  {
+    GEN elt = gel(P, i+2);
+    gel(*Pm, i+2) = elt;
+    if (i) gel(*Pprimem, i+1) = mului(i, elt);
+  }
+  *Pp = cgetg(deg - degneg + 3, t_POL);
+  (*Pp)[1] = v;
+  *Pprimep = cgetg(deg - degneg + 3, t_POL);
+  (*Pprimep)[1] = v;
+  for(i=degneg; i <= deg; i++)
+  {
+    GEN elt = gel(P, i+2);
+    gel(*Pp, i+2-degneg) = elt;
+    gel(*Pprimep, i+2-degneg) = mului(i, elt);
+  }
+  *Pm = normalizepol_lg(*Pm, degneg+2);
+  *Pprimem = normalizepol_lg(*Pprimem, degneg+1);
+  *Pp = normalizepol_lg(*Pp, deg-degneg+3);
+  *Pprimep = normalizepol_lg(*Pprimep, deg-degneg+3);
+  return degpol(*Pm) + 1;
+}
+
+static GEN
+bkeval_single_power(long d, GEN V)
+{
+  long mp = lg(V) - 2;
+  if (d > mp) return gmul(gpowgs(gel(V, mp+1), d/mp), gel(V, (d%mp)+1));
+  return gel(V, d+1);
+}
+
+static GEN
+splitpoleval(GEN Pp, GEN Pm, GEN pows, long deg, long degneg, long bitprec)
+{
+  GEN vp = gen_bkeval_powers(Pp, deg-degneg, pows, NULL, &mp_algebra, _mp_cmul);
+  GEN vm = gen_bkeval_powers(Pm, degneg-1, pows, NULL, &mp_algebra, _mp_cmul);
+  GEN xa = bkeval_single_power(degneg, pows);
+  GEN r;
+  vp = gmul(vp, xa);
+  r = gadd(vp, vm);
+  if (expo(vp) - (signe(r) ? expo(r) : 0) > prec2nbits(realprec(vp)) - bitprec)
+    return NULL;
+  return r;
+}
+
+/* Newton for polynom P. One solution between 0 and infinity, P' has also at
+ * most one zero. P is almost certainly without zero coefficients. */
+static GEN
+polsolve(GEN P, long bitprec)
+{
+  pari_sp av = avma;
+  GEN Pp, Pm, Pprimep, Pprimem, pows;
+  GEN Pprime, Pprime2;
+  GEN ra, rb, rc, rcold = NULL, Pc, Ppc;
+  long deg = degpol(P), degneg, rt;
+  long s0, cprec = DEFAULTPREC, prec = nbits2prec(bitprec);
+  long bitaddprec, addprec;
+  long expoold = LONG_MAX, iter;
+  if (deg == 1)
+  {
+    ra = negr(divrr(itor(gel(P, 2), bitprec), itor(gel(P, 3), bitprec)));
+    return gerepileuptoleaf(av, ra);
+  }
+  Pprime = ZX_deriv(P); Pprime2 = ZX_deriv(Pprime);
+  bitaddprec = 1 + 2*expu(deg); addprec = nbits2prec(bitaddprec);
+  s0 = signe(gel(P, 2));
+  degneg = split_polynoms(P, deg, s0, &Pp, &Pm, &Pprimep, &Pprimem);
+  rt = maxss(degneg, brent_kung_optpow(maxss(deg-degneg, degneg-1), 2, 1));
+  {
+    /* Optimized Cauchy bound */
+    GEN summin = gen_0, absmaj;
+    long i;
+
+    absmaj = gel(P, 2);
+    for(i=1; i < degneg; i++)
+    {
+      GEN elt = gel(P, i+2);
+      if (absi_cmp(absmaj, elt) < 0) absmaj = elt;
+    }
+    summin = gel(P, i+2);
+    while (++i <= deg) summin = addii(summin, gel(P, i+2));
+    rb = subsr(1, rdivii(absmaj, summin, cprec));
+    do
+    {
+      pows = gen_powers(rb, rt, 1, NULL, _mp_sqr, _mp_mul, _gen_one);
+      Pc = splitpoleval(Pp, Pm, pows, deg, degneg, bitaddprec);
+      if (!Pc) { cprec++; rb = rtor(rb, cprec); continue; }
+      if (signe(Pc) != s0) break;
+      shiftr_inplace(rb,1);
+    }
+    while (1);
+  }
+  ra = NULL;
+  iter = 0;
+  while (1)
+  {
+    GEN wdth;
+    iter++;
+    if (ra)
+      rc = shiftr(addrr(ra, rb), -1);
+    else
+      rc = shiftr(rb, -1);
+    do
+    {
+      pows = gen_powers(rc, rt, 1, NULL, _mp_sqr, _mp_mul, _gen_one);
+      Pc = splitpoleval(Pp, Pm, pows, deg, degneg, bitaddprec+2);
+      if (Pc) break;
+      cprec++; rc = rtor(rc, cprec);
+    } while (1);
+    if (signe(Pc) == s0)
+      ra = rc;
+    else
+      rb = rc;
+    if (!ra) continue;
+    wdth = subrr(rb, ra);
+    if (!(iter % 8))
+    {
+      GEN m1 = poleval(Pprime, ra), M2;
+      if (signe(m1) == s0) continue;
+      M2 = poleval(Pprime2, rb);
+      if (absr_cmp(gmul(M2, wdth), shiftr(m1, 1)) > 0) continue;
+      break;
+    }
+    else if (gexpo(wdth) <= -bitprec)
+      break;
+  }
+  rc = rb;
+  iter = 0;
+  while (1)
+  {
+    long exponew;
+    GEN dist;
+    iter++;
+    rcold = rc;
+    pows = gen_powers(rc, rt, 1, NULL, _mp_sqr, _mp_mul, _gen_one);
+    Ppc = splitpoleval(Pprimep, Pprimem, pows, deg-1, degneg-1, bitaddprec+4);
+    if (Ppc)
+      Pc = splitpoleval(Pp, Pm, pows, deg, degneg, bitaddprec+4);
+    if (!Ppc || !Pc)
+    {
+      if (cprec >= prec+addprec)
+        cprec++;
+      else
+        cprec = minss(2*cprec, prec+addprec);
+      rc = rtor(rc, cprec); /* Backtrack one step */
+      continue;
+    }
+    dist = divrr(Pc, Ppc);
+    rc = subrr(rc, dist);
+    if (cmprr(ra, rc) > 0 || cmprr(rb, rc) < 0)
+    {
+      if (cprec >= prec+addprec) break;
+      cprec = minss(2*cprec, prec+addprec);
+      rc = rtor(rcold, cprec); /* Backtrack one step */
+      continue;
+    }
+    if (expoold == LONG_MAX) { expoold = expo(dist); continue; }
+    exponew = expo(dist);
+    if (exponew < -bitprec - 1)
+    {
+      if (cprec >= prec+addprec) break;
+      cprec = minss(2*cprec, prec+addprec);
+      rc = rtor(rc, cprec);
+      continue;
+    }
+    if (exponew > expoold - 2)
+    {
+      if (cprec >= prec+addprec) break;
+      cprec = minss(2*cprec, prec+addprec);
+      rc = rtor(rc, cprec);
+      expoold = LONG_MAX;
+      continue;
+    }
+    expoold = exponew;
+  }
+  return gerepileuptoleaf(av, rtor(rc, prec));
+}
+
+static GEN
+usp(GEN Q0, long deg, long *nb_donep, long flag, long bitprec)
+{
+  pari_sp av, lim;
+  GEN Q, sol;
+  long nb_todo, nbr = 0, ind, deg0, indf, i, k, nb, j;
+  long listsize = 64, nb_done = 0;
+  GEN c, Lc, Lk;
+
+  av = avma;
+
+  sol = const_col(deg, gen_0);
+  deg0 = deg;
+  Lc = const_vec(listsize, gen_0);
+  Lk = cgetg(listsize+1, t_VECSMALL);
+  c = gen_0;
+  k = Lk[1] = 0;
+  ind = 1; indf = 2;
+  Q = gcopy(Q0);
+
+  nb_todo = 1;
+  lim = stack_lim(av, 2);
+  while (nb_todo)
+  {
+    GEN nc = gel(Lc, ind), Qremapped;
+    if (DEBUGLEVEL > 1)
+      err_printf("Checking interval [%Ps/2^%ld, %Ps/2^%ld)\n",
+              nc, Lk[ind], addis(nc, 1), Lk[ind]);
+
+    if (Lk[ind] == k + 1)
+    {
+      if (DEBUGLEVEL > 2) err_printf("depth %d\n", Lk[ind]);
+      deg0 = deg;
+      setlg(Q0, deg + 3);
+      Q0 = ZX_rescale2n(Q0, 1);
+      Q = Q_primpart(Q0);
+      c = gen_0;
+    }
+
+    if (!equalii(nc, c)) Q = ZX_translate(Q, subii(nc, c));
+
+    if (DEBUGLEVEL > 2 && Lk[ind] == 19) err_printf("Q=%Ps\n", Q);
+
+    k = Lk[ind];
+    c = nc;
+    ind++;
+    nb_todo--;
+
+    if (equalii(gel(Q, 2), gen_0))
+    {
+      GEN newsol = gmul2n(c, -k);
+      for (j = 1; j <= nbr; j++)
+        if (gequal(gel(sol, j), newsol)) break;
+      if (j > nbr) gel(sol, ++nbr) = newsol;
+
+      deg0--;
+      for (j = 2; j <= deg0 + 2; j++) gel(Q, j) = gel(Q, j+1);
+      setlg(Q, j);
+      if (DEBUGLEVEL > 1)
+        err_printf("2-root %Ps, Q=%Ps\n", newsol, Q);
+    }
+    else if (DEBUGLEVEL > 2) err_printf("Q=%Ps\n", Q);
+
+    nb = X2XP1(Q, deg0, flag == 1 ? &Qremapped : NULL);
+    nb_done++;
+
+    if (DEBUGLEVEL > 1) err_printf("nb = %ld\n", nb);
+
+    switch (nb)
+    {
+      case 0:
+        if (DEBUGLEVEL > 2) err_printf("No root in this interval\n");
+        break;
+      case 1:
+        if (DEBUGLEVEL > 2) err_printf("A simple root in this interval\n");
+        switch(flag)
+        {
+        case 0:
+          {
+            GEN low, hi;
+            low = gmul2n(c, -k);
+            hi  = gmul2n(addiu(c,1), -k);
+            gel(sol, ++nbr) = mkvec2(low, hi);
+          }
+          break;
+        case 1:
+          { /* Caveat emptor: Qremapped is the reciprocal polynomial */
+            GEN sr = polsolve(Qremapped, bitprec+1);
+            sr = divrr(sr, addsr(1, sr));
+            sr = gmul2n(addir(c, sr), -k);
+            gel(sol, ++nbr) = rtor(sr, nbits2prec(bitprec));
+          }
+          break;
+        default:
+          gel(sol, ++nbr) = gen_0;
+        }
+      break;
+
+      default:
+        if (DEBUGLEVEL > 2)
+          err_printf("Maybe at least %ld roots, retry\n", nb);
+        if (indf + 2 > listsize)
+        {
+          if (ind>1)
+          {
+            for (i = ind; i < indf; i++)
+            {
+              gel(Lc, i-ind+1) = gel(Lc, i);
+              Lk[i-ind+1] = Lk[i];
+            }
+          indf -= ind-1; ind = 1;
+          }
+          if (indf + 2 > listsize)
+          {
+            listsize *= 2;
+            Lc = vec_lengthen(Lc, listsize);
+            Lk = vecsmall_lengthen(Lk, listsize);
+          }
+          for (i = indf; i <= listsize; i++) gel(Lc, i) = gen_0;
+        }
+        nc = shifti(c, 1);
+        gel(Lc, indf) = nc;
+        gel(Lc, indf + 1) = addis(nc, 1);
+        Lk[indf] = Lk[indf + 1] = k + 1;
+        indf += 2;
+        nb_todo += 2;
+    }
+
+    if (low_stack(lim, stack_lim(av, 2)))
+    {
+      gerepileall(av, 6, &Q0, &Q, &c, &Lc, &Lk, &sol);
+      if (DEBUGMEM > 1) pari_warn(warnmem, "ZX_uspensky", avma);
+    }
+  }
+
+  setlg(sol, nbr+1);
+  *nb_donep += nb_done;
+  return gerepilecopy(av, sol);
+}
+
+GEN
+ZX_uspensky(GEN P, GEN ab, long flag, long bitprec)
+{
+  pari_sp av = avma;
+  GEN a, b, sol = NULL, Pcur;
+  double fb;
+  long nbz, deg, nb_done = 0;
+
+  deg = degpol(P);
+  if (deg == 0) return flag <= 1 ? cgetg(1, t_COL) : gen_0;
+  if (ab)
+  {
+    if (typ(ab) == t_VEC)
+    {
+      if (lg(ab) != 3) pari_err_DIM("ZX_uspensky");
+      a = gel(ab, 1);
+      b = gel(ab, 2);
+    }
+    else
+    {
+      a = ab;
+      b = mkoo();
+    }
+  }
+  else
+  {
+    a = mkmoo();
+    b = mkoo();
+  }
+  switch (gcmp(a, b))
+  {
+    case 1: avma = av; return flag <= 1 ? cgetg(1, t_COL) : gen_0;
+    case 0:
+      if (typ(a) != t_INFINITY && gequal0(poleval(P, a)))
+      { avma = av; return flag <= 1 ? mkcolcopy(a): gen_1; }
+      else
+      { avma = av; return flag <= 1 ? cgetg(1, t_COL) : gen_0; }
+  }
+  if (deg == 1)
+  {
+    sol = gdiv(gneg(gel(P, 2)), pollead(P, -1));
+    if (gcmp(a, sol) > 0 || gcmp(sol, b) > 0)
+    { avma = av; return flag <= 1 ? cgetg(1, t_COL) : gen_0; }
+    if (flag >= 2) { avma = av; return gen_1; }
+    return gerepilecopy(av, mkcol(sol));
+  }
+  nbz = ZX_valrem(P, &Pcur);
+  deg -= nbz;
+  if (!nbz) Pcur = P;
+  if (nbz && (gsigne(a) > 0 || gsigne(b) < 0)) nbz = 0;
+  switch(flag)
+  {
+    case 0:
+      sol = zerocol(nbz);
+      break;
+    case 1:
+      sol = const_col(nbz, real_0(bitprec));
+      break;
+    /* case 2: nothing */
+  }
+
+  if (typ(a) == t_INFINITY && typ(b) != t_INFINITY && gsigne(b))
+  {
+    fb = fujiwara_bound_real(Pcur, -1);
+    if (fb > -pariINFINITY)
+      a = negi(int2n((long)ceil(fb)));
+    else
+      a = gen_0;
+  }
+  if (typ(b) == t_INFINITY && typ(a) != t_INFINITY && gsigne(a))
+  {
+    fb = fujiwara_bound_real(Pcur, 1);
+    if (fb > -pariINFINITY)
+      b = int2n((long)ceil(fb));
+    else
+      b = gen_0;
+  }
+
+  if (typ(a) != t_INFINITY && typ(b) != t_INFINITY)
+  {
+    pari_sp av1;
+    GEN den = lcmii(denom(a), denom(b)), diff, unscaledres, co, Pdiv;
+    GEN ascaled;
+    long i;
+    if (!is_pm1(den))
+    {
+      Pcur = ZX_rescale(Pcur, den);
+      ascaled = gmul(a, den);
+    }
+    else
+    {
+      den = NULL;
+      ascaled = a;
+    }
+    diff = subii(den ? gmul(b,den) : b, ascaled);
+    Pcur = ZX_unscale(ZX_translate(Pcur, ascaled), diff);
+    av1 = avma;
+    Pdiv = cgetg(deg+2, t_POL);
+    Pdiv[1] = Pcur[1];
+    co = gel(Pcur, deg+2);
+    for (i = deg; --i >= 0; )
+    {
+      gel(Pdiv, i+2) = co;
+      co = addii(co, gel(Pcur, i+2));
+    }
+    if (!signe(co))
+    {
+      Pcur = Pdiv;
+      deg--;
+      if (flag <= 1)
+        sol = concat(sol, b);
+      else
+        nbz++;
+    }
+    else
+      avma = av1;
+    unscaledres = usp(Pcur, deg, &nb_done, flag, bitprec);
+    if (flag <= 1)
+    {
+      for (i = 1; i < lg(unscaledres); i++)
+      {
+        GEN z = gmul(diff, gel(unscaledres, i));
+        if (typ(z) == t_VEC)
+        {
+          gel(z, 1) = gadd(ascaled, gel(z, 1));
+          gel(z, 2) = gadd(ascaled, gel(z, 2));
+        }
+        else
+          z = gadd(ascaled, z);
+        if (den) z = gdiv(z, den);
+        gel(unscaledres, i) = z;
+      }
+      sol = concat(sol, unscaledres);
+    }
+    else
+      nbz += lg(unscaledres) - 1;
+  }
+  if (typ(b) == t_INFINITY && (fb=fujiwara_bound_real(Pcur, 1)) > -pariINFINITY)
+  {
+    GEN Pcurp, unscaledres;
+    long bp = (long)ceil(fb);
+    if (DEBUGLEVEL > 1) err_printf("b+ = %d\n", bp);
+    Pcurp = ZX_unscale2n(Pcur, bp);
+    unscaledres = usp(Pcurp, deg, &nb_done, flag, bitprec);
+    if (flag <= 1)
+      sol = concat(sol, gmul2n(unscaledres, bp));
+    else
+      nbz += lg(unscaledres) - 1;
+  }
+  if (typ(a) == t_INFINITY && (fb=fujiwara_bound_real(Pcur,-1)) > -pariINFINITY)
+  {
+    GEN Pcurm, unscaledres;
+    long i, bm = (long)ceil(fb);
+    if (DEBUGLEVEL > 1) err_printf("b- = %d\n", bm);
+    Pcurm = ZX_unscale(Pcur, gen_m1);
+    Pcurm = ZX_unscale2n(Pcurm, bm);
+    unscaledres = usp(Pcurm,deg,&nb_done,flag,bitprec);
+    if (flag <= 1)
+    {
+      for (i = 1; i < lg(unscaledres); i++)
+      {
+        GEN z = gneg(gmul2n(gel(unscaledres, i), bm));
+        if (typ(z) == t_VEC) swap(gel(z, 1), gel(z, 2));
+        gel(unscaledres, i) = z;
+      }
+      sol = concat(unscaledres, sol);
+    }
+    else
+      nbz += lg(unscaledres) - 1;
+  }
+
+  if (DEBUGLEVEL > 2)
+    err_printf("Number of visited nodes: %d\n", nb_done);
+
+  if (flag >= 2) return utoi(nbz);
+  if (flag)
+    sol = sort(sol);
+  else
+    sol = gen_sort(sol, (void *)_intervalcmp, cmp_nodata);
+  return gerepileupto(av, sol);
+}
+
+/* x a scalar */
+static GEN
+rootsdeg0(GEN x)
+{
+  if (!is_rational_t(typ(x))) pari_err_TYPE("realroots",x);
+  if (gequal0(x)) pari_err_ROOTS0("realroots");
+  return cgetg(1,t_COL); /* constant polynomial */
+}
+static void
+checkbound(GEN a)
+{
+  switch(typ(a))
+  {
+    case t_INT: case t_FRAC: case t_INFINITY: break;
+    default: pari_err_TYPE("polrealroots", a);
+  }
+}
+static GEN
+check_ab(GEN ab)
+{
+  GEN a, b;
+  if (!ab) return NULL;
+  if (typ(ab) != t_VEC || lg(ab) != 3) pari_err_TYPE("polrootsreal",ab);
+  a = gel(ab,1); checkbound(a);
+  b = gel(ab,2); checkbound(b);
+  if (typ(a) == t_INFINITY && inf_get_sign(a) < 0 &&
+      typ(b) == t_INFINITY && inf_get_sign(b) > 0) ab = NULL;
+  return ab;
+}
+GEN
+realroots(GEN P, GEN ab, long prec)
+{
+  pari_sp av = avma;
+  long nrr = 0;
+  GEN sol = NULL, fa, ex;
+  long i, j, k;
+
+  ab = check_ab(ab);
+  if (typ(P) != t_POL) return rootsdeg0(P);
+  switch(degpol(P))
+  {
+    case -1: return rootsdeg0(gen_0);
+    case 0: return rootsdeg0(gel(P,2));
+  }
+  P = Q_primpart(P);
+  if (!RgX_is_ZX(P)) pari_err_TYPE("realroots",P);
+  fa = ZX_squff(P, &ex);
+  for (i = 1; i < lg(fa); i++)
+  {
+    GEN Pi = gel(fa, i), soli, soli2 = NULL;
+    long n, nrri = 0, h, nbz;
+    if (ab)
+      h = 1;
+    else
+      Pi = RgX_deflate_max(Pi, &h);
+    if (!signe(gel(Pi, 2)))
+    {
+      Pi = RgX_shift_shallow(Pi, -1);
+      nbz = 1;
+    }
+    else
+      nbz = 0;
+    soli = ZX_uspensky(Pi, h%2 ? ab: gen_0, 1, prec2nbits(prec));
+    n = lg(soli);
+    if (!(h % 2)) soli2 = cgetg(n, t_COL);
+    for (j = 1; j < n; j++)
+    {
+      GEN elt = gel(soli, j);
+      if (typ(elt) != t_REAL)
+      {
+        nrri++;
+        elt = gtofp(elt, prec);
+        gel(soli, j) = elt;
+      }
+      if (h > 1)
+      { /* note: elt != 0 because we are square free */
+        GEN r;
+        if (h == 2)
+          r = sqrtr(elt);
+        else
+        {
+          if (signe(elt) < 0)
+            r = negr(sqrtnr(negr(elt), h));
+          else
+            r = sqrtnr(elt, h);
+        }
+        gel(soli, j) = r;
+        if (!(h % 2)) gel(soli2, j) = negr(r);
+      }
+    }
+    if (!(h % 2)) soli = shallowconcat(soli, soli2);
+    if (nbz) soli = shallowconcat(soli, real_0(prec));
+    for (k = 1; k <= ex[i]; k++)
+      sol = sol ? shallowconcat(sol, soli) : soli;
+    nrr += ex[i]*nrri;
+  }
+
+  if (DEBUGLEVEL > 2)
+  {
+    err_printf("Number of real roots: %d\n", lg(sol)-1);
+    err_printf(" -- of which 2-integral: %ld\n", nrr);
+  }
+
+  return gerepileupto(av, sort(sol));
+}
+
+/* P non-constant, squarefree ZX */
+long
+ZX_sturm(GEN P)
+{
+  pari_sp av = avma;
+  long h, r;
+  P = RgX_deflate_max(P, &h);
+  if (odd(h))
+    r = itos(ZX_uspensky(P, NULL, 2, 0));
+  else
+    r = 2*itos(ZX_uspensky(P, gen_0, 2, 0));
+  avma = av; return r;
+}
+/* P non-constant, squarefree ZX */
+long
+ZX_sturmpart(GEN P, GEN ab)
+{
+  pari_sp av = avma;
+  long r;
+  if (!check_ab(ab)) return ZX_sturm(P);
+  r = itos(ZX_uspensky(P, ab, 2, 0));
+  avma = av; return r;
 }

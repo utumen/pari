@@ -153,9 +153,9 @@ object:
 ? x
 %2 = x          \\@com a polynomial of degree 1 in the unknown \kbd{x}
 ? print("Hello")
-Hello           \\@com \kbd{void} return value
+Hello           \\@com \kbd{void} return value, 'Hello' printed as side effect
 ? f(x) = x^2
-%3 = (x)->x^2   \\@com a user function
+%4 = (x)->x^2   \\@com a user function
 @eprog
 \noindent In the third example, \kbd{Hello} is printed as a side effect, but
 is not the return value. The \kbd{print} command is a \emph{procedure},
@@ -942,6 +942,12 @@ non trivial information from the error context:
   Mod(6, 12)
 @eprog\noindent We can also rethrow the exception: \kbd{error(E)}.
 
+\subsec{Infinity (\typ{INFINITY})}%
+\kbdsidx{t_INFINITY}
+
+There are only two objects of this type \kbd{+oo} and \kbd{-oo}, representing
+$\pm\infty$.
+
 \section{GP operators}\label{se:operators}
 
 \noindent Loosely speaking, an \idx{operator} is a function, usually
@@ -1211,7 +1217,7 @@ associated to values in a given scope.
 followed by any number of keyword characters: \kbd{\_} or alphanumeric
 characters ([\kbd{A-Za-z0-9}]). The built-in function names are reserved and
 cannot be used; see the list with \b{c}, including the constants \kbd{Pi},
-\kbd{Euler}, \kbd{Catalan} and $\kbd{I}=\sqrt{-1}$.
+\kbd{Euler}, \kbd{Catalan}, $\kbd{I}=\sqrt{-1}$ and $\kbd{oo} = \infty$.
 
 GP names are case sensitive. For instance, the symbol \kbd{i} is perfectly
 safe to use, and will not be mistaken for $\kbd{I} = \sqrt{-1}$; analogously,
@@ -1625,6 +1631,25 @@ variable name for different parameters of your function:
 ? f(x,x) = 1
   ***   variable declared twice: f(x,x)=1
   ***                                ^----
+@eprog
+
+\misctitle{Functions taking an unlimited number of arguments}
+
+A function taking an unlimited number of arguments is called \emph{variadic}.
+To create such a function, use the syntax
+
+  \kbd{(\var{list of formal variables}, \var{var}[..]) -> \var{seq}}
+
+\noindent The parameter \var{var} is replaced by a vector containing all the
+remaining arguments.
+
+\bprog
+? f(c[..]) = sum(i=1,#c,c[i]);
+? f(1,2,3)
+%1 = 6
+? sep(s,v[..]) = for(i=1,#v-1,print1(v[i],s)); if (#v, print(v[#v]));
+? sep(":", 1, 2, 3)
+1:2:3
 @eprog
 
 \misctitle{Finishing touch}
@@ -2556,10 +2581,10 @@ We are aware of three PARI-related Free Software packages to embed PARI in
 other languages. We \emph{neither endorse nor support} any of them, but you
 may want to give them a try if you are familiar with the languages they are
 based on. The first is William Stein's Python-based SAGE\footnote{*}{see
-\kbd{http://sagemath.org/}} system. The second is the \tet{Math::Pari} Perl
+\url{http://sagemath.org/}} system. The second is the \tet{Math::Pari} Perl
 module (see any CPAN mirror), written by Ilya Zakharevich.
 Finally, Michael Stoll has integrated PARI into \tet{CLISP}\footnote{***}{see
-\kbd{http://clisp.cons.org/}}, which is a Common Lisp implementation by Bruno
+\url{http://clisp.cons.org/}}, which is a Common Lisp implementation by Bruno
 Haible, Marcus Daniels and others; this interface has been updated for pari-2
 by Sam Steingold.
 
@@ -2586,18 +2611,17 @@ is described in \secref{se:default}. The basic syntax is
 use, most of these can be abbreviated using \kbd{gp} metacommands
 (mostly, starting with \b), which we shall describe in the next section.
 
-Here we will only describe the available defaults and how they are used. Just
-be aware that typing \kbd{default} by itself will list all of them, as well
-as their current values (see \b{d}). Just after the default name, we give
-between parentheses the initial value when \kbd{gp} starts, assuming you did
-not tamper with factory settings using command-line switches or a~\tet{gprc}.
+Available defaults are described in the reference guide,
+\secref{se:gp_defaults}, the most important one being \tet{parisizemax}.
+Just be aware that typing \kbd{default} by itself will list all of them, as
+well as their current values (see \b{d}).
 
 \misctitle{Note} The suffixes \kbd{k}, \kbd{M} or \kbd{G} can be appended to
 a \var{value} which is a numeric argument, with the effect of multiplying it
 by $10^3$, $10^6$ and $10^9$ respectively. Case is not taken into account
 there, so for instance \kbd{30k} and \kbd{30K} both stand for $30000$. This
-is mostly useful to modify or set the default \kbd{parisize} which typically
-involve a lot of trailing zeroes.
+is mostly useful to modify or set the defaults \kbd{parisize} and
+\kbd{parisizemax} which typically involve a lot of trailing zeroes.
 
 \misctitle{(somewhat technical) Note} As we saw in \secref{se:strings},
 the second argument to \kbd{default} is subject to string context
@@ -2634,9 +2658,6 @@ corresponding value. Also the \kbd{\til} symbol has the same meaning as in
 many shells~--- \kbd{\til} by itself stands for your home directory, and
 \kbd{\til{}user} is expanded to \kbd{user}'s home directory. This is applied
 to all file names\sidx{filename}. \label{se:envir}
-
-Available defaults are described in the reference guide,
-\secref{se:gp_defaults}.
 
 \section{Simple metacommands}\label{se:meta}
 

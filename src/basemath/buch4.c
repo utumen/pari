@@ -170,22 +170,19 @@ check2(GEN nf, GEN x, GEN zinit)
 }
 
 /* pr | 2. Return 1 if x in Z_K is square in Z_{K_pr}, 0 otherwise */
-static long
+static int
+psquare2nf_i(GEN nf,GEN x,GEN pr,GEN zinit)
+{
+  long v = nfvalrem(nf, x, pr, &x);
+  /* now (x,pr) = 1 */
+  return v == LONG_MAX || (!odd(v) && check2(nf,x,zinit));
+}
+static int
 psquare2nf(GEN nf,GEN x,GEN pr,GEN zinit)
 {
-  long v;
   pari_sp av = avma;
-
-  x = nf_to_scalar_or_basis(nf, x);
-  /* x /= pi^v, pi a pr-uniformizer. v >= 0 */
-  if (typ(x) == t_INT) {
-    if (!signe(x)) return 1;
-    v = Z_lvalrem(x, 2, &x) * pr_get_e(pr);
-  } else
-    v = ZC_nfvalrem(nf, x, pr, &x);
-  if (v&1) return 0;
-  /* now (x,pr) = 1 */
-  v = check2(nf,x,zinit); avma = av; return v;
+  long v = psquare2nf_i(nf,x,pr,zinit);
+  avma = av; return v;
 }
 
 /* pr above an odd prime */
@@ -600,7 +597,7 @@ make_unit(GEN nf, GEN bnfS, GEN *px)
   }
   if (!is_pm1(N0)) return NULL;
   /* here, x = S v */
-  p1 = vecpermute(v, perm);
+  p1 = vecsmallpermute(v, perm);
   v = ZM_zc_mul(HB, p1);
   for (i=1; i<=cH; i++)
   {

@@ -302,10 +302,10 @@ static void
 cache_prime_quad(GRHcheck_t *S, ulong LIM, GEN D)
 {
   GRHprime_t *pr;
-  double nb;
+  long nb;
 
   if (S->limp >= LIM) return;
-  nb = primepi_upper_bound((double)LIM); /* #{p <= LIM} <= nb */
+  nb = (long)primepi_upper_bound((double)LIM); /* #{p <= LIM} <= nb */
   GRH_ensure(S, nb+1); /* room for one extra prime */
   for (pr = S->primes + S->nprimes;;)
   {
@@ -369,11 +369,8 @@ nthidealquad(GEN D, long n)
   forprime_t S;
   ulong p;
   (void)u_forprime_init(&S, 2, ULONG_MAX);
-  while (n > 0)
-  {
-    p = u_forprime_next(&S);
+  while ((p = u_forprime_next(&S)) && n > 0)
     if (!is_bad(D, p) && kroiu(D, p) >= 0) n--;
-  }
   avma = av; return p;
 }
 

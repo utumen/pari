@@ -1972,6 +1972,7 @@ type_name(long t)
     case t_VECSMALL:s="t_VECSMALL";break;
     case t_CLOSURE: s="t_CLOSURE"; break;
     case t_ERROR:   s="t_ERROR";   break;
+    case t_INFINITY:s="t_INFINITY";break;
     default: pari_err(e_MISC,"unknown type %ld",t);
       s = NULL; /* not reached */
   }
@@ -2112,6 +2113,11 @@ dbg(GEN x, long nb, long bl)
           blancs(bl); pari_puts("frame = "); dbg(closure_get_frame(x),nb,bl);
         }
       }
+      break;
+
+    case t_INFINITY:
+      blancs(bl); pari_printf("1st component = ");
+      dbg(gel(x,1),nb,bl);
       break;
 
     case t_MAT:
@@ -2299,9 +2305,10 @@ dbg_pari_heap(void)
   long nu, l, u, s;
   pari_sp av = avma;
   GEN adr = getheap();
+  pari_sp top = pari_mainstack->top, bot = pari_mainstack->bot;
 
   nu = (top-avma)/sizeof(long);
-  l = (top-bot)/sizeof(long);
+  l = pari_mainstack->size/sizeof(long);
   pari_printf("\n Top : %lx   Bottom : %lx   Current stack : %lx\n",
               top, bot, avma);
   pari_printf(" Used :                         %ld  long words  (%ld K)\n",
@@ -2713,7 +2720,7 @@ bruti_intern(GEN g, pariout_t *T, outString *S, int addsign)
 
     case t_SER: v = get_var(varn(g), buf);
       i = valp(g);
-      l = lgpol(g);
+      l = lg(g)-2;
       if (l)
       {
         /* See normalize(): Mod(0,2)*x^i*(1+O(x)), has valp = i+1 */
@@ -2820,6 +2827,8 @@ bruti_intern(GEN g, pariout_t *T, outString *S, int addsign)
         str_putc(S,',');   bruti(gel(g,5),T,S);
         str_putc(S,'}');
       }
+      break;
+    case t_INFINITY: str_puts(S, inf_get_sign(g) == 1? "+oo": "-oo");
       break;
 
     case t_MAT:
@@ -3092,6 +3101,8 @@ texi_sign(GEN g, pariout_t *T, outString *S, int addsign)
         str_putc(S,',');   texi(gel(g,4),T,S);
         str_putc(S,',');   texi(gel(g,5),T,S); str_puts(S,"\\}");
       }
+      break;
+    case t_INFINITY: str_puts(S, inf_get_sign(g) == 1? "+\\infty": "-\\infty");
       break;
 
     case t_MAT:
@@ -4546,41 +4557,31 @@ void gpwritebin(const char *s, GEN x) { char *t=wr_check(s); writebin(t, x); par
  *   p > 0, called from %p or %#p
  *   p <= 0, called from %` or %#` (|p| backquotes, possibly 0) */
 static gp_hist_cell *
-history(gp_hist *H, long p, char *old, char *entry)
+history(long p)
 {
+  gp_hist *H = GP_DATA->hist;
   ulong t = H->total, s = H->size;
   gp_hist_cell *c;
 
-  if (!t)
-    pari_err(old?e_SYNTAX:e_MISC,"The result history is empty", old, entry);
+  if (!t) pari_err(e_MISC,"The result history is empty");
 
   if (p <= 0) p += t; /* count |p| entries starting from last */
   if (p <= 0 || p <= (long)(t - s) || (ulong)p > t)
   {
-    char *str = stack_malloc(128);
     long pmin = (long)(t - s) + 1;
     if (pmin <= 0) pmin = 1;
-    sprintf(str, "History result %%%ld not available [%%%ld-%%%lu]", p,pmin,t);
-    pari_err(e_SYNTAX, str, old, entry);
+    pari_err(e_MISC,"History result %%%ld not available [%%%ld-%%%lu]",
+             p,pmin,t);
   }
   c = H->v + ((p-1) % s);
   if (!c->z)
-  {
-    char *str = stack_malloc(128);
-    sprintf(str, "History result %%%ld has been deleted (histsize changed)", p);
-    pari_err(e_SYNTAX, str, old, entry);
-  }
+    pari_err(e_MISC,"History result %%%ld has been deleted (histsize changed)", p);
   return c;
 }
 GEN
-gp_history(gp_hist *H, long p, char *old, char *entry)
-{ return history(H,p,old,entry)->z; }
-GEN
-pari_get_hist(long p)
-{ return history(GP_DATA->hist, p, NULL,NULL)->z; }
+pari_get_hist(long p) { return history(p)->z; }
 long
-pari_get_histtime(long p)
-{ return history(GP_DATA->hist, p, NULL,NULL)->t; }
+pari_get_histtime(long p) { return history(p)->t; }
 
 void
 pari_add_hist(GEN x, long time)

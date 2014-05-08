@@ -786,7 +786,6 @@ add_rfrac_scal(GEN y, GEN x)
 static GEN
 add_scal(GEN y, GEN x, long ty)
 {
-  long tx;
   switch(ty)
   {
     case t_POL: return RgX_Rg_add(y, x);
@@ -794,8 +793,7 @@ add_scal(GEN y, GEN x, long ty)
     case t_RFRAC: return add_rfrac_scal(y, x);
     case t_COL: return RgC_Rg_add(y, x);
     case t_VEC:
-      tx = typ(x);
-      if (!is_matvec_t(tx) && isrationalzero(x)) return gcopy(y);
+      if (isintzero(x)) return gcopy(y);
       break;
   }
   pari_err_TYPE2("+",x,y);
@@ -1910,7 +1908,7 @@ gmul(GEN x, GEN y)
         }
       }
       else
-        y = RgX_mullow(x, y, lx-2);
+        y = RgXn_mul(x, y, lx-2);
       z = fill_ser(z, y);
       return gerepilecopy((pari_sp)(z + lx), z);
     }
@@ -2281,7 +2279,7 @@ gsqr(GEN x)
           }
         }
         else
-          x = RgX_sqrlow(x, lx-2);
+          x = RgXn_sqr(x, lx-2);
         z = fill_ser(z, x);
         return gerepilecopy(av, z);
       }

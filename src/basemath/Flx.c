@@ -598,13 +598,13 @@ Flx_mullimb_ok(GEN x, GEN y, ulong p, long a, long b)
 }
 
 INLINE ulong
-Flx_mullimb(GEN x, GEN y, ulong p, long a, long b)
+Flx_mullimb(GEN x, GEN y, ulong p, ulong pi, long a, long b)
 {
   ulong p1 = 0;
   long i;
   for (i=a; i<b; i++)
     if (y[i])
-      p1 = Fl_add(p1, Fl_mul(y[i],x[-i],p), p);
+      p1 = Fl_add(p1, Fl_mul_pre(y[i],x[-i],p, pi), p);
   return p1;
 }
 
@@ -625,9 +625,10 @@ Flx_mulspec_basecase(GEN x, GEN y, ulong p, long nx, long ny)
   }
   else
   {
-    for (i=0; i<ny; i++)z[i] = Flx_mullimb(x+i,y,p,0,i+1);
-    for (  ; i<nx; i++) z[i] = Flx_mullimb(x+i,y,p,0,ny);
-    for (  ; i<nz; i++) z[i] = Flx_mullimb(x+i,y,p,i-nx+1,ny);
+    ulong pi = get_Fl_red(p);
+    for (i=0; i<ny; i++)z[i] = Flx_mullimb(x+i,y,p,pi,0,i+1);
+    for (  ; i<nx; i++) z[i] = Flx_mullimb(x+i,y,p,pi,0,ny);
+    for (  ; i<nz; i++) z[i] = Flx_mullimb(x+i,y,p,pi,i-nx+1,ny);
   }
   z -= 2; return Flx_renormalize(z, lz);
 }
@@ -699,20 +700,40 @@ Flx_eval2BILspec(GEN x, long k, long l)
 }
 
 static GEN
-Z_mod2BIL_Flx(GEN x, long bs, long d, ulong p)
+Z_mod2BIL_Flx_2(GEN x, long d, ulong p)
 {
   long i, offset, lm = lgefint(x)-2, l = d+3;
+  ulong pi = get_Fl_red(p);
   GEN pol = cgetg(l, t_VECSMALL);
-  pari_sp av = avma;
   pol[1] = 0;
-  for (i=0, offset=0; i <= d; i++, offset += bs)
-  {
-    long lz = minss(bs, lm-offset);
-    GEN z = adduispec_offset(0, x, offset, lz);
-    pol[i+2] = umodiu(z, p);
-    avma = av;
-  }
+  for (i=0, offset=0; offset+1 < lm; i++, offset += 2)
+    pol[i+2] = remll_pre(*int_W(x,offset+1), *int_W(x,offset), p, pi);
+  if (offset < lm)
+    pol[i+2] = (*int_W(x,offset)) % p;
   return Flx_renormalize(pol,l);
+}
+
+static GEN
+Z_mod2BIL_Flx_3(GEN x, long d, ulong p)
+{
+  long i, offset, lm = lgefint(x)-2, l = d+3;
+  ulong pi = get_Fl_red(p);
+  GEN pol = cgetg(l, t_VECSMALL);
+  pol[1] = 0;
+  for (i=0, offset=0; offset+2 < lm; i++, offset += 3)
+    pol[i+2] = remlll_pre(*int_W(x,offset+2), *int_W(x,offset+1),
+                          *int_W(x,offset), p, pi);
+  if (offset+1 < lm)
+    pol[i+2] = remll_pre(*int_W(x,offset+1), *int_W(x,offset), p, pi);
+  else if (offset < lm)
+    pol[i+2] = (*int_W(x,offset)) % p;
+  return Flx_renormalize(pol,l);
+}
+
+static GEN
+Z_mod2BIL_Flx(GEN x, long bs, long d, ulong p)
+{
+  return bs==2 ? Z_mod2BIL_Flx_2(x, d, p): Z_mod2BIL_Flx_3(x, d, p);
 }
 
 static GEN
@@ -832,19 +853,20 @@ Flx_sqrspec_basecase(GEN x, ulong p, long nx)
   }
   else
   {
-    z[0] = Fl_sqr(x[0], p);
+    ulong pi = get_Fl_red(p);
+    z[0] = Fl_sqr_pre(x[0], p, pi);
     for (i=1; i<nx; i++)
     {
-      p1 = Flx_mullimb(x+i,x,p,0, (i+1)>>1);
+      p1 = Flx_mullimb(x+i,x,p,pi,0, (i+1)>>1);
       p1 = Fl_add(p1, p1, p);
-      if ((i&1) == 0) p1 = Fl_add(p1, Fl_sqr(x[i>>1], p), p);
+      if ((i&1) == 0) p1 = Fl_add(p1, Fl_sqr_pre(x[i>>1], p, pi), p);
       z[i] = p1;
     }
     for (  ; i<nz; i++)
     {
-      p1 = Flx_mullimb(x+i,x,p,i-nx+1, (i+1)>>1);
+      p1 = Flx_mullimb(x+i,x,p,pi,i-nx+1, (i+1)>>1);
       p1 = Fl_add(p1, p1, p);
-      if ((i&1) == 0) p1 = Fl_add(p1, Fl_sqr(x[i>>1], p), p);
+      if ((i&1) == 0) p1 = Fl_add(p1, Fl_sqr_pre(x[i>>1], p, pi), p);
       z[i] = p1;
     }
   }
@@ -1137,19 +1159,20 @@ Flx_rem_basecase(GEN x, GEN y, ulong p)
   }
   else
   {
-    z[dz] = Fl_mul(inv, x[dx], p);
+    ulong pi = get_Fl_red(p);
+    z[dz] = Fl_mul_pre(inv, x[dx], p, pi);
     for (i=dx-1; i>=dy; --i)
     {
       p1 = p - x[i]; /* compute -p1 instead of p1 (pb with ulongs otherwise) */
       for (j=i-dy+1; j<=i && j<=dz; j++)
-        p1 = Fl_add(p1, Fl_mul(z[j],y[i-j],p), p);
-      z[i-dy] = p1? Fl_mul(p - p1, inv, p): 0;
+        p1 = Fl_add(p1, Fl_mul_pre(z[j],y[i-j],p,pi), p);
+      z[i-dy] = p1? Fl_mul_pre(p - p1, inv, p, pi): 0;
     }
     for (i=0; i<dy; i++)
     {
-      p1 = Fl_mul(z[0],y[i],p);
+      p1 = Fl_mul_pre(z[0],y[i],p,pi);
       for (j=1; j<=i && j<=dz; j++)
-        p1 = Fl_add(p1, Fl_mul(z[j],y[i-j],p), p);
+        p1 = Fl_add(p1, Fl_mul_pre(z[j],y[i-j],p,pi), p);
       c[i] = Fl_sub(x[i], p1, p);
     }
   }
@@ -1930,6 +1953,27 @@ Flv_roots_to_pol(GEN a, ulong p, long vs)
 }
 
 GEN
+Flv_inv(GEN x, ulong p)
+{
+  long i, n = lg(x)-1;
+  GEN r = cgetg(n+1, t_VECSMALL);
+  GEN z = cgetg(n+1, t_VECSMALL);
+  ulong v;
+  z[1] = x[1];
+  for(i=2; i<=n; i++)
+    z[i] = Fl_mul(z[i-1],x[i], p);
+  v = Fl_inv(z[n],p);
+  for(i=n; i>1; i--)
+  {
+    r[i] = Fl_mul(v,z[i-1],p);
+    v = Fl_mul(v,x[i],p);
+  }
+  r[1] = v;
+  avma = (pari_sp) r;
+  return r;
+}
+
+GEN
 Flx_div_by_X_x(GEN a, ulong x, ulong p, ulong *rem)
 {
   long l = lg(a), i;
@@ -1959,50 +2003,134 @@ Flx_div_by_X_x(GEN a, ulong x, ulong p, ulong *rem)
   return z;
 }
 
-/* u P(X) + v P(-X) */
+/* xa, ya = t_VECSMALL */
 static GEN
-Flx_even_odd_comb(GEN P, ulong u, ulong v, ulong p)
+Flv_producttree(GEN xa, ulong p, long vs)
 {
-  long i, l = lg(P);
-  GEN y = cgetg(l,t_VECSMALL);
-  y[1]=P[1];
-  for (i=2; i<l; i++)
+  long n = lg(xa)-1;
+  long m = expu(n-1)+1;
+  GEN T = cgetg(m+1, t_VEC), t;
+  long i, j, k;
+  t = cgetg(((n+1)>>1)+1, t_VEC);
+  for (j=1, k=1; k<n; j++, k+=2)
+    gel(t, j) = mkvecsmall4(vs, Fl_mul(xa[k], xa[k+1], p),
+        Fl_neg(Fl_add(xa[k],xa[k+1],p),p), 1);
+  if (k==n) gel(t, j) = mkvecsmall3(vs, Fl_neg(xa[k], p), 1);
+  gel(T,1) = t;
+  for (i=2; i<=m; i++)
   {
-    ulong t = P[i];
-    y[i] = (t == 0)? 0:
-                     (i&1)? Fl_mul(t, Fl_sub(u, v, p), p)
-                          : Fl_mul(t, Fl_add(u, v, p), p);
+    GEN u = gel(T, i-1);
+    long n = lg(u)-1;
+    t = cgetg(((n+1)>>1)+1, t_VEC);
+    for (j=1, k=1; k<n; j++, k+=2)
+      gel(t, j) = Flx_mul(gel(u, k), gel(u, k+1), p);
+    if (k==n) gel(t, j) = gel(u, k);
+    gel(T, i) = t;
   }
-  return Flx_renormalize(y,l);
+  return T;
 }
 
-/* xa, ya = t_VECSMALL */
+static GEN
+Flx_Flv_eval_tree(GEN P, GEN xa, GEN T, ulong p)
+{
+  long i,j,k;
+  long m = lg(T)-1, n = lg(xa)-1;
+  GEN t;
+  GEN R = cgetg(n+1, t_VECSMALL);
+  GEN Tp = cgetg(m+1, t_VEC);
+  gel(Tp, m) = mkvec(P);
+  for (i=m-1; i>=1; i--)
+  {
+    GEN u = gel(T, i);
+    GEN v = gel(Tp, i+1);
+    long n = lg(u)-1;
+    t = cgetg(n+1, t_VEC);
+    for (j=1, k=1; k<n; j++, k+=2)
+    {
+      gel(t, k)   = Flx_rem(gel(v, j), gel(u, k), p);
+      gel(t, k+1) = Flx_rem(gel(v, j), gel(u, k+1), p);
+    }
+    if (k==n) gel(t, k) = gel(v, j);
+    gel(Tp, i) = t;
+  }
+  {
+    GEN u = gel(T, i+1);
+    GEN v = gel(Tp, i+1);
+    long n = lg(u)-1;
+    for (j=1, k=1; j<=n; j++)
+    {
+      long c, d = degpol(gel(u,j));
+      for (c=1; c<=d; c++, k++)
+        R[k] = Flx_eval(gel(v, j), xa[k], p);
+    }
+  }
+  avma = (pari_sp) R;
+  return R;
+}
+
+static GEN
+FlvV_polint_tree(GEN T, GEN R, GEN xa, GEN ya, ulong p, long vs)
+{
+  long m = lg(T)-1, n = lg(ya)-1;
+  long i,j,k;
+  GEN Tp = cgetg(m+1, t_VEC);
+  GEN t = cgetg(lg(gel(T,1)), t_VEC);
+  for (j=1, k=1; k<n; j++, k+=2)
+  {
+    ulong a = Fl_mul(ya[k], R[k], p), b = Fl_mul(ya[k+1], R[k+1], p);
+    gel(t, j) = mkvecsmall3(vs, Fl_neg(Fl_add(Fl_mul(xa[k], b, p ),
+                            Fl_mul(xa[k+1], a, p), p), p), Fl_add(a, b, p));
+    gel(t, j) = Flx_renormalize(gel(t, j), 4);
+  }
+  if (k==n) gel(t, j) = Fl_to_Flx(Fl_mul(ya[k], R[k], p), vs);
+  gel(Tp, 1) = t;
+  for (i=2; i<=m; i++)
+  {
+    GEN u = gel(T, i-1);
+    GEN t = cgetg(lg(gel(T,i)), t_VEC);
+    GEN v = gel(Tp, i-1);
+    long n = lg(v)-1;
+    for (j=1, k=1; k<n; j++, k+=2)
+      gel(t, j) = Flx_add(Flx_mul(gel(u, k), gel(v, k+1), p),
+                          Flx_mul(gel(u, k+1), gel(v, k), p), p);
+    if (k==n) gel(t, j) = gel(v, k);
+    gel(Tp, i) = t;
+  }
+  return gmael(Tp,m,1);
+}
+
+GEN
+Flx_Flv_eval(GEN P, GEN xa, ulong p)
+{
+  pari_sp av = avma;
+  GEN T = Flv_producttree(xa, p, P[1]);
+  return gerepileuptoleaf(av, Flx_Flv_eval_tree(P, xa, T, p));
+}
+
 GEN
 Flv_polint(GEN xa, GEN ya, ulong p, long vs)
 {
-  long i, j, n = lg(xa);
-  GEN T,dP, P = cgetg(n+1, t_VECSMALL);
-  GEN Q = Flv_roots_to_pol(xa, p, vs);
-  ulong inv;
-  P[1] = vs;
-  for (j=2; j<=n; j++) P[j] = 0UL;
-  for (i=1; i<n; i++)
-  {
-    if (!ya[i]) continue;
-    T = Flx_div_by_X_x(Q, xa[i], p, NULL);
-    inv = Fl_inv(Flx_eval(T,xa[i], p), p);
-    if (i < n-1 && (ulong)(xa[i] + xa[i+1]) == p)
-    {
-      dP = Flx_even_odd_comb(T, Fl_mul(ya[i],inv,p), Fl_mul(ya[i+1],inv,p), p);
-      i++; /* x_i = -x_{i+1} */
-    }
-    else
-      dP = Flx_Fl_mul(T, Fl_mul(ya[i],inv,p), p);
-    for (j=2; j<lg(dP); j++) P[j] = Fl_add(P[j], dP[j], p);
-    avma = (pari_sp)Q;
-  }
-  avma = (pari_sp)P;
-  return Flx_renormalize(P,n+1);
+  pari_sp av = avma;
+  GEN T = Flv_producttree(xa, p, vs);
+  long m = lg(T)-1;
+  GEN P = Flx_deriv(gmael(T, m, 1), p);
+  GEN R = Flv_inv(Flx_Flv_eval_tree(P, xa, T, p), p);
+  return gerepileuptoleaf(av, FlvV_polint_tree(T, R, xa, ya, p, vs));
+}
+
+GEN
+Flv_FlvV_polint(GEN xa, GEN ya, ulong p, long vs)
+{
+  pari_sp av = avma;
+  GEN T = Flv_producttree(xa, p, vs);
+  long m = lg(T)-1, l = lg(ya)-1;
+  long i;
+  GEN P = Flx_deriv(gmael(T, m, 1), p);
+  GEN R = Flv_inv(Flx_Flv_eval_tree(P, xa, T, p), p);
+  GEN M = cgetg(l+1, t_VEC);
+  for (i=1; i<=l; i++)
+    gel(M,i) = FlvV_polint_tree(T, R, xa, gel(ya,i), p, vs);
+  return gerepilecopy(av, M);
 }
 
 /***********************************************************************/
@@ -2599,6 +2727,139 @@ const struct bb_field *get_Flxq_field(void **E, GEN T, ulong p)
   struct _Flxq *e = (struct _Flxq *) z;
   e->T = Flx_get_red(T, p); e->p  = p; *E = (void*)e;
   return &Flxq_field;
+}
+
+/***********************************************************************/
+/**                                                                   **/
+/**                               Fl2                                 **/
+/**                                                                   **/
+/***********************************************************************/
+/* Fl2 objects are Flv of length 2 [a,b] representing a+bsqrt(D) for
+   a non-square D.
+*/
+
+INLINE GEN
+mkF2(ulong a, ulong b) { return mkvecsmall2(a,b); }
+
+GEN
+Fl2_mul_pre(GEN x, GEN y, ulong D, ulong p, ulong pi)
+{
+  ulong xaya, xbyb, Db2, mid;
+  ulong z1, z2;
+  ulong x1 = x[1], x2 = x[2], y1 = y[1], y2 = y[2];
+  xaya = Fl_mul_pre(x1,y1,p,pi);
+  if (x2==0 && y2==0) return mkF2(xaya,0);
+  if (x2==0) return mkF2(xaya,Fl_mul_pre(x1,y2,p,pi));
+  if (y2==0) return mkF2(xaya,Fl_mul_pre(x2,y1,p,pi));
+  xbyb = Fl_mul_pre(x2,y2,p,pi);
+  mid = Fl_mul_pre(Fl_add(x1,x2,p), Fl_add(y1,y2,p),p,pi);
+  Db2 = Fl_mul_pre(D, xbyb, p,pi);
+  z1 = Fl_add(xaya,Db2,p);
+  z2 = Fl_sub(mid,Fl_add(xaya,xbyb,p),p);
+  return mkF2(z1,z2);
+}
+
+GEN
+Fl2_sqr_pre(GEN x, ulong D, ulong p, ulong pi)
+{
+  ulong a = x[1], b = x[2];
+  ulong a2, Db2, ab;
+  a2 = Fl_sqr_pre(a,p,pi);
+  if (b==0) return mkF2(a2,0);
+  Db2= Fl_mul_pre(D, Fl_sqr_pre(b,p,pi), p,pi);
+  ab = Fl_mul_pre(a,b,p,pi);
+  return mkF2(Fl_add(a2,Db2,p), Fl_double(ab,p));
+}
+
+ulong
+Fl2_norm_pre(GEN x, ulong D, ulong p, ulong pi)
+{
+  ulong a2 = Fl_sqr_pre(x[1],p,pi);
+  return x[2]? Fl_sub(a2, Fl_mul_pre(D, Fl_sqr_pre(x[2], p,pi), p,pi), p): a2;
+}
+
+GEN
+Fl2_inv_pre(GEN x, ulong D, ulong p, ulong pi)
+{
+  ulong n, ni;
+  if (x[2] == 0) return mkF2(Fl_inv(x[1],p),0);
+  n = Fl_sub(Fl_sqr_pre(x[1], p,pi),
+             Fl_mul_pre(D, Fl_sqr_pre(x[2], p,pi), p,pi), p);
+  ni = Fl_inv(n,p);
+  return mkF2(Fl_mul_pre(x[1], ni, p,pi),
+               Fl_neg(Fl_mul_pre(x[2], ni, p,pi), p));
+}
+
+int
+Fl2_equal1(GEN x) { return x[1]==1 && x[2]==0; }
+
+struct _Fl2 {
+  ulong p, pi, D;
+};
+
+
+static GEN
+_Fl2_sqr(void *data, GEN x)
+{
+  struct _Fl2 *D = (struct _Fl2*)data;
+  return Fl2_sqr_pre(x, D->D, D->p, D->pi);
+}
+static GEN
+_Fl2_mul(void *data, GEN x, GEN y)
+{
+  struct _Fl2 *D = (struct _Fl2*)data;
+  return Fl2_mul_pre(x,y, D->D, D->p, D->pi);
+}
+
+/* n-Power of x in Z/pZ[X]/(T), as t_VECSMALL. */
+GEN
+Fl2_pow_pre(GEN x, GEN n, ulong D, ulong p, ulong pi)
+{
+  pari_sp av = avma;
+  struct _Fl2 d;
+  GEN y;
+  long s = signe(n);
+  if (!s) return mkF2(1,0);
+  if (s < 0)
+    x = Fl2_inv_pre(x,D,p,pi);
+  if (is_pm1(n)) return s < 0 ? x : zv_copy(x);
+  d.p = p; d.pi = pi; d.D=D;
+  y = gen_pow_i(x, n, (void*)&d, &_Fl2_sqr, &_Fl2_mul);
+  return gerepileuptoleaf(av, y);
+}
+
+static GEN
+_Fl2_pow(void *data, GEN x, GEN n)
+{
+  struct _Fl2 *D = (struct _Fl2*)data;
+  return Fl2_pow_pre(x, n, D->D, D->p, D->pi);
+}
+
+static GEN
+_Fl2_rand(void *data)
+{
+  struct _Fl2 *D = (struct _Fl2*)data;
+  ulong a = random_Fl(D->p), b=random_Fl(D->p-1)+1;
+  return mkF2(a,b);
+}
+
+static const struct bb_group Fl2_star={_Fl2_mul, _Fl2_pow, _Fl2_rand,
+       hash_GEN, zv_equal, Fl2_equal1, NULL};
+
+GEN
+Fl2_sqrtn_pre(GEN a, GEN n, ulong D, ulong p, ulong pi, GEN *zeta)
+{
+  struct _Fl2 E;
+  GEN o;
+  if (a[1]==0 && a[2]==0)
+  {
+    if (signe(n) < 0) pari_err_INV("Flxq_sqrtn",a);
+    if (zeta) *zeta=mkF2(1,0);
+    return zv_copy(a);
+  }
+  E.p=p; E.pi = pi; E.D = D;
+  o = addis(powuu(p,2),-1);
+  return gen_Shanks_sqrtn(a,n,o,zeta,(void*)&E,&Fl2_star);
 }
 
 /***********************************************************************/

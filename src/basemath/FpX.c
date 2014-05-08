@@ -322,6 +322,16 @@ FpX_Fp_mul_to_monic(GEN y,GEN x,GEN p)
   gel(z,l-1) = gen_1; return z;
 }
 
+GEN
+FpX_halve(GEN y, GEN p)
+{
+  GEN z;
+  long i, l;
+  z = cgetg_copy(y, &l); z[1] = y[1];
+  for(i=2; i<l; i++) gel(z,i) = Fp_halve(gel(y,i), p);
+  return z;
+}
+
 static GEN
 FpX_divrem_basecase(GEN x, GEN y, GEN p, GEN *pr)
 {
@@ -1531,7 +1541,7 @@ int
 Fq_issquare(GEN x, GEN T, GEN p)
 {
   if (typ(x) != t_INT) return FpXQ_issquare(x, T, p);
-  return (! odd(get_FpX_degree(T)) || Fp_issquare(x, p));
+  return (T && ! odd(get_FpX_degree(T))) || Fp_issquare(x, p);
 }
 
 static GEN
@@ -1663,6 +1673,21 @@ FpXQ_log(GEN a, GEN g, GEN ord, GEN T, GEN p)
     GEN z = gen_PH_log(a,g,ord,E,S);
     return z? z: cgetg(1,t_VEC);
   }
+}
+GEN
+Fq_log(GEN a, GEN g, GEN ord, GEN T, GEN p)
+{
+  if (!T) return Fp_log(a,g,ord,p);
+  if (typ(g) == t_INT)
+  {
+    if (typ(a) == t_POL)
+    {
+      if (degpol(a)) return cgetg(1,t_VEC);
+      a = gel(a,2);
+    }
+    return Fp_log(a,g,ord,p);
+  }
+  return typ(a) == t_INT? Fp_FpXQ_log(a,g,ord,T,p): FpXQ_log(a,g,ord,T,p);
 }
 
 GEN

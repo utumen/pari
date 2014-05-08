@@ -522,16 +522,40 @@ sd_output(const char *v, long flag)
 }
 
 GEN
-sd_parisize(const char *v, long flag)
+sd_parisizemax(const char *v, long flag)
 {
-  ulong size = top - bot, n = size;
-  GEN r = sd_ulong(v,flag,"parisize",&n, 10000,LONG_MAX,NULL);
+  ulong size = pari_mainstack->vsize, n = size;
+  GEN r = sd_ulong(v,flag,"parisizemax",&n, 0,LONG_MAX,NULL);
   if (n != size) {
     if (flag == d_INITRC)
-      pari_init_stack(n, size);
+      paristack_alloc(pari_mainstack->rsize, n);
     else
-      allocatemem(n);
+      parivstack_resize(n);
   }
+  return r;
+}
+
+GEN
+sd_parisize(const char *v, long flag)
+{
+  ulong rsize = pari_mainstack->rsize, n = rsize;
+  GEN r = sd_ulong(v,flag,"parisize",&n, 10000,LONG_MAX,NULL);
+  if (n != rsize) {
+    if (flag == d_INITRC)
+      paristack_alloc(n, pari_mainstack->vsize);
+    else
+      paristack_newrsize(n);
+  }
+  return r;
+}
+
+GEN
+sd_threadsizemax(const char *v, long flag)
+{
+  ulong size = GP_DATA->threadsizemax, n = size;
+  GEN r = sd_ulong(v,flag,"threadsizemax",&n, 0,LONG_MAX,NULL);
+  if (n != size)
+    GP_DATA->threadsizemax = n;
   return r;
 }
 

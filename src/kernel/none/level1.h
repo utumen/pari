@@ -88,17 +88,23 @@ INLINE GEN
 new_chunk(size_t x) /* x is a number of longs */
 {
   GEN z = ((GEN) avma) - x;
-  if (x > (avma-bot) / sizeof(long)) pari_err(e_STACK);
   CHECK_CTRLC
+  if (x > (avma-pari_mainstack->bot) / sizeof(long))
+  {
+    if (pari_mainstack->vsize==0
+      || x > (avma-pari_mainstack->vbot) / sizeof(long)) pari_err(e_STACK);
+    while (x > (avma-pari_mainstack->bot) / sizeof(long))
+      paristack_resize(0);
+  }
   avma = (pari_sp)z;
-
 #ifdef MEMSTEP
-  if (DEBUGMEM && memused != DISABLE_MEMUSED) {
-    long d = (long)memused - (long)z;
-    if (d > 4*MEMSTEP || d < -4*MEMSTEP)
+  if (DEBUGMEM && pari_mainstack->memused != DISABLE_MEMUSED) {
+    long d = (long)pari_mainstack->memused - (long)z;
+    if (labs(d) > 4*MEMSTEP)
     {
-      memused = (pari_sp)z;
-      err_printf("...%4.0lf Mbytes used\n",(top-memused)/1048576.);
+      pari_mainstack->memused = (pari_sp)z;
+      err_printf("...%4.0lf Mbytes used\n",
+                (pari_mainstack->top-pari_mainstack->memused)/1048576.);
     }
   }
 #endif
@@ -863,6 +869,75 @@ dvdiiz(GEN x, GEN y, GEN z)
   affii(p1,z); avma=av; return 1;
 }
 
+INLINE ulong /* precompute inverse of n */
+get_Fl_red(ulong n)
+{
+  LOCAL_HIREMAINDER;
+  n <<= bfffo(n);
+  hiremainder = ~n;
+  return divll(~0UL, n);
+}
+
+INLINE ulong /* requires u1 <= n, n normalised */
+remll_pre_normalized(ulong u1, ulong u0, ulong n, ulong ninv)
+{
+  ulong q0, q1, r;
+  LOCAL_HIREMAINDER;
+  LOCAL_OVERFLOW;
+  q0 = mulll(ninv, u1); q1 = hiremainder;
+  q0 = addll(q0, u0);
+  q1 = addllx(q1, u1);
+  r = u0 - (q1 + 1) * n;
+  if (r >= q0)
+    r += n;
+  return r < n ? r : r - n;
+}
+
+INLINE ulong /* reduce <a_hi, a_lo> mod n */
+remll_pre(ulong a_hi, ulong a_lo, ulong n, ulong ninv)
+{
+  int norm = bfffo(n);
+  int bits = BITS_IN_LONG - norm;
+  ulong sn = n << norm;
+  if (a_hi >= n) /* reduce a_hi first */
+  {
+    const ulong u1 = norm ? a_hi >> bits : 0;
+    const ulong u0 = a_hi << norm;
+    a_hi = remll_pre_normalized(u1, u0, sn, ninv) >> norm;
+  }
+  /* now reduce <a_hi, a_lo> */
+  {
+    const ulong u1 = ((a_hi << norm) | (norm ? a_lo >> bits: 0));
+    const ulong u0 =   a_lo << norm;
+    return remll_pre_normalized(u1, u0, sn, ninv) >> norm;
+  }
+}
+
+INLINE ulong
+remlll_pre(ulong u2, ulong u1, ulong u0, ulong n, ulong ninv)
+{
+  u1 = remll_pre(u2, u1, n, ninv);
+  return remll_pre(u1, u0, n, ninv);
+}
+
+INLINE ulong
+Fl_sqr_pre(ulong a, ulong p, ulong pi)
+{
+  register ulong x;
+  LOCAL_HIREMAINDER;
+  x = mulll(a,a);
+  return remll_pre(hiremainder, x, p, pi);
+}
+
+INLINE ulong
+Fl_mul_pre(ulong a, ulong b, ulong p, ulong pi)
+{
+  register ulong x;
+  LOCAL_HIREMAINDER;
+  x = mulll(a,b);
+  return remll_pre(hiremainder, x, p, pi);
+}
+
 /*******************************************************************/
 /*                                                                 */
 /*                        MP (INT OR REAL)                         */
@@ -930,6 +1005,15 @@ Fl_triple(ulong a, ulong p)
   res += a;
   return (res >= p || res < a)? res - p: res;
 }
+INLINE ulong
+Fl_halve(ulong a, ulong p)
+{
+  ulong ap, ap2;
+  if ((a&1UL)==0) return a>>1;
+  ap = a + p; ap2 = ap>>1;
+  return ap>=a ? ap2: (ap2|HIGHBIT);
+}
+
 INLINE ulong
 Fl_add(ulong a, ulong b, ulong p)
 {

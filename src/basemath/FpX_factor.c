@@ -252,7 +252,7 @@ FpX_quad_factortype(GEN x, GEN p)
 GEN
 FpX_quad_root(GEN x, GEN p, int unknown)
 {
-  GEN s, u, D, b = gel(x,3), c = gel(x,2);
+  GEN s, D, b = gel(x,3), c = gel(x,2);
 
   if (equaliu(p, 2)) {
     if (!signe(b)) return c;
@@ -265,8 +265,7 @@ FpX_quad_root(GEN x, GEN p, int unknown)
   s = Fp_sqrt(D,p);
   /* p is not prime, go on and give e.g. maxord a chance to recover */
   if (!s) return NULL;
-  u = addis(shifti(p,-1), 1); /* = 1/2 */
-  return Fp_mul(u, subii(s,b), p);
+  return Fp_halve(subii(s,b), p);
 }
 static GEN
 FpX_otherroot(GEN x, GEN r, GEN p)
@@ -285,13 +284,12 @@ Fl_disc_bc(ulong b, ulong c, ulong p)
 static ulong
 Flx_quad_root(GEN x, ulong p, int unknown)
 {
-  ulong s, u, b = x[3], c = x[2];
+  ulong s, b = x[3], c = x[2];
   ulong D = Fl_disc_bc(b, c, p);
   if (unknown && krouu(D,p) == -1) return p;
   s = Fl_sqrt(D,p);
   if (s==~0UL) return p;
-  u = (p>>1)+1;
-  return Fl_mul(u, Fl_sub(s,b, p), p);
+  return Fl_halve(Fl_sub(s,b, p), p);
 }
 static ulong
 Flx_otherroot(GEN x, ulong r, ulong p)
@@ -420,6 +418,116 @@ FpX_roots_i(GEN f, GEN p)
     }
   }
 }
+
+static ulong
+Fl_lgener_pre_all(ulong l, long e, ulong r, ulong p, ulong pi, ulong *pt_m)
+{
+  ulong x, y, m;
+  ulong le1 = upowuu(l, e-1);
+  for (x = 2; ; x++)
+  {
+    y = Fl_powu_pre(x, r, p, pi);
+    if (y==1) continue;
+    m = Fl_powu_pre(y, le1, p, pi);
+    if (m != 1) break;
+  }
+  *pt_m = m;
+  return y;
+}
+
+/* solve x^l = a , l prime in G of order q.
+ *
+ * q =  (l^e)*r, e >= 1, (r,l) = 1
+ * y generates the l-Sylow of G
+ * m = y^(l^(e-1)) != 1 */
+static ulong
+Fl_sqrtl_pre(ulong a, ulong l, ulong p, ulong pi)
+{
+  ulong p1, v, w, z, dl, zm;
+  ulong y, m;
+  ulong r, e, u2;
+  if (a==0) return a;
+  e = u_lvalrem(p-1, l, &r);
+  u2 = Fl_inv(l%r, r);
+  v = Fl_powu_pre(a, u2, p,pi);
+  w = Fl_powu_pre(v, l, p,pi);
+  w = Fl_mul_pre(w, Fl_inv(a, p),p,pi);
+  if (w==1) return v;
+  y = Fl_lgener_pre_all(l, e, r, p, pi, &m);
+  while (w!=1)
+  {
+    ulong k = 0;
+    p1 = w;
+    do
+    {
+      z = p1; p1 = Fl_powu_pre(p1, l, p, pi);
+      k++;
+    } while (p1!=1);
+    if (k==e) return ~0UL;
+    dl = 0; zm = 1;
+    while (z!=zm)
+    {
+      zm = Fl_mul_pre(zm, m, p, pi); dl++;
+    }
+    dl = Fl_neg(dl, l);
+    p1 = Fl_powu_pre(y,dl*upowuu(l,e-k-1),p,pi);
+    m = Fl_powu_pre(m, dl, p, pi);
+    e = k;
+    v = Fl_mul_pre(p1,v,p,pi);
+    y = Fl_powu_pre(p1,l,p,pi);
+    w = Fl_mul_pre(y,w,p,pi);
+  }
+  return v;
+}
+
+/* Assume f is normalized */
+static ulong
+Flx_cubic_root(GEN ff, ulong p)
+{
+  GEN f = Flx_normalize(ff,p);
+  ulong pi = get_Fl_red(p);
+  ulong a = f[4], b=f[3], c=f[2], p3 = p%3==1 ? (2*p+1)/3 :(p+1)/3;
+  ulong t = Fl_mul_pre(a, p3, p, pi), t2 = Fl_sqr_pre(t, p, pi);
+  ulong A = Fl_sub(b, Fl_triple(t2, p), p);
+  ulong B = Fl_add(Fl_mul_pre(t, Fl_sub(Fl_double(t2, p), b, p), p ,pi), c, p);
+  ulong A3 =  Fl_mul_pre(A, p3, p, pi);
+  ulong A32 = Fl_sqr_pre(A3, p, pi), A33 = Fl_mul_pre(A3, A32, p, pi);
+  ulong S = Fl_neg(B,p), P = Fl_neg(A3,p);
+  ulong D = Fl_add(Fl_sqr_pre(S, p, pi), Fl_double(Fl_double(A33, p), p), p);
+  ulong s = Fl_sqrt(D, p), vS1, vS2;
+  if (s!=~0UL)
+  {
+    ulong S1 = S==s ? S: Fl_halve(Fl_sub(S, s, p), p);
+    if (p%3==2) /* 1 solutions */
+      vS1 = Fl_powu_pre(S1, (2*p-1)/3, p, pi);
+    else
+    {
+      vS1 = Fl_sqrtl_pre(S1, 3, p, pi);
+      if (vS1==~0UL) return p; /*0 solutions*/
+      /*3 solutions*/
+    }
+    vS2 = P? Fl_mul_pre(P, Fl_inv(vS1, p), p, pi): 0;
+    return Fl_sub(Fl_add(vS1,vS2, p), t, p);
+  }
+  else
+  {
+    pari_sp av = avma;
+    GEN S1 = mkvecsmall2(Fl_halve(S, p), Fl_halve(1UL, p));
+    GEN vS1 = Fl2_sqrtn_pre(S1, utoi(3), D, p, pi, NULL);
+    ulong Sa;
+    if (!vS1) return p; /*0 solutions, p%3==2*/
+    Sa = vS1[1];
+    if (p%3==1) /*1 solutions*/
+    {
+      ulong Fa = Fl2_norm_pre(vS1, D, p, pi);
+      if (Fa!=P)
+        Sa = Fl_mul(Sa, Fl_div(Fa, P, p),p);
+    }
+    avma = av;
+    return Fl_sub(Fl_double(Sa,p),t,p);
+  }
+}
+
 /* assume p > 2 prime */
 static ulong
 Flx_oneroot_i(GEN f, ulong p)
@@ -433,6 +541,7 @@ Flx_oneroot_i(GEN f, ulong p)
   {
     case 1: return Fl_neg(f[2], p);
     case 2: return Flx_quad_root(f, p, 1);
+    case 3: if (p>3) return Flx_cubic_root(f, p); /*FALL THROUGH*/
   }
 
   a = Flxq_powu(polx_Flx(f[1]), p - 1, f,p);
@@ -452,6 +561,7 @@ Flx_oneroot_i(GEN f, ulong p)
     {
       case 1: return Fl_neg(a[2], p);
       case 2: return Flx_quad_root(a, p, 0);
+      case 3: if (p>3) return Flx_cubic_root(a, p); /*FALL THROUGH*/
       default: {
         GEN b = Flx_Fl_add(Flxq_powu(pol,q, a,p), p-1, p);
         long db;
@@ -621,7 +731,7 @@ Flx_Berlekamp_ker(GEN u, ulong l)
 }
 
 /* product of terms of degree 1 in factorization of f */
-static GEN
+GEN
 FpX_split_part(GEN f, GEN p)
 {
   long n = degpol(f);
@@ -653,8 +763,7 @@ FpX_is_totally_split(GEN f, GEN p)
   if (cmpui(n, p) > 0) return 0;
   f = FpX_red(f, p);
   z = FpXQ_pow(pol_x(varn(f)), p, f, p);
-  avma = av;
-  return degpol(z) == 1 && gequal1(gel(z,3)) && !signe(gel(z,2)); /* x^p = x ? */
+  avma = av; return gequalX(z);
 }
 
 /* Flv_Flx( Flm_Flc_mul(x, Flx_Flv(y), p) ) */
@@ -1077,12 +1186,33 @@ static GEN
 Flx_roots_i(GEN f, ulong p)
 {
   GEN pol, g;
-  ulong q = p >> 1;
+  long v = Flx_valrem(f, &g);
+  ulong q;
   struct split_t S;
 
+  /* optimization: test for small degree first */
+  switch(degpol(g))
+  {
+    case 1: {
+      ulong r = p - g[2];
+      return v? mkvecsmall2(0, r): mkvecsmall(r);
+    }
+    case 2: {
+      ulong r = Flx_quad_root(g, p, 1), s;
+      if (r == p) return v? mkvecsmall(0): cgetg(1,t_VECSMALL);
+      s = Flx_otherroot(g,r, p);
+      if (r < s)
+        return v? mkvecsmall3(0, r, s): mkvecsmall2(r, s);
+      else if (r > s)
+        return v? mkvecsmall3(0, s, r): mkvecsmall2(s, r);
+      else
+        return v? mkvecsmall2(0, s): mkvecsmall(s);
+    }
+  }
+  q = p >> 1;
   split_init(&S, lg(f)-1);
   settyp(S.done, t_VECSMALL);
-  if (Flx_valrem(f, &g)) split_add_done(&S, (GEN)0);
+  if (v) split_add_done(&S, (GEN)0);
   if (! split_Flx_cut_out_roots(&S, g, p))
     return all_roots_mod_p(p, lg(S.done) == 1);
   pol = polx_Flx(f[1]);
@@ -2455,7 +2585,7 @@ FqX_frob_deflate(GEN f, GEN T, GEN p)
 static GEN
 FqX_split_Trager(GEN A, GEN T, GEN p)
 {
-  GEN c, P, u, fa, n;
+  GEN c = NULL, P, u, fa, n;
   long lx, i, k;
 
   u = A;
@@ -2637,7 +2767,7 @@ F2xqX_quad_roots(GEN P, GEN T)
 static GEN
 FqX_quad_roots(GEN x, GEN T, GEN p)
 {
-  GEN s, u, D, nb, b = gel(x,3), c = gel(x,2);
+  GEN s, D, nb, b = gel(x,3), c = gel(x,2);
   if (equaliu(p, 2))
   {
     GEN f2 = ZXX_to_F2xX(x, get_FpX_var(T));
@@ -2645,13 +2775,12 @@ FqX_quad_roots(GEN x, GEN T, GEN p)
     return F2xC_to_ZXC(s);
   }
   D = Fq_sub(Fq_sqr(b,T,p), Fq_Fp_mul(c,utoi(4),T,p), T,p);
-  u = addis(shifti(p,-1), 1); /* = 1/2 */
   nb = Fq_neg(b,T,p);
   if (signe(D)==0)
-    return mkcol(Fq_Fp_mul(nb,u,T, p));
+    return mkcol(Fq_halve(nb,T, p));
   s = Fq_sqrt(D,T,p);
   if (!s) return cgetg(1, t_COL);
-  s = Fq_Fp_mul(Fq_add(s,nb,T,p),u,T, p);
+  s = Fq_halve(Fq_add(s,nb,T,p),T, p);
   return mkcol2(s,Fq_sub(nb,s,T,p));
 }
 

@@ -567,10 +567,17 @@ genselect(void *E, long (*f)(void* E, GEN x), GEN A)
   clone_unlock(A); return y;
 }
 
+static void
+check_callgen1(GEN f, const char *s)
+{
+  if (typ(f) != t_CLOSURE || closure_is_variadic(f)  || closure_arity(f) < 1)
+    pari_err_TYPE(s, f);
+}
+
 GEN
 select0(GEN f, GEN x, long flag)
 {
-  if (typ(f) != t_CLOSURE || closure_arity(f) < 1) pari_err_TYPE("select", f);
+  check_callgen1(f, "select");
   switch(flag)
   {
     case 0: return genselect((void *) f, gp_callbool, x);
@@ -587,7 +594,7 @@ parselect(GEN C, GEN D, long flag)
   long lv, l = lg(D), i, pending = 0, workid;
   GEN V, worker, done;
   struct pari_mt pt;
-  if (typ(C) != t_CLOSURE || closure_arity(C) < 1) pari_err_TYPE("parapply",C);
+  check_callgen1(C, "parselect");
   if (!is_vec_t(typ(D))) pari_err_TYPE("parapply",D);
   V = cgetg(l, t_VECSMALL); av = avma;
   worker = strtoclosure("_parapply_worker", 1, C);
@@ -612,8 +619,8 @@ GEN
 veccatapply(void *E, GEN (*f)(void* E, GEN x), GEN x)
 {
   pari_sp av = avma;
-  GEN z = shallowconcat1(vecapply(E, f, x));
-  return gerepilecopy(av, z);
+  GEN v = vecapply(E, f, x);
+  return lg(v) == 1? v: gerepilecopy(av, shallowconcat1(v));
 }
 
 static GEN
@@ -676,7 +683,7 @@ genapply(void *E, GEN (*f)(void* E, GEN x), GEN x)
 GEN
 apply0(GEN f, GEN x)
 {
-  if (typ(f) != t_CLOSURE || closure_arity(f) < 1) pari_err_TYPE("apply",f);
+  check_callgen1(f, "apply");
   return genapply((void *) f, gp_call, x);
 }
 
@@ -697,8 +704,8 @@ veccatselapply(void *Epred, long (*pred)(void* E, GEN x), void *Efun,
                             GEN (*fun)(void* E, GEN x), GEN A)
 {
   pari_sp av = avma;
-  GEN z = shallowconcat1(vecselapply(Epred, pred, Efun, fun, A));
-  return gerepilecopy(av, z);
+  GEN v = vecselapply(Epred, pred, Efun, fun, A);
+  return lg(v) == 1? v: gerepilecopy(av, shallowconcat1(v));
 }
 
 GEN
@@ -714,7 +721,7 @@ parapply(GEN C, GEN D)
   long l = lg(D), i, pending = 0, workid;
   GEN V, worker, done;
   struct pari_mt pt;
-  if (typ(C) != t_CLOSURE || closure_arity(C) < 1) pari_err_TYPE("parapply",C);
+  check_callgen1(C, "parapply");
   if (!is_vec_t(typ(D))) pari_err_TYPE("parapply",D);
   worker = strtoclosure("_parapply_worker", 1, C);
   V = cgetg(l, typ(D));
@@ -768,7 +775,7 @@ gtomat(GEN x)
       lx = lg(x);
       if (lx == 1) return cgetg(1, t_MAT);
       if (typ(gel(x,1)) == t_VEC) {
-        long j, h = lgcols(x);
+        long j, h = lg(gel(x,1));
         for (i=2; i<lx; i++) {
           if (typ(gel(x,i)) != t_VEC || lg(gel(x,i)) != h) break;
         }

@@ -81,6 +81,8 @@ typedef unsigned long pari_ulong;
 #define VARNBITS    (MAXVARN<<VARNSHIFT)
 #define MAXVARN     ((1UL<<VARNnumBITS)-1)
 #define NO_VARIABLE (2147483647L) /* > MAXVARN */
+#define VARARGBITS  HIGHBIT
+#define ARITYBITS   (~VARARGBITS)
 
 #define HIGHEXPOBIT (1UL<<(EXPOnumBITS-1))
 #define HIGHVALPBIT (1UL<<(VALPnumBITS-1))
@@ -121,19 +123,19 @@ typedef unsigned long pari_ulong;
                       (((ulong*)(x))[0]&(~LGBITS)) | evallg(s))
 #define incrprec(x)   ((x)++)
 
-#define expo(x)       ((long) ((((ulong*)(x))[1] & EXPOBITS) - HIGHEXPOBIT))
+#define expo(x)       ((long) ((((ulong)((x)[1])) & EXPOBITS) - HIGHEXPOBIT))
 #define setexpo(x,s)  (((ulong*)(x))[1]=\
                        (((ulong*)(x))[1]&(~EXPOBITS)) | (ulong)evalexpo(s))
 
-#define valp(x)       ((long) ((((ulong*)(x))[1] & VALPBITS) - HIGHVALPBIT))
+#define valp(x)       ((long) ((((ulong)((x)[1])) & VALPBITS) - HIGHVALPBIT))
 #define setvalp(x,s)  (((ulong*)(x))[1]=\
                        (((ulong*)(x))[1]&(~VALPBITS)) | (ulong)evalvalp(s))
 
-#define precp(x)      ((long) (((ulong*)(x))[1] >> PRECPSHIFT))
+#define precp(x)      ((long) (((ulong)((x)[1])) >> PRECPSHIFT))
 #define setprecp(x,s) (((ulong*)(x))[1]=\
                        (((ulong*)(x))[1]&(~PRECPBITS)) | (ulong)evalprecp(s))
 
-#define varn(x)       ((long)((((ulong*)(x))[1]&VARNBITS) >> VARNSHIFT))
+#define varn(x)       ((long)((((ulong)((x)[1]))&VARNBITS) >> VARNSHIFT))
 #define setvarn(x,s)  (((ulong*)(x))[1]=\
                        (((ulong*)(x))[1]&(~VARNBITS)) | (ulong)evalvarn(s))
 
@@ -167,5 +169,6 @@ enum {
   t_STR    =  21,
   t_VECSMALL= 22,
   t_CLOSURE = 23,
-  t_ERROR   = 24
+  t_ERROR   = 24,
+  t_INFINITY= 25
 };

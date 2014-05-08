@@ -643,6 +643,7 @@ incgam_0(GEN x, GEN expx)
   double mx = rtodbl(x), L = prec2nbits_mul(l,LOG2);
   GEN z;
 
+  if (!mx) pari_err_DOMAIN("eint1", "x","=",gen_0, x);
   if (mx > L)
   {
     double m = (L + mx)/4;
@@ -658,7 +659,7 @@ incgam_0(GEN x, GEN expx)
   }
   else
   {
-    long prec = l + nbits2extraprec((mx+log(mx))/LOG2);
+    long prec = l + (long)nbits2extraprec((mx+log(mx))/LOG2);
     GEN S, t, H, run = real_1(prec);
     n = -prec2nbits(prec);
     x = rtor(x, prec);
@@ -724,7 +725,7 @@ incgamc(GEN s, GEN x, long prec)
   { /* take cancellation into account */
     long p = LOWDEFAULTPREC;
     double X = rtodbl(gabs(gtofp(x, p), p));
-    p = l + nbits2extraprec(X*log(X));
+    p = l + (long)nbits2extraprec(X*log(X));
     x = gtofp(x, p);
     if (isinexactreal(s)) s = gtofp(s, p);
   }
@@ -2481,9 +2482,9 @@ inteta_pol(GEN q, long v, long l)
     k2 = k1 - vqn; /* = l-2 + v - vps + 1 */
     if (k1 <= 0) break;
     t = RgX_mul(q, RgX_sqr(qn));
-    t = RgX_modXn_shallow(t, k1);
+    t = RgXn_red_shallow(t, k1);
     t = RgX_mul(ps,t);
-    t = RgX_modXn_shallow(t, k1);
+    t = RgXn_red_shallow(t, k1);
     t = RgX_neg(t); /* t = (-1)^(n+1) q^(n(3n+1)/2 + 2n+1) */
     t = gerepileupto(av2, t);
     y = addmulXn(t, y, vt);
@@ -2491,7 +2492,7 @@ inteta_pol(GEN q, long v, long l)
 
     qn = RgX_mul(qn,q);
     ps = RgX_mul(t,qn);
-    ps = RgX_modXn_shallow(ps, k2);
+    ps = RgXn_red_shallow(ps, k2);
     y = addmulXn(ps, y, vps);
 
     if (low_stack(lim, stack_lim(av,1)))
@@ -3279,13 +3280,80 @@ mplambertW(GEN y)
   return gerepileuptoleaf(av,x);
 }
 
+/* exp(t (1 + O(t^n))), n >= 1 */
+static GEN
+serexp0(long v, long n)
+{
+  long i, l = n+3;
+  GEN y = cgetg(l, t_SER), t;
+  y[1] = evalsigne(1) | evalvarn(v) | evalvalp(0);
+  gel(y,2) = gen_1; t = gen_1;
+  for (i = 3; i < l; i++)
+  {
+    t = muliu(t, i-2);
+    gel(y,i) = mkfrac(gen_1, t);
+  }
+  return y;
+}
+
+static GEN
+reverse(GEN y)
+{
+  GEN z = ser2rfrac_i(y);
+  long l = lg(z);
+  return RgX_to_ser(RgXn_reverse(z, l-2), l);
+}
+static GEN
+serlambertW(GEN y, long prec)
+{
+  GEN x, t, y0;
+  long n, l, vy, val, v;
+
+  if (!signe(y)) return gcopy(y);
+  v = valp(y);
+  vy = varn(y);
+  n = lg(y)-3;
+  y0 = gel(y,2);
+  for (val = 1; val < n; val++)
+    if (!gcmp0(polcoeff0(y, val, vy))) break;
+  if (v < 0) pari_err_DOMAIN("lambertw","valuation", "<", gen_0, y);
+  if (val >= n)
+  {
+    if (v) return zeroser(vy, n);
+    x = glambertW(y0,prec);
+    return scalarser(x, vy, n+1);
+  }
+  l = 3 + n/val;
+  if (v)
+  {
+    t = serexp0(vy, l-3);
+    setvalp(t, 1); /* t exp(t) */
+    t = reverse(t);
+  }
+  else
+  {
+    y = serchop0(y);
+    x = glambertW(y0, prec);
+    /* (x + t) exp(x + t) = (y0 + t y0/x) * exp(t) */
+    t = gmul(deg1pol_shallow(gdiv(y0,x), y0, vy), serexp0(vy, l-3));
+    t = gadd(x, reverse(serchop0(t)));
+  }
+  t = gsubst(t, vy, y);
+  return normalize(t);
+}
+
 GEN
 glambertW(GEN y, long prec)
 {
+  pari_sp av;
+  GEN z;
   switch(typ(y))
   {
     case t_REAL: return mplambertW(y);
     case t_COMPLEX: pari_err_IMPL("lambert(t_COMPLEX)");
+    default:
+      av = avma; if (!(z = toser_i(y))) break;
+      return gerepileupto(av, serlambertW(z, prec));
   }
   return trans_eval("lambert",glambertW,y,prec);
 }

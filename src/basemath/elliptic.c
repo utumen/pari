@@ -87,6 +87,9 @@ checkell5(GEN E)
 void
 checkell(GEN E)
 { if (typ(E)!=t_VEC || lg(E) != 17) pari_err_TYPE("checkell",E); }
+void
+checkellisog(GEN v)
+{ if (typ(v)!=t_VEC || lg(v) != 4) pari_err_TYPE("checkellisog",v); }
 
 void
 checkell_Q(GEN E)
@@ -133,7 +136,6 @@ ell_is_integral(GEN E)
       && typ(ell_get_a6(E)) == t_INT;
 }
 
-
 static void
 checkcoordch(GEN z)
 { if (typ(z)!=t_VEC || lg(z) != 5) pari_err_TYPE("checkcoordch",z); }
@@ -169,47 +171,116 @@ doellR_roots(GEN e, long prec)
 static GEN
 ellR_root(GEN e, long prec) { return gel(ellR_roots(e,prec),1); }
 
-/* x^3 + a2 x^2 + a4 x + a6 */
-static GEN
-ellRHS(GEN e, GEN x)
+/* Given E and the x-coordinate of a point Q = [xQ, yQ], return
+ *   f(xQ) = xQ^3 + E.a2 * xQ^2 + E.a4 * xQ + E.a6
+ * where E is given by y^2 + h(x)y = f(x). */
+GEN
+ec_f_evalx(GEN E, GEN x)
 {
+  pari_sp av = avma;
   GEN z;
-  z = gadd(ell_get_a2(e),x);
-  z = gadd(ell_get_a4(e), gmul(x,z));
-  z = gadd(ell_get_a6(e), gmul(x,z));
-  return z;
+  z = gadd(ell_get_a2(E),x);
+  z = gadd(ell_get_a4(E), gmul(x,z));
+  z = gadd(ell_get_a6(E), gmul(x,z));
+  return gerepileupto(av, z); /* ((x + E.a2) * x + E.a4) * x + E.a6 */
 }
 
 /* a1 x + a3 */
 static GEN
-ellLHS0(GEN e, GEN x)
+ec_h_evalx(GEN e, GEN x)
 {
   GEN a1 = ell_get_a1(e);
   GEN a3 = ell_get_a3(e);
-  return gequal0(a1)? a3: gadd(a3, gmul(x,a1));
+  return gadd(a3, gmul(x,a1));
 }
-
 static GEN
-ellLHS0_i(GEN e, GEN x)
+Zec_h_evalx(GEN e, GEN x)
 {
   GEN a1 = ell_get_a1(e);
   GEN a3 = ell_get_a3(e);
   return signe(a1)? addii(a3, mulii(x, a1)): a3;
 }
-
-/* y^2 + a1 xy + a3 y */
+/* y^2 + a1 xy + a3 y = y^2 + h(x)y */
 static GEN
-ellLHS(GEN e, GEN z)
+ec_LHS_evalQ(GEN e, GEN Q)
 {
-  GEN y = gel(z,2);
-  return gmul(y, gadd(y, ellLHS0(e,gel(z,1))));
+  GEN x = gel(Q,1), y = gel(Q,2);
+  return gmul(y, gadd(y, ec_h_evalx(e,x)));
 }
 
-/* 2y + a1 x + a3 */
-static GEN
-d_ellLHS(GEN e, GEN z)
+/* Given E and a point Q = [xQ, yQ], return
+ *   3 * xQ^2 + 2 * E.a2 * xQ + E.a4 - E.a1 * yQ.
+ * which is the derivative of the curve equation
+ *   f(x) - (y^2 + h(x)y) = 0
+ * wrt x evaluated at Q */
+GEN
+ec_dFdx_evalQ(GEN E, GEN Q)
 {
-  return gadd(ellLHS0(e, gel(z,1)), gmul2n(gel(z,2),1));
+  pari_sp av = avma;
+  GEN x = gel(Q,1), y = gel(Q,2);
+  GEN a1 = ell_get_a1(E);
+  GEN a2 = ell_get_a2(E);
+  GEN a4 = ell_get_a4(E);
+  GEN tmp = gmul(gadd(gmulsg(3L,x), gmul2n(a2,1)), x);
+  return gerepileupto(av, gadd(tmp, gsub(a4, gmul(a1, y))));
+}
+
+/* Given E and a point Q = [xQ, yQ], return
+ *  -(2 * yQ + E.a1 * xQ + E.a3)
+ * which is the derivative of the curve equation
+ *  f(x) - (y^2 + h(x)y) = 0
+ * wrt y evaluated at Q */
+GEN
+ec_dFdy_evalQ(GEN E, GEN Q)
+{
+  pari_sp av = avma;
+  GEN x = gel(Q,1), y = gel(Q,2);
+  GEN tmp = gadd(ec_h_evalx(E,x), gmul2n(y,1));
+  return gerepileupto(av, gneg(tmp));
+}
+/* 2y + a1 x + a3 = -ec_dfdy_evalQ */
+static GEN
+ec_dLHSdy_evalQ(GEN e, GEN Q)
+{
+  GEN x = gel(Q,1), y = gel(Q,2);
+  return gadd(ec_h_evalx(e, x), gmul2n(y,1));
+}
+
+/* Given E and a point Q = [xQ, yQ], return
+ *   4 xQ^3 + E.b2 xQ^2 + 2 E.b4 xQ + E.b6
+ * which is the 2-division polynomial of E evaluated at Q */
+GEN
+ec_2divpol_evalx(GEN E, GEN x)
+{
+  pari_sp av = avma;
+  GEN b2 = ell_get_b2(E);
+  GEN b4 = ell_get_b4(E);
+  GEN b6 = ell_get_b6(E);
+  GEN t1 = gmul(gadd(gmulsg(4L, x), b2), x);
+  GEN t2 = gadd(t1, gmulsg(2L, b4));
+  return gerepileupto(av, gadd(gmul(t2, x), b6));
+}
+
+/* Given E and a point Q = [xQ, yQ], return
+ *   6 xQ^2 + E.b2 xQ + E.b4
+ * which, if f is the curve equation, is 2 dfdx - E.a1 dfdy evaluated at Q */
+GEN
+ec_half_deriv_2divpol_evalx(GEN E, GEN x)
+{
+  pari_sp av = avma;
+  GEN b2 = ell_get_b2(E);
+  GEN b4 = ell_get_b4(E);
+  GEN res = gadd(gmul(gadd(gmulsg(6L, x), b2), x), b4);
+  return gerepileupto(av, res);
+}
+
+/* Return the characteristic of the ring over which E is defined. */
+GEN
+ellbasechar(GEN E)
+{
+  pari_sp av = avma;
+  GEN D = ell_get_disc(E);
+  return gerepileuptoint(av, characteristic(D));
 }
 
 /* return basic elliptic struct y[1..13], y[14] (domain type) and y[15]
@@ -318,7 +389,7 @@ ellprint(GEN e)
   checkell5(e);
   vx = fetch_var(); name_var(vx, "X");
   vy = fetch_var(); name_var(vy, "Y"); z = mkvec2(pol_x(vx), pol_x(vy));
-  err_printf("%Ps - (%Ps)\n", ellLHS(e, z), ellRHS(e, pol_x(vx)));
+  err_printf("%Ps - (%Ps)\n", ec_LHS_evalQ(e, z), ec_f_evalx(e, pol_x(vx)));
   (void)delete_var();
   (void)delete_var(); avma = av;
 }
@@ -387,6 +458,17 @@ static void
 chk_p(GEN p, GEN p2)
 { if (!equalii(p, p2)) pari_err_MODULUS("ellinit", p,p2); }
 
+static int
+fix_nftype(GEN *pp)
+{
+  switch(nftyp(*pp))
+  {
+    case typ_NF: case typ_BNF: break;
+    case typ_BNR:*pp = bnr_get_bnf(*pp); break;
+    default: return 0;
+  }
+  return 1;
+}
 static long
 base_ring(GEN x, GEN *pp, long *prec)
 {
@@ -414,11 +496,15 @@ base_ring(GEN x, GEN *pp, long *prec)
     case t_FFELT:
       p = *pp;
       break;
+    case t_VEC:
+      t = t_VEC; p = *pp;
+      if (fix_nftype(&p)) break;
     default:
       pari_err_TYPE("elliptic curve base_ring", *pp);
       return 0;
   }
   /* Possible cases:
+   * t = t_VEC (p an nf or bnf)
    * t = t_FFELT (p t_FFELT)
    * t = t_INTMOD (p a prime)
    * t = t_PADIC (p a prime, e = padic prec)
@@ -469,6 +555,10 @@ base_ring(GEN x, GEN *pp, long *prec)
           default: pari_err_TYPE("elliptic curve base_ring", x);
         }
         break;
+      case t_COL:
+      case t_POL:
+      case t_POLMOD:
+        if (t == t_VEC) break;
       default: /* base ring too general */
         return t_COMPLEX;
     }
@@ -479,76 +569,104 @@ base_ring(GEN x, GEN *pp, long *prec)
 static GEN
 ellinit_Rg(GEN x, int real, long prec)
 {
-  pari_sp av=avma;
   GEN y;
   long s;
   if (!(y = initsmall(x, 4))) return NULL;
   s = real? gsigne( ell_get_disc(y) ): 0;
   gel(y,14) = mkvecsmall(t_ELL_Rg);
   gel(y,15) = mkvec(mkvecsmall2(prec2nbits(prec), s));
-  return gerepilecopy(av, y);
+  return y;
 }
 
 static GEN
 ellinit_Qp(GEN x, GEN p, long prec)
 {
-  pari_sp av=avma;
   GEN y;
   if (lg(x) > 6) x = vecslice(x,1,5);
   x = QpV_to_QV(x); /* make entries rational */
   if (!(y = initsmall(x, 2))) return NULL;
   gel(y,14) = mkvecsmall(t_ELL_Qp);
   gel(y,15) = mkvec(zeropadic(p, prec));
-  return gerepilecopy(av, y);
+  return y;
 }
 
 static GEN
 ellinit_Q(GEN x, long prec)
 {
-  pari_sp av=avma;
   GEN y;
   long s;
   if (!(y = initsmall(x, 8))) return NULL;
   s = gsigne( ell_get_disc(y) );
   gel(y,14) = mkvecsmall(t_ELL_Q);
   gel(y,15) = mkvec(mkvecsmall2(prec2nbits(prec), s));
-  return gerepilecopy(av, y);
+  return y;
+}
+
+/* shallow basistoalg */
+static GEN
+nftoalg(GEN nf, GEN x)
+{
+  switch(typ(x))
+  {
+    case t_INT: case t_FRAC: case t_POLMOD: return x;
+    default: return basistoalg(nf, x);
+  }
+}
+static GEN
+nfVtoalg(GEN nf, GEN x)
+{
+  long i, l;
+  GEN y = cgetg_copy(x,&l);
+  for (i=1; i<l; i++) gel(y,i) = nftoalg(nf,gel(x,i));
+  return y;
+}
+
+static GEN
+ellinit_nf(GEN x, GEN p)
+{
+  GEN y;
+  x = nfVtoalg(p, x);
+  if (!(y = initsmall(x, 1))) return NULL;
+  gel(y,14) = mkvecsmall(t_ELL_NF);
+  gel(y,15) = mkvec(p);
+  return y;
 }
 
 static GEN
 ellinit_Fp(GEN x, GEN p)
 {
-  pari_sp av=avma;
   long i;
   GEN y, disc;
   if (!(y = initsmall(x, 4))) return NULL;
   if (cmpiu(p,3)<=0) /* ell_to_a4a6_bc does not handle p<=3 */
-  {
-    y = FF_ellinit(y,p_to_FF(p,0));
-    if (!y) return NULL;
-    return gerepilecopy(av, y);
-  }
+    return FF_ellinit(y,p_to_FF(p,0));
   disc = Rg_to_Fp(ell_get_disc(y),p);
   if (!signe(disc)) return NULL;
   for(i=1;i<=13;i++)
     gel(y,i) = Fp_to_mod(Rg_to_Fp(gel(y,i),p),p);
   gel(y,14) = mkvecsmall(t_ELL_Fp);
   gel(y,15) = mkvec2(p, ell_to_a4a6_bc(y, p));
-  return gerepilecopy(av, y);
+  return y;
 }
 
 static GEN
 ellinit_Fq(GEN x, GEN fg)
 {
-  pari_sp av=avma;
   GEN y;
   if (!(y = initsmall(x, 4))) return NULL;
-  y = FF_ellinit(y,fg);
-  return y ? gerepilecopy(av, y): NULL;
+  return FF_ellinit(y,fg);
 }
 
+static GEN
+ellinit_nf_to_Fq(GEN x, GEN P)
+{
+  GEN nf = ellnf_get_nf(x);
+  GEN T,p, modP = nf_to_Fq_init(nf,&P,&T,&p);
+  x = nfV_to_FqV(vecslice(x,1,5), nf, modP);
+  return T? ellinit_Fq(x,Tp_to_FF(T,p)): ellinit_Fp(x,p);
+}
 GEN
-ellinit(GEN x, GEN p, long prec)
+ellinit(GEN x, GEN D, long prec)
 {
   pari_sp av = avma;
   GEN y;
@@ -558,16 +676,23 @@ ellinit(GEN x, GEN p, long prec)
     case t_VEC: break;
     default: pari_err_TYPE("ellxxx [not an elliptic curve (ell5)]",x);
   }
-  switch (base_ring(x, &p, &prec))
+  if (D && get_prid(D))
+  {
+    checkell(x);
+    if (ell_get_type(x) != t_ELL_NF) pari_err_TYPE("ellinit",x);
+    y = ellinit_nf_to_Fq(x, D);
+    goto END;
+  }
+  switch (base_ring(x, &D, &prec))
   {
   case t_PADIC:
-    y = ellinit_Qp(x, p, prec);
+    y = ellinit_Qp(x, D, prec);
     break;
   case t_INTMOD:
-    y = ellinit_Fp(x, p);
+    y = ellinit_Fp(x, D);
     break;
   case t_FFELT:
-    y = ellinit_Fq(x, p);
+    y = ellinit_Fq(x, D);
     break;
   case t_FRAC:
     y = ellinit_Q(x, prec);
@@ -575,11 +700,15 @@ ellinit(GEN x, GEN p, long prec)
   case t_REAL:
     y = ellinit_Rg(x, 1, prec);
     break;
+  case t_VEC:
+    y = ellinit_nf(x, D);
+    break;
   default:
     y = ellinit_Rg(x, 0, prec);
   }
+END:
   if (!y) { avma = av; return cgetg(1,t_VEC); }
-  return y;
+  return gerepilecopy(av,y);
 }
 
 /********************************************************************/
@@ -782,11 +911,11 @@ coordch_r(GEN e, GEN r)
   /* A2 = a2 + 3r */
   gel(y,2) = gadd(a2,rx3);
   /* A3 = a1 r + a3 */
-  gel(y,3) = ellLHS0(e,r);
+  gel(y,3) = ec_h_evalx(e,r);
   /* A4 = 3r^2 + 2a2 r + a4 */
   gel(y,4) = gadd(ell_get_a4(e), gmul(r,gadd(gmul2n(a2,1),rx3)));
   /* A6 = r^3 + a2 r^2 + a4 r + a6 */
-  gel(y,5) = ellRHS(e,r);
+  gel(y,5) = ec_f_evalx(e,r);
   if (lg(y) == 6) return y;
 
   b4 = ell_get_b4(e);
@@ -1145,9 +1274,10 @@ oncurve(GEN e, GEN z)
   pari_sp av;
 
   checkellpt(z); if (ell_is_inf(z)) return 1; /* oo */
+  if (ell_get_type(e) == t_ELL_NF) z = nfVtoalg(ellnf_get_nf(e), z);
   av = avma;
-  LHS = ellLHS(e,z);
-  RHS = ellRHS(e,gel(z,1)); x = gsub(LHS,RHS);
+  LHS = ec_LHS_evalQ(e,z);
+  RHS = ec_f_evalx(e,gel(z,1)); x = gsub(LHS,RHS);
   if (gequal0(x)) { avma = av; return 1; }
   pl = precision(LHS);
   pr = precision(RHS);
@@ -1191,18 +1321,26 @@ elladd(GEN e, GEN z1, GEN z2)
 
   x1 = gel(z1,1); y1 = gel(z1,2);
   x2 = gel(z2,1); y2 = gel(z2,2);
+  if (ell_get_type(e) == t_ELL_NF)
+  {
+    GEN nf = ellnf_get_nf(e);
+    x1 = nftoalg(nf, x1);
+    x2 = nftoalg(nf, x2);
+    y1 = nftoalg(nf, y1);
+    y2 = nftoalg(nf, y2);
+  }
   if (x1 == x2 || gequal(x1,x2))
   { /* y1 = y2 or -LHS0-y2 */
     if (y1 != y2)
     {
       int eq;
       if (precision(y1) || precision(y2))
-        eq = (gexpo(gadd(ellLHS0(e,x1),gadd(y1,y2))) >= gexpo(y1));
+        eq = (gexpo(gadd(ec_h_evalx(e,x1),gadd(y1,y2))) >= gexpo(y1));
       else
         eq = gequal(y1,y2);
       if (!eq) { avma = av; return ellinf(); }
     }
-    p2 = d_ellLHS(e,z1);
+    p2 = ec_dLHSdy_evalQ(e,z1);
     if (gequal0(p2)) { avma = av; return ellinf(); }
     p1 = gadd(gsub(ell_get_a4(e),gmul(ell_get_a1(e),y1)),
               gmul(x1,gadd(gmul2n(ell_get_a2(e),1),gmulsg(3,x1))));
@@ -1213,7 +1351,7 @@ elladd(GEN e, GEN z1, GEN z2)
   }
   p1 = gdiv(p1,p2);
   x = gsub(gmul(p1,gadd(p1,ell_get_a1(e))), gadd(gadd(x1,x2),ell_get_a2(e)));
-  y = gadd(gadd(y1, ellLHS0(e,x)), gmul(p1,gsub(x,x1)));
+  y = gadd(gadd(y1, ec_h_evalx(e,x)), gmul(p1,gsub(x,x1)));
   tetpil = avma; p1 = cgetg(3,t_VEC);
   gel(p1,1) = gcopy(x);
   gel(p1,2) = gneg(y); return gerepile(av,tetpil,p1);
@@ -1222,11 +1360,19 @@ elladd(GEN e, GEN z1, GEN z2)
 static GEN
 ellneg_i(GEN e, GEN z)
 {
-  GEN t;
+  GEN t, x, y;
   if (ell_is_inf(z)) return z;
+  x = gel(z,1);
+  y = gel(z,2);
+  if (ell_get_type(e) == t_ELL_NF)
+  {
+    GEN nf = ellnf_get_nf(e);
+    x = nftoalg(nf,x);
+    y = nftoalg(nf,y);
+  }
   t = cgetg(3,t_VEC);
-  gel(t,1) = gel(z,1);
-  gel(t,2) = gneg_i(gadd(gel(z,2), ellLHS0(e,gel(z,1))));
+  gel(t,1) = x;
+  gel(t,2) = gneg_i(gadd(y, ec_h_evalx(e,x)));
   return t;
 }
 
@@ -1240,7 +1386,7 @@ ellneg(GEN e, GEN z)
   t = cgetg(3,t_VEC);
   gel(t,1) = gcopy(gel(z,1));
   av = avma;
-  y = gneg(gadd(gel(z,2), ellLHS0(e,gel(z,1))));
+  y = gneg(gadd(gel(z,2), ec_h_evalx(e,gel(z,1))));
   gel(t,2) = gerepileupto(av, y);
   return t;
 }
@@ -1258,9 +1404,16 @@ static GEN
 ellordinate_i(GEN E, GEN x, long prec)
 {
   pari_sp av = avma;
-  GEN a = ellRHS(E,x), b = ellLHS0(E,x), D = gadd(gsqr(b), gmul2n(a,2));
-  GEN d, y, p;
+  GEN a, b, D, d, y, p, nf = NULL;
 
+  if (ell_get_type(E) == t_ELL_NF)
+  {
+    nf = ellnf_get_nf(E);
+    x = nftoalg(nf,x);
+  }
+  a = ec_f_evalx(E,x);
+  b = ec_h_evalx(E,x);
+  D = gadd(gsqr(b), gmul2n(a,2));
   /* solve y*(y+b) = a */
   if (gequal0(D)) {
     if (ell_get_type(E) == t_ELL_Fq && equaliu(ellff_get_p(E),2))
@@ -1290,6 +1443,12 @@ ellordinate_i(GEN E, GEN x, long prec)
     case t_ELL_Q:
       if (typ(x) == t_COMPLEX) { d = gsqrt(D, prec); break; }
       if (!issquareall(D,&d)) { avma = av; return cgetg(1,t_VEC); }
+      break;
+
+    case t_ELL_NF:
+      d = nfroots(nf, mkpoln(3, gen_1, gen_0, gneg(D)));
+      if (lg(d) == 1) { avma = av; return cgetg(1, t_VEC); }
+      d = gel(d,1);
       break;
 
     case t_ELL_Qp:
@@ -1388,7 +1547,7 @@ ellmul_CM(GEN e, GEN z, GEN n)
   x = gdiv(p1,q1);
   y = gdiv(gsub(gmul(p1p,q1), gmul(p1,q1p)), gmul(n,gsqr(q1)));
   x = gsub(x, b2ov12);
-  y = gsub( gmul(d_ellLHS(e,z), y), ellLHS0(e,x));
+  y = gsub( gmul(ec_dLHSdy_evalQ(e,z), y), ec_h_evalx(e,x));
   return mkvec2(x, gmul2n(y,-1));
 }
 
@@ -1647,7 +1806,7 @@ static GEN
 zellcx(GEN E, GEN P, long prec)
 {
   GEN roots = ellR_roots(E, prec+EXTRAPRECWORD);
-  GEN x0 = gel(P,1), y0 = d_ellLHS(E,P);
+  GEN x0 = gel(P,1), y0 = ec_dLHSdy_evalQ(E,P);
   if (gequal0(y0))
     return zell_closest_0(ellomega_cx(E,prec),x0,roots);
   else
@@ -1667,7 +1826,7 @@ zellcx(GEN E, GEN P, long prec)
 static GEN
 zellrealneg(GEN E, GEN P, long prec)
 {
-  GEN x0 = gel(P,1), y0 = d_ellLHS(E,P);
+  GEN x0 = gel(P,1), y0 = ec_dLHSdy_evalQ(E,P);
   if (gequal0(y0)) return gmul2n(gel(ellR_omega(E,prec),1),-1);
   else
   {
@@ -1687,7 +1846,7 @@ static GEN
 zellrealpos(GEN E, GEN P, long prec)
 {
   GEN roots = ellR_roots(E, prec+EXTRAPRECWORD);
-  GEN e1,e2,e3, a,b, x0 = gel(P,1), y0 = d_ellLHS(E,P);
+  GEN e1,e2,e3, a,b, x0 = gel(P,1), y0 = ec_dLHSdy_evalQ(E,P);
   if (gequal0(y0)) return zell_closest_0(ellR_omega(E,prec), x0,roots);
   e1 = gel(roots,1);
   e2 = gel(roots,2);
@@ -1848,7 +2007,7 @@ zellQp(GEN E, GEN z, long prec)
   c0 = gadd(x, gmul2n(r0,-1)); ar1 = gmul(a,r1);
   delta = gdiv(ar1, gsqr(c0));
   x0 = gmul2n(gmul(c0,gaddsg(1,Qp_sqrt(gsubsg(1,gmul2n(delta,2))))),-1);
-  y0 = gdiv(gadd(y, gmul2n(d_ellLHS(E,z), -1)), gsubsg(1, gdiv(ar1,gsqr(x0))));
+  y0 = gdiv(gadd(y, gmul2n(ec_dLHSdy_evalQ(E,z), -1)), gsubsg(1, gdiv(ar1,gsqr(x0))));
 
   x1 = gmul(x0, gsqr(gmul2n(gaddsg(1, Qp_sqrt(gdiv(gadd(x0,r1),x0))),-1)));
   y1 = gdiv(y0, gsubsg(1, gsqr(gdiv(r1,gmul2n(x1,2)))));
@@ -2583,7 +2742,7 @@ pointell(GEN e, GEN z, long prec)
   v = ellwpnum_all(e,z,1,prec);
   if (!v) { avma = av; return ellinf(); }
   gel(v,1) = gsub(gel(v,1), gdivgs(ell_get_b2(e),12));
-  gel(v,2) = gsub(gel(v,2), gmul2n(ellLHS0(e,gel(v,1)),-1));
+  gel(v,2) = gsub(gel(v,2), gmul2n(ec_h_evalx(e,gel(v,1)),-1));
   return gerepilecopy(av, v);
 }
 
@@ -2647,7 +2806,7 @@ localred_p_get_f(GEN e, GEN p)
   return (nuD - nuj) % 12 ? 2: 1;
 }
 #endif
-/* Here p > 3. e assumed integral, minim = 1 if we only want a minimal model */
+/* p > 3, e integral */
 static GEN
 localred_p(GEN e, GEN p)
 {
@@ -2678,7 +2837,7 @@ localred_p(GEN e, GEN p)
     }
     r = negi( diviuexact(r, 3) );
 
-    t = negi(ellLHS0_i(e,r));
+    t = negi(Zec_h_evalx(e,r));
     if (mpodd(t)) t = addii(t, mulii(pk, p2k));
     t = shifti(t, -1);
 
@@ -2928,39 +3087,236 @@ localred(GEN e, GEN p)
   }
 }
 
+/* Given J an ideal in HNF coprime to 2 and z algebraic integer,
+ * return b algebraic integer such that z + 2b in  J */
+static GEN
+approx_mod2(GEN nf, GEN J, GEN z)
+{
+  GEN b = z;
+  long i;
+  if (typ(b) == t_INT)
+  {
+    if (mpodd(b)) b = addii(b, gcoeff(J,1,1));
+    return shifti(negi(b),-1);
+  }
+  for (i = lg(J)-1; i >= 1; i--)
+  {
+    if (mpodd(gel(b,i))) b = ZC_add(b, gel(J,i));
+  }
+  return gshift(ZC_neg(b), -1);
+}
+
+/* Given J an ideal in HNF coprime to 3 and z algebraic integer,
+ * return b algebraic integer such that z + 3b in  J */
+static GEN
+approx_mod3(GEN nf, GEN J, GEN z)
+{
+  GEN b = z;
+  long i;
+  if (typ(b) == t_INT)
+  {
+    long s = smodis(b,3);
+    if (s)
+    {
+      GEN Jz = gcoeff(J,1,1);
+      if (smodis(Jz, 3) == s)
+        b = subii(b, Jz);
+      else
+        b = addii(b, Jz);
+    }
+    return diviiexact(b, stoi(-3));
+  }
+  for (i = lg(J)-1; i >= 1; i--)
+  {
+    long s = smodis(gel(b,i), 3);
+    if (!s) continue;
+    if (smodis(gcoeff(J,i,i), 3) == s)
+      b = ZC_sub(b, gel(J,i));
+    else
+      b = ZC_add(b, gel(J,i));
+  }
+  return ZC_Z_divexact(b, stoi(-3));
+}
+
+/* Local reduction, residual characteristic >= 5. E/nf, P prid
+* Output: f, kod, [u,r,s,t], c */
+static GEN
+nflocalred_p(GEN e, GEN P)
+{
+  GEN nf = ellnf_get_nf(e), T,p, modP = nf_to_Fq_init(nf,&P,&T,&p);
+  long c, f, vc4, vc6, vD, kod, m;
+  GEN ch, c4, c6, D, z, pi, piinv;
+
+  c4 = ell_get_c4(e);
+  c6 = ell_get_c6(e);
+  D = ell_get_disc(e);
+  vc4= nfval(nf,c4,P);
+  vc6= nfval(nf,c6,P);
+  vD = nfval(nf,D,P);
+  m = minss(vc4/4, vc6/6);
+  piinv = pr_get_tau(P);
+  if (typ(piinv) == t_MAT) piinv = gel(piinv,1);
+  piinv = gdiv(piinv, p); /* v_P(piinv) = -1, v_Q(piinv) >= 0, Q!=P */
+  pi = nfinv(nf, piinv); /* local uniformizer */
+
+  if(m <= 0) ch = init_ch();
+  else
+  { /* model not minimal */
+    GEN r,s,t, a1,a2,a3, u,ui,ui2,ui4,ui6,ui12;
+    u = nfpow_u(nf,pi,m);
+    ui = nfpow_u(nf,piinv,m);
+    ui2 = nfsqr(nf,ui);
+    ui4 = nfsqr(nf,ui2);
+    ui6 = nfmul(nf,ui2,ui4);
+    ui12 = nfsqr(nf,ui6);
+    c4 = nfmul(nf,c4,ui4); vc4-= 4*m;
+    c6 = nfmul(nf,c6,ui6); vc6-= 6*m;
+    D = nfmul(nf,D,ui12);  vD -= 12*m;
+    a1 = nf_to_scalar_or_basis(nf, ell_get_a1(e));
+    a2 = nf_to_scalar_or_basis(nf, ell_get_a2(e));
+    a3 = nf_to_scalar_or_basis(nf, ell_get_a3(e));
+    s = approx_mod2(nf, idealpow(nf,P,stoi(m)),   a1);
+    r = gsub(a2, nfmul(nf,s,gadd(a1,s)));
+    r = approx_mod3(nf, idealpow(nf,P,stoi(2*m)), r);
+    t = gadd(a3, nfmul(nf,r,a1));
+    t = approx_mod2(nf, idealpow(nf,P,stoi(3*m)), t);
+    ch = mkvec4(u,r,s,t);
+  }
+
+  kod = 0; c = 1;
+  /* minimal at P */
+  if (3*vc4 < vD)
+  { /* v(j) < 0 */
+    if (vc4==0)
+    { /* v(c4) = v(c6) = 0, multiplicative reduction */
+      f = 1; kod = 4+vD;
+      z = Fq_neg(nf_to_Fq(nf,c6,modP), T,p);
+      if (Fq_issquare(z,T,p))
+        c = vD;/* split */
+      else
+        c = odd(vD)?1 : 2; /* non-split */
+    }
+    else
+    { /* v(c4) = 2, v(c6) = 3, potentially multiplicative */
+      GEN Du;
+      f = 2; kod = 2-vD;
+      (void)nfvalrem(nf, D, P, &Du);
+      z = nf_to_Fq(nf, Du, modP);
+      if(odd(vD))
+      {
+        GEN c6u;
+        (void)nfvalrem(nf, c6, P, &c6u);
+        c6u = nf_to_Fq(nf, c6u, modP);
+        z = Fq_mul(z, c6u, T,p);
+      }
+      c = Fq_issquare(z,T,p)? 4: 2;
+    }
+  }
+  else
+  { /* v(j) >= 0 */
+    f = vD? 2: 0;
+    switch(vD)
+    {
+      GEN piinv2, piinv3, piinv4, w;
+      case 0: kod = 0; c = 1; break;
+      case 2: kod = 2; c = 1; break;
+      case 3: kod = 3; c = 2; break;
+      case 4: kod = 4;
+        z = nfmul(nf,c6,nfsqr(nf,piinv));
+        z = nf_to_Fq(nf, z, modP);
+        z = Fq_Fp_mul(z,stoi(-6),T,p);
+        c = Fq_issquare(z,T,p)? 3: 1;
+        break;
+      case 6: kod = -1;
+        piinv2 = nfsqr(nf,piinv);
+        piinv3 = nfmul(nf,piinv,piinv2);
+        z = nfmul(nf,c4,piinv2); z = nf_to_Fq(nf, z, modP);
+        z = Fq_Fp_mul(z,stoi(-3), T,p);
+        w = nfmul(nf,c6,piinv3); w = nf_to_Fq(nf, w, modP);
+        w = Fq_Fp_mul(w,gen_m2, T,p);
+        c = 1 + FqX_nbroots(mkpoln(4, gen_1,gen_0,z,w), T,p);
+        break;
+      case 8: kod = -4;
+        piinv4 = nfpow_u(nf,piinv,4);
+        z = nfmul(nf,c6,piinv4); z = nf_to_Fq(nf, z, modP);
+        z = Fq_Fp_mul(z,stoi(-6),T,p);
+        c = Fq_issquare(z,T,p)? 3: 1;
+        break;
+      case 9: kod = -3; c = 2; break;
+      case 10: kod = -2; c = 1; break;
+    }
+  }
+  return localred_result(f,kod,c,ch);
+}
+static GEN
+nflocalred(GEN e, GEN  pr)
+{
+  GEN p = pr_get_p(pr);
+  if (cmpiu(p, 3) <= 0) pari_err_IMPL("nflocalred (p < 5)");
+  return nflocalred_p(e,pr);
+}
+
 GEN
 elllocalred(GEN e, GEN p)
 {
   pari_sp av = avma;
-  checkell_Q(e);
-  if (typ(ell_get_disc(e)) != t_INT)
-    pari_err_TYPE("elllocalred [not an integral curve]",e);
-  if (typ(p) != t_INT) pari_err_TYPE("elllocalred [prime]",p);
-  if (signe(p) <= 0) pari_err_PRIME("elllocalred",p);
-  return gerepileupto(av, localred(e, p));
+  checkell(e);
+  switch(ell_get_type(e))
+  {
+    case t_ELL_Q:
+      if (typ(ell_get_disc(e)) != t_INT)
+        pari_err_TYPE("elllocalred [not an integral curve]",e);
+      if (typ(p) != t_INT) pari_err_TYPE("elllocalred [prime]",p);
+      if (signe(p) <= 0) pari_err_PRIME("elllocalred",p);
+      return gerepileupto(av, localred(e, p));
+    default: pari_err_TYPE("elllocalred", e);
+    case t_ELL_NF:
+      checkprid(p);
+      return gerepileupto(av, nflocalred(e, p));
+  }
 }
 
+/* typ(c) = t_INT or t_FRAC */
+static GEN
+handle_Q(GEN c, GEN *pd)
+{
+  *pd = (typ(c) == t_INT)? NULL: gel(c,2);
+  return c;
+}
+static GEN
+handle_coeff(GEN nf, GEN c, GEN *pd)
+{
+  *pd = NULL;
+  switch(typ(c))
+  {
+    case t_INT: *pd = NULL; return c;
+    case t_FRAC: *pd = gel(c,2); return c;
+    case t_POL: case t_POLMOD: case t_COL:
+      if (nf)
+      {
+        c = nf_to_scalar_or_basis(nf,c);
+        return handle_Q(Q_content(c), pd);
+      }
+    default: pari_err_TYPE("ellintegralmodel",c);
+      return NULL;
+  }
+}
 /* Return an integral model for e / Q. Set v = NULL (already integral)
  * or the variable change [u,0,0,0], u = 1/t, t > 1 integer making e integral */
 static GEN
 ellintegralmodel(GEN e, GEN *pv)
 {
-  GEN a = cgetg(6,t_VEC), t, u, L;
+  GEN a = cgetg(6,t_VEC), t, u, L, nf;
   long i, l, k;
 
+  nf = (ell_get_type(e) == t_ELL_NF)?checknf(ellnf_get_nf(e)): NULL;
   L = cgetg(1, t_VEC);
   for (i = 1; i < 6; i++)
   {
-    GEN c = gel(e,i);
-    gel(a,i) = c;
-    switch(typ(c))
-    {
-      case t_INT: break;
-      case t_FRAC: /* partial factorization */
-        L = shallowconcat(L, gel(Z_factor_limit(gel(c,2), 0),1));
-        break;
-      default: pari_err_TYPE("ellintegralmodel [not a rational curve]",e);
-    }
+    GEN d;
+    gel(a,i) = handle_coeff(nf, gel(e,i), &d);
+    if (d) /* partial factorization of denominator */
+      L = shallowconcat(L, gel(Z_factor_limit(d, 0),1));
   }
   /* a = [a1, a2, a3, a4, a6] */
   l = lg(L); if (l == 1) { if (pv) *pv = NULL; return e; }
@@ -3106,7 +3462,7 @@ min_get_v(ellmin_t *M, GEN E)
   GEN r, s, t;
   r = diviuexact(subii(mulis(M->u2,M->b2), ell_get_b2(E)), 12);
   s = shifti(subii(M->a1? M->u: gen_0, ell_get_a1(E)), -1);
-  t = shifti(subii(M->a3? M->u3: gen_0, ellLHS0(E,r)), -1);
+  t = shifti(subii(M->a3? M->u3: gen_0, ec_h_evalx(E,r)), -1);
   return mkvec4(M->u,r,s,t);
 }
 
@@ -4158,7 +4514,7 @@ hell(GEN e, GEN a, long prec)
     y = gadd(y, gmul(qn, gsin(gmulsg(n,z),prec)));
     if (gexpo(qn) < -prec2nbits(prec)) break;
   }
-  p1 = gmul(gsqr(gdiv(gmul2n(y,1), d_ellLHS(e,a))), pi2surw);
+  p1 = gmul(gsqr(gdiv(gmul2n(y,1), ec_dLHSdy_evalQ(e,a))), pi2surw);
   p1 = gsqr(gsqr(gdiv(p1, gsqr(gsqr(denom(gel(a,1)))))));
   p1 = gdiv(gmul(p1,q), ell_get_disc(e));
   p1 = gmul2n(glog(gabs(p1,prec),prec), -5);
@@ -4287,7 +4643,7 @@ exp4hellagm(GEN E, GEN z, long prec)
   {
     GEN eh = exphellagm(E, elladd(E, z,z), 0, prec);
     /* h_oo(2P) = 4h_oo(P) - log |2y + a1x + a3| */
-    return gmul(eh, gabs(d_ellLHS(E, z), prec));
+    return gmul(eh, gabs(ec_dLHSdy_evalQ(E, z), prec));
   }
   return exphellagm(E, z, 1, prec);
 }
@@ -4302,7 +4658,7 @@ ellheightoo(GEN E, GEN z, long prec)
   {
     GEN eh = exphellagm(E, elladd(E, z,z), 0, prec);
     /* h_oo(2P) = 4h_oo(P) - log |2y + a1x + a3| */
-    h = gmul(eh, gabs(d_ellLHS(E, z), prec));
+    h = gmul(eh, gabs(ec_dLHSdy_evalQ(E, z), prec));
   }
   else
     h = exphellagm(E, z, 1, prec);
@@ -4344,7 +4700,7 @@ ellheight0(GEN e, GEN a, long flag, long prec)
   if (ell_is_inf(a)) return gen_0;
   if (!oncurve(e,a))
     pari_err_DOMAIN("ellheight", "point", "not on", strtoGENstr("E"),a);
-  psi2 = Q_numer(d_ellLHS(e,a));
+  psi2 = Q_numer(ec_dLHSdy_evalQ(e,a));
   if (!signe(psi2)) { avma = av; return gen_0; }
   switch(flag)
   {
@@ -4564,7 +4920,7 @@ elltaniyama(GEN e, long prec)
     gel(X,n+2) = gerepileupto(av2, s1);
   }
   w = gmul(d,derivser(x)); setvalp(w, valp(w)+1);
-  w = gsub(w, ellLHS0(e,x));
+  w = gsub(w, ec_h_evalx(e,x));
   c = cgetg(3,t_VEC);
   gel(c,1) = gcopy(x);
   gel(c,2) = gmul2n(w,-1); return gerepileupto(av, c);
@@ -4594,7 +4950,7 @@ best_in_cycle(GEN e, GEN p, long k)
     q = elladd(e,q,p0);
     if (ugcd(i,k)==1 && smaller_x(gel(q,1), gel(p,1))) p = q;
   }
-  return (gsigne(d_ellLHS(e,p)) < 0)? ellneg_i(e,p): p;
+  return (gsigne(ec_dLHSdy_evalQ(e,p)) < 0)? ellneg_i(e,p): p;
 }
 
 /* <p,q> = E_tors, possibly NULL (= oo), p,q independent unless NULL
@@ -4818,7 +5174,7 @@ nagelllutz(GEN e)
   lr = ratroot(pol); nlr=lg(lr)-1;
   for (t=1,i=1; i<=nlr; i++)
   {
-    GEN x = gel(lr,i), y = gmul2n(gneg(ellLHS0(e,x)), -1);
+    GEN x = gel(lr,i), y = gmul2n(gneg(ec_h_evalx(e,x)), -1);
     gel(r,++t) = mkvec2(x, y);
   }
   ld = absi_factor(gmul2n(ell_get_disc(e), 4));
@@ -4831,7 +5187,7 @@ nagelllutz(GEN e)
     lr = ratroot(ZX_Z_sub(pol, shifti(sqri(d), 6)));
     for (i=1; i<lg(lr); i++)
     {
-      GEN x = gel(lr,i), y = gmul2n(gsub(d, ellLHS0(e,x)), -1);
+      GEN x = gel(lr,i), y = gmul2n(gsub(d, ec_h_evalx(e,x)), -1);
       p1 = mkvec2(x, y);
       if (is_new_torsion(e,r,p1,t2))
       {
@@ -5202,16 +5558,16 @@ elltatepairing(GEN E, GEN P, GEN Q, GEN m)
 
 /* E/Q, return cardinal including the (possible) ramified point */
 static GEN
-ellcard_ram(GEN E, GEN p)
+ellcard_ram(GEN E, GEN p, int *good_red)
 {
   GEN a4, a6, D = Rg_to_Fp(ell_get_disc(E), p);
   if (!signe(D))
   {
     pari_sp av = avma;
-    int good_red;
-    GEN ap = is_minimal_ap(E, p, &good_red);
+    GEN ap = is_minimal_ap(E, p, good_red);
     return gerepileuptoint(av, subii(addiu(p,1), ap));
   }
+  *good_red = 1;
   if (equaliu(p,2)) return utoi(cardmod2(E));
   if (equaliu(p,3)) return utoi(cardmod3(E));
   ell_to_a4a6(E,p,&a4,&a6);
@@ -5222,10 +5578,15 @@ static GEN
 checkellp(GEN E, GEN p, const char *s)
 {
   GEN q;
-  if (p)
+  if (p) switch(typ(p))
   {
-    if (typ(p)!=t_INT) pari_err_TYPE(s,p);
-    if (cmpis(p, 2) < 0) pari_err_DOMAIN(s,"p", "<", gen_2, p);
+    case t_INT:
+      if (cmpis(p, 2) < 0) pari_err_DOMAIN(s,"p", "<", gen_2, p);
+      break;
+    case t_VEC:
+      q = get_prid(p);
+      if (q) { p = q; break; }
+    default: pari_err_TYPE(s,p);
   }
   checkell(E);
   switch(ell_get_type(E))
@@ -5240,6 +5601,7 @@ checkellp(GEN E, GEN p, const char *s)
       q = ellff_get_p(E);
       if (p && !equalii(p, q)) pari_err_TYPE(s,p);
       return q;
+    case t_ELL_NF:
     case t_ELL_Q:
       if (p) return p;
     default:
@@ -5253,6 +5615,7 @@ ellap(GEN E, GEN p)
 {
   pari_sp av = avma;
   GEN q, card;
+  int goodred;
   p = checkellp(E, p, "ellap");
   switch(ell_get_type(E))
   {
@@ -5263,7 +5626,7 @@ ellap(GEN E, GEN p)
     q = FF_q(ellff_get_field(E)); card = ellff_get_card(E);
     break;
   case t_ELL_Q:
-    q = p; card = ellcard_ram(E, p);
+    q = p; card = ellcard_ram(E, p, &goodred);
     break;
   default:
     pari_err_TYPE("ellap",E);
@@ -5300,9 +5663,9 @@ ellcard(GEN E, GEN p)
   case t_ELL_Q:
     {
       pari_sp av = avma;
-      GEN N = ellcard_ram(E, p);
-      GEN D = Rg_to_Fp(ell_get_disc(E), p);
-      if (!signe(D)) N = subis(N, 1); /* remove singular point */
+      int goodred;
+      GEN N = ellcard_ram(E, p, &goodred);
+      if (!goodred) N = subis(N, 1); /* remove singular point */
       return gerepileuptoint(av, N);
     }
   default:

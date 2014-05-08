@@ -389,7 +389,7 @@ root_bound(GEN P0)
   /* P0 = lP x^d + Q, deg Q < d */
   Q = normalizepol_lg(Q, d+2);
   for (k=lg(Q)-1; k>1; k--) gel(Q,k) = absi(gel(Q,k));
-  k = (long)(cauchy_bound(P0) / LOG2);
+  k = (long)(fujiwara_bound(P0));
   for (  ; k >= 0; k--)
   {
     pari_sp av = avma;
@@ -1384,8 +1384,9 @@ long
 poliscyclo(GEN f)
 {
   pari_sp av = avma;
-  long d = degpol(f);
+  long d;
   if (typ(f) != t_POL) pari_err_TYPE("poliscyclo", f);
+  d = degpol(f);
   if (d <= 0 || !RgX_is_ZX(f)) return 0;
   if (!equali1(gel(f,d+2)) || !is_pm1(gel(f,2))) return 0;
   if (d == 1) return signe(gel(f,2)) > 0? 2: 1;

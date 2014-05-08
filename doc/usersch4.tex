@@ -835,9 +835,7 @@ there are four \tet{varargs} functions:
 
 \fun{GEN}{mkintn}{long n, ...}
 returns the non-negative \typ{INT} whose development in base $2^{32}$
-is given by the following $n$ words (\kbd{unsigned long}). It is assumed that
-all such arguments are less than $2^{32}$ (the actual \kbd{sizeof(long)} is
-irrelevant, the behavior is also as above on $64$-bit machines).
+is given by the following $n$ 32bit-words (\kbd{unsigned int}).
 \bprog
   mkintn(3, a2, a1, a0);
 @eprog
@@ -1487,6 +1485,21 @@ functions to create or to evaluate \typ{CLOSURE}s are documented in
 
 \fun{long}{closure_arity}{GEN C} returns the arity of the \typ{CLOSURE}.
 
+\fun{long}{closure_is_variadic}{GEN C} returns $1$ if the closure \kbd{C} is
+variadic, $0$ else.
+
+\subsec{Type \typ{INFINITY} (infinity)}\kbdsidx{t_INFINITY}\sidx{infinity}
+
+This type has a single \typ{INT} component, which is either $1$ or $-1$,
+corresponding to $+\infty$ and $-\infty$ respectively.
+
+\fun{GEN}{mkmoo}{} returns $-\infty$
+
+\fun{GEN}{mkoo}{} returns $\infty$
+
+\fun{long}{inf_get_sign}{GEN x} returns $1$ if $x$ is $+\infty$, and $-1$
+if $x$ is $-\infty$.
+
 \subsec{Type \typ{LIST} (list)}\kbdsidx{t_LIST}\sidx{list}
 this type was introduced for specific \kbd{gp} use and is rather inefficient
 compared to a straightforward linked list implementation (it requires more
@@ -1958,7 +1971,7 @@ iterator but as a procedure with callbacks.
 
 \fun{void}{forell}{void *E, long fun(void*, GEN), GEN a, GEN b}
 goes through the same curves as \tet{forell(ell,a,b,)}, calling
-\tet{fun(E, ell)} for each curves \kbd{ell}, stopping if \kbd{fun} returns a
+\tet{fun(E, ell)} for each curve \kbd{ell}, stopping if \kbd{fun} returns a
 non-zero value.
 
 \fun{void}{forsubgroup}{void *E, long fun(void*, GEN), GEN G, GEN B}
