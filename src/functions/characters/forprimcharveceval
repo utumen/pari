@@ -8,4 +8,4 @@ Help: forprimcharveceval(chi=g,a=v,code,{p},{flag}): evaluate code on all vector
   conjugates.
 Doc:
   Fast loop designed for evaluation of Dirichlet series of all primitive
-  characters. Each loop takes #v multiplications.
+  characters. Each loop takes \#v multiplications.

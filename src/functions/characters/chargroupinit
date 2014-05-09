@@ -3,7 +3,7 @@ Section: number_theoretical
 C-Name: chargroupinit
 Prototype: G
 Help: chargroupinit(N): initialize the group G of Dirichlet
-  characters modulo N, in particular the Conrey logarithm $\Z\N\Z\to G$.
+  characters modulo N, in particular the Conrey logarithm $\Z/N\Z\to G$.
 Doc:
   initialize the group G of Dirichlet
-  characters modulo N, in particular the Conrey logarithm $\Z\N\Z\to G$.
+  characters modulo N, in particular the Conrey logarithm $\Z/N\Z\to G$.
