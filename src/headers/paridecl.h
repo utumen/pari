@@ -1392,6 +1392,7 @@ GEN     initzeta(GEN pol, long prec);
 GEN     dirzetak(GEN nf, GEN b);
 
 /* dirichlet.c */
+
 void    checkchargroup(GEN c);
 void    checkchar(GEN chi);
 void    checkprimchar(GEN C, GEN chi);
@@ -1410,7 +1411,16 @@ GEN     charveceval(GEN C, GEN chi, long K, long prec);
 GEN     charnumprimitive(GEN N);
 void    forprimchar(GEN C, GEN code, long flag);
 void    forchar0(GEN G, GEN code, long flag);
-void   forprimcharveceval(GEN v, GEN C, GEN code, long flag, long prec);
+void    forprimcharveceval(GEN v, GEN C, GEN code, long flag, long prec);
+
+/* Ldeg12.c */
+
+GEN     Linitchar(GEN C, GEN chi);
+GEN     Linitell(GEN ell);
+GEN     Lpoints(GEN L, GEN tmax, long der, long flag, long prec);
+GEN     Lfunction(GEN L, GEN t, GEN pts, long prec);
+GEN     Lzfunction(GEN L, GEN t, GEN pts, long prec);
+GEN     Lzeros(GEN L, GEN tmin, GEN tmax, GEN step, long prec);
 
 /* base1.c */
 

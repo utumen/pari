@@ -142,7 +142,7 @@ param_points(GEN Ltyp, GEN N, double Y, double tmax, long der, long prec,
  * Compute F transform at regularly spaced points
  * */
 
-static GEN
+  GEN
 vecF1_kl(GEN h, long L, long K, GEN N, long e, GEN a, long deprec, long prec)
 {
   GEN eh;	  /* real */
@@ -797,12 +797,11 @@ gammafactor(GEN L, GEN s, long prec)
 }
 
   GEN
-lcriticalline(GEN L, GEN t, GEN pts, long flag, long prec)
+lcritical(GEN L, GEN t, GEN pts, long flag, long prec)
 {
   pari_sp av = avma;
   long w1 = gel(L, L_TYPE)[T_WT] + 1, der = 0, real = gel(L, L_TYPE)[T_REAL] ;
   /* FIXME: der should be max derivative (if t is a t_SER) */
-  long der = 0;
   GEN s, gam;
   /* FIXME: switch series / real */
   if(pts == NULL) pts = Lpoints(L, t, der, 2, prec);

@@ -1,0 +1,7 @@
+Function: Lzeros
+Section: number_theoretical
+C-Name: Lzeros
+Prototype: GGGDGp
+Help: Lzeros(L, tmin, tmax, {tstep}): compute all[*] zeros of L on the critical
+  line between tmin and tmax. [*] currently no Turing check is made, and some
+  zeros may be missing.

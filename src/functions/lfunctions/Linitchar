@@ -1,0 +1,6 @@
+Function: Linitchar
+Section: number_theoretical
+C-Name: Linitchar
+Prototype: GG
+Help: Linitchar(G,chi): initialize the Dirichlet L function of character chi
+  in G (see charinit).

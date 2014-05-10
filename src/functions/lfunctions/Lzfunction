@@ -1,0 +1,7 @@
+Function: Lzfunction
+Section: number_theoretical
+C-Name: Lzfunction
+Prototype: GGDGp
+Help: Lzfunction(L, t, {pts}): compute the Hardy Z function of L at height t.
+  If more than one value is needed, set pts = Lpoints(L, tmax) to precompute
+  the inverse Mellin transform values.

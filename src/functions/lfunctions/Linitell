@@ -1,0 +1,6 @@
+Function: Linitell
+Section: number_theoretical
+C-Name: Linitell
+Prototype: G
+Help: Linitchar(E): initialize the elliptic curve L function L(E,s) of the
+  elliptic curve E (see ellinit).

@@ -1,0 +1,7 @@
+Function: Lpoints
+Section: number_theoretical
+C-Name: Lpoints
+Prototype: GGD0,L,D0,L,p
+Help: Lpoints(L, tmax, der=0, flag): precompute values of the inverse Mellin
+  transform of the L function L, allowing to compute L(c+it) for t<tmax and
+  r derivatives. flag is technical. 
