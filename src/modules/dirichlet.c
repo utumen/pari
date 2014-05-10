@@ -694,7 +694,6 @@ charvecevalint_smallK(GEN C, GEN chi, long K)
 {
   GEN a, b;
   long k, order;
-  printf("small K\n");
   a = cgetg(K, t_VECSMALL);
   order = itou(gel(chi, C_ORD));
   for(k = 1; k < K; ++k)
@@ -716,7 +715,6 @@ charvecevalint_medK(GEN C, GEN chi, long K)
   /* prime by prime */
   GEN a;
   long L, l, k, order;
-  printf("med K\n");
   L = lg( gel(C, G_CYC) );
   a = cgetg(K, t_VECSMALL);
   order = itou(gel(chi, C_ORD));
@@ -756,7 +754,6 @@ charvecevalint_bigK(GEN C, GEN chi, long K)
   GEN a, e, x, g, v;
   long N, order, l = 0, j, k;
   pari_sp av;
-  printf("big K\n");
   N = itos(gel(C, G_MOD));
   a = cgetg((K ? K+1 : N+1), t_VECSMALL);
   av = avma;

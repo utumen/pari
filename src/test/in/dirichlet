@@ -87,7 +87,7 @@ t = exp(-Pi/nn); t2 = t^2; dt = t;
 s1 = t; for(k=2,K,dt *= t2; t *= dt; if(a[k]>=0, s1 += z^a[k]*t));
 2*arg(s1) - 2*Pi
 
-/* root number by complete Gauss sum -- *much* slower */
+/* root number by complete Gauss sum -- *much* slower for large moduli */
 
 a = charvecevalint(gg, cc, 0);
 zN = exp(2*I*Pi/nn);
