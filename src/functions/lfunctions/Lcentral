@@ -1,0 +1,6 @@
+Function: Lcentral
+Section: number_theoretical
+C-Name: Lcentral
+Prototype: GD0,L,DGp
+Help: Lcentral(L, {r=0}, {pts}): return the value at the central point of the derivative
+  of order r of L(s). Set pts to precomputed points if available (see Lpoints).

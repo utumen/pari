@@ -657,17 +657,17 @@ vecF(GEN LL, GEN C, long flag)
  */
 
   GEN
-mplambda(GEN t, GEN vec, GEN h, long real, long prec)
+glambda(GEN t, GEN vec, GEN h, long real, long prec)
 {
-  GEN ehs, elhs;	  /* real */
+  GEN ehs, elhs;
   long L;
   GEN r;
   if(!is_intreal_t(typ(t)) && typ(t) != t_SER)
-    pari_err_TYPE("mplambda",t);
+    pari_err_TYPE("glambda",t);
   if (!is_matvec_t(typ(vec)))
-    pari_err_TYPE("mplambda",vec);
+    pari_err_TYPE("glambda",vec);
   if (typ(h) != t_REAL)
-    pari_err_TYPE("mplambda",h);
+    pari_err_TYPE("glambda",h);
   /* assume vec is a grid */
   L = lg(vec)-1;
   //ehs = expIr(mulrr(h, gtofp(t, prec)));
@@ -689,6 +689,38 @@ mplambda(GEN t, GEN vec, GEN h, long real, long prec)
   }
   //return mulrr(mulsr(2, h), r);
   return gmul(mulsr(2, h), r);
+}
+
+  GEN
+mplambdaderies(GEN t, GEN vec, GEN h, long der, long real, long prec)
+{
+  GEN ehs, elhs;
+  long L;
+  GEN r;
+  if(!is_intreal_t(typ(t)))
+    pari_err_TYPE("glambda",t);
+  if (!is_matvec_t(typ(vec)))
+    pari_err_TYPE("glambda",vec);
+  if (typ(h) != t_REAL)
+    pari_err_TYPE("glambda",h);
+  /* assume vec is a grid */
+  L = lg(vec)-1;
+  ehs = expIr(mulrr(h, gtofp(t, prec)));
+  if(real)
+    elhs = (real == 1) ? gen_1 : mkcomplex(gen_0, gen_m1);
+  else
+    elhs = expIr(mpneg(garg(gel(vec, 1), prec)));
+  r = greal(gmul(greal(gel(vec, 1)), elhs)); /* FIXME: sure ? */
+  {
+    long l;
+    /* FIXME: summing backward may be more stable */
+    for (l = 2; l <= L; ++l)
+    {
+      elhs = gmul(elhs, ehs);
+      r = addrr(r, mulsr(2, greal(gmul(gel(vec, l), elhs))));
+    }
+  }
+  return mulrr(mulsr(2, h), r);
 }
 
 /* ************************************************************************
@@ -765,7 +797,7 @@ Llambda(GEN t, GEN C, long real, long prec)
   //  default;
   //  break;
   //}
-  lambda = mplambda(t, gel(C, C_VEC), gel(C, C_H), real, cprec);
+  lambda = glambda(t, gel(C, C_VEC), gel(C, C_H), real, cprec);
   //output(lambda);
   return gprec_w(lambda, prec);
 }
@@ -823,15 +855,22 @@ Lzfunction(GEN L, GEN t, GEN pts, long prec)
 }
 
   GEN
-Lcritical(GEN L, GEN t, GEN pts, long prec)
+Lvalue(GEN L, GEN t, GEN pts, long prec)
 {
   return lcritical(L, t, pts, 0, prec);
 }
 
-//  GEN
-//Lcentral(GEN L, long der, GEN pts, long prec)
-//{
-//}
+  GEN
+Lcentral(GEN L, long der, GEN pts, long prec)
+{
+  GEN t, r;
+  long v = -1;
+  t = scalarser(gen_1, v, der + 1);
+  gel(t, 2) = gen_0; gel(t, 3) = gen_1;
+  r = lcritical(L, t, pts, 0, prec);
+  r = polcoeff0(r, der, v);
+  return gmul(r, mpfact(der));
+}
 
   GEN
 zeros_dichotomy(GEN L, GEN tmin, GEN tmax, GEN step, long prec)
@@ -848,14 +887,14 @@ zeros_dichotomy(GEN L, GEN tmin, GEN tmax, GEN step, long prec)
   z = cgetg(nt+1, t_VEC);
   for( nz = 1; nz <= nt; ++nz) gel(z, nz) = gen_0;
   nz = 0;
-  sgn = signe(mplambda(tmin, vec, h, real, cprec));
+  sgn = signe(glambda(tmin, vec, h, real, cprec));
   t2 = tmin;
   av2 = avma; limit = stack_lim(avma, 2);
   for( ; nt >= 0 ; --nt )
   {
     t1 = t2;
     t2 = mpadd(t2, step);
-    v = mplambda(rtor(t2,cprec), vec, h, real, cprec);
+    v = glambda(rtor(t2,cprec), vec, h, real, cprec);
     if(signe(v) != sgn)
     {
       sgn = signe(v);
@@ -883,7 +922,7 @@ _zeval(void *E, GEN t)
 {
     _args_t *x = (_args_t *) E;
     t = rtor(t, x->prec);
-    return mplambda(t, x->vec, x->h, x->real, x->prec);
+    return glambda(t, x->vec, x->h, x->real, x->prec);
 }
 
 GEN
