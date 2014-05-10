@@ -1,0 +1,6 @@
+L = Linitell(ellinit("5077a1"));
+Lcentral(L)
+Lcentral(L, 3)
+Lzeros(L, -5, 5)
+pts = Lpoints(L, 10);
+plot(x=-10, 10, Lzfunction(L, x, pts))
