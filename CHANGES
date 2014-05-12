@@ -26,6 +26,13 @@ XR  9- padicfields(huge p, d) was very slow [even though ramification is tame]
    14- [libpari] nfpow_u didn't handle non-integral rational numbers
    15- eint1(0) -> stack overflow [#1568]
    16- liftint(List([0])) -> gerepile bug
+   17- factorint(n,flag): flag was ignored when n fit into a long
+   18- factor(n,lim): lim was ignored when n fit into a long
+   19- nfrootsQ(t_POL with leading coeff -1) could miss some solutions, e.g.
+       nfroots(,-y^2-24476*y+119814917) -> [] instead of [-28657,4181]
+   20- precprime(1) -> invalid t_INT [#1576]
+   21- gaffsg(0, t_PADIC): wrong valuation
+   22- thue(f^e*g, ...), e even, (f,g)=1 missed solutions such that f<0
 
   Added
     1- add optional argument to sumdigits to specify the base
@@ -83,3 +90,10 @@ BA  7- rootpadicfast renamed ZpX_roots
            we now use the closed interval [a,b]: more intuitive given the new
            syntax, and compatible with polrootsreal()
 BA 10- [libpari] mkintn: handles arguments as 32bit unsigned int
+   11- nfdisc, nfbasis: no longer support the old (T,flag,fa) arguments.
+       Use the generic [T,listP] syntax (see 2.6.0-C105)
+   12- factorpadic: no longer support the deprecated (no-op) 'flag' argument
+   13- thue() sort solutions lexicographically
+
+Removed
+  - deprecated functions nfbasis0, nfdisc0, factorpadic0
