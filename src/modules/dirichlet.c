@@ -5,18 +5,24 @@
  * Pascal Molin (molin.maths@gmail.com)
  *
  * TODO:
- * - implement charveceval for K small compared to N and for large K
- *   (just make copies)
+ *
+ * - implement multievaluation discrete log for charvecevalint
+ *
+ *   - BSGS reusing the precomputations (of size \sqrt(Kn) )
+ *
+ *   - index calculus
+ *
+ * - use same ideas for charveceval (and use leaf copies)
  *
  * - implement powers of roots of unity mechanism (precompute some
  *   powers + baby-step giant-step)
- *
- * - use multiplicativity in charveceval ? (direuler-like)
  *
  * - gauss sum via root number (one is done in the test file)
  *
  * - reorganize components (intmod for gen/modulus, remove unnecessary
  *   components)
+ *
+ * - choose interface for smallchar/char (long/Fp/t_INT)
  *
  * ***************************************************************** */
 #include "pari.h"
