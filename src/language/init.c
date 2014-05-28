@@ -2406,7 +2406,7 @@ static void init_walltime(void) { (void)clock_gettime(CLOCK_MONOTONIC,&t0); }
 #elif defined(USE_GETTIMEOFDAY)
 static struct timeval tv0;
 static void init_walltime(void) { (void)gettimeofday(&tv0, NULL); }
-#elif defined(USE_FTIMEFORWALLTIME)
+#elif defined(USE_FTIME) || defined(USE_FTIMEFORWALLTIME)
 static struct timeb tp0;
 static void init_walltime(void) { (void)ftime(&tp0, NULL); }
 #endif
@@ -2425,7 +2425,7 @@ getwalltime(void)
     return (tv.tv_sec-tv0.tv_sec)*1000 + (tv.tv_usec - tv0.tv_usec + 500)/1000;
   else
     return getabstime();
-#elif defined(USE_FTIMEFORWALLTIME)
+#elif defined(USE_FTIME) || defined(USE_FTIMEFORWALLTIME)
   struct timeb tp;
   if (!ftime(&tp))
     return (tp.time-tp0.time)*1000 + tp.millitm - tp0.millitm;
