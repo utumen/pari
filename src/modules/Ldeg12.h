@@ -1,6 +1,3 @@
-#include <pari/pari.h>
-#include <pari/paripriv.h>
-
 GEN Linitchar(GEN C, GEN chi);
 GEN Linitell(GEN ell);
 GEN Lpoints(GEN L, GEN tmax, long der, long flag, long prec);
