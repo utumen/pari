@@ -13,7 +13,8 @@
  * - zeros
  *
  * ***************************************************************** */
-#include <pari/pari.h>
+#include "pari.h"
+#include "paripriv.h"
 #include "Ldeg12.h"
 
 /* vecsmall for L function type */
@@ -777,11 +778,12 @@ Lpoints(GEN L, GEN tmax, long der, long flag, long prec)
 }
 
   GEN
-Llambda(GEN t, GEN C, long real, long prec)
+glambda_pts(GEN t, GEN pts, long real, long prec)
 {
-  long cprec = gel(C, C_PAR)[P_CPREC];
+  long cprec = gel(pts, C_PAR)[P_CPREC];
   GEN lambda;
   t = gprec_w(t, cprec);
+  lambda = glambda(t, gel(pts, C_VEC), gel(pts, C_H), real, cprec);
   //output(t);
   //switch (typ(t))
   //{
@@ -797,9 +799,15 @@ Llambda(GEN t, GEN C, long real, long prec)
   //  default;
   //  break;
   //}
-  lambda = glambda(t, gel(C, C_VEC), gel(C, C_H), real, cprec);
-  //output(lambda);
   return gprec_w(lambda, prec);
+}
+
+  GEN
+Llambda(GEN L, GEN t, GEN pts, long prec)
+{
+  long der = 0, flag = 2;
+  if(pts == NULL) pts = Lpoints(L, t, der, flag, prec);
+  return glambda_pts(t, pts, gel(L, L_TYPE)[T_REAL], prec);
 }
 
 
@@ -845,7 +853,7 @@ lcritical(GEN L, GEN t, GEN pts, long flag, long prec)
   gam = gammafactor(L, s, prec);
   if (flag) gam = gabs(gam, prec);
   //output(gam);
-  return gerepilecopy(av, gdiv(Llambda(t, pts, real, prec), gam));
+  return gerepilecopy(av, gdiv(glambda_pts(t, pts, real, prec), gam));
 }
 
   GEN
@@ -855,7 +863,7 @@ Lzfunction(GEN L, GEN t, GEN pts, long prec)
 }
 
   GEN
-Lvalue(GEN L, GEN t, GEN pts, long prec)
+Ltvalue(GEN L, GEN t, GEN pts, long prec)
 {
   return lcritical(L, t, pts, 0, prec);
 }
