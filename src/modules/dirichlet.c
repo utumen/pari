@@ -677,7 +677,7 @@ chareval(GEN C, GEN chi, GEN b, GEN z, long prec)
   return gerepileupto(av, charevalz(C, chi, b, z));
 }
 
-
+/* set -1 at all multiples of p in P */
   void
 _fix_vecsmallatprimes(GEN a, GEN P, long K, long even)
 {
@@ -788,11 +788,11 @@ charvecevalint_bigK(GEN C, GEN chi, long K)
     /* write next values */
     for(k=j+1;k<=l;k++) { x[k] = x[j]; e[k] = e[j];}
   }
-  K = K ? K+1 : N+1;
+  K = K ? K : N;
   /* fill non invertibles with -1, by sieving */
-  _fix_vecsmallatprimes(a, gel(C, G_FP), K, (N%2==0) );
+  _fix_vecsmallatprimes(a, gel(C, G_FP), (K>N) ? N : K, (N%2==0) );
   /* copy if K > N */
-  if( K > N ) for(j=N+1;j<=K;++j) a[j] = a[j-N];
+  if( K > N ) for(j=1,k=N+1;k<=K;++j,++k) a[k] = a[j];
   avma = av;
   return a;
 }
