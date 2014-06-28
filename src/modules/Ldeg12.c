@@ -18,32 +18,44 @@
 #include "Ldeg12.h"
 
 /* vecsmall for L function type */
-#define T_DEG   1 /* degree */
-#define T_WT    2 /* motivic weight */
-#define T_SHIFT 3 /* gamma shift */
-#define T_REAL  4 /* real (autodual) */
-#define T_SIZE  5 
+typedef enum {
+  T_NULL ,
+  T_DEG  , /* degree */
+  T_WT   , /* motivic weight */
+  T_SHIFT, /* gamma shift */
+  T_REAL , /* real (autodual) */
+  T_SIZE 
+} en_type;
 
 /* vec for L function */
-#define L_N    1 /* conductor: int */
-#define L_OBJ  2 /* algebraic object (ell, char) */
-#define L_TYPE 3 /* invariants: vecsmall */
-#define L_SIZE 4
+typedef enum {
+  L_NULL ,
+  L_N   , /* conductor: int */
+  L_OBJ , /* algebraic object (ell, char) */
+  L_TYPE, /* invariants: vecsmall */
+  L_SIZE
+} en_lfunc;
 
 /* vecsmall for computation params */
-#define P_RPREC 1 /* result prec */
-#define P_CPREC 2 /* computation prec */
-#define P_DER   3 /* number of derivatives */
-#define P_L     4 /* number of points */
-#define P_K     5 /* length of series */
-#define P_SIZE  6
+typedef enum {
+  P_NULL ,
+  P_RPREC, /* result prec */
+  P_CPREC, /* computation prec */
+  P_DER  , /* number of derivatives */
+  P_L    , /* number of points */
+  P_K    , /* length of series */
+  P_SIZE
+} en_param;
 
 /* vec for precomputation */
-#define C_TMAX 1   /* real (keep it for warning purposes) */
-#define C_H    2   /* real */
-#define C_PAR  3   /* parameters: vecsmall */
-#define C_VEC  4   /* computed F values */
-#define C_SIZE 5
+typedef enum {
+  C_NULL ,
+  C_TMAX,   /* real (keep it for warning purposes) */
+  C_H   ,   /* real */
+  C_PAR ,   /* parameters: vecsmall */
+  C_VEC ,   /* computed F values */
+  C_SIZE
+} en_comp;
 
 /* ************************************************************************
  * define L functions
@@ -268,11 +280,11 @@ vecF1_lk(GEN h, long L, long K, GEN N, long e, GEN a, long prec)
     for (k = 2; k <= K; ++k)
       gel(a, k) = gmulgs(gel(a, k), k);
   }
-  printf("%ld\n",e);
-  output(sN);
-  output(seh);
-  output(sleh);
-  output(a);
+  //printf("%ld\n",e);
+  //output(sN);
+  //output(seh);
+  //output(sleh);
+  //output(a);
   {
     long l;
     pari_sp av2 = avma;
@@ -296,7 +308,7 @@ vecF1_lk(GEN h, long L, long K, GEN N, long e, GEN a, long prec)
           ek = mulrr(ek, dk);
           if (!gequal0(gel(a, k)))
             Sl = gadd(Sl, gmul(gel(a, k), ek));
-          if(l==1) output(Sl); /* fixme */
+          //if(l==1) output(Sl); /* fixme */
         }
       }
       if (e)
