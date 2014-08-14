@@ -5172,3 +5172,117 @@ START:
   res = gerepilecopy(av0, res); if (precdouble) gunclone(nf);
   return res;
 }
+
+static long
+bnfcountideals(GEN nf, GRHcheck_t *S, long LIMC)
+{
+  double logC = log((double)LIMC);
+  long count = 0;
+  ulong pC = 0;
+  long lC;
+  GRHprime_t *pr = S->primes, *prlim = pr + S->nprimes;
+  lC = uisprimepower(LIMC, &pC);
+  cache_prime_dec(S, LIMC, nf);
+  pr = S->primes;
+  prlim = pr + S->nprimes;
+  for (; pr < prlim && pr->p <= LIMC; pr++)
+  {
+    unsigned char *fs, *ns;
+    long j, lim;
+    if (pr->p == pC)
+      lim = lC;
+    else
+      lim = (long)(logC/pr->logp);
+    DEC_ELTS(pr->dec, fs, ns, j);
+    while (--j > 0) if (fs[j] <= lim) count += ns[j];
+  }
+  return count;
+}
+
+GEN
+buch_limc(GEN nf, GEN divs, long prec)
+{
+  long N, R1, LIMC2, high, low, LIMCMAX, i, l;
+  long limLOGD2;
+  double LOGD, LOGD2;
+  pari_sp av, av2;
+  GEN D, res;
+  GRHcheck_t GRHcheck;
+  GRHoptim_t GRHoptim;
+  pari_timer T, T0;
+  if (!divs || typ(divs) == t_INT)
+    l = 2;
+  else
+    l = lg(divs);
+  res = cgetg(4, t_MAT);
+  gel(res, 1) = cgetg(l+1, t_COL);
+  for (i = 1; i <= l; i++) gcoeff(res, i, 1) = icopy(gen_1);
+  gel(res, 2) = gcopy(gel(res, 1));
+  gel(res, 3) = gcopy(gel(res, 1));
+  av = avma;
+  if (!divs)
+    divs = mkvecsmall(0);
+  else if (typ(divs) != t_VECSMALL)
+    divs = gtovecsmall(divs);
+  if (typ(nf) == t_POL) nf = nfinit(nf, prec);
+  else nf = checknf(nf);
+  nf_get_sign(nf, &R1, &N); N = R1+2*N;
+  D = absi(nf_get_disc(nf));
+  if (DEBUGLEVEL) err_printf("R1 = %ld, R2 = %ld\nD = %Ps\n",R1,(N-R1)/2, D);
+  LOGD = gtodouble(glog(D,LOWDEFAULTPREC)); LOGD2 = LOGD*LOGD;
+  if (DEBUGLEVEL) timer_start(&T);
+  timer_start(&T0);
+  init_GRHcheck(&GRHcheck, N, R1, LOGD);
+  cache_prime_dec(&GRHcheck, expi(D) < 16 ? 97: 1223, nf);
+  high = low = 2;
+  limLOGD2 = (long)(LOGD2 * log(LOGD) * log(LOGD) / 16);
+  LIMCMAX = maxss(1, (long)(12.*LOGD2));
+  ngrhchk = 0;
+  i = 0;
+  if (0 && LOGD > 2000)
+  {
+    LIMC2 = 1;
+    affui(LIMCMAX, gcoeff(res,i+1,1));
+    gcoeff(res,i+1,2) = gen_0;;
+    gcoeff(res,i+1,3) = gen_0;
+  }
+  else
+  {
+    dbg_printf("high: %ld\n", high);
+    while (!GRHchk(nf, &GRHcheck, high))
+    {
+      low = high;
+      if (high >= limLOGD2)       high += maxss(2,high/16);
+      else high = minss(high*2, limLOGD2);
+      dbg_printf("high: %ld\n", high);
+    }
+    while (high - low > 1)
+    {
+      long test = (low+high)/2;
+      dbg_printf("test: %ld\n", test);
+      if (GRHchk(nf, &GRHcheck, test))
+        high = test;
+      else
+        low = test;
+    }
+    LIMC2 = high;
+    if (LIMC2 > LIMCMAX) LIMC2 = LIMCMAX;
+    affui(LIMC2, gcoeff(res,i+1,1));
+    affui(bnfcountideals(nf, &GRHcheck, LIMC2), gcoeff(res,i+1,2));
+    affui(timer_delay(&T0), gcoeff(res,i+1,3));
+  }
+  if (DEBUGLEVEL) timer_printf(&T, " computing Bach constant (LIMC = %ld, %ld checks)", LIMC2, ngrhchk);
+  init_GRHoptim(&T, &GRHcheck, &GRHoptim, N, R1, D);
+  for (av2 = avma; ++i < lg(divs); avma = av2)
+  {
+    ngrhoptimchk = 0;
+    LIMC2 = GRHoptimize(nf, &GRHoptim, divs[i]);
+    if (DEBUGLEVEL) timer_printf(&T, "optimizing Bach constant (LIMC = %ld, %ld checks)", LIMC2, ngrhoptimchk);
+    affui(LIMC2, gcoeff(res,i+1,1));
+    affui(bnfcountideals(nf, &GRHcheck, LIMC2), gcoeff(res,i+1,2));
+    affui(timer_delay(&T0), gcoeff(res,i+1,3));
+  }
+  free_GRHcheck(&GRHcheck);
+  avma = av;
+  return res;
+}

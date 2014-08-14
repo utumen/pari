@@ -1,0 +1,11 @@
+Function: buch_limc
+Section: number_fields
+C-Name: buch_limc
+Prototype: GDGp
+Help: buch_limc(P,{divs=[0]}) produce a matrix of optimized LIMC. Each row
+ contains the LIMC, the number of ideals up to LIMC and the time required for
+ the computation. The first row corresponds to the result of BDyDF paper and
+ the rows starting at the second one to Grenie--Molteni's optimal algorithm,
+ where the number of steps is limited to the corresponding element of divs.
+ Limit 0 means unlimited.
+Doc: as help.
