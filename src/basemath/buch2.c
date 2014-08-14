@@ -5287,9 +5287,9 @@ buch_limc(GEN nf, GEN divs, long prec)
   GRHoptim_t GRHoptim;
   pari_timer T, T0;
   if (!divs || typ(divs) == t_INT)
-    l = 2;
+    l = 3;
   else
-    l = lg(divs);
+    l = lg(divs)+1;
   res = cgetg(4, t_MAT);
   gel(res, 1) = cgetg(l+1, t_COL);
   for (i = 1; i <= l; i++) gcoeff(res, i, 1) = icopy(gen_1);
@@ -5358,6 +5358,11 @@ buch_limc(GEN nf, GEN divs, long prec)
     affui(bnfcountideals(nf, &GRHcheck, LIMC2), gcoeff(res,i+1,2));
     affui(timer_delay(&T0), gcoeff(res,i+1,3));
   }
+  LIMC2 = newalgo(nf, &GRHcheck, N, R1, LOGD);
+  if (DEBUGLEVEL) timer_printf(&T, " computing Bach constant with new algo (LIMC = %ld, %lu checks)", LIMC2, newgrhchk);
+  affui(LIMC2, gcoeff(res,i+1,1));
+  affui(bnfcountideals(nf, &GRHcheck, LIMC2), gcoeff(res,i+1,2));
+  affui(timer_delay(&T0), gcoeff(res,i+1,3));
   free_GRHcheck(&GRHcheck);
   avma = av;
   return res;
