@@ -313,6 +313,7 @@ vecF1_lk(GEN h, long L, long K, GEN N, long e, GEN a, long prec)
       }
       if (e)
         Sl = gmul(Sl, gmul(elh, sN));
+        /* Sl = gmul(Sl, elh); TODO: could remove sN*/
       gel(S, l) = gmul(Sl, sleh);
       sleh = mulrr(sleh, seh);
       if (avma < limit)
