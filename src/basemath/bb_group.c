@@ -309,22 +309,49 @@ nafrep(GEN n, long e)
 }
 
 static GEN
-sliding_window_naf_pow(GEN x, GEN n, long e, void *E, GEN (*sqr)(void*,GEN),
+nafrepu(ulong n, long e)
+{
+  long i, l = expu(n);
+  long w = BITS_IN_LONG-e;
+  GEN v = cgetg(l+3,t_VECSMALL);
+  pari_sp av = avma;
+  for (i=1; n>0; i++)
+  {
+    long ni = 0;
+    if (odd(n))
+    {
+      ni = ((long)(n<<w))>>w; /* sign-extended remainder */
+      n  -= ni;
+    }
+    v[i] = ni;
+    n >>= 1;
+  }
+  setlg(v,i);
+  avma = av;
+  return v;
+}
+
+static GEN
+sliding_window_naf_powu(GEN x, ulong n, long e, void *E, GEN (*sqr)(void*,GEN),
                                                       GEN (*mul)(void*,GEN,GEN),
                                                       GEN (*inv)(void*,GEN))
 {
-  pari_sp ltop = avma, av, lim;
-  long w, u = 1UL<<(e-2);
-  GEN naf = nafrep(n, e);
+  pari_sp ltop = avma, av;
+  long u = 1UL<<(e-2);
+  GEN naf = nafrepu(n, e);
   long i, l = lg(naf);
+  GEN z = NULL, tw;
   GEN tab = cgetg(1+u, t_VEC);
-  GEN x2 = sqr(E, x), z = NULL, tw;
   gel(tab, 1) = x;
-  for (i=2; i<=u; i++) gel(tab,i) = mul(E, gel(tab,i-1), x2);
-  av = avma; lim = stack_lim(av, 1);
+  if (u >= 2)
+  {
+    GEN x2 = sqr(E, x);
+    for (i=2; i<=u; i++) gel(tab,i) = mul(E, gel(tab,i-1), x2);
+  }
+  av = avma;
   for (i=l-1; i > 0; i--)
   {
-    w = naf[i];
+    long w = naf[i];
     if (w)
     {
       if (w < 0)
@@ -334,7 +361,47 @@ sliding_window_naf_pow(GEN x, GEN n, long e, void *E, GEN (*sqr)(void*,GEN),
       z = z ? mul(E, sqr(E, z), tw): tw;
     }
     else z = sqr(E, z);
-    if (low_stack(lim, stack_lim(av,1)))
+    if (gc_needed(av, 1))
+    {
+      if (DEBUGMEM>1) pari_warn(warnmem,"sliding_window_naf_pow");
+      z = gerepilecopy(av, z);
+    }
+  }
+  return gerepilecopy(ltop, z);
+}
+
+
+static GEN
+sliding_window_naf_pow(GEN x, GEN n, long e, void *E, GEN (*sqr)(void*,GEN),
+                                                      GEN (*mul)(void*,GEN,GEN),
+                                                      GEN (*inv)(void*,GEN))
+{
+  pari_sp ltop = avma, av;
+  long u = 1UL<<(e-2);
+  GEN naf = nafrep(n, e);
+  long i, l = lg(naf);
+  GEN z = NULL, tw;
+  GEN tab = cgetg(1+u, t_VEC);
+  gel(tab, 1) = x;
+  if (u >= 2)
+  {
+    GEN x2 = sqr(E, x);
+    for (i=2; i<=u; i++) gel(tab,i) = mul(E, gel(tab,i-1), x2);
+  }
+  av = avma;
+  for (i=l-1; i > 0; i--)
+  {
+    long w = naf[i];
+    if (w)
+    {
+      if (w < 0)
+        tw = inv(E, gel(tab, 1+((-w)>>1)));
+      else
+        tw = gel(tab, 1+(w>>1));
+      z = z ? mul(E, sqr(E, z), tw): tw;
+    }
+    else z = sqr(E, z);
+    if (gc_needed(av, 1))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"sliding_window_naf_pow");
       z = gerepilecopy(av, z);
@@ -358,6 +425,16 @@ gen_nafpow(GEN x, GEN n, void *E, GEN (*sqr)(void*,GEN),
   return sliding_window_naf_pow(x, n, 7, E, sqr, mul, inv);
 }
 
+GEN
+gen_nafpowu(GEN x, ulong n, void *E, GEN (*sqr)(void*,GEN),
+                                  GEN (*mul)(void*,GEN,GEN), GEN (*inv)(void*,GEN))
+{
+  long l;
+  if (n==1) return gcopy(x);
+  l = expu(n);
+  if (l<=24)  return sliding_window_naf_powu(x, n, 2, E, sqr, mul, inv);
+  return sliding_window_naf_powu(x, n, 3, E, sqr, mul, inv);
+}
 /***********************************************************************/
 /**                                                                   **/
 /**                    DISCRETE LOGARITHM                             **/

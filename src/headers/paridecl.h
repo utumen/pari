@@ -1782,6 +1782,8 @@ GEN gen_ellgroup(GEN N, GEN F, GEN *pt_m, void *E, const struct bb_group *grp,
 GEN gen_factored_order(GEN a, GEN o, void *E, const struct bb_group *grp);
 GEN gen_nafpow(GEN x, GEN n, void *E, GEN (*sqr)(void*,GEN),
                                       GEN (*mul)(void*,GEN,GEN), GEN (*inv)(void*,GEN));
+GEN gen_nafpowu(GEN x, ulong n, void *E, GEN (*sqr)(void*,GEN),
+                                  GEN (*mul)(void*,GEN,GEN), GEN (*inv)(void*,GEN));
 GEN gen_order(GEN x, GEN o, void *E, const struct bb_group *grp);
 GEN gen_select_order(GEN o, void *E, const struct bb_group *grp);
 
