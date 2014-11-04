@@ -342,14 +342,14 @@ $p$ of $N$.
 \fun{GEN}{gen_order}{GEN x, GEN N, void *E, const struct bb_group *grp}
 If $N$ is a multiple of the order of $x$, as an \typ{INT} or a
 factorization matrix, then this function returns the order of $x$ as
-an \typ{INT}; otherwise it returns \kbd{gen_0}.  If $N$ is \kbd{NULL},
+an \typ{INT}; otherwise it returns \kbd{gen\_0}.  If $N$ is \kbd{NULL},
 a type error is raised.
 
 \fun{GEN}{gen_factored_order}{GEN x, GEN N, void *E, const struct bb_group *grp}
 If $N$ is a multiple of the order of $x$, as an \typ{INT} or a
 factorization matrix, then this function returns $[o,F]$, where $o$ is
 the order of $x$ and $F$ is the factorization of $o$; otherwise it
-returns \kbd{gen_0}.  If $N$ is \kbd{NULL}, a type error is raised.
+returns \kbd{gen\_0}.  If $N$ is \kbd{NULL}, a type error is raised.
 
 \fun{GEN}{gen_select_order}{GEN v, GEN N, void *E, const struct bb_group *grp}
 $v$ being a vector of possible order of the group, try to find the true order
