@@ -596,6 +596,10 @@ gen_order(GEN a, GEN o, void *E, const struct bb_group *grp)
   if (!m) pari_err_TYPE("gen_order [missing order]",a);
   o = gel(m,1);
   m = gel(m,2); l = lgcols(m);
+  if (l == 1) {
+    avma = av;
+    return grp->equal1(a) ? gen_1 : gen_0;
+  }
   for (i = l-1; i; i--)
   {
     GEN t, y, p = gcoeff(m,i,1);
@@ -609,11 +613,11 @@ gen_order(GEN a, GEN o, void *E, const struct bb_group *grp)
     }
     if (grp->equal1(y)) o = t;
     else {
-      long y_is_one;
-      for (j = 1; ! (y_is_one = grp->equal1(y)) && j < e; j++)
+      for (j = 1; j <= e; j++) {
         y = grp->pow(E, y, p);
-      if ( ! y_is_one) {
-        pari_printf("y = %Ps, p = %Ps, j = %ld, e = %ld, o = %Ps\n", y, p, j, e, o);
+        if (grp->equal1(y)) break;
+      }
+      if (j > e) {
         avma = av;
         return gen_0;
       }
