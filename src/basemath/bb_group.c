@@ -609,10 +609,13 @@ gen_order(GEN a, GEN o, void *E, const struct bb_group *grp)
     }
     if (grp->equal1(y)) o = t;
     else {
-      for (j = 1; j < e; j++)
-      {
+      long y_is_one;
+      for (j = 1; ! (y_is_one = grp->equal1(y)) && j < e; j++)
         y = grp->pow(E, y, p);
-        if (grp->equal1(y)) break;
+      if ( ! y_is_one) {
+        pari_printf("y = %Ps, p = %Ps, j = %ld, e = %ld, o = %Ps\n", y, p, j, e, o);
+        avma = av;
+        return gen_0;
       }
       if (j < e) {
         if (j > 1) p = powiu(p, j);
