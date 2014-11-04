@@ -584,7 +584,7 @@ gen_PH_log(GEN a, GEN g, GEN ord, void *E, const struct bb_group *grp)
 /**                    ORDER OF AN ELEMENT                            **/
 /**                                                                   **/
 /***********************************************************************/
-/*Find the exact order of a assuming a^o==1*/
+/* If a^o==1, return the exact order of a; otherwise return gen_0. */
 GEN
 gen_order(GEN a, GEN o, void *E, const struct bb_group *grp)
 {
@@ -630,7 +630,8 @@ gen_order(GEN a, GEN o, void *E, const struct bb_group *grp)
   return gerepilecopy(av, o);
 }
 
-/*Find the exact order of a assuming a^o==1, return [order,factor(order)] */
+/* If a^o==1, return the exact order of a as [order, factor(order)];
+ * otherwise return gen_0. */
 GEN
 gen_factored_order(GEN a, GEN o, void *E, const struct bb_group *grp)
 {
@@ -642,6 +643,11 @@ gen_factored_order(GEN a, GEN o, void *E, const struct bb_group *grp)
   if (!m) pari_err_TYPE("gen_factored_order [missing order]",a);
   o = gel(m,1);
   m = gel(m,2); l = lgcols(m);
+  if (l == 1) {
+    /* Handle case o = 1 separately */
+    avma = av;
+    return gen_0;
+  }
   P = cgetg(l, t_COL); ind = 1;
   F = cgetg(l, t_COL);
   for (i = l-1; i; i--)
@@ -657,10 +663,14 @@ gen_factored_order(GEN a, GEN o, void *E, const struct bb_group *grp)
     }
     if (grp->equal1(y)) o = t;
     else {
-      for (j = 1; j < e; j++)
+      for (j = 1; j <= e; j++)
       {
         y = grp->pow(E, y, p);
         if (grp->equal1(y)) break;
+      }
+      if (j > e) {
+        avma = av;
+        return gen_0;
       }
       gel(P,ind) = p;
       gel(F,ind) = utoipos(j);
