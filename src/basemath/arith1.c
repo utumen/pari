@@ -3045,17 +3045,30 @@ Fl_order(ulong a, ulong o, ulong p)
 {
   pari_sp av = avma;
   GEN m, P, E;
-  long i;
+  long i, lgP;
   if (!o) o = p-1;
   m = factoru(o);
   P = gel(m,1);
   E = gel(m,2);
-  for (i = lg(P)-1; i; i--)
+  lgP = lg(P);
+  if (lgP == 1) {
+    avma = av;
+    return a == 1 ? 1 : 0;
+  }
+  for (i = lgP-1; i; i--)
   {
     ulong j, l=P[i], e=E[i], t = o / upowuu(l,e), y = Fl_powu(a, t, p);
     if (y == 1) o = t;
     else {
-      for (j = 1; j < e; j++) { y = Fl_powu(y, l, p); if (y == 1) break; }
+      for (j = 1; j <= e; j++)
+      {
+        y = Fl_powu(y, l, p);
+        if (y == 1) break;
+      }
+      if (j > e) {
+        avma = av;
+        return 0;
+      }
       o = t *  upowuu(l, j);
     }
   }
