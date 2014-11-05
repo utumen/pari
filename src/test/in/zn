@@ -48,3 +48,8 @@ p=2^80+13; znlog(Mod(3,p),Mod(2,p))
 g=Mod(3,11);
 v=[I,-1,Mat(1),matid(2)/2,Mat([5,1])];
 a=Mod(-1,11); for(i=1,#v, print(iferr(znlog(a,g,v[i]),E,E)));
+
+znorder(Mod(3, 7), 5) == 0;
+znorder(Mod(3, 7), 6) == 6;
+znorder(Mod(3, 7), 27670116110564327424) == 6;
+znorder(Mod(3, 7), 27670116110564327425) == 0;
