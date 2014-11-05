@@ -84,6 +84,9 @@ BA 60- ellcard over non-prime fields of large char could return wrong results
    63- (1+I)*(1+1/2*I) => wrong result (type errors) [#1619]
    64- contfracpnqn([a]) => [1,a;0,1] instead of [a,1;1,0]
    65- primes([2^50, 2^50+200000]) => stack overflow
+   66- issquare((x+1/2)^2,&z); z => 1.0*x+0.5 instead of x+1/2
+   67- possibly wrong result in nfsnf
+   68- possibly missing roots in nfroots (when using Trager)
 
   Added
     1- add optional argument to sumdigits to specify the base
@@ -106,7 +109,8 @@ LGr13- GP function polrootsreal
    14- GP constant "oo" (for +/- infinity)
    15- [libpari] New functions mkoo, mkmoo, inf_get_sign
    16- [libpari] New functions ellbasechar, ec_f_evalx, ec_dfdx_evalQ,
-   ec_dfdy_evalQ, ec_2divpol_evalx, ec_half_deriv_2divpol_evalx
+   ec_dfdy_evalQ, ec_2divpol_evalx, ec_half_deriv_2divpol_evalx, ec_h_evalx,
+   ec_dmFdy_evalQ, ec_bmodel
 HIL17- GP functions ellisogeny, ellisogenyapply
    18- [libpari] New function RgX_coeff
 BA 19- [libpari] New functions Fl_halve, Fp_halve, Flx_halve, Fq_halve
@@ -143,7 +147,7 @@ BA 43- GP function powers and libpari function gpowers
 BA 45- [libpari] functions FpX_Frobenius, FpX_matFrobenius, Flx_Frobenius,
        Flx_matFrobenius, ZpX_Frobenius
    46- [libpari] function ser_isexactzero
-BA 47- [libpari] functions ZV_chinese, Z_ZV_mod
+BA 47- [libpari] functions ZV_chinese, Z_ZV_mod, Z_nv_mod
 BA 48- GP function fromdigits
 BA 49- [libpari] functions Zp_sqrt, ZpXQ_sqrt
    50- GP functions mscuspidal, mseisenstein, msnew, mssplit, msqexpansion,
@@ -155,11 +159,20 @@ BA 53- [libpari] functions Fl_powers, Fp_powers, Fl_ellj,
                            Fl_ellj_to_a4a6, Flxq_ellj_to_a4a6
 BA 54- [libpari] functions FpXQX_div_by_X_x, FqX_div_by_X_x
 HIL55- [libpari] function Flx_oneroot_split, zxX_to_FlxX
-BA 56- [libpari] functions Flv_inv_pre, Flv_inv_inplace, Flv_inv_inplace_pre
+BA 56- [libpari] functions Flv_inv_pre, Flv_inv_inplace, Flv_inv_pre_inplace
 HIL57- GP function ellissupersingular
 HIL58- [libpari] functions Fp_elljissupersingular, FpXQ_elljissupersingular,
-BA 59- [libpari] function umodsu, zx_to_Flx
+BA 59- [libpari] functions umodsu, zx_to_Flx
    60- GP function qfbredsl2
+   61- [libpari] functions ell_is_integral, ellintegralmodel, ellQ_get_CM,
+   ellorder_Q, ellap_CM_fast, point_to_a4a6, point_to_a4a6, Fl_elltrace_CM,
+   Fle_changepoint, Fle_changepointinv
+   62- allow elltors and ellorder for E/K number field
+   63- GP function ellxn, ellisdivisible
+HIL64- [libpari] function family Flj_*
+   65- [libpari] idealprimedec_limit
+   66- [libpari] modpr_get_p, modpr_get_T, modpr_get_pr
+   67- GP function nfsplitting
 
   Changed
     1- make log(+/-I) return (+/-)Pi/2*I with gen_0 real part [#1556]
@@ -219,6 +232,9 @@ BA 25- setrand now return a (huge) integer instead of a vecsmall
    33- default 'compatible' has been obsoleted. It is now a no-op.
    34- zeta(odd integer): use Borwein's "sumalt" algorithm (10 times faster
        than previous at \p1000)
+   35- elltors flags are now deprecated (and ignored, removed corresponding
+       code)
+   36- add optional flag to nfhnf / nfsnf: return transformation matrices
 
 Removed
    1- deprecated functions nfbasis0, nfdisc0, factorpadic0

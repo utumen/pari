@@ -486,7 +486,6 @@ Qevproj_init0(GEN M)
       if (lg(M) == 5) return M;
       break;
     case t_MAT:
-      checksqmat(M, lg(M)-1);
       M = Q_primpart(M);
       RgM_check_ZM(M,"Qevproj_init");
       return Qevproj_init(M);
@@ -677,7 +676,7 @@ msqexpansion_i(GEN W, GEN proV, ulong B)
   if (dTiv) ciM = gdiv(ciM, dTiv);
   L = const_vec(B,NULL);
   sqrtB = (ulong)sqrt(B);
-  gel(L,1) = gen_1;
+  gel(L,1) = d > 1? mkpolmod(gen_1,ch): gen_1;
   for (p = 2; p <= B; p++)
   {
     pari_sp av = avma;
@@ -1981,16 +1980,31 @@ getMorphism_basis(GEN W, GEN vecT)
 static GEN
 ZGl2Q_act_s(GEN b, GEN a, long k)
 {
-  if (isintzero(b)) return gen_0;
-  b = RgX_act_ZGl2Q(ZGl2Q_star(b), k);
-  switch(typ(a))
+  if (typ(b) == t_INT)
   {
-    case t_POL:
-      a = RgX_to_RgC(a, k-1);
-    case t_COL:
-      a = RgM_RgC_mul(b,a);
-      break;
-    default: a = RgC_Rg_mul(gel(b,1),a);
+    if (!signe(b)) return gen_0;
+    switch(typ(a))
+    {
+      case t_POL:
+        a = RgX_to_RgC(a, k-1); /*fall through*/
+      case t_COL:
+        a = RgC_Rg_mul(a,b);
+        break;
+      default: a = scalarcol_shallow(b,k-1);
+    }
+  }
+  else
+  {
+    b = RgX_act_ZGl2Q(ZGl2Q_star(b), k);
+    switch(typ(a))
+    {
+      case t_POL:
+        a = RgX_to_RgC(a, k-1); /*fall through*/
+      case t_COL:
+        a = RgM_RgC_mul(b,a);
+        break;
+      default: a = RgC_Rg_mul(gel(b,1),a);
+    }
   }
   return a;
 }
@@ -2014,15 +2028,10 @@ checksymbol(GEN W, GEN s)
   annT2 = gel(W,8); nbT2 = lg(annT2)-1;
   annT31 = gel(W,9);nbT31 = lg(annT31)-1;
   t = NULL;
-  for (i = 1; i <= nbE1; i++)
+  for (i = 1; i < l; i++)
   {
     GEN a = gel(s,i);
     a = ZGl2Q_act_s(gel(singlerel,i), a, k);
-    t = t? gadd(t, a): a;
-  }
-  for (; i < l; i++)
-  {
-    GEN a = gel(s,i);
     t = t? gadd(t, a): a;
   }
   if (!gcmp0(t)) return 0;
@@ -2684,7 +2693,7 @@ mseval(GEN W, GEN s, GEN p)
     case t_COL:
       if (k == 2) /* on the dual basis of (g_i) */
       {
-        if (lg(s)-1 != nbgen) pari_err_TYPE("mseval",s);
+        if (lg(s)-1 != ms_get_nbE1(W)) pari_err_TYPE("mseval",s);
         if (!p) return gtrans(s);
       }
       else
@@ -2714,7 +2723,7 @@ mseval(GEN W, GEN s, GEN p)
   if (p)
   {
     s = mseval_by_values(W,s,p);
-    if (k != 2) s = RgV_to_RgX(s, v);
+    if (k != 2 && is_vec_t(typ(s))) s = RgV_to_RgX(s, v);
   }
   else
   {

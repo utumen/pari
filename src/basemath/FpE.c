@@ -18,237 +18,11 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 /***********************************************************************/
 /**                                                                   **/
-/**                              Fle                                  **/
-/**                                                                   **/
-/***********************************************************************/
-static GEN
-Fle_dbl_slope(GEN P, ulong a4, ulong p, ulong *slope)
-{
-  ulong x, y, Qx, Qy;
-  if (ell_is_inf(P) || !P[2]) return ellinf();
-  x = P[1]; y = P[2];
-  *slope = Fl_div(Fl_add(Fl_triple(Fl_sqr(x,p), p), a4, p),
-                  Fl_double(y, p), p);
-  Qx = Fl_sub(Fl_sqr(*slope, p), Fl_double(x, p), p);
-  Qy = Fl_sub(Fl_mul(*slope, Fl_sub(x, Qx, p), p), y, p);
-  return mkvecsmall2(Qx, Qy);
-}
-
-GEN
-Fle_dbl(GEN P, ulong a4, ulong p)
-{
-  ulong slope;
-  return Fle_dbl_slope(P,a4,p,&slope);
-}
-
-static GEN
-Fle_add_slope(GEN P, GEN Q, ulong a4, ulong p, ulong *slope)
-{
-  ulong Px, Py, Qx, Qy, Rx, Ry;
-  if (ell_is_inf(P)) return Q;
-  if (ell_is_inf(Q)) return P;
-  Px = P[1]; Py = P[2];
-  Qx = Q[1]; Qy = Q[2];
-  if (Px==Qx)
-    return Py==Qy ? Fle_dbl_slope(P, a4, p, slope): ellinf();
-  *slope = Fl_div(Fl_sub(Py, Qy, p), Fl_sub(Px, Qx, p), p);
-  Rx = Fl_sub(Fl_sub(Fl_sqr(*slope, p), Px, p), Qx, p);
-  Ry = Fl_sub(Fl_mul(*slope, Fl_sub(Px, Rx, p), p), Py, p);
-  return mkvecsmall2(Rx, Ry);
-}
-
-GEN
-Fle_add(GEN P, GEN Q, ulong a4, ulong p)
-{
-  ulong slope;
-  return Fle_add_slope(P,Q,a4,p,&slope);
-}
-
-static long
-Fle_dbl_inplace(GEN P, ulong a4, ulong p)
-{
-  ulong x, y, slope;
-  if (!P[2]) return 1;
-  x = P[1]; y = P[2];
-  slope = Fl_div(Fl_add(Fl_triple(Fl_sqr(x,p), p), a4, p),
-                 Fl_double(y, p), p);
-  P[1] = Fl_sub(Fl_sqr(slope, p), Fl_double(x, p), p);
-  P[2] = Fl_sub(Fl_mul(slope, Fl_sub(x, P[1], p), p), y, p);
-  return 0;
-}
-
-static long
-Fle_add_inplace(GEN P, GEN Q, ulong a4, ulong p)
-{
-  ulong Px, Py, Qx, Qy, slope;
-  if (ell_is_inf(Q)) return 0;
-  Px = P[1]; Py = P[2];
-  Qx = Q[1]; Qy = Q[2];
-  if (Px==Qx)
-    return Py==Qy ? Fle_dbl_inplace(P, a4, p): 1;
-  slope = Fl_div(Fl_sub(Py, Qy, p), Fl_sub(Px, Qx, p), p);
-  P[1] = Fl_sub(Fl_sub(Fl_sqr(slope, p), Px, p), Qx, p);
-  P[2] = Fl_sub(Fl_mul(slope, Fl_sub(Px, P[1], p), p), Py, p);
-  return 0;
-}
-
-static GEN
-Fle_neg(GEN P, ulong p)
-{
-  if (ell_is_inf(P)) return P;
-  return mkvecsmall2(P[1], Fl_neg(P[2], p));
-}
-
-GEN
-Fle_sub(GEN P, GEN Q, ulong a4, ulong p)
-{
-  pari_sp av = avma;
-  ulong slope;
-  return gerepileupto(av, Fle_add_slope(P, Fle_neg(Q, p), a4, p, &slope));
-}
-
-struct _Fle
-{
-  ulong a4,a6;
-  ulong p;
-};
-
-static GEN
-_Fle_dbl(void *E, GEN P)
-{
-  struct _Fle *ell = (struct _Fle *) E;
-  return Fle_dbl(P, ell->a4, ell->p);
-}
-
-static GEN
-_Fle_add(void *E, GEN P, GEN Q)
-{
-  struct _Fle *ell=(struct _Fle *) E;
-  return Fle_add(P, Q, ell->a4, ell->p);
-}
-
-static GEN
-_Fle_mulu(void *E, GEN P, ulong n)
-{
-  pari_sp av = avma;
-  struct _Fle *e=(struct _Fle *) E;
-  if (!n || ell_is_inf(P)) return ellinf();
-  if (n==1) return zv_copy(P);
-  if (n==2) return Fle_dbl(P,e->a4, e->p);
-  return gerepileupto(av, gen_powu(P, n, (void*)e, &_Fle_dbl, &_Fle_add));
-}
-
-GEN
-Fle_mulu(GEN P, ulong n, ulong a4, ulong p)
-{
-  struct _Fle E;
-  E.a4= a4; E.p = p;
-  return _Fle_mulu(&E, P, n);
-}
-
-static GEN
-_Fle_mul(void *E, GEN P, GEN n)
-{
-  pari_sp av = avma;
-  struct _Fle *e=(struct _Fle *) E;
-  long s = signe(n);
-  if (!s || ell_is_inf(P)) return ellinf();
-  if (s<0) P = Fle_neg(P, e->p);
-  if (is_pm1(n)) return s>0? zv_copy(P): P;
-  return gerepileupto(av, gen_pow(P, n, (void*)e, &_Fle_dbl, &_Fle_add));
-}
-
-GEN
-Fle_mul(GEN P, GEN n, ulong a4, ulong p)
-{
-  struct _Fle E;
-  E.a4 = a4; E.p = p;
-  return _Fle_mul(&E, P, n);
-}
-
-/* Finds a random non-singular point on E */
-
-GEN
-random_Fle(ulong a4, ulong a6, ulong p)
-{
-  ulong x, x2, y, rhs;
-  do
-  {
-    x   = random_Fl(p); /*  x^3+a4*x+a6 = x*(x^2+a4)+a6  */
-    x2  = Fl_sqr(x, p);
-    rhs = Fl_add(Fl_mul(x, Fl_add(x2, a4, p), p), a6, p);
-  } while ((!rhs && !Fl_add(Fl_triple(x2,p),a4,p))
-          || krouu(rhs, p) < 0);
-  y = Fl_sqrt(rhs, p);
-  return mkvecsmall2(x, y);
-}
-
-static GEN
-_Fle_rand(void *E)
-{
-  struct _Fle *e=(struct _Fle *) E;
-  return random_Fle(e->a4, e->a6, e->p);
-}
-
-static const struct bb_group Fle_group={_Fle_add,_Fle_mul,_Fle_rand,hash_GEN,zv_equal,ell_is_inf,NULL};
-
-GEN
-Fle_order(GEN z, GEN o, ulong a4, ulong p)
-{
-  pari_sp av = avma;
-  struct _Fle e;
-  e.a4=a4;
-  e.p=p;
-  return gerepileuptoint(av, gen_order(z, o, (void*)&e, &Fle_group));
-}
-
-ulong
-Fl_ellj(ulong a4, ulong a6, ulong p)
-{
-  if (SMALL_ULONG(p))
-  {
-    /* a43 = 4 a4^3 */
-    ulong a43 = Fl_double(Fl_double(Fl_mul(a4, Fl_sqr(a4, p), p), p), p);
-    /* a62 = 27 a6^2 */
-    ulong a62 = Fl_mul(Fl_sqr(a6, p), 27 % p, p);
-    ulong z1 = Fl_mul(a43, 1728 % p, p);
-    ulong z2 = Fl_add(a43, a62, p);
-    return Fl_div(z1, z2, p);
-  } else
-    return Fl_ellj_pre(a4, a6, p, get_Fl_red(p));
-}
-
-void
-Fl_ellj_to_a4a6(ulong j, ulong p, ulong *pt_a4, ulong *pt_a6)
-{
-  ulong zagier = 1728 % p;
-  if (j == 0)           { *pt_a4 = 0; *pt_a6 =1; }
-  else if (j == zagier) { *pt_a4 = 1; *pt_a6 =0; }
-  else
-  {
-    ulong k = Fl_sub(zagier, j, p);
-    ulong kj = Fl_mul(k, j, p);
-    ulong k2j = Fl_mul(kj, k, p);
-    *pt_a4 = Fl_triple(kj, p);
-    *pt_a6 = Fl_double(k2j, p);
-  }
-}
-
-void
-Fl_elltwist(ulong a4, ulong a6, ulong D, ulong p, ulong *pt_a4, ulong *pt_a6)
-{
-  ulong D2 = Fl_sqr(D, p);
-  *pt_a4 = Fl_mul(a4, D2, p);
-  *pt_a6 = Fl_mul(a6, Fl_mul(D, D2, p), p);
-}
-
-/***********************************************************************/
-/**                                                                   **/
 /**                              FpE                                  **/
 /**                                                                   **/
 /***********************************************************************/
 
-/* Theses functions deal with point over elliptic curves over Fp defined
+/* These functions deal with point over elliptic curves over Fp defined
  * by an equation of the form y^2=x^3+a4*x+a6.
  * Most of the time a6 is omitted since it can be recovered from any point
  * on the curve.
@@ -1115,6 +889,34 @@ uclosest_lift(ulong a, ulong b, ulong c)
   return a + b * x;
 }
 
+static long
+Fle_dbl_inplace(GEN P, ulong a4, ulong p)
+{
+  ulong x, y, slope;
+  if (!P[2]) return 1;
+  x = P[1]; y = P[2];
+  slope = Fl_div(Fl_add(Fl_triple(Fl_sqr(x,p), p), a4, p),
+                 Fl_double(y, p), p);
+  P[1] = Fl_sub(Fl_sqr(slope, p), Fl_double(x, p), p);
+  P[2] = Fl_sub(Fl_mul(slope, Fl_sub(x, P[1], p), p), y, p);
+  return 0;
+}
+
+static long
+Fle_add_inplace(GEN P, GEN Q, ulong a4, ulong p)
+{
+  ulong Px, Py, Qx, Qy, slope;
+  if (ell_is_inf(Q)) return 0;
+  Px = P[1]; Py = P[2];
+  Qx = Q[1]; Qy = Q[2];
+  if (Px==Qx)
+    return Py==Qy ? Fle_dbl_inplace(P, a4, p): 1;
+  slope = Fl_div(Fl_sub(Py, Qy, p), Fl_sub(Px, Qx, p), p);
+  P[1] = Fl_sub(Fl_sub(Fl_sqr(slope, p), Px, p), Qx, p);
+  P[2] = Fl_sub(Fl_mul(slope, Fl_sub(Px, P[1], p), p), Py, p);
+  return 0;
+}
+
 /* assume 99 < p < 2^(BIL-1) - 2^((BIL+1)/2) and e has good reduction at p.
  * Should use Barett reduction + multi-inverse. See Fp_ellcard_Shanks() */
 static long
@@ -1310,26 +1112,6 @@ ec_ap_cm(int CM, GEN a4, GEN a6, GEN p)
     default: return NULL;
   }
 }
-long
-Fl_elltrace_CM(int CM, ulong a4, ulong a6, ulong p)
-{
-  pari_sp av = avma;
-  GEN a;
-  if (p < 127) return p+1-Fl_ellcard_naive(a4, a6, p);
-  a = ec_ap_cm(CM, utoi(a4), utoi(a6), utoipos(p));
-  avma = av; return itos(a);
-}
-
-static GEN
-CM_ellap(GEN a4, GEN a6, GEN jn, GEN jd, GEN p)
-{
-  long CM;
-  if (!signe(a4)) return ap_j0(a6,p);
-  if (!signe(a6)) return ap_j1728(a4,p);
-  CM = Fp_ellj_get_CM(jn, jd, p);
-  if (CM < 0) return ec_ap_cm(CM,a4,a6,p);
-  else return NULL;
-}
 
 static GEN
 Fp_ellj_nodiv(GEN a4, GEN a6, GEN p)
@@ -1350,10 +1132,18 @@ Fp_ellj(GEN a4, GEN a6, GEN p)
 static GEN /* Only compute a mod p, so assume p>=17 */
 Fp_ellcard_CM(GEN a4, GEN a6, GEN p)
 {
-  pari_sp  av = avma;
-  GEN j = Fp_ellj_nodiv(a4, a6, p);
-  GEN a = CM_ellap(a4, a6, gel(j,1), gel(j,2), p);
-  return a ? gerepileupto(av, subii(addis(p,1),a)): NULL;
+  pari_sp av = avma;
+  GEN a;
+  if (!signe(a4)) a = ap_j0(a6,p);
+  else if (!signe(a6)) a = ap_j1728(a4,p);
+  else
+  {
+    GEN j = Fp_ellj_nodiv(a4, a6, p);
+    long CM = Fp_ellj_get_CM(gel(j,1), gel(j,2), p);
+    if (!CM) { avma = av; return NULL; }
+    a = ec_ap_cm(CM,a4,a6,p);
+  }
+  return gerepileuptoint(av, subii(addis(p,1),a));
 }
 
 GEN
@@ -1375,14 +1165,24 @@ Fp_ellcard(GEN a4, GEN a6, GEN p)
 long
 Fl_elltrace(ulong a4, ulong a6, ulong p)
 {
-  pari_sp av = avma;
-  long lp = expu(p), t;
-  if (lp < 7)
-    return p+1-Fl_ellcard_naive(a4, a6, p);
-  if (lp <= minss(56, BITS_IN_LONG-2))
-    return p+1-Fl_ellcard_Shanks(a4, a6, p);
-  t = itos(subui(p, Fp_ellcard(utoi(a4), utoi(a6), utoi(p)))) + 1;
-  avma = av; return t;
+  pari_sp av;
+  long lp;
+  GEN a;
+  if (p < 127) return p+1-Fl_ellcard_naive(a4, a6, p);
+  lp = expu(p);
+  if (lp <= minss(56, BITS_IN_LONG-2)) return p+1-Fl_ellcard_Shanks(a4, a6, p);
+  av = avma; a = subui(p+1, Fp_ellcard(utoi(a4), utoi(a6), utoipos(p)));
+  avma = av; return itos(a);
+}
+long
+Fl_elltrace_CM(long CM, ulong a4, ulong a6, ulong p)
+{
+  pari_sp av;
+  GEN a;
+  if (!CM) return Fl_elltrace(a4,a6,p);
+  if (p < 127) return p+1-Fl_ellcard_naive(a4, a6, p);
+  av = avma; a = ec_ap_cm(CM, utoi(a4), utoi(a6), utoipos(p));
+  avma = av; return itos(a);
 }
 
 static GEN

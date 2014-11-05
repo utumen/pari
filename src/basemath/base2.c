@@ -2317,9 +2317,9 @@ primedec_end(GEN nf, GEN L, GEN p)
   return Lpr;
 }
 
-/* prime ideal decomposition of p */
+/* prime ideal decomposition of p; if flim!=0, restrict to f(P,p) <= flim */
 static GEN
-primedec_aux(GEN nf, GEN p)
+primedec_aux(GEN nf, GEN p, long flim)
 {
   GEN E, F, L, Ip, H, phi, mat1, f, g, h, p1, UN, T = nf_get_pol(nf);
   long i, k, c, iL, N;
@@ -2333,7 +2333,11 @@ primedec_aux(GEN nf, GEN p)
   {
     L = cgetg(k,t_VEC);
     for (i=1; i<k; i++)
-      gel(L,i) = primedec_apply_kummer(nf,gel(F,i), E[i],p);
+    {
+      GEN t = gel(F,i);
+      if (flim && degpol(t) > flim) { setlg(L, i); break; }
+      gel(L,i) = primedec_apply_kummer(nf, t, E[i],p);
+    }
     return L;
   }
 
@@ -2345,7 +2349,11 @@ primedec_aux(GEN nf, GEN p)
   L = cgetg(N+1,t_VEC); iL = 1;
   for (i=1; i<k; i++)
     if (E[i] == 1 || signe(FpX_rem(f,gel(F,i),p)))
-      gel(L,iL++) = primedec_apply_kummer(nf,gel(F,i), E[i],p);
+    {
+      GEN t = gel(F,i);
+      if (flim && degpol(t) > flim) continue;
+      gel(L,iL++) = primedec_apply_kummer(nf, t, E[i],p);
+    }
     else /* F[i] | (f,g,h), happens at least once by Dedekind criterion */
       E[i] = 0;
 
@@ -2407,20 +2415,27 @@ primedec_aux(GEN nf, GEN p)
         for (i=1; i<=n; i++) { H = gel(h,--c); gel(L,iL++) = H; }
     }
     else /* A2 field ==> H maximal, f = N-k = dim(A2) */
+    {
+      if (flim && N - (lg(H)-1) > flim) continue;
       gel(L,iL++) = H;
+    }
   }
   setlg(L, iL);
   return primedec_end(nf, L, p);
 }
 
 GEN
-idealprimedec(GEN nf, GEN p)
+idealprimedec_limit(GEN nf, GEN p, long f)
 {
   pari_sp av = avma;
+  GEN v;
   if (typ(p) != t_INT) pari_err_TYPE("idealprimedec",p);
-  return gerepileupto(av, gen_sort(primedec_aux(checknf(nf),p),
-                                   (void*)&cmp_prime_over_p, &cmp_nodata));
+  v = primedec_aux(checknf(nf), p, f);
+  return gerepileupto(av, gen_sort(v, (void*)&cmp_prime_over_p, &cmp_nodata));
 }
+GEN
+idealprimedec(GEN nf, GEN p)
+{ return idealprimedec_limit(nf, p, 0); }
 
 /* return [Fp[x]: Fp] */
 static long
@@ -2485,8 +2500,6 @@ anti_uniformizer2(GEN nf, GEN pr)
 
 #define mpr_TAU 1
 #define mpr_FFP 2
-#define mpr_PR  3
-#define mpr_T   4
 #define mpr_NFP 5
 #define SMALLMODPR 4
 #define LARGEMODPR 6
@@ -2560,7 +2573,7 @@ modprinit(GEN nf, GEN pr, int zk)
     res = cgetg(SMALLMODPR, t_COL);
     gel(res,mpr_TAU) = tau;
     gel(res,mpr_FFP) = dim1proj(prh);
-    gel(res,mpr_PR) = pr; return gerepilecopy(av, res);
+    gel(res,3) = pr; return gerepilecopy(av, res);
   }
 
   c = cgetg(f+1, t_VECSMALL);
@@ -2589,8 +2602,8 @@ modprinit(GEN nf, GEN pr, int zk)
     res = cgetg(SMALLMODPR+1, t_COL);
     gel(res,mpr_TAU) = tau;
     gel(res,mpr_FFP) = ffproj;
-    gel(res,mpr_PR) = pr;
-    gel(res,mpr_T) = T; return gerepilecopy(av, res);
+    gel(res,3) = pr;
+    gel(res,4) = T; return gerepilecopy(av, res);
   }
 
   if (uisprime(f))
@@ -2646,8 +2659,8 @@ modprinit(GEN nf, GEN pr, int zk)
   res = cgetg(LARGEMODPR, t_COL);
   gel(res,mpr_TAU) = tau;
   gel(res,mpr_FFP) = ffproj;
-  gel(res,mpr_PR) = pr;
-  gel(res,mpr_T) = T;
+  gel(res,3) = pr;
+  gel(res,4) = T;
   gel(res,mpr_NFP) = nfproj; return gerepilecopy(av, res);
 }
 
@@ -2664,8 +2677,12 @@ void
 checkmodpr(GEN x)
 {
   if (!ok_modpr(x)) pari_err_TYPE("checkmodpr [use nfmodprinit]", x);
-  checkprid(gel(x,mpr_PR));
+  checkprid(modpr_get_pr(x));
 }
+GEN
+get_modpr(GEN x)
+{ return ok_modpr(x)? x: NULL; }
+
 static int
 is_prid(GEN x)
 {
@@ -2682,7 +2699,7 @@ get_prid(GEN x)
   if (lx == 3 && typ(x) == t_VEC) x = gel(x,1);
   if (is_prid(x)) return x;
   if (ok_modpr(x)) {
-    x = gel(x,mpr_PR);
+    x = modpr_get_pr(x);
     if (is_prid(x)) return x;
   }
   return NULL;
@@ -2692,9 +2709,9 @@ static GEN
 to_ff_init(GEN nf, GEN *pr, GEN *T, GEN *p, int zk)
 {
   GEN modpr = (typ(*pr) == t_COL)? *pr: modprinit(nf, *pr, zk);
-  *T = lg(modpr)==SMALLMODPR? NULL: gel(modpr,mpr_T);
-  *pr = gel(modpr,mpr_PR);
-  *p = gel(*pr,1); return modpr;
+  *T = modpr_get_T(modpr);
+  *pr = modpr_get_pr(modpr);
+  *p = pr_get_p(*pr); return modpr;
 }
 
 /* Return an element of O_K which is set to x Mod T */
@@ -2709,7 +2726,7 @@ modpr_genFq(GEN modpr)
       return gmael(modpr,mpr_NFP, 2);
     default: /* trivial case : p \nmid index */
     {
-      long v = varn( gel(modpr, mpr_T) );
+      long v = varn( modpr_get_T(modpr) );
       return pol_x(v);
     }
   }
@@ -2731,10 +2748,10 @@ zk_to_Fq_init(GEN nf, GEN *pr, GEN *T, GEN *p) {
 GEN
 zk_to_Fq(GEN x, GEN modpr)
 {
-  GEN pr = gel(modpr,mpr_PR), p = pr_get_p(pr);
+  GEN pr = modpr_get_pr(modpr), p = pr_get_p(pr);
   GEN ffproj = gel(modpr,mpr_FFP);
-  if (lg(modpr) == SMALLMODPR) return FpV_dotproduct(ffproj,x, p);
-  return FpM_FpC_mul_FpX(ffproj,x, p, varn(gel(modpr,mpr_T)));
+  GEN T = modpr_get_T(modpr);
+  return T? FpM_FpC_mul_FpX(ffproj,x, p, varn(T)): FpV_dotproduct(ffproj,x, p);
 }
 
 /* REDUCTION Modulo a prime ideal */
@@ -2743,7 +2760,7 @@ zk_to_Fq(GEN x, GEN modpr)
 static GEN
 Rg_to_ff(GEN nf, GEN x0, GEN modpr)
 {
-  GEN x = x0, den, pr = gel(modpr,mpr_PR), p = pr_get_p(pr);
+  GEN x = x0, den, pr = modpr_get_pr(modpr), p = pr_get_p(pr);
   long tx = typ(x);
 
   if (tx == t_POLMOD) { x = gel(x,2); tx = typ(x); }
@@ -3745,4 +3762,45 @@ ZX_compositum_disjoint(GEN A, GEN B)
 {
   long k = 1;
   return ZX_ZXY_resultant_all(A, B, &k, NULL);
+}
+
+GEN
+nfsplitting(GEN T, GEN D)
+{
+  pari_sp av = avma;
+  long d;
+  GEN F, K;
+  T = get_nfpol(T,&K);
+  if (!K)
+  {
+    if (typ(T) != t_POL) pari_err_TYPE("nfsplitting",T);
+    T = Q_primpart(T);
+    RgX_check_ZX(T,"nfsplitting");
+  }
+  d = degpol(T);
+  if (d<=1) return pol_x(0);
+  if (!K) {
+    if (!isint1(leading_term(T))) K = T = polredbest(T,0);
+    K = T;
+  }
+  if (D)
+  {
+    if (typ(D) != t_INT || signe(D) < 1) pari_err_TYPE("nfsplitting",D);
+  }
+  else
+  {
+    char *data = stack_strcat(pari_datadir, "/galdata");
+    long dmax = pari_is_dir(data)? 11: 7;
+    D = (d <= dmax)? gel(polgalois(T,DEFAULTPREC), 1): mpfact(d);
+  }
+  d = itos(D);
+  if (varn(T) == 0) K = gsubst(K,0,pol_x(1));
+  for(F = T;;)
+  {
+    GEN P = gel(nffactor(K, F), 1), Q = gel(P,lg(P)-1);
+    if (degpol(gel(P,1)) == degpol(Q)) break;
+    F = rnfequation(K,Q);
+    if (degpol(F) == d) break;
+  }
+  return gerepilecopy(av, F);
 }
