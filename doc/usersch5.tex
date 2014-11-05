@@ -3112,11 +3112,12 @@ is a multiple of the order of \kbd{a} as an \typ{INT} or a
 factorization matrix, then return the order of \kbd{a}; otherwise
 return \kbd{gen\_0}.
 
-\fun{GEN}{Fp_factored_order}{GEN a, GEN N, GEN p} returns $[o,F]$, where $o$
-is the multiplicative order of the \kbd{Fp} $a$ in $\F_p^*$, and $F$ is the
-factorization of $o$. If \kbd{N} is non-\kbd{NULL}, it is assumed that
-\kbd{N} is a multiple of the order of \kbd{a}, as a \typ{INT} or a
-factorization matrix.
+\fun{GEN}{Fp_factored_order}{GEN a, GEN N, GEN p} If \kbd{N}
+(non-\kbd{NULL}) is a multiple of the order of \kbd{a} as an \typ{INT}
+or a factorization matrix, then return $[o,F]$, where $o$ is the
+multiplicative order of the \kbd{Fp} $a$ in $\F_p^*$, and $F$ is the
+factorization of $o$. If \kbd{N} is not a multiple of the order of
+$a$, return \kbd{gen\_0}.
 
 \fun{int}{Fp_issquare}{GEN x, GEN p} returns $1$ if \kbd{x} is a square
 modulo \kbd{p}, and $0$ otherwise.
