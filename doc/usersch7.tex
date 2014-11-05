@@ -418,9 +418,10 @@ coordinate change $m$ (which is a \kbd{FpV}).
 \fun{GEN}{random_FpE}{GEN a4, GEN a6, GEN p} returns a random point on
 $E(\F_p)$, where $E$ is defined by $E:y^2=x^3+a_4\*x+a_6$.
 
-\fun{GEN}{FpE_order}{GEN P, GEN o, GEN a4, GEN p} returns the order of $P$ in
-the group $E(\F_p)$, where $o$ is a multiple of the order of $P$, or its
-factorization.
+\fun{GEN}{FpE_order}{GEN P, GEN o, GEN a4, GEN p} If $o$
+(non-\kbd{NULL}) is a multiple of the order of $P$ in the group
+$E(\F_p)$ as a \typ{INT} or a factorization matrix, then return the
+order of $P$; otherwise return \kbd{gen\_0}.
 
 \fun{GEN}{FpE_log}{GEN P, GEN G, GEN o, GEN a4, GEN p} Let \kbd{G} be a
 point of order \kbd{o}, return $e$ such that $e.P=G$. If $e$ does not exists,
@@ -519,9 +520,10 @@ coordinate change $m$ (which is a \kbd{F2xqV}).
 
 \fun{GEN}{random_F2xqE}{GEN a2, GEN a6, GEN T}
 
-\fun{GEN}{F2xqE_order}{GEN P, GEN o, GEN a2, GEN T} returns the order of $P$ in
-the group $E(\F_2[X]/(T))$, where $o$ is a multiple of the order of $P$, or its
-factorization.
+\fun{GEN}{F2xqE_order}{GEN P, GEN o, GEN a2, GEN T} If $o$
+(non-\kbd{NULL}) is a multiple of the order of $P$ in the group
+$E(\F_2[X]/(T))$ as a \typ{INT} or a factorization matrix, then return
+the order of $P$; otherwise return \kbd{gen\_0}.
 
 \fun{GEN}{F2xqE_log}{GEN P, GEN G, GEN o, GEN a2, GEN T} Let \kbd{G} be a
 point of order \kbd{o}, return $e$ such that $e.P=G$. If $e$ does not exists,
@@ -588,9 +590,10 @@ inverse of the coordinate change $m$ (which is a \kbd{FlxqV}).
 
 \fun{GEN}{random_FlxqE}{GEN a4, GEN a6, GEN T, ulong p}
 
-\fun{GEN}{FlxqE_order}{GEN P, GEN o, GEN a4, GEN T, ulong p} returns the
-order of $P$ in the group $E(\F_p[X]/(T))$, where $o$ is a multiple of the
-order of $P$, or its factorization.
+\fun{GEN}{FlxqE_order}{GEN P, GEN o, GEN a4, GEN T, ulong p} If $o$
+(non-\kbd{NULL}) is a multiple of the order of $P$ in the group
+$E(\F_p[X]/(T))$ as a \typ{INT} or a factorization matrix, then return
+the order of $P$; otherwise return \kbd{gen\_0}.
 
 \fun{GEN}{FlxqE_log}{GEN P, GEN G, GEN o, GEN a4, GEN T, ulong p} Let \kbd{G}
 be a point of order \kbd{o}, return $e$ such that $e.P=G$. If $e$ does not
@@ -662,9 +665,10 @@ inverse of the coordinate change $m$ (which is a \kbd{FpXQV}).
 point of order \kbd{o}, return $e$ such that $e.P=G$. If $e$ does not exists,
 the result is currently undefined.
 
-\fun{GEN}{FpXQE_order}{GEN P, GEN o, GEN a4, GEN T, GEN p} returns the order
-of $P$ in the group $E(\F_p[X]/(T))$, where $o$ is a multiple of the order of
-$P$, or its factorization.
+\fun{GEN}{FpXQE_order}{GEN P, GEN o, GEN a4, GEN T, GEN p} If $o$
+(non-\kbd{NULL}) is a multiple of the order of $P$ in the group
+$E(\F_p[X]/(T))$ as a \typ{INT} or a factorization matrix, then return
+the order of $P$; otherwise return \kbd{gen\_0}.
 
 \fun{GEN}{FpXQE_tatepairing}{GEN P,GEN Q, GEN m, GEN a4, GEN T, GEN p}
 returns the Tate pairing of the point of $m$-torsion $P$ and the point $Q$.
