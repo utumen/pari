@@ -31,6 +31,8 @@ Doc: gives the order of the point $z$ on the elliptic
  compatibility. If present, it represents a non-zero multiple of the order
  of $z$, see \secref{se:DLfun}; the preferred format for this parameter is
  \kbd{[ord, factor(ord)]}, where \kbd{ord} is the cardinality of the curve.
+ If the $o$ is given but is not a multiple of the order of $z$, then $0$ is
+ returned.
  It is no longer needed since PARI is now able to compute it over large
  finite fields (was restricted to small prime fields at the time this feature
  was introduced), \emph{and} caches the result in $E$ so that it is computed

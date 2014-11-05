@@ -14,5 +14,6 @@ Doc: $x$ must be an integer mod $n$, and the
  The parameter o, if present, represents a non-zero
  multiple of the order of $x$, see \secref{se:DLfun}; the preferred format for
  this parameter is \kbd{[ord, factor(ord)]}, where \kbd{ord = eulerphi(n)}
- is the cardinality of the group.
+ is the cardinality of the group.  If $o$ is not a multiple of $x$, then $0$
+ is returned.
 Variant: Also available is \fun{GEN}{order}{GEN x}.

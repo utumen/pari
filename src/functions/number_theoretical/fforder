@@ -8,7 +8,8 @@ Doc: multiplicative order of the finite field element $x$.  If $o$ is
  present, it represents a multiple of the order of the element,
  see \secref{se:DLfun}; the preferred format for
  this parameter is \kbd{[N, factor(N)]}, where \kbd{N} is the cardinality
- of the multiplicative group of the underlying finite field.
+ of the multiplicative group of the underlying finite field.  If $o$ is not
+ a multiple of $x$, then $0$ is returned.
  \bprog
  ? t = ffgen(ffinit(nextprime(10^8), 5));
  ? g = ffprimroot(t, &o);  \\@com o will be useful!

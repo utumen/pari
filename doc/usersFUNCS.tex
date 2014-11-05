@@ -532,7 +532,8 @@ compute discrete logarithms in the same groups (whenever this is meaningful)
 
 All such functions allow an optional argument specifying an integer
 $N$, representing the order of the group. (The \emph{order} functions also
-allows any non-zero multiple of the order, with a minor loss of efficiency.)
+allow any non-zero multiple of the order, with a minor loss of efficiency,
+or even an incorrect order, in which case they return $0$.)
 That optional argument follows the same format as given above:
 
 \item \typ{INT}: the integer $N$,
