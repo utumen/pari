@@ -1,0 +1,13 @@
+default(realprecision,38);
+f(t)=4*besselk(0,2*Pi*t);
+g(t)=gammamellininv([0,0],t);
+
+for(a=1,30,for(b=-5,5,my(z=a/12+I*b/6,eps=abs(f(z)-g(z)));if(eps>10^-30,error(z,":",eps))))
+
+GR(s)=Pi^-((s)/2)*gamma((s)/2);
+
+gmellininv(Vga,t)=intmellininv(s=[1,Pi/2],t,prod(i=1,#Vga,GR(s+Vga[i])));
+chk(Vga,t)=abs(gmellininv(Vga,t)-gammamellininv(Vga,t));
+L=[[0],[1],[0,0],[0,1],[0,2],[0,3],[0,0,0],[0,0,1],[0,1,1],[0,1,2]];
+S=[1/2,3/2,2,3];
+for(i=1,#L,for(j=1,#S,my(eps=chk(L[i],S[j]));if(eps>10^-29,error([i,j],":",eps))));

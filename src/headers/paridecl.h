@@ -3130,7 +3130,13 @@ GEN     padicfields(GEN p, long m, long d, long flag);
 
 GEN     rnfkummer(GEN bnr, GEN subgroup, long all, long prec);
 
+/* lfun.c */
+
+GEN     gammamellininv(GEN Vga, GEN s, long prec);
+GEN     mellininv(GEN x, GEN tmax, GEN Vga, GEN VVS, GEN VVL, long prec);
+
 /* lll.c */
+
 GEN     ZM_lll_norms(GEN x, double D, long flag, GEN *B);
 GEN     kerint(GEN x);
 GEN     lll(GEN x);

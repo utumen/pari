@@ -1,0 +1,17 @@
+Function: gammamellininv
+Section: transcendental
+C-Name: gammamellininv
+Prototype: GGp
+Help: gammamellininv(v,s): return the inverse Mellin transform of the function
+ f(s)=gamma_R(s+a_1)*...*gamma_(s+a_n) where
+ v is the vector [a_1,...,a_n] and gamma_R(s)=Pi^(-s/2)*gamma(s/2)
+Doc: return the inverse Mellin transform of the function
+ $$f:s\mapsto \Gamma_{\R}(s+a_1)\*\ldots\*\Gamma_{\R}(s+a_n)$$
+ where $v$ is the vector $[a_1,\ldots,a_n]$ and
+ $\Gamma_{\R}(s)=\pi^{-s/2}\*\Gamma(s/2)$.
+
+Function: _mellininv
+Section: programming/internals
+C-Name: mellininv
+Prototype: GGGGGp
+Help:
