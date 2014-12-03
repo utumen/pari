@@ -2,21 +2,13 @@ Function: gammamellininv
 Section: transcendental
 C-Name: gammamellininv
 Prototype: GGD0,L,p
-Help: gammamellininv(G,t,{m=0}): returns G(t), where G is as output
- by gammamellininvinit. The alternative syntax gammamellininv(A,t,m)
- is also available.
-Doc: returns the value at $t$ of the inverse Mellin transform
- $G$ initialized by \tet{gammamellininvinit}.
- \bprog
- ? G = gammamellininvinit([0]);
- ? gammamellininv(G, 2) - 2*exp(-Pi*2^2)
- %2 = -4.484155085839414627 E-44
- @eprog
-
- The alternative shortcut
- \bprog
-   gammamellininv(A,t,m)
- @eprog\noindent for
- \bprog
-   gammamellininv(gammamellininvinit(A,m), t)
- @eprog\noindent is available.
+Help: gammamellininv(Vga,t,{m=0}): return the m-th derivative at t of the
+ inverse Mellin transform of the function
+ f(s)=gamma_R(s+a_1)*...*gamma_(s+a_d), where
+ Vga is either the vector [a_1,...,a_d] or the output of gammamellininvinit,
+ and gamma_R(s)=Pi^(-s/2)*gamma(s/2).
+Doc: return the $m$th derivative at $t$ of the inverse Mellin transform of the
+ function
+ $$f:s\mapsto \Gamma_{\R}(s+a_1)\*\ldots\*\Gamma_{\R}(s+a_d)\;,$$
+ where \kbd{Vga} is either the vector $[a_1,\ldots,a_d]$ or the output of
+ \kbd{gammamellininvinit}, and $\Gamma_{\R}(s)=\pi^{-s/2}\*\Gamma(s/2)$.

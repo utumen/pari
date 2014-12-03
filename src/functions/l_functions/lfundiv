@@ -1,0 +1,16 @@
+Function: lfundiv
+Section: l_functions
+C-Name: lfundiv
+Prototype: GGp
+Help: lfundiv(ldata1,ldata2): creates the ldata structure (without
+  initialization) corresponding to the quotient of the Dirichlet series
+  given by ldata1 and ldata2.
+Doc: creates the ldata structure (without initialization) corresponding
+  to the quotient of the Dirichlet series given by \kbd{ldata1} and
+  \kbd{ldata2}.
+
+Function: _lfunconvolinvclos
+Section: programming/internals
+C-Name: lfunconvolinvclos
+Prototype: GGG
+Help: lfunconvolinvclos

@@ -1,0 +1,11 @@
+Function: lfunabelianrelinit
+Section: l_functions
+C-Name: lfunabelianrelinit
+Prototype: GGD0,L,D0,L,p
+Help: lfunabelianrelinit(bnf,polrel,{maxt=50},{maxs=10}): precompute data for
+  computing with the relative abelian extension defined by pol above the
+  number field defined by bnf, as usual with the priority of the variable
+  of bnf lower than that of pol.
+Doc: precompute data for computing with the relative abelian extension defined
+  by \kbd{polrel} above the number field defined by \kbd{bnf}, as usual with
+  the priority of the variable of \kbd{bnf} lower than that of \kbd{polrel}.

@@ -1,0 +1,7 @@
+Function: lfungeneric
+Section: l_functions
+C-Name: lfungeneric
+Prototype: LGGGDGDGD1,L,
+Help: lfungeneric(weight, vga, N, an, {rootno}, {poles}, {selfdual}):
+ return the L function defined by the parameters...
+Doc: Return the L function defined by the parameters...

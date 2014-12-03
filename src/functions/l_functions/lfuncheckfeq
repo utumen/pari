@@ -1,0 +1,12 @@
+Function: lfuncheckfeq
+Section: l_functions
+C-Name: lfuncheckfeq
+Prototype: GD0,L,p
+Help: lfuncheckfeq(data,{fl=0}): given the data associated to an L-function,
+ check whether the functional equation is satisfied. If the function has
+ poles, all the residues must necessarily be given. If fl = 0 the output must
+ be a number very close to 1, otherwise its modulus must be.
+Doc: Given the data associated to an $L$-function
+ check whether the functional equation is satisfied. If the function has
+ poles, all the residues must necessarily be given. If \kbd{fl} is $0$
+ the output must be a number very close to $1$, otherwise its modulus must be.

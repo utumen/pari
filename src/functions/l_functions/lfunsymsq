@@ -1,0 +1,22 @@
+Function: lfunsymsq
+Section: l_functions
+C-Name: lfunsymsq
+Prototype: GDGp
+Help: lfunsymsq(ldata,{known=[]}): creates the ldata corresponding to the
+  symmetric square of the modular form ldata, including the search for the
+  conductor and bad Euler factors. known, if present, is the vector
+  [conductor,[list of Euler factors]], where each Euler factor is of the form
+  [p, a_p] corresponding to the factor 1/(1 - a_pp^(-s)). The result can
+  then be used with the usual lfunxxx functions.
+Doc: creates the ldata corresponding to the symmetric square of the modular
+ form \kbd{ldata}, including the search for the conductor and bad Euler
+ factors. \kbd{known}, if present, is the vector
+ [conductor,[list of Euler factors]], where each Euler factor is of the form
+ $[p, a_p]$ corresponding to the factor $1/(1 - a_pp^{-s})$. The result
+ can then be used with the usual \kbd{lfunxxx} functions.
+
+Function: _lfunsymsqclos
+Section: programming/internals
+C-Name: lfunsymsqclos
+Prototype: GGGGp
+Help: lfunsymsqclos

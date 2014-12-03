@@ -1,0 +1,98 @@
+Function: lfuninit
+Section: l_functions
+C-Name: lfuninit
+Prototype: GD0,L,D0,L,p
+Help: lfuninit(ldata,{maxt=50},{maxs=10}): precompute data for evaluating L
+  function up to height maxt and real part of s less than maxs.
+  ldata is usually a 6 or 7 component vector [an,real,vga,w,N,e,{R}]
+  describing the L function, see ??lfuninit, but it can also be the output
+  of other lfunxxx initialization functions, or even a polynomial.
+Doc: fundamental initalization function for all functions linked to the
+ computation of the $L$-function $L(s)$ encoded by \kbd{ldata}. Note that
+ \kbd{ldata} is usually a 6 or 7 component vector $[an,real,vga,w,N,e,{R}]$
+ describing the $L$ function, see ??lfuninit, but it can also be the output
+ of other \kbd{lfunxxx} initialization functions, or even a polynomial.
+ The variable
+ \kbd{maxt} is the largest imaginary part of $s$ for which $L(s)$ will be
+ computed, and is the first {\bf crucial} parameter: if you do not need $L(s)$
+ for large $\Im(s)$ (say $\Im(s)<2$), setting \kbd{maxt=2} will be at least an
+ order of magnitude faster. More precisely, the time is roughly proportional to
+ $(D\log(10)/d+\pi T/4)^{d/2+3}N^{1/2}$, where $D$ is the default accuracy in
+ decimal digits, $T$ is \kbd{maxt}, $d$ is the degree of the $L$-function, and
+ $N$ is the conductor (the exponent $d/2+3$ can be reduced to $d/2+2$ when $d=1$
+ and $d=2$). The variable \kbd{maxs} is the largest real part of $s$, and has
+ almost no effect on the computation speed, unless chosen unreasonably large.
+ The \kbd{ldata} structure is of the form
+
+ \kbd{ldata = [dir,real,Vga,w,N,eps,{r}]}, where \kbd{r} is optional, and:
+
+ \item \kbd{ldata[1]=dir} encodes the Dirichlet series coefficients, either
+   as a closure \kbd{dir = (n->an)} giving each coefficient, or as a vector
+   \kbd{dir = [a1, a2, a3, a4, ...]} giving a fixed number of Dirichlet
+   coefficients. Unless very few coefficients are known, the former
+   should be prefered for efficiency reasons.
+
+   Alternatively, dir may be any valid input to the direxpand function, if one
+   wants to specify Euler factors, see ??direxpand.
+
+ \item \kbd{ldata[2]=real} is set to $0$ if the function is self-dual (this
+   simply makes things faster), to $1$ otherwise (set it to $1$ if you do not
+   know).
+
+ \item \kbd{ldata[3]=Vga} is the vector of $\alpha_j$ such that the gamma
+   factor of the $L$-function is equal to
+   $\gamma(s)=\prod_{1\le j\le d}\Gamma_{\R}(s+\alpha_j)$.
+   This same syntax is used in the \kbd{gammamellininvxxx} functions.
+   In particular the length $d$ of \kbd{Vga} is the degree of the $L$-function.
+   In the present implementation, the $\alpha_j$ are assumed to be exact
+   rational numbers. However when calling theta functions with {\bf complex}
+   (as opposed to real) arguments, determination problems occur which may
+   give wrong results when the $\alpha_j$ are not integral.
+
+ \item \kbd{ldata[4]=w} is the {\bf motivic weight}, always assumed to be
+   a nonnegative integer. The functional equation will be $s\to k-s$ with
+   $k=w+1$. For instance the motivic weight of an Artin $L$-series such
+   as a Dedekind zeta function is $0$, and that of a modular form of weight
+   $k$ is $k-1$.
+
+ \item \kbd{ldata[5]=N} is the conductor, an integer $N\ge1$, such that
+   $\Lambda(s)=N^{s/2}\gamma(s)L(s)$ with $\gamma(s)$ as above.
+
+ \item \kbd{ldata[6]=eps} is the root number $\varepsilon$, i.e., the
+   complex number of modulus $1$ such that
+   $\Lambda(w+1-s)=\varepsilon\overline{\Lambda(\overline{s})}$.
+
+ \item The last optional component \kbd{ldata[7]=r} encodes the poles of
+   the $L$-function ({\bf not} of the $\Lambda$-function), and should be
+   omitted if there are no poles (and not be set to $0$, see the function
+   \kbd{lfunrootres}), otherwise this will slightly slow down the computations.
+   The coding is as follows: either $r$ is a scalar (in $\C$), in which case
+   it is understood that it represents the residue of $L(s)$ at $s=k=w+1$
+   (this is the usual situation, for instance for Dedekind zeta functions).
+   Or $r$ is a vector of $2$-component vectors $[\beta,r_{\beta}]$, where
+   the $\beta$ are the poles of the $L$-function and $r_{\beta}$ its residue.
+   We make the fundamental assumption that $\Re(\beta)\ge k/2$, and that
+   all the poles of $\Lambda(s)$ are simple and equal to either $\beta$ or
+   to $k-\beta$ with $\beta$ a pole of $L(s)$, in other words that the gamma
+   factors do not introduce any poles other than those.
+
+ The output is a two-component vector \kbd{[ldataf,vv]}, where \kbd{ldataf} is
+ the same as \kbd{ldata} except that all the missing parameters (usually the
+ root number and/or the residues) have been filled; ``f'' is for full (note
+ that the root number will be set exactly equal to $\pm1$ if it is extremely
+ close to $1$). The second component \kbd{vv} is technical, but
+ the fifth and sixth components are equal to \kbd{maxt} and \kbd{maxs}
+ respectively. This will enable other programs to be sure that the
+ initialization has been done to sufficient height for instance.
+
+Function: _lfunchivecclos
+Section: programming/internals
+C-Name: lfunchivecclos
+Prototype: GG
+Help: lfunchivecclos
+
+Function: _lfunchiclosclos
+Section: programming/internals
+C-Name: lfunchiclosclos
+Prototype: GG
+Help: lfunchiclosclos

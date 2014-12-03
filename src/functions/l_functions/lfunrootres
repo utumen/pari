@@ -1,0 +1,16 @@
+Function: lfunrootres
+Section: l_functions
+C-Name: lfunrootres
+Prototype: Gp
+Help: lfunrootres(data): given the data associated to an L-function (or the
+ output of lfunthetainit or of lfuninit), compute the root number and the
+ residues. In the present implementation, at most a single pole is allowed.
+ The output is a 3-component vector [r,R,w], where r is the residue of L(s)
+ at the unique pole (0 if no pole), R is the residue of Lambda(s), and w is
+ the root number.
+Doc: Given the data associated to an $L$-function (or the
+ output of \kbd{lfunthetainit} or of \kbd{lfuninit}), compute the root number
+ and the residues. In the present implementation, at most a single pole is
+ allowed.  The output is a 3-component vector $[r,R,w]$, where $r$ is the
+ residue of $L(s)$ at the unique pole ($0$ if no pole), $R$ is the residue
+ of $\Lambda(s)$, and $w$ is the root number.

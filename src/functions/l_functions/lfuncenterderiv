@@ -1,0 +1,19 @@
+Function: lfuncenterderiv
+Section: l_functions
+C-Name: lfuncenterderiv
+Prototype: GLp
+Help: lfuncenterderiv(ldata,j0): assuming that all derivatives
+ L^{(j)}(s) vanish at the center k/2 of the critical strip for j<j0
+ (not checked), compute the j0-th derivative L^{(j0)}(k/2) of the
+ L-function (not of the Lambda function). Not yet implemented if ldata is
+ the output of an abelian extension computation.
+Doc: Assuming that all derivatives $L^{(j)}(s)$ vanish at the center $k/2$
+ of the critical strip for $j<j0$ (not checked), compute the $j0$-th
+ derivative $L^{(j0)}(k/2)$ of the $L$-function (not of the Lambda function,
+ but that is simply given by
+ $\Lambda^{(j0)}(k/2)=N^{k/4}\gamma(k/2)L^{(j0)}(k/2)$).
+ This function is used for instance for $L$-functions of elliptic curves.
+ In the present implementation the function \kbd{ellL1} is faster,
+ {\bf unless} \kbd{ldata} is the result of an \kbd{lfuninit} call.
+ Not yet implemented if \kbd{ldata} is the output of an abelian extension
+ computation.

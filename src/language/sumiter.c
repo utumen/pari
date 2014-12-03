@@ -1667,6 +1667,90 @@ zbrent0(GEN a, GEN b, GEN code, long prec)
  * }
  * return D.res; */
 
+/* Find zeros of a function in the real interval [a,b] by
+naive interval splitting. If flag modulo 4 equals 0: return all zeros
+found (default); 1: return the first zero found, if any; 2: refine the
+splitting until at least one zero found, and then return all found;
+3: refine the splitting until at least one zero found, and return the first
+zero found (both of these may of course loop indefinitely if there are
+no zeros). If bit 2 of flag is set, do a multiplicative search (and
+then a must not be zero), otherwise an additive search. step is the
+multiplicative or additive step. If bit 3 is of flag is set, continue splitting
+until finding at least one zero at most 2^(-25) away from an integer. */
+
+static GEN
+zhunt_intern(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN step, long flag, long recct, long prec)
+{
+  GEN c, fa, fc, v = cgetg(1, t_VEC), ainit, binit;
+  long ct = 0;
+  pari_sp ltop = avma;
+  if (recct >= 10)
+    pari_err(e_MISC, "too many recursions in zhunt");
+  if (gequal(a, b)) return gequal0(eval(E, a)) ? gcopy(mkvec(a)): v;
+  if (gcmp(a, b) > 0) swap(a, b);
+  ainit = gcopy(a); binit = gcopy(b);
+  if ((flag&4))
+  {
+    if (gcmp(step, gen_1) <= 0)
+      pari_err(e_MISC, "step must be > 1");
+    if (gequal0(a))
+      pari_err(e_MISC, "Multiplicative search with zero initial bound");
+  }
+  else if (gsigne(step) <= 0)
+    pari_err(e_MISC, "step must be > 0");
+  a = gtofp(a, prec); b = gtofp(b, prec); step = gtofp(step, prec);
+  fa = eval(E, a);
+  while( gcmp(a, b) < 0 )
+  {
+    c = (flag&4) ? gmul(a, step) : gadd(a, step);
+    if (gcmp(c, b) > 0) c = b;
+    fc = eval(E, c);
+    if(gsigne(fa)*gsigne(fc) < 0)
+    {
+      GEN z = zbrent(E, eval, a, c, prec);
+      if (gcmpgs(gmul2n(gabs(gsub(z, ground(z)), LOWDEFAULTPREC), 25), 1) < 0) ct++;
+      if ((flag&1) && ((!(flag&8)) || ct))
+        return gerepileupto(ltop, z);
+      else
+        v = concat(v, z);
+    }
+    a = c; fa = fc;
+  }
+  if (((flag&2) && (lg(v) == 1)) || ((flag&8) && (ct == 0)))
+  {
+    step = (flag&4) ? gsqrt(gsqrt(step, prec), prec) : gdiv(step, stoi(4));
+    return zhunt_intern(E, eval, ainit, binit, step, flag, recct + 1, prec);
+  }
+  return gerepilecopy(ltop, v);
+}
+
+GEN
+zhunt(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN step, long flag, long prec)
+{
+  return zhunt_intern(E, eval, a, b, step, flag, 0, prec);
+}
+
+/* install(zhunt0, "V=GGGELp", "zhunt"); */
+
+GEN
+zhunt0(GEN a, GEN b, GEN step, GEN code, long flag, long prec)
+{ EXPR_WRAP(code, zhunt(EXPR_ARG, a,b, step, flag, prec)); }
+
+/* Use in C: first write a wrapper: example:
+
+GEN wrapsc(void *E, GEN x)
+{
+  GEN a = (GEN)E;
+  return gadd(gsin(gmul(a,x)),gcos(x));
+}
+
+If several parameters, either put them in a single vector
+   or write a struct.
+
+Second, write the call as
+zhunt((void*)a,wrapsc,..);
+*/
+
 /********************************************************************/
 /**                     Numerical derivation                       **/
 /********************************************************************/

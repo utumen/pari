@@ -1,0 +1,18 @@
+Function: lfunsymsqfind
+Section: l_functions
+C-Name: lfunsymsqfind
+Prototype: GD0,L,p
+Help: lfunsymsqfind(ldata,{flag=0}): ldata being the L-function data of a
+  modular form, find the conductor and the missing Euler factors in its
+  symmetric square. If flag is set, output all possibilities found, otherwise
+  only the first. The output is a 2-component vector [N,[list of [p,a_p]]],
+  where N is the conductor, the p are the bad primes, and the missing Euler
+  factors are 1/(1-a_pp^(-s)).
+Doc: \kbd{ldata} being the $L$-function data of a modular form, find the
+  conductor and the missing Euler factors in its symmetric square.
+  If \kbd{flag} is set, output all possibilities found, otherwise
+  only the first. The output is a 2-component vector
+  $[N,[\text{list of }[p,a_p]]]$, where $N$ is the conductor, the $p$ are the
+  bad primes, and the missing Euler factors are $1/(1-a_pp^{-s})$. This
+  function is automatically called by the initialization function
+  \kbd{lfunsymsq}.

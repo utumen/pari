@@ -1,0 +1,8 @@
+Function: lfunhardy
+Section: l_functions
+C-Name: lfunhardy
+Prototype: GGp
+Help: lfunhardy(ldata,t): Hardy L-function corresponding to
+ ldata, used for plotting on the critical line.
+Doc: Hardy $L$-function corresponding to \kbd{ldata}, used for plotting on
+ the critical line.

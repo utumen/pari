@@ -1,0 +1,10 @@
+Function: lfunconductorneed
+Section: l_functions
+C-Name: lfunconductorneed
+Prototype: lGDGp
+Help: lfunconductorneed(data,{maxcond=10000},{flag=0}): compute the number
+  of terms of the Dirichlet series needed to compute the conductor of the
+  L-function. maxcond is the maximum expected conductor.
+Doc: Compute the number of terms of the Dirichlet series needed to compute
+  the conductor of the $L$-function given by \kbd{data}. \kbd{maxcond}
+  is the maximum expected conductor.

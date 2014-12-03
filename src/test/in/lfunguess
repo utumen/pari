@@ -1,0 +1,52 @@
+default(parisize,"100m");
+default(realprecision,19)
+vec2gen(V)=if(#V==6,lfungeneric(V[4],V[3],V[5],V[1],V[6],,V[2]),lfungeneric(V[4],V[3],V[5],V[1],V[6],V[7],V[2]));
+/* guess small conductor */
+e1=ellinit([0, 0, 1, -7, 6]);
+lfunconductor(e1)
+
+lim=30000;
+nf725=dirzetak(nfinit(x^4-x^3-3*x^2+x+1),lim);
+nf725z=dirdiv(nf725,vector(lim,k,1));
+lnf725=vec2gen([n->nf725z[1..n],0,[0,0,0],0,725,1]);
+lfunconductor(lnf725,,1)
+
+
+/* bigger one.
+ * remark: should be able to search in a big range
+ * with few coefficients, would be faster
+ */
+lim=100000;
+nf24217=dirzetak(nfinit(x^5-5*x^3-x^2+3*x+1),lim);
+nf24217z=dirdiv(nf24217,vector(lim,k,1));
+lnf24217=vec2gen([n->nf24217z[1..n],0,[0,0,0,0],0,24217,1]);
+lfunconductor(lnf24217,10^5,1)
+
+/* remark: using lfunconductor is not really easy
+ if one wants to know how many coefficients will be needed
+ +
+ should trap error if n->an fails (not enough dirichlet->imprecise result)
+ */
+e2=ellinit([3,-27,-18,24,9]);
+le2=vec2gen([n->ellan(e2,n),0,[0,1],1,0,-1]);
+lfunconductor(le2,10^9,1)
+
+/* play with equations */
+install(polynomialsystem, "GLD0,L,p")
+e = ellinit([0, -1, 1, 0, 0]);
+ldef = vec2gen([ [ n-> ellan(e,n), [ 3, 1-'a*'x+3*'x^2]], 0, [0,1], 1, 11, 1]);
+eq=polynomialsystem(ldef, 2);
+round(subst(eq,'a,-1)*10^18)
+
+install(ldefsetformaleuler, "GDG")
+mftau(n)=Vec('x*eta('x+O('x^(n)))^24);
+ldef = vec2gen([ [ n-> mftau(n), [ 3, 0], [7, 0]], 0, [0,1], 11, 1, 1]);
+[lvar, var, range] = ldefsetformaleuler(ldef);
+
+/*
+install(lfunguesseuler, "GD0,L,p")
+ldef = vec2gen([ [ n-> ellan(e,n), [7, 0]], 0, [0,1], 1, 1, 1]);
+lfunguesseuler(ldef)
+ldef = vec2gen([ [ n-> mftau(n), [ 3, 0], [7, 0]], 0, [0,1], 11, 1, 1]);
+lfunguesseuler(ldef)
+*/

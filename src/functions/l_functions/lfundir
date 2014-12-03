@@ -1,0 +1,13 @@
+Function: lfundir
+Section: l_functions
+C-Name: lfundir
+Prototype: GD0,L,p
+Help: lfundir(ldata,{n=0}): Compute the first n terms of the Dirichlet series
+  attached to the L-function given by ldata, which can be either a 6 or
+  7 component vector or the output of lfuninit. If n is omitted, 20 terms
+  are output.
+Doc: Compute the first $n$ terms of the Dirichlet series attached to the
+  $L$-function given by \kbd{ldata}, which can be either a 6 or 7 component
+  vector or the output of \kbd{lfuninit}. If $n$ is omitted, $20$ terms are
+  output.
+

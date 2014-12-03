@@ -1,0 +1,9 @@
+Function: lfunthetainit
+Section: l_functions
+C-Name: lfunthetainit
+Prototype: GDGD0,L,p
+Help: lfunthetainit(ldata,{tinf=1},{m=0}): precompute data for evaluating
+  the m-th derivative of theta functions with argument greater than or equal
+  to tinf.
+Doc: Initalization function for evaluating the $m$-th derivative of theta
+ functions with argument greater than or equal to tinf.

@@ -1,0 +1,27 @@
+Function: lfunconductor
+Section: l_functions
+C-Name: lfunconductor
+Prototype: GDGD0,L,p
+Help: lfunconductor(data,{maxcond=10000},{flag=0}): give the conductor
+  of the L-function given by data (the possible conductor given in data
+  is ignored). maxcond is the maximum expected conductor. If flag=0
+  (default), give either the conductor found as an integer, or a vector
+  (possibly empty) of conductors found. If flag=1, same but give the
+  approximations to the conductors found, not the rounded values. If
+  flag=2, give all the conductors found, even those far from integers.
+  Note 1: this is a completely heuristic program, which however works
+  rather well.
+  Note 2: increasing maxcond slows down the program but gives better
+  accuracy for the result.
+Doc:  Compute the conductor of the $L$-function given by \kbd{data}
+  (the possible conductor given in \kbd{data} is ignored). \kbd{maxcond}
+  is the maximum expected conductor. If \kbd{flag} is $0$
+  (default), give either the conductor found as an integer, or a vector
+  (possibly empty) of conductors found. If \kbd{flag} is $1$, same but give the
+  approximations to the conductors found, not the rounded values. If
+  \kbd{flag} is $2$, give all the conductors found, even those far from
+  integers.
+  Note 1: this is a completely heuristic program, which however works
+  rather well.
+  Note 2: increasing \kbd{maxcond} slows down the program but gives better
+  accuracy for the result.

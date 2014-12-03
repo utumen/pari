@@ -1,0 +1,24 @@
+Function: solvestep
+Section: sums
+C-Name: zhunt0
+Prototype: V=GGGED0,L,p
+Help: solvestep(X=a,b,step,expr,{fl=0}): find zeros of a function in the real interval [a,b] by
+ naive interval splitting.
+Wrapper: (,,,G)
+Description:
+  (gen,gen,gen,gen, ?0$):gen:prec zhunt(${4 cookie}, ${4 wrapper}, $1, $2, $3, $5, prec)
+Doc: find zeros of a function in the real interval [a,b] by
+ naive interval splitting. If flag modulo 4 equals 0: return all zeros
+ found (default);
+ \item 1: return the first zero found, if any;
+
+ \item 2: refine the splitting until at least one zero found, and then return
+ all found;
+
+ \item 3: refine the splitting until at least one zero found, and return the
+ first zero found (both of these may of course loop indefinitely if there are no
+ zeros). If bit 2 of flag is set, do a multiplicative search (and
+ then a must not be zero), otherwise an additive search. step is the
+ multiplicative or additive step.
+
+ \synt{zhunt}{void *E,GEN (*eval)(void*,GEN),GEN a,GEN b,GEN step,long flag,long prec}.

@@ -1,0 +1,9 @@
+Function: lfunthetaneed
+Section: l_functions
+C-Name: lfunthetaneed
+Prototype: lGDGD0,L,p
+Help: lfunthetaneed(ldata,{tinf=1},{m=0}): number of terms of the
+ Dirichlet series needed to compute the values of the m-th derivative of
+ the theta function at t for t >= tinf.
+Doc: Number of terms of the Dirichlet series needed to compute the values
+ of the $m$-th derivative of the theta function at $t$ for $t\ge\ tinf$.

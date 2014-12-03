@@ -1,0 +1,12 @@
+Function: lfunneed
+Section: l_functions
+C-Name: lfunneed
+Prototype: lGD0,L,D0,L,p
+Help: lfunneed(ldata,{maxt=50},{maxs=10}): number of terms of the
+ Dirichlet series needed to compute the values of L(s), where maxt and maxs
+ are as in lfuninit.
+Doc: Number of terms of the Dirichlet series needed to compute the values
+ of $L(s)$, where \kbd{maxt} and \kbd{maxs} are as in \kbd{lfuninit}. This
+ function is particularly useful if the coefficients of the Dirichlet series
+ are more efficiently computed all at once, such as in the functions
+ \kbd{dirzetak} or \kbd{anell}.
