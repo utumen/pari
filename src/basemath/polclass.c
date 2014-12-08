@@ -413,9 +413,6 @@ minimal_polycyclic_presentation(ulong h, long D, ulong u)
         N *= rj;
       }
     }
-
-    if (gc_needed(btop, 2))
-      gerepileall(btop, 1, &T);
   }
   /* Put the a-values in gel(pcp, 4). */
   for (i = 2; i <= h; ++i)
