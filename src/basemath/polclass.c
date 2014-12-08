@@ -376,7 +376,7 @@ minimal_polycyclic_presentation(ulong h, long D, ulong u)
   tbl = hash_create(h, hash_GEN_wrapper, gequal_wrapper, 1);
   T = vectrunc_init(h + 1);
   ident = redimag(primeform_u(DD, 1));
-  vectrunc_append(T, ident); /* qfi_ident_from_disc(D) */
+  vectrunc_append(T, ident);
   hash_insert(tbl, ident, gen_1);
 
   btop = avma;
@@ -404,8 +404,8 @@ minimal_polycyclic_presentation(ulong h, long D, ulong u)
 
       N = 1;
       si = itos((GEN) e->val);
-      /* FIXME: This decrement is just because we need indices
-       * starting at 0 for the formula in the for loop to work. */
+      /* NB: This decrement is because we need indices starting at 0
+       * for the formula in the for loop to work. */
       si--;
       for (j = 1; j < lg(PCP_REL_ORDERS(pcp)); ++j) {
         ulong rj = PCP_REL_ORDERS(pcp)[j];
