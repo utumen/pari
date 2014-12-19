@@ -133,7 +133,7 @@ computeKsmallinit(GEN Vga, double C, long bitprec)
   long d = lg(Vga)-1, N;
   GEN LA, lj, mj;
   long limn;
-  GEN call, matvec;
+  GEN call, matvec, pid;
   long j, n;
   double C2;
 
@@ -160,7 +160,8 @@ computeKsmallinit(GEN Vga, double C, long bitprec)
       gmael(matvec, j, k+1) = L;
     }
   }
-  return gerepilecopy(av, mkvec3(lj, mj, matvec));
+  pid = gpow(mppi(prec), gdivgs(stoi(d), 2), prec);
+  return gerepilecopy(av, mkvec4(lj, mj, matvec, pid));
 }
 
 static GEN
@@ -208,23 +209,25 @@ computeKsmall(GEN Vga, GEN x, GEN vv, long prec)  /* mp */
   long N, D;
   GEN S;  /* real */
   long limn;
-  double Ed, xd;
+  double Ed, xd, Wd, Wd0;
   long NEWD;
   long j, k;
   long mlj;
-  GEN p1;
+  GEN p1, pid, gxd;
   if (!is_matvec_t(typ(Vga))) pari_err_TYPE("computeKsmall",Vga);
   bitprec = prec2nbits(prec); D = bitprec;
-  lj = gel(vv, 1); mj = gel(vv, 2); matvec = gel(vv, 3);
+  lj = gel(vv, 1); mj = gel(vv, 2); matvec = gel(vv, 3); pid = gel(vv, 4);
   N = lg(lj)-1; d = lg(Vga)-1; A = vecsum(Vga);
   Ed = LOG2*D/d;
-  xd = PI*gtodouble(greal(gpow(x, gdivgs(gen_2, d), LOWDEFAULTPREC)));
+  gxd = gpow(x, gdivgs(gen_2, d), LOWDEFAULTPREC);
+  xd = PI*gtodouble(greal(gxd));
   if (xd > Ed)
     pari_err_DOMAIN("computeKsmall (use computeKlarge)","x",">=",dbltor(Ed),x);
-  limn = (long) ceil(2*Ed/rtodbl(mplambertW(dbltor(Ed/(EXP1*xd)))));
+  Wd0 = Ed/(EXP1*xd); Wd=log(1.+Wd0);
+  Wd*=(1.-log(Wd/Wd0))/(1.+Wd); Wd*=(1.-log(Wd/Wd0))/(1.+Wd);
+  limn = (long) ceil(2*Ed/Wd);
   NEWD = (long) ceil(D+d*xd/LOG2); prec=nbits2prec(NEWD);
-  x = gtofp(x, prec);
-  x = gmul(x, gpow(mppi(prec), gdivgs(stoi(d), 2), prec));
+  x = gmul(gtofp(x, prec), pid);
   Lx = gneg(glog(x, prec)); x2 = gsqr(x);
   btop = avma;
   mlj = vecsmall_max(lj);
@@ -240,8 +243,8 @@ computeKsmall(GEN Vga, GEN x, GEN vv, long prec)  /* mp */
     if (gc_needed(btop, 1))
       p1 = gerepilecopy(btop, p1);
   }
-  S = gmul(gpow(mppi(prec), gdivgs(gneg(A), 2), prec), p1);
-  return gerepileupto(ltop, gtofp(S,nbits2prec(bitprec)));
+  S = gmul(gpow(mppi(prec), gmul2n(gneg(A), -1), prec), p1);
+  return gerepileupto(ltop, gtofp(S, nbits2prec(bitprec)));
 }
 
 static GEN
@@ -378,15 +381,17 @@ fraceval(GEN CF, long l, GEN t, long prec)
 {
   pari_sp ltop = avma, btop;
   long j;
-  GEN S;
+  GEN S, S1, tinv = ginv(t);
   if (!is_matvec_t(typ(CF))) pari_err_TYPE("fraceval",CF);
+  if (!odd(l)) l++; /* must have l odd */
   if (lg(CF) <= l)
     pari_err(e_MISC, "fraceval: continued fraction too short");
-  S = real_0(prec);
   btop = avma;
-  for (j = l; j >= 2; --j)
+  S = gdiv(gel(CF, l-1), gadd(tinv, gel(CF, l)));
+  for (j = l-2; j >= 3; j-=2)
   {
-    S = gdiv(gmul(gel(CF, j), t), gaddsg(1, S));
+    S1 = gaddsg(1, S);
+    S = gdiv(gmul(S1, gel(CF, j-1)), gadd(gmul(S1, tinv), gel(CF, j)));
     if (gc_needed(btop, 1))
       S = gerepilecopy(btop, S);
   }
