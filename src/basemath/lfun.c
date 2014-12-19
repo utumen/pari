@@ -243,7 +243,7 @@ computeKsmall(GEN Vga, GEN x, GEN vv, long prec)  /* mp */
     if (gc_needed(btop, 1))
       p1 = gerepilecopy(btop, p1);
   }
-  S = gmul(gpow(mppi(prec), gmul2n(gneg(A), -1), prec), p1);
+  S = gequal0(A) ? p1 : gmul(gsqrt(gpow(mppi(prec), gneg(A), prec), prec), p1);
   return gerepileupto(ltop, gtofp(S, nbits2prec(bitprec)));
 }
 
@@ -497,7 +497,7 @@ GEN
 computeK(GEN Vga, long prec)  /* closure */
 {
   pari_sp ltop = avma;
-  const double C = 7.5;
+  const double C = 8.5;
   GEN VVS, VVL;  /* vec */
   long d = lg(Vga)-1;
   GEN tmax = gen_0;   /* mp */
@@ -1000,7 +1000,8 @@ Lfuninit(GEN Ldata, long maxt, long maxs, long prec)  /* vec */
           ind = 2*n2 + 1;
           for (j = 1; j <= l17; ++j, ind *= 2)
             gel(p18, j) = gel(vecan, ind);
-          p16 = gadd(p16, gmul(closure_callgen1prec(K, mulsr(2*n2 + 1, fa), prec), p18));
+          if (!gequal0(p18))
+            p16 = gadd(p16, gmul(closure_callgen1prec(K, mulsr(2*n2 + 1, fa), prec), p18));
           if (gc_needed(btop, 1)) p16 = gerepilecopy(btop, p16);
         }
       }
