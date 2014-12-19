@@ -377,7 +377,7 @@ quodif(GEN M, long lim, long flo/*=0*/, long prec) /* vec */
 the quodif program, evaluate it at t. */
 
 GEN
-fraceval(GEN CF, long l, GEN t, long prec)
+fraceval(GEN CF, long l, GEN t)
 {
   pari_sp ltop = avma, btop;
   long j;
@@ -433,7 +433,7 @@ computeKlarge(GEN Vga, GEN t, GEN vv, long prec)
   d = lg(Vga)-1; bitprec = prec2nbits(prec);
   D = bitprec; prec=nbits2prec(D+BITS_IN_LONG);
   t = gtofp(t, prec);
-  td = d==4 ? gsqrt(t, prec): gpow(t, gdivgs(gen_2, d), prec);
+  td = gpow(t, gdivgs(gen_2, d), prec);
   A2 = gaddsg(1 - d, vecsum(Vga));
   tdA = gsqrt(gmul(gpow(td, A2, prec), gdivgs(int2n(d + 1), d)), prec);
   pi = mppi(prec);
@@ -455,7 +455,7 @@ computeKlarge(GEN Vga, GEN t, GEN vv, long prec)
   E = LOG2*D;
   CC = d <= 2 ? 81. : 101.;
   nlim = ceil(E*E/(CC*gtodouble(td)));
-  S = fraceval(vv, nlim, tdi, prec);
+  S = fraceval(vv, nlim, tdi);
   return gerepileupto(ltop, gmul(P, S));
 }
 
@@ -965,7 +965,7 @@ Lfuninit(GEN Ldata, long maxt, long maxs, long prec)  /* vec */
   m0 = (long)ceil(LOG2/hd);
   h  = divrs(mplog2(prec), m0);
   hd = LOG2/m0;
-  A  = (1-d+gtodouble(vecsum(Vga)))/d;
+  A  = gtodouble(gammavec_expo(Vga));
   Ap = (A+sig+k1)/(2*PI);
   logN = log(N);
   Ep = (E+sig*logN/2)/(d*PI);
@@ -1036,13 +1036,12 @@ Lfuninit(GEN Ldata, long maxt, long maxs, long prec)  /* vec */
   return gerepilecopy(ltop, p8);
 }
 
-long
+static long
 mustinit(GEN Ldata, GEN s)  /* bool */
 {
   pari_sp ltop = avma;
   long l1;  /* bool */
-  if (!is_matvec_t(typ(Ldata))) pari_err_TYPE("mustinit",Ldata);
-  l1 = (((lg(Ldata)-1) > 2) || (gcmp(gel(gel(Ldata, 2), 6), gabs(gimag(s), LOWDEFAULTPREC)) < 0)) || (gcmp(gel(gel(Ldata, 2), 7), gabs(greal(s), LOWDEFAULTPREC)) < 0);
+  l1 = (lg(Ldata) > 3 || gcmp(gel(gel(Ldata, 2), 6), gabs(gimag(s), LOWDEFAULTPREC)) < 0) || gcmp(gel(gel(Ldata, 2), 7), gabs(greal(s), LOWDEFAULTPREC)) < 0;
   avma = ltop;
   return l1;
 }
@@ -1057,23 +1056,27 @@ Lfun(GEN Ldata, GEN s, long flag/*=0*/, long prec)
   pari_sp ltop = avma;
   GEN Vga, N, eno, Ldataf, vv, h, pol, polc, R, ehk;
   long k;
-  GEN gas, z, zi, S, tmp;
+  GEN gas, z, zi, S, tmp, k2;
   long xx = fetch_user_var("x");
   if (!is_matvec_t(typ(Ldata))) pari_err_TYPE("Lfun",Ldata);
-  if (!((flag && 2) && ((lg(Ldata)-1) == 2)) && mustinit(Ldata, s))
+  if (!((flag & 2L) && lg(Ldata) == 3) && mustinit(Ldata, s))
   {
     long maxt = 1+(long)ceil(fabs(gtodouble(greal(s))));
     long maxs = 1+(long)ceil(fabs(gtodouble(gimag(s))));;
     Ldata = Lfuninit(Ldata, maxs, maxt, prec);
   }
-  Ldataf = gel(Ldata, 1); vv = gel(Ldata, 2);
-  Vga = gel(Ldataf, 3); k = gtos(gel(Ldataf, 4));
-  N = gel(Ldataf, 5); eno = gel(Ldataf, 6);
+  Ldataf = gel(Ldata, 1);
+  Vga = lfun_get_gammavec(Ldataf);
+  k =  lfun_get_weight(Ldataf);
+  N = lfun_get_conductor(Ldataf);
+  eno = lfun_get_rootno(Ldataf);
+  vv = gel(Ldata, 2);
   h = gel(vv, 1); pol = gel(vv, 2); polc = gel(vv, 3);
   R = gel(vv, 4); ehk = gel(vv, 5);
   prec = gprecision(h);
-  z = gexp(gmul(h, gsub(s, gdivgs(stoi(k), 2))), prec);
-  if (gequal(greal(s), gdivgs(stoi(k), 2)))
+  k2 = gdivgs(stoi(k), 2);
+  z = gexp(gmul(h, gsub(s, k2)), prec);
+  if (gequal(greal(s), k2))
   {
     tmp = gsubst(pol, xx, z); zi = gconj(z);
     S = gmul(h, gadd(tmp, gmul(eno, gconj(tmp))));
@@ -1093,10 +1096,10 @@ Lfun(GEN Ldata, GEN s, long flag/*=0*/, long prec)
         S = gadd(S, gadd(gmul(gmul(h, R), gadd(ginv(gsubgs(gmul(ehk, z), 1)), ginv(gen_2))), gmul(gmul(gmul(h, eno), gconj(R)), gadd(ginv(gsubgs(gmul(ehk, zi), 1)), ginv(gen_2)))));
     }
   }
-  if (flag && 1)
+  if (flag&1L)
   {
-    if (typ(S) == t_VEC) S = mkoo();
-    return gerepilecopy(ltop, S);
+    if (typ(S) == t_VEC) { avma = ltop; return mkoo(); }
+    else return gerepilecopy(ltop, S);
   }
   gas = gammaproduct(Vga, s, prec);
   if (typ(S) == t_VEC)
@@ -1106,8 +1109,7 @@ Lfun(GEN Ldata, GEN s, long flag/*=0*/, long prec)
       if (gequal(gel(gas, 2), mkoo())) {avma = ltop; return gen_0;}
       else
       {
-        GEN p3;
-        p3 = gdiv(gel(S, 2), gmul(gpow(N, gdivgs(s, 2), prec), gel(gas, 2)));
+        GEN p3 = gdiv(gel(S, 2), gmul(gpow(N, gdivgs(s, 2), prec), gel(gas, 2)));
         return gerepileupto(ltop, p3);
       }
     }
@@ -1118,13 +1120,10 @@ Lfun(GEN Ldata, GEN s, long flag/*=0*/, long prec)
     if (typ(gas) == t_VEC) {avma = ltop; return gen_0;}
     else
     {
-      GEN p5;
-      p5 = gdiv(S, gmul(gpow(N, gdivgs(s, 2), prec), gas));
+      GEN p5 = gdiv(S, gmul(gpow(N, gdivgs(s, 2), prec), gas));
       return gerepileupto(ltop, p5);
     }
   }
   avma = ltop;
   return gen_0;
 }
-
-
