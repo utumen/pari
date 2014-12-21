@@ -11,3 +11,5 @@ chk(Vga,t)=abs(gmellininv(Vga,t)-gammamellininv(Vga,t));
 L=[[0],[1],[0,0],[0,1],[0,2],[0,3],[0,0,0],[0,0,1],[0,1,1],[0,1,2]];
 S=[1/2,3/2,2,3];
 for(i=1,#L,for(j=1,#S,my(eps=chk(L[i],S[j]));if(eps>10^-29,error([i,j],":",eps))));
+chkd(v,t)=abs(derivnum(s=t,gammamellininv(v,s))-gammamellininvderiv(v,1,t));
+for(i=1,#L,for(j=1,#S,my(eps=chkd(L[i],S[j]));if(eps>10^-29,error([i,j],":",eps))));
