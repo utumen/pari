@@ -27,7 +27,7 @@ static GEN
 mellininv_0(GEN x, long prec)
 {
   pari_sp ltop = avma;
-  GEN p1 = gmulsg(2, gexp(gmul(negr(mppi(prec)), gsqr(x)), prec));
+  GEN p1 = gmulsg(2, gexp(gmul(negr(mppi(prec)), x), prec));
   return gerepileupto(ltop, p1);
 }
 
@@ -35,7 +35,7 @@ static GEN
 mellininv_1(GEN x, long prec)
 {
   pari_sp ltop = avma;
-  GEN p1 = gmul(gmulsg(2, x), gexp(gmul(negr(mppi(prec)), gsqr(x)), prec));
+  GEN p1 = gmul(gmulsg(2, gsqrt(x, prec)), gexp(gmul(negr(mppi(prec)), x), prec));
   return gerepileupto(ltop, p1);
 }
 
@@ -133,7 +133,7 @@ computeKsmallinit(GEN Vga, double C, long bitprec)
   long d = lg(Vga)-1, N;
   GEN LA, lj, mj;
   long limn;
-  GEN call, matvec, pid;
+  GEN call, matvec;
   long j, n;
   double C2;
 
@@ -160,19 +160,18 @@ computeKsmallinit(GEN Vga, double C, long bitprec)
       gmael(matvec, j, k+1) = L;
     }
   }
-  pid = gpow(mppi(prec), gdivgs(stoi(d), 2), prec);
-  return gerepilecopy(av, mkvec4(lj, mj, matvec, pid));
+  return gerepilecopy(av, mkvec3(lj, mj, matvec));
 }
 
 GEN
 computeKderivsmallinit(GEN Vga, long m, double C, long bitprec)
 {
   pari_sp av = avma;
-  GEN vv, lj, mj, matvec, matpol, pid, addun;
+  GEN vv, lj, mj, matvec, matpol, addun;
   long N, j, i;
   if (!is_matvec_t(typ(Vga))) pari_err_TYPE("computeKderivsmallinit",Vga);
   vv = computeKsmallinit(Vga, C, bitprec);
-  lj = gel(vv, 1); mj = gel(vv, 2); matvec = gel(vv, 3); pid = gel(vv, 4);
+  lj = gel(vv, 1); mj = gel(vv, 2); matvec = gel(vv, 3);
   N = lg(lj)-1;
   matpol = cgetg(N + 1, t_VEC);
   for (j = 1; j <= N; ++j)
@@ -212,7 +211,7 @@ computeKderivsmallinit(GEN Vga, long m, double C, long bitprec)
       gmael(matvec, j, k+1) = p1;
     }
   }
-  return gerepilecopy(av, mkvec4(lj, mj, matvec, pid));
+  return gerepilecopy(av, mkvec3(lj, mj, matvec));
 }
 
 static GEN
@@ -265,21 +264,21 @@ computeKderivsmall(GEN Vga, long m, GEN x, GEN vv, long prec)  /* mp */
   long NEWD;
   long j, k;
   long mlj;
-  GEN p1, pid, gxd;
+  GEN p1;
   if (!is_matvec_t(typ(Vga))) pari_err_TYPE("computeKderivsmall",Vga);
   bitprec = prec2nbits(prec); D = bitprec;
-  lj = gel(vv, 1); mj = gel(vv, 2); matvec = gel(vv, 3); pid = gel(vv, 4);
+  lj = gel(vv, 1); mj = gel(vv, 2); matvec = gel(vv, 3);
   N = lg(lj)-1; d = lg(Vga)-1; A = vecsum(Vga);
   Ed = LOG2*D/d;
-  gxd = gpow(x, gdivgs(gen_2, d), LOWDEFAULTPREC);
-  xd = PI*gtodouble(greal(gxd));
+  xd = PI*gtodouble(greal(x));
   if (xd > Ed)
     pari_err_DOMAIN("computeKderivsmall (use computeKderivlarge)","x",">=",dbltor(Ed),x);
   Wd0 = Ed/(EXP1*xd); Wd=log(1.+Wd0);
   Wd*=(1.-log(Wd/Wd0))/(1.+Wd); Wd*=(1.-log(Wd/Wd0))/(1.+Wd);
   limn = (long) ceil(2*Ed/Wd);
   NEWD = (long) ceil(D+d*xd/LOG2); prec=nbits2prec(NEWD);
-  x = gmul(gtofp(x, prec), pid);
+  x = gmul(gtofp(x, prec), mppi(prec));
+  x = odd(d) ? gsqrt(gpowgs(x, d), prec) : gpowgs(x, d/2);
   Lx = gneg(glog(x, prec)); x2 = gsqr(x);
   btop = avma;
   mlj = vecsmall_max(lj);
@@ -295,8 +294,8 @@ computeKderivsmall(GEN Vga, long m, GEN x, GEN vv, long prec)  /* mp */
     if (gc_needed(btop, 1))
       p1 = gerepilecopy(btop, p1);
   }
-  A = gsubgs(A, m*d);
-  S = gequal0(A) ? p1 : gmul(gsqrt(gpow(mppi(prec), gneg(A), prec), prec), p1);
+  A = gsubsg(m*d, A);
+  S = gequal0(A) ? p1 : gmul(gsqrt(gpow(mppi(prec), A, prec), prec), p1);
   return gerepileupto(ltop, gtofp(S, nbits2prec(bitprec)));
 }
 
@@ -391,6 +390,20 @@ isvgaspec(GEN Vga)
     avma = ltop;
   }
   return fl;
+}
+
+/* Include here all the Vga you know with zero Hankel determinants. */
+
+long
+ishankelspec(GEN Vga)
+{
+  long i, d = lg(Vga)-1;
+  GEN v1;
+  if (d!=5) return 0;
+  v1 = gel(Vga, 1);
+  for (i = 2; i <= 5; ++i)
+    if (!gequal(gel(Vga, i), v1)) return 0;
+  return 1;
 }
 
 GEN
@@ -499,15 +512,30 @@ fraceval(GEN CF, long l, GEN t)
   if (lg(CF) <= l)
     pari_err(e_MISC, "fraceval: continued fraction too short");
   btop = avma;
-  S = gdiv(gel(CF, l-1), gadd(tinv, gel(CF, l)));
-  for (j = l-2; j >= 3; j-=2)
+  if (typ(t) != t_REAL)
   {
-    S1 = gaddsg(1, S);
-    S = gdiv(gmul(S1, gel(CF, j-1)), gadd(gmul(S1, tinv), gel(CF, j)));
-    if (gc_needed(btop, 1))
-      S = gerepilecopy(btop, S);
+    S = gdiv(gel(CF, l-1), gadd(tinv, gel(CF, l)));
+    for (j = l-2; j >= 3; j-=2)
+    {
+      S1 = gaddsg(1, S);
+      S = gdiv(gmul(S1, gel(CF, j-1)), gadd(gmul(S1, tinv), gel(CF, j)));
+      if (gc_needed(btop, 1))
+        S = gerepilecopy(btop, S);
+    }
+    return gerepileupto(ltop, ginv(gaddsg(1, S)));
   }
-  return gerepileupto(ltop, ginv(gaddsg(1, S)));
+  else
+  {
+    S = divrr(gel(CF, l-1), addrr(tinv, gel(CF, l)));
+    for (j = l-2; j >= 3; j-=2)
+    {
+      S1 = addsr(1, S);
+      S = divrr(mulrr(S1, gel(CF, j-1)), addrr(mulrr(S1, tinv), gel(CF, j)));
+      if (gc_needed(btop, 1))
+        S = gerepilecopy(btop, S);
+    }
+    return gerepileupto(ltop, ginv(addsr(1, S)));
+  }
 }
 
 /* The optimal value of $C$ must be determined by
@@ -520,15 +548,19 @@ computeKlargeinit(GEN Vga, double C, long bitprec)  /* vec */
   long D, prec;
   GEN M;
   long nlimmax, i;
-  GEN p2, eps;
+  GEN p2;
   if (!is_matvec_t(typ(Vga))) pari_err_TYPE("computeKlargeinit",Vga);
   D = bitprec;
   nlimmax = ceil(D*C*C/(16*PI/LOG2));
   /* A modifier: 72.51 -> 81/log(2) ? */
   M = computeKlargeinit0(Vga, nlimmax);
-  prec = nbits2prec((4*D)/3); eps = ginv(mppi(prec));
-  for (i = 2; i < lg(M); ++i)
-    gel(M, i) = gadd(gel(M, i), gmul(gel(M, i-1), eps));
+  prec = nbits2prec((4*D)/3);
+  if (ishankelspec(Vga))
+  {
+    GEN eps = ginv(mppi(prec));
+    for (i = 2; i < lg(M); ++i)
+      gel(M, i) = gadd(gel(M, i), gmul(gel(M, i-1), eps));
+  }
   p2 = quodif(M, lg(M) - 2, 1, prec);
   return gerepileupto(ltop, p2);
 }
@@ -540,15 +572,19 @@ computeKderivlargeinit(GEN Vga, long m, double C, long bitprec)  /* vec */
   long D, prec;
   GEN M;
   long nlimmax, i;
-  GEN p2, eps;
+  GEN p2;
   if (!is_matvec_t(typ(Vga))) pari_err_TYPE("computeKlargeinit",Vga);
   D = bitprec;
   nlimmax = ceil(D*C*C/(16*PI/LOG2));
   /* A modifier: 72.51 -> 81/log(2) ? */
   M = computeKderivlargeinit0(Vga, m, nlimmax);
-  prec = nbits2prec((4*D)/3); eps = ginv(mppi(prec));
-  for (i = 2; i < lg(M); ++i)
-    gel(M, i) = gadd(gel(M, i), gmul(gel(M, i-1), eps));
+  prec = nbits2prec((4*D)/3);
+  if (ishankelspec(Vga))
+  {
+    GEN eps = ginv(mppi(prec));
+    for (i = 2; i < lg(M); ++i)
+      gel(M, i) = gadd(gel(M, i), gmul(gel(M, i-1), eps));
+  }
   p2 = quodif(M, lg(M) - 2, 1, prec);
   return gerepileupto(ltop, p2);
 }
@@ -559,24 +595,23 @@ computeKlarge(GEN Vga, GEN t, GEN vv, long prec)
   pari_sp ltop = avma;
   long bitprec;
   long d;
-  GEN td, tdA, tdi, A2, P, S, pi;
+  GEN tdA, tdi, A2, P, S, pi;
   double E, CC, tdd;
   long nlim;
   long D, NEWD;
   if (!is_matvec_t(typ(Vga))) pari_err_TYPE("computeKlarge",Vga);
   d = lg(Vga)-1; A2 = gaddsg(1 - d, vecsum(Vga)); bitprec = prec2nbits(prec);
   D = bitprec;
-  tdd = d==4 ? sqrt(gtodouble(greal(t))) : gtodouble(greal(gpow(t, gdivgs(gen_2, d), LOWDEFAULTPREC)));
+  tdd = gtodouble(greal(t));
   NEWD = maxss(LOWDEFAULTPREC,ceil(D+BITS_IN_LONG-(PI*d*tdd-gtodouble(A2)*log(tdd)/2)/LOG2));
   prec=nbits2prec(NEWD);
   t = gtofp(t, prec);
-  td = d==4 ? gsqrt(t, prec): gpow(t, gdivgs(gen_2, d), prec);
-  tdA = gsqrt(gmul(gpow(td, A2, prec), gdivgs(int2n(d + 1), d)), prec);
+  tdA = gsqrt(gmul(gpow(t, A2, prec), gdivgs(int2n(d + 1), d)), prec);
   pi = mppi(prec);
-  P = gmul(tdA, gexp(gmul(gmulsg(-d, pi), td), prec));
+  P = gmul(tdA, gexp(gmul(gmulsg(-d, pi), t), prec));
   if (d == 1 || (d == 2 && gequal1(gabs(gsub(gel(Vga, 1), gel(Vga, 2)), prec))))
     return gerepilecopy(ltop, P);
-  tdi = ginv(gmul(pi, td));
+  tdi = ginv(gmul(pi, t));
   if (d == 2)
   {
     GEN di = gsub(gel(Vga, 1), gel(Vga, 2));
@@ -586,11 +621,11 @@ computeKlarge(GEN Vga, GEN t, GEN vv, long prec)
       return gerepilecopy(ltop, gmul(P, z));
     }
   }
-  td = real_i(td);
   E = LOG2*D;
   CC = d <= 2 ? 81. : 101.;
-  nlim = ceil(E*E/(CC*gtodouble(td)));
-  S = gmul(fraceval(vv, nlim, tdi), gsubsg(1, gdiv(tdi, pi)));
+  nlim = ceil(E*E/(CC*tdd));
+  S = fraceval(vv, nlim, tdi);
+  if (ishankelspec(Vga)) S = gmul(S, gsubsg(1, gdiv(tdi, pi)));
   return gerepileupto(ltop, gmul(P, S));
 }
 
@@ -600,7 +635,7 @@ computeKderivlarge(GEN Vga, long m, GEN t, GEN vv, long prec)
   pari_sp ltop = avma;
   long bitprec;
   long d;
-  GEN td, tdA, tdi, A2, P, S, pi;
+  GEN tdA, tdi, A2, P, S, pi;
   double E, CC, tdd;
   long nlim;
   long D, NEWD;
@@ -608,25 +643,24 @@ computeKderivlarge(GEN Vga, long m, GEN t, GEN vv, long prec)
   d = lg(Vga)-1; A2 = gaddsg(m*(2 - d) + 1 - d, vecsum(Vga));
   bitprec = prec2nbits(prec);
   D = bitprec;
-  tdd = d==4 ? sqrt(gtodouble(greal(t))) : gtodouble(greal(gpow(t, gdivgs(gen_2, d), LOWDEFAULTPREC)));
+  tdd = gtodouble(greal(t));
   NEWD = maxss(LOWDEFAULTPREC,ceil(D+BITS_IN_LONG-(PI*d*tdd-gtodouble(A2)*log(tdd)/2)/LOG2));
   prec=nbits2prec(NEWD);
   t = gtofp(t, prec);
-  td = d==4 ? gsqrt(t, prec): gpow(t, gdivgs(gen_2, d), prec);
-  tdA = gsqrt(gmul(gpow(td, A2, prec), gdivgs(int2n(d + 1), d)), prec);
+  tdA = gsqrt(gmul(gpow(t, A2, prec), gdivgs(int2n(d + 1), d)), prec);
   pi = mppi(prec);
-  P = gmul(gpowgs(gmulsg(-2, pi), m),gmul(tdA, gexp(gmul(gmulsg(-d, pi), td), prec)));
-  tdi = ginv(gmul(pi, td));
+  P = gmul(gpowgs(gmulsg(-2, pi), m), gmul(tdA, gexp(gmul(gmulsg(-d, pi), t), prec)));
+  tdi = ginv(gmul(pi, t));
   if (isvgaspec(Vga))
   {
     GEN z = poleval(gtopolyrev(vv,0),tdi);
     return gerepilecopy(ltop, gmul(P, z));
   }
-  td = real_i(td);
-   E = LOG2*D;
+  E = LOG2*D;
   CC = d <= 2 ? 81. : 101.;
-  nlim = ceil(E*E/(CC*gtodouble(td)));
-  S = gmul(fraceval(vv, nlim, tdi), gsubsg(1, gdiv(tdi, pi)));
+  nlim = ceil(E*E/(CC*tdd));
+  S = fraceval(vv, nlim, tdi);
+  if (ishankelspec(Vga)) S = gmul(S, gsubsg(1, gdiv(tdi, pi)));
   return gerepileupto(ltop, gmul(P, S));
 }
 
@@ -672,13 +706,14 @@ particular because we only want absolute accuracy). Otherwise use the
 power series for $t<tmax$, the continued fraction to at most nlimmax
 terms if $t>tmax$, where $tmax$ is computed by the program. The output
 is a closure. */
+/* In this new version, computeK(x) = K(x^(d/2)) instead of K(x). */
 
 /* mellininv */
 GEN
 computeK(GEN Vga, long prec)  /* closure */
 {
   pari_sp ltop = avma;
-  const double C = 8.5;
+  const double C = 9.5;
   GEN VVS, VVL;  /* vec */
   long d = lg(Vga)-1;
   GEN tmax = gen_0;   /* mp */
@@ -699,7 +734,7 @@ computeK(GEN Vga, long prec)  /* closure */
       return strtoclosure("_mellininv", 4, gen_0, Vga, gen_0, gen_0);
   bitprec = prec2nbits(prec);
   E = LOG2*bitprec; EC2=E/(C*C);
-  tmax = gpow(dbltor(EC2), gdivgs(stoi(d), 2), LOWDEFAULTPREC);
+  tmax = dbltor(EC2);
   VVS = computeKsmallinit(Vga, C, bitprec);
   if (d == 2)
   {
@@ -721,7 +756,6 @@ computeKderiv(GEN Vga, long m, long prec)  /* closure */
   pari_sp ltop = avma;
   const double C = 8.5;
   GEN VVS, VVL;  /* vec */
-  long d = lg(Vga)-1;
   GEN tmax = gen_0;   /* mp */
   double E, EC2;
   GEN p4;  /* closure */
@@ -729,7 +763,7 @@ computeKderiv(GEN Vga, long m, long prec)  /* closure */
   if (!is_matvec_t(typ(Vga))) pari_err_TYPE("computeK",Vga);
   bitprec = prec2nbits(prec);
   E = LOG2*bitprec; EC2=E/(C*C);
-  tmax = gpow(dbltor(EC2), gdivgs(stoi(d), 2), LOWDEFAULTPREC);
+  tmax = dbltor(EC2);
   VVS = computeKderivsmallinit(Vga, m, C, bitprec);
   if (isvgaspec(Vga))
     VVL = computeKderivlargeinit0(Vga, m, 0);
@@ -742,13 +776,21 @@ computeKderiv(GEN Vga, long m, long prec)  /* closure */
 GEN
 gammamellininv(GEN Vga, GEN s, long prec)
 {
-  return closure_callgen1prec(computeK(Vga, prec), s, prec);
+  pari_sp ltop = avma;
+  GEN sd, p1;
+  sd = gpow(s, gdivgs(gen_2, lg(Vga)-1), prec);
+  p1 = closure_callgen1prec(computeK(Vga, prec), sd, prec);
+  return gerepileupto(ltop, p1);
 }
 
 GEN
 gammamellininvderiv(GEN Vga, long m, GEN s, long prec)
 {
-  return closure_callgen1prec(computeKderiv(Vga, m, prec), s, prec);
+  pari_sp ltop = avma;
+  GEN sd, p1;
+  sd = gpow(s, gdivgs(gen_2, lg(Vga)-1), prec);
+  p1 = closure_callgen1prec(computeKderiv(Vga, m, prec), sd, prec);
+  return gerepileupto(ltop, p1);
 }
 
 /******************************************************/
@@ -870,6 +912,99 @@ Lfunthetainit(GEN Ldata, long fl/*=1*/, long prec)  /* vec */
   return gerepilecopy(ltop, mkvec3(vecan, K, R));
 }
 
+GEN
+mkvroots(long d, long lim, long fl, long prec)
+{
+  pari_sp ltop = avma;
+  GEN v, d2, pinit;
+  long n, stq;
+  if (d <= 2)
+  {
+    long d2s = 2/d;
+    if (fl)
+    {
+      long ll = lim/2;
+      v = cgetg(ll + 1, t_VEC);
+      for (n = 1; n <= ll; ++n)
+        gel(v, n) = gpowgs(stoi(2*n-1), d2s);
+    }
+    else
+    {
+      v = cgetg(lim + 1, t_VEC);
+      for (n = 1; n <= lim; ++n)
+        gel(v, n) = gpowgs(stoi(n), d2s);
+    }
+    return gerepileupto(ltop, v);
+  }
+  if (d == 4)
+  {
+    if (fl)
+    {
+      long ll = lim/2;
+      v = cgetg(ll + 1, t_VEC);
+      for (n = 1; n <= ll; ++n)
+        gel(v, n) = gsqrt(stoi(2*n-1), prec);
+    }
+    else
+    {
+      v = cgetg(lim + 1, t_VEC);
+      for (n = 1; n <= lim; ++n)
+        gel(v, n) = gsqrt(stoi(n), prec);
+    }
+    return gerepileupto(ltop, v);
+  }
+  if (fl) {pinit = stoi(3); stq = 2;} else {pinit = gen_2; stq = 1;}
+  v = cgetg(lim + 1, t_VEC);
+  for (n = 1; n <= lim; ++n) gel(v, n) = gen_1;
+  d2 = gdivgs(gen_2, d);
+  {
+    forprime_t iter;          /* forprime */
+    forprime_init(&iter, pinit, stoi(lim));;
+    {
+      pari_sp btop = avma;
+      GEN gp, tmp, tmpq;
+      long p, q, n;
+      while ((gp = forprime_next(&iter)))
+      {
+        p = itos(gp);
+        tmp = gpow(gp, d2, prec); q = p; tmpq = tmp;
+        {
+          pari_sp btop = avma;
+          while (q <= lim)
+          {
+            for (n = q; n <= lim; n+=stq*q)
+            {
+              if ((n/q) % p)
+                gel(v, n) = gmul(gel(v, n), tmpq);
+              if (gc_needed(btop, 1))
+                gerepileall(btop, 1, &v);
+            }
+            q *= p;
+            tmpq = gmul(tmpq, tmp);
+          }
+          if (gc_needed(btop, 1))
+            gerepileall(btop, 2, &v, &tmpq);
+        }
+        if (gc_needed(btop, 1))
+          gerepileall(btop, 4, &v, &tmp, &gp, &tmpq);
+      }
+    }
+  }
+  if (!fl)
+    return gerepilecopy(ltop, v);
+  else
+  {
+    GEN p10;
+    long ll = lim/2;
+    p10 = cgetg(ll + 1, t_VEC);
+    for (n = 1; n <= ll; ++n)
+      gel(p10, n) = gel(v, 2*n-1);
+    return gerepilecopy(ltop, p10);
+  }
+  avma = ltop;
+  return gen_0;
+}
+
 /* return [x^1,x^4,...,x^{n^2}] */
 
 GEN
@@ -930,9 +1065,13 @@ Lfuntheta0(GEN Ldata, GEN t, GEN thetainit, long prec)
   }
   else
   {
-    GEN s = gen_0;
+    GEN s = gen_0, d2 = gdivgs(gen_2, d);
     for (n = 1; n <= limt; ++n)
-      s = gadd(s, gmul(gel(vecan, n), closure_callgen1prec(K, gmulsg(n, t), prec)));
+    {
+      GEN an = gel(vecan, n);
+      if (!gequal0(an))
+        s = gadd(s, gmul(an, closure_callgen1prec(K, gpow(gmulsg(n, t), d2, prec), prec)));
+    }
     return gerepileupto(ltop, s);
   }
 }
@@ -959,7 +1098,7 @@ Lfunthetaspec(GEN Ldata, GEN thetainit, long prec)
   pari_sp ltop = avma;
   long L, D, NEWD;
   GEN vK, t, Vga, vecan, K;
-  GEN p1, tv2, tv12;
+  GEN tv2, tv12, va, d2;
   long n, d;
   long l3;
   if (!is_matvec_t(typ(Ldata))) pari_err_TYPE("Lfunthetaspec",Ldata);
@@ -979,10 +1118,15 @@ Lfunthetaspec(GEN Ldata, GEN thetainit, long prec)
   }
   vecan = gel(thetainit, 1); K = gel(thetainit, 2); L = lg(vecan)-1;
   t = ginv(gsqrt(gmul2n(lfun_get_conductor(Ldata), 1), prec));
-  p1 = cgetg(L+1, t_VEC);
+  l3 = L/2;
+  va = cgetg(L+1, t_VECSMALL);
+  for (n = 1; n <= L; n++)
+    va[n] = gequal0(gel(vecan, n)) ? 0 : 1;
+  for (n = 1; n <= l3; n++)
+    if (!gequal0(gel(vecan, n))) va[2*n] = 1;
+  vK = cgetg(L+1, t_VEC); d2 = gdivgs(gen_2, d);
   for (n = 1; n <= L; ++n)
-    gel(p1, n) = closure_callgen1prec(K, gmulsg(n, t), prec);
-  vK = p1; l3 = L/2;
+    gel(vK, n) = va[n] ? closure_callgen1prec(K, gpow(gmulsg(n, t), d2, prec), prec) : gen_0;
   tv2 = gen_0;
   for (n = 1; n <= l3; ++n)
     tv2 = gadd(tv2, gmul(gel(vecan, n), gel(vK, 2*n)));
@@ -1117,6 +1261,7 @@ Lfuninit(GEN Ldata, long maxt, long maxs, long prec)  /* vec */
   long bitprec;
   long k1, M, L, k, d, fle, flr;
   GEN sqN, q, qk, poqk, ehk, pol, eno, vv, Vga, r;
+  GEN sqNd, d2d, h2d, d2, vroots, eh2d, tmp0;
   double A, Ap, E, Ep, hd, X1, logN, LL;
   long N, D, NEWD;
   GEN r0, R0, eno0, mvec, tmp, fa, vecc;
@@ -1178,38 +1323,43 @@ Lfuninit(GEN Ldata, long maxt, long maxs, long prec)  /* vec */
   //err_printf("E=%g sig=%d Ap=%g M=%d Ep=%g X1=%g\n",E,sig,Ap,M,Ep,X1);
   sqN = gsqrt(stoi(N), prec); q = mpexp(h); qk = gpow(q, gdivgs(stoi(k), 2), prec);
   poqk = gpowers(qk, M); gel(poqk, 1) = ginv(gen_2);
+  d2 = gdivgs(gen_2, d); sqNd = gpow(sqN, d2, prec);
+  d2d = gpow(gen_2, d2, prec); h2d = gdivgs(gmulsg(2, h), d);
   LL = log(L);
+  vroots = mkvroots(d, L + 1, 1, prec);
   v0 = (long)(floor(LL/LOG2));
   l1 = v0 + 1;
   mvec = cgetg(v0+2, t_MAT);
   for (i = 1; i <= l1; ++i) gel(mvec, i) = cgetg(m0+1, t_COL);
+  tmp0 = gen_1; eh2d = gexp(h2d, prec);
   for (rr = 0; rr < m0; ++rr)
   {
     long qq;
-    tmp = gexp(gmulsg(rr, h), prec);
+    tmp = tmp0; tmp0 = gmul(tmp0, eh2d);
     for (qq = 0; qq <= v0; ++qq)
     {
-      GEN p16 = gen_0;
-      lim1 = itos(truedivis(subis(mpfloor(divsr(L, tmp)), 1), 2));
+      GEN tmp2 = gen_0, tmplim;
       long n2;
+      tmplim = odd(d) ? gsqrt(gpowgs(tmp, d), LOWDEFAULTPREC) : gpowgs(tmp, d/2);
+      lim1 = (floor(L/gtodouble(tmplim)) - 1)/2;
       if (lim1 < 0) lim1 = 0;
-      fa = divrr(tmp, sqN); tmp = shiftr(tmp, 1);
+      fa = mpdiv(tmp, sqNd); tmp = gmul(tmp, d2d);
       {
         pari_sp btop = avma;
         for (n2 = 0; n2 <= lim1; ++n2)
         {
           long l17 = qq + 1;
           long j, ind;
-          GEN p18 = cgetg(l17+1, t_VEC);
+          GEN tmp3 = cgetg(l17+1, t_VEC);
           ind = 2*n2 + 1;
           for (j = 1; j <= l17; ++j, ind *= 2)
-            gel(p18, j) = gel(vecan, ind);
-          if (!gequal0(p18))
-            p16 = gadd(p16, gmul(closure_callgen1prec(K, mulsr(2*n2 + 1, fa), prec), p18));
-          if (gc_needed(btop, 1)) p16 = gerepilecopy(btop, p16);
+            gel(tmp3, j) = gel(vecan, ind);
+          if (!gequal0(tmp3))
+            tmp2 = gadd(tmp2, gmul(closure_callgen1prec(K, mpmul(gel(vroots, n2 + 1), fa), prec), tmp3));
+          if (gc_needed(btop, 1)) tmp2 = gerepilecopy(btop, tmp2);
         }
       }
-      gcoeff(mvec, rr + 1, qq + 1) = p16;
+      gcoeff(mvec, rr + 1, qq + 1) = tmp2;
     }
   }
   if (DEBUGLEVEL>=1) pari_printf(" \n");
@@ -1237,7 +1387,7 @@ Lfuninit(GEN Ldata, long maxt, long maxs, long prec)  /* vec */
   Ldata = gcopy(Ldata);
   gel(Ldata, 6) = eno;
   if (lg(Ldata) > 7) gel(Ldata, 7) = r;
-  p8 = mkvec2(Ldata, mkvecn(7, h, pol, gconj(pol), R, ehk, stoi(maxt), stoi(maxs)));
+  p8 = mkvec2(Ldata, mkvecn(6, h, pol, R, ehk, stoi(maxt), stoi(maxs)));
   return gerepilecopy(ltop, p8);
 }
 
@@ -1246,7 +1396,7 @@ mustinit(GEN Ldata, GEN s)  /* bool */
 {
   pari_sp ltop = avma;
   long l1;  /* bool */
-  l1 = (lg(Ldata) > 3 || gcmp(gel(gel(Ldata, 2), 6), gabs(gimag(s), LOWDEFAULTPREC)) < 0) || gcmp(gel(gel(Ldata, 2), 7), gabs(greal(s), LOWDEFAULTPREC)) < 0;
+  l1 = (lg(Ldata) > 3 || gcmp(gel(gel(Ldata, 2), 5), gabs(gimag(s), LOWDEFAULTPREC)) < 0) || gcmp(gel(gel(Ldata, 2), 6), gabs(greal(s), LOWDEFAULTPREC)) < 0;
   avma = ltop;
   return l1;
 }
@@ -1259,7 +1409,7 @@ GEN
 Lfun(GEN Ldata, GEN s, long flag/*=0*/, long prec)
 {
   pari_sp ltop = avma;
-  GEN Vga, N, eno, Ldataf, vv, h, pol, polc, R, ehk;
+  GEN Vga, N, eno, Ldataf, vv, h, pol, R, ehk;
   long k;
   GEN gas, z, zi, S, tmp, k2;
   long xx = fetch_user_var("x");
@@ -1276,8 +1426,7 @@ Lfun(GEN Ldata, GEN s, long flag/*=0*/, long prec)
   N = lfun_get_conductor(Ldataf);
   eno = lfun_get_rootno(Ldataf);
   vv = gel(Ldata, 2);
-  h = gel(vv, 1); pol = gel(vv, 2); polc = gel(vv, 3);
-  R = gel(vv, 4); ehk = gel(vv, 5);
+  h = gel(vv, 1); pol = gel(vv, 2); R = gel(vv, 3); ehk = gel(vv, 4);
   prec = gprecision(h);
   k2 = gdivgs(stoi(k), 2);
   z = gexp(gmul(h, gsub(s, k2)), prec);
@@ -1289,7 +1438,7 @@ Lfun(GEN Ldata, GEN s, long flag/*=0*/, long prec)
   else
   {
     zi = ginv(z);
-    S = gmul(h, gadd(gsubst(pol, xx, z), gmul(eno, gsubst(polc, xx, zi))));
+    S = gmul(h, gadd(gsubst(pol, xx, z), gmul(eno, gconj(gsubst(pol, xx, gconj(zi))))));
   }
   if (!gequal0(R))
   {
