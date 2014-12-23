@@ -1759,18 +1759,10 @@ fun_Y(GEN t, GEN dpi4, GEN w2, GEN Ldata, GEN k2, GEN gprec)
 }
 
 static GEN
-anon_80(GEN t, GEN Y)
-{
-  pari_sp ltop = avma;
-  return gerepilecopy(ltop, closure_callgen1(Y, t));
-}
-
-static GEN
 wrap_anon_8(void * _cargs, GEN t)
 {
   GEN _args = (GEN) _cargs;
-  GEN _res = anon_80(t, gel(_args,1));
-  return _res;
+  return fun_Y(t, gel(_args,1), gel(_args,2), gel(_args,3), gel(_args,4), gel(_args,5));
 }
 
 GEN
@@ -1801,7 +1793,7 @@ Lfunzeros(GEN Ldata, GEN lim, long divz/*=0*/, long prec)
   precinit = prec; prec = nbits2prec(NEWD);
   w2 = ginv(gsqrt(eno, prec)); pi = mppi(prec); pi2 = gmul2n(pi, 1);
   dpi4 = gmulsg(d, gdivgs(pi, 4)); k2 = gdivgs(stoi(k), 2);
-  Y = strtoclosure("fun_Y", 5, dpi4, w2, Ldata, k2, stoi(prec));
+  Y = mkvec5(dpi4, w2, Ldata, k2, stoi(prec));
   cN = gaddsg(d, gmulsg(2, glog(gmax(gen_1, gdiv(N, gpowgs(gdivgs(pi, 2), d))), prec)));
   pi2div = gdivgs(pi2, divz);
   eps = gpowgs(stor(2, prec), -prec2nbits(prec)/2);
@@ -1815,7 +1807,7 @@ Lfunzeros(GEN Ldata, GEN lim, long divz/*=0*/, long prec)
     T = gmax(gel(lim, 1), gpow(eps, gdivgs(gen_1, ct), prec));
   else
     T = gel(lim, 1);
-  s = gsigne(closure_callgen1(Y, T));
+  s = gsigne(fun_Y(T, dpi4, w2, Ldata, k2, stoi(prec)));
   btop = avma;
   while (gcmpgs(T, maxt) < 0)
   {
@@ -1824,11 +1816,11 @@ Lfunzeros(GEN Ldata, GEN lim, long divz/*=0*/, long prec)
     {
       T = gadd(T, gdiv(pi2div, gadd(cN, gmulsg(d, glog(gmax(gen_1, gdiv(T, pi2)), prec)))));
       if (gcmpgs(T, maxt) > 0) goto label1;
-      else s1 = gsigne(closure_callgen1(Y, T));
+      else s1 = gsigne(fun_Y(T, dpi4, w2, Ldata, k2, stoi(prec)));
       if (gc_needed(btop, 1))
         T = gerepilecopy(btop, T);
     }
-    tmp = zbrent(mkvec(Y), wrap_anon_8, T0, T, prec);
+    tmp = zbrent(Y, wrap_anon_8, T0, T, prec);
     if (gcmpgs(tmp, maxt) <= 0)
     {
       ++ct; gel(w, ct) = tmp; s = s1;
