@@ -602,7 +602,10 @@ computeKlarge(GEN Vga, GEN t, GEN vv, long prec)
   NEWD = maxss(LOWDEFAULTPREC,ceil(D+BITS_IN_LONG-(PI*d*tdd-gtodouble(A2)*log(tdd)/2)/LOG2));
   prec=nbits2prec(NEWD);
   t = gtofp(t, prec);
-  tdA = gsqrt(gmul(gpow(t, A2, prec), gdivgs(int2n(d + 1), d)), prec);
+  if (typ(A2)==t_INT && !mpodd(A2))
+    tdA = gmul(gpowgs(t, itos(A2)/2), gsqrt(gdivgs(int2n(d + 1), d), prec));
+  else
+    tdA = gsqrt(gmul(gpow(t, A2, prec), gdivgs(int2n(d + 1), d)), prec);
   pi = mppi(prec); pit = gmul(pi, t);
   P = gmul(tdA, gexp(gmulsg(-d, pit), prec));
   if (d == 1 || (d == 2 && gequal1(gabs(gsub(gel(Vga, 1), gel(Vga, 2)), prec))))
@@ -643,7 +646,10 @@ computeKderivlarge(GEN Vga, long m, GEN t, GEN vv, long prec)
   NEWD = maxss(LOWDEFAULTPREC,ceil(D+BITS_IN_LONG-(PI*d*tdd-gtodouble(A2)*log(tdd)/2)/LOG2));
   prec=nbits2prec(NEWD);
   t = gtofp(t, prec);
-  tdA = gsqrt(gmul(gpow(t, A2, prec), gdivgs(int2n(d + 1), d)), prec);
+  if (typ(A2)==t_INT && !mpodd(A2))
+    tdA = gmul(gpowgs(t, itos(A2)/2), gsqrt(gdivgs(int2n(d + 1), d), prec));
+  else
+    tdA = gsqrt(gmul(gpow(t, A2, prec), gdivgs(int2n(d + 1), d)), prec);
   pi = mppi(prec);
   P = gmul(gpowgs(gmulsg(-2, pi), m), gmul(tdA, gexp(gmul(gmulsg(-d, pi), t), prec)));
   tdi = ginv(gmul(pi, t));
@@ -817,6 +823,26 @@ lfun_get_rootno(GEN Ldata) { return gel(Ldata, 6); }
 GEN
 lfun_get_residue(GEN Ldata) { return lg(Ldata)==7 ? NULL: gel(Ldata, 7); }
 
+GEN
+lfuninit_get_step(GEN vv) { return gel(vv, 1);}
+
+long
+lfuninit_get_precision(GEN vv) {return gprecision(gel(vv, 1));}
+
+GEN
+lfuninit_get_pol(GEN vv) { return gel(vv, 2);}
+
+GEN
+lfuninit_get_Residue(GEN vv) { return gel(vv, 3);}
+
+GEN
+lfuninit_get_ehk(GEN vv) { return gel(vv, 4);}
+
+long
+lfuninit_get_maxt(GEN vv) { return itos(gel(vv, 5));}
+
+long
+lfuninit_get_maxs(GEN vv) { return itos(gel(vv, 6));}
 
 static GEN
 gamma_R(GEN s, long prec)
@@ -1274,7 +1300,7 @@ Lfuninit(GEN Ldata, long maxt, long maxs, long prec)  /* vec */
   if (lg(Ldata) == 3)
   {
     vv = gel(Ldata, 2);
-    if ((gcmpgs(gel(vv, 5), maxt) >= 0) && (gcmpgs(gel(vv, 6), maxs) >= 0))
+    if ((lfuninit_get_maxt(vv) >= maxt) && (lfuninit_get_maxs(vv) >= maxs))
       return gerepilecopy(ltop, Ldata);
     else Ldata = gel(Ldata, 1);
   }
@@ -1425,8 +1451,10 @@ Lfun(GEN Ldata, GEN s, long flag/*=0*/, long prec)
   N = lfun_get_conductor(Ldataf);
   eno = lfun_get_rootno(Ldataf);
   vv = gel(Ldata, 2);
-  h = gel(vv, 1); pol = gel(vv, 2); R = gel(vv, 3); ehk = gel(vv, 4);
-  prec = gprecision(h);
+  h = lfuninit_get_step(vv); prec = gprecision(h);
+  pol = lfuninit_get_pol(vv);
+  R = lfuninit_get_Residue(vv);
+  ehk = lfuninit_get_ehk(vv);
   k2 = gdivgs(stoi(k), 2);
   z = gexp(gmul(h, gsub(s, k2)), prec);
   if (gequal(greal(s), k2))
@@ -1521,7 +1549,10 @@ Lfunlambdaderiv(GEN Ldata, long j0, GEN s, long fl, long prec)
   Ldataf = gel(Ldata, 1); vv = gel(Ldata, 2);
   k =  lfun_get_weight(Ldataf);
   eno = lfun_get_rootno(Ldataf);
-  h = gel(vv, 1); pol = gel(vv, 2); R = gel(vv, 3); ehk = gel(vv, 4);
+  h = lfuninit_get_step(vv);
+  pol = lfuninit_get_pol(vv);
+  R = lfuninit_get_Residue(vv);
+  ehk = lfuninit_get_ehk(vv);
   if (!gequal0(R))
   {
     if (gequal(s, stoi(k)) || (gequal0(s) && ((fl%8) < 4)))
@@ -1699,7 +1730,10 @@ Lfuncenterderiv(GEN Ldata, long j0, long prec)
   N = lfun_get_conductor(Ldataf);
   eno = lfun_get_rootno(Ldataf);
   vv = gel(Ldata, 2);
-  h = gel(vv, 1); pol = gel(vv, 2); R = gel(vv, 3); ehk = gel(vv, 4);
+  h = lfuninit_get_step(vv);
+  pol = lfuninit_get_pol(vv);
+  R = lfuninit_get_Residue(vv);
+  ehk = lfuninit_get_ehk(vv);
   if (gequal0(sd) && !gequal1(gmul(gpowgs(gen_m1, j0), eno)))
   {
     avma = ltop;
@@ -1781,15 +1815,15 @@ Lfunzeros(GEN Ldata, GEN lim, long divz/*=0*/, long prec)
   if (lg(Ldata) > 3)
     Ldata = Lfuninit(Ldata, maxt, 2 + lfun_get_weight(Ldata)/2, prec);
   Ldataf = gel(Ldata, 1); vv = gel(Ldata, 2);
-  if (maxt > itos(gel(vv, 5)))
-    pari_err(e_MISC, "Warning: zeros to larger height than initialization");
+  if (maxt > lfuninit_get_maxt(vv))
+    pari_warn(warner, "Warning: zeros to larger height than initialization");
   Vga = lfun_get_gammavec(Ldataf); d = lg(Vga) - 1;
   k = lfun_get_weight(Ldataf);
   N = lfun_get_conductor(Ldataf);
   eno = lfun_get_rootno(Ldataf);
   vv = gel(Ldata, 2);
   D = prec2nbits(prec);
-  NEWD = minss((long) ceil(D+(PI/(4*LOG2))*d*maxt), gprecision(gel(vv, 1)));
+  NEWD = minss((long) ceil(D+(PI/(4*LOG2))*d*maxt), prec2nbits(lfuninit_get_precision(vv)));
   precinit = prec; prec = nbits2prec(NEWD);
   w2 = ginv(gsqrt(eno, prec)); pi = mppi(prec); pi2 = gmul2n(pi, 1);
   dpi4 = gmulsg(d, gdivgs(pi, 4)); k2 = gdivgs(stoi(k), 2);
