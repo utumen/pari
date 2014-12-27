@@ -125,7 +125,7 @@ mysercoeff(GEN x, long n)
   return (N < 0)? gen_0: gel(x,N+2);
 }
 
-GEN
+static GEN
 computeKsmallinit(GEN Vga, double C, long bitprec)
 {
   pari_sp av = avma;
@@ -163,7 +163,7 @@ computeKsmallinit(GEN Vga, double C, long bitprec)
   return gerepilecopy(av, mkvec3(lj, mj, matvec));
 }
 
-GEN
+static GEN
 computeKderivsmallinit(GEN Vga, long m, double C, long bitprec)
 {
   pari_sp av = avma;
@@ -247,7 +247,7 @@ gpowersdivfact(GEN x, long n)
 }
 
 
-GEN
+static GEN
 computeKderivsmall(GEN Vga, long m, GEN x, GEN vv, long prec)  /* mp */
 {
   pari_sp ltop = avma, btop;
@@ -300,7 +300,7 @@ computeKderivsmall(GEN Vga, long m, GEN x, GEN vv, long prec)  /* mp */
   return gerepileupto(ltop, gtofp(S, nbits2prec(bitprec)));
 }
 
-GEN
+static GEN
 computeKsmall(GEN Vga, GEN x, GEN vv, long prec)  /* mp */
 {
   return computeKderivsmall(Vga, 0, x, vv, prec);
@@ -330,7 +330,7 @@ fun_vp(long p, long n, long d, GEN SM, GEN vsinh)
   return gerepileupto(ltop, gmul(gdivsg(-d, powuu(2*d, p)), s));
 }
 
-GEN
+static GEN
 computeKlargeinit0(GEN Vga, long nlimmax)  /* vec */
 {
   pari_sp ltop = avma;
@@ -378,7 +378,7 @@ computeKlargeinit0(GEN Vga, long nlimmax)  /* vec */
   return gerepileupto(ltop, M);
 }
 
-long
+static long
 isvgaspec(GEN Vga)
 {
   pari_sp ltop = avma;
@@ -395,7 +395,7 @@ isvgaspec(GEN Vga)
 
 /* Include here all the Vga you know with zero Hankel determinants. */
 
-long
+static long
 ishankelspec(GEN Vga)
 {
   long i, d = lg(Vga)-1;
@@ -407,20 +407,21 @@ ishankelspec(GEN Vga)
   return 1;
 }
 
-GEN
+static GEN
 gammavec_expo(GEN Vga)
 {
   long d = lg(Vga)-1;
   return gdivgs(gaddsg(1 - d, vecsum(Vga)), d);
 }
 
-GEN
+static GEN
 computeKderivlargeinit0(GEN Vga, long m, long nlimmax)  /* vec */
 {
   pari_sp ltop = avma;
   GEN M, A;
   long d, i, nlim, n;
   M = computeKlargeinit0(Vga, nlimmax);
+  if (m == 0) return gerepileupto(ltop, M);
   d = lg(Vga)-1; A = gammavec_expo(Vga);
   if (isvgaspec(Vga))
   {
@@ -450,7 +451,7 @@ unstable). Does not work for Vga=[0,0,0,0,0]. */
 the result is the vector of numerators of the continued
 fraction. */
 
-GEN
+static GEN
 quodif(GEN M, long lim, long flo/*=0*/, long prec) /* vec */
 {
   pari_sp ltop = avma, av;
@@ -502,7 +503,7 @@ quodif(GEN M, long lim, long flo/*=0*/, long prec) /* vec */
 /* Given a continued fraction CF output by
 the quodif program, evaluate it at t. */
 
-GEN
+static GEN
 fraceval(GEN CF, long nlim, GEN t)
 {
   pari_sp ltop = avma, btop;
@@ -537,31 +538,7 @@ fraceval(GEN CF, long nlim, GEN t)
 /* The optimal value of $C$ must be determined by
 experimentation on a specific machine. */
 
-GEN
-computeKlargeinit(GEN Vga, double C, long bitprec)  /* vec */
-{
-  pari_sp ltop = avma;
-  long D, prec;
-  GEN M;
-  long nlimmax, i;
-  GEN p2;
-  if (!is_matvec_t(typ(Vga))) pari_err_TYPE("computeKlargeinit",Vga);
-  D = bitprec;
-  nlimmax = ceil(D*C*C/(16*PI/LOG2));
-  /* A modifier: 72.51 -> 81/log(2) ? */
-  M = computeKlargeinit0(Vga, nlimmax);
-  prec = nbits2prec((4*D)/3);
-  if (ishankelspec(Vga))
-  {
-    GEN eps = ginv(mppi(prec));
-    for (i = 2; i < lg(M); ++i)
-      gel(M, i) = gadd(gel(M, i), gmul(gel(M, i-1), eps));
-  }
-  p2 = quodif(M, lg(M) - 2, 1, prec);
-  return gerepileupto(ltop, p2);
-}
-
-GEN
+static GEN
 computeKderivlargeinit(GEN Vga, long m, double C, long bitprec)  /* vec */
 {
   pari_sp ltop = avma;
@@ -585,7 +562,13 @@ computeKderivlargeinit(GEN Vga, long m, double C, long bitprec)  /* vec */
   return gerepileupto(ltop, p2);
 }
 
-GEN
+static GEN
+computeKlargeinit(GEN Vga, double C, long bitprec)
+{
+  return computeKderivlargeinit(Vga, 0, C, bitprec);
+}
+
+static GEN
 computeKlarge(GEN Vga, GEN t, GEN vv, long prec)
 {
   pari_sp ltop = avma;
@@ -628,7 +611,7 @@ computeKlarge(GEN Vga, GEN t, GEN vv, long prec)
   return gerepileupto(ltop, gmul(P, S));
 }
 
-GEN
+static GEN
 computeKderivlarge(GEN Vga, long m, GEN t, GEN vv, long prec)
 {
   pari_sp ltop = avma;
@@ -671,7 +654,7 @@ principle, it is always set by the calling program.
 WARNING: it is assumed that the accuracy has been increased according
 to tmax by the CALLING program. */
 
-GEN
+static GEN
 mellininv(GEN x, GEN tmax, GEN Vga, GEN VVS, GEN VVL, long prec)
 {
   long d = lg(Vga)-1;
@@ -862,7 +845,7 @@ gamma_R(GEN s, long prec)
   return gerepileupto(ltop, p1);
 }
 
-GEN
+static GEN
 gammaproduct(GEN Vga, GEN s, long prec)
 {
   pari_sp ltop = avma;
@@ -946,7 +929,7 @@ Lfunthetainit(GEN Ldata, long fl/*=1*/, long prec)  /* vec */
 /* return [1^(2/d), 2^(2/d),...,lim^(2/d)] if fl = 0,
    [1^(2/d), 3^(2/d), ..., N^(2/d)] if fl = 1, where N = 2*lim\2-1. */
 
-GEN
+static GEN
 mkvroots(long d, long lim, long fl, long prec)
 {
   pari_sp ltop = avma;
