@@ -1,0 +1,13 @@
+Function: gammamellininvinit
+Section: transcendental
+C-Name: gammamellininvinit
+Prototype: Gp
+Help: gammamellininvinit(v): initialize data for the computation by
+ gammamellininv() of the inverse Mellin transform of the function
+ f(s)=gamma_R(s+a_1)*...*gamma_(s+a_n) where
+ v is the vector [a_1,...,a_n] and gamma_R(s)=Pi^(-s/2)*gamma(s/2)
+Doc: initialize data for the computation by \tet{gammamellininv} of
+ the inverse Mellin transform of the function
+ $$f:s\mapsto \Gamma_{\R}(s+a_1)\*\ldots\*\Gamma_{\R}(s+a_n)$$
+ where $v$ is the vector $[a_1,\ldots,a_n]$ and
+ $\Gamma_{\R}(s)=\pi^{-s/2}\*\Gamma(s/2)$.

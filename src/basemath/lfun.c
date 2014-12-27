@@ -710,9 +710,8 @@ terms if $t>tmax$, where $tmax$ is computed by the program. The output
 is a closure. */
 /* In this new version, computeK(x) = K(x^(d/2)) instead of K(x). */
 
-/* mellininv */
 GEN
-computeK(GEN Vga, long prec)  /* closure */
+gammamellininvinit(GEN Vga, long prec)
 {
   pari_sp ltop = avma;
   const double C = 9.5;
@@ -727,13 +726,13 @@ computeK(GEN Vga, long prec)  /* closure */
   {
     GEN c = gel(Vga,1);
     if (gequal0(c))
-      return strtoclosure("_mellininv", 4, gen_0, Vga, gen_0, gen_0);
+      return mkvec4(gen_0, Vga, gen_0, gen_0);
     if (gequal1(c))
-      return strtoclosure("_mellininv", 4, gen_0, Vga, gen_0, gen_0);
+      return mkvec4(gen_0, Vga, gen_0, gen_0);
   }
   else
     if (d==2 && gequal0(gel(Vga,1)) && gequal1(gel(Vga,2)))
-      return strtoclosure("_mellininv", 4, gen_0, Vga, gen_0, gen_0);
+      return mkvec4(gen_0, Vga, gen_0, gen_0);
   bitprec = prec2nbits(prec);
   E = LOG2*bitprec; EC2=E/(C*C);
   tmax = dbltor(EC2);
@@ -748,8 +747,14 @@ computeK(GEN Vga, long prec)  /* closure */
   }
   else
     VVL = computeKlargeinit(Vga, C, bitprec);
-  p4 = strtoclosure("_mellininv", 4, tmax, Vga, VVS, VVL);
+  p4 = mkvec4(tmax, Vga, VVS, VVL);
   return gerepilecopy(ltop, p4);
+}
+
+GEN
+gammamellininvrt(GEN K, GEN s, long prec)
+{
+  return mellininv(s, gel(K, 1), gel(K,2), gel(K, 3), gel(K,4), prec);
 }
 
 GEN
@@ -776,12 +781,16 @@ computeKderiv(GEN Vga, long m, long prec)  /* closure */
 }
 
 GEN
-gammamellininv(GEN Vga, GEN s, long prec)
+gammamellininv(GEN K, GEN s, long prec)
 {
   pari_sp ltop = avma;
   GEN sd, p1;
-  sd = gpow(s, gdivgs(gen_2, lg(Vga)-1), prec);
-  p1 = closure_callgen1prec(computeK(Vga, prec), sd, prec);
+  if (typ(K)==t_VEC)
+    K = gammamellininvinit(K, prec);
+  else if (typ(K)!=t_COL || lg(K)!=5)
+    pari_err_TYPE("gammamellininv",K);
+  sd = gpow(s, gdivgs(gen_2, lg(gel(K,2))-1), prec);
+  p1 = gammamellininvrt(K, sd, prec);
   return gerepileupto(ltop, p1);
 }
 
@@ -927,7 +936,7 @@ Lfunthetainit(GEN Ldata, long fl/*=1*/, long prec)  /* vec */
     vecan = cgetg(L+1, t_VEC);
     for (n = 1; n <= L; ++n) gel(vecan, n) = closure_callgen1prec(a, stoi(n), prec);
   }
-  K = computeK(Vga, prec); R = gen_0;
+  K = gammamellininvinit(Vga, prec); R = gen_0;
   r = lg(Ldata) <= 7? gen_0: gel(Ldata, 7);
   if (!gequal0(r))
     R = gmul(gmul(r, gpow(stoi(N), gdivgs(stoi(k), 2), prec)), gammaproduct(Vga, stoi(k), prec));
@@ -1095,7 +1104,7 @@ Lfuntheta0(GEN Ldata, GEN t, GEN thetainit, long prec)
     {
       GEN an = gel(vecan, n);
       if (!gequal0(an))
-        s = gadd(s, gmul(an, closure_callgen1prec(K, gpow(gmulsg(n, t), d2, prec), prec)));
+        s = gadd(s, gmul(an, gammamellininvrt(K, gpow(gmulsg(n, t), d2, prec), prec)));
     }
     return gerepileupto(ltop, s);
   }
@@ -1151,7 +1160,7 @@ Lfunthetaspec(GEN Ldata, GEN thetainit, long prec)
     if (!gequal0(gel(vecan, n))) va[2*n] = 1;
   vK = cgetg(L+1, t_VEC); d2 = gdivgs(gen_2, d);
   for (n = 1; n <= L; ++n)
-    gel(vK, n) = va[n] ? closure_callgen1prec(K, gpow(gmulsg(n, t), d2, prec), prec) : gen_0;
+    gel(vK, n) = va[n] ? gammamellininvrt(K, gpow(gmulsg(n, t), d2, prec), prec) : gen_0;
   tv2 = gen_0;
   for (n = 1; n <= l3; ++n)
     tv2 = gadd(tv2, gmul(gel(vecan, n), gel(vK, 2*n)));
@@ -1380,7 +1389,7 @@ Lfuninit(GEN Ldata, long maxt, long maxs, long prec)  /* vec */
           for (j = 1; j <= l17; ++j, ind *= 2)
             gel(tmp3, j) = gel(vecan, ind);
           if (!gequal0(tmp3))
-            tmp2 = gadd(tmp2, gmul(closure_callgen1prec(K, mpmul(gel(vroots, n2 + 1), fa), prec), tmp3));
+            tmp2 = gadd(tmp2, gmul(gammamellininvrt(K, mpmul(gel(vroots, n2 + 1), fa), prec), tmp3));
           if (gc_needed(btop, 1)) tmp2 = gerepilecopy(btop, tmp2);
         }
       }

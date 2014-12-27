@@ -3134,7 +3134,7 @@ GEN     rnfkummer(GEN bnr, GEN subgroup, long all, long prec);
 
 GEN     gammamellininv(GEN Vga, GEN s, long prec);
 GEN     gammamellininvderiv(GEN Vga, long n, GEN s, long prec);
-GEN     mellininv(GEN x, GEN tmax, GEN Vga, GEN VVS, GEN VVL, long prec);
+GEN     gammamellininvinit(GEN Vga, long prec);
 GEN     mellininvderiv(GEN x, GEN tmax, GEN Vga, GEN gm, GEN VVS, GEN VVL, long prec);
 
 /* lll.c */
