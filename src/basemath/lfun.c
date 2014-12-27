@@ -1355,27 +1355,31 @@ Lfuninit(GEN Ldata, long maxt, long maxs, long prec)  /* vec */
     tmp = tmp0; tmp0 = gmul(tmp0, eh2d);
     for (qq = 0; qq <= v0; ++qq)
     {
+      pari_sp btop = avma, av2;
       GEN tmp2 = gen_0, tmplim;
       long n2;
       tmplim = odd(d) ? gsqrt(gpowgs(tmp, d), LOWDEFAULTPREC) : gpowgs(tmp, d/2);
       lim1 = (floor(L/gtodouble(tmplim)) - 1)/2;
       if (lim1 < 0) lim1 = 0;
       fa = mpdiv(tmp, sqNd); tmp = gmul(tmp, d2d);
+      av2 = avma;
+      for (n2 = 0; n2 <= lim1; ++n2)
       {
-        pari_sp btop = avma;
-        for (n2 = 0; n2 <= lim1; ++n2)
+        long l17 = qq + 1;
+        long j, ind;
+        GEN tmp3 = cgetg(l17+1, t_VEC);
+        ind = 2*n2 + 1;
+        for (j = 1; j <= l17; ++j, ind *= 2)
+          gel(tmp3, j) = gel(vecan, ind);
+        if (!gequal0(tmp3))
+          tmp2 = gadd(tmp2, gmul(gammamellininvrt(K, mpmul(gel(vroots, n2 + 1), fa), prec), tmp3));
+        if (gc_needed(av2, 1))
         {
-          long l17 = qq + 1;
-          long j, ind;
-          GEN tmp3 = cgetg(l17+1, t_VEC);
-          ind = 2*n2 + 1;
-          for (j = 1; j <= l17; ++j, ind *= 2)
-            gel(tmp3, j) = gel(vecan, ind);
-          if (!gequal0(tmp3))
-            tmp2 = gadd(tmp2, gmul(gammamellininvrt(K, mpmul(gel(vroots, n2 + 1), fa), prec), tmp3));
-          if (gc_needed(btop, 1)) tmp2 = gerepilecopy(btop, tmp2);
+          if (DEBUGMEM>1) pari_warn(warnmem,"Lfuninit, %ld/%ld/%ld",n2,rr,m0-1);
+          tmp2 = gerepileupto(av2, tmp2);
         }
       }
+      gerepileall(btop,2,&tmp2,&tmp);
       gcoeff(mvec, rr + 1, qq + 1) = tmp2;
     }
   }
