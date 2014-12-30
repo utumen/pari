@@ -1461,8 +1461,7 @@ Lfuninit(GEN Ldata, long maxt, long maxs, long prec)  /* vec */
   bitprec = prec2nbits(prec);
   D = bitprec;
   NEWD = (long) ceil(D+(PI/(4*LOG2))*d*maxt);
-  E = LOG2*NEWD;
-  prec = nbits2prec(NEWD);
+  prec = nbits2prec(NEWD); E = LOG2*prec2nbits(prec);
   vv = Lfunthetainit(Ldata, fle || flr, prec);
   vecan = gel(vv, 1); K = gel(vv, 2); R = gel(vv, 3); L = lg(vecan)-1;
   if (fle || flr)
@@ -1956,6 +1955,7 @@ Lfunzeros(GEN Ldata, GEN lim, long divz/*=0*/, long prec)
   GEN Ldataf, vv, Vga, N, eno, w2, pi, pi2, dpi4, k2, Y, cN, pi2div, eps, w, T, T0, tmp, p2;
   long k, maxt, d, D, NEWD, precinit, ct, s, s1;
   if (!divz) divz = 8;
+  if (!lim) lim = stoi(50);
   if (typ(lim) == t_VEC)
     maxt = ceil(gtodouble(gel(lim, 2)));
   else
@@ -2025,7 +2025,6 @@ Lfunzeros(GEN Ldata, GEN lim, long divz/*=0*/, long prec)
   }
   return gerepilecopy(ltop, p2);
 }
-
 
 /***************************************************************/
 /*  $L$-series of Dirichlet characters. A character CHI modulo */
