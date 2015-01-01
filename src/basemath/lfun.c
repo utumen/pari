@@ -441,7 +441,7 @@ computeKderivlargeinit0(GEN Vga, long m, long nlimmax)  /* vec */
 
 /* The quotient-difference algorithm. Given a vector $M$,
 compute the $c[n]$ such that
-$\sum_{n\ge0}M[n+1]z^n=1/(1+c[1]z/(1+c[2]z/(1+..c[lim]z)))$,
+$\sum_{n\ge0}M[n+1]z^n=c[1]/(1+c[2]z/(1+c[3]z/(1+..c[lim]z)))$,
 assuming lim is less than the length of $M$. If flo is set, do the
 computations in floating point (much faster but may be
 unstable). Does not work for Vga=[0,0,0,0,0]. */
@@ -498,9 +498,33 @@ quodif(GEN M, long lim, long flo/*=0*/, long prec) /* vec */
   return gerepilecopy(ltop, c);
 }
 
-/* Given a continued fraction CF output by
-the quodif program, evaluate it at t. */
+/* Given a continued fraction CF output by the quodif program,
+convert it into an Euler (?) continued fraction A(n), B(n), where
+$1/(1+c[1]z/(1+c[2]z/(1+..c[lim]z)))
+=1/(1+A[1]*z+B[1]*z^2/(1+A[2]*z+B[2]*z^2/(1+...1/(1+A[lim\2]*z)))). */
 
+GEN
+cftoeuler(GEN CF)
+{
+  pari_sp ltop = avma;
+  GEN A, B;
+  long lim, lima, limb, i;
+  lim = lg(CF)-1;
+  lima = lim/2; limb = (lim - 1)/2;
+  A = cgetg(lima+1, t_VEC); B = cgetg(limb+1, t_VEC);
+  gel (A, 1) = gel(CF, 2);
+  for (i = 2; i <= lima; ++i)
+    gel(A, i) = gadd(gel(CF, 2*i), gel(CF, 2*i - 1));
+  for (i = 1; i <= limb; ++i)
+    gel(B, i) = gneg(gmul(gel(CF, 2*i + 1), gel(CF, 2*i)));
+  return gerepilecopy(ltop, mkvec2(A, B));
+}
+
+/* Given a continued fraction CF output by
+the quodif program, evaluate it at t.
+Superseded by fraceulereval, but kept anyway. */
+
+/*
 static GEN
 fraceval(GEN CF, long nlim, GEN t)
 {
@@ -514,15 +538,15 @@ fraceval(GEN CF, long nlim, GEN t)
   if (nlim%3 == 2) {S = gmul(t, gel(CF, nlim)); nlim--;}
   if (nlim%3 == 0)
   {
-    S = gdiv(gel(CF, nlim-1), gadd(tinv, gel(CF, nlim))); nlim-=2;
+    S = gdiv(gel(CF, nlim - 1), gadd(tinv, gel(CF, nlim))); nlim -= 2;
   }
   if (nlim%3 == 1)
   {
-    S = gmul(gel(CF, nlim-2), gaddsg(1, gmul(t, gel(CF, nlim))));
-    S = gdiv(S, gadd(tinv, gadd(gel(CF, nlim-1), gel(CF, nlim))));
+    S = gmul(gel(CF, nlim - 2), gaddsg(1, gmul(t, gel(CF, nlim))));
+    S = gdiv(S, gadd(tinv, gadd(gel(CF, nlim - 1), gel(CF, nlim))));
     nlim -= 3;
   }
-  for (j = nlim; j >= 4; j-=3)
+  for (j = nlim; j >= 4; j -= 3)
   {
     S1 = gaddsg(1, S);
     S2 = gadd(gel(CF, j), gmul(gadd(tinv, gel(CF, j - 1)), S1));
@@ -532,6 +556,46 @@ fraceval(GEN CF, long nlim, GEN t)
   }
   return gerepileupto(ltop, ginv(gaddsg(1, S)));
 }
+*/
+
+/* Given a continued fraction CFAB output by
+the cftoeuler program, evaluate it at t. */
+
+GEN
+fraceulereval(GEN CFAB, long nlim, GEN t)
+{
+  pari_sp ltop = avma, btop;
+  long j;
+  GEN S = gen_0, S2, S3, A, B, tinv = ginv(t);
+  A = gel(CFAB, 1); B = gel(CFAB, 2);
+  if (!is_matvec_t(typ(A)) || !is_matvec_t(typ(B)))
+    pari_err_TYPE("fraceulereval",CFAB);
+  if (lg(A) <= nlim || lg(B) <= nlim - 1)
+    pari_err(e_MISC, "fraceulereval: continued fraction too short");
+  btop = avma;
+  if (nlim%2 == 0)
+  {
+    S = gdiv(gmul(gel(B, nlim - 1), t), gadd(gel(A, nlim), tinv));
+    nlim--;
+  }
+  else
+  {
+    S2 = gadd(gel(A, nlim), tinv);
+    S3 = gadd(gadd(gel(A, nlim - 1), tinv), gdiv(gel(B, nlim - 1), S2));
+    S = gdiv(gmul(gel(B, nlim - 2), t), S3);
+    nlim -= 2;
+  }
+  for (j = nlim; j >= 3; j -= 2)
+  {
+    S2 = gadd(gel(A, j), gmul(gaddsg(1, S), tinv));
+    S3 = gadd(gadd(gel(A, j - 1), tinv), gdiv(gel(B, j - 1), S2));
+    S = gdiv(gmul(gel(B, j - 2), t), S3);
+    if (gc_needed(btop, 1))
+      S = gerepilecopy(btop, S);
+  }
+  S = ginv(gadd(gaddsg(1, gmul(gel(A, 1), t)), S));
+  return gerepileupto(ltop, S);
+}
 
 /* The optimal value of $C$ must be determined by
 experimentation on a specific machine. */
@@ -540,14 +604,15 @@ static GEN
 computeKderivlargeinit(GEN Vga, long m, double C, long bitprec)  /* vec */
 {
   pari_sp ltop = avma;
-  long D, prec;
+  long d, D, prec;
   GEN M;
   long nlimmax, i;
-  GEN p2;
+  GEN p2, p3;
+  double CC;
   if (!is_matvec_t(typ(Vga))) pari_err_TYPE("computeKlargeinit",Vga);
-  D = bitprec;
-  nlimmax = ceil(D*C*C/(16*PI/LOG2));
-  /* A modifier: 72.51 -> 81/log(2) ? */
+  D = bitprec; d = lg(Vga)-1; CC = d <= 2 ? 81. : 101.;
+  nlimmax = ceil(D*C*C*LOG2/CC);
+  /* Comment: since we are in computeKlarge, we have tdd > tmax = LOG2*D/(C*C). Thus, nlim < LOG2*D*C*C/CC. */
   M = computeKderivlargeinit0(Vga, m, nlimmax);
   prec = nbits2prec((4*D)/3);
   if (ishankelspec(Vga))
@@ -556,8 +621,9 @@ computeKderivlargeinit(GEN Vga, long m, double C, long bitprec)  /* vec */
     for (i = 2; i < lg(M); ++i)
       gel(M, i) = gadd(gel(M, i), gmul(gel(M, i - 1), eps));
   }
-  p2 = quodif(M, lg(M) - 2, 1, prec);
-  return gerepileupto(ltop, p2);
+  p2 = cftoeuler(quodif(M, lg(M) - 2, 1, prec));
+  p3 = mkvec2(p2, gsqrt(gdivgs(int2n(d + 1), d), nbits2prec(D)));
+  return gerepilecopy(ltop, p3);
 }
 
 static GEN
@@ -570,23 +636,21 @@ static GEN
 computeKlarge(GEN Vga, GEN t, GEN vv, long prec)
 {
   pari_sp ltop = avma;
-  long bitprec;
   long d;
   GEN tdA, tdi, A2, P, S, pi, pit;
   double E, CC, tdd;
   long nlim;
   long D, NEWD;
   if (!is_matvec_t(typ(Vga))) pari_err_TYPE("computeKlarge",Vga);
-  d = lg(Vga)-1; A2 = gaddsg(1 - d, vecsum(Vga)); bitprec = prec2nbits(prec);
-  D = bitprec;
+  d = lg(Vga)-1; A2 = gaddsg(1 - d, vecsum(Vga)); D = prec2nbits(prec);
   tdd = gtodouble(gabs(t, LOWDEFAULTPREC));
-  NEWD = maxss(LOWDEFAULTPREC,ceil(D+BITS_IN_LONG-(PI*d*tdd-gtodouble(A2)*log(tdd)/2)/LOG2));
-  prec=nbits2prec(NEWD);
+  NEWD = maxss(LOWDEFAULTPREC, ceil(D+BITS_IN_LONG-(PI*d*tdd-gtodouble(A2)*log(tdd)/2)/LOG2));
+  prec = nbits2prec(NEWD);
   t = gtofp(t, prec);
   if (typ(A2) == t_INT && !mpodd(A2))
-    tdA = gmul(gpowgs(t, itos(A2)/2), gsqrt(gdivgs(int2n(d + 1), d), prec));
+    tdA = gmul(gpowgs(t, itos(A2)/2), gel(vv, 2));
   else
-    tdA = gsqrt(gmul(gpow(t, A2, prec), gdivgs(int2n(d + 1), d)), prec);
+    tdA = gmul(gsqrt(gpow(t, A2, prec), prec), gel(vv, 2));
   pi = mppi(prec); pit = gmul(pi, t);
   P = gmul(tdA, gexp(gmulsg(-d, pit), prec));
   if (d == 1 || (d == 2 && gequal1(gabs(gsub(gel(Vga, 1), gel(Vga, 2)), prec))))
@@ -604,7 +668,7 @@ computeKlarge(GEN Vga, GEN t, GEN vv, long prec)
   E = LOG2*D;
   CC = d <= 2 ? 81. : 101.;
   nlim = ceil(E*E/(CC*tdd));
-  S = fraceval(vv, nlim, tdi);
+  S = fraceulereval(gel(vv, 1), nlim/2, tdi);
   if (ishankelspec(Vga)) S = gmul(S, gsubsg(1, gdiv(tdi, pi)));
   return gerepileupto(ltop, gmul(P, S));
 }
@@ -613,36 +677,36 @@ static GEN
 computeKderivlarge(GEN Vga, long m, GEN t, GEN vv, long prec)
 {
   pari_sp ltop = avma;
-  long bitprec;
   long d;
-  GEN tdA, tdi, A2, P, S, pi;
+  GEN tdA, tdi, A2, P, S, pi, pit;
   double E, CC, tdd;
   long nlim;
   long D, NEWD;
   if (!is_matvec_t(typ(Vga))) pari_err_TYPE("computeKlarge",Vga);
   d = lg(Vga)-1; A2 = gaddsg(m*(2 - d) + 1 - d, vecsum(Vga));
-  bitprec = prec2nbits(prec);
-  D = bitprec;
+  D = prec2nbits(prec);
   tdd = gtodouble(gabs(t, LOWDEFAULTPREC));
   NEWD = maxss(LOWDEFAULTPREC, ceil(D+BITS_IN_LONG-(PI*d*tdd-gtodouble(A2)*log(tdd)/2)/LOG2));
-  prec=nbits2prec(NEWD);
+  prec = nbits2prec(NEWD);
   t = gtofp(t, prec);
   if (typ(A2) == t_INT && !mpodd(A2))
-    tdA = gmul(gpowgs(t, itos(A2)/2), gsqrt(gdivgs(int2n(d + 1), d), prec));
+    tdA = gmul(gpowgs(t, itos(A2)/2), gel(vv, 2));
   else
-    tdA = gsqrt(gmul(gpow(t, A2, prec), gdivgs(int2n(d + 1), d)), prec);
-  pi = mppi(prec);
-  P = gmul(gpowgs(gmulsg(-2, pi), m), gmul(tdA, gexp(gmul(gmulsg(-d, pi), t), prec)));
-  tdi = ginv(gmul(pi, t));
+    tdA = gmul(gsqrt(gpow(t, A2, prec), prec), gel(vv, 2));
+  pi = mppi(prec); pit = gmul(pi, t);
+  P = gmul(gpowgs(gmulsg(-2, pi), m), gmul(tdA, gexp(gmulsg(-d, pit), prec)));
+  tdi = ginv(pit);
   if (isvgaspec(Vga))
   {
-    GEN z = poleval(gtopolyrev(vv,0), tdi);
+    GEN z = poleval(gtopolyrev(vv, 0), tdi);
     return gerepilecopy(ltop, gmul(P, z));
   }
   E = LOG2*D;
   CC = d <= 2 ? 81. : 101.;
   nlim = ceil(E*E/(CC*tdd));
-  S = fraceval(vv, nlim, tdi);
+  /*  S = fraceval(gel(vv, 1), nlim, tdi); */
+  S = fraceulereval(gel(vv, 1), nlim/2, tdi);
+  /* TRIAL */
   if (ishankelspec(Vga)) S = gmul(S, gsubsg(1, gdiv(tdi, pi)));
   return gerepileupto(ltop, gmul(P, S));
 }
