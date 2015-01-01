@@ -2432,12 +2432,12 @@ GEN
 zetak2z(GEN zkz, GEN s, long fl/*=0*/, long prec)
 {
   pari_sp ltop = avma;
-  GEN p1, p2;
-  if (gequal1(s))
-    return mkoo();
-  p1 = (!gequal0(gel(zkz, 1))) ? Lfun(gel(zkz, 1), s, fl, prec) : gen_1;
-  p2 = Lfun(gel(zkz, 2), s, fl, prec);
-  return gerepileupto(ltop, gmul(p1, p2));
+  GEN p1;
+  if (gequal1(s)) return mkoo();
+  p1 = Lfun(gel(zkz, 2), s, fl, prec);
+  if (!gequal0(gel(zkz, 1)))
+    p1 = gmul(p1, Lfun(gel(zkz, 1), s, fl, prec));
+  return gerepileupto(ltop, p1);
 }
 
 GEN
@@ -2448,7 +2448,8 @@ myplothz(GEN lim1, GEN lim2, GEN zkz, long prec)
   long d, j;
   lim12 = gsub(lim2, lim1);
   listx = cgetg(1001, t_VEC); listy = cgetg(1001, t_VEC);
-  d = lg(lfun_get_gammavec(gel(gel(zkz, 1), 1)));
+  if (gequal0(gel(zkz, 1))) d = 1;
+  else d = lg(lfun_get_gammavec(gel(gel(zkz, 1), 1)));
   for (j = 1; j <= 1000; ++j)
   {
     GEN t;
@@ -2463,9 +2464,10 @@ GEN
 zetak2zplot(GEN zkz, GEN lim, long prec)
 {
   pari_sp ltop = avma;
-  GEN p1;          /* vec */
+  GEN p1;
   if (!lim) lim = stoi(50);
   if (typ(lim) != t_VEC) lim = mkvec2(gen_0, gcopy(lim));
+  if (gequal0(gel(zkz, 1))) return Lfunplot(gel(zkz, 2), lim, prec);
   prec = maxss(prec, lfuninit_get_precision(gel(gel(zkz, 1), 2)));
   if (gcmpgs(gel(lim, 2), lfuninit_get_maxt(gel(gel(zkz, 1), 2))) > 0)
     pari_printf("Warning: plot to larger height than initialization\n");
@@ -2478,7 +2480,9 @@ zetak2zzeros(GEN zkz, GEN lim, long divz/*=0*/, long prec)
 {
   pari_sp ltop = avma;
   GEN p1;
-  p1 = vecsort0(concat(Lfunzeros(gel(zkz, 1), lim, divz, prec), Lfunzeros(gel(zkz, 2), lim, divz, prec)), NULL, 0);
+  p1 = Lfunzeros(gel(zkz, 2), lim, divz, prec);
+  if (!gequal0(gel(zkz, 1)))
+    p1 = vecsort0(concat(Lfunzeros(gel(zkz, 1), lim, divz, prec), p1), NULL, 0);
   return gerepileupto(ltop, p1);
 }
 
@@ -2499,7 +2503,7 @@ zetak2kinit(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long prec)
   long l3, i;
   GEN p8, p9;
   if (poldegree(pol, -1) == 1)
-    return gen_0;
+    return zetak2zinit(pol, maxt, maxs, prec);
   if (!maxt) maxt = 50;
   maxt = maxss(maxt, 2);
   if (!maxs) maxs = 10;
@@ -2538,7 +2542,7 @@ zetak2k(GEN zkk, GEN s, long fl/*=0*/, long prec)
 {
   pari_sp ltop = avma;
   GEN p1;
-  if (gequal0(zkk))
+  if (gequal0(gel(zkk, 1)))
     return zetak2z(zkk, s, fl, prec);
   if (lg(zkk) == 2)
     return zetak2z(gel(zkk, 1), s, fl, prec);
@@ -2549,10 +2553,8 @@ zetak2k(GEN zkk, GEN s, long fl/*=0*/, long prec)
 long
 computed(GEN zkk)
 {
-  if (gequal0(zkk))
-    return 0;
-  if (lg(zkk) == 2)
-    return lg(lfun_get_gammavec(gel(gel(zkk, 1), 1)));
+  if (gequal0(gel(zkk, 1))) return 1;
+  if (lg(zkk) == 2) return lg(lfun_get_gammavec(gel(gel(gel(zkk, 1), 1), 1)));
   return lg(lfun_get_gammavec(gel(gel(zkk, 2), 1))) - 1 + computed(gel(zkk, 1));
 }
 
@@ -2580,7 +2582,7 @@ zetak2kplot(GEN zkk, GEN lim, long prec)          /* vec */
 {
   pari_sp ltop = avma;
   GEN p1;
-  if (gequal0(zkk)) return zetak2zplot(zkk, lim, prec);
+  if (gequal0(gel(zkk, 1))) return zetak2zplot(zkk, lim, prec);
   if (lg(zkk) == 2) return zetak2zplot(gel(zkk, 1), lim, prec);
   if (!lim) lim = stoi(50);
   if (typ(lim) != t_VEC) lim = mkvec2(gen_0, gcopy(lim));
@@ -2597,11 +2599,11 @@ zetak2kzeros(GEN zkk, GEN lim, long divz/*=0*/, long prec)          /* vecsmall 
   pari_sp ltop = avma;
   GEN p1;
   if (!lim) lim = stoi(50);
-  if (gequal0(zkk))
+  if (gequal0(gel(zkk, 1)))
     return gerepileupto(ltop, zetak2zzeros(zkk, lim, divz, prec));
   if (lg(zkk) == 2)
     return gerepileupto(ltop, zetak2zzeros(gel(zkk, 1), lim, divz, prec));
-  p1 = vecsort0(concat(zetak2zzeros(gel(zkk, 1), lim, divz, prec), Lfunzeros(gel(zkk, 2), lim, divz, prec)), NULL, 0);
+  p1 = vecsort0(concat(zetak2kzeros(gel(zkk, 1), lim, divz, prec), Lfunzeros(gel(zkk, 2), lim, divz, prec)), NULL, 0);
   return gerepileupto(ltop, p1);
 }
 
