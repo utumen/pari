@@ -180,33 +180,29 @@ computeKderivsmallinit(GEN Vga, long m, double C, long bitprec)
     gel(matpol, j) = cgetg(ljj+1, t_COL);
     for (k = 0; k < ljj; ++k)
     {
-      GEN p1;
-      p1 = gmul(gtopolyrev(gmael(matvec, j, k + 1), 0), pol_x(0));
-      gmael(matpol, j, k + 1) = p1;
+      GEN p1 = RgV_to_RgX(gmael(matvec, j, k + 1), 0);
+      gmael(matpol, j, k + 1) = RgX_shift(p1, 1);
     }
   }
   for (i = 1; i <= m; ++i)
-  {
     for (j = 1; j <= N; ++j)
     {
       long k, ljj = lj[j];
       for (k = 0; k < ljj; ++k)
       {
-        GEN p2, p1 = gmael(matpol, j, k + 1);
-        p2 = (k < ljj - 1) ? gmael(matpol, j, k + 2) : gen_0;
-        gmael(matpol, j, k + 1) = gsub(gmul2n(gmul(pol_x(0), deriv(p1, 0)), 1), gadd(p2, gmul(gel(mj, j), p1)));
+        GEN p1 = gmael(matpol, j, k + 1), p3 = RgX_shift(RgX_deriv(p1), 1);
+        GEN p2 = (k < ljj - 1) ? gmael(matpol, j, k + 2) : gen_0;
+        gmael(matpol, j, k + 1) = gsub(gmul2n(p3, 1), gadd(p2, gmul(gel(mj, j), p1)));
       }
       gel(mj, j) = gaddgs(gel(mj, j), 1);
     }
-  }
   for (j = 1; j <= N; ++j)
   {
     long k, ljj = lj[j];
     for (k = 0; k < ljj; ++k)
     {
-      GEN p1;
-      p1 = gtovecrev(gdiv(gmael(matpol, j, k + 1), pol_x(0)));
-      gmael(matvec, j, k + 1) = p1;
+      GEN  p1 = RgX_shift(gmael(matpol, j, k + 1), -1);
+      gmael(matvec, j, k + 1) = RgX_to_RgC(p1,lgpol(p1));
     }
   }
   return gerepilecopy(av, mkvec3(lj, mj, matvec));
