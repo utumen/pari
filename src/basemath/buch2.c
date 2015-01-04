@@ -4150,9 +4150,12 @@ START:
 
   if (computed)
   {
-    for (i = 1; i < lg(computed); i++)
+    long c = isclone(computed); /* computed could be a non clone if using debugger */
+    if (!c) pre_allocate(&cache, lg(computed)-1);
+    for (i = 1; (!c || cache.missing) && i < lg(computed); i++)
       try_elt(&cache, &F, nf, gel(computed, i), fact);
-    if (isclone(computed)) gunclone(computed);
+    if (!cache.missing && c) goto START; /* did not increase factor base */
+    if (c) gunclone(computed);
     if (DEBUGLEVEL && i > 1)
     {
       err_printf("\n");
