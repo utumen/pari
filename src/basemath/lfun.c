@@ -586,52 +586,11 @@ computeKlargeinit(GEN Vga, double C, long bitprec)
 }
 
 static GEN
-computeKlarge(GEN Vga, GEN t, GEN vv, long prec)
-{
-  pari_sp ltop = avma;
-  long d;
-  GEN tdA, A2, P, S, pi, pit, cd;
-  double E, CC, tdd;
-  long nlim;
-  long D, NEWD;
-  if (!is_matvec_t(typ(Vga))) pari_err_TYPE("computeKlarge",Vga);
-  d = lg(Vga)-1; A2 = gaddsg(1 - d, vecsum(Vga)); D = prec2nbits(prec);
-  tdd = gtodouble(gabs(t, LOWDEFAULTPREC));
-  NEWD = maxss(LOWDEFAULTPREC, ceil(D+BITS_IN_LONG-(PI*d*tdd-gtodouble(A2)*log(tdd)/2)/LOG2));
-  prec = nbits2prec(NEWD);
-  t = gtofp(t, prec);
-  cd = (d <= 2) ? gen_2 : gel(vv, 2);
-  if (typ(A2) == t_INT && !mpodd(A2))
-    tdA = gmul(gpowgs(t, itos(A2)/2), cd);
-  else
-    tdA = gmul(gsqrt(gpow(t, A2, prec), prec), cd);
-  pi = mppi(prec); pit = gmul(pi, t);
-  P = gmul(tdA, gexp(gmulsg(-d, pit), prec));
-  if (d == 1 || (d == 2 && gequal1(gabs(gsub(gel(Vga, 1), gel(Vga, 2)), prec))))
-    return gerepilecopy(ltop, P);
-  if (d == 2)
-  {
-    GEN di = gsub(gel(Vga, 1), gel(Vga, 2));
-    if (typ(di) == t_INT && mpodd(di))
-    {
-      GEN z = poleval(gtopolyrev(vv, 0), ginv(pit));
-      return gerepilecopy(ltop, gmul(P, z));
-    }
-  }
-  E = LOG2*D;
-  CC = d <= 2 ? 81. : 101.;
-  nlim = ceil(E*E/(CC*tdd));
-  S = fraceulereval(gel(vv, 1), nlim/2, pit);
-  if (ishankelspec(Vga)) S = gmul(S, gsubsg(1, ginv(gmul(pit, pi))));
-  return gerepileupto(ltop, gmul(P, S));
-}
-
-static GEN
 computeKderivlarge(GEN Vga, long m, GEN t, GEN vv, long prec)
 {
   pari_sp ltop = avma;
   long d;
-  GEN tdA, A2, P, S, pi, pit, cd;
+  GEN tdA, A2, P, P0, S, pi, pit, cd;
   double E, CC, tdd;
   long nlim;
   long D, NEWD;
@@ -648,10 +607,11 @@ computeKderivlarge(GEN Vga, long m, GEN t, GEN vv, long prec)
   else
     tdA = gmul(gsqrt(gpow(t, A2, prec), prec), cd);
   pi = mppi(prec); pit = gmul(pi, t);
-  P = gmul(gpowgs(gmulsg(-2, pi), m), gmul(tdA, gexp(gmulsg(-d, pit), prec)));
+  P0 = gmul(tdA, gexp(gmulsg(-d, pit), prec));
+  P = m ? gmul(gpowgs(gmulsg(-2, pi), m), P0): P0;
   if (isvgaspec(Vga))
   {
-    GEN z = poleval(gtopolyrev(vv, 0), ginv(pit));
+    GEN z = poleval(RgV_to_RgX(vv, 0), ginv(pit));
     return gerepilecopy(ltop, gmul(P, z));
   }
   E = LOG2*D;
@@ -660,6 +620,12 @@ computeKderivlarge(GEN Vga, long m, GEN t, GEN vv, long prec)
   S = fraceulereval(gel(vv, 1), nlim/2, pit);
   if (ishankelspec(Vga)) S = gmul(S, gsubsg(1, ginv(gmul(pit, pi))));
   return gerepileupto(ltop, gmul(P, S));
+}
+
+static GEN
+computeKlarge(GEN Vga, GEN t, GEN vv, long prec)
+{
+  return computeKderivlarge(Vga, 0, t, vv, prec);
 }
 
 /* tmax is the largest value of $t$ for which we use Ksmall, In
