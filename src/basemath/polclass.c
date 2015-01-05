@@ -351,7 +351,7 @@ gequal_wrapper(void *x, void *y)
 static GEN
 minimal_polycyclic_presentation(ulong h, long D, ulong u)
 {
-  pari_sp ltop = avma, btop;
+  pari_sp av = avma;
   ulong curr_p = 1, nelts = 1;
   long i;
   GEN DD, pcp, ident, T;
@@ -379,7 +379,6 @@ minimal_polycyclic_presentation(ulong h, long D, ulong u)
   vectrunc_append(T, ident);
   hash_insert(tbl, ident, gen_1);
 
-  btop = avma;
   while (nelts < h) {
     GEN gamma_i = next_prime_generator(DD, D, u, &curr_p);
     GEN beta = redimag(gamma_i);
@@ -417,7 +416,7 @@ minimal_polycyclic_presentation(ulong h, long D, ulong u)
   /* Put the a-values in gel(pcp, 4). */
   for (i = 2; i <= h; ++i)
     gel(pcp, 4)[i] = itou(gmael(T, i, 1));
-  return gerepileupto(ltop, pcp);
+  return gerepileupto(av, pcp);
 }
 
 INLINE ulong
