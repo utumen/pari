@@ -3094,7 +3094,6 @@ discriminant_with_classno_at_least(
   maxd = 10000;
   maxh = 128;
   L0 = select_L0(L, inv);
-  L0 = 3;
   tab = scanD0(&tablen, maxd, maxh, L0, 0);
   flags = 0; /* MODPOLY_USE_ELL1; */ /* MODPOLY_NO_AUX_ELL | MODPOLY_USE_ELL1; */
 
