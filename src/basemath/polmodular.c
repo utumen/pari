@@ -28,6 +28,180 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define dbg_puts(lvl, str) dbg_printf0(lvl, str)
 
 /**
+ * START Code from AVSs "class_inv.h"
+ */
+#define INV_J 0
+#define INV_F 1
+#define INV_F2 2
+#define INV_F3 3
+#define INV_F4 4
+#define INV_G2 5
+
+/* actually just returns the square-free part of the level, which is all we care about */
+INLINE long
+inv_level(int inv)
+{
+  int lvl = 0;
+  switch (inv) {
+  case INV_J:
+    lvl = 1;
+    break;
+  case INV_G2:
+    lvl = 3;
+    break;
+  case INV_F:
+    lvl = 6;
+    break;
+  default:
+    pari_err(e_MISC, "Unknown invariant");
+  }
+  return lvl;
+}
+
+/* Where applicable, returns N=p1*p2 (possibly p2=1) s.t. two j's
+ * related to the same f are N-isogenous, and 0 otherwise.  This is
+ * often (but not necessarily) equal to the level. */
+INLINE long
+inv_degree(long *p1, long *p2, int inv)
+{
+  (void) inv;
+  *p1 = 1;
+  *p2 = 1;
+  return 0;
+}
+
+
+INLINE double
+inv_height_factor(int inv)
+{
+  double hf = 0.0;
+  switch (inv) {
+  case INV_J:
+    hf = 1.0;
+    break;
+  case INV_G2:
+    hf = 3.0;
+    break;
+  case INV_F:
+    hf = 72.0;
+    break;
+  default:
+    pari_err(e_MISC, "Unknown invariant");
+  }
+  return hf;
+}
+
+
+INLINE int
+inv_sparse_factor(int inv)
+{
+  long sf = 0;
+  switch (inv) {
+  case INV_J:
+    sf = 1;
+    break;
+  case INV_G2:
+    sf = 3;
+    break;
+  case INV_F:
+    sf = 24;
+    break;
+  default:
+    pari_err(e_MISC, "Unknown invariant");
+  }
+  return sf;
+}
+
+#define IQ_FILTER_1MOD3 1
+#define IQ_FILTER_2MOD3 2
+#define IQ_FILTER_1MOD4 4
+#define IQ_FILTER_3MOD4 8
+
+INLINE int
+inv_pfilter(int inv)
+{
+  int filter = 0;
+  switch (inv) {
+  case INV_J:
+    filter = 0;
+    break;
+  case INV_G2:
+    filter = IQ_FILTER_1MOD3; /* ensure unique cube roots */
+    break;
+  case INV_F:
+    /* also ensure at most two 4th/8th roots */
+    filter = IQ_FILTER_1MOD3 | IQ_FILTER_1MOD4;
+    break;
+  default:
+    pari_err(e_MISC, "Unknown invariant");
+  }
+  return filter;
+}
+
+INLINE int
+inv_good_discriminant_for_modpoly(long D, int inv)
+{
+  long good = 0;
+  switch (inv) {
+  case INV_J:
+    good = 1;
+    break;
+  case INV_G2:
+    good = !!(D % 3);
+    break;
+  case INV_F:
+    good = (D % 3) && ((-D & 7) == 7);
+    break;
+  default:
+    pari_err(e_MISC, "Unknown invariant");
+  }
+  return good;
+}
+
+/* Certain invariants require that D not have 2 in it's conductor, but
+ * this doesn't apply to every invariant with even level so we handle
+ * it separately */
+INLINE int
+inv_odd_conductor(int inv)
+{
+  int fodd = 0;
+  switch (inv) {
+  case INV_J:
+  case INV_G2:
+    fodd = 0;
+  case INV_F:
+    fodd = 1;
+    break;
+  default:
+    pari_err(e_MISC, "Unknown invariant");
+  }
+  return fodd;
+}
+
+INLINE int
+inv_good_prime(long p, int inv)
+{
+  int good = 0;
+  switch (inv) {
+  case INV_J:
+    good = 1;
+    break;
+  case INV_G2:
+    good = (p % 3) == 2;
+    break;
+  case INV_F:
+    if ((p % 3) == 2)
+      good = (p & 3) != 1;
+    break;
+  default:
+    pari_err(e_MISC, "Unknown invariant");
+  }
+  return good;
+}
+/* END Code from "class_inv.h" */
+
+
+/**
  * SECTION: Fixed-length dot-product-like functions on Fl's with
  * precomuted inverse.
  */
@@ -1816,179 +1990,6 @@ struct bb_group grp = {
   clgp_mul, clgp_pow, clgp_rand, hash_GEN, clgp_equal, clgp_equal1, 0
 };
 
-
-/**
- * START Stuff from "class_inv.h"
- */
-#define INV_J 0
-#define INV_F 1
-#define INV_F2 2
-#define INV_F3 3
-#define INV_F4 4
-#define INV_G2 5
-
-/* actually just returns the square-free part of the level, which is all we care about */
-INLINE long
-inv_level(int inv)
-{
-  int lvl = 0;
-  switch (inv) {
-  case INV_J:
-    lvl = 1;
-    break;
-  case INV_G2:
-    lvl = 3;
-    break;
-  case INV_F:
-    lvl = 6;
-    break;
-  default:
-    pari_err(e_MISC, "Unknown invariant");
-  }
-  return lvl;
-}
-
-/* Where applicable, returns N=p1*p2 (possibly p2=1) s.t. two j's
- * related to the same f are N-isogenous, and 0 otherwise.  This is
- * often (but not necessarily) equal to the level. */
-INLINE long
-inv_degree(long *p1, long *p2, int inv)
-{
-  (void) inv;
-  *p1 = 1;
-  *p2 = 1;
-  return 0;
-}
-
-
-INLINE double
-inv_height_factor(int inv)
-{
-  double hf = 0.0;
-  switch (inv) {
-  case INV_J:
-    hf = 1.0;
-    break;
-  case INV_G2:
-    hf = 3.0;
-    break;
-  case INV_F:
-    hf = 72.0;
-    break;
-  default:
-    pari_err(e_MISC, "Unknown invariant");
-  }
-  return hf;
-}
-
-
-INLINE int
-inv_sparse_factor(int inv)
-{
-  long sf = 0;
-  switch (inv) {
-  case INV_J:
-    sf = 1;
-    break;
-  case INV_G2:
-    sf = 3;
-    break;
-  case INV_F:
-    sf = 24;
-    break;
-  default:
-    pari_err(e_MISC, "Unknown invariant");
-  }
-  return sf;
-}
-
-#define IQ_FILTER_1MOD3 1
-#define IQ_FILTER_2MOD3 2
-#define IQ_FILTER_1MOD4 4
-#define IQ_FILTER_3MOD4 8
-
-INLINE int
-inv_pfilter(int inv)
-{
-  int filter = 0;
-  switch (inv) {
-  case INV_J:
-    filter = 0;
-    break;
-  case INV_G2:
-    filter = IQ_FILTER_1MOD3; /* ensure unique cube roots */
-    break;
-  case INV_F:
-    /* also ensure at most two 4th/8th roots */
-    filter = IQ_FILTER_1MOD3 | IQ_FILTER_1MOD4;
-    break;
-  default:
-    pari_err(e_MISC, "Unknown invariant");
-  }
-  return filter;
-}
-
-INLINE int
-inv_good_discriminant_for_modpoly(long D, int inv)
-{
-  long good = 0;
-  switch (inv) {
-  case INV_J:
-    good = 1;
-    break;
-  case INV_G2:
-    good = !!(D % 3);
-    break;
-  case INV_F:
-    good = (D % 3) && ((-D & 7) == 7);
-    break;
-  default:
-    pari_err(e_MISC, "Unknown invariant");
-  }
-  return good;
-}
-
-/* Certain invariants require that D not have 2 in it's conductor, but
- * this doesn't apply to every invariant with even level so we handle
- * it separately */
-INLINE int
-inv_odd_conductor(int inv)
-{
-  int fodd = 0;
-  switch (inv) {
-  case INV_J:
-  case INV_G2:
-    fodd = 0;
-  case INV_F:
-    fodd = 1;
-    break;
-  default:
-    pari_err(e_MISC, "Unknown invariant");
-  }
-  return fodd;
-}
-
-INLINE int
-inv_good_prime(long p, int inv)
-{
-  int good = 0;
-  switch (inv) {
-  case INV_J:
-    good = 1;
-    break;
-  case INV_G2:
-    good = (p % 3) == 2;
-    break;
-  case INV_F:
-    if ((p % 3) == 2)
-      good = (p & 3) != 1;
-    break;
-  default:
-    pari_err(e_MISC, "Unknown invariant");
-  }
-  return good;
-}
-/* END Stuff from "class_inv.h" */
 
 #define MODPOLY_MAX_DCNT    64
 /* require an ell1, useful for multi-threading */
