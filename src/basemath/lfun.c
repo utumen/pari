@@ -1,4 +1,4 @@
-/* Copyright (C) 2014  The PARI group.
+/* Copyright (C) 2015  The PARI group.
 
 This file is part of the PARI/GP package.
 
@@ -23,6 +23,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define EXP1 2.718281828459045236
 #define PI M_PI
 
+/* First trivial case Vga = [0]: K(x^(1/2)) = 2*exp(-Pi*x). */
+
 static GEN
 mellininv_0(GEN x, long prec)
 {
@@ -30,6 +32,8 @@ mellininv_0(GEN x, long prec)
   GEN p1 = gmulsg(2, gexp(gmul(negr(mppi(prec)), x), prec));
   return gerepileupto(ltop, p1);
 }
+
+/* Second trivial case Vga = [1]: K(x^(1/2)) = 2*x^(1/2)*exp(-Pi*x). */
 
 static GEN
 mellininv_1(GEN x, long prec)
@@ -39,6 +43,8 @@ mellininv_1(GEN x, long prec)
   return gerepileupto(ltop, p1);
 }
 
+/* Third trivial case Vga = [0,1]: K(x) = 2*exp(-2*Pi*x). */
+
 static GEN
 mellininv_01(GEN x, long prec)
 {
@@ -46,6 +52,8 @@ mellininv_01(GEN x, long prec)
   GEN p1 = gmulsg(2, gexp(gmul(mulsr(-2, mppi(prec)), x), prec));
   return gerepileupto(ltop, p1);
 }
+
+/* Poles of the gamma factor. */
 
 static GEN
 gammapoles(GEN Vga)
@@ -76,6 +84,9 @@ gammapoles(GEN Vga)
   setlg(V, m);
   return V;
 }
+
+/* Compute coefficient matrix for generalized power series expansion
+   of inverse Mellin around x = 0. */
 
 static GEN
 coeffall(GEN Vga, GEN mj, GEN lj, long limn, long prec)
@@ -118,12 +129,17 @@ coeffall(GEN Vga, GEN mj, GEN lj, long limn, long prec)
   return call;
 }
 
+/* Should be in libpari. */
+
 static GEN
 mysercoeff(GEN x, long n)
 {
   long N = n - valp(x);
   return (N < 0)? gen_0: gel(x, N+2);
 }
+
+/* Initialization for generalized power series expansion of
+   inverse Mellin around x = 0. */
 
 static GEN
 computeKsmallinit(GEN Vga, double C, long bitprec)
@@ -162,6 +178,8 @@ computeKsmallinit(GEN Vga, double C, long bitprec)
   }
   return gerepilecopy(av, mkvec3(lj, mj, matvec));
 }
+
+/* Same for m-th derivatives. */
 
 static GEN
 computeKderivsmallinit(GEN Vga, long m, double C, long bitprec)
@@ -208,6 +226,9 @@ computeKderivsmallinit(GEN Vga, long m, double C, long bitprec)
   return gerepilecopy(av, mkvec3(lj, mj, matvec));
 }
 
+/* Evaluate a vector considered as a polynomial using Horner's
+   rule. Warning: unstable. */
+
 static GEN
 evalvec(GEN vec, long lim, GEN u, long prec)
 {
@@ -228,6 +249,8 @@ evalvec(GEN vec, long lim, GEN u, long prec)
   return gerepileupto(ltop, gmul(gpowgs(u, lim + 1), S));
 }
 
+/* x^k/k! for 0 <= k <= n. */
+
 static GEN
 gpowersdivfact(GEN x, long n)
 {
@@ -239,6 +262,9 @@ gpowersdivfact(GEN x, long n)
     gel(xp, j+1) = gdivgs(gmul(x, gel(xp, j)), j);
   return gerepilecopy(av, xp);
 }
+
+/* Compute m-th derivative of inverse Mellin at x by generalized
+   power series around x = 0. */
 
 static GEN
 computeKderivsmall(GEN Vga, long m, GEN x, GEN vv, long prec)  /* mp */
@@ -293,11 +319,17 @@ computeKderivsmall(GEN Vga, long m, GEN x, GEN vv, long prec)  /* mp */
   return gerepileupto(ltop, gtofp(S, nbits2prec(bitprec)));
 }
 
+/* Compute inverse Mellin at x by generalized power series
+   around x = 0. */
+
 static GEN
 computeKsmall(GEN Vga, GEN x, GEN vv, long prec)
 {
   return computeKderivsmall(Vga, 0, x, vv, prec);
 }
+
+/* Compute some coefficients necessary for computing
+   asymptotic expansion of inverse Mellin. */
 
 static GEN
 fun_vp(long p, long n, long d, GEN SM, GEN vsinh)
@@ -322,6 +354,11 @@ fun_vp(long p, long n, long d, GEN SM, GEN vsinh)
   }
   return gerepileupto(ltop, gmul(gdivsg(-d, powuu(2*d, p)), s));
 }
+
+/* Returns the asymptotic expansion of inverse Mellin, to
+   length nlimmax. In the special cases d = 1 or
+   d = 2 and Vga[2] - Vga[1] is odd, the asymptotic expansion
+   is finite so return only the necessary number of terms. */
 
 static GEN
 computeKlargeinit0(GEN Vga, long nlimmax)  /* vec */
@@ -371,6 +408,9 @@ computeKlargeinit0(GEN Vga, long nlimmax)  /* vec */
   return gerepileupto(ltop, M);
 }
 
+/* Are we in the special case d = 1 or d = 2 and
+   Vga[2] - Vga[1] odd ? */
+
 static long
 isvgaspec(GEN Vga)
 {
@@ -386,7 +426,9 @@ isvgaspec(GEN Vga)
   return fl;
 }
 
-/* Include here all the Vga you know with zero Hankel determinants. */
+/* Include here all the Vga you know with zero Hankel determinants.
+   For the moment the only special cases encountered are Vga = [a,a,a,a,a].
+   Add more if more are found. */
 
 static long
 ishankelspec(GEN Vga)
@@ -400,12 +442,19 @@ ishankelspec(GEN Vga)
   return 1;
 }
 
+/* Exponent of t in asymptotic expansion. */
+
 static GEN
 gammavec_expo(GEN Vga)
 {
   long d = lg(Vga)-1;
   return gdivgs(gaddsg(1 - d, vecsum(Vga)), d);
 }
+
+/* Returns the asymptotic expansion of the m-th derivative of
+   inverse Mellin, to length nlimmax. In the special cases d = 1 or
+   d = 2 and Vga[2] - Vga[1] is odd, the asymptotic expansion
+   is finite so return only the necessary number of terms. */
 
 static GEN
 computeKderivlargeinit0(GEN Vga, long m, long nlimmax)  /* vec */
@@ -492,8 +541,8 @@ quodif(GEN M, long lim, long flo/*=0*/, long prec) /* vec */
 }
 
 /* Given a continued fraction CF output by the quodif program,
-convert it into an Euler (?) continued fraction A(n), B(n), where
-$1/(1+c[1]z/(1+c[2]z/(1+..c[lim]z)))
+convert it into an Euler continued fraction A(n), B(n), where
+$1/(1+c[2]z/(1+c[3]z/(1+..c[lim]z)))
 =1/(1+A[1]*z+B[1]*z^2/(1+A[2]*z+B[2]*z^2/(1+...1/(1+A[lim\2]*z)))). */
 
 GEN
@@ -513,6 +562,10 @@ cftoeuler(GEN CF)
   return gerepilecopy(ltop, mkvec2(A, B));
 }
 
+/* Evaluate at 1/tinv the nlim first terms of the continued
+   fraction output by cftoeuler(quodif). Slightly faster
+   to give tinv than 1/tinv. */
+
 GEN
 fraceulereval(GEN CFAB, long nlim, GEN tinv)
 {
@@ -525,6 +578,8 @@ fraceulereval(GEN CFAB, long nlim, GEN tinv)
   if (lg(A) <= nlim || lg(B) <= nlim - 1)
     pari_err(e_MISC, "fraceulereval: continued fraction too short");
   btop = avma;
+  if (nlim <= 1)
+    return gerepileupto(ltop, gdiv(tinv, gadd(gel(A, 1), tinv)));
   if (nlim%3 == 2)
   {
     S = gdiv(gel(B, nlim - 1), gadd(gel(A, nlim), tinv));
@@ -550,8 +605,11 @@ fraceulereval(GEN CFAB, long nlim, GEN tinv)
   return gerepileupto(ltop, S);
 }
 
+/* Initialization for evaluation of the continued fraction giving
+   the asymptotic expansion of the m-th derivative of
+   inverse Mellin at infinity. */
 /* The optimal value of $C$ must be determined by
-experimentation on a specific machine. */
+   experimentation on a specific machine. */
 
 static GEN
 computeKderivlargeinit(GEN Vga, long m, double C, long bitprec)  /* vec */
@@ -578,6 +636,9 @@ computeKderivlargeinit(GEN Vga, long m, double C, long bitprec)  /* vec */
   p3 = mkvec2(p2, gsqrt(gdivgs(int2n(d + 1), d), nbits2prec(D)));
   return gerepilecopy(ltop, p3);
 }
+
+/* Initialization for evaluation of the continued fraction giving
+   the asymptotic expansion of inverse Mellin at infinity. */
 
 static GEN
 computeKlargeinit(GEN Vga, double C, long bitprec)
@@ -627,8 +688,8 @@ computeKlarge(GEN Vga, GEN t, GEN vv, long prec)
 {
   return computeKderivlarge(Vga, 0, t, vv, prec);
 }
-
-/* tmax is the largest value of $t$ for which we use Ksmall, In
+/* Compute inverse Mellin at x using all precomputed data.
+tmax is the largest value of $t$ for which we use Ksmall, In
 principle, it is always set by the calling program.
 WARNING: it is assumed that the accuracy has been increased according
 to tmax by the CALLING program. */
@@ -654,6 +715,9 @@ mellininv(GEN x, GEN tmax, GEN Vga, GEN VVS, GEN VVL, long prec)
     return computeKlarge(Vga, x, VVL, prec);
 }
 
+/* Compute m-th derivative of inverse Mellin at x
+   using all precomputed data. */
+
 GEN
 mellininvderiv(GEN x, GEN tmax, GEN Vga, GEN gm, GEN VVS, GEN VVL, long prec)
 {
@@ -671,6 +735,8 @@ power series for $t<tmax$, the continued fraction to at most nlimmax
 terms if $t>tmax$, where $tmax$ is computed by the program. The output
 is a closure. */
 /* In this version, computeK(x) = K(x^(d/2)) instead of K(x). */
+
+/* Initialize all necessary data for computing inverse Mellin. */
 
 GEN
 gammamellininvinit(GEN Vga, long prec)
@@ -708,11 +774,16 @@ gammamellininvinit(GEN Vga, long prec)
   return gerepilecopy(ltop, mkcol4(tmax, Vga, VVS, VVL));
 }
 
+/* Compute inverse Mellin at s^(d/2) using initialization data. */
+
 GEN
 gammamellininvrt(GEN K, GEN s, long prec)
 {
   return mellininv(s, gel(K, 1), gel(K, 2), gel(K, 3), gel(K, 4), prec);
 }
+
+/* Initialize all necessary data for computing m-th
+   derivative of inverse Mellin. */
 
 GEN
 gammamellininvderivinit(GEN Vga, long m, long prec)  /* closure */
@@ -734,6 +805,11 @@ gammamellininvderivinit(GEN Vga, long m, long prec)  /* closure */
   return gerepilecopy(ltop, mkcol5(tmax, Vga, stoi(m), VVS, VVL));
 }
 
+/* Compute inverse Mellin at s. K can either be a Vga, in which
+   case the initialization data is computed, or an initialization
+   data itself. In application to Lfuninit, this is not needed
+   since only inverse Mellin at s^(d/2) is useful. */
+
 GEN
 gammamellininv(GEN K, GEN s, long prec)
 {
@@ -748,11 +824,18 @@ gammamellininv(GEN K, GEN s, long prec)
   return gerepileupto(ltop, p1);
 }
 
+/* Compute m-th derivative of inverse Mellin at s^(d/2)
+   using initialization data, which contains m = gel(K, 3). */
+
 GEN
 gammamellininvderivrt(GEN K, GEN s, long prec)
 {
   return mellininvderiv(s, gel(K, 1), gel(K, 2), gel(K, 3), gel(K, 4), gel(K, 5), prec);
 }
+
+/* Compute m-th derivative of inverse Mellin at s. K can either be a Vga,
+   in which case the initialization data is computed, or an initialization
+   data itself. */
 
 GEN
 gammamellininvderiv(GEN K, long m, GEN s, long prec)
@@ -859,6 +942,28 @@ gammaproduct(GEN Vga, GEN s, long prec)
 /* Initialization for all Theta and L function computations. */
 /* Set fl=0 if Theta is never used directly, e.g., no root number,
 residue, or conductor computation. */
+
+long
+Lfunneed(GEN Ldata, long maxt, long maxs, long fl, long prec)
+{
+  GEN Vga;
+  long k, d, D, NEWD;
+  double N, A, E, NB, suppl, L;
+  if (!is_matvec_t(typ(Ldata))) pari_err_TYPE("Lfunneed",Ldata);
+  if (!maxt) maxt = 50;
+  if (!maxs) maxs = 10;
+  if (lg(Ldata) == 3) Ldata = gel(Ldata, 1);
+  Vga = lfun_get_gammavec(Ldata); k = lfun_get_weight(Ldata);
+  N = gtodouble(lfun_get_conductor(Ldata)); d = lg(Vga)-1;
+  A = gtodouble(gammavec_expo(Vga));
+  D = prec2nbits(prec); NEWD = (long) ceil(D+(PI/(4*LOG2))*d*maxt);
+  prec = nbits2prec(NEWD); E = LOG2*prec2nbits(prec);
+  NB = fl ? 2*N : N;
+  suppl = k - 1.; if (lg(Ldata) == 7) suppl = suppl/2.;
+  E += suppl*log(N)/2; A += suppl;
+  L = ceil(pow(E/(d*PI)+(A/(2*PI))*log(E/(d*PI)),d/2.)*sqrt((double)NB))+5;
+  return (long)L;
+}
 
 GEN
 Lfunthetainit(GEN Ldata, long fl/*=1*/, long prec)  /* vec */
@@ -1035,7 +1140,7 @@ Lfuntheta0(GEN Ldata, GEN t, GEN thetainit, long prec)
   if (!thetainit) thetainit = Lfunthetainit(Ldata, 1, prec);
   vecan = gel(thetainit, 1); K = gel(thetainit, 2);
   L = lg(vecan)-1;
-  limt = minss(L, itos(gceil(gdivsg(L, gabs(t, prec)))));
+  limt = minss(L, itos(gceil(gdivsg(L, gabs(t, LOWDEFAULTPREC)))));
   Vga = lfun_get_gammavec(Ldata); d = lg(Vga) - 1;
   if (d == 1)
   {
@@ -1073,6 +1178,8 @@ Lfuntheta0(GEN Ldata, GEN t, GEN thetainit, long prec)
     return gerepileupto(ltop, s);
   }
 }
+
+/* $Theta(t)=\sum_{n\ge1}a(n)K(nt/N^(1/2))$. */
 
 GEN
 Lfuntheta(GEN Ldata, GEN t, GEN thetainit, long prec)
@@ -1286,8 +1393,9 @@ GEN
 anon_7(GEN N, GEN w2, GEN k, GEN th0, GEN th1, long prec)
 {
   pari_sp ltop = avma;
-  GEN p1;
-  p1 = greal(gmul(w2, gadd(gmul(k, closure_callgen1(th0, ginv(gsqrt(N, prec)))), gdiv(gmulsg(2, closure_callgen1(th1, ginv(gsqrt(N, prec)))), gsqrt(N, prec)))));
+  GEN p1, sqN, sqNi;
+  sqN = gsqrt(N, prec); sqNi = ginv(sqN);
+  p1 = greal(gmul(w2, gadd(gmul(k, closure_callgen1(th0, sqNi)), gdiv(gmulsg(2, closure_callgen1(th1, sqNi)), sqN))));
   return gerepileupto(ltop, p1);
 }
 
@@ -1396,7 +1504,6 @@ Lfuninit(GEN Ldata, long maxt, long maxs, long prec)  /* vec */
 {
   pari_sp ltop = avma;
   GEN vecan, K, R, h;
-  long bitprec;
   long k1, M, L, k, d, fle, flr;
   GEN sqN, q, qk, poqk, ehk, pol, eno, vv, Vga, r;
   GEN sqNd, d2d, h2d, d2, vroots, eh2d, tmp0;
@@ -1423,7 +1530,7 @@ Lfuninit(GEN Ldata, long maxt, long maxs, long prec)  /* vec */
   N = itos(lfun_get_conductor(Ldata));
   eno = lfun_get_rootno(Ldata);
   d = lg(Vga)-1; fle = 0; flr = 0;
-  k1 = (double)(k-1); if (lg(Ldata)!=8) k1/=2.;
+  k1 = (double)(k - 1); if (lg(Ldata)!=8) k1/=2.;
   if (lg(Ldata) > 7)
   {
     r = gel(Ldata, 7);
@@ -1431,8 +1538,7 @@ Lfuninit(GEN Ldata, long maxt, long maxs, long prec)  /* vec */
   }
   else r = gen_0;
   if (gequal0(eno)) fle = 1;
-  bitprec = prec2nbits(prec);
-  D = bitprec;
+  D = prec2nbits(prec);
   NEWD = (long) ceil(D+(PI/(4*LOG2))*d*maxt);
   prec = nbits2prec(NEWD); E = LOG2*prec2nbits(prec);
   vv = Lfunthetainit(Ldata, fle || flr, prec);
@@ -1446,7 +1552,7 @@ Lfuninit(GEN Ldata, long maxt, long maxs, long prec)  /* vec */
     if (fle) eno = eno0;
     if (flr) {r = r0; R = R0;}
   }
-  sig = maxss(1, maxss(maxs, k-maxs));
+  sig = maxss(1, maxss(maxs, k - maxs));
   hd = d*PI*PI/(2*(E+maxdd(PI*labs(maxt)*d/2,(d*(sig-1)-1)*log(E))));
   m0 = (long)ceil(LOG2/hd);
   h  = divrs(mplog2(prec), m0);
@@ -1454,7 +1560,7 @@ Lfuninit(GEN Ldata, long maxt, long maxs, long prec)  /* vec */
   A  = gtodouble(gammavec_expo(Vga));
   Ap = (A+sig+k1)/(2*PI);
   logN = log(N);
-  Ep = (E+sig*logN/2)/(d*PI);
+  Ep = (E+(sig+k1)*logN/2)/(d*PI);
   X1 = Ep+Ap*log(Ep);
   M = (long) ceil((logN/2+d*log(maxdd(X1,Ap))/2)/hd)+5;
   //err_printf("E=%g sig=%d Ap=%g M=%d Ep=%g X1=%g\n",E,sig,Ap,M,Ep,X1);
@@ -1476,11 +1582,11 @@ Lfuninit(GEN Ldata, long maxt, long maxs, long prec)  /* vec */
     for (qq = 0; qq <= v0; ++qq)
     {
       pari_sp btop = avma, av2;
-      GEN tmp2 = gen_0, tmplim;
+      GEN tmp2 = zerovec(qq + 1);
+      double tmplim;
       long n2;
-      tmplim = odd(d) ? gsqrt(gpowgs(tmp, d), LOWDEFAULTPREC) : gpowgs(tmp, d/2);
-      lim1 = (floor(L/gtodouble(tmplim)) - 1)/2;
-      if (lim1 < 0) lim1 = 0;
+      tmplim = pow(gtodouble(tmp), d/2.);
+      lim1 = (floor(L/tmplim) - 1)/2; if (lim1 < 0) lim1 = 0;
       fa = mpdiv(tmp, sqNd); tmp = gmul(tmp, d2d);
       av2 = avma;
       for (n2 = 0; n2 <= lim1; ++n2)
@@ -1490,7 +1596,7 @@ Lfuninit(GEN Ldata, long maxt, long maxs, long prec)  /* vec */
         GEN tmp3 = cgetg(l17+1, t_VEC);
         ind = 2*n2 + 1;
         for (j = 1; j <= l17; ++j, ind *= 2)
-          gel(tmp3, j) = gel(vecan, ind);
+          gel(tmp3, j) = ind <= L ? gel(vecan, ind) : gen_0;
         if (!gequal0(tmp3))
           tmp2 = gadd(tmp2, gmul(gammamellininvrt(K, mpmul(gel(vroots, n2 + 1), fa), prec), tmp3));
         if (gc_needed(av2, 1))
@@ -1557,9 +1663,9 @@ Lfun(GEN Ldata, GEN s, long flag/*=0*/, long prec)
   if (!is_matvec_t(typ(Ldata))) pari_err_TYPE("Lfun",Ldata);
   if (!((flag & 2L) && lg(Ldata) == 3) && mustinit(Ldata, s))
   {
-    long maxt = 1+(long)ceil(fabs(gtodouble(greal(s))));
-    long maxs = 1+(long)ceil(fabs(gtodouble(gimag(s))));;
-    Ldata = Lfuninit(Ldata, maxs, maxt, prec);
+    long maxt = 1+(long)ceil(fabs(gtodouble(gimag(s))));
+    long maxs = 1+(long)ceil(fabs(gtodouble(greal(s))));;
+    Ldata = Lfuninit(Ldata, maxt, maxs, prec);
   }
   Ldataf = gel(Ldata, 1);
   Vga = lfun_get_gammavec(Ldataf);
@@ -1650,9 +1756,9 @@ Lfunlambdaderiv(GEN Ldata, long j0, GEN s, long fl, long prec)
   long k, l4 = 0;
   if (mustinit(Ldata, s))
   {
-    long maxt = 1+(long)ceil(fabs(gtodouble(greal(s))));
-    long maxs = 1+(long)ceil(fabs(gtodouble(gimag(s))));;
-    Ldata = Lfuninit(Ldata, maxs, maxt, prec);
+    long maxt = 1+(long)ceil(fabs(gtodouble(gimag(s))));
+    long maxs = 1+(long)ceil(fabs(gtodouble(greal(s))));;
+    Ldata = Lfuninit(Ldata, maxt, maxs, prec);
   }
   if (j0 == 0)
   {
@@ -1771,9 +1877,9 @@ Lfunderiv(GEN Ldata, long j0, GEN s, long fl, long prec)
   }
   if (lg(Ldata) > 3)
   {
-    long maxt = 1+(long)ceil(fabs(gtodouble(greal(s))));
-    long maxs = 1+(long)ceil(fabs(gtodouble(gimag(s))));;
-    Ldata = Lfuninit(Ldata, maxs, maxt, prec);
+    long maxt = 1+(long)ceil(fabs(gtodouble(gimag(s))));
+    long maxs = 1+(long)ceil(fabs(gtodouble(greal(s))));;
+    Ldata = Lfuninit(Ldata, maxt, maxs, prec);
   }
   Ldataf = gel(Ldata, 1);
   Vga = lfun_get_gammavec(Ldataf);
