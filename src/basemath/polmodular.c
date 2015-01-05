@@ -1047,18 +1047,18 @@ compute_L_isogenous_curve(
 static GEN
 identify_L_sqr_cycle(const modpoly_disc_info *dinfo, GEN j_invs, ulong j_idx)
 {
-  long idx;
-  long m;
+  long idx, m;
   long j_exp_0, j_exp_1, e_0, e_1, i;
   long cyc_gen_0, cyc_gen_1, cyc_elt_0, cyc_elt_1;
   long L = dinfo->L;
+  long use_L1 = dinfo->L1 != 0;
   GEN res = cgetg(L, t_VECSMALL);
 
   m = dinfo->n2;
   cyc_gen_0 = dinfo->dl2_0;
-  cyc_gen_1 = 1;
+  cyc_gen_1 = use_L1;
   cyc_elt_0 = dinfo->dl2_0;
-  cyc_elt_1 = 1;
+  cyc_elt_1 = use_L1;
 
   j_idx -= 1;
   j_exp_1 = j_idx / m;
@@ -1068,7 +1068,7 @@ identify_L_sqr_cycle(const modpoly_disc_info *dinfo, GEN j_invs, ulong j_idx)
     e_0 = (j_exp_0 + cyc_elt_0) % m;
     e_1 = (j_exp_1 + cyc_elt_1) % 2;
 
-    idx = (e_0 + e_1 * m) + 1;
+    idx = (e_0 + use_L1 * e_1 * m) + 1;
     res[i] = j_invs[idx];
 
     cyc_elt_0 += cyc_gen_0;
@@ -1179,11 +1179,33 @@ enum_floor_curves(
   long R_cond = L * ne->u; /* conductor(DR); */
   /* FIXME: Is this still the right v? */
   long w = R_cond * ne->v;
-  /* FIXME: Calculate these once and for all in polmodular0_ZM(). */
-  long d2 = z_lval(w, 2);
-  long dL = z_lval(w, dinfo->L1);
-  return enum_j_fast(j0_pr, DR, dinfo->L1, d2, dL, dinfo->n2, mpdb,
-                     ne->p, ne->pi);
+  if (dinfo->L0 == 2 && dinfo->L1 != 0) {
+    /* FIXME: Calculate these once and for all in polmodular0_ZM(). */
+    long d2 = z_lval(w, 2);
+    long dL = z_lval(w, dinfo->L1);
+    return enum_j_fast(j0_pr, DR, dinfo->L1, d2, dL, dinfo->n2, mpdb,
+        ne->p, ne->pi);
+  } else {
+    pari_sp av = avma;
+    /* FIXME: Calculate these once and for all in polmodular0_ZM(). */
+    GEN pcp;
+    long max_elts;
+    norm_eqn_t eqn;
+    memcpy(eqn, ne, sizeof *ne);
+    eqn->D = DR;
+    eqn->u = R_cond;
+    eqn->v = w;
+    if (dinfo->L1) {
+      pcp = mkvec2(
+        mkvecsmall2(dinfo->L0, dinfo->L1),
+        mkvecsmall2(dinfo->n2, 2));
+      max_elts = 2 * dinfo->n2;
+    } else {
+      pcp = mkvec2(mkvecsmall(dinfo->L0), mkvecsmall(dinfo->n2));
+      max_elts = dinfo->n2;
+    }
+    return gerepileupto(av, enum_j_with_endo_ring(j0_pr, eqn, mpdb, pcp, max_elts));
+  }
 }
 
 INLINE GEN
@@ -3072,15 +3094,9 @@ discriminant_with_classno_at_least(
   maxd = 10000;
   maxh = 128;
   L0 = select_L0(L, inv);
-
-  /* FIXME: Allow L0 != 2 */
-  if (L0 != 2)
-    pari_err(e_MISC, "Bad L0");
-
+  L0 = 3;
   tab = scanD0(&tablen, maxd, maxh, L0, 0);
-
-  /* FIXME: Allow L1 = 0? */
-  flags = MODPOLY_USE_ELL1; /* MODPOLY_NO_AUX_ELL | MODPOLY_USE_ELL1; */
+  flags = 0; /* MODPOLY_USE_ELL1; */ /* MODPOLY_NO_AUX_ELL | MODPOLY_USE_ELL1; */
 
   minbits = modpoly_height_bound(L, inv);
   Dcnt = modpoly_pickD(Ds, L, inv, L0, minbits, flags, tab, tablen);
@@ -3093,7 +3109,6 @@ discriminant_with_classno_at_least(
 
   pari_printf("Picked D0 = %ld, D1 = %ld, u = %lu, L0 = %ld, L1 = %ld\n",
       dinfo->D0, dinfo->D1, *u, dinfo->L0, dinfo->L1);
-
 
   /* FIXME: Find a way to re-use tab when we need multiple modpolys */
   pari_free(tab);
