@@ -219,8 +219,8 @@ computeKderivsmallinit(GEN Vga, long m, double C, long bitprec)
     long k, ljj = lj[j];
     for (k = 0; k < ljj; ++k)
     {
-      GEN  p1 = RgX_shift(gmael(matpol, j, k + 1), -1);
-      gmael(matvec, j, k + 1) = RgX_to_RgC(p1,lgpol(p1));
+      GEN p1 = RgX_shift(gmael(matpol, j, k + 1), -1);
+      gmael(matvec, j, k + 1) = RgX_to_RgC(p1, lgpol(p1));
     }
   }
   return gerepilecopy(av, mkvec3(lj, mj, matvec));
@@ -1729,14 +1729,10 @@ Lfun(GEN Ldata, GEN s, long flag/*=0*/, long prec)
     }
     else return gerepilecopy(ltop, mkoo());
   }
-  else
+  else if (typ(gas) != t_VEC)
   {
-    if (typ(gas) == t_VEC) {avma = ltop; return gen_0;}
-    else
-    {
-      GEN p5 = gdiv(S, gmul(gpow(N, gdivgs(s, 2), prec), gas));
-      return gerepileupto(ltop, p5);
-    }
+    GEN p5 = gdiv(S, gmul(gpow(N, gdivgs(s, 2), prec), gas));
+    return gerepileupto(ltop, p5);
   }
   avma = ltop;
   return gen_0;
@@ -1755,7 +1751,7 @@ Lfunlambdaderiv(GEN Ldata, long j0, GEN s, long fl, long prec)
 {
   pari_sp ltop = avma;
   GEN eno, ehk, Ldataf, vv, h, pol, R, z, zi, S, T = gen_0, vres;
-  long k, l4 = 0;
+  long j, k, l4 = 0;
   if (mustinit(Ldata, s))
   {
     long maxt = 1+(long)ceil(fabs(gtodouble(gimag(s))));
@@ -1779,21 +1775,13 @@ Lfunlambdaderiv(GEN Ldata, long j0, GEN s, long fl, long prec)
   ehk = lfuninit_get_ehk(vv);
   if (!gequal0(R))
   {
-    if (gequal(s, stoi(k)) || (gequal0(s) && ((fl%8) < 4)))
+    if (gequal(s, stoi(k)) || (gequal0(s) && (fl&4L)==0))
     {
+      avma = ltop;
       if (odd(fl))
-      {
-        GEN p9;
-        long j;
-        p9 = cgetg(j0+2, t_VEC);
-          for (j = 1; j <= j0+1; ++j)
-            gel(p9, j) = mkoo();
-          return gerepileupto(ltop, p9);
-      }
+        retconst_vec(j0+1, mkoo());
       else
-      {
-        avma = ltop; return mkoo();
-      }
+        return mkoo();
     }
     if (!gequal0(s))
       pol = gadd(pol, gadd(gdiv(R, gsubgs(gmul(ehk, pol_x(0)), 1)), ghalf));
@@ -1804,37 +1792,26 @@ Lfunlambdaderiv(GEN Ldata, long j0, GEN s, long fl, long prec)
     T = gadd(gmul(gmul(h, R), gadd(ginv(gsubgs(gmul(gsqr(ehk), gexp(gadd(gmul(h, pol_x(0)), zeroser(0, j0 + 2)), prec)), 1)), ghalf)), gmul(gmul(gmul(h, eno), gconj(R)), gsubst(gadd(gadd(ginv(gsubgs(gexp(gadd(gneg(pol_x(0)), zeroser(0, j0 + 3)), prec), 1)), ghalf), ginv(pol_x(0))), 0, gmul(h, pol_x(0)))));
   if (!odd(fl))
   {
-    long j;
     for (j = 1; j <= j0; ++j)
       pol = gmul(pol_x(0), deriv(pol,-1));
     S = gmul(gpowgs(h, j0 + 1), gadd(gsubst(pol, 0, z), gmul(gmul(gpowgs(gen_m1, j0), eno), gconj(gsubst(pol, 0, gconj(zi))))));
     if (!gequal0(R) && gequal0(s))
     {
-      GEN p10;
-      p10 = gadd(S, gmul(polcoeff0(T, j0, -1), mpfact(j0)));
+      GEN p10 = gadd(S, gmul(polcoeff0(T, j0, -1), mpfact(j0)));
       return gerepileupto(ltop, p10);
     }
     else
       return gerepileupto(ltop, S);
   }
-  {
-    long l11;
-    vres = cgetg(j0+2, t_VEC);
-    for (l11 = 1; l11 <= j0 + 1; ++l11) gel(vres, l11) = gen_0;
-  }
   l4 = (fl%8) >= 4 ? 5 : 1;
+  vres = cgetg(j0+2, t_VEC);
   gel(vres, 1) = Lfun(Ldata, s, l4, prec);
+  for (j = 1; j <= j0; ++j)
   {
-    long j;
-    for (j = 1; j <= j0; ++j)
-    {
-      pol = gmul(pol_x(0), deriv(pol,-1));
-      gel(vres, j+1) = gmul(gpowgs(h, j+1), gadd(gsubst(pol, 0, z), gmul(gmul(gpowgs(gen_m1, j), eno), gconj(gsubst(pol, 0, gconj(zi))))));
-      if (!gequal0(R) && gequal0(s))
-      {
-        gel(vres, j+1) = gadd(gel(vres, j+1), gmul(polcoeff0(T, j, -1), mpfact(j)));
-      }
-    }
+    pol = gmul(pol_x(0), deriv(pol,-1));
+    gel(vres, j+1) = gmul(gpowgs(h, j+1), gadd(gsubst(pol, 0, z), gmul(gmul(gpowgs(gen_m1, j), eno), gconj(gsubst(pol, 0, gconj(zi))))));
+    if (!gequal0(R) && gequal0(s))
+      gel(vres, j+1) = gadd(gel(vres, j+1), gmul(polcoeff0(T, j, -1), mpfact(j)));
   }
   return gerepilecopy(ltop, vres);
 }

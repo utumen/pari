@@ -2,6 +2,7 @@ default("parisize","32M");
 default("realprecision",38);
 install(Lfuninit,"GD0,L,D0,L,p","Lfuninit")
 install(Lfun,"GGDGp","Lfun")
+install(Lfunderiv,"GLGD0,L,p","Lfunderiv")
 vzeta=vector(50000,n,1);
 nf148=dirzetak(nfinit(x^3+x^2-3*x-1),50000); nf148z=dirdiv(nf148,vzeta);
 L148=[n->nf148[n],0,[0,0,0],1,148,1,0];
@@ -12,3 +13,4 @@ for(i=1,10,print(i,":",Lfun(L117,i)))
 e121=ellinit("121a1");
 L121=Lfuninit([n->ellak(e121,n),0,[0,1],2,121,1],100);
 Lfun(L121,1+100*I,1)
+Lfunderiv(L121,2,1,1)
