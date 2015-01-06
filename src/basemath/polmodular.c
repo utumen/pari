@@ -2948,12 +2948,8 @@ discriminant_with_classno_at_least(
 
   minbits = modpoly_height_bound(L, inv);
   Dcnt = modpoly_pickD(Ds, L, inv, L0, minbits, flags, tab, tablen);
-  if (Dcnt > 1) {
-    long i;
-    dbg_printf("Got more than one discriminant, picking the first one...");
-    for (i = 1; i < Dcnt; ++i)
-      modpoly_disc_info_clear(&Ds[i]);
-  }
+  if (Dcnt > 1)
+    pari_err_BUG("insufficiently many primes found");
 
   dinfo = pari_malloc(sizeof(modpoly_disc_info));
   memcpy(dinfo, Ds, sizeof(modpoly_disc_info));
