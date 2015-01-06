@@ -385,6 +385,13 @@ typedef struct {
 } modpoly_disc_info;
 
 
+static void
+modpoly_disc_info_clear(modpoly_disc_info *dinfo)
+{
+  pari_free(dinfo->primes);
+  pari_free(dinfo->traces);
+}
+
 static modpoly_disc_info *
 discriminant_with_classno_at_least(long *D, ulong *u, ulong *v, ulong L, int inv);
 
@@ -900,151 +907,6 @@ Fle_quotient_from_kernel_generator(
  * SECTION: Calculation of modular polynomials.
  */
 
-/* These are the conditions that a prime is required to satisfy, if
- * set. */
-#define FILTER_PRIME_1MOD3 1
-#define FILTER_PRIME_2MOD3 2
-#define FILTER_PRIME_1MOD4 4
-#define FILTER_PRIME_3MOD4 8
-
-INLINE int
-passes_filter(ulong p, ulong filter)
-{
-  /* filter & 3 == 3 means FILTER_PRIME_1MOD3 and FILTER_PRIME_2MOD3
-   * were both set.
-   * filter & 12 == 12 means FILTER_PRIME_1MOD4 and
-   * FILTER_PRIME_3MOD4 were both set. */
-  if (DEBUGLEVEL && ((filter & 3) == 3 || (filter & 12) == 12)) {
-    char *err = stack_sprintf("passes_filter: "
-                              "got incoherent filter: %#lx", filter);
-    pari_err_BUG(err);
-  }
-  if ((filter & FILTER_PRIME_1MOD3) && (p % 3 != 1))
-    return 0;
-  if ((filter & FILTER_PRIME_2MOD3) && (p % 3 != 2))
-    return 0;
-  if ((filter & FILTER_PRIME_1MOD4) && (p % 4 != 1))
-    return 0;
-  if ((filter & FILTER_PRIME_3MOD4) && (p % 4 != 3))
-    return 0;
-  return 1;
-}
-
-/*
- * Select primes suitable for modpoly CRT.  See Sutherland 2012,
- * Section 6.1.
- *
- * Result is a t_VECSMALL whose odd elements (starting at index 1) are
- * the primes, and whose even elements are the corresponding traces
- * (i.e. the t such that 4p = t^2 - v^2 L^2 D).  The sign of the trace
- * is *correct* in the sense that t = 2 (mod L) is satisfied.
- */
-static GEN
-select_modpoly_primes(
-  ulong v, ulong L, long D, double min_prime_bits, ulong filter)
-{
-  double prime_bits = 0.0;
-  ulong vsqr = v * v;
-  /* Note that vsqr * L * L * -D is positive since D is negative */
-  ulong m_vsqr_Lsqr_D = vsqr * L * L * -D;
-  ulong lost_primes = 0;
-
-  pari_sp av = avma;
-  long *vec = (long *)avma, veclen;
-
-  /* This funny business with abs_t, incr and other_incr provides a
-   * way to iterate over the values of t which are congruent to 2
-   * modulo L such that abs(t) is monotonically increasing (for L > 3,
-   * and close enough for L = 3).  This is achieved by alternately
-   * incrementing abs_t by 4 or L - 4.  The sequence of abs_t's we
-   * obtain is:
-   *
-   *     t      abs_t   incr
-   * ----------------------------
-   *       2        2
-   *   2 - L    L - 2   L - 4
-   *   2 + L    L + 2   4
-   *   2 - 2L  2L - 2   L - 4
-   *   2 + 2L  2L + 2   4
-   *   2 - 3L  3L - 2   L - 4
-   *   2 + 2L  3L + 2   4
-   */
-
-  /* incr will be -1 if L = 3, but otherwise positive. */
-  long incr = L - 4;
-  long other_incr = 4;
-  ulong abs_tr = 2;
-  ulong max_tr = 2.0 * sqrt((1UL << (BITS_IN_LONG - 2)) - (m_vsqr_Lsqr_D >> 2));
-  do {
-    ulong possible_4p = abs_tr * abs_tr + m_vsqr_Lsqr_D;
-    if (possible_4p % 4 == 0) {
-      ulong possible_p = possible_4p / 4;
-      if (passes_filter(possible_p, filter)
-          && uisprime(possible_p)) {
-        /* Note that we now have 4p = t^2 - v^2 L^2 D for a prime p =
-         * possible_p.  Since t = 2 (mod L) by construction, we see
-         * that, modulo L, we have
-         *
-         * p = (1/4) (t^2 - v^2 L^2 D) = t^2 / 4 = 1.
-         *
-         * From the table above we see that t = |t| iff incr = 4 was
-         * added last time.  But the condition incr = 4 is negated
-         * because we swapped incr and other_incr after adding incr to
-         * abs_tr at the bottom of the loop. */
-        int sign = incr != 4 ? 1 : -1;
-        long tr = sign * abs_tr;
-        ulong card = possible_p + 1 - tr;
-
-        ulong vL = u_lval(card, L);
-        if (vL == 0 || vL == 1) {
-          pari_err_BUG("select_modpoly_primes: "
-                       "Incorrect trace sign");
-        }
-
-        /* Exclude primes with vL > 2 to make searching for L-torsion
-         * points faster in the function compute_L_isogenous_curve()
-         * below.  We throw away (very roughly) between 1% and 3% of
-         * our primes because of this. */
-        if (vL == 2) {
-          /* Append our new prime and its trace to the end of the
-           * array. */
-          *--vec = tr;
-          *--vec = possible_p;
-
-          prime_bits += log2(possible_p);
-          /* Do we have sufficiently many primes? */
-          if (prime_bits >= min_prime_bits)
-            break;
-        } else
-          lost_primes++;
-      }
-    }
-    abs_tr += incr;
-    lswap(incr, other_incr);
-  } while (abs_tr < max_tr);
-
-  if (abs_tr >= max_tr) {
-    char *err = stack_sprintf("modular polynomial of level %lu", L);
-    pari_err(e_ARCH, err);
-  }
-
-  /* Add type information. */
-  --vec;
-  veclen = (av - (pari_sp)vec) / sizeof(long);
-  if (veclen <= 1) {
-    char *err = stack_sprintf("select_modpoly_primes: Didn't find any "
-                              "primes for L = %lu and D = %ld", L, D);
-    pari_err_BUG(err);
-  }
-
-  *vec = evaltyp(t_VECSMALL) | evallg(veclen);
-  avma = (pari_sp)vec;
-  dbg_printf(1, "Threw away %.2f%% of primes because of high L-valuation",
-             100 * lost_primes / (double)(lost_primes + veclen));
-  return (GEN)vec;
-}
-
-
 /*
  * Given an elliptic curve [a4, a6] over FF_p, try to find a
  * non-trivial L-torsion point on the curve by considering n times a
@@ -1517,38 +1379,21 @@ polmodular0_ZM(
   int quit_on_first_stabilisation)
 {
   pari_sp ltop = avma, btop, av;
-  long D, DK;
-  ulong cond, v, tmp;
-  GEN mpdb;
-  ulong filter;
-  GEN pt_pairs;
-  long i, pt_pairs_len;
+  long D, DK, i;
+  ulong cond, v;
+  GEN mpdb, factu, hilb, j_powers, modpoly, P;
   norm_eqn_t ne;
-  GEN hilb, j_powers, modpoly, P;
-  GEN factu;
   modpoly_disc_info *dinfo;
 
   dbg_printf1(1, "Calculating modular polynomial of level %lu", L);
   dinfo = discriminant_with_classno_at_least(&D, &cond, &v, L, inv);
   factu = factoru(cond);
 
-  /* FIXME: Delete this (it's for testing only) */
-  (void) corediscs(D, &tmp);
-  if (tmp != cond)
-    pari_err(e_MISC, "Wrong conductor");
-
   av = avma;
   mpdb = polmodular_db_init(0, inv);
 
   dbg_printf2(1, "Selected discriminant D = %ld which has conductor u = %ld.",
               D, cond);
-
-  filter = 0; /* Don't filter anything. */
-  pt_pairs = select_modpoly_primes(v, L, D, min_prime_bits, filter);
-  pt_pairs_len = lg(pt_pairs) - 1;
-
-  dbg_printf3(1, "Selected %ld primes in [%ld, %ld]",
-              pt_pairs_len / 2, pt_pairs[pt_pairs_len - 1], pt_pairs[1]);
 
   DK = dinfo->D0;
   hilb = polclass(stoi(DK), -1);
@@ -1568,9 +1413,9 @@ polmodular0_ZM(
     modpoly = ZM_init_CRT(zero_Flm(L + 2, L + 2), 1);
   /* P is the product of all the primes. */
   P = gen_1;
-  for (i = 1; i <= pt_pairs_len; i += 2) {
-    ulong p = pt_pairs[i];
-    ulong t = pt_pairs[i + 1];
+  for (i = 0; i < dinfo->nprimes; ++i) {
+    ulong p = dinfo->primes[i];
+    ulong t = dinfo->traces[i];
     GEN modpoly_modp;
     int stab = 0;
 
@@ -1590,6 +1435,7 @@ polmodular0_ZM(
       break;
   }
 
+  modpoly_disc_info_clear(dinfo);
   pari_free(dinfo);
   polmodular_db_clear(mpdb);
   if (J)
@@ -2177,9 +2023,9 @@ modpoly_pickD(
   long p, q, ell1, ell2, aux_ell, aux_dl2, aux_elli[AUX_ELLS+1], D0_aux_ells[AUX_ELLS+1];
   long tmp, inv_p1, inv_p2;
   int inv_N, inv_deg, max_ell1, deg, use_ell1, twofactor, pfilter, Dcnt, pcnt;
-  int blah, how_many_D0s = 0;
+  int how_many_D0s = 0;
   double D0_bits, p_bits, ell_bits;
-  long *primes, *traces, *Dprimes, *Dtraces;
+  long *primes, *Dprimes, *Dtraces;
   long D0, D1, D2, m, h0, h1, h2, n0, n1, n2, dl1, dl2[2], d, cost, enum_cost, H_cost, best_cost, totbits, ell0_root_step_cost;
   register long i, j, k;
 
@@ -2626,8 +2472,7 @@ modpoly_pickD(
       Dinfo.aux_dl2 = aux_dl2;
       Dinfo.inv = inv;
 
-      blah = modpoly_pickD_primes (0, 0, 0, 0, 0, &Dinfo.bits, minbits, &Dinfo);
-      if ( ! blah)
+      if ( ! modpoly_pickD_primes (0, 0, 0, 0, 0, &Dinfo.bits, minbits, &Dinfo))
         continue;
       cost = enum_cost + H_cost;
       info_printf ("Best D2=%ld, D1=%ld, D0=%ld with s=%ld^%ld, ell1=%ld, "
@@ -2680,7 +2525,6 @@ modpoly_pickD(
   n1= ceil(minbits / (log2(ell*ell*(-D1))-2))+1;
   primes = pari_malloc(n1*sizeof(*primes));
   Dprimes = pari_malloc(n1*sizeof(*Dprimes));
-  traces = pari_malloc(n1*sizeof(*traces));
   Dtraces = pari_malloc(n1*sizeof(*Dtraces));
   for (i = 0, totbits = 0, pcnt = 0; i < Dcnt && totbits < minbits; i++) {
     /*printf ("Picking primes for D=%ld (%d), %ld bits\n", Ds[i].D1, i, Ds[i].bits); */
@@ -2717,7 +2561,6 @@ modpoly_pickD(
   }
   pari_free(primes);
   pari_free(Dprimes);
-  pari_free(traces);
   pari_free(Dtraces);
 
   /* fill in any missing dl1's */
@@ -3105,8 +2948,12 @@ discriminant_with_classno_at_least(
 
   minbits = modpoly_height_bound(L, inv);
   Dcnt = modpoly_pickD(Ds, L, inv, L0, minbits, flags, tab, tablen);
-  if (Dcnt > 1)
+  if (Dcnt > 1) {
+    long i;
     dbg_printf("Got more than one discriminant, picking the first one...");
+    for (i = 1; i < Dcnt; ++i)
+      modpoly_disc_info_clear(&Ds[i]);
+  }
 
   dinfo = pari_malloc(sizeof(modpoly_disc_info));
   memcpy(dinfo, Ds, sizeof(modpoly_disc_info));
