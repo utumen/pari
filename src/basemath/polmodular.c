@@ -2044,8 +2044,10 @@ modpoly_pickD(
   pfilter = inv_pfilter(inv);
 
   /* Now set level to 0 unless we will need to compute N-isogenies */
-  pari_printf("Using ell0=%ld for ell=%ld, d=%ld, inv_N=%d, inv_deg=%d\n",
-              ell0, ell, d, inv_N, inv_deg);
+  if (DEBUGLEVEL > 0) {
+    pari_printf("Using ell0=%ld for ell=%ld, d=%ld, inv_N=%d, inv_deg=%d\n",
+        ell0, ell, d, inv_N, inv_deg);
+  }
 
   /* Set largest acceptable ell1. */
   max_ell1 = MAX_ELL1;
@@ -2509,7 +2511,9 @@ modpoly_pickD(
         break;
     } /* END FOR over small primes */
   } /* END WHILE over D0's */
-  pari_printf("  checked %d fundamental discriminants to find suitable discriminant (Dcnt = %ld)\n", how_many_D0s, Dcnt);
+  if (DEBUGLEVEL > 0) {
+    pari_printf("  checked %d fundamental discriminants to find suitable discriminant (Dcnt = %ld)\n", how_many_D0s, Dcnt);
+  }
   if ( ! Dcnt) {
     pari_err(e_MISC, "*** failed completely for ell=%ld *** \n", ell);
     return 0;
@@ -2956,8 +2960,10 @@ discriminant_with_classno_at_least(
   memcpy(dinfo, Ds, sizeof(modpoly_disc_info));
   *u = sqrt(dinfo->D1 / dinfo->D0);
 
-  pari_printf("Picked D0 = %ld, D1 = %ld, u = %lu, L0 = %ld, L1 = %ld\n",
-      dinfo->D0, dinfo->D1, *u, dinfo->L0, dinfo->L1);
+  if (DEBUGLEVEL > 0) {
+    pari_printf("Picked D0 = %ld, D1 = %ld, u = %lu, L0 = %ld, L1 = %ld\n",
+        dinfo->D0, dinfo->D1, *u, dinfo->L0, dinfo->L1);
+  }
 
   /* FIXME: Find a way to re-use tab when we need multiple modpolys */
   pari_free(tab);
