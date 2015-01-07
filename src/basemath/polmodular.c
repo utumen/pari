@@ -1470,17 +1470,11 @@ sympol_to_ZM(GEN phi, long L)
 }
 
 
-GEN
-polmodular_ZM(long L, long inv)
+static GEN
+polmodular_small_ZM(long L, long inv)
 {
-  double c, min_prime_bits;
   pari_sp av = avma;
   GEN mp = 0;
-
-  if (inv != INV_J)
-    pari_err_IMPL("requested modular invariant");
-
-  /* Handle very small L separately. */
   switch (L) {
   case 2:
     mp = phi2_ZV(); break;
@@ -1491,17 +1485,28 @@ polmodular_ZM(long L, long inv)
   case 7:
     mp = phi7_ZV(); break;
   }
-  if (mp)
-    return gerepilecopy(av, sympol_to_ZM(mp, L));
+  if ( ! mp)
+    pari_err_BUG("bad L");
+
+  return gerepilecopy(av, sympol_to_ZM(mp, L));
+}
+
+GEN
+polmodular_ZM(long L, long inv)
+{
+  double c, min_prime_bits;
 
   if (L < 2)
     pari_err_DOMAIN("polmodular_ZM", "L", "<", gen_2, stoi(L));
 
-  /* FIXME: Handle non-prime L.  This is Algorithm 1.1 and Corollary
+  /* TODO: Handle non-prime L.  This is Algorithm 1.1 and Corollary
    * 3.4 in Sutherland, "Class polynomials for nonholomorphic modular
    * functions". */
   if ( ! uisprime(L))
     pari_err_IMPL("composite level");
+
+  if (L <= MAX_INTERNAL_MODPOLY_LEVEL)
+    return polmodular_small_ZM(L, inv);
 
   /* Need \sum log2(p) >= |c|/log(2) + 2 where c = 6 * L * (log(L) +
    * 3) is an upper bound for the logarithmic height of \Phi_L.  For L
