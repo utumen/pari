@@ -1250,13 +1250,13 @@ enum_floor_curves(
 INLINE GEN
 evaluated_modpoly_coeffs(
   long L, ulong p, const modpoly_disc_info *dinfo,
-  GEN j_invs, GEN j_pr_invs, GEN R_j_invs)
+  long njinvs, GEN j_invs, GEN j_pr_invs, GEN R_j_invs)
 {
   pari_sp av;
   long i;
-  GEN coeff_mat = zero_Flm_copy(L + 2, L + 2);
+  GEN coeff_mat = zero_Flm_copy(njinvs, L + 2);
   av = avma;
-  for (i = 1; i <= L + 2; ++i) {
+  for (i = 1; i <= njinvs; ++i) {
     long k;
     GEN modpoly_at_ji =
       polmodular_split_p_evalx_Flv(dinfo, p, j_invs, j_pr_invs, R_j_invs, i);
@@ -1293,6 +1293,7 @@ polmodular_split_p_Flm(
   const modpoly_disc_info *dinfo)
 {
   ulong j0, n, card, val, p = ne->p;
+  long nj_selected = L + 2;
   GEN j_invs, j_pr_invs, R_j_invs, coeff_mat;
   GEN modpoly_modp = zero_Flm_copy(L + 2, L + 2);
   pari_sp av = avma;
@@ -1305,9 +1306,9 @@ polmodular_split_p_Flm(
   j_invs = enum_volcano_surface(dinfo, ne, j0, mpdb);
   j_pr_invs = find_floor_curves(L, n, ne, j_invs, card, val);
   R_j_invs = enum_floor_curves(L, ne, j_pr_invs[1], mpdb, dinfo);
-  coeff_mat = evaluated_modpoly_coeffs(L, p, dinfo,
+  coeff_mat = evaluated_modpoly_coeffs(L, p, dinfo, nj_selected,
                                        j_invs, j_pr_invs, R_j_invs);
-  setlg(j_invs, L + 2 + 1);
+  setlg(j_invs, nj_selected + 1);
   interpolate_coeffs(modpoly_modp, L, p, j_invs, coeff_mat);
 
   dbg_printf3(3, "  Phi_%lu(X, Y) (mod %lu) = %Ps\n",
