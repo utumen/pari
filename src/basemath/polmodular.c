@@ -1284,6 +1284,42 @@ interpolate_coeffs(
   avma = av;
 }
 
+
+INLINE ulong
+modfn_root(ulong j, norm_eqn_t ne, long inv)
+{
+  pari_sp av;
+  GEN pol;
+  ulong rt, p = ne->p;
+  switch (inv) {
+  case INV_J:
+    rt = j;
+    break;
+  case INV_G2:
+    rt = Fl_sqrtl_pre(j, 3, p, ne->pi);
+    break;
+  case INV_F:
+    av = avma;
+    /* TODO: Can we avoid recalculating some of this each time. */
+    /* (X^24 - 16)^3 - X^24 * j
+     * = X^72 - 48*X^48 + (768 - j)*X^24 - 4096 */
+    pol = const_vecsmall(74, 0);
+    pol[1] = 0; /* 'x */
+    pol[2] = smodss(-4096, p);
+    pol[26] = Fl_sub(768 % p, j, p);
+    pol[50] = smodss(-48, p);
+    pol[74] = 1;
+    /* pol should have 2 roots; we can pick either. */
+    rt = Flx_oneroot(pol, p);
+    avma = av;
+    break;
+  default:
+    pari_err(e_MISC, "Unknown invariant");
+  }
+  return rt;
+}
+
+
 /*
  * This is Sutherland 2012, Algorithm 2.1, p16.
  */
@@ -1303,6 +1339,7 @@ polmodular_split_p_Flm(
   val = u_lvalrem(card, L, &n); /* n = card / L^{v_L(card)} */
 
   j0 = oneroot_of_classpoly(hilb, factu, ne, mpdb);
+  j0 = modfn_root(j0, ne, dinfo->inv);
   j_invs = enum_volcano_surface(dinfo, ne, j0, mpdb);
   j_pr_invs = find_floor_curves(L, n, ne, j_invs, card, val);
   R_j_invs = enum_floor_curves(L, ne, j_pr_invs[1], mpdb, dinfo);
