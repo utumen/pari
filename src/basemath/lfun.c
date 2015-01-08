@@ -1175,19 +1175,20 @@ gsqrpowers(GEN q, long n)
 /* $Theta_0(t)=\sum_{n\ge1}a(n)K(nt)$. */
 
 GEN
-Lfuntheta0(GEN Ldata, GEN t, GEN thetainit, long prec)
+Lfuntheta0_bitprec(GEN Ldata, GEN t, GEN thetainit, long bitprec)
 {
   pari_sp ltop = avma;
   long L, limt, d;
   GEN K, vecan, Vga;
-  long n;
+  long n, prec;
   if (!is_matvec_t(typ(Ldata))) pari_err_TYPE("Lfuntheta0",Ldata);
   if (lg(Ldata) == 3) Ldata = gel(Ldata, 1);
-  if (!thetainit) thetainit = Lfunthetainit(Ldata, 1, prec);
+  if (!thetainit) thetainit = Lfunthetainit_bitprec(Ldata, 1, bitprec);
   vecan = gel(thetainit, 1); K = gel(thetainit, 2);
   L = lg(vecan)-1;
   limt = minss(L, itos(gceil(gdivsg(L, gabs(t, LOWDEFAULTPREC)))));
   Vga = lfun_get_gammavec(Ldata); d = lg(Vga) - 1;
+  prec = nbits2prec(bitprec);
   if (d == 1)
   {
     pari_sp btop;
@@ -1219,10 +1220,16 @@ Lfuntheta0(GEN Ldata, GEN t, GEN thetainit, long prec)
     {
       GEN an = gel(vecan, n);
       if (!gequal0(an))
-        s = gadd(s, gmul(an, gammamellininvrt(K, gpow(gmulsg(n, t), d2, prec), prec)));
+        s = gadd(s, gmul(an, gammamellininvrt_bitprec(K, gpow(gmulsg(n, t), d2, prec), bitprec)));
     }
     return gerepileupto(ltop, s);
   }
+}
+
+GEN
+Lfuntheta0(GEN Ldata, GEN t, GEN thetainit, long prec)
+{
+  return Lfuntheta0_bitprec(Ldata, t, thetainit, prec2nbits(prec));
 }
 
 /* $Theta(t)=\sum_{n\ge1}a(n)K(nt/N^(1/2))$. */
