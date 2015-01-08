@@ -1258,27 +1258,27 @@ Lfuntheta(GEN Ldata, GEN t, GEN thetainit, long prec)
 it to perform the computation. */
 
 GEN
-Lfunthetaspec(GEN Ldata, GEN thetainit, long prec)
+Lfunthetaspec_bitprec(GEN Ldata, GEN thetainit, long bitprec)
 {
   pari_sp ltop = avma;
-  long L, D, NEWD;
+  long L, D, NEWD, prec;
   GEN vK, t, Vga, vecan, K;
   GEN tv2, tv12, va, d2;
   long n, d;
   long l3;
   if (!is_matvec_t(typ(Ldata))) pari_err_TYPE("Lfunthetaspec",Ldata);
   if (lg(Ldata)== 3) Ldata = gel(Ldata, 1);
-  D = prec2nbits(prec);
+  D = bitprec;
   NEWD = !thetainit ? D + BITS_IN_LONG: D;
-  prec = nbits2prec(NEWD);
-  if (!thetainit) thetainit = Lfunthetainit(Ldata, 1, prec);
+  prec = nbits2prec(NEWD); bitprec = NEWD;
+  if (!thetainit) thetainit = Lfunthetainit_bitprec(Ldata, 1, bitprec);
   Vga = lfun_get_gammavec(Ldata); d = lg(Vga)-1;
   if (d == 1 || (d == 2 && gequal1(gabs(gsub(gel(Vga, 1), gel(Vga, 2)), prec))))
   {
     GEN v2 = gsqrt(gen_2, prec), v12 = gmul2n(v2, -1);
     GEN p6 = cgetg(3, t_VEC);
-    gel(p6, 1) = Lfuntheta(Ldata, v2,  thetainit, prec);
-    gel(p6, 2) = Lfuntheta(Ldata, v12, thetainit, prec);
+    gel(p6, 1) = Lfuntheta_bitprec(Ldata, v2,  thetainit, bitprec);
+    gel(p6, 2) = Lfuntheta_bitprec(Ldata, v12, thetainit, bitprec);
     return gerepileupto(ltop, p6);
   }
   vecan = gel(thetainit, 1); K = gel(thetainit, 2); L = lg(vecan)-1;
@@ -1291,7 +1291,7 @@ Lfunthetaspec(GEN Ldata, GEN thetainit, long prec)
     if (!gequal0(gel(vecan, n))) va[2*n] = 1;
   vK = cgetg(L+1, t_VEC); d2 = gdivgs(gen_2, d);
   for (n = 1; n <= L; ++n)
-    gel(vK, n) = va[n] ? gammamellininvrt(K, gpow(gmulsg(n, t), d2, prec), prec) : gen_0;
+    gel(vK, n) = va[n] ? gammamellininvrt_bitprec(K, gpow(gmulsg(n, t), d2, prec), bitprec) : gen_0;
   tv2 = gen_0;
   for (n = 1; n <= l3; ++n)
     tv2 = gadd(tv2, gmul(gel(vecan, n), gel(vK, 2*n)));
@@ -1299,6 +1299,12 @@ Lfunthetaspec(GEN Ldata, GEN thetainit, long prec)
   for (n = 1; n <= L; ++n)
     tv12 = gadd(tv12, gmul(gel(vecan, n), gel(vK, n)));
   return gerepilecopy(ltop, mkvec2(tv2, tv12));
+}
+
+GEN
+Lfunthetaspec(GEN Ldata, GEN thetainit, long prec)
+{
+  return Lfunthetaspec_bitprec(Ldata, thetainit, prec2nbits(prec));
 }
 
 /* Function to round root number if close to 1. */
