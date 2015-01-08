@@ -1066,14 +1066,14 @@ mkvroots(long d, long lim, long fl, long prec)
     {
       pari_sp btop = avma;
       GEN gp, tmp, tmpq;
-      long p, q, n;
+      long p, q, n, limp;
       while ((gp = forprime_next(&iter)))
       {
-        p = itos(gp);
+        p = itos(gp); limp = lim/p + 1;
         tmp = gpow(gp, d2, prec); q = p; tmpq = tmp;
         {
           pari_sp btop = avma;
-          while (q <= lim)
+          while (1)
           {
             for (n = q; n <= lim; n+=stq*q)
             {
@@ -1082,6 +1082,8 @@ mkvroots(long d, long lim, long fl, long prec)
               if (gc_needed(btop, 1))
                 gerepileall(btop, 1, &v);
             }
+            if (q >= limp)
+              break;
             q *= p;
             tmpq = gmul(tmpq, tmp);
           }
