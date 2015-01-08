@@ -26,9 +26,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /* First trivial case Vga = [0]: K(x^(1/2)) = 2*exp(-Pi*x). */
 
 static GEN
-mellininv_0(GEN x, long prec)
+mellininv_0(GEN x, long bitprec)
 {
   pari_sp ltop = avma;
+  long prec = nbits2prec(bitprec);
   GEN p1 = gmulsg(2, gexp(gmul(negr(mppi(prec)), x), prec));
   return gerepileupto(ltop, p1);
 }
@@ -36,9 +37,10 @@ mellininv_0(GEN x, long prec)
 /* Second trivial case Vga = [1]: K(x^(1/2)) = 2*x^(1/2)*exp(-Pi*x). */
 
 static GEN
-mellininv_1(GEN x, long prec)
+mellininv_1(GEN x, long bitprec)
 {
   pari_sp ltop = avma;
+  long prec = nbits2prec(bitprec);
   GEN p1 = gmul(gmulsg(2, gsqrt(x, prec)), gexp(gmul(negr(mppi(prec)), x), prec));
   return gerepileupto(ltop, p1);
 }
@@ -46,9 +48,10 @@ mellininv_1(GEN x, long prec)
 /* Third trivial case Vga = [0,1]: K(x) = 2*exp(-2*Pi*x). */
 
 static GEN
-mellininv_01(GEN x, long prec)
+mellininv_01(GEN x, long bitprec)
 {
   pari_sp ltop = avma;
+  long prec = nbits2prec(bitprec);
   GEN p1 = gmulsg(2, gexp(gmul(mulsr(-2, mppi(prec)), x), prec));
   return gerepileupto(ltop, p1);
 }
@@ -267,10 +270,10 @@ gpowersdivfact(GEN x, long n)
    power series around x = 0. */
 
 static GEN
-computeKderivsmall(GEN Vga, long m, GEN x, GEN vv, long prec)  /* mp */
+computeKderivsmall(GEN Vga, long m, GEN x, GEN vv, long bitprec)  /* mp */
 {
   pari_sp ltop = avma, btop;
-  long bitprec;
+  long prec;
   GEN lj, mj, matvec;  /* vec */
   GEN Lx, Lxp;  /* real */
   GEN x2;  /* mp */
@@ -286,7 +289,7 @@ computeKderivsmall(GEN Vga, long m, GEN x, GEN vv, long prec)  /* mp */
   double eps = 1E-13;
   GEN p1;
   if (!is_matvec_t(typ(Vga))) pari_err_TYPE("computeKderivsmall",Vga);
-  bitprec = prec2nbits(prec); D = bitprec;
+  D = bitprec;
   lj = gel(vv, 1); mj = gel(vv, 2); matvec = gel(vv, 3);
   N = lg(lj)-1; d = lg(Vga)-1; A = vecsum(Vga);
   Ed = LOG2*D/d;
@@ -323,9 +326,9 @@ computeKderivsmall(GEN Vga, long m, GEN x, GEN vv, long prec)  /* mp */
    around x = 0. */
 
 static GEN
-computeKsmall(GEN Vga, GEN x, GEN vv, long prec)
+computeKsmall(GEN Vga, GEN x, GEN vv, long bitprec)
 {
-  return computeKderivsmall(Vga, 0, x, vv, prec);
+  return computeKderivsmall(Vga, 0, x, vv, bitprec);
 }
 
 /* Compute some coefficients necessary for computing
@@ -646,18 +649,21 @@ computeKlargeinit(GEN Vga, double C, long bitprec)
   return computeKderivlargeinit(Vga, 0, C, bitprec);
 }
 
+/* Compute m-th derivative of inverse Mellin at t by
+   continued fraction of asymptotic expansion. */
+
 static GEN
-computeKderivlarge(GEN Vga, long m, GEN t, GEN vv, long prec)
+computeKderivlarge(GEN Vga, long m, GEN t, GEN vv, long bitprec)
 {
   pari_sp ltop = avma;
   long d;
   GEN tdA, A2, P, P0, S, pi, pit, cd;
   double E, CC, tdd;
   long nlim;
-  long D, NEWD;
+  long D, NEWD, prec;
   if (!is_matvec_t(typ(Vga))) pari_err_TYPE("computeKderivlarge",Vga);
   d = lg(Vga)-1; A2 = gaddsg(m*(2 - d) + 1 - d, vecsum(Vga));
-  D = prec2nbits(prec);
+  D = bitprec;
   tdd = gtodouble(gabs(t, LOWDEFAULTPREC));
   NEWD = maxss(LOWDEFAULTPREC, ceil(D+BITS_IN_LONG-(PI*d*tdd-gtodouble(A2)*log(tdd)/2)/LOG2));
   prec = nbits2prec(NEWD);
@@ -669,7 +675,7 @@ computeKderivlarge(GEN Vga, long m, GEN t, GEN vv, long prec)
     tdA = gmul(gsqrt(gpow(t, A2, prec), prec), cd);
   pi = mppi(prec); pit = gmul(pi, t);
   P0 = gmul(tdA, gexp(gmulsg(-d, pit), prec));
-  P = m ? gmul(gpowgs(gmulsg(-2, pi), m), P0): P0;
+  P = m ? gmul(gpowgs(gmulsg(-2, pi), m), P0) : P0;
   if (isvgaspec(Vga))
   {
     GEN z = poleval(RgV_to_RgX(vv, 0), ginv(pit));
@@ -684,10 +690,11 @@ computeKderivlarge(GEN Vga, long m, GEN t, GEN vv, long prec)
 }
 
 static GEN
-computeKlarge(GEN Vga, GEN t, GEN vv, long prec)
+computeKlarge(GEN Vga, GEN t, GEN vv, long bitprec)
 {
-  return computeKderivlarge(Vga, 0, t, vv, prec);
+  return computeKderivlarge(Vga, 0, t, vv, bitprec);
 }
+
 /* Compute inverse Mellin at x using all precomputed data.
 tmax is the largest value of $t$ for which we use Ksmall, In
 principle, it is always set by the calling program.
@@ -695,37 +702,37 @@ WARNING: it is assumed that the accuracy has been increased according
 to tmax by the CALLING program. */
 
 static GEN
-mellininv(GEN x, GEN tmax, GEN Vga, GEN VVS, GEN VVL, long prec)
+mellininv(GEN x, GEN tmax, GEN Vga, GEN VVS, GEN VVL, long bitprec)
 {
   long d = lg(Vga)-1;
   if (d == 1)
   {
     GEN c = gel(Vga, 1);
     if (gequal0(c))
-      return mellininv_0(x, prec);
+      return mellininv_0(x, bitprec);
     if (gequal1(c))
-      return mellininv_1(x, prec);
+      return mellininv_1(x, bitprec);
   }
   else
     if (d == 2 && gequal0(gel(Vga, 1)) && gequal1(gel(Vga, 2)))
-      return mellininv_01(x, prec);
+      return mellininv_01(x, bitprec);
   if (gcmp(gabs(x, LOWDEFAULTPREC), tmax) < 0)
-    return computeKsmall(Vga, x, VVS, prec);
+    return computeKsmall(Vga, x, VVS, bitprec);
   else
-    return computeKlarge(Vga, x, VVL, prec);
+    return computeKlarge(Vga, x, VVL, bitprec);
 }
 
 /* Compute m-th derivative of inverse Mellin at x
    using all precomputed data. */
 
-GEN
-mellininvderiv(GEN x, GEN tmax, GEN Vga, GEN gm, GEN VVS, GEN VVL, long prec)
+static GEN
+mellininvderiv(GEN x, GEN tmax, GEN Vga, GEN gm, GEN VVS, GEN VVL, long bitprec)
 {
   long m = itos(gm);
   if (gcmp(gabs(x, LOWDEFAULTPREC), tmax) < 0)
-    return computeKderivsmall(Vga, m, x, VVS, prec);
+    return computeKderivsmall(Vga, m, x, VVS, bitprec);
   else
-    return computeKderivlarge(Vga, m, x, VVL, prec);
+    return computeKderivlarge(Vga, m, x, VVL, bitprec);
 }
 
 /* When K(t) is an exponential, give the formula (for now, if K(t)
@@ -739,7 +746,7 @@ is a closure. */
 /* Initialize all necessary data for computing inverse Mellin. */
 
 GEN
-gammamellininvinit(GEN Vga, long prec)
+gammamellininvinit_bitprec(GEN Vga, long bitprec)
 {
   pari_sp ltop = avma;
   const double C = 11;
@@ -747,7 +754,6 @@ gammamellininvinit(GEN Vga, long prec)
   long d = lg(Vga)-1;
   GEN tmax = gen_0;   /* mp */
   double E, EC2;
-  long bitprec;
   if (!is_matvec_t(typ(Vga))) pari_err_TYPE("gammamellininvinit",Vga);
   if (d == 1)
   {
@@ -758,7 +764,6 @@ gammamellininvinit(GEN Vga, long prec)
   else
     if (d == 2 && gequal0(gel(Vga,1)) && gequal1(gel(Vga,2)))
       retmkcol4(gen_0, gcopy(Vga), gen_0, gen_0);
-  bitprec = prec2nbits(prec);
   E = LOG2*bitprec; EC2=E/(C*C); tmax = dbltor(EC2);
   VVS = computeKsmallinit(Vga, C, bitprec);
   if (d == 2)
@@ -774,28 +779,37 @@ gammamellininvinit(GEN Vga, long prec)
   return gerepilecopy(ltop, mkcol4(tmax, Vga, VVS, VVL));
 }
 
+GEN
+gammamellininvinit(GEN Vga, long prec)
+{
+  return gammamellininvinit_bitprec(Vga, prec2nbits(prec));
+}
+
 /* Compute inverse Mellin at s^(d/2) using initialization data. */
+
+GEN
+gammamellininvrt_bitprec(GEN K, GEN s, long bitprec)
+{
+  return mellininv(s, gel(K, 1), gel(K, 2), gel(K, 3), gel(K, 4), bitprec);
+}
 
 GEN
 gammamellininvrt(GEN K, GEN s, long prec)
 {
-  return mellininv(s, gel(K, 1), gel(K, 2), gel(K, 3), gel(K, 4), prec);
+  return mellininv(s, gel(K, 1), gel(K, 2), gel(K, 3), gel(K, 4), prec2nbits(prec));
 }
-
 /* Initialize all necessary data for computing m-th
    derivative of inverse Mellin. */
 
 GEN
-gammamellininvderivinit(GEN Vga, long m, long prec)  /* closure */
+gammamellininvderivinit_bitprec(GEN Vga, long m, long bitprec)
 {
   pari_sp ltop = avma;
   const double C = 11;
   GEN VVS, VVL;  /* vec */
   GEN tmax;
   double E, EC2;
-  long bitprec;
   if (!is_matvec_t(typ(Vga))) pari_err_TYPE("computeK",Vga);
-  bitprec = prec2nbits(prec);
   E = LOG2*bitprec; EC2=E/(C*C); tmax = dbltor(EC2);
   VVS = computeKderivsmallinit(Vga, m, C, bitprec);
   if (isvgaspec(Vga))
@@ -805,32 +819,50 @@ gammamellininvderivinit(GEN Vga, long m, long prec)  /* closure */
   return gerepilecopy(ltop, mkcol5(tmax, Vga, stoi(m), VVS, VVL));
 }
 
+GEN
+gammamellininvderivinit(GEN Vga, long m, long prec)
+{
+  return gammamellininvderivinit_bitprec(Vga, m, prec2nbits(prec));
+}
+
 /* Compute inverse Mellin at s. K can either be a Vga, in which
    case the initialization data is computed, or an initialization
    data itself. In application to Lfuninit, this is not needed
    since only inverse Mellin at s^(d/2) is useful. */
 
 GEN
-gammamellininv(GEN K, GEN s, long prec)
+gammamellininv_bitprec(GEN K, GEN s, long bitprec)
 {
   pari_sp ltop = avma;
   GEN s2d, p1;
   if (typ(K) == t_VEC)
-    K = gammamellininvinit(K, prec);
+    K = gammamellininvinit_bitprec(K, bitprec);
   else if (typ(K) != t_COL || lg(K) != 5)
     pari_err_TYPE("gammamellininv", K);
-  s2d = gpow(s, gdivgs(gen_2, lg(gel(K, 2))-1), prec);
-  p1 = gammamellininvrt(K, s2d, prec);
+  s2d = gpow(s, gdivgs(gen_2, lg(gel(K, 2))-1), nbits2prec(bitprec));
+  p1 = gammamellininvrt_bitprec(K, s2d, bitprec);
   return gerepileupto(ltop, p1);
+}
+
+GEN
+gammamellininv(GEN K, GEN s, long prec)
+{
+  return gammamellininv_bitprec(K, s, prec2nbits(prec));
 }
 
 /* Compute m-th derivative of inverse Mellin at s^(d/2)
    using initialization data, which contains m = gel(K, 3). */
 
 GEN
+gammamellininvderivrt_bitprec(GEN K, GEN s, long bitprec)
+{
+  return mellininvderiv(s, gel(K, 1), gel(K, 2), gel(K, 3), gel(K, 4), gel(K, 5), bitprec);
+}
+
+GEN
 gammamellininvderivrt(GEN K, GEN s, long prec)
 {
-  return mellininvderiv(s, gel(K, 1), gel(K, 2), gel(K, 3), gel(K, 4), gel(K, 5), prec);
+  return mellininvderiv(s, gel(K, 1), gel(K, 2), gel(K, 3), gel(K, 4), gel(K, 5), prec2nbits(prec));
 }
 
 /* Compute m-th derivative of inverse Mellin at s. K can either be a Vga,
@@ -838,17 +870,23 @@ gammamellininvderivrt(GEN K, GEN s, long prec)
    data itself. */
 
 GEN
-gammamellininvderiv(GEN K, long m, GEN s, long prec)
+gammamellininvderiv_bitprec(GEN K, long m, GEN s, long bitprec)
 {
   pari_sp ltop = avma;
   GEN s2d, p1;
   if (typ(K) == t_VEC)
-    K = gammamellininvderivinit(K, m, prec);
+    K = gammamellininvderivinit_bitprec(K, m, bitprec);
   else if (typ(K) != t_COL || lg(K) != 6)
     pari_err_TYPE("gammamellininvderiv", K);
-  s2d = gpow(s, gdivgs(gen_2, lg(gel(K, 2))-1), prec);
-  p1 = gammamellininvderivrt(K, s2d, prec);
+  s2d = gpow(s, gdivgs(gen_2, lg(gel(K, 2))-1), nbits2prec(bitprec));
+  p1 = gammamellininvderivrt_bitprec(K, s2d, bitprec);
   return gerepileupto(ltop, p1);
+}
+
+GEN
+gammamellininvderiv(GEN K, long m, GEN s, long prec)
+{
+  return gammamellininvderiv_bitprec(K, m, s , prec2nbits(prec));
 }
 
 /******************************************************/

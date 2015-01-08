@@ -10,9 +10,3 @@ Doc: return the $n$-th derivative of the inverse Mellin transform of the functio
  $$f:s\mapsto \Gamma_{\R}(s+a_1)\*\ldots\*\Gamma_{\R}(s+a_n)$$
  where $v$ is the vector $[a_1,\ldots,a_n]$ and
  $\Gamma_{\R}(s)=\pi^{-s/2}\*\Gamma(s/2)$.
-
-Function: _mellininvderiv
-Section: programming/internals
-C-Name: mellininvderiv
-Prototype: GGGGGGp
-Help:
