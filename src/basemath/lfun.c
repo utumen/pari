@@ -1235,15 +1235,22 @@ Lfuntheta0(GEN Ldata, GEN t, GEN thetainit, long prec)
 /* $Theta(t)=\sum_{n\ge1}a(n)K(nt/N^(1/2))$. */
 
 GEN
-Lfuntheta(GEN Ldata, GEN t, GEN thetainit, long prec)
+Lfuntheta_bitprec(GEN Ldata, GEN t, GEN thetainit, long bitprec)
 {
   pari_sp ltop = avma;
+  long prec = nbits2prec(bitprec);
   GEN res;
   if (!is_matvec_t(typ(Ldata))) pari_err_TYPE("Lfuntheta",Ldata);
   if (thetainit && !is_matvec_t(typ(thetainit))) pari_err_TYPE("Lfuntheta",thetainit);
   if (lg(Ldata) == 3) Ldata = gel(Ldata, 1);
-  res = Lfuntheta0(Ldata, gdiv(t, gsqrt(lfun_get_conductor(Ldata), prec)), thetainit, prec);
+  res = Lfuntheta0_bitprec(Ldata, gdiv(t, gsqrt(lfun_get_conductor(Ldata), prec)), thetainit, bitprec);
   return gerepileupto(ltop, res);
+}
+
+GEN
+Lfuntheta(GEN Ldata, GEN t, GEN thetainit, long prec)
+{
+  return Lfuntheta_bitprec(Ldata, t, thetainit, prec2nbits(prec));
 }
 
 /* Lfuntheta for t=sqrt(2) and t=1/sqrt(2) simultaneously */
