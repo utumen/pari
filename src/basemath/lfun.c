@@ -1331,13 +1331,14 @@ ropm1(GEN rootno, long prec)
 otherwise increase it to perform the computation. */
 
 GEN
-Lfunrootres(GEN Ldata, GEN thetainit, long prec)
+Lfunrootres_bitprec(GEN Ldata, GEN thetainit, long bitprec)
 {
   pari_sp ltop = avma;
   GEN Vga, N, rootno, r, R, a, b, c, d, e, f, dete, Nk, th1, th2, res;
   long k, D, NEWD;
   GEN tv2, tv12, p2k;
   GEN h, hi, h2;
+  long prec;
   if (!is_matvec_t(typ(Ldata))) pari_err_TYPE("Lfunrootres",Ldata);
   if (thetainit && !is_matvec_t(typ(thetainit))) pari_err_TYPE("Lfunrootres",thetainit);
   if (lg(Ldata) == 3) Ldata = gel(Ldata, 1);
@@ -1347,21 +1348,20 @@ Lfunrootres(GEN Ldata, GEN thetainit, long prec)
     if (!gequal0(rootno))
       return gerepilecopy(ltop, mkvec3(gen_0, gen_0, rootno));
   }
-  D = prec2nbits(prec);
+  D = bitprec;
   NEWD = !thetainit ? D + BITS_IN_LONG: D;
-  prec = nbits2prec(NEWD);
-  if (!thetainit) thetainit = Lfunthetainit(Ldata, 1, prec);
+  prec = nbits2prec(NEWD); bitprec = NEWD;
+  if (!thetainit) thetainit = Lfunthetainit_bitprec(Ldata, 1, bitprec);
   k = lfun_get_weight(Ldata);
   if (!lfun_get_residue(Ldata))
   {
-    GEN res = Lfuntheta(Ldata, gen_1, thetainit, prec);
-    long bitprec = prec2nbits(prec);
+    GEN res = Lfuntheta_bitprec(Ldata, gen_1, thetainit, bitprec);
     GEN eps = gpowgs(stor(2, prec), -bitprec/2);
     if (gcmp(gabs(res, prec), eps) > 0)
       rootno = gdiv(res,gconj(res));
     else
     {
-      res = Lfunthetaspec(Ldata, thetainit, prec);
+      res = Lfunthetaspec_bitprec(Ldata, thetainit, bitprec);
       tv2 = gel(res, 1); tv12 = gel(res, 2);
       rootno = gmul(gpow(gen_2, gdivgs(stoi(-k), 2), prec),
           gdiv(tv12, gconj(tv2)));
@@ -1379,11 +1379,11 @@ Lfunrootres(GEN Ldata, GEN thetainit, long prec)
       return gerepilecopy(ltop, mkvec3(r, gmul(Nk, r), gen_m1));
     } else
     {
-      GEN R = Lfuntheta(Ldata, gen_1, thetainit, prec);
+      GEN R = Lfuntheta_bitprec(Ldata, gen_1, thetainit, bitprec);
       return gerepilecopy(ltop, mkvec3(gdiv(R, Nk), R, gen_m1));
     }
   }
-  res = Lfunthetaspec(Ldata, thetainit, prec);
+  res = Lfunthetaspec_bitprec(Ldata, thetainit, bitprec);
   tv2 = gel(res, 1); tv12 = gel(res, 2);
   p2k = int2n(k);
   a = gconj(gsub(gmul(p2k, tv2), tv12));
@@ -1403,8 +1403,8 @@ Lfunrootres(GEN Ldata, GEN thetainit, long prec)
   h  = mkfrac(stoi(11),stoi(10));
   hi = mkfrac(stoi(10),stoi(11));
   h2 = mkfrac(stoi(121),stoi(100));
-  th1 = Lfuntheta(Ldata, h,  thetainit, prec);
-  th2 = Lfuntheta(Ldata, hi, thetainit, prec);
+  th1 = Lfuntheta_bitprec(Ldata, h,  thetainit, bitprec);
+  th2 = Lfuntheta_bitprec(Ldata, hi, thetainit, bitprec);
   c = gconj(gsub(gmul(gpowgs(h2, k), th1), th2));
   d = gsubgs(gpowgs(h2, k), 1);
   f = gmul(gpowgs(h, k), gsub(th2, th1));
@@ -1412,6 +1412,12 @@ Lfunrootres(GEN Ldata, GEN thetainit, long prec)
   rootno = gdiv(gsub(gmul(d, e), gmul(b, f)), dete);
   R =   gdiv(gsub(gmul(a, f), gmul(c, e)), dete);
   return gerepilecopy(ltop, mkvec3(gdiv(R, Nk), R, ropm1(rootno, prec)));
+}
+
+GEN
+Lfunrootres(GEN Ldata, GEN thetainit, long prec)
+{
+  return Lfunrootres_bitprec(Ldata, thetainit, prec2nbits(prec));
 }
 
 /* Lfunconductor */
