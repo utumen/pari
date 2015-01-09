@@ -202,6 +202,59 @@ inv_good_prime(long p, int inv)
 
 
 /**
+ * SECTION: class group bb_group.
+ */
+
+INLINE GEN
+mkqfis(long a, long b, long c)
+{
+  retmkqfi(stoi(a), stoi(b), stoi(c));
+}
+
+
+GEN clgp_mul(void *E, GEN x, GEN y) {
+  (void) E;
+  return qficomp(x, y);
+}
+
+GEN clgp_pow(void *E, GEN x, GEN n) {
+  (void) E;
+  return powgi(x, n);
+}
+
+int clgp_equal(GEN x, GEN y) {
+  pari_sp av = avma;
+  int res = gequal(redimag(x), redimag(y));
+  avma = av;
+  return res;
+}
+
+int clgp_equal1(GEN x) {
+  pari_sp av = avma;
+  int res = gequal1(gel(redimag(x), 1));
+  avma = av;
+  return res;
+}
+
+GEN clgp_rand(void *E) {
+  pari_sp av = avma;
+  long D = *(long *) E;
+  ulong a, b, c;
+  do
+    a = pari_rand();
+  while ( ! a);
+  b = pari_rand();
+  c = (b * b - D) / (4 * a);
+  return gerepileupto(av, redimag(mkqfis(a, b, c)));
+}
+
+struct bb_group grp = {
+  clgp_mul, clgp_pow, clgp_rand, hash_GEN, clgp_equal, clgp_equal1, 0
+};
+
+
+
+/**
  * SECTION: Fixed-length dot-product-like functions on Fl's with
  * precomuted inverse.
  */
@@ -1507,6 +1560,123 @@ sympol_to_ZM(GEN phi, long L)
 }
 
 
+static long
+simple_find_disc(long L, long inv, long L0)
+{
+  pari_sp av = avma;;
+  long d, N;
+
+  /* FIXME: Not sure this is correct for inv != INV_G2 */
+  N = (long)ceil((L + 1) / inv_height_factor(inv)) + 1;
+  /* Need inv_N coprime to D. */
+  for (d = 39; ; d += 4) { /* d = unextprime(d + 1)) { */
+    long h;
+    GEN D, H;
+    if (kross(-d, L0) == 1 && kross(-d, L) == 1
+        && unegisfundamental(d)
+        && inv_good_discriminant_for_modpoly(-d, inv)) {
+      D = stoi(-d);
+      H = classno(D);
+      h = itos(H);
+      if (h >= N /* && h <= N + 2 */) {
+        long n = itos(gen_order(primeform_u(D, L0), H, 0, &grp));
+        if (n == h)
+          break;
+      }
+    }
+    avma = av;
+  }
+  avma = av;
+  return -d;
+}
+
+
+static long select_L0(long, int);
+static double modpoly_height_bound(long, long);
+static int modpoly_pickD_primes(
+  long *primes, long *traces, int max, long *xprimes, int xcnt, long *totbits, long minbits,
+  modpoly_disc_info *Dinfo);
+
+GEN
+compute_g2(long L, GEN mp)
+{
+  pari_sp ltop = avma, av;
+  long s, D, L0, maxprimes, nprimes, *ps, *ts, N;
+  double ht;
+  GEN pol, P, H;
+  modpoly_disc_info dinfo;
+  long inv = INV_G2;
+
+  L0 = select_L0(L, inv);
+  D = simple_find_disc(L, inv, L0);
+  ht = modpoly_height_bound(L, inv);
+  H = polclass(stoi(D), 0);
+
+  /* This is the only data that modpoly_pickD_primes needs. */
+  dinfo.D1 = D;
+  dinfo.L0 = L0;
+  dinfo.L1 = 0;
+  dinfo.L = L;
+  dinfo.inv = inv;
+
+  /* FIXME: This is INV_G2-specific.  The 3.0 should probably be
+   * inv_degree(inv). */
+  N = ceil((L + 1)/3.0) + 1;
+
+  maxprimes = ceil(ht / (log2(L * L * -D) - 2)) + 1;
+  ps = pari_malloc(maxprimes * sizeof(*ps));
+  /* FIXME: Wasteful, since we only care about the primes */
+  ts = pari_malloc(maxprimes * sizeof(*ts));
+  nprimes = modpoly_pickD_primes(ps, ts, maxprimes, NULL, 0,
+                                 0, ht, &dinfo);
+  pari_free(ts);
+
+  av = avma;
+  pol = ZM_init_CRT(zero_Flm(L + 2, L + 2), 1);
+  P = gen_1;
+  for (s = 0; s < nprimes; ++s) {
+    pari_sp av2;
+    ulong p = ps[s], pi = get_Fl_red(p);
+    long i;
+    GEN Hrts, Hp, Phip, coeff_mat, pols;
+
+    Hp = ZX_to_Flx(H, p);
+    Hrts = Flx_roots(Hp, p);
+    Phip = ZM_to_Flm(mp, p);
+    coeff_mat = zero_Flm_copy(N, L + 2);
+    av2 = avma;
+    for (i = 1; i <= N; ++i) {
+      long k;
+      GEN jpows, modpoly_at_ji;
+
+      jpows = Fl_powers_pre(Hrts[k], L + 1, p, pi);
+      modpoly_at_ji = Flm_Flc_mul_pre(Phip, jpows, p, pi);
+
+      for (k = 1; k <= L + 2; ++k)
+        coeff(coeff_mat, i, k) = modpoly_at_ji[k + 1];
+      avma = av2;
+    }
+
+    /* FIXME: *almost* the same as interpolate_coeffs() */
+    av2 = avma;
+    pols = Flv_FlvV_polint(Hrts, coeff_mat, p, 0);
+    for (i = 1; i <= N; ++i) {
+      GEN f = gel(pols, i);
+      long k, maxk = lg(f);
+      for (k = 2; k < maxk; ++k)
+        coeff(coeff_mat, i, k - 1) = f[k];
+    }
+    avma = av2;
+
+    (void) ZM_incremental_CRT(&pol, coeff_mat, &P, p);
+    if (gc_needed(av, 2))
+      gerepileall(av, 2, &pol, &P);
+  }
+
+  pari_free(ps);
+  return gerepileupto(ltop, pol);
+}
+
 static GEN
 polmodular_small_ZM(long L, long inv)
 {
@@ -1525,7 +1695,18 @@ polmodular_small_ZM(long L, long inv)
   if ( ! mp)
     pari_err_BUG("bad L");
 
-  return gerepilecopy(av, sympol_to_ZM(mp, L));
+  mp = sympol_to_ZM(mp, L);
+
+  switch (inv) {
+  case INV_J:
+    break;
+  case INV_G2:
+    mp = compute_g2(L, mp);
+    break;
+  case INV_F:
+    break;
+  }
+  return gerepilecopy(av, mp);
 }
 
 GEN
@@ -1838,53 +2019,6 @@ phi7_ZV(void)
  * SECTION: Select discriminant for given modpoly level.
  */
 
-INLINE GEN
-mkqfis(long a, long b, long c)
-{
-  retmkqfi(stoi(a), stoi(b), stoi(c));
-}
-
-GEN clgp_mul(void *E, GEN x, GEN y) {
-  (void) E;
-  return qficomp(x, y);
-}
-
-GEN clgp_pow(void *E, GEN x, GEN n) {
-  (void) E;
-  return powgi(x, n);
-}
-
-int clgp_equal(GEN x, GEN y) {
-  pari_sp av = avma;
-  int res = gequal(redimag(x), redimag(y));
-  avma = av;
-  return res;
-}
-
-int clgp_equal1(GEN x) {
-  pari_sp av = avma;
-  int res = gequal1(gel(redimag(x), 1));
-  avma = av;
-  return res;
-}
-
-GEN clgp_rand(void *E) {
-  pari_sp av = avma;
-  long D = *(long *) E;
-  ulong a, b, c;
-  do
-    a = pari_rand();
-  while ( ! a);
-  b = pari_rand();
-  c = (b * b - D) / (4 * a);
-  return gerepileupto(av, redimag(mkqfis(a, b, c)));
-}
-
-struct bb_group grp = {
-  clgp_mul, clgp_pow, clgp_rand, hash_GEN, clgp_equal, clgp_equal1, 0
-};
-
-
 #define MODPOLY_MAX_DCNT    64
 /* require an ell1, useful for multi-threading */
 #define MODPOLY_USE_ELL1    1
@@ -1894,11 +2028,6 @@ struct bb_group grp = {
 /* don't use any auxilliary primes - needed to handle small ell for
  * certain invariants (but not for j) */
 #define MODPOLY_NO_AUX_ELL  4
-
-int
-modpoly_pickD_primes(
-  long *primes, long *traces, int max, long *xprimes, int xcnt, long *totbits, long minbits,
-  modpoly_disc_info *Dinfo);
 
 INLINE double
 modpoly_height_bound(long ell, long inv)
