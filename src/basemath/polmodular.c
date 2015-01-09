@@ -2030,7 +2030,7 @@ discrete_log(GEN a, GEN g, long n, long D)
   return cgetg(1, t_VEC);
 }
 
-long
+static long
 select_L0(long L, int inv)
 {
   int inv_N;
@@ -2053,7 +2053,7 @@ select_L0(long L, int inv)
   return L0;
 }
 
-int
+static int
 modpoly_pickD(
   modpoly_disc_info Ds[MODPOLY_MAX_DCNT], long ell, int inv, long ell0, long minbits, int flags,
   D_entry *tab, long tablen)
@@ -2651,7 +2651,7 @@ modpoly_pickD(
 }
 
 
-int
+static int
 modpoly_pickD_primes(
   long *primes, long *traces, int max, long *xprimes, int xcnt,
   long *totbits, long minbits, modpoly_disc_info *Dinfo)
@@ -2785,7 +2785,8 @@ done:
 
 #define MAX_ATKIN 255
 
-int _qsort_cmp(const void *a, const void *b)
+stati int
+_qsort_cmp(const void *a, const void *b)
 {
   D_entry *x, *y;
   int u, v;
@@ -2823,7 +2824,7 @@ static const long PRIMES[] = {
   229, 233, 239, 241, 251, 257, 263, 269, 271, 277
 };
 
-D_entry *
+static D_entry *
 scanD0(long *tablelen, long maxd, long maxh, int ell0, int verbose)
 {
   GEN fact, DD, H, ordL, frm;
