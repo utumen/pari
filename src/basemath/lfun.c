@@ -942,6 +942,7 @@ lfunthetaspec_bitprec(GEN data, long bitprec)
   pari_sp ltop = avma;
   GEN vK, t, Vga, vecan, K, ldata, thetainit;
   GEN tv2, tv12, va, d2, v2, v12;
+  GEN t2, vroots;
   long L, Lhalf, prec, n, d;
   v2 = gsqrt(gen_2, nbits2prec(bitprec)); v12 = gmul2n(v2, -1);
   data = lfunthetacheckinit(data, v12, 0, &bitprec, 1);
@@ -963,9 +964,12 @@ lfunthetaspec_bitprec(GEN data, long bitprec)
     va[n] = gequal0(gel(vecan, n)) ? 0 : 1;
   for (n = 1; n <= Lhalf; n++)
     if (!gequal0(gel(vecan, n))) va[2*n] = 1;
-  vK = cgetg(L+1, t_VEC); d2 = gdivgs(gen_2, d);
+  d2 = gdivgs(gen_2, d);
+  vroots = mkvroots(d, L, 0, prec);
+  t2 = gpow(t, d2, prec);
+  vK = cgetg(L+1, t_VEC);
   for (n = 1; n <= L; ++n)
-    gel(vK, n) = va[n] ? gammamellininvrt_bitprec(K, gpow(gmulsg(n, t), d2, prec), bitprec) : gen_0;
+    gel(vK, n) = va[n] ? gammamellininvrt_bitprec(K, gmul(t2, gel(vroots,n)), bitprec) : gen_0;
   tv2 = gen_0;
   for (n = 1; n <= Lhalf; ++n)
     tv2 = gadd(tv2, gmul(gel(vecan, n), gel(vK, 2*n)));
