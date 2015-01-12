@@ -1343,7 +1343,7 @@ modfn_root(ulong j, norm_eqn_t ne, long inv)
 {
   pari_sp av;
   GEN pol;
-  ulong rt, p = ne->p;
+  ulong rt = ULONG_MAX, p = ne->p;
   switch (inv) {
   case INV_J:
     rt = j;
@@ -1649,7 +1649,7 @@ compute_g2(long L, GEN mp)
       long k;
       GEN jpows, modpoly_at_ji;
 
-      jpows = Fl_powers_pre(Hrts[k], L + 1, p, pi);
+      jpows = Fl_powers_pre(Hrts[i], L + 1, p, pi);
       modpoly_at_ji = Flm_Flc_mul_pre(Phip, jpows, p, pi);
 
       for (k = 1; k <= L + 2; ++k)
@@ -2914,7 +2914,7 @@ done:
 
 #define MAX_ATKIN 255
 
-stati int
+static int
 _qsort_cmp(const void *a, const void *b)
 {
   D_entry *x, *y;
