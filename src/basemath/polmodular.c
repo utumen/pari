@@ -1597,32 +1597,85 @@ static int modpoly_pickD_primes(
   long *primes, long *traces, int max, long *xprimes, int xcnt, long *totbits, long minbits,
   modpoly_disc_info *Dinfo);
 
+static GEN
+simple_modpoly_primes(
+  ulong v, ulong L, long D, double min_prime_bits, long inv)
+{
+  double prime_bits = 0.0;
+  ulong vsqr = v * v;
+  /* Note that vsqr * L * L * -D is positive since D is negative */
+  ulong m_vsqr_Lsqr_D = vsqr * L * L * -D;
+  long pfilter = inv_pfilter(inv);
+
+  /* FIXME: Calculate upper bound on primes properly */
+  ulong maxprimes = 1000;
+  ulong nprimes = 0;
+  GEN vec = vecsmalltrunc_init(maxprimes);
+;
+
+  ulong abs_tr;
+  ulong max_tr = 2.0 * sqrt((1UL << (BITS_IN_LONG - 2)) - (m_vsqr_Lsqr_D >> 2));
+
+  for (abs_tr = 2; abs_tr < max_tr; ++abs_tr) {
+    ulong possible_4p = abs_tr * abs_tr + m_vsqr_Lsqr_D;
+    if (possible_4p % 4 == 0) {
+      ulong possible_p = possible_4p / 4;
+      if ((pfilter & IQ_FILTER_2MOD3) && possible_p % 3 == 2
+          && uisprime(possible_p)) {
+        vecsmalltrunc_append(vec, possible_p);
+        ++nprimes;
+        if (nprimes >= maxprimes)
+          pari_err_BUG("underestimated number of primes");
+
+        prime_bits += log2(possible_p);
+        /* Do we have sufficiently many primes? */
+        if (prime_bits >= min_prime_bits)
+          break;
+      }
+    }
+  }
+
+  if (abs_tr >= max_tr) {
+    char *err = stack_sprintf("modular polynomial of level %lu", L);
+    pari_err(e_ARCH, err);
+  }
+
+  return vec;
+}
+
+
 GEN
 compute_g2(long L, GEN mp)
 {
   pari_sp ltop = avma, av;
-  long s, D, L0, maxprimes, nprimes, *ps, *ts, N;
+  long s, D, L0, nprimes, /* maxprimes, *ps, *ts,*/ N;
   double ht;
   GEN pol, P, H;
-  modpoly_disc_info dinfo;
+  /* modpoly_disc_info dinfo; */
   long inv = INV_G2;
+
+  GEN primes;
+  long v;
 
   L0 = select_L0(L, inv);
   D = simple_find_disc(L, inv, L0);
   ht = modpoly_height_bound(L, inv);
   H = polclass(stoi(D), 0);
 
+  v = (-D % 8 == 7) ? 2 : 1;
+#if 0
   /* This is the only data that modpoly_pickD_primes needs. */
   dinfo.D1 = D;
   dinfo.L0 = L0;
   dinfo.L1 = 0;
   dinfo.L = L;
   dinfo.inv = inv;
-
+#endif
   /* FIXME: This is INV_G2-specific.  The 3.0 should probably be
    * inv_degree(inv). */
   N = ceil((L + 1)/3.0) + 1;
 
+#if 0
   maxprimes = ceil(ht / (log2(L * L * -D) - 2)) + 1;
   ps = pari_malloc(maxprimes * sizeof(*ps));
   /* FIXME: Wasteful, since we only care about the primes */
@@ -1630,13 +1683,17 @@ compute_g2(long L, GEN mp)
   nprimes = modpoly_pickD_primes(ps, ts, maxprimes, NULL, 0,
                                  0, ht, &dinfo);
   pari_free(ts);
+#endif
+  pari_printf("v = %ld\n", v);
+  primes = simple_modpoly_primes(5, L, D, ht, inv);
+  nprimes = lg(primes);
 
   av = avma;
   pol = ZM_init_CRT(zero_Flm(L + 2, L + 2), 1);
   P = gen_1;
-  for (s = 0; s < nprimes; ++s) {
+  for (s = 1; s < nprimes; s += 2) {
     pari_sp av2;
-    ulong p = ps[s], pi = get_Fl_red(p);
+    ulong p = /* ps[s] */ primes[s], pi = get_Fl_red(p);
     long i;
     GEN Hrts, Hp, Phip, coeff_mat, pols;
 
@@ -1673,7 +1730,7 @@ compute_g2(long L, GEN mp)
       gerepileall(av, 2, &pol, &P);
   }
 
-  pari_free(ps);
+  /* pari_free(ps); */
   return gerepileupto(ltop, pol);
 }
 
@@ -2884,8 +2941,15 @@ modpoly_pickD_primes(
       if ( ! inv_good_prime(p, inv))
         continue;
       if (primes) {
+        /* ulong vLp, vLm; */
         if (n >= max)
           goto done;
+        /* FIXME: Implement test to filter primes that lead to
+         * L-valuation != 2 */
+        /*
+        vLp = u_lval(p + 1 + t, ell);
+        vLm = u_lval(p + 1 - t, ell);
+        */
         primes[n] = p;
         traces[n] = t;
       }
