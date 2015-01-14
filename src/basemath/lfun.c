@@ -740,8 +740,9 @@ is a Bessel function it is better to use the present program, in
 particular because we only want absolute accuracy). Otherwise use the
 power series for $t<tmax$, the continued fraction to at most nlimmax
 terms if $t>tmax$, where $tmax$ is computed by the program. The output
-is a closure. */
-/* In this version, computeK(x) = K(x^(d/2)) instead of K(x). */
+is a COLUMN vector. */
+/* Warning: we compute here K(x^(d/2)) instead of K(x) because
+this is all that is needed in Lfuninit. */
 
 /* Initialize all necessary data for computing inverse Mellin. */
 
@@ -762,7 +763,7 @@ gammamellininvinit_bitprec(GEN Vga, long bitprec)
       retmkcol4(gen_0, gcopy(Vga), gen_0, gen_0);
   }
   else
-    if (d == 2 && gequal0(gel(Vga,1)) && gequal1(gel(Vga,2)))
+    if (d == 2 && gequal0(gel(Vga, 1)) && gequal1(gel(Vga, 2)))
       retmkcol4(gen_0, gcopy(Vga), gen_0, gen_0);
   E = LOG2*bitprec; EC2=E/(C*C); tmax = dbltor(EC2);
   VVS = computeKsmallinit(Vga, C, bitprec);
@@ -915,7 +916,7 @@ GEN
 lfun_get_rootno(GEN Ldata) { return gel(Ldata, 6); }
 
 GEN
-lfun_get_residue(GEN Ldata) { return lg(Ldata)==7 ? NULL: gel(Ldata, 7); }
+lfun_get_residue(GEN Ldata) { return lg(Ldata) == 7 ? NULL: gel(Ldata, 7); }
 
 GEN
 lfuninit_get_step(GEN vv) { return gel(vv, 1);}
@@ -982,78 +983,205 @@ gammaproduct(GEN Vga, GEN s, long prec)
 residue, or conductor computation. */
 
 long
-Lfunneed(GEN Ldata, long maxt, long maxs, long fl, long prec)
+Lfunthetaneed_bitprec(GEN Ldata, GEN tinf/*=1*/, long bitprec)
 {
   GEN Vga;
-  long k, d, D, NEWD;
-  double N, A, E, NB, suppl, L;
+  long k, d;
+  double A, E, N, suppl, L;
+  if (!is_matvec_t(typ(Ldata))) pari_err_TYPE("Lfunthetaneed",Ldata);
+  if (lg(Ldata) == 3) Ldata = gel(Ldata, 1);
+  if (tinf == NULL) tinf = gen_1;
+  Vga = lfun_get_gammavec(Ldata); k = lfun_get_weight(Ldata);
+  N = gtodouble(lfun_get_conductor(Ldata)); d = lg(Vga)-1;
+  A = gtodouble(gammavec_expo(Vga));
+  E = LOG2*bitprec;
+  suppl = k - 1.; if (lg(Ldata) == 7) suppl = suppl/2.;
+  E += suppl*log(N)/2; A += suppl;
+  if (!gequal0(gimag(tinf)))
+  {
+    tinf = gmul(gcos(garg(tinf, LOWDEFAULTPREC), LOWDEFAULTPREC), gabs(tinf, LOWDEFAULTPREC));
+  }
+  L = ceil(pow(E/(d*PI)+(A/(2*PI))*log(E/(d*PI)),d/2.)*sqrt(N)/gtodouble(tinf))+5;
+  return (long)L;
+}
+  
+long
+Lfunthetaneed(GEN Ldata, GEN tinf/*=1*/, long prec)
+{
+  return Lfunthetaneed_bitprec(Ldata, tinf, prec2nbits(prec));
+}
+ 
+long
+Lfunneed_bitprec(GEN Ldata, long maxt, long maxs, GEN tinf, long bitprec)
+{
+  long d, bitprecnew;
   if (!is_matvec_t(typ(Ldata))) pari_err_TYPE("Lfunneed",Ldata);
   if (!maxt) maxt = 50;
   if (!maxs) maxs = 10;
   if (lg(Ldata) == 3) Ldata = gel(Ldata, 1);
-  Vga = lfun_get_gammavec(Ldata); k = lfun_get_weight(Ldata);
-  N = gtodouble(lfun_get_conductor(Ldata)); d = lg(Vga)-1;
-  A = gtodouble(gammavec_expo(Vga));
-  D = prec2nbits(prec); NEWD = (long) ceil(D+(PI/(4*LOG2))*d*maxt);
-  prec = nbits2prec(NEWD); E = LOG2*prec2nbits(prec);
-  NB = fl ? 2*N : N;
-  suppl = k - 1.; if (lg(Ldata) == 7) suppl = suppl/2.;
-  E += suppl*log(N)/2; A += suppl;
-  L = ceil(pow(E/(d*PI)+(A/(2*PI))*log(E/(d*PI)),d/2.)*sqrt((double)NB))+5;
-  return (long)L;
+  d = lg(lfun_get_gammavec(Ldata))-1;
+  bitprecnew = bitprec +(PI/(4*LOG2))*d*labs(maxt);
+  return Lfunthetaneed_bitprec(Ldata, tinf, bitprecnew);
+}
+
+long
+Lfunneed(GEN Ldata, long maxt, long maxs, GEN tinf, long prec)
+{
+  return Lfunneed_bitprec(Ldata, maxt, maxs, tinf, nbits2prec(prec));
 }
 
 GEN
-Lfunthetainit_bitprec(GEN Ldata, long fl/*=1*/, long bitprec)
+dirkilleuler_shallow(GEN v, GEN p)
+{
+  long lv = lg(v), k, ip = itos(p);
+  for (k = ip; k < lv; k += ip) gel(v, k) = gen_0;
+  return v;
+}
+
+GEN
+dirkilleuler(GEN v, GEN p)
+{
+  return dirkilleuler_shallow(gcopy(v), p);
+}
+
+GEN
+dirmuleuler_shallow(GEN v, GEN p, GEN pol)
+{
+  long l = poldegree(pol, -1), ip = itos(p), lv = lg(v), k;
+  for (k = ip; k < lv; k += ip)
+  {
+    pari_sp btop = avma;
+    GEN s;
+    long pfm, f;
+    pfm = k;
+    f = 0; s = gen_0;
+    while(pfm%ip == 0 && (f < l))
+    {
+      f++; pfm /= ip; 
+      s = gadd(s, gmul(polcoeff0(pol, f, -1), gel(v, pfm)));
+    }
+    gel(v, k) = gsub(gel(v, k), s);
+    if (gc_needed(btop, 1))
+      v = gerepilecopy(btop, v);
+  }
+  return v;
+}
+
+GEN
+dirmuleuler(GEN v, GEN p, GEN pol)
+{
+  return dirmuleuler_shallow(gcopy(v), p, pol);
+}
+
+GEN
+dirseteuler_shallow(GEN v, GEN p, GEN pol)
+{
+  return dirmuleuler_shallow(dirkilleuler_shallow(v, p), p, pol);
+}
+
+GEN
+dirseteuler(GEN v, GEN p, GEN pol)
+{
+  return dirseteuler(gcopy(v), p, pol);
+}
+
+static GEN
+localfactor(void *E, GEN p)
+{
+  GEN v = (GEN)E;
+  GEN L = gel(v, 1);
+  GEN a = gel(v, 2);
+  return ginv(closure_callgen2(a, p, stoi(logint(L, p, NULL))));
+}
+
+GEN
+direxpand(GEN a, long L)
 {
   pari_sp ltop = avma;
-  long d, k, prec, L, N, NB;
-  double A, E, k1;
-  GEN a, Vga, r, R, K, vecan;
-  long ta, la;
-  if (!is_matvec_t(typ(Ldata))) pari_err_TYPE("Lfunthetainit",Ldata);
-  if (lg(Ldata) == 3) Ldata = gel(Ldata, 1);
-  a = lfun_get_an(Ldata); Vga = lfun_get_gammavec(Ldata);
-  k = lfun_get_weight(Ldata);
-  N = itos(lfun_get_conductor(Ldata)); d = lg(Vga)-1;
-  A = gtodouble(gammavec_expo(Vga));
-  prec = nbits2prec(bitprec); E = LOG2*bitprec;
-  NB = fl ? 2*N: N;
-  k1 = (double)(k-1); if (lg(Ldata)!=8) k1/=2.;
-  E += k1*log(N)/2; A += k1;
-  L = ceil(pow(E/(d*PI)+(A/(2*PI))*log(E/(d*PI)),d/2.)*sqrt((double)NB))+5;
+  long ta, ca, n;
   ta = typ(a);
-  if (is_vec_t(ta))
+  if (ta == t_CLOSURE)
   {
-    la = lg(a)-1;
-    if (la < L)
-      pari_warn(warner,"vector of length %ld in Lfunthetainit, need %ld, results may be imprecise\n", la, L);
-    L = minss(L, la);
-    if (L < la)
+    ca = closure_arity(a);
+    if (ca == 1) 
     {
-      long n;
-      vecan = cgetg(L+1, t_VEC);
-      for (n = 1; n <= L; ++n) gel(vecan, n) = gel(a, n);
+      GEN vecan = cgetg(L+1, t_VEC);
+      for (n = 1; n <= L; ++n) gel(vecan, n) = closure_callgen1(a, stoi(n));
+      return vecan;
+   } /* TODO: catch error if a(L) too large */
+    else
+    {
+      GEN GL = stoi(L);
+      void *E = (void*)mkvec2(GL, a);
+      if (ca != 2) pari_err(e_MISC, " Incorrect arity in direxpand");
+      return direuler(E, localfactor, gen_2, GL, GL);
     }
-    else vecan = a;
   }
-  else
+  else if(ta == t_VEC || ta == t_COL)
   {
-    long n;
-    vecan = cgetg(L+1, t_VEC);
-    for (n = 1; n <= L; ++n) gel(vecan, n) = closure_callgen1prec(a, stoi(n), prec);
+    long la = lg(a)-1, t1;
+    if (la == 0) pari_err(e_MISC, "empty vector in direxpand");
+    t1 = typ(gel(a, 1));
+    if (t1 == t_CLOSURE || t1 == t_VEC || t1 == t_COL)
+    {
+      GEN dir;
+      long i;
+      dir = direxpand(gel(a, 1), L);
+      for (i = 2; i <= la; ++i)
+      {
+	GEN tmp = gel(a, i);
+	if ((typ(tmp) != t_VEC && typ(tmp) != t_COL) || (lg(tmp) != 3))
+	  pari_err(e_MISC, "wrong format for exceptional primes");
+	dir = dirseteuler_shallow(dir, gel(tmp, 1), gel(tmp, 2));
+      }
+      return gerepilecopy(ltop, dir);
+    }
+    else
+    {
+      long la = lg(a)-1;
+      if (la < L)
+      {
+	pari_warn(warner, "vector too short, results may be imprecise");
+	return gcopy(a);
+      }
+      else
+      {
+	GEN dir = cgetg(L+1, t_VEC);
+	long i;
+	for (i = 1; i <= L; ++i) gel(dir, i) = gcopy(gel(a, i));
+	return dir;
+      }
+    }
   }
-  K = gammamellininvinit_bitprec(Vga, bitprec); R = gen_0;
-  r = lg(Ldata) <= 7? gen_0: gel(Ldata, 7);
-  if (!gequal0(r))
-    R = gmul(gmul(r, gpow(stoi(N), gdivgs(stoi(k), 2), prec)), gammaproduct(Vga, stoi(k), prec));
-  return gerepilecopy(ltop, mkvec3(vecan, K, R));
+  else 
+    pari_err(e_MISC, "wrong format in direxpand");
+  return gen_0;
 }
 
 GEN
-Lfunthetainit(GEN Ldata, long fl/*=1*/, long prec)
+Lfunthetainit_bitprec(GEN Ldata, GEN tinf/*=1*/, long bitprec)
 {
-  return Lfunthetainit_bitprec(Ldata, fl, prec2nbits(prec));
+  pari_sp ltop = avma;
+  long k, prec, L;
+  GEN Vga, r, R, K, N, vecan;
+  if (!is_matvec_t(typ(Ldata))) pari_err_TYPE("Lfunthetainit",Ldata);
+  if (lg(Ldata) == 3) Ldata = gel(Ldata, 1);
+  Vga = lfun_get_gammavec(Ldata);
+  k = lfun_get_weight(Ldata); N = lfun_get_conductor(Ldata);
+  L = Lfunthetaneed_bitprec(Ldata, tinf, bitprec);
+  K = gammamellininvinit_bitprec(Vga, bitprec); R = gen_0;
+  r = lg(Ldata) <= 7? gen_0: gel(Ldata, 7);
+  prec = nbits2prec(bitprec);
+  if (!gequal0(r))
+    R = gmul(gmul(r, gpow(N, gdivgs(stoi(k), 2), prec)), gammaproduct(Vga, stoi(k), prec));
+  vecan = direxpand(lfun_get_an(Ldata), L);
+  return gerepilecopy(ltop, mkvec4(vecan, K, R, stoi(bitprec)));
+}
+
+GEN
+Lfunthetainit(GEN Ldata, GEN tinf/*=1*/, long prec)
+{
+  return Lfunthetainit_bitprec(Ldata, tinf, prec2nbits(prec));
 }
 
 /* return [1^(2/d), 2^(2/d),...,lim^(2/d)] if fl = 0,
@@ -1180,49 +1308,61 @@ Lfuntheta0_bitprec(GEN Ldata, GEN t, GEN thetainit, long bitprec)
   pari_sp ltop = avma;
   long L, limt, d;
   GEN K, vecan, Vga;
+  GEN S;
   long n, prec;
   if (!is_matvec_t(typ(Ldata))) pari_err_TYPE("Lfuntheta0",Ldata);
   if (lg(Ldata) == 3) Ldata = gel(Ldata, 1);
-  if (!thetainit) thetainit = Lfunthetainit_bitprec(Ldata, 1, bitprec);
+  if (!thetainit) 
+  {
+    if (!bitprec) 
+      pari_err(e_MISC, "need thetainit and/or bitprec in Lfuntheta0");
+    thetainit = Lfunthetainit_bitprec(Ldata, gen_1, bitprec);
+  }
+  else 
+  {
+    long bitprecnew = itos(gel(thetainit, 4));
+    if (bitprec > bitprecnew)
+      thetainit = Lfunthetainit_bitprec(Ldata, gen_1, bitprec);
+    else bitprec = bitprecnew;
+  }
   vecan = gel(thetainit, 1); K = gel(thetainit, 2);
   L = lg(vecan)-1;
   limt = minss(L, itos(gceil(gdivsg(L, gabs(t, LOWDEFAULTPREC)))));
   Vga = lfun_get_gammavec(Ldata); d = lg(Vga) - 1;
   prec = nbits2prec(bitprec);
+  S = gen_0;
   if (d == 1)
   {
     pari_sp btop;
-    GEN p3 = gen_0;
     GEN q = gexp(gmul(negr(mppi(prec)), gsqr(t)), prec);
     GEN vexp = gsqrpowers(q, limt);
     btop = avma;
     for (n = 1; n <= limt; ++n)
     {
-      p3 = gadd(p3, gmul(gmul(gel(vecan, n), gpow(gmulsg(n, t), gel(Vga, 1), prec)), gel(vexp, n)));
+      S = gadd(S, gmul(gmul(gel(vecan, n), gpow(gmulsg(n, t), gel(Vga, 1), prec)), gel(vexp, n)));
       if (gc_needed(btop, 1))
-        p3 = gerepilecopy(btop, p3);
+        S = gerepilecopy(btop, S);
     }
-    return gerepileupto(ltop, gmulsg(2, p3));
+    return gerepileupto(ltop, gmulsg(2, S));
   }
   if (d == 2 && gequal1(gabs(gsub(gel(Vga, 1), gel(Vga, 2)), prec)))
   {
-    GEN s = gen_0;
     GEN q = gexp(gmul(mulsr(-2, mppi(prec)), t), prec);
     GEN v = vecmin(Vga);
     for (n = limt; n >= 1; --n)
-      s = gadd(gmul(gpow(gmulsg(n, t), v, prec), gel(vecan, n)), gmul(q, s));
-    return gerepileupto(ltop, gmul(gmulsg(2, q), s));
+      S = gadd(gmul(gpow(gmulsg(n, t), v, prec), gel(vecan, n)), gmul(q, S));
+    return gerepileupto(ltop, gmul(gmulsg(2, q), S));
   }
   else
   {
-    GEN s = gen_0, d2 = gdivgs(gen_2, d);
+    GEN d2 = gdivgs(gen_2, d);
     for (n = 1; n <= limt; ++n)
     {
       GEN an = gel(vecan, n);
       if (!gequal0(an))
-        s = gadd(s, gmul(an, gammamellininvrt_bitprec(K, gpow(gmulsg(n, t), d2, prec), bitprec)));
+	S = gadd(S, gmul(an, gammamellininvrt_bitprec(K, gpow(gmulsg(n, t), d2, prec), bitprec)));
     }
-    return gerepileupto(ltop, s);
+    return gerepileupto(ltop, S);
   }
 }
 
@@ -1238,13 +1378,17 @@ GEN
 Lfuntheta_bitprec(GEN Ldata, GEN t, GEN thetainit, long bitprec)
 {
   pari_sp ltop = avma;
-  long prec = nbits2prec(bitprec);
-  GEN res;
-  if (!is_matvec_t(typ(Ldata))) pari_err_TYPE("Lfuntheta",Ldata);
-  if (thetainit && !is_matvec_t(typ(thetainit))) pari_err_TYPE("Lfuntheta",thetainit);
+  GEN p1;
+  if (!thetainit)
+  {
+    if (!bitprec)
+      pari_err(e_MISC, "need thetainit and/or bitprec in Lfuntheta");
+  }
+  else
+    bitprec = maxss(bitprec, itos(gel(thetainit, 4)));
   if (lg(Ldata) == 3) Ldata = gel(Ldata, 1);
-  res = Lfuntheta0_bitprec(Ldata, gdiv(t, gsqrt(lfun_get_conductor(Ldata), prec)), thetainit, bitprec);
-  return gerepileupto(ltop, res);
+  p1 = Lfuntheta0_bitprec(Ldata, gdiv(t, gsqrt(lfun_get_conductor(Ldata), nbits2prec(bitprec))), thetainit, bitprec);
+  return gerepileupto(ltop, p1);
 }
 
 GEN
@@ -1261,17 +1405,28 @@ GEN
 Lfunthetaspec_bitprec(GEN Ldata, GEN thetainit, long bitprec)
 {
   pari_sp ltop = avma;
-  long L, D, NEWD, prec;
+  long L, prec;
   GEN vK, t, Vga, vecan, K;
   GEN tv2, tv12, va, d2;
   long n, d;
   long l3;
   if (!is_matvec_t(typ(Ldata))) pari_err_TYPE("Lfunthetaspec",Ldata);
   if (lg(Ldata)== 3) Ldata = gel(Ldata, 1);
-  D = bitprec;
-  NEWD = !thetainit ? D + BITS_IN_LONG: D;
-  prec = nbits2prec(NEWD); bitprec = NEWD;
-  if (!thetainit) thetainit = Lfunthetainit_bitprec(Ldata, 1, bitprec);
+  if (!thetainit)
+  {
+    if (!bitprec)
+      pari_err(e_MISC, "need thetainit and/or bitprec in Lfunthetaspec");
+    bitprec += BITS_IN_LONG;
+    thetainit = Lfunthetainit_bitprec(Ldata, gen_1, bitprec);
+  }
+  else 
+  {
+    long bitprecnew = itos(gel(thetainit, 4));
+    if (bitprec > bitprecnew)
+      thetainit = Lfunthetainit_bitprec(Ldata, gen_1, bitprec);
+    else bitprec = bitprecnew;
+  }
+  prec = nbits2prec(bitprec);
   Vga = lfun_get_gammavec(Ldata); d = lg(Vga)-1;
   if (d == 1 || (d == 2 && gequal1(gabs(gsub(gel(Vga, 1), gel(Vga, 2)), prec))))
   {
@@ -1335,12 +1490,13 @@ Lfunrootres_bitprec(GEN Ldata, GEN thetainit, long bitprec)
 {
   pari_sp ltop = avma;
   GEN Vga, N, rootno, r, R, a, b, c, d, e, f, dete, Nk, th1, th2, res;
-  long k, D, NEWD;
+  long k;
   GEN tv2, tv12, p2k;
   GEN h, hi, h2;
   long prec;
   if (!is_matvec_t(typ(Ldata))) pari_err_TYPE("Lfunrootres",Ldata);
-  if (thetainit && !is_matvec_t(typ(thetainit))) pari_err_TYPE("Lfunrootres",thetainit);
+  if (thetainit && !is_matvec_t(typ(thetainit))) 
+    pari_err_TYPE("Lfunrootres",thetainit);
   if (lg(Ldata) == 3) Ldata = gel(Ldata, 1);
   if (!lfun_get_residue(Ldata))
   {
@@ -1348,10 +1504,21 @@ Lfunrootres_bitprec(GEN Ldata, GEN thetainit, long bitprec)
     if (!gequal0(rootno))
       return gerepilecopy(ltop, mkvec3(gen_0, gen_0, rootno));
   }
-  D = bitprec;
-  NEWD = !thetainit ? D + BITS_IN_LONG: D;
-  prec = nbits2prec(NEWD); bitprec = NEWD;
-  if (!thetainit) thetainit = Lfunthetainit_bitprec(Ldata, 1, bitprec);
+  if (!thetainit)
+  {
+    if (!bitprec)
+      pari_err(e_MISC, "need thetainit and/or bitprec in Lfunrootres");
+    bitprec += BITS_IN_LONG;
+    thetainit = Lfunthetainit_bitprec(Ldata, gen_1, bitprec);
+  }
+  else 
+  {
+    long bitprecnew = itos(gel(thetainit, 4));
+    if (bitprec > bitprecnew)
+      thetainit = Lfunthetainit_bitprec(Ldata, gen_1, bitprec);
+    else bitprec = bitprecnew;
+  }
+  prec = nbits2prec(bitprec);
   k = lfun_get_weight(Ldata);
   if (!lfun_get_residue(Ldata))
   {
@@ -1505,7 +1672,7 @@ Lfunconductor(GEN Ldata, GEN maxcond, long plotfl, GEN steps, long prec)
   w2 = ginv(gsqrt(eno, precnew));
   if (lg(Ldata) == 7) r = gen_0;
   else r = lfun_get_residue(Ldata);
-  vv = Lfunthetainit(LD, 1, precnew);
+  vv = Lfunthetainit(LD, gen_1, precnew);
   if (!gequal0(r)) r = gmul(r, gammaproduct(Vga, gk, prec));
   th0 = strtoclosure("fun_th0", 4, r, gk, LD, vv);
   g01 = strtor("0.1", prec); geps = strtor("0.0000000001", prec);
@@ -1572,23 +1739,24 @@ Lfunconductor(GEN Ldata, GEN maxcond, long plotfl, GEN steps, long prec)
 /********************************************************/
 
 GEN
-Lfuninit(GEN Ldata, long maxt, long maxs, long prec)  /* vec */
+Lfuninit_bitprec(GEN Ldata, long maxt, long maxs, long bitprec)
 {
   pari_sp ltop = avma;
   GEN vecan, K, R, h;
   long k1, M, L, k, d, fle, flr;
   GEN sqN, q, qk, poqk, ehk, pol, eno, vv, Vga, r;
   GEN sqNd, d2d, h2d, d2, vroots, eh2d, tmp0;
-  double A, Ap, E, Ep, hd, X1, logN, LL;
-  long N, D, NEWD;
+  double A, Ap, E, Ep, hd, X1, logN, LL/*, exsig*/;
+  long N, D, NEWD, prec;
   GEN r0, R0, eno0, mvec, tmp, fa, vecc;
   long v, m0, v0, lim1, qq, rr, l1;
   long i;
   long m, sig;
-  GEN p8;
+  GEN p8, tinf;
   if (!is_matvec_t(typ(Ldata))) pari_err_TYPE("Lfuninit",Ldata);
   if (!maxt) maxt = 50;
   if (!maxs) maxs = 10;
+  if (!bitprec) bitprec = 128;
   if (lg(Ldata) == 3)
   {
     vv = gel(Ldata, 2);
@@ -1610,25 +1778,15 @@ Lfuninit(GEN Ldata, long maxt, long maxs, long prec)  /* vec */
   }
   else r = gen_0;
   if (gequal0(eno)) fle = 1;
-  D = prec2nbits(prec);
+  D = bitprec;
   NEWD = (long) ceil(D+(PI/(4*LOG2))*d*maxt);
-  prec = nbits2prec(NEWD); E = LOG2*prec2nbits(prec);
-  vv = Lfunthetainit(Ldata, fle || flr, prec);
-  vecan = gel(vv, 1); K = gel(vv, 2); R = gel(vv, 3); L = lg(vecan)-1;
-  if (fle || flr)
-  {
-    GEN p10;  /* vec */
-    p10 = Lfunrootres(Ldata, vv, prec);
-    r0 = gel(p10, 1); R0 = gel(p10, 2); eno0 = gel(p10, 3);
-    L = (long) ceil(L/sqrt(2));
-    if (fle) eno = eno0;
-    if (flr) {r = r0; R = R0;}
-  }
+  prec = nbits2prec(NEWD); E = LOG2*NEWD;
   sig = maxss(1, maxss(maxs, k - maxs));
   hd = d*PI*PI/(2*(E+maxdd(PI*labs(maxt)*d/2,(d*(sig-1)-1)*log(E))));
   m0 = (long)ceil(LOG2/hd);
   h  = divrs(mplog2(prec), m0);
   hd = LOG2/m0;
+  /*  exsig = (sig-k/2.)/m0; */
   A  = gtodouble(gammavec_expo(Vga));
   Ap = (A+sig+k1)/(2*PI);
   logN = log(N);
@@ -1636,6 +1794,18 @@ Lfuninit(GEN Ldata, long maxt, long maxs, long prec)  /* vec */
   X1 = Ep+Ap*log(Ep);
   M = (long) ceil((logN/2+d*log(maxdd(X1,Ap))/2)/hd)+5;
   //err_printf("E=%g sig=%d Ap=%g M=%d Ep=%g X1=%g\n",E,sig,Ap,M,Ep,X1);
+  tinf= (fle || flr) ? gsqrt(ghalf, LOWDEFAULTPREC) : gen_1;
+  vv = Lfunthetainit_bitprec(Ldata, tinf, NEWD);
+  vecan = gel(vv, 1); K = gel(vv, 2); R = gel(vv, 3); L = lg(vecan)-1;
+  if (fle || flr)
+  {
+    GEN p10;  /* vec */
+    p10 = Lfunrootres_bitprec(Ldata, vv, NEWD);
+    r0 = gel(p10, 1); R0 = gel(p10, 2); eno0 = gel(p10, 3);
+    L = (long) ceil(L/sqrt(2));
+    if (fle) eno = eno0;
+    if (flr) {r = r0; R = R0;}
+  }
   sqN = gsqrt(stoi(N), prec); q = mpexp(h); qk = gpow(q, gdivgs(stoi(k), 2), prec);
   poqk = gpowers(qk, M); gel(poqk, 1) = ghalf;
   d2 = gdivgs(gen_2, d); sqNd = gpow(sqN, d2, prec);
@@ -1670,7 +1840,7 @@ Lfuninit(GEN Ldata, long maxt, long maxs, long prec)  /* vec */
         for (j = 1; j <= l17; ++j, ind *= 2)
           gel(tmp3, j) = ind <= L ? gel(vecan, ind) : gen_0;
         if (!gequal0(tmp3))
-          tmp2 = gadd(tmp2, gmul(gammamellininvrt(K, mpmul(gel(vroots, n2 + 1), fa), prec), tmp3));
+          tmp2 = gadd(tmp2, gmul(gammamellininvrt_bitprec(K, mpmul(gel(vroots, n2 + 1), fa), NEWD), tmp3));
         if (gc_needed(av2, 1))
         {
           if (DEBUGMEM>1) pari_warn(warnmem,"Lfuninit, %ld/%ld/%ld",n2,rr,m0-1);
@@ -1700,7 +1870,7 @@ Lfuninit(GEN Ldata, long maxt, long maxs, long prec)  /* vec */
   pol = cgetg(M + 3, t_POL);
   pol[1] = evalsigne(1) | evalvarn(0);
   for (m = 1; m <= M + 1; ++m)
-    gel(pol, m+1) = gmul(gel(poqk, m), gel(vecc, m));
+    gel(pol, m+1) = gprec_w(gmul(gel(poqk, m), gel(vecc, m)), prec);
   pol = RgX_renormalize_lg(pol, M+3);
   ehk = invr(qk);
   Ldata = gcopy(Ldata);
@@ -1708,6 +1878,12 @@ Lfuninit(GEN Ldata, long maxt, long maxs, long prec)  /* vec */
   if (lg(Ldata) > 7) gel(Ldata, 7) = r;
   p8 = mkvec2(Ldata, mkvecn(6, h, pol, R, ehk, stoi(maxt), stoi(maxs)));
   return gerepilecopy(ltop, p8);
+}
+
+GEN
+Lfuninit(GEN Ldata, long maxt, long maxs, long prec)
+{
+  return Lfuninit_bitprec(Ldata, maxt, maxs, prec2nbits(prec));
 }
 
 static long
@@ -1725,11 +1901,11 @@ mustinit(GEN Ldata, GEN s)  /* bool */
 Do not use unless you know what you are doing. */
 
 GEN
-Lfun(GEN Ldata, GEN s, long flag/*=0*/, long prec)
+Lfun_bitprec(GEN Ldata, GEN s, long flag/*=0*/, long bitprec)
 {
   pari_sp ltop = avma;
   GEN Vga, N, eno, Ldataf, vv, h, pol, R, ehk;
-  long k;
+  long k, prec;
   GEN gas, z, zi, S, tmp, k2;
   long xx = fetch_user_var("x");
   if (!is_matvec_t(typ(Ldata))) pari_err_TYPE("Lfun",Ldata);
@@ -1737,7 +1913,7 @@ Lfun(GEN Ldata, GEN s, long flag/*=0*/, long prec)
   {
     long maxt = 1+(long)ceil(fabs(gtodouble(gimag(s))));
     long maxs = 1+(long)ceil(fabs(gtodouble(greal(s))));;
-    Ldata = Lfuninit(Ldata, maxt, maxs, prec);
+    Ldata = Lfuninit_bitprec(Ldata, maxt, maxs, bitprec);
   }
   Ldataf = gel(Ldata, 1);
   Vga = lfun_get_gammavec(Ldataf);
@@ -1806,6 +1982,12 @@ Lfun(GEN Ldata, GEN s, long flag/*=0*/, long prec)
   }
   avma = ltop;
   return gen_0;
+}
+
+GEN
+Lfun(GEN Ldata, GEN s, long flag/*=0*/, long prec)
+{
+  return Lfun_bitprec(Ldata, s, flag, prec2nbits(prec));
 }
 
 /* Derivatives */
