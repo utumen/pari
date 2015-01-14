@@ -1672,6 +1672,35 @@ zbrent0(GEN a, GEN b, GEN code, long prec)
  * }
  * return D.res; */
 
+/* if flag=0, return all zeros found (default)
+ * otherwise only the first */
+GEN
+locatezeros(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN mul, long flag, long prec)
+{
+  GEN c, fa, fc, v = cgetg(1, t_VEC);
+  pari_sp ltop = avma;
+  fa = eval(E, a);
+  while( gcmp(a, b) < 0 )
+  {
+    c = (flag&2) ? gadd(a, mul) : gmul(a,mul);
+    fc = eval(E, c);
+    if( gsigne(fa)*gsigne(fc) < 0 )
+    {
+      GEN z = zbrent(E, eval, a, c, prec);
+      if (flag&1)
+        return gerepileupto(ltop, z);
+      else
+        v = concat(v, z);
+    }
+    a = c; fa = fc;
+  }
+  return gerepilecopy(ltop, v);
+}
+/* install(locatezeros0, "V=GGGELp", "locatezeros"); */
+GEN
+locatezeros0(GEN a, GEN b, GEN mul, GEN code, long flag, long prec)
+{ EXPR_WRAP(code, locatezeros_geom(EXPR_ARG, a,b, mul, flag, prec)); }
+
 /********************************************************************/
 /**                                                                **/
 /**            Numerical derivation                                **/
