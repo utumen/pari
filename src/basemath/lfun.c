@@ -907,7 +907,7 @@ long
 lfun_get_degree(GEN Ldata) { return lg(gel(Ldata, 3))-1; }
 
 long
-lfun_get_weight(GEN Ldata) { return itos(gel(Ldata, 4)); }
+lfun_get_weight(GEN Ldata) { return itos(gel(Ldata, 4)) + 1; }
 
 GEN
 lfun_get_conductor(GEN Ldata) { return gel(Ldata, 5); }
@@ -2414,7 +2414,7 @@ Lfunchivecinit(GEN CHI, long maxt/*=50*/, long maxs/*=10*/, long prec)
   else
     sig = gen_1;
   p1 = strtoclosure("anon_13", 2, CHI, N);
-  Ldchi = mkvecn(6, p1, sd, mkvec(sig), gen_1, N, gen_0);
+  Ldchi = mkvecn(6, p1, sd, mkvec(sig), gen_0, N, gen_0);
   w = gel(Lfunrootres(Ldchi, NULL, prec), 3);
   if (gcmp(gabs(gsubgs(gabs(w, prec), 1), prec), eps) > 0)
     pari_err(e_MISC, "CHI is not primitive in Lfunchinit");
@@ -2445,7 +2445,7 @@ Lfunchiclosinit(GEN CHI, long maxt/*=50*/, long maxs/*=10*/, long prec)
   else
     sig = gen_1;
   p2 = strtoclosure("anon_14", 1, CHI);
-  Ldchi = mkvecn(6, p2, gen_1, mkvec(sig), gen_1, N, gen_0);
+  Ldchi = mkvecn(6, p2, gen_1, mkvec(sig), gen_0, N, gen_0);
   w = gel(Lfunrootres(Ldchi, NULL, prec), 3);
   if (gcmp(gabs(gsubgs(gabs(w, prec), 1), prec), eps) > 0)
     pari_err(e_MISC, "CHI is not primitive in Lfunchinit");
@@ -2472,7 +2472,7 @@ Lfunchiquadinit(GEN D, long maxt/*=50*/, long maxs/*=10*/, long prec)
     return zetak2init(pol_x(0), maxt, maxs, prec);
   eps = gpowgs(stor(2, prec), -prec2nbits(prec)/2);
   p1 = strtoclosure("anon_15", 1, D);
-  Ldchi = mkvecn(6, p1, gen_0, mkvec(stoi(cmpis(D, 0) < 0)), gen_1, N, gen_0);
+  Ldchi = mkvecn(6, p1, gen_0, mkvec(stoi(cmpis(D, 0) < 0)), gen_0, N, gen_0);
   w = gel(Lfunrootres(Ldchi, NULL, prec), 3);
   if (gcmp(gabs(gsubgs(gabs(w, prec), 1), prec), eps) > 0)
     pari_err(e_MISC, "CHI is not primitive in Lfunquadnit");
@@ -2552,7 +2552,7 @@ zetak2init(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long prec)
   L = (long) ceil(pow(E/(d*PI)+(A/(2*PI))*log(E/(d*PI)),d/2.)*sqrt((double)(2*itos(N))))+5;
   nfvec = dirzetak(nf, stoi(L));
   res = gdiv(gmul(gmul(gmul(powis(gen_2, r1), gpowgs(mulsr(2, mppi(prec)), r2)), member_reg(bnf)), gel(member_clgp(bnf), 1)), gmul(gel(member_tu(bnf), 1), gsqrt(N, prec)));
-  Ldata = mkvecn(7, nfvec, gen_0, Vga, gen_1, N, gen_1, res);
+  Ldata = mkvecn(7, nfvec, gen_0, Vga, gen_0, N, gen_1, res);
   return gerepileupto(ltop, Lfuninit(Ldata, maxt, maxs, precinit));
 }
 
@@ -2616,7 +2616,7 @@ zetak2zoldinit(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long prec)
   p5 = cgetg(L+1, t_VEC);
   for (i = 1; i <= L; ++i) gel(p5, i) = gen_1;
   nfvec = dirdiv(dirzetak(nf, stoi(L)), p5);
-  Ldata = mkvecn(6, nfvec, gen_0, Vga, gen_1, N, gen_1);
+  Ldata = mkvecn(6, nfvec, gen_0, Vga, gen_0, N, gen_1);
   return gerepileupto(ltop, Lfuninit(Ldata, maxt, maxs, prec));
 }
 
@@ -2709,7 +2709,7 @@ zetak2zinit(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long prec)
     L = (long) ceil(sqrt((E/PI+(1/(2*PI))*log(E/PI))*2))+5;
     zvec = cgetg(L+1, t_VEC);
     for (i = 1; i <= L; ++i) gel(zvec, i) = gen_1;
-    Ldz = mkvecn(7, zvec, gen_0, mkvec(gen_0), gen_1, gen_1, gen_1, gen_1);
+    Ldz = mkvecn(7, zvec, gen_0, mkvec(gen_0), gen_0, gen_1, gen_1, gen_1);
     return gerepilecopy(ltop, mkvec2(gen_0, Lfuninit(Ldz, maxt, maxs, prec)));
   }
   if (!maxt) maxt = 50;
@@ -2731,8 +2731,8 @@ zetak2zinit(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long prec)
   zvec = cgetg(L+1, t_VEC);
   for (i = 1; i <= L; ++i) gel(zvec, i) = gen_1;
   nfvec = dirdiv(dirzetak(nf, stoi(L)), zvec);
-  Ldata = mkvecn(6, nfvec, gen_0, Vga, gen_1, N, gen_1);
-  Ldz = mkvecn(7, zvec, gen_0, mkvec(gen_0), gen_1, gen_1, gen_1, gen_1);
+  Ldata = mkvecn(6, nfvec, gen_0, Vga, gen_0, N, gen_1);
+  Ldz = mkvecn(7, zvec, gen_0, mkvec(gen_0), gen_0, gen_1, gen_1, gen_1);
   p2 = Lfuninit(Ldata, maxt, maxs, prec);
   p3 = Lfuninit(Ldz, maxt, maxs, prec);
   return gerepilecopy(ltop, mkvec2(p2, p3));
@@ -2841,7 +2841,7 @@ zetak2kinit(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long prec)
   N = gabs(gdiv(member_disc(nf), member_disc(nfk)), prec);
   L = (long) ceil(pow(E/(d*PI)+(A/(2*PI))*log(E/(d*PI)),d/2.)*sqrt((double)(2*itos(N))))+5;
   nfvec = dirdiv(dirzetak(nf, stoi(L)), dirzetak(nfk, stoi(L)));
-  Ldata = mkvecn(6, nfvec, gen_0, Vga, gen_1, N, gen_1);
+  Ldata = mkvecn(6, nfvec, gen_0, Vga, gen_0, N, gen_1);
   p8 = mkvec(zetak2kinit(polk, maxt, maxs, prec));
   p9 = mkvec(Lfuninit(Ldata, maxt, maxs, prec));
   return gerepileupto(ltop, concat(p8, p9));
@@ -2940,7 +2940,7 @@ ellLfuninit(GEN e, long maxt/*=50*/, long maxs/*=10*/, long prec)
   E = LOG2*prec2nbits(nbits2prec(NEWD));
   L = (long) ceil(E*sqrt((double)(2*itos(N)))/(2*PI)) + 5;
   Lvec = anell(e, L);
-  Ldata = mkvecn(6, Lvec, gen_0, mkvec2(gen_0, gen_1), gen_2, N, eno);
+  Ldata = mkvecn(6, Lvec, gen_0, mkvec2(gen_0, gen_1), gen_1, N, eno);
   return gerepileupto(ltop, Lfuninit(Ldata, maxt, maxs, prec));
 }
 
@@ -3177,7 +3177,7 @@ Lfunsymsqfind(GEN Ldata, long flall/*=0*/, long prec)
                     gel(LD, 1) = Lfunsymsq1(a, k, veceul);
                     gel(LD, 2) = gen_0;
                     gel(LD, 3) = mkvec3(stoi(2 - k), gen_0, gen_1);
-                    gel(LD, 4) = stoi(2*k - 1);
+                    gel(LD, 4) = stoi(2*k - 2);
                     gel(LD, 5) = gsqr(gdiv(N, M));
                     gel(LD, 6) = gen_0;
                     if (gcmp(gabs(gsubgs(gel(Lfunrootres(LD, NULL, prec), 3), 1), prec), eps) < 0)
@@ -3235,7 +3235,7 @@ Lfunsymsqinit(GEN Ldata, long maxt/*=50*/, long maxs/*=10*/, GEN known, long pre
   gel(LD, 1) = Lfunsymsq1(a, k, gel(res, 2));
   gel(LD, 2) = gen_0;
   gel(LD, 3) = mkvec3(stoi(2 - k), gen_0, gen_1);
-  gel(LD, 4) = stoi(2*k - 1);
+  gel(LD, 4) = stoi(2*k - 2);
   gel(LD, 5) = gel(res, 1);
   gel(LD, 6) = gen_1;
   return gerepileupto(ltop, Lfuninit(LD, maxt, maxs, prec));
