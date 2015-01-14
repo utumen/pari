@@ -1699,7 +1699,7 @@ locatezeros(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN mul, long flag,
 /* install(locatezeros0, "V=GGGELp", "locatezeros"); */
 GEN
 locatezeros0(GEN a, GEN b, GEN mul, GEN code, long flag, long prec)
-{ EXPR_WRAP(code, locatezeros_geom(EXPR_ARG, a,b, mul, flag, prec)); }
+{ EXPR_WRAP(code, locatezeros(EXPR_ARG, a,b, mul, flag, prec)); }
 
 /********************************************************************/
 /**                                                                **/
