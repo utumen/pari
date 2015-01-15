@@ -3140,7 +3140,9 @@ GEN     direxpand(GEN a, long L);
 GEN     Lfun(GEN Ldata, GEN s, long flag/*=0*/, long prec);
 GEN     Lfuninit(GEN Ldata, long maxt, long maxs, long prec);
 GEN     Lfunplot(GEN Ldata, GEN lim, long prec);
+GEN     Lfunplot_intern(GEN Ldata, GEN lim, long prec);
 GEN     Lfunzeros(GEN Ldata, GEN lim, long divz/*=0*/, long prec);
+GEN     Lfunmfspec(GEN Ldata, long prec);
 
 /* lll.c */
 

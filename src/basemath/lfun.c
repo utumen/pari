@@ -2229,7 +2229,7 @@ myploth(GEN lim1, GEN lim2, GEN Ldata, long prec)
 }
 
 GEN
-Lfunplot(GEN Ldata, GEN lim, long prec)
+Lfunplot_intern(GEN Ldata, GEN lim, long prec)
 {
   pari_sp ltop = avma;
   long maxt;
@@ -3006,7 +3006,7 @@ Lfunmfspec(GEN Ldata, long prec)          /* vec */
   p2 = cgetg(3, t_VEC);
   gel(p2, 1) = gen_0;
   gel(p2, 2) = gen_1;
-  if (!gequal0(sd) || !gequal0(gel(Vga, 1)) || !gequal1(gel(Vga, 2)))
+  if (!gequal0(sd) || !gequal(Vga, p2))
     pari_err(e_MISC, "incorrect Ldata in Lfunmfspec");
   if (k%2)
     pari_err(e_MISC, "odd weight not yet implemented in Lfunmfspec");

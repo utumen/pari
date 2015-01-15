@@ -1,0 +1,12 @@
+Function: Lfunmfspec
+Section: lfunctions
+C-Name: Lfunmfspec
+Prototype: Gp
+Help: Lfunmfspec(Ldata): Ldata corresponding to a modular form, returns 
+  [valeven,valodd,omminus,omplus], where valeven (resp., valodd) is the vector
+  of even (resp., odd) periods, and omminus} and omplus the corresponding
+  real numbers $\om^-$ and $\om^+$. For the moment, only for even weight.
+Doc: {\tt Lfunmfspec(Ldata)}: returns {\tt [valeven,valodd,omminus,omplus]},
+  where {\tt valeven} (resp., {\tt valodd}) is the vector of even (resp., odd)
+  periods, and {\tt omminus} and {\tt omplus} the corresponding
+  real numbers $\om^-$ and $\om^+$. For the moment, only for even weight.

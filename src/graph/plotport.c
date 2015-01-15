@@ -1771,6 +1771,14 @@ plothraw(GEN listx, GEN listy, long flags)
 { return plothraw0(-1, listx, listy, flags); }
 
 GEN
+Lfunplot(GEN Ldata, GEN lim, long prec)
+{
+  GEN lxy;
+  lxy = Lfunplot_intern(Ldata, lim, prec);
+  return plothraw0(-1, gel(lxy, 1), gel(lxy, 2), 1);
+}
+
+GEN
 ploth(GEN a, GEN b, GEN code, long prec,long flags,long numpoints)
 { return rectploth(-1, a,b,code,prec,flags,numpoints); }
 GEN

@@ -1,0 +1,30 @@
+Function: Lfunplot_intern
+Section: lfunctions
+C-Name: Lfunplot_intern
+Prototype: GDGp
+Help: Lfunplot_intern(Ldata,{lim=50}): hi-res plot of the Hardy Z-function 
+  associated to L(s) on the critical line, i.e., the function
+  Z(t)=exp((pi/4)d|t|)Re(e^(-1/2)Lambda(k/2+it)).
+  Here lim can be either a positive real, in which case the plot is from 0
+  to lim, or an interval [a,b], where a may be negative. Note that it is 
+  essential that the upper bound of the plotting interval be less than or 
+  equal to the value of maxt used in the initialization function Lfuninit
+  (usually it can be slightly larger, but not much). If this is not the case,
+  a warning is issued, but the plot continues. We emphasize the
+  fact that the Lfuninit function can take a considerable amount of time
+  when maxt (and thus lim) is large. 
+  It is advised to have set the current accuracy to 19 decimals
+  before the Lfuninit call.
+Doc: {\tt Lfunplot_intern(Ldata,{lim=50})}: hi-res plot of the $Z$-function 
+  associated to $L(s)$ on the critical line, i.e., the function
+  $$Z(t)=e^{(\pi/4)d|t|}\Re(w^{-1/2}\Lambda(k/2+it))\;.$$
+  Here {\tt lim} can be either a positive real, in which case the plot is 
+  from $0$ to {\tt lim}, or an interval $[a,b]$, where $a$ may be negative. 
+  Note that it is essential that the upper bound of the plotting interval be 
+  less than or equal to the value of {\tt maxt} used in the initialization
+  function {\tt Lfuninit} (usually it can be slightly larger, but not much). 
+  If this is not the case, a warning is issued, but the plot continues. We
+  emphasize the fact that the {\tt Lfuninit} function can take a considerable 
+  amount of time when {\tt maxt} (and thus {\tt lim}) is large. It is advised 
+  to have set the current accuracy to $19$ decimals before the 
+  {\tt Lfuninit} call.

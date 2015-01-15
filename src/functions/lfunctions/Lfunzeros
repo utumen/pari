@@ -1,0 +1,24 @@
+Function: Lfunzeros
+Section: lfunctions
+C-Name: Lfunzeros
+Prototype: GDGD0,L,p
+Help: Lfunzeros(Ldata,{lim=50},{divz=0}): lim being as in Lfunplot
+  either an upper limit or a real interval, computes an ordered list of
+  zeros of L(s) on the critical line in the given interval.
+  The algorithm used is very naive, so some zeros may be missed. If you
+  want a finer search mesh, set divz to some integral value larger than
+  the default 8. Note however 
+  that if one wants to ``zoom in'' some region where zeros are close together,
+  it is essential that the interval $[a,b]$ corresponding to lim be given as 
+  exact rational numbers (say [379/100,381/100]), and not as floating point
+  approximations.
+Doc: {\tt Lfunzeros(Ldata,lim=50,divz=0)}: {\tt lim} being as in {\tt Lfunplot}
+  either an upper limit or a real interval, computes an ordered list of
+  zeros of $L(s)$ on the critical line in the given interval.
+  The algorithm used is very naive, so some zeros may be missed. If you
+  want a finer search mesh, set divz to some integral value larger than
+  the default 8. Note however that if one wants to ``zoom in'' some
+  region where zeros are close together, it is essential that the 
+  interval $[a,b]$ corresponding to {\tt lim} be given as {\bf exact rational
+  numbers} (say {\tt [379/100,381/100]}), and {\bf not} as floating point
+  approximations.
