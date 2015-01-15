@@ -1683,13 +1683,14 @@ then a must not be zero), otherwise an additive search. step is the
 multiplicative or additive step. */
 
 GEN
-locatezeros(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN step, long flag, long prec)
+zhunt(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN step, long flag, long prec)
 {
   GEN c, fa, fc, v = cgetg(1, t_VEC);
   pari_sp ltop = avma;
   if ((flag&4) && gequal0(a))
     pari_err(e_MISC, "Multiplicative search with zero initial bound");
   if (gequal(a, b)) return v;
+  a = gtofp(a, prec); b = gtofp(b, prec); step = gtofp(step, prec);
   if (gcmp(a, b) > 0) swap(a, b);
   fa = eval(E, a);
   while( gcmp(a, b) < 0 )
@@ -1709,14 +1710,14 @@ locatezeros(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN step, long flag
   if ((flag&2) && (lg(v) == 1))
   {
     step = (flag&4) ? gsqrt(gsqrt(step, prec), prec) : gdiv(step, stoi(4));
-    return locatezeros(E, eval, a, b, step, flag, prec);
+    return zhunt(E, eval, a, b, step, flag, prec);
   }
   return gerepilecopy(ltop, v);
 }
-/* install(locatezeros0, "V=GGGELp", "locatezeros"); */
+/* install(zhunt0, "V=GGGELp", "zhunt"); */
 GEN
-locatezeros0(GEN a, GEN b, GEN step, GEN code, long flag, long prec)
-{ EXPR_WRAP(code, locatezeros(EXPR_ARG, a,b, step, flag, prec)); }
+zhunt0(GEN a, GEN b, GEN step, GEN code, long flag, long prec)
+{ EXPR_WRAP(code, zhunt(EXPR_ARG, a,b, step, flag, prec)); }
 
 /* Use in C: first write a wrapper: example:
 
@@ -1730,7 +1731,7 @@ If several parameters, either put them in a single vector
    or write a struct.
 
 Second, write the call as
-locatezeros((void*)a,wrapsc,..);
+zhunt((void*)a,wrapsc,..);
 */
 
 
