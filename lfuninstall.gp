@@ -53,3 +53,4 @@ install(Lfunsymsqzeros,"GDGD0,L,p","cLfunsymsqzeros");
 install(Lfunsymsqspec,"Gp","cLfunsymsqspec");
 install(Lfunsymsqpeters,"Gp","cLfunsymsqpeters");
 install(Lfunconductor,"GDGD0,L,DGp","cLfunconductor");
+install(locatezeros0,"V=GGGELp","locatezeros");
