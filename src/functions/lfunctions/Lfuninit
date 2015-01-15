@@ -1,14 +1,12 @@
 Function: Lfuninit
 Section: lfunctions
 C-Name: Lfuninit
-Prototype: GGD0,L,p
+Prototype: GD0,L,D0,L,p
 Help: Lfuninit(Ldata,maxt,{maxs}): precompute data for evaluating L function
   up to height maxt and real part of s less than maxs.
   Ldata is a 6 or 7 component vector [an,real,vga,w,N,e,{R}] describing the
   L function, see ??Lfuninit.
-
-Doc:
-  {\tt Lfuninit(Ldata,maxt=50,maxs=10)}: fundamental initalization function for
+Doc: {\tt Lfuninit(Ldata,maxt=50,maxs=10)}: fundamental initalization function for
   all functions linked to the computation of $L(s)$. The variable {\tt maxt}
   is the largest imaginary part of $s$ for which $L(s)$ will be computed, and is
   the first {\bf crucial} parameter: if you do not need $L(s)$ for large

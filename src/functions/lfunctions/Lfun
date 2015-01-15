@@ -7,10 +7,7 @@ Help: Lfun(Ldata,s,{flag=0}): compute the Lfunction value L(s) (or
   description of a L function or the output of Lfuninit.
   Ldata is a 6 or 7 component vector [an,real,vga,w,N,e,{R}] describing the
   L function, see ??Lfuninit.
-
-Doc:
-
-  {\tt Lfun(Ldata,s,flag=0)}: if bit 0 of {\tt flag} is not set, compute $L(s)$,
+Doc: {\tt Lfun(Ldata,s,flag=0)}: if bit 0 of {\tt flag} is not set, compute $L(s)$,
   otherwise computes $\Lambda(s)$. If {\tt Ldata} is a six or seven component 
   vector, the function {\tt Lfuninit} is called. If $s$ is outside the 
   initialization range (e.g., if $|\Im(s)|$ is too large), then {\tt Lfuninit}
