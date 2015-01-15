@@ -1,0 +1,30 @@
+Function: Lfun
+Section: lfunctions
+C-Name: Lfun
+Prototype: GGD0,L,p
+Help: Lfun(Ldata,s,{flag=0}): compute the Lfunction value L(s) (or
+  the completed L functions Lambda(s) if flag=1). Ldata can be either the
+  description of a L function or the output of Lfuninit.
+  Ldata is a 6 or 7 component vector [an,real,vga,w,N,e,{R}] describing the
+  L function, see ??Lfuninit.
+
+Doc:
+
+  {\tt Lfun(Ldata,s,flag=0)}: if bit 0 of {\tt flag} is not set, compute $L(s)$,
+  otherwise computes $\Lambda(s)$. If {\tt Ldata} is a six or seven component 
+  vector, the function {\tt Lfuninit} is called. If $s$ is outside the 
+  initialization range (e.g., if $|\Im(s)|$ is too large), then {\tt Lfuninit}
+  is called again (which can take a considerable amount of time if this is
+  done several times), unless bit 1 of flag is set, in which case the
+  function performs the computation without calling {\tt Lfuninit} again, but
+  then the result may be quite wrong.
+  This specific flag should be used with care, and a warning should be
+  printed by the calling function (this is for instance the case for the
+  functions {\tt Lfunplot} and {\tt Lfunzeros}).
+  
+  In principle, the result is given with 
+  a relative accuracy corresponding to the current precision. In particular,
+  when $|\Im(s)|$ is less than or equal to {\tt maxt}, the value of
+  $\Lambda(s)$ is given with a {\tt relative accuracy} less than the current
+  precision, even when it is very small. 
+

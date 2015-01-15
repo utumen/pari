@@ -1,0 +1,83 @@
+Function: Lfuninit
+Section: lfunctions
+C-Name: Lfuninit
+Prototype: GGD0,L,p
+Help: Lfuninit(Ldata,maxt,{maxs}): precompute data for evaluating L function
+  up to height maxt and real part of s less than maxs.
+  Ldata is a 6 or 7 component vector [an,real,vga,w,N,e,{R}] describing the
+  L function, see ??Lfuninit.
+
+Doc:
+  {\tt Lfuninit(Ldata,maxt=50,maxs=10)}: fundamental initalization function for
+  all functions linked to the computation of $L(s)$. The variable {\tt maxt}
+  is the largest imaginary part of $s$ for which $L(s)$ will be computed, and is
+  the first {\bf crucial} parameter: if you do not need $L(s)$ for large
+  $\Im(s)$ (say $\Im(s)<2$), setting {\tt maxt=2} will be at least an order
+  of magnitude faster. More precisely, the time is roughly proportional
+  to $(D\log(10)/d+\pi T/4)^{d/2+3}N^{1/2}$, where $D$ is the default accuracy
+  in decimal digits, $T$ is {\tt maxt}, $d$ is the degree of the $L$-function,
+  and $N$ is the conductor (the exponent $d/2+3$ can be reduced to $d/2+2$
+  when $d=1$ and $d=2$). The variable {\tt maxs} is the largest real part of 
+  $s$, and has almost no effect on the computation speed, unless chosen 
+  unreasonably large.
+
+  Ldata = [dir,real,Vga,w,N,eps,{R}] where
+  
+  \item dir encode the Dirichlet series, either as 
+    as a closure dir = (n->an) giving each coefficient or as a vector
+    dir = [ a1, a2, a3, a4, ...] giving a fixed number of Dirichlet coefficients.
+    Unless very few coefficients are known, the former should be prefered for
+    efficiency reasons.
+
+    Alternatively, dir may be any valid input to the direxpand function, if one
+    wants to specify Euler factors, see ??direxpand.
+
+   \item real = 0 if the function is self-dual (this makes things faster),
+  1 otherwise
+
+  \item Vga is the vector of 
+
+  \item {\tt Ldata[1]=a} represents the sequence of coefficients $a(n)$ either 
+  as a {\bf closure}, i.e., something of the form {\tt n->f(n)}, or as a 
+  {\bf vector} of coefficients. In this latter case, one must be careful of
+  two things. First, certain computations may need more coefficients than the 
+  number provided by the vector: either there is an error (array index too 
+  large), or the result is only approximate, in which case the programs output a
+  warning but proceed anyway. Second, if the vector is very long, such as
+  several hundred thousand entries, the program will have to \emph{copy} it
+  several times, which will make it very slow. It is then preferable to replace
+  the vector {\tt V} by the closure {\tt n->V[n]} which is semantically
+  equivalent but will not need any copying.
+  
+  \item {\tt Ldata[2]=sd} is a flag zero or nonzero. Zero means that the 
+  $L$-function is self-dual (i.e., that the $a(n)$ are real), otherwise not. Set
+  it to nonzero if you do not know, the only consequence will be to slow
+  down some programs. In the future,
+  {\tt sd} may hold the coefficients of the dual $L$-function, and this is
+  why it is zero if the function is self-dual.
+  \item {\tt Ldata[3]=Vga} is the vector of the real numbers $\al_j$ for $1\le j\le d$.
+  In particular the degree of the $L$-function is obtained as {\tt length(Vga)}.
+  In the present implementation, it is assumed that all the $\al_j$ are
+  {\bf integers} (positive or negative), since this covers almost all
+  standard $L$-functions (with the notable exception of $L$-functions
+  associated to Maass forms).
+  
+  {\bf TODO}: generalize at least to all real $\al_j$.
+  \item {\tt Ldata[4]=k} is the weight, as mentioned an integer $k\ge1$, one
+  more than the motivic weight in the case of motivic $L$-functions.
+  \item {\tt Ldata[5]=N} is the conductor, an integer $N\ge1$.
+  \item {\tt Ldata[6]=w} is the root number, a complex number of modulus $1$.
+  \item The last optional component {\tt Ldata[7]=r} is the residue of
+  the function $L(s)$ at $s=k$. If $L(s)$ does not have a pole, it
+  {\bf should} be omitted (and not be set to $0$, see below), otherwise this
+  will slightly slow down any computation.
+   
+  The output is a two-component vector {\tt [Ldataf,vv]}, where {\tt Ldataf} is 
+  the same as {\tt Ldata} except that all the missing parameters (usually the 
+  root number and/or the residue) have been filled; ``f'' is for full (note that
+  the root number will be set exactly equal to $\pm1$ if it is extremely close 
+  to $1$). The second component {\tt vv} (not to be confused
+  with the {\tt vv} used above for the theta function) is technical, but
+  the sixth and seventh components are equal to {\tt maxt} and {\tt maxs}
+  respectively. This will enable other programs to be sure that the
+  initialization has been done to sufficient height for instance.

@@ -17,6 +17,7 @@ $i = 1;
   'polynomials'           => $i++,
   'linear_algebra'        => $i++,
   'sums'                  => $i++,
+  'lfunctions'            => $i++,
   'graphic'               => $i++,
 );
 # join

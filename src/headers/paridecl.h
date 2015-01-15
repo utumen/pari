@@ -3136,6 +3136,11 @@ GEN     gammamellininvderiv(GEN Vga, long n, GEN s, long prec);
 GEN     gammamellininvderivinit(GEN Vga, long m, long prec);
 GEN     gammamellininv(GEN Vga, GEN s, long prec);
 GEN     gammamellininvinit(GEN Vga, long prec);
+GEN     direxpand(GEN a, long L);
+GEN     Lfun(GEN Ldata, GEN s, long flag/*=0*/, long prec);
+GEN     Lfuninit(GEN Ldata, long maxt, long maxs, long prec);
+GEN     Lfunplot(GEN Ldata, GEN lim, long prec);
+GEN     Lfunzeros(GEN Ldata, GEN lim, long divz/*=0*/, long prec);
 
 /* lll.c */
 
