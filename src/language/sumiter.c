@@ -1672,17 +1672,29 @@ zbrent0(GEN a, GEN b, GEN code, long prec)
  * }
  * return D.res; */
 
-/* if flag=0, return all zeros found (default)
- * otherwise only the first */
+/* Find zeros of a function in the real interval [a,b] by 
+naive interval splitting. If flag modulo 4 equals 0: return all zeros
+found (default); 1: return the first zero found, if any; 2: refine the
+splitting until at least one zero found, and then return all found;
+3: refine the splitting until at least one zero found, and return the first
+zero found (both of these may of course loop indefinitely if there are
+no zeros). If bit 2 of flag is set, do a multiplicative search (and
+then a must not be zero), otherwise an additive search. step is the
+multiplicative or additive step. */
+
 GEN
-locatezeros(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN mul, long flag, long prec)
+locatezeros(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN step, long flag, long prec)
 {
   GEN c, fa, fc, v = cgetg(1, t_VEC);
   pari_sp ltop = avma;
+  if ((flag&4) && gequal0(a))
+    pari_err(e_MISC, "Multiplicative search with zero initial bound");
+  if (gequal(a, b)) return v;
+  if (gcmp(a, b) > 0) swap(a, b);
   fa = eval(E, a);
   while( gcmp(a, b) < 0 )
   {
-    c = (flag&2) ? gadd(a, mul) : gmul(a,mul);
+    c = (flag&4) ? gadd(a, step) : gmul(a, step);
     fc = eval(E, c);
     if( gsigne(fa)*gsigne(fc) < 0 )
     {
@@ -1694,12 +1706,33 @@ locatezeros(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN mul, long flag,
     }
     a = c; fa = fc;
   }
+  if ((flag&2) && (lg(v) == 1))
+  {
+    step = (flag&4) ? gsqrt(gsqrt(step, prec), prec) : gdiv(step, stoi(4));
+    return locatezeros(E, eval, a, b, step, flag, prec);
+  }
   return gerepilecopy(ltop, v);
 }
 /* install(locatezeros0, "V=GGGELp", "locatezeros"); */
 GEN
-locatezeros0(GEN a, GEN b, GEN mul, GEN code, long flag, long prec)
-{ EXPR_WRAP(code, locatezeros(EXPR_ARG, a,b, mul, flag, prec)); }
+locatezeros0(GEN a, GEN b, GEN step, GEN code, long flag, long prec)
+{ EXPR_WRAP(code, locatezeros(EXPR_ARG, a,b, step, flag, prec)); }
+
+/* Use in C: first write a wrapper: example:
+
+GEN wrapsc(void *E, GEN x)
+{
+  GEN a = (GEN)E;
+  return gadd(gsin(gmul(a,x)),gcos(x));
+}
+
+If several parameters, either put them in a single vector
+   or write a struct.
+
+Second, write the call as
+locatezeros((void*)a,wrapsc,..);
+*/
+
 
 /********************************************************************/
 /**                                                                **/
