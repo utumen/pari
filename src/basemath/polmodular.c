@@ -1809,8 +1809,8 @@ compute_g2(long L, GEN mp)
 #endif
   /* FIXME: This is INV_G2-specific.  The 3.0 should probably be
    * inv_degree(inv). */
-  N = ceil((L + 1)/3.0) + 1;
-  //N = L + 2;
+  //N = ceil((L + 1)/3.0) + 1;
+  N = L + 2;
 
 #if 0
   maxprimes = ceil(ht / (log2(L * L * -D) - 2)) + 1;
@@ -1825,9 +1825,9 @@ compute_g2(long L, GEN mp)
   nprimes = lg(primes);
 
   av = avma;
-  pol = ZM_init_CRT(zero_Flm(L + 2, L + 2), 1);
+  pol = ZM_init_CRT(zero_Flm_copy(N, L + 2), 1);
   P = gen_1;
-  for (s = 1; s < nprimes; s += 2) {
+  for (s = 1; s < nprimes; ++s) {
     pari_sp av2;
     ulong p = /* ps[s] */ primes[s], pi = get_Fl_red(p);
     long i;
@@ -1838,42 +1838,54 @@ compute_g2(long L, GEN mp)
 
     Hp = ZX_to_Flx(H, p);
     Hrts = Flx_roots(Hp, p);
-    for (i = 1; i < lg(Hrts); ++i)
-      Hrts[i] = modfn_root(Hrts[i], ne, inv);
+    //for (i = 1; i < lg(Hrts); ++i)
+    //  Hrts[i] = modfn_root(Hrts[i], ne, inv);
     Phip = ZM_to_Flm(mp, p);
     coeff_mat = zero_Flm_copy(N, L + 2);
     av2 = avma;
     for (i = 1; i <= N; ++i) {
       long k;
-      GEN jpows, modpoly_at_ji;
+      GEN jpows, modpoly_at_ji, mprts;
 
       jpows = Fl_powers_pre(Hrts[i], L + 1, p, pi);
       modpoly_at_ji = Flm_Flc_mul_pre(Phip, jpows, p, pi);
+      mprts = Flx_roots(Flv_to_Flx(modpoly_at_ji, 0), p);
+      if (lg(mprts) != L + 2)
+        pari_err_BUG("insufficient roots");
+
+      for (k = 1; k < lg(mprts); ++k)
+        mprts[k] = modfn_root(mprts[k], ne, inv);
+
+      modpoly_at_ji = Flv_roots_to_pol(mprts, p, 0);
 
       for (k = 1; k <= L + 2; ++k)
-        coeff(coeff_mat, i, k) = modpoly_at_ji[k];
+        coeff(coeff_mat, i, k) = modpoly_at_ji[k + 1];
       avma = av2;
     }
+    //pari_printf("coeff_mat for p = %lu:\n%Ps\n", p, coeff_mat);
 
     /* FIXME: *almost* the same as interpolate_coeffs() */
-    av2 = avma;
     setlg(Hrts, N + 1);
+    for (i = 1; i < lg(Hrts); ++i)
+      Hrts[i] = modfn_root(Hrts[i], ne, inv);
+
     pols = Flv_FlvV_polint(Hrts, coeff_mat, p, 0);
+    coeff_mat = zero_Flm_copy(N, L + 2);
     for (i = 1; i <= N; ++i) {
       GEN f = gel(pols, i);
       long k, maxk = lg(f);
       for (k = 2; k < maxk; ++k)
         coeff(coeff_mat, i, k - 1) = f[k];
     }
-    avma = av2;
-
+    pari_printf("modpoly mod p = %lu:\n%Ps\n", p, coeff_mat);
+    // FIXME: lots of stuff still on the stack here.
     (void) ZM_incremental_CRT(&pol, coeff_mat, &P, p);
     if (gc_needed(av, 2))
       gerepileall(av, 2, &pol, &P);
   }
 
   /* pari_free(ps); */
-  return gerepileupto(ltop, pol);
+  return gerepilecopy(ltop, pol);
 }
 
 static GEN
