@@ -1672,17 +1672,23 @@ zbrent0(GEN a, GEN b, GEN code, long prec)
  * }
  * return D.res; */
 
-/* if flag=0, return all zeros found (default)
- * otherwise only the first */
+/* try to find at least one zero by zbrent
+ * if flag=0, return all zeros found (default)
+ * otherwise only the first
+ * if flag>2, use geometric steps, by default use arithmetic steps */
 GEN
-locatezeros(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN mul, long flag, long prec)
+zhunt(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN steps, long flag, long prec)
 {
   GEN c, fa, fc, v = cgetg(1, t_VEC);
   pari_sp ltop = avma;
+  a = gtofp(a,prec);
+  b = gtofp(b,prec);
+  steps = gtofp(steps, prec);
+
   fa = eval(E, a);
   while( gcmp(a, b) < 0 )
   {
-    c = (flag&2) ? gadd(a, mul) : gmul(a,mul);
+    c = (flag&2) ? gmul(a, steps) : gadd(a,steps);
     fc = eval(E, c);
     if( gsigne(fa)*gsigne(fc) < 0 )
     {
@@ -1696,10 +1702,10 @@ locatezeros(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN mul, long flag,
   }
   return gerepilecopy(ltop, v);
 }
-/* install(locatezeros0, "V=GGGELp", "locatezeros"); */
+/* install(zhunt0, "V=GGGELp", "zhunt"); */
 GEN
-locatezeros0(GEN a, GEN b, GEN mul, GEN code, long flag, long prec)
-{ EXPR_WRAP(code, locatezeros(EXPR_ARG, a,b, mul, flag, prec)); }
+zhunt0(GEN a, GEN b, GEN mul, GEN code, long flag, long prec)
+{ EXPR_WRAP(code, zhunt(EXPR_ARG, a,b, mul, flag, prec)); }
 
 /********************************************************************/
 /**                                                                **/
