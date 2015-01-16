@@ -1736,51 +1736,6 @@ DONE:
 
 }
 
-#if 0
-static GEN
-simple_modpoly_primes(
-  ulong L, long D, double min_prime_bits, long inv)
-{
-  double prime_bits = 0.0;
-  long pfilter = inv_pfilter(inv);
-
-  /* FIXME: Calculate upper bound on primes properly */
-  ulong maxprimes = 1000;
-  ulong nprimes = 0;
-  GEN vec = vecsmalltrunc_init(maxprimes);
-
-  ulong abs_tr;
-  ulong max_tr = 2.0 * sqrt((1UL << (BITS_IN_LONG - 2)) - (m_vsqr_Lsqr_D >> 2));
-
-  for (v = 1; ; ++v) {
-    for (abs_tr = 2; abs_tr < max_tr; ++abs_tr) {
-      ulong possible_4p = abs_tr * abs_tr + m_vsqr_Lsqr_D;
-      if (possible_4p % 4 == 0) {
-        ulong possible_p = possible_4p / 4;
-        if ((pfilter & IQ_FILTER_2MOD3) && possible_p % 3 == 2
-            && uisprime(possible_p)) {
-          vecsmalltrunc_append(vec, possible_p);
-          ++nprimes;
-          if (nprimes >= maxprimes)
-            pari_err_BUG("underestimated number of primes");
-
-          prime_bits += log2(possible_p);
-          /* Do we have sufficiently many primes? */
-          if (prime_bits >= min_prime_bits)
-            break;
-        }
-      }
-    }
-
-    if (abs_tr >= max_tr) {
-      char *err = stack_sprintf("modular polynomial of level %lu", L);
-      pari_err(e_ARCH, err);
-    }
-  }
-
-  return vec;
-}
-#endif
 
 GEN
 compute_g2(long L, GEN mp)
@@ -1799,28 +1754,11 @@ compute_g2(long L, GEN mp)
   ht = modpoly_height_bound(L, inv);
   H = polclass(stoi(D), 0);
 
-#if 0
-  /* This is the only data that modpoly_pickD_primes needs. */
-  dinfo.D1 = D;
-  dinfo.L0 = L0;
-  dinfo.L1 = 0;
-  dinfo.L = L;
-  dinfo.inv = inv;
-#endif
   /* FIXME: This is INV_G2-specific.  The 3.0 should probably be
    * inv_degree(inv). */
   //N = ceil((L + 1)/3.0) + 1;
   N = L + 2;
 
-#if 0
-  maxprimes = ceil(ht / (log2(L * L * -D) - 2)) + 1;
-  ps = pari_malloc(maxprimes * sizeof(*ps));
-  /* FIXME: Wasteful, since we only care about the primes */
-  ts = pari_malloc(maxprimes * sizeof(*ts));
-  nprimes = modpoly_pickD_primes(ps, ts, maxprimes, NULL, 0,
-                                 0, ht, &dinfo);
-  pari_free(ts);
-#endif
   primes = simple_modpoly_primes(D, ht, inv);
   nprimes = lg(primes);
 
