@@ -166,9 +166,6 @@ inv_odd_conductor(int inv)
 {
   int fodd = 0;
   switch (inv) {
-  case INV_J:
-  case INV_G2:
-    fodd = 0;
   case INV_F:
     fodd = 1;
     break;
