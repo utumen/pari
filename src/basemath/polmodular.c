@@ -169,8 +169,6 @@ inv_odd_conductor(int inv)
   case INV_F:
     fodd = 1;
     break;
-  default:
-    pari_err(e_MISC, "Unknown invariant");
   }
   return fodd;
 }
@@ -1564,7 +1562,9 @@ simple_find_disc(long L, long inv, long L0)
   long d, N;
 
   /* FIXME: Not sure this is correct for inv != INV_G2 */
-  N = (long)ceil((L + 1) / inv_height_factor(inv)) + 1;
+  /*N = (long)ceil((L + 1) / inv_height_factor(inv)) + 1;*/
+  /* FIXME: use formula above. */
+  N = L + 1;
   /* Need inv_N coprime to D. */
   for (d = 39; ; d += 4) { /* d = unextprime(d + 1)) { */
     long h;
@@ -1594,143 +1594,33 @@ static int modpoly_pickD_primes(
   long *primes, long *traces, int max, long *xprimes, int xcnt, long *totbits, long minbits,
   modpoly_disc_info *Dinfo);
 
-INLINE double
-hclassno_wrapper(long D)
-{
-  /* FIXME: Can probably calculate hurwitz faster using -D, factor(u)
-   * and classno(D). */
-  pari_sp av = avma;
-  ulong abs_D = D < 0 ? -D : D;
-  double hurwitz;
-
-  hurwitz = rtodbl(gtofp(hclassno(utoi(abs_D)), DEFAULTPREC));
-  avma = av;
-  return hurwitz;
-}
-#define NSMALL_PRIMES 11
-static const long small_primes[11] = {
-    2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31
-};
-
-static long
-is_smooth_enough(ulong *factors, long v)
-{
-  long i;
-  *factors = 0;
-  for (i = 0; i < NSMALL_PRIMES; ++i) {
-    long p = small_primes[i];
-    if (v % p == 0)
-      *factors |= 1 << i;
-    while (v % p == 0)
-      v /= p;
-    if (v == 1)
-      break;
-  }
-  return v == 1;
-}
-
-
 static GEN
-simple_modpoly_primes(
-  long D, double min_prime_bits, long inv)
+pick_primes_level2(long D, double ht, long inv)
 {
-  enum { V_MAX = 1200 };
-  pari_sp av;
-  double prime_bits = 0.0, hurwitz, z;
-  ulong i;
-  /* t_min[v] will hold the lower bound of the t we need to look at
-   * for a given v. */
-  ulong t_min[V_MAX], t_size_lim;
-  GEN res;
-  double delta = 0.5;
-
-  if (delta <= 0)
-    pari_err_BUG("select_suitable_primes");
-  hurwitz = hclassno_wrapper(D);
-
-  /* FIXME: Select the limit better */
-  res = vecsmalltrunc_init(1000);
-
-  /* Initialise t_min to be all 2's.  This avoids trace 0 and trace
-   * 1 curves. */
-  for (i = 0; i < V_MAX; ++i)
-    t_min[i] = 2;
-
-  /* maximum possible trace = sqrt(2^BIL - D) */
-  t_size_lim = 2.0 * sqrt((1UL << (BITS_IN_LONG - 2)) - (((ulong)-D) >> 2));
-
-  av = avma;
-  for (z = -D / (2.0 * hurwitz); ; z *= delta + 1.0) {
-    /* v_bound_aux = -4 z H(-D). */
-    double v_bound_aux = -4.0 * z * hurwitz;
-    ulong v;
-    dbg_printf(1, "z = %.2f", z);
-    for (v = 1; ; ++v) {
-      ulong pcount = 0, t, t_max, factors;
-      ulong m_vsqr_D = v * v * (ulong)(-D);
-      /* hurwitz_ratio_bound = 11 * log(log(v + 4))^2 */
-      double hurwitz_ratio_bound = log(log(v + 4.0)), max_p;
-      hurwitz_ratio_bound *= 11.0 * hurwitz_ratio_bound;
-
-      if (v >= v_bound_aux * hurwitz_ratio_bound / D || v >= V_MAX)
-        break;
-
-      if ( ! is_smooth_enough(&factors, v))
-        continue;
-
-      /* t <= 2 sqrt(p) and p <= z H(-v^2 D) and
-       *
-       *   H(-v^2 D) < vH(-D) (11 log(log(v + 4))^2)
-       *
-       * This last term is v * hurwitz * hurwitz_ratio_bound. */
-
-      max_p = z * v * hurwitz * hurwitz_ratio_bound;
-      t_max = 2.0 * mindd(sqrt((1UL << (BITS_IN_LONG - 2)) - (m_vsqr_D >> 2)),
-                          sqrt(max_p));
-      for (t = t_min[v]; t <= t_max; ++t) {
-        ulong possible_4p = t * t + m_vsqr_D;
-        if (possible_4p % 4 == 0) {
-          ulong possible_p = possible_4p / 4;
-          if (inv_good_prime(possible_p, inv) && uisprime(possible_p)) {
-            vecsmalltrunc_append(res, possible_p);
-            prime_bits += log2(possible_p);
-            ++pcount;
-          }
+  pari_sp av = avma;
+  double prime_bits = 0.0;
+  ulong v;
+  GEN res = vecsmalltrunc_init(ceil(ht / log2(-D)) + 1);
+  for (v = 2; v < 100 && prime_bits < ht; v += 2) {
+    ulong t, m_vsqr_D = v * v * (ulong)(-D);
+    for (t = 6; prime_bits < ht; t += 2) {
+      ulong possible_4p = t * t + m_vsqr_D;
+      if (possible_4p % 4 == 0) {
+        ulong p = possible_4p / 4;
+        if (p > (1UL << (BITS_IN_LONG - 2)))
+          break;
+        if (inv_good_prime(p, inv) && uisprime(p)) {
+          pari_printf("Found p = %lu, t = %lu, v = %lu.\n", p, t, v);
+          vecsmalltrunc_append(res, p);
+          prime_bits += log2(p);
         }
       }
-      t_min[v] = t_max + 1;
-
-      if (pcount) {
-        dbg_printf2(2, "  Found %lu primes for v = %lu.", pcount, v);
-        if (gc_needed(av, 2))
-          res = gerepilecopy(av, res);
-      }
-      if (prime_bits > min_prime_bits) {
-        dbg_printf2(1, "Found %ld primes; total size %.2f bits.",
-                    glength(res), prime_bits);
-        res = gerepilecopy(av, res);
-        goto DONE;
-      }
-    }
-
-    /* Have we exhausted all possible solutions that fit in machine words? */
-    if (t_min[1] >= t_size_lim) {
-      char *err = stack_sprintf("class polynomial of discriminant %ld", D);
-      pari_err(e_ARCH, err);
     }
   }
-DONE:
-  vecsmall_sort(res);
+  if (prime_bits < ht)
+    pari_err_BUG("pick_primes_level2: insufficient primes");
 
-  prime_bits = 0.0;
-  for (i = 1; i < lg(res); ++i) {
-    prime_bits += log2(res[i]);
-    if (prime_bits > min_prime_bits)
-      break;
-  }
-  dbg_printf(1, "Selected %ld primes.", i);
-  return gerepilecopy(av, vecslice0(res, 1, i));
-
+  return gerepileupto(av, res);
 }
 
 
@@ -1738,10 +1628,10 @@ GEN
 compute_g2(long L, GEN mp)
 {
   pari_sp ltop = avma, av;
-  long s, D, L0, nprimes, /* maxprimes, *ps, *ts,*/ N;
+  long s, D, L0, nprimes, maxprimes, *ps, *ts, N;
   double ht;
   GEN pol, P, H;
-  /* modpoly_disc_info dinfo; */
+  modpoly_disc_info dinfo;
   long inv = INV_G2;
 
   GEN primes;
@@ -1756,7 +1646,31 @@ compute_g2(long L, GEN mp)
   //N = ceil((L + 1)/3.0) + 1;
   N = L + 2;
 
-  primes = simple_modpoly_primes(D, ht, inv);
+  dinfo.D1 = D;
+  dinfo.L0 = L0;
+  dinfo.L1 = 0;
+  dinfo.L = L;
+  dinfo.inv = inv;
+
+  if (L == 2) {
+    primes = pick_primes_level2(D, ht, inv);
+  } else {
+    maxprimes = ceil(ht / (log2(L * L * -D) - 2)) + 1;
+    ps = pari_malloc(maxprimes * sizeof(*ps));
+    ts = pari_malloc(maxprimes * sizeof(*ts));
+    nprimes = modpoly_pickD_primes(ps, ts, maxprimes, 0, 0, 0, ht, &dinfo);
+
+    if ( ! nprimes)
+      pari_err_BUG("compute_g2: no primes found");
+
+    primes = cgetg(nprimes + 1, t_VECSMALL);
+    for (s = 1; s <= nprimes; ++s)
+      primes[s] = ps[s - 1];
+
+    pari_free(ps);
+    pari_free(ts);
+  }
+
   nprimes = lg(primes);
 
   av = avma;
@@ -1786,7 +1700,7 @@ compute_g2(long L, GEN mp)
       modpoly_at_ji = Flm_Flc_mul_pre(Phip, jpows, p, pi);
       mprts = Flx_roots(Flv_to_Flx(modpoly_at_ji, 0), p);
       if (lg(mprts) != L + 2)
-        pari_err_BUG("insufficient roots");
+        pari_err_BUG("compute_g2");
 
       for (k = 1; k < lg(mprts); ++k)
         mprts[k] = modfn_root(mprts[k], ne, inv);
@@ -2978,7 +2892,7 @@ modpoly_pickD_primes(
     /* can't get odd p with D=1 mod 8 unless v is even */
     if ((v & 1) && (D & 7) == 1)
       continue;
-    /* don't use v divisible by 4 for ell=2 (we could remove this restriction, for a cost) */
+    /* don't use v divisible by 4 for ell0=2 (we could remove this restriction, for a cost) */
     if (ell0 == 2 && !(v & 3))
       continue;
     /* can't get p=3mod4 if v^2D is 0 mod 16 */
