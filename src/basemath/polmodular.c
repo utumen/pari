@@ -1324,14 +1324,14 @@ evaluated_modpoly_coeffs(
 
 
 INLINE void
-interpolate_coeffs(
-  GEN modpoly_modp, /* Return parameter */
-  long L, ulong p, GEN j_invs, GEN coeff_mat)
+interpolate_coeffs(GEN modpoly_modp, long L, ulong p, GEN j_invs, GEN coeff_mat)
 {
   pari_sp av = avma;
-  GEN pols = Flv_FlvV_polint(j_invs, coeff_mat, p, 0);
-  long i;
-  for (i = 1; i <= L + 2; ++i) {
+  GEN pols;
+  long i, njs = lg(j_invs) - 1;
+
+  pols = Flv_FlvV_polint(j_invs, coeff_mat, p, 0);
+  for (i = 1; i <= njs; ++i) {
     GEN pol = gel(pols, i);
     long k, maxk = lg(pol);
     for (k = 2; k < maxk; ++k)
@@ -1375,6 +1375,29 @@ modfn_root(ulong j, norm_eqn_t ne, long inv)
   return rt;
 }
 
+INLINE ulong
+modfn_preimage(ulong x, norm_eqn_t ne, long inv)
+{
+  ulong x24, p, pi;
+  switch (inv) {
+  case INV_J:
+    return x;
+  case INV_G2:
+    return Fl_powu_pre(x, 3, ne->p, ne->pi);
+  case INV_F:
+    /* TODO: Can we avoid recalculating some of this each time. */
+    /* (X^24 - 16)^3 - X^24 * j
+     * = X^72 - 48*X^48 + (768 - j)*X^24 - 4096 */
+    p = ne->p;
+    pi = ne->pi;
+    x24 = Fl_powu_pre(x, 24, p, pi);
+    return Fl_div(Fl_powu_pre(Fl_sub(x24, 16 % p, p), 3, p, pi), x24, p);
+  default:
+    pari_err(e_MISC, "Unknown invariant");
+  }
+  return ULONG_MAX;
+}
+
 
 /*
  * This is Sutherland 2012, Algorithm 2.1, p16.
@@ -1384,11 +1407,11 @@ polmodular_split_p_Flm(
   ulong L, GEN hilb, GEN factu, norm_eqn_t ne, GEN *mpdb,
   const modpoly_disc_info *dinfo)
 {
-  ulong j0, j0_rt, j0pr, j0pr_rt, j1pr, j1pr_rt;
+  ulong j0, j0_rt, j0pr, j0pr_rt, j1, j1pr, j1pr_rt;
   ulong n, card, val, p = ne->p;
-  long nj_selected = L + 2;
+  long nj_selected = ceil((L + 1)/(double)inv_sparse_factor(dinfo->inv)) + 1;
   GEN surface_js, floor_js, coeffs;
-  GEN modpoly_modp = zero_Flm_copy(L + 2, L + 2);
+  GEN phi_modp = zero_Flm_copy(nj_selected, L + 2);;
   pari_sp av = avma;
 
   /* Precomputation */
@@ -1404,18 +1427,21 @@ polmodular_split_p_Flm(
   if (DEBUGLEVEL)
     pari_printf("floor_js:\n%Ps\n", floor_js);
 
-  j1pr = compute_L_isogenous_curve(L, n, ne, surface_js[2], card, val);
+  //pari_printf("surf js: %Ps\n", surface_js);
+
+  j1 = modfn_preimage(surface_js[2], ne, dinfo->inv);
+  j1pr = compute_L_isogenous_curve(L, n, ne, j1, card, val);
   j1pr_rt = modfn_root(j1pr, ne, dinfo->inv);
   coeffs = evaluated_modpoly_coeffs(L, p, dinfo, nj_selected,
                                     surface_js, floor_js, j1pr_rt);
+  //pari_printf("surf js: %Ps\n", surface_js);
   setlg(surface_js, nj_selected + 1);
-  interpolate_coeffs(modpoly_modp, L, p, surface_js, coeffs);
+  interpolate_coeffs(phi_modp, L, p, surface_js, coeffs);
 
-  dbg_printf3(3, "  Phi_%lu(X, Y) (mod %lu) = %Ps\n",
-             L, p, modpoly_modp);
+  dbg_printf3(3, "  Phi_%lu(X, Y) (mod %lu) = %Ps\n", L, p, phi_modp);
 
   avma = av;
-  return modpoly_modp;
+  return phi_modp;
 }
 
 
