@@ -95,21 +95,17 @@ inv_height_factor(int inv)
 INLINE int
 inv_sparse_factor(int inv)
 {
-  long sf = 0;
   switch (inv) {
   case INV_J:
-    sf = 1;
-    break;
+    return 1;
   case INV_G2:
-    sf = 3;
-    break;
+    return 3;
   case INV_F:
-    sf = 24;
-    break;
+    return 24;
   default:
     pari_err(e_MISC, "Unknown invariant");
   }
-  return sf;
+  return 0;
 }
 
 #define IQ_FILTER_1MOD3 1
@@ -120,42 +116,34 @@ inv_sparse_factor(int inv)
 INLINE int
 inv_pfilter(int inv)
 {
-  int filter = 0;
   switch (inv) {
   case INV_J:
-    filter = 0;
-    break;
+    return 0;
   case INV_G2:
-    filter = IQ_FILTER_1MOD3; /* ensure unique cube roots */
-    break;
+    return IQ_FILTER_1MOD3; /* ensure unique cube roots */
   case INV_F:
     /* also ensure at most two 4th/8th roots */
-    filter = IQ_FILTER_1MOD3 | IQ_FILTER_1MOD4;
-    break;
+    return IQ_FILTER_1MOD3 | IQ_FILTER_1MOD4;
   default:
     pari_err(e_MISC, "Unknown invariant");
   }
-  return filter;
+  return -1;
 }
 
 INLINE int
 inv_good_discriminant_for_modpoly(long D, int inv)
 {
-  long good = 0;
   switch (inv) {
   case INV_J:
-    good = 1;
-    break;
+    return 1;
   case INV_G2:
-    good = !!(D % 3);
-    break;
+    return !!(D % 3);
   case INV_F:
-    good = (D % 3) && ((-D & 7) == 7);
-    break;
+    return (D % 3) && ((-D & 7) == 7);
   default:
     pari_err(e_MISC, "Unknown invariant");
   }
-  return good;
+  return 0;
 }
 
 /* Certain invariants require that D not have 2 in it's conductor, but
@@ -164,34 +152,29 @@ inv_good_discriminant_for_modpoly(long D, int inv)
 INLINE int
 inv_odd_conductor(int inv)
 {
-  int fodd = 0;
   switch (inv) {
   case INV_F:
-    fodd = 1;
-    break;
+    return 1;
   }
-  return fodd;
+  return 0;
 }
 
 INLINE int
 inv_good_prime(long p, int inv)
 {
-  int good = 0;
   switch (inv) {
   case INV_J:
-    good = 1;
-    break;
+    return 1;
   case INV_G2:
-    good = (p % 3) == 2;
-    break;
+    return (p % 3) == 2;
   case INV_F:
     if ((p % 3) == 2)
-      good = (p & 3) != 1;
+      return (p & 3) != 1;
     break;
   default:
     pari_err(e_MISC, "Unknown invariant");
   }
-  return good;
+  return 0;
 }
 /* END Code from "class_inv.h" */
 
