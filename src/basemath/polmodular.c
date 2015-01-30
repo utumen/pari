@@ -1644,6 +1644,7 @@ polmodular0_ZM(
   modpoly_disc_info_clear(dinfo);
   pari_free(dinfo);
   polmodular_db_clear(mpdb);
+  polmodular_db_clear(jdb);
   if (J)
     return gerepileupto(ltop, FpM_red(modpoly, Q));
   return gerepileupto(ltop, modpoly);
