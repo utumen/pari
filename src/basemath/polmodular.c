@@ -1729,7 +1729,6 @@ pick_primes_level2(long D, double ht, long inv)
         if (p > (1UL << (BITS_IN_LONG - 2)))
           break;
         if (inv_good_prime(p, inv) && uisprime(p)) {
-          pari_printf("Found p = %lu, t = %lu, v = %lu.\n", p, t, v);
           vecsmalltrunc_append(res, p);
           prime_bits += log2(p);
         }
@@ -1845,7 +1844,6 @@ compute_g2(long L, GEN mp)
       for (k = 2; k < maxk; ++k)
         coeff(coeff_mat, i, k - 1) = f[k];
     }
-    pari_printf("modpoly mod p = %lu:\n%Ps\n", p, coeff_mat);
     // FIXME: lots of stuff still on the stack here.
     (void) ZM_incremental_CRT(&pol, coeff_mat, &P, p);
     if (gc_needed(av, 2))
