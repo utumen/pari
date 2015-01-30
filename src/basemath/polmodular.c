@@ -1324,22 +1324,54 @@ evaluated_modpoly_coeffs(
 
 
 INLINE void
-interpolate_coeffs(GEN modpoly_modp, long L, ulong p, GEN j_invs, GEN coeff_mat)
+interpolate_coeffs(GEN phi_modp, long L, ulong p, GEN j_invs, GEN coeff_mat)
 {
   pari_sp av = avma;
-  GEN pols;
-  long i, njs = lg(j_invs) - 1;
-
-  pols = Flv_FlvV_polint(j_invs, coeff_mat, p, 0);
-  for (i = 1; i <= njs; ++i) {
+  long i;
+  GEN pols = Flv_FlvV_polint(j_invs, coeff_mat, p, 0);
+  for (i = 1; i < lg(pols); ++i) {
     GEN pol = gel(pols, i);
     long k, maxk = lg(pol);
     for (k = 2; k < maxk; ++k)
-      coeff(modpoly_modp, i, k - 1) = pol[k];
+      coeff(phi_modp, k - 1, i) = pol[k];
   }
   avma = av;
 }
 
+
+INLINE long
+Flv_lastnonzero(GEN v)
+{
+  long i;
+  for (i = lg(v) - 1; i > 0; --i)
+    if (v[i])
+      break;
+  return i;
+}
+
+
+INLINE void
+fix_up_things(GEN phi, long L, long s)
+{
+  long k, deg = L + 1;
+  long maxr;
+  maxr = nbrows(phi);
+  for (k = 0; k <= deg; ) {
+    long i, c = smodss(L * (1 - k) + 1, s);
+    /* TODO: We actually know that the last non-zero element of
+     * gel(phi, k) can't be later than index n + 1, where n is about
+     * (L + 1)/s. */
+    ++k;
+    for (i = Flv_lastnonzero(gel(phi, k)); i > 0; --i) {
+      long r = c + (i - 1) * s + 1;
+      if (r > maxr)
+        pari_printf("boo hoo: c = %ld, i = %ld, s = %ld, r = %ld\n", c, i, s, r);
+      coeff(phi, r, k) = coeff(phi, i, k);
+      if (r != i)
+        coeff(phi, i, k) = 0;
+    }
+  }
+}
 
 INLINE ulong
 modfn_root(ulong j, norm_eqn_t ne, long inv)
@@ -1399,6 +1431,41 @@ modfn_preimage(ulong x, norm_eqn_t ne, long inv)
 }
 
 
+INLINE void
+Flv_powu_inplace_pre(GEN v, ulong n, ulong p, ulong pi)
+{
+  long i;
+  for (i = 1; i < lg(v); ++i)
+    v[i] = Fl_powu_pre(v[i], n, p, pi);
+}
+
+INLINE void
+adjust_coeffs(GEN coeffs, GEN js, long L, long s, ulong p, ulong pi)
+{
+  pari_sp av = avma;
+  long k;
+  GEN pows, inv_js;
+  if (s == 1)
+    return;
+
+  pows = cgetg(s + 1, t_VEC);
+  gel(pows, 1) = const_vecsmall(lg(js) - 1, 1);
+  inv_js = Flv_inv_pre(js, p, pi);
+  gel(pows, 2) = inv_js;
+  for (k = 3; k <= s; ++k) {
+    gel(pows, k) = gcopy(inv_js);
+    Flv_powu_inplace_pre(gel(pows, k), k - 1, p, pi);
+  }
+
+  for (k = 1; k < lg(coeffs); ++k) {
+    long i, c = smodss(L * (1 - (k - 1)) + 1, s);
+    GEN col = gel(coeffs, k), C = gel(pows, c + 1);
+    for (i = 1; i < lg(col); ++i)
+      col[i] = Fl_mul_pre(col[i], C[i], p, pi);
+  }
+  avma = av;
+}
+
 /*
  * This is Sutherland 2012, Algorithm 2.1, p16.
  */
@@ -1408,10 +1475,11 @@ polmodular_split_p_Flm(
   const modpoly_disc_info *dinfo)
 {
   ulong j0, j0_rt, j0pr, j0pr_rt, j1, j1pr, j1pr_rt;
-  ulong n, card, val, p = ne->p;
-  long nj_selected = ceil((L + 1)/(double)inv_sparse_factor(dinfo->inv)) + 1;
+  ulong n, card, val, p = ne->p, pi = ne->pi;
+  long s = inv_sparse_factor(dinfo->inv);
+  long nj_selected = ceil((L + 1)/(double)s) + 1;
   GEN surface_js, floor_js, coeffs;
-  GEN phi_modp = zero_Flm_copy(nj_selected, L + 2);;
+  GEN phi_modp = zero_Flm_copy(L + 2, L + 2);
   pari_sp av = avma;
 
   /* Precomputation */
@@ -1436,7 +1504,11 @@ polmodular_split_p_Flm(
                                     surface_js, floor_js, j1pr_rt);
   //pari_printf("surf js: %Ps\n", surface_js);
   setlg(surface_js, nj_selected + 1);
+  adjust_coeffs(coeffs, surface_js, L, s, p, pi);
+  Flv_powu_inplace_pre(surface_js, s, p, pi);
   interpolate_coeffs(phi_modp, L, p, surface_js, coeffs);
+  if (dinfo->inv != INV_J)
+    fix_up_things(phi_modp, L, s);
 
   dbg_printf3(3, "  Phi_%lu(X, Y) (mod %lu) = %Ps\n", L, p, phi_modp);
 
