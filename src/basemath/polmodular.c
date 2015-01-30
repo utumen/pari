@@ -1471,7 +1471,7 @@ adjust_coeffs(GEN coeffs, GEN js, long L, long s, ulong p, ulong pi)
  */
 static GEN
 polmodular_split_p_Flm(
-  ulong L, GEN hilb, GEN factu, norm_eqn_t ne, GEN *mpdb,
+  ulong L, GEN hilb, GEN factu, norm_eqn_t ne, GEN *mpdb, GEN *jdb,
   const modpoly_disc_info *dinfo)
 {
   ulong j0, j0_rt, j0pr, j0pr_rt, j1, j1pr, j1pr_rt;
@@ -1486,7 +1486,7 @@ polmodular_split_p_Flm(
   card = p + 1 - ne->t;
   val = u_lvalrem(card, L, &n); /* n = card / L^{v_L(card)} */
 
-  j0 = oneroot_of_classpoly(hilb, factu, ne, mpdb);
+  j0 = oneroot_of_classpoly(hilb, factu, ne, jdb);
   j0_rt = modfn_root(j0, ne, dinfo->inv);
   surface_js = enum_volcano_surface(dinfo, ne, j0_rt, mpdb);
   j0pr = compute_L_isogenous_curve(L, n, ne, j0, card, val);
@@ -1580,7 +1580,7 @@ polmodular0_ZM(
   pari_sp ltop = avma, btop, av;
   long D, DK, i;
   ulong cond, v;
-  GEN mpdb, factu, hilb, j_powers, modpoly, P;
+  GEN mpdb, jdb, factu, hilb, j_powers, modpoly, P;
   norm_eqn_t ne;
   modpoly_disc_info *dinfo;
 
@@ -1590,6 +1590,7 @@ polmodular0_ZM(
 
   av = avma;
   mpdb = polmodular_db_init(0, inv);
+  jdb = polmodular_db_init(0, INV_J);
 
   dbg_printf2(1, "Selected discriminant D = %ld which has conductor u = %ld.",
               D, cond);
@@ -1627,7 +1628,7 @@ polmodular0_ZM(
     norm_eqn_update(ne, t, p);
 
     av = avma;
-    modpoly_modp = polmodular_split_p_Flm(L, hilb, factu, ne, &mpdb, dinfo);
+    modpoly_modp = polmodular_split_p_Flm(L, hilb, factu, ne, &mpdb, &jdb, dinfo);
     if (J) {
       modpoly_modp = eval_modpoly_modp(modpoly_modp, j_powers, ne, compute_derivs);
       modpoly_modp = gerepileupto(av, modpoly_modp);
