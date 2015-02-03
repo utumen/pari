@@ -41,21 +41,17 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 INLINE long
 inv_level(int inv)
 {
-  int lvl = 0;
   switch (inv) {
   case INV_J:
-    lvl = 1;
-    break;
+    return 1;
   case INV_G2:
-    lvl = 3;
-    break;
+    return 3;
   case INV_F:
-    lvl = 6;
-    break;
+    return 6;
   default:
     pari_err(e_MISC, "Unknown invariant");
   }
-  return lvl;
+  return 0;
 }
 
 /* Where applicable, returns N=p1*p2 (possibly p2=1) s.t. two j's
@@ -74,21 +70,17 @@ inv_degree(long *p1, long *p2, int inv)
 INLINE double
 inv_height_factor(int inv)
 {
-  double hf = 0.0;
   switch (inv) {
   case INV_J:
-    hf = 1.0;
-    break;
+    return 1.0;
   case INV_G2:
-    hf = 3.0;
-    break;
+    return 3.0;
   case INV_F:
-    hf = 72.0;
-    break;
+    return 72.0;
   default:
     pari_err(e_MISC, "Unknown invariant");
   }
-  return hf;
+  return 0.0;
 }
 
 
