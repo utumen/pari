@@ -1484,11 +1484,14 @@ polmodular_split_p_Flm(
   j0pr = compute_L_isogenous_curve(L, n, ne, j0, card, val);
   j0pr_rt = modfn_root(j0pr, ne, dinfo->inv);
   floor_js = enum_floor_curves(L, ne, j0pr_rt, mpdb, dinfo);
+
   if (DEBUGLEVEL)
     pari_printf("floor_js:\n%Ps\n", floor_js);
 
   //pari_printf("surf js: %Ps\n", surface_js);
 
+  /* NB: Not sure this is the correct way to orient the surface and
+   * floor but it seems to work. */
   j1 = modfn_preimage(surface_js[2], ne, dinfo->inv);
   j1pr = compute_L_isogenous_curve(L, n, ne, j1, card, val);
   j1pr_rt = modfn_root(j1pr, ne, dinfo->inv);
@@ -1667,6 +1670,52 @@ sympol_to_ZM(GEN phi, long L)
   return res;
 }
 
+#define PHI_DIR "/home/hlaw/local/share/classpoly/phi_files/"
+
+GEN
+avs_modpoly(long L, long inv)
+{
+  pari_sp av = avma;
+  FILE *f;
+  char *fname, *invstr = "", buf[BUFSIZ];
+  GEN P;
+
+  switch (inv) {
+  case INV_J:
+    invstr = "j"; break;
+  case INV_F:
+    invstr = "f"; break;
+  case INV_G2:
+    invstr = "g2"; break;
+  default:
+    pari_err(e_MISC, "Unknown invariant");
+  }
+
+  fname = pari_sprintf(PHI_DIR "phi_%s_%d.txt", invstr, L);
+  f = fopen(fname, "r");
+  pari_free(fname);
+  if ( ! f)
+    pari_err(e_MISC, "Couldn't open file");
+
+  P = zeromatcopy(L + 2, L + 2);
+
+  while (fgets(buf, BUFSIZ, f)) {
+    long a, b;
+    char c[BUFSIZ];
+    int n;
+    GEN z;
+
+    n = sscanf(buf, "[%ld, %ld] %s\n", &a, &b, c);
+    if (n == BUFSIZ)
+      pari_err(e_MISC, "Line overflow");
+    z = gp_read_str(c);
+    ++a; ++b;
+    gcoeff(P, a, b) = gcoeff(P, b, a) = z;
+  }
+  fclose(f);
+
+  return gerepileupto(av, P);
+}
 
 static long
 simple_find_disc(long L, long inv, long L0)
@@ -1737,16 +1786,26 @@ pick_primes_level2(long D, double ht, long inv)
 
 
 GEN
-compute_g2(long L, GEN mp)
+compute_g2(long L, GEN mp, long inv)
 {
   pari_sp ltop = avma, av;
   long s, D, L0, nprimes, maxprimes, *ps, *ts, N;
   double ht;
   GEN pol, P, H;
   modpoly_disc_info dinfo;
-  long inv = INV_G2;
 
   GEN primes;
+
+  if (inv == INV_F) {
+    switch (L) {
+    case 5:
+      return gp_read_str("[0,0,0,0,0,0,1;0,4,0,0,0,0,0;0,0,0,0,0,0,0;0,0,0,0,0,0,0;0,0,0,0,0,0,0;0,0,0,0,0,-1,0;1,0,0,0,0,0,0]");
+    case 7:
+      return gp_read_str("[0,0,0,0,0,0,0,0,1;0,-8,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0;0,0,0,0,7,0,0,0,0;0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,-1,0;1,0,0,0,0,0,0,0,0]");
+    default:
+      pari_err(e_MISC, "Invalid level for Weber");
+    }
+  }
 
   L0 = select_L0(L, inv);
   D = simple_find_disc(L, inv, L0);
@@ -1775,6 +1834,7 @@ compute_g2(long L, GEN mp)
     if ( ! nprimes)
       pari_err_BUG("compute_g2: no primes found");
 
+    /* FIXME: This is unnecessary */
     primes = cgetg(nprimes + 1, t_VECSMALL);
     for (s = 1; s <= nprimes; ++s)
       primes[s] = ps[s - 1];
@@ -1872,9 +1932,8 @@ polmodular_small_ZM(long L, long inv)
   case INV_J:
     break;
   case INV_G2:
-    mp = compute_g2(L, mp);
-    break;
   case INV_F:
+    mp = compute_g2(L, mp, inv);
     break;
   }
   return gerepilecopy(av, mp);
