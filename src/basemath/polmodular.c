@@ -1107,7 +1107,8 @@ compute_L_isogenous_curve(
  * j_invs.
  */
 static void
-identify_L_sqr_cycle(GEN res, const modpoly_disc_info *dinfo, GEN j_invs, ulong j_idx)
+identify_L_sqr_cycle(
+  GEN res, const modpoly_disc_info *dinfo, GEN j_invs, ulong j_idx)
 {
   pari_sp av = avma;
   long idx, m;
@@ -1115,8 +1116,7 @@ identify_L_sqr_cycle(GEN res, const modpoly_disc_info *dinfo, GEN j_invs, ulong 
   long cyc_gen_0, cyc_gen_1, cyc_elt_0, cyc_elt_1;
   long L = dinfo->L;
   long use_L1 = dinfo->L1 != 0;
-  GEN tst = cgetg(L, t_VECSMALL), indices = cgetg(L, t_VECSMALL);
-  long *tmp;
+  GEN indices = cgetg(L, t_VECSMALL);
 
   m = dinfo->n2;
   cyc_gen_0 = dinfo->dl2_0;
@@ -1142,20 +1142,13 @@ identify_L_sqr_cycle(GEN res, const modpoly_disc_info *dinfo, GEN j_invs, ulong 
     cyc_elt_1 %= 2;
   }
 
-#if 0
-  tmp = &j_invs[1];
-  for (i = 1; i <= L - 1; ++i)
-    tst[i] = tmp[(((i - 1)*dinfo->n1 + j_idx) % glength(j_invs))];
-  vecsmall_sort(tst);
-  /*vecsmall_sort(res);*/
-  vecsmall_sort(indices);
-  if (DEBUGLEVEL)
-    pari_printf("R_j_idx = %lu, j_exp = [%lu, %lu], indices: %Ps\n", j_idx, j_exp_0, j_exp_1, indices);
-  /*
-  if ( ! gequal(tst, res))
-    pari_printf("Failure:\n  res = %Ps\n  tst = %Ps\n", res, tst);
-  */
-#endif
+  if (DEBUGLEVEL) {
+    GEN diffs = cgetg(L - 1, t_VECSMALL);
+    vecsmall_sort(indices);
+    for (i = 2; i <= L - 1; ++i)
+      diffs[i - 1] = indices[i] - indices[i - 1];
+    pari_printf("R_j_idx = %lu, j_exp = [%lu, %lu], indices: %Ps, diffs: %Ps\n", j_idx, j_exp_0, j_exp_1, indices, diffs);
+  }
   avma = av;
 }
 
