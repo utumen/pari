@@ -6,13 +6,16 @@ Done for version 2.7.6 (released */05/2016):
 
   Fixed
     1- [from 2.7.5] O(1) == O(x) returned 0 [#1765]
-    2- K.codiff incorrect if [K:Q] > 2                                   [F130]
-    3- nfrootsof1(polcyclo(85)) -> 85 instead of 170 [#1766]             [F134]
-    4- at \p19, polroots((x+1)^2*(x-1)^7*(x^2-x+1)^5*1.0)-> SEGV [#1767] [F135]
-MC  5- memory leak in pari_close: sopath not freed                       [F138]
-    6- isprimepower(30011^(3*17)) returned 0                             [F141]
-BA  7- my(s=1,a=0);forstep(i=1,20,s,s++;a+=i);a -> wrong result          [F146]
-    8- sqrt(0) -> loss of accuracy (sqrtn was correct)                   [F148]
+    2- matsolve(a,b) and a^(-1) gave wrong results [or SEGV] when t_MAT  [F86]
+       a was not square and a,b "modular" (F2m,Flm,FpM,FqM,F2xqM,FlxqM)
+       same for x^(-1) [#1666]
+    3- K.codiff incorrect if [K:Q] > 2                                   [F130]
+    4- nfrootsof1(polcyclo(85)) -> 85 instead of 170 [#1766]             [F133]
+    5- at \p19, polroots((x+1)^2*(x-1)^7*(x^2-x+1)^5*1.0)-> SEGV [#1767] [F134]
+MC  6- memory leak in pari_close: sopath not freed                       [F138]
+    7- isprimepower(30011^(3*17)) returned 0                             [F141]
+BA  8- my(s=1,a=0);forstep(i=1,20,s,s++;a+=i);a -> wrong result          [F146]
+    9- sqrt(0) -> loss of accuracy (sqrtn was correct)                   [F148]
 
 Done for version 2.7.5 (released 09/11/2015):
 [last column crossreferences current development release 2.8.0]
