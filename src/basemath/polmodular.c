@@ -1380,8 +1380,15 @@ Flv_lastnonzero(GEN v)
 }
 
 
+/*
+ * Assuming the matrix of coefficients in phi corresponds to
+ * polynomials phi_k^* satisfying Y^c phi_k^*(Y^s) for c in {0, 1,
+ * ..., s} satisfying c + Lk = L + 1 (mod s), change phi so that the
+ * coefficients are for the polynomials Y^c phi_k^*(Y^s) (s is the
+ * sparsity factor).
+ */
 INLINE void
-fix_up_things(GEN phi, long L, long s)
+expand_polys(GEN phi, long L, long s)
 {
   long k, deg = L + 1;
   long maxr;
@@ -1541,7 +1548,7 @@ polmodular_split_p_Flm(
   Flv_powu_inplace_pre(surface_js, s, p, pi);
   interpolate_coeffs(phi_modp, L, p, surface_js, coeffs);
   if (dinfo->inv != INV_J)
-    fix_up_things(phi_modp, L, s);
+    expand_polys(phi_modp, L, s);
 
   dbg_printf3(3, "  Phi_%lu(X, Y) (mod %lu) = %Ps\n", L, p, phi_modp);
 
