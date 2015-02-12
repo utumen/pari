@@ -1237,15 +1237,20 @@ append_neighbours(GEN rts, GEN surface_js, long njs, long L, long m, long i)
   rts[L + 1] = surface_js[r_idx];
 }
 
-INLINE void
-roots_to_coeffs(GEN coeffs, GEN rts, ulong p, long L, long i)
+INLINE GEN
+roots_to_coeffs(GEN rts, ulong p, long L)
 {
-  pari_sp av = avma;
-  long k;
-  GEN modpol = Flv_roots_to_pol(rts, p, 0);
-  for (k = 1; k <= L + 2; ++k)
-    coeff(coeffs, i, k) = modpol[k + 1];
-  avma = av;
+  pari_sp av;
+  long i, k;
+  GEN M = zero_Flm_copy(lg(rts) - 1, L + 2);
+  av = avma;
+  for (i = 1; i < lg(rts); ++i) {
+    GEN modpol = Flv_roots_to_pol(gel(rts, i), p, 0);
+    for (k = 1; k <= L + 2; ++k)
+      coeff(M, i, k) = modpol[k + 1];
+    avma = av;
+  }
+  return M;
 }
 
 
@@ -1263,39 +1268,38 @@ vecsmall_pick(GEN res, GEN v, GEN indices)
 /* The first element of surface_js must lie above the first element of
  * floor_js. */
 INLINE GEN
-evaluated_modpoly_coeffs(
+root_matrix(
   long L, ulong p, const modpoly_disc_info *dinfo,
   long njinvs, GEN surface_js, GEN floor_js, ulong j1pr_rt)
 {
   pari_sp av;
   long i, m = dinfo->dl1, njs = lg(surface_js) - 1;
-  GEN coeffs = zero_Flm_copy(njinvs, L + 2), rts, cyc;
+  GEN rt_mat = zero_Flm_copy(L + 1, njinvs), rts, cyc;
   av = avma;
-  rts = cgetg(L + 2, t_VECSMALL);
 
   /* i = 1 */
   cyc = get_Lsqr_cycle(dinfo);
+  rts = gel(rt_mat, 1);
   vecsmall_pick(rts, floor_js, cyc);
   append_neighbours(rts, surface_js, njs, L, m, 1);
-  roots_to_coeffs(coeffs, rts, p, L, 1);
 
   /* i = 2 */
   update_Lsqr_cycle(cyc, dinfo);
+  rts = gel(rt_mat, 2);
   vecsmall_pick(rts, floor_js, cyc);
   /* Fix orientation if necessary */
   if (carray_isin(rts + 1, L - 1, j1pr_rt) == L - 1)
     carray_reverse_inplace(surface_js + 2, lg(surface_js) - 2);
   append_neighbours(rts, surface_js, njs, L, m, 2);
-  roots_to_coeffs(coeffs, rts, p, L, 2);
 
   for (i = 3; i <= njinvs; ++i) {
     update_Lsqr_cycle(cyc, dinfo);
+    rts = gel(rt_mat, i);
     vecsmall_pick(rts, floor_js, cyc);
     append_neighbours(rts, surface_js, njs, L, m, i);
-    roots_to_coeffs(coeffs, rts, p, L, i);
   }
   avma = av;
-  return coeffs;
+  return rt_mat;
 }
 
 
@@ -1461,7 +1465,7 @@ polmodular_split_p_Flm(
   ulong n, card, val, p = ne->p, pi = ne->pi;
   long s = inv_sparse_factor(dinfo->inv);
   long nj_selected = ceil((L + 1)/(double)s) + 1;
-  GEN surface_js, floor_js, coeffs;
+  GEN surface_js, floor_js, rts, coeffs;
   GEN phi_modp = zero_Flm_copy(L + 2, L + 2);
   pari_sp av = avma;
 
@@ -1481,8 +1485,9 @@ polmodular_split_p_Flm(
   j1 = modfn_preimage(surface_js[2], ne, dinfo->inv);
   j1pr = compute_L_isogenous_curve(L, n, ne, j1, card, val);
   j1pr_rt = modfn_root(j1pr, ne, dinfo->inv);
-  coeffs = evaluated_modpoly_coeffs(L, p, dinfo, nj_selected,
-                                    surface_js, floor_js, j1pr_rt);
+  rts = root_matrix(L, p, dinfo, nj_selected, surface_js, floor_js, j1pr_rt);
+  coeffs = roots_to_coeffs(rts, p, L);
+
   setlg(surface_js, nj_selected + 1);
   adjust_coeffs(coeffs, surface_js, L, s, p, pi);
   Flv_powu_inplace_pre(surface_js, s, p, pi);
