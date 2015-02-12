@@ -1583,9 +1583,9 @@ norm_eqn_update(norm_eqn_t ne, long t, ulong p)
 INLINE void
 Flv_deriv_pre_inplace(GEN v, long deg, ulong p, ulong pi)
 {
-  long i, ln = lg(v);
-  for (i = ln - 1; i > 1; --i, --deg)
-    v[i] = Fl_mul_pre(v[i - 1], deg % p, p, pi);
+  long i, ln = lg(v), d = deg % p;
+  for (i = ln - 1; i > 1; --i, --d)
+    v[i] = Fl_mul_pre(v[i - 1], d, p, pi);
   v[1] = 0;
 }
 
