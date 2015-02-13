@@ -1288,7 +1288,10 @@ root_matrix(
   rts = gel(rt_mat, 2);
   vecsmall_pick(rts, floor_js, cyc);
   /* Fix orientation if necessary */
-  if (carray_isin(rts + 1, L - 1, j1pr_rt) == L - 1)
+  /* TODO: Check if the second condition predicts whether we get the
+   * correct coeff of X^L Y^L first time or not. */
+  if (carray_isin(rts + 1, L - 1, j1pr_rt) == L - 1
+      && (dinfo->inv != INV_F || carray_isin(rts + 1, L - 1, Fl_neg(j1pr_rt, p)) == L - 1))
     carray_reverse_inplace(surface_js + 2, lg(surface_js) - 2);
   append_neighbours(rts, surface_js, njs, L, m, 2);
 
@@ -1330,6 +1333,38 @@ Flv_lastnonzero(GEN v)
 }
 
 
+INLINE void
+verify_root_signs(GEN rts, GEN surface_js, long L, ulong p)
+{
+  pari_sp av = avma;
+  GEN a = cgetg(lg(rts), t_VECSMALL), surf = cgetg(lg(rts), t_VECSMALL), f;
+  long i;
+
+  /* a[i] is the coeff of X^L in Phi_L(X, j_i) */
+  for (i = 1; i < lg(rts); ++i) {
+    a[i] = Flv_sum(gel(rts, i), p);
+    surf[i] = surface_js[i];
+  }
+
+  f = Flv_polint(a, surf, p, 0);
+  if ( ! gequalm1(f)) {
+    for (i = 1; i < lg(rts); ++i) {
+      surface_js[i] = Fl_neg(surface_js[i], p);
+      coeff(rts, L, i) = Fl_neg(coeff(rts, L, i), p);
+      coeff(rts, L + 1, i) = Fl_neg(coeff(rts, L + 1, i), p);
+    }
+    /* FIXME: This is just for testing */
+    for (i = 1; i < lg(rts); ++i) {
+      a[i] = Flv_sum(gel(rts, i), p);
+      surf[i] = Fl_neg(surf[i], p);
+    }
+    f = Flv_polint(a, surf, p, 0);
+    if ( ! gequalm1(f))
+      pari_err(e_MISC, "Didn't get +/-1");
+  }
+  avma = av;
+}
+
 /*
  * Assuming the matrix of coefficients in phi corresponds to
  * polynomials phi_k^* satisfying Y^c phi_k^*(Y^s) for c in {0, 1,
@@ -1351,11 +1386,14 @@ expand_polys(GEN phi, long L, long s)
     ++k;
     for (i = Flv_lastnonzero(gel(phi, k)); i > 0; --i) {
       long r = c + (i - 1) * s + 1;
-      if (r > maxr)
-        pari_printf("boo hoo: c = %ld, i = %ld, s = %ld, r = %ld\n", c, i, s, r);
-      coeff(phi, r, k) = coeff(phi, i, k);
-      if (r != i)
+      if (r > maxr) {
         coeff(phi, i, k) = 0;
+        continue;
+      }
+      if (r != i) {
+        coeff(phi, r, k) = coeff(phi, i, k);
+        coeff(phi, i, k) = 0;
+      }
     }
   }
 }
@@ -1465,9 +1503,10 @@ polmodular_split_p_Flm(
   ulong n, card, val, p = ne->p, pi = ne->pi;
   long s = inv_sparse_factor(dinfo->inv);
   long nj_selected = ceil((L + 1)/(double)s) + 1;
-  GEN surface_js, floor_js, rts, coeffs;
+  GEN surface_js, floor_js, rts, coeffs, surf;
   GEN phi_modp = zero_Flm_copy(L + 2, L + 2);
   pari_sp av = avma;
+  long tried = 0;
 
   /* Precomputation */
   card = p + 1 - ne->t;
@@ -1486,15 +1525,35 @@ polmodular_split_p_Flm(
   j1pr = compute_L_isogenous_curve(L, n, ne, j1, card, val);
   j1pr_rt = modfn_root(j1pr, ne, dinfo->inv);
   rts = root_matrix(L, p, dinfo, nj_selected, surface_js, floor_js, j1pr_rt);
+  /*
+  if (dinfo->inv == INV_F)
+    verify_root_signs(rts, surface_js, L, p);
+  */
+TRY_AGAIN:
   coeffs = roots_to_coeffs(rts, p, L);
 
-  setlg(surface_js, nj_selected + 1);
-  adjust_coeffs(coeffs, surface_js, L, s, p, pi);
-  Flv_powu_inplace_pre(surface_js, s, p, pi);
-  interpolate_coeffs(phi_modp, L, p, surface_js, coeffs);
-  if (dinfo->inv != INV_J)
+  surf = vecsmall_shorten(surface_js, nj_selected);
+  if (s > 1) {
+    adjust_coeffs(coeffs, surf, L, s, p, pi);
+    Flv_powu_inplace_pre(surf, s, p, pi);
+  }
+  interpolate_coeffs(phi_modp, L, p, surf, coeffs);
+  if (s > 1)
     expand_polys(phi_modp, L, s);
 
+  if (coeff(phi_modp, L + 1, L + 1) != p - 1) {
+    long i;
+    if (tried)
+      pari_err(e_MISC, "Switching signs didn't work");
+
+    for (i = 1; i < lg(rts); ++i) {
+      surface_js[i] = Fl_neg(surface_js[i], p);
+      coeff(rts, L, i) = Fl_neg(coeff(rts, L, i), p);
+      coeff(rts, L + 1, i) = Fl_neg(coeff(rts, L + 1, i), p);
+    }
+    tried = 1;
+    goto TRY_AGAIN;
+  }
   dbg_printf3(3, "  Phi_%lu(X, Y) (mod %lu) = %Ps\n", L, p, phi_modp);
 
   avma = av;
@@ -1804,7 +1863,7 @@ compute_g2(long L, GEN mp, long inv)
 
   /* FIXME: This is INV_G2-specific.  The 3.0 should probably be
    * inv_degree(inv). */
-  //N = ceil((L + 1)/3.0) + 1;
+  /*N = ceil((L + 1)/3.0) + 1;*/
   N = L + 2;
 
   dinfo.D1 = D;
@@ -1849,8 +1908,6 @@ compute_g2(long L, GEN mp, long inv)
 
     Hp = ZX_to_Flx(H, p);
     Hrts = Flx_roots(Hp, p);
-    //for (i = 1; i < lg(Hrts); ++i)
-    //  Hrts[i] = modfn_root(Hrts[i], ne, inv);
     Phip = ZM_to_Flm(mp, p);
     coeff_mat = zero_Flm_copy(N, L + 2);
     av2 = avma;
@@ -1873,7 +1930,6 @@ compute_g2(long L, GEN mp, long inv)
         coeff(coeff_mat, i, k) = modpoly_at_ji[k + 1];
       avma = av2;
     }
-    //pari_printf("coeff_mat for p = %lu:\n%Ps\n", p, coeff_mat);
 
     /* FIXME: *almost* the same as interpolate_coeffs() */
     setlg(Hrts, N + 1);
@@ -1888,7 +1944,7 @@ compute_g2(long L, GEN mp, long inv)
       for (k = 2; k < maxk; ++k)
         coeff(coeff_mat, i, k - 1) = f[k];
     }
-    // FIXME: lots of stuff still on the stack here.
+    /* FIXME: lots of stuff still on the stack here. */
     (void) ZM_incremental_CRT(&pol, coeff_mat, &P, p);
     if (gc_needed(av, 2))
       gerepileall(av, 2, &pol, &P);
