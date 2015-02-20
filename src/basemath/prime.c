@@ -855,6 +855,18 @@ prime_successor(ulong p, ulong n)
   for (i = 1; i < n; i++) (void)forprime_next(&S);
   return forprime_next(&S);
 }
+static THREAD ulong last_prime_n = 1;
+static THREAD ulong last_prime_p = 2;
+static GEN
+last_update(ulong N, GEN p)
+{
+  if (lgefint(p) == 3)
+  {
+    last_prime_n = N;
+    last_prime_p = p[2];
+  }
+  return p;
+}
 /* find the N-th prime */
 static GEN
 prime_table_find_n(ulong N)
@@ -881,6 +893,11 @@ prime_table_find_n(ulong N)
     p = prime_table[i].p;
     n = prime_table[i].n;
   }
+  if (labs(N-n)>labs(N-last_prime_n) && (N>=last_prime_n || last_prime_p<maxp))
+  {
+    p = last_prime_p;
+    n = last_prime_n;
+  }
   /* if beyond prime table, then n <= N */
   d = diffptr + n;
   if (n > N)
@@ -891,12 +908,14 @@ prime_table_find_n(ulong N)
   else if (n < N)
   {
     n = N-n;
-    if (p > maxp) return prime_successor(p, n);
+    if (p > maxp) return last_update(N,prime_successor(p, n));
     do {
-      if (!*d) return prime_successor(p, n);
+      if (!*d) return last_update(N,prime_successor(p, n));
       n--; NEXT_PRIME_VIADIFF(p,d);
     } while (n) ;
   }
+  last_prime_n = N;
+  last_prime_p = p;
   return utoipos(p);
 }
 
