@@ -17,7 +17,7 @@ typedef struct {
   long s, us;
 } pari_timer;
 
-typedef unsigned char *byteptr;
+typedef unsigned short *byteptr;
 typedef ulong pari_sp;
 
 /* iterator over primes */

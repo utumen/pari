@@ -32,7 +32,8 @@ initprimes1(ulong size, long *lenp, ulong *lastp, byteptr p1)
 {
   pari_sp av = avma;
   long k;
-  byteptr q, r, s, p = (byteptr)stack_calloc(size+2), fin = p + size;
+  byteptr q, r, s, p = (byteptr)stack_calloc(sizeof(*p)*(size+2));
+  byteptr fin = p + size;
 
   for (r=q=p,k=1; r<=fin; )
   {
@@ -343,7 +344,7 @@ sieve_chunk(byteptr known_primes, ulong s, byteptr data, ulong n)
   ulong p, cnt = n-1, start = s, delta = 1;
   byteptr q;
 
-  memset(data, 0, n);
+  memset(data, 0, sizeof(*q)*n);
   start >>= 1;  /* (start - 1)/2 */
   start += n; /* Corresponds to the end */
   /* data corresponds to start, q runs over primediffs */
@@ -386,9 +387,9 @@ initprimes0(ulong maxnum, long *lenp, ulong *lastp, byteptr p1)
   /* enough room on the stack ? */
   alloced = (((byteptr)avma) <= ((byteptr)bot) + asize);
   if (alloced)
-    p = (byteptr)pari_malloc(asize+1);
+    p = (byteptr)pari_malloc(sizeof(*p)*(asize+1));
   else
-    p = (byteptr)stack_malloc(asize+1);
+    p = (byteptr)stack_malloc(sizeof(*p)*(asize+1));
   end = p + asize; /* the 0 sentinel goes at end. */
   curlow = last + 2; /* First candidate: know primes up to last (odd). */
   curdiff = end1;
@@ -401,7 +402,7 @@ initprimes0(ulong maxnum, long *lenp, ulong *lastp, byteptr p1)
   prime_above = 3;
   while (remains)
   { /* cycle over arenas; performance not crucial */
-    unsigned char was_delta;
+    unsigned short was_delta;
     if (asize > remains) { asize = remains; end = p + asize; }
     /* Fake the upper limit appropriate for the given arena */
     while (prime_above*prime_above <= curlow + (asize << 1) && *p_prime_above)
@@ -416,7 +417,7 @@ initprimes0(ulong maxnum, long *lenp, ulong *lastp, byteptr p1)
     { /* q runs over addresses corresponding to primes */
       while (*q) q++; /* use sentinel at end */
       if (q >= end) break;
-      *curdiff++ = (unsigned char)(q-plast) << 1; /* < 255 for q < 436273291 */
+      *curdiff++ = (unsigned short)(q-plast) << 1; /* < 255 for q < 436273291 */
     }
     plast -= asize;
     remains -= asize;
@@ -445,11 +446,13 @@ initprimes(ulong maxnum, long *lenp, ulong *lastp)
   byteptr t;
   if (maxnum < 65537)
     maxnum = 65537;
-  else if (maxnum > 436273289)
+  else if (sizeof(*t) == 1 && maxnum > 436273289)
     maxnum = 436273289;
-  t = (byteptr)pari_malloc((size_t) (1.09 * maxnum/log((double)maxnum)) + 146);
+  /* first difference >= 65536 should around exp(256)=1.5e111.
+   * This is ok if longs have at most 369 bits */
+  t = (byteptr)pari_malloc((size_t) (sizeof(*t)*(1.09 * maxnum/log((double)maxnum)) + 146));
   initprimes0(maxnum, lenp, lastp, t);
-  return (byteptr)pari_realloc(t, *lenp);
+  return (byteptr)pari_realloc(t, sizeof(*t)**lenp);
 }
 
 void
