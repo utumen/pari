@@ -2415,10 +2415,19 @@ qform_primeform2(long p, long D)
   return mkqfis(a, b, c);
 }
 
-/*#define dbg_printf pari_printf */
 #undef dbg_printf
-void dbg_printf(char *x, ...) { (void)x; }
-void info_printf(char *x, ...) { (void)x; }
+/* #define dbg_printf pari_printf*/
+
+static void dbg_printf(char *x, ...) {
+  va_list ap;
+  va_start(ap, x);
+  if (DEBUGLEVEL > 0) {
+    pari_vprintf(x, ap);
+  }
+  va_end(ap);
+}
+
+#define info_printf dbg_printf
 
 #define divides(a,b) (!((b) % (a)))
 
@@ -2451,6 +2460,16 @@ select_L0(long L, int inv)
    * INV_F3, so pick ell0 = 5. */
   if (inv == INV_F3)
     return 5;
+
+  /* I've no idea why 5 doesn't work for 19 and 29, nor why 7 and 11
+   * don't work for 19 either. */
+  if (inv == INV_F) {
+    if (L == 19)
+      return 13;
+    else if (L == 29)
+      return 7;
+    return 5;
+  }
 
   /* L0 is the smallest small prime different from ell that doesn't divide inv_N. */
   for (L0 = 2; L0 == L || divides(L0, inv_N); L0 = unextprime(L0 + 1))
@@ -3405,6 +3424,8 @@ discriminant_with_classno_at_least(
   L0 = select_L0(L, inv);
   tab = scanD0(&tablen, maxd, maxh, L0, 0);
   flags = 0; /* MODPOLY_USE_ELL1; */ /* MODPOLY_NO_AUX_ELL | MODPOLY_USE_ELL1; */
+  if (DEBUGLEVEL > 0)
+    pari_printf("Found %ld potential fundamental discriminants\n", tablen);
 
   minbits = modpoly_height_bound(L, inv);
   Dcnt = modpoly_pickD(Ds, L, inv, L0, minbits, flags, tab, tablen);
