@@ -1373,7 +1373,7 @@ verify_root_signs(GEN rts, GEN surface_js, long L, ulong p)
  * sparsity factor).
  */
 INLINE void
-expand_polys(GEN phi, long L, long s)
+inflate_polys(GEN phi, long L, long s)
 {
   long k, deg = L + 1;
   long maxr;
@@ -1473,6 +1473,7 @@ adjust_coeffs(GEN coeffs, GEN js, long L, long s, ulong p, ulong pi)
   if (s == 1)
     return;
 
+  /* pows[i + 1] contains 1 / js[i + 1]^i for i = 0, ..., s - 1. */
   pows = cgetg(s + 1, t_VEC);
   gel(pows, 1) = const_vecsmall(lg(js) - 1, 1);
   inv_js = Flv_inv_pre(js, p, pi);
@@ -1482,6 +1483,10 @@ adjust_coeffs(GEN coeffs, GEN js, long L, long s, ulong p, ulong pi)
     Flv_powu_inplace_pre(gel(pows, k), k - 1, p, pi);
   }
 
+  /* For each column of coefficients coeffs[k] = [a0 .. an],
+   *   replace ai by ai / js[i]^c.
+   * Said in another way, normalise each row i of coeffs by
+   * dividing through by js[i - 1]^c (where c depends on i). */
   for (k = 1; k < lg(coeffs); ++k) {
     long i, c = smodss(L * (1 - (k - 1)) + 1, s);
     GEN col = gel(coeffs, k), C = gel(pows, c + 1);
@@ -1499,13 +1504,13 @@ polmodular_split_p_Flm(
   ulong L, GEN hilb, GEN factu, norm_eqn_t ne, GEN *mpdb, GEN *jdb,
   const modpoly_disc_info *dinfo)
 {
+  pari_sp av = avma, av2;
   ulong j0, j0_rt, j0pr, j0pr_rt, j1, j1pr, j1pr_rt;
   ulong n, card, val, p = ne->p, pi = ne->pi;
   long s = inv_sparse_factor(dinfo->inv);
   long nj_selected = ceil((L + 1)/(double)s) + 1;
   GEN surface_js, floor_js, rts, coeffs, surf;
-  GEN phi_modp = zero_Flm_copy(L + 2, L + 2);
-  pari_sp av = avma;
+  GEN phi_modp;
   long tried = 0;
 
   /* Precomputation */
@@ -1525,27 +1530,26 @@ polmodular_split_p_Flm(
   j1pr = compute_L_isogenous_curve(L, n, ne, j1, card, val);
   j1pr_rt = modfn_root(j1pr, ne, dinfo->inv);
   rts = root_matrix(L, p, dinfo, nj_selected, surface_js, floor_js, j1pr_rt);
-  /*
-  if (dinfo->inv == INV_F)
-    verify_root_signs(rts, surface_js, L, p);
-  */
-TRY_AGAIN:
-  coeffs = roots_to_coeffs(rts, p, L);
 
+TRY_AGAIN:
+  av2 = avma;
+  coeffs = roots_to_coeffs(rts, p, L);
   surf = vecsmall_shorten(surface_js, nj_selected);
   if (s > 1) {
     adjust_coeffs(coeffs, surf, L, s, p, pi);
     Flv_powu_inplace_pre(surf, s, p, pi);
   }
+  phi_modp = zero_Flm_copy(L + 2, L + 2);
   interpolate_coeffs(phi_modp, L, p, surf, coeffs);
   if (s > 1)
-    expand_polys(phi_modp, L, s);
+    inflate_polys(phi_modp, L, s);
 
   if (coeff(phi_modp, L + 1, L + 1) != p - 1) {
     long i;
     if (tried)
       pari_err(e_MISC, "Switching signs didn't work");
 
+    avma = av2;
     for (i = 1; i < lg(rts); ++i) {
       surface_js[i] = Fl_neg(surface_js[i], p);
       coeff(rts, L, i) = Fl_neg(coeff(rts, L, i), p);
@@ -1556,8 +1560,7 @@ TRY_AGAIN:
   }
   dbg_printf3(3, "  Phi_%lu(X, Y) (mod %lu) = %Ps\n", L, p, phi_modp);
 
-  avma = av;
-  return phi_modp;
+  return gerepileupto(av, phi_modp);
 }
 
 
