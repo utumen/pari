@@ -1333,38 +1333,6 @@ Flv_lastnonzero(GEN v)
 }
 
 
-INLINE void
-verify_root_signs(GEN rts, GEN surface_js, long L, ulong p)
-{
-  pari_sp av = avma;
-  GEN a = cgetg(lg(rts), t_VECSMALL), surf = cgetg(lg(rts), t_VECSMALL), f;
-  long i;
-
-  /* a[i] is the coeff of X^L in Phi_L(X, j_i) */
-  for (i = 1; i < lg(rts); ++i) {
-    a[i] = Flv_sum(gel(rts, i), p);
-    surf[i] = surface_js[i];
-  }
-
-  f = Flv_polint(a, surf, p, 0);
-  if ( ! gequalm1(f)) {
-    for (i = 1; i < lg(rts); ++i) {
-      surface_js[i] = Fl_neg(surface_js[i], p);
-      coeff(rts, L, i) = Fl_neg(coeff(rts, L, i), p);
-      coeff(rts, L + 1, i) = Fl_neg(coeff(rts, L + 1, i), p);
-    }
-    /* FIXME: This is just for testing */
-    for (i = 1; i < lg(rts); ++i) {
-      a[i] = Flv_sum(gel(rts, i), p);
-      surf[i] = Fl_neg(surf[i], p);
-    }
-    f = Flv_polint(a, surf, p, 0);
-    if ( ! gequalm1(f))
-      pari_err(e_MISC, "Didn't get +/-1");
-  }
-  avma = av;
-}
-
 /*
  * Assuming the matrix of coefficients in phi corresponds to
  * polynomials phi_k^* satisfying Y^c phi_k^*(Y^s) for c in {0, 1,
