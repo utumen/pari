@@ -49,7 +49,7 @@ inv_level(int inv)
   case INV_F:
     return 6;
   default:
-    pari_err(e_MISC, "Unknown invariant");
+    pari_err_BUG("inv_level");
   }
   return 0;
 }
@@ -78,7 +78,7 @@ inv_height_factor(int inv)
   case INV_F:
     return 72.0;
   default:
-    pari_err(e_MISC, "Unknown invariant");
+    pari_err_BUG("inv_height_factor");
   }
   return 0.0;
 }
@@ -95,7 +95,7 @@ inv_sparse_factor(int inv)
   case INV_F:
     return 24;
   default:
-    pari_err(e_MISC, "Unknown invariant");
+    pari_err_BUG("inv_sparse_factor");
   }
   return 0;
 }
@@ -117,7 +117,7 @@ inv_pfilter(int inv)
     /* also ensure at most two 4th/8th roots */
     return IQ_FILTER_1MOD3 | IQ_FILTER_1MOD4;
   default:
-    pari_err(e_MISC, "Unknown invariant");
+    pari_err_BUG("inv_pfilter");
   }
   return -1;
 }
@@ -133,7 +133,7 @@ inv_good_discriminant_for_modpoly(long D, int inv)
   case INV_F:
     return (D % 3) && ((-D & 7) == 7);
   default:
-    pari_err(e_MISC, "Unknown invariant");
+    pari_err_BUG("inv_good_discriminant_for_modpoly");
   }
   return 0;
 }
@@ -164,7 +164,7 @@ inv_good_prime(long p, int inv)
       return (p & 3) != 1;
     break;
   default:
-    pari_err(e_MISC, "Unknown invariant");
+    pari_err_BUG("inv_good_prime");
   }
   return 0;
 }
@@ -181,32 +181,41 @@ mkqfis(long a, long b, long c)
   retmkqfi(stoi(a), stoi(b), stoi(c));
 }
 
-
-GEN clgp_mul(void *E, GEN x, GEN y) {
+GEN
+clgp_mul(void *E, GEN x, GEN y)
+{
   (void) E;
   return qficomp(x, y);
 }
 
-GEN clgp_pow(void *E, GEN x, GEN n) {
+GEN
+clgp_pow(void *E, GEN x, GEN n)
+{
   (void) E;
   return powgi(x, n);
 }
 
-int clgp_equal(GEN x, GEN y) {
+int
+clgp_equal(GEN x, GEN y)
+{
   pari_sp av = avma;
   int res = gequal(redimag(x), redimag(y));
   avma = av;
   return res;
 }
 
-int clgp_equal1(GEN x) {
+int
+clgp_equal1(GEN x)
+{
   pari_sp av = avma;
   int res = gequal1(gel(redimag(x), 1));
   avma = av;
   return res;
 }
 
-GEN clgp_rand(void *E) {
+GEN
+clgp_rand(void *E)
+{
   pari_sp av = avma;
   long D = *(long *) E;
   ulong a, b, c;
@@ -221,7 +230,6 @@ GEN clgp_rand(void *E) {
 struct bb_group grp = {
   clgp_mul, clgp_pow, clgp_rand, hash_GEN, clgp_equal, clgp_equal1, 0
 };
-
 
 
 /**
@@ -560,12 +568,14 @@ Flm_Fl_polmodular_evalx(GEN phi, long L, ulong j, ulong p, ulong pi)
 {
   pari_sp av = avma;
   GEN j_powers, modpol;
-  if (L == 2)
+  switch (L) {
+  case 2:
     return Flm_Fl_phi2_evalx(phi, j, p, pi);
-  if (L == 3)
+  case 3:
     return Flm_Fl_phi3_evalx(phi, j, p, pi);
-  if (L == 5)
+  case 5:
     return Flm_Fl_phi5_evalx(phi, j, p, pi);
+  }
   j_powers = Fl_powers_pre(j, L + 1, p, pi);
   modpol = Flv_to_Flx(Flm_Flc_mul_pre(phi, j_powers, p, pi), 0);
   return gerepileupto(av, modpol);
@@ -752,7 +762,7 @@ fill_parallel_path(
   i = 0;
   j = E;
 
-  /* FIXME: Handle avs' strange case "r == r2", I think for
+  /* TODO: Handle avs' strange case "r == r2", I think for
    * enumerating surface elements */
   i = j;
 
@@ -889,7 +899,7 @@ uQ_calc(ulong a4, ulong a6, ulong xQ, ulong p, ulong pi)
  * Given an elliptic curve E = [a4, a6] over F_p and a non-zero point
  * pt on E, return the quotient E' = E/<P> = [a4_img, a6_img].
  *
- * FIXME: There is an even simpler version of this algorithm in
+ * TODO: Compare with an apparently simpler version of this algorithm in
  * Sutherland 2012, Section 6.4.
  */
 static void
@@ -1178,17 +1188,16 @@ enum_floor_curves(
   /* L^2 D is the discriminant for the order R = Z + L OO. */
   long DR = L * L * ne->D;
   long R_cond = L * ne->u; /* conductor(DR); */
-  /* FIXME: Is this still the right v? */
   long w = R_cond * ne->v;
   if (dinfo->L0 == 2 && dinfo->L1 != 0) {
-    /* FIXME: Calculate these once and for all in polmodular0_ZM(). */
+    /* TODO: Calculate these once and for all in polmodular0_ZM(). */
     long d2 = z_lval(w, 2);
     long dL = z_lval(w, dinfo->L1);
     return enum_j_fast(j0_pr, DR, dinfo->L1, d2, dL, dinfo->n2, mpdb,
         ne->p, ne->pi);
   } else {
     pari_sp av = avma;
-    /* FIXME: Calculate these once and for all in polmodular0_ZM(). */
+    /* TODO: Calculate these once and for all in polmodular0_ZM(). */
     GEN pcp;
     long max_elts;
     norm_eqn_t eqn;
@@ -1266,7 +1275,8 @@ vecsmall_pick(GEN res, GEN v, GEN indices)
 
 
 /* The first element of surface_js must lie above the first element of
- * floor_js. */
+ * floor_js.  Will reverse surface_js if it is not oriented in the
+ * same direction as floor_js. */
 INLINE GEN
 root_matrix(
   long L, ulong p, const modpoly_disc_info *dinfo,
@@ -1371,17 +1381,14 @@ modfn_root(ulong j, norm_eqn_t ne, long inv)
 {
   pari_sp av;
   GEN pol;
-  ulong rt = ULONG_MAX, p = ne->p;
+  ulong rt, p = ne->p;
   switch (inv) {
   case INV_J:
-    rt = j;
-    break;
+    return j;
   case INV_G2:
-    rt = Fl_sqrtl_pre(j, 3, p, ne->pi);
-    break;
+    return Fl_sqrtl_pre(j, 3, p, ne->pi);
   case INV_F:
     av = avma;
-    /* TODO: Can we avoid recalculating some of this each time. */
     /* (X^24 - 16)^3 - X^24 * j
      * = X^72 - 48*X^48 + (768 - j)*X^24 - 4096 */
     pol = const_vecsmall(74, 0);
@@ -1393,11 +1400,11 @@ modfn_root(ulong j, norm_eqn_t ne, long inv)
     /* pol should have 2 roots; we can pick either. */
     rt = Flx_oneroot(pol, p);
     avma = av;
-    break;
+    return rt;
   default:
-    pari_err(e_MISC, "Unknown invariant");
+    pari_err_BUG("modfn_root");
   }
-  return rt;
+  return ULONG_MAX;
 }
 
 INLINE ulong
@@ -1410,15 +1417,14 @@ modfn_preimage(ulong x, norm_eqn_t ne, long inv)
   case INV_G2:
     return Fl_powu_pre(x, 3, ne->p, ne->pi);
   case INV_F:
-    /* TODO: Can we avoid recalculating some of this each time. */
-    /* (X^24 - 16)^3 - X^24 * j
-     * = X^72 - 48*X^48 + (768 - j)*X^24 - 4096 */
+    /* If x satisfies (X^24 - 16)^3 - X^24 * j = 0
+     * then j = (x^24 - 16)^3 / x^24 */
     p = ne->p;
     pi = ne->pi;
     x24 = Fl_powu_pre(x, 24, p, pi);
     return Fl_div(Fl_powu_pre(Fl_sub(x24, 16 % p, p), 3, p, pi), x24, p);
   default:
-    pari_err(e_MISC, "Unknown invariant");
+    pari_err_BUG("modfn_preimage");
   }
   return ULONG_MAX;
 }
@@ -1433,7 +1439,7 @@ Flv_powu_inplace_pre(GEN v, ulong n, ulong p, ulong pi)
 }
 
 INLINE void
-adjust_coeffs(GEN coeffs, GEN js, long L, long s, ulong p, ulong pi)
+normalise_coeffs(GEN coeffs, GEN js, long L, long s, ulong p, ulong pi)
 {
   pari_sp av = avma;
   long k;
@@ -1472,14 +1478,14 @@ polmodular_split_p_Flm(
   ulong L, GEN hilb, GEN factu, norm_eqn_t ne, GEN *mpdb, GEN *jdb,
   const modpoly_disc_info *dinfo)
 {
-  pari_sp av = avma, av2;
+  pari_sp ltop = avma;
   ulong j0, j0_rt, j0pr, j0pr_rt, j1, j1pr, j1pr_rt;
   ulong n, card, val, p = ne->p, pi = ne->pi;
   long s = inv_sparse_factor(dinfo->inv);
   long nj_selected = ceil((L + 1)/(double)s) + 1;
-  GEN surface_js, floor_js, rts, coeffs, surf;
+  GEN surface_js, floor_js, rts;
   GEN phi_modp;
-  long tried = 0;
+  long switched_signs = 0;
 
   /* Precomputation */
   card = p + 1 - ne->t;
@@ -1499,36 +1505,39 @@ polmodular_split_p_Flm(
   j1pr_rt = modfn_root(j1pr, ne, dinfo->inv);
   rts = root_matrix(L, p, dinfo, nj_selected, surface_js, floor_js, j1pr_rt);
 
-TRY_AGAIN:
-  av2 = avma;
-  coeffs = roots_to_coeffs(rts, p, L);
-  surf = vecsmall_shorten(surface_js, nj_selected);
-  if (s > 1) {
-    adjust_coeffs(coeffs, surf, L, s, p, pi);
-    Flv_powu_inplace_pre(surf, s, p, pi);
-  }
-  phi_modp = zero_Flm_copy(L + 2, L + 2);
-  interpolate_coeffs(phi_modp, L, p, surf, coeffs);
-  if (s > 1)
-    inflate_polys(phi_modp, L, s);
-
-  if (coeff(phi_modp, L + 1, L + 1) != p - 1) {
+  do {
+    pari_sp btop = avma;
     long i;
-    if (tried)
-      pari_err(e_MISC, "Switching signs didn't work");
+    GEN coeffs, surf;
 
-    avma = av2;
+    coeffs = roots_to_coeffs(rts, p, L);
+    surf = vecsmall_shorten(surface_js, nj_selected);
+    if (s > 1) {
+      normalise_coeffs(coeffs, surf, L, s, p, pi);
+      Flv_powu_inplace_pre(surf, s, p, pi);
+    }
+    phi_modp = zero_Flm_copy(L + 2, L + 2);
+    interpolate_coeffs(phi_modp, L, p, surf, coeffs);
+    if (s > 1)
+      inflate_polys(phi_modp, L, s);
+
+    if (coeff(phi_modp, L + 1, L + 1) == p - 1)
+      break;
+
+    if (switched_signs)
+      pari_err_BUG("polmodular_split_p_Flm");
+
+    avma = btop;
     for (i = 1; i < lg(rts); ++i) {
       surface_js[i] = Fl_neg(surface_js[i], p);
       coeff(rts, L, i) = Fl_neg(coeff(rts, L, i), p);
       coeff(rts, L + 1, i) = Fl_neg(coeff(rts, L + 1, i), p);
     }
-    tried = 1;
-    goto TRY_AGAIN;
-  }
+    switched_signs = 1;
+  } while (1);
   dbg_printf3(3, "  Phi_%lu(X, Y) (mod %lu) = %Ps\n", L, p, phi_modp);
 
-  return gerepileupto(av, phi_modp);
+  return gerepileupto(ltop, phi_modp);
 }
 
 
@@ -1741,12 +1750,8 @@ static long
 simple_find_disc(long L, long inv, long L0)
 {
   pari_sp av = avma;;
-  long d, N;
+  long d;
 
-  /* FIXME: Not sure this is correct for inv != INV_G2 */
-  /*N = (long)ceil((L + 1) / inv_height_factor(inv)) + 1;*/
-  /* FIXME: use formula above. */
-  N = L + 1;
   /* Need inv_N coprime to D. */
   for (d = 39; ; d += 4) { /* d = unextprime(d + 1)) { */
     long h;
@@ -1757,7 +1762,10 @@ simple_find_disc(long L, long inv, long L0)
       D = stoi(-d);
       H = classno(D);
       h = itos(H);
-      if (h >= N /* && h <= N + 2 */) {
+      /* Usually we'd want to limit how big h is, but this function is
+       * only called for a few small L and it turns out that picking
+       * the first h that's big enough works satisfactorily. */
+      if (h >= L + 1) {
         long n = itos(gen_order(primeform_u(D, L0), H, 0, &grp));
         if (n == h)
           break;
@@ -1819,11 +1827,22 @@ compute_g2(long L, GEN mp, long inv)
   if (inv == INV_F) {
     switch (L) {
     case 5:
-      return gp_read_str("[0,0,0,0,0,0,1;0,4,0,0,0,0,0;0,0,0,0,0,0,0;0,0,0,0,0,0,0;0,0,0,0,0,0,0;0,0,0,0,0,-1,0;1,0,0,0,0,0,0]");
+      /* 7 = L + 2 */
+      pol = zeromatcopy(7, 7);
+      gcoeff(pol, 1, 7) = gcoeff(pol, 7, 1) = gen_1;
+      gcoeff(pol, 2, 2) = stoi(4);
+      gcoeff(pol, 6, 6) = gen_m1;
+      return pol;
     case 7:
-      return gp_read_str("[0,0,0,0,0,0,0,0,1;0,-8,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0;0,0,0,0,7,0,0,0,0;0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,0,0;0,0,0,0,0,0,0,-1,0;1,0,0,0,0,0,0,0,0]");
+      /* 9 = L + 2 */
+      pol = zeromatcopy(9, 9);
+      gcoeff(pol, 1, 9) = gcoeff(pol, 9, 1) = gen_1;
+      gcoeff(pol, 2, 2) = stoi(-8);
+      gcoeff(pol, 5, 5) = stoi(7);
+      gcoeff(pol, 8, 8) = gen_m1;
+      return pol;
     default:
-      pari_err(e_MISC, "Invalid level for Weber");
+      pari_err_BUG("compute_g2: Invalid level for Weber");
     }
   }
 
@@ -1941,7 +1960,7 @@ polmodular_small_ZM(long L, long inv)
     mp = phi7_ZV(); break;
   }
   if ( ! mp)
-    pari_err_BUG("bad L");
+    pari_err_BUG("polmodular_small_ZM");
 
   mp = sympol_to_ZM(mp, L);
 
