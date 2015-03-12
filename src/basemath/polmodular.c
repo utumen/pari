@@ -563,6 +563,27 @@ Flm_Fl_phi5_evalx(GEN phi5, ulong j, ulong p, ulong pi)
   return res;
 }
 
+#if 0
+INLINE GEN
+Flm_Fl_phi5_s24_evalx(GEN phi5, ulong j, ulong p, ulong pi)
+{
+  GEN res = cgetg(9, t_VECSMALL);
+  ulong j2, j4;
+
+  res[1] = 0; /* variable name */
+  j2 = Fl_sqr_pre(j, p, pi);
+  j4 = Fl_sqr_pre(j2, p, pi);
+  res[2] = Fl_mul_pre(j2, j4, p, pi);
+  j2 = Fl_mul_pre(j, j4, p, pi);
+  res[7] = Fl_neg(j2, p);
+  res[4] = res[5] = res[6] = 0;
+  res[3] = Fl_mul_pre(j, coeff(phi5, 2, 2), p, pi);
+  res[8] = 1;
+
+  return res;
+}
+#endif
+
 GEN
 Flm_Fl_polmodular_evalx(GEN phi, long L, ulong j, ulong p, ulong pi)
 {
@@ -574,6 +595,11 @@ Flm_Fl_polmodular_evalx(GEN phi, long L, ulong j, ulong p, ulong pi)
   case 3:
     return Flm_Fl_phi3_evalx(phi, j, p, pi);
   case 5:
+    /* This is, very surprisingly, not obviously faster than the
+     * original code. :(
+    if ( ! coeff(phi, 1, 1))
+      return Flm_Fl_phi5_s24_evalx(phi, j, p, pi);
+    */
     return Flm_Fl_phi5_evalx(phi, j, p, pi);
   }
   j_powers = Fl_powers_pre(j, L + 1, p, pi);
