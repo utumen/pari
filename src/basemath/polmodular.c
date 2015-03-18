@@ -423,8 +423,10 @@ modpoly_disc_info_clear(modpoly_disc_info *dinfo)
   pari_free(dinfo->traces);
 }
 
-static modpoly_disc_info *
-discriminant_with_classno_at_least(long *D, ulong *u, ulong *v, ulong L, int inv);
+#define MODPOLY_MAX_DCNT    64
+
+static long
+discriminant_with_classno_at_least(modpoly_disc_info Ds[MODPOLY_MAX_DCNT], ulong L, int inv);
 
 /* NB: The actual table is included at the end of the file. */
 
@@ -1188,6 +1190,7 @@ oneroot_of_classpoly(
     long L = gel(factu, 1)[i];
     long val = gel(factu, 2)[i];
     GEN phi = polmodular_db_getp(mpdb, L, p);
+    val += z_lval(ne->v, L);
     j0 = descend_volcano(phi, j0, p, pi, 0, L, val, val);
     avma = av;
   }
@@ -1568,22 +1571,38 @@ polmodular_split_p_Flm(
 
 
 INLINE void
-norm_eqn_init(norm_eqn_t ne, long D, long u, long v, long L)
+norm_eqn_init(norm_eqn_t ne, long D, long u, long L)
 {
   memset(ne, 0, sizeof(*ne));
   ne->D = D;
   ne->u = u;
-  ne->v = v * L;
-  ne->w = ne->u * ne->v;
 }
 
 
 INLINE void
-norm_eqn_update(norm_eqn_t ne, long t, ulong p)
+norm_eqn_update(norm_eqn_t ne, long t, ulong p, long L)
 {
+  long res;
+  ulong v, t1, t2;
+
   ne->t = t;
   ne->p = p;
   ne->pi = get_Fl_red(p);
+
+  /* Avoid issues where log2(4*p) is close to BIL. */
+  t1 = t * t;
+  t2 = 4 * p;
+  if (t1 >= t2)
+    t1 = (t1 - t2) / ne->D;
+  else
+    t1 = (t2 - t1) / -ne->D;
+  res = uissquareall(t1, &v);
+  if ( ! res)
+    pari_err_BUG("norm_eqn_update");
+
+  ne->v = v * L;
+  ne->w = ne->u * ne->v;
+
   /* Select twisting parameter. */
   do
     ne->T = random_Fl(p);
@@ -1627,72 +1646,82 @@ polmodular0_ZM(
   int compute_derivs,
   int quit_on_first_stabilisation)
 {
-  pari_sp ltop = avma, btop, av;
-  long D, DK, i;
-  ulong cond, v;
-  GEN mpdb, jdb, factu, hilb, j_powers, modpoly, P;
-  norm_eqn_t ne;
-  modpoly_disc_info *dinfo;
+  pari_sp ltop = avma, zztop;
+  long d, Dcnt;
+  GEN mpdb, jdb, modpoly, P;
+  modpoly_disc_info Ds[MODPOLY_MAX_DCNT];
 
   dbg_printf1(1, "Calculating modular polynomial of level %lu", L);
-  dinfo = discriminant_with_classno_at_least(&D, &cond, &v, L, inv);
-  factu = factoru(cond);
+  Dcnt = discriminant_with_classno_at_least(Ds, L, inv);
 
-  av = avma;
   mpdb = polmodular_db_init(0, inv);
   jdb = polmodular_db_init(0, INV_J);
 
-  dbg_printf2(1, "Selected discriminant D = %ld which has conductor u = %ld.",
-              D, cond);
-
-  DK = dinfo->D0;
-  hilb = polclass(stoi(DK), -1);
-
-  norm_eqn_init(ne, D, cond, v, L);
-
-  if (DEBUGLEVEL) {
-    pari_printf("L0 = %lu, L1 = %lu\n", dinfo->L0, dinfo->L1);
-    pari_printf("n1 = %lu, n2 = %lu, dl1 = %lu, dl2_0 = %lu, dl2_1 = %lu\n",
-        dinfo->n1, dinfo->n2, dinfo->dl1, dinfo->dl2_0, dinfo->dl2_1);
-  }
-
-  j_powers = 0;
-  if (J) {
-    compute_derivs = !!compute_derivs;
-    j_powers = Fp_powers(J, L + 1, Q);
-  }
-
-  btop = avma;
   if (J)
     modpoly = ZM_init_CRT(zero_Flm(L + 2, compute_derivs ? 3 : 1), 1);
   else
     modpoly = ZM_init_CRT(zero_Flm(L + 2, L + 2), 1);
   /* P is the product of all the primes. */
   P = gen_1;
-  for (i = 0; i < dinfo->nprimes; ++i) {
-    ulong p = dinfo->primes[i];
-    ulong t = dinfo->traces[i];
-    GEN modpoly_modp;
-    int stab = 0;
 
-    norm_eqn_update(ne, t, p);
+  zztop = avma;
+  for (d = 0; d < Dcnt; ++d) {
+    pari_sp btop;
+    long D, DK, i;
+    ulong cond;
+    GEN j_powers, factu, hilb;
+    norm_eqn_t ne;
+    modpoly_disc_info *dinfo = &Ds[d];
 
-    av = avma;
-    modpoly_modp = polmodular_split_p_Flm(L, hilb, factu, ne, &mpdb, &jdb, dinfo);
-    if (J) {
-      modpoly_modp = eval_modpoly_modp(modpoly_modp, j_powers, ne, compute_derivs);
-      modpoly_modp = gerepileupto(av, modpoly_modp);
+    D = dinfo->D1;
+    DK = dinfo->D0;
+    cond = sqrt(D / DK);
+    factu = factoru(cond);
+    dbg_printf3(1, "Selected discriminant D = %ld = %ld^2 * %ld.",
+                D, cond, DK);
+
+    hilb = polclass(stoi(DK), -1);
+    norm_eqn_init(ne, D, cond, L);
+
+    if (DEBUGLEVEL) {
+      pari_printf("L0 = %lu, L1 = %lu\n", dinfo->L0, dinfo->L1);
+      pari_printf("n1 = %lu, n2 = %lu, dl1 = %lu, dl2_0 = %lu, dl2_1 = %lu\n",
+          dinfo->n1, dinfo->n2, dinfo->dl1, dinfo->dl2_0, dinfo->dl2_1);
     }
-    stab = ZM_incremental_CRT(&modpoly, modpoly_modp, &P, p);
 
-    if (gc_needed(btop, 2))
-      gerepileall(btop, 2, &modpoly, &P);
-    if (quit_on_first_stabilisation && stab)
-      break;
+    j_powers = 0;
+    if (J) {
+      compute_derivs = !!compute_derivs;
+      j_powers = Fp_powers(J, L + 1, Q);
+    }
+
+    btop = avma;
+    for (i = 0; i < dinfo->nprimes; ++i) {
+      pari_sp av = avma;
+      ulong p = dinfo->primes[i];
+      ulong t = dinfo->traces[i];
+      GEN modpoly_modp;
+      int stab = 0;
+
+      norm_eqn_update(ne, t, p, L);
+
+      av = avma;
+      modpoly_modp = polmodular_split_p_Flm(L, hilb, factu, ne, &mpdb, &jdb, dinfo);
+      if (J) {
+        modpoly_modp = eval_modpoly_modp(modpoly_modp, j_powers, ne, compute_derivs);
+        modpoly_modp = gerepileupto(av, modpoly_modp);
+      }
+      stab = ZM_incremental_CRT(&modpoly, modpoly_modp, &P, p);
+
+      if (gc_needed(btop, 2))
+        gerepileall(btop, 2, &modpoly, &P);
+      if (quit_on_first_stabilisation && stab)
+        break;
+    }
+    modpoly_disc_info_clear(dinfo);
+    gerepileall(zztop, 2, &modpoly, &P);
   }
 
-  modpoly_disc_info_clear(dinfo);
-  pari_free(dinfo);
   polmodular_db_clear(mpdb);
   polmodular_db_clear(jdb);
   if (J)
@@ -1804,7 +1833,7 @@ simple_find_disc(long L, long inv, long L0)
 }
 
 
-static long select_L0(long, int);
+static long select_L0(long, int, long);
 static double modpoly_height_bound(long, long);
 static int modpoly_pickD_primes(
   long *primes, long *traces, int max, long *xprimes, int xcnt, long *totbits, long minbits,
@@ -1872,7 +1901,7 @@ compute_g2(long L, GEN mp, long inv)
     }
   }
 
-  L0 = select_L0(L, inv);
+  L0 = select_L0(L, inv, 0);
   D = simple_find_disc(L, inv, L0);
   ht = modpoly_height_bound(L, inv);
   H = polclass(stoi(D), 0);
@@ -2311,7 +2340,6 @@ phi7_ZV(void)
  * SECTION: Select discriminant for given modpoly level.
  */
 
-#define MODPOLY_MAX_DCNT    64
 /* require an ell1, useful for multi-threading */
 #define MODPOLY_USE_ELL1    1
 /* no bound on ell1 other than the fixed bound MAX_ELL1 - needed to
@@ -2370,9 +2398,9 @@ modpoly_height_bound(long ell, long inv)
   return nbits;
 }
 
-/* small enough so we can write the factorization of a smooth in a 64
+/* small enough so we can write the factorization of a smooth in a BIL
  * bit integer */
-#define SMOOTH_PRIMES  31
+#define SMOOTH_PRIMES  ((BITS_IN_LONG >> 1) - 1)
 
 #define MAX_ELL1      255
 #define AUX_ELLS      6   /* maximum number of auxilliary primes to test */
@@ -2382,7 +2410,7 @@ typedef struct {
   int D, h;
 } D_entry;
 
-static long sc_primes[SMOOTH_PRIMES+1] = {
+static long sc_primes[32] = {
   0, 2, 3, 5, 7, 11, 13, 17, 19 , 23, 29, 31, 37,
   41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89,
   97, 101, 103, 107, 109, 113, 127
@@ -2461,10 +2489,10 @@ discrete_log(GEN a, GEN g, long n, long D)
 }
 
 static long
-select_L0(long L, int inv)
+select_L0(long L, int inv, long initial_L0)
 {
   int inv_N;
-  long L0;
+  long L0 = unextprime(initial_L0 + 1);
 
   inv_N = inv_level(inv);
   if (divides(L, inv_N)) {
@@ -2488,7 +2516,7 @@ select_L0(long L, int inv)
   }
 
   /* L0 is the smallest small prime different from ell that doesn't divide inv_N. */
-  for (L0 = 2; L0 == L || divides(L0, inv_N); L0 = unextprime(L0 + 1))
+  for ( ; L0 == L || divides(L0, inv_N); L0 = unextprime(L0 + 1))
     ;
   return L0;
 }
@@ -2582,6 +2610,7 @@ modpoly_pickD(
     /* extract D0 from D0_entry */
     /*D0 = - (long)(D0_entry.Dh>>H_BITS); */
     D0 = D0_entry.D;
+
     if ( ! inv_good_discriminant_for_modpoly(D0, inv))
       continue;
     /* extract class poly degree from D0_entry */
@@ -2600,7 +2629,7 @@ modpoly_pickD(
       continue;
     }
 
-    /* D0_entry.m is 1 if ord(ell0) < h0, is 0 if ord(ell0) == h0.
+    /* (D0_entry.m & 1) is 1 if ord(ell0) < h0, is 0 if ord(ell0) == h0.
      * Hence (D0_entry.m & 1) + 1 is 2 if ord(ell0) < h0 (hence ==
      * h0/2) and is 1 if ord(ell0) == h0.  Hence n0 = ord(ell0). */
     n0 = h0/((D0_entry.m & 1) + 1);
@@ -2633,6 +2662,11 @@ modpoly_pickD(
     if (totbits > minbits && best_cost && h0*(ell-1) > 3*best_cost)
       break;
 
+    D0_bits = log2(-D0);
+    /* If L^2 D0 is too big to fit in a BIL bit integer, skip D0. */
+    if (D0_bits + 2 * ell_bits > (BITS_IN_LONG - 1))
+      continue;
+
     /* XXX: Is m ord(ell0)?  I though n0 was!  Maybe it's the order of
      * ell0 in L^2 D0? */
     /*m = qform_primeform_exp_fastorder(ell0, n0, ell*ell*D0, n0*(ell-1)); */
@@ -2661,11 +2695,6 @@ modpoly_pickD(
         D0_aux_ells[j++] = sc_primes[aux_elli[i]];
     }
     D0_aux_ells[j] = 0;
-
-    D0_bits = log2(-D0);
-    /* If L^2 D0 is too big to fit in a 64 bit integer, skip D0. */
-    if (D0_bits + 2 * ell_bits > 63)
-      continue;
 
     /* 7 = 2^3 - 1 = 0b111, so D0 & 7 == D0 (mod 8).
      * 0xc = 0b1100, so D0_entry.m & 0xc == 1 + (D0 | 2).
@@ -2719,8 +2748,9 @@ modpoly_pickD(
       /* heuristic early abort -- we may miss some good D1's, but this saves a *lot* of time */
       if (totbits > minbits && best_cost && h1*(ell-1) > 2.2*best_cost)
         continue;
-      /* log2(D0 * (p^j)^2 * L^2 * twofactor) > 63 -- i.e. params too big. */
-      if (D0_bits + 2*j*p_bits + 2*ell_bits + (twofactor && (q & 1) ? 2.0 : 0.0) > 63)
+
+      /* log2(D0 * (p^j)^2 * L^2 * twofactor) > (BIL - 1) -- i.e. params too big. */
+      if (D0_bits + 2*j*p_bits + 2*ell_bits + (twofactor && (q & 1) ? 2.0 : 0.0) > (BITS_IN_LONG - 1))
         continue;
 
       /*n1 = n0*qform_primeform_exp_fastorder (ell0,n0,D1,h1); */
@@ -2994,10 +3024,12 @@ modpoly_pickD(
     } /* END FOR over small primes */
   } /* END WHILE over D0's */
   if (DEBUGLEVEL > 0) {
-    pari_printf("  checked %d fundamental discriminants to find suitable discriminant (Dcnt = %ld)\n", how_many_D0s, Dcnt);
+    pari_printf("  checked %d fundamental discriminants to find suitable "
+                "discriminant (Dcnt = %ld)\n", how_many_D0s, Dcnt);
   }
   if ( ! Dcnt) {
-    pari_err(e_MISC, "*** failed completely for ell=%ld *** \n", ell);
+    if (DEBUGLEVEL > 0)
+      pari_printf("*** failed completely for ell=%ld *** \n", ell);
     return 0;
   }
 
@@ -3043,8 +3075,11 @@ modpoly_pickD(
     }
   }
   if (totbits < minbits) {
-    pari_err(e_MISC, "Only obtained %ld of %ld bits using %d discriminants\n",
-             totbits, minbits, Dcnt);
+    if (DEBUGLEVEL > 0) {
+      pari_printf("Only obtained %ld of %ld bits using %d discriminants\n",
+                  totbits, minbits, Dcnt);
+    }
+    Dcnt = 0;
   }
   pari_free(primes);
   pari_free(Dprimes);
@@ -3401,7 +3436,7 @@ scanD0(long *tablelen, long maxd, long maxh, int ell0, int verbose)
 
     /* bits i and i+1 of m give the 2-bit number 1 + (D|p) where p is
      * the ith prime. */
-    for (i = 1 ; i <= 31; i++) {
+    for (i = 1 ; i <= ((BITS_IN_LONG >> 1) - 1); i++) {
       x = (ulong) (1 + kross(D, PRIMES[i]));
       m |= x << (2*i);
     }
@@ -3423,21 +3458,21 @@ scanD0(long *tablelen, long maxd, long maxh, int ell0, int verbose)
 }
 
 
-static modpoly_disc_info *
+static long
 discriminant_with_classno_at_least(
-  long *D, ulong *u, ulong *v, ulong L, int inv)
+  modpoly_disc_info Ds[MODPOLY_MAX_DCNT], ulong L, int inv)
 {
-  modpoly_disc_info *dinfo = NULL;
   long maxd, maxh, L0, minbits, Dcnt;
   int flags;
   D_entry *tab;
   long tablen;
-  modpoly_disc_info Ds[MODPOLY_MAX_DCNT];
 
-  /* FIXME: Pick these constants more intelligently */
+  L0 = 0;
+  /* TODO: Pick maxd more intelligently */
   maxd = 10000;
-  maxh = 128;
-  L0 = select_L0(L, inv);
+  maxh = L + 4;
+
+  L0 = select_L0(L, inv, L0);
   tab = scanD0(&tablen, maxd, maxh, L0, 0);
   flags = 0; /* MODPOLY_USE_ELL1; */ /* MODPOLY_NO_AUX_ELL | MODPOLY_USE_ELL1; */
   if (DEBUGLEVEL > 0)
@@ -3445,24 +3480,11 @@ discriminant_with_classno_at_least(
 
   minbits = modpoly_height_bound(L, inv);
   Dcnt = modpoly_pickD(Ds, L, inv, L0, minbits, flags, tab, tablen);
-  if (Dcnt > 1)
-    pari_err_BUG("insufficiently many primes found");
 
-  dinfo = pari_malloc(sizeof(modpoly_disc_info));
-  memcpy(dinfo, Ds, sizeof(modpoly_disc_info));
-  *u = sqrt(dinfo->D1 / dinfo->D0);
+  if ( ! Dcnt)
+    pari_err(e_ARCH, "modular polynomial of given level and invariant");
 
-  if (DEBUGLEVEL > 0) {
-    pari_printf("Picked D0 = %ld, D1 = %ld, u = %lu, L0 = %ld, L1 = %ld\n",
-        dinfo->D0, dinfo->D1, *u, dinfo->L0, dinfo->L1);
-  }
-
-  /* FIXME: Find a way to re-use tab when we need multiple modpolys */
+  /* TODO: Find a way to re-use tab when we need multiple modpolys */
   pari_free(tab);
-
-  *D = dinfo->D1;
-  *v = (-*D % 8 == 7) ? 2 : 1;
-  dbg_printf2(2, "-D %% 8 == %lu, selecting vsqr = %lu",
-              -*D % 8, *v * *v);
-  return dinfo;
+  return Dcnt;
 }
