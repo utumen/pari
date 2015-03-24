@@ -473,11 +473,9 @@ Fq_to_Flx(GEN a4, GEN T, ulong p)
   return typ(a4)==t_INT ? Z_to_Flx(a4, p, get_FpX_var(T)): ZX_to_Flx(a4, p);
 }
 
-/*Finds the eigenvalue of the Frobenius given E, ell odd prime, h factor of the
- *ell-division polynomial, p and tr the possible values for the trace
- *(useful for primes with one root)*/
+/* exhaustive search of the eigenvalue */
 static ulong
-find_eigen_value(GEN a4, GEN a6, ulong ell, GEN h, GEN T, GEN p, GEN tr)
+exhaustive_search(GEN a4, GEN a6, ulong ell, GEN h, GEN T, GEN p)
 {
   pari_sp ltop = avma;
   GEN BP, Dr;
@@ -492,25 +490,56 @@ find_eigen_value(GEN a4, GEN a6, ulong ell, GEN h, GEN T, GEN p, GEN tr)
   Dr = BP = Edat.O;
   /*[Gx,Gy], BP, Dr are not points on the curve. */
   /*To obtain the corresponding points, multiply the y-coordinates by Y */
-  if (!tr)
+  pari_sp btop = avma;
+  for (t = 1; t <= (ell>>1); t++)
   {
-    pari_sp btop = avma;
-    for (t = 1; t <= (ell>>1); t++)
+    if (gequal(gel(Dr,2), Edat.Gy))  { avma = ltop; return t; }
+    if (gequal(gel(Dr,2), Edat.nGy)) { avma = ltop; return ell-t; }
+    Dr = pp ? eigenu_elladd(&Edat, Dr, BP): eigen_elladd(&Edat, Dr, BP);
+    Dr = gerepileupto(btop, Dr);
+  }
+  pari_err_BUG("find_eigen_value"); return 0; /* NOT REACHED */;
+}
+
+/*****************************************************************************/
+
+/*Finds the eigenvalue of the Frobenius given E, ell odd prime, h factor of the
+ *ell-division polynomial, p and tr the possible values for the trace
+ *(useful for primes with one root)*/
+static ulong
+find_eigen_value(GEN a4, GEN a6, ulong ell, GEN h, GEN T, GEN p, GEN tr)
+{
+  int search_flag = 0;
+  ulong pp = T ?itou_or_0(p): 0;
+  if (!tr){/* two roots : ell is an Elkies prime */
+    if(pp)/* finite prime field GF(p) with p small or finite field GF(q) with small p */
+      return exhaustive_search(a4,a6,ell,h,T,p);
+    else /* working over GF(p) or GF(q) with q=p^n and p a t_INT */
+      if(T!=NULL)/* working over GF(q) */
+        return exhaustive_search(a4,a6,ell,h,T,p);
+      else /* working over GF(p) */
+        switch(search_flag){
+        case 0:
+          return exhaustive_search(a4,a6,ell,h,T,p);
+        }
+  }
+  else /* one root : t= +/- 2*sqrt(p) mod ell*/
     {
-      if (gequal(gel(Dr,2), Edat.Gy))  { avma = ltop; return t; }
-      if (gequal(gel(Dr,2), Edat.nGy)) { avma = ltop; return ell-t; }
-      Dr = pp ? eigenu_elladd(&Edat, Dr, BP): eigen_elladd(&Edat, Dr, BP);
-      Dr = gerepileupto(btop, Dr);
+      pari_sp ltop = avma;
+      struct eigen_ellinit Edat;
+      GEN BP,Dr;
+      if (pp)
+        init_eigenu(&Edat, Fq_to_Flx(a4, T, pp), Fq_to_Flx(a6, T, pp),
+                    ZXX_to_FlxX(h,pp, get_FpX_var(T)), ZXT_to_FlxT(T,pp), pp);
+      else
+        init_eigen(&Edat, a4, a6, h, T, p);
+      Dr = BP = Edat.O;
+      ulong t = Fl_div(tr[1], 2, ell);
+      if (t < (ell>>1)) t = ell - t;
+      Dr = eigen_ellmulu(&Edat, BP, t);
+      if (gequal(gel(Dr,2), Edat.Gy)) { avma = ltop; return t; }
+      if (gequal(gel(Dr,2), Edat.nGy)) { avma = ltop; return ell - t; }
     }
-  }
-  else
-  {
-    t = Fl_div(tr[1], 2, ell);
-    if (t < (ell>>1)) t = ell - t;
-    Dr = eigen_ellmulu(&Edat, BP, t);
-    if (gequal(gel(Dr,2), Edat.Gy)) { avma = ltop; return t; }
-    if (gequal(gel(Dr,2), Edat.nGy)) { avma = ltop; return ell - t; }
-  }
   pari_err_BUG("find_eigen_value"); return 0; /* NOT REACHED */
 }
 
