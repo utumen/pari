@@ -501,6 +501,276 @@ exhaustive_search(GEN a4, GEN a6, ulong ell, GEN h, GEN T, GEN p)
   pari_err_BUG("find_eigen_value"); return 0; /* NOT REACHED */;
 }
 
+/*******************************************************************************/
+/****    Using Baby-step Giant-step to find the eigenvalue   ****/
+/* cf Gaudry-Morain "Fast algorithms for computing the eigenvalue in the
+ * Schoof-Elkies-Atkin algorithm" */
+
+/* using projective coordinates to compute and store the n multiples of a ell-torsion point P */
+/* used for the first part of baby-step giant-step algorithm */
+/* when exiting the function, F contains the n+2 first multiples needed to compute P,[2]P,...,[n]P */
+/* U and V contains functions used for computation of the multiples and are reused if ell=1 mod 4 */
+static GEN
+compute_multiples(ulong n,GEN U,GEN V,GEN F, GEN a4, GEN a6, GEN fl, GEN p)
+{
+  GEN eF = FpX_get_red(fl,p);
+  GEN R = FpX_mulu(mkpoln(4,gen_1,gen_0,a4,a6),4,p);
+  GEN R2 = FpXQ_sqr(R,eF,p);
+  ulong i,r;
+  if(n==1){
+    GEN mul = cgetg(3,t_VEC);
+    gel(mul,1) = pol_x(0); gel(mul,2) = pol_1(0);
+    return mul;
+  }
+  r = (n+1)>>1;
+  gel(F,1) = pol_1(0);
+  gel(F,2) = pol_1(0);
+  gel(F,3) = FpX_rem(Fp_elldivpol(a4, a6, 3, p), eF, p);
+  gel(F,n+2) = pol_0(0);
+  gel(V,1) = pol_1(0);
+  gel(V,2) = pol_1(0);
+  gel(V,3) = FpXQ_sqr(Fp_elldivpol(a4, a6, 3, p), eF, p);
+  gel(U,1) = pol_0(0); gel(U,2) = FpX_rem(Fp_elldivpol(a4,a6,3,p),eF,p);
+  gel(U,3) = FpX_rem(Fp_elldivpol(a4,a6,4,p),eF,p);
+  for(i=2;i<=r;i++){
+    gel(F,i<<1)=FpX_sub(FpXQ_mul(gel(V,i-1),gel(U,i+1),eF,p),FpXQ_mul(gel(V,i+1),gel(U,i-1),eF,p),p);
+    if(i&1){
+      gel(F,(i<<1)+1)=FpX_sub(FpXQ_mul(gel(V,i),gel(U,i+1),eF,p),FpXQ_mul(FpX_mul(gel(V,i+1),R2,p),gel(U,i),eF,p),p);
+    } else{
+      gel(F,(i<<1)+1)=FpX_sub(FpXQ_mul(FpX_mul(R2,gel(V,i),p),gel(U,i+1),eF,p),FpXQ_mul(gel(V,i+1),gel(U,i),eF,p),p);
+    }
+    if( i+2 <= n+1 ) gel(V,i+2) = FpXQ_sqr(gel(F,i+2),eF,p);
+    if( i+2 <= n ) gel(U,i+2) = FpXQ_mul(gel(F,i+1),gel(F,i+3),eF,p);
+  }
+  for(i=r+3;i<=n;i++){
+    gel(V,i) = FpXQ_sqr(gel(F,i),eF,p);
+    gel(U,i) = FpXQ_mul(gel(F,i-1),gel(F,i+1),eF,p);
+  }
+  gel(V,n+1) = FpXQ_sqr(gel(F,n+1),eF,p);
+  if( (n&1)==0){
+    gel(F,n+2)=FpX_sub(FpXQ_mul(gel(V,r),gel(U,r+2),eF,p),FpXQ_mul(gel(V,r+2),gel(U,r),eF,p),p);
+  }
+  GEN multiples = cgetg(2*n+1,t_VEC);
+  for(i=1;i<=n;i++){
+    if(i&1){
+      gel(multiples,2*i-1) = FpX_sub(FpXQ_mul(gel(V,i),pol_x(0),eF,p),FpXQ_mul(R,gel(U,i),eF,p),p);
+      gel(multiples,2*i) = gel(V,i);
+    } else {
+      gel(multiples,2*i-1) = FpX_sub(FpXQ_mul(R,FpX_mul(gel(V,i),pol_x(0),p),eF,p),gel(U,i),p);
+      gel(multiples,2*i) = FpXQ_mul(R,gel(V,i),eF,p);
+    }
+  }
+  return multiples;
+}
+
+/* Testing rational equality */
+
+/* cf Shoup "Efficient computation of minimal polynomials in   */
+/* algebraic extensions of finite fields"                      */
+/* transposed_mul computes tau o v ie the transpose of the matrix  */
+/* representing the "multiplication by tau" in Fp[x]/(f)       */
+
+static GEN
+FpXn_mul(GEN a, GEN b, long n, GEN p)
+{
+  return RgXn_red_shallow(FpX_mul(a, b, p), n);
+}
+
+static GEN
+transposed_mul(GEN tau, GEN v,GEN h,GEN f,GEN p)
+{
+  pari_sp ltop = avma;
+  long n = degpol(f),vf = varn(f);
+  GEN a  = RgV_to_RgX(v, vf);
+  GEN f_tilde = RgX_recip_shallow(f);
+  GEN b_tilde = RgX_recipspec_shallow(tau+2, lgpol(tau), n);
+  GEN t1 = RgX_shift_shallow(FpX_mul(f_tilde,a,p),-n);
+  GEN t2 = RgX_shift_shallow(FpX_mul(b_tilde,a,p),1-n);
+  GEN t3 = FpXn_mul(t1, FpX_mul(b_tilde,h,p),n-1,p);
+  GEN vec = RgX_to_RgC(FpX_sub(t2,RgX_shift_shallow(t3,1),p), n);
+  return gerepilecopy(ltop,vec);
+}
+
+static GEN
+simplify_gcd(GEN a4, GEN a6, GEN Ft, GEN F, GEN p)
+{
+  GEN P = mkpoln(4,gen_1,gen_0,a4,a6);
+  GEN radix_decomp = FpX_digits(get_FpX_mod(F),P,p);
+  long k = lg(radix_decomp)-1;
+  ulong i;
+  GEN P0 = cgetg(k+1,t_VEC),P1 = cgetg(k+1,t_VEC),P2 = cgetg(k+1,t_VEC);
+  for(i=1;i<=k;i++){
+    gel(P0,i) = polcoeff0(gel(radix_decomp,i),0,0);
+    gel(P1,i) = polcoeff0(gel(radix_decomp,i),1,0);
+    gel(P2,i) = polcoeff0(gel(radix_decomp,i),2,0);
+  }
+  P0 = FpX_FpXQ_eval(RgV_to_RgX(P0,0), Ft, F, p);
+  P1 = FpX_FpXQ_eval(RgV_to_RgX(P1,0), Ft, F, p);
+  P2 = FpX_FpXQ_eval(RgV_to_RgX(P2,0), Ft, F, p);
+  return mkvec3(P0,P1,P2);
+}
+
+/* cf Gaudry-Morain article section 4:               */
+/* computing X^p from Y^p with less operations than  */
+/* direct powering                                   */
+static GEN
+compute_Xp_from_Yp(GEN a4, GEN a6, GEN F, GEN T, GEN p)
+{
+  pari_sp ltop = avma;
+  GEN tmp1,tmp2,tmp3,tmp4,tmp5,ret_num,ret_den,ret,gcd;
+  gcd = simplify_gcd(a4, a6, F, T, p);
+  tmp1 = FpXQ_mul(gel(gcd,1),gel(gcd,2),T,p);
+  tmp2 = FpXQ_invsafe(gel(gcd,3),T,p);
+  if(tmp2==NULL) tmp2=pol_0(0);
+  tmp3 = FpXQ_sqr(tmp2,T,p);
+  ret_num = FpX_add(FpXQ_mul(tmp1,tmp3,T,p),Fp_FpX_sub(a6,F,p),p);
+  tmp4 = Fp_FpX_sub(a4,FpXQ_mul(gel(gcd,1),tmp2,T,p),p);
+  tmp5 = FpXQ_mul(FpXQ_sqr(gel(gcd,2),T,p),tmp3,T,p);
+  ret_den = FpX_add(tmp4,tmp5,p);
+  if(signe(ret_num)==0 && signe(ret_den)==0){
+    /*unlikely : if gcd fails , must compute X^p by powering*/
+    avma = ltop;
+    return FpXQ_pow(pol_x(0),p,T,p);
+  } else {
+  ret = FpXQ_mul(FpX_neg(ret_num,p),FpXQ_inv(ret_den,T,p),T,p);
+  return gerepileupto(ltop,ret);
+  }
+}
+
+
+/* once the multiples of P are computed and stored, rational_equ finds a collision:                   */
+/* the eigenvalue is then known up to sign                                                            */
+/* multiples is of size 2*m (multiples abscissae are fractions and are stored as (num,denom) couples) */
+static ulong
+rational_equ(GEN Xp,GEN multiples,ulong *ir,ulong *jr, ulong m,ulong ell, GEN fl,GEN efl, GEN p)
+{
+  pari_sp ltop = avma;
+  ulong i, j;
+  ulong n = degpol(fl);
+  GEN h = FpX_invBarrett(fl,p);
+  GEN w = cgetg(n+1,t_VEC);
+  for(i=1;i<=n;i++){
+    gel(w,i)= randomi(p);
+  }
+  /* Lw is a linear form used to evaluate efficiently equality between abscissae fractions  */
+  GEN Lw = cgetg(2*m+1,t_VEC);
+  for(i=1;i<=m;i++){
+    gel(Lw,2*i-1)=transposed_mul(gel(multiples,2*i-1),w,h,fl,p);
+    gel(Lw,2*i)=transposed_mul(gel(multiples,2*i),w,h,fl,p);
+  }
+  GEN cj,dj;
+  for(j=1;j<=m;j++){
+    cj = RgX_to_RgC(FpX_FpXQ_eval(gel(multiples,2*j-1),Xp,efl,p),n);
+    dj = RgX_to_RgC(FpX_FpXQ_eval(gel(multiples,2*j),Xp,efl,p),n);
+    for(i=1;i<=m;i++){
+      if(gequal(FpV_FpC_mul(gel(Lw,2*i-1),dj,p),FpV_FpC_mul(gel(Lw,2*i),cj,p))){
+        *ir = i;*jr = j;
+        avma = ltop;
+        return Fl_div(i,j,ell);
+      }
+    }
+  }
+  pari_err_BUG("bsgs (rational_equ)");
+  return 0;/* NOT REACHED */
+}
+
+
+static ulong
+bsgs(GEN a4, GEN a6, ulong ell, GEN fl, GEN p)
+{
+  pari_sp av = avma;
+  ulong eig, i, j, m = usqrt(ell)+1;
+  GEN U, V, F, multiples, Xp, Yp, Ft, eF, RHS;
+  U = cgetg(m+2,t_VEC);V = cgetg(m+2,t_VEC);F = cgetg(m+3,t_VEC);
+  eF = FpX_get_red(fl,p);
+  RHS = mkpoln(4,gen_1,gen_0,a4,a6);
+  if((ell&3)==3){ /* ell = 3 mod 4 : working only with abscissae */
+    Xp = FpXQ_pow(pol_x(0),p,eF,p);
+    if (gequal(Xp,pol_x(0)))
+      eig = 1;
+    else {
+      multiples = compute_multiples(m, U, V, F, a4, a6, fl, p);
+      eig = rational_equ(Xp, multiples, &i, &j, m, ell, fl, eF, p);
+    }
+    /*using Dewaghe's trick to determine the sign of eig*/
+    GEN resu = FpX_resultant(fl,RHS,p);
+    long kr = kronecker(resu,p);
+    if (krouu(eig,ell)==kr) {avma = av;return eig;}
+    else{avma = av;return ell-eig;}
+  } else
+    {/* ell=1 mod 4 : must compute ordinates for the sign of the eigenvalue */
+      GEN iPy_num,iPy_den,jPy_num,jPy_den,tmp1,tmp2;
+      Yp = FpXQ_pow(RHS,shifti(p,-1),eF,p);
+      if(gequal(Yp,pol_1(0))){/* Y^p==Y */
+        return 1;
+      }
+      if(gequal(Yp,FpX_neg(pol_1(0),p))){/*Y^p==-Y*/
+        return ell-1;
+      } else/*regular case*/ {
+        Ft = FpXQ_mul(FpXQ_sqr(Yp,eF,p),RHS,eF,p);
+        Xp = compute_Xp_from_Yp(a4, a6, Ft, eF, p);
+        multiples = compute_multiples(m,U,V,F,a4,a6,fl,p);
+        eig = rational_equ(Xp, multiples,&i,&j,m,ell,fl,eF,p);
+        /*computing ordinate of [i]P */
+        if(i%2==1){
+          if(i==1){
+            iPy_num = pol_1(0);
+            iPy_den = pol_1(0);
+          } else {
+            tmp1 = FpXQ_mul(gel(F,i+2),gel(V,i-1),eF,p);
+            tmp2 = FpXQ_mul(gel(F,i-2),gel(V,i+1),eF,p);
+            iPy_num = FpX_sub(tmp1,tmp2,p);
+            iPy_den = FpXQ_mul(gel(F,i),gel(V,i),eF,p);
+          }
+        } else{/* i even */
+          if(i==2){
+            iPy_num = FpXQ_mul(gel(F,i+2),gel(V,i-1),eF,p);
+            tmp1 = FpX_mulu(FpXQ_sqr(RHS,eF,p),16,p);
+            iPy_den = FpXQ_mul(tmp1,FpXQ_mul(gel(F,i),gel(V,i),eF,p),eF,p);
+          } else {
+            tmp1 = FpXQ_mul(gel(F,i+2),gel(V,i-1),eF,p);
+            tmp2 = FpXQ_mul(gel(F,i-2),gel(V,i+1),eF,p);
+            iPy_num = FpX_sub(tmp1,tmp2,p);
+            tmp1 = FpX_mulu(FpXQ_sqr(RHS,eF,p),16,p);
+            iPy_den = FpXQ_mul(tmp1,FpXQ_mul(gel(F,i),gel(V,i),eF,p),eF,p);
+          }
+        }
+        /* computing ordinates of [j]P */
+        if(j%2==1){
+          if(j==1){
+            jPy_num = Yp;
+            jPy_den = pol_1(0);
+          } else {
+            tmp1 = FpXQ_mul(gel(F,j+2),gel(V,j-1),eF,p);
+            tmp2 = FpXQ_mul(gel(F,j-2),gel(V,j+1),eF,p);
+            jPy_num = FpXQ_mul(FpX_FpXQ_eval(FpX_sub(tmp1,tmp2,p),Xp,eF,p),Yp,eF,p);
+            jPy_den = FpX_FpXQ_eval(FpXQ_mul(gel(F,j),gel(V,j),eF,p),Xp,eF,p);
+          }
+        } else {/*j even*/
+          if(j==2){
+            tmp1 = FpXQ_mul(gel(F,j+2),gel(V,j-1),eF,p);
+            jPy_num = FpXQ_mul(FpX_FpXQ_eval(tmp1,Xp,eF,p),Yp,eF,p);
+            tmp1 = FpX_mulu(FpXQ_sqr(RHS,eF,p),16,p);
+            tmp2 = FpXQ_mul(tmp1,FpXQ_mul(gel(F,j),gel(V,j),eF,p),eF,p);
+            jPy_den = FpX_FpXQ_eval(tmp2,Xp,eF,p);
+          } else {
+            tmp1 = FpXQ_mul(gel(F,j+2),gel(V,j-1),eF,p);
+            tmp2 = FpXQ_mul(gel(F,j-2),gel(V,j+1),eF,p);
+            jPy_num = FpXQ_mul(FpX_FpXQ_eval(FpX_sub(tmp1,tmp2,p),Xp,eF,p),Yp,eF,p);
+            tmp1 = FpX_mulu(FpXQ_sqr(RHS,eF,p),16,p);
+            tmp2 = FpXQ_mul(tmp1,FpXQ_mul(gel(F,j),gel(V,j),eF,p),eF,p);
+            jPy_den = FpX_FpXQ_eval(tmp2,Xp,eF,p);
+          }
+        }
+        if(gequal(FpXQ_mul(iPy_num,jPy_den,eF,p),FpXQ_mul(iPy_den,jPy_num,eF,p))){
+          avma = av; return eig;
+        } else {
+          avma = av; return ell-eig;
+        }
+      }
+    }
+}
+
 /*****************************************************************************/
 
 /*Finds the eigenvalue of the Frobenius given E, ell odd prime, h factor of the
@@ -509,7 +779,7 @@ exhaustive_search(GEN a4, GEN a6, ulong ell, GEN h, GEN T, GEN p)
 static ulong
 find_eigen_value(GEN a4, GEN a6, ulong ell, GEN h, GEN T, GEN p, GEN tr)
 {
-  int search_flag = 0;
+  int search_flag = 1;
   ulong pp = T ?itou_or_0(p): 0;
   if (!tr){/* two roots : ell is an Elkies prime */
     if(pp)/* finite prime field GF(p) with p small or finite field GF(q) with small p */
@@ -521,6 +791,8 @@ find_eigen_value(GEN a4, GEN a6, ulong ell, GEN h, GEN T, GEN p, GEN tr)
         switch(search_flag){
         case 0:
           return exhaustive_search(a4,a6,ell,h,T,p);
+        case 1:
+          return bsgs(a4,a6,ell,h,p);
         }
   }
   else /* one root : t= +/- 2*sqrt(p) mod ell*/
