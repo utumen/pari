@@ -670,6 +670,7 @@ select_classpoly_primes(
 {
   pari_sp av = avma;
   long i;
+  ulong biggest_p;
   double prime_bits, min_prime_bits, b;
   GEN prime_pool;
 
@@ -687,12 +688,17 @@ select_classpoly_primes(
   prime_pool = gen_sort(prime_pool, 0, primecmp);
 
   prime_bits = 0.0;
+  biggest_p = gel(prime_pool, 1)[1];
   for (i = 1; i < lg(prime_pool); ++i) {
-    prime_bits += log2(gel(prime_pool, i)[1]);
+    ulong p = gel(prime_pool, i)[1];
+    prime_bits += log2(p);
+    if (p > biggest_p)
+      biggest_p = p;
     if (prime_bits > b)
       break;
   }
-  dbg_printf(1, "Selected %ld primes.", i);
+  dbg_printf3(1, "Selected %ld primes; largest is %lu of %.2f bits",
+              i, biggest_p, log2(biggest_p));
   return gerepilecopy(av, vecslice0(prime_pool, 1, i));
 }
 
