@@ -2636,7 +2636,7 @@ modpoly_pickD(
          * it doesn't divide inv_N, and (L1 | L) == -1. */
         /* XXX: Why do we want (L1 | L) == -1?  Presumably so (L^2 v^2 D0 | L1) == -1? */
         ell1 = sc_primes[i];
-        if (ell1 != ell0 &&  ell1 <= max_ell1 && (inv_N % ell1) && kross(ell1, ell) < 0)
+        if (ell1 != ell0 && ell1 <= max_ell1 && (inv_N % ell1) && kross(ell1, ell) < 0)
           break;
       }
     }
