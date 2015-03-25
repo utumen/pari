@@ -1571,7 +1571,7 @@ polmodular_split_p_Flm(
 
 
 INLINE void
-norm_eqn_init(norm_eqn_t ne, long D, long u, long L)
+norm_eqn_init(norm_eqn_t ne, long D, long u)
 {
   memset(ne, 0, sizeof(*ne));
   ne->D = D;
@@ -1583,24 +1583,18 @@ INLINE void
 norm_eqn_update(norm_eqn_t ne, long t, ulong p, long L)
 {
   long res;
-  ulong v, t1, t2;
+  ulong vL_sqr, vL;
 
   ne->t = t;
   ne->p = p;
   ne->pi = get_Fl_red(p);
 
-  /* Avoid issues where log2(4*p) is close to BIL. */
-  t1 = t * t;
-  t2 = 4 * p;
-  if (t1 >= t2)
-    t1 = (t1 - t2) / ne->D;
-  else
-    t1 = (t2 - t1) / -ne->D;
-  res = uissquareall(t1, &v);
-  if ( ! res)
+  vL_sqr = (4 * p - (ulong)(t * t)) / -ne->D;
+  res = uissquareall(vL_sqr, &vL);
+  if ( ! res || vL % L)
     pari_err_BUG("norm_eqn_update");
 
-  ne->v = v * L;
+  ne->v = vL;
   ne->w = ne->u * ne->v;
 
   /* Select twisting parameter. */
@@ -1681,7 +1675,7 @@ polmodular0_ZM(
                 D, cond, DK);
 
     hilb = polclass(stoi(DK), -1);
-    norm_eqn_init(ne, D, cond, L);
+    norm_eqn_init(ne, D, cond);
 
     if (DEBUGLEVEL) {
       pari_printf("L0 = %lu, L1 = %lu\n", dinfo->L0, dinfo->L1);
