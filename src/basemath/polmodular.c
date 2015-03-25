@@ -3169,6 +3169,9 @@ modpoly_pickD_primes(
   bits = 0.0;
   maxp = 0;
   for (v = 1; v < 100 && bits < minbits; v++) {
+    /* Don't allow v dividing the conductor. */
+    if (cgcd(D, v) != 1)
+      continue;
     /* can't get odd p with D=1 mod 8 unless v is even */
     if ((v & 1) && (D & 7) == 1)
       continue;
