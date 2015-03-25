@@ -294,14 +294,14 @@ INLINE ulong
 pcp_order(GEN P) { return zv_prod(PCP_REL_ORDERS(P)); }
 
 static GEN
-next_prime_generator(GEN DD, long D, ulong u, ulong *p)
+next_prime_generator(GEN DD, long D, ulong u, long inv_lvl, ulong *p)
 {
   pari_sp av = avma, av1;
   GEN gen, genred;
   long norm;
   while (1) {
     *p = unextprime(*p + 1);
-    if (kross(D, (long)*p) != -1 && u % *p != 0) {
+    if (kross(D, (long)*p) != -1 && u % *p != 0 && inv_lvl % *p != 0) {
       gen = primeform_u(DD, *p);
       av1 = avma;
 
@@ -349,11 +349,11 @@ gequal_wrapper(void *x, void *y)
  * This is Sutherland 2009, Algorithm 2.2 (p16).
  */
 static GEN
-minimal_polycyclic_presentation(ulong h, long D, ulong u)
+minimal_polycyclic_presentation(ulong h, long D, ulong u, long inv)
 {
   pari_sp av = avma;
   ulong curr_p = 1, nelts = 1;
-  long i;
+  long i, lvl = inv_level(inv);
   GEN DD, pcp, ident, T;
   hashtable *tbl;
 
@@ -380,7 +380,7 @@ minimal_polycyclic_presentation(ulong h, long D, ulong u)
   hash_insert(tbl, ident, gen_1);
 
   while (nelts < h) {
-    GEN gamma_i = next_prime_generator(DD, D, u, &curr_p);
+    GEN gamma_i = next_prime_generator(DD, D, u, lvl, &curr_p);
     GEN beta = redimag(gamma_i);
     hashentry *e;
     ulong N = glength(T), Tlen = N, ri = 1, si;
@@ -563,7 +563,7 @@ hclassno_wrapper(long D, GEN pcp)
  */
 static GEN
 select_classpoly_prime_pool(
-  long D, double min_prime_bits, double delta, GEN pcp)
+  long D, long inv, double min_prime_bits, double delta, GEN pcp)
 {
   pari_sp av;
   double prime_bits = 0.0, hurwitz, z;
@@ -619,7 +619,7 @@ select_classpoly_prime_pool(
         ulong possible_4p = t * t + m_vsqr_D;
         if (possible_4p % 4 == 0) {
           ulong possible_p = possible_4p / 4;
-          if (uisprime(possible_p)) {
+          if (uisprime(possible_p) && inv_good_prime(possible_p, inv)) {
             long p = possible_p;
             double rho_inv;
             GEN hit;
@@ -666,10 +666,10 @@ primecmp(void *data, GEN v1, GEN v2)
 
 static GEN
 select_classpoly_primes(
-  long D, long k, double delta, GEN pcp)
+  long D, long inv, long k, double delta, GEN pcp)
 {
   pari_sp av = avma;
-  long i;
+  long i, s;
   ulong biggest_p;
   double prime_bits, min_prime_bits, b;
   GEN prime_pool;
@@ -678,10 +678,12 @@ select_classpoly_primes(
     pari_err_BUG("select_suitable_primes");
 
   b = upper_bound_on_classpoly_coeffs(D, pcp);
+  s = inv_height_factor(inv);
+  b /= s;
   dbg_printf(1, "b = %.2f", b);
   min_prime_bits = k * b;
 
-  prime_pool = select_classpoly_prime_pool(D, min_prime_bits, delta, pcp);
+  prime_pool = select_classpoly_prime_pool(D, inv, min_prime_bits, delta, pcp);
 
   /* FIXME: Apply torsion constraints */
   /* FIXME: Rank elts of res according to cost/benefit ratio */
@@ -1029,8 +1031,8 @@ setup_norm_eqn(norm_eqn_t ne, long D, long u, GEN norm_eqn)
 static int
 polclass0(
   ulong *total_curves_tested,
-  GEN norm_eqn, GEN *hilb, GEN *P, long D, long u, GEN pcp, GEN *mpdb,
-  long xvar)
+  GEN norm_eqn, GEN *hilb, GEN *P, long D, long u, long inv, GEN pcp,
+  GEN *mpdb, GEN *jdb, long xvar)
 {
   pari_sp av = avma;
   ulong j_t = 0, j_endo = 0;
@@ -1063,7 +1065,8 @@ polclass0(
       ++endo_tries;
     } while ( ! found_j_endo);
 
-    res = enum_j_with_endo_ring(j_endo, ne, mpdb, pcp, pcp_order(pcp));
+    j_endo = modfn_root(j_endo, ne, inv);
+    res = enum_j_with_endo_ring(j_endo, ne, jdb, pcp, pcp_order(pcp));
   } while ( ! res);
 
   dbg_printf2(2, "  j-invariant %ld has correct endomorphism ring "
@@ -1078,7 +1081,7 @@ polclass0(
 }
 
 GEN
-polclass(GEN DD, long xvar)
+polclass(GEN DD, long inv, long xvar)
 {
   pari_sp ltop = avma, btop;
   long D, dummy;
@@ -1088,16 +1091,21 @@ polclass(GEN DD, long xvar)
   GEN hilb = 0;  /* The Hilbert class polynomial */
   GEN P; /* P is the product of all the p */
   ulong u, classno;
-  GEN pcp, mpdb;
+  GEN pcp, mpdb, jdb;
   static const long k = 2;
   static const double delta = 0.5;
-  long inv = 0; /* INV_J */
 
   if (xvar < 0)
     xvar = 0;
   check_quaddisc_imag(DD, &dummy, "polclass");
 
+  if (inv < 0)
+    inv = INV_J;
+
   D = itos(DD);
+  if ( ! inv_good_discriminant(D, inv) || (D >= -4 && inv != INV_J))
+    pari_err_DOMAIN("polclass", "D", "incompatible with given invariant", gen_0, DD);
+
   if (D == -3) /* x */
     return pol_x(xvar);
   if (D == -4) /* x - 1728 */
@@ -1106,12 +1114,13 @@ polclass(GEN DD, long xvar)
   (void) corediscs(D, &u);
   classno = classno_wrapper(D);
 
-  dbg_printf2(1, "D = %ld, conductor = %ld", D, u);
+  dbg_printf3(1, "D = %ld, conductor = %ld, inv = %ld", D, u, inv);
 
-  pcp = minimal_polycyclic_presentation(classno, D, u);
+  pcp = minimal_polycyclic_presentation(classno, D, u, inv);
 
-  prime_lst = select_classpoly_primes(D, k, delta, pcp);
-  mpdb = polmodular_db_init(0, inv);
+  prime_lst = select_classpoly_primes(D, inv, k, delta, pcp);
+  mpdb = polmodular_db_init(0, INV_J);
+  jdb = polmodular_db_init(0, inv);
 
   hilb = ZX_init_CRT(pol_0(xvar), 1L, xvar);
   P = gen_1;
@@ -1120,7 +1129,7 @@ polclass(GEN DD, long xvar)
   btop = avma;
   for (i = 1; i <= nprimes; ++i) {
     (void) polclass0(&total_curves_tested, gel(prime_lst, i),
-                      &hilb, &P, D, u, pcp, &mpdb, xvar);
+                     &hilb, &P, D, u, inv, pcp, &mpdb, &jdb, xvar);
     if (gc_needed(btop, 2))
       gerepileall(btop, 2, &hilb, &P);
 #if 0

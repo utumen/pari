@@ -2163,10 +2163,6 @@ long    nfhilbert0(GEN bnf,GEN a,GEN b,GEN p);
 long    hyperell_locally_soluble(GEN pol,GEN p);
 long    nf_hyperell_locally_soluble(GEN nf,GEN pol,GEN p);
 
-/* classpoly.c */
-
-GEN     polclass(GEN D, long xvar);
-
 /* compile.c */
 
 GEN     closure_deriv(GEN G);
@@ -3205,14 +3201,6 @@ GEN     member_tu(GEN x);
 GEN     member_zk(GEN x);
 GEN     member_zkst(GEN bid);
 
-/* modpoly.c */
-
-GEN     Flm_Fl_polmodular_evalx(GEN phi, long L, ulong j, ulong p, ulong pi);
-GEN     Fp_polmodular_evalx(long L, long inv, GEN J, GEN P, long v, int compute_derivs);
-GEN     polmodular_ZM(long L, long inv);
-GEN     polmodular_ZXX(long L, long inv, long xvar, long yvar);
-GEN     polmodular(long L, long inv, GEN x, long yvar, long compute_derivs);
-
 /* mp.c */
 
 GEN     addmulii(GEN x, GEN y, GEN z);
@@ -3572,6 +3560,18 @@ const struct bb_field *get_Fq_field(void **E, GEN T, GEN p);
 GEN     init_Fq(GEN p, long n, long v);
 GEN     pol_x_powers(long N, long v);
 GEN     residual_characteristic(GEN x);
+
+/* polclass.c */
+
+GEN     polclass(GEN D, long inv, long xvar);
+
+/* polmodular.c */
+
+GEN     Flm_Fl_polmodular_evalx(GEN phi, long L, ulong j, ulong p, ulong pi);
+GEN     Fp_polmodular_evalx(long L, long inv, GEN J, GEN P, long v, int compute_derivs);
+GEN     polmodular_ZM(long L, long inv);
+GEN     polmodular_ZXX(long L, long inv, long xvar, long yvar);
+GEN     polmodular(long L, long inv, GEN x, long yvar, long compute_derivs);
 
 /* prime.c */
 

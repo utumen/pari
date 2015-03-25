@@ -38,7 +38,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define INV_G2 5
 
 /* actually just returns the square-free part of the level, which is all we care about */
-INLINE long
+long
 inv_level(int inv)
 {
   switch (inv) {
@@ -57,7 +57,7 @@ inv_level(int inv)
 /* Where applicable, returns N=p1*p2 (possibly p2=1) s.t. two j's
  * related to the same f are N-isogenous, and 0 otherwise.  This is
  * often (but not necessarily) equal to the level. */
-INLINE long
+long
 inv_degree(long *p1, long *p2, int inv)
 {
   (void) inv;
@@ -67,7 +67,7 @@ inv_degree(long *p1, long *p2, int inv)
 }
 
 
-INLINE double
+double
 inv_height_factor(int inv)
 {
   switch (inv) {
@@ -122,8 +122,8 @@ inv_pfilter(int inv)
   return -1;
 }
 
-INLINE int
-inv_good_discriminant_for_modpoly(long D, int inv)
+int
+inv_good_discriminant(long D, int inv)
 {
   switch (inv) {
   case INV_J:
@@ -133,7 +133,7 @@ inv_good_discriminant_for_modpoly(long D, int inv)
   case INV_F:
     return (D % 3) && ((-D & 7) == 7);
   default:
-    pari_err_BUG("inv_good_discriminant_for_modpoly");
+    pari_err_BUG("inv_good_discriminant");
   }
   return 0;
 }
@@ -151,7 +151,7 @@ inv_odd_conductor(int inv)
   return 0;
 }
 
-INLINE int
+int
 inv_good_prime(long p, int inv)
 {
   switch (inv) {
@@ -1405,7 +1405,7 @@ inflate_polys(GEN phi, long L, long s)
   }
 }
 
-INLINE ulong
+ulong
 modfn_root(ulong j, norm_eqn_t ne, long inv)
 {
   pari_sp av;
@@ -1674,7 +1674,7 @@ polmodular0_ZM(
     dbg_printf3(1, "Selected discriminant D = %ld = %ld^2 * %ld.",
                 D, cond, DK);
 
-    hilb = polclass(stoi(DK), -1);
+    hilb = polclass(stoi(DK), INV_J, -1);
     norm_eqn_init(ne, D, cond);
 
     if (DEBUGLEVEL) {
@@ -1807,7 +1807,7 @@ simple_find_disc(long L, long inv, long L0)
     GEN D, H;
     if (kross(-d, L0) == 1 && kross(-d, L) == 1
         && unegisfundamental(d)
-        && inv_good_discriminant_for_modpoly(-d, inv)) {
+        && inv_good_discriminant(-d, inv)) {
       D = stoi(-d);
       H = classno(D);
       h = itos(H);
@@ -1898,7 +1898,7 @@ compute_g2(long L, GEN mp, long inv)
   L0 = select_L0(L, inv, 0);
   D = simple_find_disc(L, inv, L0);
   ht = modpoly_height_bound(L, inv);
-  H = polclass(stoi(D), 0);
+  H = polclass(stoi(D), INV_J, 0);
 
   /* FIXME: This is INV_G2-specific.  The 3.0 should probably be
    * inv_degree(inv). */
@@ -2605,7 +2605,7 @@ modpoly_pickD(
     /*D0 = - (long)(D0_entry.Dh>>H_BITS); */
     D0 = D0_entry.D;
 
-    if ( ! inv_good_discriminant_for_modpoly(D0, inv))
+    if ( ! inv_good_discriminant(D0, inv))
       continue;
     /* extract class poly degree from D0_entry */
     /*deg = (long)(D0_entry.Dh & MAX_H); */

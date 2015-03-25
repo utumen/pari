@@ -298,6 +298,24 @@ long walk_surface_path(
 GEN enum_j_with_endo_ring(
   ulong j0, norm_eqn_t ne, GEN *mpdb, GEN pcp, long max_elts);
 
+/* Modular invariants */
+#define INV_J 0
+#define INV_F 1
+#define INV_F2 2
+#define INV_F3 3
+#define INV_F4 4
+#define INV_G2 5
+
+long inv_level(int inv);
+long inv_degree(long *p1, long *p2, int inv);
+double inv_height_factor(int inv);
+int inv_good_discriminant(long D, int inv);
+int inv_good_prime(long p, int inv);
+ulong modfn_root(ulong j, norm_eqn_t ne, long inv);
+
+
+
+
 /* Polmodular database maintenance */
 GEN polmodular_db_init(GEN levels, long inv);
 void polmodular_db_clear(GEN db);
