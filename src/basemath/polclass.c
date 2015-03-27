@@ -699,7 +699,7 @@ select_classpoly_primes(
     if (prime_bits > b)
       break;
   }
-  dbg_printf3(1, "Selected %ld primes; largest is %lu of %.2f bits",
+  dbg_printf3(1, "Selected %ld primes; largest is %lu ~ 2^%.2f",
               i, biggest_p, log2(biggest_p));
   return gerepilecopy(av, vecslice0(prime_pool, 1, i));
 }
@@ -1205,7 +1205,7 @@ polclass(GEN DD, long inv, long xvar)
     if ( ! Z_issquareall(Tsqr, &T))
       pari_err_BUG("polclass: square of trace is not square");
 
-    dbg_printf2(1, "Classpoly trace is %Ps; found with %.2f%% of the primes\n",
+    dbg_printf2(1, "Classpoly trace is %Ps; found with %.2f%% of the primes",
         T, 100 * i / (double) nprimes);
     T = gerepileupto(btop, T);
   }
