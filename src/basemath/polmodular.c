@@ -1346,7 +1346,7 @@ root_matrix(
 
 
 INLINE void
-interpolate_coeffs(GEN phi_modp, long L, ulong p, GEN j_invs, GEN coeff_mat)
+interpolate_coeffs(GEN phi_modp, ulong p, GEN j_invs, GEN coeff_mat)
 {
   pari_sp av = avma;
   long i;
@@ -1546,7 +1546,7 @@ polmodular_split_p_Flm(
       Flv_powu_inplace_pre(surf, s, p, pi);
     }
     phi_modp = zero_Flm_copy(L + 2, L + 2);
-    interpolate_coeffs(phi_modp, L, p, surf, coeffs);
+    interpolate_coeffs(phi_modp, p, surf, coeffs);
     if (s > 1)
       inflate_polys(phi_modp, L, s);
 
@@ -1636,9 +1636,8 @@ eval_modpoly_modp(
 
 static GEN
 polmodular0_ZM(
-  long L, long inv, double min_prime_bits, GEN J, GEN Q,
-  int compute_derivs,
-  int quit_on_first_stabilisation)
+  long L, long inv, GEN J, GEN Q,
+  int compute_derivs, int quit_on_first_stabilisation)
 {
   pari_sp ltop = avma, zztop;
   long d, Dcnt;
@@ -2041,17 +2040,7 @@ polmodular_ZM(long L, long inv)
   if (L <= MAX_INTERNAL_MODPOLY_LEVEL)
     return polmodular_small_ZM(L, inv);
 
-  /* Need \sum log2(p) >= |c|/log(2) + 2 where c = 6 * L * (log(L) +
-   * 3) is an upper bound for the logarithmic height of \Phi_L.  For L
-   * > 3187, we use the better bound c = 2 (3L + 7 sqrt(L)) log(L) +
-   * 16L. See Sutherland "On the evaluation of modular polynomials",
-   * p6. */
-  c = (L <= 3187)
-    ? 6 * L * (log(L) + 3)
-    : 2 * (3 * L + 7 * sqrt(L)) * log(L) + 16 * L;
-  min_prime_bits = c / LOG2 + 2;
-
-  return polmodular0_ZM(L, inv, min_prime_bits, 0, 0, 0, 0);
+  return polmodular0_ZM(L, inv, 0, 0, 0, 0);
 }
 
 
