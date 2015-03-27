@@ -1163,7 +1163,7 @@ polclass(GEN DD, long inv, long xvar)
 
   D = itos(DD);
   if ( ! inv_good_discriminant(D, inv) || (D >= -4 && inv != INV_J))
-    pari_err_DOMAIN("polclass", "D", "incompatible with given invariant", gen_0, DD);
+    pari_err_DOMAIN("polclass", "D", "incompatible with given invariant", stoi(inv), DD);
 
   if (D == -3) /* x */
     return pol_x(xvar);
