@@ -747,11 +747,6 @@ oneroot_of_classpoly(ulong *j_endo, ulong j, norm_eqn_t ne, GEN *mpdb)
     jlvl = j_level_in_volcano(phi, j, p, pi, L, depth);
     lvl_diff = u_levels[i] - jlvl;
 
-    /*
-    while (vLu--)
-      u_compl /= L;
-    */
-
     if (lvl_diff < 0) {
       /* j's level is less than v(u) so we must ascend */
       j = ascend_volcano(phi, j, p, pi, jlvl, L, depth, -lvl_diff);
@@ -1027,58 +1022,121 @@ setup_norm_eqn(norm_eqn_t ne, long D, long u, GEN norm_eqn)
   ne->vdepths = gel(factw, 2);
 }
 
+INLINE ulong
+Flv_prod_pre(GEN v, ulong p, ulong pi)
+{
+  ulong res = v[1];
+  long i;
+  for (i = 2; i < lg(v); ++i)
+    res = Fl_mul_pre(res, v[i], p, pi);
+  return res;
+}
+
+
+INLINE void
+Flv_neg_inplace(GEN v, ulong p)
+{
+  long i;
+  for (i = 1; i < lg(v); ++i)
+    v[i] = Fl_neg(v[i], p);
+}
+
+INLINE void
+adjust_signs(GEN js, norm_eqn_t ne, long inv, GEN T)
+{
+  if (inv == INV_F) {
+    long negate = 0;
+    long h = lg(js) - 1;
+    ulong p = ne->p;
+    if (h & 1) {
+      ulong prod = Flv_prod_pre(js, p, ne->pi);
+      if (prod != p - 1) {
+        if (prod != 1)
+          pari_err_BUG("adjust_signs: constant term is not +/-1");
+        negate = 1;
+      }
+    } else {
+      ulong tp, t;
+      tp = umodiu(T, p);
+      t = Flv_sum(js, p);
+      if (t != tp) {
+        if (Fl_neg(t, p) != tp)
+          pari_err_BUG("adjust_signs: incorrect trace");
+        negate = 1;
+      }
+    }
+    if (negate)
+      Flv_neg_inplace(js, p);
+  }
+}
+
+
+static ulong
+find_jinv(
+  long *trace_tries, long *endo_tries,
+  norm_eqn_t ne, long inv, long rho_inv, GEN *mpdb)
+{
+  long found;
+  ulong j;
+  do {
+    long tries;
+    ulong j_t = 0;
+    /* TODO: Set batch size according to expected number of tries and
+     * experimental cost/benefit analysis. */
+    tries = find_j_inv_with_given_trace(&j_t, ne, rho_inv, 0);
+    if (j_t == 0)
+      pari_err_BUG("polclass0: Couldn't find j-invariant with given trace.");
+    dbg_printf4(2, "  j-invariant %ld has trace +/-%ld (%ld tries, 1/rho = %ld)",
+        j_t, ne->t, tries, rho_inv);
+    *trace_tries += tries;
+
+    found = oneroot_of_classpoly(&j, j_t, ne, mpdb);
+    ++*endo_tries;
+  } while ( ! found);
+
+  return modfn_root(j, ne, inv);
+}
+
 
 static int
 polclass0(
-  ulong *total_curves_tested,
+  long *n_trace_curves,
   GEN norm_eqn, GEN *hilb, GEN *P, long D, long u, long inv, GEN pcp,
-  GEN *mpdb, GEN *jdb, long xvar)
+  GEN *mpdb, GEN *jdb, long xvar, GEN T, long only_trace)
 {
   pari_sp av = avma;
-  ulong j_t = 0, j_endo = 0;
-  long found_j_endo, trace_tries = 0, endo_tries = 0, rho_inv = norm_eqn[4];
+  ulong j = 0, p;
+  long endo_tries = 0, rho_inv = norm_eqn[4];
   int stab;
   GEN res, pol;
   norm_eqn_t ne;
 
   setup_norm_eqn(ne, D, u, norm_eqn);
-  dbg_printf3(2, "p = %ld, t = %ld, v = %ld", ne->p, ne->t, ne->v);
+  p = ne->p;
+  dbg_printf3(2, "p = %ld, t = %ld, v = %ld", p, ne->t, ne->v);
 
   do {
-    do {
-      /* FIXME: Set batch size according to expected number of tries and
-       * experimental cost/benefit analysis. */
-      trace_tries = find_j_inv_with_given_trace(&j_t, ne, rho_inv, 0);
-      if (j_t == 0) {
-        pari_err_BUG("polclass0: "
-                     "Couldn't find j-invariant with given trace.");
-      }
-      dbg_printf4(2, "  j-invariant %ld has trace +/-%ld (%ld tries, 1/rho = %ld)",
-                  j_t, ne->t, trace_tries, rho_inv);
-      *total_curves_tested += trace_tries;
-
-      found_j_endo = oneroot_of_classpoly(&j_endo, j_t, ne, mpdb);
-      if ( ! found_j_endo) {
-        dbg_printf(1, "Couldn't find j-invariant isogenous to %lu with "
-                   "given endo ring; trying again...", j_t);
-      }
-      ++endo_tries;
-    } while ( ! found_j_endo);
-
-    j_endo = modfn_root(j_endo, ne, inv);
-    res = enum_j_with_endo_ring(j_endo, ne, jdb, pcp, pcp_order(pcp));
+    j = find_jinv(n_trace_curves, &endo_tries, ne, inv, rho_inv, mpdb);
+    res = enum_j_with_endo_ring(j, ne, jdb, pcp, pcp_order(pcp));
   } while ( ! res);
 
   dbg_printf2(2, "  j-invariant %ld has correct endomorphism ring "
-              "(%ld tries)", j_endo, endo_tries);
+              "(%ld tries)", j, endo_tries);
   dbg_printf(3, "  all such j-invariants: %Ps", res);
 
-  pol = gerepileupto(av, Flv_roots_to_pol(res, ne->p, xvar));
-  dbg_printf2(3, "  Hilbert polynomial mod %ld: %Ps", ne->p, pol);
-
-  stab = ZX_incremental_CRT(hilb, pol, P, ne->p);
+  /* TODO: Clean this up; it's super ugly */
+  if (only_trace) {
+    ulong tr = Flv_sum(res, p);
+    stab = Z_incremental_CRT(hilb, Fl_sqr_pre(tr, p, ne->pi), P, p);
+  } else {
+    adjust_signs(res, ne, inv, T);
+    pol = gerepileupto(av, Flv_roots_to_pol(res, p, xvar));
+    dbg_printf2(3, "  Hilbert polynomial mod %ld: %Ps", p, pol);
+    stab = ZX_incremental_CRT(hilb, pol, P, p);
+  }
   return stab;
 }
+
 
 GEN
 polclass(GEN DD, long inv, long xvar)
@@ -1086,12 +1144,13 @@ polclass(GEN DD, long inv, long xvar)
   pari_sp ltop = avma, btop;
   long D, dummy;
   GEN prime_lst;
-  ulong total_curves_tested = 0;
-  long nprimes, i;
-  GEN hilb = 0;  /* The Hilbert class polynomial */
+  long n_curves_tested = 0;
+  long nprimes, stabcnt, i;
+  GEN hilb, T;
   GEN P; /* P is the product of all the p */
-  ulong u, classno;
+  ulong u, h;
   GEN pcp, mpdb, jdb;
+  enum { MAX_STAB_CNT = 3 };
   static const long k = 2;
   static const double delta = 0.5;
 
@@ -1112,24 +1171,52 @@ polclass(GEN DD, long inv, long xvar)
     return gerepileupto(ltop, deg1pol(gen_1, stoi(-1728), xvar));
 
   (void) corediscs(D, &u);
-  classno = classno_wrapper(D);
+  h = classno_wrapper(D);
 
   dbg_printf3(1, "D = %ld, conductor = %ld, inv = %ld", D, u, inv);
 
-  pcp = minimal_polycyclic_presentation(classno, D, u, inv);
+  pcp = minimal_polycyclic_presentation(h, D, u, inv);
 
   prime_lst = select_classpoly_primes(D, inv, k, delta, pcp);
+  nprimes = lg(prime_lst) - 1;
   mpdb = polmodular_db_init(0, INV_J);
   jdb = polmodular_db_init(0, inv);
+
+  /* Calculate the trace of H first */
+  if (inv == INV_F && !(h & 1)) {
+    GEN Tsqr;
+    btop = avma;
+    Tsqr = Z_init_CRT(0, 1);
+    P = gen_1;
+    for (i = 1, stabcnt = 0; stabcnt < MAX_STAB_CNT && i <= nprimes; ++i) {
+      long stab = polclass0(&n_curves_tested, gel(prime_lst, i),
+          &Tsqr, &P, D, u, inv, pcp, &mpdb, &jdb, xvar, NULL, 1);
+      if (stab)
+        ++stabcnt;
+      else
+        stabcnt = 0;
+      if (gc_needed(btop, 2))
+        gerepileall(btop, 2, &Tsqr, &P);
+    }
+    if (stabcnt < MAX_STAB_CNT && nprimes >= MAX_STAB_CNT)
+      pari_err_BUG("polclass: square of trace did not stabilise");
+    if (gequal0(Tsqr))
+      pari_err_BUG("polclass: can't disambiguate sign with trace zero");
+    if ( ! Z_issquareall(Tsqr, &T))
+      pari_err_BUG("polclass: square of trace is not square");
+
+    dbg_printf2(1, "Classpoly trace is %Ps; found with %.2f%% of the primes\n",
+        T, 100 * i / (double) nprimes);
+    T = gerepileupto(btop, T);
+  }
 
   hilb = ZX_init_CRT(pol_0(xvar), 1L, xvar);
   P = gen_1;
 
-  nprimes = lg(prime_lst) - 1;
   btop = avma;
   for (i = 1; i <= nprimes; ++i) {
-    (void) polclass0(&total_curves_tested, gel(prime_lst, i),
-                     &hilb, &P, D, u, inv, pcp, &mpdb, &jdb, xvar);
+    (void) polclass0(&n_curves_tested, gel(prime_lst, i),
+        &hilb, &P, D, u, inv, pcp, &mpdb, &jdb, xvar, T, 0);
     if (gc_needed(btop, 2))
       gerepileall(btop, 2, &hilb, &P);
 #if 0
@@ -1138,8 +1225,8 @@ polclass(GEN DD, long inv, long xvar)
 #endif
   }
 
-  dbg_printf(1, "Total number of curves tested: %lu",
-             total_curves_tested);
+  dbg_printf(1, "Total number of curves tested: %ld",
+             n_curves_tested);
 
   polmodular_db_clear(mpdb);
   /* According to Sutherland, 2009, Section 6.3, the coefficients of
