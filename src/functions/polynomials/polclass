@@ -7,7 +7,7 @@ Doc:
  Return the Hilbert class polynomial for the imaginary quadratic
  discriminant $D$ in the variable $x$.  If $inv$ is 0 (the default),
  use the the modular $j$ function; if $inv$ is 1 use the
- Weber-$\mathfrak{f}$ function, and if $inv$ is 5, use $\gamma_2 =
+ Weber-$f$ function, and if $inv$ is 5, use $\gamma_2 =
  \sqrt[3]{j}$.
  \bprog
  ? polclass(-163)
