@@ -1229,6 +1229,7 @@ polclass(GEN DD, long inv, long xvar)
              n_curves_tested);
 
   polmodular_db_clear(mpdb);
+  polmodular_db_clear(jdb);
   /* According to Sutherland, 2009, Section 6.3, the coefficients of
    * the class polynomial lie in the interval (-P/2, P/2) when the
    * modulus P with respect to which we are computing the class
