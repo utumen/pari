@@ -2546,7 +2546,7 @@ modpoly_pickD(
   /* make a list of candidate auxilliary primes that will be used to
    * accelerate enumeration of ell0-isogeny cycles */
   if ( !(flags & MODPOLY_NO_AUX_ELL)) {
-    for (i = 1, k = 0; i <= SMOOTH_PRIMES && k <= AUX_ELLS; i++) {
+    for (i = 1, k = 0; i <= SMOOTH_PRIMES && k < AUX_ELLS; i++) {
       p = sc_primes[i];
       if (p <= ell0 || p == ell)
         continue;
