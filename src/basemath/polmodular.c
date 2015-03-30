@@ -2026,8 +2026,6 @@ polmodular_small_ZM(long L, long inv)
 GEN
 polmodular_ZM(long L, long inv)
 {
-  double c, min_prime_bits;
-
   if (L < 2)
     pari_err_DOMAIN("polmodular_ZM", "L", "<", gen_2, stoi(L));
 
@@ -2074,7 +2072,6 @@ Fp_polmodular_evalx(
   long L, long inv, GEN J, GEN P, long v, int compute_derivs)
 {
   pari_sp av = avma;
-  double c;
   GEN phi;
 
   if (L <= MAX_INTERNAL_MODPOLY_LEVEL) {
@@ -2095,11 +2092,7 @@ Fp_polmodular_evalx(
     return gerepilecopy(av, tmp);
   }
 
-  /* The height bound is 6 L log(L) + 18 L + log(q) + 3 log(L + 2) + log(4).
-   *                    = 3 (2L (log(L) + 3) + log(L + 2)) + log(q) + log(4) */
-  c = 3 * (2 * L * log2(L) + log2(L + 2)) + 18 * L / LOG2
-    + dbllog2r(itor(P, DEFAULTPREC)) + 2;
-  phi = polmodular0_ZM(L, inv, c, J, P, compute_derivs, 0);
+  phi = polmodular0_ZM(L, inv, J, P, compute_derivs, 0);
   phi = RgM_to_RgXV(phi, v);
   return gerepilecopy(av, compute_derivs ? phi : gel(phi, 1));
 }
