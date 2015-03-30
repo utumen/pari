@@ -1206,7 +1206,7 @@ polclass(GEN DD, long inv, long xvar)
       pari_err_BUG("polclass: square of trace is not square");
 
     dbg_printf2(1, "Classpoly trace is %Ps; found with %.2f%% of the primes",
-        T, 100 * i / (double) nprimes);
+        T, 100 * (i - 1) / (double) nprimes);
     T = gerepileupto(btop, T);
   }
 
