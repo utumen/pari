@@ -693,7 +693,7 @@ select_classpoly_primes(
   biggest_p = gel(prime_pool, 1)[1];
   for (i = 1; i < lg(prime_pool); ++i) {
     ulong p = gel(prime_pool, i)[1];
-    prime_bits += log2(p);
+    prime_bits += log(p);
     if (p > biggest_p)
       biggest_p = p;
     if (prime_bits > b)
