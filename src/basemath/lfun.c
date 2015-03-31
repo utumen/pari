@@ -265,6 +265,15 @@ gamma_R(GEN s, long prec)
 {
   pari_sp ltop = avma;
   GEN p2 = gdivgs(s, 2);
+  GEN rt = ground(greal(p2));
+  if (signe(rt) <= 0 && gequal(p2, rt))
+  {
+    long srt = -itos(rt);
+    GEN pr = gmul(powrs(mppi(prec), srt), gdivsg(odd(srt)? -2: 2, mpfact(srt)));
+    GEN S = scalarser(pr, 0, 1);
+    setvalp(S, -1);
+    return S;
+  }
   GEN p1 = gdiv(ggamma(p2, prec), gpow(mppi(prec), p2, prec));
   return gerepileupto(ltop, p1);
 }
@@ -273,6 +282,16 @@ static GEN
 gamma_C(GEN s, long prec)
 {
   pari_sp ltop = avma;
+  GEN rt = ground(greal(s));
+  if (signe(rt) <= 0 && gequal(rt, s))
+  {
+    long srt = -itos(rt);
+    GEN pr = gmul(powrs(Pi2n(1,prec), srt),
+             gdivsg(odd(srt)? -2: 2, mpfact(srt)));
+    GEN S = scalarser(pr, 0, 1);
+    setvalp(S, -1);
+    return S;
+  }
   GEN p1 = gdiv(ggamma(s, prec), gpow(Pi2n(1, prec), s, prec));
   return gerepileupto(ltop, gmulsg(2, p1));
 }
@@ -1338,7 +1357,7 @@ lfuninit_bitprec(GEN ldata, long maxt, long maxs, long bitprec)
     GEN expot, w2, predata;
     expot = gdivgs(gadd(gmulsg(d, gsubgs(k2, 1)), vecsum(Vga)), 4);
     w2 = gsqrt(eno, prec);
-    predata = mkvec5(k2, w2, expot, stoi(maxt), stoi(maxs));
+    predata = mkcol6(k2, w2, expot, stoi(maxt), stoi(maxs), gammafactor(Vga));
     p8 = mkvec3(mkvecsmall(t_LDESC_INIT),ldata, mkvec5(h, pol, R, ehk, predata));
   }
   return gerepilecopy(ltop, p8);
@@ -1450,8 +1469,8 @@ GEN
 lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN Vga, N, eno, ldataf, tech, h, pol, R, Ra, ehk;
-  GEN gas, z, S, tmp, k2;
+  GEN N, eno, ldataf, tech, h, pol, R, Ra, ehk;
+  GEN gas, z, S, tmp, k2, gf, res;
   long k, prec, ts = typ(s), precinit = nbits2prec(bitprec), code, musi;
   if (ts == t_POL || ts == t_SER || ts == t_RFRAC)
     return lfunofseries_bitprec(ldata, s, 2 + (flag & 1L), bitprec);
@@ -1485,7 +1504,6 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
     return gerepileupto(ltop, p1);
   }
   ldataf = ldesc_get_ldata(ldata);
-  Vga = ldata_get_gammavec(ldataf);
   k =  ldata_get_weight(ldataf);
   N = ldata_get_conductor(ldataf);
   eno = ldata_get_rootno(ldataf);
@@ -1494,6 +1512,7 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
   pol = lfun_get_pol(tech);
   R = gprec_w(lfun_get_Residue(tech), prec);
   ehk = lfun_get_ehk(tech);
+  gf = gel(lfun_get_predata(tech), 6);
   k2 = gdivgs(stoi(k), 2);
   s = gprec_w(s, prec);
   z = gexp(gmul(h, gsub(s, k2)), prec);
@@ -1520,7 +1539,8 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
         S = gadd(S, gmul(gmul(h, R), gadd(ginv(gsubgs(gmul(ehk, z), 1)), ghalf)));
         return gerepileupto(ltop, S);
       }
-      S = mkvec2(mkoo(), Ra);
+      S = scalarser(Ra, 0, 1);
+      setvalp(S, -1);
     }
   }
   if (flag&1L)
@@ -1528,27 +1548,15 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
     if (typ(S) == t_VEC && is_infinity(gel(S,1))) {avma = ltop; return mkoo();}
     else return gerepilecopy(ltop, gprec_w(S, precinit));
   }
-  gas = gammaproduct(Vga, s, prec);
-  if (typ(S) == t_VEC && is_infinity(gel(S,1)))
+  gas = gammafactproduct(gf, s, prec);
+  res = gdiv(S, gmul(gpow(N, gdivgs(s, 2), prec), gas));
+  if (typ(res)==t_SER)
   {
-    if (typ(gas) == t_VEC)
-    {
-      if (is_infinity(gel(gas, 2))) {avma = ltop; return gen_0;}
-      else
-      {
-        GEN p3 = gdiv(gel(S, 2), gmul(gpow(N, gdivgs(s, 2), prec), gel(gas, 2)));
-        return gerepileupto(ltop, gprec_w(p3, precinit));
-      }
-    }
-    else return gerepilecopy(ltop, mkoo());
+    if (valp(res) < 0) { avma = ltop; return mkoo(); }
+    if (valp(res) > 0) { avma = ltop; return gen_0; }
+    res = gel(res, 2);
   }
-  else if (typ(gas) != t_VEC)
-  {
-    GEN p5 = gdiv(S, gmul(gpow(N, gdivgs(s, 2), prec), gas));
-    return gerepileupto(ltop, gprec_w(p5, precinit));
-  }
-  avma = ltop;
-  return gen_0;
+  return gerepileupto(ltop, gprec_w(res, precinit));
 }
 
 GEN
