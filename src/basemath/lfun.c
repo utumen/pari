@@ -1457,7 +1457,8 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
   long k, prec, ts = typ(s), precinit = nbits2prec(bitprec), code, musi;
   if (ts == t_POL || ts == t_SER || ts == t_RFRAC)
     return lfunofseries_bitprec(ldata, s, 2 + (flag & 1L), bitprec);
-  code = lfundatatype(ldata); musi = 0;
+  code = is_ldesc(ldata) ? ldesc_get_type(ldata): -1;
+  musi = 0;
   if (code != t_LDESC_INIT && code != t_LDESC_ZETAK && code != t_LDESC_ABELREL)
     musi = 1;
   if (!(flag & 2L))
@@ -1474,7 +1475,7 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
   if (musi)
   {
     ldata = lfunmustinit_bitprec(ldata, s, bitprec);
-    code = lfundatatype(ldata);
+    code = is_ldesc(ldata) ? ldesc_get_type(ldata): -1;
   }
   if (code == t_LDESC_ZETAK || code == t_LDESC_ABELREL)
   {
