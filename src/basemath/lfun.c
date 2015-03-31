@@ -277,6 +277,115 @@ gamma_C(GEN s, long prec)
   return gerepileupto(ltop, gmulsg(2, p1));
 }
 
+static GEN
+gammafrac(GEN r, long d)
+{
+  GEN pr, a = gmul2n(r, -1);
+  GEN polj = cgetg(labs(d)+1, t_COL);
+  long i, v=0;
+  if (d > 0)
+    for (i = 1; i <= d; ++i)
+      gel(polj, i) = deg1pol(ghalf, gaddgs(a, i-1), v);
+  else
+    for (i = 1; i <= -d; ++i)
+      gel(polj, i) = deg1pol(ghalf, gsubgs(a, i), v);
+  pr = divide_conquer_prod(polj, gmul);
+  return d < 0 ? ginv(pr): pr;
+}
+
+GEN
+gammafactor(GEN Vga)
+{
+  pari_sp av = avma;
+  long i, m, d = lg(Vga)-1, dr, dc;
+  GEN P, pol = pol_1(0);
+  GEN F, FR, FC, E, ER, EC;
+  GEN pi = gen_0;
+  GEN R = cgetg(d+1,t_VEC);
+  for (i = 1; i <= d; ++i)
+  {
+    GEN qr = gdiventres(greal(gel(Vga, i)), gen_2);
+    long q = itos(gel(qr, 1));
+    gel(R, i) = gadd(gel(qr, 2), gimag(gel(Vga, i)));
+    if (q)
+    {
+      pol = gmul(pol, gammafrac(gel(R, i), q));
+      pi  = gaddgs(pi, q);
+    }
+  }
+  P = gen_indexsort(R, (void*)cmp_universal, cmp_nodata);
+  F = cgetg(d+1, t_VEC); E = cgetg(d+1, t_VECSMALL);
+  for (i = 1, m = 0; i <= d;)
+  {
+    long k;
+    GEN u = gel(R, P[i]);
+    for(k = i + 1; k <= d; ++k)
+      if (cmp_universal(gel(R, P[k]), u))
+        break;
+    m++;
+    E[m] = k - i;
+    gel(F, m) = u;
+    i = k;
+  }
+  setlg(F, m+1); setlg(E, m+1);
+  R = cgetg(m+1, t_VEC);
+  for (i = 1; i <= m; i++)
+  {
+    GEN qr = gdiventres(gel(F, i), gen_1);
+    gel(R, i) = mkvec2(gel(qr, 2), stoi(E[i]));
+  }
+  P = gen_indexsort(R, (void*)cmp_universal, cmp_nodata);
+  FR = cgetg(m+1, t_VEC); ER = cgetg(m+1, t_VECSMALL);
+  FC = cgetg(m+1, t_VEC); EC = cgetg(m+1, t_VECSMALL);
+  for (i = 1, dr = 1, dc = 1; i <= m;)
+  {
+    if (i==m || cmp_universal(gel(R, P[i]), gel(R, P[i+1])))
+    {
+      gel(FR, dr) = gel(F, P[i]);
+      ER[dr] = E[P[i]];
+      dr++; i++;
+    } else
+    {
+      if (gequal(gaddgs(gmael(R, P[i], 1), 1), gmael(R, P[i+1], 1)))
+        gel(FC, dc) = gel(F, P[i+1]);
+      else
+        gel(FC, dc) = gel(F, P[i]);
+        EC[dc] = E[P[i]];
+        dc++; i+=2;
+    }
+  }
+  setlg(FR, dr); setlg(ER, dr);
+  setlg(FC, dc); setlg(EC, dc);
+  return gerepilecopy(av, mkvec4(pol, pi, mkvec2(FR, ER), mkvec2(FC, EC)));
+}
+
+/*
+To test:
+GR(s)=Pi^-((s)/2)*gamma((s)/2);
+GC(s)=2*(2*Pi)^-s*gamma(s)
+gam_direct(F,s)=prod(i=1,#F,GR(s+F[i]))
+gam_fact(F,s)=my([P,p,R,C]=gammafactor(F));subst(P,x,s)*Pi^-p*prod(i=1,#R[1],GR(s+R[1][i])^R[2][i])*prod(i=1,#C[1],GC(s+C[1][i])^C[2][i])
+*/
+
+GEN
+gammafactproduct(GEN F, GEN s, long prec)
+{
+  pari_sp av = avma;
+  GEN P = poleval(gel(F,1), s);
+  GEN p = gpow(mppi(prec),gneg(gel(F,2)), DEFAULTPREC);
+  GEN R = gel(F, 3), C = gel(F, 4);
+  GEN Rw = gel(R,1), Re=gel(R,2);
+  GEN Cw = gel(C,1), Ce=gel(C,2);
+  long lR = lg(Rw), lC = lg(Cw);
+  long i;
+  GEN z = gmul(P, p);
+  for (i=1; i< lR; i++)
+    z = gmul(z, gpowgs(gamma_R(gadd(s,gel(Rw, i)), prec), Re[i]));
+  for (i=1; i< lC; i++)
+    z = gmul(z, gpowgs(gamma_C(gadd(s,gel(Cw, i)), prec), Ce[i]));
+  return gerepileupto(av, z);
+}
+
 GEN
 gammaproduct(GEN Vga, GEN s, long prec)
 {
