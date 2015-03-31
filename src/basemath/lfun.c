@@ -1163,15 +1163,20 @@ lfuninit_bitprec(GEN ldata, long maxt, long maxs, long bitprec)
   if (!maxt) maxt = 50;
   if (!maxs) maxs = 10;
   if (!bitprec) bitprec = 128;
-  switch (lfundatatype(ldata))
+  if (typ(ldata)==t_POL)
+    return lfunzetakinit_bitprec(ldata, maxt, maxs, 0, bitprec);
+  if (is_ldesc(ldata))
   {
-    case t_LDESC_INIT: tech = ldesc_get_tech(ldata);
+    switch (ldesc_get_type(ldata))
+    {
+    case t_LDESC_INIT:
+      tech = ldesc_get_tech(ldata);
       if (lfun_get_maxt(tech) >= maxt && lfun_get_maxs(tech) >= maxs)
         return ldata;
       else ldata = ldesc_get_ldata(ldata);
       break;
     case t_LDESC_ZETAK: case t_LDESC_ABELREL:
-    p1 = ldesc_get_tech(ldata); fl = 1;
+      p1 = ldesc_get_tech(ldata); fl = 1;
       for (i = 1; i < lg(p1); ++i)
       {
         tech = ldesc_get_tech(gel(p1, i));
@@ -1186,10 +1191,9 @@ lfuninit_bitprec(GEN ldata, long maxt, long maxs, long bitprec)
         p1 = lfunzetakinit_bitprec(gel(ldata, 2), maxt, maxs, itos(gel(ldata, 1)), bitprec);
         return gerepileupto(ltop, p1);
       }
-    case t_LFUNMISC_POL: return lfunzetakinit_bitprec(ldata, maxt, maxs, 0, bitprec);
-    default:
-      ldata = lfun_get_ldataf(ldata, nbits2prec(bitprec));
+    }
   }
+  ldata = lfun_get_ldataf(ldata, nbits2prec(bitprec));
   maxt = labs(maxt);
   h = lfunparams(ldata, maxt, maxs, bitprec, &NEWD, &M, &m0, &ssig);
   mNEWD = NEWD + ssig;
