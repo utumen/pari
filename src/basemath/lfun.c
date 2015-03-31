@@ -1844,13 +1844,12 @@ lfuncenterderiv_bitprec(GEN ldata, long j0, long bitprec)
   pari_sp ltop = avma;
   GEN Vga, N, eno, ldataf, tech, h, pol, R, gas, S, ehk, tmp, gk;
   long j, k;
-  long prec, code;
-  code = lfundatatype(ldata);
-  if (code == t_LDESC_ZETAK)
+  long prec = nbits2prec(bitprec);
+  if (is_ldesc(ldata) && ldesc_get_type(ldata) == t_LDESC_ZETAK)
     return lfunderiv_bitprec(ldata, j0, ghalf, 0, bitprec);
-  if (code != t_LDESC_INIT)
+  if (!is_ldesc(ldata) || ldesc_get_type(ldata)!=t_LDESC_INIT)
   {
-    GEN ldataf = code > 0 && code <= t_LDESC_ABELREL ? ldesc_get_ldata(ldata): ldata;
+    GEN ldataf = lfun_get_ldataf(ldata, prec);
     if (lfunisvgaell(ldata_get_gammavec(ldataf), 0)
         && !ldata_get_residue(ldataf) && ldata_isreal(ldataf))
       return lfuncenterderivspec_bitprec(ldata, j0, bitprec);
@@ -1882,7 +1881,6 @@ lfuncenterderiv_bitprec(GEN ldata, long j0, long bitprec)
     pol = gmul(pol_x(0), deriv(pol,-1));
   tmp = poleval(pol, gen_1);
   S = gmul(gpowgs(h, j0 + 1), gadd(tmp, gmul(odd(j0)? gneg(eno): eno, gconj(tmp))));
-  prec = nbits2prec(bitprec);
   gas = gammaproduct(Vga, gdivgs(gk, 2), prec);
   S = gdiv(S, gmul(gpow(N, gdivgs(gk, 4), prec), gas));
   return gerepileupto(ltop, S);
