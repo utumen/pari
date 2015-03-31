@@ -244,9 +244,9 @@ GEN FF_ellinit(GEN E, GEN fg);
 GEN FF_elldata(GEN E, GEN fg);
 
 /* L functions */
-enum { t_LFUN_GENERIC, t_LFUN_ZETA, t_LFUN_NF, t_LFUN_ELL, t_LFUN_KRONECKER, t_LFUN_CHIGEN,
-       t_LFUN_ETA, t_LDESC_INIT, t_LDESC_THETA, t_LDESC_ZETAK, t_LDESC_ABELREL,
-       t_LFUNMISC_POL, t_LFUNMISC_CHI, t_LFUNMISC_CHIGEN, t_LFUNMISC_ELLINIT, t_LFUNMISC_ETAQUO };
+enum { t_LFUN_GENERIC, t_LFUN_ZETA, t_LFUN_NF, t_LFUN_ELL, t_LFUN_KRONECKER,
+       t_LFUN_CHIGEN, t_LFUN_ETA };
+enum { t_LDESC_INIT, t_LDESC_THETA, t_LDESC_ZETAK, t_LDESC_ABELREL };
 
 /* Elliptic curves */
 /* common to Q and Rg */

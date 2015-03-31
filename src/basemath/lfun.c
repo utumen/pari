@@ -591,6 +591,9 @@ lfunthetainit(GEN ldata, GEN tinf/*=1*/, long m/*=0*/, long prec)
 -- ell vector of scalars: t_LFUN_ELL
 -- other (a priori incorrect) : -1 */
 
+enum { t_LFUNMISC_POL, t_LFUNMISC_CHI, t_LFUNMISC_CHIGEN,
+       t_LFUNMISC_ELLINIT, t_LFUNMISC_ETAQUO };
+
 static long
 lfundatatype(GEN ldata)
 {
