@@ -596,16 +596,12 @@ lfundatatype(GEN ldata)
 {
   long lx = lg(ldata), tx = typ(ldata);
   GEN p1;
-  if (is_ldesc(ldata)) return ldesc_get_type(ldata);
   if (tx == t_INT) return t_LFUNMISC_CHI;
   if (tx == t_POL) return t_LFUNMISC_POL;
   if (tx == t_STR) return t_LFUNMISC_ELLINIT;
   if (tx == t_MAT && lx == 3) return t_LFUNMISC_ETAQUO;
   if (tx != t_VEC || lx < 3) return -1;
   p1 = gel(ldata, 1); tx = typ(p1);
-  if ((lx == 7 || lx == 8) && tx == t_VEC
-    && lg(p1)==3 && typ(gel(p1, 1))==t_VECSMALL)
-    return ldata_get_type(ldata);
   if (lx == 6 || lx == 17) return t_LFUNMISC_ELLINIT;
   if (lx == 3)
   {
@@ -629,7 +625,7 @@ lfun_get_ldataf(GEN ldata, long prec)
   pari_sp ltop = avma;
   GEN p2 = gen_0;
   long lx;
-  if (lg(ldata)==4)
+  if (is_ldesc(ldata))
     ldata = ldesc_get_ldata(ldata);
   lx = lg(ldata);
   if (typ(ldata)==t_VEC && (lx == 7 || lx == 8)
