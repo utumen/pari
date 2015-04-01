@@ -410,8 +410,8 @@ typedef struct {
   long aux_ell;
   long aux_dl2;   /* DL(ell0,aux_ell) */
   long bits;
-  long *primes;
-  long *traces;
+  ulong *primes;
+  ulong *traces;
   int inv;
 } modpoly_disc_info;
 
@@ -1580,7 +1580,7 @@ norm_eqn_init(norm_eqn_t ne, long D, long u)
 
 
 INLINE void
-norm_eqn_update(norm_eqn_t ne, long t, ulong p, long L)
+norm_eqn_update(norm_eqn_t ne, ulong t, ulong p, long L)
 {
   long res;
   ulong vL_sqr, vL;
@@ -1589,7 +1589,7 @@ norm_eqn_update(norm_eqn_t ne, long t, ulong p, long L)
   ne->p = p;
   ne->pi = get_Fl_red(p);
 
-  vL_sqr = (4 * p - (ulong)(t * t)) / -ne->D;
+  vL_sqr = (4 * p - t * t) / -ne->D;
   res = uissquareall(vL_sqr, &vL);
   if ( ! res || vL % L)
     pari_err_BUG("norm_eqn_update");
@@ -1829,7 +1829,7 @@ simple_find_disc(long L, long inv, long L0)
 static long select_L0(long, int, long);
 static double modpoly_height_bound(long, long);
 static int modpoly_pickD_primes(
-  long *primes, long *traces, int max, long *xprimes, int xcnt, long *totbits, long minbits,
+  ulong *primes, ulong *traces, int max, ulong *xprimes, int xcnt, long *totbits, long minbits,
   modpoly_disc_info *Dinfo);
 
 static GEN
@@ -1865,7 +1865,8 @@ GEN
 compute_g2(long L, GEN mp, long inv)
 {
   pari_sp ltop = avma, av;
-  long s, D, L0, nprimes, maxprimes, *ps, *ts, N;
+  long s, D, L0, nprimes, maxprimes, N;
+  ulong *ps, *ts;
   double ht;
   GEN pol, P, H;
   modpoly_disc_info dinfo;
@@ -1914,8 +1915,8 @@ compute_g2(long L, GEN mp, long inv)
     primes = pick_primes_level2(D, ht, inv);
   } else {
     maxprimes = ceil(ht / (log2(L * L * -D) - 2)) + 1;
-    ps = pari_malloc(maxprimes * sizeof(*ps));
-    ts = pari_malloc(maxprimes * sizeof(*ts));
+    ps = (ulong *) pari_malloc(maxprimes * sizeof(*ps));
+    ts = (ulong *) pari_malloc(maxprimes * sizeof(*ts));
     nprimes = modpoly_pickD_primes(ps, ts, maxprimes, 0, 0, 0, ht, &dinfo);
 
     if ( ! nprimes)
@@ -2512,7 +2513,7 @@ modpoly_pickD(
   int inv_N, inv_deg, max_ell1, deg, use_ell1, twofactor, pfilter, Dcnt, pcnt;
   int how_many_D0s = 0;
   double D0_bits, p_bits, ell_bits;
-  long *primes, *Dprimes, *Dtraces;
+  ulong *primes, *Dprimes, *Dtraces;
   long D0, D1, D2, m, h0, h1, h2, n0, n1, n2, dl1, dl2[2], d, cost, enum_cost, H_cost, best_cost, totbits, ell0_root_step_cost;
   register long i, j, k;
 
@@ -3104,13 +3105,13 @@ modpoly_pickD(
 
 static int
 modpoly_pickD_primes(
-  long *primes, long *traces, int max, long *xprimes, int xcnt,
+  ulong *primes, ulong *traces, int max, ulong *xprimes, int xcnt,
   long *totbits, long minbits, modpoly_disc_info *Dinfo)
 {
   double bits;
   int m, n, vcnt, pfilter, one_prime, inv;
-  long maxp;
-  register long a1, a2, v, t, p, a1_start, a1_delta, ell0, ell1, ell, D;
+  long maxp, D;
+  register ulong a1, a2, v, t, p, a1_start, a1_delta, ell0, ell1, ell, absD;
   /* FF_BITS = BITS_IN_LONG - NAIL_BITS (latter is 2 or 7) */
   ulong FF_BITS = BITS_IN_LONG - 2;
 
@@ -3119,6 +3120,8 @@ modpoly_pickD_primes(
   ell1 = Dinfo->L1;
   ell = Dinfo->L;
   inv = Dinfo->inv;
+
+  absD = -D;
 
   /* make sure pfilter and D don't preclude the possibility of p=(t^2-v^2D)/4 being prime */
   pfilter = inv_pfilter(inv);
@@ -3152,7 +3155,7 @@ modpoly_pickD_primes(
   maxp = 0;
   for (v = 1; v < 100 && bits < minbits; v++) {
     /* Don't allow v dividing the conductor. */
-    if (cgcd(D, v) != 1)
+    if (ugcd(absD, v) != 1)
       continue;
     /* can't get odd p with D=1 mod 8 unless v is even */
     if ((v & 1) && (D & 7) == 1)
@@ -3172,7 +3175,7 @@ modpoly_pickD_primes(
     if (ell1 && !(v % ell1))
       continue;
     vcnt = 0;
-    if ((v*v*(-D))/4 > (1L<<FF_BITS)/(ell*ell))
+    if ((v*v*absD)/4 > (1L<<FF_BITS)/(ell*ell))
       break;
     if (((v*D) & 1)) {
       a1_start = 1;
@@ -3182,17 +3185,17 @@ modpoly_pickD_primes(
       a1_delta = 4;
     }
     for (a1 = a1_start; bits < minbits; a1 += a1_delta) {
-      a2 = (a1*a1 - v*v*D) >> 2;
+      a2 = (a1*a1 + v*v*absD) >> 2;
       if ( !(a2 % ell))
         continue;
       t = a1*ell + 2;
       p = a2*ell*ell + t - 1;
       if ( !(p & 1))
-        pari_err(e_MISC, "even p with a1=%ld, v=%ld, a2=%ld, D=%ld\n", a1, v, a2, D);
+        pari_err(e_MISC, "even p with a1=%lu, v=%lu, a2=%lu, D=%ld\n", a1, v, a2, D);
       /* double check calculation just in case of overflow or other wierdness */
-      if (t*t - v*v*ell*ell*D != 4*p) {
-        pari_err(e_MISC, "p=%ld, t=%ld invalid for discriminant D=%ld during scan, "
-                 "v=%d, a1=%d, ell=%d\n", p, t, D, v, a1, ell);
+      if (t*t + v*v*ell*ell*absD != 4*p) {
+        pari_err(e_MISC, "p=%lu, t=%lu invalid for discriminant D=%ld during scan, "
+                 "v=%lu, a1=%lu, ell=%lu\n", p, t, D, v, a1, ell);
       }
       if (p > (1L<<FF_BITS))
         break;
