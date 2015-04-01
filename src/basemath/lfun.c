@@ -547,26 +547,24 @@ lfunRtor(GEN Vga, GEN N, GEN R, long k, long prec)
 }
 
 static GEN
-lfunthetainit_wrap(GEN ldata, GEN tinf/*=1*/, long m/*=0*/, long bitprec)
+lfunthetainit_bitprec(GEN ldata, GEN tinf, long m, long bitprec)
 {
   long k, L, prec = nbits2prec(bitprec);
   GEN Vga, R, K, N, vecan;
+  GEN ret = cgetg(4, t_VEC);
+  gel(ret, 1) = mkvecsmall(t_LDESC_THETA);
+  ldata = lfun_get_ldataf(ldata, nbits2prec(bitprec));
+  gel(ret, 2) = gcopy(ldata);
   if (!tinf) tinf = gen_1;
   if (gcmp(gabs(tinf, prec), gen_1) > 0) tinf = gen_1;
-  Vga = ldata_get_gammavec(ldata);
   L = lfunthetaneed_bitprec(ldata, tinf, m, bitprec);
   vecan = ldata_vecan(ldata, L, prec);
+  Vga = ldata_get_gammavec(ldata);
   K = gammamellininvinit_bitprec(Vga, m, bitprec);
   k = ldata_get_weight(ldata); N = ldata_get_conductor(ldata);
   R = lfunrtoR(Vga, N, ldata_get_residue(ldata), k, prec);
-  return mkvecn(7, vecan, K, R, stoi(bitprec), stoi(m), gcopy(tinf), gsqrt(N, prec));
-}
-
-GEN
-lfunthetainit_bitprec(GEN ldata, GEN tinf/*=1*/, long m/*=0*/, long bitprec)
-{
-  ldata = lfun_get_ldataf(ldata, nbits2prec(bitprec));
-  retmkvec3(mkvecsmall(t_LDESC_THETA), gcopy(ldata), lfunthetainit_wrap(ldata, tinf, m, bitprec));
+  gel(ret, 3) = mkvecn(7, vecan, K, R, stoi(bitprec), stoi(m), gcopy(tinf), gsqrt(N, prec));
+  return ret;
 }
 
 GEN
@@ -626,7 +624,7 @@ GEN
 lfun_get_ldataf(GEN ldata, long prec)
 {
   pari_sp ltop = avma;
-  GEN p2 = gen_0;
+  GEN p2;
   long lx;
   if (is_ldesc(ldata))
     ldata = ldesc_get_ldata(ldata);
@@ -635,7 +633,7 @@ lfun_get_ldataf(GEN ldata, long prec)
     && lg(gel(ldata, 1))==3 && typ(gmael(ldata, 1, 1))==t_VECSMALL)
   {
     checkldata(ldata);
-    return ldata;
+    return gcopy(ldata);
   }
   switch (lfundatatype(ldata))
   {
@@ -645,6 +643,7 @@ lfun_get_ldataf(GEN ldata, long prec)
     case t_LFUNMISC_ELLINIT: p2 = lfunell(ellinit(ldata, NULL, prec)); break;
     case t_LFUNMISC_ETAQUO: return lfunetaquo(ldata);
     default: pari_err(e_MISC,"incorrect ldata in lfun_get_ldataf");
+             return NULL; /* NOT REACHED */
   }
   return gerepileupto(ltop, p2);
 }
