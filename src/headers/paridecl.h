@@ -3156,6 +3156,7 @@ GEN     direxpand(GEN a, long L);
 
 /* lfun.c */
 
+GEN     derivmult(GEN vfun, long j0, GEN s, long fl);
 GEN     gammaproduct(GEN Vga, GEN s, long prec);
 long    is_ldesc(GEN data);
 GEN     ldata_get_an(GEN ldata);
@@ -3200,7 +3201,7 @@ GEN     lfuninit(GEN ldata, long maxt, long maxs, long prec);
 GEN     lfuninit_bitprec(GEN ldata, long maxt, long maxs, long bitprec);
 GEN     lfundir(GEN ldata, long L, long prec);
 GEN     lfunhardy(GEN ldata, GEN t, long prec);
-GEN     derivmult(GEN vfun, long j0, GEN s, long fl);
+GEN     lfunhardy_bitprec(GEN ldata, GEN t, long bitprec);
 GEN     lfunderiv(GEN ldata, long j0, GEN s, long flag, long prec);
 GEN     lfunderiv_bitprec(GEN ldata, long j0, GEN s, long flag, long bitprec);
 GEN     lfunthetainit(GEN ldata, GEN tinf/*=1*/, long m/*=0*/, long prec);

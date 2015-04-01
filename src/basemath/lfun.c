@@ -1892,15 +1892,16 @@ lfuncenterderiv(GEN ldata, long j0, long prec)
 }
 
 GEN
-lfunhardy(GEN ldata, GEN t, long prec)
+lfunhardy_bitprec(GEN ldata, GEN t, long bitprec)
 {
   pari_sp ltop = avma;
   GEN p1, ldataf;
   long d, maxt;
+  long prec = nbits2prec(bitprec);
   maxt = labs((long)ceil(gtodouble(greal(t))));
   ldataf = lfun_get_ldataf(ldata, prec);
   if (!is_ldesc(ldata) || ldesc_get_type(ldata) != t_LDESC_INIT)
-    ldata = lfuninit(ldata, maxt, 2 + ldata_get_weight(ldataf)/2, prec);
+    ldata = lfuninit_bitprec(ldata, maxt, 2 + ldata_get_weight(ldataf)/2, bitprec);
   if (!is_ldesc(ldata) || ldesc_get_type(ldata) != t_LDESC_ZETAK)
   {
     GEN tech, predata, w2, k2, expot;
@@ -1913,7 +1914,7 @@ lfunhardy(GEN ldata, GEN t, long prec)
     w2 = gel(predata, 2);
     expot = gel(predata, 3);
     d = ldata_get_degree(ldataf);
-    p1 = gmul(w2, lfun(ldata, mkcomplex(k2, t), 3, prec));
+    p1 = gmul(w2, lfun_bitprec(ldata, mkcomplex(k2, t), 3, bitprec));
     p1 = gmul(gexp(gmulsg(d, gdivgs(gmul(t, gatan(gdiv(t, k2), prec)), 2)), prec), greal(p1));
     p1 = gdiv(p1, gpow(gadd(gsqr(t), gsqr(k2)), expot, prec));
   }
@@ -1924,9 +1925,15 @@ lfunhardy(GEN ldata, GEN t, long prec)
     d = lg(all) - 1;
     p1 = gen_1;
     for (i = 1; i <= d; ++i)
-      p1 = gmul(p1, lfunhardy(gel(all, i), t, prec));
+      p1 = gmul(p1, lfunhardy_bitprec(gel(all, i), t, bitprec));
   }
   return gerepileupto(ltop, p1);
+}
+
+GEN
+lfunhardy(GEN ldata, GEN s, long prec)
+{
+  return lfunhardy_bitprec(ldata, s, prec2nbits(prec));
 }
 
 /* Check whether the coefficients, conductor, weight, and residues are
