@@ -673,13 +673,14 @@ select_classpoly_primes(
   ulong biggest_p;
   double prime_bits, min_prime_bits, b;
   GEN prime_pool;
+  enum { HEIGHT_MARGIN = 256 };  /* Courtesy of avs */
 
   if (k < 2)
     pari_err_BUG("select_suitable_primes");
 
   b = upper_bound_on_classpoly_coeffs(D, pcp);
   s = inv_height_factor(inv);
-  b /= s;
+  b = b / s + HEIGHT_MARGIN;
   dbg_printf(1, "b = %.2f", b);
   min_prime_bits = k * b;
 
