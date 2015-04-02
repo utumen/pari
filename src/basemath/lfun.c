@@ -401,7 +401,7 @@ gammaproduct(GEN Vga, GEN s, long prec)
     {
       long srt = -itos(rt);
       ++ct;
-      pr = gmul(pr, gdivsg(odd(srt)? -2: 2, mpfact(srt)));
+      pr = gmul(pr, gmul(powrs(mppi(prec), srt), gdivsg(odd(srt)? -2: 2, mpfact(srt))));
     }
     else pr = gmul(pr, gamma_R(t, prec));
   }
