@@ -12,5 +12,5 @@ Doc: creates the ldata structure (without initialization) corresponding
 Function: _lfunconvolclos
 Section: programming/internals
 C-Name: lfunconvolclos
-Prototype: GGG
+Prototype: LGGp
 Help: lfunconvolclos

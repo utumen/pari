@@ -23,31 +23,33 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define PI M_PI
 
 GEN
-lfunconvolclos(GEN n, GEN a1, GEN a2)
+lfunconvolclos(long n, GEN a1, GEN a2, long prec)
 {
   pari_sp ltop = avma;
-  GEN p1, p2;
-  p1 = closure_callgen1(a1, n); p2 = closure_callgen1(a2, n);
+  GEN p1 = ldata_vecan(a1, n, prec);
+  GEN p2 = ldata_vecan(a2, n, prec);
   return gerepileupto(ltop, dirmul(p1, p2));
 }
 
 GEN
 lfunconvol(GEN a1, GEN a2)
 {
-  long ta1 = typ(a1), ta2 = typ(a2);
-  if (ta1 == t_VEC)
-  {
-    if (ta2 == t_VEC)
-      return dirmul(a1, a2);
-    else
-      return dirmul(a1, closure_callgen1(a2, stoi(lg(a1)-1)));
-  }
-  else
-  {
-    if (ta2 == t_VEC)
-      return dirmul(a2, closure_callgen1(a1, stoi(lg(a2)-1)));
-    else return strtoclosure("_lfunconvolclos", 2, a1, a2);
-  }
+  return mkvec2(mkvecsmall(t_LFUN_GENERIC), strtoclosure("_lfunconvolclos", 2, a1, a2));
+}
+
+GEN
+lfunconvolinvclos(long n, GEN a1, GEN a2, long prec)
+{
+  pari_sp ltop = avma;
+  GEN p1 = ldata_vecan(a1, n, prec);
+  GEN p2 = ldata_vecan(a2, n, prec);
+  return gerepileupto(ltop, dirdiv(p1, p2));
+}
+
+GEN
+lfunconvolinv(GEN a1, GEN a2)
+{
+  return mkvec2(mkvecsmall(t_LFUN_GENERIC), strtoclosure("_lfunconvolinvclos", 2, a1, a2));
 }
 
 static GEN
@@ -121,38 +123,10 @@ lfunmul(GEN ldata1, GEN ldata2, long prec)
   sd = stoi((ldata_get_selfdual(ldata1) + ldata_get_selfdual(ldata2) + 1)/2);
   a1a2 = lfunconvol(ldata_get_an(ldata1), ldata_get_an(ldata2));
   if (r)
-    LD = mkvecn(7, mkvec2(mkvecsmall(t_LFUN_GENERIC), a1a2), sd, Vga, stoi(k - 1), N, eno, r);
+    LD = mkvecn(7, a1a2, sd, Vga, stoi(k - 1), N, eno, r);
   else
-    LD = mkvecn(6, mkvec2(mkvecsmall(t_LFUN_GENERIC), a1a2), sd, Vga, stoi(k - 1), N, eno);
+    LD = mkvecn(6, a1a2, sd, Vga, stoi(k - 1), N, eno);
   return gerepilecopy(ltop, LD);
-}
-
-GEN
-lfunconvolinvclos(GEN n, GEN a1, GEN a2)
-{
-  pari_sp ltop = avma;
-  GEN p1, p2;
-  p1 = closure_callgen1(a1, n); p2 = closure_callgen1(a2, n);
-  return gerepileupto(ltop, dirdiv(p1, p2));
-}
-
-GEN
-lfunconvolinv(GEN a1, GEN a2)
-{
-  long ta1 = typ(a1), ta2 = typ(a2);
-  if (ta1 == t_VEC)
-  {
-    if (ta2 == t_VEC)
-      return dirdiv(a1, a2);
-    else
-      return dirdiv(a1, closure_callgen1(a2, stoi(lg(a1) - 1)));
-  }
-  else
-  {
-    if (ta2 == t_VEC)
-      return dirdiv(closure_callgen1(a1, stoi(lg(a2) -1)), a2);
-    else return strtoclosure("_lfunconvolinvclos", 2, a1, a2);
-  }
 }
 
 static GEN
@@ -806,7 +780,7 @@ static GEN
 lfunzetakzinit_bitprec(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN nf, Vga, nfvec, ldata, N, Ldz, p1, p2;
+  GEN nf, Vga, nfvec, ldata, N, Ldz, ldataz, p1, p2;
   long r1, r2, d, L, D, NEWD, i, l2, prec;
   double E, A;
   D = bitprec; prec = nbits2prec(bitprec);
@@ -832,7 +806,8 @@ lfunzetakzinit_bitprec(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long bitprec
   N = gabs(member_disc(nf), prec);
   L = (long) ceil(pow(E/(d*PI)+(A/(2*PI))*log(E/(d*PI)),d/2.)*sqrt((double)(2*itos(N))))+5;
   Ldz = lfunzetainit_bitprec(maxt, maxs, bitprec);
-  nfvec = dirdiv(dirzetak(nf, stoi(L)), ldata_vecan(ldesc_get_ldata(Ldz), L, prec));
+  ldataz = ldesc_get_ldata(Ldz);
+  nfvec = dirdiv(dirzetak(nf, stoi(L)), ldata_vecan(ldata_get_an(ldataz), L, prec));
   ldata = mkvecn(6, mkvec2(mkvecsmall(t_LFUN_GENERIC), nfvec), gen_0, Vga, gen_0, N, gen_1);
   p2 = lfuninit_bitprec(ldata, maxt, maxs, bitprec);
   return gerepilecopy(ltop, mkvec3(mkvecsmall(t_LDESC_ZETAK), lfunzetak(pol, prec), mkvec2(p2, Ldz)));
@@ -1003,7 +978,7 @@ lfunsymsqclos(GEN gnn, GEN veceul, GEN ldata, GEN k, long prec)
   GEN p1, p2, p3, p4, tmp;
   GEN res;
   long lfa, j, n, nn = itos(gnn);
-  GEN a = ldata_vecan(ldata, nn, prec);
+  GEN a = ldata_vecan(ldata_get_an(ldata), nn, prec);
   lfa = lg(veceul) - 1;
   res = cgetg(nn+1, t_VEC);
   for (n = 1; n <= nn; ++n)
@@ -1054,7 +1029,7 @@ lfunsymsqfind(GEN ldata, long flall/*=0*/, long prec)
     if (gequal1(gel(liex, j))) vsqf = gmul(vsqf, gel(lipr, j));
   fa = gel(factor(vsqf), 1);
   lmax = lg(fa) > 1 ? vecmax(fa) : gen_1;
-  ash = ldata_vecan(ldata, itos(lmax), prec);
+  ash = ldata_vecan(ldata_get_an(ldata), itos(lmax), prec);
   l3 = lg(fa) - 1;
   vecsqf = cgetg(l3+1, t_VEC);
   for (j = 1; j <= l3; ++j)

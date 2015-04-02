@@ -3231,11 +3231,10 @@ GEN     polynomialsystem(GEN ldata, long n, long flag, long prec);
 /* lfunutils.c */
 
 GEN     chigen_vecan(GEN an, long n, long prec);
-GEN     lfunconvolclos(GEN n, GEN a1, GEN a2);
 GEN     lfunconvol(GEN a1, GEN a2);
-GEN     lfunmul(GEN ldata1, GEN ldata2, long prec);
-GEN     lfunconvolinvclos(GEN n, GEN a1, GEN a2);
+GEN     lfunconvolclos(long n, GEN a1, GEN a2, long prec);
 GEN     lfunconvolinv(GEN a1, GEN a2);
+GEN     lfunconvolinvclos(long n, GEN a1, GEN a2, long prec);
 GEN     lfundiv(GEN ldata1, GEN ldata2, long prec);
 GEN     lfunchi(GEN CHI, long prec);
 GEN     lfunchiclosclos(GEN gn, GEN CHI);
@@ -3250,6 +3249,7 @@ GEN     lfunell(GEN e);
 GEN     lfunetaquo(GEN ldata);
 GEN     lfunmfspec(GEN ldata, long prec);
 GEN     lfunmfpeters(GEN ldata, long prec);
+GEN     lfunmul(GEN ldata1, GEN ldata2, long prec);
 GEN     lfunsymsqclos(GEN gnn, GEN veceul, GEN a, GEN k, long prec);
 GEN     lfunsymsqfind(GEN ldata, long flall/*=0*/, long prec);
 GEN     lfunsymsq(GEN ldata, GEN known, long prec);

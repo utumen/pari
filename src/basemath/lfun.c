@@ -167,14 +167,12 @@ vecan_eta(GEN mateta, long L)
   return gerepileupto(ltop, gtovec0(p1, L));
 }
 
+/* Warning: van is the output of ldata_get_an */
 GEN
-ldata_vecan(GEN ldata, long L, long prec)
+ldata_vecan(GEN van, long L, long prec)
 {
-  GEN an;
-  if (lg(ldata) < 7)
-    ldata = ldesc_get_ldata(ldata);
-  an = gel(ldata_get_an(ldata), 2);
-  switch (ldata_get_type(ldata))
+  GEN an = gel(van, 2);
+  switch (mael(van,1,1))
   {
     case t_LFUN_GENERIC:
     {
@@ -190,7 +188,7 @@ ldata_vecan(GEN ldata, long L, long prec)
     case t_LFUN_KRONECKER: return vecan_Kronecker(an, L);
     case t_LFUN_CHIGEN: return chigen_vecan(an, L, prec);
     case t_LFUN_ETA: return vecan_eta(an, L);
-    default: pari_err_TYPE("ldata_vecan", ldata);
+    default: pari_err_TYPE("ldata_vecan", van);
   }
   return NULL; /* NOT REACHED */
 }
@@ -577,7 +575,7 @@ lfunthetainit_bitprec(GEN ldata, GEN tinf, long m, long bitprec)
   if (!tinf) tinf = gen_1;
   if (gcmp(gabs(tinf, prec), gen_1) > 0) tinf = gen_1;
   L = lfunthetaneed_bitprec(ldata, tinf, m, bitprec);
-  vecan = ldata_vecan(ldata, L, prec);
+  vecan = ldata_vecan(ldata_get_an(ldata), L, prec);
   Vga = ldata_get_gammavec(ldata);
   K = gammamellininvinit_bitprec(Vga, m, bitprec);
   k = ldata_get_weight(ldata); N = ldata_get_conductor(ldata);
@@ -671,7 +669,7 @@ GEN
 lfundir(GEN ldata, long L, long prec)
 {
   ldata = lfun_get_ldataf(ldata, prec);
-  return ldata_vecan(ldata, L, prec);
+  return ldata_vecan(ldata_get_an(ldata), L, prec);
 }
 
 /* return [1^(2/d), 2^(2/d),...,lim^(2/d)] if fl = 0,
