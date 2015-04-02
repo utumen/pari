@@ -232,6 +232,9 @@ long
 lfun_get_maxs(GEN tech) { return itos(gmael(tech, 5, 5));}
 
 GEN
+lfun_get_factgammavec(GEN tech) { return gmael(tech, 5, 6); }
+
+GEN
 lfun_get_predata(GEN tech) { return gel(tech, 5);}
 
 GEN
@@ -403,33 +406,6 @@ gammafactproduct(GEN F, GEN s, long prec)
   return gerepileupto(av, z);
 }
 
-GEN
-gammaproduct(GEN Vga, GEN s, long prec)
-{
-  pari_sp ltop = avma;
-  GEN pr = gen_1;
-  long d = lg(Vga)-1, ct = 0, j;
-  if (!is_matvec_t(typ(Vga))) pari_err_TYPE("gammaproduct",Vga);
-  for (j = 1; j <= d; ++j)
-  {
-    GEN t = gadd(s, gel(Vga, j));
-    GEN rt = ground(greal(gdivgs(t, 2)));
-    if (signe(rt) <= 0 && gequal(gdivgs(t, 2), rt))
-    {
-      long srt = -itos(rt);
-      ++ct;
-      pr = gmul(pr, gmul(powrs(mppi(prec), srt), gdivsg(odd(srt)? -2: 2, mpfact(srt))));
-    }
-    else pr = gmul(pr, gamma_R(t, prec));
-  }
-  if (ct == 0) return gerepileupto(ltop, pr);
-  else
-  {
-    if (ct >= 2) return gerepilecopy(ltop, mkvec2(mkoo(), mkoo()));
-    else return gerepilecopy(ltop, mkvec2(mkoo(), pr));
-  }
-}
-
 /* Exponent of t in asymptotic expansion.
    TODO: fix duplication with mellininv.c */
 
@@ -502,7 +478,7 @@ polecheck(GEN z, long k)
 /* Compute R's from r's (r = residue of L(s), R of Lambda(s)). */
 
 GEN
-lfunrtoR(GEN Vga, GEN N, GEN r, long k, long prec)
+lfunrtoR(GEN FVga, GEN N, GEN r, long k, long prec)
 {
   pari_sp ltop = avma;
   GEN R;
@@ -511,7 +487,7 @@ lfunrtoR(GEN Vga, GEN N, GEN r, long k, long prec)
   if (typ(r) != t_VEC)
   {
     GEN gk = stoi(k), p1;
-    p1 = gmul(gpow(N, gdivgs(gk, 2), prec), gammaproduct(Vga, gk, prec));
+    p1 = gmul(gpow(N, gdivgs(gk, 2), prec), gammafactproduct(FVga, gk, prec));
     return gerepileupto(ltop, gmul(r, p1));
   }
   lr = lg(r); R = cgetg(lr, t_VEC);
@@ -525,7 +501,7 @@ lfunrtoR(GEN Vga, GEN N, GEN r, long k, long prec)
       pari_err(e_MISC, "Give only poles s with Re(s) > k/2 or Re(s) = k/2 and Im(s) >= 0");
     if (!gequal0(ral))
     {
-      Ral = gmul(gmul(ral, gpow(N, gdivgs(al, 2), prec)), gammaproduct(Vga, al, prec));
+      Ral = gmul(gmul(ral, gpow(N, gdivgs(al, 2), prec)), gammafactproduct(FVga, al, prec));
       gel(R, j) = mkvec2(al, Ral);
     }
     else gel(R, j) = mkvec2(al, gen_0);
@@ -536,7 +512,7 @@ lfunrtoR(GEN Vga, GEN N, GEN r, long k, long prec)
 /* Compute r's from R's. */
 
 GEN
-lfunRtor(GEN Vga, GEN N, GEN R, long k, long prec)
+lfunRtor(GEN FVga, GEN N, GEN R, long k, long prec)
 {
   pari_sp ltop = avma;
   GEN r;
@@ -544,7 +520,7 @@ lfunRtor(GEN Vga, GEN N, GEN R, long k, long prec)
   if (typ(R) != t_VEC)
   {
     GEN gk = stoi(k), p1;
-    p1 = gmul(gpow(N, gdivgs(gk, 2), prec), gammaproduct(Vga, gk, prec));
+    p1 = gmul(gpow(N, gdivgs(gk, 2), prec), gammafactproduct(FVga, gk, prec));
     return gerepileupto(ltop, gdiv(R, p1));
   }
   lr = lg(R);
@@ -557,7 +533,7 @@ lfunRtor(GEN Vga, GEN N, GEN R, long k, long prec)
     al = gel(rj, 1); Ral = gel(rj, 2);
     if (!polecheck(al, k) && !gequal(gmul2n(al, 1), stoi(k)))
       continue;
-    ral = gdiv(Ral, gmul(gpow(N, gdivgs(al, 2), prec), gammaproduct(Vga, al, prec)));
+    ral = gdiv(Ral, gmul(gpow(N, gdivgs(al, 2), prec), gammafactproduct(FVga, al, prec)));
     gel(r, j) = mkvec2(al, ral);
   }
   return gerepilecopy(ltop, r);
@@ -567,7 +543,7 @@ static GEN
 lfunthetainit_bitprec(GEN ldata, GEN tinf, long m, long bitprec)
 {
   long k, L, prec = nbits2prec(bitprec);
-  GEN Vga, R, K, N, vecan;
+  GEN Vga, FVga, R, K, N, vecan;
   GEN ret = cgetg(4, t_VEC);
   gel(ret, 1) = mkvecsmall(t_LDESC_THETA);
   ldata = lfun_get_ldataf(ldata, nbits2prec(bitprec));
@@ -577,9 +553,10 @@ lfunthetainit_bitprec(GEN ldata, GEN tinf, long m, long bitprec)
   L = lfunthetaneed_bitprec(ldata, tinf, m, bitprec);
   vecan = ldata_vecan(ldata_get_an(ldata), L, prec);
   Vga = ldata_get_gammavec(ldata);
+  FVga = gammafactor(Vga);
   K = gammamellininvinit_bitprec(Vga, m, bitprec);
   k = ldata_get_weight(ldata); N = ldata_get_conductor(ldata);
-  R = lfunrtoR(Vga, N, ldata_get_residue(ldata), k, prec);
+  R = lfunrtoR(FVga, N, ldata_get_residue(ldata), k, prec);
   gel(ret, 3) = mkvecn(7, vecan, K, R, stoi(bitprec), stoi(m), gcopy(tinf), gsqrt(N, prec));
   return ret;
 }
@@ -948,14 +925,15 @@ GEN
 lfunthetafull_bitprec(GEN data, GEN t, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN S, r, R, ldata;
+  GEN S, r, R, ldata, FVga;
   long prec = nbits2prec(bitprec), j, k;
   ldata = lfun_get_ldataf(data, prec);
   S = lfuntheta_bitprec(data, t, 0, bitprec);
   r = ldata_get_residue(ldata); k = ldata_get_weight(ldata);
   if (!r) return S;
   if (typ(r) != t_VEC) r = mkvec(mkvec2(stoi(k), r));
-  R = lfunrtoR(ldata_get_gammavec(ldata), ldata_get_conductor(ldata), r, k, prec);
+  FVga = gammafactor(ldata_get_gammavec(ldata));
+  R = lfunrtoR(FVga, ldata_get_conductor(ldata), r, k, prec);
   for (j = 1; j < lg(R); ++j)
   {
     GEN rj = gel(R, j);
@@ -1127,7 +1105,7 @@ GEN
 lfuncenterderivspec_bitprec(GEN ldesc, long j0, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN ldata, h, poq, sqN, S, fa, mulh, gk2, Vga, gas;
+  GEN ldata, h, poq, sqN, S, fa, mulh, gk2, Vga, FVga, gas;
   long NEWD, M, m, prec, k;
   if (!bitprec) bitprec = 128;
   prec = nbits2prec(bitprec);
@@ -1139,9 +1117,10 @@ lfuncenterderivspec_bitprec(GEN ldesc, long j0, long bitprec)
   fa = odd(j0)? gneg(ldata_get_rootno(ldata)): ldata_get_rootno(ldata);
   if (gequalm1(fa)) {avma = ltop; return gen_0;}
   Vga = ldata_get_gammavec(ldata);
+  FVga = gammafactor(Vga);
   ldata = lfunthetacheckinit(ldata, gen_1, 0, &NEWD, 0);
   gk2 = gdivgs(stoi(k), 2);
-  gas = gmul(gpow(sqN, gk2, prec), gammaproduct(Vga, gk2, prec));
+  gas = gmul(gpow(sqN, gk2, prec), gammafactproduct(FVga, gk2, prec));
   mulh = gdiv(gmulsg(2, gpowgs(h, j0 + 1)), gas);
   S = gen_0;
   for (m = 0; m <= M; ++m)
@@ -1468,7 +1447,7 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
 {
   pari_sp ltop = avma;
   GEN N, eno, ldataf, tech, h, pol, R, Ra, ehk;
-  GEN gas, z, S, tmp, k2, gf, res;
+  GEN gas, z, S, tmp, k2, FVga, res;
   long k, prec, ts = typ(s), precinit = nbits2prec(bitprec), code, musi;
   if (ts == t_POL || ts == t_SER || ts == t_RFRAC)
     return lfunofseries_bitprec(ldata, s, 2 + (flag & 1L), bitprec);
@@ -1510,7 +1489,7 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
   pol = lfun_get_pol(tech);
   R = gprec_w(lfun_get_Residue(tech), prec);
   ehk = lfun_get_ehk(tech);
-  gf = gel(lfun_get_predata(tech), 6);
+  FVga = lfun_get_factgammavec(tech);
   k2 = gdivgs(stoi(k), 2);
   s = gprec_w(s, prec);
   z = gexp(gmul(h, gsub(s, k2)), prec);
@@ -1546,7 +1525,7 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
     if (typ(S) == t_VEC && is_infinity(gel(S,1))) {avma = ltop; return mkoo();}
     else return gerepilecopy(ltop, gprec_w(S, precinit));
   }
-  gas = gammafactproduct(gf, s, prec);
+  gas = gammafactproduct(FVga, s, prec);
   res = gdiv(S, gmul(gpow(N, gdivgs(s, 2), prec), gas));
   if (typ(res)==t_SER)
   {
@@ -1846,7 +1825,7 @@ GEN
 lfuncenterderiv_bitprec(GEN ldata, long j0, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN Vga, N, eno, ldataf, tech, h, pol, R, gas, S, ehk, tmp, gk;
+  GEN FVga, N, eno, ldataf, tech, h, pol, R, gas, S, ehk, tmp, gk;
   long j, k;
   long prec = nbits2prec(bitprec);
   if (is_ldesc(ldata) && ldesc_get_type(ldata) == t_LDESC_ZETAK)
@@ -1867,9 +1846,9 @@ lfuncenterderiv_bitprec(GEN ldata, long j0, long bitprec)
     GEN p3 = lfun_bitprec(ldata, gdivgs(gk, 2), 0, bitprec);
     return gerepileupto(ltop, p3);
   }
-  Vga = ldata_get_gammavec(ldataf);
   N = ldata_get_conductor(ldataf);
   eno = ldata_get_rootno(ldataf);
+  FVga = lfun_get_factgammavec(tech);
   h = lfun_get_step(tech);
   pol = lfun_get_pol(tech);
   R = lfun_get_Residue(tech);
@@ -1885,7 +1864,7 @@ lfuncenterderiv_bitprec(GEN ldata, long j0, long bitprec)
     pol = gmul(pol_x(0), deriv(pol,-1));
   tmp = poleval(pol, gen_1);
   S = gmul(gpowgs(h, j0 + 1), gadd(tmp, gmul(odd(j0)? gneg(eno): eno, gconj(tmp))));
-  gas = gammaproduct(Vga, gdivgs(gk, 2), prec);
+  gas = gammafactproduct(FVga, gdivgs(gk, 2), prec);
   S = gdiv(S, gmul(gpow(N, gdivgs(gk, 4), prec), gas));
   return gerepileupto(ltop, S);
 }

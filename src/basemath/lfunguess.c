@@ -38,7 +38,7 @@ lfunF(GEN data, GEN x, long prec)
   ldata = ldesc_get_ldata(data);
   k = ldata_get_weight(ldata); N = ldata_get_conductor(ldata);
   r = ldata_get_residue(ldata);
-  R = lfunrtoR(ldata_get_gammavec(ldata), N, r, k, prec);
+  R = lfunrtoR(gammafactor(ldata_get_gammavec(ldata)), N, r, k, prec);
   exk2 = gexp(gdivgs(gmulsg(k, x), 2), prec);
   return gsub(gmul(exk2, lfuntheta(data, gexp(x, prec), 0, prec)), gdiv(R, exk2));
 }
@@ -160,7 +160,7 @@ lfunrootres_bitprec(GEN data, long bitprec)
   pari_sp ltop = avma;
   GEN N, rootno, r, R, a, b, c, d, e, f, dete, th1, th2, res;
   GEN tv2, tv12, p2k, t0, be, tbe, tkbe, tk2, tmp;
-  GEN ldata, Vga;
+  GEN ldata, FVga;
   long k, prec = nbits2prec(bitprec);
   ldata = lfun_get_ldataf(data, prec);
   r = ldata_get_residue(ldata); k = ldata_get_weight(ldata);
@@ -174,11 +174,12 @@ lfunrootres_bitprec(GEN data, long bitprec)
   prec = nbits2prec(bitprec);
   be = gmael(r, 1, 1);
   N = ldata_get_conductor(ldata);
-  rootno = ldata_get_rootno(ldata); Vga = ldata_get_gammavec(ldata);
+  rootno = ldata_get_rootno(ldata);
+  FVga = gammafactor(ldata_get_gammavec(ldata));
   if (ldata_isreal(ldata) && gequalm1(rootno))
   {
     GEN R = lfuntheta_bitprec(data, gen_1, 0, bitprec);
-    tmp = mkvec(mkvec2(be, R)); r = lfunRtor(Vga, N, tmp, k, prec);
+    tmp = mkvec(mkvec2(be, R)); r = lfunRtor(FVga, N, tmp, k, prec);
     return gerepilecopy(ltop, mkvec3(gmael(r, 1, 2), R, gen_m1));
   }
   res = lfunthetaspec_bitprec(data, bitprec);
@@ -217,7 +218,7 @@ lfunrootres_bitprec(GEN data, long bitprec)
     rootno = gdiv(gsub(gmul(d, e), gmul(b, f)), dete);
     R = gdiv(gsub(gmul(a, f), gmul(c, e)), dete);
   }
-  tmp = mkvec(mkvec2(be, R)); r = lfunRtor(Vga, N, tmp, k, prec);
+  tmp = mkvec(mkvec2(be, R)); r = lfunRtor(FVga, N, tmp, k, prec);
   return gerepilecopy(ltop, mkvec3(gmael(r, 1, 2), R, ropm1(rootno, prec)));
 }
 
@@ -234,7 +235,7 @@ lfunrootres(GEN data, long prec)
 static GEN
 wrap1(void *E, GEN N)
 {
-  GEN data = (GEN)E, ldata, thetainit, tk, tbe, sqN, p1, p1inv, Vga;
+  GEN data = (GEN)E, ldata, thetainit, tk, tbe, sqN, p1, p1inv, FVga;
   GEN r, R, be, t = mkfrac(stoi(11), stoi(10));
   long k, prec;
   ldata = ldesc_get_ldata(data); thetainit = ldesc_get_tech(data);
@@ -252,8 +253,8 @@ wrap1(void *E, GEN N)
       r = gel(r, 1); be = gel(r, 1); r = gel(r, 2);
       tbe = gpow(t, be, prec);
     }
-    Vga = ldata_get_gammavec(ldata);
-    R = gmul(gmul(r, gpow(N, gdivgs(be, 2), prec)), gammaproduct(Vga, be, prec));
+    FVga = gammafactor(ldata_get_gammavec(ldata));
+    R = gmul(gmul(r, gpow(N, gdivgs(be, 2), prec)), gammafactproduct(FVga, be, prec));
   }
   p1 = gsub(lfuntheta0(data, gdiv(t, sqN), 0, prec), gdiv(R, tbe));
   p1inv = gsub(lfuntheta0(data, ginv(gmul(t, sqN)), 0, prec), gmul(R, tbe));

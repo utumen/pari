@@ -3157,7 +3157,8 @@ GEN     direxpand(GEN a, long L);
 /* lfun.c */
 
 GEN     derivmult(GEN vfun, long j0, GEN s, long fl);
-GEN     gammaproduct(GEN Vga, GEN s, long prec);
+GEN     gammafactor(GEN Vga);
+GEN     gammafactproduct(GEN Vga, GEN s, long prec);
 long    is_ldesc(GEN data);
 GEN     ldata_get_an(GEN ldata);
 long    ldata_get_selfdual(GEN ldata);
