@@ -1521,10 +1521,7 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
     }
   }
   if (flag&1L)
-  {
-    if (typ(S) == t_VEC && is_infinity(gel(S,1))) {avma = ltop; return mkoo();}
-    else return gerepilecopy(ltop, gprec_w(S, precinit));
-  }
+    return gerepilecopy(ltop, gprec_w(S, precinit));
   gas = gammafactproduct(FVga, s, prec);
   res = gdiv(S, gmul(gpow(N, gdivgs(s, 2), prec), gas));
   if (typ(res)==t_SER)
