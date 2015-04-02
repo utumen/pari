@@ -116,7 +116,7 @@ vecan_Kronecker(GEN D, long n)
 {
   long i, d;
   GEN p1 = cgetg(n+1, t_VEC);
-  d = itos_or_0(D);
+  d = itos_or_0(absi(D));
   d = ( n < d ) ? n : d;
   for (i = 1; i <= d; ++i)
     gel(p1, i) = stoi(krois(D, i));
