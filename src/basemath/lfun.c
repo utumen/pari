@@ -1422,53 +1422,34 @@ lfunmustinit_bitprec(GEN ldata, GEN s, long bitprec)
   return ldata;
 }
 
-static GEN
-lfunofseries_bitprec(GEN ldata, GEN s, long fl, long bitprec)
-{
-  pari_sp ltop = avma;
-  GEN a, tmp, vder;
-  long pdl, k;
-  pdl = (typ(s) == t_SER) ? minss(precdl, lg(s)-2) : precdl;
-  if (pdl >= 6)
-    pari_warn(warner, "high degree terms possibly false");
-  s = gprec_w(toser_i(s), nbits2prec(bitprec));
-  a = mysercoeff(s, 0);
-  vder = lfunderiv_bitprec(ldata, pdl, a, fl, bitprec);
-  tmp = cgetg(pdl+3, t_POL); tmp[1] = evalvarn(0);
-  for (k = 0; k <= pdl; ++k)
-    gel(tmp, k + 2) = gdiv(gel(vder, k + 1), mpfact(k));
-  normalizepol_lg(tmp, pdl+3);
-  tmp = poleval(tmp, gsub(s, a));
-  return gerepileupto(ltop, tmp);
-}
-
 GEN
 lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
 {
   pari_sp ltop = avma;
   GEN N, eno, ldataf, tech, h, pol, R, Ra, ehk;
-  GEN gas, z, S, tmp, k2, FVga, res;
+  GEN gas, z, S, tmp, k2, FVga, res, sa;
   long k, prec, ts = typ(s), precinit = nbits2prec(bitprec), code, musi;
-  if (ts == t_POL || ts == t_SER || ts == t_RFRAC)
-    return lfunofseries_bitprec(ldata, s, 2 + (flag & 1L), bitprec);
+  if (ts == t_POL || ts == t_RFRAC)
+    s = toser_i(s);
+  sa = polcoeff0(s, 0, -1);
   code = is_ldesc(ldata) ? ldesc_get_type(ldata): -1;
   musi = 0;
   if (code != t_LDESC_INIT && code != t_LDESC_ZETAK && code != t_LDESC_ABELREL)
     musi = 1;
   if (!(flag & 2L))
   {
-    if (code == t_LDESC_INIT && mustinit(ldata, s)) musi = 1;
+    if (code == t_LDESC_INIT && mustinit(ldata, sa)) musi = 1;
     else if (code == t_LDESC_ZETAK || code == t_LDESC_ABELREL)
     {
       GEN p1 = ldesc_get_tech(ldata);
       long i;
       for (i = 1; i < lg(p1); ++i)
-        if (mustinit(gel(p1, i), s)) {musi = 1; break;}
+        if (mustinit(gel(p1, i), sa)) {musi = 1; break;}
     }
   }
   if (musi)
   {
-    ldata = lfunmustinit_bitprec(ldata, s, bitprec);
+    ldata = lfunmustinit_bitprec(ldata, sa, bitprec);
     code = is_ldesc(ldata) ? ldesc_get_type(ldata): -1;
   }
   if (code == t_LDESC_ZETAK || code == t_LDESC_ABELREL)
@@ -1524,7 +1505,7 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
     return gerepilecopy(ltop, gprec_w(S, precinit));
   gas = gammafactproduct(FVga, s, prec);
   res = gdiv(S, gmul(gpow(N, gdivgs(s, 2), prec), gas));
-  if (typ(res)==t_SER)
+  if (typ(s)!=t_SER && typ(res)==t_SER)
   {
     if (valp(res) < 0) { avma = ltop; return mkoo(); }
     if (valp(res) > 0) { avma = ltop; return gen_0; }
