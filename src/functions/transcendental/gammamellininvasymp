@@ -1,7 +1,7 @@
 Function: gammamellininvasymp
 Section: transcendental
 C-Name: gammamellininvasymp
-Prototype: GD0,L,D0,L,
+Prototype: GDPD0,L,
 Help: gammamellininvasymp(Vga,nlim,{m=0}): return the first nlim terms of the
  asymptotic expansion at infinity of the m-th derivative K^m(t) of the
  inverse Mellin transform of the function

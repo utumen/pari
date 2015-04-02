@@ -652,7 +652,7 @@ GEN
 lfundir(GEN ldata, long L, long prec)
 {
   ldata = lfun_get_ldataf(ldata, prec);
-  return ldata_vecan(ldata, L? L: 20, prec);
+  return ldata_vecan(ldata, L, prec);
 }
 
 /* return [1^(2/d), 2^(2/d),...,lim^(2/d)] if fl = 0,
