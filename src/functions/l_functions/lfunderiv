@@ -5,15 +5,7 @@ Prototype: GLGD0,L,p
 Help: lfunderiv(ldata,j0,s,{flag=0}): compute the derivative(s) at s of the
  L-function L(s) or of the completed L functions Lambda(s). The bits of
  flag mean the following: if bit 0 is set, compute the derivative(s) of
- Lambda(s), otherwise of L(s) (same behavior as lfun); if bit 1 is
- set, compute the vector of derivatives of order 0<=j<=j0, otherwise only
- of order j0. Bit 2 is used internally and should not be set.
- Not yet implemented if \kbd{ldata} is the output of an abelian extension
- computation.
+ Lambda(s), otherwise of L(s) (same behavior as lfun).
 Doc: If bit 0 of \kbd{flag} is not set, compute the derivative(s) of $L(s)$,
  otherwise of the completed $L$-function $\Lambda(s)$ (same behavior as
- \kbd{lfun}). If bit 1 of \kbd{flag} is set, compute the
- vector of derivatives of order $0\le j\le j_0$, otherwise only of order $j_0$.
- Note that bit 2 is used internally and should not be set.
- Not yet implemented if \kbd{ldata} is the output of an abelian extension
- computation.
+ \kbd{lfun}).
