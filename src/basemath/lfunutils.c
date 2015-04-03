@@ -945,11 +945,11 @@ lfunmfspec(GEN ldata, long prec)          /* vec */
   l3 = (k - 2)/2;
   valeven = cgetg(l3+1, t_VEC);
   for (j = 1; j <= l3; ++j)
-    gel(valeven, j) = lfun(ldata, stoi(2*j), 1, prec);
+    gel(valeven, j) = lfunlambda(ldata, stoi(2*j), 0, prec);
   l5 = k/2;
   valodd = cgetg(l5+1, t_VEC);
   for (j = 1; j <= l5; ++j)
-    gel(valodd, j) = lfun(ldata, stoi((2*j) - 1), 1, prec);
+    gel(valodd, j) = lfunlambda(ldata, stoi((2*j) - 1), 0, prec);
   if (k > 2)
   {
     omminus = gel(valeven, 1);
@@ -1214,7 +1214,7 @@ lfunsymsqspec(GEN ldata, long prec)
   l1 = (k + 1)/4;
   valeven = cgetg(l1+1, t_VEC);
   for (j = 1; j <= l1; ++j)
-    gel(valeven, j) = greal(lfun(ldata, stoi(2*j + (k - 3)/2), 1, prec));
+    gel(valeven, j) = greal(lfunlambda(ldata, stoi(2*j + (k - 3)/2), 0, prec));
   om2 = gel(valeven, 1);
   valeven2 = cgetg(l1+1, t_VEC);
   for (j = 1; j <= l1; ++j)

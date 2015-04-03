@@ -3205,6 +3205,8 @@ GEN     lfunhardy(GEN ldata, GEN t, long prec);
 GEN     lfunhardy_bitprec(GEN ldata, GEN t, long bitprec);
 GEN     lfunderiv(GEN ldata, long j0, GEN s, long flag, long prec);
 GEN     lfunderiv_bitprec(GEN ldata, long j0, GEN s, long flag, long bitprec);
+GEN     lfunlambda(GEN ldata, GEN s, long der, long prec);
+GEN     lfunlambda_bitprec(GEN ldata, GEN s, long der, long bitprec);
 GEN     lfunthetainit(GEN ldata, GEN tinf/*=1*/, long m/*=0*/, long prec);
 GEN     lfunthetacheckinit(GEN data, GEN tinf, long m/*=0*/, long *ptbitprec, long fl);
 GEN     lfuntheta(GEN data, GEN t, long m/*=0*/, long prec);

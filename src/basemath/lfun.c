@@ -1723,6 +1723,19 @@ lfunderiv(GEN ldata, long j0, GEN s, long flag, long prec)
   return lfunderiv_bitprec(ldata, j0, s, flag, prec2nbits(prec));
 }
 
+GEN
+lfunlambda_bitprec(GEN ldata, GEN s, long der, long bitprec)
+{
+  return der ? lfunderiv_bitprec(ldata, der, s, 1, bitprec):
+               lfun_bitprec(ldata, s, 1, bitprec);
+}
+
+GEN
+lfunlambda(GEN ldata, GEN s, long der, long prec)
+{
+  return lfunlambda_bitprec(ldata, s, der, prec2nbits(prec));
+}
+
 /* derivatives of f(s) = 1/(N^{s/2}\ga(s)),
 returns f^{(j)}(s) for 0<=j<=k. */
 

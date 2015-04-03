@@ -42,11 +42,11 @@ for(i=1,#VALL,
   a=lfunderiv(L,2,2);
   b=lfunderiv(ldata,2,2);
   chk("lfunderiv",i,a,b);
-  a=lfun(L,2,1);
-  b=lfun(ldata,2,1);
+  a=lfunlambda(L,2);
+  b=lfunlambda(ldata,2);
   chk("lfunlambda",i,a,b);
-  a=lfunderiv(L,2,2,1);
-  b=lfunderiv(ldata,2,2,1);
+  a=lfunlambda(L,2,2);
+  b=lfunlambda(ldata,2,2);
   chk("lfunderivlambda",i,a,b);
   a=lfunhardy(L,2);
   b=lfunhardy(ldata,2);

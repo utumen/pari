@@ -1,0 +1,19 @@
+Function: lfunlambda
+Section: l_functions
+C-Name: lfunlambda
+Prototype: GGD0,L,p
+Help: lfunlambda(ldata,s,{d=0}): compute the completed L function Lambda(s),
+ or if d is set, the derivative of order d at s.
+ ldata can be either the
+ description of an L function as a 6 or 7 component vector
+ [an,real,vga,w,N,e,{R}] describing the L function, see ??lfuninit, the
+ output of an lfunxxx initialization function, or a polynomial.
+Doc: compute the completed L function $Lambda(s)$, or if $d$ is set,
+ the derivative of order $d$ at $s$.
+
+ In principle, the result is given with a relative accuracy corresponding
+ to the current precision. In particular, when $|\Im(s)|$ is less than or
+ equal to \kbd{maxt}, the value of $\Lambda(s)$ is given with a
+ \kbd{relative accuracy} less than the current precision, even when
+ $\Lambda(s)$ is very small.
+
