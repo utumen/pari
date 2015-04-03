@@ -3173,14 +3173,15 @@ long    ldata_get_type(GEN ldata);
 long    ldesc_get_type(GEN ldesc);
 GEN     ldesc_get_ldata(GEN ldesc);
 GEN     ldesc_get_tech(GEN ldesc);
-GEN     lfun_get_step(GEN vv);
-long    lfun_get_precision(GEN vv);
-GEN     lfun_get_pol(GEN vv);
-GEN     lfun_get_Residue(GEN vv);
-GEN     lfun_get_ehk(GEN vv);
-long    lfun_get_maxt(GEN vv);
-long    lfun_get_maxs(GEN vv);
-GEN     lfun_get_predata(GEN vv);
+GEN     lfun_get_factgammavec(GEN tech);
+GEN     lfun_get_step(GEN tech);
+long    lfun_get_precision(GEN tech);
+GEN     lfun_get_pol(GEN tech);
+GEN     lfun_get_Residue(GEN tech);
+GEN     lfun_get_ehk(GEN tech);
+long    lfun_get_maxt(GEN tech);
+long    lfun_get_maxs(GEN tech);
+GEN     lfun_get_predata(GEN tech);
 GEN     lfun_get_ldataf(GEN ldata, long prec);
 GEN     theta_get_an(GEN tdata);
 long    theta_get_L(GEN tdata);
@@ -3193,23 +3194,25 @@ GEN     theta_get_sqrtN(GEN tdata);
 GEN     lfunrtoR(GEN Vga, GEN N, GEN r, long k, long prec);
 GEN     lfunRtor(GEN Vga, GEN N, GEN R, long k, long prec);
 GEN     lfun(GEN ldata, GEN s, long flag/*=0*/, long prec);
-GEN     lfuncheckfeq(GEN data, long fl/*=0*/, long prec);
-GEN     lfungeneric(long weight, GEN vga, GEN N, GEN an, GEN rootno, GEN poles, long selfdual);
-GEN     lfunldatatogeneric(GEN ldata);
 GEN     lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec);
-GEN     lfuninit(GEN ldata, long maxt, long maxs, long prec);
-GEN     lfuninit_bitprec(GEN ldata, long maxt, long maxs, long bitprec);
-GEN     lfundir(GEN ldata, long L, long prec);
-GEN     lfunhardy(GEN ldata, GEN t, long prec);
-GEN     lfunhardy_bitprec(GEN ldata, GEN t, long bitprec);
+GEN     lfuncheckfeq(GEN data, long fl/*=0*/, long prec);
+GEN     lfuncheckfeq_bitprec(GEN data, long fl, long bitprec);
+GEN     lfuncenterderiv(GEN ldata, long j0, long prec);
+GEN     lfuncenterderiv_bitprec(GEN ldata, long j0, long bitprec);
 GEN     lfunderiv(GEN ldata, long j0, GEN s, long flag, long prec);
 GEN     lfunderiv_bitprec(GEN ldata, long j0, GEN s, long flag, long bitprec);
+GEN     lfundir(GEN ldata, long L, long prec);
+GEN     lfungeneric(long weight, GEN vga, GEN N, GEN an, GEN rootno, GEN poles, long selfdual);
+GEN     lfunhardy(GEN ldata, GEN t, long prec);
+GEN     lfunhardy_bitprec(GEN ldata, GEN t, long bitprec);
+GEN     lfuninit(GEN ldata, long maxt, long maxs, long prec);
+GEN     lfuninit_bitprec(GEN ldata, long maxt, long maxs, long bitprec);
 GEN     lfunlambda(GEN ldata, GEN s, long der, long prec);
 GEN     lfunlambda_bitprec(GEN ldata, GEN s, long der, long bitprec);
-GEN     lfunthetainit(GEN ldata, GEN tinf/*=1*/, long m/*=0*/, long prec);
-GEN     lfunthetacheckinit(GEN data, GEN tinf, long m/*=0*/, long *ptbitprec, long fl);
 GEN     lfuntheta(GEN data, GEN t, long m/*=0*/, long prec);
 GEN     lfuntheta_bitprec(GEN data, GEN t, long m/*=0*/, long bitprec);
+GEN     lfunthetainit(GEN ldata, GEN tinf/*=1*/, long m/*=0*/, long prec);
+GEN     lfunthetacheckinit(GEN data, GEN tinf, long m/*=0*/, long *ptbitprec, long fl);
 GEN     lfunthetaspec_bitprec(GEN data, long bitprec);
 long    lfunthetaneed(GEN ldata, GEN tinf/*=1*/, long m/*=0*/, long prec);
 long    lfunisvgaell(GEN Vga, long flag);
@@ -3217,33 +3220,37 @@ GEN     lfuntheta0(GEN data, GEN t, long m/*=0*/, long prec);
 GEN     lfunthetafull(GEN data, GEN t, long prec);
 GEN     lfunthetafull_bitprec(GEN data, GEN t, long bitprec);
 long    lfunneed(GEN ldata, long maxt/*=50*/, long maxs/*=10*/, long prec);
-GEN     lfuncenterderiv(GEN ldata, long j0, long prec);
-GEN     lfuncenterderiv_bitprec(GEN ldata, long j0, long bitprec);
 
 /* lfunguess.c */
 
-GEN     lfunzeros(GEN ldata, GEN lim, long divz/*=0*/, long prec);
+GEN     formaleuler(GEN p, long d, long w, long fl);
+GEN     ldefsetformaleuler(GEN lfundef, GEN P);
 GEN     lfunconductor(GEN data, GEN maxcond, long flag, long prec);
 long    lfunconductorneed(GEN data, GEN maxcond, long prec);
+GEN     lfunguesseuler(GEN lfundef, long flag, long prec);
 long    lfunorderzero(GEN ldata, long prec);
+long    lfunorderzero_bitprec(GEN ldata, long bitprec);
 GEN     lfunrootres(GEN data, long prec);
 GEN     lfunrootres_bitprec(GEN data, long bitprec);
+GEN     lfunzeros(GEN ldata, GEN lim, long divz/*=0*/, long prec);
+GEN     lfunzeros_bitprec(GEN ldata, GEN lim, long divz/*=0*/, long bitprec);
 GEN     polynomialsystem(GEN ldata, long n, long flag, long prec);
 
 /* lfunutils.c */
 
 GEN     chigen_vecan(GEN an, long n, long prec);
+GEN     lfunabelianrelinit_bitprec(GEN bnf, GEN polrel, long maxt, long maxs, long bitprec);
+GEN     lfunabelianrelinit(GEN bnf, GEN polrel, long maxt/*=50*/, long maxs/*=10*/, long prec);
 GEN     lfunconvol(GEN a1, GEN a2);
 GEN     lfunconvolclos(long n, GEN a1, GEN a2, long prec);
 GEN     lfunconvolinv(GEN a1, GEN a2);
 GEN     lfunconvolinvclos(long n, GEN a1, GEN a2, long prec);
-GEN     lfundiv(GEN ldata1, GEN ldata2, long prec);
 GEN     lfunchi(GEN CHI, long prec);
 GEN     lfunchiclosclos(GEN gn, GEN CHI);
 GEN     lfunchivecclos(GEN gn, GEN CHI);
 GEN     lfunchigen(GEN bnr, GEN CHI, long prec);
-GEN     lfunabelianrelinit(GEN bnf, GEN polrel, long maxt/*=50*/, long maxs/*=10*/, long prec);
-GEN     lfunzetainit(long maxt/*=50*/, long maxs/*=10*/, long prec);
+GEN     lfundiv(GEN ldata1, GEN ldata2, long prec);
+GEN     lfunzeta(void);
 GEN     lfunzetakinit(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long flag/*=0*/, long prec);
 GEN     lfunzetakinit_bitprec(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long flag/*=0*/, long bitprec);
 GEN     lfunzetak(GEN pol, long prec);
@@ -3293,12 +3300,13 @@ GEN     maptomat_shallow(GEN T);
 
 /* mellininv.c */
 
-GEN     gammamellininvasymp(GEN Vga, long nlimmax, long m);
 GEN     gammamellininv(GEN Vga, GEN s, long m, long prec);
 GEN     gammamellininv_bitprec(GEN Vga, GEN s, long m, long bitprec);
-GEN     gammamellininvrt_bitprec(GEN K, GEN s, long bitprec);
+GEN     gammamellininvasymp(GEN Vga, long nlimmax, long m);
 GEN     gammamellininvinit(GEN Vga, long m, long prec);
 GEN     gammamellininvinit_bitprec(GEN Vga, long m, long bitprec);
+GEN     gammamellininvrt(GEN K, GEN x, long prec);
+GEN     gammamellininvrt_bitprec(GEN K, GEN s, long bitprec);
 
 /* members.c */
 

@@ -99,7 +99,7 @@ dirmuleuler_shallow(GEN x, GEN prime, GEN s, GEN y)
 }
 
 /* euler product on primes coprime to Sbad */
-GEN
+static GEN
 direuler_bad(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN c, GEN Sbad)
 {
   ulong n;

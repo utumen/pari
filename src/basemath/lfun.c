@@ -22,12 +22,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #define PI M_PI
 
-int
-is_infinity(GEN S)
-{
-  return typ(S)==t_INFINITY;
-}
-
 /*******************************************************************/
 /*       First part: computations only involving $\Th(t)$.        */
 /*******************************************************************/
@@ -125,7 +119,7 @@ vecan_Kronecker(GEN D, long n)
   return p1;
 }
 
-GEN
+static GEN
 eta_inflate_ZXn(long m, long v)
 {
   long n, k;
@@ -748,7 +742,7 @@ mkvroots(long d, long lim, long fl, long prec)
 
 /* return [x^1,x^4,...,x^{n^2}] */
 
-GEN
+static GEN
 gsqrpowers(GEN q, long n)
 {
   pari_sp av = avma;
@@ -831,7 +825,7 @@ brentkung(GEN vecan, GEN q, long limt)
 
 /* If m > 0, compute m-th derivative. */
 
-GEN
+static GEN
 lfuntheta0_bitprec(GEN data, GEN t, long m/*=0*/, long bitprec)
 {
   pari_sp ltop = avma;
@@ -1009,12 +1003,6 @@ lfunthetaspec_bitprec(GEN data, long bitprec)
   return gerepilecopy(ltop, mkvec2(tv2, tv12));
 }
 
-GEN
-lfunthetaspec(GEN data, long prec)
-{
-  return lfunthetaspec_bitprec(data, prec2nbits(prec));
-}
-
 /*******************************************************************/
 /* Second Part: Computation of $L$-Functions. The function lfuninit */
 /* returns a 2-component vector [ldata (complete), Tech data].     */
@@ -1101,7 +1089,7 @@ lfunspecinit(GEN data, GEN h, long M, long maxs, long bitprec)
   return gerepileupto(ltop, vecc);
 }
 
-GEN
+static GEN
 lfuncenterderivspec_bitprec(GEN ldesc, long j0, long bitprec)
 {
   pari_sp ltop = avma;
@@ -1133,12 +1121,6 @@ lfuncenterderivspec_bitprec(GEN ldesc, long j0, long bitprec)
     S = gadd(S, gmul(gmul(powuu(m, j0), p2), p1));
   }
   return gerepileupto(ltop, gmul(mulh, S));
-}
-
-GEN
-lfuncenterderivspec(GEN ldata, long j0, long prec)
-{
-  return lfuncenterderivspec_bitprec(ldata, j0, prec2nbits(prec));
 }
 
 GEN
@@ -1535,23 +1517,13 @@ lfungeneric(long weight, GEN vga, GEN N, GEN an, GEN rootno, GEN poles, long sel
   return r;
 }
 
-GEN
-lfunldatatogeneric(GEN ldata)
-{
-  if (typ(ldata) != t_VEC || (lg(ldata) != 7 && lg(ldata) != 8) || lg(ldata_get_an(ldata)) == 3)
-    return ldata;
-  return lfungeneric(itos(ldata_get_w(ldata)), ldata_get_gammavec(ldata), ldata_get_conductor(ldata), ldata_get_an(ldata), ldata_get_rootno(ldata), ldata_get_residue(ldata), ldata_get_selfdual(ldata));
-}
-
-/* Derivatives */
-
 /* $L^{(j_0)}(s) and $\Lambda^{(j_0)}(s)$.
    If flag & 1, compute the derivatives $\Lambda^{(j)}(s)$,
    otherwise of $L(s)$.
 */
 
 /* given a t_SER a+x*s(x), return x*s(x), shallow */
-GEN
+static GEN
 sersplit1(GEN s, GEN *head)
 {
   long i, l = lg(s);

@@ -233,8 +233,6 @@ lfundiv(GEN ldata1, GEN ldata2, long prec)
 /*  change. See functions lfunchigen below for Hecke characters. */
 /*****************************************************************/
 
-/* If called with N=0, often insufficient for use with other L-functions. */
-
 GEN
 lfunzeta(void)
 {
@@ -242,17 +240,11 @@ lfunzeta(void)
   return mkvecn(7, zet, gen_0, mkvec(gen_0), gen_0, gen_1, gen_1, gen_1);
 }
 
-GEN
+static GEN
 lfunzetainit_bitprec(long maxt, long maxs, long bitprec)
 {
   pari_sp ltop = avma;
   return gerepileupto(ltop, lfuninit_bitprec(lfunzeta(), maxt, maxs, bitprec));
-}
-
-GEN
-lfunzetainit(long maxt, long maxs, long prec)
-{
-  return lfunzetainit_bitprec(maxt, maxs, prec2nbits(prec));
 }
 
 GEN
@@ -355,7 +347,7 @@ lfunchiquad(GEN D, long bitprec)
 
 /* Quad: 0, Vec: 1, Closure: 2, else: -1 */
 
-long
+static long
 lfunchitype(GEN CHI)
 {
   long tc = typ(CHI);
@@ -411,10 +403,10 @@ chigencheck(GEN clgp, GEN CHI)
 /* If prec = 0, return exponent of zeta_d1, otherwise complex value. */
 /* Hack: if prec < 0, consider that the result is real with precision |prec|. */
 
-GEN
+static GEN
 cyc_get_d1(GEN cyc) {return lg(cyc) == 1 ? gen_1 : gel(cyc, 1);}
 
-GEN
+static GEN
 chigeneval(GEN bnr, GEN CHI, GEN x, long ssd, long prec)
 {
   pari_sp ltop = avma;
@@ -704,36 +696,10 @@ lfunabelianinit_bitprec(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long bitpre
   return gerepilecopy(ltop, mkvec3(mkvecsmall(t_LDESC_ZETAK), lfunzetak(pol, prec), p1));
 }
 
-GEN
+static GEN
 lfunabelianinit(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long prec)
 {
   return lfunabelianinit_bitprec(pol, maxt, maxs, prec2nbits(prec));
-}
-
-GEN
-lfunabeliandir(GEN pol, long n, long prec)
-{
-  pari_sp ltop = avma;
-  GEN bnf, cond, listchi, res = gen_1, bnr, bnrschis;
-  long lc, i;
-  if (typ(pol) != t_POL)
-    pari_err_TYPE("lfunabeliandir", pol);
-  if (!n) n = 20;
-  bnf = Buchall(pol_x(3), 0, prec);
-  cond = rnfconductor(bnf, pol);
-  listchi = chigenkerfind(gel(cond, 2), gel(cond, 3));
-  lc = lg(listchi) - 1;
-  if (lc != poldegree(pol, -1))
-    pari_err(e_MISC, "not an abelian extension in lfunabeliandir");
-  bnr = Buchray(bnf, gel(cond, 1), nf_INIT|nf_GEN);
-  for (i = 1; i <= lc; ++i)
-  {
-    GEN p1;
-    bnrschis = chigenprimitive(bnr, gel(listchi, i));
-    p1 = chigen_vecan(bnrschis, n, prec);
-    res = i == 1 ? p1 : dirmul(res, p1);
-  }
-  return gerepileupto(ltop, ground(res));
 }
 
 /*****************************************************************/
@@ -1161,7 +1127,7 @@ lfunsymsq(GEN ldata, GEN known, long prec)
   return gerepilecopy(ltop, ld);
 }
 
-long
+static long
 lfunissymsq(GEN Vga)
 {
   if (lg(Vga) != 4) return 0;
@@ -1251,7 +1217,7 @@ lfunmfpeters(GEN ldata, long prec)
 
 /* Check if correct eta quotient and transform into canonical form */
 
-GEN
+static GEN
 etaquocheck(GEN mateta)
 {
   pari_sp ltop = avma;
@@ -1282,7 +1248,7 @@ etaquocheck(GEN mateta)
 3: selfdual cuspidal
 Returns [type, conductor, modular weight, canonical matrix] */
 
-GEN
+static GEN
 etaquotype(GEN mateta)
 {
   pari_sp ltop = avma;

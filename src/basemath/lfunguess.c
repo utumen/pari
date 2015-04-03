@@ -308,7 +308,7 @@ wrap2(void *E, GEN N)
 flag = 1, return the approximations, not the integers. If flag = 2,
 return all, even nonintegers. */
 
-GEN
+static GEN
 checkconductor(GEN v, long flag)
 {
   GEN w, N, err;
@@ -660,7 +660,7 @@ ldefsetformaleuler(GEN lfundef, GEN P)
 
 /* solve polynomial system */
 
-GEN
+static GEN
 intsolve_trial(GEN eq, GEN var, GEN range, long prec)
 {
   GEN best, zbest = gen_0, z, r, score;
@@ -742,7 +742,7 @@ _randomcol(GEN range, long prec)
   return z;
 }
 
-GEN
+static GEN
 intsolve_newton(GEN eq, GEN var, GEN range, long maxz, long niter, long prec)
 {
   long i;
