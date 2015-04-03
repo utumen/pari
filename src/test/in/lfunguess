@@ -31,8 +31,17 @@ e2=ellinit([3,-27,-18,24,9]);
 le2=vec2gen([n->ellan(e2,n),0,[0,1],1,0,-1]);
 lfunconductor(le2,10^9,1)
 
-/* play with equations */
+/* play with F equations */
 install(polynomialsystem, "GLD0,L,p")
+ldata = lfuninit("11a1")[2];
+round(polynomialsystem(ldata, 3, 1)*10^16)
+ldata = lfuninit([1,1;3,1;5,1;15,1])[2];
+round(polynomialsystem(ldata, 3, 1)*10^17)
+ldata = lfunsymsq("26a1");
+/* FIXME: too much precision lost ! seems default prec is used*/
+round(polynomialsystem(ldata, 3, 1)*10^8)
+
+
 e = ellinit([0, -1, 1, 0, 0]);
 ldef = vec2gen([ [ n-> ellan(e,n), [ 3, 1-'a*'x+3*'x^2]], 0, [0,1], 1, 11, 1]);
 eq=polynomialsystem(ldef, 2);
@@ -41,7 +50,7 @@ round(subst(eq,'a,-1)*10^18)
 install(ldefsetformaleuler, "GDG")
 mftau(n)=Vec('x*eta('x+O('x^(n)))^24);
 ldef = vec2gen([ [ n-> mftau(n), [ 3, 0], [7, 0]], 0, [0,1], 11, 1, 1]);
-[lvar, var, range] = ldefsetformaleuler(ldef);
+[lvar, var, range] = ldefsetformaleuler(ldef)
 
 /*
 install(lfunguesseuler, "GD0,L,p")

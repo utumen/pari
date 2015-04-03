@@ -43,8 +43,76 @@ lfunF(GEN data, GEN x, long prec)
   return gsub(gmul(exk2, lfuntheta(data, gexp(x, prec), 0, prec)), gdiv(R, exk2));
 }
 
-/* write a system of n equations which should be 0 */
+GEN
+matderivF(long nr, GEN w12)
+{
+  GEN M = cgetg(nr+1, t_MAT);
+  long i, j;
+  pari_sp av = avma;
+  for(j=1; j<= nr; ++j)
+    gel(M, j) = zerocol(nr);
+  gcoeff(M, 1, 1) = gen_1;
+  for(j=1; j< nr; ++j)
+  {
+    for(i=1; i<=j; ++i)
+    {
+      /* M[i,j+1] += (w12+i-1)*M[i,j]; */
+      gcoeff(M, i, j+1) = gadd(gcoeff(M, i, j+1), gmul(gaddgs(w12,i-1), gcoeff(M, i,j)));
+      /* M[i+1,j+1] += M[i,j]; */
+      gcoeff(M, i+1, j+1) = gadd(gcoeff(M, i+1, j+1), gcoeff(M, i,j));
+    }
+  }
+  return gerepilecopy(av, M);
+}
 
+GEN
+vecFl(GEN ldata, GEN x, GEN w12, long nr, long L, long prec)
+{
+  GEN t, tN, tr, Fl;
+  long r,l;
+  t = gexp(x, prec);
+  tN = gdiv(t, gsqrt(ldata_get_conductor(ldata), prec));
+  tr = gpow(t, w12, prec);
+  Fl = cgetg(nr+1, t_MAT);
+  for(r=0; r<nr; ++r)
+  {
+    GEN Kr, Flr;
+    Flr = cgetg(L+1, t_COL);
+    Kr = gammamellininvinit(ldata_get_gammavec(ldata), r, prec);
+    for(l=1; l<=L; ++l)
+      gel(Flr, l) = gmul(powuu(l,r), gammamellininv(Kr, mulsr(l,tN), r, prec));
+    if(r) tr = gmul(tr, tN);
+    gel(Fl, r+1) = gmul(tr, Flr);
+  }
+  return Fl;
+}
+
+GEN
+vecF(GEN ldata, GEN x, long nr, long L, long prec)
+{
+  GEN w12 = gdiv(stoi(ldata_get_weight(ldata)),stoi(2));
+  return gmul(vecFl(ldata, x, w12, nr, L, prec), matderivF(nr, w12));
+}
+
+/* select null equations */
+GEN
+vecFnull(GEN ldata, long nr, long L, long prec)
+{
+  long i, j;
+  GEN vFn, vF;
+  pari_sp av = avma;
+  if( !is_pm1(ldata_get_rootno(ldata)) )
+    pari_err(e_MISC, "vecFnull: need root number = +/-1");
+  vFn = cgetg(nr + 1, t_MAT);
+  /* select columns 1, 3, ... if odd and 2, 4, ... if even */
+  j = gequal1(ldata_get_rootno(ldata)) ?  2 : 1;
+  nr = 2*nr - 2 + j;
+  vF = vecF(ldata, gen_0, nr, L, prec);
+  for (i=1; j<=nr; j+=2) vFn[i++] = vF[j];
+  return gerepilecopy(av, vFn);
+}
+
+/* write a system of n equations which should be 0 */
 GEN
 polynomialsystem(GEN ldata, long n, long flag, long prec)
 {
@@ -63,6 +131,11 @@ polynomialsystem(GEN ldata, long n, long flag, long prec)
     if (gequal1(eno)) Eq = gimag(Eq);
     else if (gequalm1(eno)) Eq = greal(Eq);
     else Eq = gsub(Eq, gmul(eno, gconj(Eq)));
+  }
+  else if(flag == 1)
+  {
+    long L = lfunthetaneed(ldata, gen_1, 2*n+1, prec);
+    Eq = gmul(lfundir(ldata, L, prec), vecFnull(ldata, n, L, prec));
   }
   else
     pari_err(e_MISC, "other types of systems not yet implemented");
@@ -618,12 +691,15 @@ ldefsetformaleuler_shallow(GEN lfundef, GEN P)
   GEN dir, var, range;
   pari_sp av = avma;
 
+  if (ldata_get_type(lfundef) != t_LFUN_GENERIC)
+    pari_err(e_MISC, "ldefsetformaleuler: only applies to generic L-functions");
+
   var = cgetg(1, t_VEC);
   range = cgetg(1, t_VEC);
 
   d = ldata_get_degree(lfundef);
   w = ldata_get_weight(lfundef)-1;
-  dir = ldata_get_an(lfundef);
+  dir = gel(ldata_get_an(lfundef), 2);
   if (typ(dir)==t_VEC)
   {
     if (lg(dir) > 1)
