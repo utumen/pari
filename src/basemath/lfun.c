@@ -586,6 +586,7 @@ lfundatatype(GEN ldata)
   long lx = lg(ldata), tx = typ(ldata);
   GEN p1;
   if (tx == t_INT) return t_LFUNMISC_CHI;
+  if (checknf_i(ldata)) return t_LFUNMISC_POL;
   if (tx == t_POL) return t_LFUNMISC_POL;
   if (tx == t_STR) return t_LFUNMISC_ELLINIT;
   if (tx == t_MAT && lx == 3) return t_LFUNMISC_ETAQUO;

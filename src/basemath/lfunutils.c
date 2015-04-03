@@ -707,14 +707,20 @@ lfunabelianinit(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long prec)
 /*****************************************************************/
 
 GEN
-lfunzetak(GEN pol, long prec)
+lfunzetak(GEN bnf, long prec)
 {
   pari_sp ltop = avma;
-  GEN N, bnf, nf, Vga, res, ldata;
+  GEN N, pol, nf, Vga, res, ldata;
   long r1, r2, d, i, l1;
+  if (!checkbnf_i(bnf))
+    bnf = Buchall(bnf, 0, prec);
+  else
+    bnf = bnfnewprec_shallow(bnf, prec);
+  nf = member_nf(bnf);
+  pol = nf_get_pol(nf);
   r1 = sturmpart(pol, NULL, NULL);
   d = poldegree(pol, -1); r2 = (d - r1)/2;
-  bnf = Buchall(pol, 0, prec); nf = member_nf(bnf);
+  bnf = Buchall(pol, 0, prec);
   N = gabs(member_disc(nf), prec);
   l1 = r1 + r2;
   Vga = cgetg(d + 1, t_VEC);
