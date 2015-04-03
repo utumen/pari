@@ -9,7 +9,7 @@ for(i=1,10,print(i,":",lfun(L117,i)))
 e121=ellinit("121a1");
 L121=lfuninit(e121,100);
 lfun(L121,1+100*I)
-lfunderiv(L121,2,1,2)
+lfun(L121,1+x+O(x^3))
 /* higher precision */
 default("realprecision",54)
 /* Riemann */

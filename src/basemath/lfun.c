@@ -1360,11 +1360,6 @@ mustinit(GEN ldata, GEN s)
   return l1;
 }
 
-/* If flag is odd, return Lambda(s), otherwise L(s).
-   If flag & 2, do not reinitialize except if truly necessary.
-   Do not use unless you know what you are doing.
-   flag & 4 is for internal use. */
-
 /* Is s a pole: if no, return 0, otherwise return residue of Lambda at s. */
 
 static GEN
@@ -1421,6 +1416,11 @@ lfunmustinit_bitprec(GEN ldata, GEN s, long bitprec)
   ldata = lfuninit_bitprec(ldata, maxt, maxs, bitprec);
   return ldata;
 }
+
+/* If flag is odd, return Lambda(s), otherwise L(s).
+   If flag & 2, do not reinitialize except if truly necessary.
+   Do not use unless you know what you are doing.
+   flag & 4 is for internal use. */
 
 GEN
 lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
@@ -1545,157 +1545,58 @@ lfunldatatogeneric(GEN ldata)
 
 /* Derivatives */
 
-/* Compute the j0-th derivative at s of a product of functions.
-   vfun contains the vector of the derivatives of order j at s for
-   0 <= j <= j0 of all the functions. If fl is set, all derivatives
-   of order <= j0. */
-
-GEN
-derivmult(GEN vfun, long j0, GEN s, long fl)
-{
-  pari_sp ltop = avma;
-  GEN S, vres = gen_0, vend, resrec;
-  long lv = lg(vfun), j, j1;
-  if (fl) vres = cgetg(j0 + 2, t_VEC);
-  if (lv == 1)
-  {
-    if (fl)
-    {
-      gel(vres, 1) = gen_1;
-      for (j = 1; j <= j0; ++j) gel(vres, j + 1) = gen_0;
-      return vres;
-    }
-    else
-      return j0 == 0 ? gen_1 : gen_0;
-  }
-  setlg(vfun, lv - 1);
-  resrec = derivmult(vfun, j0, s, 1);
-  setlg(vfun, lv);
-  vend = gel(vfun, lv - 1);
-  if (fl)
-  {
-    for (j = 0; j <= j0; ++j)
-    {
-      S = gen_0;
-      for (j1 = 0; j1 <= j; ++j1)
-        S = gadd(S, gmul(binomialuu(j, j1), gmul(gel(vend, j1 + 1), gel(resrec, j - j1 + 1))));
-      gel(vres, j + 1) = S;
-    }
-    return gerepilecopy(ltop, vres);
-  }
-  S = gen_0;
-  for (j1 = 0; j1 <= j0; ++j1)
-    S = gadd(S, gmul(binomialuu(j0, j1), gmul(gel(vend, j1 + 1), gel(resrec, j0 - j1 + 1))));
-  return gerepileupto(ltop, S);
-}
-
 /* $L^{(j_0)}(s) and $\Lambda^{(j_0)}(s)$.
    If flag & 1, compute the derivatives $\Lambda^{(j)}(s)$,
    otherwise of $L(s)$.
-   If flag & 2, compute the vector of derivatives for $0\le j\le j_0$,
-   otherwise only the $j_0$-th derivative.
-   If flag & 4, and s = 0 compute the derivatives of
-   $\Lambda(s)+eno*conj(R)/s$; technical and the other flags ignored. */
+*/
 
-static GEN lfunderiv_intern_bitprec(GEN ldata, long j0, GEN s, long flag, long bitprec);
+/* given a t_SER a+x*s(x), return x*s(x), shallow */
+GEN
+sersplit1(GEN s, GEN *head)
+{
+  long i, l = lg(s);
+  GEN y;
+  *head = mysercoeff(s, 0);
+  if (valp(s) > 0) return s;
+  y = cgetg(l-1, t_SER); y[1] = s[1];
+  setvalp(y, 1);
+  for (i=3; i < l; i++) gel(y,i-1) = gel(s,i);
+  return normalize(y);
+}
 
 GEN
-lfunderiv_bitprec(GEN ldata, long j0, GEN s, long flag, long bitprec)
+lfunderiv_bitprec(GEN ldata, long m, GEN s, long flag, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN eno, ehk, ldataf, tech, h, pol, R, z, zi, S, T = NULL, vres;
-  long j, k, l4 = 0;
+  GEN res, S = NULL;
   long prec = nbits2prec(bitprec);
-  if (is_ldesc(ldata))
+  if (typ(s) == t_POL || typ(s) == t_RFRAC)
+    s = toser_i(s);
+  if (typ(s) == t_SER)
   {
-    long ldd = ldesc_get_type(ldata);
-    if (ldd == t_LDESC_ZETAK || ldd == t_LDESC_ABELREL)
-    {
-      if ((flag & 4L) && gequal0(s))
-        pari_err(e_MISC,"derivatives for zetak with flag & 4 not yet implemented");
-      ldata = ldesc_get_tech(ldata);
-      l4 = lg(ldata);
-      S = cgetg(l4, t_VEC);
-      for (j = 1; j < l4; ++j)
-        gel(S, j) = lfunderiv_bitprec(gel(ldata, j), j0, s, flag | 2L, bitprec);
-      S = derivmult(S, j0, s, flag >> 1);
-      if (gequal0(gimag(s)) || gequal0(gimag(S))) S = greal(S);
-      return gerepileupto(ltop, S);
-    }
+    long v, l = lg(s)-1;
+    GEN sh;
+    if (valp(s) < 0) pari_err_DOMAIN("lfun","valuation", "<", gen_0, s);
+    S = sersplit1(s, &sh);
+    v = valp(S);
+    s = RgX_to_ser(deg1pol_shallow(gen_1, sh, varn(S)), 2 + m + (l+v-1)/v);
   }
-  s = gprec_w(s, prec);
-  if (!(flag & 1L) && !(flag & 4L))
-    return lfunderiv_intern_bitprec(ldata, j0, s, flag >> 1, bitprec);
-  if (mustinit(ldata, s))
+  else
+    s = RgX_to_ser(deg1pol_shallow(gen_1, s, 0), m+3);
+  res = lfun_bitprec(ldata, s, flag, bitprec);
+  if (S)
   {
-    ldata = lfunmustinit_bitprec(ldata, s, bitprec);
-    return gerepileupto(ltop, lfunderiv_bitprec(ldata, j0, s, flag, bitprec));
+    long i;
+    for (i=1; i<=m; i++)
+      res = derivser(res);
+    res = gsubst(res, varn(S), S);
   }
-  if (j0 == 0)
+  else if (typ(res)==t_SER)
   {
-    long l5 = (flag & 4L) ? 5 : 1;
-    S = lfun_bitprec(ldata, s, l5, bitprec);
-    if (flag & 2L) return gerepilecopy(ltop, mkvec(S));
-    else return gerepileupto(ltop, S);
+    if (valp(res) < 0) { avma = ltop; return mkoo(); }
+    res = gmul(mysercoeff(res, m), mpfact(m));
   }
-  ldataf = ldesc_get_ldata(ldata);
-  tech = ldesc_get_tech(ldata);
-  k =  ldata_get_weight(ldataf);
-  eno = ldata_get_rootno(ldataf);
-  h = lfun_get_step(tech);
-  pol = lfun_get_pol(tech);
-  R = lfun_get_Residue(tech);
-  ehk = lfun_get_ehk(tech);
-  if (!gequal0(R))
-  {
-    if (gequal(s, stoi(k)) || (gequal0(s) && (flag & 4L)==0))
-    {
-      avma = ltop;
-      if (flag & 2L)
-        retconst_vec(j0+1, mkoo());
-      else
-        return mkoo();
-    }
-    if (!gequal0(s))
-      pol = gadd(pol, gadd(gdiv(R, gsubgs(gmul(ehk, pol_x(0)), 1)), ghalf));
-  }
-  z = gexp(gmul(h, gsub(s, gdivgs(stoi(k), 2))), prec);
-  zi = ginv(z);
-  if (!gequal0(R) && gequal0(s))
-  {
-    GEN hx = gmul(h, pol_x(0));
-    GEN p1 = gmul(gmul(h, R), gadd(ginv(gsubgs(gmul(gsqr(ehk), gexp(RgX_to_ser(hx, j0 + 4), prec)), 1)), ghalf));
-    GEN p2 = gmul(gmul(h, eno), gconj(R));
-    GEN p3 = gexp(RgX_to_ser(gneg(pol_x(0)), j0 + 5), prec);
-    GEN p4 = gadd(gadd(ginv(gsubgs(p3, 1)), ghalf), ginv(pol_x(0)));
-    T = gadd(p1, gmul(p2, gsubst(p4, 0, hx)));
-  }
-  if (!(flag & 2L))
-  {
-    for (j = 1; j <= j0; ++j)
-      pol = gmul(pol_x(0), deriv(pol,-1));
-    S = gmul(gpowgs(h, j0 + 1), gadd(poleval(pol, z),
-             gmul(odd(j0) ? gneg(eno): eno,gconj(poleval(pol, gconj(zi))))));
-    if (T)
-    {
-      GEN p10 = gadd(S, gmul(mysercoeff(T, j0), mpfact(j0)));
-      return gerepileupto(ltop, p10);
-    }
-    else
-      return gerepileupto(ltop, S);
-  }
-  l4 = (flag & 4L) ? 5 : 1;
-  vres = cgetg(j0+2, t_VEC);
-  gel(vres, 1) = lfun_bitprec(ldata, s, l4, bitprec);
-  for (j = 1; j <= j0; ++j)
-  {
-    pol = gmul(pol_x(0), deriv(pol,-1));
-    gel(vres, j+1) = gmul(gpowgs(h, j+1), gadd(poleval(pol, z),
-                     gmul(odd(j)? gneg(eno):eno, gconj(poleval(pol, gconj(zi))))));
-    if (T)
-      gel(vres, j+1) = gadd(gel(vres, j+1), gmul(mysercoeff(T, j), mpfact(j)));
-  }
-  return gerepilecopy(ltop, vres);
+  return gerepileupto(ltop, gprec_w(res, prec));
 }
 
 GEN
@@ -1715,98 +1616,6 @@ GEN
 lfunlambda(GEN ldata, GEN s, long der, long prec)
 {
   return lfunlambda_bitprec(ldata, s, der, prec2nbits(prec));
-}
-
-/* derivatives of f(s) = 1/(N^{s/2}\ga(s)),
-returns f^{(j)}(s) for 0<=j<=k. */
-
-static GEN
-invgader(GEN Vga, GEN N, GEN s, long k, long prec)          /* vec */
-{
-  pari_sp ltop = avma;
-  long d = lg(Vga)-1;
-  GEN LQ, tmp;
-  long j;
-  GEN p2, p4;
-  LQ = gdivgs(glog(gdiv(N, gpowgs(mppi(prec), d)), prec), 2);
-  p2 = gen_1;
-  for (j = 1; j <= d; ++j)
-  {
-    GEN polj = deg1pol_shallow(ghalf, gdivgs(gadd(s, gel(Vga, j)), 2), 0);
-    p2 = gmul(p2, ggamma(RgX_to_ser(polj, k+3), prec));
-  }
-  tmp = gdiv(gmul(gmul(gpow(mppi(prec), gdivgs(vecsum(Vga), 2), prec), gexp(gmul(gneg(s), LQ), prec)), gexp(RgX_to_ser(deg1pol_shallow(gneg(LQ), gen_0, 0), k + 3), prec)), p2);
-  p4 = cgetg(k+2, t_VEC);
-  for (j = 1; j <= k+1; ++j)
-    gel(p4, j) = gmul(mpfact(j - 1), mysercoeff(tmp, j - 1));
-  return gerepilecopy(ltop, p4);
-}
-
-/* $L^{(j_0)}(s)$. If flag is set, compute the vector
-of $L^{(j)}(s)$ for $0\le j\le j_0$. */
-
-static GEN
-lfunderiv_intern_bitprec(GEN ldata, long j0, GEN s, long flag, long bitprec)
-{
-  pari_sp ltop = avma;
-  GEN S, ldataf, Vga, N, tmp1, tmp2, vres, enR;
-  long k, j, j1;
-  long prec = nbits2prec(bitprec);
-  if (j0 == 0)
-  {
-    S = lfun_bitprec(ldata, s, 0, bitprec);
-    if (!odd(flag)) return S;
-    else
-      return gerepilecopy(ltop, mkvec(S));
-  }
-  if (!is_ldesc(ldata) || ldesc_get_type(ldata) != t_LDESC_INIT)
-    ldata = lfunmustinit_bitprec(ldata, s, bitprec);
-  ldataf = ldesc_get_ldata(ldata);
-  Vga = ldata_get_gammavec(ldataf);
-  k =  ldata_get_weight(ldataf);
-  N = ldata_get_conductor(ldataf);
-  tmp1 = lfunderiv_bitprec(ldata, j0, s, 7, bitprec);
-  tmp2 = invgader(Vga, N, s, j0 + 1, prec);
-  enR = gen_0;
-  if (lg(ldataf) > 7)
-  {
-    if (gequalgs(s, k))
-    {
-      if (odd(flag))
-      {
-        GEN p9;
-        p9 = cgetg(j0+2, t_VEC);
-          for (j = 1; j <= j0+1; ++j)
-            gel(p9, j) = mkoo();
-          return gerepileupto(ltop, p9);
-      }
-      else {avma = ltop; return mkoo();}
-    }
-    if (gequal0(s))
-      enR = gmul(gneg(ldata_get_rootno(ldataf)),
-                 gconj(lfun_get_Residue(ldesc_get_tech(ldata))));
-  }
-  if (!odd(flag))
-  {
-    S = gen_0;
-    for (j = 0; j <= j0; ++j)
-      S = gadd(S, gmul(gmul(binomialuu(j0, j), gel(tmp1, j0 - j + 1)), gel(tmp2, j + 1)));
-    if (!gequal0(enR))
-      S = gadd(S, gdivgs(gmul(enR, gel(tmp2, j0 + 2)), j0 + 1));
-    return gerepileupto(ltop, S);
-  }
-  vres = cgetg(j0+2, t_VEC);
-  for (j1 = 0; j1 <= j0; ++j1)
-  {
-    GEN p9;
-    p9 = gen_0;
-    for (j = 0; j <= j1; ++j)
-      p9 = gadd(p9, gmul(gmul(binomialuu(j1, j), gel(tmp1, j1 - j + 1)), gel(tmp2, j + 1)));
-    gel(vres, j1+1) = p9;
-    if (!gequal0(enR))
-      gel(vres, j1+1) = gadd(gel(vres, j1+1), gdivgs(gmul(enR, gel(tmp2, j1 + 2)), j1 + 1));
-  }
-  return gerepilecopy(ltop, vres);
 }
 
 /* Assume L^{(j)}(k/2)=0 for j<j_0 with (-1)^{j_0}=\eps.
