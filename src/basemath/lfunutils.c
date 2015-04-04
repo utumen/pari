@@ -272,13 +272,13 @@ static GEN
 lfunchivec(GEN CHI, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN sd, sig = gen_1, Ldchi, w;
-  GEN p1, eps, vecchi;
+  GEN sd, sig = gen_1, Ldchi;
+  GEN p1, vecchi;
   long N, prec, n, rn;
   n = itos(gel(CHI, 2)); vecchi = gel(CHI, 1); N = lg(vecchi) - 1;
   if (N == 1) return lfunzeta();
   sd = stoi(smodis(mulsi(2, content(vecchi)), n) != 0);
-  prec = nbits2prec(bitprec); eps = gpowgs(gen_2, -bitprec/2);
+  prec = nbits2prec(bitprec);
   rn = smodss(itos(gel(vecchi, N - 1)), n);
   if (rn == 0) sig = gen_0;
   else if (2*rn == n) sig = gen_1;
@@ -303,11 +303,9 @@ static GEN
 lfunchiclos(GEN CHI, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN N, sig, Ldchi, w, eps, p1;
-  long prec = nbits2prec(bitprec);
+  GEN N, sig, Ldchi, p1;
   N = gel(CHI, 2); CHI = gel(CHI, 1);
   if (equali1(N)) return lfunzeta();
-  eps = gpowgs(gen_2, -bitprec/2);
   sig = stoi(!gequal1(closure_callgen1(CHI, subis(N, 1))));
   p1 = strtoclosure("_lfunchiclosclos", 1, CHI);
   Ldchi = mkvecn(6, mkvec2(mkvecsmall(t_LFUN_GENERIC), p1), gen_1, mkvec(sig), gen_0, N, gen_0);
@@ -462,9 +460,9 @@ GEN
 lfunchigen(GEN bnr, GEN CHI, long prec)
 {
   pari_sp ltop = avma;
-  GEN N = gen_0, sd, eps, sig = gen_0, Ldchi, w, nf = gen_0;
+  GEN N = gen_0, sd, sig = gen_0, Ldchi, nf = gen_0;
   GEN clgp = gen_0, cyc, NN;
-  long lcyc, i, ssd, flbnr = 0, bitprec = prec2nbits(prec);
+  long lcyc, i, ssd, flbnr = 0;
   if (lg(bnr) == 7)
   {
     long j, r2;
@@ -493,7 +491,6 @@ lfunchigen(GEN bnr, GEN CHI, long prec)
     {
       sd = gen_1; ssd = 1; break;
     }
-  eps = gpowgs(gen_2, -bitprec/2);
   if (!flbnr)
   {
     if (poldegree(gel(nf, 1), -1) == 1)
@@ -1260,7 +1257,7 @@ etaquotype(GEN mateta)
   N = gel(divN, ld - 1); M = glcm(N, denU); fl = 1;
   for (i = 1; i < ld; ++i)
   {
-    GEN c = gel(divN, i);
+    GEN c = gel(divN, i), S = gen_0;
     for (j = 1; j < ld; ++j)
     {
       m = gel(divN, j);
