@@ -381,12 +381,30 @@ gam_direct(F,s)=prod(i=1,#F,GR(s+F[i]))
 gam_fact(F,s)=my([P,p,R,C]=gammafactor(F));subst(P,x,s)*Pi^-p*prod(i=1,#R[1],GR(s+R[1][i])^R[2][i])*prod(i=1,#C[1],GC(s+C[1][i])^C[2][i])
 */
 
+static GEN
+polgammaeval(GEN F, GEN s)
+{
+  GEN r = poleval(F, s);
+  if (typ(s)!=t_SER && gequal0(r))
+    r = poleval(F, RgX_to_ser(deg1pol(gen_1, s, 0), 4));
+  return r;
+}
+
+static GEN
+fracgammaeval(GEN F, GEN s)
+{
+  if (typ(F)==t_POL)
+    return polgammaeval(F, s);
+  else if (typ(F)==t_RFRAC)
+    return gdiv(polgammaeval(gel(F, 1), s), polgammaeval(gel(F, 2), s));
+  return F;
+}
 GEN
 gammafactproduct(GEN F, GEN s, long prec)
 {
   pari_sp av = avma;
-  GEN P = poleval(gel(F,1), s);
-  GEN p = gpow(mppi(prec),gneg(gel(F,2)), DEFAULTPREC);
+  GEN P = fracgammaeval(gel(F, 1), s);
+  GEN p = gpow(mppi(prec),gneg(gel(F, 2)), DEFAULTPREC);
   GEN R = gel(F, 3), C = gel(F, 4);
   GEN Rw = gel(R,1), Re=gel(R,2);
   GEN Cw = gel(C,1), Ce=gel(C,2);
@@ -1317,7 +1335,7 @@ lfuninit_bitprec(GEN ldata, long maxt, long maxs, long bitprec)
     GEN expot, w2, predata;
     expot = gdivgs(gadd(gmulsg(d, gsubgs(k2, 1)), vecsum(Vga)), 4);
     w2 = gsqrt(eno, prec);
-    predata = mkcol6(k2, w2, expot, stoi(maxt), stoi(maxs), gammafactor(Vga));
+    predata = mkvecn(6, k2, w2, expot, stoi(maxt), stoi(maxs), gammafactor(Vga));
     p8 = mkvec3(mkvecsmall(t_LDESC_INIT),ldata, mkvec5(h, pol, R, ehk, predata));
   }
   return gerepilecopy(ltop, p8);
