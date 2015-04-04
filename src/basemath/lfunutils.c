@@ -285,10 +285,6 @@ lfunchivec(GEN CHI, long bitprec)
   else pari_err(e_MISC, "CHI(-1) is not equal to +-1");
   p1 = strtoclosure("_lfunchivecclos", 1, concat(CHI, stoi(prec)));
   Ldchi = mkvecn(6, mkvec2(mkvecsmall(t_LFUN_GENERIC), p1), sd, mkvec(sig), gen_0, stoi(N), gen_0);
-  w = gel(lfunrootres_bitprec(Ldchi, bitprec), 3);
-  if (gcmp(gabs(gsubgs(gabs(w, prec), 1), prec), eps) > 0)
-    pari_err(e_MISC, "CHI is not primitive in lfunchinit");
-  gel(Ldchi, 6) = w;
   return gerepilecopy(ltop, Ldchi);
 }
 
@@ -315,10 +311,6 @@ lfunchiclos(GEN CHI, long bitprec)
   sig = stoi(!gequal1(closure_callgen1(CHI, subis(N, 1))));
   p1 = strtoclosure("_lfunchiclosclos", 1, CHI);
   Ldchi = mkvecn(6, mkvec2(mkvecsmall(t_LFUN_GENERIC), p1), gen_1, mkvec(sig), gen_0, N, gen_0);
-  w = gel(lfunrootres_bitprec(Ldchi, bitprec), 3);
-  if (gcmp(gabs(gsubgs(gabs(w, prec), 1), prec), eps) > 0)
-    pari_err(e_MISC, "CHI is not primitive in lfunchinit");
-  gel(Ldchi, 6) = w;
   return gerepilecopy(ltop, Ldchi);
 }
 
@@ -510,10 +502,6 @@ lfunchigen(GEN bnr, GEN CHI, long prec)
       pari_err(e_MISC, "sorry, not yet implemented when base field not Q");
   }
   Ldchi = mkvecn(6, mkvec2(mkvecsmall(t_LFUN_CHIGEN), mkvec3(bnr, CHI, stoi(ssd))), sd, sig, gen_0, NN, gen_0);
-  w = gel(lfunrootres_bitprec(Ldchi, bitprec), 3);
-  if (gcmp(gabs(gsubgs(gabs(w, prec), 1), prec), eps) > 0)
-    pari_err(e_MISC, "CHI is not primitive in lfunchigen");
-  gel(Ldchi, 6) = w;
   return gerepilecopy(ltop, Ldchi);
 }
 

@@ -166,6 +166,8 @@ GEN
 ldata_vecan(GEN van, long L, long prec)
 {
   GEN an = gel(van, 2);
+  if (DEBUGLEVEL >= 1)
+    err_printf("Lfun: computing %ld coeffs to prec %ld.\n", L, prec);
   switch (mael(van,1,1))
   {
     case t_LFUN_GENERIC:
@@ -555,13 +557,14 @@ static GEN
 lfunthetainit_bitprec(GEN ldata, GEN tinf, long m, long bitprec)
 {
   long k, L, prec = nbits2prec(bitprec);
-  GEN Vga, FVga, R, K, N, vecan;
-  GEN ret = cgetg(4, t_VEC);
+  GEN ret, Vga, FVga, R, K, N, vecan;
+  pari_sp av = avma;
+  if (!tinf || gcmp(gabs(tinf, prec), gen_1) > 0) tinf = gen_1;
+  avma = av;
+  ret = cgetg(4, t_VEC);
   gel(ret, 1) = mkvecsmall(t_LDESC_THETA);
   ldata = lfun_get_ldataf(ldata, nbits2prec(bitprec));
-  gel(ret, 2) = gcopy(ldata);
-  if (!tinf) tinf = gen_1;
-  if (gcmp(gabs(tinf, prec), gen_1) > 0) tinf = gen_1;
+  gel(ret, 2) = ldata;
   L = lfunthetaneed_bitprec(ldata, tinf, m, bitprec);
   vecan = ldata_vecan(ldata_get_an(ldata), L, prec);
   Vga = ldata_get_gammavec(ldata);
@@ -1023,7 +1026,7 @@ lfunthetaspec_bitprec(GEN data, long bitprec)
 }
 
 /*******************************************************************/
-/* Second Part: Computation of $L$-Functions. The function lfuninit */
+/* Second Part: Computation of L-Functions. The function lfuninit  */
 /* returns a 2-component vector [ldata (complete), Tech data].     */
 /* In all L-function programs one can give either only an ldata    */
 /* (complete or not), or this 2-component vector. maxt is the      */
