@@ -1423,8 +1423,7 @@ lfunmustinit_bitprec(GEN ldata, GEN s, long bitprec)
 
 /* If flag is odd, return Lambda(s), otherwise L(s).
    If flag & 2, do not reinitialize except if truly necessary.
-   Do not use unless you know what you are doing.
-   flag & 4 is for internal use. */
+   Do not use unless you know what you are doing. */
 
 GEN
 lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
@@ -1494,13 +1493,6 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
     if (gequal0(Ra)) S = gadd(S, gmul(h, lfunsumcoth(R, k, eno, ehk, z)));
     else
     {
-      if (gequal0(s) && (flag & 4L))
-      {
-        if (typ(R) == t_VEC)
-          pari_err(e_MISC, "flag >= 4 and poles not at k not yet implemented");
-        S = gadd(S, gmul(gmul(h, R), gadd(ginv(gsubgs(gmul(ehk, z), 1)), ghalf)));
-        return gerepileupto(ltop, S);
-      }
       S = scalarser(Ra, 0, 1);
       setvalp(S, -1);
     }
