@@ -325,24 +325,15 @@ lfunchiclos(GEN CHI, long bitprec)
 static GEN
 lfunchiquad(GEN D, long bitprec)
 {
-  pari_sp ltop = avma;
-  GEN N, Ldchi, w, eps;
-  long prec = nbits2prec(bitprec);
+  GEN s;
   if (typ(D) != t_INT)
     pari_err_TYPE("lfunchiquad", D);
   if (!isfundamental(D))
     pari_err(e_MISC, "CHI is not primitive in lfunchiquad");
-  N = mpabs(D);
-  if (equali1(N)) return lfunzeta();
-  eps = gpowgs(gen_2, -bitprec/2);
-  Ldchi = mkvecn(6, mkvec2(mkvecsmall(t_LFUN_KRONECKER), D), gen_0, mkvec(stoi(cmpis(D, 0) < 0)), gen_0, N, gen_0);
-  w = gel(lfunrootres_bitprec(Ldchi, bitprec), 3);
-  if (gcmp(gabs(gsubgs(gabs(w, prec), 1), prec), eps) > 0)
-    pari_err(e_MISC, "CHI is not primitive in lfunquadinit");
-  if (!gequal1(w))
-    pari_err(e_MISC, "bug in lfunchiquad");
-  gel(Ldchi, 6) = w;
-  return gerepilecopy(ltop, Ldchi);
+  if (equali1(D)) return lfunzeta();
+  s = signe(D) < 0? gen_1: gen_0;
+  return mkvecn(6, mkvec2(mkvecsmall(t_LFUN_KRONECKER), D),
+                   gen_0, mkvec(s), gen_0, mpabs(D), gen_1);
 }
 
 /* Quad: 0, Vec: 1, Closure: 2, else: -1 */
