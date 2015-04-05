@@ -3264,6 +3264,8 @@ GEN     lfunsymsqfind(GEN ldata, long flall/*=0*/, long prec);
 GEN     lfunsymsq(GEN ldata, GEN known, long prec);
 GEN     lfunsymsqdir(GEN ldata, GEN known, long n, long prec);
 GEN     lfunsymsqspec(GEN ldata, long prec);
+GEN     vecan_eta(GEN mateta, long L);
+GEN     vecan_Kronecker(GEN D, long n);
 
 /* lll.c */
 

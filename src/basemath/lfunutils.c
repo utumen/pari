@@ -312,6 +312,21 @@ lfunchiclos(GEN CHI, long bitprec)
   return gerepilecopy(ltop, Ldchi);
 }
 
+GEN
+vecan_Kronecker(GEN D, long n)
+{
+  long i, d;
+  GEN p1 = cgetg(n+1, t_VEC);
+  d = itos_or_0(absi(D));
+  d = ( n < d ) ? n : d;
+  for (i = 1; i <= d; ++i)
+    gel(p1, i) = stoi(krois(D, i));
+  for (; i <= n; ++i)
+    gel(p1, i) = gel(p1, (i-1) % d + 1);
+  return p1;
+}
+
+
 static GEN
 lfunchiquad(GEN D, long bitprec)
 {
@@ -1196,6 +1211,48 @@ lfunmfpeters(GEN ldata, long prec)
 /* An eta quotient is a matrix with 2 columns [m, r_m] with  */
 /* m >= 1 representing f(\tau)=\prod_m\eta(m\tau)^{r_m}.     */
 /*************************************************************/
+
+static GEN
+eta_inflate_ZXn(long m, long v)
+{
+  long n, k;
+  GEN P = cgetg(m+2,t_POL);
+  P[1] = 0;
+  for(n = 0; n < m; n++)
+    gel(P,n+2) = gen_0;
+  for(n = 0;; n++)
+  {
+    k = v * (3 * n - 1) * n / 2;
+    if (k >= m) break;
+    gel(P, 2+k) = odd(n)? gen_m1: gen_1;
+    k = v * (3 * n + 1) * n / 2;
+    if (k >= m) break;
+    gel(P, 2+k) = odd(n)? gen_m1: gen_1;
+  }
+  return RgX_to_ser(P, m+2);
+}
+
+GEN
+vecan_eta(GEN mateta, long L)
+{
+  pari_sp ltop = avma;
+  GEN listm, listrm, p1, eq;
+  long ld, i;
+  listm = gel(mateta, 1); listrm = gel(mateta, 2);
+  ld = lg(listm); p1 = gen_1; eq = gen_0;
+  for (i = 1; i < ld; ++i)
+  {
+    GEN rm = gel(listrm, i), m;
+    if (!gequal0(rm))
+    {
+      m = gel(listm, i); eq = addii(eq, mulii(m, rm));
+      p1 = gmul(p1, gpowgs(eta_inflate_ZXn(L, itos(m)), itos(rm)));
+    }
+  }
+  if (!gequalgs(eq, 24))
+    pari_err(e_MISC, "valuation not 1 in lfunetaquo");
+  return gerepileupto(ltop, gtovec0(p1, L));
+}
 
 /* Check if correct eta quotient and transform into canonical form */
 
