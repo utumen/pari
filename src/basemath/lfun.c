@@ -1450,9 +1450,8 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
   res = gdiv(S, gmul(gpow(N, gdivgs(s, 2), prec), gas));
   if (typ(s)!=t_SER && typ(res)==t_SER)
   {
-    if (valp(res) < 0) { avma = ltop; return mkoo(); }
     if (valp(res) > 0) { avma = ltop; return gen_0; }
-    res = gel(res, 2);
+    if (valp(res) == 0) res = gel(res, 2);
   }
   return gerepileupto(ltop, gprec_w(res, precinit));
 }
