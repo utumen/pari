@@ -1384,6 +1384,16 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
   long k, prec, ts = typ(s), precinit = nbits2prec(bitprec), code, musi;
   if (ts == t_POL || ts == t_RFRAC)
     s = toser_i(s);
+  if (typ(s) == t_SER);
+  {
+    if (signe(s))
+    {
+      long n = lg(s)-2, m = (long)(n*log(n)-n)/LOG2;
+      bitprec += m;
+      if (DEBUGLEVEL)
+        err_printf("lfunderiv: added %ld bits\n", m);
+    }
+  }
   sa = polcoeff0(s, 0, -1);
   code = is_ldesc(ldata) ? ldesc_get_type(ldata): -1;
   musi = 0;
