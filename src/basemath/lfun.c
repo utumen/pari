@@ -332,7 +332,10 @@ polgammaeval(GEN F, GEN s)
 {
   GEN r = poleval(F, s);
   if (typ(s)!=t_SER && gequal0(r))
-    r = poleval(F, RgX_to_ser(deg1pol(gen_1, s, 0), 4));
+  {
+    long e = gvaluation(F, deg1pol(gen_1, gneg(s), varn(F)));
+    r = poleval(F, RgX_to_ser(deg1pol(gen_1, s, 0), e+3));
+  }
   return r;
 }
 
