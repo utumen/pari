@@ -979,7 +979,8 @@ lfunthetaspec_bitprec(GEN data, long bitprec)
 /*******************************************************************/
 
 static GEN
-lfunparams(GEN ldata, long maxt, long maxs, long bitprec, long *ANEWD, long *AM, long *Am0, long *Asig)
+lfunparams(GEN ldata, long maxt, long maxs, long bitprec,
+           long *pt_newprec, long *pt_M, long *pt_m0, long *pt_sig)
 {
   GEN Vga, N;
   long NEWD, sig, m0, k, k1, d, M;
@@ -992,7 +993,7 @@ lfunparams(GEN ldata, long maxt, long maxs, long bitprec, long *ANEWD, long *AM,
   sig = maxss(maxs, k - maxs);
   hd = d*PI*PI/(2*(E+maxdd(PI*labs(maxt)*d/2,(d*(sig-1)-1)*log(E))));
   m0 = (long)ceil(LOG2/hd); hd = LOG2/m0;
-  if (Am0) *Am0 = m0;
+  if (pt_m0) *pt_m0 = m0;
   k1 = (double)(k - 1);
   if (!ldata_get_residue(ldata)) k1/=2.;
   A  = gtodouble(gammavec_expo(Vga));
@@ -1000,11 +1001,13 @@ lfunparams(GEN ldata, long maxt, long maxs, long bitprec, long *ANEWD, long *AM,
   logN = log(gtodouble(N));
   Ep = (E+(sig+k1)*logN/2)/(d*PI);
   X1 = Ep+Ap*log(Ep);
-  M = (long) ceil((logN/2+d*log(maxdd(X1,Ap))/2)/hd)+5;
-  if (AM) *AM = M;
+  M = (long) ceil((logN/2+d*log(maxdd(X1,Ap))/2)/hd)+5+DEBUGLEVEL;
+  if (pt_M) *pt_M = M;
   newsig = sig <= (3+k)/2 ? 0 : (long) (M * hd * (sig-k/2)/1.9);
-  if (Asig) *Asig = (long) ceil(newsig/LOG2);
-  *ANEWD = NEWD;
+  if (pt_sig) *pt_sig = (long) ceil(newsig/LOG2);
+  *pt_newprec = NEWD;
+  if (DEBUGLEVEL > 1)
+    err_printf("newprec=%ld pt_M = %ld, m0 = %ld sig = %ld", NEWD, M, m0, sig);
   return divrs(mplog2(nbits2prec(NEWD)), m0);
 }
 
