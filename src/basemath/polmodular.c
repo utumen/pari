@@ -1405,31 +1405,62 @@ inflate_polys(GEN phi, long L, long s)
   }
 }
 
+INLINE int
+safe_abs_sqrt(ulong *r, ulong x, ulong p, ulong pi)
+{
+  if (krouu(x, p) == -1) {
+    x = Fl_neg(x, p);
+    if (krouu(x, p) == -1)
+      return 0;
+  }
+  *r = Fl_sqrt_pre(x, p, pi);
+  return 1;
+}
+
+/* Assumes p = 1 (mod 4) */
+INLINE int
+eighth_root(ulong *r, ulong x, ulong p, ulong pi)
+{
+  ulong s;
+  if (krouu(x, p) == -1)
+    return 0;
+  s = Fl_sqrt_pre(x, p, pi);
+  if ( ! safe_abs_sqrt(&s, s, p, pi))
+    return 0;
+  return safe_abs_sqrt(r, s, p, pi);
+}
+
+
 ulong
 modfn_root(ulong j, norm_eqn_t ne, long inv)
 {
   pari_sp av;
-  GEN pol;
-  ulong rt, p = ne->p;
+  GEN pol, rts;
+  ulong g2, i, f = 0, p = ne->p, pi = ne->pi;
   switch (inv) {
   case INV_J:
     return j;
   case INV_G2:
-    return Fl_sqrtl_pre(j, 3, p, ne->pi);
+    return Fl_sqrtl_pre(j, 3, p, pi);
   case INV_F:
     av = avma;
-    /* (X^24 - 16)^3 - X^24 * j
-     * = X^72 - 48*X^48 + (768 - j)*X^24 - 4096 */
-    pol = const_vecsmall(74, 0);
+    /* f^8 must be a root of X^3 - \gamma_2 X - 16 */
+    g2 = Fl_sqrtl_pre(j, 3, p, pi);
+
+    pol = const_vecsmall(5, 0);
     pol[1] = 0; /* 'x */
-    pol[2] = smodss(-4096, p);
-    pol[26] = Fl_sub(768 % p, j, p);
-    pol[50] = smodss(-48, p);
-    pol[74] = 1;
-    /* pol should have 2 roots; we can pick either. */
-    rt = Flx_oneroot(pol, p);
+    pol[2] = Fl_neg(16, p);
+    pol[3] = Fl_neg(g2, p);
+    pol[5] = 1;
+    rts = Flx_roots(pol, p);
+    for (i = 1; i < lg(rts); ++i) {
+      if (eighth_root(&f, rts[i], p, pi))
+        break;
+    }
+    if (i == lg(rts))
+      pari_err_BUG("modfn_root");
     avma = av;
-    return rt;
+    return f;
   default:
     pari_err_BUG("modfn_root");
   }
@@ -2442,7 +2473,7 @@ qform_primeform2(long p, long D)
 static void dbg_printf(char *x, ...) {
   va_list ap;
   va_start(ap, x);
-  if (DEBUGLEVEL > 0) {
+  if (DEBUGLEVEL > 2) {
     pari_vprintf(x, ap);
   }
   va_end(ap);
