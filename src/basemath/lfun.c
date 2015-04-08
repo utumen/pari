@@ -383,36 +383,37 @@ gammavec_expo(GEN Vga)
 /* m = 0 by default, used when computing mth derivative. */
 
 static long
-lfunthetaneed_bitprec(GEN ldata, GEN tinf/*=1*/, long m/*=0*/, long bitprec)
+lfunthetaneed_bitprec(GEN data, GEN tinf, long m, long bitprec)
 {
   pari_sp av = avma;
-  GEN Vga, gN;
-  long k, d;
-  double A, E, N, suppl, L;
-  ldata = lfun_get_ldataf(ldata, nbits2prec(bitprec));
-  if (tinf == NULL) tinf = gen_1;
-  Vga = ldata_get_gammavec(ldata); k = ldata_get_weight(ldata);
-  gN = ldata_get_conductor(ldata);
-  if (gequal0(gN))
+  double A, E, dN, suppl, L, dtinf;
+  GEN ldata = lfun_get_ldataf(data, nbits2prec(bitprec));
+  GEN Vga = ldata_get_gammavec(ldata);
+  long d = lg(Vga)-1;
+  long k = ldata_get_weight(ldata);
+  GEN N = ldata_get_conductor(ldata);
+  if (gequal0(N))
     pari_err(e_MISC, "Need to know conductor in this lfun function");
-  N = gtodouble(gN);
-  d = lg(Vga)-1;
-  A = gtodouble(gammavec_expo(Vga));
-  E = LOG2*bitprec;
-  suppl = k - 1.; if (lg(ldata) == 7) suppl = suppl/2.;
-  suppl += m;
-  E += suppl*log(N)/2; A += suppl;
-  if (!gequal0(gimag(tinf)))
+  dN = gtodouble(N);
+  suppl = m + (lg(ldata) == 7 ? ((double)(k-1))/2.: k-1);
+  A = gtodouble(gammavec_expo(Vga)) + suppl;
+  E = LOG2*bitprec + suppl*log(dN)/2;
+  if (tinf == NULL)
+    dtinf = 1;
+  else if (!gequal0(gimag(tinf)))
   {
-    tinf = gmul(gcos(garg(tinf, LOWDEFAULTPREC), LOWDEFAULTPREC), gabs(tinf, LOWDEFAULTPREC));
+    double abst = gtodouble(gabs(tinf, LOWDEFAULTPREC));
+    double argt = gtodouble(garg(tinf, LOWDEFAULTPREC));
+    dtinf = cos(argt) * abst;
   }
-  L = ceil(pow(E/(d*PI)+(A/(2*PI))*log(E/(d*PI)),d/2.)*sqrt(N)/gtodouble(tinf))+5;
+  else dtinf = gtodouble(tinf);
+  L = ceil(pow(E/(d*PI)+(A/(2*PI))*log(E/(d*PI)),d/2.)*sqrt(dN)/dtinf)+5;
   avma = av;
   return (long)L;
 }
 
 long
-lfunthetaneed(GEN ldata, GEN tinf/*=1*/, long m/*=0*/, long prec)
+lfunthetaneed(GEN ldata, GEN tinf, long m, long prec)
 {
   return lfunthetaneed_bitprec(ldata, tinf, m, prec2nbits(prec));
 }
