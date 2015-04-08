@@ -290,8 +290,8 @@ gammafactor(GEN Vga)
         gel(FC, dc) = gel(F, P[i+1]);
       else
         gel(FC, dc) = gel(F, P[i]);
-        EC[dc] = E[P[i]];
-        dc++; i+=2;
+      EC[dc] = E[P[i]];
+      dc++; i+=2;
     }
   }
   setlg(FR, dr); setlg(ER, dr);
