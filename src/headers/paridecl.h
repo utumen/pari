@@ -831,7 +831,6 @@ GEN     Rg_RgX_sub(GEN x, GEN y);
 GEN     Rg_to_RgC(GEN x, long N);
 GEN     RgM_to_RgXV(GEN x, long v);
 GEN     RgM_to_RgXX(GEN x, long v,long w);
-GEN     RgV_Rg_poleval(GEN Q, GEN x, long l);
 GEN     RgV_to_RgX(GEN x, long v);
 GEN     RgV_to_RgM(GEN v, long n);
 GEN     RgV_to_RgX_reverse(GEN x, long v);

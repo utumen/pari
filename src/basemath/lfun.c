@@ -771,25 +771,17 @@ lfunisvgaell(GEN Vga, long flag)
 }
 
 static GEN
-brentkung(GEN vecan, GEN q, long limt)
+_vecan_cmul(void *E, GEN P, long a, GEN x)
 {
-  long l0, l1, s, r, lv = lg(vecan);
-  GEN poq, Q, S = gen_0;
-  l0 = 2*(long)sqrt((double)limt); l1 = limt/l0;
-  poq = gpowers(q, l0); Q = gel(poq, l0 + 1);
-  for (s = l1; s >= 0; --s)
-  {
-    GEN T = gen_0;
-    long sl0 = s*l0;
-    for (r = 0 + (s == 0); r < l0; ++r)
-    {
-      GEN asr;
-      asr = sl0 + r < lv ? gel(vecan, sl0 + r) : gen_0;
-      T = gadd(T, gmul(asr, gel(poq, r + 1)));
-    }
-    S = gadd(T, gmul(Q, S));
-  }
-  return S;
+  (void)E;
+  return a==0 ? gen_0: gmul(gel(P,a), x);
+}
+
+GEN
+vecan_eval(GEN vecan, GEN x, long l)
+{
+  const struct bb_algebra *alg = get_Rg_algebra();
+  return gen_bkeval(vecan, l-1, x, 1, NULL, alg, _vecan_cmul);
 }
 
 /* If m > 0, compute m-th derivative. */
@@ -832,7 +824,7 @@ lfuntheta0_bitprec(GEN data, GEN t, long m/*=0*/, long bitprec)
     GEN q = gexp(gmul(mulsr(-2, mppi(prec)), t), prec);
     GEN v = vecmin(Vga);
     if (gequal0(v))
-      return gerepileupto(ltop, gmulsg(2, brentkung(vecan, q, limt)));
+      return gerepileupto(ltop, gmulsg(2, vecan_eval(vecan, q, limt)));
     else
       for (n = limt; n >= 1; --n)
         S = gadd(gmul(gpow(gmulsg(n, t), v, prec), gel(vecan, n)), gmul(q, S));
