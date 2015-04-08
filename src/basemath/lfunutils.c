@@ -20,8 +20,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "pari.h"
 #include "paripriv.h"
 
-#define PI M_PI
-
 GEN
 lfunconvolclos(long n, GEN a1, GEN a2, long prec)
 {
@@ -764,10 +762,10 @@ lfunzetakzinit_bitprec(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long bitprec
   for (i = 1; i <= l2; ++i) gel(Vga, i) = gen_0;
   for (i = l2 + 1; i <= d; ++i) gel(Vga, i) = gen_1;
   A = gtodouble(gdivgs(stoi(2 - (r1 + r2)), d));
-  NEWD = (long) ceil(D+(PI/(4*LOG2))*d*maxt);
+  NEWD = (long) ceil(D+(M_PI/(4*LOG2))*d*maxt);
   E = LOG2*prec2nbits(nbits2prec(NEWD));
   N = gabs(member_disc(nf), prec);
-  L = (long) ceil(pow(E/(d*PI)+(A/(2*PI))*log(E/(d*PI)),d/2.)*sqrt((double)(2*itos(N))))+5;
+  L = (long) ceil(pow(E/(d*M_PI)+(A/(2*M_PI))*log(E/(d*M_PI)),d/2.)*sqrt((double)(2*itos(N))))+5;
   Ldz = lfunzetainit_bitprec(maxt, maxs, bitprec);
   ldataz = ldesc_get_ldata(Ldz);
   nfvec = dirdiv(dirzetak(nf, stoi(L)), ldata_vecan(ldata_get_an(ldataz), L, prec));
@@ -811,10 +809,10 @@ lfunzetakkinit_bitprec(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long bitprec
   for (i = l3 + 1; i <= d; ++i) gel(Vga, i) = gen_1;
   A = gtodouble(gdivgs(stoi(((1 - d) + r2) - r2k), d));
   D = prec2nbits(prec);
-  NEWD = (long) ceil(D+(PI/(4*LOG2))*d*maxt);
+  NEWD = (long) ceil(D+(M_PI/(4*LOG2))*d*maxt);
   E = LOG2*prec2nbits(nbits2prec(NEWD));
   N = gabs(gdiv(member_disc(nf), member_disc(nfk)), prec);
-  L = (long) ceil(pow(E/(d*PI)+(A/(2*PI))*log(E/(d*PI)),d/2.)*sqrt(2*gtodouble(N)))+5;
+  L = (long) ceil(pow(E/(d*M_PI)+(A/(2*M_PI))*log(E/(d*M_PI)),d/2.)*sqrt(2*gtodouble(N)))+5;
   /* FIXME : can overflow if N too large. */
   nfvec = dirdiv(dirzetak(nf, stoi(L)), dirzetak(nfk, stoi(L)));
   ldata = mkvecn(6, mkvec2(mkvecsmall(t_LFUN_GENERIC), nfvec), gen_0, Vga, gen_0, N, gen_1);
