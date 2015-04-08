@@ -550,21 +550,21 @@ enum { t_LFUNMISC_POL, t_LFUNMISC_CHI, t_LFUNMISC_CHIGEN,
        t_LFUNMISC_ELLINIT, t_LFUNMISC_ETAQUO };
 
 static long
-lfundatatype(GEN ldata)
+lfundatatype(GEN data)
 {
-  long lx = lg(ldata), tx = typ(ldata);
+  long lx = lg(data), tx = typ(data);
   GEN p1;
   if (tx == t_INT) return t_LFUNMISC_CHI;
-  if (checknf_i(ldata)) return t_LFUNMISC_POL;
+  if (checknf_i(data)) return t_LFUNMISC_POL;
   if (tx == t_POL) return t_LFUNMISC_POL;
   if (tx == t_STR) return t_LFUNMISC_ELLINIT;
   if (tx == t_MAT && lx == 3) return t_LFUNMISC_ETAQUO;
   if (tx != t_VEC || lx < 3) return -1;
-  p1 = gel(ldata, 1); tx = typ(p1);
+  p1 = gel(data, 1); tx = typ(p1);
   if (lx == 6 || lx == 17) return t_LFUNMISC_ELLINIT;
   if (lx == 3)
   {
-    long ty = typ(gel(ldata, 2));
+    long ty = typ(gel(data, 2));
     if (ty == t_INT)
     {
       if (tx == t_INT) return t_LFUNMISC_ELLINIT;
@@ -839,8 +839,9 @@ lfuntheta0_bitprec(GEN data, GEN t, long m/*=0*/, long bitprec)
       GEN an = gel(vecan, n);
       if (!gequal0(an))
       {
+        GEN nt = gpow(gmulsg(n, t), d2, prec);
         if (m) an = gmul(an, powuu(n, m));
-        S = gadd(S, gmul(an, gammamellininvrt_bitprec(K, gpow(gmulsg(n, t), d2, prec), bitprec)));
+        S = gadd(S, gmul(an, gammamellininvrt_bitprec(K, nt, bitprec)));
       }
     }
     return gerepileupto(ltop, S);
