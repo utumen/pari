@@ -3199,6 +3199,7 @@ GEN     lfuncheckfeq(GEN data, long fl/*=0*/, long prec);
 GEN     lfuncheckfeq_bitprec(GEN data, long fl, long bitprec);
 GEN     lfuncenterderiv(GEN ldata, long j0, long prec);
 GEN     lfuncenterderiv_bitprec(GEN ldata, long j0, long bitprec);
+GEN     lfuncreate(GEN obj, long prec);
 GEN     lfunderiv(GEN ldata, long j0, GEN s, long flag, long prec);
 GEN     lfunderiv_bitprec(GEN ldata, long j0, GEN s, long flag, long bitprec);
 GEN     lfundir(GEN ldata, long L, long prec);

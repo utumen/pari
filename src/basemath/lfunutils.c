@@ -234,15 +234,16 @@ lfundiv(GEN ldata1, GEN ldata2, long prec)
 GEN
 lfunzeta(void)
 {
-  GEN zet = mkvec2(mkvecsmall(t_LFUN_ZETA), gen_1);
-  return mkvecn(7, zet, gen_0, mkvec(gen_0), gen_0, gen_1, gen_1, gen_1);
+  GEN zet = mkvecn(7, NULL, gen_0, NULL, gen_0, gen_1, gen_1, gen_1);
+  gel(zet,1) = mkvec2(mkvecsmall(t_LFUN_ZETA), gen_1);
+  gel(zet,3) = mkvec(gen_0);
+  return zet;
 }
 
 static GEN
 lfunzetainit_bitprec(long maxt, long maxs, long bitprec)
 {
-  pari_sp ltop = avma;
-  return gerepileupto(ltop, lfuninit_bitprec(lfunzeta(), maxt, maxs, bitprec));
+  return lfuninit_bitprec(lfunzeta(), maxt, maxs, bitprec);
 }
 
 GEN
@@ -328,15 +329,17 @@ vecan_Kronecker(GEN D, long n)
 static GEN
 lfunchiquad(GEN D, long bitprec)
 {
-  GEN s;
+  GEN r;
   if (typ(D) != t_INT)
     pari_err_TYPE("lfunchiquad", D);
   if (!isfundamental(D))
     pari_err(e_MISC, "CHI is not primitive in lfunchiquad");
   if (equali1(D)) return lfunzeta();
-  s = signe(D) < 0? gen_1: gen_0;
-  return mkvecn(6, mkvec2(mkvecsmall(t_LFUN_KRONECKER), D),
-                   gen_0, mkvec(s), gen_0, mpabs(D), gen_1);
+  r = mkvecn(6, NULL, gen_0, NULL, gen_0, NULL, gen_1);
+  gel(r,1) = mkvec2(mkvecsmall(t_LFUN_KRONECKER), icopy(D));
+  gel(r,3) = mkvec(signe(D) < 0? gen_1: gen_0);
+  gel(r,5) = mpabs(D);
+  return r;
 }
 
 /* Quad: 0, Vec: 1, Closure: 2, else: -1 */

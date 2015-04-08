@@ -85,26 +85,6 @@ ldata_get_rootno(GEN ldata) { return gel(ldata, 6); }
 GEN
 ldata_get_residue(GEN ldata) { return lg(ldata) == 7 ? NULL: gel(ldata, 7); }
 
-static void
-checkldata(GEN ldata)
-{
-  GEN an, vga, w, N;
-  if (typ(ldata)!=t_VEC || (lg(ldata) < 7 || lg(ldata) > 8))
-    pari_err_TYPE("checkldata", ldata);
-  an = ldata_get_an(ldata);
-  if (typ(an) != t_VEC || lg(an) != 3 || typ(gel(an,1)) != t_VECSMALL)
-    pari_err_TYPE("checkldata [an]", an);
-  vga = ldata_get_gammavec(ldata);
-  if (typ(vga) != t_VEC)
-    pari_err_TYPE("checkldata [gammavec]",vga);
-  w = ldata_get_w(ldata);
-  if (typ(w) != t_INT)
-    pari_err_TYPE("checkldata [weight]",w);
-  N = ldata_get_conductor(ldata);
-  if (typ(N) != t_INT)
-    pari_err_TYPE("checkldata [conductor]",N);
-}
-
 /* Warning: van is the output of ldata_get_an */
 GEN
 ldata_vecan(GEN van, long L, long prec)
@@ -578,6 +558,26 @@ lfundatatype(GEN data)
   return -1;
 }
 
+static void
+checkldata(GEN ldata)
+{
+  GEN an, vga, w, N;
+  if (typ(ldata)!=t_VEC || (lg(ldata) < 7 || lg(ldata) > 8))
+    pari_err_TYPE("checkldata", ldata);
+  an = ldata_get_an(ldata);
+  if (typ(an) != t_VEC || lg(an) != 3 || typ(gel(an,1)) != t_VECSMALL)
+    pari_err_TYPE("checkldata [an]", an);
+  vga = ldata_get_gammavec(ldata);
+  if (typ(vga) != t_VEC)
+    pari_err_TYPE("checkldata [gammavec]",vga);
+  w = ldata_get_w(ldata);
+  if (typ(w) != t_INT)
+    pari_err_TYPE("checkldata [weight]",w);
+  N = ldata_get_conductor(ldata);
+  if (typ(N) != t_INT)
+    pari_err_TYPE("checkldata [conductor]",N);
+}
+
 GEN
 lfun_get_ldataf(GEN ldata, long prec)
 {
@@ -604,6 +604,27 @@ lfun_get_ldataf(GEN ldata, long prec)
              return NULL; /* NOT REACHED */
   }
   return gerepileupto(ltop, p2);
+}
+
+GEN
+lfuncreate(GEN data, long prec)
+{
+  long lx = lg(data);
+  if (typ(data)==t_VEC && (lx == 7 || lx == 8))
+  {
+    GEN ldata;
+    if (!(lg(gel(data, 1))==3 && typ(gmael(data, 1, 1))==t_VECSMALL))
+    {
+      long i;
+      ldata = cgetg(lx, t_VEC);
+      gel(ldata, 1) = mkvec2(mkvecsmall(t_LFUN_GENERIC), gcopy(gel(data, 1)));
+      for (i = 2; i < lx; ++i) gel(ldata, i) = gcopy(gel(data, i));
+    } else
+      ldata = data;
+    checkldata(ldata);
+    return ldata;
+  }
+  return lfun_get_ldataf(data, prec);
 }
 
 GEN

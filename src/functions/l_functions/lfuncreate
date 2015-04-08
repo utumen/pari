@@ -1,0 +1,12 @@
+Function: lfuncreate
+Section: l_functions
+C-Name: lfuncreate
+Prototype: Gp
+Help: lfuncreate(obj): Given either an object such as a polynomial, elliptic
+ curve, character, etc..., or a 6 or 7 component vector
+ [an,sd,Vga,weight,conductor,rootno,{poles}], create the 6 or 7-component
+ ldata structure necessary for lfunxxx computations, see ??lfuninit.
+Doc: Given an object such as a polynomial, elliptic curve, character, etc...,
+ or a $6$ or $7$ component vector $[an,sd,Vga,weight,conductor,rootno,{poles}]$,
+ create the $6$ or $7$-component \kbd{ldata} structure necessary for
+ \kbd{lfunxxx} computations, see ??\kbd{lfuninit}.
