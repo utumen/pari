@@ -17,7 +17,7 @@ lzeta = lfungeneric(0,[0],1,zetaan,1,1,0);
 lfun(lzeta,1)
 lfun(lzeta,1/2+200*I)
 lfun(lzeta,.5+200*I)
-lfunderiv(lzeta,1,0)
+lfun(lzeta,0,1)
 lfun(lzeta,x)
 lfunzeros(lzeta,30)
 /* odd Dirichlet char */
