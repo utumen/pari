@@ -87,7 +87,7 @@ lfuncheckfeq(L,1)
 L=vec2gen([[(p,d)->my(id=idealprimedec(K,p));simplify(lift(prod(i=1,#id,1-Mod(j^bnrisprincipal(B,id[i])[1][1],j^2+j+1)*'x^id[i].f))),[23, 1-'x]],0,[0,1],0,23,0]);
 algdep(exp(lfun(L,0,1)),3)
 
-/* a hyperelliptic curve */
+/* GENUS 2 curve */
 hcfp(eq,p) = polrecip(hyperellcharpoly(eq*Mod(1,p)));
 L=vec2gen([[(p,d)->hcfp(x^6+58*x^5+1401*x^4+18038*x^3+130546*x^2+503516*x+808561,p),[2, 1+3*x+5*x^2+6*x^3+4*x^4], [13, 1+5*x+13*x^2] ], 0, [0,0,1,1], 1, 169, 1]);
 default("realprecision",16)
@@ -107,7 +107,24 @@ fun(p)=
 L=vec2gen([[(p,d)->polrecip(fun(p)),[2, 1]], 0, [0,0,1,1], 1, 2^16, -1]);
 default("realprecision",38)
 lfuncheckfeq(L)
-lfun(L,2)
+lfunrootres(L)
+lfuncenterderiv(L,0)
+
+B=bnfinit(polcyclo(5));
+fun2(p)=
+{
+  my(p10=p%10);
+  if (p10==3 || p10==7,x^4+p^2,
+      p10==9, x^4+2*p*x^2+p^2,
+      my(u=bnfisintnorm(B,p)[1], a = Mod(subst(u,x,x^2),B.pol)*u);
+      select(z->polcoeff(z,3)%10==6,
+        vector(10,i,minpoly((-x)^(i-1)*a)))[1]);
+}
+
+L=vec2gen([[(p,d)->polrecip(fun2(p)),[2, 1],[5, 1]], 0, [0,0,1,1], 1, 5^4*2^4, 1]);
+lfuncheckfeq(L)
+lfunrootres(L)
+lfuncenterderiv(L,0)
 
 /* check all formats */
 default("realprecision",54)
