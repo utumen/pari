@@ -1449,7 +1449,7 @@ modfn_root(ulong j, norm_eqn_t ne, long inv)
 
     pol = const_vecsmall(5, 0);
     pol[1] = 0; /* 'x */
-    pol[2] = Fl_neg(16, p);
+    pol[2] = Fl_neg(16 % p, p);
     pol[3] = Fl_neg(g2, p);
     pol[5] = 1;
     rts = Flx_roots(pol, p);
