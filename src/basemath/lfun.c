@@ -20,8 +20,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "pari.h"
 #include "paripriv.h"
 
-#define PI M_PI
-
 /*******************************************************************/
 /*       First part: computations only involving $\Th(t)$.        */
 /*******************************************************************/
@@ -387,7 +385,7 @@ lfunthetaneed_bitprec(GEN data, GEN tinf, long m, long bitprec)
     dtinf = cos(argt) * abst;
   }
   else dtinf = gtodouble(tinf);
-  L = ceil(pow(E/(d*PI)+(A/(2*PI))*log(E/(d*PI)),d/2.)*sqrt(dN)/dtinf)+5;
+  L = ceil(pow(E/(d*M_PI)+(A/(2*M_PI))*log(E/(d*M_PI)),d/2.)*sqrt(dN)/dtinf)+5;
   avma = av;
   return (long)L;
 }
@@ -1029,18 +1027,18 @@ lfunparams(GEN ldata, long maxt, long maxs, long bitprec,
   double E, hd, A, Ap, logN, Ep, X1;
   Vga = ldata_get_gammavec(ldata); d = lg(Vga)-1;
   k = ldata_get_weight(ldata); N = ldata_get_conductor(ldata);
-  NEWD = (long) ceil(bitprec+(PI/(4*LOG2))*d*maxt);
+  NEWD = (long) ceil(bitprec+(M_PI/(4*LOG2))*d*maxt);
   E = LOG2*NEWD;
   sig = maxss(maxs, k - maxs);
-  hd = d*PI*PI/(2*(E+maxdd(PI*labs(maxt)*d/2,(d*(sig-1)-1)*log(E))));
+  hd = d*M_PI*M_PI/(2*(E+maxdd(M_PI*labs(maxt)*d/2,(d*(sig-1)-1)*log(E))));
   m0 = (long)ceil(LOG2/hd); hd = LOG2/m0;
   if (pt_m0) *pt_m0 = m0;
   k1 = (double)(k - 1);
   if (!ldata_get_residue(ldata)) k1/=2.;
   A  = gtodouble(gammavec_expo(Vga));
-  Ap = (A+sig+k1)/(2*PI);
+  Ap = (A+sig+k1)/(2*M_PI);
   logN = log(gtodouble(N));
-  Ep = (E+(sig+k1)*logN/2)/(d*PI);
+  Ep = (E+(sig+k1)*logN/2)/(d*M_PI);
   X1 = Ep+Ap*log(Ep);
   M = (long) ceil((logN/2+d*log(maxdd(X1,Ap))/2)/hd)+5+DEBUGLEVEL;
   if (pt_M) *pt_M = M;
