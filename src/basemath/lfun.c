@@ -520,8 +520,9 @@ lfunthetainit(GEN ldata, GEN tinf/*=1*/, long m/*=0*/, long prec)
 -- CHI [[exponents on zeta_order], order] : t_LFUNMISC_CHI
 -- CHIGEN [bnr, CHI] : t_LFUNMISC_CHIGEN
 -- CHIGEN [[nf, bid], CHI] : t_LFUNMISC_CHIGEN
--- ell string: t_LFUN_ELL
--- ell vector of scalars: t_LFUN_ELL
+-- ell string: t_LFUNMISC_ELLINIT
+-- ell vector of scalars: t_LFUNMISC_ELLINIT
+-- eta quotient 2 column matrix: t_LFUNMISC_ETAQUO
 -- other (a priori incorrect) : -1 */
 
 enum { t_LFUNMISC_POL, t_LFUNMISC_CHI, t_LFUNMISC_CHIGEN,
@@ -603,6 +604,10 @@ lfun_get_ldataf(GEN ldata, long prec)
   }
   return gerepileupto(ltop, p2);
 }
+
+/* data may be either an object (polynomial, character, elliptic curve, etc...)
+or an explicit description vector [an,sd,Vga,weight,conductor,rootno,{poles}].
+*/
 
 GEN
 lfuncreate(GEN data, long prec)
