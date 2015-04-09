@@ -1042,8 +1042,47 @@ Flv_neg_inplace(GEN v, ulong p)
     v[i] = Fl_neg(v[i], p);
 }
 
+INLINE ulong
+Flv_powsum_pre(GEN v, ulong n, ulong p, ulong pi)
+{
+  long i;
+  ulong psum = 0;
+  for (i = 1; i < lg(v); ++i)
+    psum += Fl_powu_pre(v[i], n, p, pi);
+  return psum;
+}
+
+INLINE ulong
+Flv_sympol_pre(GEN v, long k, ulong p, ulong pi)
+{
+  pari_sp av = avma;
+  long i;
+  ulong res;
+  GEN psums;
+  if (k == 0)
+    return 1;
+  if (k == 1)
+    return Flv_sum(v, p);
+
+  psums = cgetg(k + 1, t_VECSMALL);
+  for (i = 1; i <= k; ++i)
+    psums[i] = Flv_powsum_pre(v, i, p, pi);
+
+  res = 0;
+  for (i = 1; i <= k; ++i) {
+    /* TODO: Avoid unnecessary recalculation. */
+    ulong sp = Flv_sympol_pre(v, k - i, p, pi);
+    ulong t = Fl_mul_pre(psums[i], sp, p, pi);
+    if ( ! (i & 1))
+      t = Fl_neg(t, p);
+    res = Fl_add(res, t, p);
+  }
+  avma = av;
+  return Fl_div(res, k % p, p);
+}
+
 INLINE void
-adjust_signs(GEN js, norm_eqn_t ne, long inv, GEN T)
+adjust_signs(GEN js, norm_eqn_t ne, long inv, GEN T, long e)
 {
   if (inv == INV_F) {
     long negate = 0;
@@ -1059,7 +1098,7 @@ adjust_signs(GEN js, norm_eqn_t ne, long inv, GEN T)
     } else {
       ulong tp, t;
       tp = umodiu(T, p);
-      t = Flv_sum(js, p);
+      t = Flv_sympol_pre(js, e, p, ne->pi);
       if (t != tp) {
         if (Fl_neg(t, p) != tp)
           pari_err_BUG("adjust_signs: incorrect trace");
@@ -1103,7 +1142,7 @@ static int
 polclass0(
   long *n_trace_curves,
   GEN norm_eqn, GEN *hilb, GEN *P, long D, long u, long inv, GEN pcp,
-  GEN *mpdb, GEN *jdb, long xvar, GEN T, long only_trace)
+  GEN *mpdb, GEN *jdb, long xvar, GEN T, long e, long only_trace)
 {
   pari_sp av = avma;
   ulong j = 0, p;
@@ -1127,10 +1166,10 @@ polclass0(
 
   /* TODO: Clean this up; it's super ugly */
   if (only_trace) {
-    ulong tr = Flv_sum(res, p);
+    ulong tr = Flv_sympol_pre(res, e, p, ne->pi);
     stab = Z_incremental_CRT(hilb, Fl_sqr_pre(tr, p, ne->pi), P, p);
   } else {
-    adjust_signs(res, ne, inv, T);
+    adjust_signs(res, ne, inv, T, e); /* FIXME */
     pol = gerepileupto(av, Flv_roots_to_pol(res, p, xvar));
     dbg_printf2(3, "  Hilbert polynomial mod %ld: %Ps", p, pol);
     stab = ZX_incremental_CRT(hilb, pol, P, p);
@@ -1139,6 +1178,57 @@ polclass0(
 }
 
 
+static void
+precalculate_coeff(
+  GEN *T, long *d,
+  GEN prime_lst, long *n_curves_tested, long D, ulong u, ulong h, long inv, GEN pcp, GEN *mpdb, GEN *jdb, long xvar)
+{
+  /* Number of consequtive CRT stabilisations before we assume we have
+   * the correct answer. */
+  enum { MIN_STAB_CNT = 3 };
+
+  if (inv == INV_F) {
+    pari_sp av = avma;
+    GEN Tsqr, P;
+    long i, e, stabcnt, nprimes = lg(prime_lst) - 1;
+
+    if (h & 1) {
+      *T = gen_1;
+      *d = 0;
+      return;
+    }
+
+    e = -1;
+    do {
+      e += 2;
+      Tsqr = Z_init_CRT(0, 1);
+      P = gen_1;
+      for (i = 1, stabcnt = 0; stabcnt < MIN_STAB_CNT && i <= nprimes; ++i) {
+        long stab = polclass0(n_curves_tested, gel(prime_lst, i),
+            &Tsqr, &P, D, u, inv, pcp, mpdb, jdb, xvar, NULL, e, 1);
+        if (stab)
+          ++stabcnt;
+        else
+          stabcnt = 0;
+        if (gc_needed(av, 2))
+          gerepileall(av, 2, &Tsqr, &P);
+      }
+      if (stabcnt < MIN_STAB_CNT && nprimes >= MIN_STAB_CNT)
+        pari_err_BUG("polclass: square of trace did not stabilise");
+    } while (gequal0(Tsqr));
+    if ( ! Z_issquareall(Tsqr, T))
+      pari_err_BUG("polclass: square of trace is not square");
+
+    dbg_printf3(1, "Classpoly trace (e = %ld) is %Ps; found with %.2f%% of the primes",
+        e, *T, 100 * (i - 1) / (double) nprimes);
+    *T = gerepileupto(av, *T);
+    *d = e;
+  } else {
+    *T = NULL;
+    *d = -1;
+  }
+}
+
 GEN
 polclass(GEN DD, long inv, long xvar)
 {
@@ -1146,12 +1236,11 @@ polclass(GEN DD, long inv, long xvar)
   long D, dummy;
   GEN prime_lst;
   long n_curves_tested = 0;
-  long nprimes, stabcnt, i;
+  long nprimes, i, e;
   GEN hilb, T;
   GEN P; /* P is the product of all the p */
   ulong u, h;
   GEN pcp, mpdb, jdb;
-  enum { MAX_STAB_CNT = 3 };
   static const long k = 2;
   static const double delta = 0.5;
 
@@ -1166,6 +1255,7 @@ polclass(GEN DD, long inv, long xvar)
   if ( ! inv_good_discriminant(D, inv) || (D >= -4 && inv != INV_J))
     pari_err_DOMAIN("polclass", "D", "incompatible with given invariant", stoi(inv), DD);
 
+  /* TODO: H_{-4}(x) = x - 12 for INV_G2 and H_{-4}(x) = x - 1 for INV_F */
   if (D == -3) /* x */
     return pol_x(xvar);
   if (D == -4) /* x - 1728 */
@@ -1183,33 +1273,7 @@ polclass(GEN DD, long inv, long xvar)
   mpdb = polmodular_db_init(0, INV_J);
   jdb = polmodular_db_init(0, inv);
 
-  /* Calculate the trace of H first */
-  if (inv == INV_F && !(h & 1)) {
-    GEN Tsqr;
-    btop = avma;
-    Tsqr = Z_init_CRT(0, 1);
-    P = gen_1;
-    for (i = 1, stabcnt = 0; stabcnt < MAX_STAB_CNT && i <= nprimes; ++i) {
-      long stab = polclass0(&n_curves_tested, gel(prime_lst, i),
-          &Tsqr, &P, D, u, inv, pcp, &mpdb, &jdb, xvar, NULL, 1);
-      if (stab)
-        ++stabcnt;
-      else
-        stabcnt = 0;
-      if (gc_needed(btop, 2))
-        gerepileall(btop, 2, &Tsqr, &P);
-    }
-    if (stabcnt < MAX_STAB_CNT && nprimes >= MAX_STAB_CNT)
-      pari_err_BUG("polclass: square of trace did not stabilise");
-    if (gequal0(Tsqr))
-      pari_err_BUG("polclass: can't disambiguate sign with trace zero");
-    if ( ! Z_issquareall(Tsqr, &T))
-      pari_err_BUG("polclass: square of trace is not square");
-
-    dbg_printf2(1, "Classpoly trace is %Ps; found with %.2f%% of the primes",
-        T, 100 * (i - 1) / (double) nprimes);
-    T = gerepileupto(btop, T);
-  }
+  precalculate_coeff(&T, &e, prime_lst, &n_curves_tested, D, u, h, inv, pcp, &mpdb, &jdb, xvar);
 
   hilb = ZX_init_CRT(pol_0(xvar), 1L, xvar);
   P = gen_1;
@@ -1217,7 +1281,7 @@ polclass(GEN DD, long inv, long xvar)
   btop = avma;
   for (i = 1; i <= nprimes; ++i) {
     (void) polclass0(&n_curves_tested, gel(prime_lst, i),
-        &hilb, &P, D, u, inv, pcp, &mpdb, &jdb, xvar, T, 0);
+        &hilb, &P, D, u, inv, pcp, &mpdb, &jdb, xvar, T, e, 0);
     if (gc_needed(btop, 2))
       gerepileall(btop, 2, &hilb, &P);
 #if 0
