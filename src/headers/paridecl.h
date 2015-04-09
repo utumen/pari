@@ -3195,6 +3195,8 @@ GEN     lfunrtoR(GEN Vga, GEN N, GEN r, long k, long prec);
 GEN     lfunRtor(GEN Vga, GEN N, GEN R, long k, long prec);
 GEN     lfun(GEN ldata, GEN s, long flag/*=0*/, long prec);
 GEN     lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec);
+GEN     lfun0_bitprec(GEN ldata, GEN s, long der, long bitprec);
+GEN     lfun0(GEN ldata, GEN s, long der, long prec);
 GEN     lfuncheckfeq(GEN data, long fl/*=0*/, long prec);
 GEN     lfuncheckfeq_bitprec(GEN data, long fl, long bitprec);
 GEN     lfuncenterderiv(GEN ldata, long j0, long prec);

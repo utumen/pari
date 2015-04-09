@@ -1599,6 +1599,20 @@ lfunlambda(GEN ldata, GEN s, long der, long prec)
   return lfunlambda_bitprec(ldata, s, der, prec2nbits(prec));
 }
 
+GEN
+lfun0_bitprec(GEN ldata, GEN s, long der, long bitprec)
+{
+  return der ? lfunderiv_bitprec(ldata, der, s, 0, bitprec):
+               lfun_bitprec(ldata, s, 0, bitprec);
+}
+
+GEN
+lfun0(GEN ldata, GEN s, long der, long prec)
+{
+  return lfun0_bitprec(ldata, s, der, prec2nbits(prec));
+}
+
+
 /* Assume L^{(j)}(k/2)=0 for j<j_0 with (-1)^{j_0}=\eps.
 Computes L^{(j_0)}(k/2). */
 

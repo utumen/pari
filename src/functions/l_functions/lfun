@@ -1,24 +1,20 @@
 Function: lfun
 Section: l_functions
-C-Name: lfun
+C-Name: lfun0
 Prototype: GGD0,L,p
-Help: lfun(ldata,s,{flag=0}): compute the L-function value L(s) (default), or
- of the completed L functions Lambda(s) if flag=1. ldata can be either the
+Help: lfun(ldata,s,{d=0}): compute the L-function value L(s), or
+ if d is set, the derivative of order d at s.
+ ldata can be either the
  description of an L function as a 6 or 7 component vector
  [an,real,vga,w,N,e,{R}] describing the L function, see ??lfuninit, the
  output of an lfunxxx initialization function, or a polynomial.
-Doc: if bit 0 of \kbd{flag} is not set, compute $L(s)$,
- otherwise compute $\Lambda(s)$. If \kbd{ldata} is a six or seven component
+Doc: compute the L-function value $L(s)$, or if $d$ is set, the derivative
+ of order $d$ at $s$.
+ If \kbd{ldata} is a six or seven component
  vector, the function \kbd{lfuninit} is called. If $s$ is outside the
  initialization range (e.g., if $|\Im(s)|$ is too large), then \kbd{lfuninit}
  is called again (which can take a considerable amount of time if this is
- done several times), unless bit 1 of flag is set, in which case the
- function performs the computation without calling \kbd{lfuninit} again, but
- then the result may be quite wrong.
- This specific flag should be used with care, and a warning should be
- printed by the calling function (this is for instance the case for the
- functions \kbd{lfunplot} and \kbd{lfunzeros}). Higher bits of flag
- are for internal use and should never be set by the user.
+ done several times).
  Note that for the users' convenience, \kbd{ldata} can also be the output of
  any \kbd{lfunxxx} initialization function, or a polynomial.
 
