@@ -1734,10 +1734,10 @@ lfuncheckfeq_bitprec(GEN data, long fl, long bitprec)
   ldata = lfun_get_ldataf(data, prec);
   r = ldata_get_residue(ldata); k = ldata_get_weight(ldata);
   sd = ldata_get_selfdual(ldata);
-  if (r && (typ(r) != t_VEC)) r = mkvec(mkvec2(stoi(k), gcopy(r)));
   if (r)
   {
     long j;
+    if (typ(r) != t_VEC) r = mkvec(mkvec2(stoi(k), gcopy(r)));
     for (j = 1; j < lg(r); ++j)
       if (gequal0(gmael(r, j, 2)))
         pari_err(e_MISC, "must know all residues in lfuncheckfeq");
