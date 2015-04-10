@@ -1055,34 +1055,6 @@ lfunparams(GEN ldata, long maxt, long maxs, long bitprec,
   return divrs(mplog2(nbits2prec(NEWD)), m0);
 }
 
-/* How many terms does one need in Dirichlet series
-for L-function computations. */
-
-static long
-lfunneed_bitprec(GEN ldata, long maxt, long maxs, long bitprec)
-{
-  GEN tinf, r;
-  long bitprecnew, ssig;
-  if (!maxt) maxt = 50;
-  if (!maxs) maxs = 10;
-  ldata = lfun_get_ldataf(ldata, nbits2prec(bitprec));
-  r = ldata_get_residue(ldata);
-  if ((r && gequal0(r)) || ldata_get_rootno(ldata))
-    tinf = gsqrt(ghalf, LOWDEFAULTPREC);
-  else tinf = gen_1;
-  lfunparams(ldata, maxt, maxs, bitprec, &bitprecnew, NULL, NULL, &ssig);
-  return lfunthetaneed_bitprec(ldata, tinf, 0, bitprecnew + ssig);
-}
-
-long
-lfunneed(GEN ldata, long maxt, long maxs, long prec)
-{
-  return lfunneed_bitprec(ldata, maxt, maxs, prec2nbits(prec));
-}
-
-/* Treat specially the case Vga=[0,1]. data is already the result
-   of a lfunthetainit call. */
-
 static GEN
 lfunspecinit(GEN data, GEN h, long M, long maxs, long bitprec)
 {

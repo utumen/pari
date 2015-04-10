@@ -3222,7 +3222,6 @@ long    lfunisvgaell(GEN Vga, long flag);
 GEN     lfuntheta0(GEN data, GEN t, long m/*=0*/, long prec);
 GEN     lfunthetafull(GEN data, GEN t, long prec);
 GEN     lfunthetafull_bitprec(GEN data, GEN t, long bitprec);
-long    lfunneed(GEN ldata, long maxt/*=50*/, long maxs/*=10*/, long prec);
 
 /* lfunguess.c */
 
