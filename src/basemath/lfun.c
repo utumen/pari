@@ -1412,16 +1412,13 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
   musi = 0;
   if (code != t_LDESC_INIT && code != t_LDESC_PRODUCT)
     musi = 1;
-  if (!(flag & 2L))
+  if (code == t_LDESC_INIT && mustinit(ldata, sa)) musi = 1;
+  else if (code == t_LDESC_PRODUCT)
   {
-    if (code == t_LDESC_INIT && mustinit(ldata, sa)) musi = 1;
-    else if (code == t_LDESC_PRODUCT)
-    {
-      GEN p1 = ldesc_get_tech(ldata);
-      long i;
-      for (i = 1; i < lg(p1); ++i)
-        if (mustinit(gel(p1, i), sa)) {musi = 1; break;}
-    }
+    GEN p1 = ldesc_get_tech(ldata);
+    long i;
+    for (i = 1; i < lg(p1); ++i)
+      if (mustinit(gel(p1, i), sa)) {musi = 1; break;}
   }
   if (musi)
   {
