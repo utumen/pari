@@ -420,7 +420,7 @@ lfunorderzero_bitprec(GEN ldata, long bitprec)
   GEN eps, eno, ldataf;
   long ct0, ct, st, res = 0;
   long prec = nbits2prec(bitprec);
-  if (is_ldesc(ldata) && ldesc_get_type(ldata) == t_LDESC_ZETAK)
+  if (is_ldesc(ldata) && ldesc_get_type(ldata) == t_LDESC_PRODUCT)
   {
     GEN tech = ldesc_get_tech(ldata);
     long ct = 0, i;
@@ -472,7 +472,7 @@ lfunzeros_bitprec(GEN ldata, GEN lim, long divz/*=0*/, long bitprec)
   {
     maxt = ceil(gtodouble(lim)); lim = mkvec2(gen_0, lim);
   }
-  if (is_ldesc(ldata) && ldesc_get_type(ldata) == t_LDESC_ZETAK)
+  if (is_ldesc(ldata) && ldesc_get_type(ldata) == t_LDESC_PRODUCT)
   {
     GEN p1 = ldesc_get_tech(ldata), p2;
     long i;

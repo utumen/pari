@@ -649,6 +649,7 @@ lfunabelianrelinit_bitprec(GEN bnf, GEN polrel, long maxt/*=50*/, long maxs/*=10
   pari_sp ltop = avma;
   GEN cond, listchi, res, bnr, bnrschis;
   long lc, i;
+  long prec = nbits2prec(bitprec);
   bnf = checkbnf(bnf);
   if (typ(polrel) != t_POL)
     pari_err_TYPE("lfunabelianrelinit", polrel);
@@ -662,9 +663,9 @@ lfunabelianrelinit_bitprec(GEN bnf, GEN polrel, long maxt/*=50*/, long maxs/*=10
   for (i = 1; i <= lc; ++i)
   {
     bnrschis = chigenprimitive(bnr, gel(listchi, i));
-    gel(res, i) = lfuninit_bitprec(lfunchigen(gel(bnrschis, 1), gel(bnrschis, 2), nbits2prec(bitprec)), maxt, maxs, bitprec);
+    gel(res, i) = lfuninit_bitprec(lfunchigen(gel(bnrschis, 1), gel(bnrschis, 2), prec), maxt, maxs, bitprec);
   }
-  return gerepilecopy(ltop, mkvec3(mkvecsmall(t_LDESC_ABELREL), mkvec2(bnf, polrel), res));
+  return gerepilecopy(ltop, mkvec3(mkvecsmall(t_LDESC_PRODUCT), lfunzetak(bnf, prec), res));
 }
 
 GEN
@@ -685,7 +686,7 @@ lfunabelianinit_bitprec(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long bitpre
     pari_err_TYPE("lfunabelianinit", pol);
   bnf = Buchall(pol_x(3), 0, prec);
   p1 = gel(lfunabelianrelinit_bitprec(bnf, pol, maxt, maxs, bitprec), 3);
-  return gerepilecopy(ltop, mkvec3(mkvecsmall(t_LDESC_ZETAK), lfunzetak(pol, prec), p1));
+  return gerepilecopy(ltop, mkvec3(mkvecsmall(t_LDESC_PRODUCT), lfunzetak(pol, prec), p1));
 }
 
 static GEN
@@ -751,7 +752,7 @@ lfunzetakzinit_bitprec(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long bitprec
   if (poldegree(pol, -1) == 1)
   {
     p1 = lfunzetainit_bitprec(maxt, maxs, bitprec);
-    return gerepilecopy(ltop, mkvec3(mkvecsmall(t_LDESC_ZETAK), pol, mkvec(p1)));
+    return gerepilecopy(ltop, mkvec3(mkvecsmall(t_LDESC_PRODUCT), pol, mkvec(p1)));
   }
   if (!maxt) maxt = 50;
   maxt = maxss(maxt, 2);
@@ -774,7 +775,7 @@ lfunzetakzinit_bitprec(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long bitprec
   nfvec = dirdiv(dirzetak(nf, stoi(L)), ldata_vecan(ldata_get_an(ldataz), L, prec));
   ldata = mkvecn(6, mkvec2(mkvecsmall(t_LFUN_GENERIC), nfvec), gen_0, Vga, gen_0, N, gen_1);
   p2 = lfuninit_bitprec(ldata, maxt, maxs, bitprec);
-  return gerepilecopy(ltop, mkvec3(mkvecsmall(t_LDESC_ZETAK), lfunzetak(pol, prec), mkvec2(p2, Ldz)));
+  return gerepilecopy(ltop, mkvec3(mkvecsmall(t_LDESC_PRODUCT), lfunzetak(pol, prec), mkvec2(p2, Ldz)));
 }
 
 /* Assume zkz is given by lfunzetakzinit */
@@ -789,7 +790,7 @@ lfunzetakkinit_bitprec(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long bitprec
   if (poldegree(pol, -1) == 1)
   {
     p1 = lfunzetainit_bitprec(maxt, maxs, bitprec);
-    return gerepilecopy(ltop, mkvec3(mkvecsmall(t_LDESC_ZETAK), pol, mkvec(p1)));
+    return gerepilecopy(ltop, mkvec3(mkvecsmall(t_LDESC_PRODUCT), pol, mkvec(p1)));
   }
   prec = nbits2prec(bitprec);
   if (!maxt) maxt = 50;
@@ -822,7 +823,7 @@ lfunzetakkinit_bitprec(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long bitprec
   p8 = lfunzetakkinit_bitprec(polk, maxt, maxs, bitprec);
   if (lg(p8) == 4) p8 = gel(p8, 3);
   p9 = mkvec(lfuninit_bitprec(ldata, maxt, maxs, bitprec));
-  return gerepilecopy(ltop, mkvec3(mkvecsmall(t_LDESC_ZETAK), lfunzetak(pol, prec), concat(p8, p9)));
+  return gerepilecopy(ltop, mkvec3(mkvecsmall(t_LDESC_PRODUCT), lfunzetak(pol, prec), concat(p8, p9)));
 }
 
 /* All the above should be internal. Only exported function is the
@@ -846,7 +847,7 @@ lfunzetakinit_bitprec(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long flag/*=0
   if (flag < 0) return lfunzetak0init_bitprec(pol, maxt, maxs, bitprec);
   else if (flag == 0) return lfunzetakkinit_bitprec(pol, maxt, maxs, bitprec);
   else if (flag == 1) return lfunzetakzinit_bitprec(pol, maxt, maxs, bitprec);
-  else if (flag == 2) return gcopy(mkvec3(mkvecsmall(t_LDESC_ZETAK), pol, mkvec(lfunzetak0init_bitprec(pol, maxt, maxs, bitprec))));
+  else if (flag == 2) retmkvec3(mkvecsmall(t_LDESC_PRODUCT), gcopy(pol), mkvec(lfunzetak0init_bitprec(pol, maxt, maxs, bitprec)));
   else if (flag == 4) return lfunabelianinit_bitprec(pol, maxt, maxs, bitprec);
   else pari_err(e_MISC, "incorrect flag in lfunzetakinit");
   return gen_0;

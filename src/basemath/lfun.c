@@ -512,7 +512,7 @@ lfunthetainit(GEN ldata, GEN tinf/*=1*/, long m/*=0*/, long prec)
 -- ldata (6 or 7 component) : t_LFUN_GENERIC
 -- lfuntheta : t_LDESC_THETA
 -- lfuninit : t_LDESC_INIT
--- lfunzetak : t_LDESC_ZETAK
+-- lfunzetak : t_LDESC_PRODUCT
 -- lfunabelianrel: t_LDESC_ABELREL
 -- pol : t_LFUNMISC_POL
 -- CHI integer (kronecker) : t_LFUNMISC_CHI
@@ -1164,7 +1164,7 @@ lfuninit_bitprec(GEN ldata, long maxt, long maxs, long bitprec)
         return ldata;
       else ldata = ldesc_get_ldata(ldata);
       break;
-    case t_LDESC_ZETAK: case t_LDESC_ABELREL:
+    case t_LDESC_PRODUCT:
       p1 = ldesc_get_tech(ldata); fl = 1;
       for (i = 1; i < lg(p1); ++i)
       {
@@ -1438,12 +1438,12 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
   sa = polcoeff0(s, 0, -1);
   code = is_ldesc(ldata) ? ldesc_get_type(ldata): -1;
   musi = 0;
-  if (code != t_LDESC_INIT && code != t_LDESC_ZETAK && code != t_LDESC_ABELREL)
+  if (code != t_LDESC_INIT && code != t_LDESC_PRODUCT)
     musi = 1;
   if (!(flag & 2L))
   {
     if (code == t_LDESC_INIT && mustinit(ldata, sa)) musi = 1;
-    else if (code == t_LDESC_ZETAK || code == t_LDESC_ABELREL)
+    else if (code == t_LDESC_PRODUCT)
     {
       GEN p1 = ldesc_get_tech(ldata);
       long i;
@@ -1456,7 +1456,7 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
     ldata = lfunmustinit_bitprec(ldata, sa, bitprec);
     code = is_ldesc(ldata) ? ldesc_get_type(ldata): -1;
   }
-  if (code == t_LDESC_ZETAK || code == t_LDESC_ABELREL)
+  if (code == t_LDESC_PRODUCT)
   {
     GEN p1 = gen_1, p2 = ldesc_get_tech(ldata);
     long i;
@@ -1628,7 +1628,7 @@ lfuncenterderiv_bitprec(GEN ldata, long j0, long bitprec)
   GEN FVga, N, eno, ldataf, tech, h, pol, R, gas, S, ehk, tmp, gk;
   long j, k;
   long prec = nbits2prec(bitprec);
-  if (is_ldesc(ldata) && ldesc_get_type(ldata) == t_LDESC_ZETAK)
+  if (is_ldesc(ldata) && ldesc_get_type(ldata) == t_LDESC_PRODUCT)
     return lfunderiv_bitprec(ldata, j0, ghalf, 0, bitprec);
   if (!is_ldesc(ldata) || ldesc_get_type(ldata)!=t_LDESC_INIT)
   {
@@ -1686,7 +1686,7 @@ lfunhardy_bitprec(GEN ldata, GEN t, long bitprec)
   ldataf = lfun_get_ldataf(ldata, prec);
   if (!is_ldesc(ldata) || ldesc_get_type(ldata) != t_LDESC_INIT)
     ldata = lfuninit_bitprec(ldata, maxt, 2 + ldata_get_weight(ldataf)/2, bitprec);
-  if (ldesc_get_type(ldata) != t_LDESC_ZETAK)
+  if (ldesc_get_type(ldata) != t_LDESC_PRODUCT)
   {
     GEN h;
     GEN ldataf = ldesc_get_ldata(ldata);

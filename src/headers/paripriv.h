@@ -246,7 +246,7 @@ GEN FF_elldata(GEN E, GEN fg);
 /* L functions */
 enum { t_LFUN_GENERIC, t_LFUN_ZETA, t_LFUN_NF, t_LFUN_ELL, t_LFUN_KRONECKER,
        t_LFUN_CHIGEN, t_LFUN_ETA };
-enum { t_LDESC_INIT, t_LDESC_THETA, t_LDESC_ZETAK, t_LDESC_ABELREL };
+enum { t_LDESC_INIT, t_LDESC_THETA, t_LDESC_PRODUCT };
 
 /* Elliptic curves */
 /* common to Q and Rg */
