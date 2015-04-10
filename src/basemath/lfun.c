@@ -1679,39 +1679,38 @@ GEN
 lfunhardy_bitprec(GEN ldata, GEN t, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN p1, ldataf;
+  GEN ldataf;
   long d, maxt;
   long prec = nbits2prec(bitprec);
   maxt = labs((long)ceil(gtodouble(greal(t))));
   ldataf = lfun_get_ldataf(ldata, prec);
   if (!is_ldesc(ldata) || ldesc_get_type(ldata) != t_LDESC_INIT)
     ldata = lfuninit_bitprec(ldata, maxt, 2 + ldata_get_weight(ldataf)/2, bitprec);
-  if (!is_ldesc(ldata) || ldesc_get_type(ldata) != t_LDESC_ZETAK)
+  if (ldesc_get_type(ldata) != t_LDESC_ZETAK)
   {
-    GEN tech, predata, w2, k2, expot;
-    ldataf = ldesc_get_ldata(ldata);
-    tech = ldesc_get_tech(ldata);
-    predata = lfun_get_predata(tech);
+    GEN h;
+    GEN ldataf = ldesc_get_ldata(ldata);
+    GEN tech = ldesc_get_tech(ldata);
+    GEN predata = lfun_get_predata(tech);
+    GEN k2 = gel(predata, 1), w2 = gel(predata, 2);
+    GEN expot = gel(predata, 3);
     if (maxt > lfun_get_maxt(tech))
       pari_warn(warner,"lfunhardy to larger height than initialization");
-    k2 = gel(predata, 1);
-    w2 = gel(predata, 2);
-    expot = gel(predata, 3);
     d = ldata_get_degree(ldataf);
-    p1 = gmul(w2, lfun_bitprec(ldata, mkcomplex(k2, t), 3, bitprec));
-    p1 = gmul(gexp(gmulsg(d, gdivgs(gmul(t, gatan(gdiv(t, k2), prec)), 2)), prec), greal(p1));
-    p1 = gdiv(p1, gpow(gadd(gsqr(t), gsqr(k2)), expot, prec));
+    h = greal(gmul(w2, lfunlambda_bitprec(ldata, mkcomplex(k2, t), 0, bitprec)));
+    h = gmul(h, gexp(gmulsg(d, gdivgs(gmul(t, gatan(gdiv(t, k2), prec)), 2)), prec));
+    h = gdiv(h, gpow(gadd(gsqr(t), gsqr(k2)), expot, prec));
+    return gerepileupto(ltop, h);
   }
   else
   {
     GEN all = ldesc_get_tech(ldata);
-    long i;
-    d = lg(all) - 1;
-    p1 = gen_1;
+    GEN h = gen_1;
+    long i, d = lg(all) - 1;
     for (i = 1; i <= d; ++i)
-      p1 = gmul(p1, lfunhardy_bitprec(gel(all, i), t, bitprec));
+      h = gmul(h, lfunhardy_bitprec(gel(all, i), t, bitprec));
+    return gerepileupto(ltop, h);
   }
-  return gerepileupto(ltop, p1);
 }
 
 GEN
