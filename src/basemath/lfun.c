@@ -1404,7 +1404,7 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
       long n = lg(s)-2, m = (long)(n*log(n)-n)/LOG2;
       bitprec += m;
       if (DEBUGLEVEL)
-        err_printf("lfunderiv: added %ld bits\n", m);
+        err_printf("lfun: added %ld bits\n", m);
     }
   }
   sa = polcoeff0(s, 0, -1);
@@ -1473,8 +1473,9 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
   res = gdiv(S, gmul(gpow(N, gdivgs(s, 2), prec), gas));
   if (typ(s)!=t_SER && typ(res)==t_SER)
   {
-    if (valp(res) > 0) { avma = ltop; return gen_0; }
-    if (valp(res) == 0) res = gel(res, 2);
+    long v = valp(res);
+    if (v > 0) { avma = ltop; return gen_0; }
+    if (v == 0) res = gel(res, 2);
   }
   return gerepileupto(ltop, gprec_w(res, precinit));
 }
@@ -1519,6 +1520,15 @@ sersplit1(GEN s, GEN *head)
   return normalize(y);
 }
 
+static GEN
+serderivmulti(GEN S, long m)
+{
+  long i;
+  for (i=1; i<=m; i++)
+    S = derivser(S);
+  return S;
+}
+
 GEN
 lfunderiv_bitprec(GEN ldata, long m, GEN s, long flag, long bitprec)
 {
@@ -1540,16 +1550,15 @@ lfunderiv_bitprec(GEN ldata, long m, GEN s, long flag, long bitprec)
     s = RgX_to_ser(deg1pol_shallow(gen_1, s, 0), m+3);
   res = lfun_bitprec(ldata, s, flag, bitprec);
   if (S)
-  {
-    long i;
-    for (i=1; i<=m; i++)
-      res = derivser(res);
-    res = gsubst(res, varn(S), S);
-  }
+    res = gsubst(serderivmulti(res, m), varn(S), S);
   else if (typ(res)==t_SER)
   {
-    if (valp(res) < 0) { avma = ltop; return mkoo(); }
-    res = gmul(mysercoeff(res, m), mpfact(m));
+    long v = valp(res);
+    if (v > m) { avma = ltop; return gen_0; }
+    if (v >= 0)
+      res = gmul(mysercoeff(res, m), mpfact(m));
+    else
+      res = serderivmulti(res, m);
   }
   return gerepileupto(ltop, gprec_w(res, prec));
 }
