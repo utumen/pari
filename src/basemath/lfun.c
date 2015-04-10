@@ -1387,16 +1387,6 @@ mysercoeff(GEN x, long n)
 }
 
 static GEN
-lfunmustinit_bitprec(GEN ldata, GEN s, long bitprec)
-{
-  long maxt = 2 + (long)ceil(fabs(gtodouble(gimag(s))));
-  long maxs = 2 + (long)ceil(fabs(gtodouble(greal(s))));
-  ldata = lfuninit_bitprec(ldata, maxt, maxs, bitprec);
-  return ldata;
-}
-
-
-static GEN
 lfun_genproduct(GEN ldata, GEN s, long bitprec,
                 GEN (*fun)(GEN ldata, GEN s, long zero, long bitprec))
 {
@@ -1409,9 +1399,7 @@ lfun_genproduct(GEN ldata, GEN s, long bitprec,
   return gerepileupto(av, r);
 }
 
-/* If flag is odd, return Lambda(s), otherwise L(s).
-   If flag & 2, do not reinitialize except if truly necessary.
-   Do not use unless you know what you are doing. */
+/* If flag is odd, return Lambda(s), otherwise L(s). */
 
 GEN
 lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
@@ -1434,10 +1422,14 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
   }
   sa = polcoeff0(s, 0, -1);
   if (mustinit(ldata, sa))
-    ldata = lfunmustinit_bitprec(ldata, sa, bitprec);
+  {
+    long maxt = 2 + (long)ceil(fabs(gtodouble(gimag(sa))));
+    long maxs = 2 + (long)ceil(fabs(gtodouble(greal(sa))));
+    ldata = lfuninit_bitprec(ldata, maxt, maxs, bitprec);
+  }
   if (ldesc_get_type(ldata) == t_LDESC_PRODUCT)
     return lfun_genproduct(ldata, s, bitprec,
-                           flag ? lfunlambda_bitprec: lfun0_bitprec);
+        flag ? lfunlambda_bitprec: lfun0_bitprec);
   ldataf = ldesc_get_ldata(ldata);
   k =  ldata_get_weight(ldataf);
   N = ldata_get_conductor(ldataf);
