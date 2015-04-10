@@ -1395,6 +1395,20 @@ lfunmustinit_bitprec(GEN ldata, GEN s, long bitprec)
   return ldata;
 }
 
+
+static GEN
+lfun_genproduct(GEN ldata, GEN s, long bitprec,
+                GEN (*fun)(GEN ldata, GEN s, long zero, long bitprec))
+{
+  pari_sp av = avma;
+  GEN r = gen_1, v = ldesc_get_tech(ldata);
+  long i, l = lg(v);
+  for (i = 1; i < l; ++i)
+    r = gmul(r, fun(gel(v, i), s, 0, bitprec));
+  if ((ldata_get_selfdual(ldata)==0 && gequal0(gimag(s)))) r = greal(r);
+  return gerepileupto(av, r);
+}
+
 /* If flag is odd, return Lambda(s), otherwise L(s).
    If flag & 2, do not reinitialize except if truly necessary.
    Do not use unless you know what you are doing. */
@@ -1422,14 +1436,8 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
   if (mustinit(ldata, sa))
     ldata = lfunmustinit_bitprec(ldata, sa, bitprec);
   if (ldesc_get_type(ldata) == t_LDESC_PRODUCT)
-  {
-    GEN p1 = gen_1, p2 = ldesc_get_tech(ldata);
-    long i;
-    for (i = 1; i < lg(p2); ++i)
-      p1 = gmul(p1, lfun_bitprec(gel(p2, i), s, flag, bitprec));
-    if (gequal0(gimag(s)) || gequal0(gimag(p1))) p1 = greal(p1);
-    return gerepileupto(ltop, p1);
-  }
+    return lfun_genproduct(ldata, s, bitprec,
+                           flag ? lfunlambda_bitprec: lfun0_bitprec);
   ldataf = ldesc_get_ldata(ldata);
   k =  ldata_get_weight(ldataf);
   N = ldata_get_conductor(ldataf);
@@ -1649,6 +1657,13 @@ lfuncenterderiv(GEN ldata, long j0, long prec)
   return lfuncenterderiv_bitprec(ldata, j0, prec2nbits(prec));
 }
 
+static GEN
+lfunhardy_zero(GEN ldata, GEN t, long zero, long bitprec)
+{
+  (void) zero;
+  return lfunhardy_bitprec(ldata, t, bitprec);
+}
+
 GEN
 lfunhardy_bitprec(GEN ldata, GEN t, long bitprec)
 {
@@ -1660,7 +1675,9 @@ lfunhardy_bitprec(GEN ldata, GEN t, long bitprec)
   ldataf = lfun_get_ldataf(ldata, prec);
   if (!is_ldesc(ldata) || ldesc_get_type(ldata) != t_LDESC_INIT)
     ldata = lfuninit_bitprec(ldata, maxt, 2 + ldata_get_weight(ldataf)/2, bitprec);
-  if (ldesc_get_type(ldata) != t_LDESC_PRODUCT)
+  if (ldesc_get_type(ldata) == t_LDESC_PRODUCT)
+    return lfun_genproduct(ldata, t, bitprec, lfunhardy_zero);
+  else
   {
     GEN h;
     GEN ldataf = ldesc_get_ldata(ldata);
@@ -1674,15 +1691,6 @@ lfunhardy_bitprec(GEN ldata, GEN t, long bitprec)
     h = greal(gmul(w2, lfunlambda_bitprec(ldata, mkcomplex(k2, t), 0, bitprec)));
     h = gmul(h, gexp(gmulsg(d, gdivgs(gmul(t, gatan(gdiv(t, k2), prec)), 2)), prec));
     h = gdiv(h, gpow(gadd(gsqr(t), gsqr(k2)), expot, prec));
-    return gerepileupto(ltop, h);
-  }
-  else
-  {
-    GEN all = ldesc_get_tech(ldata);
-    GEN h = gen_1;
-    long i, d = lg(all) - 1;
-    for (i = 1; i <= d; ++i)
-      h = gmul(h, lfunhardy_bitprec(gel(all, i), t, bitprec));
     return gerepileupto(ltop, h);
   }
 }
