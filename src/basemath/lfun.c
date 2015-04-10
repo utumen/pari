@@ -1316,15 +1316,26 @@ lfuninit(GEN ldata, long maxt, long maxs, long prec)
 static long
 mustinit(GEN ldata, GEN s)
 {
-  pari_sp ltop = avma;
-  GEN tech;
-  long l1;
-  if (!is_ldesc(ldata) || ldesc_get_type(ldata) != t_LDESC_INIT) return 1;
-  tech = ldesc_get_tech(ldata);
-  l1 = gcmpsg(lfun_get_maxt(tech), gabs(gimag(s), LOWDEFAULTPREC)) < 0
-    || gcmpsg(lfun_get_maxs(tech), gabs(greal(s), LOWDEFAULTPREC)) < 0;
-  avma = ltop;
-  return l1;
+  if (is_ldesc(ldata))
+    switch (ldesc_get_type(ldata))
+    {
+    case t_LDESC_INIT:
+      {
+        GEN tech = ldesc_get_tech(ldata);
+        long maxt = lfun_get_maxt(tech), maxs = lfun_get_maxs(tech);
+        return gcmpsg(maxt, gabs(imag_i(s), LOWDEFAULTPREC)) < 0
+            || gcmpsg(maxs, gabs(real_i(s), LOWDEFAULTPREC)) < 0;
+      }
+    case t_LDESC_PRODUCT:
+      {
+        GEN p1 = ldesc_get_tech(ldata);
+        long i;
+        for (i = 1; i < lg(p1); ++i)
+          if (mustinit(gel(p1, i), s)) return 1;
+        return 0;
+      }
+    }
+  return 1;
 }
 
 /* Is s a pole: if no, return 0, otherwise return residue of Lambda at s. */
@@ -1394,7 +1405,7 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
   pari_sp ltop = avma;
   GEN N, eno, ldataf, tech, h, pol, R, Ra, ehk;
   GEN gas, z, S, tmp, k2, FVga, res, sa;
-  long k, prec, ts = typ(s), precinit = nbits2prec(bitprec), code, musi;
+  long k, prec, ts = typ(s), precinit = nbits2prec(bitprec);
   if (ts == t_POL || ts == t_RFRAC)
     s = toser_i(s);
   if (typ(s) == t_SER);
@@ -1408,24 +1419,9 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
     }
   }
   sa = polcoeff0(s, 0, -1);
-  code = is_ldesc(ldata) ? ldesc_get_type(ldata): -1;
-  musi = 0;
-  if (code != t_LDESC_INIT && code != t_LDESC_PRODUCT)
-    musi = 1;
-  if (code == t_LDESC_INIT && mustinit(ldata, sa)) musi = 1;
-  else if (code == t_LDESC_PRODUCT)
-  {
-    GEN p1 = ldesc_get_tech(ldata);
-    long i;
-    for (i = 1; i < lg(p1); ++i)
-      if (mustinit(gel(p1, i), sa)) {musi = 1; break;}
-  }
-  if (musi)
-  {
+  if (mustinit(ldata, sa))
     ldata = lfunmustinit_bitprec(ldata, sa, bitprec);
-    code = is_ldesc(ldata) ? ldesc_get_type(ldata): -1;
-  }
-  if (code == t_LDESC_PRODUCT)
+  if (ldesc_get_type(ldata) == t_LDESC_PRODUCT)
   {
     GEN p1 = gen_1, p2 = ldesc_get_tech(ldata);
     long i;
