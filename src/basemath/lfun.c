@@ -343,14 +343,12 @@ gammafactproduct(GEN F, GEN s, long prec)
   return gerepileupto(av, z);
 }
 
-/* Exponent of t in asymptotic expansion.
-   TODO: fix duplication with mellininv.c */
-
-static GEN
+/* Exponent of t in asymptotic expansion. */
+static double
 gammavec_expo(GEN Vga)
 {
   long d = lg(Vga)-1;
-  return gdivgs(gaddsg(1 - d, vecsum(Vga)), d);
+  return gtodouble(gaddsg(1 - d, vecsum(Vga))) / d;
 }
 
 /* Initialization for all Theta and L function computations. */
@@ -372,7 +370,7 @@ lfunthetaneed_bitprec(GEN data, GEN tinf, long m, long bitprec)
     pari_err(e_MISC, "Need to know conductor in this lfun function");
   dN = gtodouble(N);
   suppl = m + (lg(ldata) == 7 ? ((double)(k-1))/2.: k-1);
-  A = gtodouble(gammavec_expo(Vga)) + suppl;
+  A = gammavec_expo(Vga) + suppl;
   E = LOG2*bitprec + suppl*log(dN)/2;
   if (tinf == NULL)
     dtinf = 1;
@@ -1038,7 +1036,7 @@ lfunparams(GEN ldata, long maxt, long maxs, long bitprec,
   if (pt_m0) *pt_m0 = m0;
   k1 = (double)(k - 1);
   if (!ldata_get_residue(ldata)) k1/=2.;
-  A  = gtodouble(gammavec_expo(Vga));
+  A  = gammavec_expo(Vga);
   Ap = (A+sig+k1)/(2*M_PI);
   logN = log(gtodouble(N));
   Ep = (E+(sig+k1)*logN/2)/(d*M_PI);
