@@ -1101,8 +1101,8 @@ lfuncenterderivspec_bitprec(GEN ldesc, long j0, long bitprec)
     GEN p1, p2;
     p1 = lfuntheta0_bitprec(ldata, gdiv(gel(poq, m + 1), sqN), 0, bitprec);
     if (m == 0) p1 = gdivgs(p1, 2);
-    if (odd(k)) p2 = gsqrt(gpowgs(gel(poq, m + 1), k), prec);
-    else p2 = gpowgs(gel(poq, m + 1), k>>1);
+    p2 = gpowgs(gel(poq, m + 1), k>>1);
+    if (odd(k)) p2 = gmul(p2, gsqrt(gel(poq, m + 1), prec));
     S = gadd(S, gmul(gmul(powuu(m, j0), p2), p1));
   }
   return gerepileupto(ltop, gmul(mulh, S));
