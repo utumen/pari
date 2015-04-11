@@ -366,8 +366,7 @@ lfunthetaneed_bitprec(GEN data, GEN tinf, long m, long bitprec)
   long d = lg(Vga)-1;
   long k = ldata_get_weight(ldata);
   GEN N = ldata_get_conductor(ldata);
-  if (gequal0(N))
-    pari_err(e_MISC, "Need to know conductor in this lfun function");
+  if (gequal0(N)) pari_err_TYPE("lfunthetaneed [missing conductor]", ldata);
   dN = gtodouble(N);
   suppl = m + (lg(ldata) == 7 ? ((double)(k-1))/2.: k-1);
   A = gammavec_expo(Vga) + suppl;
@@ -403,7 +402,6 @@ the type (complex or vector). */
 /* Not stack clean */
 
 /* Avoid having poles s and k-s simultaneously. */
-
 static long
 polecheck(GEN z, long k)
 {
@@ -412,7 +410,6 @@ polecheck(GEN z, long k)
 }
 
 /* Compute R's from r's (r = residue of L(s), R of Lambda(s)). */
-
 GEN
 lfunrtoR(GEN FVga, GEN N, GEN r, long k, long prec)
 {
@@ -430,8 +427,8 @@ lfunrtoR(GEN FVga, GEN N, GEN r, long k, long prec)
   for (j = 1; j < lr; ++j)
   {
     GEN rj = gel(r, j), al, ral, Ral;
-    if (typ(rj) != t_VEC || lg(rj) != 3)
-      pari_err(e_MISC, "Incorrect type in poles");
+    if (typ(rj)!=t_VEC || lg(rj)!=3)
+      pari_err_TYPE("lfunrtoR [incorrect pole]", rj);
     al = gel(rj, 1); ral = gel(rj, 2);
     if (!polecheck(al, k))
       pari_err(e_MISC, "Give only poles s with Re(s) > k/2 or Re(s) = k/2 and Im(s) >= 0");
@@ -446,7 +443,6 @@ lfunrtoR(GEN FVga, GEN N, GEN r, long k, long prec)
 }
 
 /* Compute r's from R's. */
-
 GEN
 lfunRtor(GEN FVga, GEN N, GEN R, long k, long prec)
 {
@@ -464,8 +460,8 @@ lfunRtor(GEN FVga, GEN N, GEN R, long k, long prec)
   for (j = 1; j < lr; ++j)
   {
     GEN rj = gel(R, j), al, ral, Ral;
-    if (typ(rj) != t_VEC || lg(rj) != 3)
-      pari_err(e_MISC, "Incorrect type in poles");
+    if (typ(rj)!=t_VEC || lg(rj)!=3)
+      pari_err_TYPE("lfunRtor [incorrect pole]", rj);
     al = gel(rj, 1); Ral = gel(rj, 2);
     if (!polecheck(al, k) && !gequal(gmul2n(al, 1), stoi(k)))
       continue;
@@ -557,30 +553,25 @@ static void
 checkldata(GEN ldata)
 {
   GEN an, vga, w, N;
-  if (typ(ldata)!=t_VEC || (lg(ldata) < 7 || lg(ldata) > 8))
+  if (typ(ldata)!=t_VEC || lg(ldata) < 7 || lg(ldata) > 8)
     pari_err_TYPE("checkldata", ldata);
   an = ldata_get_an(ldata);
   if (typ(an) != t_VEC || lg(an) != 3 || typ(gel(an,1)) != t_VECSMALL)
     pari_err_TYPE("checkldata [an]", an);
   vga = ldata_get_gammavec(ldata);
-  if (typ(vga) != t_VEC)
-    pari_err_TYPE("checkldata [gammavec]",vga);
+  if (typ(vga) != t_VEC) pari_err_TYPE("checkldata [gammavec]",vga);
   w = ldata_get_w(ldata);
-  if (typ(w) != t_INT)
-    pari_err_TYPE("checkldata [weight]",w);
+  if (typ(w) != t_INT) pari_err_TYPE("checkldata [weight]",w);
   N = ldata_get_conductor(ldata);
-  if (typ(N) != t_INT)
-    pari_err_TYPE("checkldata [conductor]",N);
+  if (typ(N) != t_INT) pari_err_TYPE("checkldata [conductor]",N);
 }
 
 GEN
 lfun_get_ldataf(GEN ldata, long prec)
 {
   pari_sp ltop = avma;
-  GEN p2;
   long lx;
-  if (is_ldesc(ldata))
-    ldata = ldesc_get_ldata(ldata);
+  if (is_ldesc(ldata)) ldata = ldesc_get_ldata(ldata);
   lx = lg(ldata);
   if (typ(ldata)==t_VEC && (lx == 7 || lx == 8)
     && lg(gel(ldata, 1))==3 && typ(gmael(ldata, 1, 1))==t_VECSMALL)
@@ -592,13 +583,17 @@ lfun_get_ldataf(GEN ldata, long prec)
   {
     case t_LFUNMISC_POL: return lfunzetak(ldata, prec);
     case t_LFUNMISC_CHI: return lfunchi(ldata, prec);
-    case t_LFUNMISC_CHIGEN: return lfunchigen(gel(ldata, 1), gel(ldata, 2), prec);
-    case t_LFUNMISC_ELLINIT: p2 = lfunell(ellinit(ldata, NULL, prec)); break;
+    case t_LFUNMISC_CHIGEN: return lfunchigen(gel(ldata,1), gel(ldata,2), prec);
+    case t_LFUNMISC_ELLINIT:
+    {
+      GEN e = ellinit(ldata, NULL, prec);
+      ldata = gcopy(lfunell(e));
+      obj_free(e); return gerepileupto(ltop, ldata);
+    }
     case t_LFUNMISC_ETAQUO: return lfunetaquo(ldata);
-    default: pari_err(e_MISC,"incorrect ldata in lfun_get_ldataf");
-             return NULL; /* NOT REACHED */
   }
-  return gerepileupto(ltop, p2);
+  pari_err_TYPE("lfun_get_ldataf",ldata);
+  return NULL; /* NOT REACHED */
 }
 
 /* data may be either an object (polynomial, character, elliptic curve, etc...)
@@ -1709,7 +1704,7 @@ lfuncheckfeq_bitprec(GEN data, long fl, long bitprec)
     if (typ(r) != t_VEC) r = mkvec(mkvec2(stoi(k), r));
     for (j = 1; j < lg(r); ++j)
       if (gequal0(gmael(r, j, 2)))
-        pari_err(e_MISC, "must know all residues in lfuncheckfeq");
+        pari_err_TYPE("lfuncheckfeq [missing residue]",r);
   }
   t0 = gadd(gdivgs(mppi(prec), 3), gdivgs(gen_I(), 7)); t0i = ginv(t0);
   data = lfunthetacheckinit(data, gabs(t0i, prec), 0, &bitprec, 0);
