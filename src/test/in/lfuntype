@@ -51,6 +51,9 @@ for(i=1,#VALL,
   a=lfunlambda(L,2,2);
   b=lfunlambda(ldata,2,2);
   chk("lfunderivlambda",i,a,b);
+  a=lfuncheckfeq(L);
+  b=lfuncheckfeq(ldata);
+  chk("lfuncheckfeq",i,a,b);
   a=lfunhardy(L,2);
   b=lfunhardy(ldata,2);
   chk("lfunhardy",i,a,b);
