@@ -470,18 +470,18 @@ lfunthetainit_bitprec(GEN ldata, GEN tinf, long m, long bitprec)
   Vga = ldata_get_gammavec(ldata);
   FVga = gammafactor(Vga);
   K = gammamellininvinit_bitprec(Vga, m, bitprec);
-  k = ldata_get_weight(ldata); N = ldata_get_conductor(ldata);
+  k = ldata_get_weight(ldata);
+  N = ldata_get_conductor(ldata);
   R = lfunrtoR(FVga, N, ldata_get_residue(ldata), k, prec);
   gel(ret, 3) = mkvecn(7, vecan, K, R, stoi(bitprec), stoi(m), gcopy(tinf), gsqrt(N, prec));
   return ret;
 }
-
 GEN
 lfunthetainit(GEN ldata, GEN tinf/*=1*/, long m/*=0*/, long prec)
-{
-  return lfunthetainit_bitprec(ldata, tinf, m, prec2nbits(prec));
-}
+{ return lfunthetainit_bitprec(ldata, tinf, m, prec2nbits(prec)); }
 
+enum { t_LFUNMISC_POL, t_LFUNMISC_CHI, t_LFUNMISC_CHIGEN,
+       t_LFUNMISC_ELLINIT, t_LFUNMISC_ETAQUO };
 /* Crude test for type of object:
 -- ldata (6 or 7 component) : t_LFUN_GENERIC
 -- lfuntheta : t_LDESC_THETA
@@ -498,10 +498,6 @@ lfunthetainit(GEN ldata, GEN tinf/*=1*/, long m/*=0*/, long prec)
 -- ell vector of scalars: t_LFUNMISC_ELLINIT
 -- eta quotient 2 column matrix: t_LFUNMISC_ETAQUO
 -- other (a priori incorrect) : -1 */
-
-enum { t_LFUNMISC_POL, t_LFUNMISC_CHI, t_LFUNMISC_CHIGEN,
-       t_LFUNMISC_ELLINIT, t_LFUNMISC_ETAQUO };
-
 static long
 lfundatatype(GEN data)
 {
@@ -579,9 +575,7 @@ lfun_get_ldataf(GEN ldata, long prec)
 }
 
 /* data may be either an object (polynomial, character, elliptic curve, etc...)
-or an explicit description vector [an,sd,Vga,weight,conductor,rootno,{poles}].
-*/
-
+ * or a description vector [an,sd,Vga,weight,conductor,rootno,{poles}]. */
 GEN
 lfuncreate(GEN data, long prec)
 {
@@ -612,7 +606,6 @@ lfundir(GEN ldata, long L, long prec)
 
 /* return [1^(2/d), 2^(2/d),...,lim^(2/d)] if fl = 0,
    [1^(2/d), 3^(2/d), ..., N^(2/d)] if fl = 1, where N = 2*lim\2-1. */
-
 static GEN
 mkvroots(long d, long lim, long fl, long prec)
 {
@@ -626,14 +619,12 @@ mkvroots(long d, long lim, long fl, long prec)
     {
       long ll = lim/2;
       v = cgetg(ll + 1, t_VEC);
-      for (n = 1; n <= ll; ++n)
-        gel(v, n) = powuu(2*n-1, d2s);
+      for (n = 1; n <= ll; ++n) gel(v, n) = powuu(2*n-1, d2s);
     }
     else
     {
       v = cgetg(lim + 1, t_VEC);
-      for (n = 1; n <= lim; ++n)
-        gel(v, n) = powuu(n, d2s);
+      for (n = 1; n <= lim; ++n) gel(v, n) = powuu(n, d2s);
     }
     return gerepileupto(ltop, v);
   }
@@ -643,14 +634,12 @@ mkvroots(long d, long lim, long fl, long prec)
     {
       long ll = lim/2;
       v = cgetg(ll + 1, t_VEC);
-      for (n = 1; n <= ll; ++n)
-        gel(v, n) = gsqrt(stoi(2*n-1), prec);
+      for (n = 1; n <= ll; ++n) gel(v, n) = gsqrt(stoi(2*n-1), prec);
     }
     else
     {
       v = cgetg(lim + 1, t_VEC);
-      for (n = 1; n <= lim; ++n)
-        gel(v, n) = gsqrt(stoi(n), prec);
+      for (n = 1; n <= lim; ++n) gel(v, n) = gsqrt(stoi(n), prec);
     }
     return gerepileupto(ltop, v);
   }
@@ -699,16 +688,13 @@ mkvroots(long d, long lim, long fl, long prec)
   {
     long ll = lim/2;
     GEN p10 = cgetg(ll + 1, t_VEC);
-    for (n = 1; n <= ll; ++n)
-      gel(p10, n) = gel(v, 2*n-1);
+    for (n = 1; n <= ll; ++n) gel(p10, n) = gel(v, 2*n-1);
     return gerepilecopy(ltop, p10);
   }
-  avma = ltop;
-  return gen_0;
+  avma = ltop; return gen_0;
 }
 
 /* return [x^1,x^4,...,x^{n^2}] */
-
 static GEN
 gsqrpowers(GEN q, long n)
 {
@@ -724,8 +710,7 @@ gsqrpowers(GEN q, long n)
   return gerepilecopy(av, v);
 }
 
-/* $Theta_0(t)=\sum_{n\ge1}a(n)K(nt)$. */
-
+/* Theta_0(t)=\sum_{n\ge1}a(n)K(nt) */
 GEN
 lfunthetacheckinit(GEN data, GEN tinf, long m/*=0*/, long *ptbitprec, long fl)
 {
@@ -808,7 +793,6 @@ vecan_nt_eval(GEN vecan, long l, GEN x, GEN t, GEN v, long prec)
 }
 
 /* If m > 0, compute m-th derivative. */
-
 static GEN
 lfuntheta0_bitprec(GEN data, GEN t, long m/*=0*/, long bitprec)
 {
@@ -870,12 +854,9 @@ lfuntheta0_bitprec(GEN data, GEN t, long m/*=0*/, long bitprec)
 
 GEN
 lfuntheta0(GEN data, GEN t, long m/*=0*/, long prec)
-{
-  return lfuntheta0_bitprec(data, t, m, prec2nbits(prec));
-}
+{ return lfuntheta0_bitprec(data, t, m, prec2nbits(prec)); }
 
-/* $Theta(t)=\sum_{n\ge1}a(n)K(nt/N^(1/2))$. */
-
+/* Theta(t)=\sum_{n\ge1}a(n)K(nt/N^(1/2)) */
 GEN
 lfuntheta_bitprec(GEN data, GEN t, long m/*=0*/, long bitprec)
 {
@@ -891,13 +872,10 @@ lfuntheta_bitprec(GEN data, GEN t, long m/*=0*/, long bitprec)
 
 GEN
 lfuntheta(GEN data, GEN t, long m/*=0*/, long prec)
-{
-  return lfuntheta_bitprec(data, t, m, prec2nbits(prec));
-}
+{ return lfuntheta_bitprec(data, t, m, prec2nbits(prec)); }
 
 /* Compute Th_2(t)=Th(t)-\sum_{be}R_{be}t^{-be}, which satisfies the
    simple functional equation. */
-
 GEN
 lfunthetafull_bitprec(GEN data, GEN t, long bitprec)
 {
@@ -921,9 +899,7 @@ lfunthetafull_bitprec(GEN data, GEN t, long bitprec)
 
 GEN
 lfunthetafull(GEN data, GEN t, long prec)
-{
-  return lfunthetafull_bitprec(data, t, prec2nbits(prec));
-}
+{ return lfunthetafull_bitprec(data, t, prec2nbits(prec)); }
 
 /* lfuntheta for t and conj(t) simultaneously. Only called internally,
    so thetainit and bitprec are OK. */
