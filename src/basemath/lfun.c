@@ -379,83 +379,78 @@ lfunthetaneed(GEN ldata, GEN tinf, long m, long prec)
 { return lfunthetaneed_bitprec(ldata, tinf, m, prec2nbits(prec)); }
 
 /* Poles of an L-function can be represented in the following ways:
-1) Nothing (ldata has only 6 components, ldata_get_residue = NULL).
-2) a complex number (single pole at s = k with given residue, unknown if 0).
-3) A vector (possibly empty) of 2-component vectors [al, r_al], where al is
-the pole (ALWAYS assumed simple), r_al its residue. Residue of L is denoted
-lowercase r, of Lambda denoted uppercase R. Conversion between the 2 keeps
-the type (complex or vector). */
-
-/* Not stack clean */
+ * 1) Nothing (ldata has only 6 components, ldata_get_residue = NULL).
+ * 2) a complex number (single pole at s = k with given residue, unknown if 0).
+ * 3) A vector (possibly empty) of 2-component vectors [a, ra], where a is the
+ * pole (ASSUMED simple), ra its residue. Residue of L (resp. Lambda) is
+ * denoted 'r' (resp. R); conversion between the two keeps the type as above. */
 
 /* Avoid having poles s and k-s simultaneously. */
-static long
+static int
 polecheck(GEN z, long k)
 {
-  long fl = gcmpgs(gmul2n(greal(z), 1), k);
-  return fl < 0 ? 0: fl > 0 ? 1: gcmpgs(gimag(z), 0) >= 0;
+  long fl = gcmpgs(gmul2n(real_i(z), 1), k);
+  return fl < 0 ? 0: fl > 0 ? 1: gsigne(imag_i(z)) >= 0;
 }
 
+static GEN
+rtoR(GEN a, GEN r, GEN FVga, GEN N, long prec)
+{
+  GEN Na;
+  if (gequal0(r)) return gen_0;
+  Na = gpow(N, gdivgs(a,2), prec);
+  return gmul(gmul(r, Na), gammafactproduct(FVga,a,prec));
+}
 /* Compute R's from r's (r = residue of L(s), R of Lambda(s)). */
 GEN
 lfunrtoR(GEN FVga, GEN N, GEN r, long k, long prec)
 {
-  pari_sp ltop = avma;
+  pari_sp av = avma;
   GEN R;
   long lr, j;
   if (!r) return gen_0;
-  if (typ(r) != t_VEC)
-  {
-    GEN gk = stoi(k), p1;
-    p1 = gmul(gpow(N, gdivgs(gk, 2), prec), gammafactproduct(FVga, gk, prec));
-    return gerepileupto(ltop, gmul(r, p1));
-  }
+  if (typ(r) != t_VEC) return gerepileupto(av, rtoR(stoi(k), r, FVga,N,prec));
   lr = lg(r); R = cgetg(lr, t_VEC);
   for (j = 1; j < lr; ++j)
   {
-    GEN rj = gel(r, j), al, ral, Ral;
+    GEN rj = gel(r,j), a, ra;
     if (typ(rj)!=t_VEC || lg(rj)!=3)
       pari_err_TYPE("lfunrtoR [incorrect pole]", rj);
-    al = gel(rj, 1); ral = gel(rj, 2);
-    if (!polecheck(al, k))
+    a = gel(rj,1);
+    ra= gel(rj,2);
+    if (!polecheck(a,k))
       pari_err(e_MISC, "Give only poles s with Re(s) > k/2 or Re(s) = k/2 and Im(s) >= 0");
-    if (!gequal0(ral))
-    {
-      Ral = gmul(gmul(ral, gpow(N, gdivgs(al, 2), prec)), gammafactproduct(FVga, al, prec));
-      gel(R, j) = mkvec2(al, Ral);
-    }
-    else gel(R, j) = mkvec2(al, gen_0);
+    gel(R,j) = mkvec2(a, rtoR(a, ra, FVga,N,prec));
   }
-  return gerepilecopy(ltop, R);
+  return gerepilecopy(av, R);
 }
 
+static GEN
+Rtor(GEN a, GEN R, GEN FVga, GEN N, long prec)
+{
+  GEN Na = gpow(N, gdivgs(a,2), prec);
+  return gdiv(R, gmul(Na, gammafactproduct(FVga, a, prec)));
+}
 /* Compute r's from R's. */
 GEN
 lfunRtor(GEN FVga, GEN N, GEN R, long k, long prec)
 {
-  pari_sp ltop = avma;
+  pari_sp av = avma;
   GEN r;
   long lr, j;
-  if (typ(R) != t_VEC)
-  {
-    GEN gk = stoi(k), p1;
-    p1 = gmul(gpow(N, gdivgs(gk, 2), prec), gammafactproduct(FVga, gk, prec));
-    return gerepileupto(ltop, gdiv(R, p1));
-  }
-  lr = lg(R);
-  r = cgetg(lr, t_VEC);
+  if (typ(R) != t_VEC) return gerepileupto(av, Rtor(stoi(k), R, FVga,N,prec));
+  lr = lg(R); r = cgetg(lr, t_VEC);
   for (j = 1; j < lr; ++j)
   {
-    GEN rj = gel(R, j), al, ral, Ral;
-    if (typ(rj)!=t_VEC || lg(rj)!=3)
-      pari_err_TYPE("lfunRtor [incorrect pole]", rj);
-    al = gel(rj, 1); Ral = gel(rj, 2);
-    if (!polecheck(al, k) && !gequal(gmul2n(al, 1), stoi(k)))
-      continue;
-    ral = gdiv(Ral, gmul(gpow(N, gdivgs(al, 2), prec), gammafactproduct(FVga, al, prec)));
-    gel(r, j) = mkvec2(al, ral);
+    GEN Rj = gel(R, j), a, Ra;
+    if (typ(Rj)!=t_VEC || lg(Rj)!=3)
+      pari_err_TYPE("lfunRtor [incorrect pole]", Rj);
+    a = gel(Rj, 1);
+    Ra= gel(Rj, 2);
+    if (!polecheck(a,k) && !gequalgs(gmul2n(a,1), k)) continue;
+    gel(r, j) = mkvec2(a, Rtor(a, Ra, FVga,N,prec));
   }
-  return gerepilecopy(ltop, r);
+  return gerepilecopy(av, r);
 }
 
 static GEN
