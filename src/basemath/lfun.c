@@ -179,40 +179,44 @@ theta_get_tinf(GEN tdata)      { return gel(tdata, 6);}
 GEN
 theta_get_sqrtN(GEN tdata)     { return gel(tdata, 7);}
 
+/* return -itos(s) >= 0 if s is (approximately) equal to a non-positive
+ * integer, and -1 otherwise */
+static long
+isnegint(GEN s)
+{
+  GEN r = ground(real_i(s));
+  if (signe(r) <= 0 && gequal(s, r)) return -itos(r);
+  return -1;
+}
+
+/* pi^(-s/2) Gamma(s/2) */
 static GEN
 gamma_R(GEN s, long prec)
 {
-  pari_sp ltop = avma;
-  GEN p2 = gdivgs(s, 2);
-  GEN rt = ground(greal(p2));
-  if (signe(rt) <= 0 && gequal(p2, rt))
+  GEN s2 = gdivgs(s, 2), pi = mppi(prec);
+  long ms = isnegint(s2);
+  if (ms >= 0)
   {
-    long srt = -itos(rt);
-    GEN pr = gmul(powrs(mppi(prec), srt), gdivsg(odd(srt)? -2: 2, mpfact(srt)));
+    GEN pr = gmul(powru(pi, ms), gdivsg(odd(ms)? -2: 2, mpfact(ms)));
     GEN S = scalarser(pr, 0, 1);
-    setvalp(S, -1);
-    return S;
+    setvalp(S,-1); return S;
   }
-  GEN p1 = gdiv(ggamma(p2, prec), gpow(mppi(prec), p2, prec));
-  return gerepileupto(ltop, p1);
+  return gdiv(ggamma(s2,prec), gpow(pi,s2,prec));
 }
 
+/* gamma_R(s)gamma_R(s+1) = 2 (2pi)^(-s) Gamma(s) */
 static GEN
 gamma_C(GEN s, long prec)
 {
-  pari_sp ltop = avma;
-  GEN rt = ground(greal(s));
-  if (signe(rt) <= 0 && gequal(rt, s))
+  GEN pi2 = Pi2n(1,prec);
+  long ms = isnegint(s);
+  if (ms >= 0)
   {
-    long srt = -itos(rt);
-    GEN pr = gmul(powrs(Pi2n(1,prec), srt),
-             gdivsg(odd(srt)? -2: 2, mpfact(srt)));
+    GEN pr = gmul(powrs(pi2, ms), gdivsg(odd(ms)? -2: 2, mpfact(ms)));
     GEN S = scalarser(pr, 0, 1);
-    setvalp(S, -1);
-    return S;
+    setvalp(S,-1); return S;
   }
-  GEN p1 = gdiv(ggamma(s, prec), gpow(Pi2n(1, prec), s, prec));
-  return gerepileupto(ltop, gmulsg(2, p1));
+  return gmul2n(gdiv(ggamma(s,prec), gpow(pi2,s,prec)), 1);
 }
 
 static GEN
