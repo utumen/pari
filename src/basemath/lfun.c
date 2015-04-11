@@ -1065,16 +1065,14 @@ lfuninit_bitprec(GEN ldata, long maxt, long maxs, long bitprec)
   GEN sqN, qk, poqk, ehk, pol, eno, tech, Vga, r, data, k2;
   GEN N, sqNd, d2d, h2d, d2, vroots, eh2d, tmp0;
   GEN r0, R0, eno0, mvec, tmp, fa, vecc = gen_0;
-  GEN p1, p8, tinf;
+  GEN p8, tinf;
   double hd, LL;
-  long M, L, k, d, fle, flr, flspec, fl;
+  long M, L, k, d, fle, flr, flspec;
   long NEWD, mNEWD, ssig, prec;
   long v, i, m, m0, v0, lim1, qq, rr, l1;
   if (!maxt) maxt = 50;
   if (!maxs) maxs = 10;
   if (!bitprec) bitprec = 128;
-  if (typ(ldata)==t_POL)
-    return lfunzetakinit_bitprec(ldata, maxt, maxs, 0, bitprec);
   if (is_ldesc(ldata))
   {
     switch (ldesc_get_type(ldata))
@@ -1086,24 +1084,28 @@ lfuninit_bitprec(GEN ldata, long maxt, long maxs, long bitprec)
       else ldata = ldesc_get_ldata(ldata);
       break;
     case t_LDESC_PRODUCT:
-      p1 = ldesc_get_tech(ldata); fl = 1;
-      for (i = 1; i < lg(p1); ++i)
       {
-        tech = ldesc_get_tech(gel(p1, i));
-        if (lfun_get_maxt(tech) < maxt || lfun_get_maxs(tech) < maxs)
+        GEN M = gel(ldesc_get_tech(ldata), 1);
+        long i, fl = 1, l = lg(M);
+        for (i = 1; i < l; ++i)
         {
-          fl = 0; break;
+          tech = ldesc_get_tech(gel(M, i));
+          if (lfun_get_maxt(tech) < maxt || lfun_get_maxs(tech) < maxs)
+          {
+            fl = 0;
+            break;
+          }
         }
-      }
-      if (fl) return gerepilecopy(ltop, ldata);
-      else
-      {
-        p1 = lfunzetakinit_bitprec(gel(ldata, 2), maxt, maxs, itos(gel(ldata, 1)), bitprec);
-        return gerepileupto(ltop, p1);
+        if (fl)
+          return gcopy(ldata);
+        else
+          return lfuninit_bitprec(ldesc_get_ldata(ldata), maxt, maxs, bitprec);
       }
     }
   }
   ldata = lfun_get_ldataf(ldata, nbits2prec(bitprec));
+  if (ldata_get_type(ldata)==t_LFUN_NF)
+    return lfunzetakinit_bitprec(ldata, maxt, maxs, 0, bitprec);
   maxt = labs(maxt);
   h = lfunparams(ldata, maxt, maxs, bitprec, &NEWD, &M, &m0, &ssig);
   mNEWD = NEWD + ssig;
@@ -1277,7 +1279,7 @@ mustinit(GEN ldata, GEN s)
       }
     case t_LDESC_PRODUCT:
       {
-        GEN p1 = ldesc_get_tech(ldata);
+        GEN p1 = gel(ldesc_get_tech(ldata), 1);
         long i;
         for (i = 1; i < lg(p1); ++i)
           if (mustinit(gel(p1, i), s)) return 1;
@@ -1341,9 +1343,10 @@ lfun_genproduct(GEN ldata, GEN s, long bitprec,
 {
   pari_sp av = avma;
   GEN r = gen_1, v = ldesc_get_tech(ldata);
-  long i, l = lg(v);
+  GEN F = gel(v, 1), E = gel(v, 2);
+  long i, l = lg(F);
   for (i = 1; i < l; ++i)
-    r = gmul(r, fun(gel(v, i), s, 0, bitprec));
+    r = gmul(r, gpowgs(fun(gel(F, i), s, 0, bitprec), E[i]));
   if ((ldata_get_selfdual(ldata)==0 && gequal0(gimag(s)))) r = greal(r);
   return gerepileupto(av, r);
 }
