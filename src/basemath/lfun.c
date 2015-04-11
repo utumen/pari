@@ -289,7 +289,7 @@ gammafrac(GEN r, long d)
   else
     for (i = 1; i <= -d; ++i)
       gel(polj, i) = deg1pol(ghalf, gsubgs(a, i), v);
-  pr = divide_conquer_prod(polj, gmul);
+  pr = RgV_prod(polj);
   return d < 0 ? ginv(pr): pr;
 }
 
