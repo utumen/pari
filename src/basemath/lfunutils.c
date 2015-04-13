@@ -398,7 +398,7 @@ chigencheck(GEN clgp, GEN CHI)
    or a 2 component vector [nf, bid] where bid is output by idealstar with
    nonzero flag. */
 /* If prec = 0, return exponent of zeta_d1, otherwise complex value. */
-/* Hack: if prec < 0, consider that the result is real with precision |prec|. */
+/* if ssd < 0, consider that the result is real. */
 
 static GEN
 cyc_get_d1(GEN cyc) {return lg(cyc) == 1 ? gen_1 : gel(cyc, 1);}
@@ -497,8 +497,7 @@ lfunchigen(GEN bnr, GEN CHI, long prec)
     clgp = bid_get_grp(bid); N = bid_get_ideal(bid);
   }
   chigencheck(clgp, CHI);
-  NN = idealnorm(nf, N);
-  /* FIXME: wrong of course */
+  NN = mulii(idealnorm(nf, N), absi(nf_get_disc(nf)));
   if (equali1(NN))
     return gerepilecopy(ltop, lfunzeta());
   cyc = gel(clgp, 2); lcyc = lg(cyc); sd = gen_0; ssd = -1;

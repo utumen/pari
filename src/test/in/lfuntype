@@ -22,7 +22,8 @@ ellinit([0,0,0,-7,3]),
 lfunsymsq("11a1"),
 lfunmul(-4,-3),
 lfundiv(x^3-x-1,1),
-bnfinit(x^4+2*x^2+5)
+bnfinit(x^4+2*x^2+5),
+[bnrinit(bnfinit(x^2+23),1,1),[1]]
 ];
 }
 
