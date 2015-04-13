@@ -1205,7 +1205,7 @@ enum_volcano_surface(
 {
   pari_sp av = avma;
   GEN pcp = mkvec2(mkvecsmall(dinfo->L0), mkvecsmall(dinfo->n1));
-  return gerepileupto(av, enum_j_with_endo_ring(j0, ne, mpdb, pcp, dinfo->n1));
+  return gerepileupto(av, enum_j_with_endo_ring(j0, 1, ne, mpdb, pcp, dinfo->n1));
 }
 
 
@@ -1243,7 +1243,7 @@ enum_floor_curves(
       pcp = mkvec2(mkvecsmall(dinfo->L0), mkvecsmall(dinfo->n2));
       max_elts = dinfo->n2;
     }
-    return gerepileupto(av, enum_j_with_endo_ring(j0_pr, eqn, mpdb, pcp, max_elts));
+    return gerepileupto(av, enum_j_with_endo_ring(j0_pr, 1, eqn, mpdb, pcp, max_elts));
   }
 }
 

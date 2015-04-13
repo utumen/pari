@@ -296,7 +296,7 @@ long walk_surface_path(
   ulong path[], GEN phi, ulong p, ulong pi, long L, long depth,
   long max_len);
 GEN enum_j_with_endo_ring(
-  ulong j0, norm_eqn_t ne, GEN *mpdb, GEN pcp, long max_elts);
+  ulong j0, int endo_cert, norm_eqn_t ne, GEN *mpdb, GEN pcp, long max_elts);
 
 /* Modular invariants */
 #define INV_J 0

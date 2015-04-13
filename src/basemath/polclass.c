@@ -710,17 +710,16 @@ select_classpoly_primes(
  * This is Sutherland 2009 Algorithm 1.2.
  */
 static long
-oneroot_of_classpoly(ulong *j_endo, ulong j, norm_eqn_t ne, GEN *mpdb)
+oneroot_of_classpoly(ulong *j_endo, int *endo_cert, ulong j, norm_eqn_t ne, GEN *mpdb)
 {
-  /* FIXME: Return u_compl as an indication as to whether we know that
-   * *j_endo is correct, rather than just probably correct. */
-
   long nfactors, L_bound, i;
   ulong p = ne->p, pi = ne->pi;
   GEN factors, u_levels, vdepths;
 
   if (j == 0 || j == 1728 % p)
     pari_err_BUG("oneroot_of_classpoly");
+
+  *endo_cert = 1;
   if (ne->w == 1) {
     *j_endo = j;
     return 1;
@@ -738,8 +737,10 @@ oneroot_of_classpoly(ulong *j_endo, ulong j, norm_eqn_t ne, GEN *mpdb)
     GEN phi;
     long jlvl, lvl_diff, depth = vdepths[i];
     long L = factors[i];
-    if (L > L_bound)
+    if (L > L_bound) {
+      *endo_cert = 0;
       break;
+    }
 
     phi = polmodular_db_getp(mpdb, L, p);
 
@@ -961,7 +962,7 @@ fill_box(
 
 GEN
 enum_j_with_endo_ring(
-  ulong j0, norm_eqn_t ne, GEN *mpdb, GEN pcp, long max_elts)
+  ulong j0, int endo_cert, norm_eqn_t ne, GEN *mpdb, GEN pcp, long max_elts)
 {
   /* res is a matrix (or rather, a *volume*) for which the (j0, j2,
    * .., jk)th entry is located at j0 * R1k + j1 * R2k + ... + jk
@@ -989,9 +990,10 @@ enum_j_with_endo_ring(
     ok = fill_box(res, ne, mpdb, pcp, max_elts);
 
   h = pcp_order(pcp);
-  /* TODO: We should only do this "isin" test when we didn't determine
-   * the endomorphism ring of j0 diffinitively. */
-  if ( ! ok || carray_isin(&res[1], h - 1, res[0]) < h - 1) {
+  /* If we didn't determine the endomorphism ring of j0 definitively
+   * (endo_cert == 0), then verify that it was okay by checking that
+   * there are no cycles in res. */
+  if ( ! ok || ( ! endo_cert && carray_isin(&res[1], h - 1, res[0]) < h - 1)) {
     avma = av;
     return NULL;
   }
@@ -1122,7 +1124,7 @@ adjust_signs(GEN js, norm_eqn_t ne, long inv, GEN T, long e)
 
 static ulong
 find_jinv(
-  long *trace_tries, long *endo_tries,
+  long *trace_tries, long *endo_tries, int *cert,
   norm_eqn_t ne, long inv, long rho_inv, GEN *mpdb)
 {
   long found;
@@ -1139,7 +1141,7 @@ find_jinv(
         j_t, ne->t, tries, rho_inv);
     *trace_tries += tries;
 
-    found = oneroot_of_classpoly(&j, j_t, ne, mpdb);
+    found = oneroot_of_classpoly(&j, cert, j_t, ne, mpdb);
     ++*endo_tries;
   } while ( ! found);
 
@@ -1156,7 +1158,7 @@ polclass0(
   pari_sp av = avma;
   ulong j = 0, p;
   long endo_tries = 0, rho_inv = norm_eqn[4];
-  int stab;
+  int stab, endo_cert;
   GEN res, pol;
   norm_eqn_t ne;
 
@@ -1165,8 +1167,8 @@ polclass0(
   dbg_printf3(2, "p = %ld, t = %ld, v = %ld", p, ne->t, ne->v);
 
   do {
-    j = find_jinv(n_trace_curves, &endo_tries, ne, inv, rho_inv, mpdb);
-    res = enum_j_with_endo_ring(j, ne, jdb, pcp, pcp_order(pcp));
+    j = find_jinv(n_trace_curves, &endo_tries, &endo_cert, ne, inv, rho_inv, mpdb);
+    res = enum_j_with_endo_ring(j, endo_cert, ne, jdb, pcp, pcp_order(pcp));
   } while ( ! res);
 
   dbg_printf2(2, "  j-invariant %ld has correct endomorphism ring "
