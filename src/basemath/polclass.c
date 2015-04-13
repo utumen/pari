@@ -816,24 +816,26 @@ enum_j_with_endo_ring_small_disc_r(
   return 1;
 }
 
-
-INLINE GEN
-enum_j_with_endo_ring_small_disc(
-  ulong j0, norm_eqn_t ne, GEN *mpdb, GEN pcp, long max_elts)
+INLINE long
+carray_isin(ulong *v, long n, ulong x)
 {
-  pari_sp av = avma;
+  long i;
+  for (i = 0; i < n; ++i)
+    if (v[i] == x)
+      break;
+  return i;
+}
+
+INLINE long
+enum_j_with_endo_ring_small_disc(
+  ulong res[], norm_eqn_t ne, GEN *mpdb, GEN pcp, long max_elts)
+{
   long ngens = PCP_NGENS(pcp);
-  GEN res = cgetg(max_elts + 1, t_VECSMALL);
-  res[1] = j0;
   if (ngens > 0) {
-    long ok = enum_j_with_endo_ring_small_disc_r(
-      (ulong *)&res[1], max_elts, 0, ne, mpdb, pcp, ngens);
-    if ( ! ok) {
-      avma = av;
-      return NULL;
-    }
+    return enum_j_with_endo_ring_small_disc_r(
+      res, max_elts, 0, ne, mpdb, pcp, ngens);
   }
-  return res;
+  return 1;
 }
 
 
@@ -967,26 +969,33 @@ enum_j_with_endo_ring(
    * polycyclic presentation, Rik denotes the product of ri, .., rk. */
   pari_sp av = avma;
   GEN gen_norms = PCP_GEN_NORMS(pcp);
-  long ngens = PCP_NGENS(pcp);
-  GEN res = cgetg(max_elts + 1, t_VECSMALL);
-  res[1] = j0;
+  long ngens = PCP_NGENS(pcp), ok = 0;
+  long L1, L2, h;
+  GEN res_ = cgetg(max_elts + 1, t_VECSMALL);
+  ulong *res = (ulong *)&res_[1];
+  res[0] = j0;
 
   if (ngens == 0)
-    return res;
+    return res_;
 
-  if (ngens > 1) {
-    /* The norms of the last two generators. */
-    long L1 = gen_norms[ngens];
-    long L2 = gen_norms[ngens - 1];
-    /* If 4 L1^2 L2^2 > |D|, */
-    if (4 * L1 * L1 * L2 * L2 > -ne->D)
-      return enum_j_with_endo_ring_small_disc(j0, ne, mpdb, pcp, max_elts);
+  /* The norms of the last one or two generators. */
+  L1 = gen_norms[ngens];
+  L2 = ngens > 1 ? gen_norms[ngens - 1] : 1;
+
+  /* If 4 L1^2 L2^2 > |D|, we can't use the GCD enumeration method. */
+  if (4 * L1 * L1 * L2 * L2 > -ne->D)
+    ok = enum_j_with_endo_ring_small_disc(res, ne, mpdb, pcp, max_elts);
+  else
+    ok = fill_box(res, ne, mpdb, pcp, max_elts);
+
+  h = pcp_order(pcp);
+  /* TODO: We should only do this "isin" test when we didn't determine
+   * the endomorphism ring of j0 diffinitively. */
+  if ( ! ok || carray_isin(&res[1], h - 1, res[0]) < h - 1) {
+    avma = av;
+    return NULL;
   }
-
-  if (fill_box((ulong *)&res[1], ne, mpdb, pcp, max_elts))
-    return res;
-  avma = av;
-  return NULL;
+  return res_;
 }
 
 
