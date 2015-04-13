@@ -600,8 +600,9 @@ lfuncreate(GEN data, long prec)
 GEN
 lfundir(GEN ldata, long L, long prec)
 {
+  pari_sp av = avma;
   ldata = lfun_get_ldataf(ldata, prec);
-  return ldata_vecan(ldata_get_an(ldata), L, prec);
+  return gerepilecopy(av, ldata_vecan(ldata_get_an(ldata), L, prec));
 }
 
 /* return [1^(2/d), 2^(2/d),...,lim^(2/d)] if fl = 0,
