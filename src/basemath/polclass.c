@@ -1293,14 +1293,9 @@ polclass0(long D, long inv, long xvar, GEN *jdb, GEN *fdb)
         &H, &P, D, u, inv, pcp, jdb, fdb, xvar, T, e, 0);
     if (gc_needed(btop, 2))
       gerepileall(btop, 2, &H, &P);
-#if 0
-    if (quit_on_first_stabilisation && stab)
-      break;
-#endif
   }
 
-  dbg_printf(1, "Total number of curves tested: %ld",
-             n_curves_tested);
+  dbg_printf(1, "Total number of curves tested: %ld", n_curves_tested);
   return H;
 }
 
