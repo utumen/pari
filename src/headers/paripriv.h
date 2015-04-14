@@ -316,6 +316,9 @@ ulong modfn_root(ulong j, norm_eqn_t ne, long inv);
 /* Internal polclass and polmodular functions, to allow sharing
  * modular polynomial cache */
 GEN polclass0(long D, long inv, long xvar, GEN *jdb, GEN *fdb);
+GEN polmodular0_ZM(
+  long L, long inv, GEN J, GEN Q, int compute_derivs, GEN *jdb, GEN *fdb);
+
 
 /* Polmodular database maintenance */
 GEN polmodular_db_init(GEN levels, long inv);

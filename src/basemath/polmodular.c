@@ -1665,20 +1665,17 @@ eval_modpoly_modp(
   return tmp;
 }
 
-static GEN
+GEN
 polmodular0_ZM(
-  long L, long inv, GEN J, GEN Q, int compute_derivs)
+  long L, long inv, GEN J, GEN Q, int compute_derivs, GEN *jdb, GEN *fdb)
 {
   pari_sp ltop = avma, zztop;
   long d, Dcnt;
-  GEN jdb, fdb, modpoly, P;
+  GEN modpoly, P;
   modpoly_disc_info Ds[MODPOLY_MAX_DCNT];
 
   dbg_printf1(1, "Calculating modular polynomial of level %lu", L);
   Dcnt = discriminant_with_classno_at_least(Ds, L, inv);
-
-  jdb = polmodular_db_init(0, INV_J);
-  fdb = polmodular_db_init(0, inv);
 
   if (J)
     modpoly = ZM_init_CRT(zero_Flm(L + 2, compute_derivs ? 3 : 1), 1);
@@ -1729,7 +1726,7 @@ polmodular0_ZM(
       norm_eqn_update(ne, t, p, L);
 
       av = avma;
-      modpoly_modp = polmodular_split_p_Flm(L, hilb, factu, ne, &jdb, &fdb, dinfo);
+      modpoly_modp = polmodular_split_p_Flm(L, hilb, factu, ne, jdb, fdb, dinfo);
       if (J) {
         modpoly_modp = eval_modpoly_modp(modpoly_modp, j_powers, ne, compute_derivs);
         modpoly_modp = gerepileupto(av, modpoly_modp);
@@ -1743,8 +1740,6 @@ polmodular0_ZM(
     gerepileall(zztop, 2, &modpoly, &P);
   }
 
-  polmodular_db_clear(jdb);
-  polmodular_db_clear(fdb);
   if (J)
     return gerepileupto(ltop, FpM_red(modpoly, Q));
   return gerepileupto(ltop, modpoly);
@@ -2056,6 +2051,8 @@ polmodular_small_ZM(long L, long inv)
 GEN
 polmodular_ZM(long L, long inv)
 {
+  GEN jdb, fdb, Phi;
+
   if (L < 2)
     pari_err_DOMAIN("polmodular_ZM", "L", "<", gen_2, stoi(L));
 
@@ -2068,7 +2065,15 @@ polmodular_ZM(long L, long inv)
   if (L <= MAX_INTERNAL_MODPOLY_LEVEL)
     return polmodular_small_ZM(L, inv);
 
-  return polmodular0_ZM(L, inv, 0, 0, 0);
+  jdb = polmodular_db_init(0, INV_J);
+  fdb = polmodular_db_init(0, inv);
+
+  Phi = polmodular0_ZM(L, inv, 0, 0, 0, &jdb, &fdb);
+
+  polmodular_db_clear(jdb);
+  polmodular_db_clear(fdb);
+
+  return Phi;
 }
 
 
@@ -2102,7 +2107,7 @@ Fp_polmodular_evalx(
   long L, long inv, GEN J, GEN P, long v, int compute_derivs)
 {
   pari_sp av = avma;
-  GEN phi;
+  GEN jdb, fdb, phi;
 
   if (L <= MAX_INTERNAL_MODPOLY_LEVEL) {
     GEN tmp;
@@ -2122,8 +2127,15 @@ Fp_polmodular_evalx(
     return gerepilecopy(av, tmp);
   }
 
-  phi = polmodular0_ZM(L, inv, J, P, compute_derivs);
+  jdb = polmodular_db_init(0, INV_J);
+  fdb = polmodular_db_init(0, inv);
+
+  phi = polmodular0_ZM(L, inv, J, P, compute_derivs, &jdb, &fdb);
   phi = RgM_to_RgXV(phi, v);
+
+  polmodular_db_clear(jdb);
+  polmodular_db_clear(fdb);
+
   return gerepilecopy(av, compute_derivs ? phi : gel(phi, 1));
 }
 
