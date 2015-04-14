@@ -526,7 +526,7 @@ is_smooth_enough(ulong *factors, long v)
   for (i = 0; i < NSMALL_PRIMES; ++i) {
     long p = small_primes[i];
     if (v % p == 0)
-      *factors |= 1 << i;
+      *factors |= 1UL << i;
     while (v % p == 0)
       v /= p;
     if (v == 1)
@@ -563,7 +563,7 @@ hclassno_wrapper(long D, GEN pcp)
  */
 static GEN
 select_classpoly_prime_pool(
-  long D, long inv, double min_prime_bits, double delta, GEN pcp)
+  ulong *factors, long D, long inv, double min_prime_bits, double delta, GEN pcp)
 {
   pari_sp av;
   double prime_bits = 0.0, hurwitz, z;
@@ -593,7 +593,7 @@ select_classpoly_prime_pool(
     ulong v;
     dbg_printf(1, "z = %.2f", z);
     for (v = 1; ; ++v) {
-      ulong pcount = 0, t, t_max, factors;
+      ulong pcount = 0, t, t_max, vfactors;
       ulong m_vsqr_D = v * v * (ulong)(-D);
       /* hurwitz_ratio_bound = 11 * log(log(v + 4))^2 */
       double hurwitz_ratio_bound = log(log(v + 4.0)), max_p, H;
@@ -602,7 +602,7 @@ select_classpoly_prime_pool(
       if (v >= v_bound_aux * hurwitz_ratio_bound / D || v >= V_MAX)
         break;
 
-      if ( ! is_smooth_enough(&factors, v))
+      if ( ! is_smooth_enough(&vfactors, v))
         continue;
       H = hclassno_wrapper(m_vsqr_D, 0);
 
@@ -625,7 +625,12 @@ select_classpoly_prime_pool(
             GEN hit;
 
             rho_inv = p / H;
-            hit = mkvecsmall4(p, t, v, (long)rho_inv);
+            hit = cgetg(6, t_VECSMALL);
+            hit[1] = p;
+            hit[2] = t;
+            hit[3] = v;
+            hit[4] = (long)rho_inv;
+            hit[5] = vfactors;
             /* FIXME: Avoid doing GC for every prime as here. */
             res = gerepileupto(av, concat(res, hit));
             prime_bits += log2(p);
@@ -666,7 +671,7 @@ primecmp(void *data, GEN v1, GEN v2)
 
 static GEN
 select_classpoly_primes(
-  long D, long inv, long k, double delta, GEN pcp)
+  ulong *vfactors, long D, long inv, long k, double delta, GEN pcp)
 {
   pari_sp av = avma;
   long i, s;
@@ -684,17 +689,19 @@ select_classpoly_primes(
   dbg_printf(1, "b = %.2f", b);
   min_prime_bits = k * b;
 
-  prime_pool = select_classpoly_prime_pool(D, inv, min_prime_bits, delta, pcp);
+  prime_pool = select_classpoly_prime_pool(vfactors, D, inv, min_prime_bits, delta, pcp);
 
   /* FIXME: Apply torsion constraints */
   /* FIXME: Rank elts of res according to cost/benefit ratio */
   prime_pool = gen_sort(prime_pool, 0, primecmp);
 
+  *vfactors = 0;
   prime_bits = 0.0;
   biggest_p = gel(prime_pool, 1)[1];
   for (i = 1; i < lg(prime_pool); ++i) {
     ulong p = gel(prime_pool, i)[1];
     prime_bits += log2(p);
+    *vfactors |= gel(prime_pool, i)[5];
     if (p > biggest_p)
       biggest_p = p;
     if (prime_bits > b)
@@ -710,7 +717,7 @@ select_classpoly_primes(
  * This is Sutherland 2009 Algorithm 1.2.
  */
 static long
-oneroot_of_classpoly(ulong *j_endo, int *endo_cert, ulong j, norm_eqn_t ne, GEN *mpdb)
+oneroot_of_classpoly(ulong *j_endo, int *endo_cert, ulong j, norm_eqn_t ne, GEN *jdb)
 {
   long nfactors, L_bound, i;
   ulong p = ne->p, pi = ne->pi;
@@ -742,7 +749,7 @@ oneroot_of_classpoly(ulong *j_endo, int *endo_cert, ulong j, norm_eqn_t ne, GEN 
       break;
     }
 
-    phi = polmodular_db_getp(mpdb, L, p);
+    phi = polmodular_db_getp(jdb, L, p);
 
     /* FIXME: Can I reuse paths created in j_level_in_volcano() later
      * in {ascend,descend}_volcano()? */
@@ -776,7 +783,7 @@ oneroot_of_classpoly(ulong *j_endo, int *endo_cert, ulong j, norm_eqn_t ne, GEN 
 static long
 enum_j_with_endo_ring_small_disc_r(
   ulong *res, long scale, long offset, norm_eqn_t ne,
-  GEN *mpdb, GEN pcp, long k)
+  GEN *jdb, GEN pcp, long k)
 {
   long L = PCP_GEN_NORMS(pcp)[k];
   long r = PCP_REL_ORDERS(pcp)[k];
@@ -786,7 +793,7 @@ enum_j_with_endo_ring_small_disc_r(
 
   pari_sp av = avma;
   long plen;
-  GEN phi = polmodular_db_getp(mpdb, L, p);
+  GEN phi = polmodular_db_getp(jdb, L, p);
   GEN jpath_g = cgetg(d + r + 1, t_VECSMALL);
   ulong *jpath = (ulong *) &jpath_g[1];
   jpath[0] = res[offset];
@@ -809,7 +816,7 @@ enum_j_with_endo_ring_small_disc_r(
     /* j_idx = scale * i + offset */
     for (i = 0, j_idx = offset; i < r; ++i, j_idx += scale) {
       long ok = enum_j_with_endo_ring_small_disc_r(
-        res, scale, j_idx, ne, mpdb, pcp, k);
+        res, scale, j_idx, ne, jdb, pcp, k);
       if ( ! ok)
         return 0;
     }
@@ -829,12 +836,12 @@ carray_isin(ulong *v, long n, ulong x)
 
 INLINE long
 enum_j_with_endo_ring_small_disc(
-  ulong res[], norm_eqn_t ne, GEN *mpdb, GEN pcp, long max_elts)
+  ulong res[], norm_eqn_t ne, GEN *jdb, GEN pcp, long max_elts)
 {
   long ngens = PCP_NGENS(pcp);
   if (ngens > 0) {
     return enum_j_with_endo_ring_small_disc_r(
-      res, max_elts, 0, ne, mpdb, pcp, ngens);
+      res, max_elts, 0, ne, jdb, pcp, ngens);
   }
   return 1;
 }
@@ -902,7 +909,7 @@ fill_parallel_path(ulong box[], ulong p, ulong pi,
 
 static long
 fill_box(
-  ulong box[], norm_eqn_t ne, GEN *mpdb, GEN pcp, ulong max_elts)
+  ulong box[], norm_eqn_t ne, GEN *jdb, GEN pcp, ulong max_elts)
 {
   pari_sp av = avma;
   ulong ngens = PCP_NGENS(pcp);
@@ -921,7 +928,7 @@ fill_box(
     /* FIXME: We should already know d from an earlier calculation. */
     ulong d = u_lval(w, L); /* volcano_depth(L, u, v); */
     ulong g;
-    GEN phi_L = polmodular_db_getp(mpdb, L, p);
+    GEN phi_L = polmodular_db_getp(jdb, L, p);
     pari_sp av2 = avma;
 
     ulong *jpath = (ulong *) new_chunk(d + r);
@@ -942,7 +949,7 @@ fill_box(
      * thread. */
     for (g = ngens - 1; g > (ulong)k; --g) {
       ulong LL = gen_norms[g];
-      GEN phi_LL = polmodular_db_getp(mpdb, LL, p);
+      GEN phi_LL = polmodular_db_getp(jdb, LL, p);
       for (i = m[g]; i < max_elts; i += m[g]) {
         if ((g == ngens - 1) || (i % m[g + 1] != 0)) {
           if ( ! fill_parallel_path(box, p, pi, phi_LL, phi_L,
@@ -962,7 +969,7 @@ fill_box(
 
 GEN
 enum_j_with_endo_ring(
-  ulong j0, int endo_cert, norm_eqn_t ne, GEN *mpdb, GEN pcp, long max_elts)
+  ulong j0, int endo_cert, norm_eqn_t ne, GEN *jdb, GEN pcp, long max_elts)
 {
   /* res is a matrix (or rather, a *volume*) for which the (j0, j2,
    * .., jk)th entry is located at j0 * R1k + j1 * R2k + ... + jk
@@ -985,9 +992,9 @@ enum_j_with_endo_ring(
 
   /* If 4 L1^2 L2^2 > |D|, we can't use the GCD enumeration method. */
   if (4 * L1 * L1 * L2 * L2 > -ne->D)
-    ok = enum_j_with_endo_ring_small_disc(res, ne, mpdb, pcp, max_elts);
+    ok = enum_j_with_endo_ring_small_disc(res, ne, jdb, pcp, max_elts);
   else
-    ok = fill_box(res, ne, mpdb, pcp, max_elts);
+    ok = fill_box(res, ne, jdb, pcp, max_elts);
 
   h = pcp_order(pcp);
   /* If we didn't determine the endomorphism ring of j0 definitively
@@ -1125,7 +1132,7 @@ adjust_signs(GEN js, norm_eqn_t ne, long inv, GEN T, long e)
 static ulong
 find_jinv(
   long *trace_tries, long *endo_tries, int *cert,
-  norm_eqn_t ne, long inv, long rho_inv, GEN *mpdb)
+  norm_eqn_t ne, long inv, long rho_inv, GEN *jdb)
 {
   long found;
   ulong j;
@@ -1141,7 +1148,7 @@ find_jinv(
         j_t, ne->t, tries, rho_inv);
     *trace_tries += tries;
 
-    found = oneroot_of_classpoly(&j, cert, j_t, ne, mpdb);
+    found = oneroot_of_classpoly(&j, cert, j_t, ne, jdb);
     ++*endo_tries;
   } while ( ! found);
 
@@ -1150,10 +1157,10 @@ find_jinv(
 
 
 static int
-polclass0(
+polclass_update_crt(
   long *n_trace_curves,
   GEN norm_eqn, GEN *hilb, GEN *P, long D, long u, long inv, GEN pcp,
-  GEN *mpdb, GEN *jdb, long xvar, GEN T, long e, long only_trace)
+  GEN *jdb, GEN *fdb, long xvar, GEN T, long e, long only_trace)
 {
   pari_sp av = avma;
   ulong j = 0, p;
@@ -1167,8 +1174,8 @@ polclass0(
   dbg_printf3(2, "p = %ld, t = %ld, v = %ld", p, ne->t, ne->v);
 
   do {
-    j = find_jinv(n_trace_curves, &endo_tries, &endo_cert, ne, inv, rho_inv, mpdb);
-    res = enum_j_with_endo_ring(j, endo_cert, ne, jdb, pcp, pcp_order(pcp));
+    j = find_jinv(n_trace_curves, &endo_tries, &endo_cert, ne, inv, rho_inv, jdb);
+    res = enum_j_with_endo_ring(j, endo_cert, ne, fdb, pcp, pcp_order(pcp));
   } while ( ! res);
 
   dbg_printf2(2, "  j-invariant %ld has correct endomorphism ring "
@@ -1192,7 +1199,7 @@ polclass0(
 static void
 precalculate_coeff(
   GEN *T, long *d,
-  GEN prime_lst, long *n_curves_tested, long D, ulong u, ulong h, long inv, GEN pcp, GEN *mpdb, GEN *jdb, long xvar)
+  GEN prime_lst, long *n_curves_tested, long D, ulong u, ulong h, long inv, GEN pcp, GEN *jdb, GEN *fdb, long xvar)
 {
   /* Number of consequtive CRT stabilisations before we assume we have
    * the correct answer. */
@@ -1215,8 +1222,8 @@ precalculate_coeff(
       Tsqr = Z_init_CRT(0, 1);
       P = gen_1;
       for (i = 1, stabcnt = 0; stabcnt < MIN_STAB_CNT && i <= nprimes; ++i) {
-        long stab = polclass0(n_curves_tested, gel(prime_lst, i),
-            &Tsqr, &P, D, u, inv, pcp, mpdb, jdb, xvar, NULL, e, 1);
+        long stab = polclass_update_crt(n_curves_tested, gel(prime_lst, i),
+            &Tsqr, &P, D, u, inv, pcp, jdb, fdb, xvar, NULL, e, 1);
         if (stab)
           ++stabcnt;
         else
@@ -1240,31 +1247,23 @@ precalculate_coeff(
   }
 }
 
+/*
+ * TODO: Remove use of xvar; do CRT of polynomial coefficients and
+ * convert to a polynomial at the end.
+ */
 GEN
-polclass(GEN DD, long inv, long xvar)
+polclass0(long D, long inv, long xvar, GEN *jdb, GEN *fdb)
 {
   pari_sp ltop = avma, btop;
-  long D, dummy;
   GEN prime_lst;
   long n_curves_tested = 0;
   long nprimes, i, e;
-  GEN hilb, T;
+  GEN H, T;
   GEN P; /* P is the product of all the p */
-  ulong u, h;
-  GEN pcp, mpdb, jdb;
+  ulong u, h, vfactors;
+  GEN pcp;
   static const long k = 2;
   static const double delta = 0.5;
-
-  if (xvar < 0)
-    xvar = 0;
-  check_quaddisc_imag(DD, &dummy, "polclass");
-
-  if (inv < 0)
-    inv = INV_J;
-
-  D = itos(DD);
-  if ( ! inv_good_discriminant(D, inv) || (D >= -4 && inv != INV_J))
-    pari_err_DOMAIN("polclass", "D", "incompatible with given invariant", stoi(inv), DD);
 
   /* TODO: H_{-4}(x) = x - 12 for INV_G2 and H_{-4}(x) = x - 1 for INV_F */
   if (D == -3) /* x */
@@ -1278,23 +1277,22 @@ polclass(GEN DD, long inv, long xvar)
   dbg_printf3(1, "D = %ld, conductor = %ld, inv = %ld", D, u, inv);
 
   pcp = minimal_polycyclic_presentation(h, D, u, inv);
+  prime_lst = select_classpoly_primes(&vfactors, D, inv, k, delta, pcp);
 
-  prime_lst = select_classpoly_primes(D, inv, k, delta, pcp);
+  /* TODO: Use vfactors and u to prepopulate jdb and fdb as appropriate */
+
   nprimes = lg(prime_lst) - 1;
-  mpdb = polmodular_db_init(0, INV_J);
-  jdb = polmodular_db_init(0, inv);
+  precalculate_coeff(&T, &e, prime_lst, &n_curves_tested, D, u, h, inv, pcp, jdb, fdb, xvar);
 
-  precalculate_coeff(&T, &e, prime_lst, &n_curves_tested, D, u, h, inv, pcp, &mpdb, &jdb, xvar);
-
-  hilb = ZX_init_CRT(pol_0(xvar), 1L, xvar);
+  H = ZX_init_CRT(pol_0(xvar), 1L, xvar);
   P = gen_1;
 
   btop = avma;
   for (i = 1; i <= nprimes; ++i) {
-    (void) polclass0(&n_curves_tested, gel(prime_lst, i),
-        &hilb, &P, D, u, inv, pcp, &mpdb, &jdb, xvar, T, e, 0);
+    (void) polclass_update_crt(&n_curves_tested, gel(prime_lst, i),
+        &H, &P, D, u, inv, pcp, jdb, fdb, xvar, T, e, 0);
     if (gc_needed(btop, 2))
-      gerepileall(btop, 2, &hilb, &P);
+      gerepileall(btop, 2, &H, &P);
 #if 0
     if (quit_on_first_stabilisation && stab)
       break;
@@ -1303,15 +1301,33 @@ polclass(GEN DD, long inv, long xvar)
 
   dbg_printf(1, "Total number of curves tested: %ld",
              n_curves_tested);
+  return H;
+}
 
-  polmodular_db_clear(mpdb);
+
+GEN
+polclass(GEN DD, long inv, long xvar)
+{
+  GEN jdb, fdb, H;
+  long dummy, D;
+
+  if (xvar < 0)
+    xvar = 0;
+  check_quaddisc_imag(DD, &dummy, "polclass");
+
+  if (inv < 0)
+    inv = INV_J;
+
+  D = itos(DD);
+  if ( ! inv_good_discriminant(D, inv) || (D >= -4 && inv != INV_J))
+    pari_err_DOMAIN("polclass", "D", "incompatible with given invariant", stoi(inv), DD);
+
+  jdb = polmodular_db_init(0, INV_J);
+  fdb = polmodular_db_init(0, inv);
+
+  H = polclass0(D, inv, xvar, &jdb, &fdb);
+
   polmodular_db_clear(jdb);
-  /* According to Sutherland, 2009, Section 6.3, the coefficients of
-   * the class polynomial lie in the interval (-P/2, P/2) when the
-   * modulus P with respect to which we are computing the class
-   * polynomial is greater than the product of all the small primes.
-   * This is called the "centred representative" and is precisely the
-   * value maintained by ZX_incremental_CRT().  We can therefore
-   * return hilb directly. */
-  return gerepilecopy(ltop, hilb);
+  polmodular_db_clear(fdb);
+  return H;
 }

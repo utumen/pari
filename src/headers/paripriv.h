@@ -313,8 +313,9 @@ int inv_good_discriminant(long D, int inv);
 int inv_good_prime(long p, int inv);
 ulong modfn_root(ulong j, norm_eqn_t ne, long inv);
 
-
-
+/* Internal polclass and polmodular functions, to allow sharing
+ * modular polynomial cache */
+GEN polclass0(long D, long inv, long xvar, GEN *jdb, GEN *fdb);
 
 /* Polmodular database maintenance */
 GEN polmodular_db_init(GEN levels, long inv);
