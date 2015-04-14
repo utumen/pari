@@ -1667,8 +1667,7 @@ eval_modpoly_modp(
 
 static GEN
 polmodular0_ZM(
-  long L, long inv, GEN J, GEN Q,
-  int compute_derivs, int quit_on_first_stabilisation)
+  long L, long inv, GEN J, GEN Q, int compute_derivs)
 {
   pari_sp ltop = avma, zztop;
   long d, Dcnt;
@@ -1726,7 +1725,6 @@ polmodular0_ZM(
       ulong p = dinfo->primes[i];
       ulong t = dinfo->traces[i];
       GEN modpoly_modp;
-      int stab = 0;
 
       norm_eqn_update(ne, t, p, L);
 
@@ -1736,12 +1734,10 @@ polmodular0_ZM(
         modpoly_modp = eval_modpoly_modp(modpoly_modp, j_powers, ne, compute_derivs);
         modpoly_modp = gerepileupto(av, modpoly_modp);
       }
-      stab = ZM_incremental_CRT(&modpoly, modpoly_modp, &P, p);
+      (void) ZM_incremental_CRT(&modpoly, modpoly_modp, &P, p);
 
       if (gc_needed(btop, 2))
         gerepileall(btop, 2, &modpoly, &P);
-      if (quit_on_first_stabilisation && stab)
-        break;
     }
     modpoly_disc_info_clear(dinfo);
     gerepileall(zztop, 2, &modpoly, &P);
@@ -2072,7 +2068,7 @@ polmodular_ZM(long L, long inv)
   if (L <= MAX_INTERNAL_MODPOLY_LEVEL)
     return polmodular_small_ZM(L, inv);
 
-  return polmodular0_ZM(L, inv, 0, 0, 0, 0);
+  return polmodular0_ZM(L, inv, 0, 0, 0);
 }
 
 
@@ -2126,7 +2122,7 @@ Fp_polmodular_evalx(
     return gerepilecopy(av, tmp);
   }
 
-  phi = polmodular0_ZM(L, inv, J, P, compute_derivs, 0);
+  phi = polmodular0_ZM(L, inv, J, P, compute_derivs);
   phi = RgM_to_RgXV(phi, v);
   return gerepilecopy(av, compute_derivs ? phi : gel(phi, 1));
 }
