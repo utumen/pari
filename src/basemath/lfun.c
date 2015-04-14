@@ -1339,12 +1339,12 @@ mysercoeff(GEN x, long n)
 }
 
 static GEN
-lfun_genproduct(GEN ldata, GEN s, long bitprec,
+lfun_genproduct(GEN data, GEN s, long bitprec,
                 GEN (*fun)(GEN ldata, GEN s, long zero, long bitprec))
 {
   pari_sp av = avma;
-  GEN r = gen_1, v = ldesc_get_tech(ldata);
-  GEN F = gel(v, 1), E = gel(v, 2);
+  GEN ldata = ldesc_get_ldata(data), v = ldesc_get_tech(data);
+  GEN r = gen_1, F = gel(v, 1), E = gel(v, 2);
   long i, l = lg(F);
   for (i = 1; i < l; ++i)
     r = gmul(r, gpowgs(fun(gel(F, i), s, 0, bitprec), E[i]));

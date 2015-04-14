@@ -664,7 +664,7 @@ lfunabelianrelinit_bitprec(GEN bnf, GEN polrel, long maxt/*=50*/, long maxs/*=10
     bnrschis = chigenprimitive(bnr, gel(listchi, i));
     gel(res, i) = lfuninit_bitprec(lfunchigen(gel(bnrschis, 1), gel(bnrschis, 2), prec), maxt, maxs, bitprec);
   }
-  M = mkmat2(res, const_vecsmall(lc, 1));
+  M = mkvec2(res, const_vecsmall(lc, 1));
   return gerepilecopy(ltop, mkvec3(mkvecsmall(t_LDESC_PRODUCT), lfunzetak(bnf, prec), M));
 }
 
@@ -746,11 +746,10 @@ lfunzetak(GEN bnf, long prec)
 /* The output is an ordinary lfuninit */
 
 static GEN
-lfunzetak0init_bitprec(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long bitprec)
+lfunzetak0init_bitprec(GEN bnf, long maxt, long maxs, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN ldata;
-  ldata = lfunzetak(pol, nbits2prec(bitprec));
+  GEN ldata = lfunzetak(bnf, nbits2prec(bitprec));
   return gerepileupto(ltop, lfuninit_bitprec(ldata, maxt, maxs, bitprec));
 }
 
@@ -854,7 +853,7 @@ lfunzetakinit_bitprec(GEN ldata, long maxt, long maxs, long flag, long bitprec)
     return lfunzetainit_bitprec(maxt, maxs, bitprec);
   if (rnfisabelian(pol_x(v), pol) && flag >= 0) flag = 4;
   delete_var();
-  if (flag < 0) return lfunzetak0init_bitprec(pol, maxt, maxs, bitprec);
+  if (flag < 0) return lfunzetak0init_bitprec(bnf, maxt, maxs, bitprec);
   else if (flag == 0) return lfunzetakkinit_bitprec(pol, maxt, maxs, bitprec);
   else if (flag == 1) return lfunzetakzinit_bitprec(pol, maxt, maxs, bitprec);
   else if (flag == 2) return lfunzetak0init_bitprec(pol, maxt, maxs, bitprec);
