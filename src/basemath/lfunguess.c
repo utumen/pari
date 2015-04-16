@@ -43,7 +43,7 @@ lfunF(GEN data, GEN x, long prec)
   return gsub(gmul(exk2, lfuntheta(data, gexp(x, prec), 0, prec)), gdiv(R, exk2));
 }
 
-GEN
+static GEN
 matderivF(long nr, GEN w12)
 {
   GEN M = cgetg(nr+1, t_MAT);

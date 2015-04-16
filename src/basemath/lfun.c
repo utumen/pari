@@ -767,7 +767,7 @@ _vecan_cmul(void *E, GEN P, long a, GEN x)
   return a==0 ? gen_0: gmul(gel(P,a), x);
 }
 
-GEN
+static GEN
 vecan_eval(GEN vecan, long l, GEN x)
 {
   const struct bb_algebra *alg = get_Rg_algebra();
@@ -790,7 +790,7 @@ _vecan_nt_cmul(void *E, GEN P, long a, GEN x)
   return a==0 ? gen_0: gmul(gmul(nt, gel(P, a)), x);
 }
 
-GEN
+static GEN
 vecan_nt_eval(GEN vecan, long l, GEN x, GEN t, GEN v, long prec)
 {
   const struct bb_algebra *alg = get_Rg_algebra();
