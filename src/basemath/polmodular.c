@@ -313,41 +313,50 @@ Fl_addmul5(
   return remll_pre(h1, l1, p, pi);
 }
 
+
+INLINE GEN
+zero_block(long len)
+{
+  GEN blk;
+  long i;
+
+  blk = cgetg_block(len + 1, t_VEC);
+  for (i = 1; i <= len; ++i)
+    gel(blk, i) = 0;
+  return blk;
+}
+
 /*
- * A polmodular database consists of a t_VEC whose L-th entry is 0 or a
- * GEN pointing to Phi_L.  levels is a t_VECSMALL of levels to use to
- * populate the database.
+ * A polmodular database for a given class invariant consists of a
+ * t_VEC whose L-th entry is 0 or a GEN pointing to Phi_L.  This
+ * function produces a pair of databases corresponding to the
+ * j-invariant and inv.
  */
 GEN
-polmodular_db_init(GEN levels, long inv)
+polmodular_db_init(long inv)
 {
-  pari_sp av = avma;
-  long levellg, maxlevel, i;
-  GEN res;
+  GEN res, jdb, fdb;
+  enum { DEFAULT_MODPOL_DB_LEN = 32 };
 
-  levellg = levels ? lg(levels) : 0;
-  maxlevel = levellg > 1 ? vecsmall_max(levels) : 1;
-  res = cgetg_block(maxlevel + 1, t_VEC);
-
-  res[1] = inv; /* Hackety hack hack */
-  for (i = 2; i <= maxlevel; ++i)
-    gel(res, i) = 0;
-
-  for (i = 1; i < levellg; ++i) {
-    long L = levels[i];
-    gel(res, L) = gclone(polmodular_ZM(L, inv));
+  res = cgetg_block(2 + 1, t_VEC);
+  jdb = zero_block(DEFAULT_MODPOL_DB_LEN);
+  gel(res, 1) = jdb;
+  if (inv != INV_J) {
+    fdb = zero_block(DEFAULT_MODPOL_DB_LEN);
+    fdb[1] = inv; /* Hackety hack hack */
+    gel(res, 2) = fdb;
+  } else {
+    gel(res, 2) = jdb;
   }
-
-  avma = av;
   return res;
 }
 
 
-void
-polmodular_db_clear(GEN db)
+INLINE void
+unclone_db(GEN db)
 {
-  long i, dblg = lg(db);
-  for (i = 2; i < dblg; ++i) {
+  long i, len = lg(db);
+  for (i = 2; i < len; ++i) {
     if (gel(db, i))
       gunclone(gel(db, i));
   }
@@ -355,39 +364,79 @@ polmodular_db_clear(GEN db)
 }
 
 
-GEN
-polmodular_db_get(GEN *db, long L)
+void
+polmodular_db_clear(GEN db)
 {
-  pari_sp av = avma;
-  long max_L = lg(*db) - 1;
-  if (L > max_L) {
-    GEN newdb = cgetg_block(L + 1, t_VEC);
-    long i;
-    for (i = 1; i <= max_L; ++i)
-      gel(newdb, i) = gel(*db, i);
-    for (i = max_L + 1; i <= L; ++i)
-      gel(newdb, i) = 0;
-    killblock(*db);
-    *db = newdb;
-  }
-  /* NB: In principle, this call to polmodular_ZM could make use of db,
-   * but in practice it would gain almost nothing, and only in very
-   * rare cases.  */
-  if (gel(*db, L) == 0) {
-    long inv = (long) gel(*db, 1);
-    gel(*db, L) = gclone(polmodular_ZM(L, inv));
-  }
-  avma = av;
-  return gel(*db, L);
+  if (gel(db, 2) != gel(db, 1))
+    unclone_db(gel(db, 2));
+  unclone_db(gel(db, 1));
+  killblock(db);
 }
 
 
-/* NB: Unlike polmodular_db_get(), this function returns something on the
- * stack that the caller must clean up. */
-GEN
-polmodular_db_getp(GEN *db, long L, ulong p)
+void
+polmodular_db_add_level(GEN *DB, long L, long inv)
 {
-  return ZM_to_Flm(polmodular_db_get(db, L), p);
+  long max_L;
+  GEN db;
+
+  if (inv == INV_J) {
+    db = gel(*DB, 1);
+  } else {
+    db = gel(*DB, 2);
+    if ( ! db || db[1] != inv)
+      pari_err_BUG("polmodular_db_add_level");
+  }
+
+  max_L = lg(db) - 1;
+  if (L > max_L) {
+    GEN newdb;
+    long i, newlen = 2 * L;
+
+    newdb = cgetg_block(newlen + 1, t_VEC);
+    for (i = 1; i <= max_L; ++i)
+      gel(newdb, i) = gel(db, i);
+    for (i = max_L + 1; i <= newlen; ++i)
+      gel(newdb, i) = 0;
+    killblock(db);
+    /* NB: Uses the fact that INV_J == 0 */
+    gel(*DB, 2 - !inv) = db = newdb;
+    if (inv == INV_J && gel(*DB, 2)[1] == INV_J)
+      gel(*DB, 2) = db;
+  }
+  if ( ! gel(db, L)) {
+    pari_sp av = avma;
+    gel(db, L) = gclone(polmodular0_ZM(L, inv, 0, 0, 0, DB));
+    avma = av;
+  }
+}
+
+
+void
+polmodular_db_add_levels(GEN *db, GEN levels, long inv)
+{
+  long i;
+  for (i = 1; i < lg(levels); ++i)
+    polmodular_db_add_level(db, levels[i], inv);
+}
+
+GEN
+polmodular_db_for_inv(GEN db, long inv)
+{
+  if (inv == INV_J)
+    return gel(db, 1);
+  return gel(db, 2);
+}
+
+/* TODO: Also cache modpoly mod p for most recent p (avoid repeated
+ * reductions in, for example, polclass.c:oneroot_of_classpoly(). */
+GEN
+polmodular_db_getp(GEN db, long L, ulong p)
+{
+  GEN f = gel(db, L);
+  if ( ! f)
+    pari_err_BUG("polmodular_db_getp");
+  return ZM_to_Flm(f, p);
 }
 
 
@@ -843,11 +892,11 @@ fill_corner(
 INLINE void
 fill_box(
   ulong box[], long L, long d2, long dL, long r,
-  GEN *jdb, ulong p, ulong pi)
+  GEN fdb, ulong p, ulong pi)
 {
   pari_sp av = avma;
-  GEN phi_2 = polmodular_db_getp(jdb, 2, p);
-  GEN phi_L = polmodular_db_getp(jdb, L, p);
+  GEN phi_2 = polmodular_db_getp(fdb, 2, p);
+  GEN phi_L = polmodular_db_getp(fdb, L, p);
   ulong *sidestep = (ulong *)new_chunk(2 + dL);
 
   walk_surface_path(box, phi_2, p, pi, 2, d2, r - 1);
@@ -864,14 +913,14 @@ fill_box(
 static GEN
 enum_j_fast(
   ulong j0, long D, long L1, long d2, long dL, long r,
-  GEN *jdb, ulong p, ulong pi)
+  GEN fdb, ulong p, ulong pi)
 {
   enum { L0 = 2 };
   GEN res = cgetg(2 * r + 1, t_VECSMALL);
   if (4 * L0 * L0 * L1 * L1 > -D || d2 > r || dL + 2 > r)
     pari_err_BUG("enum_j_fast: invalid parameters");
   res[1] = j0;
-  fill_box((ulong *)&res[1], L1, d2, dL, r, jdb, p, pi);
+  fill_box((ulong *)&res[1], L1, d2, dL, r, fdb, p, pi);
   return res;
 }
 
@@ -1174,7 +1223,7 @@ update_Lsqr_cycle(GEN cyc, const modpoly_disc_info *dinfo)
 
 static ulong
 oneroot_of_classpoly(
-  GEN hilb, GEN factu, norm_eqn_t ne, GEN *jdb)
+  GEN hilb, GEN factu, norm_eqn_t ne, GEN jdb)
 {
   pari_sp av = avma;
   ulong j0, p = ne->p, pi = ne->pi;
@@ -1201,17 +1250,17 @@ oneroot_of_classpoly(
 
 INLINE GEN
 enum_volcano_surface(
-  const modpoly_disc_info *dinfo, norm_eqn_t ne, ulong j0, GEN *jdb)
+  const modpoly_disc_info *dinfo, norm_eqn_t ne, ulong j0, GEN fdb)
 {
   pari_sp av = avma;
   GEN pcp = mkvec2(mkvecsmall(dinfo->L0), mkvecsmall(dinfo->n1));
-  return gerepileupto(av, enum_j_with_endo_ring(j0, 1, ne, jdb, pcp, dinfo->n1));
+  return gerepileupto(av, enum_j_with_endo_ring(j0, 1, ne, fdb, pcp, dinfo->n1));
 }
 
 
 INLINE GEN
 enum_floor_curves(
-  long L, norm_eqn_t ne, ulong j0_pr, GEN *jdb,
+  long L, norm_eqn_t ne, ulong j0_pr, GEN fdb,
   const modpoly_disc_info *dinfo)
 {
   /* L^2 D is the discriminant for the order R = Z + L OO. */
@@ -1222,7 +1271,7 @@ enum_floor_curves(
     /* TODO: Calculate these once and for all in polmodular0_ZM(). */
     long d2 = z_lval(w, 2);
     long dL = z_lval(w, dinfo->L1);
-    return enum_j_fast(j0_pr, DR, dinfo->L1, d2, dL, dinfo->n2, jdb,
+    return enum_j_fast(j0_pr, DR, dinfo->L1, d2, dL, dinfo->n2, fdb,
         ne->p, ne->pi);
   } else {
     pari_sp av = avma;
@@ -1243,7 +1292,7 @@ enum_floor_curves(
       pcp = mkvec2(mkvecsmall(dinfo->L0), mkvecsmall(dinfo->n2));
       max_elts = dinfo->n2;
     }
-    return gerepileupto(av, enum_j_with_endo_ring(j0_pr, 1, eqn, jdb, pcp, max_elts));
+    return gerepileupto(av, enum_j_with_endo_ring(j0_pr, 1, eqn, fdb, pcp, max_elts));
   }
 }
 
@@ -1535,7 +1584,7 @@ normalise_coeffs(GEN coeffs, GEN js, long L, long s, ulong p, ulong pi)
  */
 static GEN
 polmodular_split_p_Flm(
-  ulong L, GEN hilb, GEN factu, norm_eqn_t ne, GEN *jdb, GEN *fdb,
+  ulong L, GEN hilb, GEN factu, norm_eqn_t ne, GEN db,
   const modpoly_disc_info *dinfo)
 {
   pari_sp ltop = avma;
@@ -1545,7 +1594,11 @@ polmodular_split_p_Flm(
   long nj_selected = ceil((L + 1)/(double)s) + 1;
   GEN surface_js, floor_js, rts;
   GEN phi_modp;
+  GEN jdb, fdb;
   long switched_signs = 0;
+
+  jdb = polmodular_db_for_inv(db, INV_J);
+  fdb = polmodular_db_for_inv(db, dinfo->inv);
 
   /* Precomputation */
   card = p + 1 - ne->t;
@@ -1663,86 +1716,6 @@ eval_modpoly_modp(
     gel(tmp, 3) = Flm_Flc_mul_pre(modpoly_modp, j_pows_p, p, pi);
   }
   return tmp;
-}
-
-GEN
-polmodular0_ZM(
-  long L, long inv, GEN J, GEN Q, int compute_derivs, GEN *jdb, GEN *fdb)
-{
-  pari_sp ltop = avma, zztop;
-  long d, Dcnt;
-  GEN modpoly, P;
-  modpoly_disc_info Ds[MODPOLY_MAX_DCNT];
-
-  dbg_printf1(1, "Calculating modular polynomial of level %lu", L);
-  Dcnt = discriminant_with_classno_at_least(Ds, L, inv);
-
-  if (J)
-    modpoly = ZM_init_CRT(zero_Flm(L + 2, compute_derivs ? 3 : 1), 1);
-  else
-    modpoly = ZM_init_CRT(zero_Flm(L + 2, L + 2), 1);
-  /* P is the product of all the primes. */
-  P = gen_1;
-
-  zztop = avma;
-  for (d = 0; d < Dcnt; ++d) {
-    pari_sp btop;
-    long D, DK, i;
-    ulong cond;
-    GEN j_powers, factu, hilb;
-    norm_eqn_t ne;
-    modpoly_disc_info *dinfo = &Ds[d];
-
-    D = dinfo->D1;
-    DK = dinfo->D0;
-    cond = sqrt(D / DK);
-    factu = factoru(cond);
-    dbg_printf3(1, "Selected discriminant D = %ld = %ld^2 * %ld.",
-                D, cond, DK);
-
-    /* FIXME: Reuse jdb (but not fdb because of the case inv != INV_J)  */
-    hilb = polclass(stoi(DK), INV_J, -1);
-    norm_eqn_init(ne, D, cond);
-
-    if (DEBUGLEVEL) {
-      pari_printf("L0 = %lu, L1 = %lu\n", dinfo->L0, dinfo->L1);
-      pari_printf("n1 = %lu, n2 = %lu, dl1 = %lu, dl2_0 = %lu, dl2_1 = %lu\n",
-          dinfo->n1, dinfo->n2, dinfo->dl1, dinfo->dl2_0, dinfo->dl2_1);
-    }
-
-    j_powers = 0;
-    if (J) {
-      compute_derivs = !!compute_derivs;
-      j_powers = Fp_powers(J, L + 1, Q);
-    }
-
-    btop = avma;
-    for (i = 0; i < dinfo->nprimes; ++i) {
-      pari_sp av = avma;
-      ulong p = dinfo->primes[i];
-      ulong t = dinfo->traces[i];
-      GEN modpoly_modp;
-
-      norm_eqn_update(ne, t, p, L);
-
-      av = avma;
-      modpoly_modp = polmodular_split_p_Flm(L, hilb, factu, ne, jdb, fdb, dinfo);
-      if (J) {
-        modpoly_modp = eval_modpoly_modp(modpoly_modp, j_powers, ne, compute_derivs);
-        modpoly_modp = gerepileupto(av, modpoly_modp);
-      }
-      (void) ZM_incremental_CRT(&modpoly, modpoly_modp, &P, p);
-
-      if (gc_needed(btop, 2))
-        gerepileall(btop, 2, &modpoly, &P);
-    }
-    modpoly_disc_info_clear(dinfo);
-    gerepileall(zztop, 2, &modpoly, &P);
-  }
-
-  if (J)
-    return gerepileupto(ltop, FpM_red(modpoly, Q));
-  return gerepileupto(ltop, modpoly);
 }
 
 
@@ -1921,7 +1894,7 @@ compute_g2(long L, GEN mp, long inv)
   L0 = select_L0(L, inv, 0);
   D = simple_find_disc(L, inv, L0);
   ht = modpoly_height_bound(L, inv);
-  /* FIXME: Pass in jdb and fdb */
+  /* FIXME: Pass in modpoly db */
   H = polclass(stoi(D), INV_J, 0);
 
   /* FIXME: This is INV_G2-specific.  The 3.0 should probably be
@@ -2048,10 +2021,101 @@ polmodular_small_ZM(long L, long inv)
   return gerepilecopy(av, mp);
 }
 
+
+GEN
+polmodular0_ZM(
+  long L, long inv, GEN J, GEN Q, int compute_derivs, GEN *db)
+{
+  pari_sp ltop = avma, zztop;
+  long d, Dcnt;
+  GEN modpoly, P;
+  modpoly_disc_info Ds[MODPOLY_MAX_DCNT];
+
+  dbg_printf1(1, "Calculating modular polynomial of level %lu", L);
+  if (L <= MAX_INTERNAL_MODPOLY_LEVEL)
+    return polmodular_small_ZM(L, inv);
+
+  Dcnt = discriminant_with_classno_at_least(Ds, L, inv);
+
+  if (J)
+    modpoly = ZM_init_CRT(zero_Flm(L + 2, compute_derivs ? 3 : 1), 1);
+  else
+    modpoly = ZM_init_CRT(zero_Flm(L + 2, L + 2), 1);
+  /* P is the product of all the primes. */
+  P = gen_1;
+
+  zztop = avma;
+  for (d = 0; d < Dcnt; ++d) {
+    pari_sp btop;
+    long D, DK, i;
+    ulong cond;
+    GEN j_powers, factu, hilb;
+    norm_eqn_t ne;
+    modpoly_disc_info *dinfo = &Ds[d];
+
+    polmodular_db_add_level(db, dinfo->L0, inv);
+    if (dinfo->L1)
+      polmodular_db_add_level(db, dinfo->L1, inv);
+
+    D = dinfo->D1;
+    DK = dinfo->D0;
+    cond = sqrt(D / DK);
+    factu = factoru(cond);
+    dbg_printf3(1, "Selected discriminant D = %ld = %ld^2 * %ld.",
+                D, cond, DK);
+
+    hilb = polclass0(DK, INV_J, 0, db);
+    norm_eqn_init(ne, D, cond);
+
+    if (cond > 1)
+      polmodular_db_add_levels(db, gel(factu, 1), INV_J);
+
+    if (DEBUGLEVEL) {
+      pari_printf("L0 = %lu, L1 = %lu\n", dinfo->L0, dinfo->L1);
+      pari_printf("n1 = %lu, n2 = %lu, dl1 = %lu, dl2_0 = %lu, dl2_1 = %lu\n",
+          dinfo->n1, dinfo->n2, dinfo->dl1, dinfo->dl2_0, dinfo->dl2_1);
+    }
+
+    j_powers = 0;
+    if (J) {
+      compute_derivs = !!compute_derivs;
+      j_powers = Fp_powers(J, L + 1, Q);
+    }
+
+    btop = avma;
+    for (i = 0; i < dinfo->nprimes; ++i) {
+      pari_sp av = avma;
+      ulong p = dinfo->primes[i];
+      ulong t = dinfo->traces[i];
+      GEN modpoly_modp;
+
+      norm_eqn_update(ne, t, p, L);
+
+      av = avma;
+      modpoly_modp = polmodular_split_p_Flm(L, hilb, factu, ne, *db, dinfo);
+      if (J) {
+        modpoly_modp = eval_modpoly_modp(modpoly_modp, j_powers, ne, compute_derivs);
+        modpoly_modp = gerepileupto(av, modpoly_modp);
+      }
+      (void) ZM_incremental_CRT(&modpoly, modpoly_modp, &P, p);
+
+      if (gc_needed(btop, 2))
+        gerepileall(btop, 2, &modpoly, &P);
+    }
+    modpoly_disc_info_clear(dinfo);
+    gerepileall(zztop, 2, &modpoly, &P);
+  }
+
+  if (J)
+    return gerepileupto(ltop, FpM_red(modpoly, Q));
+  return gerepileupto(ltop, modpoly);
+}
+
+
 GEN
 polmodular_ZM(long L, long inv)
 {
-  GEN jdb, fdb, Phi;
+  GEN db, Phi;
 
   if (L < 2)
     pari_err_DOMAIN("polmodular_ZM", "L", "<", gen_2, stoi(L));
@@ -2062,16 +2126,9 @@ polmodular_ZM(long L, long inv)
   if ( ! uisprime(L))
     pari_err_IMPL("composite level");
 
-  if (L <= MAX_INTERNAL_MODPOLY_LEVEL)
-    return polmodular_small_ZM(L, inv);
-
-  jdb = polmodular_db_init(0, INV_J);
-  fdb = polmodular_db_init(0, inv);
-
-  Phi = polmodular0_ZM(L, inv, 0, 0, 0, &jdb, &fdb);
-
-  polmodular_db_clear(jdb);
-  polmodular_db_clear(fdb);
+  db = polmodular_db_init(inv);
+  Phi = polmodular0_ZM(L, inv, 0, 0, 0, &db);
+  polmodular_db_clear(db);
 
   return Phi;
 }
@@ -2107,7 +2164,7 @@ Fp_polmodular_evalx(
   long L, long inv, GEN J, GEN P, long v, int compute_derivs)
 {
   pari_sp av = avma;
-  GEN jdb, fdb, phi;
+  GEN db, phi;
 
   if (L <= MAX_INTERNAL_MODPOLY_LEVEL) {
     GEN tmp;
@@ -2127,15 +2184,10 @@ Fp_polmodular_evalx(
     return gerepilecopy(av, tmp);
   }
 
-  jdb = polmodular_db_init(0, INV_J);
-  fdb = polmodular_db_init(0, inv);
-
-  phi = polmodular0_ZM(L, inv, J, P, compute_derivs, &jdb, &fdb);
+  db = polmodular_db_init(inv);
+  phi = polmodular0_ZM(L, inv, J, P, compute_derivs, &db);
   phi = RgM_to_RgXV(phi, v);
-
-  polmodular_db_clear(jdb);
-  polmodular_db_clear(fdb);
-
+  polmodular_db_clear(db);
   return gerepilecopy(av, compute_derivs ? phi : gel(phi, 1));
 }
 

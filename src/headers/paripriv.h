@@ -296,7 +296,7 @@ long walk_surface_path(
   ulong path[], GEN phi, ulong p, ulong pi, long L, long depth,
   long max_len);
 GEN enum_j_with_endo_ring(
-  ulong j0, int endo_cert, norm_eqn_t ne, GEN *mpdb, GEN pcp, long max_elts);
+  ulong j0, int endo_cert, norm_eqn_t ne, GEN db, GEN pcp, long max_elts);
 
 /* Modular invariants */
 #define INV_J 0
@@ -315,16 +315,18 @@ ulong modfn_root(ulong j, norm_eqn_t ne, long inv);
 
 /* Internal polclass and polmodular functions, to allow sharing
  * modular polynomial cache */
-GEN polclass0(long D, long inv, long xvar, GEN *jdb, GEN *fdb);
+GEN polclass0(long D, long inv, long xvar, GEN *db);
 GEN polmodular0_ZM(
-  long L, long inv, GEN J, GEN Q, int compute_derivs, GEN *jdb, GEN *fdb);
+  long L, long inv, GEN J, GEN Q, int compute_derivs, GEN *db);
 
 
 /* Polmodular database maintenance */
-GEN polmodular_db_init(GEN levels, long inv);
+GEN polmodular_db_init(long inv);
 void polmodular_db_clear(GEN db);
-GEN polmodular_db_get(GEN *db, long L);
-GEN polmodular_db_getp(GEN *db, long L, ulong p);
+void polmodular_db_add_level(GEN *db, long L, long inv);
+void polmodular_db_add_levels(GEN *db, GEN levels, long inv);
+GEN polmodular_db_for_inv(GEN db, long inv);
+GEN polmodular_db_getp(GEN fdb, long L, ulong p);
 
 void random_curves_with_m_torsion(
   ulong *a4, ulong *a6, ulong *tx, ulong *ty,
