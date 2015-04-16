@@ -241,9 +241,9 @@ lfunzeta(void)
 }
 
 static GEN
-lfunzetainit_bitprec(long maxt, long maxs, long bitprec)
+lfunzetainit_bitprec(long maxt, long maxs, long der, long bitprec)
 {
-  return lfuninit_bitprec(lfunzeta(), maxt, maxs, bitprec);
+  return lfuninit_bitprec(lfunzeta(), maxt, maxs, der, bitprec);
 }
 
 GEN
@@ -643,7 +643,7 @@ chigenprimitive(GEN bnr, GEN CHI)
 /* The output is [t_LDESC_ABELREL, [bnf, polrel], [vector of lfuninits]] */
 
 GEN
-lfunabelianrelinit_bitprec(GEN bnf, GEN polrel, long maxt/*=50*/, long maxs/*=10*/, long bitprec)
+lfunabelianrelinit_bitprec(GEN bnf, GEN polrel, long maxt, long maxs, long der, long bitprec)
 {
   pari_sp ltop = avma;
   GEN cond, listchi, res, bnr, bnrschis, M;
@@ -662,22 +662,22 @@ lfunabelianrelinit_bitprec(GEN bnf, GEN polrel, long maxt/*=50*/, long maxs/*=10
   for (i = 1; i <= lc; ++i)
   {
     bnrschis = chigenprimitive(bnr, gel(listchi, i));
-    gel(res, i) = lfuninit_bitprec(lfunchigen(gel(bnrschis, 1), gel(bnrschis, 2), prec), maxt, maxs, bitprec);
+    gel(res, i) = lfuninit_bitprec(lfunchigen(gel(bnrschis, 1), gel(bnrschis, 2), prec), maxt, maxs, der, bitprec);
   }
   M = mkvec2(res, const_vecsmall(lc, 1));
   return gerepilecopy(ltop, mkvec3(mkvecsmall(t_LDESC_PRODUCT), lfunzetak(bnf, prec), M));
 }
 
 GEN
-lfunabelianrelinit(GEN bnf, GEN polrel, long maxt/*=50*/, long maxs/*=10*/, long prec)
+lfunabelianrelinit(GEN bnf, GEN polrel, long maxt, long maxs, long der, long prec)
 {
-  return lfunabelianrelinit_bitprec(bnf, polrel, maxt, maxs, prec2nbits(prec));
+  return lfunabelianrelinit_bitprec(bnf, polrel, maxt, maxs, der, prec2nbits(prec));
 }
 
 /* The output is [4, pol, [vector of lfuninits]] */
 
 static GEN
-lfunabelianinit_bitprec(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long bitprec)
+lfunabelianinit_bitprec(GEN pol, long maxt, long maxs, long der, long bitprec)
 {
   pari_sp ltop = avma;
   GEN bnf, p1;
@@ -685,14 +685,8 @@ lfunabelianinit_bitprec(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long bitpre
   if (typ(pol) != t_POL)
     pari_err_TYPE("lfunabelianinit", pol);
   bnf = Buchall(pol_x(3), 0, prec);
-  p1 = gel(lfunabelianrelinit_bitprec(bnf, pol, maxt, maxs, bitprec), 3);
+  p1 = gel(lfunabelianrelinit_bitprec(bnf, pol, maxt, maxs, der, bitprec), 3);
   return gerepilecopy(ltop, mkvec3(mkvecsmall(t_LDESC_PRODUCT), lfunzetak(pol, prec), p1));
-}
-
-static GEN
-lfunabelianinit(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long prec)
-{
-  return lfunabelianinit_bitprec(pol, maxt, maxs, prec2nbits(prec));
 }
 
 /*****************************************************************/
@@ -746,11 +740,11 @@ lfunzetak(GEN bnf, long prec)
 /* The output is an ordinary lfuninit */
 
 static GEN
-lfunzetak0init_bitprec(GEN bnf, long maxt, long maxs, long bitprec)
+lfunzetak0init_bitprec(GEN bnf, long maxt, long maxs, long der, long bitprec)
 {
   pari_sp ltop = avma;
   GEN ldata = lfunzetak(bnf, nbits2prec(bitprec));
-  return gerepileupto(ltop, lfuninit_bitprec(ldata, maxt, maxs, bitprec));
+  return gerepileupto(ltop, lfuninit_bitprec(ldata, maxt, maxs, der, bitprec));
 }
 
 /* From now on we assume the Artin conjecture that $\z_K(s)$ is divisible by
@@ -759,7 +753,7 @@ vector of lfuninits (including d=1), of which we simply must take the product.
 */
 
 static GEN
-lfunzetakzinit_bitprec(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long bitprec)
+lfunzetakzinit_bitprec(GEN pol, long maxt, long maxs, long der, long bitprec)
 {
   pari_sp ltop = avma;
   GEN nf, Vga, nfvec, ldata, N, Ldz, ldataz, p1, Ldkz;
@@ -767,7 +761,7 @@ lfunzetakzinit_bitprec(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long bitprec
   double E, A;
   D = bitprec; prec = nbits2prec(bitprec);
   if (degpol(pol) == 1)
-    return lfunzetainit_bitprec(maxt, maxs, bitprec);
+    return lfunzetainit_bitprec(maxt, maxs, der, bitprec);
   if (!maxt) maxt = 50;
   maxt = maxss(maxt, 2);
   if (!maxs) maxs = 10;
@@ -784,25 +778,25 @@ lfunzetakzinit_bitprec(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long bitprec
   E = LOG2*prec2nbits(nbits2prec(NEWD));
   N = gabs(member_disc(nf), prec);
   L = (long) ceil(pow(E/(d*M_PI)+(A/(2*M_PI))*log(E/(d*M_PI)),d/2.)*sqrt((double)(2*itos(N))))+5;
-  Ldz = lfunzetainit_bitprec(maxt, maxs, bitprec);
+  Ldz = lfunzetainit_bitprec(maxt, maxs, der, bitprec);
   ldataz = ldesc_get_ldata(Ldz);
   nfvec = dirdiv(dirzetak(nf, stoi(L)), ldata_vecan(ldata_get_an(ldataz), L, prec));
   ldata = mkvecn(6, mkvec2(mkvecsmall(t_LFUN_GENERIC), nfvec), gen_0, Vga, gen_0, N, gen_1);
-  Ldkz =  lfuninit_bitprec(ldata, maxt, maxs, bitprec);
+  Ldkz =  lfuninit_bitprec(ldata, maxt, maxs, der, bitprec);
   return gerepilecopy(ltop, lfunproduct(lfunzetak(pol, prec), Ldkz, Ldz));
 }
 
 /* Assume zkz is given by lfunzetakzinit */
 
 static GEN
-lfunzetakkinit_bitprec(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long bitprec)
+lfunzetakkinit_bitprec(GEN pol, long maxt, long maxs, long der, long bitprec)
 {
   pari_sp ltop = avma;
   GEN nf, nfs, polk, nfk, Vga, nfvec, ldata, N, p1, p2, Ldkk, Ldz;
   long r1k, r2k, r1, r2, d, L, D, NEWD, l3, i, prec;
   double E, A;
   if (poldegree(pol, -1) == 1)
-    return lfunzetainit_bitprec(maxt, maxs, bitprec);
+    return lfunzetainit_bitprec(maxt, maxs, der, bitprec);
   prec = nbits2prec(bitprec);
   if (!maxt) maxt = 50;
   maxt = maxss(maxt, 2);
@@ -811,9 +805,9 @@ lfunzetakkinit_bitprec(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long bitprec
   p1 = member_sign(nf);
   r1 = itos(gel(p1, 1)); r2 = itos(gel(p1, 2));
   nfs = nfsubfields(nf, 0);
-  polk = gel(gel(nfs, glength(nfs) - 1), 1);
-  if (gequal(polk, pol_x(0)))
-    return gerepilecopy(ltop, lfunzetakzinit_bitprec(pol, maxt, maxs, bitprec));
+  if (lg(nfs) < 3)
+    return gerepilecopy(ltop, lfunzetakzinit_bitprec(pol, maxt, maxs, der, bitprec));
+  polk = gel(gel(nfs, lg(nfs) - 2), 1);
   nfk = nfinit0(polk, 0, prec);
   p2 = member_sign(nfk);
   r1k = itos(gel(p2, 1)); r2k = itos(gel(p2, 2));
@@ -831,8 +825,8 @@ lfunzetakkinit_bitprec(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long bitprec
   /* FIXME : can overflow if N too large. */
   nfvec = dirdiv(dirzetak(nf, stoi(L)), dirzetak(nfk, stoi(L)));
   ldata = mkvecn(6, mkvec2(mkvecsmall(t_LFUN_GENERIC), nfvec), gen_0, Vga, gen_0, N, gen_1);
-  Ldkk = lfunzetakkinit_bitprec(polk, maxt, maxs, bitprec);
-  Ldz = lfuninit_bitprec(ldata, maxt, maxs, bitprec);
+  Ldkk = lfunzetakkinit_bitprec(polk, maxt, maxs, der, bitprec);
+  Ldz = lfuninit_bitprec(ldata, maxt, maxs, der, bitprec);
   return gerepilecopy(ltop, lfunproduct(lfunzetak(pol, prec), Ldkk, Ldz));
 }
 
@@ -844,28 +838,28 @@ lfunzetakkinit_bitprec(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long bitprec
    so can be used directly. */
 
 GEN
-lfunzetakinit_bitprec(GEN ldata, long maxt, long maxs, long flag, long bitprec)
+lfunzetakinit_bitprec(GEN ldata, long maxt, long maxs, long der, long flag, long bitprec)
 {
   GEN bnf = gel(ldata_get_an(ldata), 2);
   GEN nf = bnf_get_nf(bnf), pol = nf_get_pol(nf);
   long v = fetch_var();
   if (nf_get_degree(nf) == 1)
-    return lfunzetainit_bitprec(maxt, maxs, bitprec);
+    return lfunzetainit_bitprec(maxt, maxs, der, bitprec);
   if (rnfisabelian(pol_x(v), pol) && flag >= 0) flag = 4;
   delete_var();
-  if (flag < 0) return lfunzetak0init_bitprec(bnf, maxt, maxs, bitprec);
-  else if (flag == 0) return lfunzetakkinit_bitprec(pol, maxt, maxs, bitprec);
-  else if (flag == 1) return lfunzetakzinit_bitprec(pol, maxt, maxs, bitprec);
-  else if (flag == 2) return lfunzetak0init_bitprec(pol, maxt, maxs, bitprec);
-  else if (flag == 4) return lfunabelianinit_bitprec(pol, maxt, maxs, bitprec);
+  if (flag < 0) return lfunzetak0init_bitprec(bnf, maxt, maxs, der, bitprec);
+  else if (flag == 0) return lfunzetakkinit_bitprec(pol, maxt, maxs, der, bitprec);
+  else if (flag == 1) return lfunzetakzinit_bitprec(pol, maxt, maxs, der, bitprec);
+  else if (flag == 2) return lfunzetak0init_bitprec(pol, maxt, maxs, der, bitprec);
+  else if (flag == 4) return lfunabelianinit_bitprec(pol, maxt, maxs, der, bitprec);
   else pari_err(e_MISC, "incorrect flag in lfunzetakinit");
   return NULL;
 }
 
 GEN
-lfunzetakinit(GEN pol, long maxt/*=50*/, long maxs/*=10*/, long flag/*=0*/, long prec)
+lfunzetakinit(GEN pol, long maxt, long maxs, long der, long flag, long prec)
 {
-  return lfunzetakinit_bitprec(pol, maxt, maxs, flag, prec2nbits(prec));
+  return lfunzetakinit_bitprec(pol, maxt, maxs, der, flag, prec2nbits(prec));
 }
 
 /***************************************************************/
@@ -899,12 +893,12 @@ lfunmfspec(GEN ldata, long prec)          /* vec */
   {
     ldataf = ldesc_get_ldata(ldata);
     if (lfun_get_maxt(ldesc_get_tech(ldata)) < ldata_get_weight(ldataf))
-      ldata = lfuninit(ldataf, 2, ldata_get_weight(ldataf) + 1, prec);
+      ldata = lfuninit(ldataf, 2, ldata_get_weight(ldataf) + 1, 0, prec);
   }
   else
   {
     ldataf = lfun_get_ldataf(ldata, prec);
-    ldata = lfuninit(ldataf, 2, maxss(20, ldata_get_weight(ldataf) + 1), prec);
+    ldata = lfuninit(ldataf, 2, maxss(20, ldata_get_weight(ldataf) + 1), 0, prec);
   }
   sd = ldata_get_selfdual(ldataf);
   Vga = ldata_get_gammavec(ldataf);
@@ -1181,7 +1175,7 @@ lfunsymsqspec(GEN ldata, long prec)
   {
     case 2: ldata = lfunsymsq(ldata, NULL, prec); /* FT */
     case 1: ldataf = ldata;
-      ldata = lfuninit(ldata, 2, ldata_get_weight(ldata) + 1, prec); /* FT */
+      ldata = lfuninit(ldata, 2, ldata_get_weight(ldata) + 1, 0, prec); /* FT */
   }
   k = ldata_get_weight(ldataf);
   /* Warning: k is the weight of the symmetric square, not of the form. */

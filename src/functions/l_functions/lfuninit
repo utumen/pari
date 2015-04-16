@@ -1,9 +1,11 @@
 Function: lfuninit
 Section: l_functions
 C-Name: lfuninit
-Prototype: GD0,L,D0,L,p
-Help: lfuninit(ldata,{maxt=50},{maxs=10}): precompute data for evaluating L
-  function up to height maxt and real part of s less than maxs.
+Prototype: GD0,L,D0,L,D0,L,p
+Help: lfuninit(ldata,{maxt=50},{maxs=10},{der=0}): precompute data
+ for evaluating the L function given by ldata (and its derivatives
+ of order der, if set)
+ up to height maxt and real part of s less than maxs.
   ldata is usually a 6 or 7 component vector [an,real,vga,w,N,e,{R}]
   describing the L function, see ??lfuninit, but it can also be the output
   of other lfunxxx initialization functions, or even a polynomial.
@@ -22,6 +24,7 @@ Doc: fundamental initalization function for all functions linked to the
  $N$ is the conductor (the exponent $d/2+3$ can be reduced to $d/2+2$ when $d=1$
  and $d=2$). The variable \kbd{maxs} is the largest real part of $s$, and has
  almost no effect on the computation speed, unless chosen unreasonably large.
+ The variable \kbd{der} is the maximum order of derivation allowed.
  The \kbd{ldata} structure is of the form
 
  \kbd{ldata = [dir,real,Vga,w,N,eps,{r}]}, where \kbd{r} is optional, and:

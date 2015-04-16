@@ -979,16 +979,16 @@ lfunthetaspec_bitprec(GEN data, long bitprec)
 /*******************************************************************/
 
 static GEN
-lfunparams(GEN ldata, long maxt, long maxs, long bitprec,
+lfunparams(GEN ldata, long maxt, long maxs, long der, long bitprec,
            long *pt_newprec, long *pt_M, long *pt_m0, long *pt_sig)
 {
   GEN Vga, N;
-  long NEWD, sig, m0, k, k1, d, M;
-  long newsig;
+  long derprec, NEWD, sig, m0, k, k1, d, M, newsig;
   double E, hd, A, Ap, logN, Ep, X1;
   Vga = ldata_get_gammavec(ldata); d = lg(Vga)-1;
   k = ldata_get_weight(ldata); N = ldata_get_conductor(ldata);
-  NEWD = (long) ceil(bitprec+(M_PI/(4*LOG2))*d*maxt);
+  derprec = der ? der*log(der)-der+1: 0;
+  NEWD = (long) ceil(bitprec+derprec/LOG2+(M_PI/(4*LOG2))*d*maxt);
   E = LOG2*NEWD;
   sig = maxss(maxs, k - maxs);
   hd = d*M_PI*M_PI/(2*(E+maxdd(M_PI*labs(maxt)*d/2,(d*(sig-1)-1)*log(E))));
@@ -1040,7 +1040,7 @@ lfuncenterderivspec_bitprec(GEN ldesc, long j0, long bitprec)
   prec = nbits2prec(bitprec);
   ldata = lfun_get_ldataf(ldesc, prec);
   k = ldata_get_weight(ldata);
-  h = lfunparams(ldata, 1, k/2 + 1, bitprec, &NEWD, &M, NULL, NULL);
+  h = lfunparams(ldata, 1, k/2 + 1, j0, bitprec, &NEWD, &M, NULL, NULL);
   poq = powersr(mpexp(h), M);
   sqN = gsqrt(ldata_get_conductor(ldata), prec);
   fa = odd(j0)? gneg(ldata_get_rootno(ldata)): ldata_get_rootno(ldata);
@@ -1065,7 +1065,7 @@ lfuncenterderivspec_bitprec(GEN ldesc, long j0, long bitprec)
 }
 
 GEN
-lfuninit_bitprec(GEN ldata, long maxt, long maxs, long bitprec)
+lfuninit_bitprec(GEN ldata, long maxt, long maxs, long der, long bitprec)
 {
   pari_sp ltop = avma;
   GEN vecan, K, R, h, thetainit;
@@ -1106,15 +1106,15 @@ lfuninit_bitprec(GEN ldata, long maxt, long maxs, long bitprec)
         if (fl)
           return gcopy(ldata);
         else
-          return lfuninit_bitprec(ldesc_get_ldata(ldata), maxt, maxs, bitprec);
+          return lfuninit_bitprec(ldesc_get_ldata(ldata), maxt, maxs, der, bitprec);
       }
     }
   }
   ldata = lfun_get_ldataf(ldata, nbits2prec(bitprec));
   if (ldata_get_type(ldata)==t_LFUN_NF)
-    return lfunzetakinit_bitprec(ldata, maxt, maxs, 0, bitprec);
+    return lfunzetakinit_bitprec(ldata, maxt, maxs, der, 0, bitprec);
   maxt = labs(maxt);
-  h = lfunparams(ldata, maxt, maxs, bitprec, &NEWD, &M, &m0, &ssig);
+  h = lfunparams(ldata, maxt, maxs, der, bitprec, &NEWD, &M, &m0, &ssig);
   mNEWD = NEWD + ssig;
   hd = LOG2/m0; prec = nbits2prec(NEWD);
   Vga = ldata_get_gammavec(ldata); d = lg(Vga)-1;
@@ -1266,9 +1266,9 @@ lfuninit_bitprec(GEN ldata, long maxt, long maxs, long bitprec)
 }
 
 GEN
-lfuninit(GEN ldata, long maxt, long maxs, long prec)
+lfuninit(GEN ldata, long maxt, long maxs, long der, long prec)
 {
-  return lfuninit_bitprec(ldata, maxt, maxs, prec2nbits(prec));
+  return lfuninit_bitprec(ldata, maxt, maxs, der, prec2nbits(prec));
 }
 
 static long
@@ -1358,6 +1358,14 @@ lfun_genproduct(GEN data, GEN s, long bitprec,
   return gerepileupto(av, r);
 }
 
+static long
+der_level(GEN s)
+{
+  return typ(s) == t_SER? signe(s) ? lg(s)-2
+                                   : valp(s) + lg(s)-2
+                        : 0;
+}
+
 /* If flag is odd, return Lambda(s), otherwise L(s). */
 
 GEN
@@ -1369,22 +1377,12 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
   long k, prec, ts = typ(s), precinit = nbits2prec(bitprec);
   if (ts == t_POL || ts == t_RFRAC)
     s = toser_i(s);
-  if (typ(s) == t_SER)
-  {
-    if (signe(s))
-    {
-      long n = lg(s)-2, m = (long)(n*log(n)-n)/LOG2;
-      bitprec += m;
-      if (DEBUGLEVEL)
-        err_printf("lfun: added %ld bits\n", m);
-    }
-  }
   sa = polcoeff0(s, 0, -1);
   if (mustinit(ldata, sa))
   {
     long maxt = 2 + (long)ceil(fabs(gtodouble(gimag(sa))));
     long maxs = 2 + (long)ceil(fabs(gtodouble(greal(sa))));
-    ldata = lfuninit_bitprec(ldata, maxt, maxs, bitprec);
+    ldata = lfuninit_bitprec(ldata, maxt, maxs, der_level(s), bitprec);
   }
   if (ldesc_get_type(ldata) == t_LDESC_PRODUCT)
     return lfun_genproduct(ldata, s, bitprec,
@@ -1570,7 +1568,10 @@ lfuncenterderiv_bitprec(GEN ldata, long j0, long bitprec)
         && !ldata_get_residue(ldataf) && ldata_isreal(ldataf))
       return lfuncenterderivspec_bitprec(ldata, j0, bitprec);
     else
-      ldata = lfuninit_bitprec(ldata, 0, (1 + ldata_get_weight(ldata))/2, bitprec);
+    {
+      long w = ldata_get_weight(ldata);
+      ldata = lfuninit_bitprec(ldata, 0, (1 + w)/2, j0, bitprec);
+    }
   }
   ldataf = ldesc_get_ldata(ldata); tech = ldesc_get_tech(ldata);
   k = ldata_get_weight(ldataf); gk = stoi(k);
@@ -1625,7 +1626,10 @@ lfunhardy_bitprec(GEN ldata, GEN t, long bitprec)
   maxt = labs((long)ceil(gtodouble(greal(t))));
   ldataf = lfun_get_ldataf(ldata, prec);
   if (!is_ldesc(ldata) || ldesc_get_type(ldata) != t_LDESC_INIT)
-    ldata = lfuninit_bitprec(ldata, maxt, 2 + ldata_get_weight(ldataf)/2, bitprec);
+  {
+    long w = ldata_get_weight(ldataf);
+    ldata = lfuninit_bitprec(ldata, maxt, 2 + w/2, der_level(t), bitprec);
+  }
   if (ldesc_get_type(ldata) == t_LDESC_PRODUCT)
     return lfun_genproduct(ldata, t, bitprec, lfunhardy_zero);
   else

@@ -483,7 +483,7 @@ lfuncenterinit_bitprec(GEN ldata, long maxt, long bitprec)
   if (is_ldesc(ldata) && ldesc_get_type(ldata) == t_LDESC_INIT)
     return ldata;
   ldata = lfun_get_ldataf(ldata, nbits2prec(bitprec));
-  return lfuninit_bitprec(ldata, maxt, 2 + ldata_get_weight(ldata)/2, bitprec);
+  return lfuninit_bitprec(ldata, maxt, 2 + ldata_get_weight(ldata)/2, 0, bitprec);
 }
 
 long
