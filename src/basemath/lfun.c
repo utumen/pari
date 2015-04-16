@@ -143,6 +143,15 @@ lfun_get_Residue(GEN tech) { return gel(tech, 3);}
 GEN
 lfun_get_ehk(GEN tech) { return gel(tech, 4);}
 
+GEN
+lfun_get_k2(GEN tech) { return gmael(tech, 5, 1);}
+
+GEN
+lfun_get_w2(GEN tech) { return gmael(tech, 5, 2);}
+
+GEN
+lfun_get_expot(GEN tech) { return gmael(tech, 5, 3);}
+
 long
 lfun_get_maxt(GEN tech) { return itos(gmael(tech, 5, 4));}
 
@@ -151,9 +160,6 @@ lfun_get_maxs(GEN tech) { return itos(gmael(tech, 5, 5));}
 
 GEN
 lfun_get_factgammavec(GEN tech) { return gmael(tech, 5, 6); }
-
-GEN
-lfun_get_predata(GEN tech) { return gel(tech, 5);}
 
 GEN
 theta_get_an(GEN tdata)        { return gel(tdata, 1);}
@@ -1627,9 +1633,8 @@ lfunhardy_bitprec(GEN ldata, GEN t, long bitprec)
     GEN h;
     GEN ldataf = ldesc_get_ldata(ldata);
     GEN tech = ldesc_get_tech(ldata);
-    GEN predata = lfun_get_predata(tech);
-    GEN k2 = gel(predata, 1), w2 = gel(predata, 2);
-    GEN expot = gel(predata, 3);
+    GEN k2 = lfun_get_k2(tech), w2 = lfun_get_w2(tech);
+    GEN expot = lfun_get_expot(tech);
     if (maxt > lfun_get_maxt(tech))
       pari_warn(warner,"lfunhardy to larger height than initialization");
     d = ldata_get_degree(ldataf);
