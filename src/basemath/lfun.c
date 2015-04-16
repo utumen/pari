@@ -1369,7 +1369,7 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
   long k, prec, ts = typ(s), precinit = nbits2prec(bitprec);
   if (ts == t_POL || ts == t_RFRAC)
     s = toser_i(s);
-  if (typ(s) == t_SER);
+  if (typ(s) == t_SER)
   {
     if (signe(s))
     {
