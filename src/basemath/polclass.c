@@ -1301,8 +1301,7 @@ polclass0(long D, long inv, long xvar, GEN *db)
       polmodular_db_add_level(db, SMALL_PRIMES[i], INV_J);
     vfactors >>= 1;
   }
-  if (h > 1)
-    polmodular_db_add_levels(db, PCP_GEN_NORMS(pcp), inv);
+  polmodular_db_add_levels(db, PCP_GEN_NORMS(pcp), inv);
 
   nprimes = lg(prime_lst) - 1;
   precalculate_coeff(&T, &e, prime_lst, &n_curves_tested, D, u, h, inv, pcp, *db, xvar);
