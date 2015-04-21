@@ -152,14 +152,17 @@ lfun_get_w2(GEN tech) { return gmael(tech, 5, 2);}
 GEN
 lfun_get_expot(GEN tech) { return gmael(tech, 5, 3);}
 
-long
-lfun_get_maxt(GEN tech) { return itos(gmael(tech, 5, 4));}
-
-long
-lfun_get_maxs(GEN tech) { return itos(gmael(tech, 5, 5));}
-
 GEN
-lfun_get_factgammavec(GEN tech) { return gmael(tech, 5, 6); }
+lfun_get_factgammavec(GEN tech) { return gmael(tech, 5, 4); }
+
+long
+lfun_get_maxs(GEN tech) { return mael3(tech, 5, 5, 1); }
+
+long
+lfun_get_maxt(GEN tech) { return mael3(tech, 5, 5, 2); }
+
+long
+lfun_get_der(GEN tech)  { return mael3(tech, 5, 5, 3); }
 
 GEN
 theta_get_an(GEN tdata)        { return gel(tdata, 1);}
@@ -1261,7 +1264,7 @@ lfuninit_bitprec(GEN data, long maxt, long maxs, long der, long bitprec)
     GEN expot, w2, predata;
     expot = gdivgs(gadd(gmulsg(d, gsubgs(k2, 1)), vecsum(Vga)), 4);
     w2 = gsqrt(eno, prec);
-    predata = mkvecn(6, k2, w2, expot, stoi(maxt), stoi(maxs), gammafactor(Vga));
+    predata = mkvec5(k2, w2, expot, gammafactor(Vga), mkvecsmall3(maxs, maxt, der));
     p8 = mkvec3(mkvecsmall(t_LDESC_INIT),ldata, mkvec5(h, pol, R, ehk, predata));
   }
   return gerepilecopy(ltop, p8);
