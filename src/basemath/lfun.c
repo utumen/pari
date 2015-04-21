@@ -1019,7 +1019,7 @@ lfunparams(GEN ldata, long maxt, long maxs, long der, long bitprec,
 }
 
 static GEN
-lfunspecinit(GEN data, GEN h, long M, long maxs, long bitprec)
+lfuninit_vecc_spec(GEN data, GEN h, long M, long maxs, long bitprec)
 {
   pari_sp ltop = avma;
   GEN vecc, poq, sqN, ldata = ldesc_get_ldata(data);
@@ -1035,6 +1035,93 @@ lfunspecinit(GEN data, GEN h, long M, long maxs, long bitprec)
   for (m = 0; m <= M; ++m)
     gel(vecc, m + 1) = lfuntheta0_bitprec(data, gdiv(gel(poq, m + 1), sqN), 0, bitprec);
   return gerepileupto(ltop, vecc);
+}
+
+static GEN
+lfuninit_vecc(GEN thetainit, long L, GEN N, GEN h, long M, long m0, long ssig, long d, long NEWD)
+{
+  pari_timer ti;
+  long cnt = 0, neval = 0;
+  long prec = nbits2prec(NEWD);
+  GEN vecan = theta_get_an(thetainit), K = theta_get_K(thetainit);
+  GEN sqN = gsqrt(N, prec);
+  GEN d2 = gdivgs(gen_2, d), sqNd = gpow(sqN, d2, prec);
+  GEN d2d = gpow(gen_2, d2, prec);
+  GEN h2d = gdivgs(gmulsg(2, h), d), eh2d = gexp(h2d, prec);
+  double LL = log(L), hd = LOG2/m0;
+  long v0 = (long)(floor(LL/LOG2)), l1 = v0 + 1;
+  GEN vroots = mkvroots(d, L + 1, 1, prec);
+  GEN mvec, tmp, tmp0, vecc;
+  long i, m, rr;
+  if (DEBUGLEVEL >= 1)
+  {
+    neval = (long) ceil(L/(2*(1-exp(-hd))));
+    err_printf("expected evaluations: %ld\n", neval);
+    cnt = 0; timer_start(&ti);
+  }
+  mvec = cgetg(l1 + 1, t_MAT);
+  for (i = 1; i <= l1; ++i) gel(mvec, i) = cgetg(m0+1, t_COL);
+  tmp0 = gen_1;
+  for (rr = 0; rr < m0; ++rr)
+  {
+    long qq;
+    tmp = tmp0; tmp0 = gmul(tmp0, eh2d);
+    for (qq = 0; qq <= v0; ++qq)
+    {
+      pari_sp btop = avma, av2;
+      GEN tmp2 = zerovec(qq + 1);
+      long n2;
+      long qNEWD = NEWD + qq*ssig/v0;
+      double tmplim = pow(gtodouble(tmp), d/2.);
+      long lim1 = (floor(L/tmplim) - 1)/2;
+      GEN fa;
+      if (lim1 < 0) lim1 = 0;
+      fa = mpdiv(tmp, sqNd);
+      tmp = gmul(tmp, d2d);
+      if (DEBUGLEVEL >= 1) cnt += lim1+1;
+      av2 = avma;
+      for (n2 = 0; n2 <= lim1; ++n2)
+      {
+        long l17 = qq + 1;
+        long j, ind;
+        GEN tmp3 = cgetg(l17+1, t_VEC);
+        ind = 2*n2 + 1;
+        for (j = 1; j <= l17; ++j, ind *= 2)
+          gel(tmp3, j) = ind <= L ? gel(vecan, ind) : gen_0;
+        if (!gequal0(tmp3))
+          tmp2 = gadd(tmp2, gmul(gammamellininvrt_bitprec(K, mpmul(gel(vroots, n2 + 1), fa), qNEWD), tmp3));
+        if (gc_needed(av2, 1))
+        {
+          if (DEBUGMEM>1) pari_warn(warnmem,"lfuninit, %ld/%ld/%ld",n2,rr,m0-1);
+          tmp2 = gerepileupto(av2, tmp2);
+        }
+      }
+      gerepileall(btop, 2, &tmp2, &tmp);
+      gcoeff(mvec, rr + 1, qq + 1) = tmp2;
+    }
+    if (DEBUGLEVEL >= 1)
+    {
+      if (rr==0)
+      {
+        long nectime = neval*timer_delay(&ti)/L;
+        err_printf("expected time: %ld ms\n", nectime);
+      }
+      err_printf("%ld ",cnt);
+    }
+  }
+  if (DEBUGLEVEL >= 1) pari_printf("\n");
+  vecc = cgetg(M + 2, t_VEC);
+  for (m = 0; m <= M; ++m)
+  {
+    pari_sp btop = avma;
+    GEN s = gen_0;
+    long qp, qq = m/m0, rr = m%m0;
+    long v = (long) floor((LL-rr*hd)/LOG2);
+    for (qp = qq; qp <= v; ++qp)
+      s = gadd(s, gel(gcoeff(mvec, rr + 1, qp + 1), qp - qq + 1));
+    gel(vecc, m + 1) = gerepileupto(btop, s);
+  }
+  return vecc;
 }
 
 static int
@@ -1062,13 +1149,13 @@ lfuninit_bitprec(GEN data, long maxt, long maxs, long der, long bitprec)
   pari_sp ltop = avma;
   GEN R, h, thetainit, theta, ldata;
   GEN qk, poqk, ehk, pol, eno, Vga, r, k2;
-  GEN N, tmp0;
-  GEN mvec, tmp, fa, vecc = gen_0;
+  GEN N;
+  GEN vecc = gen_0;
   GEN res, tinf;
-  double hd;
   long M, L, k, d, fle, flr;
   long NEWD, mNEWD, ssig, prec;
-  long v, i, m, m0, lim1, qq, rr;
+  long m, m0;
+  GEN expot, w2, predata;
   if (maxt < 0) maxt = 50;
   if (maxs < 0) maxs = 10;
   if (!bitprec) bitprec = 128;
@@ -1093,7 +1180,7 @@ lfuninit_bitprec(GEN data, long maxt, long maxs, long der, long bitprec)
     return lfunzetakinit_bitprec(ldata, maxt, maxs, der, 0, bitprec);
   h = lfunparams(ldata, maxt, maxs, der, bitprec, &NEWD, &M, &m0, &ssig);
   mNEWD = NEWD + ssig;
-  hd = LOG2/m0; prec = nbits2prec(NEWD);
+  prec = nbits2prec(NEWD);
   Vga = ldata_get_gammavec(ldata); d = lg(Vga)-1;
   r = ldata_get_residue(ldata); k = ldata_get_weight(ldata);
   N = ldata_get_conductor(ldata); eno = ldata_get_rootno(ldata);
@@ -1114,88 +1201,9 @@ lfuninit_bitprec(GEN data, long maxt, long maxs, long der, long bitprec)
     L = (long) ceil(L/sqrt(2));
   }
   if (lfunisvgaell(Vga, 0))
-    vecc = lfunspecinit(theta, h, M, maxs, mNEWD);
+    vecc = lfuninit_vecc_spec(theta, h, M, maxs, mNEWD);
   else
-  {
-    pari_timer ti;
-    long cnt = 0, neval = 0;
-    GEN vecan = theta_get_an(thetainit), K = theta_get_K(thetainit);
-    GEN sqN = gsqrt(N, prec);
-    GEN d2 = gdivgs(gen_2, d), sqNd = gpow(sqN, d2, prec);
-    GEN d2d = gpow(gen_2, d2, prec);
-    GEN h2d = gdivgs(gmulsg(2, h), d), eh2d = gexp(h2d, prec);
-    double LL = log(L);
-    long v0 = (long)(floor(LL/LOG2)), l1 = v0 + 1;
-    GEN vroots = mkvroots(d, L + 1, 1, prec);
-    if (DEBUGLEVEL >= 1)
-    {
-      neval = (long) ceil(L/(2*(1-exp(-hd))));
-      err_printf("expected evaluations: %ld\n", neval);
-      cnt = 0; timer_start(&ti);
-    }
-    mvec = cgetg(l1 + 1, t_MAT);
-    for (i = 1; i <= l1; ++i) gel(mvec, i) = cgetg(m0+1, t_COL);
-    tmp0 = gen_1;
-    for (rr = 0; rr < m0; ++rr)
-    {
-      long qq;
-      tmp = tmp0; tmp0 = gmul(tmp0, eh2d);
-      for (qq = 0; qq <= v0; ++qq)
-      {
-        pari_sp btop = avma, av2;
-        GEN tmp2 = zerovec(qq + 1);
-        long n2;
-        long qNEWD = NEWD + qq*ssig/v0;
-        double tmplim = pow(gtodouble(tmp), d/2.);
-        lim1 = (floor(L/tmplim) - 1)/2;
-        if (lim1 < 0) lim1 = 0;
-        fa = mpdiv(tmp, sqNd);
-        tmp = gmul(tmp, d2d);
-        if (DEBUGLEVEL >= 1) cnt += lim1+1;
-        av2 = avma;
-        for (n2 = 0; n2 <= lim1; ++n2)
-        {
-          long l17 = qq + 1;
-          long j, ind;
-          GEN tmp3 = cgetg(l17+1, t_VEC);
-          ind = 2*n2 + 1;
-          for (j = 1; j <= l17; ++j, ind *= 2)
-            gel(tmp3, j) = ind <= L ? gel(vecan, ind) : gen_0;
-          if (!gequal0(tmp3))
-            tmp2 = gadd(tmp2, gmul(gammamellininvrt_bitprec(K, mpmul(gel(vroots, n2 + 1), fa), qNEWD), tmp3));
-          if (gc_needed(av2, 1))
-          {
-            if (DEBUGMEM>1) pari_warn(warnmem,"lfuninit, %ld/%ld/%ld",n2,rr,m0-1);
-            tmp2 = gerepileupto(av2, tmp2);
-          }
-        }
-        gerepileall(btop, 2, &tmp2, &tmp);
-        gcoeff(mvec, rr + 1, qq + 1) = tmp2;
-      }
-      if (DEBUGLEVEL >= 1)
-      {
-        if (rr==0)
-        {
-          long nectime = neval*timer_delay(&ti)/L;
-          err_printf("expected time: %ld ms\n", nectime);
-        }
-        err_printf("%ld ",cnt);
-      }
-    }
-    if (DEBUGLEVEL >= 1) pari_printf("\n");
-    vecc = cgetg(M + 2, t_VEC);
-    for (m = 0; m <= M; ++m)
-    {
-      pari_sp btop = avma;
-      GEN s = gen_0;
-      long qp;
-      qq = m/m0; rr = m%m0;
-      v = (long) floor((LL-rr*hd)/LOG2);
-      for (qp = qq; qp <= v; ++qp)
-        s = gadd(s, gel(gcoeff(mvec, rr + 1, qp + 1), qp - qq + 1));
-      gel(vecc, m + 1) = gerepileupto(btop, s);
-    }
-  }
+    vecc = lfuninit_vecc(thetainit, L, N, h, M, m0, ssig, d, NEWD);
   qk = mpexp(gdivgs(gmulsg(k, h), 2));
   poqk = gpowers(qk, M); gel(poqk, 1) = ghalf;
   pol = cgetg(M + 3, t_POL);
@@ -1223,14 +1231,11 @@ lfuninit_bitprec(GEN data, long maxt, long maxs, long der, long bitprec)
     }
   }
   else ehk = invr(qk);
-  {
-    GEN expot, w2, predata;
-    expot = gdivgs(gadd(gmulsg(d, gsubgs(k2, 1)), vecsum(Vga)), 4);
-    w2 = gsqrt(eno, prec);
-    predata = mkvec5(k2, w2, expot, gammafactor(Vga),
-                         mkvecsmall4(maxs, maxt, der, bitprec));
-    res = mkvec3(mkvecsmall(t_LDESC_INIT),ldata, mkvec5(h, pol, R, ehk, predata));
-  }
+  expot = gdivgs(gadd(gmulsg(d, gsubgs(k2, 1)), vecsum(Vga)), 4);
+  w2 = gsqrt(eno, prec);
+  predata = mkvec5(k2, w2, expot, gammafactor(Vga),
+      mkvecsmall4(maxs, maxt, der, bitprec));
+  res = mkvec3(mkvecsmall(t_LDESC_INIT),ldata, mkvec5(h, pol, R, ehk, predata));
   return gerepilecopy(ltop, res);
 }
 
