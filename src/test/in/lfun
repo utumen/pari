@@ -88,11 +88,14 @@ L=vec2gen([[(p,d)->my(id=idealprimedec(K,p));simplify(lift(prod(i=1,#id,1-Mod(j^
 algdep(exp(lfun(L,0,1)),3)
 
 /* GENUS 2 curve */
+P=x^6+58*x^5+1401*x^4+18038*x^3+130546*x^2+503516*x+808561;
+print("Curve y^2=",P);
 hcfp(eq,p) = polrecip(hyperellcharpoly(eq*Mod(1,p)));
-L=vec2gen([[(p,d)->hcfp(x^6+58*x^5+1401*x^4+18038*x^3+130546*x^2+503516*x+808561,p),[2, 1+3*x+5*x^2+6*x^3+4*x^4], [13, 1+5*x+13*x^2] ], 0, [0,0,1,1], 1, 169, 1]);
-default("realprecision",16)
+L=vec2gen([[(p,d)->hcfp(P,p),[2, 1+3*x+5*x^2+6*x^3+4*x^4], [13, 1+5*x+13*x^2] ], 0, [0,0,1,1], 1, 169, 1]);
+default("realprecision",19)
 lfuncheckfeq(L)
 
+print("Curve y^2=",x^5+x);
 fun(p)=
 {
   my(p16=p%16,p8=p16%8,c,d);
@@ -108,8 +111,9 @@ L=vec2gen([[(p,d)->polrecip(fun(p)),[2, 1]], 0, [0,0,1,1], 1, 2^16, -1]);
 default("realprecision",38)
 lfuncheckfeq(L)
 lfunrootres(L)
-lfuncenterderiv(L,0)
+lfuncenterderiv(L,1)
 
+print("Curve y^2=",x^5+1);
 B=bnfinit(polcyclo(5));
 fun2(p)=
 {

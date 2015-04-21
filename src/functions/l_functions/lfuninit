@@ -1,7 +1,7 @@
 Function: lfuninit
 Section: l_functions
 C-Name: lfuninit
-Prototype: GD0,L,D0,L,D0,L,p
+Prototype: GD-1,L,D-1,L,D0,L,p
 Help: lfuninit(ldata,{maxt=50},{maxs=10},{der=0}): precompute data
  for evaluating the L function given by ldata (and its derivatives
  of order der, if set)
