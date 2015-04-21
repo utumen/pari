@@ -164,6 +164,9 @@ lfun_get_maxt(GEN tech) { return mael3(tech, 5, 5, 2); }
 long
 lfun_get_der(GEN tech)  { return mael3(tech, 5, 5, 3); }
 
+long
+lfun_get_bitprec(GEN tech)  { return mael3(tech, 5, 5, 4); }
+
 GEN
 theta_get_an(GEN tdata)        { return gel(tdata, 1);}
 
@@ -1068,6 +1071,25 @@ lfuncenterderivspec_bitprec(GEN ldesc, long j0, long bitprec)
   return gerepileupto(ltop, gmul(mulh, S));
 }
 
+static int
+checklfuninit(GEN ldesc, long maxt, long maxs, long der, long bitprec)
+{
+  GEN tech = ldesc_get_tech(ldesc);
+  return lfun_get_maxt(tech) >= maxt && lfun_get_maxs(tech) >= maxs
+       && lfun_get_der(tech) <= der  && lfun_get_bitprec(tech) <= bitprec;
+}
+
+static int
+checklfunprodinit(GEN ldesc, long maxt, long maxs, long der, long bitprec)
+{
+  GEN M = gel(ldesc_get_tech(ldesc), 1);
+  long i, l = lg(M);
+  for (i = 1; i < l; ++i)
+    if (!checklfuninit(gel(M, i), maxt, maxs, der, bitprec))
+      return 0;
+  return 1;
+}
+
 GEN
 lfuninit_bitprec(GEN data, long maxt, long maxs, long der, long bitprec)
 {
@@ -1089,32 +1111,15 @@ lfuninit_bitprec(GEN data, long maxt, long maxs, long der, long bitprec)
     switch (ldesc_get_type(data))
     {
     case t_LDESC_INIT:
-      {
-        GEN tech = ldesc_get_tech(data);
-        if (lfun_get_maxt(tech) >= maxt && lfun_get_maxs(tech) >= maxs)
-          return gcopy(data);
-        pari_warn(warner,"lfuninit to larger height than initialization: %ld > %ld, %ld > %ld "
-                 ,lfun_get_maxt(tech),maxt,lfun_get_maxs(tech),maxs);
-        break;
-      }
+      if (checklfuninit(data, maxt, maxs, der, bitprec))
+        return gcopy(data);
+      pari_warn(warner,"lfuninit: unsufficient initialization");
+      break;
     case t_LDESC_PRODUCT:
-      {
-        GEN M = gel(ldesc_get_tech(data), 1);
-        long i, fl = 1, l = lg(M);
-        for (i = 1; i < l; ++i)
-        {
-          GEN tech = ldesc_get_tech(gel(M, i));
-          if (lfun_get_maxt(tech) < maxt || lfun_get_maxs(tech) < maxs)
-          {
-            fl = 0;
-            break;
-          }
-        }
-        if (fl)
-          return gcopy(data);
-        pari_warn(warner,"lfuninit to larger height than initialization");
-        break;
-      }
+      if (checklfunprodinit(data, maxt, maxs, der, bitprec))
+        return gcopy(data);
+      pari_warn(warner,"lfuninit: unsufficient initialization");
+      break;
     }
   }
   ldata = lfun_get_ldataf(data, nbits2prec(bitprec));
@@ -1264,7 +1269,8 @@ lfuninit_bitprec(GEN data, long maxt, long maxs, long der, long bitprec)
     GEN expot, w2, predata;
     expot = gdivgs(gadd(gmulsg(d, gsubgs(k2, 1)), vecsum(Vga)), 4);
     w2 = gsqrt(eno, prec);
-    predata = mkvec5(k2, w2, expot, gammafactor(Vga), mkvecsmall3(maxs, maxt, der));
+    predata = mkvec5(k2, w2, expot, gammafactor(Vga),
+                         mkvecsmall4(maxs, maxt, der, bitprec));
     p8 = mkvec3(mkvecsmall(t_LDESC_INIT),ldata, mkvec5(h, pol, R, ehk, predata));
   }
   return gerepilecopy(ltop, p8);
