@@ -1097,7 +1097,7 @@ lfuninit_bitprec(GEN data, long maxt, long maxs, long der, long bitprec)
   GEN vecan, K, R, h, thetainit, theta, ldata;
   GEN sqN, qk, poqk, ehk, pol, eno, Vga, r, k2;
   GEN N, sqNd, d2d, h2d, d2, vroots, eh2d, tmp0;
-  GEN r0, R0, eno0, mvec, tmp, fa, vecc = gen_0;
+  GEN mvec, tmp, fa, vecc = gen_0;
   GEN p8, tinf;
   double hd, LL;
   long M, L, k, d, fle, flr, flspec;
@@ -1148,11 +1148,9 @@ lfuninit_bitprec(GEN data, long maxt, long maxs, long der, long bitprec)
   }
   if (fle || flr)
   {
-    GEN p10;
-    p10 = lfunrootres_bitprec(theta, NEWD);
-    r0 = gel(p10, 1); R0 = gel(p10, 2); eno0 = gel(p10, 3);
-    if (fle) eno = eno0;
-    if (flr) {r = r0; R = R0;}
+    GEN v = lfunrootres_bitprec(theta, NEWD);
+    if (fle) eno = gel(v, 3);
+    if (flr) { r = gel(v, 1); R = gel(v, 2); }
     L = (long) ceil(L/sqrt(2));
   }
   if (flspec == 0)
