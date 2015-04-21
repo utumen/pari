@@ -1094,9 +1094,9 @@ GEN
 lfuninit_bitprec(GEN data, long maxt, long maxs, long der, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN vecan, K, R, h, thetainit, theta, ldata;
-  GEN sqN, qk, poqk, ehk, pol, eno, Vga, r, k2;
-  GEN N, sqNd, d2d, h2d, d2, vroots, eh2d, tmp0;
+  GEN R, h, thetainit, theta, ldata;
+  GEN qk, poqk, ehk, pol, eno, Vga, r, k2;
+  GEN N, vroots, eh2d, tmp0;
   GEN mvec, tmp, fa, vecc = gen_0;
   GEN p8, tinf;
   double hd, LL;
@@ -1155,10 +1155,11 @@ lfuninit_bitprec(GEN data, long maxt, long maxs, long der, long bitprec)
   }
   if (flspec == 0)
   {
-    long cnt = 0, neval = 0;
     pari_timer ti;
+    long cnt = 0, neval = 0;
+    GEN vecan = theta_get_an(thetainit), K = theta_get_K(thetainit);
+    GEN sqN, d2, sqNd, d2d, h2d;
     if (DEBUGLEVEL >= 1) { cnt = 0; timer_start(&ti); }
-    vecan = theta_get_an(thetainit); K = theta_get_K(thetainit);
     sqN = gsqrt(N, prec);
     d2 = gdivgs(gen_2, d); sqNd = gpow(sqN, d2, prec);
     d2d = gpow(gen_2, d2, prec); h2d = gdivgs(gmulsg(2, h), d);
