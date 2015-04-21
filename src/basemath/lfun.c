@@ -1037,40 +1037,6 @@ lfunspecinit(GEN data, GEN h, long M, long maxs, long bitprec)
   return gerepileupto(ltop, vecc);
 }
 
-static GEN
-lfuncenterderivspec_bitprec(GEN ldesc, long j0, long bitprec)
-{
-  pari_sp ltop = avma;
-  GEN ldata, h, poq, sqN, S, fa, mulh, gk2, Vga, FVga, gas;
-  long NEWD, M, m, prec, k;
-  if (!bitprec) bitprec = 128;
-  prec = nbits2prec(bitprec);
-  ldata = lfun_get_ldataf(ldesc, prec);
-  k = ldata_get_weight(ldata);
-  h = lfunparams(ldata, 1, k/2 + 1, j0, bitprec, &NEWD, &M, NULL, NULL);
-  poq = powersr(mpexp(h), M);
-  sqN = gsqrt(ldata_get_conductor(ldata), prec);
-  fa = odd(j0)? gneg(ldata_get_rootno(ldata)): ldata_get_rootno(ldata);
-  if (gequalm1(fa)) {avma = ltop; return gen_0;}
-  Vga = ldata_get_gammavec(ldata);
-  FVga = gammafactor(Vga);
-  ldata = lfunthetacheckinit(ldata, gen_1, 0, &NEWD, 0);
-  gk2 = gdivgs(stoi(k), 2);
-  gas = gmul(gpow(sqN, gk2, prec), gammafactproduct(FVga, gk2, prec));
-  mulh = gdiv(gmulsg(2, gpowgs(h, j0 + 1)), gas);
-  S = gen_0;
-  for (m = 0; m <= M; ++m)
-  {
-    GEN p1, p2;
-    p1 = lfuntheta0_bitprec(ldata, gdiv(gel(poq, m + 1), sqN), 0, bitprec);
-    if (m == 0) p1 = gdivgs(p1, 2);
-    p2 = gpowgs(gel(poq, m + 1), k>>1);
-    if (odd(k)) p2 = gmul(p2, gsqrt(gel(poq, m + 1), prec));
-    S = gadd(S, gmul(gmul(powuu(m, j0), p2), p1));
-  }
-  return gerepileupto(ltop, gmul(mulh, S));
-}
-
 static int
 checklfuninit(GEN ldesc, long maxt, long maxs, long der, long bitprec)
 {
@@ -1550,6 +1516,39 @@ lfun0(GEN ldata, GEN s, long der, long prec)
   return lfun0_bitprec(ldata, s, der, prec2nbits(prec));
 }
 
+static GEN
+lfuncenterderivspec_bitprec(GEN ldesc, long j0, long bitprec)
+{
+  pari_sp ltop = avma;
+  GEN ldata, h, poq, sqN, S, fa, mulh, gk2, Vga, FVga, gas;
+  long NEWD, M, m, prec, k;
+  if (!bitprec) bitprec = 128;
+  prec = nbits2prec(bitprec);
+  ldata = lfun_get_ldataf(ldesc, prec);
+  k = ldata_get_weight(ldata);
+  h = lfunparams(ldata, 1, k/2 + 1, j0, bitprec, &NEWD, &M, NULL, NULL);
+  poq = powersr(mpexp(h), M);
+  sqN = gsqrt(ldata_get_conductor(ldata), prec);
+  fa = odd(j0)? gneg(ldata_get_rootno(ldata)): ldata_get_rootno(ldata);
+  if (gequalm1(fa)) {avma = ltop; return gen_0;}
+  Vga = ldata_get_gammavec(ldata);
+  FVga = gammafactor(Vga);
+  ldata = lfunthetacheckinit(ldata, gen_1, 0, &NEWD, 0);
+  gk2 = gdivgs(stoi(k), 2);
+  gas = gmul(gpow(sqN, gk2, prec), gammafactproduct(FVga, gk2, prec));
+  mulh = gdiv(gmulsg(2, gpowgs(h, j0 + 1)), gas);
+  S = gen_0;
+  for (m = 0; m <= M; ++m)
+  {
+    GEN p1, p2;
+    p1 = lfuntheta0_bitprec(ldata, gdiv(gel(poq, m + 1), sqN), 0, bitprec);
+    if (m == 0) p1 = gdivgs(p1, 2);
+    p2 = gpowgs(gel(poq, m + 1), k>>1);
+    if (odd(k)) p2 = gmul(p2, gsqrt(gel(poq, m + 1), prec));
+    S = gadd(S, gmul(gmul(powuu(m, j0), p2), p1));
+  }
+  return gerepileupto(ltop, gmul(mulh, S));
+}
 
 /* Assume L^{(j)}(k/2)=0 for j<j_0 with (-1)^{j_0}=\eps.
 Computes L^{(j_0)}(k/2). */
