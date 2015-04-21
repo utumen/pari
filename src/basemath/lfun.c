@@ -1278,12 +1278,11 @@ lfuninit(GEN ldata, long maxt, long maxs, long der, long prec)
 static GEN
 lfunpoleresidue(GEN R, long k, GEN eno, GEN s)
 {
-  GEN Rj, be;
   long j;
   if (typ(R) != t_VEC) R = mkvec(mkvec2(stoi(k), R));
   for (j = 1; j < lg(R); ++j)
   {
-    Rj = gel(R, j); be = gel(Rj, 1);
+    GEN Rj = gel(R, j), be = gel(Rj, 1);
     if (gequal(s, be)) return gel(Rj, 2);
     else
       if (gequal(s, gsubsg(k, be))) return gmul(gneg(eno), gconj(gel(Rj, 2)));
@@ -1296,18 +1295,17 @@ lfunpoleresidue(GEN R, long k, GEN eno, GEN s)
 static GEN
 lfunsumcoth(GEN R, long k, GEN eno, GEN ehk, GEN z)
 {
-  GEN S, p1, p2;
   long j;
+  GEN S = gen_0;
   if (typ(R) != t_VEC) { R = mkvec(mkvec2(stoi(k), R)); ehk = mkvec(ehk); }
-  S = gen_0;
   for (j = 1; j < lg(R); ++j)
   {
     GEN Rbe = gmael(R, j, 2), ehkbe = gel(ehk, j);
-    p1 = gadd(ghalf, ginv(gsubgs(gmul(z, ehkbe), 1)));
+    GEN p1 = gadd(ghalf, ginv(gsubgs(gmul(z, ehkbe), 1)));
     S = gadd(S, gmul(Rbe, p1));
     if (!gequal1(ehkbe))
     {
-      p2 = gadd(ghalf, ginv(gsubgs(gdiv(z, ehkbe), 1)));
+      GEN p2 = gadd(ghalf, ginv(gsubgs(gdiv(z, ehkbe), 1)));
       S = gsub(S, gmul(gmul(eno, gconj(Rbe)), p2));
     }
   }
