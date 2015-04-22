@@ -547,12 +547,12 @@ lfunzeros_bitprec(GEN ldata, GEN lim, long divz/*=0*/, long bitprec)
   }
   if (is_ldesc(ldata) && ldesc_get_type(ldata) == t_LDESC_PRODUCT)
   {
-    GEN p1 = ldesc_get_tech(ldata), p2;
-    long i;
-    p2 = cgetg(1, t_VEC);
-    for (i = 1; i < lg(p1); ++i)
-      p2 = concat(p2, lfunzeros_bitprec(gel(p1, i), lim, divz, bitprec));
-    return gerepileupto(ltop, vecsort0(p2, NULL, 0));
+    GEN M = gel(ldesc_get_tech(ldata), 1);
+    long i, l = lg(M)-1;
+    GEN p2 = cgetg(l+1, t_VEC);
+    for (i = 1; i <= l; ++i)
+      p2 = lfunzeros_bitprec(gel(M, i), lim, divz, bitprec);
+    return gerepileupto(ltop, vecsort0(shallowconcat1(p2), NULL, 0));
   }
   ldata = lfuncenterinit_bitprec(ldata, maxt, bitprec);
   ldataf = ldesc_get_ldata(ldata);
