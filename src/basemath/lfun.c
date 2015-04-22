@@ -1069,7 +1069,8 @@ lfuninit_vecc(GEN thetainit, long L, GEN N, GEN h, long M, long m0, long ssig, l
     for (qq = 0; qq <= v0; ++qq)
     {
       pari_sp btop = avma, av2;
-      GEN tmp2 = zerovec(qq + 1);
+      long lq = qq + 1;
+      GEN tmp2 = zerovec(lq);
       long n2;
       long qNEWD = NEWD + qq*ssig/v0;
       double tmplim = pow(gtodouble(tmp), d/2.);
@@ -1080,16 +1081,17 @@ lfuninit_vecc(GEN thetainit, long L, GEN N, GEN h, long M, long m0, long ssig, l
       tmp = gmul(tmp, d2d);
       if (DEBUGLEVEL >= 1) cnt += lim1+1;
       av2 = avma;
-      for (n2 = 0; n2 <= lim1; ++n2)
+      for (n2 = 1; n2 <= lim1+1; ++n2)
       {
-        long l17 = qq + 1;
-        long j, ind;
-        GEN tmp3 = cgetg(l17+1, t_VEC);
-        ind = 2*n2 + 1;
-        for (j = 1; j <= l17; ++j, ind *= 2)
+        GEN tmp3 = cgetg(lq+1, t_VEC);
+        long j, ind = 2*n2 - 1;
+        for (j = 1; j <= lq; ++j, ind *= 2)
           gel(tmp3, j) = ind <= L ? gel(vecan, ind) : gen_0;
         if (!gequal0(tmp3))
-          tmp2 = gadd(tmp2, gmul(gammamellininvrt_bitprec(K, mpmul(gel(vroots, n2 + 1), fa), qNEWD), tmp3));
+        {
+          GEN GM = gammamellininvrt_bitprec(K, mpmul(gel(vroots, n2), fa), qNEWD);
+          tmp2 = gadd(tmp2, gmul(GM, tmp3));
+        }
         if (gc_needed(av2, 1))
         {
           if (DEBUGMEM>1) pari_warn(warnmem,"lfuninit, %ld/%ld/%ld",n2,rr,m0-1);
