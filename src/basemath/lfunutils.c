@@ -558,8 +558,8 @@ static GEN
 chigenkerfind(GEN clgp, GEN HB)
 {
   pari_sp ltop = avma;
-  GEN cyc, cycsmall, CHI, res;
-  long clno, lcyc, i, m, n, n0;
+  GEN cyc, cycsmall, res;
+  long clno, lcyc, i, k, m, n, n0;
   clno = itos(gel(clgp, 1)); cyc = gel(clgp, 2); lcyc = lg(cyc) - 1;
   if (lcyc == 0)
   {
@@ -568,9 +568,11 @@ chigenkerfind(GEN clgp, GEN HB)
   }
   cycsmall = cgetg(lcyc+1, t_VECSMALL);
   for (i = 1; i <= lcyc; ++i) cycsmall[i] = itos(gel(cyc, i));
-  CHI = cgetg(lcyc + 1, t_VEC); res = cgetg(1, t_VEC);
+  res = cgetg(clno+1, t_VEC); k=1;
   for (m = 0; m < clno; ++m)
   {
+    pari_sp av = avma;
+    GEN CHI = cgetg(lcyc + 1, t_VEC);
     n = m;
     for (i = 1; i <= lcyc; ++i)
     {
@@ -578,8 +580,10 @@ chigenkerfind(GEN clgp, GEN HB)
       gel(CHI, i) = stoi(n0);
     }
     if (gequal1(denom(gmul(ginv(chigenker(clgp, CHI)), HB))))
-      res = concat(res, gcopy(mkvec(CHI)));
+      gel(res, k++) = shallowcopy(CHI);
+    else avma = av;
   }
+  setlg(res, k);
   return gerepilecopy(ltop, res);
 }
 
@@ -677,16 +681,14 @@ lfunabelianrelinit(GEN bnf, GEN polrel, long maxt, long maxs, long der, long pre
 /* The output is [4, pol, [vector of lfuninits]] */
 
 static GEN
-lfunabelianinit_bitprec(GEN pol, long maxt, long maxs, long der, long bitprec)
+lfunabelianinit_bitprec(GEN bnf, long maxt, long maxs, long der, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN bnf, p1;
+  GEN bnfQ, p1, pol = nf_get_pol(bnf_get_nf(bnf));
   long prec = nbits2prec(bitprec);
-  if (typ(pol) != t_POL)
-    pari_err_TYPE("lfunabelianinit", pol);
-  bnf = Buchall(pol_x(3), 0, prec);
-  p1 = gel(lfunabelianrelinit_bitprec(bnf, pol, maxt, maxs, der, bitprec), 3);
-  return gerepilecopy(ltop, mkvec3(mkvecsmall(t_LDESC_PRODUCT), lfunzetak(pol, prec), p1));
+  bnfQ = Buchall(pol_x(3), 0, prec);
+  p1 = gel(lfunabelianrelinit_bitprec(bnfQ, pol, maxt, maxs, der, bitprec), 3);
+  return gerepilecopy(ltop, mkvec3(mkvecsmall(t_LDESC_PRODUCT), lfunzetak(bnf, prec), p1));
 }
 
 /*****************************************************************/
@@ -719,7 +721,7 @@ lfunzetak(GEN bnf, long prec)
   GEN N, nf, Vga, res, ldata;
   long r1, r2, d, i, l1;
   if (!checkbnf_i(bnf))
-    bnf = Buchall(bnf, 0, prec);
+    bnf = Buchall(bnf, nf_FORCE, prec);
   else
     bnf = bnfnewprec_shallow(bnf, prec);
   nf = member_nf(bnf);
@@ -851,7 +853,7 @@ lfunzetakinit_bitprec(GEN ldata, long maxt, long maxs, long der, long flag, long
   else if (flag == 0) return lfunzetakkinit_bitprec(pol, maxt, maxs, der, bitprec);
   else if (flag == 1) return lfunzetakzinit_bitprec(pol, maxt, maxs, der, bitprec);
   else if (flag == 2) return lfunzetak0init_bitprec(pol, maxt, maxs, der, bitprec);
-  else if (flag == 4) return lfunabelianinit_bitprec(pol, maxt, maxs, der, bitprec);
+  else if (flag == 4) return lfunabelianinit_bitprec(bnf, maxt, maxs, der, bitprec);
   else pari_err(e_MISC, "incorrect flag in lfunzetakinit");
   return NULL;
 }
