@@ -1051,7 +1051,7 @@ lfuninit_vecc(GEN thetainit, long L, GEN N, GEN h, long M, long m0, long ssig, l
   double LL = log(L), hd = LOG2/m0;
   long v0 = (long)(floor(LL/LOG2)), l1 = v0 + 1;
   GEN vroots = mkvroots(d, L + 1, 1, prec);
-  GEN mvec, tmp, tmp0, vecc;
+  GEN mvec, tmp0, vecc;
   long i, m, rr;
   if (DEBUGLEVEL >= 1)
   {
@@ -1065,7 +1065,8 @@ lfuninit_vecc(GEN thetainit, long L, GEN N, GEN h, long M, long m0, long ssig, l
   for (rr = 0; rr < m0; ++rr)
   {
     long qq;
-    tmp = tmp0; tmp0 = gmul(tmp0, eh2d);
+    GEN tmp = tmp0;
+    tmp0 = gmul(tmp0, eh2d);
     for (qq = 0; qq <= v0; ++qq)
     {
       pari_sp btop = avma, av2;
@@ -1083,19 +1084,15 @@ lfuninit_vecc(GEN thetainit, long L, GEN N, GEN h, long M, long m0, long ssig, l
       av2 = avma;
       for (n2 = 1; n2 <= lim1+1; ++n2)
       {
-        GEN tmp3 = cgetg(lq+1, t_VEC);
         long j, ind = 2*n2 - 1;
+        GEN GM = gammamellininvrt_bitprec(K, mpmul(gel(vroots, n2), fa), qNEWD);
         for (j = 1; j <= lq; ++j, ind *= 2)
-          gel(tmp3, j) = ind <= L ? gel(vecan, ind) : gen_0;
-        if (!gequal0(tmp3))
-        {
-          GEN GM = gammamellininvrt_bitprec(K, mpmul(gel(vroots, n2), fa), qNEWD);
-          tmp2 = gadd(tmp2, gmul(GM, tmp3));
-        }
+          if (ind <= L)
+            gel(tmp2, j) = gadd(gel(tmp2, j), gmul(GM, gel(vecan, ind)));
         if (gc_needed(av2, 1))
         {
           if (DEBUGMEM>1) pari_warn(warnmem,"lfuninit, %ld/%ld/%ld",n2,rr,m0-1);
-          tmp2 = gerepileupto(av2, tmp2);
+          tmp2 = gerepilecopy(av2, tmp2);
         }
       }
       gerepileall(btop, 2, &tmp2, &tmp);
