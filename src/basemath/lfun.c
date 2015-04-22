@@ -1051,7 +1051,7 @@ lfuninit_vecc(GEN thetainit, long L, GEN N, GEN h, long M, long m0, long ssig, l
   double LL = log(L), hd = LOG2/m0;
   long v0 = (long)(floor(LL/LOG2)), l1 = v0 + 1;
   GEN vroots = mkvroots(d, L + 1, 1, prec);
-  GEN mvec, vecc, peh2d;
+  GEN mvec, vecc, peh2d, pd2d;
   long i, m, rr;
   if (DEBUGLEVEL >= 1)
   {
@@ -1062,10 +1062,10 @@ lfuninit_vecc(GEN thetainit, long L, GEN N, GEN h, long M, long m0, long ssig, l
   mvec = cgetg(l1 + 1, t_MAT);
   for (i = 1; i <= l1; ++i) gel(mvec, i) = cgetg(m0+1, t_COL);
   peh2d = gpowers(eh2d, m0-1);
+  pd2d = gpowers(d2d, v0);
   for (rr = 0; rr < m0; ++rr)
   {
     long qq;
-    GEN tmp = gel(peh2d, rr+1);
     for (qq = 0; qq <= v0; ++qq)
     {
       pari_sp btop = avma, av2;
@@ -1073,29 +1073,31 @@ lfuninit_vecc(GEN thetainit, long L, GEN N, GEN h, long M, long m0, long ssig, l
       GEN tmp2 = zerovec(lq);
       long n2;
       long qNEWD = NEWD + qq*ssig/v0;
-      double tmplim = pow(gtodouble(tmp), d/2.);
+      GEN ehr = gmul(gel(peh2d, rr+1), gel(pd2d, qq+1));
+      double tmplim = pow(gtodouble(ehr), d/2.);
+      GEN fa = mpdiv(ehr, sqNd);
       long lim1 = (floor(L/tmplim) - 1)/2;
-      GEN fa;
       if (lim1 < 0) lim1 = 0;
-      fa = mpdiv(tmp, sqNd);
-      tmp = gmul(tmp, d2d);
       if (DEBUGLEVEL >= 1) cnt += lim1+1;
       av2 = avma;
       for (n2 = 1; n2 <= lim1+1; ++n2)
       {
         long j, ind = 2*n2 - 1;
-        GEN GM = gammamellininvrt_bitprec(K, mpmul(gel(vroots, n2), fa), qNEWD);
-        for (j = 1; j <= lq; ++j, ind *= 2)
-          if (ind <= L)
+        GEN GM = NULL;
+        for (j = 1; j <= lq && ind <= L; ++j, ind *= 2)
+          if (!gequal0(gel(vecan, ind)))
+          {
+            if (!GM)
+              GM = gammamellininvrt_bitprec(K, mpmul(gel(vroots, n2), fa), qNEWD);
             gel(tmp2, j) = gadd(gel(tmp2, j), gmul(GM, gel(vecan, ind)));
+          }
         if (gc_needed(av2, 1))
         {
           if (DEBUGMEM>1) pari_warn(warnmem,"lfuninit, %ld/%ld/%ld",n2,rr,m0-1);
           tmp2 = gerepilecopy(av2, tmp2);
         }
       }
-      gerepileall(btop, 2, &tmp2, &tmp);
-      gcoeff(mvec, rr + 1, qq + 1) = tmp2;
+      gcoeff(mvec, rr + 1, qq + 1) = gerepilecopy(btop, tmp2);
     }
     if (DEBUGLEVEL >= 1)
     {
