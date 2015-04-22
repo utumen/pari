@@ -1298,10 +1298,21 @@ lfun_genproduct(GEN data, GEN s, long bitprec,
 {
   pari_sp av = avma;
   GEN ldata = ldesc_get_ldata(data), v = ldesc_get_tech(data);
-  GEN r = gen_1, F = gel(v, 1), E = gel(v, 2);
+  GEN r = gen_1, F = gel(v, 1), E = gel(v, 2), C = gel(v, 3);
   long i, l = lg(F);
+  GEN cs = gconj(s);
+  long isreal = gequal(imag_i(s), imag_i(cs));
   for (i = 1; i < l; ++i)
-    r = gmul(r, gpowgs(fun(gel(F, i), s, 0, bitprec), E[i]));
+  {
+    GEN f = fun(gel(F, i), s, 0, bitprec);
+    if (E[i])
+      r = gmul(r, gpowgs(f, E[i]));
+    if (C[i])
+    {
+      GEN fc = isreal ? f: fun(gel(F, i), cs, 0, bitprec);
+      r = gmul(r, gpowgs(gconj(fc), C[i]));
+    }
+  }
   if ((ldata_get_selfdual(ldata)==0 && gequal0(gimag(s)))) r = greal(r);
   return gerepileupto(av, r);
 }

@@ -566,8 +566,7 @@ chigenkerfind(GEN clgp, GEN HB)
     res = cgetg(2, t_VEC); gel(res, 1) = cgetg(1, t_VEC);
     return res;
   }
-  cycsmall = cgetg(lcyc+1, t_VECSMALL);
-  for (i = 1; i <= lcyc; ++i) cycsmall[i] = itos(gel(cyc, i));
+  cycsmall = vec_to_vecsmall(cyc);
   res = cgetg(clno+1, t_VEC); k=1;
   for (m = 0; m < clno; ++m)
   {
@@ -668,7 +667,7 @@ lfunabelianrelinit_bitprec(GEN bnf, GEN polrel, long maxt, long maxs, long der, 
     bnrschis = chigenprimitive(bnr, gel(listchi, i));
     gel(res, i) = lfuninit_bitprec(lfunchigen(gel(bnrschis, 1), gel(bnrschis, 2), prec), maxt, maxs, der, bitprec);
   }
-  M = mkvec2(res, const_vecsmall(lc, 1));
+  M = mkvec3(res, const_vecsmall(lc, 1), const_vecsmall(lc, 0));
   return gerepilecopy(ltop, mkvec3(mkvecsmall(t_LDESC_PRODUCT), lfunzetak(bnf, prec), M));
 }
 
@@ -701,7 +700,7 @@ ldesc_get_mat(GEN ldesc)
   if (ldesc_get_type(ldesc)==t_LDESC_PRODUCT)
     return gel(ldesc, 3);
   else
-    return mkvec2(mkvec(ldesc), mkvecsmall(1));
+    return mkvec3(mkvec(ldesc), mkvecsmall(1), mkvecsmall(0));
 }
 
 static GEN
@@ -709,8 +708,9 @@ lfunproduct(GEN ldata, GEN ldesc1, GEN ldesc2)
 {
   GEN M1 = ldesc_get_mat(ldesc1);
   GEN M2 = ldesc_get_mat(ldesc2);
-  GEN M3 = mkvec2(concat(gel(M1, 1), gel(M2, 1)),
-                  vecsmall_concat(gel(M1, 2), gel(M2, 2)));
+  GEN M3 = mkvec3(concat(gel(M1, 1), gel(M2, 1)),
+                  vecsmall_concat(gel(M1, 2), gel(M2, 2)),
+                  vecsmall_concat(gel(M1, 3), gel(M2, 3)));
   return mkvec3(mkvecsmall(t_LDESC_PRODUCT), ldata, M3);
 }
 
