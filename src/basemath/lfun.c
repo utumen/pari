@@ -1205,10 +1205,11 @@ lfuninit_bitprec(GEN data, long maxt, long maxs, long der, long bitprec)
   else
     vecc = lfuninit_vecc(thetainit, L, N, h, M, m0, ssig, d, NEWD);
   qk = mpexp(gdivgs(gmulsg(k, h), 2));
-  poqk = gpowers(qk, M); gel(poqk, 1) = ghalf;
+  poqk = gpowers(qk, M);
   pol = cgetg(M + 3, t_POL);
   pol[1] = evalsigne(1) | evalvarn(0);
-  for (m = 1; m <= M + 1; ++m)
+  gel(pol, 2) = gprec_w(gmul(ghalf, gel(vecc, 1)), prec);
+  for (m = 2; m <= M + 1; ++m)
     gel(pol, m+1) = gprec_w(gmul(gel(poqk, m), gel(vecc, m)), prec);
   pol = RgX_renormalize_lg(pol, M+3);
   ldata = shallowcopy(ldata);
