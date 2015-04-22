@@ -1051,7 +1051,7 @@ lfuninit_vecc(GEN thetainit, long L, GEN N, GEN h, long M, long m0, long ssig, l
   double LL = log(L), hd = LOG2/m0;
   long v0 = (long)(floor(LL/LOG2)), l1 = v0 + 1;
   GEN vroots = mkvroots(d, L + 1, 1, prec);
-  GEN mvec, tmp0, vecc;
+  GEN mvec, vecc, peh2d;
   long i, m, rr;
   if (DEBUGLEVEL >= 1)
   {
@@ -1061,12 +1061,11 @@ lfuninit_vecc(GEN thetainit, long L, GEN N, GEN h, long M, long m0, long ssig, l
   }
   mvec = cgetg(l1 + 1, t_MAT);
   for (i = 1; i <= l1; ++i) gel(mvec, i) = cgetg(m0+1, t_COL);
-  tmp0 = gen_1;
+  peh2d = gpowers(eh2d, m0-1);
   for (rr = 0; rr < m0; ++rr)
   {
     long qq;
-    GEN tmp = tmp0;
-    tmp0 = gmul(tmp0, eh2d);
+    GEN tmp = gel(peh2d, rr+1);
     for (qq = 0; qq <= v0; ++qq)
     {
       pari_sp btop = avma, av2;
