@@ -495,10 +495,10 @@ lfunorderzero_bitprec(GEN ldata, long bitprec)
   long prec = nbits2prec(bitprec);
   if (is_ldesc(ldata) && ldesc_get_type(ldata) == t_LDESC_PRODUCT)
   {
-    GEN tech = ldesc_get_tech(ldata);
+    GEN M = gel(ldesc_get_tech(ldata), 1);
     long ct = 0, i;
-    for (i = 1; i < lg(tech); ++i)
-      ct += lfunorderzero_bitprec(gel(tech, i), bitprec);
+    for (i = 1; i < lg(M); ++i)
+      ct += lfunorderzero_bitprec(gel(M, i), bitprec);
     return ct;
   }
   ldata = lfuncenterinit_bitprec(ldata, 2, bitprec);
