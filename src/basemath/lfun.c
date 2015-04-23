@@ -941,7 +941,7 @@ lfunthetaspec_bitprec(GEN data, long bitprec)
 {
   pari_sp ltop = avma;
   GEN vK, t, Vga, vecan, K, ldata, thetainit;
-  GEN tv2, tv12, va, d2, v2, v12;
+  GEN tv2, tv12, va, v2, v12;
   GEN t2, vroots;
   long L, Lhalf, prec, n, d;
   v2 = gsqrt(gen_2, nbits2prec(bitprec)); v12 = gmul2n(v2, -1);
@@ -951,10 +951,10 @@ lfunthetaspec_bitprec(GEN data, long bitprec)
   Vga = ldata_get_gammavec(ldata); d = lg(Vga)-1;
   if (d == 1 || lfunisvgaell(Vga, 1))
   {
-    GEN p6 = cgetg(3, t_VEC);
-    gel(p6, 1) = lfuntheta_bitprec(data, v2,  0, bitprec);
-    gel(p6, 2) = lfuntheta_bitprec(data, v12, 0, bitprec);
-    return gerepileupto(ltop, p6);
+    GEN res = cgetg(3, t_VEC);
+    gel(res, 1) = lfuntheta_bitprec(data, v2,  0, bitprec);
+    gel(res, 2) = lfuntheta_bitprec(data, v12, 0, bitprec);
+    return gerepileupto(ltop, res);
   }
   vecan = theta_get_an(thetainit); L = lg(vecan)-1; K = theta_get_K(thetainit);
   t = ginv(gsqrt(gmul2n(ldata_get_conductor(ldata), 1), prec));
@@ -964,9 +964,8 @@ lfunthetaspec_bitprec(GEN data, long bitprec)
     va[n] = gequal0(gel(vecan, n)) ? 0 : 1;
   for (n = 1; n <= Lhalf; n++)
     if (!gequal0(gel(vecan, n))) va[2*n] = 1;
-  d2 = gdivgs(gen_2, d);
   vroots = mkvroots(d, L, 0, prec);
-  t2 = gpow(t, d2, prec);
+  t2 = gpow(t, gdivgs(gen_2, d), prec);
   vK = cgetg(L+1, t_VEC);
   for (n = 1; n <= L; ++n)
     gel(vK, n) = va[n] ? gammamellininvrt_bitprec(K, gmul(t2, gel(vroots,n)), bitprec) : gen_0;
