@@ -765,7 +765,7 @@ static GEN
 lfunzetakzinit_bitprec(GEN pol, long maxt, long maxs, long der, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN nf, Vga, ldata, N, Ldz, ldataz, p1, Ldkz;
+  GEN nf, Vga, ldata, N, Ldz, p1, Ldkz;
   long r1, r2, d, i, l2;
   long prec = nbits2prec(bitprec);
   Ldz = lfunzetainit_bitprec(maxt, maxs, der, bitprec);
@@ -780,9 +780,9 @@ lfunzetakzinit_bitprec(GEN pol, long maxt, long maxs, long der, long bitprec)
   l2 = (r1 + r2) - 1;
   for (i = 1; i <= l2; ++i) gel(Vga, i) = gen_0;
   for (i = l2 + 1; i <= d; ++i) gel(Vga, i) = gen_1;
-  ldataz = lfunzetak(pol, prec);
   ldata = mkvecn(6, mkvec2(mkvecsmall(t_LFUN_DIV),
-                    mkvec2(ldata_get_an(ldataz), mkvec2(mkvecsmall(t_LFUN_ZETA), gen_1))),
+                      mkvec2(mkvec2(mkvecsmall(t_LFUN_NF), nf),
+                             mkvec2(mkvecsmall(t_LFUN_ZETA), gen_1))),
                     gen_0, Vga, gen_0, N, gen_1);
   Ldkz =  lfuninit_bitprec(ldata, maxt, maxs, der, bitprec);
   return gerepilecopy(ltop, lfunproduct(lfunzetak(pol, prec), Ldkz, Ldz));
@@ -794,9 +794,8 @@ static GEN
 lfunzetakkinit_bitprec(GEN pol, long maxt, long maxs, long der, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN nf, nfs, polk, nfk, Vga, nfvec, ldata, N, p1, p2, Ldkk, Ldz;
-  long r1k, r2k, r1, r2, d, L, D, NEWD, l3, i, prec;
-  double E, A;
+  GEN nf, nfs, polk, nfk, Vga, ldata, N, p1, p2, Ldkk, Ldz;
+  long r1k, r2k, r1, r2, d, l3, i, prec;
   if (poldegree(pol, -1) == 1)
     return lfunzetainit_bitprec(maxt, maxs, der, bitprec);
   prec = nbits2prec(bitprec);
@@ -818,15 +817,11 @@ lfunzetakkinit_bitprec(GEN pol, long maxt, long maxs, long der, long bitprec)
   Vga = cgetg(d+1, t_VEC);
   for (i = 1; i <= l3; ++i) gel(Vga, i) = gen_0;
   for (i = l3 + 1; i <= d; ++i) gel(Vga, i) = gen_1;
-  A = gtodouble(gdivgs(stoi(((1 - d) + r2) - r2k), d));
-  D = prec2nbits(prec);
-  NEWD = (long) ceil(D+(M_PI/(4*LOG2))*d*maxt);
-  E = LOG2*prec2nbits(nbits2prec(NEWD));
   N = gabs(gdiv(member_disc(nf), member_disc(nfk)), prec);
-  L = (long) ceil(pow(E/(d*M_PI)+(A/(2*M_PI))*log(E/(d*M_PI)),d/2.)*sqrt(2*gtodouble(N)))+5;
-  /* FIXME : can overflow if N too large. */
-  nfvec = dirdiv(dirzetak(nf, stoi(L)), dirzetak(nfk, stoi(L)));
-  ldata = mkvecn(6, mkvec2(mkvecsmall(t_LFUN_GENERIC), nfvec), gen_0, Vga, gen_0, N, gen_1);
+  ldata = mkvecn(6, mkvec2(mkvecsmall(t_LFUN_DIV),
+                      mkvec2(mkvec2(mkvecsmall(t_LFUN_NF), nf),
+                             mkvec2(mkvecsmall(t_LFUN_NF), nfk))),
+                    gen_0, Vga, gen_0, N, gen_1);
   Ldkk = lfunzetakkinit_bitprec(polk, maxt, maxs, der, bitprec);
   Ldz = lfuninit_bitprec(ldata, maxt, maxs, der, bitprec);
   return gerepilecopy(ltop, lfunproduct(lfunzetak(pol, prec), Ldkk, Ldz));
