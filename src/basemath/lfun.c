@@ -1012,13 +1012,13 @@ lfunparams(GEN ldata, long maxt, long maxs, long der, long bitprec,
   logN = log(gtodouble(N));
   Ep = (E+(sig+k1)*logN/2)/(d*M_PI);
   X1 = Ep+Ap*log(Ep);
-  M = (long) ceil((logN/2+d*log(maxdd(X1,Ap))/2)/hd)+5+DEBUGLEVEL;
+  M = (long) ceil((logN/2+d*log(maxdd(X1,Ap))/2)/hd) + 5;
   if (pt_M) *pt_M = M;
   newsig = sig <= (3+k)/2 ? 0 : (long) (M * hd * (sig-k/2)/1.9);
   if (pt_sig) *pt_sig = (long) ceil(newsig/LOG2);
   *pt_newprec = NEWD;
   if (DEBUGLEVEL > 1)
-    err_printf("newprec=%ld pt_M = %ld, m0 = %ld sig = %ld", NEWD, M, m0, sig);
+    err_printf("newprec=%ld pt_M = %ld, m0 = %ld sig = %ld\n", NEWD, M, m0, sig);
   return divrs(mplog2(nbits2prec(NEWD)), m0);
 }
 
