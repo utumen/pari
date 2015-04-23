@@ -8,9 +8,3 @@ Help: lfundiv(ldata1,ldata2): creates the ldata structure (without
 Doc: creates the ldata structure (without initialization) corresponding
   to the quotient of the Dirichlet series given by \kbd{ldata1} and
   \kbd{ldata2}.
-
-Function: _lfunconvolinvclos
-Section: programming/internals
-C-Name: lfunconvolinvclos
-Prototype: LGGp
-Help: lfunconvolinvclos

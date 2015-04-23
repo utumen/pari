@@ -3247,8 +3247,6 @@ GEN     lfunabelianrelinit_bitprec(GEN bnf, GEN polrel, long maxt, long maxs, lo
 GEN     lfunabelianrelinit(GEN bnf, GEN polrel, long maxt, long maxs, long der, long prec);
 GEN     lfunconvol(GEN a1, GEN a2);
 GEN     lfunconvolclos(long n, GEN a1, GEN a2, long prec);
-GEN     lfunconvolinv(GEN a1, GEN a2);
-GEN     lfunconvolinvclos(long n, GEN a1, GEN a2, long prec);
 GEN     lfunchi(GEN CHI, long prec);
 GEN     lfunchiclosclos(GEN gn, GEN CHI);
 GEN     lfunchivecclos(GEN gn, GEN CHI);
@@ -3268,6 +3266,7 @@ GEN     lfunsymsqfind(GEN ldata, long flall/*=0*/, long prec);
 GEN     lfunsymsq(GEN ldata, GEN known, long prec);
 GEN     lfunsymsqdir(GEN ldata, GEN known, long n, long prec);
 GEN     lfunsymsqspec(GEN ldata, long prec);
+GEN     vecan_div(GEN an, long n, long prec);
 GEN     vecan_eta(GEN mateta, long L);
 GEN     vecan_Kronecker(GEN D, long n);
 

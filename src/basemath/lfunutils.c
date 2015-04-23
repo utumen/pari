@@ -36,18 +36,18 @@ lfunconvol(GEN a1, GEN a2)
 }
 
 GEN
-lfunconvolinvclos(long n, GEN a1, GEN a2, long prec)
+vecan_div(GEN an, long n, long prec)
 {
   pari_sp ltop = avma;
-  GEN p1 = ldata_vecan(a1, n, prec);
-  GEN p2 = ldata_vecan(a2, n, prec);
+  GEN p1 = ldata_vecan(gel(an, 1), n, prec);
+  GEN p2 = ldata_vecan(gel(an, 2), n, prec);
   return gerepileupto(ltop, dirdiv(p1, p2));
 }
 
-GEN
+static GEN
 lfunconvolinv(GEN a1, GEN a2)
 {
-  return mkvec2(mkvecsmall(t_LFUN_GENERIC), strtoclosure("_lfunconvolinvclos", 2, a1, a2));
+  return mkvec2(mkvecsmall(t_LFUN_DIV), mkvec2(a1, a2));
 }
 
 static GEN
@@ -765,16 +765,14 @@ static GEN
 lfunzetakzinit_bitprec(GEN pol, long maxt, long maxs, long der, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN nf, Vga, nfvec, ldata, N, Ldz, ldataz, p1, Ldkz;
-  long r1, r2, d, L, D, NEWD, i, l2, prec;
-  double E, A;
-  D = bitprec; prec = nbits2prec(bitprec);
+  GEN nf, Vga, ldata, N, Ldz, ldataz, p1, Ldkz;
+  long r1, r2, d, i, l2;
+  long prec = nbits2prec(bitprec);
+  Ldz = lfunzetainit_bitprec(maxt, maxs, der, bitprec);
   if (degpol(pol) == 1)
-    return lfunzetainit_bitprec(maxt, maxs, der, bitprec);
-  if (!maxt) maxt = 50;
-  maxt = maxss(maxt, 2);
-  if (!maxs) maxs = 10;
+    return Ldz;
   nf = nfinit0(pol, 0, prec);
+  N = gabs(member_disc(nf), prec);
   p1 = member_sign(nf);
   r1 = itos(gel(p1, 1)); r2 = itos(gel(p1, 2));
   d = r1 + 2*r2 - 1;
@@ -782,15 +780,10 @@ lfunzetakzinit_bitprec(GEN pol, long maxt, long maxs, long der, long bitprec)
   l2 = (r1 + r2) - 1;
   for (i = 1; i <= l2; ++i) gel(Vga, i) = gen_0;
   for (i = l2 + 1; i <= d; ++i) gel(Vga, i) = gen_1;
-  A = gtodouble(gdivgs(stoi(2 - (r1 + r2)), d));
-  NEWD = (long) ceil(D+(M_PI/(4*LOG2))*d*maxt);
-  E = LOG2*prec2nbits(nbits2prec(NEWD));
-  N = gabs(member_disc(nf), prec);
-  L = (long) ceil(pow(E/(d*M_PI)+(A/(2*M_PI))*log(E/(d*M_PI)),d/2.)*sqrt((double)(2*itos(N))))+5;
-  Ldz = lfunzetainit_bitprec(maxt, maxs, der, bitprec);
-  ldataz = ldesc_get_ldata(Ldz);
-  nfvec = dirdiv(dirzetak(nf, stoi(L)), ldata_vecan(ldata_get_an(ldataz), L, prec));
-  ldata = mkvecn(6, mkvec2(mkvecsmall(t_LFUN_GENERIC), nfvec), gen_0, Vga, gen_0, N, gen_1);
+  ldataz = lfunzetak(pol, prec);
+  ldata = mkvecn(6, mkvec2(mkvecsmall(t_LFUN_DIV),
+                    mkvec2(ldata_get_an(ldataz), mkvec2(mkvecsmall(t_LFUN_ZETA), gen_1))),
+                    gen_0, Vga, gen_0, N, gen_1);
   Ldkz =  lfuninit_bitprec(ldata, maxt, maxs, der, bitprec);
   return gerepilecopy(ltop, lfunproduct(lfunzetak(pol, prec), Ldkz, Ldz));
 }
@@ -814,7 +807,7 @@ lfunzetakkinit_bitprec(GEN pol, long maxt, long maxs, long der, long bitprec)
   p1 = member_sign(nf);
   r1 = itos(gel(p1, 1)); r2 = itos(gel(p1, 2));
   nfs = nfsubfields(nf, 0);
-  if (lg(nfs) < 3)
+  if (lg(nfs) <= 3)
     return gerepilecopy(ltop, lfunzetakzinit_bitprec(pol, maxt, maxs, der, bitprec));
   polk = gel(gel(nfs, lg(nfs) - 2), 1);
   nfk = nfinit0(polk, 0, prec);

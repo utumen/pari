@@ -106,6 +106,7 @@ ldata_vecan(GEN van, long L, long prec)
     case t_LFUN_KRONECKER: return vecan_Kronecker(an, L);
     case t_LFUN_CHIGEN: return chigen_vecan(an, L, prec);
     case t_LFUN_ETA: return vecan_eta(an, L);
+    case t_LFUN_DIV: return vecan_div(an, L, prec);
     default: pari_err_TYPE("ldata_vecan", van);
   }
   return NULL; /* NOT REACHED */
