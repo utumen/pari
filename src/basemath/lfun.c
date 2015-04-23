@@ -1630,42 +1630,24 @@ lfuncenterderiv(GEN ldata, long j0, long prec)
   return lfuncenterderiv_bitprec(ldata, j0, prec2nbits(prec));
 }
 
-static GEN
-lfunhardy_zero(GEN ldata, GEN t, long zero, long bitprec)
-{
-  (void) zero;
-  return lfunhardy_bitprec(ldata, t, bitprec);
-}
-
 GEN
-lfunhardy_bitprec(GEN ldata, GEN t, long bitprec)
+lfunhardy_bitprec(GEN data, GEN t, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN ldataf;
-  long d, maxt;
   long prec = nbits2prec(bitprec);
-  maxt = (long)ceil(fabs(gtodouble(greal(t))));
-  ldataf = lfun_get_ldataf(ldata, prec);
-  if (!is_ldesc(ldata) || ldesc_get_type(ldata) != t_LDESC_INIT)
-  {
-    long k = ldata_get_weight(ldataf);
-    ldata = lfuninit_bitprec(ldata, maxt, (k+1)/2, der_level(t), bitprec);
-  }
-  if (ldesc_get_type(ldata) == t_LDESC_PRODUCT)
-    return lfun_genproduct(ldata, t, bitprec, lfunhardy_zero);
-  else
-  {
-    GEN h;
-    GEN ldataf = ldesc_get_ldata(ldata);
-    GEN tech = ldesc_get_tech(ldata);
-    GEN k2 = lfun_get_k2(tech), w2 = lfun_get_w2(tech);
-    GEN expot = lfun_get_expot(tech);
-    d = ldata_get_degree(ldataf);
-    h = greal(gmul(w2, lfunlambda_bitprec(ldata, mkcomplex(k2, t), 0, bitprec)));
-    h = gmul(h, gexp(gmulsg(d, gdivgs(gmul(t, gatan(gdiv(t, k2), prec)), 2)), prec));
-    h = gdiv(h, gpow(gadd(gsqr(t), gsqr(k2)), expot, prec));
-    return gerepileupto(ltop, h);
-  }
+  long k = ldata_get_weight(lfun_get_ldataf(data, prec));
+  long maxt = (long)ceil(fabs(gtodouble(t)));
+  GEN ldesc = lfuninit_bitprec(data, maxt, (k+1)/2, der_level(t), bitprec);
+  GEN ldata = ldesc_get_ldata(ldesc);
+  long d = ldata_get_degree(ldata);
+  GEN Vga = ldata_get_gammavec(ldata);
+  GEN eno = ldata_get_rootno(ldata);
+  GEN w2 = gsqrt(eno, prec), k2 = gdivgs(stoi(k), 2);
+  GEN expot = gdivgs(gadd(gmulsg(d, gsubgs(k2, 1)), vecsum(Vga)), 4);
+  GEN h = greal(gmul(w2, lfunlambda_bitprec(ldesc, mkcomplex(k2, t), 0, bitprec)));
+  h = gmul(h, gexp(gmulsg(d, gdivgs(gmul(t, gatan(gdiv(t, k2), prec)), 2)), prec));
+  h = gdiv(h, gpow(gadd(gsqr(t), gsqr(k2)), expot, prec));
+  return gerepileupto(ltop, h);
 }
 
 GEN

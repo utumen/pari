@@ -558,32 +558,40 @@ static GEN
 chigenkerfind(GEN clgp, GEN HB)
 {
   pari_sp ltop = avma;
-  GEN cyc, cycsmall, res;
+  GEN cyc, cycsmall, res, cnj;
   long clno, lcyc, i, k, m, n, n0;
   clno = itos(gel(clgp, 1)); cyc = gel(clgp, 2); lcyc = lg(cyc) - 1;
   if (lcyc == 0)
-  {
-    res = cgetg(2, t_VEC); gel(res, 1) = cgetg(1, t_VEC);
-    return res;
-  }
+    return mkvec(cgetg(1, t_VEC));
   cycsmall = vec_to_vecsmall(cyc);
-  res = cgetg(clno+1, t_VEC); k=1;
+  res = cgetg(clno+1, t_VEC);
+  cnj = cgetg(clno+1, t_VECSMALL);
+  k = 1;
   for (m = 0; m < clno; ++m)
   {
     pari_sp av = avma;
-    GEN CHI = cgetg(lcyc + 1, t_VEC);
+    GEN CHI = cgetg(lcyc + 1, t_VECSMALL);
+    GEN CHC = cgetg(lcyc + 1, t_VECSMALL);
+    long isc;
     n = m;
     for (i = 1; i <= lcyc; ++i)
     {
       n0 = n % cycsmall[i]; n = (n - n0)/cycsmall[i];
-      gel(CHI, i) = stoi(n0);
+      CHI[i] = n0;
+      CHC[i] = n0 ? cycsmall[i]-n0: 0;
     }
-    if (gequal1(denom(gmul(ginv(chigenker(clgp, CHI)), HB))))
-      gel(res, k++) = shallowcopy(CHI);
+    isc = vecsmall_lexcmp(CHC, CHI);
+    CHI = vecsmall_to_vec(CHI);
+    if (isc >= 0 && gequal1(denom(gmul(ginv(chigenker(clgp, CHI)), HB))))
+    {
+      gel(res, k) = CHI;
+      cnj[k] = isc;
+      k++;
+    }
     else avma = av;
   }
-  setlg(res, k);
-  return gerepilecopy(ltop, res);
+  setlg(res, k); setlg(cnj, k);
+  return gerepilecopy(ltop, mkvec2(res, cnj));
 }
 
 /* Compute primitive character equivalent to CHI. */
@@ -649,17 +657,16 @@ GEN
 lfunabelianrelinit_bitprec(GEN bnf, GEN polrel, long maxt, long maxs, long der, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN cond, listchi, res, bnr, bnrschis, M;
+  GEN cond, chis, cnj, listchi, res, bnr, bnrschis, M;
   long lc, i;
   long prec = nbits2prec(bitprec);
   bnf = checkbnf(bnf);
   if (typ(polrel) != t_POL)
     pari_err_TYPE("lfunabelianrelinit", polrel);
   cond = rnfconductor(bnf, polrel);
-  listchi = chigenkerfind(gel(cond, 2), gel(cond, 3));
+  chis = chigenkerfind(gel(cond, 2), gel(cond, 3));
+  listchi = gel(chis, 1); cnj = gel(chis, 2);
   lc = lg(listchi) - 1;
-  if (lc != poldegree(polrel, -1))
-    pari_err(e_MISC, "not an abelian extension in lfunabelianrelinit");
   bnr = Buchray(bnf, gel(cond, 1), nf_INIT|nf_GEN);
   res = cgetg(lc + 1, t_VEC);
   for (i = 1; i <= lc; ++i)
@@ -667,7 +674,7 @@ lfunabelianrelinit_bitprec(GEN bnf, GEN polrel, long maxt, long maxs, long der, 
     bnrschis = chigenprimitive(bnr, gel(listchi, i));
     gel(res, i) = lfuninit_bitprec(lfunchigen(gel(bnrschis, 1), gel(bnrschis, 2), prec), maxt, maxs, der, bitprec);
   }
-  M = mkvec3(res, const_vecsmall(lc, 1), const_vecsmall(lc, 0));
+  M = mkvec3(res, const_vecsmall(lc, 1), cnj);
   return gerepilecopy(ltop, mkvec3(mkvecsmall(t_LDESC_PRODUCT), lfunzetak(bnf, prec), M));
 }
 
