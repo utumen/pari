@@ -624,7 +624,8 @@ static GEN
 mkvroots(long d, long lim, long fl, long prec)
 {
   pari_sp ltop = avma;
-  GEN v, d2, pinit;
+  GEN v, d2;
+  ulong pinit;
   long n, stq;
   if (d <= 2)
   {
@@ -657,7 +658,7 @@ mkvroots(long d, long lim, long fl, long prec)
     }
     return gerepileupto(ltop, v);
   }
-  if (fl) {pinit = stoi(3); stq = 2;} else {pinit = gen_2; stq = 1;}
+  if (fl) {pinit = 3; stq = 2;} else {pinit = 2; stq = 1;}
   v = cgetg(lim + 1, t_VEC);
   for (n = 1; n <= lim; ++n) gel(v, n) = gen_1;
   d2 = gdivgs(gen_2, d);
@@ -665,13 +666,14 @@ mkvroots(long d, long lim, long fl, long prec)
     pari_sp btop;
     forprime_t iter;
     GEN gp, tmp, tmpq;
-    long p, q, n, limp;
-    forprime_init(&iter, pinit, stoi(lim));;
+    long q, n, limp;
+    ulong p;
+    u_forprime_init(&iter, pinit, lim);;
     btop = avma;
-    while ((gp = forprime_next(&iter)))
+    while ((p = u_forprime_next(&iter)))
     {
-      p = itos(gp); limp = lim/p + 1;
-      tmp = gpow(gp, d2, prec); q = p; tmpq = tmp;
+      limp = lim/p + 1;
+      tmp = gpow(utoi(p), d2, prec); q = p; tmpq = tmp;
       while (1)
       {
         for (n = q; n <= lim; n+=stq*q)
