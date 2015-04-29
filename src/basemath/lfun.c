@@ -662,38 +662,28 @@ mkvroots(long d, long lim, long fl, long prec)
   for (n = 1; n <= lim; ++n) gel(v, n) = gen_1;
   d2 = gdivgs(gen_2, d);
   {
-    forprime_t iter;          /* forprime */
+    pari_sp btop;
+    forprime_t iter;
+    GEN gp, tmp, tmpq;
+    long p, q, n, limp;
     forprime_init(&iter, pinit, stoi(lim));;
+    btop = avma;
+    while ((gp = forprime_next(&iter)))
     {
-      pari_sp btop = avma;
-      GEN gp, tmp, tmpq;
-      long p, q, n, limp;
-      while ((gp = forprime_next(&iter)))
+      p = itos(gp); limp = lim/p + 1;
+      tmp = gpow(gp, d2, prec); q = p; tmpq = tmp;
+      while (1)
       {
-        p = itos(gp); limp = lim/p + 1;
-        tmp = gpow(gp, d2, prec); q = p; tmpq = tmp;
-        {
-          pari_sp btop = avma;
-          while (1)
-          {
-            for (n = q; n <= lim; n+=stq*q)
-            {
-              if ((n/q) % p)
-                gel(v, n) = gmul(gel(v, n), tmpq);
-              if (gc_needed(btop, 1))
-                gerepileall(btop, 1, &v);
-            }
-            if (q >= limp)
-              break;
-            q *= p;
-            tmpq = gmul(tmpq, tmp);
-          }
-          if (gc_needed(btop, 1))
-            gerepileall(btop, 2, &v, &tmpq);
-        }
-        if (gc_needed(btop, 1))
-          gerepileall(btop, 4, &v, &tmp, &gp, &tmpq);
+        for (n = q; n <= lim; n+=stq*q)
+          if ((n/q) % p)
+            gel(v, n) = gmul(gel(v, n), tmpq);
+        if (q >= limp)
+          break;
+        q *= p;
+        tmpq = gmul(tmpq, tmp);
       }
+      if (gc_needed(btop, 1))
+        gerepileall(btop, 4, &v, &tmp, &gp, &tmpq);
     }
   }
   if (!fl)
