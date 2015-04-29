@@ -3218,12 +3218,12 @@ GEN     lfuntheta(GEN data, GEN t, long m/*=0*/, long prec);
 GEN     lfuntheta_bitprec(GEN data, GEN t, long m/*=0*/, long bitprec);
 GEN     lfunthetainit(GEN ldata, GEN tinf/*=1*/, long m/*=0*/, long prec);
 GEN     lfunthetacheckinit(GEN data, GEN tinf, long m/*=0*/, long *ptbitprec, long fl);
-GEN     lfunthetaspec_bitprec(GEN data, long bitprec);
 long    lfunthetaneed(GEN ldata, GEN tinf/*=1*/, long m/*=0*/, long prec);
 long    lfunisvgaell(GEN Vga, long flag);
 GEN     lfuntheta0(GEN data, GEN t, long m/*=0*/, long prec);
 GEN     lfunthetafull(GEN data, GEN t, long prec);
 GEN     lfunthetafull_bitprec(GEN data, GEN t, long bitprec);
+GEN     mkvroots(long d, long lim, long fl, long prec);
 
 /* lfunguess.c */
 
