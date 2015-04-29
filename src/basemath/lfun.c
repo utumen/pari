@@ -623,10 +623,14 @@ lfundir(GEN ldata, long L, long prec)
 static GEN
 mkvroots(long d, long lim, long fl, long prec)
 {
-  pari_sp ltop = avma;
+  pari_sp ltop = avma, btop;
   GEN v, d2;
   ulong pinit;
   long n, stq;
+  forprime_t iter;
+  GEN gp, tmp, tmpq;
+  long q, limp;
+  ulong p;
   if (d <= 2)
   {
     long d2s = 2/d;
@@ -662,31 +666,24 @@ mkvroots(long d, long lim, long fl, long prec)
   v = cgetg(lim + 1, t_VEC);
   for (n = 1; n <= lim; ++n) gel(v, n) = gen_1;
   d2 = gdivgs(gen_2, d);
+  u_forprime_init(&iter, pinit, lim);;
+  btop = avma;
+  while ((p = u_forprime_next(&iter)))
   {
-    pari_sp btop;
-    forprime_t iter;
-    GEN gp, tmp, tmpq;
-    long q, n, limp;
-    ulong p;
-    u_forprime_init(&iter, pinit, lim);;
-    btop = avma;
-    while ((p = u_forprime_next(&iter)))
+    limp = lim/p + 1;
+    tmp = gpow(utoi(p), d2, prec); q = p; tmpq = tmp;
+    while (1)
     {
-      limp = lim/p + 1;
-      tmp = gpow(utoi(p), d2, prec); q = p; tmpq = tmp;
-      while (1)
-      {
-        for (n = q; n <= lim; n+=stq*q)
-          if ((n/q) % p)
-            gel(v, n) = gmul(gel(v, n), tmpq);
-        if (q >= limp)
-          break;
-        q *= p;
-        tmpq = gmul(tmpq, tmp);
-      }
-      if (gc_needed(btop, 1))
-        gerepileall(btop, 4, &v, &tmp, &gp, &tmpq);
+      for (n = q; n <= lim; n+=stq*q)
+        if ((n/q) % p)
+          gel(v, n) = gmul(gel(v, n), tmpq);
+      if (q >= limp)
+        break;
+      q *= p;
+      tmpq = gmul(tmpq, tmp);
     }
+    if (gc_needed(btop, 1))
+      gerepileall(btop, 4, &v, &tmp, &gp, &tmpq);
   }
   if (!fl)
     return gerepilecopy(ltop, v);
