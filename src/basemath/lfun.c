@@ -1324,8 +1324,8 @@ GEN
 lfun_bitprec(GEN lmisc, GEN s, long flag/*=0*/, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN N, eno, ldesc, ldata, tech, h, pol, R, Ra, ehk;
-  GEN gas, z, S, tmp, k2, FVga, res, sa;
+  GEN N, eno, ldesc, ldata, tech, h, pol, R, ehk;
+  GEN gas, z, S, k2, FVga, res, sa;
   long k, prec, ts = typ(s), precinit = nbits2prec(bitprec);
   long maxs, maxt;
   if (ts == t_POL || ts == t_RFRAC)
@@ -1352,8 +1352,8 @@ lfun_bitprec(GEN lmisc, GEN s, long flag/*=0*/, long bitprec)
   z = gexp(gmul(h, gsub(s, k2)), prec);
   if (gequal(greal(s), k2))
   {
-    tmp = poleval(pol, z);
-    S = gmul(h, gadd(tmp, gmul(eno, gconj(tmp))));
+    GEN polz = poleval(pol, z);
+    S = gmul(h, gadd(polz, gmul(eno, gconj(polz))));
   }
   else
   {
@@ -1362,8 +1362,9 @@ lfun_bitprec(GEN lmisc, GEN s, long flag/*=0*/, long bitprec)
   }
   if (ldata_get_residue(ldata))
   {
-    Ra = lfunpoleresidue(R, k, eno, s);
-    if (gequal0(Ra)) S = gadd(S, gmul(h, lfunsumcoth(R, k, eno, ehk, z)));
+    GEN Ra = lfunpoleresidue(R, k, eno, s);
+    if (gequal0(Ra))
+      S = gadd(S, gmul(h, lfunsumcoth(R, k, eno, ehk, z)));
     else
     {
       S = scalarser(Ra, 0, 1);
