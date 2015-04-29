@@ -801,13 +801,13 @@ lfuntheta0_bitprec(GEN data, GEN t, long m/*=0*/, long bitprec)
 {
   pari_sp ltop = avma;
   long L, limt, d;
-  GEN K, vecan, Vga, ldata, thetainit, N, sqN, tN;
+  GEN K, vecan, Vga, ldata, theta, thetainit, N, sqN, tN;
   GEN S;
   long n, prec = nbits2prec(bitprec);
   N = ldata_get_conductor(lfunmisc_to_ldata(data, prec));
   sqN = gsqrt(N, prec); t = gprec_w(t, prec); tN = gmul(t, sqN);
-  data = lfunthetacheckinit(data, tN, m, &bitprec, 0);
-  ldata = ldesc_get_ldata(data); thetainit = ldesc_get_tech(data);
+  theta = lfunthetacheckinit(data, tN, m, &bitprec, 0);
+  ldata = ldesc_get_ldata(theta); thetainit = ldesc_get_tech(theta);
   vecan = theta_get_an(thetainit); L = lg(vecan)-1; K = theta_get_K(thetainit);
   limt = minss(L, itos(gceil(gdivsg(L, gabs(tN, LOWDEFAULTPREC)))));
   Vga = ldata_get_gammavec(ldata); d = lg(Vga) - 1;
@@ -880,13 +880,13 @@ lfuntheta(GEN data, GEN t, long m/*=0*/, long prec)
 /* Compute Th_2(t)=Th(t)-\sum_{be}R_{be}t^{-be}, which satisfies the
    simple functional equation. */
 GEN
-lfunthetafull_bitprec(GEN data, GEN t, long bitprec)
+lfunthetafull_bitprec(GEN lmisc, GEN t, long bitprec)
 {
   pari_sp ltop = avma;
   GEN S, r, R, ldata, FVga;
   long prec = nbits2prec(bitprec), j, k;
-  ldata = lfunmisc_to_ldata(data, prec);
-  S = lfuntheta_bitprec(data, t, 0, bitprec);
+  ldata = lfunmisc_to_ldata(lmisc, prec);
+  S = lfuntheta_bitprec(lmisc, t, 0, bitprec);
   r = ldata_get_residue(ldata); k = ldata_get_weight(ldata);
   if (!r) return S;
   if (typ(r) != t_VEC) r = mkvec(mkvec2(stoi(k), r));
@@ -1531,7 +1531,7 @@ static GEN
 lfuncenterderivspec_bitprec(GEN lmisc, long j0, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN ldata, h, poq, sqN, S, fa, mulh, gk2, Vga, FVga, gas;
+  GEN ldata, theta, h, poq, sqN, S, fa, mulh, gk2, Vga, FVga, gas;
   long NEWD, M, m, prec, k;
   if (!bitprec) bitprec = 128;
   prec = nbits2prec(bitprec);
@@ -1544,7 +1544,7 @@ lfuncenterderivspec_bitprec(GEN lmisc, long j0, long bitprec)
   if (gequalm1(fa)) {avma = ltop; return gen_0;}
   Vga = ldata_get_gammavec(ldata);
   FVga = gammafactor(Vga);
-  ldata = lfunthetacheckinit(ldata, gen_1, 0, &NEWD, 0);
+  theta = lfunthetacheckinit(ldata, gen_1, 0, &NEWD, 0);
   gk2 = gdivgs(stoi(k), 2);
   gas = gmul(gpow(sqN, gk2, prec), gammafactproduct(FVga, gk2, prec));
   mulh = gdiv(gmulsg(2, gpowgs(h, j0 + 1)), gas);
@@ -1552,7 +1552,7 @@ lfuncenterderivspec_bitprec(GEN lmisc, long j0, long bitprec)
   for (m = 0; m <= M; ++m)
   {
     GEN p1, p2;
-    p1 = lfuntheta0_bitprec(ldata, gdiv(gel(poq, m + 1), sqN), 0, bitprec);
+    p1 = lfuntheta0_bitprec(theta, gdiv(gel(poq, m + 1), sqN), 0, bitprec);
     if (m == 0) p1 = gdivgs(p1, 2);
     p2 = gpowgs(gel(poq, m + 1), k>>1);
     if (odd(k)) p2 = gmul(p2, gsqrt(gel(poq, m + 1), prec));
@@ -1619,19 +1619,19 @@ lfuncenterderiv_bitprec(GEN lmisc, long j0, long bitprec)
 }
 
 GEN
-lfuncenterderiv(GEN ldata, long j0, long prec)
+lfuncenterderiv(GEN lmisc, long j0, long prec)
 {
-  return lfuncenterderiv_bitprec(ldata, j0, prec2nbits(prec));
+  return lfuncenterderiv_bitprec(lmisc, j0, prec2nbits(prec));
 }
 
 GEN
-lfunhardy_bitprec(GEN data, GEN t, long bitprec)
+lfunhardy_bitprec(GEN lmisc, GEN t, long bitprec)
 {
   pari_sp ltop = avma;
   long prec = nbits2prec(bitprec);
-  long k = ldata_get_weight(lfunmisc_to_ldata(data, prec));
+  long k = ldata_get_weight(lfunmisc_to_ldata(lmisc, prec));
   long maxt = (long)ceil(fabs(gtodouble(t)));
-  GEN ldesc = lfuninit_bitprec(data, maxt, (k+1)/2, der_level(t), bitprec);
+  GEN ldesc = lfuninit_bitprec(lmisc, maxt, (k+1)/2, der_level(t), bitprec);
   GEN ldata = ldesc_get_ldata(ldesc);
   long d = ldata_get_degree(ldata);
   GEN Vga = ldata_get_gammavec(ldata);
@@ -1645,9 +1645,9 @@ lfunhardy_bitprec(GEN data, GEN t, long bitprec)
 }
 
 GEN
-lfunhardy(GEN ldata, GEN s, long prec)
+lfunhardy(GEN lmisc, GEN s, long prec)
 {
-  return lfunhardy_bitprec(ldata, s, prec2nbits(prec));
+  return lfunhardy_bitprec(lmisc, s, prec2nbits(prec));
 }
 
 /* Check whether the coefficients, conductor, weight, and residues are
@@ -1656,12 +1656,12 @@ lfunhardy(GEN ldata, GEN s, long prec)
    If fl is set, do not take absolute value. */
 
 GEN
-lfuncheckfeq_bitprec(GEN data, long fl, long bitprec)
+lfuncheckfeq_bitprec(GEN lmisc, long fl, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN ldata, r, t0, t0i, S0, S0i, q;
+  GEN ldata, theta, r, t0, t0i, S0, S0i, q;
   long prec = nbits2prec(bitprec), k, sd;
-  ldata = lfunmisc_to_ldata(data, prec);
+  ldata = lfunmisc_to_ldata(lmisc, prec);
   r = ldata_get_residue(ldata); k = ldata_get_weight(ldata);
   sd = ldata_get_selfdual(ldata);
   if (r)
@@ -1673,12 +1673,12 @@ lfuncheckfeq_bitprec(GEN data, long fl, long bitprec)
         pari_err_TYPE("lfuncheckfeq [missing residue]",r);
   }
   t0 = gadd(gdivgs(mppi(prec), 3), gdivgs(gen_I(), 7)); t0i = ginv(t0);
-  data = lfunthetacheckinit(data, gabs(t0i, prec), 0, &bitprec, 0);
+  theta = lfunthetacheckinit(lmisc, gabs(t0i, prec), 0, &bitprec, 0);
   if(sd)
-    S0 = gconj(lfunthetafull_bitprec(data, gconj(t0), bitprec));
+    S0 = gconj(lfunthetafull_bitprec(theta, gconj(t0), bitprec));
   else
-    S0 = lfunthetafull_bitprec(data, t0, bitprec);
-  S0i = lfunthetafull_bitprec(data, t0i, bitprec);
+    S0 = lfunthetafull_bitprec(theta, t0, bitprec);
+  S0i = lfunthetafull_bitprec(theta, t0i, bitprec);
   q = gdiv(S0i, gmul(gconj(S0), gpowgs(t0, k)));
   if (!fl) q = gabs(q, prec);
   return gerepileupto(ltop, q);
