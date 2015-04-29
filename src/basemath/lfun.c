@@ -1528,14 +1528,14 @@ lfun0(GEN lmisc, GEN s, long der, long prec)
 }
 
 static GEN
-lfuncenterderivspec_bitprec(GEN ldesc, long j0, long bitprec)
+lfuncenterderivspec_bitprec(GEN lmisc, long j0, long bitprec)
 {
   pari_sp ltop = avma;
   GEN ldata, h, poq, sqN, S, fa, mulh, gk2, Vga, FVga, gas;
   long NEWD, M, m, prec, k;
   if (!bitprec) bitprec = 128;
   prec = nbits2prec(bitprec);
-  ldata = lfunmisc_to_ldata(ldesc, prec);
+  ldata = lfunmisc_to_ldata(lmisc, prec);
   k = ldata_get_weight(ldata);
   h = lfunparams(ldata, 1, k/2 + 1, j0, bitprec, &NEWD, &M, NULL, NULL);
   poq = powersr(mpexp(h), M);
@@ -1565,44 +1565,44 @@ lfuncenterderivspec_bitprec(GEN ldesc, long j0, long bitprec)
 Computes L^{(j_0)}(k/2). */
 
 GEN
-lfuncenterderiv_bitprec(GEN ldata, long j0, long bitprec)
+lfuncenterderiv_bitprec(GEN lmisc, long j0, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN FVga, N, eno, ldataf, tech, h, pol, R, gas, S, ehk, tmp, gk;
+  GEN FVga, N, eno, ldata, ldesc, tech, h, pol, R, gas, S, ehk, tmp, gk;
   long j, k;
   long prec = nbits2prec(bitprec);
-  if (is_ldesc(ldata) && ldesc_get_type(ldata) == t_LDESC_PRODUCT)
+  if (is_ldesc(lmisc) && ldesc_get_type(lmisc) == t_LDESC_PRODUCT)
   {
-    long k = ldata_get_weight(ldesc_get_ldata(ldata));
-    return lfunderiv_bitprec(ldata, j0, gdivgs(stoi(k),2), 0, bitprec);
+    long k = ldata_get_weight(ldesc_get_ldata(lmisc));
+    return lfunderiv_bitprec(lmisc, j0, gdivgs(stoi(k),2), 0, bitprec);
   }
-  if (!is_ldesc(ldata) || ldesc_get_type(ldata)!=t_LDESC_INIT)
+  if (!is_ldesc(lmisc) || ldesc_get_type(lmisc)!=t_LDESC_INIT)
   {
-    GEN ldataf = lfunmisc_to_ldata(ldata, prec);
-    if (lfunisvgaell(ldata_get_gammavec(ldataf), 0)
-        && !ldata_get_residue(ldataf) && ldata_isreal(ldataf))
-      return lfuncenterderivspec_bitprec(ldata, j0, bitprec);
+    GEN ldata = lfunmisc_to_ldata(lmisc, prec);
+    if (lfunisvgaell(ldata_get_gammavec(ldata), 0)
+        && !ldata_get_residue(ldata) && ldata_isreal(ldata))
+      return lfuncenterderivspec_bitprec(lmisc, j0, bitprec);
     else
     {
       long k = ldata_get_weight(ldata);
-      ldata = lfuninit_bitprec(ldata, 0, (k+1)/2, j0, bitprec);
+      ldesc = lfuninit_bitprec(lmisc, 0, (k+1)/2, j0, bitprec);
     }
-  }
-  ldataf = ldesc_get_ldata(ldata); tech = ldesc_get_tech(ldata);
-  k = ldata_get_weight(ldataf); gk = stoi(k);
+  } else ldesc = lmisc;
+  ldata = ldesc_get_ldata(ldesc); tech = ldesc_get_tech(ldesc);
+  k = ldata_get_weight(ldata); gk = stoi(k);
   if (j0 == 0)
   {
-    GEN p3 = lfun_bitprec(ldata, gdivgs(gk, 2), 0, bitprec);
+    GEN p3 = lfun_bitprec(ldesc, gdivgs(gk, 2), 0, bitprec);
     return gerepileupto(ltop, p3);
   }
-  N = ldata_get_conductor(ldataf);
-  eno = ldata_get_rootno(ldataf);
+  N = ldata_get_conductor(ldata);
+  eno = ldata_get_rootno(ldata);
   FVga = lfun_get_factgammavec(tech);
   h = lfun_get_step(tech);
   pol = lfun_get_pol(tech);
   R = lfun_get_Residue(tech);
   ehk = lfun_get_ehk(tech);
-  if (ldata_isreal(ldataf) && !(odd(j0)? gequalm1(eno): gequal1(eno)))
+  if (ldata_isreal(ldata) && !(odd(j0)? gequalm1(eno): gequal1(eno)))
   {
     avma = ltop;
     return gen_0;
