@@ -1358,3 +1358,57 @@ lfunetaquo(GEN mateta)
   return gerepilecopy(ltop, Ldata);
 }
 
+static void
+lfunanprint(GEN van)
+{
+  GEN an = gel(van, 2);
+  switch(mael(van,1,1))
+  {
+  case t_LFUN_ZETA:
+    pari_printf("x");
+    break;
+  case t_LFUN_NF:
+    pari_printf("%Ps",nf_get_pol(an));
+    break;
+  case t_LFUN_DIV:
+    lfunanprint(gel(an,1));
+    pari_printf(" / ");
+    lfunanprint(gel(an,2));
+    break;
+  case t_LFUN_KRONECKER:
+    pari_printf("(%Ps/.)",an);
+    break;
+  case t_LFUN_CHIGEN:
+    pari_printf("%Ps [%Ps]",nf_get_pol(bnr_get_nf(gel(an,1))),bnr_get_mod(gel(an,1)));
+    break;
+  }
+}
+/*
+GP;install(lfunprint,"vGD1,L,")
+*/
+void
+lfunprint(GEN lfun, long flag)
+{
+  GEN ldata, an;
+  if(!is_ldesc(lfun)) pari_err_TYPE("lfunprint", lfun);
+  if (ldesc_get_type(lfun)==t_LDESC_PRODUCT)
+  {
+    GEN v = ldesc_get_tech(lfun);
+    GEN F = gel(v, 1), E = gel(v, 2), C = gel(v, 3);
+    long i, l = lg(F);
+    if (flag==0)  pari_printf("(");
+    for (i = 1; i < l; ++i)
+    {
+      lfunprint(gel(F,i), 0);
+      if (E[i]!=1) pari_printf("^%ld",E[i]);
+      if (C[i]!=0) pari_printf("*conj^%ld",C[i]);
+      pari_printf("\n");
+    }
+    if (flag==0)  pari_printf(")");
+    return;
+  }
+  ldata = ldesc_get_ldata(lfun);
+  an = ldata_get_an(ldata);
+  lfunanprint(an);
+  if (flag)  pari_printf("\n");
+}
