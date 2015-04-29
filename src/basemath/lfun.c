@@ -1321,10 +1321,10 @@ der_level(GEN s)
 /* If flag is odd, return Lambda(s), otherwise L(s). */
 
 GEN
-lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
+lfun_bitprec(GEN lmisc, GEN s, long flag/*=0*/, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN N, eno, ldataf, tech, h, pol, R, Ra, ehk;
+  GEN N, eno, ldesc, ldata, tech, h, pol, R, Ra, ehk;
   GEN gas, z, S, tmp, k2, FVga, res, sa;
   long k, prec, ts = typ(s), precinit = nbits2prec(bitprec);
   long maxs, maxt;
@@ -1333,15 +1333,15 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
   sa = polcoeff0(s, 0, -1);
   maxs = (long)ceil(fabs(gtodouble(real_i(sa))));
   maxt = (long)ceil(fabs(gtodouble(imag_i(sa))));
-  ldata = lfuninit_bitprec(ldata, maxt, maxs, der_level(s), bitprec);
-  if (ldesc_get_type(ldata) == t_LDESC_PRODUCT)
-    return lfun_genproduct(ldata, s, bitprec,
+  ldesc = lfuninit_bitprec(lmisc, maxt, maxs, der_level(s), bitprec);
+  if (ldesc_get_type(ldesc) == t_LDESC_PRODUCT)
+    return lfun_genproduct(ldesc, s, bitprec,
         flag ? lfunlambda_bitprec: lfun0_bitprec);
-  ldataf = ldesc_get_ldata(ldata);
-  k =  ldata_get_weight(ldataf);
-  N = ldata_get_conductor(ldataf);
-  eno = ldata_get_rootno(ldataf);
-  tech = ldesc_get_tech(ldata);
+  ldata = ldesc_get_ldata(ldesc);
+  k =  ldata_get_weight(ldata);
+  N = ldata_get_conductor(ldata);
+  eno = ldata_get_rootno(ldata);
+  tech = ldesc_get_tech(ldesc);
   h = lfun_get_step(tech); prec = gprecision(h);
   pol = lfun_get_pol(tech);
   R = gprec_w(lfun_get_Residue(tech), prec);
@@ -1360,7 +1360,7 @@ lfun_bitprec(GEN ldata, GEN s, long flag/*=0*/, long bitprec)
     GEN zi = gconj(ginv(z));
     S = gmul(h, gadd(poleval(pol, z), gmul(eno, gconj(poleval(pol, zi)))));
   }
-  if (ldata_get_residue(ldataf))
+  if (ldata_get_residue(ldata))
   {
     Ra = lfunpoleresidue(R, k, eno, s);
     if (gequal0(Ra)) S = gadd(S, gmul(h, lfunsumcoth(R, k, eno, ehk, z)));
