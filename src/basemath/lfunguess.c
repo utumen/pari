@@ -235,7 +235,7 @@ lfunrootres_bitprec(GEN data, long bitprec)
   GEN tv2, tv12, p2k, t0, be, tbe, tkbe, tk2, tmp;
   GEN ldata, FVga;
   long k, prec = nbits2prec(bitprec);
-  ldata = lfun_get_ldataf(data, prec);
+  ldata = lfunmisc_to_ldata(data, prec);
   r = ldata_get_residue(ldata); k = ldata_get_weight(ldata);
   data = lfunthetacheckinit(data, gsqrt(ghalf, prec), 0, &bitprec, 1);
   if (r && (typ(r) != t_VEC)) r = mkvec(mkvec2(stoi(k), gcopy(r)));
@@ -405,7 +405,7 @@ lfunconductorneed(GEN data, GEN maxcond, long prec)
   GEN ldata, r, ld;
   long precnew, L;
   if (!maxcond || lg(maxcond) == 1) maxcond = stoi(10000);
-  ldata = lfun_get_ldataf(data, prec);
+  ldata = lfunmisc_to_ldata(data, prec);
   r = ldata_get_residue(ldata);
   if (r && (typ(r) == t_VEC))
   {
@@ -431,7 +431,7 @@ lfunconductor(GEN data, GEN maxcond, long flag, long prec)
   long precnew;
   GEN ld, r, v, ldata;
   if (!maxcond) maxcond = stoi(10000);
-  ldata = lfun_get_ldataf(data, prec);
+  ldata = lfunmisc_to_ldata(data, prec);
   r = ldata_get_residue(ldata);
   if (r && (typ(r) == t_VEC))
   {
@@ -482,7 +482,7 @@ lfuncenterinit_bitprec(GEN ldata, long maxt, long bitprec)
 {
   if (is_ldesc(ldata) && ldesc_get_type(ldata) == t_LDESC_INIT)
     return ldata;
-  ldata = lfun_get_ldataf(ldata, nbits2prec(bitprec));
+  ldata = lfunmisc_to_ldata(ldata, nbits2prec(bitprec));
   return lfuninit_bitprec(ldata, maxt, 2 + ldata_get_weight(ldata)/2, 0, bitprec);
 }
 

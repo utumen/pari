@@ -109,8 +109,8 @@ lfunmul(GEN ldata1, GEN ldata2, long prec)
   pari_sp ltop = avma;
   GEN r, N, Vga, sd, eno, a1a2, LD;
   long k;
-  ldata1 = lfun_get_ldataf(ldata1, prec);
-  ldata2 = lfun_get_ldataf(ldata2, prec);
+  ldata1 = lfunmisc_to_ldata(ldata1, prec);
+  ldata2 = lfunmisc_to_ldata(ldata2, prec);
   k = ldata_get_weight(ldata1);
   if (ldata_get_weight(ldata2) != k)
     pari_err(e_MISC, "not the same weight in lfunmul");
@@ -183,8 +183,8 @@ lfundiv(GEN ldata1, GEN ldata2, long prec)
   pari_sp ltop = avma;
   GEN r, N, Vga, Vga1, Vga2, sd, eno, a1a2, artif, LD;
   long k, j1, j2, l1, l2;
-  ldata1 = lfun_get_ldataf(ldata1, prec);
-  ldata2 = lfun_get_ldataf(ldata2, prec);
+  ldata1 = lfunmisc_to_ldata(ldata1, prec);
+  ldata2 = lfunmisc_to_ldata(ldata2, prec);
   k = ldata_get_weight(ldata1);
   if (ldata_get_weight(ldata2) != k)
     pari_err(e_MISC, "not the same weight in lfundiv");
@@ -894,7 +894,7 @@ lfunmfspec(GEN ldata, long prec)          /* vec */
   }
   else
   {
-    ldataf = lfun_get_ldataf(ldata, prec);
+    ldataf = lfunmisc_to_ldata(ldata, prec);
     ldata = lfuninit(ldataf, 2, maxss(20, ldata_get_weight(ldataf) + 1), 0, prec);
   }
   sd = ldata_get_selfdual(ldataf);
@@ -981,7 +981,7 @@ lfunsymsqfind(GEN ldata, long flall/*=0*/, long prec)
   GEN N, fa, lipr, liex, lmax, ash, p1, p7;
   GEN veceul, vforsig, vforexp, eps, vres, ld, vsqf, vecsqf;
   long k, lfa, l3, j;
-  ldata = lfun_get_ldataf(ldata, prec);
+  ldata = lfunmisc_to_ldata(ldata, prec);
   k = ldata_get_weight(ldata);
   N = ldata_get_conductor(ldata);
   eps = gpowgs(stor(2, prec), -prec2nbits(prec)/2);
@@ -1111,7 +1111,7 @@ lfunsymsq(GEN ldata, GEN known, long prec)
   GEN res, p1;
   long k;
   GEN ld;
-  ldata = lfun_get_ldataf(ldata, prec);
+  ldata = lfunmisc_to_ldata(ldata, prec);
   if (!lfunisvgaell(ldata_get_gammavec(ldata), 0))
     pari_err_TYPE("lfunsymsq", ldata);
   if (!known) known = cgetg(1, t_VEC);
@@ -1148,7 +1148,7 @@ lfunsymsqspec(GEN ldata, long prec)
   long k, l1, j, code, fl = 2;
   if (is_ldesc(ldata) && ldesc_get_type(ldata) == t_LDESC_INIT)
   {
-    ldataf = lfun_get_ldataf(ldata, prec);
+    ldataf = lfunmisc_to_ldata(ldata, prec);
     Vga = ldata_get_gammavec(ldataf);
     if (lfunissymsq(Vga)) fl = 0;
     else if (lfunisvgaell(Vga, 0)) fl = 2;
@@ -1156,7 +1156,7 @@ lfunsymsqspec(GEN ldata, long prec)
   }
   else
   {
-    ldataf = lfun_get_ldataf(ldata, prec);
+    ldataf = lfunmisc_to_ldata(ldata, prec);
     code = ldata_get_type(ldata);
     if (code == t_LFUN_GENERIC)
     {
@@ -1198,7 +1198,7 @@ lfunmfpeters(GEN ldata, long prec)
   pari_sp ltop = avma;
   GEN N, ldata2, p2;
   long k;
-  ldata = lfun_get_ldataf(ldata, prec);
+  ldata = lfunmisc_to_ldata(ldata, prec);
   if (!lfunisvgaell(ldata_get_gammavec(ldata),0))
     pari_err(e_MISC, "need the ldata of the modular form itself in lfunmfpeters");
   k = ldata_get_weight(ldata);

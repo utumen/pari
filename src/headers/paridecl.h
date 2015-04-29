@@ -3184,7 +3184,7 @@ long    lfun_get_maxs(GEN tech);
 GEN     lfun_get_k2(GEN tech);
 GEN     lfun_get_w2(GEN tech);
 GEN     lfun_get_expot(GEN tech);
-GEN     lfun_get_ldataf(GEN ldata, long prec);
+GEN     lfunmisc_to_ldata(GEN ldata, long prec);
 GEN     theta_get_an(GEN tdata);
 long    theta_get_L(GEN tdata);
 GEN     theta_get_K(GEN tdata);
