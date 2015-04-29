@@ -930,20 +930,20 @@ GEN
 lfunthetaspec_bitprec(GEN data, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN vK, t, Vga, vecan, K, ldata, thetainit;
+  GEN vK, t, Vga, vecan, K, ldata, theta, thetainit;
   GEN tv2, tv12, va, v2, v12;
   GEN t2, vroots;
   long L, Lhalf, prec, n, d;
   v2 = gsqrt(gen_2, nbits2prec(bitprec)); v12 = gmul2n(v2, -1);
-  data = lfunthetacheckinit(data, v12, 0, &bitprec, 1);
-  ldata = gel(data, 1); thetainit = gel(data, 2);
+  theta = lfunthetacheckinit(data, v12, 0, &bitprec, 1);
+  ldata = ldesc_get_ldata(theta); thetainit = ldesc_get_tech(theta);
   prec = nbits2prec(bitprec);
   Vga = ldata_get_gammavec(ldata); d = lg(Vga)-1;
   if (d == 1 || lfunisvgaell(Vga, 1))
   {
     GEN res = cgetg(3, t_VEC);
-    gel(res, 1) = lfuntheta_bitprec(data, v2,  0, bitprec);
-    gel(res, 2) = lfuntheta_bitprec(data, v12, 0, bitprec);
+    gel(res, 1) = lfuntheta_bitprec(theta, v2,  0, bitprec);
+    gel(res, 2) = lfuntheta_bitprec(theta, v12, 0, bitprec);
     return gerepileupto(ltop, res);
   }
   vecan = theta_get_an(thetainit); L = lg(vecan)-1; K = theta_get_K(thetainit);
@@ -1674,7 +1674,7 @@ lfuncheckfeq_bitprec(GEN lmisc, long fl, long bitprec)
   }
   t0 = gadd(gdivgs(mppi(prec), 3), gdivgs(gen_I(), 7)); t0i = ginv(t0);
   theta = lfunthetacheckinit(lmisc, gabs(t0i, prec), 0, &bitprec, 0);
-  if(sd)
+  if (sd)
     S0 = gconj(lfunthetafull_bitprec(theta, gconj(t0), bitprec));
   else
     S0 = lfunthetafull_bitprec(theta, t0, bitprec);
