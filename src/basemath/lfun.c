@@ -1137,7 +1137,7 @@ checklfunprodinit(GEN ldesc, long maxt, long maxs, long der, long bitprec)
 }
 
 GEN
-lfuninit_bitprec(GEN data, long maxt, long maxs, long der, long bitprec)
+lfuninit_bitprec(GEN lmisc, long maxt, long maxs, long der, long bitprec)
 {
   pari_sp ltop = avma;
   GEN R, h, thetainit, theta, ldata;
@@ -1152,23 +1152,23 @@ lfuninit_bitprec(GEN data, long maxt, long maxs, long der, long bitprec)
   if (maxt < 0) maxt = 50;
   if (maxs < 0) maxs = 10;
   if (!bitprec) bitprec = 128;
-  if (is_ldesc(data))
+  if (is_ldesc(lmisc))
   {
-    switch (ldesc_get_type(data))
+    switch (ldesc_get_type(lmisc))
     {
     case t_LDESC_INIT:
-      if (checklfuninit(data, maxt, maxs, der, bitprec))
-        return gcopy(data);
+      if (checklfuninit(lmisc, maxt, maxs, der, bitprec))
+        return gcopy(lmisc);
       pari_warn(warner,"lfuninit: unsufficient initialization");
       break;
     case t_LDESC_PRODUCT:
-      if (checklfunprodinit(data, maxt, maxs, der, bitprec))
-        return gcopy(data);
+      if (checklfunprodinit(lmisc, maxt, maxs, der, bitprec))
+        return gcopy(lmisc);
       pari_warn(warner,"lfuninit: unsufficient initialization");
       break;
     }
   }
-  ldata = lfunmisc_to_ldata(data, nbits2prec(bitprec));
+  ldata = lfunmisc_to_ldata(lmisc, nbits2prec(bitprec));
   if (ldata_get_type(ldata)==t_LFUN_NF)
     return lfunzetakinit_bitprec(ldata, maxt, maxs, der, 0, bitprec);
   h = lfunparams(ldata, maxt, maxs, der, bitprec, &NEWD, &M, &m0, &ssig);
@@ -1234,9 +1234,9 @@ lfuninit_bitprec(GEN data, long maxt, long maxs, long der, long bitprec)
 }
 
 GEN
-lfuninit(GEN ldata, long maxt, long maxs, long der, long prec)
+lfuninit(GEN lmisc, long maxt, long maxs, long der, long prec)
 {
-  return lfuninit_bitprec(ldata, maxt, maxs, der, prec2nbits(prec));
+  return lfuninit_bitprec(lmisc, maxt, maxs, der, prec2nbits(prec));
 }
 
 /* Is s a pole: if no, return 0, otherwise return residue of Lambda at s. */
@@ -1385,9 +1385,9 @@ lfun_bitprec(GEN lmisc, GEN s, long flag/*=0*/, long bitprec)
 }
 
 GEN
-lfun(GEN ldata, GEN s, long flag/*=0*/, long prec)
+lfun(GEN lmisc, GEN s, long flag, long prec)
 {
-  return lfun_bitprec(ldata, s, flag, prec2nbits(prec));
+  return lfun_bitprec(lmisc, s, flag, prec2nbits(prec));
 }
 
 GEN
@@ -1462,7 +1462,7 @@ derivnser(GEN x, long n)
   return normalize(y);
 }
 GEN
-lfunderiv_bitprec(GEN ldata, long m, GEN s, long flag, long bitprec)
+lfunderiv_bitprec(GEN lmisc, long m, GEN s, long flag, long bitprec)
 {
   pari_sp ltop = avma;
   GEN res, S = NULL;
@@ -1480,7 +1480,7 @@ lfunderiv_bitprec(GEN ldata, long m, GEN s, long flag, long bitprec)
   }
   else
     s = RgX_to_ser(deg1pol_shallow(gen_1, s, 0), m+3);
-  res = lfun_bitprec(ldata, s, flag, bitprec);
+  res = lfun_bitprec(lmisc, s, flag, bitprec);
   if (S)
     res = gsubst(derivnser(res, m), varn(S), S);
   else if (typ(res)==t_SER)
@@ -1496,35 +1496,35 @@ lfunderiv_bitprec(GEN ldata, long m, GEN s, long flag, long bitprec)
 }
 
 GEN
-lfunderiv(GEN ldata, long j0, GEN s, long flag, long prec)
+lfunderiv(GEN lmisc, long j0, GEN s, long flag, long prec)
 {
-  return lfunderiv_bitprec(ldata, j0, s, flag, prec2nbits(prec));
+  return lfunderiv_bitprec(lmisc, j0, s, flag, prec2nbits(prec));
 }
 
 GEN
-lfunlambda_bitprec(GEN ldata, GEN s, long der, long bitprec)
+lfunlambda_bitprec(GEN lmisc, GEN s, long der, long bitprec)
 {
-  return der ? lfunderiv_bitprec(ldata, der, s, 1, bitprec):
-               lfun_bitprec(ldata, s, 1, bitprec);
+  return der ? lfunderiv_bitprec(lmisc, der, s, 1, bitprec):
+               lfun_bitprec(lmisc, s, 1, bitprec);
 }
 
 GEN
-lfunlambda(GEN ldata, GEN s, long der, long prec)
+lfunlambda(GEN lmisc, GEN s, long der, long prec)
 {
-  return lfunlambda_bitprec(ldata, s, der, prec2nbits(prec));
+  return lfunlambda_bitprec(lmisc, s, der, prec2nbits(prec));
 }
 
 GEN
-lfun0_bitprec(GEN ldata, GEN s, long der, long bitprec)
+lfun0_bitprec(GEN lmisc, GEN s, long der, long bitprec)
 {
-  return der ? lfunderiv_bitprec(ldata, der, s, 0, bitprec):
-               lfun_bitprec(ldata, s, 0, bitprec);
+  return der ? lfunderiv_bitprec(lmisc, der, s, 0, bitprec):
+               lfun_bitprec(lmisc, s, 0, bitprec);
 }
 
 GEN
-lfun0(GEN ldata, GEN s, long der, long prec)
+lfun0(GEN lmisc, GEN s, long der, long prec)
 {
-  return lfun0_bitprec(ldata, s, der, prec2nbits(prec));
+  return lfun0_bitprec(lmisc, s, der, prec2nbits(prec));
 }
 
 static GEN
