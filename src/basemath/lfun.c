@@ -1124,7 +1124,10 @@ lfuninit_bitprec(GEN lmisc, long maxt, long maxs, long der, long bitprec)
   }
   ldata = lfunmisc_to_ldata(lmisc, nbits2prec(bitprec));
   if (ldata_get_type(ldata)==t_LFUN_NF)
-    return lfunzetakinit_bitprec(ldata, maxt, maxs, der, 0, bitprec);
+  {
+    GEN bnf = gel(ldata_get_an(ldata), 2);
+    return lfunzetakinit_bitprec(bnf, maxt, maxs, der, 0, bitprec);
+  }
   h = lfunparams(ldata, maxt, maxs, der, bitprec, &NEWD, &M, &m0, &ssig);
   mNEWD = NEWD + ssig;
   prec = nbits2prec(NEWD);
