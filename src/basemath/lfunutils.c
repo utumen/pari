@@ -692,7 +692,7 @@ lfunabelianinit_bitprec(GEN bnf, long maxt, long maxs, long der, long bitprec)
   pari_sp ltop = avma;
   GEN bnfQ, p1, pol = nf_get_pol(bnf_get_nf(bnf));
   long prec = nbits2prec(bitprec);
-  bnfQ = Buchall(pol_x(3), 0, prec);
+  bnfQ = Buchall(pol_x(1), 0, prec);
   p1 = gel(lfunabelianrelinit_bitprec(bnfQ, pol, maxt, maxs, der, bitprec), 3);
   return gerepilecopy(ltop, mkvec3(mkvecsmall(t_LDESC_PRODUCT), lfunzetak(bnf, prec), p1));
 }
