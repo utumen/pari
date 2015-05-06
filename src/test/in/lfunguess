@@ -1,6 +1,6 @@
 default(parisize,"100m");
 default(realprecision,19)
-vec2gen(V)=if(#V==6,lfungeneric(V[4],V[3],V[5],V[1],V[6],,V[2]),lfungeneric(V[4],V[3],V[5],V[1],V[6],V[7],V[2]));
+vec2gen(V)=if(#V==6,lfuncreate(V[4],V[3],V[5],V[1],V[6],,V[2]),lfuncreate(V[4],V[3],V[5],V[1],V[6],V[7],V[2]));
 /* guess small conductor */
 e1=ellinit([0, 0, 1, -7, 6]);
 lfunconductor(e1)

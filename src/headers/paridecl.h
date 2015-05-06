@@ -3207,7 +3207,7 @@ GEN     lfun(GEN obj, long prec);
 GEN     lfunderiv(GEN ldata, long j0, GEN s, long flag, long prec);
 GEN     lfunderiv_bitprec(GEN ldata, long j0, GEN s, long flag, long bitprec);
 GEN     lfundir(GEN ldata, long L, long prec);
-GEN     lfungeneric(long weight, GEN vga, GEN N, GEN an, GEN rootno, GEN poles, long selfdual);
+GEN     lfuncreate(long weight, GEN vga, GEN N, GEN an, GEN rootno, GEN poles, long selfdual);
 GEN     lfunhardy(GEN ldata, GEN t, long prec);
 GEN     lfunhardy_bitprec(GEN ldata, GEN t, long bitprec);
 GEN     lfuninit(GEN ldata, long maxt, long maxs, long der, long prec);

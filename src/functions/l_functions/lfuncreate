@@ -1,7 +1,7 @@
-Function: lfungeneric
+Function: lfuncreate
 Section: l_functions
-C-Name: lfungeneric
+C-Name: lfuncreate
 Prototype: LGGGDGDGD1,L,
-Help: lfungeneric(weight, vga, N, an, {rootno}, {poles}, {selfdual}):
+Help: lfuncreate(weight, vga, N, an, {rootno}, {poles}, {selfdual}):
  return the L function defined by the parameters...
 Doc: Return the L function defined by the parameters...

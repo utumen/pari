@@ -30,7 +30,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 so the components must be accessed through the accessors below.
 See the manual for explanation of the components. Such a vector will usually
 be denoted by ldef or ldeff. Since the order may change, such an L-function
-data should be created using the lfungeneric function.
+data should be created using the lfuncreate function.
 (2) As a 3-component vector tdata = [[code],ldef,thetainit], where
 code=t_LDESC_THETA, ldef is as in (1), and thetainit is a 7-component vector
 containing technical information used in lfuntheta computations.
@@ -1348,7 +1348,7 @@ lfuneval(GEN lmisc, GEN s, long flag, long prec)
 }
 
 GEN
-lfungeneric(long weight, GEN vga, GEN N, GEN an, GEN rootno, GEN poles, long selfdual)
+lfuncreate(long weight, GEN vga, GEN N, GEN an, GEN rootno, GEN poles, long selfdual)
 {
   GEN r = cgetg(poles? 8: 7, t_VEC);
   gel(r, 1) = mkvec2(mkvecsmall(t_LFUN_GENERIC), gcopy(an));
