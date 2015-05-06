@@ -70,7 +70,7 @@ lfunmulresidues(GEN ldata1, GEN ldata2, long prec)
       {
         GEN rj, be;
         rj = gel(r2, j); be = gel(rj, 1);
-        gel(r, j) = mkvec2(be, gmul(gel(rj, 2), lfun(ldata1, be, 0, prec)));
+        gel(r, j) = mkvec2(be, gmul(gel(rj, 2), lfuneval(ldata1, be, 0, prec)));
       }
       return r;
     }
@@ -90,13 +90,13 @@ lfunmulresidues(GEN ldata1, GEN ldata2, long prec)
       {
         GEN r1j = gel(r1, j1), be1 = gel(r1j, 1);
         ct++;
-        gel(r, ct) = mkvec2(be1, gmul(gel(r1j, 2), lfun(ldata2, be1, 0, prec)));
+        gel(r, ct) = mkvec2(be1, gmul(gel(r1j, 2), lfuneval(ldata2, be1, 0, prec)));
       }
       for (j2 = 1; j2 < l2; ++j2)
       {
         GEN r2j = gel(r2, j2), be2 = gel(r2j, 1);
         ct++;
-        gel(r, ct) = mkvec2(be2, gmul(gel(r2j, 2), lfun(ldata1, be2, 0, prec)));
+        gel(r, ct) = mkvec2(be2, gmul(gel(r2j, 2), lfuneval(ldata1, be2, 0, prec)));
       }
       return r;
     }
@@ -147,7 +147,7 @@ lfundivresidues(GEN ldata1, GEN ldata2, long prec)
       {
         GEN rj, be;
         rj = gel(r1, j); be = gel(rj, 1);
-        gel(r, j) = mkvec2(be, gdiv(gel(rj, 2), lfun(ldata2, be, 0, prec)));
+        gel(r, j) = mkvec2(be, gdiv(gel(rj, 2), lfuneval(ldata2, be, 0, prec)));
       }
       return r;
     }
@@ -169,7 +169,7 @@ lfundivresidues(GEN ldata1, GEN ldata2, long prec)
         if (flis)
         {
           ct++;
-          gel(r, ct) = mkvec2(be1, gdiv(gel(r1j, 2), lfun(ldata2, be1, 0, prec)));
+          gel(r, ct) = mkvec2(be1, gdiv(gel(r1j, 2), lfuneval(ldata2, be1, 0, prec)));
         }
       }
       return ct ? r : NULL;
@@ -1201,7 +1201,7 @@ lfunmfpeters(GEN ldata, long prec)
   k = ldata_get_weight(ldata);
   N = ldata_get_conductor(ldata);
   ldata2 = lfunsymsq(ldata, NULL, prec);
-  p2 = gmul(mpdiv(mpmul(mpdiv(mulsi(2, N), mppi(prec)), mpfact(k - 1)), gpowgs(mulsr(4, mppi(prec)), k)), greal(lfun(ldata2, stoi(k), 0, prec)));
+  p2 = gmul(mpdiv(mpmul(mpdiv(mulsi(2, N), mppi(prec)), mpfact(k - 1)), gpowgs(mulsr(4, mppi(prec)), k)), greal(lfuneval(ldata2, stoi(k), 0, prec)));
   return gerepileupto(ltop, p2);
 }
 

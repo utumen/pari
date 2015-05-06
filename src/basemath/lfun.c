@@ -1278,7 +1278,7 @@ der_level(GEN s)
 /* If flag is odd, return Lambda(s), otherwise L(s). */
 
 GEN
-lfun_bitprec(GEN lmisc, GEN s, long flag/*=0*/, long bitprec)
+lfuneval_bitprec(GEN lmisc, GEN s, long flag/*=0*/, long bitprec)
 {
   pari_sp ltop = avma;
   GEN N, eno, ldesc, ldata, tech, h, pol, R, ehk;
@@ -1293,7 +1293,7 @@ lfun_bitprec(GEN lmisc, GEN s, long flag/*=0*/, long bitprec)
   ldesc = lfuninit_bitprec(lmisc, maxt, maxs, der_level(s), bitprec);
   if (ldesc_get_type(ldesc) == t_LDESC_PRODUCT)
     return lfun_genproduct(ldesc, s, bitprec,
-        flag ? lfunlambda_bitprec: lfun0_bitprec);
+        flag ? lfunlambda_bitprec: lfuneval0_bitprec);
   ldata = ldesc_get_ldata(ldesc);
   k =  ldata_get_weight(ldata);
   N = ldata_get_conductor(ldata);
@@ -1342,9 +1342,9 @@ lfun_bitprec(GEN lmisc, GEN s, long flag/*=0*/, long bitprec)
 }
 
 GEN
-lfun(GEN lmisc, GEN s, long flag, long prec)
+lfuneval(GEN lmisc, GEN s, long flag, long prec)
 {
-  return lfun_bitprec(lmisc, s, flag, prec2nbits(prec));
+  return lfuneval_bitprec(lmisc, s, flag, prec2nbits(prec));
 }
 
 GEN
@@ -1437,7 +1437,7 @@ lfunderiv_bitprec(GEN lmisc, long m, GEN s, long flag, long bitprec)
   }
   else
     s = RgX_to_ser(deg1pol_shallow(gen_1, s, 0), m+3);
-  res = lfun_bitprec(lmisc, s, flag, bitprec);
+  res = lfuneval_bitprec(lmisc, s, flag, bitprec);
   if (S)
     res = gsubst(derivnser(res, m), varn(S), S);
   else if (typ(res)==t_SER)
@@ -1462,7 +1462,7 @@ GEN
 lfunlambda_bitprec(GEN lmisc, GEN s, long der, long bitprec)
 {
   return der ? lfunderiv_bitprec(lmisc, der, s, 1, bitprec):
-               lfun_bitprec(lmisc, s, 1, bitprec);
+               lfuneval_bitprec(lmisc, s, 1, bitprec);
 }
 
 GEN
@@ -1472,16 +1472,16 @@ lfunlambda(GEN lmisc, GEN s, long der, long prec)
 }
 
 GEN
-lfun0_bitprec(GEN lmisc, GEN s, long der, long bitprec)
+lfuneval0_bitprec(GEN lmisc, GEN s, long der, long bitprec)
 {
   return der ? lfunderiv_bitprec(lmisc, der, s, 0, bitprec):
-               lfun_bitprec(lmisc, s, 0, bitprec);
+               lfuneval_bitprec(lmisc, s, 0, bitprec);
 }
 
 GEN
-lfun0(GEN lmisc, GEN s, long der, long prec)
+lfuneval0(GEN lmisc, GEN s, long der, long prec)
 {
-  return lfun0_bitprec(lmisc, s, der, prec2nbits(prec));
+  return lfuneval0_bitprec(lmisc, s, der, prec2nbits(prec));
 }
 
 static GEN
@@ -1549,7 +1549,7 @@ lfuncenterderiv_bitprec(GEN lmisc, long j0, long bitprec)
   k = ldata_get_weight(ldata); gk = stoi(k);
   if (j0 == 0)
   {
-    GEN p3 = lfun_bitprec(ldesc, gdivgs(gk, 2), 0, bitprec);
+    GEN p3 = lfuneval_bitprec(ldesc, gdivgs(gk, 2), 0, bitprec);
     return gerepileupto(ltop, p3);
   }
   N = ldata_get_conductor(ldata);

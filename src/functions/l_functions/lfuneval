@@ -1,8 +1,8 @@
-Function: lfun
+Function: lfuneval
 Section: l_functions
-C-Name: lfun0
+C-Name: lfuneval0
 Prototype: GGD0,L,p
-Help: lfun(ldata,s,{d=0}): compute the L-function value L(s), or
+Help: lfuneval(ldata,s,{d=0}): compute the L-function value L(s), or
  if d is set, the derivative of order d at s.
  ldata can be either the
  description of an L function as a 6 or 7 component vector

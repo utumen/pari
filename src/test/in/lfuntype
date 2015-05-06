@@ -38,13 +38,13 @@ chk(s,i,a,b) =
 for(i=1,#VALL,
   ldata=VALL[i];
   L=lfuninit(ldata);
-  a=lfun(L,2);
-  b=lfun(ldata,2);
-  chk("lfun",i,a,b);
-  b=lfun(lfuncreate(ldata),2);
+  a=lfuneval(L,2);
+  b=lfuneval(ldata,2);
+  chk("lfuneval",i,a,b);
+  b=lfuneval(lfuncreate(ldata),2);
   chk("lfuncreate",i,a,b);
-  a=lfun(L,2,2);
-  b=lfun(ldata,2,2);
+  a=lfuneval(L,2,2);
+  b=lfuneval(ldata,2,2);
   chk("lfunderiv",i,a,b);
   a=lfunlambda(L,2);
   b=lfunlambda(ldata,2);
