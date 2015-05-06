@@ -1255,6 +1255,25 @@ precalculate_coeff(
   }
 }
 
+
+/* Given a polynomial H = \sum_i a_i x^i with integer coefficients,
+ * return max_i{log2(|a_i|)}. */
+static double
+polheight(GEN H)
+{
+  double ht = -1.0;
+  long i;
+  pari_sp av = avma;
+  for (i = 0; i <= degpol(H); ++i) {
+    double t = dbllog2r(itor(truecoeff(H, i), DEFAULTPREC));
+    avma = av;
+    if (t > ht)
+      ht = t;
+  }
+  return ht;
+}
+
+
 /*
  * TODO: Remove use of xvar; do CRT of polynomial coefficients and
  * convert to a polynomial at the end.
@@ -1318,6 +1337,7 @@ polclass0(long D, long inv, long xvar, GEN *db)
   }
 
   dbg_printf(1, "Total number of curves tested: %ld", n_curves_tested);
+  dbg_printf(1, "Result height: %.2f", polheight(H));
   /* TODO: Determine whether I can call gerepileupto() here. */
   return gerepilecopy(ltop, H);
 }
