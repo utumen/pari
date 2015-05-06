@@ -1857,8 +1857,8 @@ pick_primes_level2(long D, double ht, long inv)
 }
 
 
-GEN
-compute_g2(long L, GEN mp, long inv)
+static GEN
+compute_g2(long L, GEN mp, long inv, GEN *db)
 {
   pari_sp ltop = avma, av;
   long s, D, L0, nprimes, maxprimes, N;
@@ -1894,8 +1894,7 @@ compute_g2(long L, GEN mp, long inv)
   L0 = select_L0(L, inv, 0);
   D = simple_find_disc(L, inv, L0);
   ht = modpoly_height_bound(L, inv);
-  /* FIXME: Pass in modpoly db */
-  H = polclass(stoi(D), INV_J, 0);
+  H = polclass0(D, INV_J, 0, db);
 
   /* FIXME: This is INV_G2-specific.  The 3.0 should probably be
    * inv_degree(inv). */
@@ -1991,7 +1990,7 @@ compute_g2(long L, GEN mp, long inv)
 }
 
 static GEN
-polmodular_small_ZM(long L, long inv)
+polmodular_small_ZM(long L, long inv, GEN *db)
 {
   pari_sp av = avma;
   GEN mp = 0;
@@ -2015,7 +2014,7 @@ polmodular_small_ZM(long L, long inv)
     break;
   case INV_G2:
   case INV_F:
-    mp = compute_g2(L, mp, inv);
+    mp = compute_g2(L, mp, inv, db);
     break;
   }
   return gerepilecopy(av, mp);
@@ -2033,7 +2032,7 @@ polmodular0_ZM(
 
   dbg_printf1(1, "Calculating modular polynomial of level %lu", L);
   if (L <= MAX_INTERNAL_MODPOLY_LEVEL)
-    return polmodular_small_ZM(L, inv);
+    return polmodular_small_ZM(L, inv, db);
 
   Dcnt = discriminant_with_classno_at_least(Ds, L, inv);
 
