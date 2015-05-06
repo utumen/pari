@@ -1338,8 +1338,7 @@ polclass0(long D, long inv, long xvar, GEN *db)
 
   dbg_printf(1, "Total number of curves tested: %ld", n_curves_tested);
   dbg_printf(1, "Result height: %.2f", polheight(H));
-  /* TODO: Determine whether I can call gerepileupto() here. */
-  return gerepilecopy(ltop, H);
+  return gerepileupto(ltop, H);
 }
 
 
