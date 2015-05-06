@@ -590,7 +590,7 @@ lfunmisc_to_ldata(GEN ldata, long prec)
 /* data may be either an object (polynomial, character, elliptic curve, etc...)
  * or a description vector [an,sd,Vga,weight,conductor,rootno,{poles}]. */
 GEN
-lfuncreate(GEN data, long prec)
+lfun(GEN data, long prec)
 {
   long lx = lg(data);
   if (typ(data)==t_VEC && (lx == 7 || lx == 8))

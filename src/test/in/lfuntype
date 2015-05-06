@@ -41,8 +41,8 @@ for(i=1,#VALL,
   a=lfuneval(L,2);
   b=lfuneval(ldata,2);
   chk("lfuneval",i,a,b);
-  b=lfuneval(lfuncreate(ldata),2);
-  chk("lfuncreate",i,a,b);
+  b=lfuneval(lfun(ldata),2);
+  chk("lfun",i,a,b);
   a=lfuneval(L,2,2);
   b=lfuneval(ldata,2,2);
   chk("lfunderiv",i,a,b);

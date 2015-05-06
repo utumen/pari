@@ -1,8 +1,8 @@
-Function: lfuncreate
+Function: lfun
 Section: l_functions
-C-Name: lfuncreate
+C-Name: lfun
 Prototype: Gp
-Help: lfuncreate(obj): Given either an object such as a polynomial, elliptic
+Help: lfun(obj): Given either an object such as a polynomial, elliptic
  curve, character, etc..., or a 6 or 7 component vector
  [an,sd,Vga,weight,conductor,rootno,{poles}], create the 6 or 7-component
  ldata structure necessary for lfunxxx computations, see ??lfuninit.
