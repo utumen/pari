@@ -655,6 +655,16 @@ primecmp(void *data, GEN v1, GEN v2)
 }
 
 
+static long
+height_margin(long inv, long D)
+{
+  /* NB: avs just uses a height margin of 256 for everyone and everything. */
+  if (inv == INV_F)
+    return 64;  /* Verified for "many" discriminants up to about -350000 */
+  return 0;
+}
+
+
 static GEN
 select_classpoly_primes(
   ulong *vfactors, ulong *biggest_v, long D, long inv, long k, double delta, GEN pcp)
@@ -664,14 +674,14 @@ select_classpoly_primes(
   ulong biggest_p;
   double prime_bits, min_prime_bits, b;
   GEN prime_pool;
-  enum { HEIGHT_MARGIN = 256 };  /* Courtesy of avs */
+
 
   if (k < 2)
     pari_err_BUG("select_suitable_primes");
 
   b = upper_bound_on_classpoly_coeffs(D, pcp);
   s = inv_height_factor(inv);
-  b = b / s + HEIGHT_MARGIN;
+  b = b / s + height_margin(inv, D);
   dbg_printf(1, "b = %.2f", b);
   min_prime_bits = k * b;
 
