@@ -3224,6 +3224,7 @@ GEN     lfuntheta0(GEN data, GEN t, long m/*=0*/, long prec);
 GEN     lfunthetafull(GEN data, GEN t, long prec);
 GEN     lfunthetafull_bitprec(GEN data, GEN t, long bitprec);
 GEN     mkvroots(long d, long lim, long fl, long prec);
+void    lfuninfo(GEN ldata, long n, long flag, long prec);
 
 /* lfunguess.c */
 

@@ -1,0 +1,8 @@
+Function: lfuninfo
+Section: l_functions
+C-Name: lfuninfo
+Prototype: vGD15,L,D1,L,p
+Help: lfuninfo(ldata,{ncoeffs=15},{flag=1}): Given a L function, output
+ information in readable format. Use flag to inscrease verbosity: flag=0
+ simply outputs a name, default flag=1 shows main invariants, and flag=2 also
+ computes the central value and first zero.

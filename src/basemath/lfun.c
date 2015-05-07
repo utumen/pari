@@ -587,6 +587,110 @@ lfunmisc_to_ldata(GEN ldata, long prec)
   return NULL; /* NOT REACHED */
 }
 
+static void
+printlfunname(GEN an)
+{
+  switch(mael2(an, 1, 1))
+  {
+    case t_LFUN_GENERIC:
+      pari_printf("L function");
+      break;
+    case t_LFUN_ZETA:
+      pari_printf("Riemann zeta function");
+      break;
+    case t_LFUN_NF:
+      pari_printf("Dedekind zeta function of number field Q[x]/(%Ps)",
+          nf_get_pol(bnf_get_nf(gel(an, 2))));
+      break;
+    case t_LFUN_ELL:
+      pari_printf("L function of elliptic curve %Ps",
+          vecslice(gel(an,2),1,5));
+      break;
+    case t_LFUN_KRONECKER:
+      pari_printf("Dirichlet L function of character (%Pd/.)",
+          gel(an,2));
+      break;
+    case t_LFUN_CHIGEN:
+      pari_printf("Dirichlet L function");
+      break;
+    case t_LFUN_ETA:
+      {
+        long i;
+        GEN q,e;
+        q = gmael(an,2,1);
+        e = gmael(an,2,2);
+        pari_printf("L function of eta product q");
+        for(i=1; i < lg(q); ++i)
+          pari_printf(" * eta(q^%Pd)^%Pd", gel(q,i), gel(e,i));
+      }
+      break;
+    case t_LFUN_DIV:
+      pari_printf("L function obtained as quotient of ");
+      printlfunname(gmael(an,2,1));
+      pari_printf(" by ");
+      printlfunname(gmael(an,2,2));
+      break;
+  }
+  return;
+}
+
+#define COLFORMAT \
+  "\n" \
+  " degree          = %ld\n" \
+  " motivic weight  = %ld\n" \
+  " conductor       = %Pd\n" \
+  " gamma shifts    = %Pd\n" \
+  " sign            = %Ps\n" \
+  " first %ld coeffs = %Ps\n"
+#define CVFORMAT \
+  " central value   = %Pe\n"
+#define FZFORMAT \
+  " first zero > 0  = %Pf\n"
+
+void
+lfuninfo(GEN ldata, long n, long flag, long prec)
+{
+  pari_sp ltop = avma;
+  if (is_ldesc(ldata)) ldata = ldesc_get_ldata(ldata);
+  checkldata(ldata);
+  printlfunname(ldata_get_an(ldata));
+  if(flag)
+  {
+    pari_printf(COLFORMAT,
+        ldata_get_degree(ldata),
+        ldata_get_weight(ldata)-1,
+        ldata_get_conductor(ldata),
+        ldata_get_gammavec(ldata),
+        ldata_get_rootno(ldata),
+        n,
+        lfundir(ldata, n, prec)
+        );
+    if(flag > 1)
+    {
+      /* compute central value and maybe first zero... */
+      GEN z;
+      z = lfuncenterderiv(ldata, 0, prec);
+      pari_printf(CVFORMAT, z);
+      if(ldata_get_type(ldata)==t_LFUN_NF)
+        pari_warn(warner," not computing first zero, bug in lfunzeros");
+      else
+      {
+        long i;
+        z = lfunzeros(ldata, stoi(15), 0, prec);
+        for(i=1;i<lg(z) && gequal0(gel(z, i)); ++i);
+        if(i == lg(z))
+          pari_warn(warner," did not find first zero on critical line");
+        else
+          pari_printf(FZFORMAT, gel(z, i));
+      }
+    }
+  }
+  else
+    printf("\n");
+  avma = ltop;
+  return;
+}
+
 /* data may be either an object (polynomial, character, elliptic curve, etc...)
  * or a description vector [an,sd,Vga,weight,conductor,rootno,{poles}]. */
 GEN
