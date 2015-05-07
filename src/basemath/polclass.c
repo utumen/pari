@@ -1311,7 +1311,7 @@ polclass0(long D, long inv, long xvar, GEN *db)
   /* TODO: Clean this up; in particular, note that u is factored later on. */
   maxL = maxdd(log(-D), (double)biggest_v); /* This comes from L_bound in oneroot_of_classpoly() above */
   if (u > 1) {
-    for (L = 2; L < maxL; L = unextprime(L + 1))
+    for (L = 2; L <= maxL; L = unextprime(L + 1))
       if ( ! (u % L))
         polmodular_db_add_level(db, L, INV_J);
   }
