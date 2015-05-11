@@ -723,21 +723,26 @@ oneroot_of_classpoly(ulong *j_endo, int *endo_cert, ulong j, norm_eqn_t ne, GEN 
 {
   long nfactors, L_bound, i;
   ulong p = ne->p, pi = ne->pi;
-  GEN factors, u_levels, vdepths;
+  GEN factw, factors, u_levels, vdepths;
 
   if (j == 0 || j == 1728 % p)
     pari_err_BUG("oneroot_of_classpoly");
 
   *endo_cert = 1;
-  if (ne->w == 1) {
+  if (ne->u * ne->v == 1) {
     *j_endo = j;
     return 1;
   }
 
-  factors = gel(ne->factw, 1);
-  u_levels = ne->u_levels;
-  vdepths = ne->vdepths;
+  /* FIXME: Precalculate all this data further up */
+  factw = factoru(ne->u * ne->v);
+  factors = gel(factw, 1);
   nfactors = lg(factors) - 1;
+  u_levels = cgetg(nfactors + 1, t_VECSMALL);
+  for (i = 1; i <= nfactors; ++i)
+    u_levels[i] = z_lval(ne->u, gel(factw, 1)[i]);
+  vdepths = gel(factw, 2);
+
   L_bound = maxdd(log(-ne->D), (double)ne->v);
 
   /* Iterate over the primes L dividing w */
@@ -790,7 +795,8 @@ enum_j_with_endo_ring_small_disc_r(
 {
   long L = PCP_GEN_NORMS(pcp)[k];
   long r = PCP_REL_ORDERS(pcp)[k];
-  long d = z_lval(ne->w, L); /* volcano_depth(L, u, v); */
+  /* TODO: Precalculate all volcano depths */
+  long d = z_lval(ne->u * ne->v, L); /* volcano_depth(L, u, v); */
   long i, j_idx;
   ulong p = ne->p, pi = ne->pi;
 
@@ -920,7 +926,7 @@ fill_box(
   long *rel_ords = &PCP_REL_ORDERS(pcp)[1];
   ulong *m = (ulong *) new_chunk(ngens);
   ulong i, p = ne->p, pi = ne->pi;
-  long w = ne->w, k, plen;
+  long w = ne->u * ne->v, k, plen;
   m[0] = 1;
   for (i = 1; i < ngens; ++i)
     m[i] = m[i - 1] * rel_ords[i - 1];
@@ -1025,23 +1031,13 @@ select_twisting_param(ulong p)
 INLINE void
 setup_norm_eqn(norm_eqn_t ne, long D, long u, GEN norm_eqn)
 {
-  GEN factw;
-  long i, nfactors;
-
   ne->D = D;
   ne->u = u;
   ne->t = norm_eqn[2];
   ne->v = norm_eqn[3];
-  ne->w = u * ne->v;
   ne->p = (ulong) norm_eqn[1];
   ne->pi = get_Fl_red(ne->p);
   ne->T = select_twisting_param(ne->p);
-  ne->factw = factw = factoru(u * ne->v);
-  nfactors = lg(gel(factw, 1)) - 1;
-  ne->u_levels = cgetg(nfactors + 1, t_VECSMALL);
-  for (i = 1; i <= nfactors; ++i)
-    ne->u_levels[i] = z_lval(u, gel(factw, 1)[i]);
-  ne->vdepths = gel(factw, 2);
 }
 
 INLINE ulong

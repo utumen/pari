@@ -269,21 +269,16 @@ void dbg_printf(long lvl, char *fmt, ...);
  *
  * t is the absolute trace, so always > 0.
  * T is a twisting parameter, which satisfies (T|p) == -1.
- * factw is the factorisation of w
- * u_levels[i] is the valuation of u at the ith factor of w,
- * i.e. the level of D in the ith volcano.
- * vdepths[i] is the depth of the ith volcano.
  */
 typedef struct {
   long D;
-  long t, u, v, w;
+  long t, u, v;
   ulong p, pi;
   ulong T;
-  GEN factw;
-  GEN u_levels;
-  GEN vdepths;
 } norm_eqn_struct;
 typedef norm_eqn_struct norm_eqn_t[1];
+
+
 
 /* Isogeny volcanos */
 long j_level_in_volcano(

@@ -1680,7 +1680,6 @@ norm_eqn_update(norm_eqn_t ne, ulong t, ulong p, long L)
     pari_err_BUG("norm_eqn_update");
 
   ne->v = vL;
-  ne->w = ne->u * ne->v;
 
   /* Select twisting parameter. */
   do
