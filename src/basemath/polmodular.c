@@ -1741,52 +1741,6 @@ sympol_to_ZM(GEN phi, long L)
   return res;
 }
 
-#define PHI_DIR "/home/hlaw/local/share/classpoly/phi_files/"
-
-GEN
-avs_modpoly(long L, long inv)
-{
-  pari_sp av = avma;
-  FILE *f;
-  char *fname, *invstr = "", buf[BUFSIZ];
-  GEN P;
-
-  switch (inv) {
-  case INV_J:
-    invstr = "j"; break;
-  case INV_F:
-    invstr = "f"; break;
-  case INV_G2:
-    invstr = "g2"; break;
-  default:
-    pari_err(e_MISC, "Unknown invariant");
-  }
-
-  fname = pari_sprintf(PHI_DIR "phi_%s_%d.txt", invstr, L);
-  f = fopen(fname, "r");
-  pari_free(fname);
-  if ( ! f)
-    pari_err(e_MISC, "Couldn't open file");
-
-  P = zeromatcopy(L + 2, L + 2);
-
-  while (fgets(buf, BUFSIZ, f)) {
-    long a, b;
-    char c[BUFSIZ];
-    int n;
-    GEN z;
-
-    n = sscanf(buf, "[%ld, %ld] %s\n", &a, &b, c);
-    if (n == BUFSIZ)
-      pari_err(e_MISC, "Line overflow");
-    z = gp_read_str(c);
-    ++a; ++b;
-    gcoeff(P, a, b) = gcoeff(P, b, a) = z;
-  }
-  fclose(f);
-
-  return gerepileupto(av, P);
-}
 
 static long
 simple_find_disc(long L, long inv, long L0)
