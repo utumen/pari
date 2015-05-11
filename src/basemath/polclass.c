@@ -751,8 +751,9 @@ oneroot_of_classpoly(ulong *j_endo, int *endo_cert, ulong j, norm_eqn_t ne, GEN 
 
     phi = polmodular_db_getp(jdb, L, p);
 
-    /* FIXME: Can I reuse paths created in j_level_in_volcano() later
-     * in {ascend,descend}_volcano()? */
+    /* TODO: See if I can reuse paths created in j_level_in_volcano()
+     * later in {ascend,descend}_volcano(), perhaps by combining the
+     * functions into one "adjust_level" function. */
     jlvl = j_level_in_volcano(phi, j, p, pi, L, depth);
     lvl_diff = u_levels[i] - jlvl;
 
