@@ -19,8 +19,11 @@ dbg_printf(long lvl, char *fmt, ...)
 {
   va_list args;
   va_start(args, fmt);
-  if (lvl <= DEBUGLEVEL)
-    out_vprintf(pariErr, fmt, args);
+  if (lvl <= DEBUGLEVEL) {
+    char *fmtnl = pari_sprintf("%s\n", fmt);
+    out_vprintf(pariErr, fmtnl, args);
+    pari_free(fmtnl);
+  }
   va_end(args);
 }
 
