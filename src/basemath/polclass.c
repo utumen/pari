@@ -661,6 +661,8 @@ height_margin(long inv, long D)
   /* NB: avs just uses a height margin of 256 for everyone and everything. */
   if (inv == INV_F)
     return 64;  /* Verified for "many" discriminants up to about -350000 */
+  if (inv == INV_G2)
+    return 5;
   return 0;
 }
 
