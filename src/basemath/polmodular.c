@@ -1231,6 +1231,7 @@ oneroot_of_classpoly(
   long i, nfactors = lg(gel(factu, 1)) - 1;
   GEN hilbp = ZX_to_Flx(hilb, p);
 
+  /* TODO: Work out how to use hilb with better invariant */
   j0 = Flx_oneroot_split(hilbp, p);
   if (j0 == p) {
     pari_err_BUG("oneroot_of_classpoly: "
