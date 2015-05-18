@@ -1721,7 +1721,7 @@ eval_modpoly_modp(
 
 
 /* The largest level of the "hand written" modular polynomials */
-#define MAX_INTERNAL_MODPOLY_LEVEL 7
+#define MAX_INTERNAL_MODPOLY_LEVEL 5
 
 /* The definitions of these functions are at the end of the file. */
 static GEN phi2_ZV(void);
@@ -1956,8 +1956,8 @@ polmodular_small_ZM(long L, long inv, GEN *db)
     mp = phi3_ZV(); break;
   case 5:
     mp = phi5_ZV(); break;
-  case 7:
-    mp = phi7_ZV(); break;
+    //case 7:
+    // mp = phi7_ZV(); break;
   }
   if ( ! mp)
     pari_err_BUG("polmodular_small_ZM");
@@ -2307,58 +2307,6 @@ phi5_ZV(void)
   return phi5;
 }
 
-
-static GEN
-phi7_ZV(void)
-{
-  GEN phi7 = cgetg(37, t_VEC);
-  gel(phi7, 1) = gen_0;
-  gel(phi7, 2) = gen_0;
-  gel(phi7, 3) = mkintn(7, 0xb98ef8aUL, 0x5da89820UL, 0x27fcaa10UL, 0xc337ec73UL, 0xe8000000UL, 0x0UL, 0x0UL);
-  gel(phi7, 4) = mkintn(7, 0xde8a58bUL, 0xfbf60e2aUL, 0x25371391UL, 0x6b054e99UL, 0x54000000UL, 0x0UL, 0x0UL);
-  gel(phi7, 5) = mkintn(7, 0x209d2UL, 0xd2dd3b42UL, 0xf208c229UL, 0xd3f6cd61UL, 0x5aa81000UL, 0x0UL, 0x0UL);
-  setsigne(gel(phi7, 5), -1);
-  gel(phi7, 6) = mkintn(7, 0x7UL, 0x6f2fd980UL, 0x822116beUL, 0x3dd5c31aUL, 0xc177b28aUL, 0x20000000UL, 0x0UL);
-  setsigne(gel(phi7, 6), -1);
-  gel(phi7, 7) = mkintn(7, 0x864UL, 0x1e548f80UL, 0x799513d5UL, 0xbd1bf6b2UL, 0xc0855000UL, 0x0UL, 0x0UL);
-  gel(phi7, 8) = mkintn(7, 0x14UL, 0xa9082853UL, 0xf7daac9fUL, 0xd3ae375aUL, 0xb11a1708UL, 0xa0000000UL, 0x0UL);
-  setsigne(gel(phi7, 8), -1);
-  gel(phi7, 9) = mkintn(6, 0x2f287d2UL, 0xa017bd69UL, 0x4c5eb85aUL, 0xa496f0f2UL, 0x68dac000UL, 0x0UL);
-  gel(phi7, 10) = mkintn(6, 0xe6dUL, 0x2818206dUL, 0x99adaa70UL, 0x1e05f921UL, 0x26c36d89UL, 0x80000000UL);
-  setsigne(gel(phi7, 10), -1);
-  gel(phi7, 11) = mkintn(6, 0x1affb90UL, 0x75076431UL, 0x92c2d298UL, 0x18ed8fe9UL, 0x70000000UL, 0x0UL);
-  gel(phi7, 12) = mkintn(6, 0x5c6d2UL, 0xc60306c0UL, 0xd36aaa58UL, 0x1dc09f98UL, 0xccac000UL, 0x0UL);
-  gel(phi7, 13) = mkintn(6, 0xd3UL, 0x3bee42d3UL, 0x193e211UL, 0x575981bcUL, 0xa77b12beUL, 0x80000000UL);
-  gel(phi7, 14) = mkintn(5, 0x325e879UL, 0xcc292d75UL, 0x6086beceUL, 0x8c18673aUL, 0x993d0000UL);
-  gel(phi7, 15) = mkintn(5, 0x102UL, 0xb7de9305UL, 0x26c5fde5UL, 0x122a579eUL, 0x7bad0c46UL);
-  gel(phi7, 16) = mkintn(6, 0x1cUL, 0xf4fc37ccUL, 0xb61bee0cUL, 0x1aa43057UL, 0x85e38000UL, 0x0UL);
-  gel(phi7, 17) = mkintn(5, 0x7209872UL, 0xa810ac3cUL, 0xaf82d027UL, 0x19b659f6UL, 0x0UL);
-  setsigne(gel(phi7, 17), -1);
-  gel(phi7, 18) = mkintn(5, 0x815eUL, 0xfad28592UL, 0xf33facf6UL, 0x10060813UL, 0x25580000UL);
-  gel(phi7, 19) = mkintn(5, 0x2UL, 0xa6529211UL, 0xea123ef6UL, 0x7ad394d2UL, 0xabe49138UL);
-  setsigne(gel(phi7, 19), -1);
-  gel(phi7, 20) = mkintn(4, 0x2b58cUL, 0x1cbcbb65UL, 0x2ce001cfUL, 0x279429e0UL);
-  gel(phi7, 21) = mkintn(3, 0x3b2214c4UL, 0xf2b5e5fbUL, 0x1f81b4ecUL);
-  setsigne(gel(phi7, 21), -1);
-  gel(phi7, 22) = mkintn(4, 0xb3a0UL, 0x57dd5903UL, 0x23f93a5cUL, 0xc0000000UL);
-  gel(phi7, 23) = mkintn(4, 0x332eUL, 0x3435e075UL, 0xaa2299d4UL, 0x3a1e0000UL);
-  gel(phi7, 24) = mkintn(4, 0x86UL, 0xddc49282UL, 0xb81e3f32UL, 0xb5d52a1cUL);
-  gel(phi7, 25) = mkintn(3, 0x341ab0c9UL, 0x2a5aafc0UL, 0x5c470530UL);
-  gel(phi7, 26) = mkintn(3, 0x3b0a4UL, 0x2ced66eaUL, 0x97d5e888UL);
-  gel(phi7, 27) = mkintn(3, 0x9UL, 0x999bc197UL, 0x601617f0UL);
-  gel(phi7, 28) = uu32toi(0x11c4eUL, 0x9c431839UL);
-  gel(phi7, 29) = uu32toi(0x1736b97UL, 0xef4d0000UL);
-  gel(phi7, 30) = uu32toi(0x7c5237UL, 0xf1971f08UL);
-  setsigne(gel(phi7, 30), -1);
-  gel(phi7, 31) = uu32toi(0x28efdUL, 0x46d450f0UL);
-  gel(phi7, 32) = uu32toi(0x3b5UL, 0xe122f592UL);
-  setsigne(gel(phi7, 32), -1);
-  gel(phi7, 33) = uu32toi(0x2UL, 0x32877ba0UL);
-  gel(phi7, 34) = stoi(-10246068);
-  gel(phi7, 35) = stoi(5208);
-  gel(phi7, 36) = gen_m1;
-  return phi7;
-}
 
 /**
  * SECTION: Select discriminant for given modpoly level.
