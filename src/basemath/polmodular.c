@@ -1727,7 +1727,6 @@ eval_modpoly_modp(
 static GEN phi2_ZV(void);
 static GEN phi3_ZV(void);
 static GEN phi5_ZV(void);
-static GEN phi7_ZV(void);
 
 
 /* NB: Result not suitable for gerepileupto(). */
@@ -1813,43 +1812,21 @@ pick_primes_level2(long D, double ht, long inv)
 
 
 static GEN
-compute_g2(long L, GEN mp, long inv, GEN *db)
+compute_g2(long L, long inv, GEN *db)
 {
   pari_sp ltop = avma, av;
   long s, D, L0, nprimes, maxprimes, N;
   ulong *ps, *ts;
   double ht;
-  GEN pol, P, H;
+  GEN mp, pol, P, H;
   modpoly_disc_info dinfo;
 
   GEN primes;
-
-  if (inv == INV_F) {
-    switch (L) {
-    case 5:
-      /* 7 = L + 2 */
-      pol = zeromatcopy(7, 7);
-      gcoeff(pol, 1, 7) = gcoeff(pol, 7, 1) = gen_1;
-      gcoeff(pol, 2, 2) = stoi(4);
-      gcoeff(pol, 6, 6) = gen_m1;
-      return pol;
-    case 7:
-      /* 9 = L + 2 */
-      pol = zeromatcopy(9, 9);
-      gcoeff(pol, 1, 9) = gcoeff(pol, 9, 1) = gen_1;
-      gcoeff(pol, 2, 2) = stoi(-8);
-      gcoeff(pol, 5, 5) = stoi(7);
-      gcoeff(pol, 8, 8) = gen_m1;
-      return pol;
-    default:
-      pari_err_BUG("compute_g2: Invalid level for Weber");
-    }
-  }
-
   L0 = select_L0(L, inv, 0);
   D = simple_find_disc(L, inv, L0);
   ht = modpoly_height_bound(L, inv);
   H = polclass0(D, INV_J, 0, db);
+  mp = polmodular0_ZM(L, INV_J, 0, 0, 0, db);
 
   /* FIXME: This is INV_G2-specific.  The 3.0 should probably be
    * inv_degree(inv). */
@@ -1945,36 +1922,7 @@ compute_g2(long L, GEN mp, long inv, GEN *db)
 }
 
 static GEN
-polmodular_small_ZM(long L, long inv, GEN *db)
-{
-  pari_sp av = avma;
-  GEN mp = 0;
-  switch (L) {
-  case 2:
-    mp = phi2_ZV(); break;
-  case 3:
-    mp = phi3_ZV(); break;
-  case 5:
-    mp = phi5_ZV(); break;
-    //case 7:
-    // mp = phi7_ZV(); break;
-  }
-  if ( ! mp)
-    pari_err_BUG("polmodular_small_ZM");
-
-  mp = sympol_to_ZM(mp, L);
-
-  switch (inv) {
-  case INV_J:
-    break;
-  case INV_G2:
-  case INV_F:
-    mp = compute_g2(L, mp, inv, db);
-    break;
-  }
-  return gerepilecopy(av, mp);
-}
-
+polmodular_small_ZM(long L, long inv, GEN *db);
 
 GEN
 polmodular0_ZM(
@@ -2305,6 +2253,61 @@ phi5_ZV(void)
   gel(phi5, 20) = stoi(3720);
   gel(phi5, 21) = gen_m1;
   return phi5;
+}
+
+static GEN
+phi5_f_ZV(void)
+{
+  GEN phi5_f = const_vec(22, gen_0);
+  gel(phi5_f, 3) = stoi(4);
+  gel(phi5_f, 21) = gen_m1;
+  return phi5_f;
+}
+
+typedef GEN (*phi_fn)(void);
+
+static GEN
+bad_level(void)
+{
+  return (GEN)0;
+}
+
+static const phi_fn INTERNAL_MODPOLY_DB[6][3] = {
+  {   phi2_ZV,   phi3_ZV,   phi5_ZV }, /* INV_J */
+  { bad_level, bad_level, phi5_f_ZV }, /* INV_F */
+  { bad_level, bad_level,         0 }, /* INV_F2 */
+  { bad_level, bad_level,         0 }, /* INV_F3 */
+  { bad_level, bad_level,         0 }, /* INV_F4 */
+  {         0, bad_level,         0 }  /* INV_G2 */
+};
+
+static GEN
+polmodular_small_ZM(long L, long inv, GEN *db)
+{
+  pari_sp av = avma;
+  phi_fn f = 0;
+  GEN mp = 0;
+
+  switch (L) {
+  case 2:
+    f = INTERNAL_MODPOLY_DB[inv][0]; break;
+  case 3:
+    f = INTERNAL_MODPOLY_DB[inv][1]; break;
+  case 5:
+    f = INTERNAL_MODPOLY_DB[inv][2]; break;
+  default:
+    pari_err_BUG("polmodular_small_ZM");
+  }
+
+  if (f == bad_level) {
+    pari_err_BUG("polmodular_small_ZM");
+  } else if (f == 0) {
+    mp = compute_g2(L, inv, db);
+  } else {
+    mp = sympol_to_ZM(f(), L);
+  }
+
+  return gerepilecopy(av, mp);
 }
 
 
