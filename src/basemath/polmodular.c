@@ -1723,12 +1723,6 @@ eval_modpoly_modp(
 /* The largest level of the "hand written" modular polynomials */
 #define MAX_INTERNAL_MODPOLY_LEVEL 5
 
-/* The definitions of these functions are at the end of the file. */
-static GEN phi2_ZV(void);
-static GEN phi3_ZV(void);
-static GEN phi5_ZV(void);
-
-
 /* NB: Result not suitable for gerepileupto(). */
 static GEN
 sympol_to_ZM(GEN phi, long L)
