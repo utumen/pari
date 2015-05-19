@@ -1783,16 +1783,18 @@ static int modpoly_pickD_primes(
   modpoly_disc_info *Dinfo);
 
 static GEN
-pick_primes_level2(long D, double ht, long inv)
+pick_primes_no_pcp(long D, double ht, long L, long inv)
 {
   pari_sp av = avma;
   double prime_bits = 0.0;
   ulong v;
   GEN res = vecsmalltrunc_init(ceil(ht / log2(-D)) + 1);
-  for (v = 2; v < 100 && prime_bits < ht; v += 2) {
-    ulong t, m_vsqr_D = v * v * (ulong)(-D);
-    for (t = 6; prime_bits < ht; t += 2) {
-      ulong possible_4p = t * t + m_vsqr_D;
+  for (v = 1; v < 100 && prime_bits < ht; ++v) {
+    ulong t, m_vLsqr_D = v * v * L * L * (ulong)(-D);
+    if ((v & 1) && (D & 7) == 1)
+      continue;
+    for (t = 2; prime_bits < ht; ++t) {
+      ulong possible_4p = t * t + m_vLsqr_D;
       if (possible_4p % 4 == 0) {
         ulong p = possible_4p / 4;
         if (p > (1UL << (BITS_IN_LONG - 2)))
@@ -1810,16 +1812,21 @@ pick_primes_level2(long D, double ht, long inv)
   return gerepileupto(av, res);
 }
 
+INLINE void
+Flv_modfn_roots(GEN v, norm_eqn_t ne, long inv)
+{
+  long i, n = lg(v);
+  for (i = 1; i < n; ++i)
+    v[i] = modfn_root(v[i], ne, inv);
+}
 
 static GEN
 compute_g2(long L, long inv, GEN *db)
 {
   pari_sp ltop = avma, av;
-  long s, D, L0, nprimes, maxprimes, N;
-  ulong *ps, *ts;
+  long s, D, L0, nprimes, N;
   double ht;
   GEN mp, pol, P, H;
-  modpoly_disc_info dinfo;
 
   GEN primes;
   L0 = select_L0(L, inv, 0);
@@ -1828,37 +1835,10 @@ compute_g2(long L, long inv, GEN *db)
   H = polclass0(D, INV_J, 0, db);
   mp = polmodular0_ZM(L, INV_J, 0, 0, 0, db);
 
-  /* FIXME: This is INV_G2-specific.  The 3.0 should probably be
-   * inv_degree(inv). */
-  /*N = ceil((L + 1)/3.0) + 1;*/
+  /* TODO: Use sparsity factor N = ceil((L + 1)/s) + 1 ? */
   N = L + 2;
 
-  dinfo.D1 = D;
-  dinfo.L0 = L0;
-  dinfo.L1 = 0;
-  dinfo.L = L;
-  dinfo.inv = inv;
-
-  if (L == 2) {
-    primes = pick_primes_level2(D, ht, inv);
-  } else {
-    maxprimes = ceil(ht / (log2(L * L * -D) - 2)) + 1;
-    ps = (ulong *) pari_malloc(maxprimes * sizeof(*ps));
-    ts = (ulong *) pari_malloc(maxprimes * sizeof(*ts));
-    nprimes = modpoly_pickD_primes(ps, ts, maxprimes, 0, 0, 0, ht, &dinfo);
-
-    if ( ! nprimes)
-      pari_err_BUG("compute_g2: no primes found");
-
-    /* FIXME: This is unnecessary */
-    primes = cgetg(nprimes + 1, t_VECSMALL);
-    for (s = 1; s <= nprimes; ++s)
-      primes[s] = ps[s - 1];
-
-    pari_free(ps);
-    pari_free(ts);
-  }
-
+  primes = pick_primes_no_pcp(D, ht, L, inv);
   nprimes = lg(primes);
 
   av = avma;
@@ -1866,9 +1846,9 @@ compute_g2(long L, long inv, GEN *db)
   P = gen_1;
   for (s = 1; s < nprimes; ++s) {
     pari_sp av2;
-    ulong p = /* ps[s] */ primes[s], pi = get_Fl_red(p);
+    ulong p = primes[s], pi = get_Fl_red(p);
     long i;
-    GEN Hrts, Hp, Phip, coeff_mat, pols;
+    GEN Hrts, Hp, Phip, coeff_mat, phi_modp;
     norm_eqn_t ne;
     ne->p = p;
     ne->pi = pi;
@@ -1888,9 +1868,7 @@ compute_g2(long L, long inv, GEN *db)
       if (lg(mprts) != L + 2)
         pari_err_BUG("compute_g2");
 
-      for (k = 1; k < lg(mprts); ++k)
-        mprts[k] = modfn_root(mprts[k], ne, inv);
-
+      Flv_modfn_roots(mprts, ne, inv);
       modpoly_at_ji = Flv_roots_to_pol(mprts, p, 0);
 
       for (k = 1; k <= L + 2; ++k)
@@ -1898,21 +1876,15 @@ compute_g2(long L, long inv, GEN *db)
       avma = av2;
     }
 
-    /* FIXME: *almost* the same as interpolate_coeffs() */
     setlg(Hrts, N + 1);
-    for (i = 1; i < lg(Hrts); ++i)
-      Hrts[i] = modfn_root(Hrts[i], ne, inv);
+    Flv_modfn_roots(Hrts, ne, inv);
 
-    pols = Flv_FlvV_polint(Hrts, coeff_mat, p, 0);
-    coeff_mat = zero_Flm_copy(N, L + 2);
-    for (i = 1; i <= N; ++i) {
-      GEN f = gel(pols, i);
-      long k, maxk = lg(f);
-      for (k = 2; k < maxk; ++k)
-        coeff(coeff_mat, i, k - 1) = f[k];
-    }
+    phi_modp = zero_Flm_copy(N, L + 2);
+    /* TODO: Make interpolate_coeffs reuse coeff_mat for phi_modp */
+    interpolate_coeffs(phi_modp, p, Hrts, coeff_mat);
+
     /* FIXME: lots of stuff still on the stack here. */
-    (void) ZM_incremental_CRT(&pol, coeff_mat, &P, p);
+    (void) ZM_incremental_CRT(&pol, phi_modp, &P, p);
     if (gc_needed(av, 2))
       gerepileall(av, 2, &pol, &P);
   }
