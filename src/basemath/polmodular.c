@@ -1863,7 +1863,7 @@ polmodular0_generic_ZM(long L, long inv, GEN *db)
       modpoly_at_ji = Flm_Flc_mul_pre(Phip, jpows, p, pi);
       mprts = Flx_roots(Flv_to_Flx(modpoly_at_ji, 0), p);
       if (lg(mprts) != L + 2)
-        pari_err_BUG("compute_g2");
+        pari_err_BUG("polmodular0_generic_ZM");
 
       Flv_modfn_roots(mprts, ne, inv);
       modpoly_at_ji = Flv_roots_to_pol(mprts, p, 0);
