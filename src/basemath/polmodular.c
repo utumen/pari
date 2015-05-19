@@ -1835,7 +1835,8 @@ compute_g2(long L, long inv, GEN *db)
   H = polclass0(D, INV_J, 0, db);
   mp = polmodular0_ZM(L, INV_J, 0, 0, 0, db);
 
-  /* TODO: Use sparsity factor N = ceil((L + 1)/s) + 1 ? */
+  /* TODO: Use sparsity factor N = ceil((L + 1)/s) + 1 ?  Probably not
+   * worth the increase in complexity. */
   N = L + 2;
 
   primes = pick_primes_no_pcp(D, ht, L, inv);
@@ -1845,7 +1846,7 @@ compute_g2(long L, long inv, GEN *db)
   pol = ZM_init_CRT(zero_Flm_copy(N, L + 2), 1);
   P = gen_1;
   for (s = 1; s < nprimes; ++s) {
-    pari_sp av2;
+    pari_sp av1, av2;
     ulong p = primes[s], pi = get_Fl_red(p);
     long i;
     GEN Hrts, Hp, Phip, coeff_mat, phi_modp;
@@ -1853,6 +1854,8 @@ compute_g2(long L, long inv, GEN *db)
     ne->p = p;
     ne->pi = pi;
 
+    phi_modp = zero_Flm_copy(N, L + 2);
+    av1 = avma;
     Hp = ZX_to_Flx(H, p);
     Hrts = Flx_roots(Hp, p);
     Phip = ZM_to_Flm(mp, p);
@@ -1879,17 +1882,14 @@ compute_g2(long L, long inv, GEN *db)
     setlg(Hrts, N + 1);
     Flv_modfn_roots(Hrts, ne, inv);
 
-    phi_modp = zero_Flm_copy(N, L + 2);
-    /* TODO: Make interpolate_coeffs reuse coeff_mat for phi_modp */
     interpolate_coeffs(phi_modp, p, Hrts, coeff_mat);
+    avma = av1;
 
-    /* FIXME: lots of stuff still on the stack here. */
     (void) ZM_incremental_CRT(&pol, phi_modp, &P, p);
     if (gc_needed(av, 2))
       gerepileall(av, 2, &pol, &P);
   }
 
-  /* pari_free(ps); */
   return gerepilecopy(ltop, pol);
 }
 
