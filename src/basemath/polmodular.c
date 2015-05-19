@@ -1815,7 +1815,7 @@ Flv_modfn_roots(GEN v, norm_eqn_t ne, long inv)
 }
 
 static GEN
-compute_g2(long L, long inv, GEN *db)
+polmodular0_generic_ZM(long L, long inv, GEN *db)
 {
   pari_sp ltop = avma, av;
   long s, D, L0, nprimes, N;
@@ -1896,7 +1896,7 @@ polmodular0_ZM(
 {
   pari_sp ltop = avma, zztop;
   long d, Dcnt;
-  GEN modpoly, P;
+  GEN modpoly, P = gen_1;
   modpoly_disc_info Ds[MODPOLY_MAX_DCNT];
 
   dbg_printf(1, "Calculating modular polynomial of level %lu", L);
@@ -1909,8 +1909,6 @@ polmodular0_ZM(
     modpoly = ZM_init_CRT(zero_Flm(L + 2, compute_derivs ? 3 : 1), 1);
   else
     modpoly = ZM_init_CRT(zero_Flm(L + 2, L + 2), 1);
-  /* P is the product of all the primes. */
-  P = gen_1;
 
   zztop = avma;
   for (d = 0; d < Dcnt; ++d) {
@@ -2268,7 +2266,7 @@ polmodular_small_ZM(long L, long inv, GEN *db)
   if (f == bad_level) {
     pari_err_BUG("polmodular_small_ZM");
   } else if (f == 0) {
-    mp = compute_g2(L, inv, db);
+    mp = polmodular0_generic_ZM(L, inv, db);
   } else {
     mp = sympol_to_ZM(f(), L);
   }
