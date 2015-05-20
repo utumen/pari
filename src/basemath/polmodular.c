@@ -1741,7 +1741,7 @@ sympol_to_ZM(GEN phi, long L)
 static long
 simple_find_disc(long L, long inv, long L0)
 {
-  pari_sp av = avma;;
+  pari_sp av = avma;
   long d;
 
   /* Need inv_N coprime to D. */
