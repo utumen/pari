@@ -163,7 +163,7 @@ inv_good_prime(long p, int inv)
   case INV_F:
     if ((p % 3) == 2)
       return (p & 3) != 1;
-    break;
+    return 0;
   default:
     pari_err_BUG("inv_good_prime");
   }
