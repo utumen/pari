@@ -849,11 +849,10 @@ enum_j_with_endo_ring_small_disc(
   ulong res[], norm_eqn_t ne, GEN fdb, GEN pcp, long max_elts)
 {
   long ngens = PCP_NGENS(pcp);
-  if (ngens > 0) {
-    return enum_j_with_endo_ring_small_disc_r(
-      res, max_elts, 0, ne, fdb, pcp, ngens);
-  }
-  return 1;
+  if (ngens == 0)
+    pari_err_BUG("enum_j_with_endo_ring_small_disc");
+  return enum_j_with_endo_ring_small_disc_r(
+    res, max_elts, 0, ne, fdb, pcp, ngens);
 }
 
 
