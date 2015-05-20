@@ -15,7 +15,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "paripriv.h"
 
 void
-dbg_printf(ulong lvl, char *fmt, ...)
+dbg_printf(ulong lvl, const char *fmt, ...)
 {
   va_list args;
   va_start(args, fmt);
@@ -2398,7 +2398,7 @@ qform_primeform2(long p, long D)
 
 
 static void
-info_printf(char *x, ...) {
+info_printf(const char *x, ...) {
   va_list ap;
   va_start(ap, x);
   if (DEBUGLEVEL > 2)
