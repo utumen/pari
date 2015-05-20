@@ -549,7 +549,7 @@ hclassno_wrapper(long D, GEN pcp)
  */
 static GEN
 select_classpoly_prime_pool(
-  ulong *factors, long D, long inv, double min_prime_bits, double delta, GEN pcp)
+  long D, long inv, double min_prime_bits, double delta, GEN pcp)
 {
   pari_sp av;
   double prime_bits = 0.0, hurwitz, z;
@@ -658,6 +658,7 @@ primecmp(void *data, GEN v1, GEN v2)
 static long
 height_margin(long inv, long D)
 {
+  (void)D;
   /* NB: avs just uses a height margin of 256 for everyone and everything. */
   if (inv == INV_F)
     return 64;  /* Verified for "many" discriminants up to about -350000 */
@@ -687,7 +688,7 @@ select_classpoly_primes(
   dbg_printf(1, "b = %.2f", b);
   min_prime_bits = k * b;
 
-  prime_pool = select_classpoly_prime_pool(vfactors, D, inv, min_prime_bits, delta, pcp);
+  prime_pool = select_classpoly_prime_pool(D, inv, min_prime_bits, delta, pcp);
 
   /* FIXME: Apply torsion constraints */
   /* FIXME: Rank elts of res according to cost/benefit ratio */
