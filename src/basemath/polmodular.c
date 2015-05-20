@@ -2973,17 +2973,17 @@ modpoly_pickD(
 
   /* n1 is now an upper bound on the number of primes we might get. */
   n1= ceil(minbits / (log2(ell*ell*(-D1))-2))+1;
-  primes = pari_malloc(n1*sizeof(*primes));
-  Dprimes = pari_malloc(n1*sizeof(*Dprimes));
-  Dtraces = pari_malloc(n1*sizeof(*Dtraces));
+  primes = (ulong *) pari_malloc(n1*sizeof(*primes));
+  Dprimes = (ulong *) pari_malloc(n1*sizeof(*Dprimes));
+  Dtraces = (ulong *) pari_malloc(n1*sizeof(*Dtraces));
   for (i = 0, totbits = 0, pcnt = 0; i < Dcnt && totbits < minbits; i++) {
     /*printf ("Picking primes for D=%ld (%d), %ld bits\n", Ds[i].D1, i, Ds[i].bits); */
     Ds[i].nprimes = modpoly_pickD_primes(Dprimes, Dtraces, n1, primes, pcnt,
                                          &Ds[i].bits, minbits-totbits, Ds+i);
-    Ds[i].primes = pari_malloc(Ds[i].nprimes * sizeof(*Dprimes));
+    Ds[i].primes = (ulong *) pari_malloc(Ds[i].nprimes * sizeof(*Dprimes));
     memcpy(Ds[i].primes, Dprimes, Ds[i].nprimes * sizeof(*Dprimes));
 
-    Ds[i].traces = pari_malloc(Ds[i].nprimes * sizeof(*Dtraces));
+    Ds[i].traces = (ulong *) pari_malloc(Ds[i].nprimes * sizeof(*Dtraces));
     memcpy(Ds[i].traces, Dtraces, Ds[i].nprimes * sizeof(*Dtraces));
 
     totbits += Ds[i].bits;
@@ -3255,7 +3255,7 @@ scanD0(long *tablelen, long maxd, long maxh, int ell0, int verbose)
 
   /* Not checked, but ell0 should be 2, 3, 5 or 7. */
 
-  tab = pari_malloc((maxd/4)*sizeof(*tab)); /* more than we need, but so what */
+  tab = (D_entry *) pari_malloc((maxd/4)*sizeof(*tab)); /* more than we need, but so what */
   cnt = 0;
 
   /* d = 7, 11, 15, 19, 23, ... */
