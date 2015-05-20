@@ -2921,16 +2921,16 @@ modpoly_pickD(
       if ( ! modpoly_pickD_primes (0, 0, 0, 0, 0, &Dinfo.bits, minbits, &Dinfo))
         continue;
       cost = enum_cost + H_cost;
-      info_printf ("Best D2=%ld, D1=%ld, D0=%ld with s=%ld^%ld, ell1=%ld, "
-                   "n1=%ld, n2=%ld, aux_ell=%ld, cost ratio %.2f, bits=%ld\n",
-                   D2, D1, D0, p, j, ell1, n1, n2,
-                   aux_ell, (double)cost/(d*(ell-1)), Dinfo.bits);
+      info_printf("Best D2=%ld, D1=%ld, D0=%ld with s=%ld^%ld, ell1=%ld, "
+                  "n1=%ld, n2=%ld, aux_ell=%ld, cost ratio %.2f, bits=%ld\n",
+                  D2, D1, D0, p, j, ell1, n1, n2,
+                  aux_ell, (double)cost/(d*(ell-1)), Dinfo.bits);
       /* Insert Dinfo into the Ds array.  Ds is sorted by ascending cost. */
       for (j = 0; j < Dcnt; j++)
         if (Dinfo.cost < Ds[j].cost)
           break;
       if (n2 > 100000000 && n2*(ell1 ? 2 : 1) > 1.2* (d*(ell-1)) ) {
-        pari_printf ("Not using D1=%ld, D2=%ld for space reasons\n", D1, D2);
+        info_printf("Not using D1=%ld, D2=%ld for space reasons\n", D1, D2);
         continue;
       }
       if (j == Dcnt && Dcnt == MODPOLY_MAX_DCNT)
@@ -2939,7 +2939,7 @@ modpoly_pickD(
       if (Dcnt == MODPOLY_MAX_DCNT)
         totbits -= Ds[Dcnt-1].bits;
       if (n2 > 100000000)
-        pari_printf ("totbits=%ld, minbits=%ld\n", totbits, minbits);
+        info_printf ("totbits=%ld, minbits=%ld\n", totbits, minbits);
       if (Dcnt < MODPOLY_MAX_DCNT)
         Dcnt++;
       for (k = Dcnt - 1; k > j; k--)
