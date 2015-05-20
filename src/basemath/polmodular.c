@@ -3028,27 +3028,17 @@ modpoly_pickD(
     }
   }
   if (DEBUGLEVEL > 0) {
-    if (Dcnt > 1) {
-      pari_printf("Selected %d discriminants using %ld msecs\n", Dcnt, timer_delay(&T));
-      for (i = 0 ; i < Dcnt ; i++) {
-        /* FIXME: Reuse the calculation from the D_entry */
-        GEN H = classno(stoi(Ds[i].D0));
-        long h0 = itos(H);
-        pari_printf ("    D0=%ld, h(D0)=%ld, D=%ld, ell0=%ld, ell1=%ld, "
-            "aux_ell=%ld, aux_dl2=%ld, cost ratio=%.2f, enum ratio=%.2f,",
-            Ds[i].D0, h0, Ds[i].D1, Ds[i].L0, Ds[i].L1,
-            Ds[i].aux_ell, Ds[i].aux_dl2, (double)Ds[i].cost/(d*(ell-1)),
-            (double)(Ds[i].n2*(Ds[i].L1 ? 2 : 1))/(d*(ell-1)));
-        pari_printf (" %d primes, %ld bits\n", Ds[i].nprimes, Ds[i].bits);
-      }
-    } else {
-      GEN H = classno(stoi(Ds[0].D0));
+    pari_printf("Selected %d discriminants using %ld msecs\n", Dcnt, timer_delay(&T));
+    for (i = 0 ; i < Dcnt ; i++) {
+      /* TODO: Reuse the calculation from the D_entry */
+      GEN H = classno(stoi(Ds[i].D0));
       long h0 = itos(H);
-      pari_printf ("Picked D0=%ld, h(D0)=%ld, D=%ld, ell0=%ld, ell1=%ld\n"
-          "     aux_ell=%ld, aux_dl2=%ld, cost ratio=%.2f, enum ratio=%.2f, %d primes, %ld bits\n",
-          Ds[0].D0, h0, Ds[0].D1, Ds[0].L0, Ds[0].L1,
-          Ds[0].aux_ell, Ds[0].aux_dl2, (double)Ds[0].cost/(d*(ell-1)),
-          (double)(Ds[0].n2*(Ds[0].L1 ? 2 : 1))/(d*(ell-1)), Ds[0].nprimes, Ds[0].bits);
+      pari_printf ("    D0=%ld, h(D0)=%ld, D=%ld, ell0=%ld, ell1=%ld, "
+          "aux_ell=%ld, aux_dl2=%ld, cost ratio=%.2f, enum ratio=%.2f,",
+          Ds[i].D0, h0, Ds[i].D1, Ds[i].L0, Ds[i].L1,
+          Ds[i].aux_ell, Ds[i].aux_dl2, (double)Ds[i].cost/(d*(ell-1)),
+          (double)(Ds[i].n2*(Ds[i].L1 ? 2 : 1))/(d*(ell-1)));
+      pari_printf (" %d primes, %ld bits\n", Ds[i].nprimes, Ds[i].bits);
     }
   }
   avma = ltop;
