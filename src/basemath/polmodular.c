@@ -2102,15 +2102,12 @@ polmodular(long L, long inv, GEN x, long v, long compute_derivs)
 /*
  * These functions return a vector of unique coefficients of classical
  * modular polynomials \Phi_L(X, Y) of small level L.  The number of
- * such coefficients is (L + 1)(L + 2)/2 since \Phi is symmetric.  The
- * i(i+1)/2-th through i(i+3)/2-th entries of the vector are the
- * coefficients of the coefficient of X^i considered as a polynomial
- * in Y (FIXME: this is not exactly correct).  Note that we omit the
- * (common) coefficient of X^{L + 1} and Y^{L + 1} since it is always 1.
- *
- * Use GEN ZV_to_Flv(GEN v, ulong p) to reduce the polynomial modulo p.
+ * such coefficients is (L + 1)(L + 2)/2 since \Phi is symmetric.
+ * (Note that we omit the (common) coefficient of X^{L + 1} and Y^{L +
+ * 1} since it is always 1.)  See sympol_to_ZM() for how to interpret
+ * the coefficients, and use that function to get the corresponding
+ * full (desymmetrised) matrix of coefficients.
  */
-
 
 /*
  *  Phi2, the modular polynomial of level 2:
@@ -2527,7 +2524,7 @@ modpoly_pickD(
   info_printf("minbits = %ld\n", minbits);
 
   /*
-   * FIXME FIXME FIXME:
+   * TODO: Re-enable proper cost estimates.
    */
   /*ell0_root_step_cost = poly_root_step_cost(ell0,(ell0==2?1:0),(ell/2)*(ell/2)*(ell/2)*(ell/2),inv); */
   ell0_root_step_cost = 1;
@@ -2600,7 +2597,7 @@ modpoly_pickD(
     if (D0_bits + 2 * ell_bits > (BITS_IN_LONG - 1))
       continue;
 
-    /* XXX: Is m ord(ell0)?  I though n0 was!  Maybe it's the order of
+    /* NB: Is m ord(ell0)?  I though n0 was!  Maybe it's the order of
      * ell0 in L^2 D0? */
     /*m = qform_primeform_exp_fastorder(ell0, n0, ell*ell*D0, n0*(ell-1)); */
     av = avma;
@@ -2613,7 +2610,7 @@ modpoly_pickD(
     }
 
     /*
-     * FIXME FIXME FIXME
+     * TODO: Re-enable proper cost estimates.
      */
     /* empircally, we get better results by overweighting this cost? */
     /*H_cost = poly_split_root_costs_48[deg] / ell0_root_step_cost; */
@@ -2886,7 +2883,7 @@ modpoly_pickD(
         if (k > n2/2)
           k = n2 - k;
         /*
-         * FIXME FIXME FIXME
+         * TODO: Re-enable proper cost estimates.
          */
         /*cost_factor = poly_gcd_step_cost(ell0,ell2,-D2,inv) / ell0_root_step_cost; */
         cost_factor = 1;
@@ -3171,7 +3168,7 @@ modpoly_pickD_primes(
         /* ulong vLp, vLm; */
         if (n >= max)
           goto done;
-        /* FIXME: Implement test to filter primes that lead to
+        /* TODO: Implement test to filter primes that lead to
          * L-valuation != 2 */
         /*
         vLp = u_lval(p + 1 + t, ell);
@@ -3233,7 +3230,7 @@ _qsort_cmp(const void *a, const void *b)
   return 0;
 }
 
-/* FIXME: Same as sc_primes in modpoly_pickD.c */
+/* TODO: Merge with sc_primes above. */
 /* Must have primes at least up to MAX_ATKIN */
 static const long PRIMES[] = {
     0,   2,   3,   5,   7,  11,  13,  17,  19,  23,
@@ -3335,7 +3332,7 @@ scanD0(long *tablelen, long maxd, long maxh, int ell0, int verbose)
       ell1 = (j < k && k > 1 && q[j] <= MAX_ELL1 ? q[j] : 0);
     }
 
-    /* FIXME: After all that, ell1 is not used or saved for later. */
+    /* NB: After all that, ell1 is not used or saved for later. */
 
     /* The first bit of m indicates whether q generates a proper
      * subgroup of cl(D) (hence implying that we need ell1) or if q

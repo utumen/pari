@@ -735,7 +735,7 @@ oneroot_of_classpoly(ulong *j_endo, int *endo_cert, ulong j, norm_eqn_t ne, GEN 
     return 1;
   }
 
-  /* FIXME: Precalculate all this data further up */
+  /* TODO: Precalculate all this data further up */
   factw = factoru(ne->u * ne->v);
   factors = gel(factw, 1);
   nfactors = lg(factors) - 1;
