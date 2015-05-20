@@ -338,8 +338,8 @@ static GEN
 minimal_polycyclic_presentation(ulong h, long D, ulong u, long inv)
 {
   pari_sp av = avma;
-  ulong curr_p = 1, nelts = 1;
-  long i, lvl = inv_level(inv);
+  ulong i, curr_p = 1, nelts = 1;
+  long lvl = inv_level(inv);
   GEN DD, pcp, ident, T;
   hashtable *tbl;
 

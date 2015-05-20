@@ -15,7 +15,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "paripriv.h"
 
 void
-dbg_printf(long lvl, char *fmt, ...)
+dbg_printf(ulong lvl, char *fmt, ...)
 {
   va_list args;
   va_start(args, fmt);
@@ -1487,7 +1487,8 @@ modfn_root(ulong j, norm_eqn_t ne, long inv)
 {
   pari_sp av;
   GEN pol, rts;
-  ulong g2, i, f = 0, p = ne->p, pi = ne->pi;
+  long i;
+  ulong g2, f = 0, p = ne->p, pi = ne->pi;
   switch (inv) {
   case INV_J:
     return j;
@@ -1636,7 +1637,7 @@ polmodular_split_p_Flm(
     if (s > 1)
       inflate_polys(phi_modp, L, s);
 
-    if (coeff(phi_modp, L + 1, L + 1) == p - 1)
+    if ((ulong) coeff(phi_modp, L + 1, L + 1) == p - 1)
       break;
 
     if (switched_signs)
@@ -3053,7 +3054,8 @@ modpoly_pickD_primes(
 {
   double bits;
   int m, n, vcnt, pfilter, one_prime, inv;
-  long maxp, D;
+  long D;
+  ulong maxp;
   register ulong a1, a2, v, t, p, a1_start, a1_delta, ell0, ell1, ell, absD;
   /* FF_BITS = BITS_IN_LONG - NAIL_BITS (latter is 2 or 7) */
   ulong FF_BITS = BITS_IN_LONG - 2;
@@ -3140,7 +3142,7 @@ modpoly_pickD_primes(
         pari_err(e_MISC, "p=%lu, t=%lu invalid for discriminant D=%ld during scan, "
                  "v=%lu, a1=%lu, ell=%lu\n", p, t, D, v, a1, ell);
       }
-      if (p > (1L<<FF_BITS))
+      if (p > (1UL<<FF_BITS))
         break;
       if (xprimes) {
         while (m < xcnt && xprimes[m] < p)
