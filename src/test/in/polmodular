@@ -55,11 +55,11 @@ check_modpoly(L, hash, inv = 0) =
        error("Bad modpoly"));
 }
 
+default(parisize, "32M");
 {
 MAX_LEVEL = 23;  \\ This already gives 89% coverage in 1.2s
 forprime(L = 2, MAX_LEVEL, check_modpoly(L, modpoly_hashes[lvl_idx[L]]));
 
-allocatemem();
 modfn_in = [[2, 5, 7818678061185],
             [5, 1, 14017670839540699521],
             [5, 5, 10135583858468178383],
