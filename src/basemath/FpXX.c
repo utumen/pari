@@ -207,6 +207,10 @@ ZXX_mul_Kronecker(GEN x, GEN y, long n)
 { return ZX_mul(ZXX_to_Kronecker(x,n), ZXX_to_Kronecker(y,n)); }
 
 GEN
+ZXX_sqr_Kronecker(GEN x, long n)
+{ return ZX_sqr(ZXX_to_Kronecker(x,n)); }
+
+GEN
 FpXQX_red(GEN z, GEN T, GEN p)
 {
   long i, l = lg(z);
@@ -798,7 +802,7 @@ FpXQXV_prod(GEN V, GEN T, GEN p)
     struct _FpXQX d;
     d.p=p;
     d.T=T;
-    return divide_conquer_assoc(V, (void*)&d, &_FpXQX_mul);
+    return gen_product(V, (void*)&d, &_FpXQX_mul);
   }
 }
 

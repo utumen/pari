@@ -1,8 +1,12 @@
 J = varhigher("J",y);
 default(realprecision,38);
-default(parisize,40M);
+default(parisize,100M);
 Q=nfinit(y); T=polcyclo(5, 'x); F=rnfinit(Q, T);
-A = alginit(F, [Mod(x^2,T), 3])
+A = alginit(F, [Mod(x^2,T), 3]);
+print("contains nfabs: ", algsplittingfield(A)[12][1] != 0);
+A[1][12][1] = 0;
+A
+
 
 do(name, test) = {
  setrand(1);
@@ -67,9 +71,9 @@ get() = gusuite("get", ()->{
   do("charac", ()->algchar(al)==0);
   do("dim", ()->algdim(al)==4);
   do("absdim", ()->algabsdim(al)==8);
-  do("ord", ()->#algord(al)==8);
-  do("invord", ()->#alginvord(al)==8);
-  do("ord*invord", ()->algord(al)*alginvord(al)==matid(8));
+  do("basis", ()->#algbasis(al)==8);
+  do("invbasis", ()->#alginvbasis(al)==8);
+  do("basis*invbasis", ()->algbasis(al)*alginvbasis(al)==matid(8));
   do("iscyclic", ()->algtype(al)==3);
   do("radical", ()->algradical(al)==0); \\cyclic => simple
 });
@@ -238,6 +242,7 @@ gw() = gusuite("Grunwald-Wang", ()->{
   ppp = idealprimedec(nf,nextprime(4321))[1];
 
   do("A quadratic over Q, 2 large inert, imaginary", testgwa(nf,[pp,ppp],Vecsmall([2,2]),Vecsmall([-1])));
+  do("A quartic over Q, 2 large inert, imaginary", testgwa(bnfinit(nf),[pp,ppp],Vecsmall([4,4]),Vecsmall([-1])));
 
   nf = nfinit(y^2+1);
   p2 = idealprimedec(nf,2)[1];
@@ -266,7 +271,9 @@ gw() = gusuite("Grunwald-Wang", ()->{
   pp = idealprimedec(nf,nextprime(1248))[1];
   ppp = idealprimedec(nf,nextprime(4897))[1];
 
-  do("A : degree 3 over Q(sqrt(5)), local degrees [3,3] [-1,-1], larger primes", testgwa(nf,[pp,ppp],[3,3],[-1,-1]));
+  do("A : degree 3 over Q(sqrt(5)), local degrees [3,3] [0,0], larger primes",
+testgwa(nf,[pp,ppp],[3,3],[0,0]));
+  /* TODO check what happens with [-1,-1] */
 
   nf = nfinit(y^2-7);
   p2 = idealprimedec(nf,2)[1];
@@ -277,7 +284,9 @@ gw() = gusuite("Grunwald-Wang", ()->{
   p13 = idealprimedec(nf,13)[1];
   p17 = idealprimedec(nf,17)[1];
 
-  do("A : degree 5 over Q(sqrt(7)), local degrees [5,5,5,5,5,5,5] [-1,-1]", testgwa(nf,[p2,p3,p5,p7,p11,p13,p17],Vecsmall([5,5,5,5,5,5,5]),Vecsmall([-1,-1])));
+  do("A : degree 5 over Q(sqrt(7)), local degrees [5,5,5,5,5,5,5] [0,0]",
+testgwa(nf,[p2,p3,p5,p7,p11,p13,p17],Vecsmall([5,5,5,5,5,5,5]),Vecsmall([0,0])));
+  /* TODO check what happens with [-1,-1] */
 
   nf = nfinit(polcyclo(9,y));
   p2 = idealprimedec(nf,2)[1];
@@ -342,7 +351,8 @@ alfromhasse() = gusuite("algebra from Hasse invariants", ()->{
   nf = nfinit(y^2-5);
   finv1 = [[],[]];
   iinv1 = Vecsmall([1,1]);
-  do("trivial finite conditions", ()->alginit(nf,[2,finv1,iinv1]));
+  do("trivial finite conditions", ()->my(al=alginit(nf,[2,finv1,iinv1]));
+    [alghassei(al),alghassef(al)]);
 
 });
 
@@ -354,7 +364,7 @@ moreoperations() = gusuite("more operations", ()->{
   p1 = idealprimedec(nf,2)[1];
   p2 = idealprimedec(nf,3)[1];
   iinv = [0];
-  finv = [[p1,p2],[1/3,2/3]];
+  finv = [[p1,p2],[-2/3,-1/3]];
   al = alginit(nf,[3,finv,iinv],x);
 
   do("construct algebra", ()->al);
@@ -403,8 +413,8 @@ moreoperations() = gusuite("more operations", ()->{
   un = [1,0,0]~*mul;
   w = [y*x-1/3*x^2, 2+y/7-x, -12*x-3*y*x^2]~*mul;
   ww = [-x^2*y, 1/13+y+x+4*x^2, (-2+y)*x^2+(y/3+1/5)*x]~*mul;
-  ord = algord(al);
-  invord = alginvord(al);
+  ord = algbasis(al);
+  invord = alginvbasis(al);
   do("algmultable w+ww", ()->algmultable(al,algadd(al,w,ww))==(algmultable(al,w)+algmultable(al,ww)));
   do("algmultable w*ww", ()->algmultable(al,algmul(al,w,ww))==(algmultable(al,w)*algmultable(al,ww)));
   do("alg(basis(w))", ()->algbasistoalg(al,algalgtobasis(al,w))==w);
@@ -495,8 +505,8 @@ moreoperations() = gusuite("more operations", ()->{
   un = [1,0]~*mul;
   w = [-1/3*x^2, 2/7-x]~*mul;
   ww = [-x^2*4, 1/13+x+4*x^2]~*mul;
-  ord = algord(al);
-  invord = alginvord(al);
+  ord = algbasis(al);
+  invord = alginvbasis(al);
   do("algmultable/Q w+ww", ()->algmultable(al,algadd(al,w,ww))==(algmultable(al,w)+algmultable(al,ww)));
   do("algmultable/Q w*ww", ()->algmultable(al,algmul(al,w,ww))==(algmultable(al,w)*algmultable(al,ww)));
   do("alg(basis(w))/Q", ()->algbasistoalg(al,algalgtobasis(al,w))==w);
@@ -586,6 +596,7 @@ tablealg() = gusuite("table algebra", ()->{
   do("issemisimple 0", ()->algissemisimple(al)==0);
   do("issimple 0", ()->algissimple(al)==0);
   do("issimple ss 0", ()->algissimple(ss)==0);
+  do("isdivision 0", ()->algisdivision(al)==0);
 
   p = 2;
   al = algtableinit(mt,p);
@@ -628,6 +639,9 @@ tablealg() = gusuite("table algebra", ()->{
   do("issemisimple 2", ()->algissemisimple(al)==0);
   do("issimple 2", ()->algissimple(al)==0);
   do("issimple ss 2", ()->algissimple(ss)==0);
+  do("matrix trace 2", ()->algtrace(al,[un,vector(3)~;vector(3)~,un])==0);
+  do("matrix norm 2", ()->algnorm(al,[un,vector(3)~;vector(3)~,un])==1);
+  do("norm 2", ()->algnorm(al,un)==1);
 
   p = 3;
   mt = [[1,0;0,1],[0,0;1,0]];\\F3[x]/(x^2)
@@ -1051,8 +1065,8 @@ print("spl(b*j): ", algsplittingmatrix(al,b*jj)==b*[0,-5;1,0]);
 print("spl(b*k): ", algsplittingmatrix(al,b*kk)==b*[0,-5*x;-x,0]);
 
 
-ord = algord(al);
-invord = alginvord(al);
+ord = algbasis(al);
+invord = alginvbasis(al);
 x1 = algrandom(al,1);
 ax1 = algbasistoalg(al,x1);
 nx1 = algalgtobasis(al0,ax1);
@@ -1118,7 +1132,7 @@ print(#algsplittingdata(al)[3][1,] == 12);
 print(#algsplittingdata(al)[3][,1] == 2);
 print(al[3][3]*al[3][2][,1] == [1,0]~);
 print(al[3][3]*al[3][2][,2] == [0,1]~);
-polabs = al[6].pol;
+polabs = al[1][12][1].pol;
 for(i=1,10,\
 print(al[3][3]*algmul(al, al[3][2][,1], algpow(al,al[3][1],i)) == [Mod(x^i,polabs),0]~);\
 print(al[3][3]*algmul(al, al[3][2][,2], algpow(al,al[3][1],i)) == [0,Mod(x,polabs)^i]~)\
@@ -1126,9 +1140,10 @@ print(al[3][3]*algmul(al, al[3][2][,2], algpow(al,al[3][1],i)) == [0,Mod(x,polab
 print("hasse invariants:");
 print(alghassei(al) == 0);
 print(alghassef(al) == 0);
-print("csa splitting pol: ", poldegree(al[6].pol) == 6);
-print("csa ord: ", matsize(algord(al)) == [12,12]);
-print("csa invord: ", matsize(alginvord(al)) == [12,12]);
+print(alghasse(al,1) == 0);
+print("csa splitting pol: ", poldegree(al[1][12][1].pol) == 6);
+print("csa basis: ", matsize(algbasis(al)) == [12,12]);
+print("csa invbasis: ", matsize(alginvbasis(al)) == [12,12]);
 print("csa absdim: ", #algmultable(al) == algabsdim(al));
 print("csa char: ", algchar(al) == 0);
 print("csa deg: ", algdegree(al) == 2);
@@ -1235,6 +1250,10 @@ algadd(A,[1,0]~,[1,2]~)
 algisinv(A,[-1,1]~)
 algisinv(A,[1,2]~,&ix)
 ix
+algisdivl(A,[x+2,-x-2]~,[x,1]~)
+algisdivl(A,[x+2,-x-2]~,[-x,x]~)
+algisdivl(A,[x+2,-x-2]~,[-x,x]~,&z)
+z
 
 A = alginit(nfinit(y^2-5),[2,y]);
 algalgtobasis(A,[y,1]~)
@@ -1292,10 +1311,42 @@ A = alginit(nf, [-1,2*y-1]);
 alghassef(A)
 A = alginit(nf, [-1,y]);
 alghassei(A)
+alghasse(A, 1)
+alghasse(A, 2)
+alghasse(A, idealprimedec(nf,2)[1])
+alghasse(A, idealprimedec(nf,5)[1])
+algindex(1, 1)
+algindex(A, 1)
+algindex(A, 2)
+algindex(A, idealprimedec(nf,2)[1])
+algindex(A, idealprimedec(nf,5)[1])
+algindex(A)
+algisdivision(A, 1)
+algisdivision(A, 2)
+algisdivision(A, idealprimedec(nf,2)[1])
+algisdivision(A, idealprimedec(nf,5)[1])
+algisdivision(A)
+algissplit(A, 1)
+algissplit(A, 2)
+algissplit(A, idealprimedec(nf,2)[1])
+algissplit(A, idealprimedec(nf,5)[1])
+algissplit(A)
+algisramified(A, 1)
+algisramified(A, 2)
+algisramified(A, idealprimedec(nf,2)[1])
+algisramified(A, idealprimedec(nf,5)[1])
+algisramified(A)
+algramifiedplaces(A)
+
+nf = nfinit(y^2-5);
+pr = idealprimedec(nf,13)[1];
+pol = nfgrunwaldwang(nf, [pr], [2], [0,-1], 'x)
+
+
 
 A = alginit(nfinit(y), [-1,-1]);
-alginvord(A)
-algord(A)
+alginvbasis(A)
+algbasis(A)
 algmultable(A)
 alginv(A,[1,1,0,0]~)
 algmul(A,[1,1,0,0]~,[0,0,2,1]~)
@@ -1331,6 +1382,8 @@ algtype(A)
 mt = [matid(3), [0,0,0; 1,1,0; 0,0,0], [0,0,1; 0,0,0; 1,0,1]];
 A = algtableinit(mt,19);
 algnorm(A,[0,-2,3]~)
+A = algtableinit(mt);
+algnorm(A,[0,-2,3]~)
 
 m_i=[0,-1,0,0;1,0,0,0;0,0,0,-1;0,0,1,0];
 m_j=[0,0,-1,0;0,0,0,1;1,0,0,0;0,-1,0,0];
@@ -1350,18 +1403,142 @@ algsplittingfield(A).pol
 
 
 
+print("matrices over algebras");
+scal8(a) = vector(8,i,if(i==1,a,0))~;
+setrand(1);
+nf = nfinit(y^2-5);
+al = alginit(nf, [-1,-7]);
+M1 = [algrandom(al,2),algrandom(al,2);algrandom(al,2),algrandom(al,2)]
+M2 = [algrandom(al,2),algrandom(al,2);algrandom(al,2),algrandom(al,2)]
+print("mul alM: ", algmul(al,M1,M2));
+a = [1,2,3,4,5,6,7,8]~; M = Mat([0,0]); M[1,1] = a; M[1,2] = a;
+algmul(al, M, [a,a,a;a,a,a]);
+print("sqr alM: ", algsqr(al,M1) == algmul(al,M1,M1));
+print("divl alM: ", algmul(al,M1,algdivl(al,M1,M2)) == M2);
+print("divr alM: ", algmul(al,algdivr(al,M1,M2),M2) == M1);
+print("isinv alM: ", algisinv(al, M1));
+print("isinv alM 2: ", algisinv(al, M2));
+un = [1,0,0,0,0,0,0,0]~; zero = [0,0,0,0,0,0,0,0]~; id = [un,zero;zero,un];
+{print("inv alM: ", algmul(al,M1,alginv(al,M1)) == id &&
+ algmul(al,alginv(al,M1),M1) == id);}
+{print("inv alM 2: ", algmul(al,M2,alginv(al,M2)) == id &&
+ algmul(al,alginv(al,M2),M2) == id);}
+print("neg alM: ", algneg(al,M1) == -M1);
+print("sub alM: ", algsub(al,M1,M2) == M1-M2);
+print("add alM: ", algadd(al,M1,M2) == M1+M2);
+print("algtobasis basistoalg alM 1: ", algalgtobasis(al, algbasistoalg(al, M1)) ==
+ M1);
+print("algtobasis basistoalg alM 2: ", algalgtobasis(al, algbasistoalg(al, M2)) ==
+ M2);
+print("algmultable add alM: ", algmultable(al, M1)+algmultable(al,M2) ==
+ algmultable(al, algadd(al, M1, M2)));
+print("algmultable mul alM: ", algmultable(al, M1)*algmultable(al,M2) ==
+ algmultable(al, algmul(al, M1, M2)));
+{print("algmultable sqr alM: ", algmultable(al, M1)^2 == algmultable(al,
+ algsqr(al, M1)));}
+print("algsplitm add alM: ", algsplittingmatrix(al, M1)+algsplittingmatrix(al,M2) ==
+ algsplittingmatrix(al, algadd(al, M1, M2)));
+print("algsplitm mul alM: ", algsplittingmatrix(al, M1)*algsplittingmatrix(al,M2) ==
+ algsplittingmatrix(al, algmul(al, M1, M2)));
+print("algsplitm sqr alM: ", algsplittingmatrix(al, M1)^2 ==
+ algsplittingmatrix(al, algsqr(al, M1)));
+print("algsplitm sqr alM 2: ", algsplittingmatrix(al, M2)^2 ==
+ algsplittingmatrix(al, algsqr(al, M2)));
+{print("algtrace alM: ", algtrace(al,M1) == algtrace(al,M1[1,1]) +
+ algtrace(al,M1[2,2]));}
+{print("algtrace alM 2: ", algtrace(al,M2) == algtrace(al,M2[1,1]) +
+ algtrace(al,M2[2,2]));}
+{print("algtrace prod alM: ", algtrace(al, algmul(al,M1,M2)) == algtrace(al,
+algmul(al,M2,M1)));}
+{print("algnorm alM: ", algnorm(al,algmul(al,M1,M2)) == algnorm(al,M1) *
+ algnorm(al,M2));}
+{print("algnorm alM 2: ", algnorm(al,algmul(al,M2,M1)) == algnorm(al,M1) *
+ algnorm(al,M2));}
+{print("algcharpoly alM: ", poldegree(algcharpoly(al,M1))==4 &&
+ polcoeff(algcharpoly(al,M1),3) == -algtrace(al,M1) &&
+ polcoeff(algcharpoly(al,M1),0) == algnorm(al,M1));}
+{print("algcharpoly alM 2: ", poldegree(algcharpoly(al,M2))==4 &&
+ polcoeff(algcharpoly(al,M2),3) == -algtrace(al,M2) &&
+ polcoeff(algcharpoly(al,M2),0) == algnorm(al,M2));}
+m = 15; n = -8;
+{print("pow alM: ", algmul(al, algpow(al,M1,m), algpow(al,M1,n)) ==
+ algpow(al,M1,m+n));}
+{print("pow alM 2: ", algmul(al, algpow(al,M2,m), algpow(al,M2,n)) ==
+ algpow(al,M2,m+n));}
+print("pow 0 alM: ", algpow(al,M1,0) == id);
+algbasistoalg(al,M1)
+algbasistoalg(al,M2)
+m1 = [1,2;3,4];
+m2 = [5,6;7,8];
+M1 = apply(scal8,m1);
+M2 = apply(scal8,m2);
+print("mul scalar alM: ", algmul(al,M1,M2) == apply(scal8,m1*m2));
+
+m_i=[0,-1,0,0;1,0,0,0;0,0,0,-1;0,0,1,0];
+m_j=[0,0,-1,0;0,0,0,1;1,0,0,0;0,-1,0,0];
+m_k=[0,0,0,-1;0,0,-1,0;0,1,0,0;1,0,0,0];
+mt = [matid(4), m_i, m_j, m_k];
+al = algtableinit(mt);
+M1 = [algrandom(al,2),algrandom(al,2);algrandom(al,2),algrandom(al,2)]
+M2 = [algrandom(al,2),algrandom(al,2);algrandom(al,2),algrandom(al,2)]
+print("mul alM t: ", algmul(al,M1,M2));
+print("sqr alM t: ", algsqr(al,M1) == algmul(al,M1,M1));
+print("divl alM t: ", algmul(al,M1,algdivl(al,M1,M2)) == M2);
+print("divr alM t: ", algmul(al,algdivr(al,M1,M2),M2) == M1);
+print("isinv alM t: ", algisinv(al, M1));
+print("isinv alM t 2: ", algisinv(al, M2));
+un = [1,0,0,0]~; zero = [0,0,0,0]~; id = [un,zero;zero,un];
+{print("inv alM t: ", algmul(al,M1,alginv(al,M1)) == id &&
+ algmul(al,alginv(al,M1),M1) == id);}
+{print("inv alM t 2: ", algmul(al,M2,alginv(al,M2)) == id &&
+ algmul(al,alginv(al,M2),M2) == id);}
+print("neg alM t: ", algneg(al,M1) == -M1);
+print("sub alM t: ", algsub(al,M1,M2) == M1-M2);
+print("add alM t: ", algadd(al,M1,M2) == M1+M2);
+print("algmultable add alM t: ", algmultable(al,M1) + algmultable(al,M2) ==
+ algmultable(al, algadd(al,M1,M2)));
+print("algmultable mul alM t: ", algmultable(al,M1) * algmultable(al,M2) ==
+ algmultable(al, algmul(al,M1,M2)));
+{print("algmultable sqr alM t: ", algmultable(al, M1)^2 == algmultable(al,
+ algsqr(al, M1)));}
+{print("algtrace alM t: ", algtrace(al,M1) == 2*(algtrace(al,M1[1,1]) +
+ algtrace(al,M1[2,2])));}
+{print("algtrace alM t 2: ", algtrace(al,M2) == 2*(algtrace(al,M2[1,1]) +
+ algtrace(al,M2[2,2])));}
+{print("algtrace prod alM t: ", algtrace(al, algmul(al,M1,M2)) == algtrace(al,
+algmul(al,M2,M1)));}
+{print("algnorm alM t: ", algnorm(al,algmul(al,M1,M2)) == algnorm(al,M1) *
+ algnorm(al,M2));}
+{print("algnorm alM t 2: ", algnorm(al,algmul(al,M2,M1)) == algnorm(al,M1) *
+ algnorm(al,M2));}
+{print("algcharpoly alM t: ", poldegree(algcharpoly(al,M1))==16 &&
+ polcoeff(algcharpoly(al,M1),15) == -algtrace(al,M1) &&
+ polcoeff(algcharpoly(al,M1),0) == algnorm(al,M1));}
+{print("algcharpoly alM t 2: ", poldegree(algcharpoly(al,M2))==16 &&
+ polcoeff(algcharpoly(al,M2),15) == -algtrace(al,M2) &&
+ polcoeff(algcharpoly(al,M2),0) == algnorm(al,M2));}
+m = 32; n = -63;
+{print("pow alM t: ", algmul(al, algpow(al,M1,m), algpow(al,M1,n)) ==
+ algpow(al,M1,m+n));}
+{print("pow alM 2 t: ", algmul(al, algpow(al,M2,m), algpow(al,M2,n)) ==
+ algpow(al,M2,m+n));}
+print("pow 0 alM t: ", algpow(al,M2,0) == id);
+
+
 
 T = y^3-y+1;
 nf = nfinit(T);
 print("csa al2");
 setrand(1);
 al2 = alginit(nf, matrixringmt(2), 'x);
-al2[6]=0;\\ depends on 32/64bit
-print(al2);
+print("al2 contains nfabs: ", algsplittingfield(al2)[12][1] != 0);
+al2b = al2; al2b[1][12][1] = 0; \\ depends on 32/64bit
+print(al2b);
 print("csa al3");
 al3 = alginit(nf, matrixringmt(3), 'x);
-al3[6]=0;\\ depends on 32/64bit
-print(al3);
+print("al3 contains nfabs: ", algsplittingfield(al3)[12][1] != 0);
+al3b = al3; al3b[1][12][1] = 0; \\ depends on 32/64bit
+print(al3b);
 
 \\limit cases
 print("trivial algebra over a quadratic field");
@@ -1383,6 +1560,14 @@ algnorm(al,c)
 algiscommutative(al)
 algissemisimple(al)
 algissimple(al)
+alghasse(al,1)
+alghasse(al,idealprimedec(nfinit(y^2+1),2)[1])
+algindex(al)
+algisdivision(al)
+algissplit(al)
+algisramified(al)
+algramifiedplaces(al)
+
 
 print("trivial algebra over Q");
 al = alginit(rnfinit(nfinit(y),x),[y,1])
@@ -1403,8 +1588,58 @@ algnorm(al,c)
 algiscommutative(al)
 algissemisimple(al)
 algissimple(al)
+alghasse(al,1)
+alghasse(al,idealprimedec(nfinit(y),2)[1])
+algindex(al)
+algisdivision(al)
+algissplit(al)
+algisramified(al)
+algramifiedplaces(al)
 
-\\al = alginit(nfinit(y), [Mat(1)]) TODO add this test when bug fixed
+print("trivial CSA over Q");
+al = alginit(nfinit(y), [Mat(1)]);
+algsqr(al,[Mod(3,y)]~)
+algsqr(al,[2]~)
+algsqr(al,[Mod(1,y),Mod(2,y)]~) \\should fail
+print("nontrivial CSA over Q");
+{m_i = [0,-1,0, 0;
+       1, 0,0, 0;
+       0, 0,0,-1;
+       0, 0,1, 0];
+m_j = [0, 0,-1,0;
+       0, 0, 0,1;
+       1, 0, 0,0;
+       0,-1, 0,0];
+m_k = [0, 0, 0, -1;
+       0, 0,-1, 0;
+       0, 1, 0, 0;
+       1, 0, 0, 0];
+mt = [matid(4), m_i, m_j, m_k];}
+al = alginit(nfinit(y), mt);
+algsqr(al,[Mod(3,y),Mod(2,y),Mod(1,y),Mod(2,y)]~)
+algsqr(al,[2,3,4,5]~)
+algsqr(al,[Mod(1,y),Mod(2,y)]~) \\should fail
+
+print("empty matrices");
+al = alginit(nfinit(y), [-1,-1]);
+print("-v: ", algneg(al,[;]) == [;]);
+print("v^(-1): ", alginv(al,[;]) == [;]);
+print("v^n: ", algpow(al, [;], 13) == [;]);
+print("v^0: ", algpow(al, [;], 0) == [;]);
+print("mt(v)", algmultable(al, [;]) == [;]);
+print("spl(v)", algsplittingmatrix(al, [;]) == [;]);
+print("trace(v): ", algtrace(al, [;]) == 0);
+print("norm(v): ", algnorm(al, [;]) == 1);
+print("charpoly(v): ", algcharpoly(al, [;]) == 1 && type(algcharpoly(al,[;])) == "t_POL");
+print("v+v: ", algadd(al,[;],[;]) == [;]);
+print("v-v: ", algsub(al,[;],[;]) == [;]);
+print("v*v: ", algmul(al,[;],[;]) == [;]);
+print("v/v: ", algdivr(al,[;],[;]) == [;]);
+print("v\\v: ", algdivl(al,[;],[;]) == [;]);
+v1 = matrix(0,1);
+print("v*nv: ", algmul(al,v1,matid(1))==v1);
+print("v*v 2: ", algmul(al,[;],matrix(0,1))==matrix(0,1));
+print("trace(v) char 2: ", algtrace(algtableinit([matid(1)],2), [;]) == 0);
 
 mt0 = [Mat([1])];
 almt0 = algtableinit(mt0,0)
@@ -1422,9 +1657,10 @@ algnorm(almt0,b)
 algcharpoly(almt0,a)
 algmultable(almt0,b)
 algpow(almt0,a,0)
-algiscommutative(al)
-algissemisimple(al)
-algissimple(al)
+algiscommutative(almt0)
+algissemisimple(almt0)
+algissimple(almt0)
+algisdivision(almt0)
 
 m_i = [0,-1,0, 0;\
        1, 0,0, 0;\
@@ -1462,6 +1698,24 @@ algsplittingmatrix(almt,[0,0,0,0]~)
 algalgtobasis(almt,a)
 algbasistoalg(almt,[0,0,0,0]~)
 algpoleval(almt,1,a)
+zero = [0,0,0,0]~; m = Mat([1,1]); m[1,1]=zero; m[1,2]=zero;
+algadd(almt, [zero;zero], m)
+algadd(almt, [zero;zero;zero], [zero;zero]);
+algsub(almt, [zero;zero], m)
+algsub(almt, [zero;zero;zero], [zero;zero]);
+algmul(almt, m, [zero;zero;zero]);
+algsqr(almt, [zero;zero]);
+algdivl(almt, m, zero);
+algdivl(almt, m, [zero,zero;zero,zero]);
+algdivl(almt, m, m);
+alginv(almt, m);
+algmultable(almt, m);
+algpow(almt, m, 3);
+algtrace(almt, m);
+algcharpoly(almt, m);
+algcharpoly(alginit(nfinit(y),[-1,-1]), m);
+algnorm(almt, m);
+algnorm(alginit(nfinit(y),[-1,-1]), m);
 alginit(nfinit(y),[2,[[],[]],[x]])
 alginit(nfinit(y),[2,[],[1,1]])
 alginit(nfinit(y),[2,[[],[]],Vecsmall([1])])
@@ -1474,6 +1728,65 @@ al = alginit(nfinit(y^2-2),[-1,-1]); algrandom(al,-10)
 al = alginit(nfinit(y^2-2),[-1,-1]);
 algrelmultable(al);
 algsplittingdata(al);
+alghasse(almt, 1);
+algindex(almt, 1);
+algisdivision(almt);
+algissplit(almt);
+algisramified(almt);
+algramifiedplaces(almt);
+alghasse(al, -1);
+alghasse(al, 3);
+alghasse(al, 2^100);
+alghasse(al, []);
+alghasse(al, 1/3);
+algtableinit([matid(2), [0,1/2;1,0]]);
+Q = nfinit(y);
+alginit(Q, [matid(2), [0,1/2;1,0]]);
+alginit(Q, [-1/2, -1]);
+alginit(Q, [-1, -1/2]);
+alginit(rnfinit(Q, x^2+1), [-x,-1/2]);
+algsqr([0,0,0,0,0,0,0,0,0,0,0],[]~);
+algsqr([0,0,0,0,0,0,0,0,[],0,0],[]~);
+algsqr([0,0,0,0,0,0,0,0,[0],0,0],[]~);
+algsqr([0,0,0,0,0,0,0,0,[[;]],0,0],[]~);
+algsqr([[],0,0,0,0,0,0,0,[[;]],0,0],[]~);
+algsqr([[],[0],0,0,0,0,0,0,[[;]],0,0],[]~);
+algdim([[],[0],0,0,0,0,0,0,[[;]],0,0]);
+algdegree([[],[0],0,0,0,0,0,0,[[;]],0,0]);
+algdegree([rnfinit(nfinit(y),x),[[]],0,0,0,0,0,0,[[;]],0,0]);
+algcenter([rnfinit(nfinit(y),x),[[]],0,0,0,0,0,0,[[;]],0,0]);
+algcentralproj(almt,0);
+algcentralproj(almt,[zero,zero]);
+algsubalg(almt,0);
+algisassociative([]);
+algisassociative([matid(2),Mat([1,1])]);
+algisassociative([[1,2;3,4],matid(2)]);
+algisassociative([matid(1)],[]);
+algsqr(algtableinit([matid(1)]),[1,2]~);
+algsqr(al,vector(691)~);
+algsqr(al,[1,2,3,4,5,6,7,f^2]~);
+algsqr(al,[f^3,[]]~);
+algmul(al,[;],[1,2]~);
+algdivl(al,[;],matid(1));
+algdivl(al,matid(1),matrix(1,2));
+alginv(al,[0,0]~);
+al0mt = algtableinit([matid(1)]);
+algalgtobasis(al0mt,[1]~);
+algbasistoalg(al0mt,[1]~);
+nfgrunwaldwang(nfinit(y),0,[],[],'x);
+alginit(rnfinit(nfinit(y),x),0);
+alginit(rnfinit(nfinit(y),x),[1,2,3,4]);
+alginit(nfinit(y), [matid(2),matid(2)]);
+alginit(nfinit(y), [matid(2),[0,1;1,0]]);
+
+nfgrunwaldwang(nfinit(y), 0, [], [0]);
+nfgrunwaldwang(nfinit(y), [2], [], [0]);
+nfgrunwaldwang(nfinit(y), [2], [2], []);
+nfgrunwaldwang(nfinit(y), [2], [6], [0]);
+nfgrunwaldwang(nfinit(y), [2,3], [2,3], [0]);
+nfgrunwaldwang(nfinit(y), [2], [3], [-1]);
+nfgrunwaldwang(nfinit(y), [[]~], [3], [-1]);
+nfgrunwaldwang(nfinit(y), [2], [9], [0]);
 
 mt=[matid(3), [0,0,0; 1,1,0; 0,0,0], [0,0,1; 0,0,0; 1,0,1]];
 A=algtableinit(mt,2);
@@ -1486,3 +1799,292 @@ algsqr(A,1)
 algdivl(A,1,1)
 algdivr(A,1,1)
 alginv(A,1)
+a='a;
+K=nfinit(a);PR=idealprimedec(K,2);A=alginit(K,[3,[PR,[1]],[-1]]);
+K=nfinit(a);P2=idealprimedec(K,2);P3=idealprimedec(K,3);A=alginit(K,[3,[concat(P2,P3),[1/3,-2/3]],[1/3]]);
+algtensor(alginit(nfinit(y),2),alginit(nfinit(y^2+1),3));
+algtensor(alginit(nfinit(y),2),alginit(nfinit(y),2));
+nf = nfinit(y); p2 = idealprimedec(nf,2)[1]; p3 = idealprimedec(nf,3)[1];
+\\alginit(nf, [2, [[p2,p3],[1/2,1/2]], [0]]);
+alginit(nf, [2, [[p2,p2],[1/2,1/2]], [0]]);
+alginit(nf, [2, [[p2,p3],[1/2,1/2]], [0,0]]);
+alginit(nf, [2, [[p2,p3],[1/2,1/2],0], [0]]);
+alginit(nf, [2, [0,[1/2,1/2]], [0]]);
+alginit(nf, [2, [[p2,p3],0], [0]]);
+alginit(nf, [2, [[p2,p3],[1/2,1/2,0]], [0]]);
+alginit(nf, [2, [[p2,p3],[1/2,1/2]], [1/3]]);
+
+\\better accessors for hasse invariants
+setrand(1);
+x='x;
+nf = nfinit(y^3-y+1);
+rnf = rnfinit(nf, polcyclo(5,x));
+al = alginit(rnf, [x^2,-2]);
+alghasse(al,1)
+alghasse(al,2)
+alghasse(al,idealprimedec(nf,2)[1])
+alghasse(al,idealprimedec(nf,3)[1])
+alghasse(al,idealprimedec(nf,5)[1])
+alghasse(al,idealprimedec(nf,5)[2])
+algindex(al,1)
+algindex(al,2)
+algindex(al,idealprimedec(nf,2)[1])
+algindex(al,idealprimedec(nf,3)[1])
+algindex(al,idealprimedec(nf,5)[1])
+algindex(al,idealprimedec(nf,5)[2])
+algindex(al)
+algisdivision(al,1)
+algisdivision(al,2)
+algisdivision(al,idealprimedec(nf,2)[1])
+algisdivision(al,idealprimedec(nf,3)[1])
+algisdivision(al,idealprimedec(nf,5)[1])
+algisdivision(al,idealprimedec(nf,5)[2])
+algisdivision(al)
+algissplit(al,1)
+algissplit(al,2)
+algissplit(al,idealprimedec(nf,2)[1])
+algissplit(al,idealprimedec(nf,3)[1])
+algissplit(al,idealprimedec(nf,5)[1])
+algissplit(al,idealprimedec(nf,5)[2])
+algissplit(al)
+algisramified(al,1)
+algisramified(al,2)
+algisramified(al,idealprimedec(nf,2)[1])
+algisramified(al,idealprimedec(nf,3)[1])
+algisramified(al,idealprimedec(nf,5)[1])
+algisramified(al,idealprimedec(nf,5)[2])
+algisramified(al)
+algramifiedplaces(al)
+
+print(" ");
+al = 0;
+al = alginit(rnf, [x^2,-1]);
+alghasse(al,1)
+alghasse(al,2)
+alghasse(al,idealprimedec(nf,2)[1])
+alghasse(al,idealprimedec(nf,5)[1])
+alghasse(al,idealprimedec(nf,5)[2])
+algindex(al,1)
+algindex(al,2)
+algindex(al,idealprimedec(nf,2)[1])
+algindex(al,idealprimedec(nf,5)[1])
+algindex(al,idealprimedec(nf,5)[2])
+algindex(al)
+algisdivision(al,1)
+algisdivision(al,2)
+algisdivision(al,idealprimedec(nf,2)[1])
+algisdivision(al,idealprimedec(nf,5)[1])
+algisdivision(al,idealprimedec(nf,5)[2])
+algisdivision(al)
+algissplit(al,1)
+algissplit(al,2)
+algissplit(al,idealprimedec(nf,2)[1])
+algissplit(al,idealprimedec(nf,5)[1])
+algissplit(al,idealprimedec(nf,5)[2])
+algissplit(al)
+algisramified(al,1)
+algisramified(al,2)
+algisramified(al,idealprimedec(nf,2)[1])
+algisramified(al,idealprimedec(nf,5)[1])
+algisramified(al,idealprimedec(nf,5)[2])
+algisramified(al)
+algramifiedplaces(al)
+
+print(" ");
+al = 0;
+al = alginit(rnf, [x^2, 1]);
+alghasse(al,1)
+alghasse(al,2)
+alghasse(al,idealprimedec(nf,2)[1])
+alghasse(al,idealprimedec(nf,5)[2])
+algindex(al,1)
+algindex(al,2)
+algindex(al,idealprimedec(nf,2)[1])
+algindex(al,idealprimedec(nf,5)[2])
+algindex(al)
+algisdivision(al,1)
+algisdivision(al,2)
+algisdivision(al,idealprimedec(nf,2)[1])
+algisdivision(al,idealprimedec(nf,5)[2])
+algisdivision(al)
+algissplit(al,1)
+algissplit(al,2)
+algissplit(al,idealprimedec(nf,2)[1])
+algissplit(al,idealprimedec(nf,5)[2])
+algissplit(al)
+algisramified(al,1)
+algisramified(al,2)
+algisramified(al,idealprimedec(nf,2)[1])
+algisramified(al,idealprimedec(nf,5)[2])
+algisramified(al)
+algramifiedplaces(al)
+
+print("Hasse inv 0 bug");
+setrand(1); a='a;
+K=nfinit(a);PR=idealprimedec(K,2);A=alginit(K,[3,[PR,[0]],[0]]);
+algdegree(A)
+algdim(A)
+algindex(A)
+algisdivision(A)
+algadd(A,[1,0,0,0,0,0,0,0,0]~,[1,2,3]~)
+algsub(A,[1,0,0,0,0,0,0,0,0]~,[1,2,3]~)
+algmul(A,[0,0,0,0,0,0,0,0,0]~,[1,2,3]~)
+
+print("trivial tensor product");
+al1 = alginit(nfinit(y),1);
+al2 = alginit(nfinit(y),2);
+print(algtensor(al1,al2)==al2);
+print(algtensor(al2,al1)==al2);
+
+print("splitting a nasty commutative algebra");
+{mt = [matid(8),
+[0,2,0,0,0,0,0,0;
+ 1,0,0,0,0,0,0,0;
+ 0,0,0,2,0,0,0,0;
+ 0,0,1,0,0,0,0,0;
+ 0,0,0,0,0,2,0,0;
+ 0,0,0,0,1,0,0,0;
+ 0,0,0,0,0,0,0,2;
+ 0,0,0,0,0,0,1,0],
+
+[0,0,3,0,0,0,0,0;
+ 0,0,0,3,0,0,0,0;
+ 1,0,0,0,0,0,0,0;
+ 0,1,0,0,0,0,0,0;
+ 0,0,0,0,0,0,3,0;
+ 0,0,0,0,0,0,0,3;
+ 0,0,0,0,1,0,0,0;
+ 0,0,0,0,0,1,0,0],
+
+[0,0,0,6,0,0,0,0;
+ 0,0,3,0,0,0,0,0;
+ 0,2,0,0,0,0,0,0;
+ 1,0,0,0,0,0,0,0;
+ 0,0,0,0,0,0,0,6;
+ 0,0,0,0,0,0,3,0;
+ 0,0,0,0,0,2,0,0;
+ 0,0,0,0,1,0,0,0],
+
+[0,0,0,0,5,0,0,0;
+ 0,0,0,0,0,5,0,0;
+ 0,0,0,0,0,0,5,0;
+ 0,0,0,0,0,0,0,5;
+ 1,0,0,0,0,0,0,0;
+ 0,1,0,0,0,0,0,0;
+ 0,0,1,0,0,0,0,0;
+ 0,0,0,1,0,0,0,0],
+
+[0,0,0,0,0,10,0, 0;
+ 0,0,0,0,5, 0,0, 0;
+ 0,0,0,0,0, 0,0,10;
+ 0,0,0,0,0, 0,5, 0;
+ 0,2,0,0,0, 0,0, 0;
+ 1,0,0,0,0, 0,0, 0;
+ 0,0,0,2,0, 0,0, 0;
+ 0,0,1,0,0, 0,0, 0],
+
+[0,0,0,0,0,0,15, 0;
+ 0,0,0,0,0,0, 0,15;
+ 0,0,0,0,5,0, 0, 0;
+ 0,0,0,0,0,5, 0, 0;
+ 0,0,3,0,0,0, 0, 0;
+ 0,0,0,3,0,0, 0, 0;
+ 1,0,0,0,0,0, 0, 0;
+ 0,1,0,0,0,0, 0, 0],
+
+[0,0,0,0,0, 0, 0,30;
+ 0,0,0,0,0, 0,15, 0;
+ 0,0,0,0,0,10, 0, 0;
+ 0,0,0,0,5, 0, 0, 0;
+ 0,0,0,6,0, 0, 0, 0;
+ 0,0,3,0,0, 0, 0, 0;
+ 0,2,0,0,0, 0, 0, 0;
+ 1,0,0,0,0, 0, 0, 0]
+];}
+{chg =
+[1, 0,0,0,0,0, 0, 0;
+ 0, 1,0,0,0,0, 0, 0;
+ 0,-2,1,1,0,0, 0, 0;
+ 0,-1,0,1,0,0, 0, 0;
+ 0, 0,0,0,1,1,-2, 0;
+ 0, 0,0,0,0,1, 0,-1;
+ 0, 0,0,0,0,0, 1, 0;
+ 0, 0,0,0,0,0, 0, 1];}
+chgi = chg^(-1);
+mt2 = vector(8,j,chgi*sum(i=1,8,chg[i,j]*mt[i])*chg);
+algisassociative(mt2)
+al = algtableinit(mt2);
+algiscommutative(al)
+algissemisimple(al)
+setrand(9991);
+algissimple(al,1)
+
+print("non associative algebra");
+mt = [matid(3), [0,2,3;1,4,5;0,6,7], [0,8,9;0,10,11;1,12,13]];
+algisassociative(mt)
+
+print("csa without maximal order");
+alginit(nfinit(y), [matid(1)], 'x, 0);
+
+print("nfgrunwaldwang SEGV #1669");
+nfgrunwaldwang(nfinit(y),[2,3],[1,2],Vecsmall(1))
+nfgrunwaldwang(nfinit(x),[2,3],[1,2],Vecsmall(1))
+
+print("simplify bug #1671");
+test(str,al)={
+ my(sal = simplify(al), x, y);
+ setrand(1);
+ print("testing simplify: ", str);
+ print(algtype(al) == algtype(sal));
+ print(algdim(al) == algdim(sal));
+ x = algrandom(al,3);
+ y = algrandom(al,10);
+ print(algsqr(al,x) == algsqr(sal,x));
+ print(algsplittingmatrix(al,x) == algsplittingmatrix(sal,x));
+ print(algcharpoly(al,x) == algcharpoly(sal,x));
+ print(algnorm(al,x) == algnorm(sal,x));
+ print(algmultable(al,x) == algmultable(sal,x));
+ print(algtrace(al,x) == algtrace(sal,x));
+ print(alginv(al,x) == alginv(sal,x));
+ print(algpow(al,x,42) == algpow(sal,x,42));
+ print(algmul(al,x,y) == algmul(sal,x,y));
+ print(algdivl(al,x,y) == algdivl(sal,x,y));
+
+ print(algbasistoalg(al,x) == algbasistoalg(sal,x));
+ x = algbasistoalg(al,x);
+ print(algbasistoalg(al,y) == algbasistoalg(sal,y));
+ y = algbasistoalg(al,y);
+ print(algsqr(al,x) == algsqr(sal,x));
+ print(algsplittingmatrix(al,x) == algsplittingmatrix(sal,x));
+ print(algcharpoly(al,x) == algcharpoly(sal,x));
+ print(algnorm(al,x) == algnorm(sal,x));
+ print(algmultable(al,x) == algmultable(sal,x));
+ print(algtrace(al,x) == algtrace(sal,x));
+ print(alginv(al,x) == alginv(sal,x));
+ print(algpow(al,x,42) == algpow(sal,x,42));
+ print(algmul(al,x,y) == algmul(sal,x,y));
+ print(algdivl(al,x,y) == algdivl(sal,x,y));
+
+ print(algadd(al,x,y) == algadd(al,x,simplify(y)));
+ print(algmul(al,x,y) == algmul(al,x,simplify(y)));
+ print(algmul(al,x,y) == algmul(al,simplify(x),simplify(y)));
+};
+test("degree 1 cyclic over Q", alginit(nfinit(y),1));
+test("degree 1 cyclic over Q(i)", alginit(nfinit(y^2+1),1));
+test("degree 1 csa over Q", alginit(nfinit(y), [matid(1)]));
+test("degree 1 csa over Q(i)", alginit(nfinit(y^2+1), [matid(1)]));
+test("quatalg over Q(s5)", alginit(nfinit(y^2-5), [-2,-3]));
+{m_i = [0,-1,0, 0;
+       1, 0,0, 0;
+       0, 0,0,-1;
+       0, 0,1, 0];
+m_j = [0, 0,-1,0;
+       0, 0, 0,1;
+       1, 0, 0,0;
+       0,-1, 0,0];
+m_k = [0, 0, 0, -1;
+       0, 0,-1, 0;
+       0, 1, 0, 0;
+       1, 0, 0, 0];
+mt = [matid(4), m_i, m_j, m_k];}
+test("quatalg csa over Q", alginit(nfinit(y), mt));

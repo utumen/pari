@@ -1362,10 +1362,11 @@ compilefunc(entree *ep, long n, int mode, long flag)
           break;
         case 'W':
           {
-            entree *ep = getlvalue(arg[j]);
+            long a = arg[j];
+            entree *ep = getlvalue(a);
             long vn = getmvar(ep);
-            if (vn) op_push(OCcowvarlex,vn,n);
-            else op_push(OCcowvardyn,(long)ep,n);
+            if (vn) op_push(OCcowvarlex, vn, a);
+            else op_push(OCcowvardyn, (long)ep, a);
             compilenode(arg[j++],Ggen,FLnocopy);
             break;
           }
@@ -1422,9 +1423,9 @@ compilefunc(entree *ep, long n, int mode, long flag)
             }
             else
             {
-              compilenewptr(vn,ep,n);
+              compilenewptr(vn, ep, a);
               compilelvalue(a);
-              op_push(OCpushptr, 0,n);
+              op_push(OCpushptr, 0, a);
             }
             nbpointers++;
             break;
@@ -1850,7 +1851,7 @@ strtoclosure(const char *s, long n,  ...)
   pari_sp av = avma;
   entree *ep = is_entry(s);
   GEN C;
-  if (!ep) pari_err(e_MISC,"no function named \"%s\"",s);
+  if (!ep) pari_err(e_NOTFUNC, strtoGENstr(s));
   ep = do_alias(ep);
   if ((!EpSTATIC(ep) && EpVALENCE(ep)!=EpINSTALL) || !ep->value)
     pari_err(e_MISC,"not a built-in/install'ed function: \"%s\"",s);
@@ -2100,12 +2101,12 @@ compilenode(long n, int mode, long flag)
           if (tree[a].f==Fassign && (strict || !is_node_zero(y)))
           {
             if (tree[y].f==Fsmall)
-              compilenode(y,Ggen,a);
+              compilenode(y, Ggen, 0);
             else
             {
               struct codepos lpos;
               getcodepos(&lpos);
-              compilenode(y,Ggen,a);
+              compilenode(y, Ggen, 0);
               op_push(OCpushgen, data_push(getclosure(&lpos)),a);
             }
             op_push(OCdefaultarg,-nb+i-1,a);

@@ -72,7 +72,6 @@ GEN     rootmod(GEN f, GEN p);
 GEN     rootmod2(GEN f, GEN p);
 GEN     factmod(GEN f, GEN p);
 GEN     simplefactmod(GEN f, GEN p);
-GEN     listcreate(void);
 void    listkill(GEN list);
 GEN     discrayabs(GEN bnr,GEN subgroup);
 GEN     discrayabscond(GEN bnr,GEN subgroup);
@@ -185,6 +184,7 @@ GEN     Fle_add(GEN P, GEN Q, ulong a4, ulong p);
 GEN     Fle_dbl(GEN P, ulong a4, ulong p);
 GEN     Fle_changepoint(GEN x, GEN ch, ulong p);
 GEN     Fle_changepointinv(GEN x, GEN ch, ulong p);
+GEN     Fle_log(GEN a, GEN b, GEN o, ulong a4, ulong p);
 GEN     Fle_mul(GEN P, GEN n, ulong a4, ulong p);
 GEN     Fle_mulu(GEN P, ulong n, ulong a4, ulong p);
 GEN     Fle_order(GEN z, GEN o, ulong a4, ulong p);
@@ -227,6 +227,7 @@ GEN     Flv_to_ZV(GEN z);
 GEN     Flx_Fl_add(GEN y, ulong x, ulong p);
 GEN     Flx_Fl_mul(GEN y, ulong x, ulong p);
 GEN     Flx_Fl_mul_to_monic(GEN y, ulong x, ulong p);
+GEN     Flx_Fl2_eval_pre(GEN x, GEN y, ulong D, ulong p, ulong pi);
 GEN     Flx_Flv_multieval(GEN P, GEN v, ulong p);
 GEN     Flx_Flxq_eval(GEN f,GEN x,GEN T,ulong p);
 GEN     Flx_FlxqV_eval(GEN f,GEN x,GEN T,ulong p);
@@ -279,10 +280,11 @@ GEN     FlxC_to_ZXC(GEN x);
 GEN     FlxM_Flx_add_shallow(GEN x, GEN y, ulong p);
 GEN     FlxM_to_ZXM(GEN z);
 GEN     FlxT_red(GEN z, ulong p);
-GEN     FlxV_to_ZXV(GEN x);
 GEN     FlxV_Flc_mul(GEN V, GEN W, ulong p);
+GEN     FlxV_prod(GEN V, ulong p);
 GEN     FlxV_red(GEN z, ulong p);
 GEN     FlxV_to_Flm(GEN v, long n);
+GEN     FlxV_to_ZXV(GEN x);
 GEN     FlxX_Fl_mul(GEN x, ulong y, ulong p);
 GEN     FlxX_Flx_add(GEN y, GEN x, ulong p);
 GEN     FlxX_Flx_mul(GEN x, GEN y, ulong p);
@@ -631,6 +633,7 @@ GEN     FpXYQQ_pow(GEN x, GEN n, GEN S, GEN T, GEN p);
 GEN     Kronecker_to_FpXQX(GEN z, GEN pol, GEN p);
 GEN     Kronecker_to_ZXX(GEN z, long N, long v);
 GEN     ZXX_mul_Kronecker(GEN x, GEN y, long n);
+GEN     ZXX_sqr_Kronecker(GEN x, long n);
 
 /* FpV.c */
 
@@ -797,6 +800,7 @@ GEN     RgV_dotsquare(GEN x);
 int     RgV_is_ZMV(GEN V);
 long    RgV_isin(GEN v, GEN x);
 GEN     RgV_neg(GEN x);
+GEN     RgV_prod(GEN v);
 GEN     RgV_sub(GEN x, GEN y);
 GEN     RgV_sum(GEN v);
 GEN     RgV_sumpart(GEN v, long n);
@@ -838,8 +842,10 @@ GEN     RgX_Rg_add(GEN y, GEN x);
 GEN     RgX_Rg_add_shallow(GEN y, GEN x);
 GEN     RgX_Rg_div(GEN y, GEN x);
 GEN     RgX_Rg_divexact(GEN x, GEN y);
+GEN     RgX_Rg_eval_bk(GEN Q, GEN x);
 GEN     RgX_Rg_mul(GEN y, GEN x);
 GEN     RgX_Rg_sub(GEN y, GEN x);
+GEN     RgX_RgV_eval(GEN Q, GEN x);
 GEN     RgX_add(GEN x, GEN y);
 GEN     RgX_blocks(GEN P, long n, long m);
 GEN     RgX_deflate(GEN x0, long d);
@@ -1033,6 +1039,7 @@ GEN     ZX_Z_sub(GEN y, GEN x);
 GEN     ZX_add(GEN x, GEN y);
 GEN     ZX_copy(GEN x);
 GEN     ZX_deriv(GEN x);
+GEN     ZX_div_by_X_1(GEN a, GEN *r);
 int     ZX_equal(GEN V, GEN W);
 GEN     ZX_eval1(GEN x);
 long    ZX_max_lg(GEN x);
@@ -1071,8 +1078,6 @@ GEN     zx_to_ZX(GEN z);
 /* algebras.c */
 
 GEN alg_centralproj(GEN al, GEN z, int maps);
-GEN alg_changeorder(GEN al, GEN ord);
-GEN alg_changeorder_shallow(GEN al, GEN ord);
 GEN alg_change_overorder_shallow(GEN al, GEN ord);
 GEN alg_complete(GEN rnf, GEN aut, GEN hi, GEN hf, int maxord);
 GEN alg_csa_table(GEN nf, GEN mt, long v, int maxord);
@@ -1099,11 +1104,11 @@ GEN alghassef(GEN al);
 GEN alg_get_hasse_i(GEN al);
 GEN alghassei(GEN al);
 GEN alg_get_invord(GEN al);
-GEN alginvord(GEN al);
+GEN alginvbasis(GEN al);
 GEN alg_get_multable(GEN al);
 GEN alggetmultable(GEN al);
 GEN alg_get_ord(GEN al);
-GEN algord(GEN al);
+GEN algbasis(GEN al);
 GEN alg_get_relmultable(GEN al);
 GEN algrelmultable(GEN al);
 GEN alg_get_splitpol(GEN al);
@@ -1117,23 +1122,17 @@ GEN alg_get_tracebasis(GEN al);
 GEN alg_hasse(GEN nf, long n, GEN hi, GEN hf, long var, long flag);
 GEN alg_hilbert(GEN nf, GEN a, GEN b, long v, long flag);
 GEN alg_matrix(GEN nf, long n, long v, GEN L, long flag);
-GEN alg_maximal(GEN al);
 long alg_model(GEN al, GEN x);
 GEN alg_ordermodp(GEN al, GEN p);
-GEN alg_pmaximal(GEN al, GEN p);
 GEN alg_quotient(GEN al, GEN I, int maps);
 GEN algradical(GEN al);
 GEN algsimpledec(GEN al, int maps);
 GEN algsubalg(GEN al, GEN basis);
 long alg_type(GEN al);
 GEN algadd(GEN al, GEN x, GEN y);
-GEN algalgmul(GEN al, GEN x, GEN y);
-GEN algalgmultable(GEN al, GEN x);
 GEN algalgtobasis(GEN al, GEN x);
-GEN algalgtonat(GEN al, GEN x);
 GEN algbasischarpoly(GEN al, GEN x, long v);
 GEN algbasismul(GEN al, GEN x, GEN y);
-GEN algbasismul_ej(GEN al, GEN x, long j);
 GEN algbasismultable(GEN al, GEN x);
 GEN algbasismultable_Flm(GEN mt, GEN x, ulong m);
 GEN algbasistoalg(GEN al, GEN x);
@@ -1142,24 +1141,28 @@ GEN algcharpoly(GEN al, GEN x, long v);
 GEN algdisc(GEN al);
 GEN algdivl(GEN al, GEN x, GEN y);
 GEN algdivr(GEN al, GEN x, GEN y);
+GEN alghasse(GEN al, GEN pl);
 GEN alginit(GEN A, GEN B, long v, long flag);
+long algindex(GEN al, GEN pl);
 GEN alginv(GEN al, GEN x);
 int algisassociative(GEN mt0, GEN p);
 int algiscommutative(GEN al);
+int algisdivision(GEN al, GEN pl);
+int algisramified(GEN al, GEN pl);
 int algissemisimple(GEN al);
 int algissimple(GEN al, long ss);
+int algissplit(GEN al, GEN pl);
+int algisdivl(GEN al, GEN x, GEN y, GEN* ptz);
 int algisinv(GEN al, GEN x, GEN* ptix);
 GEN algleftordermodp(GEN al, GEN Ip, GEN p);
 GEN algmul(GEN al, GEN x, GEN y);
 GEN algmultable(GEN al, GEN x);
-GEN algnattoalg(GEN al, GEN x);
 GEN algneg(GEN al, GEN x);
 GEN algnorm(GEN al, GEN x);
-GEN algpdecompose(GEN al, GEN p);
 GEN algpoleval(GEN al, GEN pol, GEN x);
 GEN algpow(GEN al, GEN x, GEN n);
-GEN algpradical(GEN al, GEN p);
 GEN algprimesubalg(GEN al);
+GEN algramifiedplaces(GEN al);
 GEN algrandom(GEN al, GEN b);
 GEN algsplittingmatrix(GEN al, GEN x);
 GEN algsqr(GEN al, GEN x);
@@ -1167,7 +1170,6 @@ GEN algsub(GEN al, GEN x, GEN y);
 GEN algtableinit(GEN mt, GEN p);
 GEN algtensor(GEN al1, GEN al2, int maxord);
 GEN algtrace(GEN al, GEN x);
-GEN algtracematrix(GEN al);
 long algtype(GEN al);
 GEN bnfgwgeneric(GEN bnf, GEN Lpr, GEN Ld, GEN pl, long var);
 GEN bnrconj(GEN bnr, long i);
@@ -1433,9 +1435,9 @@ void    check_quaddisc_imag(GEN x, long *r, const char *f);
 void    check_quaddisc_real(GEN x, long *r, const char *f);
 long    cornacchia(GEN d, GEN p, GEN *px, GEN *py);
 long    cornacchia2(GEN d, GEN p, GEN *px, GEN *py);
-GEN     nucomp(GEN x, GEN y, GEN l);
-GEN     nudupl(GEN x, GEN l);
-GEN     nupow(GEN x, GEN n);
+GEN     nucomp(GEN x, GEN y, GEN L);
+GEN     nudupl(GEN x, GEN L);
+GEN     nupow(GEN x, GEN n, GEN L);
 GEN     primeform(GEN x, GEN p, long prec);
 GEN     primeform_u(GEN x, ulong p);
 GEN     qfbcompraw(GEN x, GEN y);
@@ -1835,6 +1837,7 @@ int     ZC_prdvd(GEN nf, GEN x, GEN P);
 
 GEN     RM_round_maxrank(GEN G);
 GEN     ZM_famat_limit(GEN fa, GEN limit);
+GEN     famat_Z_gcd(GEN M, GEN n);
 GEN     famat_inv(GEN f);
 GEN     famat_inv_shallow(GEN f);
 GEN     famat_makecoprime(GEN nf, GEN g, GEN e, GEN pr, GEN prk, GEN EX);
@@ -1963,18 +1966,20 @@ GEN gen_powu(GEN x, ulong n, void *E, GEN (*sqr)(void*,GEN), GEN (*mul)(void*,GE
 GEN gen_powu_i(GEN x, ulong n, void *E, GEN (*sqr)(void*,GEN), GEN (*mul)(void*,GEN,GEN));
 GEN gen_powu_fold(GEN x, ulong n, void *E, GEN (*sqr)(void*,GEN), GEN (*msqr)(void*,GEN));
 GEN gen_powu_fold_i(GEN x, ulong n, void *E, GEN  (*sqr)(void*,GEN), GEN (*msqr)(void*,GEN));
+GEN gen_product(GEN x, void *data, GEN (*mul)(void*,GEN,GEN));
 
 /* bibli1.c */
 
 int     QR_init(GEN x, GEN *pB, GEN *pQ, GEN *pL, long prec);
 GEN     R_from_QR(GEN x, long prec);
+GEN     RgM_Babai(GEN B, GEN t);
 int     RgM_QR_init(GEN x, GEN *pB, GEN *pQ, GEN *pL, long prec);
+GEN     RgM_gram_schmidt(GEN e, GEN *ptB);
 GEN     Xadic_lindep(GEN x);
 GEN     algdep(GEN x, long n);
 GEN     algdep0(GEN x, long n, long bit);
 void    forqfvec0(GEN a, GEN BORNE, GEN code);
 GEN     gaussred_from_QR(GEN x, long prec);
-GEN     gram_schmidt(GEN e, GEN *ptB);
 GEN     lindep0(GEN x, long flag);
 GEN     lindep(GEN x);
 GEN     lindep2(GEN x, long bit);
@@ -2274,6 +2279,10 @@ GEN     ellsearch(GEN A);
 GEN     ellsearchcurve(GEN name);
 void    forell(void *E, long call(void*, GEN), long a, long b);
 
+/* ellfromeqn.c */
+
+GEN     ellfromeqn(GEN s);
+
 /* elliptic.c */
 enum { t_ELL_Rg = 0, t_ELL_Q, t_ELL_Qp, t_ELL_Fp, t_ELL_Fq, t_ELL_NF };
 long    ellQ_get_CM(GEN e);
@@ -2513,9 +2522,11 @@ enum { br_NONE = 0, br_BREAK, br_NEXT, br_MULTINEXT, br_RETURN };
 void    bincopy_relink(GEN C, GEN vi);
 GEN     break0(long n);
 GEN     closure_callgen1(GEN C, GEN x);
+GEN     closure_callgen1prec(GEN C, GEN x, long prec);
 GEN     closure_callgen2(GEN C, GEN x, GEN y);
 GEN     closure_callgenall(GEN C, long n, ...);
 GEN     closure_callgenvec(GEN C, GEN args);
+GEN     closure_callgenvecprec(GEN C, GEN args, long prec);
 void    closure_callvoid1(GEN C, GEN x);
 long    closure_context(long start, long level);
 void    closure_disassemble(GEN n);
@@ -2530,11 +2541,13 @@ GEN     copybin_unlink(GEN C);
 GEN     get_lex(long vn);
 long    get_localprec(void);
 GEN     gp_call(void *E, GEN x);
+GEN     gp_callprec(void *E, GEN x, long prec);
 GEN     gp_call2(void *E, GEN x, GEN y);
 long    gp_callbool(void *E, GEN x);
 long    gp_callvoid(void *E, GEN x);
 GEN     gp_eval(void *E, GEN x);
 long    gp_evalbool(void *E, GEN x);
+GEN     gp_evalprec(void *E, GEN x, long prec);
 GEN     gp_evalupto(void *E, GEN x);
 long    gp_evalvoid(void *E, GEN x);
 void    localprec(long p);
@@ -2732,9 +2745,13 @@ int     gsigne(GEN x);
 GEN     gtolist(GEN x);
 long    gtolong(GEN x);
 int     lexcmp(GEN x, GEN y);
+GEN     listcreate_typ(long t);
+GEN     listcreate(void);
 GEN     listinsert(GEN list, GEN object, long index);
 void    listpop(GEN L, long index);
+void    listpop0(GEN L, long index);
 GEN     listput(GEN list, GEN object, long index);
+GEN     listput0(GEN list, GEN object, long index);
 void    listsort(GEN list, long flag);
 GEN     matsize(GEN x);
 GEN     mklistcopy(GEN x);
@@ -2878,6 +2895,7 @@ GEN     polcoeff_i(GEN x, long n, long v);
 long    poldegree(GEN x,long v);
 long    RgX_degree(GEN x,long v);
 GEN     poleval(GEN x, GEN y);
+GEN     RgX_cxeval(GEN T, GEN u, GEN ui);
 GEN     pollead(GEN x,long v);
 long    precision(GEN x);
 GEN     precision0(GEN x,long n);
@@ -2909,7 +2927,7 @@ GEN     variables_vec(GEN x);
 
 /* genus2red.c */
 
-GEN     genus2red(GEN Q, GEN P, GEN p);
+GEN     genus2red(GEN PQ, GEN p);
 
 /* groupid.c */
 
@@ -3105,22 +3123,19 @@ void    traverseheap( void(*f)(GEN, void *), void *data );
 
 /* intnum.c */
 
+GEN     contfraceval(GEN CF, GEN t, long nlim);
+GEN     contfracinit(GEN M, long lim);
 GEN     intcirc(void *E, GEN (*eval) (void *, GEN), GEN a, GEN R, GEN tab, long prec);
-GEN     intfouriercos(void *E, GEN (*eval) (void *, GEN), GEN a, GEN b, GEN x, GEN tab, long prec);
-GEN     intfourierexp(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN x, GEN tab, long prec);
-GEN     intfouriersin(void *E, GEN (*eval) (void *, GEN), GEN a, GEN b, GEN x, GEN tab, long prec);
-GEN     intfuncinit(void *E, GEN (*eval) (void *, GEN), GEN a, GEN b, long m, long flag, long prec);
-GEN     intlaplaceinv(void *E, GEN (*eval) (void *, GEN), GEN sig, GEN x, GEN tab, long prec);
-GEN     intmellininv(void *E, GEN (*eval) (void *, GEN), GEN sig, GEN x, GEN tab, long prec);
-GEN     intmellininvshort(GEN sig, GEN x, GEN tab, long prec);
+GEN     intfuncinit(void *E, GEN (*eval) (void *, GEN), GEN a, GEN b, long m, long prec);
 GEN     intnum(void *E, GEN (*eval) (void *, GEN), GEN a, GEN b, GEN tab, long prec);
+GEN     intnumgauss(void *E, GEN (*eval)(void*, GEN), GEN a, GEN b, GEN tab, long prec);
+GEN     intnumgaussinit(long n, long prec);
 GEN     intnuminit(GEN a, GEN b, long m, long prec);
-GEN     intnuminitgen(void *E, GEN (*eval) (void *, GEN), GEN a, GEN b, long m, long flext, long prec);
 GEN     intnumromb(void *E, GEN (*eval) (void *, GEN), GEN a, GEN b, long flag, long prec);
-long    intnumstep(long prec);
-GEN     sumnum(void *E, GEN (*f) (void *, GEN), GEN a, GEN sig, GEN tab, long flag, long prec);
-GEN     sumnumalt(void *E, GEN (*f) (void *, GEN), GEN a, GEN s, GEN tab, long flag, long prec);
-GEN     sumnuminit(GEN sig, long m, long sgn, long prec);
+GEN     sumnum(void *E, GEN (*eval)(void*, GEN), GEN a, GEN tab, long prec);
+GEN     sumnuminit(GEN fast, long prec);
+GEN     sumnummonien(void *E, GEN (*eval)(void*, GEN), GEN a, GEN tab, long prec);
+GEN     sumnummonieninit(GEN asymp, GEN w, GEN n0, long prec);
 
 /* krasner.c */
 
@@ -3150,6 +3165,28 @@ GEN     lllkerimgen(GEN x);
 GEN     matkerint0(GEN x,long flag);
 GEN     qflll0(GEN x, long flag);
 GEN     qflllgram0(GEN x, long flag);
+
+/* map.c */
+
+GEN     gtomap(GEN M);
+void    mapdelete(GEN T, GEN a);
+GEN     mapdomain(GEN T);
+GEN     mapdomain_shallow(GEN T);
+GEN     mapget(GEN T, GEN a);
+int     mapisdefined(GEN T, GEN a, GEN *pt_z);
+void    mapput(GEN T, GEN a, GEN b);
+GEN     maptomat(GEN T);
+GEN     maptomat_shallow(GEN T);
+
+/* mellininv.c */
+
+GEN     gammamellininv(GEN Vga, GEN s, long m, long prec);
+GEN     gammamellininv_bitprec(GEN Vga, GEN s, long m, long bitprec);
+GEN     gammamellininvasymp(GEN Vga, long nlimmax, long m);
+GEN     gammamellininvinit(GEN Vga, long m, long prec);
+GEN     gammamellininvinit_bitprec(GEN Vga, long m, long bitprec);
+GEN     gammamellininvrt(GEN K, GEN x, long prec);
+GEN     gammamellininvrt_bitprec(GEN K, GEN s, long bitprec);
 
 /* members.c */
 
@@ -3423,8 +3460,6 @@ GEN     centermod_i(GEN x, GEN p, GEN ps2);
 GEN     centermodii(GEN x, GEN p, GEN po2);
 GEN     content(GEN x);
 GEN     deg1_from_roots(GEN L, long v);
-GEN     divide_conquer_assoc(GEN x, void *data, GEN (*mul)(void*,GEN,GEN));
-GEN     divide_conquer_prod(GEN x, GEN (*mul)(GEN,GEN));
 GEN     factor(GEN x);
 GEN     factor0(GEN x,long flag);
 GEN     factorback(GEN fa);
@@ -3667,8 +3702,9 @@ GEN     bnrstark(GEN bnr, GEN subgroup, long prec);
 
 /* sumiter.c */
 
-GEN     derivnum(void *E, GEN (*eval)(void *, GEN), GEN x, long prec);
-GEN     derivfun(void *E, GEN (*eval)(void *, GEN), GEN x, long prec);
+GEN     asympnum(void *E, GEN (*f)(void *,GEN,long), long muli, GEN alpha, long prec);
+GEN     derivnum(void *E, GEN (*eval)(void *, GEN, long prec), GEN x, long prec);
+GEN     derivfun(void *E, GEN (*eval)(void *, GEN, long prec), GEN x, long prec);
 GEN     direuler(void *E, GEN (*eval)(void *, GEN), GEN ga, GEN gb, GEN c);
 int     forcomposite_init(forcomposite_t *C, GEN a, GEN b);
 GEN     forcomposite_next(forcomposite_t *C);
@@ -3676,6 +3712,7 @@ GEN     forprime_next(forprime_t *T);
 int     forprime_init(forprime_t *T, GEN a, GEN b);
 int     forvec_init(forvec_t *T, GEN x, long flag);
 GEN     forvec_next(forvec_t *T);
+GEN     limitnum(void *E, GEN (*f)(void *,GEN,long), long muli, GEN alpha, long prec);
 GEN     polzag(long n, long m);
 GEN     prodeuler(void *E, GEN (*eval)(void *, GEN), GEN ga, GEN gb, long prec);
 GEN     prodinf(void *E, GEN (*eval)(void *, GEN), GEN a, long prec);
@@ -3721,6 +3758,7 @@ GEN     expIr(GEN x);
 GEN     exp1r_abs(GEN x);
 GEN     gcos(GEN x, long prec);
 GEN     gcotan(GEN x, long prec);
+GEN     gcotanh(GEN x, long prec);
 GEN     gexp(GEN x, long prec);
 GEN     gexpm1(GEN x, long prec);
 GEN     glog(GEN x, long prec);
@@ -3728,6 +3766,7 @@ GEN     gpow(GEN x, GEN n, long prec);
 GEN     gpowers(GEN x, long n);
 GEN     gpowgs(GEN x, long n);
 GEN     gsin(GEN x, long prec);
+GEN     gsinc(GEN x, long prec);
 void    gsincos(GEN x, GEN *s, GEN *c, long prec);
 GEN     gsqrt(GEN x, long prec);
 GEN     gsqrtn(GEN x, GEN n, GEN *zetan, long prec);
@@ -3788,6 +3827,7 @@ GEN     sumformal(GEN T, long v);
 
 /* trans3.c */
 
+double  dblmodulus(GEN x);
 GEN     dilog(GEN x, long prec);
 GEN     eint1(GEN x, long prec);
 GEN     eta(GEN x, long prec);
@@ -3822,11 +3862,11 @@ GEN     u_sumdedekind_coprime(long h, long k);
 GEN     veceint1(GEN nmax, GEN C, long prec);
 GEN     vecthetanullk(GEN q, long k, long prec);
 GEN     vecthetanullk_tau(GEN tau, long k, long prec);
+GEN     veczeta(GEN a, GEN b, long N, long prec);
 GEN     weber0(GEN x, long flag,long prec);
 GEN     weberf(GEN x, long prec);
 GEN     weberf1(GEN x, long prec);
 GEN     weberf2(GEN x, long prec);
-GEN     zetaBorweinRecycled(long s, long h, long N, long prec);
 
 /* modsym.c */
 GEN     Eisenstein_symbol(GEN W, GEN c);
@@ -3851,6 +3891,9 @@ GEN     msnew(GEN W);
 GEN     msstar(GEN W, GEN);
 GEN     msqexpansion(GEN W, GEN proV, ulong B);
 GEN     mssplit(GEN W, GEN H);
+
+/* zetamult.c */
+GEN zetamult(GEN avec, long prec);
 
 /* level1.h */
 
@@ -4447,6 +4490,7 @@ INLINE GEN    leading_term(GEN x);
 INLINE long   lgcols(GEN x);
 INLINE long   lgpol(GEN x);
 INLINE GEN    matpascal(long n);
+INLINE GEN    matslice(GEN A, long x1, long x2, long y1, long y2);
 INLINE GEN    mkcol(GEN x);
 INLINE GEN    mkcol2(GEN x, GEN y);
 INLINE GEN    mkcol2s(long x, long y);
@@ -4538,9 +4582,9 @@ INLINE GEN    quadnorm(GEN q);
 INLINE long   remsBIL(long n);
 INLINE GEN    resultant(GEN x, GEN y);
 INLINE GEN    row(GEN A, long x1);
-INLINE GEN    row_Flm(GEN A, long x0);
+INLINE GEN    Flm_row(GEN A, long x0);
 INLINE GEN    row_i(GEN A, long x0, long x1, long x2);
-INLINE GEN    row_zm(GEN x, long i);
+INLINE GEN    zm_row(GEN x, long i);
 INLINE GEN    rowcopy(GEN A, long x0);
 INLINE GEN    rowpermute(GEN A, GEN p);
 INLINE GEN    rowslice(GEN A, long x1, long x2);

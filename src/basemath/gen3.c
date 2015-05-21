@@ -1175,8 +1175,8 @@ checkdeflate(GEN x)
 {
   ulong d = 0, i, lx = (ulong)lg(x);
   for (i=3; i<lx; i++)
-    if (!gequal0(gel(x,i))) { d = ugcd(d,i-2); if (d == 1) break; }
-  return (long)d;
+    if (!gequal0(gel(x,i))) { d = ugcd(d,i-2); if (d == 1) return 1; }
+  return d? (long)d: 1;
 }
 
 /* deflate (non-leaf) x recursively */
@@ -2907,6 +2907,7 @@ gtovec(GEN x)
       for (i=1; i<lx; i++) gel(y,i) = gcopy(gel(x,i));
       return y;
     case t_LIST:
+      if (list_typ(x) == t_LIST_MAP) return mapdomain(x);
       x = list_data(x); lx = x? lg(x): 1;
       y = cgetg(lx, t_VEC);
       for (i=1; i<lx; i++) gel(y,i) = gcopy(gel(x,i));
@@ -2934,7 +2935,7 @@ gtovec(GEN x)
 GEN
 gtovecrev0(GEN x, long n)
 {
-  GEN y = gtovec0(x, n);
+  GEN y = gtovec0(x, -n);
   vecreverse_inplace(y);
   return y;
 }
@@ -2968,7 +2969,7 @@ gtocol(GEN x)
 GEN
 gtocolrev0(GEN x, long n)
 {
-  GEN y = gtocol0(x, n);
+  GEN y = gtocol0(x, -n);
   long ly = lg(y), lim = ly>>1, i;
   for (i = 1; i <= lim; i++) swap(gel(y,i), gel(y,ly-i));
   return y;
@@ -3697,10 +3698,27 @@ RgM_mulreal(GEN x, GEN y)
 /*                                                                 */
 /*******************************************************************/
 static long
+_egal_i(GEN x, GEN y)
+{
+  x = simplify_shallow(x);
+  y = simplify_shallow(y);
+  if (typ(y) == t_INT)
+  {
+    if (equali1(y)) return gequal1(x);
+    if (equalim1(y)) return gequalm1(x);
+  }
+  else if (typ(x) == t_INT)
+  {
+    if (equali1(x)) return gequal1(y);
+    if (equalim1(x)) return gequalm1(y);
+  }
+  return gequal(x, y);
+}
+static long
 _egal(GEN x, GEN y)
 {
   pari_sp av = avma;
-  long r = gequal(simplify_shallow(x), simplify_shallow(y));
+  long r = _egal_i(x, y);
   avma = av; return r;
 }
 
@@ -4023,4 +4041,28 @@ poleval(GEN x, GEN y)
     }
   }
   return gerepileupto(av0, gadd(p2, gmul(y,p1)));
+}
+
+/* Evaluate a polynomial using Horner. Unstable!
+ * If ui != NULL, ui = 1/u, evaluate P(1/u)*u^(deg P): useful for |u|>1 */
+GEN
+RgX_cxeval(GEN T, GEN u, GEN ui)
+{
+  pari_sp ltop = avma;
+  GEN S;
+  long n, lim = lg(T)-1;
+  if (lim == 1) return gen_0;
+  if (lim == 2) return gcopy(gel(T,2));
+  if (!ui)
+  {
+    n = lim; S = gel(T,n);
+    for (n--; n >= 2; n--) S = gadd(gmul(u,S), gel(T,n));
+  }
+  else
+  {
+    n = 2; S = gel(T,2);
+    for (n++; n <= lim; n++) S = gadd(gmul(ui,S), gel(T,n));
+    S = gmul(gpowgs(u, lim-2), S);
+  }
+  return gerepileupto(ltop, S);
 }

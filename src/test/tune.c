@@ -264,7 +264,6 @@ static double speed_Flx_rem(speed_param *s) {
 static double speed_Flxq_red(speed_param *s) {
   GEN x = rand_NFlx((degpol(s->x)-1)*2, s->l);
   GEN q = Flx_get_red(s->x, s->l);
-  if(typ(q)==t_VECSMALL) err_printf("."); else err_printf("+");
   TIME_FUN(Flx_rem(x, q, s->l));
 }
 
@@ -362,7 +361,14 @@ static tune_param param[] = {
             speed_Flxq_red,0,0,NULL,&Flx_MUL_MULII_LIMIT},
 {0,  var(Flx_BARRETT_MULII2_LIMIT),t_NFl2x,5,0,
             speed_Flxq_red,0,0,NULL,&Flx_MUL_MULII2_LIMIT},
-{0,  var(Flx_HALFGCD_LIMIT),       t_Flx,10,0, speed_Flx_halfgcd},
+{0,  var(Flx_HALFGCD_KARATSUBA_LIMIT), t_Flx,10,0,
+            speed_Flx_halfgcd,0,0,&Fmod_MUL_MULII_LIMIT,&Flx_MUL_KARATSUBA_LIMIT},
+{0,  var(Flx_HALFGCD_HALFMULII_LIMIT), t_Fhx,10,0,
+            speed_Flx_halfgcd,0,0,NULL,&Flx_MUL_HALFMULII_LIMIT},
+{0,  var(Flx_HALFGCD_MULII_LIMIT), t_Fl1x,10,0,
+            speed_Flx_halfgcd,0,0,NULL,&Flx_MUL_MULII_LIMIT},
+{0,  var(Flx_HALFGCD_MULII2_LIMIT),t_Fl2x,10,0,
+            speed_Flx_halfgcd,0,0,NULL,&Flx_MUL_MULII2_LIMIT},
 {0,  var(Flx_GCD_LIMIT),           t_Flx,10,0, speed_Flx_gcd,0.1},
 {0,  var(Flx_EXTGCD_LIMIT),        t_Flx,10,0, speed_Flx_extgcd},
 {0,  var(FpX_INVBARRETT_LIMIT),   t_NFpX,10,0, speed_FpX_inv,0.05},

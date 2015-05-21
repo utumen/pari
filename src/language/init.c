@@ -85,8 +85,8 @@ long    *varpriority;
 THREAD pari_sp avma;
 THREAD struct pari_mainstack *pari_mainstack;
 
-static void ** MODULES, ** OLDMODULES;
-static pari_stack s_MODULES, s_OLDMODULES;
+static void ** MODULES;
+static pari_stack s_MODULES;
 const long functions_tblsz = 135; /* size of functions_hash */
 entree **functions_hash, **defaults_hash;
 
@@ -578,8 +578,6 @@ pari_init_functions(void)
 {
   pari_stack_init(&s_MODULES, sizeof(*MODULES),(void**)&MODULES);
   pari_stack_pushp(&s_MODULES,functions_basic);
-  pari_stack_init(&s_OLDMODULES, sizeof(*OLDMODULES),(void**)&OLDMODULES);
-  pari_stack_pushp(&s_OLDMODULES,oldfonctions);
   functions_hash = (entree**) pari_calloc(sizeof(entree*)*functions_tblsz);
   pari_fill_hashtable(functions_hash, functions_basic);
   defaults_hash = (entree**) pari_calloc(sizeof(entree*)*functions_tblsz);
@@ -663,13 +661,10 @@ pari_mainstack_alloc(struct pari_mainstack *st, size_t rsize, size_t vsize)
   size_t sizemax = vsize ? vsize: rsize, s = fix_size(sizemax);
   for (;; s>>=1)
   {
-    char buf[128];
     if (s < MIN_STACK) pari_err(e_MEM); /* no way out. Die */
     st->vbot = (pari_sp)pari_mainstack_malloc(s);
     if (st->vbot) break;
-      /* must use sprintf: pari stack is currently dead */
-    sprintf(buf, "not enough memory, new stack %lu", (ulong)s);
-    pari_warn(warner, buf, s);
+    pari_warn(warnstack, s>>1);
   }
   st->vsize = vsize ? s: 0;
   st->rsize = minss(rsize, s);
@@ -941,7 +936,6 @@ pari_close_opts(ulong init_opts)
   pari_mainstack_free(pari_mainstack);
   free((void*)pari_mainstack);
   pari_stack_delete(&s_MODULES);
-  pari_stack_delete(&s_OLDMODULES);
   pari_close_homedir();
   if (pari_datadir) free(pari_datadir);
   if (init_opts&INIT_DFTm)
@@ -1043,11 +1037,11 @@ err_init(void)
 }
 
 static void
-err_init_msg(int numerr, int user)
+err_init_msg(int user)
 {
   const char *gp_function_name;
   out_puts(pariErr, "  *** ");
-  if (numerr != user && (gp_function_name = closure_func_err()))
+  if (!user && (gp_function_name = closure_func_err()))
     out_printf(pariErr, "%s: ", gp_function_name);
   else
     out_puts(pariErr, "  ");
@@ -1062,7 +1056,7 @@ pari_warn(int numerr, ...)
   va_start(ap,numerr);
 
   err_init();
-  err_init_msg(numerr, warnuser);
+  err_init_msg(numerr==warnuser || numerr==warnstack);
   switch (numerr)
   {
     case warnuser:
@@ -1090,6 +1084,16 @@ pari_warn(int numerr, ...)
       ch1 = va_arg(ap, char*);
       out_printf(pariErr, "%s: %s", ch1, va_arg(ap, char*));
       break;
+
+    case warnstack:
+    {
+      ulong  s = va_arg(ap, ulong);
+      char buf[128];
+      sprintf(buf,"Warning: not enough memory, new stack %lu", (ulong)s);
+      out_puts(pariErr,buf);
+      break;
+    }
+
   }
   va_end(ap);
   out_term_color(pariErr, c_NONE);
@@ -1103,7 +1107,7 @@ pari_sigint(const char *time_s)
   BLOCK_SIGALRM_START
   err_init();
   closure_err(0);
-  err_init_msg(e_MISC, e_USER);
+  err_init_msg(0);
   out_puts(pariErr, "user interrupt after ");
   out_puts(pariErr, time_s);
   out_term_color(pariErr, c_NONE);
@@ -1439,7 +1443,7 @@ pari_err_display(GEN err)
   {
     char *s = pari_err2str(err);
     closure_err(0);
-    err_init_msg(numerr, e_USER);
+    err_init_msg(numerr==e_USER);
     pariErr->puts(s);
     if (numerr==e_NOTFUNC)
     {
@@ -1620,7 +1624,7 @@ listassign(GEN x, GEN y)
   long nmax = list_nmax(x);
   GEN L = list_data(x);
   if (!nmax && L) nmax = lg(L) + 32; /* not malloc'ed yet */
-  list_nmax(y) = nmax;
+  y[1] = evaltyp(list_typ(x))|evallg(nmax);
   list_data(y) = list_internal_copy(L, nmax);
 }
 
@@ -1630,6 +1634,7 @@ listcopy(GEN x)
 {
   GEN y = listcreate(), L = list_data(x);
   if (L) list_data(y) = gcopy(L);
+  y[1] = evaltyp(list_typ(x));
   return y;
 }
 
@@ -1780,13 +1785,14 @@ gcopy_av0_canon(GEN x, pari_sp *AVMA)
     /* one more special case */
     case t_LIST:
     {
+      long t = list_typ(x);
       GEN y = cgetlist_avma(AVMA), z = list_data(x);
       if (z) {
         list_data(y) = gcopy_av0_canon(z, AVMA);
-        list_nmax(y) = lg(z)-1;
+        y[1] = evaltyp(t)|evallg(lg(z)-1);
       } else {
         list_data(y) = NULL;
-        list_nmax(y) = 0;
+        y[1] = evaltyp(t);
       }
       return y;
     }
@@ -2250,6 +2256,9 @@ debug_stack(void)
 
 void
 setdebugvar(long n) { DEBUGVAR=n; }
+
+long
+getdebugvar(void) { return DEBUGVAR; }
 
 long
 getstack(void) { return pari_mainstack->top-avma; }

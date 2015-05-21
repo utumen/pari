@@ -1366,11 +1366,49 @@ ellisoncurve(GEN e, GEN x)
   return oncurve(e, x)? gen_1: gen_0;
 }
 
+/* y1 = y2 or -LHS0-y2 */
+static GEN
+slope_samex(GEN e, GEN x, GEN y1, GEN y2)
+{
+  GEN dy,dx;
+  if (y1 != y2)
+  {
+    int eq;
+    if (precision(y1) || precision(y2))
+      eq = (gexpo(gadd(ec_h_evalx(e,x),gadd(y1,y2))) >= gexpo(y1));
+    else
+      eq = gequal(y1,y2);
+    if (!eq) return NULL;
+  }
+  dx = ec_dmFdy_evalQ(e,mkvec2(x,y1));
+  if (gequal0(dx)) return NULL;
+  dy = gadd(gsub(ell_get_a4(e),gmul(ell_get_a1(e),y1)),
+            gmul(x,gadd(gmul2n(ell_get_a2(e),1),gmulsg(3,x))));
+  return gdiv(dy,dx);
+}
+static GEN
+get_slope(GEN e, GEN x1, GEN x2, GEN y1, GEN y2)
+{
+  GEN dy,dx;
+  if (x1 == x2 || gequal(x1,x2))
+    return slope_samex(e, x1, y1, y2);
+  dx = gsub(x2,x1);
+  if (typ(dx) == t_COMPLEX) /* its Norm may be 0 */
+  {
+    GEN N = gnorm(dx);
+    if (gequal0(N)) return slope_samex(e,x1,y1,y2);
+    dy = gsub(y2,y1);
+    return gdiv(gmul(dy,gconj(dx)),N); /* dy/dx */
+  }
+  dy = gsub(y2,y1);
+  return gdiv(dy,dx);
+}
+
 GEN
 elladd(GEN e, GEN z1, GEN z2)
 {
-  GEN p1, p2, x, y, x1, x2, y1, y2;
-  pari_sp av = avma, tetpil;
+  GEN s, z, x, y, x1, x2, y1, y2;
+  pari_sp av = avma;
 
   checkell(e); checkellpt(z1); checkellpt(z2);
   if (ell_is_inf(z1)) return gcopy(z2);
@@ -1386,32 +1424,13 @@ elladd(GEN e, GEN z1, GEN z2)
     y1 = nftoalg(nf, y1);
     y2 = nftoalg(nf, y2);
   }
-  if (x1 == x2 || gequal(x1,x2))
-  { /* y1 = y2 or -LHS0-y2 */
-    if (y1 != y2)
-    {
-      int eq;
-      if (precision(y1) || precision(y2))
-        eq = (gexpo(gadd(ec_h_evalx(e,x1),gadd(y1,y2))) >= gexpo(y1));
-      else
-        eq = gequal(y1,y2);
-      if (!eq) { avma = av; return ellinf(); }
-    }
-    p2 = ec_dmFdy_evalQ(e,z1);
-    if (gequal0(p2)) { avma = av; return ellinf(); }
-    p1 = gadd(gsub(ell_get_a4(e),gmul(ell_get_a1(e),y1)),
-              gmul(x1,gadd(gmul2n(ell_get_a2(e),1),gmulsg(3,x1))));
-  }
-  else {
-    p1 = gsub(y2,y1);
-    p2 = gsub(x2,x1);
-  }
-  p1 = gdiv(p1,p2);
-  x = gsub(gmul(p1,gadd(p1,ell_get_a1(e))), gadd(gadd(x1,x2),ell_get_a2(e)));
-  y = gadd(gadd(y1, ec_h_evalx(e,x)), gmul(p1,gsub(x,x1)));
-  tetpil = avma; p1 = cgetg(3,t_VEC);
-  gel(p1,1) = gcopy(x);
-  gel(p1,2) = gneg(y); return gerepile(av,tetpil,p1);
+  s = get_slope(e,x1,x2,y1,y2);
+  if (!s) { avma = av; return ellinf(); }
+  x = gsub(gmul(s,gadd(s,ell_get_a1(e))), gadd(gadd(x1,x2),ell_get_a2(e)));
+  y = gadd(gadd(y1, ec_h_evalx(e,x)), gmul(s,gsub(x,x1)));
+  z = cgetg(3,t_VEC);
+  gel(z,1) = gcopy(x);
+  gel(z,2) = gneg(y); return gerepileupto(av, z);
 }
 
 static GEN
@@ -2978,12 +2997,12 @@ ellwpnum_all(GEN e, GEN z, long flall, long prec)
   u = expIxy(pi2, T.Z, prec);
   u1 = gsubsg(1,u);
   u2 = gsqr(u1); /* (1-u)^2 = -4u sin^2(Pi Z) */
-  if (gequal0(u2)) return NULL; /* possible if loss of accuracy */
+  if (gequal0(gnorm(u2))) return NULL; /* possible if loss of accuracy */
   y = gdiv(u,u2); /* -1/4(sin^2(Pi Z)) */
   if (T.abs_u_is_1) y = real_i(y);
   simple_case = T.abs_u_is_1 && T.q_is_real;
   y = gadd(mkfrac(gen_1, utoipos(12)), y);
-  yp = flall? gdiv(gaddsg(1,u), gmul(u1,u2)): NULL;
+  yp = flall? gen_0: NULL;
   toadd = (long)ceil(get_toadd(T.Z));
 
   av1 = avma; qn = q;
@@ -2995,12 +3014,8 @@ ellwpnum_all(GEN e, GEN z, long flall, long prec)
     GEN a = gsubsg(1,qnu);/* 1 - q^n u */
     GEN a2 = gsqr(a);     /* (1 - q^n u)^2 */
     if (yp) ypadd = gdiv(gaddsg(1,qnu),gmul(a,a2));
-    if (simple_case)
-    { /* conj(u) = 1/u: formula simplifies */
-      yadd = gdiv(u, a2);
-      yadd = gmul2n(real_i(yadd), 1);
-      if (yp) ypadd = gmul2n(real_i(ypadd), 1);
-    }
+    if (simple_case) /* conj(u) = 1/u: formula simplifies */
+      yadd = gmul2n(real_i(gdiv(u,a2)), 1);
     else
     {
       GEN b = gsub(qn,u);/* q^n - u */
@@ -3019,6 +3034,11 @@ ellwpnum_all(GEN e, GEN z, long flall, long prec)
       if(DEBUGMEM>1) pari_warn(warnmem,"ellwp");
       gerepileall(av1, flall? 3: 2, &y, &qn, &yp);
     }
+  }
+  if (yp)
+  {
+    if (simple_case) yp = gsub(yp, gconj(gmul(yp,gsqr(u))));
+    yp = gadd(yp, gdiv(gaddsg(1,u), gmul(u1,u2)));
   }
 
   u1 = gdiv(pi2, mulcxmI(T.W2));
@@ -3722,16 +3742,16 @@ static GEN
 nflocalred_p(GEN e, GEN P)
 {
   GEN nf = ellnf_get_nf(e), T,p, modP = nf_to_Fq_init(nf,&P,&T,&p);
-  long c, f, vc4, vc6, vD, kod, m;
+  long c, f, vD, nuj, kod, m;
   GEN ch, c4, c6, D, z, pi, piinv;
 
   c4 = ell_get_c4(e);
   c6 = ell_get_c6(e);
   D = ell_get_disc(e);
-  vc4= nfval(nf,c4,P);
-  vc6= nfval(nf,c6,P);
   vD = nfval(nf,D,P);
-  m = minss(vc4/4, vc6/6);
+  nuj = nfval(nf,ell_get_j(e),P);
+  nuj = nuj >= 0? 0: -nuj; /* v_P(denom(j)) */
+  m = (vD - nuj)/12;
   piinv = pr_get_tau(P);
   if (typ(piinv) == t_MAT) piinv = gel(piinv,1);
   piinv = gdiv(piinv, p); /* v_P(piinv) = -1, v_Q(piinv) >= 0, Q!=P */
@@ -3747,8 +3767,8 @@ nflocalred_p(GEN e, GEN P)
     ui4 = nfsqr(nf,ui2);
     ui6 = nfmul(nf,ui2,ui4);
     ui12 = nfsqr(nf,ui6);
-    c4 = nfmul(nf,c4,ui4); vc4-= 4*m;
-    c6 = nfmul(nf,c6,ui6); vc6-= 6*m;
+    c4 = nfmul(nf,c4,ui4);
+    c6 = nfmul(nf,c6,ui6);
     D = nfmul(nf,D,ui12);  vD -= 12*m;
     a1 = nf_to_scalar_or_basis(nf, ell_get_a1(e));
     a2 = nf_to_scalar_or_basis(nf, ell_get_a2(e));
@@ -3763,9 +3783,9 @@ nflocalred_p(GEN e, GEN P)
 
   kod = 0; c = 1;
   /* minimal at P */
-  if (3*vc4 < vD)
+  if (nuj > 0)
   { /* v(j) < 0 */
-    if (vc4==0)
+    if (vD == nuj)
     { /* v(c4) = v(c6) = 0, multiplicative reduction */
       f = 1; kod = 4+vD;
       z = Fq_neg(nf_to_Fq(nf,c6,modP), T,p);
@@ -4856,74 +4876,91 @@ ellQ_get_CM(GEN e)
   }
   return CM;
 }
+
+/* bad reduction at p */
+static void
+sievep_bad(ulong p, GEN an, ulong n)
+{
+  ulong m, N;
+  switch (an[p]) /* (-c6/p) */
+  {
+    case -1: /* non-split */
+      N = n/p;
+      for (m=2; m<=N; m++)
+        if (an[m] != LONG_MAX) an[m*p] = -an[m];
+      break;
+    case 0: /* additive */
+      for (m=2*p; m<=n; m+=p) an[m] = 0;
+      break;
+    case 1: /* split */
+      N = n/p;
+      for (m=2; m<=N; m++)
+        if (an[m] != LONG_MAX) an[m*p] = an[m];
+      break;
+  }
+}
+/* good reduction at p */
+static void
+sievep_good(ulong p, GEN an, ulong n, ulong SQRTn)
+{
+  const long ap = an[p];
+  ulong m;
+  if (p <= SQRTn) {
+    ulong pk, oldpk = 1;
+    for (pk=p; pk <= n; oldpk=pk, pk *= p)
+    {
+      if (pk != p) an[pk] = ap * an[oldpk] - p * an[oldpk/p];
+      for (m = n/pk; m > 1; m--)
+        if (an[m] != LONG_MAX && m%p) an[m*pk] = an[m] * an[pk];
+    }
+  } else {
+    for (m = n/p; m > 1; m--)
+      if (an[m] != LONG_MAX) an[m*p] = ap * an[m];
+  }
+}
+static void
+sievep(ulong p, GEN an, ulong n, ulong SQRTn, int good_red)
+{
+  if (good_red)
+    sievep_good(p, an, n, SQRTn);
+  else
+    sievep_bad(p, an, n);
+}
+
+static long
+ellan_get_ap(ulong p, int *good_red, int CM, GEN e)
+{
+  if (!umodiu(ell_get_disc(e),p)) /* p|D, bad reduction or non-minimal model */
+    return is_minimal_ap_small(e, p, good_red);
+  else /* good reduction */
+  {
+    *good_red = 1;
+    return ellap_CM_fast(e, p, CM);
+  }
+}
 GEN
 anellsmall(GEN e, long n0)
 {
   pari_sp av;
-  ulong p, m, SQRTn, n = (ulong)n0;
-  GEN an, D;
-  long CM;
+  ulong p, SQRTn, n = (ulong)n0;
+  GEN an;
+  int CM;
 
   checkell_int(e);
   if (n0 <= 0) return cgetg(1,t_VEC);
   if (n >= LGBITS)
     pari_err_IMPL( stack_sprintf("ellan for n >= %lu", LGBITS) );
   SQRTn = (ulong)sqrt(n);
-  D = ell_get_disc(e);
   CM = ellQ_get_CM(e);
 
-  an = cgetg(n+1,t_VECSMALL); an[1] = 1;
-  av = avma;
-  for (p=2; p <= n; p++) an[p] = LONG_MAX; /* not computed yet */
+  an = const_vecsmall(n, LONG_MAX);
+  an[1] = 1; av = avma;
   for (p=2; p<=n; p++)
   {
-    long ap;
+    int good_red;
     if (an[p] != LONG_MAX) continue; /* p not prime */
-    if (!umodiu(D,p)) /* p | D, bad reduction or non-minimal model */
-    {
-      int good_red;
-      ap = is_minimal_ap_small(e, p, &good_red);
-      if (good_red) goto GOOD_RED;
-      switch (ap) /* (-c6/p) */
-      {
-        case -1: { /* non-split */
-          ulong N = n/p;
-          for (m=1; m<=N; m++)
-            if (an[m] != LONG_MAX) an[m*p] = -an[m];
-          break;
-        }
-        case 0: /* additive */
-          for (m=p; m<=n; m+=p) an[m] = 0;
-          break;
-        case 1: { /* split */
-          ulong N = n/p;
-          for (m=1; m<=N; m++)
-            if (an[m] != LONG_MAX) an[m*p] = an[m];
-          break;
-        }
-      }
-    }
-    else /* good reduction */
-    {
-      ap = ellap_CM_fast(e, p, CM);
-GOOD_RED:
-      if (p <= SQRTn) {
-        ulong pk, oldpk = 1;
-        for (pk=p; pk <= n; oldpk=pk, pk *= p)
-        {
-          if (pk == p)
-            an[pk] = ap;
-          else
-            an[pk] = ap * an[oldpk] - p * an[oldpk/p];
-          for (m = n/pk; m > 1; m--)
-            if (an[m] != LONG_MAX && m%p) an[m*pk] = an[m] * an[pk];
-        }
-      } else {
-        an[p] = ap;
-        for (m = n/p; m > 1; m--)
-          if (an[m] != LONG_MAX) an[m*p] = ap * an[m];
-      }
-    }
+    an[p] = ellan_get_ap(p, &good_red, CM, e);
+    sievep(p, an, n, SQRTn, good_red);
   }
   avma = av; return an;
 }

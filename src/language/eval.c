@@ -213,19 +213,36 @@ copyvalue(entree *ep)
 INLINE void
 err_var(GEN x) { pari_err_TYPE("evaluator [variable name expected]", x); }
 
+enum chk_VALUE { chk_ERROR, chk_NOCREATE, chk_CREATE };
+
 INLINE void
-checkvalue(entree *ep)
+checkvalue(entree *ep, enum chk_VALUE flag)
 {
   if (MT_IS_THREAD)
     pari_err(e_MISC,"mt: global variable not supported: %s",ep->name);
   if (ep->valence==EpNEW)
-  {
-    pari_var_create(ep);
-    ep->valence = EpVAR;
-    ep->value = initial_value(ep);
-  }
+    switch(flag)
+    {
+      case chk_ERROR:
+        /* Do nothing until we can report a meaningful error message
+           The extra variable will be cleaned-up anyway */
+      case chk_CREATE:
+        pari_var_create(ep);
+        ep->valence = EpVAR;
+        ep->value = initial_value(ep);
+        break;
+      case chk_NOCREATE:
+        break;
+    }
   else if (ep->valence!=EpVAR)
     err_var(strtoGENstr(ep->name));
+}
+
+INLINE GEN
+checkvalueptr(entree *ep)
+{
+  checkvalue(ep, chk_NOCREATE);
+  return ep->valence==EpNEW? gen_0: (GEN)ep->value;
 }
 
 /* make GP variables safe for avma = top */
@@ -266,7 +283,7 @@ GEN*
 safelistel(GEN x, long l)
 {
   GEN d;
-  if (typ(x)!=t_LIST)
+  if (typ(x)!=t_LIST || list_typ(x)!=t_LIST_RAW)
     pari_err_TYPE("safelistel",x);
   d = list_data(x);
   check_array_index(l, lg(d));
@@ -843,7 +860,7 @@ closure_eval(GEN C)
     case OCpushdyn:
       {
         entree *ep = (entree *)operand;
-        checkvalue(ep);
+        checkvalue(ep, chk_CREATE);
         gel(st,sp++)=(GEN)ep->value;
         break;
       }
@@ -855,8 +872,7 @@ closure_eval(GEN C)
         gp_pointer *g = new_ptr();
         g->vn=0;
         g->ep = (entree*) operand;
-        checkvalue(g->ep);
-        g->x = (GEN) g->ep->value;
+        g->x = checkvalueptr(g->ep);
         g->ox = g->x; clone_lock(g->ox);
         g->sp = sp;
         gel(st,sp++) = (GEN)&(g->x);
@@ -878,7 +894,7 @@ closure_eval(GEN C)
         entree *ep = (entree *)operand;
         gp_pointer *g = new_ptr();
         matcomp *C;
-        checkvalue(ep);
+        checkvalue(ep, chk_ERROR);
         g->sp = -1;
         g->x = copyvalue(ep);
         g->ox = g->x; clone_lock(g->ox);
@@ -930,7 +946,7 @@ closure_eval(GEN C)
     case OCstoredyn:
       {
         entree *ep = (entree *)operand;
-        checkvalue(ep);
+        checkvalue(ep, chk_NOCREATE);
         changevalue(ep, gel(st,--sp));
         break;
       }
@@ -964,7 +980,7 @@ closure_eval(GEN C)
     case OCcowvardyn:
       {
         entree *ep = (entree *)operand;
-        checkvalue(ep);
+        checkvalue(ep, chk_ERROR);
         (void)copyvalue(ep);
         break;
       }
@@ -1033,6 +1049,8 @@ closure_eval(GEN C)
         case t_LIST:
           {
             long lx;
+            if (list_typ(p)!=t_LIST_RAW)
+              pari_err_TYPE("_[_] OCcompo1 [not a vector]", p);
             p = list_data(p); lx = p? lg(p): 1;
             check_array_index(c, lx);
             closure_castgen(gel(p,c),operand);
@@ -1069,6 +1087,8 @@ closure_eval(GEN C)
           g->x = stoi(p[c]);
           break;
         case t_LIST:
+          if (list_typ(p)!=t_LIST_RAW)
+            pari_err_TYPE("&_[_] OCcompo1 [not a vector]", p);
           p = list_data(p); lx = p? lg(p): 1;
           check_array_index(c,lx);
           C->ptcell = (GEN *) p+c;
@@ -1176,7 +1196,7 @@ closure_eval(GEN C)
       {
         long n = pari_stack_new(&s_lvars);
         entree *ep = (entree *)operand;
-        checkvalue(ep);
+        checkvalue(ep, chk_NOCREATE);
         lvars[n] = ep;
         nblvar++;
         pushvalue(ep,gel(st,--sp));
@@ -1186,7 +1206,7 @@ closure_eval(GEN C)
       {
         long n = pari_stack_new(&s_lvars);
         entree *ep = (entree *)operand;
-        checkvalue(ep);
+        checkvalue(ep, chk_NOCREATE);
         lvars[n] = ep;
         nblvar++;
         zerovalue(ep);
@@ -1546,24 +1566,6 @@ closure_returnupto(GEN C)
   return copyupto(closure_return(C),(GEN)av);
 }
 
-void
-closure_callvoid1(GEN C, GEN x)
-{
-  long i, ar = closure_arity(C);
-  gel(st,sp++) = x;
-  for(i=2; i <= ar; i++) gel(st,sp++) = NULL;
-  closure_evalvoid(C);
-}
-
-GEN
-closure_callgen1(GEN C, GEN x)
-{
-  long i, ar = closure_arity(C);
-  gel(st,sp++) = x;
-  for(i=2; i<= ar; i++) gel(st,sp++) = NULL;
-  return closure_returnupto(C);
-}
-
 GEN
 pareval_worker(GEN C)
 {
@@ -1753,6 +1755,37 @@ parforprime0(GEN a, GEN b, GEN code, GEN code2)
   parforprime(a, b, code, (void*)code2, code2? gp_evalvoid2: NULL);
 }
 
+void
+closure_callvoid1(GEN C, GEN x)
+{
+  long i, ar = closure_arity(C);
+  gel(st,sp++) = x;
+  for(i=2; i <= ar; i++) gel(st,sp++) = NULL;
+  closure_evalvoid(C);
+}
+
+GEN
+closure_callgen1(GEN C, GEN x)
+{
+  long i, ar = closure_arity(C);
+  gel(st,sp++) = x;
+  for(i=2; i<= ar; i++) gel(st,sp++) = NULL;
+  return closure_returnupto(C);
+}
+
+GEN
+closure_callgen1prec(GEN C, GEN x, long prec)
+{
+  GEN z;
+  long i, ar = closure_arity(C);
+  gel(st,sp++) = x;
+  for(i=2; i<= ar; i++) gel(st,sp++) = NULL;
+  push_localprec(prec);
+  z = closure_returnupto(C);
+  pop_localprec();
+  return z;
+}
+
 GEN
 closure_callgen2(GEN C, GEN x, GEN y)
 {
@@ -1769,9 +1802,21 @@ closure_callgenvec(GEN C, GEN args)
 {
   long i, l = lg(args), ar = closure_arity(C);
   st_alloc(ar);
+  if (l-1 > ar)
+    pari_err(e_MISC,"too many parameters in user-defined function call");
   for (i = 1; i < l;   i++) gel(st,sp++) = gel(args,i);
   for(      ; i <= ar; i++) gel(st,sp++) = NULL;
   return closure_returnupto(C);
+}
+
+GEN
+closure_callgenvecprec(GEN C, GEN args, long prec)
+{
+  GEN z;
+  push_localprec(prec);
+  z = closure_callgenvec(C, args);
+  pop_localprec();
+  return z;
 }
 
 GEN
@@ -1780,6 +1825,8 @@ closure_callgenall(GEN C, long n, ...)
   va_list ap;
   long i, ar = closure_arity(C);
   va_start(ap,n);
+  if (n > ar)
+    pari_err(e_MISC,"too many parameters in user-defined function call");
   st_alloc(ar);
   for (i = 1; i <=n;  i++) gel(st,sp++) = va_arg(ap, GEN);
   for(      ; i <=ar; i++) gel(st,sp++) = NULL;
@@ -1800,6 +1847,16 @@ gp_evalupto(void *E, GEN x)
 {
   pari_sp av = avma;
   return copyupto(gp_eval(E,x), (GEN)av);
+}
+
+GEN
+gp_evalprec(void *E, GEN x, long prec)
+{
+  GEN z;
+  push_localprec(prec);
+  z = gp_eval(E, x);
+  pop_localprec();
+  return z;
 }
 
 long
@@ -1824,6 +1881,13 @@ gp_call(void *E, GEN x)
 {
   GEN code = (GEN)E;
   return closure_callgen1(code, x);
+}
+
+GEN
+gp_callprec(void *E, GEN x, long prec)
+{
+  GEN code = (GEN)E;
+  return closure_callgen1prec(code, x, prec);
 }
 
 GEN

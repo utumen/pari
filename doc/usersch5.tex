@@ -168,9 +168,7 @@ it adds to the default set via the calls
 
 A GP \kbd{default} is likewise associated to a helper routine, that is run
 when the value is consulted, or changed by \tet{default0} or \tet{setdefault}.
-Such routines are grouped into modules: \tet{functions_default} containing all
-defaults that make sense in libpari context, and \tet{functions_gp_default}
-containing all \kbd{gp}-specific defaults.
+Such routines are grouped in the module \tet{functions_default}.
 
 \fun{void}{pari_add_defaults_module}{entree *mod} adds all the defaults in
 module \kbd{mod} to the interpreter. It assumes that \kbd{pari\_init} has
@@ -483,8 +481,9 @@ used for \typ{INT}, \typ{REAL}, \typ{POL} and \typ{SER} (for the last two
 types, only 0 or 1 are possible).
 
 \fun{long}{gsigne}{GEN x} returns the sign of a real number $x$,
-valid for \typ{INT}, \typ{REAL} as \kbd{signe}, but also for \typ{FRAC}.
-Raise a type error if \kbd{typ(x)} is not among those three.
+valid for \typ{INT}, \typ{REAL} as \kbd{signe}, but also for \typ{FRAC}
+and \typ{QUAD} of positive discriminants. Raise a type error if \kbd{typ(x)}
+is not among those.
 
 \fun{long}{expi}{GEN x} returns the binary exponent of the real number equal
 to the \typ{INT}~\kbd{x}. This is a special case of \kbd{gexpo}.
@@ -1496,6 +1495,8 @@ do not use the resulting \kbd{long}\cr
 \+& \kbd{p} &  real precision (default \kbd{realprecision})\cr
 \+& \kbd{P} &  series precision (default \kbd{seriesprecision},
  global variable \kbd{precdl} for the library)\cr
+\+& \kbd{C} &  lexical context (internal, for \kbd{eval},
+               see \kbd{localvars\_read\_str})\cr
 
 \noindent\item Syntax requirements, used by functions like
  \kbd{for}, \kbd{sum}, etc.:
@@ -3604,8 +3605,8 @@ is a \kbd{FpC}.
 
 \fun{GEN}{FpM_intersect}{GEN x, GEN y, GEN p} as \kbd{intersect}
 
-\fun{GEN}{FpM_inv}{GEN x, GEN p} returns the inverse of \kbd{x}, or
-\kbd{NULL} if \kbd{x} is not invertible.
+\fun{GEN}{FpM_inv}{GEN x, GEN p} returns a left inverse of \kbd{x}
+(the inverse if $x$ is square), or \kbd{NULL} if \kbd{x} is not invertible.
 
 \fun{GEN}{FpM_FpC_invimage}{GEN A, GEN y, GEN p}
  given an \kbd{FpM} $A$ and an \kbd{FpC} $y$, returns an $x$ such that $Ax =
@@ -3763,8 +3764,8 @@ all columns.
 \fun{GEN}{zero_Flv}{long n} creates a \kbd{Flv} with \kbd{n} components set to
 $0$.
 
-\fun{GEN}{row_Flm}{GEN A, long x0} return $A[i,]$, the $i$-th row of the
-\kbd{Flm} (or \kbd{zm}) $A$.
+\fun{GEN}{Flm_row}{GEN A, long x0} return $A[i,]$, the $i$-th row of the
+\kbd{Flm} $A$.
 
 \fun{GEN}{Flm_add}{GEN x, GEN y, ulong p} adds \kbd{x} and \kbd{y}
 (assumed to have compatible dimensions).
@@ -4029,7 +4030,7 @@ see \kbd{ZX\_mulspec}
 
 \fun{GEN}{FpX_sqr}{GEN x,GEN p} returns $\kbd{x}^2$.
 
-\fun{GEN}{FpX_powu}{GEN x, ulong n, ulong p} returns $x^n$.
+\fun{GEN}{FpX_powu}{GEN x, ulong n, GEN p} returns $x^n$.
 
 \fun{GEN}{FpX_divrem}{GEN x, GEN y, GEN p, GEN *pr} returns the quotient
 of \kbd{x} by \kbd{y}, and sets \kbd{pr} to the remainder.
@@ -5041,6 +5042,9 @@ vector $V$ (thus, returns a \kbd{FlxV}).
 \fun{GEN}{FlxV_Flc_mul}{GEN V, GEN W, ulong p}, as \kbd{FpXV\_FpC\_mul}.
 
 \fun{GEN}{FlxV_red}{GEN V, ulong p} reduces each components with \kbd{Flx\_red}.
+
+\fun{GEN}{FlxV_prod}{GEN V, ulong p}, \kbd{V} being a vector of \kbd{Flx},
+returns their product.
 
 \subsec{\kbd{FlxT}} See \kbd{FpXT} operations.
 
@@ -6813,7 +6817,7 @@ $0$ otherwise.
 
 \fun{GEN}{zero_zv}{long n} as \kbd{zero\_Flv}.
 
-\fun{GEN}{row_zm}{GEN A, long x0} as \kbd{row\_Flm}.
+\fun{GEN}{zm_row}{GEN A, long x0} as \kbd{Flm\_row}.
 
 \fun{int}{zvV_equal}{GEN x, GEN y} returns $1$ if the two \kbd{zvV} (vectors
 of \kbd{zv}) are equal and $0$ otherwise.
@@ -6929,6 +6933,9 @@ a column matrix $n\times 1$, error otherwise.
 
 \smallskip
 \fun{GEN}{RgV_sum}{GEN v} sum of the entries of $v$
+
+\fun{GEN}{RgV_prod}{GEN v} product of the entries of $v$, using
+a divide and conquer strategy
 
 \fun{GEN}{RgV_sumpart}{GEN v, long n} returns the sum $v[1] + \dots + v[n]$
 (assumes that \kbd{lg}$(v) > n$).
@@ -7090,6 +7097,16 @@ invertible \typ{MAT} with \typ{INT} or \typ{REAL} coefficients, returns
 \kbd{qfgaussred(x\til * x)}; this is essentially the upper triangular $R$
 matrix from the $QR$ decomposition of $x$, renormalized to accomodate
 \kbd{qfgaussred} conventions. Not memory clean.
+
+\fun{GEN}{RgM_gram_schmidt}{GEN e, GEN *ptB} naive (unstable) Gram-Schmidt
+orthogonalization of the basis $(e_i)$ given by the columns of \typ{MAT} $e$.
+Return the $e_i^*$ (as columns of a \typ{MAT}) and set \kbd{*ptB} to the
+vector of squared lengths $|e_i^*|^2$.
+
+\fun{GEN}{RgM_Babai}{GEN M, GEN y} given an LLL-reduced \typ{MAT} $M$ and
+a \typ{COL} $y$ of the same dimension, apply Babai's nearest plane algorithm
+to return an \emph{integral} $x$ such that $y - Mx$ has small $L_2$ norm.
+This yields an approximate solution to the closest vector problem.
 
 \subsec{\kbd{ZG}}
 
@@ -7314,6 +7331,9 @@ $y$ is monic.
 \fun{GEN}{ZX_mod_Xnm1}{GEN T, ulong n} return $T$ modulo $X^n - 1)$. Shallow
 function.
 
+\fun{GEN}{ZX_div_by_X_1}{GEN T, GEN *r} return the quotient of $T$ by $X-1$.
+If $r$ is not \kbd{NULL} set it to $T(1)$.
+
 \fun{GEN}{ZX_gcd}{GEN x,GEN y} returns a gcd of the \kbd{ZX} $x$ and $y$.
 Not memory-clean, but suitable for \kbd{gerepileupto}.
 
@@ -7517,12 +7537,16 @@ $\sum_{i = 0}^{\kbd{lQ} - 1} Q[i] x^i$. To be used when splitting
 the coefficients of genuine polynomials into blocks. Shallow function.
 
 \fun{GEN}{Kronecker_to_ZXX}{GEN z, long n, long v} recover $P(X,Y)$
-from its Kronecker form $P(X,X^{2*n-1})$, $v$ is the variable number
+from its Kronecker form $P(X,X^{2\*n-1})$, $v$ is the variable number
 corresponding to $Y$. Shallow function.
 
 \fun{GEN}{ZXX_mul_Kronecker}{GEN P, GEN Q, long n} return \tet{ZX_mul}
-applied to the Kronecker forms $P(X,X^{2n-1})$ and $Q(X,X^{2n-1}$
+applied to the Kronecker forms $P(X,X^{2\*n-1})$ and $Q(X,X^{2\*n-1})$
 of $P$ and $Q$. Not memory clean.
+
+\fun{GEN}{ZXX_sqr_Kronecker}{GEN P, long n} return \tet{ZX_sqr}
+applied to the Kronecker forms $P(X,X^{2\*n-1})$
+of $P$. Not memory clean.
 
 \subsec{\kbd{QX}}
 
@@ -7839,6 +7863,12 @@ by the \kbd{long}~\kbd{s}.
 
 \fun{GEN}{RgX_Rg_divexact}{GEN x, GEN y} exact division of the \kbd{RgX}
 \kbd{y} by the scalar \kbd{x}.
+
+\fun{GEN}{RgX_Rg_eval_bk}{GEN f, GEN x} returns $\kbd{f}(\kbd{x})$ using
+Brent and Kung algorithm. (Use \tet{poleval} for Horner algorithm.)
+
+\fun{GEN}{RgX_RgV_eval}{GEN f, GEN V} as \kbd{RgX\_Rg\_eval\_bk(f, x)},
+assuming $V$ was output by \kbd{gpowers(x, n)} for some $n\geq 1$.
 
 \fun{GEN}{RgX_normalize}{GEN x} divides $x$ by its
 leading coefficient. If the latter is~$1$, $x$ itself is returned, not a
@@ -8174,6 +8204,8 @@ is similar to \tet{itos}, slightly slower since it checks the type of \kbd{x}.
 
 \fun{double}{dbllog2r}{GEN x} assuming \kbd{x} is a non-zero \typ{REAL},
 returns an approximation to \kbd{log2(|x|)}.
+
+\fun{double}{dblmodulus}{GEN x} return an approximation to \kbd{|x|}.
 
 \fun{long}{gtolong}{GEN x} if \kbd{x} is an integer (not necessarily
 a~\typ{INT}), converts \kbd{x} into a \kbd{long} if possible.
@@ -8795,8 +8827,7 @@ polynomials, return their roots, i.e. the $- L[i](0)$.
 
 \fun{GEN}{roots_to_pol}{GEN L, long v} given a vector of scalars $L$,
 returns the monic polynomial in variable $v$ whose roots are the $L[i]$.
-Calls \tet{divide_conquer_prod}, so leaves some garbage on stack, but
-suitable for \kbd{gerepileupto}.
+Leaves some garbage on stack, but suitable for \kbd{gerepileupto}.
 
 \fun{GEN}{roots_to_pol_r1}{GEN L, long v, long r1} as \kbd{roots\_to\_pol}
 assuming the first $r_1$ roots are ``real'', and the following ones are
@@ -8804,10 +8835,8 @@ representatives of conjugate pairs of ``complex'' roots. So if $L$ has $r_1 +
 r_2$ elements, we obtain a polynomial of degree $r_1 + 2r_2$. In most
 applications, the roots are indeed real and complex, but the implementation
 assumes only that each ``complex'' root $z$ introduces a quadratic
-factor $X^2 - \kbd{trace}(z) X + \kbd{norm}(z)$. Calls
-\tet{divide_conquer_prod}.
-Calls \tet{divide_conquer_prod}, so leaves some garbage on stack, but
-suitable for \kbd{gerepileupto}.
+factor $X^2 - \kbd{trace}(z) X + \kbd{norm}(z)$.
+Leaves some garbage on stack, but suitable for \kbd{gerepileupto}.
 
 \section{Integer parts}
 
@@ -9424,21 +9453,6 @@ In addition we also have the obsolete forms:
 
 \section{Generic operators: product, powering, factorback}
 
-\fun{GEN}{divide_conquer_prod}{GEN v, GEN (*mul)(GEN,GEN)} $v$ is a vector of
-objects, which can be ``multiplied'' using the \kbd{mul} function. Return
-the ``product'' of the $v[i]$ using a product tree: by convention
-return \kbd{gen\_1} if $v$ is the empty vector, a copy of $v[1]$ if it has a
-single entry; and otherwise apply the function recursively on the vector
-(twice smaller)
-
-\kbd{mul}$(v[1],v[2])$, \kbd{mul}$(v[3],v[4])$, \dots
-
-\noindent Only requires that \kbd{mul} is an associative binary operator,
-which need not correspond to a true multiplication. \kbd{D} is meant to encode
-an arbitrary evaluation context, set it to \kbd{NULL} in simple cases where you
-do not need this. Leaves some garbage on stack, but suitable for
-\kbd{gerepileupto} if \kbd{mul} is.
-
 To describe the following functions, we use the following private typedefs
 to simplify the description:
 \bprog
@@ -9450,12 +9464,13 @@ to simplify the description:
 respectively (the \kbd{void*} argument provides some arbitrary evaluation
 context).
 
-\fun{GEN}{divide_conquer_assoc}{GEN v, void *D, F2 op}
-general version of \tet{divide_conquer_prod}. Given two objects
-$x,y$, assume that \kbd{op(D, $x$, $y$)} implements an associative binary
-operator. If $v$ has $k$ entries, return
+\fun{GEN}{gen_product}{GEN v, void *D, F2 op}
+Given two objects $x,y$, assume that \kbd{op(D, $x$, $y$)} implements an
+associative binary operator. If $v$ has $k$ entries, return
 $$v[1]~\var{op}~v[2]~\var{op}~\ldots ~\var{op}~v[k];$$
 returns \kbd{gen\_1} if $k = 0$ and a copy of $v[1]$ if $k = 1$.
+Use divide an conquer strategy. Leave some garbage on stack, but suitable for
+\kbd{gerepileupto} if \kbd{mul} is.
 
 \fun{GEN}{gen_pow}{GEN x, GEN n, void *D, F1 sqr, F2 mul} $n > 0$ a
 \typ{INT}, returns $x^n$; \kbd{mul(D, $x$, $y$)} implements the multiplication
@@ -9566,6 +9581,12 @@ into~\kbd{x} for the variable number~\kbd{v}.
 \fun{GEN}{poleval}{GEN q, GEN x} evaluates the \typ{POL} or \typ{RFRAC}
 $q$ at $x$. For convenience, a \typ{VEC} or \typ{COL} is also recognized as
 the \typ{POL} \kbd{gtovecrev(q)}.
+
+\fun{GEN}{RgX_cxeval}{GEN T, GEN x, GEN xi} evaluate the \typ{POL} $T$
+at $x$ via Horner's scheme. If \var{xi} is not \kbd{NULL} it must be equal to
+$1/x$ and we evaluate $x^{\deg T}T(1/x)$ instead. This is useful when
+$|x| > 1$ is a \typ{REAL} or an inexact \typ{COMPLEX} and $T$ has
+``balanced'' coefficients, since the evaluation becomes numerically stable.
 
 \fun{GEN}{RgX_RgM_eval}{GEN q, GEN x} evaluates the \typ{POL} $q$ at the
 square matrix $x$.
@@ -11149,6 +11170,10 @@ return the matrix with $i$-th row and $j$-th column removed.
 \fun{GEN}{vconcat}{GEN A, GEN B} concatenate vertically the two \typ{MAT} $A$
 and $B$ of compatible dimensions. A \kbd{NULL} pointer is accepted for an
 empty matrix. See \tet{shallowconcat}.
+
+\fun{GEN}{matslice}{GEN A, long i1, long i2, long j1, long j2}
+return the submatrix $A[i_1..i_2,j_1..j_2]$.
+Assume $i_1 \leq i_2$,  $i_1 \leq i_2$.
 
 \fun{GEN}{row}{GEN A, long i} return $A[i,]$, the $i$-th row of the \typ{MAT}
 $A$.

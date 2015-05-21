@@ -841,6 +841,12 @@ rowslice(GEN A, long x1, long x2)
   return B;
 }
 
+INLINE GEN
+matslice(GEN A, long x1, long x2, long y1, long y2)
+{
+  return rowslice(vecslice(A, y1, y2), x1, x2);
+}
+
 /* shallow, remove coeff of index j */
 INLINE GEN
 vecsplice(GEN a, long j)
@@ -873,7 +879,7 @@ row(GEN A, long x0)
   return B;
 }
 INLINE GEN
-row_Flm(GEN A, long x0)
+Flm_row(GEN A, long x0)
 {
   long i, lB = lg(A);
   GEN B  = cgetg(lB, t_VECSMALL);
@@ -1211,9 +1217,9 @@ bin_copy(GENbin *p)
   y = (GEN)memcpy((void*)new_chunk(len), (void*)GENbinbase(p), len*sizeof(long));
   y += dx;
   if (p->canon)
-    shiftaddress_canon(y, (y-x)*sizeof(long));
+    shiftaddress_canon(y, ((ulong)y-(ulong)x));
   else
-    shiftaddress(y, (y-x)*sizeof(long));
+    shiftaddress(y, ((ulong)y-(ulong)x));
   pari_free(p); return y;
 }
 
@@ -2039,7 +2045,7 @@ zm_copy(GEN x) { return Flm_copy(x); }
 INLINE GEN
 zv_copy(GEN x) { return Flv_copy(x); }
 INLINE GEN
-row_zm(GEN x, long i) { return row_Flm(x,i); }
+zm_row(GEN x, long i) { return Flm_row(x,i); }
 
 INLINE GEN
 ZC_hnfrem(GEN x, GEN y) { return ZC_hnfremdiv(x,y,NULL); }

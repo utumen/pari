@@ -13,9 +13,19 @@ in version \vers. It should be noted that many of these functions accept
 quite different types as arguments, but others are more restricted. The list
 of acceptable types will be given for each function or class of functions.
 Except when stated otherwise, it is understood that a function or operation
-which should make natural sense is legal. In this chapter, we will describe
-the functions according to a rough classification. The general entry looks
-something like:
+which should make natural sense is legal.
+
+On the other hand, many routines list explicit preconditions for some of their
+argument, e.g. $p$ is a prime number, or $q$ is a positive definite quadratic
+form. For reasons of efficiency, all trust the user input and only perform
+minimal sanity checks. When a precondition is not satisfied, any of the
+following may occur: a regular exception is raised, the PARI stack overflows, a
+\kbd{SIGSEGV} or \kbd{SIGBUS} signal is generated, or we enter an infinite
+loop. The function can also quietly return a mathematically meaningless
+result: junk in, junk out.
+
+In this chapter, we will describe the functions according to a rough
+classification. The general entry looks something like:
 
 \key{foo}$(x,\{\fl=0\})$: short description.
 
@@ -1181,6 +1191,9 @@ An algebra is \emph{semisimple} if its Jacobson radical is trivial. A
 semisimple algebra is isomorphic to a direct sum of simple algebras. The
 dimension of a central simple algebra~$A$ over $K$ is always a square $d^2$,
 and the integer $d$ is called the \emph{degree} of the algebra~$A$ over~$K$.
+A central simple algebra~$A$ over a field~$K$ is always isomorphic to~$M_d(D)$
+for some integer~$d$ and some central division algebra~$D$ of degree~$e$ : the
+integer~$e$ is called the \emph{index} of~$A$.
 
 \par Let $L/K$ be a cyclic extension of degree $d$, let $\sigma$ be a
 generator of $\text{Gal}(L/K)$ and let $b\in K^*$. Then the \emph{cyclic
@@ -1236,6 +1249,13 @@ on the basis~$(e_i)$.
 \bigoplus_{i=0}^{d-1}x^iL$ are not the same as those in the decomposition~$A
 = \bigoplus_{i=0}^{d-1}Lx^i$! The $i$-th coefficients are related by
 conjugating by~$x^i$, which on~$L$ amounts to acting by~$\sigma^i$.
+
+\misctitle{Warning} For a central simple algebra over $\Q$ defined by a
+multiplication table, we cannot distinguish between the basis and the algebraic
+representations from the size of the vectors. The behaviour is then to always
+interpret the column vector as a basis representation if the coefficients are
+\typ{INT} or \typ{FRAC}, and as an algebraic representation if the coefficients
+are \typ{POL} or \typ{POLMOD}.
 
 %SECTION: algebras
 

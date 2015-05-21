@@ -1319,6 +1319,7 @@ Z_isanypower_aux(GEN x, GEN *pty)
 
   if (absi_cmp(x, gen_2) < 0) return 0; /* -1,0,1 */
 
+  if (signe(x) < 0) x = negi(x);
   k = l = 1;
   P = cgetg(26 + 1, t_VECSMALL);
   E = cgetg(26 + 1, t_VECSMALL);
@@ -2812,20 +2813,23 @@ Fp_invmBarrett(GEN p, long s)
   return mkvec2(Q,R);
 }
 
+/* a <= (N-1)^2, 2^(2s-2) <= N < 2^(2s). Return 0 <= r < N such that
+ * a = r (mod N) */
 static GEN
-Fp_rem_mBarrett(GEN a, GEN B, long s, GEN p)
+Fp_rem_mBarrett(GEN a, GEN B, long s, GEN N)
 {
   pari_sp av = avma;
-  GEN Q = gel(B, 1), R = gel(B, 2);
-  long sQ = expi(Q);
-  GEN A = addii(remi2n(a, 3*s), mulii(R,shifti(a, -3*s)));
-  GEN q = shifti(mulii(shifti(A, sQ-3*s), Q), -sQ);
-  GEN r = subii(A, mulii(q, p));
-  GEN sr= subii(r,p);     /* Now 0 <= r < 4*p */
+  GEN P = gel(B, 1), Q = gel(B, 2); /* 2^(3s) = P N + Q, 0 <= Q < N */
+  long t = expi(P)+1; /* 2^(t-1) <= P < 2^t */
+  GEN u = shifti(a, -3*s), v = remi2n(a, 3*s); /* a = 2^(3s)u + v */
+  GEN A = addii(v, mulii(Q,u)); /* 0 <= A < 2^(3s+1) */
+  GEN q = shifti(mulii(shifti(A, t-3*s), P), -t); /* A/N - 4 < q <= A/N */
+  GEN r = subii(A, mulii(q, N));
+  GEN sr= subii(r,N);     /* 0 <= r < 4*N */
   if (signe(sr)<0) return gerepileuptoint(av, r);
-  r=sr; sr = subii(r,p);  /* Now 0 <= r < 3*p */
+  r=sr; sr = subii(r,N);  /* 0 <= r < 3*N */
   if (signe(sr)<0) return gerepileuptoint(av, r);
-  r=sr; sr = subii(r,p);  /* Now 0 <= r < 2*p */
+  r=sr; sr = subii(r,N);  /* 0 <= r < 2*N */
   return gerepileuptoint(av, signe(sr)>=0 ? sr:r);
 }
 
@@ -2853,7 +2857,15 @@ static GEN
 _remii(muldata *D, GEN x) { return remii(x, D->N); }
 
 static GEN
-_remiibar(muldata *D, GEN x) { return Fp_rem_mBarrett(x, D->iM, D->s, D->N); }
+_remiibar(muldata *D, GEN x) {
+#if DEBUG
+  GEN r = Fp_rem_mBarrett(x, D->iM, D->s, D->N);
+  if (cmpii(r, D->N) >= 0) pari_err_BUG("Rp_rem_mBarrett");
+  return r;
+#else
+  return Fp_rem_mBarrett(x, D->iM, D->s, D->N);
+#endif
+}
 
 /* 2x mod N */
 static GEN
@@ -3494,7 +3506,7 @@ Fp_log(GEN a, GEN g, GEN ord, GEN p)
   GEN v = dlog_get_ordfa(ord);
   GEN F = gmael(v,2,1);
   long lF = lg(F)-1, lmax;
-  if (lF == 0) return gen_0;
+  if (lF == 0) return equali1(a)? gen_0: cgetg(1, t_VEC);
   lmax = expi(gel(F,lF));
   if (BPSW_psp(p) && Fp_log_use_index(lmax,expi(p)))
     v = mkvec2(gel(v,1),ZM_famat_limit(gel(v,2),int2n(27)));
@@ -3763,7 +3775,7 @@ mulu_interval(ulong a, ulong b)
   }
   if (l == k) gel(x,lx++) = utoipos(k);
   setlg(x, lx);
-  return gerepileuptoint(av, divide_conquer_prod(x, mulii));
+  return gerepileuptoint(av, ZV_prod(x));
 }
 
 GEN
@@ -4516,8 +4528,10 @@ quadregulator(GEN x, long prec)
 /**                                                                     **/
 /*************************************************************************/
 static int qfb_is_1(GEN f) { return equali1(gel(f,1)); }
-static GEN qfb_pow(void *E, GEN f, GEN n) { (void)E; return powgi(f,n); }
-static GEN qfi_comp(void *E, GEN f, GEN g) { (void)E; return qficomp(f,g); }
+static GEN qfb_pow(void *E, GEN f, GEN n)
+{ return E? nupow(f,n,(GEN)E): powgi(f,n); }
+static GEN qfi_comp(void *E, GEN f, GEN g)
+{ return E? nucomp(f,g,(GEN)E): qficomp(f,g); }
 static ulong qfb_hash(GEN x)
 {
   GEN a = gel(x,1);
@@ -4543,9 +4557,9 @@ qfbclassno0(GEN x,long flag)
 
 /* f^h = 1, return order(f). Set *pfao to its factorization */
 static GEN
-find_order(GEN f, GEN h, GEN *pfao)
+find_order(void *E, GEN f, GEN h, GEN *pfao)
 {
-  GEN v = gen_factored_order(f, h, NULL, &qfi_group);
+  GEN v = gen_factored_order(f, h, E, &qfi_group);
   *pfao = gel(v,2); return gel(v,1);
 }
 
@@ -4715,23 +4729,23 @@ get_forms(GEN D, GEN *pL)
 
 /* h ~ #G, return o = order of f, set fao = its factorization */
 static  GEN
-Shanks_order(GEN f, GEN h, GEN *pfao)
+Shanks_order(void *E, GEN f, GEN h, GEN *pfao)
 {
   long s = minss(itos(sqrti(h)), 10000);
-  GEN T = gen_Shanks_init(f, s, NULL, &qfi_group);
-  GEN v = gen_Shanks(T, ginv(f), ULONG_MAX, NULL, &qfi_group);
-  return find_order(f, addiu(v,1), pfao);
+  GEN T = gen_Shanks_init(f, s, E, &qfi_group);
+  GEN v = gen_Shanks(T, ginv(f), ULONG_MAX, E, &qfi_group);
+  return find_order(E, f, addiu(v,1), pfao);
 }
 
 /* if g = 1 in  G/<f> ? */
 static int
-equal1(GEN T, ulong N, GEN g)
-{ return !!gen_Shanks(T, g, N, NULL, &qfi_group); }
+equal1(void *E, GEN T, ulong N, GEN g)
+{ return !!gen_Shanks(T, g, N, E, &qfi_group); }
 
 /* Order of 'a' in G/<f>, T = gen_Shanks_init(f,n), order(f) < n*N
  * FIXME: should be gen_order, but equal1 has the wrong prototype */
 static GEN
-relative_order(GEN a, GEN o, ulong N,  GEN T)
+relative_order(void *E, GEN a, GEN o, ulong N,  GEN T)
 {
   pari_sp av = avma;
   long i, l;
@@ -4752,12 +4766,12 @@ relative_order(GEN a, GEN o, ulong N,  GEN T)
       t = diviiexact(o, powiu(p,e));
       y = powgi(a, t);
     }
-    if (equal1(T,N,y)) o = t;
+    if (equal1(E, T,N,y)) o = t;
     else {
       for (j = 1; j < e; j++)
       {
         y = powgi(y, p);
-        if (equal1(T,N,y)) break;
+        if (equal1(E, T,N,y)) break;
       }
       if (j < e) {
         if (j > 1) p = powiu(p, j);
@@ -4778,6 +4792,7 @@ classno(GEN x)
   pari_sp av = avma;
   long r2, k, s, i, l;
   GEN forms, hin, Hf, D, g1, d1, d2, q, L, fad1, order_bound;
+  void *E;
 
   if (signe(x) >= 0) return classno2(x);
 
@@ -4792,8 +4807,9 @@ classno(GEN x)
 
   l = lg(forms);
   order_bound = const_vec(l-1, NULL);
+  E = expi(D) > 60? (void*)sqrtnint(shifti(absi(D),-2),4): NULL;
   g1 = gel(forms,1);
-  gel(order_bound,1) = d1 = Shanks_order(g1, hin, &fad1);
+  gel(order_bound,1) = d1 = Shanks_order(E, g1, hin, &fad1);
   q = diviiround(hin, d1); /* approximate order of G/<g1> */
   d2 = NULL; /* not computed yet */
   if (is_pm1(q)) goto END;
@@ -4803,10 +4819,10 @@ classno(GEN x)
     fd = powgi(f, d1); if (is_pm1(gel(fd,1))) continue;
     F = powgi(fd, q);
     a = gel(F,1);
-    o = is_pm1(a)? find_order(fd, q, &fao): Shanks_order(fd, q, &fao);
+    o = is_pm1(a)? find_order(E, fd, q, &fao): Shanks_order(E, fd, q, &fao);
     /* f^(d1 q) = 1 */
     fao = merge_factor(fad1,fao, (void*)&cmpii, &cmp_nodata);
-    o = find_order(f, fao, &fao);
+    o = find_order(E, f, fao, &fao);
     gel(order_bound,i) = o;
     /* o = order of f, fao = factor(o) */
     update_g1(&g1,&d1,&fad1, f,o,fao);
@@ -4817,18 +4833,18 @@ classno(GEN x)
   if (expi(q) > 3)
   { /* q large: compute d2, 2nd elt divisor */
     ulong N, n = 2*itou(sqrti(d1));
-    GEN D = d1, T = gen_Shanks_init(g1, n, NULL, &qfi_group);
+    GEN D = d1, T = gen_Shanks_init(g1, n, E, &qfi_group);
     d2 = gen_1;
     N = itou( gceil(gdivgs(d1,n)) ); /* order(g1) <= n*N */
     for (i = 1; i < l; i++)
     {
       GEN d, f = gel(forms,i), B = gel(order_bound,i);
-      if (!B) B = find_order(f, fad1, /*junk*/&d);
+      if (!B) B = find_order(E, f, fad1, /*junk*/&d);
       f = powgi(f,d2);
-      if (equal1(T,N,f)) continue;
+      if (equal1(E, T,N,f)) continue;
       B = gdiv(B,d2); if (typ(B) == t_FRAC) B = gel(B,1);
       /* f^B = 1 */
-      d = relative_order(f, B, N,T);
+      d = relative_order(E, f, B, N,T);
       d2= mulii(d,d2);
       D = mulii(d1,d2);
       q = diviiround(hin,D);
