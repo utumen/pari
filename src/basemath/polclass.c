@@ -1209,7 +1209,7 @@ precalculate_coeff(
   GEN *T, long *d,
   GEN prime_lst, long *n_curves_tested, long D, ulong u, ulong h, long inv, GEN pcp, GEN db, long xvar)
 {
-  /* Number of consequtive CRT stabilisations before we assume we have
+  /* Number of consecutive CRT stabilisations before we assume we have
    * the correct answer. */
   enum { MIN_STAB_CNT = 3 };
 
