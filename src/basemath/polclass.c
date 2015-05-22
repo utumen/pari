@@ -20,7 +20,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
  * trace.
  */
 
-/* FIXME: This code is shared with
+/* TODO: This code is shared with
  * torsion_compatible_with_characteristic() in 'torsion.c'. */
 static void
 hasse_bounds(long *low, long *high, long p)
@@ -108,8 +108,7 @@ test_curve_order(
 
     pt = random_Flj_pre(a4, a6, p, pi);
     Q = Flj_mulu_pre(pt, m0, a4, p, pi);
-    /* FIXME: This is wasteful -- try to work out how to go back to
-     * using the e0. */
+    /* TODO: Work out how to avoid this copying. */
     tmp = gcopy(n0);
     famatsmall_divexact(tmp, factoru(m0));
     n_s = Flj_order_ufact(Q, N0 / m0, tmp, a4, p, pi);
