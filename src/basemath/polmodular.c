@@ -189,21 +189,21 @@ mkqfis(long a, long b, long c)
   retmkqfi(stoi(a), stoi(b), stoi(c));
 }
 
-GEN
+static GEN
 clgp_mul(void *E, GEN x, GEN y)
 {
   (void) E;
   return qficomp(x, y);
 }
 
-GEN
+static GEN
 clgp_pow(void *E, GEN x, GEN n)
 {
   (void) E;
   return powgi(x, n);
 }
 
-int
+static int
 clgp_equal(GEN x, GEN y)
 {
   pari_sp av = avma;
@@ -212,7 +212,7 @@ clgp_equal(GEN x, GEN y)
   return res;
 }
 
-int
+static int
 clgp_equal1(GEN x)
 {
   pari_sp av = avma;
@@ -221,7 +221,7 @@ clgp_equal1(GEN x)
   return res;
 }
 
-GEN
+static GEN
 clgp_rand(void *E)
 {
   pari_sp av = avma;
