@@ -20,9 +20,10 @@ dbg_printf(ulong lvl, const char *fmt, ...)
   va_list args;
   va_start(args, fmt);
   if (lvl <= DEBUGLEVEL) {
-    char *fmtnl = pari_sprintf("%s\n", fmt);
+    pari_sp av = avma;
+    char *fmtnl = stack_sprintf("%s\n", fmt);
     out_vprintf(pariErr, fmtnl, args);
-    pari_free(fmtnl);
+    avma = av;
   }
   va_end(args);
 }
