@@ -2344,7 +2344,7 @@ modpoly_height_bound(long ell, long inv)
 
 typedef struct {
   ulong m;
-  int D, h;
+  long D, h;
 } D_entry;
 
 static long sc_primes[32] = {
@@ -3254,7 +3254,7 @@ scanD0(long *tablelen, long maxd, long maxh, long ell0, long verbose)
 
   /* Not checked, but ell0 should be 2, 3, 5 or 7. */
 
-  tab = (D_entry *) pari_malloc((maxd/4)*sizeof(*tab)); /* more than we need, but so what */
+  tab = (D_entry *) stack_malloc((maxd/4)*sizeof(*tab)); /* more than we need, but so what */
   cnt = 0;
 
   /* d = 7, 11, 15, 19, 23, ... */
@@ -3391,6 +3391,7 @@ discriminant_with_classno_at_least(
   long maxd, maxh, L0, minbits, Dcnt, flags;
   D_entry *tab;
   long tablen;
+  pari_sp av = avma;
 
   L0 = 0;
   /* TODO: Pick maxd more intelligently */
@@ -3410,6 +3411,6 @@ discriminant_with_classno_at_least(
     pari_err(e_ARCH, "modular polynomial of given level and invariant");
 
   /* TODO: Find a way to re-use tab when we need multiple modpolys */
-  pari_free(tab);
+  avma = av;
   return Dcnt;
 }
