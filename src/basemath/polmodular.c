@@ -61,9 +61,16 @@ inv_level(long inv)
 long
 inv_degree(long *p1, long *p2, long inv)
 {
-  (void) inv;
   *p1 = 1;
   *p2 = 1;
+  switch (inv) {
+  case INV_J:
+  case INV_G2:
+  case INV_F:
+    break;
+  default:
+    pari_err_BUG("inv_degree");
+  }
   return 0;
 }
 
