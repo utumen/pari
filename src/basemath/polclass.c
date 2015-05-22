@@ -647,16 +647,17 @@ select_classpoly_prime_pool(
   }
 }
 
+INLINE int
+cmp_small(long x, long y) {
+  long a = x, b = y;
+  return a>b? 1: (a<b? -1: 0);
+}
 
 static int
 primecmp(void *data, GEN v1, GEN v2)
 {
-  long d = v1[4] - v2[4];
   (void)data;
-
-  if (d > INT_MAX || d < INT_MIN)
-    pari_err_BUG("primecmp");
-  return (int)d;
+  return cmp_small(v1[4], v2[4]);
 }
 
 
