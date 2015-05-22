@@ -2427,10 +2427,8 @@ select_L0(long L, long inv, long initial_L0)
   long L0 = unextprime(initial_L0 + 1);
 
   inv_N = inv_level(inv);
-  if (divides(L, inv_N)) {
-    pari_err(e_MISC, "L=%ld divides the level N=%ld of invariant %ld\n",
-             L, inv_N, inv);
-  }
+  if (divides(L, inv_N))
+    pari_err_BUG("select_L0");
 
   /* inv_level(INV_F3) = 2, but L0=3 does not work properly for
    * INV_F3, so pick ell0 = 5. */
@@ -2483,7 +2481,7 @@ modpoly_pickD(
   register long i, j, k;
 
   if ( !(ell & 1))
-    pari_err(e_MISC, "ell=%ld must be an odd prime!\n", ell);
+    pari_err_BUG("modpoly_pickD");
 
   timer_start(&T);
   d = inv_sparse_factor(inv);
@@ -2687,7 +2685,7 @@ modpoly_pickD(
 
       n1 = n0 * primeform_exp_order(ell0, n0, D1, h1);
       if ( ! n1)
-        pari_err(e_MISC, "fastorder failed for D1=%ld, ell0=%ld, h1=%ld\n", D1, ell0, h1);
+        pari_err_BUG("modpoly_pickD");
       if (n1 < d/2 || (!ell1 && n1 < d))  {
         info_printf("Bad D1=%ld for D0=%ld, with n1=%ld, h1=%ld, ell1=%ld, "
                     "ell0 and ell1 don't span subgroup of size d in cl(D1)\n",
@@ -2774,7 +2772,7 @@ modpoly_pickD(
       m = primeform_exp_order(ell0, n1, D2, h2);
       n2 = n1 * m;
       if ( ! n2)
-        pari_err(e_MISC, "fastorder failed for D2=%ld, ell0=%ld, h2=%ld\n", D2, ell0, h2);
+        pari_err_BUG("modpoly_pickD");
 
       /* This restriction on m is not strictly necessary, but simplifies life in modpoly.c */
       if (m < (ell-1)/2 || (!ell1 && m < ell-1) ) {
@@ -2804,7 +2802,7 @@ modpoly_pickD(
         if (m < ell - 1) {
           GEN Q1 = qform_primeform2(ell, D1), Q2, X;
           if ( ! Q1)
-            pari_err(e_MISC, "qform_primeform2 failed for ell=%ld D1=%ld\n", ell, D1);
+            pari_err_BUG("modpoly_pickD");
           Q2 = primeform_u(stoi(D2), ell1);
           Q2 = gmul(Q1, Q2); /* we know this element has order ell-1 */
           Q1 = primeform_u(stoi(D2), ell0);
@@ -2992,7 +2990,7 @@ modpoly_pickD(
       GEN Q = redimag(primeform_u(stoi(D1i), ell0));
       GEN X = discrete_log(redimag(primeform_u(stoi(D1i), ell)), Q, Ds[i].n1, D1i);
       if (lg(X) == 1)
-        pari_err(e_MISC, "DL(ell0,ell) failed for D1=%ld with n1=%ld\n", D1i, Ds[i].n1);
+        pari_err_BUG("modpoly_pickD");
       Ds[i].dl1 = itos(X);
     }
   }
@@ -3103,19 +3101,17 @@ modpoly_pickD_primes(
       t = a1*ell + 2;
       p = a2*ell*ell + t - 1;
       if ( !(p & 1))
-        pari_err(e_MISC, "even p with a1=%lu, v=%lu, a2=%lu, D=%ld\n", a1, v, a2, D);
+        pari_err_BUG("modpoly_pickD_primes");
       /* double check calculation just in case of overflow or other wierdness */
-      if (t*t + v*v*ell*ell*absD != 4*p) {
-        pari_err(e_MISC, "p=%lu, t=%lu invalid for discriminant D=%ld during scan, "
-                 "v=%lu, a1=%lu, ell=%lu\n", p, t, D, v, a1, ell);
-      }
+      if (t*t + v*v*ell*ell*absD != 4*p)
+        pari_err_BUG("modpoly_pickD_primes");
       if (p > (1UL<<FF_BITS))
         break;
       if (xprimes) {
         while (m < xcnt && xprimes[m] < p)
           m++;
         if (m < xcnt && p == xprimes[m]) {
-          printf ("skipping duplicate prime %ld\n", p);
+          dbg_printf(1, "skipping duplicate prime %ld\n", p);
           continue;
         }
       }
@@ -3210,7 +3206,7 @@ scanD0(long *tablelen, long maxd, long maxh, long ell0, long verbose)
   /* NB: As seen in the loop below, the real class number of D can be */
   /* 2*maxh if cl(D) is cyclic. */
   if (maxh < 0)
-    pari_err(e_MISC, "Negative maximum class number");
+    pari_err_BUG("scanD0");
 
   /* Not checked, but ell0 should be 2, 3, 5 or 7. */
 
