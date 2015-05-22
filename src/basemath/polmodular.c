@@ -2454,6 +2454,16 @@ select_L0(long L, long inv, long initial_L0)
   return L0;
 }
 
+INLINE long
+primeform_exp_order(long ell, long n, long D, long ord)
+{
+  pari_sp av = avma;
+  GEN Q = gpowgs(primeform_u(stoi(D), ell), n);
+  long m = itos(gen_order(Q, Z_factor(stoi(ord)), 0, &grp));
+  avma = av;
+  return m;
+}
+
 static long
 modpoly_pickD(
   modpoly_disc_info Ds[MODPOLY_MAX_DCNT], long ell, long inv, long ell0, long minbits, long flags,
@@ -2600,11 +2610,7 @@ modpoly_pickD(
 
     /* NB: Is m ord(ell0)?  I though n0 was!  Maybe it's the order of
      * ell0 in L^2 D0? */
-    /*m = qform_primeform_exp_fastorder(ell0, n0, ell*ell*D0, n0*(ell-1)); */
-    av = avma;
-    Q = gpowgs(primeform_u(stoi(ell * ell * D0), ell0), n0);
-    m = itos(gen_order(Q, Z_factor(stoi(n0 * (ell - 1))), 0, &grp));
-    avma = av;
+    m = primeform_exp_order(ell0, n0, ell * ell * D0, n0 * (ell - 1));
     if ( m < (ell-1)/2 ) {
       info_printf("Bad D0=%ld because %ld is less than (ell-1)/2=%ld\n", D0, m, (ell-1)/2);
       continue;
@@ -2684,12 +2690,7 @@ modpoly_pickD(
       if (D0_bits + 2*j*p_bits + 2*ell_bits + (twofactor && (q & 1) ? 2.0 : 0.0) > (BITS_IN_LONG - 1))
         continue;
 
-      /*n1 = n0*qform_primeform_exp_fastorder (ell0,n0,D1,h1); */
-      av = avma;
-      Q = gpowgs(primeform_u(stoi(D1), ell0), n0);
-      n1 = n0 * itos(gen_order(Q, Z_factor(stoi(h1)), 0, &grp));
-      avma = av;
-
+      n1 = n0 * primeform_exp_order(ell0, n0, D1, h1);
       if ( ! n1)
         pari_err(e_MISC, "fastorder failed for D1=%ld, ell0=%ld, h1=%ld\n", D1, ell0, h1);
       if (n1 < d/2 || (!ell1 && n1 < d))  {
@@ -2789,11 +2790,7 @@ modpoly_pickD(
 
       D2 = ell * ell * D1;
       h2 = h1 * (ell-1);
-      /*m = qform_primeform_exp_fastorder(ell0,n1,D2,h2); */
-      av = avma;
-      Q = gpowgs(primeform_u(stoi(D2), ell0), n1);
-      m = itos(gen_order(Q, stoi(h2), 0, &grp));
-      avma = av;
+      m = primeform_exp_order(ell0, n1, D2, h2);
       n2 = n1 * m;
       if ( ! n2)
         pari_err(e_MISC, "fastorder failed for D2=%ld, ell0=%ld, h2=%ld\n", D2, ell0, h2);
@@ -3287,7 +3284,6 @@ scanD0(long *tablelen, long maxd, long maxh, long ell0, long verbose)
 
     /* restrict to possibly cyclic class groups */
     /* XXX: Why not check this immediately after factorisation? */
-    /* XXX: How does d having 3 or more factors imply that it is not cyclic? */
     if (k > 2)
       continue;
 
