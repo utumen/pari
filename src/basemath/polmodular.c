@@ -40,7 +40,7 @@ dbg_printf(ulong lvl, const char *fmt, ...)
 
 /* actually just returns the square-free part of the level, which is all we care about */
 long
-inv_level(int inv)
+inv_level(long inv)
 {
   switch (inv) {
   case INV_J:
@@ -59,7 +59,7 @@ inv_level(int inv)
  * related to the same f are N-isogenous, and 0 otherwise.  This is
  * often (but not necessarily) equal to the level. */
 long
-inv_degree(long *p1, long *p2, int inv)
+inv_degree(long *p1, long *p2, long inv)
 {
   (void) inv;
   *p1 = 1;
@@ -69,7 +69,7 @@ inv_degree(long *p1, long *p2, int inv)
 
 
 double
-inv_height_factor(int inv)
+inv_height_factor(long inv)
 {
   switch (inv) {
   case INV_J:
@@ -85,8 +85,8 @@ inv_height_factor(int inv)
 }
 
 
-INLINE int
-inv_sparse_factor(int inv)
+INLINE long
+inv_sparse_factor(long inv)
 {
   switch (inv) {
   case INV_J:
@@ -106,8 +106,8 @@ inv_sparse_factor(int inv)
 #define IQ_FILTER_1MOD4 4
 #define IQ_FILTER_3MOD4 8
 
-INLINE int
-inv_pfilter(int inv)
+INLINE long
+inv_pfilter(long inv)
 {
   switch (inv) {
   case INV_J:
@@ -124,7 +124,7 @@ inv_pfilter(int inv)
 }
 
 int
-inv_good_discriminant(long D, int inv)
+inv_good_discriminant(long D, long inv)
 {
   switch (inv) {
   case INV_J:
@@ -143,7 +143,7 @@ inv_good_discriminant(long D, int inv)
  * this doesn't apply to every invariant with even level so we handle
  * it separately */
 INLINE int
-inv_odd_conductor(int inv)
+inv_odd_conductor(long inv)
 {
   switch (inv) {
   case INV_F:
@@ -153,7 +153,7 @@ inv_odd_conductor(int inv)
 }
 
 int
-inv_good_prime(long p, int inv)
+inv_good_prime(long p, long inv)
 {
   switch (inv) {
   case INV_J:
@@ -462,7 +462,7 @@ typedef struct {
   long bits;
   ulong *primes;
   ulong *traces;
-  int inv;
+  long inv;
 } modpoly_disc_info;
 
 
@@ -476,7 +476,7 @@ modpoly_disc_info_clear(modpoly_disc_info *dinfo)
 #define MODPOLY_MAX_DCNT    64
 
 static long
-discriminant_with_classno_at_least(modpoly_disc_info Ds[MODPOLY_MAX_DCNT], ulong L, int inv);
+discriminant_with_classno_at_least(modpoly_disc_info Ds[MODPOLY_MAX_DCNT], ulong L, long inv);
 
 /* NB: The actual table is included at the end of the file. */
 
@@ -1771,10 +1771,10 @@ simple_find_disc(long L, long inv, long L0)
 }
 
 
-static long select_L0(long, int, long);
+static long select_L0(long, long, long);
 static double modpoly_height_bound(long, long);
-static int modpoly_pickD_primes(
-  ulong *primes, ulong *traces, int max, ulong *xprimes, int xcnt, long *totbits, long minbits,
+static long modpoly_pickD_primes(
+  ulong *primes, ulong *traces, long max, ulong *xprimes, long xcnt, long *totbits, long minbits,
   modpoly_disc_info *Dinfo);
 
 static GEN
@@ -2422,14 +2422,14 @@ discrete_log(GEN a, GEN g, long n, long D)
 }
 
 static long
-select_L0(long L, int inv, long initial_L0)
+select_L0(long L, long inv, long initial_L0)
 {
-  int inv_N;
+  long inv_N;
   long L0 = unextprime(initial_L0 + 1);
 
   inv_N = inv_level(inv);
   if (divides(L, inv_N)) {
-    pari_err(e_MISC, "L=%ld divides the level N=%d of invariant %d\n",
+    pari_err(e_MISC, "L=%ld divides the level N=%ld of invariant %ld\n",
              L, inv_N, inv);
   }
 
@@ -2454,9 +2454,9 @@ select_L0(long L, int inv, long initial_L0)
   return L0;
 }
 
-static int
+static long
 modpoly_pickD(
-  modpoly_disc_info Ds[MODPOLY_MAX_DCNT], long ell, int inv, long ell0, long minbits, int flags,
+  modpoly_disc_info Ds[MODPOLY_MAX_DCNT], long ell, long inv, long ell0, long minbits, long flags,
   D_entry *tab, long tablen)
 {
   pari_sp ltop = avma, btop, av;
@@ -2466,8 +2466,8 @@ modpoly_pickD(
   pari_timer T;
   long p, q, ell1, ell2, aux_ell, aux_dl2, aux_elli[AUX_ELLS+1], D0_aux_ells[AUX_ELLS+1];
   long tmp, inv_p1, inv_p2;
-  int inv_N, inv_deg, max_ell1, deg, use_ell1, twofactor, pfilter, Dcnt, pcnt;
-  int how_many_D0s = 0;
+  long inv_N, inv_deg, max_ell1, deg, use_ell1, twofactor, pfilter, Dcnt, pcnt;
+  long how_many_D0s = 0;
   double D0_bits, p_bits, ell_bits;
   ulong *primes, *Dprimes, *Dtraces;
   long D0, D1, D2, m, h0, h1, h2, n0, n1, n2, dl1, dl2[2], d, cost, enum_cost, H_cost, best_cost, totbits, ell0_root_step_cost;
@@ -2487,7 +2487,7 @@ modpoly_pickD(
   pfilter = inv_pfilter(inv);
 
   /* Now set level to 0 unless we will need to compute N-isogenies */
-  dbg_printf(1, "Using ell0=%ld for ell=%ld, d=%ld, inv_N=%d, inv_deg=%d\n",
+  dbg_printf(1, "Using ell0=%ld for ell=%ld, d=%ld, inv_N=%ld, inv_deg=%ld\n",
              ell0, ell, d, inv_N, inv_deg);
 
   /* Set largest acceptable ell1. */
@@ -2521,7 +2521,7 @@ modpoly_pickD(
   Dcnt = 0;
   best_cost = 0;
   ell_bits = log2(ell);
-  info_printf("use_ell1=%d\n", use_ell1);
+  info_printf("use_ell1=%ld\n", use_ell1);
   info_printf("minbits = %ld\n", minbits);
 
   /*
@@ -2530,7 +2530,7 @@ modpoly_pickD(
   /*ell0_root_step_cost = poly_root_step_cost(ell0,(ell0==2?1:0),(ell/2)*(ell/2)*(ell/2)*(ell/2),inv); */
   ell0_root_step_cost = 1;
 
-  info_printf("poly_root_step_cost(%ld,%d,%ld,%d)=%ld\n",
+  info_printf("poly_root_step_cost(%ld,%ld,%ld,%ld)=%ld\n",
               ell0,(ell0==2?1:0),(ell/2)*(ell/2)*(ell/2)*(ell/2),inv,ell0_root_step_cost);
   totbits = 0;
 
@@ -2756,7 +2756,7 @@ modpoly_pickD(
             if (gequal(gel(Q, 1), gel(R, 1))
                 && (gequal(gel(Q, 2), gel(R, 2))
                     || gequal(gel(Q, 2), gneg(gel(R, 2))))) {
-              info_printf("Bad D=%ld, a^2=b^2 problem between inv_p1=%d and inv_p2=%d\n",
+              info_printf("Bad D=%ld, a^2=b^2 problem between inv_p1=%ld and inv_p2=%ld\n",
                           D1, inv_p1, inv_p2);
               continue;
             }
@@ -2775,12 +2775,12 @@ modpoly_pickD(
         /*qform_square (&a0,&b0,&c0,a0,b0,c0,L); */
         L0 = gsqr(primeform_u(stoi(D1), ell0));
         if (gequal(gel(L0, 1), gel(Q1, 1))) {
-          info_printf("Bad D=%ld, a=b^{+/-2} problem between inv_N=%d and ell0=%ld\n",
+          info_printf("Bad D=%ld, a=b^{+/-2} problem between inv_N=%ld and ell0=%ld\n",
                       D1, inv_N, ell0);
           continue;
         }
         if (inv_p2 && inv_p1 != inv_p2 && gequal(gel(L0, 1), gel(Q2, 1))) {
-          info_printf("Bad D=%ld, a=b^{+/-2} problem between inv_N=%d and ell0=%ld\n",
+          info_printf("Bad D=%ld, a=b^{+/-2} problem between inv_N=%ld and ell0=%ld\n",
                       D1, inv_N, ell0);
           continue;
         }
@@ -2955,7 +2955,7 @@ modpoly_pickD(
     } /* END FOR over small primes */
   } /* END WHILE over D0's */
   if (DEBUGLEVEL > 0) {
-    pari_printf("  checked %d fundamental discriminants to find suitable "
+    pari_printf("  checked %ld fundamental discriminants to find suitable "
                 "discriminant (Dcnt = %ld)\n", how_many_D0s, Dcnt);
   }
   if ( ! Dcnt) {
@@ -3007,7 +3007,7 @@ modpoly_pickD(
   }
   if (totbits < minbits) {
     if (DEBUGLEVEL > 0) {
-      pari_printf("Only obtained %ld of %ld bits using %d discriminants\n",
+      pari_printf("Only obtained %ld of %ld bits using %ld discriminants\n",
                   totbits, minbits, Dcnt);
     }
     Dcnt = 0;
@@ -3029,7 +3029,7 @@ modpoly_pickD(
     }
   }
   if (DEBUGLEVEL > 0) {
-    pari_printf("Selected %d discriminants using %ld msecs\n", Dcnt, timer_delay(&T));
+    pari_printf("Selected %ld discriminants using %ld msecs\n", Dcnt, timer_delay(&T));
     for (i = 0 ; i < Dcnt ; i++) {
       /* TODO: Reuse the calculation from the D_entry */
       GEN H = classno(stoi(Ds[i].D0));
@@ -3039,7 +3039,7 @@ modpoly_pickD(
           Ds[i].D0, h0, Ds[i].D1, Ds[i].L0, Ds[i].L1,
           Ds[i].aux_ell, Ds[i].aux_dl2, (double)Ds[i].cost/(d*(ell-1)),
           (double)(Ds[i].n2*(Ds[i].L1 ? 2 : 1))/(d*(ell-1)));
-      pari_printf (" %d primes, %ld bits\n", Ds[i].nprimes, Ds[i].bits);
+      pari_printf (" %ld primes, %ld bits\n", Ds[i].nprimes, Ds[i].bits);
     }
   }
   avma = ltop;
@@ -3047,14 +3047,13 @@ modpoly_pickD(
 }
 
 
-static int
+static long
 modpoly_pickD_primes(
-  ulong *primes, ulong *traces, int max, ulong *xprimes, int xcnt,
+  ulong *primes, ulong *traces, long max, ulong *xprimes, long xcnt,
   long *totbits, long minbits, modpoly_disc_info *Dinfo)
 {
   double bits;
-  int m, n, vcnt, pfilter, one_prime, inv;
-  long D;
+  long D, m, n, vcnt, pfilter, one_prime, inv;
   ulong maxp;
   register ulong a1, a2, v, t, p, a1_start, a1_delta, ell0, ell1, ell, absD;
   /* FF_BITS = BITS_IN_LONG - NAIL_BITS (latter is 2 or 7) */
@@ -3178,14 +3177,14 @@ modpoly_pickD_primes(
         goto done;
     }
     if (vcnt)
-      info_printf("%d primes with v=%ld, maxp=%ld (%.2f bits)\n", vcnt, v, maxp, log2(maxp));
+      info_printf("%ld primes with v=%ld, maxp=%ld (%.2f bits)\n", vcnt, v, maxp, log2(maxp));
   }
 done:
   if ( ! n) {
     info_printf("check_primes failed completely for D=%ld\n", D);
     return 0;
   }
-  info_printf("D=%ld: Found %d primes totalling %0.2f of %ld bits\n", D, n, bits, minbits);
+  info_printf("D=%ld: Found %ld primes totalling %0.2f of %ld bits\n", D, n, bits, minbits);
   if (totbits && ! *totbits)
     *totbits = (long)bits;
   return n;
@@ -3198,7 +3197,7 @@ static int
 _qsort_cmp(const void *a, const void *b)
 {
   D_entry *x, *y;
-  int u, v;
+  long u, v;
 
   x = (D_entry *)a;
   y = (D_entry *)b;
@@ -3234,7 +3233,7 @@ static const long PRIMES[] = {
 };
 
 static D_entry *
-scanD0(long *tablelen, long maxd, long maxh, int ell0, int verbose)
+scanD0(long *tablelen, long maxd, long maxh, long ell0, long verbose)
 {
   GEN fact, DD, H, ordL, frm;
   pari_sp av = avma;
@@ -3243,7 +3242,7 @@ scanD0(long *tablelen, long maxd, long maxh, int ell0, int verbose)
   D_entry *tab;
   ulong m, x;
   long h, d, D, p, n;
-  int ell1, cnt, i, j, k;
+  long ell1, cnt, i, j, k;
 
   if (maxd < 0)
     maxd = -maxd;
@@ -3317,7 +3316,7 @@ scanD0(long *tablelen, long maxd, long maxh, int ell0, int verbose)
       /*if (n == h || (ell1 && qform_primeform_discrete_log(ell0, ell1, h, D) < 0)) { */
       if (n == h || (ell1 && lg(discrete_log(primeform_u(DD, ell1), frm, h, D)) == 1)) {
         if (verbose)
-          printf("D0=%ld good with ell1=%d\n", D, ell1);
+          printf("D0=%ld good with ell1=%ld\n", D, ell1);
         break;
       }
       if ( ! ell1) break;
@@ -3387,10 +3386,9 @@ scanD0(long *tablelen, long maxd, long maxh, int ell0, int verbose)
 
 static long
 discriminant_with_classno_at_least(
-  modpoly_disc_info Ds[MODPOLY_MAX_DCNT], ulong L, int inv)
+  modpoly_disc_info Ds[MODPOLY_MAX_DCNT], ulong L, long inv)
 {
-  long maxd, maxh, L0, minbits, Dcnt;
-  int flags;
+  long maxd, maxh, L0, minbits, Dcnt, flags;
   D_entry *tab;
   long tablen;
 

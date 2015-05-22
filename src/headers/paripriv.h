@@ -297,11 +297,11 @@ GEN enum_j_with_endo_ring(
 #define INV_F4 4
 #define INV_G2 5
 
-long inv_level(int inv);
-long inv_degree(long *p1, long *p2, int inv);
-double inv_height_factor(int inv);
-int inv_good_discriminant(long D, int inv);
-int inv_good_prime(long p, int inv);
+long inv_level(long inv);
+long inv_degree(long *p1, long *p2, long inv);
+double inv_height_factor(long inv);
+int inv_good_discriminant(long D, long inv);
+int inv_good_prime(long p, long inv);
 ulong modfn_root(ulong j, norm_eqn_t ne, long inv);
 
 /* Internal polclass and polmodular functions, to allow sharing

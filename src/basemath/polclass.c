@@ -13,6 +13,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #include "pari.h"
 #include "paripriv.h"
+#include "limits.h"
 
 /**
  * SECTION: Functions dedicated to finding a j-invariant with a given
@@ -150,7 +151,7 @@ test_curve_order(
   }
 }
 
-INLINE int
+INLINE long
 jac_eq_or_opp(GEN P, GEN Q, ulong p, ulong pi)
 {
   /* (X1:Y1:Z1) and (X2:Y2:Z2) in Jacobian coordinates are equal
@@ -650,8 +651,12 @@ select_classpoly_prime_pool(
 static int
 primecmp(void *data, GEN v1, GEN v2)
 {
+  long d = v1[4] - v2[4];
   (void)data;
-  return v1[4] - v2[4];
+
+  if (d > INT_MAX || d < INT_MIN)
+    pari_err_BUG("primecmp");
+  return (int)d;
 }
 
 
