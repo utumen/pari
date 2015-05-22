@@ -1074,35 +1074,6 @@ Flv_powsum_pre(GEN v, ulong n, ulong p, ulong pi)
   return psum;
 }
 
-INLINE ulong
-Flv_sympol_pre(GEN v, long k, ulong p, ulong pi)
-{
-  pari_sp av = avma;
-  long i;
-  ulong res;
-  GEN psums;
-  if (k == 0)
-    return 1;
-  if (k == 1)
-    return Flv_sum(v, p);
-
-  psums = cgetg(k + 1, t_VECSMALL);
-  for (i = 1; i <= k; ++i)
-    psums[i] = Flv_powsum_pre(v, i, p, pi);
-
-  res = 0;
-  for (i = 1; i <= k; ++i) {
-    /* TODO: Avoid unnecessary recalculation. */
-    ulong sp = Flv_sympol_pre(v, k - i, p, pi);
-    ulong t = Fl_mul_pre(psums[i], sp, p, pi);
-    if ( ! (i & 1))
-      t = Fl_neg(t, p);
-    res = Fl_add(res, t, p);
-  }
-  avma = av;
-  return Fl_div(res, k % p, p);
-}
-
 INLINE void
 adjust_signs(GEN js, norm_eqn_t ne, long inv, GEN T, long e)
 {
@@ -1120,7 +1091,7 @@ adjust_signs(GEN js, norm_eqn_t ne, long inv, GEN T, long e)
     } else {
       ulong tp, t;
       tp = umodiu(T, p);
-      t = Flv_sympol_pre(js, e, p, ne->pi);
+      t = Fl_div(Flv_powsum_pre(js, e, p, ne->pi), e % p, p);
       if (t != tp) {
         if (Fl_neg(t, p) != tp)
           pari_err_BUG("adjust_signs: incorrect trace");
@@ -1192,7 +1163,7 @@ polclass_update_crt(
 
   /* TODO: Clean this up; it's super ugly */
   if (only_trace) {
-    ulong tr = Flv_sympol_pre(res, e, p, ne->pi);
+    ulong tr = Fl_div(Flv_powsum_pre(res, e, p, ne->pi), e % p, p);
     stab = Z_incremental_CRT(hilb, Fl_sqr_pre(tr, p, ne->pi), P, p);
   } else {
     adjust_signs(res, ne, inv, T, e); /* FIXME */
