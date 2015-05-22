@@ -606,16 +606,10 @@ select_classpoly_prime_pool(
           ulong possible_p = possible_4p / 4;
           if (uisprime(possible_p) && inv_good_prime(possible_p, inv)) {
             long p = possible_p;
-            double rho_inv;
+            double rho_inv = p / H;
             GEN hit;
 
-            rho_inv = p / H;
-            hit = cgetg(6, t_VECSMALL);
-            hit[1] = p;
-            hit[2] = t;
-            hit[3] = v;
-            hit[4] = (long)rho_inv;
-            hit[5] = vfactors;
+            hit = mkvecsmall5(p, t, v, (long)rho_inv, vfactors);
             /* FIXME: Avoid doing GC for every prime as here. */
             res = gerepileupto(av, concat(res, hit));
             prime_bits += log2(p);
@@ -646,8 +640,8 @@ select_classpoly_prime_pool(
 }
 
 INLINE int
-cmp_small(long x, long y) {
-  long a = x, b = y;
+cmp_small(long a, long b)
+{
   return a>b? 1: (a<b? -1: 0);
 }
 
@@ -1289,7 +1283,8 @@ polclass0(long D, long inv, long xvar, GEN *db)
   }
 
   dbg_printf(1, "Total number of curves tested: %ld", n_curves_tested);
-  dbg_printf(1, "Result height: %.2f", polheight(H));
+  dbg_printf(1, "Result height: %.2f",
+             dbllog2r(itor(gsupnorm(H, DEFAULTPREC), DEFAULTPREC)));
   return gerepileupto(ltop, H);
 }
 
