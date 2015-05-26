@@ -2940,11 +2940,12 @@ modpoly_pickD(
       D1 = Ds[i].D1;
   }
 
+  av = avma;
   /* n1 is now an upper bound on the number of primes we might get. */
   n1= ceil(minbits / (log2(ell*ell*(-D1))-2))+1;
-  primes = (ulong *) pari_malloc(n1*sizeof(*primes));
-  Dprimes = (ulong *) pari_malloc(n1*sizeof(*Dprimes));
-  Dtraces = (ulong *) pari_malloc(n1*sizeof(*Dtraces));
+  primes = (ulong *) stack_malloc(n1*sizeof(*primes));
+  Dprimes = (ulong *) stack_malloc(n1*sizeof(*Dprimes));
+  Dtraces = (ulong *) stack_malloc(n1*sizeof(*Dtraces));
   for (i = 0, totbits = 0, pcnt = 0; i < Dcnt && totbits < minbits; i++) {
     Ds[i].nprimes = modpoly_pickD_primes(Dprimes, Dtraces, n1, primes, pcnt,
                                          &Ds[i].bits, minbits-totbits, Ds+i);
@@ -2980,9 +2981,7 @@ modpoly_pickD(
     }
     Dcnt = 0;
   }
-  pari_free(primes);
-  pari_free(Dprimes);
-  pari_free(Dtraces);
+  avma = av;
 
   /* fill in any missing dl1's */
   for (i = 0 ; i < Dcnt; i++) {
