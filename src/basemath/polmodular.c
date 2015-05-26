@@ -2339,6 +2339,19 @@ modpoly_height_bound(long ell, long inv)
  * bit integer */
 #define SMOOTH_PRIMES  ((BITS_IN_LONG >> 1) - 1)
 
+
+#define MAX_ATKIN 255
+
+/* Must have primes at least up to MAX_ATKIN */
+static const long PRIMES[] = {
+    0,   2,   3,   5,   7,  11,  13,  17,  19,  23,
+   29,  31,  37,  41,  43,  47,  53,  59,  61,  67,
+   71,  73,  79,  83,  89,  97, 101, 103, 107, 109,
+  113, 127, 131, 137, 139, 149, 151, 157, 163, 167,
+  173, 179, 181, 191, 193, 197, 199, 211, 223, 227,
+  229, 233, 239, 241, 251, 257, 263, 269, 271, 277
+};
+
 #define MAX_ELL1      255
 #define AUX_ELLS      6   /* maximum number of auxilliary primes to test */
 
@@ -2346,12 +2359,6 @@ typedef struct {
   ulong m;
   long D, h;
 } D_entry;
-
-static long sc_primes[32] = {
-  0, 2, 3, 5, 7, 11, 13, 17, 19 , 23, 29, 31, 37,
-  41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89,
-  97, 101, 103, 107, 109, 113, 127
-};
 
 /* returns a form that generates the classes of norm p^2 in cl(p^2D)
  * (i.e. one with order p-1), where p is an odd prime that splits in D
@@ -2508,7 +2515,7 @@ modpoly_pickD(
    * accelerate enumeration of ell0-isogeny cycles */
   if ( !(flags & MODPOLY_NO_AUX_ELL)) {
     for (i = 1, k = 0; i <= SMOOTH_PRIMES && k < AUX_ELLS; i++) {
-      p = sc_primes[i];
+      p = PRIMES[i];
       if (p <= ell0 || p == ell)
         continue;
       if ( ! (inv_N%p))
@@ -2576,7 +2583,7 @@ modpoly_pickD(
         /* set ell1 = p if it's not ell0, it's less than the maximum,
          * it doesn't divide inv_N, and (L1 | L) == -1. */
         /* XXX: Why do we want (L1 | L) == -1?  Presumably so (L^2 v^2 D0 | L1) == -1? */
-        ell1 = sc_primes[i];
+        ell1 = PRIMES[i];
         if (ell1 != ell0 && ell1 <= max_ell1 && (inv_N % ell1) && kross(ell1, ell) < 0)
           break;
       }
@@ -2623,7 +2630,7 @@ modpoly_pickD(
     /* remove inert primes from list of auxilliary candidates */
     for (i = 0, j = 0; aux_elli[i]; i++) {
       if ((D0_entry.m >> (2*aux_elli[i])) & 3)
-        D0_aux_ells[j++] = sc_primes[aux_elli[i]];
+        D0_aux_ells[j++] = PRIMES[aux_elli[i]];
     }
     D0_aux_ells[j] = 0;
 
@@ -2648,7 +2655,7 @@ modpoly_pickD(
       if (i) {
         if (inv_odd_conductor(inv) && i == 1)
           continue;
-        p = sc_primes[i];
+        p = PRIMES[i];
         if (p == ell0 || p == ell1 || p == ell || p == inv_p1 || p == inv_p2)
           continue;
         p_bits = log2(p);
@@ -3150,9 +3157,6 @@ done:
   return n;
 }
 
-
-#define MAX_ATKIN 255
-
 static int
 _qsort_cmp(const void *a, const void *b)
 {
@@ -3176,17 +3180,6 @@ _qsort_cmp(const void *a, const void *b)
     return 1;
   return 0;
 }
-
-/* TODO: Merge with sc_primes above. */
-/* Must have primes at least up to MAX_ATKIN */
-static const long PRIMES[] = {
-    0,   2,   3,   5,   7,  11,  13,  17,  19,  23,
-   29,  31,  37,  41,  43,  47,  53,  59,  61,  67,
-   71,  73,  79,  83,  89,  97, 101, 103, 107, 109,
-  113, 127, 131, 137, 139, 149, 151, 157, 163, 167,
-  173, 179, 181, 191, 193, 197, 199, 211, 223, 227,
-  229, 233, 239, 241, 251, 257, 263, 269, 271, 277
-};
 
 static D_entry *
 scanD0(long *tablelen, long maxd, long maxh, long ell0, long verbose)
