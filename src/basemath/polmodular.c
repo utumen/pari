@@ -2428,6 +2428,25 @@ discrete_log(GEN a, GEN g, long n, long D)
   return cgetg(1, t_VEC);
 }
 
+INLINE long
+primeform_discrete_log(long L0, long L, long n, long D)
+{
+  GEN X, Q, R, DD;
+  /* for the moment, don't use ell1 to generate ell in cl(D) */
+  /*dl1 = qform_primeform_discrete_log_ph(ell0,ell,n1,D1); */
+  pari_sp av = avma;
+  long dl = 0;
+
+  DD = stoi(D);
+  Q = redimag(primeform_u(DD, L0));
+  R = redimag(primeform_u(DD, L));
+  X = discrete_log(R, Q, n, D);
+  if (lg(X) > 1)
+    dl = itos(X);
+  avma = av;
+  return dl;
+}
+
 static long
 select_L0(long L, long inv, long initial_L0)
 {
@@ -2714,19 +2733,9 @@ modpoly_pickD(
         }
       }
       if (n1 < h1) {
-        GEN X, Q, R;
-        /* for the moment, don't use ell1 to generate ell in cl(D) */
-        /*dl1 = qform_primeform_discrete_log_ph(ell0,ell,n1,D1); */
-        av = avma;
-        Q = redimag(primeform_u(stoi(D1), ell0));
-        R = redimag(primeform_u(stoi(D1), ell));
-        X = discrete_log(R, Q, n1, D1);
-        if (lg(X) == 1) {
-          info_printf("Bad D1=%ld for D0=%ld, with n1=%ld, h1=%ld, ell1=%ld, "
-                      "ell0 doesn't generate ell in cl(D1)\n", D1, D0, n1, h1, ell1);
+        dl1 = primeform_discrete_log(ell0, ell, n1, D1);
+        if ( ! dl1)
           continue;
-        }
-        dl1 = itos(X);
       } else {
         dl1 = -1;   /* fill it in later, no point in wasting the effort right now */
       }
@@ -2845,17 +2854,13 @@ modpoly_pickD(
       enum_cost = 0;
       aux_ell = aux_dl2 = 0;
       for (j = 0 ; (ell2 = D0_aux_ells[j]); j++) {
-        GEN X, Q0, Q2;
         long cost_factor;
         avma = av;
         if (ell2 == p)
           continue;
-        Q0 = redimag(primeform_u(stoi(D2), ell0));
-        Q2 = redimag(primeform_u(stoi(D2), ell2));
-        X = discrete_log(Q2, Q0, n2, D2);
-        if (lg(X) == 1)
+        k = primeform_discrete_log(ell0, ell2, n2, D2);
+        if ( ! k)
           continue;
-        k = itos(X);
         if (k > n2/2)
           k = n2 - k;
         /*
@@ -2993,12 +2998,10 @@ modpoly_pickD(
   /* fill in any missing dl1's */
   for (i = 0 ; i < Dcnt; i++) {
     if (Ds[i].dl1 < 0) {
-      long D1i = Ds[i].D1;
-      GEN Q = redimag(primeform_u(stoi(D1i), ell0));
-      GEN X = discrete_log(redimag(primeform_u(stoi(D1i), ell)), Q, Ds[i].n1, D1i);
-      if (lg(X) == 1)
+      long dl = primeform_discrete_log(ell0, ell, Ds[i].n1, Ds[i].D1);
+      if ( ! dl)
         pari_err_BUG("modpoly_pickD");
-      Ds[i].dl1 = itos(X);
+      Ds[i].dl1 = dl;
     }
   }
   if (DEBUGLEVEL > 0) {
