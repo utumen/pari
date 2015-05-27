@@ -988,9 +988,9 @@ GEN
 enum_j_with_endo_ring(
   ulong j0, int endo_cert, norm_eqn_t ne, GEN fdb, GEN pcp, long max_elts)
 {
-  /* res is a matrix (or rather, a *volume*) for which the (j0, j2,
+  /* res is a matrix (or rather, a *volume*) for which the (j0, j1,
    * .., jk)th entry is located at j0 * R1k + j1 * R2k + ... + jk
-   * where, if (r0, r2, .., rk) are the relative orders of the
+   * where, if (r0, r1, .., rk) are the relative orders of the
    * polycyclic presentation, Rik denotes the product of ri, .., rk. */
   pari_sp av = avma;
   GEN gen_norms = PCP_GEN_NORMS(pcp);
