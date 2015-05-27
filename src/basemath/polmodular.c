@@ -3197,7 +3197,7 @@ scanD0(long *tablelen, long maxd, long maxh, long ell0, long verbose)
   cnt = 0;
 
   /* d = 7, 11, 15, 19, 23, ... */
-  /* XXX: What about 8, 12, 16, etc? */
+  /* TODO: Why can we skip 8, 12, 16, etc? */
   for (d = 7, cnt = 0; d <= maxd; d += 4) {
     D = -d;
     /* Check to see if (D | L0) = 1 */
@@ -3236,7 +3236,6 @@ scanD0(long *tablelen, long maxd, long maxh, long ell0, long verbose)
 
     /* Check if ord(q) is not big enough to generate at least half the
      * class group (where q is the ell0-primeform). */
-    /*n = qform_primeform_fastorder(ell0, D, h); */
     frm = primeform_u(DD, ell0);
     ordL = gen_order(frm, H, 0, &grp);
     n = itos(ordL);
