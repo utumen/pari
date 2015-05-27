@@ -2476,6 +2476,8 @@ primeform_exp_order(long ell, long n, long D, long ord)
   return m;
 }
 
+#define MAX_VOLCANO_FLOOR_SIZE 100000000
+
 static long
 modpoly_pickD(
   modpoly_disc_info Ds[MODPOLY_MAX_DCNT], long ell, long inv, long ell0, long minbits, long flags,
@@ -2899,7 +2901,7 @@ modpoly_pickD(
       for (j = 0; j < Dcnt; j++)
         if (Dinfo.cost < Ds[j].cost)
           break;
-      if (n2 > 100000000 && n2*(ell1 ? 2 : 1) > 1.2* (d*(ell-1)) ) {
+      if (n2 > MAX_VOLCANO_FLOOR_SIZE && n2*(ell1 ? 2 : 1) > 1.2* (d*(ell-1)) ) {
         dbg_printf(3, "Not using D1=%ld, D2=%ld for space reasons\n", D1, D2);
         continue;
       }
@@ -2908,7 +2910,7 @@ modpoly_pickD(
       totbits += Dinfo.bits;
       if (Dcnt == MODPOLY_MAX_DCNT)
         totbits -= Ds[Dcnt-1].bits;
-      if (n2 > 100000000)
+      if (n2 > MAX_VOLCANO_FLOOR_SIZE)
         dbg_printf(3, "totbits=%ld, minbits=%ld\n", totbits, minbits);
       if (Dcnt < MODPOLY_MAX_DCNT)
         Dcnt++;
