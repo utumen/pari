@@ -477,8 +477,8 @@ typedef struct {
 static void
 modpoly_disc_info_clear(modpoly_disc_info *dinfo)
 {
-  pari_free(dinfo->primes);
-  pari_free(dinfo->traces);
+  killblock((GEN) dinfo->primes);
+  killblock((GEN) dinfo->traces);
 }
 
 #define MODPOLY_MAX_DCNT    64
@@ -2956,10 +2956,10 @@ modpoly_pickD(
   for (i = 0, totbits = 0, pcnt = 0; i < Dcnt && totbits < minbits; i++) {
     Ds[i].nprimes = modpoly_pickD_primes(Dprimes, Dtraces, n1, primes, pcnt,
                                          &Ds[i].bits, minbits-totbits, Ds+i);
-    Ds[i].primes = (ulong *) pari_malloc(Ds[i].nprimes * sizeof(*Dprimes));
+    Ds[i].primes = (ulong *) newblock(Ds[i].nprimes);
     memcpy(Ds[i].primes, Dprimes, Ds[i].nprimes * sizeof(*Dprimes));
 
-    Ds[i].traces = (ulong *) pari_malloc(Ds[i].nprimes * sizeof(*Dtraces));
+    Ds[i].traces = (ulong *) newblock(Ds[i].nprimes);
     memcpy(Ds[i].traces, Dtraces, Ds[i].nprimes * sizeof(*Dtraces));
 
     totbits += Ds[i].bits;
