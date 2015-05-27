@@ -272,7 +272,8 @@ typedef struct {
 } norm_eqn_struct;
 typedef norm_eqn_struct norm_eqn_t[1];
 
-
+#define zv_to_longptr(v) (&((v)[1]))
+#define zv_to_ulongptr(v) ((ulong *)&((v)[1]))
 
 /* Isogeny volcanos */
 long j_level_in_volcano(

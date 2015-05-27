@@ -929,7 +929,7 @@ enum_j_fast(
   if (4 * L0 * L0 * L1 * L1 > -D || d2 > r || dL + 2 > r)
     pari_err_BUG("enum_j_fast: invalid parameters");
   res[1] = j0;
-  fill_box((ulong *)&res[1], L1, d2, dL, r, fdb, p, pi);
+  fill_box(zv_to_ulongptr(res), L1, d2, dL, r, fdb, p, pi);
   return res;
 }
 
@@ -3206,8 +3206,8 @@ scanD0(long *tablelen, long maxd, long maxh, long ell0, long verbose)
 
     /* [q, e] is the factorisation of d. */
     fact = factoru(d);
-    q = &gel(fact, 1)[1];
-    e = &gel(fact, 2)[1];
+    q = zv_to_longptr(gel(fact, 1));
+    e = zv_to_longptr(gel(fact, 2));
     k = lg(gel(fact, 1)) - 1;
 
     /* Check if the discriminant is square-free */

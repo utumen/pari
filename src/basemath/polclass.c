@@ -813,7 +813,7 @@ enum_j_with_endo_ring_small_disc_r(
   long plen;
   GEN phi = polmodular_db_getp(fdb, L, p);
   GEN jpath_g = cgetg(d + r + 1, t_VECSMALL);
-  ulong *jpath = (ulong *) &jpath_g[1];
+  ulong *jpath = zv_to_ulongptr(jpath_g);
   jpath[0] = res[offset];
   plen = walk_surface_path(jpath, phi, p, pi, L, d, r - 1);
   if (plen != r - 1) {
@@ -930,8 +930,8 @@ fill_box(
 {
   pari_sp av = avma;
   ulong ngens = PCP_NGENS(pcp);
-  long *gen_norms = &PCP_GEN_NORMS(pcp)[1];
-  long *rel_ords = &PCP_REL_ORDERS(pcp)[1];
+  long *gen_norms = zv_to_longptr(PCP_GEN_NORMS(pcp));
+  long *rel_ords = zv_to_longptr(PCP_REL_ORDERS(pcp));
   ulong *m = (ulong *) new_chunk(ngens);
   ulong i, p = ne->p, pi = ne->pi;
   long w = ne->u * ne->v, k, plen;
@@ -997,7 +997,7 @@ enum_j_with_endo_ring(
   long ngens = PCP_NGENS(pcp), ok = 0;
   long L1, L2, h;
   GEN res_ = cgetg(max_elts + 1, t_VECSMALL);
-  ulong *res = (ulong *)&res_[1];
+  ulong *res = zv_to_ulongptr(res_);
   res[0] = j0;
 
   if (ngens == 0)
