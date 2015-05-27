@@ -339,6 +339,8 @@ minimal_polycyclic_presentation(ulong h, long D, ulong u, long inv)
   long lvl = inv_level(inv);
   GEN DD, pcp, ident, T;
   hashtable *tbl;
+  GEN gen_norms;
+  long L1, L2, ngens;
 
   pcp = cgetg(5, t_VEC);
 
@@ -399,6 +401,16 @@ minimal_polycyclic_presentation(ulong h, long D, ulong u, long inv)
   /* Put the a-values in gel(pcp, 4). */
   for (i = 2; i <= h; ++i)
     gel(pcp, 4)[i] = itou(gmael(T, i, 1));
+
+  /* The norms of the last one or two generators. */
+  gen_norms = PCP_GEN_NORMS(pcp);
+  ngens = glength(gen_norms);
+  L1 = gen_norms[ngens];
+  L2 = ngens > 1 ? gen_norms[ngens - 1] : 1;
+  /* 4 * L1^2 * L2^2 must fit in a ulong */
+  if (2 * (1 + log2(L1) + log2(L2)) >= BITS_IN_LONG)
+    pari_err_IMPL("minimal_polycyclic_presentation");
+
   return gerepileupto(av, pcp);
 }
 
