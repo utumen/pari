@@ -217,10 +217,8 @@ find_j_inv_with_given_trace(
   tx = cgetg(batch_size + 1, t_VECSMALL);
   ty = cgetg(batch_size + 1, t_VECSMALL);
 
-  if (DEBUGLEVEL > 1) {
-    err_printf("  Selected torsion constraint m = %lu and batch "
-               "size = %ld\n", m, batch_size);
-  }
+  dbg_printf(2, "  Selected torsion constraint m = %lu and batch "
+             "size = %ld\n", m, batch_size);
 
   hasse_bounds(&hasse[0], &hasse[1], p);
 
@@ -1152,7 +1150,7 @@ polclass_update_crt(
 
   dbg_printf(2, "  j-invariant %ld has correct endomorphism ring "
              "(%ld tries)", j, endo_tries);
-  dbg_printf(3, "  all such j-invariants: %Ps", res);
+  dbg_printf(4, "  all such j-invariants: %Ps", res);
 
   /* TODO: Clean this up; it's super ugly */
   if (only_trace) {
@@ -1161,7 +1159,7 @@ polclass_update_crt(
   } else {
     adjust_signs(res, ne, inv, T, e); /* FIXME */
     pol = gerepileupto(av, Flv_roots_to_pol(res, p, xvar));
-    dbg_printf(3, "  Hilbert polynomial mod %ld: %Ps", p, pol);
+    dbg_printf(4, "  Hilbert polynomial mod %ld: %Ps", p, pol);
     stab = ZX_incremental_CRT(hilb, pol, P, p);
   }
   return stab;
