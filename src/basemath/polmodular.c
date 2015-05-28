@@ -1939,8 +1939,8 @@ polmodular0_ZM(
     if (cond > 1)
       polmodular_db_add_levels(db, gel(factu, 1), INV_J);
 
-    dbg_printf(1, "L0 = %lu, L1 = %lu\n", dinfo->L0, dinfo->L1);
-    dbg_printf(1, "n1 = %lu, n2 = %lu, dl1 = %lu, dl2_0 = %lu, dl2_1 = %lu\n",
+    dbg_printf(1, "L0 = %lu, L1 = %lu", dinfo->L0, dinfo->L1);
+    dbg_printf(1, "n1 = %lu, n2 = %lu, dl1 = %lu, dl2_0 = %lu, dl2_1 = %lu",
           dinfo->n1, dinfo->n2, dinfo->dl1, dinfo->dl2_0, dinfo->dl2_1);
 
     j_powers = 0;
@@ -2505,7 +2505,7 @@ modpoly_pickD(
   pfilter = inv_pfilter(inv);
 
   /* Now set level to 0 unless we will need to compute N-isogenies */
-  dbg_printf(1, "Using ell0=%ld for ell=%ld, d=%ld, inv_N=%ld, inv_deg=%ld\n",
+  dbg_printf(1, "Using ell0=%ld for ell=%ld, d=%ld, inv_N=%ld, inv_deg=%ld",
              ell0, ell, d, inv_N, inv_deg);
 
   /* Set largest acceptable ell1. */
@@ -2526,7 +2526,7 @@ modpoly_pickD(
       if (p > MAX_ELL1)
         break;
       aux_elli[k++] = i;
-      dbg_printf(3, "aux_ell[%ld]=%ld\n", k, p);
+      dbg_printf(3, "aux_ell[%ld]=%ld", k, p);
       aux_elli[k] = 0;
     }
   } else {
@@ -2536,8 +2536,8 @@ modpoly_pickD(
   Dcnt = 0;
   best_cost = 0;
   ell_bits = log2(ell);
-  dbg_printf(3, "use_ell1=%ld\n", use_ell1);
-  dbg_printf(3, "minbits = %ld\n", minbits);
+  dbg_printf(3, "use_ell1=%ld", use_ell1);
+  dbg_printf(3, "minbits = %ld", minbits);
 
   /*
    * TODO: Re-enable proper cost estimates.
@@ -2546,7 +2546,7 @@ modpoly_pickD(
    *   poly_root_step_cost(ell0,(ell0==2?1:0),(ell/2)*(ell/2)*(ell/2)*(ell/2),inv); */
   ell0_root_step_cost = 1;
 
-  dbg_printf(3, "poly_root_step_cost(%ld,%ld,%ld,%ld)=%ld\n",
+  dbg_printf(3, "poly_root_step_cost(%ld,%ld,%ld,%ld)=%ld",
               ell0,(ell0==2?1:0),(ell/2)*(ell/2)*(ell/2)*(ell/2),inv,ell0_root_step_cost);
   totbits = 0;
 
@@ -2564,13 +2564,13 @@ modpoly_pickD(
 
     /* compute class number */
     h0 = ((D0_entry.m & 2) ? 2*deg : deg);
-    dbg_printf(3, "D0=%ld\n", D0);
+    dbg_printf(3, "D0=%ld", D0);
 
     /* don't allow either inv_p1 or inv_p2 to ramify */
     if (kross(D0, ell) < 1
         || (inv_p1 > 1 && kross(D0, inv_p1) < 1)
         || (inv_p2 > 1 && kross(D0, inv_p2) < 1)) {
-      dbg_printf(3, "Bad D0=%ld due to non-split ell or ramified level\n", D0);
+      dbg_printf(3, "Bad D0=%ld due to non-split ell or ramified level", D0);
       continue;
     }
 
@@ -2595,12 +2595,12 @@ modpoly_pickD(
     if (i > SMOOTH_PRIMES) {
       if (n0 < h0 || use_ell1) {
         /* ...though we needed one. */
-        dbg_printf(3, "Bad D0=%ld because there is no good ell1\n", D0);
+        dbg_printf(3, "Bad D0=%ld because there is no good ell1", D0);
         continue;
       }
       ell1 = 0;
     }
-    dbg_printf(3, "Good D0=%ld with ell1=%ld, n0=%ld, h0=%ld, d=%ld\n",
+    dbg_printf(3, "Good D0=%ld with ell1=%ld, n0=%ld, h0=%ld, d=%ld",
                D0, ell1, n0, h0, d);
 
     /* We're finished if we have sufficiently many discriminants that satisfy
@@ -2617,7 +2617,7 @@ modpoly_pickD(
      * ell0 in L^2 D0? */
     m = primeform_exp_order(ell0, n0, ell * ell * D0, n0 * (ell - 1));
     if ( m < (ell-1)/2 ) {
-      dbg_printf(3, "Bad D0=%ld because %ld is less than (ell-1)/2=%ld\n",
+      dbg_printf(3, "Bad D0=%ld because %ld is less than (ell-1)/2=%ld",
                  D0, m, (ell-1)/2);
       continue;
     }
@@ -2835,13 +2835,12 @@ modpoly_pickD(
        * modpoly doesn't handle it - we may change this in the future */
       if (ell1 && ! dl2[1])
         continue;
-      dbg_printf(3, "Good D0=%ld, D1=%ld, D2=%ld with s=%ld^%ld, ell1=%ld, dl2=%ld, n2=%ld, h2=%ld\n",
+      dbg_printf(3, "Good D0=%ld, D1=%ld, D2=%ld with s=%ld^%ld, ell1=%ld, dl2=%ld, n2=%ld, h2=%ld",
                  D0, D1, D2, p, j, ell1, dl2[0], n2, h2);
       enum_cost = 0;
       aux_ell = aux_dl2 = 0;
       for (j = 0 ; (ell2 = D0_aux_ells[j]); j++) {
         long cost_factor;
-        avma = av;
         if (ell2 == p)
           continue;
         k = primeform_discrete_log(ell0, ell2, n2, D2);
@@ -2861,7 +2860,6 @@ modpoly_pickD(
           aux_dl2 = k;
         }
       }
-      avma = av;
       if ( ! enum_cost)
         enum_cost = (ell1 ? 2*n2 : n2);
       if (best_cost && H_cost + enum_cost > 2.2*best_cost)
@@ -2888,7 +2886,7 @@ modpoly_pickD(
         continue;
       cost = enum_cost + H_cost;
       dbg_printf(3, "Best D2=%ld, D1=%ld, D0=%ld with s=%ld^%ld, ell1=%ld, "
-                 "n1=%ld, n2=%ld, aux_ell=%ld, cost ratio %.2f, bits=%ld\n",
+                 "n1=%ld, n2=%ld, aux_ell=%ld, cost ratio %.2f, bits=%ld",
                  D2, D1, D0, p, j, ell1, n1, n2,
                  aux_ell, (double)cost/(d*(ell-1)), Dinfo.bits);
       /* Insert Dinfo into the Ds array.  Ds is sorted by ascending cost. */
@@ -2896,7 +2894,7 @@ modpoly_pickD(
         if (Dinfo.cost < Ds[j].cost)
           break;
       if (n2 > MAX_VOLCANO_FLOOR_SIZE && n2*(ell1 ? 2 : 1) > 1.2* (d*(ell-1)) ) {
-        dbg_printf(3, "Not using D1=%ld, D2=%ld for space reasons\n", D1, D2);
+        dbg_printf(3, "Not using D1=%ld, D2=%ld for space reasons", D1, D2);
         continue;
       }
       if (j == Dcnt && Dcnt == MODPOLY_MAX_DCNT)
@@ -2905,7 +2903,7 @@ modpoly_pickD(
       if (Dcnt == MODPOLY_MAX_DCNT)
         totbits -= Ds[Dcnt-1].bits;
       if (n2 > MAX_VOLCANO_FLOOR_SIZE)
-        dbg_printf(3, "totbits=%ld, minbits=%ld\n", totbits, minbits);
+        dbg_printf(3, "totbits=%ld, minbits=%ld", totbits, minbits);
       if (Dcnt < MODPOLY_MAX_DCNT)
         Dcnt++;
       for (k = Dcnt - 1; k > j; k--)
@@ -2922,9 +2920,9 @@ modpoly_pickD(
     } /* END FOR over small primes */
   } /* END WHILE over D0's */
   dbg_printf(1, "  checked %ld fundamental discriminants to find suitable "
-             "discriminant (Dcnt = %ld)\n", how_many_D0s, Dcnt);
+             "discriminant (Dcnt = %ld)", how_many_D0s, Dcnt);
   if ( ! Dcnt) {
-    dbg_printf(1, "*** failed completely for ell=%ld *** \n", ell);
+    dbg_printf(1, "*** failed completely for ell=%ld *** ", ell);
     return 0;
   }
 
@@ -2970,7 +2968,7 @@ modpoly_pickD(
     }
   }
   if (totbits < minbits) {
-    dbg_printf(1, "Only obtained %ld of %ld bits using %ld discriminants\n",
+    dbg_printf(1, "Only obtained %ld of %ld bits using %ld discriminants",
                totbits, minbits, Dcnt);
     Dcnt = 0;
   }
@@ -3102,7 +3100,7 @@ modpoly_pickD_primes(
         while (m < xcnt && xprimes[m] < p)
           m++;
         if (m < xcnt && p == xprimes[m]) {
-          dbg_printf(1, "skipping duplicate prime %ld\n", p);
+          dbg_printf(1, "skipping duplicate prime %ld", p);
           continue;
         }
       }
@@ -3128,15 +3126,15 @@ modpoly_pickD_primes(
         goto done;
     }
     if (vcnt)
-      dbg_printf(3, "%ld primes with v=%ld, maxp=%ld (%.2f bits)\n",
+      dbg_printf(3, "%ld primes with v=%ld, maxp=%ld (%.2f bits)",
                  vcnt, v, maxp, log2(maxp));
   }
 done:
   if ( ! n) {
-    dbg_printf(3, "check_primes failed completely for D=%ld\n", D);
+    dbg_printf(3, "check_primes failed completely for D=%ld", D);
     return 0;
   }
-  dbg_printf(3, "D=%ld: Found %ld primes totalling %0.2f of %ld bits\n",
+  dbg_printf(3, "D=%ld: Found %ld primes totalling %0.2f of %ld bits",
              D, n, bits, minbits);
   if (totbits && ! *totbits)
     *totbits = (long)bits;
