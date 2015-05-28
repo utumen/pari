@@ -32,12 +32,6 @@ dbg_printf(ulong lvl, const char *fmt, ...)
 /**
  * START Code from AVSs "class_inv.h"
  */
-#define INV_J 0
-#define INV_F 1
-#define INV_F2 2
-#define INV_F3 3
-#define INV_F4 4
-#define INV_G2 5
 
 /* actually just returns the square-free part of the level, which is all we care about */
 long
