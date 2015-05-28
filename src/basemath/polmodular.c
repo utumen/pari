@@ -3166,7 +3166,7 @@ _qsort_cmp(const void *a, const void *b)
 }
 
 static D_entry *
-scanD0(long *tablelen, long maxd, long maxh, long ell0, long verbose)
+scanD0(long *tablelen, long maxd, long maxh, long ell0)
 {
   GEN fact, DD, H, ordL, frm;
   pari_sp av = avma;
@@ -3241,8 +3241,7 @@ scanD0(long *tablelen, long maxd, long maxh, long ell0, long verbose)
      * by ell0; stop as soon as such is found. */
     for (j = 0; ; j++) {
       if (n == h || (ell1 && lg(discrete_log(primeform_u(DD, ell1), frm, h, D)) == 1)) {
-        if (verbose)
-          printf("D0=%ld good with ell1=%ld\n", D, ell1);
+        dbg_printf(1, "D0=%ld good with ell1=%ld", D, ell1);
         break;
       }
       if ( ! ell1) break;
@@ -3320,9 +3319,9 @@ discriminant_with_classno_at_least(
   maxh = L + 4;
 
   L0 = select_L0(L, inv, L0);
-  tab = scanD0(&tablen, maxd, maxh, L0, 0);
+  tab = scanD0(&tablen, maxd, maxh, L0);
   flags = 0; /* MODPOLY_USE_ELL1; */ /* MODPOLY_NO_AUX_ELL | MODPOLY_USE_ELL1; */
-  dbg_printf(1, "Found %ld potential fundamental discriminants\n", tablen);
+  dbg_printf(1, "Found %ld potential fundamental discriminants", tablen);
 
   minbits = modpoly_height_bound(L, inv);
   Dcnt = modpoly_pickD(Ds, L, inv, L0, minbits, flags, tab, tablen);
