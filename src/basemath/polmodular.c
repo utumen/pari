@@ -2560,6 +2560,30 @@ check_generators(
 
 #define MAX_VOLCANO_FLOOR_SIZE 100000000
 
+static void
+find_aux_primes(long aux_elli[], long flags, long ell, long ell0, long inv_N)
+{
+  /* make a list of candidate auxilliary primes that will be used to
+   * accelerate enumeration of ell0-isogeny cycles */
+  if ( !(flags & MODPOLY_NO_AUX_ELL)) {
+    long i, k;
+    for (i = 1, k = 0; i <= SMOOTH_PRIMES && k < AUX_ELLS; i++) {
+      long p = PRIMES[i];
+      if (p <= ell0 || p == ell)
+        continue;
+      if ( ! (inv_N%p))
+        continue;
+      if (p > MAX_ELL1)
+        break;
+      aux_elli[k++] = i;
+      dbg_printf(3, "aux_ell[%ld]=%ld", k, p);
+      aux_elli[k] = 0;
+    }
+  } else {
+    aux_elli[0] = 0;
+  }
+}
+
 static long
 modpoly_pickD(
   modpoly_disc_info Ds[MODPOLY_MAX_DCNT], long ell, long inv, long ell0, long minbits, long flags,
@@ -2601,24 +2625,7 @@ modpoly_pickD(
   /* We use ell1 if (L0|L) == 1 or if we are forced to by flags. */
   use_ell1 = (kross(ell0,ell) > 0 || (flags & MODPOLY_USE_ELL1));
 
-  /* make a list of candidate auxilliary primes that will be used to
-   * accelerate enumeration of ell0-isogeny cycles */
-  if ( !(flags & MODPOLY_NO_AUX_ELL)) {
-    for (i = 1, k = 0; i <= SMOOTH_PRIMES && k < AUX_ELLS; i++) {
-      p = PRIMES[i];
-      if (p <= ell0 || p == ell)
-        continue;
-      if ( ! (inv_N%p))
-        continue;
-      if (p > MAX_ELL1)
-        break;
-      aux_elli[k++] = i;
-      dbg_printf(3, "aux_ell[%ld]=%ld", k, p);
-      aux_elli[k] = 0;
-    }
-  } else {
-    aux_elli[0] = 0;
-  }
+  find_aux_primes(aux_elli, flags, ell, ell0, inv_N);
 
   Dcnt = 0;
   best_cost = 0;
