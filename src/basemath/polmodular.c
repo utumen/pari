@@ -2597,6 +2597,62 @@ find_aux_primes(long aux_Li[], long flags, long L, long L0, long inv_N)
   }
 }
 
+static long
+calc_primes_for_discriminants(modpoly_disc_info Ds[], long Dcnt, long L, long minbits)
+{
+  pari_sp av = avma;
+  long i, j, k, m, n, D1, pcnt, totbits;
+  ulong *primes, *Dprimes, *Dtraces;
+
+  /* D1 is the discriminant with smallest absolute value among those we found */
+  D1 = Ds[0].D1;
+  for (i = 1; i < Dcnt; i++) {
+    if (Ds[i].D1 > D1)
+      D1 = Ds[i].D1;
+  }
+
+  /* n is an upper bound on the number of primes we might get. */
+  n = ceil(minbits / (log2(L * L * (-D1)) - 2)) + 1;
+  primes = (ulong *) stack_malloc(n * sizeof(*primes));
+  Dprimes = (ulong *) stack_malloc(n * sizeof(*Dprimes));
+  Dtraces = (ulong *) stack_malloc(n * sizeof(*Dtraces));
+  for (i = 0, totbits = 0, pcnt = 0; i < Dcnt && totbits < minbits; i++) {
+    Ds[i].nprimes = modpoly_pickD_primes(Dprimes, Dtraces, n, primes, pcnt,
+                                         &Ds[i].bits, minbits - totbits, Ds + i);
+    Ds[i].primes = (ulong *) newblock(Ds[i].nprimes);
+    memcpy(Ds[i].primes, Dprimes, Ds[i].nprimes * sizeof(*Dprimes));
+
+    Ds[i].traces = (ulong *) newblock(Ds[i].nprimes);
+    memcpy(Ds[i].traces, Dtraces, Ds[i].nprimes * sizeof(*Dtraces));
+
+    totbits += Ds[i].bits;
+    pcnt += Ds[i].nprimes;
+
+    if (totbits >= minbits || i == Dcnt - 1) {
+      Dcnt = i + 1;
+      break;
+    }
+    /* merge lists */
+    for (j = pcnt - Ds[i].nprimes - 1, k = Ds[i].nprimes - 1, m = pcnt - 1; m >= 0; m--) {
+      if (k >= 0) {
+        if (j >= 0 && primes[j] > Dprimes[k])
+          primes[m] = primes[j--];
+        else
+          primes[m] = Dprimes[k--];
+      } else {
+        primes[m] = primes[j--];
+      }
+    }
+  }
+  if (totbits < minbits) {
+    dbg_printf(1, "Only obtained %ld of %ld bits using %ld discriminants",
+               totbits, minbits, Dcnt);
+    Dcnt = 0;
+  }
+  avma = av;
+  return Dcnt;
+}
+
 /*
  * Select discriminant(s) to use when calculating the modular
  * polynomial of level L and invariant inv.
@@ -2626,16 +2682,15 @@ modpoly_pickD(
   modpoly_disc_info Ds[MODPOLY_MAX_DCNT], long L, long inv, long L0, long minbits, long flags,
   D_entry *tab, long tablen)
 {
-  pari_sp ltop = avma, btop, av;
+  pari_sp ltop = avma, btop;
   D_entry D0_entry;
   modpoly_disc_info Dinfo;
   pari_timer T;
   long p, q, L1, L2, aux_L, aux_dl2, aux_Li[AUX_LS+1], D0_aux_Ls[AUX_LS+1];
   long tmp, inv_p1, inv_p2;
-  long inv_N, inv_deg, max_L1, deg, use_L1, twofactor, pfilter, Dcnt, pcnt;
+  long inv_N, inv_deg, max_L1, deg, use_L1, twofactor, pfilter, Dcnt;
   long how_many_D0s = 0;
   double D0_bits, p_bits, L_bits;
-  ulong *primes, *Dprimes, *Dtraces;
   long D0, D1, D2, m, h0, h1, h2, n0, n1, n2, dl1, dl2[2], d, cost, enum_cost, H_cost, best_cost, totbits, L0_root_step_cost;
   register long i, j, k;
 
@@ -2979,53 +3034,7 @@ modpoly_pickD(
     return 0;
   }
 
-  /* D1 is the discriminant with smallest absolute value among those we found */
-  D1 = Ds[0].D1;
-  for (i = 1; i < Dcnt; i++) {
-    if (Ds[i].D1 > D1)
-      D1 = Ds[i].D1;
-  }
-
-  av = avma;
-  /* n1 is now an upper bound on the number of primes we might get. */
-  n1= ceil(minbits / (log2(L*L*(-D1))-2))+1;
-  primes = (ulong *) stack_malloc(n1*sizeof(*primes));
-  Dprimes = (ulong *) stack_malloc(n1*sizeof(*Dprimes));
-  Dtraces = (ulong *) stack_malloc(n1*sizeof(*Dtraces));
-  for (i = 0, totbits = 0, pcnt = 0; i < Dcnt && totbits < minbits; i++) {
-    Ds[i].nprimes = modpoly_pickD_primes(Dprimes, Dtraces, n1, primes, pcnt,
-                                         &Ds[i].bits, minbits-totbits, Ds+i);
-    Ds[i].primes = (ulong *) newblock(Ds[i].nprimes);
-    memcpy(Ds[i].primes, Dprimes, Ds[i].nprimes * sizeof(*Dprimes));
-
-    Ds[i].traces = (ulong *) newblock(Ds[i].nprimes);
-    memcpy(Ds[i].traces, Dtraces, Ds[i].nprimes * sizeof(*Dtraces));
-
-    totbits += Ds[i].bits;
-    pcnt += Ds[i].nprimes;
-
-    if (totbits >= minbits || i == Dcnt - 1) {
-      Dcnt = i + 1;
-      break;
-    }
-    /* merge lists */
-    for (j = pcnt - Ds[i].nprimes - 1, k = Ds[i].nprimes - 1, m = pcnt - 1; m >= 0; m--) {
-      if (k >= 0) {
-        if (j >= 0 && primes[j] > Dprimes[k])
-          primes[m] = primes[j--];
-        else
-          primes[m] = Dprimes[k--];
-      } else {
-        primes[m] = primes[j--];
-      }
-    }
-  }
-  if (totbits < minbits) {
-    dbg_printf(1, "Only obtained %ld of %ld bits using %ld discriminants",
-               totbits, minbits, Dcnt);
-    Dcnt = 0;
-  }
-  avma = av;
+  Dcnt = calc_primes_for_discriminants(Ds, Dcnt, L, minbits);
 
   /* fill in any missing dl1's */
   for (i = 0 ; i < Dcnt; i++) {
