@@ -2799,12 +2799,11 @@ modpoly_pickD(
     if (D0_bits + 2 * L_bits > (BITS_IN_LONG - 1))
       continue;
 
-    /* NB: Is m ord(L0)?  I though n0 was!  Maybe it's the order of
-     * L0 in L^2 D0? */
+    /* m is the order of L0^n0 in L^2 D0? */
     m = primeform_exp_order(L0, n0, L * L * D0, n0 * (L - 1));
-    if ( m < (L-1)/2 ) {
+    if ( m < (L - 1)/2 ) {
       dbg_printf(3, "Bad D0=%ld because %ld is less than (L-1)/2=%ld",
-                 D0, m, (L-1)/2);
+                 D0, m, (L - 1)/2);
       continue;
     }
 
