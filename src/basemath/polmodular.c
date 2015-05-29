@@ -2546,7 +2546,7 @@ check_generators(
     *m_ = m;
   n1 = n * m;
   if ( ! n1)
-    pari_err_BUG("modpoly_pickD");
+    pari_err_BUG("check_generators");
   *n1_ = n1;
   if (n1 < subgrp_sz/2 || ( ! L1 && n1 < subgrp_sz))  {
     dbg_printf(3, "Bad D1=%ld with n1=%ld, h1=%ld, L1=%ld: "
