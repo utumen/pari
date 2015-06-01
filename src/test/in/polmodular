@@ -113,6 +113,10 @@ if ( ! got_err, error("No error from same variables"));
 got_err = 0;
 iferr (polmodular(7, , 'y, 'x), err, got_err = 1, errname(err) == "e_PRIORITY");
 if ( ! got_err, error("No error from bad variables"));
+
+got_err = 0;
+iferr (polmodular(3, 5); polmodular(2, 1), err, got_err = 1, errname(err) == "e_DOMAIN");
+if ( ! got_err, error("No error from incompatible level/invariant pair"));
 }
 
 all(v) = { my (r = 1); for (i = 1, #v, r = r && v[i]); r; }

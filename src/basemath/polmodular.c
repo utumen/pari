@@ -1902,6 +1902,12 @@ polmodular0_ZM(
   GEN modpoly, P = gen_1;
   modpoly_disc_info Ds[MODPOLY_MAX_DCNT];
 
+  long lvl = inv_level(inv);
+  if (cgcd(L, lvl) != 1) {
+    pari_err_DOMAIN("polmodular0_ZM", "invariant",
+                    "incompatible with", stoi(L), stoi(lvl));
+  }
+
   dbg_printf(1, "Calculating modular polynomial of level %lu", L);
   if (L <= MAX_INTERNAL_MODPOLY_LEVEL)
     return polmodular_small_ZM(L, inv, db);
