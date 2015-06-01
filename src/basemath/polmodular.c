@@ -2412,23 +2412,26 @@ discrete_log(GEN a, GEN g, long n, long D)
 
 
 /*
- * Return x such that [L0]^x = [L] in cl(D) where n = #cl(D).
+ * Output x such that [L0]^x = [L] in cl(D) where n = #cl(D).  Return
+ * value indicates whether x was found or not.
  */
 INLINE long
-primeform_discrete_log(long L0, long L, long n, long D)
+primeform_discrete_log(long *x, long L0, long L, long n, long D)
 {
   GEN X, Q, R, DD;
   pari_sp av = avma;
-  long dl = 0;
+  long res = 0;
 
   DD = stoi(D);
   Q = redimag(primeform_u(DD, L0));
   R = redimag(primeform_u(DD, L));
   X = discrete_log(R, Q, n, D);
-  if (lg(X) > 1)
-    dl = itos(X);
+  if (lg(X) > 1) {
+    *x = itos(X);
+    res = 1;
+  }
   avma = av;
-  return dl;
+  return res;
 }
 
 
@@ -2885,8 +2888,7 @@ modpoly_pickD(
         continue;
 
       if (n1 < h1) {
-        dl1 = primeform_discrete_log(L0, L, n1, D1);
-        if ( ! dl1)
+        if ( ! primeform_discrete_log(&dl1, L0, L, n1, D1))
           continue;
       } else {
         dl1 = -1;   /* fill it in later, no point in wasting the effort right now */
@@ -2947,11 +2949,10 @@ modpoly_pickD(
       enum_cost = 0;
       aux_L = aux_dl2 = 0;
       for (j = 0 ; (L2 = D0_aux_Ls[j]); j++) {
-        long cost_factor;
+        long cost_factor, k;
         if (L2 == p)
           continue;
-        k = primeform_discrete_log(L0, L2, n2, D2);
-        if ( ! k)
+        if ( ! primeform_discrete_log(&k, L0, L2, n2, D2))
           continue;
         if (k > n2/2)
           k = n2 - k;
@@ -3038,8 +3039,8 @@ modpoly_pickD(
   /* fill in any missing dl1's */
   for (i = 0 ; i < Dcnt; i++) {
     if (Ds[i].dl1 < 0) {
-      long dl = primeform_discrete_log(L0, L, Ds[i].n1, Ds[i].D1);
-      if ( ! dl)
+      long dl;
+      if ( ! primeform_discrete_log(&dl, L0, L, Ds[i].n1, Ds[i].D1))
         pari_err_BUG("modpoly_pickD");
       Ds[i].dl1 = dl;
     }
