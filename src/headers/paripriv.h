@@ -254,8 +254,6 @@ enum { FF_CARD = 1, FF_GROUP, FF_GROUPGEN, FF_O };
 /* for Buchall_param */
 enum { fupb_NONE, fupb_RELAT, fupb_LARGE, fupb_PRECI };
 
-void dbg_printf(ulong lvl, const char *fmt, ...);
-
 /*
  * Represents the data in the equation(s)
  *
