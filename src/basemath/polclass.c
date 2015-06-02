@@ -151,7 +151,7 @@ test_curve_order(
   }
 }
 
-INLINE long
+INLINE int
 jac_eq_or_opp(GEN P, GEN Q, ulong p, ulong pi)
 {
   /* (X1:Y1:Z1) and (X2:Y2:Z2) in Jacobian coordinates are equal
