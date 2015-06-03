@@ -1422,15 +1422,13 @@ INLINE int
 safe_abs_sqrt(ulong *r, ulong x, ulong p, ulong pi)
 {
   if (krouu(x, p) == -1) {
+    if (p%4 == 1) return 0;
     x = Fl_neg(x, p);
-    if (krouu(x, p) == -1)
-      return 0;
   }
   *r = Fl_sqrt_pre(x, p, pi);
   return 1;
 }
 
-/* Assumes p = 1 (mod 4) */
 INLINE int
 eighth_root(ulong *r, ulong x, ulong p, ulong pi)
 {
