@@ -218,7 +218,7 @@ find_j_inv_with_given_trace(
   ty = cgetg(batch_size + 1, t_VECSMALL);
 
   dbg_printf(2, "  Selected torsion constraint m = %lu and batch "
-             "size = %ld\n", m, batch_size);
+             "size = %ld", m, batch_size);
 
   hasse_bounds(&hasse[0], &hasse[1], p);
 
