@@ -186,25 +186,13 @@ clgp_pow(void *E, GEN x, GEN n)
 }
 
 static int
-clgp_equal(GEN x, GEN y)
-{
-  pari_sp av = avma;
-  int res = gequal(redimag(x), redimag(y));
-  avma = av;
-  return res;
-}
-
-static int
 clgp_equal1(GEN x)
 {
-  pari_sp av = avma;
-  int res = gequal1(gel(redimag(x), 1));
-  avma = av;
-  return res;
+  return gequal1(gel(x, 1));
 }
 
 struct bb_group grp = {
-  clgp_mul, clgp_pow, NULL, hash_GEN, clgp_equal, clgp_equal1, NULL
+  clgp_mul, clgp_pow, NULL, hash_GEN, gequal, clgp_equal1, NULL
 };
 
 /**
@@ -1733,7 +1721,7 @@ simple_find_disc(long L, long inv, long L0)
        * only called for a few small L and it turns out that picking
        * the first h that's big enough works satisfactorily. */
       if (h >= L + 1) {
-        long n = itos(gen_order(primeform_u(D, L0), H, 0, &grp));
+        long n = itos(gen_order(redimag(primeform_u(D, L0)), H, 0, &grp));
         if (n == h)
           break;
       }
@@ -3318,7 +3306,7 @@ scanD0(long *tablelen, long maxd, long maxh, long L0)
     /* Check if ord(q) is not big enough to generate at least half the
      * class group (where q is the L0-primeform). */
     frm = primeform_u(DD, L0);
-    ordL = gen_order(frm, H, 0, &grp);
+    ordL = gen_order(redimag(frm), H, 0, &grp);
     n = itos(ordL);
     if (n < h/2 || (!L1 && n < h))
       continue;
