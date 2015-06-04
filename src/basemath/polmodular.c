@@ -1593,7 +1593,7 @@ polmodular_split_p_Flm(
     if (s > 1)
       inflate_polys(phi_modp, L, s);
 
-    if ((ulong) coeff(phi_modp, L + 1, L + 1) == p - 1)
+    if (ucoeff(phi_modp, L + 1, L + 1) == p - 1)
       break;
 
     if (switched_signs)
