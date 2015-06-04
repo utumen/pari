@@ -3156,7 +3156,7 @@ modpoly_pickD_primes(
       p = a2*L*L + t - 1;
       if ( !(p & 1))
         pari_err_BUG("modpoly_pickD_primes");
-      /* double check calculation just in case of overflow or other wierdness */
+      /* double check calculation just in case of overflow or other weirdness */
       if (t*t + v*v*L*L*absD != 4*p)
         pari_err_BUG("modpoly_pickD_primes");
       if (p > (1UL<<FF_BITS))
