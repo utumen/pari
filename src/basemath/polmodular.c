@@ -1459,11 +1459,7 @@ modfn_root(ulong j, norm_eqn_t ne, long inv)
     /* f^8 must be a root of X^3 - \gamma_2 X - 16 */
     g2 = Fl_sqrtl_pre(j, 3, p, pi);
 
-    pol = const_vecsmall(5, 0);
-    pol[1] = 0; /* 'x */
-    pol[2] = Fl_neg(16 % p, p);
-    pol[3] = Fl_neg(g2, p);
-    pol[5] = 1;
+    pol = mkvecsmall5(0UL, Fl_neg(16 % p, p), Fl_neg(g2, p), 0UL, 1UL);
     rts = Flx_roots(pol, p);
     for (i = 1; i < lg(rts); ++i) {
       if (eighth_root(&f, rts[i], p, pi))
