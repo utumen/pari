@@ -3284,7 +3284,7 @@ static D_entry *
 scanD0(long *tablelen, long maxd, long maxh, long L0)
 {
   GEN fact, DD, H, ordL, frm;
-  pari_sp av = avma;
+  pari_sp av;
   long *q, *e;
   long atkin_enum_primes[] = { 3,5,7,11,13,17,19,23,29,31,41,47,59,71, 0 };
   D_entry *tab;
@@ -3304,6 +3304,7 @@ scanD0(long *tablelen, long maxd, long maxh, long L0)
 
   tab = (D_entry *) stack_malloc((maxd/4)*sizeof(*tab)); /* Overestimate */
   cnt = 0;
+  av = avma;
 
   /* d = 7, 11, 15, 19, 23, ... */
   /* TODO: Why can we skip 8, 12, 16, etc? */
