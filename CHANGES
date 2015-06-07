@@ -5,6 +5,8 @@ Done for version 2.7.5 (released xx/10/2015):
 [last column crossreferences current development release 2.8.0]
 
   Fixed
+    1- forprime engine could skip (fast) sieve in favour of (slow)
+       nextprime [#1711]                                                 [F113]
 
 Done for version 2.7.4 (released 19/06/2015):
 [last column crossreferences current development release 2.8.0]
