@@ -14,6 +14,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "pari.h"
 #include "paripriv.h"
 
+#define dbg_printf(lvl) if (DEBUGLEVEL >= (lvl)) err_printf
+
 /**
  * SECTION: Functions dedicated to finding a j-invariant with a given
  * trace.
@@ -217,8 +219,8 @@ find_j_inv_with_given_trace(
   tx = cgetg(batch_size + 1, t_VECSMALL);
   ty = cgetg(batch_size + 1, t_VECSMALL);
 
-  dbg_printf(2, "  Selected torsion constraint m = %lu and batch "
-             "size = %ld", m, batch_size);
+  dbg_printf(2)("  Selected torsion constraint m = %lu and batch "
+             "size = %ld\n", m, batch_size);
 
   hasse_bounds(&hasse[0], &hasse[1], p);
 
@@ -586,7 +588,7 @@ select_classpoly_prime_pool(
     /* v_bound_aux = -4 z H(-D). */
     double v_bound_aux = -4.0 * z * hurwitz;
     ulong v;
-    dbg_printf(1, "z = %.2f", z);
+    dbg_printf(1)("z = %.2f\n", z);
     for (v = 1; ; ++v) {
       ulong pcount = 0, t, t_max, vfactors;
       ulong m_vsqr_D = v * v * (ulong)(-D);
@@ -630,13 +632,13 @@ select_classpoly_prime_pool(
       t_min[v] = t_max + 1;
 
       if (pcount) {
-        dbg_printf(2, "  Found %lu primes for v = %lu.", pcount, v);
+        dbg_printf(2)("  Found %lu primes for v = %lu.\n", pcount, v);
         if (gc_needed(av, 2))
           res = gerepilecopy(av, res);
       }
       if (prime_bits > min_prime_bits) {
-        dbg_printf(1, "Found %ld primes; total size %.2f bits.",
-                   glength(res), prime_bits);
+        dbg_printf(1)("Found %ld primes; total size %.2f bits.\n",
+                    glength(res), prime_bits);
         return gerepilecopy(av, res);
       }
     }
@@ -693,7 +695,7 @@ select_classpoly_primes(
   b = upper_bound_on_classpoly_coeffs(D, pcp);
   s = inv_height_factor(inv);
   b = b / s + height_margin(inv, D);
-  dbg_printf(1, "b = %.2f", b);
+  dbg_printf(1)("b = %.2f\n", b);
   min_prime_bits = k * b;
 
   prime_pool = select_classpoly_prime_pool(D, inv, min_prime_bits, delta, pcp);
@@ -718,7 +720,7 @@ select_classpoly_primes(
     if (prime_bits > b)
       break;
   }
-  dbg_printf(1, "Selected %ld primes; largest is %lu ~ 2^%.2f",
+  dbg_printf(1)("Selected %ld primes; largest is %lu ~ 2^%.2f\n",
              i, biggest_p, log2(biggest_p));
   return gerepilecopy(av, vecslice0(prime_pool, 1, i));
 }
@@ -1122,7 +1124,7 @@ find_jinv(
     tries = find_j_inv_with_given_trace(&j_t, ne, rho_inv, 0);
     if (j_t == 0)
       pari_err_BUG("polclass0: Couldn't find j-invariant with given trace.");
-    dbg_printf(2, "  j-invariant %ld has trace +/-%ld (%ld tries, 1/rho = %ld)",
+    dbg_printf(2)("  j-invariant %ld has trace +/-%ld (%ld tries, 1/rho = %ld)\n",
                j_t, ne->t, tries, rho_inv);
     *trace_tries += tries;
 
@@ -1153,16 +1155,16 @@ polclass_update_crt(
 
   setup_norm_eqn(ne, D, u, norm_eqn);
   p = ne->p;
-  dbg_printf(2, "p = %ld, t = %ld, v = %ld", p, ne->t, ne->v);
+  dbg_printf(2)("p = %ld, t = %ld, v = %ld\n", p, ne->t, ne->v);
 
   do {
     j = find_jinv(n_trace_curves, &endo_tries, &endo_cert, ne, inv, rho_inv, jdb);
     res = enum_j_with_endo_ring(j, endo_cert, ne, fdb, pcp, pcp_order(pcp));
   } while ( ! res);
 
-  dbg_printf(2, "  j-invariant %ld has correct endomorphism ring "
-             "(%ld tries)", j, endo_tries);
-  dbg_printf(4, "  all such j-invariants: %Ps", res);
+  dbg_printf(2)("  j-invariant %ld has correct endomorphism ring "
+             "(%ld tries)\n", j, endo_tries);
+  dbg_printf(4)("  all such j-invariants: %Ps\n", res);
 
   /* TODO: Clean this up; it's super ugly */
   if (only_trace) {
@@ -1171,7 +1173,7 @@ polclass_update_crt(
   } else {
     adjust_signs(res, ne, inv, T, e); /* FIXME */
     pol = gerepileupto(av, Flv_roots_to_pol(res, p, xvar));
-    dbg_printf(4, "  Hilbert polynomial mod %ld: %Ps", p, pol);
+    dbg_printf(4)("  Hilbert polynomial mod %ld: %Ps\n", p, pol);
     stab = ZX_incremental_CRT(hilb, pol, P, p);
   }
   return stab;
@@ -1219,7 +1221,7 @@ precalculate_coeff(
     if ( ! Z_issquareall(Tsqr, T))
       pari_err_BUG("polclass: square of trace is not square");
 
-    dbg_printf(1, "Classpoly trace (e = %ld) is %Ps; found with %.2f%% of the primes",
+    dbg_printf(1)("Classpoly trace (e = %ld) is %Ps; found with %.2f%% of the primes\n",
                e, *T, 100 * (i - 1) / (double) nprimes);
     *T = gerepileupto(av, *T);
     *d = e;
@@ -1258,7 +1260,7 @@ polclass0(long D, long inv, long xvar, GEN *db)
   (void) corediscs(D, &u);
   h = classno_wrapper(D);
 
-  dbg_printf(1, "D = %ld, conductor = %ld, inv = %ld", D, u, inv);
+  dbg_printf(1)("D = %ld, conductor = %ld, inv = %ld\n", D, u, inv);
 
   pcp = minimal_polycyclic_presentation(h, D, u, inv);
   prime_lst = select_classpoly_primes(&vfactors, &biggest_v, D, inv, k, delta, pcp);
@@ -1292,8 +1294,8 @@ polclass0(long D, long inv, long xvar, GEN *db)
       gerepileall(btop, 2, &H, &P);
   }
 
-  dbg_printf(1, "Total number of curves tested: %ld", n_curves_tested);
-  dbg_printf(1, "Result height: %.2f",
+  dbg_printf(1)("Total number of curves tested: %ld\n", n_curves_tested);
+  dbg_printf(1)("Result height: %.2f\n",
              dbllog2r(itor(gsupnorm(H, DEFAULTPREC), DEFAULTPREC)));
   return gerepileupto(ltop, H);
 }

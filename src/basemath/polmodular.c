@@ -14,20 +14,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "pari.h"
 #include "paripriv.h"
 
-void
-dbg_printf(ulong lvl, const char *fmt, ...)
-{
-  va_list args;
-  va_start(args, fmt);
-  if (lvl <= DEBUGLEVEL) {
-    pari_sp av = avma;
-    char *fmtnl = stack_strcat(fmt, "\n");
-    out_vprintf(pariErr, fmtnl, args);
-    avma = av;
-  }
-  va_end(args);
-}
-
+#define dbg_printf(lvl) if (DEBUGLEVEL >= (lvl)) err_printf
 
 /**
  * START Code from AVSs "class_inv.h"
@@ -199,27 +186,14 @@ clgp_pow(void *E, GEN x, GEN n)
 }
 
 static int
-clgp_equal(GEN x, GEN y)
-{
-  pari_sp av = avma;
-  int res = gequal(redimag(x), redimag(y));
-  avma = av;
-  return res;
-}
-
-static int
 clgp_equal1(GEN x)
 {
-  pari_sp av = avma;
-  int res = gequal1(gel(redimag(x), 1));
-  avma = av;
-  return res;
+  return gequal1(gel(x, 1));
 }
 
 struct bb_group grp = {
-  clgp_mul, clgp_pow, 0, hash_GEN, clgp_equal, clgp_equal1, 0
+  clgp_mul, clgp_pow, NULL, hash_GEN, gequal, clgp_equal1, NULL
 };
-
 
 /**
  * SECTION: Fixed-length dot-product-like functions on Fl's with
@@ -1448,15 +1422,13 @@ INLINE int
 safe_abs_sqrt(ulong *r, ulong x, ulong p, ulong pi)
 {
   if (krouu(x, p) == -1) {
+    if (p%4 == 1) return 0;
     x = Fl_neg(x, p);
-    if (krouu(x, p) == -1)
-      return 0;
   }
   *r = Fl_sqrt_pre(x, p, pi);
   return 1;
 }
 
-/* Assumes p = 1 (mod 4) */
 INLINE int
 eighth_root(ulong *r, ulong x, ulong p, ulong pi)
 {
@@ -1639,7 +1611,7 @@ polmodular_split_p_Flm(
     }
     switched_signs = 1;
   } while (1);
-  dbg_printf(4, "  Phi_%lu(X, Y) (mod %lu) = %Ps\n", L, p, phi_modp);
+  dbg_printf(4)("  Phi_%lu(X, Y) (mod %lu) = %Ps\n", L, p, phi_modp);
 
   return gerepileupto(ltop, phi_modp);
 }
@@ -1747,7 +1719,7 @@ simple_find_disc(long L, long inv, long L0)
        * only called for a few small L and it turns out that picking
        * the first h that's big enough works satisfactorily. */
       if (h >= L + 1) {
-        long n = itos(gen_order(primeform_u(D, L0), H, 0, &grp));
+        long n = itos(gen_order(redimag(primeform_u(D, L0)), H, 0, &grp));
         if (n == h)
           break;
       }
@@ -1894,7 +1866,7 @@ polmodular0_ZM(
                     "incompatible with", stoi(L), stoi(lvl));
   }
 
-  dbg_printf(1, "Calculating modular polynomial of level %lu", L);
+  dbg_printf(1)("Calculating modular polynomial of level %lu\n", L);
   if (L <= MAX_INTERNAL_MODPOLY_LEVEL)
     return polmodular_small_ZM(L, inv, db);
 
@@ -1922,7 +1894,7 @@ polmodular0_ZM(
     DK = dinfo->D0;
     cond = sqrt(D / DK);
     factu = factoru(cond);
-    dbg_printf(1, "Selected discriminant D = %ld = %ld^2 * %ld.",
+    dbg_printf(1)("Selected discriminant D = %ld = %ld^2 * %ld.\n",
                D, cond, DK);
 
     hilb = polclass0(DK, INV_J, 0, db);
@@ -1931,10 +1903,9 @@ polmodular0_ZM(
     if (cond > 1)
       polmodular_db_add_levels(db, gel(factu, 1), INV_J);
 
-    dbg_printf(1, "D = %ld, L0 = %lu, L1 = %lu", dinfo->D1, dinfo->L0, dinfo->L1);
-    dbg_printf(1, "n1 = %lu, n2 = %lu, dl1 = %lu, dl2_0 = %lu, dl2_1 = %lu",
-          dinfo->n1, dinfo->n2, dinfo->dl1, dinfo->dl2_0, dinfo->dl2_1);
-
+    dbg_printf(1)("D = %ld, L0 = %lu, L1 = %lu", dinfo->D1, dinfo->L0, dinfo->L1);
+    dbg_printf(1)("n1 = %lu, n2 = %lu, dl1 = %lu, dl2_0 = %lu, dl2_1 = %lu\n",
+                  dinfo->n1, dinfo->n2, dinfo->dl1, dinfo->dl2_0, dinfo->dl2_1);
     j_powers = 0;
     if (J) {
       compute_derivs = !!compute_derivs;
@@ -2519,7 +2490,7 @@ orientation_ambiguity(long D1, long L0, long inv_p1, long inv_p2, long inv_N)
        * ambiguities when converting j's to f's */
       if (eql_elt(Q, R, 1)
           && (eql_elt(Q, R, 2) || gequal(gel(Q, 2), gneg(gel(R, 2))))) {
-        dbg_printf(3, "Bad D=%ld, a^2=b^2 problem between inv_p1=%ld and inv_p2=%ld",
+        dbg_printf(3)("Bad D=%ld, a^2=b^2 problem between inv_p1=%ld and inv_p2=%ld\n",
                    D1, inv_p1, inv_p2);
         ambiguity = 1;
       } else {
@@ -2536,7 +2507,7 @@ orientation_ambiguity(long D1, long L0, long inv_p1, long inv_p2, long inv_N)
     GEN P = gsqr(primeform_u(D, L0));
     if (eql_elt(P, Q1, 1)
         || (inv_p2 && inv_p1 != inv_p2 && eql_elt(P, Q2, 1))) {
-      dbg_printf(3, "Bad D=%ld, a=b^{+/-2} problem between inv_N=%ld and L0=%ld",
+      dbg_printf(3)("Bad D=%ld, a=b^{+/-2} problem between inv_N=%ld and L0=%ld\n",
                  D1, inv_N, L0);
       ambiguity = 1;
     }
@@ -2558,8 +2529,8 @@ check_generators(
     pari_err_BUG("check_generators");
   *n1_ = n1;
   if (n1 < subgrp_sz/2 || ( ! L1 && n1 < subgrp_sz))  {
-    dbg_printf(3, "Bad D1=%ld with n1=%ld, h1=%ld, L1=%ld: "
-               "L0 and L1 don't span subgroup of size d in cl(D1)",
+    dbg_printf(3)("Bad D1=%ld with n1=%ld, h1=%ld, L1=%ld: "
+               "L0 and L1 don't span subgroup of size d in cl(D1)\n",
                D, n, h, L1);
     return 0;
   }
@@ -2572,8 +2543,8 @@ check_generators(
     res = gequal(Q, redimag(primeform_u(D1, L1)));
     avma = av;
     if (res) {
-      dbg_printf(3, "Bad D1=%ld, with n1=%ld, h1=%ld, L1=%ld: "
-                 "L1 generated by L0 in cl(D1)", D, n, h, L1);
+      dbg_printf(3)("Bad D1=%ld, with n1=%ld, h1=%ld, L1=%ld: "
+                 "L1 generated by L0 in cl(D1)\n", D, n, h, L1);
       return 0;
     }
   }
@@ -2598,7 +2569,7 @@ find_aux_primes(long aux_Li[], long flags, long L, long L0, long inv_N)
       if (p > MAX_L1)
         break;
       aux_Li[k++] = i;
-      dbg_printf(3, "aux_L[%ld]=%ld", k, p);
+      dbg_printf(3)("aux_L[%ld]=%ld\n", k, p);
       aux_Li[k] = 0;
     }
   } else {
@@ -2654,7 +2625,7 @@ calc_primes_for_discriminants(modpoly_disc_info Ds[], long Dcnt, long L, long mi
     }
   }
   if (totbits < minbits) {
-    dbg_printf(1, "Only obtained %ld of %ld bits using %ld discriminants",
+    dbg_printf(1)("Only obtained %ld of %ld bits using %ld discriminants\n",
                totbits, minbits, Dcnt);
     Dcnt = 0;
   }
@@ -2717,7 +2688,7 @@ modpoly_pickD(
   pfilter = inv_pfilter(inv);
 
   /* Now set level to 0 unless we will need to compute N-isogenies */
-  dbg_printf(1, "Using L0=%ld for L=%ld, d=%ld, inv_N=%ld, inv_deg=%ld",
+  dbg_printf(1)("Using L0=%ld for L=%ld, d=%ld, inv_N=%ld, inv_deg=%ld\n",
              L0, L, d, inv_N, inv_deg);
 
   /* Set largest acceptable L1. */
@@ -2731,8 +2702,8 @@ modpoly_pickD(
   Dcnt = 0;
   best_cost = 0;
   L_bits = log2(L);
-  dbg_printf(3, "use_L1=%ld", use_L1);
-  dbg_printf(3, "minbits = %ld", minbits);
+  dbg_printf(3)("use_L1=%ld\n", use_L1);
+  dbg_printf(3)("minbits = %ld\n", minbits);
 
   /*
    * TODO: Re-enable proper cost estimates.
@@ -2741,7 +2712,7 @@ modpoly_pickD(
    *   poly_root_step_cost(ell0,(ell0==2?1:0),(ell/2)*(ell/2)*(ell/2)*(ell/2),inv); */
   L0_root_step_cost = 1;
 
-  dbg_printf(3, "poly_root_step_cost(%ld,%ld,%ld,%ld)=%ld",
+  dbg_printf(3)("poly_root_step_cost(%ld,%ld,%ld,%ld)=%ld\n",
               L0,(L0==2?1:0),(L/2)*(L/2)*(L/2)*(L/2),inv,L0_root_step_cost);
   totbits = 0;
 
@@ -2759,13 +2730,13 @@ modpoly_pickD(
 
     /* compute class number */
     h0 = ((D0_entry.m & 2) ? 2*deg : deg);
-    dbg_printf(3, "D0=%ld", D0);
+    dbg_printf(3)("D0=%ld\n", D0);
 
     /* don't allow either inv_p1 or inv_p2 to ramify */
     if (kross(D0, L) < 1
         || (inv_p1 > 1 && kross(D0, inv_p1) < 1)
         || (inv_p2 > 1 && kross(D0, inv_p2) < 1)) {
-      dbg_printf(3, "Bad D0=%ld due to non-split L or ramified level", D0);
+      dbg_printf(3)("Bad D0=%ld due to non-split L or ramified level\n", D0);
       continue;
     }
 
@@ -2790,12 +2761,12 @@ modpoly_pickD(
     if (i > SMOOTH_PRIMES) {
       if (n0 < h0 || use_L1) {
         /* ...though we needed one. */
-        dbg_printf(3, "Bad D0=%ld because there is no good L1", D0);
+        dbg_printf(3)("Bad D0=%ld because there is no good L1\n", D0);
         continue;
       }
       L1 = 0;
     }
-    dbg_printf(3, "Good D0=%ld with L1=%ld, n0=%ld, h0=%ld, d=%ld",
+    dbg_printf(3)("Good D0=%ld with L1=%ld, n0=%ld, h0=%ld, d=%ld\n",
                D0, L1, n0, h0, d);
 
     /* We're finished if we have sufficiently many discriminants that satisfy
@@ -2811,7 +2782,7 @@ modpoly_pickD(
     /* m is the order of L0^n0 in L^2 D0? */
     m = primeform_exp_order(L0, n0, L * L * D0, n0 * (L - 1));
     if ( m < (L - 1)/2 ) {
-      dbg_printf(3, "Bad D0=%ld because %ld is less than (L-1)/2=%ld",
+      dbg_printf(3)("Bad D0=%ld because %ld is less than (L-1)/2=%ld\n",
                  D0, m, (L - 1)/2);
       continue;
     }
@@ -2902,7 +2873,7 @@ modpoly_pickD(
       } else {
         dl1 = -1;   /* fill it in later, no point in wasting the effort right now */
       }
-      dbg_printf(3, "Good D0=%ld, D1=%ld with q=%ld, L1=%ld, n1=%ld, h1=%ld",
+      dbg_printf(3)("Good D0=%ld, D1=%ld with q=%ld, L1=%ld, n1=%ld, h1=%ld\n",
                  D0, D1, q, L1, n1, h1);
       if (inv_deg && orientation_ambiguity(D1, L0, inv_p1, inv_p2, inv_N))
         continue;
@@ -2915,7 +2886,7 @@ modpoly_pickD(
 
       /* This restriction on m is not strictly necessary, but simplifies life later. */
       if (m < (L-1)/2 || (!L1 && m < L-1) ) {
-        dbg_printf(3, "Bad D2=%ld for D1=%ld, D0=%ld, with n2=%ld, h2=%ld, L1=%ld, "
+        dbg_printf(3)("Bad D2=%ld for D1=%ld, D0=%ld, with n2=%ld, h2=%ld, L1=%ld, "
                    "order of L0^n1 in cl(D2) is too small", D2, D1, D0, n2, h2, L1);
         continue;
       }
@@ -2932,9 +2903,9 @@ modpoly_pickD(
         Q1 = gpowgs(Q1, k);
         X = discrete_log(Q2, Q1, L - 1);
         if ( ! X) {
-          dbg_printf(3, "Bad D2=%ld for D1=%ld, D0=%ld, with n2=%ld, h2=%ld, L1=%ld, "
-              "form of norm L^2 not generated by L0 and L1",
-              D2, D1, D0, n2, h2, L1);
+          dbg_printf(3)("Bad D2=%ld for D1=%ld, D0=%ld, with n2=%ld, h2=%ld, L1=%ld, "
+                        "form of norm L^2 not generated by L0 and L1",
+                        D2, D1, D0, n2, h2, L1);
           continue;
         }
         dl2[0] = itos(X) * k;
@@ -2944,7 +2915,7 @@ modpoly_pickD(
         L1 = 0;  /* we don't need L1 */
 
       if ( ! L1 && use_L1) {
-        dbg_printf(3, "not using D2=%ld for D1=%ld, D0=%ld, with n2=%ld, h2=%ld, L1=%ld, "
+        dbg_printf(3)("not using D2=%ld for D1=%ld, D0=%ld, with n2=%ld, h2=%ld, L1=%ld, "
                    "because we don't need L1 but must use it",
                    D2, D1, D0, n2, h2, L1);
         continue;
@@ -2953,7 +2924,7 @@ modpoly_pickD(
        * modpoly doesn't handle it - we may change this in the future */
       if (L1 && ! dl2[1])
         continue;
-      dbg_printf(3, "Good D0=%ld, D1=%ld, D2=%ld with s=%ld^%ld, L1=%ld, dl2=%ld, n2=%ld, h2=%ld",
+      dbg_printf(3)("Good D0=%ld, D1=%ld, D2=%ld with s=%ld^%ld, L1=%ld, dl2=%ld, n2=%ld, h2=%ld\n",
                  D0, D1, D2, p, j, L1, dl2[0], n2, h2);
       enum_cost = 0;
       aux_L = aux_dl2 = 0;
@@ -3002,7 +2973,7 @@ modpoly_pickD(
       if ( ! modpoly_pickD_primes (0, 0, 0, 0, 0, &Dinfo.bits, minbits, &Dinfo))
         continue;
       cost = enum_cost + H_cost;
-      dbg_printf(3, "Best D2=%ld, D1=%ld, D0=%ld with s=%ld^%ld, L1=%ld, "
+      dbg_printf(3)("Best D2=%ld, D1=%ld, D0=%ld with s=%ld^%ld, L1=%ld, "
                  "n1=%ld, n2=%ld, aux_L=%ld, cost ratio %.2f, bits=%ld",
                  D2, D1, D0, p, j, L1, n1, n2,
                  aux_L, (double)cost/(d*(L-1)), Dinfo.bits);
@@ -3011,7 +2982,7 @@ modpoly_pickD(
         if (Dinfo.cost < Ds[j].cost)
           break;
       if (n2 > MAX_VOLCANO_FLOOR_SIZE && n2*(L1 ? 2 : 1) > 1.2* (d*(L-1)) ) {
-        dbg_printf(3, "Not using D1=%ld, D2=%ld for space reasons", D1, D2);
+        dbg_printf(3)("Not using D1=%ld, D2=%ld for space reasons\n", D1, D2);
         continue;
       }
       if (j == Dcnt && Dcnt == MODPOLY_MAX_DCNT)
@@ -3020,7 +2991,7 @@ modpoly_pickD(
       if (Dcnt == MODPOLY_MAX_DCNT)
         totbits -= Ds[Dcnt-1].bits;
       if (n2 > MAX_VOLCANO_FLOOR_SIZE)
-        dbg_printf(3, "totbits=%ld, minbits=%ld", totbits, minbits);
+        dbg_printf(3)("totbits=%ld, minbits=%ld\n", totbits, minbits);
       if (Dcnt < MODPOLY_MAX_DCNT)
         Dcnt++;
       for (k = Dcnt - 1; k > j; k--)
@@ -3036,10 +3007,10 @@ modpoly_pickD(
         break;
     } /* END FOR over small primes */
   } /* END WHILE over D0's */
-  dbg_printf(1, "  checked %ld fundamental discriminants to find suitable "
+  dbg_printf(1)("  checked %ld fundamental discriminants to find suitable "
              "discriminant (Dcnt = %ld)", how_many_D0s, Dcnt);
   if ( ! Dcnt) {
-    dbg_printf(1, "*** failed completely for L=%ld *** ", L);
+    dbg_printf(1)("*** failed completely for L=%ld *** \n", L);
     return 0;
   }
 
@@ -3198,7 +3169,7 @@ modpoly_pickD_primes(
         while (m < xcnt && xprimes[m] < p)
           m++;
         if (m < xcnt && p == xprimes[m]) {
-          dbg_printf(1, "skipping duplicate prime %ld", p);
+          dbg_printf(1)("skipping duplicate prime %ld\n", p);
           continue;
         }
       }
@@ -3224,15 +3195,15 @@ modpoly_pickD_primes(
         goto done;
     }
     if (vcnt)
-      dbg_printf(3, "%ld primes with v=%ld, maxp=%ld (%.2f bits)",
+      dbg_printf(3)("%ld primes with v=%ld, maxp=%ld (%.2f bits)\n",
                  vcnt, v, maxp, log2(maxp));
   }
 done:
   if ( ! n) {
-    dbg_printf(3, "check_primes failed completely for D=%ld", D);
+    dbg_printf(3)("check_primes failed completely for D=%ld\n", D);
     return 0;
   }
-  dbg_printf(3, "D=%ld: Found %ld primes totalling %0.2f of %ld bits",
+  dbg_printf(3)("D=%ld: Found %ld primes totalling %0.2f of %ld bits\n",
              D, n, bits, minbits);
   if (totbits && ! *totbits)
     *totbits = (long)bits;
@@ -3350,7 +3321,7 @@ scanD0(long *tablelen, long maxd, long maxh, long L0)
     /* Check if ord(q) is not big enough to generate at least half the
      * class group (where q is the L0-primeform). */
     frm = primeform_u(DD, L0);
-    ordL = gen_order(frm, H, 0, &grp);
+    ordL = gen_order(redimag(frm), H, 0, &grp);
     n = itos(ordL);
     if (n < h/2 || (!L1 && n < h))
       continue;
@@ -3360,7 +3331,7 @@ scanD0(long *tablelen, long maxd, long maxh, long L0)
      * by L0; stop as soon as such is found. */
     for (j = 0; ; j++) {
       if (n == h || (L1 && ! discrete_log(primeform_u(DD, L1), frm, n))) {
-        dbg_printf(1, "D0=%ld good with L1=%ld", D, L1);
+        dbg_printf(1)("D0=%ld good with L1=%ld\n", D, L1);
         break;
       }
       if ( ! L1) break;
@@ -3445,7 +3416,7 @@ discriminant_with_classno_at_least(
   L0 = select_L0(L, inv, L0);
   tab = scanD0(&tablen, maxd, maxh, L0);
   flags = 0;
-  dbg_printf(1, "Found %ld potential fundamental discriminants", tablen);
+  dbg_printf(1)("Found %ld potential fundamental discriminants\n", tablen);
 
   minbits = modpoly_height_bound(L, inv);
   Dcnt = modpoly_pickD(Ds, L, inv, L0, minbits, flags, tab, tablen);
