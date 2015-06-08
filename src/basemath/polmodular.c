@@ -216,22 +216,8 @@ clgp_equal1(GEN x)
   return res;
 }
 
-static GEN
-clgp_rand(void *E)
-{
-  pari_sp av = avma;
-  long D = *(long *) E;
-  ulong a, b, c;
-  do
-    a = pari_rand();
-  while ( ! a);
-  b = pari_rand();
-  c = (b * b - D) / (4 * a);
-  return gerepileupto(av, redimag(mkqfis(a, b, c)));
-}
-
 struct bb_group grp = {
-  clgp_mul, clgp_pow, clgp_rand, hash_GEN, clgp_equal, clgp_equal1, 0
+  clgp_mul, clgp_pow, 0, hash_GEN, clgp_equal, clgp_equal1, 0
 };
 
 
