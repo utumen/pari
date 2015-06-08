@@ -2848,13 +2848,16 @@ modpoly_pickD(
 
     btop = avma;
     /* For each small prime... */
-    for ( i = 0 ; i <= SMOOTH_PRIMES ; i++ ) {
+    for (i = 0; i <= SMOOTH_PRIMES; i++) {
       avma = btop;
       /* i = 0 corresponds to 1, which we do not want to skip! (i.e. DK = D) */
       if (i) {
         if (inv_odd_conductor(inv) && i == 1)
           continue;
         p = PRIMES[i];
+        /* Don't allow large factors in the conductor. */
+        if (p > max_L1)
+          break;
         if (p == L0 || p == L1 || p == L || p == inv_p1 || p == inv_p2)
           continue;
         p_bits = log2(p);
