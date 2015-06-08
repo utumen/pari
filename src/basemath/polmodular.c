@@ -1931,7 +1931,7 @@ polmodular0_ZM(
     if (cond > 1)
       polmodular_db_add_levels(db, gel(factu, 1), INV_J);
 
-    dbg_printf(1, "L0 = %lu, L1 = %lu", dinfo->L0, dinfo->L1);
+    dbg_printf(1, "D = %ld, L0 = %lu, L1 = %lu", dinfo->D1, dinfo->L0, dinfo->L1);
     dbg_printf(1, "n1 = %lu, n2 = %lu, dl1 = %lu, dl2_0 = %lu, dl2_1 = %lu",
           dinfo->n1, dinfo->n2, dinfo->dl1, dinfo->dl2_0, dinfo->dl2_1);
 
