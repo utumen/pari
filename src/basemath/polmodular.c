@@ -1851,9 +1851,9 @@ GEN
 polmodular0_ZM(
   long L, long inv, GEN J, GEN Q, int compute_derivs, GEN *db)
 {
-  pari_sp ltop = avma, zztop;
-  long d, Dcnt;
-  GEN modpoly, P = gen_1;
+  pari_sp ltop = avma;
+  long k, d, Dcnt, nprimes = 0;
+  GEN modpoly, plist;
   modpoly_disc_info Ds[MODPOLY_MAX_DCNT];
 
   long lvl = inv_level(inv);
@@ -1867,15 +1867,12 @@ polmodular0_ZM(
     return polmodular_small_ZM(L, inv, db);
 
   Dcnt = discriminant_with_classno_at_least(Ds, L, inv);
+  for (d = 0; d < Dcnt; ++d) nprimes += Ds[d].nprimes;
+  modpoly = cgetg(nprimes+1, t_VEC);
+  plist = cgetg(nprimes+1, t_VECSMALL);
+  k = 1;
 
-  if (J)
-    modpoly = ZM_init_CRT(zero_Flm(L + 2, compute_derivs ? 3 : 1), 1);
-  else
-    modpoly = ZM_init_CRT(zero_Flm(L + 2, L + 2), 1);
-
-  zztop = avma;
   for (d = 0; d < Dcnt; ++d) {
-    pari_sp btop;
     long D, DK, i;
     ulong cond;
     GEN j_powers, factu, hilb;
@@ -1908,8 +1905,7 @@ polmodular0_ZM(
       j_powers = Fp_powers(J, L + 1, Q);
     }
 
-    btop = avma;
-    for (i = 0; i < dinfo->nprimes; ++i) {
+    for (i = 0; i < dinfo->nprimes; ++i, k++) {
       pari_sp av = avma;
       ulong p = dinfo->primes[i];
       ulong t = dinfo->traces[i];
@@ -1923,15 +1919,12 @@ polmodular0_ZM(
         modpoly_modp = eval_modpoly_modp(modpoly_modp, j_powers, ne, compute_derivs);
         modpoly_modp = gerepileupto(av, modpoly_modp);
       }
-      (void) ZM_incremental_CRT(&modpoly, modpoly_modp, &P, p);
-
-      if (gc_needed(btop, 2))
-        gerepileall(btop, 2, &modpoly, &P);
+      gel(modpoly, k) = modpoly_modp;
+      plist[k] = p;
     }
     modpoly_disc_info_clear(dinfo);
-    gerepileall(zztop, 2, &modpoly, &P);
   }
-
+  modpoly = nmV_chinese_center(modpoly, plist, NULL);
   if (J)
     return gerepileupto(ltop, FpM_red(modpoly, Q));
   return gerepileupto(ltop, modpoly);
