@@ -285,7 +285,7 @@ zero_block(long len)
 
   blk = cgetg_block(len + 1, t_VEC);
   for (i = 1; i <= len; ++i)
-    gel(blk, i) = 0;
+    gel(blk, i) = NULL;
   return blk;
 }
 
@@ -369,7 +369,7 @@ polmodular_db_add_level(GEN *DB, long L, long inv)
   }
   if ( ! gel(db, L)) {
     pari_sp av = avma;
-    gel(db, L) = gclone(polmodular0_ZM(L, inv, 0, 0, 0, DB));
+    gel(db, L) = gclone(polmodular0_ZM(L, inv, NULL, NULL, 0, DB));
     avma = av;
   }
 }
@@ -1902,7 +1902,7 @@ polmodular0_ZM(
     dbg_printf(1)("D = %ld, L0 = %lu, L1 = %lu", dinfo->D1, dinfo->L0, dinfo->L1);
     dbg_printf(1)("n1 = %lu, n2 = %lu, dl1 = %lu, dl2_0 = %lu, dl2_1 = %lu\n",
                   dinfo->n1, dinfo->n2, dinfo->dl1, dinfo->dl2_0, dinfo->dl2_1);
-    j_powers = 0;
+    j_powers = NULL;
     if (J) {
       compute_derivs = !!compute_derivs;
       j_powers = Fp_powers(J, L + 1, Q);
@@ -2206,8 +2206,8 @@ static GEN
 polmodular_small_ZM(long L, long inv, GEN *db)
 {
   pari_sp av = avma;
-  phi_fn f = 0;
-  GEN mp = 0;
+  phi_fn f = NULL;
+  GEN mp = NULL;
 
   switch (L) {
   case 2:
@@ -2475,7 +2475,7 @@ orientation_ambiguity(long D1, long L0, long inv_p1, long inv_p2, long inv_N)
   pari_sp av = avma;
   long ambiguity = 0;
   GEN D = stoi(D1);
-  GEN Q1 = primeform_u(D, inv_p1), Q2 = 0;
+  GEN Q1 = primeform_u(D, inv_p1), Q2 = NULL;
 
   if (inv_p2 > 1) {
     if (inv_p1 != inv_p2) {
