@@ -285,7 +285,7 @@ zero_block(long len)
 
   blk = cgetg_block(len + 1, t_VEC);
   for (i = 1; i <= len; ++i)
-    gel(blk, i) = NULL;
+    gel(blk, i) = gen_0;
   return blk;
 }
 
@@ -306,36 +306,12 @@ polmodular_db_init(long inv)
   gel(res, 1) = jdb;
   if (inv != INV_J) {
     fdb = zero_block(DEFAULT_MODPOL_DB_LEN);
-    fdb[1] = inv; /* Hackety hack hack */
     gel(res, 2) = fdb;
   } else {
-    gel(res, 2) = jdb;
+    gel(res, 2) = gen_0;
   }
   return res;
 }
-
-
-INLINE void
-unclone_db(GEN db)
-{
-  long i, len = lg(db);
-  for (i = 2; i < len; ++i) {
-    if (gel(db, i))
-      gunclone(gel(db, i));
-  }
-  killblock(db);
-}
-
-
-void
-polmodular_db_clear(GEN db)
-{
-  if (gel(db, 2) != gel(db, 1))
-    unclone_db(gel(db, 2));
-  unclone_db(gel(db, 1));
-  killblock(db);
-}
-
 
 void
 polmodular_db_add_level(GEN *DB, long L, long inv)
@@ -347,7 +323,7 @@ polmodular_db_add_level(GEN *DB, long L, long inv)
     db = gel(*DB, 1);
   } else {
     db = gel(*DB, 2);
-    if ( ! db || db[1] != inv)
+    if ( db == gen_0)
       pari_err_BUG("polmodular_db_add_level");
   }
 
@@ -360,14 +336,12 @@ polmodular_db_add_level(GEN *DB, long L, long inv)
     for (i = 1; i <= max_L; ++i)
       gel(newdb, i) = gel(db, i);
     for (i = max_L + 1; i <= newlen; ++i)
-      gel(newdb, i) = 0;
+      gel(newdb, i) = gen_0;
     killblock(db);
     /* NB: Uses the fact that INV_J == 0 */
     gel(*DB, 2 - !inv) = db = newdb;
-    if (inv == INV_J && gel(*DB, 2)[1] == INV_J)
-      gel(*DB, 2) = db;
   }
-  if ( ! gel(db, L)) {
+  if ( gel(db, L) == gen_0) {
     pari_sp av = avma;
     gel(db, L) = gclone(polmodular0_ZM(L, inv, NULL, NULL, 0, DB));
     avma = av;
@@ -397,7 +371,7 @@ GEN
 polmodular_db_getp(GEN db, long L, ulong p)
 {
   GEN f = gel(db, L);
-  if ( ! f)
+  if (f == gen_0)
     pari_err_BUG("polmodular_db_getp");
   return ZM_to_Flm(f, p);
 }
@@ -1946,7 +1920,7 @@ polmodular_ZM(long L, long inv)
 
   db = polmodular_db_init(inv);
   Phi = polmodular0_ZM(L, inv, 0, 0, 0, &db);
-  polmodular_db_clear(db);
+  gunclone_deep(db);
 
   return Phi;
 }
@@ -2005,7 +1979,7 @@ Fp_polmodular_evalx(
   db = polmodular_db_init(inv);
   phi = polmodular0_ZM(L, inv, J, P, compute_derivs, &db);
   phi = RgM_to_RgXV(phi, v);
-  polmodular_db_clear(db);
+  gunclone_deep(db);
   return gerepilecopy(av, compute_derivs ? phi : gel(phi, 1));
 }
 
