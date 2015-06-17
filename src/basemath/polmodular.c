@@ -197,7 +197,7 @@ struct bb_group grp = {
 
 /**
  * SECTION: Fixed-length dot-product-like functions on Fl's with
- * precomuted inverse.
+ * precomputed inverse.
  */
 
 /* Computes x0y1 + y0x1 (mod p); assumes p < 2^63. */
