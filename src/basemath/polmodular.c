@@ -439,7 +439,7 @@ modpoly_disc_info_clear(modpoly_disc_info *dinfo)
 
 static long
 discriminant_with_classno_at_least(
-  modpoly_disc_info Ds[MODPOLY_MAX_DCNT], ulong L, long inv);
+  modpoly_disc_info Ds[MODPOLY_MAX_DCNT], long L, long inv);
 
 /* NB: The actual table is included at the end of the file. */
 
@@ -3343,7 +3343,7 @@ scanD0(long *tablelen, long *minD, long maxD, long maxh, long L0)
  */
 static long
 discriminant_with_classno_at_least(
-  modpoly_disc_info Ds[MODPOLY_MAX_DCNT], ulong L, long inv)
+  modpoly_disc_info Ds[MODPOLY_MAX_DCNT], long L, long inv)
 {
   enum { SMALL_L_BOUND = 101 };
   long minD, maxD, maxh, L0, max_L1, minbits, Dcnt, flags, s, d, h, i, tmp;
