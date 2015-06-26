@@ -438,7 +438,8 @@ modpoly_disc_info_clear(modpoly_disc_info *dinfo)
 #define MODPOLY_MAX_DCNT    64
 
 static long
-discriminant_with_classno_at_least(modpoly_disc_info Ds[MODPOLY_MAX_DCNT], ulong L, long inv);
+discriminant_with_classno_at_least(
+  modpoly_disc_info Ds[MODPOLY_MAX_DCNT], ulong L, long inv);
 
 /* NB: The actual table is included at the end of the file. */
 
@@ -2659,7 +2660,7 @@ calc_primes_for_discriminants(modpoly_disc_info Ds[], long Dcnt, long L, long mi
  */
 static long
 modpoly_pickD(
-  modpoly_disc_info Ds[MODPOLY_MAX_DCNT], long L, long inv, long L0, long minbits, long flags,
+  modpoly_disc_info Ds[MODPOLY_MAX_DCNT], long L, long inv, long L0, long max_L1, long minbits, long flags,
   D_entry *tab, long tablen)
 {
   pari_sp ltop = avma, btop;
@@ -2668,7 +2669,7 @@ modpoly_pickD(
   pari_timer T;
   long p, q, L1, L2, aux_L, aux_dl2, aux_Li[AUX_LS+1], D0_aux_Ls[AUX_LS+1];
   long tmp, inv_p1, inv_p2;
-  long inv_N, inv_deg, max_L1, deg, use_L1, twofactor, pfilter, Dcnt;
+  long inv_N, inv_deg, deg, use_L1, twofactor, pfilter, Dcnt;
   long how_many_D0s = 0;
   double D0_bits, p_bits, L_bits;
   long D0, D1, D2, m, h0, h1, h2, n0, n1, n2, dl1, dl2[2], d, cost, enum_cost, H_cost, best_cost, totbits, L0_root_step_cost;
@@ -2690,9 +2691,6 @@ modpoly_pickD(
   /* Now set level to 0 unless we will need to compute N-isogenies */
   dbg_printf(1)("Using L0=%ld for L=%ld, d=%ld, inv_N=%ld, inv_deg=%ld\n",
              L0, L, d, inv_N, inv_deg);
-
-  /* Set largest acceptable L1. */
-  max_L1 = L/2+2;    /* for L=11 we need L1=7 for j */
 
   /* We use L1 if (L0|L) == 1 or if we are forced to by flags. */
   use_L1 = (kross(L0,L) > 0 || (flags & MODPOLY_USE_L1));
@@ -2786,17 +2784,9 @@ modpoly_pickD(
                  D0, m, (L - 1)/2);
       continue;
     }
+    /* Heuristic.  Doesn't end up contributing much. */
+    H_cost = 2 * deg * deg;
 
-    /*
-     * TODO: Re-enable proper cost estimates.
-     */
-    /* empirically, we get better results by overweighting this cost? */
-    /*From avs: H_cost = poly_split_root_costs_48[deg] / ell0_root_step_cost; */
-    H_cost = deg;
-
-    /* If the degree is even, we calculate the square root and so the H_cost is halved. */
-    if ( !(deg & 1))
-      H_cost >>= 1;
     /* remove inert primes from list of auxilliary candidates */
     for (i = 0, j = 0; aux_Li[i]; i++) {
       if ((D0_entry.m >> (2*aux_Li[i])) & 3)
@@ -2926,33 +2916,14 @@ modpoly_pickD(
         continue;
       dbg_printf(3)("Good D0=%ld, D1=%ld, D2=%ld with s=%ld^%ld, L1=%ld, dl2=%ld, n2=%ld, h2=%ld\n",
                  D0, D1, D2, p, j, L1, dl2[0], n2, h2);
-      enum_cost = 0;
-      aux_L = aux_dl2 = 0;
-      for (j = 0 ; (L2 = D0_aux_Ls[j]); j++) {
-        long cost_factor, k;
-        if (L2 == p)
-          continue;
-        if ( ! primeform_discrete_log(&k, L0, L2, n2, D2))
-          continue;
-        if (k > n2/2)
-          k = n2 - k;
-        /*
-         * TODO: Re-enable proper cost estimates.
-         */
-        /*From avs: cost_factor = poly_gcd_step_cost(ell0,ell2,-D2,inv) / ell0_root_step_cost; */
-        cost_factor = 1;
-        m = (k-1) + ((L1 ? 2*n2 : n2) - k) * cost_factor;
-        if ( ! enum_cost || m < enum_cost ) {
-          enum_cost = m;
-          aux_L = L2;
-          aux_dl2 = k;
-        }
-      }
-      if ( ! enum_cost)
-        enum_cost = (L1 ? 2*n2 : n2);
-      if (best_cost && H_cost + enum_cost > 2.2*best_cost)
+
+      /* This is estimate is heuristic and fiddling with the
+       * parameters 5 and 0.25 can change things quite a bit. */
+      enum_cost = n2 * (5 * L0 * L0 + 0.25 * L1 * L1);
+      cost = enum_cost + H_cost;
+      if (best_cost && cost > 2.2*best_cost)
         break;
-      if (best_cost && H_cost + enum_cost >= 0.99*best_cost)
+      if (best_cost && cost >= 0.99*best_cost)
         continue;
 
       Dinfo.L = L;
@@ -2965,15 +2936,14 @@ modpoly_pickD(
       Dinfo.dl1 = dl1;
       Dinfo.dl2_0 = dl2[0];
       Dinfo.dl2_1 = dl2[1];
-      Dinfo.cost = H_cost + enum_cost;
+      Dinfo.cost = cost;
       Dinfo.aux_L = aux_L;
       Dinfo.aux_dl2 = aux_dl2;
       Dinfo.inv = inv;
 
       if ( ! modpoly_pickD_primes (0, 0, 0, 0, 0, &Dinfo.bits, minbits, &Dinfo))
         continue;
-      cost = enum_cost + H_cost;
-      dbg_printf(3)("Best D2=%ld, D1=%ld, D0=%ld with s=%ld^%ld, L1=%ld, "
+      dbg_printf(2)("Best D2=%ld, D1=%ld, D0=%ld with s=%ld^%ld, L1=%ld, "
                  "n1=%ld, n2=%ld, aux_L=%ld, cost ratio %.2f, bits=%ld\n",
                  D2, D1, D0, p, j, L1, n1, n2,
                  aux_L, (double)cost/(d*(L-1)), Dinfo.bits);
@@ -3007,8 +2977,8 @@ modpoly_pickD(
         break;
     } /* END FOR over small primes */
   } /* END WHILE over D0's */
-  dbg_printf(1)("  checked %ld fundamental discriminants to find suitable "
-             "discriminant (Dcnt = %ld)\n", how_many_D0s, Dcnt);
+  dbg_printf(1)("  checked %ld of %ld fundamental discriminants to find suitable "
+                "discriminant (Dcnt = %ld)\n", how_many_D0s, tablen, Dcnt);
   if ( ! Dcnt) {
     dbg_printf(1)("*** failed completely for L=%ld *** \n", L);
     return 0;
@@ -3255,19 +3225,18 @@ _qsort_cmp(const void *a, const void *b)
  *   satisfies the properties above
  */
 static D_entry *
-scanD0(long *tablelen, long maxd, long maxh, long L0)
+scanD0(long *tablelen, long *minD, long maxD, long maxh, long L0)
 {
   GEN fact, DD, H, ordL, frm;
   pari_sp av;
   long *q, *e;
-  long atkin_enum_primes[] = { 3,5,7,11,13,17,19,23,29,31,41,47,59,71, 0 };
   D_entry *tab;
   ulong m, x;
-  long h, d, D, p, n;
+  long h, d, D, n;
   long L1, cnt, i, j, k;
 
-  if (maxd < 0)
-    maxd = -maxd;
+  if (maxD < 0)
+    maxD = -maxD;
 
   /* NB: As seen in the loop below, the real class number of D can be */
   /* 2*maxh if cl(D) is cyclic. */
@@ -3276,13 +3245,13 @@ scanD0(long *tablelen, long maxd, long maxh, long L0)
 
   /* Not checked, but L0 should be 2, 3, 5 or 7. */
 
-  tab = (D_entry *) stack_malloc((maxd/4)*sizeof(*tab)); /* Overestimate */
+  tab = (D_entry *) stack_malloc((maxD/4)*sizeof(*tab)); /* Overestimate */
   cnt = 0;
   av = avma;
 
   /* d = 7, 11, 15, 19, 23, ... */
   /* TODO: Why can we skip 8, 12, 16, etc? */
-  for (d = 7, cnt = 0; d <= maxd; d += 4) {
+  for (d = *minD, cnt = 0; d <= maxD; d += 4) {
     D = -d;
     /* Check to see if (D | L0) = 1 */
     if (kross(D, L0) < 1)
@@ -3344,34 +3313,6 @@ scanD0(long *tablelen, long maxd, long maxh, long L0)
      * subgroup of cl(D) (hence implying that we need L1) or if q
      * generates the whole class group. */
     m = (n < h ? 1 : 0);
-
-    /* Set p to the smallest Atkin prime that divides D. */
-    for (i = 0; (p=atkin_enum_primes[i]); i++) {
-      if (-D > p && ! (-D % p))
-        break;
-    }
-
-    /* divide h by 2 if D has small prime divisor. */
-    if (p) {
-      /* if D has a small prime divisor, we can use a class poly of
-       * degree h/2, so we let h be up to 2maxh here */
-      h >>= 1;
-      m += 2;
-    } else {
-      /* don't allow h > maxh for cases where we can't efficiently
-       * convert atkin invariants, but still take advantage of degree
-       * h/2 class poly */
-      if (h > maxh)
-        continue;
-      for (i = 12 ; (p=PRIMES[i]) < MAX_ATKIN ; i++)
-        if (-D > p && ! (D%p))
-          break;
-      if (p < MAX_ATKIN) {
-        h >>= 1;
-        m += 2;
-      }
-    }
-
     /* bits i and i+1 of m give the 2-bit number 1 + (D|p) where p is
      * the ith prime. */
     for (i = 1 ; i <= ((BITS_IN_LONG >> 1) - 1); i++) {
@@ -3390,6 +3331,7 @@ scanD0(long *tablelen, long maxd, long maxh, long L0)
   /* Sort the table */
   qsort(tab, cnt, sizeof(*tab), _qsort_cmp);
   *tablelen = cnt;
+  *minD = d;
   return tab;
 }
 
@@ -3403,28 +3345,91 @@ static long
 discriminant_with_classno_at_least(
   modpoly_disc_info Ds[MODPOLY_MAX_DCNT], ulong L, long inv)
 {
-  long maxd, maxh, L0, minbits, Dcnt, flags;
+  enum { SMALL_L_BOUND = 101 };
+  long minD, maxD, maxh, L0, max_L1, minbits, Dcnt, flags, s, d, h, i, tmp;
   D_entry *tab;
   long tablen;
   pari_sp av = avma;
+  float eps, last_eps = INFINITY, cost;
+  modpoly_disc_info lastD;
 
-  L0 = 0;
-  /* TODO: Pick maxd more intelligently */
-  maxd = 10000;
+  s = inv_sparse_factor(inv);
+  d = s;
+  /*d = ui_ceil_ratio(L + 1, d) + 1; */
+  tmp = (L + 1) / d;
+  d = ((tmp * d < (L + 1)) ? tmp + 1 : tmp);
+  d += 1;
+
+  maxD = 10000;
   maxh = L + 4;
 
-  L0 = select_L0(L, inv, L0);
-  tab = scanD0(&tablen, maxd, maxh, L0);
   flags = 0;
-  dbg_printf(1)("Found %ld potential fundamental discriminants\n", tablen);
-
+  L0 = select_L0(L, inv, 0);
+  max_L1 = L / 2 + 2;    /* for L=11 we need L1=7 for j */
   minbits = modpoly_height_bound(L, inv);
-  Dcnt = modpoly_pickD(Ds, L, inv, L0, minbits, flags, tab, tablen);
+  minD = 7;
+  while (1) {
+    /* TODO: Find a way to re-use tab when we need multiple modpolys */
+    tab = scanD0(&tablen, &minD, maxD, maxh, L0);
+    dbg_printf(1)("Found %ld potential fundamental discriminants\n", tablen);
 
-  if ( ! Dcnt)
-    pari_err(e_ARCH, "modular polynomial of given level and invariant");
+    Dcnt = modpoly_pickD(Ds, L, inv, L0, max_L1, minbits, flags, tab, tablen);
+    eps = 0.0;
+    cost = 0.0;
 
-  /* TODO: Find a way to re-use tab when we need multiple modpolys */
-  avma = av;
+    if (Dcnt) {
+      long n1 = 0;
+      for (i = 0; i < Dcnt; ++i) {
+        n1 = maxss(n1, Ds[i].n1);
+        cost += Ds[i].cost;
+      }
+
+      /* Require n1 to be within 5% of L. */
+      eps = (n1 * s - L) / (float)L;
+      if (L / s <= SMALL_L_BOUND || eps < 0.05)
+        break;
+#if 0
+      /* NB: This relaxation appears to be necessary only for
+       * invariants other than J */
+      if (eps > last_eps && last_eps < 0.15) {
+        /* Increasing the search space got a worse result, so quit. */
+        pari_printf(" *** Eps = %.1f > %.1f so quit while ahead\n", 100*eps, 100*last_eps);
+        Ds[0] = lastD;
+        eps = last_eps;
+        break;
+      }
+#endif
+      lastD = Ds[0];
+    } else {
+      if (log2(maxD) > BITS_IN_LONG - 2 * (log2(L) + 2))
+        pari_err(e_ARCH, "modular polynomial of given level and invariant");
+    }
+    last_eps = eps;
+    maxD *= 2;
+    minD += 4;
+    if (DEBUGLEVEL > 1) {
+      for (i = 0; i < Dcnt; ++i) {
+        av = avma;
+        h = itos(classno(stoi(Ds[0].D1)));
+        avma = av;
+        pari_printf(" *** Best D = %ld, h = %ld, u = %ld, L0 = %ld, L1 = %ld, n1 = %ld, n2 = %ld\n",
+            Ds[i].D1, h, (long)sqrt(Ds[i].D1 / Ds[i].D0), Ds[i].L0, Ds[i].L1, Ds[i].n1, Ds[i].n2);
+      }
+      pari_printf(" *** Doubling discriminant search space (closest: %.1f%%, cost ratio: %.1f)...\n",
+          eps*100, cost/(float)(d*(L-1)));
+    }
+  }
+  if (DEBUGLEVEL > 0) {
+    err_printf("Found discriminant(s):\n");
+    for (i = 0; i < Dcnt; ++i) {
+      av = avma;
+      h = itos(classno(stoi(Ds[0].D1)));
+      avma = av;
+      err_printf("  D = %ld, h = %ld, u = %ld, L0 = %ld, L1 = %ld, n1 = %ld, n2 = %ld, cost = %ld\n",
+          Ds[i].D1, h, (long)sqrt(Ds[i].D1 / Ds[i].D0), Ds[i].L0, Ds[i].L1, Ds[i].n1, Ds[i].n2,
+          Ds[i].cost);
+    }
+    err_printf("(off target by %.1f%%, cost ratio: %.1f)\n", eps*100, cost/(float)(d*(L-1)));
+  }
   return Dcnt;
 }
