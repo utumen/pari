@@ -3262,7 +3262,7 @@ scanD0(long *tablelen, long *minD, long maxD, long maxh, long L0)
      * by L0; stop as soon as such is found. */
     for (j = 0; ; j++) {
       if (n == h || (L1 && ! discrete_log(primeform_u(DD, L1), frm, n))) {
-        dbg_printf(1)("D0=%ld good with L1=%ld\n", D, L1);
+        dbg_printf(2)("D0=%ld good with L1=%ld\n", D, L1);
         break;
       }
       if ( ! L1) break;
@@ -3369,15 +3369,15 @@ discriminant_with_classno_at_least(
     last_eps = eps;
     maxD *= 2;
     minD += 4;
-    if (DEBUGLEVEL > 1) {
+    if (DEBUGLEVEL > 0) {
       for (i = 0; i < Dcnt; ++i) {
         av = avma;
         h = itos(classno(stoi(Ds[0].D1)));
         avma = av;
-        pari_printf(" *** Best D = %ld, h = %ld, u = %ld, L0 = %ld, L1 = %ld, n1 = %ld, n2 = %ld\n",
+        err_printf("  Best D = %ld, h = %ld, u = %ld, L0 = %ld, L1 = %ld, n1 = %ld, n2 = %ld\n",
             Ds[i].D1, h, (long)sqrt(Ds[i].D1 / Ds[i].D0), Ds[i].L0, Ds[i].L1, Ds[i].n1, Ds[i].n2);
       }
-      pari_printf(" *** Doubling discriminant search space (closest: %.1f%%, cost ratio: %.1f)...\n",
+      err_printf("  Doubling discriminant search space (closest: %.1f%%, cost ratio: %.1f)...\n",
           eps*100, cost/(float)(d*(L-1)));
     }
   }
