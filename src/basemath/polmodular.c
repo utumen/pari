@@ -419,8 +419,6 @@ typedef struct {
   long dl2_0;    /* These two are (m, n) such that L0^m L1^n = form of norm L^2 in D2 */
   long dl2_1;    /* This n is always 1 or 0. */
   long cost;     /* cost to enumerate  subgroup of cl(L^2D): subgroup size is n2 if L1=0, 2*n2 o.w. */
-  long aux_L;
-  long aux_dl2;  /* DL(L0, aux_L) */
   long bits;
   ulong *primes;
   ulong *traces;
@@ -2309,7 +2307,6 @@ static const long PRIMES[] = {
 };
 
 #define MAX_L1      255
-#define AUX_LS      6   /* maximum number of auxilliary primes to test */
 
 typedef struct {
   ulong m;
@@ -2554,30 +2551,6 @@ check_generators(
 
 #define MAX_VOLCANO_FLOOR_SIZE 100000000
 
-static void
-find_aux_primes(long aux_Li[], long flags, long L, long L0, long inv_N)
-{
-  /* make a list of candidate auxilliary primes that will be used to
-   * accelerate enumeration of L0-isogeny cycles */
-  if ( !(flags & MODPOLY_NO_AUX_L)) {
-    long i, k;
-    for (i = 1, k = 0; i <= SMOOTH_PRIMES && k < AUX_LS; i++) {
-      long p = PRIMES[i];
-      if (p <= L0 || p == L)
-        continue;
-      if ( ! (inv_N%p))
-        continue;
-      if (p > MAX_L1)
-        break;
-      aux_Li[k++] = i;
-      dbg_printf(3)("aux_L[%ld]=%ld\n", k, p);
-      aux_Li[k] = 0;
-    }
-  } else {
-    aux_Li[0] = 0;
-  }
-}
-
 static long
 calc_primes_for_discriminants(modpoly_disc_info Ds[], long Dcnt, long L, long minbits)
 {
@@ -2667,7 +2640,7 @@ modpoly_pickD(
   D_entry D0_entry;
   modpoly_disc_info Dinfo;
   pari_timer T;
-  long p, q, L1, L2, aux_L, aux_dl2, aux_Li[AUX_LS+1], D0_aux_Ls[AUX_LS+1];
+  long p, q, L1;
   long tmp, inv_p1, inv_p2;
   long inv_N, inv_deg, deg, use_L1, twofactor, pfilter, Dcnt;
   long how_many_D0s = 0;
@@ -2694,8 +2667,6 @@ modpoly_pickD(
 
   /* We use L1 if (L0|L) == 1 or if we are forced to by flags. */
   use_L1 = (kross(L0,L) > 0 || (flags & MODPOLY_USE_L1));
-
-  find_aux_primes(aux_Li, flags, L, L0, inv_N);
 
   Dcnt = 0;
   best_cost = 0;
@@ -2786,13 +2757,6 @@ modpoly_pickD(
     }
     /* Heuristic.  Doesn't end up contributing much. */
     H_cost = 2 * deg * deg;
-
-    /* remove inert primes from list of auxilliary candidates */
-    for (i = 0, j = 0; aux_Li[i]; i++) {
-      if ((D0_entry.m >> (2*aux_Li[i])) & 3)
-        D0_aux_Ls[j++] = PRIMES[aux_Li[i]];
-    }
-    D0_aux_Ls[j] = 0;
 
     /* 7 = 2^3 - 1 = 0b111, so D0 & 7 == D0 (mod 8).
      * 0xc = 0b1100, so D0_entry.m & 0xc == 1 + (D0 | 2).
@@ -2937,16 +2901,14 @@ modpoly_pickD(
       Dinfo.dl2_0 = dl2[0];
       Dinfo.dl2_1 = dl2[1];
       Dinfo.cost = cost;
-      Dinfo.aux_L = aux_L;
-      Dinfo.aux_dl2 = aux_dl2;
       Dinfo.inv = inv;
 
       if ( ! modpoly_pickD_primes (0, 0, 0, 0, 0, &Dinfo.bits, minbits, &Dinfo))
         continue;
       dbg_printf(2)("Best D2=%ld, D1=%ld, D0=%ld with s=%ld^%ld, L1=%ld, "
-                 "n1=%ld, n2=%ld, aux_L=%ld, cost ratio %.2f, bits=%ld\n",
+                 "n1=%ld, n2=%ld, cost ratio %.2f, bits=%ld\n",
                  D2, D1, D0, p, j, L1, n1, n2,
-                 aux_L, (double)cost/(d*(L-1)), Dinfo.bits);
+                 (double)cost/(d*(L-1)), Dinfo.bits);
       /* Insert Dinfo into the Ds array.  Ds is sorted by ascending cost. */
       for (j = 0; j < Dcnt; j++)
         if (Dinfo.cost < Ds[j].cost)
@@ -3002,9 +2964,9 @@ modpoly_pickD(
       GEN H = classno(stoi(Ds[i].D0));
       long h0 = itos(H);
       err_printf ("    D0=%ld, h(D0)=%ld, D=%ld, L0=%ld, L1=%ld, "
-          "aux_L=%ld, aux_dl2=%ld, cost ratio=%.2f, enum ratio=%.2f,",
+          "cost ratio=%.2f, enum ratio=%.2f,",
           Ds[i].D0, h0, Ds[i].D1, Ds[i].L0, Ds[i].L1,
-          Ds[i].aux_L, Ds[i].aux_dl2, (double)Ds[i].cost/(d*(L-1)),
+          (double)Ds[i].cost/(d*(L-1)),
           (double)(Ds[i].n2*(Ds[i].L1 ? 2 : 1))/(d*(L-1)));
       err_printf (" %ld primes, %ld bits\n", Ds[i].nprimes, Ds[i].bits);
     }
