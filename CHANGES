@@ -9,6 +9,7 @@ Done for version 2.7.5 (released xx/10/2015):
        nextprime [#1711]                                                 [F113]
     2- 0^[1] -> domain error                                     [#1713] [F114]
     3- memory leaks (clones) in ellchangecurve                   [#1716] [F115]
+    4- zeta inaccurate around 0                                  [#1714] [F116]
 
 Done for version 2.7.4 (released 19/06/2015):
 [last column crossreferences current development release 2.8.0]
