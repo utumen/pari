@@ -285,7 +285,7 @@ zero_block(long len)
 
   blk = cgetg_block(len + 1, t_VEC);
   for (i = 1; i <= len; ++i)
-    gel(blk, i) = 0;
+    gel(blk, i) = NULL;
   return blk;
 }
 
@@ -369,7 +369,7 @@ polmodular_db_add_level(GEN *DB, long L, long inv)
   }
   if ( ! gel(db, L)) {
     pari_sp av = avma;
-    gel(db, L) = gclone(polmodular0_ZM(L, inv, 0, 0, 0, DB));
+    gel(db, L) = gclone(polmodular0_ZM(L, inv, NULL, NULL, 0, DB));
     avma = av;
   }
 }
@@ -1458,11 +1458,7 @@ modfn_root(ulong j, norm_eqn_t ne, long inv)
     /* f^8 must be a root of X^3 - \gamma_2 X - 16 */
     g2 = Fl_sqrtl_pre(j, 3, p, pi);
 
-    pol = const_vecsmall(5, 0);
-    pol[1] = 0; /* 'x */
-    pol[2] = Fl_neg(16 % p, p);
-    pol[3] = Fl_neg(g2, p);
-    pol[5] = 1;
+    pol = mkvecsmall5(0UL, Fl_neg(16 % p, p), Fl_neg(g2, p), 0UL, 1UL);
     rts = Flx_roots(pol, p);
     for (i = 1; i < lg(rts); ++i) {
       if (eighth_root(&f, rts[i], p, pi))
@@ -1596,7 +1592,7 @@ polmodular_split_p_Flm(
     if (s > 1)
       inflate_polys(phi_modp, L, s);
 
-    if ((ulong) coeff(phi_modp, L + 1, L + 1) == p - 1)
+    if (ucoeff(phi_modp, L + 1, L + 1) == p - 1)
       break;
 
     if (switched_signs)
@@ -1854,9 +1850,9 @@ GEN
 polmodular0_ZM(
   long L, long inv, GEN J, GEN Q, int compute_derivs, GEN *db)
 {
-  pari_sp ltop = avma, zztop;
-  long d, Dcnt;
-  GEN modpoly, P = gen_1;
+  pari_sp ltop = avma;
+  long k, d, Dcnt, nprimes = 0;
+  GEN modpoly, plist;
   modpoly_disc_info Ds[MODPOLY_MAX_DCNT];
 
   long lvl = inv_level(inv);
@@ -1870,15 +1866,12 @@ polmodular0_ZM(
     return polmodular_small_ZM(L, inv, db);
 
   Dcnt = discriminant_with_classno_at_least(Ds, L, inv);
+  for (d = 0; d < Dcnt; ++d) nprimes += Ds[d].nprimes;
+  modpoly = cgetg(nprimes+1, t_VEC);
+  plist = cgetg(nprimes+1, t_VECSMALL);
+  k = 1;
 
-  if (J)
-    modpoly = ZM_init_CRT(zero_Flm(L + 2, compute_derivs ? 3 : 1), 1);
-  else
-    modpoly = ZM_init_CRT(zero_Flm(L + 2, L + 2), 1);
-
-  zztop = avma;
   for (d = 0; d < Dcnt; ++d) {
-    pari_sp btop;
     long D, DK, i;
     ulong cond;
     GEN j_powers, factu, hilb;
@@ -1905,14 +1898,13 @@ polmodular0_ZM(
     dbg_printf(1)("D = %ld, L0 = %lu, L1 = %lu, ", dinfo->D1, dinfo->L0, dinfo->L1);
     dbg_printf(1)("n1 = %lu, n2 = %lu, dl1 = %lu, dl2_0 = %lu, dl2_1 = %lu\n",
                   dinfo->n1, dinfo->n2, dinfo->dl1, dinfo->dl2_0, dinfo->dl2_1);
-    j_powers = 0;
+    j_powers = NULL;
     if (J) {
       compute_derivs = !!compute_derivs;
       j_powers = Fp_powers(J, L + 1, Q);
     }
 
-    btop = avma;
-    for (i = 0; i < dinfo->nprimes; ++i) {
+    for (i = 0; i < dinfo->nprimes; ++i, k++) {
       pari_sp av = avma;
       ulong p = dinfo->primes[i];
       ulong t = dinfo->traces[i];
@@ -1926,15 +1918,12 @@ polmodular0_ZM(
         modpoly_modp = eval_modpoly_modp(modpoly_modp, j_powers, ne, compute_derivs);
         modpoly_modp = gerepileupto(av, modpoly_modp);
       }
-      (void) ZM_incremental_CRT(&modpoly, modpoly_modp, &P, p);
-
-      if (gc_needed(btop, 2))
-        gerepileall(btop, 2, &modpoly, &P);
+      gel(modpoly, k) = modpoly_modp;
+      plist[k] = p;
     }
     modpoly_disc_info_clear(dinfo);
-    gerepileall(zztop, 2, &modpoly, &P);
   }
-
+  modpoly = nmV_chinese_center(modpoly, plist, NULL);
   if (J)
     return gerepileupto(ltop, FpM_red(modpoly, Q));
   return gerepileupto(ltop, modpoly);
@@ -2209,8 +2198,8 @@ static GEN
 polmodular_small_ZM(long L, long inv, GEN *db)
 {
   pari_sp av = avma;
-  phi_fn f = 0;
-  GEN mp = 0;
+  phi_fn f = NULL;
+  GEN mp = NULL;
 
   switch (L) {
   case 2:
@@ -2477,7 +2466,7 @@ orientation_ambiguity(long D1, long L0, long inv_p1, long inv_p2, long inv_N)
   pari_sp av = avma;
   long ambiguity = 0;
   GEN D = stoi(D1);
-  GEN Q1 = primeform_u(D, inv_p1), Q2 = 0;
+  GEN Q1 = primeform_u(D, inv_p1), Q2 = NULL;
 
   if (inv_p2 > 1) {
     if (inv_p1 != inv_p2) {
@@ -3092,7 +3081,7 @@ modpoly_pickD_primes(
       p = a2*L*L + t - 1;
       if ( !(p & 1))
         pari_err_BUG("modpoly_pickD_primes");
-      /* double check calculation just in case of overflow or other wierdness */
+      /* double check calculation just in case of overflow or other weirdness */
       if (t*t + v*v*L*L*absD != 4*p)
         pari_err_BUG("modpoly_pickD_primes");
       if (p > (1UL<<FF_BITS))
