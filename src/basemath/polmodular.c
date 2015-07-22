@@ -3192,7 +3192,6 @@ scanD0(long *tablelen, long *minD, long maxD, long maxh, long L0)
   av = avma;
 
   /* d = 7, 11, 15, 19, 23, ... */
-  /* TODO: Why can we skip 8, 12, 16, etc? */
   for (d = *minD, cnt = 0; d <= maxD; d += 4) {
     D = -d;
     /* Check to see if (D | L0) = 1 */
