@@ -2634,7 +2634,7 @@ modpoly_pickD(
   long inv_N, inv_deg, deg, use_L1, twofactor, pfilter, Dcnt;
   long how_many_D0s = 0;
   double D0_bits, p_bits, L_bits;
-  long D0, D1, D2, m, h0, h1, h2, n0, n1, n2, dl1, dl2[2], d, cost, enum_cost, H_cost, best_cost, totbits, L0_root_step_cost;
+  long D0, D1, D2, m, h0, h1, h2, n0, n1, n2, dl1, dl2[2], d, cost, enum_cost, H_cost, best_cost, totbits;
   register long i, j, k;
 
   if ( !(L & 1))
@@ -2663,15 +2663,6 @@ modpoly_pickD(
   dbg_printf(3)("use_L1=%ld\n", use_L1);
   dbg_printf(3)("minbits = %ld\n", minbits);
 
-  /*
-   * TODO: Re-enable proper cost estimates.
-   */
-  /* From avs: ell0_root_step_cost =
-   *   poly_root_step_cost(ell0,(ell0==2?1:0),(ell/2)*(ell/2)*(ell/2)*(ell/2),inv); */
-  L0_root_step_cost = 1;
-
-  dbg_printf(3)("poly_root_step_cost(%ld,%ld,%ld,%ld)=%ld\n",
-              L0,(L0==2?1:0),(L/2)*(L/2)*(L/2)*(L/2),inv,L0_root_step_cost);
   totbits = 0;
 
   /* Iterate over the fundamental discriminants for L0 */
