@@ -3287,12 +3287,16 @@ discriminant_with_classno_at_least(
   modpoly_disc_info Ds[MODPOLY_MAX_DCNT], long L, long inv)
 {
   enum { SMALL_L_BOUND = 101 };
+  long max_max_D = 160000 * (inv ? 2 : 1);
   long minD, maxD, maxh, L0, max_L1, minbits, Dcnt, flags, s, d, h, i, tmp;
   D_entry *tab;
   long tablen;
   pari_sp av = avma;
-  float eps, last_eps = INFINITY, cost;
-  modpoly_disc_info lastD;
+  double eps, best_eps = -1.0, cost, best_cost = -1.0;
+  modpoly_disc_info bestD[MODPOLY_MAX_DCNT];
+  long best_cnt = 0;
+  pari_timer T;
+  timer_start(&T);
 
   s = inv_sparse_factor(inv);
   d = s;
@@ -3301,76 +3305,72 @@ discriminant_with_classno_at_least(
   d = ((tmp * d < (L + 1)) ? tmp + 1 : tmp);
   d += 1;
 
+  /* maxD of 10000 allows us to get a satisfactory discriminant in
+   * under 250ms in most cases. */
   maxD = 10000;
-  maxh = L + 4;
+  /* Allow the class number to overshoot L by 50%.  Must be at least
+   * 1.1*L, and higher values don't seem to provide much benefit. */
+  maxh = 1.5 * L;
 
   flags = 0;
   L0 = select_L0(L, inv, 0);
   max_L1 = L / 2 + 2;    /* for L=11 we need L1=7 for j */
   minbits = modpoly_height_bound(L, inv);
   minD = 7;
-  while (1) {
-    /* TODO: Find a way to re-use tab when we need multiple modpolys */
-    tab = scanD0(&tablen, &minD, maxD, maxh, L0);
-    dbg_printf(1)("Found %ld potential fundamental discriminants\n", tablen);
 
-    Dcnt = modpoly_pickD(Ds, L, inv, L0, max_L1, minbits, flags, tab, tablen);
-    eps = 0.0;
-    cost = 0.0;
+  while ( ! best_cnt) {
+    while (maxD <= max_max_D) {
+      /* TODO: Find a way to re-use tab when we need multiple modpolys */
+      tab = scanD0(&tablen, &minD, maxD, maxh, L0);
+      dbg_printf(1)("Found %ld potential fundamental discriminants\n", tablen);
 
-    if (Dcnt) {
-      long n1 = 0;
-      for (i = 0; i < Dcnt; ++i) {
-        n1 = maxss(n1, Ds[i].n1);
-        cost += Ds[i].cost;
+      Dcnt = modpoly_pickD(Ds, L, inv, L0, max_L1, minbits, flags, tab, tablen);
+      eps = 0.0;
+      cost = 0.0;
+
+      if (Dcnt) {
+        long n1 = 0;
+        for (i = 0; i < Dcnt; ++i) {
+          n1 = maxss(n1, Ds[i].n1);
+          cost += Ds[i].cost;
+        }
+        eps = (n1 * s - L) / (double)L;
+
+        if (best_cost < 0.0 || cost < best_cost) {
+          (void) memcpy(bestD, Ds, Dcnt * sizeof(modpoly_disc_info));
+          best_cost = cost;
+          best_cnt = Dcnt;
+          best_eps = eps;
+          /* We're satisfied if n1 is within 5% of L. */
+          if (L / s <= SMALL_L_BOUND || eps < 0.05)
+            break;
+        }
+      } else {
+        if (log2(maxD) > BITS_IN_LONG - 2 * (log2(L) + 2))
+          pari_err(e_ARCH, "modular polynomial of given level and invariant");
       }
-
-      /* Require n1 to be within 5% of L. */
-      eps = (n1 * s - L) / (float)L;
-      if (L / s <= SMALL_L_BOUND || eps < 0.05)
-        break;
-#if 0
-      /* NB: This relaxation appears to be necessary only for
-       * invariants other than J */
-      if (eps > last_eps && last_eps < 0.15) {
-        /* Increasing the search space got a worse result, so quit. */
-        pari_printf(" *** Eps = %.1f > %.1f so quit while ahead\n", 100*eps, 100*last_eps);
-        Ds[0] = lastD;
-        eps = last_eps;
-        break;
+      maxD *= 2;
+      minD += 4;
+      if (DEBUGLEVEL > 0) {
+        err_printf("  Doubling discriminant search space (closest: %.1f%%, cost ratio: %.1f)...\n",
+            eps*100, cost/(double)(d*(L-1)));
       }
-#endif
-      lastD = Ds[0];
-    } else {
-      if (log2(maxD) > BITS_IN_LONG - 2 * (log2(L) + 2))
-        pari_err(e_ARCH, "modular polynomial of given level and invariant");
     }
-    last_eps = eps;
-    maxD *= 2;
-    minD += 4;
-    if (DEBUGLEVEL > 0) {
-      for (i = 0; i < Dcnt; ++i) {
-        av = avma;
-        h = itos(classno(stoi(Ds[0].D1)));
-        avma = av;
-        err_printf("  Best D = %ld, h = %ld, u = %ld, L0 = %ld, L1 = %ld, n1 = %ld, n2 = %ld\n",
-            Ds[i].D1, h, (long)sqrt(Ds[i].D1 / Ds[i].D0), Ds[i].L0, Ds[i].L1, Ds[i].n1, Ds[i].n2);
-      }
-      err_printf("  Doubling discriminant search space (closest: %.1f%%, cost ratio: %.1f)...\n",
-          eps*100, cost/(float)(d*(L-1)));
-    }
+    max_max_D *= 2;
   }
+
   if (DEBUGLEVEL > 0) {
     err_printf("Found discriminant(s):\n");
-    for (i = 0; i < Dcnt; ++i) {
+    for (i = 0; i < best_cnt; ++i) {
       av = avma;
-      h = itos(classno(stoi(Ds[0].D1)));
+      h = itos(classno(stoi(bestD[i].D1)));
       avma = av;
       err_printf("  D = %ld, h = %ld, u = %ld, L0 = %ld, L1 = %ld, n1 = %ld, n2 = %ld, cost = %ld\n",
-          Ds[i].D1, h, (long)sqrt(Ds[i].D1 / Ds[i].D0), Ds[i].L0, Ds[i].L1, Ds[i].n1, Ds[i].n2,
-          Ds[i].cost);
+          bestD[i].D1, h, (long)sqrt(bestD[i].D1 / bestD[i].D0), bestD[i].L0, bestD[i].L1,
+          bestD[i].n1, bestD[i].n2, bestD[i].cost);
     }
-    err_printf("(off target by %.1f%%, cost ratio: %.1f)\n", eps*100, cost/(float)(d*(L-1)));
+    err_printf("(off target by %.1f%%, cost ratio: %.1f)\n",
+               best_eps*100, best_cost/(double)(d*(L-1)));
   }
-  return Dcnt;
+  return best_cnt;
 }
