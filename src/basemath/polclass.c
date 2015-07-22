@@ -1320,6 +1320,6 @@ polclass(GEN DD, long inv, long xvar)
 
   db = polmodular_db_init(inv);
   H = polclass0(D, inv, xvar, &db);
-  polmodular_db_clear(db);
+  gunclone_deep(db);
   return H;
 }
