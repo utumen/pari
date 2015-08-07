@@ -13,6 +13,8 @@ Done for version 2.7.5 (released xx/10/2015):
     5- bnrrootnumber did not support the trivial character [0,..,0]      [F118]
     6- default(log,1) when logfile is write-protected later lead to SEGV [F119]
 BA  7- 2-adic gamma function: fix accuracy loss                          [F120]
+    8- A==A -> 0 for A a t_SER of huge accuracy (so that A-A overflows
+       valuation)                                                [#1734] [F121]
 
 Done for version 2.7.4 (released 19/06/2015):
 [last column crossreferences current development release 2.8.0]
