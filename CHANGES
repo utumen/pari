@@ -15,6 +15,8 @@ Done for version 2.7.5 (released xx/10/2015):
 BA  7- 2-adic gamma function: fix accuracy loss                          [F120]
     8- A==A -> 0 for A a t_SER of huge accuracy (so that A-A overflows
        valuation)                                                [#1734] [F121]
+XR  9- P=Pol([1,-2,12,-12,-181,-4,-6899,9780,6360,702,-45]);
+       for(i=1,10000,setrand(i);nfdisc(P)) -> crash              [#1735] [F122]
 
 Done for version 2.7.4 (released 19/06/2015):
 [last column crossreferences current development release 2.8.0]
