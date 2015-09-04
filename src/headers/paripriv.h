@@ -298,6 +298,7 @@ GEN enum_j_with_endo_ring(
 #define INV_F3 3
 #define INV_F4 4
 #define INV_G2 5
+#define INV_F8 8
 
 long inv_level(long inv);
 long inv_degree(long *p1, long *p2, long inv);

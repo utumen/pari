@@ -30,7 +30,12 @@ inv_level(long inv)
   case INV_G2:
     return 3;
   case INV_F:
+  case INV_F2:
+  case INV_F4:
+  case INV_F8:
     return 6;
+  case INV_F3:
+    return 2;
   default:
     pari_err_BUG("inv_level");
   }
@@ -49,6 +54,10 @@ inv_degree(long *p1, long *p2, long inv)
   case INV_J:
   case INV_G2:
   case INV_F:
+  case INV_F2:
+  case INV_F3:
+  case INV_F4:
+  case INV_F8:
     break;
   default:
     pari_err_BUG("inv_degree");
@@ -67,6 +76,14 @@ inv_height_factor(long inv)
     return 3.0;
   case INV_F:
     return 72.0;
+  case INV_F2:
+    return 36.0;
+  case INV_F3:
+    return 24.0;
+  case INV_F4:
+    return 18.0;
+  case INV_F8:
+    return 9.0;
   default:
     pari_err_BUG("inv_height_factor");
   }
@@ -81,9 +98,16 @@ inv_sparse_factor(long inv)
   case INV_J:
     return 1;
   case INV_G2:
+  case INV_F8:
     return 3;
   case INV_F:
     return 24;
+  case INV_F2:
+    return 12;
+  case INV_F3:
+    return 8;
+  case INV_F4:
+    return 6;
   default:
     pari_err_BUG("inv_sparse_factor");
   }
@@ -104,6 +128,10 @@ inv_pfilter(long inv)
   case INV_G2:
     return IQ_FILTER_1MOD3; /* ensure unique cube roots */
   case INV_F:
+  case INV_F2:
+  case INV_F3:
+  case INV_F4:
+  case INV_F8:
     /* also ensure at most two 4th/8th roots */
     return IQ_FILTER_1MOD3 | IQ_FILTER_1MOD4;
   default:
@@ -121,6 +149,10 @@ inv_good_discriminant(long D, long inv)
   case INV_G2:
     return !!(D % 3);
   case INV_F:
+  case INV_F2:
+  case INV_F3:
+  case INV_F4:
+  case INV_F8:
     return (D % 3) && ((-D & 7) == 7);
   default:
     pari_err_BUG("inv_good_discriminant");
@@ -149,6 +181,10 @@ inv_good_prime(long p, long inv)
     return 1;
   case INV_G2:
     return (p % 3) == 2;
+  case INV_F2:
+  case INV_F3:
+  case INV_F4:
+  case INV_F8:
   case INV_F:
     if ((p % 3) == 2)
       return (p & 3) != 1;
@@ -1265,7 +1301,8 @@ root_matrix(
   /* TODO: Check if the second condition predicts whether we get the
    * correct coeff of X^L Y^L first time or not. */
   if (carray_isin(rts + 1, L - 1, j1pr_rt) == L - 1
-      && (dinfo->inv != INV_F || carray_isin(rts + 1, L - 1, Fl_neg(j1pr_rt, p)) == L - 1))
+      && ((dinfo->inv != INV_F && dinfo->inv != INV_F3)
+          || carray_isin(rts + 1, L - 1, Fl_neg(j1pr_rt, p)) == L - 1))
     carray_reverse_inplace(surface_js + 2, lg(surface_js) - 2);
   append_neighbours(rts, surface_js, njs, L, m, 2);
 
@@ -1363,34 +1400,57 @@ eighth_root(ulong *r, ulong x, ulong p, ulong pi)
   return safe_abs_sqrt(r, s, p, pi);
 }
 
+INLINE ulong
+inv_f_from_j(ulong j, ulong p, ulong pi, long only_residue)
+{
+  pari_sp av = avma;
+  GEN pol, rts;
+  long i;
+  ulong g2, f = ULONG_MAX;
+
+  /* f^8 must be a root of X^3 - \gamma_2 X - 16 */
+  g2 = Fl_sqrtl_pre(j, 3, p, pi);
+
+  pol = mkvecsmall5(0UL, Fl_neg(16 % p, p), Fl_neg(g2, p), 0UL, 1UL);
+  rts = Flx_roots(pol, p);
+  for (i = 1; i < lg(rts); ++i) {
+    if (only_residue) {
+      if (krouu(rts[i], p) != -1) {
+        f = rts[i];
+        break;
+      } else
+        continue;
+    } else if (eighth_root(&f, rts[i], p, pi))
+      break;
+  }
+  if (i == lg(rts))
+    pari_err_BUG("inv_f_from_j");
+  avma = av;
+  return f;
+}
 
 ulong
 modfn_root(ulong j, norm_eqn_t ne, long inv)
 {
-  pari_sp av;
-  GEN pol, rts;
-  long i;
-  ulong g2, f = 0, p = ne->p, pi = ne->pi;
+  ulong f, p = ne->p, pi = ne->pi;
   switch (inv) {
   case INV_J:
     return j;
   case INV_G2:
     return Fl_sqrtl_pre(j, 3, p, pi);
   case INV_F:
-    av = avma;
-    /* f^8 must be a root of X^3 - \gamma_2 X - 16 */
-    g2 = Fl_sqrtl_pre(j, 3, p, pi);
-
-    pol = mkvecsmall5(0UL, Fl_neg(16 % p, p), Fl_neg(g2, p), 0UL, 1UL);
-    rts = Flx_roots(pol, p);
-    for (i = 1; i < lg(rts); ++i) {
-      if (eighth_root(&f, rts[i], p, pi))
-        break;
-    }
-    if (i == lg(rts))
-      pari_err_BUG("modfn_root");
-    avma = av;
-    return f;
+    return inv_f_from_j(j, p, pi, 0);
+  case INV_F2:
+    f = inv_f_from_j(j, p, pi, 0);
+    return Fl_sqr_pre(f, p, pi);
+  case INV_F3:
+    f = inv_f_from_j(j, p, pi, 0);
+    return Fl_mul_pre(f, Fl_sqr_pre(f, p, pi), p, pi);
+  case INV_F4:
+    f = inv_f_from_j(j, p, pi, 0);
+    return Fl_sqr_pre(Fl_sqr_pre(f, p, pi), p, pi);
+  case INV_F8:
+    return inv_f_from_j(j, p, pi, 1);
   default:
     pari_err_BUG("modfn_root");
   }
@@ -1398,21 +1458,39 @@ modfn_root(ulong j, norm_eqn_t ne, long inv)
 }
 
 INLINE ulong
+inv_j_from_f(ulong x, ulong n, ulong p, ulong pi)
+{
+  /* If x satisfies (X^24 - 16)^3 - X^24 * j = 0
+   * then j = (x^24 - 16)^3 / x^24 */
+  ulong x24 = Fl_powu_pre(x, 24 / n, p, pi);
+  return Fl_div(Fl_powu_pre(Fl_sub(x24, 16 % p, p), 3, p, pi), x24, p);
+}
+
+INLINE ulong
 modfn_preimage(ulong x, norm_eqn_t ne, long inv)
 {
-  ulong x24, p, pi;
+  ulong p = ne->p, pi = ne->pi;
   switch (inv) {
   case INV_J:
     return x;
   case INV_G2:
-    return Fl_powu_pre(x, 3, ne->p, ne->pi);
+    return Fl_powu_pre(x, 3, p, pi);
   case INV_F:
-    /* If x satisfies (X^24 - 16)^3 - X^24 * j = 0
-     * then j = (x^24 - 16)^3 / x^24 */
-    p = ne->p;
-    pi = ne->pi;
-    x24 = Fl_powu_pre(x, 24, p, pi);
-    return Fl_div(Fl_powu_pre(Fl_sub(x24, 16 % p, p), 3, p, pi), x24, p);
+    /* NB: We could replace these with a single call
+     *
+     *   inv_j_from_f(x, inv, p, pi),
+     *
+     * but it's probably better to avoid the dependence on the actual
+     * value of inv and assume it could change. */
+    return inv_j_from_f(x, 1, p, pi);
+  case INV_F2:
+    return inv_j_from_f(x, 2, p, pi);
+  case INV_F3:
+    return inv_j_from_f(x, 3, p, pi);
+  case INV_F4:
+    return inv_j_from_f(x, 4, p, pi);
+  case INV_F8:
+    return inv_j_from_f(x, 8, p, pi);
   default:
     pari_err_BUG("modfn_preimage");
   }
@@ -2109,13 +2187,16 @@ bad_level(void)
   return (GEN)0;
 }
 
-static const phi_fn INTERNAL_MODPOLY_DB[6][3] = {
+static const phi_fn INTERNAL_MODPOLY_DB[9][3] = {
   {   phi2_ZV,   phi3_ZV,   phi5_ZV }, /* INV_J */
   { bad_level, bad_level, phi5_f_ZV }, /* INV_F */
   { bad_level, bad_level,         0 }, /* INV_F2 */
   { bad_level, bad_level,         0 }, /* INV_F3 */
   { bad_level, bad_level,         0 }, /* INV_F4 */
-  {         0, bad_level,         0 }  /* INV_G2 */
+  {         0, bad_level,         0 }, /* INV_G2 */
+  { bad_level, bad_level, bad_level }, /* UNUSED */
+  { bad_level, bad_level, bad_level }, /* UNUSED */
+  { bad_level, bad_level,         0 }  /* INV_F8 */
 };
 
 static GEN
