@@ -186,9 +186,7 @@ inv_good_prime(long p, long inv)
   case INV_F4:
   case INV_F8:
   case INV_F:
-    if ((p % 3) == 2)
-      return (p & 3) != 1;
-    return 0;
+    return ((p % 3) == 2) && (p & 3) != 1;
   default:
     pari_err_BUG("inv_good_prime");
   }
