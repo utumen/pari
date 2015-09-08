@@ -127,12 +127,13 @@ inv_pfilter(long inv)
     return 0;
   case INV_G2:
     return IQ_FILTER_1MOD3; /* ensure unique cube roots */
+  case INV_F3:
+    return IQ_FILTER_1MOD4; /* ensure at most two 4th/8th roots */
   case INV_F:
   case INV_F2:
-  case INV_F3:
   case INV_F4:
   case INV_F8:
-    /* also ensure at most two 4th/8th roots */
+    /* Ensure unique cube roots and at most two 4th/8th roots */
     return IQ_FILTER_1MOD3 | IQ_FILTER_1MOD4;
   default:
     pari_err_BUG("inv_pfilter");
@@ -148,9 +149,10 @@ inv_good_discriminant(long D, long inv)
     return 1;
   case INV_G2:
     return !!(D % 3);
+  case INV_F3:
+    return (-D & 7) == 7;
   case INV_F:
   case INV_F2:
-  case INV_F3:
   case INV_F4:
   case INV_F8:
     return (D % 3) && ((-D & 7) == 7);
@@ -181,8 +183,9 @@ inv_good_prime(long p, long inv)
     return 1;
   case INV_G2:
     return (p % 3) == 2;
-  case INV_F2:
   case INV_F3:
+    return (p & 3) != 1;
+  case INV_F2:
   case INV_F4:
   case INV_F8:
   case INV_F:
@@ -1427,6 +1430,27 @@ inv_f_from_j(ulong j, ulong p, ulong pi, long only_residue)
   return f;
 }
 
+INLINE ulong
+inv_f3_from_j(ulong j, ulong p, ulong pi)
+{
+  pari_sp av = avma;
+  GEN pol, rts;
+  long i;
+  ulong f = ULONG_MAX;
+
+  pol = mkvecsmall5(0UL,
+      Fl_neg(4096 % p, p), Fl_sub(768 % p, j, p), Fl_neg(48 % p, p), 1UL);
+  rts = Flx_roots(pol, p);
+  for (i = 1; i < lg(rts); ++i) {
+    if (eighth_root(&f, rts[i], p, pi))
+      break;
+  }
+  if (i == lg(rts))
+    pari_err_BUG("inv_f3_from_j");
+  avma = av;
+  return f;
+}
+
 ulong
 modfn_root(ulong j, norm_eqn_t ne, long inv)
 {
@@ -1442,8 +1466,7 @@ modfn_root(ulong j, norm_eqn_t ne, long inv)
     f = inv_f_from_j(j, p, pi, 0);
     return Fl_sqr_pre(f, p, pi);
   case INV_F3:
-    f = inv_f_from_j(j, p, pi, 0);
-    return Fl_mul_pre(f, Fl_sqr_pre(f, p, pi), p, pi);
+    return inv_f3_from_j(j, p, pi);
   case INV_F4:
     f = inv_f_from_j(j, p, pi, 0);
     return Fl_sqr_pre(Fl_sqr_pre(f, p, pi), p, pi);
@@ -1769,6 +1792,14 @@ Flv_modfn_roots(GEN v, norm_eqn_t ne, long inv)
     v[i] = modfn_root(v[i], ne, inv);
 }
 
+INLINE void
+f3_roots(GEN v, norm_eqn_t ne)
+{
+  long i, n = lg(v);
+  for (i = 1; i < n; ++i)
+    v[i] = Fl_powu_pre(v[i], 3, ne->p, ne->pi);
+}
+
 static GEN
 polmodular0_generic_ZM(long L, long inv, GEN *db)
 {
@@ -1781,8 +1812,13 @@ polmodular0_generic_ZM(long L, long inv, GEN *db)
   L0 = select_L0(L, inv, 0);
   D = simple_find_disc(L, inv, L0);
   ht = modpoly_height_bound(L, inv);
-  H = polclass0(D, INV_J, 0, db);
-  mp = polmodular0_ZM(L, INV_J, 0, 0, 0, db);
+  if (inv == INV_F3) {
+    H = polclass0(D, INV_F, 0, db);
+    mp = polmodular0_ZM(L, INV_F, 0, 0, 0, db);
+  } else {
+    H = polclass0(D, INV_J, 0, db);
+    mp = polmodular0_ZM(L, INV_J, 0, 0, 0, db);
+  }
 
   /* TODO: Use sparsity factor N = ceil((L + 1)/s) + 1 ?  Probably not
    * worth the increase in complexity. */
@@ -1820,7 +1856,10 @@ polmodular0_generic_ZM(long L, long inv, GEN *db)
       if (lg(mprts) != L + 2)
         pari_err_BUG("polmodular0_generic_ZM");
 
-      Flv_modfn_roots(mprts, ne, inv);
+      if (inv == INV_F3)
+        f3_roots(mprts, ne);
+      else
+        Flv_modfn_roots(mprts, ne, inv);
       modpoly_at_ji = Flv_roots_to_pol(mprts, p, 0);
 
       for (k = 1; k <= L + 2; ++k)
@@ -1829,7 +1868,10 @@ polmodular0_generic_ZM(long L, long inv, GEN *db)
     }
 
     setlg(Hrts, N + 1);
-    Flv_modfn_roots(Hrts, ne, inv);
+    if (inv == INV_F3)
+      f3_roots(Hrts, ne);
+    else
+      Flv_modfn_roots(Hrts, ne, inv);
 
     interpolate_coeffs(phi_modp, p, Hrts, coeff_mat);
     avma = av1;
