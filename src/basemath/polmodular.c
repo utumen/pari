@@ -1901,6 +1901,8 @@ polmodular0_ZM(
     pari_err_DOMAIN("polmodular0_ZM", "invariant",
                     "incompatible with", stoi(L), stoi(lvl));
   }
+  if (L == 3 && inv == INV_F3)
+    pari_err_IMPL("level 3 modular polynomial for Weber-f cubed");
 
   dbg_printf(1)("Calculating modular polynomial of level %lu\n", L);
   if (L <= MAX_INTERNAL_MODPOLY_LEVEL)
