@@ -20,7 +20,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
  * START Code from AVSs "class_inv.h"
  */
 
-/* actually just returns the square-free part of the level, which is all we care about */
+/* actually just returns the square-free part of the level, which is
+ * all we care about */
 long
 inv_level(long inv)
 {
@@ -28,6 +29,7 @@ inv_level(long inv)
   case INV_J:
     return 1;
   case INV_G2:
+  case INV_W3W3E2:
     return 3;
   case INV_F:
   case INV_F2:
@@ -36,9 +38,40 @@ inv_level(long inv)
     return 6;
   case INV_F3:
     return 2;
-  default:
-    pari_err_BUG("inv_level");
+  case INV_W3E2:
+  case INV_W3W3:
+    return 6;
+  case INV_W5E2:
+  case INV_W5W5:
+    return 15;
+  case INV_W7E2:
+  case INV_W2W7E2:
+  case INV_W2W7:
+    return 14;
+  case INV_W3W5:
+    return 15;
+  case INV_W2W3E2:
+  case INV_W2W3:
+    return 6;
+  case INV_W2W5E2:
+  case INV_W2W5:
+    return 30;
+  case INV_W2W11E2:
+    return 66;
+  case INV_W2W13:
+    return 26;
+  case INV_W2W17:
+    return 102;
+  case INV_W3W7:
+    return 42;
+  case INV_W3W11E2:
+    return 66;
   }
+  if (inv > INV_SINGLE_ETA && inv < INV_SINGLE_ETA_END)
+    return inv - INV_SINGLE_ETA;
+  if (inv > INV_DOUBLE_ETA && inv < INV_DOUBLE_ETA_END)
+    return inv - INV_DOUBLE_ETA;
+
   return 0;
 }
 
@@ -50,21 +83,109 @@ inv_degree(long *p1, long *p2, long inv)
 {
   *p1 = 1;
   *p2 = 1;
+
   switch (inv) {
-  case INV_J:
-  case INV_G2:
-  case INV_F:
-  case INV_F2:
-  case INV_F3:
-  case INV_F4:
-  case INV_F8:
-    break;
-  default:
-    pari_err_BUG("inv_degree");
+  case INV_W3E2:
+    return (*p1 = 3);
+  case INV_W5E2:
+    return (*p1 = 5);
+  case INV_W7E2:
+    return (*p1 = 7);
+  case INV_W3W5:
+    return (*p1 = 3) * (*p2 = 5);
+  case INV_W2W3E2:
+  case INV_W2W3:
+    return (*p1 = 2) * (*p2 = 3);
+  case INV_W2W5E2:
+  case INV_W2W5:
+    return (*p1 = 2) * (*p2 = 5);
+  case INV_W2W7E2:
+  case INV_W2W7:
+    return (*p1 = 2) * (*p2 = 7);
+  case INV_W2W11E2:
+    return (*p1 = 2) * (*p2 = 11);
+  case INV_W2W13:
+    return (*p1 = 2) * (*p2 = 13);
+  case INV_W2W17:
+    return (*p1 = 2) * (*p2 = 17);
+  case INV_W3W7:
+    return (*p1 = 3) * (*p2 = 7);
+  case INV_W3W11E2:
+    return (*p1 = 3) * (*p2 = 11);
+  case INV_W3W3E2:
+  case INV_W3W3:
+    return (*p1 = 3) * (*p2 = 3);
+  case INV_W5W5:
+    return (*p1 = 5) * (*p2 = 5);
+  }
+
+  if (inv > INV_SINGLE_ETA && inv < INV_SINGLE_ETA_END)
+    return (*p1 = inv - INV_SINGLE_ETA);
+  if (inv > INV_DOUBLE_ETA && inv < INV_DOUBLE_ETA_END) {
+    long N = inv - INV_DOUBLE_ETA;
+    long p = 0;
+    if (!(N % 2))
+      p = 2;
+    else if (!(N % 3))
+      p = 3;
+    else if (!(N % 5))
+      p = 5;
+    else if (!(N % 7))
+      p = 7;
+    else if (!(N % 11))
+      p = 11;
+    else if (!(N % 13))
+      p = 13;
+    else if (!(N % 17))
+      p = 17;
+    else if (!(N % 19))
+      p = 19;
+    if (!p)
+      return 0;
+    *p1 = p;
+    *p2 = N / p;
+    return N;
   }
   return 0;
 }
 
+/* Certain invariants require that D not have 2 in it's conductor, but
+ * this doesn't apply to every invariant with even level so we handle
+ * it separately */
+INLINE int
+inv_odd_conductor(long inv)
+{
+  switch (inv) {
+  case INV_F:
+  case INV_W3W3:
+  case INV_W3E2:
+  case INV_W3W7:
+  case INV_W7E2:
+   return 1;
+  }
+  return 0;
+}
+
+/* Returns 12/gcd(12,N-1) for N prime */
+INLINE long
+inv_s(long N)
+{
+  switch (N % 12) {
+  case 1:
+    return 1;
+  case 2:
+    return 12;
+  case 3:
+    return 6;
+  case 5:
+    return 3;
+  case 7:
+    return 2;
+  case 11:
+    return 6;
+  }
+  return 0;
+}
 
 double
 inv_height_factor(long inv)
@@ -84,8 +205,64 @@ inv_height_factor(long inv)
     return 18.0;
   case INV_F8:
     return 9.0;
-  default:
-    pari_err_BUG("inv_height_factor");
+  case INV_W3E2:
+    return 24.0;
+  case INV_W5E2:
+    return 18.0;
+  case INV_W7E2:
+    return 16.0;
+  case INV_W2W3:
+    return 72.0;
+  case INV_W3W3:
+    return 36.0;
+  case INV_W2W5:
+    return 54.0;
+  case INV_W2W7:
+    return 48.0;
+  case INV_W3W5:
+    return 36.0;
+  case INV_W2W11E2:
+    return 21.6;
+  case INV_W2W17:
+    return 40.5;
+  case INV_W2W13:
+    return 42.0;
+  case INV_W3W7:
+    return 32.0;
+  case INV_W3W11E2:
+    return 28.5;
+  case INV_W2W3E2:
+    return 36.0;
+  case INV_W2W5E2:
+    return 27.0;
+  case INV_W2W7E2:
+    return 24.0;
+  case INV_W3W3E2:
+    return 18.0;
+  case INV_W5W5:
+    return 22.5;
+  }
+  if (inv > INV_SINGLE_ETA && inv < INV_SINGLE_ETA_END) {
+    return inv - INV_SINGLE_ETA + 1.0;
+  } else if (inv > INV_DOUBLE_ETA && inv < INV_DOUBLE_ETA_END) {
+    switch (inv - INV_DOUBLE_ETA) {
+    case 6:
+    case 9:
+      return 6.0;
+    case 10:
+      return 9.0;
+    case 14:
+    case 15:
+      return 12.0;
+    case 21:
+      return 16.0;
+    case 26:
+      return 21.0;
+    case 35:
+      return 24.0;
+    case 39:
+      return 28.0;
+    }
   }
   return 0.0;
 }
@@ -95,23 +272,36 @@ INLINE long
 inv_sparse_factor(long inv)
 {
   switch (inv) {
-  case INV_J:
-    return 1;
   case INV_G2:
   case INV_F8:
+  case INV_W5E2:
+  case INV_W3W5:
+  case INV_W2W5E2:
+  case INV_W3W3E2:
+  case INV_W5W5:
     return 3;
   case INV_F:
     return 24;
   case INV_F2:
+  case INV_W2W3:
     return 12;
   case INV_F3:
     return 8;
   case INV_F4:
+  case INV_W3E2:
+  case INV_W2W3E2:
+  case INV_W2W5:
+  case INV_W3W3:
     return 6;
-  default:
-    pari_err_BUG("inv_sparse_factor");
+  case INV_W2W7:
+    return 4;
+  case INV_W7E2:
+  case INV_W2W7E2:
+  case INV_W2W13:
+  case INV_W3W7:
+    return 2;
   }
-  return 0;
+  return 1;
 }
 
 #define IQ_FILTER_1MOD3 1
@@ -126,19 +316,255 @@ inv_pfilter(long inv)
   case INV_J:
     return 0;
   case INV_G2:
+  case INV_W3E2:
+  case INV_W3W3:
+  case INV_W3W3E2:
+  case INV_W5W5:
+  case INV_W5E2:
+  case INV_W3W5:
+  case INV_W2W5:
+  case INV_W2W3E2:
+  case INV_W2W5E2:
+  case INV_W2W17:
     return IQ_FILTER_1MOD3; /* ensure unique cube roots */
+  case INV_W2W7:
   case INV_F3:
     return IQ_FILTER_1MOD4; /* ensure at most two 4th/8th roots */
   case INV_F:
   case INV_F2:
   case INV_F4:
   case INV_F8:
+  case INV_W2W3:
+  case INV_W2W11E2:
+  case INV_W3W11E2:
     /* Ensure unique cube roots and at most two 4th/8th roots */
     return IQ_FILTER_1MOD3 | IQ_FILTER_1MOD4;
   default:
     pari_err_BUG("inv_pfilter");
   }
   return -1;
+}
+
+int
+inv_good_prime(long p, long inv)
+{
+  switch (inv) {
+  case INV_J:
+    return 1;
+  case INV_G2:
+  case INV_W2W3E2:
+  case INV_W5E2:
+  case INV_W3W3:
+  case INV_W3W3E2:
+  case INV_W3W5:
+  case INV_W2W5E2:
+  case INV_W2W5:
+  case INV_W5W5:
+  case INV_W2W17:
+    return (p % 3) == 2;
+  case INV_W2W7:
+  case INV_F3:
+    return (p & 3) != 1;
+  case INV_F2:
+  case INV_F4:
+  case INV_F8:
+  case INV_F:
+  case INV_W2W3:
+  case INV_W3E2:
+  case INV_W2W11E2:
+  case INV_W3W11E2:
+    return ((p % 3) == 2) && (p & 3) != 1;
+  default:
+    pari_err_BUG("inv_good_prime");
+  }
+  return 0;
+}
+
+/* Returns true if the prime p does not divide the conductor of D
+ * (assumes p is prime). */
+INLINE int
+prime_to_conductor(long D, long p)
+{
+  long b;
+  if (p > 2)
+    return (D % (p * p));
+  /* if 2 divides the conductor of D then D=0 mod 16 (when D_0 is 0
+   * mod 4) or D=4 mod 16 (when D_0 is 1 mod 4) */
+  b = D & 0xF;
+  return (b && b != 4);
+
+}
+
+INLINE GEN
+red_primeform(long D, long p)
+{
+  pari_sp av = avma;
+  GEN P;
+
+  if ( ! prime_to_conductor(D, p))
+    return NULL;
+  P = primeform_u(stoi(D), p);
+  /* Check that P is primitive */
+  if (gequal(gel(P, 1), gel(P, 2)) && dvdis(gel(P, 3), p)) {
+    avma = av;
+    return NULL;
+  }
+  return gerepileupto(av, redimag(P));
+}
+
+/* Computes product of primeforms over primes appearing in the prime
+ * factorization of n (including multiplicity) */
+INLINE GEN
+qfb_nform(long D, long n)
+{
+  pari_sp av = avma;
+  GEN N, fact;
+  long i;
+
+  fact = factoru(n);
+  for (i = 1; i < lg(gel(fact, 1)); ++i) {
+    long j, e;
+    GEN Q = red_primeform(D, gel(fact, 1)[i]);
+    if ( ! Q) {
+      avma = av;
+      return NULL;
+    }
+    e = gel(fact, 2)[i];
+    for (j = 0; j < e; ++j) {
+      if ((i-1) || j)
+        N = qficomp(Q, N);
+      else
+        N = Q;
+    }
+  }
+  return gerepileupto(av, N);
+}
+
+INLINE int
+inv_single_eta_good_disc(long D, long N)
+{
+  pari_sp av = avma;
+  GEN P;
+  int x;
+
+  /* Checks that N is non-inert and prime to the conductor */
+  P = red_primeform(D, N);
+  /* Don't allow N to be principal */
+  x = ! P || gequal1(gel(P, 1));
+  avma = av;
+  if (x)
+    return 0;
+
+  /* Require N ramified */
+  return !(D % N);
+}
+
+INLINE int
+qfb_is_two_torsion(GEN x)
+{
+  return gequal1(gel(x, 1)) || gequal0(gel(x, 2))
+    || gequal(gel(x, 1), gel(x, 2)) || gequal(gel(x, 1), gel(x, 3));
+}
+
+/* Returns true iff the products p1*p2, p1*p2^-1, p1^-1*p2, and
+ * p1^-1*p2^-1 are all distinct in cl(D) */
+INLINE int
+qfb_distinct_prods(long D, long p1, long p2)
+{
+  pari_sp av = avma;
+  GEN P1, P2;
+  int x;
+
+  P1 = red_primeform(D, p1);
+  if ( ! P1) {
+    avma = av;
+    return 0;
+  }
+  P1 = qfisqr(P1);
+
+  P2 = red_primeform(D, p2);
+  if ( ! P2) {
+    avma = av;
+    return 0;
+  }
+  P2 = qfisqr(P2);
+
+  x = ! (gequal(gel(P1, 1), gel(P2, 1))
+      && (gequal(gel(P1, 2), gel(P2, 2))
+          || gequal(gel(P1, 2), ginv(gel(P2, 2)))));
+  avma = av;
+  return x;
+}
+
+INLINE int
+inv_double_eta_good_disc(long D, long N)
+{
+  pari_sp av = avma;
+  GEN P;
+  long i1, i2, p1, p2;
+
+  /* By Corollary 3.1 of Enge-Schertz Constructing elliptic curves
+   * over finite fields using double eta-quotients, we need p1 != p2
+   * to both be non-inert and prime to the conductor, and if p1=p2=p
+   * we want p split and prime to the conductor.  We exclude the case
+   * that p1=p2 divides the conductor, even though this does yield
+   * class invariants */
+  N = inv_degree(&p1, &p2, INV_DOUBLE_ETA + N);
+  if ( ! N)
+    return 0;
+  i1 = kross(D, p1);
+  if (i1 < 0)
+    return 0;
+  /* Exclude ramified case for w_{p,p} */
+  if (p1 == p2 && !i1)
+    return 0;
+  i2 = kross(D, p2);
+  if (i2 < 0)
+    return 0;
+  /* this also verifies that p1 is prime to the conductor */
+  P = red_primeform(D, p1);
+  if ( ! P
+      || gequal1(gel(P, 1)) /* don't allow p1 to be principal */
+      /* if p1 is unramified, require it to have order > 2 */
+      || (i1 && qfb_is_two_torsion(P))) {
+    avma = av;
+    return 0;
+  }
+  if (p1 == p2) {
+    /* if p1=p2 we need p1*p1 to be distinct from its inverse */
+    int not_2tors = ! qfb_is_two_torsion(qfisqr(P));
+    avma = av;
+    return not_2tors;
+  }
+  /* this also verifies that p2 is prime to the conductor */
+  P = red_primeform(D, p2);
+  if ( ! P
+      || gequal1(gel(P, 1)) /* don't allow p2 to be principal */
+      /* if p2 is unramified, require it to have order > 2 */
+      || (i2 && qfb_is_two_torsion(P))) {
+    avma = av;
+    return 0;
+  }
+  avma = av;
+
+  if (i1 > 0 && i2 > 0) {
+    /* if p1 and p2 are split, we also require p1*p2,
+     * p1*p2^-1,p1^-1*p2, and p1^-1*p2^-1 to be distinct */
+    if ( ! qfb_distinct_prods(D, p1, p2))
+      return 0;
+  }
+  if (!i1 && !i2) {
+    /* if both p1 and p2 are ramified, make sure their product is not
+     * principal */
+    P = qfb_nform(D, N);
+    if (gequal1(gel(P, 1))) {
+      avma = av;
+      return 0;
+    }
+    avma = av;
+  }
+  return 1;
+
 }
 
 int
@@ -155,46 +581,44 @@ inv_good_discriminant(long D, long inv)
   case INV_F2:
   case INV_F4:
   case INV_F8:
-    return (D % 3) && ((-D & 7) == 7);
-  default:
-    pari_err_BUG("inv_good_discriminant");
+    return ((-D & 7) == 7) && (D % 3);
+  case INV_W5E2:
+    return (D % 3) && inv_single_eta_good_disc(D, 5);
+  case INV_W3W5:
+    return (D % 3) && inv_double_eta_good_disc(D, 15);
+  case INV_W3W3E2:
+    return (D % 3) && inv_double_eta_good_disc(D, 9);
+  case INV_W3W3:
+    return (D & 1) && (D % 3) && inv_double_eta_good_disc(D, 9);
+  case INV_W2W3E2:
+    return (D % 3) && inv_double_eta_good_disc(D, 6);
+  case INV_W2W3:
+    return ((-D & 7) == 7) && (D % 3) && inv_double_eta_good_disc(D, 6);
+  case INV_W2W5:
+    return ((-D % 80) == 20) && (D % 3) && inv_double_eta_good_disc(D, 10);
+  case INV_W2W5E2:
+    return (D % 3) && inv_double_eta_good_disc(D, 10);
+  case INV_W2W7E2:
+    return ((-D % 112) == 84) && inv_double_eta_good_disc(D, 14);
+  case INV_W2W7:
+    return ((-D & 7) == 7) && inv_double_eta_good_disc(D, 14);
+  case INV_W2W11E2:
+    return ((-D & 7) == 7) && (D % 3) && inv_double_eta_good_disc(D, 22);
+  case INV_W2W13:
+    return ((-D % 208) == 52) && inv_double_eta_good_disc(D, 26);
+  case INV_W2W17:
+    return (D % 3) && inv_double_eta_good_disc(D, 34);
+  case INV_W3W7:
+    return (D & 1) && (-D % 21) && inv_double_eta_good_disc(D, 21);
+  case INV_W3W11E2:
+    return (D & 1) && (D % 3) && inv_double_eta_good_disc(D, 33);
+  case INV_W5W5:
+    return (D % 3) && inv_double_eta_good_disc(D, 25);
   }
   return 0;
 }
 
-/* Certain invariants require that D not have 2 in it's conductor, but
- * this doesn't apply to every invariant with even level so we handle
- * it separately */
-INLINE int
-inv_odd_conductor(long inv)
-{
-  switch (inv) {
-  case INV_F:
-    return 1;
-  }
-  return 0;
-}
 
-int
-inv_good_prime(long p, long inv)
-{
-  switch (inv) {
-  case INV_J:
-    return 1;
-  case INV_G2:
-    return (p % 3) == 2;
-  case INV_F3:
-    return (p & 3) != 1;
-  case INV_F2:
-  case INV_F4:
-  case INV_F8:
-  case INV_F:
-    return ((p % 3) == 2) && (p & 3) != 1;
-  default:
-    pari_err_BUG("inv_good_prime");
-  }
-  return 0;
-}
 /* END Code from "class_inv.h" */
 
 

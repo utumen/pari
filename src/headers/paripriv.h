@@ -292,13 +292,42 @@ GEN enum_j_with_endo_ring(
   ulong j0, int endo_cert, norm_eqn_t ne, GEN db, GEN pcp, long max_elts);
 
 /* Modular invariants */
-#define INV_J 0
-#define INV_F 1
-#define INV_F2 2
-#define INV_F3 3
-#define INV_F4 4
-#define INV_G2 5
-#define INV_F8 8
+#define INV_J       0
+#define INV_F       1
+#define INV_F2      2
+#define INV_F3      3
+#define INV_F4      4
+#define INV_G2      5
+#define INV_W2W3    6
+#define INV_W7E2    7
+#define INV_F8      8
+#define INV_W3W3    9
+#define INV_W2W5    10
+#define INV_W2W7    14
+#define INV_W3W5    15
+/* 6th root of the canonical power, not a class invariant */
+#define INV_W3E2    19
+#define INV_W5E2    20
+#define INV_W3W7    21
+#define INV_W2W11E2 22
+#define INV_W2W3E2  23
+#define INV_W2W5E2  24
+#define INV_W5W5    25
+#define INV_W2W13   26
+#define INV_W2W7E2  27
+#define INV_W3W3E2  28
+#define INV_W3W11E2 33
+#define INV_W2W17   34
+
+#define INV_SINGLE_ETA         400
+#define INV_SINGLE_ETA_END     500
+#define INV_SINGLE_ETA_MAX_N   100
+/* canonical double eta-quotients w_{p1,p2}^s are specified as 500 +
+ * p1*p2 where p1*p2 < 500 */
+#define INV_DOUBLE_ETA         500
+#define INV_DOUBLE_ETA_END     1000
+#define INV_DOUBLE_ETA_MAX_P   241
+#define INV_DOUBLE_ETA_MAX_DEG 726
 
 long inv_level(long inv);
 long inv_degree(long *p1, long *p2, long inv);
