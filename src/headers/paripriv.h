@@ -143,6 +143,7 @@ GEN  polmodular_worker(ulong p, ulong t, ulong L, GEN hilb, GEN factu,
        GEN vne, GEN vinfo, long compute_derivs, GEN j_powers, GEN fdb);
 GEN  nmV_polint_center_tree_worker(GEN Va, GEN T, GEN R, GEN xa, GEN m2);
 GEN  ZX_resultant_worker(GEN P, GEN A, GEN B, GEN dB);
+GEN  ellsea_worker(GEN vell, GEN a4, GEN a6, GEN j, GEN q, GEN T, GEN p, GEN v);
 
 /* multiprecision */
 GEN   addrex01(GEN x);

@@ -1816,6 +1816,19 @@ get_FqE_group(void ** pt_E, GEN a4, GEN a6, GEN T, GEN p)
   return get_FpXQE_group(pt_E,a4,a6,T,p);
 }
 
+GEN
+ellsea_worker(GEN vell, GEN a4, GEN a6, GEN j, GEN q, GEN T, GEN p, GEN v)
+{
+  long smallfact = v[1], vx = v[2], vy = v[3];
+  long kt = 1;
+  ulong ell = uel(vell, 1);
+  GEN res = cgetg(3, t_VEC);
+  GEN t = find_trace(a4, a6, j, ell, q, typ(T)==t_INT? NULL: T, p, &kt, smallfact, vx, vy);
+  if (!t) t = cgetg(1, t_VEC);
+  gel(res, 1) = t; gel(res, 2) = stoi(kt);
+  return res;
+}
+
 /* E is an elliptic curve defined over Z or over Fp in ellinit format, defined
  * by the equation E: y^2 + a1*x*y + a2*y = x^3 + a2*x^2 + a4*x + a6
  * p is a prime number
@@ -1827,13 +1840,16 @@ Fq_ellcard_SEA(GEN a4, GEN a6, GEN q, GEN T, GEN p, long smallfact)
 {
   const long MAX_ATKIN = 21;
   pari_sp ltop = avma, btop;
-  long ell, i, nb_atkin, vx,vy;
+  long i, nb_atkin, vx,vy;
   GEN TR, TR_mod, compile_atkin, bound, bound_bsgs, champ;
   GEN prod_atkin = gen_1, max_traces = gen_0;
   GEN j;
   double bound_gr = 1.;
   const double growth_factor = 1.26;
   forprime_t TT;
+  GEN v, done, worker;
+  long pending = 0, stop = 0;
+  struct pari_mt pt;
 
   j = Fq_ellj(a4, a6, T, p);
   if (typ(j)==t_INT && (signe(j)==0 || equaliu(j, umodui(1728, p))))
@@ -1867,16 +1883,29 @@ Fq_ellcard_SEA(GEN a4, GEN a6, GEN q, GEN T, GEN p, long smallfact)
   bound = sqrti(shifti(q, 4));
   bound_bsgs = get_bound_bsgs(expi(q));
   compile_atkin = zerovec(MAX_ATKIN); nb_atkin = 0;
+  worker = snm_closure(is_entry("_ellsea_worker"),
+     mkvecn(7, a4, a6, j, q, T? T: gen_0, p, mkvecsmall3(smallfact, vx, vy)));
+  mt_queue_start(&pt, worker);
+  v = mkvec(mkvecsmall(0));
   btop = avma;
-  while ( (ell = u_forprime_next(&TT)) )
+  while (!stop || pending)
   {
-    long ellkt, kt = 1, nbtrace;
     GEN trace_mod;
-    if (equalui(ell, p)) continue;
-    trace_mod = find_trace(a4, a6, j, ell, q, T, p, &kt, smallfact, vx,vy);
-    if (!trace_mod) continue;
-
+    long ell, ellkt, kt, nbtrace;
+    if (!stop)
+    {
+      long ell = u_forprime_next(&TT);
+      if (equalui(ell, p)) continue;
+      gel(v,1)[1] = ell;
+      mt_queue_submit(&pt, ell, v);
+    }
+    else
+      mt_queue_submit(&pt, 0, NULL);
+    done = mt_queue_get(&pt, &ell, &pending);
+    if (!done) continue;
+    trace_mod = gel(done, 1); kt = itos(gel(done, 2));
     nbtrace = lg(trace_mod) - 1;
+    if (!nbtrace) continue;
     ellkt = (long)upowuu(ell, kt);
     if (nbtrace == 1)
     {
@@ -1888,7 +1917,7 @@ Fq_ellcard_SEA(GEN a4, GEN a6, GEN q, GEN T, GEN p, long smallfact)
         {
           if (DEBUGLEVEL)
             err_printf("\nAborting: #E(Fq) divisible by %ld\n",ell);
-          avma = ltop; return gen_0;
+          stop = -1; continue;
         }
       }
       (void)Z_incremental_CRT(&TR, t_mod_ellkt, &TR_mod, ellkt);
@@ -1903,7 +1932,7 @@ Fq_ellcard_SEA(GEN a4, GEN a6, GEN q, GEN T, GEN p, long smallfact)
     if (cmpii(mulii(TR_mod, prod_atkin), bound) > 0)
     {
       GEN bound_tr;
-      if (!nb_atkin) return gerepileuptoint(ltop, subii(addis(q, 1), TR));
+      if (!nb_atkin) { stop = 1; continue; }
       bound_tr = mulrr(bound_bsgs, dbltor(bound_gr));
       bound_gr *= growth_factor;
       if (signe(max_traces))
@@ -1919,23 +1948,27 @@ Fq_ellcard_SEA(GEN a4, GEN a6, GEN q, GEN T, GEN p, long smallfact)
         max_traces = gel(champ,2);
         if (DEBUGLEVEL>=2)
           err_printf("%Ps remaining possibilities.\n", max_traces);
-        if (cmpir(max_traces, bound_tr) < 0)
-        {
-          GEN res, cat = shallowextract(compile_atkin, gel(champ,1));
-          const struct bb_group *grp;
-          void *E;
-          if (DEBUGLEVEL)
-            err_printf("Match and sort for %Ps possibilities.\n", max_traces);
-          grp = get_FqE_group(&E,a4,a6,T,p);
-          res = match_and_sort(cat, TR_mod, TR, q, E, grp);
-          return gerepileuptoint(ltop, res);
-        }
+        if (cmpir(max_traces, bound_tr) < 0) { stop = 2; continue; }
       }
     }
     if (gc_needed(btop, 1))
       gerepileall(btop,5, &TR,&TR_mod, &compile_atkin, &max_traces, &prod_atkin);
   }
-  return NULL;/*not reached*/
+  mt_queue_end(&pt);
+  if (stop == -1) { avma = ltop; return gen_0; }
+  if (stop == 1) return gerepileuptoint(ltop, subii(addis(q, 1), TR));
+  if (stop == 2)
+  {
+    GEN res, cat = shallowextract(compile_atkin, gel(champ,1));
+    const struct bb_group *grp;
+    void *E;
+    if (DEBUGLEVEL)
+      err_printf("Match and sort for %Ps possibilities.\n", max_traces);
+    grp = get_FqE_group(&E,a4,a6,T,p);
+    res = match_and_sort(cat, TR_mod, TR, q, E, grp);
+    return gerepileuptoint(ltop, res);
+  }
+  return NULL;
 }
 
 GEN
