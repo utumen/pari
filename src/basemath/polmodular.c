@@ -2662,8 +2662,8 @@ static const phi_fn INTERNAL_MODPOLY_DB[9][3] = {
   { bad_level, bad_level,         0 }, /* INV_F3 */
   { bad_level, bad_level,         0 }, /* INV_F4 */
   {         0, bad_level,         0 }, /* INV_G2 */
-  { bad_level, bad_level, bad_level }, /* UNUSED */
-  { bad_level, bad_level, bad_level }, /* UNUSED */
+  { bad_level, bad_level,         0 }, /* INV_W2W3 */
+  { bad_level,         0,         0 }, /* INV_W7E2 */
   { bad_level, bad_level,         0 }  /* INV_F8 */
 };
 
