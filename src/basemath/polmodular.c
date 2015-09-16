@@ -418,18 +418,20 @@ INLINE GEN
 qfb_nform(long D, long n)
 {
   pari_sp av = avma;
-  GEN N, fact;
+  GEN N, fact, ps, es;
   long i;
 
   fact = factoru(n);
-  for (i = 1; i < lg(gel(fact, 1)); ++i) {
+  ps = gel(fact, 1);
+  es = gel(fact, 2);
+  for (i = 1; i < lg(ps); ++i) {
     long j, e;
-    GEN Q = red_primeform(D, gel(fact, 1)[i]);
+    GEN Q = red_primeform(D, ps[i]);
     if ( ! Q) {
       avma = av;
       return NULL;
     }
-    e = gel(fact, 2)[i];
+    e = es[i];
     for (j = 0; j < e; ++j) {
       if ((i-1) || j)
         N = qficomp(Q, N);
