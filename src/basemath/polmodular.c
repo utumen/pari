@@ -2697,6 +2697,758 @@ polmodular_small_ZM(long L, long inv, GEN *db)
 }
 
 
+/* Each phi_w[357]_j is a t_VECSMALL V representing the bivariate
+ * polynomial
+ *
+ *  phi(X,Y) = \sum_{i=0}^n V[i] X^i - X Y
+ */
+static const ulong phi_w3_j[6] = {
+  evaltyp(t_VECSMALL) | _evallg(6),
+  0x2d9UL, 0x2f4UL, 0x10eUL, 0x24UL, 0x1UL
+};
+
+static const ulong phi_w5_j[8] = {
+  evaltyp(t_VECSMALL) | _evallg(8),
+  0x7dUL, 0x2eeUL, 0x627UL, 0x514UL, 0x13bUL, 0x1eUL, 0x1UL
+};
+
+static const ulong phi_w7_j[10] = {
+  evaltyp(t_VECSMALL) | _evallg(10),
+  0x31UL, 0x2ecUL, 0xfb2UL, 0x21b0UL, 0x171bUL,
+  0x770UL, 0x142UL, 0x1cUL, 0x1UL
+};
+
+static const ulong phi_w13_j[16] = {
+  evaltyp(t_VECSMALL) | _evallg(16),
+  0xdUL, 0x2eaUL, 0x3b29UL, 0x1e7b4UL, 0x568e8UL,
+  0x82924UL, 0x7c5b6UL, 0x5170cUL, 0x265beUL, 0xd444UL,
+  0x3608UL, 0x9f4UL, 0x145UL, 0x1aUL, 0x1UL
+};
+
+
+/* Each function phi_w?w?_j() returns a vector V containing three
+ * vectors u, v, w, which together represent the bivariate
+ * polnomial
+ *
+ *   phi(X, Y) = \sum_i u[i] X^i + Y \sum_i v[i] X^i + Y^2 \sum_i w[i] X^i
+ */
+static GEN
+phi_w2w3_j(void)
+{
+  GEN phi, phi0, phi1, phi2;
+  phi = cgetg(4, t_VEC);
+
+  phi0 = cgetg(14, t_VEC);
+  gel(phi0, 1) = gen_1;
+  gel(phi0, 2) = utoi(0x3cUL); setsigne(gel(phi0, 2), -1);
+  gel(phi0, 3) = utoi(0x702UL);
+  gel(phi0, 4) = utoi(0x797cUL); setsigne(gel(phi0, 4), -1);
+  gel(phi0, 5) = utoi(0x5046fUL);
+  gel(phi0, 6) = utoi(0x1be0b8UL); setsigne(gel(phi0, 6), -1);
+  gel(phi0, 7) = utoi(0x28ef9cUL);
+  gel(phi0, 8) = utoi(0x15e2968UL);
+  gel(phi0, 9) = utoi(0x1b8136fUL);
+  gel(phi0, 10) = utoi(0xa67674UL);
+  gel(phi0, 11) = utoi(0x23982UL);
+  gel(phi0, 12) = utoi(0x294UL);
+  gel(phi0, 13) = gen_1;
+
+  phi1 = cgetg(13, t_VEC);
+  gel(phi1, 1) = gen_0;
+  gel(phi1, 2) = gen_0;
+  gel(phi1, 3) = gen_m1;
+  gel(phi1, 4) = utoi(0x23UL);
+  gel(phi1, 5) = utoi(0xaeUL); setsigne(gel(phi1, 5), -1);
+  gel(phi1, 6) = utoi(0x5b8UL); setsigne(gel(phi1, 6), -1);
+  gel(phi1, 7) = utoi(0x12d7UL);
+  gel(phi1, 8) = utoi(0x7c86UL); setsigne(gel(phi1, 8), -1);
+  gel(phi1, 9) = utoi(0x37c8UL);
+  gel(phi1, 10) = utoi(0x69cUL); setsigne(gel(phi1, 10), -1);
+  gel(phi1, 11) = utoi(0x48UL);
+  gel(phi1, 12) = gen_m1;
+
+  phi2 = vec_ei(6, 6);
+
+  gel(phi, 1) = phi0;
+  gel(phi, 2) = phi1;
+  gel(phi, 3) = phi2;
+
+  return phi;
+}
+
+static GEN
+phi_w3w3_j(void)
+{
+  GEN phi, phi0, phi1, phi2;
+  phi = cgetg(4, t_VEC);
+
+  phi0 = cgetg(14, t_VEC);
+  gel(phi0, 1) = utoi(0x2d9UL);
+  gel(phi0, 2) = utoi(0x4fbcUL);
+  gel(phi0, 3) = utoi(0x5828aUL);
+  gel(phi0, 4) = utoi(0x3a7a3cUL);
+  gel(phi0, 5) = utoi(0x1bd8edfUL);
+  gel(phi0, 6) = utoi(0x8348838UL);
+  gel(phi0, 7) = utoi(0x1983f8acUL);
+  gel(phi0, 8) = utoi(0x14e4e098UL);
+  gel(phi0, 9) = utoi(0x69ed1a7UL);
+  gel(phi0, 10) = utoi(0xc3828cUL);
+  gel(phi0, 11) = utoi(0x2696aUL);
+  gel(phi0, 12) = utoi(0x2acUL);
+  gel(phi0, 13) = gen_1;
+
+  phi1 = cgetg(13, t_VEC);
+  gel(phi1, 1) = gen_0;
+  gel(phi1, 2) = utoi(0x1bUL); setsigne(gel(phi1, 2), -1);
+  gel(phi1, 3) = utoi(0x5d6UL); setsigne(gel(phi1, 3), -1);
+  gel(phi1, 4) = utoi(0x1c7bUL); setsigne(gel(phi1, 4), -1);
+  gel(phi1, 5) = utoi(0x7980UL);
+  gel(phi1, 6) = utoi(0x12168UL);
+  gel(phi1, 7) = utoi(0x3528UL); setsigne(gel(phi1, 7), -1);
+  gel(phi1, 8) = utoi(0x6174UL); setsigne(gel(phi1, 8), -1);
+  gel(phi1, 9) = utoi(0x2208UL);
+  gel(phi1, 10) = utoi(0x41dUL); setsigne(gel(phi1, 10), -1);
+  gel(phi1, 11) = utoi(0x36UL);
+  gel(phi1, 12) = gen_m1;
+
+  phi2 = vec_ei(3, 3);
+
+  gel(phi, 1) = phi0;
+  gel(phi, 2) = phi1;
+  gel(phi, 3) = phi2;
+
+  return phi;
+}
+
+static GEN
+phi_w2w5_j(void)
+{
+  GEN phi, phi0, phi1, phi2;
+  phi = cgetg(4, t_VEC);
+
+  phi0 = cgetg(20, t_VEC);
+  gel(phi0, 1) = gen_1;
+  gel(phi0, 2) = utoi(0x2aUL); setsigne(gel(phi0, 2), -1);
+  gel(phi0, 3) = utoi(0x549UL);
+  gel(phi0, 4) = utoi(0x6530UL); setsigne(gel(phi0, 4), -1);
+  gel(phi0, 5) = utoi(0x60504UL);
+  gel(phi0, 6) = utoi(0x3cbbc8UL); setsigne(gel(phi0, 6), -1);
+  gel(phi0, 7) = utoi(0x1d1ee74UL);
+  gel(phi0, 8) = utoi(0x7ef9ab0UL); setsigne(gel(phi0, 8), -1);
+  gel(phi0, 9) = utoi(0x12b888beUL);
+  gel(phi0, 10) = utoi(0x15fa174cUL); setsigne(gel(phi0, 10), -1);
+  gel(phi0, 11) = utoi(0x615d9feUL);
+  gel(phi0, 12) = utoi(0xbeca070UL);
+  gel(phi0, 13) = utoi(0x88de74cUL); setsigne(gel(phi0, 13), -1);
+  gel(phi0, 14) = utoi(0x2b3a268UL); setsigne(gel(phi0, 14), -1);
+  gel(phi0, 15) = utoi(0x24b3244UL);
+  gel(phi0, 16) = utoi(0xb56270UL);
+  gel(phi0, 17) = utoi(0x25989UL);
+  gel(phi0, 18) = utoi(0x2a6UL);
+  gel(phi0, 19) = gen_1;
+
+  phi1 = cgetg(19, t_VEC);
+  gel(phi1, 1) = gen_0;
+  gel(phi1, 2) = gen_0;
+  gel(phi1, 3) = gen_m1;
+  gel(phi1, 4) = utoi(0x1eUL);
+  gel(phi1, 5) = utoi(0xffUL); setsigne(gel(phi1, 5), -1);
+  gel(phi1, 6) = utoi(0x243UL);
+  gel(phi1, 7) = utoi(0xf3UL); setsigne(gel(phi1, 7), -1);
+  gel(phi1, 8) = utoi(0x5c4UL); setsigne(gel(phi1, 8), -1);
+  gel(phi1, 9) = utoi(0x107bUL);
+  gel(phi1, 10) = utoi(0x11b2fUL); setsigne(gel(phi1, 10), -1);
+  gel(phi1, 11) = utoi(0x48fa8UL);
+  gel(phi1, 12) = utoi(0x6ff7cUL); setsigne(gel(phi1, 12), -1);
+  gel(phi1, 13) = utoi(0x4bf48UL);
+  gel(phi1, 14) = utoi(0x187efUL); setsigne(gel(phi1, 14), -1);
+  gel(phi1, 15) = utoi(0x404cUL);
+  gel(phi1, 16) = utoi(0x582UL); setsigne(gel(phi1, 16), -1);
+  gel(phi1, 17) = utoi(0x3cUL);
+  gel(phi1, 18) = gen_m1;
+
+  phi2 = vec_ei(8, 8);
+
+  gel(phi, 1) = phi0;
+  gel(phi, 2) = phi1;
+  gel(phi, 3) = phi2;
+
+  return phi;
+}
+
+static GEN
+phi_w2w7_j(void)
+{
+  GEN phi, phi0, phi1, phi2;
+  phi = cgetg(4, t_VEC);
+
+  phi0 = cgetg(26, t_VEC);
+  gel(phi0, 1) = gen_1;
+  gel(phi0, 2) = utoi(0x24UL); setsigne(gel(phi0, 2), -1);
+  gel(phi0, 3) = utoi(0x4ceUL);
+  gel(phi0, 4) = utoi(0x5d60UL); setsigne(gel(phi0, 4), -1);
+  gel(phi0, 5) = utoi(0x62b05UL);
+  gel(phi0, 6) = utoi(0x47be78UL); setsigne(gel(phi0, 6), -1);
+  gel(phi0, 7) = utoi(0x2a3880aUL);
+  gel(phi0, 8) = utoi(0x114bccf4UL); setsigne(gel(phi0, 8), -1);
+  gel(phi0, 9) = utoi(0x4b95e79aUL);
+  gel(phi0, 10) = utoi(0xe2cfee1cUL); setsigne(gel(phi0, 10), -1);
+  gel(phi0, 11) = uu32toi(0x1UL, 0xe43d1126UL);
+  gel(phi0, 12) = uu32toi(0x2UL, 0xf04dc6f8UL); setsigne(gel(phi0, 12), -1);
+  gel(phi0, 13) = uu32toi(0x3UL, 0x5384987dUL);
+  gel(phi0, 14) = uu32toi(0x2UL, 0xa5ccbe18UL); setsigne(gel(phi0, 14), -1);
+  gel(phi0, 15) = uu32toi(0x1UL, 0x4c52c8a6UL);
+  gel(phi0, 16) = utoi(0x2643fdecUL); setsigne(gel(phi0, 16), -1);
+  gel(phi0, 17) = utoi(0x49f5ab66UL); setsigne(gel(phi0, 17), -1);
+  gel(phi0, 18) = utoi(0x33074d3cUL);
+  gel(phi0, 19) = utoi(0x6a3e376UL); setsigne(gel(phi0, 19), -1);
+  gel(phi0, 20) = utoi(0x675aa58UL); setsigne(gel(phi0, 20), -1);
+  gel(phi0, 21) = utoi(0x2674005UL);
+  gel(phi0, 22) = utoi(0xba5be0UL);
+  gel(phi0, 23) = utoi(0x2644eUL);
+  gel(phi0, 24) = utoi(0x2acUL);
+  gel(phi0, 25) = gen_1;
+
+  phi1 = cgetg(25, t_VEC);
+  gel(phi1, 1) = gen_0;
+  gel(phi1, 2) = gen_0;
+  gel(phi1, 3) = gen_m1;
+  gel(phi1, 4) = utoi(0x1cUL);
+  gel(phi1, 5) = utoi(0x10aUL); setsigne(gel(phi1, 5), -1);
+  gel(phi1, 6) = utoi(0x3f0UL);
+  gel(phi1, 7) = utoi(0x5d3UL); setsigne(gel(phi1, 7), -1);
+  gel(phi1, 8) = utoi(0x3efUL);
+  gel(phi1, 9) = utoi(0x102UL); setsigne(gel(phi1, 9), -1);
+  gel(phi1, 10) = utoi(0x5c8UL); setsigne(gel(phi1, 10), -1);
+  gel(phi1, 11) = utoi(0x102fUL);
+  gel(phi1, 12) = utoi(0x13f8aUL); setsigne(gel(phi1, 12), -1);
+  gel(phi1, 13) = utoi(0x86538UL);
+  gel(phi1, 14) = utoi(0x1bbd10UL); setsigne(gel(phi1, 14), -1);
+  gel(phi1, 15) = utoi(0x3614e8UL);
+  gel(phi1, 16) = utoi(0x42f793UL); setsigne(gel(phi1, 16), -1);
+  gel(phi1, 17) = utoi(0x364698UL);
+  gel(phi1, 18) = utoi(0x1c7a10UL); setsigne(gel(phi1, 18), -1);
+  gel(phi1, 19) = utoi(0x97cc8UL);
+  gel(phi1, 20) = utoi(0x1fc8aUL); setsigne(gel(phi1, 20), -1);
+  gel(phi1, 21) = utoi(0x4210UL);
+  gel(phi1, 22) = utoi(0x524UL); setsigne(gel(phi1, 22), -1);
+  gel(phi1, 23) = utoi(0x38UL);
+  gel(phi1, 24) = gen_m1;
+
+  phi2 = vec_ei(10, 10);
+
+  gel(phi, 1) = phi0;
+  gel(phi, 2) = phi1;
+  gel(phi, 3) = phi2;
+
+  return phi;
+}
+
+static GEN
+phi_w2w13_j(void)
+{
+  GEN phi, phi0, phi1, phi2;
+  phi = cgetg(4, t_VEC);
+
+  phi0 = cgetg(44, t_VEC);
+  gel(phi0, 1) = gen_1;
+  gel(phi0, 2) = utoi(0x1eUL); setsigne(gel(phi0, 2), -1);
+  gel(phi0, 3) = utoi(0x45fUL);
+  gel(phi0, 4) = utoi(0x5590UL); setsigne(gel(phi0, 4), -1);
+  gel(phi0, 5) = utoi(0x64407UL);
+  gel(phi0, 6) = utoi(0x53a792UL); setsigne(gel(phi0, 6), -1);
+  gel(phi0, 7) = utoi(0x3b21af3UL);
+  gel(phi0, 8) = utoi(0x20d056d0UL); setsigne(gel(phi0, 8), -1);
+  gel(phi0, 9) = utoi(0xe02db4a6UL);
+  gel(phi0, 10) = uu32toi(0x4UL, 0xb23400b0UL); setsigne(gel(phi0, 10), -1);
+  gel(phi0, 11) = uu32toi(0x14UL, 0x57fbb906UL);
+  gel(phi0, 12) = uu32toi(0x49UL, 0xcf80c00UL); setsigne(gel(phi0, 12), -1);
+  gel(phi0, 13) = uu32toi(0xdeUL, 0x84ff421UL);
+  gel(phi0, 14) = uu32toi(0x244UL, 0xc500c156UL); setsigne(gel(phi0, 14), -1);
+  gel(phi0, 15) = uu32toi(0x52cUL, 0x79162979UL);
+  gel(phi0, 16) = uu32toi(0xa64UL, 0x8edc5650UL); setsigne(gel(phi0, 16), -1);
+  gel(phi0, 17) = uu32toi(0x1289UL, 0x4225bb41UL);
+  gel(phi0, 18) = uu32toi(0x1d89UL, 0x2a15229aUL); setsigne(gel(phi0, 18), -1);
+  gel(phi0, 19) = uu32toi(0x2a3eUL, 0x4539f1ebUL);
+  gel(phi0, 20) = uu32toi(0x366aUL, 0xa5ea1130UL); setsigne(gel(phi0, 20), -1);
+  gel(phi0, 21) = uu32toi(0x3f47UL, 0xa19fecb4UL);
+  gel(phi0, 22) = uu32toi(0x4282UL, 0x91a3c4a0UL); setsigne(gel(phi0, 22), -1);
+  gel(phi0, 23) = uu32toi(0x3f30UL, 0xbaa305b4UL);
+  gel(phi0, 24) = uu32toi(0x3635UL, 0xd11c2530UL); setsigne(gel(phi0, 24), -1);
+  gel(phi0, 25) = uu32toi(0x29e2UL, 0x89df27ebUL);
+  gel(phi0, 26) = uu32toi(0x1d03UL, 0x6509d48aUL); setsigne(gel(phi0, 26), -1);
+  gel(phi0, 27) = uu32toi(0x11e2UL, 0x272cc601UL);
+  gel(phi0, 28) = uu32toi(0x9b0UL, 0xacd58ff0UL); setsigne(gel(phi0, 28), -1);
+  gel(phi0, 29) = uu32toi(0x485UL, 0x608d7db9UL);
+  gel(phi0, 30) = uu32toi(0x1bfUL, 0xa941546UL); setsigne(gel(phi0, 30), -1);
+  gel(phi0, 31) = uu32toi(0x82UL, 0x56e48b21UL);
+  gel(phi0, 32) = uu32toi(0x13UL, 0xc36b2340UL); setsigne(gel(phi0, 32), -1);
+  gel(phi0, 33) = uu32toi(0x5UL, 0x6637257aUL); setsigne(gel(phi0, 33), -1);
+  gel(phi0, 34) = uu32toi(0x5UL, 0x40f70bd0UL);
+  gel(phi0, 35) = uu32toi(0x1UL, 0xf70842daUL); setsigne(gel(phi0, 35), -1);
+  gel(phi0, 36) = utoi(0x53eea5f0UL);
+  gel(phi0, 37) = utoi(0xda17bf3UL);
+  gel(phi0, 38) = utoi(0xaf246c2UL); setsigne(gel(phi0, 38), -1);
+  gel(phi0, 39) = utoi(0x278f847UL);
+  gel(phi0, 40) = utoi(0xbf5550UL);
+  gel(phi0, 41) = utoi(0x26f1fUL);
+  gel(phi0, 42) = utoi(0x2b2UL);
+  gel(phi0, 43) = gen_1;
+
+  phi1 = cgetg(43, t_VEC);
+  gel(phi1, 1) = gen_0;
+  gel(phi1, 2) = gen_0;
+  gel(phi1, 3) = gen_m1;
+  gel(phi1, 4) = utoi(0x1aUL);
+  gel(phi1, 5) = utoi(0x111UL); setsigne(gel(phi1, 5), -1);
+  gel(phi1, 6) = utoi(0x5e4UL);
+  gel(phi1, 7) = utoi(0x1318UL); setsigne(gel(phi1, 7), -1);
+  gel(phi1, 8) = utoi(0x2804UL);
+  gel(phi1, 9) = utoi(0x3cd6UL); setsigne(gel(phi1, 9), -1);
+  gel(phi1, 10) = utoi(0x467cUL);
+  gel(phi1, 11) = utoi(0x3cd6UL); setsigne(gel(phi1, 11), -1);
+  gel(phi1, 12) = utoi(0x2804UL);
+  gel(phi1, 13) = utoi(0x1318UL); setsigne(gel(phi1, 13), -1);
+  gel(phi1, 14) = utoi(0x5e3UL);
+  gel(phi1, 15) = utoi(0x10dUL); setsigne(gel(phi1, 15), -1);
+  gel(phi1, 16) = utoi(0x5ccUL); setsigne(gel(phi1, 16), -1);
+  gel(phi1, 17) = utoi(0x100bUL);
+  gel(phi1, 18) = utoi(0x160e1UL); setsigne(gel(phi1, 18), -1);
+  gel(phi1, 19) = utoi(0xd2cb0UL);
+  gel(phi1, 20) = utoi(0x4c85fcUL); setsigne(gel(phi1, 20), -1);
+  gel(phi1, 21) = utoi(0x137cb98UL);
+  gel(phi1, 22) = utoi(0x3c75568UL); setsigne(gel(phi1, 22), -1);
+  gel(phi1, 23) = utoi(0x95c69c8UL);
+  gel(phi1, 24) = utoi(0x131557bcUL); setsigne(gel(phi1, 24), -1);
+  gel(phi1, 25) = utoi(0x20aacfd0UL);
+  gel(phi1, 26) = utoi(0x2f9164e6UL); setsigne(gel(phi1, 26), -1);
+  gel(phi1, 27) = utoi(0x3b6a5e40UL);
+  gel(phi1, 28) = utoi(0x3ff54344UL); setsigne(gel(phi1, 28), -1);
+  gel(phi1, 29) = utoi(0x3b6a9140UL);
+  gel(phi1, 30) = utoi(0x2f927fa6UL); setsigne(gel(phi1, 30), -1);
+  gel(phi1, 31) = utoi(0x20ae6450UL);
+  gel(phi1, 32) = utoi(0x131cd87cUL); setsigne(gel(phi1, 32), -1);
+  gel(phi1, 33) = utoi(0x967d1e8UL);
+  gel(phi1, 34) = utoi(0x3d48ca8UL); setsigne(gel(phi1, 34), -1);
+  gel(phi1, 35) = utoi(0x14333b8UL);
+  gel(phi1, 36) = utoi(0x5406bcUL); setsigne(gel(phi1, 36), -1);
+  gel(phi1, 37) = utoi(0x10c130UL);
+  gel(phi1, 38) = utoi(0x27ba1UL); setsigne(gel(phi1, 38), -1);
+  gel(phi1, 39) = utoi(0x433cUL);
+  gel(phi1, 40) = utoi(0x4c6UL); setsigne(gel(phi1, 40), -1);
+  gel(phi1, 41) = utoi(0x34UL);
+  gel(phi1, 42) = gen_m1;
+
+  phi2 = vec_ei(16, 16);
+
+  gel(phi, 1) = phi0;
+  gel(phi, 2) = phi1;
+  gel(phi, 3) = phi2;
+
+  return phi;
+}
+
+static GEN
+phi_w3w5_j(void)
+{
+  GEN phi, phi0, phi1, phi2;
+  phi = cgetg(4, t_VEC);
+
+  phi0 = cgetg(26, t_VEC);
+  gel(phi0, 1) = gen_1;
+  gel(phi0, 2) = utoi(0x18UL);
+  gel(phi0, 3) = utoi(0xb4UL);
+  gel(phi0, 4) = utoi(0x178UL); setsigne(gel(phi0, 4), -1);
+  gel(phi0, 5) = utoi(0x2d7eUL); setsigne(gel(phi0, 5), -1);
+  gel(phi0, 6) = utoi(0x89b8UL); setsigne(gel(phi0, 6), -1);
+  gel(phi0, 7) = utoi(0x35c24UL);
+  gel(phi0, 8) = utoi(0x128a18UL);
+  gel(phi0, 9) = utoi(0x12a911UL); setsigne(gel(phi0, 9), -1);
+  gel(phi0, 10) = utoi(0xcc0190UL); setsigne(gel(phi0, 10), -1);
+  gel(phi0, 11) = utoi(0x94368UL);
+  gel(phi0, 12) = utoi(0x1439d0UL);
+  gel(phi0, 13) = utoi(0x96f931cUL);
+  gel(phi0, 14) = utoi(0x1f59ff0UL); setsigne(gel(phi0, 14), -1);
+  gel(phi0, 15) = utoi(0x20e7e8UL);
+  gel(phi0, 16) = utoi(0x25fdf150UL); setsigne(gel(phi0, 16), -1);
+  gel(phi0, 17) = utoi(0x7091511UL); setsigne(gel(phi0, 17), -1);
+  gel(phi0, 18) = utoi(0x1ef52f8UL);
+  gel(phi0, 19) = utoi(0x341f2de4UL);
+  gel(phi0, 20) = utoi(0x25d72c28UL);
+  gel(phi0, 21) = utoi(0x95d2082UL);
+  gel(phi0, 22) = utoi(0xd2d828UL);
+  gel(phi0, 23) = utoi(0x281f4UL);
+  gel(phi0, 24) = utoi(0x2b8UL);
+  gel(phi0, 25) = gen_1;
+
+  phi1 = cgetg(25, t_VEC);
+  gel(phi1, 1) = gen_0;
+  gel(phi1, 2) = gen_0;
+  gel(phi1, 3) = gen_0;
+  gel(phi1, 4) = gen_1;
+  gel(phi1, 5) = utoi(0xfUL);
+  gel(phi1, 6) = utoi(0x2eUL);
+  gel(phi1, 7) = utoi(0x1fUL); setsigne(gel(phi1, 7), -1);
+  gel(phi1, 8) = utoi(0x2dUL); setsigne(gel(phi1, 8), -1);
+  gel(phi1, 9) = utoi(0x5caUL); setsigne(gel(phi1, 9), -1);
+  gel(phi1, 10) = utoi(0x358UL); setsigne(gel(phi1, 10), -1);
+  gel(phi1, 11) = utoi(0x2f1cUL);
+  gel(phi1, 12) = utoi(0xd8eaUL);
+  gel(phi1, 13) = utoi(0x38c70UL); setsigne(gel(phi1, 13), -1);
+  gel(phi1, 14) = utoi(0x1a964UL); setsigne(gel(phi1, 14), -1);
+  gel(phi1, 15) = utoi(0x93512UL);
+  gel(phi1, 16) = utoi(0x58f2UL); setsigne(gel(phi1, 16), -1);
+  gel(phi1, 17) = utoi(0x5af1eUL); setsigne(gel(phi1, 17), -1);
+  gel(phi1, 18) = utoi(0x1afb8UL);
+  gel(phi1, 19) = utoi(0xc084UL);
+  gel(phi1, 20) = utoi(0x7fcbUL); setsigne(gel(phi1, 20), -1);
+  gel(phi1, 21) = utoi(0x1c89UL);
+  gel(phi1, 22) = utoi(0x32aUL); setsigne(gel(phi1, 22), -1);
+  gel(phi1, 23) = utoi(0x2dUL);
+  gel(phi1, 24) = gen_m1;
+
+  phi2 = vec_ei(9, 9);
+
+  gel(phi, 1) = phi0;
+  gel(phi, 2) = phi1;
+  gel(phi, 3) = phi2;
+
+  return phi;
+}
+
+static GEN
+phi_w3w7_j(void)
+{
+  GEN phi, phi0, phi1, phi2;
+  phi = cgetg(4, t_VEC);
+
+  phi0 = cgetg(34, t_VEC);
+  gel(phi0, 1) = gen_1;
+  gel(phi0, 2) = utoi(0x14UL); setsigne(gel(phi0, 2), -1);
+  gel(phi0, 3) = utoi(0x82UL);
+  gel(phi0, 4) = utoi(0x1f8UL);
+  gel(phi0, 5) = utoi(0x2a45UL); setsigne(gel(phi0, 5), -1);
+  gel(phi0, 6) = utoi(0x9300UL);
+  gel(phi0, 7) = utoi(0x32abeUL);
+  gel(phi0, 8) = utoi(0x19c91cUL); setsigne(gel(phi0, 8), -1);
+  gel(phi0, 9) = utoi(0xc1ba9UL);
+  gel(phi0, 10) = utoi(0x1788f68UL);
+  gel(phi0, 11) = utoi(0x2b1989cUL); setsigne(gel(phi0, 11), -1);
+  gel(phi0, 12) = utoi(0x7a92408UL); setsigne(gel(phi0, 12), -1);
+  gel(phi0, 13) = utoi(0x1238d56eUL);
+  gel(phi0, 14) = utoi(0x13dd66a0UL);
+  gel(phi0, 15) = utoi(0x2dbedca8UL); setsigne(gel(phi0, 15), -1);
+  gel(phi0, 16) = utoi(0x34282eb8UL); setsigne(gel(phi0, 16), -1);
+  gel(phi0, 17) = utoi(0x2c2a54d2UL);
+  gel(phi0, 18) = utoi(0x98db81a8UL);
+  gel(phi0, 19) = utoi(0x4088be8UL); setsigne(gel(phi0, 19), -1);
+  gel(phi0, 20) = utoi(0xe424a220UL); setsigne(gel(phi0, 20), -1);
+  gel(phi0, 21) = utoi(0x67bbb232UL); setsigne(gel(phi0, 21), -1);
+  gel(phi0, 22) = utoi(0x7dd8bb98UL);
+  gel(phi0, 23) = uu32toi(0x1UL, 0xcaff744UL);
+  gel(phi0, 24) = utoi(0x1d46a378UL); setsigne(gel(phi0, 24), -1);
+  gel(phi0, 25) = utoi(0x82fa50f7UL); setsigne(gel(phi0, 25), -1);
+  gel(phi0, 26) = utoi(0x700ef38cUL); setsigne(gel(phi0, 26), -1);
+  gel(phi0, 27) = utoi(0x20aa202eUL);
+  gel(phi0, 28) = utoi(0x299b3440UL);
+  gel(phi0, 29) = utoi(0xa476c4bUL);
+  gel(phi0, 30) = utoi(0xd80558UL);
+  gel(phi0, 31) = utoi(0x28a32UL);
+  gel(phi0, 32) = utoi(0x2bcUL);
+  gel(phi0, 33) = gen_1;
+
+  phi1 = cgetg(33, t_VEC);
+  gel(phi1, 1) = gen_0;
+  gel(phi1, 2) = gen_0;
+  gel(phi1, 3) = gen_0;
+  gel(phi1, 4) = gen_m1;
+  gel(phi1, 5) = utoi(0xeUL);
+  gel(phi1, 6) = utoi(0x31UL); setsigne(gel(phi1, 6), -1);
+  gel(phi1, 7) = utoi(0xeUL); setsigne(gel(phi1, 7), -1);
+  gel(phi1, 8) = utoi(0x99UL);
+  gel(phi1, 9) = utoi(0x8UL); setsigne(gel(phi1, 9), -1);
+  gel(phi1, 10) = utoi(0x2eUL); setsigne(gel(phi1, 10), -1);
+  gel(phi1, 11) = utoi(0x5ccUL); setsigne(gel(phi1, 11), -1);
+  gel(phi1, 12) = utoi(0x308UL);
+  gel(phi1, 13) = utoi(0x2904UL);
+  gel(phi1, 14) = utoi(0x15700UL); setsigne(gel(phi1, 14), -1);
+  gel(phi1, 15) = utoi(0x2b9ecUL); setsigne(gel(phi1, 15), -1);
+  gel(phi1, 16) = utoi(0xf0966UL);
+  gel(phi1, 17) = utoi(0xb3cc8UL);
+  gel(phi1, 18) = utoi(0x38241cUL); setsigne(gel(phi1, 18), -1);
+  gel(phi1, 19) = utoi(0x8604cUL); setsigne(gel(phi1, 19), -1);
+  gel(phi1, 20) = utoi(0x578a64UL);
+  gel(phi1, 21) = utoi(0x11a798UL); setsigne(gel(phi1, 21), -1);
+  gel(phi1, 22) = utoi(0x39c85eUL); setsigne(gel(phi1, 22), -1);
+  gel(phi1, 23) = utoi(0x1a5084UL);
+  gel(phi1, 24) = utoi(0xcdeb4UL);
+  gel(phi1, 25) = utoi(0xb0364UL); setsigne(gel(phi1, 25), -1);
+  gel(phi1, 26) = utoi(0x129d4UL);
+  gel(phi1, 27) = utoi(0x126fcUL);
+  gel(phi1, 28) = utoi(0x8649UL); setsigne(gel(phi1, 28), -1);
+  gel(phi1, 29) = utoi(0x1aa2UL);
+  gel(phi1, 30) = utoi(0x2dfUL); setsigne(gel(phi1, 30), -1);
+  gel(phi1, 31) = utoi(0x2aUL);
+  gel(phi1, 32) = gen_m1;
+
+  phi2 = vec_ei(11, 11);
+
+  gel(phi, 1) = phi0;
+  gel(phi, 2) = phi1;
+  gel(phi, 3) = phi2;
+
+  return phi;
+}
+
+static GEN
+phi_w3w13_j(void)
+{
+  GEN phi, phi0, phi1, phi2;
+  phi = cgetg(4, t_VEC);
+
+  phi0 = cgetg(58, t_VEC);
+  gel(phi0, 1) = gen_1;
+  gel(phi0, 2) = utoi(0x10UL); setsigne(gel(phi0, 2), -1);
+  gel(phi0, 3) = utoi(0x58UL);
+  gel(phi0, 4) = utoi(0x258UL);
+  gel(phi0, 5) = utoi(0x270cUL); setsigne(gel(phi0, 5), -1);
+  gel(phi0, 6) = utoi(0x9c00UL);
+  gel(phi0, 7) = utoi(0x2b40cUL);
+  gel(phi0, 8) = utoi(0x20e250UL); setsigne(gel(phi0, 8), -1);
+  gel(phi0, 9) = utoi(0x4f46baUL);
+  gel(phi0, 10) = utoi(0x1869448UL);
+  gel(phi0, 11) = utoi(0xa49ab68UL); setsigne(gel(phi0, 11), -1);
+  gel(phi0, 12) = utoi(0x96c7630UL);
+  gel(phi0, 13) = utoi(0x4f7e0af6UL);
+  gel(phi0, 14) = utoi(0xea093590UL); setsigne(gel(phi0, 14), -1);
+  gel(phi0, 15) = utoi(0x6735bc50UL); setsigne(gel(phi0, 15), -1);
+  gel(phi0, 16) = uu32toi(0x5UL, 0x971a2e08UL);
+  gel(phi0, 17) = uu32toi(0x6UL, 0x29c9d965UL); setsigne(gel(phi0, 17), -1);
+  gel(phi0, 18) = uu32toi(0xdUL, 0xeb9aa360UL); setsigne(gel(phi0, 18), -1);
+  gel(phi0, 19) = uu32toi(0x26UL, 0xe9c0584UL);
+  gel(phi0, 20) = uu32toi(0x1UL, 0xb0cadce8UL); setsigne(gel(phi0, 20), -1);
+  gel(phi0, 21) = uu32toi(0x62UL, 0x73586014UL); setsigne(gel(phi0, 21), -1);
+  gel(phi0, 22) = uu32toi(0x66UL, 0xaf672e38UL);
+  gel(phi0, 23) = uu32toi(0x6bUL, 0x93c28cdcUL);
+  gel(phi0, 24) = uu32toi(0x11eUL, 0x4f633080UL); setsigne(gel(phi0, 24), -1);
+  gel(phi0, 25) = uu32toi(0x3cUL, 0xcc42461bUL);
+  gel(phi0, 26) = uu32toi(0x17bUL, 0xdec0a78UL);
+  gel(phi0, 27) = uu32toi(0x166UL, 0x910d8bd0UL); setsigne(gel(phi0, 27), -1);
+  gel(phi0, 28) = uu32toi(0xd4UL, 0x47873030UL); setsigne(gel(phi0, 28), -1);
+  gel(phi0, 29) = uu32toi(0x204UL, 0x811828baUL);
+  gel(phi0, 30) = uu32toi(0x50UL, 0x5d713960UL); setsigne(gel(phi0, 30), -1);
+  gel(phi0, 31) = uu32toi(0x198UL, 0xa27e42b0UL); setsigne(gel(phi0, 31), -1);
+  gel(phi0, 32) = uu32toi(0xe1UL, 0x25685138UL);
+  gel(phi0, 33) = uu32toi(0xe3UL, 0xaa5774bbUL);
+  gel(phi0, 34) = uu32toi(0xcfUL, 0x392a9a00UL); setsigne(gel(phi0, 34), -1);
+  gel(phi0, 35) = uu32toi(0x81UL, 0xfb334d04UL); setsigne(gel(phi0, 35), -1);
+  gel(phi0, 36) = uu32toi(0xabUL, 0x59594a68UL);
+  gel(phi0, 37) = uu32toi(0x42UL, 0x356993acUL);
+  gel(phi0, 38) = uu32toi(0x86UL, 0x307ba678UL); setsigne(gel(phi0, 38), -1);
+  gel(phi0, 39) = uu32toi(0xbUL, 0x7a9e59dcUL); setsigne(gel(phi0, 39), -1);
+  gel(phi0, 40) = uu32toi(0x4cUL, 0x27935f20UL);
+  gel(phi0, 41) = uu32toi(0x2UL, 0xe0ac9045UL); setsigne(gel(phi0, 41), -1);
+  gel(phi0, 42) = uu32toi(0x24UL, 0x14495758UL); setsigne(gel(phi0, 42), -1);
+  gel(phi0, 43) = utoi(0x20973410UL);
+  gel(phi0, 44) = uu32toi(0x13UL, 0x99ff4e00UL);
+  gel(phi0, 45) = uu32toi(0x1UL, 0xa710d34aUL); setsigne(gel(phi0, 45), -1);
+  gel(phi0, 46) = uu32toi(0x7UL, 0xfe5405c0UL); setsigne(gel(phi0, 46), -1);
+  gel(phi0, 47) = uu32toi(0x1UL, 0xcdee0f8UL);
+  gel(phi0, 48) = uu32toi(0x2UL, 0x660c92a8UL);
+  gel(phi0, 49) = utoi(0x3f13a35aUL);
+  gel(phi0, 50) = utoi(0xe4eb4ba0UL); setsigne(gel(phi0, 50), -1);
+  gel(phi0, 51) = utoi(0x6420f4UL); setsigne(gel(phi0, 51), -1);
+  gel(phi0, 52) = utoi(0x2c624370UL);
+  gel(phi0, 53) = utoi(0xb31b814UL);
+  gel(phi0, 54) = utoi(0xdd3ad8UL);
+  gel(phi0, 55) = utoi(0x29278UL);
+  gel(phi0, 56) = utoi(0x2c0UL);
+  gel(phi0, 57) = gen_1;
+
+  phi1 = cgetg(57, t_VEC);
+  gel(phi1, 1) = gen_0;
+  gel(phi1, 2) = gen_0;
+  gel(phi1, 3) = gen_0;
+  gel(phi1, 4) = gen_m1;
+  gel(phi1, 5) = utoi(0xdUL);
+  gel(phi1, 6) = utoi(0x34UL); setsigne(gel(phi1, 6), -1);
+  gel(phi1, 7) = utoi(0x1aUL);
+  gel(phi1, 8) = utoi(0xf7UL);
+  gel(phi1, 9) = utoi(0x16cUL); setsigne(gel(phi1, 9), -1);
+  gel(phi1, 10) = utoi(0xddUL); setsigne(gel(phi1, 10), -1);
+  gel(phi1, 11) = utoi(0x28aUL);
+  gel(phi1, 12) = utoi(0xddUL); setsigne(gel(phi1, 12), -1);
+  gel(phi1, 13) = utoi(0x16cUL); setsigne(gel(phi1, 13), -1);
+  gel(phi1, 14) = utoi(0xf6UL);
+  gel(phi1, 15) = utoi(0x1dUL);
+  gel(phi1, 16) = utoi(0x31UL); setsigne(gel(phi1, 16), -1);
+  gel(phi1, 17) = utoi(0x5ceUL); setsigne(gel(phi1, 17), -1);
+  gel(phi1, 18) = utoi(0x2e4UL);
+  gel(phi1, 19) = utoi(0x252cUL);
+  gel(phi1, 20) = utoi(0x1b34cUL); setsigne(gel(phi1, 20), -1);
+  gel(phi1, 21) = utoi(0xaf80UL);
+  gel(phi1, 22) = utoi(0x1cc5f9UL);
+  gel(phi1, 23) = utoi(0x3e1aa5UL); setsigne(gel(phi1, 23), -1);
+  gel(phi1, 24) = utoi(0x86d17aUL); setsigne(gel(phi1, 24), -1);
+  gel(phi1, 25) = utoi(0x2427264UL);
+  gel(phi1, 26) = utoi(0x691c1fUL); setsigne(gel(phi1, 26), -1);
+  gel(phi1, 27) = utoi(0x862ad4eUL); setsigne(gel(phi1, 27), -1);
+  gel(phi1, 28) = utoi(0xab21e1fUL);
+  gel(phi1, 29) = utoi(0xbc19ddcUL);
+  gel(phi1, 30) = utoi(0x24331db8UL); setsigne(gel(phi1, 30), -1);
+  gel(phi1, 31) = utoi(0x972c105UL);
+  gel(phi1, 32) = utoi(0x363d7107UL);
+  gel(phi1, 33) = utoi(0x39696450UL); setsigne(gel(phi1, 33), -1);
+  gel(phi1, 34) = utoi(0x1bce7c48UL); setsigne(gel(phi1, 34), -1);
+  gel(phi1, 35) = utoi(0x552ecba0UL);
+  gel(phi1, 36) = utoi(0x1c7771b8UL); setsigne(gel(phi1, 36), -1);
+  gel(phi1, 37) = utoi(0x393029b8UL); setsigne(gel(phi1, 37), -1);
+  gel(phi1, 38) = utoi(0x3755be97UL);
+  gel(phi1, 39) = utoi(0x83402a9UL);
+  gel(phi1, 40) = utoi(0x24d5be62UL); setsigne(gel(phi1, 40), -1);
+  gel(phi1, 41) = utoi(0xdb6d90aUL);
+  gel(phi1, 42) = utoi(0xa0ef177UL);
+  gel(phi1, 43) = utoi(0x99ff162UL); setsigne(gel(phi1, 43), -1);
+  gel(phi1, 44) = utoi(0xb09e27UL);
+  gel(phi1, 45) = utoi(0x26a7adcUL);
+  gel(phi1, 46) = utoi(0x116e2fcUL); setsigne(gel(phi1, 46), -1);
+  gel(phi1, 47) = utoi(0x1383b5UL); setsigne(gel(phi1, 47), -1);
+  gel(phi1, 48) = utoi(0x35a9e7UL);
+  gel(phi1, 49) = utoi(0x1082a0UL); setsigne(gel(phi1, 49), -1);
+  gel(phi1, 50) = utoi(0x4696UL); setsigne(gel(phi1, 50), -1);
+  gel(phi1, 51) = utoi(0x19f98UL);
+  gel(phi1, 52) = utoi(0x8bb3UL); setsigne(gel(phi1, 52), -1);
+  gel(phi1, 53) = utoi(0x18bbUL);
+  gel(phi1, 54) = utoi(0x297UL); setsigne(gel(phi1, 54), -1);
+  gel(phi1, 55) = utoi(0x27UL);
+  gel(phi1, 56) = gen_m1;
+
+  phi2 = vec_ei(17, 17);
+
+  gel(phi, 1) = phi0;
+  gel(phi, 2) = phi1;
+  gel(phi, 3) = phi2;
+
+  return phi;
+}
+
+static GEN
+phi_w5w7_j(void)
+{
+  GEN phi, phi0, phi1, phi2;
+  phi = cgetg(4, t_VEC);
+
+  phi0 = cgetg(50, t_VEC);
+  gel(phi0, 1) = gen_1;
+  gel(phi0, 2) = utoi(0xcUL);
+  gel(phi0, 3) = utoi(0x2aUL);
+  gel(phi0, 4) = utoi(0x10UL);
+  gel(phi0, 5) = utoi(0x69UL); setsigne(gel(phi0, 5), -1);
+  gel(phi0, 6) = utoi(0x318UL); setsigne(gel(phi0, 6), -1);
+  gel(phi0, 7) = utoi(0x148aUL); setsigne(gel(phi0, 7), -1);
+  gel(phi0, 8) = utoi(0x17c4UL); setsigne(gel(phi0, 8), -1);
+  gel(phi0, 9) = utoi(0x1a73UL);
+  gel(phi0, 10) = gen_0;
+  gel(phi0, 11) = utoi(0x338a0UL);
+  gel(phi0, 12) = utoi(0x61698UL);
+  gel(phi0, 13) = utoi(0x96e8UL); setsigne(gel(phi0, 13), -1);
+  gel(phi0, 14) = utoi(0x140910UL);
+  gel(phi0, 15) = utoi(0x45f6b4UL); setsigne(gel(phi0, 15), -1);
+  gel(phi0, 16) = utoi(0x309f50UL); setsigne(gel(phi0, 16), -1);
+  gel(phi0, 17) = utoi(0xef9f8bUL); setsigne(gel(phi0, 17), -1);
+  gel(phi0, 18) = utoi(0x283167cUL); setsigne(gel(phi0, 18), -1);
+  gel(phi0, 19) = utoi(0x625e20aUL);
+  gel(phi0, 20) = utoi(0x16186350UL); setsigne(gel(phi0, 20), -1);
+  gel(phi0, 21) = utoi(0x46861281UL);
+  gel(phi0, 22) = utoi(0x754b96a0UL); setsigne(gel(phi0, 22), -1);
+  gel(phi0, 23) = uu32toi(0x1UL, 0x421ca02aUL);
+  gel(phi0, 24) = uu32toi(0x2UL, 0xdb76a5cUL); setsigne(gel(phi0, 24), -1);
+  gel(phi0, 25) = uu32toi(0x4UL, 0xf6afd8eUL);
+  gel(phi0, 26) = uu32toi(0x6UL, 0xaafd3cb4UL); setsigne(gel(phi0, 26), -1);
+  gel(phi0, 27) = uu32toi(0x8UL, 0xda2539caUL);
+  gel(phi0, 28) = uu32toi(0xfUL, 0x84343790UL); setsigne(gel(phi0, 28), -1);
+  gel(phi0, 29) = uu32toi(0xfUL, 0x914ff421UL);
+  gel(phi0, 30) = uu32toi(0x19UL, 0x3c123950UL); setsigne(gel(phi0, 30), -1);
+  gel(phi0, 31) = uu32toi(0x15UL, 0x381f722aUL);
+  gel(phi0, 32) = uu32toi(0x15UL, 0xe01c0c24UL); setsigne(gel(phi0, 32), -1);
+  gel(phi0, 33) = uu32toi(0x19UL, 0x3360b375UL);
+  gel(phi0, 34) = utoi(0x59fda9c0UL); setsigne(gel(phi0, 34), -1);
+  gel(phi0, 35) = uu32toi(0x20UL, 0xff55024cUL);
+  gel(phi0, 36) = uu32toi(0x16UL, 0xcc600800UL);
+  gel(phi0, 37) = uu32toi(0x24UL, 0x1879c898UL);
+  gel(phi0, 38) = uu32toi(0x1cUL, 0x37f97498UL);
+  gel(phi0, 39) = uu32toi(0x19UL, 0x39ec4b60UL);
+  gel(phi0, 40) = uu32toi(0x10UL, 0x52c660d0UL);
+  gel(phi0, 41) = uu32toi(0x9UL, 0xcab00333UL);
+  gel(phi0, 42) = uu32toi(0x4UL, 0x7fe69be4UL);
+  gel(phi0, 43) = uu32toi(0x1UL, 0xa0c6f116UL);
+  gel(phi0, 44) = utoi(0x69244638UL);
+  gel(phi0, 45) = utoi(0xed560f7UL);
+  gel(phi0, 46) = utoi(0xe7b660UL);
+  gel(phi0, 47) = utoi(0x29d8aUL);
+  gel(phi0, 48) = utoi(0x2c4UL);
+  gel(phi0, 49) = gen_1;
+
+  phi1 = cgetg(49, t_VEC);
+  gel(phi1, 1) = gen_0;
+  gel(phi1, 2) = gen_0;
+  gel(phi1, 3) = gen_0;
+  gel(phi1, 4) = gen_0;
+  gel(phi1, 5) = gen_0;
+  gel(phi1, 6) = gen_1;
+  gel(phi1, 7) = utoi(0x7UL);
+  gel(phi1, 8) = utoi(0x8UL);
+  gel(phi1, 9) = utoi(0x9UL); setsigne(gel(phi1, 9), -1);
+  gel(phi1, 10) = gen_0;
+  gel(phi1, 11) = utoi(0x13UL); setsigne(gel(phi1, 11), -1);
+  gel(phi1, 12) = utoi(0x7UL); setsigne(gel(phi1, 12), -1);
+  gel(phi1, 13) = utoi(0x5ceUL); setsigne(gel(phi1, 13), -1);
+  gel(phi1, 14) = utoi(0xb0UL); setsigne(gel(phi1, 14), -1);
+  gel(phi1, 15) = utoi(0x460UL);
+  gel(phi1, 16) = utoi(0x194bUL); setsigne(gel(phi1, 16), -1);
+  gel(phi1, 17) = utoi(0x87c3UL);
+  gel(phi1, 18) = utoi(0x3cdeUL);
+  gel(phi1, 19) = utoi(0xd683UL); setsigne(gel(phi1, 19), -1);
+  gel(phi1, 20) = utoi(0x6099bUL);
+  gel(phi1, 21) = utoi(0x111ea8UL); setsigne(gel(phi1, 21), -1);
+  gel(phi1, 22) = utoi(0xfa113UL);
+  gel(phi1, 23) = utoi(0x1a6561UL); setsigne(gel(phi1, 23), -1);
+  gel(phi1, 24) = utoi(0x1e997UL); setsigne(gel(phi1, 24), -1);
+  gel(phi1, 25) = utoi(0x214e54UL);
+  gel(phi1, 26) = utoi(0x29c3f4UL); setsigne(gel(phi1, 26), -1);
+  gel(phi1, 27) = utoi(0x67e102UL);
+  gel(phi1, 28) = utoi(0x227eaaUL); setsigne(gel(phi1, 28), -1);
+  gel(phi1, 29) = utoi(0x191d10UL);
+  gel(phi1, 30) = utoi(0x1a9cd5UL);
+  gel(phi1, 31) = utoi(0x58386fUL); setsigne(gel(phi1, 31), -1);
+  gel(phi1, 32) = utoi(0x2e49f6UL);
+  gel(phi1, 33) = utoi(0x31194bUL); setsigne(gel(phi1, 33), -1);
+  gel(phi1, 34) = utoi(0x9e07aUL);
+  gel(phi1, 35) = utoi(0x260d59UL);
+  gel(phi1, 36) = utoi(0x189921UL); setsigne(gel(phi1, 36), -1);
+  gel(phi1, 37) = utoi(0xeca4aUL);
+  gel(phi1, 38) = utoi(0xa3d9cUL); setsigne(gel(phi1, 38), -1);
+  gel(phi1, 39) = utoi(0x426daUL); setsigne(gel(phi1, 39), -1);
+  gel(phi1, 40) = utoi(0x91875UL);
+  gel(phi1, 41) = utoi(0x3b55bUL); setsigne(gel(phi1, 41), -1);
+  gel(phi1, 42) = utoi(0x56f4UL); setsigne(gel(phi1, 42), -1);
+  gel(phi1, 43) = utoi(0xcd1bUL);
+  gel(phi1, 44) = utoi(0x5159UL); setsigne(gel(phi1, 44), -1);
+  gel(phi1, 45) = utoi(0x10f4UL);
+  gel(phi1, 46) = utoi(0x20dUL); setsigne(gel(phi1, 46), -1);
+  gel(phi1, 47) = utoi(0x23UL);
+  gel(phi1, 48) = gen_m1;
+
+  phi2 = vec_ei(13, 13);
+
+  gel(phi, 1) = phi0;
+  gel(phi, 2) = phi1;
+  gel(phi, 3) = phi2;
+
+  return phi;
+}
+
+
 /**
  * SECTION: Select discriminant for given modpoly level.
  */
