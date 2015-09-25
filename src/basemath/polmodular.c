@@ -616,6 +616,9 @@ inv_good_discriminant(long D, long inv)
     return (D & 1) && (D % 3) && inv_double_eta_good_disc(D, 33);
   case INV_W5W5:
     return (D % 3) && inv_double_eta_good_disc(D, 25);
+  default:
+    /* FIXME: Where are the other single-etas? */
+    pari_err_BUG("inv_good_discriminant");
   }
   return 0;
 }
@@ -1877,6 +1880,11 @@ inv_f3_from_j(ulong j, ulong p, ulong pi)
   return f;
 }
 
+/* FIXME: Organise things better so that this forward decl is
+ * unnecessary. */
+static ulong
+single_eta_poly_root(long inv, ulong j, ulong p, ulong pi);
+
 ulong
 modfn_root(ulong j, norm_eqn_t ne, long inv)
 {
@@ -1898,6 +1906,8 @@ modfn_root(ulong j, norm_eqn_t ne, long inv)
     return Fl_sqr_pre(Fl_sqr_pre(f, p, pi), p, pi);
   case INV_F8:
     return inv_f_from_j(j, p, pi, 1);
+  case INV_W7E2:
+    return single_eta_poly_root(inv, j, p, pi);
   default:
     pari_err_BUG("modfn_root");
   }
@@ -2725,17 +2735,56 @@ static const ulong phi_w13_j[16] = {
   0x3608UL, 0x9f4UL, 0x145UL, 0x1aUL, 0x1UL
 };
 
+/* FIXME: This probably exists somewhere else already */
+INLINE GEN
+Flv_reduce(GEN v, ulong p)
+{
+  long i, n = lg(v);
+  GEN u = cgetg(n, t_VECSMALL);
+  for (i = 1; i < lg(v); ++i)
+    uel(u, i) = uel(v, i) % p;
+  return u;
+}
 
-/* Each function phi_w?w?_j() returns a vector V containing three
- * vectors u, v, w, which together represent the bivariate
- * polnomial
+static ulong
+single_eta_poly_root(long inv, ulong j, ulong p, ulong pi)
+{
+  pari_sp av = avma;
+  GEN u, v, js;
+  ulong rt;
+  switch (inv) {
+  case INV_W3E2:
+    u = (GEN) phi_w3_j;
+    break;
+  case INV_W5E2:
+    u = (GEN) phi_w5_j;
+    break;
+  case INV_W7E2:
+    u = (GEN) phi_w7_j;
+    break;
+    /* FIXME: Where's INV_W13 ? */
+  default:
+    /* FIXME: Handle inv > INV_SINGLE_ETA */
+    pari_err_BUG("single_eta_poly_root");
+  }
+  v = Flv_reduce(u, p);
+  js = Fl_powers_pre(j, lg(v) - 1, p, pi);
+  rt = Fl_div(Flv_dotproduct_pre(js, v, p, pi), j, p);
+  avma = av;
+  return rt;
+}
+
+
+/* Each function phi_w?w?_j() returns a vector V containing two
+ * vectors u and v, and a scalar k, which together represent the
+ * bivariate polnomial
  *
- *   phi(X, Y) = \sum_i u[i] X^i + Y \sum_i v[i] X^i + Y^2 \sum_i w[i] X^i
+ *   phi(X, Y) = \sum_i u[i] X^i + Y \sum_i v[i] X^i + Y^2 X^k
  */
 static GEN
 phi_w2w3_j(void)
 {
-  GEN phi, phi0, phi1, phi2;
+  GEN phi, phi0, phi1;
   phi = cgetg(4, t_VEC);
 
   phi0 = cgetg(14, t_VEC);
@@ -2767,11 +2816,9 @@ phi_w2w3_j(void)
   gel(phi1, 11) = utoi(0x48UL);
   gel(phi1, 12) = gen_m1;
 
-  phi2 = vec_ei(6, 6);
-
   gel(phi, 1) = phi0;
   gel(phi, 2) = phi1;
-  gel(phi, 3) = phi2;
+  gel(phi, 3) = stoi(6);
 
   return phi;
 }
@@ -2779,7 +2826,7 @@ phi_w2w3_j(void)
 static GEN
 phi_w3w3_j(void)
 {
-  GEN phi, phi0, phi1, phi2;
+  GEN phi, phi0, phi1;
   phi = cgetg(4, t_VEC);
 
   phi0 = cgetg(14, t_VEC);
@@ -2811,11 +2858,9 @@ phi_w3w3_j(void)
   gel(phi1, 11) = utoi(0x36UL);
   gel(phi1, 12) = gen_m1;
 
-  phi2 = vec_ei(3, 3);
-
   gel(phi, 1) = phi0;
   gel(phi, 2) = phi1;
-  gel(phi, 3) = phi2;
+  gel(phi, 3) = utoi(3);
 
   return phi;
 }
@@ -2823,7 +2868,7 @@ phi_w3w3_j(void)
 static GEN
 phi_w2w5_j(void)
 {
-  GEN phi, phi0, phi1, phi2;
+  GEN phi, phi0, phi1;
   phi = cgetg(4, t_VEC);
 
   phi0 = cgetg(20, t_VEC);
@@ -2867,11 +2912,9 @@ phi_w2w5_j(void)
   gel(phi1, 17) = utoi(0x3cUL);
   gel(phi1, 18) = gen_m1;
 
-  phi2 = vec_ei(8, 8);
-
   gel(phi, 1) = phi0;
   gel(phi, 2) = phi1;
-  gel(phi, 3) = phi2;
+  gel(phi, 3) = utoi(8);
 
   return phi;
 }
@@ -2879,7 +2922,7 @@ phi_w2w5_j(void)
 static GEN
 phi_w2w7_j(void)
 {
-  GEN phi, phi0, phi1, phi2;
+  GEN phi, phi0, phi1;
   phi = cgetg(4, t_VEC);
 
   phi0 = cgetg(26, t_VEC);
@@ -2935,11 +2978,9 @@ phi_w2w7_j(void)
   gel(phi1, 23) = utoi(0x38UL);
   gel(phi1, 24) = gen_m1;
 
-  phi2 = vec_ei(10, 10);
-
   gel(phi, 1) = phi0;
   gel(phi, 2) = phi1;
-  gel(phi, 3) = phi2;
+  gel(phi, 3) = utoi(10);
 
   return phi;
 }
@@ -2947,7 +2988,7 @@ phi_w2w7_j(void)
 static GEN
 phi_w2w13_j(void)
 {
-  GEN phi, phi0, phi1, phi2;
+  GEN phi, phi0, phi1;
   phi = cgetg(4, t_VEC);
 
   phi0 = cgetg(44, t_VEC);
@@ -3039,11 +3080,9 @@ phi_w2w13_j(void)
   gel(phi1, 41) = utoi(0x34UL);
   gel(phi1, 42) = gen_m1;
 
-  phi2 = vec_ei(16, 16);
-
   gel(phi, 1) = phi0;
   gel(phi, 2) = phi1;
-  gel(phi, 3) = phi2;
+  gel(phi, 3) = utoi(16);
 
   return phi;
 }
@@ -3051,7 +3090,7 @@ phi_w2w13_j(void)
 static GEN
 phi_w3w5_j(void)
 {
-  GEN phi, phi0, phi1, phi2;
+  GEN phi, phi0, phi1;
   phi = cgetg(4, t_VEC);
 
   phi0 = cgetg(26, t_VEC);
@@ -3107,11 +3146,9 @@ phi_w3w5_j(void)
   gel(phi1, 23) = utoi(0x2dUL);
   gel(phi1, 24) = gen_m1;
 
-  phi2 = vec_ei(9, 9);
-
   gel(phi, 1) = phi0;
   gel(phi, 2) = phi1;
-  gel(phi, 3) = phi2;
+  gel(phi, 3) = utoi(9);
 
   return phi;
 }
@@ -3119,7 +3156,7 @@ phi_w3w5_j(void)
 static GEN
 phi_w3w7_j(void)
 {
-  GEN phi, phi0, phi1, phi2;
+  GEN phi, phi0, phi1;
   phi = cgetg(4, t_VEC);
 
   phi0 = cgetg(34, t_VEC);
@@ -3191,11 +3228,9 @@ phi_w3w7_j(void)
   gel(phi1, 31) = utoi(0x2aUL);
   gel(phi1, 32) = gen_m1;
 
-  phi2 = vec_ei(11, 11);
-
   gel(phi, 1) = phi0;
   gel(phi, 2) = phi1;
-  gel(phi, 3) = phi2;
+  gel(phi, 3) = utoi(11);
 
   return phi;
 }
@@ -3203,7 +3238,7 @@ phi_w3w7_j(void)
 static GEN
 phi_w3w13_j(void)
 {
-  GEN phi, phi0, phi1, phi2;
+  GEN phi, phi0, phi1;
   phi = cgetg(4, t_VEC);
 
   phi0 = cgetg(58, t_VEC);
@@ -3323,11 +3358,9 @@ phi_w3w13_j(void)
   gel(phi1, 55) = utoi(0x27UL);
   gel(phi1, 56) = gen_m1;
 
-  phi2 = vec_ei(17, 17);
-
   gel(phi, 1) = phi0;
   gel(phi, 2) = phi1;
-  gel(phi, 3) = phi2;
+  gel(phi, 3) = utoi(17);
 
   return phi;
 }
@@ -3335,7 +3368,7 @@ phi_w3w13_j(void)
 static GEN
 phi_w5w7_j(void)
 {
-  GEN phi, phi0, phi1, phi2;
+  GEN phi, phi0, phi1;
   phi = cgetg(4, t_VEC);
 
   phi0 = cgetg(50, t_VEC);
@@ -3439,13 +3472,68 @@ phi_w5w7_j(void)
   gel(phi1, 47) = utoi(0x23UL);
   gel(phi1, 48) = gen_m1;
 
-  phi2 = vec_ei(13, 13);
-
   gel(phi, 1) = phi0;
   gel(phi, 2) = phi1;
-  gel(phi, 3) = phi2;
+  gel(phi, 3) = utoi(13);
 
   return phi;
+}
+
+static GEN
+double_eta_poly_roots(long inv, ulong j, ulong p, ulong pi)
+{
+  pari_sp av = avma;
+  GEN f = 0, js, u, v, roots;
+  long n;
+  ulong a, b, c, k;
+
+  switch (inv) {
+  case INV_W2W3:
+    f = phi_w2w3_j();
+    break;
+  case INV_W3W3:
+    f = phi_w3w3_j();
+    break;
+  case INV_W2W5:
+    f = phi_w2w5_j();
+    break;
+  case INV_W2W7:
+    f = phi_w2w7_j();
+    break;
+  case INV_W3W5:
+    f = phi_w3w5_j();
+    break;
+  case INV_W3W7:
+    f = phi_w3w7_j();
+    break;
+  case INV_W2W13:
+    f = phi_w2w13_j();
+    break;
+#if 0
+    /* FIXME: Why aren't these two enums defined? */
+  case INV_W3W13:
+    f = phi_w3w13_j();
+    break;
+  case INV_W5W7:
+    f = phi_w5w7_j();
+    break;
+#endif
+  default:
+    pari_err_BUG("double_eta_poly_roots");
+  }
+  u = gel(f, 1);
+  v = gel(f, 2);
+  /* u is always longest and the length is bigger than k */
+  n = lg(u) - 1;
+  js = Fl_powers_pre(j, n, p, pi);
+  c = Flv_dotproduct_pre(Flv_reduce(u, p), js, p, pi);
+  b = Flv_dotproduct_pre(Flv_reduce(v, p), js, p, pi);
+  k = itou(gel(f, 3));
+  a = uel(js, k);
+  roots = Flx_roots(mkvecsmall4(0, c, b, a), p);
+  if (lg(roots) == 1)
+    pari_err_BUG("double_eta_poly_roots");
+  return gerepileupto(av, roots);
 }
 
 
