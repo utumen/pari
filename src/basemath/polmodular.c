@@ -924,18 +924,6 @@ Fl_mul7(ulong x, ulong p)
   return Fl_sub(Fl_mul8(x, p), x, p);
 }
 
-INLINE ulong
-uQ_calc(ulong a4, ulong a6, ulong xQ, ulong p, ulong pi)
-{
-  /* uQ = 4 xQ^3 + b2 xQ^2 + 2 b4 xQ + b6
-   *    = 4 xQ^3 + 4 a4 xQ + 4 a6
-   *    = 4 ((xQ^2 + a4) xQ + a6)
-   * (since b2 = 0, b4 = 2 a4 and b6 = 4 a6) */
-  ulong t1 = Fl_add(Fl_sqr_pre(xQ, p, pi), a4, p);
-  return Fl_mul4(Fl_add(Fl_mul_pre(t1, xQ, p, pi), a6, p), p);
-}
-
-
 /*
  * Given an elliptic curve E = [a4, a6] over F_p and a non-zero point
  * pt on E, return the quotient E' = E/<P> = [a4_img, a6_img].
