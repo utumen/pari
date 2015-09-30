@@ -1509,6 +1509,10 @@ polmodular_split_p_Flm(
     if (s > 1)
       inflate_polys(phi_modp, L, s);
 
+    /* TODO: Calculate just this coefficient of X^L Y^L, so we can do
+     * this test, then calculate the other coefficients; at the moment
+     * we are sometimes doing all the roots-to-coeffs, normalisation
+     * and interpolation work twice. */
     if (ucoeff(phi_modp, L + 1, L + 1) == p - 1)
       break;
 
