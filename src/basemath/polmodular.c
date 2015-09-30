@@ -1257,16 +1257,6 @@ enum_floor_curves(
   }
 }
 
-
-INLINE long
-carray_isin(long *arr, long n, long el)
-{
-  long i = 0;
-  while (el != *arr++ && ++i < n)
-    ;
-  return i;
-}
-
 INLINE void
 carray_reverse_inplace(long *arr, long n)
 {
