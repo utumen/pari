@@ -1332,11 +1332,8 @@ root_matrix(
   /* Fix orientation if necessary */
   j1pr = modfn_preimage(uel(rts, 1), ne, dinfo->inv);
   j1 = compute_L_isogenous_curve(L, n, ne, j1pr, card, val, 0);
-  if (modfn_preimage(surface_js[i], ne, dinfo->inv) != j1) {
-    /* FIXME: Instead of reversing surface_js, I should change the
-     * direction in which we scan them inside update_Lsqr_cycle */
-    carray_reverse_inplace(surface_js + 2, lg(surface_js) - 2);
-  }
+  if (modfn_preimage(surface_js[i], ne, dinfo->inv) != j1)
+    carray_reverse_inplace(surface_js + 2, njs - 1);
   append_neighbours(rts, surface_js, njs, L, m, i);
 
   for (i = 3; i <= njinvs; ++i) {
