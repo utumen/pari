@@ -101,6 +101,7 @@ GEN     F2x_deflate(GEN x0, long d);
 long    F2x_degree(GEN x);
 GEN     F2x_deriv(GEN x);
 GEN     F2x_divrem(GEN x, GEN y, GEN *pr);
+ulong   F2x_eval(GEN P, ulong x);
 void    F2x_even_odd(GEN p, GEN *pe, GEN *po);
 GEN     F2x_extgcd(GEN a, GEN b, GEN *ptu, GEN *ptv);
 GEN     F2x_gcd(GEN a, GEN b);
@@ -2193,8 +2194,8 @@ GEN     strtofunction(const char *s);
 
 /* concat.c */
 
-GEN     concat(GEN x, GEN y);
-GEN     concat1(GEN x);
+GEN     gconcat(GEN x, GEN y);
+GEN     gconcat1(GEN x);
 GEN     matconcat(GEN v);
 GEN     shallowconcat(GEN x, GEN y);
 GEN     shallowconcat1(GEN x);
@@ -2462,6 +2463,7 @@ void    err_flush(void);
 void    err_printf(const char* pat, ...);
 GEN     gp_getenv(const char *s);
 GEN     gp_read_file(const char *s);
+GEN     gp_read_str_multiline(const char *s);
 GEN     gp_read_stream(FILE *f);
 GEN     gp_readvec_file(char *s);
 GEN     gp_readvec_stream(FILE *f);
@@ -3126,6 +3128,7 @@ char *  pari_err2str(GEN err);
 void    pari_init_opts(size_t parisize, ulong maxprime, ulong init_opts);
 void    pari_init(size_t parisize, ulong maxprime);
 void    pari_stackcheck_init(void *pari_stack_base);
+void    pari_sighandler(int sig);
 void    pari_sig_init(void (*f)(int));
 void    pari_thread_alloc(struct pari_thread *t, size_t s, GEN arg);
 void    pari_thread_close(void);

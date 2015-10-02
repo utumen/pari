@@ -167,6 +167,8 @@ BA120- 2-adic gamma function: fix accuracy loss
 XR122- P=[1,-2,12,-12,-181,-4,-6899,9780,6360,702,-45]; setrand(3); nfdisc(P)
        -> wrong answer [ crash if setrand(138) ] [#1735]
   123- select(x->x,Vecsmall([1,2,3]),1) -> crash [#1737]
+  124- (1./x+O(1))-(1./x+O(1)) -> 0.E-38*x^-2+O(x^-1) [#1741]
+BA125- [libpari] RgV_to_RgX_reverse did not work if v[1] or v[2] was 0
 
   Added
     1- add optional argument to sumdigits to specify the base
@@ -335,7 +337,8 @@ HC121- GP function solvestep
    lfuncheckfeq        lfuninit            lfunqf              lfunzeros
    lfunconductor       lfunlambda          lfunrootres
    lfuncreate          lfunmfpeters        lfunsymsq
-  123- libpari nfispositive, idealextchinese
+  123- [libpari] nfispositive, idealextchinese
+JD124- [libpari] gp_read_str_multiline
 
   Changed
     1- make log(+/-I) return (+/-)Pi/2*I with gen_0 real part [#1556]
@@ -436,6 +439,7 @@ BA 56- Rename row_Flm -> Flm_row, row_zm -> zm_row
 BA 59- divide_conquer_assoc renamed to gen_product
    60- sumnum algorithm (replace Abel-Plana by Euler-Mac Laurin). Changed
        the interface !
+BA 61- [libpari] concat, concat1 renamed to gconcat, gconcat1
 
 Removed
    1- deprecated functions nfbasis0, nfdisc0, factorpadic0

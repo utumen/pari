@@ -102,6 +102,10 @@ engine.
 (see \kbd{signal(2)}): the signals \kbd{SIGBUS}, \kbd{SIGFPE}, \kbd{SIGINT},
 \kbd{SIGBREAK}, \kbd{SIGPIPE} and \kbd{SIGSEGV} are concerned.
 
+\fun{void}{pari_sighandler}{int signum} the actual signal handler that
+PARI uses. This can be used as argument to \kbd{pari\_sig\_init} or
+\kbd{signal(2)}.
+
 \fun{void}{pari_stackcheck_init}{void *stackbase} controls the system stack
 exhaustion checking code in the GP interpreter. This should be used when the
 system stack base address change or when the address seen by \kbd{pari\_init}
@@ -5394,6 +5398,8 @@ degree of $0$ is defined as $-1$.
 \fun{GEN}{F2x_deriv}{GEN x}
 
 \fun{GEN}{F2x_deflate}{GEN x, long d}
+
+\fun{ulong}{F2x_eval}{GEN P, ulong u} returns $P(u)$.
 
 \fun{void}{F2x_shift}{GEN x, long d} as \tet{RgX_shift}
 
@@ -11204,7 +11210,7 @@ copying components, i.~e.,~it returns a \kbd{GEN} whose components are
 
 \fun{GEN}{shallowconcat1}{GEN x}
 $x$ must be \typ{VEC} or \typ{LIST}, concatenate
-its elements from left to right. Shallow version of \kbd{concat1}.
+its elements from left to right. Shallow version of \kbd{gconcat1}.
 
 \fun{GEN}{shallowmatconcat}{GEN v} shallow version of \kbd{matconcat}.
 
