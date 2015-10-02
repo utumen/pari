@@ -936,7 +936,7 @@ famat_add(GEN f, GEN x)
   else
   {
     gel(h,1) = append(gel(f,1), x); /* x may be a t_COL */
-    gel(h,2) = concat(gel(f,2), gen_1);
+    gel(h,2) = gconcat(gel(f,2), gen_1);
   }
   return h;
 }
@@ -955,8 +955,8 @@ famat_mul(GEN f, GEN g)
   if (lg(f) == 1) return gcopy(g);
   if (lg(g) == 1) return gcopy(f);
   h = cgetg(3,t_MAT);
-  gel(h,1) = concat(gel(f,1), gel(g,1));
-  gel(h,2) = concat(gel(f,2), gel(g,2));
+  gel(h,1) = gconcat(gel(f,1), gel(g,1));
+  gel(h,2) = gconcat(gel(f,2), gel(g,2));
   return h;
 }
 
@@ -2375,20 +2375,21 @@ idealappr0(GEN nf, GEN x, long fl) {
   return fl? idealapprfact(nf, x): idealappr(nf, x);
 }
 
-/* merge a^e b^f. Assume a and b sorted. Keep 0 exponents */
+/* merge a^e b^f. Assume a and b sorted. Keep 0 exponents and *append* new
+ * entries from b [ result not sorted ] */
 static void
 merge_fact(GEN *pa, GEN *pe, GEN b, GEN f)
 {
   GEN A, E, a = *pa, e = *pe;
   long k, i, la = lg(a), lb = lg(b), l = la+lb-1;
 
-  A = cgetg(l, t_COL);
-  E = cgetg(l, t_COL);
+  *pa = A = cgetg(l, t_COL);
+  *pe = E = cgetg(l, t_COL);
   k = 1;
   for (i=1; i<la; i++)
   {
-    A[i] = a[i];
-    E[i] = e[i];
+    gel(A,i) = gel(a,i);
+    gel(E,i) = gel(e,i);
     if (k < lb && gequal(gel(A,i), gel(b,k)))
     {
       gel(E,i) = addii(gel(E,i), gel(f,k));
@@ -2397,11 +2398,11 @@ merge_fact(GEN *pa, GEN *pe, GEN b, GEN f)
   }
   for (; k < lb; i++,k++)
   {
-    A[i] = b[k];
-    E[i] = f[k];
+    gel(A,i) = gel(b,k);
+    gel(E,i) = gel(f,k);
   }
-  setlg(A, i); *pa = A;
-  setlg(E, i); *pe = E;
+  setlg(A, i);
+  setlg(E, i);
 }
 
 /* Given a prime ideal factorization x with possibly zero or negative exponents,
@@ -2457,6 +2458,40 @@ idealchinese(GEN nf, GEN x, GEN w)
   if (!s) { avma = av; return zerocol(N); }
   y = ZC_reducemodlll(s, F);
   return gerepileupto(av, den? RgC_Rg_div(y,den): y);
+}
+
+GEN
+idealextchinese(GEN nf, GEN x, GEN y, GEN pl, GEN *pred)
+{
+  pari_sp av = avma;
+  GEN y0, G, I, red;
+
+  nf = checknf(nf);
+  y0 = idealchinese(nf, x, y);
+  I = factorbackprime(nf, gel(x,1), gel(x,2));
+  G = nf_get_roundG(nf);
+  red = ZM_mul(I,ZM_lll(ZM_mul(G,I), 0.99, LLL_IM));
+  y0 = ZC_reducemodmatrix(y0,red);
+  if (!nfispositive(nf, y0, pl))
+  {
+    GEN nz = vecsmall01_to_indices(pl);
+    GEN Mr = rowpermute(nf_get_M(nf), nz);
+    GEN MI = RgM_mul(Mr,red);
+    GEN lambda = gmul2n(matrixnorm(MI,DEFAULTPREC), -1);
+    GEN C, sol, x0, mlambda = gneg(lambda);
+    long i, r, e;
+
+    r = lg(nz); C = cgetg(r, t_COL);
+    for (i = 1; i < r; i++) gel(C,i) = pl[nz[i]] < 0? mlambda: lambda;
+    C = RgC_sub(C, RgM_RgC_mul(Mr,y0));
+
+    sol = inverseimage(MI, C);
+    x0 = ZM_ZC_mul(red, grndtoi(sol, &e));
+    y0 = ZC_add(y0,x0);
+  }
+  if (pred) *pred = red;
+  gerepileall(av, pred? 2: 1, &y0, pred);
+  return y0;
 }
 
 static GEN

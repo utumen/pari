@@ -18,10 +18,96 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /*               Computation of inverse Mellin                     */
 /*               transforms of gamma products.                     */
 /*******************************************************************/
-
 #ifndef M_E
 #define M_E 2.7182818284590452354
 #endif
+
+/* rough approximation to W0(a > -1/e), < 1% relative error */
+double
+dbllambertW0(double a)
+{
+  if (a < -0.2583)
+  {
+    const double c2 = -1./3, c3 = 11./72, c4 = -43./540, c5 = 769./17280;
+    double p = sqrt(2*(M_E*a+1));
+    if (a < -0.3243) return -1+p*(1+p*(c2+p*c3));
+    return -1+p*(1+p*(c2+p*(c3+p*(c4+p*c5))));
+  }
+  else
+  {
+    double Wd = log(1.+a);
+    Wd *= (1.-log(Wd/a))/(1.+Wd);
+    if (a < 0.6482 && a > -0.1838) return Wd;
+    return Wd*(1.-log(Wd/a))/(1.+Wd);
+  }
+}
+
+/* rough approximation to W_{-1}(0 > a > -1/e), < 1% relative error */
+double
+dbllambertW_1(double a)
+{
+  if (a < -0.2464)
+  {
+    const double c2 = -1./3, c3 = 11./72, c4 = -43./540, c5 = 769./17280;
+    double p = -sqrt(2*(M_E*a+1));
+    if (a < -0.3243) return -1+p*(1+p*(c2+p*c3));
+    return -1+p*(1+p*(c2+p*(c3+p*(c4+p*c5))));
+  }
+  else
+  {
+    double Wd;
+    a = -a; Wd = -log(a);
+    Wd *= (1.-log(Wd/a))/(1.-Wd);
+    if (a < 0.0056) return -Wd;
+    return -Wd*(1.-log(Wd/a))/(1.-Wd);
+  }
+}
+
+/* ac != 0 */
+static double
+lemma526_i(double ac, double c, double t, double B)
+{
+  double D = -B/ac;
+  if (D < 0)
+  {
+    double x = pow(t, c);
+    if (D > -100)
+      D = dbllambertW_1(-exp(D) / t);
+    else
+    { /* avoid underflow, use asymptotic expansion */
+      double U = D - log(t);
+      D = U - log(-U);
+    }
+    return maxdd(x, pow(-t * D, c));
+  }
+  else
+  {
+    if (D < 100)
+      D = dbllambertW0(-exp(D) / t);
+    else
+    { /* avoid overflow, use asymptotic expansion */
+      double U = D - log(-t);
+      D = U - log(U);
+    }
+    return pow(-t * D, c);
+  }
+}
+/* b > 0, c > 0, B > 0; solve x^a exp(-b x^(1/c)) < e^(-B) */
+double
+dbllemma526(double a, double b, double c, long B)
+{
+  double ac;
+  if (!a) return pow(B/b, c);
+  ac = a*c;
+  return lemma526_i(ac, c, ac/b, B);
+}
+/* Same, special case b/c = 2Pi, the only one needed: for c = d/2 */
+double
+dblcoro526(double a, double c, long B)
+{
+  if (!a) return pow(B/(2*M_PI*c), c);
+  return lemma526_i(a*c, c, a/(2*M_PI), B);
+}
 
 static const double MELLININV_CUTOFF = 121.; /* C*C */
 
@@ -84,7 +170,7 @@ Kderivsmallinit(GEN Vga, long m, long bitprec)
     gel(mj,j) = gsubsg(2, vecmin(L));
   }
   prec = nbits2prec((long)(1+bitprec*(1+M_PI*d/C2)));
-  limn = ceil(2*LOG2*bitprec/(d*rtodbl(mplambertW(dbltor(C2/(M_PI*M_E))))));
+  limn = ceil(2*LOG2*bitprec/(d*dbllambertW0(C2/(M_PI*M_E))));
   mat = cgetg(N+1, t_VEC);
   l = limn + 2;
   for (j=1; j <= N; j++)
@@ -169,21 +255,17 @@ Kderivsmall(GEN K, GEN x, GEN x2d, long bitprec)
   GEN lj = gel(VS,1), mj = gel(VS,2), mat = gel(VS,3);
   GEN d2, Lx, x2, x2i, A, S, pi;
   long prec, d, N, j, k, limn, m = itos(gel(K, 3));
-  double Ed, xd, Wd, Wd0;
+  double Ed, xd, Wd;
 
   N = lg(lj)-1; d = lg(Vga)-1; A = vecsum(Vga);
   Ed = LOG2*bitprec / d;
   xd = maxdd(M_PI*dblmodulus(x2d), 1E-13); /* pi |x|^2/d unless x tiny */
   if (xd > Ed) pari_err_BUG("Kderivsmall (x2d too large)");
-  Wd0 = Ed/(M_E*xd); /* >= 1/e */
-  Wd = log(1.+Wd0);
-  Wd *= (1.-log(Wd/Wd0))/(1.+Wd);
-  Wd *= (1.-log(Wd/Wd0))/(1.+Wd);
-  /* Wd solution of w exp(-w) = w0 */
+  /* Lemma 5.2.6 (2), a = 1 + log(Pi x^(2/d)) = log(e / xd),
+   * B = log(2)*bitprec / d = Ed */
+  Wd = dbllambertW0( Ed / (M_E*xd) ); /* solution of w exp(w) = B exp(-a)*/
   limn = (long) ceil(2*Ed/Wd);
   prec = nbits2prec((long) ceil(bitprec+d*xd/LOG2));
-  if (!gequal0(imag_i(x2d)) && !RgV_is_ZV(Vga))
-    pari_err_IMPL("complex argument in gammamellininv with nonintegral Vga");
   pi = mppi(prec);
   d2 = gdivsg(d,gen_2);
   if (x)
@@ -208,36 +290,61 @@ Kderivsmall(GEN K, GEN x, GEN x2d, long bitprec)
   return gerepileupto(ltop, gtofp(S, nbits2prec(bitprec)));
 }
 
+/* In Klarge, we conpute K(t) as (asymptotic) * F(z), where F ~ 1 is given by
+ * a continued fraction and z = Pi t^(2/d). If we take 2n terms in F (n terms
+ * in Euler form), F_n(z) - F(z) is experimentally in exp(- C sqrt(n*z))
+ * where C ~ 8 for d > 2 [HEURISTIC] and C = 4 (theorem) for d = 1 or d = 2
+ * and vga = [0,1]. For e^(-E) absolute error, we want
+ *   exp(-C sqrt(nz)) < e^-(E+a), where a ~ ln(asymptotic)
+ * i.e.  2n > (E+a)^2 / t^(2/d) * 2/(C^2 Pi); C^2*Pi/2 ~ 100.5 ~ 101
+ *
+ * In fact, this model becomes wrong for z large: we use instead
+ *
+ *   exp(- sqrt(D * nz/log(z+1))) < e^-(E+a),
+ * i.e.  2n > (E+a)^2 * log(1 + Pi t^(2/d))/ t^(2/d) * 2/(D Pi); */
+static double
+get_D(long d) { return d <= 2 ? 157. : 180.; }
+/* if (abs), absolute error rather than relative */
 static void
-Kderivlarge_optim(GEN K, GEN t2d, long bitprec, long *pprec, long *pnlim)
+Kderivlarge_optim(GEN K, long abs, GEN t2d,GEN gcd, long *pbitprec, long *pnlim)
 {
   GEN Vga = gel(K,2), VL = gel(K,5), A2 = gel(VL,3);
-  long prec, d = lg(Vga)-1;
-  double a, td = dblmodulus(t2d);
-  double E = LOG2*bitprec;
-  double CC = d <= 2 ? 81. : 101.; /* heuristic */
+  long bitprec = *pbitprec, d = lg(Vga)-1;
+  const double D = get_D(d), td = dblmodulus(t2d), cd = gtodouble(gcd);
+  double a, rtd, E = LOG2*bitprec;
 
-  a = BITS_IN_LONG + ceil((gtodouble(A2)*log(td)/2 - M_PI*d*td)/LOG2);
-  if (a > 0) bitprec += a;
-  prec = nbits2prec(bitprec);
-  if (prec < LOWDEFAULTPREC) prec = LOWDEFAULTPREC;
-  *pprec = prec;
-  *pnlim = ceil(E*E / (CC*td));
+  rtd = (typ(t2d) == t_COMPLEX)? gtodouble(gel(t2d,1)): td;
+
+  /* A2/2 = A, log(td) = (2/d)*log t */
+  a = d*gtodouble(A2)*log2(td)/2 - (M_PI/LOG2)*d*rtd + log2(cd); /*log2 K(t)~a*/
+
+  /* if bitprec <= 0, caller should return K(t) ~ 0 */
+  bitprec += 64;
+  if (abs)
+  {
+    bitprec += ceil(a);
+    if (a <= -65) E = LOG2*bitprec; /* guarantees E <= initial E */
+  }
+  *pbitprec = bitprec;
+  *pnlim = ceil(E*E * log2(1+M_PI*td) / (D*td));
 }
 
 /* Compute m-th derivative of inverse Mellin at t by continued fraction of
- * asymptotic expansion; t2d = t^(2/d); t is possibly NULL (don't bother
- * about complex branches)*/
+ * asymptotic expansion; t2d = t^(2/d). If t is NULL, "lfun" mode: don't
+ * bother about complex branches + use absolute (rather than relative)
+ * accuracy */
 static GEN
-Kderivlarge(GEN K, GEN t, GEN t2d, long bitprec)
+Kderivlarge(GEN K, GEN t, GEN t2d, long bitprec0)
 {
   pari_sp ltop = avma;
   GEN tdA, P, S, pi, z, Vga = gel(K,2);
   const long d = lg(Vga)-1;
   GEN M, VL = gel(K,5), Ms = gel(VL,1), cd = gel(VL,2), A2 = gel(VL,3);
-  long status, prec, nlim, m = itos(gel(K, 3));
+  long status, prec, nlim, m = itos(gel(K, 3)), bitprec = bitprec0;
 
-  Kderivlarge_optim(K, t2d, bitprec, &prec, &nlim);
+  Kderivlarge_optim(K, !t, t2d, cd, &bitprec, &nlim);
+  if (bitprec <= 0) return gen_0;
+  prec = nbits2prec(bitprec);
   t2d = gtofp(t2d, prec);
   if (t)
     tdA = gpow(t, gdivgs(A2,d), prec);
@@ -252,10 +359,22 @@ Kderivlarge(GEN K, GEN t, GEN t2d, long bitprec)
   M = gel(Ms,1);
   status = itos(gel(Ms,2));
   if (status == 2)
-    S = poleval(RgV_to_RgX(M, 0), ginv(z));
+  {
+    if (lg(M) == 2) /* shortcut: continued fraction is constant */
+      S = gel(M,1);
+    else
+      S = poleval(RgV_to_RgX(M, 0), ginv(z));
+  }
   else
   {
-    S = contfraceval(M, ginv(z), nlim/2);
+    S = contfraceval_inv(M, z, nlim/2);
+    if (DEBUGLEVEL>3)
+    {
+      GEN S0 = contfraceval_inv(M, z, nlim/2 + 1);
+      long e = gexpo(gmul(P, gabs(gsub(S,S0),0)));
+      if (-e < bitprec0)
+        err_printf("Kderivlarge: e = %ld, bit = %ld\n",e,bitprec0);
+    }
     if (status == 1) S = gmul(S, gsubsg(1, ginv(gmul(z, pi))));
   }
   return gerepileupto(ltop, gmul(P, S));
@@ -417,14 +536,14 @@ gammamellininvinit_bitprec(GEN Vga, long m, long bitprec)
   pari_sp ltop = avma;
   GEN A2, M, VS, VL, cd;
   long d = lg(Vga)-1, status;
-  double tmax = LOG2*bitprec / MELLININV_CUTOFF;
-  const double C2 = MELLININV_CUTOFF, CC = d <= 2 ? 81. : 101.;
-  const long nlimmax = ceil(bitprec*C2*LOG2/CC);
+  const double C2 = MELLININV_CUTOFF, D = get_D(d);
+  double E = LOG2*bitprec, tmax = E / C2;
+  const long nlimmax = ceil(E*log2(1+M_PI*tmax)*C2/D);
 
   if (!is_vec_t(typ(Vga))) pari_err_TYPE("gammamellininvinit",Vga);
   A2 = gaddsg(m*(2-d) + 1-d, vecsum(Vga));
   cd = (d <= 2)? gen_2: gsqrt(gdivgs(int2n(d+1), d), nbits2prec(bitprec));
-  /* if in Klarge, we have |t| > tmax = LOG2*D/C2, thus nlim < LOG2*D*C2/CC. */
+  /* if in Klarge, we have |t| > tmax = E/C2, thus nlim < E*C2/D. */
   M = gammamellininvasymp_i(Vga, nlimmax, m, &status);
   if (status == 2)
   {

@@ -44,11 +44,14 @@ gen_RgXQ_eval_powers(GEN P, GEN V, long a, long n, void *E, const struct bb_alge
   pari_sp av = avma;
   long i;
   GEN z = cmul(E,P,a,ff->one(E));
+  if (!z) z = gen_0;
   for (i=1; i<=n; i++)
   {
-    z = ff->add(E, z, cmul(E,P,a+i,gel(V,i+1)));
-    if (gc_needed(av,2))
-      z = gerepileupto(av, z);
+    GEN t = cmul(E,P,a+i,gel(V,i+1));
+    if (t) {
+      z = ff->add(E, z, t);
+      if (gc_needed(av,2)) z = gerepileupto(av, z);
+    }
   }
   return ff->red(E,z);
 }
@@ -133,6 +136,12 @@ GEN
 RgX_Rg_eval_bk(GEN Q, GEN x)
 {
   return gen_bkeval(Q, degpol(Q), x, 1, NULL, &Rg_algebra, _gen_cmul);
+}
+
+const struct bb_algebra *
+get_Rg_algebra(void)
+{
+  return &Rg_algebra;
 }
 
 /*******************************************************************/
@@ -580,10 +589,10 @@ RgV_to_RgX_reverse(GEN x, long v)
   long j, k, l = lg(x);
   GEN p;
 
-  for (k = 2; k < l; k++)
+  for (k = 1; k < l; k++)
     if (!gequal0(gel(x,k))) break;
   if (k == l) return pol_0(v);
-  k -= 2;
+  k -= 1;
   l -= k;
   x += k;
   p = cgetg(l+1,t_POL);

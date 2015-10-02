@@ -2579,20 +2579,43 @@ ncV_polint_center_tree(GEN T, GEN R, GEN xa, GEN Va, GEN m2)
   return V;
 }
 
+GEN
+nmV_polint_center_tree_worker(GEN Va, GEN T, GEN R, GEN xa, GEN m2)
+{
+  return ncV_polint_center_tree(T, R, xa, Va, m2);
+}
+
 static GEN
 nmV_polint_center_tree(GEN T, GEN R, GEN xa, GEN Ma, GEN m2)
 {
   long i, j, l = lg(gel(Ma,1)), n = lg(xa);
+  long pending = 0, workid, cnt = 0;
+  struct pari_mt pt;
+  GEN worker, done, va, M;
   GEN ya = cgetg(n, t_VEC);
-  GEN M = cgetg(l, t_MAT);
-  for(i=1; i < l; i++)
+  worker = snm_closure(is_entry("_polint_worker"), mkvec4(T, R, xa, m2));
+  va = mkvec(gen_0);
+  M = cgetg(l, t_MAT);
+  if (DEBUGLEVEL) err_printf("Start parallel Chinese remainder: ");
+  mt_queue_start(&pt, worker);
+  for (i=1; i<l || pending; i++)
   {
     for(j=1; j < n; j++)
       gel(ya,j) = gmael(Ma,j,i);
-    gel(M,i) = ncV_polint_center_tree(T, R, xa, ya, m2);
+    gel(va, 1) = ya;
+    mt_queue_submit(&pt, i, i<l? va: NULL);
+    done = mt_queue_get(&pt, &workid, &pending);
+    if (done)
+    {
+      gel(M,workid) = done;
+      if (DEBUGLEVEL) err_printf("%ld%% ",(++cnt)*100/(l-1));
+    }
   }
+  if (DEBUGLEVEL) err_printf("\n");
+  mt_queue_end(&pt);
   return M;
 }
+
 GEN
 Z_ZV_mod(GEN P, GEN xa)
 {
@@ -2681,14 +2704,11 @@ ZV_chinesetree(GEN T, GEN xa)
   return ZV_invdivexact(Z_ZV_mod_tree(mod, xa2, T2), xa);
 }
 
-GEN
-ZV_chinese_tree(GEN A, GEN P, GEN T, GEN *pt_mod)
+static GEN
+gc_chinese(pari_sp av, GEN T, GEN a, GEN *pt_mod)
 {
-  pari_sp av = avma;
-  GEN R = ZV_chinesetree(T, P);
-  GEN a = ZV_polint_tree(T, R, P, A);
   if (!pt_mod)
-    return gerepileuptoleaf(av, a);
+    return gerepileupto(av, a);
   else
   {
     GEN mod = gmael(T, lg(T)-1, 1);
@@ -2699,21 +2719,33 @@ ZV_chinese_tree(GEN A, GEN P, GEN T, GEN *pt_mod)
 }
 
 GEN
+ZV_chinese_tree(GEN A, GEN P, GEN T, GEN *pt_mod)
+{
+  pari_sp av = avma;
+  GEN R = ZV_chinesetree(T, P);
+  GEN a = ZV_polint_tree(T, R, P, A);
+  return gc_chinese(av, T, a, pt_mod);
+}
+
+GEN
 ZV_chinese(GEN A, GEN P, GEN *pt_mod)
 {
   pari_sp av = avma;
   GEN T = ZV_producttree(P);
   GEN R = ZV_chinesetree(T, P);
   GEN a = ZV_polint_tree(T, R, P, A);
-  if (!pt_mod)
-    return gerepileuptoint(av, a);
-  else
-  {
-    GEN mod = gmael(T, lg(T)-1, 1);
-    gerepileall(av, 2, &a, &mod);
-    *pt_mod = mod;
-    return a;
-  }
+  return gc_chinese(av, T, a, pt_mod);
+}
+
+GEN
+ncV_chinese_center(GEN A, GEN P, GEN *pt_mod)
+{
+  pari_sp av = avma;
+  GEN T = ZV_producttree(P);
+  GEN R = ZV_chinesetree(T, P);
+  GEN m2 = shifti(gmael(T, lg(T)-1, 1), -1);
+  GEN a = ncV_polint_center_tree(T, R, P, A, m2);
+  return gc_chinese(av, T, a, pt_mod);
 }
 
 GEN
@@ -2724,15 +2756,7 @@ nmV_chinese_center(GEN A, GEN P, GEN *pt_mod)
   GEN R = ZV_chinesetree(T, P);
   GEN m2 = shifti(gmael(T, lg(T)-1, 1), -1);
   GEN a = nmV_polint_center_tree(T, R, P, A, m2);
-  if (!pt_mod)
-    return gerepileupto(av, a);
-  else
-  {
-    GEN mod = gmael(T, lg(T)-1, 1);
-    gerepileall(av, 2, &a, &mod);
-    *pt_mod = mod;
-    return a;
-  }
+  return gc_chinese(av, T, a, pt_mod);
 }
 
 /**********************************************************************
@@ -3765,10 +3789,12 @@ GEN
 mulu_interval(ulong a, ulong b)
 {
   pari_sp av = avma;
-  ulong k, l, N, n = b - a + 1;
+  ulong k, l, N, n;
   long lx;
   GEN x;
 
+  if (!a) return gen_0;
+  n = b - a + 1;
   if (n < 61)
   {
     x = utoi(a);
@@ -3783,6 +3809,31 @@ mulu_interval(ulong a, ulong b)
     gel(x,lx++) = muluu(k,l);
   }
   if (l == k) gel(x,lx++) = utoipos(k);
+  setlg(x, lx);
+  return gerepileuptoint(av, ZV_prod(x));
+}
+GEN
+muls_interval(long a, long b)
+{
+  pari_sp av = avma;
+  long lx, k, l, N, n = b - a + 1;
+  GEN x;
+
+  if (a <= 0 && b >= 0) return gen_0;
+  if (n < 61)
+  {
+    x = stoi(a);
+    for (k=a+1; k<=b; k++) x = mulsi(k,x);
+    return gerepileuptoint(av, x);
+  }
+  lx = 1; x = cgetg(2 + n/2, t_VEC);
+  N = b + a;
+  for (k = a;; k++)
+  {
+    l = N - k; if (l <= k) break;
+    gel(x,lx++) = mulss(k,l);
+  }
+  if (l == k) gel(x,lx++) = stoi(k);
   setlg(x, lx);
   return gerepileuptoint(av, ZV_prod(x));
 }
@@ -5042,18 +5093,114 @@ hclassno(GEN x)
     if (a*a == b2) h++;
     b += 2; b2 = (b*b+d)>>2;
   }
-  if (b2*3 == d)
-  {
-    GEN y = cgetg(3,t_FRAC);
-    gel(y,1) = utoipos(3*h+1);
-    gel(y,2) = utoipos(3); return y;
-  }
-  if (f)
-  {
-    GEN y = cgetg(3,t_FRAC);
-    gel(y,1) = utoipos(2*h+1);
-    gel(y,2) = gen_2; return y;
-  }
+  if (b2*3 == d) retmkfrac(utoipos(3*h+1), utoipos(3));
+  if (f) retmkfrac(utoipos(2*h+1), gen_2);
   return utoipos(h);
 }
 
+/******************************************************************/
+/*                                                                */
+/*                 RAMANUJAN's TAU FUNCTION                       */
+/*                                                                */
+/******************************************************************/
+
+/* h(D) / (w(D)/2), D fundamental */
+static GEN
+myh(GEN D)
+{
+  GEN Q;
+  if (equalis(D, -3)) return mkfrac(gen_1, utoipos(3));
+  if (equalis(D, -4)) return ghalf;
+  Q = quadclassunit0(D, 0, NULL, 0); return gel(Q,1);
+}
+
+/* 1 + q + ... + q^v */
+static GEN
+geomsum(GEN q, long v)
+{
+  GEN u;
+  if (v == 0) return gen_1;
+  u = addui(1, q);
+  for (; v > 1; v--) u = addui(1, mulii(q, u));
+  return u;
+}
+
+/* 4|N, not fundamental at 2; Hurwitz class number in level 2,
+ * equal to H(N)+2H(N/4), H=qfbhclassno */
+static GEN
+Hspec(GEN N)
+{
+  GEN D0, P, E, H, s;
+  long j, lP;
+
+  corediscfact(negi(N), 0, &D0, &P, &E);
+  H = myh(D0);
+  lP = lg(P); /* E[1] > 0 since N not fundamental at */
+  s = addui(3, muliu(subiu(int2n(E[1]+1), 3), 2 - kroiu(D0,2)));
+  for (j = 2; j < lP; j++)
+  {
+    long e = E[j];
+    if (e)
+    {
+      ulong p = itou(gel(P,j));
+      GEN q = geomsum(utoipos(p), e-1);
+      s = mulii(s, addui(1, muliu(q, p - kroiu(D0,p))));
+    }
+  }
+  return gmul(H,s);
+}
+
+/* Ramanujan tau function for p prime */
+static GEN
+tauprime(GEN p)
+{
+  pari_sp av = avma, av2;
+  GEN s, p_27, p_9, T;
+  ulong lim, t, tin;
+
+  if (equaliu(p, 2)) return utoineg(24);
+  /* p > 2 */
+  p_27 = mulsi(7, sqri(p));
+  p_9 = mulsi(9, p);
+  av2 = avma;
+  lim = itou(sqrtint(p));
+  tin = mod4(p) == 3? 1: 0;
+  s = gen_0;
+  for (t = 1; t <= lim; ++t)
+  {
+    GEN p2, t2 = sqru(t), t3 = shifti(subii(p, t2), 2); /* 4(p-t^2) */
+    /* t mod 2 != tin <=> t3 not fundamental at 2 */
+    p2 = ((t&1) == tin) ? hclassno(t3) : Hspec(t3);
+    s = gadd(s, gmul(mulii(powiu(t2,3), addii(p_27, mulii(t2, subii(mulsi(4, t2), p_9)))), p2));
+    if (!(t & 255)) s = gerepileupto(av2, s);
+  }
+  /* 28p^3 - 28p^2 - 90p - 35 */
+  T = addsi(-35, mulii(p, addsi(-90, mulii(p, addsi(-28, mulsi(28, p))))));
+  return gerepileupto(av, subii(mulii(powiu(p,3),T), addsi(1, gmulsg(128, s))));
+}
+
+/* Ramanujan tau function */
+GEN
+ramanujantau(GEN n)
+{
+  pari_sp ltop = avma;
+  GEN T, F, P, E;
+  long j, lP;
+
+  if (!(F = check_arith_pos(n,"ramanujantau"))) F = Z_factor(n);
+  P = gel(F,1);
+  E = gel(F,2); lP = lg(P);
+  T = gen_1;
+  for (j = 1; j < lP; j++)
+  {
+    GEN p = gel(P,j), tp = tauprime(p), t1 = tp, t0 = gen_1;
+    long k, e = itou(gel(E,j));
+    for (k = 1; k < e; k++)
+    {
+      GEN t2 = subii(mulii(tp, t1), mulii(powiu(p, 11), t0));
+      t0 = t1; t1 = t2;
+    }
+    T = mulii(T, t1);
+  }
+  return gerepileuptoint(ltop, T);
+}

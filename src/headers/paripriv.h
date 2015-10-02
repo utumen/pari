@@ -124,6 +124,7 @@ GEN  vecteursmall(GEN nmax, GEN code);
 GEN  vecteur(GEN nmax, GEN n);
 GEN  vvecteur(GEN nmax, GEN n);
 GEN  zbrent0(GEN a, GEN b, GEN code, long prec);
+GEN  solvestep0(GEN a, GEN b, GEN step, GEN code, long flag, long prec);
 
 /* mt */
 void mt_sigint(void);
@@ -137,6 +138,9 @@ GEN  parfor_worker(GEN i, GEN C);
 void parforprime0(GEN a, GEN b, GEN code, GEN code2);
 void parforvec0(GEN a, GEN code, GEN code2, long flag);
 GEN  parvector_worker(GEN i, GEN C);
+GEN  polmodular_worker(ulong p, ulong t, ulong L, GEN hilb, GEN factu,
+       GEN vne, GEN vinfo, GEN J, long compute_derivs, GEN j_powers, GEN fdb);
+GEN  nmV_polint_center_tree_worker(GEN Va, GEN T, GEN R, GEN xa, GEN m2);
 
 /* multiprecision */
 GEN   addrex01(GEN x);
@@ -243,6 +247,12 @@ GEN ZX_monic_factorpadic(GEN f, GEN p, long prec);
 enum { t_FF_FpXQ = 0, t_FF_Flxq = 1, t_FF_F2xq = 2 };
 GEN FF_ellinit(GEN E, GEN fg);
 GEN FF_elldata(GEN E, GEN fg);
+
+/* L functions */
+enum { t_LFUN_GENERIC, t_LFUN_ZETA, t_LFUN_NF, t_LFUN_ELL, t_LFUN_KRONECKER,
+       t_LFUN_CHIVEC, t_LFUN_CHIGEN, t_LFUN_ETA, t_LFUN_DIV, t_LFUN_MUL,
+       t_LFUN_SYMSQ, t_LFUN_SYMSQ_ELL, t_LFUN_QF };
+enum { t_LDESC_INIT, t_LDESC_THETA, t_LDESC_PRODUCT };
 
 /* Elliptic curves */
 /* common to Q and Rg */
@@ -502,15 +512,17 @@ void gp_expand_path(gp_path *p);
 const char *pari_default_path(void);
 int path_is_absolute(char *s);
 
+typedef char *(*fgets_t)(char *, int, void*);
+
 typedef struct input_method {
+/* optional */
+  fgets_t fgets;  /* like libc fgets() but last argument is (void*) */
 /* mandatory */
-  char * (*fgets)(char *,int,FILE*);
   char * (*getline)(char**, int f, struct input_method*, filtre_t *F);
   int free; /* boolean: must we free the output of getline() ? */
-/* for interactive methods */
+/* optional */
   const char *prompt, *prompt_cont;
-/* for non-interactive methods */
-  FILE *file;
+  void *file;  /* can be used as last argument for fgets() */
 } input_method;
 
 int input_loop(filtre_t *F, input_method *IM);
@@ -661,6 +673,10 @@ GEN     ellfacteur(GEN n, int insist);
 GEN     pollardbrent(GEN n);
 ulong   snextpr(ulong p, byteptr *d, long *rcn, long *q, long k);
 GEN     squfof(GEN n);
+
+/* intnum.c */
+
+GEN     contfraceval_inv(GEN CF, GEN tinv, long nlim);
 
 /* prime.c */
 

@@ -1975,6 +1975,7 @@ subres_step(GEN *u, GEN *v, GEN *g, GEN *h, GEN *uze, GEN *um1, long *signh)
   GEN u0, c, r, q = RgX_pseudodivrem(*u,*v, &r);
   long du, dv, dr, degq;
 
+  if (gequal0(leading_term(r))) r = RgX_renormalize(r);
   dr = lg(r); if (!signe(r)) { *u = NULL; return 0; }
   du = degpol(*u);
   dv = degpol(*v);
@@ -2029,7 +2030,11 @@ subresext_i(GEN x, GEN y, GEN *U, GEN *V)
   if (varn(x) != varn(y))
     return varncmp(varn(x), varn(y)) < 0? scalar_res(x,y,U,V)
                                         : scalar_res(y,x,V,U);
-  dx = degpol(x); dy = degpol(y); signh = 1;
+  if (gequal0(leading_term(x))) x = RgX_renormalize(x);
+  if (gequal0(leading_term(y))) y = RgX_renormalize(y);
+  dx = degpol(x);
+  dy = degpol(y);
+  signh = 1;
   if (dx < dy)
   {
     pswap(U,V); lswap(dx,dy); swap(x,y);
@@ -2482,7 +2487,7 @@ fix_pol(GEN x, long v, long v0)
   vx = varn(x);
   if (v == vx)
   {
-    if (v) { x = leafcopy(x); setvarn(x, v0); }
+    if (v0 != v) { x = leafcopy(x); setvarn(x, v0); }
     return x;
   }
   if (varncmp(v, vx) > 0)

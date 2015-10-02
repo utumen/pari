@@ -349,7 +349,6 @@ pari_daemon(void)
 /*********************************************************************/
 static int try_to_recover = 0;
 THREAD VOLATILE int PARI_SIGINT_block = 0, PARI_SIGINT_pending = 0;
-static void pari_sighandler(int sig);
 
 /*********************************************************************/
 /*                         SIGNAL HANDLERS                           */
@@ -377,7 +376,7 @@ pari_handle_SIGINT(void)
 #endif
 }
 
-static void
+void
 pari_sighandler(int sig)
 {
   const char *msg;
@@ -650,7 +649,7 @@ fix_size(size_t a)
 {
   size_t ps = PARI_STACK_ALIGN;
   size_t b = a & ~(ps - 1); /* Align */
-  if (b < a) b += ps;
+  if (b < a && b < ~(ps - 1)) b += ps;
   if (b < MIN_STACK) b = MIN_STACK;
   return b;
 }
@@ -659,15 +658,16 @@ static void
 pari_mainstack_alloc(struct pari_mainstack *st, size_t rsize, size_t vsize)
 {
   size_t sizemax = vsize ? vsize: rsize, s = fix_size(sizemax);
-  for (;; s>>=1)
+  for (;;)
   {
-    if (s < MIN_STACK) pari_err(e_MEM); /* no way out. Die */
     st->vbot = (pari_sp)pari_mainstack_malloc(s);
     if (st->vbot) break;
-    pari_warn(warnstack, s>>1);
+    if (s == MIN_STACK) pari_err(e_MEM); /* no way out. Die */
+    s = fix_size(s >> 1);
+    pari_warn(warnstack, s);
   }
   st->vsize = vsize ? s: 0;
-  st->rsize = minss(rsize, s);
+  st->rsize = minuu(rsize, s);
   st->size = st->rsize;
   st->top = st->vbot+s;
   st->bot = st->top - st->size;
@@ -721,7 +721,7 @@ parivstack_resize(ulong newsize)
   if (newsize == pari_mainstack->vsize) return;
   evalstate_reset();
   paristack_setsize(pari_mainstack->rsize, newsize);
-  s = newsize ? newsize : pari_mainstack->rsize;
+  s = pari_mainstack->vsize ? pari_mainstack->vsize : pari_mainstack->rsize;
   pari_warn(warner,"new maximum stack size = %lu (%.3f Mbytes)", s, s/1048576.);
   pari_init_errcatch();
   cb_pari_err_recover(-1);
@@ -858,6 +858,7 @@ pari_init_opts(size_t parisize, ulong maxprime, ulong init_opts)
 {
   ulong u;
 
+  pari_mt_nbthreads = 0;
   cb_pari_quit = dflt_pari_quit;
   cb_pari_init_histfile = NULL;
   cb_pari_get_line_interactive = NULL;

@@ -202,6 +202,7 @@ enum ga_code {ga_all_normal=1,ga_ext_2=2,ga_non_wss=4};
 struct galois_analysis {
   long p; /* prime to be lifted */
   long deg; /* degree of the lift */
+  long mindeg; /* minimal acceptable degree */
   long ord;
   long l; /* l: prime number such that T is totally split mod l */
   long p4;
@@ -368,7 +369,7 @@ matrixnorm(GEN M, long prec)
 static GEN
 galoisborne(GEN T, GEN dn, struct galois_borne *gb, long d)
 {
-  pari_sp ltop = avma, av2;
+  pari_sp ltop, av2;
   GEN borne, borneroots, borneabs;
   long prec;
   GEN L, M, prep, den;
@@ -376,7 +377,8 @@ galoisborne(GEN T, GEN dn, struct galois_borne *gb, long d)
 
   prec = nbits2prec(bit_accuracy(ZX_max_lg(T)));
   den = initgaloisborne(T,dn,prec, &L,&prep,NULL);
-  if (!dn) den = gclone(den);
+  if (!dn) dn = den;
+  ltop = avma;
   if (DEBUGLEVEL>=4) timer_start(&ti);
   M = vandermondeinverse(L, RgX_gtofp(T, prec), den, prep);
   if (DEBUGLEVEL>=4) timer_printf(&ti,"vandermondeinverse");
@@ -397,7 +399,6 @@ galoisborne(GEN T, GEN dn, struct galois_borne *gb, long d)
     err_printf("GaloisConj: Bound %Ps\n",borneroots);
   gb->ladicsol = powiu(gb->l, gb->valsol);
   gb->ladicabs = powiu(gb->l, gb->valabs);
-  if (!dn) { dn = icopy(den); gunclone(den); }
   return dn;
 }
 
@@ -1149,13 +1150,12 @@ notgalois(long p, struct galois_analysis *ga)
 static long
 init_group(long n, long np, GEN Fp, GEN Fe, long *porder)
 {
-  /*TODO: complete the table to at least 200*/
-  const long prim_nonss_orders[] = { 36,48,56,60,72,75,80,96,108,120,132 };
+  const long prim_nonwss_orders[] = { 36,48,56,60,75,80,196,200 };
   long i, phi_order = 1, order = 1, group = 0;
 
  /* non-WSS groups of this order? */
-  for (i=0; i < (long)numberof(prim_nonss_orders); i++)
-    if (n % prim_nonss_orders[i] == 0) { group |= ga_non_wss; break; }
+  for (i=0; i < (long)numberof(prim_nonwss_orders); i++)
+    if (n % prim_nonwss_orders[i] == 0) { group |= ga_non_wss; break; }
   if (np == 2 && Fp[2] == 3 && Fe[2] == 1 && Fe[1] > 2) group |= ga_ext_2;
 
   for (i = np; i > 0; i--)
@@ -1289,6 +1289,7 @@ galoisanalysis(GEN T, struct galois_analysis *ga, long calcul_l)
   }
   ga->group = (enum ga_code)group;
   ga->deg = deg;
+  ga->mindeg =  n == 135 ? 15: 0; /* otherwise the second phase is too slow */
   ga->ord = order;
   ga->l  = O[1];
   ga->p4 = n >= 4 ? O[4] : 0;
@@ -1901,6 +1902,13 @@ galoisfindfrobenius(GEN T, GEN L, GEN den, struct galois_frobenius *gf,
     if (frob)
     {
       GEN *gptr[3];
+      if (gf->deg < ga->mindeg)
+      {
+        if (DEBUGLEVEL >= 4)
+          err_printf("GaloisConj: lift degree too small %ld < %ld\n",
+                     gf->deg, ga->mindeg);
+        continue;
+      }
       gf->Tmod = gcopy(Ti);
       gptr[0]=&gf->Tmod; gptr[1]=&gf->psi; gptr[2]=&frob;
       gerepilemanysp(ltop,lbot,gptr,3); return frob;

@@ -101,6 +101,7 @@ GEN     F2x_deflate(GEN x0, long d);
 long    F2x_degree(GEN x);
 GEN     F2x_deriv(GEN x);
 GEN     F2x_divrem(GEN x, GEN y, GEN *pr);
+ulong   F2x_eval(GEN P, ulong x);
 void    F2x_even_odd(GEN p, GEN *pe, GEN *po);
 GEN     F2x_extgcd(GEN a, GEN b, GEN *ptu, GEN *ptv);
 GEN     F2x_gcd(GEN a, GEN b);
@@ -810,6 +811,7 @@ GEN     RgV_dotproduct(GEN x, GEN y);
 GEN     RgV_dotsquare(GEN x);
 int     RgV_is_ZMV(GEN V);
 long    RgV_isin(GEN v, GEN x);
+GEN     RgV_kill0(GEN v);
 GEN     RgV_neg(GEN x);
 GEN     RgV_prod(GEN v);
 GEN     RgV_sub(GEN x, GEN y);
@@ -933,6 +935,7 @@ GEN     gen_bkeval(GEN Q, long d, GEN x, int use_sqr, void *E,
           const struct bb_algebra *ff, GEN cmul(void *E, GEN P, long a, GEN x));
 GEN     gen_bkeval_powers(GEN P, long d, GEN V, void *E,
           const struct bb_algebra *ff, GEN cmul(void *E, GEN P, long a, GEN x));
+const struct bb_algebra * get_Rg_algebra(void);
 
 /* ZG.c */
 GEN     G_ZGC_mul(GEN x, GEN v);
@@ -1197,7 +1200,7 @@ long    localhasse(GEN rnf, GEN nf2, GEN cnd, GEN pl, GEN auts, GEN b, long k);
 GEN     nfgrunwaldwang(GEN nf0, GEN Lpr, GEN Ld, GEN pl, long var);
 GEN     nfgwkummer(GEN nf, GEN Lpr, GEN Ld, GEN pl, long var);
 /*to     be moved elsewhere*/
-GEN     extchinese(GEN nf, GEN x, GEN y, GEN pl, GEN* red);
+GEN     idealextchinese(GEN nf, GEN x, GEN y, GEN pl, GEN* red);
 GEN     factoredextchinese(GEN nf, GEN x, GEN y, GEN pl, GEN* fa);
 GEN     factoredextchinesetest(GEN nf, GEN x, GEN y, GEN pl, GEN* fa, GEN data, int (*test)(GEN,GEN,GEN));
 
@@ -1586,7 +1589,9 @@ GEN     lcmii(GEN a, GEN b);
 long    logint(GEN B, GEN y, GEN *ptq);
 long    logint0(GEN B, GEN y, GEN *ptq);
 GEN     mpfact(long n);
+GEN     muls_interval(long a, long b);
 GEN     mulu_interval(ulong a, ulong b);
+GEN     ncV_chinese_center(GEN A, GEN P, GEN *pt_mod);
 GEN     nmV_chinese_center(GEN A, GEN P, GEN *pt_mod);
 GEN     odd_prime_divisors(GEN q);
 GEN     order(GEN x);
@@ -1599,6 +1604,7 @@ ulong   rootsof1_Fl(ulong n, ulong p);
 GEN     rootsof1_Fp(GEN n, GEN p);
 GEN     rootsof1u_Fp(ulong n, GEN p);
 GEN     sqrtint(GEN a);
+GEN     ramanujantau(GEN n);
 ulong   ugcd(ulong a,ulong b);
 long    uisprimepower(ulong n, ulong *p);
 long    uissquare(ulong A);
@@ -1651,14 +1657,6 @@ void    maxprime_check(ulong c);
 GEN     sumdigits(GEN n);
 GEN     sumdigits0(GEN n, GEN B);
 ulong   sumdigitsu(ulong n);
-
-/* DedekZeta.c */
-
-GEN     glambdak(GEN nfz, GEN s, long prec);
-GEN     gzetak(GEN nfz, GEN s, long prec);
-GEN     gzetakall(GEN nfz, GEN s, long flag, long prec);
-GEN     initzeta(GEN pol, long prec);
-GEN     dirzetak(GEN nf, GEN b);
 
 /* base1.c */
 
@@ -1808,6 +1806,7 @@ GEN     nfdivrem(GEN nf, GEN a, GEN b);
 GEN     nfembed(GEN nf, GEN x, long k);
 GEN     nfinv(GEN nf, GEN x);
 GEN     nfinvmodideal(GEN nf, GEN x, GEN ideal);
+int     nfispositive(GEN nf, GEN x, GEN pl);
 GEN     nfmod(GEN nf, GEN a, GEN b);
 GEN     nfmul(GEN nf,GEN x,GEN y);
 GEN     nfmuli(GEN nf,GEN x,GEN y);
@@ -2195,8 +2194,8 @@ GEN     strtofunction(const char *s);
 
 /* concat.c */
 
-GEN     concat(GEN x, GEN y);
-GEN     concat1(GEN x);
+GEN     gconcat(GEN x, GEN y);
+GEN     gconcat1(GEN x);
 GEN     matconcat(GEN v);
 GEN     shallowconcat(GEN x, GEN y);
 GEN     shallowconcat1(GEN x);
@@ -2278,6 +2277,11 @@ enum { h_REGULAR=0, h_LONG=1, h_APROPOS=2, h_RL=4 };
 void gp_help(const char *s, long flag);
 void gp_echo_and_log(const char *prompt, const char *s);
 void print_fun_list(char **list, long nbli);
+
+/* dirichlet.c */
+
+GEN     direxpand(GEN a, long L);
+GEN     direuler(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN c);
 
 /* ellanal.c */
 
@@ -2459,6 +2463,7 @@ void    err_flush(void);
 void    err_printf(const char* pat, ...);
 GEN     gp_getenv(const char *s);
 GEN     gp_read_file(const char *s);
+GEN     gp_read_str_multiline(const char *s);
 GEN     gp_read_stream(FILE *f);
 GEN     gp_readvec_file(char *s);
 GEN     gp_readvec_stream(FILE *f);
@@ -3123,6 +3128,7 @@ char *  pari_err2str(GEN err);
 void    pari_init_opts(size_t parisize, ulong maxprime, ulong init_opts);
 void    pari_init(size_t parisize, ulong maxprime);
 void    pari_stackcheck_init(void *pari_stack_base);
+void    pari_sighandler(int sig);
 void    pari_sig_init(void (*f)(int));
 void    pari_thread_alloc(struct pari_thread *t, size_t s, GEN arg);
 void    pari_thread_close(void);
@@ -3170,7 +3176,101 @@ GEN     padicfields(GEN p, long m, long d, long flag);
 
 GEN     rnfkummer(GEN bnr, GEN subgroup, long all, long prec);
 
+/* lfun.c */
+
+long    is_linit(GEN data);
+GEN     ldata_get_an(GEN ldata);
+long    ldata_get_selfdual(GEN ldata);
+long    ldata_isreal(GEN ldata);
+GEN     ldata_get_gammavec(GEN ldata);
+long    ldata_get_degree(GEN ldata);
+long    ldata_get_k(GEN ldata);
+GEN     ldata_get_conductor(GEN ldata);
+GEN     ldata_get_rootno(GEN ldata);
+GEN     ldata_get_residue(GEN ldata);
+GEN     ldata_vecan(GEN ldata, long L, long prec);
+long    ldata_get_type(GEN ldata);
+long    linit_get_type(GEN linit);
+GEN     linit_get_ldata(GEN linit);
+GEN     linit_get_tech(GEN linit);
+GEN     lfun_get_domain(GEN tech);
+GEN     lfun_get_dom(GEN tech);
+long    lfun_get_bitprec(GEN tech);
+GEN     lfun_get_factgammavec(GEN tech);
+GEN     lfun_get_step(GEN tech);
+GEN     lfun_get_pol(GEN tech);
+GEN     lfun_get_Residue(GEN tech);
+GEN     lfun_get_k2(GEN tech);
+GEN     lfun_get_w2(GEN tech);
+GEN     lfun_get_expot(GEN tech);
+long    lfun_get_der(GEN tech);
+long    lfun_get_bitprec(GEN tech);
+GEN     lfun(GEN ldata, GEN s, long prec);
+GEN     lfun_bitprec(GEN ldata, GEN s, long bitprec);
+GEN     lfun0_bitprec(GEN ldata, GEN s, long der, long bitprec);
+GEN     lfun0(GEN ldata, GEN s, long der, long prec);
+long    lfuncheckfeq(GEN data, GEN t0, long prec);
+long    lfuncheckfeq_bitprec(GEN data, GEN t0, long bitprec);
+GEN     lfunconductor(GEN data, GEN maxcond, long flag, long prec);
+GEN     lfuncreate(GEN obj);
+GEN     lfunan(GEN ldata, long L, long prec);
+GEN     lfunhardy(GEN ldata, GEN t, long prec);
+GEN     lfunhardy_bitprec(GEN ldata, GEN t, long bitprec);
+GEN     lfuninit(GEN ldata, GEN dom, long der, long prec);
+GEN     lfuninit_bitprec(GEN ldata, GEN dom, long der, long bitprec);
+GEN     lfuninit_make(long t, GEN ldata, GEN molin, GEN domain);
+long    lfunisvgaell(GEN Vga, long flag);
+GEN     lfunlambda(GEN ldata, GEN s, long prec);
+GEN     lfunlambda_bitprec(GEN ldata, GEN s, long bitprec);
+GEN     lfunlambda0(GEN ldata, GEN s, long der, long prec);
+GEN     lfunlambda0_bitprec(GEN ldata, GEN s, long der, long bitprec);
+GEN     lfunmisc_to_ldata(GEN ldata);
+GEN     lfunmisc_to_ldata_shallow(GEN ldata);
+long    lfunorderzero(GEN ldata, long prec);
+long    lfunorderzero_bitprec(GEN ldata, long bitprec);
+GEN     lfunprod_get_fact(GEN tech);
+GEN     lfunrootno(GEN data, long prec);
+GEN     lfunrootno_bitprec(GEN data, long bitprec);
+GEN     lfunrootres(GEN data, long prec);
+GEN     lfunrootres_bitprec(GEN data, long bitprec);
+GEN     lfunrtopoles(GEN r);
+GEN     lfuntheta(GEN data, GEN t, long m, long prec);
+GEN     lfuntheta_bitprec(GEN data, GEN t, long m, long bitprec);
+GEN     lfunthetainit(GEN ldata, GEN tinf, long m, long prec);
+GEN     lfunthetainit_bitprec(GEN ldata, GEN tdom, long m, long bitprec);
+GEN     lfunthetacheckinit(GEN data, GEN tinf, long m, long *ptbitprec, long fl);
+GEN     lfunzeros(GEN ldata, GEN lim, long divz, long prec);
+GEN     lfunzeros_bitprec(GEN ldata, GEN lim, long divz, long bitprec);
+int     sdomain_isincl(GEN dom, GEN dom0);
+GEN     theta_get_an(GEN tdata);
+GEN     theta_get_K(GEN tdata);
+GEN     theta_get_R(GEN tdata);
+long    theta_get_bitprec(GEN tdata);
+long    theta_get_m(GEN tdata);
+GEN     theta_get_tdom(GEN tdata);
+GEN     theta_get_sqrtN(GEN tdata);
+
+/* lfunutils.c */
+
+GEN     dirzetak(GEN nf, GEN b);
+GEN     ellmoddegree(GEN e, long prec);
+GEN     lfunabelianrelinit(GEN bnfabs, GEN bnf, GEN polrel, GEN dom, long der, long prec);
+GEN     lfunabelianrelinit_bitprec(GEN bnfabs, GEN bnf, GEN polrel, GEN dom, long der, long bitprec);
+GEN     lfunconvol(GEN a1, GEN a2);
+GEN     lfundiv(GEN ldata1, GEN ldata2, long prec);
+GEN     lfunzetakinit(GEN pol, GEN dom, long der, long flag, long prec);
+GEN     lfunzetakinit_bitprec(GEN pol, GEN dom, long der, long flag, long bitprec);
+GEN     lfunetaquo(GEN ldata);
+GEN     lfunmfspec(GEN ldata, long prec);
+GEN     lfunmfpeters(GEN ldata, long prec);
+GEN     lfunmfpeters_bitprec(GEN ldata, long bitprec);
+GEN     lfunmul(GEN ldata1, GEN ldata2, long prec);
+GEN     lfunqf(GEN ldata);
+GEN     lfunsymsq(GEN ldata, GEN known, long prec);
+GEN     lfunsymsqspec(GEN ldata, long prec);
+
 /* lll.c */
+
 GEN     ZM_lll_norms(GEN x, double D, long flag, GEN *B);
 GEN     kerint(GEN x);
 GEN     lll(GEN x);
@@ -3204,6 +3304,10 @@ GEN     maptomat_shallow(GEN T);
 
 /* mellininv.c */
 
+double  dbllambertW0(double a);
+double  dbllambertW_1(double a);
+double  dbllemma526(double a, double b, double c, long B);
+double  dblcoro526(double a, double c, long B);
 GEN     gammamellininv(GEN Vga, GEN s, long m, long prec);
 GEN     gammamellininv_bitprec(GEN Vga, GEN s, long m, long bitprec);
 GEN     gammamellininvasymp(GEN Vga, long nlimmax, long m);
@@ -3729,7 +3833,6 @@ GEN     bnrstark(GEN bnr, GEN subgroup, long prec);
 GEN     asympnum(void *E, GEN (*f)(void *,GEN,long), long muli, GEN alpha, long prec);
 GEN     derivnum(void *E, GEN (*eval)(void *, GEN, long prec), GEN x, long prec);
 GEN     derivfun(void *E, GEN (*eval)(void *, GEN, long prec), GEN x, long prec);
-GEN     direuler(void *E, GEN (*eval)(void *, GEN), GEN ga, GEN gb, GEN c);
 int     forcomposite_init(forcomposite_t *C, GEN a, GEN b);
 GEN     forcomposite_next(forcomposite_t *C);
 GEN     forprime_next(forprime_t *T);
@@ -3751,6 +3854,7 @@ int     u_forprime_init(forprime_t *T, ulong a, ulong b);
 void    u_forprime_restrict(forprime_t *T, ulong c);
 int     u_forprime_arith_init(forprime_t *T, ulong a, ulong b, ulong c, ulong q);
 GEN     zbrent(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, long prec);
+GEN     solvestep(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN step, long flag, long prec);
 
 /* thue.c */
 
@@ -3792,6 +3896,7 @@ GEN     gpowgs(GEN x, long n);
 GEN     gsin(GEN x, long prec);
 GEN     gsinc(GEN x, long prec);
 void    gsincos(GEN x, GEN *s, GEN *c, long prec);
+GEN     gsqrpowers(GEN q, long n);
 GEN     gsqrt(GEN x, long prec);
 GEN     gsqrtn(GEN x, GEN n, GEN *zetan, long prec);
 GEN     gtan(GEN x, long prec);

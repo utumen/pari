@@ -623,7 +623,7 @@ select_classpoly_prime_pool(
 
             hit = mkvecsmall5(p, t, v, (long)rho_inv, vfactors);
             /* FIXME: Avoid doing GC for every prime as here. */
-            res = gerepileupto(av, concat(res, hit));
+            res = gerepileupto(av, gconcat(res, hit));
             prime_bits += log2(p);
             ++pcount;
           }
@@ -1061,14 +1061,13 @@ Flv_powsum_pre(GEN v, ulong n, ulong p, ulong pi)
 }
 
 INLINE void
-adjust_signs(GEN js, norm_eqn_t ne, long inv, GEN T, long e)
+adjust_signs(GEN js, ulong p, ulong pi, long inv, GEN T, long e)
 {
   if (inv == INV_F) {
     long negate = 0;
     long h = lg(js) - 1;
-    ulong p = ne->p;
     if (h & 1) {
-      ulong prod = Flv_prod_pre(js, p, ne->pi);
+      ulong prod = Flv_prod_pre(js, p, pi);
       if (prod != p - 1) {
         if (prod != 1)
           pari_err_BUG("adjust_signs: constant term is not +/-1");
@@ -1077,7 +1076,7 @@ adjust_signs(GEN js, norm_eqn_t ne, long inv, GEN T, long e)
     } else {
       ulong tp, t;
       tp = umodiu(T, p);
-      t = Fl_div(Flv_powsum_pre(js, e, p, ne->pi), e % p, p);
+      t = Fl_div(Flv_powsum_pre(js, e, p, pi), e % p, p);
       if (t != tp) {
         if (Fl_neg(t, p) != tp)
           pari_err_BUG("adjust_signs: incorrect trace");
@@ -1117,26 +1116,20 @@ find_jinv(
 }
 
 
-static int
-polclass_update_crt(
-  long *n_trace_curves,
-  GEN norm_eqn, GEN *hilb, GEN *P, long D, long u, long inv, GEN pcp,
-  GEN db, long xvar, GEN T, long e, long only_trace)
+static GEN
+polclass_roots_modp(
+  long *n_trace_curves, norm_eqn_t ne, long rho_inv, long inv, GEN pcp, GEN db)
 {
   pari_sp av = avma;
-  ulong j = 0, p;
-  long endo_tries = 0, rho_inv = norm_eqn[4];
-  int stab, endo_cert;
-  GEN res, pol;
-  GEN jdb, fdb;
-  norm_eqn_t ne;
+  ulong j = 0;
+  long endo_tries = 0;
+  int endo_cert;
+  GEN res, jdb, fdb;
 
   jdb = polmodular_db_for_inv(db, INV_J);
   fdb = polmodular_db_for_inv(db, inv);
 
-  setup_norm_eqn(ne, D, u, norm_eqn);
-  p = ne->p;
-  dbg_printf(2)("p = %ld, t = %ld, v = %ld\n", p, ne->t, ne->v);
+  dbg_printf(2)("p = %ld, t = %ld, v = %ld\n", ne->p, ne->t, ne->v);
 
   do {
     j = find_jinv(n_trace_curves, &endo_tries, &endo_cert, ne, inv, rho_inv, jdb);
@@ -1146,25 +1139,13 @@ polclass_update_crt(
   dbg_printf(2)("  j-invariant %ld has correct endomorphism ring "
              "(%ld tries)\n", j, endo_tries);
   dbg_printf(4)("  all such j-invariants: %Ps\n", res);
-
-  /* TODO: Clean this up; it's super ugly */
-  if (only_trace) {
-    ulong tr = Fl_div(Flv_powsum_pre(res, e, p, ne->pi), e % p, p);
-    stab = Z_incremental_CRT(hilb, Fl_sqr_pre(tr, p, ne->pi), P, p);
-  } else {
-    adjust_signs(res, ne, inv, T, e); /* FIXME */
-    pol = gerepileupto(av, Flv_roots_to_pol(res, p, xvar));
-    dbg_printf(4)("  Hilbert polynomial mod %ld: %Ps\n", p, pol);
-    stab = ZX_incremental_CRT(hilb, pol, P, p);
-  }
-  return stab;
+  return gerepileupto(av, res);
 }
 
 
 static void
-precalculate_coeff(
-  GEN *T, long *d,
-  GEN prime_lst, long *n_curves_tested, long D, ulong u, ulong h, long inv, GEN pcp, GEN db, long xvar)
+polclass_psum(
+  GEN *psum, long *d, GEN roots, GEN primes, GEN pilist, ulong h, long inv)
 {
   /* Number of consecutive CRT stabilisations before we assume we have
    * the correct answer. */
@@ -1172,11 +1153,11 @@ precalculate_coeff(
 
   if (inv == INV_F) {
     pari_sp av = avma;
-    GEN Tsqr, P;
-    long i, e, stabcnt, nprimes = lg(prime_lst) - 1;
+    GEN psum_sqr, P;
+    long i, e, stabcnt, nprimes = lg(primes) - 1;
 
     if (h & 1) {
-      *T = gen_1;
+      *psum = gen_1;
       *d = 0;
       return;
     }
@@ -1184,48 +1165,51 @@ precalculate_coeff(
     e = -1;
     do {
       e += 2;
-      Tsqr = Z_init_CRT(0, 1);
+      psum_sqr = Z_init_CRT(0, 1);
       P = gen_1;
       for (i = 1, stabcnt = 0; stabcnt < MIN_STAB_CNT && i <= nprimes; ++i) {
-        long stab = polclass_update_crt(n_curves_tested, gel(prime_lst, i),
-            &Tsqr, &P, D, u, inv, pcp, db, xvar, NULL, e, 1);
+        GEN roots_modp;
+        ulong ps, p, pi;
+        long stab;
+
+        roots_modp = gel(roots, i);
+        p = uel(primes, i);
+        pi = uel(pilist, i);
+        ps = Fl_div(Flv_powsum_pre(roots_modp, e, p, pi), e % p, p);
+        stab = Z_incremental_CRT(&psum_sqr, Fl_sqr_pre(ps, p, pi), &P, p);
+
         if (stab)
           ++stabcnt;
         else
           stabcnt = 0;
         if (gc_needed(av, 2))
-          gerepileall(av, 2, &Tsqr, &P);
+          gerepileall(av, 2, &psum_sqr, &P);
       }
       if (stabcnt < MIN_STAB_CNT && nprimes >= MIN_STAB_CNT)
-        pari_err_BUG("polclass: square of trace did not stabilise");
-    } while (gequal0(Tsqr));
-    if ( ! Z_issquareall(Tsqr, T))
-      pari_err_BUG("polclass: square of trace is not square");
+        pari_err_BUG("polclass: square of power sum did not stabilise");
+    } while (gequal0(psum_sqr));
+    if ( ! Z_issquareall(psum_sqr, psum))
+      pari_err_BUG("polclass: square of power sum is not square");
 
-    dbg_printf(1)("Classpoly trace (e = %ld) is %Ps; found with %.2f%% of the primes\n",
-               e, *T, 100 * (i - 1) / (double) nprimes);
-    *T = gerepileupto(av, *T);
+    dbg_printf(1)("Classpoly power sum (e = %ld) is %Ps; found with %.2f%% of the primes\n",
+               e, *psum, 100 * (i - 1) / (double) nprimes);
+    *psum = gerepileupto(av, *psum);
     *d = e;
   } else {
-    *T = NULL;
+    *psum = NULL;
     *d = -1;
   }
 }
 
 
-/*
- * TODO: Remove use of xvar; do CRT of polynomial coefficients and
- * convert to a polynomial at the end.
- */
 GEN
 polclass0(long D, long inv, long xvar, GEN *db)
 {
-  pari_sp ltop = avma, btop;
-  GEN prime_lst;
+  pari_sp av = avma;
+  GEN primes;
   long n_curves_tested = 0;
   long nprimes, i, e;
-  GEN H, T;
-  GEN P; /* P is the product of all the p */
+  GEN psum, P, H, plist, pilist;
   ulong u, h, L, maxL, vfactors, biggest_v;
   GEN pcp;
   static const long k = 2;
@@ -1236,7 +1220,7 @@ polclass0(long D, long inv, long xvar, GEN *db)
   if (D == -3) /* x */
     return pol_x(xvar);
   if (D == -4) /* x - 1728 */
-    return gerepileupto(ltop, deg1pol(gen_1, stoi(-1728), xvar));
+    return gerepileupto(av, deg1pol(gen_1, stoi(-1728), xvar));
 
   (void) corediscs(D, &u);
   h = classno_wrapper(D);
@@ -1244,7 +1228,7 @@ polclass0(long D, long inv, long xvar, GEN *db)
   dbg_printf(1)("D = %ld, conductor = %ld, inv = %ld\n", D, u, inv);
 
   pcp = minimal_polycyclic_presentation(h, D, u, inv);
-  prime_lst = select_classpoly_primes(&vfactors, &biggest_v, D, inv, k, delta, pcp);
+  primes = select_classpoly_primes(&vfactors, &biggest_v, D, inv, k, delta, pcp);
 
   /* Prepopulate *db with all the modpolys we might need */
   /* TODO: Clean this up; in particular, note that u is factored later on. */
@@ -1261,24 +1245,41 @@ polclass0(long D, long inv, long xvar, GEN *db)
   }
   polmodular_db_add_levels(db, PCP_GEN_NORMS(pcp), inv);
 
-  nprimes = lg(prime_lst) - 1;
-  precalculate_coeff(&T, &e, prime_lst, &n_curves_tested, D, u, h, inv, pcp, *db, xvar);
-
-  H = ZX_init_CRT(pol_0(xvar), 1L, xvar);
-  P = gen_1;
-
-  btop = avma;
+  nprimes = lg(primes) - 1;
+  H = cgetg(nprimes + 1, t_VEC);
+  plist = cgetg(nprimes + 1, t_VECSMALL);
+  pilist = cgetg(nprimes + 1, t_VECSMALL);
   for (i = 1; i <= nprimes; ++i) {
-    (void) polclass_update_crt(&n_curves_tested, gel(prime_lst, i),
-        &H, &P, D, u, inv, pcp, *db, xvar, T, e, 0);
-    if (gc_needed(btop, 2))
-      gerepileall(btop, 2, &H, &P);
+    long rho_inv = gel(primes, i)[4];
+    norm_eqn_t ne;
+    setup_norm_eqn(ne, D, u, gel(primes, i));
+
+    gel(H, i) =
+      polclass_roots_modp(&n_curves_tested, ne, rho_inv, inv, pcp, *db);
+    uel(plist, i) = ne->p;
+    uel(pilist, i) = ne->pi;
+    if (DEBUGLEVEL && (i & 3L)==0)
+      err_printf("%ld%% ", i*100/nprimes);
+  }
+  if (DEBUGLEVEL) err_printf("\n");
+
+  polclass_psum(&psum, &e, H, plist, pilist, h, inv);
+
+  for (i = 1; i <= nprimes; ++i) {
+    GEN v = gel(H, i);
+    GEN pol;
+    ulong p = uel(plist, i), pi = uel(pilist, i);
+
+    adjust_signs(v, p, pi, inv, psum, e);
+    pol = Flv_roots_to_pol(v, p, xvar);
+    gel(H, i) = Flx_to_Flv(pol, lg(pol) - 2);
   }
 
   dbg_printf(1)("Total number of curves tested: %ld\n", n_curves_tested);
   dbg_printf(1)("Result height: %.2f\n",
              dbllog2r(itor(gsupnorm(H, DEFAULTPREC), DEFAULTPREC)));
-  return gerepileupto(ltop, H);
+  H = ncV_chinese_center(H, plist, &P);
+  return gerepilecopy(av, RgV_to_RgX(H, xvar));
 }
 
 

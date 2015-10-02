@@ -1082,117 +1082,6 @@ prodeuler(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, long prec)
 GEN
 prodeuler0(GEN a, GEN b, GEN code, long prec)
 { EXPR_WRAP(code, prodeuler(EXPR_ARG, a, b, prec)); }
-
-static void
-err_direuler(GEN x)
-{ pari_err_DOMAIN("direuler","constant term","!=", gen_1,x); }
-
-GEN
-direuler(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN c)
-{
-  ulong i, k, n;
-  pari_sp av0 = avma, av;
-  long j, tx, lx;
-  GEN x, y, s, polnum, polden, prime;
-  forprime_t T;
-
-  if (typ(b) != t_INT)
-  {
-    b = gfloor(b);
-    if (typ(b) != t_INT) pari_err_TYPE("direuler",b);
-  }
-  if (typ(a) != t_INT)
-  {
-    a = gceil(a);
-    if (typ(a) != t_INT) pari_err_TYPE("direuler",a);
-  }
-  if (c)
-  {
-    if (typ(c) != t_INT)
-    {
-      c = gfloor(c);
-      if (typ(c) != t_INT) pari_err_TYPE("direuler", c);
-    }
-    if (signe(c) <= 0) { avma = av0; return cgetg(1,t_VEC); }
-    if (cmpii(c, b) < 0) b = c;
-  }
-  if (lgefint(b) > 3) pari_err_OVERFLOW("direuler");
-  if (!forprime_init(&T, a,b)) { avma = av0; return mkvec(gen_1); }
-  n = itou(b);
-  y = cgetg(n+1,t_VEC); av = avma;
-  x = zerovec(n); gel(x,1) = gen_1;
-  while ( (prime = forprime_next(&T)) )
-  {
-    ulong p = prime[2];
-    s = eval(E, prime);
-    polnum = numer(s);
-    polden = denom(s);
-    tx = typ(polnum);
-    if (is_scalar_t(tx))
-    {
-      if (!gequal1(polnum))
-      {
-        if (!gequalm1(polnum)) err_direuler(polnum);
-        polden = gneg(polden);
-      }
-    }
-    else
-    {
-      ulong k1, q, qlim;
-      if (tx != t_POL) pari_err_TYPE("direuler",polnum);
-      lx = degpol(polnum);
-      if (lx < 0) err_direuler(polnum);
-      c = gel(polnum,2);
-      if (!gequal1(c))
-      {
-        if (!gequalm1(c)) err_direuler(polnum);
-        polnum = gneg(polnum);
-        polden = gneg(polden);
-      }
-      for (i=1; i<=n; i++) gel(y,i) = gel(x,i);
-      q = p; qlim = n/p;
-      for (j = 1; q<=n && j<=lx; j++)
-      {
-        c = gel(polnum,j+2);
-        if (!gequal0(c))
-          for (k=1,k1=q; k1<=n; k1+=q,k++)
-            gel(x,k1) = gadd(gel(x,k1), gmul(c,gel(y,k)));
-        if (q > qlim) break;
-        q *= p;
-      }
-    }
-    tx = typ(polden);
-    if (is_scalar_t(tx))
-    {
-      if (!gequal1(polden))
-        pari_err_DOMAIN("direuler","constant term", "!=", gen_1,polden);
-    }
-    else
-    {
-      if (tx != t_POL) pari_err_TYPE("direuler",polden);
-      c = gel(polden,2);
-      if (!gequal1(c))
-        pari_err_DOMAIN("direuler","constant term", "!=", gen_1,polden);
-      lx = degpol(polden);
-      for (i=p; i<=n; i+=p)
-      {
-        s = gen_0; k = i;
-        for (j = 1; !(k%p) && j<=lx; j++)
-        {
-          c = gel(polden,j+2); k /= p;
-          if (!gequal0(c)) s = gadd(s, gmul(c,gel(x,k)));
-        }
-        gel(x,i) = gsub(gel(x,i),s);
-      }
-    }
-    if (gc_needed(av,1))
-    {
-      if (DEBUGMEM>1) pari_warn(warnmem,"direuler");
-      x = gerepilecopy(av, x);
-    }
-  }
-  return gerepilecopy(av0,x);
-}
 GEN
 direuler0(GEN a, GEN b, GEN code, GEN c)
 { EXPR_WRAP(code, direuler(EXPR_ARG, a, b, c)); }
@@ -1597,63 +1486,64 @@ zbrent(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, long prec)
   pari_sp av = avma;
   GEN c, d, e, tol, fa, fb, fc;
 
-  a = gtofp(a,prec);
-  b = gtofp(b,prec); sig = cmprr(b,a);
+  if (typ(a) != t_REAL || realprec(a) < prec) a = gtofp(a, prec);
+  if (typ(b) != t_REAL || realprec(b) < prec) b = gtofp(b, prec);
+  sig = cmprr(b, a);
   if (!sig) return gerepileupto(av, a);
-  if (sig < 0) { c=a; a=b; b=c; } else c = b;
-
+  if (sig < 0) {c = a; a = b; b = c;} else c = b;
   fa = eval(E, a);
   fb = eval(E, b);
   if (gsigne(fa)*gsigne(fb) > 0)
-    pari_err_DOMAIN("solve", "f(a)f(b)", ">", gen_0, mkvec2(fa,fb));
+    pari_err_DOMAIN("solve", "f(a)f(b)", ">", gen_0, mkvec2(fa, fb));
   itmax = prec2nbits(prec) * 2 + 1;
   tol = real2n(5-prec2nbits(prec), LOWDEFAULTPREC);
   fc = fb;
   e = d = NULL; /* gcc -Wall */
-  for (iter=1; iter<=itmax; iter++)
+  for (iter = 1; iter <= itmax; ++iter)
   {
     GEN xm, tol1;
     if (gsigne(fb)*gsigne(fc) > 0)
     {
-      c = a; fc = fa; e = d = subrr(b,a);
+      c = a; fc = fa; e = d = subrr(b, a);
     }
-    if (gcmp(gabs(fc,0),gabs(fb,0)) < 0)
+    if (gcmp(gabs(fc, 0), gabs(fb, 0)) < 0)
     {
       a = b; b = c; c = a; fa = fb; fb = fc; fc = fa;
     }
     tol1 = absr_cmp(tol, b) > 0? sqrr(tol): mulrr(tol, absr(b));
-    xm = shiftr(subrr(c,b),-1);
-    if (absr_cmp(xm,tol1) <= 0 || gequal0(fb)) break; /* SUCCESS */
+    xm = shiftr(subrr(c, b), -1);
+    if (absr_cmp(xm, tol1) <= 0 || gequal0(fb)) break; /* SUCCESS */
 
-    if (absr_cmp(e,tol1) >= 0 && gcmp(gabs(fa,0),gabs(fb,0)) > 0)
+    if (absr_cmp(e, tol1) >= 0 && gcmp(gabs(fa, 0), gabs(fb, 0)) > 0)
     { /* attempt interpolation */
-      GEN min1, min2, p, q, s = gdiv(fb,fa);
-      if (cmprr(a,c)==0)
+      GEN min1, min2, p, q, s = gdiv(fb, fa);
+      if (cmprr(a, c) == 0)
       {
-        p = gmul2n(gmul(xm,s),1);
-        q = gsubsg(1,s);
+        p = gmul2n(gmul(xm, s), 1);
+        q = gsubsg(1, s);
       }
       else
       {
-        GEN r = gdiv(fb,fc);
-        q = gdiv(fa,fc);
-        p = gmul2n(gmul(gsub(q,r),gmul(xm,q)),1);
-        p = gmul(s, gsub(p, gmul(gsub(b,a),gsubgs(r,1))));
-        q = gmul(gmul(gsubgs(q,1),gsubgs(r,1)),gsubgs(s,1));
+        GEN r = gdiv(fb, fc);
+        q = gdiv(fa, fc);
+        p = gmul2n(gmul(gsub(q, r), gmul(xm, q)), 1);
+        p = gmul(s, gsub(p, gmul(gsub(b, a), gsubgs(r, 1))));
+        q = gmul(gmul(gsubgs(q, 1), gsubgs(r, 1)), gsubgs(s, 1));
       }
       if (gsigne(p) > 0) q = gneg_i(q); else p = gneg_i(p);
-      min1 = gsub(gmulsg(3,gmul(xm,q)), gabs(gmul(q,tol1),0));
-      min2 = gabs(gmul(e,q),0);
-      if (gcmp(gmul2n(p,1), gmin(min1,min2)) < 0)
-        { e = d; d = gdiv(p,q); } /* interpolation OK */
+      min1 = gsub(gmulsg(3, gmul(xm,q)), gabs(gmul(q, tol1), 0));
+      min2 = gabs(gmul(e, q), 0);
+      if (gcmp(gmul2n(p, 1), gmin(min1, min2)) < 0)
+        { e = d; d = gdiv(p, q); } /* interpolation OK */
       else
         { d = xm; e = d; } /* failed, use bisection */
     }
     else { d = xm; e = d; } /* bound decreasing too slowly, use bisection */
     a = b; fa = fb;
-    if (gcmp(gabs(d,0),tol1) > 0) b = gadd(b,d);
-    else if (gsigne(xm) > 0)      b = addrr(b,tol1);
-    else                          b = subrr(b,tol1);
+    if (gcmp(gabs(d, 0), tol1) > 0) b = gadd(b, d);
+    else if (gsigne(xm) > 0)      b = addrr(b, tol1);
+    else                          b = subrr(b, tol1);
+    if (realprec(b) < prec) b = rtor(b, prec);
     fb = eval(E, b);
   }
   if (iter > itmax) pari_err_IMPL("solve recovery [too many iterations]");
@@ -1662,7 +1552,7 @@ zbrent(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, long prec)
 
 GEN
 zbrent0(GEN a, GEN b, GEN code, long prec)
-{ EXPR_WRAP(code, zbrent(EXPR_ARG, a,b, prec)); }
+{ EXPR_WRAP(code, zbrent(EXPR_ARG, a, b, prec)); }
 
 /* x = solve_start(&D, a, b, prec)
  * while (x) {
@@ -1670,6 +1560,60 @@ zbrent0(GEN a, GEN b, GEN code, long prec)
  *   x = solve_next(&D, y);
  * }
  * return D.res; */
+
+/* Find zeros of a function in the real interval [a,b] by interval splitting */
+GEN
+solvestep(void *E, GEN (*f)(void *,GEN), GEN a, GEN b, GEN step, long flag, long prec)
+{
+  const long ITMAX = 10;
+  pari_sp av = avma;
+  GEN fa, ainit, binit, v = NULL;
+  long it, ct = 0, s = gcmp(a,b);
+
+  if (!s) return gequal0(f(E, a)) ? gcopy(mkvec(a)): v;
+  if (s > 0) swap(a, b);
+  if (flag&4)
+  {
+    if (gcmpgs(step,1)<=0) pari_err_DOMAIN("solvestep","step","<=",gen_1,step);
+    if (gsigne(a) <= 0) pari_err_DOMAIN("solvestep","a","<=",gen_0,a);
+  }
+  else if (gsigne(step) <= 0)
+    pari_err_DOMAIN("solvestep","step","<=",gen_0,step);
+  ainit = a = gtofp(a, prec); fa = f(E, a);
+  binit = b = gtofp(b, prec); step = gtofp(step, prec);
+  for (it = 0; it < ITMAX; it++)
+  {
+    pari_sp av2 = avma;
+    a = ainit;
+    b = binit;
+    v = cgetg(1, t_VEC);
+    while (gcmp(a,b) < 0)
+    {
+      GEN fc, c = (flag&4)? gmul(a, step): gadd(a, step);
+      if (gcmp(c,b) > 0) c = b;
+      fc = f(E, c);
+      if (gsigne(fa)*gsigne(fc) < 0)
+      {
+        long e;
+        GEN z = zbrent(E, f, a, c, prec);
+        (void)grndtoi(z, &e);
+        if (e  <= -prec/2) ct++;
+        if ((flag&1) && ((!(flag&8)) || ct)) return gerepileupto(av, z);
+        v = gconcat(v, z);
+      }
+      a = c; fa = fc;
+    }
+    if ((!(flag&2) || lg(v) > 1) && (!(flag&8) || ct)) break; /* DONE */
+    step = (flag&4)? sqrtr(sqrtr(step)): gmul2n(step, -2);
+    gerepileall(av2, 2, &fa, &step);
+  }
+  if (it == ITMAX) pari_err_IMPL("solvestep recovery [too many iterations]");
+  return gerepilecopy(av, v);
+}
+
+GEN
+solvestep0(GEN a, GEN b, GEN step, GEN code, long flag, long prec)
+{ EXPR_WRAP(code, solvestep(EXPR_ARG, a,b, step, flag, prec)); }
 
 /********************************************************************/
 /**                     Numerical derivation                       **/
