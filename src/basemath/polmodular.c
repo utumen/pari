@@ -3522,7 +3522,7 @@ static GEN
 double_eta_poly_roots(long inv, ulong j, ulong p, ulong pi)
 {
   pari_sp av = avma;
-  GEN f = 0, js, u, v, roots;
+  GEN f = NULL, js, u, v, roots;
   long n;
   ulong a, b, c, k;
 
