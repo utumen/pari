@@ -1742,7 +1742,7 @@ enum_volcano_surface(
 
 
 INLINE GEN
-enum_floor_curves(
+enum_volcano_floor(
   long L, norm_eqn_t ne, ulong j0_pr, GEN fdb,
   const modpoly_disc_info *dinfo)
 {
@@ -1999,7 +1999,7 @@ polmodular_split_p_Flm(
   surface_js = enum_volcano_surface(dinfo, ne, j0_rt, fdb);
   j0pr = compute_L_isogenous_curve(L, n, ne, j0, card, val, 1);
   j0pr_rt = modfn_root(j0pr, ne, dinfo->inv);
-  floor_js = enum_floor_curves(L, ne, j0pr_rt, fdb, dinfo);
+  floor_js = enum_volcano_floor(L, ne, j0pr_rt, fdb, dinfo);
   rts = root_matrix(L, dinfo, nj_selected, surface_js, floor_js,
                     n, card, val, ne);
   do {
