@@ -626,6 +626,153 @@ inv_good_discriminant(long D, long inv)
 
 /* END Code from "class_inv.h" */
 
+INLINE int
+safe_abs_sqrt(ulong *r, ulong x, ulong p, ulong pi)
+{
+  if (krouu(x, p) == -1) {
+    if (p%4 == 1) return 0;
+    x = Fl_neg(x, p);
+  }
+  *r = Fl_sqrt_pre(x, p, pi);
+  return 1;
+}
+
+INLINE int
+eighth_root(ulong *r, ulong x, ulong p, ulong pi)
+{
+  ulong s;
+  if (krouu(x, p) == -1)
+    return 0;
+  s = Fl_sqrt_pre(x, p, pi);
+  if ( ! safe_abs_sqrt(&s, s, p, pi))
+    return 0;
+  return safe_abs_sqrt(r, s, p, pi);
+}
+
+INLINE ulong
+inv_f_from_j(ulong j, ulong p, ulong pi, long only_residue)
+{
+  pari_sp av = avma;
+  GEN pol, rts;
+  long i;
+  ulong g2, f = ULONG_MAX;
+
+  /* f^8 must be a root of X^3 - \gamma_2 X - 16 */
+  g2 = Fl_sqrtl_pre(j, 3, p, pi);
+
+  pol = mkvecsmall5(0UL, Fl_neg(16 % p, p), Fl_neg(g2, p), 0UL, 1UL);
+  rts = Flx_roots(pol, p);
+  for (i = 1; i < lg(rts); ++i) {
+    if (only_residue) {
+      if (krouu(rts[i], p) != -1) {
+        f = rts[i];
+        break;
+      } else
+        continue;
+    } else if (eighth_root(&f, rts[i], p, pi))
+      break;
+  }
+  if (i == lg(rts))
+    pari_err_BUG("inv_f_from_j");
+  avma = av;
+  return f;
+}
+
+INLINE ulong
+inv_f3_from_j(ulong j, ulong p, ulong pi)
+{
+  pari_sp av = avma;
+  GEN pol, rts;
+  long i;
+  ulong f = ULONG_MAX;
+
+  pol = mkvecsmall5(0UL,
+      Fl_neg(4096 % p, p), Fl_sub(768 % p, j, p), Fl_neg(48 % p, p), 1UL);
+  rts = Flx_roots(pol, p);
+  for (i = 1; i < lg(rts); ++i) {
+    if (eighth_root(&f, rts[i], p, pi))
+      break;
+  }
+  if (i == lg(rts))
+    pari_err_BUG("inv_f3_from_j");
+  avma = av;
+  return f;
+}
+
+/* FIXME: Organise things better so that this forward decl is
+ * unnecessary. */
+static ulong
+single_eta_poly_root(long inv, ulong j, ulong p, ulong pi);
+
+ulong
+modfn_root(ulong j, norm_eqn_t ne, long inv)
+{
+  ulong f, p = ne->p, pi = ne->pi;
+  switch (inv) {
+  case INV_J:
+    return j;
+  case INV_G2:
+    return Fl_sqrtl_pre(j, 3, p, pi);
+  case INV_F:
+    return inv_f_from_j(j, p, pi, 0);
+  case INV_F2:
+    f = inv_f_from_j(j, p, pi, 0);
+    return Fl_sqr_pre(f, p, pi);
+  case INV_F3:
+    return inv_f3_from_j(j, p, pi);
+  case INV_F4:
+    f = inv_f_from_j(j, p, pi, 0);
+    return Fl_sqr_pre(Fl_sqr_pre(f, p, pi), p, pi);
+  case INV_F8:
+    return inv_f_from_j(j, p, pi, 1);
+  case INV_W7E2:
+    return single_eta_poly_root(inv, j, p, pi);
+  default:
+    pari_err_BUG("modfn_root");
+  }
+  return ULONG_MAX;
+}
+
+INLINE ulong
+inv_j_from_f(ulong x, ulong n, ulong p, ulong pi)
+{
+  /* If x satisfies (X^24 - 16)^3 - X^24 * j = 0
+   * then j = (x^24 - 16)^3 / x^24 */
+  ulong x24 = Fl_powu_pre(x, 24 / n, p, pi);
+  return Fl_div(Fl_powu_pre(Fl_sub(x24, 16 % p, p), 3, p, pi), x24, p);
+}
+
+INLINE ulong
+modfn_preimage(ulong x, norm_eqn_t ne, long inv)
+{
+  ulong p = ne->p, pi = ne->pi;
+  switch (inv) {
+  case INV_J:
+    return x;
+  case INV_G2:
+    return Fl_powu_pre(x, 3, p, pi);
+  case INV_F:
+    /* NB: We could replace these with a single call
+     *
+     *   inv_j_from_f(x, inv, p, pi),
+     *
+     * but it's probably better to avoid the dependence on the actual
+     * value of inv and assume it could change. */
+    return inv_j_from_f(x, 1, p, pi);
+  case INV_F2:
+    return inv_j_from_f(x, 2, p, pi);
+  case INV_F3:
+    return inv_j_from_f(x, 3, p, pi);
+  case INV_F4:
+    return inv_j_from_f(x, 4, p, pi);
+  case INV_F8:
+    return inv_j_from_f(x, 8, p, pi);
+  default:
+    pari_err_BUG("modfn_preimage");
+  }
+  return ULONG_MAX;
+}
+
 
 /**
  * SECTION: class group bb_group.
@@ -1311,24 +1458,9 @@ Fl_mul7(ulong x, ulong p)
   return Fl_sub(Fl_mul8(x, p), x, p);
 }
 
-INLINE ulong
-uQ_calc(ulong a4, ulong a6, ulong xQ, ulong p, ulong pi)
-{
-  /* uQ = 4 xQ^3 + b2 xQ^2 + 2 b4 xQ + b6
-   *    = 4 xQ^3 + 4 a4 xQ + 4 a6
-   *    = 4 ((xQ^2 + a4) xQ + a6)
-   * (since b2 = 0, b4 = 2 a4 and b6 = 4 a6) */
-  ulong t1 = Fl_add(Fl_sqr_pre(xQ, p, pi), a4, p);
-  return Fl_mul4(Fl_add(Fl_mul_pre(t1, xQ, p, pi), a6, p), p);
-}
-
-
 /*
  * Given an elliptic curve E = [a4, a6] over F_p and a non-zero point
  * pt on E, return the quotient E' = E/<P> = [a4_img, a6_img].
- *
- * TODO: Compare with an apparently simpler version of this algorithm in
- * Sutherland 2012, Section 6.4.
  */
 static void
 Fle_quotient_from_kernel_generator(
@@ -1337,24 +1469,26 @@ Fle_quotient_from_kernel_generator(
   pari_sp av = avma;
   ulong t = 0, w = 0;
   GEN Q;
-  ulong xQ, tQ, uQ;
+  ulong xQ, yQ, tQ, uQ;
 
   Q = gcopy(pt);
   /* Note that, as L is odd, say L = 2n + 1, we necessarily have
    * [(L - 1)/2]P = [n]P = [n - L]P = -[n + 1]P = -[(L + 1)/2]P.  This is
    * what the condition Q[1] != xQ tests, so the loop will execute n times. */
   do {
-    xQ = Q[1];
+    xQ = uel(Q, 1);
+    yQ = uel(Q, 2);
     /* tQ = 6 xQ^2 + b2 xQ + b4
      *    = 6 xQ^2 + 2 a4 (since b2 = 0 and b4 = 2 a4) */
     tQ = Fl_add(Fl_mul6(Fl_sqr_pre(xQ, p, pi), p), Fl_double(a4, p), p);
-    t = Fl_add(t, tQ, p);
+    uQ = Fl_add(Fl_mul4(Fl_sqr_pre(yQ, p, pi), p),
+                Fl_mul_pre(tQ, xQ, p, pi), p);
 
-    uQ = uQ_calc(a4, a6, xQ, p, pi);
-    /* w += uQ + tQ * xQ */
-    w = Fl_add(w, Fl_add(uQ, Fl_mul_pre(tQ, xQ, p, pi), p), p);
-    Q = Fle_add(pt, Q, a4, p);
-  } while ((ulong)Q[1] != xQ);
+    t = Fl_add(t, tQ, p);
+    w = Fl_add(w, uQ, p);
+    Q = gerepileupto(av, Fle_add(pt, Q, a4, p));
+  } while (uel(Q, 1) != xQ);
+
   avma = av;
   /* a4_img = a4 - 5 * t */
   *a4_img = Fl_sub(a4, Fl_mul5(t, p), p);
@@ -1443,9 +1577,6 @@ select_curve_with_L_tors_point(
  * cyclic, return 0 if it is not cyclic with "high" probability (I
  * guess around 1/L^3 chance it is still cyclic when we return 0).
  *
- * NB: A return value of 1 means that [a4, a6] (mod p) is on the floor
- * of its L-volcano.
- *
  * This code is based on Sutherland's
  * velu.c:velu_verify_Sylow_cyclic() in classpoly-1.0.1.
  */
@@ -1475,7 +1606,7 @@ verify_L_sylow_is_cyclic(
 static ulong
 find_noniso_L_isogenous_curve(
   ulong L, ulong n,
-  norm_eqn_t ne, long e, ulong val, ulong a4, ulong a6, GEN init_pt)
+  norm_eqn_t ne, long e, ulong val, ulong a4, ulong a6, GEN init_pt, long verify)
 {
   pari_sp ltop, av;
   ulong p = ne->p, pi = ne->pi, j_res = 0;
@@ -1492,7 +1623,7 @@ find_noniso_L_isogenous_curve(
 
     /* d. If j(E') = j_res has a different endo ring to j(E), then
      *    return j(E').  Otherwise, go to b. */
-    if (verify_L_sylow_is_cyclic(e, a4_img, a6_img, p, pi)) {
+    if (!verify || verify_L_sylow_is_cyclic(e, a4_img, a6_img, p, pi)) {
       j_res = Fl_ellj_pre(a4_img, a6_img, p, pi);
       break;
     }
@@ -1514,7 +1645,7 @@ find_noniso_L_isogenous_curve(
 INLINE ulong
 compute_L_isogenous_curve(
   ulong L, ulong n, norm_eqn_t ne,
-  ulong j, ulong card, ulong val)
+  ulong j, ulong card, ulong val, long verify)
 {
   ulong a4, a6;
   long e;
@@ -1536,7 +1667,7 @@ compute_L_isogenous_curve(
     pari_err_BUG(err);
   }
 
-  return find_noniso_L_isogenous_curve(L, n, ne, e, val, a4, a6, pt);
+  return find_noniso_L_isogenous_curve(L, n, ne, e, val, a4, a6, pt, verify);
 }
 
 INLINE GEN
@@ -1648,16 +1779,6 @@ enum_floor_curves(
   }
 }
 
-
-INLINE long
-carray_isin(long *arr, long n, long el)
-{
-  long i = 0;
-  while (el != *arr++ && ++i < n)
-    ;
-  return i;
-}
-
 INLINE void
 carray_reverse_inplace(long *arr, long n)
 {
@@ -1709,32 +1830,33 @@ vecsmall_pick(GEN res, GEN v, GEN indices)
  * same direction as floor_js. */
 INLINE GEN
 root_matrix(
-  long L, ulong p, const modpoly_disc_info *dinfo,
-  long njinvs, GEN surface_js, GEN floor_js, ulong j1pr_rt)
+  long L, const modpoly_disc_info *dinfo,
+  long njinvs, GEN surface_js, GEN floor_js,
+  ulong n, ulong card, ulong val, norm_eqn_t ne)
 {
   pari_sp av;
   long i, m = dinfo->dl1, njs = lg(surface_js) - 1;
+  ulong j1pr, j1;
   GEN rt_mat = zero_Flm_copy(L + 1, njinvs), rts, cyc;
   av = avma;
 
-  /* i = 1 */
+  i = 1;
   cyc = get_Lsqr_cycle(dinfo);
-  rts = gel(rt_mat, 1);
+  rts = gel(rt_mat, i);
   vecsmall_pick(rts, floor_js, cyc);
-  append_neighbours(rts, surface_js, njs, L, m, 1);
+  append_neighbours(rts, surface_js, njs, L, m, i);
 
-  /* i = 2 */
+  i = 2;
   update_Lsqr_cycle(cyc, dinfo);
-  rts = gel(rt_mat, 2);
+  rts = gel(rt_mat, i);
   vecsmall_pick(rts, floor_js, cyc);
+
   /* Fix orientation if necessary */
-  /* TODO: Check if the second condition predicts whether we get the
-   * correct coeff of X^L Y^L first time or not. */
-  if (carray_isin(rts + 1, L - 1, j1pr_rt) == L - 1
-      && ((dinfo->inv != INV_F && dinfo->inv != INV_F3)
-          || carray_isin(rts + 1, L - 1, Fl_neg(j1pr_rt, p)) == L - 1))
-    carray_reverse_inplace(surface_js + 2, lg(surface_js) - 2);
-  append_neighbours(rts, surface_js, njs, L, m, 2);
+  j1pr = modfn_preimage(uel(rts, 1), ne, dinfo->inv);
+  j1 = compute_L_isogenous_curve(L, n, ne, j1pr, card, val, 0);
+  if (modfn_preimage(surface_js[i], ne, dinfo->inv) != j1)
+    carray_reverse_inplace(surface_js + 2, njs - 1);
+  append_neighbours(rts, surface_js, njs, L, m, i);
 
   for (i = 3; i <= njinvs; ++i) {
     update_Lsqr_cycle(cyc, dinfo);
@@ -1807,154 +1929,6 @@ inflate_polys(GEN phi, long L, long s)
   }
 }
 
-INLINE int
-safe_abs_sqrt(ulong *r, ulong x, ulong p, ulong pi)
-{
-  if (krouu(x, p) == -1) {
-    if (p%4 == 1) return 0;
-    x = Fl_neg(x, p);
-  }
-  *r = Fl_sqrt_pre(x, p, pi);
-  return 1;
-}
-
-INLINE int
-eighth_root(ulong *r, ulong x, ulong p, ulong pi)
-{
-  ulong s;
-  if (krouu(x, p) == -1)
-    return 0;
-  s = Fl_sqrt_pre(x, p, pi);
-  if ( ! safe_abs_sqrt(&s, s, p, pi))
-    return 0;
-  return safe_abs_sqrt(r, s, p, pi);
-}
-
-INLINE ulong
-inv_f_from_j(ulong j, ulong p, ulong pi, long only_residue)
-{
-  pari_sp av = avma;
-  GEN pol, rts;
-  long i;
-  ulong g2, f = ULONG_MAX;
-
-  /* f^8 must be a root of X^3 - \gamma_2 X - 16 */
-  g2 = Fl_sqrtl_pre(j, 3, p, pi);
-
-  pol = mkvecsmall5(0UL, Fl_neg(16 % p, p), Fl_neg(g2, p), 0UL, 1UL);
-  rts = Flx_roots(pol, p);
-  for (i = 1; i < lg(rts); ++i) {
-    if (only_residue) {
-      if (krouu(rts[i], p) != -1) {
-        f = rts[i];
-        break;
-      } else
-        continue;
-    } else if (eighth_root(&f, rts[i], p, pi))
-      break;
-  }
-  if (i == lg(rts))
-    pari_err_BUG("inv_f_from_j");
-  avma = av;
-  return f;
-}
-
-INLINE ulong
-inv_f3_from_j(ulong j, ulong p, ulong pi)
-{
-  pari_sp av = avma;
-  GEN pol, rts;
-  long i;
-  ulong f = ULONG_MAX;
-
-  pol = mkvecsmall5(0UL,
-      Fl_neg(4096 % p, p), Fl_sub(768 % p, j, p), Fl_neg(48 % p, p), 1UL);
-  rts = Flx_roots(pol, p);
-  for (i = 1; i < lg(rts); ++i) {
-    if (eighth_root(&f, rts[i], p, pi))
-      break;
-  }
-  if (i == lg(rts))
-    pari_err_BUG("inv_f3_from_j");
-  avma = av;
-  return f;
-}
-
-/* FIXME: Organise things better so that this forward decl is
- * unnecessary. */
-static ulong
-single_eta_poly_root(long inv, ulong j, ulong p, ulong pi);
-
-ulong
-modfn_root(ulong j, norm_eqn_t ne, long inv)
-{
-  ulong f, p = ne->p, pi = ne->pi;
-  switch (inv) {
-  case INV_J:
-    return j;
-  case INV_G2:
-    return Fl_sqrtl_pre(j, 3, p, pi);
-  case INV_F:
-    return inv_f_from_j(j, p, pi, 0);
-  case INV_F2:
-    f = inv_f_from_j(j, p, pi, 0);
-    return Fl_sqr_pre(f, p, pi);
-  case INV_F3:
-    return inv_f3_from_j(j, p, pi);
-  case INV_F4:
-    f = inv_f_from_j(j, p, pi, 0);
-    return Fl_sqr_pre(Fl_sqr_pre(f, p, pi), p, pi);
-  case INV_F8:
-    return inv_f_from_j(j, p, pi, 1);
-  case INV_W7E2:
-    return single_eta_poly_root(inv, j, p, pi);
-  default:
-    pari_err_BUG("modfn_root");
-  }
-  return ULONG_MAX;
-}
-
-INLINE ulong
-inv_j_from_f(ulong x, ulong n, ulong p, ulong pi)
-{
-  /* If x satisfies (X^24 - 16)^3 - X^24 * j = 0
-   * then j = (x^24 - 16)^3 / x^24 */
-  ulong x24 = Fl_powu_pre(x, 24 / n, p, pi);
-  return Fl_div(Fl_powu_pre(Fl_sub(x24, 16 % p, p), 3, p, pi), x24, p);
-}
-
-INLINE ulong
-modfn_preimage(ulong x, norm_eqn_t ne, long inv)
-{
-  ulong p = ne->p, pi = ne->pi;
-  switch (inv) {
-  case INV_J:
-    return x;
-  case INV_G2:
-    return Fl_powu_pre(x, 3, p, pi);
-  case INV_F:
-    /* NB: We could replace these with a single call
-     *
-     *   inv_j_from_f(x, inv, p, pi),
-     *
-     * but it's probably better to avoid the dependence on the actual
-     * value of inv and assume it could change. */
-    return inv_j_from_f(x, 1, p, pi);
-  case INV_F2:
-    return inv_j_from_f(x, 2, p, pi);
-  case INV_F3:
-    return inv_j_from_f(x, 3, p, pi);
-  case INV_F4:
-    return inv_j_from_f(x, 4, p, pi);
-  case INV_F8:
-    return inv_j_from_f(x, 8, p, pi);
-  default:
-    pari_err_BUG("modfn_preimage");
-  }
-  return ULONG_MAX;
-}
-
-
 INLINE void
 Flv_powu_inplace_pre(GEN v, ulong n, ulong p, ulong pi)
 {
@@ -2004,7 +1978,7 @@ polmodular_split_p_Flm(
   const modpoly_disc_info *dinfo)
 {
   pari_sp ltop = avma;
-  ulong j0, j0_rt, j0pr, j0pr_rt, j1, j1pr, j1pr_rt;
+  ulong j0, j0_rt, j0pr, j0pr_rt;
   ulong n, card, val, p = ne->p, pi = ne->pi;
   long s = inv_sparse_factor(dinfo->inv);
   long nj_selected = ceil((L + 1)/(double)s) + 1;
@@ -2023,17 +1997,11 @@ polmodular_split_p_Flm(
   j0 = oneroot_of_classpoly(hilb, factu, ne, jdb);
   j0_rt = modfn_root(j0, ne, dinfo->inv);
   surface_js = enum_volcano_surface(dinfo, ne, j0_rt, fdb);
-  j0pr = compute_L_isogenous_curve(L, n, ne, j0, card, val);
+  j0pr = compute_L_isogenous_curve(L, n, ne, j0, card, val, 1);
   j0pr_rt = modfn_root(j0pr, ne, dinfo->inv);
   floor_js = enum_floor_curves(L, ne, j0pr_rt, fdb, dinfo);
-
-  /* NB: Not sure this is the correct way to orient the surface and
-   * floor but it seems to work. */
-  j1 = modfn_preimage(surface_js[2], ne, dinfo->inv);
-  j1pr = compute_L_isogenous_curve(L, n, ne, j1, card, val);
-  j1pr_rt = modfn_root(j1pr, ne, dinfo->inv);
-  rts = root_matrix(L, p, dinfo, nj_selected, surface_js, floor_js, j1pr_rt);
-
+  rts = root_matrix(L, dinfo, nj_selected, surface_js, floor_js,
+                    n, card, val, ne);
   do {
     pari_sp btop = avma;
     long i;
@@ -2050,6 +2018,10 @@ polmodular_split_p_Flm(
     if (s > 1)
       inflate_polys(phi_modp, L, s);
 
+    /* TODO: Calculate just this coefficient of X^L Y^L, so we can do
+     * this test, then calculate the other coefficients; at the moment
+     * we are sometimes doing all the roots-to-coeffs, normalisation
+     * and interpolation work twice. */
     if (ucoeff(phi_modp, L + 1, L + 1) == p - 1)
       break;
 
