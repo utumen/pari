@@ -418,7 +418,7 @@ INLINE GEN
 qfb_nform(long D, long n)
 {
   pari_sp av = avma;
-  GEN N, fact, ps, es;
+  GEN N = NULL, fact, ps, es;
   long i;
 
   fact = factoru(n);
