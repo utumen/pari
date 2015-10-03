@@ -313,8 +313,6 @@ INLINE long
 inv_pfilter(long inv)
 {
   switch (inv) {
-  case INV_J:
-    return 0;
   case INV_G2:
   case INV_W3E2:
   case INV_W3W3:
@@ -339,18 +337,14 @@ inv_pfilter(long inv)
   case INV_W3W11E2:
     /* Ensure unique cube roots and at most two 4th/8th roots */
     return IQ_FILTER_1MOD3 | IQ_FILTER_1MOD4;
-  default:
-    pari_err_BUG("inv_pfilter");
   }
-  return -1;
+  return 0;
 }
 
 int
 inv_good_prime(long p, long inv)
 {
   switch (inv) {
-  case INV_J:
-    return 1;
   case INV_G2:
   case INV_W2W3E2:
   case INV_W5E2:
@@ -374,10 +368,8 @@ inv_good_prime(long p, long inv)
   case INV_W2W11E2:
   case INV_W3W11E2:
     return ((p % 3) == 2) && (p & 3) != 1;
-  default:
-    pari_err_BUG("inv_good_prime");
   }
-  return 0;
+  return 1;
 }
 
 /* Returns true if the prime p does not divide the conductor of D
@@ -704,6 +696,9 @@ inv_f3_from_j(ulong j, ulong p, ulong pi)
 static ulong
 single_eta_poly_root(long inv, ulong j, ulong p, ulong pi);
 
+static GEN
+double_eta_poly_roots(long inv, ulong j, ulong p, ulong pi);
+
 ulong
 modfn_root(ulong j, norm_eqn_t ne, long inv)
 {
@@ -725,8 +720,33 @@ modfn_root(ulong j, norm_eqn_t ne, long inv)
     return Fl_sqr_pre(Fl_sqr_pre(f, p, pi), p, pi);
   case INV_F8:
     return inv_f_from_j(j, p, pi, 1);
+  case INV_W3E2:
+  case INV_W5E2:
   case INV_W7E2:
     return single_eta_poly_root(inv, j, p, pi);
+  case INV_W2W3:
+  case INV_W3W3:
+  case INV_W2W5:
+  case INV_W2W7:
+  case INV_W3W5:
+  case INV_W3W7:
+  case INV_W2W11E2:
+  case INV_W2W3E2:
+  case INV_W2W5E2:
+  case INV_W5W5:
+  case INV_W2W13:
+  case INV_W2W7E2:
+  case INV_W3W3E2:
+  case INV_W3W11E2:
+  case INV_W2W17:
+  {
+    pari_sp av = avma;
+    GEN r = double_eta_poly_roots(inv, j, p, pi);
+    /* FIXME: deal with the general case properly */
+    f = uel(r, 1);
+    avma = av;
+    return f;
+  }
   default:
     pari_err_BUG("modfn_root");
   }
