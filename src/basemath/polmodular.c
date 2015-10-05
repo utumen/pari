@@ -2724,7 +2724,8 @@ bad_level(void)
   return (GEN)0;
 }
 
-static const phi_fn INTERNAL_MODPOLY_DB[9][3] = {
+#define MAX_INV INV_F8
+static const phi_fn INTERNAL_MODPOLY_DB[MAX_INV + 1][3] = {
   {   phi2_ZV,   phi3_ZV,   phi5_ZV }, /* INV_J */
   { bad_level, bad_level, phi5_f_ZV }, /* INV_F */
   { bad_level, bad_level,         0 }, /* INV_F2 */
@@ -2742,6 +2743,9 @@ polmodular_small_ZM(long L, long inv, GEN *db)
   pari_sp av = avma;
   phi_fn f = NULL;
   GEN mp = NULL;
+
+  if (inv > MAX_INV)
+    pari_err_BUG("polmodular_small_ZM");
 
   switch (L) {
   case 2:
