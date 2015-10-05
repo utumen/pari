@@ -2204,31 +2204,36 @@ sympol_to_ZM(GEN phi, long L)
   return res;
 }
 
+INLINE long
+primes_are_ramified(long d, long inv)
+{
+  long N, ignored;
+  N = inv_degree(&ignored, &ignored, inv);
+  return !N || smodss(d, N) == 0;
+}
 
 static long
-simple_find_disc(long L, long inv, long L0)
+simple_find_disc(long L, long inv)
 {
   pari_sp av = avma;
   long d;
 
-  /* Need inv_N coprime to D. */
-  for (d = 39; ; d += 4) { /* d = unextprime(d + 1)) { */
+  for (d = 39; ; d += 4) {
     long h;
     GEN D, H;
-    if (kross(-d, L0) == 1 && kross(-d, L) == 1
+    if (kross(-d, L) == 1
         && unegisfundamental(d)
-        && inv_good_discriminant(-d, inv)) {
+        && inv_good_discriminant(-d, inv)
+        /* This guarantees unique roots with eta-quotients; see BLS p25 */
+        /* && primes_are_ramified(-d, inv) */) {
       D = stoi(-d);
       H = classno(D);
       h = itos(H);
       /* Usually we'd want to limit how big h is, but this function is
        * only called for a few small L and it turns out that picking
        * the first h that's big enough works satisfactorily. */
-      if (h >= L + 1) {
-        long n = itos(qfi_order(redimag(primeform_u(D, L0)), H));
-        if (n == h)
-          break;
-      }
+      if (h >= L + 1)
+        break;
     }
     avma = av;
   }
@@ -2248,6 +2253,7 @@ pick_primes_no_pcp(long D, double ht, long L, long inv)
 {
   pari_sp av = avma;
   double prime_bits = 0.0;
+  long dummy, N = inv_degree(&dummy, &dummy, inv);
   ulong v;
   GEN res = vecsmalltrunc_init(ceil(ht / log2(-D)) + 1);
   for (v = 1; v < 100 && prime_bits < ht; ++v) {
@@ -2293,13 +2299,12 @@ static GEN
 polmodular0_generic_ZM(long L, long inv, GEN *db)
 {
   pari_sp ltop = avma, av;
-  long s, D, L0, nprimes, N;
+  long s, D, nprimes, N;
   double ht;
   GEN mp, pol, P, H;
 
   GEN primes;
-  L0 = select_L0(L, inv, 0);
-  D = simple_find_disc(L, inv, L0);
+  D = simple_find_disc(L, inv);
   ht = modpoly_height_bound(L, inv);
   if (inv == INV_F3) {
     H = polclass0(D, INV_F, 0, db);
