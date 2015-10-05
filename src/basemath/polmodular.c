@@ -2877,7 +2877,7 @@ phi_w2w3_j(void)
 
   gel(phi, 1) = phi0;
   gel(phi, 2) = phi1;
-  gel(phi, 3) = stoi(6);
+  gel(phi, 3) = stoi(5);
 
   return phi;
 }
@@ -2919,7 +2919,7 @@ phi_w3w3_j(void)
 
   gel(phi, 1) = phi0;
   gel(phi, 2) = phi1;
-  gel(phi, 3) = utoi(3);
+  gel(phi, 3) = utoi(2);
 
   return phi;
 }
@@ -2973,7 +2973,7 @@ phi_w2w5_j(void)
 
   gel(phi, 1) = phi0;
   gel(phi, 2) = phi1;
-  gel(phi, 3) = utoi(8);
+  gel(phi, 3) = utoi(7);
 
   return phi;
 }
@@ -3039,7 +3039,7 @@ phi_w2w7_j(void)
 
   gel(phi, 1) = phi0;
   gel(phi, 2) = phi1;
-  gel(phi, 3) = utoi(10);
+  gel(phi, 3) = utoi(9);
 
   return phi;
 }
@@ -3141,7 +3141,7 @@ phi_w2w13_j(void)
 
   gel(phi, 1) = phi0;
   gel(phi, 2) = phi1;
-  gel(phi, 3) = utoi(16);
+  gel(phi, 3) = utoi(15);
 
   return phi;
 }
@@ -3207,7 +3207,7 @@ phi_w3w5_j(void)
 
   gel(phi, 1) = phi0;
   gel(phi, 2) = phi1;
-  gel(phi, 3) = utoi(9);
+  gel(phi, 3) = utoi(8);
 
   return phi;
 }
@@ -3289,7 +3289,7 @@ phi_w3w7_j(void)
 
   gel(phi, 1) = phi0;
   gel(phi, 2) = phi1;
-  gel(phi, 3) = utoi(11);
+  gel(phi, 3) = utoi(10);
 
   return phi;
 }
@@ -3419,7 +3419,7 @@ phi_w3w13_j(void)
 
   gel(phi, 1) = phi0;
   gel(phi, 2) = phi1;
-  gel(phi, 3) = utoi(17);
+  gel(phi, 3) = utoi(16);
 
   return phi;
 }
@@ -3533,7 +3533,7 @@ phi_w5w7_j(void)
 
   gel(phi, 1) = phi0;
   gel(phi, 2) = phi1;
-  gel(phi, 3) = utoi(13);
+  gel(phi, 3) = utoi(12);
 
   return phi;
 }
@@ -3588,7 +3588,7 @@ double_eta_poly_roots(long inv, ulong j, ulong p, ulong pi)
   c = Flv_dotproduct_pre(Flv_reduce(u, p), js, p, pi);
   b = Flv_dotproduct_pre(Flv_reduce(v, p), js, p, pi);
   k = itou(gel(f, 3));
-  a = uel(js, k);
+  a = uel(js, k + 1);
   roots = Flx_roots(mkvecsmall4(0, c, b, a), p);
   if (lg(roots) == 1)
     pari_err_BUG("double_eta_poly_roots");
