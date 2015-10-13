@@ -4,6 +4,7 @@
 %
 % Permission is granted to copy, distribute and/or modify this document
 % under the terms of the GNU General Public License
+\newpage
 \chapter{Technical Reference Guide for Algebraic Number Theory}
 
 \section{General Number Fields}
@@ -183,6 +184,9 @@ embeddings of $K$.
 \fun{GEN}{nf_get_roundG}{GEN nf} returns a rescaled version of $G$, rounded
 to nearest integers, specifically \tet{RM_round_maxrank}$(G)$.
 
+\fun{GEN}{nf_get_ramified_primes}{GEN nf} returns the vector of ramified
+primes.
+
 \fun{GEN}{nf_get_Tr}{GEN nf} returns the matrix of the Trace quadratic form
 on the basis $(w_1,\ldots,w_n)$: its $(i,j)$ entry is $\text{Tr} w_i w_j$.
 
@@ -298,12 +302,24 @@ $L/K$.
 $\Z_L$ as a $\Z_K$-module, as a pseudo-matrix $(A,I)$ in HNF.
 
 \fun{GEN}{rnf_get_disc}{GEN rnf} is the output $[\goth{d}, s]$
- of \kbd{rnfdisc}
+ of \kbd{rnfdisc}.
+
+\fun{GEN}{rnf_get_idealdisc}{GEN rnf} is the ideal discriminant $\goth{d}$
+from \kbd{rnfdisc}.
 
 \fun{GEN}{rnf_get_index}{GEN rnf} is the index ideal $\goth{f}$
 
 \fun{GEN}{rnf_get_polabs}{GEN rnf} returns an absolute polynomial defining
 $L/\Q$.
+
+\fun{GEN}{rnf_get_alpha}{GEN rnf} a root $\alpha$ of the polynomial
+defining the base field, modulo \kbd{polabs} (cf.~\kbd{rnfequation})
+
+\fun{GEN}{rnf_get_k}{GEN rnf}
+a small integer $k$ such that $\theta = \beta + k\alpha$ is a root of
+\kbd{polabs}, where $\beta$ is a root of \kbd{pol}
+and $\alpha$ a root of the polynomial defining the base field,
+as in \tet{rnf_get_alpha} (cf.~also \kbd{rnfequation}).
 
 \fun{GEN}{rnf_get_invzk}{GEN rnf} contains $A^{-1}$, where $(A,I)$
 is the chosen pseudo-basis for $\Z_L$ over $\Z_K$.
@@ -431,7 +447,7 @@ Returns \kbd{LONG\_MAX} is $x$ is $0$.
 (with coefficients in \kbd{nf}) on the algebraic number $a$ (also in $nf$).
 
 \fun{GEN}{FpX_FpC_nfpoleval}{GEN nf, GEN pol, GEN a, GEN p} evaluate the
-\typ{FpX} \kbd{pol} on the algebraic number $a$ (also in $nf$).
+\kbd{FpX} \kbd{pol} on the algebraic number $a$ (also in $nf$).
 
 The following three functions implement trivial functionality akin to
 Euclidean division for which we currently have no real use. Of course, even if
@@ -587,6 +603,9 @@ by $n$). Otherwise, understand it as an element and returns the $1$-line
 \fun{GEN}{famat_inv}{GEN f} returns $f^{-1}$.
 
 \fun{GEN}{famat_inv_shallow}{GEN f} shallow version of \tet{famat_inv}.
+
+\fun{GEN}{famat_Z_gcd}{GEN M, GEN n} restrict the \var{famat} $M$ to
+the prime power dividing $n$.
 
 \fun{GEN}{to_famat}{GEN x, GEN k} given an element $x$ and an exponent
 $k$, returns the \var{famat} $x^k$.
@@ -769,12 +788,9 @@ $\alpha x$ is an integral ideal coprime to $y$.
 \tet{idealcoprime}, except that $y$ is given in factored form, as from
 \tet{idealfactor}.
 
-\fun{GEN}{idealchinese}{GEN nf, GEN x, GEN y} $x$ being a prime ideal
-factorization (i.e.~a 2 by 2 matrix whose first column contain prime ideals,
-and the second column integral exponents), $y$ a vector of elements in
-$\var{nf}$ indexed by the ideals in $x$, computes an element $b$ such that
-$v_\wp(b - y_\wp) \geq v_\wp(x)$ for all prime ideals in $x$ and $v_\wp(b)\geq
-0$ for all other $\wp$.
+\fun{GEN}{idealchinese}{GEN nf, GEN x, GEN y}
+
+\fun{GEN}{idealchineseinit}{GEN nf, GEN x}
 
 \subsec{Maximal ideals}
 
@@ -812,13 +828,34 @@ iff $p$ is inert, and a \kbd{ZM} otherwise. Shallow function.
 
 \fun{GEN}{pr_norm}{GEN pr} returns the norm $p^f$ of the maximal ideal.
 
+\fun{GEN}{idealprimedec}{GEN nf, GEN p} list of maximal ideals dividing the
+prime $p$.
+
+\fun{GEN}{idealprimedec_limit_f}{GEN nf, GEN p, long f} as \tet{idealprimedec},
+limiting the list to primes of residual degree $\leq f$ if $f$ is non-zero.
+
+\fun{GEN}{idealprimedec_limit_norm}{GEN nf, GEN p, GEN B} as
+\tet{idealprimedec}, limiting the list to primes of norm $\leq B$, which
+must be a positive \typ{INT}.
+
 \subsec{Reducing modulo maximal ideals}
 
 \fun{GEN}{nfmodprinit}{GEN nf, GEN pr} returns an abstract \kbd{modpr}
 structure, associated to reduction modulo the maximal ideal \kbd{pr}, in
 \kbd{idealprimedec} format. From this data we can quickly project any
-\kbd{pr}-integral number field element to the residue field. This function is
-almost useless in library mode, we rather use:
+\kbd{pr}-integral number field element to the residue field.
+
+\fun{GEN}{modpr_get_pr}{GEN x} return the \kbd{pr} component from a \kbd{modpr}
+structure.
+
+\fun{GEN}{modpr_get_p}{GEN x} return the $p$ component from a \kbd{modpr}
+structure (underlying rational prime).
+
+\fun{GEN}{modpr_get_T}{GEN x} return the \kbd{T} component from a \kbd{modpr}
+structure: either \kbd{NULL} (prime of degree $1$) or an irreducible
+\kbd{FpX} defining the residue field over $\F_p$.
+
+In library mode, it is often easier to use directly
 
 \fun{GEN}{nf_to_Fq_init}{GEN nf, GEN *ppr, GEN *pT, GEN *pp} concrete
 version of \kbd{nfmodprinit}: \kbd{nf} and \kbd{*ppr} are the inputs, the
@@ -917,13 +954,21 @@ representations for the Archimedean part of divisors (GP: $0/1$ vectors,
 library: list of indices):
 
 \fun{GEN}{vec01_to_indices}{GEN v} given a \typ{VEC} $v$ with \typ{INT} entries
-equal to $0$ or $1$, return as a \typ{VECSMALL} the list of indices $i$
-such that $v[i] = 1$. If $v$ is already a \typ{VECSMALL}, return it
-(not suitable for \kbd{gerepile} in this case).
+return as a \typ{VECSMALL} the list of indices $i$ such that $v[i] \neq 0$.
+(Typically used with $0,1$-vectors but not necessarily so.) If $v$ is already
+a \typ{VECSMALL}, return it: not suitable for \kbd{gerepile} in this case.
+
+\fun{GEN}{vecsmall01_to_indices}{GEN v} as
+\bprog
+  vec01_to_indices(zv_to_ZV(v));
+@eprog
 
 \fun{GEN}{indices_to_vec01}{GEN p, long n} return the $0/1$ vector of length
 $n$ with ones exactly at the positions $p[1], p[2], \ldots$
 
+\fun{GEN}{nfembed}{GEN nf, GEN x, long k} returns a floating point
+approximation of the $k$-th embedding of $x$ (associated to the $k$-th
+complex root in \kbd{nf.roots}).
 
 \fun{GEN}{nfsign}{GEN nf,GEN x} $x$ being a number field element and \kbd{nf}
 any form of number field, return the $0-1$-vector giving the signs of the
@@ -939,6 +984,10 @@ distinct real places, either in \kbd{vec01} (\typ{VEC} with \kbd{gen\_0} or
 \kbd{gen\_1} entries) or \kbd{indices} (\typ{VECSMALL}) form (see
 \tet{vec01_to_indices}), returns the signs of $x$ at the corresponding
 places. This is the low-level function underlying \kbd{nfsign}.
+
+\fun{int}{nfchecksigns}{GEN nf, GEN x, GEN pl} \var{pl} is a
+\typ{VECSMALL} with $r_1$ components, all of which are in $\{-1,0,1\}$.
+Return $1$ if $\sigma_i(x) \var{pl}[i] \geq 0$ for all $i$, and $0$ otherwise.
 
 \fun{GEN}{nfsign_units}{GEN bnf, GEN archp, int add_tu}
 \kbd{archp} being a divisor at infinity in \kbd{indices} form
@@ -1339,6 +1388,11 @@ then it contains generators.
 
 \subsec{Relative equations, Galois conjugates}
 
+\fun{GEN}{nfissquarefree}{GEN nf, GEN P} given $P$ a polynomial with
+coefficients in \var{nf}, return $1$ is $P$ is squarefree, and $0$
+otherwise. If is allowed (though less efficient) to replace \var{nf}
+by a monic \kbd{ZX} defining the field.
+
 \fun{GEN}{rnfequationall}{GEN A, GEN B, long *pk, GEN *pLPRS} $A$ is either an
 \var{nf} type (corresponding to a number field $K$) or an irreducible \kbd{ZX}
 defining a number field $K$. $B$ is an irreducible polynomial in $K[X]$.
@@ -1353,7 +1407,7 @@ remainder sequence associated to $A(Y)$ and $B(X-kY)$, leading to $C =
 in $\Q[X]/(C)$, and $X - ka$ is a root of $B$.
 
 \fun{GEN}{nf_rnfeq}{GEN A, GEN B} wrapper around \tet{rnfequationall} to allow
-maping $K\to L$ (\kbd{eltup}) and converting elements of $L$
+mapping $K\to L$ (\kbd{eltup}) and converting elements of $L$
 between absolute and relative form (\kbd{reltoabs}, \kbd{abstorel}),
 \emph{without} computing a full \var{rnf} structure, which is useful if the
 relative integral basis is not required. In fact, since $A$ may be a \typ{POL}
@@ -1583,6 +1637,9 @@ with distance component $d$.
 
 \fun{GEN}{qfi_1}{GEN q} given a \typ{QFI} $q$, return the unit form $q^0$.
 
+\fun{int}{qfb_equal1}{GEN q} returns 1 if the \typ{QFI} or \typ{QFR}
+$q$ is the unit form.
+
 \subsubsec{Composition}
 
 \fun{GEN}{qficomp}{GEN x, GEN y} compose the two \typ{QFI} $x$ and $y$,
@@ -1623,6 +1680,27 @@ reduction), for a \typ{QFI} or \typ{QFR} $x$.
 \fun{GEN}{qfipowraw}{GEN x, long n} as \tet{qfbpowraw}, for a \typ{QFI} $x$.
 
 \fun{GEN}{qfrpowraw}{GEN x, long n} as \tet{qfbpowraw}, for a \typ{QFR} $x$.
+
+\subsubsec{Order, discrete log}
+
+\fun{GEN}{qfi_order}{GEN q, GEN o}
+assuming that the \typ{QFI} $q$ has order dividing $o$, compute its
+order in the class group. The order can be given in all formats allowed by
+generic discrete log functions, the preferred format being \kbd{[ord, fa]}
+(\typ{INT} and its factorization).
+
+\fun{GEN}{qfi_log}{GEN a, GEN g, GEN o} given a \typ{QFI} $a$ and assuming
+that the \typ{QFI} $g$ has order $o$, compute an integer $k$ such that $a^k =
+g$. Return \kbd{cgetg(1, t\_VEC)} if there are no solutions. Uses a generic
+Pollig-Hellman algorithm, then either Shanks (small $o$) or Pollard rho
+(large $o$) method. The order can be given in all formats allowed by generic
+discrete log functions, the preferred format being \kbd{[ord, fa]}
+(\typ{INT} and its factorization).
+
+\fun{GEN}{qfi_Shanks}{GEN a, GEN g, long n} given given a \typ{QFI} $a$ and
+assuming that the \typ{QFI} $g$ has (small) order $n$, compute an integer $k$
+such that $a^k = g$. Return \kbd{cgetg(1, t\_VEC)} if there are no solutions.
+Directly uses Shanks algorithm, which is inefficient when $n$ is composite.
 
 \subsubsec{Solve, Cornacchia}
 
@@ -1988,6 +2066,11 @@ maximal orders of number fields with respect to the $T_2$ quadratic form, to
 ensure that the first vector in the output basis corresponds to $1$ (which is
 a shortest vector).
 
+\item  \tet{LLL_COMPATIBLE}. This is a no-op on 64-bit kernels; on 32-bit
+kernels, restrict to 64-bit-compatible accuracies in the course of LLL
+algorithms. This is very likely to produce identical results on all
+kernels, but this is not guaranteed.
+
 The last three flags are mutually exclusive, either 0 or a single one must be
 set:
 
@@ -2087,5 +2170,153 @@ Finds a small $e$ such that the rank of $G_e$ is equal to the rank of $G$
 (its number of columns) and return $G_e$. This is useful as a preconditioning
 step to speed up LLL reductions, see \tet{nf_get_Gtwist}.
 Suitable for \kbd{gerepileupto}, but does not collect garbage.
+
+\section{Central simple algebras}
+
+\subsec{Initialization}
+
+Low-level routines underlying \kbd{alginit}.
+
+\fun{GEN}{alg_csa_table}{GEN nf, GEN mt, long v, long flag}
+algebra defined by a multiplication table.
+
+\fun{GEN}{alg_cyclic}{GEN rnf, GEN aut, GEN b, long flag}
+cyclic algebra.
+
+\fun{GEN}{alg_hasse}{GEN nf, long d, GEN hi, GEN hf, long v, long flag}
+algebra defined by local Hasse invariants.
+
+\fun{GEN}{alg_hilbert}{GEN nf, GEN a, GEN b, long v, long flag}
+quaternion algebra.
+
+\fun{GEN}{alg_matrix}{GEN nf, long n, long v, GEN L, long flag}
+matrix algebra.
+
+\subsec{Type checks}
+
+\fun{void}{checkalg}{GEN a} raise an exception if $a$ was not initialized
+by \tet{alginit}.
+
+\fun{long}{alg_type}{GEN al} internal function called by \tet{algtype}: assume
+\kbd{al} was created by \tet{alginit} (thereby saving a call to \kbd{checkalg}).
+Return values are symbolic rather than numeric:
+
+\item \kbd{al\_NULL}: not a valid algebra.
+
+\item \kbd{al\_TABLE}: table algebra output by \kbd{algtableinit}.
+
+\item \kbd{al\_CSA}: central simple algebra output by \kbd{alginit} and
+represented by a multiplication table over its center.
+
+\item \kbd{al\_CYCLIC}: central  simple  algebra  output  by \kbd{alginit} and
+represented by a cyclic algebra.
+
+\fun{long}{alg_model}{GEN al, GEN x} given an element $x$ in algebra \var{al},
+check for inconsistencies (raise a type error) and return the representation
+model used for $x$:
+
+\item \kbd{al\_ALGEBRAIC}: \kbd{basistoalg} form, algebraic representation.
+
+\item \kbd{al\_BASIS}: \kbd{algtobasis} form, column vector on the integral
+basis.
+
+\item \kbd{al\_MATRIX}: left multiplication table.
+
+\item \kbd{al\_TRIVIAL}: trivial algebra of degree $1$; can be understood
+as both basis or algebraic form (since $e_1 = 1$).
+
+\subsec{Shallow accessors}
+
+All these routines assume their argument was initialized by \tet{alginit}
+and provide minor speedups compared to the GP equivalent. The routines
+returning a \kbd{GEN} are shallow.
+
+\fun{long}{alg_get_absdim}{GEN al} low-level version of \kbd{algabsdim}.
+
+\fun{long}{alg_get_dim}{GEN al} low-level version of \kbd{algdim}.
+
+\fun{long}{alg_get_degree}{GEN al} low-level version of \kbd{algdegree}.
+
+\fun{GEN}{alg_get_aut}{GEN al} low-level version of \kbd{algaut}.
+
+\fun{GEN}{alg_get_auts}{GEN al}, given a cyclic algebra $\var{al} =
+(L/K,\sigma,b)$ of degree $n$, returns the vector of $\sigma^i$,
+$1 \leq i < n$.
+
+\fun{GEN}{alg_get_b}{GEN al} low-level version of \kbd{algb}.
+
+\fun{GEN}{alg_get_basis}{GEN al} low-level version of \kbd{albasis}.
+
+\fun{GEN}{alg_get_center}{GEN al} low-level version of \kbd{algcenter}.
+
+\fun{GEN}{alg_get_char}{GEN al} low-level version of \kbd{algchar}.
+
+\fun{GEN}{alg_get_hasse_f}{GEN al} low-level version of \kbd{alghassef}.
+
+\fun{GEN}{alg_get_hasse_i}{GEN al} low-level version of \kbd{alghassei}.
+
+\fun{GEN}{alg_get_invbasis}{GEN al} low-level version of \kbd{alginvbasis}.
+
+\fun{GEN}{alg_get_multable}{GEN al} low-level version of \kbd{algmultable}.
+
+\fun{GEN}{alg_get_relmultable}{GEN al} low-level version of
+\kbd{algrelmultable}.
+
+\fun{GEN}{alg_get_splittingfield}{GEN al}
+low-level version of \kbd{algsplittingfield}.
+
+\fun{GEN}{alg_get_abssplitting}{GEN al} returns the absolute \var{nf}
+structure associated to the \var{rnf} returned by \kbd{algsplittingfield}.
+
+\fun{GEN}{alg_get_splitpol}{GEN al}  returns the relative polynomial
+defining the \var{rnf} returned by \kbd{algsplittingfield}.
+
+\fun{GEN}{alg_get_splittingdata}{GEN al}
+low-level version of \kbd{algsplittingdata}.
+
+\fun{GEN}{alg_get_splittingbasis}{GEN al}
+the matrix \var{Lbas} from \kbd{algsplittingdata}
+
+\fun{GEN}{alg_get_splittingbasisinv}{GEN al}
+the matrix \var{Lbasinv} from \kbd{algsplittingdata}.
+
+\fun{GEN}{alg_get_tracebasis}{GEN al} returns the traces of the
+basis elements; used by \kbd{algtrace}.
+
+% TODO
+
+\fun{GEN}{alg_change_overorder_shallow}{GEN al, GEN ord}
+
+\fun{GEN}{alg_complete}{GEN rnf, GEN aut, GEN hi, GEN hf, int maxord}
+
+\fun{GEN}{alg_ordermodp}{GEN al, GEN p}
+
+\fun{GEN}{algbasischarpoly}{GEN al, GEN x, long v}
+
+\fun{GEN}{algbasismul}{GEN al, GEN x, GEN y}
+
+\fun{GEN}{algbasismultable}{GEN al, GEN x}
+
+\fun{GEN}{algbasismultable_Flm}{GEN mt, GEN x, ulong m}
+
+\fun{GEN}{algleftordermodp}{GEN al, GEN Ip, GEN p}
+
+\fun{GEN}{bnfgwgeneric}{GEN bnf, GEN Lpr, GEN Ld, GEN pl, long var}
+
+\fun{GEN}{bnrgwsearch}{GEN bnr, GEN Lpr, GEN Ld, GEN pl}
+
+\fun{void}{checkhasse}{GEN nf, GEN hi, GEN hf, long n}
+
+\fun{long}{cyclicrelfrob}{GEN rnf, GEN nf2, GEN auts, GEN pr}
+
+\fun{GEN}{hassecoprime}{GEN hi, GEN hf, long n}
+
+\fun{GEN}{hassedown}{GEN nf, long n, GEN hi, GEN hf}
+
+\fun{GEN}{hassewedderburn}{GEN hi, GEN hf, long n}
+
+\fun{long}{localhasse}{GEN rnf, GEN nf2, GEN cnd, GEN pl, GEN auts, GEN b, long k}
+
+\fun{GEN}{nfgwkummer}{GEN nf, GEN Lpr, GEN Ld, GEN pl, long var}
 
 \newpage

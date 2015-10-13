@@ -26,7 +26,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 static ulong
 to_FlxqX(GEN P, GEN Q, GEN T, GEN p, GEN *pt_P, GEN *pt_Q, GEN *pt_T)
 {
-  ulong pp = (ulong)p[2];
+  ulong pp = uel(p,2);
   long v = get_FpX_var(T);
   *pt_P = ZXX_to_FlxX(P, pp, v);
   if (pt_Q) *pt_Q = ZXX_to_FlxX(Q, pp, v);
@@ -207,6 +207,10 @@ ZXX_mul_Kronecker(GEN x, GEN y, long n)
 { return ZX_mul(ZXX_to_Kronecker(x,n), ZXX_to_Kronecker(y,n)); }
 
 GEN
+ZXX_sqr_Kronecker(GEN x, long n)
+{ return ZX_sqr(ZXX_to_Kronecker(x,n)); }
+
+GEN
 FpXQX_red(GEN z, GEN T, GEN p)
 {
   long i, l = lg(z);
@@ -255,10 +259,11 @@ static GEN
 FpXY_FpY_mulspec(GEN x, GEN y, GEN T, GEN p, long lx, long ly)
 {
   pari_sp av = avma;
-  GEN z = RgXY_swapspec(x,get_FpX_degree(T)-1,MAXVARN,lx);
-  z = FpXX_FpX_mulspec(z,y,p,MAXVARN,ly);
+  long v = fetch_var();
+  GEN z = RgXY_swapspec(x,get_FpX_degree(T)-1,v,lx);
+  z = FpXX_FpX_mulspec(z,y,p,v,ly);
   z = RgXY_swapspec(z+2,lx+ly+3,get_FpX_var(T),lgpol(z));
-  return gerepilecopy(av,z);
+  (void)delete_var(); return gerepilecopy(av,z);
 }
 
 static GEN
@@ -316,7 +321,7 @@ FpXQX_FpXQ_mul(GEN P, GEN U, GEN T, GEN p)
 static GEN
 FpXQX_divrem_basecase(GEN x, GEN y, GEN T, GEN p, GEN *pr)
 {
-  long vx, dx, dy, dz, i, j, sx, lr;
+  long vx, dx, dy, dy1, dz, i, j, sx, lr;
   pari_sp av0, av, tetpil;
   GEN z,p1,rem,lead;
 
@@ -368,13 +373,14 @@ FpXQX_divrem_basecase(GEN x, GEN y, GEN T, GEN p, GEN *pr)
   avma = av0;
   z = cgetg(dz+3,t_POL); z[1] = x[1];
   x += 2; y += 2; z += 2;
+  for (dy1=dy-1; dy1>=0 && !signe(gel(y, dy1)); dy1--);
 
   p1 = gel(x,dx); av = avma;
   gel(z,dz) = lead? gerepileupto(av, Fq_mul(p1,lead, T, p)): gcopy(p1);
   for (i=dx-1; i>=dy; i--)
   {
     av=avma; p1=gel(x,i);
-    for (j=i-dy+1; j<=i && j<=dz; j++)
+    for (j=i-dy1; j<=i && j<=dz; j++)
       p1 = Fq_sub(p1, Fq_mul(gel(z,j),gel(y,i-j),NULL,p),NULL,p);
     if (lead) p1 = Fq_mul(p1, lead, NULL,p);
     tetpil=avma; gel(z,i-dy) = gerepile(av,tetpil,Fq_red(p1,T,p));
@@ -385,7 +391,7 @@ FpXQX_divrem_basecase(GEN x, GEN y, GEN T, GEN p, GEN *pr)
   for (sx=0; ; i--)
   {
     p1 = gel(x,i);
-    for (j=0; j<=i && j<=dz; j++)
+    for (j=maxss(0,i-dy1); j<=i && j<=dz; j++)
       p1 = Fq_sub(p1, Fq_mul(gel(z,j),gel(y,i-j),NULL,p),NULL,p);
     tetpil=avma; p1 = Fq_red(p1, T, p); if (signe(p1)) { sx = 1; break; }
     if (!i) break;
@@ -405,7 +411,7 @@ FpXQX_divrem_basecase(GEN x, GEN y, GEN T, GEN p, GEN *pr)
   for (i--; i>=0; i--)
   {
     av=avma; p1 = gel(x,i);
-    for (j=0; j<=i && j<=dz; j++)
+    for (j=maxss(0,i-dy1); j<=i && j<=dz; j++)
       p1 = Fq_sub(p1, Fq_mul(gel(z,j),gel(y,i-j), NULL,p), NULL,p);
     tetpil=avma; gel(rem,i) = gerepile(av,tetpil, Fq_red(p1, T, p));
   }
@@ -733,12 +739,53 @@ FpXQX_rem(GEN x, GEN y, GEN T, GEN p)
   }
 }
 
+/* x + y*z mod p */
+INLINE GEN
+Fq_addmul(GEN x, GEN y, GEN z, GEN T, GEN p)
+{
+  pari_sp av;
+  if (!signe(y) || !signe(z)) return Fq_red(x, T, p);
+  if (!signe(x)) return Fq_mul(z,y, T, p);
+  av = avma;
+  return gerepileupto(av, Fq_add(x, Fq_mul(y, z, T, p), T, p));
+}
+
+GEN
+FpXQX_div_by_X_x(GEN a, GEN x, GEN T, GEN p, GEN *r)
+{
+  long l = lg(a)-1, i;
+  GEN z = cgetg(l, t_POL);
+  z[1] = evalsigne(1) | evalvarn(0);
+  gel(z, l-1) = gel(a,l);
+  for (i=l-2; i>1; i--) /* z[i] = a[i+1] + x*z[i+1] */
+    gel(z, i) = Fq_addmul(gel(a,i+1), x, gel(z,i+1), T, p);
+  if (r) *r = Fq_addmul(gel(a,2), x, gel(z,2), T, p);
+  return z;
+}
+
 struct _FpXQX { GEN T,p; };
+
 static GEN _FpXQX_mul(void *data, GEN a,GEN b)
 {
   struct _FpXQX *d=(struct _FpXQX*)data;
   return FpXQX_mul(a,b,d->T,d->p);
 }
+
+static GEN _FpXQX_sqr(void *data, GEN a)
+{
+  struct _FpXQX *d=(struct _FpXQX*)data;
+  return FpXQX_sqr(a, d->T, d->p);
+}
+
+GEN
+FpXQX_powu(GEN x, ulong n, GEN T, GEN p)
+{
+  struct _FpXQX D;
+  if (n==0) return pol_1(varn(x));
+  D.T = T; D.p = p;
+  return gen_powu(x, n, (void *)&D, _FpXQX_sqr, _FpXQX_mul);
+}
+
 GEN
 FpXQXV_prod(GEN V, GEN T, GEN p)
 {
@@ -756,8 +803,47 @@ FpXQXV_prod(GEN V, GEN T, GEN p)
     struct _FpXQX d;
     d.p=p;
     d.T=T;
-    return divide_conquer_assoc(V, (void*)&d, &_FpXQX_mul);
+    return gen_product(V, (void*)&d, &_FpXQX_mul);
   }
+}
+
+static GEN
+_FpXQX_divrem(void * E, GEN x, GEN y, GEN *r)
+{
+  struct _FpXQX *d = (struct _FpXQX *) E;
+  return FpXQX_divrem(x, y, d->T, d->p, r);
+}
+
+static GEN
+_FpXQX_add(void * E, GEN x, GEN y)
+{
+  struct _FpXQX *d = (struct _FpXQX *) E;
+  return FpXX_add(x, y, d->p);
+}
+
+static struct bb_ring FpXQX_ring = { _FpXQX_add, _FpXQX_mul, _FpXQX_sqr };
+
+GEN
+FpXQX_digits(GEN x, GEN B, GEN T, GEN p)
+{
+  pari_sp av = avma;
+  long d = degpol(B), n = (lgpol(x)+d-1)/d;
+  GEN z;
+  struct _FpXQX D;
+  D.T = T; D.p = p;
+  z = gen_digits(x, B, n, (void *)&D, &FpXQX_ring, _FpXQX_divrem);
+  return gerepileupto(av, z);
+}
+
+GEN
+FpXQX_fromdigits(GEN x, GEN B, GEN T, GEN p)
+{
+  pari_sp av = avma;
+  struct _FpXQX D;
+  GEN z;
+  D.T = T; D.p = p;
+  z = gen_fromdigits(x,B,(void *)&D, &FpXQX_ring);
+  return gerepileupto(av, z);
 }
 
 /* Q an FpXY (t_POL with FpX coeffs), evaluate at X = x */
@@ -781,10 +867,12 @@ FpXY_evaly(GEN Q, GEN y, GEN p, long vx)
   pari_sp av = avma;
   long i, lb = lg(Q);
   GEN z;
-  if (lb == 2) return pol_0(vx);
+  if (!signe(Q)) return pol_0(vx);
+  if (lb == 3 || !signe(y)) {
+    z = gel(Q, 2);
+    return typ(z)==t_INT? scalar_ZX(z, vx): ZX_copy(z);
+  }
   z = gel(Q, lb-1);
-  if (lb == 3 || !signe(y)) return typ(z)==t_INT? scalar_ZX(z, vx): ZX_copy(z);
-
   if (typ(z) == t_INT) z = scalar_ZX_shallow(z, vx);
   for (i=lb-2; i>=2; i--) z = Fq_add(gel(Q,i), FpX_Fp_mul(z, y, p), NULL, p);
   return gerepileupto(av, z);
@@ -798,14 +886,24 @@ FpXY_eval(GEN Q, GEN y, GEN x, GEN p)
 }
 
 GEN
-FpXY_FpXQ_evalx(GEN P, GEN x, GEN T, GEN p)
+FpXY_FpXQV_evalx(GEN P, GEN x, GEN T, GEN p)
 {
   long i, lP = lg(P);
   GEN res = cgetg(lP,t_POL);
   res[1] = P[1];
   for(i=2; i<lP; i++)
-    gel(res,i) = FpX_FpXQ_eval(gel(P,i), x, T, p);
+    gel(res,i) = typ(gel(P,i))==t_INT? icopy(gel(P,i)):
+                                       FpX_FpXQV_eval(gel(P,i), x, T, p);
   return FlxX_renormalize(res, lP);
+}
+
+GEN
+FpXY_FpXQ_evalx(GEN P, GEN x, GEN T, GEN p)
+{
+  pari_sp av = avma;
+  long n = brent_kung_optpow(get_FpX_degree(T)-1,lgpol(P),1);
+  GEN xp = FpXQ_powers(x, n, T, p);
+  return gerepileupto(av, FpXY_FpXQV_evalx(P, xp, T, p));
 }
 
 /*******************************************************************/
@@ -1016,25 +1114,31 @@ FpXQX_FpXQXQ_eval(GEN Q, GEN x, GEN S, GEN T, GEN p)
 }
 
 static GEN
-FpXQXQ_autpow_sqr(void * T, GEN x)
+FpXQXQ_autpow_sqr(void * E, GEN x)
 {
-  FpXQXQ_muldata *D = (FpXQXQ_muldata *)T;
+  FpXQXQ_muldata *D = (FpXQXQ_muldata *)E;
+  GEN T = D->T, p = D->p;
   GEN phi = gel(x,1), S = gel(x,2);
-  GEN phi2 = FpX_FpXQ_eval(phi,phi,D->T,D->p);
-  GEN Sphi = FpXY_FpXQ_evalx(S,phi,D->T,D->p);
-  GEN S2 = FpXQX_FpXQXQ_eval(Sphi, S, D->S,D->T,D->p);
+  long n = brent_kung_optpow(get_FpX_degree(T)-1,lgpol(S)+1,1);
+  GEN V = FpXQ_powers(phi, n, T, p);
+  GEN phi2 = FpX_FpXQV_eval(phi, V, T, p);
+  GEN Sphi = FpXY_FpXQV_evalx(S, V, T, p);
+  GEN S2 = FpXQX_FpXQXQ_eval(Sphi, S, D->S, T, p);
   return mkvec2(phi2, S2);
 }
 
 static GEN
-FpXQXQ_autpow_mul(void * T, GEN x, GEN y)
+FpXQXQ_autpow_mul(void * E, GEN x, GEN y)
 {
-  FpXQXQ_muldata *D = (FpXQXQ_muldata *)T;
+  FpXQXQ_muldata *D = (FpXQXQ_muldata *)E;
+  GEN T = D->T, p = D->p;
   GEN phi1 = gel(x,1), S1 = gel(x,2);
   GEN phi2 = gel(y,1), S2 = gel(y,2);
-  GEN phi3 = FpX_FpXQ_eval(phi1,phi2,D->T,D->p);
-  GEN Sphi = FpXY_FpXQ_evalx(S1,phi2,D->T,D->p);
-  GEN S3 = FpXQX_FpXQXQ_eval(Sphi, S2, D->S,D->T,D->p);
+  long n = brent_kung_optpow(get_FpX_degree(T)-1, lgpol(S1)+1, 1);
+  GEN V = FpXQ_powers(phi2, n, T, p);
+  GEN phi3 = FpX_FpXQV_eval(phi1, V, T, p);
+  GEN Sphi = FpXY_FpXQV_evalx(S1, V, T, p);
+  GEN S3 = FpXQX_FpXQXQ_eval(Sphi, S2, D->S, T, p);
   return mkvec2(phi3, S3);
 }
 
@@ -1047,19 +1151,22 @@ FpXQXQV_autpow(GEN aut, long n, GEN S, GEN T, GEN p)
 }
 
 static GEN
-FpXQXQ_autsum_mul(void * T, GEN x, GEN y)
+FpXQXQ_autsum_mul(void *E, GEN x, GEN y)
 {
-  FpXQXQ_muldata *D = (FpXQXQ_muldata *)T;
+  FpXQXQ_muldata *D = (FpXQXQ_muldata *) E;
+  GEN T = D->T, p = D->p;
   GEN phi1 = gel(x,1), S1 = gel(x,2), a1 = gel(x,3);
   GEN phi2 = gel(y,1), S2 = gel(y,2), a2 = gel(y,3);
-  GEN phi3 = FpX_FpXQ_eval(phi1,phi2,D->T,D->p);
-  GEN Sphi = FpXY_FpXQ_evalx(S1,phi2,D->T,D->p);
+  long n2 = brent_kung_optpow(get_FpX_degree(T)-1, lgpol(S1)+lgpol(a1)+1, 1);
+  GEN V2 = FpXQ_powers(phi2, n2, T, p);
+  GEN phi3 = FpX_FpXQV_eval(phi1, V2, T, p);
+  GEN Sphi = FpXY_FpXQV_evalx(S1, V2, T, p);
+  GEN aphi = FpXY_FpXQV_evalx(a1, V2, T, p);
   long n = brent_kung_optpow(degpol(D->S)-1,2,1);
-  GEN V = FpXQXQ_powers(S2, n, D->S,D->T,D->p);
-  GEN S3 = FpXQX_FpXQXQV_eval(Sphi, V, D->S,D->T,D->p);
-  GEN aphi = FpXY_FpXQ_evalx(a1,phi2,D->T,D->p);
-  GEN aS = FpXQX_FpXQXQV_eval(aphi,V,D->S,D->T,D->p);
-  GEN a3 = FpXQXQ_mul(aS,a2,D->S,D->T,D->p);
+  GEN V = FpXQXQ_powers(S2, n, D->S, T, p);
+  GEN S3 = FpXQX_FpXQXQV_eval(Sphi, V, D->S, T, p);
+  GEN aS = FpXQX_FpXQXQV_eval(aphi, V, D->S, T, p);
+  GEN a3 = FpXQXQ_mul(aS,a2,D->S, T, p);
   return mkvec3(phi3, S3, a3);
 }
 

@@ -23,6 +23,8 @@ typedef int (*QSCOMP)(const void *, const void *);
 #define umael(a,i,j)   (((ulong**)(a))[i][j])
 #define uel(a,i)       (((ulong*)(a))[i])
 
+#define numberof(x) (sizeof(x) / sizeof((x)[0]))
+
 /* to manipulate 'blocs' */
 #define BL_HEAD 4
 #define bl_base(x) (void*)((x) - BL_HEAD)
@@ -44,7 +46,6 @@ clone_unlock(GEN C) { if (isclone(C)) gunclone(C); }
 #define swapspec(x,y, nx,ny) {swap(x,y); lswap(nx,ny);}
 
 /* unused */
-GEN ellheightoo(GEN e, GEN z, long prec);
 void ellprint(GEN e);
 
 /* binary splitting */
@@ -87,6 +88,7 @@ GEN  gsube(GEN *x, GEN y);
 GEN  gsub1e(GEN *x);
 GEN  gshift_right(GEN x, long n);
 
+GEN  asympnum0(GEN u, long muli, GEN alpha, long prec);
 GEN  derivnum0(GEN a, GEN code, long prec);
 GEN  derivfun0(GEN code, GEN args, long prec);
 GEN  direuler0(GEN a, GEN b, GEN code, GEN c);
@@ -99,16 +101,11 @@ void forsubgroup0(GEN cyc, GEN bound, GEN code);
 void forvec(GEN x, GEN code, long flag);
 void forpart0(GEN k, GEN code , GEN nbound, GEN abound);
 GEN  intcirc0(GEN a, GEN R, GEN code, GEN tab, long prec);
-GEN  intfourcos0(GEN a, GEN b, GEN x, GEN code, GEN tab, long prec);
-GEN  intfourexp0(GEN a, GEN b, GEN x, GEN code, GEN tab, long prec);
-GEN  intfoursin0(GEN a, GEN b, GEN x, GEN code, GEN tab, long prec);
-GEN  intfuncinit0(GEN a, GEN b, GEN code, long flag, long m, long prec);
-GEN  intlaplaceinv0(GEN sig, GEN x, GEN code, GEN tab, long prec);
-GEN  intmellininv0(GEN sig, GEN x, GEN code, GEN tab, long prec);
+GEN  intfuncinit0(GEN a, GEN b, GEN code, long m, long prec);
 GEN  intnum0(GEN a, GEN b, GEN code, GEN tab, long prec);
-GEN  intnuminit0(GEN a, GEN b, GEN tab, long prec);
-GEN  intnuminitgen0(GEN a, GEN b, GEN code, long m, long flag, long prec);
+GEN  intnumgauss0(GEN a, GEN b, GEN code, GEN tab, long prec);
 GEN  intnumromb0(GEN a, GEN b, GEN code, long flag, long prec);
+GEN  limitnum0(GEN u, long muli, GEN alpha, long prec);
 GEN  matrice(GEN nlig, GEN ncol, GEN code);
 GEN  prodeuler0(GEN a, GEN b, GEN code, long prec);
 GEN  prodinf0(GEN a, GEN code, long flag, long prec);
@@ -118,9 +115,8 @@ GEN  sumalt0(GEN a, GEN code,long flag, long prec);
 GEN  sumdivexpr(GEN num, GEN code);
 GEN  sumdivmultexpr(GEN num, GEN code);
 GEN  suminf0(GEN a, GEN code, long prec);
-GEN  sumnum0(GEN a, GEN sig, GEN code, GEN tab, long flag, long prec);
-GEN  sumnumalt0(GEN a, GEN sig, GEN code, GEN tab, long flag, long prec);
-GEN  sumnuminit0(GEN a, GEN tab, long sgn, long prec);
+GEN  sumnum0(GEN a, GEN code, GEN tab, long prec);
+GEN  sumnummonien0(GEN a, GEN code, GEN tab, long prec);
 GEN  sumpos0(GEN a, GEN code, long flag,long prec);
 GEN  vecexpr0(GEN nmax, GEN code, GEN pred);
 GEN  vecexpr1(GEN nmax, GEN code, GEN pred);
@@ -128,6 +124,7 @@ GEN  vecteursmall(GEN nmax, GEN code);
 GEN  vecteur(GEN nmax, GEN n);
 GEN  vvecteur(GEN nmax, GEN n);
 GEN  zbrent0(GEN a, GEN b, GEN code, long prec);
+GEN  solvestep0(GEN a, GEN b, GEN step, GEN code, long flag, long prec);
 
 /* mt */
 void mt_sigint(void);
@@ -136,10 +133,14 @@ void mt_init_stack(size_t s);
 int  mt_is_thread(void);
 GEN  parapply_worker(GEN d, GEN code);
 GEN  pareval_worker(GEN code);
-void parfor(GEN a, GEN b, GEN code, GEN code2);
+void parfor0(GEN a, GEN b, GEN code, GEN code2);
 GEN  parfor_worker(GEN i, GEN C);
-void parforprime(GEN a, GEN b, GEN code, GEN code2);
+void parforprime0(GEN a, GEN b, GEN code, GEN code2);
+void parforvec0(GEN a, GEN code, GEN code2, long flag);
 GEN  parvector_worker(GEN i, GEN C);
+GEN  polmodular_worker(ulong p, ulong t, ulong L, GEN hilb, GEN factu,
+       GEN vne, GEN vinfo, GEN J, long compute_derivs, GEN j_powers, GEN fdb);
+GEN  nmV_polint_center_tree_worker(GEN Va, GEN T, GEN R, GEN xa, GEN m2);
 
 /* multiprecision */
 GEN   addrex01(GEN x);
@@ -233,7 +234,6 @@ GEN lift_intern(GEN x);
 GEN chk_factors_get(GEN lt, GEN famod, GEN c, GEN T, GEN N);
 long cmbf_maxK(long nb);
 GEN ZX_DDF(GEN x);
-GEN fact_from_DDF(GEN fa, GEN e, long n);
 GEN initgaloisborne(GEN T, GEN dn, long prec, GEN *pL, GEN *pprep, GEN *pdis);
 GEN logmax_modulus_bound(GEN p);
 GEN polint_i(GEN xa, GEN ya, GEN x, long n, GEN *ptdy);
@@ -248,6 +248,12 @@ enum { t_FF_FpXQ = 0, t_FF_Flxq = 1, t_FF_F2xq = 2 };
 GEN FF_ellinit(GEN E, GEN fg);
 GEN FF_elldata(GEN E, GEN fg);
 
+/* L functions */
+enum { t_LFUN_GENERIC, t_LFUN_ZETA, t_LFUN_NF, t_LFUN_ELL, t_LFUN_KRONECKER,
+       t_LFUN_CHIVEC, t_LFUN_CHIGEN, t_LFUN_ETA, t_LFUN_DIV, t_LFUN_MUL,
+       t_LFUN_SYMSQ, t_LFUN_SYMSQ_ELL, t_LFUN_QF };
+enum { t_LDESC_INIT, t_LDESC_THETA, t_LDESC_PRODUCT };
+
 /* Elliptic curves */
 /* common to Q and Rg */
 enum { R_PERIODS = 1, R_ETA, R_ROOTS, R_AB };
@@ -261,7 +267,76 @@ enum { FF_CARD = 1, FF_GROUP, FF_GROUPGEN, FF_O };
 /* for Buchall_param */
 enum { fupb_NONE, fupb_RELAT, fupb_LARGE, fupb_PRECI };
 
+/*
+ * Represents the data in the equation(s)
+ *
+ *   4p = t^2 - v^2 D = t^2 - v^2 u^2 D_K = w^2 D_K.
+ *
+ * t is the absolute trace, so always > 0.
+ * T is a twisting parameter, which satisfies (T|p) == -1.
+ */
+typedef struct {
+  long D;
+  long t, u, v;
+  ulong p, pi;
+  ulong T;
+} norm_eqn_struct;
+typedef norm_eqn_struct norm_eqn_t[1];
+
+#define zv_to_longptr(v) (&((v)[1]))
+#define zv_to_ulongptr(v) ((ulong *)&((v)[1]))
+
+/* Isogeny volcanos */
+long j_level_in_volcano(
+  GEN phi, ulong j, ulong p, ulong pi, long L, long depth);
+ulong ascend_volcano(
+  GEN phi, ulong j, ulong p, ulong pi, long level, long L, long depth,
+  long steps);
+ulong descend_volcano(
+  GEN phi, ulong j, ulong p, ulong pi, long level, long L, long depth,
+  long steps);
+long walk_surface_path(
+  ulong path[], GEN phi, ulong p, ulong pi, long L, long depth,
+  long max_len);
+GEN enum_j_with_endo_ring(
+  ulong j0, int endo_cert, norm_eqn_t ne, GEN db, GEN pcp, long max_elts);
+
+/* Modular invariants */
+#define INV_J 0
+#define INV_F 1
+#define INV_F2 2
+#define INV_F3 3
+#define INV_F4 4
+#define INV_G2 5
+
+long inv_level(long inv);
+long inv_degree(long *p1, long *p2, long inv);
+double inv_height_factor(long inv);
+int inv_good_discriminant(long D, long inv);
+int inv_good_prime(long p, long inv);
+ulong modfn_root(ulong j, norm_eqn_t ne, long inv);
+
+/* Internal polclass and polmodular functions, to allow sharing
+ * modular polynomial cache */
+GEN polclass0(long D, long inv, long xvar, GEN *db);
+GEN polmodular0_ZM(
+  long L, long inv, GEN J, GEN Q, int compute_derivs, GEN *db);
+
+
+/* Polmodular database maintenance */
+GEN polmodular_db_init(long inv);
+void polmodular_db_clear(GEN db);
+void polmodular_db_add_level(GEN *db, long L, long inv);
+void polmodular_db_add_levels(GEN *db, GEN levels, long inv);
+GEN polmodular_db_for_inv(GEN db, long inv);
+GEN polmodular_db_getp(GEN fdb, long L, ulong p);
+
+void random_curves_with_m_torsion(
+  ulong *a4, ulong *a6, ulong *tx, ulong *ty,
+  long ncurves, long m, ulong p);
+
 /* Allocation / gerepile */
+long   getdebugvar(void);
 void   setdebugvar(long n);
 void   debug_stack(void);
 void   fill_stack(void);
@@ -284,13 +359,12 @@ is_keyword_char(char c) { return (isalnum((int)c) || c=='_'); }
 /* Interfaces (GP, etc.) */
 hashtable *hash_from_link(GEN e, GEN names, int use_stack);
 void gen_relink(GEN x, hashtable *table);
-entree* is_entry_intern(const char *s, entree **table, long *hash);
 entree* do_alias(entree *ep);
 char* get_sep(const char *t);
 long get_int(const char *s, long dflt);
 ulong get_uint(const char *s);
 int  gp_init_functions(void);
-GEN  pari_compile_str(char *lex, int strict);
+void gp_initrc(pari_stack *p_A);
 
 void pari_sigint(const char *s);
 pariFILE *pari_last_tmp_file(void);
@@ -310,44 +384,12 @@ int   term_width(void);
 void  whatnow_new_syntax(const char *f, long n);
 /* gp_colors */
 void decode_color(long n, long *c);
-extern GEN pari_colormap, pari_graphcolors;
 
 /* defaults */
-extern ulong precreal;
-
-/* history */
-typedef struct {
-  GEN z; /* result */
-  time_t t; /* time to obtain result */
-} gp_hist_cell;
-typedef struct {
-  gp_hist_cell *v; /* array of previous results, FIFO */
-  size_t size; /* # res */
-  ulong total; /* # of results computed since big bang */
-} gp_hist;
-
-/* prettyprinter */
-typedef struct {
-  pariFILE *file;
-  char *cmd;
-} gp_pp;
-
-/* path */
-typedef struct {
-  char *PATH;
-  char **dirs;
-} gp_path;
-
-/* for output */
-typedef struct {
-  char format; /* e,f,g */
-  long sigd;   /* -1 (all) or number of significant digits printed */
-  int sp;      /* 0 = suppress whitespace from output */
-  int prettyp; /* output style: raw, prettyprint, etc */
-  int TeXstyle;
-} pariout_t;
+extern long precreal;
 
 void lim_lines_output(char *s, long n, long max);
+int tex2mail_output(GEN z, long n);
 void gen_output(GEN x, pariout_t *T);
 void fputGEN_pariout(GEN x, pariout_t *T, FILE *out);
 
@@ -362,30 +404,16 @@ void compilestate_restore(struct pari_compilestate *comp);
 void evalstate_clone(void);
 void evalstate_reset(void);
 void evalstate_restore(struct pari_evalstate *state);
+GEN  evalstate_restore_err(struct pari_evalstate *state);
 void evalstate_save(struct pari_evalstate *state);
+void varstate_save(struct pari_varstate *s);
+void varstate_restore(struct pari_varstate *s);
 
 void mtstate_save(long *pending);
 void mtstate_reset(void);
 void mtstate_restore(long *pending);
 
 void debug_context(void);
-
-/* GP_DATA */
-typedef struct {
-  gp_hist *hist;
-  gp_pp *pp;
-  gp_path *path, *sopath;
-  pariout_t *fmt;
-  ulong lim_lines, flags, linewrap;
-  int echo, breakloop, recover, use_readline; /* GP-specific */
-  int secure, simplify, strictmatch, strictargs, chrono; /* libpari ? */
-  pari_timer *T;
-  ulong primelimit; /* deprecated */
-  ulong threadsizemax, threadsize;
-} gp_data;
-extern gp_data *GP_DATA;
-  /* GP_DATA->flags */
-enum { gpd_QUIET=1, gpd_TEST=2, gpd_EMACS=256, gpd_TEXMACS=512};
 
 typedef struct {
   const char *s;
@@ -403,11 +431,6 @@ extern char *current_logfile;
 extern long    gp_colors[];
 extern int     disable_color;
 
-/* backward compatibility */
-extern ulong compatible;
-enum { NONE, WARN, OLDFUN, OLDALL };
-#define new_fun_set (compatible == NONE || compatible == WARN)
-
 /* entrees */
 #define EpVALENCE(ep) ((ep)->valence & 0xFF)
 #define EpSTATIC(ep) ((ep)->valence & 0x100)
@@ -419,7 +442,6 @@ enum { EpNEW = 100, EpALIAS, EpVAR, EpINSTALL };
 extern const long functions_tblsz;  /* hashcodes table size */
 extern entree **functions_hash;   /* functions hashtable */
 extern entree **defaults_hash;    /* defaults hashtable */
-extern entree oldfonctions[];
 
 /* buffers */
 typedef struct Buffer {
@@ -434,12 +456,24 @@ void fix_buffer(Buffer *b, long newlbuf);
 typedef struct {
   const char *s; /* source */
   char *t, *end; /* target, last char read */
-  int in_string, in_comment, more_input, wait_for_brace, downcase;
+  int in_string, in_comment, more_input, wait_for_brace;
   Buffer *buf;
 } filtre_t;
 void init_filtre(filtre_t *F, Buffer *buf);
-char *filtre(const char *s, int flag);
-void check_filtre(filtre_t *F);
+Buffer *filtered_buffer(filtre_t *F);
+const char *break_loop_prompt(long n);
+void kill_buffers_upto_including(Buffer *B);
+void pop_buffer(void);
+void kill_buffers_upto(Buffer *B);
+int gp_read_line(filtre_t *F, const char *PROMPT);
+void parse_key_val(char *src, char **ps, char **pt);
+void pari_init_buffers(void);
+extern int (*cb_pari_get_line_interactive)(const char*, const char*, filtre_t *F);
+extern char *(*cb_pari_fgets_interactive)(char *s, int n, FILE *f);
+int get_line_from_file(const char *prompt, filtre_t *F, FILE *file);
+void pari_skip_space(char **s);
+void pari_skip_alpha(char **s);
+char *pari_translate_string(const char *src, char *s, char *entry);
 
 gp_data *default_gp_data(void);
 
@@ -448,15 +482,17 @@ void gp_expand_path(gp_path *p);
 const char *pari_default_path(void);
 int path_is_absolute(char *s);
 
+typedef char *(*fgets_t)(char *, int, void*);
+
 typedef struct input_method {
+/* optional */
+  fgets_t fgets;  /* like libc fgets() but last argument is (void*) */
 /* mandatory */
-  char * (*fgets)(char *,int,FILE*);
   char * (*getline)(char**, int f, struct input_method*, filtre_t *F);
   int free; /* boolean: must we free the output of getline() ? */
-/* for interactive methods */
+/* optional */
   const char *prompt, *prompt_cont;
-/* for non-interactive methods */
-  FILE *file;
+  void *file;  /* can be used as last argument for fgets() */
 } input_method;
 
 int input_loop(filtre_t *F, input_method *IM);
@@ -464,9 +500,6 @@ char *file_input(char **s0, int junk, input_method *IM, filtre_t *F);
 char *file_getline(Buffer *b, char **s0, input_method *IM);
 
 /* By files */
-
-/* FpE.c */
-long Fl_elltrace_CM(int CM, ulong a4, ulong a6, ulong p);
 
 /* Qfb.c */
 
@@ -493,7 +526,6 @@ long    set_optimize(long what, GEN g);
 /* base2.c */
 
 GEN     gen_if_principal(GEN bnf, GEN x);
-int     nfissquarefree(GEN nf, GEN x);
 GEN     polsymmodp(GEN g, GEN p);
 GEN     nfbasis_gp(GEN T);
 
@@ -512,8 +544,7 @@ long    val_norm(GEN x, GEN p, long *vz);
 
 /* base5.c */
 
-GEN     check_and_build_nfabs(GEN rnf);
-GEN     check_and_build_norms(GEN rnf);
+GEN     check_and_build_nfabs(GEN rnf, long prec);
 
 /* buch1.c */
 
@@ -560,9 +591,14 @@ void    pari_close_files(void);
 int     popinfile(void);
 pariFILE* try_pipe(const char *cmd, int flag);
 
+/* Flx.c */
+
+GEN FlxqM_mul_Kronecker(GEN A, GEN B, GEN T, ulong p);
+
 /* Flxq_log.c */
 
 GEN Flxq_log_index(GEN a0, GEN b0, GEN m, GEN T0, ulong p);
+int Flxq_log_use_index(GEN m, GEN T0, ulong p);
 
 /* FlxqE.c */
 
@@ -576,7 +612,6 @@ long    intheadlong(GEN x, GEN mod);
 GEN     listznstarelts(long m, long p);
 GEN     matheadlong(GEN W, GEN mod);
 GEN     matrixnorm(GEN M, long prec);
-GEN     monomorphismlift(GEN P, GEN S, GEN Q, GEN p, long e);
 long    polheadlong(GEN P, long n, GEN mod);
 GEN     vandermondeinverseprep(GEN L);
 
@@ -598,12 +633,20 @@ GEN     gsubst_expr(GEN pol, GEN from, GEN to);
 GEN     poltoser(GEN x, long v, long prec);
 GEN     rfractoser(GEN x, long v, long prec);
 
+/* hyperell.c */
+
+GEN     ZlXQX_hyperellpadicfrobenius(GEN H, GEN T, ulong p, long n);
+
 /* ifactor1.c */
 
 GEN     ellfacteur(GEN n, int insist);
 GEN     pollardbrent(GEN n);
 ulong   snextpr(ulong p, byteptr *d, long *rcn, long *q, long k);
 GEN     squfof(GEN n);
+
+/* intnum.c */
+
+GEN     contfraceval_inv(GEN CF, GEN tinv, long nlim);
 
 /* prime.c */
 
@@ -653,6 +696,10 @@ GEN     sylvestermatrix_i(GEN x, GEN y);
 /* QX_factor */
 
 void    factor_quad(GEN x, GEN res, long *ptcnt);
+
+/* FpX.c */
+
+ulong   Flj_order_ufact(GEN P, ulong n, GEN F, ulong a4, ulong p, ulong pi);
 
 /* FpX.c */
 

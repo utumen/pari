@@ -63,7 +63,7 @@ u_is_gener_expo(ulong p, GEN L0)
     L0 = L = u_odd_prime_divisors(q);
     l = lg(L);
   }
-  for (i=1; i<l; i++) L[i] = q / (ulong)L0[i];
+  for (i=1; i<l; i++) L[i] = q / uel(L0,i);
   return L;
 }
 
@@ -74,7 +74,7 @@ is_gener_Fl(ulong x, ulong p, ulong p_1, GEN L)
   if (krouu(x, p) >= 0) return 0;
   for (i=lg(L)-1; i; i--)
   {
-    ulong t = Fl_powu(x, (ulong)L[i], p);
+    ulong t = Fl_powu(x, uel(L,i), p);
     if (t == p_1 || t == 1) return 0;
   }
   return 1;
@@ -106,7 +106,7 @@ pgener_Fl(ulong p) { return pgener_Fl_local(p, NULL); }
 int
 is_gener_Fp(GEN x, GEN p, GEN p_1, GEN L)
 {
-  long i, t = lgefint(x)==3? krosi(x[2], p): kronecker(x, p);
+  long i, t = lgefint(x)==3? kroui(x[2], p): kronecker(x, p);
   if (t >= 0) return 0;
   for (i = lg(L)-1; i; i--)
   {
@@ -127,13 +127,13 @@ pgener_Fp_local(GEN p, GEN L0)
     ulong z;
     if (p[2] == 2) return gen_1;
     if (L0) L0 = ZV_to_nv(L0);
-    z = pgener_Fl_local((ulong)p[2], L0);
+    z = pgener_Fl_local(uel(p,2), L0);
     avma = av0; return utoipos(z);
   }
   p_1 = subis(p,1); L = is_gener_expo(p, L0);
   x = utoipos(2);
   for (;; x[2]++) { if (is_gener_Fp(x, p, p_1, L)) break; }
-  avma = av0; return utoipos((ulong)x[2]);
+  avma = av0; return utoipos(uel(x,2));
 }
 
 GEN
@@ -174,7 +174,7 @@ pgener_Zp(GEN p)
     GEN x = utoipos(2);
     for (;; x[2]++)
       if (is_gener_Fp(x,p,p_1,L) && !equali1(Fp_pow(x,p_1,p2))) break;
-    avma = av; return utoipos((ulong)x[2]);
+    avma = av; return utoipos(uel(x,2));
   }
 }
 
@@ -319,6 +319,7 @@ znstar(GEN N)
     gel(gen,i) = e > 1? pgener_Zp(p): pgener_Fp(p);
     gel(mod,i) = Q;
   }
+  /* gen[i] has order cyc[i] and generates (Z/mod[i]Z)^* */
   setlg(gen, sizeh+1);
   setlg(cyc, sizeh+1);
   if (nbp > 1)
@@ -329,7 +330,7 @@ znstar(GEN N)
       gel(gen,i) = modii(g, N);
     }
 
-  /*The cyc[i] are > 1. They remain so in the loop*/
+  /*The cyc[i] are > 1 and remain so in the loop, gen[i] = 1 mod (N/mod[i]) */
   for (i=sizeh; i>=2; i--)
   {
     GEN ci = gel(cyc,i), gi = gel(gen,i);
@@ -628,7 +629,7 @@ Z_issquareall(GEN x, GEN *pt)
   }
   if (lgefint(x) == 3)
   {
-    ulong u = (ulong)x[2], a;
+    ulong u = uel(x,2), a;
     if (!pt) return uissquare(u);
     if (!uissquareall(u, &a)) return 0;
     *pt = utoipos(a); return 1;
@@ -654,76 +655,36 @@ Zp_issquare(GEN a, GEN p)
                       : kronecker(ap,p) == 1;
 }
 
-static int
-is_char_2(GEN a)
-{
-  long j;
-  GEN b;
-  switch(typ(a))
-  {
-  case t_INTMOD:
-    b = gel(a,1);
-    if (!mod2(b))
-    {
-      if (!equaliu(b, 2)) pari_err_IMPL( "issquare for this input");
-      return 1;
-    }
-    return 0;
-  case t_FFELT:
-    if (equaliu(FF_p_i(a), 2)) return 1;
-    return 0;
-  case t_POLMOD:
-    if (is_char_2(gel(a,1)) || is_char_2(gel(a,2))) return 1;
-    return 0;
-  case t_POL:
-    for (j = 2; j < lg(a); j++)
-      if (is_char_2(gel(a,j))) return 1;
-    return 0;
-  }
-  return 0;
-}
-
 static long
 polissquareall(GEN x, GEN *pt)
 {
   pari_sp av;
-  long v, l = degpol(x);
-  GEN y, a, b;
+  long v;
+  GEN y, a, b, p;
 
   if (!signe(x))
   {
     if (pt) *pt = gcopy(x);
     return 1;
   }
-  if (pt) *pt = gen_0;
-  if (l&1) return 0; /* odd degree */
+  if (odd(degpol(x))) return 0; /* odd degree */
   av = avma;
   v = RgX_valrem(x, &x);
-  if (v) {
-    l = degpol(x);
-    if (l&1) return 0;
-  }
-  a = gel(x,2);
-  switch (typ(a))
-  {
-    case t_INT:
-      if (!Z_issquareall(a,&b)) { avma = av; return 0; }
-      break;
-    case t_POL:
-      if (!polissquareall(a,&b)) { avma = av; return 0; }
-      break;
-    default:
-      if (!issquare(a)) { avma = av; return 0; }
-      b = NULL; break;
-  }
-  if (!l) {
+  if (v & 1) { avma = av; return 0; }
+  a = gel(x,2); /* test constant coeff */
+  if (!pt)
+  { if (!issquare(a)) { avma = av; return 0; } }
+  else
+  { if (!issquareall(a,&b)) { avma = av; return 0; } }
+  if (!degpol(x)) { /* constant polynomial */
     if (!pt) { avma = av; return 1; }
-    if (!b) b = gsqrt(a,DEFAULTPREC);
     y = scalarpol(b, varn(x)); goto END;
   }
-  if (is_char_2(x))
+  p = characteristic(x);
+  if (signe(p) && !mod2(p))
   {
     long i, lx;
+    if (!equaliu(p,2)) pari_err_IMPL("issquare for even characteristic != 2");
     x = gmul(x, mkintmod(gen_1, gen_2));
     lx = lg(x);
     if ((lx-3) & 1) { avma = av; return 0; }
@@ -743,19 +704,19 @@ polissquareall(GEN x, GEN *pt)
   }
   else
   {
+    long m = 1;
     x = RgX_Rg_div(x,a);
-    y = gtrunc(gsqrt(RgX_to_ser(x,2+l),0));
-    if (!RgX_equal(gsqr(y), x)) { avma = av; return 0; }
+    /* a(x^m) = B^2 => B = b(x^m) provided a(0) != 0 */
+    if (!signe(p)) x = RgX_deflate_max(x,&m);
+    y = ser2rfrac_i(gsqrt(RgX_to_ser(x,lg(x)-1),0));
+    if (!RgX_equal(RgX_sqr(y), x)) { avma = av; return 0; }
     if (!pt) { avma = av; return 1; }
-    if (!gequal1(a))
-    {
-      if (!b) b = gsqrt(a,DEFAULTPREC);
-      y = gmul(b, y);
-    }
+    if (!gequal1(a)) y = gmul(b, y);
+    if (m != 1) y = RgX_inflate(y,m);
   }
 END:
-  *pt = v? gerepilecopy(av, RgX_shift_shallow(y, v >> 1)): gerepileupto(av, y);
-  return 1;
+  if (v) y = RgX_shift_shallow(y, v>>1);
+  *pt = gerepilecopy(av, y); return 1;
 }
 
 /* b unit mod p */
@@ -1039,23 +1000,28 @@ static long
 polispower(GEN x, GEN K, GEN *pt)
 {
   pari_sp av;
-  long v, l = degpol(x), k = itos(K);
+  long v, k = itos(K);
   GEN y, a, b;
 
-  if (!signe(x)) return 1;
-  if (l % k) return 0; /* degree not multiple of k */
+  if (!signe(x))
+  {
+    if (pt) *pt = gcopy(x);
+    return 1;
+  }
+  if (degpol(x) % k) return 0; /* degree not multiple of k */
+  av = avma;
   v = RgX_valrem(x, &x);
   if (v % k) return 0;
-  av = avma; a = gel(x,2); b = NULL;
+  a = gel(x,2); b = NULL;
   if (!ispower(a, K, &b)) { avma = av; return 0; }
-  av = avma;
   if (degpol(x))
   {
     x = RgX_Rg_div(x,a);
     y = gtrunc(gsqrtn(RgX_to_ser(x,lg(x)), K, NULL, 0));
     if (!RgX_equal(powgi(y, K), x)) { avma = av; return 0; }
   }
-  else y = pol_1(varn(x));
+  else
+    y = pol_1(varn(x));
   if (pt)
   {
     if (!gequal1(a))
@@ -1353,6 +1319,7 @@ Z_isanypower_aux(GEN x, GEN *pty)
 
   if (absi_cmp(x, gen_2) < 0) return 0; /* -1,0,1 */
 
+  if (signe(x) < 0) x = negi(x);
   k = l = 1;
   P = cgetg(26 + 1, t_VECSMALL);
   E = cgetg(26 + 1, t_VECSMALL);
@@ -1471,8 +1438,8 @@ Z_ispow2(GEN n)
   return !(u & (u-1)); /* faster than hamming_word(u) == 1 */
 }
 
-long
-isprimepower(GEN n, GEN *pt)
+static long
+isprimepower_i(GEN n, GEN *pt, long flag)
 {
   pari_sp av = avma;
   long i, v;
@@ -1505,10 +1472,14 @@ isprimepower(GEN n, GEN *pt)
   }
   /* p | n => p >= 103 */
   v = Z_isanypower_nosmalldiv(&n); /* expensive */
-  if (!isprime(n)) { avma = av; return 0; }
+  if (!(flag? isprime(n): BPSW_psp(n))) { avma = av; return 0; }
   if (pt) *pt = gerepilecopy(av, n); else avma = av;
   return v;
 }
+long
+isprimepower(GEN n, GEN *pt) { return isprimepower_i(n,pt,1); }
+long
+ispseudoprimepower(GEN n, GEN *pt) { return isprimepower_i(n,pt,0); }
 
 long
 uisprimepower(ulong n, ulong *pp)
@@ -1643,7 +1614,7 @@ krouu_s(ulong x, ulong y, long s)
 long
 kronecker(GEN x, GEN y)
 {
-  pari_sp av = avma, lim;
+  pari_sp av = avma;
   long s = 1, r;
   ulong xu, yu;
 
@@ -1661,7 +1632,6 @@ kronecker(GEN x, GEN y)
     if (odd(r) && gome(x)) s = -s;
     y = shifti(y,-r);
   }
-  lim = stack_lim(av,2);
   x = modii(x,y);
   while (lgefint(x) > 3) /* x < y */
   {
@@ -1675,7 +1645,7 @@ kronecker(GEN x, GEN y)
     /* x=3 mod 4 && y=3 mod 4 ? (both are odd here) */
     if (mod2BIL(x) & mod2BIL(y) & 2) s = -s;
     z = remii(y,x); y = x; x = z;
-    if (low_stack(lim, stack_lim(av,2)))
+    if (gc_needed(av,2))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"kronecker");
       gerepileall(av, 2, &x, &y);
@@ -1699,7 +1669,7 @@ long
 krois(GEN x, long y)
 {
   ulong yu;
-  long s = 1, r;
+  long s = 1;
 
   if (y <= 0)
   {
@@ -1708,12 +1678,12 @@ krois(GEN x, long y)
   }
   else
     yu = (ulong)y;
-  r = vals(yu);
-  if (r)
+  if (!odd(yu))
   {
+    long r;
     if (!mpodd(x)) return 0;
+    r = vals(yu); yu >>= r;
     if (odd(r) && gome(x)) s = -s;
-    yu >>= r;
   }
   return krouu_s(umodiu(x, yu), yu, s);
 }
@@ -1721,14 +1691,29 @@ krois(GEN x, long y)
 long
 kroiu(GEN x, ulong y)
 {
-  long s = 1, r = vals(y);
+  long r;
+  if (odd(y)) return krouu_s(umodiu(x,y), y, 1);
+  if (!mpodd(x)) return 0;
+  r = vals(y); y >>= r;
+  return krouu_s(umodiu(x,y), y, (odd(r) && gome(x))? -1: 1);
+}
+
+/* assume y > 0, odd, return s * kronecker(x,y) */
+static long
+krouodd(ulong x, GEN y, long s)
+{
+  long r;
+  if (lgefint(y) == 3) return krouu_s(x, y[2], s);
+  if (!x) return 0; /* y != 1 */
+  r = vals(x);
   if (r)
   {
-    if (!mpodd(x)) return 0;
-    if (odd(r) && gome(x)) s = -s;
-    y >>= r;
+    if (odd(r) && gome(y)) s = -s;
+    x >>= r;
   }
-  return krouu_s(umodiu(x, y), y, s);
+  /* x=3 mod 4 && y=3 mod 4 ? (both are odd here) */
+  if (x & mod2BIL(y) & 2) s = -s;
+  return krouu_s(umodiu(y,x), x, s);
 }
 
 long
@@ -1736,8 +1721,6 @@ krosi(long x, GEN y)
 {
   const pari_sp av = avma;
   long s = 1, r;
-  ulong u, xu;
-
   switch (signe(y))
   {
     case -1: y = negi(y); if (x < 0) s = -1; break;
@@ -1751,27 +1734,36 @@ krosi(long x, GEN y)
     y = shifti(y,-r);
   }
   if (x < 0) { x = -x; if (mod4(y) == 3) s = -s; }
-  xu = (ulong)x;
-  if (lgefint(y) == 3)
-    return krouu_s(xu, itou(y), s);
-  if (!xu) return 0; /* y != 1 */
-  r = vals(xu);
+  s = krouodd((ulong)x, y, s);
+  avma = av; return s;
+}
+
+long
+kroui(ulong x, GEN y)
+{
+  const pari_sp av = avma;
+  long s = 1, r;
+  switch (signe(y))
+  {
+    case -1: y = negi(y); break;
+    case 0: return x==1UL;
+  }
+  r = vali(y);
   if (r)
   {
-    if (odd(r) && gome(y)) s = -s;
-    xu >>= r;
+    if (!odd(x)) { avma = av; return 0; }
+    if (odd(r) && ome(x)) s = -s;
+    y = shifti(y,-r);
   }
-  /* xu=3 mod 4 && y=3 mod 4 ? (both are odd here) */
-  if (xu & mod2BIL(y) & 2) s = -s;
-  u = umodiu(y, xu);
-  avma = av; return krouu_s(u, xu, s);
+  s = krouodd(x, y, s);
+  avma = av; return s;
 }
 
 long
 kross(long x, long y)
 {
   ulong yu;
-  long s = 1, r;
+  long s = 1;
 
   if (y <= 0)
   {
@@ -1780,12 +1772,12 @@ kross(long x, long y)
   }
   else
     yu = (ulong)y;
-  r = vals(yu);
-  if (r)
+  if (!odd(yu))
   {
+    long r;
     if (!odd(x)) return 0;
+    r = vals(yu); yu >>= r;
     if (odd(r) && ome(x)) s = -s;
-    yu >>= r;
   }
   x %= (long)yu; if (x < 0) x += yu;
   return krouu_s((ulong)x, yu, s);
@@ -1795,10 +1787,10 @@ long
 krouu(ulong x, ulong y)
 {
   long r;
-  if (y & 1) return krouu_s(x, y, 1);
+  if (odd(y)) return krouu_s(x, y, 1);
   if (!odd(x)) return 0;
-  r = vals(y);
-  return krouu_s(x, y >> r, (odd(r) && ome(x))? -1: 1);
+  r = vals(y); y >>= r;
+  return krouu_s(x, y, (odd(r) && ome(x))? -1: 1);
 }
 
 /*********************************************************************/
@@ -1939,13 +1931,35 @@ hilbert(GEN x, GEN y, GEN p)
 /*                                                                 */
 /*******************************************************************/
 
+static ulong
+Fl_2gener_pre_all(long e, ulong p, ulong pi, ulong *pt_m)
+{
+  ulong y, m;
+  long k, i;
+  ulong q = (p-1) >> e; /* q = (p-1)/2^oo is odd */
+  for (k=2; ; k++)
+  { /* loop terminates for k < p (even if p composite) */
+    i = krouu(k, p);
+    if (i >= 0)
+    {
+      if (i) continue;
+      pari_err_PRIME("Fl_sqrt [modulus]",utoi(p));
+    }
+    y = m = Fl_powu_pre(k, q, p, pi);
+    for (i=1; i<e; i++)
+      if ((m = Fl_sqr_pre(m, p, pi)) == 1) break;
+    if (i == e) break; /* success */
+  }
+  *pt_m = m;
+  return y;
+}
+
 /* Tonelli-Shanks. Assume p is prime and (a,p) != -1. */
-ulong
-Fl_sqrt(ulong a, ulong p)
+static ulong
+Fl_sqrt_i(ulong a, ulong p, ulong pi, ulong y, ulong m)
 {
   long i, e, k;
-  ulong pi = get_Fl_red(p);
-  ulong p1, q, v, y, w, m;
+  ulong p1, q, v, w;
 
   if (!a) return 0;
   p1 = p - 1; e = vals(p1);
@@ -1955,22 +1969,8 @@ Fl_sqrt(ulong a, ulong p)
     return ((a & 1) == 0)? 0: 1;
   }
   q = p1 >> e; /* q = (p-1)/2^oo is odd */
-  if (e == 1) y = p1;
-  else /* look for an odd power of a primitive root */
-    for (k=2; ; k++)
-    { /* loop terminates for k < p (even if p composite) */
-      i = krouu(k, p);
-      if (i >= 0)
-      {
-        if (i) continue;
-        pari_err_PRIME("Fl_sqrt [modulus]",utoi(p));
-      }
-      y = m = Fl_powu_pre(k, q, p, pi);
-      for (i=1; i<e; i++)
-        if ((m = Fl_sqr_pre(m, p, pi)) == 1) break;
-      if (i == e) break; /* success */
-    }
-
+  if (e == 1)    y = p1;
+  else if (y==0) y = Fl_2gener_pre_all(e, p, pi, &m);
   p1 = Fl_powu_pre(a, q >> 1, p, pi); /* a ^ [(q-1)/2] */
   if (!p1) return 0;
   v = Fl_mul_pre(a, p1, p, pi);
@@ -1990,6 +1990,92 @@ Fl_sqrt(ulong a, ulong p)
   }
   p1 = p - v; if (v > p1) v = p1;
   return v;
+}
+
+ulong
+Fl_sqrt(ulong a, ulong p)
+{
+  ulong pi = get_Fl_red(p);
+  return Fl_sqrt_i(a, p, pi, 0, 0);
+}
+
+ulong
+Fl_sqrt_pre(ulong a, ulong p, ulong pi)
+{
+  return Fl_sqrt_i(a, p, pi, 0, 0);
+}
+
+static ulong
+Fl_lgener_pre_all(ulong l, long e, ulong r, ulong p, ulong pi, ulong *pt_m)
+{
+  ulong x, y, m;
+  ulong le1 = upowuu(l, e-1);
+  for (x = 2; ; x++)
+  {
+    y = Fl_powu_pre(x, r, p, pi);
+    if (y==1) continue;
+    m = Fl_powu_pre(y, le1, p, pi);
+    if (m != 1) break;
+  }
+  *pt_m = m;
+  return y;
+}
+
+/* solve x^l = a , l prime in G of order q.
+ *
+ * q =  (l^e)*r, e >= 1, (r,l) = 1
+ * y generates the l-Sylow of G
+ * m = y^(l^(e-1)) != 1 */
+static ulong
+Fl_sqrtl_i(ulong a, ulong l, ulong p, ulong pi, ulong y, ulong m)
+{
+  ulong p1, v, w, z, dl, zm;
+  ulong r, e, u2;
+  if (a==0) return a;
+  e = u_lvalrem(p-1, l, &r);
+  u2 = Fl_inv(l%r, r);
+  v = Fl_powu_pre(a, u2, p,pi);
+  w = Fl_powu_pre(v, l, p,pi);
+  w = Fl_mul_pre(w, Fl_inv(a, p),p,pi);
+  if (w==1) return v;
+  if (y==0) y = Fl_lgener_pre_all(l, e, r, p, pi, &m);
+  while (w!=1)
+  {
+    ulong k = 0;
+    p1 = w;
+    do
+    {
+      z = p1; p1 = Fl_powu_pre(p1, l, p, pi);
+      k++;
+    } while (p1!=1);
+    if (k==e) return ~0UL;
+    dl = 0; zm = 1;
+    while (z!=zm)
+    {
+      zm = Fl_mul_pre(zm, m, p, pi); dl++;
+    }
+    dl = Fl_neg(dl, l);
+    p1 = Fl_powu_pre(y,dl*upowuu(l,e-k-1),p,pi);
+    m = Fl_powu_pre(m, dl, p, pi);
+    e = k;
+    v = Fl_mul_pre(p1,v,p,pi);
+    y = Fl_powu_pre(p1,l,p,pi);
+    w = Fl_mul_pre(y,w,p,pi);
+  }
+  return v;
+}
+
+ulong
+Fl_sqrtl_pre(ulong a, ulong l, ulong p, ulong pi)
+{
+  return Fl_sqrtl_i(a, l, p, pi, 0, 0);
+}
+
+ulong
+Fl_sqrtl(ulong a, ulong l, ulong p)
+{
+  ulong pi = get_Fl_red(p);
+  return Fl_sqrtl_i(a, l, p, pi, 0, 0);
 }
 
 /* Cipolla is better than Tonelli-Shanks when e = v_2(p-1) is "too big".
@@ -2068,7 +2154,7 @@ sqrt_Cipolla(GEN a, GEN p)
 GEN
 Fp_sqrt(GEN a, GEN p)
 {
-  pari_sp av = avma, av1,lim;
+  pari_sp av = avma, av1;
   long i, k, e;
   GEN p1, q, v, y, w, m;
 
@@ -2077,7 +2163,7 @@ Fp_sqrt(GEN a, GEN p)
   if (signe(p) <= 0 || equali1(p)) pari_err_PRIME("Fp_sqrt",p);
   if (lgefint(p) == 3)
   {
-    ulong u = (ulong)p[2]; u = Fl_sqrt(umodiu(a, u), u);
+    ulong pp = uel(p,2), u = Fl_sqrt(umodiu(a, pp), pp);
     if (u == ~0UL) return NULL;
     return utoi(u);
   }
@@ -2126,7 +2212,6 @@ Fp_sqrt(GEN a, GEN p)
   if (!signe(p1)) { avma=av; return gen_0; }
   v = Fp_mul(a, p1, p);
   w = Fp_mul(v, p1, p);
-  lim = stack_lim(av,1);
   while (!equali1(w))
   { /* a*w = v^2, y primitive 2^e-th root of 1
        a square --> w even power of y, hence w^(2^(e-1)) = 1 */
@@ -2139,7 +2224,7 @@ Fp_sqrt(GEN a, GEN p)
     y = sqrmod(p1, p); e = k;
     w = Fp_mul(y, w, p);
     v = Fp_mul(v, p1, p);
-    if (low_stack(lim, stack_lim(av,1)))
+    if (gc_needed(av,1))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"Fp_sqrt");
       gerepileall(av,3, &y,&w,&v);
@@ -2338,92 +2423,347 @@ chinese1_coprime_Z(GEN x) {return gassoc_proto(chinese1_coprime_Z_aux,x,NULL);}
 /**                                                                 **/
 /*********************************************************************/
 
-/* modified Barrett reduction with one fold */
-/* See Fast Modular Reduction, W. Hasenplaugh, G. Gaubatz, V. Gopal, ARITH 18 */
-
-static GEN
-Fp_invmBarrett(GEN p, long s)
+/* xa, ya = t_VECSMALL */
+GEN
+ZV_producttree(GEN xa)
 {
-  GEN R, Q = dvmdii(int2n(3*s),p,&R);
-  return mkvec2(Q,R);
+  long n = lg(xa)-1;
+  long m = n==1 ? 1: expu(n-1)+1;
+  GEN T = cgetg(m+1, t_VEC), t;
+  long i, j, k;
+  t = cgetg(((n+1)>>1)+1, t_VEC);
+  if (typ(xa)==t_VECSMALL)
+  {
+    for (j=1, k=1; k<n; j++, k+=2)
+      gel(t, j) = muluu(xa[k], xa[k+1]);
+    if (k==n) gel(t, j) = utoi(xa[k]);
+  } else {
+    for (j=1, k=1; k<n; j++, k+=2)
+      gel(t, j) = mulii(gel(xa,k), gel(xa,k+1));
+    if (k==n) gel(t, j) = icopy(gel(xa,k));
+  }
+  gel(T,1) = t;
+  for (i=2; i<=m; i++)
+  {
+    GEN u = gel(T, i-1);
+    long n = lg(u)-1;
+    t = cgetg(((n+1)>>1)+1, t_VEC);
+    for (j=1, k=1; k<n; j++, k+=2)
+      gel(t, j) = mulii(gel(u, k), gel(u, k+1));
+    if (k==n) gel(t, j) = gel(u, k);
+    gel(T, i) = t;
+  }
+  return T;
 }
 
 static GEN
-Fp_rem_mBarrett(GEN a, GEN B, long s, GEN p)
+Z_ZV_mod_tree(GEN P, GEN xa, GEN T)
+{
+  long i,j,k;
+  long m = lg(T)-1, n = lg(xa)-1;
+  GEN t;
+  GEN Tp = cgetg(m+1, t_VEC);
+  gel(Tp, m) = mkvec(P);
+  for (i=m-1; i>=1; i--)
+  {
+    GEN u = gel(T, i);
+    GEN v = gel(Tp, i+1);
+    long n = lg(u)-1;
+    t = cgetg(n+1, t_VEC);
+    for (j=1, k=1; k<n; j++, k+=2)
+    {
+      gel(t, k)   = modii(gel(v, j), gel(u, k));
+      gel(t, k+1) = modii(gel(v, j), gel(u, k+1));
+    }
+    if (k==n) gel(t, k) = gel(v, j);
+    gel(Tp, i) = t;
+  }
+  {
+    GEN u = gel(T, i+1);
+    GEN v = gel(Tp, i+1);
+    long l = lg(u)-1;
+    if (typ(xa)==t_VECSMALL)
+    {
+      GEN R = cgetg(n+1, t_VECSMALL);
+      for (j=1, k=1; j<=l; j++, k+=2)
+      {
+        uel(R,k) = umodiu(gel(v, j), xa[k]);
+        if (k < n)
+          uel(R,k+1) = umodiu(gel(v, j), xa[k+1]);
+      }
+      return R;
+    }
+    else
+    {
+      GEN R = cgetg(n+1, t_VEC);
+      for (j=1, k=1; j<=l; j++, k+=2)
+      {
+        gel(R,k) = modii(gel(v, j), gel(xa,k));
+        if (k < n)
+          gel(R,k+1) = modii(gel(v, j), gel(xa,k+1));
+      }
+      return R;
+    }
+  }
+}
+
+static GEN
+ZV_polint_tree(GEN T, GEN R, GEN xa, GEN ya)
+{
+  long m = lg(T)-1, n = lg(ya)-1;
+  long i,j,k;
+  GEN Tp = cgetg(m+1, t_VEC);
+  GEN M = gel(T, 1);
+  GEN t = cgetg(lg(M), t_VEC);
+  if (typ(xa)==t_VECSMALL)
+  {
+    for (j=1, k=1; k<n; j++, k+=2)
+    {
+      pari_sp av = avma;
+      GEN a = mului(ya[k], gel(R,k)), b = mului(ya[k+1], gel(R,k+1));
+      GEN tj = modii(addii(mului(xa[k],b), mului(xa[k+1],a)), gel(M,j));
+      gel(t, j) = gerepileuptoint(av, tj);
+    }
+    if (k==n) gel(t, j) = modii(mului(ya[k], gel(R,k)), gel(M, j));
+  } else
+  {
+    for (j=1, k=1; k<n; j++, k+=2)
+    {
+      pari_sp av = avma;
+      GEN a = mulii(gel(ya,k), gel(R,k)), b = mulii(gel(ya,k+1), gel(R,k+1));
+      GEN tj = modii(addii(mulii(gel(xa,k),b), mulii(gel(xa,k+1),a)), gel(M,j));
+      gel(t, j) = gerepileuptoint(av, tj);
+    }
+    if (k==n) gel(t, j) = modii(mulii(gel(ya,k), gel(R,k)), gel(M, j));
+  }
+  gel(Tp, 1) = t;
+  for (i=2; i<=m; i++)
+  {
+    GEN u = gel(T, i-1), M = gel(T, i);
+    GEN t = cgetg(lg(M), t_VEC);
+    GEN v = gel(Tp, i-1);
+    long n = lg(v)-1;
+    for (j=1, k=1; k<n; j++, k+=2)
+    {
+      pari_sp av = avma;
+      gel(t, j) = gerepileuptoint(av, modii(addii(mulii(gel(u, k), gel(v, k+1)),
+            mulii(gel(u, k+1), gel(v, k))), gel(M, j)));
+    }
+    if (k==n) gel(t, j) = gel(v, k);
+    gel(Tp, i) = t;
+  }
+  return gmael(Tp,m,1);
+}
+
+static GEN
+ZV_polint_center_tree(GEN T, GEN R, GEN xa, GEN ya, GEN m2)
+{
+  GEN mod = gmael(T, lg(T)-1, 1);
+  GEN a = ZV_polint_tree(T, R, xa, ya);
+  return Fp_center(a, mod, m2);
+}
+
+static GEN
+ncV_polint_center_tree(GEN T, GEN R, GEN xa, GEN Va, GEN m2)
+{
+  long i, j, l = lg(gel(Va,1)), n = lg(xa);
+  GEN V = cgetg(l, t_COL);
+  for(i=1; i < l; i++)
+  {
+    pari_sp av = avma;
+    GEN ya = cgetg(n, t_VECSMALL);
+    for(j=1; j < n; j++)
+      ya[j] = mael(Va,j,i);
+    gel(V,i) = gerepilecopy(av, ZV_polint_center_tree(T, R, xa, ya, m2));
+  }
+  return V;
+}
+
+GEN
+nmV_polint_center_tree_worker(GEN Va, GEN T, GEN R, GEN xa, GEN m2)
+{
+  return ncV_polint_center_tree(T, R, xa, Va, m2);
+}
+
+static GEN
+nmV_polint_center_tree(GEN T, GEN R, GEN xa, GEN Ma, GEN m2)
+{
+  long i, j, l = lg(gel(Ma,1)), n = lg(xa);
+  long pending = 0, workid, cnt = 0;
+  struct pari_mt pt;
+  GEN worker, done, va, M;
+  GEN ya = cgetg(n, t_VEC);
+  worker = snm_closure(is_entry("_polint_worker"), mkvec4(T, R, xa, m2));
+  va = mkvec(gen_0);
+  M = cgetg(l, t_MAT);
+  if (DEBUGLEVEL) err_printf("Start parallel Chinese remainder: ");
+  mt_queue_start(&pt, worker);
+  for (i=1; i<l || pending; i++)
+  {
+    for(j=1; j < n; j++)
+      gel(ya,j) = gmael(Ma,j,i);
+    gel(va, 1) = ya;
+    mt_queue_submit(&pt, i, i<l? va: NULL);
+    done = mt_queue_get(&pt, &workid, &pending);
+    if (done)
+    {
+      gel(M,workid) = done;
+      if (DEBUGLEVEL) err_printf("%ld%% ",(++cnt)*100/(l-1));
+    }
+  }
+  if (DEBUGLEVEL) err_printf("\n");
+  mt_queue_end(&pt);
+  return M;
+}
+
+GEN
+Z_ZV_mod(GEN P, GEN xa)
 {
   pari_sp av = avma;
-  GEN Q = gel(B, 1), R = gel(B, 2);
-  long sQ = expi(Q);
-  GEN A = addii(remi2n(a, 3*s), mulii(R,shifti(a, -3*s)));
-  GEN q = shifti(mulii(shifti(A, sQ-3*s), Q), -sQ);
-  GEN r = subii(A, mulii(q, p));
-  GEN sr= subii(r,p);     /* Now 0 <= r < 4*p */
-  if (signe(sr)<0) return gerepileuptoint(av, r);
-  r=sr; sr = subii(r,p);  /* Now 0 <= r < 3*p */
-  if (signe(sr)<0) return gerepileuptoint(av, r);
-  r=sr; sr = subii(r,p);  /* Now 0 <= r < 2*p */
-  return gerepileuptoint(av, signe(sr)>=0 ? sr:r);
+  GEN T = ZV_producttree(xa);
+  return gerepileuptoleaf(av, Z_ZV_mod_tree(P, xa, T));
 }
 
-/* Montgomery reduction */
-
-INLINE ulong
-init_montdata(GEN N) { return (ulong) -invmod2BIL(mod2BIL(N)); }
-
-typedef struct muldata {
-  GEN N;
-  GEN iM;
-  ulong inv, s;
-  GEN (*res)(struct muldata *,GEN);
-  GEN (*mul2)(struct muldata *,GEN);
-} muldata;
-
-/* Montgomery reduction */
-static GEN
-_montred(muldata *D, GEN x)
+GEN
+Z_nv_mod(GEN P, GEN xa)
 {
-  return red_montgomery(x, D->N, D->inv);
+  return Z_ZV_mod(P, xa);
+}
+
+GEN
+ZX_nv_mod_tree(GEN P, GEN xa, GEN T)
+{
+  long i, j, l = lg(P), n = lg(xa)-1;
+  GEN V = cgetg(n+1, t_VEC);
+  for (j=1; j <= n; j++)
+  {
+    gel(V, j) = cgetg(l, t_VECSMALL);
+    mael(V, j, 1) = P[1]&VARNBITS;
+  }
+  for (i=2; i < l; i++)
+  {
+    GEN v = Z_ZV_mod_tree(gel(P, i), xa, T);
+    for (j=1; j <= n; j++)
+      mael(V, j, i) = v[j];
+  }
+  for (j=1; j <= n; j++)
+    (void) Flx_renormalize(gel(V, j), l);
+  return V;
 }
 
 static GEN
-_remii(muldata *D, GEN x) { return remii(x, D->N); }
-
-static GEN
-_remiibar(muldata *D, GEN x) { return Fp_rem_mBarrett(x, D->iM, D->s, D->N); }
-
-/* 2x mod N */
-static GEN
-_muli2red(muldata *D, GEN x)
+ZV_sqr(GEN z)
 {
-  GEN z = shifti(x,1);
-  return (cmpii(z,D->N) >= 0)? subii(z,D->N): z;
+  long i,l = lg(z);
+  GEN x = cgetg(l, t_VEC);
+  if (typ(z)==t_VECSMALL)
+    for (i=1; i<l; i++) gel(x,i) = sqru(z[i]);
+  else
+    for (i=1; i<l; i++) gel(x,i) = sqri(gel(z,i));
+  return x;
 }
+
 static GEN
-_muli2montred(muldata *D, GEN x)
+ZT_sqr(GEN z)
 {
-  GEN z = _muli2red(D,x);
-  long l = lgefint(D->N);
-  while (lgefint(z) > l) z = subii(z,D->N);
+  if (typ(z) == t_INT)
+    return sqri(z);
+  else
+  {
+    long i,l = lg(z);
+    GEN x = cgetg(l, t_VEC);
+    for (i=1; i<l; i++) gel(x,i) = ZT_sqr(gel(z,i));
+    return x;
+  }
+}
+
+static GEN
+ZV_invdivexact(GEN y, GEN x)
+{
+  long i, l = lg(y);
+  GEN z = cgetg(l,t_VEC);
+  if (typ(x)==t_VECSMALL)
+    for (i=1; i<l; i++)
+    {
+      pari_sp av = avma;
+      ulong a = Fl_inv(umodiu(diviuexact(gel(y,i),x[i]), x[i]), x[i]);
+      avma = av;
+      gel(z,i) = utoi(a);
+    }
+  else
+    for (i=1; i<l; i++)
+      gel(z,i) = Fp_inv(diviiexact(gel(y,i), gel(x,i)), gel(x,i));
   return z;
 }
+
 static GEN
-_mul(void *data, GEN x, GEN y)
+ZV_chinesetree(GEN T, GEN xa)
 {
-  muldata *D = (muldata *)data;
-  return D->res(D, mulii(x,y));
+  GEN T2 = ZT_sqr(T), xa2 = ZV_sqr(xa);
+  GEN mod = gmael(T,lg(T)-1,1);
+  return ZV_invdivexact(Z_ZV_mod_tree(mod, xa2, T2), xa);
 }
+
 static GEN
-_sqr(void *data, GEN x)
+gc_chinese(pari_sp av, GEN T, GEN a, GEN *pt_mod)
 {
-  muldata *D = (muldata *)data;
-  return D->res(D, sqri(x));
+  if (!pt_mod)
+    return gerepileupto(av, a);
+  else
+  {
+    GEN mod = gmael(T, lg(T)-1, 1);
+    gerepileall(av, 2, &a, &mod);
+    *pt_mod = mod;
+    return a;
+  }
 }
-static GEN
-_m2sqr(void *data, GEN x)
+
+GEN
+ZV_chinese_tree(GEN A, GEN P, GEN T, GEN *pt_mod)
 {
-  muldata *D = (muldata *)data;
-  return D->mul2(D, D->res(D, sqri(x)));
+  pari_sp av = avma;
+  GEN R = ZV_chinesetree(T, P);
+  GEN a = ZV_polint_tree(T, R, P, A);
+  return gc_chinese(av, T, a, pt_mod);
 }
+
+GEN
+ZV_chinese(GEN A, GEN P, GEN *pt_mod)
+{
+  pari_sp av = avma;
+  GEN T = ZV_producttree(P);
+  GEN R = ZV_chinesetree(T, P);
+  GEN a = ZV_polint_tree(T, R, P, A);
+  return gc_chinese(av, T, a, pt_mod);
+}
+
+GEN
+ncV_chinese_center(GEN A, GEN P, GEN *pt_mod)
+{
+  pari_sp av = avma;
+  GEN T = ZV_producttree(P);
+  GEN R = ZV_chinesetree(T, P);
+  GEN m2 = shifti(gmael(T, lg(T)-1, 1), -1);
+  GEN a = ncV_polint_center_tree(T, R, P, A, m2);
+  return gc_chinese(av, T, a, pt_mod);
+}
+
+GEN
+nmV_chinese_center(GEN A, GEN P, GEN *pt_mod)
+{
+  pari_sp av = avma;
+  GEN T = ZV_producttree(P);
+  GEN R = ZV_chinesetree(T, P);
+  GEN m2 = shifti(gmael(T, lg(T)-1, 1), -1);
+  GEN a = nmV_polint_center_tree(T, R, P, A, m2);
+  return gc_chinese(av, T, a, pt_mod);
+}
+
+/**********************************************************************
+ **                                                                  **
+ **                    Powering  over (Z/NZ)^*, small N              **
+ **                                                                  **
+ **********************************************************************/
 
 ulong
 Fl_powu_pre(ulong x, ulong n0, ulong p, ulong pi)
@@ -2466,6 +2806,134 @@ Fl_powu(ulong x, ulong n0, ulong p)
   }
 }
 
+/* Reduce data dependency to maximize internal parallelism */
+GEN
+Fl_powers_pre(ulong x, long n, ulong p, ulong pi)
+{
+  long i, k;
+  GEN powers = cgetg(n + 2, t_VECSMALL);
+  powers[1] = 1; if (n == 0) return powers;
+  powers[2] = x;
+  for (i = 3, k=2; i <= n; i+=2, k++)
+  {
+    powers[i] = Fl_mul_pre(powers[k], powers[k], p, pi);
+    powers[i+1] = Fl_mul_pre(powers[k], powers[k+1], p, pi);
+  }
+  if (i==n+1)
+    powers[i] = Fl_mul_pre(powers[k], powers[k], p, pi);
+  return powers;
+}
+
+GEN
+Fl_powers(ulong x, long n, ulong p)
+{
+  return Fl_powers_pre(x, n, p, get_Fl_red(p));
+}
+
+/**********************************************************************
+ **                                                                  **
+ **                    Powering  over (Z/NZ)^*, large N              **
+ **                                                                  **
+ **********************************************************************/
+
+/* modified Barrett reduction with one fold */
+/* See Fast Modular Reduction, W. Hasenplaugh, G. Gaubatz, V. Gopal, ARITH 18 */
+
+static GEN
+Fp_invmBarrett(GEN p, long s)
+{
+  GEN R, Q = dvmdii(int2n(3*s),p,&R);
+  return mkvec2(Q,R);
+}
+
+/* a <= (N-1)^2, 2^(2s-2) <= N < 2^(2s). Return 0 <= r < N such that
+ * a = r (mod N) */
+static GEN
+Fp_rem_mBarrett(GEN a, GEN B, long s, GEN N)
+{
+  pari_sp av = avma;
+  GEN P = gel(B, 1), Q = gel(B, 2); /* 2^(3s) = P N + Q, 0 <= Q < N */
+  long t = expi(P)+1; /* 2^(t-1) <= P < 2^t */
+  GEN u = shifti(a, -3*s), v = remi2n(a, 3*s); /* a = 2^(3s)u + v */
+  GEN A = addii(v, mulii(Q,u)); /* 0 <= A < 2^(3s+1) */
+  GEN q = shifti(mulii(shifti(A, t-3*s), P), -t); /* A/N - 4 < q <= A/N */
+  GEN r = subii(A, mulii(q, N));
+  GEN sr= subii(r,N);     /* 0 <= r < 4*N */
+  if (signe(sr)<0) return gerepileuptoint(av, r);
+  r=sr; sr = subii(r,N);  /* 0 <= r < 3*N */
+  if (signe(sr)<0) return gerepileuptoint(av, r);
+  r=sr; sr = subii(r,N);  /* 0 <= r < 2*N */
+  return gerepileuptoint(av, signe(sr)>=0 ? sr:r);
+}
+
+/* Montgomery reduction */
+
+INLINE ulong
+init_montdata(GEN N) { return (ulong) -invmod2BIL(mod2BIL(N)); }
+
+typedef struct muldata {
+  GEN N;
+  GEN iM;
+  ulong inv, s;
+  GEN (*res)(struct muldata *,GEN);
+  GEN (*mul2)(struct muldata *,GEN);
+} muldata;
+
+/* Montgomery reduction */
+static GEN
+_montred(muldata *D, GEN x)
+{
+  return red_montgomery(x, D->N, D->inv);
+}
+
+static GEN
+_remii(muldata *D, GEN x) { return remii(x, D->N); }
+
+static GEN
+_remiibar(muldata *D, GEN x) {
+#if DEBUG
+  GEN r = Fp_rem_mBarrett(x, D->iM, D->s, D->N);
+  if (cmpii(r, D->N) >= 0) pari_err_BUG("Rp_rem_mBarrett");
+  return r;
+#else
+  return Fp_rem_mBarrett(x, D->iM, D->s, D->N);
+#endif
+}
+
+/* 2x mod N */
+static GEN
+_muli2red(muldata *D, GEN x)
+{
+  GEN z = shifti(x,1);
+  return (cmpii(z,D->N) >= 0)? subii(z,D->N): z;
+}
+static GEN
+_muli2montred(muldata *D, GEN x)
+{
+  GEN z = _muli2red(D,x);
+  long l = lgefint(D->N);
+  while (lgefint(z) > l) z = subii(z,D->N);
+  return z;
+}
+static GEN
+_mul(void *data, GEN x, GEN y)
+{
+  muldata *D = (muldata *)data;
+  return D->res(D, mulii(x,y));
+}
+static GEN
+_sqr(void *data, GEN x)
+{
+  muldata *D = (muldata *)data;
+  return D->res(D, sqri(x));
+}
+static GEN
+_m2sqr(void *data, GEN x)
+{
+  muldata *D = (muldata *)data;
+  return D->mul2(D, D->res(D, sqri(x)));
+}
+
 static long
 Fp_select_red(GEN *y, ulong k, GEN N, long lN, muldata *D)
 {
@@ -2503,7 +2971,7 @@ Fp_powu(GEN A, ulong k, GEN N)
   pari_sp av;
 
   if (lN == 3) {
-    ulong n = (ulong)N[2];
+    ulong n = uel(N,2);
     return utoi( Fl_powu(umodiu(A, n), k, n) );
   }
   if (k <= 2)
@@ -2587,12 +3055,14 @@ Fp_pow(GEN A, GEN K, GEN N)
           /* CRT: = a^K (mod n1), = 0 (mod n2)*/
           return utoi( Fl_mul(Fl_powu(a, k, n1), n2 * Fl_inv(n2,n1), n) );
         }
+        /* gcd(a,n) = 1 */
+        k = umodiu(K, eulerphiu(n));
       }
-      /* gcd(a,n) = 1 */
-      k = umodiu(K, eulerphiu(n));
+      else
+        k = umodiu(negi(K), eulerphiu(n));
     }
     else
-      k = (ulong)K[2];
+      k = uel(K,2);
     return utoi(Fl_powu(a, k, n));
   }
 
@@ -2629,6 +3099,20 @@ Fp_pow(GEN A, GEN K, GEN N)
 
 static GEN
 _Fp_mul(void *E, GEN x, GEN y) { return Fp_mul(x,y,(GEN)E); }
+
+static GEN
+_Fp_sqr(void *E, GEN x) { return Fp_sqr(x,(GEN)E); }
+
+static GEN
+_Fp_one(void *E) { (void) E; return gen_1; }
+
+GEN
+Fp_powers(GEN x, long n, GEN p)
+{
+  if (lgefint(p) == 3)
+    return Flv_to_ZV(Fl_powers(umodiu(x, uel(p, 2)), n, uel(p, 2)));
+  return gen_powers(x, n, 1, (void*)p, _Fp_sqr, _Fp_mul, _Fp_one);
+}
 
 static GEN
 _Fp_pow(void *E, GEN x, GEN n) { return Fp_pow(x,n,(GEN)E); }
@@ -3018,6 +3502,12 @@ Fp_log_index(GEN a, GEN b, GEN m, GEN p)
   return gerepileuptoint(av, l);
 }
 
+static int
+Fp_log_use_index(long e, long p)
+{
+  return (e >= 27 && 20*(p+6)<=e*e);
+}
+
 /* Trivial cases a = 1, -1. Return x s.t. g^x = a or [] if no such x exist */
 static GEN
 Fp_easylog(void *E, GEN a, GEN g, GEN ord)
@@ -3038,7 +3528,7 @@ Fp_easylog(void *E, GEN a, GEN g, GEN ord)
     if (!equalii(Fp_pow(g, t, p), a)) { avma = av; return cgetg(1, t_VEC); }
     avma = av2; return gerepileuptoint(av, t);
   }
-  if (typ(ord)==t_INT && expi(ord)>=27 && BPSW_psp(p))
+  if (typ(ord)==t_INT && BPSW_psp(p) && Fp_log_use_index(expi(ord),expi(p)))
     return Fp_log_index(a, g, ord, p);
   avma = av; return NULL; /* not easy */
 }
@@ -3047,8 +3537,13 @@ GEN
 Fp_log(GEN a, GEN g, GEN ord, GEN p)
 {
   GEN v = dlog_get_ordfa(ord);
-  ord = mkvec2(gel(v,1),ZM_famat_limit(gel(v,2),int2n(27)));
-  return gen_PH_log(a,g,ord,(void*)p,&Fp_star);
+  GEN F = gmael(v,2,1);
+  long lF = lg(F)-1, lmax;
+  if (lF == 0) return equali1(a)? gen_0: cgetg(1, t_VEC);
+  lmax = expi(gel(F,lF));
+  if (BPSW_psp(p) && Fp_log_use_index(lmax,expi(p)))
+    v = mkvec2(gel(v,1),ZM_famat_limit(gel(v,2),int2n(27)));
+  return gen_PH_log(a,g,v,(void*)p,&Fp_star);
 }
 
 /* find x such that h = g^x mod N > 1, N = prod_{i <= l} P[i]^E[i], P[i] prime.
@@ -3077,9 +3572,9 @@ znlog_rec(GEN h, GEN g, GEN N, GEN P, GEN E, GEN PHI)
   if (hp == gen_0 || gp == gen_0) return NULL;
   if (equaliu(p, 2))
   {
-    GEN N = int2n(e);
-    ogpe = Zp_order(gpe, gen_2, e, N);
-    a = Fp_log(hpe, gpe, ogpe, N);
+    GEN n = int2n(e);
+    ogpe = Zp_order(gpe, gen_2, e, n);
+    a = Fp_log(hpe, gpe, ogpe, n);
     if (typ(a) != t_INT) return NULL;
   }
   else
@@ -3294,10 +3789,12 @@ GEN
 mulu_interval(ulong a, ulong b)
 {
   pari_sp av = avma;
-  ulong k, l, N, n = b - a + 1;
+  ulong k, l, N, n;
   long lx;
   GEN x;
 
+  if (!a) return gen_0;
+  n = b - a + 1;
   if (n < 61)
   {
     x = utoi(a);
@@ -3313,7 +3810,32 @@ mulu_interval(ulong a, ulong b)
   }
   if (l == k) gel(x,lx++) = utoipos(k);
   setlg(x, lx);
-  return gerepileuptoint(av, divide_conquer_prod(x, mulii));
+  return gerepileuptoint(av, ZV_prod(x));
+}
+GEN
+muls_interval(long a, long b)
+{
+  pari_sp av = avma;
+  long lx, k, l, N, n = b - a + 1;
+  GEN x;
+
+  if (a <= 0 && b >= 0) return gen_0;
+  if (n < 61)
+  {
+    x = stoi(a);
+    for (k=a+1; k<=b; k++) x = mulsi(k,x);
+    return gerepileuptoint(av, x);
+  }
+  lx = 1; x = cgetg(2 + n/2, t_VEC);
+  N = b + a;
+  for (k = a;; k++)
+  {
+    l = N - k; if (l <= k) break;
+    gel(x,lx++) = mulss(k,l);
+  }
+  if (l == k) gel(x,lx++) = stoi(k);
+  setlg(x, lx);
+  return gerepileuptoint(av, ZV_prod(x));
 }
 
 GEN
@@ -3381,7 +3903,7 @@ Qsfcont(GEN a, GEN b, GEN y, ulong k)
   GEN  z, c;
   ulong i, l, ly = lgefint(b);
 
-  /* times log(2) / log2( (1+sqrt(5)) / 2 )  */
+  /* times 1 / log2( (1+sqrt(5)) / 2 )  */
   l = (ulong)(3 + bit_accuracy_mul(ly, 1.44042009041256));
   if (k > 0 && k+1 > 0 && l > k+1) l = k+1; /* beware overflow */
   if (l > LGBITS) l = LGBITS;
@@ -3565,11 +4087,10 @@ contfracpnqn(GEN x, long n)
   long i, lx = lg(x);
   GEN M,A,B, p0,p1, q0,q1;
 
-  p0 = gen_1; q0 = gen_0;
   if (lx == 1)
   {
     if (! is_matvec_t(typ(x))) pari_err_TYPE("pnqn",x);
-    if (n == 0) retmkmat(mkcol2(p0, q0));
+    if (n >= 0) return cgetg(1,t_MAT);
     return matid(2);
   }
   switch(typ(x))
@@ -3587,16 +4108,20 @@ contfracpnqn(GEN x, long n)
     default: pari_err_TYPE("pnqn",x);
       return NULL; /*not reached*/
   }
+  p1 = gel(A,1);
+  q1 = B? gel(B,1): gen_1; /* p[0], q[0] */
   if (n >= 0)
   {
-    if (n == 0) { avma = av; retmkmat(mkcol2(p0, q0)); }
-    lx = minss(lx, n+1);
+    lx = minss(lx, n+2);
+    if (lx == 2) return gerepilecopy(av, mkmat(mkcol2(p1,q1)));
   }
-  M = cgetg(lx+1, t_MAT);
-  p1 = gel(A,1);
-  q1 = B? gel(B,1): gen_1;
-  gel(M,1) = mkcol2(p0,q0);
-  gel(M,2) = mkcol2(p1,q1);
+  else if (lx == 2)
+    return gerepilecopy(av, mkmat2(mkcol2(p1,q1), mkcol2(gen_1,gen_0)));
+  /* lx >= 3 */
+  p0 = gen_1;
+  q0 = gen_0; /* p[-1], q[-1] */
+  M = cgetg(lx, t_MAT);
+  gel(M,1) = mkcol2(p1,q1);
   for (i=2; i<lx; i++)
   {
     GEN a = gel(A,i), p2,q2;
@@ -3607,13 +4132,33 @@ contfracpnqn(GEN x, long n)
     }
     p2 = gadd(gmul(a,p1),p0); p0=p1; p1=p2;
     q2 = gadd(gmul(a,q1),q0); q0=q1; q1=q2;
-    gel(M,i+1) = mkcol2(p1,q1);
+    gel(M,i) = mkcol2(p1,q1);
   }
-  if (n < 0) M = mkmat2(gel(M,lx), gel(M,lx-1));
+  if (n < 0) M = mkmat2(gel(M,lx-1), gel(M,lx-2));
   return gerepilecopy(av, M);
 }
 GEN
 pnqn(GEN x) { return contfracpnqn(x,-1); }
+/* x = [a0, ..., an] from gboundcf, n >= 0;
+ * return [[p0, ..., pn], [q0,...,qn]] */
+GEN
+ZV_allpnqn(GEN x)
+{
+  long i, lx = lg(x);
+  GEN p0, p1, q0, q1, p2, q2, P,Q, v = cgetg(3,t_VEC);
+
+  gel(v,1) = P = cgetg(lx, t_VEC);
+  gel(v,2) = Q = cgetg(lx, t_VEC);
+  p0 = gen_1; q0 = gen_0;
+  gel(P, 1) = p1 = gel(x,1); gel(Q, 1) = q1 = gen_1;
+  for (i=2; i<lx; i++)
+  {
+    GEN a = gel(x,i);
+    gel(P, i) = p2 = addmulii(p0, a, p1); p0 = p1; p1 = p2;
+    gel(Q, i) = q2 = addmulii(q0, a, q1); q0 = q1; q1 = q2;
+  }
+  return v;
+}
 
 /* write Mod(x,N) as a/b, gcd(a,b) = 1, b <= B (no condition if B = NULL) */
 static GEN
@@ -3794,7 +4339,10 @@ bestappr_Q(GEN x, GEN k)
       return gerepilecopy(av, a);
     }
 
-    case t_COMPLEX: case t_POLMOD: case t_POL: case t_SER: case t_RFRAC:
+    case t_SER:
+      if (ser_isexactzero(x)) return gcopy(x);
+      /* fall through */
+    case t_COMPLEX: case t_POLMOD: case t_POL: case t_RFRAC:
     case t_VEC: case t_COL: case t_MAT:
       y = cgetg_copy(x, &lx);
       if (lontyp[tx] == 1) i = 1; else { y[1] = x[1]; i = 2; }
@@ -3947,13 +4495,13 @@ update_f(GEN f, GEN a)
 GEN
 quadunit(GEN x)
 {
-  pari_sp av = avma, av2, lim;
+  pari_sp av = avma, av2;
   GEN pol, y, a, u, v, sqd, f;
   long r;
 
   check_quaddisc_real(x, &r, "quadunit");
   pol = quadpoly(x);
-  sqd = sqrti(x); av2 = avma; lim = stack_lim(av2,2);
+  sqd = sqrti(x); av2 = avma;
   a = shifti(addsi(r,sqd),-1);
   f = mkmat2(mkcol2(a, gen_1), mkcol2(gen_1, gen_0)); /* [a,0; 1,0] */
   u = stoi(r); v = gen_2;
@@ -3976,7 +4524,7 @@ quadunit(GEN x)
     }
     update_f(f,a);
     u = u1; v = v1;
-    if (low_stack(lim, stack_lim(av2,2)))
+    if (gc_needed(av2,2))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"quadunit");
       gerepileall(av2,4, &a,&f,&u,&v);
@@ -3989,7 +4537,7 @@ quadunit(GEN x)
 GEN
 quadregulator(GEN x, long prec)
 {
-  pari_sp av = avma, av2, lim;
+  pari_sp av = avma, av2;
   GEN R, rsqd, u, v, sqd;
   long r, Rexpo;
 
@@ -3997,7 +4545,7 @@ quadregulator(GEN x, long prec)
   sqd = sqrti(x);
   rsqd = gsqrt(x,prec);
   Rexpo = 0; R = real2n(1, prec); /* = 2 */
-  av2 = avma; lim = stack_lim(av2,2);
+  av2 = avma;
   u = stoi(r); v = gen_2;
   for(;;)
   {
@@ -4018,7 +4566,7 @@ quadregulator(GEN x, long prec)
     Rexpo += expo(R); setexpo(R,0);
     u = u1; v = v1;
     if (Rexpo & ~EXPOBITS) pari_err_OVERFLOW("quadregulator [exponent]");
-    if (low_stack(lim, stack_lim(av2,2)))
+    if (gc_needed(av2,2))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"quadregulator");
       gerepileall(av2,3, &R,&u,&v);
@@ -4039,10 +4587,45 @@ quadregulator(GEN x, long prec)
 /**                            CLASS NUMBER                             **/
 /**                                                                     **/
 /*************************************************************************/
-static int qfb_is_1(GEN f) { return equali1(gel(f,1)); }
-static GEN qfb_pow(void *E, GEN f, GEN n) { (void)E; return powgi(f,n); }
-static const struct bb_group qfb_group={ NULL,qfb_pow,NULL,NULL,
-                                         NULL,qfb_is_1,NULL};
+
+int
+qfb_equal1(GEN f) { return equali1(gel(f,1)); }
+
+static GEN qfi_pow(void *E, GEN f, GEN n)
+{ return E? nupow(f,n,(GEN)E): powgi(f,n); }
+static GEN qfi_comp(void *E, GEN f, GEN g)
+{ return E? nucomp(f,g,(GEN)E): qficomp(f,g); }
+static const struct bb_group qfi_group={ qfi_comp,qfi_pow,NULL,hash_GEN,
+                                         gidentical,qfb_equal1,NULL};
+
+GEN
+qfi_order(GEN q, GEN o)
+{ return gen_order(q, o, NULL, &qfi_group); }
+
+GEN
+qfi_log(GEN a, GEN g, GEN o)
+{ return gen_PH_log(a, g, o, NULL, &qfi_group); }
+
+GEN
+qfi_Shanks(GEN a, GEN g, long n)
+{
+  pari_sp av = avma;
+  GEN T, X;
+  long rt_n, c;
+
+  a = redimag(a);
+  g = redimag(g);
+
+  rt_n = sqrt(n);
+  c = n / rt_n;
+  c = (c * rt_n < n + 1) ? c + 1 : c;
+
+  T = gen_Shanks_init(g, rt_n, NULL, &qfi_group);
+  X = gen_Shanks(T, a, c, NULL, &qfi_group);
+
+  if (!X) { avma = av; return X; }
+  return gerepileuptoint(av, X);
+}
 
 GEN
 qfbclassno0(GEN x,long flag)
@@ -4056,43 +4639,66 @@ qfbclassno0(GEN x,long flag)
   return NULL; /* not reached */
 }
 
-/* f^h = 1, return order(f) */
+/* f^h = 1, return order(f). Set *pfao to its factorization */
 static GEN
-find_order(GEN f, GEN h) { return gen_order(f, h, NULL, &qfb_group); }
-
-static GEN
-end_classno(GEN h, GEN hin, GEN forms)
+find_order(void *E, GEN f, GEN h, GEN *pfao)
 {
-  GEN a, b, p1, q, fh, fg, f = gel(forms,1);
-  long i, com, l = lg(forms);
+  GEN v = gen_factored_order(f, h, E, &qfi_group);
+  *pfao = gel(v,2); return gel(v,1);
+}
 
-  h = find_order(f,h); /* H = <f> */
-  q = diviiround(hin, h); /* approximate order of G/H */
-  for (i=2; i < l; i++)
+static int
+ok_q(GEN q, GEN h, GEN d2, long r2)
+{
+  if (d2)
   {
-    pari_sp av = avma;
-    fg = powgi(gel(forms,i), h);
-    fh = powgi(fg, q);
-    a = gel(fh,1);
-    if (equali1(a)) continue;
-    b = gel(fh,2); p1 = fg;
-    for (com=1; ; com++, p1 = gmul(p1,fg))
-      if (equalii(gel(p1,1), a) && absi_equal(gel(p1,2), b)) break;
-    if (signe(gel(p1,2)) == signe(b)) com = -com;
-    /* f_i ^ h(q+com) = 1 */
-    q = addsi(com,q);
-    if (gequal0(q))
-    { /* f^(ih) != 1 for all 0 < i <= oldq. Happen if the original upper bound
-         for h was wrong */
-      ulong c;
-      p1 = fh;
-      for (c=1; ; c++, p1 = gmul(p1,fh))
-        if (qfb_is_1(p1)) break;
-      q = mulsi(-com, find_order(fh, utoipos(c)));
-    }
-    q = gerepileuptoint(av, q);
+    if (r2 <= 2 && !mpodd(q)) return 0;
+    return is_pm1(coprime_part(q,d2));
   }
-  return mulii(q,h);
+  else
+  {
+    if (r2 <= 1 && !mpodd(q)) return 0;
+    return is_pm1(coprime_part(q,h));
+  }
+}
+
+/* a,b given by their factorizations. Return factorization of lcm(a,b).
+ * Set A,B such that A*B = lcm(a, b), (A,B)=1, A|a, B|b */
+static GEN
+split_lcm(GEN a, GEN Fa, GEN b, GEN Fb, GEN *pA, GEN *pB)
+{
+  GEN P = ZV_union_shallow(gel(Fa,1), gel(Fb,1));
+  GEN A = gen_1, B = gen_1;
+  long i, l = lg(P);
+  GEN E = cgetg(l, t_COL);
+  for (i=1; i<l; i++)
+  {
+    GEN p = gel(P,i);
+    long va = Z_pval(a,p);
+    long vb = Z_pval(b,p);
+    if (va < vb)
+    {
+      B = mulii(B,powiu(p,vb));
+      gel(E,i) = utoi(vb);
+    }
+    else
+    {
+      A = mulii(A,powiu(p,va));
+      gel(E,i) = utoi(va);
+    }
+  }
+  *pA = A;
+  *pB = B; return mkmat2(P,E);
+}
+
+/* g1 has order d1, f has order o, replace g1 by an element of order lcm(d1,o)*/
+static void
+update_g1(GEN *pg1, GEN *pd1, GEN *pfad1, GEN f, GEN o, GEN fao)
+{
+  GEN A,B, g1 = *pg1, d1 = *pd1;
+  *pfad1 = split_lcm(d1,*pfad1, o,fao, &A,&B);
+  *pg1 = gmul(powgi(g1, diviiexact(d1,A)),  powgi(f, diviiexact(o,B)));
+  *pd1 = mulii(A,B); /* g1 has order d1 <- lcm(d1,o) */
 }
 
 /* Write x = Df^2, where D = fundamental discriminant,
@@ -4172,9 +4778,93 @@ two_rank(GEN x)
 
 static GEN
 sqr_primeform(GEN x, ulong p) { return redimag(qfisqr(primeform_u(x, p))); }
+/* return a set of forms hopefully generating Cl(K)^2; set L ~ L(chi_D,1) */
+static GEN
+get_forms(GEN D, GEN *pL)
+{
+  const long MAXFORM = 20;
+  GEN L, sqrtD = gsqrt(absi(D),DEFAULTPREC), forms = vectrunc_init(MAXFORM+1);
+  long s, nforms = 0;
+  ulong p;
+  forprime_t S;
+  L = mulrr(divrr(sqrtD,mppi(DEFAULTPREC)), dbltor(1.005));/*overshoot by 0.5%*/
+  s = itos_or_0( truncr(shiftr(sqrtr(sqrtD), 1)) );
+  if (!s) pari_err_OVERFLOW("classno [discriminant too large]");
+  if      (s < 10)   s = 200;
+  else if (s < 20)   s = 1000;
+  else if (s < 5000) s = 5000;
+  u_forprime_init(&S, 2, s);
+  while ( (p = u_forprime_next(&S)) )
+  {
+    long d, k = kroiu(D,p);
+    pari_sp av2;
+    if (!k) continue;
+    if (k > 0)
+    {
+      if (++nforms < MAXFORM) vectrunc_append(forms, sqr_primeform(D,p));
+      d = p-1;
+    }
+    else
+      d = p+1;
+    av2 = avma; affrr(divru(mulur(p,L),d), L); avma = av2;
+  }
+  *pL = L; return forms;
+}
 
-static ulong
-_low(GEN x) { return signe(x)? mod2BIL(x): 0; }
+/* h ~ #G, return o = order of f, set fao = its factorization */
+static  GEN
+Shanks_order(void *E, GEN f, GEN h, GEN *pfao)
+{
+  long s = minss(itos(sqrti(h)), 10000);
+  GEN T = gen_Shanks_init(f, s, E, &qfi_group);
+  GEN v = gen_Shanks(T, ginv(f), ULONG_MAX, E, &qfi_group);
+  return find_order(E, f, addiu(v,1), pfao);
+}
+
+/* if g = 1 in  G/<f> ? */
+static int
+equal1(void *E, GEN T, ulong N, GEN g)
+{ return !!gen_Shanks(T, g, N, E, &qfi_group); }
+
+/* Order of 'a' in G/<f>, T = gen_Shanks_init(f,n), order(f) < n*N
+ * FIXME: should be gen_order, but equal1 has the wrong prototype */
+static GEN
+relative_order(void *E, GEN a, GEN o, ulong N,  GEN T)
+{
+  pari_sp av = avma;
+  long i, l;
+  GEN m;
+
+  m = dlog_get_ordfa(o);
+  if (!m) pari_err_TYPE("gen_order [missing order]",a);
+  o = gel(m,1);
+  m = gel(m,2); l = lgcols(m);
+  for (i = l-1; i; i--)
+  {
+    GEN t, y, p = gcoeff(m,i,1);
+    long j, e = itos(gcoeff(m,i,2));
+    if (l == 2) {
+      t = gen_1;
+      y = a;
+    } else {
+      t = diviiexact(o, powiu(p,e));
+      y = powgi(a, t);
+    }
+    if (equal1(E, T,N,y)) o = t;
+    else {
+      for (j = 1; j < e; j++)
+      {
+        y = powgi(y, p);
+        if (equal1(E, T,N,y)) break;
+      }
+      if (j < e) {
+        if (j > 1) p = powiu(p, j);
+        o = mulii(t, p);
+      }
+    }
+  }
+  return gerepilecopy(av, o);
+}
 
 /* h(x) for x<0 using Baby Step/Giant Step.
  * Assumes G is not too far from being cyclic.
@@ -4183,12 +4873,10 @@ _low(GEN x) { return signe(x)? mod2BIL(x): 0; }
 GEN
 classno(GEN x)
 {
-  const long MAXFORM = 12;
-  pari_sp av = avma, av2, lim;
-  long r2, p, nforms, k, i, j, com, s;
-  GEN forms, count, index, tabla, tablb, hash, p1, p2;
-  GEN hin, h, f, fh, fg, ftest, Hf, D;
-  forprime_t S;
+  pari_sp av = avma;
+  long r2, k, s, i, l;
+  GEN forms, hin, Hf, D, g1, d1, d2, q, L, fad1, order_bound;
+  void *E;
 
   if (signe(x) >= 0) return classno2(x);
 
@@ -4197,85 +4885,79 @@ classno(GEN x)
 
   Hf = conductor_part(x, k, &D, NULL);
   if (cmpiu(D,12) <= 0) return gerepilecopy(av, Hf);
+  forms =  get_forms(D, &L);
+  r2 = two_rank(D);
+  hin = roundr(shiftr(L, -r2)); /* rough approximation for #G, G = Cl(K)^2 */
 
-  p2 = gsqrt(absi(D),DEFAULTPREC);
-  p1 = mulrr(divrr(p2,mppi(DEFAULTPREC)), dbltor(1.005)); /*overshoot by 0.5%*/
-  s = itos_or_0( truncr(shiftr(sqrtr(p2), 1)) );
-  if (!s) pari_err_OVERFLOW("classno [discriminant too large]");
-  if      (s < 10)   s = 200;
-  else if (s < 20)   s = 1000;
-  else if (s < 5000) s = 5000;
-  forms = vectrunc_init(MAXFORM+1);
-
-  u_forprime_init(&S, 2, s);
-  nforms = 0;
-  while ( (p = u_forprime_next(&S)) )
+  l = lg(forms);
+  order_bound = const_vec(l-1, NULL);
+  E = expi(D) > 60? (void*)sqrtnint(shifti(absi(D),-2),4): NULL;
+  g1 = gel(forms,1);
+  gel(order_bound,1) = d1 = Shanks_order(E, g1, hin, &fad1);
+  q = diviiround(hin, d1); /* approximate order of G/<g1> */
+  d2 = NULL; /* not computed yet */
+  if (is_pm1(q)) goto END;
+  for (i=2; i < l; i++)
   {
-    long d, k = kroiu(D,p);
-    pari_sp av3;
-    if (!k) continue;
-    if (k > 0)
+    GEN o, fao, a, F, fd, f = gel(forms,i);
+    fd = powgi(f, d1); if (is_pm1(gel(fd,1))) continue;
+    F = powgi(fd, q);
+    a = gel(F,1);
+    o = is_pm1(a)? find_order(E, fd, q, &fao): Shanks_order(E, fd, q, &fao);
+    /* f^(d1 q) = 1 */
+    fao = merge_factor(fad1,fao, (void*)&cmpii, &cmp_nodata);
+    o = find_order(E, f, fao, &fao);
+    gel(order_bound,i) = o;
+    /* o = order of f, fao = factor(o) */
+    update_g1(&g1,&d1,&fad1, f,o,fao);
+    q = diviiround(hin, d1);
+    if (is_pm1(q)) goto END;
+  }
+  /* very probably d1 = expo(Cl^2(K)), q ~ #Cl^2(K) / d1 */
+  if (expi(q) > 3)
+  { /* q large: compute d2, 2nd elt divisor */
+    ulong N, n = 2*itou(sqrti(d1));
+    GEN D = d1, T = gen_Shanks_init(g1, n, E, &qfi_group);
+    d2 = gen_1;
+    N = itou( gceil(gdivgs(d1,n)) ); /* order(g1) <= n*N */
+    for (i = 1; i < l; i++)
     {
-      if (++nforms < MAXFORM) vectrunc_append(forms, sqr_primeform(D,p));
-      d = p - 1;
+      GEN d, f = gel(forms,i), B = gel(order_bound,i);
+      if (!B) B = find_order(E, f, fad1, /*junk*/&d);
+      f = powgi(f,d2);
+      if (equal1(E, T,N,f)) continue;
+      B = gdiv(B,d2); if (typ(B) == t_FRAC) B = gel(B,1);
+      /* f^B = 1 */
+      d = relative_order(E, f, B, N,T);
+      d2= mulii(d,d2);
+      D = mulii(d1,d2);
+      q = diviiround(hin,D);
+      if (is_pm1(q)) { d1 = D; goto END; }
+    }
+    /* very probably, d2 is the 2nd elementary divisor */
+    d1 = D; /* product of first two elt divisors */
+  }
+  /* impose q | d2^oo (d1^oo if d2 not computed), and compatible with known
+   * 2-rank */
+  if (!ok_q(q,d1,d2,r2))
+  {
+    GEN q0 = q;
+    long d;
+    if (cmpii(mulii(q,d1), hin) < 0)
+    { /* try q = q0+1,-1,+2,-2 */
+      d = 1;
+      do { q = addis(q0,d); d = d>0? -d: 1-d; } while(!ok_q(q,d1,d2,r2));
     }
     else
-      d = p + 1;
-    av3 = avma; affrr(divru(mulur(p,p1),d), p1);
-    avma = av3;
-  }
-  r2 = two_rank(D);
-  h = hin = roundr(shiftr(p1, -r2));
-  s = 2*itos(gceil(sqrtnr(p1, 4)));
-  if (s > 10000) s = 10000;
-
-  count = new_chunk(256); for (i=0; i<=255; i++) count[i]=0;
-  index = new_chunk(257);
-  tabla = new_chunk(10000);
-  tablb = new_chunk(10000);
-  hash  = new_chunk(10000);
-  f = gel(forms,1);
-  p1 = fh = powgi(f, h);
-  for (i=0; i<s; i++, p1 = qficomp(p1,f))
-  {
-    tabla[i] = _low(gel(p1,1));
-    tablb[i] = _low(gel(p1,2)); count[tabla[i]&255]++;
-  }
-  /* follow the idea of counting sort to avoid maintaining linked lists in
-   * hashtable */
-  index[0]=0; for (i=0; i< 255; i++) index[i+1] = index[i]+count[i];
-  /* index[i] = # of forms hashing to <= i */
-  for (i=0; i<s; i++) hash[ index[tabla[i]&255]++ ] = i;
-  index[0]=0; for (i=0; i<=255; i++) index[i+1] = index[i]+count[i];
-  /* hash[index[i-1]..index[i]-1] = forms hashing to i */
-
-  fg = gpowgs(f,s); av2 = avma; lim = stack_lim(av2,2);
-  ftest = gpowgs(p1,0);
-  for (com=0; ; com++)
-  {
-    long j1, k, l;
-    GEN a, b;
-    a = gel(ftest,1); k = _low(a);
-    b = gel(ftest,2); l = _low(b); j = k&255;
-    for (j1=index[j]; j1 < index[j+1]; j1++)
-    {
-      long j2 = hash[j1];
-      if (tabla[j2] == k && tablb[j2] == l)
-      {
-        p1 = gmul(gpowgs(f,j2),fh);
-        if (equalii(gel(p1,1), a) && absi_equal(gel(p1,2), b))
-        { /* p1 = ftest or ftest^(-1), we are done */
-          if (signe(gel(p1,2)) == signe(b)) com = -com;
-          h = addii(addis(h,j2), mulss(s,com));
-          h = end_classno(h, hin, forms);
-          return gerepileuptoint(av, shifti(mulii(h,Hf), r2));
-        }
-      }
+    { /* q0-1,+1,-2,+2  */
+      d = -1;
+      do { q = addis(q0,d); d = d<0? -d: -1-d; } while(!ok_q(q,d1,d2,r2));
     }
-    ftest = gmul(ftest,fg);
-    if (equali1(gel(ftest,1))) pari_err_IMPL("classno with too small order");
-    if (low_stack(lim, stack_lim(av2,2))) ftest = gerepileupto(av2,ftest);
   }
+  d1 = mulii(d1,q);
+
+END:
+  return gerepileuptoint(av, shifti(mulii(d1,Hf), r2));
 }
 
 /* use Euler products */
@@ -4405,18 +5087,114 @@ hclassno(GEN x)
     if (a*a == b2) h++;
     b += 2; b2 = (b*b+d)>>2;
   }
-  if (b2*3 == d)
-  {
-    GEN y = cgetg(3,t_FRAC);
-    gel(y,1) = utoipos(3*h+1);
-    gel(y,2) = utoipos(3); return y;
-  }
-  if (f)
-  {
-    GEN y = cgetg(3,t_FRAC);
-    gel(y,1) = utoipos(2*h+1);
-    gel(y,2) = gen_2; return y;
-  }
+  if (b2*3 == d) retmkfrac(utoipos(3*h+1), utoipos(3));
+  if (f) retmkfrac(utoipos(2*h+1), gen_2);
   return utoipos(h);
 }
 
+/******************************************************************/
+/*                                                                */
+/*                 RAMANUJAN's TAU FUNCTION                       */
+/*                                                                */
+/******************************************************************/
+
+/* h(D) / (w(D)/2), D fundamental */
+static GEN
+myh(GEN D)
+{
+  GEN Q;
+  if (equalis(D, -3)) return mkfrac(gen_1, utoipos(3));
+  if (equalis(D, -4)) return ghalf;
+  Q = quadclassunit0(D, 0, NULL, 0); return gel(Q,1);
+}
+
+/* 1 + q + ... + q^v */
+static GEN
+geomsum(GEN q, long v)
+{
+  GEN u;
+  if (v == 0) return gen_1;
+  u = addui(1, q);
+  for (; v > 1; v--) u = addui(1, mulii(q, u));
+  return u;
+}
+
+/* 4|N, not fundamental at 2; Hurwitz class number in level 2,
+ * equal to H(N)+2H(N/4), H=qfbhclassno */
+static GEN
+Hspec(GEN N)
+{
+  GEN D0, P, E, H, s;
+  long j, lP;
+
+  corediscfact(negi(N), 0, &D0, &P, &E);
+  H = myh(D0);
+  lP = lg(P); /* E[1] > 0 since N not fundamental at */
+  s = addui(3, muliu(subiu(int2n(E[1]+1), 3), 2 - kroiu(D0,2)));
+  for (j = 2; j < lP; j++)
+  {
+    long e = E[j];
+    if (e)
+    {
+      ulong p = itou(gel(P,j));
+      GEN q = geomsum(utoipos(p), e-1);
+      s = mulii(s, addui(1, muliu(q, p - kroiu(D0,p))));
+    }
+  }
+  return gmul(H,s);
+}
+
+/* Ramanujan tau function for p prime */
+static GEN
+tauprime(GEN p)
+{
+  pari_sp av = avma, av2;
+  GEN s, p_27, p_9, T;
+  ulong lim, t, tin;
+
+  if (equaliu(p, 2)) return utoineg(24);
+  /* p > 2 */
+  p_27 = mulsi(7, sqri(p));
+  p_9 = mulsi(9, p);
+  av2 = avma;
+  lim = itou(sqrtint(p));
+  tin = mod4(p) == 3? 1: 0;
+  s = gen_0;
+  for (t = 1; t <= lim; ++t)
+  {
+    GEN p2, t2 = sqru(t), t3 = shifti(subii(p, t2), 2); /* 4(p-t^2) */
+    /* t mod 2 != tin <=> t3 not fundamental at 2 */
+    p2 = ((t&1) == tin) ? hclassno(t3) : Hspec(t3);
+    s = gadd(s, gmul(mulii(powiu(t2,3), addii(p_27, mulii(t2, subii(mulsi(4, t2), p_9)))), p2));
+    if (!(t & 255)) s = gerepileupto(av2, s);
+  }
+  /* 28p^3 - 28p^2 - 90p - 35 */
+  T = addsi(-35, mulii(p, addsi(-90, mulii(p, addsi(-28, mulsi(28, p))))));
+  return gerepileupto(av, subii(mulii(powiu(p,3),T), addsi(1, gmulsg(128, s))));
+}
+
+/* Ramanujan tau function */
+GEN
+ramanujantau(GEN n)
+{
+  pari_sp ltop = avma;
+  GEN T, F, P, E;
+  long j, lP;
+
+  if (!(F = check_arith_pos(n,"ramanujantau"))) F = Z_factor(n);
+  P = gel(F,1);
+  E = gel(F,2); lP = lg(P);
+  T = gen_1;
+  for (j = 1; j < lP; j++)
+  {
+    GEN p = gel(P,j), tp = tauprime(p), t1 = tp, t0 = gen_1;
+    long k, e = itou(gel(E,j));
+    for (k = 1; k < e; k++)
+    {
+      GEN t2 = subii(mulii(tp, t1), mulii(powiu(p, 11), t0));
+      t0 = t1; t1 = t2;
+    }
+    T = mulii(T, t1);
+  }
+  return gerepileuptoint(ltop, T);
+}

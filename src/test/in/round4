@@ -466,3 +466,16 @@ valuation(nfdisc([f, [2]]), 2)
 T = (x+1)^2 + 3*5^2*7^31;
 P = [[7], [5,7], factor(poldisc(T)), 7, 2];
 for (i=1,#P, print(nfbasis([T,P[i]]), ", ", nfdisc([T,P[i]])));
+
+
+p=10^100+267; q=10^120+79;
+T=polcompositum(x^2-p,x^2-q,2);
+nfdisc([T,[2,p,q]])
+
+\\#1710
+nfdisc(x^10-29080*x^5-25772600)
+
+\\#1735
+P=x^10-2*x^9+12*x^8-12*x^7-181*x^6-4*x^5-6899*x^4+9780*x^3+6360*x^2+702*x-45;
+setrand(3); nfdisc(P)
+setrand(138); nfdisc(P)

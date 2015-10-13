@@ -145,10 +145,9 @@ static void
 pari_MPI_child(void)
 {
   pari_sp av = avma;
-  ulong rsize, vsize;
+  ulong rsize = 0, vsize = 0;
   GEN worker = NULL, work, done;
   struct gp_context rec;
-  if (!diffptr) initprimetable(500000);
   gp_context_save(&rec);
   if (setjmp(child_env))
   {
@@ -230,7 +229,7 @@ pari_mt_init(void)
     MPI_Comm_size(MPI_COMM_WORLD, &pari_MPI_size);
     MPI_Comm_rank(MPI_COMM_WORLD, &pari_MPI_rank);
     if (pari_MPI_rank) pari_MPI_child();
-    pari_mt_nbthreads = pari_MPI_size-1;
+    if (!pari_mt_nbthreads) pari_mt_nbthreads = pari_MPI_size-1;
   }
   else
   {
@@ -257,12 +256,18 @@ mtmpi_queue_get(struct mt_state *junk, long *workid, long *pending)
 {
   struct mt_mstate *mt = pari_mt;
   GEN done;
+  (void) junk;
   if (mt->nbint<=mt->n) { mt->source=mt->nbint; *pending = nbreq; return NULL; }
   done = recvany_GEN(&mt->source);
   nbreq--; *pending = nbreq;
   if (workid) *workid = mt->workid[mt->source];
   if (typ(done) == t_ERROR)
-    pari_err(0,done);
+  {
+    if (err_get_num(done)==e_STACK)
+      pari_err(e_STACKTHREAD);
+    else
+      pari_err(0,done);
+  }
   return done;
 }
 
@@ -270,6 +275,7 @@ static void
 mtmpi_queue_submit(struct mt_state *junk, long workid, GEN work)
 {
   struct mt_mstate *mt = pari_mt;
+  (void) junk;
   if (!work) { mt->nbint=mt->n+1; return; }
   if (mt->nbint<=mt->n) mt->nbint++;
   nbreq++;
@@ -292,7 +298,7 @@ void
 mt_queue_start(struct pari_mt *pt, GEN worker)
 {
   if (pari_mt || pari_MPI_size <= 2 || pari_mt_nbthreads <= 1)
-    return mtsingle_queue_start(pt, worker);
+    mtsingle_queue_start(pt, worker);
   else
   {
     struct mt_mstate *mt = &pari_mt_data;
@@ -305,7 +311,7 @@ mt_queue_start(struct pari_mt *pt, GEN worker)
     {
       send_request_long(PMPI_parisize, mtparisize, i);
       send_request_long(PMPI_parisizemax, mtparisizemax, i);
-      send_request_long(PMPI_precreal, precreal, i);
+      send_request_long(PMPI_precreal, get_localprec(), i);
       send_request_GEN(PMPI_worker, worker, i);
     }
     mt->n = n;

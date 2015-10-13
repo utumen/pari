@@ -41,14 +41,17 @@ static GEN
 gen_RgXQ_eval_powers(GEN P, GEN V, long a, long n, void *E, const struct bb_algebra *ff,
                                            GEN cmul(void *E, GEN P, long a, GEN x))
 {
-  pari_sp av = avma, lim=stack_lim(av,2);
+  pari_sp av = avma;
   long i;
   GEN z = cmul(E,P,a,ff->one(E));
+  if (!z) z = gen_0;
   for (i=1; i<=n; i++)
   {
-    z = ff->add(E, z, cmul(E,P,a+i,gel(V,i+1)));
-    if (low_stack(lim, stack_lim(av,2)))
-      z = gerepileupto(av, z);
+    GEN t = cmul(E,P,a+i,gel(V,i+1));
+    if (t) {
+      z = ff->add(E, z, t);
+      if (gc_needed(av,2)) z = gerepileupto(av, z);
+    }
   }
   return ff->red(E,z);
 }
@@ -62,7 +65,7 @@ GEN
 gen_bkeval_powers(GEN P, long d, GEN V, void *E, const struct bb_algebra *ff,
                                      GEN cmul(void *E, GEN P, long a, GEN x))
 {
-  pari_sp av = avma, lim;
+  pari_sp av = avma;
   long l = lg(V)-1;
   GEN z, u;
 
@@ -71,13 +74,12 @@ gen_bkeval_powers(GEN P, long d, GEN V, void *E, const struct bb_algebra *ff,
   if (l<2) pari_err_DOMAIN("gen_RgX_bkeval_powers", "#powers", "<",gen_2,V);
   d -= l;
   z = gen_RgXQ_eval_powers(P,V,d+1,l-1,E,ff,cmul);
-  lim = stack_lim(av,2);
   while (d >= l-1)
   {
     d -= l-1;
     u = gen_RgXQ_eval_powers(P,V,d+1,l-2,E,ff,cmul);
     z = ff->add(E,u, ff->mul(E,z,gel(V,l)));
-    if (low_stack(lim, stack_lim(av,2)))
+    if (gc_needed(av,2))
       z = gerepileupto(av, z);
   }
   u = gen_RgXQ_eval_powers(P,V,0,d,E,ff,cmul);
@@ -102,6 +104,44 @@ gen_bkeval(GEN Q, long d, GEN x, int use_sqr, void *E, const struct bb_algebra *
   V = gen_powers(x,rtd,use_sqr,E,ff->sqr,ff->mul,ff->one);
   z = gen_bkeval_powers(Q, d, V, E, ff, cmul);
   return gerepileupto(av, z);
+}
+
+static GEN
+_gen_nored(void *E, GEN x) { (void)E; return x; }
+static GEN
+_gen_add(void *E, GEN x, GEN y) { (void)E; return gadd(x, y); }
+static GEN
+_gen_mul(void *E, GEN x, GEN y) { (void)E; return gmul(x, y); }
+static GEN
+_gen_sqr(void *E, GEN x) { (void)E; return gsqr(x); }
+static GEN
+_gen_one(void *E) { (void)E; return gen_1; }
+static GEN
+_gen_zero(void *E) { (void)E; return gen_0; }
+
+static struct bb_algebra Rg_algebra = { _gen_nored,_gen_add,_gen_mul,_gen_sqr,
+                                        _gen_one,_gen_zero };
+
+static GEN
+_gen_cmul(void *E, GEN P, long a, GEN x)
+{(void)E; return gmul(gel(P,a+2), x);}
+
+GEN
+RgX_RgV_eval(GEN Q, GEN x)
+{
+  return gen_bkeval_powers(Q, degpol(Q), x, NULL, &Rg_algebra, _gen_cmul);
+}
+
+GEN
+RgX_Rg_eval_bk(GEN Q, GEN x)
+{
+  return gen_bkeval(Q, degpol(Q), x, 1, NULL, &Rg_algebra, _gen_cmul);
+}
+
+const struct bb_algebra *
+get_Rg_algebra(void)
+{
+  return &Rg_algebra;
 }
 
 /*******************************************************************/
@@ -317,20 +357,19 @@ RgX_inflate(GEN x0, long d)
 GEN
 RgX_translate(GEN P, GEN c)
 {
-  pari_sp av = avma, lim;
+  pari_sp av = avma;
   GEN Q, *R;
   long i, k, n;
 
   if (!signe(P) || gequal0(c)) return RgX_copy(P);
   Q = leafcopy(P);
   R = (GEN*)(Q+2); n = degpol(P);
-  lim = stack_lim(av, 2);
   if (gequal1(c))
   {
     for (i=1; i<=n; i++)
     {
       for (k=n-i; k<n; k++) R[k] = gadd(R[k], R[k+1]);
-      if (low_stack(lim, stack_lim(av,2)))
+      if (gc_needed(av,2))
       {
         if(DEBUGMEM>1) pari_warn(warnmem,"TR_POL(1), i = %ld/%ld", i,n);
         Q = gerepilecopy(av, Q); R = (GEN*)Q+2;
@@ -342,7 +381,7 @@ RgX_translate(GEN P, GEN c)
     for (i=1; i<=n; i++)
     {
       for (k=n-i; k<n; k++) R[k] = gsub(R[k], R[k+1]);
-      if (low_stack(lim, stack_lim(av,2)))
+      if (gc_needed(av,2))
       {
         if(DEBUGMEM>1) pari_warn(warnmem,"TR_POL(-1), i = %ld/%ld", i,n);
         Q = gerepilecopy(av, Q); R = (GEN*)Q+2;
@@ -354,7 +393,7 @@ RgX_translate(GEN P, GEN c)
     for (i=1; i<=n; i++)
     {
       for (k=n-i; k<n; k++) R[k] = gadd(R[k], gmul(c, R[k+1]));
-      if (low_stack(lim, stack_lim(av,2)))
+      if (gc_needed(av,2))
       {
         if(DEBUGMEM>1) pari_warn(warnmem,"TR_POL, i = %ld/%ld", i,n);
         Q = gerepilecopy(av, Q); R = (GEN*)Q+2;
@@ -368,20 +407,19 @@ RgX_translate(GEN P, GEN c)
 GEN
 ZX_translate(GEN P, GEN c)
 {
-  pari_sp av = avma, lim;
+  pari_sp av = avma;
   GEN Q, *R;
   long i, k, n;
 
   if (!signe(P) || !signe(c)) return ZX_copy(P);
   Q = leafcopy(P);
   R = (GEN*)(Q+2); n = degpol(P);
-  lim = stack_lim(av, 2);
   if (equali1(c))
   {
     for (i=1; i<=n; i++)
     {
       for (k=n-i; k<n; k++) R[k] = addii(R[k], R[k+1]);
-      if (low_stack(lim, stack_lim(av,2)))
+      if (gc_needed(av,2))
       {
         if(DEBUGMEM>1) pari_warn(warnmem,"ZX_translate(1), i = %ld/%ld", i,n);
         Q = gerepilecopy(av, Q); R = (GEN*)Q+2;
@@ -393,7 +431,7 @@ ZX_translate(GEN P, GEN c)
     for (i=1; i<=n; i++)
     {
       for (k=n-i; k<n; k++) R[k] = subii(R[k], R[k+1]);
-      if (low_stack(lim, stack_lim(av,2)))
+      if (gc_needed(av,2))
       {
         if(DEBUGMEM>1) pari_warn(warnmem,"ZX_translate(-1), i = %ld/%ld", i,n);
         Q = gerepilecopy(av, Q); R = (GEN*)Q+2;
@@ -405,7 +443,7 @@ ZX_translate(GEN P, GEN c)
     for (i=1; i<=n; i++)
     {
       for (k=n-i; k<n; k++) R[k] = addii(R[k], mulii(c, R[k+1]));
-      if (low_stack(lim, stack_lim(av,2)))
+      if (gc_needed(av,2))
       {
         if(DEBUGMEM>1) pari_warn(warnmem,"ZX_translate, i = %ld/%ld", i,n);
         Q = gerepilecopy(av, Q); R = (GEN*)Q+2;
@@ -418,14 +456,13 @@ ZX_translate(GEN P, GEN c)
 GEN
 RgXQX_translate(GEN P, GEN c, GEN T)
 {
-  pari_sp av = avma, lim;
+  pari_sp av = avma;
   GEN Q, *R;
   long i, k, n;
 
   if (!signe(P) || gequal0(c)) return RgX_copy(P);
   Q = leafcopy(P);
   R = (GEN*)(Q+2); n = degpol(P);
-  lim = stack_lim(av, 2);
   for (i=1; i<=n; i++)
   {
     for (k=n-i; k<n; k++)
@@ -433,7 +470,7 @@ RgXQX_translate(GEN P, GEN c, GEN T)
       pari_sp av2 = avma;
       R[k] = gerepileupto(av2, RgX_rem(gadd(R[k], gmul(c, R[k+1])), T));
     }
-    if (low_stack(lim, stack_lim(av,2)))
+    if (gc_needed(av,2))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"RgXQX_translate, i = %ld/%ld", i,n);
       Q = gerepilecopy(av, Q); R = (GEN*)Q+2;
@@ -552,10 +589,10 @@ RgV_to_RgX_reverse(GEN x, long v)
   long j, k, l = lg(x);
   GEN p;
 
-  for (k = 2; k < l; k++)
+  for (k = 1; k < l; k++)
     if (!gequal0(gel(x,k))) break;
   if (k == l) return pol_0(v);
-  k -= 2;
+  k -= 1;
   l -= k;
   x += k;
   p = cgetg(l+1,t_POL);
@@ -566,7 +603,7 @@ RgV_to_RgX_reverse(GEN x, long v)
 
 /* return the (N-dimensional) vector of coeffs of p */
 GEN
-RgX_to_RgV(GEN x, long N)
+RgX_to_RgC(GEN x, long N)
 {
   long i, l;
   GEN z;
@@ -578,9 +615,9 @@ RgX_to_RgV(GEN x, long N)
   return z;
 }
 GEN
-Rg_to_RgV(GEN x, long N)
+Rg_to_RgC(GEN x, long N)
 {
-  return (typ(x) == t_POL)? RgX_to_RgV(x,N): scalarcol_shallow(x, N);
+  return (typ(x) == t_POL)? RgX_to_RgC(x,N): scalarcol_shallow(x, N);
 }
 
 /* vector of polynomials (in v) whose coeffs are given by the columns of x */
@@ -600,7 +637,7 @@ RgV_to_RgM(GEN v, long n)
 {
   long j, N = lg(v);
   GEN y = cgetg(N, t_MAT);
-  for (j=1; j<N; j++) gel(y,j) = Rg_to_RgV(gel(v,j), n);
+  for (j=1; j<N; j++) gel(y,j) = Rg_to_RgC(gel(v,j), n);
   return y;
 }
 GEN
@@ -608,7 +645,7 @@ RgXV_to_RgM(GEN v, long n)
 {
   long j, N = lg(v);
   GEN y = cgetg(N, t_MAT);
-  for (j=1; j<N; j++) gel(y,j) = RgX_to_RgV(gel(v,j), n);
+  for (j=1; j<N; j++) gel(y,j) = RgX_to_RgC(gel(v,j), n);
   return y;
 }
 
@@ -631,7 +668,7 @@ RgXX_to_RgM(GEN v, long n)
 {
   long j, N = lg(v)-1;
   GEN y = cgetg(N, t_MAT);
-  for (j=1; j<N; j++) gel(y,j) = Rg_to_RgV(gel(v,j+1), n);
+  for (j=1; j<N; j++) gel(y,j) = Rg_to_RgC(gel(v,j+1), n);
   return y;
 }
 
@@ -668,6 +705,16 @@ RgXY_swap(GEN x, long n, long w)
   setvarn(z, varn(x)); return z;
 }
 
+long
+RgXY_degreex(GEN bpol)
+{
+  long deg = 0, i;
+  if (!signe(bpol)) return -1;
+  for (i = 2; i < lg(bpol); ++i)
+    deg = maxss(deg, degpol(gel(bpol, i)));
+  return deg;
+}
+
 /* return (x % X^n). Shallow */
 GEN
 RgXn_red_shallow(GEN a, long n)
@@ -675,11 +722,10 @@ RgXn_red_shallow(GEN a, long n)
   long i, L, l = lg(a);
   GEN  b;
   if (l == 2 || !n) return pol_0(varn(a));
-  if (n < 0) pari_err_DOMAIN("RgXn_red", "n", "<", gen_0, stoi(n));
   L = n+2; if (L > l) L = l;
   b = cgetg(L, t_POL); b[1] = a[1];
   for (i=2; i<L; i++) gel(b,i) = gel(a,i);
-  return b;
+  return normalizepol_lg(b,L);
 }
 
 GEN
@@ -1410,6 +1456,20 @@ RgX_Rg_div(GEN x, GEN y) {
   return normalizepol_lg(z, lx);
 }
 GEN
+RgX_normalize(GEN x)
+{
+  GEN d = NULL;
+  long i, n = lg(x)-1;
+  for (i = n; i > 1; i--)
+  {
+    d = gel(x,i);
+    if (!gequal0(d)) break;
+  }
+  if (i == 1) return pol_0(varn(x));
+  if (i == n && isint1(d)) return x;
+  return normalizepol_lg(RgX_Rg_div(x, d), i+1);
+}
+GEN
 RgX_divs(GEN x, long y) {
   long i, lx;
   GEN z = cgetg_copy(x, &lx); z[1] = x[1];
@@ -1716,7 +1776,7 @@ int
 ZXQX_dvd(GEN x, GEN y, GEN T)
 {
   long dx, dy, dz, i, p, T_ismonic;
-  pari_sp av = avma, av2, lim;
+  pari_sp av = avma, av2;
   GEN y_lead;
 
   if (!signe(y)) pari_err_INV("ZXQX_dvd",y);
@@ -1734,7 +1794,7 @@ ZXQX_dvd(GEN x, GEN y, GEN T)
   for (i = 1; i <= dy; i++)
     if (!signe(gel(y,i))) gel(y,i) = NULL;
   dz = dx-dy; p = dz+1;
-  av2 = avma; lim = stack_lim(av2,1);
+  av2 = avma;
   for (;;)
   {
     GEN m, x0 = gel(x,0), y0 = y_lead, cx = content(x0);
@@ -1761,7 +1821,7 @@ ZXQX_dvd(GEN x, GEN y, GEN T)
     }
     do { x++; dx--; } while (dx >= 0 && !signe(gel(x,0)));
     if (dx < dy) break;
-    if (low_stack(lim,stack_lim(av2,1)))
+    if (gc_needed(av2,1))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"ZXQX_dvd dx = %ld >= %ld",dx,dy);
       gerepilecoeffs(av2,x,dx+1);
@@ -1775,7 +1835,7 @@ GEN
 RgXQX_pseudorem(GEN x, GEN y, GEN T)
 {
   long vx = varn(x), dx, dy, dz, i, lx, p;
-  pari_sp av = avma, av2, lim;
+  pari_sp av = avma, av2;
   GEN y_lead;
 
   if (!signe(y)) pari_err_INV("RgXQX_pseudorem",y);
@@ -1791,7 +1851,7 @@ RgXQX_pseudorem(GEN x, GEN y, GEN T)
   for (i = 1; i <= dy; i++)
     if (isexactzero(gel(y,i))) gel(y,i) = NULL;
   dz = dx-dy; p = dz+1;
-  av2 = avma; lim = stack_lim(av2,1);
+  av2 = avma;
   for (;;)
   {
     gel(x,0) = gneg(gel(x,0)); p--;
@@ -1808,7 +1868,7 @@ RgXQX_pseudorem(GEN x, GEN y, GEN T)
     }
     do { x++; dx--; } while (dx >= 0 && gequal0(gel(x,0)));
     if (dx < dy) break;
-    if (low_stack(lim,stack_lim(av2,1)))
+    if (gc_needed(av2,1))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"RgX_pseudorem dx = %ld >= %ld",dx,dy);
       gerepilecoeffs(av2,x,dx+1);
@@ -1844,7 +1904,7 @@ GEN
 RgXQX_pseudodivrem(GEN x, GEN y, GEN T, GEN *ptr)
 {
   long vx = varn(x), dx, dy, dz, i, iz, lx, lz, p;
-  pari_sp av = avma, av2, lim;
+  pari_sp av = avma, av2;
   GEN z, r, ypow, y_lead;
 
   if (!signe(y)) pari_err_INV("RgXQX_pseudodivrem",y);
@@ -1879,7 +1939,7 @@ RgXQX_pseudodivrem(GEN x, GEN y, GEN T, GEN *ptr)
     GEN c = gmul(gel(ypow,i-1), y_lead);
     gel(ypow,i) = rem(c,T);
   }
-  av2 = avma; lim = stack_lim(av2,1);
+  av2 = avma;
   for (iz=2;;)
   {
     p--;
@@ -1898,7 +1958,7 @@ RgXQX_pseudodivrem(GEN x, GEN y, GEN T, GEN *ptr)
     x++; dx--;
     while (dx >= dy && gequal0(gel(x,0))) { x++; dx--; iz++; }
     if (dx < dy) break;
-    if (low_stack(lim,stack_lim(av2,1)))
+    if (gc_needed(av2,1))
     {
       GEN X = x-2;
       if(DEBUGMEM>1) pari_warn(warnmem,"RgX_pseudodivrem dx=%ld >= %ld",dx,dy);
@@ -1956,6 +2016,12 @@ RgXQX_RgXQ_mul(GEN x, GEN y, GEN T)
 {
   return RgXQX_red(RgX_Rg_mul(x,y), T);
 }
+GEN
+RgXQV_RgXQ_mul(GEN v, GEN x, GEN T)
+{
+  return RgXQV_red(RgV_Rg_mul(v,x), T);
+}
+
 GEN
 RgXQX_sqr(GEN x, GEN T)
 {
@@ -2067,7 +2133,7 @@ RgXn_eval(GEN Q, GEN x, long n)
 GEN
 RgXn_inv(GEN f, long e)
 {
-  pari_sp av = avma, av2, lim;
+  pari_sp av = avma, av2;
   ulong mask;
   GEN W;
   long v = varn(f), n=1;
@@ -2075,7 +2141,7 @@ RgXn_inv(GEN f, long e)
     pari_err_INV("RgXn_inv",f);
   W = scalarpol(ginv(gel(f,2)),v);
   mask = quadratic_prec_mask(e);
-  av2 = avma; lim = stack_lim(av2, 2);
+  av2 = avma;
   for (;mask>1;)
   {
     GEN u, fr;
@@ -2085,7 +2151,7 @@ RgXn_inv(GEN f, long e)
     fr = RgXn_red_shallow(f, n);
     u = RgX_shift_shallow(RgXn_mul(W, fr, n), -n2);
     W = RgX_sub(W, RgX_shift_shallow(RgXn_mul(u, W, n-n2), n2));
-    if (low_stack(lim, stack_lim(av2,2)))
+    if (gc_needed(av2,2))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"RgXn_inv, e = %ld", n);
       W = gerepileupto(av2, W);
@@ -2097,11 +2163,11 @@ RgXn_inv(GEN f, long e)
 GEN
 RgXn_exp(GEN h, long e)
 {
-  pari_sp av = avma, av2, lim;
+  pari_sp av = avma, av2;
   long v = varn(h), n=1;
   GEN f = pol_1(v), g = pol_1(v);
   ulong mask = quadratic_prec_mask(e);
-  av2 = avma; lim = stack_lim(av2, 2);
+  av2 = avma;
   if (signe(h)==0 || degpol(h)<1 || !gequal0(gel(h,2)))
     pari_err_DOMAIN("RgXn_exp","valuation", "<", gen_1, h);
   for (;mask>1;)
@@ -2114,7 +2180,7 @@ RgXn_exp(GEN h, long e)
     q = RgX_deriv(RgXn_red_shallow(h,n2));
     w = RgX_add(q, RgXn_mul(g, RgX_sub(RgX_deriv(f), RgXn_mul(f,q,n-1)),n-1));
     f = RgX_add(f, RgXn_mul(f, RgX_sub(RgXn_red_shallow(h, n), RgX_integ(w)), n));
-    if (low_stack(lim, stack_lim(av2,2)))
+    if (gc_needed(av2,2))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"RgXn_exp, e = %ld", n);
       gerepileall(av2, 2, &f, &g);
@@ -2126,7 +2192,7 @@ RgXn_exp(GEN h, long e)
 GEN
 RgXn_reverse(GEN f, long e)
 {
-  pari_sp av = avma, av2, lim;
+  pari_sp av = avma, av2;
   ulong mask;
   GEN fi, a, df, W, an;
   long v = varn(f), n=1;
@@ -2138,7 +2204,7 @@ RgXn_reverse(GEN f, long e)
   W = scalarpol(fi,v);
   df = RgX_deriv(f);
   mask = quadratic_prec_mask(e);
-  av2 = avma; lim = stack_lim(av2, 2);
+  av2 = avma;
   for (;mask>1;)
   {
     GEN u, fa, fr;
@@ -2159,7 +2225,7 @@ RgXn_reverse(GEN f, long e)
     fa = RgX_sub(RgX_RgXnV_eval(fr, an, n), pol_x(v));
     fa = RgX_shift(fa, -n2);
     a = RgX_sub(a, RgX_shift(RgXn_mul(W, fa, n-n2), n2));
-    if (low_stack(lim, stack_lim(av2,2)))
+    if (gc_needed(av2,2))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"RgXn_reverse, e = %ld", n);
       gerepileall(av2, 2, &a, &W);

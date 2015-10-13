@@ -360,7 +360,7 @@ polgraeffe(GEN p)
 /**                                                                **/
 /********************************************************************/
 
-/* Quick approximation to log2(|x); first define y s.t. |y-x| < 2^-32 then
+/* Quick approximation to log2(|x|); first define y s.t. |y-x| < 2^-32 then
  * return y rounded to 2 ulp. In particular, if result < 2^21, absolute error
  * is bounded by 2^-31. If result > 2^21, it is correct to 2 ulp */
 static double
@@ -407,6 +407,7 @@ dbllog2(GEN z)
   switch(typ(z))
   {
     case t_INT: return mydbllog2i(z);
+    case t_FRAC: return mydbllog2i(gel(z,1))-mydbllog2i(gel(z,2));
     case t_REAL: return mydbllog2r(z);
     default: /*t_COMPLEX*/
       x = dbllog2mp(gel(z,1));
@@ -652,7 +653,8 @@ lower_bound(GEN p, long *k, double eps)
   avma = ltop; return R;
 }
 
-/* log of modulus of the largest root of p with relative error tau */
+/* log of modulus of the largest root of p with relative error tau. Assume
+ * P(0) != 0 and P non constant */
 static double
 logmax_modulus(GEN p, double tau)
 {
@@ -696,10 +698,12 @@ logmax_modulus(GEN p, double tau)
   r = itor(r, DEFAULTPREC); shiftr_inplace(r, -M);
   avma = ltop; return -rtodbl(r) * LOG2; /* -log(2) sum e_i 2^-i */
 }
+/* assume P non constant */
 GEN
 logmax_modulus_bound(GEN P)
 {
-  return dblexp(logmax_modulus(P, 0.01) + 0.01);
+  (void)RgX_valrem_inexact(P,&P);
+  return lg(P)==3? gen_0: dblexp(logmax_modulus(P, 0.01) + 0.01);
 }
 
 /* log of modulus of the smallest root of p, with relative error tau */
@@ -1003,7 +1007,7 @@ parameters(GEN p, long *LMAX, double *mu, double *gamma,
 {
   GEN q, pc, Omega, A, RU, prim, g, ONE,TWO;
   long n = degpol(p), bit, NN, K, i, j, Lmax;
-  pari_sp av2, av = avma, lim = stack_lim(av, 1);
+  pari_sp av2, av = avma;
 
   bit = gexpo(p) + (long)param2+8;
   Lmax = 4; while (Lmax <= n) Lmax <<= 1;
@@ -1045,7 +1049,7 @@ parameters(GEN p, long *LMAX, double *mu, double *gamma,
     else
       for (j=0; j<Lmax; j++) g = addrr(g, divrr(ONE, abs_update(gel(A,j),mu)));
     RU = gmul(RU, prim);
-    if (low_stack(lim, stack_lim(av,1)))
+    if (gc_needed(av,1))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"parameters");
       gerepileall(av2,2, &g,&RU);
@@ -1151,14 +1155,14 @@ static GEN
 refine_H(GEN F, GEN G, GEN HH, long bit, long Sbit)
 {
   GEN H = HH, D, aux;
-  pari_sp ltop = avma, lim = stack_lim(ltop, 1);
+  pari_sp ltop = avma;
   long error, i, bit1, bit2;
 
   D = Rg_RgX_sub(gen_1, RgX_rem(RgX_mul(H,G),F)); error = gexpo(D);
   bit2 = bit + Sbit;
   for (i=0; error>-bit && i<NEWTON_MAX && error<=0; i++)
   {
-    if (low_stack(lim, stack_lim(ltop,1)))
+    if (gc_needed(ltop,1))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"refine_H");
       gerepileall(ltop,2, &D,&H);
@@ -1182,7 +1186,7 @@ refine_F(GEN p, GEN *F, GEN *G, GEN H, long bit, double gamma)
 {
   GEN f0, FF, GG, r, HH = H;
   long error, i, bit1 = 0, bit2, Sbit, Sbit2,  enh, normF, normG, n = degpol(p);
-  pari_sp av = avma, lim = stack_lim(av, 1);
+  pari_sp av = avma;
 
   FF = *F; GG = RgX_divrem(p, FF, &r);
   error = gexpo(r); if (error <= -bit) error = 1-bit;
@@ -1195,7 +1199,7 @@ refine_F(GEN p, GEN *F, GEN *G, GEN H, long bit, double gamma)
   for (i=0; error>-bit && i<NEWTON_MAX && error<=0; i++)
   {
     if (bit1 == bit2 && i >= 2) { Sbit += n; Sbit2 += n; bit2 += n; }
-    if (low_stack(lim, stack_lim(av,1)))
+    if (gc_needed(av,1))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"refine_F");
       gerepileall(av,4, &FF,&GG,&r,&HH);
@@ -1305,7 +1309,7 @@ conformal_pol(GEN p, GEN a, long bit)
 {
   GEN z, r, ma = gneg(a), ca = gconj(a);
   long n = degpol(p), i;
-  pari_sp av = avma, lim = stack_lim(av,2);
+  pari_sp av = avma;
 
   z = mkpoln(2, ca, negr(myreal_1(bit)));
   r = scalarpol(gel(p,2+n), 0);
@@ -1315,7 +1319,7 @@ conformal_pol(GEN p, GEN a, long bit)
     r = gadd(r, gmul(z, gel(p,2+i)));
     if (i == 0) return gerepileupto(av, r);
     z = addmulXn(gmul(z,ca), gneg(z), 1); /* z *= conj(a)X - 1 */
-    if (low_stack(lim, stack_lim(av,2)))
+    if (gc_needed(av,2))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"conformal_pol");
       gerepileall(av,2, &r,&z);
@@ -1946,10 +1950,25 @@ fix_roots(GEN r, GEN *m, long h, long bit)
 }
 
 static GEN
+RgX_normalize1(GEN x)
+{
+  long i, n = lg(x)-1;
+  GEN y;
+  for (i = n; i > 1; i--)
+    if (!gequal0( gel(x,i) )) break;
+  if (i == n) return x;
+  pari_warn(warner,"normalizing a polynomial with 0 leading term");
+  if (i == 1) pari_err_ROOTS0("roots");
+  y = cgetg(i+1, t_POL); y[1] = x[1];
+  for (; i > 1; i--) gel(y,i) = gel(x,i);
+  return y;
+}
+
+static GEN
 all_roots(GEN p, long bit)
 {
   GEN lc, pd, q, roots_pol, m;
-  long bit0,  bit2, n = degpol(p), i, e, h;
+  long bit0,  bit2, i, e, h, n = degpol(p);
   pari_sp av;
 
   pd = RgX_deflate_max(p, &h); lc = leading_term(pd);
@@ -2035,8 +2054,12 @@ roots_com(GEN q, long bit)
 {
   GEN L, p;
   long v = RgX_valrem_inexact(q, &p);
-  if (lg(p) == 3) L = cgetg(1,t_VEC); /* constant polynomial */
-  else L = isexactpol(p)? solve_exact_pol(p,bit): all_roots(p,bit);
+  int ex = isexactpol(p);
+  if (!ex) p = RgX_normalize1(p);
+  if (lg(p) == 3)
+    L = cgetg(1,t_VEC); /* constant polynomial */
+  else
+    L = ex? solve_exact_pol(p,bit): all_roots(p,bit);
   if (v)
   {
     GEN M, z, t = gel(q,2);
@@ -2214,7 +2237,7 @@ QX_complex_roots(GEN p, long l)
 static long
 X2XP1(GEN P, long deg, GEN *Premapped)
 {
-  pari_sp av = avma, lim = stack_lim(av, 3);
+  pari_sp av = avma;
   GEN v = shallowcopy(P);
   long i, j, vlim, nb, s, s2;
   char flag;
@@ -2241,21 +2264,18 @@ X2XP1(GEN P, long deg, GEN *Premapped)
       gel(v, j+1) = addii(gel(v, j), gel(v, j+1));
       if (flag) flag = (s2 != signe(gel(v, j+1)));
     }
-
-    if (low_stack(lim, stack_lim(av, 3)))
-    {
-      if (!Premapped) setlg(v, vlim);
-      v = gerepileupto(av, v);
-      if (DEBUGMEM > 1) pari_warn(warnmem, "X2XP1");
-    }
-
     if (s == signe(gel(v, vlim)))
     {
       nb++;
       if (nb >= 2) { avma = av; return 2; }
       s = -s;
     }
-
+    if (gc_needed(av, 3))
+    {
+      if (!Premapped) setlg(v, vlim);
+      v = gerepileupto(av, v);
+      if (DEBUGMEM > 1) pari_warn(warnmem, "X2XP1");
+    }
     if (flag && !Premapped) goto END;
     vlim--;
   }
@@ -2487,7 +2507,7 @@ polsolve(GEN P, long bitprec)
 static GEN
 usp(GEN Q0, long deg, long *nb_donep, long flag, long bitprec)
 {
-  pari_sp av, lim;
+  pari_sp av;
   GEN Q, sol;
   long nb_todo, nbr = 0, ind, deg0, indf, i, k, nb, j;
   long listsize = 64, nb_done = 0;
@@ -2505,17 +2525,11 @@ usp(GEN Q0, long deg, long *nb_donep, long flag, long bitprec)
   Q = gcopy(Q0);
 
   nb_todo = 1;
-  lim = stack_lim(av, 2);
   while (nb_todo)
   {
     GEN nc = gel(Lc, ind), Qremapped;
-    if (DEBUGLEVEL > 1)
-      err_printf("Checking interval [%Ps/2^%ld, %Ps/2^%ld)\n",
-              nc, Lk[ind], addis(nc, 1), Lk[ind]);
-
     if (Lk[ind] == k + 1)
     {
-      if (DEBUGLEVEL > 2) err_printf("depth %d\n", Lk[ind]);
       deg0 = deg;
       setlg(Q0, deg + 3);
       Q0 = ZX_rescale2n(Q0, 1);
@@ -2524,8 +2538,6 @@ usp(GEN Q0, long deg, long *nb_donep, long flag, long bitprec)
     }
 
     if (!equalii(nc, c)) Q = ZX_translate(Q, subii(nc, c));
-
-    if (DEBUGLEVEL > 2 && Lk[ind] == 19) err_printf("Q=%Ps\n", Q);
 
     k = Lk[ind];
     c = nc;
@@ -2542,23 +2554,16 @@ usp(GEN Q0, long deg, long *nb_donep, long flag, long bitprec)
       deg0--;
       for (j = 2; j <= deg0 + 2; j++) gel(Q, j) = gel(Q, j+1);
       setlg(Q, j);
-      if (DEBUGLEVEL > 1)
-        err_printf("2-root %Ps, Q=%Ps\n", newsol, Q);
     }
-    else if (DEBUGLEVEL > 2) err_printf("Q=%Ps\n", Q);
 
     nb = X2XP1(Q, deg0, flag == 1 ? &Qremapped : NULL);
     nb_done++;
 
-    if (DEBUGLEVEL > 1) err_printf("nb = %ld\n", nb);
-
     switch (nb)
     {
       case 0:
-        if (DEBUGLEVEL > 2) err_printf("No root in this interval\n");
         break;
       case 1:
-        if (DEBUGLEVEL > 2) err_printf("A simple root in this interval\n");
         switch(flag)
         {
         case 0:
@@ -2583,8 +2588,6 @@ usp(GEN Q0, long deg, long *nb_donep, long flag, long bitprec)
       break;
 
       default:
-        if (DEBUGLEVEL > 2)
-          err_printf("Maybe at least %ld roots, retry\n", nb);
         if (indf + 2 > listsize)
         {
           if (ind>1)
@@ -2612,7 +2615,7 @@ usp(GEN Q0, long deg, long *nb_donep, long flag, long bitprec)
         nb_todo += 2;
     }
 
-    if (low_stack(lim, stack_lim(av, 2)))
+    if (gc_needed(av, 2))
     {
       gerepileall(av, 6, &Q0, &Q, &c, &Lc, &Lk, &sol);
       if (DEBUGMEM > 1) pari_warn(warnmem, "ZX_uspensky", avma);
@@ -2622,6 +2625,17 @@ usp(GEN Q0, long deg, long *nb_donep, long flag, long bitprec)
   setlg(sol, nbr+1);
   *nb_donep += nb_done;
   return gerepilecopy(av, sol);
+}
+
+static GEN
+ZX_uspensky_cst_pol(long nbz, long flag, long bitprec)
+{
+  switch(flag)
+  {
+    case 0:  return zerocol(nbz);
+    case 1:  retconst_col(nbz, real_0_bit(bitprec));
+    default: return utoi(nbz);
+  }
 }
 
 GEN
@@ -2662,25 +2676,31 @@ ZX_uspensky(GEN P, GEN ab, long flag, long bitprec)
       else
       { avma = av; return flag <= 1 ? cgetg(1, t_COL) : gen_0; }
   }
-  if (deg == 1)
-  {
-    sol = gdiv(gneg(gel(P, 2)), pollead(P, -1));
-    if (gcmp(a, sol) > 0 || gcmp(sol, b) > 0)
-    { avma = av; return flag <= 1 ? cgetg(1, t_COL) : gen_0; }
-    if (flag >= 2) { avma = av; return gen_1; }
-    return gerepilecopy(av, mkcol(sol));
-  }
   nbz = ZX_valrem(P, &Pcur);
   deg -= nbz;
   if (!nbz) Pcur = P;
   if (nbz && (gsigne(a) > 0 || gsigne(b) < 0)) nbz = 0;
+  if (deg == 0) { avma = av; return ZX_uspensky_cst_pol(nbz, flag, bitprec); }
+  if (deg == 1)
+  {
+    sol = gdiv(gneg(gel(Pcur, 2)), pollead(Pcur, -1));
+    if (gcmp(a, sol) > 0 || gcmp(sol, b) > 0)
+    {
+      avma = av;
+      return ZX_uspensky_cst_pol(nbz, flag, bitprec);
+    }
+    if (flag >= 2) { avma = av; return utoi(nbz+1); }
+    sol = gconcat(zerocol(nbz), mkcol(sol));
+    if (flag == 1) sol = RgC_gtofp(sol, nbits2prec(bitprec));
+    return gerepilecopy(av, sol);
+  }
   switch(flag)
   {
     case 0:
       sol = zerocol(nbz);
       break;
     case 1:
-      sol = const_col(nbz, real_0(bitprec));
+      sol = const_col(nbz, real_0_bit(bitprec));
       break;
     /* case 2: nothing */
   }
@@ -2734,7 +2754,7 @@ ZX_uspensky(GEN P, GEN ab, long flag, long bitprec)
       Pcur = Pdiv;
       deg--;
       if (flag <= 1)
-        sol = concat(sol, b);
+        sol = gconcat(sol, b);
       else
         nbz++;
     }
@@ -2756,7 +2776,7 @@ ZX_uspensky(GEN P, GEN ab, long flag, long bitprec)
         if (den) z = gdiv(z, den);
         gel(unscaledres, i) = z;
       }
-      sol = concat(sol, unscaledres);
+      sol = gconcat(sol, unscaledres);
     }
     else
       nbz += lg(unscaledres) - 1;
@@ -2765,11 +2785,11 @@ ZX_uspensky(GEN P, GEN ab, long flag, long bitprec)
   {
     GEN Pcurp, unscaledres;
     long bp = (long)ceil(fb);
-    if (DEBUGLEVEL > 1) err_printf("b+ = %d\n", bp);
+    if (bp < 0) bp = 0;
     Pcurp = ZX_unscale2n(Pcur, bp);
     unscaledres = usp(Pcurp, deg, &nb_done, flag, bitprec);
     if (flag <= 1)
-      sol = concat(sol, gmul2n(unscaledres, bp));
+      sol = gconcat(sol, gmul2n(unscaledres, bp));
     else
       nbz += lg(unscaledres) - 1;
   }
@@ -2777,7 +2797,7 @@ ZX_uspensky(GEN P, GEN ab, long flag, long bitprec)
   {
     GEN Pcurm, unscaledres;
     long i, bm = (long)ceil(fb);
-    if (DEBUGLEVEL > 1) err_printf("b- = %d\n", bm);
+    if (bm < 0) bm = 0;
     Pcurm = ZX_unscale(Pcur, gen_m1);
     Pcurm = ZX_unscale2n(Pcurm, bm);
     unscaledres = usp(Pcurm,deg,&nb_done,flag,bitprec);
@@ -2789,14 +2809,14 @@ ZX_uspensky(GEN P, GEN ab, long flag, long bitprec)
         if (typ(z) == t_VEC) swap(gel(z, 1), gel(z, 2));
         gel(unscaledres, i) = z;
       }
-      sol = concat(unscaledres, sol);
+      sol = gconcat(unscaledres, sol);
     }
     else
       nbz += lg(unscaledres) - 1;
   }
 
-  if (DEBUGLEVEL > 2)
-    err_printf("Number of visited nodes: %d\n", nb_done);
+  if (DEBUGLEVEL > 4)
+    err_printf("ZX_uspensky: Number of visited nodes: %d\n", nb_done);
 
   if (flag >= 2) return utoi(nbz);
   if (flag)
@@ -2903,7 +2923,7 @@ realroots(GEN P, GEN ab, long prec)
     nrr += ex[i]*nrri;
   }
 
-  if (DEBUGLEVEL > 2)
+  if (DEBUGLEVEL > 4)
   {
     err_printf("Number of real roots: %d\n", lg(sol)-1);
     err_printf(" -- of which 2-integral: %ld\n", nrr);

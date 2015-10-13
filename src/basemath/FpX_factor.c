@@ -184,6 +184,9 @@ static GEN FpX_roots_i(GEN f, GEN p);
 static GEN Flx_roots_i(GEN f, ulong p);
 static GEN FpX_Berlekamp_i(GEN f, GEN pp, long flag);
 
+static int
+cmpGuGu(GEN a, GEN b) { return (ulong)a < (ulong)b? -1: (a == b? 0: 1); }
+
 /* Generic driver to computes the roots of f modulo pp, using 'Roots' when
  * pp is a small prime.
  * if (gpwrap), check types thoroughly and return t_INTMODs, otherwise
@@ -265,16 +268,11 @@ FpX_quad_root(GEN x, GEN p, int unknown)
   s = Fp_sqrt(D,p);
   /* p is not prime, go on and give e.g. maxord a chance to recover */
   if (!s) return NULL;
-  return Fp_halve(subii(s,b), p);
+  return Fp_halve(Fp_sub(s,b, p), p);
 }
 static GEN
 FpX_otherroot(GEN x, GEN r, GEN p)
-{
-  GEN s = addii(gel(x,3), r);
-  if (!signe(s)) return s;
-  s = subii(p, s); if (signe(s) < 0) s = addii(s,p);
-  return s;
-}
+{ return Fp_neg(Fp_add(gel(x,3), r, p), p); }
 
 /* disc(x^2+bx+c) = b^2 - 4c */
 static ulong
@@ -302,8 +300,8 @@ struct split_t { GEN todo, done; };
 static void
 split_init(struct split_t *S, long max)
 {
-  S->done = vectrunc_init(max);
   S->todo = vectrunc_init(max);
+  S->done = vectrunc_init(max);
 }
 #if 0
 /* move todo[i] to done */
@@ -360,8 +358,8 @@ FpX_roots_i(GEN f, GEN p)
   if (ZX_valrem(f, &f)) split_add_done(&S, gen_0);
   switch(degpol(f))
   {
-    case 0: return S.done;
-    case 1: split_add_done(&S, subii(p, gel(f,2))); return S.done;
+    case 0: return ZC_copy(S.done);
+    case 1: split_add_done(&S, subii(p, gel(f,2))); return ZC_copy(S.done);
     case 2: {
       GEN s, r = FpX_quad_root(f, p, 1);
       if (r) {
@@ -378,7 +376,7 @@ FpX_roots_i(GEN f, GEN p)
   if (lg(a) < 3) pari_err_PRIME("rootmod",p);
   a = FpX_Fp_sub_shallow(a, gen_1, p); /* a = x^(p-1) - 1 mod f */
   a = FpX_gcd(f,a, p);
-  if (!degpol(a)) return S.done;
+  if (!degpol(a)) return ZC_copy(S.done);
   split_add(&S, FpX_normalize(a,p));
 
   q = shifti(p,-1);
@@ -419,67 +417,6 @@ FpX_roots_i(GEN f, GEN p)
   }
 }
 
-static ulong
-Fl_lgener_pre_all(ulong l, long e, ulong r, ulong p, ulong pi, ulong *pt_m)
-{
-  ulong x, y, m;
-  ulong le1 = upowuu(l, e-1);
-  for (x = 2; ; x++)
-  {
-    y = Fl_powu_pre(x, r, p, pi);
-    if (y==1) continue;
-    m = Fl_powu_pre(y, le1, p, pi);
-    if (m != 1) break;
-  }
-  *pt_m = m;
-  return y;
-}
-
-/* solve x^l = a , l prime in G of order q.
- *
- * q =  (l^e)*r, e >= 1, (r,l) = 1
- * y generates the l-Sylow of G
- * m = y^(l^(e-1)) != 1 */
-static ulong
-Fl_sqrtl_pre(ulong a, ulong l, ulong p, ulong pi)
-{
-  ulong p1, v, w, z, dl, zm;
-  ulong y, m;
-  ulong r, e, u2;
-  if (a==0) return a;
-  e = u_lvalrem(p-1, l, &r);
-  u2 = Fl_inv(l%r, r);
-  v = Fl_powu_pre(a, u2, p,pi);
-  w = Fl_powu_pre(v, l, p,pi);
-  w = Fl_mul_pre(w, Fl_inv(a, p),p,pi);
-  if (w==1) return v;
-  y = Fl_lgener_pre_all(l, e, r, p, pi, &m);
-  while (w!=1)
-  {
-    ulong k = 0;
-    p1 = w;
-    do
-    {
-      z = p1; p1 = Fl_powu_pre(p1, l, p, pi);
-      k++;
-    } while (p1!=1);
-    if (k==e) return ~0UL;
-    dl = 0; zm = 1;
-    while (z!=zm)
-    {
-      zm = Fl_mul_pre(zm, m, p, pi); dl++;
-    }
-    dl = Fl_neg(dl, l);
-    p1 = Fl_powu_pre(y,dl*upowuu(l,e-k-1),p,pi);
-    m = Fl_powu_pre(m, dl, p, pi);
-    e = k;
-    v = Fl_mul_pre(p1,v,p,pi);
-    y = Fl_powu_pre(p1,l,p,pi);
-    w = Fl_mul_pre(y,w,p,pi);
-  }
-  return v;
-}
-
 /* Assume f is normalized */
 static ulong
 Flx_cubic_root(GEN ff, ulong p)
@@ -489,12 +426,12 @@ Flx_cubic_root(GEN ff, ulong p)
   ulong a = f[4], b=f[3], c=f[2], p3 = p%3==1 ? (2*p+1)/3 :(p+1)/3;
   ulong t = Fl_mul_pre(a, p3, p, pi), t2 = Fl_sqr_pre(t, p, pi);
   ulong A = Fl_sub(b, Fl_triple(t2, p), p);
-  ulong B = Fl_add(Fl_mul_pre(t, Fl_sub(Fl_double(t2, p), b, p), p ,pi), c, p);
+  ulong B = Fl_addmul_pre(t, Fl_sub(Fl_double(t2, p), b, p), c, p, pi);
   ulong A3 =  Fl_mul_pre(A, p3, p, pi);
   ulong A32 = Fl_sqr_pre(A3, p, pi), A33 = Fl_mul_pre(A3, A32, p, pi);
   ulong S = Fl_neg(B,p), P = Fl_neg(A3,p);
   ulong D = Fl_add(Fl_sqr_pre(S, p, pi), Fl_double(Fl_double(A33, p), p), p);
-  ulong s = Fl_sqrt(D, p), vS1, vS2;
+  ulong s = Fl_sqrt_pre(D, p, pi), vS1, vS2;
   if (s!=~0UL)
   {
     ulong S1 = S==s ? S: Fl_halve(Fl_sub(S, s, p), p);
@@ -530,7 +467,7 @@ Flx_cubic_root(GEN ff, ulong p)
 
 /* assume p > 2 prime */
 static ulong
-Flx_oneroot_i(GEN f, ulong p)
+Flx_oneroot_i(GEN f, ulong p, long fl)
 {
   GEN pol, a;
   ulong q;
@@ -544,10 +481,13 @@ Flx_oneroot_i(GEN f, ulong p)
     case 3: if (p>3) return Flx_cubic_root(f, p); /*FALL THROUGH*/
   }
 
-  a = Flxq_powu(polx_Flx(f[1]), p - 1, f,p);
-  if (lg(a) < 3) pari_err_PRIME("rootmod",utoipos(p));
-  a = Flx_Fl_add(a, p-1, p); /* a = x^(p-1) - 1 mod f */
-  a = Flx_gcd(f,a, p);
+  if (!fl)
+  {
+    a = Flxq_powu(polx_Flx(f[1]), p - 1, f,p);
+    if (lg(a) < 3) pari_err_PRIME("rootmod",utoipos(p));
+    a = Flx_Fl_add(a, p-1, p); /* a = x^(p-1) - 1 mod f */
+    a = Flx_gcd(f,a, p);
+  } else a = f;
   da = degpol(a);
   if (!da) return p;
   a = Flx_normalize(a,p);
@@ -581,6 +521,7 @@ Flx_oneroot_i(GEN f, ulong p)
     }
   }
 }
+
 /* assume p > 2 prime */
 static GEN
 FpX_oneroot_i(GEN f, GEN p)
@@ -644,7 +585,22 @@ Flx_oneroot(GEN f, ulong p)
     case 3: avma = av; return p;
   }
   if (p == 2) return Flx_oneroot_mod_2(f);
-  r = Flx_oneroot_i(Flx_normalize(f, p), p);
+  r = Flx_oneroot_i(Flx_normalize(f, p), p, 0);
+  avma = av; return r;
+}
+
+ulong
+Flx_oneroot_split(GEN f, ulong p)
+{
+  pari_sp av = avma;
+  ulong r;
+  switch(lg(f))
+  {
+    case 2: return 0;
+    case 3: avma = av; return p;
+  }
+  if (p == 2) return Flx_oneroot_mod_2(f);
+  r = Flx_oneroot_i(Flx_normalize(f, p), p, 1);
   avma = av; return r;
 }
 
@@ -664,7 +620,7 @@ FpX_oneroot(GEN f, GEN pp) {
     if (p == 2)
       r = Flx_oneroot_mod_2(f);
     else
-      r = Flx_oneroot_i(f, p);
+      r = Flx_oneroot_i(f, p, 0);
     avma = av;
     return (r == p)? NULL: utoi(r);
   }
@@ -687,8 +643,7 @@ FpX_Berlekamp_ker(GEN u, GEN p)
 {
   pari_sp ltop=avma;
   long j,N = degpol(u);
-  GEN XP = FpXQ_pow(pol_x(varn(u)),p,u,p);
-  GEN Q  = FpXQ_matrix_pow(XP,N,N,u,p);
+  GEN Q  = FpX_matFrobenius(u, p);
   for (j=1; j<=N; j++)
     gcoeff(Q,j,j) = Fp_sub(gcoeff(Q,j,j), gen_1, p);
   return gerepileupto(ltop, FpM_ker(Q,p));
@@ -717,11 +672,10 @@ Flx_Berlekamp_ker(GEN u, ulong l)
 {
   pari_sp ltop=avma;
   long j,N = degpol(u);
-  GEN Q, XP;
+  GEN Q;
   pari_timer T;
   timer_start(&T);
-  XP = Flxq_powu(polx_Flx(u[1]),l,u,l);
-  Q  = Flxq_matrix_pow(XP,N,N,u,l);
+  Q  = Flx_matFrobenius(u, l);
   for (j=1; j<=N; j++)
     coeff(Q,j,j) = Fl_sub(coeff(Q,j,j),1,l);
   if(DEBUGLEVEL>=9) timer_printf(&T,"Berlekamp matrix");
@@ -738,8 +692,7 @@ FpX_split_part(GEN f, GEN p)
   GEN z, X = pol_x(varn(f));
   if (n <= 1) return f;
   f = FpX_red(f, p);
-  z = FpXQ_pow(X, p, f, p);
-  z = FpX_sub(z, X, p);
+  z = FpX_sub(FpX_Frobenius(f, p), X, p);
   return FpX_gcd(z,f,p);
 }
 
@@ -758,108 +711,10 @@ FpX_is_totally_split(GEN f, GEN p)
 {
   long n=degpol(f);
   pari_sp av = avma;
-  GEN z;
   if (n <= 1) return 1;
   if (cmpui(n, p) > 0) return 0;
   f = FpX_red(f, p);
-  z = FpXQ_pow(pol_x(varn(f)), p, f, p);
-  avma = av; return gequalX(z);
-}
-
-/* Flv_Flx( Flm_Flc_mul(x, Flx_Flv(y), p) ) */
-static GEN
-Flm_Flx_mul(GEN x, GEN y, ulong p)
-{
-  long i,k,l, ly = lg(y)-1;
-  GEN z;
-  long vs=y[1];
-  if (ly==1) return zero_Flx(vs);
-  l = lgcols(x);
-  y++;
-  z = zero_zv(l) + 1;
-  if (SMALL_ULONG(p))
-  {
-    for (k=1; k<ly; k++)
-    {
-      GEN c;
-      if (!y[k]) continue;
-      c = gel(x,k);
-      if (y[k] == 1)
-        for (i=1; i<l; i++)
-        {
-          z[i] += c[i];
-          if (z[i] & HIGHBIT) z[i] %= p;
-        }
-      else
-        for (i=1; i<l; i++)
-        {
-          z[i] += c[i] * y[k];
-          if (z[i] & HIGHBIT) z[i] %= p;
-        }
-    }
-    for (i=1; i<l; i++) z[i] %= p;
-  }
-  else
-  {
-    for (k=1; k<ly; k++)
-    {
-      GEN c;
-      if (!y[k]) continue;
-      c = gel(x,k);
-      if (y[k] == 1)
-        for (i=1; i<l; i++)
-          z[i] = Fl_add(z[i], c[i], p);
-      else
-        for (i=1; i<l; i++)
-          z[i] = Fl_add(z[i], Fl_mul(c[i],y[k],p), p);
-    }
-  }
-  while (--l && !z[l]);
-  if (!l) return zero_Flx(vs);
-  *z-- = vs; return z;
-}
-
-/* z must be squarefree mod p*/
-GEN
-Flx_nbfact_by_degree(GEN z, long *nb, ulong p)
-{
-  long lgg, d = 0, e = degpol(z);
-  GEN D = zero_zv(e);
-  pari_sp av = avma;
-  GEN g, w,  PolX = polx_Flx(z[1]);
-  GEN XP = Flxq_powu(PolX,p,z,p);
-  GEN MP = Flxq_matrix_pow(XP,e,e,z,p);
-
-  w = PolX; *nb = 0;
-  while (d < (e>>1))
-  { /* here e = degpol(z) */
-    d++;
-    w = Flm_Flx_mul(MP, w, p); /* w^p mod (z,p) */
-    g = Flx_gcd(z, Flx_sub(w, PolX, p), p);
-    lgg = degpol(g); if (!lgg) continue;
-
-    e -= lgg;
-    D[d] = lgg/d; *nb += D[d];
-    if (DEBUGLEVEL>5) err_printf("   %3ld fact. of degree %3ld\n", D[d], d);
-    if (!e) break;
-    z = Flx_div(z, g, p);
-    w = Flx_rem(w, z, p);
-  }
-  if (e)
-  {
-    if (DEBUGLEVEL>5) err_printf("   %3ld fact. of degree %3ld\n",1,e);
-    D[e] = 1; (*nb)++;
-  }
-  avma = av; return D;
-}
-
-/* z must be squarefree mod p*/
-long
-Flx_nbfact(GEN z, ulong p)
-{
-  pari_sp av = avma;
-  long nb; (void)Flx_nbfact_by_degree(z, &nb, p);
-  avma = av; return nb;
+  avma = av; return gequalX(FpX_Frobenius(f, p));
 }
 
 long
@@ -867,50 +722,308 @@ Flx_nbroots(GEN f, ulong p)
 {
   long n = degpol(f);
   pari_sp av = avma;
-  GEN z, X;
+  GEN z;
   if (n <= 1) return n;
-  X = polx_Flx(f[1]);
-  z = Flxq_powu(X, p, f, p);
-  z = Flx_sub(z, X, p);
+  if (n == 2)
+  {
+    ulong D;
+    if (p==2) return (f[2]==0) + (f[2]!=f[3]);
+    D = Fl_sub(Fl_sqr(f[3], p), Fl_mul(Fl_mul(f[4], f[2], p), 4%p, p), p);
+    return 1 + krouu(D,p);
+  }
+  z = Flx_sub(Flx_Frobenius(f, p), polx_Flx(f[1]), p);
   z = Flx_gcd(z, f, p);
   avma = av; return degpol(z);
 }
 
-long
-FpX_nbfact(GEN u, GEN p)
+/* See <http://www.shoup.net/papers/factorimpl.pdf> */
+static GEN
+FpX_ddf(GEN T, GEN XP, GEN p)
 {
   pari_sp av = avma;
-  GEN vker = FpX_Berlekamp_ker(u, p);
-  avma = av; return lg(vker)-1;
+  GEN b, g, h, F, f, Tr, xq;
+  long i, j, n, v;
+  long B, l, m;
+  pari_timer ti;
+  n = get_FpX_degree(T); v = get_FpX_var(T);
+  if (n == 0) return cgetg(1, t_VEC);
+  if (n == 1) return mkvec(get_FpX_mod(T));
+  B = n/2;
+  l = usqrt(B);
+  m = (B+l-1)/l;
+  T = FpX_get_red(T, p);
+  b = cgetg(l+2, t_VEC);
+  gel(b, 1) = pol_x(v);
+  gel(b, 2) = XP;
+  if (DEBUGLEVEL>=7) timer_start(&ti);
+  xq = FpXQ_powers(gel(b, 2), brent_kung_optpow(n, l-1, 1),  T, p);
+  if (DEBUGLEVEL>=7) timer_printf(&ti,"FpX_ddf: xq baby");
+  for (i = 3; i <= l+1; i++)
+    gel(b, i) = FpX_FpXQV_eval(gel(b, i-1), xq, T, p);
+  if (DEBUGLEVEL>=7) timer_printf(&ti,"FpX_ddf: baby");
+  xq = FpXQ_powers(gel(b, l+1), brent_kung_optpow(n, m-1, 1),  T, p);
+  if (DEBUGLEVEL>=7) timer_printf(&ti,"FpX_ddf: xq giant");
+  g = cgetg(m+1, t_VEC);
+  gel(g, 1) = gel(xq, 2);
+  for(i = 2; i <= m; i++)
+    gel(g, i) = FpX_FpXQV_eval(gel(g, i-1), xq, T, p);
+  if (DEBUGLEVEL>=7) timer_printf(&ti,"FpX_ddf: giant");
+  h = cgetg(m+1, t_VEC);
+  for (j = 1; j <= m; j++)
+  {
+    pari_sp av = avma;
+    GEN gj = gel(g, j);
+    GEN e = FpX_sub(gj, gel(b, 1), p);
+    for (i = 2; i <= l; i++)
+      e = FpXQ_mul(e, FpX_sub(gj, gel(b, i), p), T, p);
+    gel(h, j) = gerepileupto(av, e);
+  }
+  if (DEBUGLEVEL>=7) timer_printf(&ti,"FpX_ddf: diff");
+  Tr = get_FpX_mod(T);
+  F = cgetg(m+1, t_VEC);
+  for (j = 1; j <= m; j++)
+  {
+    gel(F, j) = FpX_gcd(Tr, gel(h, j), p);
+    Tr = FpX_div(Tr, gel(F,j), p);
+  }
+  if (DEBUGLEVEL>=7) timer_printf(&ti,"FpX_ddf: F");
+  f = const_vec(n, pol_1(v));
+  for (j = 1; j <= m; j++)
+  {
+    GEN e = gel(F, j);
+    for (i=l-1; i >= 0; i--)
+    {
+      GEN u = FpX_gcd(e, FpX_sub(gel(g, j), gel(b, i+1), p), p);
+      if (degpol(u))
+      {
+        gel(f, l*j-i) = u;
+        e = FpX_div(e, u, p);
+      }
+      if (!degpol(e)) break;
+    }
+  }
+  if (DEBUGLEVEL>=7) timer_printf(&ti,"FpX_ddf: f");
+  if (degpol(Tr)) gel(f, degpol(Tr)) = Tr;
+  return gerepilecopy(av, f);
+}
+
+static void
+FpX_edf(GEN Tp, GEN XP, long d, GEN p, GEN V, long idx)
+{
+  long n = degpol(Tp), r = n/d;
+  GEN T, f, ff;
+  GEN p2;
+  if (r==1) { gel(V, idx) = Tp; return; }
+  p2 = shifti(p,-1);
+  T = FpX_get_red(Tp, p);
+  XP = FpX_rem(XP, T, p);
+  while (1)
+  {
+    pari_sp btop = avma;
+    long i;
+    GEN g = random_FpX(n, varn(Tp), p);
+    GEN t = gel(FpXQ_auttrace(mkvec2(XP, g), d, T, p), 2);
+    if (signe(t) == 0) continue;
+    for(i=1; i<=10; i++)
+    {
+      pari_sp btop2 = avma;
+      GEN R = FpXQ_pow(FpX_Fp_add(t, randomi(p), p), p2, T, p);
+      f = FpX_gcd(FpX_Fp_sub(R, gen_1, p), Tp, p);
+      if (degpol(f) > 0 && degpol(f) < n) break;
+      avma = btop2;
+    }
+    if (degpol(f) > 0 && degpol(f) < n) break;
+    avma = btop;
+  }
+  f = FpX_normalize(f, p);
+  ff = FpX_div(Tp, f ,p);
+  FpX_edf(f, XP, d, p, V, idx);
+  FpX_edf(ff, XP, d, p, V, idx+degpol(f)/d);
 }
 
 static GEN
-try_pow(GEN w0, GEN pol, GEN p, GEN q, long r)
+FpX_factor_Shoup(GEN T, GEN p)
 {
-  GEN w2, w = FpXQ_pow(w0,q, pol,p);
-  long s;
-  if (gequal1(w)) return w0;
-  for (s=1; s<r; s++,w=w2)
+  long i, n, s = 0;
+  GEN XP, D, V;
+  pari_timer ti;
+  n = get_FpX_degree(T);
+  T = FpX_get_red(T, p);
+  if (DEBUGLEVEL>=6) timer_start(&ti);
+  XP = FpX_Frobenius(T, p);
+  if (DEBUGLEVEL>=6) timer_printf(&ti,"FpX_Frobenius");
+  D = FpX_ddf(T, XP, p);
+  if (DEBUGLEVEL>=6) timer_printf(&ti,"FpX_ddf");
+  for (i = 1; i <= n; i++)
+    s += degpol(gel(D,i))/i;
+  V = cgetg(s+1, t_COL);
+  for (i = 1, s = 1; i <= n; i++)
   {
-    w2 = gsqr(w);
-    w2 = FpX_rem(w2, pol, p);
-    if (gequal1(w2)) break;
+    GEN Di = gel(D,i);
+    long ni = degpol(Di);
+    if (ni == 0) continue;
+    Di = FpX_normalize(Di, p);
+    if (ni == i) { gel(V, s++) = Di; continue; }
+    FpX_edf(Di, XP, i, p, V, s);
+    if (DEBUGLEVEL>=6) timer_printf(&ti,"FpX_edf(%ld)",i);
+    s += ni/i;
   }
-  return gequalm1(w)? NULL: w;
+  return V;
 }
 
 static GEN
-Flx_try_pow(GEN w0, GEN pol, ulong p, GEN q, long r)
+FpX_simplefact_Shoup(GEN T, GEN p)
 {
-  GEN w2, w = Flxq_pow(w0,q, pol,p);
-  long s;
-  if (Flx_equal1(w)) return w0;
-  for (s=1; s<r; s++,w=w2)
+  long i, n, s = 0, j = 1, k;
+  GEN XP, D, V;
+  pari_timer ti;
+  n = get_FpX_degree(T);
+  T = FpX_get_red(T, p);
+  if (DEBUGLEVEL>=6) timer_start(&ti);
+  XP = FpX_Frobenius(T, p);
+  if (DEBUGLEVEL>=6) timer_printf(&ti,"FpX_Frobenius");
+  D = FpX_ddf(T, XP, p);
+  if (DEBUGLEVEL>=6) timer_printf(&ti,"FpX_ddf");
+  for (i = 1; i <= n; i++)
+    s += degpol(gel(D,i))/i;
+  V = cgetg(s+1, t_VEC);
+  for (i = 1; i <= n; i++)
   {
-    w2 = Flxq_sqr(w,pol,p);
-    if (Flx_equal1(w2)) break;
+    long ni = degpol(gel(D,i)), ri = ni/i;
+    if (ni == 0) continue;
+    for (k = 1; k <= ri; k++)
+      gel(V, j++) = utoi(i);
   }
-  return degpol(w)==0 && (ulong)w[2] == p-1 ? NULL: w;
+  return V;
+}
+
+/* Yun algorithm: Assume p > degpol(T) */
+
+static GEN
+FpX_factor_Yun(GEN T, GEN p)
+{
+  pari_sp av = avma;
+  long n = degpol(T);
+  long i = 1;
+  GEN d = FpX_deriv(T, p);
+  GEN a, b, c;
+  GEN V = cgetg(n+1,t_VEC);
+  a = FpX_gcd(T, d, p);
+  if (degpol(a) == 0) return mkvec(T);
+  b = FpX_div(T, a, p);
+  do
+  {
+    c = FpX_div(d, a, p);
+    d = FpX_sub(c, FpX_deriv(b, p), p);
+    a = FpX_normalize(FpX_gcd(b, d, p), p);
+    gel(V, i++) = a;
+    b = FpX_div(b, a, p);
+  } while (degpol(b));
+  setlg(V, i);
+  return gerepilecopy(av, V);
+}
+
+static GEN
+FpX_factor_Cantor(GEN T, GEN p)
+{
+  GEN E, F, M, V;
+  long i, j, s, l;
+  V = FpX_factor_Yun(T, p);
+  l = lg(V);
+  for (s=0, i=1; i < l; i++)
+    s += !!degpol(gel(V,i));
+  F = cgetg(s+1, t_VEC);
+  E = cgetg(s+1, t_VEC);
+  for (i=1, j=1; i < l; i++)
+    if (degpol(gel(V,i)))
+    {
+      GEN Fj = FpX_factor_Shoup(gel(V,i), p);
+      gel(F, j) = Fj;
+      gel(E, j) = const_vecsmall(lg(Fj)-1, i);
+      j++;
+    }
+  M = mkvec2(shallowconcat1(F), shallowconcat1(E));
+  return sort_factor_pol(M, cmpii);
+}
+
+static GEN
+FpX_simplefact_Cantor(GEN T, GEN p)
+{
+  GEN E, F, M, V;
+  long i, j, s, l;
+  V = FpX_factor_Yun(get_FpX_mod(T), p);
+  l = lg(V);
+  for (s=0, i=1; i < l; i++)
+    s += !!degpol(gel(V,i));
+  F = cgetg(s+1, t_VEC);
+  E = cgetg(s+1, t_VEC);
+  for (i=1, j=1; i < l; i++)
+    if (degpol(gel(V,i)))
+    {
+      GEN Fj = FpX_simplefact_Shoup(gel(V,i), p);
+      gel(F, j) = Fj;
+      gel(E, j) = const_vecsmall(lg(Fj)-1, i);
+      j++;
+    }
+  M = mkvec2(shallowconcat1(F), shallowconcat1(E));
+  return sort_factor(M, (void*)&cmpGuGu, cmp_nodata);
+}
+
+static int
+FpX_isirred_Cantor(GEN Tp, GEN p)
+{
+  pari_sp av = avma;
+  pari_timer ti;
+  long n, d;
+  GEN T = get_FpX_mod(Tp);
+  GEN dT = FpX_deriv(T, p);
+  GEN XP, D;
+  if (degpol(FpX_gcd(T, dT, p)) != 0) { avma = av; return 0; }
+  n = get_FpX_degree(T);
+  T = FpX_get_red(Tp, p);
+  if (DEBUGLEVEL>=6) timer_start(&ti);
+  XP = FpX_Frobenius(T, p);
+  if (DEBUGLEVEL>=6) timer_printf(&ti,"FpX_Frobenius");
+  D = FpX_ddf(T, XP, p);
+  if (DEBUGLEVEL>=6) timer_printf(&ti,"FpX_ddf");
+  d = degpol(gel(D, n));
+  avma = av; return d==n;
+}
+
+static GEN FpX_factor_deg2(GEN f, GEN p, long d, long flag);
+
+/*Assume that p is large and odd*/
+static GEN
+FpX_factcantor_i(GEN f, GEN pp, long flag)
+{
+  long d = degpol(f);
+  if (d <= 2) return FpX_factor_deg2(f,pp,d,flag);
+  switch(flag)
+  {
+    default: return FpX_factor_Cantor(f, pp);
+    case 1: return FpX_simplefact_Cantor(f, pp);
+    case 2: return FpX_isirred_Cantor(f, pp)? gen_1: NULL;
+  }
+}
+
+long
+FpX_nbfact_Frobenius(GEN T, GEN XP, GEN p)
+{
+  pari_sp av = avma;
+  GEN ddf = FpX_ddf(T, XP, p);
+  long l = lg(ddf), i, s=0;
+  for(i = 1; i < l; i++)
+    s += degpol(gel(ddf,i))/i;
+  avma = av; return s;
+}
+
+long
+FpX_nbfact(GEN T, GEN p)
+{
+  pari_sp av = avma;
+  GEN XP = FpX_Frobenius(T, p);
+  long n = FpX_nbfact_Frobenius(T, XP, p);
+  avma = av; return n;
 }
 
 /* INPUT:
@@ -942,61 +1055,6 @@ F2x_split(ulong m, GEN *t, long d)
   F2x_split(m,t+l,d);
   F2x_split(m,t,  d);
 }
-
-static void
-Flx_split(GEN *t, long d, ulong p, GEN q, long r)
-{
-  long l, v, dv;
-  pari_sp av0, av;
-  GEN w;
-
-  dv=degpol(*t); if (dv==d) return;
-  v=(*t)[1]; av0=avma;
-  for(av=avma;;avma=av)
-  {
-    w = random_Flx(dv,v,p);
-    w = Flx_try_pow(w,*t,p,q,r);
-    if (!w) continue;
-    w = Flx_Fl_add(w, p-1, p);
-    w = Flx_gcd(*t,w, p);
-    l = degpol(w); if (l && l!=dv) break;
-  }
-  w = Flx_normalize(w, p);
-  w = gerepileupto(av0, w);
-  l /= d; t[l]=Flx_div(*t,w,p); *t=w;
-  Flx_split(t+l,d,p,q,r);
-  Flx_split(t,  d,p,q,r);
-}
-
-
-static void
-FpX_split(GEN *t, long d, GEN  p, GEN q, long r)
-{
-  long l, v, dv = degpol(*t);
-  pari_sp av;
-  GEN w;
-
-  if (dv==d) return;
-  v = varn(*t);
-  av = avma;
-  for(;; avma = av)
-  {
-    w = random_FpX(dv, v, p);
-    w = try_pow(w,*t,p,q,r);
-    if (!w) continue;
-    w = FpX_Fp_sub_shallow(w, gen_1, p);
-    w = FpX_gcd(*t,w, p); l=degpol(w);
-    if (l && l!=dv) break;
-  }
-  w = FpX_normalize(w, p);
-  w = gerepileupto(av, w);
-  l /= d; t[l]=FpX_div(*t,w,p); *t=w;
-  FpX_split(t+l,d,p,q,r);
-  FpX_split(t,  d,p,q,r);
-}
-
-static int
-cmpGuGu(GEN a, GEN b) { return (ulong)a < (ulong)b? -1: (a == b? 0: 1); }
 
 /* p > 2 */
 static GEN
@@ -1427,95 +1485,293 @@ F2xV_to_ZXV_inplace(GEN v)
   for(i=1;i<lg(v);i++) gel(v,i)= F2x_to_ZX(gel(v,i));
 }
 
-/* factor f mod pp.
- * flag = 1: return the degrees, not the factors
- * flag = 2: return NULL if f is not irreducible */
+/* Adapted from Shoup NTL */
 static GEN
-Flx_factcantor_i(GEN f, ulong p, long flag)
+Flx_factor_squarefree(GEN f, ulong p)
 {
-  long j, e, nbfact, d = degpol(f);
-  ulong k;
-  GEN X, E, f2, g, g1, u, v, q, y, t;
-  if (p==2) { /*We need to handle 2 specially */
+  pari_sp av = avma;
+  GEN r, t, v, tv;
+  long q, n = degpol(f);
+  GEN u = const_vec(n+1, pol1_Flx(f[1]));
+  for(q = 1;;q *= p)
+  {
+    r = Flx_gcd(f, Flx_deriv(f, p), p);
+    t = Flx_div(f, r, p);
+    if (degpol(t) > 0)
+    {
+      long j;
+      for(j = 1;;j++)
+      {
+        v = Flx_gcd(r, t, p);
+        tv = Flx_div(t, v, p);
+        if (degpol(tv) > 0)
+          gel(u, j*q) = tv;
+        if (degpol(v) <= 0) break;
+        r = Flx_div(r, v, p);
+        t = v;
+      }
+      if (degpol(r) == 0) break;
+    }
+    f = Flx_deflate(r, p);
+  }
+  return gerepilecopy(av, u);
+}
+
+/* See <http://www.shoup.net/papers/factorimpl.pdf> */
+static GEN
+Flx_ddf(GEN T, GEN XP, ulong p)
+{
+  pari_sp av = avma;
+  GEN b, g, h, F, f, Tr, xq;
+  long i, j, n, v, bo, ro;
+  long B, l, m;
+  pari_timer ti;
+  n = get_Flx_degree(T); v = get_Flx_var(T);
+  if (n == 0) return cgetg(1, t_VEC);
+  if (n == 1) return mkvec(get_Flx_mod(T));
+  B = n/2;
+  l = usqrt(B);
+  m = (B+l-1)/l;
+  T = Flx_get_red(T, p);
+  b = cgetg(l+2, t_VEC);
+  gel(b, 1) = polx_Flx(v);
+  gel(b, 2) = XP;
+  bo = brent_kung_optpow(n, l-1, 1);
+  ro = (bo-1) + (l-1)*((n-1)/bo);
+  if (DEBUGLEVEL>=7) timer_start(&ti);
+  if (expu(p) <= ro)
+    for (i = 3; i <= l+1; i++)
+      gel(b, i) = Flxq_powu(gel(b, i-1), p, T, p);
+  else
+  {
+    xq = Flxq_powers(gel(b, 2), bo,  T, p);
+    if (DEBUGLEVEL>=7) timer_printf(&ti,"Flx_ddf: xq baby");
+    for (i = 3; i <= l+1; i++)
+      gel(b, i) = Flx_FlxqV_eval(gel(b, i-1), xq, T, p);
+  }
+  if (DEBUGLEVEL>=7) timer_printf(&ti,"Flx_ddf: baby");
+  xq = Flxq_powers(gel(b, l+1), brent_kung_optpow(n, m-1, 1),  T, p);
+  if (DEBUGLEVEL>=7) timer_printf(&ti,"Flx_ddf: xq giant");
+  g = cgetg(m+1, t_VEC);
+  gel(g, 1) = gel(xq, 2);
+  for(i = 2; i <= m; i++)
+    gel(g, i) = Flx_FlxqV_eval(gel(g, i-1), xq, T, p);
+  if (DEBUGLEVEL>=7) timer_printf(&ti,"Flx_ddf: giant");
+  h = cgetg(m+1, t_VEC);
+  for (j = 1; j <= m; j++)
+  {
+    pari_sp av = avma;
+    GEN gj = gel(g, j);
+    GEN e = Flx_sub(gj, gel(b, 1), p);
+    for (i = 2; i <= l; i++)
+      e = Flxq_mul(e, Flx_sub(gj, gel(b, i), p), T, p);
+    gel(h, j) = gerepileupto(av, e);
+  }
+  if (DEBUGLEVEL>=7) timer_printf(&ti,"Flx_ddf: diff");
+  Tr = get_Flx_mod(T);
+  F = cgetg(m+1, t_VEC);
+  for (j = 1; j <= m; j++)
+  {
+    gel(F, j) = Flx_gcd(Tr, gel(h, j), p);
+    Tr = Flx_div(Tr, gel(F,j), p);
+  }
+  if (DEBUGLEVEL>=7) timer_printf(&ti,"Flx_ddf: F");
+  f = const_vec(n, pol1_Flx(v));
+  for (j = 1; j <= m; j++)
+  {
+    GEN e = gel(F, j);
+    for (i=l-1; i >= 0; i--)
+    {
+      GEN u = Flx_gcd(e, Flx_sub(gel(g, j), gel(b, i+1), p), p);
+      if (degpol(u))
+      {
+        gel(f, l*j-i) = u;
+        e = Flx_div(e, u, p);
+      }
+      if (!degpol(e)) break;
+    }
+  }
+  if (DEBUGLEVEL>=7) timer_printf(&ti,"Flx_ddf: f");
+  if (degpol(Tr)) gel(f, degpol(Tr)) = Tr;
+  return gerepilecopy(av, f);
+}
+
+static void
+Flx_edf(GEN Tp, GEN XP, long d, ulong p, GEN V, long idx)
+{
+  long n = degpol(Tp), r = n/d;
+  GEN T, f, ff;
+  ulong p2;
+  if (r==1) { gel(V, idx) = Tp; return; }
+  p2 = p>>1;
+  T = Flx_get_red(Tp, p);
+  XP = Flx_rem(XP, T, p);
+  while (1)
+  {
+    pari_sp btop = avma;
+    long i;
+    GEN g = random_Flx(n, Tp[1], p);
+    GEN t = gel(Flxq_auttrace(mkvec2(XP, g), d, T, p), 2);
+    if (lgpol(t) == 0) continue;
+    for(i=1; i<=10; i++)
+    {
+      pari_sp btop2 = avma;
+      GEN R = Flxq_powu(Flx_Fl_add(t, random_Fl(p), p), p2, T, p);
+      f = Flx_gcd(Flx_Fl_add(R, p-1, p), Tp, p);
+      if (degpol(f) > 0 && degpol(f) < n) break;
+      avma = btop2;
+    }
+    if (degpol(f) > 0 && degpol(f) < n) break;
+    avma = btop;
+  }
+  f = Flx_normalize(f, p);
+  ff = Flx_div(Tp, f ,p);
+  Flx_edf(f, XP, d, p, V, idx);
+  Flx_edf(ff, XP, d, p, V, idx+degpol(f)/d);
+}
+
+static GEN
+Flx_factor_Shoup(GEN T, ulong p)
+{
+  long i, n, s = 0;
+  GEN XP, D, V;
+  pari_timer ti;
+  n = get_Flx_degree(T);
+  T = Flx_get_red(T, p);
+  if (DEBUGLEVEL>=6) timer_start(&ti);
+  XP = Flx_Frobenius(T, p);
+  if (DEBUGLEVEL>=6) timer_printf(&ti,"Flx_Frobenius");
+  D = Flx_ddf(T, XP, p);
+  if (DEBUGLEVEL>=6) timer_printf(&ti,"Flx_ddf");
+  for (i = 1; i <= n; i++)
+    s += degpol(gel(D,i))/i;
+  V = cgetg(s+1, t_COL);
+  for (i = 1, s = 1; i <= n; i++)
+  {
+    GEN Di = gel(D,i);
+    long ni = degpol(Di);
+    if (ni == 0) continue;
+    Di = Flx_normalize(Di, p);
+    if (ni == i) { gel(V, s++) = Di; continue; }
+    Flx_edf(Di, XP, i, p, V, s);
+    if (DEBUGLEVEL>=6) timer_printf(&ti,"Flx_edf(%ld)",i);
+    s += ni/i;
+  }
+  return V;
+}
+
+static GEN
+Flx_simplefact_Shoup(GEN T, ulong p)
+{
+  long i, n, s = 0, j = 1, k;
+  GEN XP, D, V;
+  pari_timer ti;
+  n = get_Flx_degree(T);
+  T = Flx_get_red(T, p);
+  if (DEBUGLEVEL>=6) timer_start(&ti);
+  XP = Flx_Frobenius(T, p);
+  if (DEBUGLEVEL>=6) timer_printf(&ti,"Flx_Frobenius");
+  D = Flx_ddf(T, XP, p);
+  if (DEBUGLEVEL>=6) timer_printf(&ti,"Flx_ddf");
+  for (i = 1; i <= n; i++)
+    s += degpol(gel(D,i))/i;
+  V = cgetg(s+1, t_VECSMALL);
+  for (i = 1; i <= n; i++)
+  {
+    long ni = degpol(gel(D,i)), ri = ni/i;
+    if (ni == 0) continue;
+    for (k = 1; k <= ri; k++)
+      V[j++] = i;
+  }
+  return V;
+}
+
+static GEN
+Flx_factor_Cantor(GEN T, ulong p)
+{
+  GEN E, F, M, V;
+  long i, j, s, l;
+  V = Flx_factor_squarefree(T, p);
+  l = lg(V);
+  for (s=0, i=1; i < l; i++)
+    s += !!degpol(gel(V,i));
+  F = cgetg(s+1, t_VEC);
+  E = cgetg(s+1, t_VEC);
+  for (i=1, j=1; i < l; i++)
+    if (degpol(gel(V,i)))
+    {
+      GEN Fj = Flx_factor_Shoup(gel(V,i), p);
+      gel(F, j) = Fj;
+      gel(E, j) = const_vecsmall(lg(Fj)-1, i);
+      j++;
+    }
+  M = mkvec2(shallowconcat1(F), shallowconcat1(E));
+  return sort_factor_pol(M, cmpGuGu);
+}
+
+static GEN
+Flx_simplefact_Cantor(GEN T, ulong p)
+{
+  GEN E, F, M, V;
+  long i, j, s, l;
+  V = Flx_factor_squarefree(get_Flx_mod(T), p);
+  l = lg(V);
+  for (s=0, i=1; i < l; i++)
+    s += !!degpol(gel(V,i));
+  F = cgetg(s+1, t_VEC);
+  E = cgetg(s+1, t_VEC);
+  for (i=1, j=1; i < l; i++)
+    if (degpol(gel(V,i)))
+    {
+      GEN Fj = Flx_simplefact_Shoup(gel(V,i), p);
+      gel(F, j) = Fj;
+      gel(E, j) = const_vecsmall(lg(Fj)-1, i);
+      j++;
+    }
+  M = mkvec2(shallowconcat1(F), shallowconcat1(E));
+  return sort_factor(M, (void*)&cmpGuGu, cmp_nodata);
+}
+
+static int
+Flx_isirred_Cantor(GEN Tp, ulong p)
+{
+  pari_sp av = avma;
+  pari_timer ti;
+  long n, d;
+  GEN T = get_Flx_mod(Tp);
+  GEN dT = Flx_deriv(T, p);
+  GEN XP, D;
+  if (degpol(Flx_gcd(T, dT, p)) != 0) { avma = av; return 0; }
+  n = get_Flx_degree(T);
+  T = Flx_get_red(Tp, p);
+  if (DEBUGLEVEL>=6) timer_start(&ti);
+  XP = Flx_Frobenius(T, p);
+  if (DEBUGLEVEL>=6) timer_printf(&ti,"Flx_Frobenius");
+  D = Flx_ddf(T, XP, p);
+  if (DEBUGLEVEL>=6) timer_printf(&ti,"Flx_ddf");
+  d = degpol(gel(D, n));
+  avma = av; return d==n;
+}
+
+static GEN
+Flx_factcantor_i(GEN f, ulong pp, long flag)
+{
+  long d;
+  if (pp==2) { /*We need to handle 2 specially */
     GEN F = F2x_factcantor_i(Flx_to_F2x(f),flag);
     if (flag==0) F2xV_to_FlxV_inplace(gel(F,1));
     return F;
   }
-  /* Now we assume p odd */
-  if (d <= 2) return Flx_factor_deg2(f, p, d, flag);
-
-  /* to hold factors and exponents */
-  t = cgetg(d+1, flag? t_VECSMALL: t_VEC);
-  E = cgetg(d+1, t_VECSMALL);
-  X = polx_Flx(f[1]);
-  e = nbfact = 1;
-  for(;;)
+  d = degpol(f);
+  if (d <= 2) return Flx_factor_deg2(f,pp,d,flag);
+  switch(flag)
   {
-    f2 = Flx_gcd(f,Flx_deriv(f,p), p);
-    if (flag == 2 && degpol(f2) > 0) return NULL;
-    g1 = Flx_div(f,f2,p);
-    k = 0;
-    while (degpol(g1)>0)
-    {
-      pari_sp av;
-      long du,dg;
-      k++; if (k%p==0) { k++; f2 = Flx_div(f2,g1,p); }
-      u = g1; g1 = Flx_gcd(f2,g1, p);
-      if (degpol(g1)>0)
-      {
-        u = Flx_div( u,g1,p);
-        f2= Flx_div(f2,g1,p);
-      }
-      du = degpol(u);
-      if (du <= 0) continue;
-
-      /* here u is square-free (product of irred. of multiplicity e * k) */
-      v=X;
-      av = avma;
-      for (d=1; d <= du>>1; d++)
-      {
-        v = Flxq_powu(v, p, u, p);
-        g = Flx_gcd(Flx_sub(v, X, p), u, p);
-        dg = degpol(g);
-        if (dg <= 0) {avma = (pari_sp)v; v = gerepileuptoleaf(av,v); continue;}
-        /* g is a product of irred. pols, all of which have degree d */
-        j = nbfact+dg/d;
-        if (flag)
-        {
-          if (flag == 2) return NULL;
-          for ( ; nbfact<j; nbfact++) { t[nbfact]=d; E[nbfact]=e*k; }
-        }
-        else
-        {
-          GEN pd = powuu(p, d);
-          long r;
-          g = Flx_normalize(g, p);
-          gel(t,nbfact) = g; q = subis(pd,1);
-          r = vali(q); q = shifti(pd,-r);
-          Flx_split(&gel(t,nbfact),d,p,q,r);
-          for (; nbfact<j; nbfact++) E[nbfact]=e*k;
-        }
-        du -= dg;
-        u = Flx_div(u,g,p);
-        v = Flx_rem(v,u,p);
-        av = avma;
-      }
-      if (du)
-      {
-        if (flag) t[nbfact] = du;
-        else  gel(t,nbfact) = Flx_normalize(u, p);
-        E[nbfact++]=e*k;
-      }
-    }
-    if (degpol(f2)==0) break;
-    e *= p; f = Flx_deflate(f2, p);
+    default: return Flx_factor_Cantor(f, pp);
+    case 1: return Flx_simplefact_Cantor(f, pp);
+    case 2: return Flx_isirred_Cantor(f, pp)? gen_1: NULL;
   }
-  if (flag == 2) return gen_1; /* irreducible */
-  setlg(t, nbfact);
-  setlg(E, nbfact); y = mkvec2(t, E);
-  return flag ? sort_factor(y, (void*)cmpGuGu, cmp_nodata)
-              : sort_factor_pol(y, cmpGuGu);
 }
+
 GEN
 Flx_factcantor(GEN f, ulong p, long flag)
 {
@@ -1524,6 +1780,7 @@ Flx_factcantor(GEN f, ulong p, long flag)
   if (flag == 2) { avma = av; return z; }
   return gerepilecopy(av, z);
 }
+
 GEN
 Flx_degfact(GEN f, ulong p)
 {
@@ -1531,6 +1788,52 @@ Flx_degfact(GEN f, ulong p)
   GEN z = Flx_factcantor_i(Flx_normalize(f,p),p,1);
   return gerepilecopy(av, z);
 }
+
+/* T must be squarefree mod p*/
+GEN
+Flx_nbfact_by_degree(GEN T, long *nb, ulong p)
+{
+  GEN XP, D;
+  pari_timer ti;
+  long i, s, n = get_Flx_degree(T);
+  GEN V = const_vecsmall(n, 0);
+  pari_sp av = avma;
+  T = Flx_get_red(T, p);
+  if (DEBUGLEVEL>=6) timer_start(&ti);
+  XP = Flx_Frobenius(T, p);
+  if (DEBUGLEVEL>=6) timer_printf(&ti,"Flx_Frobenius");
+  D = Flx_ddf(T, XP, p);
+  if (DEBUGLEVEL>=6) timer_printf(&ti,"Flx_ddf");
+  for (i = 1, s = 0; i <= n; i++)
+  {
+    V[i] = degpol(gel(D,i))/i;
+    s += V[i];
+  }
+  *nb = s;
+  avma = av; return V;
+}
+
+long
+Flx_nbfact_Frobenius(GEN T, GEN XP, ulong p)
+{
+  pari_sp av = avma;
+  GEN ddf = Flx_ddf(T, XP, p);
+  long l = lg(ddf), i, s=0;
+  for(i = 1; i < l; i++)
+    s += degpol(gel(ddf,i))/i;
+  avma = av; return s;
+}
+
+/* T must be squarefree mod p*/
+long
+Flx_nbfact(GEN T, ulong p)
+{
+  pari_sp av = avma;
+  GEN XP = Flx_Frobenius(T, p);
+  long n = Flx_nbfact_Frobenius(T, XP, p);
+  avma = av; return n;
+}
+
 int
 Flx_is_irred(GEN f, ulong p) { return !!Flx_factcantor_i(f,p,2); }
 
@@ -1539,12 +1842,8 @@ Flx_is_irred(GEN f, ulong p) { return !!Flx_factcantor_i(f,p,2); }
  * flag = 2: return NULL if f is not irreducible.
  * Not gerepile-safe */
 static GEN
-FpX_factcantor_i(GEN f, GEN pp, long flag)
+factcantor_i(GEN f, GEN pp, long flag)
 {
-  long j, nbfact, d = degpol(f);
-  ulong k;
-  GEN X, E,y,f2,g,g1,v,q;
-  GEN t;
   if (typ(f) == t_VECSMALL)
   { /* lgefint(pp) = 3 */
     GEN F;
@@ -1558,74 +1857,7 @@ FpX_factcantor_i(GEN f, GEN pp, long flag)
     }
     return F;
   }
-  /*Now, we can assume that p is large and odd*/
-  if (d <= 2) return FpX_factor_deg2(f,pp,d,flag);
-
-  /* to hold factors and exponents */
-  t = cgetg(d+1, flag? t_VECSMALL: t_VEC);
-  E = cgetg(d+1, t_VECSMALL);
-  X = pol_x(varn(f)); nbfact = 1;
-  f2 = FpX_gcd(f,ZX_deriv(f), pp);
-  if (flag == 2 && degpol(f2)) return NULL;
-  g1 = degpol(f2)? FpX_div(f,f2,pp): f; /* squarefree */
-  k = 0;
-  while (degpol(g1)>0)
-  {
-    long du,dg;
-    GEN u, S;
-    k++;
-    u = g1; g1 = FpX_gcd(f2,g1, pp);
-    if (degpol(g1)>0)
-    {
-      u = FpX_div( u,g1,pp);
-      f2= FpX_div(f2,g1,pp);
-    }
-    du = degpol(u);
-    if (du <= 0) continue;
-
-    /* here u is square-free (product of irred. of multiplicity e * k) */
-    v=X;
-    S = du==1 ?  cgetg(1, t_VEC): FpXQ_powers(FpXQ_pow(v, pp, u, pp), du-1, u, pp);
-    for (d=1; d <= du>>1; d++)
-    {
-      v = FpX_FpXQV_eval(v, S, u, pp);
-      g = FpX_gcd(ZX_sub(v, X), u, pp);
-      dg = degpol(g);
-      if (dg <= 0) continue;
-
-      /* g is a product of irred. pols, all of which have degree d */
-      j = nbfact+dg/d;
-      if (flag)
-      {
-        if (flag == 2) return NULL;
-        for ( ; nbfact<j; nbfact++) { t[nbfact]=d; E[nbfact]=k; }
-      }
-      else
-      {
-        GEN pd = powiu(pp,d);
-        long r;
-        g = FpX_normalize(g, pp);
-        gel(t,nbfact) = g; q = subis(pd,1);
-        r = vali(q); q = shifti(q,-r);
-        FpX_split(&gel(t,nbfact),d,pp,q,r);
-        for (; nbfact<j; nbfact++) E[nbfact]=k;
-      }
-      du -= dg;
-      u = FpX_div(u,g,pp);
-      v = FpX_rem(v,u,pp);
-    }
-    if (du)
-    {
-      if (flag) t[nbfact] = du;
-      else gel(t,nbfact) = FpX_normalize(u, pp);
-      E[nbfact++]=k;
-    }
-  }
-  if (flag == 2) return gen_1; /* irreducible */
-  setlg(t, nbfact);
-  setlg(E, nbfact); y = mkvec2(t, E);
-  return flag ? sort_factor(y, (void*)&cmpGuGu, cmp_nodata)
-              : sort_factor_pol(y, cmpii);
+  return FpX_factcantor_i(f, pp, flag);
 }
 GEN
 FpX_factcantor(GEN f, GEN pp, long flag)
@@ -1633,7 +1865,7 @@ FpX_factcantor(GEN f, GEN pp, long flag)
   pari_sp av = avma;
   GEN z;
   ZX_factmod_init(&f,pp);
-  z = FpX_factcantor_i(f,pp,flag);
+  z = factcantor_i(f,pp,flag);
   if (flag == 2) { avma = av; return z; }
   return gerepilecopy(av, z);
 }
@@ -1658,20 +1890,20 @@ factmod_aux(GEN f, GEN p, GEN (*Factor)(GEN,GEN,long), long flag)
   if (flag)
     for (j=1; j<nbfact; j++)
     {
-      gel(u,j) = utoi((ulong)t[j]);
-      gel(v,j) = utoi((ulong)E[j]);
+      gel(u,j) = utoi(uel(t,j));
+      gel(v,j) = utoi(uel(E,j));
     }
   else
     for (j=1; j<nbfact; j++)
     {
       gel(u,j) = FpX_to_mod(gel(t,j), p);
-      gel(v,j) = utoi((ulong)E[j]);
+      gel(v,j) = utoi(uel(E,j));
     }
   return gerepileupto(av, y);
 }
 GEN
 factcantor0(GEN f, GEN p, long flag)
-{ return factmod_aux(f, p, &FpX_factcantor_i, flag); }
+{ return factmod_aux(f, p, &factcantor_i, flag); }
 GEN
 factmod(GEN f, GEN p)
 { return factmod_aux(f, p, &FpX_Berlekamp_i, 0); }
@@ -1681,14 +1913,14 @@ factmod(GEN f, GEN p)
 int
 FpX_is_irred(GEN f, GEN p) {
   ZX_factmod_init(&f,p);
-  return !!FpX_factcantor_i(f,p,2);
+  return !!factcantor_i(f,p,2);
 }
 GEN
 FpX_degfact(GEN f, GEN p) {
   pari_sp av = avma;
   GEN z;
   ZX_factmod_init(&f,p);
-  z = FpX_factcantor_i(f,p,1);
+  z = factcantor_i(f,p,1);
   return gerepilecopy(av, z);
 }
 GEN
@@ -2263,7 +2495,7 @@ to_Fq_fact(GEN P, GEN E, GEN T, GEN p, pari_sp av)
   for (j=1; j<l; j++)
   {
     gel(u,j) = simplify_shallow(gel(P,j)); /* may contain pols of degree 0 */
-    gel(v,j) = utoi((ulong)E[j]);
+    gel(v,j) = utoi(uel(E,j));
   }
   y = gerepilecopy(av, mkmat2(u, v));
   u = gel(y,1);
@@ -2292,7 +2524,7 @@ GEN
 FlxqXQ_halfFrobenius(GEN a, GEN S, GEN T, ulong p)
 {
   long vT = get_Flx_var(T);
-  GEN xp = Flxq_powu(polx_Flx(vT), p, T, p);
+  GEN xp = Flx_Frobenius(T, p);
   GEN Xp = FlxqXQ_pow(polx_FlxX(varn(S), vT), utoi(p), S, T, p);
   GEN ap2 = FlxqXQ_pow(a,utoi(p>>1), S, T, p);
   GEN V = FlxqXQV_autsum(mkvec3(xp, Xp, ap2), get_Flx_degree(T), S, T, p);
@@ -2311,7 +2543,7 @@ FpXQXQ_halfFrobenius(GEN a, GEN S, GEN T, GEN p)
   }
   else
   {
-    GEN xp = FpXQ_pow(pol_x(get_FpX_var(T)), p, T, p);
+    GEN xp = FpX_Frobenius(T, p);
     GEN Xp = FpXQXQ_pow(pol_x(varn(S)), p, S, T, p);
     GEN ap2 = FpXQXQ_pow(a,shifti(p,-1), S, T, p);
     GEN V = FpXQXQV_autsum(mkvec3(xp,Xp,ap2), get_FpX_degree(T), S, T, p);
@@ -2325,7 +2557,7 @@ FlxqX_Frobenius(GEN S, GEN T, ulong p)
   pari_sp av = avma;
   long n = get_Flx_degree(T), vT = get_Flx_var(T);
   GEN X  = polx_FlxX(varn(S), vT);
-  GEN xp = Flxq_powu(polx_Flx(vT), p, T, p);
+  GEN xp = Flx_Frobenius(T, p);
   GEN Xp = FlxqXQ_pow(X, utoi(p), S, T, p);
   GEN Xq = gel(FlxqXQV_autpow(mkvec2(xp,Xp), n, S, T, p), 2);
   return gerepilecopy(av, Xq);
@@ -2337,7 +2569,7 @@ FpXQX_Frobenius(GEN S, GEN T, GEN p)
   pari_sp av = avma;
   long n = get_FpX_degree(T);
   GEN X  = pol_x(varn(S));
-  GEN xp = FpXQ_pow(pol_x(get_FpX_var(T)), p, T, p);
+  GEN xp = FpX_Frobenius(T, p);
   GEN Xp = FpXQXQ_pow(X, p, S, T, p);
   GEN Xq = gel(FpXQXQV_autpow(mkvec2(xp,Xp), n, S, T, p), 2);
   return gerepilecopy(av, Xq);
@@ -2892,6 +3124,27 @@ FqX_factor_i(GEN f, GEN T, GEN p)
   T = FpX_normalize(T, p);
   f = FqX_normalize(f, T, p);
   if (isabsolutepol(f)) return FpX_factorff_i(simplify_shallow(f), T, p);
+  if (degpol(f)==2)
+  {
+    long v = varn(f);
+    GEN r = FqX_quad_roots(f,T,p);
+    switch(lg(r)-1)
+    {
+    case 0:
+      return mkvec2(mkcolcopy(f), mkvecsmall(1));
+    case 1:
+      return mkvec2(mkcol(deg1pol_shallow(gen_1, Fq_neg(gel(r,1), T, p), v)),
+                    mkvecsmall(2));
+    case 2:
+      {
+        GEN f1 = deg1pol_shallow(gen_1, Fq_neg(gel(r,1), T, p), v);
+        GEN f2 = deg1pol_shallow(gen_1, Fq_neg(gel(r,2), T, p), v);
+        t = mkcol2(f1, f2); E = mkvecsmall2(1, 1);
+        sort_factor_pol(mkvec2(t, E), cmp_RgX);
+        return mkvec2(t, E);
+      }
+    }
+  }
 
   pg = itos_or_0(p);
   df2  = NULL; /* gcc -Wall */

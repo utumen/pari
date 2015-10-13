@@ -314,6 +314,9 @@
   ***   at top-level: galoissubcyclo(znsta
   ***                 ^--------------------
   *** galoissubcyclo: inconsistent dimensions in galoissubcyclo.
+  ***   at top-level: galoissubcyclo([3,[3
+  ***                 ^--------------------
+  *** galoissubcyclo: incorrect type in galoissubcyclo (t_VEC).
   ***   at top-level: galoissubcyclo(bnrin
   ***                 ^--------------------
   *** galoissubcyclo: domain error in bnr_to_znstar: bnr != Q
@@ -585,6 +588,9 @@
   ***                             ^------
   ***   domain error in solve: f(a)f(b) > 0
   ***   user warning: 1
+  ***   at top-level: iferr(1/0,E,1,errnam
+  ***                 ^--------------------
+  *** iferr: impossible inverse in gdiv: 0.
 (x)->trap(e_INV,INFINITY,1/x)
 1/2
 INFINITY

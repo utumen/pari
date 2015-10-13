@@ -619,7 +619,7 @@ idealfactor(GEN nf, GEN x)
 long
 idealval(GEN nf, GEN ix, GEN P)
 {
-  pari_sp av = avma, av1, lim;
+  pari_sp av = avma, av1;
   long N, vmax, vd, v, e, f, i, j, k, tx = typ(ix);
   GEN mul, B, a, x, y, r, p, pk, cx, vals;
 
@@ -673,7 +673,7 @@ idealval(GEN nf, GEN ix, GEN P)
     gel(B,j) = Q_primitive_part(gel(B,j), &cx);
     vals[j] = cx? 1 + e * Q_pval(cx, p): 1;
   }
-  av1 = avma; lim = stack_lim(av1,3);
+  av1 = avma;
   y = cgetg(N+1,t_COL);
   /* can compute mod p^ceil((vmax-v)/e) */
   for (v = 1; v < vmax; v++)
@@ -694,7 +694,7 @@ idealval(GEN nf, GEN ix, GEN P)
         gel(y,i) = gerepileuptoint(av2, a);
       }
       gel(B,j) = y; y = x;
-      if (low_stack(lim,stack_lim(av1,3)))
+      if (gc_needed(av1,3))
       {
         if(DEBUGMEM>1) pari_warn(warnmem,"idealval");
         gerepileall(av1,3, &y,&B,&pk);
@@ -936,7 +936,7 @@ famat_add(GEN f, GEN x)
   else
   {
     gel(h,1) = append(gel(f,1), x); /* x may be a t_COL */
-    gel(h,2) = concat(gel(f,2), gen_1);
+    gel(h,2) = gconcat(gel(f,2), gen_1);
   }
   return h;
 }
@@ -955,8 +955,8 @@ famat_mul(GEN f, GEN g)
   if (lg(f) == 1) return gcopy(g);
   if (lg(g) == 1) return gcopy(f);
   h = cgetg(3,t_MAT);
-  gel(h,1) = concat(gel(f,1), gel(g,1));
-  gel(h,2) = concat(gel(f,2), gel(g,2));
+  gel(h,1) = gconcat(gel(f,1), gel(g,1));
+  gel(h,2) = gconcat(gel(f,2), gel(g,2));
   return h;
 }
 
@@ -1003,6 +1003,29 @@ famat_pow(GEN f, GEN n)
   gel(h,1) = gcopy(gel(f,1));
   gel(h,2) = ZC_Z_mul(gel(f,2),n);
   return h;
+}
+
+GEN
+famat_Z_gcd(GEN M, GEN n)
+{
+  pari_sp av=avma;
+  long i, j, l=lgcols(M);
+  GEN F=cgetg(3,t_MAT);
+  gel(F,1)=cgetg(l,t_COL);
+  gel(F,2)=cgetg(l,t_COL);
+  for (i=1, j=1; i<l; i++)
+  {
+    GEN p = gcoeff(M,i,1);
+    GEN e = gminsg(Z_pval(n,p),gcoeff(M,i,2));
+    if (signe(e))
+    {
+      gcoeff(F,j,1)=p;
+      gcoeff(F,j,2)=e;
+      j++;
+    }
+  }
+  setlg(gel(F,1),j); setlg(gel(F,2),j);
+  return gerepilecopy(av,F);
 }
 
 /* x assumed to be a t_MATs (factorization matrix), or compatible with
@@ -1271,7 +1294,7 @@ famat_makecoprime(GEN nf, GEN g, GEN e, GEN pr, GEN prk, GEN EX)
 {
   long i, l = lg(g);
   GEN prkZ, u, vden = gen_0, p = pr_get_p(pr);
-  pari_sp av = avma, lim = stack_lim(av, 2);
+  pari_sp av = avma;
   GEN newg = cgetg(l+1, t_VEC); /* room for z */
 
   prkZ = gcoeff(prk, 1,1);
@@ -1297,7 +1320,7 @@ famat_makecoprime(GEN nf, GEN g, GEN e, GEN pr, GEN prk, GEN EX)
       x =  ZC_hnfrem(x, prk);
     }
     gel(newg,i) = x;
-    if (low_stack(lim, stack_lim(av, 2)))
+    if (gc_needed(av, 2))
     {
       GEN dummy = cgetg(1,t_VEC);
       long j;
@@ -1540,7 +1563,7 @@ idealinv_HNF_aux(GEN nf, GEN I)
   return ZM_hnfmodid(dual, IZ);
 }
 /* I HNF with rational coefficients (denominator d). */
-static GEN
+GEN
 idealinv_HNF(GEN nf, GEN I)
 {
   GEN J, IQ = gcoeff(I,1,1); /* I \cap Q; d IQ = dI \cap Z */
@@ -1885,11 +1908,15 @@ idealdiv(GEN nf, GEN x, GEN y)
  * Hence v_p (x + Nx/Nz) = v_p(x).  Likewise for the denominators.  QED.
  *
  *                Peter Montgomery.  July, 1994. */
+static void
+err_divexact(GEN x, GEN y)
+{ pari_err_DOMAIN("idealdivexact","denominator(x/y)", "!=",
+                  gen_1,mkvec2(x,y)); }
 GEN
 idealdivexact(GEN nf, GEN x0, GEN y0)
 {
   pari_sp av = avma;
-  GEN x, y, yZ, Nx, Ny, Nz, cy;
+  GEN x, y, yZ, Nx, Ny, Nz, cy, q, r;
 
   nf = checknf(nf);
   x = idealhnf_shallow(nf, x0);
@@ -1900,18 +1927,20 @@ idealdivexact(GEN nf, GEN x0, GEN y0)
   if (cy) x = RgM_Rg_div(x,cy);
   Nx = idealnorm(nf,x);
   Ny = idealnorm(nf,y);
-  if (typ(Nx) != t_INT || typ(Ny) != t_INT || !dvdii(Nx,Ny))
-    pari_err_DOMAIN("idealdivexact","denominator(x/y)", "!=",
-                    gen_1,mkvec2(x,y));
+  if (typ(Nx) != t_INT) err_divexact(x,y);
+  q = dvmdii(Nx,Ny, &r);
+  if (signe(r)) err_divexact(x,y);
+  if (is_pm1(q)) { avma = av; return matid(nf_get_degree(nf)); }
   /* Find a norm Nz | Ny such that gcd(Nx/Nz, Nz) = 1 */
-  for (Nz = Ny;;)
+  for (Nz = Ny;;) /* q = Nx/Nz */
   {
-    GEN p1 = gcdii(Nz, diviiexact(Nx,Nz));
+    GEN p1 = gcdii(Nz, q);
     if (is_pm1(p1)) break;
     Nz = diviiexact(Nz,p1);
+    q = mulii(q,p1);
   }
   /* Replace x/y  by  x+(Nx/Nz) / y+(Ny/Nz) */
-  x = ZM_hnfmodid(x, diviiexact(Nx,Nz));
+  x = ZM_hnfmodid(x, q);
   /* y reduced to unit ideal ? */
   if (Nz == Ny) return gerepileupto(av, x);
 
@@ -2346,20 +2375,21 @@ idealappr0(GEN nf, GEN x, long fl) {
   return fl? idealapprfact(nf, x): idealappr(nf, x);
 }
 
-/* merge a^e b^f. Assume a and b sorted. Keep 0 exponents */
+/* merge a^e b^f. Assume a and b sorted. Keep 0 exponents and *append* new
+ * entries from b [ result not sorted ] */
 static void
 merge_fact(GEN *pa, GEN *pe, GEN b, GEN f)
 {
   GEN A, E, a = *pa, e = *pe;
   long k, i, la = lg(a), lb = lg(b), l = la+lb-1;
 
-  A = cgetg(l, t_COL);
-  E = cgetg(l, t_COL);
+  *pa = A = cgetg(l, t_COL);
+  *pe = E = cgetg(l, t_COL);
   k = 1;
   for (i=1; i<la; i++)
   {
-    A[i] = a[i];
-    E[i] = e[i];
+    gel(A,i) = gel(a,i);
+    gel(E,i) = gel(e,i);
     if (k < lb && gequal(gel(A,i), gel(b,k)))
     {
       gel(E,i) = addii(gel(E,i), gel(f,k));
@@ -2368,66 +2398,215 @@ merge_fact(GEN *pa, GEN *pe, GEN b, GEN f)
   }
   for (; k < lb; i++,k++)
   {
-    A[i] = b[k];
-    E[i] = f[k];
+    gel(A,i) = gel(b,k);
+    gel(E,i) = gel(f,k);
   }
-  setlg(A, i); *pa = A;
-  setlg(E, i); *pe = E;
+  setlg(A, i);
+  setlg(E, i);
 }
 
-/* Given a prime ideal factorization x with possibly zero or negative exponents,
- * and a vector w of elements of nf, gives a b such that
+static int
+isprfact(GEN x)
+{
+  long i, l;
+  GEN L, E;
+  if (typ(x) != t_MAT || lg(x) != 3) return 0;
+  L = gel(x,1); l = lg(L);
+  E = gel(x,2);
+  for(i=1; i<l; i++)
+  {
+    checkprid(gel(L,i));
+    if (typ(gel(E,i)) != t_INT) return 0;
+  }
+  return 1;
+}
+
+/* initialize projectors mod pr[i]^e[i] for idealchinese */
+static GEN
+pr_init(GEN nf, GEN fa, GEN w, GEN dw)
+{
+  GEN L = gel(fa,1), E = gel(fa,2);
+  long r = lg(L);
+
+  if (w && lg(w) != r) pari_err_TYPE("idealchinese", w);
+  if (r > 1)
+  {
+    GEN U, F;
+    long i;
+    if (dw)
+    {
+      GEN p = gen_indexsort(L, (void*)&cmp_prime_ideal, cmp_nodata);
+      GEN fw = idealfactor(nf, dw); /* sorted */
+      L = vecpermute(L, p);
+      E = vecpermute(E, p);
+      w = vecpermute(w, p);
+      merge_fact(&L, &E, gel(fw,1), gel(fw,2));
+      /* L and E lenghtened, with factors of dw coming last */
+    }
+    else
+      E = leafcopy(E); /* do not destroy fa[2] */
+
+    for (i=1; i<r; i++)
+      if (signe(gel(E,i)) < 0) gel(E,i) = gen_0;
+    F = factorbackprime(nf, L, E);
+    U = cgetg(r, t_VEC);
+    for (i = 1; i < r; i++)
+    {
+      GEN u;
+      if (w && gequal0(gel(w,i))) u = gen_0; /* unused */
+      else
+      {
+        GEN pr = gel(L,i), e = gel(E,i), t;
+        t = idealdivpowprime(nf,F, pr, e);
+        u = hnfmerge_get_1(t, idealpow(nf, pr, e));
+        if (!u) pari_err_COPRIME("idealchinese", t,pr);
+      }
+      gel(U,i) = u;
+    }
+    F = idealpseudored(F, nf_get_roundG(nf));
+    fa = mkvec2(F, U);
+  }
+  else
+    fa = cgetg(1,t_VEC);
+  return fa;
+}
+
+static GEN
+pl_normalize(GEN nf, GEN pl)
+{
+  const char *fun = "idealchinese";
+  if (lg(pl)-1 != nf_get_r1(nf)) pari_err_TYPE(fun,pl);
+  switch(typ(pl))
+  {
+    case t_VEC:
+      RgV_check_ZV(pl,fun);
+      pl = ZV_to_zv(pl);
+      /* fall through */
+    case t_VECSMALL: break;
+    default: pari_err_TYPE(fun,pl);
+  }
+  return pl;
+}
+
+static int
+is_chineseinit(GEN x)
+{
+  GEN fa, pl;
+  long l;
+  if (typ(x) != t_VEC || lg(x)!=3) return 0;
+  fa = gel(x,1);
+  pl = gel(x,2);
+  if (typ(fa) != t_VEC || typ(pl) != t_VEC) return 0;
+  l = lg(fa);
+  if (l != 1)
+  {
+    if (l != 3 || typ(gel(fa,1)) != t_MAT || typ(gel(fa,2)) != t_VEC)
+      return 0;
+  }
+  l = lg(pl);
+  if (l != 1)
+  {
+    if (l != 5 || typ(gel(pl,1)) != t_MAT || typ(gel(pl,2)) != t_MAT
+               || typ(gel(pl,3)) != t_COL || typ(gel(pl,4)) != t_VECSMALL)
+      return 0;
+  }
+  return 1;
+}
+
+/* nf a true 'nf' */
+static GEN
+chineseinit_i(GEN nf, GEN fa, GEN w, GEN dw)
+{
+  const char *fun = "idealchineseinit";
+  GEN nz = NULL, pl = NULL;
+  switch(typ(fa))
+  {
+    case t_VEC:
+      if (is_chineseinit(fa))
+      {
+        if (dw) pari_err_DOMAIN(fun, "denom(y)", "!=", gen_1, w);
+        return fa;
+      }
+      if (lg(fa) != 3) pari_err_TYPE(fun, fa);
+      /* of the form [x,s] */
+      pl = pl_normalize(nf, gel(fa,2));
+      fa = gel(fa,1);
+      nz = vecsmall01_to_indices(pl);
+      if (is_chineseinit(fa)) { fa = gel(fa,1); break; /* keep fa, reset pl */ }
+      /* fall through */
+    case t_MAT: /* factorization? */
+      if (isprfact(fa)) { fa = pr_init(nf, fa, w, dw); break; }
+    default: pari_err_TYPE(fun,fa);
+  }
+
+  if (pl)
+  {
+    GEN C, Mr, MI, lambda, mlambda;
+    GEN F = (lg(fa) == 1)? NULL: gel(fa,1);
+    long i, r;
+    Mr = rowpermute(nf_get_M(nf), nz);
+    MI = F? RgM_mul(Mr, F): Mr;
+    lambda = gmul2n(matrixnorm(MI,DEFAULTPREC), -1);
+    mlambda = gneg(lambda);
+    r = lg(nz);
+    C = cgetg(r, t_COL);
+    for (i = 1; i < r; i++) gel(C,i) = pl[nz[i]] < 0? mlambda: lambda;
+    pl = mkvec4(MI, Mr, C, pl);
+  }
+  else
+    pl = cgetg(1,t_VEC);
+  return mkvec2(fa, pl);
+}
+
+/* Given a prime ideal factorization x, possibly with 0 or negative exponents,
+ * and a vector w of elements of nf, gives b such that
  * v_p(b-w_p)>=v_p(x) for all prime ideals p in the ideal factorization
- * and v_p(b)>=0 for all other p, using the (standard) proof given in GTM 138.
- * Certainly not the most efficient, but sure. */
+ * and v_p(b)>=0 for all other p, using the standard proof given in GTM 138. */
 GEN
 idealchinese(GEN nf, GEN x, GEN w)
 {
+  const char *fun = "idealchinese";
   pari_sp av = avma;
-  long ty = typ(w), i, N, r;
-  GEN y, L, e, F, s, den;
+  GEN x1, x2, s, dw;
 
-  nf = checknf(nf); N = nf_get_degree(nf);
-  if (typ(x) != t_MAT || lg(x) != 3)
-    pari_err_TYPE("idealchinese [not a factorization]",x);
-  L = gel(x,1); r = lg(L);
-  e = gel(x,2);
-  if (!is_vec_t(ty) || lg(w) != r) pari_err_TYPE("idealchinese",w);
-  if (r == 1) return scalarcol_shallow(gen_1,N);
+  nf = checknf(nf);
+  if (!w) return gerepilecopy(av, chineseinit_i(nf,x,NULL,NULL));
 
-  w = Q_remove_denom(matalgtobasis(nf,w), &den);
-  if (den)
+  if (typ(w) != t_VEC) pari_err_TYPE(fun,w);
+  w = Q_remove_denom(matalgtobasis(nf,w), &dw);
+  if (!is_chineseinit(x)) x = chineseinit_i(nf,x,w,dw);
+  /* x is a 'chineseinit' */
+  x1 = gel(x,1); s = NULL;
+  if (lg(x1) != 1)
   {
-    GEN p = gen_indexsort(L, (void*)&cmp_prime_ideal, cmp_nodata);
-    GEN fa = idealfactor(nf, den); /* sorted */
-    L = vecpermute(L, p);
-    e = vecpermute(e, p);
-    w = vecpermute(w, p); settyp(w, t_VEC); /* make sure typ = t_VEC */
-    merge_fact(&L, &e, gel(fa,1), gel(fa,2));
-    i = lg(L);
-    w = shallowconcat(w, zerovec(i - r));
-    r = i;
+    GEN F = gel(x1,1), U = gel(x1,2);
+    long i, r = lg(w);
+    for (i=1; i<r; i++)
+      if (!gequal0(gel(w,i)))
+      {
+        GEN t = nfmuli(nf, gel(U,i), gel(w,i));
+        s = s? ZC_add(s,t): t;
+      }
+    if (s) s = ZC_reducemodmatrix(s, F);
   }
-  else
-    e = leafcopy(e); /* do not destroy x[2] */
-  for (i=1; i<r; i++)
-    if (signe(gel(e,i)) < 0) gel(e,i) = gen_0;
+  if (!s) { s = zerocol(nf_get_degree(nf)); dw = NULL; }
 
-  F = factorbackprime(nf, L, e);
-  s = NULL;
-  for (i=1; i<r; i++)
+  x2 = gel(x,2);
+  if (lg(x2) != 1)
   {
-    GEN u, t;
-    if (gequal0(gel(w,i))) continue;
-    t = idealdivpowprime(nf,F, gel(L,i), gel(e,i));
-    u = hnfmerge_get_1(t, idealpow(nf, gel(L,i), gel(e,i)));
-    if (!u) pari_err_COPRIME("idealchinese", t,gel(L,i));
-    t = nfmuli(nf, u, gel(w,i));
-    s = s? ZC_add(s,t): t;
+    GEN pl = gel(x2,4);
+    if (!nfchecksigns(nf, s, pl))
+    {
+      GEN MI = gel(x2,1), Mr = gel(x2,2), C = gel(x2,3);
+      GEN t = RgC_sub(C, RgM_RgC_mul(Mr,s));
+      long e;
+      t = grndtoi(RgM_RgC_invimage(MI,t), &e);
+      if (lg(x1) != 1) { GEN F = gel(x1,1); t = ZM_ZC_mul(F, t); }
+      s = ZC_add(s, t);
+    }
   }
-  if (!s) { avma = av; return zerocol(N); }
-  y = ZC_reducemodlll(s, F);
-  return gerepileupto(av, den? RgC_Rg_div(y,den): y);
+  if (dw) s = RgC_Rg_div(s,dw);
+  return gerepileupto(av, s);
 }
 
 static GEN
@@ -2497,371 +2676,6 @@ idealcoprime(GEN nf, GEN x, GEN y)
 {
   pari_sp av = avma;
   return gerepileupto(av, idealcoprimefact(nf, x, idealfactor(nf,y)));
-}
-
-/*******************************************************************/
-/*                                                                 */
-/*                  LINEAR ALGEBRA OVER Z_K  (HNF,SNF)             */
-/*                                                                 */
-/*******************************************************************/
-/* A torsion-free module M over Z_K is given by [A,I].
- * I=[a_1,...,a_k] is a row vector of k fractional ideals given in HNF.
- * A is an n x k matrix (same k) such that if A_j is the j-th column of A then
- * M=a_1 A_1+...+a_k A_k. We say that [A,I] is a pseudo-basis if k=n */
-
-/* Given an element x and an ideal I in HNF, gives an r such that x-r is in H
- * and r is small */
-GEN
-nfreduce(GEN nf, GEN x, GEN I)
-{
-  pari_sp av = avma;
-  GEN aI;
-  x = nf_to_scalar_or_basis(checknf(nf), x);
-  if (idealtyp(&I,&aI) != id_MAT || lg(I)==1) pari_err_TYPE("nfreduce",I);
-  if (typ(x) != t_COL) x = scalarcol( gmod(x, gcoeff(I,1,1)), lg(I)-1 );
-  else x = reducemodinvertible(x, I);
-  return gerepileupto(av, x);
-}
-/* Given an element x and an ideal in HNF, gives an a in ideal such that
- * x-a is small. No checks */
-static GEN
-element_close(GEN nf, GEN x, GEN ideal)
-{
-  pari_sp av = avma;
-  GEN y = gcoeff(ideal,1,1);
-  x = nf_to_scalar_or_basis(nf, x);
-  if (typ(y) == t_INT && is_pm1(y)) return ground(x);
-  if (typ(x) == t_COL)
-    x = closemodinvertible(x, ideal);
-  else
-    x = gmul(y, gdivround(x,y));
-  return gerepileupto(av, x);
-}
-
-/* A + v B */
-static GEN
-colcomb1(GEN nf, GEN v, GEN A, GEN B)
-{
-  if (isintzero(v)) return A;
-  return RgC_to_nfC(nf, RgC_add(A, nfC_nf_mul(nf,B,v)));
-}
-/* u A + v B */
-static GEN
-colcomb(GEN nf, GEN u, GEN v, GEN A, GEN B)
-{
-  if (isintzero(u)) return nfC_nf_mul(nf,B,v);
-  if (u != gen_1) A = nfC_nf_mul(nf,A,u);
-  return colcomb1(nf, v, A, B);
-}
-
-/* return m[i,1..lim] * x */
-static GEN
-element_mulvecrow(GEN nf, GEN x, GEN m, long i, long lim)
-{
-  long j, l = minss(lg(m), lim+1);
-  GEN dx, y = cgetg(l, t_VEC);
-  x = nf_to_scalar_or_basis(nf, x);
-  if (typ(x) == t_COL)
-  {
-    x = zk_multable(nf, Q_remove_denom(x, &dx));
-    for (j=1; j<l; j++)
-    {
-      GEN t = gcoeff(m,i,j);
-      if (!isintzero(t))
-      {
-        if (typ(t) == t_COL)
-          t = RgM_RgC_mul(x, t);
-        else
-          t = RgC_Rg_mul(gel(x,1), t);
-        if (dx) t = gdiv(t, dx);
-        t = nf_to_scalar_or_basis(nf,t);
-      }
-      gel(y,j) = t;
-    }
-  }
-  else
-  {
-    for (j=1; j<l; j++) gel(y,j) = gmul(x, gcoeff(m,i,j));
-  }
-  return y;
-}
-
-/* u Z[s,] + v Z[t,], limitied to the first lim entries */
-static GEN
-rowcomb(GEN nf, GEN u, GEN v, long s, long t, GEN Z, long lim)
-{
-  GEN z;
-  if (gequal0(u))
-    z = element_mulvecrow(nf,v,Z,t, lim);
-  else
-  {
-    z = element_mulvecrow(nf,u,Z,s, lim);
-    if (!gequal0(v)) z = gadd(z, element_mulvecrow(nf,v,Z,t, lim));
-  }
-  return z;
-}
-
-/* nfbezout(0,b,A,B). Either bB = NULL or b*B */
-static GEN
-zero_nfbezout(GEN nf,GEN bB, GEN b, GEN A,GEN B,GEN *u,GEN *v,GEN *w,GEN *di)
-{
-  GEN d;
-  if (isint1(b))
-  {
-    *v = gen_1;
-    *w = A;
-    d = B;
-    *di = idealinv(nf,d);
-  }
-  else
-  {
-    *v = nfinv(nf,b);
-    *w = idealmul(nf,A,*v);
-    d = bB? bB: idealmul(nf,b,B);
-    *di = idealinv_HNF(nf,d);
-  }
-  *u = gen_0; return d;
-}
-
-/* Given elements a,b and ideals A, B, outputs d = a.A+b.B and gives
- * di=d^-1, w=A.B.di, u, v such that au+bv=1 and u in A.di, v in B.di.
- * Assume A, B non-zero, but a or b can be zero (not both) */
-static GEN
-nfbezout(GEN nf,GEN a,GEN b, GEN A,GEN B, GEN *pu,GEN *pv,GEN *pw,GEN *pdi)
-{
-  GEN w, u,v,uv, d, di, aA, bB;
-
-  if (isintzero(a)) return zero_nfbezout(nf,NULL,b,A,B,pu,pv,pw,pdi);
-  if (isintzero(b)) return zero_nfbezout(nf,NULL,a,B,A,pv,pu,pw,pdi);
-
-  if (a != gen_1) /* frequently called with a = gen_1 */
-  {
-    a = nf_to_scalar_or_basis(nf,a);
-    if (isint1(a)) a = gen_1;
-  }
-  aA = (a == gen_1)? A: idealmul(nf,a,A);
-  bB = idealmul(nf,b,B);
-  d = idealadd(nf,aA,bB);
-  if (gequal(aA, d)) return zero_nfbezout(nf,aA, a,B,A,pv,pu,pw,pdi);
-  if (gequal(bB, d)) return zero_nfbezout(nf,bB, b,A,B,pu,pv,pw,pdi);
-  /* general case is slow */
-  di = idealinv_HNF(nf,d);
-  w = idealmul(nf,aA,di); /* integral */
-  uv = idealaddtoone(nf, w, idealmul(nf,bB,di));
-  w = idealmul(nf,w,B);
-  u = gel(uv,1);
-  v = nfdiv(nf,gel(uv,2),b);
-  if (a != gen_1)
-  {
-    GEN inva = nfinv(nf, a);
-    u =  nfmul(nf,u,inva);
-    w = idealmul(nf, inva, w); /* AB/d */
-  }
-  *pu = u;
-  *pv = v;
-  *pw = w;
-  *pdi = di; return d;
-}
-/* v a vector of ideals, simplify in place the ones generated by elts of Q */
-static void
-idV_simplify(GEN v)
-{
-  long i, l = lg(v);
-  for (i = 1; i < l; i++)
-  {
-    GEN M = gel(v,i);
-    if (typ(M)==t_MAT && RgM_isscalar(M,NULL))
-      gel(v,i) = Q_abs_shallow(gcoeff(M,1,1));
-  }
-}
-/* Given a torsion-free module x outputs a pseudo-basis for x in HNF */
-GEN
-nfhnf(GEN nf, GEN x)
-{
-  long i, j, def, idef, m, n;
-  pari_sp av0 = avma, av, lim;
-  GEN y, A, I, J;
-
-  nf = checknf(nf);
-  check_ZKmodule(x, "nfhnf");
-  A = gel(x,1); RgM_dimensions(A, &m, &n);
-  I = gel(x,2);
-  if (!n) return gcopy(x);
-  idef = (n < m)? m-n : 0;
-  av = avma; lim = stack_lim(av, 2);
-  A = RgM_to_nfM(nf,A);
-  I = leafcopy(I);
-  J = zerovec(n); def = n;
-  for (i=m; i>idef; i--)
-  {
-    GEN d, di = NULL;
-
-    j=def; while (j>=1 && isintzero(gcoeff(A,i,j))) j--;
-    if (!j)
-    { /* no pivot on line i */
-      if (idef) idef--;
-      continue;
-    }
-    if (j==def) j--;
-    else {
-      swap(gel(A,j), gel(A,def));
-      swap(gel(I,j), gel(I,def));
-    }
-    for (  ; j; j--)
-    {
-      GEN a,b, u,v,w, S, T, S0, T0 = gel(A,j);
-      b = gel(T0,i); if (isintzero(b)) continue;
-
-      S0 = gel(A,def); a = gel(S0,i);
-      d = nfbezout(nf, a,b, gel(I,def),gel(I,j), &u,&v,&w,&di);
-      S = colcomb(nf, u,v, S0,T0);
-      T = colcomb(nf, a,gneg(b), T0,S0);
-      gel(A,def) = S; gel(A,j) = T;
-      gel(I,def) = d; gel(I,j) = w;
-    }
-    y = gcoeff(A,i,def);
-    if (!isint1(y))
-    {
-      gel(A,def) = nfC_nf_mul(nf, gel(A,def), nfinv(nf,y));
-      gel(I,def) = idealmul(nf, y, gel(I,def));
-      di = NULL;
-    }
-    if (!di) di = idealinv(nf,gel(I,def));
-    d = gel(I,def);
-    gel(J,def) = di;
-    for (j=def+1; j<=n; j++)
-    {
-      GEN c = gcoeff(A,i,j); if (isintzero(c)) continue;
-      c = element_close(nf, c, idealmul(nf,d,gel(J,j)));
-      gel(A,j) = colcomb1(nf, gneg(c), gel(A,j),gel(A,def));
-    }
-    def--;
-    if (low_stack(lim, stack_lim(av,2)))
-    {
-      if(DEBUGMEM>1) pari_warn(warnmem,"nfhnf, i = %ld", i);
-      gerepileall(av,3, &A,&I,&J);
-    }
-  }
-  n -= def;
-  A += def; A[0] = evaltyp(t_MAT)|evallg(n+1);
-  I += def; I[0] = evaltyp(t_VEC)|evallg(n+1);
-  idV_simplify(I);
-  return gerepilecopy(av0, mkvec2(A, I));
-}
-
-static long
-RgV_find_denom(GEN x)
-{
-  long l = lg(x), i = 1;
-  while (i < l && Q_denom(gel(x,i)) == gen_1) i++;
-  return i;
-}
-/* A torsion module M over Z_K will be given by a row vector [A,I,J] with
- * three components. I=[b_1,...,b_n] is a row vector of n fractional ideals
- * given in HNF, J=[a_1,...,a_n] is a row vector of n fractional ideals in
- * HNF. A is an nxn matrix (same n) such that if A_j is the j-th column of A
- * and e_n is the canonical basis of K^n, then
- * M=(b_1e_1+...+b_ne_n)/(a_1A_1+...a_nA_n) */
-
-/* x=[A,I,J] a torsion module as above. Output the
- * smith normal form as K=[c_1,...,c_n] such that x = Z_K/c_1+...+Z_K/c_n */
-GEN
-nfsnf(GEN nf, GEN x)
-{
-  long i, j, k, l, c, n, m, N;
-  pari_sp av, lim;
-  GEN z,u,v,w,d,dinv,A,I,J;
-
-  nf = checknf(nf); N = nf_get_degree(nf);
-  if (typ(x)!=t_VEC || lg(x)!=4) pari_err_TYPE("nfsnf",x);
-  A = gel(x,1);
-  I = gel(x,2);
-  J = gel(x,3);
-  if (typ(A)!=t_MAT) pari_err_TYPE("nfsnf",A);
-  n = lg(A)-1;
-  if (typ(I)!=t_VEC) pari_err_TYPE("nfsnf",I);
-  if (typ(J)!=t_VEC) pari_err_TYPE("nfsnf",J);
-  if (lg(I)!=n+1 || lg(J)!=n+1) pari_err_DIM("nfsnf");
-  RgM_dimensions(A, &m, &n);
-  if (!n || n != m) pari_err_IMPL("nfsnf for empty or non square matrices");
-
-  av = avma; lim = stack_lim(av,1);
-  A = RgM_to_nfM(nf, A);
-  I = leafcopy(I);
-  J = leafcopy(J); for (i = 1; i <= n; i++) gel(J,i) = idealinv(nf, gel(J,i));
-  for (i=n; i>=2; i--)
-  {
-    do
-    {
-      GEN Aii, a, b, db;
-      c = 0;
-      for (j=i-1; j>=1; j--)
-      {
-        GEN S, T, S0, T0 = gel(A,j);
-        b = gel(T0,i); if (gequal0(b)) continue;
-
-        S0 = gel(A,i); a = gel(S0,i);
-        d = nfbezout(nf, a,b, gel(J,i),gel(J,j), &u,&v,&w,&dinv);
-        S = colcomb(nf, u,v, S0,T0);
-        T = colcomb(nf, a,gneg(b), T0,S0);
-        gel(A,i) = S; gel(A,j) = T;
-        gel(J,i) = d; gel(J,j) = w;
-      }
-      for (j=i-1; j>=1; j--)
-      {
-        GEN ri, rj;
-        b = gcoeff(A,j,i); if (gequal0(b)) continue;
-
-        a = gcoeff(A,i,i);
-        d = nfbezout(nf, a,b, gel(I,i),gel(I,j), &u,&v,&w,&dinv);
-        ri = rowcomb(nf, u,v,       i,j, A, i);
-        rj = rowcomb(nf, a,gneg(b), j,i, A, i);
-        for (k=1; k<=i; k++) {
-          gcoeff(A,j,k) = gel(rj,k);
-          gcoeff(A,i,k) = gel(ri,k);
-        }
-        gel(I,i) = d; gel(I,j) = w; c = 1;
-      }
-      if (c) continue;
-
-      Aii = gcoeff(A,i,i); if (gequal0(Aii)) break;
-      gel(J,i) = idealmul(nf, gel(J,i), Aii);
-      gcoeff(A,i,i) = gen_1;
-      b = idealmul(nf,gel(J,i),gel(I,i));
-      b = Q_remove_denom(b, &db);
-      for (k=1; k<i; k++)
-        for (l=1; l<i; l++)
-        {
-          GEN D, p1, p2, p3, Akl = gcoeff(A,k,l);
-          if (gequal0(Akl)) continue;
-
-          p1 = idealmul(nf,Akl,gel(J,l));
-          p3 = idealmul(nf, p1, gel(I,k));
-          if (db) p3 = RgM_Rg_mul(p3, db);
-          if (RgM_is_ZM(p3) && hnfdivide(b, p3)) continue;
-
-          /* find d in D = I[k]/I[i] not in J[i]/(a[k,l] J[l]) */
-          D = idealdiv(nf,gel(I,k),gel(I,i));
-          p2 = idealdiv(nf,gel(J,i), p1);
-          l = RgV_find_denom( RgM_solve(p2, D) );
-          if (l>N) pari_err_BUG("nfsnf");
-          p1 = element_mulvecrow(nf,gel(D,l),A,k,i);
-          for (l=1; l<=i; l++) gcoeff(A,i,l) = gadd(gcoeff(A,i,l),gel(p1,l));
-
-          k = i; c = 1; break;
-        }
-      if (low_stack(lim, stack_lim(av,1)))
-      {
-        if(DEBUGMEM>1) pari_warn(warnmem,"nfsnf");
-        gerepileall(av,3, &A,&I,&J);
-      }
-    }
-    while (c);
-  }
-  gel(J,1) = idealmul(nf, gcoeff(A,1,1), gel(J,1));
-  z = cgetg(n+1,t_VEC);
-  for (i=1; i<=n; i++) gel(z,i) = idealmul(nf,gel(I,i),gel(J,i));
-  return gerepileupto(av, z);
 }
 
 GEN
@@ -2937,225 +2751,4 @@ nfsolvemodpr(GEN nf, GEN a, GEN b, GEN pr)
     default: pari_err_TYPE(f,b);
   }
   return gerepilecopy(av, a);
-}
-
-/* Given a pseudo-basis x, outputs a multiple of its ideal determinant */
-GEN
-nfdetint(GEN nf, GEN x)
-{
-  GEN pass,c,v,det1,piv,pivprec,vi,p1,A,I,id,idprod;
-  long i, j, k, rg, n, m, m1, cm=0, N;
-  pari_sp av = avma, av1, lim;
-
-  nf = checknf(nf); N = nf_get_degree(nf);
-  check_ZKmodule(x, "nfdetint");
-  A = gel(x,1);
-  I = gel(x,2);
-  n = lg(A)-1; if (!n) return gen_1;
-
-  m1 = lgcols(A); m = m1-1;
-  id = matid(N);
-  c = new_chunk(m1); for (k=1; k<=m; k++) c[k] = 0;
-  piv = pivprec = gen_1;
-
-  av1 = avma; lim = stack_lim(av1,1);
-  det1 = idprod = gen_0; /* dummy for gerepileall */
-  pass = cgetg(m1,t_MAT);
-  v = cgetg(m1,t_COL);
-  for (j=1; j<=m; j++)
-  {
-    gel(pass,j) = zerocol(m);
-    gel(v,j) = gen_0; /* dummy */
-  }
-  for (rg=0,k=1; k<=n; k++)
-  {
-    long t = 0;
-    for (i=1; i<=m; i++)
-      if (!c[i])
-      {
-        vi=nfmul(nf,piv,gcoeff(A,i,k));
-        for (j=1; j<=m; j++)
-          if (c[j]) vi=gadd(vi,nfmul(nf,gcoeff(pass,i,j),gcoeff(A,j,k)));
-        gel(v,i) = vi; if (!t && !gequal0(vi)) t=i;
-      }
-    if (t)
-    {
-      pivprec = piv;
-      if (rg == m-1)
-      {
-        if (!cm)
-        {
-          cm=1; idprod = id;
-          for (i=1; i<=m; i++)
-            if (i!=t)
-              idprod = (idprod==id)? gel(I,c[i])
-                                   : idealmul(nf,idprod,gel(I,c[i]));
-        }
-        p1 = idealmul(nf,gel(v,t),gel(I,k)); c[t]=0;
-        det1 = (typ(det1)==t_INT)? p1: idealadd(nf,p1,det1);
-      }
-      else
-      {
-        rg++; piv=gel(v,t); c[t]=k;
-        for (i=1; i<=m; i++)
-          if (!c[i])
-          {
-            for (j=1; j<=m; j++)
-              if (c[j] && j!=t)
-              {
-                p1 = gsub(nfmul(nf,piv,gcoeff(pass,i,j)),
-                          nfmul(nf,gel(v,i),gcoeff(pass,t,j)));
-                gcoeff(pass,i,j) = rg>1? nfdiv(nf,p1,pivprec)
-                                       : p1;
-              }
-            gcoeff(pass,i,t) = gneg(gel(v,i));
-          }
-      }
-    }
-    if (low_stack(lim, stack_lim(av1,1)))
-    {
-      if(DEBUGMEM>1) pari_warn(warnmem,"nfdetint");
-      gerepileall(av1,6, &det1,&piv,&pivprec,&pass,&v,&idprod);
-    }
-  }
-  if (!cm) { avma = av; return cgetg(1,t_MAT); }
-  return gerepileupto(av, idealmul(nf,idprod,det1));
-}
-
-/* reduce in place components of x[1..lim] mod D (destroy x). D in HNF */
-static void
-nfcleanmod(GEN nf, GEN x, long lim, GEN D)
-{
-  long i;
-  GEN DZ, DZ2, dD;
-  D = Q_remove_denom(D, &dD);
-  if (dD) x = RgC_Rg_mul(x, dD);
-  DZ = gcoeff(D,1,1);
-  DZ2 = shifti(DZ,-1);
-  for (i=1; i<=lim; i++) {
-    GEN c = gel(x,i);
-    c = nf_to_scalar_or_basis(nf, c);
-    switch(typ(c)) /* c = centermod(c, D) */
-    {
-      case t_INT:
-        if (!signe(c)) break;
-        c = centermodii(c, DZ, DZ2);
-        if (dD) c = gred_frac2(c,dD);
-        break;
-      case t_FRAC: {
-        GEN dc = gel(c,2), nc = gel(c,1), N = mulii(DZ, dc);
-        c = centermodii(nc, N, shifti(N,-1));
-        c = gred_frac2(c, dD ? mulii(dc,dD): dc);
-        break;
-      }
-      case t_COL: {
-        GEN dc;
-        c = Q_remove_denom(c, &dc);
-        c = ZC_hnfrem(c, dc? ZM_Z_mul(D,dc): D);
-        if (ZV_isscalar(c))
-        {
-          c = gel(c,1);
-          if (dD) c = gred_frac2(c,dD);
-        }
-        else
-          if (dD) c = RgC_Rg_div(c, dD);
-        break;
-      }
-    }
-    gel(x,i) = c;
-  }
-}
-
-GEN
-nfhnfmod(GEN nf, GEN x, GEN detmat)
-{
-  long li, co, i, j, def, ldef;
-  pari_sp av0=avma, av, lim;
-  GEN dA, dI, d0, w, p1, d, u, v, A, I, J, di;
-
-  nf = checknf(nf);
-  check_ZKmodule(x, "nfhnfmod");
-  A = gel(x,1);
-  I = gel(x,2);
-  co = lg(A); if (co==1) return cgetg(1,t_MAT);
-
-  li = lgcols(A);
-  if (typ(detmat)!=t_MAT) detmat = idealhnf_shallow(nf, detmat);
-  detmat = Q_remove_denom(detmat, NULL);
-  RgM_check_ZM(detmat, "nfhnfmod");
-
-  av = avma; lim = stack_lim(av,2);
-  A = RgM_to_nfM(nf, A);
-  A = Q_remove_denom(A, &dA);
-  I = Q_remove_denom(leafcopy(I), &dI);
-  dA = mul_denom(dA,dI);
-  if (dA) detmat = ZM_Z_mul(detmat, powiu(dA, minss(li,co)));
-
-  def = co; ldef = (li>co)? li-co+1: 1;
-  for (i=li-1; i>=ldef; i--)
-  {
-    def--; j=def; while (j>=1 && isintzero(gcoeff(A,i,j))) j--;
-    if (!j) continue;
-    if (j==def) j--;
-    else {
-      swap(gel(A,j), gel(A,def));
-      swap(gel(I,j), gel(I,def));
-    }
-    for (  ; j; j--)
-    {
-      GEN a, b, S, T, S0, T0 = gel(A,j);
-      b = gel(T0,i); if (isintzero(b)) continue;
-
-      S0 = gel(A,def); a = gel(S0,i);
-      d = nfbezout(nf, a,b, gel(I,def),gel(I,j), &u,&v,&w,&di);
-      S = colcomb(nf, u,v, S0,T0);
-      T = colcomb(nf, a,gneg(b), T0,S0);
-      if (u != gen_0 && v != gen_0) /* already reduced otherwise */
-        nfcleanmod(nf, S, i, idealmul(nf,detmat,di));
-      nfcleanmod(nf, T, i, idealdiv(nf,detmat,w));
-      gel(A,def) = S; gel(A,j) = T;
-      gel(I,def) = d; gel(I,j) = w;
-    }
-    if (low_stack(lim, stack_lim(av,2)))
-    {
-      if(DEBUGMEM>1) pari_warn(warnmem,"[1]: nfhnfmod, i = %ld", i);
-      gerepileall(av,dA? 4: 3, &A,&I,&detmat,&dA);
-    }
-  }
-  def--; d0 = detmat;
-  A += def; A[0] = evaltyp(t_MAT)|evallg(li);
-  I += def; I[0] = evaltyp(t_VEC)|evallg(li);
-  J = cgetg(li,t_VEC);
-  for (i=li-1; i>=1; i--)
-  {
-    GEN b = gcoeff(A,i,i);
-    d = nfbezout(nf, gen_1,b, d0,gel(I,i), &u,&v,&w,&di);
-    p1 = nfC_nf_mul(nf,gel(A,i),v);
-    if (i > 1)
-    {
-      d0 = idealmul(nf,d0,di);
-      nfcleanmod(nf, p1, i, d0);
-    }
-    gel(A,i) = p1; gel(p1,i) = gen_1;
-    gel(I,i) = d;
-    gel(J,i) = di;
-  }
-  for (i=li-2; i>=1; i--)
-  {
-    d = gel(I,i);
-    for (j=i+1; j<li; j++)
-    {
-      GEN c = gcoeff(A,i,j); if (isintzero(c)) continue;
-      c = element_close(nf, c, idealmul(nf,d,gel(J,j)));
-      gel(A,j) = colcomb1(nf, gneg(c), gel(A,j),gel(A,i));
-    }
-    if (low_stack(lim, stack_lim(av,2)))
-    {
-      if(DEBUGMEM>1) pari_warn(warnmem,"[2]: nfhnfmod, i = %ld", i);
-      gerepileall(av,dA? 4: 3, &A,&I,&J,&dA);
-    }
-  }
-  idV_simplify(I);
-  if (dA) I = gdiv(I,dA);
-  return gerepilecopy(av0, mkvec2(A, I));
 }

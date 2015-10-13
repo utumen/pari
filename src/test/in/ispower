@@ -51,6 +51,10 @@ for (k = 1, #v,
 \\  if ([s,t] != correct[k], error(k))
 )
 }
+n=(2^100+277)^10;
+ispseudoprimepower(n)
+ispseudoprimepower(n,&p)
+p
 
 isprimepower(541^121)
 ispowerful(4)
@@ -94,6 +98,12 @@ issquare(O(x))
 issquare(x+O(x^2))
 issquare(4*x^2+O(x^3))
 issquare(4/x^2)
+if (issquare(x^0/4,&z),z)
+if (issquare((x+1/2)^2,&z),z)
+if (issquare(x^0/4,&z),z)
+issquare(Mod(1,4)*x^2)
+issquare(Mod(1,4)*(x+1)^2)
+
 ispower(-8,4)
 if(ispower(-8,3,&z),z)
 ispower(-8/27,3)
@@ -115,3 +125,6 @@ ispower(3^(11^2))
 ispower((2/3)^(11^2))
 ispower(30011^(17*11))
 issquare(Mod(3,22))
+
+\\#1703
+ispower(-167^10)

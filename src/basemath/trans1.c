@@ -335,7 +335,7 @@ mpeuler(long prec) { return rtor(consteuler(prec), prec); }
 static GEN
 catalan(long prec)
 {
-  long i, nmax = bit_accuracy(prec) >> 1;
+  long i, nmax = prec2nbits(prec) >> 1;
   struct abpq_res R;
   struct abpq A;
   GEN u, v;
@@ -483,6 +483,8 @@ _sqr(void *data /* ignored */, GEN x) { (void)data; return gsqr(x); }
 static GEN
 _mul(void *data /* ignored */, GEN x, GEN y) { (void)data; return gmul(x,y); }
 static GEN
+_one(void *x) { return gpowg0((GEN) x); }
+static GEN
 _sqri(void *data /* ignored */, GEN x) { (void)data; return sqri(x); }
 static GEN
 _muli(void *data /* ignored */, GEN x, GEN y) { (void)data; return mulii(x,y); }
@@ -490,6 +492,8 @@ static GEN
 _sqrr(void *data /* ignored */, GEN x) { (void)data; return sqrr(x); }
 static GEN
 _mulr(void *data /* ignored */, GEN x, GEN y) { (void)data; return mulrr(x,y); }
+static GEN
+_oner(void *data /* prec */) { return real_1( *(long*) data); }
 
 /* INTEGER POWERING (a^n for integer a != 0 and integer n > 0)
  *
@@ -670,8 +674,9 @@ upowuu(ulong p, ulong k)
     q *= q ;
     return odd(k)? q*p: q;
   }
-#endif
+#else
   return 0;
+#endif
 }
 
 typedef struct {
@@ -739,6 +744,13 @@ powru(GEN x, ulong n)
   if (!n) return powr0(x);
   y = gen_powu_i(x, n, NULL, &_sqrr, &_mulr);
   return gerepileuptoleaf(av,y);
+}
+
+GEN
+powersr(GEN x, long n)
+{
+  long prec = realprec(x);
+  return gen_powers(x, n, 1, &prec, &_sqrr, &_mulr, &_oner);
 }
 
 /* x^(s/2), assume x t_REAL */
@@ -1060,6 +1072,32 @@ ser_powfrac(GEN x, GEN q, long prec)
   setvalp(y, e); return y;
 }
 
+static GEN
+gpow0(GEN x, GEN n, long prec)
+{
+  pari_sp av = avma;
+  long i, lx;
+  GEN y;
+  switch(typ(n))
+  {
+    case t_INT: case t_REAL: case t_FRAC: case t_COMPLEX: case t_QUAD:
+      break;
+    case t_VEC: case t_COL: case t_MAT:
+      y = cgetg_copy(n, &lx);
+      for (i=1; i<lx; i++) gel(y,i) = gpow0(x,gel(n,i),prec);
+      return y;
+    default: pari_err_TYPE("gpow(0,n)", n);
+  }
+  n = real_i(n);
+  if (gsigne(n) <= 0) pari_err_DOMAIN("gpow(0,n)", "n", "<=", gen_0, n);
+  if (!precision(x)) return gcopy(x);
+
+  x = ground(gmulsg(gexpo(x),n));
+  if (is_bigint(x) || uel(x,2) >= HIGHEXPOBIT)
+    pari_err_OVERFLOW("gpow");
+  avma = av; return real_0_bit(itos(x));
+}
+
 GEN
 gpow(GEN x, GEN n, long prec)
 {
@@ -1087,23 +1125,7 @@ gpow(GEN x, GEN n, long prec)
       if (lg(x) == 2) return gerepilecopy(av, x); /* O(1) */
       return gerepileupto(av, ser_pow(x, n, prec));
   }
-  if (gequal0(x))
-  {
-    switch(tn)
-    {
-      case t_REAL: case t_FRAC: case t_COMPLEX: case t_QUAD:
-        break;
-      default: pari_err_TYPE("gpow(0,n)", n);
-    }
-    n = real_i(n);
-    if (gsigne(n) <= 0) pari_err_DOMAIN("gpow(0,n)", "n", "<=", gen_0, n);
-    if (!precision(x)) return gcopy(x);
-
-    x = ground(gmulsg(gexpo(x),n));
-    if (is_bigint(x) || (ulong)x[2] >= HIGHEXPOBIT)
-      pari_err_OVERFLOW("gpow");
-    avma = av; return real_0_bit(itos(x));
-  }
+  if (gequal0(x)) return gpow0(x, n, prec);
   if (tn == t_FRAC)
   {
     GEN z, d = gel(n,2), a = gel(n,1);
@@ -1128,11 +1150,39 @@ gpow(GEN x, GEN n, long prec)
 
     case t_FFELT:
       return gerepileupto(av,FF_pow(FF_sqrtn(x,d,NULL),a));
+    default:
+      if (gequal(d, gen_2))
+        return gerepileupto(av, gmul(powgi(x, shifti(subis(a, 1), -1)),
+                                     gsqrt(x, prec)));
     }
   }
   i = (long) precision(n); if (i) prec=i;
   y = gmul(n, glog(x,prec));
   return gerepileupto(av, gexp(y,prec));
+}
+
+GEN
+gpowers(GEN x, long n)
+{
+  if (n < 0)
+    pari_err_DOMAIN("powers", "n", "<", gen_0, stoi(n));
+  return gen_powers(x, n, 1, (void*)x, &_sqr, &_mul, &_one);
+}
+
+/* return [q^1,q^4,...,q^{n^2}] */
+GEN
+gsqrpowers(GEN q, long n)
+{
+  pari_sp av = avma;
+  GEN q1 = q, q2 = gsqr(q), v = cgetg(n+1, t_VEC);
+  long i;
+  gel(v, 1) = q;
+  for (i = 2; i <= n ; ++i)
+  {
+    q1 = gmul(q1, q2); /* q^(2i-1) */
+    gel(v, i) = q = gmul(q, q1); /* q^(i^2) */
+  }
+  return gerepilecopy(av, v);
 }
 
 /********************************************************************/
@@ -1146,12 +1196,12 @@ sqrt_2adic(GEN x, long pp)
 {
   GEN z = mod16(x)==(signe(x)>=0?1:15)?gen_1: utoipos(3);
   long zp;
-  pari_sp av, lim;
+  pari_sp av;
 
   if (pp == 4) return z;
   zp = 3; /* number of correct bits in z (compared to sqrt(x)) */
 
-  av = avma; lim = stack_lim(av,2);
+  av = avma;
   for(;;)
   {
     GEN mod;
@@ -1164,7 +1214,7 @@ sqrt_2adic(GEN x, long pp)
 
     if (zp < pp) zp--;
 
-    if (low_stack(lim,stack_lim(av,2)))
+    if (gc_needed(av,2))
     {
       if (DEBUGMEM > 1) pari_warn(warnmem,"Qp_sqrt");
       z = gerepileuptoint(av,z);
@@ -1198,12 +1248,7 @@ Up_sqrt(GEN x, GEN p, long e)
     }
   }
   else
-  {
-    GEN z = Fp_sqrt(x, p);
-    if (!z) return NULL;
-    if (e <= 1) return z;
-    return gerepileuptoint(av, Zp_sqrtlift(x, z, p, e));
-  }
+    return Zp_sqrt(x, p, e);
 }
 
 GEN
@@ -1237,7 +1282,7 @@ Qp_sqrt(GEN x)
 GEN
 Zn_sqrt(GEN d, GEN fn)
 {
-  pari_sp ltop = avma, btop, st_lim;
+  pari_sp ltop = avma, btop;
   GEN b = gen_0, m = gen_1;
   long j, np;
   if (typ(d) != t_INT) pari_err_TYPE("Zn_sqrt",d);
@@ -1246,7 +1291,7 @@ Zn_sqrt(GEN d, GEN fn)
   else if (!is_Z_factorpos(fn))
     pari_err_TYPE("Zn_sqrt",fn);
   np = nbrows(fn);
-  btop = avma; st_lim = stack_lim(btop, 1);
+  btop = avma;
   for (j = 1; j <= np; ++j)
   {
     GEN  bp, mp, pr, r;
@@ -1265,7 +1310,7 @@ Zn_sqrt(GEN d, GEN fn)
     pr = mulii(m, mp);
     b = Z_chinese_coprime(b, bp, m, mp, pr);
     m = pr;
-    if (low_stack(st_lim, stack_lim(btop, 1)))
+    if (gc_needed(btop, 1))
       gerepileall(btop, 2, &b, &m);
   }
   return gerepileupto(ltop, b);
@@ -1304,7 +1349,8 @@ sqrt_ser(GEN b, long prec)
     y = sqr_ser_part(x, lold, l-1) - lold;
     for (j = lold+2; j < l+2; j++) gel(y,j) = gsub(gel(y,j), gel(a,j));
     y += lold; setvalp(y, lold);
-    y = gsub(x, gdiv(y, x2)); /* = gmuloldn(gadd(x, gdiv(a,x)), -1); */
+    y = normalize(y);
+    y = gsub(x, gdiv(y, x2)); /* = gmul2n(gsub(x, gdiv(a,x)), -1); */
     for (j = lold+2; j < l+2; j++) gel(x,j) = gel(y,j);
     lold = l;
   }
@@ -1629,6 +1675,18 @@ sqrtnint(GEN a, long n)
   return gerepileuptoleaf(ltop, x);
 }
 
+GEN
+cbrtr_abs(GEN x)
+{
+  long prec = realprec(x), n = bit_accuracy(prec), e = expo(x), er = e / 3;
+  /* x 2^3(n-er) = b t_INT */
+  GEN b = mantissa2nr(x, (e-3*er+1) + n*2);
+  b = sqrtnint(b, 3);
+  b = itor(b, prec);
+  setexpo(b, expo(b)+er-n);
+  return b;
+}
+
 ulong
 usqrtn(ulong a, ulong n)
 {
@@ -1719,7 +1777,15 @@ gsqrtn(GEN x, GEN n, GEN *zetan, long prec)
         y = real_0_bit(b);
     }
     else
-      y = gerepileupto(av, gexp(gdiv(glog(x,prec), n), prec));
+    {
+      long nn = itos_or_0(n);
+      if (tx == t_INT) { x = itor(x,prec); tx = t_REAL; }
+      if (nn > 0 && tx == t_REAL && signe(x) > 0)
+        y = sqrtnr(x, nn);
+      else
+        y = gexp(gdiv(glog(x,prec), n), prec);
+      y = gerepileupto(av, y);
+    }
     if (zetan) *zetan = rootsof1complex(n,prec);
     return y;
 
@@ -1822,6 +1888,7 @@ mpexpm1(GEN x)
   return gerepileupto(av, divrr(y, z));
 }
 
+static GEN serexp(GEN x, long prec);
 GEN
 gexpm1(GEN x, long prec)
 {
@@ -1829,6 +1896,26 @@ gexpm1(GEN x, long prec)
   {
     case t_REAL: return mpexpm1(x);
     case t_COMPLEX: return cxexpm1(x,prec);
+    case t_PADIC: return gsubgs(Qp_exp(x), 1);
+    default:
+    {
+      pari_sp av = avma;
+      long ey;
+      GEN y;
+      if (!(y = toser_i(x))) break;
+      ey = valp(y);
+      if (ey < 0) pari_err_DOMAIN("expm1","valuation", "<", gen_0, x);
+      if (gequal0(y)) return gcopy(y);
+      if (ey)
+        return gerepileupto(av, gsubgs(serexp(y,prec), 1));
+      else
+      {
+        GEN e1 = gexpm1(gel(y,2), prec), e = gaddgs(e1,1);
+        y = gmul(e, serexp(serchop0(y),prec));
+        gel(y,2) = e1;
+        return gerepilecopy(av, y);
+      }
+    }
   }
   return trans_eval("expm1",gexpm1,x,prec);
 }
@@ -2025,6 +2112,7 @@ serchop0(GEN s)
   long i, l = lg(s);
   GEN y;
   if (l == 2) return s;
+  if (l == 3 && isexactzero(gel(s,2))) return s;
   y = cgetg(l, t_SER); y[1] = s[1];
   gel(y,2) = gen_0; for (i=3; i <l; i++) gel(y,i) = gel(s,i);
   return normalize(y);
@@ -2205,7 +2293,7 @@ zellagmcx(GEN a0, GEN b0, GEN r, GEN t, long prec)
 static GEN
 agm1(GEN x, long prec)
 {
-  GEN p1, a, a1, b1, y;
+  GEN p1, a1, b1, y;
   long l, l2, ep;
   pari_sp av;
 
@@ -2227,9 +2315,10 @@ agm1(GEN x, long prec)
       a1 = x; b1 = gen_1; l = precp(x);
       do
       {
-        a = a1;
+        GEN a = a1;
         a1 = gmul2n(gadd(a,b1),-1);
-        b1 = Qp_sqrt(gmul(a,b1));
+        a = gmul(a,b1);
+        b1 = Qp_sqrt(a); if (!b1) pari_err_SQRTN("Qp_sqrt",a);
         p1 = gsub(b1,a1); ep = valp(p1)-valp(b1);
         if (ep<=0) { b1 = gneg_i(b1); p1 = gsub(b1,a1); ep=valp(p1)-valp(b1); }
       }
@@ -2242,7 +2331,7 @@ agm1(GEN x, long prec)
       l2 = 5-prec2nbits(prec);
       do
       {
-        a = a1;
+        GEN a = a1;
         a1 = gmul2n(gadd(a,b1),-1);
         b1 = gsqrt(gmul(a,b1), prec);
         p1 = gsub(b1,a1); ep = valp(p1)-valp(b1);
@@ -2283,7 +2372,7 @@ atanhQ_split(ulong u, ulong v, long prec)
   struct abpq_res R;
   struct abpq A;
   /* satisfies (2n+1) (v/u)^2n > 2^bitprec */
-  nmax = (long)(bit_accuracy(prec) / (2*log2(d)));
+  nmax = (long)(prec2nbits(prec) / (2*log2(d)));
   abpq_init(&A, nmax);
   A.a[0] = A.b[0] = gen_1;
   A.p[0] = utoipos(u);
@@ -2370,14 +2459,14 @@ logr_abs(GEN X)
   * 1-1/x and 1-x/2 ( crossover sqrt(2), worse ~ 0.29 ). To avoid an inverse,
   * we choose between x-1 and 1-x/2 ( crossover 4/3, worse ~ 0.33 ) */
   EX = expo(X);
-  u = (ulong)X[2];
+  u = uel(X,2);
   k = 2;
   if (u > (~0UL / 3) * 2) { /* choose 1-x/2 */
     EX++; u = ~u;
-    while (!u && ++k < l) { u = (ulong)X[k]; u = ~u; }
+    while (!u && ++k < l) { u = uel(X,k); u = ~u; }
   } else { /* choose x - 1 */
     u &= ~HIGHBIT; /* u - HIGHBIT, assuming HIGHBIT set */
-    while (!u && ++k < l) u = (ulong)X[k];
+    while (!u && ++k < l) u = uel(X,k);
   }
   if (k == l) return EX? mulsr(EX, mplog2(l)): real_0(l);
   z = cgetr(EX? l: l - (k-2)); ltop = avma;
@@ -2520,7 +2609,7 @@ Zp_teichmuller(GEN x, GEN p, long e, GEN pe)
     /* q <= qold^2 */
     if (lgefint(q) == 3)
     {
-      ulong Z = (ulong)z[2], Q = (ulong)q[2], P1 = (ulong)p1[2];
+      ulong Z = uel(z,2), Q = uel(q,2), P1 = uel(p1,2);
       ulong W = (Q-1) / P1; /* -1/(p-1) + O(qold) */
       ulong T = Fl_mul(W, Fl_powu(Z,P1,Q) - 1, Q);
       Z = Fl_mul(Z, 1 + T, Q);
@@ -2641,7 +2730,7 @@ mpcosm1(GEN x, long *ptmod8)
       q = floorr( divrr(z,pitemp) ); /* round ( x / (Pi/2) ) */
       p = l+EXTRAPRECWORD; x = rtor(x,p);
     } else {
-      q = stoi((long)floor(rtodbl(x) / (PI/2) + 0.5));
+      q = stoi((long)floor(rtodbl(x) / (M_PI/2) + 0.5));
       p = l;
     }
     if (signe(q))
@@ -2929,7 +3018,7 @@ mpsincosm1(GEN x, GEN *s, GEN *c)
   switch(mod8)
   {
     case 0: *c=rcopy(p1); *s=mpaut(p1); break;
-    case 1: *s=addsr(1,p1); *c=subrs(mpaut(p1),1); togglesign(*c); break;
+    case 1: *s=addsr(1,p1); *c=addrs(mpaut(p1),1); togglesign(*c); break;
     case 2: *c=subsr(-2,p1); *s=mpaut(p1); togglesign(*s); break;
     case 3: *s=subsr(-1,p1); *c=subrs(mpaut(p1),1); break;
     case 4: *c=rcopy(p1); *s=mpaut(p1); togglesign(*s); break;
@@ -3072,6 +3161,75 @@ gsincos(GEN x, GEN *s, GEN *c, long prec)
       return;
   }
   pari_err_TYPE("gsincos",x);
+}
+
+/********************************************************************/
+/**                                                                **/
+/**                              SINC                              **/
+/**                                                                **/
+/********************************************************************/
+static GEN
+mpsinc(GEN x)
+{
+  pari_sp av = avma;
+  GEN s, c;
+
+  if (!signe(x)) {
+    long l = nbits2prec(-expo(x));
+    if (l < LOWDEFAULTPREC) l = LOWDEFAULTPREC;
+    return real_1(l);
+  }
+
+  mpsincos(x,&s,&c);
+  return gerepileuptoleaf(av, divrr(s,x));
+}
+
+GEN
+gsinc(GEN x, long prec)
+{
+  pari_sp av;
+  GEN r, u, v, y, u1, v1;
+  long i;
+
+  switch(typ(x))
+  {
+    case t_REAL: return mpsinc(x);
+    case t_COMPLEX:
+      if (isintzero(gel(x,1)))
+      {
+        av = avma;
+        return gerepileuptoleaf(av,gdiv(gsinh(gel(x,2),prec),gel(x,2)));
+      }
+      i = precision(x); if (!i) i = prec;
+      y = cgetc(i); av = avma;
+      r = gexp(gel(x,2),prec);
+      v1 = gmul2n(addrr(invr(r),r), -1); /* = cos(I*Im(x)) */
+      u1 = subrr(r, v1); /* = I*sin(I*Im(x)) */
+      gsincos(gel(x,1),&u,&v,prec);
+      affc_fixlg(gdiv(mkcomplex(gmul(v1,u), gmul(u1,v)), x), y);
+      avma = av; return y;
+
+    case t_INT:
+      if (!signe(x)) return real_1(prec); /*fall through*/
+    case t_FRAC:
+      y = cgetr(prec); av = avma;
+      affrr_fixlg(mpsinc(tofp_safe(x,prec)), y); avma = av; return y;
+
+    case t_PADIC:
+      if (gequal0(x)) return cvtop(gen_1, gel(x,2), valp(x));
+      av = avma; y = sin_p(x);
+      if (!y) pari_err_DOMAIN("gsinc(t_PADIC)","argument","",gen_0,x);
+      return gerepileuptoleaf(av,gdiv(y,x));
+
+    default:
+      av = avma; if (!(y = toser_i(x))) break;
+      if (gequal0(y)) return gerepileupto(av, gaddsg(1,y));
+      if (valp(y) < 0)
+        pari_err_DOMAIN("sinc","valuation", "<", gen_0, x);
+      gsincos(y,&u,&v,prec);
+      return gerepilecopy(av,gdiv(u,y));
+  }
+  return trans_eval("sinc",gsinc,x,prec);
 }
 
 /********************************************************************/

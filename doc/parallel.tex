@@ -142,6 +142,8 @@ GP provides the following functions for parallel operations:
 
 \item \tet{parforprime}:   parallel version of \kbd{forprime}
 
+\item \tet{parforvec}: parallel version of \kbd{forvec}
+
 Please see the documentation of each function for details.
 
 \subsec{PARI functions}
@@ -387,7 +389,7 @@ $i = 18,\dots, 2$ are already assigned to the other 17 threads.
 Since the small values of $i$ will finish almost instantly, $i = 1$ will have
 been allocated before the initial thread handling $i = 36$ becomes ready again.
 
-Load distribution is clearly more favourable in the second form.
+Load distribution is clearly more favorable in the second form.
 
 \vfill\eject
 \input index\end

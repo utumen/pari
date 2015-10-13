@@ -881,7 +881,7 @@ nf_to_scalar_or_alg(GEN nf, GEN x)
   return NULL; /* not reached */
 }
 
-/* gmul(A, RgX_to_Rg(x)), A t_MAT (or t_VEC) of compatible dimensions */
+/* gmul(A, RgX_to_RgC(x)), A t_MAT (or t_VEC) of compatible dimensions */
 GEN
 mulmat_pol(GEN A, GEN x)
 {
@@ -1163,12 +1163,65 @@ eval_sign(GEN M, GEN x, long k)
 {
   long i, l = lg(x);
   GEN z = gel(x,1); /* times M[k,1], which is 1 */
-  for (i = 2; i < l; i++)
-    z = mpadd(z, mpmul(gcoeff(M,k,i), gel(x,i)));
+  for (i = 2; i < l; i++) z = mpadd(z, mpmul(gcoeff(M,k,i), gel(x,i)));
   if (realprec(z) < DEFAULTPREC) pari_err_PREC("nfsign_arch");
   return signe(z);
 }
 
+/* sigma_k(x), assuming x not rational (or nf != Q) */
+static GEN
+nfembed_i(GEN nf, GEN x, long k)
+{
+  long i, l;
+  GEN z, M;
+  M = nf_get_M(nf); l = lg(M); /* > 2 */
+  z = gel(x,1);
+  for (i=2; i<l; i++) z = gadd(z, gmul(gcoeff(M,k,i), gel(x,i)));
+  return z;
+}
+GEN
+nfembed(GEN nf, GEN x, long k)
+{
+  pari_sp av = avma;
+  nf = checknf(nf);
+  x = nf_to_scalar_or_basis(nf,x);
+  if (typ(x) != t_COL) return gerepilecopy(av, x);
+  return gerepileupto(av, nfembed_i(nf,x,k));
+}
+
+/* pl : requested signs for real embeddings, 0 = no sign constraint */
+/* FIXME: not rigorous */
+int
+nfchecksigns(GEN nf, GEN x, GEN pl)
+{
+  pari_sp av = avma;
+  long l = lg(pl), i;
+  nf = checknf(nf);
+  x = nf_to_scalar_or_basis(nf,x);
+  if (typ(x) != t_COL)
+  {
+    long s = gsigne(x);
+    for (i = 1; i < l; i++)
+      if (pl[i] && pl[i] != s) { avma = av; return 0; }
+  }
+  else
+  {
+    for (i = 1; i < l; i++)
+      if (pl[i] && pl[i] != gsigne(nfembed_i(nf,x,i))) { avma = av; return 0; }
+  }
+  avma = av; return 1;
+}
+
+GEN
+vecsmall01_to_indices(GEN v)
+{
+  long i, k, l = lg(v);
+  GEN p = new_chunk(l) + l;
+  for (k=1, i=l-1; i; i--)
+    if (v[i]) { *--p = i; k++; }
+  *--p = evallg(k) | evaltyp(t_VECSMALL);
+  avma = (pari_sp)p; return p;
+}
 GEN
 vec01_to_indices(GEN v)
 {
@@ -1329,7 +1382,7 @@ GEN
 famat_to_nf_modideal_coprime(GEN nf, GEN g, GEN e, GEN id, GEN EX)
 {
   GEN plus = NULL, minus = NULL, idZ = gcoeff(id,1,1);
-  pari_sp av = avma, lim = stack_lim(av,2);
+  pari_sp av = avma;
   long i, lx = lg(g);
   GEN EXo2 = (expi(EX) > 10)? shifti(EX,-1): NULL;
 
@@ -1358,7 +1411,7 @@ famat_to_nf_modideal_coprime(GEN nf, GEN g, GEN e, GEN id, GEN EX)
     else /* sn < 0 */
       minus = elt_mulpow_modideal(nf, minus, h, absi(n), id);
 
-    if (low_stack(lim, stack_lim(av, 2)))
+    if (gc_needed(av, 2))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"famat_to_nf_modideal_coprime");
       if (!plus) plus = gen_0;
@@ -2344,9 +2397,9 @@ Ideallist(GEN bnf, ulong bound, long flag)
 {
   const long do_units = flag & 2, big_id = !(flag & 4);
   const long istar_flag = (flag & nf_GEN) | nf_INIT;
-  pari_sp lim, av, av0 = avma;
+  pari_sp av, av0 = avma;
   long i, j, l;
-  GEN nf, z, p, fa, id, U, empty = cgetg(1,t_VEC);
+  GEN nf, z, p, fa, id, BOUND, U, empty = cgetg(1,t_VEC);
   forprime_t S;
   ideal_data ID;
   GEN (*join_z)(ideal_data*, GEN) =
@@ -2362,6 +2415,7 @@ Ideallist(GEN bnf, ulong bound, long flag)
    * an ideal, a bid, or a couple [bid, log(units)]. Such objects are stored
    * in vectors, computed one primary component at a time; join_z
    * reconstructs the global object */
+  BOUND = utoipos(bound);
   z = cgetg(bound+1,t_VEC);
   if (do_units) {
     U = init_units(bnf);
@@ -2375,17 +2429,15 @@ Ideallist(GEN bnf, ulong bound, long flag)
 
   p = cgetipos(3);
   u_forprime_init(&S, 2, bound);
-  av = avma; lim = stack_lim(av,1);
+  av = avma;
   while ((p[2] = u_forprime_next(&S)))
   {
     if (DEBUGLEVEL>1) { err_printf("%ld ",p[2]); err_flush(); }
-    fa = idealprimedec(nf, p);
+    fa = idealprimedec_limit_norm(nf, p, BOUND);
     for (j=1; j<lg(fa); j++)
     {
       GEN pr = gel(fa,j), z2;
-      long f = pr_get_f(pr);
-      ulong q, Q = upowuu(p[2], f);
-      if (!Q || Q > bound) break;
+      ulong q, Q = upowuu(p[2], pr_get_f(pr));
 
       z2 = leafcopy(z);
       q = Q;
@@ -2403,7 +2455,7 @@ Ideallist(GEN bnf, ulong bound, long flag)
           concat_join(&gel(z,iQ), gel(z2,i), join_z, &ID);
       }
     }
-    if (low_stack(lim, stack_lim(av,1)))
+    if (gc_needed(av,1))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"Ideallist");
       z = gerepilecopy(av, z);

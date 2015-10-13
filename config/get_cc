@@ -63,7 +63,7 @@ if test $? != 0 -o ! -s $exe; then cat << EOT
 EOT
   exit 1;
 fi
-rm -f $exe $exe$exe_suff
+. cleanup_exe
 
 if test "$CC" != "$gcc"; then __gnuc__=; fi
 if test -z "$__gnuc__"; then
@@ -72,11 +72,12 @@ if test -z "$__gnuc__"; then
   . log_cmd
   if $RUNTEST $exe; then
     # avoid internationalization trouble by setting LANG=C
-    __gnuc__=`env LANG=C LC_ALL=C LC_MESSAGES=C $CC -v 2>&1 |\
-      grep ' version ' | tr '\n' , | sed -e 's/,$//'`
+    __gnuc__=`env LANG=C LC_ALL=C LC_MESSAGES=C PATH="$PATH" $CC -v 2>&1 |\
+      grep ' version ' | tr '\n' ,`
+    __gnuc__=`echo $__gnuc__ | sed -e 's/ *,$//'`
     echo GNU compatible compiler: $__gnuc__
   fi
-  rm -f $exe $exe$exe_suff
+  . cleanup_exe
 fi
 
 # Which Flags for Compiler ?
@@ -93,7 +94,7 @@ if test -n "$__gnuc__"; then
   if test -s $exe; then
     OPTFLAGS="$OPTFLAGS -fno-strict-aliasing"
   fi
-  rm -f $exe $exe$exe_suff
+  . cleanup_exe
   KERNELCFLAGS=-funroll-loops
 
   DBGFLAGS=${DBGFLAGS:-"-g $warn"}

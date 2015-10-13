@@ -490,19 +490,18 @@ ZpX_liftroots(GEN f, GEN S, GEN p, long e)
 GEN
 ZpXQX_liftroot_vald(GEN f, GEN a, long v, GEN T, GEN p, long e)
 {
-  pari_sp av = avma, av2, lim;
-  GEN pv = p, q, qv, W, df, Tq, fr, dfr;
+  pari_sp av = avma, av2;
+  GEN pv = p, q, W, df, Tq, fr, dfr;
   ulong mask;
   a = Fq_red(a, T, p);
   if (e <= v+1) return a;
   df = RgX_deriv(f);
-  if (v) { pv = powiu(p,v); qv = mulii(pv,p); df = ZXX_Z_divexact(df, pv); }
-  else qv = p;
+  if (v) { pv = powiu(p,v); df = ZXX_Z_divexact(df, pv); }
   mask = quadratic_prec_mask(e-v);
-  Tq = FpXT_red(T, qv); dfr = FpXQX_red(df, Tq, p);
+  Tq = FpXT_red(T, p); dfr = FpXQX_red(df, Tq, p);
   W = Fq_inv(FqX_eval(dfr, a, Tq, p), Tq, p); /* 1/f'(a) mod (T,p) */
   q = p;
-  av2 = avma; lim = stack_lim(av2, 2);
+  av2 = avma;
   for (;;)
   {
     GEN u, fa, qv, q2v, q2, Tq2;
@@ -520,7 +519,7 @@ ZpXQX_liftroot_vald(GEN f, GEN a, long v, GEN T, GEN p, long e)
     dfr = FpXQX_red(df, Tq, q);
     u = ZX_Z_divexact(FpX_Fp_sub(Fq_mul(W,FqX_eval(dfr,a,Tq,q),Tq,q),gen_1,q),q2);
     W = Fq_sub(W,ZX_Z_mul(Fq_mul(u,W,Tq2,q2),q2),Tq,q);
-    if (low_stack(lim, stack_lim(av2,2)))
+    if (gc_needed(av2,2))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"ZpXQX_liftroot, e = %ld", e);
       gerepileall(av2, 3, &a, &W, &q);
@@ -531,58 +530,18 @@ ZpXQX_liftroot_vald(GEN f, GEN a, long v, GEN T, GEN p, long e)
 GEN
 ZpXQX_liftroot(GEN f, GEN a, GEN T, GEN p, long e) { return ZpXQX_liftroot_vald(f,a,0,T,p,e); }
 
-/* Same as ZpX_liftroot for the polynomial X^2-b */
-GEN
-Zp_sqrtlift(GEN b, GEN a, GEN p, long e)
-{
-  pari_sp ltop=avma;
-  GEN q, w;
-  ulong mask;
-
-  if (e == 1) return icopy(a);
-  mask = quadratic_prec_mask(e);
-  w = Fp_inv(modii(shifti(a,1), p), p);
-  q = p;
-  for(;;)
-  {
-    q = sqri(q);
-    if (mask & 1) q = diviiexact(q, p);
-    mask >>= 1;
-    if (lgefint(q) == 3)
-    {
-      ulong Q = (ulong)q[2];
-      ulong A = umodiu(a, Q);
-      ulong B = umodiu(b, Q);
-      ulong W = umodiu(w, Q);
-      A = Fl_sub(A, Fl_mul(W, Fl_sub(Fl_sqr(A,Q), B, Q), Q), Q);
-      a = utoi(A);
-      if (mask == 1) break;
-      W = Fl_sub(Fl_add(W,W,Q), Fl_mul(Fl_sqr(W,Q), Fl_add(A,A,Q),Q), Q);
-      w = utoi(W);
-    }
-    else
-    {
-      a = modii(subii(a, mulii(w, subii(Fp_sqr(a,q),b))), q);
-      if (mask == 1) break;
-      w = subii(shifti(w,1), Fp_mul(Fp_sqr(w,q), shifti(a,1),q));
-    }
-  }
-  return gerepileuptoint(ltop,a);
-}
-/* Same as ZpX_liftroot for the polynomial X^n-b
- * TODO: generalize to sparse polynomials. */
+/* Same as ZpX_liftroot for the polynomial X^n-b*/
 GEN
 Zp_sqrtnlift(GEN b, GEN n, GEN a, GEN p, long e)
 {
   pari_sp ltop=avma;
   GEN q, w, n_1;
   ulong mask;
-
-  if (equalii(n, gen_2)) return Zp_sqrtlift(b,a,p,e);
+  long pis2 = equalii(n, gen_2)? 1: 0;
   if (e == 1) return icopy(a);
   n_1 = subis(n,1);
   mask = quadratic_prec_mask(e);
-  w = Fp_inv(Fp_mul(n,Fp_pow(a,n_1,p), p), p);
+  w = Fp_inv(pis2 ? shifti(a,1): Fp_mul(n,Fp_pow(a,n_1,p), p), p);
   q = p;
   for(;;)
   {
@@ -591,7 +550,7 @@ Zp_sqrtnlift(GEN b, GEN n, GEN a, GEN p, long e)
     mask >>= 1;
     if (lgefint(q) == 3 && lgefint(n) == 3)
     {
-      ulong Q = (ulong)q[2], N = (ulong)n[2];
+      ulong Q = uel(q,2), N = uel(n,2);
       ulong A = umodiu(a, Q);
       ulong B = umodiu(b, Q);
       ulong W = umodiu(w, Q);
@@ -609,10 +568,29 @@ Zp_sqrtnlift(GEN b, GEN n, GEN a, GEN p, long e)
       a = modii(subii(a, mulii(w, subii(Fp_pow(a,n,q),b))), q);
       if (mask == 1) break;
       /* w += w - w^2 n a^(n-1)*/
-      w = subii(shifti(w,1), Fp_mul(Fp_sqr(w,q), mulii(n,Fp_pow(a,n_1,q)), q));
+      w = subii(shifti(w,1), Fp_mul(Fp_sqr(w,q),
+                           pis2? shifti(a,1): mulii(n,Fp_pow(a,n_1,q)), q));
     }
   }
   return gerepileuptoint(ltop,a);
+}
+
+
+/* Same as ZpX_liftroot for the polynomial X^2-b */
+GEN
+Zp_sqrtlift(GEN b, GEN a, GEN p, long e)
+{
+  return Zp_sqrtnlift(b, gen_2, a, p, e);
+}
+
+GEN
+Zp_sqrt(GEN x, GEN p, long e)
+{
+  pari_sp av = avma;
+  GEN z = Fp_sqrt(Fp_red(x, p), p);
+  if (!z) return NULL;
+  if (e > 1) z = Zp_sqrtlift(x, z, p, e);
+  return gerepileuptoint(av, z);
 }
 
 /* Compute (x-1)/(x+1)/p^k */
@@ -713,13 +691,13 @@ gen_ZpX_Newton(GEN x, GEN p, long n, void *E,
                       GEN eval(void *E, GEN f, GEN q),
                       GEN invd(void *E, GEN V, GEN v, GEN q, long M))
 {
-  pari_sp ltop = avma, av, st_lim;
+  pari_sp ltop = avma, av;
   long N = 1, N2, M;
   long mask;
   GEN q = p;
   if (n == 1) return gcopy(x);
   mask = quadratic_prec_mask(n);
-  av = avma; st_lim = stack_lim(av, 1);
+  av = avma;
   while (mask > 1)
   {
     GEN qM, q2, v, V;
@@ -739,7 +717,7 @@ gen_ZpX_Newton(GEN x, GEN p, long n, void *E,
     v = eval(E, x, q);
     V = ZX_Z_divexact(gel(v,1), q2);
     x = FpX_sub(x, ZX_Z_mul(invd(E, V, v, qM, M), q2), q);
-    if (low_stack(st_lim, stack_lim(av, 1)))
+    if (gc_needed(av, 1))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"gen_ZpX_Newton");
       gerepileall(av, 2, &x, &q);
@@ -823,4 +801,85 @@ ZpXQ_sqrtnlift(GEN a, GEN n, GEN x, GEN T, GEN p, long e)
   d.a = a; d.T = T; d.n = n;
   d.ai = ZpXQ_inv(ZX_Z_mul(a, n),T,p,(e+1)>>1);
   return gen_ZpX_Newton(x, p, e, &d, _sqrtn_eval, _sqrtn_invd);
+}
+
+GEN
+ZpXQ_sqrt(GEN a, GEN T, GEN p, long e)
+{
+  pari_sp av = avma;
+  GEN z = FpXQ_sqrt(FpX_red(a, p), T, p);
+  if (!z) return NULL;
+  if (e <= 1) return gerepileupto(av, z);
+  return gerepileupto(av, ZpXQ_sqrtnlift(a, gen_2, z, T, p, e));
+}
+
+GEN
+ZpX_ZpXQ_liftroot_ea(GEN P, GEN S, GEN T, GEN p, long n, void *E,
+                     int early(void *E, GEN x, GEN q))
+{
+  pari_sp ltop = avma, av;
+  long N, r;
+  long mask;
+  GEN q2, q, W, Q, Tq2, Tq, Pq;
+  pari_timer ti;
+  T = FpX_get_red(T, powiu(p, n));
+  if (n == 1) return gcopy(S);
+  mask = quadratic_prec_mask(n);
+  av = avma;
+  q2 = p; q = sqri(p); mask >>= 1; N = 2;
+  if (DEBUGLEVEL > 3) timer_start(&ti);
+  Tq = FpXT_red(T,q);
+  Tq2 = FpXT_red(Tq,q2);
+  Pq = FpX_red(P,q);
+  W = FpXQ_inv(FpX_FpXQ_eval(FpX_deriv(P,q2), S, Tq2, q2), Tq2, q2);
+  Q  = ZX_Z_divexact(FpX_FpXQ_eval(Pq, S, Tq, q), q2);
+  r = brent_kung_optpow(degpol(P), 4, 3);
+  for (;;)
+  {
+    GEN H, Sq, Wq, Spow, dP, qq, Pqq, Tqq;
+    H  = FpXQ_mul(W, Q, Tq2, q2);
+    Sq = FpX_sub(S, ZX_Z_mul(H, q2), q);
+    if (DEBUGLEVEL > 3)
+      timer_printf(&ti,"ZpX_ZpXQ_liftroot: lift to prec %ld",N);
+    if (mask==1 || (early && early(E, Sq, q)))
+      return gerepileupto(ltop, Sq);
+    qq = sqri(q); N <<= 1;
+    if (mask&1UL) { qq = diviiexact(qq, p); N--; }
+    mask >>= 1;
+    Pqq  = FpX_red(P, qq);
+    Tqq  = FpXT_red(T, qq);
+    Spow = FpXQ_powers(Sq, r, Tqq, qq);
+    Q  = ZX_Z_divexact(FpX_FpXQV_eval(Pqq, Spow, Tqq, qq), q);
+    dP = FpX_FpXQV_eval(FpX_deriv(Pq, q), FpXV_red(Spow, q), Tq, q);
+    Wq = ZX_Z_divexact(FpX_Fp_sub(FpXQ_mul(W, dP, Tq, q), gen_1, q), q2);
+    Wq = ZX_Z_mul(FpXQ_mul(W, Wq, Tq2, q2), q2);
+    Wq = FpX_sub(W, Wq, q);
+    S = Sq; W = Wq; q2 = q; q = qq; Tq2 = Tq; Tq = Tqq; Pq = Pqq;
+    if (gc_needed(av, 1))
+    {
+      if(DEBUGMEM>1) pari_warn(warnmem,"ZpX_ZpXQ_Newton");
+      gerepileall(av, 8, &S, &W, &Q, &Tq2, &Tq, &Pq, &q, &q2);
+    }
+  }
+}
+
+GEN
+ZpX_ZpXQ_liftroot(GEN P, GEN S, GEN T, GEN p, long n)
+{
+  return ZpX_ZpXQ_liftroot_ea(P, S, T, p, n, NULL, NULL);
+}
+
+GEN
+ZpX_Frobenius(GEN T, GEN p, long e)
+{
+  return ZpX_ZpXQ_liftroot(get_FpX_mod(T), FpX_Frobenius(T, p), T, p, e);
+}
+
+GEN
+ZpXQM_prodFrobenius(GEN M, GEN T, GEN p, long e)
+{
+  pari_sp av = avma;
+  GEN xp = ZpX_Frobenius(T, p, e);
+  GEN z = FpXQM_autsum(mkvec2(xp, M), get_FpX_degree(T), T, powiu(p,e));
+  return gerepilecopy(av, gel(z,2));
 }

@@ -155,7 +155,7 @@ RgM_is_FpM(GEN x, GEN *pp)
 int
 Rg_is_FpXQ(GEN x, GEN *pT, GEN *pp)
 {
-  GEN pol, mod;
+  GEN pol, mod, p;
   switch(typ(x))
   {
   case t_INTMOD:
@@ -164,6 +164,16 @@ Rg_is_FpXQ(GEN x, GEN *pT, GEN *pp)
     return 1;
   case t_POL:
     return RgX_is_FpX(x, pp);
+  case t_FFELT:
+    mod = FF_1(x); p = FF_p_i(x);
+    if (!*pp) *pp = p;
+    if (!*pT) *pT = mod;
+    if ((p != *pp && !equalii(p, *pp)) || (mod != *pT && !gequal(mod, *pT)))
+    {
+      if (DEBUGMEM) pari_warn(warner,"different moduli in Rg_is_FpXQ");
+      return 0;
+    }
+    return 1;
   case t_POLMOD:
     mod = gel(x,1); pol = gel(x, 2);
     if (!RgX_is_FpX(mod, pp)) return 0;
@@ -204,7 +214,7 @@ RgX_is_FpXQX(GEN x, GEN *pT, GEN *pp)
 GEN
 Rg_to_Fp(GEN x, GEN p)
 {
-  if (lgefint(p) == 3) return utoi(Rg_to_Fl(x, (ulong)p[2]));
+  if (lgefint(p) == 3) return utoi(Rg_to_Fl(x, uel(p,2)));
   switch(typ(x))
   {
     case t_INT: return modii(x, p);
@@ -229,11 +239,16 @@ Rg_to_Fp(GEN x, GEN p)
 GEN
 Rg_to_FpXQ(GEN x, GEN T, GEN p)
 {
-  long ta, tx = typ(x), v = varn(T);
+  long ta, tx = typ(x), v = get_FpX_var(T);
   GEN a, b;
   if (is_const_t(tx))
   {
-    if (tx == t_FFELT) return FF_to_FpXQ(x);
+    if (tx == t_FFELT)
+    {
+      GEN z = FF_to_FpXQ(x);
+      setvarn(z, v);
+      return z;
+    }
     return scalar_ZX(Rg_to_Fp(x, p), v);
   }
   switch(tx)
@@ -243,7 +258,7 @@ Rg_to_FpXQ(GEN x, GEN T, GEN p)
       a = gel(x,2); ta = typ(a);
       if (is_const_t(ta)) return scalar_ZX(Rg_to_Fp(a, p), v);
       b = RgX_to_FpX(b, p); if (varn(b) != v) break;
-      a = RgX_to_FpX(a, p); if (ZX_equal(b,T)) return a;
+      a = RgX_to_FpX(a, p); if (ZX_equal(b,get_FpX_mod(T))) return a;
       return FpX_rem(a, T, p);
     case t_POL:
       if (varn(x) != v) break;
@@ -321,7 +336,12 @@ RgX_to_FqX(GEN x, GEN T, GEN p)
 {
   long i, l = lg(x);
   GEN z = cgetg(l, t_POL); z[1] = x[1];
-  for (i = 2; i < l; i++) gel(z,i) = simplify_shallow(Rg_to_FpXQ(gel(x,i), T,p));
+  if (T)
+    for (i = 2; i < l; i++)
+      gel(z,i) = simplify_shallow(Rg_to_FpXQ(gel(x,i), T, p));
+  else
+    for (i = 2; i < l; i++)
+      gel(z,i) = Rg_to_Fp(gel(x,i), p);
   return FpXQX_renormalize(z, l);
 }
 
@@ -441,13 +461,19 @@ monomial(GEN a, long d, long v)
   long i, lP = d+3;
   GEN P;
   if (d < 0) {
+    if (isrationalzero(a)) return pol_0(v);
     P = cgetg(3, t_RFRAC);
     gel(P,1) = a;
     gel(P,2) = monomial(gen_1, -d, v);
   } else {
     P = cgetg(lP, t_POL);
-    if (gequal0(a)) P[1] = evalsigne(0) | evalvarn(v);
-    else          P[1] = evalsigne(1) | evalvarn(v);
+    if (gequal0(a))
+    {
+      if (isexactzero(a)) return scalarpol_shallow(a,v);
+      P[1] = evalsigne(0) | evalvarn(v);
+    }
+    else
+      P[1] = evalsigne(1) | evalvarn(v);
     lP--; gel(P,lP) = a;
     for (i=2; i<lP; i++) gel(P,i) = gen_0;
   }
@@ -459,13 +485,19 @@ monomialcopy(GEN a, long d, long v)
   long i, lP = d+3;
   GEN P;
   if (d < 0) {
+    if (isrationalzero(a)) return pol_0(v);
     P = cgetg(3, t_RFRAC);
     gel(P,1) = gcopy(a);
     gel(P,2) = monomial(gen_1, -d, v);
   } else {
     P = cgetg(lP, t_POL);
-    if (gequal0(a)) P[1] = evalsigne(0) | evalvarn(v);
-    else          P[1] = evalsigne(1) | evalvarn(v);
+    if (gequal0(a))
+    {
+      if (isexactzero(a)) return scalarpol(a,v);
+      P[1] = evalsigne(0) | evalvarn(v);
+    }
+    else
+      P[1] = evalsigne(1) | evalvarn(v);
     lP--; gel(P,lP) = gcopy(a);
     for (i=2; i<lP; i++) gel(P,i) = gen_0;
   }
@@ -582,7 +614,6 @@ Fq_sqr(GEN x, GEN T, GEN p)
   }
   else
     return Fp_sqr(x,p);
-  return NULL;
 }
 
 GEN
@@ -651,7 +682,17 @@ Fq_sqrtn(GEN x, GEN n, GEN T, GEN p, GEN *zeta)
     long d;
     if (!T) return Fp_sqrtn(x,n,p,zeta);
     d = get_FpX_degree(T);
-    if (ugcd(umodiu(n,d),d) == 1) return Fp_sqrtn(x,n,p,zeta);
+    if (ugcd(umodiu(n,d),d) == 1)
+    {
+      if (!zeta)
+        return Fp_sqrtn(x,n,p,NULL);
+      else
+      {
+        /* gcd(n,p-1)=gcd(n,p^d-1) <=> same number of solutions if Fp and F_{p^d} */
+        if (equalii(gcdii(subiu(p,1),n), gcdii(subiu(Fp_powu(p,d,n), 1), n)))
+          return Fp_sqrtn(x,n,p,zeta);
+      }
+    }
     x = scalarpol_shallow(x, get_FpX_var(T));
   }
   return FpXQ_sqrtn(x,n,T,p,zeta);
@@ -729,20 +770,19 @@ const struct bb_field *get_Fq_field(void **E, GEN T, GEN p)
 GEN
 FpX_translate(GEN P, GEN c, GEN p)
 {
-  pari_sp av = avma, lim;
+  pari_sp av = avma;
   GEN Q, *R;
   long i, k, n;
 
   if (!signe(P) || !signe(c)) return ZX_copy(P);
   Q = leafcopy(P);
   R = (GEN*)(Q+2); n = degpol(P);
-  lim = stack_lim(av, 2);
   for (i=1; i<=n; i++)
   {
     for (k=n-i; k<n; k++)
       R[k] = Fp_add(R[k], Fp_mul(c, R[k+1], p), p);
 
-    if (low_stack(lim, stack_lim(av,2)))
+    if (gc_needed(av,2))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"FpX_translate, i = %ld/%ld", i,n);
       Q = gerepilecopy(av, Q); R = (GEN*)Q+2;
@@ -754,7 +794,7 @@ FpX_translate(GEN P, GEN c, GEN p)
 GEN
 FqX_translate(GEN P, GEN c, GEN T, GEN p)
 {
-  pari_sp av = avma, lim;
+  pari_sp av = avma;
   GEN Q, *R;
   long i, k, n;
 
@@ -762,13 +802,12 @@ FqX_translate(GEN P, GEN c, GEN T, GEN p)
   if (!signe(P) || !signe(c)) return RgX_copy(P);
   Q = leafcopy(P);
   R = (GEN*)(Q+2); n = degpol(P);
-  lim = stack_lim(av, 2);
   for (i=1; i<=n; i++)
   {
     for (k=n-i; k<n; k++)
       R[k] = Fq_add(R[k], Fq_mul(c, R[k+1], T, p), T, p);
 
-    if (low_stack(lim, stack_lim(av,2)))
+    if (gc_needed(av,2))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"FqX_translate, i = %ld/%ld", i,n);
       Q = gerepilecopy(av, Q); R = (GEN*)Q+2;
@@ -956,7 +995,7 @@ FpXQV_FpX_Frobenius(GEN V, GEN P, GEN T, GEN p)
   GEN M,W,Mi;
   GEN *gptr[2];
   long lV=lg(V);
-  GEN  PV=RgX_to_RgV(P, lgpol(P));
+  GEN  PV=RgX_to_RgC(P, lgpol(P));
   M=cgetg(l+1,t_VEC);
   gel(M,1) = scalar_ZX_shallow(FpX_eval(P,gen_1,p),v);
   gel(M,2) = FpXV_FpC_mul(V,PV,p);
@@ -1043,7 +1082,7 @@ FpM_Frobenius_pow(GEN M, long d, GEN T, GEN p)
 }
 
 /* Essentially we want to compute
- * FqM_ker(MA-pol_x(MAXVARN),U,l)
+ * FqM_ker(MA-pol_x(v),U,l)
  * To avoid use of matrix in Fq we procede as follows:
  * We compute FpM_ker(U(MA),l) and then we recover
  * the eigen value by Galois action, see formula.
@@ -1078,8 +1117,10 @@ Flx_intersect_ker(GEN P, GEN MA, GEN U, ulong p)
   gel(R,1) = gel(A,1);
   gel(R,r) = Flm_Flc_mul(MA, Flc_Fl_mul(gel(A,1),ib0, p), p);
   for(i=r-1; i>1; i--)
-    gel(R,i) = Flv_add(Flm_Flc_mul(MA,gel(R,i+1),p),
-                       Flc_Fl_mul(gel(R,r), U[i+2], p), p);
+  {
+    gel(R,i) = Flm_Flc_mul(MA,gel(R,i+1),p);
+    Flv_add_inplace(gel(R,i), Flc_Fl_mul(gel(R,r), U[i+2], p), p);
+  }
   return gerepileupto(ltop, Flm_to_FlxX(Flm_transpose(R),vp,vu));
 }
 
@@ -1140,8 +1181,8 @@ Flx_ffintersect(GEN P, GEN Q, long n, ulong l,GEN *SP, GEN *SQ, GEN MA, GEN MB)
   if (n<=0 || np%n || nq%n)
     pari_err_TYPE("FpX_ffintersect [bad degrees]",stoi(n));
   e = u_lvalrem(n, l, &pg);
-  if(!MA) MA = Flxq_matrix_pow(Flxq_powu(polx_Flx(vp),l,P,l),np,np,P,l);
-  if(!MB) MB = Flxq_matrix_pow(Flxq_powu(polx_Flx(vq),l,Q,l),nq,nq,Q,l);
+  if(!MA) MA = Flx_matFrobenius(P,l);
+  if(!MB) MB = Flx_matFrobenius(Q,l);
   A = Ap = pol0_Flx(vp);
   B = Bp = pol0_Flx(vq);
   if (pg > 1)
@@ -1177,7 +1218,7 @@ Flx_ffintersect(GEN P, GEN Q, long n, ulong l,GEN *SP, GEN *SQ, GEN MA, GEN MB)
     else
     {
       GEN L, An, Bn, z, U;
-      U = gmael(Flx_factor(ZX_to_Flx(polcyclo(pg,MAXVARN),l),l),1,1);
+      U = gmael(Flx_factor(ZX_to_Flx(polcyclo(pg, fetch_var()),l),l),1,1);
       A = Flx_intersect_ker(P, MA, U, l);
       B = Flx_intersect_ker(Q, MB, U, l);
       if (DEBUGLEVEL>=4) timer_start(&T);
@@ -1191,6 +1232,7 @@ Flx_ffintersect(GEN P, GEN Q, long n, ulong l,GEN *SP, GEN *SQ, GEN MA, GEN MB)
       B = FlxqX_Flxq_mul(B,L,U,l);
       A = FlxY_evalx(A,0,l);
       B = FlxY_evalx(B,0,l);
+      (void)delete_var();
     }
   }
   if (e)
@@ -1257,8 +1299,8 @@ FpX_ffintersect(GEN P, GEN Q, long n, GEN l, GEN *SP, GEN *SQ, GEN MA, GEN MB)
   if (n<=0 || np%n || nq%n)
     pari_err_TYPE("FpX_ffintersect [bad degrees]",stoi(n));
   e = u_pvalrem(n, l, &pg);
-  if(!MA) MA = FpXQ_matrix_pow(FpXQ_pow(pol_x(vp),l,P,l),np,np,P,l);
-  if(!MB) MB = FpXQ_matrix_pow(FpXQ_pow(pol_x(vq),l,Q,l),nq,nq,Q,l);
+  if(!MA) MA = FpX_matFrobenius(P, l);
+  if(!MB) MB = FpX_matFrobenius(Q, l);
   A = Ap = pol_0(vp);
   B = Bp = pol_0(vq);
   if (pg > 1)
@@ -1293,7 +1335,7 @@ FpX_ffintersect(GEN P, GEN Q, long n, GEN l, GEN *SP, GEN *SQ, GEN MA, GEN MB)
     else
     {
       GEN L, An, Bn, z, U;
-      U = gmael(FpX_factor(polcyclo(pg,MAXVARN),l),1,1);
+      U = gmael(FpX_factor(polcyclo(pg,fetch_var()),l),1,1);
       A = FpX_intersect_ker(P, MA, U, l);
       B = FpX_intersect_ker(Q, MB, U, l);
       if (DEBUGLEVEL>=4) timer_start(&T);
@@ -1308,6 +1350,7 @@ FpX_ffintersect(GEN P, GEN Q, long n, GEN l, GEN *SP, GEN *SQ, GEN MA, GEN MB)
       B = FqX_Fq_mul(B,L,U,l);
       A = FpXY_evalx(A,gen_0,l);
       B = FpXY_evalx(B,gen_0,l);
+      (void)delete_var();
     }
   }
   if (e)
@@ -1325,7 +1368,7 @@ FpX_ffintersect(GEN P, GEN Q, long n, GEN l, GEN *SP, GEN *SQ, GEN MA, GEN MB)
       if (j)
       {
         Ay = FpXQ_mul(Ay,FpXQ_pow(Ap,lmun,P,l),P,l);
-        VP = RgX_to_RgV(Ay,np);
+        VP = RgX_to_RgC(Ay,np);
       }
       Ap = FpM_FpC_invimage(MA,VP,l);
       Ap = RgV_to_RgX(Ap,vp);
@@ -1333,7 +1376,7 @@ FpX_ffintersect(GEN P, GEN Q, long n, GEN l, GEN *SP, GEN *SQ, GEN MA, GEN MB)
       if (j)
       {
         By = FpXQ_mul(By,FpXQ_pow(Bp,lmun,Q,l),Q,l);
-        VQ = RgX_to_RgV(By,nq);
+        VQ = RgX_to_RgC(By,nq);
       }
       Bp = FpM_FpC_invimage(MB,VQ,l);
       Bp = RgV_to_RgX(Bp,vq);
@@ -1425,9 +1468,9 @@ Flx_factorff_irred(GEN P, GEN Q, ulong p)
   long np = degpol(P), nq = degpol(Q), d = cgcd(np,nq);
   long i, vp = P[1], vq = Q[1];
   if (d==1) retmkcol(Flx_to_FlxX(P, vq));
-  FQ = Flxq_matrix_pow(Flxq_powu(polx_Flx(vq),p,Q,p),nq,nq,Q,p);
+  FQ = Flx_matFrobenius(Q,p);
   av = avma;
-  FP = Flxq_matrix_pow(Flxq_powu(polx_Flx(vp),p,P,p),np,np,P,p);
+  FP = Flx_matFrobenius(P,p);
   Flx_ffintersect(P,Q,d,p,&SP,&SQ, FP, FQ);
   E = Flx_factorgalois(P,p,d,vq, FP);
   E = FlxX_to_Flm(E,np);
@@ -1473,9 +1516,9 @@ FpX_factorff_irred(GEN P, GEN Q, GEN p)
   {
     GEN SP, SQ, MP, MQ, M, FP, FQ, E, V, IR;
     long i, vp = varn(P), vq = varn(Q);
-    FQ = FpXQ_matrix_pow(FpXQ_pow(pol_x(vq),p,Q,p),nq,nq,Q,p);
+    FQ = FpX_matFrobenius(Q,p);
     av = avma;
-    FP = FpXQ_matrix_pow(FpXQ_pow(pol_x(vp),p,P,p),np,np,P,p);
+    FP = FpX_matFrobenius(P,p);
     FpX_ffintersect(P,Q,d,p,&SP,&SQ,FP,FQ);
 
     E = FpX_factorgalois(P,p,d,vq,FP);
@@ -1631,7 +1674,7 @@ static void
 Flx_resultant_set_dglist(GEN a, GEN b, GEN dglist, ulong p)
 {
   long da,db,dc, ind;
-  pari_sp av = avma, lim = stack_lim(av, 2);
+  pari_sp av = avma;
 
   if (lgpol(a)==0 || lgpol(b)==0) return;
   da = degpol(a);
@@ -1648,7 +1691,7 @@ Flx_resultant_set_dglist(GEN a, GEN b, GEN dglist, ulong p)
 
     ind++;
     if (dc > dglist[ind]) dglist[ind] = dc;
-    if (low_stack(lim,stack_lim(av,2)))
+    if (gc_needed(av,2))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"Flx_resultant_all");
       gerepileall(av, 2, &a,&b);
@@ -1667,7 +1710,7 @@ Flx_resultant_all(GEN a, GEN b, long *C0, long *C1, GEN dglist, ulong p)
   long da,db,dc, ind;
   ulong lb, res, g = 1UL, h = 1UL, ca = 1UL, cb = 1UL;
   int s = 1;
-  pari_sp av = avma, lim = stack_lim(av,2);
+  pari_sp av = avma;
 
   *C0 = 1; *C1 = 0;
   if (lgpol(a)==0 || lgpol(b)==0) return 0;
@@ -1713,7 +1756,7 @@ Flx_resultant_all(GEN a, GEN b, long *C0, long *C1, GEN dglist, ulong p)
     else
       h = Fl_mul(h, Fl_powu(Fl_div(g,h,p), delta, p), p);
 
-    if (low_stack(lim,stack_lim(av,2)))
+    if (gc_needed(av,2))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"Flx_resultant_all");
       gerepileall(av, 2, &a,&b);
@@ -1749,7 +1792,7 @@ polint_triv(GEN xa, GEN ya)
 {
   GEN P = NULL, Q = roots_to_pol(xa,0);
   long i, n = lg(xa);
-  pari_sp av = avma, lim = stack_lim(av, 2);
+  pari_sp av = avma;
   for (i=1; i<n; i++)
   {
     GEN T, dP, r;
@@ -1764,7 +1807,7 @@ polint_triv(GEN xa, GEN ya)
     else
       dP = gdiv(gmul(gel(ya,i), T), r);
     P = P? gadd(P, dP): dP;
-    if (low_stack(lim,stack_lim(av,2)))
+    if (gc_needed(av,2))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"polint_triv2 (i = %ld)",i);
       P = gerepileupto(av, P);
@@ -1778,8 +1821,7 @@ FpV_polint(GEN xa, GEN ya, GEN p, long v)
 {
   GEN inv,T,dP, P = NULL, Q = FpV_roots_to_pol(xa, p, v);
   long i, n = lg(xa);
-  pari_sp av, lim;
-  av = avma; lim = stack_lim(av,2);
+  pari_sp av = avma;
   for (i=1; i<n; i++)
   {
     if (!signe(gel(ya,i))) continue;
@@ -1794,7 +1836,7 @@ FpV_polint(GEN xa, GEN ya, GEN p, long v)
     else
       dP = FpX_Fp_mul(T, Fp_mul(gel(ya,i),inv,p), p);
     P = P? FpX_add(P, dP, p): dP;
-    if (low_stack(lim, stack_lim(av,2)))
+    if (gc_needed(av,2))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"FpV_polint");
       P = gerepileupto(av, P);
@@ -1927,10 +1969,10 @@ Flx_FlxY_eval_resultant(GEN a, GEN b, ulong n, ulong p, ulong la)
   return r;
 }
 static GEN
-FpX_FpXY_eval_resultant(GEN a, GEN b, GEN n, GEN p, GEN la)
+FpX_FpXY_eval_resultant(GEN a, GEN b, GEN n, GEN p, GEN la, long db, long vX)
 {
-  GEN ev = FpXY_evalx(b, n, p);
-  long drop=lg(b)-lg(ev);
+  GEN ev = FpXY_evaly(b, n, p, vX);
+  long drop = db-degpol(ev);
   GEN r = FpX_resultant(a, ev, p);
   if (drop && !gequal1(la)) r = Fp_mul(r, Fp_powu(la, drop,p),p);
   return r;
@@ -1939,7 +1981,7 @@ FpX_FpXY_eval_resultant(GEN a, GEN b, GEN n, GEN p, GEN la)
 /* assume dres := deg(Res_X(a,b), Y) <= deg(a,X) * deg(b,Y) < p */
 /* Return a Fly */
 static GEN
-Flx_FlyX_resultant_polint(GEN a, GEN b, ulong p, ulong dres, long sx)
+Flx_FlxY_resultant_polint(GEN a, GEN b, ulong p, ulong dres, long sx)
 {
   ulong i, n, la = Flx_lead(a);
   GEN  x = cgetg(dres+2, t_VECSMALL);
@@ -1962,13 +2004,13 @@ static GEN
 FlxX_pseudorem(GEN x, GEN y, ulong p)
 {
   long vx = varn(x), dx, dy, dz, i, lx, dp;
-  pari_sp av = avma, av2, lim;
+  pari_sp av = avma, av2;
 
   if (!signe(y)) pari_err_INV("FlxX_pseudorem",y);
   (void)new_chunk(2);
   dx=degpol(x); x = RgX_recip_shallow(x)+2;
   dy=degpol(y); y = RgX_recip_shallow(y)+2; dz=dx-dy; dp = dz+1;
-  av2 = avma; lim = stack_lim(av2,1);
+  av2 = avma;
   for (;;)
   {
     gel(x,0) = Flx_neg(gel(x,0), p); dp--;
@@ -1979,7 +2021,7 @@ FlxX_pseudorem(GEN x, GEN y, ulong p)
       gel(x,i) = Flx_mul(gel(y,0), gel(x,i), p);
     do { x++; dx--; } while (dx >= 0 && lg(gel(x,0))==2);
     if (dx < dy) break;
-    if (low_stack(lim,stack_lim(av2,1)))
+    if (gc_needed(av2,1))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"FlxX_pseudorem dx = %ld >= %ld",dx,dy);
       gerepilecoeffs(av2,x,dx+1);
@@ -1992,7 +2034,7 @@ FlxX_pseudorem(GEN x, GEN y, ulong p)
   x = RgX_recip_shallow(x);
   if (dp)
   { /* multiply by y[0]^dp   [beware dummy vars from FpX_FpXY_resultant] */
-    GEN t = Flx_pow(gel(y,0), dp, p);
+    GEN t = Flx_powu(gel(y,0), dp, p);
     for (i=2; i<lx; i++)
       gel(x,i) = Flx_mul(gel(x,i), t, p);
   }
@@ -2003,7 +2045,7 @@ FlxX_pseudorem(GEN x, GEN y, ulong p)
 GEN
 FlxX_resultant(GEN u, GEN v, ulong p, long sx)
 {
-  pari_sp av = avma, av2, lim;
+  pari_sp av = avma, av2;
   long degq,dx,dy,du,dv,dr,signh;
   GEN z,g,h,r,p1;
 
@@ -2014,9 +2056,9 @@ FlxX_resultant(GEN u, GEN v, ulong p, long sx)
     if (both_odd(dx, dy)) signh = -signh;
   }
   if (dy < 0) return zero_Flx(sx);
-  if (dy==0) return gerepileupto(av, Flx_pow(gel(v,2),dx,p));
+  if (dy==0) return gerepileupto(av, Flx_powu(gel(v,2),dx,p));
 
-  g = h = pol1_Flx(sx); av2 = avma; lim = stack_lim(av2,1);
+  g = h = pol1_Flx(sx); av2 = avma;
   for(;;)
   {
     r = FlxX_pseudorem(u,v,p); dr = lg(r);
@@ -2029,20 +2071,20 @@ FlxX_resultant(GEN u, GEN v, ulong p, long sx)
       case 1:
         p1 = Flx_mul(h,p1, p); h = g; break;
       default:
-        p1 = Flx_mul(Flx_pow(h,degq,p), p1, p);
-        h = Flx_div(Flx_pow(g,degq,p), Flx_pow(h,degq-1,p), p);
+        p1 = Flx_mul(Flx_powu(h,degq,p), p1, p);
+        h = Flx_div(Flx_powu(g,degq,p), Flx_powu(h,degq-1,p), p);
     }
     if (both_odd(du,dv)) signh = -signh;
     v = FlxY_Flx_div(r, p1, p);
     if (dr==3) break;
-    if (low_stack(lim,stack_lim(av2,1)))
+    if (gc_needed(av2,1))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"resultant_all, dr = %ld",dr);
       gerepileall(av2,4, &u, &v, &g, &h);
     }
   }
   z = gel(v,2);
-  if (dv > 1) z = Flx_div(Flx_pow(z,dv,p), Flx_pow(h,dv-1,p), p);
+  if (dv > 1) z = Flx_div(Flx_powu(z,dv,p), Flx_powu(h,dv-1,p), p);
   if (signh < 0) z = Flx_neg(z,p);
   return gerepileupto(av, z);
 }
@@ -2071,7 +2113,7 @@ Flx_FlxY_resultant(GEN a, GEN b, ulong pp)
   if ((ulong)dres >= pp)
     z = FlxX_resultant(Fly_to_FlxY(a, sy), b, pp, sx);
   else
-    z = Flx_FlyX_resultant_polint(a, b, pp, (ulong)dres, sy);
+    z = Flx_FlxY_resultant_polint(a, b, pp, (ulong)dres, sy);
   return gerepileupto(ltop,z);
 }
 
@@ -2098,19 +2140,19 @@ swap_vars(GEN b0, long v)
 GEN
 FpX_FpXY_resultant(GEN a, GEN b, GEN p)
 {
-  long i,n,dres, vX = varn(b), vY = varn(a);
+  long i,n,dres, db, vY = varn(b), vX = varn(a);
   GEN la,x,y;
 
   if (lgefint(p) == 3)
   {
-    ulong pp = (ulong)p[2];
-    b = ZXX_to_FlxX(b, pp, vY);
+    ulong pp = uel(p,2);
+    b = ZXX_to_FlxX(b, pp, vX);
     a = ZX_to_Flx(a, pp);
     x = Flx_FlxY_resultant(a, b, pp);
     return Flx_to_ZX(x);
   }
-  dres = degpol(a)*degpol(b);
-  b = swap_vars(b, vY);
+  db = RgXY_degreex(b);
+  dres = degpol(a)*db;
   la = leading_term(a);
   x = cgetg(dres+2, t_VEC);
   y = cgetg(dres+2, t_VEC);
@@ -2119,42 +2161,37 @@ FpX_FpXY_resultant(GEN a, GEN b, GEN p)
   for (i=0,n = 1; i < dres; n++)
   {
     gel(x,++i) = utoipos(n);
-    gel(y,i) = FpX_FpXY_eval_resultant(a,b,gel(x,i),p,la);
+    gel(y,i) = FpX_FpXY_eval_resultant(a,b,gel(x,i),p,la,db,vY);
     gel(x,++i) = subis(p,n);
-    gel(y,i) = FpX_FpXY_eval_resultant(a,b,gel(x,i),p,la);
+    gel(y,i) = FpX_FpXY_eval_resultant(a,b,gel(x,i),p,la,db,vY);
   }
   if (i == dres)
   {
     gel(x,++i) = gen_0;
-    gel(y,i) = FpX_FpXY_eval_resultant(a,b, gel(x,i), p,la);
+    gel(y,i) = FpX_FpXY_eval_resultant(a,b, gel(x,i), p,la,db,vY);
   }
-  return FpV_polint(x,y, p, vX);
+  return FpV_polint(x,y, p, vY);
 }
 
 GEN
-FpX_direct_compositum(GEN A, GEN B, GEN p)
+FpX_direct_compositum(GEN a, GEN b, GEN p)
 {
-  GEN a, b, x;
-  a = leafcopy(A); setvarn(a, MAXVARN);
-  b = leafcopy(B); setvarn(b, MAXVARN);
-  x = deg1pol_shallow(gen_1, pol_x(MAXVARN), 0); /* x + y */
-  return FpX_FpXY_resultant(a, poleval(b,x),p);
+  GEN x = deg1pol_shallow(gen_1, pol_x(varn(a)), fetch_var_higher()); /* x+y */
+  x = FpX_FpXY_resultant(a, poleval(b,x),p);
+  (void)delete_var(); return x;
 }
 
 /* 0, 1, -1, 2, -2, ... */
 #define next_lambda(a) (a>0 ? -a : 1-a)
 GEN
-FpX_compositum(GEN A, GEN B, GEN p)
+FpX_compositum(GEN a, GEN b, GEN p)
 {
-  GEN a, b;
-  long k;
-  a = leafcopy(A); setvarn(a, MAXVARN);
-  b = leafcopy(B); setvarn(b, MAXVARN);
+  long k, v = fetch_var_higher();
   for (k = 1;; k = next_lambda(k))
   {
-    GEN x = deg1pol_shallow(gen_1, gmulsg(k, pol_x(MAXVARN)), 0); /* x + k y */
+    GEN x = deg1pol_shallow(gen_1, gmulsg(k, pol_x(v)), 0); /* x + k y */
     GEN C = FpX_FpXY_resultant(a, poleval(b,x),p);
-    if (FpX_is_squarefree(C, p)) return C;
+    if (FpX_is_squarefree(C, p)) { (void)delete_var(); return C; }
   }
 }
 
@@ -2181,15 +2218,20 @@ init_modular(forprime_t *S) { u_forprime_init(S, 27449, ULONG_MAX); }
 GEN
 ZX_ZXY_resultant_all(GEN A, GEN B0, long *plambda, GEN *LERS)
 {
-  int checksqfree = plambda? 1: 0, delvar = 0, stable;
+#ifdef LONG_IS_64BIT
+  ulong pstart = 4611686018427388039UL;
+#else
+  ulong pstart = 1073741827UL;
+#endif
+  int checksqfree = plambda? 1: 0, stable;
   long lambda = plambda? *plambda: 0, cnt = 0;
   ulong bound, p, dp;
-  pari_sp av = avma, av2 = 0, lim;
+  pari_sp av = avma, av2 = 0;
   long i,n, lb, degA = degpol(A), dres = degA*degpol(B0);
-  long vX = varn(B0), vY = varn(A); /* assume vX << vY */
+  long v = fetch_var_higher();
+  long vX = varn(B0), vY = varn(A); /* assume vY has lower priority */
   long sX = evalvarn(vX);
-  GEN x, y, dglist, dB, B, q, a, b, ev, H, H0, H1, Hp, H0p, H1p, C0, C1, L;
-  forprime_t S;
+  GEN x, y, dglist, dB, B, q, a, b, ev, H, H0, H1, Hp, H0p, H1p, C0, C1;
 
   dglist = Hp = H0p = H1p = C0 = C1 = NULL; /* gcc -Wall */
   if (LERS)
@@ -2202,28 +2244,21 @@ ZX_ZXY_resultant_all(GEN A, GEN B0, long *plambda, GEN *LERS)
   }
   x = cgetg(dres+2, t_VECSMALL);
   y = cgetg(dres+2, t_VECSMALL);
-  if (vY == MAXVARN)
-  {
-    vY = fetch_var(); delvar = 1;
-    B0 = gsubst(B0, MAXVARN, pol_x(vY));
-    A = leafcopy(A); setvarn(A, vY);
-  }
-  L = pol_x(MAXVARN);
   B0 = Q_remove_denom(B0, &dB);
-  lim = stack_lim(av,2);
-
+  if (!dB) B0 = leafcopy(B0);
+  A = leafcopy(A);
+  B = B0;
+  setvarn(A,v);
   /* make sure p large enough */
-  u_forprime_init(&S, maxuu(dres << 1, 27499), ULONG_MAX);
+  p = pstart-1;
 INIT:
-  /* allways except the first time */
+  /* always except the first time */
   if (av2) { avma = av2; lambda = next_lambda(lambda); }
-  if (checksqfree)
-  {
-    /* # + lambda */
-    L = deg1pol_shallow(stoi(lambda), pol_x(MAXVARN), vY);
-    if (DEBUGLEVEL>4) err_printf("Trying lambda = %ld\n", lambda);
-  }
-  B = poleval(B0, L); av2 = avma;
+  if (lambda) B = RgX_translate(B0, monomial(stoi(lambda), 1, vY));
+  B = swap_vars(B, vY); setvarn(B,v);
+  /* B0(lambda v + x, v) */
+  if (DEBUGLEVEL>4 && checksqfree) err_printf("Trying lambda = %ld\n", lambda);
+  av2 = avma;
 
   if (degA <= 3)
   { /* sub-resultant faster for small degrees */
@@ -2247,8 +2282,9 @@ INIT:
   bound = ZX_ZXY_ResBound(A, B, dB);
   if (DEBUGLEVEL>4) err_printf("bound for resultant coeffs: 2^%ld\n",bound);
   dp = 1;
-  while ((p = u_forprime_next(&S)))
+  while (1)
   {
+    p = unextprime(p+1);
     if (dB) { dp = smodis(dB, p); if (!dp) continue; }
 
     a = ZX_to_Flx(A, p);
@@ -2290,7 +2326,7 @@ INIT:
     else
     {
       long dropa = degA - degpol(a), dropb = lb - lg(b);
-      Hp = Flx_FlyX_resultant_polint(a, b, p, (ulong)dres, sX);
+      Hp = Flx_FlxY_resultant_polint(a, b, p, (ulong)dres, sX);
       if (dropa && dropb)
         Hp = zero_Flx(sX);
       else {
@@ -2299,7 +2335,7 @@ INIT:
           GEN c = gel(b,lb-1); /* lc(B) */
           if (!odd(lb)) c = Flx_neg(c, p); /* deg B = lb - 3 */
           if (!Flx_equal1(c)) {
-            c = Flx_pow(c, dropa, p);
+            c = Flx_powu(c, dropa, p);
             if (!Flx_equal1(c)) Hp = Flx_mul(Hp, c, p);
           }
         }
@@ -2345,16 +2381,15 @@ INIT:
     if (DEBUGLEVEL>5 && (stable ||  ++cnt==100))
     { cnt=0; err_printf("%ld%%%s ",100*expi(q)/bound,stable?"s":""); }
     if (stable && (ulong)expi(q) >= bound) break; /* DONE */
-    if (low_stack(lim, stack_lim(av,2)))
+    if (gc_needed(av,2))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"ZX_ZXY_rnfequation");
       gerepileall(av2, LERS? 4: 2, &H, &q, &H0, &H1);
     }
   }
-  if (!p) pari_err_OVERFLOW("ZX_ZXY_rnfequation [ran out of primes]");
 END:
   if (DEBUGLEVEL>5) err_printf(" done\n");
-  setvarn(H, vX); if (delvar) (void)delete_var();
+  setvarn(H, vX); (void)delete_var();
   if (plambda) *plambda = lambda;
   if (LERS)
   {
@@ -2430,7 +2465,7 @@ fp_resultant(GEN a, GEN b)
 {
   long da, db, dc;
   GEN res = gen_1;
-  pari_sp av, lim;
+  pari_sp av;
 
   if (lgpol(a)==0 || lgpol(b)==0) return gen_0;
   da = degpol(a);
@@ -2441,7 +2476,7 @@ fp_resultant(GEN a, GEN b)
     if (both_odd(da,db)) res = gneg(res);
   }
   else if (!da) return gen_1; /* = res * a[2] ^ db, since 0 <= db <= da = 0 */
-  av = avma; lim = stack_lim(av, 1);
+  av = avma;
   while (db)
   {
     GEN lb = gel(b,db+2), c = RgX_rem(a,b);
@@ -2451,7 +2486,7 @@ fp_resultant(GEN a, GEN b)
 
     if (both_odd(da,db)) res = gneg(res);
     res = gmul(res, gpowgs(lb, da - dc));
-    if (low_stack(lim, stack_lim(av,1))) {
+    if (gc_needed(av,1)) {
       if (DEBUGMEM>1) pari_warn(warnmem,"fp_resultant");
       gerepileall(av, 3, &a,&b,&res);
     }
@@ -2461,21 +2496,103 @@ fp_resultant(GEN a, GEN b)
   return gerepileupto(av, gmul(res, gpowgs(gel(b,2), da)));
 }
 
+static long
+get_nbprimes(ulong bound, ulong *pt_start)
+{
+#ifdef LONG_IS_64BIT
+  ulong pstart = 4611686018427388039UL;
+#else
+  ulong pstart = 1073741827UL;
+#endif
+  *pt_start = pstart;
+  return (bound/expu(pstart))+1;
+}
+
+static ulong
+ZX_resultant_prime(GEN a, GEN b, GEN dB, long degA, long degB, ulong p)
+{
+  pari_sp av = avma;
+  ulong H;
+  long dropa, dropb;
+  ulong dp = dB ? umodiu(dB, p): 1;
+  if (!b) b = Flx_deriv(a, p);
+  dropa = degA - degpol(a);
+  dropb = degB - degpol(b);
+  if (dropa && dropb) /* p | lc(A), p | lc(B) */
+  { avma = av; return 0; }
+  H = Flx_resultant(a, b, p);
+  if (dropa)
+  { /* multiply by ((-1)^deg B lc(B))^(deg A - deg a) */
+    ulong c = b[degB+2]; /* lc(B) */
+    if (odd(degB)) c = p - c;
+    c = Fl_powu(c, dropa, p);
+    if (c != 1) H = Fl_mul(H, c, p);
+  }
+  else if (dropb)
+  { /* multiply by lc(A)^(deg B - deg b) */
+    ulong c = a[degA+2]; /* lc(A) */
+    c = Fl_powu(c, dropb, p);
+    if (c != 1) H = Fl_mul(H, c, p);
+  }
+  if (dp != 1) H = Fl_mul(H, Fl_powu(Fl_inv(dp,p), degA, p), p);
+  avma = av; return H;
+}
+
+/* If B=NULL, assume B=A' */
+static GEN
+ZX_resultant_slice(GEN A, GEN B, GEN dB, ulong p, long n, ulong *plast, GEN *mod)
+{
+  pari_sp av = avma;
+  long degA, degB, i;
+  GEN H, P, T;
+
+  degA = degpol(A);
+  degB = B ? degpol(B): degA - 1;
+  if (n == 1)
+  {
+    ulong Hp;
+    GEN a, b;
+    if (dB) while (umodiu(dB, p)==0) p = unextprime(p+1);
+    a = ZX_to_Flx(A, p), b = B ? ZX_to_Flx(B, p): NULL;
+    Hp = ZX_resultant_prime(a, b, dB, degA, degB, p);
+    avma = av;
+    *plast = unextprime(p+1); *mod = utoi(p); return utoi(Hp);
+  }
+  P = cgetg(n+1, t_VECSMALL);
+  for (i=1; i <= n; i++, p = unextprime(p+1))
+  {
+    if (dB && umodiu(dB, p)==0) { i--; continue; }
+    P[i] = p;
+  }
+  T = ZV_producttree(P);
+  A = ZX_nv_mod_tree(A, P, T);
+  if (B) B = ZX_nv_mod_tree(B, P, T);
+  H = cgetg(n+1, t_VECSMALL);
+  for(i=1; i <= n; i++)
+  {
+    ulong p = P[i];
+    GEN a = gel(A, i), b = B ? gel(B, i): NULL;
+    H[i] = ZX_resultant_prime(a, b, dB, degA, degB, p);
+  }
+  H = ZV_chinese_tree(H, P, T, mod); *plast=p;
+  gerepileall(av, 2, &H, mod);
+  return H;
+}
+
 /* Res(A, B/dB), assuming the A,B in Z[X] and result is integer */
+/* if B=NULL, take B = A' */
 GEN
 ZX_resultant_all(GEN A, GEN B, GEN dB, ulong bound)
 {
-  ulong Hp, dp, p;
-  pari_sp av = avma, av2, lim;
-  long degA, degB, cnt=0;
-  int stable;
-  GEN q, a, b, H;
-  forprime_t S;
+  ulong p;
+  pari_sp av = avma;
+  long degA, n, m;
+  GEN  H, P, mod;
+  int is_disc = !B;
+  if (is_disc) B = ZX_deriv(A);
 
   if ((H = trivial_case(A,B)) || (H = trivial_case(B,A))) return H;
-  q = H = NULL;
   degA = degpol(A);
-  degB = degpol(B);
   if (!bound)
   {
     bound = ZX_ZXY_ResBound(A, B, dB);
@@ -2496,57 +2613,30 @@ ZX_resultant_all(GEN A, GEN B, GEN dB, ulong bound)
       }
     }
   }
-  if (DEBUGLEVEL>4) err_printf("bound for resultant: 2^%ld\n",bound);
-  init_modular(&S);
-  av2 = avma; lim = stack_lim(av,2);
-
-  dp = 1; /* denominator mod p */
-  while ((p = u_forprime_next(&S)))
+  n = get_nbprimes(bound+1, &p);/* +1 to account for sign */
+  if (is_disc)
+    B = NULL;
+  m = minss(degpol(A)+(B ? degpol(B): 0), n);
+  if (m == 1)
+    H = ZX_resultant_slice(A, B, dB, p, n, &p, &mod);
+  else
   {
-    long dropa, dropb;
-    if (dB) { dp = smodis(dB, p); if (!dp) continue; }
-
-    a = ZX_to_Flx(A, p); dropa = degA - degpol(a);
-    b = ZX_to_Flx(B, p); dropb = degB - degpol(b);
-    if (dropa && dropb) /* p | lc(A), p | lc(B) */
-      Hp = 0;
-    else
+    long i, s = n/m, r = n - m*s;
+    if (DEBUGLEVEL > 4)
+      err_printf("ZX_resultant: bound 2^%ld, nb primes: %ld\n",bound, n);
+    H = cgetg(m+1+!!r, t_VEC); P = cgetg(m+1+!!r, t_VEC);
+    for (i=1; i<=m; i++)
     {
-      Hp = Flx_resultant(a, b, p);
-      if (dropa)
-      { /* multiply by ((-1)^deg B lc(B))^(deg A - deg a) */
-        ulong c = b[degB+2]; /* lc(B) */
-        if (odd(degB)) c = p - c;
-        c = Fl_powu(c, dropa, p);
-        if (c != 1) Hp = Fl_mul(Hp, c, p);
-      }
-      else if (dropb)
-      { /* multiply by lc(A)^(deg B - deg b) */
-        ulong c = a[degA+2]; /* lc(A) */
-        c = Fl_powu(c, dropb, p);
-        if (c != 1) Hp = Fl_mul(Hp, c, p);
-      }
-      if (dp != 1) Hp = Fl_mul(Hp, Fl_powu(Fl_inv(dp,p), degA, p), p);
+      gel(H, i) = ZX_resultant_slice(A, B, dB, p, s, &p, &gel(P, i));
+      if (DEBUGLEVEL>5) err_printf("%ld%% ",100*i/m);
     }
-
-    if (!H)
-    {
-      stable = 0; q = utoipos(p);
-      H = Z_init_CRT(Hp, p);
-    }
-    else /* could make it probabilistic ??? [e.g if stable twice, etc] */
-      stable = Z_incremental_CRT(&H, Hp, &q, p);
-    if (DEBUGLEVEL>5 && (stable ||  cnt++==2000))
-    { cnt=0; err_printf("%ld%%%s ",100*expi(q)/bound,stable?"s":""); }
-    if (stable && (ulong)expi(q) >= bound) break; /* DONE */
-    if (low_stack(lim, stack_lim(av,2)))
-    {
-      if (DEBUGMEM>1) pari_warn(warnmem,"ZX_resultant");
-      gerepileall(av2, 2, &H,&q);
-    }
+    if (r)
+      gel(H, i) = ZX_resultant_slice(A, B, dB, p, r, &p, &gel(P, i));
+    H = ZV_chinese(H, P, &mod);
+    if (DEBUGLEVEL>5) err_printf("done\n");
   }
-  if (DEBUGLEVEL>5) err_printf("done\n");
-  return gerepileuptoint(av, icopy(H));
+  H = Fp_center(H, mod, shifti(mod,-1));
+  return gerepileuptoint(av, H);
 }
 
 /* A0 and B0 in Q[X] */
@@ -2614,7 +2704,7 @@ ZX_disc_all(GEN x, ulong bound)
   if (d <= 1) return d ? gen_1: gen_0;
   s = (d & 2) ? -1: 1;
   l = leading_term(x);
-  R = ZX_resultant_all(x, ZX_deriv(x), NULL, bound);
+  R = ZX_resultant_all(x, NULL, NULL, bound);
   if (is_pm1(l))
   { if (signe(l) < 0) s = -s; }
   else
@@ -2639,7 +2729,7 @@ QXQ_inv(GEN A, GEN B)
 {
   GEN D, cU, q, U, V;
   ulong p;
-  pari_sp av2, av = avma, avlim = stack_lim(av, 1);
+  pari_sp av2, av = avma;
   forprime_t S;
 
   if (is_scalar_t(typ(A))) return scalarpol(ginv(A), varn(B));
@@ -2680,7 +2770,7 @@ QXQ_inv(GEN A, GEN B)
       if (DEBUGLEVEL) err_printf("QXQ_inv: char 0 check failed");
     }
     q = qp;
-    if (low_stack(avlim, stack_lim(av,1)))
+    if (gc_needed(av,1))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"QXQ_inv");
       gerepileall(av2, 3, &q,&U,&V);
@@ -2715,25 +2805,23 @@ ffinit_rand(GEN p,long n)
 static GEN
 f2init(long l)
 {
-  long i;
   GEN Q, T, S;
+  long i, v;
 
-  if (l == 1) return polcyclo(3, MAXVARN);
-
+  if (l == 1) return polcyclo(3, 0);
+  v = fetch_var_higher();
   S = mkpoln(4, gen_1,gen_1,gen_0,gen_0); /* y(y^2 + y) */
-  setvarn(S, MAXVARN);
   Q = mkpoln(3, gen_1,gen_1, S); /* x^2 + x + y(y^2+y) */
+  setvarn(Q, v);
 
   /* x^4+x+1, irred over F_2, minimal polynomial of a root of Q */
   T = mkpoln(5, gen_1,gen_0,gen_0,gen_1,gen_1);
-  for (i=2; i<l; i++)
-  { /* Q = x^2 + x + a(y) irred. over K = F2[y] / (T(y))
-     * ==> x^2 + x + a(y) b irred. over K for any root b of Q
-     * ==> x^2 + x + (b^2+b)b */
-    setvarn(T,MAXVARN);
-    T = FpX_FpXY_resultant(T, Q, gen_2); /* = minpoly of b over F2 */
-  }
-  return T;
+  setvarn(T, v);
+  /* Q = x^2 + x + a(y) irred. over K = F2[y] / (T(y))
+   * ==> x^2 + x + a(y) b irred. over K for any root b of Q
+   * ==> x^2 + x + (b^2+b)b */
+  for (i=2; i<l; i++) T = FpX_FpXY_resultant(T, Q, gen_2); /* minpoly(b) / F2*/
+  (void)delete_var(); setvarn(T,0); return T;
 }
 
 /* return an extension of degree p^l of F_p, assume l > 0
@@ -2741,19 +2829,17 @@ f2init(long l)
 GEN
 ffinit_Artin_Shreier(GEN ip, long l)
 {
-  long i, p = itos(ip);
+  long i, v, p = itos(ip);
   GEN T, Q, xp = monomial(gen_1,p,0); /* x^p */
   T = ZX_sub(xp, deg1pol_shallow(gen_1,gen_1,0)); /* x^p - x - 1 */
   if (l == 1) return T;
 
-  Q = ZX_sub(monomial(gen_1,2*p-1,MAXVARN), monomial(gen_1,p,MAXVARN));
-  Q = gsub(xp, deg1pol_shallow(gen_1, Q, 0)); /* x^p - x - (y^(2p-1)-y^p) */
-  for (i = 2; i <= l; ++i)
-  {
-    setvarn(T,MAXVARN);
-    T = FpX_FpXY_resultant(T, Q, ip);
-  }
-  return T;
+  v = fetch_var_higher();
+  setvarn(xp, v);
+  Q = ZX_sub(monomial(gen_1,2*p-1,0), monomial(gen_1,p,0));
+  Q = gsub(xp, deg1pol_shallow(gen_1, Q, v)); /* x^p - x - (y^(2p-1)-y^p) */
+  for (i = 2; i <= l; ++i) T = FpX_FpXY_resultant(T, Q, ip);
+  (void)delete_var(); setvarn(T,0); return T;
 }
 
 /* check if polsubcyclo(n,l,0) is irreducible modulo p */

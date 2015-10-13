@@ -44,6 +44,14 @@ evalprecp(long x)
   return v;
 }
 
+INLINE int
+varncmp(long x, long y)
+{
+  if (varpriority[x] < varpriority[y]) return  1;
+  if (varpriority[x] > varpriority[y]) return -1;
+  return 0;
+}
+
 /* Inhibit some area gerepile-wise: declare it to be a non recursive
  * type, of length l. Thus gerepile won't inspect the zone, just copy it.
  * For the following situation:
@@ -90,12 +98,7 @@ new_chunk(size_t x) /* x is a number of longs */
   GEN z = ((GEN) avma) - x;
   CHECK_CTRLC
   if (x > (avma-pari_mainstack->bot) / sizeof(long))
-  {
-    if (pari_mainstack->vsize==0
-      || x > (avma-pari_mainstack->vbot) / sizeof(long)) pari_err(e_STACK);
-    while (x > (avma-pari_mainstack->bot) / sizeof(long))
-      paristack_resize(0);
-  }
+    new_chunk_resize(x);
   avma = (pari_sp)z;
 #ifdef MEMSTEP
   if (DEBUGMEM && pari_mainstack->memused != DISABLE_MEMUSED) {
@@ -393,7 +396,11 @@ cmpir(GEN x, GEN y)
   GEN z;
 
   if (!signe(x)) return -signe(y);
-  if (!signe(y)) return  signe(x);
+  if (!signe(y))
+  {
+    if (expo(y) >= expi(x)) return 0;
+    return signe(x);
+  }
   av=avma; z = itor(x, realprec(y)); avma=av;
   return cmprr(z,y); /* cmprr does no memory adjustment */
 }
@@ -605,6 +612,11 @@ smodss(long x, long y)
 {
   long r = x%y;
   return (r >= 0)? r: labs(y) + r;
+}
+INLINE ulong
+umodsu(long x, ulong y)
+{
+  return x>=0 ? x%y: Fl_neg((-x)%y, y);
 }
 
 INLINE long
@@ -869,50 +881,6 @@ dvdiiz(GEN x, GEN y, GEN z)
   affii(p1,z); avma=av; return 1;
 }
 
-INLINE ulong /* precompute inverse of n */
-get_Fl_red(ulong n)
-{
-  LOCAL_HIREMAINDER;
-  n <<= bfffo(n);
-  hiremainder = ~n;
-  return divll(~0UL, n);
-}
-
-INLINE ulong /* requires u1 <= n, n normalised */
-remll_pre_normalized(ulong u1, ulong u0, ulong n, ulong ninv)
-{
-  ulong q0, q1, r;
-  LOCAL_HIREMAINDER;
-  LOCAL_OVERFLOW;
-  q0 = mulll(ninv, u1); q1 = hiremainder;
-  q0 = addll(q0, u0);
-  q1 = addllx(q1, u1);
-  r = u0 - (q1 + 1) * n;
-  if (r >= q0)
-    r += n;
-  return r < n ? r : r - n;
-}
-
-INLINE ulong /* reduce <a_hi, a_lo> mod n */
-remll_pre(ulong a_hi, ulong a_lo, ulong n, ulong ninv)
-{
-  int norm = bfffo(n);
-  int bits = BITS_IN_LONG - norm;
-  ulong sn = n << norm;
-  if (a_hi >= n) /* reduce a_hi first */
-  {
-    const ulong u1 = norm ? a_hi >> bits : 0;
-    const ulong u0 = a_hi << norm;
-    a_hi = remll_pre_normalized(u1, u0, sn, ninv) >> norm;
-  }
-  /* now reduce <a_hi, a_lo> */
-  {
-    const ulong u1 = ((a_hi << norm) | (norm ? a_lo >> bits: 0));
-    const ulong u0 =   a_lo << norm;
-    return remll_pre_normalized(u1, u0, sn, ninv) >> norm;
-  }
-}
-
 INLINE ulong
 remlll_pre(ulong u2, ulong u1, ulong u0, ulong n, ulong ninv)
 {
@@ -936,6 +904,41 @@ Fl_mul_pre(ulong a, ulong b, ulong p, ulong pi)
   LOCAL_HIREMAINDER;
   x = mulll(a,b);
   return remll_pre(hiremainder, x, p, pi);
+}
+
+INLINE ulong
+Fl_addmul_pre(ulong x0, ulong x1, ulong y0, ulong p, ulong pi)
+{
+  ulong l0, h0;
+  LOCAL_HIREMAINDER;
+  hiremainder = y0;
+  l0 = addmul(x0, x1); h0 = hiremainder;
+  return remll_pre(h0, l0, p, pi);
+}
+
+INLINE ulong
+Fl_addmulmul_pre(ulong x0, ulong y0, ulong x1, ulong y1, ulong p, ulong pi)
+{
+  ulong l0, l1, h0, h1;
+  LOCAL_OVERFLOW;
+  LOCAL_HIREMAINDER;
+  l0 = mulll(x0, y0); h0 = hiremainder;
+  l1 = mulll(x1, y1); h1 = hiremainder;
+  l0 = addll(l0, l1); h0 = addllx(h0, h1);
+  return overflow ? remlll_pre(1, h0, l0, p, pi): remll_pre(h0, l0, p, pi);
+}
+
+INLINE ulong
+Fl_ellj_pre(ulong a4, ulong a6, ulong p, ulong pi)
+{
+  /* a43 = 4 a4^3 */
+  ulong a43 = Fl_double(Fl_double(
+              Fl_mul_pre(a4, Fl_sqr_pre(a4, p, pi), p, pi), p), p);
+  /* a62 = 27 a6^2 */
+  ulong a62 = Fl_mul_pre(Fl_sqr_pre(a6, p, pi), 27 % p, p, pi);
+  ulong z1 = Fl_mul_pre(a43, 1728 % p, p, pi);
+  ulong z2 = Fl_add(a43, a62, p);
+  return Fl_div(z1, z2, p);
 }
 
 /*******************************************************************/

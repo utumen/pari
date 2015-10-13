@@ -64,6 +64,13 @@ map_proto_lGL(long f(GEN,long), GEN x, long y)
   return stoi(f(x,y));
 }
 
+static GEN
+_domul(void *data, GEN x, GEN y)
+{
+  GEN (*mul)(GEN,GEN)=(GEN (*)(GEN,GEN)) data;
+  return mul(x,y);
+}
+
 GEN
 gassoc_proto(GEN f(GEN,GEN), GEN x, GEN y)
 {
@@ -78,7 +85,8 @@ gassoc_proto(GEN f(GEN,GEN), GEN x, GEN y)
       case t_COL: break;
       default: pari_err_TYPE("association",x);
     }
-    return gerepileupto(av, divide_conquer_prod(x,f));
+    return gerepileupto(av, gen_product(x, (void *)f, _domul));
+
   }
   return f(x,y);
 }
@@ -160,11 +168,8 @@ greffe_aux(GEN x, long l, long lx, long v)
 GEN
 RgX_to_ser(GEN x, long l)
 {
-  long i, lx = lg(x);
-  if (lx == 2) return zeroser(varn(x), l-2);
-  /* analogous to RgX_valrem + normalize */
-  i = 2; while (i<lx && isrationalzero(gel(x,i))) i++;
-  return greffe_aux(x, l, lx, i - 2);
+  if (lg(x) == 2) return zeroser(varn(x), l-2);
+  return greffe_aux(x, l, lg(x), RgX_val(x));
 }
 GEN
 RgX_to_ser_inexact(GEN x, long l)
@@ -338,7 +343,7 @@ static int
 is_monomial_test(GEN x, long v, int(*test)(GEN))
 {
   long d, i, l;
-  if (!signe(x)) return 0;
+  if (!signe(x)) return (typ(x) == t_SER && v <= 0);
   if (v > 0) return 0;
   l = lg(x); d = 2-v;
   if (l <= d) return 0;
@@ -354,8 +359,7 @@ static int
 col_test(GEN x, int(*test)(GEN))
 {
   long i, l = lg(x);
-  if (l == 1) return 0;
-  if (!test(gel(x,1))) return 0;
+  if (l == 1 || !test(gel(x,1))) return 0;
   for (i = 2; i < l; i++)
     if (!gequal0(gel(x,i))) return 0;
   return 1;
@@ -386,10 +390,15 @@ gequal1(GEN x)
       return equali1(x);
 
     case t_REAL:
-      return signe(x) > 0 ? absrnz_equal1(x): 0;
-
-    case t_INTMOD: case t_POLMOD:
-      return gequal1(gel(x,2));
+    {
+      long s = signe(x);
+      if (!s) return expo(x) >= 0;
+      return s > 0 ? absrnz_equal1(x): 0;
+    }
+    case t_INTMOD:
+      return is_pm1(gel(x,2)) || is_pm1(gel(x,1));
+    case t_POLMOD:
+      return gequal1(gel(x,2)) || gequal1(gel(x,1));
 
     case t_FFELT:
       return FF_equal1(x);
@@ -430,8 +439,11 @@ gequalm1(GEN x)
       return equalim1(x);
 
     case t_REAL:
-      return signe(x) < 0 ? absrnz_equal1(x): 0;
-
+    {
+      long s = signe(x);
+      if (!s) return expo(x) >= 0;
+      return s < 0 ? absrnz_equal1(x): 0;
+    }
     case t_INTMOD:
       av=avma; y=equalii(addsi(1,gel(x,2)), gel(x,1)); avma=av; return y;
 
@@ -452,7 +464,7 @@ gequalm1(GEN x)
 
     case t_POLMOD:
       av=avma; p1 = gaddgs(gel(x,2), 1);
-      y = signe(p1) && !gequal(p1,gel(x,1)); avma=av; return !y;
+      y = gequal0(p1) || gequal(p1,gel(x,1)); avma=av; return y;
 
     case t_POL: return is_monomial_test(x, 0, &gequalm1);
     case t_SER: return is_monomial_test(x, valp(x), &gequalm1);
@@ -525,12 +537,27 @@ cmp_universal(GEN x, GEN y)
       return cmp_universal_rec(x, y, 2);
 
     case t_LIST:
-      x = list_data(x);
-      y = list_data(y);
-      if (!x) return y? -1: 0;
-      if (!y) return 1;
-      return cmp_universal_rec(x, y, 1);
-
+      {
+        long tx = list_typ(x), ty = list_typ(y);
+        GEN vx, vy;
+        if (tx < ty) return -1;
+        if (tx > ty) return 1;
+        vx = list_data(x);
+        vy = list_data(y);
+        if (!vx) return vy? -1: 0;
+        if (!vy) return 1;
+        switch (tx)
+        {
+        case t_LIST_MAP:
+          {
+            pari_sp av = avma;
+            int ret = cmp_universal_rec(maptomat_shallow(x), maptomat_shallow(y),1);
+            avma = av; return ret;
+          }
+        default:
+          return cmp_universal_rec(vx, vy, 1);
+        }
+      }
     default:
       return cmp_universal_rec(x, y, lontyp[tx]);
   }
@@ -561,6 +588,13 @@ cmprfrac(GEN a, GEN y)
   int r = cmpri(mulri(a, d), c);
   avma = av; return r;
 }
+static int
+cmpgen(GEN x, GEN y)
+{
+  pari_sp av = avma;
+  int s = gsigne(gsub(x,y));
+  avma = av; return s;
+}
 
 /* returns the sign of x - y when it makes sense. 0 otherwise */
 int
@@ -574,6 +608,7 @@ gcmp(GEN x, GEN y)
       case t_INT:  return cmpii(x, y);
       case t_REAL: return cmprr(x, y);
       case t_FRAC: return cmpfrac(x, y);
+      case t_QUAD: return cmpgen(x, y);
       case t_STR:  return cmp_str(GSTR(x), GSTR(y));
       case t_INFINITY:
       {
@@ -583,6 +618,7 @@ gcmp(GEN x, GEN y)
         return 0;
       }
     }
+  if (ty == t_INFINITY) return -inf_get_sign(y);
   switch(tx)
   {
     case t_INT:
@@ -590,7 +626,7 @@ gcmp(GEN x, GEN y)
       {
         case t_REAL: return cmpir(x, y);
         case t_FRAC: return cmpifrac(x, y);
-        case t_INFINITY: return inf_get_sign(y) == 1? -1: 1;
+        case t_QUAD: return cmpgen(x, y);
       }
       break;
     case t_REAL:
@@ -598,7 +634,7 @@ gcmp(GEN x, GEN y)
       {
         case t_INT:  return cmpri(x, y);
         case t_FRAC: return cmprfrac(x, y);
-        case t_INFINITY: return inf_get_sign(y) == 1? -1: 1;
+        case t_QUAD: return cmpgen(x, y);
       }
       break;
     case t_FRAC:
@@ -606,10 +642,12 @@ gcmp(GEN x, GEN y)
       {
         case t_INT:  return -cmpifrac(y, x);
         case t_REAL: return -cmprfrac(y, x);
-        case t_INFINITY: return inf_get_sign(y) == 1? -1: 1;
+        case t_QUAD: return cmpgen(x, y);
       }
       break;
-    case t_INFINITY: return inf_get_sign(x) == 1? 1: -1;
+    case t_QUAD:
+      return cmpgen(x, y);
+    case t_INFINITY: return inf_get_sign(x);
   }
   pari_err_TYPE2("comparison",x,y);
   return 0;/*not reached*/
@@ -831,6 +869,31 @@ closure_identical(GEN x, GEN y)
   return gidentical(gel(x,7),gel(y,7));
 }
 
+static int
+list_cmp(GEN x, GEN y, int cmp(GEN x, GEN y))
+{
+  int t = list_typ(x);
+  GEN vx, vy;
+  if (list_typ(y)!=t) return 0;
+  vx = list_data(x);
+  vy = list_data(y);
+  if (!vx) return vy? 0: 1;
+  if (!vy) return 0;
+  if (lg(vx) != lg(vy)) return 0;
+  switch (t)
+  {
+  case t_LIST_MAP:
+    {
+      pari_sp av = avma;
+      GEN mx  = maptomat_shallow(x), my = maptomat_shallow(y);
+      int ret = gidentical(gel(mx, 1), gel(my, 1)) && cmp(gel(mx, 2), gel(my, 2));
+      avma = av; return ret;
+    }
+  default:
+    return cmp(vx, vy);
+  }
+}
+
 int
 gidentical(GEN x, GEN y)
 {
@@ -889,11 +952,7 @@ gidentical(GEN x, GEN y)
     case t_CLOSURE:
       return closure_identical(x,y);
     case t_LIST:
-      x = list_data(x);
-      y = list_data(y);
-      if (!x) return y? 0: 1;
-      if (!y) return 0;
-      return vecidentical(x, y);
+      return list_cmp(x, y, gidentical);
     case t_INFINITY: return gidentical(gel(x,1),gel(y,1));
   }
   return 0;
@@ -907,6 +966,17 @@ polequal(GEN x, GEN y)
   lx = lg(x); ly = lg(y);
   while (lx > ly) if (!gequal0(gel(x,--lx))) return 0;
   while (ly > lx) if (!gequal0(gel(y,--ly))) return 0;
+  for (lx--; lx >= 2; lx--) if (!gequal(gel(x,lx), gel(y,lx))) return 0;
+  return 1;
+}
+
+/* x,y t_POL */
+static int
+serequal(GEN x, GEN y)
+{
+  long lx;
+  if ((x[1] ^ y[1]) & (VARNBITS | SIGNBITS | VALPBITS)) return 0;
+  lx = minss(lg(x), lg(y));
   for (lx--; lx >= 2; lx--) if (!gequal(gel(x,lx), gel(y,lx))) return 0;
   return 1;
 }
@@ -972,6 +1042,8 @@ gequal(GEN x, GEN y)
         return gequal(gel(x,2),gel(y,2)) && RgX_equal_var(gel(x,1),gel(y,1));
       case t_POL:
         return polequal(x,y);
+      case t_SER:
+        return serequal(x,y);
 
       case t_FFELT:
         return FF_equal(x,y);
@@ -1003,11 +1075,7 @@ gequal(GEN x, GEN y)
       case t_VECSMALL:
         return zv_equal(x,y);
       case t_LIST:
-        x = list_data(x);
-        y = list_data(y);
-        if (!x) return y? 0: 1;
-        if (!y) return 0;
-        return gequal(x, y);
+        return list_cmp(x, y, gequal);
       case t_CLOSURE:
         return closure_identical(x,y);
       case t_INFINITY:
@@ -1079,7 +1147,7 @@ long
 gvaluation(GEN x, GEN p)
 {
   long tx = typ(x), tp = typ(p);
-  pari_sp av, limit;
+  pari_sp av;
 
   switch(tp)
   {
@@ -1150,12 +1218,12 @@ gvaluation(GEN x, GEN p)
         {
           long val;
           if (RgX_is_monomial(p)) return RgX_val(x) / degpol(p);
-          av = avma; limit=stack_lim(av,1);
+          av = avma;
           for (val=0; ; val++)
           {
             x = RgX_divrem(x,p,ONLY_DIVIDES);
             if (!x) { avma = av; return val; }
-            if (low_stack(limit, stack_lim(av,1)))
+            if (gc_needed(av,1))
             {
               if(DEBUGMEM>1) pari_warn(warnmem,"gvaluation");
               x = gerepilecopy(av, x);
@@ -1248,14 +1316,14 @@ long
 z_pval(long s, GEN p)
 {
   if (lgefint(p) > 3) return 0;
-  return z_lval(s, (ulong)p[2]);
+  return z_lval(s, uel(p,2));
 }
 /* assume |p| > 1 */
 long
 z_pvalrem(long s, GEN p, long *py)
 {
   if (lgefint(p) > 3) { *py = s; return 0; }
-  return z_lvalrem(s, (ulong)p[2], py);
+  return z_lvalrem(s, uel(p,2), py);
 }
 
 /* return v_q(x) and set *py = x / q^v_q(x), using divide & conquer */
@@ -1282,7 +1350,7 @@ Z_lval(GEN x, ulong p)
   long vx;
   pari_sp av;
   if (p == 2) return vali(x);
-  if (lgefint(x) == 3) return u_lval((ulong)x[2], p);
+  if (lgefint(x) == 3) return u_lval(uel(x,2), p);
   av = avma;
   for(vx = 0;;)
   {
@@ -1307,7 +1375,7 @@ Z_lvalrem(GEN x, ulong p, GEN *py)
   if (p == 2) { vx = vali(x); *py = shifti(x, -vx); return vx; }
   if (lgefint(x) == 3) {
     ulong u;
-    vx = u_lvalrem((ulong)x[2], p, &u);
+    vx = u_lvalrem(uel(x,2), p, &u);
     *py = signe(x) < 0? utoineg(u): utoipos(u);
     return vx;
   }
@@ -1333,7 +1401,7 @@ Z_lvalrem(GEN x, ulong p, GEN *py)
 static int
 isless_iu(GEN q, ulong p) {
   long l = lgefint(q);
-  return l==2 || (l == 3 && (ulong)q[2] <= p);
+  return l==2 || (l == 3 && uel(q,2) <= p);
 }
 
 long
@@ -1391,7 +1459,7 @@ Z_pvalrem(GEN x, GEN p, GEN *py)
   long vx;
   pari_sp av;
 
-  if (lgefint(p) == 3) return Z_lvalrem(x, (ulong)p[2], py);
+  if (lgefint(p) == 3) return Z_lvalrem(x, uel(p,2), py);
   if (lgefint(x) == 3) { *py = icopy(x); return 0; }
   av = avma; vx = 0; (void)new_chunk(lgefint(x));
   for(;;)
@@ -1404,13 +1472,13 @@ Z_pvalrem(GEN x, GEN p, GEN *py)
 long
 u_pvalrem(ulong x, GEN p, ulong *py)
 {
-  if (lgefint(p) == 3) return u_lvalrem(x, (ulong)p[2], py);
+  if (lgefint(p) == 3) return u_lvalrem(x, uel(p,2), py);
   *py = x; return 0;
 }
 long
 u_pval(ulong x, GEN p)
 {
-  if (lgefint(p) == 3) return u_lval(x, (ulong)p[2]);
+  if (lgefint(p) == 3) return u_lval(x, uel(p,2));
   return 0;
 }
 long
@@ -1418,7 +1486,7 @@ Z_pval(GEN x, GEN p) {
   long vx;
   pari_sp av;
 
-  if (lgefint(p) == 3) return Z_lval(x, (ulong)p[2]);
+  if (lgefint(p) == 3) return Z_lval(x, uel(p,2));
   if (lgefint(x) == 3) return 0;
   av = avma; vx = 0;
   for(;;)
@@ -2468,7 +2536,18 @@ normalize(GEN x)
   GEN y, z;
 
   if (typ(x) != t_SER) pari_err_TYPE("normalize",x);
-  if (lx==2) { setsigne(x,0); return x; }
+  if (lx == 2) { setsigne(x,0); return x; }
+  if (lx == 3) {
+    z = gel(x,2);
+    if (!gcmp0(z)) { setsigne(x,1); return x; }
+    if (isrationalzero(z)) return zeroser(vx,vp+1);
+    if (isexactzero(z)) {
+      /* dangerous case: already normalized ? */
+      if (!signe(x)) return x;
+      setvalp(x,vp+1); /* no: normalize */
+    }
+    setsigne(x,0); return x;
+  }
   for (i=2; i<lx; i++)
     if (! isrationalzero(gel(x,i))) break;
   if (i == lx) return zeroser(vx,lx-2+vp);
@@ -2549,6 +2628,23 @@ gsigne(GEN x)
   {
     case t_INT: case t_REAL: return signe(x);
     case t_FRAC: return signe(gel(x,1));
+    case t_QUAD:
+    {
+      pari_sp av = avma;
+      GEN T = gel(x,1), a = gel(x,2), b = gel(x,3);
+      long sa, sb;
+      if (signe(gel(T,2)) > 0) break;
+      a = gmul2n(a,1);
+      if (signe(gel(T,3))) a = gadd(a,b);
+      /* a + b sqrt(D) > 0 ? */
+      sa = gsigne(a);
+      sb = gsigne(b); if (sa == sb) { avma = av; return sa; }
+      if (sa == 0) { avma = av; return sb; }
+      if (sb == 0) { avma = av; return sa; }
+      /* different signs, take conjugate expression */
+      sb = gsigne(gsub(gsqr(a), gmul(quad_disc(x), gsqr(b))));
+      avma = av; return sb * sa;
+    }
     case t_INFINITY: return inf_get_sign(x);
   }
   pari_err_TYPE("gsigne",x);
@@ -2583,7 +2679,7 @@ ensure_nb(GEN L, long l)
     v[0] = evaltyp(t_VEC) | _evallg(1);
   }
   list_data(L) = v;
-  list_nmax(L) = nmax;
+  L[1] = evaltyp(list_typ(L))|evallg(nmax);
 }
 
 void
@@ -2596,17 +2692,23 @@ listkill(GEN L)
     long i, l = lg(v);
     for (i=1; i<l; i++) gunclone_deep(gel(v,i));
     pari_free(v);
-    list_nmax(L) = 0;
+    L[1] = evaltyp(list_typ(L));
     list_data(L) = NULL;
   }
 }
 
 GEN
-listcreate(void)
+listcreate_typ(long t)
 {
   GEN L = cgetg(3,t_LIST);
-  list_nmax(L) = 0;
+  L[1] = evaltyp(t);
   list_data(L) = NULL; return L;
+}
+
+GEN
+listcreate(void)
+{
+  return listcreate_typ(t_LIST_RAW);
 }
 
 GEN
@@ -2615,11 +2717,11 @@ listput(GEN L, GEN x, long index)
   long l;
   GEN z;
 
-  if (typ(L) != t_LIST) pari_err_TYPE("listput",L);
   if (index < 0) pari_err_COMPONENT("listput", "<", gen_0, stoi(index));
   z = list_data(L);
   l = z? lg(z): 1;
 
+  x = gclone(x);
   if (!index || index >= l)
   {
     ensure_nb(L, l);
@@ -2628,9 +2730,17 @@ listput(GEN L, GEN x, long index)
     l++;
   } else
     gunclone_deep( gel(z, index) );
-  gel(z,index) = gclone(x);
+  gel(z,index) = x;
   z[0] = evaltyp(t_VEC) | evallg(l); /*must be after gel(z,index) is set*/
   return gel(z,index);
+}
+
+GEN
+listput0(GEN L, GEN x, long index)
+{
+  if (typ(L) != t_LIST || list_typ(L) != t_LIST_RAW)
+    pari_err_TYPE("listput",L);
+  return listput(L, x, index);
 }
 
 GEN
@@ -2639,15 +2749,19 @@ listinsert(GEN L, GEN x, long index)
   long l, i;
   GEN z;
 
-  if (typ(L) != t_LIST) pari_err_TYPE("listinsert",L);
+  if (typ(L) != t_LIST || list_typ(L) != t_LIST_RAW)
+    pari_err_TYPE("listinsert",L);
   z = list_data(L); l = z? lg(z): 1;
   if (index <= 0) pari_err_COMPONENT("listinsert", "<=", gen_0, stoi(index));
   if (index > l) pari_err_COMPONENT("listinsert", ">", stoi(l), stoi(index));
   ensure_nb(L, l);
+  BLOCK_SIGINT_START
   z = list_data(L);
   for (i=l; i > index; i--) gel(z,i) = gel(z,i-1);
   z[0] = evaltyp(t_VEC) | evallg(l+1);
-  return gel(z,index) = gclone(x);
+  gel(z,index) = gclone(x);
+  BLOCK_SIGINT_END
+  return gel(z,index);
 }
 
 void
@@ -2662,9 +2776,19 @@ listpop(GEN L, long index)
   if (!z || (l = lg(z)-1) == 0) return;
 
   if (!index || index > l) index = l;
+  BLOCK_SIGINT_START
   gunclone_deep( gel(z, index) );
   z[0] = evaltyp(t_VEC) | evallg(l);
   for (i=index; i < l; i++) z[i] = z[i+1];
+  BLOCK_SIGINT_END
+}
+
+void
+listpop0(GEN L, long index)
+{
+  if (typ(L) != t_LIST || list_typ(L) != t_LIST_RAW)
+    pari_err_TYPE("listpop",L);
+  listpop(L, index);
 }
 
 /* return a list with single element x, allocated on stack */

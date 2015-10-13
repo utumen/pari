@@ -28,6 +28,23 @@ enum {
   typ_RNF
 };
 
+/* types of algebras */
+enum  {
+  al_NULL = 0,
+  al_TABLE,
+  al_CSA,
+  al_CYCLIC
+};
+
+/* models for elements of algebras */
+enum {
+  al_INVALID = 0,
+  al_TRIVIAL,
+  al_ALGEBRAIC,
+  al_BASIS,
+  al_MATRIX
+};
+
 /* idealtyp */
 enum {
   id_PRINCIPAL = 0,
@@ -106,7 +123,8 @@ enum {
   LLL_ALL  = 4, /* kernel & image */
   LLL_GRAM       = 0x100,
   LLL_KEEP_FIRST = 0x200,
-  LLL_INPLACE    = 0x400
+  LLL_INPLACE    = 0x400,
+  LLL_COMPATIBLE = 0x800 /* attempt same behaviour on 32/64bit kernels */
 };
 
 /* HNF */
@@ -161,9 +179,11 @@ GEN    coltoalg(GEN nf,GEN x);
 GEN    archstar_full_rk(GEN x, GEN bas, GEN v, GEN gen);
 GEN    check_and_build_cycgen(GEN bnf);
 long   check_LIMC(long LIMC, long LIMCMAX);
+int    checkal_i(GEN x);
 GEN    checkbid_i(GEN bid);
 GEN    checkbnf_i(GEN bnf);
 GEN    checknf_i(GEN nf);
+int    checkrnf_i(GEN rnf);
 GEN    pow_ei_mod_p(GEN nf, long I, GEN n, GEN p);
 GEN    galoisbig(GEN x, long prec);
 GEN    get_arch_real(GEN nf,GEN x,GEN *emb,long prec);
@@ -196,8 +216,3 @@ GEN    unnf_minus_x(GEN x);
 GEN    ideallog_sgn(GEN nf, GEN x, GEN sgn, GEN bid);
 GEN    zlog_units(GEN nf, GEN U, GEN sgnU, GEN bid);
 GEN    zlog_units_noarch(GEN nf, GEN U, GEN bid);
-
-/* Dedekind zeta */
-GEN  zeta_get_limx(long r1, long r2, long bit);
-long zeta_get_i0(long r1, long r2, long bit, GEN limx);
-long zeta_get_N0(GEN C,  GEN limx);

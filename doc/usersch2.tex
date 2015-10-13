@@ -18,6 +18,11 @@ use of the \kbd{gp} programmable calculator.
 special Emacs shell, described in \secref{se:emacs}. Specific features of
 this Emacs shell are indicated by an EMACS sign in the left margin.
 
+We briefly mention at this point GNU
+TeXmacs\footnote{*}{\url{http://www.texmacs.org/}}, a free wysiwyg editing
+platform that allows to embed an entire gp session in a document, and
+provides a nice alternative to PariEmacs.
+
 \subsec{Startup}
 
 To start the calculator, the general command line syntax is:
@@ -53,7 +58,7 @@ they are not. Do this as well if there is no mention of the GMP kernel.
 
 To get help, type a \kbd{?} and hit return. A menu appears, describing the
 main categories of available functions and how to get more detailed
-help. If you now type \kbd{?$n$} with $1\le n\le11$, you get the list of
+help. If you now type \kbd{?$n$} with $n = 1, 2, \dots$, you get the list of
 commands corresponding to category $n$ and simultaneously to Section $3.n$ of
 this manual. If you type \kbd{?}\var{functionname} where \var{functionname}
 is the name of a PARI function, you will get a short explanation of this
@@ -493,8 +498,11 @@ printed in the same way and not be equal; however, \kbd{gp} will refuse to add
 or multiply them for example.
 
 Since the order is $\Z + \kbd{w}\Z$, any other element can be input
-as \kbd{$x$+$y$*w} for some integers $x$ and $y$. In fact, you may work in
+as \kbd{z = $x$+$y$*w} for some integers $x$ and $y$. In fact, you may work in
 its fraction field $\Q(\sqrt{d})$ and use \typ{FRAC} values for $x$ and $y$.
+
+The member function \kbd{z.disc} retrieves the discriminant $d$; $x$ and $y$
+are obtained via \kbd{real(z)} and \kbd{imag(z)} respectively.
 
 \subsec{Polmods (\typ{POLMOD})}%
 \sidx{polmod}\kbdsidx{t_POLMOD}
@@ -652,10 +660,19 @@ here.
 (\typ{QFR} and \typ{QFI})}%
 \sidx{binary quadratic form}\kbdsidx{t_QFR}\kbdsidx{t_QFI}
 These are input using the function \kbd{Qfb}. For example \kbd{Qfb(1,2,3)}
-creates the binary form $x^2+2xy+3y^2$. It is imaginary (of internal type
+creates the binary form $q = x^2+2xy+3y^2$. It is imaginary (of internal type
 \typ{QFI}) since its discriminant $2^2 - 4\times 3 = -8$ is negative.
 Although imaginary forms could be positive or negative definite, only
 positive definite forms are implemented.
+
+The discriminant can be retrieved via \kbd{poldisc} or \kbd{q.disc}. The
+individual components are obtained via either of
+\bprog
+  [a,b,c] = Vec(q);
+  a = component(q,1);
+  b = component(q,2);
+  c = component(q,3);
+@eprog
 
 In the case of forms with positive discriminant (\typ{QFR}), you may add an
 optional fourth component (related to the regulator, more precisely to Shanks
@@ -946,7 +963,11 @@ non trivial information from the error context:
 \kbdsidx{t_INFINITY}
 
 There are only two objects of this type \kbd{+oo} and \kbd{-oo}, representing
-$\pm\infty$.
+$\pm\infty$. This type only contain only two elements \kbd{oo} and \kbd{-oo},
+They are used in functions sur as \kbd{intnum} or \kbd{polrootsreal}, to
+encode infinite real intervals. These objects can only be negated and
+compared to real numbers (\typ{INT}, \typ{REAL}, \typ{FRAC}), but not
+included in any computation, i.e.~\kbd{1+oo} is an error, not kbd{oo} again.
 
 \section{GP operators}\label{se:operators}
 
@@ -1152,8 +1173,8 @@ If the expression cannot be parsed in a way where the left hand side is an
 lvalue, raise an error.
 \bprog
 ? x + 1 = 1
-  ***   unused characters: x+1=1
-  ***                         ^--
+  ***   syntax error, unexpected '=', expecting $end or ';': x+1=1
+  ***                                                           ^--
 @eprog
 \leavevmode
 \kbd{\var{op}=}, where \var{op} is any binary operator
@@ -1192,7 +1213,7 @@ M[i,i+j] = M[i,i+j] * 2    -->    M[i,i+j] *= 2
 ? i = 0; while(i<a, i=i+1)
 time = 365 ms.
 ? i = 0; while(i<a, i++)
-time = 352ms.
+time = 352 ms.
 @eprog
 \noindent For the same reason, the shift operators should be preferred to
 multiplication:
@@ -1230,22 +1251,22 @@ variables \kbd{X1}, \kbd{X2}, \kbd{X3}, \dots, you might equally well store
 their values in \kbd{X[1]}, \kbd{X[2]}, \kbd{X[3]}, \dots
 
 \subsec{Variables and polynomials}\sidx{free variable}
-What happens when you use a valid variable name,\kbd{t} say, for the first
-time \emph{before} assigning a value into it? This registers a new
-\emph{free variable} with the interpreter (which will be written as \kbd{t}),
-and evaluates to a monomial of degree $1$ in the said variable \kbd{t}. It is
-important to understand that PARI/GP is \emph{not} a symbolic manipulation
-package: even free variables already have default values%
-\footnote{*}{More generally, any expression has a value, and is
-\emph{replaced} by its value as soon as it is read; it never stays in an
-abstract form.}%
-, there is no such thing as an ``unbound'' variable in GP.
-You have access to this default value using the quote operator: \kbd{'t}
-always evaluates to the above monomial of degree~$1$, independently of
-assignments made since then (e.g. \kbd{t = 1}).
+The quote operator \kbd{'t} registers a new \emph{free variable} with the
+interpreter, which will be written as \kbd{t}, and evaluates to a monomial
+of degree $1$ in the said variable.
+
+\misctitle{Caveat}
+For reasons of backward compatibility, there is no such thing as an
+``unbound'' (uninitialized) variable in GP. If you use a valid variable name
+in an expression, \kbd{t} say, for the first time \emph{before} assigning a
+value into it, it is interpreted as \kbd{'t} rather than raising an
+exception. One should not rely on this feature in serious programs, which
+would otherwise break if some unexpected assignment (e.g. \kbd{t = 1})
+occurs: use \kbd{'t} directly or \kbd{t = 't} first, then \kbd{t}.
+A statement like \kbd{t = 't} in effect restores \kbd{t} as a free variable.
 %
 \bprog
-? t^2 + 1
+? t = 't; t^2 + 1
 %1 = t^2 + 1
 ? t = 2; t^2 + 1
 %2 = 5
@@ -1254,15 +1275,16 @@ assignments made since then (e.g. \kbd{t = 1}).
 ? eval(%1)
 %4 = 5
 @eprog\noindent
-In the above, \kbd{t} is initially a free variable, later bound to $2$. We
-see that assigning a value to a variable does not affect previous expressions
-involving it; to take into account the new variable's value, one must force a
-new evaluation, using the function \kbd{eval} (see \secref{se:eval}). It is
-preferable to leave alone your ``polynomial variables'', never assigning
-values to them, and to use \kbd{subst} and its more powerful variants rather
-than \kbd{eval}. You will avoid the following kind of problems:
+In the above, we initialize \kbd{t} to a monomial, then bind it to $2$.
+Assigning a value to a polynomial variable does not affect previous
+expressions involving it; to take into account the new variable's value, one
+must force a new evaluation, using the function \kbd{eval} (see
+\secref{se:eval}).
+
+\misctitle{Caveat2}
+The use of an explicit quote operator avoids the following kind of problems:
 \bprog
-? p = t^2 + 1; subst(p, t, 2)
+? t = 't; p = t^2 + 1; subst(p, t, 2)
 %1 = 5
 ? t = 2;
 ? subst(p, t, 3)    \\@com \kbd{t} is no longer free: it evaluates to 2
@@ -1271,8 +1293,7 @@ than \kbd{eval}. You will avoid the following kind of problems:
   ***   variable name expected.
 ? subst(p, 't, 3)   \\ OK
 %3 = 10
-@eprog\noindent
-A statement like \kbd{x = 'x} in effect restores \kbd{x} as a free variable.
+@eprog
 
 \subsec{Variable priorities, multivariate objects}\sidx{variable (priority)}\label{se:priority}
 A multivariate polynomial in PARI is just a polynomial (in one variable),
@@ -1282,7 +1303,7 @@ representation for polynomials, listing only non-zero monomials.) All
 computations are then done formally on the coefficients as if the
 polynomial was univariate.
 
-This is not symmetrical. So if I enter \kbd{x + y} in a clean session,
+This is not symmetrical. So if I enter \kbd{'x + 'y} in a clean session,
 what happens? This is understood as
 $$ x^1 + (y^1 + 0*y^0)*x^0 \in (\Z[y])[x] $$
 but how do we know that $x$ is ``more important'' than $y$ ? Why not $y^1 +
@@ -1292,7 +1313,9 @@ The answer is that variables are ordered implicitly by the interpreter:
 when a new identifier (e.g~$x$, or $y$ as above) is input, the corresponding
 variable is registered as having a strictly lower priority than any variable in
 use at this point\footnote{*}{This is not strictly true:
-the variable $x$ is predefined and always has the highest possible priority.}%
+the variables $x$ and $y$ are predefined, and satisfy $x > y$.
+Variables of higher priority than $x$ can be created
+using \tet{varhigher}.}%
 . To see the ordering used by \kbd{gp} at any given time, type
 \kbd{variable()}.\kbdsidx{variable}
 
@@ -1306,19 +1329,20 @@ In any case, if you are working with expressions involving several variables
 and want to have them ordered in a specific manner in the internal
 representation just described, the simplest is just to write down the
 variables one after the other under \kbd{gp} before starting any real
-computations. You could also define variables from your \tet{gprc} to have a
+computations. You may also define variables from your \tet{gprc} to have a
 consistent ordering of common variable names in all your \kbd{gp} sessions,
 e.g read in a file \kbd{variables.gp} containing
 \bprog
-x;y;z;t;a;b;c;d;
-@eprog
+'x; 'y; 'z; 't; 'a;
+@eprog\noindent There is no way to change the priority of existing variables,
+but you may always create new ones with well-defined priorities using
+\kbd{varhigher} or \kbd{varlower}.
 
 \misctitle{Important note} PARI allows Euclidean division of multivariate
 polynomials, but assumes that the computation takes place in the fraction
 field of the coefficient ring (if it is not an integral domain, the result
-will a priori not make sense). This can become tricky; for instance
-assume $x$ has highest priority (which is always the case), then
-$y$:
+will a priori not make sense). This can become tricky. For instance
+assume $x$ has highest priority, then $y$:
 \bprog
 ? x % y
 %1 = 0
@@ -1447,7 +1471,7 @@ present on the stack since the control flow has not left \kbd{h} yet.
 \subsec{Scoping rules}
 
 Named parameters in a function definition, as well as all loop
-indices\footnote{*}{
+indices\footnote{**}{
 More generally, in all iterative constructs which use a variable name
 (\kbd{for}, \kbd{prod}, \kbd{sum}, \kbd{vector}, \kbd{matrix},
 \kbd{plot}, etc.) the given variable is lexically scoped to the construct's
@@ -2214,10 +2238,14 @@ bytecode; then the latter is evaluated, calling appropriate functions from
 the PARI library. Accordingly, there are two kind of errors: syntax errors
 produced by the compiler, and runtime errors produced by the PARI library
 either by the evaluator itself, or in a mathematical function.
-Both kinds are fatal to your computation: \kbd{gp} will report the error,
-perform some cleanup (restore variables modified while evaluating the
-erroneous command, close open files, reclaim unused memory, etc.), and output
-its usual prompt.
+Both kinds are fatal to your computation: \kbd{gp} will report the error
+and perform some cleanup (restore variables modified while evaluating the
+erroneous command, close open files, reclaim unused memory, etc.).
+
+At this point, the default is to return to the usual prompt, but if the
+\kbd{recover} option (\secref{se:def,recover}) is off then \kbd{gp} exits
+immediately.  This can be useful for batch-mode operation to make untrapped
+errors fatal.
 
 When reporting a \emph{syntax error}, \kbd{gp} gives meaningful
 context by copying (part of) the expression it was trying to compile,
@@ -2897,8 +2925,8 @@ line.
 comments if \var{boolean} evaluates to \kbd{false}, and read normally
 otherwise. The condition can be negated using either \kbd{\#if not} (or
 \kbd{\#if !}). If the rest of the current line is empty, the test applies to
-the next line (same behavior as \kbd{=} under \kbd{gp}). Only three tests can be
-performed:
+the next line (same behavior as \kbd{=} under \kbd{gp}). The following
+tests can be performed:
 
 \kbd{EMACS}: \kbd{true} if \kbd{gp} is running in an Emacs or TeXmacs shell (see
 \secref{se:emacs}).
@@ -2912,6 +2940,10 @@ version number of the form \var{Major}.\var{Minor}.\var{patch}, where the
 last two components can be omitted (i.e.~$1$ is understood as version $1.0.0$).
 This is \kbd{true} if \kbd{gp}'s version number satisfies the required
 inequality.
+
+\kbd{BITS\_IN\_LONG} \kbd{==} \var{number}: \var{number} is $32$ (resp.~$64$).
+This is \kbd{true} if \kbd{gp} was built for a 32-bit (resp.~64-bit)
+architecture.
 
 \subsubsec{Commands:}
 After preprocessing, the remaining lines are executed as
@@ -3094,11 +3126,9 @@ conditions).
 
   For instance, shortly after a \kbd{\til}, we expect a user name, then a
 path to some file. Directly after \kbd{default(} has been typed, we would
-expect one of the \kbd{default} keywords. After \kbd{whatnow(} , we expect
-the name of an old function, which may well have disappeared from this
-version. After a '.', we expect a member keyword. And generally of course, we
-expect any GP symbol which may be found in the hashing lists: functions (both
-yours and GP's), and variables.
+expect one of the \kbd{default} keywords. After a '.', we expect a member
+keyword. And generally of course, we expect any GP symbol which may be found
+in the hashing lists: functions (both yours and GP's), and variables.
 
   If, at any time, only one completion is meaningful, \kbd{gp} will provide it
 together with

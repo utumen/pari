@@ -13,21 +13,17 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "pari.h"
 #include "paripriv.h"
 
-/* Simple-minded parsing utilities. These are forbidden to use the GP stack
- * which may not exist at this point [e.g upon GP initialization]  */
-
-#ifdef MAXPATHLEN
-#  define GET_SEP_SIZE MAXPATHLEN
-#else
-#  define GET_SEP_SIZE 128
+#ifdef _WIN32
+#  include "../systems/mingw/mingw.h"
 #endif
+
 
 /* Return all chars, up to next separator
  * [as strtok but must handle verbatim character string] */
 char*
 get_sep(const char *t)
 {
-  static char buf[GET_SEP_SIZE], *lim = buf + GET_SEP_SIZE;
+  char *buf = stack_malloc(strlen(t)+1);
   char *s = buf;
   int outer = 1;
 
@@ -43,11 +39,8 @@ get_sep(const char *t)
         if (outer) { s[-1] = 0; return buf; }
         break;
       case '\\': /* gobble next char */
-        if (s == lim) break;
         if (! (*s++ = *t++) ) return buf;
     }
-    if (s == lim)
-      pari_err(e_MISC,"get_sep: argument too long (< %ld chars)", GET_SEP_SIZE);
   }
 }
 
@@ -81,6 +74,9 @@ my_int(char *s)
       case 'k': case 'K': n = safe_mul(n,1000UL);       p++; break;
       case 'm': case 'M': n = safe_mul(n,1000000UL);    p++; break;
       case 'g': case 'G': n = safe_mul(n,1000000000UL); p++; break;
+#ifdef LONG_IS_64BIT
+      case 't': case 'T': n = safe_mul(n,1000000000000UL); p++; break;
+#endif
     }
     if (!n) pari_err(e_SYNTAX,"integer too large",s,s);
   }
@@ -91,24 +87,27 @@ my_int(char *s)
 long
 get_int(const char *s, long dflt)
 {
+  pari_sp av = avma;
   char *p = get_sep(s);
   long n;
   int minus = 0;
 
   if (*p == '-') { minus = 1; p++; }
-  if (!isdigit((int)*p)) return dflt;
+  if (!isdigit((int)*p)) { avma = av; return dflt; }
 
   n = (long)my_int(p);
   if (n < 0) pari_err(e_SYNTAX,"integer too large",s,s);
-  return minus? -n: n;
+  avma = av; return minus? -n: n;
 }
 
 ulong
 get_uint(const char *s)
 {
+  pari_sp av = avma;
   char *p = get_sep(s);
+  ulong u;
   if (*p == '-') pari_err(e_SYNTAX,"arguments must be positive integers",s,s);
-  return my_int(p);
+  u = my_int(p); avma = av; return u;
 }
 
 /********************************************************************/
@@ -206,11 +205,12 @@ sd_realprecision(const char *v, long flag)
   pariout_t *fmt = GP_DATA->fmt;
   if (v)
   {
-    ulong newnb = fmt->sigd, prec;
+    ulong newnb = fmt->sigd;
+    long prec;
     sd_ulong_init(v, "realprecision", &newnb, 1, prec2ndec(LGBITS));
     if (fmt->sigd == (long)newnb) return gnil;
     if (fmt->sigd >= 0) fmt->sigd = newnb;
-    prec = (ulong)ndec2prec(newnb);
+    prec = ndec2prec(newnb);
     if (prec == precreal) return gnil;
     precreal = prec;
   }
@@ -286,7 +286,7 @@ sd_colors(const char *v, long flag)
       v = "9, 13, 11, 15, 14, 10, 11";
     if (l <= 6 && strncmp(v, "boldfg", l) == 0)        /* Good for darkbg consoles */
       v = "[1,,1], [5,,1], [3,,1], [7,,1], [6,,1], , [2,,1]";
-    v0 = s = filtre(v, 0);
+    v0 = s = gp_filter(v);
     for (c=c_ERR; c < c_LAST; c++)
       gp_colors[c] = gp_get_color(&s);
     pari_free(v0);
@@ -358,16 +358,12 @@ sd_compatible(const char *v, long flag)
 {
   const char *msg[] = {
     "(no backward compatibility)",
-    "(warn when using obsolete functions)",
-    "(use old functions, don't ignore case)",
-    "(use old functions, ignore case)", NULL
+    "(no backward compatibility)",
+    "(no backward compatibility)",
+    "(no backward compatibility)", NULL
   };
-  ulong old = compatible;
-  GEN r = sd_ulong(v,flag,"compatible",&compatible, 0,3,msg);
-
-  if (old != compatible && flag != d_INITRC && gp_init_functions())
-    pari_warn(warner,"user functions re-initialized");
-  return r;
+  ulong junk = 0;
+  return sd_ulong(v,flag,"compatible",&junk, 0,3,msg);
 }
 
 GEN
@@ -468,21 +464,25 @@ sd_log(const char *v, long flag)
       "(on with colors)",
       "(TeX output)", NULL
   };
-  ulong oldstyle = logstyle;
-  GEN res = sd_ulong(v,flag,"log", &logstyle, 0, 3, msg);
+  ulong s = logstyle;
+  GEN res = sd_ulong(v,flag,"log", &s, 0, 3, msg);
 
-  if (!oldstyle != !logstyle)                /* Compare converts to boolean */
+  if (!s != !logstyle) /* Compare converts to boolean */
   { /* toggled LOG */
-    if (oldstyle)
+    if (logstyle)
     { /* close log */
       if (flag == d_ACKNOWLEDGE)
         pari_printf("   [logfile was \"%s\"]\n", current_logfile);
-      fclose(pari_logfile); pari_logfile = NULL;
+      if (pari_logfile) /* paranoia */
+      {
+        fclose(pari_logfile);
+        pari_logfile = NULL;
+      }
     }
     else
       pari_logfile = open_logfile(current_logfile);
   }
-  if (pari_logfile && oldstyle != logstyle && logstyle == logstyle_TeX)
+  if (pari_logfile && s != logstyle && s == logstyle_TeX)
   {
     TeX_define("PARIbreak",
                "\\hskip 0pt plus \\hsize\\relax\\discretionary{}{}{}");
@@ -492,7 +492,8 @@ sd_log(const char *v, long flag)
     TeX_define2("PARIout",
                 "\\vskip\\smallskipamount$\\displaystyle{\\tt\\%#1} = #2$");
   }
-  return res;
+  /* don't record new value until we are sure everything is fine */
+  logstyle = s; return res;
 }
 
 GEN
@@ -720,15 +721,13 @@ compare_name(const void *s1, const void *s2) {
   entree *e1 = *(entree**)s1, *e2 = *(entree**)s2;
   return strcmp(e1->name, e2->name);
 }
-/* return all entries with class '16' */
 static void
 defaults_list(pari_stack *s)
 {
   entree *ep;
   long i;
   for (i = 0; i < functions_tblsz; i++)
-    for (ep = defaults_hash[i]; ep; ep = ep->next)
-      if (ep->menu == 16) pari_stack_pushp(s, ep);
+    for (ep = defaults_hash[i]; ep; ep = ep->next) pari_stack_pushp(s, ep);
 }
 /* ep associated to function f of arity 2. Call f(v,flag) */
 static GEN
@@ -750,7 +749,7 @@ setdefault(const char *s, const char *v, long flag)
     pari_stack_delete(&st);
     return gnil;
   }
-  ep = is_entry_intern(s, defaults_hash, NULL);
+  ep = pari_is_default(s);
   if (!ep)
   {
     pari_err(e_MISC,"unknown default: %s",s);
@@ -758,9 +757,6 @@ setdefault(const char *s, const char *v, long flag)
   }
   return call_f2(ep, v, flag);
 }
-int
-pari_is_default(const char *s)
-{ return !!is_entry_intern(s, defaults_hash, NULL); }
 
 GEN
 default0(const char *a, const char *b) { return setdefault(a,b, b? d_SILENT: d_RETURN); }
@@ -799,6 +795,44 @@ init_pp(gp_data *D)
   p->file = NULL;
 }
 
+static char *
+init_help(void)
+{
+  char *h = os_getenv("GPHELP");
+# ifdef GPHELP
+  if (!h) h = (char*)GPHELP;
+# endif
+#ifdef _WIN32
+  win32_set_pdf_viewer();
+#endif
+  if (h) h = pari_strdup(h);
+  return h;
+}
+
+static void
+init_graphs(gp_data *D)
+{
+  const char *cols[] = { "",
+    "white","black","blue","violetred","red","green","grey","gainsboro"
+  };
+  const long N = 8;
+  GEN c = cgetalloc(t_VECSMALL, 3), s;
+  long i;
+  c[1] = 4;
+  c[2] = 5;
+  D->graphcolors = c;
+  c = (GEN)pari_malloc((N+1 + 4*N)*sizeof(long));
+  c[0] = evaltyp(t_VEC)|evallg(N+1);
+  for (i = 1, s = c+N+1; i <= N; i++, s += 4)
+  {
+    GEN lp = s;
+    lp[0] = evaltyp(t_STR)|evallg(4);
+    strcpy(GSTR(lp), cols[i]);
+    gel(c,i) = lp;
+  }
+  D->colormap = c;
+}
+
 gp_data *
 default_gp_data(void)
 {
@@ -834,5 +868,12 @@ default_gp_data(void)
   init_path(D->path, pari_default_path());
   init_path(D->sopath, "");
   init_pp(D);
+  init_graphs(D);
+  D->prompt_comment = (char*)"comment> ";
+  D->prompt = pari_strdup("? ");
+  D->prompt_cont = pari_strdup("");
+  D->help = init_help();
+  D->readline_state = DO_ARGS_COMPLETE;
+  D->histfile = NULL;
   return D;
 }

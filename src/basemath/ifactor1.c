@@ -108,7 +108,7 @@ nextprime(GEN n)
   if (signe(n) <= 0) { avma = av; return gen_2; }
   if (lgefint(n) == 3)
   {
-    ulong k = unextprime(n[2]);
+    ulong k = unextprime(uel(n,2));
     avma = av;
     if (k) return utoipos(k);
 #ifdef LONG_IS_64BIT
@@ -187,7 +187,7 @@ precprime(GEN n)
   if (signe(n) <= 0) { avma = av; return gen_0; }
   if (lgefint(n) <= 3)
   {
-    ulong k = (ulong)n[2];
+    ulong k = uel(n,2);
     avma = av;
     return utoi(uprecprime(k));
   }
@@ -1179,7 +1179,7 @@ pollardbrent(GEN n)
   if (tf >= 4)
     size = expi(n) + 1;
   else if (tf == 3)                /* try to keep purify happy...  */
-    size = 1 + expu((ulong)n[2]);
+    size = 1 + expu(uel(n,2));
 
   if (size <= 28)
     c0 = 32;/* amounts very nearly to 'insist'. Now that we have squfof(), we
@@ -1420,11 +1420,12 @@ fin:
 static long
 squfof_ambig(long a, long B, long dd, GEN D)
 {
-  long b, c, q, qc, qcb, a0, b0, b1, c0;
+  long b, c, q, qa, qc, qcb, a0, b0, b1, c0;
   long cnt = 0; /* count reduction steps on the cycle */
 
   q = (dd + (B>>1)) / a;
-  b = ((q*a) << 1) - B;
+  qa = q * a;
+  b = (qa - B) + qa; /* avoid overflow */
   {
     pari_sp av = avma;
     c = itos(divis(shifti(subii(D, sqrs(b)), -2), a));
@@ -1493,7 +1494,7 @@ squfof(GEN n)
   int act1 = 1, act2 = 1;
 
 #ifdef LONG_IS_64BIT
-  if (tf > 3 || (tf == 3 && (ulong)n[2]          >= (1UL << (BITS_IN_LONG-5))))
+  if (tf > 3 || (tf == 3 && uel(n,2)             >= (1UL << (BITS_IN_LONG-5))))
 #else  /* 32 bits */
   if (tf > 4 || (tf == 4 && (ulong)(*int_MSW(n)) >= (1UL << (BITS_IN_LONG-5))))
 #endif
@@ -1960,12 +1961,12 @@ is_357_power(GEN x, GEN *pt, ulong *mask)
     return 0;
   }
 #ifdef LONG_IS_64BIT
-  r = (lx == 3)? (ulong)x[2]: umodiu(x, 6046846918939827UL);
+  r = (lx == 3)? uel(x,2): umodiu(x, 6046846918939827UL);
   if (!uis_357_powermod(r, mask)) return 0;
 #else
-  r = (lx == 3)? (ulong)x[2]: umodiu(x, 211*209*61*203);
+  r = (lx == 3)? uel(x,2): umodiu(x, 211*209*61*203);
   if (!uis_357_powermod_32bit_1(r, mask)) return 0;
-  r = (lx == 3)? (ulong)x[2]: umodiu(x, 117*31*43*71);
+  r = (lx == 3)? uel(x,2): umodiu(x, 117*31*43*71);
   if (!uis_357_powermod_32bit_2(r, mask)) return 0;
 #endif
   av = avma;
@@ -2983,7 +2984,7 @@ ifac_main(GEN *partial)
   if (factor_add_primes && !(get_hint(partial) & 8))
   {
     GEN p = VALUE(here);
-    if (lgefint(p)>3 || (ulong)p[2] > 0x1000000UL) (void)addprimes(p);
+    if (lgefint(p)>3 || uel(p,2) > 0x1000000UL) (void)addprimes(p);
   }
   return here;
 }
@@ -3011,7 +3012,7 @@ ifac_main(GEN *partial)
 static long
 ifac_decomp(GEN n, long hint)
 {
-  pari_sp av = avma, lim = stack_lim(av, 1);
+  pari_sp av = avma;
   long nb = 0;
   GEN part, here, workspc, pairs = (GEN)av;
 
@@ -3025,7 +3026,7 @@ ifac_decomp(GEN n, long hint)
   {
     here = ifac_main(&part);
     if (!here) break;
-    if (low_stack(lim, stack_lim(av,1)))
+    if (gc_needed(av,1))
     {
       long offset;
       if(DEBUGMEM>1)
@@ -3070,7 +3071,7 @@ static long
 ifac_moebius(GEN n)
 {
   long mu = 1;
-  pari_sp av = avma, lim = stack_lim(av,1);
+  pari_sp av = avma;
   GEN part = ifac_start(n, 1);
   for(;;)
   {
@@ -3078,7 +3079,7 @@ ifac_moebius(GEN n)
     GEN p;
     if (!ifac_next(&part,&p,&v)) return v? 0: mu;
     mu = -mu;
-    if (low_stack(lim, stack_lim(av,1))) ifac_GC(av,&part);
+    if (gc_needed(av,1)) ifac_GC(av,&part);
   }
 }
 
@@ -3101,7 +3102,7 @@ ifac_skip(GEN part)
 static int
 ifac_ispowerful(GEN n)
 {
-  pari_sp av = avma, lim = stack_lim(av,1);
+  pari_sp av = avma;
   GEN part = ifac_start(n, 0);
   for(;;)
   {
@@ -3112,14 +3113,14 @@ ifac_ispowerful(GEN n)
     if (e != 1 || Z_isanypower(p,NULL)) { ifac_skip(part); continue; }
     if (!ifac_next(&part,&p,&e)) return 1;
     if (e == 1) return 0;
-    if (low_stack(lim, stack_lim(av,1))) ifac_GC(av,&part);
+    if (gc_needed(av,1)) ifac_GC(av,&part);
   }
 }
 static GEN
 ifac_core(GEN n)
 {
   GEN m = gen_1, c = cgeti(lgefint(n));
-  pari_sp av = avma, lim = stack_lim(av,1);
+  pari_sp av = avma;
   GEN part = ifac_start(n, 0);
   for(;;)
   {
@@ -3130,7 +3131,7 @@ ifac_core(GEN n)
     if (!odd(e) || Z_issquare(p)) { ifac_skip(part); continue; }
     if (!ifac_next(&part,&p,&e)) return m;
     if (odd(e)) m = mulii(m, p);
-    if (low_stack(lim, stack_lim(av,1))) { affii(m,c); m=c; ifac_GC(av,&part); }
+    if (gc_needed(av,1)) { affii(m,c); m=c; ifac_GC(av,&part); }
   }
 }
 
@@ -3208,7 +3209,7 @@ factoru_sign(ulong n, ulong all, long hint)
   forprime_t S;
 
   if (n == 0) retmkvec2(mkvecsmall(0), mkvecsmall(1));
-  if (n == 1) return trivial_fact();
+  if (n == 1) retmkvec2(cgetg(1,t_VECSMALL), cgetg(1,t_VECSMALL));
 
   f = cgetg(3,t_VEC); av = avma;
   lim = all; if (!lim) lim = utridiv_bound(n);
@@ -3348,10 +3349,10 @@ moebius(GEN n)
     E = gel(F,2);
     l = lg(E);
     for(i = 1; i < l; i++)
-      if (!equali1(gel(E,1))) { avma = av; return 0; }
+      if (!equali1(gel(E,i))) { avma = av; return 0; }
     avma = av; return odd(l)? 1: -1;
   }
-  if (lgefint(n) == 3) return moebiusu(n[2]);
+  if (lgefint(n) == 3) return moebiusu(uel(n,2));
   p = mod4(n); if (!p) return 0;
   if (p == 2) { s = -1; n = shifti(n, -1); } else { s = 1; n = icopy(n); }
   setabssign(n);
@@ -3400,8 +3401,9 @@ ispowerful(GEN n)
     if (lg(P) == 1) return 1; /* 1 */
     p = gel(P,1);
     if (!signe(p)) return 1; /* 0 */
+    i = is_pm1(p)? 2: 1; /* skip -1 */
     l = lg(E);
-    for (i = 1; i < l; i++)
+    for (; i < l; i++)
       if (equali1(gel(E,i))) return 0;
     return 1;
   }
@@ -3489,7 +3491,7 @@ core(GEN n)
   {
     case 2: return gen_0;
     case 3:
-      p = coreu(n[2]);
+      p = coreu(uel(n,2));
       return signe(n) > 0? utoipos(p): utoineg(p);
   }
 
@@ -3646,7 +3648,7 @@ ifactor_sign(GEN n, ulong all, long hint, long sn)
     av = avma;
     /* enough room to store <= 15 primes and exponents (OK if n < 2^64) */
     (void)new_chunk((15*3 + 15 + 1) * 2);
-    f = factoru_sign(n[2], all, hint);
+    f = factoru_sign(uel(n,2), all, hint);
     avma = av;
     Pf = gel(f,1);
     Ef = gel(f,2);

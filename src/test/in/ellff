@@ -1,4 +1,3 @@
-\\package:seadata
 test(p,n=0,v='a,w=1)=
 {
   my(a=if(n,ffgen(p^n,v),p));
@@ -20,6 +19,7 @@ test(p,n=0,v='a,w=1)=
 test(2);
 test(2,78);
 test(2,100);
+test(2,255);
 test(2,1,,0);
 test(2,2,,0);
 test(2,4,,0);
@@ -34,6 +34,8 @@ test(5,50);
 test(7,3);
 test(7,51);
 test(11,2);
+test(11,18);
+test(11,19,,5);
 test(13,41);
 test(17,2);
 test(1009,3);
@@ -43,6 +45,12 @@ test(17);
 test(41);
 test(1073741827);
 test(nextprime(2^65),2);
+
+p=18446744073709551557;
+e=ellinit([3,3],p);N=ellcard(e);
+setrand(1);
+g=ellgenerators(e)
+ellorder(e,g[1])
 
 a=ffgen(101^3,'a);
 E=ellinit([1,3],a); E.j
@@ -54,8 +62,10 @@ N=ellcard(E);ellmul(E,P,N)
 
 check(a)=
 {
-  my(E,P,N);
+  my(E,Et,P,N);
   E=ellinit(ellfromj(a),a);
+  Et=ellinit(elltwist(E));
+  if (ellap(Et)!=-ellap(E),error("twist:",a));
   N=ellcard(E);
   if ((N==1)!=(#random(E)==1),error(a));
   for(i=1,4,
@@ -79,11 +89,13 @@ checkt(p,n,f,B=100)=
 {
   my(a=ffgen(p^n,'a));
   for(i=1,B,
-    my(E,N,b);
+    my(E,Et,N,b);
     until(b,b=random(a));
     E=ellinit(if(f==0,[0,b],f==1,[b,0],[b^2,b^3]));
     if(#E==0,next);
-    N=ellcard(ellinit(E,a));
+    Et=ellinit(elltwist(E));
+    if (ellap(Et)!=-ellap(E),error("twist:",[p,n,f]));
+    N=ellcard(E);
     if(#ellmul(E,random(E),N)>1,error([p,n,f],b)));
 }
 checkt(3,5,0);

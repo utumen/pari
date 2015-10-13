@@ -209,11 +209,11 @@ cmbf(GEN pol, GEN famod, GEN bound, GEN p, long a, long b,
         T1 = Fp_mul(lc, T1, pa);
         T2 = Fp_mul(lc2,T2, pa);
       }
-      trace1[i] = itou(diviiround(T1, pb));
-      trace2[i] = itou(diviiround(T2, pb));
+      uel(trace1,i) = itou(diviiround(T1, pb));
+      uel(trace2,i) = itou(diviiround(T2, pb));
     }
-    spa_b   = (ulong)  pa_b[2]; /* < 2^31 */
-    spa_bs2 = (ulong)pa_bs2[2]; /* < 2^31 */
+    spa_b   = uel(pa_b,2); /* < 2^31 */
+    spa_bs2 = uel(pa_bs2,2); /* < 2^31 */
   }
   degsofar[0] = 0; /* sentinel */
 
@@ -240,8 +240,8 @@ nextK:
       ulong t;
 
       /* d - 1 test */
-      for (t=trace1[ind[1]],i=2; i<=K; i++)
-        t = Fl_add(t, trace1[ind[i]], spa_b);
+      for (t=uel(trace1,ind[1]),i=2; i<=K; i++)
+        t = Fl_add(t, uel(trace1,ind[i]), spa_b);
       if (t > spa_bs2) t = spa_b - t;
       if (t > Sbound)
       {
@@ -249,8 +249,8 @@ nextK:
         goto NEXT;
       }
       /* d - 2 test */
-      for (t=trace2[ind[1]],i=2; i<=K; i++)
-        t = Fl_add(t, trace2[ind[i]], spa_b);
+      for (t=uel(trace2,ind[1]),i=2; i<=K; i++)
+        t = Fl_add(t, uel(trace2,ind[i]), spa_b);
       if (t > spa_bs2) t = spa_b - t;
       if (t > Sbound)
       {
@@ -302,8 +302,8 @@ nextK:
         else
         {
           gel(famod,k) = gel(famod,i);
-          trace1[k] = trace1[i];
-          trace2[k] = trace2[i];
+          uel(trace1,k) = uel(trace1,i);
+          uel(trace2,k) = uel(trace2,i);
           deg[k] = deg[i]; k++;
         }
       }
@@ -529,7 +529,7 @@ LLL_cmbf(GEN P, GEN famod, GEN p, GEN pa, GEN bound, long a, long rec)
   double logp = log((double)itos(p)), LOGp2 = LOG2/logp;
   double b0 = log((double)dP*2) / logp, logBr;
   GEN lP, Br, Bnorm, Tra, T2, TT, CM_L, m, list, ZERO;
-  pari_sp av, av2, lim;
+  pari_sp av, av2;
   long ti_LLL = 0, ti_CF  = 0;
 
   lP = absi(leading_term(P));
@@ -543,7 +543,7 @@ LLL_cmbf(GEN P, GEN famod, GEN p, GEN pa, GEN bound, long a, long rec)
   Bnorm = dbltor(n0 * (C*C + N0*n0/4.) * 1.00001);
   ZERO = zeromat(n0, N0);
 
-  av = avma; lim = stack_lim(av, 1);
+  av = avma;
   TT = cgetg(n0+1, t_VEC);
   Tra  = cgetg(n0+1, t_MAT);
   for (i=1; i<=n0; i++)
@@ -665,7 +665,7 @@ AGAIN:
       if (DEBUGLEVEL>2) err_printf("LLL_cmbf: chk_factors failed");
     }
     CM_L = gerepilecopy(av2, CM_L);
-    if (low_stack(lim, stack_lim(av,1)))
+    if (gc_needed(av,1))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"LLL_cmbf");
       gerepileall(av, 5, &CM_L, &TT, &Tra, &famod, &pa);
@@ -795,7 +795,7 @@ DDF_roots(GEN A)
   GEN p, lc, lcpol, z, pe, pes2, bound;
   long i, m, e, lz;
   ulong pp;
-  pari_sp av, lim;
+  pari_sp av;
   pari_timer T;
 
   if (DEBUGLEVEL>2) timer_start(&T);
@@ -811,10 +811,10 @@ DDF_roots(GEN A)
   e = logint(addiu(shifti(bound, 1), 1), p, &pe);
   pes2 = shifti(pe, -1);
   if (DEBUGLEVEL>2) timer_printf(&T, "Root bound");
+  av = avma;
   z = ZpX_roots(A, p, e); lz = lg(z);
   z = deg1_from_roots(z, varn(A));
   if (DEBUGLEVEL>2) timer_printf(&T, "Hensel lift (mod %lu^%ld)", pp,e);
-  av = avma; lim = stack_lim(av,2);
   for (m=1, i=1; i < lz; i++)
   {
     GEN q, r, y = gel(z,i);
@@ -822,19 +822,19 @@ DDF_roots(GEN A)
     y = centermod_i(y, pe, pes2);
     if (! (q = ZX_divides(lcpol, y)) ) continue;
 
-    lcpol = A = q;
+    lcpol = q;
     r = negi( constant_term(y) );
     if (lc) {
       r = gdiv(r,lc);
-      A = Q_primpart(A);
-      lc = absi_shallow( leading_term(A) );
-      if (is_pm1(lc)) lc = NULL; else lcpol = ZX_Z_mul(A, lc);
+      lcpol = Q_primpart(lcpol);
+      lc = absi_shallow( leading_term(lcpol) );
+      if (is_pm1(lc)) lc = NULL; else lcpol = ZX_Z_mul(lcpol, lc);
     }
     gel(z,m++) = r;
-    if (low_stack(lim, stack_lim(av,2)))
+    if (gc_needed(av,2))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"DDF_roots, m = %ld", m);
-      gerepileall(av, lc? 3:1, &A, &lc, &lcpol);
+      gerepileall(av, lc? 3:2, &z, &lcpol, &lc);
 
     }
   }
@@ -943,7 +943,7 @@ ZX_squff(GEN f, GEN *ex)
   setlg(e,i); *ex = e; return P;
 }
 
-GEN
+static GEN
 fact_from_DDF(GEN fa, GEN e, long n)
 {
   GEN v,w, y = cgetg(3, t_MAT);
@@ -1064,7 +1064,7 @@ ZX_gcd_all(GEN A, GEN B, GEN *Anew)
   GEN R, a, b, q, H, Hp, g, Ag, Bg;
   long m, n, valX, valA, vA = varn(A);
   ulong p;
-  pari_sp ltop, av, avlim;
+  pari_sp ltop, av;
   forprime_t S;
 
   if (!signe(A)) { if (Anew) *Anew = pol_0(vA); return ZX_copy(B); }
@@ -1084,7 +1084,7 @@ ZX_gcd_all(GEN A, GEN B, GEN *Anew)
     Bg = ZX_Z_mul(B,g);
   }
   init_modular(&S);
-  av = avma; avlim = stack_lim(av, 1);
+  av = avma;
   R = NULL;/*-Wall*/
   H = NULL;
   while ((p = u_forprime_next(&S)))
@@ -1116,7 +1116,7 @@ ZX_gcd_all(GEN A, GEN B, GEN *Anew)
       q = utoipos(p); n = m; continue;
     }
     if (DEBUGLEVEL>5) err_printf("gcd mod %lu (bound 2^%ld)\n", p,expi(q));
-    if (low_stack(avlim, stack_lim(av,1)))
+    if (gc_needed(av,1))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"QX_gcd");
       gerepileall(av, 3, &H, &q, &Hp);
@@ -1295,11 +1295,11 @@ ZXQ_mul_by_X(GEN t, GEN T)
 static long
 BD_odd_iscyclo(GEN f)
 {
-  pari_sp av, lim;
+  pari_sp av;
   long d, e, n, bound;
   GEN t;
   f = RgX_deflate_max(f, &e);
-  av = avma; lim = stack_lim(av,1);
+  av = avma;
   /* The original f is cyclotomic (= Phi_{ne}) iff the present one is Phi_n,
    * where all prime dividing e also divide n. If current f is Phi_n,
    * then n is odd and squarefree */
@@ -1324,7 +1324,7 @@ BD_odd_iscyclo(GEN f)
     t = ZXQ_mul_by_X(t, f);
     /* t = (X mod f(X))^d */
     if (degpol(t) == 0) break;
-    if (low_stack(lim, stack_lim(av,1)))
+    if (gc_needed(av,1))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"BD_odd_iscyclo");
       t = gerepilecopy(av, t);

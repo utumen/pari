@@ -84,13 +84,7 @@ ok_sign(GEN X, GEN msign, GEN arch)
 
 /* REDUCTION MOD ell-TH POWERS */
 
-static GEN
-fix_be(GEN bnfz, GEN be, GEN u)
-{
-  GEN nf = bnf_get_nf(bnfz), fu = bnf_get_fu_nocheck(bnfz);
-  return nfmul(nf, be, nffactorback(nf, fu, u));
-}
-
+#if 0
 static GEN
 logarch2arch(GEN x, long r1, long prec)
 {
@@ -107,46 +101,7 @@ logarch2arch(GEN x, long r1, long prec)
   }
   return y;
 }
-
-/* multiply be by ell-th powers of units as to find small L2-norm for new be */
-static GEN
-reducebetanaive(GEN bnfz, GEN be, long ell, GEN elllogfu)
-{
-  GEN z, nmax, b, c, nf = bnf_get_nf(bnfz);
-  const long r1 = nf_get_r1(nf), n = maxss(ell>>1,3);
-  long i, k, ru;
-
-  b = gmul(nf_get_M(nf), be);
-  z = cgetg(n+1, t_VEC);
-  c = logarch2arch(elllogfu, r1, nf_get_prec(nf)); /* embeddings of fu^ell */
-  c = gprec_w(gnorm(c), DEFAULTPREC);
-  b = gprec_w(gnorm(b), DEFAULTPREC); /* need little precision */
-  gel(z,1) = shallowconcat(c, vecinv(c));
-  for (k=2; k<=n; k++) gel(z,k) = vecmul(gel(z,1), gel(z,k-1));
-  nmax = embednorm_T2(b, r1);
-  ru = lg(c)-1; c = zerovec(ru);
-  for(;;)
-  {
-    GEN B = NULL;
-    long besti = 0, bestk = 0;
-    for (k=1; k<=n; k++)
-    {
-      GEN zk = gel(z,k);
-      for (i=1; i<=ru; i++)
-      {
-        GEN v, t;
-        v = vecmul(b, gel(zk,i));    t = embednorm_T2(v,r1);
-        if (gcmp(t,nmax) < 0) { B=v; nmax=t; besti=i; bestk = k; continue; }
-        v = vecmul(b, gel(zk,i+ru)); t = embednorm_T2(v,r1);
-        if (gcmp(t,nmax) < 0) { B=v; nmax=t; besti=i; bestk =-k; }
-      }
-    }
-    if (!B) break;
-    b = B; gel(c,besti) = addis(gel(c,besti), bestk);
-  }
-  if (DEBUGLEVEL) err_printf("naive reduction mod U^l: unit exp. = %Ps\n",c);
-  return fix_be(bnfz, be, ZC_z_mul(c, ell));
-}
+#endif
 
 static GEN
 reduce_mod_Qell(GEN bnfz, GEN be, GEN gell)
@@ -189,50 +144,42 @@ idealsqrtn(GEN nf, GEN x, GEN gn, int strict)
 static GEN
 reducebeta(GEN bnfz, GEN be, GEN ell)
 {
-  long j,ru, prec = nf_get_prec(bnfz);
-  GEN emb, z, u, elllogfu, nf = bnf_get_nf(bnfz);
+  long prec = nf_get_prec(bnfz);
+  GEN y, elllogfu, nf = bnf_get_nf(bnfz), fu = bnf_get_fu_nocheck(bnfz);
 
   if (DEBUGLEVEL>1) err_printf("reducing beta = %Ps\n",be);
   /* reduce mod Q^ell */
   be = reduce_mod_Qell(nf, be, ell);
   /* reduce l-th root */
-  z = idealsqrtn(nf, be, ell, 0);
-  if (typ(z) == t_MAT && !is_pm1(gcoeff(z,1,1)))
+  y = idealsqrtn(nf, be, ell, 0);
+  if (typ(y) == t_MAT && !is_pm1(gcoeff(y,1,1)))
   {
-    z = idealred_elt(nf, z);
-    be = nfdiv(nf, be, nfpow(nf, z, ell));
+    y = idealred_elt(nf, y);
+    be = nfdiv(nf, be, nfpow(nf, y, ell));
     /* make be integral */
     be = reduce_mod_Qell(nf, be, ell);
   }
   if (DEBUGLEVEL>1) err_printf("beta reduced via ell-th root = %Ps\n",be);
-
+  /* log. embeddings of fu^ell */
+  elllogfu = RgM_Rg_mul(real_i(bnf_get_logfu(bnfz)), ell);
   for (;;)
   {
-    z = get_arch_real(nf, be, &emb, prec);
-    if (z) break;
+    GEN emb, z = get_arch_real(nf, be, &emb, prec);
+    if (z)
+    {
+      GEN ex = RgM_Babai(elllogfu, z);
+      if (ex)
+      {
+        be = nfdiv(nf, be, nffactorback(nf, fu, RgC_Rg_mul(ex,ell)));
+        break;
+      }
+    }
     prec = precdbl(prec);
     if (DEBUGLEVEL) pari_warn(warnprec,"reducebeta",prec);
     nf = nfnewprec_shallow(nf,prec);
   }
-  /* log. embeddings of fu^ell */
-  elllogfu = RgM_Rg_mul(real_i(bnf_get_logfu(bnfz)), ell);
-  z = shallowconcat(elllogfu, z);
-  u = lll(z);
-  if (lg(u) == lg(z))
-  {
-    ru = lg(u);
-    for (j=1; j < ru; j++)
-      if (gequal1(gcoeff(u,ru-1,j))) break;
-    if (j < ru)
-    {
-      u = gel(u,j); /* coords on (fu^ell, be) of a small generator */
-      ru--; setlg(u, ru);
-      be = fix_be(bnfz, be, ZC_Z_mul(u, ell));
-    }
-  }
   if (DEBUGLEVEL>1) err_printf("beta LLL-reduced mod U^l = %Ps\n",be);
-  if (typ(be) == t_INT) return be;
-  return reducebetanaive(bnfz, be, itos(ell), elllogfu);
+  return be;
 }
 
 static GEN
@@ -360,7 +307,7 @@ static GEN
 downtoK(toK_s *T, GEN x)
 {
   long degKz = lg(T->invexpoteta1) - 1;
-  GEN y = gmul(T->invexpoteta1, Rg_to_RgV(lift_intern(x), degKz));
+  GEN y = gmul(T->invexpoteta1, Rg_to_RgC(lift_intern(x), degKz));
   return gmodulo(gtopolyrev(y,varn(T->polnf)), T->polnf);
 }
 
@@ -605,7 +552,7 @@ fix_kernel(GEN K, GEN M, GEN vecMsup, long lW, long ell)
     GEN Msup = gel(vecMsup,i);
     ulong dotprod;
     if (lgcols(Msup) != 2) continue;
-    Msup = row_zm(Msup, 1);
+    Msup = zm_row(Msup, 1);
     for (j=ffree; --j > 0; )
     {
       dotprod = Flv_dotproduct(Msup, gel(K,j), ell);
@@ -692,13 +639,11 @@ get_prlist(GEN bnr, GEN H, ulong ell, GEN bnfz)
 {
   pari_sp av0 = avma;
   forprime_t T;
-  long N;
   ulong p;
   GEN L, nf, cyc, bad, cond, condZ, Hsofar;
   L = cgetg(1, t_VEC);
   cyc = bnr_get_cyc(bnr);
   nf = bnr_get_nf(bnr);
-  N =  nf_get_degree(nf);
 
   cond = gel(bnr_get_mod(bnr), 1);
   condZ = gcoeff(cond,1,1);
@@ -718,15 +663,12 @@ get_prlist(GEN bnr, GEN H, ulong ell, GEN bnfz)
     GEN LP;
     long i, l;
     if (p == ell || !umodiu(bad, p)) continue;
-    LP = idealprimedec(nf, utoipos(p));
+    LP = idealprimedec_limit_f(nf, utoipos(p), 1);
     l = lg(LP);
-    if (N != 1) l--; /* remove one prime */
     for (i = 1; i < l; i++)
     {
       pari_sp av = avma;
-      GEN P = gel(LP,i), v, M;
-      if (pr_get_f(P) > 1) break;
-      v = bnrisprincipal(bnr, P, 0);
+      GEN M, P = gel(LP,i), v = bnrisprincipal(bnr, P, 0);
       if (!hnf_invimage(H, v)) { avma = av; continue; }
       M = shallowconcat(Hsofar, v);
       M = ZM_hnfmodid(M, cyc);
@@ -1088,12 +1030,12 @@ mod_Xell_a(GEN z, long v, long ell, GEN num_a, GEN den_a)
   return gadd(z0, z1);
 }
 static GEN
-to_alg(GEN nfz, GEN v)
+to_alg(GEN nfz, GEN c, long v)
 {
   GEN z;
-  if (typ(v) != t_COL) return v;
-  z = gmul(nf_get_zk(nfz), v);
-  if (typ(z) == t_POL) setvarn(z, MAXVARN);
+  if (typ(c) != t_COL) return c;
+  z = gmul(nf_get_zk(nfz), c);
+  if (typ(z) == t_POL) setvarn(z, v);
   return z;
 }
 
@@ -1101,7 +1043,7 @@ to_alg(GEN nfz, GEN v)
 static GEN
 compute_polrel(GEN nfz, toK_s *T, GEN be, long g, long ell)
 {
-  long i, k, m = T->m, vT = fetch_var();
+  long i, k, m = T->m, vT = fetch_var(), vz = fetch_var();
   GEN r, powtaubet, S, p1, root, num_t, den_t, nfzpol, powtau_prim_invbe;
   GEN prim_Rk, C_Rk, prim_root, C_root, prim_invbe, C_invbe;
   pari_timer ti;
@@ -1122,7 +1064,7 @@ compute_polrel(GEN nfz, toK_s *T, GEN be, long g, long ell)
      * 1/be = C_invbe * prim_invbe */
     GEN mmu = get_mmu(i, r, ell);
     /* p1 = prim_invbe ^ -mu */
-    p1 = to_alg(nfz, nffactorback(nfz, powtau_prim_invbe, mmu));
+    p1 = to_alg(nfz, nffactorback(nfz, powtau_prim_invbe, mmu), vz);
     if (C_invbe) p1 = gmul(p1, powgi(C_invbe, RgV_sumpart(mmu, m)));
     /* root += zeta_ell^{r_i} T^{r_i} be^mu_i */
     gel(root, 2 + r[i+1]) = monomial(p1, r[i+1], vT);
@@ -1132,12 +1074,12 @@ compute_polrel(GEN nfz, toK_s *T, GEN be, long g, long ell)
   prim_Rk = prim_root = Q_primitive_part(root, &C_root);
   C_Rk = C_root;
 
-  /* Compute modulo X^ell - 1, T^ell - t, nfzpol(MAXVARN) */
-  p1 = to_alg(nfz, nffactorback(nfz, powtaubet, get_reverse(r)));
+  /* Compute modulo X^ell - 1, T^ell - t, nfzpol(vz) */
+  p1 = to_alg(nfz, nffactorback(nfz, powtaubet, get_reverse(r)), vz);
   num_t = Q_remove_denom(p1, &den_t);
 
   nfzpol = leafcopy(nf_get_pol(nfz));
-  setvarn(nfzpol, MAXVARN);
+  setvarn(nfzpol, vz);
   S = cgetg(ell+1, t_VEC); /* Newton sums */
   gel(S,1) = gen_0;
   for (k = 2; k <= ell; k++)
@@ -1166,6 +1108,7 @@ compute_polrel(GEN nfz, toK_s *T, GEN be, long g, long ell)
     gel(S,k) = z;
   }
   if (DEBUGLEVEL>1) err_printf("\n");
+  (void)delete_var();
   (void)delete_var(); return pol_from_Newton(S);
 }
 
@@ -1201,7 +1144,7 @@ prlifttoKz(GEN nfz, GEN nf, GEN pr, compo_s *C)
     T = FpX_normalize(T, p);
   }
   F = FpX_factor(T, p);
-  return primedec_apply_kummer(nfz,gcoeff(F,1,1), 1,p);
+  return primedec_apply_kummer(nfz,gcoeff(F,1,1), pr_get_e(pr), p);
 }
 static GEN
 get_przlist(GEN L, GEN nfz, GEN nf, compo_s *C)

@@ -36,14 +36,16 @@ Help topics: for a list of relevant subtopics, type ?n for n in
   3: TRANSCENDENTAL functions
   4: NUMBER THEORETICAL functions
   5: Functions related to ELLIPTIC CURVES
-  6: Functions related to general NUMBER FIELDS
-  7: POLYNOMIALS and power series
-  8: Vectors, matrices, LINEAR ALGEBRA and sets
-  9: SUMS, products, integrals and similar functions
- 10: GRAPHIC functions
- 11: PROGRAMMING under GP
- 12: The PARI community
-
+  6: Functions related to L-FUNCTIONS
+  7: Functions related to MODULAR FORMS and MODULAR SYMBOLS
+  8: Functions related to general NUMBER FIELDS
+  9: Functions related to associative ALGEBRAS
+ 10: POLYNOMIALS and power series
+ 11: Vectors, matrices, LINEAR ALGEBRA and sets
+ 12: SUMS, products, integrals and similar functions
+ 13: GRAPHIC functions
+ 14: PROGRAMMING under GP
+ 15: The PARI community
 Also:
   ? functionname (short on-line help)
   ?\             (keyboard shortcuts)
@@ -117,8 +119,10 @@ zkst : structure of (Z_K/m)*         bid,                     bnr
 {f}=optional filename. {n}=optional integer
 
 
-cmp      divrem   lex      max      min      shift    shiftmul sign
-vecmax   vecmin   
+cmp      divrem   lex      max      min      powers   shift    shiftmul
+sign     vecmax   vecmin   
+
+test6
 
 List of the PARI types:
   t_INT    : long integers     [ cod1 ] [ cod2 ] [ man_1 ] ... [ man_k ]
@@ -139,12 +143,18 @@ List of the PARI types:
   t_VEC    : row vector        [ code ] [  x_1  ] ... [  x_k  ]
   t_COL    : column vector     [ code ] [  x_1  ] ... [  x_k  ]
   t_MAT    : matrix            [ code ] [ col_1 ] ... [ col_k ]
-  t_LIST   : list              [ code ] [ n ] [ nmax ][ vec ]
+  t_LIST   : list              [ cod1 ] [ cod2 ][ vec ]
   t_STR    : string            [ code ] [ man_1 ] ... [ man_k ]
   t_VECSMALL: vec. small ints  [ code ] [ x_1 ] ... [ x_k ]
   t_CLOSURE: functions [ code ] [ arity ] [ code ] [ operand ] [ data ] [ te
 xt ]
   t_ERROR  : error context     [ code ] [ errnum ] [ dat_1 ] ... [ dat_k ]
   t_INFINITY: a*infinity       [ code ] [ a ]
+
+f =
+  ()->1
+
+g =
+  ()->0
 
 Total time spent: 0

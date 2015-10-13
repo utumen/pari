@@ -32,7 +32,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 static GEN
 _jbessel(GEN n, GEN z, long flag, long m)
 {
-  pari_sp av, lim;
+  pari_sp av;
   GEN Z,s;
   long k;
 
@@ -47,11 +47,11 @@ _jbessel(GEN n, GEN z, long flag, long m)
     setlg(Z, k+2);
   }
   s = gen_1;
-  av = avma; lim = stack_lim(av,1);
+  av = avma;
   for (k=m; k>=1; k--)
   {
     s = gaddsg(1, gdiv(gmul(Z,s), gmulgs(gaddgs(n,k),k)));
-    if (low_stack(lim, stack_lim(av,1)))
+    if (gc_needed(av,1))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"besselj");
       s = gerepileupto(av, s);
@@ -289,7 +289,7 @@ kbessel1(GEN nu, GEN gx, long prec)
   y = cgetr(l); l1=lnew+1;
   av = avma; x = gtofp(gx, lnew); nu = gtofp(nu, lnew);
   nu2 = gmul2n(sqrr(nu), 2); togglesign(nu2);
-  n = (long) (prec2nbits_mul(l,LOG2) + PI*fabs(rtodbl(nu))) / 2;
+  n = (long) (prec2nbits_mul(l,LOG2) + M_PI*fabs(rtodbl(nu))) / 2;
   n2 = n<<1; pitemp=mppi(l1);
   r = gmul2n(x,1);
   if (cmprs(x, n) < 0)
@@ -361,7 +361,7 @@ static GEN
 _kbessel1(long n, GEN z, long flag, long m, long prec)
 {
   GEN Z, p1, p2, s, H;
-  pari_sp av, lim;
+  pari_sp av;
   long k;
 
   Z = gmul2n(gsqr(z),-2); if (flag & 1) Z = gneg(Z);
@@ -386,11 +386,11 @@ _kbessel1(long n, GEN z, long flag, long m, long prec)
     for (k=2; k<=m+n; k++) gel(H,k+1) = s = gdivgs(gaddsg(1,gmulsg(k,s)),k);
   }
   s = gadd(gel(H,m+1), gel(H,m+n+1));
-  av = avma; lim = stack_lim(av,1);
+  av = avma;
   for (k=m; k>0; k--)
   {
     s = gadd(gadd(gel(H,k),gel(H,k+n)),gdiv(gmul(Z,s),mulss(k,k+n)));
-    if (low_stack(lim,stack_lim(av,1)))
+    if (gc_needed(av,1))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"_kbessel1");
       s = gerepileupto(av, s);
@@ -568,7 +568,7 @@ hyperu(GEN a, GEN b, GEN gx, long prec)
   x = gtofp(gx, l);
   a1 = gaddsg(1, gadd(a,mb)); P = gmul(a1, a);
   p1 = gabs(gtofp(P,LOWDEFAULTPREC), LOWDEFAULTPREC);
-  n = (long)(prec2nbits_mul(l, LOG2) + PI*sqrt(gtodouble(p1)));
+  n = (long)(prec2nbits_mul(l, LOG2) + M_PI*sqrt(gtodouble(p1)));
   S = gadd(a1, a);
   if (cmprs(x,n) < 0)
   {
@@ -659,7 +659,7 @@ incgam_0(GEN x, GEN expx)
   }
   else
   {
-    long prec = l + (long)nbits2extraprec((mx+log(mx))/LOG2);
+    long prec = nbits2prec(prec2nbits(l) + (mx+log(mx))/LOG2 + 10);
     GEN S, t, H, run = real_1(prec);
     n = -prec2nbits(prec);
     x = rtor(x, prec);
@@ -684,7 +684,7 @@ incgam_cf(GEN s, GEN x, double mx, long prec)
 {
   GEN x_s, S, y;
   long n, i;
-  pari_sp av = avma, av2, avlim;
+  pari_sp av = avma, av2;
   double m;
 
   m = (prec2nbits_mul(prec,LOG2) + mx)/4;
@@ -694,12 +694,12 @@ incgam_cf(GEN s, GEN x, double mx, long prec)
   else
     y = gexp(gsub(gmul(gsubgs(s,1), glog(x, prec)), x), prec);
   x_s = gsub(x, s);
-  av2 = avma; avlim = stack_lim(av2,3);
+  av2 = avma;
   S = gdiv(gsubgs(s,n), gaddgs(x_s,n<<1));
   for (i=n-1; i >= 1; i--)
   {
     S = gdiv(gsubgs(s,i), gadd(gaddgs(x_s,i<<1),gmulsg(i,S)));
-    if (low_stack(avlim,stack_lim(av2,3)))
+    if (gc_needed(av2,3))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"incgam_cf");
       S = gerepileupto(av2, S);
@@ -714,7 +714,7 @@ incgamc(GEN s, GEN x, long prec)
 {
   GEN S, t, y;
   long l, n, i, ex;
-  pari_sp av = avma, av2, avlim;
+  pari_sp av = avma, av2;
 
   if (typ(x) != t_REAL) x = gtofp(x, prec);
   if (gequal0(x)) return gcopy(x);
@@ -729,14 +729,14 @@ incgamc(GEN s, GEN x, long prec)
     x = gtofp(x, p);
     if (isinexactreal(s)) s = gtofp(s, p);
   }
-  av2 = avma; avlim = stack_lim(av2,3);
+  av2 = avma;
   S = gdiv(x, gaddsg(1,s));
   t = gaddsg(1, S);
   for (i=2; gexpo(S) >= n; i++)
   {
     S = gdiv(gmul(x,S), gaddsg(i,s)); /* x^i / ((s+1)...(s+i)) */
     t = gadd(S,t);
-    if (low_stack(avlim,stack_lim(av2,3)))
+    if (gc_needed(av2,3))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"incgamc");
       gerepileall(av2, 2, &S, &t);
@@ -754,12 +754,12 @@ incgamc(GEN s, GEN x, long prec)
 static GEN
 incgam_asymp(GEN s, GEN x, long prec)
 {
-  pari_sp av = avma, av2, lim;
+  pari_sp av = avma, av2;
   GEN S, q, cox, invx;
   long oldeq = LONG_MAX, eq, esx, j;
   invx = ginv(x);
   esx = -prec2nbits(prec);
-  av2 = avma; lim = stack_lim(av2, 1);
+  av2 = avma;
   q = gmul(gsubgs(s, 1), invx);
   S = gaddgs(q, 1);
   for (j = 2;; j++)
@@ -772,7 +772,7 @@ incgam_asymp(GEN s, GEN x, long prec)
     }
     q = gmul(q, gmul(gsubgs(s, j), invx));
     S = gadd(S, q);
-    if (low_stack(lim, stack_lim(av2, 1))) gerepileall(av2, 2, &S, &q);
+    if (gc_needed(av2, 1)) gerepileall(av2, 2, &S, &q);
   }
   if (typ(s) == t_INT) /* exp(-x) x^(s-1) */
     cox = gmul(gexp(gneg(x), prec), powgi(x, subis(s, 1)));
@@ -865,7 +865,7 @@ precision2(GEN x, GEN y)
 #endif
 
 /* return |x| */
-static double
+double
 dblmodulus(GEN x)
 {
   if (typ(x) == t_COMPLEX)
@@ -928,7 +928,7 @@ incgam(GEN s, GEN x, long prec) { return incgam0(s, x, NULL, prec); }
 GEN
 mpeint1(GEN x, GEN expx)
 {
-  GEN z = cgetr(lg(x));
+  GEN z = cgetr(realprec(x));
   pari_sp av = avma;
   affrr(incgam_0(x, expx), z);
   avma = av; return z;
@@ -979,7 +979,7 @@ eint1(GEN x, long prec)
   /* rewritten from code contributed by Manfred Radimersky */
   res = cgetg(3, t_COMPLEX);
   av = avma;
-  l  = lg(x);
+  l  = realprec(x);
   n  = prec2nbits(l);
   y  = negr(x);
   if (cmprs(y, (3*n)/4) < 0) {
@@ -1038,7 +1038,7 @@ static GEN
 sum_jall(GEN a, long J, long prec)
 {
   GEN s = cgetg(J+1, t_VEC);
-  long j, E = -bit_accuracy(prec) - 5;
+  long j, E = -prec2nbits(prec) - 5;
   gel(s, J) = mp_sum_j(a, J, E, prec);
   for (j = J-1; j; j--)
     gel(s,j) = divru(addrs(mulrr(a, gel(s,j+1)), 1), j);
@@ -1081,7 +1081,7 @@ mpveceint1(GEN C, GEN eC, long N)
   }
   if (Nmin == N) { avma = av0; return w; }
 
-  DL = bit_accuracy_mul(prec, LOG2) + 5;
+  DL = prec2nbits_mul(prec, LOG2) + 5;
   jmin = ceil(DL/log(N)) + 1;
   jmax = ceil(DL/log(Nmin)) + 1;
   v = sum_jall(C, jmax, prec);
@@ -1106,20 +1106,6 @@ mpveceint1(GEN C, GEN eC, long N)
   avma = av0; return w;
 }
 
-/* e t_REAL, vector of e^i, 1 <= i <= n */
-GEN
-powruvec(GEN e, ulong n)
-{
-  GEN G = cgetg(n+1, t_VEC);
-  ulong j;
-  if (n)
-  {
-    gel(G, 1) = e;
-    for (j = 2; j <= n; j++) gel(G,j) = mulrr(gel(G,j-1), e);
-  }
-  return G;
-}
-
 /* erfc via numerical integration : assume real(x)>=1 */
 static GEN
 cxerfc_r1(GEN x, long prec)
@@ -1127,10 +1113,10 @@ cxerfc_r1(GEN x, long prec)
   GEN h, h2, eh2, denom, res, lambda;
   long u, v;
   const double D = prec2nbits_mul(prec, LOG2);
-  const long npoints = (long)ceil(D/PI)+1;
+  const long npoints = (long)ceil(D/M_PI)+1;
   pari_sp av = avma;
   {
-    double t = exp(-2*PI*PI/D); /* ~exp(-2*h^2) */
+    double t = exp(-2*M_PI*M_PI/D); /* ~exp(-2*h^2) */
     v = 30; /* bits that fit in both long and double mantissa */
     u = (long)floor(t*(1L<<v));
     /* define exp(-2*h^2) to be u*2^(-v) */
@@ -1217,7 +1203,7 @@ get_xinf(double beta)
   double x0, y0, x1;
 
   if (beta < maxbeta) return beta + pow(3*beta, 1.0/3.0);
-  x0 = beta + PI/2.0;
+  x0 = beta + M_PI/2.0;
   for(;;)
   {
     y0 = x0*x0;
@@ -1226,10 +1212,8 @@ get_xinf(double beta)
     x0 = x1;
   }
 }
-/* optimize for zeta( s + it, prec ), assume
- * 1) |s-1| > 0.1 (guaranteed since if gexpo(u = s-1) < -5, we use the
- * functional equation s->1-s)
- * 2) s > 0 if t = 0 [ we use the functional equation otherwise ] */
+/* optimize for zeta( s + it, prec ), assume |s-1| > 0.1
+ * (if gexpo(u = s-1) < -5, we use the functional equation s->1-s) */
 static void
 optim_zeta(GEN S, long prec, long *pp, long *pn)
 {
@@ -1244,19 +1228,18 @@ optim_zeta(GEN S, long prec, long *pp, long *pn)
   }
 
   B = prec2nbits_mul(prec, LOG2);
-  if (!t) /* real input */
+  if (s > 0 && !t) /* positive real input */
   {
-    double sn = fabs(s);
     beta = B + 0.61 + s*(log2PI - log(s));
     if (beta > 0)
     {
       p = (long)ceil(beta / 2.0);
-      n = fabs(s + 2*p-1)/(2*PI);
+      n = fabs(s + 2*p-1)/(2*M_PI);
     }
     else
     {
       p = 0;
-      n = exp((B - LOG2 + log(sn/s)) / s);
+      n = exp((B - LOG2) / s);
     }
   }
   else if (s <= 0 || t < 0.01) /* s < 0 may occur if s ~ 0 */
@@ -1268,7 +1251,7 @@ optim_zeta(GEN S, long prec, long *pp, long *pn)
     l2 = dabs(s, t)/2;
     if (l < l2) l = l2;
     p = (long) ceil(l); if (p < 2) p = 2;
-    n = 1 + dabs(p+s/2.-.25, t/2) * la / PI;
+    n = 1 + dabs(p+s/2.-.25, t/2) * la / M_PI;
   }
   else
   {
@@ -1283,7 +1266,7 @@ optim_zeta(GEN S, long prec, long *pp, long *pn)
     }
     else
       if (s < 1.0) p = 1;
-    n = p? dabs(s + 2*p-1, t) / (2*PI) : exp((B-LOG2+L) / s);
+    n = p? dabs(s + 2*p-1, t) / (2*M_PI) : exp((B-LOG2+L) / s);
   }
   *pp = p;
   *pn = (long)ceil(n);
@@ -1297,7 +1280,7 @@ GEN
 inv_szeta_euler(long n, double lba, long prec)
 {
   GEN z, res;
-  pari_sp av, av2, avlim;
+  pari_sp av, av2;
   double A, D;
   ulong p, lim;
   forprime_t S;
@@ -1309,21 +1292,21 @@ inv_szeta_euler(long n, double lba, long prec)
   lim = 1 + (ulong)ceil(D);
   if (lim < 3) return subir(gen_1,real2n(-n,prec));
   res = cgetr(prec); incrprec(prec);
-  av = avma; avlim = stack_lim(av, 1);
+  av = avma;
   z = subir(gen_1, real2n(-n, prec));
 
   (void)u_forprime_init(&S, 3, lim);
   av2 = avma; A = n / LOG2;
   while ((p = u_forprime_next(&S)))
   {
-    long l = prec - nbits2extraprec((long)floor(A * log(p)) - BITS_IN_LONG);
+    long l = prec2nbits(prec) - (long)floor(A * log(p)) - BITS_IN_LONG;
     GEN h;
 
-    if (l < 3)         l = 3;
-    else if (l > prec) l = prec;
+    if (l < BITS_IN_LONG) l = BITS_IN_LONG;
+    l = minss(prec, nbits2prec(l));
     h = divrr(z, rpowuu(p, (ulong)n, l));
     z = subrr(z, h);
-    if (low_stack(avlim, stack_lim(av,1)))
+    if (gc_needed(av,1))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"inv_szeta_euler, p = %lu/%lu", p,lim);
       z = gerepileuptoleaf(av2, z);
@@ -1367,95 +1350,6 @@ bernfrac_using_zeta(long n)
   iz = inv_szeta_euler(n, t, prec);
   a = roundr( mulir(d, bernreal_using_zeta(n, iz, prec)) );
   return gerepilecopy(av, mkfrac(a, d));
-}
-
-/* n >= k >= 2, y = binomial(n,k-2), as a t_REAL. Return binomial(n,k) */
-static GEN
-next_bin(GEN y, long n, long k)
-{
-  if (n & HIGHMASK)
-  {
-    y = divru(mulru(y, n-k+2), k-1);
-    return divru(mulru(y, n-k+1), k);
-  }
-  return divru(mulru(y, (n-k+2)*(n-k+1)), (k-1)*k);
-}
-
-/* assume k > 1 odd */
-static GEN
-szeta_odd(long k, long prec)
-{
-  long kk, n, li = -(1+prec2nbits(prec));
-  pari_sp av = avma, av2, limit;
-  GEN y, p1, qn, z, q, pi2 = Pi2n(1, prec), binom= real_1(prec+EXTRAPRECWORD);
-
-  q = mpexp(pi2); kk = k+1; /* >= 4 */
-  qn = sqrr(q);
-  y = NULL; /* gcc -Wall */
-  mpbern(kk>>1,prec);
-  if ((k&3)==3)
-  {
-    for (n=0; n <= kk>>1; n+=2)
-    {
-      p1 = mulrr(bernreal(kk-n,prec),bernreal(n,prec));
-      if (n) binom = next_bin(binom,kk,n);
-      p1 = mulrr(binom,p1);
-      if (n == kk>>1) shiftr_inplace(p1, -1);
-      if ((n>>1)&1) togglesign(p1);
-      y = n? addrr(y,p1): p1;
-    }
-    y = mulrr(divrr(powru(pi2,k),mpfactr(kk,prec)),y);
-
-    av2 = avma; limit = stack_lim(av2,1);
-    z = invr( addrs(q,-1) );
-    for (n=2;; n++)
-    {
-      p1 = invr( mulir(powuu(n,k),addrs(qn,-1)) );
-      z = addrr(z,p1); if (expo(p1) < li) break;
-      qn = mulrr(qn,q);
-      if (low_stack(limit,stack_lim(av2,1)))
-      {
-        if (DEBUGMEM>1) pari_warn(warnmem,"szeta, delta = %ld", expo(p1)-li);
-        gerepileall(av2,2, &z,&qn);
-      }
-    }
-    shiftr_inplace(z, 1);
-    y = addrr(y,z); togglesign(y);
-  }
-  else
-  {
-    GEN p2 = divru(pi2, k-1);
-    for (n=0; n <= k>>1; n+=2)
-    {
-      p1 = mulrr(bernreal(kk-n,prec),bernreal(n,prec));
-      if (n) binom = next_bin(binom,kk,n);
-      p1 = mulrr(binom,p1);
-      p1 = mulur(kk-(n<<1),p1);
-      if ((n>>1)&1) togglesign(p1);
-      y = n? addrr(y,p1): p1;
-    }
-    y = mulrr(divrr(powru(pi2,k),mpfactr(kk,prec)),y);
-    y = divru(y,k-1);
-
-    av2 = avma; limit = stack_lim(av2,1);
-    p1 = sqrr(addrs(q,-1));
-    z = divrr(addrs(mulrr(q,addsr(1,mulur(2,p2))),-1),p1);
-    for (n=2;; n++)
-    {
-      p1 = mulir(powuu(n,k),sqrr(addrs(qn,-1)));
-      p1 = divrr(addrs(mulrr(qn,addsr(1,mulur(n<<1,p2))),-1),p1);
-      z = addrr(z,p1); if (expo(p1) < li) break;
-      qn = mulrr(qn,q);
-      if (low_stack(limit,stack_lim(av2,1)))
-      {
-        if (DEBUGMEM>1) pari_warn(warnmem,"szeta, delta = %ld", expo(p1)-li);
-        gerepileall(av2,2, &z,&qn);
-      }
-    }
-    shiftr_inplace(z, 1);
-    y = subrr(y,z);
-  }
-  return gerepileuptoleaf(av, y);
 }
 
 static int
@@ -1506,12 +1400,119 @@ bernreal(long n, long prec)
   return B;
 }
 
+/* zeta(a*j+b), j=0..N-1, b>1, using sumalt. Johansonn'b thesis, Algo 4.7.1 */
+static GEN
+veczetas(long a, long b, long N, long prec)
+{
+  pari_sp av = avma;
+  const long n = ceil(2 + prec2nbits_mul(prec, LOG2/1.7627));
+  long j, k;
+  GEN c, d, z = zerovec(N);
+  c = d = int2n(2*n-1);
+  for (k = n; k; k--)
+  {
+    GEN u, t = divii(d, powuu(k,b));
+    if (!odd(k)) t = negi(t);
+    gel(z,1) = addii(gel(z,1), t);
+    u = powuu(k,a);
+    for (j = 1; j < N; j++)
+    {
+      t = divii(t,u); if (!signe(t)) break;
+      gel(z,j+1) = addii(gel(z,j+1), t);
+    }
+    c = muluui(k,2*k-1,c);
+    c = diviuuexact(c, 2*(n-k+1),n+k-1);
+    d = addii(d,c);
+    if (gc_needed(av,3))
+    {
+      if(DEBUGMEM>1) pari_warn(warnmem,"zetaBorweinRecycled, k = %ld", k);
+      gerepileall(av, 3, &c,&d,&z);
+    }
+  }
+  for (j = 0; j < N; j++)
+  {
+    long u = b+a*j-1;
+    gel(z,j+1) = rdivii(shifti(gel(z,j+1), u), subii(shifti(d,u), d), prec);
+  }
+  return gerepilecopy(av, z);
+}
+/* zeta(a*j+b), j=0..N-1, b>1, using sumalt */
+GEN
+veczeta(GEN a, GEN b, long N, long prec)
+{
+  pari_sp av;
+  long n, j, k;
+  GEN L, c, d, z;
+  if (typ(a) == t_INT && typ(b) == t_INT)
+    return veczetas(itos(a),  itos(b), N, prec);
+  av = avma; z = zerovec(N);
+  n = ceil(2 + prec2nbits_mul(prec, LOG2/1.7627));
+  c = d = int2n(2*n-1);
+  for (k = n; k; k--)
+  {
+    GEN u, t;
+    L = logr_abs(utor(k, prec)); /* log(k) */
+    t = gdiv(d, gexp(gmul(b, L), prec)); /* d / k^b */
+    if (!odd(k)) t = gneg(t);
+    gel(z,1) = gadd(gel(z,1), t);
+    u = gexp(gmul(a, L), prec);
+    for (j = 1; j < N; j++)
+    {
+      t = gdiv(t,u); if (gexpo(t) < 0) break;
+      gel(z,j+1) = gadd(gel(z,j+1), t);
+    }
+    c = muluui(k,2*k-1,c);
+    c = diviuuexact(c, 2*(n-k+1),n+k-1);
+    d = addii(d,c);
+    if (gc_needed(av,3))
+    {
+      if(DEBUGMEM>1) pari_warn(warnmem,"veczeta, k = %ld", k);
+      gerepileall(av, 3, &c,&d,&z);
+    }
+  }
+  L = mplog2(prec);
+  for (j = 0; j < N; j++)
+  {
+    GEN u = gsubgs(gadd(b, gmulgs(a,j)), 1);
+    GEN w = gexp(gmul(u, L), prec); /* 2^u */
+    gel(z,j+1) = gdiv(gmul(gel(z,j+1), w), gmul(d,gsubgs(w,1)));
+  }
+  return gerepilecopy(av, z);
+}
+
+/* zeta(s) using sumalt, case h=0,N=1. Assume s > 1 */
+static GEN
+zetaBorwein(long s, long prec)
+{
+  pari_sp av = avma;
+  const long n = ceil(2 + prec2nbits_mul(prec, LOG2/1.7627));
+  long k;
+  GEN c, d, z = gen_0;
+  c = d = int2n(2*n-1);
+  for (k = n; k; k--)
+  {
+    GEN t = divii(d, powuu(k,s));
+    z = odd(k)? addii(z,t): subii(z,t);
+    c = muluui(k,2*k-1,c);
+    c = diviuuexact(c, 2*(n-k+1),n+k-1);
+    d = addii(d,c);
+    if (gc_needed(av,3))
+    {
+      if(DEBUGMEM>1) pari_warn(warnmem,"zetaBorwein, k = %ld", k);
+      gerepileall(av, 3, &c,&d,&z);
+    }
+  }
+  z = rdivii(shifti(z, s-1), subii(shifti(d,s-1), d), prec);
+  return gerepileuptoleaf(av, z);
+}
+
 /* assume k != 1 */
 GEN
 szeta(long k, long prec)
 {
   pari_sp av = avma;
   GEN y;
+  double p;
 
   /* treat trivial cases */
   if (!k) { y = real2n(-1, prec); setsigne(y,-1); return y; }
@@ -1540,9 +1541,10 @@ szeta(long k, long prec)
     return gerepileuptoleaf(av, y);
   }
   /* k > 1 odd */
-  if (k * log(k) > prec2nbits_mul(prec, LOG2)) /* heuristic */
+  p = prec2nbits_mul(prec,0.393); /* 0.393 ~ 1/log_2(3+sqrt(8)) */
+  if (log2(p * log(p))*k > prec2nbits(prec))
     return gerepileuptoleaf(av, invr( inv_szeta_euler(k, 0, prec) ));
-  return szeta_odd(k, prec);
+  return zetaBorwein(k, prec);
 }
 
 /* return n^-s, n > 1 odd. tab[q] := q^-s, q prime power */
@@ -1567,7 +1569,7 @@ czeta(GEN s0, long prec)
   GEN sim, *tab, tabn, funeq_factor = NULL;
   ulong p, sqn;
   long i, nn, lim, lim2, ct;
-  pari_sp av0 = avma, av, av2, avlim;
+  pari_sp av0 = avma, av, av2;
   pari_timer T;
   forprime_t S;
 
@@ -1576,7 +1578,8 @@ czeta(GEN s0, long prec)
   if (typ(s0) == t_INT) return gerepileupto(av, gzeta(s0, prec));
   if (!signe(tau)) /* real */
   {
-    if (signe(sig) <= 0 || expo(sig) < -1)
+    long e = expo(sig);
+    if (e >= -5 && (signe(sig) <= 0 || e < -1))
     { /* s < 1/2 */
       s = subsr(1, s);
       funeq_factor = gen_1;
@@ -1652,7 +1655,7 @@ czeta(GEN s0, long prec)
     s1 = gsub(gmul2n(s,1), unr);
     s2 = gmul(s, gsub(s,unr));
     s3 = gmul2n(invn2,3);
-    av2 = avma; avlim = stack_lim(av2,3);
+    av2 = avma;
     s4 = gmul(invn2, gmul2n(gaddsg(4*lim-2,s1),1));
     s5 = gmul(invn2, gadd(s2, gmulsg(lim2, gaddgs(s1, lim2))));
     for (i = lim2-2; i>=2; i -= 2)
@@ -1660,7 +1663,7 @@ czeta(GEN s0, long prec)
       s5 = gsub(s5, s4);
       s4 = gsub(s4, s3);
       tes = gadd(bernreal(i,prec), divgunu(gmul(s5,tes), i+1));
-      if (low_stack(avlim,stack_lim(av2,3)))
+      if (gc_needed(av2,3))
       {
         if(DEBUGMEM>1) pari_warn(warnmem,"czeta");
         gerepileall(av2,3, &tes,&s5,&s4);
@@ -1694,8 +1697,8 @@ GEN
 twistpartialzeta(GEN q, long f, long c, GEN va, GEN cff)
 {
   long j, k, lva = lg(va)-1, N = lg(cff)-1;
-  pari_sp av, av2, lim;
-  GEN Ax, Cx, Bx, Dx, x = pol_x(0), y = pol_x(fetch_user_var("y"));
+  pari_sp av, av2;
+  GEN Ax, Cx, Bx, Dx, x = pol_x(0), y = pol_x(1);
   GEN cyc, psm, rep, eta, etaf;
 
   cyc = gdiv(gsubgs(gpowgs(y, c), 1), gsubgs(y, 1));
@@ -1708,7 +1711,7 @@ twistpartialzeta(GEN q, long f, long c, GEN va, GEN cff)
   Ax  = gerepileupto(av, RgX_to_FqX(Ax, cyc, q));
   Cx  = Ax;
   Bx  = gen_1;
-  av  = avma; lim = stack_lim(av, 1);
+  av  = avma;
   for (j = 2; j <= N; j++)
   {
     Bx = gadd(Bx, Cx);
@@ -1716,7 +1719,7 @@ twistpartialzeta(GEN q, long f, long c, GEN va, GEN cff)
     Cx = FpXQX_mul(Cx, Ax, cyc, q);
     Cx = pol_mod_xn(Cx, N);
     if (gequal0(Cx)) break;
-    if (low_stack(lim, stack_lim(av, 1)))
+    if (gc_needed(av, 1))
     {
       if(DEBUGMEM>1) pari_warn(warnmem, "twistpartialzeta (1), j = %ld/%ld", j, N);
       gerepileall(av, 2, &Cx, &Bx);
@@ -1726,7 +1729,7 @@ twistpartialzeta(GEN q, long f, long c, GEN va, GEN cff)
   Bx  = gerepileupto(av, RgX_to_FqX(Bx, cyc, q));
   Cx = lift(gmul(eta, gaddsg(1, x)));
   Dx = pol_1(varn(x));
-  av2 = avma; lim = stack_lim(av2, 1);
+  av2 = avma;
   for (j = lva; j > 1; j--)
   {
     GEN Ex;
@@ -1739,7 +1742,7 @@ twistpartialzeta(GEN q, long f, long c, GEN va, GEN cff)
          them or to compute them in a smart way) */
       Ex = gpowgs(Cx, e);
     Dx = gaddsg(1, FpXQX_mul(Dx, Ex, cyc, q));
-    if (low_stack(lim, stack_lim(av2, 1)))
+    if (gc_needed(av2, 1))
     {
       if(DEBUGMEM>1)
         pari_warn(warnmem, "twistpartialzeta (2), j = %ld/%ld", lva-j, lva);
@@ -1749,13 +1752,13 @@ twistpartialzeta(GEN q, long f, long c, GEN va, GEN cff)
   Dx = FpXQX_mul(Dx, Cx, cyc, q); /* va[1] = 1 */
   Bx = gerepileupto(av, FpXQX_mul(Dx, Bx, cyc, q));
   rep = gen_0;
-  av2 = avma; lim = stack_lim(av2, 1);
+  av2 = avma;
   for (k = 1; k <= N; k++)
   {
     GEN p2, ak = polcoeff_i(Bx, k, 0);
     p2  = quicktrace(ak, psm);
     rep = modii(addii(rep, mulii(gel(cff, k), p2)), q);
-    if (low_stack(lim, stack_lim(av2, 1)))
+    if (gc_needed(av2, 1))
     {
       if(DEBUGMEM>1) pari_warn(warnmem, "twistpartialzeta (3), j = %ld/%ld", k, N);
       rep = gerepileupto(av2, rep);
@@ -1815,14 +1818,14 @@ GEN
 coeff_of_phi_ms(ulong p, GEN q, long m, GEN s, long N, GEN vz)
 {
   GEN qs2 = shifti(q, -1), cff = zerovec(N);
-  pari_sp av, lim;
+  pari_sp av;
   long k, j;
 
-  av = avma; lim = stack_lim(av, 2);
+  av = avma;
   for (k = 1; k <= N; k++)
   {
     gel(cff, k) = phi_ms(p, q, m, s, k, vz);
-    if (low_stack(lim, stack_lim(av, 2)))
+    if (gc_needed(av, 2))
     {
       if(DEBUGMEM>1)
         pari_warn(warnmem, "coeff_of_phi_ms (1), k = %ld/%ld", N-k, N);
@@ -1833,7 +1836,7 @@ coeff_of_phi_ms(ulong p, GEN q, long m, GEN s, long N, GEN vz)
   {
     GEN b = subii(gel(cff, j), gel(cff, j-1));
     gel(cff, j) = centermodii(b, q, qs2);
-    if (low_stack(lim, stack_lim(av, 2)))
+    if (gc_needed(av, 2))
     {
       if(DEBUGMEM>1)
         pari_warn(warnmem, "coeff_of_phi_ms (2), j = %ld/%ld", N-j, N);
@@ -1845,7 +1848,7 @@ coeff_of_phi_ms(ulong p, GEN q, long m, GEN s, long N, GEN vz)
     {
       GEN b = subii(gel(cff, j), gel(cff, j-1));
       gel(cff, j) = centermodii(b, q, qs2);
-      if (low_stack(lim, stack_lim(av, 2)))
+      if (gc_needed(av, 2))
       {
         if(DEBUGMEM>1)
           pari_warn(warnmem, "coeff_of_phi_ms (3), (k,j) = (%ld,%ld)/%ld",
@@ -2091,7 +2094,7 @@ static GEN
 polylog(long m, GEN x, long prec)
 {
   long l, e, i, G, sx;
-  pari_sp av, av1, limpile;
+  pari_sp av, av1;
   GEN X, Xn, z, p1, p2, y, res;
 
   if (m < 0) pari_err_DOMAIN("polylog", "index", "<", gen_0, stoi(m));
@@ -2113,7 +2116,7 @@ polylog(long m, GEN x, long prec)
   }
   X = (e > 0)? ginv(x): x;
   G = -prec2nbits(l);
-  av1 = avma; limpile = stack_lim(av1,1);
+  av1 = avma;
   y = Xn = X;
   for (i=2; ; i++)
   {
@@ -2121,7 +2124,7 @@ polylog(long m, GEN x, long prec)
     y = gadd(y,p2);
     if (gexpo(p2) <= G) break;
 
-    if (low_stack(limpile, stack_lim(av1,1)))
+    if (gc_needed(av1,1))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"polylog");
       gerepileall(av1,2, &y, &Xn);
@@ -2464,7 +2467,7 @@ ser_addmulXn(GEN y, GEN x, long d)
 static GEN
 inteta_pol(GEN q, long v, long l)
 {
-  pari_sp av = avma, lim = stack_lim(av, 1);
+  pari_sp av = avma;
   GEN qn, ps, y;
   ulong vps, vqn, n;
 
@@ -2495,7 +2498,7 @@ inteta_pol(GEN q, long v, long l)
     ps = RgXn_red_shallow(ps, k2);
     y = addmulXn(ps, y, vps);
 
-    if (low_stack(lim, stack_lim(av,1)))
+    if (gc_needed(av,1))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"eta, n = %ld", n);
       gerepileall(av, 3, &y, &qn, &ps);
@@ -2527,7 +2530,7 @@ inteta(GEN q)
   {
     ulong vps, vqn;
     long l = lg(q), v, n;
-    pari_sp av, lim;
+    pari_sp av;
 
     v = valp(q); /* handle valuation separately to avoid overflow */
     if (v <= 0) pari_err_DOMAIN("eta", "v_p(q)", "<=",gen_0,q);
@@ -2535,7 +2538,7 @@ inteta(GEN q)
     n = degpol(y);
     if (n == 1 || n < (l>>2)) return inteta_pol(y, v, l);
 
-    q = leafcopy(q); av = avma; lim = stack_lim(av, 3);
+    q = leafcopy(q); av = avma;
     setvalp(q, 0);
     y = scalarser(gen_1, varn(q), l+v);
     vps = vqn = 0;
@@ -2555,7 +2558,7 @@ inteta(GEN q)
       setlg(q, k);
       setlg(qn, k);
       setlg(ps, k);
-      if (low_stack(lim, stack_lim(av,3)))
+      if (gc_needed(av,3))
       {
         if(DEBUGMEM>1) pari_warn(warnmem,"eta");
         gerepileall(av, 3, &y, &qn, &ps);
@@ -2564,7 +2567,7 @@ inteta(GEN q)
   }
   {
     long l; /* gcc -Wall */
-    pari_sp av = avma, lim = stack_lim(av, 3);
+    pari_sp av = avma;
 
     l = -prec2nbits(precision(q));
     for(;;)
@@ -2576,7 +2579,7 @@ inteta(GEN q)
       y = gadd(y,t); qn = gmul(qn,q); ps = gmul(t,qn);
       y = gadd(y,ps);
       if (gexpo(ps)-gexpo(y) < l) return y;
-      if (low_stack(lim, stack_lim(av,3)))
+      if (gc_needed(av,3))
       {
         if(DEBUGMEM>1) pari_warn(warnmem,"eta");
         gerepileall(av, 3, &y, &qn, &ps);
@@ -2602,7 +2605,7 @@ sumdedekind_coprime(GEN h, GEN k)
   pari_sp av = avma;
   GEN s2, s1, p, pp;
   long s;
-  if (lgefint(k) == 3 && (ulong)k[2] <= (2*(ulong)LONG_MAX) / 3)
+  if (lgefint(k) == 3 && uel(k,2) <= (2*(ulong)LONG_MAX) / 3)
   {
     ulong kk = k[2], hh = umodiu(h, kk);
     long s1, s2;
@@ -2751,7 +2754,7 @@ aut_factor(GEN U, GEN z)
  * \sum_{n = -1}^{N-1} c(n) (-10n \sigma_3(N-n) + 21 \sigma_5(N-n))
  * = c(N) (N+1)/24 */
 static GEN
-ser_j(long prec)
+ser_j(long prec, long v)
 {
   GEN j, J, K = mkvecsmall2(3,5), S = cgetg(prec+1, t_VEC);
   long i, n;
@@ -2762,7 +2765,7 @@ ser_j(long prec)
     gel(S,n) = s;
   }
   J = cgetg(prec+2, t_SER),
-  J[1] = evalvarn(0)|evalsigne(1)|evalvalp(-1);
+  J[1] = evalvarn(v)|evalsigne(1)|evalvalp(-1);
   j = J+3;
   gel(j,-1) = gen_1;
   gel(j,0) = utoipos(744);
@@ -2791,11 +2794,13 @@ jell(GEN x, long prec)
 
   if (!is_scalar_t(tx))
   {
-    if (gequalX(x)) { h = ser_j(precdl); setvarn(h, varn(x)); return h; }
-    q = toser_i(x);
-    if (!q) pari_err_TYPE("ellj",x);
-    h = ser_j(lg(q) - 2);
-    return gerepileupto(av, gsubst(h, 0, q));
+    long v;
+    if (gequalX(x)) return ser_j(precdl, varn(x));
+    q = toser_i(x); if (!q) pari_err_TYPE("ellj",x);
+    v = fetch_var_higher();
+    h = ser_j(lg(q)-2, v);
+    h = gsubst(h, v, q);
+    delete_var(); return gerepileupto(av, h);
   }
   if (tx == t_PADIC)
   {
@@ -2817,7 +2822,7 @@ jell(GEN x, long prec)
      * but inteta(q) costly and useless if expo(q) << 1  => inteta(q) = 1.
      * log_2 ( exp(-2Pi Im tau) ) < -prec2nbits(prec)
      * <=> Im tau > prec2nbits(prec) * log(2) / 2Pi */
-    long C = (long)prec2nbits_mul(prec, LOG2/(2*PI));
+    long C = (long)prec2nbits_mul(prec, LOG2/(2*M_PI));
     q = exp_IPiC(gmul2n(x,1), prec); /* e(x) */
     if (gcmpgs(gel(x,2), C) > 0) /* eta(q(x)) = 1 : no need to compute q(2x) */
       h = q;
@@ -3028,7 +3033,7 @@ weberf1(GEN x, long prec)
   z = apply_eta_correction(z, st_a, st_b, gen_0, NULL, prec);
   return gerepileupto(av, z);
 }
-/* e(-1/24) * eta((x+1)/2) / eta(x) */
+/* exp(-I*Pi/24) * eta((x+1)/2) / eta(x) */
 GEN
 weberf(GEN x, long prec)
 {
@@ -3045,7 +3050,7 @@ weberf(GEN x, long prec)
   st_b = eta_correction(b, Ub, 1);
   t0 = mkfrac(gen_m1, utoipos(24));
   z = apply_eta_correction(z, st_a, st_b, t0, NULL, prec);
-  if (typ(z) == t_COMPLEX && isexactzero(real_i(a)))
+  if (typ(z) == t_COMPLEX && isexactzero(real_i(x)))
     z = gerepilecopy(av, gel(z,1));
   else
     z = gerepileupto(av, z);
@@ -3079,7 +3084,7 @@ GEN
 theta(GEN q, GEN z, long prec)
 {
   long l, n;
-  pari_sp av = avma, av2, lim;
+  pari_sp av = avma, av2;
   GEN s, c, snz, cnz, s2z, c2z, ps, qn, y, zy, ps2, k, zold;
 
   l = precision(q);
@@ -3103,7 +3108,7 @@ theta(GEN q, GEN z, long prec)
   c2z = gsubgs(gmul2n(gsqr(c),1), 1); /* cos 2z */
   snz = s;
   cnz = c; y = s;
-  av2 = avma; lim = stack_lim(av2,2);
+  av2 = avma;
   for (n = 3;; n += 2)
   {
     long e;
@@ -3117,7 +3122,7 @@ theta(GEN q, GEN z, long prec)
     c = gsub(gmul(cnz, c2z), gmul(snz,s2z));
     snz = s; /* sin nz */
     cnz = c; /* cos nz */
-    if (low_stack(lim, stack_lim(av,2)))
+    if (gc_needed(av,2))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"theta (n = %ld)", n);
       gerepileall(av2, 5, &snz, &cnz, &ps, &qn, &y);
@@ -3168,7 +3173,7 @@ static GEN
 vecthetanullk_loop(GEN q2, long k, long prec)
 {
   GEN ps, qn = gen_1, y = const_vec(k, gen_1);
-  pari_sp av = avma, lim = stack_lim(av,2);
+  pari_sp av = avma;
   const long bit = prec2nbits(prec);
   long i, n;
 
@@ -3184,7 +3189,7 @@ vecthetanullk_loop(GEN q2, long k, long prec)
       P = mulii(P, N2);
     }
     if (gexpo(t) < -bit) return y;
-    if (low_stack(lim, stack_lim(av,2)))
+    if (gc_needed(av,2))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"vecthetanullk_loop, n = %ld",n);
       gerepileall(av, 3, &qn, &ps, &y);
@@ -3256,7 +3261,7 @@ mplambertW0(GEN y)
     x = mulrr(x, divrr(subsr(1, mplog(divrr(x,y))), addrs(x,1)));
   } while (expo(tmp) - expo(subrr(x,tmp)) < bitprec);
   return x;
-};
+}
 
 /* Lambert W function using Newton, increasing prec */
 GEN
@@ -3265,7 +3270,7 @@ mplambertW(GEN y)
   pari_sp av = avma;
   GEN x;
   long p = 1, s = signe(y);
-  ulong mask = quadratic_prec_mask(lg(y)-1);
+  ulong mask = quadratic_prec_mask(realprec(y)-1);
 
   if (s<0) pari_err_DOMAIN("Lw", "y", "<", gen_0, y);
   if(s==0) return rcopy(y);

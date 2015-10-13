@@ -604,23 +604,44 @@ gprec_wtrunc(GEN x, long pr)
 /********************************************************************/
 /**                  LAPLACE TRANSFORM (OF A SERIES)               **/
 /********************************************************************/
-GEN
-laplace(GEN x)
+static GEN
+serlaplace(GEN x)
 {
-  pari_sp av = avma;
   long i, l = lg(x), e = valp(x);
-  GEN y, t;
-
-  if (typ(x) != t_SER) pari_err_TYPE("laplace",x);
+  GEN t, y = cgetg(l,t_SER);
   if (e < 0) pari_err_DOMAIN("laplace","valuation","<",gen_0,stoi(e));
-  y = cgetg(l,t_SER);
   t = mpfact(e); y[1] = x[1];
   for (i=2; i<l; i++)
   {
     gel(y,i) = gmul(t, gel(x,i));
     e++; t = mului(e,t);
   }
-  return gerepilecopy(av,y);
+  return y;
+}
+static GEN
+pollaplace(GEN x)
+{
+  long i, e = 0, l = lg(x);
+  GEN t = gen_1, y = cgetg(l,t_POL);
+  y[1] = x[1];
+  for (i=2; i<l; i++)
+  {
+    gel(y,i) = gmul(t, gel(x,i));
+    e++; t = mului(e,t);
+  }
+  return y;
+}
+GEN
+laplace(GEN x)
+{
+  pari_sp av = avma;
+  switch(typ(x))
+  {
+    case t_POL: x = pollaplace(x); break;
+    case t_SER: x = serlaplace(x); break;
+    default: pari_err_TYPE("laplace",x);
+  }
+  return gerepilecopy(av, x);
 }
 
 /********************************************************************/
@@ -635,8 +656,12 @@ convol(GEN x, GEN y)
   if (typ(x) != t_SER) pari_err_TYPE("convol",x);
   if (typ(y) != t_SER) pari_err_TYPE("convol",y);
   if (varn(y) != vx) pari_err_VAR("convol", x,y);
-  ex = valp(x); lx = lg(x) + ex; x -= ex;
-  ey = valp(y); ly = lg(y) + ey; y -= ey;
+  ex = valp(x);
+  ey = valp(y);
+  if (ser_isexactzero(x))
+    return scalarser(gadd(RgX_get_0(x), RgX_get_0(y)), varn(x), maxss(ex,ey));
+  lx = lg(x) + ex; x -= ex;
+  ly = lg(y) + ey; y -= ey;
   /* inputs shifted: x[i] and y[i] now correspond to monomials of same degree */
   if (ly < lx) lx = ly; /* min length */
   if (ex < ey) ex = ey; /* max valuation */
@@ -663,7 +688,7 @@ dirval(GEN x)
 GEN
 dirmul(GEN x, GEN y)
 {
-  pari_sp av = avma, lim = stack_lim(av, 1);
+  pari_sp av = avma;
   long nx, ny, nz, dx, dy, i, j, k;
   GEN z;
 
@@ -684,9 +709,9 @@ dirmul(GEN x, GEN y)
       for (k=dy,i=j*dy; i<=nz; i+=j,k++) gel(z,i) = gsub(gel(z,i),gel(y,k));
     else
       for (k=dy,i=j*dy; i<=nz; i+=j,k++) gel(z,i) = gadd(gel(z,i),gmul(c,gel(y,k)));
-    if (low_stack(lim, stack_lim(av,1)))
+    if (gc_needed(av,2))
     {
-      if (DEBUGLEVEL) err_printf("doubling stack in dirmul\n");
+      if (DEBUGMEM>1) pari_warn(warnmem,"dirmul, %ld/%ld",j,nx);
       z = gerepilecopy(av,z);
     }
   }
@@ -696,9 +721,9 @@ dirmul(GEN x, GEN y)
 GEN
 dirdiv(GEN x, GEN y)
 {
-  pari_sp av = avma;
-  long nx,ny,nz,dx,dy,i,j;
-  GEN z,p1;
+  pari_sp av = avma, av2;
+  long nx,ny,nz, dx,dy, i,j,k;
+  GEN p1;
 
   if (typ(x)!=t_VEC) pari_err_TYPE("dirdiv",x);
   if (typ(y)!=t_VEC) pari_err_TYPE("dirdiv",y);
@@ -706,20 +731,29 @@ dirdiv(GEN x, GEN y)
   dy = dirval(y); ny = lg(y)-1;
   if (dy != 1 || !ny) pari_err_INV("dirdiv",y);
   nz = minss(nx,ny*dx); p1 = gel(y,1);
-  if (!gequal1(p1)) { y = gdiv(y,p1); x = gdiv(x,p1); } else x = leafcopy(x);
-  z = zerovec(nz);
+  if (!gequal1(p1))
+  { y = gdiv(y,p1); av2 = avma; x = gdiv(x,p1); }
+  else
+  { av2 = avma; x = leafcopy(x); }
+  for (j=1; j<dx; j++) gel(x,j) = gen_0;
+  setlg(x,nz+1);
   for (j=dx; j<=nz; j++)
   {
-    GEN c = gel(x,j); gel(z,j) = c;
+    GEN c = gel(x,j);
     if (gequal0(c)) continue;
     if (gequal1(c))
-      for (i=j+j; i<=nz; i+=j) gel(x,i) = gsub(gel(x,i),gel(y,i/j));
+      for (i=j+j,k=2; i<=nz; i+=j,k++) gel(x,i) = gsub(gel(x,i),gel(y,k));
     else if (gequalm1(c))
-      for (i=j+j; i<=nz; i+=j) gel(x,i) = gadd(gel(x,i),gel(y,i/j));
+      for (i=j+j,k=2; i<=nz; i+=j,k++) gel(x,i) = gadd(gel(x,i),gel(y,k));
     else
-      for (i=j+j; i<=nz; i+=j) gel(x,i) = gsub(gel(x,i),gmul(c,gel(y,i/j)));
+      for (i=j+j,k=2; i<=nz; i+=j,k++) gel(x,i) = gsub(gel(x,i),gmul(c,gel(y,k)));
+    if (gc_needed(av2,2))
+    {
+      if (DEBUGMEM>1) pari_warn(warnmem,"dirdiv, %ld/%ld",j,nz);
+      x = gerepilecopy(av2,x);
+    }
   }
-  return gerepilecopy(av,z);
+  return gerepilecopy(av,x);
 }
 
 /*******************************************************************/
@@ -783,7 +817,7 @@ binomial(GEN n, long k)
     {
       y = cgetg(k+1,t_VEC);
       for (i=1; i<=k; i++) gel(y,i) = subis(n,i-1);
-      y = divide_conquer_prod(y,mulii);
+      y = ZV_prod(y);
     }
     y = diviiexact(y, mpfact(k));
     return gerepileuptoint(av, y);
@@ -797,9 +831,7 @@ binomial(GEN n, long k)
 
   y = cgetg(k+1,t_VEC);
   for (i=1; i<=k; i++) gel(y,i) = gsubgs(n,i-1);
-  y = divide_conquer_prod(y,gmul);
-  y = gdiv(y, mpfact(k));
-  return gerepileupto(av, y);
+  return gerepileupto(av, gdiv(RgV_prod(y), mpfact(k)));
 }
 
 /* Assume n >= 0, return bin, bin[k+1] = binomial(n, k) */
@@ -829,7 +861,7 @@ vecbinome(long n)
 GEN
 stirling2(ulong n, ulong m)
 {
-  pari_sp av = avma, lim = stack_lim(av, 2);
+  pari_sp av = avma;
   GEN s, bmk;
   ulong k;
   if (n==0) return (m == 0)? gen_1: gen_0;
@@ -845,7 +877,7 @@ stirling2(ulong n, ulong m)
     c = odd(m)? subii(mkn,kn): addii(mkn,kn);
     c = mulii(bmk, c);
     s = odd(k)? subii(s, c): addii(s, c);
-    if (low_stack(lim, stack_lim(av,2)))
+    if (gc_needed(av,2))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"stirling2");
       gerepileall(av, 2, &s, &bmk);
@@ -911,27 +943,27 @@ stirling(long n, long m, long flag)
 GEN
 numtoperm(long n, GEN x)
 {
-  pari_sp av, lim;
+  pari_sp av;
   ulong i, r;
   GEN v;
 
   if (n < 0) pari_err_DOMAIN("numtoperm", "n", "<", gen_0, stoi(n));
   if (typ(x) != t_INT) pari_err_TYPE("numtoperm",x);
   v = cgetg(n+1, t_VEC); if (n==0) return v;
-  v[n] = 1; av = avma; lim = stack_lim(av,2);
+  uel(v,n) = 1; av = avma;
   if (signe(x) <= 0) x = modii(x, mpfact(n));
   for (r=n-1; r>=1; r--)
   {
     ulong a;
     x = diviu_rem(x, n+1-r,&a);
     for (i=r+1; i<=(ulong)n; i++)
-      if((ulong)v[i]>a) v[i]++;
-    v[r] = a+1;
-    if (low_stack(lim, stack_lim(av,2)))
+      if (uel(v,i) > a) uel(v,i)++;
+    uel(v,r) = a+1;
+    if (gc_needed(av,2))
       x = gerepileuptoint(av, x);
   }
   avma = av;
-  for (i=1; i<=(ulong)n; i++) gel(v,i) = utoipos(v[i]);
+  for (i=1; i<=(ulong)n; i++) gel(v,i) = utoipos(uel(v,i));
   return v;
 }
 
@@ -939,7 +971,7 @@ GEN
 permtonum(GEN p)
 {
   long n = lg(p)-1, i, r;
-  pari_sp av = avma, av2, lim;
+  pari_sp av = avma, av2;
   GEN v, x;
 
   if (!is_vec_t(typ(p))) pari_err_TYPE("permtonum",p);
@@ -950,14 +982,14 @@ permtonum(GEN p)
     if (typ(pi) != t_INT) pari_err_TYPE("permtonum",pi);
     v[i] = itos(pi);
   }
-  x = gen_0; av2 = avma; lim = stack_lim(av2,2);
+  x = gen_0; av2 = avma;
   for (i=1; i<=n; i++)
   {
     long vi = v[i];
     x = i==1 ? stoi(v[1]-1): addiu(mulis(x,n+1-i),vi-1);
     for (r=i+1; r<=n; r++)
       if (v[r]>vi) v[r]--;
-    if (low_stack(lim, stack_lim(av,2)))
+    if (gc_needed(av,2))
       x = gerepileuptoint(av2, x);
   }
   return gerepileuptoint(av, x);
@@ -985,7 +1017,7 @@ polrecip(GEN x)
 GEN
 RgV_polint(GEN X, GEN Y, long v)
 {
-  pari_sp av0 = avma, av, lim;
+  pari_sp av0 = avma, av;
   GEN Q, P = NULL;
   long i, l = lg(Y);
   if (!X)
@@ -993,7 +1025,7 @@ RgV_polint(GEN X, GEN Y, long v)
     X = cgetg(l, t_VEC);
     for (i=1; i<l; i++) gel(X,i) = utoipos(i);
   }
-  Q = roots_to_pol(X, v); av = avma; lim = stack_lim(av,2);
+  Q = roots_to_pol(X, v); av = avma;
   for (i=1; i<l; i++)
   {
     GEN inv, T, dP;
@@ -1002,7 +1034,7 @@ RgV_polint(GEN X, GEN Y, long v)
     inv = ginv(poleval(T,gel(X,i)));
     dP = RgX_Rg_mul(T, gmul(gel(Y,i),inv));
     P = P? RgX_add(P, dP): dP;
-    if (low_stack(lim, stack_lim(av,2)))
+    if (gc_needed(av,2))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"FpV_polint");
       P = gerepileupto(av, P);
@@ -1312,7 +1344,9 @@ static void
 init_sort(GEN *x, long *tx, long *lx)
 {
   *tx = typ(*x);
-  if (*tx == t_LIST) {
+  if (*tx == t_LIST)
+  {
+    if (list_typ(*x)!=t_LIST_RAW) pari_err_TYPE("sort",*x);
     *x = list_data(*x);
     *lx = *x? lg(*x): 1;
   } else {
@@ -1641,7 +1675,7 @@ cmp_RgX(GEN x, GEN y)
 /**                   MERGE & SORT FACTORIZATIONS                  **/
 /********************************************************************/
 /* merge fx, fy two factorizations, whose 1st column is sorted in strictly
- * increasing order wrt cmp. Keep 0 exponents. */
+ * increasing order wrt cmp */
 GEN
 merge_factor(GEN fx, GEN fy, void *data, int (*cmp)(void *,GEN,GEN))
 {
@@ -1659,7 +1693,11 @@ merge_factor(GEN fx, GEN fy, void *data, int (*cmp)(void *,GEN,GEN))
     if (s < 0)
     { gel(M,m) = gel(x,ix); gel(E,m) = gel(e,ix); ix++; }
     else if (s == 0)
-    { gel(M,m) = gel(x,ix); gel(E,m) = addii(gel(e,ix), gel(f,iy)); iy++; ix++; }
+    {
+      GEN z = gel(x,ix), g = addii(gel(e,ix), gel(f,iy));
+      iy++; ix++; if (!signe(g)) continue;
+      gel(M,m) = z; gel(E,m) = g;
+    }
     else
     { gel(M,m) = gel(y,iy); gel(E,m) = gel(f,iy); iy++; }
     m++;
@@ -1742,7 +1780,9 @@ gtoset(GEN x)
   {
     case t_VEC:
     case t_COL: lx = lg(x); break;
-    case t_LIST: x = list_data(x); lx = x? lg(x): 1; break;
+    case t_LIST:
+      if (list_typ(x)==t_LIST_MAP) return mapdomain(x);
+      x = list_data(x); lx = x? lg(x): 1; break;
     case t_VECSMALL: lx = lg(x); x = zv_to_ZV(x); break;
     default: return mkveccopy(x);
   }
@@ -1771,7 +1811,9 @@ setsearch(GEN T, GEN y, long flag)
   switch(typ(T))
   {
     case t_VEC: lx = lg(T); break;
-    case t_LIST: T = list_data(T); lx = T? lg(T): 1; break;
+    case t_LIST:
+    if (list_typ(T) != t_LIST_RAW) pari_err_TYPE("setsearch",T);
+    T = list_data(T); lx = T? lg(T): 1; break;
     default: pari_err_TYPE("setsearch",T);
       return 0; /*not reached*/
   }

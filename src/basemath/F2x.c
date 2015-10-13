@@ -190,6 +190,28 @@ Rg_to_F2xq(GEN x, GEN T)
   return NULL; /* not reached */
 }
 
+ulong
+F2x_eval(GEN P, ulong x)
+{
+  if (odd(x))
+  {
+    long i, lP = lg(P);
+    ulong c = 0;
+    for (i=2; i<lP; i++)
+      c ^= P[i];
+#ifdef LONG_IS_64BIT
+    c ^= c >> 32;
+#endif
+    c ^= c >> 16;
+    c ^= c >>  8;
+    c ^= c >>  4;
+    c ^= c >>  2;
+    c ^= c >>  1;
+    return c & 1;
+  }
+  else return F2x_coeff(P,0);
+}
+
 GEN
 F2x_add(GEN x, GEN y)
 {
@@ -660,26 +682,26 @@ F2x_deriv(GEN z)
 GEN
 F2x_gcd(GEN a, GEN b)
 {
-  pari_sp av = avma, lim = stack_lim(av,2);
+  pari_sp av = avma;
   if (lg(b) > lg(a)) swap(a, b);
   while (lgpol(b))
   {
     GEN c = F2x_rem(a,b);
     a = b; b = c;
-    if (low_stack(lim,stack_lim(av,2)))
+    if (gc_needed(av,2))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"F2x_gcd (d = %ld)",F2x_degree(c));
       gerepileall(av,2, &a,&b);
     }
   }
-  if (low_stack(lim,stack_lim(av,2))) a = gerepileuptoleaf(av, a);
+  if (gc_needed(av,2)) a = gerepileuptoleaf(av, a);
   return a;
 }
 
 GEN
 F2x_extgcd(GEN a, GEN b, GEN *ptu, GEN *ptv)
 {
-  pari_sp av=avma, lim = stack_lim(av,2);
+  pari_sp av=avma;
   GEN u,v,d,d1,v1;
   long vx = a[1];
   d = a; d1 = b;
@@ -690,7 +712,7 @@ F2x_extgcd(GEN a, GEN b, GEN *ptu, GEN *ptv)
     v = F2x_add(v,F2x_mul(q,v1));
     u=v; v=v1; v1=u;
     u=r; d=d1; d1=u;
-    if (low_stack(lim,stack_lim(av,2)))
+    if (gc_needed(av,2))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"F2x_extgcd (d = %ld)",F2x_degree(d));
       gerepileall(av,5, &d,&d1,&u,&v,&v1);
@@ -698,14 +720,14 @@ F2x_extgcd(GEN a, GEN b, GEN *ptu, GEN *ptv)
   }
   if (ptu) *ptu = F2x_div(F2x_add(d, F2x_mul(b,v)), a);
   *ptv = v;
-  if (low_stack(lim,stack_lim(av,2))) gerepileall(av,ptu?3:2,&d,ptv,ptu);
+  if (gc_needed(av,2)) gerepileall(av,ptu?3:2,&d,ptv,ptu);
   return d;
 }
 
 static GEN
 F2x_halfgcd_i(GEN a, GEN b)
 {
-  pari_sp av=avma, lim = stack_lim(av,2);
+  pari_sp av=avma;
   GEN u,u1,v,v1;
   long vx = a[1];
   long n = (F2x_degree(a)+1)>>1;
@@ -717,7 +739,7 @@ F2x_halfgcd_i(GEN a, GEN b)
     a = b; b = r; swap(u,u1); swap(v,v1);
     u1 = F2x_add(u1, F2x_mul(u, q));
     v1 = F2x_add(v1, F2x_mul(v, q));
-    if (low_stack(lim,stack_lim(av,2)))
+    if (gc_needed(av,2))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"F2x_halfgcd (d = %ld)",F2x_degree(b));
       gerepileall(av,6, &a,&b,&u1,&v1,&u,&v);
@@ -907,16 +929,6 @@ F2xq_conjvec(GEN x, GEN T)
   return z;
 }
 
-GEN
-random_F2x(long d, long vs)
-{
-  long i, l = nbits2lg(d+1);
-  GEN y = cgetg(l,t_VECSMALL); y[1] = vs;
-  for (i=2; i<l; i++) y[i] = pari_rand();
-  y[l-1] &= (1UL<<remsBIL(d))-1UL;
-  return F2x_renormalize(y,l);
-}
-
 static GEN
 _F2xq_pow(void *data, GEN x, GEN n)
 {
@@ -977,7 +989,6 @@ F2x_is_smooth(GEN g, long r)
     if (F2x_degree(f)==0) return 1;
     g = F2x_issquare(f) ? F2x_sqrt(f): f;
   }
-  return 0;
 }
 
 static GEN
@@ -1084,7 +1095,7 @@ F2xq_log_Coppersmith_d(GEN W, GEN g, long r, long n, GEN T, GEN mo)
 static GEN
 F2xq_log_find_rel(GEN b, long r, GEN T, GEN *g, ulong *e)
 {
-  pari_sp av = avma, lim = stack_lim(av,2);
+  pari_sp av = avma;
   while (1)
   {
     GEN M;
@@ -1103,7 +1114,7 @@ F2xq_log_find_rel(GEN b, long r, GEN T, GEN *g, ulong *e)
         return rel;
       }
     }
-    if (low_stack(lim, stack_lim(av,2)))
+    if (gc_needed(av,2))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"F2xq_log_find_rel");
       *g = gerepileuptoleaf(av, *g);

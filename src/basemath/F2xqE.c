@@ -71,6 +71,39 @@ F2xqE_changepointinv(GEN x, GEN ch, GEN T)
 }
 
 static GEN
+nonzerotrace_F2xq(GEN T)
+{
+  pari_sp av = avma;
+  long n = F2x_degree(T), vs = T[1];
+  GEN a;
+  if (odd(n))
+    return pol1_F2x(vs);
+  do
+  {
+    avma = av;
+    a = random_F2x(n, vs);
+  } while (F2xq_trace(a, T)==0);
+  return a;
+}
+
+void
+F2xq_elltwist(GEN a, GEN a6, GEN T, GEN *pt_a, GEN *pt_a6)
+{
+  pari_sp av = avma;
+  GEN n = nonzerotrace_F2xq(T);
+  if (typ(a)==t_VECSMALL)
+  {
+    *pt_a = gerepileuptoleaf(av, F2x_add(n, a));
+    *pt_a6 = vecsmall_copy(a6);
+  } else
+  {
+    GEN a6t = F2x_add(a6, F2xq_mul(n, F2xq_sqr(gel(a,1), T), T));
+    *pt_a6 = gerepileuptoleaf(av, a6t);
+    *pt_a = vecsmall_copy(a);
+  }
+}
+
+static GEN
 F2xqE_dbl_slope(GEN P, GEN a, GEN T, GEN *slope)
 {
   GEN x, y, Q;
@@ -311,7 +344,7 @@ F2xqE_tangent_update(GEN R, GEN Q, GEN a2, GEN T, GEN *pt_R)
     *pt_R = ellinf();
     return F2xqE_vert(R, Q, T);
   } else {
-    GEN slope, tmp1, tmp2;
+    GEN slope = NULL, tmp1, tmp2;
     *pt_R = F2xqE_dbl_slope(R, a2, T, &slope);
     tmp1 = F2x_add(gel(Q, 1), gel(R, 1));
     tmp2 = F2x_add(F2xq_mul(tmp1, slope, T), gel(R,2));
@@ -346,7 +379,7 @@ F2xqE_chord_update(GEN R, GEN P, GEN Q, GEN a2, GEN T, GEN *pt_R)
       return F2xqE_vert(R, Q, T);
     }
   } else {
-    GEN slope, tmp1, tmp2;
+    GEN slope = NULL, tmp1, tmp2;
     *pt_R = F2xqE_add_slope(P, R, a2, T, &slope);
     tmp1  = F2xq_mul(F2x_add(gel(Q, 1), gel(R, 1)), slope, T);
     tmp2  = F2x_add(tmp1, gel(R, 2));

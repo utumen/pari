@@ -279,7 +279,7 @@ factmz(GEN Q, GEN p, long *maxord)
   }
   if (m >= 3 && degpol(z) == 2)
   {
-    GEN F = factmod(z,p);
+    GEN F = FpX_factor(z,p);
     z = gcoeff(F,1,1);
   }
   *maxord = m; return z;
@@ -467,6 +467,16 @@ end:
   return polf;
 }
 
+/* a in Q[i], return a^3 mod 3 */
+static GEN
+zi_pow3mod(GEN a)
+{
+  GEN x, y;
+  if (typ(a) != t_COMPLEX) return gmodgs(a,3);
+  x = gmodgs(gel(a,1), 3);
+  y = gmodgs(gel(a,2), 3);
+  return mkcomplex(x, negi(y));
+}
 static GEN
 polymini_zi(GEN pol) /* polynome minimal dans Z[i] */
 {
@@ -494,7 +504,7 @@ polymini_zi(GEN pol) /* polynome minimal dans Z[i] */
     }
     RgX_to_6(polh, &a0,&a1,&a2,&a3,&a4,&a5,&a6);
     if (!gequal0(theta) || !myval_zi(a4) || !myval_zi(a5)) break;
-    rac = Fp_neg(Fp_powu(Fp_div(a6, a3, p), 3, p), p);
+    rac = zi_pow3mod(gdiv(a6, gneg(a3)));
   }
   if (alpha && myval_zi(a0) >= 3 && myval_zi(a1) >= 2 && myval_zi(a2) >= 1)
   {
@@ -505,23 +515,13 @@ polymini_zi(GEN pol) /* polynome minimal dans Z[i] */
   return mkvec3(theta, stoi(alpha), stoi(beta));
 }
 
-/* u in Z[i,Y]/(Y^2-3), compute u mod Y */
-static GEN
-zi2mod(GEN u)
-{
-  GEN a,b,unmodp = mkintmod(gen_1, stoi(3));
-  u = RgX_coeff(lift(u),0);
-  a = gmul(unmodp,real_i(u));
-  b = gmul(unmodp,imag_i(u));
-  return gadd(a,gmul(b,gen_I()));
-}
 /* pol is a ZX, minimal polynomial over Z_3[i,Y]/(Y^2-3) */
 static GEN
 polymini_zi2(GEN pol)
 {
-  long alpha, beta, v = MAXVARN;
+  long alpha, beta;
   GEN a0, a1, a2, a3, a4, a5, a6;
-  GEN p, polh, rac, theta, b3, b6, y = pol_x(v);
+  GEN p, polh, rac, theta, y = pol_x(fetch_var());
 
   p = stoi(3);
   if (polval(pol,p)) pari_err_BUG("polymini_zi2 [polynomial not minimal]");
@@ -529,7 +529,11 @@ polymini_zi2(GEN pol)
   polh = pol;
   polh = gdivgs(RgX_unscale(polh, y),27); /* H(y*x) / 27 */
   if (myval_zi2(RgX_coeff(polh,4)) <= 0 ||
-      myval_zi2(RgX_coeff(polh,2)) <= 0) return mkcol2(gen_0, gen_0);
+      myval_zi2(RgX_coeff(polh,2)) <= 0)
+  {
+    (void)delete_var();
+    return mkcol2(gen_0, gen_0);
+  }
 
   if (myval_zi2(gsub(RgX_coeff(polh,6), RgX_coeff(polh,0))) > 0)
     rac = gen_I();
@@ -552,9 +556,9 @@ polymini_zi2(GEN pol)
     }
     RgX_to_6(polh, &a0,&a1,&a2,&a3,&a4,&a5,&a6);
     if (!gequal0(theta) || !myval_zi2(a4) || !myval_zi2(a5)) break;
-    b3 = zi2mod(a3);
-    b6 = zi2mod(a6);
-    rac = lift(gpowgs(gdiv(b6,gneg(b3)), 3));
+    a3 = liftpol_shallow(a3); if (typ(a3)==t_POL) a3 = RgX_coeff(a3,0);
+    a6 = liftpol_shallow(a6); if (typ(a6)==t_POL) a6 = RgX_coeff(a6,0);
+    rac = zi_pow3mod(gdiv(a6,gneg(a3)));
   }
   if (alpha)
   {
@@ -566,6 +570,7 @@ polymini_zi2(GEN pol)
     }
     else pari_err_BUG("polymini_zi2 [alpha]");
   }
+  (void)delete_var();
   return mkcol2(theta, stoi(beta));
 }
 
@@ -877,7 +882,7 @@ tame_2(struct igusa *I, struct igusa_p *Ip, long v12)
       {
         case 0: condp = 4;
           Ip->type = stack_sprintf("[I*{%ld-0-0}] page 171",d/2);
-          Ip->neron = concat(dicyclic(2,2),groupH(d/2)); break;
+          Ip->neron = gconcat(dicyclic(2,2),groupH(d/2)); break;
         case 1:
           switch(q)
           {
@@ -978,7 +983,7 @@ tame_3(struct igusa *I, struct igusa_p *Ip, long v12)
       {
         case 0: condp = 4;
           Ip->type = stack_sprintf("[I*{%ld-%ld-0}] page 180", d1/2,d2/2);
-          Ip->neron = concat(groupH(d1/2),groupH(d2/2)); break;
+          Ip->neron = gconcat(groupH(d1/2),groupH(d2/2)); break;
         case 1:
           switch(flc)
           {
@@ -1034,7 +1039,7 @@ tame_4(struct igusa *I, struct igusa_p *Ip, long v12)
       {
         case 0: condp = 4;
           Ip->type = stack_sprintf("[I*{%ld-%ld-%ld}] page 183",d1/2,d2/2,d3/2);
-          Ip->neron = concat(groupH(g/4), groupH(2-((h&2)>>1))); break;
+          Ip->neron = gconcat(groupH(g/4), groupH(2-((h&2)>>1))); break;
         case 1:
           if      (d1 == d2 || d1 == d3) f2 = d1;
           else if (d2 == d3) f2 = d2;
@@ -1461,7 +1466,7 @@ tame_6(struct igusa *I, struct igusa_p *Ip, GEN dk,
       {
         case 0: condp = 4;
           Ip->type=stack_sprintf("[I*{0}-I*{%ld}-%ld] page 171", d1/2,(d-2)/2);
-          Ip->neron = concat(groupH(d1/2), dicyclic(2,2)); break;
+          Ip->neron = gconcat(groupH(d1/2), dicyclic(2,2)); break;
         case 1: return labelm3(polh,theta,alpha,dismin,I,Ip);
         default: pari_err_BUG("tame6 [bug44]");
       }
@@ -1490,7 +1495,7 @@ tame_6(struct igusa *I, struct igusa_p *Ip, GEN dk,
               Ip->neron = dicyclic(2,d1/4); break;
             case 2: case 3: condp = 4;
               Ip->type=stack_sprintf("[III*-I*{%ld}-%ld] page 177",d1/4,(d-5)/4);
-              Ip->neron = concat(groupH(d1/4), cyclic(2)); break;
+              Ip->neron = gconcat(groupH(d1/4), cyclic(2)); break;
               break;
             default: pari_err_BUG("tame6 [bug46]");
           }
@@ -1503,7 +1508,7 @@ tame_6(struct igusa *I, struct igusa_p *Ip, GEN dk,
               Ip->neron = dicyclic(2,d1/4); break;
             case 1: case 2: condp = 4;
               Ip->type=stack_sprintf("[III-I*{%ld}-%ld] page 177",d1/4,(d-3)/4);
-              Ip->neron = concat(groupH(d1/4), cyclic(2)); break;
+              Ip->neron = gconcat(groupH(d1/4), cyclic(2)); break;
             default: pari_err_BUG("tame6 [bug47]");
           }
           break;
@@ -1521,7 +1526,7 @@ tame_6(struct igusa *I, struct igusa_p *Ip, GEN dk,
               Ip->neron = cyclic(d1/6); break;
             case 3: case 4: condp = 4;
               Ip->type=stack_sprintf("[IV*-I*{%ld}-%ld] page 174",d1/6,(d-7)/6);
-              Ip->neron = concat(groupH(d1/6), cyclic(3)); break;
+              Ip->neron = gconcat(groupH(d1/6), cyclic(3)); break;
             default: pari_err_BUG("tame6 [bug49]");
           }
           break;
@@ -1539,7 +1544,7 @@ tame_6(struct igusa *I, struct igusa_p *Ip, GEN dk,
               Ip->neron = cyclic(d1/6); break;
             case 2: case 3: condp = 4;
               Ip->type=stack_sprintf("[IV-I*{%ld}-%ld] page 174",d1/6,(d-5)/6);
-              Ip->neron = concat(groupH(d1/6), cyclic(3)); break;
+              Ip->neron = gconcat(groupH(d1/6), cyclic(3)); break;
             default: pari_err_BUG("tame6 [bug50]");
           }
           break;
@@ -1581,7 +1586,7 @@ tame_7(struct igusa *I, struct igusa_p *Ip, GEN dk,
       {
         condp = 4;
         Ip->type = stack_sprintf("[I*{%ld}-I*{%ld}-%ld] page 180", d1/2,d2/2,(d-2)/2);
-        Ip->neron = concat(groupH(d1/2),groupH(d2/2));
+        Ip->neron = gconcat(groupH(d1/2),groupH(d2/2));
       }
       else
       {
@@ -1589,7 +1594,7 @@ tame_7(struct igusa *I, struct igusa_p *Ip, GEN dk,
         if (d1 != d2) return labelm3(polh,theta,alpha,dismin,I,Ip);
         condp = 3; H = groupH(d1/2);
         Ip->type = stack_sprintf("[I{%ld}-I*{%ld}-%ld] page 180", d1/2,d1/2,(d-1)/2);
-        Ip->neron = concat(H, H);
+        Ip->neron = gconcat(H, H);
       }
       break;
     case 4: condp = 4;
@@ -1758,7 +1763,7 @@ litredtp(long alpha, long alpha1, GEN theta, GEN theta1, GEN polh, GEN polh1,
     }
     if (Ip->r1)
     { /* (6,0) */
-      Ip->neron = concat(cyclic(d-indice),groupH(indice));
+      Ip->neron = gconcat(cyclic(d-indice),groupH(indice));
       if (Ip->tt == 6)
         Ip->type = stack_sprintf("[I*{%ld}-I{%ld}-%ld] page 170",indice,d-indice,R);
       else
@@ -1766,7 +1771,7 @@ litredtp(long alpha, long alpha1, GEN theta, GEN theta1, GEN polh, GEN polh1,
     }
     else
     { /* (0,6) */
-      Ip->neron = concat(cyclic(indice),groupH(d-indice));
+      Ip->neron = gconcat(cyclic(indice),groupH(d-indice));
       if (Ip->tt == 6)
         Ip->type = stack_sprintf("[I{%ld}-I*{%ld}-%ld] page 170", indice,d-indice,R);
       else
@@ -1780,7 +1785,7 @@ litredtp(long alpha, long alpha1, GEN theta, GEN theta1, GEN polh, GEN polh1,
     long comp = get_red(&S1, Ip, polh1, p, alpha1, Ip->r1)
               + get_red(&S,  Ip, polh, p, alpha, Ip->r2);
     Ip->type = stack_sprintf("[%s-%s-%ld] pages %s", S1.t, S.t, R, S.pages);
-    Ip->neron = concat(S1.g, S.g);
+    Ip->neron = gconcat(S1.g, S.g);
     condp = (R >= 0)? dismin-comp+2-12*R: dismin-comp+4;
   }
   if (condp > get_maxc(p)) pari_err_BUG("litredtp [conductor]");
@@ -2115,8 +2120,23 @@ genus2localred(struct igusa *I, struct igusa_p *Ip, GEN p, GEN polmini)
         GEN c = gel(list,i);
         if (!valp(gel(c,2))) prod = RgX_mul(prod,c);
       }
-      if (degpol(prod) > 2) pari_err_BUG("genus2localred [padicfactors 2]");
-      dism = valp(RgX_disc(prod));
+      switch(degpol(prod))
+      {
+        GEN e0, e1, e2;
+        case 0:
+          dism = 0; break;
+        case 1:
+          e1 = gel(prod,3);
+          dism = 2*valp(e1); break;
+        case 2:
+          e0 = gel(prod,2);
+          e1 = gel(prod,3);
+          e2 = gel(prod,4);
+          dism = valp(gsub(gsqr(e1),gmul2n(gmul(e0,e2),2))); break;
+        default:
+          pari_err_BUG("genus2localred [padicfactors 2]");
+          dism = 0;
+      }
       switch(itos(gmulgs(theta,12))+alpha-4)
       {
         case 0:
@@ -2157,24 +2177,46 @@ genus2localred(struct igusa *I, struct igusa_p *Ip, GEN p, GEN polmini)
   return condp;
 }
 
+static long
+chk_pol(GEN P) {
+  switch(typ(P))
+  {
+    case t_INT: break;
+    case t_POL: RgX_check_ZX(P,"genus2red"); return varn(P); break;
+    default: pari_err_TYPE("genus2red", P);
+  }
+  return -1;
+}
+
 /* P,Q are ZX, study Y^2 + Q(X) Y = P(X) */
 GEN
-genus2red(GEN Q, GEN P, GEN p)
+genus2red(GEN PQ, GEN p)
 {
   pari_sp av = avma;
   struct igusa I;
+  GEN P, Q;
   GEN j22, j42, j2j6, a0,a1,a2,a3,a4,a5,a6, V,polr,facto,factp, vecmini, cond;
-  long i, l, dd;
+  long i, l, dd, vP,vQ;
 
-  if (typ(P) != t_POL) pari_err_TYPE("genus2red", P);
-  RgX_check_ZX(P, "genus2red");
-  switch (typ(Q))
+  if (typ(PQ) == t_VEC && lg(PQ) == 3)
   {
-    case t_INT: Q = scalarpol(Q, varn(P)); break;
-    case t_POL:
-      RgX_check_ZX(Q, "genus2red");
-      if (varn(Q) != varn(P)) pari_err_VAR("genus2red",P,Q);
+    P = gel(PQ,1);
+    Q = gel(PQ,2);
   }
+  else
+  {
+    P = PQ;
+    Q = gen_0;
+  }
+
+  vP = chk_pol(P);
+  vQ = chk_pol(Q);
+  if (vP < 0)
+  {
+    if (vQ < 0) pari_err_TYPE("genus2red",mkvec2(P,Q));
+    P = scalarpol(P,vQ);
+  }
+  else if (vQ < 0) Q = scalarpol(Q,vP);
   if (p && typ(p) != t_INT) pari_err_TYPE("genus2red", p);
 
   polr = ZX_add(ZX_sqr(Q), gmul2n(P,2)); /* ZX */

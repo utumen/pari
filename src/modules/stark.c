@@ -19,8 +19,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "pari.h"
 #include "paripriv.h"
 
-#define EXTRA_PREC (DEFAULTPREC-1)
-#define ADD_PREC   (DEFAULTPREC-2)*3
+static const long EXTRA_PREC = DEFAULTPREC-2;
+static const long EXTRA_BITS = 64;
 
 /* ComputeCoeff */
 typedef struct {
@@ -191,7 +191,7 @@ ComputeLift(GEN dataC)
 static GEN
 init_get_chic(GEN c)
 {
-  long i, l = lg(c); /* > 1 */
+  long i, l = lg(c);
   GEN C, D = cgetg(l, t_VEC);
   if (l == 1) C = gen_1;
   else
@@ -207,8 +207,10 @@ get_chic(GEN chi, GEN D)
 {
   long i, l = lg(chi);
   GEN chic = cgetg(l, t_VEC);
-  gel(chic,1) = gel(chi,1);
-  for (i = 2; i < l; i++) gel(chic,i) = mulii(gel(chi,i), gel(D,i));
+  if (l > 1) {
+    gel(chic,1) = gel(chi,1);
+    for (i = 2; i < l; i++) gel(chic,i) = mulii(gel(chi,i), gel(D,i));
+  }
   return chic;
 }
 
@@ -223,7 +225,9 @@ get_Char(GEN chi, GEN initc, GEN U, long prec)
   GEN d, chic = get_chic(chi, gel(initc,2));
   if (U) chic = ZV_ZM_mul(chic, U);
   d = ZV_content(chic);
-  if (is_pm1(d)) d = gel(initc,1);
+  if (!signe(d))
+    d = gen_1;
+  else if (is_pm1(d)) d = gel(initc,1);
   else
   {
     GEN t = gred_frac2(gel(initc,1), d);
@@ -272,7 +276,7 @@ GetPrimChar(GEN chi, GEN bnr, GEN bnrc, long prec)
   M = bnrsurjection(bnr, bnrc);
   (void)ZM_hnfall(shallowconcat(M, Mrc), &U, 1);
   l = lg(M);
-  U = rowslice(vecslice(U, l, lg(U)-1), 1, l-1);
+  U = matslice(U,1,l-1, l,lg(U)-1);
   return gerepilecopy(av, get_Char(chi, initc, U, prec));
 }
 
@@ -325,8 +329,7 @@ ComputeKernel0(GEN P, GEN cycA, GEN cycB)
   GEN U, DB = diagonal_shallow(cycB);
 
   rk = nbA + lg(cycB) - lg(ZM_hnfall(shallowconcat(P, DB), &U, 1));
-  U = vecslice(U, 1,rk);
-  U = rowslice(U, 1,nbA);
+  U = matslice(U, 1,nbA, 1,rk);
   return gerepileupto(av, ZM_hnfmodid(U, cycA));
 }
 
@@ -380,7 +383,7 @@ IsGoodSubgroup(GEN H, GEN bnr, GEN map)
   mod0 = gel(mod,1);
   mod1 = gel(mod,2);
 
-  p1 = concat(map, H);
+  p1 = gconcat(map, H);
   p2 = ZM_hnfall(p1, &p3, 0);
   setlg(p3, lg(H));
   for (j = 1; j < lg(p3); j++) setlg(p3[j], lg(H));
@@ -633,7 +636,7 @@ static GEN
 ArtinNumber(GEN bnr, GEN LCHI, long check, long prec)
 {
   long ic, i, j, nz, nChar = lg(LCHI)-1;
-  pari_sp av = avma, av2, lim;
+  pari_sp av = avma, av2;
   GEN sqrtnc, dc, cond, condZ, cond0, cond1, lambda, nf, T;
   GEN cyc, vN, vB, diff, vt, idg, idh, zid, gen, z, nchi;
   GEN indW, W, classe, s0, s, den, muslambda, sarch;
@@ -724,7 +727,7 @@ ArtinNumber(GEN bnr, GEN LCHI, long check, long prec)
   vN = cgetg(nChar+1, t_VEC);
   for (ic = 1; ic <= nChar; ic++) gel(vN,ic) = zero_zv(nz);
 
-  av2 = avma; lim = stack_lim(av2, 1);
+  av2 = avma;
   vB = const_vec(nz, gen_1);
   s0 = powgi(z, modii(gel(vt,1), den)); /* for beta = 1 */
   s = const_vec(nChar, s0);
@@ -749,7 +752,7 @@ ArtinNumber(GEN bnr, GEN LCHI, long check, long prec)
       gel(s,ic) = gadd(gel(s,ic), gmul(val, s0));
     }
 
-    if (low_stack(lim, stack_lim(av2, 1)))
+    if (gc_needed(av2, 1))
     {
       if (DEBUGMEM > 1) pari_warn(warnmem,"ArtinNumber");
       gerepileall(av2, 2, &s, &vB);
@@ -973,7 +976,7 @@ InitChar(GEN bnr, GEN listCR, long prec)
     {
       ch_C(dtcr) = gmul(C, gsqrt(ZM_det_triangular(gel(cond,1)), prec2));
       ch_4(dtcr) = _data4(gel(cond,2),r1,r2);
-      ch_cond(dtcr) = gel(cond,1);
+      ch_cond(dtcr) = cond;
       if (gequal(cond,modul))
       {
         ch_bnr(dtcr) = bnr;
@@ -1066,8 +1069,8 @@ CharNewPrec(GEN dataCR, GEN nf, long prec)
   l = lg(dataCR);
   for (j = 1; j < l; j++)
   {
-    GEN dtcr = gel(dataCR,j);
-    ch_C(dtcr) = gmul(C, gsqrt(ZM_det_triangular(ch_cond(dtcr)), prec2));
+    GEN dtcr = gel(dataCR,j), f0 = gel(ch_cond(dtcr),1);
+    ch_C(dtcr) = gmul(C, gsqrt(ZM_det_triangular(f0), prec2));
 
     gmael(ch_bnr(dtcr), 1, 7) = nf;
 
@@ -1296,7 +1299,7 @@ static long
 next_pow(long q, long p, long n)
 {
   const GEN x = muluu((ulong)q, (ulong)p);
-  const ulong qp = (ulong)x[2];
+  const ulong qp = uel(x,2);
   return (lgefint(x) > 3 || qp > (ulong)n)? 0: qp;
 }
 
@@ -1403,14 +1406,6 @@ deg0(LISTray *R, long p) { vecsmalltrunc_append(R->L0, p); }
 static void
 deg2(LISTray *R, long p) { vecsmalltrunc_append(R->L2, p); }
 
-/* pi(x) <= ?? */
-static long
-PiBound(ulong x)
-{
-  double lx = log((double)x);
-  return 1 + (long) (x/lx * (1 + 3/(2*lx)));
-}
-
 static void
 InitPrimesQuad(GEN bnr, ulong N0, LISTray *R)
 {
@@ -1420,7 +1415,7 @@ InitPrimesQuad(GEN bnr, ulong N0, LISTray *R)
   GEN prime, Lpr, nf = bnf_get_nf(bnf), dk = nf_get_disc(nf);
   forprime_t T;
 
-  l = 1 + PiBound(N0);
+  l = 1 + primepi_upper_bound(N0);
   R->L0 = vecsmalltrunc_init(l);
   R->L2 = vecsmalltrunc_init(l); R->condZ = condZ;
   R->L1 = vecsmalltrunc_init(l); R->L1ray = vectrunc_init(l);
@@ -1467,32 +1462,30 @@ InitPrimes(GEN bnr, ulong N0, LISTray *R)
 {
   GEN bnf = bnr_get_bnf(bnr), cond = gel(bnr_get_mod(bnr), 1);
   long p,j,k,l, condZ = itos(gcoeff(cond,1,1)), N = lg(cond)-1;
-  GEN tmpray, tabpr, prime, nf = bnf_get_nf(bnf);
+  GEN tmpray, tabpr, prime, BOUND, nf = bnf_get_nf(bnf);
   forprime_t T;
 
-  R->condZ = condZ; l = PiBound(N0) * N;
+  R->condZ = condZ; l = primepi_upper_bound(N0) * N;
   tmpray = cgetg(N+1, t_VEC);
   R->L1 = vecsmalltrunc_init(l);
   R->L1ray = vectrunc_init(l);
   u_forprime_init(&T, 2, N0);
   prime = utoipos(2);
+  BOUND = utoi(N0);
   while ( (p = u_forprime_next(&T)) )
   {
     pari_sp av = avma;
     prime[2] = p;
     if (DEBUGLEVEL>1 && (p & 2047) == 1) err_printf("%ld ", p);
-    tabpr = idealprimedec(nf, prime);
+    tabpr = idealprimedec_limit_norm(nf, prime, BOUND);
     for (j = 1; j < lg(tabpr); j++)
     {
       GEN pr  = gel(tabpr,j);
-      ulong np = upowuu(p, pr_get_f(pr));
-      if (!np || np > N0) break;
       if (condZ % p == 0 && idealval(nf, cond, pr))
       {
         gel(tmpray,j) = NULL; continue;
       }
-
-      vecsmalltrunc_append(R->L1, np);
+      vecsmalltrunc_append(R->L1, upowuu(p, pr_get_f(pr)));
       gel(tmpray,j) = gclone( isprincipalray(bnr, pr) );
     }
     avma = av;
@@ -2020,12 +2013,13 @@ computean(GEN dtcr, LISTray *R, long n, long deg)
 static GEN
 mpvecpowdiv(GEN A, long n)
 {
-  GEN v = powruvec(A, n);
   pari_sp av = avma;
   long i;
-
-  for (i=2; i<=n; i++) affrr(divru(gel(v,i), i), gel(v,i));
-  avma = av; return v;
+  GEN v = powersr(A, n);
+  GEN w = cgetg(n+1, t_VEC);
+  gel(w,1) = rcopy(gel(v,2));
+  for (i=2; i<=n; i++) gel(w,i) = divru(gel(v,i+1), i);
+  return gerepileupto(av, w);
 }
 
 static void GetST0(GEN bnr, GEN *pS, GEN *pT, GEN dataCR, GEN vChar, long prec);
@@ -2253,6 +2247,71 @@ init_cScT(ST_t *T, GEN dtcr, long N, long prec)
   T->r   = maxss(T->rc2+1, T->rc1); /* >= 2 */
   ppgamma(T, prec);
   clear_cScT(T, N);
+}
+
+/* return a t_REAL */
+static GEN
+zeta_get_limx(long r1, long r2, long bit)
+{
+  pari_sp av = avma;
+  GEN p1, p2, c0, c1, A0;
+  long r = r1 + r2, N = r + r2;
+
+  /* c1 = N 2^(-2r2 / N) */
+  c1 = mulrs(powrfrac(real2n(1, DEFAULTPREC), -2*r2, N), N);
+
+  p1 = powru(Pi2n(1, DEFAULTPREC), r - 1);
+  p2 = mulir(powuu(N,r), p1); shiftr_inplace(p2, -r2);
+  c0 = sqrtr( divrr(p2, powru(c1, r+1)) );
+
+  A0 = logr_abs( gmul2n(c0, bit) ); p2 = divrr(A0, c1);
+  p1 = divrr(mulur(N*(r+1), logr_abs(p2)), addsr(2*(r+1), gmul2n(A0,2)));
+  return gerepileuptoleaf(av, divrr(addrs(p1, 1), powruhalf(p2, N)));
+}
+/* N_0 = floor( C_K / limx ). Large */
+static long
+zeta_get_N0(GEN C,  GEN limx)
+{
+  long e;
+  pari_sp av = avma;
+  GEN z = gcvtoi(gdiv(C, limx), &e); /* avoid truncation error */
+  if (e >= 0 || is_bigint(z))
+    pari_err_OVERFLOW("zeta_get_N0 [need too many primes]");
+  if (DEBUGLEVEL>1) err_printf("\ninitzeta: N0 = %Ps\n", z);
+  avma = av; return itos(z);
+}
+
+/* even i such that limx^i ( (i\2)! )^r1 ( i! )^r2 ~ B. Small. */
+static long
+get_i0(long r1, long r2, GEN B, GEN limx)
+{
+  long imin = 1, imax = 1400;
+  while(imax - imin >= 4)
+  {
+    long i = (imax + imin) >> 1;
+    GEN t = powru(limx, i);
+    if (!r1)      t = mulrr(t, powru(mpfactr(i  , DEFAULTPREC), r2));
+    else if (!r2) t = mulrr(t, powru(mpfactr(i/2, DEFAULTPREC), r1));
+    else {
+      GEN u1 = mpfactr(i/2, DEFAULTPREC);
+      GEN u2 = mpfactr(i,   DEFAULTPREC);
+      if (r1 == r2) t = mulrr(t, powru(mulrr(u1,u2), r1));
+      else t = mulrr(t, mulrr(powru(u1,r1), powru(u2,r2)));
+    }
+    if (mpcmp(t, B) >= 0) imax = i; else imin = i;
+  }
+  return imax & ~1; /* make it even */
+}
+/* assume limx = zeta_get_limx(r1, r2, bit), a t_REAL */
+static long
+zeta_get_i0(long r1, long r2, long bit, GEN limx)
+{
+  pari_sp av = avma;
+  GEN B = gmul(sqrtr( divrr(powrs(mppi(DEFAULTPREC), r2-3), limx) ),
+               gmul2n(powuu(5, r1), bit + r2));
+  long i0 = get_i0(r1, r2, B, limx);
+  if (DEBUGLEVEL>1) { err_printf("i0 = %ld\n",i0); err_flush(); }
+  avma = av; return i0;
 }
 
 static void
@@ -2577,14 +2636,10 @@ LABDOUB:
   {
     long incr_pr;
     if (++cpt >= 3) pari_err_PREC( "stark (computation impossible)");
-
-    /* compute the precision, we need
-          a) get at least EXTRA_PREC fractional digits if there is none;
-       or b) double the fractional digits.
-    */
-    incr_pr = nbits2extraprec( prec2nbits(gprecision(polrelnum))- gexpo(polrelnum) );
-    if (incr_pr < 0) incr_pr = -incr_pr + EXTRA_PREC;
-    newprec = newprec + maxss(ADD_PREC, cpt*incr_pr);
+    /* estimate needed precision */
+    incr_pr = prec2nbits(gprecision(polrelnum))- gexpo(polrelnum);
+    if (incr_pr < 0) incr_pr = -incr_pr + EXTRA_BITS;
+    newprec += nbits2extraprec(maxss(3*EXTRA_BITS, cpt*incr_pr));
     if (DEBUGLEVEL) pari_warn(warnprec, "AllStark", newprec);
 
     nf = nfnewprec_shallow(nf, newprec);
@@ -2692,8 +2747,6 @@ bnrL1(GEN bnr, GEN subgp, long flag, long prec)
   checkbnr(bnr);
   if (flag < 0 || flag > 8) pari_err_FLAG("bnrL1");
 
-  /* compute bnr(conductor) */
-  if (!(flag & 2)) bnr = gel(bnrconductor(bnr, NULL, 2),2);
   cyc  = bnr_get_cyc(bnr);
   subgp = get_subgroup(subgp, cyc, "bnrL1");
 
@@ -2705,18 +2758,18 @@ bnrL1(GEN bnr, GEN subgp, long flag, long prec)
 
   /* make a list of all non-trivial characters modulo conjugation */
   listCR = cgetg(cl, t_VEC);
-  indCR = new_chunk(cl);
-  invCR = new_chunk(cl); nc = 0;
+  indCR = cgetg(cl, t_VECSMALL);
+  invCR = cgetg(cl, t_VECSMALL); nc = 0;
   for (i = 1; i < cl; i++)
   {
     /* lift to a character on Cl(bnr) */
     GEN lchi = LiftChar(cyc, gel(Qt,3), gel(allCR,i), gel(Qt,2));
     GEN clchi = ConjChar(lchi, cyc);
-    long j, a = i;
+    long j, a = 0;
     for (j = 1; j <= nc; j++)
-      if (ZV_equal(gmael(listCR, j, 1), clchi)) { a = -j; break; }
+      if (ZV_equal(gmael(listCR, j, 1), clchi)) { a = j; break; }
 
-    if (a > 0)
+    if (!a)
     {
       nc++;
       gel(listCR,nc) = mkvec2(lchi, bnrconductorofchar(bnr, lchi));
@@ -2724,7 +2777,7 @@ bnrL1(GEN bnr, GEN subgp, long flag, long prec)
       invCR[nc] = i;
     }
     else
-      indCR[i] = -invCR[-a];
+      indCR[i] = -invCR[a];
 
     gel(allCR,i) = lchi;
   }
@@ -2842,7 +2895,7 @@ quadray_init(GEN *pD, GEN f, GEN *pbnf, long prec)
     int isfund;
     if (pbnf) {
       long v = f? gvar(f): NO_VARIABLE;
-      if (v == NO_VARIABLE) v = fetch_user_var("y");
+      if (v == NO_VARIABLE) v = 1;
       bnf = Buchall(quadpoly0(D, v), nf_FORCE, prec);
       nf = bnf_get_nf(bnf);
       isfund = equalii(D, nf_get_disc(nf));
@@ -3235,7 +3288,7 @@ quadhilbertimag(GEN D)
     P = grndtoi(P,&exmax);
     if (DEBUGLEVEL>1) timer_printf(&ti,"product, error bits = %ld",exmax);
     if (exmax <= -10) break;
-    avma = av0; prec += (DEFAULTPREC-2) + nbits2extraprec(exmax);
+    avma = av0; prec += nbits2extraprec(prec2nbits(DEFAULTPREC)+exmax);
     if (DEBUGLEVEL) pari_warn(warnprec,"quadhilbertimag",prec);
   }
   return gerepileupto(av,P);
@@ -3490,19 +3543,22 @@ PRECPB:
 
 #define nexta(a) (a>0 ? -a : 1-a)
 static GEN
-do_compo(GEN x, GEN y)
+do_compo(GEN A0, GEN B)
 {
-  long a, i, l = lg(y);
-  GEN z;
-  y = leafcopy(y); /* y := t^deg(y) y(#/t) */
-  for (i = 2; i < l; i++)
-    if (signe(gel(y,i))) gel(y,i) = monomial(gel(y,i), l-i-1, MAXVARN);
+  long a, i, l = lg(B), v = fetch_var_higher();
+  GEN A, z;
+  /* now v > x = pol_x(0) > nf variable */
+  B = leafcopy(B); setvarn(B, v);
+  for (i = 2; i < l; i++) gel(B,i) = monomial(gel(B,i), l-i-1, 0);
+  /* B := x^deg(B) B(v/x) */
+  A = A0 = leafcopy(A0); setvarn(A0, v);
   for  (a = 0;; a = nexta(a))
   {
-    if (a) x = gsubst(x, 0, gaddsg(a, pol_x(0)));
-    z = gsubst(resultant(x,y), MAXVARN, pol_x(0));
-    if (issquarefree(z)) return z;
+    if (a) A = RgX_translate(A0, stoi(a));
+    z = resultant(A,B); /* in variable 0 */
+    if (issquarefree(z)) break;
   }
+  (void)delete_var(); return z;
 }
 #undef nexta
 
@@ -3529,7 +3585,7 @@ findquad(GEN a, GEN x, GEN p)
   v = simplify_shallow(v); tv = typ(v);
   if (!is_scalar_t(tu)) pari_err_TYPE("findquad", u);
   if (!is_scalar_t(tv)) pari_err_TYPE("findquad", v);
-  x = deg1pol(v, u, varn(a));
+  x = deg1pol(u, v, varn(a));
   if (typ(x) == t_POL) x = gmodulo(x,p);
   return gerepileupto(av, x);
 }
@@ -3622,8 +3678,7 @@ treatspecialsigma(GEN bnr)
   }
 
   p1 = gcoeff(f,1,1); /* integer > 0 */
-  if (is_bigint(p1)) return NULL;
-  tryf = p1[2];
+  tryf = itou_or_0(p1); if (!tryf) return NULL;
   p2 = gcoeff(f,2,2); /* integer > 0 */
   if (is_pm1(p2)) fl = 0;
   else {

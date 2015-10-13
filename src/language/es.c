@@ -16,13 +16,22 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /**                 INPUT/OUTPUT SUBROUTINES                      **/
 /**                                                               **/
 /*******************************************************************/
+#ifdef _WIN32
+#include <windows.h>
+#include <process.h> /* for getpid */
+#include "../systems/mingw/mingw.h"
+#endif
+#include "paricfg.h"
+#ifdef HAS_STAT
+#include <sys/stat.h>
+#endif
+#ifdef HAS_OPENDIR
+#include <dirent.h>
+#endif
+
 #include "pari.h"
 #include "paripriv.h"
 #include "anal.h"
-#ifdef _WIN32
-#include <windows.h>
-#include "../systems/mingw/mingw.h"
-#endif
 
 static const char esc = (0x1f & '['); /* C-[ = escape */
 
@@ -63,11 +72,19 @@ pari_ask_confirm(const char *s)
 #define MULTI_LINE_COMMENT 1
 #define LBRACE '{'
 #define RBRACE '}'
+
+static int
+in_help(filtre_t *F)
+{
+  char c;
+  if (!F->buf) return (*F->s == '?');
+  c = *F->buf->buf;
+  return c? (c == '?'): (*F->s == '?');
+}
 /* Filter F->s into F->t */
 static char *
 filtre0(filtre_t *F)
 {
-  const int downcase = F->downcase;
   const char *s = F->s;
   char *t;
   char c;
@@ -76,7 +93,6 @@ filtre0(filtre_t *F)
   t = F->t;
 
   if (F->more_input == 1) F->more_input = 0;
-
   while ((c = *s++))
   {
     if (F->in_string)
@@ -117,8 +133,7 @@ filtre0(filtre_t *F)
     /* weed out comments and spaces */
     if (c=='\\' && *s=='\\') { F->in_comment = ONE_LINE_COMMENT; continue; }
     if (isspace((int)c)) continue;
-    *t++ = downcase? tolower((int)c): c;
-
+    *t++ = c;
     switch(c)
     {
       case '/':
@@ -127,14 +142,14 @@ filtre0(filtre_t *F)
 
       case '\\':
         if (!*s) {
-          if (*F->buf->buf == '?') break; /* '?...\' */
+          if (in_help(F)) break; /* '?...\' */
           t--;
           if (!F->more_input) F->more_input = 1;
           goto END;
         }
         if (*s == '\r') s++; /* DOS */
         if (*s == '\n') {
-          if (*F->buf->buf == '?') break; /* '?...\' */
+          if (in_help(F)) break; /* '?...\' */
           t--; s++;
           if (!*s)
           {
@@ -165,8 +180,7 @@ filtre0(filtre_t *F)
   if (t != F->t) /* non empty input */
   {
     c = t[-1]; /* last char */
-    if (c == '=')
-    { if (*F->buf->buf != '?') F->more_input = 2; }
+    if (c == '=') { if (!in_help(F)) F->more_input = 2; }
     else if (! F->wait_for_brace) F->more_input = 0;
     else if (c == RBRACE)       { F->more_input = 0; t--; F->wait_for_brace--;}
   }
@@ -178,12 +192,12 @@ END:
 #undef MULTI_LINE_COMMENT
 
 char *
-filtre(const char *s, int downcase)
+gp_filter(const char *s)
 {
   filtre_t T;
+  T.buf = NULL;
   T.s = s;    T.in_string = 0; T.more_input = 0;
   T.t = NULL; T.in_comment= 0; T.wait_for_brace = 0;
-  T.downcase = downcase;
   return filtre0(&T);
 }
 
@@ -193,7 +207,6 @@ init_filtre(filtre_t *F, Buffer *buf)
   F->buf = buf;
   F->in_string  = 0;
   F->in_comment = 0;
-  F->downcase = 0;
 }
 
 /********************************************************************/
@@ -233,9 +246,9 @@ gp_read_stream_buf(FILE *fi, Buffer *b)
 
   init_filtre(&F, b);
 
-  IM.file = fi;
-  IM.fgets= &fgets;
-  IM.getline= &file_input;
+  IM.file = (void*)fi;
+  IM.fgets = (fgets_t)&fgets;
+  IM.getline = &file_input;
   IM.free = 0;
   return input_loop(&F,&IM);
 }
@@ -248,15 +261,32 @@ gp_read_stream(FILE *fi)
   delete_buffer(b); return x;
 }
 
+static GEN
+gp_read_from_input(input_method* IM, int loop)
+{
+  Buffer *b = new_buffer();
+  GEN x = gnil;
+  filtre_t F;
+  do {
+    init_filtre(&F, b);
+    if (!input_loop(&F, IM)) break;
+    if (*(b->buf)) x = readseq(b->buf);
+  } while (loop);
+  delete_buffer(b);
+  return x;
+}
+
 GEN
-gp_read_file(char *s)
+gp_read_file(const char *s)
 {
   GEN x = gnil;
   FILE *f = switchin(s);
-  if (file_is_binary(f)) {
-    int junk;
-    x = readbin(s,f, &junk);
-  } else {
+  if (file_is_binary(f))
+  {
+    x = readbin(s,f, NULL);
+    if (!x) pari_err_FILE("input file",s);
+  }
+  else {
     Buffer *b = new_buffer();
     x = gnil;
     for (;;) {
@@ -266,6 +296,41 @@ gp_read_file(char *s)
     delete_buffer(b);
   }
   popinfile(); return x;
+}
+
+static char*
+string_gets(char *s, int size, const char **ptr)
+{
+  /* f is actually a const char** */
+  const char *in = *ptr;
+  int i;
+  char c;
+
+  /* Copy from in to s */
+  for (i = 0; i+1 < size && in[i] != 0;)
+  {
+    s[i] = c = in[i]; i++;
+    if (c == '\n') break;
+  }
+  s[i] = 0;  /* Terminating 0 byte */
+  if (i == 0) return NULL;
+
+  *ptr += i;
+  return s;
+}
+
+GEN
+gp_read_str_multiline(const char *s)
+{
+  input_method IM;
+  const char *ptr = s;
+
+  IM.file = (void*)(&ptr);
+  IM.fgets = (fgets_t)&string_gets;
+  IM.getline = &file_input;
+  IM.free = 0;
+
+  return gp_read_from_input(&IM, 1);
 }
 
 GEN
@@ -300,6 +365,7 @@ gp_readvec_file(char *s)
   if (file_is_binary(f)) {
     int junk;
     x = readbin(s,f,&junk);
+    if (!x) pari_err_FILE("input file",s);
   } else
     x = gp_readvec_stream(f);
   popinfile(); return x;
@@ -352,7 +418,20 @@ input_loop(filtre_t *F, input_method *IM)
   char *to_read, *s = b->buf;
 
   /* read first line */
-  if (! (to_read = IM->getline(&s,1, IM, F)) ) { check_filtre(F); return 0; }
+  if (! (to_read = IM->getline(&s,1, IM, F)) )
+  {
+    if (F->in_string)
+    {
+      pari_warn(warner,"run-away string. Closing it");
+      F->in_string = 0;
+    }
+    if (F->in_comment)
+    {
+      pari_warn(warner,"run-away comment. Closing it");
+      F->in_comment = 0;
+    }
+    return 0;
+  }
 
   /* buffer is not empty, init filter */
   F->in_string = 0;
@@ -710,23 +789,27 @@ absrtostr(GEN x, int sp, char FORMAT, long wanted_dec)
   }
 
   /* '.', " E", exponent, trailing \0 */
-  buf0 = buf = stack_malloc( ls + 1+2+MAX_EXPO_LEN+1 );
   point = ls - beta; /* position of . in s; < 0 or > 0 */
   if (beta <= 0 || format == 'e' || (format == 'g' && point-1 < -4))
   { /* e format */
+    buf0 = buf = stack_malloc(ls+1+2+MAX_EXPO_LEN + 1);
     wr_dec(buf, s, 1); buf += ls + 1;
     if (sp) *buf++ = ' ';
     *buf++ = exp_char;
     sprintf(buf, "%ld", point-1);
-  } else { /* f format */
-    if (point > 0) /* write integer_part.fractional_part */
-      wr_dec(buf, s, point); /* point < ls since beta > 0 */
-    else { /* point <= 0, write fractional part */
-      *buf++ = '0';
-      *buf++ = '.';
-      buf = zeros(buf, -point);
-      strcpy(buf, s);
-    }
+  }
+  else if (point > 0) /* f format, write integer_part.fractional_part */
+  {
+    buf0 = buf = stack_malloc(ls+1 + 1);
+    wr_dec(buf, s, point); /* point < ls since beta > 0 */
+  }
+  else /* f format, point <= 0, write fractional part */
+  {
+    buf0 = buf = stack_malloc(2-point+ls + 1);
+    *buf++ = '0';
+    *buf++ = '.';
+    buf = zeros(buf, -point);
+    strcpy(buf, s);
   }
   return buf0;
 }
@@ -1214,8 +1297,10 @@ nextch:
           case 'l':
             if (GENflag)
               pari_err(e_MISC, "P/l length modifiers in the same conversion");
+#if !defined(_WIN64)
             if (longflag)
               pari_err_IMPL( "ll length modifier in printf");
+#endif
             longflag = 1;
             goto nextch;
           case 'P':
@@ -1375,6 +1460,7 @@ out_term_color(PariOUT *out, long c)
 void
 term_color(long c) { out_term_color(pariOut, c); }
 
+/* s must be able to store 12 chars (including final \0) */
 char *
 term_get_color(char *s, long n)
 {
@@ -1435,7 +1521,6 @@ strlen_real(const char *s)
 static int
 term_width_intern(void)
 {
-  if (GP_DATA->flags & gpd_TEST) return 0;
 #ifdef _WIN32
   return win32_terminal_width();
 #endif
@@ -1462,7 +1547,6 @@ term_width_intern(void)
 static int
 term_height_intern(void)
 {
-  if (GP_DATA->flags & gpd_TEST) return 0;
 #ifdef _WIN32
   return win32_terminal_height();
 #endif
@@ -1878,7 +1962,8 @@ str_absint(outString *S, GEN x)
 #define putsigne_nosp(S, x) str_putc(S, (x>0)? '+' : '-')
 #define putsigne(S, x) str_puts(S, (x>0)? " + " : " - ")
 #define sp_sign_sp(T,S, x) ((T)->sp? putsigne(S,x): putsigne_nosp(S,x))
-#define comma_sp(T,S)     ((T)->sp? str_puts(S, ", "): str_putc(S, ','))
+#define semicolon_sp(T,S)  ((T)->sp? str_puts(S, "; "): str_putc(S, ';'))
+#define comma_sp(T,S)      ((T)->sp? str_puts(S, ", "): str_putc(S, ','))
 
 /* print e to S (more efficient than sprintf) */
 static void
@@ -1887,7 +1972,7 @@ str_ulong(outString *S, ulong e)
   if (e == 0) str_putc(S, '0');
   else
   {
-    char buf[21], *p = buf + sizeof(buf)/sizeof(*buf);
+    char buf[21], *p = buf + numberof(buf);
     *--p = 0;
     if (e > 9) {
       do
@@ -2036,14 +2121,15 @@ dbg(GEN x, long nb, long bl)
     pari_printf("(%c,varn=%ld):", vsigne(x), varn(x));
   else if (tx == t_SER)
     pari_printf("(%c,varn=%ld,prec=%ld,valp=%ld):",
-               vsigne(x), varn(x), lgpol(x), valp(x));
+               vsigne(x), varn(x), lg(x)-2, valp(x));
   else if (tx == t_LIST)
   {
-    pari_printf("(lmax=%ld):", list_nmax(x));
+    pari_printf("(subtyp=%ld,lmax=%ld):", list_typ(x), list_nmax(x));
     x = list_data(x); lx = x? lg(x): 1;
     tx = t_VEC; /* print list_data as vec */
   } else if (tx == t_CLOSURE)
-    pari_printf("(arity=%ld):", closure_arity(x));
+    pari_printf("(arity=%ld%s):", closure_arity(x),
+                                  closure_is_variadic(x)?"+":"");
   for (i=1; i<lx; i++) dbg_word(x[i]);
   bl+=2; pari_putc('\n');
   switch(tx)
@@ -2150,11 +2236,12 @@ void
 dbgGEN(GEN x, long nb) { dbg(x,nb,0); }
 
 static void
-print_entree(entree *ep, long hash)
+print_entree(entree *ep)
 {
   pari_printf(" %s ",ep->name); dbg_addr((ulong)ep);
-  pari_printf(":\n   hash = %3ld, menu = %2ld, code = %-10s",
-            hash, ep->menu, ep->code? ep->code: "NULL");
+  pari_printf(": hash = %ld [%ld]\n", ep->hash % functions_tblsz, ep->hash);
+  pari_printf("   menu = %2ld, code = %-10s",
+              ep->menu, ep->code? ep->code: "NULL");
   if (ep->next)
   {
     pari_printf("next = %s ",(ep->next)->name);
@@ -2189,16 +2276,15 @@ print_functions_hash(const char *s)
     for(; n<=m; n++)
     {
       pari_printf("*** hashcode = %lu\n",n);
-      for (ep=functions_hash[n]; ep; ep=ep->next)
-        print_entree(ep,n);
+      for (ep=functions_hash[n]; ep; ep=ep->next) print_entree(ep);
     }
     return;
   }
   if (is_keyword_char((int)*s))
   {
-    ep = is_entry_intern(s,functions_hash,&n);
+    ep = is_entry(s);
     if (!ep) pari_err(e_MISC,"no such function");
-    print_entree(ep,n); return;
+    print_entree(ep); return;
   }
   if (*s=='-')
   {
@@ -2215,11 +2301,7 @@ print_functions_hash(const char *s)
   for (n=0; n<functions_tblsz; n++)
   {
     long cnt = 0;
-    for (ep=functions_hash[n]; ep; ep=ep->next)
-    {
-      print_entree(ep,n);
-      cnt++;
-    }
+    for (ep=functions_hash[n]; ep; ep=ep->next) { print_entree(ep); cnt++; }
     Total += cnt;
     if (cnt > Max) Max = cnt;
   }
@@ -2235,10 +2317,8 @@ static const char *
 get_var(long v, char *buf)
 {
   entree *ep = varentries[v];
-
   if (ep) return (char*)ep->name;
-  if (v==MAXVARN) return "#";
-  sprintf(buf,"#<%d>",(int)v); return buf;
+  sprintf(buf,"t%d",(int)v); return buf;
 }
 
 static void
@@ -2325,8 +2405,6 @@ dbg_pari_heap(void)
   avma = av;
 }
 
-#define isnull_for_pol(g)  ((typ(g)==t_INTMOD)? !signe(gel(g,2)): isnull(g))
-
 /* is to be printed as '0' */
 static long
 isnull(GEN g)
@@ -2344,14 +2422,23 @@ isnull(GEN g)
       return isnull(gel(g,2)) && isnull(gel(g,3));
     case t_FRAC: case t_RFRAC:
       return isnull(gel(g,1));
-    case t_POLMOD:
-      return isnull(gel(g,2));
     case t_POL:
       for (i=lg(g)-1; i>1; i--)
         if (!isnull(gel(g,i))) return 0;
       return 1;
   }
   return 0;
+}
+/* 0 coeff to be omitted in t_POL ? */
+static int
+isnull_for_pol(GEN g)
+{
+  switch(typ(g))
+  {
+    case t_INTMOD: return !signe(gel(g,2));
+    case t_POLMOD: return isnull(gel(g,2));
+    default:       return isnull(g);
+  }
 }
 
 /* return 1 or -1 if g is 1 or -1, 0 otherwise*/
@@ -2515,11 +2602,7 @@ texparen(pariout_t *T, outString *S, GEN a)
 static void
 times_texnome(outString *S, const char *v, long d)
 {
-  if (d)
-  {
-    if (GP_DATA->flags & gpd_TEXMACS) str_puts(S, "\\*"); else str_putc(S, ' ');
-    texnome(S,v,d);
-  }
+  if (d) { str_puts(S, "\\*"); texnome(S,v,d); }
 }
 static void
 times_monome(outString *S, const char *v, long d)
@@ -2628,12 +2711,35 @@ print_0_or_pm1(GEN g, outString *S, int addsign)
   }
   return 0;
 }
+
+static void
+print_precontext(GEN g, outString *S, long tex)
+{
+  if (lg(g)<8 || lg(gel(g,7))==1) return;
+  else
+  {
+    long i, n  = closure_arity(g);
+    str_puts(S,"(");
+    for(i=1; i<=n; i++)
+    {
+      str_puts(S,"v");
+      if (tex) str_puts(S,"_{");
+      str_ulong(S,i);
+      if (tex) str_puts(S,"}");
+      if (i < n) str_puts(S,",");
+    }
+    str_puts(S,")->");
+  }
+}
+
 static void
 print_context(GEN g, pariout_t *T, outString *S, long tex)
 {
-  if (lg(g)>=8 && lg(gel(g,7))>1 && lg(gmael(g,5,3))>=2)
+  GEN str = closure_get_text(g);
+  if (lg(g)<8 || lg(gel(g,7))==1) return;
+  if (typ(str)==t_VEC && lg(gel(closure_get_dbg(g),3)) >= 2)
   {
-    GEN v = gel(g,7), d = gmael3(g,5,3,1);
+    GEN v = closure_get_frame(g), d = gmael(closure_get_dbg(g),3,1);
     long i, l = lg(v), n=0;
     for(i=1; i<l; i++)
       if (gel(d,i))
@@ -2651,6 +2757,27 @@ print_context(GEN g, pariout_t *T, outString *S, long tex)
           str_putc(S,',');
       }
     str_puts(S,");");
+  }
+  else
+  {
+    GEN v = closure_get_frame(g);
+    long i, l = lg(v), n  = closure_arity(g);
+    str_puts(S,"(");
+    for(i=1; i<=n; i++)
+    {
+      str_puts(S,"v");
+      if (tex) str_puts(S,"_{");
+      str_ulong(S,i);
+      if (tex) str_puts(S,"}");
+      str_puts(S,",");
+    }
+    for(i=1; i<l; i++)
+    {
+      if (tex) texi(gel(v,i),T,S); else bruti(gel(v,i),T,S);
+      if (i<l-1)
+        str_putc(S,',');
+    }
+    str_puts(S,")");
   }
 }
 
@@ -2678,7 +2805,7 @@ bruti_intern(GEN g, pariout_t *T, outString *S, int addsign)
     }
 
     case t_INTMOD: case t_POLMOD:
-      str_puts(S, new_fun_set? "Mod(": "mod(");
+      str_puts(S, "Mod(");
       bruti(gel(g,2),T,S); comma_sp(T,S);
       bruti(gel(g,1),T,S); str_putc(S, ')'); break;
 
@@ -2724,7 +2851,7 @@ bruti_intern(GEN g, pariout_t *T, outString *S, int addsign)
       if (l)
       {
         /* See normalize(): Mod(0,2)*x^i*(1+O(x)), has valp = i+1 */
-        if (l == 1 && !signe(g)) i--;
+        if (l == 1 && !signe(g) && isexactzero(gel(g,2))) i--;
         /* hack: we want g[i] = coeff of degree i */
         l += i; g -= i-2;
         wr_lead_monome(T,S,gel(g,i),v,i,addsign);
@@ -2767,7 +2894,7 @@ bruti_intern(GEN g, pariout_t *T, outString *S, int addsign)
     }
 
     case t_QFR: case t_QFI: r = (tg == t_QFR);
-      if (new_fun_set) str_puts(S, "Qfb("); else str_puts(S, r? "qfr(": "qfi(");
+      str_puts(S, "Qfb(");
       bruti(gel(g,1),T,S); comma_sp(T,S);
       bruti(gel(g,2),T,S); comma_sp(T,S);
       bruti(gel(g,3),T,S);
@@ -2786,16 +2913,29 @@ bruti_intern(GEN g, pariout_t *T, outString *S, int addsign)
     case t_VECSMALL: wr_vecsmall(T,S,g); break;
 
     case t_LIST:
-      str_puts(S, "List([");
-      g = list_data(g);
-      l = g? lg(g): 1;
-      for (i=1; i<l; i++)
+      switch (list_typ(g))
       {
-        bruti(gel(g,i),T,S);
-        if (i<l-1) comma_sp(T,S);
+      case t_LIST_RAW:
+        str_puts(S, "List([");
+        g = list_data(g);
+        l = g? lg(g): 1;
+        for (i=1; i<l; i++)
+        {
+          bruti(gel(g,i),T,S);
+          if (i<l-1) comma_sp(T,S);
+        }
+        str_puts(S, "])"); break;
+      case t_LIST_MAP:
+        {
+          pari_sp av;
+          str_puts(S, "Map(");
+          av = avma;
+          bruti(maptomat_shallow(g),T,S);
+          avma = av;
+          str_puts(S, ")"); break;
+        }
       }
-      str_puts(S, "])"); break;
-
+      break;
     case t_STR:
       quote_string(S, GSTR(g)); break;
     case t_ERROR:
@@ -2810,7 +2950,11 @@ bruti_intern(GEN g, pariout_t *T, outString *S, int addsign)
       {
         GEN str = closure_get_text(g);
         if (typ(str)==t_STR)
+        {
+          print_precontext(g, S, 0);
           str_puts(S, GSTR(str));
+          print_context(g, T, S, 0);
+        }
         else
         {
           str_putc(S,'(');   str_puts(S,GSTR(gel(str,1)));
@@ -2841,16 +2985,13 @@ bruti_intern(GEN g, pariout_t *T, outString *S, int addsign)
       {
         str_puts(S, "matrix(0,");
         str_long(S, r-1);
-        if (new_fun_set)
-          str_putc(S, ')');
-        else
-          str_puts(S, ",j,k,0)");
+        str_putc(S, ')');
         return;
       }
       print = (typ(gel(g,1)) == t_VECSMALL)? prints: bruti;
       if (l==2)
       {
-        str_puts(S, new_fun_set? "Mat(": "mat(");
+        str_puts(S, "Mat(");
         if (r == 2) { print(gcoeff(g,1,1),T,S); str_putc(S, ')'); return; }
       }
       str_putc(S, '[');
@@ -2861,7 +3002,7 @@ bruti_intern(GEN g, pariout_t *T, outString *S, int addsign)
           print(gcoeff(g,i,j),T,S);
           if (j<r-1) comma_sp(T,S);
         }
-        if (i<l-1) { str_putc(S, ';'); if (T->sp) str_putc(S, ' '); }
+        if (i<l-1) semicolon_sp(T,S);
       }
       str_putc(S, ']'); if (l==2) str_putc(S, ')');
       break;
@@ -3004,9 +3145,9 @@ texi_sign(GEN g, pariout_t *T, outString *S, int addsign)
 
     case t_SER: v = get_texvar(varn(g), buf, sizeof(buf));
       i = valp(g);
-      if (lgpol(g))
+      if (lg(g)-2)
       { /* hack: we want g[i] = coeff of degree i. */
-        l = i + lgpol(g); g -= i-2;
+        l = i + lg(g)-2; g -= i-2;
         wr_lead_texnome(T,S,gel(g,i),v,i,addsign);
         while (++i < l)
         {
@@ -3052,15 +3193,26 @@ texi_sign(GEN g, pariout_t *T, outString *S, int addsign)
       str_puts(S, "\\cr}\n"); break;
 
     case t_LIST:
-      str_puts(S, "\\pmatrix{ ");
-      g = list_data(g);
-      l = g? lg(g): 1;
-      for (i=1; i<l; i++)
+      switch(list_typ(g))
       {
-        texi(gel(g,i),T,S); if (i < l-1) str_putc(S, '&');
+      case t_LIST_RAW:
+        str_puts(S, "\\pmatrix{ ");
+        g = list_data(g);
+        l = g? lg(g): 1;
+        for (i=1; i<l; i++)
+        {
+          texi(gel(g,i),T,S); if (i < l-1) str_putc(S, '&');
+        }
+        str_puts(S, "\\cr}\n"); break;
+      case t_LIST_MAP:
+        {
+          pari_sp av = avma;
+          texi(maptomat_shallow(g),T,S);
+          avma = av;
+          break;
+        }
       }
-      str_puts(S, "\\cr}\n"); break;
-
+      break;
     case t_COL:
       str_puts(S, "\\pmatrix{ "); l = lg(g);
       for (i=1; i<l; i++)
@@ -3086,7 +3238,11 @@ texi_sign(GEN g, pariout_t *T, outString *S, int addsign)
       {
         GEN str = closure_get_text(g);
         if (typ(str)==t_STR)
+        {
+          print_precontext(g, S, 1);
           str_puts(S, GSTR(str));
+          print_context(g, T, S ,1);
+        }
         else
         {
           str_putc(S,'(');          str_puts(S,GSTR(gel(str,1)));
@@ -3340,21 +3496,6 @@ pari_unlink(const char *s)
   if (unlink(s)) pari_warn(warner, "I/O: can\'t remove file %s", s);
   else if (DEBUGFILES)
     err_printf("I/O: removed file %s\n", s);
-}
-
-void
-check_filtre(filtre_t *T)
-{
-  if (T && T->in_string)
-  {
-    pari_warn(warner,"run-away string. Closing it");
-    T->in_string = 0;
-  }
-  if (T && T->in_comment)
-  {
-    pari_warn(warner,"run-away comment. Closing it");
-    T->in_comment = 0;
-  }
 }
 
 /* Remove one INFILE from the stack. Reset pari_infile (to the most recent
@@ -3629,7 +3770,6 @@ pari_get_homedir(const char *user) { (void) user; return NULL; }
 /*******************************************************************/
 #ifdef HAS_OPENDIR
 /* slow, but more portable than stat + S_ISDIR */
-#  include <dirent.h>
 static int
 is_dir_opendir(const char *name)
 {
@@ -3640,7 +3780,6 @@ is_dir_opendir(const char *name)
 #endif
 
 #ifdef HAS_STAT
-#include <sys/stat.h>
 static int
 is_dir_stat(const char *name)
 {
@@ -4003,7 +4142,8 @@ switchin(const char *name)
     forpath_t T;
     forpath_init(&T, GP_DATA->path, s);
     while ( (t = forpath_next(&T)) )
-      if ((f = try_name(t))) return f;
+      if ((f = try_name(t))) { pari_free(s); return f; }
+    pari_free(s);
   }
   pari_err_FILE("input file",name);
   return NULL; /*not reached*/
@@ -4041,6 +4181,81 @@ switchout(const char *name)
     fclose(pari_outfile);
     pari_outfile = stdout;
   }
+}
+
+/*******************************************************************/
+/**                                                               **/
+/**                SYSTEM, READSTR/EXTERNSTR/EXTERN               **/
+/**                                                               **/
+/*******************************************************************/
+static void
+check_secure(const char *s)
+{
+  if (GP_DATA->secure)
+    pari_err(e_MISC, "[secure mode]: system commands not allowed\nTried to run '%s'",s);
+}
+
+void
+gpsystem(const char *s)
+{
+#ifdef HAS_SYSTEM
+  check_secure(s);
+  if (system(s) < 0)
+    pari_err(e_MISC, "system(\"%s\") failed", s);
+#else
+  pari_err(e_ARCH,"system");
+#endif
+}
+
+static GEN
+get_lines(FILE *F)
+{
+  pari_sp av = avma;
+  long i, nz = 16;
+  GEN z = cgetg(nz + 1, t_VEC);
+  Buffer *b = new_buffer();
+  input_method IM;
+  IM.fgets = (fgets_t)&fgets;
+  IM.file = (void*)F;
+  for(i = 1;;)
+  {
+    char *s = b->buf, *e;
+    if (!file_getline(b, &s, &IM)) break;
+    if (i > nz) { nz <<= 1; z = vec_lengthen(z, nz); }
+    e = s + strlen(s)-1;
+    if (*e == '\n') *e = 0;
+    gel(z,i++) = strtoGENstr(s);
+  }
+  delete_buffer(b); setlg(z, i);
+  return gerepilecopy(av, z);
+}
+
+GEN
+externstr(const char *s)
+{
+  pariFILE *F;
+  GEN z;
+  check_secure(s);
+  F = try_pipe(s, mf_IN);
+  z = get_lines(F->file);
+  pari_fclose(F); return z;
+}
+GEN
+gpextern(const char *s)
+{
+  pariFILE *F;
+  GEN z;
+  check_secure(s);
+  F = try_pipe(s, mf_IN);
+  z = gp_read_stream(F->file);
+  pari_fclose(F); return z;
+}
+
+GEN
+readstr(const char *s)
+{
+  GEN z = get_lines(switchin(s));
+  popinfile(); return z;
 }
 
 /*******************************************************************/
@@ -4164,11 +4379,11 @@ readobj(FILE *f, int *ptc, hashtable *H)
         x = rdGEN(f);
         if (H) gen_relink(x, H);
         err_printf("setting %s\n",s);
-        changevalue(fetch_named_var(s), x);
+        changevalue(varentries[fetch_user_var(s)], x);
       }
       else
       {
-        pari_var_create(fetch_entry(s, strlen(s)));
+        pari_var_create(fetch_entry(s));
         x = gnil;
       }
       break;
@@ -4398,11 +4613,11 @@ void
 print0(GEN g, long flag) { out_print0(pariOut, NULL, g, flag); }
 
 void
-printsep(const char *s, GEN g, long flag)
-{ out_print0(pariOut, s, g, flag); pari_putc('\n'); pari_flush(); }
+printsep(const char *s, GEN g)
+{ out_print0(pariOut, s, g, f_RAW); pari_putc('\n'); pari_flush(); }
 
 void
-printsep1(const char *s, GEN g, long flag) { out_print0(pariOut, s, g, flag); }
+printsep1(const char *s, GEN g) { out_print0(pariOut, s, g, f_RAW); }
 
 /* dummy needed to pass a (empty!) va_list to sm_dopr */
 static char *
@@ -4605,9 +4820,6 @@ pari_nb_hist(void)
 /**                       TEMPORARY FILES                         **/
 /**                                                               **/
 /*******************************************************************/
-#ifdef __WIN32
-#  include <process.h> /* for getpid */
-#endif
 
 #ifndef R_OK
 #  define R_OK 4
@@ -4824,9 +5036,10 @@ gp_dlopen(const char *name, int flag)
     forpath_init(&T, GP_DATA->sopath, s);
     while ( (t = forpath_next(&T)) )
     {
-      if ( (handle = try_dlopen(t,flag)) ) return handle;
+      if ( (handle = try_dlopen(t,flag)) ) { pari_free(s); return handle; }
       (void)dlerror(); /* clear error message */
     }
+    pari_free(s);
   }
   return NULL;
 }
@@ -4851,7 +5064,6 @@ install0(const char *name, const char *lib)
 }
 #else
 #  ifdef _WIN32
-#  include <windows.h>
 static HMODULE
 try_LoadLibrary(const char *s)
 { void *h = LoadLibrary(s); pari_free((void*)s); return h; }
@@ -4872,7 +5084,8 @@ gp_LoadLibrary(const char *name)
     char *t;
     forpath_init(&T, GP_DATA->sopath, s);
     while ( (t = forpath_next(&T)) )
-      if ( (handle = try_LoadLibrary(t)) ) return handle;
+      if ( (handle = try_LoadLibrary(t)) ) { pari_free(s); return handle; }
+    pari_free(s);
   }
   return NULL;
 }

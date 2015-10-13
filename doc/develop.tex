@@ -195,7 +195,36 @@ A typical low-level construct:
   l = L? lg(L): 1;
   for (i = 1; i < l; i++) output( gel(L, i) );
   for (i = 1; i < l; i++) gel(L, i) = gclone( ... );
-@eprog\noindent
+@eprog
+
+\subsec{Maps as Lists}
+
+GP's maps are implemented on top of \typ{LIST}s so as to benefit from
+their peculiar memory models. Lists thus come in two subtypes: \typ{LIST\_RAW}
+(actual lists) and \typ{LIST\_MAP} (a map).
+
+\fun{GEN}{listcreate_typ}{long t} create a list of subtype $t$. Plain
+\kbd{listcreate} is an alias for
+\bprog
+  listcreate_typ(t_LIST_RAW);
+@eprog
+
+\fun{long}{list_typ}{GEN L} return the list subtype, either \typ{LIST\_RAW} or
+\typ{LIST\_MAP}.
+
+\fun{void}{listpop}{GEN L, long index} as \kbd{listpop0},
+assuming that $L$ is a \typ{LIST\_RAW}.
+
+\fun{GEN}{listput}{GEN list, GEN object, long index} as \kbd{listput0},
+assuming that $L$ is a \typ{LIST\_RAW}.
+
+\fun{GEN}{mapdomain}{GEN T} vector of keys of the map $T$.
+
+\fun{GEN}{mapdomain_shallow}{GEN T} shallow version of \kbd{mapdomain}.
+
+\fun{GEN}{maptomat}{GEN T} convert a map to a factorization matrix.
+
+\fun{GEN}{maptomat_shallow}{GEN T} shallow version of \kbd{maptomat}.
 
 \section{Protection of non-interruptible code}
 
@@ -254,8 +283,8 @@ available to handle group elements:
     {
       GEN (*mul)(void*, GEN, GEN);
       GEN (*pow)(void*, GEN, GEN);
-      ulong (*hash)(GEN);
       GEN (*rand)(void*);
+      ulong (*hash)(GEN);
       int (*equal)(GEN, GEN);
       int (*equal1)(GEN);
       GEN (*easylog)(void *E, GEN, GEN, GEN);
@@ -265,9 +294,9 @@ available to handle group elements:
 
 \kbd{pow(E,x,n)} returns $x^n$ ($n$ integer, possibly negative or zero).
 
-\kbd{hash(x)} returns a hash value for $x$ (\kbd{hash\_GEN} is suitable for this field).
-
 \kbd{rand(E)} returns a random element in the group.
+
+\kbd{hash(x)} returns a hash value for $x$ (\kbd{hash\_GEN} is suitable for this field).
 
 \kbd{equal(x,y)} returns one if $x=y$ and zero otherwise.
 
@@ -289,6 +318,22 @@ that $g$ has order $N$, compute an integer $k$ such that $g^k = x$.
 Return \kbd{cgetg(1, t\_VEC)} if there are no solutions. This requires
 $O(\sqrt{N})$ group operations and uses an auxiliary table containing
 $O(\sqrt{N})$ group elements.
+
+The above is useful for a one-shot computation. If many discrete logs
+are desired:
+\fun{GEN}{gen_Shanks_init}{GEN g, long n, void *E, const struct bb_group *grp}
+return an auxiliary data structure $T$ required to compute a discrete log in
+base $g$. Compute and store all powers $g^i$,  $i < n$.
+
+\fun{GEN}{gen_Shanks}{GEN T, GEN x, ulong N, void *E, const struct bb_group *grp}
+Let $T$ be computed by \tet{gen_Shanks_init}$(g,n,\dots)$.
+Return $k < n N$ such that  $g^k = x$ or \kbd{NULL} if no such index exist.
+It uses $O(N)$ operation in the group and fast table lookups  (in time
+$O(\log n)$). The interface is such that the function may be used when the
+order of the base $g$ is unknown, and hence compute it given only an upper
+bound $B$ for it: e.g. choose $n,N$ such that $nN \geq B$ and compute the
+discrete log $l$ of $g^{-1}$ in base $g$, then use \tet{gen_order}
+with multiple $N = l+1$.
 
 \fun{GEN}{gen_Pollard_log}{GEN x, GEN g, GEN N, void *E, const struct bb_group
 *grp} \hbadness 10000\break
@@ -366,6 +411,8 @@ of generators $[P,Q]$ such that $P$ is of order $d_1$ and the $m$-pairing of $P$
 $Q$ is of order $m$. (Note: $Q$ needs not be of order $d_2$).
 
 \subsec{Functions returning black box groups}
+
+\fun{const struct bb_group *}{get_Flxq_star}{void **E, GEN T, ulong p}
 
 \fun{const struct bb_group *}{get_FpXQ_star}{void **E, GEN T, GEN p}
 returns a pointer to the black box group $(\F_p[x]/(T))^*$.
@@ -451,7 +498,7 @@ fields:
 \section{Black box algebra}
 
 A black box algebra is defined by a \tet{bb_algebra} struct, describing methods
-available to handle field elements:
+available to handle algebra elements:
 \bprog
 struct bb_algebra
 {
@@ -488,7 +535,8 @@ black box algebra:
 $x$ being an element of the black box algebra, and $P$ some black box
 polynomial of degree $d$ over the base field,  returns $P(x)$. The function
 \kbd{cmul(E,P,a,y)} must return the coefficient of degree $a$ of $P$
-multiplied by $y$. \kbd{cmul} is allowed to return a non canonical form.
+multiplied by $y$. \kbd{cmul} is allowed to return a non canonical form;
+it is also allowed to return \kbd{NULL} instead of an exact $0$.
 
 The flag \kbd{use\_sqr} has the same meaning as for \kbd{gen\_powers}. This
 implements an algorithm of Brent and Kung (1978).
@@ -503,6 +551,48 @@ performance, $l$ should be computed by \tet{brent_kung_optpow}.
 parameter $l$ for the evaluation of $n/m$ polynomials of degree $d$.
 Fractional values can be used if the evaluations are done with different
 accuracies, and thus have different weights.
+
+\subsec{Functions returning black box algebras}
+
+\fun{const struct bb_algebra *}{get_Rg_algebra}{void}
+
+\section{Black box ring}
+
+A black box ring is defined by a \tet{bb_ring} struct, describing methods
+available to handle ring elements:
+\bprog
+struct bb_ring
+{
+  GEN (*add)(void *E, GEN x, GEN y);
+  GEN (*mul)(void *E, GEN x, GEN y);
+  GEN (*sqr)(void *E, GEN x);
+};
+@eprog
+
+\kbd{add(E,x,y)} returns the sum $x+y$.
+
+\kbd{mul(E,x,y)} returns the product $x\*y$.
+
+\kbd{sqr(E,x)} returns the square $x^2$.
+
+\fun{GEN}{gen_fromdigits}{GEN v, GEN B, void *E, struct bb_ring *r}
+where $B$ is a ring element and $v=[c_0,\ldots,c_{n-1}]$ a vector of ring elements,
+return $\sum_{i=0}^n c_i\*B^i$ using binary splitting.
+
+\fun{GEN}{gen_digits}{GEN x, GEN B, long n, void *E, struct bb_ring *r,
+                          GEN (*div)(void *E, GEN x, GEN y, GEN *r)}
+
+(Require the ring to be Euclidean)
+
+\kbd{div(E,x,y,\&r)} performs the Euclidean division of $x$ by $y$ in the ring
+$R$, returning the quotient $q$ and setting $r$ to the residue so that
+$x=q\*y+r$ holds. The residue must belong to a fixed set of representatives of
+$R/(y)$.
+
+The argument $x$ being a ring element, \kbd{gen\_digits} returns a vector of
+ring elements $[c_0,\ldots,c_{n-1}]$ such that $x = \sum_{i=0}^n c_i\*B^i$.
+Furthermore for all $i\ne n-1$, the elements $c_i$ belonging to the fixed set
+of representatives of $R/(B)$.
 
 \section{Black box free $\Z_p$-modules}
 
@@ -548,21 +638,30 @@ subproduct of computing the function. The vector $v$ allows \kbd{eval} to
 provide these to \kbd{invd}. The implementation of \kbd{invd} will generally
 involves the use of the function \kbd{gen\_ZpX\_Dixon}.
 
-\section{$\F_l^2$ field for small primes $l$}
+\section{$\F_{l^2}$ field for small primes $l$}
 Let $l>2$ be a prime \kbd{ulong}.  A \kbd{Fl2} is an element of the finite
-field $\F_l^2$ represented (currently) by a \kbd{Flx} of degree at most $1$
+field $\F_{l^2}$ represented (currently) by a \kbd{Flx} of degree at most $1$
 modulo a polynomial of the form $x^2-D$ for some non square $0\leq D<p$.
 Below \kbd{pi} denotes the pseudo inverse of \kbd{p}, see \kbd{Fl\_mul\_pre}
 
 \fun{int}{Fl2_equal1}{GEN x} return $1$ if $x=1$, $0$ else.
+
 \fun{GEN}{Fl2_mul_pre}{GEN x, GEN y, ulong D, ulong p, ulong pi} return $x\*y$
+
 \fun{GEN}{Fl2_sqr_pre}{GEN x, ulong D, ulong p, ulong pi} return $x^2$
+
 \fun{GEN}{Fl2_inv_pre}{GEN x, ulong D, ulong p, ulong pi} return $x^{-1}$
+
 \fun{GEN}{Fl2_pow_pre}{GEN x, GEN n, ulong D, ulong p, ulong pi} return $x^n$
+
 \fun{GEN}{Fl2_sqrtn_pre}{GEN a, GEN n, ulong D, ulong p, ulong pi, GEN *zeta}
 as \kbd{Flxq\_sqrtn}
+
 \fun{GEN}{Fl2_norm_pre}{GEN x, GEN n, ulong D, ulong p, ulong pi} return the
 norm of $x$.
+
+\fun{GEN}{Flx_Fl2_eval_pre}{GEN P, GEN x, ulong D, ulong p, ulong pi}
+return $P(x)$.
 
 \section{Public functions useless outside of GP context}
 
@@ -674,19 +773,33 @@ used to implement \kbd{[x<-b,c(x)]}.
 \fun{GEN}{vecselapply}{void *Epred, long (*pred)(void* E, GEN x), void *Efun, GEN (*fun)(void* E, GEN x), GEN A}
 used to implement \kbd{[a(x)|x<-b,c(x)]}.
 
-\subsec{Function related to the GP parser}
+\subsec{Local precision}
 
-The GP parser can generate an opcode saving the current lexical context
-(pairs made of a lexical variable name and its value) in a \kbd{GEN}, called
-\kbd{pack} in the sequel. These can be used from debuggers (e.g. gp's break
-loop) to track values of lexical variable. Indeed, lexical variables have
-disappeared from the compiled code, only their values in a given scope exist
-(on some value stack). Provided the parser generated the proper opcode, there
-remains a trace of lexical variable names and everything can still be
-unravelled.
+Theses functions allow to change \kbd{realprecision} locally when
+calling the GP interpretor.
+
+\fun{void}{push_localprec}{long p} set the local precision to $p$.
+
+\fun{void}{pop_localprec}{void} reset the local precision to the previous
+value.
+
+\fun{long}{get_localprec}{void} returns the current local precision.
+
+\subsec{Functions related to the GP evaluator}
+
+The prototype code \kbd{C} instructs the GP compiler to save the current
+lexical context (pairs made of a lexical variable name and its value)
+in a \kbd{GEN}, called \kbd{pack} in the sequel. This \kbd{pack} can be used
+to evaluate expressions in the corresponding lexical context, providing it is
+current.
 
 \fun{GEN}{localvars_read_str}{const char *s, GEN pack} evaluate the string $s$
-in the lexical context given by \kbd{pack}.  Used by \tet{geval_gp} in GP.
+in the lexical context given by \kbd{pack}.  Used by \tet{geval_gp} in GP
+to implement the behaviour below:
+\bprog
+? my(z=3);eval("z=z^2");z
+%1 = 9
+@eprog
 
 \fun{long}{localvars_find}{GEN pack, entree *ep} does \kbd{pack} contain
 a pair whose variable corresponds to \kbd{ep}? If so, where is the
@@ -789,23 +902,23 @@ it is actually valid. This is used by GP2C -C.
 
 PARI provides an abstraction for doing parallel computations.
 
-\fun{void}{mt_queue_start}{struct pari\_mt *pt, GEN worker} Let \kbd{worker}
+\fun{void}{mt_queue_start}{struct pari_mt *pt, GEN worker} Let \kbd{worker}
 be a \typ{CLOSURE} object of arity $1$.  Initialize the structure \kbd{pt}
 to evaluate \kbd{worker} in parallel.
 
-\fun{void}{mt_queue_submit}{struct pari\_mt *pt, long taskid, GEN task} Submit
+\fun{void}{mt_queue_submit}{struct pari_mt *pt, long taskid, GEN task} Submit
 \kbd{task} to be evaluated by \kbd{worker}, or \kbd{NULL} if no further task
 is left to be submitted. The value \kbd{taskid} is user-specified and allows
 to later match up results and submitted tasks.
 
-\fun{GEN}{mt_queue_get}{struct pari\_mt *pt, long *taskid, long *pending}
+\fun{GEN}{mt_queue_get}{struct pari_mt *pt, long *taskid, long *pending}
 Return the result of the evaluation by \kbd{worker} of one of the previously
 submitted tasks. Set \kbd{pending} to the number of remaining pending tasks.
 Set \kbd{taskid} to the value associate to this task by
 \kbd{mt\_queue\_submit}.  Returns \kbd{NULL} if more tasks need to be
 submitted.
 
-\fun{void}{mt_queue_end}{struct pari\_mt *pt} End the parallel execution.
+\fun{void}{mt_queue_end}{struct pari_mt *pt} End the parallel execution.
 
 Calls to \tet{mt_queue_submit} and \tet{mt_queue_get} must alternate: each
 call to \tet{mt_queue_submit} must be followed by a call to

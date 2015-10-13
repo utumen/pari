@@ -23,8 +23,8 @@ fi
 cat > $file << EOT
 /*  This file was created by Configure. Any change made to it will be lost
  *  next time Configure is run. */
-#ifndef __CONFIG_H__
-#define __CONFIG_H__
+#ifndef __PARICFG_H__
+#define __PARICFG_H__
 EOT
 
 cat >> $file << EOT
@@ -108,6 +108,9 @@ esac
 case "$has_alarm" in
 yes) echo '#define HAS_ALARM' >> $file;;
 esac
+case "$has_system" in
+yes) echo '#define HAS_SYSTEM' >> $file;;
+esac
 
 
 case "$has_clock_gettime" in
@@ -120,6 +123,13 @@ yes) echo '#define USE_CLOCK_GETTIME 1' >> $file;;
                yes) echo '#define USE_FTIME 1' >> $file;;
                esac;;
           esac;;
+     esac;;
+esac
+
+case "$has_gettimeofday" in
+yes) echo '#define USE_GETTIMEOFDAY 1' >> $file;;
+  *) case "$has_ftimeforwalltime" in
+     yes) echo '#define USE_FTIMEFORWALLTIME 1' >> $file;;
      esac;;
 esac
 

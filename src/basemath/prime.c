@@ -91,18 +91,18 @@ Fl_MR_Jaeschke_ok(Fl_MR_Jaeschke_t *S, ulong c)
 static int
 bad_for_base(MR_Jaeschke_t *S, GEN a)
 {
-  long r, lim, av = avma;
+  pari_sp av = avma;
+  long r;
   GEN c2, c = Fp_pow(a, S->t1, S->n);
 
   if (is_pm1(c) || equalii(S->t, c)) return 0;
 
-  lim = stack_lim(av,1);
   /* go fishing for -1, not for 1 (saves one squaring) */
   for (r = S->r1 - 1; r; r--) /* r1 - 1 squarings */
   {
     c2 = c; c = remii(sqri(c), S->n);
     if (equalii(S->t, c)) return MR_Jaeschke_ok(S, c2);
-    if (low_stack(lim, stack_lim(av,1)))
+    if (gc_needed(av,1))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"Rabin-Miller");
       c = gerepileuptoint(av, c);
@@ -139,7 +139,7 @@ millerrabin(GEN n, long k)
   if (typ(n) != t_INT) pari_err_TYPE("millerrabin",n);
   if (signe(n)<=0) return 0;
   /* If |n| <= 3, check if n = +- 1 */
-  if (lgefint(n)==3 && (ulong)(n[2])<=3) return (n[2] != 1);
+  if (lgefint(n)==3 && uel(n,2)<=3) return uel(n,2) != 1;
 
   if (!mod2(n)) return 0;
   init_MR_Jaeschke(&S, n); av2 = avma;
@@ -231,7 +231,7 @@ MR_Jaeschke(GEN n, long k)
   long i;
   MR_Jaeschke_t S;
 
-  if (lgefint(n) == 3) return Fl_MR_Jaeschke((ulong)n[2], k);
+  if (lgefint(n) == 3) return Fl_MR_Jaeschke(uel(n,2), k);
 
   if (!mod2(n)) return 0;
   if      (k == 16) { p = pr+13; k = 4; } /* 2,13,23,1662803 */
@@ -257,7 +257,7 @@ MR_Jaeschke(GEN n, long k)
 static GEN
 LucasMod(GEN n, ulong P, GEN N)
 {
-  pari_sp av = avma, lim = stack_lim(av, 1);
+  pari_sp av = avma;
   GEN nd = int_MSW(n);
   long i, m = *nd, j = 1+bfffo((ulong)m);
   GEN v = utoipos(P), v1 = utoipos(P*P - 2);
@@ -279,7 +279,7 @@ LucasMod(GEN n, ulong P, GEN N)
       }
       v = modii(v, N);
       v1= modii(v1,N);
-      if (low_stack(lim,stack_lim(av,1)))
+      if (gc_needed(av,1))
       {
         if(DEBUGMEM>1) pari_warn(warnmem,"LucasMod");
         gerepileall(av, 2, &v,&v1);
@@ -348,7 +348,7 @@ uislucaspsp(ulong n)
 static int
 IsLucasPsP(GEN N)
 {
-  pari_sp av = avma, lim = stack_lim(av, 1);
+  pari_sp av = avma;
   GEN N_2, m, z;
   long i, v;
   ulong b;
@@ -369,7 +369,7 @@ IsLucasPsP(GEN N)
     if (!signe(z)) return 1;
     z = modii(subis(sqri(z), 2), N);
     if (equaliu(z, 2)) return 0;
-    if (low_stack(lim,stack_lim(av,1)))
+    if (gc_needed(av,1))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"IsLucasPsP");
       z = gerepileupto(av, z);
@@ -513,7 +513,7 @@ BPSW_psp(GEN N)
 
   if (typ(N) != t_INT) pari_err_TYPE("BPSW_psp",N);
   if (signe(N) <= 0) return 0;
-  if (lgefint(N) == 3) return uisprime((ulong)N[2]);
+  if (lgefint(N) == 3) return uisprime(uel(N,2));
   if (!mod2(N)) return 0;
 #ifdef LONG_IS_64BIT
   /* 16294579238595022365 = 3*5*7*11*13*17*19*23*29*31*37*41*43*47*53
@@ -563,7 +563,7 @@ BPSW_psp_nosmalldiv(GEN N)
   long l = lgefint(N);
   int k;
 
-  if (l == 3) return uisprime_661((ulong)N[2]);
+  if (l == 3) return uisprime_661(uel(N,2));
   av = avma;
   /* N large: test for pure power, rarely succeeds, but requires < 1% of
    * compositeness test times */
@@ -632,7 +632,7 @@ pl831(GEN N, GEN p)
     if (!equalii(g,N)) return 0;
   }
 }
-/* Assume x BPSW pseudoprime. Return gen_0 if not prime, and a primality
+/* Assume x BPSW pseudoprime. Return NULL if not prime, and a primality
  * certificate otherwise */
 static GEN isprimePL(GEN N);
 static GEN
@@ -640,7 +640,7 @@ check_prime(GEN p)
 {
   if (BPSW_isprime_small(p)) return gen_1;
   if (expi(p) <= 250) return isprimePL(p);
-  return isprimeAPRCL(p)? gen_2: gen_0;
+  return isprimeAPRCL(p)? gen_2: NULL;
 }
 /* initialize Selfridge / Pocklington-Lehmer test, return 0
  * if proven composite */
@@ -696,7 +696,7 @@ isprimePL(GEN N)
     gel(P,i) = p;
     gel(W,i) = utoipos(witness);
     gel(R,i) = check_prime(p);
-    if (gel(R,i) == gen_0)
+    if (!gel(R,i))
     { /* composite in prime factorisation ! */
       err_printf("Not a prime: %Ps", p);
       pari_err_BUG("isprimePL [false prime number]");
@@ -705,64 +705,57 @@ isprimePL(GEN N)
   return gerepilecopy(ltop, mkmat3(P,W,R));
 }
 
-/* F is a vector of BPSW pseudoprimes of N. For each of then, find a PL witness,
- * then prove primality. If (avoid_last) do not apply test to last entry */
+/* F is a vector whose n first entries are primes. For each of them,
+ * find a PL witness */
 static long
-isprimeSelfridge(GEN N, GEN F, int avoid_last)
+isprimeSelfridge(GEN N, GEN F, long n)
 {
-  long i, l = lg(F);
-  if (avoid_last) l--;
-  for(i = 1; i < l; i++)
-  {
-    GEN p = gel(F,i);
-    if (! pl831(N, p)) return 0;
-    if (DEBUGLEVEL>3)
-      err_printf("Pocklington-Lehmer: recursively proving primality of p = %Ps\n", p);
-    if (!BPSW_isprime(p)) return 0;
-  }
+  long i;
+  for(i = 1; i <= n; i++)
+    if (! pl831(N, gel(F,i))) return 0;
   return 1;
+}
+
+/* BPSW_psp(N) && !BPSW_isprime_small(N). Prove N prime  */
+static long
+BPSW_isprime_big(GEN N)
+{
+  ulong B = minuu(1UL<<19, maxprime());
+  GEN E, p, U, F, N_1 = subiu(N,1);
+  GEN fa = Z_factor_limit(N_1, B), P = gel(fa,1);
+  long n = lg(P)-1;
+
+  p = gel(P,n);
+  /* fully factored */
+  if (cmpiu(p,B) <= 0 ||
+      (BPSW_psp_nosmalldiv(p)
+      && (BPSW_isprime_small(N) || BPSW_isprime_big(p))))
+    return isprimeSelfridge(N,P, n);
+
+  E = gel(fa,2);
+  U = powii(p, gel(E,n)); /* unfactored part of N-1 */
+  /* n >= 2, since 2 and p divide  N-1 */
+  if (n == 2)
+    F = powii(gel(P,1), gel(E,1));
+  else
+    F = diviiexact(N_1,  U);
+
+  /* N-1 = F U, F factored, U possibly composite */
+  if (cmpii(F, U) >= 0) /* 1/2-smooth */
+    return isprimeSelfridge(N,P, n-1);
+  if (cmpii(sqri(F), U) >= 0) /* 1/3-smooth */
+    return BLS_test(N, F) && isprimeSelfridge(N,P, n-1);
+  return isprimeAPRCL(N);
 }
 
 /* assume N a BPSW pseudoprime, in particular, it is odd > 2 */
 long
 BPSW_isprime(GEN N)
 {
-  pari_sp av = avma;
-  long l, res;
-  ulong B;
-  GEN fa, P, E, p, U, F, N_1;
-
+  pari_sp av;
+  long res;
   if (BPSW_isprime_small(N)) return 1;
-  N_1 = subis(N,1);
-  B = minuu(1UL<<19, maxprime());
-  fa = Z_factor_limit(N_1, B);
-  P = gel(fa,1);
-  E = gel(fa,2);
-  l = lg(P)-1;
-  p = gel(P,l);
-  U = powii(p, gel(E,l)); /* (possibly) unfactored part of N-1 */
-  if (cmpiu(U, B) <= 0) { U = gen_1; F = N_1; }
-  else
-  { /* l >= 2, since 2 and U divide  N-1 */
-    if (l == 2)
-      F = powii(gel(P,1), gel(E,1));
-    else
-      F = diviiexact(N_1,  U);
-  }
-  /* N-1 = F U, F factored, U possibly composite */
-  if (U == gen_1) /* smooth */
-    res = isprimeSelfridge(N, P, 0);
-  else if (cmpii(F, U) >= 0) /* 1/2-smooth */
-    res = isprimeSelfridge(N, P, 1);
-  else if (cmpii(sqri(F), U) >= 0) /* 1/3-smooth */
-  {
-    res = BLS_test(N, F);
-    if (res) res = isprimeSelfridge(N, P, 1);
-  }
-  else if (BPSW_psp_nosmalldiv(p)) /* smooth after all */
-    res = isprimeSelfridge(N, P, 0);
-  else
-    res = isprimeAPRCL(N);
+  av = avma; res = BPSW_isprime_big(N);
   avma = av; return res;
 }
 
@@ -831,7 +824,7 @@ static struct {
   {200000000507, 8007105083},
 #endif
 };
-static const int prime_table_len = sizeof(prime_table)/sizeof(prime_table[0]);
+static const int prime_table_len = numberof(prime_table);
 
 /* find prime closest to n in prime_table. */
 static long
@@ -947,7 +940,7 @@ randomprime(GEN N)
       b = subiu(N,1); /* between 2 and N-1 */
       d = subiu(N,2);
       if (signe(d) <= 0)
-        pari_err_DOMAIN("randomprime","N", "<", gen_2, N);
+        pari_err_DOMAIN("randomprime","N", "<=", gen_2, N);
       break;
     case t_VEC:
       if (lg(N) != 3) pari_err_TYPE("randomprime",N);
@@ -1183,8 +1176,17 @@ primes_interval(GEN a, GEN b)
   forprime_t S;
   long i, n;
   GEN y, d, p;
-  if (typ(a) != t_INT) a = gceil(a);
-  if (typ(b) != t_INT) b = gfloor(b);
+  if (typ(a) != t_INT)
+  {
+    a = gceil(a);
+    if (typ(a) != t_INT) pari_err_TYPE("primes_interval",a);
+  }
+  if (typ(b) != t_INT)
+  {
+    b = gfloor(b);
+    if (typ(b) != t_INT) pari_err_TYPE("primes_interval",b);
+  }
+  if (signe(a) < 0) a = gen_2;
   d = subii(b, a);
   if (signe(d) < 0 || signe(b) <= 0) { avma = av; return cgetg(1, t_VEC); }
   if (lgefint(b) == 3)
@@ -1230,7 +1232,11 @@ primes_interval_zv(ulong a, ulong b)
   if (!a) return primes_upto_zv(b);
   if (b < a) return cgetg(1, t_VECSMALL);
   d = b - a;
-  if (d > 100000UL) d = (ulong)(primepi_upper_bound(b)-primepi_lower_bound(a));
+  if (d > 100000UL)
+  {
+    ulong D = (ulong)ceil(primepi_upper_bound(b)-primepi_lower_bound(a));
+    if (D < d) d = D;
+  }
   return primes_interval_i(a, b, d);
 }
 GEN

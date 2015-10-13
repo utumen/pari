@@ -19,6 +19,12 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "pari.h"
 #include "paripriv.h"
 
+struct baby_giant
+{
+  GEN baby, giant, sum;
+  GEN bnd, rbnd;
+};
+
 /* Generic Buhler-Gross algorithm */
 
 struct bg_data
@@ -26,27 +32,27 @@ struct bg_data
   GEN E, N; /* ell, conductor */
   GEN bnd; /* t_INT; will need all an for n <= bnd */
   ulong rootbnd; /* sqrt(bnd) */
-  GEN an; /* t_VECSMALL: cache of ap, n <= rootbnd */
-  GEN ap; /* t_VECSMALL: cache of ap, p <= rootbnd */
+  GEN an; /* t_VECSMALL: cache of an, n <= rootbnd */
   GEN p;  /* t_VECSMALL: primes <= rootbnd */
 };
 
-typedef void bg_fun(void*el, GEN *psum, GEN n, GEN a, long jmax);
+typedef void bg_fun(void*el, GEN n, GEN a);
 
 /* a = a_n, where p = bg->pp[i] divides n, and lasta = a_{n/p}.
- * Call fun(E, psum, N, a_N, 0), for all N, n | N, P^+(N) <= p, a_N != 0,
- * i.e. assumes that fun accumulates psum += a_N * w(N) */
+ * Call fun(E, N, a_N), for all N, n | N, P^+(N) <= p, a_N != 0,
+ * i.e. assumes that fun accumulates a_N * w(N) */
+
 static void
-gen_BG_add(void *E, bg_fun *fun, struct bg_data *bg, GEN *psum, GEN n, long i, GEN a, GEN lasta)
+gen_BG_add(void *E, bg_fun *fun, struct bg_data *bg, GEN n, long i, GEN a, GEN lasta)
 {
-  pari_sp av = avma, lim = stack_lim(av,2);
+  pari_sp av = avma;
   long j;
   ulong nn = itou_or_0(n);
   if (nn && nn <= bg->rootbnd) bg->an[nn] = itos(a);
 
   if (signe(a))
   {
-    fun(E, psum, n, a, 0);
+    fun(E, n, a);
     j = 1;
   }
   else
@@ -56,73 +62,53 @@ gen_BG_add(void *E, bg_fun *fun, struct bg_data *bg, GEN *psum, GEN n, long i, G
     ulong p = bg->p[j];
     GEN nexta, pn = mului(p, n);
     if (cmpii(pn, bg->bnd) > 0) return;
-    nexta = mulis(a, bg->ap[j]);
+    nexta = mulis(a, bg->an[p]);
     if (i == j && umodiu(bg->N, p)) nexta = subii(nexta, mului(p, lasta));
-    gen_BG_add(E, fun, bg, psum, pn, j, nexta, a);
-    if (low_stack(lim, stack_lim(av,2)))
-    {
-      if (DEBUGMEM>1) pari_warn(warnmem,"gen_BG_add, p=%lu",p);
-      *psum = gerepilecopy(av, *psum);
-    }
+    gen_BG_add(E, fun, bg, pn, j, nexta, a);
+    avma = av;
   }
 }
 
 static void
-gen_BG_init(struct bg_data *bg, GEN E, GEN N, GEN bnd, GEN ap)
+gen_BG_init(struct bg_data *bg, GEN E, GEN N, GEN bnd)
 {
-  pari_sp av;
-  long i = 1, l;
-  bg->E = E; bg->N = N;
+  bg->E = E;
+  bg->N = N;
   bg->bnd = bnd;
   bg->rootbnd = itou(sqrtint(bnd));
   bg->p = primes_upto_zv(bg->rootbnd);
-  l = lg(bg->p);
-  if (ap)
-  { /* reuse known values */
-    i = lg(ap);
-    bg->ap = vecsmall_lengthen(ap, maxss(l,i)-1);
-  }
-  else bg->ap = cgetg(l, t_VECSMALL);
-  av = avma;
-  for (  ; i < l; i++, avma = av) bg->ap[i] = itos(ellap(E, utoipos(bg->p[i])));
-  avma = av;
-  bg->an = zero_zv(bg->rootbnd);
-  bg->an[1] = 1;
+  bg->an = anellsmall(E, bg->rootbnd);
 }
 
-static GEN
-gen_BG_rec(void *E, bg_fun *fun, struct bg_data *bg, GEN sum0)
+static void
+gen_BG_rec(void *E, bg_fun *fun, struct bg_data *bg)
 {
-  long i, j, lp = lg(bg->p)-1, lim;
+  long i, j, lp = lg(bg->p)-1;
   GEN bndov2 = shifti(bg->bnd, -1);
   pari_sp av = avma, av2;
-  GEN sum, p;
+  GEN p;
   forprime_t S;
   (void)forprime_init(&S, utoipos(bg->p[lp]+1), bg->bnd);
-  av2 = avma; lim = stack_lim(av2,1);
+  av2 = avma;
   if(DEBUGLEVEL)
     err_printf("1st stage, using recursion for p <= %ld\n", bg->p[lp]);
-  sum = gcopy(sum0);
   for (i = 1; i <= lp; i++)
   {
     ulong pp = bg->p[i];
-    long ap = bg->ap[i];
-    gen_BG_add(E, fun, bg, &sum, utoipos(pp), i, stoi(ap), gen_1);
-    if (low_stack(lim, stack_lim(av2,1)))
-    {
-      if (DEBUGMEM>1) pari_warn(warnmem,"ellL1, p=%lu",pp);
-      sum = gerepileupto(av2, sum);
-    }
+    long ap = bg->an[pp];
+    gen_BG_add(E, fun, bg, utoipos(pp), i, stoi(ap), gen_1);
+    avma = av2;
   }
   if (DEBUGLEVEL) err_printf("2nd stage, looping for p <= %Ps\n", bndov2);
   while ( (p = forprime_next(&S)) )
   {
     long jmax;
     GEN ap = ellap(bg->E, p);
+    pari_sp av3 = avma;
     if (!signe(ap)) continue;
 
     jmax = itou( divii(bg->bnd, p) ); /* 2 <= jmax <= el->rootbound */
-    fun(E, &sum, p, ap, -jmax); /*Beware: create a cache on the stack */
+    fun(E, p, ap);
     for (j = 2;  j <= jmax; j++)
     {
       long aj = bg->an[j];
@@ -130,13 +116,10 @@ gen_BG_rec(void *E, bg_fun *fun, struct bg_data *bg, GEN sum0)
       if (!aj) continue;
       a = mulis(ap, aj);
       n = muliu(p, j);
-      fun(E, &sum, n, a, j);
+      fun(E, n, a);
+      avma = av3;
     }
-    if (low_stack(lim, stack_lim(av2,1)))
-    {
-      if (DEBUGMEM>1) pari_warn(warnmem,"ellL1, p=%Ps",p);
-      sum = gerepilecopy(av2, sum);
-    }
+    avma = av2;
     if (absi_cmp(p, bndov2) >= 0) break;
   }
   if (DEBUGLEVEL) err_printf("3nd stage, looping for p <= %Ps\n", bg->bnd);
@@ -144,469 +127,463 @@ gen_BG_rec(void *E, bg_fun *fun, struct bg_data *bg, GEN sum0)
   {
     GEN ap = ellap(bg->E, p);
     if (!signe(ap)) continue;
-    fun(E, &sum, p, ap, 0);
-    if (low_stack(lim, stack_lim(av2,1)))
-    {
-      if (DEBUGMEM>1) pari_warn(warnmem,"ellL1, p=%Ps",p);
-      sum = gerepilecopy(av2, sum);
-    }
+    fun(E, p, ap);
+    avma = av2;
   }
-  return gerepileupto(av, sum);
+  avma = av;
 }
 
-/* Computing L-series derivatives */
+/******************************************************************
+ *
+ * L functions of elliptic curves
+ * Pascal Molin (molin.maths@gmail.com) 2014
+ *
+ ******************************************************************/
 
-/* Implementation by C. Delaunay and X.-F. Roblot
-   after a GP script of Tom Womack and John Cremona
-   and the corresponding section of Henri Cohen's book GTM 239
-   Generic Buhler-Gross iteration and baby-step-giant-step implementation
-   by Bill Allombert.
-*/
-
-/* used to compute exp((g*bgbnd + b) C) = baby[b] * giant[g] */
-struct babygiant
+struct lcritical
 {
-  GEN baby, giant;
-  ulong bgbnd;
+  GEN h;    /* real */
+  long cprec; /* computation prec */
+  long L; /* number of points */
+  GEN  K; /* length of series */
+  long real;
 };
 
-struct ellld {
-  GEN E, N; /* ell, conductor */
-  GEN bnd; /* t_INT; will need all an for n <= bnd */
-  ulong rootbnd; /* floor(sqrt(bnd)) */
-  long r; /* we are computing L^{(r)}(1) */
-  GEN X; /* t_REAL, 2Pi / sqrt(N) */
-  GEN eX; /* t_REAL, exp(X) */
-  GEN emX; /* t_REAL, exp(-X) */
-  long epsbit;
-  /* only if r > 1 */
-  GEN alpha; /* t_VEC of t_REALs, except alpha[1] = gen_1 */
-  GEN A; /* t_VEC of t_REALs, A[1] = 1 */
-  /* only if r = 1 */
-  GEN gcache, gjcache; /* t_VEC of t_REALs */
-  /* only if r = 0 */
-  struct babygiant BG[1];
-};
-
-static GEN
-init_alpha(long m, long prec)
+static double
+logboundG0(long e, double aY)
 {
-  GEN a, si, p1;
-  GEN s = gadd(pol_x(0), zeroser(0, m+1));
-  long i;
-
-  si = s;
-  p1 = gmul(mpeuler(prec), s);
-  for (i = 2; i <= m; i++)
-  {
-    si = gmul(si, s); /* = s^i */
-    p1 = gadd(p1, gmul(divru(szeta(i, prec), i), si));
-  }
-  p1 = gexp(p1, prec); /* t_SER of valuation = 0 */
-
-  a = cgetg(m+2, t_VEC);
-  for (i = 1; i <= m+1; i++) gel(a, i) = gel(p1, i+1);
-  return a;
+  double cla, loggam;
+  cla = 1 + 1/sqrt(aY);
+  if (e) cla = ( cla + 1/(2*aY) ) / (2*sqrt(aY));
+  loggam = (e) ? log(2)-aY : -aY + log( log( 1+1/aY) );
+  return log(cla) + loggam;
 }
 
-/* assume r >= 2, return a t_VEC A of t_REALs of length > 2.
- * NB: A[1] = 1 */
-static GEN
-init_A(long r, long m, long prec)
+static void
+param_points(GEN N, double Y, double tmax, long bprec, long *cprec, long *L,
+             GEN *K, double *h)
 {
-  const long l = m+1;
-  long j, s, n;
-  GEN A, B, ONE, fj;
-  pari_sp av0, av;
+  double D, a, aY, X, logM;
+  long d = 2, w = 1;
+  tmax *= d;
+  D = bprec * LOG2 + M_PI/4*tmax + 2;
+  *cprec = nbits2prec(ceil(D / LOG2) + 5);
+  a = 2 * M_PI / sqrt(gtodouble(N));
+  aY = a * cos(M_PI/2*Y);
+  logM = log(4) + logboundG0(w+1, aY) + tmax * Y * M_PI/2;
+  *h = ( 2 * M_PI * M_PI / 2 * Y ) / ( D + logM );
+  X = log( D / a);
+  *L = ceil( X / *h);
+  *K = ceil_safe(dbltor( D / a ));
+}
 
-  A = cgetg(l, t_VEC); /* will contain the final result */
-  gel(A,1) = real_1(prec);
-  for (j = 2; j < l; j++) gel(A,j) = cgetr(prec);
-  av0 = avma;
-  B = cgetg(l, t_VEC); /* scratch space */
-  for (j = 1; j < l; j++) gel(B,j) = cgetr(prec);
-  ONE = real_1(prec);
-  av = avma;
-
-  /* We alternate between two temp arrays A, B (initially virtually filled
-   * ONEs = 1.), which are swapped after each loop.
-   * After the last loop, we want A to contain the final array: make sure
-   * we swap an even number of times */
-  if (odd(r)) swap(A, B);
-
-  /* s = 1 */
-    for (n = 2; n <= m; n++)
+static GEN
+vecF2_lk(GEN E, GEN K, GEN rbnd, GEN Q, GEN sleh, long prec)
+{
+  pari_sp av = avma, av2;
+  long l, L  = lg(K)-1;
+  GEN a = anellsmall(E, itos(gel(K,1)));
+  GEN S = cgetg(L+1, t_VEC);
+  for (l = 1; l <= L; l++)
+    gel(S,l) = cgetr(prec);
+  av2 = avma;
+  for (l = 1; l <= L; ++l)
+  {
+    GEN e1, Sl;
+    long aB, b, A, B;
+    GEN z, zB;
+    pari_sp av3;
+    long Kl = itou(gel(K,l));
+    /* FIXME: could reduce prec here (useful for large prec) */
+    e1 = gel(Q, l);
+    Sl = real_0(prec);;
+    /* baby-step giant step */
+    A = rbnd[l]; B = A;
+    z = powersr(e1, B); zB = gel(z, B+1);
+    av3 = avma;
+    for (aB = A*B; aB >= 0; aB -= B)
     {
-      GEN p3 = ONE; /* j = 1 */
-      for (j = 2; j <= n; j++) p3 = addrr(p3, divru(ONE, j));
-      affrr(p3, gel(B, n)); avma = av;
-    }
-  swap(A, B); /* B becomes the new A, old A becomes the new scratchspace */
-  for (s = 2; s <= r; s++)
-  {
-    for (n = 2; n <= m; n++)
-    {
-      GEN p3 = ONE; /* j = 1 */
-      for (j = 2; j <= n; j++) p3 = addrr(p3, divru(gel(A, j), j));
-      affrr(p3, gel(B, n)); avma = av;
-    }
-    swap(A, B); /* B becomes the new A, old A becomes the new scratchspace */
-  }
-
-  /* leave A[1] (division by 1) alone */
-  fj = ONE; /* will destroy ONE now */
-  for (j = 2; j < l; j++)
-  {
-    affrr(mulru(fj, j), fj);
-    affrr(divrr(gel(A,j), fj), gel(A,j));
-    avma = av;
-  }
-  avma = av0; return A;
-}
-
-/* x > 0 t_REAL, M >= 2 */
-static long
-estimate_prec_Sx(GEN x, long M)
-{
-  GEN p1, p2;
-  pari_sp av = avma;
-
-  x = rtor(x, DEFAULTPREC);
-  p1 = divri(powru(x, M-2), mpfact(M-1)); /* x^(M-2) / (M-1)! */
-  if (expo(x) < 0)
-  {
-    p2 = divrr(mulrr(p1, powru(x,3)), mulur(M,subsr(1,x)));/* x^(M+1)/(1-x)M! */
-    if (cmprr(p2,p1) < 0) p1 = p2;
-  }
-  avma = av; return expo(p1);
-}
-
-/* x a t_REAL */
-static long
-number_of_terms_Sx(GEN x, long epsbit)
-{
-  long M, M1, M2;
-  M1 = (long)(epsbit * 7.02901423262); /* epsbit * log(2) / (log(3) - 1) */
-  M2 = itos(ceil_safe(gmul2n(x,1))); /* >= 2x */
-  if (M2 < 2) M2 = 2;
-  M = M2;
-  for(;;)
-  {
-    if (estimate_prec_Sx(x, M) < -epsbit) M1 = M; else M2 = M;
-    M = (M1+M2+1) >> 1;
-    if (M >= M1) return M1;
-  }
-}
-
-/* X t_REAL, emX = exp(-X) t_REAL; return t_INT */
-static GEN
-cutoff_point(long r, GEN X, GEN emX, long epsbit, long prec)
-{
-  GEN M1 = ceil_safe(divsr(7*prec2nbits(prec)+1, X));
-  GEN M2 = gen_2, M = M1;
-  for(;;)
-  {
-    GEN c = divrr(powgi(emX, M), powru(mulri(X,M), r+1));
-    if (expo(c) < -epsbit) M1 = M; else M2 = M;
-    M = shifti(addii(M1, M2), -1);
-    if (cmpii(M2, M) >= 0) return M;
-  }
-}
-
-/* x "small" t_REAL, use power series expansion. Returns a t_REAL */
-static GEN
-compute_Gr_VSx(struct ellld *el, GEN x)
-{
-  pari_sp av = avma;
-  long r = el->r, n;
-  /* n = 2 */
-  GEN p1 = divrs(sqrr(x), -2); /* (-1)^(n-1) x^n / n! */
-  GEN p2 = x;
-  GEN p3 = shiftr(p1, -r);
-  for (n = 3; ; n++)
-  {
-    if (expo(p3) < -el->epsbit) return gerepilecopy(av, p2);
-    p2 = addrr(p2, p3);
-    p1 = divrs(mulrr(p1, x), -n); /* (-1)^(n-1) x^n / n! */
-    p3 = divri(p1, powuu(n, r));
-  }
-  /* sum_{n = 1}^{oo} (-1)^(n-1) x^n / (n! n^r) */
-}
-
-/* t_REAL, assume r >= 2. m t_INT or NULL; Returns a t_REAL */
-static GEN
-compute_Gr_Sx(struct ellld *el, GEN m, ulong sm)
-{
-  pari_sp av = avma;
-  const long thresh_SMALL = 5;
-  long i, r = el->r;
-  GEN x = m? mulir(m, el->X): mulur(sm, el->X);
-  GEN logx = mplog(x), p4;
-  /* i = 0 */
-  GEN p3 = gel(el->alpha, r+1);
-  GEN p2 = logx;
-  for (i = 1; i < r; i++)
-  { /* p2 = (logx)^i / i! */
-    p3 = addrr(p3, mulrr(gel(el->alpha, r-i+1), p2));
-    p2 = divru(mulrr(p2, logx), i+1);
-  }
-  /* i = r, use alpha[1] = 1 */
-  p3 = addrr(p3, p2);
-
-  if (cmprs(x, thresh_SMALL) < 0)
-    p4 = compute_Gr_VSx(el, x); /* x "small" use expansion near 0 */
-  else
-  { /* x "large" use expansion at infinity */
-    pari_sp av = avma, lim = stack_lim(av, 2);
-    long M = lg(el->A);
-    GEN xi = sqrr(x); /* x^2 */
-    p4 = x; /* i = 1. Uses A[1] = 1; NB: M > 1 */
-    for (i = 2; i < M; i++)
-    {
-      GEN p5 = mulrr(xi, gel(el->A, i));
-      if (expo(p5) < -el->epsbit) break;
-      p4 = addrr(p4, p5);
-      xi = mulrr(xi, x); /* = x^i */
-      if (low_stack(lim, stack_lim(av, 2)))
+      GEN s = real_0(prec); /* could change also prec here */
+      for (b = B; b > 0; --b)
       {
-        if (DEBUGMEM > 0) pari_warn(warnmem, "compute_Gr_Sx");
-        gerepileall(av, 2, &xi, &p4);
+        long k = aB+b;
+        if (k <= Kl && a[k]) s = addrr(s, mulsr(a[k], gel(z, b+1)));
+        if (gc_needed(av3, 1))
+          gerepileall(av3, 2, &s, &Sl);
       }
+      Sl = addrr(mulrr(Sl, zB), s);
     }
-    p4 = mulrr(p4, m? powgi(el->emX, m): powru(el->emX, sm));
+    affrr(mulrr(Sl, gel(sleh,l)), gel(S, l)); /* to avoid copying all S */
+    avma = av2;
   }
-  return gerepileuptoleaf(av, odd(r)? subrr(p4, p3): subrr(p3, p4));
+  return gerepilecopy(av, S);
 }
 
-/* return G_r(X), cache values G(n*X), n < rootbnd.
- * If r = 0, G(x) = exp(-x), cache Baby/Giant struct in el->BG
- * If r >= 2, precompute the expansions at 0 and oo of G */
-static GEN
-init_G(struct ellld *el, long prec)
+/* Return C, C[i][j] = Q[j]^i, i = 1..nb */
+static void
+baby_init(struct baby_giant *bb, GEN Q, GEN bnd, GEN rbnd, long prec)
 {
-  if (el->r == 0)
+  long i, j, l = lg(Q);
+  GEN R, C, r0;
+  C = cgetg(l,t_VEC);
+  for (i = 1; i < l; ++i)
+    gel(C, i) = powersr(gel(Q, i), rbnd[i]);
+  R = cgetg(l,t_VEC);
+  r0 = real_0(prec);
+  for (i = 1; i < l; ++i)
   {
-    ulong bnd = el->rootbnd+1;
-    el->BG->bgbnd = bnd;
-    el->BG->baby  = powruvec(el->emX, bnd);
-    el->BG->giant = powruvec(gel(el->BG->baby,bnd), bnd);
-    return gel(el->BG->baby, 1);
+    gel(R, i) = cgetg(rbnd[i]+1, t_VEC);
+    gmael(R, i, 1) = cgetr(prec);
+    affrr(gmael(C, i, 2),gmael(R, i, 1));
+    for (j = 2; j <= rbnd[i]; j++)
+    {
+      gmael(R, i, j) = cgetr(prec);
+      affrr(r0, gmael(R, i, j));
+    }
   }
-  if (el->r == 1)
-    el->gcache = mpveceint1(el->X, el->eX, el->rootbnd);
-  else
-  {
-    long m, j, l = el->rootbnd;
-    GEN G;
-    m = number_of_terms_Sx(mulri(el->X, el->bnd), el->epsbit);
-    el->alpha = init_alpha(el->r, prec);
-    el->A = init_A(el->r, m, prec);
-    G = cgetg(l+1, t_VEC);
-    for (j = 1; j <= l; j++) gel(G,j) = compute_Gr_Sx(el, NULL, j);
-    el->gcache = G;
-  }
-  return gel(el->gcache, 1);
+  bb->baby = C; bb->giant = R;
+  bb->bnd = bnd; bb->rbnd = rbnd;
 }
 
-/* r >= 2; sum += G(n*X) * a_n / n */
-static void
-ellld_L1(void *E, GEN *psum, GEN n, GEN a, long j)
+static long
+baby_size(GEN rbnd, long Ks, long prec)
 {
-  struct ellld *el = (struct ellld *)E;
-  GEN G;
-  (void)j;
-  if (cmpiu(n, el->rootbnd) <= 0)
-    G = gel(el->gcache, itou(n));
-  else
-    G = compute_Gr_Sx(el, n, 0);
-  *psum = addrr(*psum, divri(mulir(a, G), n));
-}
-/* r = 1; sum += G(n*X) * a_n / n, where G = eint1.
- * If j < 0, cache values G(n*a*X), 1 <= a <= |j| in gjcache
- * If j > 0, assume n = N*j and retrieve G(N*j*X), from gjcache */
-static void
-ellld_L1r1(void *E, GEN *psum, GEN n, GEN a, long j)
-{
-  struct ellld *el = (struct ellld *)E;
-  GEN G;
-  if (j==0)
-  {
-    if (cmpiu(n, el->rootbnd) <= 0)
-      G = gel(el->gcache, itou(n));
-    else
-      G = mpeint1(mulir(n,el->X), powgi(el->eX,n));
-  }
-  else if (j < 0)
-  {
-    el->gjcache = mpveceint1(mulir(n,el->X), powgi(el->eX,n), -j);
-    G = gel(el->gjcache, 1);
-  }
-  else
-    G = gel(el->gjcache, j);
-  *psum = addrr(*psum, divri(mulir(a, G), n));
+  long i, s, m, l = lg(rbnd);
+  for (s = 0, i = 1; i < l; ++i)
+    s += rbnd[i];
+  m = 2*s*prec + 3*l + s;
+  if (DEBUGLEVEL > 0)
+    err_printf("ellL1: BG_add: %ld words, ellan: %ld words\n", m, Ks);
+  return m;
 }
 
-/* assume n / h->bgbnd fits in an ulong */
 static void
-get_baby_giant(struct babygiant *h, GEN n, GEN *b, GEN *g)
+ellL1_add(void *E, GEN n, GEN a)
 {
-  ulong r, q = udiviu_rem(n, h->bgbnd, &r);
-  *b = r? gel(h->baby,r): NULL;
-  *g = q? gel(h->giant,q): NULL;
-}
-static void
-ellld_L1r0(void *E, GEN *psum, GEN n, GEN a, long j)
-{
-  GEN b, g, G;
-  get_baby_giant(((struct ellld*)E)->BG, n, &b, &g);
-  (void)j;
-  if (!b)      G = g;
-  else if (!g) G = b;
-  else         G = mulrr(b,g);
-  *psum = addrr(*psum, divri(mulir(a, G), n));
-}
-static void
-heegner_L1(void*E, GEN *psum, GEN n, GEN a, long jmax)
-{
-  long j, l = lg(*psum);
-  GEN b, g, sum = cgetg(l, t_VEC);
-  get_baby_giant((struct babygiant*)E, n, &b, &g);
-  (void)jmax;
+  pari_sp av = avma;
+  struct baby_giant *bb = (struct baby_giant*) E;
+  long j, l = lg(bb->giant);
   for (j = 1; j < l; j++)
-  {
-    GEN G;
-    if (!b)      G = real_i(gel(g,j));
-    else if (!g) G = real_i(gel(b,j));
-    else         G = mulreal(gel(b,j), gel(g,j));
-    gel(sum, j) = addrr(gel(*psum,j), divri(mulir(a, G), n));
-  }
-  *psum = sum;
+    if (cmpii(n, gel(bb->bnd,j)) <= 0)
+    {
+      ulong r, q = udiviu_rem(n, bb->rbnd[j], &r);
+      GEN giant = gel(bb->giant, j), baby = gel(bb->baby, j);
+      affrr(addrr(gel(giant, q+1), mulri(gel(baby, r+1), a)), gel(giant, q+1));
+      avma = av;
+    } else break;
 }
 
-/* Basic data independent from r (E, N, X, eX, emX) already filled,
- * Returns a t_REAL */
 static GEN
-ellL1_i(struct ellld *el, struct bg_data *bg, long r, GEN ap, long prec)
+vecF2_lk_bsgs(GEN E, GEN bnd, GEN rbnd, GEN Q, GEN sleh, GEN N, long prec)
 {
-  GEN sum;
-  if (DEBUGLEVEL) err_printf("in ellL1 with r = %ld, prec = %ld\n", r, prec);
-  el->r = r;
-  el->bnd = cutoff_point(r, el->X, el->emX, el->epsbit, prec);
-  gen_BG_init(bg,el->E,el->N,el->bnd,ap);
-  el->rootbnd = bg->rootbnd;
-  sum = init_G(el, prec);
-  if (DEBUGLEVEL>=3) err_printf("el_bnd = %Ps, N=%Ps\n", el->bnd, el->N);
-  sum = gen_BG_rec(el, r>=2? ellld_L1: (r==1? ellld_L1r1: ellld_L1r0), bg, sum);
-  return mulri(shiftr(sum, 1), mpfact(r));
+  pari_sp av = avma;
+  struct bg_data bg;
+  struct baby_giant bb;
+  long k, L = lg(bnd)-1;
+  GEN S;
+  baby_init(&bb, Q, bnd, rbnd, prec);
+  gen_BG_init(&bg, E, N, gel(bnd,1));
+  gen_BG_rec((void*) &bb, ellL1_add, &bg);
+  S = cgetg(L+1, t_VEC);
+  for (k = 1; k <= L; ++k)
+  {
+    pari_sp av2 = avma;
+    long j, g = rbnd[k];
+    GEN giant = gmael(bb.baby, k, g+1);
+    GEN Sl = real_0(prec);
+    for (j = g; j >=1; j--)
+      Sl = addrr(mulrr(Sl, giant), gmael(bb.giant,k,j));
+    gel(S, k) = gerepileupto(av2, mulrr(gel(sleh,k), Sl));
+  }
+  return gerepileupto(av, S);
 }
 
-static void
-init_el(struct ellld *el, GEN E, long *parity, long bitprec)
+static GEN
+vecF(struct lcritical *C, GEN E)
 {
-  GEN eX;
-  long prec;
+  pari_sp av = avma, av2;
+  long prec = C->cprec, Ks = itos_or_0(C->K), l, L = C->L;
+  GEN N = ellQ_get_N(E);
+  GEN PiN = shiftr(divrr(mppi(prec), gsqrt(N, prec)), 1);
+  GEN eh = mpexp(C->h), elh = powersr(eh, L-1), sleh = elh;
+  GEN Q, bnd, rbnd, vec;
+  rbnd = cgetg(L+1, t_VECSMALL);
+  av2 = avma;
+  bnd = cgetg(L+1, t_VEC);
+  Q  = cgetg(L+1, t_VEC);
+  for (l = 1; l <= L; ++l)
+  {
+    gel(bnd,l) = l==1 ? C->K: ceil_safe(divir(C->K, gel(elh, l)));
+    rbnd[l] = itou(sqrtint(gel(bnd,l)))+1;
+    gel(Q, l) = mpexp(mulrr(negr(PiN), gel(elh, l)));
+  }
+  gerepileall(av2, 2, &bnd, &Q);
+  if (Ks && baby_size(rbnd, Ks, prec) > (Ks>>1))
+    vec = vecF2_lk(E, bnd, rbnd, Q, sleh, prec);
+  else
+    vec = vecF2_lk_bsgs(E, bnd, rbnd, Q, sleh, N, prec);
+  return gerepileupto(av, vec);
+}
 
-  el->E = E = ellanal_globalred(E, NULL);
-  el->N = ellQ_get_N(E);
-  prec = nbits2prec(bitprec+(expi(el->N)>>1));
-  el->X = divrr(Pi2n(1, prec), sqrtr(itor(el->N, prec))); /* << 1 */
-  eX = mpexp(el->X);
-  if (realprec(eX) > prec) eX = rtor(eX, prec); /* avoid spurious accuracy increase */
-  el->eX = eX;
-  el->emX = invr(el->eX);
-  el->epsbit = bitprec+1;
-  *parity = (ellrootno_global(E) > 0)? 0: 1; /* rank parity */
+/* ************************************************************************
+ *
+ * Compute Lambda function by Fourier inversion
+ *
+ */
+
+static GEN
+glambda(GEN t, GEN vec, GEN h, long real, long prec)
+{
+  GEN ehs, elhs;
+  GEN r;
+  long L = lg(vec)-1, l;
+  /* assume vec is a grid */
+  ehs = gexp(gmul(gen_I(),gmul(h, t)), prec);
+  elhs = (real == 1) ? gen_1 : mkcomplex(gen_0, gen_m1);
+  r = gmul2n(greal(gmul(greal(gel(vec, 1)), elhs)), -1);
+  /* FIXME: summing backward may be more stable */
+  for (l = 2; l <= L; ++l)
+  {
+    elhs = gmul(elhs, ehs);
+    r = gadd(r, greal(gmul(gel(vec, l), elhs)));
+  }
+  return gmul(mulsr(4, h), r);
+}
+
+static GEN
+Lpoints(struct lcritical *C, GEN e, GEN tmax, long bprec)
+{
+  double h = 0, Y = .97;
+  GEN N = ellQ_get_N(e);
+  param_points(N, Y, gtodouble(tmax), bprec, &C->cprec, &C->L, &C->K, &h);
+  C->real = ellrootno_global(e);
+  C->h = rtor(dbltor(h), C->cprec);
+  return vecF(C, e);
+}
+
+static GEN
+Llambda(GEN vec, struct lcritical *C, GEN t, long prec)
+{
+  GEN lambda = glambda(gprec_w(t, C->cprec), vec, C->h, C->real, C->cprec);
+  return gprec_w(lambda, prec);
+}
+
+/* 2*(2*Pi)^(-s)*gamma(s)*N^(s/2); */
+static GEN
+ellgammafactor(GEN N, GEN s, long prec)
+{
+  GEN Ns2 = gpow(N, gdivgs(s, 2), prec);
+  Ns2 = gmul(Ns2, gmulsg(2, gpow(shiftr(mppi(prec), 1), gneg(s), prec)));
+  return gmul(Ns2, ggamma(s, prec));
+}
+
+static GEN
+ellL1_eval(GEN e, GEN vec, struct lcritical *C, GEN t, long prec)
+{
+  GEN gam = ellgammafactor(ellQ_get_N(e), gaddgs(gmul(gen_I(),t), 1), prec);
+  return gdiv(Llambda(vec, C, t, prec), gam);
+}
+
+static GEN
+ellL1_der(GEN e, GEN vec, struct lcritical *C, GEN t, long der, long prec)
+{
+  GEN r = polcoeff0(ellL1_eval(e, vec, C, t, prec), der, 0);
+  r = gdiv(r,gpowgs(gen_I(), C->real == 1 ? der: der-1));
+  return gmul(r, mpfact(der));
 }
 
 static GEN
 ellL1_bitprec(GEN E, long r, long bitprec)
 {
   pari_sp av = avma;
-  struct ellld el;
-  struct bg_data bg;
-  long parity;
-  long prec = nbits2prec(bitprec)+1;
-  if (r<0) pari_err_DOMAIN("ellL1","derivative order","<",gen_0,stoi(r));
-  init_el(&el, E, &parity, bitprec);
-  if (parity != (r & 1)) return gen_0;
-  return gerepileuptoleaf(av, ellL1_i(&el, &bg, r, NULL, prec));
+  struct lcritical C;
+  long prec = nbits2prec(bitprec);
+  GEN e, vec, t;
+  if (r < 0)
+    pari_err_DOMAIN("ellL1", "derivative order", "<", gen_0, stoi(r));
+  e = ellanal_globalred(E, NULL);
+  if (r == 0 && ellrootno_global(e) < 0) { avma = av; return gen_0; }
+  vec = Lpoints(&C, e, gen_0, bitprec);
+  t = r ? scalarser(gen_1, 0, r):  zeroser(0, 0);
+  setvalp(t, 1);
+  return gerepileupto(av, ellL1_der(e, vec, &C, t, r, prec));
 }
 
 GEN
 ellL1(GEN E, long r, long prec) { return ellL1_bitprec(E, r, prec2nbits(prec)); }
 
-GEN
-ellanalyticrank(GEN e, GEN eps, long prec)
+static GEN
+ellanalyticrank_bprec(GEN E, GEN eps, long bprec)
 {
-  struct ellld el;
-  struct bg_data bg;
-  long rk;
   pari_sp av = avma, av2;
-  GEN ap = NULL;
-  pari_timer T;
-
+  long prec = nbits2prec(bprec);
+  struct lcritical C;
+  pari_timer ti;
+  GEN e, vec;
+  long rk;
+  if (DEBUGLEVEL) timer_start(&ti);
   if (!eps)
-    eps = real2n(-prec2nbits(prec)/2+1, DEFAULTPREC);
+    eps = real2n(-bprec/2+1, DEFAULTPREC);
   else
     if (typ(eps) != t_REAL) {
       eps = gtofp(eps, DEFAULTPREC);
       if (typ(eps) != t_REAL) pari_err_TYPE("ellanalyticrank", eps);
     }
-  init_el(&el, e, &rk, prec2nbits(prec)); /* set rk to rank parity (0 or 1) */
-  if (DEBUGLEVEL) {
-    err_printf("ellanalyticrank: rank is %s, eps=%Ps\n", rk? "odd": "even",eps);
-    timer_start(&T);
-  }
+  e = ellanal_globalred(E, NULL);
+  vec = Lpoints(&C, e, gen_0, bprec);
+  if (DEBUGLEVEL) timer_printf(&ti, "init L");
   av2 = avma;
-  for(;; rk += 2)
+  for (rk = C.real>0 ? 0: 1;  ; rk += 2)
   {
-    GEN Lr1 = ellL1_i(&el, &bg, rk, ap, prec);
-    if (DEBUGLEVEL) timer_printf(&T, "L^(%ld)=%Ps", rk, Lr1);
-    if (absr_cmp(Lr1, eps) > 0) return gerepilecopy(av, mkvec2(stoi(rk), Lr1));
-    ap = gerepilecopy(av2, bg.ap);
+    GEN Lrk;
+    GEN t = rk ? scalarser(gen_1, 0, rk):  zeroser(0, 0);
+    setvalp(t, 1);
+    Lrk = ellL1_der(e, vec, &C, t, rk, prec);
+    if (DEBUGLEVEL) timer_printf(&ti, "L^(%ld)=%Ps", rk, Lrk);
+    if (absr_cmp(Lrk, eps) > 0)
+      return gerepilecopy(av, mkvec2(stoi(rk), Lrk));
+    avma = av2;
   }
 }
 
-/* This file is a C version by Bill Allombert of a GP script by
+GEN
+ellanalyticrank(GEN E, GEN eps, long prec)
+{
+  return ellanalyticrank_bprec(E, eps, prec2nbits(prec));
+}
+
+/*        Heegner point computation
+
+   This section is a C version by Bill Allombert of a GP script by
    Christophe Delaunay which was based on a GP script by John Cremona.
    Reference: Henri Cohen's book GTM 239.
 */
 
-/* Return C, C[i][j] = Q[j]^i, i = 1..nb */
-static GEN
-fillstep(GEN Q, long nb)
+static void
+heegner_L1_bg(void*E, GEN n, GEN a)
 {
-  long i, k, l = lg(Q);
-  GEN C = cgetg(nb+1,t_VEC);
-  gel(C,1) = Q;
-  for (i = 2; i<=nb; ++i)
+  struct baby_giant *bb = (struct baby_giant*) E;
+  long j, l = lg(bb->giant);
+  for (j = 1; j < l; j++)
+    if (cmpii(n, gel(bb->bnd,j)) <= 0)
+    {
+      ulong r, q = udiviu_rem(n, bb->rbnd[j], &r);
+      GEN giant = gel(bb->giant, j), baby = gel(bb->baby, j);
+      gaffect(gadd(gel(giant, q+1), gdiv(gmul(gel(baby, r+1), a), n)), gel(giant, q+1));
+    }
+}
+
+static void
+heegner_L1(void*E, GEN n, GEN a)
+{
+  struct baby_giant *bb = (struct baby_giant*) E;
+  long j, l = lg(bb->giant);
+  for (j = 1; j < l; j++)
+    if (cmpii(n, gel(bb->bnd,j)) <= 0)
+    {
+      ulong r, q = udiviu_rem(n, bb->rbnd[j], &r);
+      GEN giant = gel(bb->giant, j), baby = gel(bb->baby, j);
+      GEN ex = mulreal(gel(baby, r+1), gel(giant, q+1));
+      affrr(addrr(gel(bb->sum, j), divri(mulri(ex, a), n)), gel(bb->sum, j));
+    }
+}
+/* Return C, C[i][j] = Q[j]^i, i = 1..nb */
+static void
+baby_init2(struct baby_giant *bb, GEN Q, GEN bnd, GEN rbnd, long prec)
+{
+  long i, j, l = lg(Q);
+  GEN R, C, r0;
+  C = cgetg(l,t_VEC);
+  for (i = 1; i < l; ++i)
+    gel(C, i) = gpowers(gel(Q, i), rbnd[i]);
+  R = cgetg(l,t_VEC);
+  r0 = mkcomplex(real_0(prec),real_0(prec));
+  for (i = 1; i < l; ++i)
   {
-    gel(C,i) = cgetg(l, t_VEC);
-    for (k = 1; k<l; ++k) gmael(C,i,k) = gmul(gel(Q,k),gmael(C,i-1,k));
+    gel(R, i) = cgetg(rbnd[i]+1, t_VEC);
+    gmael(R, i, 1) = cgetc(prec);
+    gaffect(gmael(C, i, 2),gmael(R, i, 1));
+    for (j = 2; j <= rbnd[i]; j++)
+    {
+      gmael(R, i, j) = cgetc(prec);
+      gaffect(r0, gmael(R, i, j));
+    }
   }
-  return C;
+  bb->baby = C; bb->giant = R;
+  bb->bnd = bnd; bb->rbnd = rbnd;
+}
+
+/* Return C, C[i][j] = Q[j]^i, i = 1..nb */
+static void
+baby_init3(struct baby_giant *bb, GEN Q, GEN bnd, GEN rbnd, long prec)
+{
+  long i, l = lg(Q);
+  GEN R, C, S;
+  C = cgetg(l,t_VEC);
+  for (i = 1; i < l; ++i)
+    gel(C, i) = gpowers(gel(Q, i), rbnd[i]);
+  R = cgetg(l,t_VEC);
+  for (i = 1; i < l; ++i)
+    gel(R, i) = gpowers(gmael(C, i, 1+rbnd[i]), rbnd[i]);
+  S = cgetg(l,t_VEC);
+  for (i = 1; i < l; ++i)
+  {
+    gel(S, i) = cgetr(prec);
+    affrr(real_i(gmael(C, i, 2)), gel(S, i));
+  }
+  bb->baby = C; bb->giant = R; bb->sum = S;
+  bb->bnd = bnd; bb->rbnd = rbnd;
 }
 
 /* ymin a t_REAL */
 static GEN
-heegner_psi(GEN E, GEN N, GEN ymin, GEN points, long bitprec)
+heegner_psi(GEN E, GEN N, GEN points, long bitprec)
 {
-  pari_sp av = avma;
-  struct babygiant BG[1];
+  pari_sp av = avma, av2;
+  struct baby_giant bb;
   struct bg_data bg;
-  ulong bnd;
-  long k, np = lg(points), prec = nbits2prec(bitprec)+1;
-  GEN sum, Q, pi2 = Pi2n(1, prec);
-  GEN B = ceilr(divrr(mulur(bitprec,mplog2(DEFAULTPREC)), mulrr(pi2, ymin)));
-  gen_BG_init(&bg,E,N,B,NULL);
-  bnd = bg.rootbnd + 1;
-  BG->bgbnd = bnd;
-  Q = cgetg(np, t_VEC);
-  for (k = 1; k<np; ++k) gel(Q, k) = expIxy(pi2, gel(points, k), prec);
-  BG->baby  = fillstep(Q, bnd);
-  BG->giant = fillstep(gel(BG->baby, bnd), bnd);
-  sum = gen_BG_rec((void*)BG, heegner_L1, &bg, real_i(Q));
-  return gerepileupto(av, sum);
+  long k, L = lg(points)-1, prec = nbits2prec(bitprec)+EXTRAPRECWORD;
+  GEN  Q, pi2 = Pi2n(1, prec), bnd, rbnd;
+  long l;
+  GEN B = divrr(mulur(bitprec,mplog2(DEFAULTPREC)), pi2);
+  GEN bndmax;
+  rbnd = cgetg(L+1, t_VECSMALL);
+  av2 = avma;
+  bnd = cgetg(L+1, t_VEC);
+  Q  = cgetg(L+1, t_VEC);
+  for (l = 1; l <= L; ++l)
+  {
+    gel(bnd,l) = ceil_safe(divrr(B,gimag(gel(points, l))));
+    rbnd[l] = itou(sqrtint(gel(bnd,l)))+1;
+    gel(Q, l) = expIxy(pi2, gel(points, l), prec);
+  }
+  gerepileall(av2, 2, &bnd, &Q);
+  bndmax = gel(bnd,vecindexmax(bnd));
+  gen_BG_init(&bg, E, N, bndmax);
+  if (bitprec >= 1900)
+  {
+    GEN S;
+    baby_init2(&bb, Q, bnd, rbnd, prec);
+    gen_BG_rec((void*)&bb, heegner_L1_bg, &bg);
+    S = cgetg(L+1, t_VEC);
+    for (k = 1; k <= L; ++k)
+    {
+      pari_sp av2 = avma;
+      long j, g = rbnd[k];
+      GEN giant = gmael(bb.baby, k, g+1);
+      GEN Sl = real_0(prec);
+      for (j = g; j >=1; j--)
+        Sl = gadd(gmul(Sl, giant), gmael(bb.giant,k,j));
+      gel(S, k) = gerepileupto(av2, real_i(Sl));
+    }
+    return gerepileupto(av, S);
+  }
+  else
+  {
+    baby_init3(&bb, Q, bnd, rbnd, prec);
+    gen_BG_rec((void*)&bb, heegner_L1, &bg);
+    return gerepilecopy(av, bb.sum);
+  }
 }
 
 /*Returns lambda_bad list for one prime p, nv = localred(E, p) */
@@ -627,12 +604,12 @@ lambda1(GEN E, GEN nv, GEN p, long prec)
       gel(res, j) = gmul(lp, gsubgs(gdivgs(sqru(j), n), j)); /* j^2/n - j */
   }
   else if (kod < -4)
-    res = mkvec2(negr(lp), divrs(mulrs(lp, kod), 4));
+    res = mkvec2(negr(lp), shiftr(mulrs(lp, kod), -2));
   else
   {
     const long lam[] = {8,9,0,6,0,0,0,3,4};
     long m = -lam[kod+4];
-    res = mkvec(divrs(mulrs(lp, m), 6));
+    res = mkvec(divru(mulrs(lp, m), 6));
   }
   return gerepilecopy(av, res);
 }
@@ -719,8 +696,8 @@ hnaive_max(GEN ell, GEN ht)
   GEN hj     = heightQ(j, prec);
   GEN logb2p = signe(b2)? addrr(logplusQ(gdivgs(b2, 12),prec), mplog2(prec))
                         : real_1(prec);
-  GEN mu     = addrr(divrs(addrr(logd, logj),6), logb2p);
-  return addrs(addrr(addrr(ht, divrs(hj,12)), mu), 2);
+  GEN mu     = addrr(divru(addrr(logd, logj),6), logb2p);
+  return addrs(addrr(addrr(ht, divru(hj,12)), mu), 2);
 }
 
 static GEN
@@ -958,19 +935,10 @@ lift_points(GEN N, GEN listQ, GEN f, GEN *pt, GEN *pQ)
 /***************************/
 
 static GEN
-twistcurve(GEN e, GEN D)
-{
-  GEN D2 = sqri(D);
-  GEN a4 = mulii(mulsi(-27, D2), ell_get_c4(e));
-  GEN a6 = mulii(mulsi(-54, mulii(D, D2)), ell_get_c6(e));
-  return ellinit(mkvec2(a4,a6),NULL,0);
-}
-
-static GEN
 ltwist1(GEN E, GEN d, long bitprec)
 {
   pari_sp av = avma;
-  GEN Ed = twistcurve(E, d);
+  GEN Ed = ellinit(elltwist(E, d), NULL, DEFAULTPREC);
   GEN z = ellL1_bitprec(Ed, 0, bitprec);
   obj_free(Ed); return gerepileuptoleaf(av, z);
 }
@@ -982,7 +950,7 @@ heegner_indexmult(GEN om, long t, GEN tam, long prec)
 {
   pari_sp av = avma;
   GEN Ovr = gabs(gimag(gel(om, 2)), prec); /* O_vol/O_re, t_REAL */
-  return gerepileupto(av, divrs(divir(tam, Ovr), 4*t*t));
+  return gerepileupto(av, divru(divir(tam, Ovr), 4*t*t));
 }
 
 
@@ -1054,9 +1022,11 @@ heegner_find_point(GEN e, GEN om, GEN ht, GEN z1, long k, long prec)
   pari_sp av = avma;
   long m;
   GEN Ore = gel(om, 1), Oim = gel(om, 2);
+  if (DEBUGLEVEL > 0)
+    err_printf("%ld*%ld multipliers to test\n",k,lg(lambdas)-1);
   for (m = 0; m < k; m++)
   {
-    GEN P, z2 = divrs(addrr(z1, mulsr(m, Ore)), k);
+    GEN P, z2 = divru(addrr(z1, mulsr(m, Ore)), k);
     if (DEBUGLEVEL > 1)
       err_printf("Trying multiplier %ld\n",m);
     P = heegner_try_point(e, lambdas, ht, z2, prec);
@@ -1177,6 +1147,7 @@ listfill(GEN N, GEN b, GEN c, GEN d, GEN L, long *s)
 static GEN
 listheegner(GEN N, GEN faN4, GEN listQ, GEN D)
 {
+  pari_sp av = avma;
   const long kmin = 30;
   long h = itos(gel(quadclassunit0(D, 0, NULL, DEFAULTPREC), 1));
   GEN ymin, b = Zn_sqrt(D, faN4), L = vectrunc_init(h+1);
@@ -1201,7 +1172,7 @@ listheegner(GEN N, GEN faN4, GEN listQ, GEN D)
     gel(L, k) = mkvec3(t, stoi(lg(Lk) - 2), Q);
     if (!ymin || gcmp(y, ymin) < 0) ymin = y;
   }
-  return mkvec3(ymin, L, D);
+  return gerepilecopy(av, mkvec3(ymin, L, D));
 }
 
 /* Q | N, P = prime divisors of N, R[i] = local epsilon-factor at P[i].
@@ -1216,7 +1187,7 @@ rootno(GEN Q, GEN P, GEN R)
 }
 
 static void
-heegner_find_disc(GEN *ymin, GEN *points, GEN *coefs, long *pind, GEN E,
+heegner_find_disc(GEN *points, GEN *coefs, long *pind, GEN E,
                   GEN indmult, long prec)
 {
   long d = 0;
@@ -1245,8 +1216,12 @@ heegner_find_disc(GEN *ymin, GEN *points, GEN *coefs, long *pind, GEN E,
       GEN indmultD = heegner_indexmultD(faN, indmult, itos(D), sqrtD);
       do
       {
-        GEN mulf = ltwist1(E, D, bprec+expo(indmultD));
-        GEN indr = mulrr(indmultD, mulf);
+        GEN mulf, indr;
+        pari_timer ti;
+        if (DEBUGLEVEL) timer_start(&ti);
+        mulf = ltwist1(E, D, bprec+expo(indmultD));
+        if (DEBUGLEVEL) timer_printf(&ti,"ellL1twist");
+        indr = mulrr(indmultD, mulf);
         if (DEBUGLEVEL>=1) err_printf("Disc = %Ps, Index^2 = %Ps\n", D, indr);
         if (signe(indr)>0 && expo(indr) >= -1) /* indr >=.5 */
         {
@@ -1259,7 +1234,6 @@ heegner_find_disc(GEN *ymin, GEN *points, GEN *coefs, long *pind, GEN E,
             continue;
           }
           *pind = itos(indi);
-          *ymin = gsqrt(gel(Lk, 1), prec);
           L = gel(Lk, 2); l = lg(L);
           pts = cgetg(l, t_VEC);
           cfs = cgetg(l, t_VECSMALL);
@@ -1272,6 +1246,9 @@ heegner_find_disc(GEN *ymin, GEN *points, GEN *coefs, long *pind, GEN E,
             if (!equali1(z)) c *= 2;
             cfs[i] = c;
           }
+          if (DEBUGLEVEL == 1)
+            err_printf("N = %Ps, ymin*N = %Ps\n",N,
+                       gmul(gsqrt(gel(Lk, 1), prec),N));
           *coefs = cfs; *points = pts; return;
         }
       } while(0);
@@ -1280,8 +1257,8 @@ heegner_find_disc(GEN *ymin, GEN *points, GEN *coefs, long *pind, GEN E,
   }
 }
 
-static GEN
-ell_apply_globalred_all(GEN e, GEN *N, GEN *cb, GEN *tam)
+GEN
+ellanal_globalred_all(GEN e, GEN *cb, GEN *N, GEN *tam)
 {
   GEN E = ellanal_globalred(e, cb), red = obj_check(E, Q_GLOBALRED);
   *N = gel(red, 1);
@@ -1294,13 +1271,13 @@ GEN
 ellheegner(GEN E)
 {
   pari_sp av = avma;
-  GEN z, P, ht, points, coefs, ymin, s, om, indmult;
+  GEN z, P, ht, points, coefs, s, om, indmult;
   long ind, lint, k, l, wtor, etor;
   long bitprec = 16, prec = nbits2prec(bitprec)+1;
-  pari_timer T;
+  pari_timer ti;
   GEN N, cb, tam, torsion;
 
-  E = ell_apply_globalred_all(E, &N, &cb, &tam);
+  E = ellanal_globalred_all(E, &cb, &N, &tam);
   if (ellrootno_global(E) == 1)
     pari_err_DOMAIN("ellheegner", "(analytic rank)%2","=",gen_0,E);
   torsion = elltors(E);
@@ -1310,7 +1287,9 @@ ellheegner(GEN E)
   {
     GEN hnaive, l1;
     long bitneeded;
+    if (DEBUGLEVEL) timer_start(&ti);
     l1 = ellL1_bitprec(E, 1, bitprec);
+    if (DEBUGLEVEL) timer_printf(&ti,"ellL1");
     if (expo(l1) < 1 - bitprec/2)
       pari_err_DOMAIN("ellheegner", "analytic rank",">",gen_1,E);
     om = ellR_omega(E,prec);
@@ -1325,11 +1304,10 @@ ellheegner(GEN E)
     prec = nbits2prec(bitprec)+1;
   }
   indmult = heegner_indexmult(om, wtor, tam, prec);
-  heegner_find_disc(&ymin, &points, &coefs, &ind, E, indmult, prec);
-  if (DEBUGLEVEL == 1) err_printf("N = %Ps, ymin*N = %Ps\n",N,gmul(ymin,N));
-  if (DEBUGLEVEL) timer_start(&T);
-  s = heegner_psi(E, N, ymin, points, bitprec);
-  if (DEBUGLEVEL) timer_printf(&T,"heegner_psi");
+  heegner_find_disc(&points, &coefs, &ind, E, indmult, prec);
+  if (DEBUGLEVEL) timer_start(&ti);
+  s = heegner_psi(E, N, points, bitprec);
+  if (DEBUGLEVEL) timer_printf(&ti,"heegner_psi");
   l = lg(points);
   z = mulsr(coefs[1], gel(s, 1));
   for (k = 2; k < l; ++k) z = addrr(z, mulsr(coefs[k], gel(s, k)));
@@ -1337,7 +1315,7 @@ ellheegner(GEN E)
   z = gsub(z, gmul(gel(om,1), ground(gdiv(z, gel(om,1)))));
   lint = wtor > 1 ? cgcd(ind, etor): 1;
   P = heegner_find_point(E, om, ht, gmulsg(2*lint, z), lint*2*ind, prec);
-  if (DEBUGLEVEL) timer_printf(&T,"heegner_find_point");
+  if (DEBUGLEVEL) timer_printf(&ti,"heegner_find_point");
   if (cb) P = ellchangepointinv(P, cb);
   return gerepilecopy(av, P);
 }

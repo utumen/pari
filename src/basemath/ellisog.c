@@ -17,7 +17,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
  * curve E, return 0 otherwise */
 static long
 ellisweierstrasspoint(GEN E, GEN Q)
-{ return ell_is_inf(Q) || gequal0(ec_dFdy_evalQ(E, Q)); }
+{ return ell_is_inf(Q) || gequal0(ec_dmFdy_evalQ(E, Q)); }
 
 
 /* Given an elliptic curve E = [a1, a2, a3, a4, a6] and t,w in the ring of
@@ -39,7 +39,7 @@ get_isog_vars(GEN phi)
 {
   long vx = varn(gel(phi, 1));
   long vy = varn(gel(phi, 2));
-  if (vy == vx) vy = varn(leading_term(gel(phi, 2)));
+  if (vy == vx) vy = gvar2(gel(phi,2));
   return mkvecsmall2(vx, vy);
 }
 
@@ -58,24 +58,23 @@ static GEN
 ellcompisog(GEN F, GEN G)
 {
   pari_sp av = avma;
-  GEN Gh, Gh2, Gh3, f, g, h, z, numz, denz, denz2, in, comp;
+  GEN Fv, Gh, Gh2, Gh3, f, g, h, h2, h3, in, comp, c2, c3;
+  long v;
 
   checkellisog(F);
   checkellisog(G);
+  v = fetch_var_higher();
+  Fv = shallowcopy(gel(F,3)); setvarn(Fv, v);
   Gh = gel(G,3); Gh2 = gsqr(Gh); Gh3 = gmul(Gh, Gh2);
+  h = gmul(polresultant0(Fv, deg1pol(gneg(Gh2),gel(G,1), v), v, 0), Gh);
+  delete_var();
+  h = RgX_normalize(RgX_div(h, RgX_gcd(h,deriv(h,0))));
+  h2 = gsqr(h); h3 = gmul(h, h2);
   in = mkvec2(gdiv(gel(G,1), Gh2), gdiv(gel(G,2), Gh3));
   comp = substvec(F, get_isog_vars(F), in);
-  f = gel(comp,1);
-  g = gel(comp,2);
-  z = gel(comp,3); numz = numer(z); denz = denom(z);
-  if (!issquareall(denom(f), &h))
-    pari_err_BUG("ellcompisog (denominator of composite abscissa not square)");
-  h  = RgX_mul(h, numz);
-  h = RgX_Rg_div(h, leading_term(h));
-
-  denz2 = gsqr(denz);
-  f = RgX_mul(numer(f), denz2);
-  g = RgX_mul(numer(g), gmul(denz,denz2));
+  c2 = gsqr(gel(comp,3)); c3 = gmul(c2, gel(comp,3));
+  f = gdiv(gmul(gel(comp,1), h2), c2);
+  g = gdiv(gmul(gel(comp,2), h3), c3);
   return gerepilecopy(av, mkvec3(f,g,h));
 }
 
@@ -171,7 +170,7 @@ update_isogeny_polys(GEN isog, GEN E, GEN Q, GEN tQ, GEN uQ, long vx, long vy)
 static GEN
 isogeny_from_kernel_point(GEN E, GEN P, int only_image, long vx, long vy)
 {
-  pari_sp av = avma, lim = stack_lim(av, 1);
+  pari_sp av = avma;
   GEN isog, EE, f, g, h, h2, h3;
   GEN Q = P, t = gen_0, w = gen_0;
   long c;
@@ -204,7 +203,7 @@ isogeny_from_kernel_point(GEN E, GEN P, int only_image, long vx, long vy)
     ++c;
     /* IF x([c]P) = x([c-1]P) THEN [c]P = -[c-1]P and [2c-1]P = 0 */
     if (gequal(gel(Q,1), xQ)) break;
-    if (low_stack(lim, stack_lim(av,1)))
+    if (gc_needed(av,1))
     {
       if(DEBUGMEM>1) pari_warn(warnmem,"isogeny_from_kernel_point");
       gerepileall(av, isog? 4: 3, &Q, &t, &w, &isog);
@@ -454,7 +453,7 @@ isog_ordinate(GEN E, GEN kerp, GEN kerq, GEN x, GEN y, GEN two_tors, GEN f)
   if (! equalis(ellbasechar(E), 2L)) {
     /* FIXME: We don't use (hence don't need to calculate)
      * g2 = gel(two_tors, 4) when char(k) != 2. */
-    GEN psi2 = gneg(ec_dFdy_evalQ(E, mkvec2(x, y)));
+    GEN psi2 = ec_dmFdy_evalQ(E, mkvec2(x, y));
     g = non_two_torsion_ordinate_char_not2(E, f, kerp, psi2);
   } else {
     GEN h2 = gel(two_tors, 5);
@@ -536,7 +535,7 @@ ellisogeny(GEN E, GEN G, long only_image, long vx, long vy)
   GEN j, z;
   checkell(E);j = ell_get_j(E);
   if (vx < 0) vx = 0;
-  if (vy < 0) vy = fetch_user_var("y");
+  if (vy < 0) vy = 1;
   if (varncmp(vx, vy) >= 0) pari_err_PRIORITY("ellisogeny", pol_x(vx), "<=", vy);
   if (varncmp(vy, gvar(j)) >= 0) pari_err_PRIORITY("ellisogeny", j, ">=", vy);
   switch(typ(G))
@@ -561,4 +560,540 @@ ellisogeny(GEN E, GEN G, long only_image, long vx, long vy)
     pari_err_TYPE("ellisogeny", G);
   }
   return gerepilecopy(av, z);
+}
+
+static GEN
+trivial_isogeny(void)
+{
+  return mkvec3(pol_x(0), scalarpol(pol_x(1), 0), pol_1(0));
+}
+
+static GEN
+isogeny_a4a6(GEN E)
+{
+  GEN a1 = ell_get_a1(E), a3 = ell_get_a3(E), b2 = ell_get_b2(E);
+  return mkvec3(deg1pol(gen_1, gdivgs(b2, 12), 0),
+                deg1pol(gdivgs(a1,2), deg1pol(gen_1, gdivgs(a3,2), 1), 0),
+                pol_1(0));
+}
+
+static GEN
+RgXY_eval(GEN P, GEN x, GEN y)
+{
+  return poleval(poleval(P,x), y);
+}
+
+static GEN
+ellisog_by_Kohel(GEN a4, GEN a6, GEN ker, long flag)
+{
+  GEN E = ellinit(mkvec2(a4, a6), NULL, DEFAULTPREC);
+  GEN F = isogeny_from_kernel_poly(E, ker, flag, 0, 1);
+  GEN Et = ellinit(flag ? F: gel(F, 1), NULL, DEFAULTPREC);
+  GEN c4t = ell_get_c4(Et), c6t = ell_get_c6(Et), jt = ell_get_j(Et);
+  return flag ? mkvec3(c4t, c6t, jt): mkvec4(c4t, c6t, jt, gel(F,2));
+}
+
+static GEN
+ellisog_by_roots(GEN a4, GEN a6, GEN z, long flag)
+{
+  return ellisog_by_Kohel(a4, a6, deg1pol(gen_1, gneg(z), 0), flag);
+}
+
+static GEN
+a4a6_divpol(GEN a4, GEN a6, long n)
+{
+  switch(n)
+  {
+    case 2:
+      return mkpoln(4, gen_1, gen_0, a4, a6);
+    case 3:
+      return mkpoln(5, utoi(3), gen_0, gmulgs(a4,6) , gmulgs(a6,12),
+                       gneg(gsqr(a4)));
+  }
+  return NULL;
+}
+
+static GEN
+ellisograph_Kohel_iso(GEN nf, GEN e, long n, GEN z, long flag)
+{
+  long i, r;
+  GEN R, V;
+  GEN c4 = gel(e,1), c6 = gel(e, 2);
+  GEN a4 = gdivgs(c4, -48), a6 = gdivgs(c6, -864);
+  GEN P = a4a6_divpol(a4, a6, n);
+  R = nfroots(nf, z ? RgX_div_by_X_x(P, z, NULL): P);
+  r = lg(R);
+  V = cgetg(r, t_VEC);
+  for (i=1; i < r; i++)
+    gel(V, i) = ellisog_by_roots(a4, a6, gel(R, i), flag);
+  return mkvec2(V, R);
+}
+
+static GEN
+ellisograph_Kohel_r(GEN nf, GEN e, long n, GEN z, long flag)
+{
+  GEN W = ellisograph_Kohel_iso(nf, e, n, z, flag);
+  GEN iso = gel(W, 1), R = gel(W, 2);
+  long i, r = lg(iso);
+  GEN V = cgetg(r, t_VEC);
+  for (i=1; i < r; i++)
+    gel(V, i) = ellisograph_Kohel_r(nf, gel(iso, i), n, gmulgs(gel(R, i), -n), flag);
+  return mkvec2(e, V);
+}
+
+static GEN
+corr(GEN c4, GEN c6)
+{
+  GEN c62 = gmul2n(c6, 1);
+  return gadd(gdiv(gsqr(c4), c62), gdiv(c62, gmulgs(c4,3)));
+}
+
+static GEN
+elkies98(GEN a4, GEN a6, long l, GEN s, GEN a4t, GEN a6t)
+{
+  GEN C, P, S;
+  long i, n, d;
+  d = l == 2 ? 1 : l>>1;
+  C = cgetg(d+1, t_VEC);
+  gel(C, 1) = gdivgs(gsub(a4, a4t), 5);
+  if (d >= 2)
+    gel(C, 2) = gdivgs(gsub(a6, a6t), 7);
+  if (d >= 3)
+    gel(C, 3) = gdivgs(gsub(gsqr(gel(C, 1)), gmul(a4, gel(C, 1))), 3);
+  for (n = 3; n < d; ++n)
+  {
+    GEN s = gen_0;
+    for (i = 1; i < n; i++)
+      s = gadd(s, gmul(gel(C, i), gel(C, n-i)));
+    gel(C, n+1) = gdivgs(gsub(gsub(gmulsg(3, s), gmul(gmulsg((2*n-1)*(n-1), a4), gel(C, n-1))), gmul(gmulsg((2*n-2)*(n-2), a6), gel(C, n-2))), (n-1)*(2*n+5));
+  }
+  P = cgetg(d+2, t_VEC);
+  gel(P, 1 + 0) = stoi(d);
+  gel(P, 1 + 1) = s;
+  if (d >= 2)
+    gel(P, 1 + 2) = gdivgs(gsub(gel(C, 1), gmulgs(gmulsg(2, a4), d)), 6);
+  for (n = 2; n < d; ++n)
+    gel(P, 1 + n+1) = gdivgs(gsub(gsub(gel(C, n), gmul(gmulsg(4*n-2, a4), gel(P, 1+n-1))), gmul(gmulsg(4*n-4, a6), gel(P, 1+n-2))), 4*n+2);
+  S = cgetg(d+3, t_POL);
+  S[1] = evalsigne(1) | evalvarn(0);
+  gel(S, 2 + d - 0) = gen_1;
+  gel(S, 2 + d - 1) = gneg(s);
+  for (n = 2; n <= d; ++n)
+  {
+    GEN s = gen_0;
+    for (i = 1; i <= n; ++i)
+    {
+      GEN p = gmul(gel(P, 1+i), gel(S, 2 + d - (n-i)));
+      s = gadd(s, p);
+    }
+    gel(S, 2 + d - n) = gdivgs(s, -n);
+  }
+  return S;
+}
+
+static GEN
+ellisog_by_jt(GEN c4, GEN c6, GEN jt, GEN jtp, GEN s0, long n, long flag)
+{
+  GEN jtp2 = gsqr(jtp), den = gmul(jt, gsubgs(jt, 1728));
+  GEN c4t = gdiv(jtp2, den);
+  GEN c6t = gdiv(gmul(jtp, c4t), jt);
+  if (flag)
+    return mkvec3(c4t, c6t, jt);
+  else
+  {
+    GEN co  = corr(c4, c6);
+    GEN cot = corr(c4t, c6t);
+    GEN s = gmul2n(gmulgs(gadd(gadd(s0, co), gmulgs(cot,-n)), -n), -2);
+    GEN a4  = gdivgs(c4, -48), a6 = gdivgs(c6, -864);
+    GEN a4t = gmul(gdivgs(c4t, -48), powuu(n,4)), a6t = gmul(gdivgs(c6t, -864), powuu(n,6));
+    GEN ker = elkies98(a4, a6, n, s, a4t, a6t);
+    return ellisog_by_Kohel(a4, a6, ker, flag);
+  }
+}
+
+/*
+Based on
+RENE SCHOOF
+Counting points on elliptic curves over finite fields
+Journal de Theorie des Nombres de Bordeaux,
+tome 7, no 1 (1995), p. 219-254.
+<http://www.numdam.org/item?id=JTNB_1995__7_1_219_0>
+*/
+
+static GEN
+ellisog_by_j(GEN e, GEN jt, long n, GEN P, long flag)
+{
+  pari_sp av = avma;
+  GEN c4  = gel(e,1), c6 = gel(e, 2), j = gel(e, 3);
+  GEN Px = deriv(P, 0), Py = deriv(P, 1);
+  GEN Pxj = RgXY_eval(Px, j, jt), Pyj = RgXY_eval(Py, j, jt);
+  GEN Pxx  = deriv(Px, 0), Pxy = deriv(Py, 0), Pyy = deriv(Py, 1);
+  GEN Pxxj = RgXY_eval(Pxx,j,jt);
+  GEN Pxyj = RgXY_eval(Pxy,j,jt);
+  GEN Pyyj = RgXY_eval(Pyy,j,jt);
+  GEN c6c4 = gdiv(c6, c4);
+  GEN jp = gmul(j, c6c4);
+  GEN jtp = gdivgs(gmul(jp, gdiv(Pxj, Pyj)), -n);
+  GEN jtpn = gmulgs(jtp, n);
+  GEN s0 = gdiv(gadd(gadd(gmul(gsqr(jp),Pxxj),gmul(gmul(jp,jtpn),gmul2n(Pxyj,1))),
+                gmul(gsqr(jtpn),Pyyj)),gmul(jp,Pxj));
+  GEN et = ellisog_by_jt(c4, c6, jt, jtp, s0, n, flag);
+  return gerepilecopy(av, et);
+}
+
+static GEN
+ellisograph_iso(GEN nf, GEN e, ulong p, GEN P, GEN oj, long flag)
+{
+  long i, r;
+  GEN Pj, R, V;
+  GEN j = gel(e, 3);
+  Pj = poleval(P, j);
+  R = nfroots(nf,oj ? RgX_div_by_X_x(Pj, oj, NULL):Pj);
+  r = lg(R);
+  V = cgetg(r, t_VEC);
+  for (i=1; i < r; i++)
+    gel(V, i) = ellisog_by_j(e, gel(R, i), p, P, flag);
+  return V;
+}
+
+static GEN
+ellisograph_r(GEN nf, GEN e, ulong p, GEN P, GEN oj, long flag)
+{
+  GEN iso = ellisograph_iso(nf, e, p, P, oj, flag);
+  GEN j = gel(e, 3);
+  long i, r = lg(iso);
+  GEN V = cgetg(r, t_VEC);
+  for (i=1; i < r; i++)
+    gel(V, i) = ellisograph_r(nf, gel(iso, i), p, P, j, flag);
+  return mkvec2(e, V);
+}
+
+static GEN
+ellisograph_dummy(GEN E, long n, GEN jt, GEN jtt, GEN s0, long flag)
+{
+  GEN c4 = ell_get_c4(E), c6 = ell_get_c6(E), j = ell_get_j(E);
+  GEN c6c4 = gdiv(c6, c4);
+  GEN jtp = gmul(c6c4, gdivgs(gmul(jt, jtt), -n));
+  GEN iso = ellisog_by_jt(c4, c6, jt, jtp, gmul(s0, c6c4), n, flag);
+  GEN v = mkvec2(iso, cgetg(1, t_VEC));
+  if (flag)
+    return mkvec2(mkvec3(c4, c6, j), mkvec(v));
+  else
+    return mkvec2(mkvec4(c4, c6, j, isogeny_a4a6(E)), mkvec(v));
+}
+
+static GEN
+ellisograph_p(GEN nf, GEN E, ulong p, long flag)
+{
+  pari_sp av = avma;
+  GEN c4 = ell_get_c4(E), c6 = ell_get_c6(E), j = ell_get_j(E);
+  GEN iso, e = flag ? mkvec3(c4, c6, j): mkvec4(c4, c6, j, isogeny_a4a6(E));
+  if (p > 3)
+  {
+    GEN P = polmodular_ZXX(p, 0, 0, 1);
+    iso = ellisograph_r(nf, e, p, P, NULL, flag);
+  }
+  else
+    iso = ellisograph_Kohel_r(nf, e, p, NULL, flag);
+  return gerepilecopy(av, iso);
+}
+
+static long
+etree_nbnodes(GEN T)
+{
+  GEN F = gel(T,2);
+  long n = 1, i, l = lg(F);
+  for (i = 1; i < l; i++)
+    n += etree_nbnodes(gel(F, i));
+  return n;
+}
+
+static long
+etree_listr(GEN T, GEN V, long n, GEN u)
+{
+  GEN E = gel(T, 1), F = gel(T,2);
+  long i, l = lg(F);
+  GEN iso;
+  if (lg(E)==5)
+  {
+    iso = ellisogenyapply(gel(E,4), u);
+    gel(V, n) = mkvec4(gel(E,1), gel(E,2), gel(E,3), iso);
+  } else
+  {
+    gel(V, n) = mkvec3(gel(E,1), gel(E,2), gel(E,3));
+    iso = u;
+  }
+  for (i = 1; i < l; i++)
+    n = etree_listr(gel(F, i), V, n + 1, iso);
+  return n;
+}
+
+static GEN
+etree_list(GEN T)
+{
+  long n = etree_nbnodes(T);
+  GEN V = cgetg(n+1, t_VEC);
+  (void) etree_listr(T, V, 1, trivial_isogeny());
+  return V;
+}
+
+static long
+etree_distmatr(GEN T, GEN M, long n)
+{
+  GEN F = gel(T,2);
+  long i, j, lF = lg(F), m = n + 1;
+  GEN V = cgetg(lF, t_VECSMALL);
+  mael(M, n, n) = 0;
+  for(i = 1; i < lF; i++)
+    V[i] = m = etree_distmatr(gel(F,i), M, m);
+  for(i = 1; i < lF; i++)
+  {
+    long mi = i==1 ? n+1: V[i-1];
+    for(j = mi; j < V[i]; j++)
+    {
+      mael(M,n,j) = 1 + mael(M, mi, j);
+      mael(M,j,n) = 1 + mael(M, j, mi);
+    }
+    for(j = 1; j < lF; j++)
+      if (i != j)
+      {
+        long i1, j1, mj = j==1 ? n+1: V[j-1];
+        for (i1 = mi; i1 < V[i]; i1++)
+          for(j1 = mj; j1 < V[j]; j1++)
+            mael(M,i1,j1) = 2 + mael(M,mj,j1) + mael(M,i1,mi);
+      }
+  }
+  return m;
+}
+
+static GEN
+etree_distmat(GEN T)
+{
+  long i, n = etree_nbnodes(T);
+  GEN M = cgetg(n+1, t_MAT);
+  for(i = 1; i <= n; i++)
+    gel(M,i) = cgetg(n+1, t_VECSMALL);
+  (void)etree_distmatr(T, M, 1);
+  return M;
+}
+
+static GEN
+list_to_crv(GEN L)
+{
+  long i, l;
+  GEN V = cgetg_copy(L, &l);
+  for(i=1; i < l; i++)
+  {
+    GEN Li = gel(L, i);
+    GEN e = mkvec2(gdivgs(gel(Li,1), -48), gdivgs(gel(Li,2), -864));
+    gel(V, i) = lg(Li)==5 ? mkvec2(e, gel(Li,4)): e;
+  }
+  return V;
+}
+
+static GEN
+distmat_pow(GEN E, ulong p)
+{
+  long i, j, n = lg(E)-1;
+  GEN M = cgetg(n+1, t_MAT);
+  for(i = 1; i <= n; i++)
+  {
+    gel(M,i) = cgetg(n+1, t_VEC);
+    for(j = 1; j <= n; j++)
+      gmael(M,i,j) = powuu(p,mael(E,i,j));
+  }
+  return M;
+}
+
+/* Assume there is a single p-isogeny */
+
+static GEN
+isomatdbl(GEN nf, GEN L, GEN M, ulong p, GEN T2, long flag)
+{
+  long i, j, n = lg(L) -1;
+  GEN P = p > 3 ? polmodular_ZXX(p, 0, 0, 1): NULL;
+  GEN V = cgetg(2*n+1, t_VEC);
+  GEN N = cgetg(2*n+1, t_MAT);
+  for(i=1; i <= n; i++)
+    gel(V, i) = gel(L, i);
+  for(i=1; i <= n; i++)
+  {
+    GEN e = gel(L, i);
+    GEN F, E, iso;
+    if (i == 1)
+      F = gmael(T2, 2, 1);
+    else
+    {
+      if (p > 3)
+        F = ellisograph_iso(nf, e, p, P, NULL, flag);
+      else
+        F = gel(ellisograph_Kohel_iso(nf, e, p, NULL, flag), 1);
+      if (lg(F) != 2) pari_err_BUG("isomatdbl");
+    }
+    E = gel(F, 1);
+    if (flag)
+      gel(V, i+n) = mkvec3(gel(E,1), gel(E,2), gel(E,3));
+    else
+    {
+      iso = ellisogenyapply(gel(E,4), gel(e, 4));
+      gel(V, i+n) = mkvec4(gel(E,1), gel(E,2), gel(E,3), iso);
+    }
+  }
+  for(i=1; i <= 2*n; i++)
+    gel(N, i) = cgetg(2*n+1, t_COL);
+  for(i=1; i <= n; i++)
+    for(j=1; j <= n; j++)
+    {
+      gcoeff(N,i,j) = gcoeff(N,i+n,j+n) = gcoeff(M,i,j);
+      gcoeff(N,i,j+n) = gcoeff(N,i+n,j) = muliu(gcoeff(M,i,j), p);
+    }
+  return mkvec2(list_to_crv(V), N);
+}
+
+INLINE GEN
+mkfracss(long x, long y) { retmkfrac(stoi(x),stoi(y)); }
+
+static ulong
+ellQ_exceptional_iso(GEN j, GEN *jt, GEN *jtp, GEN *s0)
+{
+  *jt = j; *jtp = gen_1;
+  if (typ(j)==t_INT)
+  {
+    long js = itos_or_0(j);
+    GEN j37;
+    if (js==-32768) { *s0 = mkfracss(-1156,539); return 11; }
+    if (js==-121)
+      { *jt = stoi(-24729001) ; *jtp = mkfracss(4973,5633);
+        *s0 = mkfracss(-1961682050,1204555087); return 11;}
+    if (js==-24729001)
+      { *jt = stoi(-121); *jtp = mkfracss(5633,4973);
+        *s0 = mkfracss(-1961682050,1063421347); return 11;}
+    if (js==-884736)
+      { *s0 = mkfracss(-1100,513); return 19; }
+    j37 = negi(uu32toi(37876312,1780746325));
+    if (js==-9317)
+    {
+      *jt = j37;
+      *jtp = mkfracss(1984136099,496260169);
+      *s0 = mkfrac(negi(uu32toi(457100760,4180820796UL)),
+                        uu32toi(89049913, 4077411069UL));
+      return 37;
+    }
+    if (equalii(j, j37))
+    {
+      *jt = stoi(-9317);
+      *jtp = mkfrac(utoi(496260169),utoi(1984136099UL));
+      *s0 = mkfrac(negi(uu32toi(41554614,2722784052UL)),
+                        uu32toi(32367030,2614994557UL));
+      return 37;
+    }
+    if (js==-884736000)
+    { *s0 = mkfracss(-1073708,512001); return 43; }
+    if (equalii(j, negi(powuu(5280,3))))
+    { *s0 = mkfracss(-176993228,85184001); return 67; }
+    if (equalii(j, negi(powuu(640320,3))))
+    { *s0 = mkfrac(negi(uu32toi(72512,1969695276)), uu32toi(35374,1199927297));
+      return 163; }
+  } else
+  {
+    GEN j1 = mkfracss(-297756989,2);
+    GEN j2 = mkfracss(-882216989,131072);
+    if (gequal(j, j1))
+    {
+      *jt = j2; *jtp = mkfracss(1503991,2878441);
+      *s0 = mkfrac(negi(uu32toi(121934,548114672)),uu32toi(77014,117338383));
+      return 17;
+    }
+    if (gequal(j, j2))
+    {
+      *jt = j1; *jtp = mkfracss(2878441,1503991);
+      *s0 = mkfrac(negi(uu32toi(121934,548114672)),uu32toi(40239,4202639633UL));
+      return 17;
+    }
+  }
+  return 0;
+}
+
+static GEN
+mkisomat(ulong p, GEN T)
+{
+  pari_sp av = avma;
+  GEN L = list_to_crv(etree_list(T));
+  GEN M = distmat_pow(etree_distmat(T), p);
+  return gerepilecopy(av, mkvec2(L, M));
+}
+
+static GEN
+mkisomatdbl(ulong p, GEN T, ulong p2, GEN T2, long flag)
+{
+  GEN L = etree_list(T);
+  GEN M = distmat_pow(etree_distmat(T), p);
+  return isomatdbl(NULL, L, M, p2, T2, flag);
+}
+
+/*
+See
+M.A Kenku
+On the number of Q-isomorphism classes of elliptic curves in each Q-isogeny class
+Journal of Number Theory
+Volume 15, Issue 2, October 1982, Pages 199-202
+http://www.sciencedirect.com/science/article/pii/0022314X82900257
+*/
+
+static GEN
+ellQ_isomat(GEN E, long flag)
+{
+  GEN K = NULL;
+  GEN T2, T3, T5, T7, T13;
+  long n2, n3, n5, n7, n13;
+  GEN jt, jtp, s0;
+  GEN c4 = ell_get_c4(E), c6 = ell_get_c6(E), j = ell_get_j(E);
+  long l = ellQ_exceptional_iso(j, &jt, &jtp, &s0);
+  if (l)
+  {
+#if 1
+      return mkisomat(l, ellisograph_dummy(E, l, jt, jtp, s0, flag));
+#else
+      return mkisomat(l, ellisograph_p(K, E, l), flag);
+#endif
+  }
+  T2 = ellisograph_p(K, E, 2, flag);
+  n2 = etree_nbnodes(T2);
+  if (n2>4 || gequalgs(j, 1728) || gequalgs(j, 287496))
+    return mkisomat(2, T2);
+  T3 = ellisograph_p(K, E, 3, flag);
+  n3 = etree_nbnodes(T3);
+  if (n3>1 && n2==2) return mkisomatdbl(3,T3,2,T2, flag);
+  if (n3==2 && n2>1)  return mkisomatdbl(2,T2,3,T3, flag);
+  if (n3>2 || gequal0(j)) return mkisomat(3, T3);
+  T5 = ellisograph_p(K, E, 5, flag);
+  n5 = etree_nbnodes(T5);
+  if (n5>1 && n2>1) return mkisomatdbl(2,T2,5,T5, flag);
+  if (n5>1 && n3>1) return mkisomatdbl(3,T3,5,T5, flag);
+  if (n5>1) return mkisomat(5, T5);
+  T7 = ellisograph_p(K, E, 7, flag);
+  n7 = etree_nbnodes(T7);
+  if (n7>1 && n2>1) return mkisomatdbl(2,T2,7,T7, flag);
+  if (n7>1 && n3>1) return mkisomatdbl(3,T3,7,T7, flag);
+  if (n7>1) return mkisomat(7,T7);
+  if (n2>1) return mkisomat(2,T2);
+  if (n3>1) return mkisomat(3,T3);
+  T13 = ellisograph_p(K, E, 13, flag);
+  n13 = etree_nbnodes(T13);
+  if (n13>1) return mkisomat(13,T13);
+  if (flag)
+    retmkvec2(list_to_crv(mkvec(mkvec3(c4, c6, j))), matid(1));
+  else
+    retmkvec2(list_to_crv(mkvec(mkvec4(c4, c6, j, isogeny_a4a6(E)))), matid(1));
+}
+
+GEN
+ellisomat(GEN E, long flag)
+{
+  pari_sp av = avma;
+  GEN LM;
+  checkell_Q(E);
+  if (flag < 0 || flag > 1) pari_err_FLAG("ellisomat");
+  LM = ellQ_isomat(E, flag);
+  return gerepilecopy(av, LM);
 }

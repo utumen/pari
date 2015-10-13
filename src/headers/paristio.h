@@ -108,6 +108,7 @@ typedef struct entree {
   const char *help;
   void *pvalue;
   long arity;
+  ulong hash;
   struct entree *next;
 } entree;
 
@@ -116,7 +117,7 @@ struct pari_parsestate
   long node;
   int once;
   long discarded;
-  const char *lex_start, *unused_chars;
+  const char *lex_start;
   GEN lasterror;
 };
 
@@ -134,15 +135,22 @@ struct pari_evalstate
   long rp;
   long var;
   long lvars;
+  long prec;
   long trace;
   long pending_threads;
   struct pari_compilestate comp;
+};
+
+struct pari_varstate
+{
+  long nvar, max_avail, min_priority, max_priority;
 };
 
 struct gp_context
 {
   long listloc;
   long prettyp;
+  struct pari_varstate var;
   struct pari_evalstate eval;
   struct pari_parsestate parse;
   pariFILE *file;
@@ -195,6 +203,53 @@ typedef struct {
   size_t size;
 } pari_stack;
 
+/* GP_DATA */
+typedef struct {
+  GEN z; /* result */
+  time_t t; /* time to obtain result */
+} gp_hist_cell;
+typedef struct {
+  gp_hist_cell *v; /* array of previous results, FIFO */
+  size_t size; /* # res */
+  ulong total; /* # of results computed since big bang */
+} gp_hist; /* history */
+
+typedef struct {
+  pariFILE *file;
+  char *cmd;
+} gp_pp; /* prettyprinter */
+
+typedef struct {
+  char *PATH;
+  char **dirs;
+} gp_path; /* path */
+typedef struct {
+  char format; /* e,f,g */
+  long sigd;   /* -1 (all) or number of significant digits printed */
+  int sp;      /* 0 = suppress whitespace from output */
+  int prettyp; /* output style: raw, prettyprint, etc */
+  int TeXstyle;
+} pariout_t; /* output format */
+
+enum { gpd_QUIET=1, gpd_TEST=2, gpd_EMACS=256, gpd_TEXMACS=512};
+enum { DO_MATCHED_INSERT = 2, DO_ARGS_COMPLETE = 4 };
+typedef struct {
+  gp_hist *hist;
+  gp_pp *pp;
+  gp_path *path, *sopath;
+  pariout_t *fmt;
+  ulong lim_lines, flags, linewrap, readline_state;
+  int echo, breakloop, recover, use_readline;
+  char *help, *histfile, *prompt, *prompt_cont, *prompt_comment;
+  GEN colormap, graphcolors;
+
+  int secure, simplify, strictmatch, strictargs, chrono;
+  pari_timer *T;
+  ulong primelimit; /* deprecated */
+  ulong threadsizemax, threadsize;
+} gp_data;
+extern gp_data *GP_DATA;
+
 /* Common global variables: */
 
 extern PariOUT *pariOut, *pariErr;
@@ -228,17 +283,13 @@ extern char *current_psfile, *pari_datadir;
   (y)=(_t>=pari_mainstack->bot &&_t<pari_mainstack->top)? \
       icopy((GEN)_t): (GEN)_t;} STMT_END
 
-/* Define this to (1) locally (in a given file, NOT here) to check
- * "random" garbage collecting */
-#define DYNAMIC_STACK
+/* Define this to thoroughly check "random" garbage collecting */
 #ifdef DEBUG_LOWSTACK
 #  define low_stack(x,l) 1
+#  define gc_needed(av,n) 1
 #else
-#ifdef DYNAMIC_STACK
 #  define low_stack(x,l) ((void)(x),avma < (pari_sp)(l))
-#else
-#  define low_stack(x,l) (avma < (pari_sp)(x))
-#endif
+#  define gc_needed(av,n) (avma < (pari_sp)stack_lim(av,n))
 #endif
 
 #define stack_lim(av,n) (pari_mainstack->bot+(((av)-pari_mainstack->bot)>>(n)))

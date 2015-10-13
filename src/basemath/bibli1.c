@@ -164,9 +164,16 @@ matqr(GEN x, long flag, long prec)
 {
   pari_sp av = avma;
   GEN B, Q, L;
+  long n = lg(x)-1;
   if (typ(x) != t_MAT) pari_err_TYPE("matqr",x);
+  if (!n)
+  {
+    if (!flag) retmkvec2(cgetg(1,t_MAT),cgetg(1,t_MAT));
+    retmkvec2(cgetg(1,t_VEC),cgetg(1,t_MAT));
+  }
+  if (n != nbrows(x)) pari_err_DIM("matqr");
   if (!RgM_QR_init(x, &B,&Q,&L, prec)) pari_err_PREC("matqr");
-  if (!flag) Q = shallowtrans(mathouseholder(Q, matid(lg(x)-1)));
+  if (!flag) Q = shallowtrans(mathouseholder(Q, matid(n)));
   return gerepilecopy(av, mkvec2(Q, shallowtrans(L)));
 }
 
@@ -214,11 +221,10 @@ R_from_QR(GEN x, long prec)
 /**             QR Factorization via Gram-Schmidt                  **/
 /********************************************************************/
 
-#if 0
 /* return Gram-Schmidt orthogonal basis (f) associated to (e), B is the
  * vector of the (f_i . f_i)*/
 GEN
-gram_schmidt(GEN e, GEN *ptB)
+RgM_gram_schmidt(GEN e, GEN *ptB)
 {
   long i,j,lx = lg(e);
   GEN f = RgM_shallowcopy(e), B, iB;
@@ -243,7 +249,27 @@ gram_schmidt(GEN e, GEN *ptB)
   }
   *ptB = B; return f;
 }
-#endif
+
+/* Assume B an LLL-reduced basis, t a vector. Apply Babai's nearest plane
+ * algorithm to (B,t) */
+GEN
+RgM_Babai(GEN B, GEN t)
+{
+  GEN C, N, G = RgM_gram_schmidt(B, &N), b = t;
+  long j, n = lg(B)-1;
+
+  C = cgetg(n+1,t_COL);
+  for (j = n; j > 0; j--)
+  {
+    GEN c = gdiv( RgV_dotproduct(b, gel(G,j)), gel(N,j) );
+    long e;
+    c = grndtoi(c,&e);
+    if (e >= 0) return NULL;
+    if (signe(c)) b = RgC_sub(b, RgC_Rg_mul(gel(G,j), c));
+    gel(C,j) = c;
+  }
+  return C;
+}
 
 /********************************************************************/
 /**                                                                **/
@@ -376,7 +402,7 @@ lllintpartialall(GEN m, long flag)
    /* For each pair of column vectors v and w in mid * tm2,
     * try to replace (v, w) by (v, v - q*w) for some q.
     * We compute all inner products and check them repeatedly. */
-    const pari_sp av3 = avma, lim = stack_lim(av3,2);
+    const pari_sp av3 = avma;
     long i, j, npass = 0, e = LONG_MAX;
     GEN dot = cgetg(ncol+1, t_MAT); /* scalar products */
 
@@ -414,7 +440,7 @@ lllintpartialall(GEN m, long flag)
                                     mulii(q, gcoeff(dot,k2,k1)));
           for (d = 1; d <= ncol; d++) gcoeff(dot,k1,d) = gcoeff(dot,d,k1);
         } /* for ijdif */
-        if (low_stack(lim, stack_lim(av3,2)))
+        if (gc_needed(av3,2))
         {
           if(DEBUGMEM>1) pari_warn(warnmem,"lllintpartialall");
           gerepileall(av3, 2, &dot,&tm2);
@@ -445,13 +471,6 @@ lllintpartialall(GEN m, long flag)
         swap(gel(tm2,i), gel(tm2,s));
         swap(gcoeff(dot,i,i), gcoeff(dot,s,s));
       }
-    }
-    i = 1;
-    while (i <= ncol && !signe(gcoeff(dot,i,i))) i++;
-    if (i > 1)
-    {
-      tm2 += (i - 1);
-      tm2[0] = evaltyp(t_MAT)|evallg(ncol - i);
     }
   } /* local block */
   return gerepileupto(av, ZM_mul(tm1? tm1: mid, tm2));
@@ -1111,7 +1130,7 @@ minim0_dolll(GEN a, GEN BORNE, GEN STOCKMAX, long flag, long dolll)
 {
   GEN x, u, r, L, gnorme, invp, V;
   long n = lg(a), i, j, k, s, maxrank, sBORNE;
-  pari_sp av = avma, av1, lim;
+  pari_sp av = avma, av1;
   double p,maxnorm,BOUND,*v,*y,*z,**q;
   const double eps = 1e-10;
   int stockall = 0;
@@ -1152,12 +1171,14 @@ minim0_dolll(GEN a, GEN BORNE, GEN STOCKMAX, long flag, long dolll)
       break;
     case min_FIRST:
       if (n == 1) return cgetg(1,t_VEC);
+      if (!sBORNE && BORNE) return cgetg(1, t_VEC);
       break;
     case min_PERF:
       if (n == 1) return gen_0;
       break;
     default:
-      if (n == 1) retmkvec3(gen_0, gen_0, cgetg(1, t_MAT));
+      if (n == 1 || (!sBORNE && BORNE))
+        retmkvec3(gen_0, gen_0, cgetg(1, t_MAT));
       break;
   }
   minim_alloc(n, &q, &x, &y, &z, &v);
@@ -1203,7 +1224,7 @@ minim0_dolll(GEN a, GEN BORNE, GEN STOCKMAX, long flag, long dolll)
       V = cgetg(1+maxrank, t_VECSMALL);
   }
 
-  s = 0; av1 = avma; lim = stack_lim(av1,1);
+  s = 0; av1 = avma;
   k = n; y[n] = z[n] = 0;
   x[n] = (long)sqrt(BOUND/v[n]);
   for(;;x[1]--)
@@ -1299,7 +1320,7 @@ minim0_dolll(GEN a, GEN BORNE, GEN STOCKMAX, long flag, long dolll)
           s--; avma=av2; continue;
         }
         if (DEBUGLEVEL>1) { err_printf("*"); err_flush(); }
-        if (low_stack(lim, stack_lim(av1,1)))
+        if (gc_needed(av1,1))
         {
           if(DEBUGMEM>1) pari_warn(warnmem,"minim0, rank>=%ld",s);
           invp = gerepilecopy(av1, invp);
@@ -1382,7 +1403,7 @@ minim2(GEN a, GEN borne, GEN stockmax)
 GEN
 perf(GEN a)
 {
-  return minim0(a,gen_0,gen_0,min_PERF);
+  return minim0(a,NULL,NULL,min_PERF);
 }
 
 static GEN
@@ -1501,7 +1522,7 @@ static GEN
 smallvectors(GEN q, GEN BORNE, long maxnum, FP_chk_fun *CHECK)
 {
   long N = lg(q), n = N-1, i, j, k, s, stockmax, checkcnt = 1;
-  pari_sp av, av1, lim;
+  pari_sp av, av1;
   GEN inc, S, x, y, z, v, p1, alpha, norms;
   GEN norme1, normax1, borne1, borne2;
   GEN (*check)(void *,GEN) = CHECK? CHECK->f: NULL;
@@ -1515,7 +1536,7 @@ smallvectors(GEN q, GEN BORNE, long maxnum, FP_chk_fun *CHECK)
   v = cgetg(N,t_VEC);
   inc = const_vecsmall(n, 1);
 
-  av = avma; lim = stack_lim(av,2);
+  av = avma;
   stockmax = stockall? 2000: maxnum;
   norms = cgetg(check?(stockmax+1): 1,t_VEC); /* unused if (!check) */
   S = cgetg(stockmax+1,t_VEC);
@@ -1531,7 +1552,9 @@ smallvectors(GEN q, GEN BORNE, long maxnum, FP_chk_fun *CHECK)
     borne1 = BORNE;
     if (typ(borne1) != t_REAL)
     {
-      long prec = nbits2prec(gexpo(borne1) + 10);
+      long prec;
+      if (gequal0(borne1)) retmkvec3(gen_0, gen_0, cgetg(1,t_MAT));
+      prec = nbits2prec(gexpo(borne1) + 10);
       borne1 = gtofp(borne1, maxss(prec, DEFAULTPREC));
     }
   }
@@ -1589,7 +1612,7 @@ smallvectors(GEN q, GEN BORNE, long maxnum, FP_chk_fun *CHECK)
         if (++k > n) goto END;
       }
 
-      if (low_stack(lim, stack_lim(av,2)))
+      if (gc_needed(av,2))
       {
         if(DEBUGMEM>1) pari_warn(warnmem,"smallvectors");
         if (stockmax) S = clonefill(S, s, stockmax);

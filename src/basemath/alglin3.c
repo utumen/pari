@@ -29,7 +29,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 GEN
 vecsum(GEN v)
 {
-  pari_sp av = avma, lim;
+  pari_sp av = avma;
   long i, l;
   GEN p;
   if (!is_vec_t(typ(v)))
@@ -38,11 +38,10 @@ vecsum(GEN v)
   if (l == 1) return gen_0;
   p = gel(v,1);
   if (l == 2) return gcopy(p);
-  lim = stack_lim(av, 2);
   for (i=2; i<l; i++)
   {
     p = gadd(p, gel(v,i));
-    if (low_stack(lim, stack_lim(av, 2)))
+    if (gc_needed(av, 2))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"sum");
       p = gerepileupto(av, p);
@@ -475,7 +474,7 @@ vecrange(GEN a, GEN b)
   l = itos(subii(b,a))+1;
   a = setloop(a);
   y = cgetg(l+1, t_VEC);
-  for (i=1; i<=l; incloop(a), i++)
+  for (i=1; i<=l; a = incloop(a), i++)
     gel(y,i) = icopy(a);
   return y;
 }
@@ -500,15 +499,19 @@ genindexselect(void *E, long (*f)(void* E, GEN x), GEN A)
   GEN v, z;
   pari_sp av;
   clone_lock(A);
-  if (typ(A) == t_LIST)
+  switch(typ(A))
   {
-    z = list_data(A);
-    l = z? lg(z): 1;
-  }
-  else
-  {
-    l = lg(A);
-    z = A;
+    case t_LIST:
+      z = list_data(A);
+      l = z? lg(z): 1;
+      break;
+    case t_VEC: case t_COL: case t_MAT:
+      l = lg(A);
+      z = A;
+      break;
+    default:
+      pari_err_TYPE("select",A);
+      return NULL;/*not reached*/
   }
   v = cgetg(l, t_VECSMALL);
   av = avma;
@@ -552,7 +555,7 @@ genselect(void *E, long (*f)(void* E, GEN x), GEN A)
         y = cgetg(3, t_LIST);
         v = genindexselect(E, f, z);
         B = extract_copy(z, v);
-        list_nmax(y) = lg(B)-1;
+        y[1] = lg(B)-1;
         list_data(y) = B;
       }
       break;
@@ -639,6 +642,19 @@ vecapply1(void *E, GEN (*f)(void* E, GEN x), GEN x)
   for (i=1; i<lx; i++) gel(y,i) = f(E, gel(x,i));
   return y;
 }
+static GEN
+mapapply1(void *E, GEN (*f)(void* E, GEN x), GEN x)
+{
+  long i, lx;
+  GEN y = cgetg_copy(x, &lx);
+  for (i=1; i<lx; i++)
+  {
+    GEN xi = gel(x, i);
+    gel(y,i) = mkvec2(mkvec2(gcopy(gmael(xi, 1, 1)), f(E,gmael(xi, 1, 2))),
+                             gcopy(gel(xi, 2)));
+  }
+  return y;
+}
 /* as genapply, but treat A [ t_VEC,t_COL, or t_MAT] as a t_VEC */
 GEN
 vecapply(void *E, GEN (*f)(void* E, GEN x), GEN x)
@@ -656,16 +672,29 @@ genapply(void *E, GEN (*f)(void* E, GEN x), GEN x)
   clone_lock(x);
   switch(tx) {
     case t_POL: y = normalizepol(vecapply2(E,f,x)); break;
-    case t_SER: y = normalize(vecapply2(E,f,x)); break;
+    case t_SER:
+      y = ser_isexactzero(x)? gcopy(x): normalize(vecapply2(E,f,x));
+      break;
     case t_LIST:
-      z = list_data(x);
-      if (!z)
-        y = listcreate();
-      else
       {
-        y = cgetg(3, t_LIST);
-        list_nmax(y) = lg(z)-1;
-        list_data(y) = vecapply1(E,f,z);
+        long t = list_typ(x);
+        z = list_data(x);
+        if (!z)
+          y = listcreate_typ(t);
+        else
+        {
+          y = cgetg(3, t_LIST);
+          y[1] = evaltyp(t)|evallg(lg(z)-1);
+          switch(t)
+          {
+          case t_LIST_RAW:
+            list_data(y) = vecapply1(E,f,z);
+            break;
+          case t_LIST_MAP:
+            list_data(y) = mapapply1(E,f,z);
+            break;
+          }
+        }
       }
       break;
     case t_MAT:
@@ -736,6 +765,27 @@ parapply(GEN C, GEN D)
   return gerepilecopy(av, V);
 }
 
+GEN
+genfold(void *E, GEN (*f)(void* E, GEN x, GEN y), GEN x)
+{
+  pari_sp av = avma;
+  GEN z;
+  long i, l = lg(x);
+  if (!is_vec_t(typ(x))|| l==1  ) pari_err_TYPE("fold",x);
+  clone_lock(x);
+  z = gel(x,1);
+  for (i=2; i<l; i++)
+    z = f(E,z,gel(x,i));
+  clone_unlock(x);
+  return gerepilecopy(av, z);
+}
+
+GEN
+fold0(GEN f, GEN x)
+{
+  if (typ(f) != t_CLOSURE || closure_arity(f) < 2) pari_err_TYPE("apply",f);
+  return genfold((void *) f, gp_call2, x);
+}
 /*******************************************************************/
 /*                                                                 */
 /*                     SCALAR-MATRIX OPERATIONS                    */
@@ -751,6 +801,8 @@ gtomat(GEN x)
   switch(typ(x))
   {
     case t_LIST:
+      if (list_typ(x)==t_LIST_MAP)
+        return maptomat(x);
       x = list_data(x);
       if (!x) return cgetg(1, t_MAT);
       /* fall through */

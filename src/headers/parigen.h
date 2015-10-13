@@ -13,9 +13,15 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 /* This file defines the parameters of the GEN type               */
 
-typedef long *GEN;
+#ifdef _WIN64
+typedef unsigned long long pari_ulong;
+#define long long long
+#define labs llabs
+#else
 typedef unsigned long pari_ulong;
+#endif
 #define ulong pari_ulong
+typedef long *GEN;
 
 #undef ULONG_MAX
 #undef LONG_MAX
@@ -80,7 +86,7 @@ typedef unsigned long pari_ulong;
 #define VALPBITS    ((1UL<<VALPnumBITS)-1)
 #define VARNBITS    (MAXVARN<<VARNSHIFT)
 #define MAXVARN     ((1UL<<VARNnumBITS)-1)
-#define NO_VARIABLE (2147483647L) /* > MAXVARN */
+#define NO_VARIABLE (-1)
 #define VARARGBITS  HIGHBIT
 #define ARITYBITS   (~VARARGBITS)
 
@@ -90,7 +96,7 @@ typedef unsigned long pari_ulong;
 
 #define evaltyp(x)    (((ulong)(x)) << TYPSHIFT)
 #define evalvarn(x)   (((ulong)(x)) << VARNSHIFT)
-#define evalsigne(x)  ((ulong)(((long)(x)) << SIGNSHIFT))
+#define evalsigne(x)  (((ulong)(x)) << SIGNSHIFT)
 #define _evalexpo(x)  (HIGHEXPOBIT + (x))
 #define _evalvalp(x)  (HIGHVALPBIT + (x))
 #define _evalprecp(x) (((long)(x)) << PRECPSHIFT)
@@ -139,11 +145,15 @@ typedef unsigned long pari_ulong;
 #define setvarn(x,s)  (((ulong*)(x))[1]=\
                        (((ulong*)(x))[1]&(~VARNBITS)) | (ulong)evalvarn(s))
 
-#define varncmp(x,y)  ((x)-(y))
-
 /* t_LIST */
-#define list_nmax(x) x[1]
+
+#define list_typ(x)  ((long)(((ulong)((x)[1])) >> TYPSHIFT))
+#define list_nmax(x) ((long)(((ulong)((x)[1])) & LGBITS))
 #define list_data(x) ((GEN*)x)[2]
+enum {
+  t_LIST_RAW = 0,
+  t_LIST_MAP = 1
+};
 
 /* DO NOT REORDER THESE
  * actual values can be changed. Adapt lontyp in gen2.c */

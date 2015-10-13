@@ -46,8 +46,8 @@ or a \typ{STR} in Cremona's notation, e.g. \kbd{"11a1"}. The optional $D$
 
 \fun{void}{checkell}{GEN e} raise an error unless $e$ is a \var{ell}.
 
-\fun{void}{checkell5}{GEN e} raise an error unless $e$ is an \var{ell},
-a \var{smallell} or an \var{ell5}.
+\fun{void}{checkell5}{GEN e} raise an error unless $e$ is an \var{ell}
+or an \var{ell5}.
 
 \fun{void}{checkellpt}{GEN z} raise an error unless $z$ is a point
 (either finite or at infinity).
@@ -124,10 +124,42 @@ returned.
 \fun{void}{ellQ_get_Nfa}{GEN e, GEN *N, GEN *faN} sets $N$ to the conductor
 and \kbd{faN} to its factorization
 
+\fun{int}{ell_is_integral}{GEN e} return $1$ if $e$ is given by an integral
+model, and $0$ otherwise.
+
+\fun{long}{ellQ_get_CM}{GEN e} if $e$ has CM by a principal imaginary
+quadratic order, return its discriminant. Else return $0$.
+
+\fun{long}{ellap_CM_fast}{GEN e, ulong p, long CM} assuming that $p$
+does not divide the discriminant of $E$ (in particular, $E$ has good
+reduction at $p$), and that \kbd{CM} is as given by \tet{ellQ_get_CM},
+return the trace of Frobenius for $E/\F_p$. This is meant to quickly compute
+lots of $a_p$, esp.~when $e$ has CM by a principal quadratic order.
+
 \fun{long}{ellrootno_global}{GEN e} returns $[c, [c_{p_1}, \dots,c_{p_k}]]$,
 where the \typ{INT} $c\in \{-1,1\}$ is the global root number, and the
 $c_{p_i}$ are the local root numbers at all prime divisors of the conductor,
 ordered as in \kbd{faN} above.
+
+\fun{GEN}{ellheightoo}{GEN E, GEN P, long prec} given $P = [x,y]$ an affine
+point on $E$, return the (canonical) local height at infinity
+$\lambda_\infty(P) \in \R$.
+
+\fun{long}{ellorder_Q}{GEN E, GEN P} return the order of $P\in E(\Q)$, using
+the impossible value $0$ for a point of infinite order. Ultimately called
+by the generic \tet{ellorder} function.
+
+\fun{GEN}{point_to_a4a6}{GEN E, GEN P, GEN p, GEN *a4} given $E/\Q$,
+$p\neq 2,3$ not dividing the discriminant of $E$ and $P\in E(\Q)$ outside the
+kernel of reduction, return the image of $P$ on the short Weierstrass
+model $y^2 = x^3 + a_4x + a_6$ isomorphic to the reduction $E_p$ of $E$ at $p$.
+Also set \kbd{a4} to the $a_4$ coefficient in the above model. This function
+allows quick computations modulo varying primes $p$, avoiding the overhead of
+\kbd{ellinit}$(E,p)$, followed by a change of coordinates. It produces data
+suitable for \kbd{FpE} routines.
+
+\fun{GEN}{point_to_a4a6_Fl}{GEN E, GEN P, ulong p, ulong *pa4} as
+\tet{point_to_a4a6}, returning a \kbd{Fle}.
 
 \fun{GEN}{elldatagenerators}{GEN E} returns generators for $E(\Q)$
 extracted from Cremona's table.
@@ -143,6 +175,22 @@ contains \kbd{ellglobalred} data, as well as global and local root numbers. If
 converting unneeded dynamic data and avoids potential memory leaks
 (the changed curve would have had to be deleted using \tet{obj_free}). The
 original curve $e$ is updated as well with the same information.
+
+\fun{GEN}{ellanal_globalred_all}{GEN e, GEN *v, GEN *N, GEN *tam} as
+\tet{ellanal_globalred}; further set \kbd{*N} to the curve conductor
+and \kbd{*tam} to the product of the local Tamagawa numbers, including
+the factor at infinity (multiply by the number of connected components
+of $e(\R)$).
+
+\fun{GEN}{ellintegralmodel}{GEN e, GEN *pv} return an integral model
+for $e$ (in \kbd{ellinit} form, over $\Q$). Set $v = \kbd{NULL}$ (already
+integral, we returned $e$ itself), else to the variable change
+$[u,0,0,0]$ making $e$ integral. We have $u = 1/t$, $t > 1$.
+
+\misctitle{Deprecated routines}
+
+\fun{GEN}{elltors0}{GEN e, long flag)} this function is deprecated; use
+\tet{elltors}
 
 \subsubsec{Curves over a number field \var{nf}}
 
@@ -169,7 +217,7 @@ reduction (Tate curves):
 
 \fun{GEN}{ellQp_u2}{GEN E, long prec} returns $u^2$.
 
-\fun{GEN}{ellQp_q}{GEN E, long prec} returns the Tate periode $q$.
+\fun{GEN}{ellQp_q}{GEN E, long prec} returns the Tate period $q$.
 
 \fun{GEN}{ellQp_ab}{GEN E, long prec} returns $[a,b]$.
 
@@ -247,6 +295,7 @@ infinity.
 \fun{GEN}{ellinf}{} returns the point at infinity \kbd{[0]}.
 
 \subsec{Change of variables}
+
 \fun{GEN}{ellchangeinvert}{GEN w} given a change of variables $w =
 [u,r,s,t]$, returns the inverse change of variables $w'$, such that if $E' =
 \kbd{ellchangecurve(E, w)}$, then $E = \kbd{ellchangecurve}(E, w')$.
@@ -260,12 +309,20 @@ in standard Weierstrass form: $f = x^3+a_2x^2+a_4x+a_6$, $h = a_1x + a_3$.
 \fun{GEN}{ellbasechar}{GEN E} returns the characteristic of the base ring over
 which $E$ is defined.
 
+\fun{GEN}{ec_bmodel}{GEN E} returns the polynomial $4x^3 + b_2x^2 + 2b_4x +
+b_6$.
+
 \fun{GEN}{ec_f_evalx}{GEN E, GEN x} returns $f(x)$.
+
+\fun{GEN}{ec_h_evalx}{GEN E, GEN x} returns $h(x)$.
 
 \fun{GEN}{ec_dFdx_evalQ}{GEN E, GEN Q} returns $3x^2 + 2a_2x + a_4 -a_1y$,
 where $Q = [x,y]$.
 
 \fun{GEN}{ec_dFdy_evalQ}{GEN E, GEN Q} returns $-(2y + a_1 x + a_3)$,
+where $Q = [x,y]$.
+
+\fun{GEN}{ec_dmFdy_evalQ}{GEN e, GEN Q} returns $2y + a_1 x + a_3$,
 where $Q = [x,y]$.
 
 \fun{GEN}{ec_2divpol_evalx}{GEN E, GEN x} returns
@@ -285,22 +342,18 @@ a non-prime finite field $\F_q$, ignore $p$ and return $q+1 - \#E(\F_q)$.
 When $p$ is implied ($E$ defined over $\Q_p$ or a finite field), $p$ can be
 omitted (set to \kbd{NULL}).
 
-\fun{GEN}{ellsea}{GEN E, GEN p, long s} available if the \kbd{seadata}
-package is installed. This function returns $\#E(\F_p)$, using the
-Schoof-Elkies-Atkin algorithm; it is called by \kbd{ellap}: same conditions
-as above for $E$, except that \tet{t_ELL_Fq} are not allowed. The extra flag
-\kbd{s}, if set to a non-zero value, causes the computation to return
-\kbd{gen\_0} (an impossible cardinality) if one of the small primes $\ell>s$
-divides the curve order. For cryptographic applications, where one is usually
-interested in curves of prime order, setting $s=1$ efficiently weeds out most
-uninteresting curves; if curves of order a power of $2$ times a prime are
-acceptable, set $s=2$. There is no guarantee that the resulting cardinality
-is prime, only that it has no small prime divisor larger than $s$.
+\misctitle{Deprecated routines}
+
+\fun{GEN}{ellsea}{GEN E, GEN p, long s} deprecated, use \kbd{Fp\_ellcard\_SEA}
+instead.
 
 \subsubsec{Curves defined a non-prime finite field}
 In this subsection, we assume that \tet{ell_get_type}$(E)$ is \tet{t_ELL_Fq}.
 (As noted above, a curve defined over $\Z/p\Z$ can be represented as a
 \tet{t_ELL_Fq}.)
+
+\fun{GEN}{FF_elltwist}{GEN E} returns the coefficients
+$[a_1,a_2,a_3,a_4,a_6]$ of the quadratic twist of $E$.
 
 \fun{GEN}{FF_ellmul}{GEN E, GEN P, GEN n} returns $[n]P$ where $n$ is an
 integer and $P$ is a point on the curve $E$.
@@ -354,18 +407,25 @@ parameters $a_4$ and $a_6$ are given as \typ{INT}s when required.
 \fun{GEN}{Fp_ellj}{GEN a4, GEN a6, GEN p}
 returns the $j$-invariant of the curve $E$.
 
-\fun{GEN}{Fp_ellcard}{GEN a4, GEN a6, GEN p} returns the cardinal of the group
-$E(\F_p)$.
+\fun{int}{Fp_elljissupersingular}{GEN j, GEN p} returns $1$ if $j$ is the
+$j$-invariant of a supersingular curve over $\F_p$, $0$ otherwise.
 
-\fun{GEN}{Fp_ellcard_SEA}{GEN a4, GEN a6, GEN p, long s} same as
-\tet{ellsea} when only $[a_4,a_6]$ are given.
+\fun{GEN}{Fp_ellcard}{GEN a4, GEN a6, GEN p} returns the cardinality of the
+group $E(\F_p)$.
 
-\fun{GEN}{Fq_ellcard_SEA}{GEN a4, GEN a6, GEN q, GEN T, GEN p, long s} same
-as \tet{ellsea} when only $[a_4,a_6]$ are given, over $\F_p[t]/(T)$.
-Assume $p\neq 2,3$.
+\fun{GEN}{Fp_ellcard_SEA}{GEN a4, GEN a6, GEN p, long s}
+available if the \kbd{seadata} package is installed. This function returns
+$\#E(\F_p)$, using the Schoof-Elkies-Atkin algorithm.
+
+The extra flag \kbd{s}, if set to a non-zero value, causes the computation to
+return \kbd{gen\_0} (an impossible cardinality) if one of the small primes
+$\ell>s$ divides the curve order. For cryptographic applications, where one
+is usually interested in curves of prime order, setting $s=1$ efficiently
+weeds out most uninteresting curves; if curves of order a power of $2$ times
+a prime are acceptable, set $s=2$.
 
 \fun{GEN}{Fp_ffellcard}{GEN a4, GEN a6, GEN q, long n, GEN p} returns the
-cardinal of the group $E(\F_q)$ where $q=p^n$.
+cardinality of the group $E(\F_q)$ where $q=p^n$.
 
 \fun{GEN}{Fp_ellgroup}{GEN a4, GEN a6, GEN N, GEN p, GEN *pt_m} returns the
 group structure $D$ of the group $E(\F_p)$, which is assumed to be of order $N$
@@ -378,6 +438,9 @@ generators of the group $E(\F_p)$ with the base change \kbd{ch} (see
 
 \fun{GEN}{Fp_elldivpol}{GEN a4, GEN a6, long n, GEN p} returns the $n$-division
 polynomial of the elliptic curve $E$.
+
+\fun{void}{Fp_elltwist}{GEN a4, GEN a6, GEN p, GEN *a4t, GEN *a6t}
+Set \kbd{*a4t} and \kbd{*a6t} to the parameters of the quadratic twist of $E$.
 
 \subsec{\kbd{FpE}}
 
@@ -427,10 +490,44 @@ Weil pairing of the points of $m$-torsion $P$ and $Q$.
 Let $p$ be a prime \kbd{ulong}, and $E$ the elliptic curve given by the
 equation $E:y^2=x^3+a_4\*x+a_6$, where $a_4$ and $a_6$ are \kbd{ulong}.
 A \kbd{Fle} is either the point at infinity (\kbd{ellinf()}), or a \kbd{Flv}
-with two components.
+with two components $[x,y]$.
 
-\fun{long}{Fl_elltrace}{ulong a4, ulong a6, ulong p} returns the trace $t$ of the Frobenius of
-$E(\F_p)$. The cardinal of $E(\F_p)$ is thus $p+1-t$, which might not fit in a \kbd{ulong}.
+\fun{long}{Fl_elltrace}{ulong a4, ulong a6, ulong p} returns the trace $t$ of
+the Frobenius of $E(\F_p)$. The cardinality of $E(\F_p)$ is thus $p+1-t$,
+which might not fit in an \kbd{ulong}.
+
+\fun{long}{Fl_elltrace_CM}{long CM, ulong a4, ulong a6, ulong p} as
+\tet{Fl_elltrace}. If \kbd{CM} is $0$, use the standard algorithm; otherwise
+assume the curve has CM by a principal imaginary quadratic order of
+discriminant \kbd{CM} and use a faster algorithm. Useful when the curve is
+the reduction of $E/\Q$, which has CM by a principal order, and we need the
+trace of Frobenius for many distinct $p$, see \tet{ellQ_get_CM}.
+
+\fun{ulong}{Fl_elldisc}{ulong a4, ulong a6, ulong p}
+returns the discriminant of the curve $E$.
+
+\fun{ulong}{Fl_elldisc_pre}{ulong a4, ulong a6, ulong p, ulong pi}
+returns the discriminant of the curve $E$, assuming $pi$ is the pseudo inverse
+of $p$.
+
+\fun{ulong}{Fl_ellj}{ulong a4, ulong a6, ulong p}
+returns the $j$-invariant of the curve $E$.
+
+\fun{ulong}{Fl_ellj_pre}{ulong a4, ulong a6, ulong p, ulong pi}
+returns the $j$-invariant of the curve $E$, assuming $pi$ is the pseudo inverse
+of $p$.
+
+\fun{void}{Fl_ellj_to_a4a6}{ulong j, ulong p, ulong *pt_a4, ulong *pt_a6}
+Set \kbd{*pt\_a4} to $a_4$ and \kbd{*pt\_a6} to $a_6$ where $a_4$ and $a_6$
+define a fixed elliptic curve with $j$-invariant $j$.
+
+\fun{void}{Fl_elltwist}{ulong a4, ulong a6, ulong p, ulong *pt_a4, ulong *pt_a6}
+Set \kbd{*pt\_a4} to $a'_4$ and \kbd{*pt\_a6} to $a'_6$ where $a'_4$ and $a'_6$
+define the twist of $E$.
+
+\fun{void}{Fl_elltwist_disc}{ulong a4, ulong a6, ulong D, ulong p, ulong *pt_a4, ulong *pt_a6}
+Set \kbd{*pt\_a4} to $a'_4$ and \kbd{*pt\_a6} to $a'_6$ where $a'_4$ and $a'_6$
+define the twist of $E$ by the discriminant $D$.
 
 \fun{GEN}{Fle_add}{GEN P, GEN Q, ulong a4, ulong p}
 
@@ -444,7 +541,43 @@ $E(\F_p)$. The cardinal of $E(\F_p)$ is thus $p+1-t$, which might not fit in a \
 
 \fun{GEN}{Fle_order}{GEN P, GEN o, ulong a4, ulong p}
 
+\fun{GEN}{Fle_log}{GEN P, GEN G, GEN o, ulong a4, ulong p}
+
 \fun{GEN}{random_Fle}{ulong a4, ulong a6, ulong p}
+
+\fun{GEN}{random_Fle_pre}{ulong a4, ulong a6, ulong p, ulong pi}
+
+\fun{GEN}{Fle_changepoint}{GEN x, GEN ch, ulong p}, \kbd{ch} is assumed
+to give the change of coordinates $[u,r,s,t]$ as a \typ{VECSMALL}.
+
+\fun{GEN}{Fle_changepointinv}{GEN x, GEN ch, ulong p}, as \tet{Fle_changepoint}
+
+\subsec{\kbd{Flj}}
+
+Let $p$ be a prime \kbd{ulong}, and $E$ the elliptic curve given by the
+equation $E:y^2=x^3+a_4\*x+a_6$, where $a_4$ and $a_6$ are \kbd{ulong}.
+A \kbd{Flj} is a \kbd{Flv} with three components $[x,y,z]$, representing
+the affine point $[x/z^2,y/z^3]$ in Jacobian coordinates, the point at
+infinity being represented by $[1, 1, 0]$. The following must holds:
+$y^2=x^3+a_4\*x\*z^4+a_6\*z^6$. For all non-zero $u$, the points
+$[u^2\*x,u^3\*y,u\*z]$ and $[x,y,z]$ are representing the same affine point.
+
+Below, \kbd{pi} is assumed to be the precomputed inverse of $p$.
+
+\fun{GEN}{Fle_to_Flj}{GEN P} convert a \kbd{Fle} to an equivalent \kbd{Flj}.
+
+\fun{GEN}{Flj_to_Fle_pre}{GEN P} convert a \kbd{Flj} to the equivalent
+\kbd{Fle}.
+
+\fun{GEN}{Flj_add_pre}{GEN P, GEN Q, ulong a4, ulong p, ulong pi}
+
+\fun{GEN}{Flj_dbl_pre}{GEN P, ulong a4, ulong p, ulong pi}
+
+\fun{GEN}{Flj_neg}{GEN P, ulong p} return $-P$.
+
+\fun{GEN}{Flj_mulu_pre}{GEN P, ulong n, ulong a4, ulong p, ulong pi}
+
+\fun{GEN}{random_Flj_pre}{ulong a4, ulong a6, ulong p, ulong pi}
 
 \subsec{Elliptic curves over $\F_{2^n}$}
 Let $T$ be an irreducible \kbd{F2x} and $E$ the
@@ -467,6 +600,9 @@ which is assumed to be of order $N$ and set $*pt_m=m$.
 Returns generators of the group $E(\F_2[X]/(T))$ with the base change \kbd{ch}
 (see \kbd{F2xqE\_changepoint}), where $D$ and $m$ are as returned by
 \kbd{F2xq\_ellgroup}.
+
+\fun{void}{F2xq_elltwist}{GEN a4, GEN a6, GEN T, GEN *a4t, GEN *a6t}
+Set \kbd{*a4t} and \kbd{*a6t} to the parameters of the quadratic twist of $E$.
 
 \subsec{\kbd{F2xqE}}
 
@@ -521,6 +657,10 @@ $a_2$ and $a_6$ being \kbd{Flx} in $\F_3[X]/(T)$. In that case, the parameter
 \fun{GEN}{Flxq_ellj}{GEN a4, GEN a6, GEN T, ulong p}
 returns the $j$-invariant of the curve $E$.
 
+\fun{void}{Flxq_ellj_to_a4a6}{GEN j, GEN T, ulong p, GEN *pt_a4, GEN *pt_a6}
+Set \kbd{*pt\_a4} to $a_4$ and \kbd{*pt\_a6} to $a_6$ where $a_4$ and $a_6$
+define a fixed elliptic curve with $j$-invariant $j$.
+
 \fun{GEN}{Flxq_ellcard}{GEN a4, GEN a6, GEN T, ulong p}
 returns the order of $E(\F_p[X]/(T))$.
 
@@ -532,6 +672,9 @@ which is assumed to be of order $N$ and set $*pt_m=m$.
 returns generators of the group $E(\F_p[X]/(T))$ with the base change \kbd{ch}
 (see \kbd{FlxqE\_changepoint}), where $D$ and $m$ are as returned by
 \kbd{Flxq\_ellgroup}.
+
+\fun{void}{Flxq_elltwist}{GEN a4, GEN a6, GEN T, ulong p, GEN *a4t, GEN *a6t}
+Set \kbd{*a4t} and \kbd{*a6t} to the parameters of the quadratic twist of $E$.
 
 \subsec{\kbd{FlxqE}}
 
@@ -581,8 +724,17 @@ in $\F_p[X]/(T)$.  A \kbd{FpXQE} is a point of $E(\F_p[X]/(T))$.
 \fun{GEN}{FpXQ_ellj}{GEN a4, GEN a6, GEN T, GEN p}
 returns the $j$-invariant of the curve $E$.
 
+\fun{int}{FpXQ_elljissupersingular}{GEN j, GEN T, GEN p} returns $1$ if $j$ is
+the $j$-invariant of a supersingular curve over $\F_p[X]/(T)$, $0$ otherwise.
+
 \fun{GEN}{FpXQ_ellcard}{GEN a4, GEN a6, GEN T, GEN p}
 returns the order of $E(\F_p[X]/(T))$.
+
+\fun{GEN}{Fq_ellcard_SEA}{GEN a4, GEN a6, GEN q, GEN T, GEN p, long s}
+available if the \kbd{seadata} package is installed. This function returns
+$\#E(\F_p[X]/(T))$, using the Schoof-Elkies-Atkin algorithm.
+Assume $p\neq 2,3$, and $q$ is the cardinality of $\F_p[X]/(T)$.
+The parameter $s$ has the same meaning as in \kbd{Fp\_ellcard\_SEA}.
 
 \fun{GEN}{FpXQ_ellgroup}{GEN a4, GEN a6, GEN N, GEN T, GEN p, GEN *pt_m}
 Return the group structure $D$ of the group $E(\F_p[X]/(T))$,
@@ -599,6 +751,9 @@ $n$-division polynomial of the elliptic curve $E$.
 \fun{GEN}{Fq_elldivpolmod}{GEN a4,GEN a6, long n, GEN h, GEN T, GEN p}
 returns the $n$-division polynomial of the elliptic curve $E$ modulo the
 polynomial $h$.
+
+\fun{void}{FpXQ_elltwist}{GEN a4, GEN a6, GEN T, GEN p, GEN *a4t, GEN *a6t}
+Set \kbd{*a4t} and \kbd{*a6t} to the parameters of the quadratic twist of $E$.
 
 \subsec{\kbd{FpXQE}}
 

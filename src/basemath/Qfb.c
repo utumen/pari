@@ -304,6 +304,7 @@ qfi_1_by_disc(GEN D)
 {
   GEN b,c, y = cgetg(4,t_QFI);
   quadpoly_bc(D, mod2(D), &b,&c);
+  if (b == gen_m1) b = gen_1;
   gel(y,1) = gen_1;
   gel(y,2) = b;
   gel(y,3) = c; return y;
@@ -501,7 +502,7 @@ mul_nucomp(void *l, GEN x, GEN y) { return nucomp(x, y, (GEN)l); }
 static GEN
 mul_nudupl(void *l, GEN x) { return nudupl(x, (GEN)l); }
 GEN
-nupow(GEN x, GEN n)
+nupow(GEN x, GEN n, GEN L)
 {
   pari_sp av;
   GEN y, D;
@@ -513,7 +514,8 @@ nupow(GEN x, GEN n)
   D = qfb_disc(x);
   y = qfi_1_by_disc(D);
   if (!signe(n)) return y;
-  y = gen_pow(x, n, (void*)sqrtnint(absi(D), 4), &mul_nudupl, &mul_nucomp);
+  if (!L) L = sqrtnint(absi(D), 4);
+  y = gen_pow(x, n, (void*)L, &mul_nudupl, &mul_nucomp);
   if (signe(n) < 0
   && !absi_equal(gel(y,1),gel(y,2))
   && !absi_equal(gel(y,1),gel(y,3))) togglesign(gel(y,2));
@@ -613,7 +615,7 @@ GEN
 redimagsl2(GEN q, GEN *U)
 {
   GEN Q = cgetg(4, t_QFI);
-  pari_sp av = avma, av2, lim = stack_lim(av, 1);
+  pari_sp av = avma, av2;
   GEN z, u1,u2,v1,v2, a = gel(q,1), b = gel(q,2), c = gel(q,3);
   long cmp;
   /* upper bound for size of final (a,b,c) */
@@ -634,7 +636,7 @@ redimagsl2(GEN q, GEN *U)
     swap(a,c); b = negi(b);
     z = u1; u1 = u2; u2 = negi(z);
     REDBU(a,&b,&c, u1,&u2);
-    if (low_stack(lim, stack_lim(av, 1))) {
+    if (gc_needed(av, 1)) {
       if (DEBUGMEM>1) pari_warn(warnmem, "redimagsl2");
       gerepileall(av2, 5, &a,&b,&c, &u1,&u2);
     }
@@ -685,9 +687,9 @@ redimag_1(pari_sp av, GEN a, GEN b, GEN c)
   { /* at most twice */
     long lb = lgefint(b); /* <= 3 after first loop */
     if (lb == 2) return redimag_1_b0(a[2],c[2]);
-    if (lb == 3 && (ulong)b[2] <= (ulong)LONG_MAX) break;
+    if (lb == 3 && uel(b,2) <= (ulong)LONG_MAX) break;
     REDB(a,&b,&c);
-    if ((ulong)a[2] <= (ulong)c[2])
+    if (uel(a,2) <= uel(c,2))
     { /* lg(b) <= 3 but may be too large for itos */
       long s = signe(b);
       avma = av;
@@ -952,9 +954,9 @@ static GEN
 qfr5_init(GEN x, struct qfr_data *S)
 {
   GEN d = gel(x,4);
-  long prec = realprec(d), l = nbits2prec(-expo(d));
-  if (l > prec) prec = l;
-  if (prec < LOWDEFAULTPREC) prec = LOWDEFAULTPREC;
+  long prec = realprec(d), l = -expo(d);
+  if (l < BITS_IN_LONG) l = BITS_IN_LONG;
+  prec = maxss(prec, nbits2prec(l));
   x = qfr_to_qfr5(x,prec);
 
   get_disc(x, S);
@@ -1307,12 +1309,12 @@ redrealsl2step(GEN A, GEN d, GEN rd)
   pari_sp ltop = avma;
   GEN N, V = gel(A,1), M = gel(A,2);
   GEN a = gel(V,1), b = gel(V,2), c = gel(V,3);
-  GEN ac = mpabs(c);
-  GEN r = addii(b, gmax(rd, ac));
-  GEN q = truedvmdii(r, shifti(ac, 1), NULL);
-  r = subii(mulii(shifti(q, 1), ac), b);
-  a = c; b = r;
-  c = truedvmdii(subii(sqri(r), d), shifti(c,2), NULL);
+  GEN C = mpabs(c);
+  GEN t = addii(b, gmax(rd, C));
+  GEN r, q = truedvmdii(t, shifti(C,1), &r);
+  b = subii(t, addii(r,b));
+  a = c;
+  c = truedivii(subii(sqri(b), d), shifti(c,2));
   if (signe(a) < 0) togglesign(q);
   N = mkmat2(gel(M,2),
              mkcol2(subii(mulii(q, gcoeff(M, 1, 2)), gcoeff(M, 1, 1)),
@@ -1323,22 +1325,22 @@ redrealsl2step(GEN A, GEN d, GEN rd)
 GEN
 redrealsl2(GEN V, GEN d, GEN rd)
 {
-  pari_sp ltop = avma, st_lim = stack_lim(ltop, 1);
+  pari_sp ltop = avma;
   GEN M, u1, u2, v1, v2;
   GEN a = gel(V,1), b = gel(V,2), c = gel(V,3);
   u1 = v2 = gen_1; v1 = u2 = gen_0;
   while (!ab_isreduced(a,b,rd))
   {
-    GEN ac = mpabs(c);
-    GEN r = addii(b, gmax(rd,ac));
-    GEN q = truedvmdii(r, shifti(ac, 1), NULL);
-    r = subii(mulii(shifti(q, 1), ac), b);
-    a = c; b = r;
-    c = truedvmdii(subii(sqri(r), d), shifti(c, 2), NULL);
+    GEN C = mpabs(c);
+    GEN t = addii(b, gmax(rd,C));
+    GEN r, q = truedvmdii(t, shifti(C,1), &r);
+    b = subii(t, addii(r,b));
+    a = c;
+    c = truedivii(subii(sqri(b), d), shifti(c,2));
     if (signe(a) < 0) togglesign(q);
     r = u1; u1 = v1; v1 = subii(mulii(q, v1), r);
     r = u2; u2 = v2; v2 = subii(mulii(q, v2), r);
-    if (low_stack(st_lim, stack_lim(ltop, 1)))
+    if (gc_needed(ltop, 1))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"redrealsl2");
       gerepileall(ltop, 7, &a,&b,&c,&u1,&u2,&v1,&v2);
@@ -1349,9 +1351,45 @@ redrealsl2(GEN V, GEN d, GEN rd)
 }
 
 GEN
+qfbredsl2(GEN q, GEN S)
+{
+  GEN v, D, isD;
+  pari_sp av;
+  switch(typ(q))
+  {
+    case t_QFI:
+      if (S) pari_err_TYPE("qfbredsl2",S);
+      v = cgetg(3,t_VEC);
+      gel(v,1) = redimagsl2(q, &gel(v,2));
+      return v;
+    case t_QFR:
+      av = avma;
+      if (S) {
+        if (typ(S) != t_VEC || lg(S) != 3) pari_err_TYPE("qfbredsl2",S);
+        D = gel(S,1);
+        isD = gel(S,2);
+        if (typ(D) != t_INT || signe(D) <= 0 || typ(isD) != t_INT)
+          pari_err_TYPE("qfbredsl2",S);
+      }
+      else
+      {
+        D = qfb_disc(q);
+        isD = sqrtint(D);
+      }
+      v = redrealsl2(q,D,isD);
+      gel(v,1) = qfr3_to_qfr(gel(v,1), real_0(precision(gel(q,4))));
+      return gerepilecopy(av, v);
+
+    default:
+        pari_err_TYPE("qfbredsl2",q);
+        return NULL;
+  }
+}
+
+GEN
 qfrsolvep(GEN Q, GEN p)
 {
-  pari_sp ltop = avma, btop, st_lim;
+  pari_sp ltop = avma, btop;
   GEN N, P, P1, P2, M, rd, d = qfb_disc(Q);
   if (kronecker(d, p) < 0) { avma = ltop; return gen_0; }
   rd = sqrti(d);
@@ -1360,14 +1398,14 @@ qfrsolvep(GEN Q, GEN p)
   P1 = redrealsl2(P, d,rd);
   togglesign( gel(P,2) );
   P2 = redrealsl2(P, d,rd);
-  btop = avma; st_lim = stack_lim(btop, 1);
+  btop = avma;
   for(;;)
   {
     if (ZV_equal(gel(M,1), gel(P1,1))) { N = gel(P1,2); break; }
     if (ZV_equal(gel(M,1), gel(P2,1))) { N = gel(P2,2); break; }
     M = redrealsl2step(M, d,rd);
     if (ZV_equal(gel(M,1), gel(N,1))) { avma = ltop; return gen_0; }
-    if (low_stack(st_lim, stack_lim(btop, 1))) M = gerepileupto(btop, M);
+    if (gc_needed(btop, 1)) M = gerepileupto(btop, M);
   }
   return gerepilecopy(ltop, SL2_div_mul_e1(gel(M,2),N));
 }
@@ -1390,7 +1428,7 @@ qfbsolve(GEN Q,GEN n)
 long
 cornacchia(GEN d, GEN p, GEN *px, GEN *py)
 {
-  pari_sp av = avma, av2, lim;
+  pari_sp av = avma, av2;
   GEN a, b, c, L, r;
 
   if (typ(d) != t_INT) pari_err_TYPE("cornacchia", d);
@@ -1404,11 +1442,11 @@ cornacchia(GEN d, GEN p, GEN *px, GEN *py)
   if (!b) { avma = av; return 0; }
   if (absi_cmp(shifti(b,1), p) > 0) b = subii(b,p);
   a = p; L = sqrti(p);
-  av2 = avma; lim = stack_lim(av2, 1);
+  av2 = avma;
   while (absi_cmp(b, L) > 0)
   {
     r = remii(a, b); a = b; b = r;
-    if (low_stack(lim, stack_lim(av2, 1))) {
+    if (gc_needed(av2, 1)) {
       if (DEBUGMEM>1) pari_warn(warnmem,"cornacchia");
       gerepileall(av2, 2, &a,&b);
     }
@@ -1424,7 +1462,7 @@ cornacchia(GEN d, GEN p, GEN *px, GEN *py)
 long
 cornacchia2(GEN d, GEN p, GEN *px, GEN *py)
 {
-  pari_sp av = avma, av2, lim;
+  pari_sp av = avma, av2;
   GEN a, b, c, L, r, px4;
   long k;
 
@@ -1456,11 +1494,11 @@ cornacchia2(GEN d, GEN p, GEN *px, GEN *py)
   }
   if (mod2(b) != (k & 1)) b = subii(p,b);
   a = shifti(p,1); L = sqrti(px4);
-  av2 = avma; lim = stack_lim(av2, 1);
+  av2 = avma;
   while (cmpii(b, L) > 0)
   {
     r = remii(a, b); a = b; b = r;
-    if (low_stack(lim, stack_lim(av2, 1))) {
+    if (gc_needed(av2, 1)) {
       if (DEBUGMEM>1) pari_warn(warnmem,"cornacchia");
       gerepileall(av2, 2, &a,&b);
     }

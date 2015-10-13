@@ -18,197 +18,11 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 /***********************************************************************/
 /**                                                                   **/
-/**                              Fle                                  **/
-/**                                                                   **/
-/***********************************************************************/
-static GEN
-Fle_dbl_slope(GEN P, ulong a4, ulong p, ulong *slope)
-{
-  ulong x, y, Qx, Qy;
-  if (ell_is_inf(P) || !P[2]) return ellinf();
-  x = P[1]; y = P[2];
-  *slope = Fl_div(Fl_add(Fl_triple(Fl_sqr(x,p), p), a4, p),
-                  Fl_double(y, p), p);
-  Qx = Fl_sub(Fl_sqr(*slope, p), Fl_double(x, p), p);
-  Qy = Fl_sub(Fl_mul(*slope, Fl_sub(x, Qx, p), p), y, p);
-  return mkvecsmall2(Qx, Qy);
-}
-
-GEN
-Fle_dbl(GEN P, ulong a4, ulong p)
-{
-  ulong slope;
-  return Fle_dbl_slope(P,a4,p,&slope);
-}
-
-static GEN
-Fle_add_slope(GEN P, GEN Q, ulong a4, ulong p, ulong *slope)
-{
-  ulong Px, Py, Qx, Qy, Rx, Ry;
-  if (ell_is_inf(P)) return Q;
-  if (ell_is_inf(Q)) return P;
-  Px = P[1]; Py = P[2];
-  Qx = Q[1]; Qy = Q[2];
-  if (Px==Qx)
-    return Py==Qy ? Fle_dbl_slope(P, a4, p, slope): ellinf();
-  *slope = Fl_div(Fl_sub(Py, Qy, p), Fl_sub(Px, Qx, p), p);
-  Rx = Fl_sub(Fl_sub(Fl_sqr(*slope, p), Px, p), Qx, p);
-  Ry = Fl_sub(Fl_mul(*slope, Fl_sub(Px, Rx, p), p), Py, p);
-  return mkvecsmall2(Rx, Ry);
-}
-
-GEN
-Fle_add(GEN P, GEN Q, ulong a4, ulong p)
-{
-  ulong slope;
-  return Fle_add_slope(P,Q,a4,p,&slope);
-}
-
-static long
-Fle_dbl_inplace(GEN P, ulong a4, ulong p)
-{
-  ulong x, y, slope;
-  if (!P[2]) return 1;
-  x = P[1]; y = P[2];
-  slope = Fl_div(Fl_add(Fl_triple(Fl_sqr(x,p), p), a4, p),
-                 Fl_double(y, p), p);
-  P[1] = Fl_sub(Fl_sqr(slope, p), Fl_double(x, p), p);
-  P[2] = Fl_sub(Fl_mul(slope, Fl_sub(x, P[1], p), p), y, p);
-  return 0;
-}
-
-static long
-Fle_add_inplace(GEN P, GEN Q, ulong a4, ulong p)
-{
-  ulong Px, Py, Qx, Qy, slope;
-  if (ell_is_inf(Q)) return 0;
-  Px = P[1]; Py = P[2];
-  Qx = Q[1]; Qy = Q[2];
-  if (Px==Qx)
-    return Py==Qy ? Fle_dbl_inplace(P, a4, p): 1;
-  slope = Fl_div(Fl_sub(Py, Qy, p), Fl_sub(Px, Qx, p), p);
-  P[1] = Fl_sub(Fl_sub(Fl_sqr(slope, p), Px, p), Qx, p);
-  P[2] = Fl_sub(Fl_mul(slope, Fl_sub(Px, P[1], p), p), Py, p);
-  return 0;
-}
-
-static GEN
-Fle_neg(GEN P, ulong p)
-{
-  if (ell_is_inf(P)) return P;
-  return mkvecsmall2(P[1], Fl_neg(P[2], p));
-}
-
-GEN
-Fle_sub(GEN P, GEN Q, ulong a4, ulong p)
-{
-  pari_sp av = avma;
-  ulong slope;
-  return gerepileupto(av, Fle_add_slope(P, Fle_neg(Q, p), a4, p, &slope));
-}
-
-struct _Fle
-{
-  ulong a4,a6;
-  ulong p;
-};
-
-static GEN
-_Fle_dbl(void *E, GEN P)
-{
-  struct _Fle *ell = (struct _Fle *) E;
-  return Fle_dbl(P, ell->a4, ell->p);
-}
-
-static GEN
-_Fle_add(void *E, GEN P, GEN Q)
-{
-  struct _Fle *ell=(struct _Fle *) E;
-  return Fle_add(P, Q, ell->a4, ell->p);
-}
-
-static GEN
-_Fle_mulu(void *E, GEN P, ulong n)
-{
-  pari_sp av = avma;
-  struct _Fle *e=(struct _Fle *) E;
-  if (!n || ell_is_inf(P)) return ellinf();
-  if (n==1) return zv_copy(P);
-  if (n==2) return Fle_dbl(P,e->a4, e->p);
-  return gerepileupto(av, gen_powu(P, n, (void*)e, &_Fle_dbl, &_Fle_add));
-}
-
-GEN
-Fle_mulu(GEN P, ulong n, ulong a4, ulong p)
-{
-  struct _Fle E;
-  E.a4= a4; E.p = p;
-  return _Fle_mulu(&E, P, n);
-}
-
-static GEN
-_Fle_mul(void *E, GEN P, GEN n)
-{
-  pari_sp av = avma;
-  struct _Fle *e=(struct _Fle *) E;
-  long s = signe(n);
-  if (!s || ell_is_inf(P)) return ellinf();
-  if (s<0) P = Fle_neg(P, e->p);
-  if (is_pm1(n)) return s>0? zv_copy(P): P;
-  return gerepileupto(av, gen_pow(P, n, (void*)e, &_Fle_dbl, &_Fle_add));
-}
-
-GEN
-Fle_mul(GEN P, GEN n, ulong a4, ulong p)
-{
-  struct _Fle E;
-  E.a4 = a4; E.p = p;
-  return _Fle_mul(&E, P, n);
-}
-
-/* Finds a random non-singular point on E */
-
-GEN
-random_Fle(ulong a4, ulong a6, ulong p)
-{
-  ulong x, x2, y, rhs;
-  do
-  {
-    x   = random_Fl(p); /*  x^3+a4*x+a6 = x*(x^2+a4)+a6  */
-    x2  = Fl_sqr(x, p);
-    rhs = Fl_add(Fl_mul(x, Fl_add(x2, a4, p), p), a6, p);
-  } while ((!rhs && !Fl_add(Fl_triple(x2,p),a4,p))
-          || krouu(rhs, p) < 0);
-  y = Fl_sqrt(rhs, p);
-  return mkvecsmall2(x, y);
-}
-
-static GEN
-_Fle_rand(void *E)
-{
-  struct _Fle *e=(struct _Fle *) E;
-  return random_Fle(e->a4, e->a6, e->p);
-}
-
-static const struct bb_group Fle_group={_Fle_add,_Fle_mul,_Fle_rand,hash_GEN,zv_equal,ell_is_inf,NULL};
-
-GEN
-Fle_order(GEN z, GEN o, ulong a4, ulong p)
-{
-  pari_sp av = avma;
-  struct _Fle e;
-  e.a4=a4;
-  e.p=p;
-  return gerepileuptoint(av, gen_order(z, o, (void*)&e, &Fle_group));
-}
-
-/***********************************************************************/
-/**                                                                   **/
 /**                              FpE                                  **/
 /**                                                                   **/
 /***********************************************************************/
 
-/* Theses functions deal with point over elliptic curves over Fp defined
+/* These functions deal with point over elliptic curves over Fp defined
  * by an equation of the form y^2=x^3+a4*x+a6.
  * Most of the time a6 is omitted since it can be recovered from any point
  * on the curve.
@@ -258,6 +72,27 @@ FpE_changepointinv(GEN x, GEN ch, GEN p)
   gel(z,1) = Fp_add(u2X,r,p);
   gel(z,2) = Fp_add(Fp_mul(u3,Y,p), Fp_add(Fp_mul(s,u2X,p), t, p), p);
   return z;
+}
+
+static GEN
+nonsquare_Fp(GEN p)
+{
+  pari_sp av = avma;
+  GEN a;
+  do
+  {
+    avma = av;
+    a = randomi(p);
+  } while (kronecker(a, p) >= 0);
+  return a;
+}
+
+void
+Fp_elltwist(GEN a4, GEN a6, GEN p, GEN *pt_a4, GEN *pt_a6)
+{
+  GEN d = nonsquare_Fp(p), d2 = Fp_sqr(d, p), d3 = Fp_mul(d2, d, p);
+  *pt_a4 = Fp_mul(a4, d2, p);
+  *pt_a6 = Fp_mul(a6, d3, p);
 }
 
 static GEN
@@ -417,9 +252,19 @@ FpE_order(GEN z, GEN o, GEN a4, GEN p)
 {
   pari_sp av = avma;
   struct _FpE e;
-  e.a4=a4;
-  e.p=p;
-  return gerepileuptoint(av, gen_order(z, o, (void*)&e, &FpE_group));
+  GEN r;
+  if (lgefint(p) == 3)
+  {
+    ulong pp = p[2];
+    r = Fle_order(ZV_to_Flv(z, pp), o, umodiu(a4,pp), pp);
+  }
+  else
+  {
+    e.a4 = a4;
+    e.p = p;
+    r = gen_order(z, o, (void*)&e, &FpE_group);
+  }
+  return gerepileuptoint(av, r);
 }
 
 GEN
@@ -427,9 +272,19 @@ FpE_log(GEN a, GEN b, GEN o, GEN a4, GEN p)
 {
   pari_sp av = avma;
   struct _FpE e;
-  e.a4=a4;
-  e.p=p;
-  return gerepileuptoint(av, gen_PH_log(a, b, o, (void*)&e, &FpE_group));
+  GEN r;
+  if (lgefint(p) == 3)
+  {
+    ulong pp = p[2];
+    r = Fle_log(ZV_to_Flv(a,pp), ZV_to_Flv(b,pp), o, umodiu(a4,pp), pp);
+  }
+  else
+  {
+    e.a4 = a4;
+    e.p = p;
+    r = gen_PH_log(a, b, o, (void*)&e, &FpE_group);
+  }
+  return gerepileuptoint(av, r);
 }
 
 /***********************************************************************/
@@ -592,18 +447,176 @@ FpE_tatepairing(GEN P, GEN Q, GEN m, GEN a4, GEN p)
 
 /***********************************************************************/
 /**                                                                   **/
+/**                   CM by principal order                           **/
+/**                                                                   **/
+/***********************************************************************/
+
+/* is jn/jd = J (mod p) */
+static int
+is_CMj(long J, GEN jn, GEN jd, GEN p)
+{ return remii(subii(mulis(jd,J), jn), p) == gen_0; }
+#ifndef LONG_IS_64BIT
+/* is jn/jd = -(2^32 a + b) (mod p) */
+static int
+u2_is_CMj(ulong a, ulong b, GEN jn, GEN jd, GEN p)
+{
+  GEN mJ = uu32toi(a,b);
+  return remii(addii(mulii(jd,mJ), jn), p) == gen_0;
+}
+#endif
+
+static long
+Fp_ellj_get_CM(GEN jn, GEN jd, GEN p)
+{
+#define CHECK(CM,J) if (is_CMj(J,jn,jd,p)) return CM;
+  CHECK(-3,  0);
+  CHECK(-4,  1728);
+  CHECK(-7,  -3375);
+  CHECK(-8,  8000);
+  CHECK(-11, -32768);
+  CHECK(-12, 54000);
+  CHECK(-16, 287496);
+  CHECK(-19, -884736);
+  CHECK(-27, -12288000);
+  CHECK(-28, 16581375);
+  CHECK(-43, -884736000);
+#ifdef LONG_IS_64BIT
+  CHECK(-67, -147197952000);
+  CHECK(-163, -262537412640768000);
+#else
+  if (u2_is_CMj(0x00000022UL,0x45ae8000UL,jn,jd,p)) return -67;
+  if (u2_is_CMj(0x03a4b862UL,0xc4b40000UL,jn,jd,p)) return -163;
+#endif
+#undef CHECK
+  return 0;
+}
+
+/***********************************************************************/
+/**                                                                   **/
+/**                            issupersingular                        **/
+/**                                                                   **/
+/***********************************************************************/
+
+/* assume x reduced mod p, monic. Return one root, or NULL if irreducible */
+static GEN
+FqX_quad_root(GEN x, GEN T, GEN p)
+{
+  GEN b = gel(x,3), c = gel(x,2);
+  GEN D = Fq_sub(Fq_sqr(b, T, p), Fq_mulu(c,4, T, p), T, p);
+  GEN s = Fq_sqrt(D,T, p);
+  if (!s) return NULL;
+  return Fq_Fp_mul(Fq_sub(s, b, T, p), shifti(addis(p, 1),-1),T, p);
+}
+
+/*
+ * pol is the modular polynomial of level 2 modulo p.
+ *
+ * (T, p) defines the field FF_{p^2} in which j_prev and j live.
+ */
+static long
+path_extends_to_floor(GEN j_prev, GEN j, GEN T, GEN p, GEN Phi2, ulong max_len)
+{
+  pari_sp ltop = avma;
+  GEN Phi2_j;
+  ulong mult, d;
+
+  /* A path made its way to the floor if (i) its length was cut off
+   * before reaching max_path_len, or (ii) it reached max_path_len but
+   * only has one neighbour. */
+  for (d = 1; d < max_len; ++d) {
+    GEN j_next;
+
+    Phi2_j = FqX_div_by_X_x(FqXY_evalx(Phi2, j, T, p), j_prev, T, p, NULL);
+    j_next = FqX_quad_root(Phi2_j, T, p);
+    if (!j_next)
+    { /* j is on the floor */
+      avma = ltop;
+      return 1;
+    }
+
+    j_prev = j; j = j_next;
+    if (gc_needed(ltop, 2))
+      gerepileall(ltop, 2, &j, &j_prev);
+  }
+
+  /* Check that we didn't end up at the floor on the last step (j will
+   * point to the last element in the path. */
+  Phi2_j = FqX_div_by_X_x(FqXY_evalx(Phi2, j, T, p), j_prev, T, p, NULL);
+  mult = FqX_nbroots(Phi2_j, T, p);
+  avma = ltop;
+  return mult == 0;
+}
+
+static int
+jissupersingular(GEN j, GEN S, GEN p)
+{
+  long max_path_len = expi(p)+1;
+  GEN Phi2 = FpXX_red(polmodular_ZXX(2,0,0,1), p);
+  GEN Phi2_j = FqXY_evalx(Phi2, j, S, p);
+  GEN roots = FqX_roots(Phi2_j, S, p);
+  long nbroots = lg(roots)-1;
+  int res = 1;
+
+  /* Every node in a supersingular L-volcano has L + 1 neighbours. */
+  /* Note: a multiple root only occur when j has CM by sqrt(-15). */
+  if (nbroots==0 || (nbroots==1 && FqX_is_squarefree(Phi2_j, S, p)))
+    res = 0;
+  else {
+    long i, l = lg(roots);
+    for (i = 1; i < l; ++i) {
+      if (path_extends_to_floor(j, gel(roots, i), S, p, Phi2, max_path_len)) {
+        res = 0;
+        break;
+      }
+    }
+  }
+  /* If none of the paths reached the floor, then the j-invariant is
+   * supersingular. */
+  return res;
+}
+
+int
+Fp_elljissupersingular(GEN j, GEN p)
+{
+  pari_sp ltop = avma;
+  long CM;
+  if (cmpiu(p, 5) <= 0) return signe(j) == 0; /* valid if p <= 5 */
+  CM = Fp_ellj_get_CM(j, gen_1, p);
+  if (CM < 0) return krosi(CM, p) < 0; /* valid if p > 3 */
+  else
+  {
+    GEN S = init_Fq(p, 2, fetch_var());
+    int res = jissupersingular(j, S, p);
+    (void)delete_var(); avma = ltop; return res;
+  }
+}
+
+/***********************************************************************/
+/**                                                                   **/
 /**                            Cardinal                               **/
 /**                                                                   **/
 /***********************************************************************/
 
-/*assume a4,a6 reduced mod p and 3 < p < 1627 */
+/*assume a4,a6 reduced mod p odd */
 static ulong
-Fl_ellcard_naive(ulong a4, ulong a6, ulong p)
+Fl_elltrace_naive(ulong a4, ulong a6, ulong p)
 {
-  ulong i;
-  long a = p+1;
-  for(i=0; i<p; i++)
-    a += krouu((i*i+a4)*i+a6,p); /* no overflow */
+  ulong i, j;
+  long a = 0;
+  long d0, d1, d2, d3;
+  GEN k = const_vecsmall(p, -1);
+  k[1] = 0;
+  for (i=1, j=1; i < p; i += 2, j = Fl_add(j, i, p))
+    k[j+1] = 1;
+  d0 = 6%p; d1 = d0; d2 = Fl_add(a4, 1, p); d3 = a6;
+  for(i=0;; i++)
+  {
+    a -= k[1+d3];
+    if (i==p-1) break;
+    d3 = Fl_add(d3, d2, p);
+    d2 = Fl_add(d2, d1, p);
+    d1 = Fl_add(d1, d0, p);
+  }
   return a;
 }
 
@@ -702,7 +715,7 @@ Fp_ellcard_Shanks(GEN c4, GEN c6, GEN p)
     return gerepileuptoint(av, subii(addiu(p,1), ap));
   }
 
-  if (DEBUGLEVEL) timer_start(&T);
+  if (DEBUGLEVEL >= 6) timer_start(&T);
   /* once #E(Fp) is know mod B >= pordmin, it is completely determined */
   pordmin = addis(sqrti(gmul2n(p,4)), 1); /* ceil( 4sqrt(p) ) */
   p1p = addsi(1, p);
@@ -805,7 +818,8 @@ Fp_ellcard_Shanks(GEN c4, GEN c6, GEN p)
     }
     P = FpE_add(gel(pts,j-1),mfh,a4,p); /* = (s-1).F */
     if (ell_is_inf(P)) { h = mului(s-1,B); goto FOUND; }
-    if (DEBUGLEVEL) timer_printf(&T, "[Fp_ellcard_Shanks] baby steps, s = %ld",s);
+    if (DEBUGLEVEL >= 6)
+      timer_printf(&T, "[Fp_ellcard_Shanks] baby steps, s = %ld",s);
 
     /* giant steps: fg = s.F */
     fg = FpE_add(P,F,a4,p);
@@ -820,7 +834,7 @@ Fp_ellcard_Shanks(GEN c4, GEN c6, GEN p)
     /* tx is sorted. ti = ty sorted */
     for (i=1; i<=s; i++) { ty[i] = ti[i]; ti[i] = p1[i]; }
     /* ty is sorted. ti = permutation sorting tx */
-    if (DEBUGLEVEL) timer_printf(&T, "[Fp_ellcard_Shanks] sorting");
+    if (DEBUGLEVEL >= 6) timer_printf(&T, "[Fp_ellcard_Shanks] sorting");
     avma = av2;
 
     gaffect(fg, gel(pts,1));
@@ -856,7 +870,8 @@ Fp_ellcard_Shanks(GEN c4, GEN c6, GEN p)
           if (ty[r] == k2 || ty[r] == pfinal - k2)
           { /* [h+j2] f == +/- ftest (= [i.s] f)? */
             j2 = ti[r] - 1;
-            if (DEBUGLEVEL) timer_printf(&T, "[Fp_ellcard_Shanks] giant steps, i = %ld",i);
+            if (DEBUGLEVEL >=6)
+              timer_printf(&T, "[Fp_ellcard_Shanks] giant steps, i = %ld",i);
             P = FpE_add(FpE_mul(F,stoi(j2),a4,p),fh,a4,p);
             if (equalii(gel(P,1), gel(ftest,1)))
             {
@@ -918,6 +933,34 @@ uclosest_lift(ulong a, ulong b, ulong c)
   return a + b * x;
 }
 
+static long
+Fle_dbl_inplace(GEN P, ulong a4, ulong p)
+{
+  ulong x, y, slope;
+  if (!P[2]) return 1;
+  x = P[1]; y = P[2];
+  slope = Fl_div(Fl_add(Fl_triple(Fl_sqr(x,p), p), a4, p),
+                 Fl_double(y, p), p);
+  P[1] = Fl_sub(Fl_sqr(slope, p), Fl_double(x, p), p);
+  P[2] = Fl_sub(Fl_mul(slope, Fl_sub(x, P[1], p), p), y, p);
+  return 0;
+}
+
+static long
+Fle_add_inplace(GEN P, GEN Q, ulong a4, ulong p)
+{
+  ulong Px, Py, Qx, Qy, slope;
+  if (ell_is_inf(Q)) return 0;
+  Px = P[1]; Py = P[2];
+  Qx = Q[1]; Qy = Q[2];
+  if (Px==Qx)
+    return Py==Qy ? Fle_dbl_inplace(P, a4, p): 1;
+  slope = Fl_div(Fl_sub(Py, Qy, p), Fl_sub(Px, Qx, p), p);
+  P[1] = Fl_sub(Fl_sub(Fl_sqr(slope, p), Px, p), Qx, p);
+  P[2] = Fl_sub(Fl_mul(slope, Fl_sub(Px, P[1], p), p), Py, p);
+  return 0;
+}
+
 /* assume 99 < p < 2^(BIL-1) - 2^((BIL+1)/2) and e has good reduction at p.
  * Should use Barett reduction + multi-inverse. See Fp_ellcard_Shanks() */
 static long
@@ -938,7 +981,7 @@ Fl_ellcard_Shanks(ulong c4, ulong c6, ulong p)
   p1p = p+1;
   p2p = p1p << 1;
   x = 0; KRO = 0;
-  switch(Flx_nbroots(mkvecsmalln(5,0, c6,c4,0,1), p))
+  switch(Flx_nbroots(mkvecsmall5(0L, c6,c4,0L,1L), p))
   {
     case 3:  A = 0; B = 4; break;
     case 1:  A = 0; B = 2; break;
@@ -984,14 +1027,14 @@ Fl_ellcard_Shanks(ulong c4, ulong c6, ulong p)
       while (l<r)
       {
         ulong m = (l+r) >> 1;
-        if (table[m].x < (ulong)ftest[1]) l=m+1; else r=m;
+        if (table[m].x < uel(ftest,1)) l=m+1; else r=m;
       }
-      if (r < s && table[r].x == (ulong)ftest[1]) break;
+      if (r < s && table[r].x == uel(ftest,1)) break;
       if (Fle_add_inplace(ftest, fg, cp4, p))
         pari_err_PRIME("ellap",utoi(p));
     }
     h += table[r].i * B;
-    if (table[r].y == (ulong)ftest[2])
+    if (table[r].y == uel(ftest,2))
       h -= s * i * B;
     else
       h += s * i * B;
@@ -1092,19 +1135,6 @@ ap_cm(int CM, long A6B, GEN a6, GEN p)
   if (kronecker(mulis(a6,A6B), p) < 0) s = -s;
   return s > 0? a: negi(a);
 }
-/* is jn/jd = J (mod p) */
-static int
-is_CMj(long J, GEN jn, GEN jd, GEN p)
-{ return remii(subii(mulis(jd,J), jn), p) == gen_0; }
-#ifndef LONG_IS_64BIT
-/* is jn/jd = -(2^32 a + b) (mod p) */
-static int
-u2_is_CMj(ulong a, ulong b, GEN jn, GEN jd, GEN p)
-{
-  GEN mJ = uu32toi(a,b);
-  return remii(addii(mulii(jd,mJ), jn), p) == gen_0;
-}
-#endif
 static GEN
 ec_ap_cm(int CM, GEN a4, GEN a6, GEN p)
 {
@@ -1126,40 +1156,6 @@ ec_ap_cm(int CM, GEN a4, GEN a6, GEN p)
     default: return NULL;
   }
 }
-long
-Fl_elltrace_CM(int CM, ulong a4, ulong a6, ulong p)
-{
-  pari_sp av = avma;
-  GEN a;
-  if (p < 127) return p+1-Fl_ellcard_naive(a4, a6, p);
-  a = ec_ap_cm(CM, utoi(a4), utoi(a6), utoipos(p));
-  avma = av; return itos(a);
-}
-static GEN
-CM_ellap(GEN a4, GEN a6, GEN jn, GEN jd, GEN p)
-{
-#define CHECK(CM,J) if (is_CMj(J,jn,jd,p)) return ec_ap_cm(CM,a4,a6,p);
-  if (!signe(a4)) return ap_j0(a6,p);
-  if (!signe(a6)) return ap_j1728(a4,p);
-  CHECK(-7,  -3375);
-  CHECK(-8,  8000);
-  CHECK(-12, 54000);
-  CHECK(-11, -32768);
-  CHECK(-16, 287496);
-  CHECK(-19, -884736);
-  CHECK(-27, -12288000);
-  CHECK(-28, 16581375);
-  CHECK(-43, -884736000);
-#ifdef LONG_IS_64BIT
-  CHECK(-67, -147197952000);
-  CHECK(-163, -262537412640768000);
-#else
-  if (u2_is_CMj(0x00000022UL,0x45ae8000UL,jn,jd,p)) return ec_ap_cm(-67,a4,a6,p);
-  if (u2_is_CMj(0x03a4b862UL,0xc4b40000UL,jn,jd,p)) return ec_ap_cm(-163,a4,a6,p);
-#endif
-#undef CHECK
-  return NULL;
-}
 
 static GEN
 Fp_ellj_nodiv(GEN a4, GEN a6, GEN p)
@@ -1180,10 +1176,18 @@ Fp_ellj(GEN a4, GEN a6, GEN p)
 static GEN /* Only compute a mod p, so assume p>=17 */
 Fp_ellcard_CM(GEN a4, GEN a6, GEN p)
 {
-  pari_sp  av = avma;
-  GEN j = Fp_ellj_nodiv(a4, a6, p);
-  GEN a = CM_ellap(a4, a6, gel(j,1), gel(j,2), p);
-  return a ? gerepileupto(av, subii(addis(p,1),a)): NULL;
+  pari_sp av = avma;
+  GEN a;
+  if (!signe(a4)) a = ap_j0(a6,p);
+  else if (!signe(a6)) a = ap_j1728(a4,p);
+  else
+  {
+    GEN j = Fp_ellj_nodiv(a4, a6, p);
+    long CM = Fp_ellj_get_CM(gel(j,1), gel(j,2), p);
+    if (!CM) { avma = av; return NULL; }
+    a = ec_ap_cm(CM,a4,a6,p);
+  }
+  return gerepileuptoint(av, subii(addis(p,1),a));
 }
 
 GEN
@@ -1191,8 +1195,8 @@ Fp_ellcard(GEN a4, GEN a6, GEN p)
 {
   long lp = expi(p);
   ulong pp = p[2];
-  if (lp < 7)
-    return utoi(Fl_ellcard_naive(umodiu(a4,pp), umodiu(a6,pp), pp));
+  if (lp < 11)
+    return utoi(pp+1 - Fl_elltrace_naive(umodiu(a4,pp), umodiu(a6,pp), pp));
   { GEN a = Fp_ellcard_CM(a4,a6,p); if (a) return a; }
   if (lp >= 56)
   { GEN a = Fp_ellcard_SEA(a4, a6, p, 0); if (a) return a; }
@@ -1205,14 +1209,24 @@ Fp_ellcard(GEN a4, GEN a6, GEN p)
 long
 Fl_elltrace(ulong a4, ulong a6, ulong p)
 {
-  pari_sp av = avma;
-  long lp = expu(p), t;
-  if (lp < 7)
-    return p+1-Fl_ellcard_naive(a4, a6, p);
-  if (lp <= minss(56, BITS_IN_LONG-2))
-    return p+1-Fl_ellcard_Shanks(a4, a6, p);
-  t = itos(subui(p, Fp_ellcard(utoi(a4), utoi(a6), utoi(p)))) + 1;
-  avma = av; return t;
+  pari_sp av;
+  long lp;
+  GEN a;
+  if (p < (1<<11)) return Fl_elltrace_naive(a4, a6, p);
+  lp = expu(p);
+  if (lp <= minss(56, BITS_IN_LONG-2)) return p+1-Fl_ellcard_Shanks(a4, a6, p);
+  av = avma; a = subui(p+1, Fp_ellcard(utoi(a4), utoi(a6), utoipos(p)));
+  avma = av; return itos(a);
+}
+long
+Fl_elltrace_CM(long CM, ulong a4, ulong a6, ulong p)
+{
+  pari_sp av;
+  GEN a;
+  if (!CM) return Fl_elltrace(a4,a6,p);
+  if (p < (1<<11)) return Fl_elltrace_naive(a4, a6, p);
+  av = avma; a = ec_ap_cm(CM, utoi(a4), utoi(a6), utoipos(p));
+  avma = av; return itos(a);
 }
 
 static GEN
@@ -1303,6 +1317,35 @@ FpXQE_changepointinv(GEN x, GEN ch, GEN T, GEN p)
   gel(z,1) = FpX_add(u2X,r, p);
   gel(z,2) = FpX_add(FpXQ_mul(u3,Y, T, p), FpX_add(FpXQ_mul(s,u2X, T, p), t, p), p);
   return z;
+}
+
+static GEN
+nonsquare_FpXQ(GEN T, GEN p)
+{
+  pari_sp av = avma;
+  long n = degpol(T), v = varn(T);
+  GEN a;
+  if (odd(n))
+  {
+    GEN z = cgetg(3, t_POL);
+    z[1] = evalsigne(1) | evalvarn(v);
+    gel(z,2) = nonsquare_Fp(p); return z;
+  }
+  do
+  {
+    avma = av;
+    a = random_FpX(n, v, p);
+  } while (FpXQ_issquare(a, T, p));
+  return a;
+}
+
+void
+FpXQ_elltwist(GEN a4, GEN a6, GEN T, GEN p, GEN *pt_a4, GEN *pt_a6)
+{
+  GEN d = nonsquare_FpXQ(T, p);
+  GEN d2 = FpXQ_sqr(d, T, p), d3 = FpXQ_mul(d2, d, T, p);
+  *pt_a4 = FpXQ_mul(a4, d2, T, p);
+  *pt_a6 = FpXQ_mul(a6, d3, T, p);
 }
 
 static GEN
@@ -1643,7 +1686,7 @@ FpXQE_tatepairing(GEN P, GEN Q, GEN m, GEN a4, GEN T, GEN p)
 
 /***********************************************************************/
 /**                                                                   **/
-/**                           Point counting                          **/
+/**                           issupersingular                         **/
 /**                                                                   **/
 /***********************************************************************/
 
@@ -1662,11 +1705,55 @@ FpXQ_ellj(GEN a4, GEN a6, GEN T, GEN p)
   }
 }
 
+int
+FpXQ_elljissupersingular(GEN j, GEN T, GEN p)
+{
+  pari_sp ltop = avma;
+
+  /* All supersingular j-invariants are in FF_{p^2}, so we first check
+   * whether j is in FF_{p^2}.  If d is odd, then FF_{p^2} is not a
+   * subfield of FF_{p^d} so the j-invariants are all in FF_p.  Hence
+   * the j-invariants are in FF_{p^{2 - e}}. */
+  ulong d = get_FpX_degree(T);
+  GEN S;
+  int res;
+
+  if (degpol(j) <= 0) return Fp_elljissupersingular(constant_term(j), p);
+  if (cmpiu(p, 5) <= 0) return 0; /* j != 0*/
+
+  /* Set S so that FF_p[T]/(S) is isomorphic to FF_{p^2}: */
+  if (d == 2)
+    S = T;
+  else { /* d > 2 */
+    /* We construct FF_{p^2} = FF_p[t]/((T - j)(T - j^p)) which
+     * injects into FF_{p^d} via the map T |--> j. */
+    GEN j_pow_p = FpXQ_pow(j, p, T, p);
+    GEN j_sum = FpX_add(j, j_pow_p, p), j_prod;
+    long var = varn(T);
+    if (degpol(j_sum) > 0) { avma = ltop; return 0; /* j not in Fp^2 */ }
+    j_prod = FpXQ_mul(j, j_pow_p, T, p);
+    if (degpol(j_prod) > 0 ) { avma = ltop; return 0; /* j not in Fp^2 */ }
+    j_sum = constant_term(j_sum); j_prod = constant_term(j_prod);
+    S = mkpoln(3, gen_1, Fp_neg(j_sum, p), j_prod);
+    setvarn(S, var);
+    j = pol_x(var);
+  }
+  res = jissupersingular(j, S, p);
+  avma = ltop;
+  return res;
+}
+
+/***********************************************************************/
+/**                                                                   **/
+/**                           Point counting                          **/
+/**                                                                   **/
+/***********************************************************************/
+
 GEN
 elltrace_extension(GEN t, long n, GEN q)
 {
   pari_sp av = avma;
-  GEN v = RgX_to_RgV(RgXQ_powu(pol_x(0), n, mkpoln(3,gen_1,negi(t),q)),2);
+  GEN v = RgX_to_RgC(RgXQ_powu(pol_x(0), n, mkpoln(3,gen_1,negi(t),q)),2);
   GEN te = addii(shifti(gel(v,1),1), mulii(t,gel(v,2)));
   return gerepileuptoint(av, te);
 }
@@ -1911,6 +1998,7 @@ Fq_elldivpolmod(GEN a4, GEN a6, long n, GEN h, GEN T, GEN p)
   struct divpol_red r;
   pari_sp ltop = avma;
   GEN t, rhs, r2;
+  if (n == 0) return scalarpol(gen_0,0);
   if (n <= 2) return scalarpol(gen_1,0);
   r.h=h; r.T=T;
   r.p=p;

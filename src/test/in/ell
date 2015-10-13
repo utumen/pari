@@ -47,14 +47,6 @@ elllog(E,P,G)
 
 ellorder(ellinit([0,2],1),[-1,-1]*Mod(1,997))
 
-E = ellinit([-2147484185^2,0]);
-elltors(E)
-ellorder(E, [0,0])
-ellorder(E, [2147484185, 0])
-ellorder(E, [2147484185/3, 1/11])
-E = ellinit([1,1]); P = [72, 611];
-ellorder (E, ellmul(E, P, 20))
-
 ellinit([a1,a2,a3,a4,a6]*Mod(1,5));
 ellinit([a1,a2,a3,a4,a6]);
 ellinit(ellfromj(0)).j
@@ -66,10 +58,46 @@ ellinit(ellfromj(Mod(3,5))).j
 ellinit(ellfromj(j*Mod(1,2))).j
 ellinit(ellfromj(Mod(0,3))).j
 ellinit(ellfromj(j*Mod(1,3))).j
+
+elltwist(ellinit([0,a2,0,a4,a6]),x^2-D/4)
+lift(elltwist(ellinit([a1,a2,a3,a4,a6]*Mod(1,2)),x^2+x+T))
+elltwist(ellinit([a1,a2,a3,a4,a6]),1)
+elltwist(ellinit([a1,a2,a3,a4,a6]),-4)
+elltwist(ellinit([a1,a2,a3,a4,a6]),5)
+
+ellminimaltwist(ellinit([4,0]))
+ellminimaltwist(ellinit([4,0]),1)
+ellminimaltwist(ellinit(ellfromj(-882216989/131072)))
+ellminimaltwist(ellinit(ellfromj(-882216989/131072)),1)
+
 a=ffgen(2^5,'a);ellinit(ellfromj(a)).j
 a=ffgen(3^5,'a);ellinit(ellfromj(a)).j
-elldivpol(ellinit([1,2,3,5,7]),4)
-elldivpol(ellinit([0,0,0,0,1]),8)
+
+ellfromeqn(y^3+(3+2*x)*y^2 +(6+5*x+4*x^2)*y+(10+9*x+8*x^2+7*x^3))
+ellfromeqn(y^2+(2*x^2+3*x+4)*y+(5*x^4+6*x^3+7*x^2+8*x+9))
+ellfromeqn(x^2+(2*y^2+3*y+4)*x+(5*y^4+6*y^3+7*y^2+8*y+9))
+ellfromeqn((x^2+2*x+3)*y^2+(4*x^2+5*x+6)*y+(7*x^2+8*x+9))
+
+e = ellinit([1,2,3,5,7]);
+elldivpol(e,4)
+ellxn(e,0)
+ellxn(e,1)
+ellxn(e,2)
+ellxn(e,4)
+ellxn(e,5)
+P=[-1,1]; Q=ellmul(e,P,20);
+if (ellisdivisible(e,Q,0,&A), A)
+if (ellisdivisible(e,[0],0,&A), A)
+if (ellisdivisible(e,Q,1,&A), A)
+if (ellisdivisible(e,Q,20,&A), A)
+if (ellisdivisible(e,Q,-20,&A), A)
+if (ellisdivisible(e,Q,2,&A), A)
+if (ellisdivisible(e,Q,5,&A), A)
+if (ellisdivisible(e,Q, ellxn(e,5), &A), A)
+if (ellisdivisible(e,Q,11,&A), A)
+if (ellisdivisible(e,Q,22,&A), A)
+e = ellinit([0,1]);
+elldivpol(e,8)
 
 e = ellinit([1.,2,3,4,5]);
 e.eta
@@ -113,8 +141,17 @@ iferr(ellztopoint(e,3),E,E)
 e = ellinit(ellfromj(11/8),  O(2^5));
 e.tate
 
+e = ellinit([0,-1,1,-10,-20]);
 \\#1185
-ellwp(ellinit([0,-1,1,-10,-20]),x+O(x^12))
+ellwp(e,x+O(x^12))
+\\#1683
+ellztopoint(e,3*e.omega[1]/5)
+
+\\#1683
+e = ellinit([1,1,0,-1740,22184]);
+z=-3.0059315873096303229151114945365166621 + 0.E-36*I/2;
+ellztopoint(e,z)
+
 
 \\#1186
 ellmul(ellinit([3,0]), [1,2], -quadgen(-4))
@@ -122,8 +159,8 @@ ellmul(ellinit([3,0]), [1,2], -quadgen(-4))
 logsigma(e,z='x)=if(type(z) != "t_POL" && type(z) != "t_SER", ellsigma(e,z,1));
 v = [ellwp,ellzeta,ellsigma,logsigma];
 e = ellinit([1,1]);
-w = ellperiods([1,I])
-w2 = ellperiods([1,I], 1)
+w = ellperiods([1,I/2])
+w2 = ellperiods([1,I/2], 1)
 u = [e,w,w2];
 {
 for (i = 1, #v,
@@ -141,7 +178,7 @@ for (i = 1, #v,
 }
 elleta(e)
 elleta([1,I])
-v = [x->elleisnum(x,2),x->elleisnum(x,4,1),x->elleisnum(x,6,1),x->elleisnum(x,10)];
+v = [x->elleisnum(x,2),x->real(elleisnum(x,4,1)),x->real(elleisnum(x,6,1)),x->real(elleisnum(x,10))];
 {
 for (i = 1, #v,
   my(f = v[i]);
@@ -162,27 +199,7 @@ ellztopoint(e,-2.5261979245524788020279452840822073870+0.E-36*I)
 \\ #1308
 ellinit([108/91,11664/8281,-6561/8281,708588/753571,-14348907/68574961]).disc
 
-do(e)=elltors(ellinit(e));
-do([0, -1, 1, -7820, -263580])
-do([1, 0, 1, -171, -874])
-do([0, 1, 1, -9, -15])
-do([1, 1, 1, -80, 242])
-do([0, -1, 1, -10, -20])
-do([1, 0, 1, 4, -6])
-do([1, -1, 1, -3, 3])
-do([1, 1, 1, 35, -28])
-do([1, -1, 1, -14, 29])
-do([1, 0, 0, -45, 81])
-do([1, -1, 1, -122, 1721])
-
-do([1, 1, 1, -135, -660])
-do([1, 1, 1, -10, -10])
-do([1, 0, 1, -19, 26])
-do([1, 0, 0, -1070, 7812])
-do([1,0,0,-372368141774940800,87459461608665181808640000])
-do([0,706607569223786457,0,-1866575649655837263252847197205171425,-1298198297451307472292414787720779720378300792679274425])
-
-e=ellinit([1,3.+I]); x=1/2; y=ellordinate(e,x)[1];
+e=ellinit([1,3.+I]); x=1/2+I; y=ellordinate(e,x)[1];
 ellztopoint(e,ellpointtoz(e,[x,y]))
 e=ellinit([0,-1,1,0,0], O(11^5));
 ellpointtoz(e,[0,0])
@@ -232,8 +249,9 @@ ellcard(ellinit([1,2,3,4,5], p))
 E=ellinit([625,15625]);
 elllocalred(E,5)
 ellisoncurve(E,[0.,125.])
-ellisoncurve(E,[0.,125+1e-50])
+ellisoncurve(E,[1e-50,125+1e-50])
 elladd(E,[0.,125.],[0.,125+1e-38])
+iferr(ellmul([0,1,0,2,-15],[2,1],5),E,E)
 x='x;
 E=ellinit([x^2,x])
 ellminimalmodel(E)
@@ -254,6 +272,8 @@ E = ellinit([0,0,0,-82,0]);
 ellrootno(E,2)
 ellrootno(E)
 ellrootno(E,2)
+E=ellinit([0,20,0,-352,512]);
+ellrootno(E,2)
 
 E=ellinit([0,0,0,Mod(x,x^2+5),0]);
 ellwp(E)
@@ -268,3 +288,22 @@ ellsigma(E)
 \\#1558
 ellap(ellinit([-1137195,489565862]),2038074751)
 ellap(ellinit([582304190,64196421]),2147438927)
+e=ellinit([0,-1,1,-2,2]); P=[2,-2]; ellnonsingularmultiple(e, P)
+e=ellinit([-111,214]); P=[35,-198]; v = [4*3,12,214,12];
+e=ellchangecurve(e,v); P=ellchangepoint(P,v);
+ellnonsingularmultiple(e,P)
+e=ellinit([0,-1,1,-2,2]);
+test(f)=print(f(e,,'t)); print(f(e,5)); print(f(e,5,'t));
+F=[ellformalw,ellformalpoint,ellformaldifferential,ellformallog,ellformalexp];
+for(i=1,#F,print(F[i]);test(F[i]));
+ellformalw(e,0)
+ellformalw(e,-1)
+
+\\#1637
+U=[-245369975623514803521420211420402474815373720177518420696215292670924086780233779586506792145074717/4069861969699146045958032034788970995470603578576,-696053034387689435413673877713244121475782562610666903528251447608130654196417305610237634015759861/4069861969699146045958032034788970995470603578576,-49356694805693369953216822105035107974083562942605713355717183776373331122267882948881129025418396548321363993080002121985116427859996985649385099335/4069861969699146045958032034788970995470603578576,5996724761485351384753083917633373954904218466995628499407992841502416127074022935350022919212488198205525833829916828282709837728834438536000230267/1017465492424786511489508008697242748867650894644,-1943033527672518505867347410801184866534773028979571976479290969993491996577167508758887358085512124817167326269402804641328588524702957475568608101932310746684310251168033629279636817525659690186705/4069861969699146045958032034788970995470603578576];
+E=ellinit(U);
+P=[283188771261789732541662405743402980051199109235,39175522019721182331498476245534716069785193060995];
+ellheight(E,P)
+
+\\#1648
+ellinit([0,0,0,0,1]).a1
