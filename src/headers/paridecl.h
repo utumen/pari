@@ -1657,7 +1657,7 @@ GEN     sumdigits(GEN n);
 GEN     sumdigits0(GEN n, GEN B);
 ulong   sumdigitsu(ulong n);
 
-/* dirichlet.c */
+/* dirchars.c */
 void    checkchargroup(GEN c);
 void    checkchar(GEN chi);
 void    checkprimchar(GEN C, GEN chi);
