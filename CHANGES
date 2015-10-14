@@ -19,6 +19,7 @@ XR  9- P=Pol([1,-2,12,-12,-181,-4,-6899,9780,6360,702,-45]);
        for(i=1,10000,setrand(i);nfdisc(P)) -> crash              [#1735] [F122]
    10- select(x->x,Vecsmall([1,2,3]),1) -> crash                 [#1737] [F123]
 BA 11- [libpari] RgV_to_RgX_reverse did not work if v[1] or v[2] was 0   [F125]
+   12- bnfinit could fail at low precision                       [#1736] [F126]
 
 Done for version 2.7.4 (released 19/06/2015):
 [last column crossreferences current development release 2.8.0]

@@ -9,6 +9,7 @@
 [1, [], []]
   *** zetakinit: Warning: non-monic polynomial. Result of the form [nf,c].
   *** zetakinit: Warning: non-monic polynomial. Change of variables discarded.
+[3, 3]
 20/3
 -5
 13
@@ -367,4 +368,4 @@ x^3 - 2*x^2 - x - 1, -x^11 - x^10 - 2*x^9 - x^8 - 2*x^7 - x^6 - 2*x^5 - x^4
 ^4 - x^3 + x, x^11 - x^10 + x^6 - x^5 - x^2 - x, x^11 - x^8 - x^7 + x^5 - x^
 4 - x, x^11 + x^10 + 2*x^8 + x^7 + x^4 + x^3 + 2*x^2 + x + 1, x^11 + 2*x^10 
 + x^9 + x^7 + x^5 + x^3 + x^2 + 2*x + 1]
-Total time spent: 1728
+Total time spent: 1652
