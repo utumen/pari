@@ -38,13 +38,8 @@ inv_level(long inv)
     return 6;
   case INV_F3:
     return 2;
-  case INV_W3E2:
   case INV_W3W3:
     return 6;
-  case INV_W5E2:
-  case INV_W5W5:
-    return 15;
-  case INV_W7E2:
   case INV_W2W7E2:
   case INV_W2W7:
     return 14;
@@ -56,22 +51,16 @@ inv_level(long inv)
   case INV_W2W5E2:
   case INV_W2W5:
     return 30;
-  case INV_W2W11E2:
-    return 66;
   case INV_W2W13:
     return 26;
-  case INV_W2W17:
-    return 102;
   case INV_W3W7:
     return 42;
-  case INV_W3W11E2:
-    return 66;
+  case INV_W5W7:
+    return 35;
+  case INV_W3W13:
+    return 39;
   }
-  if (inv > INV_SINGLE_ETA && inv < INV_SINGLE_ETA_END)
-    return inv - INV_SINGLE_ETA;
-  if (inv > INV_DOUBLE_ETA && inv < INV_DOUBLE_ETA_END)
-    return inv - INV_DOUBLE_ETA;
-
+  pari_err_BUG("inv_level");
   return 0;
 }
 
@@ -79,18 +68,16 @@ inv_level(long inv)
  * related to the same f are N-isogenous, and 0 otherwise.  This is
  * often (but not necessarily) equal to the level. */
 long
-inv_degree(long *p1, long *p2, long inv)
+inv_degree(long *P1, long *P2, long inv)
 {
+  long *p1, *p2, ignored;
+
+  p1 = P1 ? P1 : &ignored;
+  p2 = P2 ? P2 : &ignored;
   *p1 = 1;
   *p2 = 1;
 
   switch (inv) {
-  case INV_W3E2:
-    return (*p1 = 3);
-  case INV_W5E2:
-    return (*p1 = 5);
-  case INV_W7E2:
-    return (*p1 = 7);
   case INV_W3W5:
     return (*p1 = 3) * (*p2 = 5);
   case INV_W2W3E2:
@@ -102,25 +89,19 @@ inv_degree(long *p1, long *p2, long inv)
   case INV_W2W7E2:
   case INV_W2W7:
     return (*p1 = 2) * (*p2 = 7);
-  case INV_W2W11E2:
-    return (*p1 = 2) * (*p2 = 11);
   case INV_W2W13:
     return (*p1 = 2) * (*p2 = 13);
-  case INV_W2W17:
-    return (*p1 = 2) * (*p2 = 17);
   case INV_W3W7:
     return (*p1 = 3) * (*p2 = 7);
-  case INV_W3W11E2:
-    return (*p1 = 3) * (*p2 = 11);
   case INV_W3W3E2:
   case INV_W3W3:
     return (*p1 = 3) * (*p2 = 3);
-  case INV_W5W5:
-    return (*p1 = 5) * (*p2 = 5);
+  case INV_W5W7:
+    return (*p1 = 5) * (*p2 = 7);
+  case INV_W3W13:
+    return (*p1 = 3) * (*p2 = 13);
   }
 
-  if (inv > INV_SINGLE_ETA && inv < INV_SINGLE_ETA_END)
-    return (*p1 = inv - INV_SINGLE_ETA);
   if (inv > INV_DOUBLE_ETA && inv < INV_DOUBLE_ETA_END) {
     long N = inv - INV_DOUBLE_ETA;
     long p = 0;
@@ -158,31 +139,8 @@ inv_odd_conductor(long inv)
   switch (inv) {
   case INV_F:
   case INV_W3W3:
-  case INV_W3E2:
   case INV_W3W7:
-  case INV_W7E2:
-   return 1;
-  }
-  return 0;
-}
-
-/* Returns 12/gcd(12,N-1) for N prime */
-INLINE long
-inv_s(long N)
-{
-  switch (N % 12) {
-  case 1:
     return 1;
-  case 2:
-    return 12;
-  case 3:
-    return 6;
-  case 5:
-    return 3;
-  case 7:
-    return 2;
-  case 11:
-    return 6;
   }
   return 0;
 }
@@ -205,12 +163,6 @@ inv_height_factor(long inv)
     return 18.0;
   case INV_F8:
     return 9.0;
-  case INV_W3E2:
-    return 24.0;
-  case INV_W5E2:
-    return 18.0;
-  case INV_W7E2:
-    return 16.0;
   case INV_W2W3:
     return 72.0;
   case INV_W3W3:
@@ -221,16 +173,10 @@ inv_height_factor(long inv)
     return 48.0;
   case INV_W3W5:
     return 36.0;
-  case INV_W2W11E2:
-    return 21.6;
-  case INV_W2W17:
-    return 40.5;
   case INV_W2W13:
     return 42.0;
   case INV_W3W7:
     return 32.0;
-  case INV_W3W11E2:
-    return 28.5;
   case INV_W2W3E2:
     return 36.0;
   case INV_W2W5E2:
@@ -239,30 +185,12 @@ inv_height_factor(long inv)
     return 24.0;
   case INV_W3W3E2:
     return 18.0;
-  case INV_W5W5:
-    return 22.5;
-  }
-  if (inv > INV_SINGLE_ETA && inv < INV_SINGLE_ETA_END) {
-    return inv - INV_SINGLE_ETA + 1.0;
-  } else if (inv > INV_DOUBLE_ETA && inv < INV_DOUBLE_ETA_END) {
-    switch (inv - INV_DOUBLE_ETA) {
-    case 6:
-    case 9:
-      return 6.0;
-    case 10:
-      return 9.0;
-    case 14:
-    case 15:
-      return 12.0;
-    case 21:
-      return 16.0;
-    case 26:
-      return 21.0;
-    case 35:
-      return 24.0;
-    case 39:
-      return 28.0;
-    }
+  case INV_W5W7:
+    return 24.0;
+  case INV_W3W13:
+    return 28.0;
+  default:
+    pari_err_BUG("inv_height_factor");
   }
   return 0.0;
 }
@@ -274,11 +202,9 @@ inv_sparse_factor(long inv)
   switch (inv) {
   case INV_G2:
   case INV_F8:
-  case INV_W5E2:
   case INV_W3W5:
   case INV_W2W5E2:
   case INV_W3W3E2:
-  case INV_W5W5:
     return 3;
   case INV_F:
     return 24;
@@ -288,14 +214,12 @@ inv_sparse_factor(long inv)
   case INV_F3:
     return 8;
   case INV_F4:
-  case INV_W3E2:
   case INV_W2W3E2:
   case INV_W2W5:
   case INV_W3W3:
     return 6;
   case INV_W2W7:
     return 4;
-  case INV_W7E2:
   case INV_W2W7E2:
   case INV_W2W13:
   case INV_W3W7:
@@ -314,16 +238,14 @@ inv_pfilter(long inv)
 {
   switch (inv) {
   case INV_G2:
-  case INV_W3E2:
   case INV_W3W3:
   case INV_W3W3E2:
-  case INV_W5W5:
-  case INV_W5E2:
   case INV_W3W5:
   case INV_W2W5:
   case INV_W2W3E2:
   case INV_W2W5E2:
-  case INV_W2W17:
+  case INV_W5W7:
+  case INV_W3W13:
     return IQ_FILTER_1MOD3; /* ensure unique cube roots */
   case INV_W2W7:
   case INV_F3:
@@ -333,8 +255,6 @@ inv_pfilter(long inv)
   case INV_F4:
   case INV_F8:
   case INV_W2W3:
-  case INV_W2W11E2:
-  case INV_W3W11E2:
     /* Ensure unique cube roots and at most two 4th/8th roots */
     return IQ_FILTER_1MOD3 | IQ_FILTER_1MOD4;
   }
@@ -347,14 +267,11 @@ inv_good_prime(long p, long inv)
   switch (inv) {
   case INV_G2:
   case INV_W2W3E2:
-  case INV_W5E2:
   case INV_W3W3:
   case INV_W3W3E2:
   case INV_W3W5:
   case INV_W2W5E2:
   case INV_W2W5:
-  case INV_W5W5:
-  case INV_W2W17:
     return (p % 3) == 2;
   case INV_W2W7:
   case INV_F3:
@@ -364,9 +281,6 @@ inv_good_prime(long p, long inv)
   case INV_F8:
   case INV_F:
   case INV_W2W3:
-  case INV_W3E2:
-  case INV_W2W11E2:
-  case INV_W3W11E2:
     return ((p % 3) == 2) && (p & 3) != 1;
   }
   return 1;
@@ -406,7 +320,7 @@ red_primeform(long D, long p)
 
 /* Computes product of primeforms over primes appearing in the prime
  * factorization of n (including multiplicity) */
-INLINE GEN
+GEN
 qfb_nform(long D, long n)
 {
   pari_sp av = avma;
@@ -432,25 +346,6 @@ qfb_nform(long D, long n)
     }
   }
   return gerepileupto(av, N);
-}
-
-INLINE int
-inv_single_eta_good_disc(long D, long N)
-{
-  pari_sp av = avma;
-  GEN P;
-  int x;
-
-  /* Checks that N is non-inert and prime to the conductor */
-  P = red_primeform(D, N);
-  /* Don't allow N to be principal */
-  x = ! P || gequal1(gel(P, 1));
-  avma = av;
-  if (x)
-    return 0;
-
-  /* Require N ramified */
-  return !(D % N);
 }
 
 INLINE int
@@ -558,7 +453,6 @@ inv_double_eta_good_disc(long D, long N)
     avma = av;
   }
   return 1;
-
 }
 
 int
@@ -576,8 +470,6 @@ inv_good_discriminant(long D, long inv)
   case INV_F4:
   case INV_F8:
     return ((-D & 7) == 7) && (D % 3);
-  case INV_W5E2:
-    return (D % 3) && inv_single_eta_good_disc(D, 5);
   case INV_W3W5:
     return (D % 3) && inv_double_eta_good_disc(D, 15);
   case INV_W3W3E2:
@@ -589,32 +481,57 @@ inv_good_discriminant(long D, long inv)
   case INV_W2W3:
     return ((-D & 7) == 7) && (D % 3) && inv_double_eta_good_disc(D, 6);
   case INV_W2W5:
-    return ((-D % 80) == 20) && (D % 3) && inv_double_eta_good_disc(D, 10);
+    return ((-D % 80) != 20) && (D % 3) && inv_double_eta_good_disc(D, 10);
   case INV_W2W5E2:
     return (D % 3) && inv_double_eta_good_disc(D, 10);
   case INV_W2W7E2:
-    return ((-D % 112) == 84) && inv_double_eta_good_disc(D, 14);
+    return ((-D % 112) != 84) && inv_double_eta_good_disc(D, 14);
   case INV_W2W7:
     return ((-D & 7) == 7) && inv_double_eta_good_disc(D, 14);
-  case INV_W2W11E2:
-    return ((-D & 7) == 7) && (D % 3) && inv_double_eta_good_disc(D, 22);
   case INV_W2W13:
-    return ((-D % 208) == 52) && inv_double_eta_good_disc(D, 26);
-  case INV_W2W17:
-    return (D % 3) && inv_double_eta_good_disc(D, 34);
+    return ((-D % 208) != 52) && inv_double_eta_good_disc(D, 26);
   case INV_W3W7:
     return (D & 1) && (-D % 21) && inv_double_eta_good_disc(D, 21);
-  case INV_W3W11E2:
-    return (D & 1) && (D % 3) && inv_double_eta_good_disc(D, 33);
-  case INV_W5W5:
-    return (D % 3) && inv_double_eta_good_disc(D, 25);
+  case INV_W5W7:
+    /* NB: This is a guess; avs doesn't have an entry */
+    return (D % 3) && inv_double_eta_good_disc(D, 35);
+  case INV_W3W13:
+    /* NB: This is a guess; avs doesn't have an entry */
+    return (D & 1) && (D % 3) && inv_double_eta_good_disc(D, 39);
   default:
-    /* FIXME: Where are the other single-etas? */
     pari_err_BUG("inv_good_discriminant");
   }
   return 0;
 }
 
+int
+inv_weber(long inv)
+{
+  return inv == INV_F || inv == INV_F2 || inv == INV_F3 || inv == INV_F4
+    || inv == INV_F8;
+}
+
+int
+inv_double_eta(long inv)
+{
+  switch (inv) {
+  case INV_W2W3:
+  case INV_W2W3E2:
+  case INV_W2W5:
+  case INV_W2W5E2:
+  case INV_W2W7:
+  case INV_W2W7E2:
+  case INV_W2W13:
+  case INV_W3W3:
+  case INV_W3W3E2:
+  case INV_W3W5:
+  case INV_W3W7:
+  case INV_W5W7:
+  case INV_W3W13:
+    return 1;
+  }
+  return inv > INV_DOUBLE_ETA && inv < INV_DOUBLE_ETA_END;
+}
 
 /* END Code from "class_inv.h" */
 
@@ -636,9 +553,7 @@ eighth_root(ulong *r, ulong x, ulong p, ulong pi)
   if (krouu(x, p) == -1)
     return 0;
   s = Fl_sqrt_pre(x, p, pi);
-  if ( ! safe_abs_sqrt(&s, s, p, pi))
-    return 0;
-  return safe_abs_sqrt(r, s, p, pi);
+  return safe_abs_sqrt(&s, s, p, pi) && safe_abs_sqrt(r, s, p, pi);
 }
 
 INLINE ulong
@@ -691,13 +606,176 @@ inv_f3_from_j(ulong j, ulong p, ulong pi)
   return f;
 }
 
-/* FIXME: Organise things better so that this forward decl is
+/* Return the exponent e for the double-eta "invariant" w such that
+ * w^e is a class invariant.  For example w2w3^12 is a class
+ * invariant, so inv_exponent(INV_W2W3) is 12 and
+ * inv_exponent(INV_W2W3E2) is 6. */
+INLINE ulong
+inv_exponent(int inv)
+{
+  switch (inv) {
+  case INV_W2W3:
+    return 12;
+  case INV_W2W3E2:
+  case INV_W2W5:
+  case INV_W3W3:
+    return 6;
+  case INV_W2W7:
+    return 4;
+  case INV_W3W5:
+  case INV_W2W5E2:
+  case INV_W3W3E2:
+    return 3;
+  case INV_W2W7E2:
+  case INV_W2W13:
+  case INV_W3W7:
+    return 2;
+  default:
+    return 1;
+  }
+}
+
+INLINE ulong
+inv_power(long inv, ulong w, ulong p, ulong pi)
+{
+  return Fl_powu_pre(w, inv_exponent(inv), p, pi);
+}
+
+
+/* Assuming p = 2 (mod 3) and p = 3 (mod 4): if the two 12th roots of
+ * x (mod p) exist, set *r to one of them and return 1, otherwise
+ * return 0 (without touching *r). */
+INLINE int
+twelth_root(ulong *r, ulong x, ulong p, ulong pi)
+{
+  register ulong t;
+
+  t = Fl_sqrtl_pre(x, 3, p, pi);
+  if (krouu(t, p) == -1)
+    return 0;
+  t = Fl_sqrt_pre(t, p, pi);
+  return safe_abs_sqrt(r, t, p, pi);
+}
+
+INLINE int
+sixth_root(ulong *r, ulong x, ulong p, ulong pi)
+{
+  register ulong t;
+
+  t = Fl_sqrtl_pre(x, 3, p, pi);
+  if (krouu(t, p) == -1)
+    return 0;
+  *r = Fl_sqrt_pre(t, p, pi);
+  return 1;
+}
+
+INLINE int
+fourth_root(ulong *r, ulong x, ulong p, ulong pi)
+{
+  register ulong s;
+  if (krouu(x, p) == -1)
+    return 0;
+  s = Fl_sqrt_pre(x, p, pi);
+  return safe_abs_sqrt(r, s, p, pi);
+}
+
+INLINE int
+inv_root(long inv, ulong *r, ulong w, ulong p, ulong pi)
+{
+  switch (inv_exponent(inv)) {
+  case 12: return twelth_root(r, w, p, pi);
+  case 6: return sixth_root(r, w, p, pi);
+  case 4: return fourth_root(r, w, p, pi);
+  case 3: *r = Fl_sqrtl_pre(w, 3, p, pi); return 1;
+  case 2: return krouu(w, p) != -1 && !!(*r = Fl_sqrt_pre(w, p, pi));
+    // return safe_abs_sqrt(r, w, p, pi);
+  case 1: *r = w; return 1;
+  }
+  pari_err_BUG("inv_root");
+  return 0;
+}
+
+
+/* TODO: Organise things better so that this forward decl is
  * unnecessary. */
-static ulong
-single_eta_poly_root(long inv, ulong j, ulong p, ulong pi);
+static GEN
+Flx_double_eta_xpoly(long inv, ulong j, ulong p, ulong pi);
 
 static GEN
-double_eta_poly_roots(long inv, ulong j, ulong p, ulong pi);
+Flx_double_eta_jpoly(long inv, ulong x, ulong p, ulong pi);
+
+/* Go through the roots of Psi(X,j) until one has an
+ * inv_exponent(inv)-th root, and return that root. */
+INLINE ulong
+inv_double_eta_from_j(long inv, ulong j, ulong p, ulong pi)
+{
+  pari_sp av = avma;
+  long i;
+  ulong f = ULONG_MAX;
+  GEN a = Flx_double_eta_xpoly(inv, j, p, pi);
+  a = Flx_roots(a, p);
+  for (i = 1; i < lg(a); ++i) {
+    if (inv_root(inv, &f, uel(a, i), p, pi))
+      break;
+  }
+  if (i == lg(a))
+    pari_err_BUG("inv_double_eta_from_j");
+  avma = av;
+  return f;
+}
+
+/* FIXME: Check whether I can use this to refactor something */
+ulong
+inv_double_eta_from_2j(long inv, ulong j1, ulong j2, ulong p, ulong pi)
+{
+  pari_sp av = avma;
+  GEN f, g, d;
+  ulong r;
+  if (j2 == j1)
+    pari_err_BUG("inv_double_eta_from_2j");
+
+  /* TODO: Avoid wasteful repeated reductions */
+  f = Flx_double_eta_xpoly(inv, j1, p, pi);
+  g = Flx_double_eta_xpoly(inv, j2, p, pi);
+  d = Flx_gcd(f, g, p);
+  if (degpol(d) > 2
+      || (r = Flx_oneroot(d, p)) == p
+      || ! inv_root(inv, &r, r, p, pi))
+    pari_err_BUG("inv_double_eta_from_2j");
+  avma = av;
+  return r;
+}
+
+ulong
+modfn_unambiguous_root(long inv, ulong j0, norm_eqn_t ne, GEN jdb)
+{
+  pari_sp av = avma;
+  long p1, p2, v = ne->v;
+  long p1_depth, p2_depth;
+  ulong j1, *path, p = ne->p, pi = ne->pi;
+  GEN phi, path_;
+
+  (void) inv_degree(&p1, &p2, inv);
+  p1_depth = u_lval(v, p1);
+  p2_depth = (p1 == p2) ? p1_depth : u_lval(v, p2);
+  path_ = new_chunk(4 + maxss(p1_depth, p2_depth));
+  path = zv_to_ulongptr(path_);
+
+  path[0] = j0;
+  phi = polmodular_db_getp(jdb, p1, p);
+  if (p1 == p2) {
+    (void) walk_surface_path(path, phi, p, pi, p1, p1_depth, 2);
+  } else {
+    (void) walk_surface_path(path, phi, p, pi, p1, p1_depth, 1);
+    phi = polmodular_db_getp(jdb, p2, p);
+    (void) walk_surface_path(path + 1, phi, p, pi, p2, p2_depth, 1);
+  }
+  j1 = path[2];
+  if (j1 == j0)
+    pari_err_BUG("modfn_unambiguous_root");
+  avma = av;
+  return inv_double_eta_from_2j(inv, j0, j1, p, pi);
+}
 
 ulong
 modfn_root(ulong j, norm_eqn_t ne, long inv)
@@ -720,36 +798,10 @@ modfn_root(ulong j, norm_eqn_t ne, long inv)
     return Fl_sqr_pre(Fl_sqr_pre(f, p, pi), p, pi);
   case INV_F8:
     return inv_f_from_j(j, p, pi, 1);
-  case INV_W3E2:
-  case INV_W5E2:
-  case INV_W7E2:
-    return single_eta_poly_root(inv, j, p, pi);
-  case INV_W2W3:
-  case INV_W3W3:
-  case INV_W2W5:
-  case INV_W2W7:
-  case INV_W3W5:
-  case INV_W3W7:
-  case INV_W2W11E2:
-  case INV_W2W3E2:
-  case INV_W2W5E2:
-  case INV_W5W5:
-  case INV_W2W13:
-  case INV_W2W7E2:
-  case INV_W3W3E2:
-  case INV_W3W11E2:
-  case INV_W2W17:
-  {
-    pari_sp av = avma;
-    GEN r = double_eta_poly_roots(inv, j, p, pi);
-    /* FIXME: deal with the general case properly */
-    f = uel(r, 1);
-    avma = av;
-    return f;
   }
-  default:
-    pari_err_BUG("modfn_root");
-  }
+  if (inv_double_eta(inv))
+    return inv_double_eta_from_j(inv, j, p, pi);
+  pari_err_BUG("modfn_root");
   return ULONG_MAX;
 }
 
@@ -760,6 +812,40 @@ inv_j_from_f(ulong x, ulong n, ulong p, ulong pi)
    * then j = (x^24 - 16)^3 / x^24 */
   ulong x24 = Fl_powu_pre(x, 24 / n, p, pi);
   return Fl_div(Fl_powu_pre(Fl_sub(x24, 16 % p, p), 3, p, pi), x24, p);
+}
+
+/* Return one of the two roots of Psi(x,J). */
+INLINE ulong
+inv_j_from_double_eta(long inv, ulong x, ulong p, ulong pi)
+{
+  pari_sp av = avma;
+  GEN f = Flx_double_eta_jpoly(inv, x, p, pi);
+  ulong r;
+  if ((r = Flx_oneroot(f, p)) == p)
+    pari_err_BUG("inv_j_from_double_eta");
+  avma = av;
+  return r;
+}
+
+/* FIXME: Check whether I can use this to refactor something */
+int
+inv_j_from_2double_eta(long inv, ulong *j, ulong x0, ulong x1, ulong p, ulong pi)
+{
+  GEN f, g, d;
+
+  x0 = inv_power(inv, x0, p, pi);
+  x1 = inv_power(inv, x1, p, pi);
+  /* FIXME: This is "reads in" and reduces the double eta jpoly twice */
+  f = Flx_double_eta_jpoly(inv, x0, p, pi);
+  g = Flx_double_eta_jpoly(inv, x1, p, pi);
+  d = Flx_gcd(f, g, p);
+  if (degpol(d) > 1)
+    pari_err_BUG("inv_j_from_2double_eta");
+  else if (degpol(d) < 1)
+    return 0;
+  if (j)
+    *j = Flx_deg1_root(d, p);
+  return 1;
 }
 
 INLINE ulong
@@ -787,9 +873,10 @@ modfn_preimage(ulong x, norm_eqn_t ne, long inv)
     return inv_j_from_f(x, 4, p, pi);
   case INV_F8:
     return inv_j_from_f(x, 8, p, pi);
-  default:
-    pari_err_BUG("modfn_preimage");
   }
+  if (inv_double_eta(inv))
+    return inv_j_from_double_eta(inv, x, p, pi);
+  pari_err_BUG("modfn_preimage");
   return ULONG_MAX;
 }
 
@@ -1014,7 +1101,8 @@ modpoly_disc_info_clear(modpoly_disc_info *dinfo)
 
 static long
 discriminant_with_classno_at_least(
-  modpoly_disc_info Ds[MODPOLY_MAX_DCNT], long L, long inv);
+  modpoly_disc_info Ds[MODPOLY_MAX_DCNT], long L, long inv,
+  long height_multiplier);
 
 /* NB: The actual table is included at the end of the file. */
 
@@ -1164,11 +1252,6 @@ Flm_Fl_polmodular_evalx(GEN phi, long L, ulong j, ulong p, ulong pi)
   case 3:
     return Flm_Fl_phi3_evalx(phi, j, p, pi);
   case 5:
-    /* This is, very surprisingly, not obviously faster than the
-     * original code. :(
-    if ( ! coeff(phi, 1, 1))
-      return Flm_Fl_phi5_s24_evalx(phi, j, p, pi);
-    */
     return Flm_Fl_phi5_evalx(phi, j, p, pi);
   }
   j_powers = Fl_powers_pre(j, L + 1, p, pi);
@@ -1855,8 +1938,7 @@ root_matrix(
   ulong n, ulong card, ulong val, norm_eqn_t ne)
 {
   pari_sp av;
-  long i, m = dinfo->dl1, njs = lg(surface_js) - 1;
-  ulong j1pr, j1;
+  long i, m = dinfo->dl1, njs = lg(surface_js) - 1, inv = dinfo->inv, rev;
   GEN rt_mat = zero_Flm_copy(L + 1, njinvs), rts, cyc;
   av = avma;
 
@@ -1872,9 +1954,31 @@ root_matrix(
   vecsmall_pick(rts, floor_js, cyc);
 
   /* Fix orientation if necessary */
-  j1pr = modfn_preimage(uel(rts, 1), ne, dinfo->inv);
-  j1 = compute_L_isogenous_curve(L, n, ne, j1pr, card, val, 0);
-  if (modfn_preimage(surface_js[i], ne, dinfo->inv) != j1)
+  if (inv_double_eta(inv)) {
+    /* TODO: There is potential for refactoring between this,
+     * double_eta_initial_js and modfn_preimage. */
+    pari_sp av = avma;
+    ulong p = ne->p, pi = ne->pi, j;
+    ulong r1 = inv_power(inv, uel(rts, 1), p, pi);
+    GEN r, f = Flx_double_eta_jpoly(inv, r1, p, pi);
+    if ((j = Flx_oneroot(f, p)) == p)
+      pari_err_BUG("root_matrix");
+    j = compute_L_isogenous_curve(L, n, ne, j, card, val, 0);
+    avma = av;
+    r1 = inv_power(inv, uel(surface_js, i), p, pi);
+    f = Flx_double_eta_jpoly(inv, r1, p, pi);
+    r = Flx_roots(f, p);
+    if (glength(r) != 2)
+      pari_err_BUG("root_matrix");
+    rev = (j != uel(r, 1)) && (j != uel(r, 2));
+    avma = av;
+  } else {
+    ulong j1pr, j1;
+    j1pr = modfn_preimage(uel(rts, 1), ne, dinfo->inv);
+    j1 = compute_L_isogenous_curve(L, n, ne, j1pr, card, val, 0);
+    rev = j1 != modfn_preimage(uel(surface_js, i), ne, dinfo->inv);
+  }
+  if (rev)
     carray_reverse_inplace(surface_js + 2, njs - 1);
   append_neighbours(rts, surface_js, njs, L, m, i);
 
@@ -1989,6 +2093,43 @@ normalise_coeffs(GEN coeffs, GEN js, long L, long s, ulong p, ulong pi)
   avma = av;
 }
 
+ulong
+Flx_deg1_root(GEN f, ulong p)
+{
+  if (degpol(f) != 1)
+    pari_err_BUG("Flx_deg1_root");
+  return Fl_div(Fl_neg(Flx_coeff(f, 0), p),
+                Flx_coeff(f, 1), p);
+}
+
+INLINE void
+double_eta_initial_js(
+  ulong *x0, ulong *x0pr, ulong j0, ulong j0pr, norm_eqn_t ne,
+  long inv, ulong L, ulong n, ulong card, ulong val)
+{
+  pari_sp av = avma;
+  ulong p = ne->p, pi = ne->pi;
+  ulong j1pr, j1, r, t;
+  GEN f, g;
+
+  *x0pr = inv_double_eta_from_j(inv, j0pr, p, pi);
+  t = inv_power(inv, *x0pr, p, pi);
+  f = Flx_div_by_X_x(Flx_double_eta_jpoly(inv, t, p, pi), j0pr, p, &r);
+  if (r) pari_err_BUG("double_eta_initial_js");
+  j1pr = Flx_deg1_root(f, p);
+  avma = av;
+
+  j1 = compute_L_isogenous_curve(L, n, ne, j1pr, card, val, 0);
+  f = Flx_double_eta_xpoly(inv, j0, p, pi);
+  g = Flx_double_eta_xpoly(inv, j1, p, pi);
+  /* x0 is the unique common root of f and g */
+  *x0 = Flx_deg1_root(Flx_gcd(f, g, p), p);
+  avma = av;
+
+  if ( ! inv_root(inv, x0, *x0, p, pi))
+    pari_err_BUG("double_eta_initial_js");
+}
+
 /*
  * This is Sutherland 2012, Algorithm 2.1, p16.
  */
@@ -2015,10 +2156,15 @@ polmodular_split_p_Flm(
   val = u_lvalrem(card, L, &n); /* n = card / L^{v_L(card)} */
 
   j0 = oneroot_of_classpoly(hilb, factu, ne, jdb);
-  j0_rt = modfn_root(j0, ne, dinfo->inv);
-  surface_js = enum_volcano_surface(dinfo, ne, j0_rt, fdb);
   j0pr = compute_L_isogenous_curve(L, n, ne, j0, card, val, 1);
-  j0pr_rt = modfn_root(j0pr, ne, dinfo->inv);
+  if (inv_double_eta(dinfo->inv)) {
+    double_eta_initial_js(&j0_rt, &j0pr_rt, j0, j0pr, ne, dinfo->inv,
+        L, n, card, val);
+  } else {
+    j0_rt = modfn_root(j0, ne, dinfo->inv);
+    j0pr_rt = modfn_root(j0pr, ne, dinfo->inv);
+  }
+  surface_js = enum_volcano_surface(dinfo, ne, j0_rt, fdb);
   floor_js = enum_volcano_floor(L, ne, j0pr_rt, fdb, dinfo);
   rts = root_matrix(L, dinfo, nj_selected, surface_js, floor_js,
                     n, card, val, ne);
@@ -2186,14 +2332,10 @@ polmodular_worker(ulong p, ulong t,
   return modpoly_modp;
 }
 
-/* The largest level of the "hand written" modular polynomials */
-#define MAX_INTERNAL_MODPOLY_LEVEL 5
-
-/* NB: Result not suitable for gerepileupto(). */
-
 static GEN
 sympol_to_ZM(GEN phi, long L)
 {
+  pari_sp av = avma;
   GEN res = zeromatcopy(L + 2, L + 2);
   long i, j, c = 1;
   for (i = 1; i <= L + 1; ++i) {
@@ -2201,185 +2343,48 @@ sympol_to_ZM(GEN phi, long L)
       gcoeff(res, i, j) = gcoeff(res, j, i) = gel(phi, c);
   }
   gcoeff(res, L + 2, 1) = gcoeff(res, 1, L + 2) = gen_1;
-  return res;
-}
-
-INLINE long
-primes_are_ramified(long d, long inv)
-{
-  long N, ignored;
-  N = inv_degree(&ignored, &ignored, inv);
-  return !N || smodss(d, N) == 0;
-}
-
-static long
-simple_find_disc(long L, long inv)
-{
-  pari_sp av = avma;
-  long d;
-
-  for (d = 39; ; d += 4) {
-    long h;
-    GEN D, H;
-    if (kross(-d, L) == 1
-        && unegisfundamental(d)
-        && inv_good_discriminant(-d, inv)
-        /* This guarantees unique roots with eta-quotients; see BLS p25 */
-        /* && primes_are_ramified(-d, inv) */) {
-      D = stoi(-d);
-      H = classno(D);
-      h = itos(H);
-      /* Usually we'd want to limit how big h is, but this function is
-       * only called for a few small L and it turns out that picking
-       * the first h that's big enough works satisfactorily. */
-      if (h >= L + 1)
-        break;
-    }
-    avma = av;
-  }
-  avma = av;
-  return -d;
-}
-
-
-static long select_L0(long, long, long);
-static double modpoly_height_bound(long, long);
-static long modpoly_pickD_primes(
-  ulong *primes, ulong *traces, long max, ulong *xprimes, long xcnt, long *totbits, long minbits,
-  modpoly_disc_info *Dinfo);
-
-static GEN
-pick_primes_no_pcp(long D, double ht, long L, long inv)
-{
-  pari_sp av = avma;
-  double prime_bits = 0.0;
-  long dummy, N = inv_degree(&dummy, &dummy, inv);
-  ulong v;
-  GEN res = vecsmalltrunc_init(ceil(ht / log2(-D)) + 1);
-  for (v = 1; v < 100 && prime_bits < ht; ++v) {
-    ulong t, m_vLsqr_D = v * v * L * L * (ulong)(-D);
-    if ((v & 1) && (D & 7) == 1)
-      continue;
-    for (t = 2; prime_bits < ht; ++t) {
-      ulong possible_4p = t * t + m_vLsqr_D;
-      if (possible_4p % 4 == 0) {
-        ulong p = possible_4p / 4;
-        if (p > (1UL << (BITS_IN_LONG - 2)))
-          break;
-        if (inv_good_prime(p, inv) && uisprime(p)) {
-          vecsmalltrunc_append(res, p);
-          prime_bits += log2(p);
-        }
-      }
-    }
-  }
-  if (prime_bits < ht)
-    pari_err_BUG("pick_primes_level2: insufficient primes");
-
-  return gerepileupto(av, res);
-}
-
-INLINE void
-Flv_modfn_roots(GEN v, norm_eqn_t ne, long inv)
-{
-  long i, n = lg(v);
-  for (i = 1; i < n; ++i)
-    v[i] = modfn_root(v[i], ne, inv);
-}
-
-INLINE void
-f3_roots(GEN v, norm_eqn_t ne)
-{
-  long i, n = lg(v);
-  for (i = 1; i < n; ++i)
-    v[i] = Fl_powu_pre(v[i], 3, ne->p, ne->pi);
-}
-
-static GEN
-polmodular0_generic_ZM(long L, long inv, GEN *db)
-{
-  pari_sp ltop = avma, av;
-  long s, D, nprimes, N;
-  double ht;
-  GEN mp, pol, P, H;
-
-  GEN primes;
-  D = simple_find_disc(L, inv);
-  ht = modpoly_height_bound(L, inv);
-  if (inv == INV_F3) {
-    H = polclass0(D, INV_F, 0, db);
-    mp = polmodular0_ZM(L, INV_F, 0, 0, 0, db);
-  } else {
-    H = polclass0(D, INV_J, 0, db);
-    mp = polmodular0_ZM(L, INV_J, 0, 0, 0, db);
-  }
-
-  /* TODO: Use sparsity factor N = ceil((L + 1)/s) + 1 ?  Probably not
-   * worth the increase in complexity. */
-  N = L + 2;
-
-  primes = pick_primes_no_pcp(D, ht, L, inv);
-  nprimes = lg(primes);
-
-  av = avma;
-  pol = ZM_init_CRT(zero_Flm_copy(N, L + 2), 1);
-  P = gen_1;
-  for (s = 1; s < nprimes; ++s) {
-    pari_sp av1, av2;
-    ulong p = primes[s], pi = get_Fl_red(p);
-    long i;
-    GEN Hrts, Hp, Phip, coeff_mat, phi_modp;
-    norm_eqn_t ne;
-    ne->p = p;
-    ne->pi = pi;
-
-    phi_modp = zero_Flm_copy(N, L + 2);
-    av1 = avma;
-    Hp = ZX_to_Flx(H, p);
-    Hrts = Flx_roots(Hp, p);
-    Phip = ZM_to_Flm(mp, p);
-    coeff_mat = zero_Flm_copy(N, L + 2);
-    av2 = avma;
-    for (i = 1; i <= N; ++i) {
-      long k;
-      GEN jpows, modpoly_at_ji, mprts;
-
-      jpows = Fl_powers_pre(Hrts[i], L + 1, p, pi);
-      modpoly_at_ji = Flm_Flc_mul_pre(Phip, jpows, p, pi);
-      mprts = Flx_roots(Flv_to_Flx(modpoly_at_ji, 0), p);
-      if (lg(mprts) != L + 2)
-        pari_err_BUG("polmodular0_generic_ZM");
-
-      if (inv == INV_F3)
-        f3_roots(mprts, ne);
-      else
-        Flv_modfn_roots(mprts, ne, inv);
-      modpoly_at_ji = Flv_roots_to_pol(mprts, p, 0);
-
-      for (k = 1; k <= L + 2; ++k)
-        coeff(coeff_mat, i, k) = modpoly_at_ji[k + 1];
-      avma = av2;
-    }
-
-    setlg(Hrts, N + 1);
-    if (inv == INV_F3)
-      f3_roots(Hrts, ne);
-    else
-      Flv_modfn_roots(Hrts, ne, inv);
-
-    interpolate_coeffs(phi_modp, p, Hrts, coeff_mat);
-    avma = av1;
-
-    (void) ZM_incremental_CRT(&pol, phi_modp, &P, p);
-    if (gc_needed(av, 2))
-      gerepileall(av, 2, &pol, &P);
-  }
-
-  return gerepilecopy(ltop, pol);
+  return gerepilecopy(av, res);
 }
 
 static GEN
 polmodular_small_ZM(long L, long inv, GEN *db);
+
+INLINE long
+inv_max_internal_level(long inv)
+{
+  switch (inv) {
+  case INV_J:
+    return 5;
+  case INV_G2:
+    return 2;
+  case INV_F:
+  case INV_F2:
+  case INV_F3:
+  case INV_F4:
+  case INV_F8:
+    return 5;
+  case INV_W2W5:
+  case INV_W2W5E2:
+    return 7;
+  case INV_W2W3:
+  case INV_W2W3E2:
+  case INV_W3W3:
+  case INV_W3W7:
+    return 5;
+  case INV_W3W3E2:
+    return 2;
+  case INV_W2W7:
+  case INV_W2W7E2:
+  case INV_W2W13:
+    return 3;
+  case INV_W3W5:
+  case INV_W5W7:
+  case INV_W3W13:
+    return 2;
+  }
+  pari_err_BUG("inv_max_internal_level");
+  return LONG_MAX;
+}
 
 GEN
 polmodular0_ZM(
@@ -2398,11 +2403,11 @@ polmodular0_ZM(
   if (L == 3 && inv == INV_F3)
     pari_err_IMPL("level 3 modular polynomial for Weber-f cubed");
 
-  dbg_printf(1)("Calculating modular polynomial of level %lu\n", L);
-  if (L <= MAX_INTERNAL_MODPOLY_LEVEL)
+  dbg_printf(1)("Calculating modular polynomial of level %lu for invariant %d\n", L, inv);
+  if (L <= inv_max_internal_level(inv))
     return polmodular_small_ZM(L, inv, db);
 
-  Dcnt = discriminant_with_classno_at_least(Ds, L, inv);
+  Dcnt = discriminant_with_classno_at_least(Ds, L, inv, 1);
   for (d = 0; d < Dcnt; ++d) nprimes += Ds[d].nprimes;
   modpoly = cgetg(nprimes+1, t_VEC);
   plist = cgetg(nprimes+1, t_VECSMALL);
@@ -2528,7 +2533,7 @@ Fp_polmodular_evalx(
   pari_sp av = avma;
   GEN db, phi;
 
-  if (L <= MAX_INTERNAL_MODPOLY_LEVEL) {
+  if (L <= inv_max_internal_level(inv)) {
     GEN tmp;
     GEN phi = RgM_to_FpM(polmodular_ZM(L, inv), P);
     GEN j_powers = Fp_powers(J, L + 1, P);
@@ -2712,6 +2717,9 @@ phi5_ZV(void)
   return phi5;
 }
 
+/* FIXME: All const_vec(n, gen_0)'s should be zerovec(n) or
+ * zerovec(n+1) (work out which!). */
+
 static GEN
 phi5_f_ZV(void)
 {
@@ -2721,125 +2729,300 @@ phi5_f_ZV(void)
   return phi5_f;
 }
 
-typedef GEN (*phi_fn)(void);
-
 static GEN
-bad_level(void)
+phi2_g2_ZV(void)
 {
-  return (GEN)0;
+  GEN phi = const_vec(7, gen_0);
+  gel(phi, 1) = stoi(-54000);
+  gel(phi, 3) = stoi(495);
+  gel(phi, 6) = gen_m1;
+  return phi;
 }
 
-#define MAX_INV INV_F8
-static const phi_fn INTERNAL_MODPOLY_DB[MAX_INV + 1][3] = {
-  {   phi2_ZV,   phi3_ZV,   phi5_ZV }, /* INV_J */
-  { bad_level, bad_level, phi5_f_ZV }, /* INV_F */
-  { bad_level, bad_level,         0 }, /* INV_F2 */
-  { bad_level, bad_level,         0 }, /* INV_F3 */
-  { bad_level, bad_level,         0 }, /* INV_F4 */
-  {         0, bad_level,         0 }, /* INV_G2 */
-  { bad_level, bad_level,         0 }, /* INV_W2W3 */
-  { bad_level,         0,         0 }, /* INV_W7E2 */
-  { bad_level, bad_level,         0 }  /* INV_F8 */
-};
+static GEN
+phi5_w2w3_ZV(void)
+{
+  GEN phi = const_vec(22, gen_0);
+  gel(phi, 3) = gen_m1;
+  gel(phi, 10) = stoi(5);
+  gel(phi, 21) = gen_m1;
+  return phi;
+}
+
+static GEN
+phi7_w2w5_ZV(void)
+{
+  GEN phi = const_vec(37, gen_0);
+  gel(phi, 3) = gen_m1;
+  gel(phi, 15) = stoi(56);
+  gel(phi, 19) = stoi(42);
+  gel(phi, 24) = stoi(21);
+  gel(phi, 30) = stoi(7);
+  gel(phi, 36) = gen_m1;
+  return phi;
+}
+
+static GEN
+phi5_w3w3_ZV(void)
+{
+  GEN phi = const_vec(22, gen_0);
+  gel(phi, 3) = stoi(9);
+  gel(phi, 6) = stoi(-15);
+  gel(phi, 15) = stoi(5);
+  gel(phi, 21) = gen_m1;
+  return phi;
+}
+
+static GEN
+phi3_w2w7_ZV(void)
+{
+  GEN phi = const_vec(11, gen_0);
+  gel(phi, 3) = gen_m1;
+  gel(phi, 6) = stoi(3);
+  gel(phi, 10) = gen_m1;
+  return phi;
+}
+
+static GEN
+phi2_w3w5_ZV(void)
+{
+  GEN phi = const_vec(7, gen_0);
+  gel(phi, 3) = gen_1;
+  gel(phi, 6) = gen_m1;
+  return phi;
+}
+
+static GEN
+phi5_w3w7_ZV(void)
+{
+  GEN phi = const_vec(22, gen_0);
+  gel(phi, 3) = gen_m1;
+  gel(phi, 6) = stoi(10);
+  gel(phi, 8) = stoi(5);
+  gel(phi, 10) = stoi(35);
+  gel(phi, 13) = stoi(20);
+  gel(phi, 15) = stoi(10);
+  gel(phi, 17) = stoi(5);
+  gel(phi, 19) = stoi(5);
+  gel(phi, 21) = gen_m1;
+  return phi;
+}
+
+static GEN
+phi3_w2w13_ZV(void)
+{
+  GEN phi = const_vec(11, gen_0);
+  gel(phi, 3) = gen_m1;
+  gel(phi, 6) = stoi(3);
+  gel(phi, 8) = stoi(3);
+  gel(phi, 10) = gen_m1;
+  return phi;
+}
+
+static GEN
+phi2_w3w3e2_ZV(void)
+{
+  GEN phi = const_vec(7, gen_0);
+  gel(phi, 3) = stoi(3);
+  gel(phi, 6) = gen_m1;
+  return phi;
+}
+
+static GEN
+phi2_w5w7_ZV(void)
+{
+  GEN phi = const_vec(7, gen_0);
+  gel(phi, 3) = gen_1;
+  gel(phi, 5) = gen_2;
+  gel(phi, 6) = gen_m1;
+  return phi;
+}
+
+static GEN
+phi2_w3w13_ZV(void)
+{
+  GEN phi = const_vec(7, gen_0);
+  gel(phi, 3) = gen_m1;
+  gel(phi, 5) = gen_2;
+  gel(phi, 6) = gen_m1;
+  return phi;
+}
+
+INLINE long
+inv_parent(long inv)
+{
+  switch (inv) {
+  case INV_F2:
+  case INV_F3:
+  case INV_F4:
+  case INV_F8:
+    return INV_F;
+  case INV_W2W3E2:
+    return INV_W2W3;
+  case INV_W2W5E2:
+    return INV_W2W5;
+  case INV_W2W7E2:
+    return INV_W2W7;
+  case INV_W3W3E2:
+    return INV_W3W3;
+  default:
+    pari_err_BUG("inv_parent");
+  }
+  return -1;
+}
+
+/* TODO: Think of a better name than "parent power"; sheesh. */
+INLINE long
+inv_parent_power(long inv)
+{
+  switch (inv) {
+  case INV_F3:
+    return 3;
+  case INV_F4:
+    return 4;
+  case INV_F8:
+    return 8;
+  case INV_F2:
+  case INV_W2W3E2:
+  case INV_W2W5E2:
+  case INV_W2W7E2:
+  case INV_W3W3E2:
+    return 2;
+  default:
+    pari_err_BUG("not done yet!");
+  }
+  return -1;
+}
+
+static GEN
+polmodular0_powerup_ZM(long L, long inv, GEN *db)
+{
+  pari_sp ltop = avma, av;
+  long s, D, nprimes, N;
+  GEN mp, pol, P, H;
+  GEN primes;
+
+  long parent = inv_parent(inv);
+  long e = inv_parent_power(inv);
+
+  modpoly_disc_info Ds[MODPOLY_MAX_DCNT];
+  /* FIXME: We throw away the table of fundamental discriminants here. */
+  /* N.B. The '2' here is because all the "powerup" invariants are
+   * squares of their parents. This is a bit hacky, but no alternative
+   * comes immediately to mind. */
+  long nDs = discriminant_with_classno_at_least(Ds, L, inv, 1);
+  if (nDs != 1)
+    pari_err_BUG("polmodular0_powerup_ZM");
+  D = Ds[0].D1;
+  /* FIXME: Stupid copying */
+  nprimes = Ds[0].nprimes + 1;
+  primes = cgetg(nprimes, t_VECSMALL);
+  for (s = 1; s < nprimes; ++s)
+    uel(primes, s) = Ds[0].primes[s - 1];
+  mp = polmodular0_ZM(L, parent, 0, 0, 0, db);
+  H = polclass0(D, parent, 0, db);
+
+  N = L + 2;
+  if (degpol(H) < N)
+    pari_err_BUG("polmodular0_powerup_ZM");
+
+  av = avma;
+  pol = ZM_init_CRT(zero_Flm_copy(N, L + 2), 1);
+  P = gen_1;
+  for (s = 1; s < nprimes; ++s) {
+    pari_sp av1, av2;
+    ulong p = primes[s], pi = get_Fl_red(p);
+    long i;
+    GEN Hrts, js, Hp, Phip, coeff_mat, phi_modp;
+
+    phi_modp = zero_Flm_copy(N, L + 2);
+    av1 = avma;
+    Hp = ZX_to_Flx(H, p);
+    Hrts = Flx_roots(Hp, p);
+    if (glength(Hrts) < N)
+      pari_err_BUG("polmodular0_powerup_ZM");
+    js = cgetg(N + 1, t_VECSMALL);
+    for (i = 1; i <= N; ++i)
+      uel(js, i) = Fl_powu_pre(uel(Hrts, i), e, p, pi);
+
+    Phip = ZM_to_Flm(mp, p);
+    coeff_mat = zero_Flm_copy(N, L + 2);
+    av2 = avma;
+    for (i = 1; i <= N; ++i) {
+      long k;
+      GEN phi_at_ji, mprts;
+
+      phi_at_ji = Flm_Fl_polmodular_evalx(Phip, L, uel(Hrts, i), p, pi);
+      mprts = Flx_roots(phi_at_ji, p);
+      if (lg(mprts) != L + 2)
+        pari_err_BUG("polmodular0_powerup_ZM");
+
+      Flv_powu_inplace_pre(mprts, e, p, pi);
+      phi_at_ji = Flv_roots_to_pol(mprts, p, 0);
+
+      for (k = 1; k <= L + 2; ++k)
+        ucoeff(coeff_mat, i, k) = uel(phi_at_ji, k + 1);
+      avma = av2;
+    }
+
+    interpolate_coeffs(phi_modp, p, js, coeff_mat);
+    avma = av1;
+
+    (void) ZM_incremental_CRT(&pol, phi_modp, &P, p);
+    if (gc_needed(av, 2))
+      gerepileall(av, 2, &pol, &P);
+  }
+
+  return gerepileupto(ltop, pol);
+}
+
+/* Returns the modular polynomial with the smallest level for the
+ * given invariant, except if inv is INV_J, in which case return the
+ * modular polynomial of level L in {2,3,5}.  NULL is returned if the
+ * modular polynomial can be calculated using polmodular0_powerup_ZM. */
+INLINE GEN
+internal_db(long L, long inv)
+{
+  switch (inv) {
+  case INV_J: {
+    switch (L) {
+    case 2: return phi2_ZV();
+    case 3: return phi3_ZV();
+    case 5: return phi5_ZV();
+    default: break;
+    }
+  }
+  case INV_F: return phi5_f_ZV();
+  case INV_F2: return NULL;
+  case INV_F3: return NULL;
+  case INV_F4: return NULL;
+  case INV_G2: return phi2_g2_ZV();
+  case INV_W2W3: return phi5_w2w3_ZV();
+  case INV_F8: return NULL;
+  case INV_W3W3: return phi5_w3w3_ZV();
+  case INV_W2W5: return phi7_w2w5_ZV();
+  case INV_W2W7: return phi3_w2w7_ZV();
+  case INV_W3W5: return phi2_w3w5_ZV();
+  case INV_W3W7: return phi5_w3w7_ZV();
+  case INV_W2W3E2: return NULL;
+  case INV_W2W5E2: return NULL;
+  case INV_W2W13: return phi3_w2w13_ZV();
+  case INV_W2W7E2: return NULL;
+  case INV_W3W3E2: return phi2_w3w3e2_ZV();
+  case INV_W5W7: return phi2_w5w7_ZV();
+  case INV_W3W13: return phi2_w3w13_ZV();
+  }
+  pari_err_BUG("internal_db");
+  return NULL;
+}
 
 static GEN
 polmodular_small_ZM(long L, long inv, GEN *db)
 {
-  pari_sp av = avma;
-  phi_fn f = NULL;
-  GEN mp = NULL;
-
-  if (inv > MAX_INV)
-    pari_err_BUG("polmodular_small_ZM");
-
-  switch (L) {
-  case 2:
-    f = INTERNAL_MODPOLY_DB[inv][0]; break;
-  case 3:
-    f = INTERNAL_MODPOLY_DB[inv][1]; break;
-  case 5:
-    f = INTERNAL_MODPOLY_DB[inv][2]; break;
-  default:
-    pari_err_BUG("polmodular_small_ZM");
-  }
-
-  if (f == bad_level) {
-    pari_err_BUG("polmodular_small_ZM");
-  } else if (f == 0) {
-    mp = polmodular0_generic_ZM(L, inv, db);
-  } else {
-    mp = sympol_to_ZM(f(), L);
-  }
-
-  return gerepilecopy(av, mp);
-}
-
-
-/* Each phi_w[357]_j is a t_VECSMALL V representing the bivariate
- * polynomial
- *
- *  phi(X,Y) = \sum_{i=0}^n V[i] X^i - X Y
- */
-static const ulong phi_w3_j[6] = {
-  evaltyp(t_VECSMALL) | _evallg(6),
-  0x2d9UL, 0x2f4UL, 0x10eUL, 0x24UL, 0x1UL
-};
-
-static const ulong phi_w5_j[8] = {
-  evaltyp(t_VECSMALL) | _evallg(8),
-  0x7dUL, 0x2eeUL, 0x627UL, 0x514UL, 0x13bUL, 0x1eUL, 0x1UL
-};
-
-static const ulong phi_w7_j[10] = {
-  evaltyp(t_VECSMALL) | _evallg(10),
-  0x31UL, 0x2ecUL, 0xfb2UL, 0x21b0UL, 0x171bUL,
-  0x770UL, 0x142UL, 0x1cUL, 0x1UL
-};
-
-static const ulong phi_w13_j[16] = {
-  evaltyp(t_VECSMALL) | _evallg(16),
-  0xdUL, 0x2eaUL, 0x3b29UL, 0x1e7b4UL, 0x568e8UL,
-  0x82924UL, 0x7c5b6UL, 0x5170cUL, 0x265beUL, 0xd444UL,
-  0x3608UL, 0x9f4UL, 0x145UL, 0x1aUL, 0x1UL
-};
-
-/* FIXME: This probably exists somewhere else already */
-INLINE GEN
-Flv_reduce(GEN v, ulong p)
-{
-  long i, n = lg(v);
-  GEN u = cgetg(n, t_VECSMALL);
-  for (i = 1; i < lg(v); ++i)
-    uel(u, i) = uel(v, i) % p;
-  return u;
-}
-
-static ulong
-single_eta_poly_root(long inv, ulong j, ulong p, ulong pi)
-{
-  pari_sp av = avma;
-  GEN u, v, js;
-  ulong rt;
-  switch (inv) {
-  case INV_W3E2:
-    u = (GEN) phi_w3_j;
-    break;
-  case INV_W5E2:
-    u = (GEN) phi_w5_j;
-    break;
-  case INV_W7E2:
-    u = (GEN) phi_w7_j;
-    break;
-    /* FIXME: Where's INV_W13 ? */
-  default:
-    /* FIXME: Handle inv > INV_SINGLE_ETA */
-    pari_err_BUG("single_eta_poly_root");
-  }
-  v = Flv_reduce(u, p);
-  js = Fl_powers_pre(j, lg(v) - 1, p, pi);
-  rt = Fl_div(Flv_dotproduct_pre(js, v, p, pi), j, p);
-  avma = av;
-  return rt;
+  GEN f = internal_db(L, inv);
+  if ( ! f)
+    return polmodular0_powerup_ZM(L, inv, db);
+  return sympol_to_ZM(f, L);
 }
 
 
@@ -3547,63 +3730,79 @@ phi_w5w7_j(void)
   return phi;
 }
 
-static GEN
-double_eta_poly_roots(long inv, ulong j, ulong p, ulong pi)
+INLINE GEN
+double_eta_raw(long inv)
 {
-  pari_sp av = avma;
-  GEN f = NULL, js, u, v, roots;
-  long n;
-  ulong a, b, c, k;
-
   switch (inv) {
   case INV_W2W3:
-    f = phi_w2w3_j();
-    break;
+  case INV_W2W3E2:
+    return phi_w2w3_j();
   case INV_W3W3:
-    f = phi_w3w3_j();
-    break;
+  case INV_W3W3E2:
+    return phi_w3w3_j();
   case INV_W2W5:
-    f = phi_w2w5_j();
-    break;
+  case INV_W2W5E2:
+    return phi_w2w5_j();
   case INV_W2W7:
-    f = phi_w2w7_j();
-    break;
+  case INV_W2W7E2:
+    return phi_w2w7_j();
   case INV_W3W5:
-    f = phi_w3w5_j();
-    break;
+    return phi_w3w5_j();
   case INV_W3W7:
-    f = phi_w3w7_j();
-    break;
+    return phi_w3w7_j();
   case INV_W2W13:
-    f = phi_w2w13_j();
-    break;
-#if 0
-    /* FIXME: Why aren't these two enums defined? */
+    return phi_w2w13_j();
   case INV_W3W13:
-    f = phi_w3w13_j();
-    break;
+    return phi_w3w13_j();
   case INV_W5W7:
-    f = phi_w5w7_j();
-    break;
-#endif
+    return phi_w5w7_j();
   default:
-    pari_err_BUG("double_eta_poly_roots");
+    pari_err_BUG("double_eta_raw");
   }
-  u = gel(f, 1);
-  v = gel(f, 2);
-  /* u is always longest and the length is bigger than k */
-  n = lg(u) - 1;
-  js = Fl_powers_pre(j, n, p, pi);
-  c = Flv_dotproduct_pre(Flv_reduce(u, p), js, p, pi);
-  b = Flv_dotproduct_pre(Flv_reduce(v, p), js, p, pi);
-  k = itou(gel(f, 3));
-  a = uel(js, k + 1);
-  roots = Flx_roots(mkvecsmall4(0, c, b, a), p);
-  if (lg(roots) == 1)
-    pari_err_BUG("double_eta_poly_roots");
-  return gerepileupto(av, roots);
+  return NULL;
 }
 
+static GEN
+Flx_double_eta_xpoly(long inv, ulong j, ulong p, ulong pi)
+{
+  pari_sp av = avma;
+  GEN f, u, v;
+  long i, k;
+
+  f = double_eta_raw(inv);
+
+  /* u is always longest and the length is bigger than k */
+  u = ZV_to_Flv(gel(f, 1), p);
+  v = ZV_to_Flv(gel(f, 2), p);
+  for (i = 1; i < lg(v); ++i)
+    uel(u, i) = Fl_add(uel(u, i), Fl_mul_pre(j, uel(v, i), p, pi), p);
+
+  k = itos(gel(f, 3));
+  uel(u, k + 1) = Fl_add(uel(u, k + 1), Fl_sqr_pre(j, p, pi), p);
+  return gerepileupto(av, Flv_to_Flx(u, 0));
+}
+
+static GEN
+Flx_double_eta_jpoly(long inv, ulong x, ulong p, ulong pi)
+{
+  pari_sp av = avma;
+  GEN f, u, v, xs;
+  long k;
+  ulong a, b, c;
+
+  f = double_eta_raw(inv);
+
+  /* u is always longest and the length is bigger than k */
+  u = ZV_to_Flv(gel(f, 1), p);
+  v = ZV_to_Flv(gel(f, 2), p);
+  xs = Fl_powers_pre(x, lg(u) - 1, p, pi);
+  c = Flv_dotproduct_pre(u, xs, p, pi);
+  b = Flv_dotproduct_pre(v, xs, p, pi);
+  k = itos(gel(f, 3));
+  a = uel(xs, k + 1);
+  avma = av;
+  return mkvecsmall4(0, c, b, a);
+}
 
 /**
  * SECTION: Select discriminant for given modpoly level.
@@ -3617,6 +3816,7 @@ double_eta_poly_roots(long inv, ulong j, ulong p, ulong pi)
 /* don't use any auxilliary primes - needed to handle small L for
  * certain invariants (but not for j) */
 #define MODPOLY_NO_AUX_L  4
+#define MODPOLY_IGNORE_SPARSE_FACTOR 8
 
 INLINE double
 modpoly_height_bound(long L, long inv)
@@ -3678,7 +3878,7 @@ static const long PRIMES[] = {
 
 #define MAX_L1      255
 
-typedef struct {
+typedef struct D_entry_struct {
   ulong m;
   long D, h;
 } D_entry;
@@ -3778,15 +3978,42 @@ select_L0(long L, long inv, long initial_L0)
   if (inv == INV_F3)
     return 5;
 
-  /* I've no idea why 5 doesn't work for 19 and 29, nor why 7 and 11
-   * don't work for 19 either. */
-  if (inv == INV_F) {
+  /* TODO: Clean up these anomolous L0 choices */
+
+  /* I've no idea why the discriminant-finding code fails with L0=5
+   * when L=19 and L=29, nor why L0=7 and L0=11 don't work for L=19
+   * either, nor why this happens for the otherwise unrelated
+   * invariants Weber-f and (2,3) double-eta. */
+  if (inv == INV_W3W3E2 && L == 5)
+    return 2;
+
+  if (inv == INV_F || inv == INV_F2
+      || inv == INV_W2W3 || inv == INV_W2W3E2
+      || inv == INV_W3W3 /* || inv == INV_W3W3E2 */) {
     if (L == 19)
       return 13;
-    else if (L == 29)
+    else if (L == 29 || L == 5)
       return 7;
     return 5;
   }
+  if ((inv == INV_W2W5 || inv == INV_W2W5E2)
+      && (L == 7 || L == 19))
+    return 13;
+  if ((inv == INV_W2W7 || inv == INV_W2W7E2)
+      && L == 11)
+    return 13;
+  if (inv == INV_W3W5) {
+    if (L == 7)
+      return 13;
+    else if (L == 17)
+      return 7;
+  }
+  if (inv == INV_W3W7) {
+    if (L == 11 || L == 19 || L == 29 || L == 101)
+      return 13;
+  }
+  if (inv == INV_W5W7 && L == 17)
+    return 3;
 
   /* L0 is the smallest small prime different from L that doesn't divide inv_N. */
   for ( ; L0 == L || divides(L0, inv_N); L0 = unextprime(L0 + 1))
@@ -3896,6 +4123,173 @@ check_generators(
   return 1;
 }
 
+/*
+ * Calculate solutions (p, t) to the norm equation
+ *
+ *   4 p = t^2 - v^2 L^2 D   (*)
+ *
+ * corresponding to the descriminant described by Dinfo.
+ *
+ * INPUT:
+ * - max: length of primes and traces
+ * - xprimes: p to exclude from primes (if they arise)
+ * - xcnt: length of xprimes
+ * - minbits: sum of log2(p) must be larger than this
+ * - Dinfo: discriminant, invariant and L for which we seek solutions
+ *   to (*)
+ *
+ * OUTPUT:
+ * - primes: array of p in (*)
+ * - traces: array of t in (*)
+ * - totbits: sum of log2(p) for p in primes.
+ *
+ * RETURN:
+ * - the number of primes and traces found (these are always the same).
+ *
+ * NOTE: Any of primes, traces and totbits can be zero, in which case
+ * these values are discarded after calculation (however it is not
+ * permitted for traces to be zero if primes is non-zero).  xprimes
+ * can be zero, in which case it is treated as empty.
+ */
+static long
+modpoly_pickD_primes(
+  ulong *primes, ulong *traces, long max, ulong *xprimes, long xcnt,
+  long *totbits, long minbits, modpoly_disc_info *Dinfo)
+{
+  double bits;
+  long D, m, n, vcnt, pfilter, one_prime, inv;
+  ulong maxp;
+  register ulong a1, a2, v, t, p, a1_start, a1_delta, L0, L1, L, absD;
+  /* FF_BITS = BITS_IN_LONG - NAIL_BITS (latter is 2 or 7) */
+  ulong FF_BITS = BITS_IN_LONG - 2;
+
+  D = Dinfo->D1;
+  L0 = Dinfo->L0;
+  L1 = Dinfo->L1;
+  L = Dinfo->L;
+  inv = Dinfo->inv;
+
+  absD = -D;
+
+  /* make sure pfilter and D don't preclude the possibility of p=(t^2-v^2D)/4 being prime */
+  pfilter = inv_pfilter(inv);
+  if ((pfilter & IQ_FILTER_1MOD3) && ! (D % 3))
+    return 0;
+  if ((pfilter & IQ_FILTER_1MOD4) && ! (D & 0xF))
+    return 0;
+
+  /* Naively estimate the number of primes satisfying 4p=t^2-L^2D
+   * with t=2 mod L and pfilter using the PNT this is roughly #{t:
+   * t^2 < max p and t=2 mod L} / pi(max p) * filter_density, where
+   * filter_density is 1, 2, or 4 depending on pfilter.  If this
+   * quantity is already more than twice the number of bits we need,
+   * assume that, barring some obstruction, we should have no problem
+   * getting enough primes.  In this case we just verify we can get
+   * one prime (which should always be true, assuming we chose D
+   * properly). */
+  one_prime = 0;
+  if (totbits)
+    *totbits = 0;
+  if (max <= 1 && ! one_prime) {
+    p = ((pfilter & IQ_FILTER_1MOD3) ? 2 : 1) * ((pfilter & IQ_FILTER_1MOD4) ? 2 : 1);
+    one_prime = (1UL << ((FF_BITS+1)/2)) * (log2(L*L*(-D))-1)
+        > p*L*minbits*FF_BITS*LOG2;
+    if (one_prime && totbits)
+      *totbits = minbits+1;   /* lie */
+  }
+
+  m = n = 0;
+  bits = 0.0;
+  maxp = 0;
+  for (v = 1; v < 100 && bits < minbits; v++) {
+    /* Don't allow v dividing the conductor. */
+    if (ugcd(absD, v) != 1)
+      continue;
+    /* can't get odd p with D=1 mod 8 unless v is even */
+    if ((v & 1) && (D & 7) == 1)
+      continue;
+    /* don't use v divisible by 4 for L0=2 (we could remove this restriction, for a cost) */
+    if (L0 == 2 && !(v & 3))
+      continue;
+    /* can't get p=3mod4 if v^2D is 0 mod 16 */
+    if ((pfilter & IQ_FILTER_1MOD4) && !((v*v*D) & 0xF))
+      continue;
+    if ((pfilter & IQ_FILTER_1MOD3) && !(v%3) )
+      continue;
+    /* avoid L0-volcanos with non-zero height */
+    if (L0 != 2 && ! (v % L0))
+      continue;
+    /* ditto for L1 */
+    if (L1 && !(v % L1))
+      continue;
+    vcnt = 0;
+    if ((v*v*absD)/4 > (1L<<FF_BITS)/(L*L))
+      break;
+    if (((v*D) & 1)) {
+      a1_start = 1;
+      a1_delta = 2;
+    } else {
+      a1_start = (((v*v*D) & 7) ? 2 : 0 );
+      a1_delta = 4;
+    }
+    for (a1 = a1_start; bits < minbits; a1 += a1_delta) {
+      a2 = (a1*a1 + v*v*absD) >> 2;
+      if ( !(a2 % L))
+        continue;
+      t = a1*L + 2;
+      p = a2*L*L + t - 1;
+      if ( !(p & 1))
+        pari_err_BUG("modpoly_pickD_primes");
+      /* double check calculation just in case of overflow or other weirdness */
+      if (t*t + v*v*L*L*absD != 4*p)
+        pari_err_BUG("modpoly_pickD_primes");
+      if (p > (1UL<<FF_BITS))
+        break;
+      if (xprimes) {
+        while (m < xcnt && xprimes[m] < p)
+          m++;
+        if (m < xcnt && p == xprimes[m]) {
+          dbg_printf(1)("skipping duplicate prime %ld\n", p);
+          continue;
+        }
+      }
+      if ( ! uisprime(p))
+        continue;
+      if ( ! inv_good_prime(p, inv))
+        continue;
+      if (primes) {
+        /* ulong vLp, vLm; */
+        if (n >= max)
+          goto done;
+        /* TODO: Implement test to filter primes that lead to
+         * L-valuation != 2 */
+        primes[n] = p;
+        traces[n] = t;
+      }
+      n++;
+      vcnt++;
+      bits += log2(p);
+      if (p > maxp)
+        maxp = p;
+      if (one_prime)
+        goto done;
+    }
+    if (vcnt)
+      dbg_printf(3)("%ld primes with v=%ld, maxp=%ld (%.2f bits)\n",
+                 vcnt, v, maxp, log2(maxp));
+  }
+done:
+  if ( ! n) {
+    dbg_printf(3)("check_primes failed completely for D=%ld\n", D);
+    return 0;
+  }
+  dbg_printf(3)("D=%ld: Found %ld primes totalling %0.2f of %ld bits\n",
+             D, n, bits, minbits);
+  if (totbits && ! *totbits)
+    *totbits = (long)bits;
+  return n;
+}
+
 #define MAX_VOLCANO_FLOOR_SIZE 100000000
 
 static long
@@ -3977,6 +4371,8 @@ calc_primes_for_discriminants(modpoly_disc_info Ds[], long Dcnt, long L, long mi
  * following values:
  * - MODPOLY_USE_L1: force use of second class group generator
  * - MODPOLY_NO_AUX_L: don't use auxillary class group elements
+ * - MODPOLY_IGNORE_SPARSE_FACTOR: obtain D for which h(D) > L + 1
+ *   rather than h(D) > (L + 1)/s
  */
 static long
 modpoly_pickD(
@@ -3999,7 +4395,7 @@ modpoly_pickD(
     pari_err_BUG("modpoly_pickD");
 
   timer_start(&T);
-  d = inv_sparse_factor(inv);
+  d = (flags & MODPOLY_IGNORE_SPARSE_FACTOR) ? 1 : inv_sparse_factor(inv);
   /*d = ui_ceil_ratio(L + 1, d) + 1; */
   tmp = (L + 1) / d;
   d = ((tmp * d < (L + 1)) ? tmp + 1 : tmp);
@@ -4316,173 +4712,6 @@ modpoly_pickD(
   return Dcnt;
 }
 
-/*
- * Calculate solutions (p, t) to the norm equation
- *
- *   4 p = t^2 - v^2 L^2 D   (*)
- *
- * corresponding to the descriminant described by Dinfo.
- *
- * INPUT:
- * - max: length of primes and traces
- * - xprimes: p to exclude from primes (if they arise)
- * - xcnt: length of xprimes
- * - minbits: sum of log2(p) must be larger than this
- * - Dinfo: discriminant, invariant and L for which we seek solutions
- *   to (*)
- *
- * OUTPUT:
- * - primes: array of p in (*)
- * - traces: array of t in (*)
- * - totbits: sum of log2(p) for p in primes.
- *
- * RETURN:
- * - the number of primes and traces found (these are always the same).
- *
- * NOTE: Any of primes, traces and totbits can be zero, in which case
- * these values are discarded after calculation (however it is not
- * permitted for traces to be zero if primes is non-zero).  xprimes
- * can be zero, in which case it is treated as empty.
- */
-static long
-modpoly_pickD_primes(
-  ulong *primes, ulong *traces, long max, ulong *xprimes, long xcnt,
-  long *totbits, long minbits, modpoly_disc_info *Dinfo)
-{
-  double bits;
-  long D, m, n, vcnt, pfilter, one_prime, inv;
-  ulong maxp;
-  register ulong a1, a2, v, t, p, a1_start, a1_delta, L0, L1, L, absD;
-  /* FF_BITS = BITS_IN_LONG - NAIL_BITS (latter is 2 or 7) */
-  ulong FF_BITS = BITS_IN_LONG - 2;
-
-  D = Dinfo->D1;
-  L0 = Dinfo->L0;
-  L1 = Dinfo->L1;
-  L = Dinfo->L;
-  inv = Dinfo->inv;
-
-  absD = -D;
-
-  /* make sure pfilter and D don't preclude the possibility of p=(t^2-v^2D)/4 being prime */
-  pfilter = inv_pfilter(inv);
-  if ((pfilter & IQ_FILTER_1MOD3) && ! (D % 3))
-    return 0;
-  if ((pfilter & IQ_FILTER_1MOD4) && ! (D & 0xF))
-    return 0;
-
-  /* Naively estimate the number of primes satisfying 4p=t^2-L^2D
-   * with t=2 mod L and pfilter using the PNT this is roughly #{t:
-   * t^2 < max p and t=2 mod L} / pi(max p) * filter_density, where
-   * filter_density is 1, 2, or 4 depending on pfilter.  If this
-   * quantity is already more than twice the number of bits we need,
-   * assume that, barring some obstruction, we should have no problem
-   * getting enough primes.  In this case we just verify we can get
-   * one prime (which should always be true, assumingly we chose D
-   * properly). */
-  one_prime = 0;
-  if (totbits)
-    *totbits = 0;
-  if (max <= 1 && ! one_prime) {
-    p = ((pfilter & IQ_FILTER_1MOD3) ? 2 : 1) * ((pfilter & IQ_FILTER_1MOD4) ? 2 : 1);
-    one_prime = (1UL << ((FF_BITS+1)/2)) * (log2(L*L*(-D))-1)
-        > p*L*minbits*FF_BITS*LOG2;
-    if (one_prime && totbits)
-      *totbits = minbits+1;   /* lie */
-  }
-
-  m = n = 0;
-  bits = 0.0;
-  maxp = 0;
-  for (v = 1; v < 100 && bits < minbits; v++) {
-    /* Don't allow v dividing the conductor. */
-    if (ugcd(absD, v) != 1)
-      continue;
-    /* can't get odd p with D=1 mod 8 unless v is even */
-    if ((v & 1) && (D & 7) == 1)
-      continue;
-    /* don't use v divisible by 4 for L0=2 (we could remove this restriction, for a cost) */
-    if (L0 == 2 && !(v & 3))
-      continue;
-    /* can't get p=3mod4 if v^2D is 0 mod 16 */
-    if ((pfilter & IQ_FILTER_1MOD4) && !((v*v*D) & 0xF))
-      continue;
-    if ((pfilter & IQ_FILTER_1MOD3) && !(v%3) )
-      continue;
-    /* avoid L0-volcanos with non-zero height */
-    if (L0 != 2 && ! (v % L0))
-      continue;
-    /* ditto for L1 */
-    if (L1 && !(v % L1))
-      continue;
-    vcnt = 0;
-    if ((v*v*absD)/4 > (1L<<FF_BITS)/(L*L))
-      break;
-    if (((v*D) & 1)) {
-      a1_start = 1;
-      a1_delta = 2;
-    } else {
-      a1_start = (((v*v*D) & 7) ? 2 : 0 );
-      a1_delta = 4;
-    }
-    for (a1 = a1_start; bits < minbits; a1 += a1_delta) {
-      a2 = (a1*a1 + v*v*absD) >> 2;
-      if ( !(a2 % L))
-        continue;
-      t = a1*L + 2;
-      p = a2*L*L + t - 1;
-      if ( !(p & 1))
-        pari_err_BUG("modpoly_pickD_primes");
-      /* double check calculation just in case of overflow or other weirdness */
-      if (t*t + v*v*L*L*absD != 4*p)
-        pari_err_BUG("modpoly_pickD_primes");
-      if (p > (1UL<<FF_BITS))
-        break;
-      if (xprimes) {
-        while (m < xcnt && xprimes[m] < p)
-          m++;
-        if (m < xcnt && p == xprimes[m]) {
-          dbg_printf(1)("skipping duplicate prime %ld\n", p);
-          continue;
-        }
-      }
-      if ( ! uisprime(p))
-        continue;
-      if ( ! inv_good_prime(p, inv))
-        continue;
-      if (primes) {
-        /* ulong vLp, vLm; */
-        if (n >= max)
-          goto done;
-        /* TODO: Implement test to filter primes that lead to
-         * L-valuation != 2 */
-        primes[n] = p;
-        traces[n] = t;
-      }
-      n++;
-      vcnt++;
-      bits += log2(p);
-      if (p > maxp)
-        maxp = p;
-      if (one_prime)
-        goto done;
-    }
-    if (vcnt)
-      dbg_printf(3)("%ld primes with v=%ld, maxp=%ld (%.2f bits)\n",
-                 vcnt, v, maxp, log2(maxp));
-  }
-done:
-  if ( ! n) {
-    dbg_printf(3)("check_primes failed completely for D=%ld\n", D);
-    return 0;
-  }
-  dbg_printf(3)("D=%ld: Found %ld primes totalling %0.2f of %ld bits\n",
-             D, n, bits, minbits);
-  if (totbits && ! *totbits)
-    *totbits = (long)bits;
-  return n;
-}
-
 static int
 _qsort_cmp(const void *a, const void *b)
 {
@@ -4645,7 +4874,7 @@ scanD0(long *tablelen, long *minD, long maxD, long maxh, long L0)
  */
 static long
 discriminant_with_classno_at_least(
-  modpoly_disc_info Ds[MODPOLY_MAX_DCNT], long L, long inv)
+  modpoly_disc_info Ds[MODPOLY_MAX_DCNT], long L, long inv, long ignore_sparse)
 {
   enum { SMALL_L_BOUND = 101 };
   long max_max_D = 160000 * (inv ? 2 : 1);
@@ -4670,10 +4899,12 @@ discriminant_with_classno_at_least(
    * under 250ms in most cases. */
   maxD = 10000;
   /* Allow the class number to overshoot L by 50%.  Must be at least
-   * 1.1*L, and higher values don't seem to provide much benefit. */
-  maxh = 1.5 * L;
+   * 1.1*L, and higher values don't seem to provide much benefit,
+   * except when L is small, in which case it's necessary to get any
+   * discriminant at all in some cases. */
+  maxh = (L / s < SMALL_L_BOUND) ? 10 * L : 1.5 * L;
 
-  flags = 0;
+  flags = ignore_sparse ? MODPOLY_IGNORE_SPARSE_FACTOR : 0;
   L0 = select_L0(L, inv, 0);
   max_L1 = L / 2 + 2;    /* for L=11 we need L1=7 for j */
   minbits = modpoly_height_bound(L, inv);

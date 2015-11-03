@@ -309,29 +309,20 @@ GEN enum_j_with_endo_ring(
 #define INV_F4      4
 #define INV_G2      5
 #define INV_W2W3    6
-#define INV_W7E2    7
 #define INV_F8      8
 #define INV_W3W3    9
 #define INV_W2W5    10
 #define INV_W2W7    14
 #define INV_W3W5    15
-/* 6th root of the canonical power, not a class invariant */
-#define INV_W3E2    19
-#define INV_W5E2    20
 #define INV_W3W7    21
-#define INV_W2W11E2 22
 #define INV_W2W3E2  23
 #define INV_W2W5E2  24
-#define INV_W5W5    25
 #define INV_W2W13   26
 #define INV_W2W7E2  27
 #define INV_W3W3E2  28
-#define INV_W3W11E2 33
-#define INV_W2W17   34
+#define INV_W5W7    35
+#define INV_W3W13   39
 
-#define INV_SINGLE_ETA         400
-#define INV_SINGLE_ETA_END     500
-#define INV_SINGLE_ETA_MAX_N   100
 /* canonical double eta-quotients w_{p1,p2}^s are specified as 500 +
  * p1*p2 where p1*p2 < 500 */
 #define INV_DOUBLE_ETA         500
@@ -344,7 +335,13 @@ long inv_degree(long *p1, long *p2, long inv);
 double inv_height_factor(long inv);
 int inv_good_discriminant(long D, long inv);
 int inv_good_prime(long p, long inv);
+int inv_weber(long inv);
+int inv_double_eta(long inv);
+int inv_j_from_2double_eta(long inv, ulong *j, ulong x0, ulong x1, ulong p, ulong pi);
 ulong modfn_root(ulong j, norm_eqn_t ne, long inv);
+GEN qfb_nform(long D, long n);
+ulong Flx_deg1_root(GEN f, ulong p);
+
 
 /* Internal polclass and polmodular functions, to allow sharing
  * modular polynomial cache */

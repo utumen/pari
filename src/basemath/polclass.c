@@ -674,6 +674,7 @@ height_margin(long inv, long D)
     return 64;  /* Verified for "many" discriminants up to about -350000 */
   if (inv == INV_G2)
     return 5;
+
   return 0;
 }
 
@@ -1060,13 +1061,38 @@ Flv_powsum_pre(GEN v, ulong n, ulong p, ulong pi)
   return psum;
 }
 
+INLINE int
+inv_has_sign_ambiguity(long inv)
+{
+  switch (inv) {
+  case INV_F:
+  case INV_F3:
+  case INV_W2W3E2:
+  case INV_W2W7E2:
+  case INV_W2W3:
+  case INV_W2W5:
+  case INV_W2W7:
+  case INV_W3W3:
+  case INV_W2W13:
+  case INV_W3W7:
+    return 1;
+  }
+  return 0;
+}
+
+INLINE int
+inv_units(int inv)
+{
+  return inv_double_eta(inv) || inv_weber(inv);
+}
+
 INLINE void
 adjust_signs(GEN js, ulong p, ulong pi, long inv, GEN T, long e)
 {
-  if (inv == INV_F) {
+  if (inv_has_sign_ambiguity(inv)) {
     long negate = 0;
     long h = lg(js) - 1;
-    if (h & 1) {
+    if ((h & 1) && inv_units(inv)) {
       ulong prod = Flv_prod_pre(js, p, pi);
       if (prod != p - 1) {
         if (prod != 1)
@@ -1088,6 +1114,8 @@ adjust_signs(GEN js, ulong p, ulong pi, long inv, GEN T, long e)
   }
 }
 
+/* FIXME: Put this in paripriv.h or wherever */
+ulong modfn_unambiguous_root(long inv, ulong j0, norm_eqn_t ne, GEN jdb);
 
 static ulong
 find_jinv(
@@ -1095,7 +1123,7 @@ find_jinv(
   norm_eqn_t ne, long inv, long rho_inv, GEN jdb)
 {
   long found;
-  ulong j;
+  ulong j, r;
   do {
     long tries;
     ulong j_t = 0;
@@ -1112,7 +1140,12 @@ find_jinv(
     ++*endo_tries;
   } while ( ! found);
 
-  return modfn_root(j, ne, inv);
+  /* FIXME: Clean this up */
+  if (inv_double_eta(inv)) {
+    r = modfn_unambiguous_root(inv, j, ne, jdb);
+  } else
+    r = modfn_root(j, ne, inv);
+  return r;
 }
 
 
@@ -1142,6 +1175,36 @@ polclass_roots_modp(
   return gerepileupto(av, res);
 }
 
+INLINE int
+inv_inverted_involution(long inv)
+{
+  return inv_double_eta(inv);
+}
+
+INLINE int
+inv_negated_involution(long inv)
+{
+  /* determined by trial and error */
+  return inv == INV_F || inv == INV_W3W5 || inv == INV_W3W7
+    || inv == INV_W3W3;
+}
+
+INLINE void
+adjust_orientation(long inv, GEN v, long e, ulong p, ulong pi)
+{
+  ulong j0 = uel(v, 1), je = uel(v, e);
+
+  if ( ! inv_j_from_2double_eta(inv, NULL, j0, je, p, pi)) {
+    if (inv_inverted_involution(inv))
+      Flv_inv_pre_inplace(v, p, pi);
+    /* FIXME: Enable? */
+    /*
+    if (inv_negated_involution(inv))
+      Flv_neg_inplace(v, p);
+    */
+  }
+}
+
 
 static void
 polclass_psum(
@@ -1151,12 +1214,12 @@ polclass_psum(
    * the correct answer. */
   enum { MIN_STAB_CNT = 3 };
 
-  if (inv == INV_F) {
+  if (inv_has_sign_ambiguity(inv)) {
     pari_sp av = avma;
     GEN psum_sqr, P;
     long i, e, stabcnt, nprimes = lg(primes) - 1;
 
-    if (h & 1) {
+    if ((h & 1) && inv_units(inv)) {
       *psum = gen_1;
       *d = 0;
       return;
@@ -1208,9 +1271,10 @@ polclass0(long D, long inv, long xvar, GEN *db)
   pari_sp av = avma;
   GEN primes;
   long n_curves_tested = 0;
-  long nprimes, i, e;
+  long nprimes, i, e, ni, reorient;
   GEN psum, P, H, plist, pilist;
   ulong u, h, L, maxL, vfactors, biggest_v;
+  long p1, p2;
   GEN pcp;
   static const long k = 2;
   static const double delta = 0.5;
@@ -1243,7 +1307,26 @@ polclass0(long D, long inv, long xvar, GEN *db)
       polmodular_db_add_level(db, SMALL_PRIMES[i], INV_J);
     vfactors >>= 1;
   }
+  (void) inv_degree(&p1, &p2, inv);
+  if (p1 > 1)
+    polmodular_db_add_level(db, p1, INV_J);
+  if (p2 > 1)
+    polmodular_db_add_level(db, p2, INV_J);
   polmodular_db_add_levels(db, PCP_GEN_NORMS(pcp), inv);
+
+  /* FIXME: Clean this up */
+  {
+    GEN N;
+    long p1, p2, n = inv_degree(&p1, &p2, inv);
+    reorient = inv_double_eta(inv) && kross(D, p1) && kross(D, p2);
+    if (reorient) {
+      N = qfb_nform(D, n);
+      /* FIXME: Do a hash look up in minimal_polycyclic_presentation() */
+      ni = vecsmall_isin(PCP_QFI_TABLE(pcp), itou(gel(N, 1)));
+      if (ni > h)
+        pari_err_BUG("polclass0");
+    }
+  }
 
   nprimes = lg(primes) - 1;
   H = cgetg(nprimes + 1, t_VEC);
@@ -1263,8 +1346,16 @@ polclass0(long D, long inv, long xvar, GEN *db)
   }
   if (DEBUGLEVEL) err_printf("\n");
 
-  polclass_psum(&psum, &e, H, plist, pilist, h, inv);
+  if (reorient) {
+    for (i = 1; i <= nprimes; ++i) {
+      GEN v = gel(H, i);
+      ulong p = uel(plist, i), pi = uel(pilist, i);
+      adjust_orientation(inv, v, ni, p, pi);
+    }
+  }
 
+  // FIXME: if (inv_ambiguous_sign(inv)) {
+  polclass_psum(&psum, &e, H, plist, pilist, h, inv);
   for (i = 1; i <= nprimes; ++i) {
     GEN v = gel(H, i);
     GEN pol;
@@ -1276,9 +1367,9 @@ polclass0(long D, long inv, long xvar, GEN *db)
   }
 
   dbg_printf(1)("Total number of curves tested: %ld\n", n_curves_tested);
+  H = ncV_chinese_center(H, plist, &P);
   dbg_printf(1)("Result height: %.2f\n",
              dbllog2r(itor(gsupnorm(H, DEFAULTPREC), DEFAULTPREC)));
-  H = ncV_chinese_center(H, plist, &P);
   return gerepilecopy(av, RgV_to_RgX(H, xvar));
 }
 
