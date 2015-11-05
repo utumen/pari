@@ -334,7 +334,7 @@ gequal_wrapper(void *x, void *y)
  * This is Sutherland 2009, Algorithm 2.2 (p16).
  */
 static GEN
-minimal_polycyclic_presentation(ulong h, long D, ulong u, long inv)
+minimal_polycyclic_presentation(long *ni, ulong h, long D, ulong u, long inv)
 {
   pari_sp av = avma;
   ulong i, curr_p = 1, nelts = 1;
@@ -400,6 +400,13 @@ minimal_polycyclic_presentation(ulong h, long D, ulong u, long inv)
       }
     }
   }
+
+  if (ni) {
+    GEN N = qfb_nform(D, *ni);
+    hashentry *e = hash_search(tbl, N);
+    *ni = itos((GEN) e->val);
+  }
+
   /* Put the a-values in gel(pcp, 4). */
   for (i = 2; i <= h; ++i)
     gel(pcp, 4)[i] = itou(gmael(T, i, 1));
@@ -1141,9 +1148,9 @@ find_jinv(
   } while ( ! found);
 
   /* FIXME: Clean this up */
-  if (inv_double_eta(inv)) {
+  if (inv_double_eta(inv))
     r = modfn_unambiguous_root(inv, j, ne, jdb);
-  } else
+  else
     r = modfn_root(j, ne, inv);
   return r;
 }
@@ -1239,7 +1246,8 @@ polclass_psum(
         p = uel(primes, i);
         pi = uel(pilist, i);
         ps = Fl_div(Flv_powsum_pre(roots_modp, e, p, pi), e % p, p);
-        stab = Z_incremental_CRT(&psum_sqr, Fl_sqr_pre(ps, p, pi), &P, p);
+        ps = Fl_sqr_pre(ps, p, pi);
+        stab = Z_incremental_CRT(&psum_sqr, ps, &P, p);
 
         if (stab)
           ++stabcnt;
@@ -1291,7 +1299,9 @@ polclass0(long D, long inv, long xvar, GEN *db)
 
   dbg_printf(1)("D = %ld, conductor = %ld, inv = %ld\n", D, u, inv);
 
-  pcp = minimal_polycyclic_presentation(h, D, u, inv);
+  ni = inv_degree(&p1, &p2, inv);
+  reorient = inv_double_eta(inv) && kross(D, p1) && kross(D, p2);
+  pcp = minimal_polycyclic_presentation(reorient ? &ni : NULL, h, D, u, inv);
   primes = select_classpoly_primes(&vfactors, &biggest_v, D, inv, k, delta, pcp);
 
   /* Prepopulate *db with all the modpolys we might need */
@@ -1314,20 +1324,6 @@ polclass0(long D, long inv, long xvar, GEN *db)
     polmodular_db_add_level(db, p2, INV_J);
   polmodular_db_add_levels(db, PCP_GEN_NORMS(pcp), inv);
 
-  /* FIXME: Clean this up */
-  {
-    GEN N;
-    long p1, p2, n = inv_degree(&p1, &p2, inv);
-    reorient = inv_double_eta(inv) && kross(D, p1) && kross(D, p2);
-    if (reorient) {
-      N = qfb_nform(D, n);
-      /* FIXME: Do a hash look up in minimal_polycyclic_presentation() */
-      ni = vecsmall_isin(PCP_QFI_TABLE(pcp), itou(gel(N, 1)));
-      if (ni > h)
-        pari_err_BUG("polclass0");
-    }
-  }
-
   nprimes = lg(primes) - 1;
   H = cgetg(nprimes + 1, t_VEC);
   plist = cgetg(nprimes + 1, t_VECSMALL);
@@ -1346,6 +1342,15 @@ polclass0(long D, long inv, long xvar, GEN *db)
   }
   if (DEBUGLEVEL) err_printf("\n");
 
+  // FIXME: if (inv_has_sign_ambiguity(inv)) {
+  polclass_psum(&psum, &e, H, plist, pilist, h, inv);
+  for (i = 1; i <= nprimes; ++i) {
+    GEN v = gel(H, i);
+    ulong p = uel(plist, i), pi = uel(pilist, i);
+
+    adjust_signs(v, p, pi, inv, psum, e);
+  }
+
   if (reorient) {
     for (i = 1; i <= nprimes; ++i) {
       GEN v = gel(H, i);
@@ -1354,14 +1359,11 @@ polclass0(long D, long inv, long xvar, GEN *db)
     }
   }
 
-  // FIXME: if (inv_ambiguous_sign(inv)) {
-  polclass_psum(&psum, &e, H, plist, pilist, h, inv);
   for (i = 1; i <= nprimes; ++i) {
     GEN v = gel(H, i);
     GEN pol;
-    ulong p = uel(plist, i), pi = uel(pilist, i);
+    ulong p = uel(plist, i);
 
-    adjust_signs(v, p, pi, inv, psum, e);
     pol = Flv_roots_to_pol(v, p, xvar);
     gel(H, i) = Flx_to_Flv(pol, lg(pol) - 2);
   }

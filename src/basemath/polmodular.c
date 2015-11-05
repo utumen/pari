@@ -380,7 +380,7 @@ qfb_distinct_prods(long D, long p1, long p2)
 
   x = ! (gequal(gel(P1, 1), gel(P2, 1))
       && (gequal(gel(P1, 2), gel(P2, 2))
-          || gequal(gel(P1, 2), ginv(gel(P2, 2)))));
+          || gequal(gel(P1, 2), gneg(gel(P2, 2)))));
   avma = av;
   return x;
 }
@@ -738,7 +738,7 @@ inv_double_eta_from_2j(long inv, ulong j1, ulong j2, ulong p, ulong pi)
   f = Flx_double_eta_xpoly(inv, j1, p, pi);
   g = Flx_double_eta_xpoly(inv, j2, p, pi);
   d = Flx_gcd(f, g, p);
-  if (degpol(d) > 2
+  if (degpol(d) != 1
       || (r = Flx_oneroot(d, p)) == p
       || ! inv_root(inv, &r, r, p, pi))
     pari_err_BUG("inv_double_eta_from_2j");
@@ -751,15 +751,16 @@ modfn_unambiguous_root(long inv, ulong j0, norm_eqn_t ne, GEN jdb)
 {
   pari_sp av = avma;
   long p1, p2, v = ne->v;
-  long p1_depth, p2_depth;
+  long p1_depth, p2_depth, max_len = 2;
   ulong j1, *path, p = ne->p, pi = ne->pi;
-  GEN phi, path_;
+  GEN phi;
 
   (void) inv_degree(&p1, &p2, inv);
   p1_depth = u_lval(v, p1);
   p2_depth = (p1 == p2) ? p1_depth : u_lval(v, p2);
-  path_ = new_chunk(4 + maxss(p1_depth, p2_depth));
-  path = zv_to_ulongptr(path_);
+  /* FIXME: Factor out (ulong *)new_chunk as something like
+   * new_chunk_u */
+  path = (ulong *) new_chunk(maxss(p1_depth, p2_depth) + max_len + 1);
 
   path[0] = j0;
   phi = polmodular_db_getp(jdb, p1, p);
@@ -835,7 +836,7 @@ inv_j_from_2double_eta(long inv, ulong *j, ulong x0, ulong x1, ulong p, ulong pi
 
   x0 = inv_power(inv, x0, p, pi);
   x1 = inv_power(inv, x1, p, pi);
-  /* FIXME: This is "reads in" and reduces the double eta jpoly twice */
+  /* FIXME: This "reads in" and reduces the double eta jpoly twice */
   f = Flx_double_eta_jpoly(inv, x0, p, pi);
   g = Flx_double_eta_jpoly(inv, x1, p, pi);
   d = Flx_gcd(f, g, p);
