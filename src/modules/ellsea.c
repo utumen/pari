@@ -904,12 +904,12 @@ static GEN
 T1X(GEN a4,GEN a6,ulong ell,GEN e,ulong c,ulong q,GEN F,GEN p)
 {
   pari_sp av = avma;
-  if(q%2)
-    {
-      ulong qprime = (ell-1)/(2*q);
-      GEN ret = FpX_FpXQ_eval(e,FpXQ_autpow(gx(a4,a6,c,F,p),qprime,F,p),F,p);
-      return gerepilecopy(av,ret);
-    } else {
+  if (odd(q))
+  {
+    ulong qprime = (ell-1)/(2*q);
+    GEN ret = FpX_FpXQ_eval(e,FpXQ_autpow(gx(a4,a6,c,F,p),qprime,F,p),F,p);
+    return gerepilecopy(av,ret);
+  } else {
     ulong qprime = (ell-1)/(q);
     GEN v_tmp = mkvec2(gx(a4, a6, c, F, p), gy(a4, a6, c, F, p));
     GEN pxy = FpXQ_autsum(v_tmp,qprime,F,p);
@@ -920,6 +920,7 @@ T1X(GEN a4,GEN a6,ulong ell,GEN e,ulong c,ulong q,GEN F,GEN p)
   }
 }
 /******* Computing C such that C(alpha) = beta    **********/
+
 static GEN
 trace_calc(GEN f,GEN p)
 {
