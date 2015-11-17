@@ -807,7 +807,7 @@ choose_q(ulong ell)
 }
 
 static GEN
-gx(GEN a4,GEN a6,ulong m,GEN F,GEN p)
+get_gx(GEN a4,GEN a6,ulong m,GEN F,GEN p)
 {
   pari_sp av = avma;
   GEN equ = FpX_rem(FpX_mulu(mkpoln(4,gen_1,gen_0,a4,a6),4,p),F,p);
@@ -829,7 +829,7 @@ gx(GEN a4,GEN a6,ulong m,GEN F,GEN p)
 }
 
 static GEN
-gy(GEN a4,GEN a6,ulong m,GEN F,GEN p)
+get_gy(GEN a4,GEN a6,ulong m,GEN F,GEN p)
 {
   pari_sp av = avma;
   GEN equ = FpXQ_sqr(FpX_mulu(mkpoln(4,gen_1,gen_0,a4,a6),4,p),F,p);
@@ -864,16 +864,16 @@ gy(GEN a4,GEN a6,ulong m,GEN F,GEN p)
 }
 
 static GEN
-T0X(GEN a4,GEN a6,ulong c,ulong q,ulong b,GEN F,GEN p)
+T0X(GEN gx, GEN gy, ulong q, ulong b, GEN F, GEN p)
 {
   GEN U,V,W,tmp1,v;
   if (odd(q))
   {
-    U = FpXQ_autpow(gx(a4, a6, c, F, p), q, F, p);
+    U = FpXQ_autpow(gx, q, F, p);
     V = pol_x(0);
     W = gel(FpXQ_auttrace(mkvec2(U, V), b, F, p), 2);
   } else {
-    v = mkvec2(gx(a4, a6, c, F, p), gy(a4, a6, c, F, p));
+    v = mkvec2(gx, gy);
     U = FpXQ_autsum(v,q,F,p);
     V = mkvec2(pol_x(0), pol_1(0));
     W = mkvec2(pol_0(0), pol_0(0));
@@ -901,17 +901,17 @@ T0X(GEN a4,GEN a6,ulong c,ulong q,ulong b,GEN F,GEN p)
 }
 
 static GEN
-T1X(GEN a4,GEN a6,ulong ell,GEN e,ulong c,ulong q,GEN F,GEN p)
+T1X(GEN gx, GEN gy, ulong ell, GEN e, ulong q, GEN F, GEN p)
 {
   pari_sp av = avma;
   if (odd(q))
   {
     ulong qprime = (ell-1)/(2*q);
-    GEN ret = FpX_FpXQ_eval(e,FpXQ_autpow(gx(a4,a6,c,F,p),qprime,F,p),F,p);
+    GEN ret = FpX_FpXQ_eval(e,FpXQ_autpow(gx,qprime,F,p),F,p);
     return gerepilecopy(av,ret);
   } else {
     ulong qprime = (ell-1)/(q);
-    GEN v_tmp = mkvec2(gx(a4, a6, c, F, p), gy(a4, a6, c, F, p));
+    GEN v_tmp = mkvec2(gx, gy);
     GEN pxy = FpXQ_autsum(v_tmp,qprime,F,p);
     GEN ret = cgetg(3,t_VEC);
     gel(ret,1)= FpX_FpXQ_eval(gel(e,1),gel(pxy,1),F,p);
@@ -1005,11 +1005,13 @@ log_eigenvalue(GEN a4,GEN a6,ulong c,ulong q,ulong ell,GEN Fl,GEN p)
 {
   pari_sp av = avma;
   pari_timer Tt;
-  if(q%2==1){
+  GEN gx = get_gx(a4, a6, c, Fl, p);
+  GEN gy = odd(q) ? NULL: get_gy(a4, a6, c, Fl, p);
+  if (odd(q)){
     ulong qprime = (ell>>1)/q ;
     timer_start(&Tt);
-    GEN e0 = T0X(a4,a6,c,q,qprime,Fl,p);
-    GEN e1 = T1X(a4,a6,ell,e0,c,q,Fl,p);
+    GEN e0 = T0X(gx,gy,q,qprime,Fl,p);
+    GEN e1 = T1X(gx,gy,ell,e0,q,Fl,p);
     GEN  M = FpXQ_minpoly(e0,Fl,p);
     GEN eM = FpX_get_red(M,p);
     if (degree(M)<0){pari_err_BUG("log_eigenvalue (minpol)");return(-1);}
@@ -1024,9 +1026,9 @@ log_eigenvalue(GEN a4,GEN a6,ulong c,ulong q,ulong ell,GEN Fl,GEN p)
   } else {
     ulong qprime = (ell-1)/q;
     timer_start(&Tt);
-    GEN e = T0X(a4,a6,c,q,qprime,Fl,p);
+    GEN e = T0X(gx,gy,q,qprime,Fl,p);
     GEN e0 = gel(e,2);
-    GEN e1 = gel(T1X(a4,a6,ell,e,c,q,Fl,p),2);
+    GEN e1 = gel(T1X(gx,gy,ell,e,q,Fl,p),2);
     GEN e0b = FpXQ_mul(mkpoln(4,gen_1,gen_0,a4,a6),FpXQ_sqr(e0,Fl,p),Fl,p);
     GEN e1b =  FpXQ_div(e1,e0,Fl,p);
     GEN N = FpXQ_minpoly(e0b,Fl,p);
