@@ -1936,7 +1936,7 @@ divpol_f2(GEN t, GEN a4, GEN a6, GEN r2, long n, struct divpol_red *r)
 static GEN
 divpol_ff(GEN t, GEN a4, GEN a6, GEN r2, long n, struct divpol_red *r)
 {
-  if(gmael(t,3,n)) return gmael(t,3,n);
+  if (gmael(t,3,n)) return gmael(t,3,n);
   if (n<=4) return divpol(t,a4,a6,r2,n,r);
   gmael(t,3,n) = _rmul(divpol(t,a4,a6,r2,n,r), divpol(t,a4,a6,r2,n-2,r),r);
   return gmael(t,3,n);
@@ -1991,20 +1991,25 @@ divpol(GEN t, GEN a4, GEN a6, GEN r2, long n, struct divpol_red *r)
   return res;
 }
 
+static GEN
+bmodel(GEN a4, GEN a6, GEN T, GEN p, struct divpol_red *r)
+{
+  return FqX_mulu(_red(mkpoln(4, gen_1, gen_0, a4, a6), r), 4, T, p);
+}
+
 /*Computes the n-division polynomial modulo the polynomial h \in Fq[x] */
 GEN
 Fq_elldivpolmod(GEN a4, GEN a6, long n, GEN h, GEN T, GEN p)
 {
   struct divpol_red r;
   pari_sp ltop = avma;
-  GEN t, rhs, r2;
+  GEN t, r2;
   if (n == 0) return scalarpol(gen_0,0);
   if (n <= 2) return scalarpol(gen_1,0);
   r.h=h; r.T=T;
   r.p=p;
   t  = mkvec3(const_vec(n, NULL),const_vec(n, NULL),const_vec(n, NULL));
-  rhs = FqX_mulu(_red(mkpoln(4, gen_1, gen_0, a4, a6), &r), 4, T, p);
-  r2 = _rsqr(rhs,&r);
+  r2 = _rsqr(bmodel(a4, a6, t, p, &r), &r);
   return gerepilecopy(ltop, divpol(t,a4,a6,r2,n,&r));
 }
 
@@ -2018,4 +2023,26 @@ GEN
 Fp_elldivpol(GEN a4, GEN a6, long n, GEN p)
 {
   return Fq_elldivpolmod(a4,a6,n,NULL,NULL,p);
+}
+
+GEN
+Fq_ellxnmod(GEN a4, GEN a6, long n, GEN h, GEN T, GEN p)
+{
+  pari_sp av = avma;
+  GEN A, B;
+  struct divpol_red r;
+  GEN t, rhs, r2, f2, u;
+  r.h = h; r.T = T; r.p = p;
+  t = mkvec3(const_vec(n+1, NULL),const_vec(n+1, NULL),const_vec(n+1, NULL));
+  rhs = bmodel(a4, a6, T, p, &r);
+  r2 = _rsqr(rhs, &r);
+  f2 = divpol_f2(t, a4, a6, r2, n, &r);
+  u  = divpol_ff(t, a4, a6, r2, n+1, &r);
+  if (!odd(n))
+    A = _rmul(f2, rhs, &r);
+  else
+  { A = f2; u = _rmul(u, rhs, &r); }
+  /* A = psi_n^2, u = psi_{n-1} psi_{n+1} */
+  B = FqX_sub(_red(RgX_shift(A,1), &r), u, T, p);
+  return gerepilecopy(av, mkvec2(B, A));
 }
