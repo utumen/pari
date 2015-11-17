@@ -806,26 +806,18 @@ choose_q(ulong ell)
     }
 }
 
-static GEN
-get_gx(GEN a4,GEN a6,ulong m,GEN F,GEN p)
+GEN Fq_ellxnmod(GEN a4, GEN a6, long n, GEN h, GEN T, GEN p);
+
+GEN
+get_gx(GEN a4, GEN a6, ulong m, GEN F, GEN p)
 {
   pari_sp av = avma;
-  GEN equ = FpX_rem(FpX_mulu(mkpoln(4,gen_1,gen_0,a4,a6),4,p),F,p);
-  if(m==0) {avma = av; return pol_0(0);}
-  if(m==1) {avma = av; return pol_x(0);}
-  if(m%2==0) {
-    GEN denom = FpXQ_inv(FpXQ_mul(equ,FpXQ_sqr(Fp_elldivpol(a4,a6,m,p),F,p),F,p),F,p);
-    GEN t1 = FpXQ_mul(Fp_elldivpol(a4,a6,m-1,p),Fp_elldivpol(a4,a6,m+1,p),F,p);
-    GEN ret = FpX_rem(FpX_sub(pol_x(0),FpXQ_mul(t1,denom,F,p),p),F,p);
-    return gerepilecopy(av,ret);
-  }
-  else {
-    GEN denom = FpXQ_inv(FpXQ_sqr(Fp_elldivpol(a4,a6,m,p),F,p),F,p);
-    GEN t1 = FpXQ_mul(Fp_elldivpol(a4,a6,m+1,p),Fp_elldivpol(a4,a6,m-1,p),F,p);
-    GEN t2 = FpXQ_mul(t1,equ,F,p);
-    GEN ret = FpX_sub(pol_x(0),FpXQ_mul(t2,denom,F,p),p);
-    return gerepilecopy(av,ret);
-  }
+  GEN xn, ret;
+  if(m == 0) return pol_0(0);
+  if(m == 1) return pol_x(0);
+  xn = Fq_ellxnmod(a4, a6, m, F, NULL, p);
+  ret = FpXQ_div(gel(xn,1), gel(xn, 2), F, p);
+  return gerepilecopy(av, ret);
 }
 
 static GEN
