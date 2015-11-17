@@ -867,22 +867,11 @@ static GEN
 T0X(GEN a4,GEN a6,ulong c,ulong q,ulong b,GEN F,GEN p)
 {
   GEN U,V,W,tmp1,v;
-  if(q%2){
-    U = FpXQ_autpow(gx(a4,a6,c,F,p),q,F,p);
+  if (odd(q))
+  {
+    U = FpXQ_autpow(gx(a4, a6, c, F, p), q, F, p);
     V = pol_x(0);
-    W = pol_0(0);
-    while(b>0){
-      if(b%2==0)
-        {
-          V = FpX_add(FpX_FpXQ_eval(V,U,F,p),V,p);
-          U = FpX_FpXQ_eval(U,U,F,p);
-        } else {
-        W = FpX_add(FpX_FpXQ_eval(W,U,F,p),V,p);
-        V = FpX_add(FpX_FpXQ_eval(V,U,F,p),V,p);
-        U = FpX_FpXQ_eval(U,U,F,p);
-      }
-      b = b>>1;
-    }
+    W = gel(FpXQ_auttrace(mkvec2(U, V), b, F, p), 2);
   } else {
     v = mkvec2(gx(a4, a6, c, F, p), gy(a4, a6, c, F, p));
     U = FpXQ_autsum(v,q,F,p);
