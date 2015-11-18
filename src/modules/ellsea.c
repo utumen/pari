@@ -857,7 +857,7 @@ FpXQ_autsumsum(GEN x, ulong n, GEN T, GEN p)
 static GEN
 T0X(GEN gxy, ulong q, ulong b, GEN F, GEN p)
 {
-  GEN U,V,W,tmp1;
+  GEN U,V,W;
   if (odd(q))
   {
     U = FpXQ_autpow(gel(gxy, 1), q, F, p);
