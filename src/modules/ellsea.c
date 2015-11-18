@@ -939,14 +939,14 @@ bsgs_mms(GEN C,GEN Tp,GEN M,GEN p)
   long q = get_Flx_degree(M);
   ulong r = usqrt(q)+1,i,j;
   GEN Ci = FpXQ_autpowers(C,r,M,p);
-  GEN C_tilde = FpXQ_autpow(C,q-r,M,p);
+  GEN C_tilde = FpXQ_powers(FpXQ_autpow(C,q-r,M,p), r, M, p);
   GEN C_tj = pol_x(0);
   GEN T_pj = Tp;
-  for(j=0;j<r+1;j++){
-    for(i=0;i<r+1;i++){
-      if(gequal(gel(Ci,i+1),T_pj)){avma = av; return i+j*r;}
-    }
-    C_tj = FpX_FpXQ_eval(C_tj,C_tilde,M,p);
+  for(j=0;j<r+1;j++)
+  {
+    for(i=0;i<r+1;i++)
+      if(gequal(gel(Ci,i+1),T_pj)) {avma = av; return i+j*r;}
+    C_tj = FpX_FpXQV_eval(C_tj,C_tilde,M,p);
     T_pj = FpX_FpXQ_eval(Tp,C_tj,M,p);
   }
   pari_printf("search failed!");
