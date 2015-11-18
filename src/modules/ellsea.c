@@ -819,6 +819,41 @@ get_gxy(GEN a4, GEN a6, ulong m, GEN F, GEN p, long flag)
                   FpXQ_div(gel(xn,3), gel(xn, 4), F, p));
 }
 
+struct _FpXQ {
+  GEN T, p, aut;
+};
+
+
+static GEN
+FpXQ_autsumsum_mul(void *E, GEN x, GEN y)
+{
+  struct _FpXQ *D = (struct _FpXQ*)E;
+  GEN T = D->T, p = D->p;
+  GEN phi1 = gel(x,1), a1 = gel(x,2), v1 = gel(x,3);
+  GEN phi2 = gel(y,1), a2 = gel(y,2), v2 = gel(y,3);
+  ulong d = brent_kung_optpow(maxss(degpol(phi2),degpol(a2)),4,1);
+  GEN V1 = FpXQ_powers(phi1, d, T, p);
+  GEN phi3 = FpX_FpXQV_eval(phi2, V1, T, p);
+  GEN aphi = FpX_FpXQV_eval(a2, V1, T, p);
+  GEN a3 = FpXQ_mul(a1, aphi, T, p);
+  GEN v1phi = FpX_FpXQV_eval(gel(v2,1), V1, T, p);
+  GEN v2phi = FpX_FpXQV_eval(gel(v2,2), V1, T, p);
+  GEN v31 = FpX_add(gel(v1,1), v1phi, p);
+  GEN v32 = FpX_add(gel(v1,2), FpXQ_mul(v2phi, a1, T, p), p);
+  return mkvec3(phi3, a3, mkvec2(v31, v32));
+}
+static GEN
+FpXQ_autsumsum_sqr(void *E, GEN x)
+{ return FpXQ_autsumsum_mul(E, x, x); }
+
+GEN
+FpXQ_autsumsum(GEN x, ulong n, GEN T, GEN p)
+{
+  struct _FpXQ D;
+  D.T = FpX_get_red(T, p); D.p = p;
+  return gen_powu(x,n,(void*)&D,FpXQ_autsumsum_sqr,FpXQ_autsumsum_mul);
+}
+
 static GEN
 T0X(GEN gxy, ulong q, ulong b, GEN F, GEN p)
 {
@@ -831,26 +866,7 @@ T0X(GEN gxy, ulong q, ulong b, GEN F, GEN p)
   } else {
     U = FpXQ_autsum(gxy,q,F,p);
     V = mkvec2(pol_x(0), pol_1(0));
-    W = mkvec2(pol_0(0), pol_0(0));
-    while(b>0){
-      if(b%2==0)
-        {
-          gel(V,1) = FpX_add(gel(V,1),FpX_FpXQ_eval(gel(V,1),gel(U,1),F,p),p);
-          tmp1 = FpXQ_mul(gel(U,2),FpX_FpXQ_eval(gel(V,2),gel(U,1),F,p),F,p);
-          gel(V,2) = FpX_add(tmp1,gel(V,2),p);
-          gel(U,2) = FpXQ_mul(gel(U,2),FpX_FpXQ_eval(gel(U,2),gel(U,1),F,p),F,p);
-          gel(U,1) = FpX_FpXQ_eval(gel(U,1),gel(U,1),F,p);
-        } else {
-        gel(W,1) = FpX_add(gel(V,1),FpX_FpXQ_eval(gel(W,1),gel(U,1),F,p),p);
-        tmp1 = FpXQ_mul(gel(U,2),FpX_FpXQ_eval(gel(W,2),gel(U,1),F,p),F,p);
-        gel(W,2) = FpX_add(gel(V,2),tmp1,p);
-        gel(V,1) = FpX_add(gel(V,1),FpX_FpXQ_eval(gel(V,1),gel(U,1),F,p),p);
-        gel(V,2) = FpX_add(gel(V,2),FpXQ_mul(gel(U,2),FpX_FpXQ_eval(gel(V,2),gel(U,1),F,p),F,p),p);
-        gel(U,2) = FpXQ_mul(gel(U,2),FpX_FpXQ_eval(gel(U,2),gel(U,1),F,p),F,p);
-        gel(U,1) = FpX_FpXQ_eval(gel(U,1),gel(U,1),F,p);
-      }
-      b = b>>1;
-    }
+    W = gel(FpXQ_autsumsum(mkvec3(gel(U,1), gel(U,2), V), b, F, p), 3);
   }
   return W;
 }
