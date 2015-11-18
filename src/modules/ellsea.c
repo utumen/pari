@@ -806,7 +806,7 @@ choose_q(ulong ell)
     }
 }
 
-GEN Fq_ellxnmod(GEN a4, GEN a6, long n, GEN h, GEN T, GEN p);
+GEN Fq_ellxnmod(GEN a4, GEN a6, long n, GEN h, GEN T, GEN p, long fl);
 
 GEN
 get_gx(GEN a4, GEN a6, ulong m, GEN F, GEN p)
@@ -815,13 +815,13 @@ get_gx(GEN a4, GEN a6, ulong m, GEN F, GEN p)
   GEN xn, ret;
   if(m == 0) return pol_0(0);
   if(m == 1) return pol_x(0);
-  xn = Fq_ellxnmod(a4, a6, m, F, NULL, p);
+  xn = Fq_ellxnmod(a4, a6, m, F, NULL, p, 0);
   ret = FpXQ_div(gel(xn,1), gel(xn, 2), F, p);
   return gerepilecopy(av, ret);
 }
 
 static GEN
-get_gy(GEN a4,GEN a6,ulong m,GEN F,GEN p)
+get_gy(GEN a4, GEN a6, ulong m, GEN F, GEN p)
 {
   pari_sp av = avma;
   GEN equ = FpXQ_sqr(FpX_mulu(mkpoln(4,gen_1,gen_0,a4,a6),4,p),F,p);

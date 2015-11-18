@@ -2026,23 +2026,34 @@ Fp_elldivpol(GEN a4, GEN a6, long n, GEN p)
 }
 
 GEN
-Fq_ellxnmod(GEN a4, GEN a6, long n, GEN h, GEN T, GEN p)
+Fq_ellxnmod(GEN a4, GEN a6, long n, GEN h, GEN T, GEN p, long fl)
 {
   pari_sp av = avma;
-  GEN A, B;
+  GEN X1, X2, Y1, Y2;
   struct divpol_red r;
-  GEN t, rhs, r2, f2, u;
+  GEN t, rhs, r2, f, f2, u;
   r.h = h; r.T = T; r.p = p;
-  t = mkvec3(const_vec(n+1, NULL),const_vec(n+1, NULL),const_vec(n+1, NULL));
+  t = mkvec3(const_vec(n+2, NULL),const_vec(n+2, NULL),const_vec(n+2, NULL));
   rhs = bmodel(a4, a6, T, p, &r);
   r2 = _rsqr(rhs, &r);
+  f  = divpol(t, a4, a6, r2, n, &r);
   f2 = divpol_f2(t, a4, a6, r2, n, &r);
   u  = divpol_ff(t, a4, a6, r2, n+1, &r);
   if (!odd(n))
-    A = _rmul(f2, rhs, &r);
+    X2 = _rmul(f2, rhs, &r);
   else
-  { A = f2; u = _rmul(u, rhs, &r); }
-  /* A = psi_n^2, u = psi_{n-1} psi_{n+1} */
-  B = FqX_sub(_red(RgX_shift(A,1), &r), u, T, p);
-  return gerepilecopy(av, mkvec2(B, A));
+  { X2 = f2; u = _rmul(u, rhs, &r); }
+  X1 = FqX_sub(_red(RgX_shift(X2, 1), &r), u, T, p);
+  if (fl==0) return gerepilecopy(av, mkvec2(X1, X2));
+  Y2 = _rmul(f, f2, &r);
+  if (!odd(n)) Y2 = _rmul(Y2, r2, &r);
+  GEN t1 = _rmul(divpol(t, a4, a6, r2, n+2,&r), divpol_f2(t, a4, a6, r2, n-1, &r), &r);
+  if (n == 2)
+    Y1 = t1;
+  else
+  {
+    GEN t2 = _rmul(divpol(t, a4, a6, r2, n-2,&r), divpol_f2(t, a4, a6, r2, n+1, &r), &r);
+    Y1 = FqX_sub(t1, t2, T, p);
+  }
+  return gerepilecopy(av,mkvec4(X1, X2, Y1, Y2));
 }
