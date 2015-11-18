@@ -882,10 +882,12 @@ T1X(GEN gxy, ulong ell, GEN e, ulong q, GEN F, GEN p)
     return gerepilecopy(av,ret);
   } else {
     ulong qprime = (ell-1)/(q);
+    long n = brent_kung_optpow(maxss(degpol(gel(e,1)),degpol(gel(e,2))),2,1);
     GEN pxy = FpXQ_autsum(gxy,qprime,F,p);
+    GEN x1  = FpXQ_powers(gel(pxy,1),n,F,p);
     GEN ret = cgetg(3,t_VEC);
-    gel(ret,1)= FpX_FpXQ_eval(gel(e,1),gel(pxy,1),F,p);
-    gel(ret,2)= FpXQ_mul(gel(pxy,2),FpX_FpXQ_eval(gel(e,2),gel(pxy,1),F,p),F,p);
+    gel(ret,1)= FpX_FpXQV_eval(gel(e,1),x1,F,p);
+    gel(ret,2)= FpXQ_mul(gel(pxy,2),FpX_FpXQV_eval(gel(e,2),x1,F,p),F,p);
     return gerepileupto(av,ret);
   }
 }
