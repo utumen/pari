@@ -822,10 +822,10 @@ get_gxy(GEN a4, GEN a6, ulong m, GEN F, GEN p, long flag)
 static GEN
 T0X(GEN gxy, ulong q, ulong b, GEN F, GEN p)
 {
-  GEN U,V,W,tmp1,v;
+  GEN U,V,W,tmp1;
   if (odd(q))
   {
-    U = FpXQ_autpow(gxy, q, F, p);
+    U = FpXQ_autpow(gel(gxy, 1), q, F, p);
     V = pol_x(0);
     W = gel(FpXQ_auttrace(mkvec2(U, V), b, F, p), 2);
   } else {
@@ -862,7 +862,7 @@ T1X(GEN gxy, ulong ell, GEN e, ulong q, GEN F, GEN p)
   if (odd(q))
   {
     ulong qprime = (ell-1)/(2*q);
-    GEN ret = FpX_FpXQ_eval(e,FpXQ_autpow(gxy,qprime,F,p),F,p);
+    GEN ret = FpX_FpXQ_eval(e,FpXQ_autpow(gel(gxy,1),qprime,F,p),F,p);
     return gerepilecopy(av,ret);
   } else {
     ulong qprime = (ell-1)/(q);
@@ -955,11 +955,10 @@ bsgs_mms(GEN C,GEN Tp,GEN M,GEN p)
 }
 
 static long
-log_eigenvalue(GEN a4,GEN a6,ulong c,ulong q,ulong ell,GEN Fl,GEN p)
+log_eigenvalue(GEN gxy, GEN a4,GEN a6,ulong c,ulong q,ulong ell,GEN Fl,GEN p)
 {
   pari_sp av = avma;
   pari_timer Tt;
-  GEN gxy = get_gxy(a4, a6, c, Fl, p, !odd(q));
   if (odd(q)){
     ulong qprime = (ell>>1)/q ;
     timer_start(&Tt);
@@ -1006,18 +1005,19 @@ find_eigenvalue(GEN a4,GEN a6,ulong ell,GEN f,GEN p)
   GEN eF = FpX_get_red(f,p);
   ulong c = pgener_Fl(ell);
   long nbprimefact = omegau(ell-1),i;
+  GEN gxy = get_gxy(a4, a6, c, eF, p, 1);
   if(nbprimefact<=2)
   {
     ulong q1 = choose_q(ell);
     ulong q2 = (ell-1)/q1;
     long r;
     if(q2==1){
-      r = log_eigenvalue(a4,a6,c,q1,ell,eF,p);
+      r = log_eigenvalue(gxy, a4,a6,c,q1,ell,eF,p);
       if(r<0) {pari_err_BUG("find_eigenvalue");return 0;}/*TO DO:use return code */
       return Fl_powu(c,(ulong)r,ell);
     }
     if(q1==2) {/* only computing log_eigenvalue(q2) and using Dewaghe's trick*/
-      r = log_eigenvalue(a4,a6,c,q2,ell,eF,p);
+      r = log_eigenvalue(gxy, a4,a6,c,q2,ell,eF,p);
       if(r<0) {pari_err_BUG("find_eigenvalue");return r;}
       ulong r1 = Fl_powu(c,(q2+1)*r+q2,ell);
       ulong r2 = Fl_powu(c,(q2+1)*r,ell);
@@ -1025,8 +1025,8 @@ find_eigenvalue(GEN a4,GEN a6,ulong ell,GEN f,GEN p)
       long kr = kronecker(resu,p);
       if(krouu(r1,ell)==kr){avma = av;return r1;}else{avma = av;return r2;}
     }
-    long r1 = log_eigenvalue(a4,a6,c,q1,ell,eF,p);
-    long r2 = log_eigenvalue(a4,a6,c,q2,ell,eF,p);
+    long r1 = log_eigenvalue(gxy, a4,a6,c,q1,ell,eF,p);
+    long r2 = log_eigenvalue(gxy, a4,a6,c,q2,ell,eF,p);
     if(r1<0 || r2<0){
       err_printf("eigenvalue search failed, r1 = %lu, r2 = %lu\n",r1,r2);
       return 0;/* TO DO: use return code */
@@ -1038,10 +1038,10 @@ find_eigenvalue(GEN a4,GEN a6,ulong ell,GEN f,GEN p)
     GEN A = cgetg(nbprimefact+1,t_VECSMALL);
     ulong r1,r2;
     for (i=2;i<=nbprimefact;i++){
-      A[i] = log_eigenvalue(a4,a6,c,fact_vec[i],ell,eF,p);
+      A[i] = log_eigenvalue(gxy,a4,a6,c,fact_vec[i],ell,eF,p);
     }
     if(fact_vec[1]!=2){
-      A[1] = log_eigenvalue(a4,a6,c,fact_vec[1],ell,eF,p);
+      A[1] = log_eigenvalue(gxy,a4,a6,c,fact_vec[1],ell,eF,p);
       GEN res = ZV_chinese(A,fact_vec,NULL);
       avma = av;
       return Fl_powu(c,itou(res),ell);
