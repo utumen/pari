@@ -570,25 +570,17 @@ compute_multiples(ulong n,GEN U,GEN V,GEN F, GEN a4, GEN a6, GEN fl, GEN p)
 /* transposed_mul computes tau o v ie the transpose of the matrix  */
 /* representing the "multiplication by tau" in Fp[x]/(f)       */
 
-static GEN
-FpXn_mul(GEN a, GEN b, long n, GEN p)
-{
-  return RgXn_red_shallow(FpX_mul(a, b, p), n);
-}
+GEN FpXQ_transmul_init(GEN tau, GEN T, GEN p);
+GEN FpXQ_transmul(GEN tau, GEN a, long n, GEN p);
 
 static GEN
 transposed_mul(GEN tau, GEN v,GEN h,GEN f,GEN p)
 {
   pari_sp ltop = avma;
-  long n = degpol(f),vf = varn(f);
-  GEN a  = RgV_to_RgX(v, vf);
-  GEN f_tilde = RgX_recip_shallow(f);
-  GEN b_tilde = RgX_recipspec_shallow(tau+2, lgpol(tau), n);
-  GEN t1 = RgX_shift_shallow(FpX_mul(f_tilde,a,p),-n);
-  GEN t2 = RgX_shift_shallow(FpX_mul(b_tilde,a,p),1-n);
-  GEN t3 = FpXn_mul(t1, FpX_mul(b_tilde,h,p),n-1,p);
-  GEN vec = RgX_to_RgC(FpX_sub(t2,RgX_shift_shallow(t3,1),p), n);
-  return gerepilecopy(ltop,vec);
+  long n = degpol(f);
+  GEN taui = FpXQ_transmul_init(tau, f, p);
+  GEN res = FpXQ_transmul(taui, v, n, p);
+  return gerepilecopy(ltop, res);
 }
 
 static GEN
@@ -648,10 +640,7 @@ rational_equ(GEN Xp,GEN multiples,ulong *ir,ulong *jr, ulong m,ulong ell, GEN fl
   ulong i, j;
   ulong n = degpol(fl);
   GEN h = FpX_invBarrett(fl,p);
-  GEN w = cgetg(n+1,t_VEC);
-  for(i=1;i<=n;i++){
-    gel(w,i)= randomi(p);
-  }
+  GEN w = random_FpX(n+1,0,p);
   /* Lw is a linear form used to evaluate efficiently equality between abscissae fractions  */
   GEN Lw = cgetg(2*m+1,t_VEC);
   for(i=1;i<=m;i++){
@@ -659,16 +648,18 @@ rational_equ(GEN Xp,GEN multiples,ulong *ir,ulong *jr, ulong m,ulong ell, GEN fl
     gel(Lw,2*i)=transposed_mul(gel(multiples,2*i),w,h,fl,p);
   }
   GEN cj,dj;
-  for(j=1;j<=m;j++){
-    cj = RgX_to_RgC(FpX_FpXQ_eval(gel(multiples,2*j-1),Xp,efl,p),n);
-    dj = RgX_to_RgC(FpX_FpXQ_eval(gel(multiples,2*j),Xp,efl,p),n);
-    for(i=1;i<=m;i++){
-      if(gequal(FpV_FpC_mul(gel(Lw,2*i-1),dj,p),FpV_FpC_mul(gel(Lw,2*i),cj,p))){
+  for(j=1;j<=m;j++)
+  {
+    cj = FpX_FpXQ_eval(gel(multiples,2*j-1),Xp,efl,p);
+    dj = FpX_FpXQ_eval(gel(multiples,2*j),Xp,efl,p);
+    for (i=1;i<=m;i++)
+      if (gequal(FpX_dotproduct(gel(Lw,2*i-1),dj,p),
+                 FpX_dotproduct(gel(Lw,2*i),cj,p)))
+      {
         *ir = i;*jr = j;
         avma = ltop;
         return Fl_div(i,j,ell);
       }
-    }
   }
   pari_err_BUG("bsgs (rational_equ)");
   return 0;/* NOT REACHED */
@@ -901,8 +892,8 @@ trace_calc(GEN f,GEN p)
   long n  = poldegree(f,0);
   GEN lf = FpX_mul(pol_x(0),polrecip(FpX_deriv(f,p)),p);
   GEN frac = mkrfrac(lf,polrecip(f));
-  GEN v = RgX_to_RgC(rfrac_to_ser(frac,n+2),n);
-  return gerepileupto(av,RgV_to_FpV(v,p));
+  GEN v = rfrac_to_ser(frac,n+2);
+  return gerepileupto(av,FpX_red(v,p));
 }
 
 static GEN
@@ -918,17 +909,17 @@ compute_trace(GEN alpha, GEN beta, GEN F, GEN p)
   long i,j,k;
   GEN v1 = zerovec(k1+1);
   gel(v1,1) = pol_1(0);
-  GEN v_tmp = zerovec(n);
+  GEN v_tmp = cgetg(n+2,t_POL);
   GEN v2 = zerovec(k1*k2);
   for(i=2;i<k1+2;i++)
     gel(v1,i)=FpXQ_mul(gel(v1,i-1),alpha,F,p);
   for(i=0;i<k2;i++){
     for(j=0;j<k1;j++){
       for(k=0;k<=degpol(gel(v1,j+1));k++)
-        gel(v_tmp,k+1)=polcoeff0(gel(v1,j+1),k,0);
-      gel(v2,i*k1+j+1)=FpV_dotproduct(v,v_tmp,p);
+        gel(v_tmp,k+2)=polcoeff0(gel(v1,j+1),k,0);
+      FpX_renormalize(v_tmp,k+2);
+      gel(v2,i*k1+j+1)=FpX_dotproduct(v,v_tmp,p);
     }
-    v_tmp = zerovec(n);
     v = transposed_mul(gel(v1,k1+1),v,h,f,p);
   }
   return v2;

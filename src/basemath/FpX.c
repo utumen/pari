@@ -1916,7 +1916,7 @@ FpXn_mul(GEN a, GEN b, long n, GEN p)
 /* Let v a linear form, return the linear form z->v(tau*z)
    that is, v*(M_tau) */
 
-static GEN
+GEN
 FpXQ_transmul_init(GEN tau, GEN T, GEN p)
 {
   GEN bht;
@@ -1936,7 +1936,7 @@ FpXQ_transmul_init(GEN tau, GEN T, GEN p)
   return mkvec3(bt, bht, ft);
 }
 
-static GEN
+GEN
 FpXQ_transmul(GEN tau, GEN a, long n, GEN p)
 {
   pari_sp ltop = avma;
