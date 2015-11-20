@@ -644,9 +644,10 @@ rational_equ(GEN Xp,GEN multiples,ulong *ir,ulong *jr, ulong m,ulong ell, GEN fl
   GEN w = random_FpX(n+1,0,p);
   /* Lw is a linear form used to evaluate efficiently equality between abscissae fractions  */
   GEN Lw = cgetg(2*m+1,t_VEC);
-  for(i=1;i<=m;i++){
-    gel(Lw,2*i-1)=transposed_mul(gel(multiples,2*i-1),w,fl,p);
-    gel(Lw,2*i)=transposed_mul(gel(multiples,2*i),w,fl,p);
+  for(i=1;i<=m;i++)
+  {
+    gel(Lw,2*i-1)= transposed_mul(gel(multiples,2*i-1),w,fl,p);
+    gel(Lw,2*i)  = transposed_mul(gel(multiples,2*i),w,fl,p);
   }
   GEN cj,dj;
   for(j=1;j<=m;j++)
@@ -680,7 +681,8 @@ bsgs(GEN a4, GEN a6, ulong ell, GEN fl, GEN p)
     Xp = FpXQ_pow(pol_x(0),p,eF,p);
     if (gequal(Xp,pol_x(0)))
       eig = 1;
-    else {
+    else
+    {
       multiples = compute_multiples(m, U, V, F, a4, a6, fl, p);
       eig = rational_equ(Xp, multiples, &i, &j, m, ell, fl, eF, p);
     }
