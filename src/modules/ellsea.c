@@ -886,23 +886,13 @@ T1X(GEN gxy, ulong ell, GEN e, ulong q, GEN F, GEN p)
 /******* Computing C such that C(alpha) = beta    **********/
 
 static GEN
-trace_calc(GEN f,GEN p)
-{
-  if(signe(f)==0){ err_printf("f==0!");return gen_0;}
-  pari_sp av = avma;
-  long n  = poldegree(f,0);
-  GEN lf = FpX_mul(pol_x(0),polrecip(FpX_deriv(f,p)),p);
-  GEN frac = mkrfrac(lf,polrecip(f));
-  GEN v = rfrac_to_ser(frac,n+2);
-  return gerepileupto(av,FpX_red(v,p));
-}
-
-static GEN
 compute_trace(GEN alpha, GEN beta, GEN F, GEN p)
 {
   GEN f = get_FpX_mod(F);
   long n = get_FpX_degree(F);
-  GEN v = transposed_mul(beta,trace_calc(f,p),f,p);
+  GEN lf = RgX_recip_shallow(FpX_deriv(f,p));
+  GEN frac = FpXQ_div(lf,RgX_recip_shallow(f),monomial(gen_1,n,0),p);
+  GEN v = transposed_mul(beta,frac,f,p);
   long k1 = usqrt(n+1);
   GEN xp = FpXQ_powers(alpha, k1, F, p);
   return FpXQ_FpXQV_moments(v, xp, n, F, p);
