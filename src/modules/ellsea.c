@@ -572,9 +572,11 @@ compute_multiples(ulong n,GEN U,GEN V,GEN F, GEN a4, GEN a6, GEN fl, GEN p)
 
 GEN FpXQ_transmul_init(GEN tau, GEN T, GEN p);
 GEN FpXQ_transmul(GEN tau, GEN a, long n, GEN p);
+GEN FpXQ_FpXQV_moments(GEN v, GEN xp, long m, GEN T, GEN p);
+
 
 static GEN
-transposed_mul(GEN tau, GEN v,GEN h,GEN f,GEN p)
+transposed_mul(GEN tau, GEN v,GEN f,GEN p)
 {
   pari_sp ltop = avma;
   long n = degpol(f);
@@ -639,13 +641,12 @@ rational_equ(GEN Xp,GEN multiples,ulong *ir,ulong *jr, ulong m,ulong ell, GEN fl
   pari_sp ltop = avma;
   ulong i, j;
   ulong n = degpol(fl);
-  GEN h = FpX_invBarrett(fl,p);
   GEN w = random_FpX(n+1,0,p);
   /* Lw is a linear form used to evaluate efficiently equality between abscissae fractions  */
   GEN Lw = cgetg(2*m+1,t_VEC);
   for(i=1;i<=m;i++){
-    gel(Lw,2*i-1)=transposed_mul(gel(multiples,2*i-1),w,h,fl,p);
-    gel(Lw,2*i)=transposed_mul(gel(multiples,2*i),w,h,fl,p);
+    gel(Lw,2*i-1)=transposed_mul(gel(multiples,2*i-1),w,fl,p);
+    gel(Lw,2*i)=transposed_mul(gel(multiples,2*i),w,fl,p);
   }
   GEN cj,dj;
   for(j=1;j<=m;j++)
@@ -900,29 +901,11 @@ static GEN
 compute_trace(GEN alpha, GEN beta, GEN F, GEN p)
 {
   GEN f = get_FpX_mod(F);
-  if(signe(f)==0){err_printf("f==0!");return gen_0;}
-  ulong n =(ulong) degpol(f);
-  GEN h = FpX_invBarrett(f,p);
-  GEN v = transposed_mul(beta,trace_calc(f,p),h,f,p);
-  /*v represents u->Tr(beta*u)*/
-  ulong k1 = usqrt(n+1) , k2 = (n+1)/k1+1;
-  long i,j,k;
-  GEN v1 = zerovec(k1+1);
-  gel(v1,1) = pol_1(0);
-  GEN v_tmp = cgetg(n+2,t_POL);
-  GEN v2 = zerovec(k1*k2);
-  for(i=2;i<k1+2;i++)
-    gel(v1,i)=FpXQ_mul(gel(v1,i-1),alpha,F,p);
-  for(i=0;i<k2;i++){
-    for(j=0;j<k1;j++){
-      for(k=0;k<=degpol(gel(v1,j+1));k++)
-        gel(v_tmp,k+2)=polcoeff0(gel(v1,j+1),k,0);
-      FpX_renormalize(v_tmp,k+2);
-      gel(v2,i*k1+j+1)=FpX_dotproduct(v,v_tmp,p);
-    }
-    v = transposed_mul(gel(v1,k1+1),v,h,f,p);
-  }
-  return v2;
+  long n = get_FpX_degree(F);
+  GEN v = transposed_mul(beta,trace_calc(f,p),f,p);
+  long k1 = usqrt(n+1);
+  GEN xp = FpXQ_powers(alpha, k1, F, p);
+  return FpXQ_FpXQV_moments(v, xp, n, F, p);
 }
 
 static GEN
@@ -932,8 +915,8 @@ compute_C(GEN alpha,GEN beta,GEN M,GEN F,GEN p)
   if (signe(M)==0){err_printf("M==0!");return gen_0;}
   pari_sp av = avma;
   long q = degpol(M);
-  GEN v = vecslice(compute_trace(alpha,beta,F,p),1,q);
-  GEN R1 = polrecip(RgXn_mul(RgX_recip_shallow(M),RgV_to_RgX(v,0),q));
+  GEN v = compute_trace(alpha,beta,F,p);
+  GEN R1 = polrecip(RgXn_mul(RgX_recip_shallow(M),RgX_recip_shallow(v),q));
   GEN R2 = FpXQ_div(R1,FpX_deriv(M,p),M,p);
   GEN r = Fp_div(leading_term(beta),leading_term(FpX_FpXQ_eval(R2,alpha,F,p)),p);
   return gerepileupto(av,FpX_Fp_mul(R2,r,p));
