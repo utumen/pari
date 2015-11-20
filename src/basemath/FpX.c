@@ -1952,11 +1952,29 @@ FpXQ_transmul(GEN tau, GEN a, long n, GEN p)
 }
 
 GEN
+FpXQ_FpXQV_moments(GEN v, GEN xp, long m, GEN T, GEN p)
+{
+  long i, j, l = lg(xp)-2;
+  long n = get_FpX_degree(T), vT = get_FpX_var(T);
+  GEN tr = FpXQ_transmul_init(gel(xp,l+1), T, p);
+  GEN c = cgetg(m+2,t_POL);
+  c[1] = evalsigne(1)|evalvarn(vT);
+  for (i=0; i<m; i+=l)
+  {
+    long mj = minss(m-i, l);
+    for (j=0; j<mj; j++)
+      gel(c,m+1-(i+j)) = FpX_dotproduct(v, gel(xp,j+1), p);
+    v = FpXQ_transmul(tr, v, n, p);
+  }
+  return FpX_renormalize(c, m+2);
+}
+
+GEN
 FpXQ_minpoly(GEN x, GEN T, GEN p)
 {
   pari_sp ltop = avma;
   long vT, n;
-  GEN v_x, g, tau;
+  GEN g, tau, xp;
   if (lgefint(p)==3)
   {
     ulong pp = to_Flxq(&x, &T, p);
@@ -1969,35 +1987,24 @@ FpXQ_minpoly(GEN x, GEN T, GEN p)
   tau = pol_1(vT);
   T = FpX_get_red(T, p);
   x = FpXQ_red(x, T, p);
-  v_x = FpXQ_powers(x, usqrt(2*n), T, p);
+  xp = FpXQ_powers(x, usqrt(2*n), T, p);
   while(signe(tau) != 0)
   {
-    long i, j, m, k1;
+    long m;
     GEN M, v, tr;
     GEN g_prime, c;
     if (degpol(g) == n) { tau = pol_1(vT); g = pol_1(vT); }
     v = random_FpX(n, vT, p);
-    tr = FpXQ_transmul_init(tau, T, p);
-    v = FpXQ_transmul(tr, v, n, p);
     m = 2*(n-degpol(g));
-    k1 = usqrt(m);
-    tr = FpXQ_transmul_init(gel(v_x,k1+1), T, p);
-    c = cgetg(m+2,t_POL);
-    c[1] = evalsigne(1)|evalvarn(vT);
-    for (i=0; i<m; i+=k1)
-    {
-      long mj = minss(m-i, k1);
-      for (j=0; j<mj; j++)
-        gel(c,m+1-(i+j)) = FpX_dotproduct(v, gel(v_x,j+1), p);
-      v = FpXQ_transmul(tr, v, n, p);
-    }
-    c = FpX_renormalize(c, m+2);
-    /* now c contains <v,x^i> , i = 0..m-1  */
+    tr= FpXQ_transmul_init(tau, T, p);
+    v = FpXQ_transmul(tr, v, n, p);
+    c = FpXQ_FpXQV_moments(v, xp, m, T, p);
+    /* now c contains <v,x^i>, i = 0..m-1  */
     M = FpX_halfgcd(monomial(gen_1, m, vT), c, p);
     g_prime = gmael(M, 2, 2);
     if (degpol(g_prime) < 1) continue;
     g = FpX_mul(g, g_prime, p);
-    tau = FpXQ_mul(tau, FpX_FpXQV_eval(g_prime, v_x, T, p), T, p);
+    tau = FpXQ_mul(tau, FpX_FpXQV_eval(g_prime, xp, T, p), T, p);
   }
   g = FpX_normalize(g,p);
   return gerepilecopy(ltop,g);
