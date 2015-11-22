@@ -5,6 +5,7 @@ Done for version 2.7.6 (released */03/2016):
 [last column crossreferences current development release 2.8.0]
 
   Fixed
+    1- [from 2.7.5] O(1) == O(x) returned 0 [#1765]
 
 Done for version 2.7.5 (released 09/11/2015):
 [last column crossreferences current development release 2.8.0]

@@ -48,4 +48,9 @@ y + x + O(x^2)
   ***   at top-level: Ser("")
   ***                 ^-------
   *** Ser: incorrect type in gtoser (t_STR).
+1 + O(y)
+1 + y^2 + O(y^4)
+1
+1
+0
 Total time spent: 0

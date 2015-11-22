@@ -21,3 +21,9 @@ serreverse(tan(x)/2)
 Ser(x+y+O(x^2),x)
 Ser(x+y+O(x^2),y)
 Ser("")
+
+subst(1+O(x),x,y)
+subst(1+x+O(x^2),x,y^2)
+O(1)==O(x)
+O(1)==x
+O(x)==1
