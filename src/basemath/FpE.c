@@ -2070,9 +2070,9 @@ Fq_ellxkmod(GEN a4, GEN a6, long n, GEN h, GEN T, GEN p)
   r2 = _rsqr(rhs, &r);
   for(i=1; i<=n; i++)
   {
-    (void) divpol(t, a4, a6, r2, i, &r);
-    (void) divpol_f2(t, a4, a6, r2, i, &r);
-    (void) divpol_ff(t, a4, a6, r2, i, &r);
+    gmael(t,1,i) = divpol(t, a4, a6, r2, i, &r);
+    gmael(t,2,i) = divpol_f2(t, a4, a6, r2, i, &r);
+    gmael(t,3,i) = divpol_ff(t, a4, a6, r2, i, &r);
   }
   return t;
 }
