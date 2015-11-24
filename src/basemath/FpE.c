@@ -2063,22 +2063,33 @@ Fq_ellxnmod(GEN a4, GEN a6, long n, GEN h, GEN T, GEN p, long fl)
 }
 
 GEN
-Fq_ellxkmod(GEN a4, GEN a6, long n, GEN h, GEN T, GEN p)
+Fq_ellxkmod(GEN a4, GEN a6, long n, GEN h, GEN T, GEN p, GEN *pt_U, GEN *pt_V, GEN *pt_F)
 {
   struct divpol_red r;
-  GEN u, t, rhs, r2;
+  GEN t, rhs, r2, F, U, V, multiples;
   long i;
   r.h = h; r.T = T; r.p = p;
   t = mkvec3(const_vec(n+2, NULL),const_vec(n+2, NULL),const_vec(n+2, NULL));
-  u = mkvec3(const_vec(n+2, NULL),const_vec(n+2, NULL),const_vec(n+1, NULL));
+  F = const_vec(n+2, NULL); U = const_vec(n+2, NULL); V = const_vec(n+1, NULL);
   rhs = bmodel(a4, a6, T, p, &r);
   r2 = _rsqr(rhs, &r);
   for(i=1; i<=n+2; i++)
   {
-    gmael(u,1,i) = divpol(t, a4, a6, r2, i, &r);
-    gmael(u,2,i) = divpol_f2(t, a4, a6, r2, i, &r);
+    gel(F,i) = divpol(t, a4, a6, r2, i, &r);
+    gel(V,i) = divpol_f2(t, a4, a6, r2, i, &r);
   }
   for(i=1; i<=n+1; i++)
-    gmael(u,3,i) = divpol_ff(t, a4, a6, r2, i+1, &r);
-  return u;
+    gel(U,i) = divpol_ff(t, a4, a6, r2, i+1, &r);
+  multiples = cgetg(2*n+1,t_VEC);
+  for(i=1;i<=n;i++){
+    if(i&1){
+      gel(multiples,2*i-1) = FqX_sub(FqXQ_mul(gel(V,i),pol_x(0),h,T,p),FqXQ_mul(rhs,gel(U,i),h,T,p),T,p);
+      gel(multiples,2*i) = gel(V,i);
+    } else {
+      gel(multiples,2*i-1) = FqX_sub(FqXQ_mul(rhs,FpX_mul(gel(V,i),pol_x(0),p),h,T,p),gel(U,i),T,p);
+      gel(multiples,2*i) = FqXQ_mul(rhs,gel(V,i),h,T,p);
+    }
+  }
+  *pt_U = U; *pt_V = V; *pt_F = F;
+  return multiples;
 }

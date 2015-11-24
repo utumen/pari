@@ -512,33 +512,13 @@ exhaustive_search(GEN a4, GEN a6, ulong ell, GEN h, GEN T, GEN p)
 /* U and V contains functions used for computation of the multiples and are reused if ell=1 mod 4 */
 
 GEN
-Fq_ellxkmod(GEN a4, GEN a6, long n, GEN h, GEN T, GEN p);
+Fq_ellxkmod(GEN a4, GEN a6, long n, GEN h, GEN T, GEN p, GEN *pt_U, GEN *pt_V, GEN *pt_F);
 
 static GEN
 compute_multiples(ulong n, GEN a4, GEN a6, GEN fl, GEN p, GEN *pt_U, GEN *pt_V, GEN *pt_F)
 {
-  GEN UVF, U, V, F, multiples;
   GEN eF = FpX_get_red(fl,p);
-  GEN R = FpX_mulu(mkpoln(4,gen_1,gen_0,a4,a6),4,p);
-  long i;
-  if(n==1){
-    GEN mul = cgetg(3,t_VEC);
-    gel(mul,1) = pol_x(0); gel(mul,2) = pol_1(0);
-    return mul;
-  }
-  UVF = Fq_ellxkmod(a4,a6,n,eF,NULL,p);
-  *pt_U = U = gel(UVF,3); *pt_V = V = gel(UVF,2); *pt_F = F = gel(UVF,1);
-  multiples = cgetg(2*n+1,t_VEC);
-  for(i=1;i<=n;i++){
-    if(i&1){
-      gel(multiples,2*i-1) = FpX_sub(FpXQ_mul(gel(V,i),pol_x(0),eF,p),FpXQ_mul(R,gel(U,i),eF,p),p);
-      gel(multiples,2*i) = gel(V,i);
-    } else {
-      gel(multiples,2*i-1) = FpX_sub(FpXQ_mul(R,FpX_mul(gel(V,i),pol_x(0),p),eF,p),gel(U,i),p);
-      gel(multiples,2*i) = FpXQ_mul(R,gel(V,i),eF,p);
-    }
-  }
-  return multiples;
+  return Fq_ellxkmod(a4,a6,n,eF,NULL,p,pt_U,pt_V,pt_F);
 }
 
 /* Testing rational equality */
