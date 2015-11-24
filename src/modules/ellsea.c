@@ -695,77 +695,78 @@ bsgs(GEN a4, GEN a6, ulong ell, GEN fl, GEN p)
     if (krouu(eig,ell)==kr) {avma = av;return eig;}
     else{avma = av;return ell-eig;}
   } else
-    {/* ell=1 mod 4 : must compute ordinates for the sign of the eigenvalue */
-      GEN iPy_num,iPy_den,jPy_num,jPy_den,tmp1,tmp2;
-      Yp = FpXQ_pow(RHS,shifti(p,-1),eF,p);
-      if(gequal(Yp,pol_1(0))){/* Y^p==Y */
-        return 1;
-      }
-      if(gequal(Yp,FpX_neg(pol_1(0),p))){/*Y^p==-Y*/
-        return ell-1;
-      } else/*regular case*/ {
-        Ft = FpXQ_mul(FpXQ_sqr(Yp,eF,p),RHS,eF,p);
-        Xp = compute_Xp_from_Yp(a4, a6, Ft, eF, p);
-        multiples = compute_multiples(m,U,V,F,a4,a6,fl,p);
-        eig = rational_equ(Xp, multiples,&i,&j,m,ell,fl,eF,p);
-        /*computing ordinate of [i]P */
-        if(i%2==1){
-          if(i==1){
-            iPy_num = pol_1(0);
-            iPy_den = pol_1(0);
-          } else {
-            tmp1 = FpXQ_mul(gel(F,i+2),gel(V,i-1),eF,p);
-            tmp2 = FpXQ_mul(gel(F,i-2),gel(V,i+1),eF,p);
-            iPy_num = FpX_sub(tmp1,tmp2,p);
-            iPy_den = FpXQ_mul(gel(F,i),gel(V,i),eF,p);
-          }
-        } else{/* i even */
-          if(i==2){
-            iPy_num = FpXQ_mul(gel(F,i+2),gel(V,i-1),eF,p);
-            tmp1 = FpX_mulu(FpXQ_sqr(RHS,eF,p),16,p);
-            iPy_den = FpXQ_mul(tmp1,FpXQ_mul(gel(F,i),gel(V,i),eF,p),eF,p);
-          } else {
-            tmp1 = FpXQ_mul(gel(F,i+2),gel(V,i-1),eF,p);
-            tmp2 = FpXQ_mul(gel(F,i-2),gel(V,i+1),eF,p);
-            iPy_num = FpX_sub(tmp1,tmp2,p);
-            tmp1 = FpX_mulu(FpXQ_sqr(RHS,eF,p),16,p);
-            iPy_den = FpXQ_mul(tmp1,FpXQ_mul(gel(F,i),gel(V,i),eF,p),eF,p);
-          }
-        }
-        /* computing ordinates of [j]P */
-        if(j%2==1){
-          if(j==1){
-            jPy_num = Yp;
-            jPy_den = pol_1(0);
-          } else {
-            tmp1 = FpXQ_mul(gel(F,j+2),gel(V,j-1),eF,p);
-            tmp2 = FpXQ_mul(gel(F,j-2),gel(V,j+1),eF,p);
-            jPy_num = FpXQ_mul(FpX_FpXQ_eval(FpX_sub(tmp1,tmp2,p),Xp,eF,p),Yp,eF,p);
-            jPy_den = FpX_FpXQ_eval(FpXQ_mul(gel(F,j),gel(V,j),eF,p),Xp,eF,p);
-          }
-        } else {/*j even*/
-          if(j==2){
-            tmp1 = FpXQ_mul(gel(F,j+2),gel(V,j-1),eF,p);
-            jPy_num = FpXQ_mul(FpX_FpXQ_eval(tmp1,Xp,eF,p),Yp,eF,p);
-            tmp1 = FpX_mulu(FpXQ_sqr(RHS,eF,p),16,p);
-            tmp2 = FpXQ_mul(tmp1,FpXQ_mul(gel(F,j),gel(V,j),eF,p),eF,p);
-            jPy_den = FpX_FpXQ_eval(tmp2,Xp,eF,p);
-          } else {
-            tmp1 = FpXQ_mul(gel(F,j+2),gel(V,j-1),eF,p);
-            tmp2 = FpXQ_mul(gel(F,j-2),gel(V,j+1),eF,p);
-            jPy_num = FpXQ_mul(FpX_FpXQ_eval(FpX_sub(tmp1,tmp2,p),Xp,eF,p),Yp,eF,p);
-            tmp1 = FpX_mulu(FpXQ_sqr(RHS,eF,p),16,p);
-            tmp2 = FpXQ_mul(tmp1,FpXQ_mul(gel(F,j),gel(V,j),eF,p),eF,p);
-            jPy_den = FpX_FpXQ_eval(tmp2,Xp,eF,p);
-          }
-        }
-        if(gequal(FpXQ_mul(iPy_num,jPy_den,eF,p),FpXQ_mul(iPy_den,jPy_num,eF,p))){
-          avma = av; return eig;
+  {/* ell=1 mod 4 : must compute ordinates for the sign of the eigenvalue */
+    GEN iPy_num,iPy_den,jPy_num,jPy_den,tmp1,tmp2;
+    Yp = FpXQ_pow(RHS,shifti(p,-1),eF,p);
+    if(gequal(Yp,pol_1(0))){/* Y^p==Y */
+      return 1;
+    }
+    if(gequal(Yp,FpX_neg(pol_1(0),p))){/*Y^p==-Y*/
+      return ell-1;
+    } else /*regular case*/
+    {
+      Ft = FpXQ_mul(FpXQ_sqr(Yp,eF,p),RHS,eF,p);
+      Xp = compute_Xp_from_Yp(a4, a6, Ft, eF, p);
+      multiples = compute_multiples(m,a4,a6,fl,p, &U, &V, &F);
+      eig = rational_equ(Xp, multiples,&i,&j,m,ell,fl,eF,p);
+      /*computing ordinate of [i]P */
+      if(i%2==1){
+        if(i==1){
+          iPy_num = pol_1(0);
+          iPy_den = pol_1(0);
         } else {
-          avma = av; return ell-eig;
+          tmp1 = FpXQ_mul(gel(F,i+2),gel(V,i-1),eF,p);
+          tmp2 = FpXQ_mul(gel(F,i-2),gel(V,i+1),eF,p);
+          iPy_num = FpX_sub(tmp1,tmp2,p);
+          iPy_den = FpXQ_mul(gel(F,i),gel(V,i),eF,p);
         }
+      } else{/* i even */
+        if(i==2){
+          iPy_num = FpXQ_mul(gel(F,i+2),gel(V,i-1),eF,p);
+          tmp1 = FpX_mulu(FpXQ_sqr(RHS,eF,p),16,p);
+          iPy_den = FpXQ_mul(tmp1,FpXQ_mul(gel(F,i),gel(V,i),eF,p),eF,p);
+        } else {
+          tmp1 = FpXQ_mul(gel(F,i+2),gel(V,i-1),eF,p);
+          tmp2 = FpXQ_mul(gel(F,i-2),gel(V,i+1),eF,p);
+          iPy_num = FpX_sub(tmp1,tmp2,p);
+          tmp1 = FpX_mulu(FpXQ_sqr(RHS,eF,p),16,p);
+          iPy_den = FpXQ_mul(tmp1,FpXQ_mul(gel(F,i),gel(V,i),eF,p),eF,p);
+        }
+      }
+      /* computing ordinates of [j]P */
+      if(j%2==1){
+        if(j==1){
+          jPy_num = Yp;
+          jPy_den = pol_1(0);
+        } else {
+          tmp1 = FpXQ_mul(gel(F,j+2),gel(V,j-1),eF,p);
+          tmp2 = FpXQ_mul(gel(F,j-2),gel(V,j+1),eF,p);
+          jPy_num = FpXQ_mul(FpX_FpXQ_eval(FpX_sub(tmp1,tmp2,p),Xp,eF,p),Yp,eF,p);
+          jPy_den = FpX_FpXQ_eval(FpXQ_mul(gel(F,j),gel(V,j),eF,p),Xp,eF,p);
+        }
+      } else {/*j even*/
+        if(j==2){
+          tmp1 = FpXQ_mul(gel(F,j+2),gel(V,j-1),eF,p);
+          jPy_num = FpXQ_mul(FpX_FpXQ_eval(tmp1,Xp,eF,p),Yp,eF,p);
+          tmp1 = FpX_mulu(FpXQ_sqr(RHS,eF,p),16,p);
+          tmp2 = FpXQ_mul(tmp1,FpXQ_mul(gel(F,j),gel(V,j),eF,p),eF,p);
+          jPy_den = FpX_FpXQ_eval(tmp2,Xp,eF,p);
+        } else {
+          tmp1 = FpXQ_mul(gel(F,j+2),gel(V,j-1),eF,p);
+          tmp2 = FpXQ_mul(gel(F,j-2),gel(V,j+1),eF,p);
+          jPy_num = FpXQ_mul(FpX_FpXQ_eval(FpX_sub(tmp1,tmp2,p),Xp,eF,p),Yp,eF,p);
+          tmp1 = FpX_mulu(FpXQ_sqr(RHS,eF,p),16,p);
+          tmp2 = FpXQ_mul(tmp1,FpXQ_mul(gel(F,j),gel(V,j),eF,p),eF,p);
+          jPy_den = FpX_FpXQ_eval(tmp2,Xp,eF,p);
+        }
+      }
+      if(gequal(FpXQ_mul(iPy_num,jPy_den,eF,p),FpXQ_mul(iPy_den,jPy_num,eF,p))){
+        avma = av; return eig;
+      } else {
+        avma = av; return ell-eig;
       }
     }
+  }
 }
 
 /****************************************************************************/
