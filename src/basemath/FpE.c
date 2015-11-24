@@ -2068,7 +2068,7 @@ Fq_ellxkmod(GEN a4, GEN a6, long n, GEN h, GEN T, GEN p)
   t = mkvec3(const_vec(n+2, NULL),const_vec(n+2, NULL),const_vec(n+2, NULL));
   rhs = bmodel(a4, a6, T, p, &r);
   r2 = _rsqr(rhs, &r);
-  for(i=1; i<=n; i++)
+  for(i=1; i<=n+2; i++)
   {
     gmael(t,1,i) = divpol(t, a4, a6, r2, i, &r);
     gmael(t,2,i) = divpol_f2(t, a4, a6, r2, i, &r);
