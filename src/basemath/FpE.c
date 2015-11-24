@@ -1928,6 +1928,7 @@ static GEN
 divpol_f2(GEN t, GEN a4, GEN a6, GEN r2, long n, struct divpol_red *r)
 {
   if (gmael(t,2,n)) return gmael(t,2,n);
+  if (n==0) return scalarpol(gen_0,0);
   if (n<=2) return scalarpol(gen_1,0);
   gmael(t,2,n) = _rsqr(divpol(t,a4,a6,r2,n,r),r);
   return gmael(t,2,n);
@@ -1937,6 +1938,7 @@ static GEN
 divpol_ff(GEN t, GEN a4, GEN a6, GEN r2, long n, struct divpol_red *r)
 {
   if (gmael(t,3,n)) return gmael(t,3,n);
+  if (n==2) return scalarpol(gen_0,0);
   if (n<=4) return divpol(t,a4,a6,r2,n,r);
   gmael(t,3,n) = _rmul(divpol(t,a4,a6,r2,n,r), divpol(t,a4,a6,r2,n-2,r),r);
   return gmael(t,3,n);
@@ -1951,6 +1953,8 @@ divpol(GEN t, GEN a4, GEN a6, GEN r2, long n, struct divpol_red *r)
   if (gmael(t,1,n)) return gmael(t,1,n);
   switch(n)
   {
+  case 0:
+    res = scalarpol(gen_0,0);
   case 1:
   case 2:
     res = scalarpol(gen_1,0);
@@ -2062,17 +2066,19 @@ GEN
 Fq_ellxkmod(GEN a4, GEN a6, long n, GEN h, GEN T, GEN p)
 {
   struct divpol_red r;
-  GEN t, rhs, r2;
+  GEN u, t, rhs, r2;
   long i;
   r.h = h; r.T = T; r.p = p;
   t = mkvec3(const_vec(n+2, NULL),const_vec(n+2, NULL),const_vec(n+2, NULL));
+  u = mkvec3(const_vec(n+2, NULL),const_vec(n+2, NULL),const_vec(n+1, NULL));
   rhs = bmodel(a4, a6, T, p, &r);
   r2 = _rsqr(rhs, &r);
   for(i=1; i<=n+2; i++)
   {
-    gmael(t,1,i) = divpol(t, a4, a6, r2, i, &r);
-    gmael(t,2,i) = divpol_f2(t, a4, a6, r2, i, &r);
-    gmael(t,3,i) = divpol_ff(t, a4, a6, r2, i, &r);
+    gmael(u,1,i) = divpol(t, a4, a6, r2, i, &r);
+    gmael(u,2,i) = divpol_f2(t, a4, a6, r2, i, &r);
   }
-  return t;
+  for(i=1; i<=n+1; i++)
+    gmael(u,3,i) = divpol_ff(t, a4, a6, r2, i+1, &r);
+  return u;
 }
