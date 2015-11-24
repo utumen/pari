@@ -1050,7 +1050,7 @@ find_eigenvalue(GEN a4,GEN a6,ulong ell,GEN f,GEN p)
 static ulong
 find_eigen_value(GEN a4, GEN a6, ulong ell, GEN h, GEN T, GEN p, GEN tr)
 {
-  int search_flag = 2;
+  int search_flag = 1;
   ulong pp = T ?itou_or_0(p): 0;
   if (!tr){/* two roots : ell is an Elkies prime */
     if(pp)/* finite prime field GF(p) with p small or finite field GF(q) with small p */
