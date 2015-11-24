@@ -2057,3 +2057,22 @@ Fq_ellxnmod(GEN a4, GEN a6, long n, GEN h, GEN T, GEN p, long fl)
   }
   return gerepilecopy(av,mkvec4(X1, X2, Y1, Y2));
 }
+
+GEN
+Fq_ellxkmod(GEN a4, GEN a6, long n, GEN h, GEN T, GEN p)
+{
+  struct divpol_red r;
+  GEN t, rhs, r2;
+  long i;
+  r.h = h; r.T = T; r.p = p;
+  t = mkvec3(const_vec(n+2, NULL),const_vec(n+2, NULL),const_vec(n+2, NULL));
+  rhs = bmodel(a4, a6, T, p, &r);
+  r2 = _rsqr(rhs, &r);
+  for(i=1; i<=n; i++)
+  {
+    (void) divpol(t, a4, a6, r2, i, &r);
+    (void) divpol_f2(t, a4, a6, r2, i, &r);
+    (void) divpol_ff(t, a4, a6, r2, i, &r);
+  }
+  return t;
+}
