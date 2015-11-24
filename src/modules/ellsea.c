@@ -510,9 +510,11 @@ exhaustive_search(GEN a4, GEN a6, ulong ell, GEN h, GEN T, GEN p)
 /* used for the first part of baby-step giant-step algorithm */
 /* when exiting the function, F contains the n+2 first multiples needed to compute P,[2]P,...,[n]P */
 /* U and V contains functions used for computation of the multiples and are reused if ell=1 mod 4 */
+
 static GEN
-compute_multiples(ulong n,GEN U,GEN V,GEN F, GEN a4, GEN a6, GEN fl, GEN p)
+compute_multiples(ulong n, GEN a4, GEN a6, GEN fl, GEN p, GEN *pt_U, GEN *pt_V, GEN *pt_F)
 {
+  GEN U, V, F;
   GEN eF = FpX_get_red(fl,p);
   GEN R = FpX_mulu(mkpoln(4,gen_1,gen_0,a4,a6),4,p);
   GEN R2 = FpXQ_sqr(R,eF,p);
@@ -523,6 +525,8 @@ compute_multiples(ulong n,GEN U,GEN V,GEN F, GEN a4, GEN a6, GEN fl, GEN p)
     return mul;
   }
   r = (n+1)>>1;
+  U = cgetg(n+2,t_VEC);V = cgetg(n+2,t_VEC);F = cgetg(n+3,t_VEC);
+  *pt_U = U; *pt_V = V; *pt_F = F;
   gel(F,1) = pol_1(0);
   gel(F,2) = pol_1(0);
   gel(F,3) = FpX_rem(Fp_elldivpol(a4, a6, 3, p), eF, p);
@@ -674,7 +678,6 @@ bsgs(GEN a4, GEN a6, ulong ell, GEN fl, GEN p)
   pari_sp av = avma;
   ulong eig, i, j, m = usqrt(ell)+1;
   GEN U, V, F, multiples, Xp, Yp, Ft, eF, RHS;
-  U = cgetg(m+2,t_VEC);V = cgetg(m+2,t_VEC);F = cgetg(m+3,t_VEC);
   eF = FpX_get_red(fl,p);
   RHS = mkpoln(4,gen_1,gen_0,a4,a6);
   if((ell&3)==3){ /* ell = 3 mod 4 : working only with abscissae */
@@ -683,7 +686,7 @@ bsgs(GEN a4, GEN a6, ulong ell, GEN fl, GEN p)
       eig = 1;
     else
     {
-      multiples = compute_multiples(m, U, V, F, a4, a6, fl, p);
+      multiples = compute_multiples(m, a4, a6, fl, p, &U, &V, &F);
       eig = rational_equ(Xp, multiples, &i, &j, m, ell, fl, eF, p);
     }
     /*using Dewaghe's trick to determine the sign of eig*/
