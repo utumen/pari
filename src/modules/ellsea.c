@@ -644,7 +644,7 @@ bsgs(GEN a4, GEN a6, ulong ell, GEN fl, GEN p)
   GEN U, V, F, multiples, Xp, Yp, Ft, eF, RHS;
   eF = FpX_get_red(fl,p);
   RHS = mkpoln(4,gen_1,gen_0,a4,a6);
-  if((ell&3)==3){ /* ell = 3 mod 4 : working only with abscissae */
+  if((ell&3UL)==3){ /* ell = 3 mod 4 : working only with abscissae */
     Xp = FpXQ_pow(pol_x(0),p,eF,p);
     if (gequal(Xp,pol_x(0)))
       eig = 1;
@@ -656,8 +656,8 @@ bsgs(GEN a4, GEN a6, ulong ell, GEN fl, GEN p)
     /*using Dewaghe's trick to determine the sign of eig*/
     GEN resu = FpX_resultant(fl,RHS,p);
     long kr = kronecker(resu,p);
-    if (krouu(eig,ell)==kr) {avma = av;return eig;}
-    else{avma = av;return ell-eig;}
+    avma = av;
+    return krouu(eig,ell)==kr ? eig: ell-eig;
   } else
   {/* ell=1 mod 4 : must compute ordinates for the sign of the eigenvalue */
     GEN iPy_num,iPy_den,jPy_num,jPy_den,tmp1,tmp2;
