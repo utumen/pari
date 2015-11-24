@@ -511,50 +511,24 @@ exhaustive_search(GEN a4, GEN a6, ulong ell, GEN h, GEN T, GEN p)
 /* when exiting the function, F contains the n+2 first multiples needed to compute P,[2]P,...,[n]P */
 /* U and V contains functions used for computation of the multiples and are reused if ell=1 mod 4 */
 
+GEN
+Fq_ellxkmod(GEN a4, GEN a6, long n, GEN h, GEN T, GEN p);
+
 static GEN
 compute_multiples(ulong n, GEN a4, GEN a6, GEN fl, GEN p, GEN *pt_U, GEN *pt_V, GEN *pt_F)
 {
-  GEN U, V, F;
+  GEN UVF, U, V, F, multiples;
   GEN eF = FpX_get_red(fl,p);
   GEN R = FpX_mulu(mkpoln(4,gen_1,gen_0,a4,a6),4,p);
-  GEN R2 = FpXQ_sqr(R,eF,p);
-  ulong i,r;
+  long i;
   if(n==1){
     GEN mul = cgetg(3,t_VEC);
     gel(mul,1) = pol_x(0); gel(mul,2) = pol_1(0);
     return mul;
   }
-  r = (n+1)>>1;
-  U = cgetg(n+2,t_VEC);V = cgetg(n+2,t_VEC);F = cgetg(n+3,t_VEC);
-  *pt_U = U; *pt_V = V; *pt_F = F;
-  gel(F,1) = pol_1(0);
-  gel(F,2) = pol_1(0);
-  gel(F,3) = FpX_rem(Fp_elldivpol(a4, a6, 3, p), eF, p);
-  gel(F,n+2) = pol_0(0);
-  gel(V,1) = pol_1(0);
-  gel(V,2) = pol_1(0);
-  gel(V,3) = FpXQ_sqr(Fp_elldivpol(a4, a6, 3, p), eF, p);
-  gel(U,1) = pol_0(0); gel(U,2) = FpX_rem(Fp_elldivpol(a4,a6,3,p),eF,p);
-  gel(U,3) = FpX_rem(Fp_elldivpol(a4,a6,4,p),eF,p);
-  for(i=2;i<=r;i++){
-    gel(F,i<<1)=FpX_sub(FpXQ_mul(gel(V,i-1),gel(U,i+1),eF,p),FpXQ_mul(gel(V,i+1),gel(U,i-1),eF,p),p);
-    if(i&1){
-      gel(F,(i<<1)+1)=FpX_sub(FpXQ_mul(gel(V,i),gel(U,i+1),eF,p),FpXQ_mul(FpX_mul(gel(V,i+1),R2,p),gel(U,i),eF,p),p);
-    } else{
-      gel(F,(i<<1)+1)=FpX_sub(FpXQ_mul(FpX_mul(R2,gel(V,i),p),gel(U,i+1),eF,p),FpXQ_mul(gel(V,i+1),gel(U,i),eF,p),p);
-    }
-    if( i+2 <= n+1 ) gel(V,i+2) = FpXQ_sqr(gel(F,i+2),eF,p);
-    if( i+2 <= n ) gel(U,i+2) = FpXQ_mul(gel(F,i+1),gel(F,i+3),eF,p);
-  }
-  for(i=r+3;i<=n;i++){
-    gel(V,i) = FpXQ_sqr(gel(F,i),eF,p);
-    gel(U,i) = FpXQ_mul(gel(F,i-1),gel(F,i+1),eF,p);
-  }
-  gel(V,n+1) = FpXQ_sqr(gel(F,n+1),eF,p);
-  if( (n&1)==0){
-    gel(F,n+2)=FpX_sub(FpXQ_mul(gel(V,r),gel(U,r+2),eF,p),FpXQ_mul(gel(V,r+2),gel(U,r),eF,p),p);
-  }
-  GEN multiples = cgetg(2*n+1,t_VEC);
+  UVF = Fq_ellxkmod(a4,a6,n,eF,NULL,p);
+  *pt_U = U = gel(UVF,3); *pt_V = V = gel(UVF,2); *pt_F = F = gel(UVF,1);
+  multiples = cgetg(2*n+1,t_VEC);
   for(i=1;i<=n;i++){
     if(i&1){
       gel(multiples,2*i-1) = FpX_sub(FpXQ_mul(gel(V,i),pol_x(0),eF,p),FpXQ_mul(R,gel(U,i),eF,p),p);
