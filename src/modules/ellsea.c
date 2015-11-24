@@ -871,15 +871,17 @@ compute_trace(GEN alpha, GEN beta, GEN F, GEN p)
 static GEN
 compute_C(GEN alpha,GEN beta,GEN M,GEN F,GEN p)
 {
-  if(gequalX(alpha)) return beta;
-  if (signe(M)==0){err_printf("M==0!");return gen_0;}
-  pari_sp av = avma;
-  long q = degpol(M);
-  GEN v = compute_trace(alpha,beta,F,p);
-  GEN R1 = polrecip(RgXn_mul(RgX_recip_shallow(M),RgX_recip_shallow(v),q));
-  GEN R2 = FpXQ_div(R1,FpX_deriv(M,p),M,p);
-  GEN r = Fp_div(leading_term(beta),leading_term(FpX_FpXQ_eval(R2,alpha,F,p)),p);
-  return gerepileupto(av,FpX_Fp_mul(R2,r,p));
+  if (gequalX(alpha)) return beta;
+  else
+  {
+    pari_sp av = avma;
+    long q = degpol(M);
+    GEN v = compute_trace(alpha,beta,F,p);
+    GEN R1 = polrecip(RgXn_mul(RgX_recip_shallow(M),RgX_recip_shallow(v),q));
+    GEN R2 = FpXQ_div(R1,FpX_deriv(M,p),M,p);
+    GEN r = Fp_div(leading_term(beta),leading_term(FpX_FpXQ_eval(R2,alpha,F,p)),p);
+    return gerepileupto(av,FpX_Fp_mul(R2,r,p));
+  }
 }
 
 /* looking for a collision between X^p and iterated composition of C  */
@@ -894,16 +896,15 @@ bsgs_mms(GEN C,GEN Tp,GEN M,GEN p)
   GEN C_tilde = FpXQ_powers(FpXQ_autpow(C,q-r,M,p), r, M, p);
   GEN C_tj = pol_x(0);
   GEN T_pj = Tp;
-  for(j=0;j<r+1;j++)
+  for(j=0; j<r+1; j++)
   {
-    for(i=0;i<r+1;i++)
+    for(i=0; i<r+1; i++)
       if(gequal(gel(Ci,i+1),T_pj)) {avma = av; return i+j*r;}
     C_tj = FpX_FpXQV_eval(C_tj,C_tilde,M,p);
     T_pj = FpX_FpXQ_eval(Tp,C_tj,M,p);
   }
-  pari_printf("search failed!");
-  avma = av;
-  return -1;
+  pari_err_BUG("bsgs_mms");
+  return -1; /* NOT REACHED */
 }
 
 static long
@@ -911,42 +912,37 @@ log_eigenvalue(GEN gxy, GEN a4,GEN a6,ulong c,ulong q,ulong ell,GEN Fl,GEN p)
 {
   pari_sp av = avma;
   pari_timer Tt;
+  timer_start(&Tt);
   if (odd(q)){
     ulong qprime = (ell>>1)/q ;
-    timer_start(&Tt);
     GEN e0 = T0X(gxy,q,qprime,Fl,p);
     GEN e1 = T1X(gxy,ell,e0,q,Fl,p);
     GEN  M = FpXQ_minpoly(e0,Fl,p);
     GEN eM = FpX_get_red(M,p);
-    if (degree(M)<0){pari_err_BUG("log_eigenvalue (minpol)");return(-1);}
     GEN C = compute_C(e0,e1,M,Fl,p);
-    if(!RgX_equal(FpX_FpXQ_eval(C,e0,Fl,p),e1)){
-      pari_err_BUG("log eigenvalue (C(e0)!=e1)");avma = av;return(-2);
-    }
-    GEN Tp = FpXQ_pow(pol_x(0),p,eM,p);
+#ifdef DEBUG
+    if (!RgX_equal(FpX_FpXQ_eval(C,e0,Fl,p),e1))
+      pari_err_BUG("log eigenvalue (C(e0)!=e1)");
+#endif
+    GEN Tp = FpX_Frobenius(eM, p);
     long v = bsgs_mms(C,Tp,eM,p);
-    if (v>=0) {avma = av;return (qprime*v % q);}
-    else {avma = av; return(-3);}
+    avma = av; return (qprime*v % q);
   } else {
     ulong qprime = (ell-1)/q;
-    timer_start(&Tt);
     GEN e = T0X(gxy,q,qprime,Fl,p);
     GEN e0 = gel(e,2);
     GEN e1 = gel(T1X(gxy,ell,e,q,Fl,p),2);
     GEN e0b = FpXQ_mul(mkpoln(4,gen_1,gen_0,a4,a6),FpXQ_sqr(e0,Fl,p),Fl,p);
-    GEN e1b =  FpXQ_div(e1,e0,Fl,p);
+    GEN e1b = FpXQ_div(e1,e0,Fl,p);
     GEN N = FpXQ_minpoly(e0b,Fl,p);
     GEN M = RgX_inflate(N,2);
     GEN eM = FpX_get_red(M,p);
-    if (degree(N)<0){pari_err_BUG("log_eigenvalue (minpol)"); avma = av;return(-1);}
     GEN D = compute_C(e0b,e1b,N,Fl,p);
     GEN C = RgX_shift_shallow(RgX_inflate(D,2),1);
-    if(signe(C)==0){pari_err_BUG("log eigenvalue (compute_C)"); avma = av; return(-2);}
     GEN A = FpXQ_pow(pol_x(0),shifti(p,-1),N,p);
     GEN Tp = RgX_shift_shallow(RgX_inflate(A,2),1);
     long v= bsgs_mms(C,Tp,eM,p);
-    if (v>=0){avma = av; return (qprime*v % q);}
-    else {avma = av;pari_err_BUG("log eigenvalue (bsgs_mms)");return(-3);}
+    avma = av; return (qprime*v % q);
   }
 }
 
@@ -965,12 +961,10 @@ find_eigenvalue(GEN a4,GEN a6,ulong ell,GEN f,GEN p)
     long r;
     if(q2==1){
       r = log_eigenvalue(gxy, a4,a6,c,q1,ell,eF,p);
-      if(r<0) {pari_err_BUG("find_eigenvalue");return 0;}/*TO DO:use return code */
       return Fl_powu(c,(ulong)r,ell);
     }
     if(q1==2) {/* only computing log_eigenvalue(q2) and using Dewaghe's trick*/
       r = log_eigenvalue(gxy, a4,a6,c,q2,ell,eF,p);
-      if(r<0) {pari_err_BUG("find_eigenvalue");return r;}
       ulong r1 = Fl_powu(c,(q2+1)*r+q2,ell);
       ulong r2 = Fl_powu(c,(q2+1)*r,ell);
       GEN resu = FpX_resultant(f,mkpoln(4,gen_1,gen_0,a4,a6),p);
@@ -979,10 +973,6 @@ find_eigenvalue(GEN a4,GEN a6,ulong ell,GEN f,GEN p)
     }
     long r1 = log_eigenvalue(gxy, a4,a6,c,q1,ell,eF,p);
     long r2 = log_eigenvalue(gxy, a4,a6,c,q2,ell,eF,p);
-    if(r1<0 || r2<0){
-      err_printf("eigenvalue search failed, r1 = %lu, r2 = %lu\n",r1,r2);
-      return 0;/* TO DO: use return code */
-    }
     ulong r12 = itou(Z_chinese(stoi(r1),stoi(r2),utoi(q1),utoi(q2)));
     return Fl_powu(c,r12,ell);
   } else {/*TO DO : tester la decomposition optimale:partie paire minimale ? nb de facteurs ? */
