@@ -605,33 +605,36 @@ rational_equ(GEN Xp,GEN multiples,ulong *ir,ulong *jr, ulong m,ulong ell, GEN fl
 {
   pari_sp ltop = avma;
   ulong i, j;
-  ulong n = degpol(fl);
-  GEN w = random_FpX(n+1,0,p);
+  ulong n = get_FpX_degree(efl);
+  long bk = brent_kung_optpow(n-1,2*m,1);
+  GEN Xppow = FpXQ_powers(Xp, bk, efl, p);
   /* Lw is a linear form used to evaluate efficiently equality between abscissae fractions  */
+  GEN w = random_FpX(n+1,0,p);
   GEN Lw = cgetg(2*m+1,t_VEC);
-  for(i=1;i<=m;i++)
+  for(i=1; i<=m; i++)
   {
     gel(Lw,2*i-1)= transposed_mul(gel(multiples,2*i-1),w,fl,p);
     gel(Lw,2*i)  = transposed_mul(gel(multiples,2*i),w,fl,p);
   }
   GEN cj,dj;
-  for(j=1;j<=m;j++)
+  for(j=1; j<=m; j++)
   {
-    cj = FpX_FpXQ_eval(gel(multiples,2*j-1),Xp,efl,p);
-    dj = FpX_FpXQ_eval(gel(multiples,2*j),Xp,efl,p);
+    cj = FpX_FpXQV_eval(gel(multiples,2*j-1),Xppow,efl,p);
+    dj = FpX_FpXQV_eval(gel(multiples,2*j),Xppow,efl,p);
     for (i=1;i<=m;i++)
       if (gequal(FpX_dotproduct(gel(Lw,2*i-1),dj,p),
                  FpX_dotproduct(gel(Lw,2*i),cj,p)))
-      {
-        *ir = i;*jr = j;
-        avma = ltop;
-        return Fl_div(i,j,ell);
-      }
+        if (gequal(FpXQ_mul(gel(multiples,2*i-1),dj,efl,p),
+           FpXQ_mul(gel(multiples,2*i),cj,efl,p)))
+        {
+          *ir = i;*jr = j;
+          avma = ltop;
+          return Fl_div(i,j,ell);
+        }
   }
   pari_err_BUG("bsgs (rational_equ)");
   return 0;/* NOT REACHED */
 }
-
 
 static ulong
 bsgs(GEN a4, GEN a6, ulong ell, GEN fl, GEN p)
