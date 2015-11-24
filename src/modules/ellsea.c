@@ -532,7 +532,6 @@ GEN FpXQ_transmul_init(GEN tau, GEN T, GEN p);
 GEN FpXQ_transmul(GEN tau, GEN a, long n, GEN p);
 GEN FpXQ_FpXQV_moments(GEN v, GEN xp, long m, GEN T, GEN p);
 
-
 static GEN
 transposed_mul(GEN tau, GEN v,GEN f,GEN p)
 {
@@ -548,17 +547,25 @@ simplify_gcd(GEN a4, GEN a6, GEN Ft, GEN F, GEN p)
 {
   GEN P = mkpoln(4,gen_1,gen_0,a4,a6);
   GEN radix_decomp = FpX_digits(get_FpX_mod(F),P,p);
-  long k = lg(radix_decomp)-1;
+  long k = lg(radix_decomp)-1, n;
+  GEN Ftpow;
   ulong i;
-  GEN P0 = cgetg(k+1,t_VEC),P1 = cgetg(k+1,t_VEC),P2 = cgetg(k+1,t_VEC);
-  for(i=1;i<=k;i++){
-    gel(P0,i) = polcoeff0(gel(radix_decomp,i),0,0);
-    gel(P1,i) = polcoeff0(gel(radix_decomp,i),1,0);
-    gel(P2,i) = polcoeff0(gel(radix_decomp,i),2,0);
+  GEN P0 = cgetg(k+2,t_POL),P1 = cgetg(k+2,t_POL),P2 = cgetg(k+2,t_POL);
+  P0[1] = 0; P1[1] = 0; P2[1] = 0;
+  for(i=1;i<=k;i++)
+  {
+    gel(P0,i+1) = polcoeff0(gel(radix_decomp,i),0,0);
+    gel(P1,i+1) = polcoeff0(gel(radix_decomp,i),1,0);
+    gel(P2,i+1) = polcoeff0(gel(radix_decomp,i),2,0);
   }
-  P0 = FpX_FpXQ_eval(RgV_to_RgX(P0,0), Ft, F, p);
-  P1 = FpX_FpXQ_eval(RgV_to_RgX(P1,0), Ft, F, p);
-  P2 = FpX_FpXQ_eval(RgV_to_RgX(P2,0), Ft, F, p);
+  FpX_renormalize(P0,k+2);
+  FpX_renormalize(P1,k+2);
+  FpX_renormalize(P2,k+2);
+  n = brent_kung_optpow(k-1,3,1);
+  Ftpow = FpXQ_powers(Ft, n, F, p);
+  P0 = FpX_FpXQV_eval(P0, Ftpow, F, p);
+  P1 = FpX_FpXQV_eval(P1, Ftpow, F, p);
+  P2 = FpX_FpXQV_eval(P2, Ftpow, F, p);
   return mkvec3(P0,P1,P2);
 }
 
@@ -579,13 +586,13 @@ compute_Xp_from_Yp(GEN a4, GEN a6, GEN F, GEN T, GEN p)
   tmp4 = Fp_FpX_sub(a4,FpXQ_mul(gel(gcd,1),tmp2,T,p),p);
   tmp5 = FpXQ_mul(FpXQ_sqr(gel(gcd,2),T,p),tmp3,T,p);
   ret_den = FpX_add(tmp4,tmp5,p);
-  if(signe(ret_num)==0 && signe(ret_den)==0){
+  if (signe(ret_num)==0 && signe(ret_den)==0){
     /*unlikely : if gcd fails , must compute X^p by powering*/
     avma = ltop;
     return FpXQ_pow(pol_x(0),p,T,p);
   } else {
-  ret = FpXQ_mul(FpX_neg(ret_num,p),FpXQ_inv(ret_den,T,p),T,p);
-  return gerepileupto(ltop,ret);
+    ret = FpXQ_mul(FpX_neg(ret_num,p),FpXQ_inv(ret_den,T,p),T,p);
+    return gerepileupto(ltop,ret);
   }
 }
 
