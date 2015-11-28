@@ -7,6 +7,7 @@ Done for version 2.7.6 (released */05/2016):
   Fixed
     1- [from 2.7.5] O(1) == O(x) returned 0 [#1765]
     2- K.codiff incorrect if [K:Q] > 2                                   [F130]
+    3- nfrootsof1(polcyclo(85)) -> 85 instead of 170 [#1766]             [F134]
 
 Done for version 2.7.5 (released 09/11/2015):
 [last column crossreferences current development release 2.8.0]
