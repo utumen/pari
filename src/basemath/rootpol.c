@@ -657,7 +657,7 @@ lower_bound(GEN p, long *k, double eps)
 static double
 logmax_modulus(GEN p, double tau)
 {
-  GEN r,q,aux,gunr;
+  GEN r, q, aux, gunr;
   pari_sp av, ltop = avma;
   long i,k,n=degpol(p),nn,bit,M,e;
   double rho,eps, tau2 = (tau > 3.0)? 0.5: tau/6.;
