@@ -2428,7 +2428,7 @@ inv_negated_involution(long inv)
 {
   /* determined by trial and error */
   return inv == INV_F || inv == INV_W3W5 || inv == INV_W3W7
-    || inv == INV_W3W3;
+    || inv == INV_W3W3 || inv == INV_W5W7;
 }
 
 /* Return true iff Phi_L(j0, j1) = 0. */
