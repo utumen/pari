@@ -455,6 +455,19 @@ inv_double_eta_good_disc(long D, long N)
   return 1;
 }
 
+/* Assumes D is a good discriminant for inv, which implies that the
+ * level is prime to the conductor */
+long
+inv_ramified(long D, long inv)
+{
+  long p1, p2, N;
+
+  N = inv_degree(&p1, &p2, inv);
+  if (N <= 1)
+    return 0;
+  return !(D % p1) && !(D % p2);
+}
+
 int
 inv_good_discriminant(long D, long inv)
 {
@@ -725,12 +738,13 @@ inv_double_eta_from_j(long inv, ulong j, ulong p, ulong pi)
 }
 
 /* FIXME: Check whether I can use this to refactor something */
-ulong
-inv_double_eta_from_2j(long inv, ulong j1, ulong j2, ulong p, ulong pi)
+long
+inv_double_eta_from_2j(
+  ulong *r, long inv, ulong j1, ulong j2, ulong p, ulong pi)
 {
   pari_sp av = avma;
   GEN f, g, d;
-  ulong r;
+  //ulong r;
   if (j2 == j1)
     pari_err_BUG("inv_double_eta_from_2j");
 
@@ -738,44 +752,57 @@ inv_double_eta_from_2j(long inv, ulong j1, ulong j2, ulong p, ulong pi)
   f = Flx_double_eta_xpoly(inv, j1, p, pi);
   g = Flx_double_eta_xpoly(inv, j2, p, pi);
   d = Flx_gcd(f, g, p);
-  if (degpol(d) != 1
-      || (r = Flx_oneroot(d, p)) == p
-      || ! inv_root(inv, &r, r, p, pi))
-    pari_err_BUG("inv_double_eta_from_2j");
+  if (degpol(d) > 2 // != 1
+      || (*r = Flx_oneroot(d, p)) == p
+      || ! inv_root(inv, r, *r, p, pi)) {
+    //pari_err_BUG("inv_double_eta_from_2j");
+    return 0;
+  }
   avma = av;
-  return r;
+  return 1;
 }
 
-ulong
-modfn_unambiguous_root(long inv, ulong j0, norm_eqn_t ne, GEN jdb)
+/// FIXME: Put this in the proper place
+long
+next_surface_nbr(
+  ulong *nJ,
+  GEN phi, long L, long h, ulong J, ulong *pJ, ulong p, ulong pi);
+
+long
+modfn_unambiguous_root(ulong *r, long inv, ulong j0, norm_eqn_t ne, GEN jdb)
 {
   pari_sp av = avma;
-  long p1, p2, v = ne->v;
-  long p1_depth, p2_depth, max_len = 2;
-  ulong j1, *path, p = ne->p, pi = ne->pi;
+  long p1, p2, v = ne->v, p1_depth;
+  ulong j1, p = ne->p, pi = ne->pi;
   GEN phi;
 
   (void) inv_degree(&p1, &p2, inv);
   p1_depth = u_lval(v, p1);
-  p2_depth = (p1 == p2) ? p1_depth : u_lval(v, p2);
-  /* FIXME: Factor out (ulong *)new_chunk as something like
-   * new_chunk_u */
-  path = (ulong *) new_chunk(maxss(p1_depth, p2_depth) + max_len + 1);
 
-  path[0] = j0;
   phi = polmodular_db_getp(jdb, p1, p);
-  if (p1 == p2) {
-    (void) walk_surface_path(path, phi, p, pi, p1, p1_depth, 2);
-  } else {
-    (void) walk_surface_path(path, phi, p, pi, p1, p1_depth, 1);
-    phi = polmodular_db_getp(jdb, p2, p);
-    (void) walk_surface_path(path + 1, phi, p, pi, p2, p2_depth, 1);
-  }
-  j1 = path[2];
-  if (j1 == j0)
+  if ( ! next_surface_nbr(&j1, phi, p1, p1_depth, j0, NULL, p, pi))
     pari_err_BUG("modfn_unambiguous_root");
+  if (p2 == p1) {
+    if ( ! next_surface_nbr(&j1, phi, p1, p1_depth, j1, &j0, p, pi))
+      pari_err_BUG("modfn_unambiguous_root");
+  } else {
+    long p2_depth = u_lval(v, p2);
+    phi = polmodular_db_getp(jdb, p2, p);
+    if ( ! next_surface_nbr(&j1, phi, p2, p2_depth, j1, NULL, p, pi))
+      pari_err_BUG("modfn_unambiguous_root");
+  }
   avma = av;
-  return inv_double_eta_from_2j(inv, j0, j1, p, pi);
+
+#if 0
+  if (j1 == j0 /* || len != 2 */) {
+    // FIXME: This is an error in AVS classpoly_inv.c:179
+    /* This can happen when the given j has the wrong endomorphism
+     * ring, which sometimes happens when oneroot_of_classpoly gives
+     * up verifying the endomorphism ring early. */
+    return 0;
+  }
+#endif
+  return j1 != j0 && inv_double_eta_from_2j(r, inv, j0, j1, p, pi);
 }
 
 ulong
@@ -1041,10 +1068,10 @@ polmodular_db_add_level(GEN *DB, long L, long inv)
 
 
 void
-polmodular_db_add_levels(GEN *db, GEN levels, long inv)
+polmodular_db_add_levels(GEN *db, long *levels, long k, long inv)
 {
   long i;
-  for (i = 1; i < lg(levels); ++i)
+  for (i = 0; i < k; ++i)
     polmodular_db_add_level(db, levels[i], inv);
 }
 
@@ -1256,11 +1283,19 @@ Flm_Fl_polmodular_evalx(GEN phi, long L, ulong j, ulong p, ulong pi)
     return Flm_Fl_phi5_evalx(phi, j, p, pi);
   }
   j_powers = Fl_powers_pre(j, L + 1, p, pi);
+  /* FIXME: We're obliged to do a full copy (in Flv_to_Flx) to return
+   * an Flx here in one of the hottest parts of the code.  What joy. */
   modpol = Flv_to_Flx(Flm_Flc_mul_pre(phi, j_powers, p, pi), 0);
   return gerepileupto(av, modpol);
 }
 
 
+/* Get pointer to coeffs of f as a ulong*. */
+#define Flx_coeffs(f) ((ulong *)((f) + 2))
+/* Get coefficient of x^d in f, assuming f is nonzero. */
+#define Flx_coeff(f, d) ((f)[(d) + 2])
+
+#if 0
 INLINE GEN
 Flm_Fl_phi2_qevalx(GEN phi, ulong a, ulong b, ulong p, ulong pi)
 {
@@ -1287,13 +1322,6 @@ Flm_Fl_phi2_qevalx(GEN phi, ulong a, ulong b, ulong p, ulong pi)
 
     return f;
 }
-
-
-/* Get pointer to coeffs of f as a ulong*. */
-#define Flx_coeffs(f) ((ulong *)((f) + 2))
-/* Get coefficient of x^d in f, assuming f is nonzero. */
-#define Flx_coeff(f, d) ((f)[(d) + 2])
-
 
 /* Based on Sutherland's ffpolysmall.h:ff_poly_mgcd_linear_n_3().
  *
@@ -1525,7 +1553,7 @@ enum_j_fast(
   fill_box(zv_to_ulongptr(res), L1, d2, dL, r, fdb, p, pi);
   return res;
 }
-
+#endif
 
 /**
  * SECTION: Velu's formula for the codmain curve in the case of small
@@ -1834,14 +1862,59 @@ oneroot_of_classpoly(
   return j0;
 }
 
+// FIXME: Precompute the classgp_pcp_t structs and link them to dinfo
+INLINE void
+make_pcp_surface(const modpoly_disc_info *dinfo, classgp_pcp_t G)
+{
+  long k = 1, datalen = 3 * k;
+
+  memset(G, 0, sizeof *G);
+
+  G->_data = cgetg(datalen + 1, t_VECSMALL);
+  G->L = G->_data + 1;
+  G->n = G->L + k;
+  G->o = G->L + k;
+
+  G->k = k;
+  G->h = G->enum_cnt = dinfo->n1;
+  G->L[0] = dinfo->L0;
+  G->n[0] = dinfo->n1;
+  G->o[0] = dinfo->n1;
+}
+
+INLINE void
+make_pcp_floor(const modpoly_disc_info *dinfo, classgp_pcp_t G)
+{
+  long k = dinfo->L1 ? 2 : 1, datalen = 3 * k;
+
+  memset(G, 0, sizeof *G);
+  G->_data = cgetg(datalen + 1, t_VECSMALL);
+  G->L = G->_data + 1;
+  G->n = G->L + k;
+  G->o = G->L + k;
+
+  G->k = k;
+  G->h = G->enum_cnt = dinfo->n2 * k;
+  G->L[0] = dinfo->L0;
+  G->n[0] = dinfo->n2;
+  G->o[0] = dinfo->n2;
+  if (dinfo->L1) {
+    G->L[1] = dinfo->L1;
+    G->n[1] = 2;
+    G->o[1] = 2;
+  }
+}
 
 INLINE GEN
 enum_volcano_surface(
   const modpoly_disc_info *dinfo, norm_eqn_t ne, ulong j0, GEN fdb)
 {
   pari_sp av = avma;
-  GEN pcp = mkvec2(mkvecsmall(dinfo->L0), mkvecsmall(dinfo->n1));
-  return gerepileupto(av, enum_j_with_endo_ring(j0, 1, ne, fdb, pcp, dinfo->n1));
+  classgp_pcp_t G;
+  make_pcp_surface(dinfo, G);
+  //GEN pcp = mkvec2(mkvecsmall(dinfo->L0), mkvecsmall(dinfo->n1));
+  //return gerepileupto(av, enum_j_with_endo_ring(j0, 1, ne, fdb, pcp, dinfo->n1));
+  return gerepileupto(av, enum_roots(j0, ne, fdb, G));
 }
 
 
@@ -1854,6 +1927,7 @@ enum_volcano_floor(
   long DR = L * L * ne->D;
   long R_cond = L * ne->u; /* conductor(DR); */
   long w = R_cond * ne->v;
+#if 0
   if (dinfo->L0 == 2 && dinfo->L1 != 0) {
     /* TODO: Calculate these once and for all in polmodular0_ZM(). */
     long d2 = z_lval(w, 2);
@@ -1861,15 +1935,17 @@ enum_volcano_floor(
     return enum_j_fast(j0_pr, DR, dinfo->L1, d2, dL, dinfo->n2, fdb,
         ne->p, ne->pi);
   } else {
+#endif
     pari_sp av = avma;
     /* TODO: Calculate these once and for all in polmodular0_ZM(). */
-    GEN pcp;
-    long max_elts;
+    classgp_pcp_t G;
     norm_eqn_t eqn;
     memcpy(eqn, ne, sizeof *ne);
     eqn->D = DR;
     eqn->u = R_cond;
     eqn->v = w;
+    make_pcp_floor(dinfo, G);
+#if 0
     if (dinfo->L1) {
       pcp = mkvec2(
         mkvecsmall2(dinfo->L0, dinfo->L1),
@@ -1880,7 +1956,9 @@ enum_volcano_floor(
       max_elts = dinfo->n2;
     }
     return gerepileupto(av, enum_j_with_endo_ring(j0_pr, 1, eqn, fdb, pcp, max_elts));
-  }
+#endif
+    return gerepileupto(av, enum_roots(j0_pr, eqn, fdb, G));
+//  }
 }
 
 INLINE void
@@ -2094,6 +2172,7 @@ normalise_coeffs(GEN coeffs, GEN js, long L, long s, ulong p, ulong pi)
   avma = av;
 }
 
+// FIXME: Make this inline in pariinl.h
 ulong
 Flx_deg1_root(GEN f, ulong p)
 {
@@ -2439,7 +2518,7 @@ polmodular0_ZM(
     norm_eqn_init(ne, D, cond);
 
     if (cond > 1)
-      polmodular_db_add_levels(db, gel(factu, 1), INV_J);
+      polmodular_db_add_levels(db, zv_to_longptr(gel(factu, 1)), glength(gel(factu, 1)), INV_J);
 
     dbg_printf(1)("D = %ld, L0 = %lu, L1 = %lu, ", dinfo->D1, dinfo->L0, dinfo->L1);
     dbg_printf(1)("n1 = %lu, n2 = %lu, dl1 = %lu, dl2_0 = %lu, dl2_1 = %lu\n",
