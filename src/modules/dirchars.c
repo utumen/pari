@@ -299,6 +299,7 @@ _fix_vecatprimes(GEN a, GEN v, GEN P, long K, long even)
   GEN
 charvecgrouplog_smallK(GEN C, long K)
 {
+  /* FIXME stupid, should use eratosthene */
   GEN a = cgetg(K, t_VEC);
   long k;
   for(k = 1; k< K; ++k)
@@ -698,20 +699,31 @@ _fix_vecsmallatprimes(GEN a, GEN P, long K, long even)
   GEN
 charvecevalint_smallK(GEN C, GEN chi, long K)
 {
-  GEN a, b;
-  long k, order;
-  a = cgetg(K + 1, t_VECSMALL);
+  GEN a, N;
+  pari_sp avtop;
+  long k, order, p, pmax;
+  forprime_t iter;
+  a = zero_Flv(K);
+  avtop = avma;
   order = itou(gel(chi, C_ORD));
-  for(k = 1; k <= K; ++k)
+  N = gel(C, G_MOD);
+  pmax = minuu(itou(N), K);
+  u_forprime_init(&iter, 2, pmax);
+  a[1] = 0;
+  while ((p = u_forprime_next(&iter)))
   {
-    b = conrey_log(C, utoi(k));
-    if (b == NULL)
-      a[k] = -1;
-    else
-    {
-      a[k] = smodis(ZV_dotproduct(gel(chi, C_RED), b), order);
+    if(!umodiu(N,p))
+      for(k=p; k<=K; k+=p)
+        a[k] = -1;
+    else {
+      long l;
+      GEN b = conrey_log(C, utoi(p));
+      l = smodis(ZV_dotproduct(gel(chi, C_RED), b), order);
+      for(k=p; k<=K; k+=p)
+        if(a[k]!=-1) a[k] = (a[k] + l) % order;
     }
   }
+  avma = avtop;
   return a;
 }
 
