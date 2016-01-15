@@ -1,0 +1,35 @@
+install(smoothnumbers,"LLLDGDG")
+install(fulleratos,"LLDG")
+nk=30; d=3;
+S1=smoothnumbers(nk,d,1)
+S2=fulleratos(nk,d);
+S1==S2[1]
+S2[2]
+S2[2]==Vecsmall(vector(nk,k,sigma(k,0)))
+d = 3;fulleratos(nk,d,Vecsmall([d-1,d,d-1]))[1]
+d = 4;fulleratos(nk,d,Vecsmall([d-1,d,d-1]))[1]
+d = 4;fulleratos(nk,d,Vecsmall([d,0]))[1]
+/*
+smoothnumbers(nk,3,1)
+smoothnumbers(nk,5,1)
+smoothnumbers(nk,4,15)
+smoothnumbers(nk,4,15,Vecsmall(0,nk))
+*/
+nk=10000; d=6;
+S1=smoothnumbers(nk,d,1);
+S2=fulleratos(nk,d);
+S1==S2[1]
+/* levels */
+nk=30; d=3; w = 2; chi = 1;
+install("compute_linfo","LLLLLG")
+[dl,Fl] = compute_linfo(17, d, w, 15, chi, []);
+dl
+Fl
+S=fulleratos(nk,d,dl)[1];
+install("compute_levels","GL")
+levels=compute_levels(S, 17)
+install("compute_lpe_crange_sym","GGGL")
+[lpe,crange,sym]=compute_lpe_crange_sym(levels,S,Fl,d);
+apply(Vec,lpe)
+crange
+sym

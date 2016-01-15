@@ -3721,6 +3721,10 @@ GEN     lfunqf(GEN ldata, long prec);
 GEN     lfunzetakinit(GEN pol, GEN dom, long der, long flag, long bitprec);
 long    qf_iseven(GEN M);
 
+/* lfunbuild.c */
+
+GEN     lfunbuild(GEN ldata, long pedmax, GEN X, long flag, long maxkeep);
+
 /* lll.c */
 
 GEN     ZM_lll_norms(GEN x, double D, long flag, GEN *B);
