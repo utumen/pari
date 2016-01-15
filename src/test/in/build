@@ -1,0 +1,18 @@
+install("makeframework","GLG")
+F = makeframework([[],0,[0,1],1,15,1],11,[100,[.2,.4,.8]]);
+F[1]  /* data */
+F[2]  /* parameters */
+F[4]  /* levels */
+F[5]  /* primes */
+F[7]  /* bounds on ak */
+F[8]  /* bounds on cj */
+install("makesearchtree","GL");
+T=makesearchtree(F,1);
+T[1]==vector(100,k,k==1)
+T[2]
+T[3]
+\\allocatemem(1<<27);
+\\lfunbuild([[],0,[0,1],1,182,1],31,[600,[.2,.4,.8,.7,.3,.9]],0)
+\\allocatemem(1<<23);
+\\lfunbuild([[],0,[0,1],1,63,1],31,[600,[.2,.4,.8]],4)
+for(N=11,40,r=lfunbuild([[],1,[0,1],1,N,1],31,[200,3],1);apply(x->print(N,": ",x[1..20]),r))

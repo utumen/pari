@@ -1,0 +1,28 @@
+Function: lfunbuild
+Section: l_functions
+C-Name: lfunbuild
+Prototype: GLDGD0,L,D10,L,
+Help: lfunbuild(ldata,pemax,X,{flag=0},{maxkeep=10}): search for Dirichlet
+  series having invariants ldata = [dir,vga,w,N,e,chi]. The search is made up to prime power pemax,
+  and use the set of equations X satisfied by the coefficients.
+  If flag=0, print numbers of nodes visited at each level. If flag=1, return the Dirichlet series
+  found up to maxkeep, if flag>1, print each series found.
+  if flag>4, do not perform any search but print the ratios for each level (big ratios makes
+  search intractable).
+Doc: the format of parameters is as follows
+  \kbd{ldata = [dir,vga,w,N,e,chi]}
+  \kdb{dir} is currently ignored, but is a place where one can input known coefficients, or give hints for
+  local factors. \kbd{vga} is the vector of gamma parameter, w is the motivic weight, N is the level,
+  e is the sign, and chi is the central character, given as an integer D corresponding to the
+  Kronecker symbol $(D/.)$.
+  If e or chi is missing, default e=1 and $chi=(-N/.)^(w+1)$ are used.
+
+  $X=(x_{j,k})$ is a matrix whose rows are the coefficients of linear equations satisfied by the Dirichlet
+  coefficients to be used at each search level. The first row is used for prime $p=2$, the second for
+  prime $p=3$, the third either for $p=5$ or for $p^e=4$ depending on the degree of the L function being
+  $\leq 3$ and $p$ good or not.
+
+  As a consequence, the number of rows in $X$ currently gives the number of levels to be searched, and the
+  parameter pemax is currently ignored.
+
+  Future implementation will automatically generate equations for missing levels.

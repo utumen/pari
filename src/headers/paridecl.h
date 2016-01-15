@@ -3338,6 +3338,10 @@ GEN     lfunsymsqspec_bitprec(GEN lmisc, long bitprec);
 GEN     lfunzetakinit(GEN pol, GEN dom, long der, long flag, long prec);
 GEN     lfunzetakinit_bitprec(GEN pol, GEN dom, long der, long flag, long bitprec);
 
+/* lfunbuild.c */
+
+GEN     lfunbuild(GEN ldata, long pedmax, GEN X, long flag, long maxkeep);
+
 /* lll.c */
 
 GEN     ZM_lll_norms(GEN x, double D, long flag, GEN *B);
