@@ -424,7 +424,7 @@ compute_Xt(GEN ldata, long L, GEN T, long prec)
   if(ldata_get_residue(ldata))
     pari_err(e_MISC, "residues not implemented yet");
   d = ldata_get_degree(ldata);
-  k = ldata_get_weight(ldata);
+  k = ldata_get_k(ldata);
   Vga = ldata_get_gammavec(ldata);
   eno = ldata_get_rootno(ldata) ;
   sqN = gsqrt(ldata_get_conductor(ldata), prec);
@@ -471,7 +471,7 @@ compute_X(GEN ldata, long L, long r, long flag, long prec)
   if(ldata_get_residue(ldata))
     pari_err(e_MISC, "residues not implemented yet");
   d = ldata_get_degree(ldata);
-  k = ldata_get_weight(ldata);
+  k = ldata_get_k(ldata);
   Vga = ldata_get_gammavec(ldata);
   eno = ldata_get_rootno(ldata) ;
   sqN = gsqrt(ldata_get_conductor(ldata), prec);
@@ -1043,12 +1043,12 @@ makeframework(GEN ldata, long pedmax, GEN X)
   checkparams(ldata, nk, nr, pedmax, &prec);
 
   d = ldata_get_degree(ldata);
-  w = ldata_get_weight(ldata) - 1;
+  w = ldata_get_k(ldata) - 1;
   if(w<0||d<1||w*d%2)
     pari_err(e_MISC,"wrong parameters");
   N = itos(ldata_get_conductor(ldata));
   /* FIXME: HACK, central character encoded using l self-dual flag */
-  chi = ldata_get_selfdual(ldata);
+  chi = itos(ldata_get_dual(ldata));
   if (!chi) chi = 1;
 
   /* information on local factors */
@@ -1633,6 +1633,29 @@ checkap(GEN A, long e1, long e2, long p)
     pe *= p;
   }
   return ap;
+}
+
+/* obtain euler factor at p, knowing an upper bound on the degree */
+
+GEN
+dirpfactor(GEN a, long p, long d)
+{
+ GEN Fpinv, Fp;
+ long la, q, e;
+ pari_sp av = avma;
+ if(typ(a) != t_VEC)
+   pari_err_TYPE("dirpfactor [expect vector of coefficients]",a);
+ if(!uisprime(p))
+   pari_err_PRIME("dirpfactor",stoi(p));
+ la = lg(a);
+ Fpinv = zerovec(d+1);
+ for(q=1,e=0; q<la && e<=d; q*=p)
+   gel(Fpinv, ++e) = gel(a, q);
+ if(e<d)
+   pari_warn(warner, "dirpfactor: %ld coefficients makes result exact up to x^%ld", la-1, e);
+ Fp = gtrunc(ginv(gtoser(Fpinv, -1, d+1)));
+ /* FIXME: should check result */
+ return gerepilecopy(av, Fp);
 }
 
 /* check every level for a known L function */
