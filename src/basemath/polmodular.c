@@ -102,31 +102,6 @@ inv_degree(long *P1, long *P2, long inv)
     return (*p1 = 3) * (*p2 = 13);
   }
 
-  if (inv > INV_DOUBLE_ETA && inv < INV_DOUBLE_ETA_END) {
-    long N = inv - INV_DOUBLE_ETA;
-    long p = 0;
-    if (!(N % 2))
-      p = 2;
-    else if (!(N % 3))
-      p = 3;
-    else if (!(N % 5))
-      p = 5;
-    else if (!(N % 7))
-      p = 7;
-    else if (!(N % 11))
-      p = 11;
-    else if (!(N % 13))
-      p = 13;
-    else if (!(N % 17))
-      p = 17;
-    else if (!(N % 19))
-      p = 19;
-    if (!p)
-      return 0;
-    *p1 = p;
-    *p2 = N / p;
-    return N;
-  }
   return 0;
 }
 
@@ -386,11 +361,11 @@ qfb_distinct_prods(long D, long p1, long p2)
 }
 
 INLINE int
-inv_double_eta_good_disc(long D, long N)
+inv_double_eta_good_disc(long D, long inv)
 {
   pari_sp av = avma;
   GEN P;
-  long i1, i2, p1, p2;
+  long i1, i2, p1, p2, N;
 
   /* By Corollary 3.1 of Enge-Schertz Constructing elliptic curves
    * over finite fields using double eta-quotients, we need p1 != p2
@@ -398,7 +373,7 @@ inv_double_eta_good_disc(long D, long N)
    * we want p split and prime to the conductor.  We exclude the case
    * that p1=p2 divides the conductor, even though this does yield
    * class invariants */
-  N = inv_degree(&p1, &p2, INV_DOUBLE_ETA + N);
+  N = inv_degree(&p1, &p2, inv);
   if ( ! N)
     return 0;
   i1 = kross(D, p1);
@@ -484,33 +459,33 @@ inv_good_discriminant(long D, long inv)
   case INV_F8:
     return ((-D & 7) == 7) && (D % 3);
   case INV_W3W5:
-    return (D % 3) && inv_double_eta_good_disc(D, 15);
+    return (D % 3) && inv_double_eta_good_disc(D, inv);
   case INV_W3W3E2:
-    return (D % 3) && inv_double_eta_good_disc(D, 9);
+    return (D % 3) && inv_double_eta_good_disc(D, inv);
   case INV_W3W3:
-    return (D & 1) && (D % 3) && inv_double_eta_good_disc(D, 9);
+    return (D & 1) && (D % 3) && inv_double_eta_good_disc(D, inv);
   case INV_W2W3E2:
-    return (D % 3) && inv_double_eta_good_disc(D, 6);
+    return (D % 3) && inv_double_eta_good_disc(D, inv);
   case INV_W2W3:
-    return ((-D & 7) == 7) && (D % 3) && inv_double_eta_good_disc(D, 6);
+    return ((-D & 7) == 7) && (D % 3) && inv_double_eta_good_disc(D, inv);
   case INV_W2W5:
-    return ((-D % 80) != 20) && (D % 3) && inv_double_eta_good_disc(D, 10);
+    return ((-D % 80) != 20) && (D % 3) && inv_double_eta_good_disc(D, inv);
   case INV_W2W5E2:
-    return (D % 3) && inv_double_eta_good_disc(D, 10);
+    return (D % 3) && inv_double_eta_good_disc(D, inv);
   case INV_W2W7E2:
-    return ((-D % 112) != 84) && inv_double_eta_good_disc(D, 14);
+    return ((-D % 112) != 84) && inv_double_eta_good_disc(D, inv);
   case INV_W2W7:
-    return ((-D & 7) == 7) && inv_double_eta_good_disc(D, 14);
+    return ((-D & 7) == 7) && inv_double_eta_good_disc(D, inv);
   case INV_W2W13:
-    return ((-D % 208) != 52) && inv_double_eta_good_disc(D, 26);
+    return ((-D % 208) != 52) && inv_double_eta_good_disc(D, inv);
   case INV_W3W7:
-    return (D & 1) && (-D % 21) && inv_double_eta_good_disc(D, 21);
+    return (D & 1) && (-D % 21) && inv_double_eta_good_disc(D, inv);
   case INV_W5W7:
     /* NB: This is a guess; avs doesn't have an entry */
-    return (D % 3) && inv_double_eta_good_disc(D, 35);
+    return (D % 3) && inv_double_eta_good_disc(D, inv);
   case INV_W3W13:
     /* NB: This is a guess; avs doesn't have an entry */
-    return (D & 1) && (D % 3) && inv_double_eta_good_disc(D, 39);
+    return (D & 1) && (D % 3) && inv_double_eta_good_disc(D, inv);
   default:
     pari_err_BUG("inv_good_discriminant");
   }
@@ -543,7 +518,7 @@ inv_double_eta(long inv)
   case INV_W3W13:
     return 1;
   }
-  return inv > INV_DOUBLE_ETA && inv < INV_DOUBLE_ETA_END;
+  return 0;
 }
 
 /* END Code from "class_inv.h" */
