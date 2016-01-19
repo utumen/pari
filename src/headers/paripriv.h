@@ -340,6 +340,9 @@ ulong descend_volcano(
   GEN phi, ulong j, ulong p, ulong pi, long level, long L, long depth,
   long steps);
 
+long next_surface_nbr(
+  ulong *nJ,
+  GEN phi, long L, long h, ulong J, const ulong *pJ, ulong p, ulong pi);
 GEN enum_roots(ulong j, norm_eqn_t ne, GEN fdb, classgp_pcp_t G);
 
 /* Modular invariants */

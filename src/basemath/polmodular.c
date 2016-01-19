@@ -737,12 +737,6 @@ inv_double_eta_from_2j(
   return 1;
 }
 
-/// FIXME: Put this in the proper place
-long
-next_surface_nbr(
-  ulong *nJ,
-  GEN phi, long L, long h, ulong J, ulong *pJ, ulong p, ulong pi);
-
 long
 modfn_unambiguous_root(ulong *r, long inv, ulong j0, norm_eqn_t ne, GEN jdb)
 {
