@@ -57,36 +57,6 @@ nhbr_polynomial(ulong path[], GEN phi, ulong p, ulong pi, long L)
   return gerepileupto(ltop, nhbr_pol);
 }
 
-/* This function assumes the volcano is a 2-volcano of depth 1, with
- * path[0] and path[1] already on the surface. */
-static long
-walk_surface_of_2_volcano(
-  ulong path[], GEN phi, GEN first_nhbr_pol, ulong p, ulong pi, long max_len)
-{
-  enum { L = 2 };
-  pari_sp av = avma;
-  long d = 1;
-  GEN nhbr_pol = first_nhbr_pol;
-  for ( ; d < max_len && path[0] != path[d]; ++d) {
-    GEN rts = Flx_roots(nhbr_pol, p);
-    if (lg(rts) != 3) {
-      char *err = stack_sprintf("walk_surface_of_2_volcano: got %ld "
-                                "roots but expected 2", lg(rts) - 1);
-      pari_err_BUG(err);
-    }
-    path[d + 1] = rts[1];
-    nhbr_pol = nhbr_polynomial(path + d + 1, phi, p, pi, L);
-    if (Flx_nbroots(nhbr_pol, p) == 0) {
-      path[d + 1] = rts[2];
-      if (d + 1 < max_len)
-        nhbr_pol = nhbr_polynomial(path + d + 1, phi, p, pi, L);
-    }
-    nhbr_pol = gerepileupto(av, nhbr_pol);
-  }
-  avma = av;
-  return d;
-}
-
 
 /*
  * Assumes path is an array with space for at least max_len + 1
@@ -316,114 +286,6 @@ j_level_in_volcano(
   avma = av;
   return lvl;
 }
-
-
-/*
- * path should have space for at least (d + max_len + 1) ulongs.  Its
- * first element should be the j-invariant at the start of the path.
- * Returns length of the path obtained (which may be less than
- * max_len; note that the path length is *one less* than the number of
- * elements in path).
- */
-long
-walk_surface_path(
-  ulong path[], GEN phi, ulong p, ulong pi,
-  long L, long depth, long max_len)
-{
-  pari_sp ltop = avma;
-  GEN nhbrs, modpol;
-  ulong *path_curr, *path_end;
-  long nhbr_idx;
-  if (max_len <= 0)
-    pari_err_BUG("walk_surface_path: bad max_len");
-
-  modpol = Flm_Fl_polmodular_evalx(phi, L, path[0], p, pi);
-  nhbrs = Flx_roots(modpol, p);
-  if (lg(nhbrs) == 1) {
-    char *err = stack_sprintf("walk_surface_path: "
-                              "No neighbours in %lu-volcano of j = %lu "
-                              "(mod %lu)", L, path[0], p);
-    pari_err_BUG(err);
-  }
-
-  path[1] = nhbrs[1];
-  if (lg(nhbrs) == 2) {
-    avma = ltop;
-    return 1;
-  }
-
-  /* Handle frequently occurring special case.  Note that, if L = 2
-   * (and (D|L) = 1 as usual), then necessarily depth > 0, since the
-   * degree of \Phi_2(X, j1)/(X - j0) is 2 and both roots are either
-   * rational or both not. */
-  if (L == 2 && depth == 1) {
-    long len;
-    /* If we didn't pick the correct neighbour above, select the next
-     * one. */
-    modpol = nhbr_polynomial(path + 1, phi, p, pi, L);
-    if (Flx_nbroots(modpol, p) == 0) {
-      path[1] = nhbrs[2];
-      modpol = nhbr_polynomial(path + 1, phi, p, pi, L);
-      /* If the first two choices were incorrect, select the last one.
-       * Note that the only way for the first two choices to have failed
-       * is if there are 3 neighbours. */
-      if (Flx_nbroots(modpol, p) == 0) {
-        /* N.B. This should only occur when h(D) = 2, since then the
-         * volcano looks like this: >-< It happens when D = -20 for
-         * example. */
-        path[1] = nhbrs[3];
-        modpol = nhbr_polynomial(path + 1, phi, p, pi, L);
-      }
-    }
-    len = walk_surface_of_2_volcano(path, phi, modpol, p, pi, max_len);
-    avma = ltop;
-    return len;
-  }
-
-  /* Invariant: *path_curr is the most recently found surface-dwelling
-   * element. */
-  path_curr = path;
-  path_end = path + max_len;
-  nhbr_idx = 1;
-  while (1) {
-    /* Find a path that doesn't lead directly to the floor. */
-    do {
-      if (nhbr_idx == lg(nhbrs)) {
-        char *err = stack_sprintf(
-          "walk_surface_path: Can't find neighbour of %lu (mod "
-          "%lu) that doesn't lead directly to the floor of its "
-          "%lu-volcano", *path_curr, p, L);
-        pari_err_BUG(err);
-      }
-      /* Select a new neighbour of path_curr. */
-      path_curr[1] = nhbrs[nhbr_idx++];
-      (void) extend_path(path_curr, phi, p, pi, L, depth);
-    } while (node_degree(phi, L, path_curr[depth], p, pi) == 1);
-
-    /* Finished if we get to max_len (i.e. path_end) or if we've come
-     * back to the beginning. */
-    if (path_curr + 1 == path_end || path_curr[1] == path[0])
-      break;
-
-    /* This extends path_curr+d by one element; i.e. it adds a
-     * random neighbour.  We do this so that the access to
-     * path_curr[depth] at the beginning of the next iteration is
-     * valid. */
-    if (depth && extend_path(path_curr + depth - 1, phi, p, pi, L, 2) != 2)
-      pari_err_BUG("walk_surface_path: Failed to add a random element");
-
-    ++path_curr;
-    avma = ltop;
-    nhbrs = Flx_roots(nhbr_polynomial(path_curr, phi, p, pi, L), p);
-    nhbr_idx = 1;
-  }
-  avma = ltop;
-  return path_curr - path + 1;
-}
-
-
-
-/// NEW VOLCANO / ENUM IMPLEMENTATION
 
 
 #define vecsmall_len(v) (lg(v) - 1)
@@ -1039,5 +901,3 @@ enum_roots(ulong J0, norm_eqn_t ne, GEN fdb, classgp_pcp_t G)
   setlg(roots_, t + 1);
   return roots_;
 }
-
-/// END NEW VOLCANO / ENUM IMPLEMENTATION
