@@ -30,7 +30,7 @@ hash_ZX(pol) =
 
 check_disc(D, hash, seed = 0) =
 {
-   if (seed == 0, setrand(seed));
+   if (seed != 0, setrand(seed));
    if (hash_ZX(polclass(D[1], D[2])) != hash,
        error("Wrong class polynomial for D = ", D[1], ", inv = ", D[2]));
 }
