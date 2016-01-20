@@ -1556,14 +1556,11 @@ adjust_orientation(long inv, GEN v, long e, ulong p, ulong pi)
 
   if ( ! inv_j_from_2double_eta(inv, NULL, j0, je, p, pi)) {
     if (inv_inverted_involution(inv)) {
-//      pari_printf("Inverting!\n");
       Flv_inv_pre_inplace(v, p, pi);
     }
-    /* FIXME: Enable? */
     if (inv_negated_involution(inv))
       Flv_neg_inplace(v, p);
   }
-//  pari_printf("roots mod %lu: %Ps\n", p, v);
 }
 
 
