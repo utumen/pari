@@ -96,8 +96,7 @@ test_curve_order(
 
   m0 = m1 = 1;
 
-  if (N0 + N1 != 2 * (long)p + 2)
-    pari_err_BUG("test_curve_order");
+  if (N0 + N1 != 2 * (long)p + 2) pari_err_BUG("test_curve_order");
 
   hasse_low = hasse[0];
   hasse_high = hasse[1];
@@ -182,8 +181,7 @@ find_j_inv_with_given_trace(
    * ellap(ellinit(ellfromj(Mod(1,3)))) ==  1
    * ellap(ellinit(ellfromj(Mod(2,3)))) ==  2 */
   if (p == 2 || p == 3) {
-    if (t == 0)
-      pari_err_BUG("find_j_inv_with_given_trace");
+    if (t == 0) pari_err_BUG("find_j_inv_with_given_trace");
     *j_t = t;
     return 1;
   }
@@ -624,7 +622,6 @@ next_prime_evec(
   GEN P;
   long idx, q = *qq;
 
-  // FIXME: Copypasta from above
   do q = unextprime(q + 1);
   while (!(u % q) || kross(D, q) == -1
       || !(lvl % q) || !(D % (q * q)));
@@ -632,11 +629,10 @@ next_prime_evec(
     return 0;
   *qq = q;
 
-  // Get evec f corresponding to q
+  /* Get evec f corresponding to q */
   P = redimag(primeform_u(DD, q));
   he = hash_search(tbl, P);
-  if ( ! he)
-    pari_err_BUG("next_prime_evec");
+  if ( ! he) pari_err_BUG("next_prime_evec");
   idx = itos((GEN) he->val);
   index_to_evec(f, idx, m, k);
 
@@ -666,7 +662,7 @@ orient_pcp(classgp_pcp_t G, long *ni, long D, long u, hashtable *tbl)
       break;
   }
   for (++i; i < k; ++i)
-    ps[i] = (o[i] > 2) ? 0 : -1; // -!(o[i] > 2)
+    ps[i] = (o[i] > 2) ? 0 : -1; /* ps[i] = -!(o[i] > 2); */
 
   e = new_chunk(k);
   ei = new_chunk(k);
@@ -710,16 +706,14 @@ orient_pcp(classgp_pcp_t G, long *ni, long D, long u, hashtable *tbl)
         qs[i] = q;
       }
     }
-    if ( ! ps[i])
-      pari_err_BUG("orient_pcp");
+    if ( ! ps[i]) pari_err_BUG("orient_pcp");
   }
 
-  // FIXME: Untidy! :(
+  /* TODO: Tidy this up! */
   if (ni) {
     GEN N = qfb_nform(D, *ni);
     hashentry *he = hash_search(tbl, N);
-    if ( ! he)
-      pari_err_BUG("orient_pcp");
+    if ( ! he) pari_err_BUG("orient_pcp");
     *ni = itos((GEN) he->val);
   }
   avma = av;
@@ -758,7 +752,7 @@ classgp_pcp(
     G->_data = NULL;
     v = const_vecsmall(1, 1);
     *height = upper_bound_on_classpoly_coeffs(D, h, v);
-    // FIXME: Set *ni too!?
+    /* NB: No need to set *ni when h = 1 */
     avma = av;
     return;
   }
@@ -1016,8 +1010,7 @@ select_classpoly_prime_pool(
   GEN res;
   long D = G->D, inv = G->inv;
 
-  if (delta <= 0)
-    pari_err_BUG("select_suitable_primes");
+  if (delta <= 0) pari_err_BUG("select_suitable_primes");
   hurwitz = hclassno_wrapper(D, G->h);
 
   res = cgetg(1, t_VEC);
@@ -1141,8 +1134,7 @@ select_classpoly_primes(
   GEN prime_pool;
 
 
-  if (k < 2)
-    pari_err_BUG("select_suitable_primes");
+  if (k < 2) pari_err_BUG("select_suitable_primes");
 
   s = inv_height_factor(inv);
   b = height / s + height_margin(inv, D);
@@ -1188,8 +1180,7 @@ oneroot_of_classpoly(
   ulong p = ne->p, pi = ne->pi;
   GEN factw, factors, u_levels, vdepths;
 
-  if (j == 0 || j == 1728 % p)
-    pari_err_BUG("oneroot_of_classpoly");
+  if (j == 0 || j == 1728 % p) pari_err_BUG("oneroot_of_classpoly");
 
   *endo_cert = 1;
   if (ne->u * ne->v == 1) {
@@ -1320,29 +1311,27 @@ inv_units(int inv)
 INLINE void
 adjust_signs(GEN js, ulong p, ulong pi, long inv, GEN T, long e)
 {
-  if (inv_has_sign_ambiguity(inv)) {
-    long negate = 0;
-    long h = lg(js) - 1;
-    if ((h & 1) && inv_units(inv)) {
-      ulong prod = Flv_prod_pre(js, p, pi);
-      if (prod != p - 1) {
-        if (prod != 1)
-          pari_err_BUG("adjust_signs: constant term is not +/-1");
-        negate = 1;
-      }
-    } else {
-      ulong tp, t;
-      tp = umodiu(T, p);
-      t = Fl_div(Flv_powsum_pre(js, e, p, pi), e % p, p);
-      if (t != tp) {
-        if (Fl_neg(t, p) != tp)
-          pari_err_BUG("adjust_signs: incorrect trace");
-        negate = 1;
-      }
+  long negate = 0;
+  long h = lg(js) - 1;
+  if ((h & 1) && inv_units(inv)) {
+    ulong prod = Flv_prod_pre(js, p, pi);
+    if (prod != p - 1) {
+      if (prod != 1)
+        pari_err_BUG("adjust_signs: constant term is not +/-1");
+      negate = 1;
     }
-    if (negate)
-      Flv_neg_inplace(js, p);
+  } else {
+    ulong tp, t;
+    tp = umodiu(T, p);
+    t = Fl_div(Flv_powsum_pre(js, e, p, pi), e % p, p);
+    if (t != tp) {
+      if (Fl_neg(t, p) != tp)
+        pari_err_BUG("adjust_signs: incorrect trace");
+      negate = 1;
+    }
   }
+  if (negate)
+    Flv_neg_inplace(js, p);
 }
 
 /* FIXME: Put this in paripriv.h or wherever */
@@ -1571,56 +1560,50 @@ polclass_psum(
   /* Number of consecutive CRT stabilisations before we assume we have
    * the correct answer. */
   enum { MIN_STAB_CNT = 3 };
+  pari_sp av = avma;
+  GEN psum_sqr, P;
+  long i, e, stabcnt, nprimes = lg(primes) - 1;
 
-  if (inv_has_sign_ambiguity(inv)) {
-    pari_sp av = avma;
-    GEN psum_sqr, P;
-    long i, e, stabcnt, nprimes = lg(primes) - 1;
-
-    if ((h & 1) && inv_units(inv)) {
-      *psum = gen_1;
-      *d = 0;
-      return;
-    }
-
-    e = -1;
-    do {
-      e += 2;
-      psum_sqr = Z_init_CRT(0, 1);
-      P = gen_1;
-      for (i = 1, stabcnt = 0; stabcnt < MIN_STAB_CNT && i <= nprimes; ++i) {
-        GEN roots_modp;
-        ulong ps, p, pi;
-        long stab;
-
-        roots_modp = gel(roots, i);
-        p = uel(primes, i);
-        pi = uel(pilist, i);
-        ps = Fl_div(Flv_powsum_pre(roots_modp, e, p, pi), e % p, p);
-        ps = Fl_sqr_pre(ps, p, pi);
-        stab = Z_incremental_CRT(&psum_sqr, ps, &P, p);
-
-        if (stab)
-          ++stabcnt;
-        else
-          stabcnt = 0;
-        if (gc_needed(av, 2))
-          gerepileall(av, 2, &psum_sqr, &P);
-      }
-      if (stabcnt < MIN_STAB_CNT && nprimes >= MIN_STAB_CNT)
-        pari_err_BUG("polclass: square of power sum did not stabilise");
-    } while (gequal0(psum_sqr));
-    if ( ! Z_issquareall(psum_sqr, psum))
-      pari_err_BUG("polclass: square of power sum is not square");
-
-    dbg_printf(1)("Classpoly power sum (e = %ld) is %Ps; found with %.2f%% of the primes\n",
-               e, *psum, 100 * (i - 1) / (double) nprimes);
-    *psum = gerepileupto(av, *psum);
-    *d = e;
-  } else {
-    *psum = NULL;
-    *d = -1;
+  if ((h & 1) && inv_units(inv)) {
+    *psum = gen_1;
+    *d = 0;
+    return;
   }
+
+  e = -1;
+  do {
+    e += 2;
+    psum_sqr = Z_init_CRT(0, 1);
+    P = gen_1;
+    for (i = 1, stabcnt = 0; stabcnt < MIN_STAB_CNT && i <= nprimes; ++i) {
+      GEN roots_modp;
+      ulong ps, p, pi;
+      long stab;
+
+      roots_modp = gel(roots, i);
+      p = uel(primes, i);
+      pi = uel(pilist, i);
+      ps = Fl_div(Flv_powsum_pre(roots_modp, e, p, pi), e % p, p);
+      ps = Fl_sqr_pre(ps, p, pi);
+      stab = Z_incremental_CRT(&psum_sqr, ps, &P, p);
+
+      if (stab)
+        ++stabcnt;
+      else
+        stabcnt = 0;
+      if (gc_needed(av, 2))
+        gerepileall(av, 2, &psum_sqr, &P);
+    }
+    if (stabcnt < MIN_STAB_CNT && nprimes >= MIN_STAB_CNT)
+      pari_err_BUG("polclass_pum");
+  } while (gequal0(psum_sqr));
+
+  if ( ! Z_issquareall(psum_sqr, psum)) pari_err_BUG("polclass_psum");
+
+  dbg_printf(1)("Classpoly power sum (e = %ld) is %Ps; found with %.2f%% of the primes\n",
+      e, *psum, 100 * (i - 1) / (double) nprimes);
+  *psum = gerepileupto(av, *psum);
+  *d = e;
 }
 
 GEN
@@ -1629,8 +1612,8 @@ polclass0(long D, long inv, long xvar, GEN *db)
   pari_sp av = avma;
   GEN primes;
   long n_curves_tested = 0;
-  long nprimes, s, i, e, ni, orient;
-  GEN psum, P, H, plist, pilist;
+  long nprimes, s, i, ni, orient;
+  GEN P, H, plist, pilist;
   ulong u, L, maxL, vfactors, biggest_v;
   long h, p1, p2, filter = 1;
   classgp_pcp_t G;
@@ -1706,8 +1689,7 @@ polclass0(long D, long inv, long xvar, GEN *db)
       polclass_roots_modp(&n_curves_tested, ne, rho_inv, G, *db);
     uel(plist, i) = ne->p;
     uel(pilist, i) = ne->pi;
-    if (DEBUGLEVEL && (i & 3L)==0)
-      err_printf("%ld%% ", i*100/nprimes);
+    if (DEBUGLEVEL && (i & 3L)==0) err_printf("%ld%% ", i*100/nprimes);
   }
   if (DEBUGLEVEL) err_printf("\n");
 
@@ -1721,18 +1703,19 @@ polclass0(long D, long inv, long xvar, GEN *db)
     }
   }
 
-  // FIXME: if (inv_has_sign_ambiguity(inv)) {
-  polclass_psum(&psum, &e, H, plist, pilist, h, inv);
-  for (i = 1; i <= nprimes; ++i) {
-    GEN v = gel(H, i);
-    ulong p = uel(plist, i), pi = uel(pilist, i);
-
-    adjust_signs(v, p, pi, inv, psum, e);
+  if (inv_has_sign_ambiguity(inv)) {
+    GEN psum;
+    long e;
+    polclass_psum(&psum, &e, H, plist, pilist, h, inv);
+    for (i = 1; i <= nprimes; ++i) {
+      GEN v = gel(H, i);
+      ulong p = uel(plist, i), pi = uel(pilist, i);
+      adjust_signs(v, p, pi, inv, psum, e);
+    }
   }
 
   for (i = 1; i <= nprimes; ++i) {
-    GEN v = gel(H, i);
-    GEN pol;
+    GEN v = gel(H, i), pol;
     ulong p = uel(plist, i);
 
     pol = Flv_roots_to_pol(v, p, xvar);
