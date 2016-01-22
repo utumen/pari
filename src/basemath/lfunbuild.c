@@ -415,6 +415,26 @@ GEN gammamellininvrt(GEN K, GEN s, long prec);
  * fixme: could evaluate prec inside
  * to get say 10 digits extraprec
  */
+#define TMAX M_PI/2
+GEN
+parse_T(GEN T)
+{
+  if (typ(T) == t_INT) {
+   long i, t = itou(T)+1;
+   T = cgetg(t,t_VEC);
+   for(i=1;i<t;i++)
+     gel(T,i) = mkfrac(stoi(i),stoi(t));
+   /* take ti < d*Pi/4 */
+  }
+  return T;
+}
+static GEN
+compute_T(GEN T, long d, long prec)
+{
+  T = gmul(T, gtofp(dbltor(d*TMAX/2), prec));
+  T = gexp(gmul(gen_I(),T),prec);
+  return T;
+}
 GEN
 compute_Xt(GEN ldata, long L, GEN T, long prec)
 {
@@ -429,14 +449,8 @@ compute_Xt(GEN ldata, long L, GEN T, long prec)
   eno = ldata_get_rootno(ldata) ;
   sqN = gsqrt(ldata_get_conductor(ldata), prec);
   X = cgetg(L+1, t_COL);
-  if (typ(T) == t_INT) {
-   long i, t = itou(T)+1;
-   T = cgetg(t,t_VEC);
-   for(i=1;i<t;i++) gel(T,i) = stoi(i);
-   /* take ti < d*Pi/4 */
-   T = gmul(T, gtofp(dbltor(d*PI/4/t*.7), prec));
-  }
-  T = gexp(gmul(gen_I(),T),prec);
+  if( typ(T)!=t_VEC ) T = parse_T(T);
+  T = compute_T(T, d, prec);
   for(n=1; n<=L; ++n)
     gel(X, n) = cgetg(lg(T), t_VEC);
     /* t^k/2 K(nt) - eps t^-k/2 K(n/t) */
@@ -482,7 +496,7 @@ compute_X(GEN ldata, long L, long r, long flag, long prec)
   {
     /* t^k/2 K(nt) - eps t^-k/2 K(n/t) */
     GEN K, d2, tmax;
-    tmax = gtofp(dbltor(d*PI/4*.5), prec);
+    tmax = gtofp(dbltor(d/2*TMAX), prec);
     K = gammamellininvinit(ldata_get_gammavec(ldata), 0, prec);
     d2 = gdivgs(gen_2, d);
     for(j = 1; j <= r; ++j)
@@ -794,7 +808,7 @@ opt_LS_C(GEN R, GEN X, long nr)
 }
 
 GEN
-compute_W_BX(GEN X, GEN BX, GEN S, GEN levels, long nj, long nr, long flag)
+compute_W_BX(GEN X, GEN BX, GEN S, GEN levels, long nj, long nr, long wflag, long wlength)
 {
   long j;
   GEN W;
@@ -806,7 +820,7 @@ compute_W_BX(GEN X, GEN BX, GEN S, GEN levels, long nj, long nr, long flag)
   {
     long s = levels[j];
     GEN Rj;
-    switch (flag)
+    switch (wflag)
     {
       /* FIXME: slice of size nr+10 is not enough... */
       case 0: /* kernel */
@@ -814,11 +828,11 @@ compute_W_BX(GEN X, GEN BX, GEN S, GEN levels, long nj, long nr, long flag)
         gel(W, j) = opt_ker(shallowtrans(Rj), gel(X, get_k(s)), nr);
         break;
       case 1: /* least squares */
-        Rj = matslice_shallow(BX, levels[j+1], nr+30); /* FIXME: not robust! */
+        Rj = matslice_shallow(BX, levels[j+1], nr + wlength); /* FIXME: not robust! */
         gel(W, j) = opt_iterWLS(Rj, shallowtrans(gel(X, get_k(s))), 1);
         break;
       case 2: /* weighted least squares */
-        Rj = matslice_shallow(BX, levels[j+1], nr+30);
+        Rj = matslice_shallow(BX, levels[j+1], nr + wlength);
         gel(W, j) = opt_iterWLS(Rj, shallowtrans(gel(X, get_k(s))), 2);
         break;
       case 3: /* ith equation */
@@ -856,47 +870,92 @@ compute_R_BX(GEN BX, GEN W, GEN S, GEN levels, long nj, long nk)
   }
   return gerepilecopy(av, R);
 }
-
-void
-checkparams(GEN ldata, long nk, long nr, long pedmax, long *prec)
+static void
+checkparam(long nk, long nr, long wlength, long pedmax)
 {
-  /* to go up to pedmax using nr equations,
-   * take absolute precision > expo(K(pedmax))
-   */
-  /* need to have some primes in nk outside pedmax */
-  if( uprimepi(nk) - uprimepi(pedmax) < nr + 10 )
-    //pari_err(e_MISC, "need nk>%ld to reach p^e=%ld",nk,pedmax);
-    pari_warn(warner, "need nk>%ld to reach p^e=%ld",nk,pedmax);
-  /* FIXME: precision, how to choose ? */
-  *prec = ndec2prec(100);
+  /* check tail is relatively small, FIXME: wrong estimate */
+  if( uprimepi(nk) - uprimepi(pedmax) < nr + wlength )
+    pari_warn(warner, "need nk>%ld to reach p^e=%ld with current parameters,"
+        " consider nk~%ld",
+        nk,pedmax,uprime(uprimepi(pedmax)+nr+wlength));
+}
+static void
+checkprec(GEN ldata, long nk, double tmax, long *prec)
+{
+  long smallprec = 5, d = ldata_get_degree(ldata), bitprec;
+  GEN size, x;
+  /* FIXME: use nk ! */
+  x = expIr(gtofp(dbltor(d*TMAX*tmax/2), smallprec));
+  x = gmulsg(nk,gdiv(x,gsqrt(ldata_get_conductor(ldata),smallprec)));
+  size = gabs(gammamellininv(ldata_get_gammavec(ldata), x, 0, smallprec), smallprec);
+  //*prec = itou(mpceil(mpdiv(mplog(size),mplog2(smallprec))));
+  bitprec = -expo(size)+20; /* guard */
+  if(*prec && nbits2prec(bitprec)>*prec)
+    pari_warn(warner, "need absolute precision %ld bits\n",bitprec);
+  *prec = nbits2prec(bitprec);
+  /* TODO: check this estimate... */
+  /* prec: > 2PI/d*(pemax/sqrt(N))^(2/d) */
 }
 
 /* init framework */
 
-/* if X is not a t-MAT, assume it is of the form
- * [K,[b_1,...b_n]] */
+/* X should be
+ * either a t_MAT (or t_VEC) of equations... kept as t_VEC
+ *     or a vector [K, [t_1,... t_r], {wflag, wparam} ]
+ *     or a vector [K, r, {wflag, wparam} ]
+ *     where K is the number of coefficients, r the number of equations,
+ *     and wflag, wparams parametrize the prime equation crafting
+ */
 static GEN
-parse_X(GEN ldata, GEN X, long *wflag)
+parse_X(GEN ldata, GEN X, long *wflag, long *wlength, long *prec)
 {
   if (!X)
-      pari_err(e_MISC, "X should be a vector [K,[t1,t2,...]]");
-  if(typ(X)==t_VEC&&lg(X)==3&&typ(gel(X,1))==t_COL&&typ(gel(X,2))==t_INT)
-  {
-    X = gel(X, 1);
-    *wflag = itou(gel(X,2));
-  }
-  if(typ(X)==t_VEC&&lg(X)>=3&&typ(gel(X,1))==t_INT)
-  {
-    *wflag = (lg(X)==4) ? itou(gel(X,3)) : 1;
-    long nk = itou(gel(X,1));
-    long prec = ndec2prec(100); /*grosse erreur !*/
-    GEN T = gel(X,2);
-    X = compute_Xt(ldata, nk, T, prec);
-  }
-  if(typ(X)!=t_COL)
       pari_err(e_MISC, "X should be a vector [K,[t1,t2,...],{wflag}]"\
           "or a column [X1,X2,X3,...]~");
-  return X;
+  if(typ(X)==t_COL)
+    return X;
+  if(typ(X)==t_VEC && lg(X)>= 3)
+  {
+    if(typ(gel(X, 1))==t_COL&&typ(gel(X,2))==t_INT)
+    {
+      /* [ X, wflag, {wlength} ] */
+      long nr;
+      X = gel(X, 1);
+      nr = lg(gel(X, 1)-1);
+      *wflag = itou(gel(X,2));
+      if(lg(X)>=4&&typ(gel(X,3))==t_INT)
+        *wlength = itou(gel(X, 3));
+      //else
+      //  *wlength = nr;
+      //checkparams(ldata, nk, nr, pedmax, tmax, &prec);
+      /* do not check consistency, but not used...*/
+      *prec = realprec(gmael(X, 1, 1));
+      return X;
+    }
+    if(typ(gel(X, 1))==t_INT)
+    {
+      /* [ K, {t}, {w}, {wparam} ] */
+      long nk, nr;
+      double tmax;
+      GEN T = parse_T(gel(X, 2));
+      nr = lg(T)-1;
+      nk = itou(gel(X,1));
+      tmax = rtodbl(gel(T, vecindexmax(T)));
+      if(lg(X)>=4) *wflag = itou(gel(X, 3));
+      if(lg(X)>=5)
+        *wlength = itou(gel(X, 4));
+      //else
+      //  *wlength = nr;
+      checkprec(ldata, nk, tmax, prec);
+      //printf("require prec=%ld, take %ld instead\n",*prec,ndec2prec(100));
+      //*prec = ndec2prec(100);
+      X = compute_Xt(ldata, nk, T, *prec);
+      return X;
+    }
+  }
+  pari_err(e_MISC, "X should be a vector [K,[t1,t2,...],{wflag}]"\
+      "or a column [X1,X2,X3,...]~");
+  return NULL;
 }
 
 #if 0
@@ -1009,6 +1068,7 @@ compute_bad(GEN ldata, long N)
   return bad;
 }
 
+/* get dirichlet series info */
 GEN
 parse_known(GEN ldata)
 {
@@ -1031,16 +1091,15 @@ parse_known(GEN ldata)
 makeframework(GEN ldata, long pedmax, GEN X)
 {
   GEN F, S, levels, known, lpe, crange, sym, vecs0, dl, Fl, tmp, BX;
-  long nk, nr, nj, nl, d, w, N, chi, prec;
-  long wflag = 1;
+  long nk, nr, nj, nl, d, w, N, chi, prec = 0;
+  long wflag = 1, wlength = 30;
   // long xflag = 0;
   pari_sp av = avma;
 
-  X = parse_X(ldata, X, &wflag);
+  X = parse_X(ldata, X, &wflag, &wlength, &prec);
   nk = lg(X)-1;
   nr = lg(gel(X,1))-1;
-
-  checkparams(ldata, nk, nr, pedmax, &prec);
+  checkparam(nk, nr, wlength, pedmax);
 
   d = ldata_get_degree(ldata);
   w = ldata_get_k(ldata) - 1;
@@ -1105,7 +1164,7 @@ makeframework(GEN ldata, long pedmax, GEN X)
   get_W(F)      = compute_W(get_X(F), get_B(F), S, levels, nj, nr);
   get_R(F)      = compute_R(S, levels, get_X(F), get_B(F), get_W(F), nj, nk);
 #else
-  get_W(F)      = compute_W_BX(get_X(F), BX, S, levels, nj, nr, wflag);
+  get_W(F)      = compute_W_BX(get_X(F), BX, S, levels, nj, nr, wflag, wlength);
   get_R(F)      = compute_R_BX(BX, get_W(F), S, levels, nj, nk);
 #endif
   return gerepilecopy(av, F);
