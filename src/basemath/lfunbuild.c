@@ -20,8 +20,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "pari.h"
 #include "paripriv.h"
 
-#define PI M_PI
-
 /*******************************************************************/
 /*                   Framework                                     */
 /*******************************************************************/
@@ -49,14 +47,14 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
  * where $k=p^em$ and $e_p=min(e,d_p)$
  *  with $e_p=\floor{d/2}$ if $p\nmid N$, and $d_p=d-1$ otherwise,
  * and such that S is sorted by lexicographically increasing $[p^{e_p}, m]$.
- * 
+ *
  * Dirichlet coefficient k is determined by coefficients p'^e'<=p^{e_d}
  *
  * - The levels correspond to all blocks of same $p^{e_d}$ prefix,
  *   sorted by increasing $p^{e_d}$.
  * - The primes are the values $p$.
  *
- * - s indexed (all precomputed): 
+ * - s indexed (all precomputed):
  *   - theta equations coeffs x
  *   - bounds B
  * - j indexed:
@@ -257,7 +255,7 @@ smoothnumbers(long nk, long d, long N, GEN pemax, GEN numdiv)
   for(k=2; k<=nk; ++k)
   {
     if(pemax[k] || uisprime(k))
-    { 
+    {
       /* k is prime */
       p = k; e = 1;
       if( !pemax[k] )
@@ -265,7 +263,7 @@ smoothnumbers(long nk, long d, long N, GEN pemax, GEN numdiv)
         /* if bad euler factor go up to d-1 else up to ed */
         if (N && !smodss(N, p))
           pemax[p] = upowuu(p, d-1);
-        else 
+        else
           pemax[p] = upowuu(p, ed);
       }
       ped = minuu(pemax[p], p);
@@ -400,7 +398,7 @@ compute_lpe_crange_sym(GEN levels, GEN S, GEN Fl, long d)
     gel(lpe, j) = mkvecsmall3(l,p,e);
     gel(crange, j) = gmael(Fl, l, e);
     /* shall we use the symmetry? */
-    if( d-e < lg(gel(Fl, l)) && d-e>e)
+    if( d-e < lg(gel(Fl, l)) && d-e>e && typ(gmael(Fl, l, d-e))!=t_VEC)
       gel(sym, j) = gmael(Fl, l, d-e);
   }
   return gerepilecopy(av, mkvec3(lpe,crange,sym));
@@ -463,7 +461,7 @@ compute_Xt(GEN ldata, long L, GEN T, long prec)
       tj = gel(T,j);
       tjk2 = (k%2) ? gsqrt(gpowgs(tj, k), prec) : gpowgs(tj, k/2);
       tjN = gdiv(tj, sqN);
-      tjNinv = ginv(gmul(tj,sqN)); 
+      tjNinv = ginv(gmul(tj,sqN));
       for(n = 1; n <= L; ++n)
       {
         GEN Knt, Kntinv, xn;
@@ -505,7 +503,7 @@ compute_X(GEN ldata, long L, long r, long flag, long prec)
       tj = gexp(gdivgs(gmulsg(j, gmul(gen_I(), tmax)), r), prec);
       tjk2 = (k%2) ? gsqrt(gpowgs(tj, k), prec) : gpowgs(tj, k/2);
       tjN = gdiv(tj, sqN);
-      tjNinv = ginv(gmul(tj,sqN)); 
+      tjNinv = ginv(gmul(tj,sqN));
       for(n = 1; n <= L; ++n)
       {
         GEN Knt, Kntinv, xn;
@@ -714,7 +712,7 @@ compute_BX(GEN X, GEN B, GEN S, long nk, long nr)
 /* FIXME: seems to be the same as vecslice */
 static GEN
 matslice_shallow(GEN BX, long s1, long ns)
-{ 
+{
   long s;
   GEN res;
   if(s1+ns >= lg(BX))
@@ -1033,7 +1031,7 @@ compute_linfo(long pedmax, long d, long w, long N, long chi, GEN known)
         case t_POL:
           /* already known completely ! */
           dl[l] = 0;
-          Fp = gtovec(Fp);
+          Fp = vecreverse(gtovec(Fp));
           gel(Fl, l) = vecslice(Fp,2,lg(Fp)-1);
           break;
         case t_VEC:
@@ -1355,13 +1353,45 @@ compute_equation(GEN F, GEN A, GEN AX, GEN w, long j)
 INLINE GEN
 solve_ax_b_c(GEN alpha, GEN beta, GEN bound, GEN xmin, GEN xmax)
 {
+  if(signe(alpha)<0)
+  {
+    alpha = gneg(alpha);
+    beta = gneg(beta);
+  }
   xmax = gmin(xmax, gfloor(gdiv(gsub(bound, beta), alpha)));
   xmin = gmax(xmin, gceil(gneg(gdiv(gadd(bound, beta), alpha))));
   return (gcmp(xmin, xmax)>0) ? cgetg(1, t_VEC) : mkvec(mkvec2(xmin, xmax));
 }
-
 GEN
-solve_interval(GEN pol, GEN bound, GEN interval)
+solve_pol_interval_values(GEN pol, GEN bound, GEN cmin, GEN cmax)
+{
+  /* FIXME stupid: currently checks all values, could solve inequality */
+  pari_sp av = avma;
+  long x, xmin, xmax;
+  GEN res = cgetg(1, t_VEC);
+  xmin = itos(cmin); xmax = itos(cmax);
+  cmin = NULL;
+  /* when sign changes, add interval */
+  for(x=xmin; x<= xmax; ++x)
+  {
+    if(gcmp(bound, mpabs(poleval(pol, stoi(x)))) >=0)
+    {
+      if (!cmin)
+        cmin = stoi(x);
+    } else {
+      if (cmin)
+      {
+        res = concat(res, mkvec(mkvec2(cmin, stoi(x-1))));
+        cmin = NULL;
+      }
+    }
+  }
+  if (cmin)
+    res = concat(res, mkvec(mkvec2(cmin, cmax)));
+  return gerepilecopy(av, res);
+}
+GEN
+solve_pol_interval(GEN pol, GEN bound, GEN interval)
 {
   pari_sp av = avma;
   GEN cmin, cmax, res;
@@ -1373,10 +1403,7 @@ solve_interval(GEN pol, GEN bound, GEN interval)
     alpha = polcoeff_i(pol, 1, -1);
     beta = polcoeff_i(pol, 0, -1);
 #if 1
-    if(signe(alpha)<0)
-      res = solve_ax_b_c(gneg(alpha), gneg(beta), bound, cmin, cmax);
-    else
-      res = solve_ax_b_c(alpha, beta, bound, cmin, cmax);
+    res = solve_ax_b_c(alpha, beta, bound, cmin, cmax);
     return gerepilecopy(av, res);
 #else
     if(signe(alpha)>=0)
@@ -1390,29 +1417,28 @@ solve_interval(GEN pol, GEN bound, GEN interval)
     res = (gcmp(cmin, cmax)>=0) ? cgetg(1, t_VEC) : mkvec(mkvec2(cmin, cmax));
     return gerepilecopy(av, res);
 #endif
-  } else {
-    /* FIXME stupid: currently checks all values, could solve inequality */
-    long x, xmin, xmax;
-    res = cgetg(1, t_VEC);
-    xmin = itos(cmin); xmax = itos(cmax);
-    cmin = NULL;
-    for(x=xmin; x<= xmax; ++x)
-    {
-      if(gcmp(bound, mpabs(poleval(pol, stoi(x)))) >=0)
-      {
-        if (!cmin)
-          cmin = stoi(x);
-      } else {
-        if (cmin)
-        {
-          res = concat(res, mkvec(mkvec2(cmin, stoi(x-1))));
-          cmin = NULL;
-        }
-      }
-    }
-    if (cmin)
-      res = concat(res, mkvec(mkvec2(cmin, cmax)));
-    return gerepilecopy(av, res);
+  }
+  /* TODO: case degree = 2 */
+  /* TODO: tune condition */
+  if (poldegree(pol,-1)*(itos(cmax)-itos(cmin))<30)
+    return gerepilecopy(av, solve_pol_interval_values(pol, bound, cmin, cmax));
+  else {
+    /* first restrict using deg 1 */
+    /* |a_1x+a_0| < b + sum (a_i c^i) */
+    GEN absc, newb=gen_0, newint, alpha, beta;
+    long d = poldegree(pol, -1);
+    absc = gmax(mpabs(cmin),mpabs(cmax));
+    for(;d>=2;--d)
+      newb = gadd(gmul(newb, absc), mpabs(polcoeff_i(pol, d, -1)));
+    newb = gadd(bound, gmul(newb, mpsqr(absc)));
+    alpha = polcoeff_i(pol, 1, -1);
+    beta = polcoeff_i(pol, 0, -1);
+    newint = solve_ax_b_c(alpha, beta, newb, cmin, cmax);
+    /* now check values */
+    if(lg(newint)>1)
+      return solve_pol_interval_values(pol, bound, gmael(newint, 1, 1), gmael(newint, 1, 2));
+    else
+      return newint;
   }
 }
 
@@ -1470,7 +1496,7 @@ show_count(GEN F, GEN T, pari_sp avtree)
   GEN count, levels, S, lf;
   count = get_count(T);
   levels = get_levels(F);
-  S = get_S(F); 
+  S = get_S(F);
   lf = cgetg(nj+1, t_VECSMALL);
   //printf("avma=%4ld, avtree=%4ld\n",avma, avtree);
   printf(" j |");
@@ -1502,24 +1528,23 @@ show_count(GEN F, GEN T, pari_sp avtree)
 
 /* core function */
 void
-process_level(GEN F, GEN *pT, GEN Y0, long j, long flag, pari_sp avtree)
+process_level(GEN F, GEN *pT, GEN Y0, long j, long flag, const pari_sp avtree)
 {
   GEN T = *pT;
-  if(j>get_nj(F))
-  {
-    store_leaf(F, T, flag);
-    return;
-  }
-  get_count(T)[j]++;
   /* check stack */
   if (gc_needed(avtree, 3))
   {
-    pari_warn(warner, "doing garbage collection");
     show_count(F, T, avtree);
     //output(get_count(T));
     gerepileall(avtree, 2, &T, &Y0);
     *pT = T;
   }
+   if(j>get_nj(F))
+  {
+    store_leaf(F, T, flag);
+    return;
+  }
+  get_count(T)[j]++;
   /* solve at level j:
    *   compute Y, w, ap(x)
    *   and solve for all possibilities
@@ -1543,7 +1568,7 @@ process_level(GEN F, GEN *pT, GEN Y0, long j, long flag, pari_sp avtree)
     w = get_Wj(F, j);
     pol = gmul(vecrmul(Y, w), apx);
     bound = get_Rj(F, j);
-    range = solve_interval(pol, bound, get_crangej(F, j));
+    range = solve_pol_interval(pol, bound, get_crangej(F, j));
     if(lg(range) < 2 && DEBUGLEVEL > 2)
       printf("empty range\n");
     getjloop(T, j) = range;
@@ -1608,18 +1633,20 @@ GEN
 lfunbuild(GEN ldata, long pedmax, GEN X, long flag, long maxkeep)
 {
   GEN F, T, Y0;
-  pari_sp avtree, av = avma;
+  pari_sp av = avma;
   /* select strategy = 3, ie ith-column */
   F = makeframework(ldata, pedmax, X);
-  avtree = avma;
-  T = makesearchtree(F, maxkeep);
-  Y0 = gel(get_X(F), 1);
-  process_level(F, &T, Y0, 1, flag, avtree);
+  {
+    const pari_sp avtree = avma;
+    T = makesearchtree(F, maxkeep);
+    Y0 = gel(get_X(F), 1);
+    process_level(F, &T, Y0, 1, flag, avtree);
+  }
   //output(direxpand(get_A(T),pedmax));
   //output(direxpand(gel(ldata,1), pedmax)); /* argl ! */
   if(flag)
     if (get_found(T)<get_maxkeep(T))
-      return gerepilecopy(av, vecslice(get_store(T),1,get_found(T))); 
+      return gerepilecopy(av, vecslice(get_store(T),1,get_found(T)));
     else
       return gerepilecopy(av, get_store(T));
   else
@@ -1631,15 +1658,17 @@ GEN
 searchtree(GEN F, long flag, long maxkeep)
 {
   GEN T, Y0;
-  pari_sp avtree, av = avma;
-  avtree = avma;
-  T = makesearchtree(F, maxkeep);
-  Y0 = gel(get_X(F), 1);
-  process_level(F, &T, Y0, 1, flag, avtree);
+  pari_sp av = avma;
+  {
+    const pari_sp avtree = avma;
+    T = makesearchtree(F, maxkeep);
+    Y0 = gel(get_X(F), 1);
+    process_level(F, &T, Y0, 1, flag, avtree);
+  }
   return gerepilecopy(av, T);
   if(flag)
     if (get_found(T)<get_maxkeep(T))
-      return gerepilecopy(av, vecslice(get_store(T),1,get_found(T))); 
+      return gerepilecopy(av, vecslice(get_store(T),1,get_found(T)));
     else
       return gerepilecopy(av, get_store(T));
   else
