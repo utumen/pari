@@ -2088,8 +2088,11 @@ normalise_coeffs(GEN coeffs, GEN js, long L, long s, ulong p, ulong pi)
   pari_sp av = avma;
   long k;
   GEN pows, inv_js;
-  if (s == 1)
-    return;
+
+  /* NB: In fact it would be correct to return the coefficients "as
+   * is" when s = 1, but we make that an error anyway since this
+   * function should never be called with s = 1. */
+  if (s <= 1) pari_err_BUG("normalise_coeffs");
 
   /* pows[i + 1] contains 1 / js[i + 1]^i for i = 0, ..., s - 1. */
   pows = cgetg(s + 1, t_VEC);
@@ -2118,8 +2121,7 @@ normalise_coeffs(GEN coeffs, GEN js, long L, long s, ulong p, ulong pi)
 ulong
 Flx_deg1_root(GEN f, ulong p)
 {
-  if (degpol(f) != 1)
-    pari_err_BUG("Flx_deg1_root");
+  if (degpol(f) != 1) pari_err_BUG("Flx_deg1_root");
   return Fl_div(Fl_neg(Flx_coeff(f, 0), p),
                 Flx_coeff(f, 1), p);
 }
@@ -2213,8 +2215,7 @@ polmodular_split_p_Flm(
     if (ucoeff(phi_modp, L + 1, L + 1) == p - 1)
       break;
 
-    if (switched_signs)
-      pari_err_BUG("polmodular_split_p_Flm");
+    if (switched_signs) pari_err_BUG("polmodular_split_p_Flm");
 
     avma = btop;
     for (i = 1; i < lg(rts); ++i) {
@@ -2251,14 +2252,11 @@ norm_eqn_update(norm_eqn_t ne, ulong t, ulong p, long L)
 
   vL_sqr = (4 * p - t * t) / -ne->D;
   res = uissquareall(vL_sqr, &vL);
-  if ( ! res || vL % L)
-    pari_err_BUG("norm_eqn_update");
-
+  if ( ! res || vL % L) pari_err_BUG("norm_eqn_update");
   ne->v = vL;
 
   /* Select twisting parameter. */
-  do
-    ne->T = random_Fl(p);
+  do ne->T = random_Fl(p);
   while (krouu(ne->T, p) != -1);
 }
 
