@@ -322,7 +322,7 @@ evec_ri(long r[], long i)
  * nonnegative) using pcp (n,r,k). Does not check for overflow -- this
  * could be an issue for large groups. */
 INLINE void
-evec_reduce(long e[], long n[], long r[], long k)
+evec_reduce(long e[], const long n[], long r[], long k)
 {
   long i, j, q, *ri;
   if (!k)
@@ -342,7 +342,7 @@ evec_reduce(long e[], long n[], long r[], long k)
 /* Computes e3 = log(a^e1*a^e2) in terms of the given polycyclic
  * presentation (here a denotes the implicit vector of generators) */
 INLINE void
-evec_compose(long e3[], long e1[], long e2[], long n[], long r[], long k)
+evec_compose(long e3[], const long e1[], const long e2[], const long n[], long r[], long k)
 {
     long i;
     for (i = 0; i < k; i++)
@@ -354,7 +354,7 @@ evec_compose(long e3[], long e1[], long e2[], long n[], long r[], long k)
  * multi-radix representation of the evec with moduli corresponding to
  * the subgroup orders m[i] */
 INLINE long
-evec_to_index(long e[], long m[], long k)
+evec_to_index(const long e[], const long m[], long k)
 {
   long i, index = e[0];
   for (i = 1; i < k; i++)
@@ -363,7 +363,7 @@ evec_to_index(long e[], long m[], long k)
 }
 
 INLINE void
-evec_copy(long f[], long e[], long k)
+evec_copy(long f[], const long e[], long k)
 {
   long i;
   for (i = 0; i < k; ++i)
@@ -383,7 +383,7 @@ evec_clear(long e[], long k)
  * know the orders of the elements in the presentation, only the
  * relative orders */
 INLINE void
-evec_inverse(long e2[], long e1[], long n[], long r[], long k)
+evec_inverse(long e2[], const long e1[], const long n[], long r[], long k)
 {
   pari_sp av = avma;
   long i, *e3, *e4;
@@ -719,159 +719,6 @@ orient_pcp(classgp_pcp_t G, long *ni, long D, long u, hashtable *tbl)
   avma = av;
 }
 
-/*
- * This is Sutherland 2009, Algorithm 2.2 (p16).
- */
-static void
-classgp_pcp(
-  classgp_pcp_t G, double *height, long *ni,
-  long h, long D, ulong u, long inv, long Lfilter, long orient)
-{
-  enum { MAX_GENS = 16, MAX_RLEN = MAX_GENS * (MAX_GENS - 1) / 2 };
-  pari_sp av = avma;
-  ulong curr_p;
-  long h2, nelts, lvl = inv_level(inv);
-  GEN DD, ident, T, v;
-  hashtable *tbl;
-  long i, rlen, datalen, L1, L2, filter = clcm(Lfilter, lvl);
-  long k = 0, L[MAX_GENS], n[MAX_GENS], r[MAX_RLEN];
-
-  memset(G, 0, sizeof *G);
-
-  G->D = D;
-  G->h = h;
-  G->inv = inv;
-  G->L0 = (inv_double_eta(inv) && inv_ramified(D, inv))
-    ? inv_degree(NULL, NULL, inv) : 0;;
-  G->enum_cnt = h / (1 + !!G->L0);
-  G->Lfilter = filter;
-
-  if (h == 1) {
-    if (G->L0) pari_err_BUG("classgp_pcp");
-    G->k = 0;
-    G->_data = NULL;
-    v = const_vecsmall(1, 1);
-    *height = upper_bound_on_classpoly_coeffs(D, h, v);
-    /* NB: No need to set *ni when h = 1 */
-    avma = av;
-    return;
-  }
-
-  /* Hash table has a QFI as a key and the (boxed) index of that QFI
-   * in T as its value */
-  DD = stoi(D);
-  tbl = hash_create(h, hash_GEN_wrapper, gequal_wrapper, 1);
-  ident = redimag(primeform_u(DD, 1));
-  hash_insert(tbl, ident, gen_0);
-
-  T = vectrunc_init(h + 1);
-  vectrunc_append(T, ident);
-  nelts = 1;
-  curr_p = 1;
-
-  while (nelts < h) {
-    GEN gamma_i, beta;
-    hashentry *e;
-    ulong N = glength(T), Tlen = N, ri = 1;
-
-    if (nelts == 1 && G->L0) {
-      curr_p = G->L0;
-      gamma_i = qfb_nform(D, curr_p);
-      beta = redimag(gamma_i);
-      if (gequal1(gel(beta, 1))) {
-        curr_p = 1;
-        gamma_i = next_generator(DD, D, u, filter, &curr_p);
-        beta = redimag(gamma_i);
-      }
-    } else {
-      gamma_i = next_generator(DD, D, u, filter, &curr_p);
-      beta = redimag(gamma_i);
-    }
-    while ((e = hash_search(tbl, beta)) == NULL) {
-      ulong j;
-      for (j = 1; j <= N; ++j) {
-        GEN t = qficomp(beta, gel(T, j));
-        vectrunc_append(T, t);
-        hash_insert(tbl, t, stoi(Tlen++));
-      }
-      beta = qficomp(beta, gamma_i);
-      ++ri;
-    }
-    if (ri > 1) {
-      long j, si;
-      L[k] = curr_p;
-      n[k] = ri;
-      nelts *= ri;
-
-      N = 1;
-      si = itos((GEN) e->val);
-      for (j = 0; j < k; ++j) {
-        evec_ri(r, k)[j] = (si / N) % n[j];
-        N *= n[j];
-      }
-      ++k;
-    }
-  }
-
-  // FIXME: put check_generators code here;
-
-  v = cgetg(h + 1, t_VECSMALL);
-  v[1] = 1;
-  for (i = 2; i <= h; ++i)
-    uel(v, i) = itou(gmael(T, i, 1));
-
-  h2 = G->L0 ? h / 2 : h;
-  *height = upper_bound_on_classpoly_coeffs(D, h2, v);
-
-  /* The norms of the last one or two generators. */
-  L1 = L[k - 1];
-  L2 = k > 1 ? L[k - 2] : 1;
-  /* 4 * L1^2 * L2^2 must fit in a ulong */
-  if (2 * (1 + log2(L1) + log2(L2)) >= BITS_IN_LONG)
-    pari_err_IMPL("classgp_pcp");
-
-  /* classgp_pcp contains 6 arrays of length k (L, m, n, o, orient_p,
-   * orient_q), one of length binom(k, 2) (r) and one of length k^2
-   * (orient_reps). */
-  rlen = k * (k - 1) / 2;
-  datalen = 6 * k + rlen + k * k + 1;
-  G->_data = cgetg(datalen, t_VECSMALL);
-  G->L = G->_data + 1;
-  G->m = G->L + k;
-  G->n = G->m + k;
-  G->o = G->n + k;
-  G->r = G->o + k;
-  G->orient_p = G->r + rlen;
-  G->orient_q = G->orient_p + k;
-  G->orient_reps = G->orient_q + k;
-  G->k = k;
-
-  evec_copy(G->L, L, k);
-  evec_copy(G->n, n, k);
-  evec_copy(G->r, r, rlen);
-  evec_orders(G->o, n, r, k);
-  evec_n_to_m(G->m, n, k);
-
-  if (G->L0 && (G->L[0] != G->L0 || G->o[0] != 2))
-    pari_err_BUG("classgp_pcp");
-
-  if (orient)
-    orient_pcp(G, ni, D, u, tbl);
-
-  // FIXME: Repetition of this is ugly
-  G->_data = gerepileupto(av, G->_data);
-  G->L = G->_data + 1;
-  G->m = G->L + k;
-  G->n = G->m + k;
-  G->o = G->n + k;
-  G->r = G->o + k;
-  G->orient_p = G->r + rlen;
-  G->orient_q = G->orient_p + k;
-  G->orient_reps = G->orient_q + k;
-  return;
-}
-
-
 /* FIXME: Update these comments */
 /* We must avoid situations where alpha_i^{+/-2} = alpha_j^2 (or =
  * alpha_0*alpha_j^2 if ell0 flag is set), with |alpha_i| = |alpha_j|
@@ -881,12 +728,12 @@ classgp_pcp(
 /* returns the index of the first bad generator, or -1 if no bad
  * generators are found */
 long
-classgp_pcp_check_generators(classgp_pcp_t G)
+classgp_pcp_check_generators(const long *n, long *r, long k, long L0)
 {
   pari_sp av = avma;
-  long *n = G->n, *r = G->r, k = G->k, *e1, *ei, i, i0, j, s;
+  long *e1, *ei, i, i0, j, s;
 
-  s = !!G->L0;
+  s = !!L0;
   e1 = new_chunk(k);
 
   for (i = s + 1; i < k; i++) {
@@ -927,6 +774,168 @@ classgp_pcp_check_generators(classgp_pcp_t G)
   }
   avma = av;
   return -1;
+}
+
+static void
+pcp_set_offsets(classgp_pcp_t G, long k)
+{
+  long rlen = k * (k - 1) / 2;
+  G->L = G->_data + 1;
+  G->m = G->L + k;
+  G->n = G->m + k;
+  G->o = G->n + k;
+  G->r = G->o + k;
+  G->orient_p = G->r + rlen;
+  G->orient_q = G->orient_p + k;
+  G->orient_reps = G->orient_q + k;
+  G->k = k;
+}
+
+/*
+ * This is Sutherland 2009, Algorithm 2.2 (p16).
+ */
+static void
+classgp_pcp(
+  classgp_pcp_t G, double *height, long *ni,
+  long h, long D, ulong u, long inv, long Lfilter, long orient)
+{
+  enum { MAX_GENS = 16, MAX_RLEN = MAX_GENS * (MAX_GENS - 1) / 2 };
+  pari_sp av = avma, bv;
+  ulong curr_p;
+  long h2, nelts, lvl = inv_level(inv);
+  GEN DD, ident, T, v;
+  hashtable *tbl;
+  long i, rlen, datalen, L1, L2;
+  long k, L[MAX_GENS], n[MAX_GENS], r[MAX_RLEN];
+
+  memset(G, 0, sizeof *G);
+
+  G->D = D;
+  G->h = h;
+  G->inv = inv;
+  G->L0 = (inv_double_eta(inv) && inv_ramified(D, inv))
+    ? inv_degree(NULL, NULL, inv) : 0;;
+  G->enum_cnt = h / (1 + !!G->L0);
+  G->Lfilter = clcm(Lfilter, lvl);
+
+  if (h == 1) {
+    if (G->L0) pari_err_BUG("classgp_pcp");
+    G->k = 0;
+    G->_data = NULL;
+    v = const_vecsmall(1, 1);
+    *height = upper_bound_on_classpoly_coeffs(D, h, v);
+    /* NB: No need to set *ni when h = 1 */
+    avma = av;
+    return;
+  }
+
+  DD = stoi(D);
+  bv = avma;
+  while (1) {
+    // FIXME: Extract the contents of this loop into its own function.
+    k = 0;
+    /* Hash table has a QFI as a key and the (boxed) index of that QFI
+     * in T as its value */
+    tbl = hash_create(h, hash_GEN_wrapper, gequal_wrapper, 1);
+    ident = redimag(primeform_u(DD, 1));
+    hash_insert(tbl, ident, gen_0);
+
+    T = vectrunc_init(h + 1);
+    vectrunc_append(T, ident);
+    nelts = 1;
+    curr_p = 1;
+
+    while (nelts < h) {
+      GEN gamma_i, beta;
+      hashentry *e;
+      long N = glength(T), Tlen = N, ri = 1;
+
+      if (nelts == 1 && G->L0) {
+        curr_p = G->L0;
+        gamma_i = qfb_nform(D, curr_p);
+        beta = redimag(gamma_i);
+        if (gequal1(gel(beta, 1))) {
+          curr_p = 1;
+          gamma_i = next_generator(DD, D, u, G->Lfilter, &curr_p);
+          beta = redimag(gamma_i);
+        }
+      } else {
+        gamma_i = next_generator(DD, D, u, G->Lfilter, &curr_p);
+        beta = redimag(gamma_i);
+      }
+      while ((e = hash_search(tbl, beta)) == NULL) {
+        long j;
+        for (j = 1; j <= N; ++j) {
+          GEN t = qficomp(beta, gel(T, j));
+          vectrunc_append(T, t);
+          hash_insert(tbl, t, stoi(Tlen++));
+        }
+        beta = qficomp(beta, gamma_i);
+        ++ri;
+      }
+      if (ri > 1) {
+        long j, si;
+        L[k] = curr_p;
+        n[k] = ri;
+        nelts *= ri;
+
+        N = 1;
+        si = itos((GEN) e->val);
+        for (j = 0; j < k; ++j) {
+          evec_ri(r, k)[j] = (si / N) % n[j];
+          N *= n[j];
+        }
+        ++k;
+      }
+    }
+
+    if ((i = classgp_pcp_check_generators(n, r, k, G->L0)) < 0)
+      break;
+    if (log2(G->Lfilter) + log2(L[i]) >= BITS_IN_LONG)
+      pari_err_BUG("classgp_pcp");
+    G->Lfilter *= L[i];
+    avma = bv;
+  }
+
+  v = cgetg(h + 1, t_VECSMALL);
+  v[1] = 1;
+  for (i = 2; i <= h; ++i)
+    uel(v, i) = itou(gmael(T, i, 1));
+
+  h2 = G->L0 ? h / 2 : h;
+  *height = upper_bound_on_classpoly_coeffs(D, h2, v);
+
+  /* The norms of the last one or two generators. */
+  L1 = L[k - 1];
+  L2 = k > 1 ? L[k - 2] : 1;
+  /* 4 * L1^2 * L2^2 must fit in a ulong */
+  if (2 * (1 + log2(L1) + log2(L2)) >= BITS_IN_LONG)
+    pari_err_IMPL("classgp_pcp");
+
+  /* classgp_pcp contains 6 arrays of length k (L, m, n, o, orient_p,
+   * orient_q), one of length binom(k, 2) (r) and one of length k^2
+   * (orient_reps). */
+  rlen = k * (k - 1) / 2;
+  datalen = 6 * k + rlen + k * k + 1;
+  G->_data = cgetg(datalen, t_VECSMALL);
+  pcp_set_offsets(G, k);
+
+  evec_copy(G->L, L, k);
+  evec_copy(G->n, n, k);
+  evec_copy(G->r, r, rlen);
+  evec_orders(G->o, n, r, k);
+  evec_n_to_m(G->m, n, k);
+
+  if (G->L0 && (G->L[0] != G->L0 || G->o[0] != 2))
+    pari_err_BUG("classgp_pcp");
+
+  if (orient)
+    orient_pcp(G, ni, D, u, tbl);
+
+  G->_data = gerepileupto(av, G->_data);
+  /* Reset offsets as G->_data may have moved */
+  pcp_set_offsets(G, k);
+  return;
 }
 
 INLINE ulong
@@ -1636,17 +1645,9 @@ polclass0(long D, long inv, long xvar, GEN *db)
 
   ni = inv_degree(&p1, &p2, inv);
   orient = inv_double_eta(inv) && kross(D, p1) && kross(D, p2);
-  while (1) {
-    pari_sp av = avma;
-    long i;
-    /* FIXME: classgp_pcp should produce index_to_evec(... ni...), not ni */
-    classgp_pcp(G, &height, &ni, h, D, u, inv, filter, orient);
-    if ((i = classgp_pcp_check_generators(G)) < 0)
-      break;
-    /* FIXME: Check for overflow */
-    filter *= G->L[i];
-    avma = av;
-  }
+
+  /* FIXME: classgp_pcp should produce index_to_evec(... ni...), not ni */
+  classgp_pcp(G, &height, &ni, h, D, u, inv, filter, orient);
   primes = select_classpoly_primes(&vfactors, &biggest_v, k, delta, G, height);
 
   /* Prepopulate *db with all the modpolys we might need */
