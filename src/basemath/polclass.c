@@ -721,7 +721,6 @@ orient_pcp(classgp_pcp_t G, long *ni, long D, long u, hashtable *tbl)
     if ( ! ps[i]) pari_err_BUG("orient_pcp");
   }
 
-  /* TODO: Tidy this up! */
   if (ni) {
     GEN N = qfb_nform(D, *ni);
     hashentry *he = hash_search(tbl, N);
@@ -857,7 +856,6 @@ classgp_make_pcp(
   DD = stoi(D);
   bv = avma;
   while (1) {
-    // FIXME: Extract the contents of this loop into its own function.
     k = 0;
     /* Hash table has a QFI as a key and the (boxed) index of that QFI
      * in T as its value */
@@ -1006,7 +1004,7 @@ is_smooth_enough(ulong *factors, long v)
 INLINE double
 hclassno_wrapper(long D, long h)
 {
-  /* FIXME: Can probably calculate hurwitz faster using -D, factor(u)
+  /* TODO: Can probably calculate hurwitz faster using -D, factor(u)
    * and classno(D). */
   pari_sp av = avma;
   ulong abs_D = D < 0 ? -D : D;
