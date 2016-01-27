@@ -676,7 +676,6 @@ inv_root(long inv, ulong *r, ulong w, ulong p, ulong pi)
   case 4: return fourth_root(r, w, p, pi);
   case 3: *r = Fl_sqrtl_pre(w, 3, p, pi); return 1;
   case 2: return krouu(w, p) != -1 && !!(*r = Fl_sqrt_pre(w, p, pi));
-    // return safe_abs_sqrt(r, w, p, pi);
   case 1: *r = w; return 1;
   }
   pari_err_BUG("inv_root");
@@ -719,7 +718,6 @@ inv_double_eta_from_2j(
 {
   pari_sp av = avma;
   GEN f, g, d;
-  //ulong r;
   if (j2 == j1)
     pari_err_BUG("inv_double_eta_from_2j");
 
