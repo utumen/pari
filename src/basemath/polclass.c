@@ -313,7 +313,13 @@ gequal_wrapper(void *x, void *y)
 
 
 INLINE long *
-evec_ri(long r[], long i)
+evec_ri_mutate(long r[], long i)
+{
+  return r + (i * (i - 1) >> 1);
+}
+
+INLINE const long *
+evec_ri(const long r[], long i)
 {
   return r + (i * (i - 1) >> 1);
 }
@@ -322,9 +328,10 @@ evec_ri(long r[], long i)
  * nonnegative) using pcp (n,r,k). Does not check for overflow -- this
  * could be an issue for large groups. */
 INLINE void
-evec_reduce(long e[], const long n[], long r[], long k)
+evec_reduce(long e[], const long n[], const long r[], long k)
 {
-  long i, j, q, *ri;
+  long i, j, q;
+  const long *ri;
   if (!k)
     return;
   for (i = k - 1; i > 0; i--) {
@@ -342,7 +349,9 @@ evec_reduce(long e[], const long n[], long r[], long k)
 /* Computes e3 = log(a^e1*a^e2) in terms of the given polycyclic
  * presentation (here a denotes the implicit vector of generators) */
 INLINE void
-evec_compose(long e3[], const long e1[], const long e2[], const long n[], long r[], long k)
+evec_compose(
+  long e3[],
+  const long e1[], const long e2[], const long n[],const long r[], long k)
 {
     long i;
     for (i = 0; i < k; i++)
@@ -383,7 +392,8 @@ evec_clear(long e[], long k)
  * know the orders of the elements in the presentation, only the
  * relative orders */
 INLINE void
-evec_inverse(long e2[], const long e1[], const long n[], long r[], long k)
+evec_inverse(
+  long e2[], const long e1[], const long n[], const long r[], long k)
 {
   pari_sp av = avma;
   long i, *e3, *e4;
@@ -411,7 +421,9 @@ evec_inverse(long e2[], const long e1[], const long n[], long r[], long k)
  * element orders are known (these are specified in the array o, the
  * array n holds the relative orders) */
 INLINE void
-evec_inverse_o(long e2[], long e1[], long n[], long o[], long r[], long k)
+evec_inverse_o(
+  long e2[],
+  const long e1[], const long n[], const long o[], const long r[], long k)
 {
     long j;
     for (j = 0; j < k; j++)
@@ -421,7 +433,7 @@ evec_inverse_o(long e2[], long e1[], long n[], long o[], long r[], long k)
 
 /* Computes the order of the group element a^e using the pcp (n,r,k) */
 INLINE long
-evec_order(long e[], long n[], long r[], long k)
+evec_order(const long e[], const long n[], const long r[], long k)
 {
   pari_sp av = avma;
   long *f = new_chunk(k);
@@ -444,7 +456,7 @@ evec_order(long e[], long n[], long r[], long k)
 /* Computes orders o[] for each generator using relative orders n[]
  * and power relations r[] */
 INLINE void
-evec_orders(long o[], long n[], long r[], long k)
+evec_orders(long o[], const long n[], const long r[], long k)
 {
   pari_sp av = avma;
   long i, *e = new_chunk(k);
@@ -731,7 +743,8 @@ long
 classgp_pcp_check_generators(const long *n, long *r, long k, long L0)
 {
   pari_sp av = avma;
-  long *e1, *ei, i, i0, j, s;
+  long *e1, i, i0, j, s;
+  const long *ei;
 
   s = !!L0;
   e1 = new_chunk(k);
@@ -777,10 +790,16 @@ classgp_pcp_check_generators(const long *n, long *r, long k, long L0)
 }
 
 static void
-pcp_set_offsets(classgp_pcp_t G, long k)
+pcp_alloc_and_set(
+  classgp_pcp_t G, const long *L, const long *n, const long *r, long k)
 {
+  /* classgp_pcp contains 6 arrays of length k (L, m, n, o, orient_p,
+   * orient_q), one of length binom(k, 2) (r) and one of length k^2
+   * (orient_reps). */
   long rlen = k * (k - 1) / 2;
-  G->L = G->_data + 1;
+  long datalen = 6 * k + rlen + k * k;
+  G->_data = newblock(datalen);
+  G->L = G->_data;
   G->m = G->L + k;
   G->n = G->m + k;
   G->o = G->n + k;
@@ -789,13 +808,19 @@ pcp_set_offsets(classgp_pcp_t G, long k)
   G->orient_q = G->orient_p + k;
   G->orient_reps = G->orient_q + k;
   G->k = k;
+
+  evec_copy(G->L, L, k);
+  evec_copy(G->n, n, k);
+  evec_copy(G->r, r, rlen);
+  evec_orders(G->o, n, r, k);
+  evec_n_to_m(G->m, n, k);
 }
 
 /*
  * This is Sutherland 2009, Algorithm 2.2 (p16).
  */
 static void
-classgp_pcp(
+classgp_make_pcp(
   classgp_pcp_t G, double *height, long *ni,
   long h, long D, ulong u, long inv, long Lfilter, long orient)
 {
@@ -805,7 +830,7 @@ classgp_pcp(
   long h2, nelts, lvl = inv_level(inv);
   GEN DD, ident, T, v;
   hashtable *tbl;
-  long i, rlen, datalen, L1, L2;
+  long i, L1, L2;
   long k, L[MAX_GENS], n[MAX_GENS], r[MAX_RLEN];
 
   memset(G, 0, sizeof *G);
@@ -850,6 +875,8 @@ classgp_pcp(
       hashentry *e;
       long N = glength(T), Tlen = N, ri = 1;
 
+      if (k == MAX_GENS) pari_err_IMPL("classgp_pcp");
+
       if (nelts == 1 && G->L0) {
         curr_p = G->L0;
         gamma_i = qfb_nform(D, curr_p);
@@ -882,7 +909,7 @@ classgp_pcp(
         N = 1;
         si = itos((GEN) e->val);
         for (j = 0; j < k; ++j) {
-          evec_ri(r, k)[j] = (si / N) % n[j];
+          evec_ri_mutate(r, k)[j] = (si / N) % n[j];
           N *= n[j];
         }
         ++k;
@@ -912,19 +939,7 @@ classgp_pcp(
   if (2 * (1 + log2(L1) + log2(L2)) >= BITS_IN_LONG)
     pari_err_IMPL("classgp_pcp");
 
-  /* classgp_pcp contains 6 arrays of length k (L, m, n, o, orient_p,
-   * orient_q), one of length binom(k, 2) (r) and one of length k^2
-   * (orient_reps). */
-  rlen = k * (k - 1) / 2;
-  datalen = 6 * k + rlen + k * k + 1;
-  G->_data = cgetg(datalen, t_VECSMALL);
-  pcp_set_offsets(G, k);
-
-  evec_copy(G->L, L, k);
-  evec_copy(G->n, n, k);
-  evec_copy(G->r, r, rlen);
-  evec_orders(G->o, n, r, k);
-  evec_n_to_m(G->m, n, k);
+  pcp_alloc_and_set(G, L, n, r, k);
 
   if (G->L0 && (G->L[0] != G->L0 || G->o[0] != 2))
     pari_err_BUG("classgp_pcp");
@@ -932,10 +947,15 @@ classgp_pcp(
   if (orient)
     orient_pcp(G, ni, D, u, tbl);
 
-  G->_data = gerepileupto(av, G->_data);
-  /* Reset offsets as G->_data may have moved */
-  pcp_set_offsets(G, k);
+  avma = av;
   return;
+}
+
+static void
+classgp_pcp_clear(classgp_pcp_t G)
+{
+  if (G->_data)
+    killblock(G->_data);
 }
 
 INLINE ulong
@@ -1465,9 +1485,10 @@ oriented_n_action(
   long ni, classgp_pcp_t G, GEN v, ulong p, ulong pi, GEN fdb)
 {
   pari_sp av = avma;
-  long i, j, k = G->k, *n = G->n, *m = G->m, *o = G->o, *r = G->r;
+  long i, j, k = G->k;
   long nr = k * (k - 1) / 2;
-  long *ps = G->orient_p, *qs = G->orient_q, *reps = G->orient_reps;
+  const long *n = G->n, *m = G->m, *o = G->o, *r = G->r,
+    *ps = G->orient_p, *qs = G->orient_q, *reps = G->orient_reps;
   long *signs = new_chunk(k);
   long *e = new_chunk(k);
   long *rels = new_chunk(nr);
@@ -1517,7 +1538,7 @@ oriented_n_action(
       e[j++] = 0;
     evec_reduce(e, n, rels, k);
     for (j = 0; j < i; ++j)
-      evec_ri(rels, i)[j] = e[j];
+      evec_ri_mutate(rels, i)[j] = e[j];
     /* TODO: This is a sanity check and can be removed if everything
      * is working */
     for (j = 0; j <= i; ++j) {
@@ -1647,7 +1668,7 @@ polclass0(long D, long inv, long xvar, GEN *db)
   orient = inv_double_eta(inv) && kross(D, p1) && kross(D, p2);
 
   /* FIXME: classgp_pcp should produce index_to_evec(... ni...), not ni */
-  classgp_pcp(G, &height, &ni, h, D, u, inv, filter, orient);
+  classgp_make_pcp(G, &height, &ni, h, D, u, inv, filter, orient);
   primes = select_classpoly_primes(&vfactors, &biggest_v, k, delta, G, height);
 
   /* Prepopulate *db with all the modpolys we might need */
@@ -1722,6 +1743,8 @@ polclass0(long D, long inv, long xvar, GEN *db)
     pol = Flv_roots_to_pol(v, p, xvar);
     gel(H, i) = Flx_to_Flv(pol, lg(pol) - 2);
   }
+
+  classgp_pcp_clear(G);
 
   dbg_printf(1)("Total number of curves tested: %ld\n", n_curves_tested);
   H = ncV_chinese_center(H, plist, &P);
