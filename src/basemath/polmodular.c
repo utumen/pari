@@ -809,19 +809,6 @@ inv_j_from_f(ulong x, ulong n, ulong p, ulong pi)
   return Fl_div(Fl_powu_pre(Fl_sub(x24, 16 % p, p), 3, p, pi), x24, p);
 }
 
-/* Return one of the two roots of Psi(x,J). */
-INLINE ulong
-inv_j_from_double_eta(long inv, ulong x, ulong p, ulong pi)
-{
-  pari_sp av = avma;
-  GEN f = Flx_double_eta_jpoly(inv, x, p, pi);
-  ulong r;
-  if ((r = Flx_oneroot(f, p)) == p)
-    pari_err_BUG("inv_j_from_double_eta");
-  avma = av;
-  return r;
-}
-
 /* FIXME: Check whether I can use this to refactor something */
 int
 inv_j_from_2double_eta(long inv, ulong *j, ulong x0, ulong x1, ulong p, ulong pi)
@@ -869,8 +856,8 @@ modfn_preimage(ulong x, norm_eqn_t ne, long inv)
   case INV_F8:
     return inv_j_from_f(x, 8, p, pi);
   }
-  if (inv_double_eta(inv))
-    return inv_j_from_double_eta(inv, x, p, pi);
+  /* NB: This function should never be called if inv_double_eta(inv) is
+   * true */
   pari_err_BUG("modfn_preimage");
   return ULONG_MAX;
 }
@@ -1750,21 +1737,11 @@ compute_L_isogenous_curve(
   long e;
   GEN pt;
 
-  if (ne->p < 5 || j == 0 || j == 1728 % ne->p) {
-    char *err = stack_sprintf("compute_L_isogenous_curve: "
-                              "Invalid params j = %lu, p = %lu", j, ne->p);
-    pari_err_BUG(err);
-  }
-
+  if (ne->p < 5 || j == 0 || j == 1728 % ne->p)
+    pari_err_BUG("compute_L_isogenous_curve");
   pt = select_curve_with_L_tors_point(&a4, &a6, L, j, n, card, val, ne);
-
   e = card / L;
-  if (e * L != card) {
-    char *err = stack_sprintf("compute_L_isogenous_curve: "
-                              "L = %lu must divide p + 1 - t = %lu",
-                              L, card);
-    pari_err_BUG(err);
-  }
+  if (e * L != card) pari_err_BUG("compute_L_isogenous_curve");
 
   return find_noniso_L_isogenous_curve(L, n, ne, e, val, a4, a6, pt, verify);
 }
@@ -2007,15 +1984,13 @@ root_matrix(
     ulong p = ne->p, pi = ne->pi, j;
     ulong r1 = inv_power(inv, uel(rts, 1), p, pi);
     GEN r, f = Flx_double_eta_jpoly(inv, r1, p, pi);
-    if ((j = Flx_oneroot(f, p)) == p)
-      pari_err_BUG("root_matrix");
+    if ((j = Flx_oneroot(f, p)) == p) pari_err_BUG("root_matrix");
     j = compute_L_isogenous_curve(L, n, ne, j, card, val, 0);
     avma = av;
     r1 = inv_power(inv, uel(surface_js, i), p, pi);
     f = Flx_double_eta_jpoly(inv, r1, p, pi);
     r = Flx_roots(f, p);
-    if (glength(r) != 2)
-      pari_err_BUG("root_matrix");
+    if (glength(r) != 2) pari_err_BUG("root_matrix");
     rev = (j != uel(r, 1)) && (j != uel(r, 2));
     avma = av;
   } else {
