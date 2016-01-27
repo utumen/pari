@@ -892,7 +892,7 @@ classgp_pcp(
     if ((i = classgp_pcp_check_generators(n, r, k, G->L0)) < 0)
       break;
     if (log2(G->Lfilter) + log2(L[i]) >= BITS_IN_LONG)
-      pari_err_BUG("classgp_pcp");
+      pari_err_IMPL("classgp_pcp");
     G->Lfilter *= L[i];
     avma = bv;
   }
