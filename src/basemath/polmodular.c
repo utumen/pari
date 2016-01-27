@@ -2931,8 +2931,7 @@ polmodular0_powerup_ZM(long L, long inv, GEN *db)
    * squares of their parents. This is a bit hacky, but no alternative
    * comes immediately to mind. */
   long nDs = discriminant_with_classno_at_least(Ds, L, inv, 1);
-  if (nDs != 1)
-    pari_err_BUG("polmodular0_powerup_ZM");
+  if (nDs != 1) pari_err_BUG("polmodular0_powerup_ZM");
   D = Ds[0].D1;
   /* FIXME: Stupid copying */
   nprimes = Ds[0].nprimes + 1;
@@ -2943,8 +2942,7 @@ polmodular0_powerup_ZM(long L, long inv, GEN *db)
   H = polclass0(D, parent, 0, db);
 
   N = L + 2;
-  if (degpol(H) < N)
-    pari_err_BUG("polmodular0_powerup_ZM");
+  if (degpol(H) < N) pari_err_BUG("polmodular0_powerup_ZM");
 
   av = avma;
   pol = ZM_init_CRT(zero_Flm_copy(N, L + 2), 1);
@@ -2959,8 +2957,7 @@ polmodular0_powerup_ZM(long L, long inv, GEN *db)
     av1 = avma;
     Hp = ZX_to_Flx(H, p);
     Hrts = Flx_roots(Hp, p);
-    if (glength(Hrts) < N)
-      pari_err_BUG("polmodular0_powerup_ZM");
+    if (glength(Hrts) < N) pari_err_BUG("polmodular0_powerup_ZM");
     js = cgetg(N + 1, t_VECSMALL);
     for (i = 1; i <= N; ++i)
       uel(js, i) = Fl_powu_pre(uel(Hrts, i), e, p, pi);
@@ -2974,8 +2971,7 @@ polmodular0_powerup_ZM(long L, long inv, GEN *db)
 
       phi_at_ji = Flm_Fl_polmodular_evalx(Phip, L, uel(Hrts, i), p, pi);
       mprts = Flx_roots(phi_at_ji, p);
-      if (lg(mprts) != L + 2)
-        pari_err_BUG("polmodular0_powerup_ZM");
+      if (lg(mprts) != L + 2) pari_err_BUG("polmodular0_powerup_ZM");
 
       Flv_powu_inplace_pre(mprts, e, p, pi);
       phi_at_ji = Flv_roots_to_pol(mprts, p, 0);
