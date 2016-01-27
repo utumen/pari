@@ -14,6 +14,9 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "pari.h"
 #include "paripriv.h"
 
+/* FIXME: Implement {ascend,descend}_volcano() in terms of the "new"
+ * volcano traversal functions at the bottom of the file. */
+
 /* Is j = 0 or 1728 (mod p)? */
 INLINE int
 is_j_exceptional(ulong j, ulong p)
