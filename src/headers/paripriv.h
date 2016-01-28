@@ -377,6 +377,7 @@ int inv_weber(long inv);
 int inv_double_eta(long inv);
 long inv_j_from_2double_eta(long inv, ulong *j, ulong x0, ulong x1, ulong p, ulong pi);
 ulong modfn_root(ulong j, norm_eqn_t ne, long inv);
+long modfn_unambiguous_root(ulong *r, long inv, ulong j0, norm_eqn_t ne, GEN jdb);
 GEN qfb_nform(long D, long n);
 
 /* Get coefficient of x^d in f, assuming f is nonzero. */

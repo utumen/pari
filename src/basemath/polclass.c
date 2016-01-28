@@ -730,11 +730,9 @@ orient_pcp(classgp_pcp_t G, long *ni, long D, long u, hashtable *tbl)
   avma = av;
 }
 
-/* FIXME: Update these comments */
-/* We must avoid situations where alpha_i^{+/-2} = alpha_j^2 (or =
- * alpha_0*alpha_j^2 if ell0 flag is set), with |alpha_i| = |alpha_j|
- * = 4 (or have 4th powers in <ell0> but not 2nd powers in <ell0>) and
- * j < i */
+/* We must avoid situations where L_i^{+/-2} = L_j^2 (or = L_0*L_j^2
+ * if ell0 flag is set), with |L_i| = |L_j| = 4 (or have 4th powers in
+ * <L0> but not 2nd powers in <L0>) and j < i */
 /* These cases cause problems when enumerating roots via gcds */
 /* returns the index of the first bad generator, or -1 if no bad
  * generators are found */
@@ -767,16 +765,16 @@ classgp_pcp_check_generators(const long *n, long *r, long k, long L0)
         if (e1[j])
           break;
       if (j < i)
-        continue;       // alpha_i0^4 is not trivial or in <alpha_0>
+        continue;       /* L_i0^4 is not trivial or in <L_0> */
       evec_clear(e1, k);
       e1[i0] = 2;
-      evec_reduce(e1, n, r, k);   // compute alpha_i0^2
+      evec_reduce(e1, n, r, k);   /* compute L_i0^2 */
       for (j = s; j < i; j++)
         if (e1[j] != ei[j])
           break;
       if (j == i)
         return i;
-      evec_inverse(e1, e1, n, r, k);      // compute alpha_i0^{-2}
+      evec_inverse(e1, e1, n, r, k);   /* compute L_i0^{-2} */
       for (j = s; j < i; j++)
         if (e1[j] != ei[j])
           break;
@@ -1141,7 +1139,7 @@ height_margin(long inv, long D)
   if (inv == INV_G2)
     return 5;
 
-  /* FIXME: This needs to be made more accurate */
+  /* TODO: This should be made more accurate */
   if (inv != INV_J)
     return 256;
 
@@ -1361,10 +1359,6 @@ adjust_signs(GEN js, ulong p, ulong pi, long inv, GEN T, long e)
     Flv_neg_inplace(js, p);
 }
 
-/* FIXME: Put this in paripriv.h or wherever */
-long modfn_unambiguous_root(
-  ulong *r, long inv, ulong j0, norm_eqn_t ne, GEN jdb);
-
 static ulong
 find_jinv(
   long *trace_tries, long *endo_tries, int *cert,
@@ -1480,7 +1474,7 @@ verify_2path(
 
 static long
 oriented_n_action(
-  long ni, classgp_pcp_t G, GEN v, ulong p, ulong pi, GEN fdb)
+  const long *ni, classgp_pcp_t G, GEN v, ulong p, ulong pi, GEN fdb)
 {
   pari_sp av = avma;
   long i, j, k = G->k;
@@ -1557,11 +1551,9 @@ oriented_n_action(
   }
 
   /* Orient representation of [N] relative to the torsor <signs, rels> */
-  index_to_evec(e, ni, m, k);
   for (i = 0; i < k; ++i)
-    e[i] = (signs[i] < 0 ? o[i] - e[i] : e[i]);
+    e[i] = (signs[i] < 0 ? o[i] - ni[i] : ni[i]);
   evec_reduce(e, n, rels, k);
-  /* FIXME: Check that I don't need to do more from torsor_action */
   avma = av;
   return evec_to_index(e, m, k);
 }
@@ -1615,6 +1607,7 @@ polclass_psum(
       ps = Fl_sqr_pre(ps, p, pi);
       stab = Z_incremental_CRT(&psum_sqr, ps, &P, p);
 
+      /* stabcnt = stab * (stabcnt + 1) */
       if (stab)
         ++stabcnt;
       else
@@ -1665,7 +1658,6 @@ polclass0(long D, long inv, long xvar, GEN *db)
   ni = inv_degree(&p1, &p2, inv);
   orient = inv_double_eta(inv) && kross(D, p1) && kross(D, p2);
 
-  /* FIXME: classgp_pcp should produce index_to_evec(... ni...), not ni */
   classgp_make_pcp(G, &height, &ni, h, D, u, inv, filter, orient);
   primes = select_classpoly_primes(&vfactors, &biggest_v, k, delta, G, height);
 
@@ -1714,11 +1706,13 @@ polclass0(long D, long inv, long xvar, GEN *db)
   if (DEBUGLEVEL) err_printf("\n");
 
   if (orient) {
+    GEN nvec = new_chunk(G->k);
     GEN fdb = polmodular_db_for_inv(*db, inv);
+    index_to_evec((long *)nvec, ni, G->m, G->k);
     for (i = 1; i <= nprimes; ++i) {
       GEN v = gel(H, i);
       ulong p = uel(plist, i), pi = uel(pilist, i);
-      long oni = oriented_n_action(ni, G, v, p, pi, fdb);
+      long oni = oriented_n_action(nvec, G, v, p, pi, fdb);
       adjust_orientation(inv, v, oni + 1, p, pi);
     }
   }
