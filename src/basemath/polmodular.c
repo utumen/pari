@@ -2441,9 +2441,6 @@ phi5_ZV(void)
   return phi5;
 }
 
-/* FIXME: All const_vec(n, gen_0)'s should be zerovec(n) or
- * zerovec(n+1) (work out which!). */
-
 static GEN
 phi5_f_ZV(void)
 {
