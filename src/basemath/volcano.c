@@ -302,13 +302,6 @@ Flx_remove_root(GEN f, ulong a, ulong p)
   return g;
 }
 
-INLINE ulong
-Flx_common_root(GEN f, GEN g, ulong p)
-{
-  GEN d = Flx_gcd(f, g, p);
-  return Flx_deg1_root(d, p);
-}
-
 INLINE GEN
 get_nbrs(GEN phi, long L, ulong J, const ulong *xJ, ulong p, ulong pi)
 {
