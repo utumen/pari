@@ -785,11 +785,12 @@ surface_parallel_path(
   return n;
 }
 
-/* roots must have enough space to hold, lots (FIXME: something like
- * #cl(D) + max(heights)) */
 GEN
 enum_roots(ulong J0, norm_eqn_t ne, GEN fdb, classgp_pcp_t G)
 {
+  /* MAX_HEIGHT just needs to be bigger than the biggest value of
+   * val_p(n) where p and n are ulongs. */
+  enum { MAX_HEIGHT = BITS_IN_LONG };
   pari_sp av;
   long s = !!G->L0;
   long *n = G->n + s, *L = G->L + s, *o = G->o + s, k = G->k - s;
@@ -804,12 +805,11 @@ enum_roots(ulong J0, norm_eqn_t ne, GEN fdb, classgp_pcp_t G)
     return roots_;
   }
 
-  // FIXME: Max height 32?!
-  roots_ = cgetg(N + 32, t_VECSMALL);
+  roots_ = cgetg(N + MAX_HEIGHT, t_VECSMALL);
   roots = zv_to_ulongptr(roots_);
   av = avma;
 
-  // FIXME: Shouldn't be factoring this every time. Store in *ne?
+  /* TODO: Shouldn't be factoring this every time. Store in *ne? */
   vshape = factoru(ne->v);
   vp = gel(vshape, 1);
   ve = gel(vshape, 2);
@@ -819,7 +819,7 @@ enum_roots(ulong J0, norm_eqn_t ne, GEN fdb, classgp_pcp_t G)
   e = new_chunk(k);
   off = new_chunk(k);
   poff = new_chunk(k);
-  // FIXME: Surely we can work these out ahead of time?
+  /* TODO: Surely we can work these out ahead of time? */
   /* h[i] is the valuation of p[i] in v */
   h = new_chunk(k);
   for (i = 0; i < k; ++i) {
@@ -884,13 +884,13 @@ enum_roots(ulong J0, norm_eqn_t ne, GEN fdb, classgp_pcp_t G)
 
     surface_parallel_path(&roots[t], &roots[poff[i]], n[0],
         gel(Phi, 0), L[0], gel(Phi, i), L[i], p, pi, n[0] == o[0]);
-    // FIXME: Check if any of the new roots is a repeat in the case
-    // where J0 has bad endo ring
+    /* TODO: Do I need to check if any of the new roots is a repeat in
+     * the case where J0 has bad endo ring? */
     t += n[0];
     for (i = 1; i < k && e[i] == n[i] - 1; ++i);
   }
   avma = av;
-  // FIXME: Sanity check
+  /* Sanity check */
   if (t != N) pari_err_BUG("enum_roots");
   setlg(roots_, t + 1);
   return roots_;
