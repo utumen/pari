@@ -1249,266 +1249,6 @@ Flm_Fl_polmodular_evalx(GEN phi, long L, ulong j, ulong p, ulong pi)
 /* Get coefficient of x^d in f, assuming f is nonzero. */
 #define Flx_coeff(f, d) ((f)[(d) + 2])
 
-#if 0
-INLINE GEN
-Flm_Fl_phi2_qevalx(GEN phi, ulong a, ulong b, ulong p, ulong pi)
-{
-    ulong J0, J1, J2, t1;
-    GEN f = cgetg(6, t_VECSMALL);
-
-    f[1] = 0;
-
-    t1 = Fl_sqr_pre(b, p, pi);
-    J1 = Fl_mul_pre(t1, a, p, pi);
-    J0 = Fl_mul_pre(t1, b, p, pi);
-    t1 = Fl_sqr_pre(a, p, pi);
-    J2 = Fl_mul_pre(t1, b, p, pi);
-
-    f[2] = Fl_addmul4(J0, J1, J2, t1, a,
-                      coeff(phi, 1, 3), coeff(phi, 1, 2), coeff(phi, 1, 1),
-                      p, pi);
-    f[3] = Fl_addmul3(J0, J1, J2,
-                      coeff(phi, 2, 3), coeff(phi, 2, 2), coeff(phi, 2, 1),
-                      p, pi);
-    t1 = Fl_addmul2(J0, J1, coeff(phi, 3, 2), coeff(phi, 3, 1), p, pi);
-    f[4] = Fl_sub(t1, J2, p);
-    f[5] = J0;
-
-    return f;
-}
-
-/* Based on Sutherland's ffpolysmall.h:ff_poly_mgcd_linear_n_3().
- *
- * f and g are monic polynomials, f of degree greater than 3, g of
- * degree 3.
- */
-INLINE GEN
-Flx_mgcd_linear_n_3(GEN f, GEN g, ulong p, ulong pi)
-{
-  long i, d = degpol(f);
-  ulong s0, s1, s2, t0, t1, t2, t3, t, u;
-  GEN h = cgetg(4, t_VECSMALL);
-
-  h[1] = 0;
-
-  s0 = Flx_coeff(g, 0);
-  s1 = Flx_coeff(g, 1);
-  s2 = Flx_coeff(g, 2);
-  /* NB: Sutherland's version also handles deg(f) = 3, but we don't
-   * need it, since f will always be the evaluation of a modular
-   * polynomial of level > 2, hence of degree > 3. */
-  if (d == 4) {
-    t3 = Fl_sub(Flx_coeff(f, 3), s2, p);
-    t2 = Fl_sub(s1, Flx_coeff(f, 2), p);
-    t = Fl_mul_pre(t3, s2, p, pi);
-    t2 = Fl_add(t2, t, p);
-    t1 = Fl_sub(Flx_coeff(f, 1), s0, p);
-    t = Fl_mul_pre(t3, s1, p, pi);
-    t1 = Fl_sub(t1, t, p);
-    t = Fl_mul_pre(t3, s0, p, pi);
-    t0 = Fl_sub(Flx_coeff(f, 0), t, p);
-
-    t = Fl_mul_pre(t2, s2, p, pi);
-    s2 = Fl_add(t, t1, p);
-    t = Fl_mul_pre(t2, s1, p, pi);
-    s1 = Fl_add(t, t0, p);
-    Flx_coeff(h, 1) = Fl_addmul2(s1, s2, t1, t2, p, pi);
-    t = Fl_mul_pre(t2, s0, p, pi);
-    Flx_coeff(h, 0) = Fl_addmul2(t, s2, t0, t2, p, pi);
-    return h;
-  }
-
-  t2 = Fl_sub(Flx_coeff(f, d - 1), s2, p);
-  t1 = Fl_sub(Flx_coeff(f, d - 2), s1, p);
-  t = Fl_mul_pre(t2, s2, p, pi);
-  t1 = Fl_sub(t1, t, p);
-  t0 = Fl_sub(Flx_coeff(f, d - 3), s0, p);
-  t = Fl_addmul2(t1, t2, s1, s2, p, pi);
-  t0 = Fl_sub(t0, t, p);
-  for (i = d - 4; i > 1; --i) {
-    t = Fl_addmul3(t0, t1, t2, s0, s1, s2, p, pi);
-    t2 = t1;
-    t1 = t0;
-    t0 = Fl_sub(Flx_coeff(f, i), t, p);
-  }
-  t = Fl_addmul2(t1, t2, s0, s1, p, pi);
-  t2 = Fl_neg(t0, p);
-  u = Fl_mul_pre(t1, s0, p, pi);
-  t1 = Fl_sub(Flx_coeff(f, 1), t, p);
-  t0 = Fl_sub(Flx_coeff(f, 0), u, p);
-
-  t = Fl_mul_pre(t2, s2, p, pi);
-  s2 = Fl_add(t, t1, p);
-  t = Fl_mul_pre(t2, s1, p, pi);
-  s1 = Fl_add(t, t0, p);
-  Flx_coeff(h, 1) = Fl_addmul2(s1, s2, t1, t2, p, pi);
-  t = Fl_mul_pre(t2, s0, p, pi);
-  Flx_coeff(h, 0) = Fl_addmul2(t, s2, t0, t2, p, pi);
-  return h;
-}
-
-
-/* Based on Sutherland's ff_poly code,
- * ffpolysmall.h:ff_poly_gcd_linear_n_2() */
-/* f deg d_f > 2, g deg 2, f monic, f and g are not
- * modified. */
-INLINE GEN
-Flx_gcd_linear_n_2(GEN f_, GEN g_, ulong p, ulong pi)
-{
-  long i;
-  ulong s0, s1, s2, t0, t1, t, d = degpol(f_);
-  ulong *f = Flx_coeffs(f_);
-  ulong *g = Flx_coeffs(g_);
-  GEN h = cgetg(4, t_VECSMALL);
-  h[1] = 0;
-
-  s0 = Fl_neg(g[0], p);
-  s1 = Fl_neg(g[1], p);
-  s2 = Fl_sqr_pre(g[2], p, pi);
-  s0 = Fl_mul_pre(s0, g[2], p, pi);
-  t1 = Fl_addmul_pre(g[2], f[d - 1], s1, p, pi);
-  t0 = Fl_addmul2(s1, s2, f[d - 2], t1, p, pi);
-  t0 = Fl_add(t0, s0, p);
-  for (i = d - 3; i > 0; --i) {
-    s2 = Fl_mul_pre(s2, g[2], p, pi);
-    t = Fl_addmul3(s0, s1, s2, f[i], t0, t1, p, pi);
-    t1 = t0;
-    t0 = t;
-  }
-  h[3] = t0;
-  s0 = Fl_neg(g[0], p);
-  h[2] = Fl_addmul2(s0, s2, f[0], t1, p, pi);
-
-  return h;
-}
-
-/* Computes s^2*g/(x-r/s) assuming g(r/s)=0 for a cubic g (not assumed
- * monic) Based on Sutherland's classpoly code,
- * phi_gcd.c:ff_poly_remove_qroot_3(). */
-INLINE GEN
-Flx_remove_cubic_qroot(GEN g, ulong r, ulong s, ulong p, ulong pi)
-{
-  ulong t1, t2;
-  GEN f = cgetg(5, t_VECSMALL);
-
-  f[1] = 0;
-
-  t2 = Fl_sqr_pre(s, p, pi);
-  t1 = Fl_addmul2(Flx_coeff(g, 2), Flx_coeff(g, 3), r, s, p, pi);
-  Flx_coeff(f, 0) = Fl_addmul2(t1, t2, Flx_coeff(g, 1), r, p, pi);
-  Flx_coeff(f, 1) = Fl_mul_pre(s, t1, p, pi);
-  Flx_coeff(f, 2) = Fl_mul_pre(t2, Flx_coeff(g, 3), p, pi);
-
-  return f;
-}
-
-
-/* Based on Sutherland's classpoly code,
- * phi_gcd.c:phi_surface_qgcd_cycle_2_p2().
- *
- * box must point to space for 2n ulongs, the first n of which must
- * point to a (surface) 2-cycle of length n, and box[n] and box[n+1]
- * should be L-isogenous to box[0] and box[1] (with box[1] correctly
- * oriented using gcds. */
-static void
-fill_parallel_path(
-  ulong box[],
-  long n, GEN phi_2, GEN phi_L, long L, ulong p, ulong pi)
-{
-  enum { BATCH_INVERTS = 128, E = 2 };
-  long i, j;
-  ulong d[BATCH_INVERTS + 2];
-  ulong *twocycl = box, *ppath = box + n;
-
-  i = 0;
-  j = E;
-
-  /* TODO: Handle avs' strange case "r == r2", I think for
-   * enumerating surface elements */
-  i = j;
-
-  d[0] = 1;
-  while (j < n) {
-    long m, j0, k;
-    d[1] = 1;
-    m = minss(BATCH_INVERTS, n - j);
-    j0 = j - 2;
-    for (k = 2; k <= m + 1; ++i, ++j, ++k) {
-      pari_sp av = avma;
-      GEN f, g, h;
-      f = Flm_Fl_polmodular_evalx(phi_L, L, twocycl[i], p, pi);
-      g = Flm_Fl_phi2_qevalx(phi_2, ppath[j - 1], d[k - 1], p, pi);
-      g = Flx_remove_cubic_qroot(g, ppath[j - 2], d[k - 2], p, pi);
-      h = Flx_gcd_linear_n_2(f, g, p, pi);
-      ppath[j] = Fl_neg(Flx_coeff(h, 0), p);
-      d[k] = Flx_coeff(h, 1);
-      avma = av;
-    }
-    /* Make &d[1] into a vecsmall of m elements. Calculates the
-     * inverse of d[2] up to d[m + 2]. */
-    d[1] = evaltyp(t_VECSMALL) | _evallg(m + 1);
-    Flv_inv_pre_inplace((GEN)&d[1], p, pi);
-    for (k = 2; k <= m + 1; ++k)
-      ppath[j0 + k] = Fl_mul_pre(ppath[j0 + k], d[k], p, pi);
-  }
-}
-
-
-/* Put the common neighbour of box[1] and box[r] into box[r+1] */
-INLINE void
-fill_corner(
-  ulong box[], long r, long L, GEN phi_2, GEN phi_L, ulong p, ulong pi)
-{
-  ulong left = box[1], up = box[r];
-  GEN f, g, h;
-  f = Flm_Fl_polmodular_evalx(phi_L, L, left, p, pi);
-  g = Flm_Fl_phi2_evalx(phi_2, up, p, pi);
-  h = Flx_mgcd_linear_n_3(f, g, p, pi);
-  if (degpol(h) != 1)
-    pari_err_BUG("fill_corner: Wrong number of roots");
-  box[r + 1] = Fl_neg(Flx_coeff(h, 0), p);
-  if (Flx_coeff(h, 1) != 1)
-    box[r + 1] = Fl_div(box[r + 1], Flx_coeff(h, 1), p);
-}
-
-
-/* d is the depth of the 2-volcano, r is the order of [2] in cl(O). */
-INLINE void
-fill_box(
-  ulong box[], long L, long d2, long dL, long r,
-  GEN fdb, ulong p, ulong pi)
-{
-  pari_sp av = avma;
-  GEN phi_2 = polmodular_db_getp(fdb, 2, p);
-  GEN phi_L = polmodular_db_getp(fdb, L, p);
-  ulong *sidestep = (ulong *)new_chunk(2 + dL);
-
-  walk_surface_path(box, phi_2, p, pi, 2, d2, r - 1);
-  sidestep[0] = box[0];
-  walk_surface_path(sidestep, phi_L, p, pi, L, dL, 1);
-  box[r] = sidestep[1];
-  fill_corner(box, r, L, phi_2, phi_L, p, pi);
-  fill_parallel_path(box, r, phi_2, phi_L, L, p, pi);
-
-  avma = av;
-}
-
-
-static GEN
-enum_j_fast(
-  ulong j0, long D, long L1, long d2, long dL, long r,
-  GEN fdb, ulong p, ulong pi)
-{
-  enum { L0 = 2 };
-  GEN res = cgetg(2 * r + 1, t_VECSMALL);
-  if (4 * L0 * L0 * L1 * L1 > -D || d2 > r || dL + 2 > r)
-    pari_err_BUG("enum_j_fast: invalid parameters");
-  res[1] = j0;
-  fill_box(zv_to_ulongptr(res), L1, d2, dL, r, fdb, p, pi);
-  return res;
-}
-#endif
-
 /**
  * SECTION: Velu's formula for the codmain curve in the case of small
  * prime base field.
@@ -1806,7 +1546,7 @@ oneroot_of_classpoly(
   return j0;
 }
 
-// FIXME: Precompute the classgp_pcp_t structs and link them to dinfo
+/* TODO: Precompute the classgp_pcp_t structs and link them to dinfo */
 INLINE void
 make_pcp_surface(const modpoly_disc_info *dinfo, classgp_pcp_t G)
 {
@@ -1856,8 +1596,6 @@ enum_volcano_surface(
   pari_sp av = avma;
   classgp_pcp_t G;
   make_pcp_surface(dinfo, G);
-  //GEN pcp = mkvec2(mkvecsmall(dinfo->L0), mkvecsmall(dinfo->n1));
-  //return gerepileupto(av, enum_j_with_endo_ring(j0, 1, ne, fdb, pcp, dinfo->n1));
   return gerepileupto(av, enum_roots(j0, ne, fdb, G));
 }
 
@@ -1867,42 +1605,20 @@ enum_volcano_floor(
   long L, norm_eqn_t ne, ulong j0_pr, GEN fdb,
   const modpoly_disc_info *dinfo)
 {
+  pari_sp av = avma;
   /* L^2 D is the discriminant for the order R = Z + L OO. */
   long DR = L * L * ne->D;
   long R_cond = L * ne->u; /* conductor(DR); */
   long w = R_cond * ne->v;
-#if 0
-  if (dinfo->L0 == 2 && dinfo->L1 != 0) {
-    /* TODO: Calculate these once and for all in polmodular0_ZM(). */
-    long d2 = z_lval(w, 2);
-    long dL = z_lval(w, dinfo->L1);
-    return enum_j_fast(j0_pr, DR, dinfo->L1, d2, dL, dinfo->n2, fdb,
-        ne->p, ne->pi);
-  } else {
-#endif
-    pari_sp av = avma;
-    /* TODO: Calculate these once and for all in polmodular0_ZM(). */
-    classgp_pcp_t G;
-    norm_eqn_t eqn;
-    memcpy(eqn, ne, sizeof *ne);
-    eqn->D = DR;
-    eqn->u = R_cond;
-    eqn->v = w;
-    make_pcp_floor(dinfo, G);
-#if 0
-    if (dinfo->L1) {
-      pcp = mkvec2(
-        mkvecsmall2(dinfo->L0, dinfo->L1),
-        mkvecsmall2(dinfo->n2, 2));
-      max_elts = 2 * dinfo->n2;
-    } else {
-      pcp = mkvec2(mkvecsmall(dinfo->L0), mkvecsmall(dinfo->n2));
-      max_elts = dinfo->n2;
-    }
-    return gerepileupto(av, enum_j_with_endo_ring(j0_pr, 1, eqn, fdb, pcp, max_elts));
-#endif
-    return gerepileupto(av, enum_roots(j0_pr, eqn, fdb, G));
-//  }
+  /* TODO: Calculate these once and for all in polmodular0_ZM(). */
+  classgp_pcp_t G;
+  norm_eqn_t eqn;
+  memcpy(eqn, ne, sizeof *ne);
+  eqn->D = DR;
+  eqn->u = R_cond;
+  eqn->v = w;
+  make_pcp_floor(dinfo, G);
+  return gerepileupto(av, enum_roots(j0_pr, eqn, fdb, G));
 }
 
 INLINE void
