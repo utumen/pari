@@ -2447,7 +2447,7 @@ phi5_ZV(void)
 static GEN
 phi5_f_ZV(void)
 {
-  GEN phi5_f = const_vec(22, gen_0);
+  GEN phi5_f = zerovec(21);
   gel(phi5_f, 3) = stoi(4);
   gel(phi5_f, 21) = gen_m1;
   return phi5_f;
@@ -2456,7 +2456,7 @@ phi5_f_ZV(void)
 static GEN
 phi2_g2_ZV(void)
 {
-  GEN phi = const_vec(7, gen_0);
+  GEN phi = zerovec(6);
   gel(phi, 1) = stoi(-54000);
   gel(phi, 3) = stoi(495);
   gel(phi, 6) = gen_m1;
@@ -2466,7 +2466,7 @@ phi2_g2_ZV(void)
 static GEN
 phi5_w2w3_ZV(void)
 {
-  GEN phi = const_vec(22, gen_0);
+  GEN phi = zerovec(21);
   gel(phi, 3) = gen_m1;
   gel(phi, 10) = stoi(5);
   gel(phi, 21) = gen_m1;
@@ -2476,7 +2476,7 @@ phi5_w2w3_ZV(void)
 static GEN
 phi7_w2w5_ZV(void)
 {
-  GEN phi = const_vec(37, gen_0);
+  GEN phi = zerovec(36);
   gel(phi, 3) = gen_m1;
   gel(phi, 15) = stoi(56);
   gel(phi, 19) = stoi(42);
@@ -2489,7 +2489,7 @@ phi7_w2w5_ZV(void)
 static GEN
 phi5_w3w3_ZV(void)
 {
-  GEN phi = const_vec(22, gen_0);
+  GEN phi = zerovec(21);
   gel(phi, 3) = stoi(9);
   gel(phi, 6) = stoi(-15);
   gel(phi, 15) = stoi(5);
@@ -2500,7 +2500,7 @@ phi5_w3w3_ZV(void)
 static GEN
 phi3_w2w7_ZV(void)
 {
-  GEN phi = const_vec(11, gen_0);
+  GEN phi = zerovec(10);
   gel(phi, 3) = gen_m1;
   gel(phi, 6) = stoi(3);
   gel(phi, 10) = gen_m1;
@@ -2510,7 +2510,7 @@ phi3_w2w7_ZV(void)
 static GEN
 phi2_w3w5_ZV(void)
 {
-  GEN phi = const_vec(7, gen_0);
+  GEN phi = zerovec(6);
   gel(phi, 3) = gen_1;
   gel(phi, 6) = gen_m1;
   return phi;
@@ -2519,7 +2519,7 @@ phi2_w3w5_ZV(void)
 static GEN
 phi5_w3w7_ZV(void)
 {
-  GEN phi = const_vec(22, gen_0);
+  GEN phi = zerovec(21);
   gel(phi, 3) = gen_m1;
   gel(phi, 6) = stoi(10);
   gel(phi, 8) = stoi(5);
@@ -2535,7 +2535,7 @@ phi5_w3w7_ZV(void)
 static GEN
 phi3_w2w13_ZV(void)
 {
-  GEN phi = const_vec(11, gen_0);
+  GEN phi = zerovec(10);
   gel(phi, 3) = gen_m1;
   gel(phi, 6) = stoi(3);
   gel(phi, 8) = stoi(3);
@@ -2546,7 +2546,7 @@ phi3_w2w13_ZV(void)
 static GEN
 phi2_w3w3e2_ZV(void)
 {
-  GEN phi = const_vec(7, gen_0);
+  GEN phi = zerovec(6);
   gel(phi, 3) = stoi(3);
   gel(phi, 6) = gen_m1;
   return phi;
@@ -2555,7 +2555,7 @@ phi2_w3w3e2_ZV(void)
 static GEN
 phi2_w5w7_ZV(void)
 {
-  GEN phi = const_vec(7, gen_0);
+  GEN phi = zerovec(6);
   gel(phi, 3) = gen_1;
   gel(phi, 5) = gen_2;
   gel(phi, 6) = gen_m1;
@@ -2565,7 +2565,7 @@ phi2_w5w7_ZV(void)
 static GEN
 phi2_w3w13_ZV(void)
 {
-  GEN phi = const_vec(7, gen_0);
+  GEN phi = zerovec(6);
   gel(phi, 3) = gen_m1;
   gel(phi, 5) = gen_2;
   gel(phi, 6) = gen_m1;
