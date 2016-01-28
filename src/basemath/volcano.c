@@ -292,8 +292,6 @@ j_level_in_volcano(
 
 
 #define vecsmall_len(v) (lg(v) - 1)
-// FIXME: Copypasta from polmodular.c
-#define Flx_coeff(f, d) ((f)[(d) + 2])
 
 INLINE GEN
 Flx_remove_root(GEN f, ulong a, ulong p)

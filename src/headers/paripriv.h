@@ -375,11 +375,17 @@ int inv_good_discriminant(long D, long inv);
 int inv_good_prime(long p, long inv);
 int inv_weber(long inv);
 int inv_double_eta(long inv);
-int inv_j_from_2double_eta(long inv, ulong *j, ulong x0, ulong x1, ulong p, ulong pi);
+long inv_j_from_2double_eta(long inv, ulong *j, ulong x0, ulong x1, ulong p, ulong pi);
 ulong modfn_root(ulong j, norm_eqn_t ne, long inv);
 GEN qfb_nform(long D, long n);
-ulong Flx_deg1_root(GEN f, ulong p);
 
+/* Get coefficient of x^d in f, assuming f is nonzero. */
+INLINE ulong Flx_coeff(GEN f, long d) { return f[d + 2]; }
+/* Return the root of f, assuming deg(f) = 1. */
+INLINE ulong Flx_deg1_root(GEN f, ulong p) {
+  if (degpol(f) != 1) pari_err_BUG("Flx_deg1_root");
+  return Fl_div(Fl_neg(Flx_coeff(f, 0), p), Flx_coeff(f, 1), p);
+}
 
 /* Internal polclass and polmodular functions, to allow sharing
  * modular polynomial cache */

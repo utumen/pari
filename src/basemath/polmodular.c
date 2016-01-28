@@ -711,7 +711,7 @@ inv_double_eta_from_j(long inv, ulong j, ulong p, ulong pi)
   return f;
 }
 
-/* FIXME: Check whether I can use this to refactor something */
+/* TODO: Check whether I can use this to refactor something */
 long
 inv_double_eta_from_2j(
   ulong *r, long inv, ulong j1, ulong j2, ulong p, ulong pi)
@@ -725,10 +725,21 @@ inv_double_eta_from_2j(
   f = Flx_double_eta_xpoly(inv, j1, p, pi);
   g = Flx_double_eta_xpoly(inv, j2, p, pi);
   d = Flx_gcd(f, g, p);
-  if (degpol(d) > 2 // != 1
+
+  /* NB: Morally the next conditional should be written as follows,
+   * but, I think because of the case when j1 or j2 may not have the
+   * correct endomorphism ring, we need to use the less strict
+   * conditional underneath. */
+#if 0
+  if (degpol(d) != 1
       || (*r = Flx_oneroot(d, p)) == p
       || ! inv_root(inv, r, *r, p, pi)) {
-    //pari_err_BUG("inv_double_eta_from_2j");
+    pari_err_BUG("inv_double_eta_from_2j");
+  }
+#endif
+  if (degpol(d) > 2
+      || (*r = Flx_oneroot(d, p)) == p
+      || ! inv_root(inv, r, *r, p, pi)) {
     return 0;
   }
   avma = av;
@@ -759,16 +770,6 @@ modfn_unambiguous_root(ulong *r, long inv, ulong j0, norm_eqn_t ne, GEN jdb)
       pari_err_BUG("modfn_unambiguous_root");
   }
   avma = av;
-
-#if 0
-  if (j1 == j0 /* || len != 2 */) {
-    // FIXME: This is an error in AVS classpoly_inv.c:179
-    /* This can happen when the given j has the wrong endomorphism
-     * ring, which sometimes happens when oneroot_of_classpoly gives
-     * up verifying the endomorphism ring early. */
-    return 0;
-  }
-#endif
   return j1 != j0 && inv_double_eta_from_2j(r, inv, j0, j1, p, pi);
 }
 
@@ -809,9 +810,10 @@ inv_j_from_f(ulong x, ulong n, ulong p, ulong pi)
   return Fl_div(Fl_powu_pre(Fl_sub(x24, 16 % p, p), 3, p, pi), x24, p);
 }
 
-/* FIXME: Check whether I can use this to refactor something */
-int
-inv_j_from_2double_eta(long inv, ulong *j, ulong x0, ulong x1, ulong p, ulong pi)
+/* TODO: Check whether I can use this to refactor something */
+long
+inv_j_from_2double_eta(
+  long inv, ulong *j, ulong x0, ulong x1, ulong p, ulong pi)
 {
   GEN f, g, d;
 
@@ -1243,11 +1245,6 @@ Flm_Fl_polmodular_evalx(GEN phi, long L, ulong j, ulong p, ulong pi)
   return gerepileupto(av, modpol);
 }
 
-
-/* Get pointer to coeffs of f as a ulong*. */
-#define Flx_coeffs(f) ((ulong *)((f) + 2))
-/* Get coefficient of x^d in f, assuming f is nonzero. */
-#define Flx_coeff(f, d) ((f)[(d) + 2])
 
 /**
  * SECTION: Velu's formula for the codmain curve in the case of small
@@ -1831,15 +1828,6 @@ normalise_coeffs(GEN coeffs, GEN js, long L, long s, ulong p, ulong pi)
       col[i] = Fl_mul_pre(col[i], C[i], p, pi);
   }
   avma = av;
-}
-
-// FIXME: Make this inline in pariinl.h
-ulong
-Flx_deg1_root(GEN f, ulong p)
-{
-  if (degpol(f) != 1) pari_err_BUG("Flx_deg1_root");
-  return Fl_div(Fl_neg(Flx_coeff(f, 0), p),
-                Flx_coeff(f, 1), p);
 }
 
 INLINE void
