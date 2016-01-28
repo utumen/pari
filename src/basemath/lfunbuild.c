@@ -1123,7 +1123,9 @@ makeframework(GEN ldata, long pedmax, GEN X)
 
   /* sort by smoothness and get levels */
   levels = compute_levels(S, pedmax);
-  nj = lg(levels) - 2; /* forget last level since we use levels[j+1] a lot */
+  /* forget last level since we use levels[j+1] a lot */
+  /* FIXME: should compute one extra level to avoid this */
+  nj = lg(levels) - 2;
 
   tmp = compute_lpe_crange_sym(levels, S, Fl, d);
   lpe = gel(tmp, 1);
@@ -1539,12 +1541,12 @@ process_level(GEN F, GEN *pT, GEN Y0, long j, long flag, const pari_sp avtree)
     gerepileall(avtree, 2, &T, &Y0);
     *pT = T;
   }
-   if(j>get_nj(F))
+  get_count(T)[j]++;
+  if(j>=get_nj(F))
   {
     store_leaf(F, T, flag);
     return;
   }
-  get_count(T)[j]++;
   /* solve at level j:
    *   compute Y, w, ap(x)
    *   and solve for all possibilities
@@ -1610,7 +1612,6 @@ process_level(GEN F, GEN *pT, GEN Y0, long j, long flag, const pari_sp avtree)
         if(flag&4L)
         {
           GEN S = get_S(F);
-          printf("%*c| ",(int)(3*j-3),' '); output(get_crangej(F, j));
           printf("%*c|%3ld in [%3ld,%2ld] -> a_%ld=%ld & ape=",(int)(3*j-3),' ',c,cmin,cmax,
               get_ped(get_sj(F,j)),itos(gel(apc,2)));
           output(apc);
