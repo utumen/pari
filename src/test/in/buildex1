@@ -1,4 +1,4 @@
-nell(N)=vecmin(lfunbuild([[],1,[0,1],2,N,1],31,[200+sqrtint(N)*2,5],0)[5..11])
+nell(N)=vecmin(lfunbuild([[],1,[0,1],2,N,1],31,5,0)[5..11])
 allocatemem(1<<28)
 v=vector(200,N,if(N==1,0,nell(N)))
 vecnumsign(N,sgn) = {

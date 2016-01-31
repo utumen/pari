@@ -75,6 +75,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
  *     - local sign e(p)
  */
 
+#define EXTRABITPREC 30
+
 /* TODO:
  * nr and equations could/should become nj... one equation for each level...
  */
@@ -94,7 +96,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
   #define get_nj(F)      gel(F, 2)[3]  /* number of levels considered (primes with multiplicities) */
   #define get_nr(F)      gel(F, 2)[4]  /* number of equations */
   #define get_pemax(F)   gel(F, 2)[5]  /* max value searched */
-  #define get_prec(F)    gel(F, 2)[6]  /* precision */
+  #define get_bitprec(F) gel(F, 2)[6]  /* precision */
   #define PARAMLENGTH    7
 
 /* s and j index (s = coeffs, j = levels) */
@@ -379,13 +381,14 @@ compute_T(GEN T, long d, long prec)
   return T;
 }
 GEN
-compute_Xt(GEN ldata, long L, GEN T, long prec)
+compute_Xt(GEN ldata, long L, GEN T, long bitprec)
 {
   GEN Vga, eno, X, sqN;
-  long k, d, n, j;
+  long k, d, n, j, prec;
   pari_sp av = avma;
   if(ldata_get_residue(ldata))
     pari_err(e_MISC, "residues not implemented yet");
+  prec = nbits2prec(bitprec);
   d = ldata_get_degree(ldata);
   k = ldata_get_k(ldata);
   Vga = ldata_get_gammavec(ldata);
@@ -398,7 +401,7 @@ compute_Xt(GEN ldata, long L, GEN T, long prec)
     gel(X, n) = cgetg(lg(T), t_VEC);
     /* t^k/2 K(nt) - eps t^-k/2 K(n/t) */
     GEN K, d2;
-    K = gammamellininvinit(ldata_get_gammavec(ldata), 0, prec);
+    K = gammamellininvinit_bitprec(ldata_get_gammavec(ldata), 0, bitprec);
     d2 = gdivgs(gen_2, d);
     for(j = 1; j < lg(T); ++j)
     {
@@ -410,59 +413,14 @@ compute_Xt(GEN ldata, long L, GEN T, long prec)
       for(n = 1; n <= L; ++n)
       {
         GEN Knt, Kntinv, xn;
-        Knt = gammamellininvrt(K, gpow(gmulsg(n, tjN), d2, prec), prec);
-        Kntinv = gammamellininvrt(K, gpow(gmulsg(n, tjNinv), d2, prec), prec);
+        Knt = gammamellininvrt_bitprec(K, gpow(gmulsg(n, tjN), d2, prec), bitprec);
+        Kntinv = gammamellininvrt_bitprec(K, gpow(gmulsg(n, tjNinv), d2, prec), bitprec);
         xn = gsub( gmul(tjk2, Knt), gmul( eno, gdiv(Kntinv, tjk2) ) );
         gmael(X, n, j) = (gequal1(eno)) ? gimag(xn) : gequalm1(eno) ? greal(xn) : xn;
       }
     }
   return gerepilecopy(av, X);
   }
-
-  GEN
-compute_X(GEN ldata, long L, long r, long flag, long prec)
-{
-  GEN Vga, eno, X, sqN;
-  long k, d, n, j;
-  pari_sp av = avma;
-  if(ldata_get_residue(ldata))
-    pari_err(e_MISC, "residues not implemented yet");
-  d = ldata_get_degree(ldata);
-  k = ldata_get_k(ldata);
-  Vga = ldata_get_gammavec(ldata);
-  eno = ldata_get_rootno(ldata) ;
-  sqN = gsqrt(ldata_get_conductor(ldata), prec);
-  X = cgetg(L+1, t_COL);
-  for(n=1; n<=L; ++n)
-    gel(X, n) = cgetg(r+1, t_VEC);
-  if(flag == 0)
-  {
-    /* t^k/2 K(nt) - eps t^-k/2 K(n/t) */
-    GEN K, d2, tmax;
-    tmax = gtofp(dbltor(d/2*TMAX), prec);
-    K = gammamellininvinit(ldata_get_gammavec(ldata), 0, prec);
-    d2 = gdivgs(gen_2, d);
-    for(j = 1; j <= r; ++j)
-    {
-      GEN tj, tjk2, tjN, tjNinv;
-      tj = gexp(gdivgs(gmulsg(j, gmul(gen_I(), tmax)), r), prec);
-      tjk2 = (k%2) ? gsqrt(gpowgs(tj, k), prec) : gpowgs(tj, k/2);
-      tjN = gdiv(tj, sqN);
-      tjNinv = ginv(gmul(tj,sqN));
-      for(n = 1; n <= L; ++n)
-      {
-        GEN Knt, Kntinv, xn;
-        Knt = gammamellininvrt(K, gpow(gmulsg(n, tjN), d2, prec), prec);
-        Kntinv = gammamellininvrt(K, gpow(gmulsg(n, tjNinv), d2, prec), prec);
-        xn = gsub( gmul(tjk2, Knt), gmul( eno, gdiv(Kntinv, tjk2) ) );
-        gmael(X, n, j) = (gequal1(eno)) ? gimag(xn) : gequalm1(eno) ? greal(xn) : xn;
-      }
-    }
-  }
-  else
-    pari_err(e_MISC, "other types of systems not yet implemented");
-  return gerepilecopy(av, X);
-}
 
 GEN
 compute_B(GEN numdiv, long nk, long d, long w)
@@ -813,103 +771,117 @@ compute_R_BX(GEN BX, GEN W, GEN S, GEN levels, long nj, long nk)
   }
   return gerepilecopy(av, R);
 }
-static void
-checkparam(long nk, long nr, long wlength, long pedmax)
+/* return nk and bitprec */
+GEN
+buildparams(GEN ldata, long pedmax, GEN tmax)
 {
-  /* check tail is relatively small, FIXME: wrong estimate */
-  if( uprimepi(nk) - uprimepi(pedmax) < nr + wlength )
-    pari_warn(warner, "need nk>%ld to reach p^e=%ld with current parameters,"
-        " consider nk~%ld",
-        nk,pedmax,uprime(uprimepi(pedmax)+nr+wlength));
-}
-static void
-checkprec(GEN ldata, long nk, double tmax, long *prec)
-{
-  long smallprec = 5, d = ldata_get_degree(ldata), bitprec;
-  GEN size, x;
+  long bitprec, smallprec = 5, d, k, nk;
+  d = ldata_get_degree(ldata);
+  k = ldata_get_k(ldata);
+  GEN size, t, x;
   /* FIXME: use nk ! */
-  x = expIr(gtofp(dbltor(d*TMAX*tmax/2), smallprec));
-  x = gmulsg(nk,gdiv(x,gsqrt(ldata_get_conductor(ldata),smallprec)));
+  t = gmul(dbltor(d*TMAX/2),tmax);
+  x = expIr(gtofp(t, smallprec));
+  //x = gmulsg(pedmax,gdiv(x,gsqrt(ldata_get_conductor(ldata),smallprec)));
+  /* FIXME: this +10 is a hack... */
+  x = gmulsg(pedmax+10,gdiv(x,gsqrt(ldata_get_conductor(ldata),smallprec)));
   size = gabs(gammamellininv(ldata_get_gammavec(ldata), x, 0, smallprec), smallprec);
-  //*prec = itou(mpceil(mpdiv(mplog(size),mplog2(smallprec))));
-  bitprec = -expo(size)+20; /* guard */
-  if(*prec && nbits2prec(bitprec)>*prec)
-    pari_warn(warner, "need absolute precision %ld bits\n",bitprec);
-  *prec = nbits2prec(bitprec);
-  /* TODO: check this estimate... */
-  /* prec: > 2PI/d*(pemax/sqrt(N))^(2/d) */
+  // FIXME: size of coeffs ?
+  size = gdiv(size, gsqrt(powuu(pedmax,2*d-2+k-1),smallprec));
+  bitprec = -expo(size)+EXTRABITPREC; /* guard */
+  /* number of coefficients */
+  nk = lfunthetacost(ldata, mkvec2(gen_1,t),0, bitprec);
+  return mkvecsmall2(nk, bitprec);
 }
-
+static long
+nkmin(long pedmax, long nr, long wlength)
+{
+  /* return min number reached */
+  /* FIXME: wrong estimate, count number >p smooth numbers... */
+  return uprime(uprimepi(pedmax)+nr)+2*wlength;
+}
 /* init framework */
-
 /* X should be
  * either a t_MAT (or t_VEC) of equations... kept as t_VEC
- *     or a vector [K, [t_1,... t_r], {wflag, wparam} ]
- *     or a vector [K, r, {wflag, wparam} ]
- *     where K is the number of coefficients, r the number of equations,
+ *     or a vector [ X, W ], see below for W,
+ *     or a vector [ T, {K}, {W} ]
+ *     where T = r or T = [t_1,...t_r]
+ *           K = nk or K = [nk, ntail]
+ *           W = wflag or W = [wflag, wparams...]
+ *     nk the number of coefficients, r the number of equations,
  *     and wflag, wparams parametrize the prime equation crafting
  */
-static GEN
-parse_X(GEN ldata, GEN X, long *wflag, long *wlength, long *prec)
+static long
+parse_i_vecii(GEN v, long *other)
+{
+  if(typ(v)==t_INT)
+    return itos(v);
+  if(typ(v)==t_VEC&&lg(v)>=2&&typ(gel(v,1))==t_INT)
+  {
+    if(lg(v)>=3&&typ(gel(v,2))==t_INT)
+      /* *other = vecslice(v, 2, lg(v)-1); */
+      *other = itos(gel(v, 2));
+    return itos(gel(v, 1));
+  }
+  pari_err(e_MISC, "W should be wflag or [wflag, wparams...]");
+  return 0;
+}
+  GEN
+parse_X(GEN ldata, long pedmax, GEN X, long *wflag, long *wparam)
 {
   if (!X)
       pari_err(e_MISC, "X should be a vector [K,[t1,t2,...],{wflag}]"\
           "or a column [X1,X2,X3,...]~");
+  /* if X is already computed, nothing to do */
   if(typ(X)==t_COL)
     return X;
-  if(typ(X)==t_VEC && lg(X)>= 3)
+  /* X computed + weight params */
+  if(typ(X)==t_VEC&&lg(X)>=3&&typ(gel(X,1))==t_COL)
   {
-    if(typ(gel(X, 1))==t_COL&&typ(gel(X,2))==t_INT)
+    X = gel(X, 1);
+    if(lg(X)>=3)
+      *wflag = parse_i_vecii(gel(X, 2), wparam);
+    return X;
+  }
+  if(typ(X)==t_INT)
+    /* just the number of equations... */
+    X = mkvec(X);
+  /* now should be a vec t, k, w */
+  if(typ(X)==t_VEC)
+  {
+    GEN tmp, T, tmax;
+    long k, nk=0, bitprec=0;
+    if(lg(X)<2)
+      pari_err(e_MISC,"need parameter T");
+    T = parse_T(gel(X, 1));
+    tmax = gel(T, vecindexmax(T));
+    if(lg(X)>=3)
+      nk = parse_i_vecii(gel(X, 2), &bitprec);
+    if(lg(X)>=4)
+      *wflag = parse_i_vecii(gel(X, 3), wparam);
+    /* need to compute X, want T, nk and bitprec */
+    k = nkmin(pedmax, lg(T)-1, *wparam);
+    tmp = buildparams(ldata, k, tmax);
+    if(nk)
     {
-      /* [ X, wflag, {wlength} ] */
-      long nr;
-      X = gel(X, 1);
-      nr = lg(gel(X, 1)-1);
-      *wflag = itou(gel(X,2));
-      if(lg(X)>=4&&typ(gel(X,3))==t_INT)
-        *wlength = itou(gel(X, 3));
-      //else
-      //  *wlength = nr;
-      //checkparams(ldata, nk, nr, pedmax, tmax, &prec);
-      /* do not check consistency, but not used...*/
-      *prec = realprec(gmael(X, 1, 1));
-      return X;
-    }
-    if(typ(gel(X, 1))==t_INT)
+      if (tmp[1]>nk)
+        pari_warn(warner, "need %ld>%ld coefficients",tmp[1],nk);
+    } else
+      nk = tmp[1];
+    if(bitprec)
     {
-      /* [ K, {t}, {w}, {wparam} ] */
-      long nk, nr;
-      double tmax;
-      GEN T = parse_T(gel(X, 2));
-      nr = lg(T)-1;
-      nk = itou(gel(X,1));
-      tmax = rtodbl(gel(T, vecindexmax(T)));
-      if(lg(X)>=4) *wflag = itou(gel(X, 3));
-      if(lg(X)>=5)
-        *wlength = itou(gel(X, 4));
-      //else
-      //  *wlength = nr;
-      checkprec(ldata, nk, tmax, prec);
-      //printf("require prec=%ld, take %ld instead\n",*prec,ndec2prec(100));
-      //*prec = ndec2prec(100);
-      X = compute_Xt(ldata, nk, T, *prec);
-      return X;
-    }
+      if (tmp[2] > bitprec)
+        pari_warn(warner, "need absolute precision %ld bits",tmp[2]);
+    } else
+      bitprec = tmp[2];
+    /* now compute X */
+    X = compute_Xt(ldata, nk, T, bitprec);
+    return X;
   }
   pari_err(e_MISC, "X should be a vector [K,[t1,t2,...],{wflag}]"\
-      "or a column [X1,X2,X3,...]~");
+    "or a column [X1,X2,X3,...]~");
   return NULL;
 }
-
-#if 0
-static GEN
-parse_lknown(GEN ldata)
-{
-  /* make list of Euler factors */
-  return NULL;
-
-}
-#endif
 /* compute lists [p,dp] and [p,Fp] for known degrees and Euler factors */
 /* compute lists [dp] and [Fp] for known degrees and Euler factors */
 /* compute list [p,dp,dep,sp,known] */
@@ -1034,15 +1006,15 @@ parse_known(GEN ldata)
 makeframework(GEN ldata, long pedmax, GEN X)
 {
   GEN F, S, levels, known, lpe, crange, sym, vecs0, dl, Fl, tmp, BX;
-  long nk, nr, nj, nl, d, w, N, chi, prec = 0;
+  long nk=0, nr, nj, nl, d, w, N, chi, bitprec;
   long wflag = 1, wlength = 30;
   // long xflag = 0;
   pari_sp av = avma;
 
-  X = parse_X(ldata, X, &wflag, &wlength, &prec);
+  X = parse_X(ldata, pedmax, X, &wflag, &wlength);
   nk = lg(X)-1;
   nr = lg(gel(X,1))-1;
-  checkparam(nk, nr, wlength, pedmax);
+  bitprec = bit_prec(gmael(X, 1, 1));
 
   d = ldata_get_degree(ldata);
   w = ldata_get_k(ldata) - 1;
@@ -1091,7 +1063,7 @@ makeframework(GEN ldata, long pedmax, GEN X)
   get_nj(F)     = nj;
   get_nr(F)     = nr;
   get_nl(F)     = nl;
-  get_prec(F)   = prec;
+  get_bitprec(F)   = bitprec;
 
   get_S(F)      = S;
   get_levels(F) = levels;
@@ -1101,7 +1073,6 @@ makeframework(GEN ldata, long pedmax, GEN X)
   get_sym(F)    = sym;
 
   /* equations */
-  //get_X(F)      = compute_X(ldata, nk, nr, xflag, prec);
   get_X(F)      = X;
   get_B(F)      = compute_B(vecs0, nk, d, w);
   BX = compute_BX(get_X(F), get_B(F), S, nk, nr);
