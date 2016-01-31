@@ -195,37 +195,6 @@ setPje(GEN F, GEN T, long j, GEN x)
   //output(getPl(l));
 }
 /* FIXME: deprecated */
-GEN
-compute_pemax(long K, long d, long N, GEN known)
-{
-  /* save max search exponent for prime p */
-  GEN pemax = zero_Flv(K);
-  long k, p, dp;
-  /* conductor info */
-  if(N>1) {
-    GEN P = gel(factoru(N), 1);
-    for(k=1; k<lg(P); k++)
-      pemax[P[k]] = upowuu(P[k], d-1);
-    }
-  if(known && typ(known) == t_VEC && lg(known)>1)
-  {
-    GEN Fp;
-    for(k=1; k<lg(known); k++)
-    {
-      if(lg(gel(known, k))!=3)
-        pari_err(e_MISC, "known should be a list [p,Fp]");
-      p = itou(gmael(known, k, 1));
-      Fp = gtovec(gmael(known, k, 2));
-      dp = lg(Fp)-2;
-      if(dp<0)
-        pari_err(e_MISC, "empty factor");
-      pemax[p] = upowuu(p, dp);
-    }
-  }
-  return pemax;
-}
-
-/* FIXME: deprecated */
 /* list numbers using smooth ordering, where
  * k < p^e if k is p-smooth and p^e does not divide k
  *
@@ -332,30 +301,6 @@ fulleratos(long nk, long d, GEN de)
   return gerepilecopy(av, mkvec2(vecsort0(S, NULL, 0),numdiv));
 }
 
-/* FIXME: deprecated */
-/* index of prime concerned by each level */
-GEN
-compute_lj(GEN S, GEN levels)
-{
-  GEN lj;
-  ulong j, nj;
-  nj = lg(levels);
-  lj = cgetg(nj, t_VECSMALL);
-  /* stupid algorithm but that's enough */
-  for(j=1;j<nj;++j)
-    lj[j] = uprimepi(get_p(levels[j]));
-  return lj;
-  //for(p=pmax=1,l=1;j=1; j<=nj; ++j)
-  //{
-  //  long s = level[j];
-  //  if(get_e(s)==1)
-  //    lj[j] = l++;
-  //  else
-  //    break;
-  //}
-  //return lj;
-}
-
 /* compute list of levels in search tree for degree d,
  * gives the start of each level */
 GEN
@@ -413,7 +358,7 @@ GEN gammamellininvrt(GEN K, GEN s, long prec);
  * fixme: could evaluate prec inside
  * to get say 10 digits extraprec
  */
-#define TMAX M_PI/2
+#define TMAX M_PI/3
 GEN
 parse_T(GEN T)
 {
@@ -1243,6 +1188,8 @@ compute_Y(GEN F, GEN A, GEN Y0, long j)
 {
   GEN Y, levels = get_levels(F), S = get_S(F), X=get_X(F);
   long s, emin, emax;
+  /* FIXME: should gerepile in this function... */
+  pari_sp av = avma;
   emin = get_e(levels[j]);
   emax = get_e(levels[j+1]-1);
   Y = zerovec(emax-emin+2);
@@ -1253,10 +1200,18 @@ compute_Y(GEN F, GEN A, GEN Y0, long j)
     ulong e = get_e(s) - emin + 2;
     gel(Y, e) = gadd(gel(Y, e), gmul(gel(A, get_m(s)), gel(X, get_k(s))));
   }
+#if 0
   /* constant term is already available from previous step */
-  /* cst term = sum a_k X_k for s < k, = Y0 */
   gel(Y, 1) = Y0;
-  return Y;
+#else
+  /* cst term = sum a_k X_k for s < k, = Y0 */
+  for(s=1;s<levels[j];++s)
+  {
+    ulong e = 1;
+    gel(Y, e) = gadd(gel(Y, e), gmul(gel(A, get_k(s)), gel(X, get_k(s))));
+  }
+#endif
+  return gerepilecopy(av,Y);
 }
 
 GEN
@@ -1327,24 +1282,6 @@ compute_ap(GEN F, GEN T, GEN cpe, long j)
   return compute_Ape_vert(T,p,l,e1,e2);
 #endif
 }
-#if 0
-/* compute equation at level j */
-GEN
-compute_equation(GEN F, GEN A, GEN AX, GEN w, long j)
-{
-  /* obtain coefficients of ap, ap2, ... */
-  GEN Y, cpe, ap;
-  Y = compute_Y(F, A, j);
-  /* cst term = sum a_k X_k for s < k, = AX already computed */
-  gel(Y, 1) = AX;
-  /* multiply by weight */
-  Y = vecrmul(Y, w);
-  cpe = pol_x(1);
-  ap = compute_ap(F, A, cpe, j);
-  return gmul(Y, ap);
-}
-#endif
-
 
 /*******************************************************************/
 /*                   Search tree                                   */
@@ -1571,8 +1508,12 @@ process_level(GEN F, GEN *pT, GEN Y0, long j, long flag, const pari_sp avtree)
     pol = gmul(vecrmul(Y, w), apx);
     bound = get_Rj(F, j);
     range = solve_pol_interval(pol, bound, get_crangej(F, j));
-    if(lg(range) < 2 && DEBUGLEVEL > 2)
-      printf("empty range\n");
+    if(lg(range) < 2 && flag&8L)
+    {
+      pari_printf("%Ps <= %Ps on %Ps => no solution\n",
+          pol,bound,get_crangej(F,j));
+      pari_printf("an=%Ps\n",vecslice(get_A(T), 1, get_pemax(F)));
+    }
     getjloop(T, j) = range;
     if(DEBUGLEVEL > 1)
     {
@@ -1748,22 +1689,57 @@ dirpfactor(GEN a, long p, long d)
 }
 
 /* check every level for a known L function */
+GEN
+lfunbuildknown(GEN F, GEN A, long flag)
+{
+  GEN T, Fl, Y0;
+  long nj, j;
+  pari_sp av = avma;
+  T = makesearchtree(F, 1);
+  F = gcopy(F);
+  nj = get_nj(F);
+  Fl = zerovec(get_nl(F));
+  /* modify ranges */
+  for(j=1;j<=nj;++j)
+  {
+    long l,p,e;
+    GEN x;
+    l = get_lj(F,j);
+    p = get_pj(F,j);
+    e = get_ej(F,j);
+    if(e==1) {
+      gel(Fl,l) = dirpfactor(A,p,logint(stoi(lg(A)-1),stoi(p),NULL)-1);
+    }
+    x = polcoeff0(gel(Fl,l), e, -1);
+    get_crangej(F,j) = mkvec2(x,x);
+  }
+  {
+    const pari_sp avtree = avma;
+    Y0 = gel(get_X(F), 1);
+    process_level(F, &T, Y0, 1, flag, avtree);
+  }
+  if(flag&1L)
+    if (get_found(T)<get_maxkeep(T))
+      return gerepilecopy(av, vecslice(get_store(T),1,get_found(T)));
+    else
+      return gerepilecopy(av, get_store(T));
+  else
+    return gerepilecopy(av, get_count(T));
+}
 void
-lfuncheckbuild(GEN F, GEN A)
+lfuncheckbuild(GEN F, GEN A, long flag)
 {
   GEN T, Y0, S, levels, X;
   long j, nj;
   pari_sp av = avma;
-  /*F = makeframework(ldata, nk, nr, pedmax,3);*/
   S = get_S(F); levels = get_levels(F); X = get_X(F);
   T = makesearchtree(F, 1);
   nj = get_nj(F);
-  /*A = direxpand(ldata_get_an(ldata), nk);*/
   get_A(T) = A;
   /* check length */
   if(lg(A)<=get_nk(F))
     pari_err(e_MISC, "lfuncheckbuild: not enough coefficients");
-  if(DEBUGLEVEL>3)
+  if(flag>3)
   {
     output(A);
     output(gmul(A,X));
@@ -1774,30 +1750,29 @@ lfuncheckbuild(GEN F, GEN A)
     GEN Y, w, ap, Ycheck, polx, bound, Fp, x;
     long s = levels[j];
     w = get_Wj(F, j);
-    if(DEBUGLEVEL>2)
-      output(w);
+    if(flag>2) output(w);
     bound = get_Rj(F, j);
     /* look at ratio ? */
     /* check the polynomial */
     Y = compute_Y(F, A, Y0, j);
     /* find value of x=cpe */
-    Fp = dirpfactor(A, get_p(s), get_ld(F));
+    Fp = dirpfactor(A, get_p(s), get_e(s));
     x = polcoeff0(Fp, get_e(s), -1);
     setPje(F, T, j, x);
-    if(DEBUGLEVEL>1)
+    if(flag>1)
     {
       pari_printf("Fp [p^e=%ld^%ld] = %Ps, cmax = %Ps\n",get_p(s),get_e(s),Fp,get_crangej(F,j));
       pari_printf("now Cp = %Ps\n",getPj(F, j));
     }
-     ap = compute_ap(F, T, x, j);
-    if(DEBUGLEVEL>2)
+    ap = compute_ap(F, T, x, j);
+    if(flag>2)
     {
       printf("ap from cp = "); output(ap);
       printf("with Cp = "); output(getPj(F, j));
       printf("ap from A = "); output(checkap(A, get_e(s), get_e(levels[j+1]-1), get_p(s)));
     }
     Ycheck = gmul(Y, ap);
-    if(DEBUGLEVEL>2)
+    if(flag>2)
     {
       printf("Y0 as Y.ap : "); output(Ycheck);
     }
@@ -1805,7 +1780,7 @@ lfuncheckbuild(GEN F, GEN A)
     /* check this corresponds to actual coefficients */
     for(s=levels[j]; s<levels[j+1]; ++s)
       Y0 = gadd(Y0, gmul(gel(A, get_k(s)), gel(X, get_k(s))));
-    if(DEBUGLEVEL>3)
+    if(flag>3)
     {
       printf("Y0 by addition : "); output(Y0);
     }
@@ -1815,7 +1790,7 @@ lfuncheckbuild(GEN F, GEN A)
       printf("expo=%ld in diff=", expo(diff)); output(diff);
       pari_warn(warner, "bad accuracy");
     }
-    if(DEBUGLEVEL>0)
+    if(flag>0)
     {
       brute(polx,'g',-1); printf(" <= "); output(bound);
     }
