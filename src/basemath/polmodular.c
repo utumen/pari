@@ -4167,13 +4167,15 @@ modpoly_pickD(
 
     /* Look for L1: for each smooth prime p */
     for (i = 1 ; i <= SMOOTH_PRIMES; i++) {
+      if (PRIMES[i] <= L0)
+        continue;
       /* If 1 + (D0 | p) == 1, i.e. if (D0 | p) == 0, i.e. if p | D0. */
       if (((D0_entry.m >> (2*i)) & 3) == 1) {
         /* set L1 = p if it's not L0, it's less than the maximum,
          * it doesn't divide inv_N, and (L1 | L) == -1. */
         /* XXX: Why do we want (L1 | L) == -1?  Presumably so (L^2 v^2 D0 | L1) == -1? */
         L1 = PRIMES[i];
-        if (L1 != L0 && L1 <= max_L1 && (inv_N % L1) && kross(L1, L) < 0)
+        if (L1 <= max_L1 && (inv_N % L1) && kross(L1, L) < 0)
           break;
       }
     }
