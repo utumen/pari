@@ -1088,8 +1088,6 @@ discriminant_with_classno_at_least(
   modpoly_disc_info Ds[MODPOLY_MAX_DCNT], long L, long inv,
   long height_multiplier);
 
-/* NB: The actual table is included at the end of the file. */
-
 
 /**
  * SECTION: Hard-coded evaluation functions for modular polynomials of
@@ -2628,9 +2626,6 @@ polmodular0_powerup_ZM(long L, long inv, GEN *db)
 
   modpoly_disc_info Ds[MODPOLY_MAX_DCNT];
   /* FIXME: We throw away the table of fundamental discriminants here. */
-  /* N.B. The '2' here is because all the "powerup" invariants are
-   * squares of their parents. This is a bit hacky, but no alternative
-   * comes immediately to mind. */
   long nDs = discriminant_with_classno_at_least(Ds, L, inv, 1);
   if (nDs != 1) pari_err_BUG("polmodular0_powerup_ZM");
   D = Ds[0].D1;
