@@ -2081,7 +2081,6 @@ inv_max_internal_level(long inv)
     return 2;
   case INV_F:
   case INV_F2:
-  case INV_F3:
   case INV_F4:
   case INV_F8:
     return 5;
@@ -2095,6 +2094,7 @@ inv_max_internal_level(long inv)
     return 5;
   case INV_W3W3E2:
     return 2;
+  case INV_F3:
   case INV_W2W7:
   case INV_W2W7E2:
   case INV_W2W13:
@@ -2122,13 +2122,13 @@ polmodular0_ZM(
     pari_err_DOMAIN("polmodular0_ZM", "invariant",
                     "incompatible with", stoi(L), stoi(lvl));
   }
-  if (L == 3 && inv == INV_F3)
-    pari_err_IMPL("level 3 modular polynomial for Weber-f cubed");
 
   dbg_printf(1)("Calculating modular polynomial of level %lu for invariant %d\n", L, inv);
   if (L <= inv_max_internal_level(inv))
     return polmodular_small_ZM(L, inv, db);
 
+  /* FIXME: ignoring sparsity here (the last param) makes things run
+   * twice as long */
   Dcnt = discriminant_with_classno_at_least(Ds, L, inv, 1);
   for (d = 0; d < Dcnt; ++d) nprimes += Ds[d].nprimes;
   modpoly = cgetg(nprimes+1, t_VEC);
@@ -2442,10 +2442,19 @@ phi5_ZV(void)
 static GEN
 phi5_f_ZV(void)
 {
-  GEN phi5_f = zerovec(21);
-  gel(phi5_f, 3) = stoi(4);
-  gel(phi5_f, 21) = gen_m1;
-  return phi5_f;
+  GEN phi = zerovec(21);
+  gel(phi, 3) = stoi(4);
+  gel(phi, 21) = gen_m1;
+  return phi;
+}
+
+static GEN
+phi3_f3_ZV(void)
+{
+  GEN phi = zerovec(10);
+  gel(phi, 3) = stoi(8);
+  gel(phi, 10) = gen_m1;
+  return phi;
 }
 
 static GEN
@@ -2572,7 +2581,6 @@ inv_parent(long inv)
 {
   switch (inv) {
   case INV_F2:
-  case INV_F3:
   case INV_F4:
   case INV_F8:
     return INV_F;
@@ -2595,8 +2603,6 @@ INLINE long
 inv_parent_power(long inv)
 {
   switch (inv) {
-  case INV_F3:
-    return 3;
   case INV_F4:
     return 4;
   case INV_F8:
@@ -2608,7 +2614,7 @@ inv_parent_power(long inv)
   case INV_W3W3E2:
     return 2;
   default:
-    pari_err_BUG("not done yet!");
+    pari_err_BUG("inv_parent_power");
   }
   return -1;
 }
@@ -2706,7 +2712,7 @@ internal_db(long L, long inv)
   }
   case INV_F: return phi5_f_ZV();
   case INV_F2: return NULL;
-  case INV_F3: return NULL;
+  case INV_F3: return phi3_f3_ZV();
   case INV_F4: return NULL;
   case INV_G2: return phi2_g2_ZV();
   case INV_W2W3: return phi5_w2w3_ZV();
@@ -2728,6 +2734,7 @@ internal_db(long L, long inv)
   return NULL;
 }
 
+/* NB: Should only be called if L <= inv_max_internal_level(inv) */
 static GEN
 polmodular_small_ZM(long L, long inv, GEN *db)
 {
@@ -3684,11 +3691,6 @@ select_L0(long L, long inv, long initial_L0)
   inv_N = inv_level(inv);
   if (divides(L, inv_N))
     pari_err_BUG("select_L0");
-
-  /* inv_level(INV_F3) = 2, but L0=3 does not work properly for
-   * INV_F3, so pick L0 = 5. */
-  if (inv == INV_F3)
-    return 5;
 
   /* TODO: Clean up these anomolous L0 choices */
 
