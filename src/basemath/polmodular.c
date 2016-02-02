@@ -3686,7 +3686,7 @@ static long
 select_L0(long L, long inv, long initial_L0)
 {
   long inv_N;
-  long L0 = unextprime(initial_L0 + 1);
+  long L0;
 
   inv_N = inv_level(inv);
   if (divides(L, inv_N))
@@ -3723,14 +3723,18 @@ select_L0(long L, long inv, long initial_L0)
       return 7;
   }
   if (inv == INV_W3W7) {
-    if (L == 11 || L == 19 || L == 29 || L == 101)
+    if (L == 29 || L == 101)
+      return 11;
+    if (L == 11 || L == 19)
       return 13;
   }
   if (inv == INV_W5W7 && L == 17)
     return 3;
 
   /* L0 is the smallest small prime different from L that doesn't divide inv_N. */
-  for ( ; L0 == L || divides(L0, inv_N); L0 = unextprime(L0 + 1))
+  for (L0 = unextprime(initial_L0 + 1);
+       L0 == L || divides(L0, inv_N);
+       L0 = unextprime(L0 + 1))
     ;
   return L0;
 }
