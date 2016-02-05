@@ -261,27 +261,27 @@ smoothnumbers(long nk, long d, long N, GEN pemax, GEN numdiv)
 }
 
 /* compute the lists
- * [ p^ed, p, e, m, k], [ s0 ]
+ * [ p^ed, p, e, m, k], [ b ]
  * for each integer k = p^e*m, with
  * p,e,m,k such that k=p^em, p\nmid m, p largest prime factor of k
  * ed the max power to look for (ed=d/2 if p is good, d-1 if p is bad)
- * s0 the number of divisors of k
+ * b the ramanujan bound on a_k
  */
 
 /* dl vecsmall of [dp] */
 GEN
 fulleratos(long nk, long d, GEN de)
 {
-  GEN numdiv, S;
+  GEN bound, S;
   long dp, l = 0, p;
   pari_sp av = avma;
-  numdiv = zero_Flv(nk);
+  bound = zero_Flv(nk);
   S = cgetg(nk+1, t_COL);
-  numdiv[1] = 1;
+  bound[1] = 1;
   gel(S, 1) = mkvecsmall5(1,1,1,1,1);
   for(p=2; p<=nk; ++p)
   {
-    if(!numdiv[p])
+    if(!bound[p])
     {
       /* p is prime */
       long k, m, e, ped;
@@ -292,15 +292,15 @@ fulleratos(long nk, long d, GEN de)
         /* get power of p */
         for(m=k,e=0;m%p==0;m/=p) e++;
         ped = upowuu(p,minuu(e,dp));
-        if(!numdiv[k])
-          numdiv[k] = e+1;
+        if(!bound[k])
+          bound[k] = itou(binomialuu(e+d-1,d-1));
         else
-          numdiv[k] *= (e+1);
+          bound[k] *= itou(binomialuu(e+d-1,d-1));
         gel(S, k) = mkvecsmall5(ped, p, e, m, k);
       }
     }
   }
-  return gerepilecopy(av, mkvec2(vecsort0(S, NULL, 0),numdiv));
+  return gerepilecopy(av, mkvec2(vecsort0(S, NULL, 0),bound));
 }
 
 /* compute list of levels in search tree for degree d,
@@ -429,7 +429,7 @@ compute_B(GEN numdiv, long nk, long d, long w)
   pari_sp av = avma;
   GEN B = cgetg(nk+1, t_VEC);
   for(k=1; k<= nk; ++k)
-    gel(B, k) = sqrti(gmul(powuu(numdiv[k],2*d-2), powuu(k, w)));
+    gel(B, k) = sqrti(gmul(sqru(numdiv[k]), powuu(k, w)));
   return gerepilecopy(av, B);
 }
 
@@ -905,7 +905,6 @@ compute_linfo(long pedmax, long d, long w, long N, long chi, GEN known)
     if(smodss(N,p)) {
       /* good prime */
       sgn = kross(chi,p);
-      if(d%2) sgn = -sgn;
       dp = d; de = d/2;
     }
     else
@@ -1019,7 +1018,7 @@ makeframework(GEN ldata, long pedmax, GEN X)
   d = ldata_get_degree(ldata);
   w = ldata_get_k(ldata) - 1;
   if(w<0||d<1||w*d%2)
-    pari_err(e_MISC,"wrong parameters");
+    pari_err(e_MISC,"inconsistent parameters");
   N = itos(ldata_get_conductor(ldata));
   /* FIXME: HACK, central character encoded using l self-dual flag */
   chi = itos(ldata_get_dual(ldata));

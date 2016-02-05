@@ -6,7 +6,7 @@ do(N1=100,N2=300)={
   for(N=N1,N2,
     e = if(mapisdefined(M011,N,&z),#z,0);
     printf("%3i - %i - %2i\n",N,e,
-      Vec(lfunbuild([[],N,[0,1,1],1,N,1],49,4)));
+      Vec(lfunbuild([[],-N,[0,1,1],1,N,1],49,4)));
     if(e,print("          ",z))
     );
 }
