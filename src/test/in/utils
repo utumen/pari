@@ -5,7 +5,7 @@ S1=smoothnumbers(nk,d,1)
 S2=fulleratos(nk,d);
 S1==S2[1]
 S2[2]
-S2[2]==Vecsmall(vector(nk,k,sigma(k,0)))
+S2[2]==Vecsmall(vector(nk,k,e=factor(k)[,2];prod(i=1,#e,binomial(d+e[i]-1,d-1))))
 d = 3;fulleratos(nk,d,Vecsmall([d-1,d,d-1]))[1]
 d = 4;fulleratos(nk,d,Vecsmall([d-1,d,d-1]))[1]
 d = 4;fulleratos(nk,d,Vecsmall([d,0]))[1]
