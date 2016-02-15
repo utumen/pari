@@ -16,9 +16,10 @@ BA  6- ellsea(,,1)  could return a wrong result [#1768]                  [F136]
 MC  7- memory leak in pari_close: sopath not freed                       [F138]
     8- isprimepower(30011^(3*17)) returned 0                             [F141]
 BA  9- [mpi] interrupt/alarm could cause a crash                         [F143]
-BA 10- my(s=1,a=0);forstep(i=1,20,s,s++;a+=i);a -> wrong result          [F146]
-   11- sqrt(0) -> loss of accuracy (sqrtn was correct)                   [F148]
-   12- K = bnrinit(bnfinit(y^2-5),[1,[1,1]]); bnrdisc(K) -> wrong [#1804][F152]
+BA 10- [mpi] relinking empty t_LIST caused a crash                       [F144]
+BA 11- my(s=1,a=0);forstep(i=1,20,s,s++;a+=i);a -> wrong result          [F146]
+   12- sqrt(0) -> loss of accuracy (sqrtn was correct)                   [F148]
+   13- K = bnrinit(bnfinit(y^2-5),[1,[1,1]]); bnrdisc(K) -> wrong [#1804][F152]
 
 Done for version 2.7.5 (released 09/11/2015):
 [last column crossreferences current development release 2.8.0]

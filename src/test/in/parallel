@@ -32,3 +32,8 @@ chkell(n)=a->my(E=ellinit([1,0,0,0,ffgen(2^n)^a]),N=ellcard(E)/4);if(isprime(N),
 ellp(n)=parfirst(chkell(n),[1..10000]);
 ellp(128)
 uninline();
+
+my(N=1);until(type(A)=="t_ERROR",A=alarm(1,parfor(i=1,10,for(i=1,N,isprime(i))));N*=2);
+
+my(s,L=List());parfor(x=1,10,x!,f,s+=f);s
+my(s);parforprime(p=2,20,p!,f,s+=f);s
