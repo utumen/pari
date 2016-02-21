@@ -1,6 +1,11 @@
 # $Id$
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 
+Done for version 2.7.7 (released ??/11/2016):
+[last column crossreferences current development release 2.8.0]
+
+  Fixed
+
 Done for version 2.7.6 (released 20/06/2016):
 [last column crossreferences current development release 2.8.0]
 
