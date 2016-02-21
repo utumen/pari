@@ -11,6 +11,7 @@ Done for version 2.7.6 (released */05/2016):
     4- at \p19, polroots((x+1)^2*(x-1)^7*(x^2-x+1)^5*1.0)-> SEGV [#1767] [F135]
 MC  5- memory leak in pari_close: sopath not freed                       [F138]
     6- isprimepower(30011^(3*17)) returned 0                             [F141]
+BA  7- my(s=1,a=0);forstep(i=1,20,s,s++;a+=i);a -> wrong result          [F146]
 
 Done for version 2.7.5 (released 09/11/2015):
 [last column crossreferences current development release 2.8.0]
