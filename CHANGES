@@ -21,6 +21,7 @@ BA 11- [mpi] relinking empty t_LIST caused a crash                       [F144]
 BA 12- my(s=1,a=0);forstep(i=1,20,s,s++;a+=i);a -> wrong result          [F146]
    13- sqrt(0) -> loss of accuracy (sqrtn was correct)                   [F148]
    14- K = bnrinit(bnfinit(y^2-5),[1,[1,1]]); bnrdisc(K) -> wrong [#1804][F152]
+   15- ellztopoint(ellinit([-1,0]), I) -> wrong result [#1800]           [F153]
 
 Done for version 2.7.5 (released 09/11/2015):
 [last column crossreferences current development release 2.8.0]
