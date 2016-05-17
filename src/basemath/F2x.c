@@ -926,8 +926,6 @@ F2x_halfgcd_split(GEN x, GEN y)
   return gerepileupto(av, F2xM_mul2(S,F2x_F2xM_qmul(q,R)));
 }
 
-static const long F2x_HALFGCD_LIMIT = 10, F2x_GCD_LIMIT = 10, F2x_EXTGCD_LIMIT = 10;
-
 static GEN
 F2x_halfgcd_i(GEN x, GEN y)
 {

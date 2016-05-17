@@ -4,6 +4,9 @@
 extern long AGM_ATAN_LIMIT;
 extern long DIVRR_GMP_LIMIT;
 extern long EXPNEWTON_LIMIT;
+extern long F2x_EXTGCD_LIMIT;
+extern long F2x_GCD_LIMIT;
+extern long F2x_HALFGCD_LIMIT;
 extern long F2x_MUL_KARATSUBA_LIMIT;
 extern long F2x_MUL_MULII_LIMIT;
 extern long Flx_BARRETT_QUARTMULII_LIMIT;
@@ -78,6 +81,9 @@ extern long SQRR_SQRI_LIMIT;
 #  define AGM_ATAN_LIMIT                 __AGM_ATAN_LIMIT
 #  define DIVRR_GMP_LIMIT                __DIVRR_GMP_LIMIT
 #  define EXPNEWTON_LIMIT                __EXPNEWTON_LIMIT
+#  define F2x_EXTGCD_LIMIT               __F2x_EXTGCD_LIMIT
+#  define F2x_GCD_LIMIT                  __F2x_GCD_LIMIT
+#  define F2x_HALFGCD_LIMIT              __F2x_HALFGCD_LIMIT
 #  define F2x_MUL_KARATSUBA_LIMIT        __F2x_MUL_KARATSUBA_LIMIT
 #  define F2x_MUL_MULII_LIMIT            __F2x_MUL_MULII_LIMIT
 #  define Flx_BARRETT_QUARTMULII_LIMIT   __Flx_BARRETT_QUARTMULII_LIMIT

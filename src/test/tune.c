@@ -366,6 +366,15 @@ static double speed_invmod(speed_param *s)
 static double speed_F2x_mul(speed_param *s)
 { TIME_FUN(F2x_mul(s->x, s->y)); }
 
+static double speed_F2x_halfgcd(speed_param *s)
+{ TIME_FUN(F2x_halfgcd(s->x, s->y)); }
+
+static double speed_F2x_gcd(speed_param *s)
+{ TIME_FUN(F2x_gcd(s->x, s->y)); }
+
+static double speed_F2x_extgcd(speed_param *s)
+{ GEN u,v; TIME_FUN(F2x_extgcd(s->x, s->y, &u, &v)); }
+
 static double speed_Flx_sqr(speed_param *s)
 { TIME_FUN(Flx_sqr(s->x, s->l)); }
 
@@ -545,6 +554,9 @@ static tune_param param[] = {
 {GMP, var(INVMOD_GMP_LIMIT),       t_INT, 3,0, speed_invmod},
 {0,   var(F2x_MUL_KARATSUBA_LIMIT),t_F2x,3,0, speed_F2x_mul,0,0,&F2x_MUL_MULII_LIMIT},
 {0,   var(F2x_MUL_MULII_LIMIT),    t_F2x,20,20000, speed_F2x_mul},
+{0,   var(F2x_HALFGCD_LIMIT),      t_F2x,3,0, speed_F2x_halfgcd,0.05},
+{0,   var(F2x_GCD_LIMIT),          t_F2x,3,0, speed_F2x_gcd,0.05},
+{0,   var(F2x_EXTGCD_LIMIT),       t_F2x,3,0, speed_FlxqX_extgcd,0.05},
 {0,   var(Flx_MUL_KARATSUBA_LIMIT),t_Flx,5,0, speed_Flx_mul,0,0,&Fmod_MUL_MULII_LIMIT},
 {0,   var(Flx_SQR_KARATSUBA_LIMIT),t_Flx,5,0, speed_Flx_sqr,0,0,&Fmod_SQR_SQRI_LIMIT},
 {0,   var(Flx_MUL_QUARTMULII_LIMIT),t_Fqx,3,0, speed_Flx_mul},

@@ -2,6 +2,9 @@
 #define __AGM_ATAN_LIMIT                 56
 #define __DIVRR_GMP_LIMIT                -1
 #define __EXPNEWTON_LIMIT                66
+#define __F2x_EXTGCD_LIMIT               117
+#define __F2x_GCD_LIMIT                  731
+#define __F2x_HALFGCD_LIMIT              75
 #define __F2x_MUL_KARATSUBA_LIMIT        15
 #define __F2x_MUL_MULII_LIMIT            668
 #define __F2xqX_BARRETT_LIMIT            48
@@ -76,6 +79,9 @@
 #define __AGM_ATAN_LIMIT                 159
 #define __DIVRR_GMP_LIMIT                -1
 #define __EXPNEWTON_LIMIT                66
+#define __F2x_EXTGCD_LIMIT               238
+#define __F2x_GCD_LIMIT                  1292
+#define __F2x_HALFGCD_LIMIT              145
 #define __F2x_MUL_KARATSUBA_LIMIT        23
 #define __F2x_MUL_MULII_LIMIT            6265
 #define __F2xqX_BARRETT_LIMIT            48

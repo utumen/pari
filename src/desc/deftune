@@ -2,6 +2,9 @@
 AGM_ATAN_LIMIT                     159      89      56      60
 DIVRR_GMP_LIMIT                     -1       4      -1       4
 EXPNEWTON_LIMIT                     66     197      66      66
+F2x_EXTGCD_LIMIT                   238      81     117      87
+F2x_GCD_LIMIT                     1292     414     731     406
+F2x_HALFGCD_LIMIT                  145      55      75      58
 F2x_MUL_KARATSUBA_LIMIT             23      23      15      15
 F2x_MUL_MULII_LIMIT               6265     802     668      42
 Flx_BARRETT_QUARTMULII_LIMIT       244      20      29      23
