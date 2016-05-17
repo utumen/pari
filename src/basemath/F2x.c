@@ -819,27 +819,189 @@ F2x_deriv(GEN z)
   return F2x_renormalize(x,l);
 }
 
+static GEN
+F2x_halfgcd_basecase(GEN a, GEN b)
+{
+  pari_sp av=avma;
+  GEN u,u1,v,v1;
+  long vx = a[1];
+  long n = lgpol(a)>>1;
+  u1 = v = pol0_F2x(vx);
+  u = v1 = pol1_F2x(vx);
+  while (lgpol(b)>n)
+  {
+    GEN r, q = F2x_divrem(a,b, &r);
+    a = b; b = r; swap(u,u1); swap(v,v1);
+    u1 = F2x_add(u1, F2x_mul(u, q));
+    v1 = F2x_add(v1, F2x_mul(v, q));
+    if (gc_needed(av,2))
+    {
+      if (DEBUGMEM>1)
+        pari_warn(warnmem,"F2x_halfgcd (d = %ld)", F2x_degree(b));
+      gerepileall(av,6, &a,&b,&u1,&v1,&u,&v);
+    }
+  }
+  return gerepilecopy(av, mkmat2(mkcol2(u,u1), mkcol2(v,v1)));
+}
+
+/* ux + vy */
+static GEN
+F2x_addmulmul(GEN u, GEN v, GEN x, GEN y)
+{ return F2x_add(F2x_mul(u,x), F2x_mul(v,y)); }
+
+static GEN
+F2xM_F2x_mul2(GEN M, GEN x, GEN y)
+{
+  GEN res = cgetg(3, t_COL);
+  gel(res, 1) = F2x_addmulmul(gcoeff(M,1,1), gcoeff(M,1,2), x, y);
+  gel(res, 2) = F2x_addmulmul(gcoeff(M,2,1), gcoeff(M,2,2), x, y);
+  return res;
+}
+
+#if 0
+static GEN
+F2xM_mul2_old(GEN M, GEN N)
+{
+  GEN res = cgetg(3, t_MAT);
+  gel(res, 1) = F2xM_F2x_mul2(M,gcoeff(N,1,1),gcoeff(N,2,1),p);
+  gel(res, 2) = F2xM_F2x_mul2(M,gcoeff(N,1,2),gcoeff(N,2,2),p);
+  return res;
+}
+#endif
+/* A,B are 2x2 matrices, F2x entries. Return A x B using Strassen 7M formula */
+static GEN
+F2xM_mul2(GEN A, GEN B)
+{
+  GEN A11=gcoeff(A,1,1),A12=gcoeff(A,1,2), B11=gcoeff(B,1,1),B12=gcoeff(B,1,2);
+  GEN A21=gcoeff(A,2,1),A22=gcoeff(A,2,2), B21=gcoeff(B,2,1),B22=gcoeff(B,2,2);
+  GEN M1 = F2x_mul(F2x_add(A11,A22), F2x_add(B11,B22));
+  GEN M2 = F2x_mul(F2x_add(A21,A22), B11);
+  GEN M3 = F2x_mul(A11, F2x_add(B12,B22));
+  GEN M4 = F2x_mul(A22, F2x_add(B21,B11));
+  GEN M5 = F2x_mul(F2x_add(A11,A12), B22);
+  GEN M6 = F2x_mul(F2x_add(A21,A11), F2x_add(B11,B12));
+  GEN M7 = F2x_mul(F2x_add(A12,A22), F2x_add(B21,B22));
+  GEN T1 = F2x_add(M1,M4), T2 = F2x_add(M7,M5);
+  GEN T3 = F2x_add(M1,M2), T4 = F2x_add(M3,M6);
+  retmkmat2(mkcol2(F2x_add(T1,T2), F2x_add(M2,M4)),
+            mkcol2(F2x_add(M3,M5), F2x_add(T3,T4)));
+}
+
+/* Return [0,1;1,-q]*M */
+static GEN
+F2x_F2xM_qmul(GEN q, GEN M)
+{
+  GEN u, v, res = cgetg(3, t_MAT);
+  u = F2x_add(gcoeff(M,1,1), F2x_mul(gcoeff(M,2,1), q));
+  gel(res,1) = mkcol2(gcoeff(M,2,1), u);
+  v = F2x_add(gcoeff(M,1,2), F2x_mul(gcoeff(M,2,2), q));
+  gel(res,2) = mkcol2(gcoeff(M,2,2), v);
+  return res;
+}
+
+static GEN
+matid2_F2xM(long v)
+{
+  return mkmat2(mkcol2(pol1_F2x(v),pol0_F2x(v)),
+                mkcol2(pol0_F2x(v),pol1_F2x(v)));
+}
+
+static long
+F2x_lgpol(GEN x) { return 1+F2x_degree(x); }
+
+static GEN
+F2x_halfgcd_split(GEN x, GEN y)
+{
+  pari_sp av=avma;
+  GEN R, S, V;
+  GEN y1, r, q;
+  long l = F2x_lgpol(x), n = l>>1, k;
+  if (F2x_lgpol(y)<=n) return matid2_F2xM(x[1]);
+  R = F2x_halfgcd(F2x_shift(x,-n),F2x_shift(y,-n));
+  V = F2xM_F2x_mul2(R,x,y); y1 = gel(V,2);
+  if (F2x_lgpol(y1)<=n) return gerepilecopy(av, R);
+  q = F2x_divrem(gel(V,1), y1, &r);
+  k = 2*n-F2x_degree(y1);
+  S = F2x_halfgcd(F2x_shift(y1,-k), F2x_shift(r,-k));
+  return gerepileupto(av, F2xM_mul2(S,F2x_F2xM_qmul(q,R)));
+}
+
+static const long F2x_HALFGCD_LIMIT = 10, F2x_GCD_LIMIT = 10, F2x_EXTGCD_LIMIT = 10;
+
+static GEN
+F2x_halfgcd_i(GEN x, GEN y)
+{
+  if (lgpol(x)<F2x_HALFGCD_LIMIT)
+    return F2x_halfgcd_basecase(x,y);
+  return F2x_halfgcd_split(x,y);
+}
+
 GEN
-F2x_gcd(GEN a, GEN b)
+F2x_halfgcd(GEN x, GEN y)
+{
+  pari_sp av;
+  GEN M,q,r;
+  long lx=F2x_degree(x), ly=F2x_degree(y);
+  if (lx < 0)
+  {
+      long v = x[1];
+      retmkmat2(mkcol2(pol0_F2x(v), pol1_F2x(v)),
+                mkcol2(pol1_F2x(v), pol0_F2x(v)));
+  }
+  if (ly < lx) return F2x_halfgcd_i(x,y);
+  av = avma;
+  q = F2x_divrem(y,x,&r);
+  M = F2x_halfgcd_i(x,r);
+  gcoeff(M,1,1) = F2x_add(gcoeff(M,1,1), F2x_mul(q, gcoeff(M,1,2)));
+  gcoeff(M,2,1) = F2x_add(gcoeff(M,2,1), F2x_mul(q, gcoeff(M,2,2)));
+  return gerepilecopy(av, M);
+}
+
+static GEN
+F2x_gcd_basecase(GEN a, GEN b)
 {
   pari_sp av = avma;
+  ulong iter = 0;
   if (lg(b) > lg(a)) swap(a, b);
   while (lgpol(b))
   {
     GEN c = F2x_rem(a,b);
-    a = b; b = c;
+    iter++; a = b; b = c;
     if (gc_needed(av,2))
     {
-      if (DEBUGMEM>1) pari_warn(warnmem,"F2x_gcd (d = %ld)",F2x_degree(c));
+      if (DEBUGMEM>1) pari_warn(warnmem,"F2x_gcd (d = %ld)", F2x_degree(c));
       gerepileall(av,2, &a,&b);
     }
   }
-  if (gc_needed(av,2)) a = gerepileuptoleaf(av, a);
-  return a;
+  return iter < 2 ? F2x_copy(a) : a;
 }
 
 GEN
-F2x_extgcd(GEN a, GEN b, GEN *ptu, GEN *ptv)
+F2x_gcd(GEN x, GEN y)
+{
+  pari_sp av = avma;
+  if (!lgpol(x)) return F2x_copy(y);
+  while (lg(y)>F2x_GCD_LIMIT)
+  {
+    GEN c;
+    if (F2x_lgpol(y)<=(F2x_lgpol(x)>>1))
+    {
+      GEN r = F2x_rem(x, y);
+      x = y; y = r;
+    }
+    c = F2xM_F2x_mul2(F2x_halfgcd(x,y), x, y);
+    x = gel(c,1); y = gel(c,2);
+    if (gc_needed(av,2))
+    {
+      if (DEBUGMEM>1) pari_warn(warnmem,"F2x_gcd (y = %ld)", F2x_degree(y));
+      gerepileall(av,2,&x,&y);
+    }
+  }
+  return gerepileuptoleaf(av, F2x_gcd_basecase(x,y));
+}
+
+static GEN
+F2x_extgcd_basecase(GEN a, GEN b, GEN *ptu, GEN *ptv)
 {
   pari_sp av=avma;
   GEN u,v,d,d1,v1;
@@ -859,47 +1021,48 @@ F2x_extgcd(GEN a, GEN b, GEN *ptu, GEN *ptv)
     }
   }
   if (ptu) *ptu = F2x_div(F2x_add(d, F2x_mul(b,v)), a);
-  *ptv = v;
-  if (gc_needed(av,2)) gerepileall(av,ptu?3:2,&d,ptv,ptu);
-  return d;
+  *ptv = v; return d;
 }
 
 static GEN
-F2x_halfgcd_i(GEN a, GEN b)
+F2x_extgcd_halfgcd(GEN x, GEN y, GEN *ptu, GEN *ptv)
 {
   pari_sp av=avma;
-  GEN u,u1,v,v1;
-  long vx = a[1];
-  long n = (F2x_degree(a)+1)>>1;
-  u1 = v = pol0_F2x(vx);
-  u = v1 = pol1_F2x(vx);
-  while (F2x_degree(b)>=n)
+  GEN u,v,R = matid2_F2xM(x[1]);
+  while (lg(y)>F2x_EXTGCD_LIMIT)
   {
-    GEN r, q = F2x_divrem(a,b, &r);
-    a = b; b = r; swap(u,u1); swap(v,v1);
-    u1 = F2x_add(u1, F2x_mul(u, q));
-    v1 = F2x_add(v1, F2x_mul(v, q));
-    if (gc_needed(av,2))
+    GEN M, c;
+    if (lgpol(y)<=(lgpol(x)>>1))
     {
-      if (DEBUGMEM>1) pari_warn(warnmem,"F2x_halfgcd (d = %ld)",F2x_degree(b));
-      gerepileall(av,6, &a,&b,&u1,&v1,&u,&v);
+      GEN r, q = F2x_divrem(x, y, &r);
+      x = y; y = r;
+      R = F2x_F2xM_qmul(q, R);
     }
+    M = F2x_halfgcd(x,y);
+    c = F2xM_F2x_mul2(M, x,y);
+    R = F2xM_mul2(M, R);
+    x = gel(c,1); y = gel(c,2);
+    gerepileall(av,3,&x,&y,&R);
   }
-  return gerepilecopy(av, mkmat2(mkcol2(u,u1), mkcol2(v,v1)));
+  y = F2x_extgcd_basecase(x,y,&u,&v);
+  if (ptu) *ptu = F2x_addmulmul(u,v,gcoeff(R,1,1),gcoeff(R,2,1));
+  *ptv = F2x_addmulmul(u,v,gcoeff(R,1,2),gcoeff(R,2,2));
+  return y;
 }
 
+/* x and y in Z[X], return lift(gcd(x mod p, y mod p)). Set u and v st
+ * ux + vy = gcd (mod p) */
 GEN
-F2x_halfgcd(GEN x, GEN y)
+F2x_extgcd(GEN x, GEN y, GEN *ptu, GEN *ptv)
 {
-  pari_sp av;
-  GEN M,q,r;
-  if (F2x_degree(y)<F2x_degree(x)) return F2x_halfgcd_i(x,y);
-  av = avma;
-  q = F2x_divrem(y,x,&r);
-  M = F2x_halfgcd_i(x,r);
-  gcoeff(M,1,1) = F2x_add(gcoeff(M,1,1), F2x_mul(q, gcoeff(M,1,2)));
-  gcoeff(M,2,1) = F2x_add(gcoeff(M,2,1), F2x_mul(q, gcoeff(M,2,2)));
-  return gerepilecopy(av, M);
+  GEN d;
+  pari_sp ltop=avma;
+  if (lg(y)>F2x_EXTGCD_LIMIT)
+    d = F2x_extgcd_halfgcd(x, y, ptu, ptv);
+  else
+    d = F2x_extgcd_basecase(x, y, ptu, ptv);
+  gerepileall(ltop,ptu?3:2, &d, ptv, ptu);
+  return d;
 }
 
 GEN
