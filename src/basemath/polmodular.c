@@ -3701,7 +3701,7 @@ select_L0(long L, long inv, long initial_L0)
   if (inv == INV_W3W3E2 && L == 5)
     return 2;
 
-  if (inv == INV_F || inv == INV_F2
+  if (inv == INV_F || inv == INV_F2 || inv == INV_F4 || inv == INV_F8
       || inv == INV_W2W3 || inv == INV_W2W3E2
       || inv == INV_W3W3 /* || inv == INV_W3W3E2 */) {
     if (L == 19)

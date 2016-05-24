@@ -111,7 +111,9 @@ modfn_in = [[2, 5, 7818678061185],
             \\ NB: The hashes for these tests do not come from
             \\ an independent source
             [17, 3, 7524902883828545591],
-            [19, 3, 13749860608403259582]
+            [19, 3, 13749860608403259582],
+            [19, 4, 451945996748663121],
+            [19, 8, 13661084005765275348]
            ];
 for (i = 1, #modfn_in, my (in = modfn_in[i]); check_modpoly(in[1], in[3], in[2]));
 
