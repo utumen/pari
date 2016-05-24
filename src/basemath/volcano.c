@@ -569,8 +569,8 @@ common_nbr_pred_poly(
 }
 
 /* Find common neighbour of J1 and J2, where J0 is an L1 predecessor
- * of J1 */
-INLINE void
+ * of J1.  Return 1 if successful, 0 if not. */
+INLINE int
 common_nbr_pred(
   ulong *nbr,
   ulong J1, GEN Phi1, long L1,
@@ -578,11 +578,15 @@ common_nbr_pred(
   ulong J0, ulong p, ulong pi)
 {
   pari_sp av = avma;
+  int res;
   GEN d;
 
   d = common_nbr_pred_poly(J1, Phi1, L1, J2, Phi2, L2, J0, p, pi);
-  *nbr = Flx_deg1_root(d, p);
+  res = (degpol(d) == 1);
+  if (res)
+    *nbr = Flx_deg1_root(d, p);
   avma = av;
+  return res;
 }
 
 INLINE long
@@ -618,8 +622,10 @@ Flm_Fl_polmodular_evalxy(
 }
 
 /* Find a common L1-neighbor of J1 and L2-neighbor of J2, given J0 an
- * L2-neighbor of J1 and an L1-neighbor of J2 */
-INLINE void
+ * L2-neighbor of J1 and an L1-neighbor of J2. Return 1 if successful,
+ * 0 otherwise.  Will only fail if the initial J-invariant had the
+ * wrong endo ring. */
+INLINE int
 common_nbr_corner(
   ulong *nbr,
   ulong J1, GEN Phi1, long L1, long h1,
@@ -633,20 +639,21 @@ common_nbr_corner(
     ulong nJ1, nJ2;
 
     if ( ! next_surface_nbr(&nJ2, Phi1, L1, h1, J2, &J0, p, pi))
-      pari_err_BUG("common_nbr_corner");
+      return 0;  /* Error */
     if ( ! next_surface_nbr(&nJ1, Phi1, L1, h1, nbrs[0], &J1, p, pi))
-      pari_err_BUG("common_nbr_corner");
+      return 0;  /* Error */
 
     if (Flm_Fl_polmodular_evalxy(Phi2, L2, nJ1, nJ2, p, pi))
       nbrs[0] = nbrs[1];
     else {
       if ( ! next_surface_nbr(&nJ1, Phi1, L1, h1, nbrs[1], &J1, p, pi))
-        pari_err_BUG("common_nbr_corner");
+        return 0;  /* Error */
       if ( ! Flm_Fl_polmodular_evalxy(Phi2, L2, nJ1, nJ2, p, pi))
-        pari_err_BUG("common_nbr_corner");
+        return 0;  /* Error */
     }
   }
   *nbr = nbrs[0];
+  return 1;
 }
 
 /*
@@ -656,11 +663,12 @@ common_nbr_corner(
  * Assumes n > e > 1 and that roots[0],...,roots[e-1] are already
  * present in W.
 */
-static void
+static long
 surface_gcd_cycle(
   ulong W[], ulong V[], long n,
   GEN Phi1, long L1, GEN Phi2, long L2, long e, ulong p, ulong pi)
 {
+  pari_sp av = avma;
   long i1, i2, j1, j2;
 
   i1 = j2 = 0;
@@ -672,7 +680,6 @@ surface_gcd_cycle(
     i2 = n - 1;
   }
   do {
-    pari_sp av = avma;
     ulong t0, t1, t2, h10, h11, h20, h21;
     long k;
     GEN f, g, h1, h2;
@@ -681,7 +688,7 @@ surface_gcd_cycle(
     g = Flm_Fl_polmodular_evalx(Phi1, L1, W[j1], p, pi);
     g = Flx_remove_root(g, W[j1 - 1], p);
     h1 = Flx_gcd(f, g, p);
-    if (degpol(h1) != 1) pari_err_BUG("surface_gcd_cycle");
+    if (degpol(h1) != 1) break; /* Error */
     h11 = Flx_coeff(h1, 1);
     h10 = Flx_coeff(h1, 0);
     avma = av;
@@ -693,7 +700,7 @@ surface_gcd_cycle(
       k = 0;
     g = Flx_remove_root(g, W[k], p);
     h2 = Flx_gcd(f, g, p);
-    if (degpol(h2) != 1) pari_err_BUG("surface_gcd_cycle");
+    if (degpol(h2) != 1) break; /* Error */
     h21 = Flx_coeff(h2, 1);
     h20 = Flx_coeff(h2, 0);
     avma = av;
@@ -716,13 +723,21 @@ surface_gcd_cycle(
     t2 = Fl_mul_pre(t0, h20, p, pi);
     W[j2] = Fl_neg(t2, p);
   } while (j2 > j1 + 1);
+  avma = av;
+  /* Under normal circumstances, the loop exits when j2 == j1 + 1, in
+   * which case we return n.  If we break early because of an error,
+   * then j2 > j1 + 1, so (j2 - (j1 + 1)) > 0 (which is the number of
+   * elements we haven't calculated yet), and we return n minus that
+   * quantity. */
+  return n - j2 + (j1 + 1);
 }
 
-static void
+static long
 surface_gcd_path(
   ulong W[], ulong V[], long n,
   GEN Phi1, long L1, GEN Phi2, long L2, long e, ulong p, ulong pi)
 {
+  pari_sp av = avma;
   long i, j;
 
   i = 0;
@@ -732,17 +747,20 @@ surface_gcd_path(
   if (W != V)
     i = j;
   while (j < n) {
-    pari_sp av = avma;
-    GEN f, g;
+    GEN f, g, d;
 
     f = Flm_Fl_polmodular_evalx(Phi2, L2, V[i], p, pi);
     g = Flm_Fl_polmodular_evalx(Phi1, L1, W[j - 1], p, pi);
     g = Flx_remove_root(g, W[j - 2], p);
-    W[j] = Flx_deg1_root(Flx_gcd(f, g, p), p);
+    d = Flx_gcd(f, g, p);
+    if (degpol(d) != 1) break; /* Error */
+    W[j] = Flx_deg1_root(d, p);
     i++;
     j++;
     avma = av;
   }
+  avma = av;
+  return j;
 }
 
 /*
@@ -752,6 +770,10 @@ surface_gcd_path(
  *
  * Uses gcds unless L2 is too large to make it helpful.  Always uses
  * GCD to get W[1] to ensure consistent orientation.
+ *
+ * Returns the new length of W.  This will of course almost always be
+ * n, but could be lower if V was started with a J-invariant with bad
+ * endomorphism ring.
  */
 INLINE long
 surface_parallel_path(
@@ -769,18 +791,17 @@ surface_parallel_path(
         nbrs[0] = nbrs[1];
       } else if (common_nbr_verify(&W2, nbrs[1], Phi1, L1,
               V[2], Phi2, L2, W[0], p, pi)) {
-        /* Both paths extend successfully */
-        pari_err_BUG("surface_parallel_path");
+        /* Error: Both paths extend successfully */
+        return 1;
       }
-      /* Two distinct choices with n = 2; ambiguous. */
-    } else pari_err_BUG("surface_parallel_path");
+      /* Error: Two distinct choices with n = 2; ambiguous. */
+    } else return 1;
   }
   W[1] = nbrs[0];
   if (n > 2) {
-    if (cycle)
-      surface_gcd_cycle(W, V, n, Phi1, L1, Phi2, L2, 2, p, pi);
-    else
-      surface_gcd_path(W, V, n, Phi1, L1, Phi2, L2, 2, p, pi);
+    return cycle
+      ? surface_gcd_cycle(W, V, n, Phi1, L1, Phi2, L2, 2, p, pi)
+      : surface_gcd_path(W, V, n, Phi1, L1, Phi2, L2, 2, p, pi);
   }
   return n;
 }
@@ -791,7 +812,7 @@ enum_roots(ulong J0, norm_eqn_t ne, GEN fdb, classgp_pcp_t G)
   /* MAX_HEIGHT just needs to be bigger than the biggest value of
    * val_p(n) where p and n are ulongs. */
   enum { MAX_HEIGHT = BITS_IN_LONG };
-  pari_sp av;
+  pari_sp av, ltop = avma;
   long s = !!G->L0;
   long *n = G->n + s, *L = G->L + s, *o = G->o + s, k = G->k - s;
   long i, t, vlen, *e, *h, *off, *poff, *M, N = G->enum_cnt;
@@ -841,8 +862,8 @@ enum_roots(ulong J0, norm_eqn_t ne, GEN fdb, classgp_pcp_t G)
 
   t = surface_path(roots, n[0], gel(Phi, 0), L[0], h[0], J0, NULL, p, pi);
   if (t < n[0]) {
-    /* J0 has bad endo ring */
-    avma = av;
+    /* Error: J0 has bad endo ring */
+    avma = ltop;
     return NULL;
   }
   if (k == 1) {
@@ -853,26 +874,27 @@ enum_roots(ulong J0, norm_eqn_t ne, GEN fdb, classgp_pcp_t G)
 
   i = 1;
   while (i < k) {
-    long j;
+    long j, t0;
     for (j = i + 1; j < k && ! e[j]; ++j);
     if (j < k) {
       if (e[i]) {
-        common_nbr_pred(&roots[t], roots[off[i]], gel(Phi, i), L[i],
-            roots[t - M[j]], gel(Phi, j), L[j], roots[poff[i]], p, pi);
-      } else {
-        common_nbr_corner(&roots[t], roots[off[i]], gel(Phi, i), L[i], h[i],
-            roots[t - M[j]], gel(Phi, j), L[j], roots[poff[j]], p, pi);
+        if (! common_nbr_pred(
+              &roots[t], roots[off[i]], gel(Phi, i), L[i],
+              roots[t - M[j]], gel(Phi, j), L[j], roots[poff[i]], p, pi)) {
+          break; /* Error: J0 has bad endo ring */
+        }
+      } else if ( ! common_nbr_corner(
+            &roots[t], roots[off[i]], gel(Phi, i), L[i], h[i],
+            roots[t - M[j]], gel(Phi, j), L[j], roots[poff[j]], p, pi)) {
+        break; /* Error: J0 has bad endo ring */
       }
-    } else if ( ! next_surface_nbr(&roots[t], gel(Phi, i), L[i], h[i],
-            roots[off[i]], e[i] ? &roots[poff[i]] : NULL, p, pi)) {
-      pari_err_BUG("enum_roots");
+    } else if ( ! next_surface_nbr(
+          &roots[t], gel(Phi, i), L[i], h[i],
+          roots[off[i]], e[i] ? &roots[poff[i]] : NULL, p, pi)) {
+      break; /* Error: J0 has bad endo ring */
     }
 
-    if (roots[t] == roots[0]) {
-      /* J0 has bad endo ring */
-      avma = av;
-      return NULL;
-    }
+    if (roots[t] == roots[0]) break; /* Error: J0 has bad endo ring */
 
     poff[i] = off[i];
     off[i] = t;
@@ -882,16 +904,19 @@ enum_roots(ulong J0, norm_eqn_t ne, GEN fdb, classgp_pcp_t G)
       off[j] = off[j + 1];
     }
 
-    surface_parallel_path(&roots[t], &roots[poff[i]], n[0],
+    t0 = surface_parallel_path(&roots[t], &roots[poff[i]], n[0],
         gel(Phi, 0), L[0], gel(Phi, i), L[i], p, pi, n[0] == o[0]);
+    if (t0 < n[0]) break; /* Error: J0 has bad endo ring */
+
     /* TODO: Do I need to check if any of the new roots is a repeat in
      * the case where J0 has bad endo ring? */
     t += n[0];
     for (i = 1; i < k && e[i] == n[i] - 1; ++i);
   }
+  /* Check if J0 had wrong endo ring */
+  if (t != N) { avma = ltop; return NULL; }
+
   avma = av;
-  /* Sanity check */
-  if (t != N) pari_err_BUG("enum_roots");
   setlg(roots_, t + 1);
   return roots_;
 }
