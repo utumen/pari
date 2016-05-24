@@ -1,7 +1,7 @@
 Function: polclass
 Section: polynomials
 C-Name: polclass
-Prototype: GD-1,L,Dn
+Prototype: GD0,L,Dn
 Help: polclass(D, {inv = 0}, {x = 'x}): return the Hilbert class polynomial for the disciminant D.
 Doc:
  Return the Hilbert class polynomial for the imaginary quadratic

@@ -367,6 +367,7 @@ GEN enum_roots(ulong j, norm_eqn_t ne, GEN fdb, classgp_pcp_t G);
 #define INV_W5W7    35
 #define INV_W3W13   39
 
+int inv_is_valid(long inv);
 long inv_level(long inv);
 long inv_degree(long *p1, long *p2, long inv);
 long inv_ramified(long D, long inv);

@@ -1746,6 +1746,35 @@ polclass0(long D, long inv, long xvar, GEN *db)
 }
 
 
+int
+inv_is_valid(long inv)
+{
+  switch (inv) {
+  case INV_J:
+  case INV_F:
+  case INV_F2:
+  case INV_F3:
+  case INV_F4:
+  case INV_G2:
+  case INV_W2W3:
+  case INV_F8:
+  case INV_W3W3:
+  case INV_W2W5:
+  case INV_W2W7:
+  case INV_W3W5:
+  case INV_W3W7:
+  case INV_W2W3E2:
+  case INV_W2W5E2:
+  case INV_W2W13:
+  case INV_W2W7E2:
+  case INV_W3W3E2:
+  case INV_W5W7:
+  case INV_W3W13:
+    return 1;
+  }
+  return 0;
+}
+
 GEN
 polclass(GEN DD, long inv, long xvar)
 {
@@ -1756,8 +1785,8 @@ polclass(GEN DD, long inv, long xvar)
     xvar = 0;
   check_quaddisc_imag(DD, &dummy, "polclass");
 
-  if (inv < 0)
-    inv = INV_J;
+  if (inv < 0 || ! inv_is_valid(inv))
+    pari_err_DOMAIN("polclass", "inv", "invalid invariant", stoi(inv), gen_0);
 
   D = itos(DD);
   if ( ! inv_good_discriminant(D, inv) || (D >= -4 && inv != INV_J))

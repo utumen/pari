@@ -126,5 +126,9 @@ my (got_err = 0);
 iferr(polclass(-5), err, got_err = 1, errname(err) == "e_DOMAIN");
 if ( ! got_err, error("No error when given non discriminant"));
 
+my (got_err = 0);
+iferr(polclass(-3,7), err, got_err = 1, errname(err) == "e_DOMAIN");
+if ( ! got_err, error("No error when given bad invariant"));
+
 if (variable(polclass(-7, , 'z)) != 'z, error("Didn't use user-provided variable"));
 }
