@@ -1627,6 +1627,26 @@ polclass_psum(
   *d = e;
 }
 
+static GEN
+polclass_small_disc(long D, long inv, long xvar)
+{
+  if (D == -3) /* x */
+    return pol_x(xvar);
+  if (D == -4) {
+    switch (inv) {
+    case INV_J:
+      return deg1pol(gen_1, stoi(-1728), xvar);
+    case INV_G2:
+      return deg1pol(gen_1, stoi(-12), xvar);
+    default:
+      /* There are no other invariants for which we can calculate
+       * H_{-4}(X). */
+      pari_err_BUG("polclass_small_disc");
+    }
+  }
+  return NULL;
+}
+
 GEN
 polclass0(long D, long inv, long xvar, GEN *db)
 {
@@ -1642,13 +1662,8 @@ polclass0(long D, long inv, long xvar, GEN *db)
   static const long k = 2;
   static const double delta = 0.5;
 
-  /* TODO: H_{-4}(x) = x - 12 for INV_G2 and H_{-4}(x) = x - 1 for INV_F */
-  /* TODO: put this in find_jinv */
-  /* FIXME: These answers are not correct for some invariants */
-  if (D == -3) /* x */
-    return pol_x(xvar);
-  if (D == -4) /* x - 1728 */
-    return gerepileupto(av, deg1pol(gen_1, stoi(-1728), xvar));
+  if (D >= -4)
+    return polclass_small_disc(D, inv, xvar);
 
   (void) corediscs(D, &u);
   h = classno_wrapper(D);
@@ -1745,7 +1760,6 @@ polclass0(long D, long inv, long xvar, GEN *db)
   return gerepilecopy(av, RgV_to_RgX(H, xvar));
 }
 
-
 int
 inv_is_valid(long inv)
 {
@@ -1789,7 +1803,7 @@ polclass(GEN DD, long inv, long xvar)
     pari_err_DOMAIN("polclass", "inv", "invalid invariant", stoi(inv), gen_0);
 
   D = itos(DD);
-  if ( ! inv_good_discriminant(D, inv) || (D >= -4 && inv != INV_J))
+  if ( ! inv_good_discriminant(D, inv))
     pari_err_DOMAIN("polclass", "D", "incompatible with given invariant", stoi(inv), DD);
 
   db = polmodular_db_init(inv);
