@@ -2287,6 +2287,8 @@ polmodular(long L, long inv, GEN x, long v, long compute_derivs)
   long tx;
   GEN J = NULL, P = NULL, res = NULL, one = NULL;
 
+  if ( ! inv_is_valid(inv))
+    pari_err_DOMAIN("polmodular", "inv", "invalid invariant", stoi(inv), gen_0);
   if ( ! x || gequalX(x)) {
     long xv = 0;
     if (x)

@@ -158,6 +158,10 @@ if ( ! got_err, error("No error from bad variables"));
 got_err = 0;
 iferr (polmodular(3, 5); polmodular(2, 1), err, got_err = 1, errname(err) == "e_DOMAIN");
 if ( ! got_err, error("No error from incompatible level/invariant pair"));
+
+got_err = 0;
+iferr (polmodular(19, 7), err, got_err = 1, errname(err) == "e_DOMAIN");
+if ( ! got_err, error("No error from bad invariant"));
 }
 
 all(v) = { my (r = 1); for (i = 1, #v, r = r && v[i]); r; }
