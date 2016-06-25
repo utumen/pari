@@ -2127,9 +2127,7 @@ polmodular0_ZM(
   if (L <= inv_max_internal_level(inv))
     return polmodular_small_ZM(L, inv, db);
 
-  /* FIXME: ignoring sparsity here (the last param) makes things run
-   * twice as long */
-  Dcnt = discriminant_with_classno_at_least(Ds, L, inv, 1);
+  Dcnt = discriminant_with_classno_at_least(Ds, L, inv, 0);
   for (d = 0; d < Dcnt; ++d) nprimes += Ds[d].nprimes;
   modpoly = cgetg(nprimes+1, t_VEC);
   plist = cgetg(nprimes+1, t_VECSMALL);
