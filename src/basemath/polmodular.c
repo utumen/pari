@@ -1083,6 +1083,13 @@ modpoly_disc_info_clear(modpoly_disc_info *dinfo)
 
 #define MODPOLY_MAX_DCNT    64
 
+
+/* Flag for last parameter of discriminant_with_classno_at_least.
+ * Warning: ignoring the sparse factor makes everything slower by
+ * something like (sparse factor)^3. */
+#define USE_SPARSE_FACTOR 0
+#define IGNORE_SPARSE_FACTOR 1
+
 static long
 discriminant_with_classno_at_least(
   modpoly_disc_info Ds[MODPOLY_MAX_DCNT], long L, long inv,
@@ -2127,7 +2134,7 @@ polmodular0_ZM(
   if (L <= inv_max_internal_level(inv))
     return polmodular_small_ZM(L, inv, db);
 
-  Dcnt = discriminant_with_classno_at_least(Ds, L, inv, 0);
+  Dcnt = discriminant_with_classno_at_least(Ds, L, inv, USE_SPARSE_FACTOR);
   for (d = 0; d < Dcnt; ++d) nprimes += Ds[d].nprimes;
   modpoly = cgetg(nprimes+1, t_VEC);
   plist = cgetg(nprimes+1, t_VECSMALL);
@@ -2632,7 +2639,7 @@ polmodular0_powerup_ZM(long L, long inv, GEN *db)
 
   modpoly_disc_info Ds[MODPOLY_MAX_DCNT];
   /* FIXME: We throw away the table of fundamental discriminants here. */
-  long nDs = discriminant_with_classno_at_least(Ds, L, inv, 1);
+  long nDs = discriminant_with_classno_at_least(Ds, L, inv, IGNORE_SPARSE_FACTOR);
   if (nDs != 1) pari_err_BUG("polmodular0_powerup_ZM");
   D = Ds[0].D1;
   /* FIXME: Stupid copying */
