@@ -1086,7 +1086,7 @@ modpoly_disc_info_clear(modpoly_disc_info *dinfo)
 static long
 discriminant_with_classno_at_least(
   modpoly_disc_info Ds[MODPOLY_MAX_DCNT], long L, long inv,
-  long height_multiplier);
+  long ignore_sparse);
 
 
 /**
