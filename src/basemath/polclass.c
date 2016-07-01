@@ -836,7 +836,7 @@ classgp_make_pcp(
   G->h = h;
   G->inv = inv;
   G->L0 = (inv_double_eta(inv) && inv_ramified(D, inv))
-    ? inv_degree(NULL, NULL, inv) : 0;;
+    ? inv_degree(NULL, NULL, inv) : 0;
   G->enum_cnt = h / (1 + !!G->L0);
   G->Lfilter = clcm(Lfilter, lvl);
 
