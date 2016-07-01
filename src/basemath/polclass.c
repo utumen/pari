@@ -260,15 +260,17 @@ find_j_inv_with_given_trace(
  */
 
 static GEN
-next_generator(GEN DD, long D, ulong u, long filter, ulong *p)
+next_generator(GEN DD, long D, ulong u, long filter, long *P)
 {
   pari_sp av = avma, av1;
   GEN gen, genred;
   long norm;
+  ulong p = (ulong)*P;
   while (1) {
-    *p = unextprime(*p + 1);
-    if (kross(D, (long)*p) != -1 && u % *p != 0 && filter % *p != 0) {
-      gen = primeform_u(DD, *p);
+    p = unextprime(p + 1);
+    if (p > LONG_MAX) pari_err_BUG("next_generator");
+    if (kross(D, (long)p) != -1 && u % p != 0 && filter % p != 0) {
+      gen = primeform_u(DD, p);
       av1 = avma;
 
       /* If the reduction of gen has norm = 1, then it is the identity
@@ -281,6 +283,7 @@ next_generator(GEN DD, long D, ulong u, long filter, ulong *p)
       avma = av;
     }
   }
+  *P = (long)p;
   return gen;
 }
 
@@ -823,7 +826,7 @@ classgp_make_pcp(
 {
   enum { MAX_GENS = 16, MAX_RLEN = MAX_GENS * (MAX_GENS - 1) / 2 };
   pari_sp av = avma, bv;
-  ulong curr_p;
+  long curr_p;
   long h2, nelts, lvl = inv_level(inv);
   GEN DD, ident, T, v;
   hashtable *tbl;
