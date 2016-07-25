@@ -12,8 +12,9 @@ Doc: of the form x$.n$, where x (conversion style)
  \idx{scientific format}, always with an explicit exponent,
  e.g.~\kbd{3.3 E-5}.
 
- \item In style \kbd{f}, real numbers are generally printed in \idx{fixed
- floating point format} without exponent, e.g.~\kbd{0.000033}. A large
+ \item In style \kbd{f}, real numbers are generally printed in
+ \idx{fixed floating point format} without exponent, e.g.~\kbd{0.000033}.
+ A large
  real number, whose integer part is not well defined (not enough significant
  digits), is printed in style~\kbd{e}. For instance \kbd{10.\pow 100} known to
  ten significant digits is always printed in style \kbd{e}.

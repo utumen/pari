@@ -4,8 +4,8 @@ C-Name: nfsnf
 Prototype: GG
 Help: nfsnf(nf,x): if x=[A,I,J], outputs [c_1,...c_n] Smith normal form of x.
 Doc: given a $\Z_K$-module $x$ associated to the integral pseudo-matrix
- $(A,I,J)$, returns an ideal list $d_1,\dots,d_n$ which is the \idx{Smith
- normal form} of $x$. In other words, $x$ is isomorphic to
+ $(A,I,J)$, returns an ideal list $d_1,\dots,d_n$ which is the
+ \idx{Smith normal form} of $x$. In other words, $x$ is isomorphic to
  $\Z_K/d_1\oplus\cdots\oplus\Z_K/d_n$ and $d_i$ divides $d_{i-1}$ for $i\ge2$.
 
  See \secref{se:ZKmodules} for the definition of integral pseudo-matrix;

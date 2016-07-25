@@ -198,8 +198,8 @@ integers, add \kbd{O(p\pow k)} to the result; finally, to obtain the
 
 The library syntax is \fun{GEN}{gdiv}{GEN x, GEN y} for $x$ \kbd{/} $y$.
 
-\subseckbd{\bs} The expression \kbd{$x$ \bs\ $y$} is the \idx{Euclidean
-quotient} of $x$ and $y$. If $y$ is a real scalar, this is defined as
+\subseckbd{\bs} The expression \kbd{$x$ \bs\ $y$} is the
+\idx{Euclidean quotient} of $x$ and $y$. If $y$ is a real scalar, this is defined as
 \kbd{floor($x$/$y$)} if $y > 0$, and \kbd{ceil($x$/$y$)} if $y < 0$ and
 the division is not exact. Hence the remainder \kbd{$x$ - ($x$\bs$y$)*$y$}
 is in $[0, |y|[$.
@@ -225,8 +225,8 @@ for $x$ \b{/} $y$.
 
 \subseckbd{\%} The expression \kbd{$x$ \% $y$} evaluates to the modular
 \idx{Euclidean remainder} of $x$ and $y$, which we now define. When $x$ or $y$
-is a non-integral real number, \kbd{$x$\%$y$} is defined as \kbd{$x$ -
-($x$\bs$y$)*$y$}. Otherwise, if $y$ is an integer, this is the smallest
+is a non-integral real number, \kbd{$x$\%$y$} is defined as
+\kbd{$x$ - ($x$\bs$y$)*$y$}. Otherwise, if $y$ is an integer, this is the smallest
 non-negative integer congruent to $x$ modulo $y$. (This actually coincides with
 the previous definition if and only if $x$ is an integer.) If $y$ is a
 polynomial, this is the polynomial of smallest degree congruent to $x$ modulo
@@ -1331,8 +1331,8 @@ everything outside quotes gets immediately expanded.
 
 \section{Parallel programming}
 
-These function are only available if PARI was configured using \kbd{Configure
---mt=\dots}. Two multithread interfaces are supported:
+These function are only available if PARI was configured using
+\kbd{Configure --mt=\dots}. Two multithread interfaces are supported:
 
 \item POSIX threads
 

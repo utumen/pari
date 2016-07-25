@@ -103,8 +103,8 @@ Doc: Let $Q,P$ be polynomials with integer coefficients.
 
  \misctitle{Notes about Namikawa-Ueno types}
 
- \item A lower index is denoted between braces: for instance, \kbd{[I\obr
-  2\cbr-II-5]} means \kbd{[I\_2-II-5]}.
+ \item A lower index is denoted between braces: for instance,
+ \kbd{[I\obr 2\cbr-II-5]} means \kbd{[I\_2-II-5]}.
 
  \item If $K$ and $K'$ are Kodaira symbols for singular fibers of elliptic
  curves, \kbd{[$K$-$K'$-m]} and \kbd{[$K'$-$K$-m]} are the same.

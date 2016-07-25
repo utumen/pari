@@ -36,6 +36,7 @@
 #  -to_pod file		convert file to POD (should be the only args)
 #
 #  -to_dumbpod file	same, but without nested formating
+#  -utf8  in detex mode, use UFT-8 encoding for output
 #
 # Granted environment variables (override):
 #  GPTMPDIR: where temporary files will go (/tmp by default).
@@ -75,7 +76,7 @@ cleanexit();
 # Procedures
 #
 sub cleanexit {
-  print "\e[0m" unless $to_pod;
+  print "\e[0m" unless $to_pod or $raw;
   exit 0;
 }
 
@@ -86,7 +87,7 @@ sub help {
 }
 
 sub options {
-  $raw = $detex = $fromgp = $apropos = 0;
+  $utf8 = $raw = $detex = $fromgp = $apropos = 0;
   $ch = $cb = $cu = '';
   while ($_ = $ARGV[0])
   {
@@ -102,6 +103,8 @@ sub options {
       { $detex = 1; }
     elsif ($_ eq "-raw")
       { $raw = $detex = 1; }
+    elsif ($_ eq "-utf8")
+      { $utf8 = 1; }
     elsif ($_ eq "-color_help" || $_ eq "-ch")
       { $ch = &color(shift(@ARGV)); }
     elsif ($_ eq "-color_bold" || $_ eq "-cb")
@@ -287,7 +290,7 @@ sub treat {
   }
 
   s/(\W)/\\$1/g;
-  s/_/\\\\_/g;
+  s/_/\\\\_/g if (!/^se\\:/);
       ($pipe && open(DOC,"$pipe $docfile |"))
   || (!$pipe && open(DOC,"$docfile")) || die "Cannot open $docfile: $!";
   return &apropos($_) if ($apropos);
@@ -388,6 +391,7 @@ sub apropos_check {
   s/\\pow/^/;
   s/\\%/%/;
   s/\\bs/\\/;
+  s/\\_/_/g;
   s/\\\#/\#/g;
   s,\+\$/\$-,+/-,;
   s/\$\(.*//; # remove argument lists
@@ -430,7 +434,7 @@ sub tex { my ($first) = @_;
   print TEX $first;
   while (<DOC>)
   {
-    last if /^\\(section|sub[sub]*sec)/i;
+    last if (/^\\(section|sub[sub]*sec)/i && !/\%GPHELPskip/);
     print TEX;
   }
 }
@@ -548,8 +552,14 @@ sub split_words { my ($txt) = @_;
     s/\Q$tr{nbrk}/ /g;
     my ($w) = $_;
     # these codes will be replaced by 1 character
-    s/\@\[(obr|cbr|ouml|uuml|agrav|eacute|ldollar|lt|gt|\{|\})]/\@/g;
-    s/\@\[pm]/+\/-/g;
+    s/\@\[(obr|cbr|ldollar|lt|gt|\{|\})]/\@/g;
+    if ($utf8)
+    { s/\@\[(ouml|uuml|agrav|aacute|eacute|pm)]/\@/g; } # one char
+    else
+    {
+      s/\@\[(ouml|uuml|agrav|aacute|eacute)]/\@\@/g;  # two chars
+      s/\@\[pm]/+\/-/g; # three chars
+    }
     # the rest will be replaced by zero-width characters
     s/\@\[\w+\]//g;
     my ($l) = length($_);
@@ -656,7 +666,7 @@ sub detex {
   if ($_) { s/^ *://; &presubst(); }
   while (<DOC>)
   {
-    last if /^\\(section|sub[sub]*sec)/i;
+    last if (/^\\(section|sub[sub]*sec)/i && !/\%GPHELPskip/);
     &presubst();
   }
   if ($raw) { print join("\n", @text); return; }
@@ -667,9 +677,11 @@ sub detex {
 
 # We use the special char @ to transmit special sequences
 sub inittr {
-  @ou = qw( dollar nbrk startbold endbold startcode endcode
-	    obr cbr uuml ouml agrave eacute
+  @ou = qw( dollar nbrk startref endref startbold endbold startcode endcode
+	    obr cbr uuml ouml agrave aacute eacute
 	    startpodcode endpodcode startlink endlink
+            startbc endbc
+            startbg endbg
 	    startbcode endbcode startbi endbi startit endit
 	    startword endword startlword endlword pm empty gt lt podleader );
 
@@ -698,6 +710,10 @@ sub inittr {
 	       endbcode => '>>',
 	       startbi => 'B<I<',
 	       endbi => '>>')),
+          startbc => 'I<',
+          endbc => '>',
+          startbg => 'B<',
+          endbg => '>',
 	  startit => 'I<',
 	  endit => '>',
 	  startword => 'F<',
@@ -711,15 +727,22 @@ sub inittr {
 	  uuml => 'E<uuml>',
 	  eacute => 'E<eacute>',
 	  agrave => 'E<agrave>',
+	  aacute => 'E<aacute>',
 	  empty => 'Z<>',
 	  podleader => '=',
 	);
 }
 
-sub indent_equally { my $in = shift; $in =~ s/^[ \t]*/    /mg; $in}
+sub indent_equally { my $in = shift; $in =~ s/^[ \t]*/    /mg; $in }
+sub quote { my $in = shift; $in =~ s/~/\\~/g; $in }
 
 sub basic_subst {
   local($_) = shift;
+
+  s/\\teb\{([^\}]*)\}/"\\sidx{$1}$tr{startbold}" . quote($1) . "$tr{endbold}"/eg;
+  s/\\tet\{([^\}]*)\}/"\\sidx{$1}$tr{startcode}" . quote($1) . "$tr{endcode}"/eg;
+  s/\\url\{([^\}]*)\}/"\\sidx{$1}$tr{startcode}" . quote($1) . "$tr{endcode}"/eg;
+  s/\\tev\{([^\}]*)\}/"\\sidx{$1}$tr{startit}" . quote($1) . "$tr{endit}"/eg;
 
   s/(\S)[ \t]*\n[ \t]+/$1\n/gm;
   s/([^\\])\\\{/$1$tr{obr}/g;
@@ -756,10 +779,12 @@ sub basic_subst {
   s/\\(~|tilde)/~/g;
 
   s/\\(equiv)(?![a-zA-Z])/ = /g;
-  s/\\`a/$tr{agrave}/; s/\\`\{a\}/$tr{agrave}/;
-  s/\\"o/$tr{ouml}/;   s/\\"\{o\}/$tr{ouml}/;
-  s/\\"u/$tr{uuml}/;   s/\\"\{u\}/$tr{uuml}/;
-  s/\\'e/$tr{eacute}/; s/\\'\{e\}/$tr{eacute}/;
+  s/\\'a/$tr{aacute}/g; s/\\'\{a\}/$tr{aacute}/g;
+  s/\\`a/$tr{agrave}/g; s/\\`\{a\}/$tr{agrave}/g;
+  s/\\"o/$tr{ouml}/g;   s/\\"\{o\}/$tr{ouml}/g;
+  s/\\"u/$tr{uuml}/g;   s/\\"\{u\}/$tr{uuml}/g;
+  s/\\'e/$tr{eacute}/g; s/\\'\{e\}/$tr{eacute}/g;
+  s/{\\cal (.)}/$tr{startbc}$1$tr{endbc}/g;
 
   s/(^|[^\\])%.*/$1/g;		        # comments
   s/\\vadjust\s*\{\s*\\penalty\s*\d+\s*\}//g;
@@ -793,6 +818,7 @@ sub basic_subst {
   s/(\\string)?\\_/_/g;
   s/\\([#\$&%|])/$1/g;
   s/\\(hat(?![a-zA-Z])|\^)(\{\\?\s*\})?/^/g;
+  s/\\hbox\{\\kbd\{\\pow}}/^/g; # from doc_make
   s/^(\@\[podleader\]head\d *)\\pow(?![a-zA-z])( *)/$1^$2/gm;
   s/ *\\pow(?![a-zA-z]) */^/g;
 
@@ -805,24 +831,35 @@ sub basic_subst {
   s/ *\\pmod(?![a-zA-Z]) *\{\s*((?:[^{}]|\{[^{}]*\})*)\}/ (mod $1)/g;
   s/ *\\cdot(?![a-zA-Z]) */./g;		# Maybe " . "?
   s/ *(\\|\@)[lc]?dots(?![a-zA-Z]) */.../g;
-  s/\\(Id|Norm|disc|Cl|log|sin|cos|lim(proj)?|tan|mod|sqrt|exp|ln|det|Re|Im|deg|wp|cap|oplus)(?![a-zA-Z])/$tr{startlword}$1$tr{endlword}/g;
-  s/\\pi(?![a-zA-Z])/$tr{startword}Pi$tr{endword}/g;
+  # math operators
+  s/\\(Id | Norm | Frob | disc | Cl | log | sin | cos | lim(proj)? | tan | mod
+    | sqrt | exp | ln | det | Re | Im | deg | expr | seq | args | arg
+    | gcd | lcm | min | max | Hom)
+    (?![a-zA-Z])/$tr{startlword}$1$tr{endlword}/xg;
+#  s/\\pi(?![a-zA-Z])/$tr{startword}Pi$tr{endword}/g;
+
+  # math symbols with HTML entities equivalents
   s/\\(Alpha | Beta | Chi | Delta | Epsilon | Phi | Gamma | Eta | Iota
-      | vartheta | Kappa | Lambda | Mu | Nu | Omicron | Pi | Theta | Rho
-      | Sigma | Tau | Ypsilon | varsigma | Omega | Xi | Psi | Zeta
-      | alpha | beta | chi | delta | epsilon | varepsilon | phi | gamma | eta
-      | iota | varphi | kappa | lambda | mu | nu | omicron | pi | theta | rho
-      | sigma | tau | ypsilon | varpi | omega | xi | psi | zeta
-      | int | expr | seq | args | gcd | lcm | sum | prod | Re | infty )
-      (?![a-zA-Z])/$tr{startword}$1$tr{endword}/xg;
-  s/ *\\in(?![a-zA-Z]) */ belongs to /g;
+    | vartheta | Kappa | Lambda | Mu | Nu | Omicron | Pi | Theta | Rho
+    | Sigma | Tau | Ypsilon | varsigma | Omega | Xi | Psi | Zeta
+    | alpha | beta | chi | delta | epsilon | varepsilon | phi | gamma | eta
+    | iota | varphi | kappa | lambda | mu | nu | omicron | pi | theta | rho
+    | sigma | tau | ypsilon | varpi | omega | xi | psi | zeta
+    | ell | wp | cap | cup | sup | prod | sum | int | nmid)
+    (?![a-zA-Z])/$tr{startword}$1$tr{endword}/xg;
+#  s/ *\\in(?![a-zA-Z]) */ belongs to /g;
   s/\\pm(?![a-zA-Z])/$tr{pm}/g;
   s/ *\\mid(?![a-zA-Z]) */ | /g;
 
   s/\\idxtyp\{([^{}]*)\}/\\sidx{t_$1}/g;
-  s/\\ref\{([^\}]*)\}/[$tr{startbold}Label: $1$tr{endbold}]/g unless $to_pod;
-  s/\\secref\{([^\}]*)\}/Section [$tr{startbold}Label: $1$tr{endbold}]/g unless $to_pod;
-  s/\\label\{[^\}]*\}//g unless $to_pod;
+  if (!$to_pod) {
+    s/\\secref\{/Section \\ref{/g;
+    s/\\ref\{([^\}]*)\}/$tr{startref}$1$tr{endref}/g;
+    if ($raw)
+    { s/\\label\{([^\}]*)\}/\@[label $1]/g; }
+    else
+    { s/\\label\{[^\}]*\}//g; }
+  }
 
   s/ *\\noindent\b */\@3/;
   s/\\(medskip|bigskip|smallskip|left|right)(?![a-zA-Z])[ \t]*//g;
@@ -846,20 +883,22 @@ sub basic_subst {
   s/ *>  *([=>]) */ >$1 /g;
   s/ *([*+-\/^&=|:]) += */ $1= /g;
   s/ *! *= */ != /g;
+  # now fix spacing
   s/ == = / === /g;
+  s/< *([-a-zA-Z]*) *>/<$1>/g;
 
   s/ *\\Rightarrow */ ==$tr{gt} /g;
   s/\\rangle(?![a-zA-Z])\s*/$tr{startcode}$tr{gt}$tr{endcode}/g;
   s/\\langle(?![a-zA-Z])\s*/$tr{startcode}$tr{lt}$tr{endcode}/g;
   s/\\rightarrow(?![a-zA-Z])\s*/$tr{startcode}--$tr{gt}$tr{endcode}/g;
   s/\\longleftrightarrow(?![a-zA-Z])\s*/$tr{startcode}$tr{lt}-----$tr{gt}$tr{endcode}/g;
-  s/\\mapsto(?![a-zA-Z])\s*/$tr{startcode}|---$tr{gt}$tr{endcode}/g;
+  s/\\mapsto(?![a-zA-Z])\s*/$tr{startcode}:---$tr{gt}$tr{endcode}/g;
   s/ *\\geq?(?![a-zA-Z]) *([^ ])/ $tr{startcode}$tr{gt}=$tr{endcode} $1/g;
   s/ *\\leq?(?![a-zA-Z]) *([^ ])/ $tr{startcode}$tr{lt}=$tr{endcode} $1/g;
   s/ *\\gg?(?![a-zA-Z]) *([^ ])/ $tr{startcode}$tr{gt}$tr{gt}$tr{endcode} $1/g;
   s/ *\\ll?(?![a-zA-Z]) *([^ ])/ $tr{startcode}$tr{lt}$tr{ll}$tr{endcode} $1/g;
 
-  s/\\(vers|PARIversion)(?![a-zA-Z])/$tr{startbold}$version$tr{endbold}/;
+  s/\\(vers|PARIversion)(?![a-zA-Z])/$tr{startbold}$version$tr{endbold}/g;
   s/\\([QRCFZNapdf])(?![a-zA-Z])/$tr{startbi}$1$tr{endbi}$2/g;
   s/\\([QRCFZN])\1(?![a-zA-Z])/$tr{startbi}$1$tr{endbi}$2/g;
   s/\\Bbb\b\s*(\w)/$tr{startbi}$1$tr{endbi}/g;
@@ -875,17 +914,15 @@ sub basic_subst {
   s/^ *\\item/\@3$tr{startbold}*$tr{endbold}/g;
   s/\\item/$tr{startbold}*$tr{endbold}/g;
   s/^ *\\misctitle\{([^\}]*)\}/\@3$tr{startbold}$1.$tr{endbold}/g;
+  s/\\subsubsec\{([^\}]*)\}/\@3$tr{startbold}$1.$tr{endbold}/g unless $to_pod;
   s/\\subsec\{([^\}]*)\}/\@3$tr{startbold}$1.$tr{endbold}/g unless $to_pod;
-  s/\\teb\{([^\}]*)\}/\\sidx{$1}$tr{startbold}$1$tr{endbold}/g;
-  s/\\tet\{([^\}]*)\}/\\sidx{$1}$tr{startcode}$1$tr{endcode}/g;
-  s/\\tev\{([^\}]*)\}/\\sidx{$1}$tr{startit}$1$tr{endit}/g;
   s/\\\$/$tr{ldollar}/g;
   s/\\kbd\s*\{\s*</\\kbd{$tr{lt}/g if $to_pod;
   s/\\kbd\s*\{\s*>/\\kbd{$tr{gt}/g if $to_pod;
   s/\\kbd\s*\{((?:[^{}]|\{[^{}]*\})*)\}/$tr{startcode}$1$tr{endcode}/g;
 
   s/\\key\{((?:[^{}]|\{[^{}]*\})*)\}/$tr{startbold}$1$tr{endbold}/g unless $refcard;
-  s/\\goth\{((?:[^{}]|\{[^{}]*\})*)\}/$tr{startbold}$1$tr{endbold}/g;
+  s/\\goth\{((?:[^{}]|\{[^{}]*\})*)\}/$tr{startbg}$1$tr{endbg}/g;
 
   if ($refcard) {
     s/\\(?:key|li)\{((?:[^{}]+(?=[{}])|\{[^{}]*\})*)\}\s*\{\}[ \t]*\n/\n\n=back\n\n$1\n\n=over\n\n/g;
@@ -964,20 +1001,15 @@ sub code_subst {
   $in =~ s/\@dots\b/.../g;
   if ($in =~ /\@com(.*)/)
   {
-    if ($to_pod) {
-      $in = $` . &basic_subst($1) . code_subst($');
-    } else {
-      $in = $` . $tr{endcode} . &basic_subst($1) . $tr{startcode} . code_subst($');
-    }
+    my ($c) = &basic_subst($1);
+    if (!$to_pod) { $c = $tr{endcode} . $c . $tr{startcode}; }
+    $in = $` . $c . &code_subst($');
   }
   if ($in =~ /\@Ccom(.*)\*\//)
   {
-    if ($to_pod) {
-      $in = $` .		&basic_subst($1) . "*/" . &code_subst($');
-    } else {
-      $in = $` . $tr{endcode} . &basic_subst($1) . $tr{startcode}
-                                                 . "*/" . &code_subst($');
-    }
+    my ($c) = &basic_subst($1);
+    if (!$to_pod) { $c = $tr{endcode} . $c . $tr{startcode}; }
+    $in = $` .$c . "*/" . &code_subst($');
   }
   $in;
 }
@@ -1172,16 +1204,30 @@ sub TeXprint {
   local($_) = $_[0];
   s/\@\[obr\]/{/g;
   s/\@\[cbr\]/}/g;
-  s/\@\[ouml\]/"o/g;
-  s/\@\[uuml\]/"u/g;
-  s/\@\[agrave\]/`a/g;
-  s/\@\[eacute\]/'e/g;
+  if ($utf8)
+  {
+    s/\@\[ouml\]/ö/g;
+    s/\@\[uuml\]/ü/g;
+    s/\@\[aacute\]/á/g;
+    s/\@\[agrave\]/à/g;
+    s/\@\[eacute\]/é/g;
+    s/\@\[pm\]/±/g;
+  }
+  else
+  {
+    s/\@\[ouml\]/"o/g;
+    s/\@\[uuml\]/"u/g;
+    s/\@\[aacute\]/'a/g;
+    s/\@\[agrave\]/`a/g;
+    s/\@\[eacute\]/'e/g;
+    s/\@\[pm\]/+\/-/g;
+  }
+  s/\@\[label\]//g;
   s/\@\[ldollar\]/\$/g;
-  s/\@\[end(bold|code|bcode|bi|it)\]/$ch/g;
-  s/\@\[start(bold|code|bcode|bi)\]/$cb/g;
+  s/\@\[end(bold|code|bcode|ref|bi|bc|it)\]/$ch/g;
+  s/\@\[start(bold|code|bcode|ref|bi|bc)\]/$cb/g;
   s/\@\[startit\]/$cu/g;
   s/\@\[(dollar|empty|endl?word|endpodcode|startl?word|startpodcode)\]//g;
-  s/\@\[pm\]/+\/-/g;
   s/\@\[lt\]/</g;
   s/\@\[gt\]/>/g;
   s/\\([\{\}])/$1/g;
