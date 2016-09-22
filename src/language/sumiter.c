@@ -241,6 +241,7 @@ int
 u_forprime_arith_init(forprime_t *T, ulong a, ulong b, ulong c, ulong q)
 {
   ulong maxp, maxp2;
+  if (!odd(b) && b > 2) b--;
   if (a > b || b < 2)
   {
     T->strategy = 1; /* paranoia */
@@ -259,7 +260,6 @@ u_forprime_arith_init(forprime_t *T, ulong a, ulong b, ulong c, ulong q)
   T->c = c;
   T->strategy = 0; /* unknown */
   T->sieve = NULL; /* unused for now */
-  if (!odd(b) && b > 2) b--;
   T->b = b;
   if (maxp >= b) { /* [a,b] \subset prime table */
     u_forprime_set_prime_table(T, a);
