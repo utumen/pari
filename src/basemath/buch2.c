@@ -1215,6 +1215,56 @@ GRHchk(GEN nf, GRHcheck_t *S, long LIMC)
   return GRHdifference(nf, S, log((double)LIMC)) < -1e-8;
 }
 
+static THREAD ulong newgrhchk;
+
+static long
+newGRHchk(GEN nf, GRHcheck_t *S, long LIMC, long N, long R1, double LOGD)
+{
+  double dLIMC = (double)LIMC, sLIMC = sqrt(dLIMC), isLIMC = 1./sLIMC;
+  double logC = log(dLIMC);
+  double D;
+  GRHprime_t *pr;
+  newgrhchk++;
+  D = (sLIMC-1)*(LOGD-(2.41509273131087834416+log(1-isLIMC))*N-log(2.)*R1)
+    - (logC/8-0.5)*logC*(N+R1);
+  cache_prime_dec(S, LIMC, nf);
+  for (pr = S->primes; ; pr++)
+  {
+    unsigned char *fs, *ns;
+    double logp = pr->logp;
+    long j, lim;
+    ulong p;
+
+    if (logp > logC) break;
+    p = pr->p; DEC_ELTS(pr->dec, fs, ns, j);
+    lim = logC/logp;
+    while (--j)
+    {
+      long f = fs[j], M;
+      double logNP, A;
+
+      if (f > lim) continue;
+      logNP = f * logp;
+      M = lim/f;
+      /* sum of x and L-x, partial compensation */
+      A = ((M+1)/2)*(logC-((M+1)/2)*logNP);
+      if (M == 1) /* nothing below L/2 */
+        ;
+      else if (M <= 3) /* only one term below L/2 */
+        A += -2 + 2*sLIMC/upowuu(p, f);
+      else /* at least two terms below L/2, this is infrequent */
+      {
+        double q = pow((double)p,-(double)f);
+        A += -2*(M/2) + 2*sLIMC*(q-pow(q,(double)(1+(M/2))))/(1-q);
+      }
+      D -= ns[j] * A * logNP;
+      if (D < -1e-8) return 1;
+    }
+    if (logp == logC) break;
+  }
+  return 0;
+}
+
 /* Give an upper bound for GRHoptimze */
 static long
 GRHoptimizebound(GEN nf, GRHcheck_t *S, long N, long R1, double LOGD)
@@ -1222,17 +1272,19 @@ GRHoptimizebound(GEN nf, GRHcheck_t *S, long N, long R1, double LOGD)
   double TLIMd;
   long TLIM;
   long low, high;
-  /* We have two competing "easy" bounds */
+  /* We have several competing "easy" bounds */
   /* The first one is the "theoretical bound" which is usually worse than
-   * the other one, but is here as a safeguard.
+   * the other two, but is here as a safeguard.
    */
   TLIMd = LOGD + log(LOGD) - 2.41509273131*N + 1 + (N+1)*log(7*LOGD)/LOGD;
   TLIMd = 4*TLIMd*TLIMd;
   if (N == 2) TLIMd = mindd(TLIMd, 4.01*LOGD*LOGD);
   TLIM = (long)ceil(TLIMd);
   low = high = 1;
-  /* The second is T(K) */
-  while (!GRHchk(nf, S, high) && high < TLIM)
+  /* The second and third are T(K) and T_2(K), used together so that
+   * the best one will fix the limit */
+  while (!GRHchk(nf, S, high) && !newGRHchk(nf, S, high, N, R1, LOGD) &&
+         high < TLIM)
   {
     low = high;
     high *= 2;
@@ -1240,7 +1292,7 @@ GRHoptimizebound(GEN nf, GRHcheck_t *S, long N, long R1, double LOGD)
   }
   if (high > TLIM)
   {
-    if (!GRHchk(nf, S, TLIM))
+    if (!GRHchk(nf, S, TLIM) && !newGRHchk(nf, S, TLIM, N, R1, LOGD))
       return TLIM;
     else
       high = TLIM;
@@ -1248,7 +1300,7 @@ GRHoptimizebound(GEN nf, GRHcheck_t *S, long N, long R1, double LOGD)
   while (high - low > 1)
   {
     long test = (high + low)/2;
-    if (!GRHchk(nf, S, test))
+    if (!GRHchk(nf, S, test) && !newGRHchk(nf, S, test, N, R1, LOGD))
       low = test;
     else
       high = test;
@@ -4666,6 +4718,30 @@ try_elt(RELCACHE_t *cache, FB_t *F, GEN nf, GEN x, FACT *fact)
   /* make sure we get maximal rank first, then allow all relations */
   (void) add_rel(cache, F, R, nz, x, 0);
   avma = av;
+}
+
+static long
+newalgo(GEN nf, GRHcheck_t *S, long N, long R1, double LOGD)
+{
+  long high = 2, low = 1;
+  newgrhchk = 0;
+  err_printf("high: %ld\n", high);
+  while (!newGRHchk(nf, S, high, N, R1, LOGD))
+  {
+    low = high;
+    high *= 2;
+    err_printf("high: %ld\n", high);
+  }
+  while (high - low > 1)
+  {
+    long test = (low+high)/2;
+    err_printf("test: %ld\n", test);
+    if (newGRHchk(nf, S, test, N, R1, LOGD))
+      high = test;
+    else
+      low = test;
+  }
+  return high;
 }
 
 GEN
