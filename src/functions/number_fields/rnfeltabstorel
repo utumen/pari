@@ -11,9 +11,9 @@ Doc: $\var{rnf}$ being a relative
  $L/K$ as a polmod with polmod coefficients.
  \bprog
  ? K = nfinit(y^2+1); L = rnfinit(K, x^2-y);
- ? L.pol
+ ? L.polabs
  %2 = x^4 + 1
- ? rnfeltabstorel(L, Mod(x, L.pol))
+ ? rnfeltabstorel(L, Mod(x, L.polabs))
  %3 = Mod(x, x^2 + Mod(-y, y^2 + 1))
  ? rnfeltabstorel(L, Mod(2, L.pol))
  %4 = 2
