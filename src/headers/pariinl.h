@@ -1629,19 +1629,13 @@ INLINE GEN
 Fp_mul(GEN a, GEN b, GEN m)
 {
   pari_sp av=avma;
-  GEN p; /*HACK: assume modii use <=lg(p)+(lg(m)<<1) space*/
-  (void)new_chunk(lg(a)+lg(b)+(lg(m)<<1));
-  p = mulii(a,b);
-  avma = av; return modii(p,m);
+  return gerepileuptoint(av, modii(mulii(a,b),m));
 }
 INLINE GEN
 Fp_sqr(GEN a, GEN m)
 {
   pari_sp av=avma;
-  GEN p; /*HACK: assume modii use <=lg(p)+(lg(m)<<1) space*/
-  (void)new_chunk((lg(a)+lg(m))<<1);
-  p = sqri(a);
-  avma = av; return modii(p,m);
+  return gerepileuptoint(av, modii(sqri(a),m));
 }
 INLINE GEN
 Fp_mulu(GEN a, ulong b, GEN m)
@@ -1653,10 +1647,7 @@ Fp_mulu(GEN a, ulong b, GEN m)
     return utoi( Fl_mul(umodiu(a, mm), b, mm) );
   } else {
     pari_sp av = avma;
-    GEN p; /*HACK: assume modii use <=lg(p)+(lg(m)<<1) space*/
-    (void)new_chunk(lg(a)+1+(l<<1));
-    p = muliu(a,b);
-    avma = av; return modii(p,m);
+    return gerepileuptoint(av, modii(muliu(a,b),m));
   }
 }
 INLINE GEN
@@ -1675,10 +1666,7 @@ Fp_muls(GEN a, long b, GEN m)
       return utoi( Fl_mul(umodiu(a, mm), b, mm) );
   } else {
     pari_sp av = avma;
-    GEN p; /*HACK: assume modii use <=lg(p)+(lg(m)<<1) space*/
-    (void)new_chunk(lg(a)+1+(l<<1));
-    p = mulis(a,b);
-    avma = av; return modii(p,m);
+    return gerepileuptoint(av, modii(mulis(a,b),m));
   }
 }
 
@@ -1700,10 +1688,8 @@ INLINE GEN
 Fp_div(GEN a, GEN b, GEN m)
 {
   pari_sp av=avma;
-  GEN p; /*HACK: assume modii use <=lg(p)+(lg(m)<<1) space*/
-  (void)new_chunk(lg(a)+(lg(m)<<1));
-  p = mulii(a, Fp_inv(b,m));
-  avma = av; return modii(p,m);
+  GEN p = mulii(a, Fp_inv(b,m));
+  return gerepileuptoint(av, modii(p,m));
 }
 
 INLINE GEN
@@ -1718,31 +1704,29 @@ Flx_mulu(GEN x, ulong a, ulong p) { return Flx_Fl_mul(x,a%p,p); }
 INLINE GEN
 submulii(GEN x, GEN y, GEN z)
 {
-  long lx = lgefint(x), ly, lz;
+  long lx = lgefint(x), ly;
   pari_sp av;
   GEN t;
   if (lx == 2) { t = mulii(z,y); togglesign(t); return t; }
   ly = lgefint(y);
   if (ly == 2) return icopy(x);
-  lz = lgefint(z);
-  av = avma; (void)new_chunk(lx+ly+lz); /* HACK */
+  av = avma;
   t = mulii(z, y);
-  avma = av; return subii(x,t);
+  return gerepileuptoint(av, subii(x,t));
 }
 /* y*z - x */
 INLINE GEN
 mulsubii(GEN y, GEN z, GEN x)
 {
-  long lx = lgefint(x), ly, lz;
-  pari_sp av;
+  long lx = lgefint(x), ly;
+  pari_sp av = avma;
   GEN t;
   if (lx == 2) return mulii(z,y);
   ly = lgefint(y);
   if (ly == 2) return negi(x);
-  lz = lgefint(z);
-  av = avma; (void)new_chunk(lx+ly+lz); /* HACK */
+  av = avma;
   t = mulii(z, y);
-  avma = av; return subii(t,x);
+  return gerepileuptoint(av, subii(t,x));
 }
 
 /* x - u*y */
@@ -1753,9 +1737,8 @@ submuliu(GEN x, GEN y, ulong u)
   long ly = lgefint(y);
   if (ly == 2) return icopy(x);
   av = avma;
-  (void)new_chunk(3+ly+lgefint(x)); /* HACK */
   y = mului(u,y);
-  avma = av; return subii(x, y);
+  return gerepileuptoint(av, subii(x, y));
 }
 /* x + u*y */
 INLINE GEN
@@ -1765,9 +1748,8 @@ addmuliu(GEN x, GEN y, ulong u)
   long ly = lgefint(y);
   if (ly == 2) return icopy(x);
   av = avma;
-  (void)new_chunk(3+ly+lgefint(x)); /* HACK */
   y = mului(u,y);
-  avma = av; return addii(x, y);
+  return gerepileuptoint(av, addii(x, y));
 }
 /* x - u*y */
 INLINE GEN

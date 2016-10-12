@@ -659,10 +659,9 @@ modii(GEN x, GEN y)
     default:
     {
       pari_sp av = avma;
-      (void)new_chunk(lgefint(y));
-      x = remii(x,y); avma=av;
+      x = remii(x,y);
       if (x==gen_0) return x;
-      return subiispec(y+2,x+2,lgefint(y)-2,lgefint(x)-2);
+      return gerepileuptoint(av, subiispec(y+2,x+2,lgefint(y)-2,lgefint(x)-2));
     }
   }
 }
