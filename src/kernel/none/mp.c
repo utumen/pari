@@ -772,8 +772,8 @@ divri(GEN x, GEN y)
  *   instead of gerepile)
  * If *z is zero, we put gen_0 here and no copy.
  * space needed: lx + ly */
-GEN
-dvmdii(GEN x, GEN y, GEN *z)
+static GEN
+dvmdii_basecase(GEN x, GEN y, GEN *z)
 {
   long sx = signe(x), sy = signe(y);
   long lx, ly = lgefint(y), lz, i, j, sh, lq, lr;
@@ -960,6 +960,46 @@ DIVIDE: /* quotient is non-zero */
     *z = (GEN)qd;
   }
   avma = (pari_sp)qd; return q;
+}
+
+GEN
+dvmdii(GEN x, GEN y, GEN *z)
+{
+  pari_sp av = avma, av2;
+  GEN q, r, yh, yl;
+  long n;
+  if (signe(x)<=0 || signe(y)<=0 || NLIMBS(x)-NLIMBS(y) <= 10 || NLIMBS(y)<=10)
+    return dvmdii_basecase(x, y, z);
+  n = expi(y)>>1;
+  yl = remi2n(y, n); yh = shifti(y, -n);
+  av2 = avma;
+  q = gen_0;
+  r = icopy(x);
+  while (cmpii(r,y) >= 0)
+  {
+    GEN xl, xh, q1, r1;
+    long m = maxss(n, expi(r)-2*n);
+    xl = remi2n(r, m); xh = shifti(r, -m);  /* x = xh*2^m + xl */
+    q1 = dvmdii(xh, yh, &r1);     /* xh = yh*q1 + r1; */
+                                  /* x = yh*q1*2^m+r1*2^m+xl */
+                                  /* x = yh*2^n*q1*2^(m-n)+r1*2^m+xl */
+                                  /* x = (y-yl)*q1*2^(m-n)+r1*2^m+xl */
+                                  /* x - y*q1*2^(m-n) = -yl*q1*2^(m-n)+r1*2^m+xl */
+    r = subii(addii(shifti(r1, m), xl), shifti(mulii(yl, q1), m-n));
+    while (signe(r)<0)
+    {
+      q1 = subis(q1,1); r = addii(r, shifti(y, m-n));
+    }
+    q = addii(q, shifti(q1, m-n));
+    gerepileall(av2, 2, &r, &q);
+  }
+  if (z == ONLY_REM) return gerepileuptoint(av, r);
+  if (z)
+  {
+    if (!signe(r)) *z = gen_0;
+    else { gerepileall(av, 2, &r, &q); *z = r; return q; }
+  }
+  return gerepileuptoint(av, q);
 }
 
 /* Montgomery reduction.
