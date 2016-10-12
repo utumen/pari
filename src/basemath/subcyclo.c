@@ -382,19 +382,17 @@ polsubcyclo_orbits(long n, GEN H, GEN O, GEN powz, GEN le)
   long i, d = lg(O);
   GEN V = cgetg(d,t_VEC);
   struct _subcyclo_orbits_s data;
-  long lle = le?lg(le)*2+1: 2*lg(gmael(powz,1,2))+3;/*dvmdii uses lx+ly space*/
   data.powz = powz;
   for(i=1; i<d; i++)
   {
     GEN s = gen_0;
     pari_sp av = avma;
-    (void)new_chunk(lle);
     data.count = 0;
     data.s     = &s;
     znstar_coset_func(n, H, (void (*)(void *,long)) _subcyclo_orbits,
       (void *) &data, O[i]);
-    avma = av; /* HACK */
-    gel(V,i) = le? modii(s,le): gcopy(s);
+    if (le) gel(V,i) = gerepileuptoint(av, modii(s,le));
+    else gel(V,i) = gerepilecopy(av, s);
   }
   return V;
 }
@@ -453,11 +451,8 @@ polsubcyclo_complex_roots(long n, long real, long prec)
 static GEN
 muliimod_sz(GEN x, GEN y, GEN l, long siz)
 {
-  pari_sp av = avma;
-  GEN p1;
-  (void)new_chunk(siz); /* HACK */
-  p1 = mulii(x,y);
-  avma = av; return modii(p1,l);
+  pari_sp av = avma; (void) siz;
+  return gerepileuptoint(av,modii(mulii(x,y),l));
 }
 
 static GEN
