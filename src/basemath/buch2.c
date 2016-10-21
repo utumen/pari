@@ -91,7 +91,8 @@ typedef struct REL_t {
   GEN m; /* pseudo-minimum yielding the relation; clone */
   long relorig; /* relation this one is an image of */
   long relaut; /* automorphim used to compute this relation from the original */
-  GEN junk[3]; /*make sure sizeof(struct) is a power of two.*/
+  GEN emb; /* archimedean embeddings */
+  GEN junk[2]; /*make sure sizeof(struct) is a power of two.*/
 } REL_t;
 
 typedef struct RELCACHE_t {
@@ -3967,6 +3968,23 @@ try_elt(RELCACHE_t *cache, FB_t *F, GEN nf, GEN x, FACT *fact)
   avma = av;
 }
 
+static void
+matenlarge(GEN C, long botl)
+{
+  GEN bot = zerocol(botl);
+  long i;
+  for (i = lg(C); --i; ) gel(C, i) = shallowconcat(gel(C, i), bot);
+}
+
+static GEN
+matbotid(long w, long h)
+{
+  GEN res = zeromatcopy(h, w);
+  long i;
+  for(i = 1; i <= w; i++) gcoeff(res, h-w+i, i) = gen_1;
+  return res;
+}
+
 GEN
 Buchall_param(GEN P, double cbach, double cbach2, long nbrelpid, long flun, long prec)
 {
@@ -3979,10 +3997,10 @@ Buchall_param(GEN P, double cbach, double cbach2, long nbrelpid, long flun, long
   long done_small, small_fail, fail_limit, squash_index, small_norm_prec;
   long flag_nfinit = 0;
   double LOGD, LOGD2, lim;
-  GEN computed = NULL, zu, nf, M_sn, D, A, W, R, h, PERM, fu = NULL /*-Wall*/;
+  GEN computed = NULL, zu, nf, M_sn, D, A, W, R, h, Ce, fu = NULL /*-Wall*/;
   GEN small_multiplier;
   GEN res, L, invhr, B, C, C0, lambda, dep, clg1, clg2, Vbase;
-  GEN auts, cyclic;
+  GEN auts, cyclic, embs;
   const char *precpb = NULL;
   int FIRST = 1, class1 = 0;
   nfmaxord_t nfT;
@@ -4133,7 +4151,6 @@ START:
       timer_printf(&T, "factorbase (no subFB) and ideal permutations");
   }
   fact = (FACT*)stack_malloc((F.KC+1)*sizeof(FACT));
-  PERM = leafcopy(F.perm); /* to be restored in case of precision increase */
   cache.basis = zero_Flm_copy(F.KC,F.KC);
   small_multiplier = zero_Flv(F.KC);
   F.id2 = zerovec(F.KC);
@@ -4269,7 +4286,8 @@ START:
       if (DEBUGLEVEL) timer_start(&T);
       if (precpb)
       {
-        GEN nf0 = nf;
+        GEN nf0 = nf, M;
+        REL_t *rel;
         if (precadd) { PRECREG += precadd; precadd = 0; }
         else           PRECREG = precdbl(PRECREG);
         if (DEBUGLEVEL)
@@ -4278,37 +4296,49 @@ START:
           pari_warn(warnprec,str,PRECREG);
         }
         nf = gclone( nfnewprec_shallow(nf, PRECREG) );
+        M = nf_get_M(nf);
         if (precdouble) gunclone(nf0);
         precdouble++; precpb = NULL;
 
-        for (i = 1; i < lg(PERM); i++) F.perm[i] = PERM[i];
-        cache.chk = cache.base; W = NULL; /* recompute arch components+reduce */
+        avma = av4;
+        for(rel = cache.base+1, i = 1; i < lg(embs); i++,rel++)
+          if (!rel->relaut)
+            gel(embs,i) = get_log_embed(rel, M, RU, R1, PRECREG);
+          else
+            gel(embs,i) = perm_log_embed(gel(embs,i-rel->relorig),
+                                                gel(F.embperm, rel->relaut));
+        av4 = avma;
       }
       avma = av4;
       if (cache.chk != cache.last)
       { /* Reduce relation matrices */
-        long l = cache.last - cache.chk + 1, j;
-        GEN M = nf_get_M(nf), mat = cgetg(l, t_MAT), emb = cgetg(l, t_MAT);
+        long l = cache.last - cache.chk + 1, j, k;
+        GEN M = nf_get_M(nf), mat = cgetg(l, t_MAT), nembs = cgetg(cache.last - cache.base+1, t_MAT);
         int first = (W == NULL); /* never reduced before */
         REL_t *rel;
 
-        for (j=1,rel = cache.chk + 1; j < l; rel++,j++)
+        for (k = 1; k <= cache.chk - cache.base; k++) gel(nembs,k)=gel(embs,k);
+        embs = nembs;
+        for (j=1,rel = cache.chk + 1; j < l; rel++,j++,k++)
         {
           gel(mat,j) = rel->R;
           if (!rel->relaut)
-            gel(emb,j) = get_log_embed(rel, M, RU, R1, PRECREG);
+            gel(embs,k) = get_log_embed(rel, M, RU, R1, PRECREG);
           else
-            gel(emb,j) = perm_log_embed(gel(emb, j-rel->relorig),
-                                        gel(F.embperm, rel->relaut));
+            gel(embs,k) = perm_log_embed(gel(embs,k-rel->relorig),
+                                                gel(F.embperm, rel->relaut));
         }
         if (DEBUGLEVEL) timer_printf(&T, "floating point embeddings");
         if (first) {
-          C = emb;
+          C = matid(cache.last-cache.base);
           W = hnfspec_i(mat, F.perm, &dep, &B, &C, F.subFB ? lg(F.subFB)-1:0);
         }
         else
-          W = hnfadd_i(W, F.perm, &dep, &B, &C, mat, emb);
-        gerepileall(av2, 4, &W,&C,&B,&dep);
+        {
+          matenlarge(C, cache.last - cache.chk);
+          W = hnfadd_i(W, F.perm, &dep, &B, &C, mat, matbotid(cache.last-cache.chk,cache.last-cache.base));
+        }
+        gerepileall(av2, 5, &W,&C,&B,&dep,&embs);
         cache.chk = cache.last;
         if (DEBUGLEVEL)
         {
@@ -4379,7 +4409,7 @@ START:
       small_fail = 0; fail_limit = maxss(F.KC / FAIL_DIVISOR, MINFAIL);
       old_need = 0;
     }
-    A = vecslice(C, 1, zc); /* cols corresponding to units */
+    A = RgM_mul(embs, vecslice(C, 1, zc)); /* cols corresponding to units */
     R = compute_multiple_of_R(A, RU, N, &need, &lambda);
     if (need < old_need) small_fail = 0;
     old_need = need;
@@ -4445,9 +4475,9 @@ START:
       }
     }
     /* class group generators */
-    i = lg(C)-zc; C += zc; C[0] = evaltyp(t_MAT)|evallg(i);
-    C0 = C; C = cleanarch(C, N, PRECREG);
-    if (!C) {
+    Ce = vecslice(C, zc+1, lg(C)-1);
+    C0 = Ce = gmul(embs, Ce); Ce = cleanarch(Ce, N, PRECREG);
+    if (!Ce) {
       precadd = nbits2extraprec( gexpo(C0) + 64 ) - gprecision(C0);
       if (precadd <= 0) precadd = 1;
       precpb = "cleanarch";
@@ -4456,9 +4486,9 @@ START:
 
   delete_cache(&cache); delete_FB(&F); free_GRHcheck(&GRHcheck);
   Vbase = vecpermute(F.LP, F.perm);
-  class_group_gen(nf,W,C,Vbase,PRECREG,NULL, &clg1, &clg2);
+  class_group_gen(nf,W,Ce,Vbase,PRECREG,NULL, &clg1, &clg2);
   res = get_clfu(clg1, R, zu, fu);
-  res = buchall_end(nf,res,clg2,W,B,A,C,Vbase);
+  res = buchall_end(nf,res,clg2,W,B,A,Ce,Vbase);
   res = gerepilecopy(av0, res); if (precdouble) gunclone(nf);
   return res;
 }
