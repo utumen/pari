@@ -4409,7 +4409,14 @@ START:
       small_fail = 0; fail_limit = maxss(F.KC / FAIL_DIVISOR, MINFAIL);
       old_need = 0;
     }
-    A = RgM_mul(embs, vecslice(C, 1, zc)); /* cols corresponding to units */
+    {
+      pari_sp av5 = avma;
+      A = vecslice(C, 1, zc); /* cols corresponding to units */
+      A = gmul(A, lllint(A));
+      A = gerepileupto(av5, A);
+      for (i = 1; i <= zc; i++) gel(C, i) = gel(A, i);
+    }
+    A = RgM_mul(embs, vecslice(C, 1, zc));
     R = compute_multiple_of_R(A, RU, N, &need, &lambda);
     if (need < old_need) small_fail = 0;
     old_need = need;
