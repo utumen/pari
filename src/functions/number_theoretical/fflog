@@ -39,6 +39,12 @@ Doc: discrete logarithm of the finite field element $x$ in base $g$, i.e.~
  %8 = 10000
  @eprog
 
+Function: _Flxq_log_cubic_worker
+C-Name: Flxq_log_cubic_worker
+Prototype: GLLGGU
+Section: programming/internals
+Help: Flxq_log_cubic_worker: worker for Flxq_log_cubic_worker
+
 Function: _Flxq_log_Coppersmith_worker
 C-Name: Flxq_log_Coppersmith_worker
 Prototype: GLGG

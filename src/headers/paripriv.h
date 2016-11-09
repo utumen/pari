@@ -152,6 +152,7 @@ GEN  polmodular_worker(ulong p, ulong t, ulong L, GEN hilb, GEN factu,
 GEN  nmV_polint_center_tree_worker(GEN Va, GEN T, GEN R, GEN xa, GEN m2);
 GEN  F2xq_log_Coppersmith_worker(GEN u, long i, GEN V, GEN R);
 GEN  Flxq_log_Coppersmith_worker(GEN u, long i, GEN V, GEN R);
+GEN  Flxq_log_cubic_worker(GEN a, long i, long r, GEN C, GEN R, ulong p);
 GEN  Fp_log_sieve_worker(long a, long prmax, GEN C, GEN c, GEN Ci, GEN ci, GEN pr, GEN sz);
 GEN  ZX_resultant_worker(GEN P, GEN A, GEN B, GEN dB);
 GEN  aprcl_step4_worker(ulong q, GEN pC, GEN N, GEN v);
