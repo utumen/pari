@@ -124,26 +124,20 @@ factorel(GEN h, ulong p)
   return mkmat2(p2, e2);
 }
 
-static long
-Flx_addifsmooth3(pari_sp *av, struct Flxq_log_rel *r, GEN h, long u, long v, long w, ulong p)
+static void
+Flx_addifsmooth3(struct Flxq_log_rel *r, GEN h, long u, long v, long w, ulong p)
 {
   long off = r->off;
-  r->nbtest++;
-  if (Flx_is_smooth(h, r->r, p))
-  {
-    GEN z = factorel(h, p);
-    if (v<0)
-      z = mkmat2(vecsmall_append(gel(z,1),off+u),vecsmall_append(gel(z,2),-1));
-    else
-      z = famatsmall_reduce(mkmat2(
-            vecsmall_concat(gel(z,1),mkvecsmall3(off+u,off+v,off+w)),
-            vecsmall_concat(gel(z,2),mkvecsmall3(-1,-1,-1))));
-    gel(r->rel,++r->nbrel) = gerepilecopy(*av,z);
-    if (DEBUGLEVEL && (r->nbrel&511UL)==0)
-      err_printf("%ld%% ",r->nbrel*100/r->nbexp);
-    *av = avma;
-  } else avma = *av;
-  return r->nbrel==r->nb || r->nbrel==r->nbmax;
+  GEN z = factorel(h, p);
+  if (v<0)
+    z = mkmat2(vecsmall_append(gel(z,1),off+u),vecsmall_append(gel(z,2),-1));
+  else
+    z = famatsmall_reduce(mkmat2(
+          vecsmall_concat(gel(z,1),mkvecsmall3(off+u,off+v,off+w)),
+          vecsmall_concat(gel(z,2),mkvecsmall3(-1,-1,-1))));
+  gel(r->rel,++r->nbrel) = z;
+  if (DEBUGLEVEL && (r->nbrel&511UL)==0)
+    err_printf("%ld%% ",r->nbrel*100/r->nbexp);
 }
 
 static void
@@ -153,6 +147,57 @@ Flx_renormalize_inplace(GEN x, long lx)
   for (i = lx-1; i>1; i--)
     if (x[i]) break;
   setlg(x, i+1);
+}
+
+static GEN
+vec_append_grow(GEN z, long i, GEN x)
+{
+  long n = lg(z)-1;
+  if (i > n)
+    z = vec_lengthen(z,2*n);
+  gel(z,i) = x;
+  return z;
+}
+
+GEN
+Flxq_log_cubic_worker(GEN a, long i, long r, GEN C, GEN R, ulong p)
+{
+  pari_sp ltop = avma;
+  long l = lg(C);
+  GEN b = zero_zv(l);
+  GEN L = cgetg(17, t_VEC);
+  pari_sp av = avma;
+  long rel = 1, nbtest = 1, j, k;
+  GEN h = Flx_add(a, C, p);
+  if (Flx_is_smooth(h, r, p))
+  {
+    L = vec_append_grow(L, rel++, mkvec2(h, mkvecsmall3(i, -1, -1)));
+    av = avma;
+  }
+  else avma = av;
+  for(j=0; j<=i; j++, Flx_cnext(b, p))
+  {
+    GEN c;
+    GEN pab,pabc,pabc2;
+    Flx_renormalize_inplace(b, l+1);
+    c = Flx_neg(Flx_add(a,b,p),p);
+    k = Flx_cindex(c, p);
+    if (k > j) { avma = av; continue; }
+    pab  = Flx_mul(a, b, p);
+    pabc = Flx_mul(pab,c,p);
+    pabc2= Flx_sub(pab,Flx_sqr(c,p),p);
+    h = Flx_add(R,Flx_add(Flx_mul(C,pabc2,p),pabc,p), p);
+    h = Flx_normalize(h, p);
+    nbtest++;
+    if (Flx_is_smooth(h, r, p))
+    {
+      L = vec_append_grow(L, rel++, mkvec2(h, mkvecsmall3(i, j, k)));
+      av = avma;
+    }
+    else avma = av;
+  }
+  setlg(L, rel);
+  return gerepilecopy(ltop, mkvec2(stoi(nbtest), L));
 }
 
 /*
@@ -167,31 +212,33 @@ Flxq_log_cubic(struct Flxq_log_rel *r, GEN C, GEN R, ulong p)
 {
   long l = lg(C);
   GEN a = zero_zv(l); /*We allocate one extra word to catch overflow*/
-  GEN b = zero_zv(l);
-  pari_sp av = avma;
-  long i,j,k;
-  for(i=0; ; i++, Flx_cnext(a, p))
+  long i, nb = r->nb;
+  GEN worker = snm_closure(is_entry("_Flxq_log_cubic_worker"),
+               mkvec4(stoi(r->r), C, R, utoi(p)));
+  struct pari_mt pt;
+  long running, pending = 0;
+  mt_queue_start(&pt, worker);
+  for (i = 0; (running = !(r->nbrel>=r->nb || r->nbrel>=r->nbmax)) || pending; i++, Flx_cnext(a, p))
   {
+    GEN L, done;
+    long ll, m, rnb;
     Flx_renormalize_inplace(a, l+1);
-    r->nb++;
-    if (Flx_addifsmooth3(&av, r, Flx_add(a, C, p), i, -1, -1, p)) return;
-    for(j=2; j<=l; j++) b[j] = 0;
-    for(j=0; j<=i; j++, Flx_cnext(b, p))
+    mt_queue_submit(&pt, ++nb, running ? mkvec2(a, stoi(i)): NULL);
+    done = mt_queue_get(&pt, &rnb, &pending);
+    if (!done) continue;
+    r->nbtest += itos(gel(done, 1));
+    L = gel(done, 2); ll = lg(L);
+    if (ll == 1) continue;
+    r->nb = rnb;
+    for (m=1; m<ll; m++)
     {
-      GEN h,c;
-      GEN pab,pabc,pabc2;
-      Flx_renormalize_inplace(b, l+1);
-      c = Flx_neg(Flx_add(a,b,p),p);
-      k = Flx_cindex(c, p);
-      if (k > j) continue;
-      pab  = Flx_mul(a, b, p);
-      pabc = Flx_mul(pab,c,p);
-      pabc2= Flx_sub(pab,Flx_sqr(c,p),p);
-      h = Flx_add(R,Flx_add(Flx_mul(C,pabc2,p),pabc,p), p);
-      h = Flx_normalize(h, p);
-      if (Flx_addifsmooth3(&av, r, h, i, j, k, p)) return;
+       GEN Lm = gel(L,m), h = gel(Lm, 1), v = gel(Lm, 2);
+       if (r->nbrel>=r->nbmax) break;
+       Flx_addifsmooth3(r, h, v[1], v[2], v[3], p);
     }
+    err_printf("%ld:%ld:%ld ", i,r->nb,r->nbrel);
   }
+  mt_queue_end(&pt);
 }
 
 static GEN
