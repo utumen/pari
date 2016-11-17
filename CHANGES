@@ -10,3 +10,4 @@ BA    3-fflog in char 3 or 5 was slower than intended                     [F3]
       4-RgX_blocks only worked for t_INT or t_POL coeffs                  [F4]
       5 - spurious bnrdlisclist entries (with negative number of real
          places...) when modulus not a conductor                          [F5]
+BA    6- modular algorithms could fail for very large input               [F6]
