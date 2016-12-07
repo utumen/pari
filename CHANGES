@@ -7,6 +7,7 @@ Done for version 2.9.2 (released xxx/2/2017):
       1- ZG_normalize destroyed its input                                 [F11]
       2- [install] prototype code D0,U, did not work                      [F12]
 BA    3- use of complex default function argument could lead to error     [F13]
+      4- factorpadic(2*x^4+x^2,2,2) -> division by 0 [#1876]              [F14]
 
 Done for version 2.9.1 (released 1/12/2016):
 [last column crossreferences current development release 2.10.0]
