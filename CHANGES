@@ -10,6 +10,7 @@ BA    3- use of complex default function argument could lead to error     [F13]
       4- factorpadic(2*x^4+x^2,2,2) -> division by 0 [#1876]              [F14]
       5- incgam(110, I) very inaccurate                                   [F15]
 BA    6- ellinit over number field was not compatible with generic ops.   [F16]
+BA    7- [breakloop] dbg_up could confuse the breakloop                   [F17]
 
 Done for version 2.9.1 (released 1/12/2016):
 [last column crossreferences current development release 2.10.0]
