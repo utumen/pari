@@ -13,6 +13,7 @@ BA    6- ellinit over number field was not compatible with generic ops.   [F16]
 BA    7- [breakloop] dbg_up could confuse the breakloop                   [F17]
 HC    8- sumnummonieninit(,,a);sumnummonien(n = a, ...) with a > 1 wrong  [F18]
       9- sumnummonieninit([a,b], t_CLOSURE) => incorrect initialization   [F19]
+     10- lngamma(1+epsilon) much slower than in 2.7; eg. 10^-4 at \p200   [F20]
 
 Done for version 2.9.1 (released 1/12/2016):
 [last column crossreferences current development release 2.10.0]
