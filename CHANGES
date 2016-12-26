@@ -16,6 +16,7 @@ HC    8- sumnummonieninit(,,a);sumnummonien(n = a, ...) with a > 1 wrong  [F18]
      10- lngamma(1+epsilon) much slower than in 2.7; eg. 10^-4 at \p200   [F20]
 BA   11- lfun(...,t_SER,n>=1) returned a wrong result                     [F21]
      12- lfun(,, negative derivation order) => internal bug               [F22]
+BA   13- ellidentify: check curve is over Q                               [F24]
 
 Done for version 2.9.1 (released 1/12/2016):
 [last column crossreferences current development release 2.10.0]
