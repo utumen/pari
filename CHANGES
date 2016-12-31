@@ -17,6 +17,7 @@ HC    8- sumnummonieninit(,,a);sumnummonien(n = a, ...) with a > 1 wrong  [F18]
 BA   11- lfun(...,t_SER,n>=1) returned a wrong result                     [F21]
      12- lfun(,, negative derivation order) => internal bug               [F22]
 BA   13- ellidentify: check curve is over Q                               [F24]
+     14- gdivgs(t_RFRAC,s) could create invalid objects                   [F25]
 
 Done for version 2.9.1 (released 1/12/2016):
 [last column crossreferences current development release 2.10.0]
