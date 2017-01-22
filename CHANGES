@@ -25,6 +25,7 @@ PB   18- matinverseimage could find spurious solutions [#1888]            [F29]
      19- ellsea could leak variables (=> "no more variables" error)       [F30]
      20- ellsea leaked clones                                             [F31]
      21- 1/x - 1/x returned gen_0 (instead of Pol(0))                     [F32]
+     22- printf("%d",factor(2*3*5*7)) => SEGV                             [F33]
 
 Done for version 2.9.1 (released 1/12/2016):
 [last column crossreferences current development release 2.10.0]
