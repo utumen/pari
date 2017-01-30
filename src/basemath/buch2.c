@@ -1455,6 +1455,7 @@ GRHoptimize(GEN nf, GRHoptim_t *S, long NDIVtest)
       err_printf("Test NDIV=%ld, LIMC=%ld\n", NDIV, norms[ihigh]);
     for (;;)
     {
+      long itab;
       if (check)
       {
         itest++; /* We will presumably not need to do a lot of them */
@@ -1496,15 +1497,23 @@ GRHoptimize(GEN nf, GRHoptim_t *S, long NDIVtest)
          * is in the negative cone of the precise one. This can happen because
          * the imprecise computations are rather precise. */
         Ncol = lg(clonecol)-1;
-        for (i = 1; i <= Ncol; i++)
+        for (i = 1, itab = NDIV; i <= Ncol; i++, itab--)
         {
-          double logCm1 = (2*i - 1) * delta, logC = logCm1 + delta;
-          gel(tab, 2*i-1) = GRHoptimdifference(S, N, R1, logCm1, mulsr(2*i-1,gdelta), precise);
-          gel(tab, 2*i  ) = GRHoptimdifference(S, N, R1, logC  , mulsr(2*i  ,gdelta), precise);
-          for (j = 1; j < i; j++)
-            gmael(mat,i,j) = gmael(mat,j,i) = subrr(gel(tab,i+j), gel(tab,i-j));
+          long jtab;
+          if (i-1 < 2*itab+2) /* At least one element of tab is needed */
+          {
+            double logC = (2*itab+1) * delta, logCm1 = logC - delta;
+            if (i >= 2)
+            {
+              gel(tab, i-1         ) = GRHoptimdifference(S, N, R1, (i-1)*delta, mulsr(i-1,gdelta), precise);
+              gel(tab, 2*itab+1) = GRHoptimdifference(S, N, R1, logC, mulsr(2*itab+1,gdelta), precise);
+            }
+            gel(tab, 2*itab  ) = GRHoptimdifference(S, N, R1, logCm1, mulsr(2*itab,gdelta), precise);
+          }
+          for (j = 1, jtab = NDIV; j < i; j++, jtab--)
+            gmael(mat,i,j) = gmael(mat,j,i) = subrr(gel(tab,itab+jtab), gel(tab,jtab-itab));
           setlg(gel(mat, i), Ncol+1);
-          gmael(mat,i,i) = gel(tab,2*i);
+          gmael(mat,i,i) = gel(tab,2*itab);
         }
         setlg(mat, Ncol+1);
         if (signe(qfeval(mat, clonecol)) < 0)
@@ -1531,16 +1540,24 @@ GRHoptimize(GEN nf, GRHoptim_t *S, long NDIVtest)
       }
       else
         Ncol = 0;
-      for (i = 1; i <= NDIV; i++)
+      for (i = 1, itab = NDIV; i <= NDIV; i++, itab--)
       {
-        double logCm1 = (2*i - 1) * delta, logC = logCm1 + delta;
+        double logC = (2*itab+1) * delta, logCm1 = logC - delta;
+        long jtab;
         if (i > Ncol)
         {
-          gel(tab, 2*i-1) = GRHoptimdifference(S, N, R1, logCm1, mulsr(2*i-1,gdelta), precise);
-          gel(tab, 2*i  ) = GRHoptimdifference(S, N, R1, logC  , mulsr(2*i  ,gdelta), precise);
-          for (j = 1; j < i; j++)
-            gmael(mat,i,j) = gmael(mat,j,i) = subrr(gel(tab,i+j), gel(tab,i-j));
-          gmael(mat,i,i) = gel(tab,2*i);
+          if (i-1 < 2*itab+2) /* At least one element of tab is needed */
+          {
+            if (i >= 2)
+            {
+              gel(tab, i-1         ) = GRHoptimdifference(S, N, R1, (i-1)*delta, mulsr(i-1,gdelta), precise);
+              gel(tab, 2*itab+1) = GRHoptimdifference(S, N, R1, logC, mulsr(2*itab+1,gdelta), precise);
+            }
+            gel(tab, 2*itab  ) = GRHoptimdifference(S, N, R1, logCm1, mulsr(2*itab,gdelta), precise);
+          }
+          for (j = 1, jtab = NDIV; j < i; j++, jtab--)
+            gmael(mat,i,j) = gmael(mat,j,i) = subrr(gel(tab,itab+jtab), gel(tab,jtab-itab));
+          gmael(mat,i,i) = gel(tab,2*itab);
         }
         for (j = 1; j < i; j++)
         {
