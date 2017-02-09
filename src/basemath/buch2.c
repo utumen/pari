@@ -1387,7 +1387,7 @@ GRHoptimize(GEN nf, GRHoptim_t *S, long NDIVtest)
   double LOGD, LIMD;
   long bound = 0;
   long ilow=0, ihigh=0, itest=0, ieps=1, ohigh=0;
-  GEN mults = NULL;
+  GEN mults = NULL, idx;
   long imult = 0;
   GEN gdelta, tab, mat, matLDLT, col, elt, clonecol = NULL;
   GEN norms = NULL;
@@ -1420,7 +1420,6 @@ GRHoptimize(GEN nf, GRHoptim_t *S, long NDIVtest)
   {
     GEN fac = factoru(NDIVtest), pr = gel(fac, 1), ex = gel(fac, 2);
     long i, j, even = !(NDIVtest % 2);
-    if (even) uel(ex, 1)--;
     for (i = j = 1; i < lg(ex); i++) j += uel(ex, i);
     mults = cgetg(j, t_VECSMALL);
     imult = j-1;
@@ -1429,16 +1428,14 @@ GRHoptimize(GEN nf, GRHoptim_t *S, long NDIVtest)
       long k, p = uel(pr, i);
       for (k = uel(ex, i); k; k--) uel(mults, --j) = p;
     }
+    NDIVi = uel(mults, imult);
     if (even)
     {
       bound = GRHoptimizeboundeven(nf, S, N, R1, LOGD);
-      NDIVi = 2*uel(mults, imult);
+      NDIVi *= uel(mults, --imult);
     }
     else
-    {
       bound = GRHoptimizeboundodd(nf, S->GRHcheck, N, R1, LOGD);
-      NDIVi = uel(mults, imult);
-    }
   }
   cache_prime_dec(S->GRHcheck, bound, nf);
   tprime += gettime();
@@ -1448,14 +1445,15 @@ GRHoptimize(GEN nf, GRHoptim_t *S, long NDIVtest)
   lognorms[ihigh] = log(norms[ihigh]);
   for (i = ihigh; --i > 0; ) lognorms[i] = 0;
   av2 = avma;
+  idx = cgetg(NDIVi+1, t_VECSMALL);
+  for (i=1, j=NDIVi; j; ) idx[i++] = j--;
   lim = stack_lim(av2,2);
-  for (NDIV = NDIVi; ; avma = av2)
+  for (NDIV = NDIVi; ; idx = gerepileuptoleaf(av2, idx))
   {
     if (DEBUGLEVEL && !check)
       err_printf("Test NDIV=%ld, LIMC=%ld\n", NDIV, norms[ihigh]);
     for (;;)
     {
-      long itab;
       if (check)
       {
         itest++; /* We will presumably not need to do a lot of them */
@@ -1490,6 +1488,8 @@ GRHoptimize(GEN nf, GRHoptim_t *S, long NDIVtest)
       else
         dbg_printf("NDIV = %ld%s, %ld >= LIMC > %ld, target LIMC = %ld\n", NDIV, precise ? " (precise)" : "", norms[ihigh], ilow ? norms[ilow] : 1, norms[itest]);
       tab = const_vec(2*NDIV, gen_0);
+      for (j = 1; j <= 2*NDIV; j++)
+        gel(tab, j) = GRHoptimdifference(S, N, R1, j*delta, mulsr(j,gdelta), precise);
       mat = matid(NDIV);
       matLDLT = matid(NDIV);
       if (check && clonecol)
@@ -1497,23 +1497,12 @@ GRHoptimize(GEN nf, GRHoptim_t *S, long NDIVtest)
          * is in the negative cone of the precise one. This can happen because
          * the imprecise computations are rather precise. */
         Ncol = lg(clonecol)-1;
-        for (i = 1, itab = NDIV; i <= Ncol; i++, itab--)
+        for (i = 1; i <= Ncol; i++)
         {
-          long jtab;
-          if (i-1 < 2*itab+2) /* At least one element of tab is needed */
-          {
-            double logC = (2*itab+1) * delta, logCm1 = logC - delta;
-            if (i >= 2)
-            {
-              gel(tab, i-1         ) = GRHoptimdifference(S, N, R1, (i-1)*delta, mulsr(i-1,gdelta), precise);
-              gel(tab, 2*itab+1) = GRHoptimdifference(S, N, R1, logC, mulsr(2*itab+1,gdelta), precise);
-            }
-            gel(tab, 2*itab  ) = GRHoptimdifference(S, N, R1, logCm1, mulsr(2*itab,gdelta), precise);
-          }
-          for (j = 1, jtab = NDIV; j < i; j++, jtab--)
-            gmael(mat,i,j) = gmael(mat,j,i) = subrr(gel(tab,itab+jtab), gel(tab,jtab-itab));
+          for (j = 1; j < i; j++)
+            gmael(mat,i,j) = gmael(mat,j,i) = subrr(gel(tab,idx[i]+idx[j]), gel(tab,labs(idx[j]-idx[i])));
           setlg(gel(mat, i), Ncol+1);
-          gmael(mat,i,i) = gel(tab,2*itab);
+          gmael(mat,i,i) = gel(tab,2*idx[i]);
         }
         setlg(mat, Ncol+1);
         if (signe(qfeval(mat, clonecol)) < 0)
@@ -1540,25 +1529,11 @@ GRHoptimize(GEN nf, GRHoptim_t *S, long NDIVtest)
       }
       else
         Ncol = 0;
-      for (i = 1, itab = NDIV; i <= NDIV; i++, itab--)
+      for (i = 1; i <= NDIV; i++)
       {
-        double logC = (2*itab+1) * delta, logCm1 = logC - delta;
-        long jtab;
-        if (i > Ncol)
-        {
-          if (i-1 < 2*itab+2) /* At least one element of tab is needed */
-          {
-            if (i >= 2)
-            {
-              gel(tab, i-1         ) = GRHoptimdifference(S, N, R1, (i-1)*delta, mulsr(i-1,gdelta), precise);
-              gel(tab, 2*itab+1) = GRHoptimdifference(S, N, R1, logC, mulsr(2*itab+1,gdelta), precise);
-            }
-            gel(tab, 2*itab  ) = GRHoptimdifference(S, N, R1, logCm1, mulsr(2*itab,gdelta), precise);
-          }
-          for (j = 1, jtab = NDIV; j < i; j++, jtab--)
-            gmael(mat,i,j) = gmael(mat,j,i) = subrr(gel(tab,itab+jtab), gel(tab,jtab-itab));
-          gmael(mat,i,i) = gel(tab,2*itab);
-        }
+        for (j = 1; j < i; j++)
+          gmael(mat,i,j) = gmael(mat,j,i) = subrr(gel(tab,idx[i]+idx[j]), gel(tab,labs(idx[j]-idx[i])));
+        gmael(mat,i,i) = gel(tab,2*idx[i]);
         for (j = 1; j < i; j++)
         {
           elt = gcoeff(mat,i,j);
@@ -1610,7 +1585,7 @@ GRHoptimize(GEN nf, GRHoptim_t *S, long NDIVtest)
         if (low_stack(lim, stack_lim(av2,3)))
         {
           if (DEBUGMEM>1) pari_warn(warnmem,"GRHoptimize: i = %ld",i);
-          gerepileall(av2, 3, &tab,&mat,&matLDLT);
+          gerepileall(av2, 4, &idx,&tab,&mat,&matLDLT);
           tgc += gettime();
         }
       }
@@ -1636,7 +1611,36 @@ GRHoptimize(GEN nf, GRHoptim_t *S, long NDIVtest)
     if (clonecol) ohigh = ihigh;
     ilow = 0;
     ieps = 1;
-    if (!check) NDIV *= NDIVtest ? uel(mults, --imult) : 2;
+    if (!check)
+    {
+      long mult = NDIVtest ? uel(mults, --imult) : 2, nNDIV;
+      GEN nidx;
+      nNDIV = mult*NDIV;
+      nidx = cgetg(nNDIV+1, t_VECSMALL);
+      if (mult == 2)
+      {
+        /* The logic is the same but simpler. */
+        for(i = 1;       i <=  NDIV; i++  ) nidx[i] = 2*idx[i];
+        for(j = nNDIV-1; i <= nNDIV; j-= 2) nidx[i++] = j;
+      }
+      else
+      {
+        for(i=1         ; i<= NDIV; i++     ) nidx[i] = mult*idx[i];
+        for(j=nNDIV, k=0; i<=nNDIV; j--, k--)
+          if (!k)
+            k = mult;
+          else
+            nidx[i++] = j;
+      }
+      NDIV = nNDIV;
+      idx = nidx;
+    }
+    else if (idx[1] > NDIV)
+    {
+      long div = idx[1] / NDIV;
+      setlg(idx, NDIV+1);
+      for (i = 1; i <= NDIV; i++) idx[i] /= div;
+    }
   }
   avma = av;
   if (DEBUGLEVEL) dbg_printf("final tprime = %ld, tsum = %ld, tint = %ld, tdet = %ld, tgc = %ld\n", tprime, tsum, tint, tdet, tgc);
