@@ -30,6 +30,7 @@ BA   23- lfuncreate([1,0,[0],1,1,1,1]) -> SEGV (invalid input)            [F36]
      24- thue(imaginary quadratic of disc -3f^2, n) could return half-int [F37]
 BA   25- [libpari] Z_ZV_mod caused gerepile error                         [F38]
      26- bestappr(1+0.*I) -> 1 + 0*I instead of 1                         [F39]
+     27- memory corruption in qfminim [#1894]                             [F40]
 
 Done for version 2.9.1 (released 1/12/2016):
 [last column crossreferences current development release 2.10.0]
