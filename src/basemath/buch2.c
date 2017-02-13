@@ -1388,9 +1388,9 @@ GRHoptimize(GEN nf, GRHoptim_t *S, long NDIVtest)
   long bound = 0;
   long ilow=0, ihigh=0, itest=0, ieps=1, ohigh=0;
   GEN mults = NULL, idx;
-  long imult = 0;
+  long imult = 0, Nfailed;
   GEN gdelta, tab, mat, matLDLT, col, elt, clonecol = NULL;
-  GEN norms = NULL;
+  GEN norms = NULL, failed;
   if (N == 1) return 1;
   tsum = tint = tdet = tprime = tgc = 0; gettime();
   gdelta = dbltor(1.);
@@ -1444,6 +1444,7 @@ GRHoptimize(GEN nf, GRHoptim_t *S, long NDIVtest)
   lognorms = (double *)stack_malloc((ihigh+1)*sizeof(*lognorms));
   lognorms[ihigh] = log(norms[ihigh]);
   for (i = ihigh; --i > 0; ) lognorms[i] = 0;
+  failed = const_vec(ihigh, NULL);
   av2 = avma;
   idx = cgetg(NDIVi+1, t_VECSMALL);
   for (i=1, j=NDIVi; j; ) idx[i++] = j--;
@@ -1454,6 +1455,7 @@ GRHoptimize(GEN nf, GRHoptim_t *S, long NDIVtest)
       err_printf("Test NDIV=%ld, LIMC=%ld\n", NDIV, norms[ihigh]);
     for (;;)
     {
+      long mult;
       if (check)
       {
         itest++; /* We will presumably not need to do a lot of them */
@@ -1488,10 +1490,24 @@ GRHoptimize(GEN nf, GRHoptim_t *S, long NDIVtest)
       else
         dbg_printf("NDIV = %ld%s, %ld >= LIMC > %ld, target LIMC = %ld\n", NDIV, precise ? " (precise)" : "", norms[ihigh], ilow ? norms[ilow] : 1, norms[itest]);
       tab = const_vec(2*NDIV, gen_0);
-      for (j = 1; j <= 2*NDIV; j++)
-        gel(tab, j) = GRHoptimdifference(S, N, R1, j*delta, mulsr(j,gdelta), precise);
       mat = matid(NDIV);
       matLDLT = matid(NDIV);
+      if (gel(failed, itest))
+      {
+        GEN F = gel(failed, itest), tabf = gel(F, 1), matLDLTf = gel(F, 2);
+        Nfailed = lg(tabf)/2;
+        mult = NDIV/Nfailed;
+        for (j = 1; j <= 2*Nfailed; j++) gel(tab, mult*j) = gcopy(gel(tabf, j));
+        for (i = 1; i <= Nfailed; i++)
+          for (j = 1; j <= Nfailed; j++)
+            gmael(matLDLT, i, j) = gcopy(gmael(matLDLTf, i, j));
+        gunclone(F); gel(failed, itest) = NULL;
+      }
+      else
+        Nfailed = mult = 0;
+      for (j = 1; j <= 2*NDIV; j++)
+        if (!mult || (j % mult))
+          gel(tab, j) = GRHoptimdifference(S, N, R1, j*delta, mulsr(j,gdelta), precise);
       if (check && clonecol)
       { /* Check if we are lucky and the vector computed with imprecise matrix
          * is in the negative cone of the precise one. This can happen because
@@ -1534,6 +1550,7 @@ GRHoptimize(GEN nf, GRHoptim_t *S, long NDIVtest)
         for (j = 1; j < i; j++)
           gmael(mat,i,j) = gmael(mat,j,i) = subrr(gel(tab,idx[i]+idx[j]), gel(tab,labs(idx[j]-idx[i])));
         gmael(mat,i,i) = gel(tab,2*idx[i]);
+        if (i <= Nfailed) continue;
         for (j = 1; j < i; j++)
         {
           elt = gcoeff(mat,i,j);
@@ -1593,6 +1610,7 @@ GRHoptimize(GEN nf, GRHoptim_t *S, long NDIVtest)
       {
         if (!clonecol) break;   /* we are still looking for the right NDIV */
         ilow = itest;
+        gel(failed,itest) = gclone(mkvec2(tab, matLDLT));
         if (DEBUGLEVEL) dbg_printf("#mat = %ld, tprime = %ld, tsum = %ld, tint = %ld, tdet = %ld, tgc = %ld\n", i, tprime, tsum, tint, tdet+gettime(), tgc);
       }
       tdet += gettime();
@@ -1606,9 +1624,27 @@ GRHoptimize(GEN nf, GRHoptim_t *S, long NDIVtest)
       check = 1;
       NDIV = NDIVcol;
       itest = ihigh-1;
-      ihigh = ilow = 0;
+      while (--ihigh)
+        if (gel(failed,ihigh))
+        {
+          gunclone(gel(failed,ihigh));
+          gel(failed,ihigh) = NULL;
+        }
+      ohigh = ihigh = ilow = 0;
     }
-    if (clonecol) ohigh = ihigh;
+    if (clonecol)
+    {
+      while (ohigh > ihigh)
+      {
+        ohigh--;
+        if (gel(failed,ohigh))
+        {
+          gunclone(gel(failed,ohigh));
+          gel(failed,ohigh) = NULL;
+        }
+      }
+      ohigh = ihigh; /* useful if ohigh == 0 */
+    }
     ilow = 0;
     ieps = 1;
     if (!check)
