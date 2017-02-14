@@ -33,7 +33,9 @@ BA   25- [libpari] Z_ZV_mod caused gerepile error                         [F38]
      27- memory corruption in qfminim [#1894]                             [F40]
      28- polylog(x) used realprecision accuracy instead of precision(x)   [F41]
      29- exp or log(I*1.0) used realprecision instead of precision(x)     [F42]
-     30- sin(1 + 1.0*I) used realprecision accuracy instead of            [F47]
+PB   30- M = ffgen(2017^3)*[0, 1; 0, 0]; M^-1 -> SEGV   [#1887]           [F43]
+BA   31- lfun(lfungenus2(...),...) was much slower than intended          [F44]
+     32- sin(1 + 1.0*I) used realprecision accuracy instead of            [F47]
          precision(x); same for cos, tan, arg, expm1, sinc.
 
 Done for version 2.9.1 (released 1/12/2016):
