@@ -494,7 +494,8 @@ galoiscyclo(long n, long v)
   GEN ord = gtovecsmall(gel(zn,2));
   GEN T = polcyclo(n,v);
   long d = degpol(T);
-  z = polsubcyclo_start(n,card/2,2,2*usqrt(d),NULL,&val,&l);
+  GEN borneabs = powuu(2,d);
+  z = polsubcyclo_start(n,card/2,2,2*usqrt(d),borneabs,&val,&l);
   le = gel(z,1); z = gel(z,2);
   L = cgetg(1+card,t_VEC);
   gel(L,1) = z;
