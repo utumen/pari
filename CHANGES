@@ -1,7 +1,7 @@
 # $Id$
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 
-Done for version 2.9.2 (released xxx/2/2017):
+Done for version 2.9.2 (released xxx/3/2017):
 [last column crossreferences current development release 2.10.0]
   Fixed
       1- ZG_normalize destroyed its input                                 [F11]
@@ -33,6 +33,8 @@ BA   25- [libpari] Z_ZV_mod caused gerepile error                         [F38]
      27- memory corruption in qfminim [#1894]                             [F40]
      28- polylog(x) used realprecision accuracy instead of precision(x)   [F41]
      29- exp or log(I*1.0) used realprecision instead of precision(x)     [F42]
+     30- sin(1 + 1.0*I) used realprecision accuracy instead of            [F47]
+         precision(x); same for cos, tan, arg, expm1, sinc.
 
 Done for version 2.9.1 (released 1/12/2016):
 [last column crossreferences current development release 2.10.0]
