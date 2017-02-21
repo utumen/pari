@@ -40,6 +40,7 @@ BA   33- nfsubfields(polcyclo(88), 20) -> wrong result  [#1892]           [F45]
 BA   34- [mpi] dynamically linking with libpari did not work              [F46]
      35- sin(1 + 1.0*I) used realprecision accuracy instead of            [F47]
          precision(x); same for cos, tan, arg, expm1, sinc.
+HIL  36- polclass could access invalid memory                             [F49]
 
 Done for version 2.9.1 (released 1/12/2016):
 [last column crossreferences current development release 2.10.0]
