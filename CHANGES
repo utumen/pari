@@ -43,6 +43,7 @@ BA   34- [mpi] dynamically linking with libpari did not work              [F46]
 HIL  36- polclass could access invalid memory                             [F49]
      37- nfvalrem() overflowed in case of negative valuation              [F51]
      38- ellminimalmodel over number field could divide by zero   [#1899] [F52]
+     39- incorrect GC in nfgcd [#1903]                                    [F54]
 
 Done for version 2.9.1 (released 1/12/2016):
 [last column crossreferences current development release 2.10.0]
