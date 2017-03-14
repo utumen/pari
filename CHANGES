@@ -47,6 +47,7 @@ HIL  36- polclass could access invalid memory                             [F49]
      40- missing GC in rnfisabelian                                       [F54]
      41- missing GC in vectorsmall                                        [F56]
 BA   42- missing GC in idealramgroups                                     [F57]
+BA   43- ellweilpairing failed for supersingular curves in char 2 [#1910] [F58]
 
 Done for version 2.9.1 (released 1/12/2016):
 [last column crossreferences current development release 2.10.0]
