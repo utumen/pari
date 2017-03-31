@@ -9,6 +9,7 @@ BA    1- Mat()[1..0,1..0] -> SEGV                                         [F59]
 PB    2- galoissubcyclo(1,1,fl) ignored fl [#1914]                        [F60]
 EB    3- GP was incorrectly issuing fflush(NULL) [#1913]                  [F62]
       4- issquare(Mod(1,67)*x^4+Mod(14,67)*x^2+Mod(49,67)) -> SEGV [#1915][F63]
+      5- polroots(t_POL whose coeffs vary by a factor > 2^100000) -> SEGV [F64]
 
 Done for version 2.9.2 (released 5/4/2017):
 [last column crossreferences current development release 2.10.0]
