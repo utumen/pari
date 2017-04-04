@@ -309,7 +309,7 @@ powpolmod(GEN C, Red *R, long p, long k, GEN jac)
 
 /* Return e(t) = \prod_{p-1 | t} p^{1+v_p(t)}}
  * faet contains the odd prime divisors of e(t) */
-static GEN
+GEN
 compute_e(ulong t, GEN *faet)
 {
   GEN L, P, D = divisorsu(t);
@@ -323,7 +323,7 @@ compute_e(ulong t, GEN *faet)
     ulong d = D[k];
     if (uisprime(++d))
     { /* we want q = 1 (mod p) prime, not too large */
-      if (d > 50000000) return gen_0;
+      if (d > 5000000000) return gen_0;
       vecsmalltrunc_append(P, d);
       vecsmalltrunc_append(L, upowuu(d, 1 + u_lval(t,d)));
     }
@@ -342,98 +342,122 @@ table(first = 6, step = 6, MAXT = 8648640)=
   forstep(t = first, MAXT, step,
     e = compute_e(t);
     if (e > 1.9*emax, emax = e;
-      printf("  if (C < %5.5g) return %8d;\n", 2*log(e)/log(2)*0.9999, t)
+      printf("  if (C < %5.5g) return %8d;\n", 3*log(e)/log(2)*0.999999, t)
     );
   );
 }
-
-Previous values can be recovered using the following table:
-
-T=[6,12,24,48,36,60,120,180,240,504,360,420,720,840,1440,1260,1680,2520,3360,5040,13860,10080,16380,21840,18480,27720,32760,36960,55440,65520,98280,110880,131040,166320,196560,262080,277200,360360,480480,332640,554400,720720,665280,831600,1113840,1441440,1663200,2227680,2162160,2827440,3326400,3603600,6126120,4324320,6683040,7207200,11138400,8648640];
-f(t) = 2*log(compute_e(t))/log(2);
-for (i=1,#T, t=T[i]; printf("  if (C < %5.5g) return %8d;\n", f(t),t));
-
 */
 
-/* assume C < 3514.6 */
+/* assume C < 20554 */
 static ulong
 compute_t_small(double C)
 {
-  if (C < 17.953) return        6;
-  if (C < 31.996) return       12;
-  if (C < 33.996) return       24;
-  if (C < 54.079) return       36;
-  if (C < 65.325) return       60;
-  if (C < 68.457) return       72;
-  if (C < 70.783) return      108;
-  if (C < 78.039) return      120;
-  if (C < 102.41) return      180;
-  if (C < 127.50) return      360;
-  if (C < 136.68) return      420;
-  if (C < 153.43) return      540;
-  if (C < 165.66) return      840;
-  if (C < 169.17) return     1008;
-  if (C < 178.52) return     1080;
-  if (C < 192.68) return     1200;
-  if (C < 206.34) return     1260;
-  if (C < 211.94) return     1620;
-  if (C < 222.09) return     1680;
-  if (C < 225.11) return     2016;
-  if (C < 244.19) return     2160;
-  if (C < 270.29) return     2520;
-  if (C < 279.50) return     3360;
-  if (C < 293.62) return     3780;
-  if (C < 346.68) return     5040;
-  if (C < 348.70) return     6480;
-  if (C < 383.34) return     7560;
-  if (C < 396.68) return     8400;
-  if (C < 426.04) return    10080;
-  if (C < 458.34) return    12600;
-  if (C < 527.16) return    15120;
-  if (C < 595.38) return    25200;
-  if (C < 636.29) return    30240;
-  if (C < 672.53) return    42840;
-  if (C < 684.90) return    45360;
-  if (C < 708.78) return    55440;
-  if (C < 771.30) return    60480;
-  if (C < 775.86) return    75600;
-  if (C < 859.62) return    85680;
-  if (C < 893.16) return   100800;
-  if (C < 912.27) return   110880;
-  if (C < 966.13) return   128520;
-  if (C < 1009.1) return   131040;
-  if (C < 1041.9) return   166320;
-  if (C < 1124.9) return   196560;
-  if (C < 1251.0) return   257040;
-  if (C < 1375.0) return   332640;
-  if (C < 1431.0) return   393120;
-  if (C < 1483.3) return   514080;
-  if (C < 1546.3) return   655200;
-  if (C < 1585.8) return   665280;
-  if (C < 1661.3) return   786240;
-  if (C < 1667.5) return   831600;
-  if (C < 1676.9) return   917280;
-  if (C < 1728.0) return   982800;
-  if (C < 1747.4) return  1081080;
-  if (C < 1773.6) return  1179360;
-  if (C < 1810.6) return  1285200;
-  if (C < 1924.5) return  1310400;
-  if (C < 2001.1) return  1441440;
-  if (C < 2096.3) return  1663200;
-  if (C < 2165.8) return  1965600;
-  if (C < 2321.6) return  2162160;
-  if (C < 2368.2) return  2751840;
-  if (C < 2377.2) return  2827440;
-  if (C < 2514.7) return  3326400;
-  if (C < 2588.5) return  3341520;
-  if (C < 2636.6) return  3603600;
-  if (C < 2667.2) return  3931200;
-  if (C < 3028.6) return  4324320;
-  if (C < 3045.5) return  5654880;
-  if (C < 3080.5) return  6652800;
-  if (C < 3121.6) return  6683040;
-  if (C < 3283.1) return  7207200;
-  return  8648640;
+  if (C < 26.932) return        6;
+  if (C < 47.999) return       12;
+  if (C < 50.999) return       24;
+  if (C < 81.126) return       36;
+  if (C < 97.998) return       60;
+  if (C < 102.70) return       72;
+  if (C < 106.19) return      108;
+  if (C < 117.07) return      120;
+  if (C < 153.62) return      180;
+  if (C < 191.27) return      360;
+  if (C < 205.04) return      420;
+  if (C < 230.17) return      540;
+  if (C < 248.51) return      840;
+  if (C < 253.78) return     1008;
+  if (C < 267.81) return     1080;
+  if (C < 289.05) return     1200;
+  if (C < 309.53) return     1260;
+  if (C < 317.95) return     1620;
+  if (C < 333.17) return     1680;
+  if (C < 337.70) return     2016;
+  if (C < 366.32) return     2160;
+  if (C < 405.48) return     2520;
+  if (C < 419.29) return     3360;
+  if (C < 440.47) return     3780;
+  if (C < 520.07) return     5040;
+  if (C < 523.11) return     6480;
+  if (C < 575.07) return     7560;
+  if (C < 595.08) return     8400;
+  if (C < 639.13) return    10080;
+  if (C < 687.58) return    12600;
+  if (C < 790.81) return    15120;
+  if (C < 893.16) return    25200;
+  if (C < 954.53) return    30240;
+  if (C < 1008.9) return    42840;
+  if (C < 1027.5) return    45360;
+  if (C < 1063.3) return    55440;
+  if (C < 1157.1) return    60480;
+  if (C < 1163.9) return    75600;
+  if (C < 1289.6) return    85680;
+  if (C < 1339.9) return   100800;
+  if (C < 1368.5) return   110880;
+  if (C < 1449.3) return   128520;
+  if (C < 1513.8) return   131040;
+  if (C < 1563.1) return   166320;
+  if (C < 1687.5) return   196560;
+  if (C < 1876.7) return   257040;
+  if (C < 2062.7) return   332640;
+  if (C < 2146.7) return   393120;
+  if (C < 2225.2) return   514080;
+  if (C < 2319.7) return   655200;
+  if (C < 2378.9) return   665280;
+  if (C < 2492.2) return   786240;
+  if (C < 2501.5) return   831600;
+  if (C < 2515.6) return   917280;
+  if (C < 2592.3) return   982800;
+  if (C < 2621.4) return  1081080;
+  if (C < 2660.7) return  1179360;
+  if (C < 2716.2) return  1285200;
+  if (C < 2887.0) return  1310400;
+  if (C < 3001.9) return  1441440;
+  if (C < 3144.8) return  1663200;
+  if (C < 3249.0) return  1965600;
+  if (C < 3482.8) return  2162160;
+  if (C < 3552.7) return  2751840;
+  if (C < 3566.1) return  2827440;
+  if (C < 3772.5) return  3326400;
+  if (C < 3883.1) return  3341520;
+  if (C < 3955.3) return  3603600;
+  if (C < 4001.2) return  3931200;
+  if (C < 4543.4) return  4324320;
+  if (C < 4568.7) return  5654880;
+  if (C < 4621.2) return  6652800;
+  if (C < 4682.8) return  6683040;
+  if (C < 4925.1) return  7207200;
+  if (C < 5272.4) return  8648640;
+  if (C < 5588.6) return 10810800;
+  if (C < 5726.3) return 12972960;
+  if (C < 5964.9) return 14414400;
+  if (C < 5971.1) return 18378360;
+  if (C < 7142.6) return 21621600;
+  if (C < 7601.4) return 36756720;
+  if (C < 8486.0) return 43243200;
+  if (C < 8938.9) return 64864800;
+  if (C < 9635.4) return 73513440;
+  if (C < 9745.5) return 86486400;
+  if (C < 9794.8) return 113097600;
+  if (C < 10349)  return 122522400;
+  if (C < 10641)  return 129729600;
+  if (C < 11242)  return 147026880;
+  if (C < 11409)  return 172972800;
+  if (C < 11678)  return 183783600;
+  if (C < 11706)  return 216216000;
+  if (C < 12036)  return 220540320;
+  if (C < 12417)  return 245044800;
+  if (C < 12475)  return 273873600;
+  if (C < 12816)  return 294053760;
+  if (C < 12951)  return 302702400;
+  if (C < 14967)  return 367567200;
+  if (C < 15080)  return 514594080;
+  if (C < 15276)  return 551350800;
+  if (C < 17697)  return 735134400;
+  if (C < 17719)  return 821620800;
+  if (C < 17903)  return 1029188160;
+  if (C < 18027)  return 1074427200;
+  if (C < 19086)  return 1102701600;
+  return 1470268800;
 }
 
 /* return t such that e(t) > sqrt(N), set *faet = odd prime divisors of e(t) */
@@ -446,15 +470,15 @@ compute_t(GEN N, GEN *e, GEN *faet)
   ulong t;
   GEN B;
   /* Return "smallest" t such that f(t) >= C, which implies e(t) > sqrt(N) */
-  /* For N < 2^3515 ~ 10^1058 */
-  if (C < 3514.6)
+  /* For N < 2^20554 ~ 10^6187 */
+  if (C < 20554)
   {
     t = compute_t_small(C);
     *e = compute_e(t, faet);
     return t;
   }
-  B = sqrti(N);
-  for (t = 8648640+840;; t+=840)
+  B = sqrtnint(N, 3);
+  for (t = 1470268800 + 5040;; t += 5040)
   {
     pari_sp av = avma;
     *e = compute_e(t, faet);
@@ -898,19 +922,27 @@ step5(GEN pC, Red *R, long p, GEN et, ulong ltab, long lpC)
     if (fl == 1) return NULL; /*OK*/
     avma = av;
   }
-  pari_err_BUG("aprcl test fails! This is highly improbable");
+  pari_err_BUG("APRCL test fails! This is highly improbable");
   return NULL;
 }
 
 GEN
-aprcl_step6_worker(GEN r, long t, GEN N, GEN N1, GEN et)
+aprcl_step6_worker(GEN r, long T, GEN N, GEN N1, GEN et)
 {
   long i;
   pari_sp av = avma;
-  for (i=1; i<=t; i++)
+  for (i = 1; i <= T; i++)
   {
+    GEN D;
+    long j;
     r = remii(mulii(r,N1), et);
-    if (equali1(r)) break;
+    D = divisorslenstra(N, r, et);
+    for (j = 1; j < lg(D); j++)
+    {
+      GEN d = gel(D,j);
+      if (!is_pm1(d) && !equalii(d,N)) return mkvec2(d, gen_0);
+    }
+    if (equali1(r)) return gen_1; /* DONE: N is prime */
     if (!signe(remii(N,r)) && !equalii(r,N)) return mkvec2(r, gen_0);
     if ((i & 0x1f) == 0) r = gerepileuptoint(av, r);
   }
@@ -921,7 +953,7 @@ static GEN
 step6(GEN N, ulong t, GEN et)
 {
   GEN r, rk, N1 = remii(N, et);
-  ulong k = 10000;
+  const ulong k = 10000, t2 = t / 2;
   ulong i;
   GEN worker, res = NULL;
   long pending = 0;
@@ -932,10 +964,11 @@ step6(GEN N, ulong t, GEN et)
   rk = Fp_powu(N1, k, et);
   mt_queue_start(&pt, worker);
   btop = avma;
-  for (i=1; (i<t && !res) || pending; i+=k)
+  for (i=1; (i<=t2 && !res) || pending; i+=k)
   {
     GEN done;
-    mt_queue_submit(&pt, i, (i<t && !res) ? mkvec2(r, utoi(minss(k,t-i))): NULL);
+    mt_queue_submit(&pt, i, (i<=t2 && !res)? mkvec2(r, utoi(minss(k,t2-i)))
+                                           : NULL);
     done = mt_queue_get(&pt, NULL, &pending);
     if (done && !isintzero(done)) res = done;
     r = Fp_mul(r, rk, et);
@@ -1002,7 +1035,7 @@ aprcl(GEN N)
   if (Z_issquare(N)) return _res(0,0);
   t = compute_t(N, &et, &faet);
   if (DEBUGLEVEL) err_printf("Starting APRCL with t = %ld\n",t);
-  if (cmpii(sqri(et),N) < 0) pari_err_BUG("aprcl: e(t) too small");
+  if (cmpii(powiu(et,3),N) < 0) pari_err_BUG("aprcl: e(t) too small");
   if (!equali1(gcdii(N,mului(t,et)))) return _res(1,0);
 
   R.N = N;
