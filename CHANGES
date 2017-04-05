@@ -12,6 +12,7 @@ EB    3- GP was incorrectly issuing fflush(NULL) [#1913]                  [F62]
       5- polroots(t_POL whose coeffs vary by a factor > 2^100000) -> SEGV [F64]
       6- nfisincl(nf1, nf2) didn't work [#1921]                           [F65]
       7- setting sopath in gprc then calling install() -> SEGV [#1922]    [F66]
+      8- nfislocalpower did not accept a bnf in place of a nf             [F67]
 
 Done for version 2.9.2 (released 5/4/2017):
 [last column crossreferences current development release 2.10.0]
