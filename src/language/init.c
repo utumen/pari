@@ -906,6 +906,7 @@ pari_init_opts(size_t parisize, ulong maxprime, ulong init_opts)
     pari_init_defaults();
     GP_DATA = default_gp_data();
     gp_expand_path(GP_DATA->path);
+    gp_expand_path(GP_DATA->sopath);
   }
 
   pari_mainstack = (struct pari_mainstack *) malloc(sizeof(*pari_mainstack));

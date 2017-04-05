@@ -583,6 +583,7 @@ main(int argc, char **argv)
   cb_pari_handle_exception = gp_handle_exception;
   cb_pari_ask_confirm = gp_ask_confirm;
   gp_expand_path(GP_DATA->path);
+  gp_expand_path(GP_DATA->sopath);
   pari_mt_init(); /* MPI: will not return on slaves (pari_MPI_rank = 0) */
 
 #ifdef READLINE
