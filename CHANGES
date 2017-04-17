@@ -17,7 +17,8 @@ EB    3- GP was incorrectly issuing fflush(NULL) [#1913]                  [F62]
          subst(x+O(x^2),x,0*x) -> 1 + O(x)   [ instead of 0 ]
          subst(x+O(x^2),x,Mod(0,3)*x) -> O(x^0) [ instead of Mod(0,3) ]
       10- valuation(Mod(0,3)*x,x) -> 0 [ instead of oo ]                  [F69]
-      11- Vecsmall(t_STR with extended (8-bit) ASCII) -> platform dependent
+      11- factor(x^2 * (1+O(5^2))) -> domain error                        [F70]
+      12- Vecsmall(t_STR with extended (8-bit) ASCII) -> platform dependent
           + can't be converted back with Strchr                           [F72]
 
 Done for version 2.9.2 (released 5/4/2017):
