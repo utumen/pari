@@ -3495,34 +3495,41 @@ static long
 Fp_log_sieve(struct Fp_log_rel *r, GEN C, GEN c, GEN Ci, GEN ci, GEN pr, GEN sz)
 {
   struct pari_mt pt;
-  long i;
+  long i, j, nb = 0;
   GEN worker = snm_closure(is_entry("_Fp_log_sieve_worker"),
                mkvecn(7, utoi(r->prmax), C, c, Ci, ci, pr, sz));
   long running, pending = 0;
+  GEN W = zerovec(r->nbmax);
   mt_queue_start(&pt, worker);
-  for (i = 0; (running = (r->nbrel < r->nbmax)) || pending; i++)
+  for (i = 0; (running = (nb < r->nbmax)) || pending; i++)
   {
-    GEN L, done;
-    long ll, m;
-    mt_queue_submit(&pt, 0, running ? mkvec(stoi(i)): NULL);
-    done = mt_queue_get(&pt, NULL, &pending);
-    if (!done) continue;
-    L = done; ll = lg(L);
-    if (ll == 1) continue;
-    for (m=1; m<ll; m++)
-    {
-       GEN Lm = gel(L,m), h = gel(Lm, 1), v = gel(Lm, 2);
-       if (r->nbrel == r->nbmax) break;
-       if (v[1] == 1)
-         addifsmooth1(r, h, v[2], v[3]);
-       else
-         addifsmooth2(r, h, v[2], v[3]);
-    }
+    GEN done;
+    long idx;
+    mt_queue_submit(&pt, i, running ? mkvec(stoi(i)): NULL);
+    done = mt_queue_get(&pt, &idx, &pending);
+    if (!done || lg(done)==1) continue;
+    gel(W, idx+1) = done;
+    nb += lg(done)-1;
     if (DEBUGLEVEL && (i&127)==0)
-      err_printf("%ld%% ",100*r->nbrel/(r->nbmax));
+      err_printf("%ld%% ",100*nb/r->nbmax);
   }
   mt_queue_end(&pt);
-  return i;
+  for(j = 1; j <= i && r->nbrel < r->nbmax; j++)
+  {
+    long ll, m;
+    GEN L = gel(W,j);
+    if (isintzero(L)) continue;
+    ll = lg(L);
+    for (m=1; m<ll && r->nbrel < r->nbmax ; m++)
+    {
+      GEN Lm = gel(L,m), h = gel(Lm, 1), v = gel(Lm, 2);
+      if (v[1] == 1)
+        addifsmooth1(r, h, v[2], v[3]);
+      else
+        addifsmooth2(r, h, v[2], v[3]);
+    }
+  }
+  return j;
 }
 
 static GEN
