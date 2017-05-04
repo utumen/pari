@@ -515,50 +515,47 @@ Flxq_log_Coppersmith_worker(GEN u, long i, GEN V, GEN R)
 static GEN
 Flxq_log_Coppersmith(long nbrel, long r, GEN T, ulong p)
 {
-  pari_sp av;
   long dT = degpol(T);
   long h = dT/p, d = dT-(h*p);
   GEN R = Flx_sub(Flx_shift(pol1_Flx(T[1]), dT), T, p);
   GEN u = zero_zv(dT+2);
-  GEN done;
-  long nbtest = 0, rel = 0;
-  GEN M = cgetg(nbrel+1, t_VEC);
-  long i = 1;
+  long nbtest = 0, rel;
+  GEN M, W = zerovec(nbrel);
+  long i, j;
   GEN worker = snm_closure(is_entry("_Flxq_log_Coppersmith_worker"),
-               mkvec2(mkvecsmall5(r,h,d,p,dT), R));
+               mkvec2(mkvecsmall5(r, h, d, p, dT), R));
   struct pari_mt pt;
-  long running, pending = 0, stop=0;
+  long running, pending = 0;
   if (DEBUGLEVEL) err_printf("Coppersmith (R = %ld): ",degpol(R));
   mt_queue_start(&pt, worker);
-  av = avma;
-  while ((running = !stop) || pending)
+  for (rel=0, i=0; (running = (rel<=nbrel)) || pending; i++)
   {
-    GEN L;
-    long l, j;
-    Flx_cnext(u, p);
-    Flx_renormalize_inplace(u, dT+2);
-    mt_queue_submit(&pt, 0, running ? mkvec2(u, stoi(i)): NULL);
-    done = mt_queue_get(&pt, NULL, &pending);
+    GEN L, done;
+    long idx, ll;
+    Flx_cnext(u, p); Flx_renormalize_inplace(u, dT+2);
+    mt_queue_submit(&pt, i, running ? mkvec2(u, stoi(i)): NULL);
+    done = mt_queue_get(&pt, &idx, &pending);
     if (!done) continue;
-    L = gel(done, 2); nbtest += itos(gel(done,1));
-    l = lg(L);
-    if (l > 1)
-    {
-      for (j=1; j<l; j++)
-      {
-        if (rel>nbrel) break;
-        gel(M,++rel) = gel(L,j);
-        if (DEBUGLEVEL && (rel&511UL)==0)
-          err_printf("%ld%%[%ld] ",rel*100/nbrel,i);
-      }
-      av = avma;
-    }
-    else avma = av;
-    if (rel>nbrel) stop = 1;
-    i++;
+    nbtest += itos(gel(done,1));
+    L  = gel(done,2); ll = lg(L)-1;
+    if (ll == 0) continue;
+    gel(W, idx+1) = L;
+    rel += ll;
+    if (DEBUGLEVEL && (rel&511UL)<ll)
+      err_printf("%ld%%[%ld] ",rel*100/nbrel,i);
   }
   mt_queue_end(&pt);
   if (DEBUGLEVEL) err_printf(": %ld tests\n", nbtest);
+  M = cgetg(nbrel+1, t_VEC);
+  for (rel=1, j=1; j<=i && rel<=nbrel; j++)
+  {
+    long l,m;
+    GEN L = gel(W,j);
+    if (isintzero(L)) continue;
+    l = lg(L);
+    for (m=1; m<l && rel<=nbrel; m++)
+      gel(M,rel++) = gel(L,m);
+  }
   return M;
 }
 
