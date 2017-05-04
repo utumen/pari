@@ -124,7 +124,7 @@ factorel(GEN h, ulong p)
   return mkmat2(p2, e2);
 }
 
-static void
+static long
 Flx_addifsmooth3(struct Flxq_log_rel *r, GEN h, long u, long v, long w, ulong p)
 {
   long off = r->off;
@@ -136,8 +136,7 @@ Flx_addifsmooth3(struct Flxq_log_rel *r, GEN h, long u, long v, long w, ulong p)
           vecsmall_concat(gel(z,1),mkvecsmall3(off+u,off+v,off+w)),
           vecsmall_concat(gel(z,2),mkvecsmall3(-1,-1,-1))));
   gel(r->rel,++r->nbrel) = z;
-  if (DEBUGLEVEL && (r->nbrel&511UL)==0)
-    err_printf("%ld%% ",r->nbrel*100/r->nbexp);
+  return r->nbrel==r->nb || r->nbrel==r->nbmax;
 }
 
 static void
@@ -212,33 +211,43 @@ Flxq_log_cubic(struct Flxq_log_rel *r, GEN C, GEN R, ulong p)
 {
   long l = lg(C);
   GEN a = zero_zv(l); /*We allocate one extra word to catch overflow*/
-  long i, nb = r->nb;
+  long i, j, nb=0;
   GEN worker = snm_closure(is_entry("_Flxq_log_cubic_worker"),
                mkvec4(stoi(r->r), C, R, utoi(p)));
+  GEN W = zerovec(r->nbmax+1);
   struct pari_mt pt;
   long running, pending = 0;
   mt_queue_start(&pt, worker);
-  for (i = 0; (running = !(r->nbrel>=r->nb || r->nbrel>=r->nbmax)) || pending; i++, Flx_cnext(a, p))
+  for (i = 0; (running = !(nb>=r->nb+i || nb>=r->nbmax)) || pending; i++, Flx_cnext(a, p))
   {
     GEN L, done;
-    long ll, m, rnb;
+    long ll, idx;
     Flx_renormalize_inplace(a, l+1);
-    mt_queue_submit(&pt, ++nb, running ? mkvec2(a, stoi(i)): NULL);
-    done = mt_queue_get(&pt, &rnb, &pending);
+    mt_queue_submit(&pt, i, running ? mkvec2(a, stoi(i)): NULL);
+    done = mt_queue_get(&pt, &idx, &pending);
     if (!done) continue;
     r->nbtest += itos(gel(done, 1));
-    L = gel(done, 2); ll = lg(L);
-    if (ll == 1) continue;
-    r->nb = rnb;
+    L = gel(done, 2); ll = lg(L)-1;
+    if (ll == 0) continue;
+    nb += ll;
+    gel(W, idx+1) = L;
+    if (DEBUGLEVEL && (nb&511UL)<ll)
+      err_printf("%ld%% ",nb*100/r->nbexp);
+  }
+  mt_queue_end(&pt);
+  for (j = 1; j<=i; j++)
+  {
+    long m, ll;
+    GEN L = gel(W, j);
+    r->nb++;
+    if (isintzero(L)) continue;
+    ll = lg(L);
     for (m=1; m<ll; m++)
     {
        GEN Lm = gel(L,m), h = gel(Lm, 1), v = gel(Lm, 2);
-       if (r->nbrel>=r->nbmax) break;
-       Flx_addifsmooth3(r, h, v[1], v[2], v[3], p);
+       if (Flx_addifsmooth3(r, h, v[1], v[2], v[3], p)) { j=i+1; break; }
     }
-    err_printf("%ld:%ld:%ld ", i,r->nb,r->nbrel);
   }
-  mt_queue_end(&pt);
 }
 
 static GEN
