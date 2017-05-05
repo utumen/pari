@@ -211,14 +211,14 @@ Flxq_log_cubic(struct Flxq_log_rel *r, GEN C, GEN R, ulong p)
 {
   long l = lg(C);
   GEN a = zero_zv(l); /*We allocate one extra word to catch overflow*/
-  long i, j, nb=0;
+  long i, j, nb=0, lasti=0, stop=0;
   GEN worker = snm_closure(is_entry("_Flxq_log_cubic_worker"),
                mkvec4(stoi(r->r), C, R, utoi(p)));
   GEN W = zerovec(r->nbmax+1);
   struct pari_mt pt;
   long running, pending = 0;
   mt_queue_start(&pt, worker);
-  for (i = 0; (running = !(nb>=r->nb+i || nb>=r->nbmax)) || pending; i++, Flx_cnext(a, p))
+  for (i = 0; (running = !(stop || nb>=r->nbmax)) || pending; i++, Flx_cnext(a, p))
   {
     GEN L, done;
     long ll, idx;
@@ -228,11 +228,22 @@ Flxq_log_cubic(struct Flxq_log_rel *r, GEN C, GEN R, ulong p)
     if (!done) continue;
     r->nbtest += itos(gel(done, 1));
     L = gel(done, 2); ll = lg(L)-1;
-    if (ll == 0) continue;
-    nb += ll;
     gel(W, idx+1) = L;
-    if (DEBUGLEVEL && (nb&511UL)<ll)
-      err_printf("%ld%% ",nb*100/r->nbexp);
+    if (idx==lasti)
+    {
+      long k,l;
+      for (k=idx; k<=i; k++)
+      {
+        GEN Wk = gel(W,k+1);
+        if (isintzero(Wk)) break;
+        l = lg(Wk)-1;
+        nb += l;
+        if (DEBUGLEVEL && (nb&511UL)<l)
+          err_printf("%ld%% ",nb*100/r->nbexp);
+        if (nb>=r->nb+k) { stop=1; break; }
+      }
+      lasti = k;
+    }
   }
   mt_queue_end(&pt);
   for (j = 1; j<=i; j++)
@@ -240,7 +251,7 @@ Flxq_log_cubic(struct Flxq_log_rel *r, GEN C, GEN R, ulong p)
     long m, ll;
     GEN L = gel(W, j);
     r->nb++;
-    if (isintzero(L)) continue;
+    if (isintzero(L)) break;
     ll = lg(L);
     for (m=1; m<ll; m++)
     {
