@@ -221,13 +221,13 @@ Flxq_log_cubic(struct Flxq_log_rel *r, GEN C, GEN R, ulong p)
   for (i = 0; (running = !(stop || nb>=r->nbmax)) || pending; i++, Flx_cnext(a, p))
   {
     GEN L, done;
-    long ll, idx;
+    long idx;
     Flx_renormalize_inplace(a, l+1);
     mt_queue_submit(&pt, i, running ? mkvec2(a, stoi(i)): NULL);
     done = mt_queue_get(&pt, &idx, &pending);
     if (!done) continue;
     r->nbtest += itos(gel(done, 1));
-    L = gel(done, 2); ll = lg(L)-1;
+    L = gel(done, 2);
     gel(W, idx+1) = L;
     if (idx==lasti)
     {
