@@ -24,6 +24,7 @@ EB    3- GP was incorrectly issuing fflush(NULL) [#1913]                  [F62]
 BA    14- [pthread] do not use pthread when nbthreads=1                   [F74]
       15- sumdiv(arg. in factored form, k < 0) => error or wrong result   [F75]
       16- Mod(0,1)^0 -> invalid t_INTMOD                                  [F76]
+      17- gamma and lngamma inaccurate near negative integers             [F77]
 
 Done for version 2.9.2 (released 5/4/2017):
 [last column crossreferences current development release 2.10.0]
