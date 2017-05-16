@@ -25,6 +25,7 @@ BA    14- [pthread] do not use pthread when nbthreads=1                   [F74]
       15- sumdiv(arg. in factored form, k < 0) => error or wrong result   [F75]
       16- Mod(0,1)^0 -> invalid t_INTMOD                                  [F76]
       17- gamma and lngamma inaccurate near negative integers             [F77]
+BA    18- nfisisom, nfisincl and factor were still using factornf         [F78]
 
 Done for version 2.9.2 (released 5/4/2017):
 [last column crossreferences current development release 2.10.0]
