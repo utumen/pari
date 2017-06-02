@@ -1,0 +1,19 @@
+Function: ecpp
+Section: number_theoretical
+C-Name: ecpp
+Prototype: GDGD&
+Help: ecpp(N, {param = NULL}): Return a primality certificate for N > 2^trust using ECPP.
+Doc:
+ Return a certificate which proves the primality of $N$, provided the user can check themselves if an integer less than $2^32$ is prime. Such a certificate is a vector whose components are of the form \kbd{[N, D, [m, q], [E, P]]} where $E = $\kbd{[a, b]} and $P = $\kbd{[x, y]}. This certificate follows the structure discussed in section 10 of Atkin-Morain (1992). These describe the data needed by the following theorem to prove the primality of $N$:
+
+ Let $N > 2$. The integer $N$ is prime if there exists integers $m$ and $q$, an elliptic curve $E: y^2 = x^3 + ax + b$ modulo $N$, and a point $P: (x, y)$ on the elliptic curve satisfying the following:
+
+ \item $q > (N^{1/4} + 1)^{1/2}$ is a prime factor of $m$
+
+ \item $mP = \infty$ and $(m/q)P \neq 0$.
+
+ \bprog
+ ? N = 10^35 + 69;
+ ? ecpp(N)
+ %2 = [[100000000000000000000000000000000069, -3, [99999999999999999453132088964547996, 33743830764501150277], [[0, 48628880144404900117988264383484645], [85879361171479003525357466488830132, 78700149036277555062666157694235064]]], [33743830764501150277, -3, [33743830776111980697, 45959444779], [[0, 19231768007083716812], [28790175718532875438, 4611846722430245079]]], [45959444779, -3, [45959744377, 2603509], [[0, 29648702530], [15941073101, 42160108908]]]]
+ @eprog

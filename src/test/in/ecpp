@@ -1,0 +1,4 @@
+default(parisize,256000000);
+setrand(2017);N=randomprime([2^1000,2^1001]);
+cert=ecpp(N);
+1/ecppiscert(cert);
