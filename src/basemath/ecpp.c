@@ -1461,14 +1461,14 @@ D_collectcards(GEN N, GEN param, GEN Dinfo, GEN sqrtlist, GEN y, GEN *Dmbatch)
 
   /* A3: Get square root of D mod N. */
   timer_start(&A3);
-  GEN sqrt = D_find_discsqrt(N, param, Dinfo, sqrtlist, y);
-  dbg_mode() if( equalii(Fp_sqr(sqrt, N), Fp_red(D, N)) ) pari_err(e_BUG, "D_find_discsqrt");
+  GEN sqrtofDmodN = D_find_discsqrt(N, param, Dinfo, sqrtlist, y);
+  dbg_mode() if( !equalii(Fp_sqr(sqrtofDmodN, N), Fp_red(D, N)) ) pari_err(e_BUG, "D_find_discsqrt");
   T_A3 += timer_delay(&A3);
   C_A3 ++;
 
   /* A5: Use the square root to use cornacchia to find the solution to U^2 + |D|V^2 = 4N. */
   timer_start(&A5);
-  long corn_succ = cornacchia2_sqrt( absi(D), N, sqrt, &U, &V);
+  long corn_succ = cornacchia2_sqrt( absi(D), N, sqrtofDmodN, &U, &V);
   T_A5 += timer_delay(&A5);
   C_A5 ++;
   if( !corn_succ ) return 0;
