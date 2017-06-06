@@ -169,7 +169,28 @@ longD_get_wD(long D)
 }
 
 /* Dinfo macros */
-/* FIXME: add comments on what D, h, bi, pd, Dfac are */
+
+/* Dinfo contains information related to the discirminant
+      D: the discriminant (D < 0)
+      h: the class number associated to D
+     bi: the "best invariant" for computing polclass(D, bi)
+         In particular, we choose this invariant to be the one
+           in which D is compatible
+           and the coefficients of polclass(D, bi) are minimized
+     pd: the degree of polclass
+         This is usually equal to h except when the invariant
+           is a double eta-quotient w_p,q and p|D and q|D.
+           In this special case, the degree is h/2.
+   Dfac: the prime factorization of D
+         Note that D can be factored as D = q0 q1* q2* ... qn*
+           where q0* = 1, 4, -4, 8
+             and qi* = 1 mod 4 and |qi| is a prime
+         The prime factorization is implemented as a vecsmall
+           listing the indices of the qi* as they appear in
+           the primelist. If q0* = 1, the first component of
+           this vecsmall contains the index of q1*. Otherwise,
+           it contains the index of q0*.
+*/
 
 INLINE long
 Dinfo_get_D(GEN Dinfo)
@@ -197,9 +218,12 @@ Dinfo_get_Dfac(GEN Dinfo)
 /*            i |   1 |   2 |   3 |   4 |   5 |   6 |   7 |   8 |   9 |  10 |  11 |
    -------------+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+
    primelist[i] |   8 |  -4 |  -8 |  -3 |   5 |  -7 | -11 |  13 |  17 | -19 | -23 |
-   indexlist[i] | XXX | XXX |   4 | XXX |   5 | XXX |   6 | XXX |   0 | XXX |   7 |
+
+              i |   1 |   2 |   3 |   4 |   5 |   6 |   7 |   8 |   9 |  10 |  11 |
+              p |   3 |   5 |   7 |   9 |  11 |  13 |  15 |  17 |  19 |  21 |  23 |
    -------------+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+
-   FIXME: make indexlist more compact. note that it only keeps track of odd primes!
+   indexlist[i] |   4 |   5 |   6 | XXX |   7 |   8 | XXX |   9 |  10 | XXX |  11 |
+   -------------+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+
 */
 
 static GEN
@@ -231,27 +255,12 @@ p_to_index(long p, GEN indexlist){
     if(p == -4) return 2;
     if(p == -8) return 3;
   }
-  return uel(indexlist, labs(p));
+  return uel(indexlist, (labs(p))/2 );
 }
 
 INLINE long
 index_to_p(long i, GEN primelist){
-  switch(i){
-    case 1: return  8;
-    case 2: return -4;
-    case 3: return -8;
-    default: return primelist[i];
-  }
-}
-
-INLINE GEN
-pvec_to_indexvec(GEN pvec, GEN indexlist){
-  long lgpvec = lg(pvec);
-  GEN indexvec = cgetg(lgpvec, t_VECSMALL);
-  long i;
-  for(i = 1; i < lgpvec; i++)
-    uel(indexvec, i) = uel( indexlist, labs(pvec[i]) );
-  return indexvec;
+  return primelist[i];
 }
 
 INLINE GEN
@@ -262,10 +271,10 @@ primelist_to_indexlist(GEN primelist){
   GEN indexlist;
 
   if(maxprime < 8) maxprime = 8;
-  indexlist = zero_zv(maxprime);
-  for(i = 1; i < lgprimelist; i++){
+  indexlist = zero_zv(maxprime/2);
+  for(i = 4; i < lgprimelist; i++){
     long p = labs(primelist[i]);
-    uel(indexlist, p) = i;
+    uel(indexlist, p/2) = i;
   }
   return indexlist;
 }
@@ -634,9 +643,7 @@ ecpp_disclist_init(long maxsqrt, long maxdisc, GEN primelist)
 {
   pari_sp av = avma;
   long i;
-
   GEN indexlist = primelist_to_indexlist(primelist);
-
   long N;
   long b = maxdisc;
   if (b < 510510UL) N = 7;
@@ -1854,7 +1861,7 @@ ecpp_step1(GEN N, GEN param)
 
   long i;
   long lgret = depth+1;
-
+  /* FIXME: move to function flatten cert */
   GEN ret = cgetg(lgret, t_VEC);
   GEN x = downrun;
   for(i = 1; i < lgret; i++){
@@ -1913,6 +1920,7 @@ ecpp(GEN N, GEN para, GEN* X0)
   // while(1){
     // dbg_mode() ecpp_printparam(param);
     step1 = ecpp_step1(N, param);
+    if(step1 == NULL) return strtoGENstr("FAIL");
     // if(step1 == NULL) ecpp_param_increase(&param); /* FIXME */
     // else break;
   // }
@@ -1986,6 +1994,11 @@ cert_out(GEN x)
 static GEN
 magma_print(const char *s)
 {
+  /* FIXME */
+  // GEN str = cgetg(,t_STR)
+  // char *ret = GSTR(str);
+  /* ***** */
+
   long count = 0;
   long length = 0;
   long i;
