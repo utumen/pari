@@ -389,7 +389,7 @@ INLINE void
 ecpp_param_set_bitgain(GEN param, ulong x)
 { umael(param, 2, 2) = x; }
 
-/*FIXME: decide what to do (left branches) */
+/* FIXME: decide what to do (left branches) */
 INLINE GEN
 primorial_vec(ulong x)
 {
@@ -1420,7 +1420,7 @@ NUV_find_mvec(GEN N, GEN U, GEN V, long wD)
 
 /* Returns number of cardinalities collected. */
 static long
-D_collectcards(GEN N, GEN param, GEN Dinfo, GEN sqrtlist, GEN y, GEN *Dmbatch)
+D_collectcards(GEN N, GEN param, GEN Dinfo, GEN sqrtlist, GEN y, GEN Dmbatch)
 {
 
   long j;
@@ -1446,15 +1446,13 @@ D_collectcards(GEN N, GEN param, GEN Dinfo, GEN sqrtlist, GEN y, GEN *Dmbatch)
 
   /* A2: Check (p*|N) = 1 for all p.
      This is equivalent to checking (N|p) = 1. */
-  // long p;
   timer_start(&A2);
-  // for(p = iter_primefac_init(param, &G); !iter_primefac_done(param, G); p = iter_primefac_next(param, &G)) if(krosi(p, N) != 1) return 0;
   long i;
   GEN Dfac = Dinfo_get_Dfac(Dinfo);
   long lgDfac = lg(Dfac);
   for(i = 1; i < lgDfac; i++){
     long p = index_to_p(uel(Dfac, i), primelist);
-    if(krosi( p, N) != 1) return 0;
+    if(krosi(p, N) != 1) return 0;
   }
   T_A2 += timer_delay(&A2);
   C_A2 ++;
@@ -1462,7 +1460,7 @@ D_collectcards(GEN N, GEN param, GEN Dinfo, GEN sqrtlist, GEN y, GEN *Dmbatch)
   /* A3: Get square root of D mod N. */
   timer_start(&A3);
   GEN sqrtofDmodN = D_find_discsqrt(N, param, Dinfo, sqrtlist, y);
-  dbg_mode() if( !equalii(Fp_sqr(sqrtofDmodN, N), Fp_red(D, N)) ) pari_err(e_BUG, "D_find_discsqrt");
+  dbg_mode() if( !equalii(Fp_sqr(sqrtofDmodN, N), Fp_red(D, N)) ) pari_err_BUG("D_find_discsqrt");
   T_A3 += timer_delay(&A3);
   C_A3 ++;
 
@@ -1480,7 +1478,7 @@ D_collectcards(GEN N, GEN param, GEN Dinfo, GEN sqrtlist, GEN y, GEN *Dmbatch)
   /* A6: Collect the w(D) possible cardinalities of elliptic curves over F_N whose discriminant is D. */
   long wD = D_get_wD(D);
   GEN mvec = NUV_find_mvec(N, U, V, wD);
-  for(j = 1; j < lg(mvec); j++) vectrunc_append( *Dmbatch,  mkvec2(Dinfo, gel(mvec, j)) );
+  for(j = 1; j < lg(mvec); j++) vectrunc_append(Dmbatch, mkvec2(Dinfo, gel(mvec, j)) );
   T_A6 += timer_delay(&A6);
   C_A6 ++;
 
@@ -1519,6 +1517,7 @@ gains_bits(GEN q, long goal)
   else return 0;
 }
 
+/* FIXME: merge into two functions. tablesearch? ZV_search? */
 static long
 binsearch_atleast_qlo(GEN v, long lo, long hi, GEN qlo)
 {
@@ -1548,7 +1547,7 @@ Dmqvec_slice_Dmqvec(GEN N, GEN Dmqvec, GEN param)
 {
   pari_sp av = avma;
 
-  Dmqvec = gen_sort(Dmqvec, NULL, &sort_Dmq_by_bits_gained);
+  Dmqvec = gen_sort(Dmqvec, NULL, &sort_Dmq_by_bits_gained); /* FIXME: sort more precisely */
   long lgDmqvec = lg(Dmqvec);
   GEN qvec = Dmqvec_to_qvec(Dmqvec);
 
@@ -1556,7 +1555,7 @@ Dmqvec_slice_Dmqvec(GEN N, GEN Dmqvec, GEN param)
   long lo_ind = binsearch_atleast_qlo(qvec, 1, lgDmqvec-1, qlo);
   if(lo_ind == -1){ avma = av; return NULL; }
 
-  long bitgain = 1;
+  long bitgain = 1; /* FIXME: make it definable by the user */
   long goal = expi(N)-bitgain;
   long hi_ind = binsearch_gains_bits(qvec, 1, lgDmqvec-1, goal);
 
@@ -1651,15 +1650,30 @@ Dmq_isgoodq(GEN v)
   long is_pseudoprime = BPSW_psp_nosmalldiv(q);
   T_B3 += timer_delay(&B3);
   C_B3 ++;
-
   return is_pseudoprime; /* did not find for this m */
 }
 
+/* Dmq macros */
+
+INLINE long
+Dmq_get_longD(GEN Dmq)
+{ return gmael(Dmq, 1, 1)[1]; }
+
+INLINE GEN
+Dmq_get_D(GEN Dmq)
+{ return stoi(Dmq_get_longD(Dmq)); }
+
+INLINE GEN
+Dmq_get_m(GEN Dmq)
+{ return gel(Dmq, 2); }
+
+INLINE GEN
+Dmq_get_q(GEN Dmq)
+{ return gel(Dmq, 3); }
+
 INLINE long
 Dmq_get_cnum(GEN Dmq)
-{
-  return umael3(Dmq, 1, 1, 2);
-}
+{ return gmael(Dmq, 1, 1)[2]; }
 
 /* This is the downrun.
    It tries to find [N, D, m, q].
@@ -1729,6 +1743,7 @@ N_downrun_NDmq(GEN N, GEN param, long *depth)
   /* i determines which discriminant we are considering. */
   i = 1;
   long FAIL = 0;
+  /* FIXME: Simplify these loops. */
   while(!FAIL){
 
     /* Dmbatch begins "empty", but we keep the allocated memory. */
@@ -1743,9 +1758,9 @@ N_downrun_NDmq(GEN N, GEN param, long *depth)
     long last_i;
     while( i < lgdisclist ){
       if( earlyabort_cnum(param, maxcnum, depth, i) ) FAIL = 1;
-      if( FAIL ) break;
+      if( FAIL ) break; /* FIXME: merge with previous line? */
       GEN Dinfo = gel(disclist, i);
-      numcard += D_collectcards(N, param, Dinfo, sqrtlist, y, &Dmbatch);
+      numcard += D_collectcards(N, param, Dinfo, sqrtlist, y, Dmbatch);
       last_i = i++;
       if(numcard >= t) break;
     }
@@ -1773,7 +1788,9 @@ N_downrun_NDmq(GEN N, GEN param, long *depth)
     long lgDmqlist = lg(Dmqlist);
 
     /* If we are cheating by adding class numbers, sort by class number instead. */
-    if( maxcnum <= umael3(ecpp_param_get_disclist_raw(param), last_i, 1, 2) ) Dmqlist = gen_sort(Dmqlist, NULL, &sort_Dmq_by_cnum);
+    /* FIXME: compare poldegree instead of maxcnum*/
+    if( maxcnum <= umael3(ecpp_param_get_disclist_raw(param), last_i, 1, 2) )
+      Dmqlist = gen_sort(Dmqlist, NULL, &sort_Dmq_by_cnum);
 
     /* Check pseudoprimality before going down. */
     long bitgain = ecpp_param_get_bitgain(param);
@@ -1781,9 +1798,9 @@ N_downrun_NDmq(GEN N, GEN param, long *depth)
     for(j = 1; j < lgDmqlist; j++){
 
         GEN Dmq = gel(Dmqlist, j);
-        GEN D = stoi(gmael(Dmq, 1, 1)[1]);
-        GEN m = gel(Dmq, 2);
-        GEN q = gel(Dmq, 3);
+        GEN D = Dmq_get_D(Dmq);
+        GEN m = Dmq_get_m(Dmq);
+        GEN q = Dmq_get_q(Dmq);
 
         if(bitgain > expiN - expi(q)){
           dbg_mode() err_printf(ANSI_COLOR_BRIGHT_RED "  x" ANSI_COLOR_RESET);
@@ -1827,7 +1844,7 @@ N_downrun_NDmq(GEN N, GEN param, long *depth)
 
 /* This call the first downrun.
    Then unravels the skeleton of the certificate.
-  This returns a vector of the form [N, D, m, q]. */
+   This returns a vector of the form [N, D, m, q]. */
 static GEN
 ecpp_step1(GEN N, GEN param)
 {
@@ -2112,9 +2129,8 @@ primo_out(GEN x)
   return strtoGENstr(ret.string);
 }
 
-/* functions post-ecpp */
+/* functions related to the certificate */
 
-/* These verify that the ECPP certificate whether cert is a valid ECPP certificate. */
 GEN
 ecpp_cert(GEN cert, long flag, ulong trustbits)
 {
