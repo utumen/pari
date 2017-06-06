@@ -168,8 +168,6 @@ longD_get_wD(long D)
   return 2;
 }
 
-/* Dinfo macros */
-
 /* Dinfo contains information related to the discirminant
       D: the discriminant (D < 0)
       h: the class number associated to D
@@ -279,8 +277,48 @@ primelist_to_indexlist(GEN primelist){
   return indexlist;
 }
 
-/* param macros */
-/* FIXME: explain what param is */
+/* param contains precomputations
+   needed for ecpp to function efficiently
+
+   You will need to set the following variables:
+   * B_d .. discriminant smoothness bound
+   * u_d .. discriminant upper bound
+   * u_h .. class number upper bound
+   * u_t .. trial division upper bound
+   * k .... batch size parameter
+   * g .... bit gain requirement
+   * n .... trusted number of bits
+
+   The discriminants D < 0 to be precomputed
+   must satisfy the following parameters:
+   * D must be (B_d)-smooth.
+   * |D| < u_d
+   * h(D) < u_h
+   These discriminants are arranged using sort_disclist.
+
+   For every good D, we collect the possible
+   cardinalities m for elliptic curves over F_N
+   whose j-invariant is a root of the Hilbert
+   class polynomial of Q(sqrt(D)) modulo N.
+   We will collect at most |log2(N)/2^k|
+   cardinalities before proceeding to the next
+   phase.
+
+   After this, we will attempt to express the m's
+   we found as
+     m = q s_1 s_2 s_3 ... s_n
+   such that
+     * q > (N^1/4 + 1)^2
+     * q is pseudoprime
+     * s_i < u_t for all i
+     * log2(m) - log2(q) > g
+   If none of the m's can be expressed this way,
+   we start collecting m's again.
+
+   At this point, we should have q, which is a
+     pseudoprime. If q < 2^n then we do not find
+     a certificate for it anymore.
+*/
 
 INLINE ulong
 ecpp_param_get_maxsqrt(GEN param)
@@ -295,16 +333,12 @@ ecpp_param_get_maxcnum(GEN param)
 { return umael3(param, 1, 1, 3); }
 
 INLINE ulong
-ecpp_param_get_maxnumfact(GEN param)
+ecpp_param_get_primelistlen(GEN param)
 { return umael3(param, 1, 1, 4); }
 
 INLINE ulong
-ecpp_param_get_primelistlen(GEN param)
-{ return umael3(param, 1, 1, 5); }
-
-INLINE ulong
 ecpp_param_get_disclistlen(GEN param)
-{ return umael3(param, 1, 1, 6); }
+{ return umael3(param, 1, 1, 5); }
 
 INLINE GEN
 ecpp_param_get_primelist(GEN param)
@@ -367,14 +401,6 @@ ecpp_param_set_maxdisc(GEN param, ulong x)
 INLINE void
 ecpp_param_set_maxcnum(GEN param, ulong x)
 { umael3(param, 1, 1, 3) = x; }
-
-/*FIXME: remove */
-INLINE void
-ecpp_param_set_maxnumfact(GEN param, ulong x)
-{
-  if(x > 20) pari_warn(warner, "ecppset(-,4): Discriminants we can compute wont have that many prime factors.");
-  umael3(param, 1, 1, 4) = x;
-}
 
 static GEN
 ecpp_disclist_init(long maxsqrt, long maxdisc, GEN primelist);
@@ -493,12 +519,11 @@ ecpp_param_get(GEN param, long i)
     case 1: return ecpp_param_get_maxsqrt(param);
     case 2: return ecpp_param_get_maxdisc(param);
     case 3: return ecpp_param_get_maxcnum(param);
-    case 4: return ecpp_param_get_maxnumfact(param);
-    case 5: return 0;
-    case 6: return ecpp_param_get_batchsize(param);
-    case 7: return ecpp_param_get_tdivbd(param);
-    case 8: return ecpp_param_get_bitgain(param);
-    case 9: return ecpp_param_get_trustbits(param);
+    case 4: return 0;
+    case 5: return ecpp_param_get_batchsize(param);
+    case 6: return ecpp_param_get_tdivbd(param);
+    case 7: return ecpp_param_get_bitgain(param);
+    case 8: return ecpp_param_get_trustbits(param);
   }
   pari_err_FLAG("ecppget");
   return -1; /* LCOV_EXCL_LINE */
@@ -510,7 +535,7 @@ ecpp_param_get_all(GEN param)
   long i;
   pari_sp av = avma;
   GEN ret = cgetg(10, t_VECSMALL);
-  for(i = 1; i <= 9; i++) uel(ret, i) = ecpp_param_get(param, i);
+  for(i = 1; i <= 8; i++) uel(ret, i) = ecpp_param_get(param, i);
   return gerepilecopy(av, ret);
 }
 
@@ -811,7 +836,7 @@ ecpp_param_set_all(GEN x)
 
   if(x != NULL){
     long i;
-    for(i = 1; i <= 9; i++){
+    for(i = 1; i <= 8; i++){
       if(typ(x) == t_VEC)      ecpp_param_set(p_all, i, itos(gel(x, i)));
       if(typ(x) == t_VECSMALL) ecpp_param_set(p_all, i,      uel(x, i) );
     }
@@ -835,21 +860,18 @@ ecpp_param_set(GEN param, long i, long x)
       ecpp_param_set_maxcnum(param, x);
       break;
     case 4:
-      ecpp_param_set_maxnumfact(param, x);
-      break;
-    case 5:
       ecpp_param_set_disclist(param);
       break;
-    case 6:
+    case 5:
       ecpp_param_set_batchsize(param, x);
       break;
-    case 7:
+    case 6:
       ecpp_param_set_tdivbd(param, x);
       break;
-    case 8:
+    case 7:
       ecpp_param_set_bitgain(param, x);
       break;
-    case 9:
+    case 8:
       ecpp_param_set_trustbits(param, x);
       break;
     default:
@@ -1016,8 +1038,8 @@ ecpp_param_init(GEN N, GEN param)
 {
     if(param == NULL){
       GEN ret;
-      if(expi(N) <= 1500) ret = ecpp_param_set_all(mkvecsmalln(9, 1500, 2250000, 32, 0, 0, 5, 5000000, 1, 32) );
-      else ret = ecpp_param_set_all(mkvecsmalln(9, 20000, 500000, 32, 4, 0, 5, 50000000, 1, 32) );
+      if(expi(N) <= 1500) ret = ecpp_param_set_all(mkvecsmalln(8, 1500, 2250000, 32, 0, 5, 5000000, 1, 32) );
+      else ret = ecpp_param_set_all(mkvecsmalln(8, 20000, 500000, 32, 0, 5, 50000000, 1, 32) );
       return ret;
     }else{
       /* FIXME: Check if param is valid. */
@@ -2046,10 +2068,11 @@ magma_out(GEN x)
     GEN E = cert_get_E(xi);
     GEN P = cert_get_P(xi);
     GEN Pmagma = mkvec3(gel(P,1), gel(P,2), gen_1);
-    GEN qmagma = mkvecn(1, mkvec2(q, gen_1));
+    GEN qmagma = mkvec(mkvec2(q, gen_1)); /* FIXME */
     gel(vec, i) = mkvecn(7, N, D, gen_m1, m, E, Pmagma, qmagma); /* FIXME */
   }
-  return magma_print(pari_sprintf("%Ps", vec));
+  // return magma_print(pari_sprintf("%Ps", vec));
+  return magma_print(GSTR(GENtoGENstr(vec)));
 }
 
 static GEN
@@ -2154,7 +2177,7 @@ ecpp_cert(GEN cert, long flag, ulong trustbits)
   }
 }
 
-long
+long /* FIXME */
 ecpp_iscert(GEN cert, ulong trustbits)
 {
 
@@ -2181,11 +2204,14 @@ ecpp_iscert(GEN cert, ulong trustbits)
     /* Check if N is not divisible by 2 or 3 */
     if( !isint1( gcdii(N, stoi(6)) ) ) return 0;
 
+    /* W must be in the Hasse interval and other checks */
+
     /* Check if N matches the q from the previous entry. */
     if(i > 1 && !equalii(N, q)){
       dbg_mode() pari_warn(warner, "ecppiscert: N of one entry does not match q of the previous", i);
       return 0;
     }
+
 
     m = cert_get_m(certi);
     if( typ(m) != t_INT ) pari_err(e_TYPE, "ecppiscert", m);
@@ -2210,10 +2236,14 @@ ecpp_iscert(GEN cert, ulong trustbits)
     long cnd3 = ( ell_is_inf( FpE_mul(P, m, a, N) ) );
     long cnd4 = ( !ell_is_inf( FpE_mul(P, s, a, N) ) );
     if(cnd1 == 0 || cnd2 == 0 || cnd3 == 0 || cnd4 == 0){
-      if(cnd1 == 0) dbg_mode() pari_warn(warner, "ecppiscert: q does not divide m", i);
-      if(cnd2 == 0) dbg_mode() pari_warn(warner, "ecppiscert: q <= (N^(1/4) + 1)^2", i);
-      if(cnd3 == 0) dbg_mode() pari_warn(warner, "ecppiscert: mP != 0", i);
-      if(cnd4 == 0) dbg_mode() pari_warn(warner, "ecppiscert: (m/q)P == 0", i);
+      // if(cnd1 == 0) pari_err_DOMAIN("ecppiscert", "q", "does not divide m =", m, q);
+      // if(cnd2 == 0) pari_err_DOMAIN("ecppiscert", "q", "<= (N^(1/4) + 1)^2 =", ecpp_qlo(N), q);
+      // if(cnd3 == 0) pari_err_DOMAIN("ecppiscert", "mP", "!= ", gen_0, FpE_mul(P, m, a, N));
+      // if(cnd4 == 0) pari_err_DOMAIN("ecppiscert", "sP", "== ", gen_0, FpE_mul(P, s, a, N));
+      if(cnd1 == 0) pari_err_DOMAIN("ecppiscert", pari_sprintf("cert[%ld]", i), "q does not divide m", mkvec2(q, m), gel(cert, i));
+      if(cnd2 == 0) pari_err_DOMAIN("ecppiscert", pari_sprintf("cert[%ld]", i), "q <= (N^(1/4) + 1)^2 =", ecpp_qlo(N), gel(cert, i));
+      if(cnd3 == 0) pari_err_DOMAIN("ecppiscert", pari_sprintf("cert[%ld]", i), "mP != ", gen_0, gel(cert, i));
+      if(cnd4 == 0) pari_err_DOMAIN("ecppiscert", pari_sprintf("cert[%ld]", i), "sP == ", gen_0, gel(cert, i));
       avma = av;
       return 0;
     }
