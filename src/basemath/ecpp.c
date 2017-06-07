@@ -708,7 +708,6 @@ ecpp_disclist_init(long maxsqrt, long maxdisc, GEN primelist)
     if( modinv_degree(&p1, &p2, modinv) && (-D)%p1 == 0 && (-D)%p2 == 0 ) umael3(merge, i, 1, 4) = h/2;
   }
 
-  /* FIXME: just do one sort */
   merge = gen_sort(merge, NULL, &sort_disclist);
   return gerepilecopy(av, merge);
 }
@@ -1377,31 +1376,75 @@ ecpp_qlo(GEN N)
    This function returns a sliced vector containing only
      the components whose q > (N^1/4 + 1)^2. */
 static long
-atleast_qlo(GEN q, GEN qlo)
-{
-  if( cmpii(q, qlo) > 0) return 1;
-  else return 0;
-}
-
-static long
 gains_bits(GEN q, long goal)
 {
   if( expi(q) < goal ) return 1;
   else return 0;
 }
 
-/* FIXME: merge into two functions. tablesearch? ZV_search? */
 static long
-binsearch_atleast_qlo(GEN v, long lo, long hi, GEN qlo)
+zv_binsearch0(void *E, GEN (*f)(void* E, GEN x), GEN x)
 {
+  long lo = 1;
+  long hi = lg(x)-1;
   while(lo < hi){
-    long mi = lo + (hi - lo)/2;
-    if( atleast_qlo( gel(v, mi), qlo ) ) hi = mi;
-    else lo = mi + 1;
+    long mi = lo + (hi - lo)/2 + 1;
+    if( isint1(f(E,gel(x,mi))) ) lo = mi;
+    else hi = mi - 1;
   }
-  if( atleast_qlo( gel(v, lo), qlo ) ) return lo;
-  return -1;
+  if( isint1(f(E,gel(x,lo))) ) return lo;
+  return 0;
 }
+
+/* Assume that x is a vector such that
+   f(x) = 1 for x <= k
+   f(x) = 0 otherwise.
+   Return k.
+*/
+long
+zv_binsearch(GEN f, GEN x)
+{
+  return zv_binsearch0((void *) f, gp_call, x);
+}
+
+/* E is &qlo */
+GEN
+lessthan_qlo(void* E, GEN q)
+{
+  GEN qlo = E;
+  if( cmpii(q, (GEN)*qlo) < 0) return gen_1;
+  else return gen_0;
+}
+
+/* E is &goal */
+// GEN
+// gained_bits(void* E, GEN q)
+// {
+//   long goal = E;
+//   if( expi(q) >= (long)*goal ) return gen_1;
+//   else return gen_0;
+// }
+
+// GEN
+// gained(void* E, GEN q)
+// {
+//   GEN qlo = E;
+//   if( cmpii(q, (GEN)*qlo) < 0) return gen_1;
+//   else return gen_0;
+// }
+
+// /* FIXME: merge into two functions. tablesearch? ZV_search? */
+// static long
+// binsearch_atleast_qlo(GEN v, long lo, long hi, GEN qlo)
+// {
+//   while(lo < hi){
+//     long mi = lo + (hi - lo)/2;
+//     if( atleast_qlo( gel(v, mi), qlo ) ) hi = mi;
+//     else lo = mi + 1;
+//   }
+//   if( atleast_qlo( gel(v, lo), qlo ) ) return lo;
+//   return -1;
+// }
 
 static long
 binsearch_gains_bits(GEN v, long lo, long hi, long goal)
@@ -1425,8 +1468,8 @@ Dmqvec_slice_Dmqvec(GEN N, GEN Dmqvec, GEN param)
   GEN qvec = Dmqvec_to_qvec(Dmqvec);
 
   GEN qlo = ecpp_qlo(N);
-  long lo_ind = binsearch_atleast_qlo(qvec, 1, lgDmqvec-1, qlo);
-  if(lo_ind == -1){ avma = av; return NULL; }
+  long lo_ind = zv_binsearch0(&qlo, &lessthan_qlo, qvec); lo_ind++;
+  if(lo_ind >= lg(qvec)){ avma = av; return NULL; }
 
   long bitgain = 1; /* FIXME: make it definable by the user */
   long goal = expi(N)-bitgain;
