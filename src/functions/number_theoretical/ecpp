@@ -2,18 +2,66 @@ Function: ecpp
 Section: number_theoretical
 C-Name: ecpp
 Prototype: GDGD&
-Help: ecpp(N, {param = NULL}): If N is prime, return a certificate proving its primality. Otherwise, return 0.
+Help: ecpp(N, {param = NULL}, &X0): If N is prime, return a certificate proving its primality. Otherwise, return 0.
 Doc:
- Return a certificate which proves the primality of $N$, provided the user can check themselves if an integer less than $2^32$ is prime. Such a certificate is a vector whose components are of the form \kbd{[N, D, [m, q], [E, P]]} where $E = $\kbd{[a, b]} and $P = $\kbd{[x, y]}. This certificate follows the structure discussed in section 10 of Atkin-Morain (1992). These describe the data needed by the following theorem to prove the primality of $N$:
+ If N is not prime, return a PARI ECPP Primality Certificate, as described below. Otherwise, return 0.
 
- Let $N > 2$. The integer $N$ is prime if there exists integers $m$ and $q$, an elliptic curve $E: y^2 = x^3 + ax + b$ modulo $N$, and a point $P: (x, y)$ on the elliptic curve satisfying the following:
+ A valid PARI ECPP Primality Certificate is a vector \kbd{C} of length $\ell$ whose $i$th component \kbd{C[i]} is a vector of length $5$ containing $N_i$, $t_i$, $s_i$, $a_i$, $P_i$ in that order, where
 
- \item $q > (N^{1/4} + 1)^{1/2}$ is a prime factor of $m$
+ \item $N_i$ is a positive integer
 
- \item $mP = \infty$ and $(m/q)P \neq 0$.
+ \item $t_i$ is an integer such that $t_i < 4N_i^2$
+
+ \item $s_i$ is an integer which divides $N_i+1-t_i$
+
+ \item $a_i$ is an integer
+
+ \item $P_i = (x_i, y_i)$, is a vector of length $2$
+
+ such that for each $i = 1, 2, \ldots, \ell$:
+
+ \item $q_i := \dfrac{m_i}{s_i} := \dfrac{N_i + 1 - t_i}{s_i} \geq (N_i^{1/4}+1)^2$ and that $q_i$ is prime
+
+ \item $m_iP_i = \infty$ and $s_iP_i \neq \infty$ as points on the elliptic curve $E := y^2 = x^3 + a_ix + b_i$ modulo $N$ where $b_i = y_i^2 - x_i^3 - a_ix_i$
+
+ and
+
+ \item $q_i = N_{i+1}$ for each $i = 1, 2, \ldots, \ell-1$
+
+ \item $q_\ell \leq 2^k$ where $k$ is \kbd{ecppget(param, 8)} (or $k = 32$ if \kbd{param} is not specified) if $\ell > 0$
+
+ \item $\ell > 0$ if and only if $N \leq 2^k$.
+
+ Consider the following theorem:
+
+ \hrule
+
+ If $N$ is an integer and there exist positive integers $m, q$ and a point $P$ on the elliptic curve $E: y^2 = x^3 + ax + b$ defined modulo $N$ such that
+
+ \item $q > (N^{1/4} + 1)^2$
+
+ \item $q$ is a prime divisor of $m$
+
+ \item $mP = \infty$
+
+ \item $\dfrac{m}{q}P \neq \infty$
+
+ then $N$ is prime.
+
+ \hrule
+
+ Observe that the data in the vector $C$, in conjunction with the above theorem and the assumption that $q_\ell$ is prime, can be used to certify the primality of $N$.
 
  \bprog
- ? N = 10^35 + 69;
- ? ecpp(N)
- %2 = [[100000000000000000000000000000000069, -3, [99999999999999999453132088964547996, 33743830764501150277], [[0, 48628880144404900117988264383484645], [85879361171479003525357466488830132, 78700149036277555062666157694235064]]], [33743830764501150277, -3, [33743830776111980697, 45959444779], [[0, 19231768007083716812], [28790175718532875438, 4611846722430245079]]], [45959444779, -3, [45959744377, 2603509], [[0, 29648702530], [15941073101, 42160108908]]]]
+ ? ecpp(10^35 + 69)
+ %1 = [[100000000000000000000000000000000069, 546867911035452074, 296350466839114
+ 8, 0, [60737979324046450274283740674208692, 24368673584839493121227731392450025]
+ ], [33743830764501150277, -11610830419, 734208843, 0, [26740412374402652724, 636
+ 7191119818901665]], [45959444779, 299597, 2331, 0, [18022351516, 932688251]]]
+ ? ecpp(45959444779)
+ %2 = [[45959444779, 299597, 2331, 0, [8083400703, 7827902]]]
+ ? ecpp(6)
+ %3 = 0
+ ? ecpp(41)
+ %4 = []
  @eprog
