@@ -2,7 +2,7 @@ Function: ecpp
 Section: number_theoretical
 C-Name: ecpp
 Prototype: GDGD&
-Help: ecpp(N, {param = NULL}): Return a primality certificate for N > 2^trust using ECPP.
+Help: ecpp(N, {param = NULL}): If N is prime, return a certificate proving its primality. Otherwise, return 0.
 Doc:
  Return a certificate which proves the primality of $N$, provided the user can check themselves if an integer less than $2^32$ is prime. Such a certificate is a vector whose components are of the form \kbd{[N, D, [m, q], [E, P]]} where $E = $\kbd{[a, b]} and $P = $\kbd{[x, y]}. This certificate follows the structure discussed in section 10 of Atkin-Morain (1992). These describe the data needed by the following theorem to prove the primality of $N$:
 

@@ -53,7 +53,7 @@ Function: ecppiscert
 Section: number_theoretical
 C-Name: ecpp_iscert
 Prototype: lGD32,L,
-Help: ecppiscert(cert, {trust = 0}): Verifies if cert is a valid PARI ECPP certificate. In particular, it checks if all integers greater than $2^trust$ that are claimed to be prime in accordance to the format are indeed prime.
+Help: ecppiscert(cert, {trust = 0}): Verifies if cert is a valid PARI ECPP certificate.
 Doc:
  Verifies if cert is a valid PARI ECPP certificate. In particular, it checks if all integers greater than $2^trust$ that are claimed to be prime in accordance to the format are indeed prime.
 

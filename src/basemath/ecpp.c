@@ -429,7 +429,7 @@ INLINE GEN
 primorial_vec(ulong x)
 {
   pari_sp av = avma;
-  GEN ptree = ZV_producttree(primes_upto_zv(x));
+  GEN ptree = ZV_producttree(primes_upto_zv(x)); /* FIXME: Use ZV_prod */
   GEN ret = cgetg(lg(ptree), t_VEC);
   long i;
   long lgret = lg(ret);
@@ -493,7 +493,7 @@ sort_disclist(void *data, GEN x, GEN y){
 
 /* FIXME: decide if we want to support custom sorting functions */
 static int
-sort_Dmq_by_bits_gained(void *data, GEN x, GEN y)
+sort_Dmq_by_q(void *data, GEN x, GEN y)
 {
   if(data != NULL) return itos(closure_callgen2( (GEN)data, x, y) );
   GEN q1 = gel(x, 3);
@@ -509,7 +509,7 @@ sort_Dmq_by_cnum(void *data, GEN x, GEN y)
   ulong h2 = umael3(y, 1, 1, 2);
 
   if(h1 != h2) return h1 > h2 ? 1 : -1;
-  else return sort_Dmq_by_bits_gained(data, x, y);
+  else return sort_Dmq_by_q(data, x, y);
 }
 
 long
@@ -656,6 +656,7 @@ ecpp_disclist_init(long maxsqrt, long maxdisc, GEN primelist)
   }
 
   /* merging the two arrays */
+  /* FIXME: setlg instead of append */
   GEN merge = vectrunc_init(u);
   long u3 = 1, u4 = 1;
   i = 0;
@@ -826,7 +827,7 @@ cert_get_s(GEN x)
 }
 
 INLINE GEN
-cert_get_q(GEN x)
+cert_get_q(GEN x) /* FIX ME*/
 {
   GEN m = cert_get_m(x);
   GEN s = cert_get_s(x);
@@ -993,7 +994,7 @@ NmqEP_check(GEN N, GEN m, GEN q, GEN E, GEN P)
   GEN s = diviiexact(m, q); /* FIXME: remove redundant computations */
   GEN a = gel(E, 1);
   GEN mP, sP;
-  sP = FpE_mul(P, s, a, N); /* FIXME: incorporate projective points */
+  sP = FpE_mul(P, s, a, N); /* FIXME: incorporate projective points FpJ_mul */
   if( ell_is_inf(sP) ) return 0;
   mP = FpE_mul(sP, q, a, N);
   if( ell_is_inf(mP) ) return 1;
@@ -1083,6 +1084,8 @@ ecpp_step2(GEN step1)
   pari_timer C1;
   pari_timer C2;
   pari_timer C3;
+
+  /* FIXME sort in place by discriminant*/
 
   for(i = 1; i < lg(step2); i++){
 
@@ -1227,7 +1230,7 @@ p_find_primesqrt(GEN N, GEN primelist, GEN sqrtlist, long i, GEN y)
     /* A4: Get the square root of a prime factor of D. */
     pari_timer A4;
     timer_start(&A4);
-    gmael(sqrtlist, 1, i) = Fp_sqrt_i(stoi(p), y, N);
+    gmael(sqrtlist, 1, i) = Fp_sqrt_i(stoi(p), y, N); /* NULL if invalid. */
     T_A4 += timer_delay(&A4);
     C_A4 ++;
   }
@@ -1254,7 +1257,7 @@ D_find_discsqrt(GEN N, GEN param, GEN Dinfo, GEN sqrtlist, GEN y)
   GEN primelist = ecpp_param_get_primelist(param);
   for(i = 1; i < lgDfac; i++){
     GEN sqrtfi = p_find_primesqrt(N, primelist, sqrtlist, uel(Dfac, i), y);
-    if(sqrtfi == NULL) return NULL; /* FIXME: This is not supposed to happen. */
+    if(sqrtfi == NULL) return NULL; /* Only happens when N is composite. */
     discsqrt = Fp_mul(discsqrt, sqrtfi, N);
   }
   return discsqrt;
@@ -1292,7 +1295,7 @@ NUV_find_mvec(GEN N, GEN U, GEN V, long wD)
 
 /* Returns number of cardinalities collected. */
 static long
-D_collectcards(GEN N, GEN param, GEN Dinfo, GEN sqrtlist, GEN y, GEN Dmbatch)
+D_collectcards(GEN N, GEN param, GEN Dinfo, GEN sqrtlist, GEN y, GEN Dmbatch, long* failflag)
 {
 
   long j;
@@ -1330,8 +1333,10 @@ D_collectcards(GEN N, GEN param, GEN Dinfo, GEN sqrtlist, GEN y, GEN Dmbatch)
   C_A2 ++;
 
   /* A3: Get square root of D mod N. */
+  /* If sqrtofDmodN is NULL, then N is composite. */
   timer_start(&A3);
   GEN sqrtofDmodN = D_find_discsqrt(N, param, Dinfo, sqrtlist, y);
+  if(sqrtofDmodN == NULL) {*failflag = 1; return 0;}
   dbg_mode() if( !equalii(Fp_sqr(sqrtofDmodN, N), Fp_red(D, N)) ) pari_err_BUG("D_find_discsqrt");
   T_A3 += timer_delay(&A3);
   C_A3 ++;
@@ -1371,28 +1376,17 @@ ecpp_qlo(GEN N)
   return e;
 }
 
-/* Given a vector Dmqvec whose components are of the form [m, q]
-     which is sorted in increasing q.
-   This function returns a sliced vector containing only
-     the components whose q > (N^1/4 + 1)^2. */
 static long
-gains_bits(GEN q, long goal)
-{
-  if( expi(q) < goal ) return 1;
-  else return 0;
-}
-
-static long
-zv_binsearch0(void *E, GEN (*f)(void* E, GEN x), GEN x)
+zv_binsearch0(void *E, long (*f)(void* E, GEN x), GEN x)
 {
   long lo = 1;
   long hi = lg(x)-1;
   while(lo < hi){
     long mi = lo + (hi - lo)/2 + 1;
-    if( isint1(f(E,gel(x,mi))) ) lo = mi;
+    if( f(E,gel(x,mi)) ) lo = mi;
     else hi = mi - 1;
   }
-  if( isint1(f(E,gel(x,lo))) ) return lo;
+  if( f(E,gel(x,lo)) ) return lo;
   return 0;
 }
 
@@ -1404,58 +1398,25 @@ zv_binsearch0(void *E, GEN (*f)(void* E, GEN x), GEN x)
 long
 zv_binsearch(GEN f, GEN x)
 {
-  return zv_binsearch0((void *) f, gp_call, x);
+  return zv_binsearch0((void *) f, gp_callbool, x);
 }
 
-/* E is &qlo */
-GEN
+/* E is &qlo, use for zv_binsearch */
+long
 lessthan_qlo(void* E, GEN q)
 {
-  GEN qlo = E;
-  if( cmpii(q, (GEN)*qlo) < 0) return gen_1;
-  else return gen_0;
+  GEN qlo = *((GEN*)E);
+  if( cmpii(q, qlo) < 0) return 1;
+  else return 0;
 }
 
-/* E is &goal */
-// GEN
-// gained_bits(void* E, GEN q)
-// {
-//   long goal = E;
-//   if( expi(q) >= (long)*goal ) return gen_1;
-//   else return gen_0;
-// }
-
-// GEN
-// gained(void* E, GEN q)
-// {
-//   GEN qlo = E;
-//   if( cmpii(q, (GEN)*qlo) < 0) return gen_1;
-//   else return gen_0;
-// }
-
-// /* FIXME: merge into two functions. tablesearch? ZV_search? */
-// static long
-// binsearch_atleast_qlo(GEN v, long lo, long hi, GEN qlo)
-// {
-//   while(lo < hi){
-//     long mi = lo + (hi - lo)/2;
-//     if( atleast_qlo( gel(v, mi), qlo ) ) hi = mi;
-//     else lo = mi + 1;
-//   }
-//   if( atleast_qlo( gel(v, lo), qlo ) ) return lo;
-//   return -1;
-// }
-
-static long
-binsearch_gains_bits(GEN v, long lo, long hi, long goal)
+/* E is &goal, use for zv_binsearch */
+long
+gained_bits(void* E, GEN q)
 {
-  while(lo < hi){
-    long mi = lo + (hi - lo)/2 + 1;
-    if( gains_bits( gel(v, mi), goal ) ) lo = mi;
-    else hi = mi - 1;
-  }
-  if( gains_bits( gel(v, lo), goal ) ) return lo;
-  return 0;
+  long goal = *((long*)E);
+  if( expi(q) <= goal ) return 1;
+  else return 0;
 }
 
 static GEN
@@ -1463,9 +1424,9 @@ Dmqvec_slice_Dmqvec(GEN N, GEN Dmqvec, GEN param)
 {
   pari_sp av = avma;
 
-  Dmqvec = gen_sort(Dmqvec, NULL, &sort_Dmq_by_bits_gained); /* FIXME: sort more precisely */
-  long lgDmqvec = lg(Dmqvec);
+  Dmqvec = gen_sort(Dmqvec, NULL, &sort_Dmq_by_q);
   GEN qvec = Dmqvec_to_qvec(Dmqvec);
+  /* qvec is sorted according to q */
 
   GEN qlo = ecpp_qlo(N);
   long lo_ind = zv_binsearch0(&qlo, &lessthan_qlo, qvec); lo_ind++;
@@ -1473,7 +1434,8 @@ Dmqvec_slice_Dmqvec(GEN N, GEN Dmqvec, GEN param)
 
   long bitgain = 1; /* FIXME: make it definable by the user */
   long goal = expi(N)-bitgain;
-  long hi_ind = binsearch_gains_bits(qvec, 1, lgDmqvec-1, goal);
+  long hi_ind = zv_binsearch0(&goal, &gained_bits, qvec);
+  if(hi_ind == 0){ avma = av; return NULL; }
 
   Dmqvec = vecslice(Dmqvec, lo_ind, hi_ind);
   gerepileall(av, 1, &Dmqvec);
@@ -1640,7 +1602,7 @@ N_downrun_NDmq(GEN N, GEN param, long *depth)
        y will be needed for Fp_sqrt_i
   */
   GEN y = Fp_2gener(N);
-  /* FIXME: If y is NULL then FAIL */
+  if(y == NULL) return gen_0; /* Composite if this happens. */
 
   /* Print the start of this iteration. */
   dbg_mode() err_printf(ANSI_COLOR_BRIGHT_CYAN "\n[ %3d | %4ld bits]" ANSI_COLOR_RESET, *depth, expiN);
@@ -1672,11 +1634,12 @@ N_downrun_NDmq(GEN N, GEN param, long *depth)
     */
 
     long last_i;
+    long failflag = 0;
     while( i < lgdisclist ){
-      if( earlyabort_cnum(param, maxcnum, depth, i) ) FAIL = 1;
-      if( FAIL ) break; /* FIXME: merge with previous line? */
+      if( earlyabort_cnum(param, maxcnum, depth, i) ) { FAIL = 1; break; }
       GEN Dinfo = gel(disclist, i);
-      numcard += D_collectcards(N, param, Dinfo, sqrtlist, y, Dmbatch);
+      numcard += D_collectcards(N, param, Dinfo, sqrtlist, y, Dmbatch, &failflag);
+      if(failflag) return gen_0;
       last_i = i++;
       if(numcard >= t) break;
     }
@@ -1704,8 +1667,7 @@ N_downrun_NDmq(GEN N, GEN param, long *depth)
     long lgDmqlist = lg(Dmqlist);
 
     /* If we are cheating by adding class numbers, sort by class number instead. */
-    /* FIXME: compare poldegree instead of maxcnum*/
-    if( maxcnum <= umael3(ecpp_param_get_disclist_raw(param), last_i, 1, 2) )
+    if( maxcnum <= Dinfo_get_pd(gel(disclist, last_i)) )
       Dmqlist = gen_sort(Dmqlist, NULL, &sort_Dmq_by_cnum);
 
     /* Check pseudoprimality before going down. */
@@ -1758,6 +1720,20 @@ N_downrun_NDmq(GEN N, GEN param, long *depth)
   return NULL;
 }
 
+static GEN
+ecpp_flattencert(GEN unflat, long depth){
+  long i;
+  long lgret = depth+1;
+  GEN ret = cgetg(lgret, t_VEC);
+  GEN x = unflat;
+  if( typ(x) != t_VEC ) return gen_0;
+  for(i = 1; i < lgret; i++){
+    gel(ret, i) = gel(x, 1);
+    x = gel(x, 2);
+  }
+  return ret;
+}
+
 /* This call the first downrun.
    Then unravels the skeleton of the certificate.
    This returns a vector of the form [N, D, m, q]. */
@@ -1767,18 +1743,8 @@ ecpp_step1(GEN N, GEN param)
   long depth = 0;
   GEN downrun = N_downrun_NDmq(N, param, &depth);
   if(downrun == NULL) return NULL;
-
-  long i;
-  long lgret = depth+1;
-  /* FIXME: move to function flatten cert */
-  GEN ret = cgetg(lgret, t_VEC);
-  GEN x = downrun;
-  for(i = 1; i < lgret; i++){
-    gel(ret, i) = gel(x, 1);
-    x = gel(x, 2);
-  }
-
-  return ret;
+  // if(isintzero(downrun)) return gen_0;
+  return ecpp_flattencert(downrun, depth);
 }
 
 /* end of functions for step 1 */
@@ -1793,12 +1759,18 @@ ecpp(GEN N, GEN para, GEN* X0)
   pari_sp av = avma;
   FAILS = 0;
 
+  /* Check if N is pseudoprime to begin with. */
+  if( isintzero(gispseudoprime(N, 0)) ) return gen_0;
+
+  /* Check if we should even prove it. */
+  if(expi(N) <= 32) return gerepilecopy(av, mkvecn(0));
+  if(para != NULL && expi(N) <= ecpp_param_get_trustbits(para))
+    return gerepilecopy(av, mkvecn(0));
+
   /* Set trustbits. */
   pari_timer paraminit;
   timer_start(&paraminit);
   GEN param = ecpp_param_init(N, para);
-  long trustbits = ecpp_param_get_trustbits(param);
-  if(expi(N) < trustbits) return gerepilecopy(av, mkvecn(0));
 
   /* Timers */
   pari_timer T;
@@ -1830,6 +1802,7 @@ ecpp(GEN N, GEN para, GEN* X0)
     // dbg_mode() ecpp_printparam(param);
     step1 = ecpp_step1(N, param);
     if(step1 == NULL) return strtoGENstr("FAIL");
+    if( typ(step1) != t_VEC ) return gen_0;
     // if(step1 == NULL) ecpp_param_increase(&param); /* FIXME */
     // else break;
   // }
@@ -1900,66 +1873,91 @@ cert_out(GEN x)
 }
 
 /* magma_print prints a magma certificate */
-static GEN
-magma_print(const char *s)
-{
-  /* FIXME */
-  // GEN str = cgetg(,t_STR)
-  // char *ret = GSTR(str);
-  /* ***** */
+// static GEN
+// magma_print(const char *s)
+// {
+//   pari_str ret;
+//   str_init(&ret, 1);
 
-  long count = 0;
-  long length = 0;
-  long i;
-  for(i = 0; ; i++){
-    if(s[i] == '\0') break;
-    if(s[i] == '[') count++;
-    length++;
-  }
-  char ret[length+count*6+1];
-  long j = 0;
-  for(i = 0; ; ){
-    if(s[j] == '['){
-      ret[i] = '[';
-      ret[i+1] = '*';
-      ret[i+2] = ' ';
-      i+=3; j++;
-      continue;
-    }
-    if(s[j] == ']'){
-      ret[i] = ' ';
-      ret[i+1] = '*';
-      ret[i+2] = ']';
-      i+=3; j++;
-      continue;
-    }
-    ret[i] = s[j];
-    if(ret[i] == '\0') break;
-    i++; j++;
-  }
-  return strtoGENstr(ret);
-}
+//   for(i = 1; i <)
+//   /* FIXME */
+//   // GEN str = cgetg(,t_STR)
+//   // char *ret = GSTR(str);
+//   /* ***** */
+
+//   long count = 0;
+//   long length = 0;
+//   long i;
+//   for(i = 0; ; i++){
+//     if(s[i] == '\0') break;
+//     if(s[i] == '[') count++;
+//     length++;
+//   }
+//   char ret[length+count*6+1];
+//   long j = 0;
+//   for(i = 0; ; ){
+//     if(s[j] == '['){
+//       ret[i] = '[';
+//       ret[i+1] = '*';
+//       ret[i+2] = ' ';
+//       i+=3; j++;
+//       continue;
+//     }
+//     if(s[j] == ']'){
+//       ret[i] = ' ';
+//       ret[i+1] = '*';
+//       ret[i+2] = ']';
+//       i+=3; j++;
+//       continue;
+//     }
+//     ret[i] = s[j];
+//     if(ret[i] == '\0') break;
+//     i++; j++;
+//   }
+//   return strtoGENstr(ret);
+// }
 
 static GEN
 magma_out(GEN x)
 {
   long size = lg(x);
-  GEN vec = cgetg(size, t_VEC);
+  // long size = lg(x);
+  // GEN vec = cgetg(size, t_VEC);
+  // long i;
+  // for(i = 1; i<size; i++){
+  //   GEN xi = gel(x, i);
+  //   GEN N = cert_get_N(xi);
+  //   GEN D = cert_get_D(xi);
+  //   GEN m = cert_get_m(xi);
+  //   GEN q = cert_get_q(xi);
+  //   GEN E = cert_get_E(xi);
+  //   GEN P = cert_get_P(xi);
+  //   GEN Pmagma = mkvec3(gel(P,1), gel(P,2), gen_1);
+  //   GEN qmagma = mkvec(mkvec2(q, gen_1)); /* FIXME */
+  //   gel(vec, i) = mkvecn(7, N, D, gen_m1, m, E, Pmagma, qmagma); /* FIXME */
+  // }
+  // // return magma_print(pari_sprintf("%Ps", vec));
+  // return magma_print(GSTR(GENtoGENstr(vec)));
+  pari_str ret;
+  str_init(&ret, 1);
+  str_printf(&ret, "[* ");
   long i;
   for(i = 1; i<size; i++){
     GEN xi = gel(x, i);
-    GEN N = cert_get_N(xi);
-    GEN D = cert_get_D(xi);
-    GEN m = cert_get_m(xi);
-    GEN q = cert_get_q(xi);
     GEN E = cert_get_E(xi);
     GEN P = cert_get_P(xi);
-    GEN Pmagma = mkvec3(gel(P,1), gel(P,2), gen_1);
-    GEN qmagma = mkvec(mkvec2(q, gen_1)); /* FIXME */
-    gel(vec, i) = mkvecn(7, N, D, gen_m1, m, E, Pmagma, qmagma); /* FIXME */
+    str_printf(&ret, "[* ");
+    str_printf(&ret, "%Ps, ", cert_get_N(xi));
+    str_printf(&ret, "%Ps, ", cert_get_D(xi));
+    str_printf(&ret, "-1, ");
+    str_printf(&ret, "%Ps, ", cert_get_m(xi));
+    str_printf(&ret, "[* %Ps, %Ps *], ", gel(E, 1), gel(E, 2));
+    str_printf(&ret, "[* %Ps, %Ps, 1 *], ", gel(P, 1), gel(P, 2));
+    str_printf(&ret, "[* %Ps, 1 *]", cert_get_q(xi));
+    str_printf(&ret, " *]");
   }
-  // return magma_print(pari_sprintf("%Ps", vec));
-  return magma_print(GSTR(GENtoGENstr(vec)));
+  str_printf(&ret, " *]");
+  return strtoGENstr(ret.string);
 }
 
 static GEN
@@ -2073,7 +2071,7 @@ ecpp_iscert(GEN cert, ulong trustbits)
 
   pari_sp av = avma;
 
-  GEN N, m, q = gen_0, P, a;
+  GEN N, W, m, q = gen_0, P, a;
   long lgcert = lg(cert);
 
   long i;
@@ -2083,6 +2081,7 @@ ecpp_iscert(GEN cert, ulong trustbits)
     if(lg(certi)-1 != 5) pari_err(e_DIM, "ecppiscert");
 
     N = cert_get_N(certi);
+    W = cert_get_t(certi);
     if( typ(N) != t_INT ) pari_err(e_TYPE, "ecppiscert", N);
 
     /* Check if N > 1 */
@@ -2091,14 +2090,14 @@ ecpp_iscert(GEN cert, ulong trustbits)
     /* Check if N is not divisible by 2 or 3 */
     if( !isint1( gcdii(N, stoi(6)) ) ) return 0;
 
-    /* W must be in the Hasse interval and other checks */
+    /* W^2 < 4N (Hasse interval) */
+    if( !(cmpii(sqri(W), shifti(N,2)) < 0) ) return 0;
 
     /* Check if N matches the q from the previous entry. */
     if(i > 1 && !equalii(N, q)){
       dbg_mode() pari_warn(warner, "ecppiscert: N of one entry does not match q of the previous", i);
       return 0;
     }
-
 
     m = cert_get_m(certi);
     if( typ(m) != t_INT ) pari_err(e_TYPE, "ecppiscert", m);
