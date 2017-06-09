@@ -1917,27 +1917,27 @@ cert_out(GEN x)
 //   return strtoGENstr(ret);
 // }
 
+/*
+  Magma certificate looks like this
+  (newlines and extraneous spaces for clarity)
+  [*
+    [*
+      N,
+      |D|,
+      -1,
+      m,
+      [* a, b *],
+      [* x, y, 1 *],
+      [*
+        [* q, 1 *]
+      *]
+    *], ...
+  *]
+*/
 static GEN
 magma_out(GEN x)
 {
   long size = lg(x);
-  // long size = lg(x);
-  // GEN vec = cgetg(size, t_VEC);
-  // long i;
-  // for(i = 1; i<size; i++){
-  //   GEN xi = gel(x, i);
-  //   GEN N = cert_get_N(xi);
-  //   GEN D = cert_get_D(xi);
-  //   GEN m = cert_get_m(xi);
-  //   GEN q = cert_get_q(xi);
-  //   GEN E = cert_get_E(xi);
-  //   GEN P = cert_get_P(xi);
-  //   GEN Pmagma = mkvec3(gel(P,1), gel(P,2), gen_1);
-  //   GEN qmagma = mkvec(mkvec2(q, gen_1)); /* FIXME */
-  //   gel(vec, i) = mkvecn(7, N, D, gen_m1, m, E, Pmagma, qmagma); /* FIXME */
-  // }
-  // // return magma_print(pari_sprintf("%Ps", vec));
-  // return magma_print(GSTR(GENtoGENstr(vec)));
   pari_str ret;
   str_init(&ret, 1);
   str_printf(&ret, "[* ");
@@ -1948,13 +1948,14 @@ magma_out(GEN x)
     GEN P = cert_get_P(xi);
     str_printf(&ret, "[* ");
     str_printf(&ret, "%Ps, ", cert_get_N(xi));
-    str_printf(&ret, "%Ps, ", cert_get_D(xi));
+    str_printf(&ret, "%Ps, ", negi(cert_get_D(xi)));
     str_printf(&ret, "-1, ");
     str_printf(&ret, "%Ps, ", cert_get_m(xi));
     str_printf(&ret, "[* %Ps, %Ps *], ", gel(E, 1), gel(E, 2));
     str_printf(&ret, "[* %Ps, %Ps, 1 *], ", gel(P, 1), gel(P, 2));
-    str_printf(&ret, "[* %Ps, 1 *]", cert_get_q(xi));
+    str_printf(&ret, "[* [* %Ps, 1 *] *]", cert_get_q(xi));
     str_printf(&ret, " *]");
+    if(i != size-1) str_printf(&ret, ", ");
   }
   str_printf(&ret, " *]");
   return strtoGENstr(ret.string);
@@ -2031,8 +2032,6 @@ primo_out(GEN x)
             disp = Fp_center(A, N, schwifti);
             if( signe(disp) >= 0 ) str_printf(&ret, "A=$%P0X\n", disp);
             else str_printf(&ret, "A=-$%P0X\n", negi(disp));
-            // GEN bx = Fp_mul(b, x, N);
-            // GEN yy = Fp_sqr(y, N);
         B = gen_1;
             disp = Fp_center(B, N, schwifti);
             if( signe(disp) >= 0 ) str_printf(&ret, "B=$%P0X\n", disp);
@@ -2094,10 +2093,7 @@ ecpp_iscert(GEN cert, ulong trustbits)
     if( !(cmpii(sqri(W), shifti(N,2)) < 0) ) return 0;
 
     /* Check if N matches the q from the previous entry. */
-    if(i > 1 && !equalii(N, q)){
-      dbg_mode() pari_warn(warner, "ecppiscert: N of one entry does not match q of the previous", i);
-      return 0;
-    }
+    if(i > 1 && !equalii(N, q)) return 0;
 
     m = cert_get_m(certi);
     if( typ(m) != t_INT ) pari_err(e_TYPE, "ecppiscert", m);
@@ -2122,10 +2118,6 @@ ecpp_iscert(GEN cert, ulong trustbits)
     long cnd3 = ( ell_is_inf( FpE_mul(P, m, a, N) ) );
     long cnd4 = ( !ell_is_inf( FpE_mul(P, s, a, N) ) );
     if(cnd1 == 0 || cnd2 == 0 || cnd3 == 0 || cnd4 == 0){
-      // if(cnd1 == 0) pari_err_DOMAIN("ecppiscert", "q", "does not divide m =", m, q);
-      // if(cnd2 == 0) pari_err_DOMAIN("ecppiscert", "q", "<= (N^(1/4) + 1)^2 =", ecpp_qlo(N), q);
-      // if(cnd3 == 0) pari_err_DOMAIN("ecppiscert", "mP", "!= ", gen_0, FpE_mul(P, m, a, N));
-      // if(cnd4 == 0) pari_err_DOMAIN("ecppiscert", "sP", "== ", gen_0, FpE_mul(P, s, a, N));
       if(cnd1 == 0) pari_err_DOMAIN("ecppiscert", pari_sprintf("cert[%ld]", i), "q does not divide m", mkvec2(q, m), gel(cert, i));
       if(cnd2 == 0) pari_err_DOMAIN("ecppiscert", pari_sprintf("cert[%ld]", i), "q <= (N^(1/4) + 1)^2 =", ecpp_qlo(N), gel(cert, i));
       if(cnd3 == 0) pari_err_DOMAIN("ecppiscert", pari_sprintf("cert[%ld]", i), "mP != ", gen_0, gel(cert, i));
