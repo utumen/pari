@@ -22,6 +22,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define ANSI_COLOR_BLUE    "\x1b[34m"
 #define ANSI_COLOR_MAGENTA "\x1b[35m"
 #define ANSI_COLOR_CYAN    "\x1b[36m"
+#define ANSI_COLOR_WHITE   "\x1b[37m"
 
 #define ANSI_COLOR_BRIGHT_RED     "\x1b[31;1m"
 #define ANSI_COLOR_BRIGHT_GREEN   "\x1b[32;1m"
@@ -29,6 +30,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define ANSI_COLOR_BRIGHT_BLUE    "\x1b[34;1m"
 #define ANSI_COLOR_BRIGHT_MAGENTA "\x1b[35;1m"
 #define ANSI_COLOR_BRIGHT_CYAN    "\x1b[36;1m"
+#define ANSI_COLOR_BRIGHT_WHITE   "\x1b[37;1m"
 
 #define ANSI_COLOR_RESET   "\x1b[0m"
 
@@ -458,6 +460,31 @@ INLINE void
 ecpp_param_set_ecmbd(GEN param, ulong x)
 { umael(param, 5, 1) = x; }
 
+
+INLINE GEN
+NDmqg_get_N(GEN x)
+{ return gel(x,1); }
+
+INLINE GEN
+NDmqg_get_D(GEN x)
+{ return gel(x,2); }
+
+INLINE long
+NDmqg_get_longD(GEN x)
+{ return itos(NDmqg_get_D(x)); }
+
+INLINE GEN
+NDmqg_get_m(GEN x)
+{ return gel(x,3); }
+
+INLINE GEN
+NDmqg_get_q(GEN x)
+{ return gel(x,4); }
+
+INLINE GEN
+NDmqg_get_g(GEN x)
+{ return gel(x,5); }
+
 /* COMPARATOR FUNCTIONS */
 static int
 sort_disclist(void *data, GEN x, GEN y){
@@ -492,6 +519,16 @@ sort_disclist(void *data, GEN x, GEN y){
 }
 
 /* FIXME: decide if we want to support custom sorting functions */
+
+static int
+sort_NDmq_by_D(void *data, GEN x, GEN y)
+{
+  if(data != NULL) return itos(closure_callgen2( (GEN)data, x, y) );
+  long d1 = NDmqg_get_longD(x);
+  long d2 = NDmqg_get_longD(y);
+  return d2 > d1 ? 1 : -1;
+}
+
 static int
 sort_Dmq_by_q(void *data, GEN x, GEN y)
 {
@@ -776,26 +813,6 @@ ecpp_param_set(GEN param, long i, long x)
 }
 
 INLINE GEN
-NDmqg_get_N(GEN x)
-{ return gel(x,1); }
-
-INLINE GEN
-NDmqg_get_D(GEN x)
-{ return gel(x,2); }
-
-INLINE GEN
-NDmqg_get_m(GEN x)
-{ return gel(x,3); }
-
-INLINE GEN
-NDmqg_get_q(GEN x)
-{ return gel(x,4); }
-
-INLINE GEN
-NDmqg_get_g(GEN x)
-{ return gel(x,5); }
-
-INLINE GEN
 cert_get_N(GEN x)
 { return gel(x,1); }
 
@@ -844,6 +861,12 @@ INLINE GEN
 cert_get_P(GEN x)
 {
   return gel(x, 5);
+}
+
+INLINE GEN
+cert_get_x(GEN x)
+{
+  return gel(cert_get_P(x), 1);
 }
 
 INLINE GEN
@@ -915,6 +938,7 @@ cert_get_lambda(GEN x)
   AB = Fp_ellfromj(J, N);
   A = gel(AB, 1);
   B = gel(AB, 2);
+  if(isintzero(J)) return gen_1;
   return FpE_get_lambda(a, b, A, B, N);
 }
 
@@ -1076,18 +1100,22 @@ NDmqgJ_find_EP(GEN N, GEN D, GEN m, GEN q, GEN g, GEN J)
 static GEN
 ecpp_step2(GEN step1)
 {
+  GEN perm = gen_indexsort(step1, NULL, &sort_NDmq_by_D);
   GEN step2 = cgetg(lg(step1), t_VEC);
   GEN db;
   db = polmodular_db_init_allinv();
 
-  long i;
+  long j;
   pari_timer C1;
   pari_timer C2;
   pari_timer C3;
 
-  /* FIXME sort in place by discriminant*/
+  GEN HD = NULL;
+  GEN Dprev = gen_0;
+  for(j = 1; j < lg(step2); j++){
 
-  for(i = 1; i < lg(step2); i++){
+    long i = uel(perm, j);
+    // long i = j;
 
     GEN N = NDmqg_get_N(gel(step1, i));
     GEN D = NDmqg_get_D(gel(step1, i));
@@ -1099,14 +1127,15 @@ ecpp_step2(GEN step1)
 
     /* C1: Find the appropriate class polynomial modulo N. */
     timer_start(&C1);
-    GEN HD = D_polclass(D, &db);
+    if(!equalii(D, Dprev)) HD = D_polclass(D, &db);
     time_temp = timer_delay(&C1);
     T_C1 += time_temp;
     C_C1 ++;
 
     dbg_mode() err_printf(ANSI_COLOR_BRIGHT_GREEN "\n[ %3d | %4ld bits]" ANSI_COLOR_RESET, i, expi(N));
     dbg_mode() err_printf(ANSI_COLOR_GREEN "      D = %8Ps  poldeg = %4ld" ANSI_COLOR_RESET, D, degpol(HD));
-    dbg_mode() err_printf("  %8ld", time_temp);
+    dbg_mode() if(equalii(D, Dprev)) err_printf("  %8ld", time_temp);
+    dbg_mode() if(!equalii(D, Dprev)) err_printf(ANSI_COLOR_BRIGHT_WHITE "  %8ld" ANSI_COLOR_RESET, time_temp);
 
     /* C2: Find a root modulo N of the polynomial obtained in the previous step. */
     timer_start(&C2);
@@ -1150,6 +1179,8 @@ ecpp_step2(GEN step1)
     dbg_mode() err_printf("  %8ld", time_temp);
 
     gel(step2, i) = mkvec5(N, t, s, a4, P);
+
+    Dprev = D;
   }
 
   return step2;
@@ -1736,14 +1767,17 @@ ecpp_flattencert(GEN unflat, long depth){
 
 /* This call the first downrun.
    Then unravels the skeleton of the certificate.
-   This returns a vector of the form [N, D, m, q]. */
+   This returns one of the following:
+   * a vector of the form [N, D, m, q, y]
+   * gen_0 (if N is composite)
+   * NULL (if FAIL)
+*/
 static GEN
 ecpp_step1(GEN N, GEN param)
 {
   long depth = 0;
   GEN downrun = N_downrun_NDmq(N, param, &depth);
   if(downrun == NULL) return NULL;
-  // if(isintzero(downrun)) return gen_0;
   return ecpp_flattencert(downrun, depth);
 }
 
@@ -1760,12 +1794,12 @@ ecpp(GEN N, GEN para, GEN* X0)
   FAILS = 0;
 
   /* Check if N is pseudoprime to begin with. */
-  if( isintzero(gispseudoprime(N, 0)) ) return gen_0;
+  if( !ispseudoprime(N, 0) ) return gen_0;
 
   /* Check if we should even prove it. */
-  if(expi(N) <= 32) return gerepilecopy(av, mkvecn(0));
+  if(expi(N) <= 32) return gen_1;
   if(para != NULL && expi(N) <= ecpp_param_get_trustbits(para))
-    return gerepilecopy(av, mkvecn(0));
+    return gen_1;
 
   /* Set trustbits. */
   pari_timer paraminit;
@@ -1872,51 +1906,6 @@ cert_out(GEN x)
   return strtoGENstr(str.string);
 }
 
-/* magma_print prints a magma certificate */
-// static GEN
-// magma_print(const char *s)
-// {
-//   pari_str ret;
-//   str_init(&ret, 1);
-
-//   for(i = 1; i <)
-//   /* FIXME */
-//   // GEN str = cgetg(,t_STR)
-//   // char *ret = GSTR(str);
-//   /* ***** */
-
-//   long count = 0;
-//   long length = 0;
-//   long i;
-//   for(i = 0; ; i++){
-//     if(s[i] == '\0') break;
-//     if(s[i] == '[') count++;
-//     length++;
-//   }
-//   char ret[length+count*6+1];
-//   long j = 0;
-//   for(i = 0; ; ){
-//     if(s[j] == '['){
-//       ret[i] = '[';
-//       ret[i+1] = '*';
-//       ret[i+2] = ' ';
-//       i+=3; j++;
-//       continue;
-//     }
-//     if(s[j] == ']'){
-//       ret[i] = ' ';
-//       ret[i+1] = '*';
-//       ret[i+2] = ']';
-//       i+=3; j++;
-//       continue;
-//     }
-//     ret[i] = s[j];
-//     if(ret[i] == '\0') break;
-//     i++; j++;
-//   }
-//   return strtoGENstr(ret);
-// }
-
 /*
   Magma certificate looks like this
   (newlines and extraneous spaces for clarity)
@@ -1986,14 +1975,6 @@ primo_out(GEN x)
     GEN xi = gel(x, i);
     GEN N = cert_get_N(xi);
     GEN D = cert_get_D(xi);
-    // GEN m = cert_get_m(xi);
-    // GEN q = cert_get_q(xi);
-    // GEN t = cert_get_t(xi);
-    // GEN P = cert_get_P(xi);
-    // GEN a = cert_get_a4(xi);
-    // GEN b = cert_get_a6(xi);
-    // GEN x = gel(P, 1);
-    // GEN y = gel(P, 2);
     GEN disp;
 
     GEN S = cert_get_s(xi);
@@ -2016,8 +1997,8 @@ primo_out(GEN x)
         T = cert_get_T(xi);
       } break;
       case 4:{
-        T = cert_get_T(xi);
-        A = gen_1;
+        T = cert_get_x(xi);
+        A = cert_get_a4(xi);
             disp = Fp_center(A, N, schwifti);
             if( signe(disp) >= 0 ) str_printf(&ret, "A=$%P0X\n", disp);
             else str_printf(&ret, "A=-$%P0X\n", negi(disp));
@@ -2032,7 +2013,7 @@ primo_out(GEN x)
             disp = Fp_center(A, N, schwifti);
             if( signe(disp) >= 0 ) str_printf(&ret, "A=$%P0X\n", disp);
             else str_printf(&ret, "A=-$%P0X\n", negi(disp));
-        B = gen_1;
+        B = cert_get_a6(xi);
             disp = Fp_center(B, N, schwifti);
             if( signe(disp) >= 0 ) str_printf(&ret, "B=$%P0X\n", disp);
             else str_printf(&ret, "B=-$%P0X\n", negi(disp));
@@ -2072,6 +2053,8 @@ ecpp_iscert(GEN cert, ulong trustbits)
 
   GEN N, W, m, q = gen_0, P, a;
   long lgcert = lg(cert);
+
+  /* FIXME: Check pseudoprimality of last q. */
 
   long i;
   for(i = 1; i < lgcert; i++){
