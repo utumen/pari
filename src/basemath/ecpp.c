@@ -1795,7 +1795,7 @@ ecpp(GEN N, GEN para, GEN* X0)
   if( !ispseudoprime(N, 0) ) return gen_0;
 
   /* Check if we should even prove it. */
-  if(expi(N) <= 32) return gen_1;
+  if(expi(N) < 32) return gen_1;
   if(para != NULL && expi(N) <= ecpp_param_get_trustbits(para))
     return gen_1;
 
@@ -2027,79 +2027,65 @@ ecpp_cert(GEN cert, long flag, ulong trustbits)
   }
 }
 
-long /* FIXME */
+long
 ecpp_iscert(GEN cert, ulong trustbits)
 {
-
-  if(typ(cert) != t_VEC) pari_err_TYPE("ecppiscert", cert);
-  if(lg(cert) == 1) return 1;
-
+  if(typ(cert) != t_VEC) return 0;
   pari_sp av = avma;
-
-  GEN N, W, m, q = gen_0, P, a;
+  GEN N, W, m, s, q = gen_0, P, a;
   long lgcert = lg(cert);
 
-  /* FIXME: Check pseudoprimality of last q. */
+  GEN ql = cert_get_q(gel(cert, lgcert-1));
+  if(expi(ql) > trustbits) return 0;
+  if(!ispseudoprime(ql, 0)) return 0;
 
   long i;
   for(i = 1; i < lgcert; i++){
-
     GEN certi = gel(cert, i);
-    if(lg(certi)-1 != 5) pari_err(e_DIM, "ecppiscert");
+    if(lg(certi)-1 != 5) return 0;
 
     N = cert_get_N(certi);
-    W = cert_get_t(certi);
-    if( typ(N) != t_INT ) pari_err(e_TYPE, "ecppiscert", N);
-
+    if( typ(N) != t_INT ) return 0;
     /* Check if N > 1 */
     if( signe(N) != 1 ) return 0;
-
     /* Check if N is not divisible by 2 or 3 */
     if( !isint1( gcdii(N, stoi(6)) ) ) return 0;
-
-    /* Check if W^2 < 4N (Hasse interval) */
-    if( !(cmpii(sqri(W), shifti(N,2)) < 0) ) return 0;
-
     /* Check if N matches the q from the previous entry. */
     if(i > 1 && !equalii(N, q)) return 0;
 
-    m = cert_get_m(certi);
-    if( typ(m) != t_INT ) pari_err(e_TYPE, "ecppiscert", m);
-    if( signe(m) < 1 ) return 0;
+    W = cert_get_t(certi);
+    if( typ(W) != t_INT ) return 0;
+    /* Check if W^2 < 4N (Hasse interval) */
+    if( !(cmpii(sqri(W), shifti(N,2)) < 0) ) return 0;
 
-    q = cert_get_q(certi);
-    if( typ(q) != t_INT ) pari_err(e_TYPE, "ecppiscert", q);
-    if( signe(q) < 1 ) return 0;
-
-    a = cert_get_a4(certi);
-    if( typ(a) != t_INT ) pari_err(e_TYPE, "ecppiscert", a);
-
-    P = cert_get_P(certi);
-    if( typ(P) != t_VEC ) pari_err(e_TYPE, "ecppiscert", P);
-    if( lg(P)-1 != 2 ) pari_err(e_DIM, "ecppiscert");
+    s = cert_get_s(certi);
+    if( typ(s) != t_INT ) return 0;
+    if( signe(s) < 1 ) return 0;
 
     GEN r;
-    GEN s = dvmdii(m, q, &r);
+    m = cert_get_m(certi);
+    q = dvmdii(m, s, &r);
 
-    long cnd1 = ( isintzero(r) );
-    long cnd2 = ( cmpii(q, ecpp_qlo(N) ) > 0 );
-    long cnd3 = ( ell_is_inf( FpE_mul(P, m, a, N) ) );
-    long cnd4 = ( !ell_is_inf( FpE_mul(P, s, a, N) ) );
-    if(cnd1 == 0 || cnd2 == 0 || cnd3 == 0 || cnd4 == 0){
-      if(cnd1 == 0) pari_err_DOMAIN("ecppiscert", pari_sprintf("cert[%ld]", i), "q does not divide m", mkvec2(q, m), gel(cert, i));
-      if(cnd2 == 0) pari_err_DOMAIN("ecppiscert", pari_sprintf("cert[%ld]", i), "q <= (N^(1/4) + 1)^2 =", ecpp_qlo(N), gel(cert, i));
-      if(cnd3 == 0) pari_err_DOMAIN("ecppiscert", pari_sprintf("cert[%ld]", i), "mP != ", gen_0, gel(cert, i));
-      if(cnd4 == 0) pari_err_DOMAIN("ecppiscert", pari_sprintf("cert[%ld]", i), "sP == ", gen_0, gel(cert, i));
-      avma = av;
-      return 0;
-    }
+    /* Check m%s == 0 */
+    if(!isintzero(r)) return 0;
+
+    /* Check q > (N^(1/4) + 1)^2 */
+    if(cmpii(q, ecpp_qlo(N)) <= 0) return 0;
+
+    a = cert_get_a4(certi);
+    if( typ(a) != t_INT ) return 0;
+
+    P = cert_get_P(certi);
+    if( typ(P) != t_VEC ) return 0;
+    if( lg(P)-1 != 2 ) return 0;
+
+    /* Check mP == 0 */
+    if(!ell_is_inf(FpE_mul(P, m, a, N))) return 0;
+
+    /* Check sP != 0 */
+    if(ell_is_inf(FpE_mul(P, s, a, N))) return 0;
+
   }
-
-  if(expi(q) > trustbits){
-    dbg_mode() pari_warn(warner, "ecppiscert: last q was not small enough to be assumed prime");
-    return -(lgcert-1);
-  }
-
   avma = av;
   return 1;
 }

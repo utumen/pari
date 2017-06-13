@@ -53,16 +53,21 @@ Function: ecppiscert
 Section: number_theoretical
 C-Name: ecpp_iscert
 Prototype: lGD32,L,
-Help: ecppiscert(cert, {trust = 0}): Verifies if cert is a valid PARI ECPP certificate.
+Help: ecppiscert(cert, {trust = 0}): Verifies if cert is a valid PARI ECPP Primality certificate.
 Doc:
- Verifies if cert is a valid PARI ECPP certificate. In particular, it checks if all integers greater than $2^trust$ that are claimed to be prime in accordance to the format are indeed prime.
+ Verifies if cert is a valid PARI ECPP Primality certificate, as described in \kbd{??ecpp}.
 
  \bprog
- ? cert = [[100000000000000000000000000000000069, -3, [99999999999999999453132088964547996, 33743830764501150277], [[0, 24801346627559045846663902397578657], [90160230535305032546831554892364688, 98556953733269789903175420826460780]]], [33743830764501150277, -3, [33743830776111980697, 45959444779], [[0, 4407823091193978639], [2169871353760194457, 8026073465987914856]]], [45959444779, -3, [45959744377, 2603509], [[0, 17273271661], [26780696591, 20804940599]]]];
+ ? cert = ecpp(10^35 + 69)
+ %1 = [[100000000000000000000000000000000069, 546867911035452074, 296350466839114
+ 8, 0, [60737979324046450274283740674208692, 24368673584839493121227731392450025]
+ ], [33743830764501150277, -11610830419, 734208843, 0, [26740412374402652724, 636
+ 7191119818901665]], [45959444779, 299597, 2331, 0, [18022351516, 932688251]]]
  ? ecppiscert(cert)
- %2 = 1
- ? ecppiscert(cert,16)
-   ***   at top-level: ecppiscert(cert,16)
-   ***                 ^-------------------
-   *** ecppiscert: certificate lacks primality proof of integer with over 16 bits.
+ ? cert[1][1]++;
+ %3 = 1
+ ? ecppiscert(cert)
+ %4 = 0
+ ? ecppiscert(ecpp(6))
+ %5 = 0
  @eprog
