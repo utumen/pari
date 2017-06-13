@@ -907,11 +907,9 @@ cert_get_J(GEN x)
 static GEN
 FpE_get_lambda(GEN a, GEN b, GEN A, GEN B, GEN N)
 {
-  // if(isintzero(a)) return Fp_div(b, B, N);
-  // if(isintzero(b)) return Fp_div(a, A, N);
-  GEN bA = Fp_mul(b, A, N);
   GEN aB = Fp_mul(a, B, N);
-  return Fp_div(bA, aB, N);
+  GEN bA = Fp_mul(b, A, N);
+  return Fp_div(aB, bA, N);
 }
 
 static GEN
@@ -949,7 +947,7 @@ cert_get_T(GEN z)
   GEN P = cert_get_P(z);
   GEN x = gel(P, 1);
   GEN l = cert_get_lambda(z);
-  GEN T = Fp_div(x, l, N);
+  GEN T = Fp_mul(x, l, N);
   return T;
 }
 
@@ -1950,15 +1948,39 @@ magma_out(GEN x)
   return strtoGENstr(ret.string);
 }
 
+/* Let Y^2 = X^3 + aX + b be the elliptic curve over N
+   with the point (x, y) be the ones described in the
+   PARI certificate.
+
+   For the case where J != 0, 1728, PRIMO asks for [J,T].
+   We obtain J easily using the well-known formula.
+   we obtain T by using the formula T = a/A * B/b * x
+   where A = 3J(1728-J) and B = 2J(1728-J)^2.
+
+   For the case where J=0 or J=1728, PRIMO asks for [A,B,T].
+   We let A and B be a and b, respectively.
+   Consequently, T = x.
+*/
+static void
+primo_printval(pari_str *ret, char* label, GEN value)
+{
+  str_printf(ret, label);
+  if(signe(value) >= 0) str_printf(ret, "=0x%P0X\n", value);
+  else str_printf(ret, "=-0x%P0X\n", negi(value));
+}
+
+static void
+primo_printval_center(pari_str *ret, char* label, GEN value, GEN N, GEN shif)
+{
+  primo_printval(ret, label, Fp_center(value, N, shif) );
+}
+
 static GEN
 primo_out(GEN x)
 {
-
   long size = lg(x);
-
   pari_str ret;
   str_init(&ret, 1);
-
   str_printf(&ret, "[PRIMO - Primality Certificate]\n");
   str_printf(&ret, "Format=4\n");
   str_printf(&ret, "TestCount=%ld\n", size-1);
@@ -1966,67 +1988,30 @@ primo_out(GEN x)
   str_printf(&ret, "[Candidate]\n");
   str_printf(&ret, "N=0x%P0X\n", cert_get_N(gel(x, 1)));
   str_printf(&ret, "\n");
-
   long i;
   for(i = 1; i<size; i++){
-
     str_printf(&ret, "[%ld]\n", i);
-
     GEN xi = gel(x, i);
     GEN N = cert_get_N(xi);
-    GEN D = cert_get_D(xi);
-    GEN disp;
-
-    GEN S = cert_get_s(xi);
-            str_printf(&ret, "S=0x%P0X\n", S);
-
-    GEN W = cert_get_t(xi);
-            disp = W;
-            if( signe(disp) >= 0 ) str_printf(&ret, "W=0x%P0X\n", disp);
-            else str_printf(&ret, "W=-0x%P0X\n", negi(disp));
-
-    GEN schwifti = shifti(N, -1);
-    GEN J, T, A, B;
-
-    switch( D_get_wD(D) ){
-      case 2:{
-        J = cert_get_J(xi);
-            disp = Fp_center(J, N, schwifti);
-            if( signe(disp) >= 0 ) str_printf(&ret, "J=0x%P0X\n", disp);
-            else str_printf(&ret, "J=-0x%P0X\n", negi(disp));
-        T = cert_get_T(xi);
-      } break;
-      case 4:{
-        T = cert_get_x(xi);
-        A = cert_get_a4(xi);
-            disp = Fp_center(A, N, schwifti);
-            if( signe(disp) >= 0 ) str_printf(&ret, "A=0x%P0X\n", disp);
-            else str_printf(&ret, "A=-0x%P0X\n", negi(disp));
-        B = gen_0;
-            disp = Fp_center(B, N, schwifti);
-            if( signe(disp) >= 0 ) str_printf(&ret, "B=0x%P0X\n", disp);
-            else str_printf(&ret, "B=-0x%P0X\n", negi(disp));
-      } break;
-      case 6:{
-        T = cert_get_x(xi);
-        A = gen_0;
-            disp = Fp_center(A, N, schwifti);
-            if( signe(disp) >= 0 ) str_printf(&ret, "A=0x%P0X\n", disp);
-            else str_printf(&ret, "A=-0x%P0X\n", negi(disp));
-        B = cert_get_a6(xi);
-            disp = Fp_center(B, N, schwifti);
-            if( signe(disp) >= 0 ) str_printf(&ret, "B=0x%P0X\n", disp);
-            else str_printf(&ret, "B=-0x%P0X\n", negi(disp));
-      } break;
+    GEN Nover2 = shifti(N, -1);
+    primo_printval(&ret, "S", cert_get_s(xi));
+    primo_printval(&ret, "W", cert_get_t(xi));
+    long Ais0 = isintzero(cert_get_a4(xi));
+    long Bis0 = isintzero(cert_get_a6(xi));
+    if( !Ais0 && !Bis0 ){ /* J != 0, 1728 */
+      primo_printval_center(&ret, "J", cert_get_J(xi), N, Nover2);
+      primo_printval(&ret, "T", cert_get_T(xi));
+    }else if( Ais0 ){ /* J == 0 */
+      primo_printval(&ret, "A", gen_0);
+      primo_printval_center(&ret, "B", cert_get_a6(xi), N, Nover2);
+      primo_printval(&ret, "T", cert_get_x(xi));
+    }else{ /* J == 1728 */
+      primo_printval_center(&ret, "A", cert_get_a4(xi), N, Nover2);
+      primo_printval(&ret, "B", gen_0);
+      primo_printval(&ret, "T", cert_get_x(xi));
     }
-
-    disp = T;
-    if( signe(disp) >= 0 ) str_printf(&ret, "T=0x%P0X\n", disp);
-    else str_printf(&ret, "T=-0x%P0X\n", negi(disp));
     str_printf(&ret, "\n");
-
   }
-
   return strtoGENstr(ret.string);
 }
 
@@ -2072,7 +2057,7 @@ ecpp_iscert(GEN cert, ulong trustbits)
     /* Check if N is not divisible by 2 or 3 */
     if( !isint1( gcdii(N, stoi(6)) ) ) return 0;
 
-    /* W^2 < 4N (Hasse interval) */
+    /* Check if W^2 < 4N (Hasse interval) */
     if( !(cmpii(sqri(W), shifti(N,2)) < 0) ) return 0;
 
     /* Check if N matches the q from the previous entry. */
