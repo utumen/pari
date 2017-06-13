@@ -903,11 +903,12 @@ cert_get_J(GEN x)
   return Fp_ellj(a, b, N);
 }
 
+/* Only used when J != 0, 1728 */
 static GEN
 FpE_get_lambda(GEN a, GEN b, GEN A, GEN B, GEN N)
 {
-  if(isintzero(a)) return Fp_div(b, B, N);
-  if(isintzero(b)) return Fp_div(a, A, N);
+  // if(isintzero(a)) return Fp_div(b, B, N);
+  // if(isintzero(b)) return Fp_div(a, A, N);
   GEN bA = Fp_mul(b, A, N);
   GEN aB = Fp_mul(a, B, N);
   return Fp_div(bA, aB, N);
@@ -938,7 +939,6 @@ cert_get_lambda(GEN x)
   AB = Fp_ellfromj(J, N);
   A = gel(AB, 1);
   B = gel(AB, 2);
-  if(isintzero(J)) return gen_1;
   return FpE_get_lambda(a, b, A, B, N);
 }
 
@@ -1964,7 +1964,7 @@ primo_out(GEN x)
   str_printf(&ret, "TestCount=%ld\n", size-1);
   str_printf(&ret, "\n");
   str_printf(&ret, "[Candidate]\n");
-  str_printf(&ret, "N=$%P0X\n", cert_get_N(gel(x, 1)));
+  str_printf(&ret, "N=0x%P0X\n", cert_get_N(gel(x, 1)));
   str_printf(&ret, "\n");
 
   long i;
@@ -1978,12 +1978,12 @@ primo_out(GEN x)
     GEN disp;
 
     GEN S = cert_get_s(xi);
-            str_printf(&ret, "S=$%P0X\n", S);
+            str_printf(&ret, "S=0x%P0X\n", S);
 
     GEN W = cert_get_t(xi);
             disp = W;
-            if( signe(disp) >= 0 ) str_printf(&ret, "W=$%P0X\n", disp);
-            else str_printf(&ret, "W=-$%P0X\n", negi(disp));
+            if( signe(disp) >= 0 ) str_printf(&ret, "W=0x%P0X\n", disp);
+            else str_printf(&ret, "W=-0x%P0X\n", negi(disp));
 
     GEN schwifti = shifti(N, -1);
     GEN J, T, A, B;
@@ -1992,37 +1992,37 @@ primo_out(GEN x)
       case 2:{
         J = cert_get_J(xi);
             disp = Fp_center(J, N, schwifti);
-            if( signe(disp) >= 0 ) str_printf(&ret, "J=$%P0X\n", disp);
-            else str_printf(&ret, "J=-$%P0X\n", negi(disp));
+            if( signe(disp) >= 0 ) str_printf(&ret, "J=0x%P0X\n", disp);
+            else str_printf(&ret, "J=-0x%P0X\n", negi(disp));
         T = cert_get_T(xi);
       } break;
       case 4:{
         T = cert_get_x(xi);
         A = cert_get_a4(xi);
             disp = Fp_center(A, N, schwifti);
-            if( signe(disp) >= 0 ) str_printf(&ret, "A=$%P0X\n", disp);
-            else str_printf(&ret, "A=-$%P0X\n", negi(disp));
+            if( signe(disp) >= 0 ) str_printf(&ret, "A=0x%P0X\n", disp);
+            else str_printf(&ret, "A=-0x%P0X\n", negi(disp));
         B = gen_0;
             disp = Fp_center(B, N, schwifti);
-            if( signe(disp) >= 0 ) str_printf(&ret, "B=$%P0X\n", disp);
-            else str_printf(&ret, "B=-$%P0X\n", negi(disp));
+            if( signe(disp) >= 0 ) str_printf(&ret, "B=0x%P0X\n", disp);
+            else str_printf(&ret, "B=-0x%P0X\n", negi(disp));
       } break;
       case 6:{
-        T = cert_get_T(xi);
+        T = cert_get_x(xi);
         A = gen_0;
             disp = Fp_center(A, N, schwifti);
-            if( signe(disp) >= 0 ) str_printf(&ret, "A=$%P0X\n", disp);
-            else str_printf(&ret, "A=-$%P0X\n", negi(disp));
+            if( signe(disp) >= 0 ) str_printf(&ret, "A=0x%P0X\n", disp);
+            else str_printf(&ret, "A=-0x%P0X\n", negi(disp));
         B = cert_get_a6(xi);
             disp = Fp_center(B, N, schwifti);
-            if( signe(disp) >= 0 ) str_printf(&ret, "B=$%P0X\n", disp);
-            else str_printf(&ret, "B=-$%P0X\n", negi(disp));
+            if( signe(disp) >= 0 ) str_printf(&ret, "B=0x%P0X\n", disp);
+            else str_printf(&ret, "B=-0x%P0X\n", negi(disp));
       } break;
     }
 
     disp = T;
-    if( signe(disp) >= 0 ) str_printf(&ret, "T=$%P0X\n", disp);
-    else str_printf(&ret, "T=-$%P0X\n", negi(disp));
+    if( signe(disp) >= 0 ) str_printf(&ret, "T=0x%P0X\n", disp);
+    else str_printf(&ret, "T=-0x%P0X\n", negi(disp));
     str_printf(&ret, "\n");
 
   }
