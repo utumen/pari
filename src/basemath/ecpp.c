@@ -985,14 +985,20 @@ NDr_find_J(GEN N, GEN Dinfo, GEN rt)
 }
 
 INLINE long
+FpJ_is_inf(GEN P)
+{
+  return isintzero(gel(P, 3));
+}
+
+INLINE long
 NmqEP_check(GEN N, GEN m, GEN q, GEN E, GEN P, GEN s)
 {
   GEN a = gel(E, 1);
   GEN mP, sP;
-  sP = FpE_mul(P, s, a, N); /* FIXME: incorporate projective points FpJ_mul */
-  if( ell_is_inf(sP) ) return 0;
-  mP = FpE_mul(sP, q, a, N);
-  if( ell_is_inf(mP) ) return 1;
+  sP = FpJ_mul(P, s, a, N);
+  if( FpJ_is_inf(sP) ) return 0;
+  mP = FpJ_mul(sP, q, a, N);
+  if( FpJ_is_inf(mP) ) return 1;
   return 0;
 }
 
@@ -1016,6 +1022,13 @@ j0_find_g(GEN N)
 }
 
 static GEN
+random_nonzeroFpJ(GEN A, GEN B, GEN N){
+  GEN P = random_FpE(A, B, N);
+  if(ell_is_inf(P)) return random_nonzeroFpJ(A, B, N);
+  else return FpE_to_FpJ(P);
+}
+
+static GEN
 NDmqgJ_find_EP(GEN N, GEN D, GEN m, GEN q, GEN g, GEN J, GEN s)
 {
   long i;
@@ -1023,7 +1036,7 @@ NDmqgJ_find_EP(GEN N, GEN D, GEN m, GEN q, GEN g, GEN J, GEN s)
   GEN E = Fp_ellfromj(J, N);
   GEN A = gel(E, 1);
   GEN B = gel(E, 2);
-  GEN P = random_FpE(A, B, N);
+  GEN P = random_nonzeroFpJ(A, B, N);
   if( NmqEP_check(N, m, q, E, P, s) ) return mkvec2(E, P);
   switch( D_get_wD(D) ){
     case 2:
@@ -1031,28 +1044,28 @@ NDmqgJ_find_EP(GEN N, GEN D, GEN m, GEN q, GEN g, GEN J, GEN s)
       A = Fp_mul(A, gg, N); /* Ag^2 */
       B = Fp_mul(Fp_mul(B, gg, N), g, N); /* Bg^3 */
       E = mkvec2(A, B);
-      P = random_FpE(A, B, N);
+      P = random_nonzeroFpJ(A, B, N);
       if( NmqEP_check(N, m, q, E, P, s) ) return mkvec2(E, P);
       else return NDmqgJ_find_EP(N, D, m, q, g, J, s);
     case 4:
       for(i = 1; i < 4; i++){
         A = Fp_mul(A, g, N); /* Ag */
         E = mkvec2(A, B);
-        P = random_FpE(A, B, N);
+        P = random_nonzeroFpJ(A, B, N);
         if( NmqEP_check(N, m, q, E, P, s) ) return mkvec2(E, P);
       }
       return NDmqgJ_find_EP(N, D, m, q, g, J, s);
     case 6:
       B = Fp_mul(B, g, N); /* Bg */
       E = mkvec2(A, B);
-      P = random_FpE(A, B, N);
+      P = random_nonzeroFpJ(A, B, N);
       if( NmqEP_check(N, m, q, E, P, s) ) return mkvec2(E, P);
       g = j0_find_g(N);
       for(i = 1; i < 6; i++){
         B = Fp_mul(B, g, N); /* Bg */
         if(i % 3 == 0) continue;
         E = mkvec2(A, B);
-        P = random_FpE(A, B, N);
+        P = random_nonzeroFpJ(A, B, N);
         if( NmqEP_check(N, m, q, E, P, s) ) return mkvec2(E, P);
       }
       return NDmqgJ_find_EP(N, D, m, q, g, J, s);
@@ -1141,7 +1154,7 @@ ecpp_step2(GEN step1)
     timer_start(&D2);
     GEN t = subii(addiu(N, 1), m); /* t = N+1-m */
     GEN a4 = gmael(EP, 1, 1);
-    GEN P = gel(EP, 2);
+    GEN P = FpJ_to_FpE(gel(EP, 2), N);
     time_temp = timer_delay(&D2);
     T_D2 += time_temp;
     C_D2 ++;
