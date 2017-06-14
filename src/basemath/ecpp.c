@@ -16,6 +16,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #define dbg_mode() if (DEBUGLEVEL >= 2)
 
+
 #define ANSI_COLOR_RED     "\x1b[31m"
 #define ANSI_COLOR_GREEN   "\x1b[32m"
 #define ANSI_COLOR_YELLOW  "\x1b[33m"
@@ -930,7 +931,7 @@ ecpp_param_init(GEN N, GEN param)
 {
     if(param == NULL){
       GEN ret;
-      if(expi(N) <= 1500) ret = ecpp_param_set_all(mkvecsmalln(8, 1500, 2250000, 32, 0, 5, 5000000, 1, 32) );
+      if(expi(N) <= 2500) ret = ecpp_param_set_all(mkvecsmalln(8, 1500, 2250000, 32, 0, 5, 8388608, 1, 32) );
       else ret = ecpp_param_set_all(mkvecsmalln(8, 20000, 500000, 32, 0, 5, 50000000, 1, 32) );
       return ret;
     }else{
@@ -987,7 +988,7 @@ NDr_find_J(GEN N, GEN Dinfo, GEN rt)
 INLINE long
 FpJ_is_inf(GEN P)
 {
-  return isintzero(gel(P, 3));
+  return signe(gel(P, 3)) == 0;
 }
 
 INLINE long
@@ -1022,10 +1023,9 @@ j0_find_g(GEN N)
 }
 
 static GEN
-random_nonzeroFpJ(GEN A, GEN B, GEN N){
+random_FpJ(GEN A, GEN B, GEN N){
   GEN P = random_FpE(A, B, N);
-  if(ell_is_inf(P)) return random_nonzeroFpJ(A, B, N);
-  else return FpE_to_FpJ(P);
+  return FpE_to_FpJ(P);
 }
 
 static GEN
@@ -1036,7 +1036,7 @@ NDmqgJ_find_EP(GEN N, GEN D, GEN m, GEN q, GEN g, GEN J, GEN s)
   GEN E = Fp_ellfromj(J, N);
   GEN A = gel(E, 1);
   GEN B = gel(E, 2);
-  GEN P = random_nonzeroFpJ(A, B, N);
+  GEN P = random_FpJ(A, B, N);
   if( NmqEP_check(N, m, q, E, P, s) ) return mkvec2(E, P);
   switch( D_get_wD(D) ){
     case 2:
@@ -1044,28 +1044,28 @@ NDmqgJ_find_EP(GEN N, GEN D, GEN m, GEN q, GEN g, GEN J, GEN s)
       A = Fp_mul(A, gg, N); /* Ag^2 */
       B = Fp_mul(Fp_mul(B, gg, N), g, N); /* Bg^3 */
       E = mkvec2(A, B);
-      P = random_nonzeroFpJ(A, B, N);
+      P = random_FpJ(A, B, N);
       if( NmqEP_check(N, m, q, E, P, s) ) return mkvec2(E, P);
       else return NDmqgJ_find_EP(N, D, m, q, g, J, s);
     case 4:
       for(i = 1; i < 4; i++){
         A = Fp_mul(A, g, N); /* Ag */
         E = mkvec2(A, B);
-        P = random_nonzeroFpJ(A, B, N);
+        P = random_FpJ(A, B, N);
         if( NmqEP_check(N, m, q, E, P, s) ) return mkvec2(E, P);
       }
       return NDmqgJ_find_EP(N, D, m, q, g, J, s);
     case 6:
       B = Fp_mul(B, g, N); /* Bg */
       E = mkvec2(A, B);
-      P = random_nonzeroFpJ(A, B, N);
+      P = random_FpJ(A, B, N);
       if( NmqEP_check(N, m, q, E, P, s) ) return mkvec2(E, P);
       g = j0_find_g(N);
       for(i = 1; i < 6; i++){
         B = Fp_mul(B, g, N); /* Bg */
         if(i % 3 == 0) continue;
         E = mkvec2(A, B);
-        P = random_nonzeroFpJ(A, B, N);
+        P = random_FpJ(A, B, N);
         if( NmqEP_check(N, m, q, E, P, s) ) return mkvec2(E, P);
       }
       return NDmqgJ_find_EP(N, D, m, q, g, J, s);
@@ -2067,12 +2067,14 @@ ecpp_iscert(GEN cert, ulong trustbits)
     P = cert_get_P(certi);
     if( typ(P) != t_VEC ) return 0;
     if( lg(P)-1 != 2 ) return 0;
+    P = FpE_to_FpJ(P);
 
     /* Check mP == 0 */
-    if(!ell_is_inf(FpE_mul(P, m, a, N))) return 0;
+    if(!FpJ_is_inf(FpJ_mul(P, m, a, N))) return 0;
 
-    /* Check sP != 0 */
-    if(ell_is_inf(FpE_mul(P, s, a, N))) return 0;
+    /* Check sP != 0 and third component is coprime to N */
+    GEN sP = FpJ_mul(P, s, a, N);
+    if(!isint1(gcdii(sP, N))) return 0;
 
   }
   avma = av;
