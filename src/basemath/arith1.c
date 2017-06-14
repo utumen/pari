@@ -3498,14 +3498,14 @@ Fp_log_sieve(struct Fp_log_rel *r, GEN C, GEN c, GEN Ci, GEN ci, GEN pr, GEN sz)
   long i, j, nb = 0;
   GEN worker = snm_closure(is_entry("_Fp_log_sieve_worker"),
                mkvecn(7, utoi(r->prmax), C, c, Ci, ci, pr, sz));
-  long running, pending = 0;
+  long pending = 0;
   GEN W = zerovec(r->cmax);
   mt_queue_start_lim(&pt, worker, r->cmax);
-  for (i = 0; (running = (nb < r->cmax)) || pending; i++)
+  for (i = 0; i < r->cmax || pending; i++)
   {
     GEN done;
     long idx;
-    mt_queue_submit(&pt, i, running ? mkvec(stoi(i)): NULL);
+    mt_queue_submit(&pt, i, i<r->cmax ? mkvec(stoi(i)): NULL);
     done = mt_queue_get(&pt, &idx, &pending);
     if (!done || lg(done)==1) continue;
     gel(W, idx+1) = done;
