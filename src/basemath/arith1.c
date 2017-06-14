@@ -3404,7 +3404,7 @@ struct Fp_log_rel
 {
   GEN rel;
   ulong prmax;
-  long nbrel, nbmax;
+  long nbrel, nbmax, cmax;
 };
 
 /* add u^e */
@@ -3499,9 +3499,9 @@ Fp_log_sieve(struct Fp_log_rel *r, GEN C, GEN c, GEN Ci, GEN ci, GEN pr, GEN sz)
   GEN worker = snm_closure(is_entry("_Fp_log_sieve_worker"),
                mkvecn(7, utoi(r->prmax), C, c, Ci, ci, pr, sz));
   long running, pending = 0;
-  GEN W = zerovec(r->nbmax);
-  mt_queue_start(&pt, worker);
-  for (i = 0; (running = (nb < r->nbmax)) || pending; i++)
+  GEN W = zerovec(r->cmax);
+  mt_queue_start_lim(&pt, worker, r->cmax);
+  for (i = 0; (running = (nb < r->cmax)) || pending; i++)
   {
     GEN done;
     long idx;
@@ -3514,10 +3514,14 @@ Fp_log_sieve(struct Fp_log_rel *r, GEN C, GEN c, GEN Ci, GEN ci, GEN pr, GEN sz)
       err_printf("%ld%% ",100*nb/r->nbmax);
   }
   mt_queue_end(&pt);
-  for(j = 1; j <= i && r->nbrel < r->nbmax; j++)
+  for(j = 1; r->nbrel < r->nbmax; j++)
   {
     long ll, m;
-    GEN L = gel(W,j);
+    GEN L;
+    if (j<=i)
+      L = gel(W,j);
+    else
+      L = Fp_log_sieve_worker(j, r->prmax, C, c, Ci, ci, pr, sz);
     if (isintzero(L)) continue;
     ll = lg(L);
     for (m=1; m<ll && r->nbrel < r->nbmax ; m++)
@@ -3646,6 +3650,7 @@ Fp_log_index(GEN a, GEN b, GEN m, GEN p)
   }
   r.nbrel = 0;
   r.nbmax = 8*nbi;
+  r.cmax = 4*nbi; /* sqrt(2*nbmax*nbi) */
   r.rel = cgetg(r.nbmax+1,t_VEC);
   r.prmax = pr[nbi];
   nbg = Fp_log_sieve(&r, C, c, Ci, ci, pr, sz);
