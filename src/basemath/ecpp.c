@@ -337,7 +337,7 @@ ecpp_param_get_maxdisc(GEN param)
 { return umael3(param, 1, 1, 2); }
 
 INLINE ulong
-ecpp_param_get_maxcnum(GEN param)
+ecpp_param_get_maxpcdg(GEN param)
 { return umael3(param, 1, 1, 3); }
 
 INLINE ulong
@@ -407,7 +407,7 @@ ecpp_param_set_maxdisc(GEN param, ulong x)
 { umael3(param, 1, 1, 2) = x; }
 
 INLINE void
-ecpp_param_set_maxcnum(GEN param, ulong x)
+ecpp_param_set_maxpcdg(GEN param, ulong x)
 { umael3(param, 1, 1, 3) = x; }
 
 static GEN
@@ -552,7 +552,7 @@ ecpp_param_get(GEN param, long i)
   switch(i){
     case 1: return ecpp_param_get_maxsqrt(param);
     case 2: return ecpp_param_get_maxdisc(param);
-    case 3: return ecpp_param_get_maxcnum(param);
+    case 3: return ecpp_param_get_maxpcdg(param);
     case 4: return 0;
     case 5: return ecpp_param_get_batchsize(param);
     case 6: return ecpp_param_get_tdivbd(param);
@@ -765,7 +765,7 @@ ecpp_param_set(GEN param, long i, long x)
       ecpp_param_set_maxdisc(param, x);
       break;
     case 3:
-      ecpp_param_set_maxcnum(param, x);
+      ecpp_param_set_maxpcdg(param, x);
       break;
     case 4:
       ecpp_param_set_disclist(param);
@@ -1173,13 +1173,15 @@ ecpp_step2(GEN step1)
 /* start of functions for step 1 */
 
 /* start of macros for step 1 */
+
+/* If earlyabort_pcdg is false, then you should probably stop. */
 INLINE long
-earlyabort_cnum(GEN param, long maxcnum, long* depth, long i)
+earlyabort_pcdg(GEN param, long maxpcdg, long* depth, long i)
 {
   GEN x = ecpp_param_get_disclist_raw(param);
   GEN Dinfo = gel(x, i);
-  long h = Dinfo_get_h(Dinfo);
-  return (*depth > 1 && maxcnum < h);
+  long pd = Dinfo_get_pd(Dinfo);
+  return (pd > maxpcdg);
 }
 
 static GEN
@@ -1581,13 +1583,14 @@ Dmq_get_cnum(GEN Dmq)
    Apply optimizations to choose the best m and q.
    Call downrun again. */
 static GEN
-N_downrun_NDinfomq(GEN N, GEN param, long *depth)
+N_downrun_NDinfomq(GEN N, GEN param, long *depth, long persevere)
 {
   pari_sp ave = avma;
   pari_timer T;
   timer_start(&T);
   long i, j;
   long expiN = expi(N);
+  long persevere_next = 0;
 
   /* Unpack trustbits. */
   long trustbits = ecpp_param_get_trustbits(param);
@@ -1596,8 +1599,8 @@ N_downrun_NDinfomq(GEN N, GEN param, long *depth)
   /* This means we're going down the tree. */
   *depth += 1;
 
-  /* Unpack maxcnum. */
-  long maxcnum = ecpp_param_get_maxcnum(param);
+  /* Unpack maxpcdg. */
+  long maxpcdg = ecpp_param_get_maxpcdg(param);
 
   /* Unpack primelist, disclist. */
   GEN primelist = ecpp_param_get_primelist(param);
@@ -1622,7 +1625,7 @@ N_downrun_NDinfomq(GEN N, GEN param, long *depth)
   if(y == NULL) return gen_0; /* Composite if this happens. */
 
   /* Print the start of this iteration. */
-  dbg_mode() err_printf(ANSI_COLOR_BRIGHT_CYAN "\n[ %3d | %4ld bits]" ANSI_COLOR_RESET, *depth, expiN);
+  dbg_mode() err_printf(ANSI_COLOR_BRIGHT_CYAN "\n[ %3d | %4ld bits] %ld" ANSI_COLOR_RESET, *depth, expiN, persevere);
 
   /* Initialize Dmbatch
        It will be populated with candidate cardinalities on Phase I (until its length reaches at least t).
@@ -1653,7 +1656,7 @@ N_downrun_NDinfomq(GEN N, GEN param, long *depth)
     long last_i;
     long failflag = 0;
     while( i < lgdisclist ){
-      if( earlyabort_cnum(param, maxcnum, depth, i) ) { FAIL = 1; break; }
+      if( !persevere && earlyabort_pcdg(param, maxpcdg, depth, i) ) { FAIL = 1; break; }
       GEN Dinfo = gel(disclist, i);
       numcard += D_collectcards(N, param, Dinfo, sqrtlist, y, Dmbatch, &failflag);
       if(failflag) return gen_0;
@@ -1684,8 +1687,9 @@ N_downrun_NDinfomq(GEN N, GEN param, long *depth)
     long lgDmqlist = lg(Dmqlist);
 
     /* If we are cheating by adding class numbers, sort by class number instead. */
-    if( maxcnum <= Dinfo_get_pd(gel(disclist, last_i)) )
+    if( Dinfo_get_pd(gel(disclist, last_i)) > maxpcdg ){
       Dmqlist = gen_sort(Dmqlist, NULL, &sort_Dmq_by_cnum);
+    }
 
     /* Check pseudoprimality before going down. */
     long bitgain = ecpp_param_get_bitgain(param);
@@ -1713,11 +1717,11 @@ N_downrun_NDinfomq(GEN N, GEN param, long *depth)
         dbg_mode() err_printf(ANSI_COLOR_BRIGHT_RED "\n       %5ld bits " ANSI_COLOR_RESET, expi(q)-expiN);
 
         /* Cardinality is pseudoprime. Call the next downrun! */
-        GEN ret = N_downrun_NDinfomq(q, param, depth);
+        GEN ret = N_downrun_NDinfomq(q, param, depth, persevere_next);
 
         /* That downrun failed. */
         if(ret == NULL) {
-          dbg_mode() err_printf(ANSI_COLOR_MAGENTA "\n[ %3d | %4ld bits]" ANSI_COLOR_RESET, *depth, expiN);
+          dbg_mode() err_printf(ANSI_COLOR_MAGENTA "\n[ %3d | %4ld bits] %ld" ANSI_COLOR_RESET, *depth, expiN, persevere);
           continue;
         }
 
@@ -1730,11 +1734,17 @@ N_downrun_NDinfomq(GEN N, GEN param, long *depth)
     /* We have exhausted all the discriminants. */
     if(i >= lgdisclist) FAIL = 1;
 
+    if( Dinfo_get_pd(gel(disclist, last_i)) > maxpcdg ){
+      err_printf(ANSI_COLOR_BRIGHT_RED "  !" ANSI_COLOR_RESET);
+      persevere_next = 1;
+    }
+
   }
 
   /* FAILED */
   FAILS++;
   (*depth)--;
+  err_printf(ANSI_COLOR_BRIGHT_RED "  X" ANSI_COLOR_RESET);
   return NULL;
 }
 
@@ -1763,7 +1773,7 @@ static GEN
 ecpp_step1(GEN N, GEN param)
 {
   long depth = 0;
-  GEN downrun = N_downrun_NDinfomq(N, param, &depth);
+  GEN downrun = N_downrun_NDinfomq(N, param, &depth, 1);
   if(downrun == NULL) return NULL;
   return ecpp_flattencert(downrun, depth);
 }
@@ -1951,7 +1961,7 @@ magma_out(GEN x)
    Consequently, T = x.
 */
 static void
-primo_printval(pari_str *ret, char* label, GEN value)
+primo_printval(pari_str *ret, const char* label, GEN value)
 {
   str_printf(ret, label);
   if(signe(value) >= 0) str_printf(ret, "=0x%P0X\n", value);
@@ -1959,7 +1969,7 @@ primo_printval(pari_str *ret, char* label, GEN value)
 }
 
 static void
-primo_printval_center(pari_str *ret, char* label, GEN value, GEN N, GEN shif)
+primo_printval_center(pari_str *ret, const char* label, GEN value, GEN N, GEN shif)
 {
   primo_printval(ret, label, Fp_center(value, N, shif) );
 }
@@ -2070,11 +2080,12 @@ ecpp_iscert(GEN cert, ulong trustbits)
     P = FpE_to_FpJ(P);
 
     /* Check mP == 0 */
-    if(!FpJ_is_inf(FpJ_mul(P, m, a, N))) return 0;
+    GEN mP = FpJ_mul(P, m, a, N);
+    if(!FpJ_is_inf(mP)) return 0;
 
     /* Check sP != 0 and third component is coprime to N */
     GEN sP = FpJ_mul(P, s, a, N);
-    if(!isint1(gcdii(sP, N))) return 0;
+    if(!isint1(gcdii(gel(sP, 3), N))) return 0;
 
   }
   avma = av;
