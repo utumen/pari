@@ -221,7 +221,7 @@ Dinfo_get_Dfac(GEN Dinfo)
 
 /* Primes and Indices */
 
-/*            i |   1 |   2 |   3 |   4 |   5 |   6 |   7 |   8 |   9 |  10 |  11 |
+/*            i |   1 |   2 | `  3 |   4 |   5 |   6 |   7 |   8 |   9 |  10 |  11 |
    -------------+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+-----+
    primelist[i] |   8 |  -4 |  -8 |  -3 |   5 |  -7 | -11 |  13 |  17 | -19 | -23 |
 
@@ -931,8 +931,10 @@ ecpp_param_init(GEN N, GEN param)
 {
     if(param == NULL){
       GEN ret;
-      if(expi(N) <= 2500) ret = ecpp_param_set_all(mkvecsmalln(8, 1500, 2250000, 32, 0, 5, 8388608, 1, 32) );
-      else ret = ecpp_param_set_all(mkvecsmalln(8, 20000, 500000, 32, 0, 5, 50000000, 1, 32) );
+      if(expi(N) <= 1500) ret = ecpp_param_set_all(mkvecsmalln(8, 500, 250000, 12, 0, 7, 2097152, 1, 32) );
+      else if(expi(N) <= 2500) ret = ecpp_param_set_all(mkvecsmalln(8, 1500, 2250000, 32, 0, 5, 8388608, 1, 32) );
+      else if(expi(N) <= 3500) ret = ecpp_param_set_all(mkvecsmalln(8, 1500, 2250000, 32, 0, 4, 16777216, 1, 32) );
+      else ret = ecpp_param_set_all(mkvecsmalln(8, 1500, 2250000, 32, 0, 4, 16777216, 1, 32) );
       return ret;
     }else{
       /* Will not be a feature in the end. */
@@ -1744,7 +1746,7 @@ N_downrun_NDinfomq(GEN N, GEN param, long *depth, long persevere)
   /* FAILED */
   FAILS++;
   (*depth)--;
-  err_printf(ANSI_COLOR_BRIGHT_RED "  X" ANSI_COLOR_RESET);
+  dbg_mode() err_printf(ANSI_COLOR_BRIGHT_RED "  X" ANSI_COLOR_RESET);
   return NULL;
 }
 
