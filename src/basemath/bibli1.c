@@ -152,7 +152,7 @@ mathouseholder(GEN Q, GEN v)
       for (i = 1; i < lx; i++) gel(M,i) = RgC_ApplyAllQ(Q, gel(v,i), l);
       return M;
     }
-    case t_COL: if (lg(v) == l) break;
+    case t_COL: if (lg(v) == l + 1) break;
       /* fall through */
     default: pari_err_TYPE("mathouseholder", v);
   }
