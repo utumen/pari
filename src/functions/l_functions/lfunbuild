@@ -15,6 +15,13 @@ Help: lfunbuild(ldata,pemax,X,{flag=0},{maxkeep=10}): search for Dirichlet
   nk the number of coefficients, r the number of equations,
   and wflag, wparams parametrize the prime equation crafting
 
+  wflag = 0: kernel
+  wflag = 1: least squares
+  wflag = 2: weighted least squares
+  wflag = 3: ith equation
+
+  wparam is added to wlength while computing LS
+
   If flag=0, print numbers of nodes visited at each level.
   If flag=1, return the Dirichlet series found up to maxkeep
   If flag>1, print each series found.
