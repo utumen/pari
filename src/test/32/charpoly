@@ -72,4 +72,7 @@ x - 1
 [1]
 
 [[1], Mat(1)]
+  ***   at top-level: charpoly(Mod('b,'b^2
+  ***                 ^--------------------
+  *** charpoly: incorrect priority in RgXQ_charpoly: variable newvar < a
 Total time spent: 4
