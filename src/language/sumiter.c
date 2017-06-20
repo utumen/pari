@@ -1320,6 +1320,61 @@ zbrent(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, long prec)
   pari_sp av = avma;
   GEN c, d, e, tol, fa, fb, fc;
 
+  if (typ(a) == t_INFINITY && gequal(a,b))
+    pari_err_DOMAIN("solve", "a and b", "=", inf_get_sign(a) == 1 ? mkoo():mkmoo(), mkvec2(a, b));
+  if (typ(a) == t_INFINITY && typ(b) != t_INFINITY) {c = a; a = b; b = c;}
+  else if (typ(b) == t_INFINITY && inf_get_sign(b) == -1) {c = a; a = b; b = c;}
+  if (typ(a) == t_INFINITY && typ(b) == t_INFINITY) /* domain = \mathbb{R} */
+  {
+    long s = signe(eval(E, real_0(prec))), r = 0;
+    a = real_m1(prec);
+    b = real_1(prec);
+    for(;;)
+    {
+      fa = eval(E, a);
+      fb = eval(E, b);
+      if (signe(fa) != s)
+      {
+        if (r) b[1] = evalsigne(-1) | _evalexpo(r-1);
+        else b = real_0(prec);
+        break;
+      }
+      else if (signe(fb) != s)
+      {
+        if (r) a[1] = evalsigne(1) | _evalexpo(r-1);
+        else a = real_0(prec);
+        break;
+      }
+      r++;
+      setexpo(a, r);
+      setexpo(b, r);
+    }
+    c = b;
+    goto SOLVE;
+  }
+  else if (typ(b) == t_INFINITY) /* a real, b == [+-]oo */
+  {
+    long s, r, minf;
+    GEN inc;
+    if (typ(a) != t_REAL || realprec(a) < prec) a = gtofp(a, prec);
+    fa = eval(E, a);
+    s = signe(fa);
+    minf = inf_get_sign(b)<0;
+    inc = minf ? real_m1(prec) : real_1(prec);
+    r = signe(a) ? expo(a) : 0;
+    for(;;)
+    {
+      setexpo(inc, r);
+      b = addrr(a, inc);
+      fb = eval(E, b);
+      if (signe(fb) != s) break;
+      a = b;
+      fa = fb;
+      r++;
+    }
+    if (minf) {c = a; a = b; b = c; fc = fa; fa = fb; fb = fc;} else c = b;
+    goto SOLVE;
+  }
   if (typ(a) != t_REAL || realprec(a) < prec) a = gtofp(a, prec);
   if (typ(b) != t_REAL || realprec(b) < prec) b = gtofp(b, prec);
   sig = cmprr(b, a);
@@ -1329,6 +1384,7 @@ zbrent(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, long prec)
   fb = eval(E, b);
   if (gsigne(fa)*gsigne(fb) > 0)
     pari_err_DOMAIN("solve", "f(a)f(b)", ">", gen_0, mkvec2(fa, fb));
+SOLVE:
   itmax = prec2nbits(prec) * 2 + 1;
   tol = real2n(5-prec2nbits(prec), LOWDEFAULTPREC);
   fc = fb;
