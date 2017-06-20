@@ -1671,6 +1671,22 @@ RgM_inv_upper(GEN A)
   return B;
 }
 
+GEN
+RgM_solve_upper(GEN A, GEN B)
+{
+    long n = lg(A) - 1, i, j;
+    GEN u = zerocol(n);
+    for (i = n; i > 0; i--)
+    {
+        pari_sp av = avma;
+        GEN m = gel(B, i);
+        for (j = i + 1; j <= n; j++)
+            m = gsub(m, gmul(gcoeff(A, i, j), gel(u, j)));
+        gel(u, i) = gerepileupto(av, gdiv(m, gcoeff(A, i, i)));
+    }
+    return u;
+}
+
 /* assume dim A >= 1, A invertible + upper triangular, 1s on diagonal  */
 static GEN
 FpM_inv_upper_1_ind(GEN A, long index, GEN p)

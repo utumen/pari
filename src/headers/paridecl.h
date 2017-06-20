@@ -1297,6 +1297,7 @@ GEN     RgM_diagonal(GEN m);
 GEN     RgM_diagonal_shallow(GEN m);
 GEN     RgM_Hadamard(GEN a);
 GEN     RgM_inv_upper(GEN a);
+GEN     RgM_solve_upper(GEN A, GEN B);
 GEN     RgM_invimage(GEN A, GEN B);
 GEN     RgM_solve(GEN a, GEN b);
 GEN     RgM_solve_realimag(GEN x, GEN y);
