@@ -33,6 +33,7 @@ PB    20- nfinit(t_POL of deg 1, 3) => incorrect change of variable       [F79]
 BA    22- setrand(2);polclass(-5032,27) -> wrong result                   [F81]
       23- polredabs(non-monic t_POL, 1) => potentially wrong map          [F82]
       24- if 'a < 'b < 'c, charpoly(Mod(a, a^2 + Mod(b,b^2+1)), c) => 1   [F83]
+      25- mathouseholder: missing sanity check (SEGV, didn't accept t_COL)[F84]
 
 Done for version 2.9.2 (released 5/4/2017):
 [last column crossreferences current development release 2.10.0]
