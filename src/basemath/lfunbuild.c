@@ -75,8 +75,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
  *     - local sign e(p)
  */
 
-#define EXTRABITPREC 30
-
 /* TODO:
  * nr and equations could/should become nj... one equation for each level...
  */
@@ -407,6 +405,8 @@ compute_Xt(GEN ldata, long L, GEN T, long bitprec)
     {
       GEN tj, tjk2, tjN, tjNinv;
       tj = gel(T,j);
+      if (typ(tj) == t_REAL)
+          tj = rtor(tj, prec+1);
       tjk2 = (k%2) ? gsqrt(gpowgs(tj, k), prec) : gpowgs(tj, k/2);
       tjN = gdiv(tj, sqN);
       tjNinv = ginv(gmul(tj,sqN));
@@ -503,6 +503,8 @@ opt_LS(GEN R, GEN X, long nr)
   R = gram_matrix(R);
   tX = shallowtrans(X);
   R = gadd(R, RgC_RgV_mul(tX, X));
+  /*prec = */
+  /*qr = matqr(R, 1, prec);*/
   w = gauss(R, tX);
   /*w = gdiv(w, gnorml1_fake(w));*/
   return w;
@@ -781,13 +783,15 @@ buildparams(GEN ldata, long pedmax, GEN tmax)
   GEN size, t, x;
   /* FIXME: use nk ! */
   t = gmul(dbltor(d*TMAX/2),tmax);
-  x = expIr(gtofp(t, smallprec));
+  //x = expIr(gtofp(t, smallprec));
+  x = gen_1; /* x smallest on the real line! */
   //x = gmulsg(pedmax,gdiv(x,gsqrt(ldata_get_conductor(ldata),smallprec)));
   /* FIXME: this +10 is a hack... */
   x = gmulsg(pedmax+10,gdiv(x,gsqrt(ldata_get_conductor(ldata),smallprec)));
   size = gabs(gammamellininv(ldata_get_gammavec(ldata), x, 0, smallprec), smallprec);
   // FIXME: size of coeffs ?
   size = gdiv(size, gsqrt(powuu(pedmax,2*d-2+k-1),smallprec));
+#define EXTRABITPREC 30
   bitprec = -expo(size)+EXTRABITPREC; /* guard */
   /* number of coefficients */
   nk = lfunthetacost(ldata, mkvec2(gen_1,t),0, bitprec);
@@ -861,6 +865,7 @@ parse_X(GEN ldata, long pedmax, GEN X, long *wflag, long *wparam)
       *wflag = parse_i_vecii(gel(X, 3), wparam);
     /* need to compute X, want T, nk and bitprec */
     k = nkmin(pedmax, lg(T)-1, *wparam);
+    /* returns [nk, bitprec] */
     tmp = buildparams(ldata, k, tmax);
     if(nk)
     {
@@ -872,8 +877,12 @@ parse_X(GEN ldata, long pedmax, GEN X, long *wflag, long *wparam)
     {
       if (tmp[2] > bitprec)
         pari_warn(warner, "need absolute precision %ld bits",tmp[2]);
-    } else
+    }
+    else
+    {
       bitprec = tmp[2];
+    }
+    pari_warn(warner, "use precision %ld bits",bitprec);
     /* now compute X */
     X = compute_Xt(ldata, nk, T, bitprec);
     return X;
