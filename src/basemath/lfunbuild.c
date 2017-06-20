@@ -493,19 +493,26 @@ extractRj(GEN X, GEN B, GEN S, long s1, long s2, long nr, long flag)
   return Rj;
 }
 
+GEN
+matsolve_sym(GEN m, GEN b)
+{
+  long prec = realprec(gmael(m, 1, 1)) + 20;
+  GEN qr;
+  qr = matqr(m, 1, prec);
+  b = mathouseholder(gel(qr, 1), b);
+  return gauss(gel(qr, 2), b);
+}
+
 /* argmin |R.w|^2+[X.w - 1|^2, R t_MAT, X t_VEC */
 GEN
 opt_LS(GEN R, GEN X, long nr)
 {
-  GEN tR, tX, w;
+  GEN tX, w;
   /* compute R~*R + */
-  tR = shallowtrans(R);
   R = gram_matrix(R);
   tX = shallowtrans(X);
   R = gadd(R, RgC_RgV_mul(tX, X));
-  /*prec = */
-  /*qr = matqr(R, 1, prec);*/
-  w = gauss(R, tX);
+  w = matsolve_sym(R, tX);
   /*w = gdiv(w, gnorml1_fake(w));*/
   return w;
 }
@@ -654,7 +661,7 @@ opt_WLS(GEN R, GEN E, GEN c)
 {
   GEN RER;
   RER = matRER(R, E, c);
-  return gauss(RER, c);
+  return matsolve_sym(RER, c);
 }
 
 /* sum | x.w | */
