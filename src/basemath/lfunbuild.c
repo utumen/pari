@@ -500,6 +500,7 @@ matsolve_sym(GEN m, GEN b)
   GEN qr;
   qr = matqr(m, 1, prec);
   b = mathouseholder(gel(qr, 1), b);
+  return RgM_solve_upper(gel(qr, 2), b);
   return gauss(gel(qr, 2), b);
 }
 
@@ -688,7 +689,7 @@ vecabsprod(GEN BX, GEN w, long s, long smax)
 GEN
 opt_iterWLS(GEN R, GEN c, long nit)
 {
-  GEN E, w;
+  GEN E, w = gen_1;
   long nc = lg(R)-1, i, j;
   pari_sp av = avma;
   E = const_vec(nc, gen_1);
@@ -924,7 +925,10 @@ compute_linfo(long pedmax, long d, long w, long N, long chi, GEN known)
       dp = d; de = d/2;
     }
     else
+    {
       dp = de = d-1;
+      sgn = 0;
+    }
     Fp = zerovec(dp);
     //Fp = cgetg(dp + 1, t_VEC);
     /* compute ranges */
