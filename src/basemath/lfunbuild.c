@@ -890,7 +890,6 @@ parse_X(GEN ldata, long pedmax, GEN X, long *wflag, long *wparam)
     {
       bitprec = tmp[2];
     }
-    pari_warn(warner, "use precision %ld bits",bitprec);
     /* now compute X */
     X = compute_Xt(ldata, nk, T, bitprec);
     return X;
