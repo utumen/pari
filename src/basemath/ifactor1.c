@@ -3886,6 +3886,143 @@ vecfactoru_i(ulong a, ulong b)
     if (uel(v,k) != N) matsmalltrunc_append(gel(L,k), N/uel(v,k),1UL);
   return L;
 }
+
+/* new */
+GEN
+vecfactorfundiscu(ulong a, ulong b)
+{
+  pari_sp av = avma;
+  ulong N, k, p, n = b-a+1;
+  GEN v = const_vecsmall(n, 1);
+  GEN L = cgetg(n+1, t_VEC);
+
+  if (b < 510510UL) N = 7;
+  else if (b < 9699690UL) N = 8;
+#ifdef LONG_IS_64BIT
+  else if (b < 223092870UL) N = 9;
+  else if (b < 6469693230UL) N = 10;
+  else if (b < 200560490130UL) N = 11;
+  else if (b < 7420738134810UL) N = 12;
+  else if (b < 304250263527210UL) N = 13;
+  else N = 16; /* don't bother */
+#else
+  else N = 9;
+#endif
+
+  long vlen = (b-a)/4 + 1;
+  GEN od = cgetg(vlen + 1, t_VEC);
+  GEN ev = cgetg(vlen + 1, t_VEC);
+
+  /* assume x1 is positive */
+  long x0 = a;
+  long x1 = a;
+  while( x0%4 != 0 ) x0++;
+  while( x1%4 != 3 ) x1++;
+  long mint0 = (x0)/4;
+  long mint1 = (x1+1)/4;
+  long i;
+  for(i = 1; i <= vlen; i++){
+    GEN y;
+    y = matsmalltrunc_init(N+1);
+    matsmalltrunc_append(y, -1, 1);
+    gel(od, i) = mkvec2(gen_m1, y);
+    long x = 1;
+    y = matsmalltrunc_init(N+1);
+    matsmalltrunc_append(y, -1, 1);
+    switch((mint0+i-1)&7){
+      case 0:
+      case 4: {x = 0;} break;
+      case 2: {x = 8; matsmalltrunc_append(y, 2, 3); } break;
+      case 6: {x = 8; matsmalltrunc_append(y, 2, 3); } break;
+      case 1:
+      case 5: {x = 4; matsmalltrunc_append(y, 2, 2); } break;
+      case 3:
+      case 7: {x = 0; } break;
+    }
+    gel(ev, i) = mkvec2(stoi(-x), y);
+  }
+
+  /* sieve part */
+  forprime_t T;
+  u_forprime_init(&T, 3, b); // FIXME
+  long u = 0;
+  while ( (p = u_forprime_next(&T)) )
+  {
+    long q = 1;
+    long t0 = 0;
+    long t1 = 0;
+    long s0;
+    long s1;
+    long origt0;
+    long origt1;
+    switch(p&3){
+      case 1: {q = p; s1 = 3; origt1 = (s1*p+1)/4; t0 = p;} break;
+      case 3: {q = -p; s1 = 1; origt1 = (s1*p+1)/4; t0 = p;} break;
+    }
+    t1 = mint1 + (origt1%p-mint1%p);
+    if(t1 < mint1) t1 += p;
+    s1 = (4*t1-1)/p;
+
+    long r;
+    for(r = t1-mint1+1; r <= vlen; r += p, t1 += p){
+      if(s1%p != 0 && !isintzero(gmael(od, r, 1))){
+        gmael(od, r, 1) = muliu(gmael(od, r, 1), p);
+        matsmalltrunc_append(gmael(od, r, 2), p, 1);
+      }else{
+        gmael(od, r, 1) = gen_0;
+      }
+      s1 += 4;
+    }
+
+    t0 = mint0 + (mint0%p ? (p - mint0%p) : 0);
+    s0 = (4*t0)/p;
+
+    for(r = t0-mint0+1; r <= vlen; r += p, t0 += p){
+      if(s0%p != 0 && !isintzero(gmael(ev, r, 1))){
+        gmael(ev, r, 1) = muliu(gmael(ev, r, 1), p);
+        matsmalltrunc_append(gmael(ev, r, 2), p, 1);
+      }else{
+        gmael(ev, r, 1) = gen_0;
+      }
+      s0 += 4;
+    }
+
+  }
+
+  // /* merging the two arrays */
+  GEN merge = cgetg(vlen*2 + 1, t_VEC);
+  long u3 = 1, u4 = 1;
+  i = 0;
+  while(u3 <= vlen || u4 <= vlen){
+    if(u3 > vlen){
+      if(!isintzero(gmael(ev, u4, 1)) && !equalii(gen_m1, gmael(ev, u4, 1))) {
+        gel(merge, ++i) = gel(ev, u4);
+      }
+      u4++;
+      continue;
+    }
+    if(u4 > vlen){
+      if(!isintzero(gmael(od, u3, 1)) && !equalii(gen_m1, gmael(od, u3, 1))) {
+        gel(merge, ++i) = gel(od, u3);
+      }
+      u3++;
+      continue;
+    }
+    GEN o3 = gmael(od, u3, 1);
+    if(isintzero(o3)) {u3++; continue;}
+    GEN o4 = gmael(ev, u4, 1);
+    if(isintzero(o4)) {u4++; continue;}
+
+    if(cmpii(o4,o3) < 0){
+      gel(merge, ++i) = gel(od, u3++);
+    }else{
+      gel(merge, ++i) = gel(ev, u4++);
+    }
+  }
+  setlg(merge, i+1);
+  return merge;
+}
+
 GEN
 vecfactoru(ulong a, ulong b)
 {
