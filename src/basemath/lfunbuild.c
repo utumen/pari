@@ -381,7 +381,7 @@ compute_T(GEN T, long d, long prec)
 GEN
 compute_Xt(GEN ldata, long L, GEN T, long bitprec)
 {
-  GEN Vga, eno, X, sqN;
+  GEN eno, X, sqN;
   long k, d, n, j, prec;
   pari_sp av = avma;
   if(ldata_get_residue(ldata))
@@ -389,7 +389,6 @@ compute_Xt(GEN ldata, long L, GEN T, long bitprec)
   prec = nbits2prec(bitprec);
   d = ldata_get_degree(ldata);
   k = ldata_get_k(ldata);
-  Vga = ldata_get_gammavec(ldata);
   eno = ldata_get_rootno(ldata) ;
   sqN = gsqrt(ldata_get_conductor(ldata), prec);
   X = cgetg(L+1, t_COL);
@@ -399,7 +398,7 @@ compute_Xt(GEN ldata, long L, GEN T, long bitprec)
     gel(X, n) = cgetg(lg(T), t_VEC);
     /* t^k/2 K(nt) - eps t^-k/2 K(n/t) */
     GEN K, d2;
-    K = gammamellininvinit_bitprec(ldata_get_gammavec(ldata), 0, bitprec);
+    K = gammamellininvinit(ldata_get_gammavec(ldata), 0, bitprec);
     d2 = gdivgs(gen_2, d);
     for(j = 1; j < lg(T); ++j)
     {
@@ -413,8 +412,8 @@ compute_Xt(GEN ldata, long L, GEN T, long bitprec)
       for(n = 1; n <= L; ++n)
       {
         GEN Knt, Kntinv, xn;
-        Knt = gammamellininvrt_bitprec(K, gpow(gmulsg(n, tjN), d2, prec), bitprec);
-        Kntinv = gammamellininvrt_bitprec(K, gpow(gmulsg(n, tjNinv), d2, prec), bitprec);
+        Knt = gammamellininvrt(K, gpow(gmulsg(n, tjN), d2, prec), bitprec);
+        Kntinv = gammamellininvrt(K, gpow(gmulsg(n, tjNinv), d2, prec), bitprec);
         xn = gsub( gmul(tjk2, Knt), gmul( eno, gdiv(Kntinv, tjk2) ) );
         gmael(X, n, j) = (gequal1(eno)) ? gimag(xn) : gequalm1(eno) ? greal(xn) : xn;
       }
@@ -1108,14 +1107,14 @@ GEN
 makesearchtree(GEN F, long maxkeep)
 {
   GEN T, A, Y, C, apx;
-  long nl = get_nl(F), nj = get_nj(F), l, d, w, N;
+  long nl = get_nl(F), nj = get_nj(F), l, d;
   T = zerovec(TREELENGTH);
   A = zerovec(get_nk(F));
   gel(A, 1) = gen_1; /* for both s and k index */
   C = cgetg(nl+1, t_VEC);
   Y = zerovec(nj);
   apx = zerovec(nj);
-  d = get_ld(F); w = get_lw(F); N = get_lN(F);
+  d = get_ld(F);
   /* set local factors */
   for(l=1; l<=nl; ++l)
   {
@@ -1697,7 +1696,7 @@ lfunbuildknown(GEN F, GEN A, long flag)
     p = get_pj(F,j);
     e = get_ej(F,j);
     if(e==1) {
-      gel(Fl,l) = dirpfactor(A,p,logint(stoi(lg(A)-1),stoi(p),NULL)-1);
+      gel(Fl,l) = dirpfactor(A,p,logintall(stoi(lg(A)-1),stoi(p),NULL)-1);
     }
     x = polcoeff0(gel(Fl,l), e, -1);
     get_crangej(F,j) = mkvec2(x,x);
