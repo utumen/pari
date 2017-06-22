@@ -1,8 +1,8 @@
 Function: ecpp
 Section: number_theoretical
 C-Name: ecpp
-Prototype: GDGD&
-Help: ecpp(N, {param}, &X0): If N is a prime larger than 2^32, return a certificate proving its primality. Otherwise, return 1 if it is prime and 0 otherwise.
+Prototype: G
+Help: ecpp(N): If N is a prime larger than 2^32, return a certificate proving its primality. Otherwise, return 1 if it is prime and 0 otherwise.
 Doc:
  If N is a prime larger than $2^{32}$, return a PARI ECPP Primality Certificate for the prime $N$, as described below. Otherwise, return 1 if it is prime and 0 otherwise.
 

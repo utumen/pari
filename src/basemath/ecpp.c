@@ -926,22 +926,6 @@ cert_get_T(GEN z)
   return T;
 }
 
-static GEN
-ecpp_param_init(GEN N, GEN param)
-{
-    if(param == NULL){
-      GEN ret;
-      if(expi(N) <= 1500) ret = ecpp_param_set_all(mkvecsmalln(8, 500, 250000, 12, 0, 7, 2097152, 1, 32) );
-      else if(expi(N) <= 2500) ret = ecpp_param_set_all(mkvecsmalln(8, 1500, 2250000, 32, 0, 5, 8388608, 1, 32) );
-      else if(expi(N) <= 3500) ret = ecpp_param_set_all(mkvecsmalln(8, 1500, 2250000, 32, 0, 4, 16777216, 1, 32) );
-      else ret = ecpp_param_set_all(mkvecsmalln(8, 1500, 2250000, 32, 0, 4, 16777216, 1, 32) );
-      return ret;
-    }else{
-      /* Will not be a feature in the end. */
-      return gcopy(param);
-    }
-}
-
 /* start of functions for step 2 */
 
 static GEN
@@ -1786,7 +1770,7 @@ ecpp_step1(GEN N, GEN param)
    The input is an integer N.
    It uses the precomputation step0 done in ecpp_step0. */
 GEN
-ecpp(GEN N, GEN para, GEN* X0)
+ecpp0(GEN N, GEN param, GEN* X0)
 {
 
   pari_sp av = avma;
@@ -1797,13 +1781,6 @@ ecpp(GEN N, GEN para, GEN* X0)
 
   /* Check if we should even prove it. */
   if(expi(N) < 32) return gen_1;
-  if(para != NULL && expi(N) <= ecpp_param_get_trustbits(para))
-    return gen_1;
-
-  /* Set trustbits. */
-  pari_timer paraminit;
-  timer_start(&paraminit);
-  GEN param = ecpp_param_init(N, para);
 
   /* Timers */
   pari_timer T;
@@ -1825,20 +1802,9 @@ ecpp(GEN N, GEN para, GEN* X0)
   T_D2 = 0; C_D2 = 0;
 
   GEN step1;
-  if(param == NULL) abort();
-
-  timer_start(&T);
-
-  step1 = NULL;
-  /* FIXME: What to do when FAIL */
-  // while(1){
-    // dbg_mode() ecpp_printparam(param);
-    step1 = ecpp_step1(N, param);
-    if(step1 == NULL) return strtoGENstr("FAIL");
-    if( typ(step1) != t_VEC ) return gen_0;
-    // if(step1 == NULL) ecpp_param_increase(&param); /* FIXME */
-    // else break;
-  // }
+  step1 = ecpp_step1(N, param);
+  if(step1 == NULL) return NULL;
+  if( typ(step1) != t_VEC ) return gen_0;
 
   GEN answer = ecpp_step2(step1);
   if(answer == NULL) pari_err(e_BUG, "ecpp");
@@ -1877,6 +1843,50 @@ ecpp(GEN N, GEN para, GEN* X0)
   if(X0) *X0 = mkvec3(T_, C_, stoi(FAILS));
 
   gerepileall(av, 1, &answer);
+  return answer;
+}
+
+GEN
+ecpp(GEN N)
+{
+  long expiN = expi(N);
+  long maxsqrt, maxcnum, tdivexp;
+  GEN param = NULL;
+  if(expiN <= 1500){
+    maxsqrt = 500;
+    maxcnum = 12;
+    tdivexp = 21;
+  }else if(expiN <= 2500){
+    maxsqrt = 1500;
+    maxcnum = 32;
+    tdivexp = 23;
+  }else if(expiN <= 3500){
+    maxsqrt = 1500;
+    maxcnum = 32;
+    tdivexp = 24;
+  }else if(expiN <= 4500){
+    maxsqrt = 3000;
+    maxcnum = 40;
+    tdivexp = 24;
+  }else{ /*same as before */
+    maxsqrt = 3000;
+    maxcnum = 40;
+    tdivexp = 24;
+  }
+  long btchexp = 28 - tdivexp;
+  if(btchexp < 0) btchexp = 0;
+  GEN answer = NULL;
+  GEN garbage = NULL;
+  while(answer == NULL){
+    param = ecpp_param_set_all( mkvecsmalln(8, maxsqrt, maxsqrt*maxsqrt, maxcnum, 0, btchexp, 2UL << tdivexp, 1, 32) );
+    answer = ecpp0(N, param, &garbage);
+    if(answer != NULL) break;
+    maxsqrt *= 2;
+    maxcnum *= 2;
+    tdivexp++;
+    if(tdivexp > 28) tdivexp = 28;
+    btchexp = 28 - tdivexp;
+  }
   return answer;
 }
 

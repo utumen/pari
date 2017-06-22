@@ -2602,7 +2602,7 @@ GEN setdefault(const char *s, const char *v, long flag);
 long setrealprecision(long n, long *prec);
 
 /* ecpp.c */
-GEN     ecpp(GEN N, GEN param, GEN *X0);
+GEN     ecpp(GEN N);
 GEN     ecpp_cert(GEN cert, long flag, ulong trustbits);
 long    ecpp_iscert(GEN cert, ulong TRUST);
 long    ecpp_param_get(GEN param, long i);
