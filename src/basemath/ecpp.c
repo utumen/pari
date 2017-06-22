@@ -35,40 +35,40 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #define ANSI_COLOR_RESET   "\x1b[0m"
 
-THREAD static long FAILS = 0;
-THREAD static long T2a = 0;
-THREAD static long T2b = 0;
-THREAD static long T2c = 0;
-THREAD static long T_A1;
-THREAD static long T_A2;
-THREAD static long T_A3;
-THREAD static long T_A4;
-THREAD static long T_A5;
-THREAD static long T_A6;
-THREAD static long T_B1;
-THREAD static long T_B2;
-THREAD static long T_B3;
-THREAD static long T_B4;
-THREAD static long T_C1;
-THREAD static long T_C2;
-THREAD static long T_C3;
-THREAD static long T_D1;
-THREAD static long T_D2;
-THREAD static long C_A1;
-THREAD static long C_A2;
-THREAD static long C_A3;
-THREAD static long C_A4;
-THREAD static long C_A5;
-THREAD static long C_A6;
-THREAD static long C_B1;
-THREAD static long C_B2;
-THREAD static long C_B3;
-THREAD static long C_B4;
-THREAD static long C_C1;
-THREAD static long C_C2;
-THREAD static long C_C3;
-THREAD static long C_D1;
-THREAD static long C_D2;
+static THREAD long FAILS = 0;
+static THREAD long T2a = 0;
+static THREAD long T2b = 0;
+static THREAD long T2c = 0;
+static THREAD long T_A1;
+static THREAD long T_A2;
+static THREAD long T_A3;
+static THREAD long T_A4;
+static THREAD long T_A5;
+static THREAD long T_A6;
+static THREAD long T_B1;
+static THREAD long T_B2;
+static THREAD long T_B3;
+static THREAD long T_B4;
+static THREAD long T_C1;
+static THREAD long T_C2;
+static THREAD long T_C3;
+static THREAD long T_D1;
+static THREAD long T_D2;
+static THREAD long C_A1;
+static THREAD long C_A2;
+static THREAD long C_A3;
+static THREAD long C_A4;
+static THREAD long C_A5;
+static THREAD long C_A6;
+static THREAD long C_B1;
+static THREAD long C_B2;
+static THREAD long C_B3;
+static THREAD long C_B4;
+static THREAD long C_C1;
+static THREAD long C_C2;
+static THREAD long C_C3;
+static THREAD long C_D1;
+static THREAD long C_D2;
 
 /* THINGS THAT DON'T BELONG */
 
@@ -236,9 +236,9 @@ static GEN
 ecpp_primelist_init(long maxsqrt)
 {
   forprime_t T;
-  u_forprime_init(&T, 3, ULONG_MAX);
   GEN primelist = cgetg(maxsqrt, t_VECSMALL);
   long j = 1;
+  u_forprime_init(&T, 3, ULONG_MAX);
   primelist[j] =  8; j++;
   primelist[j] = -4; j++;
   primelist[j] = -8; j++;
@@ -416,11 +416,12 @@ ecpp_disclist_init(long maxsqrt, long maxdisc, GEN primelist);
 INLINE void
 ecpp_param_set_disclist(GEN param)
 {
+  long disclistlen;
   long maxsqrt = ecpp_param_get_maxsqrt(param);
   long maxdisc = ecpp_param_get_maxdisc(param);
   GEN primelist = ecpp_param_get_primelist(param);
   gmael(param, 1, 3) = ecpp_disclist_init(maxsqrt, maxdisc, primelist);
-  long disclistlen = lg(ecpp_param_get_disclist_raw(param))-1;
+  disclistlen = lg(ecpp_param_get_disclist_raw(param))-1;
   umael3(param, 1, 1, 6) = disclistlen;
 }
 
@@ -491,21 +492,21 @@ NDmqg_get_g(GEN x)
 /* COMPARATOR FUNCTIONS */
 static int
 sort_disclist(void *data, GEN x, GEN y){
+  long d1, h1, bi1, pd1, hf1, wD1, d2, h2, bi2, pd2, hf2, wD2;
   if(data != NULL) return itos(closure_callgen2( (GEN)data, x, y) );
 
-  long d1 = Dinfo_get_longD(x); /* discriminant */
-  long h1 = Dinfo_get_h(x); /* class number */
-  long bi1 = Dinfo_get_bi(x); /* best invariant */
-  long pd1 = Dinfo_get_pd(x); /* degree of polclass */
-  long hf1 = modinv_height_factor(bi1); /* height factor */
-  long wD1 = longD_get_wD(d1);
-
-  long d2 = Dinfo_get_longD(y);
-  long h2 = Dinfo_get_h(y);
-  long bi2 = Dinfo_get_bi(y);
-  long pd2 = Dinfo_get_pd(y);
-  long hf2 = modinv_height_factor(bi2);
-  long wD2 = longD_get_wD(d2);
+  d1 = Dinfo_get_longD(x); /* discriminant */
+  h1 = Dinfo_get_h(x); /* class number */
+  bi1 = Dinfo_get_bi(x); /* best invariant */
+  pd1 = Dinfo_get_pd(x); /* degree of polclass */
+  hf1 = modinv_height_factor(bi1); /* height factor */
+  wD1 = longD_get_wD(d1); /* number of units */
+  d2 = Dinfo_get_longD(y);
+  h2 = Dinfo_get_h(y);
+  bi2 = Dinfo_get_bi(y);
+  pd2 = Dinfo_get_pd(y);
+  hf2 = modinv_height_factor(bi2);
+  wD2 = longD_get_wD(d2);
 
   /* higher number of units means more elliptic curves to try */
   if(wD1 != wD2) return wD2 > wD1 ? 1 : -1;
@@ -597,10 +598,20 @@ static GEN
 ecpp_disclist_init(long maxsqrt, long maxdisc, GEN primelist)
 {
   pari_sp av = avma;
+  forprime_t T;
   long i;
+  GEN Harr = allhclassno2(maxdisc);
+  long u3 = 1, u4 = 1;
+  GEN merge;
+  long lenv = maxdisc/4;
   GEN indexlist = primelist_to_indexlist(primelist);
+  GEN ev, od;
   long N;
   long b = maxdisc;
+  long p;
+  long lgmerge;
+  long u = 0;
+
   if (b < 510510UL) N = 7;
   else if (b < 9699690UL) N = 8;
   #ifdef LONG_IS_64BIT
@@ -616,21 +627,17 @@ ecpp_disclist_init(long maxsqrt, long maxdisc, GEN primelist)
   #endif
 
   /* class number computations */
-  GEN Harr = allhclassno2(maxdisc);
-  Harr[1] = 6;
-  Harr[2] = 6;
+  Harr[1] = Harr[2] = 6;
 
   /* initialization */
-  long lenv = maxdisc/4;
-  GEN od = cgetg(lenv + 1, t_VEC);
-  GEN ev = cgetg(lenv + 1, t_VEC);
+  od = cgetg(lenv + 1, t_VEC);
+  ev = cgetg(lenv + 1, t_VEC);
 
   for(i = 1; i <= lenv; i++){
     long h;
-
+    long x = 1;
     h = Harr[2*i-1]/6;
     gel(od, i) = mkvec2( mkvecsmall4(1, h, 0, h), vecsmalltrunc_init(N) );
-    long x = 1;
     switch(i&7){
       case 0:
       case 4: {x = 0;} break;
@@ -645,11 +652,8 @@ ecpp_disclist_init(long maxsqrt, long maxdisc, GEN primelist)
   }
 
   /* sieve part */
-  forprime_t T;
   u_forprime_init(&T, 3, maxsqrt);
-  long p;
 
-  long u = 0;
 
   while ( (p = u_forprime_next(&T)) )
   {
@@ -657,12 +661,12 @@ ecpp_disclist_init(long maxsqrt, long maxdisc, GEN primelist)
     long tod = 0;
     long tev = 0;
     long sod = 0;
+    long t = 0;
+    long s;
     switch(p&3){
       case 1: {q = p; sod = 3; tod = (sod*p+1)/4; tev = p;} break;
       case 3: {q = -p; sod = 1; tod = (sod*p+1)/4; tev = p;} break;
     }
-    long t = 0;
-    long s;
     s = sod;
 
     for(t = tod; t <= lenv; t += p){
@@ -690,13 +694,13 @@ ecpp_disclist_init(long maxsqrt, long maxdisc, GEN primelist)
   }
 
   /* merging the two arrays */
-  GEN merge = cgetg(u+1, t_VEC);
-  long u3 = 1, u4 = 1;
+  merge = cgetg(u+1, t_VEC);
   i = 0;
   while(1){
+    long o3, o4;
     if(u3 > lenv && u4 > lenv) break;
-    long o3 = -1;
-    long o4 = -1;
+    o3 = -1;
+    o4 = -1;
     if(u3 <= lenv){
       o3 = umael3(od, u3, 1, 1);
       if(o3 != -4*u3+1) {u3++; continue;}
@@ -720,8 +724,8 @@ ecpp_disclist_init(long maxsqrt, long maxdisc, GEN primelist)
     }
   }
   setlg(merge, i);
+  lgmerge = lg(merge);
   /* filling in bestinv [1][3] and poldegree [1][4] */
-  long lgmerge = lg(merge);
   for(i = 1; i < lgmerge; i++){
     long D = umael3(merge, i, 1, 1);
     long h = umael3(merge, i, 1, 2);
@@ -890,14 +894,15 @@ FpE_get_lambda(GEN a, GEN b, GEN A, GEN B, GEN N)
 static GEN
 Fp_ellfromj(GEN j, GEN N)
 {
+  GEN k, kk, jk, a, b;
   j = Fp_red(j, N);
   if( isintzero(j) ) return mkvec2(gen_0, gen_1);
   if( equalii(Fp_red(stoi(1728), N), j) ) return mkvec2(gen_1, gen_0);
-  GEN k = Fp_sub(stoi(1728), j, N);
-  GEN kk = Fp_sqr(k, N);
-  GEN jk = Fp_mul(j, k, N);
-  GEN a = Fp_mulu(jk, 3, N);
-  GEN b = Fp_mulu(Fp_mul(j, kk, N), 2, N);
+  k = Fp_sub(stoi(1728), j, N);
+  kk = Fp_sqr(k, N);
+  jk = Fp_mul(j, k, N);
+  a = Fp_mulu(jk, 3, N);
+  b = Fp_mulu(Fp_mul(j, kk, N), 2, N);
   return mkvec2(a, b);
 }
 
@@ -931,13 +936,14 @@ cert_get_T(GEN z)
 static GEN
 polmodular_db_init_allinv(void)
 {
-  enum { DEFAULT_MODPOL_DB_LEN = 32 };
+  GEN ret1;
   GEN ret2 = cgetg(39+1, t_VEC);
+  enum { DEFAULT_MODPOL_DB_LEN = 32 };
   long i;
   for(i = 1; i < lg(ret2); i++){
     gel(ret2, i) = zerovec_block(DEFAULT_MODPOL_DB_LEN);
   }
-  GEN ret1 = zerovec_block(DEFAULT_MODPOL_DB_LEN);
+  ret1 = zerovec_block(DEFAULT_MODPOL_DB_LEN);
   return mkvec2(ret1, ret2);
 }
 
@@ -947,10 +953,11 @@ polmodular_db_init_allinv(void)
 static GEN
 D_polclass(GEN D, GEN *db)
 {
+  GEN HD;
   long inv = disc_best_modinv(itos(D));
   GEN tmp_db = mkvec2(gel(*db, 1), gmael(*db, 2, inv));
   if(inv == 0) tmp_db = mkvec2(gel(*db, 1), gen_0);
-  GEN HD = polclass0( itos(D), inv, 0, &tmp_db);
+  HD = polclass0( itos(D), inv, 0, &tmp_db);
   gel(*db, 1) = gel(tmp_db, 1);
   if(inv != 0) gmael(*db, 2, inv) = gel(tmp_db, 2);
   return HD;
@@ -1068,18 +1075,15 @@ NDmqgJ_find_EP(GEN N, GEN D, GEN m, GEN q, GEN g, GEN J, GEN s)
 static GEN
 ecpp_step2(GEN step1)
 {
+  long j;
+  pari_timer C1, C2, C3, D1, D2;
   GEN perm = gen_indexsort(step1, NULL, &sort_NDmq_by_D);
   GEN step2 = cgetg(lg(step1), t_VEC);
-  GEN db;
-  db = polmodular_db_init_allinv();
-
-  long j;
-  pari_timer C1;
-  pari_timer C2;
-  pari_timer C3;
-
   GEN HD = NULL;
   GEN Dprev = gen_0;
+  GEN db = polmodular_db_init_allinv();
+
+
   for(j = 1; j < lg(step2); j++){
 
     long i = uel(perm, j);
@@ -1091,6 +1095,7 @@ ecpp_step2(GEN step1)
     GEN m = NDmqg_get_m(NDmqg_i);
     GEN q = NDmqg_get_q(NDmqg_i);
     GEN g = NDmqg_get_g(NDmqg_i);
+    GEN J, t, s, a4, P, EP, rt;
 
     long time_temp;
 
@@ -1108,7 +1113,7 @@ ecpp_step2(GEN step1)
 
     /* C2: Find a root modulo N of the polynomial obtained in the previous step. */
     timer_start(&C2);
-    GEN rt = FpX_oneroot_split(HD, N);
+    rt = FpX_oneroot_split(HD, N);
     time_temp = timer_delay(&C2);
     T_C2 += time_temp;
     C_C2 ++;
@@ -1117,7 +1122,7 @@ ecpp_step2(GEN step1)
 
     /* C3: Convert the root obtained from the previous step into the appropriate j-invariant. */
     timer_start(&C3);
-    GEN J = NDr_find_J(N, Dinfo, rt);
+    J = NDr_find_J(N, Dinfo, rt);
     time_temp = timer_delay(&C3);
     T_C3 += time_temp;
     C_C3 ++;
@@ -1125,10 +1130,9 @@ ecpp_step2(GEN step1)
     dbg_mode() err_printf("  %8ld", time_temp);
 
     /* D1: Find an elliptic curve E with a point P satisfying the theorem. */
-    pari_timer D1;
     timer_start(&D1);
-    GEN s = diviiexact(m, q);
-    GEN EP = NDmqgJ_find_EP(N, D, m, q, g, J, s);
+    s = diviiexact(m, q);
+    EP = NDmqgJ_find_EP(N, D, m, q, g, J, s);
     time_temp = timer_delay(&D1);
     T_D1 += time_temp;
     C_D1 ++;
@@ -1136,11 +1140,10 @@ ecpp_step2(GEN step1)
     dbg_mode() err_printf("  %8ld", time_temp);
 
     /* D2: Compute for t and s */
-    pari_timer D2;
     timer_start(&D2);
-    GEN t = subii(addiu(N, 1), m); /* t = N+1-m */
-    GEN a4 = gmael(EP, 1, 1);
-    GEN P = FpJ_to_FpE(gel(EP, 2), N);
+    t = subii(addiu(N, 1), m); /* t = N+1-m */
+    a4 = gmael(EP, 1, 1);
+    P = FpJ_to_FpE(gel(EP, 2), N);
     time_temp = timer_delay(&D2);
     T_D2 += time_temp;
     C_D2 ++;
@@ -1300,23 +1303,26 @@ static long
 D_collectcards(GEN N, GEN param, GEN Dinfo, GEN sqrtlist, GEN y, GEN Dmbatch, long* failflag)
 {
 
-  long j;
+  long i, j;
   GEN U, V;
+  long corn_succ;
+  long wD;
+  GEN Dfac;
+  long lgDfac;
+  GEN sqrtofDmodN;
   GEN primelist = ecpp_param_get_primelist(param);
+  GEN mvec;
 
   /* Unpacking info on the discriminant. */
   GEN D = stoi( umael(Dinfo, 1, 1) );
 
   /* timers / counters */
-  pari_timer A1;
-  pari_timer A2;
-  pari_timer A3;
-  pari_timer A5;
-  pari_timer A6;
+  pari_timer A1, A2, A3, A5, A6;
+  long kronDN;
 
   /* A1: Check (D|N) = 1. */
   timer_start(&A1);
-  long kronDN = kronecker(D, N);
+  kronDN = kronecker(D, N);
   T_A1 += timer_delay(&A1);
   C_A1 ++;
   if(kronDN < 1) return 0;
@@ -1324,9 +1330,8 @@ D_collectcards(GEN N, GEN param, GEN Dinfo, GEN sqrtlist, GEN y, GEN Dmbatch, lo
   /* A2: Check (p*|N) = 1 for all p.
      This is equivalent to checking (N|p) = 1. */
   timer_start(&A2);
-  long i;
-  GEN Dfac = Dinfo_get_Dfac(Dinfo);
-  long lgDfac = lg(Dfac);
+  Dfac = Dinfo_get_Dfac(Dinfo);
+  lgDfac = lg(Dfac);
   for(i = 1; i < lgDfac; i++){
     long p = index_to_p(uel(Dfac, i), primelist);
     if(krosi(p, N) != 1) return 0;
@@ -1337,7 +1342,7 @@ D_collectcards(GEN N, GEN param, GEN Dinfo, GEN sqrtlist, GEN y, GEN Dmbatch, lo
   /* A3: Get square root of D mod N. */
   /* If sqrtofDmodN is NULL, then N is composite. */
   timer_start(&A3);
-  GEN sqrtofDmodN = D_find_discsqrt(N, param, Dinfo, sqrtlist, y);
+  sqrtofDmodN = D_find_discsqrt(N, param, Dinfo, sqrtlist, y);
   if(sqrtofDmodN == NULL) {*failflag = 1; return 0;}
   dbg_mode() if( !equalii(Fp_sqr(sqrtofDmodN, N), Fp_red(D, N)) ) pari_err_BUG("D_find_discsqrt");
   T_A3 += timer_delay(&A3);
@@ -1345,7 +1350,7 @@ D_collectcards(GEN N, GEN param, GEN Dinfo, GEN sqrtlist, GEN y, GEN Dmbatch, lo
 
   /* A5: Use the square root to use cornacchia to find the solution to U^2 + |D|V^2 = 4N. */
   timer_start(&A5);
-  long corn_succ = cornacchia2_sqrt( absi(D), N, sqrtofDmodN, &U, &V);
+  corn_succ = cornacchia2_sqrt( absi(D), N, sqrtofDmodN, &U, &V);
   T_A5 += timer_delay(&A5);
   C_A5 ++;
   if( !corn_succ ) return 0;
@@ -1355,8 +1360,8 @@ D_collectcards(GEN N, GEN param, GEN Dinfo, GEN sqrtlist, GEN y, GEN Dmbatch, lo
 
   timer_start(&A6);
   /* A6: Collect the w(D) possible cardinalities of elliptic curves over F_N whose discriminant is D. */
-  long wD = D_get_wD(D);
-  GEN mvec = NUV_find_mvec(N, U, V, wD);
+  wD = D_get_wD(D);
+  mvec = NUV_find_mvec(N, U, V, wD);
   for(j = 1; j < lg(mvec); j++) vectrunc_append(Dmbatch, mkvec2(Dinfo, gel(mvec, j)) );
   T_A6 += timer_delay(&A6);
   C_A6 ++;
@@ -1425,18 +1430,21 @@ static GEN
 Dmqvec_slice_Dmqvec(GEN N, GEN Dmqvec, GEN param)
 {
   pari_sp av = avma;
+  GEN qlo;
+  GEN qvec;
+  long lo_ind, bitgain, hi_ind, goal;
 
   Dmqvec = gen_sort(Dmqvec, NULL, &sort_Dmq_by_q);
-  GEN qvec = Dmqvec_to_qvec(Dmqvec);
+  qvec = Dmqvec_to_qvec(Dmqvec);
   /* qvec is sorted according to q */
 
-  GEN qlo = ecpp_qlo(N);
-  long lo_ind = zv_binsearch0(&qlo, &lessthan_qlo, qvec); lo_ind++;
+  qlo = ecpp_qlo(N);
+  lo_ind = zv_binsearch0(&qlo, &lessthan_qlo, qvec); lo_ind++;
   if(lo_ind >= lg(qvec)){ avma = av; return NULL; }
 
-  long bitgain = 1;
-  long goal = expi(N)-bitgain;
-  long hi_ind = zv_binsearch0(&goal, &gained_bits, qvec);
+  bitgain = 1;
+  goal = expi(N)-bitgain;
+  hi_ind = zv_binsearch0(&goal, &gained_bits, qvec);
   if(hi_ind == 0){ avma = av; return NULL; }
 
   Dmqvec = vecslice(Dmqvec, lo_ind, hi_ind);
@@ -1496,10 +1504,11 @@ Dmq_factor_Dmqvec(GEN N, GEN Dmq, GEN param)
 
   pari_timer B1;
   pari_timer B2;
+  GEN Dmqvec;
 
   /* B1: Factor by batch. */
   timer_start(&B1);
-  GEN Dmqvec = Dmvec_batchfactor_Dmqvec(Dmq, curr_primorial);
+  Dmqvec = Dmvec_batchfactor_Dmqvec(Dmq, curr_primorial);
   T_B1 += timer_delay(&B1);
   C_B1 += lg(Dmqvec)-1;
 
@@ -1519,19 +1528,6 @@ Dmq_factor_Dmqvec(GEN N, GEN Dmq, GEN param)
 
 /* end of functions for (batch) factoring */
 
-/* Input is Dmq. */
-static long
-Dmq_isgoodq(GEN v)
-{
-  /* B3: Check pseudoprimality of each q on the list. */
-  GEN q = gel(v, 3);
-  pari_timer B3;
-  timer_start(&B3);
-  long is_pseudoprime = BPSW_psp_nosmalldiv(q);
-  T_B3 += timer_delay(&B3);
-  C_B3 ++;
-  return is_pseudoprime; /* did not find for this m */
-}
 
 /* Dmq macros */
 INLINE GEN
@@ -1558,6 +1554,22 @@ INLINE long
 Dmq_get_cnum(GEN Dmq)
 { return gmael(Dmq, 1, 1)[2]; }
 
+/* Input is Dmq. */
+static long
+Dmq_isgoodq(GEN v)
+{
+  pari_timer B3;
+  long is_pseudoprime;
+  GEN q = Dmq_get_q(v); //
+
+  /* B3: Check pseudoprimality of each q on the list. */
+  timer_start(&B3);
+  is_pseudoprime = BPSW_psp_nosmalldiv(q);
+  T_B3 += timer_delay(&B3);
+  C_B3 ++;
+  return is_pseudoprime; /* did not find for this m */
+}
+
 /* This is the downrun.
    It tries to find [N, D, m, q].
    If N is small, terminate.
@@ -1573,31 +1585,36 @@ N_downrun_NDinfomq(GEN N, GEN param, long *depth, long persevere)
 {
   pari_sp ave = avma;
   pari_timer T;
-  timer_start(&T);
   long i, j;
   long expiN = expi(N);
   long persevere_next = 0;
+  long trustbits;
+  long maxpcdg, lgdisclist, t, numcard;
+  GEN primelist, disclist, sqrtlist, y, Dmbatch;
+  long FAIL = 0;
+
+  timer_start(&T);
 
   /* Unpack trustbits. */
-  long trustbits = ecpp_param_get_trustbits(param);
+  trustbits = ecpp_param_get_trustbits(param);
   if(expiN < trustbits) return gerepilecopy(ave, mkvec(N));
 
   /* This means we're going down the tree. */
   *depth += 1;
 
   /* Unpack maxpcdg. */
-  long maxpcdg = ecpp_param_get_maxpcdg(param);
+  maxpcdg = ecpp_param_get_maxpcdg(param);
 
   /* Unpack primelist, disclist. */
-  GEN primelist = ecpp_param_get_primelist(param);
-  GEN disclist = ecpp_param_get_disclist_raw(param);
-  long lgdisclist = lg(disclist);
+  primelist = ecpp_param_get_primelist(param);
+  disclist = ecpp_param_get_disclist_raw(param);
+  lgdisclist = lg(disclist);
 
   /* Initialize sqrtlist for this N. */
-  GEN sqrtlist; primelist_sqrtlist_init(primelist, &sqrtlist);
+  primelist_sqrtlist_init(primelist, &sqrtlist);
 
   /* Precomputation for batch size t. */
-  long t = expiN >> ecpp_param_get_batchsize(param);
+  t = expiN >> ecpp_param_get_batchsize(param);
   if( t < 1 ) t = 1;
 
   /* Less strict if the number is low. */
@@ -1607,7 +1624,7 @@ N_downrun_NDinfomq(GEN N, GEN param, long *depth, long persevere)
   /* Precomputation for taking square roots.
        y will be needed for Fp_sqrt_i
   */
-  GEN y = Fp_2gener(N);
+  y = Fp_2gener(N);
   if(y == NULL) return gen_0; /* Composite if this happens. */
 
   /* Print the start of this iteration. */
@@ -1618,17 +1635,22 @@ N_downrun_NDinfomq(GEN N, GEN param, long *depth, long persevere)
        Its elements will be factored on Phase II.
        We allocate a vectrunc_init of t+7.
   */
-  GEN Dmbatch = vectrunc_init(t+7);
+  Dmbatch = vectrunc_init(t+7);
 
   /* Number of cardinalities collected so far.
      Should always be equal to lg(Dmbatch)-1. */
-  long numcard = 0;
+  numcard = 0;
 
   /* i determines which discriminant we are considering. */
   i = 1;
-  long FAIL = 0;
 
   while(!FAIL){
+
+    pari_timer F;
+    long last_i = i, failflag; //
+    long bitgain;
+    GEN Dmqlist;
+    long lgDmqlist;
 
     /* Dmbatch begins "empty", but we keep the allocated memory. */
     setlg(Dmbatch, 1);
@@ -1639,11 +1661,11 @@ N_downrun_NDinfomq(GEN N, GEN param, long *depth, long persevere)
        We fill up Dmbatch until there are at least t elements.
     */
 
-    long last_i;
-    long failflag = 0;
+    failflag = 0;
     while( i < lgdisclist ){
+      GEN Dinfo;
       if( !persevere && earlyabort_pcdg(param, maxpcdg, depth, i) ) { FAIL = 1; break; }
-      GEN Dinfo = gel(disclist, i);
+      Dinfo = gel(disclist, i);
       numcard += D_collectcards(N, param, Dinfo, sqrtlist, y, Dmbatch, &failflag);
       if(failflag) return gen_0;
       last_i = i++;
@@ -1660,9 +1682,8 @@ N_downrun_NDinfomq(GEN N, GEN param, long *depth, long persevere)
     */
 
     /* Find coresponding q of the candidate m's. */
-    pari_timer F;
     timer_start(&F);
-    GEN Dmqlist = Dmq_factor_Dmqvec(N, Dmbatch, param);
+    Dmqlist = Dmq_factor_Dmqvec(N, Dmbatch, param);
 
     /* Display time. */
     dbg_mode() err_printf("  %ld", timer_delay(&F));
@@ -1670,7 +1691,7 @@ N_downrun_NDinfomq(GEN N, GEN param, long *depth, long persevere)
     /* If none left, move to the next discriminant. */
     if(Dmqlist == NULL) continue;
 
-    long lgDmqlist = lg(Dmqlist);
+    lgDmqlist = lg(Dmqlist);
 
     /* If we are cheating by adding class numbers, sort by class number instead. */
     if( Dinfo_get_pd(gel(disclist, last_i)) > maxpcdg ){
@@ -1678,32 +1699,31 @@ N_downrun_NDinfomq(GEN N, GEN param, long *depth, long persevere)
     }
 
     /* Check pseudoprimality before going down. */
-    long bitgain = ecpp_param_get_bitgain(param);
+    bitgain = ecpp_param_get_bitgain(param);
 
     for(j = 1; j < lgDmqlist; j++){
-
+        GEN NDinfomq;
         GEN Dmq = gel(Dmqlist, j);
         GEN Dinfo = Dmq_get_Dinfo(Dmq);
         GEN D = Dmq_get_D(Dmq);
         GEN m = Dmq_get_m(Dmq);
         GEN q = Dmq_get_q(Dmq);
-
+        GEN ret;
+        long a;
         if(bitgain > expiN - expi(q)){
           dbg_mode() err_printf(ANSI_COLOR_BRIGHT_RED "  x" ANSI_COLOR_RESET);
           continue;
         }
-
         dbg_mode() err_printf(ANSI_COLOR_BRIGHT_BLUE "  %ld" ANSI_COLOR_RESET, Dmq_get_cnum(Dmq));
         dbg_mode() err_printf(ANSI_COLOR_BLUE "  %ld" ANSI_COLOR_RESET, expiN - expi(q));
-
-        long a = Dmq_isgoodq(Dmq);
+        a = Dmq_isgoodq(Dmq);
         if( !a ) continue;
 
         dbg_mode() err_printf(ANSI_COLOR_BRIGHT_GREEN "  [%Ps ~ %ld]" ANSI_COLOR_RESET, D, Dmq_get_cnum(Dmq));
         dbg_mode() err_printf(ANSI_COLOR_BRIGHT_RED "\n       %5ld bits " ANSI_COLOR_RESET, expi(q)-expiN);
 
         /* Cardinality is pseudoprime. Call the next downrun! */
-        GEN ret = N_downrun_NDinfomq(q, param, depth, persevere_next);
+        ret = N_downrun_NDinfomq(q, param, depth, persevere_next);
 
         /* That downrun failed. */
         if(ret == NULL) {
@@ -1712,7 +1732,7 @@ N_downrun_NDinfomq(GEN N, GEN param, long *depth, long persevere)
         }
 
         /* That downrun succeeded. */
-        GEN NDinfomq = mkvec5(N, Dinfo, m, q, y);
+        NDinfomq = mkvec5(N, Dinfo, m, q, y);
         return gerepilecopy(ave, mkvec2(NDinfomq, ret));
 
     }
@@ -1774,6 +1794,10 @@ ecpp0(GEN N, GEN param, GEN* X0)
 {
 
   pari_sp av = avma;
+  GEN step1;
+  GEN answer;
+  GEN T_A0, T_B0, T_C0, T_D0, C_A0, C_B0, C_C0, C_D0, T_, C_;
+
   FAILS = 0;
 
   /* Check if N is pseudoprime to begin with. */
@@ -1800,12 +1824,11 @@ ecpp0(GEN N, GEN param, GEN* X0)
   T_D1 = 0; C_D1 = 0;
   T_D2 = 0; C_D2 = 0;
 
-  GEN step1;
   step1 = ecpp_step1(N, param);
   if(step1 == NULL) return NULL;
   if( typ(step1) != t_VEC ) return gen_0;
 
-  GEN answer = ecpp_step2(step1);
+  answer = ecpp_step2(step1);
   if(answer == NULL) pari_err(e_BUG, "ecpp");
 
   dbg_mode() pari_printf("\n   A1: %16ld %16ld %16f", T_A1, C_A1, (double)(T_A1)/(double)(C_A1));
@@ -1827,18 +1850,18 @@ ecpp0(GEN N, GEN param, GEN* X0)
   dbg_mode() pari_printf("\n   D2: %16ld %16ld %16f", T_D2, C_D2, (double)(T_D2)/(double)(C_D2));
   dbg_mode() pari_printf("\n");
 
-  GEN T_A0 = mkvecsmalln(6, T_A1, T_A2, T_A3, T_A4, T_A5, T_A6);
-  GEN T_B0 = mkvecsmalln(3, T_B1, T_B2, T_B3);
-  GEN T_C0 = mkvecsmalln(3, T_C1, T_C2, T_C3);
-  GEN T_D0 = mkvecsmalln(2, T_D1, T_D2);
+  T_A0 = mkvecsmalln(6, T_A1, T_A2, T_A3, T_A4, T_A5, T_A6);
+  T_B0 = mkvecsmalln(3, T_B1, T_B2, T_B3);
+  T_C0 = mkvecsmalln(3, T_C1, T_C2, T_C3);
+  T_D0 = mkvecsmalln(2, T_D1, T_D2);
 
-  GEN C_A0 = mkvecsmalln(6, C_A1, C_A2, C_A3, C_A4, C_A5, C_A6);
-  GEN C_B0 = mkvecsmalln(3, C_B1, C_B2, C_B3);
-  GEN C_C0 = mkvecsmalln(3, C_C1, C_C2, C_C3);
-  GEN C_D0 = mkvecsmalln(2, C_D1, C_D2);
+  C_A0 = mkvecsmalln(6, C_A1, C_A2, C_A3, C_A4, C_A5, C_A6);
+  C_B0 = mkvecsmalln(3, C_B1, C_B2, C_B3);
+  C_C0 = mkvecsmalln(3, C_C1, C_C2, C_C3);
+  C_D0 = mkvecsmalln(2, C_D1, C_D2);
 
-  GEN T_ = mkvec4(T_A0, T_B0, T_C0, T_D0);
-  GEN C_ = mkvec4(C_A0, C_B0, C_C0, C_D0);
+  T_ = mkvec4(T_A0, T_B0, T_C0, T_D0);
+  C_ = mkvec4(C_A0, C_B0, C_C0, C_D0);
   if(X0) *X0 = mkvec3(T_, C_, stoi(FAILS));
 
   gerepileall(av, 1, &answer);
@@ -1848,6 +1871,9 @@ ecpp0(GEN N, GEN param, GEN* X0)
 GEN
 ecpp(GEN N)
 {
+  long expiN;
+  long maxsqrt, maxcnum, tdivexp, btchexp;
+  GEN param, answer, garbage;
   if(typ(N) != t_INT) pari_err_TYPE("ecpp", N);
 
   /* Check if N is pseudoprime to begin with. */
@@ -1855,9 +1881,8 @@ ecpp(GEN N)
   /* Check if we should even prove it. */
   if(expi(N) < 64) return N;
 
-  long expiN = expi(N);
-  long maxsqrt, maxcnum, tdivexp;
-  GEN param = NULL;
+  expiN = expi(N);
+  param = NULL;
   if(expiN <= 1500){
     maxsqrt = 500;
     maxcnum = 12;
@@ -1879,10 +1904,10 @@ ecpp(GEN N)
     maxcnum = 40;
     tdivexp = 24;
   }
-  long btchexp = 28 - tdivexp;
+  btchexp = 28 - tdivexp;
   if(btchexp < 0) btchexp = 0;
-  GEN answer = NULL;
-  GEN garbage = NULL;
+  answer = NULL;
+  garbage = NULL;
   while(answer == NULL){
     param = ecpp_param_set_all( mkvecsmalln(8, maxsqrt, maxsqrt*maxsqrt, maxcnum, 0, btchexp, 2UL << tdivexp, 1, 64) );
     answer = ecpp0(N, param, &garbage);
@@ -1945,6 +1970,7 @@ cert_out(GEN x)
 static GEN
 magma_out(GEN x)
 {
+  long i;
   long size = lg(x);
   pari_str ret;
   str_init(&ret, 1);
@@ -1953,7 +1979,6 @@ magma_out(GEN x)
     return strtoGENstr(ret.string);
   }
   str_printf(&ret, "[* ");
-  long i;
   for(i = 1; i<size; i++){
     GEN xi = gel(x, i);
     GEN E = cert_get_E(xi);
@@ -2003,6 +2028,7 @@ primo_printval_center(pari_str *ret, const char* label, GEN value, GEN N, GEN sh
 static GEN
 primo_out(GEN x)
 {
+  long i;
   long size = (typ(x) == t_INT) ? 1 : lg(x);
   pari_str ret;
   str_init(&ret, 1);
@@ -2023,16 +2049,17 @@ primo_out(GEN x)
   }
   str_printf(&ret, "\n");
 
-  long i;
   for(i = 1; i<size; i++){
+    GEN xi, N, Nover2;
+    long Ais0, Bis0;
     str_printf(&ret, "[%ld]\n", i);
-    GEN xi = gel(x, i);
-    GEN N = cert_get_N(xi);
-    GEN Nover2 = shifti(N, -1);
+    xi = gel(x, i);
+    N = cert_get_N(xi);
+    Nover2 = shifti(N, -1);
     primo_printval(&ret, "S", cert_get_s(xi));
     primo_printval(&ret, "W", cert_get_t(xi));
-    long Ais0 = isintzero(cert_get_a4(xi));
-    long Bis0 = isintzero(cert_get_a6(xi));
+    Ais0 = isintzero(cert_get_a4(xi));
+    Bis0 = isintzero(cert_get_a6(xi));
     if( !Ais0 && !Bis0 ){ /* J != 0, 1728 */
       primo_printval_center(&ret, "J", cert_get_J(xi), N, Nover2);
       primo_printval(&ret, "T", cert_get_T(xi));
@@ -2055,6 +2082,14 @@ primo_out(GEN x)
 long
 ecpp_isvalid0(GEN cert, ulong trustbits)
 {
+  pari_sp av = avma;
+  long i;
+  long lgcert = lg(cert); //
+  GEN ql;
+  GEN N, W, m, s, q = gen_0, P, a;
+  GEN mP, sP;
+  GEN r;
+
   if(typ(cert) == t_INT){
     if(expi(cert) > trustbits) return 0;
     if(cmpii(cert, shifti(gen_1, 64)) > 0) return 0;
@@ -2062,17 +2097,13 @@ ecpp_isvalid0(GEN cert, ulong trustbits)
   }
 
   if(typ(cert) != t_VEC) pari_err_TYPE("ecppisvalid", cert);
-  pari_sp av = avma;
-  GEN N, W, m, s, q = gen_0, P, a;
-  long lgcert = lg(cert);
 
   if(lgcert <= 1) return 0;
   if(lg(gel(cert, lgcert-1))-1 != 5) return 0;
-  GEN ql = cert_get_q(gel(cert, lgcert-1));
+  ql = cert_get_q(gel(cert, lgcert-1));
   if(expi(ql) > trustbits) return 0;
   if(!ispseudoprime(ql, 0)) return 0;
 
-  long i;
   for(i = 1; i < lgcert; i++){
     GEN certi = gel(cert, i);
     if(lg(certi)-1 != 5) return 0;
@@ -2095,7 +2126,6 @@ ecpp_isvalid0(GEN cert, ulong trustbits)
     if( typ(s) != t_INT ) return 0;
     if( signe(s) < 1 ) return 0;
 
-    GEN r;
     m = cert_get_m(certi);
     q = dvmdii(m, s, &r);
 
@@ -2114,11 +2144,11 @@ ecpp_isvalid0(GEN cert, ulong trustbits)
     P = FpE_to_FpJ(P);
 
     /* Check mP == 0 */
-    GEN mP = FpJ_mul(P, m, a, N);
+    mP = FpJ_mul(P, m, a, N);
     if(!FpJ_is_inf(mP)) return 0;
 
     /* Check sP != 0 and third component is coprime to N */
-    GEN sP = FpJ_mul(P, s, a, N);
+    sP = FpJ_mul(P, s, a, N);
     if(!isint1(gcdii(gel(sP, 3), N))) return 0;
 
   }
