@@ -1849,6 +1849,12 @@ GEN
 ecpp(GEN N)
 {
   if(typ(N) != t_INT) pari_err_TYPE("ecpp", N);
+
+  /* Check if N is pseudoprime to begin with. */
+  if( !ispseudoprime(N, 0) ) return gen_0;
+  /* Check if we should even prove it. */
+  if(expi(N) < 64) return N;
+
   long expiN = expi(N);
   long maxsqrt, maxcnum, tdivexp;
   GEN param = NULL;
