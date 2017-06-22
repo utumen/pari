@@ -2603,13 +2603,8 @@ long setrealprecision(long n, long *prec);
 
 /* ecpp.c */
 GEN     ecpp(GEN N);
-GEN     ecpp_cert(GEN cert, long flag, ulong trustbits);
-long    ecpp_iscert(GEN cert, ulong TRUST);
-long    ecpp_param_get(GEN param, long i);
-GEN     ecpp_param_get_all(GEN x);
-GEN     ecpp_param_get_vec(GEN param, long i);
-void    ecpp_param_set(GEN param, long i, long x);
-GEN     ecpp_param_set_all(GEN x);
+GEN     ecpp_export(GEN cert, long flag);
+long    ecpp_isvalid(GEN cert);
 
 /* gplib.c */
 GEN sd_breakloop(const char *v, long flag);

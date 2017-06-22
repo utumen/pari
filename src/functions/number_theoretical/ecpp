@@ -2,11 +2,11 @@ Function: ecpp
 Section: number_theoretical
 C-Name: ecpp
 Prototype: G
-Help: ecpp(N): If N is a prime larger than 2^32, return a certificate proving its primality. Otherwise, return 1 if it is prime and 0 otherwise.
+Help: ecpp(N): If N is a prime, return a PARI ECPP Primality Certificate. Return 0 otherwise.
 Doc:
- If N is a prime larger than $2^{32}$, return a PARI ECPP Primality Certificate for the prime $N$, as described below. Otherwise, return 1 if it is prime and 0 otherwise.
+ If N is a prime, return a PARI ECPP Primality Certificate for the prime $N$, as described below. Otherwise, return 0.
 
- A PARI ECPP Primality Certificate for the prime $N$ is a vector \kbd{C} of length $\ell$ whose $i$th component \kbd{C[i]} is a vector of length $5$ containing $N_i$, $t_i$, $s_i$, $a_i$, $P_i$ (in that order) where $N_1 = N$. It is said to be valid if all of the following conditions are satisfied
+ A PARI ECPP Primality Certificate for the prime $N$ is either a prime integer $N < 2^{64}$ or a vector \kbd{C} of length $\ell$ whose $i$th component \kbd{C[i]} is a vector of length $5$ containing $N_i$, $t_i$, $s_i$, $a_i$, $P_i$ (in that order) where $N_1 = N$. It is said to be valid if all of the following conditions are satisfied
 
  \item For each $i = 1, 2, \ldots, \ell$:
 
@@ -22,7 +22,7 @@ Doc:
 
  \quad\quad\item $q_i = N_{i+1}$ if $1 \leq i < l$
 
- \quad\quad\item $q_\ell \leq 2^{32}$ is prime
+ \quad\quad\item $q_\ell \leq 2^{64}$ is prime
 
  \quad\item $a_i$ is an integer
 
@@ -47,5 +47,5 @@ Doc:
  ? ecpp(6)
  %3 = 0
  ? ecpp(41)
- %4 = 1
+ %4 = 41
  @eprog
