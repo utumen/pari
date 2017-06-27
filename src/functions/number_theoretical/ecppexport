@@ -47,27 +47,3 @@ Doc:
  ? ecppexport(cert,2)
  %4 = "[PRIMO - Primality Certificate]\nFormat=4\nTestCount=3\n\n[Candidate]\nN=$13426172C74D822B878FE800000045\n\n[1]\nS=$A874AB30CB6EC\nW=$796DD77B853FAAA\nA=-$0\nB=-$1E52359E52FDCA301C50E0A8A84B6\nT=$1\n\n[2]\nS=$2BC3234B\nW=-$2B40F3653\nA=-$0\nB=$1E1CEE7FF12C1F98\nT=$1\n\n[3]\nS=$44F5\nW=-$4924D\nA=-$0\nB=-$47724791D\nT=$1\n\n"
  @eprog
-
-
-Function: ecppisvalid
-Section: number_theoretical
-C-Name: ecpp_isvalid
-Prototype: lG
-Help: ecppisvalid(cert): Verifies if cert is a valid PARI ECPP Primality certificate.
-Doc:
- Verifies if cert is a valid PARI ECPP Primality certificate, as described in \kbd{??ecpp}.
-
- \bprog
- ? cert = ecpp(10^35 + 69)
- %1 = [[100000000000000000000000000000000069, 546867911035452074, 296350466839114
- 8, 0, [60737979324046450274283740674208692, 24368673584839493121227731392450025]
- ], [33743830764501150277, -11610830419, 734208843, 0, [26740412374402652724, 636
- 7191119818901665]], [45959444779, 299597, 2331, 0, [18022351516, 932688251]]]
- ? ecppisvalid(cert)
- ? cert[1][1]++;
- %3 = 1
- ? ecppisvalid(cert)
- %4 = 0
- ? ecppisvalid(ecpp(6))
- %5 = 0
- @eprog
