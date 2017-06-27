@@ -414,10 +414,10 @@ ecpp_param_get_primorial_vec(GEN param)
 { return gmael(param, 3, 2); }
 
 INLINE GEN
-ecpp_param_get_primorial(GEN param)
+ecpp_param_get_primorial(GEN param, long v)
 {
   GEN primorial_vec = ecpp_param_get_primorial_vec(param);
-  return gel(primorial_vec, lg(primorial_vec)-1 );
+  return gel(primorial_vec, v);
 }
 
 INLINE void
@@ -448,12 +448,43 @@ INLINE void
 ecpp_param_set_bitgain(GEN param, ulong x)
 { umael(param, 2, 2) = x; }
 
-INLINE GEN
+// INLINE GEN
+// primorial_vec(ulong x)
+// {
+//   pari_sp av = avma;
+//   GEN ret = mkvecn(1, zv_prod_Z(primes_upto_zv(x)));
+//   return gerepilecopy(av, ret);
+// }
+// ? v=vector(16,i,2);tree=ZV_producttree(v);a=15;b=1;for(i=0,#tree,if(a%2!=0,if(i==0,b*=(v[a]),if(a!=0,b*=(tree[i][a]))));a\=2);b
+
+GEN
+producttree_find_partialprod(GEN tree, GEN v, ulong a){
+  GEN b = gen_1;
+  long i;
+  long lgtree = lg(tree);
+  for(i = 0; i < lgtree; i++){
+    if(a%2 != 0){
+      if(i==0) b = muliu(b, uel(v, a));
+      else b = mulii(b, gmael(tree, i, a));
+    }
+    a/=2;
+  }
+  return b;
+}
+
+GEN
 primorial_vec(ulong x)
 {
   pari_sp av = avma;
-  GEN ret = mkvecn(1, zv_prod_Z(primes_upto_zv(x)));
-  return gerepilecopy(av, ret);
+  GEN v = primes_upto_zv(1UL << x);
+  GEN tree = ZV_producttree(v);
+  switch(x){
+    case 24: return gerepilecopy(av, mkvec3(producttree_find_partialprod(tree, v, 155611), producttree_find_partialprod(tree, v, 564163), producttree_find_partialprod(tree, v, 1077871))); break;
+    case 23: return gerepilecopy(av, mkvec2(producttree_find_partialprod(tree, v, 155611), producttree_find_partialprod(tree, v, 564163))); break;
+    case 21: return gerepilecopy(av, mkvec(producttree_find_partialprod(tree, v, 155611))); break;
+    default: pari_err_BUG("primorial_vec");
+  }
+  return NULL;
 }
 
 INLINE void
@@ -1566,7 +1597,14 @@ Dmvec_batchfactor_Dmqvec(GEN Dmvec, GEN primorial)
 static GEN
 Dmbatch_factor_Dmqvec(GEN N, GEN Dmbatch, GEN param)
 {
-  GEN curr_primorial = ecpp_param_get_primorial(param);
+  long v;
+
+  /* Tuning! */
+  if(expi(N) > 3500) v = 3;
+  else if(expi(N) > 2500) v = 2;
+  else v = 1;
+
+  GEN curr_primorial = ecpp_param_get_primorial(param, v);
 
   pari_timer B1;
   pari_timer B2;
@@ -1688,7 +1726,8 @@ N_downrun_NDinfomq(GEN N, GEN param, long *depth, long persevere)
   primelist_sqrtlist_init(primelist, &sqrtlist);
 
   /* Precomputation for batch size t. */
-  t = expiN >> ecpp_param_get_log2bsize(param);
+  /* Tuning! */
+  t = expiN >> ((expiN > 2500) ? 4 : ((expiN > 1500) ? 6 : 7));
   if( t < 1 ) t = 1;
 
   /* Less strict if the number is low. */
@@ -1815,7 +1854,7 @@ N_downrun_NDinfomq(GEN N, GEN param, long *depth, long persevere)
     if(i >= lgdisclist) FAIL = 1;
 
     if( Dinfo_get_pd(gel(disclist, last_i)) > maxpcdg ){
-      err_printf(ANSI_COLOR_BRIGHT_RED "  !" ANSI_COLOR_RESET);
+      dbg_mode() err_printf(ANSI_COLOR_BRIGHT_RED "  !" ANSI_COLOR_RESET);
       persevere_next = 1;
     }
 
@@ -1958,6 +1997,8 @@ ecpp(GEN N)
 
   expiN = expi(N);
   param = NULL;
+
+  /* Tuning! */
   if(expiN <= 1500){
     maxsqrt = 500;
     maxcnum = 12;
@@ -1984,7 +2025,7 @@ ecpp(GEN N)
   answer = NULL;
   garbage = NULL;
   while(answer == NULL){
-    param = ecpp_param_set_all( mkvecsmalln(8, maxsqrt, maxsqrt*maxsqrt, maxcnum, 0, btchexp, 2UL << tdivexp, 1, 64) );
+    param = ecpp_param_set_all( mkvecsmalln(8, maxsqrt, maxsqrt*maxsqrt, maxcnum, 0, btchexp, tdivexp, 1, 64) );
     answer = ecpp0(N, param, &garbage);
     if(answer != NULL) break;
     maxsqrt *= 2;
