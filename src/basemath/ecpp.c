@@ -479,10 +479,12 @@ primorial_vec(ulong x)
   GEN v = primes_upto_zv(1UL << x);
   GEN tree = ZV_producttree(v);
   switch(x){
-    case 24: return gerepilecopy(av, mkvec3(producttree_find_partialprod(tree, v, 155611), producttree_find_partialprod(tree, v, 564163), producttree_find_partialprod(tree, v, 1077871))); break;
-    case 23: return gerepilecopy(av, mkvec2(producttree_find_partialprod(tree, v, 155611), producttree_find_partialprod(tree, v, 564163))); break;
-    case 21: return gerepilecopy(av, mkvec(producttree_find_partialprod(tree, v, 155611))); break;
-    default: pari_err_BUG("primorial_vec");
+    case 22: return gerepilecopy(av, mkvec(producttree_find_partialprod(tree, v, 295947))); break;
+    case 23: return gerepilecopy(av, mkvec2(producttree_find_partialprod(tree, v, 295947), producttree_find_partialprod(tree, v, 564163))); break;
+    case 24: return gerepilecopy(av, mkvec3(producttree_find_partialprod(tree, v, 295947), producttree_find_partialprod(tree, v, 564163), producttree_find_partialprod(tree, v, 1077871))); break;
+    case 25: return gerepilecopy(av, mkvec4(producttree_find_partialprod(tree, v, 295947), producttree_find_partialprod(tree, v, 564163), producttree_find_partialprod(tree, v, 1077871), producttree_find_partialprod(tree, v, 2063689))); break;
+    case 26: return gerepilecopy(av, mkvec5(producttree_find_partialprod(tree, v, 295947), producttree_find_partialprod(tree, v, 564163), producttree_find_partialprod(tree, v, 1077871), producttree_find_partialprod(tree, v, 2063689), producttree_find_partialprod(tree, v, 3957809))); break;
+    default: pari_err_BUG("primorial_vec"); break;
   }
   return NULL;
 }
@@ -804,6 +806,24 @@ ecpp_param_set_all(GEN x)
   GEN p_bits = zero_zv(2);
   GEN p_tridiv = mkvec2(zero_zv(2), gen_0);
   GEN p_all = mkvec3(p_disc, p_bits, p_tridiv);
+  if(x != NULL){
+    long i;
+    for(i = 1; i <= 8; i++){
+      if(typ(x) == t_VEC)      ecpp_param_set(p_all, i, itos(gel(x, i)));
+      if(typ(x) == t_VECSMALL) ecpp_param_set(p_all, i,      uel(x, i) );
+    }
+  }
+  return gerepilecopy(av, p_all);
+}
+
+GEN
+ecpp_param_set_new(GEN x, GEN tuning)
+{
+  pari_sp av = avma;
+  GEN p_disc = mkvec3(zero_zv(3), zerovec(1), zerovec(2));
+  GEN p_bits = zero_zv(2);
+  GEN p_tridiv = mkvec2(zero_zv(2), gen_0);
+  GEN p_all = mkvec4(p_disc, p_bits, p_tridiv, tuning);
   if(x != NULL){
     long i;
     for(i = 1; i <= 8; i++){
@@ -1591,18 +1611,52 @@ Dmvec_batchfactor_Dmqvec(GEN Dmvec, GEN primorial)
   return Dmqvec;
 }
 
+static GEN
+tunevec(GEN N, GEN param)
+{
+  if(expi(N) <= 1500) return( gmael(param, 4, 1) );
+  else if(expi(N) <= 2500) return( gmael(param, 4, 2) );
+  else if(expi(N) <= 3500) return( gmael(param, 4, 3) );
+  else if (expi(N) <= 4500)  return( gmael(param, 4, 4) );
+  else  return( gmael(param, 4, 4) );;
+}
+
+// static long
+// tunevec_maxsqrt(GEN N, GEN param)
+// {
+//   return uel(tunevec(N, param), 1);
+// }
+// static long
+// tunevec_maxcnum(GEN N, GEN param)
+// {
+//   return uel(tunevec(N, param), 2);
+// }
+static long
+tunevec_tdivbd(GEN N, GEN param)
+{
+  return uel(tunevec(N, param), 3);
+}
+static long
+tunevec_batchsize(GEN N, GEN param)
+{
+  return (28-tunevec_tdivbd(N, param) < 0 ? 0 : 28-tunevec_tdivbd(N, param));
+}
+
 /*  Input: Dmbatch (from the downrun)
    Output: Dmqvec
 */
 static GEN
 Dmbatch_factor_Dmqvec(GEN N, GEN Dmbatch, GEN param)
 {
-  long v;
-
-  /* Tuning! */
-  if(expi(N) > 3500) v = 3;
-  else if(expi(N) > 2500) v = 2;
-  else v = 1;
+  long tmp = tunevec_tdivbd(N, param);
+  long v = 1;
+  switch(tmp){
+    case 22: v = 1; break;
+    case 23: v = 2; break;
+    case 24: v = 3; break;
+    case 25: v = 4; break;
+    case 26: v = 5; break;
+  }
 
   GEN curr_primorial = ecpp_param_get_primorial(param, v);
 
@@ -1727,7 +1781,7 @@ N_downrun_NDinfomq(GEN N, GEN param, long *depth, long persevere)
 
   /* Precomputation for batch size t. */
   /* Tuning! */
-  t = expiN >> ((expiN > 2500) ? 4 : ((expiN > 1500) ? 6 : 7));
+  t = expiN >> tunevec_batchsize(N, param);
   if( t < 1 ) t = 1;
 
   /* Less strict if the number is low. */
@@ -1985,7 +2039,7 @@ ecpp0(GEN N, GEN param, GEN* X0)
 GEN
 ecpp(GEN N)
 {
-  long expiN;
+  long expiN, lgtune;
   long maxsqrt, maxcnum, tdivexp, btchexp;
   GEN param, answer, garbage;
   if(typ(N) != t_INT) pari_err_TYPE("ecpp", N);
@@ -1997,42 +2051,34 @@ ecpp(GEN N)
 
   expiN = expi(N);
   param = NULL;
-
-  /* Tuning! */
-  if(expiN <= 1500){
-    maxsqrt = 500;
-    maxcnum = 12;
-    tdivexp = 21;
-  }else if(expiN <= 2500){
-    maxsqrt = 1500;
-    maxcnum = 32;
-    tdivexp = 23;
-  }else if(expiN <= 3500){
-    maxsqrt = 1500;
-    maxcnum = 32;
-    tdivexp = 24;
-  }else if(expiN <= 4500){
-    maxsqrt = 3000;
-    maxcnum = 40;
-    tdivexp = 24;
-  }else{ /*same as before */
-    maxsqrt = 3000;
-    maxcnum = 40;
-    tdivexp = 24;
-  }
-  btchexp = 28 - tdivexp;
-  if(btchexp < 0) btchexp = 0;
   answer = NULL;
   garbage = NULL;
+
+  if(expiN <= 1500) lgtune = 1;
+  else if(expiN <= 2500) lgtune = 2;
+  else if(expiN <= 3500) lgtune = 3;
+  else if(expiN <= 4500) lgtune = 4;
+  else lgtune = 4;
+
+  GEN tune = cgetg(lgtune+1, t_VEC);
+
+  if(lgtune >= 4) gel(tune, 4) = mkvecsmall3(3000, 40, 24);
+  if(lgtune >= 3) gel(tune, 3) = mkvecsmall3(1500, 32, 24);
+  if(lgtune >= 2) gel(tune, 2) = mkvecsmall3(1500, 32, 23);
+  if(lgtune >= 1) gel(tune, 1) = mkvecsmall3( 500, 24, 22);
+
   while(answer == NULL){
-    param = ecpp_param_set_all( mkvecsmalln(8, maxsqrt, maxsqrt*maxsqrt, maxcnum, 0, btchexp, tdivexp, 1, 64) );
+    maxsqrt = umael(tune, lgtune, 1);
+    maxcnum = umael(tune, lgtune, 2);
+    tdivexp = umael(tune, lgtune, 3);
+    btchexp = 28 - tdivexp;
+    param = ecpp_param_set_new( mkvecsmalln(8, maxsqrt, maxsqrt*maxsqrt, maxcnum, 0, btchexp, tdivexp, 1, 64), tune );
     answer = ecpp0(N, param, &garbage);
     if(answer != NULL) break;
-    maxsqrt *= 2;
-    maxcnum *= 2;
-    tdivexp++;
-    if(tdivexp > 28) tdivexp = 28;
-    btchexp = 28 - tdivexp;
+    umael(tune, lgtune, 1) *= 2;
+    umael(tune, lgtune, 2) *= 2;
+    umael(tune, lgtune, 3)++;
+    if(umael(tune, lgtune, 3) > 26) umael(tune, lgtune, 3) = 26;
   }
   return answer;
 }
