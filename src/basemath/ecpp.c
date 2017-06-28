@@ -1171,7 +1171,7 @@ static GEN
 ecpp_step2(GEN step1)
 {
   long j;
-  pari_timer C1, C2, C3, D1, D2;
+  pari_timer ti;
   GEN perm = gen_indexsort(step1, NULL, &sort_NDmq_by_D);
   GEN step2 = cgetg(lg(step1), t_VEC);
   GEN HD = NULL;
@@ -1195,9 +1195,9 @@ ecpp_step2(GEN step1)
     long time_temp;
 
     /* C1: Find the appropriate class polynomial modulo N. */
-    timer_start(&C1);
+    timer_start(&ti);
     if(!equalii(D, Dprev)) HD = D_polclass(D, &db);
-    time_temp = timer_delay(&C1);
+    time_temp = timer_delay(&ti);
     T_C1 += time_temp;
     C_C1 ++;
 
@@ -1207,39 +1207,39 @@ ecpp_step2(GEN step1)
     dbg_mode() if(!equalii(D, Dprev)) err_printf(ANSI_COLOR_BRIGHT_WHITE "  %8ld" ANSI_COLOR_RESET, time_temp);
 
     /* C2: Find a root modulo N of the polynomial obtained in the previous step. */
-    timer_start(&C2);
+    timer_start(&ti);
     rt = FpX_oneroot_split(HD, N);
-    time_temp = timer_delay(&C2);
+    time_temp = timer_delay(&ti);
     T_C2 += time_temp;
     C_C2 ++;
 
     dbg_mode() err_printf("  %8ld", time_temp);
 
     /* C3: Convert the root obtained from the previous step into the appropriate j-invariant. */
-    timer_start(&C3);
+    timer_start(&ti);
     J = NDinfor_find_J(N, Dinfo, rt);
-    time_temp = timer_delay(&C3);
+    time_temp = timer_delay(&ti);
     T_C3 += time_temp;
     C_C3 ++;
 
     dbg_mode() err_printf("  %8ld", time_temp);
 
     /* D1: Find an elliptic curve E with a point P satisfying the theorem. */
-    timer_start(&D1);
+    timer_start(&ti);
     s = diviiexact(m, q);
     EP = NDinfomqgJ_find_EP(N, D, m, q, g, J, s);
-    time_temp = timer_delay(&D1);
+    time_temp = timer_delay(&ti);
     T_D1 += time_temp;
     C_D1 ++;
 
     dbg_mode() err_printf("  %8ld", time_temp);
 
     /* D2: Compute for t and s */
-    timer_start(&D2);
+    timer_start(&ti);
     t = subii(addiu(N, 1), m); /* t = N+1-m */
     a4 = gmael(EP, 1, 1);
     P = FpJ_to_FpE(gel(EP, 2), N);
-    time_temp = timer_delay(&D2);
+    time_temp = timer_delay(&ti);
     T_D2 += time_temp;
     C_D2 ++;
 
