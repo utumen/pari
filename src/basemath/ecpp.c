@@ -476,17 +476,15 @@ GEN
 primorial_vec(ulong x)
 {
   pari_sp av = avma;
+  long i;
   GEN v = primes_upto_zv(1UL << x);
   GEN tree = ZV_producttree(v);
-  switch(x){
-    case 22: return gerepilecopy(av, mkvec(producttree_find_partialprod(tree, v, 295947))); break;
-    case 23: return gerepilecopy(av, mkvec2(producttree_find_partialprod(tree, v, 295947), producttree_find_partialprod(tree, v, 564163))); break;
-    case 24: return gerepilecopy(av, mkvec3(producttree_find_partialprod(tree, v, 295947), producttree_find_partialprod(tree, v, 564163), producttree_find_partialprod(tree, v, 1077871))); break;
-    case 25: return gerepilecopy(av, mkvec4(producttree_find_partialprod(tree, v, 295947), producttree_find_partialprod(tree, v, 564163), producttree_find_partialprod(tree, v, 1077871), producttree_find_partialprod(tree, v, 2063689))); break;
-    case 26: return gerepilecopy(av, mkvec5(producttree_find_partialprod(tree, v, 295947), producttree_find_partialprod(tree, v, 564163), producttree_find_partialprod(tree, v, 1077871), producttree_find_partialprod(tree, v, 2063689), producttree_find_partialprod(tree, v, 3957809))); break;
-    default: pari_err_BUG("primorial_vec"); break;
-  }
-  return NULL;
+  /* ind[i] is the number such that the ind[i]th prime number is the largest prime number below 2^(21+i) */
+  GEN ind = mkvecsmall5(295947, 564163, 1077871, 2063689, 3957809);
+  long y = x-21;
+  GEN ret = cgetg(y+1, t_VEC);
+  for(i = 1; i <= y; i++) gel(ret, i) = producttree_find_partialprod(tree, v, uel(ind, i));
+  return gerepilecopy(av, ret);
 }
 
 INLINE void
