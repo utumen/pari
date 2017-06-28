@@ -1,6 +1,6 @@
 Function: ecppisvalid
 Section: number_theoretical
-C-Name: ecpp_isvalid
+C-Name: ecppisvalid
 Prototype: lG
 Help: ecppisvalid(cert): Verifies if cert is a valid PARI ECPP Primality certificate.
 Doc:

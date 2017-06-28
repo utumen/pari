@@ -1,6 +1,6 @@
 Function: ecppexport
 Section: number_theoretical
-C-Name: ecpp_export
+C-Name: ecppexport
 Prototype: GD0,L,
 Help: ecppexport(cert, {format = 0}): Returns a string suitable for print/write to display the certificate.
 Doc:

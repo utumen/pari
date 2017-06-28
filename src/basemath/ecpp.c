@@ -2356,15 +2356,15 @@ ecpp_isvalid0(GEN cert, ulong trustbits)
 }
 
 long
-ecpp_isvalid(GEN cert)
+ecppisvalid(GEN cert)
 {
   return ecpp_isvalid0(cert, 64);
 }
 
 GEN
-ecpp_export(GEN cert, long flag)
+ecppexport(GEN cert, long flag)
 {
-  if(!ecpp_isvalid(cert)) pari_err_DIM("ecppexport");
+  if(!ecppisvalid(cert)) pari_err_DIM("ecppexport");
   switch(flag){
     case 1: return magma_out(cert);
     case 2: return primo_out(cert);
