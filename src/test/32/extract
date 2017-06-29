@@ -272,14 +272,14 @@ error("incorrect type in component [leaf] (t_INT).")
 0
 error("non-existent component: index > 2")
 0
-error("non-existent component: index > 3")
+error("non-existent component: index > 2")
 error("non-existent component: index > 2")
 error("non-existent component: index > 2")
 error("non-existent component: index > 3")
 error("non-existent component: index > 5")
 error("incorrect type in component [leaf] (t_STR).")
 error("non-existent component: index > 3")
-error("non-existent component: index > 3")
+error("non-existent component: index > 2")
 (x)->polcoeff(x,-1)
 0
 0
