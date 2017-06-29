@@ -16,7 +16,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #define dbg_mode() if (DEBUGLEVEL >= 2)
 
-
 #define ANSI_COLOR_RED     "\x1b[31m"
 #define ANSI_COLOR_GREEN   "\x1b[32m"
 #define ANSI_COLOR_YELLOW  "\x1b[33m"
@@ -448,15 +447,6 @@ INLINE void
 ecpp_param_set_bitgain(GEN param, ulong x)
 { umael(param, 2, 2) = x; }
 
-// INLINE GEN
-// primorial_vec(ulong x)
-// {
-//   pari_sp av = avma;
-//   GEN ret = mkvecn(1, zv_prod_Z(primes_upto_zv(x)));
-//   return gerepilecopy(av, ret);
-// }
-// ? v=vector(16,i,2);tree=ZV_producttree(v);a=15;b=1;for(i=0,#tree,if(a%2!=0,if(i==0,b*=(v[a]),if(a!=0,b*=(tree[i][a]))));a\=2);b
-
 GEN
 producttree_find_partialprod(GEN tree, GEN v, ulong a){
   GEN b = gen_1;
@@ -814,6 +804,14 @@ ecpp_param_set_all(GEN x)
   return gerepilecopy(av, p_all);
 }
 
+/*  Input: a vector x and a vector tuning
+             where x is a tunevec
+             and tuning is a vector of tunevecs
+   Output: if x = [a, b, c], output a vector of length 4
+             formed by concatenatating
+             ecpp_param_set_all(a,a*a,b,0,0,c,0,64)
+             and tuning.
+*/
 GEN
 ecpp_param_set_new(GEN x, GEN tuning)
 {
@@ -822,12 +820,20 @@ ecpp_param_set_new(GEN x, GEN tuning)
   GEN p_bits = zero_zv(2);
   GEN p_tridiv = mkvec2(zero_zv(2), gen_0);
   GEN p_all = mkvec4(p_disc, p_bits, p_tridiv, tuning);
+
+  long maxsqrt = typ(x) == t_VECSMALL ? uel(x, 1) : itos(gel(x, 1));
+  long maxcnum = typ(x) == t_VECSMALL ? uel(x, 2) : itos(gel(x, 2));
+  long tdivexp = typ(x) == t_VECSMALL ? uel(x, 3) : itos(gel(x, 3));
+
   if(x != NULL){
-    long i;
-    for(i = 1; i <= 8; i++){
-      if(typ(x) == t_VEC)      ecpp_param_set(p_all, i, itos(gel(x, i)));
-      if(typ(x) == t_VECSMALL) ecpp_param_set(p_all, i,      uel(x, i) );
-    }
+      ecpp_param_set(p_all, 1, maxsqrt );
+      ecpp_param_set(p_all, 2, maxsqrt*maxsqrt );
+      ecpp_param_set(p_all, 3, maxcnum );
+      ecpp_param_set(p_all, 4, 0 );
+      ecpp_param_set(p_all, 5, 0 );
+      ecpp_param_set(p_all, 6, tdivexp );
+      ecpp_param_set(p_all, 7, 0 );
+      ecpp_param_set(p_all, 8, 64 );
   }
   return gerepilecopy(av, p_all);
 }
@@ -1609,6 +1615,9 @@ Dmvec_batchfactor_Dmqvec(GEN Dmvec, GEN primorial)
   return Dmqvec;
 }
 
+/* tunevec = [maxsqrt, maxcnum, tdivexp]
+     and is a shorthand for specifying the parameters of ecpp
+*/
 static GEN
 tunevec(GEN N, GEN param)
 {
@@ -1618,17 +1627,6 @@ tunevec(GEN N, GEN param)
   else if (expi(N) <= 4500)  return( gmael(param, 4, 4) );
   else  return( gmael(param, 4, 4) );;
 }
-
-// static long
-// tunevec_maxsqrt(GEN N, GEN param)
-// {
-//   return uel(tunevec(N, param), 1);
-// }
-// static long
-// tunevec_maxcnum(GEN N, GEN param)
-// {
-//   return uel(tunevec(N, param), 2);
-// }
 static long
 tunevec_tdivbd(GEN N, GEN param)
 {
@@ -1682,9 +1680,6 @@ Dmbatch_factor_Dmqvec(GEN N, GEN Dmbatch, GEN param)
   return Dmqvec;
 }
 
-/* end of functions for (batch) factoring */
-
-
 /* Dmq macros */
 INLINE GEN
 Dmq_get_Dinfo(GEN Dmq)
@@ -1718,7 +1713,7 @@ Dmq_isgoodq(GEN Dmq)
 {
   pari_timer B3;
   long is_pseudoprime;
-  GEN q = Dmq_get_q(Dmq); //
+  GEN q = Dmq_get_q(Dmq);
 
   /* B3: Check pseudoprimality of each q on the list. */
   timer_start(&B3);
@@ -1812,7 +1807,7 @@ N_downrun_NDinfomq(GEN N, GEN param, long *depth, long persevere)
   while(!FAIL){
 
     pari_timer F;
-    long last_i = i, failflag; //
+    long last_i = i, failflag;
     long bitgain;
     GEN Dmqlist;
     long lgDmqlist;
@@ -2037,8 +2032,8 @@ ecpp0(GEN N, GEN param, GEN* X0)
 GEN
 ecpp(GEN N)
 {
-  long expiN, lgtune;
-  long maxsqrt, maxcnum, tdivexp, btchexp;
+  long expiN, tunelen;
+  long maxsqrt, maxcnum, tdivexp;
   GEN param, answer, garbage;
   if(typ(N) != t_INT) pari_err_TYPE("ecpp", N);
 
@@ -2052,31 +2047,31 @@ ecpp(GEN N)
   answer = NULL;
   garbage = NULL;
 
-  if(expiN <= 1500) lgtune = 1;
-  else if(expiN <= 2500) lgtune = 2;
-  else if(expiN <= 3500) lgtune = 3;
-  else if(expiN <= 4500) lgtune = 4;
-  else lgtune = 4;
+  /* tuning for 1500, 2500, 3500, 4500 bits */
+  /* ecpp is supposed to be faster than isprime on average if N is more than 1500 bits */
+  if(expiN <= 1500) tunelen = 1;
+  else if(expiN <= 2500) tunelen = 2;
+  else if(expiN <= 3500) tunelen = 3;
+  else if(expiN <= 4500) tunelen = 4;
+  else tunelen = 4;
 
-  GEN tune = cgetg(lgtune+1, t_VEC);
-
-  if(lgtune >= 4) gel(tune, 4) = mkvecsmall3(3000, 40, 24);
-  if(lgtune >= 3) gel(tune, 3) = mkvecsmall3(1500, 32, 24);
-  if(lgtune >= 2) gel(tune, 2) = mkvecsmall3(1500, 32, 23);
-  if(lgtune >= 1) gel(tune, 1) = mkvecsmall3( 500, 24, 22);
+  GEN tune = cgetg(tunelen+1, t_VEC);
+  if(tunelen >= 1) gel(tune, 1) = mkvecsmall3( 500, 24, 22);
+  if(tunelen >= 2) gel(tune, 2) = mkvecsmall3(1500, 32, 23);
+  if(tunelen >= 3) gel(tune, 3) = mkvecsmall3(1500, 32, 24);
+  if(tunelen >= 4) gel(tune, 4) = mkvecsmall3(3000, 40, 24);
 
   while(answer == NULL){
-    maxsqrt = umael(tune, lgtune, 1);
-    maxcnum = umael(tune, lgtune, 2);
-    tdivexp = umael(tune, lgtune, 3);
-    btchexp = 28 - tdivexp;
-    param = ecpp_param_set_new( mkvecsmalln(8, maxsqrt, maxsqrt*maxsqrt, maxcnum, 0, btchexp, tdivexp, 1, 64), tune );
+    maxsqrt = umael(tune, tunelen, 1);
+    maxcnum = umael(tune, tunelen, 2);
+    tdivexp = umael(tune, tunelen, 3);
+    param = ecpp_param_set_new( mkvecsmall3(maxsqrt, maxcnum, tdivexp), tune );
     answer = ecpp0(N, param, &garbage);
     if(answer != NULL) break;
-    umael(tune, lgtune, 1) *= 2;
-    umael(tune, lgtune, 2) *= 2;
-    umael(tune, lgtune, 3)++;
-    if(umael(tune, lgtune, 3) > 26) umael(tune, lgtune, 3) = 26;
+    umael(tune, tunelen, 1) *= 2;
+    umael(tune, tunelen, 2) *= 2;
+    umael(tune, tunelen, 3)++;
+    if(umael(tune, tunelen, 3) > 26) umael(tune, tunelen, 3) = 26;
   }
   return answer;
 }
@@ -2280,7 +2275,7 @@ ecpp_isvalid0(GEN cert, ulong trustbits)
 {
   pari_sp av = avma;
   long i;
-  long lgcert = lg(cert); //
+  long lgcert = lg(cert);
   GEN ql;
   GEN N, W, m, s, q = gen_0, P, a;
   GEN mP, sP;
@@ -2329,7 +2324,6 @@ ecpp_isvalid0(GEN cert, ulong trustbits)
     if(!isintzero(r)) return 0;
 
     /* Check q > (N^(1/4) + 1)^2 */
-    // if(cmpii(q, ecpp_qlo(N)) <= 0) return 0;
     if(Nq_isvalid(N, q));
 
     a = cert_get_a4(certi);
