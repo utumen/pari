@@ -72,6 +72,15 @@ static THREAD long C_D2;
 /* THINGS THAT DON'T BELONG */
 
 INLINE long
+timer_record(long* T, long* C, pari_timer* ti, long c)
+{
+  long t = timer_delay(ti);
+  *T += t;
+  *C += c;
+  return t;
+}
+
+INLINE long
 FpJ_is_inf(GEN P)
 {
   return signe(gel(P, 3)) == 0;
@@ -1192,58 +1201,46 @@ ecpp_step2(GEN step1)
     GEN g = NDinfomqg_get_g(NDinfomqg_i);
     GEN J, t, s, a4, P, EP, rt;
 
-    long time_temp;
+    long tt;
 
     /* C1: Find the appropriate class polynomial modulo N. */
     timer_start(&ti);
     if(!equalii(D, Dprev)) HD = D_polclass(D, &db);
-    time_temp = timer_delay(&ti);
-    T_C1 += time_temp;
-    C_C1 ++;
+    tt = timer_record(&T_C1, &C_C1, &ti, 1);
 
     dbg_mode() err_printf(ANSI_COLOR_BRIGHT_GREEN "\n[ %3d | %4ld bits]" ANSI_COLOR_RESET, i, expi(N));
     dbg_mode() err_printf(ANSI_COLOR_GREEN "      D = %8Ps  poldeg = %4ld" ANSI_COLOR_RESET, D, degpol(HD));
-    dbg_mode() if(equalii(D, Dprev)) err_printf("  %8ld", time_temp);
-    dbg_mode() if(!equalii(D, Dprev)) err_printf(ANSI_COLOR_BRIGHT_WHITE "  %8ld" ANSI_COLOR_RESET, time_temp);
+    dbg_mode() if(equalii(D, Dprev)) err_printf("  %8ld", tt);
+    dbg_mode() if(!equalii(D, Dprev)) err_printf(ANSI_COLOR_BRIGHT_WHITE "  %8ld" ANSI_COLOR_RESET, tt);
 
     /* C2: Find a root modulo N of the polynomial obtained in the previous step. */
     timer_start(&ti);
     rt = FpX_oneroot_split(HD, N);
-    time_temp = timer_delay(&ti);
-    T_C2 += time_temp;
-    C_C2 ++;
-
-    dbg_mode() err_printf("  %8ld", time_temp);
+    tt = timer_record(&T_C2, &C_C2, &ti, 1);
+    dbg_mode() err_printf("  %8ld", tt);
 
     /* C3: Convert the root obtained from the previous step into the appropriate j-invariant. */
     timer_start(&ti);
     J = NDinfor_find_J(N, Dinfo, rt);
-    time_temp = timer_delay(&ti);
-    T_C3 += time_temp;
-    C_C3 ++;
-
-    dbg_mode() err_printf("  %8ld", time_temp);
+    tt = timer_record(&T_C3, &C_C3, &ti, 1);
+    dbg_mode() err_printf("  %8ld", tt);
 
     /* D1: Find an elliptic curve E with a point P satisfying the theorem. */
     timer_start(&ti);
     s = diviiexact(m, q);
     EP = NDinfomqgJ_find_EP(N, D, m, q, g, J, s);
-    time_temp = timer_delay(&ti);
-    T_D1 += time_temp;
-    C_D1 ++;
+    tt = timer_record(&T_D1, &C_D1, &ti, 1);
+    dbg_mode() err_printf("  %8ld", tt);
 
-    dbg_mode() err_printf("  %8ld", time_temp);
 
     /* D2: Compute for t and s */
     timer_start(&ti);
     t = subii(addiu(N, 1), m); /* t = N+1-m */
     a4 = gmael(EP, 1, 1);
     P = FpJ_to_FpE(gel(EP, 2), N);
-    time_temp = timer_delay(&ti);
-    T_D2 += time_temp;
-    C_D2 ++;
+    timer_record(&T_D2, &C_D2, &ti, 1);
 
-    dbg_mode() err_printf("  %8ld", time_temp);
+    dbg_mode() err_printf("  %8ld", tt);
 
     gel(step2, i) = mkvec5(N, t, s, a4, P);
 
@@ -1343,11 +1340,10 @@ p_find_primesqrt(GEN N, GEN primelist, GEN sqrtlist, long i, GEN g)
   long p = uel(primelist, i);
   if( isintzero(gmael(sqrtlist,1,i)) ){
     /* A4: Get the square root of a prime factor of D. */
-    pari_timer A4;
-    timer_start(&A4);
+    pari_timer ti;
+    timer_start(&ti);
     gmael(sqrtlist, 1, i) = Fp_sqrt_i(stoi(p), g, N); /* NULL if invalid. */
-    T_A4 += timer_delay(&A4);
-    C_A4 ++;
+    timer_record(&T_A4, &C_A4, &ti, 1);
   }
   return gmael(sqrtlist, 1, i);
 }
@@ -1430,14 +1426,13 @@ D_collectcards(GEN N, GEN param, GEN Dinfo, GEN sqrtlist, GEN g, GEN Dmbatch, lo
   GEN D = stoi( umael(Dinfo, 1, 1) );
 
   /* timers / counters */
-  pari_timer A1, A2, A3, A5, A6;
+  pari_timer ti;
   long kronDN;
 
   /* A1: Check (D|N) = 1. */
-  timer_start(&A1);
+  timer_start(&ti);
   kronDN = kronecker(D, N);
-  T_A1 += timer_delay(&A1);
-  C_A1 ++;
+  timer_record(&T_A1, &C_A1, &ti, 1);
   switch(kronDN) {
      case 0: *failflag = 1;
     case -1: return 0;
@@ -1445,42 +1440,38 @@ D_collectcards(GEN N, GEN param, GEN Dinfo, GEN sqrtlist, GEN g, GEN Dmbatch, lo
 
   /* A2: Check (p*|N) = 1 for all p.
      This is equivalent to checking (N|p) = 1. */
-  timer_start(&A2);
+  timer_start(&ti);
   Dfac = Dinfo_get_Dfac(Dinfo);
   lgDfac = lg(Dfac);
   for(i = 1; i < lgDfac; i++){
     long p = index_to_p(uel(Dfac, i), primelist);
     if(krosi(p, N) != 1) return 0;
   }
-  T_A2 += timer_delay(&A2);
-  C_A2 ++;
+  timer_record(&T_A2, &C_A2, &ti, 1);
 
   /* A3: Get square root of D mod N. */
   /* If sqrtofDmodN is NULL, then N is composite. */
-  timer_start(&A3);
+  timer_start(&ti);
   sqrtofDmodN = D_find_discsqrt(N, param, Dinfo, sqrtlist, g);
   if(sqrtofDmodN == NULL) pari_err_BUG("D_find_discsqrt");
   dbg_mode() if( !equalii(Fp_sqr(sqrtofDmodN, N), Fp_red(D, N)) ) pari_err_BUG("D_find_discsqrt");
-  T_A3 += timer_delay(&A3);
-  C_A3 ++;
+  timer_record(&T_A3, &C_A3, &ti, 1);
 
   /* A5: Use the square root to use cornacchia to find the solution to U^2 + |D|V^2 = 4N. */
-  timer_start(&A5);
+  timer_start(&ti);
   corn_succ = cornacchia2_sqrt( absi(D), N, sqrtofDmodN, &U, &V);
-  T_A5 += timer_delay(&A5);
-  C_A5 ++;
+  timer_record(&T_A5, &C_A5, &ti, 1);
   if( !corn_succ ) return 0;
 
   /* We're sticking with this D. */
   dbg_mode() err_printf(ANSI_COLOR_BRIGHT_YELLOW "  %Ps" ANSI_COLOR_RESET, D);
 
-  timer_start(&A6);
+  timer_start(&ti);
   /* A6: Collect the w(D) possible cardinalities of elliptic curves over F_N whose discriminant is D. */
   wD = D_get_wD(D);
   mvec = NUV_find_mvec(N, U, V, wD);
   for(j = 1; j < lg(mvec); j++) vectrunc_append(Dmbatch, mkvec2(Dinfo, gel(mvec, j)) );
-  T_A6 += timer_delay(&A6);
-  C_A6 ++;
+  timer_record(&T_A6, &C_A6, &ti, 1);
 
   return wD;
 }
@@ -1663,16 +1654,14 @@ Dmbatch_factor_Dmqvec(GEN N, GEN Dmbatch, GEN param)
   /* B1: Factor by batch. */
   timer_start(&B1);
   Dmqvec = Dmvec_batchfactor_Dmqvec(Dmbatch, curr_primorial);
-  T_B1 += timer_delay(&B1);
-  C_B1 += lg(Dmqvec)-1;
+  timer_record(&T_B1, &C_B1, &B1, 1);
 
   /* B2: For each batch,
          remove cardinalities lower than (N^(1/4)+1)^2
          and cardinalities in which we didn't win enough bits. */
   timer_start(&B2);
   Dmqvec = Dmqvec_slice_Dmqvec(N, Dmqvec, param);
-  T_B2 += timer_delay(&B2);
-  C_B2 ++;
+  timer_record(&T_B2, &C_B2, &B2, lg(Dmqvec)-1  );
 
   /* If nothing is left after B2, return NULL */
   if(Dmqvec == NULL) return NULL;
@@ -1711,15 +1700,14 @@ Dmq_get_cnum(GEN Dmq)
 static long
 Dmq_isgoodq(GEN Dmq)
 {
-  pari_timer B3;
+  pari_timer ti;
   long is_pseudoprime;
   GEN q = Dmq_get_q(Dmq);
 
   /* B3: Check pseudoprimality of each q on the list. */
-  timer_start(&B3);
+  timer_start(&ti);
   is_pseudoprime = BPSW_psp_nosmalldiv(q);
-  T_B3 += timer_delay(&B3);
-  C_B3 ++;
+  timer_record(&T_B3, &C_B3, &ti, 1);
   return is_pseudoprime; /* did not find for this m */
 }
 
@@ -1995,7 +1983,7 @@ ecpp0(GEN N, GEN param, GEN* X0)
   dbg_mode() pari_printf("\n   A1: %16ld %16ld %16f", T_A1, C_A1, (double)(T_A1)/(double)(C_A1));
   dbg_mode() pari_printf("\n   A2: %16ld %16ld %16f", T_A2, C_A2, (double)(T_A2)/(double)(C_A2));
   dbg_mode() pari_printf("\n   A3: %16ld %16ld %16f", T_A3, C_A3, (double)(T_A3)/(double)(C_A3));
-  dbg_mode() pari_printf("\n   A4: %16ld %16ld %16f", T_A4, C_A4, (double)(T_A4)/(double)(C_A4));
+  // dbg_mode() pari_printf("\n   A4: %16ld %16ld %16f", T_A4, C_A4, (double)(T_A4)/(double)(C_A4));
   dbg_mode() pari_printf("\n   A5: %16ld %16ld %16f", T_A5, C_A5, (double)(T_A5)/(double)(C_A5));
   dbg_mode() pari_printf("\n   A6: %16ld %16ld %16f", T_A6, C_A6, (double)(T_A6)/(double)(C_A6));
   dbg_mode() pari_printf("\n");
@@ -2065,7 +2053,11 @@ ecpp(GEN N)
     maxsqrt = umael(tune, tunelen, 1);
     maxcnum = umael(tune, tunelen, 2);
     tdivexp = umael(tune, tunelen, 3);
+    pari_timer T;
+    timer_start(&T);
     param = ecpp_param_set_new( mkvecsmall3(maxsqrt, maxcnum, tdivexp), tune );
+    dbg_mode() err_printf(ANSI_COLOR_BRIGHT_WHITE "\n%Ps" ANSI_COLOR_RESET, mkvecsmall3(maxsqrt, maxcnum, tdivexp));
+    dbg_mode() err_printf(ANSI_COLOR_WHITE "  %8ld" ANSI_COLOR_RESET, timer_delay(&T));
     answer = ecpp0(N, param, &garbage);
     if(answer != NULL) break;
     umael(tune, tunelen, 1) *= 2;
