@@ -68,10 +68,11 @@ timer_record(GEN* X0, char* Xx, pari_timer* ti, long c)
 {
   long t = 0;
   dbg_mode(){
+    long i, j;
     t = timer_delay(ti);
     if(!X0) return t;
-    long i = Xx[0]-'A'+1;
-    long j = Xx[1]-'1'+1;
+    i = Xx[0]-'A'+1;
+    j = Xx[1]-'1'+1;
     umael3(*X0, 1, i, j) += t;
     umael3(*X0, 2, i, j) += c;
   }
@@ -325,6 +326,9 @@ INLINE GEN
 ecpp_param_get_primorial_vec(GEN param)
 { return gel(param, 2); }
 
+/*  Input: tree obtained using ZV_producttree(v), and integer a
+   Output: product of v[1] to v[i]
+*/
 static GEN
 producttree_find_partialprod(GEN tree, GEN v, ulong a){
   GEN b = gen_1;
@@ -340,6 +344,9 @@ producttree_find_partialprod(GEN tree, GEN v, ulong a){
   return b;
 }
 
+/*  Input: x, 22 <= x <= 26
+   Output: v, a vector whose ith component is the product of all primes below 2^(21+x)
+*/
 static GEN
 primorial_vec(ulong x)
 {
@@ -625,15 +632,15 @@ ecpp_disclist_init(long maxsqrt, long maxdisc, GEN primelist)
 
 /*  Input: a vector tune whose components are vectors of length 3
    Output: vector param of precomputations
-             let x = [a, b, c] be the last component of tune then
-             param[1][1] = [a, b, c]
-             param[1][2] = [ Vecsmall with the list of primes ]
-             param[1][3] = vector whose elements are Dinfos, sorted by disclist
-             param[2]    = primorial vec (to be edited)
-             param[3]    = tune
+             let x = [maxsqrt, maxdisc, maxpcdg] be the last component of tune then
+             param[1][1] =   tune[#tune] = [maxsqrt, maxdisc, maxpcdg]
+             param[1][2] =     primelist = [ Vecsmall with the list of primes ]
+             param[1][3] =      disclist = vector whose elements are Dinfos, sorted by disclist
+             param[2]    = primorial_vec
+             param[3]    =          tune
 */
 static GEN
-ecpp_param_set_new(GEN tune)
+ecpp_param_set(GEN tune)
 {
   pari_sp av = avma;
   long lgtune = lg(tune);
@@ -966,7 +973,7 @@ ecpp_step2(GEN step1, GEN *X0)
 
   for(j = 1; j < lg(step2); j++){
 
-    long i = uel(perm, j);
+    long i = uel(perm, j), tt = 0;
     GEN NDinfomqg_i = gel(step1, i);
 
     GEN N = NDinfomqg_get_N(NDinfomqg_i);
@@ -977,7 +984,6 @@ ecpp_step2(GEN step1, GEN *X0)
     GEN g = NDinfomqg_get_g(NDinfomqg_i);
     GEN J, t, s, a4, P, EP, rt;
 
-    long tt;
 
     /* C1: Find the appropriate class polynomial modulo N. */
     dbg_mode() timer_start(&ti);
@@ -1109,11 +1115,11 @@ primelist_sqrtlist_init(GEN primelist, GEN *sqrtlist)
 static GEN
 p_find_primesqrt(GEN N, GEN* X0, GEN primelist, GEN sqrtlist, long i, GEN g)
 {
+  pari_timer ti;
   long p = uel(primelist, i);
   if( isintzero(gmael(sqrtlist,1,i)) ){
     dbg_mode() err_printf(ANSI_COLOR_MAGENTA "S" ANSI_COLOR_RESET);
     /* A4: Get the square root of a prime factor of D. */
-    pari_timer ti;
     dbg_mode() timer_start(&ti);
     gmael(sqrtlist, 1, i) = Fp_sqrt_i(stoi(p), g, N); /* NULL if invalid. */
   dbg_mode()   timer_record(X0, "A4", &ti, 1);
@@ -1386,19 +1392,8 @@ tunevec_batchsize(GEN N, GEN param)
 static GEN
 Dmbatch_factor_Dmqvec(GEN N, GEN* X0, GEN Dmbatch, GEN param)
 {
-  long tmp = tunevec_tdivbd(N, param);
-  long v = 1;
-  switch(tmp){
-    case 22: v = 1; break;
-    case 23: v = 2; break;
-    case 24: v = 3; break;
-    case 25: v = 4; break;
-    case 26: v = 5; break;
-  }
-
-  GEN curr_primorial = ecpp_param_get_primorial(param, v);
-
   pari_timer ti;
+  GEN curr_primorial = ecpp_param_get_primorial(param, tunevec_tdivbd(N, param) - 21);
   GEN Dmqvec;
 
   /* B1: Factor by batch. */
@@ -1681,6 +1676,7 @@ ecpp0(GEN N, GEN param, GEN* X0)
   long i, j;
   GEN step1;
   GEN answer;
+  GEN Tv, Cv;
 
   /* Check if N is pseudoprime to begin with. */
   if(X0 != NULL && !ispseudoprime(N, 0) ) return gen_0;
@@ -1689,8 +1685,8 @@ ecpp0(GEN N, GEN param, GEN* X0)
   if(X0 != NULL && expi(N) < 64) return N;
 
   /* Timers and Counters */
-  GEN Tv = mkvec4(zero_zv(6), zero_zv(3), zero_zv(3), zero_zv(2));
-  GEN Cv = mkvec4(zero_zv(6), zero_zv(3), zero_zv(3), zero_zv(2));
+  Tv = mkvec4(zero_zv(6), zero_zv(3), zero_zv(3), zero_zv(2));
+  Cv = mkvec4(zero_zv(6), zero_zv(3), zero_zv(3), zero_zv(2));
   if(X0) *X0 = mkvec3(Tv, Cv, zero_zv(1));
 
   step1 = ecpp_step1(N, param, X0);
@@ -1722,7 +1718,7 @@ GEN
 ecpp(GEN N)
 {
   long expiN, tunelen;
-  GEN param, answer, garbage;
+  GEN param, answer, garbage, tune;
   if(typ(N) != t_INT) pari_err_TYPE("ecpp", N);
 
   /* Check if N is pseudoprime to begin with. */
@@ -1743,7 +1739,7 @@ ecpp(GEN N)
   else if(expiN <= 4500) tunelen = 4;
   else tunelen = 4;
 
-  GEN tune = cgetg(tunelen+1, t_VEC);
+  tune = cgetg(tunelen+1, t_VEC);
   if(tunelen >= 1) gel(tune, 1) = mkvecsmall3( 500, 24, 22);
   if(tunelen >= 2) gel(tune, 2) = mkvecsmall3(1500, 32, 23);
   if(tunelen >= 3) gel(tune, 3) = mkvecsmall3(1500, 32, 24);
@@ -1752,7 +1748,7 @@ ecpp(GEN N)
   while(answer == NULL){
     pari_timer T;
     dbg_mode() timer_start(&T);
-    param = ecpp_param_set_new( tune );
+    param = ecpp_param_set( tune );
     dbg_mode() err_printf(ANSI_COLOR_BRIGHT_WHITE "\n%Ps" ANSI_COLOR_RESET, gel(tune, tunelen));
     dbg_mode() err_printf(ANSI_COLOR_WHITE "  %8ld" ANSI_COLOR_RESET, timer_delay(&T));
     answer = ecpp0(N, param, &garbage);
@@ -2042,7 +2038,7 @@ ecppisvalid(GEN cert)
 GEN
 ecppexport(GEN cert, long flag)
 {
-  if(!ecppisvalid(cert)) pari_err_DIM("ecppexport");
+  if(!ecppisvalid(cert)) pari_err_TYPE("ecppexport - certificate not valid", cert);
   switch(flag){
     case 1: return magma_out(cert);
     case 2: return primo_out(cert);
