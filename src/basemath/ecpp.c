@@ -36,6 +36,33 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 /* THINGS THAT DON'T BELONG */
 
+/* Assume that x is a vector such that
+   f(x) = 1 for x <= k
+   f(x) = 0 otherwise.
+   Return k.
+*/
+static long
+zv_binsearch0(void *E, long (*f)(void* E, GEN x), GEN x)
+{
+  long lo = 1;
+  long hi = lg(x)-1;
+  while(lo < hi){
+    long mi = lo + (hi - lo)/2 + 1;
+    if( f(E,gel(x,mi)) ) lo = mi;
+    else hi = mi - 1;
+  }
+  if( f(E,gel(x,lo)) ) return lo;
+  return 0;
+}
+
+/* Binary search wrapper.
+*/
+long
+zv_binsearch(GEN f, GEN x)
+{
+  return zv_binsearch0((void *) f, gp_callbool, x);
+}
+
 INLINE long
 timer_record(GEN* X0, char* Xx, pari_timer* ti, long c)
 {
@@ -76,7 +103,7 @@ lamsig(GEN D, long *pL, long *pS)
   avma = av; *pL = L; *pS = S;
 }
 
-GEN
+static GEN
 allhclassno2(long lim)
 {
   pari_sp av = avma;
@@ -134,9 +161,7 @@ allhclassno2(long lim)
   return VHDH;
 }
 
-/* ................... */
-
-/* MACROS */
+/*****************************************************************/
 
 /* Assuming D < 0,
    these return the number of units in Q(sqrt(D)). */
@@ -349,48 +374,13 @@ INLINE GEN
 ecpp_param_get_primelist(GEN param)
 { return gmael3(param, 1, 2, 1); }
 
-INLINE ulong
-ecpp_param_get_primelistlen(GEN param)
-{ return lg(ecpp_param_get_primelist(param))-1; }
-
-INLINE GEN
-ecpp_param_get_disclist_raw(GEN param)
-{ return gmael(param, 1, 3); }
-
-INLINE ulong
-ecpp_param_get_disclistlen(GEN param)
-{ return lg(ecpp_param_get_disclist_raw(param))-1; }
-
 INLINE GEN
 ecpp_param_get_disclist(GEN param)
-{
-  long i;
-  GEN disclist = ecpp_param_get_disclist_raw(param);
-  long lgdisclist = lg(disclist);
-  GEN ret = cgetg(lgdisclist, t_VECSMALL);
-  for(i = 1; i < lgdisclist; i++) uel(ret, i) = umael3(disclist, i, 1, 1);
-  return ret;
-}
-
-INLINE long
-ecpp_param_get_trustbits(GEN param)
-{ return umael(param, 2, 1); }
-
-INLINE long
-ecpp_param_get_bitgain(GEN param)
-{ return umael(param, 2, 2); }
-
-INLINE long
-ecpp_param_get_tdivbd(GEN param)
-{ return umael3(param, 3, 1, 1); }
-
-INLINE long
-ecpp_param_get_log2bsize(GEN param)
-{ return umael3(param, 3, 1, 2); }
+{ return gmael(param, 1, 3); }
 
 INLINE GEN
 ecpp_param_get_primorial_vec(GEN param)
-{ return gmael(param, 3, 2); }
+{ return gel(param, 2); }
 
 INLINE GEN
 ecpp_param_get_primorial(GEN param, long v)
@@ -419,15 +409,7 @@ ecpp_param_set_disclist(GEN param)
   gmael(param, 1, 3) = ecpp_disclist_init(maxsqrt, maxdisc, primelist);
 }
 
-INLINE void
-ecpp_param_set_trustbits(GEN param, ulong x)
-{ umael(param, 2, 1) = x; }
-
-INLINE void
-ecpp_param_set_bitgain(GEN param, ulong x)
-{ umael(param, 2, 2) = x; }
-
-GEN
+static GEN
 producttree_find_partialprod(GEN tree, GEN v, ulong a){
   GEN b = gen_1;
   long i;
@@ -442,7 +424,7 @@ producttree_find_partialprod(GEN tree, GEN v, ulong a){
   return b;
 }
 
-GEN
+static GEN
 primorial_vec(ulong x)
 {
   pari_sp av = avma;
@@ -458,15 +440,10 @@ primorial_vec(ulong x)
 }
 
 INLINE void
-ecpp_param_set_tdivbd(GEN param, ulong x)
+ecpp_param_set_tdivexp(GEN param, ulong x)
 {
-  umael3(param, 3, 1, 1) = x;
-  gmael(param, 3, 2) = primorial_vec(x);
+  gel(param, 2) = primorial_vec(x);
 }
-
-INLINE void
-ecpp_param_set_log2bsize(GEN param, ulong x)
-{ umael3(param, 3, 1, 2) = x; }
 
 /* NDinfomqg contains
    N, as in the theorem in ??ecpp
@@ -561,48 +538,6 @@ sort_Dmq_by_cnum(void *data, GEN x, GEN y)
   ulong h2 = umael3(y, 1, 1, 2);
   if(h1 != h2) return h1 > h2 ? 1 : -1;
   else return sort_Dmq_by_q(data, x, y);
-}
-
-long
-ecpp_param_get(GEN param, long i)
-{
-  switch(i){
-    case 1: return ecpp_param_get_maxsqrt(param);
-    case 2: return ecpp_param_get_maxdisc(param);
-    case 3: return ecpp_param_get_maxpcdg(param);
-    case 4: return 0;
-    case 5: return ecpp_param_get_log2bsize(param);
-    case 6: return ecpp_param_get_tdivbd(param);
-    case 7: return ecpp_param_get_bitgain(param);
-    case 8: return ecpp_param_get_trustbits(param);
-  }
-  pari_err_FLAG("ecppget");
-  return -1; /* LCOV_EXCL_LINE */
-}
-
-/*  Input: param
-   Output: a vector x such that ecpp_param_set_all(x) = param
-*/
-GEN
-ecpp_param_get_all(GEN param)
-{
-  long i;
-  pari_sp av = avma;
-  GEN ret = cgetg(9, t_VECSMALL);
-  for(i = 1; i <= 8; i++) uel(ret, i) = ecpp_param_get(param, i);
-  return gerepilecopy(av, ret);
-}
-
-GEN
-ecpp_param_get_vec(GEN param, long i)
-{
-  switch(i){
-    case 1: return ecpp_param_get_primelist(param);
-    case 2: return ecpp_param_get_disclist(param);
-    case 3: return ecpp_param_get_primorial_vec(param);
-  }
-  pari_err_FLAG("ecppgetvec");
-  /* LCOV_EXCL_LINE */ return NULL;
 }
 
 static void
@@ -748,110 +683,38 @@ ecpp_disclist_init(long maxsqrt, long maxdisc, GEN primelist)
   return gerepilecopy(av, merge);
 }
 
-/*  Input: a vector x of length 8
-                  C var name ............. notation
-           x[1] = maxsqrt ..................... B_D
-           x[2] = maxdisc ..................... u_D
-           x[3] = maxpcdg ..................... u_h
-           x[4] = 0 ................ sentinel value
-           x[5] = log2bsize ..................... k
-           x[6] = tdivbd ...................... u_t
-           x[7] = bitgain ....................... g
-           x[8] = trustbits ..................... n
+/*  Input: a vector tune whose components are vectors of length 3
    Output: vector param of precomputations
-           param[1][1] = [x[1], x[2], x[3], 0, #param[1][2][1], #param[1][3]]
-           param[1][2] = [ Vecsmall with the list of primes ]
-           param[1][3] = vector whose elements are Dinfos, sorted by disclist
-           param[2]    = [x[8], x[7]]
-           param[3][1] = [x[6], x[5]]
-           param[3][2] = primorial vec (to be edited)
+             let x = [a, b, c] be the last component of tune then
+             param[1][1] = [a, b, c]
+             param[1][2] = [ Vecsmall with the list of primes ]
+             param[1][3] = vector whose elements are Dinfos, sorted by disclist
+             param[2]    = primorial vec (to be edited)
+             param[3]    = tune
 */
-GEN
-ecpp_param_set_all(GEN x)
-{
-  pari_sp av = avma;
-  GEN p_disc = mkvec3(zero_zv(3), zerovec(1), zerovec(2));
-  GEN p_bits = zero_zv(2);
-  GEN p_tridiv = mkvec2(zero_zv(2), gen_0);
-  GEN p_all = mkvec3(p_disc, p_bits, p_tridiv);
-  if(x != NULL){
-    long i;
-    for(i = 1; i <= 8; i++){
-      if(typ(x) == t_VEC)      ecpp_param_set(p_all, i, itos(gel(x, i)));
-      if(typ(x) == t_VECSMALL) ecpp_param_set(p_all, i,      uel(x, i) );
-    }
-  }
-  return gerepilecopy(av, p_all);
-}
-
-/*  Input: a vector x and a vector tuning
-             where x is a tunevec
-             and tuning is a vector of tunevecs
-   Output: if x = [a, b, c], output a vector of length 4
-             formed by concatenatating
-             ecpp_param_set_all(a,a*a,b,0,0,c,0,64)
-             and tuning.
-*/
-GEN
+static GEN
 ecpp_param_set_new(GEN tune)
 {
   pari_sp av = avma;
   long lgtune = lg(tune);
-  GEN p_disc = mkvec3(zero_zv(3), zerovec(1), zerovec(2));
-  GEN p_bits = zero_zv(2);
-  GEN p_tridiv = mkvec2(zero_zv(2), gen_0);
-  GEN p_all = mkvec4(p_disc, p_bits, p_tridiv, tune);
+  GEN param1 = mkvec3(zero_zv(3), zerovec(1), zerovec(1));
+  GEN param2 = gen_1;
+  GEN param3 = tune;
+  GEN param = mkvec3(param1, param2, param3);
   GEN x = gel(tune, lgtune-1);
 
   long maxsqrt = typ(x) == t_VECSMALL ? uel(x, 1) : itos(gel(x, 1));
-  long maxcnum = typ(x) == t_VECSMALL ? uel(x, 2) : itos(gel(x, 2));
+  long maxpcdg = typ(x) == t_VECSMALL ? uel(x, 2) : itos(gel(x, 2));
   long tdivexp = typ(x) == t_VECSMALL ? uel(x, 3) : itos(gel(x, 3));
 
   if(tune != NULL){
-      ecpp_param_set(p_all, 1, maxsqrt );
-      ecpp_param_set(p_all, 2, maxsqrt*maxsqrt );
-      ecpp_param_set(p_all, 3, maxcnum );
-      ecpp_param_set(p_all, 4, 0 );
-      ecpp_param_set(p_all, 5, 0 );
-      ecpp_param_set(p_all, 6, tdivexp );
-      ecpp_param_set(p_all, 7, 0 );
-      ecpp_param_set(p_all, 8, 64 );
-  }
-  return gerepilecopy(av, p_all);
-}
-
-void
-ecpp_param_set(GEN param, long i, long x)
-{
-  if(typ(param) != t_VEC && lg(param) == 6) pari_err_TYPE("ecppset", param);
-  switch(i){
-    case 1:
-      if(ecpp_param_get_maxsqrt(param) == 0) ecpp_param_set_maxsqrt(param, x);
-      break;
-    case 2:
-      ecpp_param_set_maxdisc(param, x);
-      break;
-    case 3:
-      ecpp_param_set_maxpcdg(param, x);
-      break;
-    case 4:
+      ecpp_param_set_maxsqrt(param, maxsqrt);
+      ecpp_param_set_maxdisc(param, maxsqrt*maxsqrt);
+      ecpp_param_set_maxpcdg(param, maxpcdg);
       ecpp_param_set_disclist(param);
-      break;
-    case 5:
-      ecpp_param_set_log2bsize(param, x);
-      break;
-    case 6:
-      ecpp_param_set_tdivbd(param, x);
-      break;
-    case 7:
-      ecpp_param_set_bitgain(param, x);
-      break;
-    case 8:
-      ecpp_param_set_trustbits(param, x);
-      break;
-    default:
-      pari_err_FLAG("ecppset");
+      ecpp_param_set_tdivexp(param, tdivexp);
   }
+  return gerepilecopy(av, param);
 }
 
 /* cert contains [N, t, s, a4, [x, y]] as documented in ??ecpp
@@ -1233,7 +1096,7 @@ ecpp_step2(GEN step1, GEN *X0)
 INLINE long
 earlyabort_pcdg(GEN param, long maxpcdg, long* depth, long i)
 {
-  GEN x = ecpp_param_get_disclist_raw(param);
+  GEN x = ecpp_param_get_disclist(param);
   GEN Dinfo = gel(x, i);
   long pd = Dinfo_get_pd(Dinfo);
   return (pd > maxpcdg);
@@ -1274,7 +1137,7 @@ Dmvec_qvec_to_Dmqvec(GEN Dmvec, GEN qvec)
 /*  Input: vector whose components are [D, m, q]
    Output: vector whose components are q
 */
-GEN
+static GEN
 Dmqvec_to_qvec(GEN Dmqvec)
 {
   long lgqvec = lg(Dmqvec);
@@ -1469,35 +1332,8 @@ ecpp_qlo(GEN N)
   return f;
 }
 
-/* Assume that x is a vector such that
-   f(x) = 1 for x <= k
-   f(x) = 0 otherwise.
-   Return k.
-*/
-static long
-zv_binsearch0(void *E, long (*f)(void* E, GEN x), GEN x)
-{
-  long lo = 1;
-  long hi = lg(x)-1;
-  while(lo < hi){
-    long mi = lo + (hi - lo)/2 + 1;
-    if( f(E,gel(x,mi)) ) lo = mi;
-    else hi = mi - 1;
-  }
-  if( f(E,gel(x,lo)) ) return lo;
-  return 0;
-}
-
-/* Binary search wrapper.
-*/
-long
-zv_binsearch(GEN f, GEN x)
-{
-  return zv_binsearch0((void *) f, gp_callbool, x);
-}
-
 /* E is &qlo, use for zv_binsearch */
-long
+static long
 lessthan_qlo(void* E, GEN q)
 {
   GEN qlo = *((GEN*)E);
@@ -1506,7 +1342,7 @@ lessthan_qlo(void* E, GEN q)
 }
 
 /* E is &goal, use for zv_binsearch */
-long
+static long
 gained_bits(void* E, GEN q)
 {
   long goal = *((long*)E);
@@ -1583,17 +1419,17 @@ Dmvec_batchfactor_Dmqvec(GEN Dmvec, GEN primorial)
   return Dmqvec;
 }
 
-/* tunevec = [maxsqrt, maxcnum, tdivexp]
+/* tunevec = [maxsqrt, maxpcdg, tdivexp]
      and is a shorthand for specifying the parameters of ecpp
 */
 static GEN
 tunevec(GEN N, GEN param)
 {
-  if(expi(N) <= 1500) return( gmael(param, 4, 1) );
-  else if(expi(N) <= 2500) return( gmael(param, 4, 2) );
-  else if(expi(N) <= 3500) return( gmael(param, 4, 3) );
-  else if (expi(N) <= 4500)  return( gmael(param, 4, 4) );
-  else  return( gmael(param, 4, 4) );;
+  if(expi(N) <= 1500) return( gmael(param, 3, 1) );
+  else if(expi(N) <= 2500) return( gmael(param, 3, 2) );
+  else if(expi(N) <= 3500) return( gmael(param, 3, 3) );
+  else if (expi(N) <= 4500)  return( gmael(param, 3, 4) );
+  else  return( gmael(param, 3, 4) );;
 }
 static long
 tunevec_tdivbd(GEN N, GEN param)
@@ -1655,10 +1491,6 @@ Dmq_get_longD(GEN Dmq)
 { return gmael(Dmq, 1, 1)[1]; }
 
 INLINE GEN
-Dmq_get_D(GEN Dmq)
-{ return stoi(Dmq_get_longD(Dmq)); }
-
-INLINE GEN
 Dmq_get_m(GEN Dmq)
 { return gel(Dmq, 2); }
 
@@ -1711,7 +1543,6 @@ N_downrun_NDinfomq(GEN N, GEN param, GEN *X0, long *depth, long persevere)
   long i, j;
   long expiN = expi(N);
   long persevere_next = 0;
-  long trustbits;
   long maxpcdg, lgdisclist, t, numcard;
   GEN primelist, disclist, sqrtlist, g, Dmbatch;
   long FAIL = 0;
@@ -1719,8 +1550,7 @@ N_downrun_NDinfomq(GEN N, GEN param, GEN *X0, long *depth, long persevere)
   timer_start(&T);
 
   /* Unpack trustbits. */
-  trustbits = ecpp_param_get_trustbits(param);
-  if(expiN < trustbits) return gerepilecopy(ave, mkvec(N));
+  if(expiN < 64) return gerepilecopy(ave, mkvec(N));
 
   /* This means we're going down the tree. */
   *depth += 1;
@@ -1730,7 +1560,7 @@ N_downrun_NDinfomq(GEN N, GEN param, GEN *X0, long *depth, long persevere)
 
   /* Unpack primelist, disclist. */
   primelist = ecpp_param_get_primelist(param);
-  disclist = ecpp_param_get_disclist_raw(param);
+  disclist = ecpp_param_get_disclist(param);
   lgdisclist = lg(disclist);
 
   /* Initialize sqrtlist for this N. */
@@ -1740,10 +1570,6 @@ N_downrun_NDinfomq(GEN N, GEN param, GEN *X0, long *depth, long persevere)
   /* Tuning! */
   t = expiN >> tunevec_batchsize(N, param);
   if( t < 1 ) t = 1;
-
-  /* Less strict if the number is low. */
-  if( expiN < 40 ) t = 1;
-  if( expiN < 40 ) ecpp_param_set_bitgain(param, 1);
 
   /* Precomputation for taking square roots.
        g will be needed for Fp_sqrt_i
@@ -1773,7 +1599,6 @@ N_downrun_NDinfomq(GEN N, GEN param, GEN *X0, long *depth, long persevere)
 
     pari_timer F;
     long last_i = i, failflag;
-    long bitgain;
     GEN Dmqlist;
     long lgDmqlist;
 
@@ -1824,8 +1649,6 @@ N_downrun_NDinfomq(GEN N, GEN param, GEN *X0, long *depth, long persevere)
     }
 
     /* Check pseudoprimality before going down. */
-    bitgain = ecpp_param_get_bitgain(param);
-
     for(j = 1; j < lgDmqlist; j++){
         GEN NDinfomq;
         GEN Dmq = gel(Dmqlist, j);
@@ -1834,7 +1657,7 @@ N_downrun_NDinfomq(GEN N, GEN param, GEN *X0, long *depth, long persevere)
         GEN q = Dmq_get_q(Dmq);
         GEN ret;
         long a;
-        if(bitgain > expiN - expi(q)){
+        if(expiN - expi(q) < 1){
           dbg_mode() err_printf(ANSI_COLOR_BRIGHT_RED "  x" ANSI_COLOR_RESET);
           continue;
         }
@@ -2202,8 +2025,8 @@ Nq_isvalid(GEN N, GEN q)
    Output: 1 if cert is a valid PARI ECPP certificate
      assuming that all q below 2^trustbits is prime
 */
-long
-ecpp_isvalid0(GEN cert, ulong trustbits)
+static long
+ecppisvalid0(GEN cert, ulong trustbits)
 {
   pari_sp av = avma;
   long i;
@@ -2282,7 +2105,7 @@ ecpp_isvalid0(GEN cert, ulong trustbits)
 long
 ecppisvalid(GEN cert)
 {
-  return ecpp_isvalid0(cert, 64);
+  return ecppisvalid0(cert, 64);
 }
 
 GEN

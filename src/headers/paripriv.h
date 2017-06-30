@@ -670,11 +670,6 @@ void ellprint(GEN e);
 /* ecpp.c */
 GEN     ecpp0(GEN N, GEN param, GEN* X0);
 long    ecpp_isvalid0(GEN cert, ulong trustbits);
-long    ecpp_param_get(GEN param, long i);
-GEN     ecpp_param_get_all(GEN x);
-GEN     ecpp_param_get_vec(GEN param, long i);
-void    ecpp_param_set(GEN param, long i, long x);
-GEN     ecpp_param_set_all(GEN x);
 
 /* es.c */
 
