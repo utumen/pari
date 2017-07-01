@@ -1157,9 +1157,7 @@ gpow(GEN x, GEN n, long prec)
                                      gsqrt(x, prec)));
     }
   }
-  i = precision(n);
-  if (i) prec = i;
-  if (!gprecision(x) && typ(n) != t_PADIC) prec += nbits2extraprec(gexpo(n));
+  i = (long) precision(n); if (i) prec=i;
   y = gmul(n, glog(x,prec));
   return gerepileupto(av, gexp(y,prec));
 }
