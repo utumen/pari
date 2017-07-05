@@ -64,7 +64,7 @@ zv_binsearch(GEN f, GEN x)
 }
 
 INLINE long
-timer_record(GEN* X0, char* Xx, pari_timer* ti, long c)
+timer_record(GEN* X0, const char* Xx, pari_timer* ti, long c)
 {
   long t = 0;
   dbg_mode(){
@@ -239,7 +239,7 @@ Dinfo_get_Dfac(GEN Dinfo)
    Output: primelist containing primes whose absolute value is at most maxsqrt
 */
 static GEN
-ecpp_primelist_init(long maxsqrt)
+ecpp_primelist_init(ulong maxsqrt)
 {
   forprime_t T;
   GEN primelist = cgetg(maxsqrt, t_VECSMALL);
@@ -382,13 +382,13 @@ ecpp_param_set_tdivexp(GEN param, ulong x)
 { gel(param, 2) = primorial_vec(x); }
 
 static GEN
-ecpp_disclist_init(long maxsqrt, long maxdisc, GEN primelist);
+ecpp_disclist_init(ulong maxsqrt, ulong maxdisc, GEN primelist);
 
 INLINE void
 ecpp_param_set_disclist(GEN param)
 {
-  long maxsqrt = ecpp_param_get_maxsqrt(param);
-  long maxdisc = ecpp_param_get_maxdisc(param);
+  ulong maxsqrt = ecpp_param_get_maxsqrt(param);
+  ulong maxdisc = ecpp_param_get_maxdisc(param);
   GEN primelist = ecpp_param_get_primelist(param);
   gmael(param, 1, 3) = ecpp_disclist_init(maxsqrt, maxdisc, primelist);
 }
@@ -496,7 +496,7 @@ ecpp_param_set_maxsqrt(GEN param, long x)
 }
 
 static GEN
-ecpp_disclist_init(long maxsqrt, long maxdisc, GEN primelist)
+ecpp_disclist_init(ulong maxsqrt, ulong maxdisc, GEN primelist)
 {
   pari_sp av = avma;
   long i, p;
@@ -650,9 +650,9 @@ ecpp_param_set(GEN tune)
   GEN param = mkvec3(param1, param2, param3);
   GEN x = gel(tune, lgtune-1);
 
-  long maxsqrt = typ(x) == t_VECSMALL ? uel(x, 1) : itos(gel(x, 1));
-  long maxpcdg = typ(x) == t_VECSMALL ? uel(x, 2) : itos(gel(x, 2));
-  long tdivexp = typ(x) == t_VECSMALL ? uel(x, 3) : itos(gel(x, 3));
+  ulong maxsqrt = typ(x) == t_VECSMALL ? uel(x, 1) : itos(gel(x, 1));
+  ulong maxpcdg = typ(x) == t_VECSMALL ? uel(x, 2) : itos(gel(x, 2));
+  ulong tdivexp = typ(x) == t_VECSMALL ? uel(x, 3) : itos(gel(x, 3));
 
   if(tune != NULL){
       ecpp_param_set_maxsqrt(param, maxsqrt);
@@ -1039,7 +1039,7 @@ ecpp_step2(GEN step1, GEN *X0)
      of the discriminant in Dinfo[i] is larger than the param maxpcdg.
 */
 INLINE long
-earlyabort_pcdg(GEN param, long maxpcdg, long* depth, long i)
+earlyabort_pcdg(GEN param, ulong maxpcdg, long* depth, long i)
 {
   GEN x = ecpp_param_get_disclist(param);
   GEN Dinfo = gel(x, i);
@@ -1472,7 +1472,8 @@ N_downrun_NDinfomq(GEN N, GEN param, GEN *X0, long *depth, long persevere)
   long i, j;
   long expiN = expi(N);
   long persevere_next = 0;
-  long maxpcdg, lgdisclist, t, numcard;
+  long lgdisclist, t, numcard;
+  ulong maxpcdg
   GEN primelist, disclist, sqrtlist, g, Dmbatch;
   long FAIL = 0;
 
