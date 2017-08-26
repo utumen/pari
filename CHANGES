@@ -12,6 +12,7 @@ XR    3- padicfields(3,6) -> FPE [#1947]                                  [F89]
 BA    5- iferr(1/0,E,1,break()) -> SEGV                                   [F91]
       6- missing roots in nfroots (when r2>0) [#1956,#1957]               [F92]
 BA    7- factormod(...,p,1) was incorrect for large p                     [F93]
+BA    8- foo = vectorsmall(1);for(i=1,1, foo[1]); -> error [#1958]        [F94]
 
 Done for version 2.9.3 (released 13/7/2017):
 [last column crossreferences current development release 2.10.0]
