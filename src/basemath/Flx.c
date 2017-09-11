@@ -3889,7 +3889,7 @@ zxX_to_Kronecker_spec(GEN P, long lp, long n)
 GEN
 zxX_to_Kronecker(GEN P, GEN Q)
 {
-  GEN z = zxX_to_Kronecker_spec(P+2, lg(P)-2, degpol(Q));
+  GEN z = zxX_to_Kronecker_spec(P+2, lgpol(P), degpol(Q));
   z[1] = P[1]; return z;
 }
 

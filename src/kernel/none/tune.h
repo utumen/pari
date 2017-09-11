@@ -5,6 +5,9 @@
 #define __F2x_MUL_KARATSUBA_LIMIT        15
 #define __F2xqX_BARRETT_LIMIT            17
 #define __F2xqX_DIVREM_BARRETT_LIMIT     46
+#define __F2xqX_EXTGCD_LIMIT             44
+#define __F2xqX_GCD_LIMIT                796
+#define __F2xqX_HALFGCD_LIMIT            191
 #define __F2xqX_INVBARRETT_LIMIT         22
 #define __F2xqX_REM_BARRETT_LIMIT        48
 #define __Flx_BARRETT_HALFMULII_LIMIT    29
@@ -77,6 +80,9 @@
 #define __F2x_MUL_KARATSUBA_LIMIT        23
 #define __F2xqX_BARRETT_LIMIT            17
 #define __F2xqX_DIVREM_BARRETT_LIMIT     46
+#define __F2xqX_EXTGCD_LIMIT             44
+#define __F2xqX_GCD_LIMIT                2544
+#define __F2xqX_HALFGCD_LIMIT            427
 #define __F2xqX_INVBARRETT_LIMIT         22
 #define __F2xqX_REM_BARRETT_LIMIT        48
 #define __Flx_BARRETT_HALFMULII_LIMIT    244

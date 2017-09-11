@@ -34,6 +34,9 @@ Flx_SQR_SQRI2_LIMIT               4139     470       8       7
 Flx_SQR_SQRI_LIMIT                1276       5       5       5
 F2xqX_BARRETT_LIMIT                 17      17      17      48
 F2xqX_DIVREM_BARRETT_LIMIT          46      46      46      292
+F2xqX_EXTGCD_LIMIT                  44      44      44      44
+F2xqX_GCD_LIMIT                   2544    1289     796     470
+F2xqX_HALFGCD_LIMIT                427      89     191      60
 F2xqX_INVBARRETT_LIMIT              22      22      22      46
 F2xqX_REM_BARRETT_LIMIT             48      48      48      292
 FlxqX_BARRETT_LIMIT                 17      17      17      17
