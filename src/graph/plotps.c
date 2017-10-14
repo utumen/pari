@@ -15,12 +15,16 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /*           HIGH RESOLUTION PLOT VIA POSTSCRIPT FILE              */
 /*******************************************************************/
 #include "pari.h"
+#include "paripriv.h"
 #include "rect.h"
 
 static void
 draw(PARI_plot *T, GEN w, GEN x, GEN y)
 {
   if (pari_daemon()) return;  /* parent process returns */
+  /* Must close input files to avoid flushing buffer twice [#1880] */
+  pari_close_files();
+  fclose(stdin);
   pari_plot_by_file("GP_POSTSCRIPT_VIEWER", ".ps", rect2ps_i(w,x,y,T,1));
   exit(0);
 }

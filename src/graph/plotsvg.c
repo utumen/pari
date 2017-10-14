@@ -17,12 +17,16 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA.
 */
 #include "pari.h"
+#include "paripriv.h"
 #include "rect.h"
 
 static void
 draw(PARI_plot *T, GEN w, GEN x, GEN y)
 {
   if (pari_daemon()) return;  /* parent process returns */
+  /* Must close input files to avoid flushing buffer twice [#1880] */
+  pari_close_files();
+  fclose(stdin);
   pari_plot_by_file("GP_SVG_VIEWER", ".svg", rect2svg(w,x,y,T));
   exit(0);
 }
