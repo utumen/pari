@@ -173,6 +173,8 @@ draw(PARI_plot *T, GEN w, GEN x, GEN y)
   if (pari_daemon()) return;  /* parent process returns */
 
   pari_close();
+  /* Must close input files to avoid flushing buffer twice [#1880] */
+  fclose(stdin);
 
   display = XOpenDisplay(NULL);
   font_info = XLoadQueryFont(display, "7x13");
