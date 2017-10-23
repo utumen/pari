@@ -24,6 +24,7 @@ BA    9- v=Vecsmall([2]); Fl_neg(v[1],3) when Fl_neg is installed [#1958] [F95]
 BA   16- ispower((x^3+ffgen([2^127-1,3])*x+1)^2,2,&r);r was wrong [#1976][F103]
      17- SEGV in install() when bad prototype supplied [#1977]           [F106]
      18- ellzeta(., real number) possibly wrong result [#1981]           [F107]
+ BA  19- sqrtn(Mod(9, 101), -2) -> wrong result                          [F108]
 
 Done for version 2.9.3 (released 13/7/2017):
 [last column crossreferences current development release 2.10.0]
