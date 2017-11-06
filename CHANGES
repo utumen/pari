@@ -7,6 +7,7 @@ Done for version 2.9.4 (released ??/11/2017):
 
       1- [from 2.9.3] subst(Mod(-a,a^2-2),z,0) -> invalid object [#1988]
       2- subst(1+x^2+O(x^3),x,y) -> 1 + y^2 + O(y^4) [#1950]              [F87]
+XR    3- padicfields(3,6) -> FPE [#1947]                                  [F89]
 
 Done for version 2.9.3 (released 13/7/2017):
 [last column crossreferences current development release 2.10.0]
