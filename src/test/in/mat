@@ -143,3 +143,70 @@ test(Mod(1, nextprime(2^64)));
 test(ffgen(2^17));
 test(ffgen(2017^3));
 test(ffgen(nextprime(2^64)^3));
+
+p = nextprime(2^63);
+q = nextprime(p + 1);
+{
+   forvec(v = vector(8, i, [0, 2]),
+          matker([p^v[1]*q^v[2], p^v[3]*q^v[4];
+                  p^v[5]*q^v[6], p^v[7]*q^v[8]], 1));
+}
+
+test(x,u=1) =
+{
+   n = 22; r = 12;
+   M = matrix(n, n, i, j, random(x)*u);
+   P = matrix(n, r, i, j, if(2*i >= 3*j + 8, random(x)*u, 0));
+   N = P*matrix(r, n, i, j, random(x)*u);
+   Q = N[,1..r];
+   R = mattranspose(P);
+   X = matsolve(M, N);
+   K = matker(N);
+   J = matimage(N);
+   if (M*X != N, error("M*X == N"));
+   if (N*K != 0,error("N*K == 0"));
+   if (N*lindep(N) != 0, error("lindep(N)"));
+   if (R*lindep(R) != 0, error("lindep(R)"));
+   if (matimage(J) != J, error("matimage(J)"));
+   if (matrank(J) != r, error("matrank(J)"));
+   if (matrank(K) != n - r, error("matrank(K)"));
+   if (matrank(N) != r, error("matrank(N)"));
+   if (J^-1 * J != matid(r), error("J^-1 * J"));
+   if (matdet(M^-1) != matdet(M)^-1, error("matdet"));
+   if (P*matinverseimage(P, Q) != Q, error("matinverseimage"));
+   if(#lindep(J), error("lindep(J)"));
+   if(#matker(K), error("matker(K)"));
+   if(#matker(M), error("matker(M)"));
+   if(#matinverseimage(N, M),error("matinverseimage(N, M)"));
+   if(#matinverseimage(P, M),error("matinverseimage(P, M)"));
+   iferr(N^-1, e,, errname(e) == "e_INV");
+   iferr(matsolve(N, M), e,, errname(e) == "e_INV");
+}
+p=nextprime(2^65);
+test(Mod(1, 8161));
+test(Mod(1, p));
+default(parisize,8*10^6);
+test(ffgen([2017,3]));
+test(ffgen([p,2]));
+test(x^3*Mod(1,17),Mod(1,ffinit(17,4)));
+test(x^2*Mod(1,p),Mod(1,ffinit(p,3)));
+
+test(x,u=1) =
+{
+  my(R = matrix(5, 5, i, j, random(x)*u));
+  if(R^2+R!=R*(R+1),error([x,u]));
+}
+test(10*x^3,Mod(1,x^4+7*x^3+12*x+5));
+test(10*x^3,Mod(1,(x^4+7*x^3+12*x+5)/7));
+test(10*x^3,Mod(1,5*x^4+7*x^3+12*x+5));
+test(10*x^3,Mod(1/11,x^4+7*x^3+12*x+5));
+test(10*x^3,Mod(1/11,(x^4+7*x^3+12*x+5)/7));
+test(10*x^3,Mod(1/11,5*x^4+7*x^3+12*x+5));
+
+[1,2;3,4;5,6]^-1
+[1,2,3;4,5,6]^-1
+[1,2,3;4,5,6;7,8,9]^-1
+
+A=[0,0;-10,200;-4,80;0,0;-10,200;-4,80;-50,1000;-80,1600;-28,560];
+B=[0,1;0,0;0,0;-3,-2;20,10;25,-10;-8,-6;30,20;25,-15];
+matintersect(A,B)
