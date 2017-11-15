@@ -29,6 +29,8 @@ BA   16- ispower((x^3+ffgen([2^127-1,3])*x+1)^2,2,&r);r was wrong [#1976][F103]
          leading term cancels -> SEGV [#1986]                            [F109]
      21- lambertw(t_SER) could create invalid t_FRACs                    [F110]
      22- matintersect did not always return a basis                      [F111]
+     23- nfinit([T, listP]) could error out when a small prime
+         outside listP divided the index [#1993]                         [F112]
 
 Done for version 2.9.3 (released 13/7/2017):
 [last column crossreferences current development release 2.10.0]
