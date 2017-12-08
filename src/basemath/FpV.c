@@ -1375,6 +1375,29 @@ GEN
 FpMs_FpC_mul(GEN M, GEN B, GEN p) { return FpC_red(zMs_ZC_mul(M, B), p); }
 
 GEN
+ZC_to_zCs(GEN V)
+{
+  long i, k = 0, l = lg(V);
+  GEN C, E;
+  for(i = 1; i < l; i++)
+    if(signe(gel(V,i))) k++;
+  C = cgetg(k+1, t_VECSMALL);
+  E = cgetg(k+1, t_VECSMALL);
+  for(i = 1, k = 1; i < l; i++)
+    if(signe(gel(V,i)))
+    {
+      C[k] = i;
+      E[k] = itos(gel(V,i));
+      k++;
+    }
+  return mkcol2(C,E);
+}
+
+GEN
+ZM_to_zMs(GEN x)
+{  pari_APPLY_same(ZC_to_zCs(gel(x,i))) }
+
+GEN
 ZV_zMs_mul(GEN B, GEN M)
 {
   long i, j;
