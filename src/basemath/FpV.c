@@ -1677,3 +1677,147 @@ FpMs_leftkernel_elt(GEN M, long nbrow, GEN p)
 {
   return FpMs_leftkernel_elt_col(M, lg(M)-1, nbrow, p);
 }
+
+GEN
+Flv_zMs_mul(GEN B, GEN M, ulong p)
+{
+  long i, j;
+  long m = lg(M)-1;
+  GEN V = cgetg(m+1,t_VECSMALL);
+  for (i = 1; i <= m; ++i)
+  {
+    GEN R = gel(M, i), C = gel(R, 1), E = gel(R, 2);
+    long l = lg(C);
+    ulong z = Fl_mul(uel(B, C[1]), umodsu(E[1],p), p);
+    for (j = 2; j < l; ++j)
+    {
+      long k = C[j];
+      switch(E[j])
+      {
+      case 1:
+        z = Fl_add(z, uel(B,k), p);
+        break;
+      case -1:
+        z = Fl_sub(z, uel(B,k), p);
+        break;
+      default:
+        z = Fl_add(z, Fl_mul(uel(B,k), umodsu(E[j],p), p), p);
+        break;
+      }
+    }
+    uel(V,i) = z;
+  }
+  return V;
+}
+
+struct _Fl_relker
+{
+  GEN M;
+  ulong p;
+};
+static GEN
+wrap_Fl_relker(void*E, GEN x)
+{
+  struct _Fl_relker *d = (struct _Fl_relker*)E;
+  return Flv_zMs_mul(x, d->M, d->p);
+}
+
+GEN
+gen_Flm_Wiedemann(void *E, GEN (*f)(void*, GEN), GEN B, ulong p)
+{
+  pari_sp ltop = avma;
+  long col = 0, n = lg(B)-1, m = 2*n+1;
+  if (zv_equal0(B)) return zero_Flv(n);
+  while (++col <= n)
+  {
+    pari_sp btop = avma, av;
+    long i, lQ;
+    GEN V, Q, M, W = B;
+    GEN b = cgetg(m+2, t_VECSMALL);
+    b[1] = evalvarn(0);
+    uel(b, 2) = uel(W, col);
+    av = avma;
+    for (i = 3; i<m+2; i++)
+    {
+      W = f(E, W);
+      uel(b, i) = uel(W, col);
+      if (gc_needed(av,1))
+      {
+        if (DEBUGMEM>1) pari_warn(warnmem,"Wiedemann: first loop, %ld",i);
+        W = gerepileupto(av, W);
+      }
+    }
+    b = Flx_renormalize(b, m+2);
+    if (lgpol(b)==0) {avma = btop; continue; }
+    M = Flx_halfgcd(b, ZX_to_Flx(pol_xn(m, 0), p), p);
+    Q = Flx_neg(Flx_normalize(gcoeff(M, 2, 1), p),p);
+    W = B; lQ =lg(Q);
+    if (DEBUGLEVEL) err_printf("Wiedemann: deg. minpoly: %ld\n",lQ-3);
+    V = Flv_Fl_mul(W, uel(Q, lQ-2), p);
+    av = avma;
+    for (i = lQ-3; i > 1; i--)
+    {
+      W = f(E, W);
+      V = Flv_add(V, Flv_Fl_mul(W, uel(Q,i), p), p);
+      if (gc_needed(av,1))
+      {
+        if (DEBUGMEM>1) pari_warn(warnmem,"Wiedemann: second loop, %ld",i);
+        gerepileall(av, 2, &V, &W);
+      }
+    }
+    W = Flv_sub(f(E,V), B, p);
+    if (zv_equal0(W)) return gerepilecopy(ltop, V);
+    av = avma;
+    for (i = 1; i <= n; ++i)
+    {
+      V = W;
+      W = f(E, V);
+      if (zv_equal0(W))
+        return gerepilecopy(ltop, mkvec(V));
+      gerepileall(av, 2, &V, &W);
+    }
+    avma = btop;
+  }
+  return NULL;
+}
+
+GEN
+Flms_leftkernel_elt(GEN M, long nbrow, ulong p)
+{
+  pari_sp av = avma, av2;
+  GEN pcol, prow;
+  long nbcol = lg(M)-1;
+  long i, n;
+  GEN Mp, B, MB, R, Rp;
+  pari_timer ti;
+  struct _Fl_relker d;
+  if (DEBUGLEVEL) timer_start(&ti);
+  RgMs_structelim(M, nbrow, cgetg(1,t_VECSMALL), &pcol, &prow);
+  if (!pcol) { avma = av; return NULL; }
+  n = lg(pcol)-1;
+  if (DEBUGLEVEL)
+    timer_printf(&ti,"structured elimination (%ld -> %ld)",nbcol,n);
+  Mp = cgetg(n+1, t_MAT);
+  for(i=1; i<=n; i++)
+    gel(Mp, i) = vecprow(gel(M,pcol[i]), prow);
+  d.p = p;
+  d.M = Mp;
+  av2 = avma;
+  for(;;)
+  {
+    avma = av2;
+    B = ZV_to_Flv(random_FpV(n, utoi(p)),p);
+    MB = Flv_zMs_mul(B, Mp, p);
+    if (DEBUGLEVEL) timer_start(&ti);
+    Rp = gen_Flm_Wiedemann((void*)&d, wrap_Fl_relker, MB, p);
+    if (!Rp) continue;
+    if (typ(Rp)==t_VECSMALL)
+    {
+      Rp = Flv_sub(Rp,B,p);
+      if (zv_equal0(Rp)) continue;
+    } else Rp = gel(Rp, 1);
+    R = FpMs_structelim_back(M, Flv_to_ZV(Rp), prow, utoi(p));
+    if (DEBUGLEVEL) timer_printf(&ti,"Wiedemann left kernel");
+    return gerepilecopy(av, ZV_to_Flv(R,p));
+  }
+}
