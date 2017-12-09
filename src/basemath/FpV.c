@@ -1688,21 +1688,26 @@ Flv_zMs_mul(GEN B, GEN M, ulong p)
   {
     GEN R = gel(M, i), C = gel(R, 1), E = gel(R, 2);
     long l = lg(C);
-    ulong z = Fl_mul(uel(B, C[1]), umodsu(E[1],p), p);
-    for (j = 2; j < l; ++j)
+    ulong z;
+    if (l==1) z = 0;
+    else
     {
-      long k = C[j];
-      switch(E[j])
+      z = Fl_mul(uel(B, C[1]), umodsu(E[1],p), p);
+      for (j = 2; j < l; ++j)
       {
-      case 1:
-        z = Fl_add(z, uel(B,k), p);
-        break;
-      case -1:
-        z = Fl_sub(z, uel(B,k), p);
-        break;
-      default:
-        z = Fl_add(z, Fl_mul(uel(B,k), umodsu(E[j],p), p), p);
-        break;
+        long k = C[j];
+        switch(E[j])
+        {
+        case 1:
+          z = Fl_add(z, uel(B,k), p);
+          break;
+        case -1:
+          z = Fl_sub(z, uel(B,k), p);
+          break;
+        default:
+          z = Fl_add(z, Fl_mul(uel(B,k), umodsu(E[j],p), p), p);
+          break;
+        }
       }
     }
     uel(V,i) = z;
