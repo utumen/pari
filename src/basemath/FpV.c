@@ -1372,6 +1372,39 @@ zMs_ZC_mul(GEN M, GEN B)
 }
 
 GEN
+zMs_Flc_mul(GEN M, GEN B, ulong p)
+{
+  long i, j;
+  long n = lg(B)-1;
+  GEN V = zero_Flv(n);
+  for (i = 1; i <= n; ++i)
+    if (uel(B, i))
+    {
+      GEN R = gel(M, i), C = gel(R, 1), E = gel(R, 2);
+      long l = lg(C);
+      for (j = 1; j < l; ++j)
+      {
+        ulong k = C[j];
+        switch(E[j])
+        {
+        case 1:
+          uel(V, k) = uel(V,k)==0 ? uel(B,i) : Fl_add(uel(V, k), uel(B,i), p);
+          break;
+        case -1:
+          uel(V, k) = uel(V,k)==0 ? Fl_neg(uel(B,i), p) : Fl_sub(uel(V, k), uel(B,i), p);
+          break;
+        default:
+          uel(V, k) = uel(V,k)==0 ? Fl_mul(uel(B, i), umodsu(E[j],p), p)
+                                  : Fl_add(uel(V, k), Fl_mul(uel(B, i), umodsu(E[j],p),p),p);
+          break;
+        }
+      }
+    }
+  return V;
+}
+
+
+GEN
 FpMs_FpC_mul(GEN M, GEN B, GEN p) { return FpC_red(zMs_ZC_mul(M, B), p); }
 
 GEN
@@ -1724,28 +1757,29 @@ static GEN
 wrap_Fl_relker(void*E, GEN x)
 {
   struct _Fl_relker *d = (struct _Fl_relker*)E;
-  return Flv_zMs_mul(x, d->M, d->p);
+  return zMs_Flc_mul(d->M, x, d->p);
 }
 
 GEN
 gen_Flm_Wiedemann(void *E, GEN (*f)(void*, GEN), GEN B, ulong p)
 {
   pari_sp ltop = avma;
-  long col = 0, n = lg(B)-1, m = 2*n+1;
+  long n = lg(B)-1, m = 2*n+1;
   if (zv_equal0(B)) return zero_Flv(n);
-  while (++col <= n)
+  while (1)
   {
     pari_sp btop = avma, av;
     long i, lQ;
     GEN V, Q, M, W = B;
+    GEN v = random_Flv(n, p);
     GEN b = cgetg(m+2, t_VECSMALL);
     b[1] = evalvarn(0);
-    uel(b, 2) = uel(W, col);
+    uel(b, 2) = Flv_dotproduct(W, v, p);
     av = avma;
     for (i = 3; i<m+2; i++)
     {
       W = f(E, W);
-      uel(b, i) = uel(W, col);
+      uel(b, i) = Flv_dotproduct(W, v, p);
       if (gc_needed(av,1))
       {
         if (DEBUGMEM>1) pari_warn(warnmem,"Wiedemann: first loop, %ld",i);
@@ -1787,7 +1821,7 @@ gen_Flm_Wiedemann(void *E, GEN (*f)(void*, GEN), GEN B, ulong p)
 }
 
 GEN
-Flms_leftkernel_elt(GEN M, long nbrow, ulong p)
+FlMs_ker_elt(GEN M, long nbrow, ulong p)
 {
   pari_sp av = avma, av2;
   GEN pcol, prow;
@@ -1797,6 +1831,7 @@ Flms_leftkernel_elt(GEN M, long nbrow, ulong p)
   pari_timer ti;
   struct _Fl_relker d;
   if (DEBUGLEVEL) timer_start(&ti);
+#if 0
   RgMs_structelim(M, nbrow, cgetg(1,t_VECSMALL), &pcol, &prow);
   if (!pcol) { avma = av; return NULL; }
   n = lg(pcol)-1;
@@ -1805,13 +1840,16 @@ Flms_leftkernel_elt(GEN M, long nbrow, ulong p)
   Mp = cgetg(n+1, t_MAT);
   for(i=1; i<=n; i++)
     gel(Mp, i) = vecprow(gel(M,pcol[i]), prow);
+#else
+  Mp = M; n = nbcol;
+#endif
   d.p = p;
   d.M = Mp;
   av2 = avma;
   for(;;)
   {
     avma = av2;
-    B = ZV_to_Flv(random_FpV(n, utoi(p)),p);
+    B  = random_Flv(n, p);
     MB = Flv_zMs_mul(B, Mp, p);
     if (DEBUGLEVEL) timer_start(&ti);
     Rp = gen_Flm_Wiedemann((void*)&d, wrap_Fl_relker, MB, p);
@@ -1821,8 +1859,13 @@ Flms_leftkernel_elt(GEN M, long nbrow, ulong p)
       Rp = Flv_sub(Rp,B,p);
       if (zv_equal0(Rp)) continue;
     } else Rp = gel(Rp, 1);
+#if 0
     R = FpMs_structelim_back(M, Flv_to_ZV(Rp), prow, utoi(p));
+    R = ZV_to_Flv(R,p);
+#else
+    R = Rp;
+#endif
     if (DEBUGLEVEL) timer_printf(&ti,"Wiedemann left kernel");
-    return gerepilecopy(av, ZV_to_Flv(R,p));
+    return gerepilecopy(av, R);
   }
 }
