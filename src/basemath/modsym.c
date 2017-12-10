@@ -4783,13 +4783,31 @@ isparabolic(GEN Ast, long i)
 { long i2 = Ast[i]; return (i2 == i+1 || i2 == i-1); }
 #endif
 
+/* compute diagonal(d)*m, assume lg(d) = lg(m~). Shallow */
+static GEN
+RgM_diag_mul(GEN d, GEN m)
+{
+  long i, j, l = lg(d), lm = lg(m);
+  GEN y = cgetg(lm, t_MAT);
+  for (j=1; j<lm; j++) gel(y,j) = cgetg(l, t_COL);
+  for (i=1; i<l; i++)
+  {
+    GEN c = gel(d,i);
+    if (gequal1(c))
+      for (j=1; j<lm; j++) gcoeff(y,i,j) = gcoeff(m,i,j);
+    else
+      for (j=1; j<lm; j++) gcoeff(y,i,j) = gmul(gcoeff(m,i,j), c);
+  }
+  return y;
+}
+
 /* M from msinit, F QM maximal rank */
 GEN
 mslattice(GEN M, GEN F)
 {
   pari_sp av = avma;
   long i, ivB, j, k, l, lF;
-  GEN D, U, G, A, vB, m, d;
+  GEN D, U, G, A, vB, m, d, vbin;
 
   checkms(M);
   if (!F) F = gel(mscuspidal(M, 0), 1);
@@ -4806,8 +4824,9 @@ mslattice(GEN M, GEN F)
   G = gel(D,3); l = lg(G);
   A = gel(D,2);
   vB = cgetg(l, t_COL);
-  d = mkcol2(gen_0,gen_1);
-  m = mkmat2(d, d);
+  m = mkmat2(mkcol2(gen_0,gen_1), NULL);
+  vbin = vecbinomial(k-2);
+  for (i = 2; i <= k-2; i++) gel(vbin,i) = ginv(gel(vbin,i));
   for (i = ivB = 1; i < l; i++)
   {
     GEN B, vb, g = gel(G,i);
@@ -4818,7 +4837,9 @@ mslattice(GEN M, GEN F)
     else
     {
       long lB;
-      B = RgXV_to_RgM(vb, k-1);
+      B = cgetg(lF, t_MAT);
+      for (j = 1; j < lF; j++) gel(B,j) = RgX_to_RgC(gel(vb,j), k-1);
+      B = RgM_diag_mul(vbin, B);
       /* add coboundaries */
       B = shallowconcat(B, RgM_Rg_sub(RgX_act_Gl2Q(g, k), gen_1));
       /* beware: the basis for RgX_act_Gl2Q is (X^(k-2),...,Y^(k-2)) */
