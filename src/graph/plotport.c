@@ -1783,6 +1783,7 @@ static void
 ps_rect(void *data, long x, long y, long w, long h)
 {
   fprintf((FILE*)data,"%ld %ld m %ld %ld l %ld %ld l %ld %ld l closepath\n",y,x, y,x+w, y+h,x+w, y+h,x);
+  fprintf((FILE*)data,"stroke\n");
 }
 
 static void
