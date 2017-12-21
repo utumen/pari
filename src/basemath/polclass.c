@@ -2100,18 +2100,27 @@ check_modinv(long inv)
 GEN
 polclass(GEN DD, long inv, long xvar)
 {
-  GEN db, H;
+  GEN db, H, pack = NULL;
   long dummy, D;
 
   if (xvar < 0) xvar = 0;
   check_quaddisc_imag(DD, &dummy, "polclass");
+  D = itos(DD);
+
+  if (inv == -1)
+  {
+    inv = disc_best_modinv(D);
+    pack = cgetg(3, t_VEC);
+    gel(pack, 2) = stoi(inv);
+  }
   check_modinv(inv);
 
-  D = itos(DD);
-  if (!modinv_good_disc(inv, D))
+  if ( ! modinv_good_disc(inv, D))
     pari_err_DOMAIN("polclass", "D", "incompatible with given invariant", stoi(inv), DD);
 
   db = polmodular_db_init(inv);
   H = polclass0(D, inv, xvar, &db);
-  gunclone_deep(db); return H;
+  gunclone_deep(db);
+  if (pack) { gel(pack,1) = H; return pack; }
+  else return H;
 }

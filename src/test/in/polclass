@@ -144,3 +144,10 @@ if ( ! got_err, error("No error when given bad invariant"));
 
 if (variable(polclass(-7, , 'z)) != 'z, error("Didn't use user-provided variable"));
 }
+
+{
+  for(d=1,20,
+    my(D=-d);
+    if (D%4==1 || D%4==0,
+      [P,inv] = polclass(D, -1)));
+}

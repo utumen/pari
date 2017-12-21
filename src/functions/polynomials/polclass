@@ -7,8 +7,13 @@ Help: polclass(D, {inv = 0}, {x = 'x}): return a polynomial generating the
 Doc:
  Return a polynomial in $\Z[x]$ generating the Hilbert class field for the
  imaginary quadratic discriminant $D$.  If $inv$ is 0 (the default),
- use the modular $j$-function and return the classical Hilbert polynomial,
- otherwise use a class invariant. The following invariants correspond to
+ use the modular $j$-function and return the classical Hilbert polynomial.
+ If $inv=-1$, choose the supported invariant
+ $i$ compatible with $D$ with the highest degree with respect to $j$ and
+ return $[P, i]$. Otherwise use the class invariant specified by $inv$
+ according to the numbering below.
+
+ The following invariants correspond to
  the different values of $inv$, where $f$ denotes Weber's function
  \kbd{weber}, and $w_{p,q}$ the double eta quotient given by
  $w_{p,q} = \dfrac{ \eta(x/p)\*\eta(x/q) }{ \eta(x)\*\eta(x/{pq}) }$
@@ -103,5 +108,7 @@ Doc:
  ? polclass(-51, , 'z)
  %2 = z^2 + 5541101568*z + 6262062317568
  ? polclass(-151,1)
- x^7 - x^6 + x^5 + 3*x^3 - x^2 + 3*x + 1
+ %3 = x^7 - x^6 + x^5 + 3*x^3 - x^2 + 3*x + 1
+ ? ? polclass(-59,-1)
+ %4 = [x^3 + 2*x + 1, 9]
  @eprog
