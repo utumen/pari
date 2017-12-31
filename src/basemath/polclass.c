@@ -627,6 +627,29 @@ static struct torctab_rec torctab4[] = {
 
 #define TWIST_DOUBLE_RATIO              (9.0/16.0)
 
+#define FILTER_2SYLOW_NONE      0                       // no constraints on 2-Sylow
+#define FILTER_2SYLOW_1         1                       // 2-Sylow has order 1
+#define FILTER_2SYLOW_NOT_1     2                       // 2-Sylow has order > 1
+#define FILTER_2SYLOW_2         3                       // 2-Sylow has order 2
+#define FILTER_2SYLOW_D4        4                       // 2-Sylow has order at least 4
+#define FILTER_2SYLOW_R1        5                       // 2-Sylow has rank 1
+#define FILTER_2SYLOW_R14       6                       // 2-Sylow has rank 1 and order at least 4
+#define FILTER_2SYLOW_R2        7                       // 2-Sylow has rank 2
+#define FILTER_2SYLOW_1MOD4     8                       // group order is 1 mod 4 (2-Sylow is trvial)
+#define FILTER_2SYLOW_3MOD4     9                       // group order s 3 mod 4 (2-Sylow is trivial)
+#define FILTER_2SYLOW_MAX       9
+
+#define FILTER_2SYLOW_C_LG   0x80            // 2-Sylow is cyclic of order 2^k, where k is the low 7 bits.
+#define FILTER_2SYLOW_C_LG_MIN  0x100           // used in conjuction with FILTER_2SYLOW_C_LG.  If set, only a lower bound is enforced.
+
+#define FILTER_3TOR_NONE        0                       // no constraints on 3-tor
+#define FILTER_3TOR_1           1                       // 3-torsion subgroup is trivial
+#define FILTER_3TOR_NOT_1       2                       // 3-torsion subgroup is non-trivial
+#define FILTER_3TOR_3           3                       // 3-torsion subgroup is Z/3Z
+#define FILTER_3TOR_9           4                       // 3-torsion subgroup is Z/3Z x Z/3Z
+#define FILTER_3TOR_MAX         4
+
+
 static long
 torsion_constraint(struct torctab_rec *torctab, long ltorc, double tormod[], long n, long m)
 {
@@ -654,7 +677,8 @@ best_torsion_constraint(ulong p, long t, int *ptwist, ulong *ptor, int *ps2, int
   long ltorc;
   long n1, n2;
   long b, b1, b2, b12;
-  long i;
+  long i, t3_flag;
+  ulong m;
 
   if ( (p%3)==2 ) {
     if ( (p&3)==3 ) {
@@ -701,23 +725,20 @@ best_torsion_constraint(ulong p, long t, int *ptwist, ulong *ptor, int *ps2, int
     else
       *ptwist = 1;
   b = *ptwist ==1 ? b1: *ptwist ==2 ? b2: b12;
-  *ptor = torctab[b].N; *ps2 = torctab[b].s2_flag; *pt3 = torctab[b].t3_flag;
+  m = torctab[b].N; *ps2 = torctab[b].s2_flag; t3_flag = torctab[b].t3_flag;
+  if ( t3_flag == FILTER_3TOR_NOT_1 && !(m%3) )
+    t3_flag = 0;
+  *ptor = m;
+  *pt3 = t3_flag;
 }
 
-#define FILTER_2SYLOW_NONE      0                       // no constraints on 2-Sylow
-#define FILTER_2SYLOW_1         1                       // 2-Sylow has order 1
-#define FILTER_2SYLOW_NOT_1     2                       // 2-Sylow has order > 1
-#define FILTER_2SYLOW_2         3                       // 2-Sylow has order 2
-#define FILTER_2SYLOW_D4        4                       // 2-Sylow has order at least 4
-#define FILTER_2SYLOW_R1        5                       // 2-Sylow has rank 1
-#define FILTER_2SYLOW_R14       6                       // 2-Sylow has rank 1 and order at least 4
-#define FILTER_2SYLOW_R2        7                       // 2-Sylow has rank 2
-#define FILTER_2SYLOW_1MOD4     8                       // group order is 1 mod 4 (2-Sylow is trvial)
-#define FILTER_2SYLOW_3MOD4     9                       // group order s 3 mod 4 (2-Sylow is trivial)
-#define FILTER_2SYLOW_MAX       9
-
-#define FILTER_2SYLOW_C_LG   0x80            // 2-Sylow is cyclic of order 2^k, where k is the low 7 bits.
-#define FILTER_2SYLOW_C_LG_MIN  0x100           // used in conjuction with FILTER_2SYLOW_C_LG.  If set, only a lower bound is enforced.
+static long
+Fl_ell3tors(ulong a4, ulong a6, ulong p, ulong pi)
+{
+  ulong a42 = Fl_sqr_pre(a4,p,pi);
+  GEN P = mkvecsmalln(6, 0UL, Fl_neg(a42,p), Fl_mul(a6,12%p,p), Fl_mul(a4,6%p,p), 0UL, 3UL%p);
+  return lg(Flx_roots(P, p))-1;
+}
 
 static ulong
 Fl_ec_eval_df(ulong a4, ulong x, ulong p, ulong pi)
@@ -725,8 +746,19 @@ Fl_ec_eval_df(ulong a4, ulong x, ulong p, ulong pi)
   return Fl_add(Fl_mul(Fl_sqr_pre(x, p, pi), 3, p), a4, p);
 }
 
+static long
+Fl_ell3tors1(ulong a4, ulong a6, ulong D, ulong p, ulong pi)
+{
+  if (p%3==2)
+  {
+    ulong D3 = Fl_powu_pre(D, (2*p-1)/3, p, pi);
+    ulong t = Fl_sub(a4, D3, p);
+    return krouu(t, p)==1 ? 3: 1;
+  }
+}
+
 static GEN
-filter_curves(GEN A4, GEN A6, long m, ulong p, ulong pi, long s2_flag)
+filter_curves(GEN A4, GEN A6, long m, ulong p, ulong pi, long s2_flag, long t3_flag)
 {
   long i, j, l = lg(A4);
   GEN f = cgetg(l, t_VECSMALL);
@@ -734,39 +766,62 @@ filter_curves(GEN A4, GEN A6, long m, ulong p, ulong pi, long s2_flag)
   {
     ulong a4 = uel(A4,i), a6 = uel(A6,i);
     ulong D = Fl_elldisc_pre(a4, a6, p, pi);
-    switch (s2_flag)
+    if (s2_flag)
     {
-    case FILTER_2SYLOW_1:
-      if (krouu(D,p)==-1) continue;
-      break;
-    case FILTER_2SYLOW_1MOD4:
-      if ((p%4==3 && krouu(D,p)==-1) ||
-          (Fl_powu(umodsu(D,p), (p-1)>>2, p) == p-1)) continue;
-      break;
-    case FILTER_2SYLOW_3MOD4:
-      if ((p%4==3 && krouu(D,p)==-1) ||
-          (Fl_powu(umodsu(D,p), (p-1)>>2, p) == 1)) continue;
-      break;
-#if 0
-    case FILTER_2SYLOW_2:
+      switch (s2_flag)
       {
-        GEN R = Flx_roots(mkvecsmall5(0, a6, a4, 0, 1UL),p);
-        if (lg(R)!=2) continue;
-        if (krouu(Fl_ec_eval_df(a4, uel(R,1), p, pi), p) == 1) continue;
+      case FILTER_2SYLOW_1:
+        if (krouu(D,p)==-1) continue;
+        break;
+      case FILTER_2SYLOW_1MOD4:
+        if ((p%4==3 && krouu(D,p)==-1) ||
+            (Fl_powu(umodsu(D,p), (p-1)>>2, p) == p-1)) continue;
+        break;
+      case FILTER_2SYLOW_3MOD4:
+        if ((p%4==3 && krouu(D,p)==-1) ||
+            (Fl_powu(umodsu(D,p), (p-1)>>2, p) == 1)) continue;
+        break;
+#if 0
+      case FILTER_2SYLOW_2:
+        {
+          GEN R = Flx_roots(mkvecsmall5(0, a6, a4, 0, 1UL),p);
+          if (lg(R)!=2) continue;
+          if (krouu(Fl_ec_eval_df(a4, uel(R,1), p, pi), p) == 1) continue;
+          break;
+        }
+#endif
+      case FILTER_2SYLOW_NOT_1:
+        if ( !odd(m) ) break;
+      case FILTER_2SYLOW_R1: // FALL THROUGH
+        if ( i > 2 && krouu(D,p)==1 ) continue;
         break;
       }
-#endif
-    case FILTER_2SYLOW_NOT_1:
-      if ( !odd(m) ) break;
-    case FILTER_2SYLOW_R1: // FALL THROUGH
-      if ( i > 2 && krouu(D,p)==1 ) continue;
-      break;
+    }
+    if (t3_flag)
+    {
+      long k = Fl_ell3tors1(a4, a6, D, p ,pi);
+      switch (t3_flag)
+      {
+      case FILTER_3TOR_1:
+        if ( k > 1 )  continue;
+        break;
+      case FILTER_3TOR_3:
+        if ( k != 3 ) continue;
+        break;
+      case FILTER_3TOR_NOT_1:
+        if ( k <= 1 ) continue;
+        break;
+      case FILTER_3TOR_9:
+        if ( k != 9 ) continue;
+        break;
+      }
     }
     f[j++] = i;
   }
   setlg(f, j);
   return f;
 }
+
 /* This is Sutherland 2009 Algorithm 1.1 */
 static long
 find_j_inv_with_given_trace(
@@ -815,9 +870,9 @@ find_j_inv_with_given_trace(
     random_curves_with_m_torsion((ulong *)(A4 + 1), (ulong *)(A6 + 1),
                                  (ulong *)(tx + 1), (ulong *)(ty + 1),
                                  batch_size, m, p);
-    if (DEBUGVAR && s2_flag)
+    if (DEBUGVAR && ( s2_flag || t3_flag) )
     {
-      GEN f = filter_curves(A4, A6, m, p, pi, s2_flag);
+      GEN f = filter_curves(A4, A6, m, p, pi, s2_flag, t3_flag);
       A4f = shallowextract(A4, f);
       A6f = shallowextract(A6, f);
     } else {A4f = A4; A6f = A6; }
