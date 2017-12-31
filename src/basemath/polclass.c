@@ -704,6 +704,69 @@ best_torsion_constraint(ulong p, long t, int *ptwist, ulong *ptor, int *ps2, int
   *ptor = torctab[b].N; *ps2 = torctab[b].s2_flag; *pt3 = torctab[b].t3_flag;
 }
 
+#define FILTER_2SYLOW_NONE      0                       // no constraints on 2-Sylow
+#define FILTER_2SYLOW_1         1                       // 2-Sylow has order 1
+#define FILTER_2SYLOW_NOT_1     2                       // 2-Sylow has order > 1
+#define FILTER_2SYLOW_2         3                       // 2-Sylow has order 2
+#define FILTER_2SYLOW_D4        4                       // 2-Sylow has order at least 4
+#define FILTER_2SYLOW_R1        5                       // 2-Sylow has rank 1
+#define FILTER_2SYLOW_R14       6                       // 2-Sylow has rank 1 and order at least 4
+#define FILTER_2SYLOW_R2        7                       // 2-Sylow has rank 2
+#define FILTER_2SYLOW_1MOD4     8                       // group order is 1 mod 4 (2-Sylow is trvial)
+#define FILTER_2SYLOW_3MOD4     9                       // group order s 3 mod 4 (2-Sylow is trivial)
+#define FILTER_2SYLOW_MAX       9
+
+#define FILTER_2SYLOW_C_LG   0x80            // 2-Sylow is cyclic of order 2^k, where k is the low 7 bits.
+#define FILTER_2SYLOW_C_LG_MIN  0x100           // used in conjuction with FILTER_2SYLOW_C_LG.  If set, only a lower bound is enforced.
+
+static GEN
+filter_curves(GEN A4, GEN A6, ulong p, ulong pi, long s2_flag)
+{
+  long i, j, l = lg(A4);
+  GEN f = cgetg(l, t_VECSMALL);
+  for (i = 1, j = 1; i < l; ++i)
+  {
+    ulong a4 = uel(A4,i), a6 = uel(A6,i);
+    ulong D = Fl_elldisc_pre(a4, a6, p, pi);
+    switch (s2_flag)
+    {
+    case FILTER_2SYLOW_1:
+      if (krouu(D,p)==-1) continue;
+      break;
+    case FILTER_2SYLOW_1MOD4:
+      if ((p%4==3 && krouu(D,p)==-1) ||
+          (Fl_powu(umodsu(D,p), (p-1)>>2, p) == p-1)) continue;
+      break;
+    case FILTER_2SYLOW_3MOD4:
+      if ((p%4==3 && krouu(D,p)==-1) ||
+          (Fl_powu(umodsu(D,p), (p-1)>>2, p) == 1)) continue;
+      break;
+#if 0
+    case FILTER_2SYLOW_2:
+      if ( ! tt_x ) {
+              _ff_set(f[1],A[i]); _ff_set(f[0],B[i]);
+              if ( ff_poly_roots_d3(r,f) != 1 ) tz[i] = 1;
+              tecurve_AB_eval_df(&y,r[0],A[i]);
+              if ( ff_residue(y) ) { j--; continue;  };
+            } else {
+              if ( (p&3) == 1 ) if ( m > 2 && krouu(D)==1 ) tz[i] = 1;
+              tecurve_AB_eval_df(&y,tt_x[i],A[i]);
+              if ( krouu(y)==1 ) tz[i] = 1;
+              if ( (p&3) == 3 ) if ( m > 2 && krouu(D)==1 ) tz[i] = 1;
+            }
+            break;
+          case FILTER_2SYLOW_NOT_1:
+            if ( !odd(m) ) break;
+          case FILTER_2SYLOW_R1: // FALL THROUGH
+            if ( i > 2 && krouu(D,p)==1 ) tz[i] = 1;
+            break;
+#endif
+    }
+    f[j++] = i;
+  }
+  setlg(f, j);
+  return f;
+}
 /* This is Sutherland 2009 Algorithm 1.1 */
 static long
 find_j_inv_with_given_trace(
@@ -729,6 +792,8 @@ find_j_inv_with_given_trace(
   N1 = (long)p1 + t; n1 = factoru(N1);
 
   best_torsion_constraint(p, t, &twist, &m, &s2_flag, &t3_flag);
+  if ( s2_flag == FILTER_2SYLOW_NOT_1 && !odd(m) ) s2_flag = 0;
+
   N = p1 - (twist<3 ? (twist==1 ? t: -t): 0);
 
   /* Select batch size so that we have roughly a 50% chance of finding
@@ -745,18 +810,28 @@ find_j_inv_with_given_trace(
   av = avma;
   while (!found && (max_curves <= 0 || curves_tested < max_curves))
   {
-    GEN Pp1, Pt;
+    GEN Pp1, Pt, A4f, A6f;
+    long lf;
     random_curves_with_m_torsion((ulong *)(A4 + 1), (ulong *)(A6 + 1),
                                  (ulong *)(tx + 1), (ulong *)(ty + 1),
                                  batch_size, m, p);
-    Pp1 = random_FleV(A4, A6, p, pi);
+    if (DEBUGVAR && s2_flag)
+    {
+      GEN f = filter_curves(A4, A6, p, pi, s2_flag);
+      A4f = shallowextract(A4, f);
+      A6f = shallowextract(A6, f);
+    } else {A4f = A4; A6f = A6; }
+    Pp1 = random_FleV(A4f, A6f, p, pi);
     Pt = gcopy(Pp1);
-    FleV_mulu_pre_inplace(Pp1, N, A4, p, pi);
-    if (twist >= 3) FleV_mulu_pre_inplace(Pt, t, A4,  p, pi);
-    for (i = 1; i <= batch_size; ++i) {
+    FleV_mulu_pre_inplace(Pp1, N, A4f, p, pi);
+    if (twist >= 3) FleV_mulu_pre_inplace(Pt, t, A4f,  p, pi);
+    lf = lg(A4f);
+    for (i = 1; i < lf; ++i) {
       ++curves_tested;
-      a4 = A4[i];
-      a6 = A6[i]; if (a4 == 0 || a6 == 0) continue;
+      a4 = A4f[i];
+      a6 = A6f[i];
+      if (a4 == 0 || a6 == 0)
+        continue;
 
       if (( (twist >= 3 && mael(Pp1,i,1) == mael(Pt,i,1))
          || (twist < 3 && umael(Pp1,i,1) == p))
