@@ -719,8 +719,14 @@ best_torsion_constraint(ulong p, long t, int *ptwist, ulong *ptor, int *ps2, int
 #define FILTER_2SYLOW_C_LG   0x80            // 2-Sylow is cyclic of order 2^k, where k is the low 7 bits.
 #define FILTER_2SYLOW_C_LG_MIN  0x100           // used in conjuction with FILTER_2SYLOW_C_LG.  If set, only a lower bound is enforced.
 
+static ulong
+Fl_ec_eval_df(ulong a4, ulong x, ulong p, ulong pi)
+{
+  return Fl_add(Fl_mul(Fl_sqr_pre(x, p, pi), 3, p), a4, p);
+}
+
 static GEN
-filter_curves(GEN A4, GEN A6, ulong p, ulong pi, long s2_flag)
+filter_curves(GEN A4, GEN A6, long m, ulong p, ulong pi, long s2_flag)
 {
   long i, j, l = lg(A4);
   GEN f = cgetg(l, t_VECSMALL);
@@ -743,24 +749,18 @@ filter_curves(GEN A4, GEN A6, ulong p, ulong pi, long s2_flag)
       break;
 #if 0
     case FILTER_2SYLOW_2:
-      if ( ! tt_x ) {
-              _ff_set(f[1],A[i]); _ff_set(f[0],B[i]);
-              if ( ff_poly_roots_d3(r,f) != 1 ) tz[i] = 1;
-              tecurve_AB_eval_df(&y,r[0],A[i]);
-              if ( ff_residue(y) ) { j--; continue;  };
-            } else {
-              if ( (p&3) == 1 ) if ( m > 2 && krouu(D)==1 ) tz[i] = 1;
-              tecurve_AB_eval_df(&y,tt_x[i],A[i]);
-              if ( krouu(y)==1 ) tz[i] = 1;
-              if ( (p&3) == 3 ) if ( m > 2 && krouu(D)==1 ) tz[i] = 1;
-            }
-            break;
-          case FILTER_2SYLOW_NOT_1:
-            if ( !odd(m) ) break;
-          case FILTER_2SYLOW_R1: // FALL THROUGH
-            if ( i > 2 && krouu(D,p)==1 ) tz[i] = 1;
-            break;
+      {
+        GEN R = Flx_roots(mkvecsmall5(0, a6, a4, 0, 1UL),p);
+        if (lg(R)!=2) continue;
+        if (krouu(Fl_ec_eval_df(a4, uel(R,1), p, pi), p) == 1) continue;
+        break;
+      }
 #endif
+    case FILTER_2SYLOW_NOT_1:
+      if ( !odd(m) ) break;
+    case FILTER_2SYLOW_R1: // FALL THROUGH
+      if ( i > 2 && krouu(D,p)==1 ) continue;
+      break;
     }
     f[j++] = i;
   }
@@ -817,7 +817,7 @@ find_j_inv_with_given_trace(
                                  batch_size, m, p);
     if (DEBUGVAR && s2_flag)
     {
-      GEN f = filter_curves(A4, A6, p, pi, s2_flag);
+      GEN f = filter_curves(A4, A6, m, p, pi, s2_flag);
       A4f = shallowextract(A4, f);
       A6f = shallowextract(A6, f);
     } else {A4f = A4; A6f = A6; }
