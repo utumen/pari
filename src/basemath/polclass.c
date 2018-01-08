@@ -740,6 +740,31 @@ Fl_ell3tors(ulong a4, ulong a6, ulong p, ulong pi)
   return lg(Flx_roots(P, p))-1;
 }
 
+/* Assume f is normalized */
+ulong
+Flx_ell2tors(ulong A, ulong B, ulong D, ulong p, ulong pi)
+{
+  ulong S, D3;
+  if (krouu(D, p)==-1) return 1;
+  D3 = Fl_div(D, umodsu(-27,p) ,p);
+  S = Fl_neg(B, p);
+  if (p%3==1)
+  {
+    ulong s = Fl_sqrt_pre(D3, p, pi);
+    ulong S1 = S==s ? S: Fl_halve(Fl_add(S, s, p), p);
+    ulong vS1 = Fl_sqrtl_pre(S1, 3, p, pi);
+    if (vS1==ULONG_MAX) return 0;
+    return 3;
+  }
+  else
+  {
+    GEN S1 = mkvecsmall2(Fl_halve(S, p), Fl_halve(1UL, p));
+    GEN vS1 = Fl2_sqrtn_pre(S1, utoi(3), D3, p, pi, NULL);
+    if (!vS1) return 0;
+    return 3;
+  }
+}
+
 static ulong
 Fl_ec_eval_df(ulong a4, ulong x, ulong p, ulong pi)
 {
@@ -781,22 +806,28 @@ filter_curves(GEN A4, GEN A6, long m, ulong p, ulong pi, long s2_flag, long t3_f
         if ((p%4==3 && krouu(D,p)==-1) ||
             (Fl_powu(umodsu(D,p), (p-1)>>2, p) == 1)) continue;
         break;
-#if 0
+ //     case FILTER_2SYLOW_R1:
       case FILTER_2SYLOW_2:
         {
-          GEN R = Flx_roots(mkvecsmall5(0, a6, a4, 0, 1UL),p);
-          if (lg(R)!=2) continue;
-          if (krouu(Fl_ec_eval_df(a4, uel(R,1), p, pi), p) == 1) continue;
+          ulong r = Flx_ell2tors(a4, a6, D, p, pi);
+          if (r != 1) continue;
           break;
         }
-#endif
+      case FILTER_2SYLOW_R2:
+        {
+          ulong r = Flx_ell2tors(a4, a6, D, p, pi);
+          if (r != 3) continue;
+          break;
+        }
       case FILTER_2SYLOW_NOT_1:
         if ( !odd(m) ) break;
+      case FILTER_2SYLOW_R14:
       case FILTER_2SYLOW_R1: // FALL THROUGH
         if ( i > 2 && krouu(D,p)==1 ) continue;
         break;
       }
     }
+#if 0
     if (t3_flag)
     {
       long k = Fl_ell3tors1(a4, a6, D, p ,pi);
@@ -816,9 +847,11 @@ filter_curves(GEN A4, GEN A6, long m, ulong p, ulong pi, long s2_flag, long t3_f
         break;
       }
     }
+#endif
     f[j++] = i;
   }
   setlg(f, j);
+ // err_printf("%lu: %ld/%ld\n", p, j-1, l-1);
   return f;
 }
 
@@ -870,7 +903,7 @@ find_j_inv_with_given_trace(
     random_curves_with_m_torsion((ulong *)(A4 + 1), (ulong *)(A6 + 1),
                                  (ulong *)(tx + 1), (ulong *)(ty + 1),
                                  batch_size, m, p);
-    if (DEBUGVAR && ( s2_flag || t3_flag) )
+    if (DEBUGVAR && ( s2_flag))
     {
       GEN f = filter_curves(A4, A6, m, p, pi, s2_flag, t3_flag);
       A4f = shallowextract(A4, f);
