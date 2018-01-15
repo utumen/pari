@@ -4803,7 +4803,7 @@ RgM_diag_mul(GEN d, GEN m)
 
 /* M from msinit, F QM maximal rank */
 GEN
-mslattice(GEN M, GEN F)
+mslattice(GEN M, GEN F, GEN P)
 {
   pari_sp av = avma;
   long i, ivB, j, k, l, lF;
@@ -4825,8 +4825,14 @@ mslattice(GEN M, GEN F)
   A = gel(D,2);
   vB = cgetg(l, t_COL);
   m = mkmat2(mkcol2(gen_0,gen_1), NULL);
-  vbin = vecbinomial(k-2);
-  for (i = 2; i <= k-2; i++) gel(vbin,i) = ginv(gel(vbin,i));
+  if (P)
+    P = RgM_inv(P);
+  else
+  {
+    vbin = vecbinomial(k-2);
+    for (i = 2; i <= k-2; i++) gel(vbin,i) = ginv(gel(vbin,i));
+  }
+
   for (i = ivB = 1; i < l; i++)
   {
     GEN B, vb, g = gel(G,i);
@@ -4839,7 +4845,10 @@ mslattice(GEN M, GEN F)
       long lB;
       B = cgetg(lF, t_MAT);
       for (j = 1; j < lF; j++) gel(B,j) = RgX_to_RgC(gel(vb,j), k-1);
-      B = RgM_diag_mul(vbin, B);
+      if (P)
+        B = RgM_mul(P, B);
+      else
+        B = RgM_diag_mul(vbin, B);
       /* add coboundaries */
       B = shallowconcat(B, RgM_Rg_sub(RgX_act_Gl2Q(g, k), gen_1));
       /* beware: the basis for RgX_act_Gl2Q is (X^(k-2),...,Y^(k-2)) */

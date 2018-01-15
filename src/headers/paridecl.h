@@ -5107,7 +5107,7 @@ GEN     mseval(GEN W, GEN s, GEN p);
 GEN     mshecke(GEN W, long p, GEN H);
 GEN     msinit(GEN N, GEN k, long sign);
 GEN     msissymbol(GEN W, GEN s);
-GEN     mslattice(GEN M, GEN F);
+GEN     mslattice(GEN M, GEN F, GEN P);
 GEN     msomseval(GEN W, GEN phi, GEN path);
 void    mspadic_parse_chi(GEN s, GEN *s1, GEN *s2);
 GEN     mspadic_unit_eigenvalue(GEN ap, long k, GEN p, long n);
