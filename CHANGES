@@ -5,6 +5,8 @@ Done for version 2.9.5 (released ??/04/2018):
 [last column crossreferences current development release 2.10.0]
   Fixed
 
+     1- powuu(0,1) -> SEGV                                               [F123]
+
 Done for version 2.9.4 (released 08/01/2018):
 [last column crossreferences current development release 2.10.0]
   Fixed
