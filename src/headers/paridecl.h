@@ -3911,6 +3911,13 @@ GEN     variables_vec(GEN x);
 
 GEN     genus2red(GEN PQ, GEN p);
 
+/* grossenchar.c */
+
+GEN     gcharinit(GEN bnf, GEN mod);
+/* TODO remove (only exported for testing) */
+GEN     nfembedlog(GEN bnf, GEN x);
+GEN     gchar_eltlog(GEN bnf, GEN zm, GEN x);
+
 /* groupid.c */
 
 long    group_ident(GEN G, GEN S);
