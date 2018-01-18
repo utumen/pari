@@ -939,13 +939,15 @@ ecpp_step2(GEN step1, GEN *X0)
 {
   long j;
   pari_timer ti;
+  GEN HD = NULL;
   GEN perm = gen_indexsort(step1, NULL, &sort_NDmq_by_pd);
   GEN step2 = cgetg(lg(step1), t_VEC);
-  GEN HD = NULL;
   GEN Dprev = gen_0;
   GEN db = polmodular_db_init_allinv();
-
-  GEN Jvec = cgetg(lg(step2), t_VEC);
+  
+  GEN polclassdb = cgetg(lg(step2), t_VEC);
+  long polclassdb_index = 0;
+  GEN jvec = cgetg(lg(step2), t_VECSMALL);
 
   for (j = 1; j < lg(step2); j++)
   {
@@ -953,43 +955,44 @@ ecpp_step2(GEN step1, GEN *X0)
     GEN NDinfomqg_i = gel(step1, i);
 
     GEN N = NDinfomqg_get_N(NDinfomqg_i);
-    GEN Dinfo = NDinfomqg_get_Dinfo(NDinfomqg_i);
     GEN D = NDinfomqg_get_D(NDinfomqg_i);
-    GEN J, rt;
 
     /* C1: Find the appropriate class polynomial modulo N. */
     dbg_mode() timer_start(&ti);
-    if (!equalii(D, Dprev)) HD = D_polclass(D, &db);
+    if (!equalii(D, Dprev)){
+      polclassdb_index++;
+      HD = D_polclass(D, &db);
+      gel(polclassdb, polclassdb_index) = gcopy(HD);
+    }
+    uel(jvec, i) = polclassdb_index;
     dbg_mode() tt = timer_record(X0, "C1", &ti, 1);
     dbg_mode() err_printf(ANSI_COLOR_BRIGHT_GREEN "\n[ %3d | %4ld bits]" ANSI_COLOR_RESET, i, expi(N));
     dbg_mode() err_printf(ANSI_COLOR_GREEN "      D = %8Ps  poldeg = %4ld" ANSI_COLOR_RESET, D, degpol(HD));
     dbg_mode() if (equalii(D, Dprev)) err_printf("  %8ld", tt);
     dbg_mode() if (!equalii(D, Dprev)) err_printf(ANSI_COLOR_BRIGHT_WHITE "  %8ld" ANSI_COLOR_RESET, tt);
-
-    /* C2: Find a root modulo N of the polynomial obtained in the previous step. */
-    dbg_mode() timer_start(&ti);
-    rt = FpX_oneroot_split(HD, N);
-    dbg_mode() tt = timer_record(X0, "C2", &ti, 1);
-    dbg_mode() err_printf("  %8ld", tt);
-
-    /* C3: Convert the root obtained from the previous step into the appropriate j-invariant. */
-    dbg_mode() timer_start(&ti);
-    J = NDinfor_find_J(N, Dinfo, rt);
-    gel(Jvec, i) = J;
-    dbg_mode() tt = timer_record(X0, "C3", &ti, 1);
-    dbg_mode() err_printf("  %8ld", tt);
     Dprev = D;
   }
 
-  GEN vec = cgetg(lg(step2), t_VEC);
+  GEN vecC = cgetg(lg(step2), t_VEC);
   for(j = 1; j < lg(step2); j++){
-    gel(vec, j) = cgetg(3, t_VEC);
-    gmael(vec, j, 1) = gel(step1, j);
-    gmael(vec, j, 2) = gel(Jvec, j);
+      gel(vecC, j)    = cgetg(3 + 1, t_VEC);
+    gmael(vecC, j, 1) = gel(polclassdb, uel(jvec, j));
+    gmael(vecC, j, 2) = NDinfomqg_get_N(gel(step1, j));
+    gmael(vecC, j, 3) = NDinfomqg_get_Dinfo(gel(step1, j));
   }
 
-  GEN worker = strtoclosure("_ecpp_D_worker", 0);
-  step2 = gen_parapply(worker, vec);
+  GEN workerC2C3 = strtoclosure("_ecpp_C2C3_worker", 0);
+  GEN Jvec = gen_parapply(workerC2C3, vecC);
+
+  GEN vecD = cgetg(lg(step2), t_VEC);
+  for(j = 1; j < lg(step2); j++){
+      gel(vecD, j)    = cgetg(3, t_VEC);
+    gmael(vecD, j, 1) = gel(step1, j);
+    gmael(vecD, j, 2) = gel(Jvec, j);
+  }
+
+  GEN workerD = strtoclosure("_ecpp_D_worker", 0);
+  step2 = gen_parapply(workerD, vecD);
   return step2;
 }
 /* end of functions for step 2 */
@@ -1632,7 +1635,7 @@ ecpp0(GEN N, GEN param, GEN* X0)
 {
 
   pari_sp av = avma;
-  long i, j;
+  // long i, j;
   GEN step1;
   GEN answer;
   GEN Tv, Cv;
@@ -2010,6 +2013,29 @@ ecppexport(GEN cert, long flag)
 }
 
 /* PARALLEL */
+
+GEN
+ecpp_C2C3_worker(GEN data){
+
+  GEN HD = gel(data, 1);
+  GEN N = gel(data, 2);
+  GEN Dinfo = gel(data, 3);
+
+  /* C2: Find a root modulo N of the polynomial obtained in the previous step. */
+  // dbg_mode() timer_start(&ti);
+  GEN rt = FpX_oneroot_split(HD, N);
+  // dbg_mode() tt = timer_record(X0, "C2", &ti, 1);
+  // dbg_mode() err_printf("  %8ld", tt);
+
+  /* C3: Convert the root obtained from the previous step into the appropriate j-invariant. */
+  // dbg_mode() timer_start(&ti);
+  GEN J = NDinfor_find_J(N, Dinfo, rt);
+  // dbg_mode() tt = timer_record(X0, "C3", &ti, 1);
+  // dbg_mode() err_printf("  %8ld", tt);
+
+  return J;
+
+}
 
 GEN
 ecpp_D_worker(GEN data){
