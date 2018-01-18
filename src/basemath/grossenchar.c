@@ -20,6 +20,63 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /**                                                                 **/
 /*********************************************************************/
 
+/*
+  localstar: represent {+-1}^r * Z^S (Z_F/N)^*
+  structure:
+    - cyc (cyclic factors, not necessarily in standard form)
+    - Lpl: t_VECSMALL of real places
+    - Lpr: t_VEC of the primes in S or dividing N
+    - Lval: t_VECSMALL of v_pr(N) for pr in Lpr
+    - LS: t_VECSMALL pr in S for pr in Lpr
+    - Lsprk: t_VEC of sprk
+    - Lgen: generators of the subgroups U_i(pr)/U_{i+1}(pr)
+*/
+
+static GEN
+ls_get_cyc(GEN ls) { return gel(ls,1); }
+
+static GEN
+ls_get_Lpl(GEN ls) { return gel(ls,2); }
+
+static GEN
+ls_get_Lpr(GEN ls) { return gel(ls,3); }
+
+static GEN
+ls_get_Lval(GEN ls) { return gel(ls,4); }
+
+static GEN
+ls_get_LS(GEN ls) { return gel(ls,5); }
+
+static GEN
+ls_get_Lsprk(GEN ls) { return gel(ls,6); }
+
+static GEN
+ls_get_Lgen(GEN ls) { return gel(ls,7); }
+
+GEN
+localstar(GEN nf, GEN ideal, GEN S)
+{
+  pari_sp av = avma;
+  return gerepilecopy(av, gen_0);
+}
+
+GEN
+locallog(GEN nf, GEN locs, GEN x)
+{
+  pari_sp av = avma;
+  return gerepilecopy(av, gen_0);
+}
+
+/*
+  pr dividing the modulus N of locs, 0 <= i < v_pr(N)
+  return generators of the subgroup U_i(pr)/U_{i+1}(pr).
+*/
+GEN
+locgen(GEN nf, GEN locs, GEN pr, GEN i)
+{
+  return gen_0;
+}
+
 /* log|x^sigma|, ord*arg(x^sigma)/2*Pi */
 GEN //TODO static
 nfembedlog(GEN bnf, GEN x)
