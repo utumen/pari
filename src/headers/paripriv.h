@@ -683,6 +683,7 @@ void ellprint(GEN e);
 
 /* ecpp.c */
 GEN     ecpp0(GEN N, GEN param, GEN* X0);
+GEN     ecpp_D_worker(GEN data);
 
 /* es.c */
 

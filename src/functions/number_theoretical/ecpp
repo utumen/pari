@@ -52,3 +52,9 @@ Doc:
  ? ecpp(41)
  %4 = 41
  @eprog
+
+Function: _ecpp_D_worker
+Section: programming/internals
+C-Name: ecpp_D_worker
+Prototype: G
+Help: worker for ecpp
