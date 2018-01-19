@@ -3917,6 +3917,7 @@ GEN     gcharinit(GEN bnf, GEN mod);
 /* TODO remove (only exported for testing) */
 GEN     nfembedlog(GEN bnf, GEN x);
 GEN     gchar_eltlog(GEN bnf, GEN zm, GEN x);
+GEN     gchar_next(GEN gc, GEN chi, long flag);
 
 /* groupid.c */
 

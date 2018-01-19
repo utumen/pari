@@ -228,11 +228,11 @@ check_gchar_group(GEN gc)
 {
     if (typ(gc) != t_VEC || lg(gc) != 7)
         pari_err_TYPE("gchar group", gc);
-    if (typ(gel(gc, 1)) != t_MAT
-      ||typ(gel(gc, 2)) != t_MAT
-      ||typ(gel(gc, 6)) != t_MAT)
+    if (typ(gchar_get_hnfzero(gc)) != t_MAT
+      ||typ(gchar_get_basis(gc)) != t_MAT
+      ||typ(gchar_get_mat(gc)) != t_MAT)
         pari_err_TYPE("gchar group", gc);
-    checkbnf(gel(gc, 3));
+    checkbnf(gchar_get_bnf(gc));
     /* FIXME: check idealstar and sfu once settled */
 }
 
@@ -242,31 +242,37 @@ check_gchar_compat(GEN gc, GEN chi)
     check_gchar_group(gc);
     if (typ(chi) != t_VEC || lg(chi) != 4)
         pari_err_TYPE("gchar", chi);
-    if (typ(gel(chi, 1)) != t_VEC
-      ||typ(gel(chi, 2)) != t_VECSMALL
-      ||typ(gel(chi, 3)) != t_VECSMALL)
+    if (typ(gchar_get_expo(chi)) != t_VEC
+      ||typ(gchar_get_num(chi)) != t_VECSMALL
+      ||typ(gchar_get_cond(chi)) != t_VECSMALL)
         pari_err_TYPE("gchar", chi);
-    if (lg(gel(chi, 1)) != lg(gel(gc, 1))
-      ||lg(gel(chi, 2)) != lg(gel(gc, 1))
-      ||lg(gel(chi, 2)) != lg(gel(gc, 1)))
+    if ( lg(gchar_get_expo(chi)) != lg(gchar_get_basis(gc))
+      || lg(gchar_get_num(chi)) != 1 + nbrows(gchar_get_hnfzero(gc))
+      /* TODO: check conductor */
+      )
         pari_err_TYPE("gchar", chi);
 }
 
-/* x a vecsmall */
+/* x a vecsmall, next vector by
+ * lexicographic order mod hnf
+ * (+graded by L1 norm on free part) */
 static long
 lattice_next(GEN x, GEN hnf)
 {
     long n, nt, i;
     n = lg(x) - 1;
-    nt = lg(hnf) - 1;
+    nt = hnf ? lg(hnf) - 1 : 0;
+    pari_printf("next %Ps [n = %ld, nt = %ld]\n", x, n, nt);
     /* torsion components */
     for (i = 0; i < nt; i++)
     {
         x[n - i]++;
-        if (cmpsi(x[n - i], gcoeff(hnf, n - i, nt - i)) > 0)
+        if (cmpsi(x[n - i], gcoeff(hnf, n - i, nt - i)) < 0)
             return 0;
         x[n - i] = 0;
     }
+    pari_printf("  torsion -> %Ps\n", x);
+    return 0;
     /* last character if no free part */
     if (i == nt && n == nt)
         return 1;
@@ -293,18 +299,31 @@ gchar_next(GEN gc, GEN chi, long flag)
 {
     pari_sp av = avma;
     long prim = 0;
-    GEN index = gcopy(gchar_get_expo(chi)),
+    GEN index, hnf;
+    if (chi == NULL)
+    {
+        /* return 1 */
+        long n;
+        check_gchar_group(gc);
+        n = nbrows(gchar_get_basis(gc));
+        index = cgetg(n + 1, t_VECSMALL);
+        for (; n > 0; index[n--] = 0);
+    }
+    else
+    {
+        check_gchar_compat(gc, chi);
+        index = gcopy(gchar_get_num(chi));
         hnf = gchar_get_hnfzero(gc);
-    check_gchar_compat(gc, chi);
-    do {
-       lattice_next(index, hnf);
-       /* TODO: compute conductor */
-       prim = 1;
-    } while (!flag || prim);
+        do {
+            lattice_next(index, hnf);
+            /* TODO: compute conductor */
+            prim = 1;
+        } while (!flag || !prim);
+    }
     /* wrap into char */
-    chi = cgetg(3, t_VEC);
-    gel(chi, 1) = gmul(vecsmall_to_vec(index), gchar_get_basis(gc));
-    gel(chi, 2) = index;
-    gel(chi, 3) = gen_0;
+    chi = cgetg(3 + 1, t_VEC);
+    gchar_get_expo(chi) = gmul(vecsmall_to_vec(index), gchar_get_basis(gc));
+    gchar_get_num(chi) = index;
+    gchar_get_cond(chi) = cgetg(1, t_VECSMALL);
     return gerepilecopy(av, chi);
 }

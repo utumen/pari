@@ -1,6 +1,7 @@
 /* TODO remove (only installed for testing) */
 install("nfembedlog","GG"); \\
 install("gchar_eltlog","GGG"); \\
+install("gchar_next","GDGD0,L,"); \\
 
 setrand(1);
 bnf = bnfinit(polcyclo(5));
@@ -28,3 +29,6 @@ print("real");
 bnf3 = bnfinit(x^2-30,1);
 gchar3 = gcharinit(bnf3,[3,[1,0]]);
 bestappr(gchar3[6],1000);
+
+chi = gchar_next(gchar3)
+/*FIXME! chi = gchar_next(gchar3, chi)*/
