@@ -261,8 +261,7 @@ lattice_next(GEN x, GEN hnf)
 {
     long n, nt, i;
     n = lg(x) - 1;
-    nt = hnf ? lg(hnf) - 1 : 0;
-    pari_printf("next %Ps [n = %ld, nt = %ld]\n", x, n, nt);
+    nt = (hnf == NULL) ? 0 : lg(hnf) - 1;
     /* torsion components */
     for (i = 0; i < nt; i++)
     {
@@ -271,13 +270,11 @@ lattice_next(GEN x, GEN hnf)
             return 0;
         x[n - i] = 0;
     }
-    pari_printf("  torsion -> %Ps\n", x);
-    return 0;
     /* last character if no free part */
     if (i == nt && n == nt)
         return 1;
     /* free lattice components */
-    i = nt;
+    i = n - nt;
     if(x[i] < 0)
         x[i]=-x[i];
     else {
@@ -318,7 +315,7 @@ gchar_next(GEN gc, GEN chi, long flag)
             lattice_next(index, hnf);
             /* TODO: compute conductor */
             prim = 1;
-        } while (!flag || !prim);
+        } while (!flag && !prim);
     }
     /* wrap into char */
     chi = cgetg(3 + 1, t_VEC);
