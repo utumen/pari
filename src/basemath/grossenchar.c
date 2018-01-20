@@ -119,7 +119,12 @@ gchar_eltlogS(GEN bnf, GEN zm, GEN S, GEN x)
   return shallowconcat(gchar_eltlog(bnf,zm,x), allvals(bnf,S,x));
 }
 
-/* TODO gchar_ideallog */
+GEN
+gchar_ideallog(GEN bnf, GEN zm, GEN S, GEN a)
+{
+    /* TODO gchar_ideallog */
+    return NULL;
+}
 
 static GEN
 mkconstvec(long n, GEN x)
@@ -233,7 +238,7 @@ check_gchar_group(GEN gc)
       ||typ(gchar_get_mat(gc)) != t_MAT)
         pari_err_TYPE("gchar group", gc);
     checkbnf(gchar_get_bnf(gc));
-    /* FIXME: check idealstar and sfu once settled */
+    /* FIXME: check localstar once settled */
 }
 
 void
@@ -251,6 +256,19 @@ check_gchar_compat(GEN gc, GEN chi)
       /* TODO: check conductor */
       )
         pari_err_TYPE("gchar", chi);
+}
+
+GEN
+gchareval(GEN gc, GEN chi, GEN x, long prec)
+{
+    GEN logx, expo, bnf = gchar_get_bnf(gc), zm = gchar_get_zm(gc);
+    pari_sp av = avma;
+    check_gchar_compat(gc, chi);
+    if (!gequal1(idealnorm(bnf, idealadd(bnf, gel(zm, 1), x))))
+        return NULL;
+    logx = gchar_ideallog(bnf, zm, gel(gchar_get_sfu(gc), 1), x);
+    expo = gmul(gchar_get_expo(chi), logx);
+    return gerepileupto(av, expIr(gmul(expo, Pi2n(1, prec))));
 }
 
 /* x a vecsmall, next vector by
