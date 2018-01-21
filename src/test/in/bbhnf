@@ -206,6 +206,28 @@ matdetmod(M,n) == matdet(M)%n
 M = matrix(11,11,i,j,if(j<i,1,i==j,prime(i+2)%n,0));
 matdetmod(M,n) == matdet(M)%n
 
+\\matdetzq
+randm(n,T,pe) = matrix(n,n,i,j,random((pe-1)*x^(poldegree(T)-1)));
+testzq(n,f,p,e) =
+{
+  my(m,pe=p^e,T=lift(minpoly(ffgen([p,f]))));
+  for(i=1,100,
+    m = randm(n,T,pe);
+    if(matdetzq(m,T,p,e) != liftall(matdet(m)*Mod(1,pe)*Mod(1,T)),
+      print(m);
+      break)
+  );
+};
+{forprime(p=1,10,
+  for(n=1,5,
+    for(f=1,5,
+      for(e=1,10,
+        testzq(n,f,p,e)
+      );
+    );
+  );
+);}
+
 \\bad inputs
 matimagemod([],1);
 matimagemod([;],'x);

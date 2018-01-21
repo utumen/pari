@@ -180,7 +180,7 @@ get_Fp_hermite(void **data, GEN p)
 }
 
 
-/** ZpXQ_hermite **/
+/** ZpXQ_hermite (assumes T is irreducible mod p and monic) **/
 
 static GEN
 ZpXQdata_get_T(void* data) { return gel((GEN)data,1); }
@@ -232,7 +232,9 @@ ZpX_valpower(GEN P, GEN pe)
 static GEN
 ZpXQ_factor(GEN P, GEN pv, GEN T, GEN p, long e)
 {
-  GEN U = ZX_Z_divexact(P,pv), V;
+  GEN U, V;
+  if (!signe(P)) { long var = varn(T); return mkvec2(pol_1(var),pol_1(var)); }
+  U = ZX_Z_divexact(P,pv);
   V = ZpXQ_inv(U,T,p,e);
   return mkvec2(U,V);
 }
@@ -246,7 +248,6 @@ _ZpXQ_rann(void* data, GEN x)
   return diviiexact(pe, pv);
 }
 
-/* TODO optimize allowing y to be a t_INT */
 static GEN
 _ZpXQ_lquo(void* data, GEN x, GEN y, GEN* r)
 {
@@ -320,8 +321,8 @@ _ZpXQ_extgcd(void *data, GEN x, GEN y, int* smallop)
     a = FpX_Fp_mul(Ux,q,pe);
     a = FpX_neg(a,pe);
     m = mkmat2(
-      mkcol2(Uy,gen_0),
-      mkcol2(a,Vy));
+      mkcol2(Uy,a),
+      mkcol2(pol_0(var),Vy));
   }
   else /* vx < vy */
   {
@@ -329,8 +330,8 @@ _ZpXQ_extgcd(void *data, GEN x, GEN y, int* smallop)
     q = diviiexact(pvy,pvx);
     a = FpX_Fp_mul(Uy,q,pe);
     m = mkmat2(
-      mkcol2(a,Vx),
-      mkcol2(FpX_neg(Ux,pe),gen_0));
+      mkcol2(a,FpX_neg(Ux,pe)),
+      mkcol2(Vx,pol_0(var)));
   }
   d = scalarpol(d,var);
 
@@ -346,9 +347,10 @@ _ZpXQ_equal1(GEN x) { return gequal1(x); }
 static GEN
 _ZpXQ_s(void* data, long x)
 {
-  if (!x) return gen_0;
-  if (x==1) return gen_1;
-  return scalarpol(modsi(x,ZpXQdata_get_pe(data)),varn(ZpXQdata_get_T(data)));
+  long var = varn(ZpXQdata_get_T(data));
+  if (!x) return pol_0(var);
+  if (x==1) return pol_1(var);
+  return scalarpol(modsi(x,ZpXQdata_get_pe(data)),var);
 }
 
 static GEN
@@ -360,7 +362,7 @@ _ZpXQ_red(void* data, GEN x)
   return FpXQ_red(x, T, pe);
 }
 
-/* p prime, T monic and irreducible mod p, pe = p^e */
+/* p prime, T irreducible mod p and monic, pe = p^e */
 static const struct bb_hermite ZpXQ_hermite=
   {_ZpXQ_add,_ZpXQ_neg,_ZpXQ_mul,_ZpXQ_extgcd,_ZpXQ_rann,_ZpXQ_lquo,_ZpXQ_unit,_ZpXQ_equal0,_ZpXQ_equal1,_ZpXQ_s,_ZpXQ_red};
 
@@ -1174,6 +1176,8 @@ gen_solve(GEN A, GEN Y, GEN* K, void* data, const struct bb_hermite *R)
   return X;
 }
 
+/** mat***mod **/
+
 GEN
 matimagemod(GEN A, GEN d, GEN* U)
 {
@@ -1437,3 +1441,31 @@ GEN
 gaussmodulo2(GEN M, GEN D, GEN Y) { return matsolvemod(M,D,Y, 1); }
 GEN
 gaussmodulo(GEN M, GEN D, GEN Y) { return matsolvemod(M,D,Y, 0); }
+
+/** ZpXQM (p prime, T irreducible mod p and monic) **/
+
+GEN
+ZpXQM_det(GEN A, GEN T, GEN p, long e)
+{
+  pari_sp av = avma;
+  void* data;
+  const struct bb_hermite* R;
+  GEN pe, H, D, B;
+  long i,j,m,n,var;
+  pe = powis(p,e);
+  var = varn(T);
+  R = get_ZpXQ_hermite(&data, T, pe, p, e);
+  B = shallowcopy(A);
+  RgM_dimensions(B,&m,&n);
+  /* TODO optimize by allowing t_INT in ZpXQ_hermite */
+  for (i=1; i<=m; i++)
+    for (j=1; j<=n; j++)
+      if (typ(gcoeff(B,i,j))==t_INT)
+        gcoeff(B,i,j) = scalarpol(gcoeff(A,i,j),var);
+  H = gen_howell_i(B, 1, 0, 0, 1, NULL, data, R);
+
+  D = _ZpXQ_s(data,1);
+  for (i=1; i<lg(H); i++) D = FpXQ_mul(D, gcoeff(H,i,i), T, pe);
+  return gerepilecopy(av, D);
+}
+

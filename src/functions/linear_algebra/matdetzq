@@ -1,0 +1,7 @@
+Function: matdetzq
+Section: linear_algebra
+C-Name: ZpXQM_det
+Prototype: GGGL
+Help: matdetzq(A,T,p,e): determinant of the matrix A modulo (T,p^e). Assume T is
+ irreducible modulo p.
+Doc: TODO
