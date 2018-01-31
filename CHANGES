@@ -6,6 +6,7 @@ Done for version 2.9.5 (released ??/04/2018):
   Fixed
 
      1- powuu(0,1) -> SEGV                                               [F123]
+     2- matsolvemod([;],2,[]~) -> no solution [ instead of []~ ]         [F125]
 
 Done for version 2.9.4 (released 08/01/2018):
 [last column crossreferences current development release 2.10.0]
@@ -30,7 +31,7 @@ BA    9- v=Vecsmall([2]); Fl_neg(v[1],3) when Fl_neg is installed [#1958] [F95]
 BA   16- ispower((x^3+ffgen([2^127-1,3])*x+1)^2,2,&r);r was wrong [#1976][F103]
      17- SEGV in install() when bad prototype supplied [#1977]           [F106]
      18- ellzeta(., real number) possibly wrong result [#1981]           [F107]
- BA  19- sqrtn(Mod(9, 101), -2) -> wrong result                          [F108]
+BA   19- sqrtn(Mod(9, 101), -2) -> wrong result                          [F108]
      20- multiplying t_SER with t_INTMOD entries (mod a composite) whose
          leading term cancels -> SEGV [#1986]                            [F109]
      21- lambertw(t_SER) could create invalid t_FRACs                    [F110]
@@ -39,10 +40,10 @@ BA   16- ispower((x^3+ffgen([2^127-1,3])*x+1)^2,2,&r);r was wrong [#1976][F103]
          outside listP divided the index [#1993]                         [F112]
      24- memory leak due to cgetg_block / gunclone_deep usage            [F116]
      25- memory leak in ellminimalmodel when e memoized periods/roots    [F117]
- BA  26- [win32] plot colors were shifted by 1                           [F118]
+BA   26- [win32] plot colors were shifted by 1                           [F118]
      27- RgX_translate(P,c) with c equal to \pm 1 (e.g. as t_REAL or t_PADIC)
          incorrectly replaced c by its t_INT approximation [#1995]       [F119]
- BA  28- matsupplement(Mod(matrix(5,1),2)) --> SEGV [#1996]              [F120]
+BA   28- matsupplement(Mod(matrix(5,1),2)) --> SEGV [#1996]              [F120]
      29- PostScript engine: missing 'stroke' in plotbox method => some
          commands (e.g. colors) could be ignored                         [F121]
 
