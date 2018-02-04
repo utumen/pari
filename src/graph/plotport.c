@@ -1313,32 +1313,23 @@ plotrecthin(void *E, GEN(*eval)(void*, GEN), GEN a, GEN b, ulong flags,
   else /* non-recursive plot */
   {
     pari_sp av2;
-    GEN worker = NULL, vx = NULL;
+    GEN worker, vx = mkvec(x);
     long pending = 0, workid;
     struct pari_mt pt;
+    worker = snm_closure(is_entry("_parvector_worker"), mkvec((GEN)E));
     if (flags & PLOT_PARA && eval == gp_call)
-    {
-      worker = snm_closure(is_entry("_parvector_worker"), mkvec((GEN)E));
       mt_queue_start_lim(&pt, worker, N-1);
-      vx = mkvec(x);
-    }
+    else
+      mt_queue_start_lim(&pt, worker, 1);
     av2 = avma;
     if (param)
     {
       for (i=0; i<N || pending; i++, avma = av2)
       {
         long k, nt;
-        if (worker)
-        {
-          mt_queue_submit(&pt, i, i<N ? vx : NULL);
-          t = mt_queue_get(&pt, &workid, &pending);
-          if (!t) continue;
-        }
-        else
-        {
-          t = eval(E,x);
-          workid = i;
-        }
+        mt_queue_submit(&pt, i, i<N ? vx : NULL);
+        t = mt_queue_get(&pt, &workid, &pending);
+        if (!t) continue;
         if (typ(t) != t_VEC)
         {
           if (cplx) nt = 1;
@@ -1361,16 +1352,8 @@ plotrecthin(void *E, GEN(*eval)(void*, GEN), GEN a, GEN b, ulong flags,
     else if (non_vec)
       for (i=0; i<N || pending; i++, avma = av2)
       {
-        if (worker)
-        {
-          mt_queue_submit(&pt, i, i<N ? vx : NULL);
-          t = mt_queue_get(&pt, &workid, &pending);
-        }
-        else
-        {
-          t = eval(E,x);
-          workid = i;
-        }
+        mt_queue_submit(&pt, i, i<N ? vx : NULL);
+        t = mt_queue_get(&pt, &workid, &pending);
         if (t) Appendyat(&pl[0], &pl[1], workid, gtodouble(t));
         if (i<N)
         {
@@ -1381,16 +1364,8 @@ plotrecthin(void *E, GEN(*eval)(void*, GEN), GEN a, GEN b, ulong flags,
     else /* vector of non-parametric curves */
       for (i=0; i<N || pending; i++, avma = av2)
       {
-        if (worker)
-        {
-          mt_queue_submit(&pt, i, i<N ? vx : NULL);
-          t = mt_queue_get(&pt, &workid, &pending);
-        }
-        else
-        {
-          t = eval(E,x);
-          workid = i;
-        }
+        mt_queue_submit(&pt, i, i<N ? vx : NULL);
+        t = mt_queue_get(&pt, &workid, &pending);
         if (t)
         {
           if (typ(t) != t_VEC || lg(t) != nl) pari_err_DIM("plotrecth");
@@ -1403,7 +1378,7 @@ plotrecthin(void *E, GEN(*eval)(void*, GEN), GEN a, GEN b, ulong flags,
           affrr(addrr(x,dx), x);
         }
       }
-    if (worker) mt_queue_end(&pt);
+    mt_queue_end(&pt);
   }
   pl[0].nb = nc; avma = av; return pl;
 }
