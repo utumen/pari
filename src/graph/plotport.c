@@ -1670,7 +1670,7 @@ parploth(GEN a, GEN b, GEN code, long flags, long n, long prec)
 }
 GEN
 ploth0(GEN a, GEN b, GEN code, long flags,long n, long prec)
-{ EXPR_WRAP(code, ploth(EXPR_ARG, a,b,flags,n, prec)); }
+{ return ploth(code, gp_call, a,b,flags,n, prec); }
 GEN
 psploth(void *E, GEN(*f)(void*,GEN), GEN a,GEN b, long flags, long n, long prec)
 {
