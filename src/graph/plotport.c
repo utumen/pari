@@ -74,7 +74,7 @@ enum {
 #define PLOT_NO_TICK_Y    0x00400
 #define PLOT_NODOUBLETICK 0x00800
 #define PLOT_COMPLEX      0x01000
-#define PLOT_PARA         0x02000
+#define PLOT_NOPARA       0x02000
 
 INLINE long
 DTOL(double t) { return (long)(t + 0.5); }
@@ -1317,7 +1317,7 @@ plotrecthin(void *E, GEN(*eval)(void*, GEN), GEN a, GEN b, ulong flags,
     long pending = 0, workid;
     struct pari_mt pt;
     worker = snm_closure(is_entry("_parvector_worker"), mkvec((GEN)E));
-    if (flags & PLOT_PARA && eval == gp_call)
+    if (!(flags & PLOT_NOPARA) && eval == gp_call)
       mt_queue_start_lim(&pt, worker, N-1);
     else
       mt_queue_start_lim(&pt, worker, 1);
@@ -1627,7 +1627,7 @@ plotrecth_i(GEN fmt, void *E, GEN(*f)(void*,GEN), PARI_plot *T, long ne,
 GEN
 plotrecth(void *E, GEN(*f)(void*,GEN), long ne, GEN a,GEN b,
           ulong flags, long n, long prec)
-{ return plotrecth_i(NULL, E,f, NULL, ne, a,b, flags&~PLOT_PARA, n, prec); }
+{ return plotrecth_i(NULL, E,f, NULL, ne, a,b, flags, n, prec); }
 GEN
 plotrecth0(long ne, GEN a,GEN b,GEN code,ulong flags,long n, long prec)
 { EXPR_WRAP(code, plotrecth(EXPR_ARG, ne, a,b, flags, n, prec)); }
@@ -1635,13 +1635,7 @@ GEN
 ploth(void *E, GEN(*f)(void*,GEN), GEN a, GEN b,long flags, long n, long prec)
 {
   PARI_plot T; pari_get_plot(&T);
-  return plotrecth_i(NULL, E,f, &T, NUMRECT-1, a,b, flags&~PLOT_PARA,n, prec);
-}
-GEN
-parploth(GEN a, GEN b, GEN code, long flags, long n, long prec)
-{
-  PARI_plot T; pari_get_plot(&T);
-  return plotrecth_i(NULL, code,gp_call,&T, NUMRECT-1, a,b, flags|PLOT_PARA,n, prec);
+  return plotrecth_i(NULL, E,f, &T, NUMRECT-1, a,b, flags,n, prec);
 }
 GEN
 ploth0(GEN a, GEN b, GEN code, long flags,long n, long prec)
@@ -1650,7 +1644,7 @@ GEN
 psploth(void *E, GEN(*f)(void*,GEN), GEN a,GEN b, long flags, long n, long prec)
 {
   PARI_plot T; pari_get_psplot(&T); T.draw = &_psdraw;
-  return plotrecth_i(NULL, E,f, &T, NUMRECT-1, a,b, flags&~PLOT_PARA,n, prec);
+  return plotrecth_i(NULL, E,f, &T, NUMRECT-1, a,b, flags,n, prec);
 }
 GEN
 psploth0(GEN a, GEN b, GEN code, long flags, long n, long prec)
@@ -1662,7 +1656,7 @@ plothexport(GEN fmt, void *E, GEN(*f)(void*,GEN), GEN a,GEN b, long flags,
   pari_sp av = avma;
   GEN s;
   PARI_plot T; pari_get_fmtplot(fmt, &T);
-  s = plotrecth_i(fmt, E,f, &T, NUMRECT-1, a,b, flags&~PLOT_PARA,n, prec);
+  s = plotrecth_i(fmt, E,f, &T, NUMRECT-1, a,b, flags,n, prec);
   return gerepileuptoleaf(av, s);
 }
 GEN
