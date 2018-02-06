@@ -9,6 +9,7 @@ Done for version 2.9.5 (released ??/04/2018):
      2- matsolvemod([;],2,[]~) -> no solution [ instead of []~ ]         [F125]
      3- a[1]=vector(10):a[1][1]=b;a[1]=vector(10); could leak memory     [F126]
      4- lcm(Pol(0),0) -> division by 0                                   [F127]
+     5- QX_complex_roots(a*x^n,) => SEGV                                 [F128]
 
 Done for version 2.9.4 (released 08/01/2018):
 [last column crossreferences current development release 2.10.0]
