@@ -11,6 +11,7 @@ Done for version 2.9.5 (released ??/04/2018):
      4- lcm(Pol(0),0) -> division by 0                                   [F127]
      5- QX_complex_roots(a*x^n,) => SEGV                                 [F128]
 BA   6- default(strictargs,1); my(a=2);(f(b,c)=123);f(1) => SEGV [#2004] [F129]
+     7- factor(0.*x + 1) -> SEGV [#2005]                                 [F130]
 
 Done for version 2.9.4 (released 08/01/2018):
 [last column crossreferences current development release 2.10.0]
