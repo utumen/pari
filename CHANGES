@@ -15,6 +15,7 @@ BA   6- default(strictargs,1); my(a=2);(f(b,c)=123);f(1) => SEGV [#2004] [F129]
      8- sinh(x close to 0): loss of accuracy                             [F131]
      9- sinc(0.*I) -> division by 0                                      [F132]
     10- nffactor(y^8-y^6+y^4-y^2+1,x^4-1) -> concatenation error [#2009] [F134]
+    11- memory corruption in nffactor [#2013]                            [F137]
 
 Done for version 2.9.4 (released 08/01/2018):
 [last column crossreferences current development release 2.10.0]
