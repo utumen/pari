@@ -4747,6 +4747,10 @@ void    mt_sigint_unblock(void);
 void    pari_mt_init(void);
 void    pari_mt_close(void);
 
+/* pclgp.c */
+
+GEN     pclgpsubcyclo(GEN p, GEN f, GEN H, long flag);
+
 /* plotport.c */
 
 void    color_to_rgb(GEN c, int *r, int *g, int *b);
