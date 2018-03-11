@@ -1379,6 +1379,236 @@ algsplit(GEN al, long v)
   return gerepilecopy(av, mkvec2(map,mapi));
 }
 
+static GEN
+algcentralizer(GEN al, GEN V) /* only char>0, TODO char=0 */
+{
+  long N, i;
+  GEN M, p;
+  N = alg_get_absdim(al);
+  p = alg_get_char(al);
+  if (lg(V)==1) return matid(N);
+  M = cgetg(lg(V), t_COL);
+  for (i=1; i<lg(V); i++)
+    gel(M,i) = FpM_sub( algbasismultable(al,gel(V,i)),
+                        algbasisrightmultable(al,gel(V,i)), p);
+  M = shallowmatconcat(M);
+  return FpM_ker(M,p);
+}
+
+static GEN
+col2matstd(GEN C, long n, long e, long d, long v)
+{
+  long i, j, k, l, ne=n*e;
+  GEN M = zeromatcopy(d,d), X, P;
+  for (i=1; i<=d; i++)
+    for (j=1; j<=d; j++)
+    {
+      X = cgetg(e+1, t_COL);
+      for (k=1; k<=e; k++)
+      {
+        P = pol_xn(ne-1,v);
+        for (l=0; l<ne; l++)
+          gel(P,l+2) = gel(C, l+1+ne*(k-1+e*(j-1+d*(i-1))));
+        P = normalizepol(P);
+        gel(X,k) = P;
+      }
+      gcoeff(M,i,j) = X;
+    }
+  return M;
+}
+
+/* Given an algebra that is the reduction modulo pi of a maximal order in a
+ * central simple algebra over a local field with uniformizer pi, compute an
+ * isomorphism with an algebra in standard form */
+GEN
+alg_standard(GEN al, long v)
+{
+  pari_sp av = avma;
+  long N, d, e, n, ne, ne2, i, k, h, ispl, ipi;
+  GEN p, J, quo, proj, liftJ, spl, splinv, T, alpha, C, projC, liftC, a, genmat, m, D, JD, piD=NULL, Fa, Fka, Fkalpha=NULL, x, y, JD2hnf, sols, pipow, splinvC, map, mapi, mapvec;
+  p = alg_get_char(al);
+  N = alg_get_absdim(al);
+  if (v<0) v = 0;
+  pari_printf("alg_standard, N=%d\n", N);
+
+  /* compute quotient by the radical */
+  J = algradical(al); /* TODO option to give radical as argument */
+  pari_printf("rad computed\n");
+  if (gequal0(J)) /* TODO call algsplit in this case */
+  {
+    pari_printf("trivial radical\n");
+    return gerepilecopy(av, gen_0);
+  }
+  else
+  {
+    quo = alg_quotient(al, J, 1);
+    pari_printf("simple quotient computed\n");
+    proj = gel(quo,2);
+    liftJ = gel(quo,3);
+    quo = gel(quo,1);
+  }
+
+  /* split the quotient (simple algebra over Fp) */
+  spl = alg_finite_csa_split(quo, v);
+  pari_printf("splitting computed\n");
+  T = gel(spl,1);
+  pari_printf("T=%Ps var(T)=%d\n", T, varn(T));
+  splinv = gel(spl,3);
+  spl = gel(spl,2);
+  ne = poldegree(T,v);
+  pari_printf("ne=%d\n", ne);
+  d = lg(gel(spl,1))-1;
+  pari_printf("d=%d\n", d);
+  e = N/(d*d*ne);
+  pari_printf("e=%d\n", e);
+  if (ne%e) pari_err_BUG("algstandard (1)");
+  n = ne/e;
+  pari_printf("n=%d\n", n);
+
+  /* lift generator from center */
+  if (ne==1)
+  {
+    alpha = zerocol(N);
+  }
+  else
+  {
+    a = gel(splinv,2);
+    for (i=1; i<d; i++)
+      a = FpC_add(a, gel(splinv,i*(d+1)*ne+2), p); /* construct diagonal matrix */
+    pari_printf("splinv[2] = %Ps\n", lift(gmul(mkintmod(gen_1,p),gmul(spl,a))));
+    alpha = FpM_FpC_mul(liftJ,a,p);
+    pari_printf("alpha=%Ps\n", alpha);
+    pari_printf("T(alpha)==0? %d\n", gequal0(algpoleval(al,T,alpha)));
+  }
+
+  /* compute C ~= M_d(F_q^e) */
+  C = algcentralizer(al, mkvec(alpha));
+  if (lg(C)-1 != d*d*e*n) pari_err_BUG("alg_standard (2)");
+  projC = FpM_mul(proj, C, p);
+  liftC = FpM_mul(C,FpM_inv(projC, p),p);
+  if (!liftC) pari_err_BUG("alg_standard (3)");
+  //pari_printf("liftC:\n%Pd\n", liftC);
+  //pari_printf("liftC: %d cols %d rows\n", lg(liftC)-1, lg(gel(liftC,1))-1);
+
+  /* compute generators of M_d(F_p) in C */
+  genmat = zerovec(2);
+  if (d>1) /* TODO skip more if d==1, keep for checking at the moment */
+  {
+    /* permutation matrix of the cycle (1,...,d) */
+    //pari_printf("lg(splinv)=%d\n", lg(splinv));
+    //pari_printf("1+ne*(d-1)=%d\n",1+ne*(d-1));
+    m = gel(splinv,1+ne*(d-1)); // 1 + ne * (0*d + d-1)
+    for (i=1; i<d; i++)
+    {
+      //pari_printf("i=%d  1+ne*(i*d + i-1)=%d\n", i, 1+ne*(i*d + i-1));
+      m = FpC_add(m,gel(splinv,1+ne*(i*d + i-1)),p);
+    }
+    m = FpM_FpC_mul(liftC,m,p);
+    pari_printf("m = %Ps\n", lift(gmul(mkintmod(gen_1,p),gmul(spl,gmul(proj,m)))));
+    gel(genmat,1) = m;
+    /* matrix E_{2,2} */
+    //pari_printf("1+ne*(d+1)=%d\n", 1+ne*(d+1));
+    m = gel(splinv,1+ne*(d+1));
+    m = FpM_FpC_mul(liftC,m,p);
+    pari_printf("m = %Ps\n", lift(gmul(mkintmod(gen_1,p),gmul(spl,gmul(proj,m)))));
+    gel(genmat,2) = m;
+  }
+  else
+  {
+    gel(genmat,1) = zerocol(N);
+    gel(genmat,2) = zerocol(N);
+  }
+
+  /* compute D, al ~= M_d(D) */
+  //pari_printf("computing centraliser\ngenmat=%Ps\n", genmat);
+  D = algcentralizer(al, genmat);
+  pari_printf("dim D = %d\n", lg(D)-1);
+  if (lg(D)-1 != n*e*e) pari_err_BUG("alg_standard (4)");
+
+  /* compute JD = rad(D) = J inter D and piD uniformizer of JD */
+  JD = FpM_intersect(J,D,p);
+  pari_printf("dim J(D) = %d\n", lg(JD)-1);
+  if (lg(JD)-1 != n*e*(e-1)) pari_err_BUG("alg_standard (5)");
+  for (i=1; i<lg(JD); i++)
+  {
+    piD = gel(JD,i);
+    if (!gequal0(algpow(al,piD,stoi(e-1)))) break;
+    if (i==lg(JD)-1) pari_err_BUG("alg_standard (6)");
+  }
+  pari_printf("piD=%Ps\n", piD);
+
+  /* compute Hasse invariant: piD*alpha = alpha^{q^k}*piD mod JD^2 */
+  JD2hnf = FpM_mul(algbasismultable(al,algsqr(al,piD)), D, p);
+  if (lg(FpM_image(JD2hnf,p))-1 != n*e*(e-2)) pari_err_BUG("alg_standard (7)");
+  JD2hnf = hnfmodid(JD2hnf, p);
+  Fa = FpXQ_pow(pol_x(v), p, T, p);
+  Fa = FpXQ_autpow(Fa, n, T, p);
+  Fka = Fa;
+  x = algmul(al, piD, alpha);
+  x = ZC_hnfrem(x, JD2hnf);
+  //pari_printf("alpha*Pi = %Ps, in D? %d in JD? %d\n", x, FpM_FpC_invimage(D,x,p)!=NULL, FpM_FpC_invimage(JD,x,p)!=NULL);
+  for (k=1; k<e; k++)
+  {
+    //pari_printf("k=%d F^k(a)=%Ps\n", k, Fka);
+    if (ugcd(k,e)==1)
+    {
+      Fkalpha = algpoleval(al,Fka,alpha);
+      //pari_printf("F^k(alpha)=%Ps, in D? %d in JD? %d\n", Fkalpha, FpM_FpC_invimage(D,Fkalpha,p)!=NULL, FpM_FpC_invimage(JD,Fkalpha,p)!=NULL);
+      y = algmul(al, Fkalpha, piD);
+      y = ZC_hnfrem(y, JD2hnf);
+      //pari_printf("Pi*F^k(alpha)=%Ps, in D? %d in JD? %d\n", y, FpM_FpC_invimage(D,y,p)!=NULL, FpM_FpC_invimage(JD,y,p)!=NULL);
+      if (gequal(x,y)) break;
+    }
+    if (k==e-1) pari_err_BUG("alg_standard (8)");
+    Fka = FpX_FpXQ_eval(Fa, Fka, T, p);
+  }
+  h = Fl_inv(k,e);
+  pari_printf("k=%d h=%d\n", k, h);
+
+  /* compute uniformizer piD such that piD*alpha = alpha^{q^k}*piD exactly */
+  /* note: could solve a system in JD^2 instead */
+  m = FpM_sub(algbasisrightmultable(al,alpha), algbasismultable(al,Fkalpha), p);
+  m = FpM_mul(m, JD, p);
+  sols = FpM_ker(m, p);
+  if (lg(sols)==1) pari_err_BUG("alg_standard (9)");
+  piD = FpM_FpC_mul(JD, gel(sols,1), p);
+  if (gequal0(algpow(al,piD,stoi(e-1)))) pari_err_BUG("alg_standard (10)");
+  pari_printf("piD=%Ps\n", piD);
+
+  /* compute isomorphism with standard form */
+  pipow = cgetg(e,t_VEC);
+  gel(pipow,1) = piD;
+  for (i=2; i<e; i++)
+    gel(pipow,i) = algmul(al,gel(pipow,i-1), piD);
+  splinvC = FpM_mul(liftC,splinv,p);
+  ne2 = ne*e;
+  mapi = cgetg(N+1,t_MAT);
+  for (i=0; i<N; i++)
+  {
+    ispl = (i/ne2)*ne + (i%ne) + 1;
+    ipi = (i/ne)%e;
+    if (ipi==0) x = gel(splinvC,ispl);
+    else        x = algmul(al,gel(splinvC,ispl),gel(pipow,ipi));
+    gel(mapi,i+1) = x;
+  }
+
+  /* invert isomorphism */
+  map = FpM_inv(mapi,p);
+  if (!map) pari_err_BUG("alg_standard (11)");
+  mapvec = cgetg(N+1,t_VEC);
+  for (i=1; i<=N; i++)
+    gel(mapvec,i) = col2matstd(gel(map,i),n,e,d,v);
+
+  pari_printf("map*mapi\n");
+  for (i=1; i<=N; i++)
+  {
+    pari_printf("i=%d\n", i);
+    pari_printf("%Ps\n", lift(gmul(mkintmod(gen_1,p),gmul(mapvec,gel(mapi,i)))));
+  }
+
+  return gerepilecopy(av, mkvec2(mapvec,mapi));
+}
+
 /* multiplication table sanity checks */
 static GEN
 check_mt(GEN mt, GEN p)

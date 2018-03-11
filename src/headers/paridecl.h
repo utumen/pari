@@ -1398,6 +1398,8 @@ GEN     zx_to_ZX(GEN z);
 
 /* algebras.c */
 
+GEN alg_standard(GEN al, long v); //TODO remove
+
 GEN     alg_centralproj(GEN al, GEN z, long maps);
 GEN     alg_complete(GEN rnf, GEN aut, GEN hi, GEN hf, long maxord);
 GEN     alg_csa_table(GEN nf, GEN mt, long v, long maxord);
