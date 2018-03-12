@@ -230,7 +230,7 @@ static void _pr_poly(long *c,long n)
             else if(C!=0) pari_printf("%s%ld*x^%ld",(cef>0)?"+":"-",C,i);}}}
 
 static void pr_poly(long *c,long n)
-{    _pr_poly(c,n);pari_printf("\r\n");}
+{    _pr_poly(c,n);pari_printf("\n");}
 
 static void pr_pol(long *c)
 {    pr_poly(c+1,c[0]);}
@@ -241,8 +241,8 @@ static void pr_group(long *G)
      for(i=0;G[i];i++)
         {pari_printf("%s%ld",flag_first?"(":",",G[i]);
          flag_first=0;}
-     if(i==0) pari_printf("(1)\r\n");
-     else pari_printf(")\r\n");}
+     if(i==0) pari_printf("(1)\n");
+     else pari_printf(")\n");}
 
 static long gcd(long a,long b)
 {    long r;
@@ -541,7 +541,7 @@ static long cond_f_H(long *G,long f,long *H,long h)
         {if(f%e) continue;
          he=phi(f)/phi(e);
          if(h%he) continue;
-         if(set_HE(G,f,HE,e)!=he) pari_err(e_MISC,"set_HE(G,f,HE,e)!=he\r\n");
+         if(set_HE(G,f,HE,e)!=he) pari_err(e_MISC,"set_HE(G,f,HE,e)!=he\n");
          if(is_subgroup(HE,he,H,h)) break;}
      pari_free(HE);
      return(e);}
@@ -599,7 +599,7 @@ static long conv_min_order(long f,long *H1,long h1,long *H,long h,long x,long n)
      for(i=0;i<h1;i++)
         {y=smmlt(x,H1[i],f);
          if(order_H_x(H,h,f,y)==n) return(y);}
-     pari_err(e_MISC,"failed to determine the Galois group structure\r\n");}
+     pari_err(e_MISC,"failed to determine the Galois group structure\n");}
 
 /*
 *       H1 needs to be sorted.
@@ -850,7 +850,7 @@ static long get_T(long k,long p,long d,long n)
      x=polmod(C,MinPol,spow(p,max_pow));
      if(x<0) y=0;
      else if(x==0) y=C[1];
-     else pari_err(e_MISC,"get_T failed\r\n");
+     else pari_err(e_MISC,"get_T failed\n");
      return(y);}
 
 static GEN get_GT(long k,GEN p,long d,long n)
@@ -864,7 +864,7 @@ static GEN get_GT(long k,GEN p,long d,long n)
      z=FpX_rem(C,GMinPol,PriPowMax);ded=degree(z);
      if(ded<0) y=gen_0;
      else if(ded==0) y=(GEN)z[2];
-     else pari_err(e_MISC,"get_GT failed\r\n");
+     else pari_err(e_MISC,"get_GT failed\n");
      return(y);}
 
 static void set_T(long k,long p,long d,long n)
@@ -1140,7 +1140,7 @@ val_norm_ber_l(GEN B, long d, GEN p, long pow)
 */
 static long cyc_imag_s(long p,long f,long n,long j,long k,long pow,long g,long *H)
 {    long i,h,m,z,g_el,si,x,x0,y,pn,d,exp_f,*B,*X;
-     /* pari_printf("cyc_imag_s:%d %d %d %d %d %d\r\n",p,f,n,d,k,pow); */
+     /* pari_printf("cyc_imag_s:%d %d %d %d %d %d\n",p,f,n,d,k,pow); */
      d=order_f_x(n,p);
      CLGP[k][DEG]=n;
      CLGP[k][CND]=f;
@@ -1166,11 +1166,11 @@ static long cyc_imag_s(long p,long f,long n,long j,long k,long pow,long g,long *
      norm_ber(X,B,n,p,pow);     /* take norm even if B is a constant */
      x=X[0];y=X[1];
      pari_free(X);pari_free(B);
-     if(x>0) pari_err(e_MISC,"faild to compute norm of Bernoulli number.\r\n");
+     if(x>0) pari_err(e_MISC,"faild to compute norm of Bernoulli number.\n");
      else if(x<0) return(0);
      x=expnt(y,p);
      if(x%d)
-        pari_err(e_MISC,"something wrong in computing Bernoulli number.\r\n");
+        pari_err(e_MISC,"something wrong in computing Bernoulli number.\n");
      else
         x/=d;
      if(x>=pow) return(0);
@@ -1184,7 +1184,7 @@ END: CLGP[k][BND]=x;
 */
 static long cyc_imag_l(GEN p,long f,long n,long j,long k,long pow,long g,long *H)
 {    long i,h,m,z,x,d,deg,exp_f;GEN y,pn,B,X;
-     /* pari_printf("cyc_imag_l:%d %d %d %d %d %d\r\n",p,f,n,d,k,pow); */
+     /* pari_printf("cyc_imag_l:%d %d %d %d %d %d\n",p,f,n,d,k,pow); */
      d=order_f_z(n,p);
      CLGP[k][DEG]=n;
      CLGP[k][CND]=f;
@@ -1211,7 +1211,7 @@ static long cyc_imag_l(GEN p,long f,long n,long j,long k,long pow,long g,long *H
      x=val_norm_ber_l(B,n,p,pow);   /* take norm even if B is a constant */
      if (x < 0) return(0);
      if(x%d)
-        pari_err(e_MISC,"something wrong in computing Bernoulli number.\r\n");
+        pari_err(e_MISC,"something wrong in computing Bernoulli number.\n");
      else
         x/=d;
      if(x>=pow) return(0);
@@ -1243,7 +1243,7 @@ pclgp_cyc_imag(GEN p,long f,long *H,long h,long n,long g)
              n_done+=x;
              if(n_done==n_conj) goto END;}}
 END: ConjPos+=n_conj;
-     /* pari_printf("%d/%d\r\n",ConjPos,NumConj); */
+     /* pari_printf("%d/%d\n",ConjPos,NumConj); */
      pari_free(C);pari_free(T);pari_free(Chi);}
 
 /*
@@ -1359,12 +1359,12 @@ static void pr_CLGP(long (*A)[COL_CLGP],long n,long p)
 
      flag_first=1;
      if(flag_done==0)
-        pari_err(e_MISC,"This is a very interesting example.\r\nWe could not find an upper bound of the class number.\r\n");
+        pari_err(e_MISC,"This is a very interesting example.\nWe could not find an upper bound of the class number.\n");
      /*
      *  A[i][BND]=0
      */
      else if(pow==0)
-         pari_printf("%d-part of class group is (1)\r\n",p);
+         pari_printf("%d-part of class group is (1)\n",p);
      /*
      *  A[i][BND]=0,1
      */
@@ -1378,14 +1378,14 @@ static void pr_CLGP(long (*A)[COL_CLGP],long n,long p)
                 {if(flag_first) {pari_printf("(");flag_first=0;}
                  else pari_printf(",");
                  pari_printf("%d",p);}}
-         pari_printf(")\r\n");}
+         pari_printf(")\n");}
      /*
      *  A[i][BND]=0,1,2,...
      */
      else
         {pow=0;
          for(i=0;i<n;i++) if(A[i][BND]) pow+=A[i][DUP]*A[i][BND];
-         pari_printf("%d-part of the class number is %s %d^%d\r\n",
+         pari_printf("%d-part of the class number is %s %d^%d\n",
                 p,flag_exact?"exactly":"probably",p,pow);}}
 
 static long K_is_real(GEN y)
@@ -1421,12 +1421,12 @@ void _pr_clgp(GEN z,long flag)
 
      f_first=1;
      if(f_done==0)
-        pari_err(e_MISC,"This is a very interesting example. We could not find an upper bound of the class number.\r\n");
+        pari_err(e_MISC,"This is a very interesting example. We could not find an upper bound of the class number.\n");
      /*
      *  A[i][BND]=0
      */
      else if(pow==0)
-         pari_printf("%Pd-part of class group is (1)\r\n",p);
+         pari_printf("%Pd-part of class group is (1)\n",p);
      /*
      *  A[i][BND]=0,1
      */
@@ -1442,7 +1442,7 @@ void _pr_clgp(GEN z,long flag)
                 {if(f_first) {pari_printf("(");f_first=0;}
                  else pari_printf(",");
                  pari_printf("%Pd",p);}}
-         pari_printf(")\r\n");}
+         pari_printf(")\n");}
      /*
      *  A[i][BND]=0,1,2,...
      */
@@ -1453,12 +1453,12 @@ void _pr_clgp(GEN z,long flag)
                 (flag==1 && K_is_real(gel(z,i+2)))) continue;
              if(itos(gmael(z,i+2,BND+1)))
                pow+=itos(gmael(z,i+2,DUP+1))*itos(gmael(z,i+2,BND+1));}
-         pari_printf("%Pd-part of the class number is %s %Pd^%d\r\n",
+         pari_printf("%Pd-part of the class number is %s %Pd^%d\n",
                 p,f_exact?"exactly":"probably",p,pow);}}
 
 void pr_clgp(GEN z)
 {    long deg,cond,n_K,n_conj,*gr,h,s;
-     if(z==NULL) {pari_printf("F=Q\r\n");return;}
+     if(z==NULL) {pari_printf("F=Q\n");return;}
      deg=itos(gmael(z,1,2));
      cond=itos(gmael(z,1,3));
      gr=gmael(z,1,4)+1;
@@ -1470,21 +1470,21 @@ void pr_clgp(GEN z)
                 s?"a real":"an imaginary",deg);
      factorization(cond);
      pari_printf(", G(F/Q)=");pr_group(gr);
-     pari_printf("F has %ld cyclic subfield%s except for Q.\r\n",
+     pari_printf("F has %ld cyclic subfield%s except for Q.\n",
                      n_K,n_K>1?"s":"");
-     pari_printf("A(F) is decomposed into %ld direct factors.\r\n",n_conj);
+     pari_printf("A(F) is decomposed into %ld direct factors.\n",n_conj);
      _pr_clgp(z,0);_pr_clgp(z,1);}
 
 static void check_sub(long **S,long n)
 {    int i,j;
      for(i=0;i<n;i++) for(j=i+1;j<n;j++)
-     if(cmparray(S[i],S[j])==0) pari_printf("S[%ld]=S[%ld]\r\n",i,j);}
+     if(cmparray(S[i],S[j])==0) pari_printf("S[%ld]=S[%ld]\n",i,j);}
 
 GEN pclgp1(GEN p, long f, long *H0, long flag)
 {    long i,j,n,x,y,d,s,e,n_f,n_g,q,h,hF,h1,h2,hd,he,gen;
      long *H1,*H2,**HD,**HE,**Sub,gen2[2],**MinPols;GEN z;GEN *GMinPols;
      if(equalis(p,2) || isprime(p)==0)
-        pari_err(e_MISC,"p=%Pd is not odd prime\r\n",p);
+        pari_err(e_MISC,"p=%Pd is not odd prime\n",p);
      set_p_f(p,f);
      G=pari_calloc(sizeof(long)*f);
      OrderG=set_G(G,f);
@@ -1492,10 +1492,10 @@ GEN pclgp1(GEN p, long f, long *H0, long flag)
      OrderH=h;
      H=pari_calloc(sizeof(long)*h);memcpy(H,H0,sizeof(long)*h);
      if(OrderG==OrderH)
-        {if(flag&1) pari_printf("F=Q\r\n");
+        {if(flag&1) pari_printf("F=Q\n");
          z=NULL;goto END;}
      DegF=OrderG/OrderH;
-     if(dvdsi(DegF,p)) pari_err(e_MISC,"p=%Pd divides [F:Q]=%ld\r\n",p,DegF);
+     if(dvdsi(DegF,p)) pari_err(e_MISC,"p=%Pd divides [F:Q]=%ld\n",p,DegF);
      s=srh_1(H,h,f);
      if(flag&1)
         {pari_printf("F is %s abelian field, deg(F)=%ld, ",
@@ -1572,7 +1572,7 @@ GEN pclgp1(GEN p, long f, long *H0, long flag)
         {if(include(Sub,n_f,j)) continue;
          memmove(Sub[n_f++],Sub[j],sizeof(long)*(Sub[j][0]+1));}
      if(flag&1)
-        pari_printf("F has %ld cyclic subfield%s except for Q.\r\n",
+        pari_printf("F has %ld cyclic subfield%s except for Q.\n",
                         n_f,n_f>1?"s":"");
      /* check_sub(Sub,n_f); */
 
@@ -1580,7 +1580,7 @@ GEN pclgp1(GEN p, long f, long *H0, long flag)
      for(i=0;i<n_f;i++)
         {d=DegF/Sub[i][0];NumConj+=phi(d)/order_f_z(d,p);}
      if(flag&1)
-        pari_printf("A(F) is decomposed into %ld direct factors.\r\n",NumConj);
+        pari_printf("A(F) is decomposed into %ld direct factors.\n",NumConj);
 
      /*
      *          from elt. rep. to element
@@ -1633,9 +1633,9 @@ GEN pclgp1(GEN p, long f, long *H0, long flag)
          HD_to_HE(HD[i],hd,HE[i],e);
          y=srh_1(HE[i],he,e);
          if((gen=srh_gen_H(HE[i],he,e,d))<0)
-                pari_err(e_MISC,"failed to find a generator\r\n");
+                pari_err(e_MISC,"failed to find a generator\n");
          if(flag&2)
-            pari_printf("  handling %s cyclic subfield K, deg(K)=%ld, cond(K)=%ld\r\n",
+            pari_printf("  handling %s cyclic subfield K, deg(K)=%ld, cond(K)=%ld\n",
                         y?"a real":"an imaginary",d,e);
          pclgp_cyc(p,e,HE[i],he,d,gen,y);}
      /* pr_CLGP(CLGP,NumConj,p); */
@@ -1660,7 +1660,7 @@ END :pari_free(H);pari_free(G);return(z);}
 GEN pclgp0(GEN p, long f, long *A,long flag)
 {    long i;GEN z;
      for(i=0;A[i];i++)
-        if(gcd(f,A[i])>1) pari_err(e_MISC,"gcd(%ld,%ld)>1\r\n",f,A[i]);
+        if(gcd(f,A[i])>1) pari_err(e_MISC,"gcd(%ld,%ld)>1\n",f,A[i]);
      set_H(f,A);
      z=pclgp1(p,f,H0,flag);
      pari_free(H0);return(z);}
