@@ -127,8 +127,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #define mmlt(x,y,m)     Fl_mul((x)%m,(y)%m,m)
 
-static long OrderG,OrderH,NumConj,ConjPos;
-static long DegF,CondF,RankF,NumCycFld,start_pow,max_pow;
+static long NumConj, ConjPos, start_pow,max_pow;
 static long *G,*H,*H0,*HF,*MinPol,*C,*T,*Chi,*Gen,*Deg;
 static long (*CLGP)[COL_CLGP];
 static GEN GMinPol,*GT,PriPowMax;
@@ -614,37 +613,57 @@ static void tran_ij(long *I,long *q,long r,long k)
 *       Sub[n]:d,a_1,a_2,...,a_d
 *       H={a_1,a_2,...,a_d}, |H|=d, G/H:cyclic
 */
-static void get_factor_r(long **Sub,long *Q)
-{    long i,j,r,k1,k2,l,q,x,*I,*J,*E;
-     for(q=1,r=0;Q[r];r++) q*=Q[r];     /* q=|G|, r=rank(G) */
-     E=pari_calloc(sizeof(long)*r);
-     I=pari_calloc(sizeof(long)*r);
-     J=pari_calloc(sizeof(long)*r);
-     for(i=0;i<r;i++) E[i]=Q[0]/Q[i];
-     k1=0;
-     for(i=1;i<q;i++)
-        {tran_ij(I,Q,r,i);
-         if(I[0] && Q[0]%I[0]) continue;
-         k2=0;
-         for(j=0;j<q;j++)
-            {tran_ij(J,Q,r,j);
-             x=0;
-             for(l=0;l<r;l++) x+=I[l]*J[l]*E[l];
-             if(x%Q[0]==0) Sub[k1][++k2]=j;}
-         Sub[k1][0]=k2;k1++;}
-     pari_free(J);pari_free(I);pari_free(E);}
+static void get_factor_r(long **Sub,long *Q, long RankF)
+{
+  if(RankF==1)
+     get_factor_1(Sub,Deg);
+  else if(RankF==2)
+     get_factor_2(Sub,Deg);
+  else if(RankF==3)
+     get_factor_3(Sub,Deg);
+  else
+  {
+    long i,j,r,k1,k2,l,q,x,*I,*J,*E;
+    for(q=1,r=0;Q[r];r++) q*=Q[r];     /* q=|G|, r=rank(G) */
+    E=pari_calloc(sizeof(long)*r);
+    I=pari_calloc(sizeof(long)*r);
+    J=pari_calloc(sizeof(long)*r);
+    for(i=0;i<r;i++) E[i]=Q[0]/Q[i];
+    k1=0;
+    for(i=1;i<q;i++)
+       {tran_ij(I,Q,r,i);
+        if(I[0] && Q[0]%I[0]) continue;
+        k2=0;
+        for(j=0;j<q;j++)
+           {tran_ij(J,Q,r,j);
+            x=0;
+            for(l=0;l<r;l++) x+=I[l]*J[l]*E[l];
+            if(x%Q[0]==0) Sub[k1][++k2]=j;}
+        Sub[k1][0]=k2;k1++;}
+    pari_free(J);pari_free(I);pari_free(E);
+  }
+}
 
 static void rep_to_ele_r(long **Sub,long n_f,long *Q,long *Gen,long f,long r)
 {    long i,j,d,n,x,*J;
-     J=pari_calloc(sizeof(long)*r);
-     for(n=0;n<n_f;n++)
-        {d=Sub[n][0];   /* d=|H| */
-         for(i=1;i<=d;i++)
-            {tran_ij(J,Q,r,Sub[n][i]);
-             x=1;
-             for(j=0;j<r;j++) x=Fl_mul(x,mpow(Gen[j],J[j],f),f);
-             Sub[n][i]=x;}}
-     pari_free(J);}
+  if(r==1)
+     rep_to_ele_1(Sub,n_f,Deg,Gen,f);
+  else if(r==2)
+     rep_to_ele_2(Sub,n_f,Deg,Gen,f);
+  else if(r==3)
+     rep_to_ele_3(Sub,n_f,Deg,Gen,f);
+  else {
+   J=pari_calloc(sizeof(long)*r);
+   for(n=0;n<n_f;n++)
+      {d=Sub[n][0];   /* d=|H| */
+       for(i=1;i<=d;i++)
+          {tran_ij(J,Q,r,Sub[n][i]);
+           x=1;
+           for(j=0;j<r;j++) x=Fl_mul(x,mpow(Gen[j],J[j],f),f);
+           Sub[n][i]=x;}}
+   pari_free(J);
+  }
+}
 
 static long cmparray(long *A1,long *A2)
 {    long i,n;
@@ -1116,10 +1135,8 @@ END: ConjPos+=n_conj;
      /* pari_printf("%d/%d\n",ConjPos,NumConj); */
      pari_free(C);pari_free(T);pari_free(Chi);}
 
-/*
-*       H ¢¾ G=(Z/fZ)^*, F<-->H, deg(F)=n, G/H=<g>, s=0,1<-->F:imag,real
-*       d=[Q_p(¦Æ_n):Q_p]
-*/
+/* H < G=(Z/fZ)^*, F<-->H, deg(F)=n, G/H=<g>, s=0,1<-->F:imag,real
+ * d = [Q_p(zeta_n) : Q_p] */
 static void
 pclgp_cyc(GEN p,long f,long *H,long h,long n,long g,long s)
 {
@@ -1158,7 +1175,9 @@ static GEN ary2vec(long *C,long n)
   return z;
 }
 
-static GEN CLGP_to_GEN(long (*A)[COL_CLGP], GEN p)
+static GEN
+CLGP_to_GEN(long (*A)[COL_CLGP], GEN p,
+            long DegF, long CondF, long RankF, long NumCycFld)
 {
   long i, n = NumConj;
   GEN y, z = cgetg(n+2,t_VEC);
@@ -1356,173 +1375,160 @@ static void check_sub(long **S,long n)
      if(cmparray(S[i],S[j])==0) pari_printf("S[%ld]=S[%ld]\n",i,j);}
 
 GEN pclgp1(GEN p, long f, long *H0, long flag)
-{    long i,j,n,x,y,d,s,e,n_f,n_g,q,h,hF,h1,h2,hd,he,gen;
-     long *H1,*H2,**HD,**HE,**Sub,gen2[2], **MinPols = NULL;
-     GEN z, *GMinPols = NULL;
-     if(equalis(p,2) || isprime(p)==0)
-        pari_err(e_MISC,"p=%Pd is not odd prime\n",p);
-     set_p_f(p,f);
-     G=pari_calloc(sizeof(long)*f);
-     OrderG=set_G(G,f);
-     for(h=0;H0[h];h++);
-     OrderH=h;
-     H=pari_calloc(sizeof(long)*h);memcpy(H,H0,sizeof(long)*h);
-     if(OrderG==OrderH)
-        {if(flag&1) pari_printf("F=Q\n");
-         z=NULL;goto END;}
-     DegF=OrderG/OrderH;
-     if(dvdsi(DegF,p)) pari_err(e_MISC,"p=%Pd divides [F:Q]=%ld\n",p,DegF);
-     s=srh_1(H,h,f);
-     if(flag&1)
-        {pari_printf("F is %s abelian field, deg(F)=%ld, ",
-                        s?"a real":"an imaginary",DegF);
-         pari_flush();}
-     f=CondF=cond_f_H(G,f,H,h);                 /* new f */
-     hF=eulerphiu(CondF)/DegF;                        /* new h */
-     HF=pari_calloc(sizeof(long)*hF);
-     HD_to_HE(H,h,HF,CondF);                    /* save H to HF */
-     h=OrderH=hF;
-     if(flag&1)
-        {pari_printf("cond(F)=");
-         factorization(CondF);
-         pari_printf(", ");pari_flush();}
+{
+  long OrderG, OrderH, CondF, DegF, RankF, NumCycFld;
+  long i,j,n,x,y,d,s,e,n_f,n_g,q,h,hF,h1,h2,hd,he,gen;
+  long *H1,*H2, **HD, **HE, **Sub, gen2[2], **MinPols = NULL;
+  GEN z, *GMinPols = NULL;
+  if (equaliu(p,2) || isprime(p)==0)
+     pari_err(e_MISC,"p=%Pd is not odd prime\n",p);
+  set_p_f(p,f);
+  G=pari_calloc(sizeof(long)*f);
+  OrderG=set_G(G,f);
+  for(h=0;H0[h];h++);
+  OrderH=h;
+  H=pari_calloc(sizeof(long)*h);memcpy(H,H0,sizeof(long)*h);
+  if(OrderG==OrderH)
+     {if(flag&1) pari_printf("F=Q\n");
+      z=NULL;goto END;}
+  DegF=OrderG/OrderH;
+  if(dvdsi(DegF,p)) pari_err(e_MISC,"p=%Pd divides [F:Q]=%ld\n",p,DegF);
+  s=srh_1(H,h,f);
+  if(flag&1)
+     {pari_printf("F is %s abelian field, deg(F)=%ld, ",
+                     s?"a real":"an imaginary",DegF);
+      pari_flush();}
+  f=CondF=cond_f_H(G,f,H,h);                 /* new f */
+  hF=eulerphiu(CondF)/DegF;                        /* new h */
+  HF=pari_calloc(sizeof(long)*hF);
+  HD_to_HE(H,h,HF,CondF);                    /* save H to HF */
+  h=OrderH=hF;
+  if(flag&1)
+     {pari_printf("cond(F)=");
+      factorization(CondF);
+      pari_printf(", ");pari_flush();}
 
-     /*
-     *          Now we work with new f,G,h,H
-     */
-     pari_free(H);pari_free(G);
-     G=pari_calloc(sizeof(long)*f);
-     H=pari_calloc(sizeof(long)*h);
-     OrderG=set_G(G,f);
-     memcpy(H,HF,sizeof(long)*h);
+  /*
+  *          Now we work with new f,G,h,H
+  */
+  pari_free(H);pari_free(G);
+  G=pari_calloc(sizeof(long)*f);
+  H=pari_calloc(sizeof(long)*h);
+  OrderG=set_G(G,f);
+  memcpy(H,HF,sizeof(long)*h);
 
-     Gen=pari_calloc(sizeof(long)*30);
-     Deg=pari_calloc(sizeof(long)*30);
+  Gen=pari_calloc(sizeof(long)*30);
+  Deg=pari_calloc(sizeof(long)*30);
 
-     /*
-     *          group structure and generators
-     *          G/H=<a1><a2>...<ar>, q1=|<a1>|, q2=|<a2>|,...
-     *          qr | ... q2 | q1
-     */
-     h1=h;H1=pari_calloc(sizeof(long)*h1);memcpy(H1,H,sizeof(long)*h);
-     for(RankF=0;srh_max_order(gen2,f,H1,h1);RankF++)
-        {x=gen2[0];n=gen2[1];
-         x=conv_min_order(f,H1,h1,H,h,x,n);
-         Gen[RankF]=x;
-         Deg[RankF]=n;
-         h2=h1*n;H2=pari_calloc(sizeof(long)*h2);
-         set_newH(H2,f,H1,h1,x,n);
-         pari_free(H1);H1=H2;h1=h2;}
-     pari_free(H1);
-     Gen[RankF]=Deg[RankF]=0;
-     if(flag&1) {pari_printf("G(F/Q)=");pr_group(Deg);}
+  /*
+  *          group structure and generators
+  *          G/H=<a1><a2>...<ar>, q1=|<a1>|, q2=|<a2>|,...
+  *          qr | ... q2 | q1
+  */
+  h1=h;H1=pari_calloc(sizeof(long)*h1);memcpy(H1,H,sizeof(long)*h);
+  for(RankF=0;srh_max_order(gen2,f,H1,h1);RankF++)
+     {x=gen2[0];n=gen2[1];
+      x=conv_min_order(f,H1,h1,H,h,x,n);
+      Gen[RankF]=x;
+      Deg[RankF]=n;
+      h2=h1*n;H2=pari_calloc(sizeof(long)*h2);
+      set_newH(H2,f,H1,h1,x,n);
+      pari_free(H1);H1=H2;h1=h2;}
+  pari_free(H1);
+  Gen[RankF]=Deg[RankF]=0;
+  if(flag&1) {pari_printf("G(F/Q)=");pr_group(Deg);}
 
-     /*
-     *          find all H1 s.t. H subset H1 subset G, G/H1:cyclic
-     *          as kernel of characters of G/H.
-     *          H1=G is excluded.
-     */
-     q=Deg[0];n_g=numdivu(Deg[0]);
-     for(i=1;i<RankF;i++) {q*=Deg[i];n_g*=Deg[i];}
-     n_g--;
-     Sub=pari_calloc(sizeof(long *)*n_g);
-     for(i=0;i<n_g;i++) Sub[i]=pari_calloc(sizeof(long)*(q+1));
-     if(RankF==1)
-        get_factor_1(Sub,Deg);
-     else if(RankF==2)
-        get_factor_2(Sub,Deg);
-     else if(RankF==3)
-        get_factor_3(Sub,Deg);
-     else
-        get_factor_r(Sub,Deg);
+  /*
+  *          find all H1 s.t. H subset H1 subset G, G/H1:cyclic
+  *          as kernel of characters of G/H.
+  *          H1=G is excluded.
+  */
+  q=Deg[0];n_g=numdivu(Deg[0]);
+  for(i=1;i<RankF;i++) {q*=Deg[i];n_g*=Deg[i];}
+  n_g--;
+  Sub=pari_calloc(sizeof(long *)*n_g);
+  for(i=0;i<n_g;i++) Sub[i]=pari_calloc(sizeof(long)*(q+1));
+  get_factor_r(Sub,Deg, RankF);
 
-     /*
-     *          exclude duplications
-     */
-     n_f=0;
-     for(j=0;j<n_g;j++)
-        {if(include(Sub,n_f,j)) continue;
-         memmove(Sub[n_f++],Sub[j],sizeof(long)*(Sub[j][0]+1));}
-     if(flag&1)
-        pari_printf("F has %ld cyclic subfield%s except for Q.\n",
-                        n_f,n_f>1?"s":"");
-     /* check_sub(Sub,n_f); */
+  /*
+  *          exclude duplications
+  */
+  n_f=0;
+  for(j=0;j<n_g;j++)
+     {if(include(Sub,n_f,j)) continue;
+      memmove(Sub[n_f++],Sub[j],sizeof(long)*(Sub[j][0]+1));}
+  if(flag&1)
+     pari_printf("F has %ld cyclic subfield%s except for Q.\n",
+                     n_f,n_f>1?"s":"");
+  /* check_sub(Sub,n_f); */
 
-     NumCycFld=n_f;NumConj=0;
-     for(i=0;i<n_f;i++)
-        {d=DegF/Sub[i][0];NumConj+=eulerphiu(d)/order_f_z(d,p);}
-     if(flag&1)
-        pari_printf("A(F) is decomposed into %ld direct factors.\n",NumConj);
+  NumCycFld=n_f;NumConj=0;
+  for(i=0;i<n_f;i++)
+     {d=DegF/Sub[i][0];NumConj+=eulerphiu(d)/order_f_z(d,p);}
+  if(flag&1)
+     pari_printf("A(F) is decomposed into %ld direct factors.\n",NumConj);
 
-     /*
-     *          from elt. rep. to element
-     */
-     if(RankF==1)
-        rep_to_ele_1(Sub,n_f,Deg,Gen,f);
-     else if(RankF==2)
-        rep_to_ele_2(Sub,n_f,Deg,Gen,f);
-     else if(RankF==3)
-        rep_to_ele_3(Sub,n_f,Deg,Gen,f);
-     else
-        rep_to_ele_r(Sub,n_f,Deg,Gen,f,RankF);
-     HD=pari_calloc(sizeof(long *)*n_f);
-     HE=pari_calloc(sizeof(long *)*n_f);
-     if(_flag.p)
-        GMinPols=pari_calloc(sizeof(GEN)*n_f);
-     else
-        MinPols=pari_calloc(sizeof(long *)*n_f);
-     /*
-     *          set a minimal polynomial of zeta_d over Q_p, where d=[K:Q].
-     */
-     for(i=0;i<n_f;i++)
-        {HD[i]=pari_calloc(sizeof(long)*Sub[i][0]*OrderH);
-         set_HD2(HD[i],Sub[i],H,OrderH,f);
-         d=DegF/Sub[i][0];
-         if(_flag.p)
-           {GMinPols[i]=set_minpol_l(d,p,max_pow);}
-         else
-           {MinPols[i]=pari_calloc(sizeof(long)*(d+2));
-            set_minpol_s(MinPols[i],d,itou(p),max_pow);}}
-     CLGP=pari_calloc(sizeof(long)*COL_CLGP*NumConj);
-     set_CLGP(CLGP,NumConj);
+  /*
+  *          from elt. rep. to element
+  */
+  rep_to_ele_r(Sub,n_f,Deg,Gen,f,RankF);
+  HD=pari_calloc(sizeof(long *)*n_f);
+  HE=pari_calloc(sizeof(long *)*n_f);
+  if(_flag.p)
+     GMinPols=pari_calloc(sizeof(GEN)*n_f);
+  else
+     MinPols=pari_calloc(sizeof(long *)*n_f);
+  /*
+  *          set a minimal polynomial of zeta_d over Q_p, where d=[K:Q].
+  */
+  for(i=0;i<n_f;i++)
+     {HD[i]=pari_calloc(sizeof(long)*Sub[i][0]*OrderH);
+      set_HD2(HD[i],Sub[i],H,OrderH,f);
+      d=DegF/Sub[i][0];
+      if(_flag.p)
+        {GMinPols[i]=set_minpol_l(d,p,max_pow);}
+      else
+        {MinPols[i]=pari_calloc(sizeof(long)*(d+2));
+         set_minpol_s(MinPols[i],d,itou(p),max_pow);}}
+  CLGP=pari_calloc(sizeof(long)*COL_CLGP*NumConj);
+  set_CLGP(CLGP,NumConj);
 
-     /*
-     *          find conductor e of cyclic subfield K and set
-     *          the subgroup HE of (Z/eZ)^* corresponding to K.
-     */
-     ConjPos=0;
-     for(i=0;i<n_f;i++)
-        {hd=Sub[i][0]*OrderH;
-         if(_flag.p==0) MinPol=MinPols[i];
-         else GMinPol=GMinPols[i];
-         d=DegF/Sub[i][0];e=cond_f_H(G,f,HD[i],hd);
-         he=eulerphiu(e)/d;
-         HE[i]=pari_calloc(sizeof(long)*he);
-         HD_to_HE(HD[i],hd,HE[i],e);
-         y=srh_1(HE[i],he,e);
-         if((gen=srh_gen_H(HE[i],he,e,d))<0)
-                pari_err(e_MISC,"failed to find a generator\n");
-         if(flag&2)
-            pari_printf("  handling %s cyclic subfield K, deg(K)=%ld, cond(K)=%ld\n",
-                        y?"a real":"an imaginary",d,e);
-         pclgp_cyc(p,e,HE[i],he,d,gen,y);}
-     /* pr_CLGP(CLGP,NumConj,p); */
-     z=CLGP_to_GEN(CLGP,p);
+  /*
+  *          find conductor e of cyclic subfield K and set
+  *          the subgroup HE of (Z/eZ)^* corresponding to K.
+  */
+  ConjPos=0;
+  for(i=0;i<n_f;i++)
+     {hd=Sub[i][0]*OrderH;
+      if(_flag.p==0) MinPol=MinPols[i];
+      else GMinPol=GMinPols[i];
+      d=DegF/Sub[i][0];e=cond_f_H(G,f,HD[i],hd);
+      he=eulerphiu(e)/d;
+      HE[i]=pari_calloc(sizeof(long)*he);
+      HD_to_HE(HD[i],hd,HE[i],e);
+      y=srh_1(HE[i],he,e);
+      if((gen=srh_gen_H(HE[i],he,e,d))<0)
+             pari_err(e_MISC,"failed to find a generator\n");
+      if(flag&2)
+         pari_printf("  handling %s cyclic subfield K, deg(K)=%ld, cond(K)=%ld\n",
+                     y?"a real":"an imaginary",d,e);
+      pclgp_cyc(p,e,HE[i],he,d,gen,y);}
+  /* pr_CLGP(CLGP,NumConj,p); */
+  z=CLGP_to_GEN(CLGP,p, DegF, CondF, RankF, NumCycFld);
 
-     pari_free(CLGP);
-     if(_flag.p)
-        {/* for(i=0;i<n_f;i++) pari_free(GMinPols[i]); */
-         pari_free(GMinPols);}
-     else
-        {for(i=0;i<n_f;i++) pari_free(MinPols[i]);
-         pari_free(MinPols);}
-     for(i=0;i<n_f;i++) pari_free(HE[i]);
-     pari_free(HE);
-     for(i=0;i<n_f;i++) pari_free(HD[i]);
-     pari_free(HD);
-     for(i=0;i<n_g;i++) pari_free(Sub[i]);
-     pari_free(Sub);
-     pari_free(Deg);pari_free(Gen);pari_free(HF);
+  pari_free(CLGP);
+  if(_flag.p)
+      pari_free(GMinPols);
+  else
+     {for(i=0;i<n_f;i++) pari_free(MinPols[i]);
+      pari_free(MinPols);}
+  for(i=0;i<n_f;i++) pari_free(HE[i]);
+  pari_free(HE);
+  for(i=0;i<n_f;i++) pari_free(HD[i]);
+  pari_free(HD);
+  for(i=0;i<n_g;i++) pari_free(Sub[i]);
+  pari_free(Sub);
+  pari_free(Deg);pari_free(Gen);pari_free(HF);
 END :pari_free(H);pari_free(G);return(z);}
 
 GEN pclgp0(GEN p, long f, long *A,long flag)
