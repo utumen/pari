@@ -108,8 +108,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 *       If all y[7]==1 and all y[6]<=1, then we are in the case 4.
 */
 
-#include <gmp.h>
-#include <pari.h>
+#include "pari.h"
 
 #define DEG             0
 #define CND             1
@@ -963,36 +962,46 @@ static long cyc_real_sl(long p,long f,long n,long j,long k,long pow,GEN el,long 
      return(eq?0:1);}
 
 static long cyc_real_ll(GEN p,long f,long n,long j,long k,long pow,GEN el,long *H,long h,long g)
-{    int eq;long i,m,si,y;GEN g_el,t,z,x,x0,pn,el1,elf,elp;
-     CLGP[k][DEG]=n;
-     CLGP[k][CND]=f;
-     CLGP[k][GENK]=g;
-     CLGP[k][DUP]=order_f_z(n,p);
-     CLGP[k][CNJ]=j;
-     CLGP[k][SUB]=(long)H;
-     CLGP[k][POL]=(long)GMinPol;
-        /* elf=(el-1)/f, elp=(el-1)/pn, z=(g_el^elf)%el */
-     pn=powiu(p,pow);
-     g_el=proot_i(el);el1=subiu(el,1);
-     elf=diviuexact(el1,f);elp=diviiexact(el1,pn);z=Fp_pow(g_el,elf,el);
-     x=utoi(1);
-     /*
-     *          Since double for() loop has phi(f) iterations,
-     *          PARI stack may overflow.
-     */
-     for(i=0;i<n;i++)
-        {si=mpow(g,i,f);x0=utoi(1);
-         for(m=0;m<h;m++)
-            {y=smmlt(H[m],si,f);
-             t=subiu(Fp_powu(z,y,el),1);                /* t=(z^y)%el-1 */
-             x0=Fp_mul(x0,t,el);}                       /* x0=(x0*(z^y-1))%el */
-         t=Fp_pow(x0,GT[smmlt(i,j,n)],el);      /* t=(x0^T[(i*j)%n])%el */
-         x=Fp_mul(x,t,el);}                     /* x=(x*t)%el */
-     x=Fp_pow(x,elp,el);        /* x=mpow(x,(el-1)/pn,el) */
-     if((eq=equalis(x,1))==0) /* x!=1 */
-        {CLGP[k][BND]=pow-1;
-         CLGP[k][SGN]=(pow==1)?EXACT:PROB;}
-     return(eq?0:1);}
+{
+  GEN g_el,z,x,pn,el1,elf,elp;
+  long i,m;
+  int eq;
+  pari_sp av0 = avma, av;
+  CLGP[k][DEG]=n;
+  CLGP[k][CND]=f;
+  CLGP[k][GENK]=g;
+  CLGP[k][DUP]=order_f_z(n,p);
+  CLGP[k][CNJ]=j;
+  CLGP[k][SUB]=(long)H;
+  CLGP[k][POL]=(long)GMinPol;
+     /* elf=(el-1)/f, elp=(el-1)/pn, z=(g_el^elf)%el */
+  pn = powiu(p,pow);
+  g_el = proot_i(el);
+  el1 = subiu(el,1);
+  elf = diviuexact(el1,f);
+  elp = diviiexact(el1,pn);
+  z = Fp_pow(g_el,elf,el);
+  av = avma; x = gen_1;
+  for (i=0; i < n; i++)
+  {
+    long si = mpow(g,i,f);
+    GEN t, x0 = gen_1;
+    for(m=0;m<h;m++)
+    {
+      long y = smmlt(H[m],si,f);
+      x0 = Fp_mul(x0, subiu(Fp_powu(z,y,el),1), el); /* x0=(x0*(z^y-1))%el */
+    }
+    t = Fp_pow(x0,GT[smmlt(i,j,n)],el);      /* t=(x0^T[(i*j)%n])%el */
+    x = Fp_mul(x,t,el);                      /* x=(x*t)%el */
+    x = gerepileuptoleaf(av, x);
+  }
+  x = Fp_pow(x,elp,el);        /* x=mpow(x,(el-1)/pn,el) */
+  avma = av0;
+  if (equali1(x)) return 0;
+  CLGP[k][BND]=pow-1;
+  CLGP[k][SGN]=(pow==1)?EXACT:PROB;
+  return 1;
+}
 
 static long srh_x(long *T,long n,long x)
 {    for(;x<n;x++) if(T[x]==0) break;
@@ -1061,15 +1070,25 @@ static GEN set_ber_sl(long f,long d,long j)
 *       f>2^32 && p^max_pow>2^64
 */
 static GEN set_ber_ll(long f,long d,long j)
-{    long i,n;GEN z;
-     z=cgetg(d+2,t_POL);
-     for(i=0;i<d;i++) z[i+2]=(long)gen_0;
-     for(i=1;i<f;i++)
-        {if(Chi[i]>=0) {n=(Chi[i]*j)%d+2;z[n]=(long)addiu((GEN)z[n],i);}}
-     for(i=d-1;i>=0;i--) if(signe((GEN)z[i+2])) break;
-     z[0] = evaltyp(t_POL) | evallg(i+3);
-     z[1] = evalsigne(1) | evallgefint(i+3);
-     return(z);}
+{
+  pari_sp av = avma;
+  long i;
+  GEN z = cgetg(d+2,t_POL);
+  z[1] = evalsigne(1) | evalvarn(0);
+  for (i=0; i<d; i++) gel(z,i+2) = gen_0;
+  for (i=1; i<f; i++)
+    if (Chi[i] >= 0)
+    {
+      long n = (Chi[i]*j)%d + 2;
+      gel(z,n) = addiu(gel(z,n), i);
+      if (gc_needed(av,1))
+      {
+        if (DEBUGMEM>1) pari_warn(warnmem,"set_ber: i = %ld/%ld", i,f);
+        z = gerepilecopy(av, z);
+      }
+    }
+  return gerepilecopy(av, normalizepol(z));
+}
 
 /*
 *       B=B[1]+B[2]*zeta_d+...+B[n+1]*zeta_d^n, n=B[0]
@@ -1104,16 +1123,22 @@ static void norm_ber(long *X,long *B,long d,long p,long pow)
      for(i=1;i<e;i++)
         {conj_ber(B,d,p,pn);polmlt(X,X,B,pn);polmod(X,MinPol,pn);}}
 
-static GEN norm_ber_l(GEN B,long d,GEN p,long pow)
-{    long i,e;GEN pn,X,B2;
-     e=order_f_z(d,p);pn=powiu(p,pow);
-     X=B;
-     for(i=1;i<e;i++)
-        {B2=conj_ber_l(B,d,p,pn);
-        X=FpX_mul(X,B2,pn);B=B2;
-        X=FpX_rem(X,GMinPol,pn);
-        }
-     return(X);}
+static GEN
+norm_ber_l(GEN B, long d, GEN p, long pow)
+{
+  long i, e = order_f_z(d,p);
+  GEN X = B, pn = powiu(p,pow);
+  long vN = Z_pval(ZpX_reduced_resultant(GMinPol, B, p, pn), p);
+  for (i=1; i<e; i++)
+  {
+    B = conj_ber_l(B, d, p, pn);
+    X = FpX_mul(X, B, pn);
+    X = FpX_rem(X, GMinPol, pn);
+  }
+  if ((degpol(X) < 0 && vN < pow) || degpol(X) == 0 && vN != Z_pval(gel(X,2),p))
+    pari_err_BUG("norm_ber_l");
+  return X;
+}
 
 /*
 *       return 1 if an upper bound was found, otherwise return 0.

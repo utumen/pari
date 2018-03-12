@@ -1,1 +1,3 @@
+default(parisize,"32M");
 pclgpsubcyclo(3,22220,[1],3); 0;
+pclgpsubcyclo(nextprime(2^64),22220,[1],3); 0;
