@@ -1542,7 +1542,8 @@ GEN pclgp0(GEN p, long f, long *A,long flag)
 GEN
 pclgpsubcyclo(GEN p, GEN f, GEN H, long flag)
 {
+  pari_sp av = avma;
   if (typ(H) != t_VECSMALL) H = gtovecsmall(H);
   H = vecsmall_append(H, 0);
-  return pclgp0(p, itos(f), H+1, flag);
+  return gerepilecopy(av, pclgp0(p, itos(f), H+1, flag));
 }
