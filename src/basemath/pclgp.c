@@ -1124,20 +1124,13 @@ static void norm_ber(long *X,long *B,long d,long p,long pow)
         {conj_ber(B,d,p,pn);polmlt(X,X,B,pn);polmod(X,MinPol,pn);}}
 
 static GEN
-norm_ber_l(GEN B, long d, GEN p, long pow)
+val_norm_ber_l(GEN B, long d, GEN p, long pow)
 {
-  long i, e = order_f_z(d,p);
-  GEN X = B, pn = powiu(p,pow);
-  long vN = Z_pval(ZpX_reduced_resultant(GMinPol, B, p, pn), p);
-  for (i=1; i<e; i++)
-  {
-    B = conj_ber_l(B, d, p, pn);
-    X = FpX_mul(X, B, pn);
-    X = FpX_rem(X, GMinPol, pn);
-  }
-  if ((degpol(X) < 0 && vN < pow) || degpol(X) == 0 && vN != Z_pval(gel(X,2),p))
-    pari_err_BUG("norm_ber_l");
-  return X;
+  pari_sp av = avma;
+  GEN pn = powiu(p,pow);
+  GEN N = ZpX_reduced_resultant(GMinPol, B, p, pn); /* Norm_Qp B */
+  long v = signe(N)? Z_pval(N, p): -1;
+  avma = av; return v;
 }
 
 /*
@@ -1215,11 +1208,8 @@ static long cyc_imag_l(GEN p,long f,long n,long j,long k,long pow,long g,long *H
              else pari_err(e_MISC,"failed to set Bernoulli number.");}
          pow--;}
      if(degree(B)<0) return(0);         /* B=0 (mod p^pow) */
-     X=norm_ber_l(B,n,p,pow);   /* take norm even if B is a constant */
-     deg=degree(X);y=(GEN)X[2];
-     if(deg>0) pari_err(e_MISC,"faild to compute norm of Bernoulli number.\r\n");
-     else if(deg<0) return(0);
-     x=expnt_l(y,p);
+     x=val_norm_ber_l(B,n,p,pow);   /* take norm even if B is a constant */
+     if (x < 0) return(0);
      if(x%d)
         pari_err(e_MISC,"something wrong in computing Bernoulli number.\r\n");
      else
