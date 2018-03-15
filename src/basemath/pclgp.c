@@ -120,7 +120,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 static long NumConj, ConjPos, start_pow,max_pow;
 static long *G,*H,*H0,*C,*T,*Chi,*Gen,*Deg;
-static long (*CLGP)[COL_CLGP];
 static GEN *GT,PriPowMax;
 static struct { unsigned p : 1;         /* 1 if p^max_pow>2^64 */
                 unsigned f : 1;} _flag; /* 1 if f>2^32 */
@@ -589,25 +588,40 @@ static long cmparray(long *A1,long *A2)
 *       return 1 if A[j] is contained in A[0]-A[i-1].
 *       otherwise return 0.
 */
-static long include(long **A,long i,long j)
-{    int k;
-     for(k=0;k<i;k++) if(cmparray(A[k],A[j])==0) return(1);
-     return(0);}
-
-static void set_HD2(long *HD,long *S,long *H,long h,long f)
-{    long i,j,d;
-     d=S[0];
-     for(i=0;i<d;i++) for(j=0;j<h;j++) HD[i*h+j]=Fl_mul(S[i+1],H[j],f);
-     mysort(HD,d*h);}
-
-static void set_CLGP(long (*A)[COL_CLGP], long n)
-{    long i;
-     for(i=0;i<n;i++) A[i][BND]=-1;}
-
-static long next_x(long f,long x)
+static long
+include(long **A,long i,long j)
 {
-  while(cgcd(f,++x) > 1);
-  return(x);
+  long k;
+  for(k=0; k < i; k++) if (cmparray(A[k],A[j])==0) return(1);
+  return(0);
+}
+
+static void
+set_HD2(long *HD,long *S,long *H,long h,long f)
+{
+  long i, j, d = S[0];
+  for (i=0;i<d;i++)
+    for (j=0;j<h;j++) HD[i*h+j] = Fl_mul(S[i+1],H[j],f);
+  mysort(HD,d*h);
+}
+
+static long**
+set_CLGP(long n)
+{
+  long i, **CLGP = (long**)stack_malloc(sizeof(long)*n);
+  for (i=0; i<n; i++)
+  {
+    long *CL = stack_malloc(sizeof(long)*COL_CLGP);
+    CLGP[i] = CL; CL[BND] = -1;
+  }
+  return CLGP;
+}
+
+static long
+next_x(long f,long x)
+{
+  while (cgcd(f,++x) > 1);
+  return x;
 }
 
 /*
@@ -790,7 +804,8 @@ static long srh_x(long *T,long n,long x)
      return((x<n)?x:-1);}
 
 static void
-pclgp_cyc_real(GEN MinPol, GEN p,long f,long *H,long h,long n,long g)
+pclgp_cyc_real(long **CLGP, GEN MinPol, GEN p, long f, long *H, long h, long n,
+               long g)
 {
   long i,j,x,y,d,pow,n_el,n_conj,n_done,*C,*T;
   GEN el,fpn;
@@ -938,7 +953,8 @@ END: CL[BND] = x;
 *       d=[Q_p(zeta_n):Q_p]
 */
 static void
-pclgp_cyc_imag(GEN MinPol, GEN p,long f,long *H,long h,long n,long g)
+pclgp_cyc_imag(long **CLGP, GEN MinPol, GEN p, long f, long *H, long h, long n,
+               long g)
 {
   long i,j,d,pow,x,y,n_conj,n_done,*C,*T;
 
@@ -981,7 +997,8 @@ pol2ary(GEN P)
 /* H < G=(Z/fZ)^*, F<-->H, deg(F)=n, G/H=<g>, s=0,1<-->F:imag,real
  * d = [Q_p(zeta_n) : Q_p] */
 static void
-pclgp_cyc(GEN MinPol, GEN p,long f,long *H,long h,long n,long g,long s)
+pclgp_cyc(long **CLGP, GEN MinPol, GEN p, long f, long *H, long h, long n,
+          long g, long s)
 {
   if(_flag.p==0)
   {
@@ -994,8 +1011,8 @@ pclgp_cyc(GEN MinPol, GEN p,long f,long *H,long h,long n,long g,long s)
     GT = pari_calloc(sizeof(GEN)*n);
     set_trace_l(MinPol, n,p);
   }
-  if (s) pclgp_cyc_real(MinPol, p,f,H,h,n,g);
-  else pclgp_cyc_imag(MinPol, p,f,H,h,n,g);
+  if (s) pclgp_cyc_real(CLGP, MinPol, p,f,H,h,n,g);
+  else pclgp_cyc_imag(CLGP, MinPol, p,f,H,h,n,g);
   if (_flag.p==0) {pari_free(C);pari_free(T);}
   else pari_free(GT);
 }
@@ -1009,7 +1026,7 @@ static GEN ary2vec(long *C,long n)
 }
 
 static GEN
-CLGP_to_GEN(long (*A)[COL_CLGP], GEN p,
+CLGP_to_GEN(long **CLGP, GEN p,
             long *HF, long DegF, long CondF, long RankF, long NumCycFld)
 {
   long i, j, n = NumConj;
@@ -1026,194 +1043,210 @@ CLGP_to_GEN(long (*A)[COL_CLGP], GEN p,
   gel(y,8) = gel(znstar_generate(CondF, H), 1);
   for (i = 0, j = 2; i < n; i++)
   {
-    long B = A[i][BND];
+    long *CL = CLGP[i], B = CL[BND];
     if (!B) continue;
     y = gel(z,j++) = cgetg(COL_CLGP+1, t_VEC);
-    gel(y,DEG+1) = utoi(A[i][DEG]);
-    gel(y,CND+1) = utoi(A[i][CND]);
-    gel(y,GENK+1)= utoi(A[i][GENK]);
-    gel(y,DUP+1) = utoi(A[i][DUP]);
-    gel(y,CNJ+1) = utoi(A[i][CNJ]);
-    gel(y,BND+1) = stoi(A[i][BND]);
-    gel(y,SGN+1) = utoi(A[i][SGN]);
-    H = ary2vec((long*)A[i][SUB], eulerphiu(A[i][CND])/A[i][DEG]);
-    gel(y,SUB+1) = gel(znstar_generate(A[i][CND], H), 1);
-    gel(y,POL+1) = FpX_red(A[i][POL],p);
+    gel(y,DEG+1) = utoi(CL[DEG]);
+    gel(y,CND+1) = utoi(CL[CND]);
+    gel(y,GENK+1)= utoi(CL[GENK]);
+    gel(y,DUP+1) = utoi(CL[DUP]);
+    gel(y,CNJ+1) = utoi(CL[CNJ]);
+    gel(y,BND+1) = stoi(CL[BND]);
+    gel(y,SGN+1) = utoi(CL[SGN]);
+    H = ary2vec((long*)CL[SUB], eulerphiu(CL[CND])/CL[DEG]);
+    gel(y,SUB+1) = gel(znstar_generate(CL[CND], H), 1);
+    gel(y,POL+1) = FpX_red(gel(CL,POL),p);
   }
   setlg(z, j); return(z);
 }
 
-/*
-*       The computation is fast when p^n and el=1+k*f*p^n are less than 2^64
-*       for start_pow <= n <= max_pow.
-*       If f>2^32, then the computation does not stop in a resonable time.
-*       Hence we assume f<2^32 and set max_pow so that the above conditions
-*       are probably satisfied.
-*       We believe max_pow>=3 is enough when f%p=0 and max_pow>=2 is
-*       enough for other case because we expect that p^2 does not divide
-*       |A_{K,psi}| for a large p.
-*       Of course, max_pow should be setted according as p and f.
-*       This is a task in future.
-*/
-static void set_p_f(GEN p, ulong f)
-{    ulong bit;
-     bit=(sizeof(long)<<2);
-     if(equalis(p,3)) {start_pow=5;max_pow=20;}
-     else if(equalis(p,5)) {start_pow=5;max_pow=13;}
-     else if(equalis(p,7)) {start_pow=5;max_pow=11;}
-     else if(equalis(p,11)) {start_pow=5;max_pow=9;}
-     else if(equalis(p,13)) {start_pow=5;max_pow=8;}
-     else if(cmpis(p,400)<0) {start_pow=5;max_pow=7;}
-     else if(cmpis(p,5000)<0) {start_pow=3;max_pow=5;}
-     else if(cmpis(p,50000)<0) {start_pow=2;max_pow=4;}
-     else if(cmpis(p,2000000)<0) {start_pow=2;max_pow=3;}
-     else {start_pow=2;max_pow=2;}
-     if(dvdui(f,p) && max_pow==2) max_pow++;
-     PriPowMax=powiu(p,max_pow);
-     _flag.p=(lgefint(PriPowMax)>3)?1:0;        /* use GEN p if 1 */
-     _flag.f=(f<(1L<<bit))?0:1;
-     /* _flag.p=1;_flag.f=0; */}
+/* The computation is fast when p^n and el=1+k*f*p^n are less than 2^64
+*  for start_pow <= n <= max_pow.
+*  If f>2^32, then the computation does not stop in a resonable time.
+*  Hence we assume f<2^32 and set max_pow so that the above conditions
+*  are probably satisfied.
+*  We believe max_pow>=3 is enough when f%p=0 and max_pow>=2 is
+*  enough for other case because we expect that p^2 does not divide
+*  |A_{K,psi}| for a large p.
+*  FIXME: max_pow should be set according as p and f. */
+static void
+set_p_f(GEN pp, ulong f)
+{
+  ulong bit = (sizeof(long)<<2), p = itou_or_0(pp);
+  if (!p) p = ULONG_MAX;
+  if (p == 3) {start_pow=5;max_pow=20;}
+  else if (p == 5)  {start_pow=5;max_pow=13;}
+  else if (p == 7)  {start_pow=5;max_pow=11;}
+  else if (p == 11) {start_pow=5;max_pow=9;}
+  else if (p == 13) {start_pow=5;max_pow=8;}
+  else if (p < 400) {start_pow=5;max_pow=7;}
+  else if (p < 5000) {start_pow=3;max_pow=5;}
+  else if (p < 50000) {start_pow=2;max_pow=4;}
+  else if (p < 2000000) {start_pow=2;max_pow=3;}
+  else {start_pow=2;max_pow=2;}
+  if (dvdui(f,pp) && max_pow==2) max_pow++;
+  PriPowMax=powiu(pp,max_pow);
+  _flag.p = (lgefint(PriPowMax)>3); /* use GEN p if 1 */
+  _flag.f = (f >= (1L<<bit));
+}
 
 /* #define DEBUG */
 #ifdef DEBUG
-static void pr_CLGP(long (*A)[COL_CLGP],long n, GEN p)
-{    long i,j,d,flag_first,pow,flag_exact,flag_done,flag_group;
-     flag_exact=flag_group=1;pow=0;
-     for(i=0;i<NumConj;i++)
-        {if(CLGP[i][BND]<0) {flag_done=0;break;}
-         else flag_done=1;
-         if(CLGP[i][SGN]==PROB) flag_exact=0;
-         if(CLGP[i][BND]>1) flag_group=0;
-         pow+=CLGP[i][BND];}
+static void
+pr_CLGP(long **CLGP, long n, GEN p)
+{
+  long i,j, pow, flag_done = 0, flag_first = 1, flag_exact = 1, flag_group = 1;
 
-     flag_first=1;
-     if(flag_done==0)
-        pari_err(e_MISC,"This is a very interesting example.\nWe could not find an upper bound of the class number.\n");
-     /*
-     *  A[i][BND]=0
-     */
-     else if(pow==0)
-         pari_printf("%Ps-part of class group is (1)\n",p);
-     /*
-     *  A[i][BND]=0,1
-     */
-     else if(flag_group==1)
-        {pari_printf("%Ps-part of the class group is %s ",
+  for (i = 0, pow = 0; i < NumConj; i++)
+  {
+    long *CL = CLGP[i];
+    if (CL[BND] < 0) { flag_done=0; break; }
+    flag_done = 1;
+    if (CL[SGN]==PROB) flag_exact = 0;
+    if (CL[BND] > 1) flag_group = 0;
+    pow += CL[BND];
+  }
+  flag_first=1;
+  if (!flag_done) pari_err_BUG("pclgpsubcyclo [no class number bound]");
+  /* CLGP[i][BND]=0 */
+  if (!pow) pari_printf("%Ps-part of class group is (1)\n",p);
+  /* CLGP[i][BND]=0,1 */
+  else if(flag_group==1)
+  {
+    pari_printf("%Ps-part of the class group is %s ",
                 p,flag_exact?"exactly":"probably");
-         for(i=0;i<n;i++)
-            {if(A[i][BND]==0) continue;
-             d=A[i][DUP];
-             for(j=0;j<d;j++)
-                {if(flag_first) {pari_printf("(");flag_first=0;}
-                 else pari_printf(",");
-                 pari_printf("%Ps",p);}}
-         pari_printf(")\n");}
-     /*
-     *  A[i][BND]=0,1,2,...
-     */
-     else
-        {pow=0;
-         for(i=0;i<n;i++) if(A[i][BND]) pow+=A[i][DUP]*A[i][BND];
-         pari_printf("%Ps-part of the class number is %s %d^%d\n",
-                p,flag_exact?"exactly":"probably",p,pow);}}
-static void check_sub(long **S,long n)
-{    int i,j;
-     for(i=0;i<n;i++) for(j=i+1;j<n;j++)
-     if(cmparray(S[i],S[j])==0) pari_printf("S[%ld]=S[%ld]\n",i,j);}
+    for(i=0; i<n; i++)
+    {
+      long d, *CL = CLGP[i];
+      if (CL[BND]==0) continue;
+      d = CL[DUP];
+      for (j=0; j<d; j++)
+      {
+        if(flag_first) { pari_printf("("); flag_first=0; }
+        else pari_printf(",");
+        pari_printf("%Ps",p);
+      }
+    }
+    pari_printf(")\n");
+  }
+  /* A[i][BND]=0,1,2,... */
+  else
+  {
+    for (pow=0, i=0;i<n;i++)
+    {
+      long *CL = CLGP[i];
+      if (CL[BND]) pow += CL[DUP]*CL[BND];
+    }
+    pari_printf("%Ps-part of the class number is %s %d^%d\n",
+                p, flag_exact?"exactly":"probably",p,pow);
+  }
+}
+static void
+check_sub(long **S,long n)
+{
+  long i, j;
+  for (i=0;i<n;i++)
+    for (j=i+1; j<n; j++)
+      if (cmparray(S[i],S[j])==0) pari_printf("S[%ld]=S[%ld]\n",i,j);
+}
 #endif
 
-static long K_is_real(GEN y)
-{    long n,e,h;
-     n=itos(gel(y,DEG+1));
-     e=itos(gel(y,CND+1));
-     h=eulerphiu(e)/n;
-     return(((long)gmael(y,SUB+1,h)==e-1)?1:0);}
+static long
+K_is_real(GEN y)
+{
+  long n, e, h;
+  n = itos(gel(y,DEG+1));
+  e = itos(gel(y,CND+1));
+  return mael(y, SUB+1, eulerphiu(e)/n) == e-1;
+}
+static long
+K_is_imag(GEN y) { return !K_is_real(y); }
 
-static long K_is_imag(GEN y)
-{    long n,e,h;
-     n=itos(gel(y,DEG+1));
-     e=itos(gel(y,CND+1));
-     h=eulerphiu(e)/n;
-     return(((long)gmael(y,SUB+1,h)!=e-1)?1:0);}
+/* flag=0 ==> output plus part, flag=1 ==> output minus part */
+static void
+_pr_clgp(GEN z,long flag)
+{
+  long i,j,d,n_conj,f_first,pow, f_exact = 1, f_done = 1, f_group = 1;
+  GEN p;
+  err_printf("%s", flag? "minus part: ": "plus part: ");
+  p = gmael(z,1,1);
+  n_conj = lg(z)-2;
+  for (i = pow = 0; i<n_conj; i++)
+  {
+    GEN y = gel(z,i+2);
+    if ((flag==0 && K_is_imag(y)) || (flag==1 && K_is_real(y))) continue;
+    if (itos(gel(y,BND+1))<0) {f_done= 0; break;}
+    if (itos(gel(y,SGN+1))==PROB) f_exact = 0;
+    if (itos(gel(y,BND+1)) > 1) f_group = 0;
+    pow+=itos(gel(y,BND+1));
+  }
 
-/*
-*       flag=0 ==> output plus part
-*       flag=1 ==> output minus part
-*/
-void _pr_clgp(GEN z,long flag)
-{    long i,j,d,n_conj,f_first,pow,f_exact,f_done,f_group;GEN p;
-     pari_printf("%s",flag?"minus part: ":"plus part: ");pari_flush();
-     p=gmael(z,1,1);n_conj=lg(z)-2;
-     f_exact=f_group=f_done=1;pow=0;
-     for(i=0;i<n_conj;i++)
-        {if((flag==0 && K_is_imag(gel(z,i+2)))||
-            (flag==1 && K_is_real(gel(z,i+2)))) continue;
-         if(itos(gmael(z,i+2,BND+1))<0) {f_done=0;break;}
-         if(itos(gmael(z,i+2,SGN+1))==PROB) f_exact=0;
-         if(itos(gmael(z,i+2,BND+1))>1) f_group=0;
-         pow+=itos(gmael(z,i+2,BND+1));}
-
-     f_first=1;
-     if(f_done==0)
-        pari_err(e_MISC,"This is a very interesting example. We could not find an upper bound of the class number.\n");
-     /*
-     *  A[i][BND]=0
-     */
-     else if(pow==0)
-         pari_printf("%Pd-part of class group is (1)\n",p);
-     /*
-     *  A[i][BND]=0,1
-     */
-     else if(f_group==1)
-        {pari_printf("%Pd-part of the class group is %s ",
+  f_first = 1;
+  if (!f_done) pari_err_BUG("pclgpsubcyclo [no class number bound]");
+  /* A[i][BND]=0 */
+  if(pow==0) pari_printf("%Pd-part of class group is (1)\n",p);
+  /* A[i][BND]=0,1 */
+  else if(f_group==1)
+  {
+    pari_printf("%Pd-part of the class group is %s ",
                 p,f_exact?"exactly":"probably");
-         for(i=0;i<n_conj;i++)
-            {if((flag==0 && K_is_imag(gel(z,i+2)))||
-                (flag==1 && K_is_real(gel(z,i+2)))) continue;
-             if(itos(gmael(z,i+2,BND+1))==0) continue;
-             d=itos(gmael(z,i+2,DUP+1));
-             for(j=0;j<d;j++)
-                {if(f_first) {pari_printf("(");f_first=0;}
-                 else pari_printf(",");
-                 pari_printf("%Pd",p);}}
-         pari_printf(")\n");}
-     /*
-     *  A[i][BND]=0,1,2,...
-     */
-     else
-        {pow=0;
-         for(i=0;i<n_conj;i++)
-            {if((flag==0 && K_is_imag(gel(z,i+2)))||
-                (flag==1 && K_is_real(gel(z,i+2)))) continue;
-             if(itos(gmael(z,i+2,BND+1)))
-               pow+=itos(gmael(z,i+2,DUP+1))*itos(gmael(z,i+2,BND+1));}
-         pari_printf("%Pd-part of the class number is %s %Pd^%d\n",
-                p,f_exact?"exactly":"probably",p,pow);}}
+    for (i=0;i<n_conj;i++)
+    {
+      GEN y = gel(z,i+2);
+      if ((flag==0 && K_is_imag(y))|| (flag==1 && K_is_real(y))) continue;
+      if (itos(gel(y,BND+1))==0) continue;
+      d = itos(gel(y,DUP+1));
+      for (j=0;j<d;j++)
+      {
+        if(f_first) { pari_printf("("); f_first=0; } else pari_printf(",");
+        pari_printf("%Pd",p);
+      }
+    }
+    pari_printf(")\n");
+  }
+  else /*  A[i][BND]=0,1,2,... */
+  {
+    pow=0;
+    for (i=0;i<n_conj;i++)
+    {
+      GEN y = gel(z,i+2);
+      if ((flag==0 && K_is_imag(y)) || (flag==1 && K_is_real(y))) continue;
+      if (itos(gel(y,BND+1))) pow += itos(gel(y,DUP+1))*itos(gel(y,BND+1));
+    }
+    pari_printf("%Pd-part of the class number is %s %Pd^%d\n",
+                p,f_exact?"exactly":"probably",p,pow);
+  }
+}
 
-void pr_clgp(GEN z)
-{    long deg,cond,n_K,n_conj,*gr,h,s;
-     if(z==NULL) {pari_printf("F=Q\n");return;}
-     deg=itos(gmael(z,1,2));
-     cond=itos(gmael(z,1,3));
-     gr=gmael(z,1,4)+1;
-     n_K=itos(gmael(z,1,6));
-     n_conj=itos(gmael(z,1,7));
-     h=eulerphiu(cond)/deg;
-     s=((long)gmael3(z,1,8,h)==(cond-1));
-     pari_printf("F is %s abelian field, deg(F)=%ld, cond(F)=",
-                s?"a real":"an imaginary",deg);
-     factorization(cond);
-     pari_printf(", G(F/Q)=");pr_group(gr);
-     pari_printf("F has %ld cyclic subfield%s except for Q.\n",
-                     n_K,n_K>1?"s":"");
-     pari_printf("A(F) is decomposed into %ld direct factors.\n",n_conj);
-     _pr_clgp(z,0);_pr_clgp(z,1);}
+void
+pr_clgp(GEN z)
+{
+  long deg,cond,n_K,n_conj,*gr,h,s;
+  if(!z) { pari_printf("F=Q\n");return; }
+  deg=itos(gmael(z,1,2));
+  cond=itos(gmael(z,1,3));
+  gr=gmael(z,1,4)+1;
+  n_K=itos(gmael(z,1,6));
+  n_conj=itos(gmael(z,1,7));
+  h=eulerphiu(cond)/deg;
+  s=((long)gmael3(z,1,8,h)==(cond-1));
+  pari_printf("F is %s abelian field, deg(F)=%ld, cond(F)=",
+             s?"a real":"an imaginary",deg);
+  factorization(cond);
+  pari_printf(", G(F/Q)=");pr_group(gr);
+  pari_printf("F has %ld cyclic subfield%s except for Q.\n",
+                  n_K,n_K>1?"s":"");
+  pari_printf("A(F) is decomposed into %ld direct factors.\n",n_conj);
+  _pr_clgp(z,0);
+  _pr_clgp(z,1);
+}
 
-GEN pclgp1(GEN p, long f, long *H0, long flag)
+GEN
+pclgp1(GEN p, long f, long *H0, long flag)
 {
   long OrderG, OrderH, CondF, DegF, RankF, NumCycFld;
   long i,j,n,x,y,d,s,e,n_f,n_g,q,h,hF,h1,h2,gen;
-  long *H1,*H2, *HF, **Sub, gen2[2];
+  long *H1,*H2, *HF, **CLGP, **Sub, gen2[2];
   GEN z, vMinPol;
   if (equaliu(p,2) || isprime(p)==0)
      pari_err(e_MISC,"p=%Pd is not odd prime\n",p);
@@ -1289,32 +1322,29 @@ GEN pclgp1(GEN p, long f, long *H0, long flag)
   */
   n_f=0;
   for(j=0;j<n_g;j++)
-     {if(include(Sub,n_f,j)) continue;
-      memmove(Sub[n_f++],Sub[j],sizeof(long)*(Sub[j][0]+1));}
-  if(flag&1)
+  {
+    if(include(Sub,n_f,j)) continue;
+    memmove(Sub[n_f++], Sub[j], sizeof(long)*(Sub[j][0]+1));
+  }
+  if (flag&1)
      pari_printf("F has %ld cyclic subfield%s except for Q.\n",
-                     n_f,n_f>1?"s":"");
+                 n_f,n_f>1?"s":"");
 #ifdef DEBUG
   check_sub(Sub,n_f);
 #endif
 
-  NumCycFld=n_f;NumConj=0;
+  NumCycFld = n_f; NumConj = 0;
   for(i=0;i<n_f;i++)
-     {d=DegF/Sub[i][0];NumConj+=eulerphiu(d)/order_f_z(d,p);}
-  if(flag&1)
-     pari_printf("A(F) is decomposed into %ld direct factors.\n",NumConj);
+  {
+    d = DegF/Sub[i][0];
+    NumConj += eulerphiu(d)/order_f_z(d,p);
+  }
+  if (flag&1)
+    pari_printf("A(F) is decomposed into %ld direct factors.\n",NumConj);
 
-  /*
-  *          from elt. rep. to element
-  */
+  /* from elt. rep. to element */
   rep_to_ele_r(Sub,n_f,Deg,Gen,f,RankF);
-  /*
-  *          set a minimal polynomial of zeta_d over Q_p, where d=[K:Q].
-  */
-  for(i=0;i<n_f;i++)
-
-  CLGP=pari_calloc(sizeof(long)*COL_CLGP*NumConj);
-  set_CLGP(CLGP,NumConj);
+  CLGP = set_CLGP(NumConj);
 
   /*
   *          find conductor e of cyclic subfield K and set
@@ -1342,14 +1372,13 @@ GEN pclgp1(GEN p, long f, long *H0, long flag)
     if(flag&2)
       pari_printf("  handling %s cyclic subfield K, deg(K)=%ld, cond(K)=%ld\n",
                   y?"a real":"an imaginary",d,e);
-    pclgp_cyc(MinPol, p,e,HE,he,d,gen,y);
+    pclgp_cyc(CLGP, MinPol, p,e,HE,he,d,gen,y);
   }
 #ifdef DEBUG
   pr_CLGP(CLGP,NumConj,p);
 #endif
   z=CLGP_to_GEN(CLGP,p, HF, DegF, CondF, RankF, NumCycFld);
 
-  pari_free(CLGP);
   for(i=0;i<n_g;i++) pari_free(Sub[i]);
   pari_free(Sub);
   pari_free(Deg);pari_free(Gen);
