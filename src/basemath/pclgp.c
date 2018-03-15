@@ -35,7 +35,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 *       z[1] : pointer to informations on F
 *       z[2],...,z[lg(z)-1] : pointer to informations on K
 *
-*       When y=(GEN)z[1], then
+*       When y=z[1], then
 *       y[1] : t_INT, the prime number p.
 *       y[2] : t_INT, the degree n of F.
 *       y[3] : t_INT, the conductor e of F, which may be different from f.
@@ -52,16 +52,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 *              of absolutely irreducible characters of G(F/Q) except for
 *              the trivial character. Namely, A(F) decomposes into m
 *              direct factors.
-*       y[8] : t_VECSMALL, the subgroup H of (Z/eZ)^* corresponding to F,
-*              which may be different from the subgroup you gave.
-*               If x=(GEN)y[8] and h=lg(x)-1=phi(e)/n, then
-*               H={x[1],x[2], ... ,x[h]}.
-*              Since H is sorted by ascending order,
-*              F is real if and on only if x[h]==e-1.
-*              Note that x[h]=(long)gmael(y,8,h)=(long)gmael3(z,1,8,h).
-*       y[9] : NULL
+*       y[8] : t_VECSMALL, generators for the subgroup H of (Z/eZ)^*
+*              corresponding to F.
 *
-*       When y=(GEN)z[i] (2<=i<=lg(z)-1), then
+*       When y=z[i], 2<=i<lg(z), then
 *       y[1] : t_INT, the degree n of K.
 *       y[2] : t_INT, the conductor e of K.
 *       y[3] : t_INT, a generator s of G(K/Q).
@@ -77,14 +71,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 *       y[7] : t_INT, t
 *               t=1 <==> k is the exact value
 *               t=0 <==> k is a conjectural value
-*       y[8] : t_VECSMALL, the subgroup H of (Z/eZ)^* corresponding to K.
-*               If x=(GEN)y[8] and h=lg(x)-1=phi(e)/n, then
-*               H={x[1],x[2], ... ,x[h]}.
-*              Since H is sorted by ascending order,
-*              K is real if and on only if x[h]==e-1.
-*              Note that x[h]=(long)gmael(y,8,h)=(long)gmael3(z,i,8,h).
+*       y[8] : t_VECSMALL, generators of the subgroup H of (Z/eZ)^*
+*              corresponding to K.
 *       y[9] : t_POL, a minimal polynomial of zeta_n over Q_p computed mod p.
-*               If x=(GEN)y[9], then d=lg(x)-3=itos((GEN)y[4]) and
+*              If x=y[9], then d=degpol(x)=y[4] and
 *               minimal polynomial is x[2]+x[3]*X+...+x[d+2]*X^d
 *             Differently from the complex number field, we can not specify
 *             an n-th root of unity zeta_n in an algebraic closure of Q_p
@@ -97,8 +87,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 *       an algebraic closure of Q_p except for the trivial character.
 *       From the return value of pclgp[01](), we can determine
 *       1. a conjectural value of p-part of the class number of F.
-*       But we sometimes succeed in determine
-*       2. the excact value of p-part of the class number of F.
+*       But we sometimes succeed in determining
+*       2. the exact value of p-part of the class number of F.
 *       3. a conjectural structure of p-part of the ideal class group of F.
 *       4. the exact structure of p-part of the ideal class group of F.
 *
@@ -744,9 +734,7 @@ set_trace_l(GEN MinPol, long n, GEN p)
   }
 }
 
-/*
-*       return 1 if an upper bound was found, otherwise return 0.
-*/
+/* return 1 if an upper bound was found, otherwise return 0 */
 static long cyc_real_ss(GEN MinPol, long p,long f,long n,long j,long k,long pow,long el,long *H,long h,long g)
 {    long i,m,z,g_el,si,x,x0,y,pn;
      CLGP[k][DEG]=n;
