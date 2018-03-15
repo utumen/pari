@@ -1016,7 +1016,7 @@ static GEN
 CLGP_to_GEN(long (*A)[COL_CLGP], GEN p,
             long *HF, long DegF, long CondF, long RankF, long NumCycFld)
 {
-  long i, n = NumConj;
+  long i, j, n = NumConj;
   GEN y, z = cgetg(n+2,t_VEC);
   y = gel(z,1) = cgetg(COL_CLGP, t_VEC);
   gel(y,1) = p;
@@ -1027,9 +1027,11 @@ CLGP_to_GEN(long (*A)[COL_CLGP], GEN p,
   gel(y,6) = utoi(NumCycFld);
   gel(y,7) = utoi(NumConj);
   gel(y,8) = ary2vec(HF,eulerphiu(CondF)/DegF);
-  for (i = 0; i < n; i++)
+  for (i = 0, j = 2; i < n; i++)
   {
-    y = gel(z,i+2) = cgetg(COL_CLGP+1, t_VEC);
+    long B = A[i][BND];
+    if (!B) continue;
+    y = gel(z,j++) = cgetg(COL_CLGP+1, t_VEC);
     gel(y,DEG+1) = utoi(A[i][DEG]);
     gel(y,CND+1) = utoi(A[i][CND]);
     gel(y,GENK+1)= utoi(A[i][GENK]);
@@ -1037,11 +1039,10 @@ CLGP_to_GEN(long (*A)[COL_CLGP], GEN p,
     gel(y,CNJ+1) = utoi(A[i][CNJ]);
     gel(y,BND+1) = stoi(A[i][BND]);
     gel(y,SGN+1) = utoi(A[i][SGN]);
-    gel(y,SUB+1) = ary2vec((long *)A[i][SUB],
-                           eulerphiu(A[i][CND])/A[i][DEG]);
+    gel(y,SUB+1) = ary2vec((long*)A[i][SUB], eulerphiu(A[i][CND])/A[i][DEG]);
     gel(y,POL+1) = FpX_red(A[i][POL],p);
   }
-  return(z);
+  setlg(z, j); return(z);
 }
 
 /*
