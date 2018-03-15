@@ -128,7 +128,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define mmlt(x,y,m)     Fl_mul((x)%m,(y)%m,m)
 
 static long NumConj, ConjPos, start_pow,max_pow;
-static long *G,*H,*H0,*HF,*C,*T,*Chi,*Gen,*Deg;
+static long *G,*H,*H0,*C,*T,*Chi,*Gen,*Deg;
 static long (*CLGP)[COL_CLGP];
 static GEN *GT,PriPowMax;
 static struct { unsigned p : 1;         /* 1 if p^max_pow>2^64 */
@@ -196,19 +196,6 @@ static long binsearch(long *C, long n, long x)
          else return(mid);}
      return(-1);}
 
-static long proot_u(long n)
-{    long x,ltop;GEN z;
-     ltop=avma;
-     z=znprimroot(utoi(n));
-     x=itos((GEN)z[2]);
-     avma=ltop;
-     return(x);}
-
-static GEN proot_i(GEN n)
-{    GEN z;
-     z=znprimroot(n);
-     return((GEN)z[2]);}
-
 /*
 *       dx=X[0], X(T)=X[1]+X[2]*T+...+X[dx+1]*T^dx
 *       dy=Y[0], Y(T)=Y[1]+Y[2]*T+...+Y[dx+1]*T^dy
@@ -274,23 +261,24 @@ static long order_H_x(long *H,long h,long f,long x)
 *       factor n-th cyclotomic polynomial mod p^r and
 *       substitute a minimal polunomial of zeta_n over Q_p to C
 */
-static GEN set_minpol_l(ulong n,GEN p,ulong r)
-{    long i,d;GEN z,f,pol,p1,pn1,pn;
-     if(umodiu(p,n)==1) /* handle Teichmuller */
-        {p1=subiu(p,1);pn1=diviuexact(mulii(powiu(p,max_pow-1),p1),n);
-         pn=powiu(p,max_pow);d=1;
-         z=cgetg(d+3,t_POL);
-         z[1]=evalsigne(1) | evallgefint(d+3);
-         z[2]=(long)Fp_neg(Fp_pow(proot_i(p),pn1,pn),pn);
-         z[3]=(long)utoi(1);
-         return(z);}
-     z=factorpadic(polcyclo(n,0),p,r);
-     f=(GEN)z[1];f++;pol=(GEN)*f;
-     d=degree(pol);
-     z=cgetg(d+3,t_POL);
-     z[1]=evalsigne(1) | evallgefint(d+3);
-     for(i=0;i<=d;i++) z[i+2]=(long)padic_to_Q((GEN)pol[i+2]);
-     return(z);}
+static GEN set_minpol(ulong n,GEN p,ulong r)
+{
+  long i, d;
+  GEN z, v, pol, pr;
+  if (umodiu(p,n)==1) /* handle Teichmuller */
+  {
+    GEN p1 = subiu(p,1), pn1 = diviuexact(mulii(powiu(p,max_pow-1),p1), n);
+    GEN pn = powiu(p,max_pow);
+    z = Fp_pow(pgener_Fp(p), pn1, pn);
+    return deg1pol_shallow(gen_1, Fp_neg(z, pn), 0);
+  }
+  pr = powiu(p,r);
+  pol = FpX_red(polcyclo(n,0), pr); /* separable mod p */
+  z = gcoeff(FpX_factor(pol,p), 1, 1);
+  if (degpol(z) == degpol(pol)) return pol;
+  v = ZpX_liftfact(pol, mkvec2(z, FpX_div(pol,z,p)), pr, p, r);
+  return gel(v,1);
+}
 
 static long set_G(long *G,long f)
 {    long i,n;
@@ -355,9 +343,8 @@ static long set_H(long f, long *A)
      pari_free(G);
      return(h);}
 
-static long srh_1(long *H,long h,long f)
-{    if(H[h-1]==f-1) return(1);
-     else return(0);}
+static long
+srh_1(long *H,long h,long f) { return (H[h-1]==f-1);}
 
 static long set_HE(long *G,long f,long *HE,long e)
 {    long i,j;
@@ -664,12 +651,16 @@ static long srh_gen_H(long *H,long h,long f,long n)
 /*
 *       HE is automatically sorted.
 */
-static void HD_to_HE(long *HD,long hd,long *HE,long e)
-{    long i,j,*G;
-     G=pari_calloc(sizeof(long)*e);
-     for(i=0;i<hd;i++) G[HD[i]%e]=1;
-     for(i=j=0;i<e;i++) if(G[i]) HE[j++]=i;
-     pari_free(G);}
+static long *
+HD_to_HE(long *HD, long hd, long he, long e)
+{
+  long i, j, *G, *HE = stack_malloc(sizeof(long)*he);
+  pari_sp av = avma;
+  G = stack_calloc(sizeof(long)*e);
+  for(i=0;i<hd;i++) G[HD[i]%e] = 1;
+  for(i=j=0;i<e;i++) if (G[i]) HE[j++] = i;
+  avma = av; return HE;
+}
 
 static long find_T(long n)
 {    long i;
@@ -767,7 +758,7 @@ static long cyc_real_ss(GEN MinPol, long p,long f,long n,long j,long k,long pow,
      CLGP[k][SUB]=(long)H;
      CLGP[k][POL]=(long)MinPol;
      pn=spow(p,pow);
-     g_el=proot_u(el);z=mpow(g_el,(el-1)/f,el);
+     g_el=pgener_Fl(el);z=mpow(g_el,(el-1)/f,el);
      x=1;
      for(i=0;i<n;i++)
         {si=mpow(g,i,f);x0=1;
@@ -795,7 +786,7 @@ static long cyc_real_ll(GEN MinPol, GEN p,long f,long n,long j,long k,long pow,G
   CLGP[k][POL]=(long)MinPol;
      /* elf=(el-1)/f, elp=(el-1)/pn, z=(g_el^elf)%el */
   pn = powiu(p,pow);
-  g_el = proot_i(el);
+  g_el = pgener_Fp(el);
   el1 = subiu(el,1);
   elf = diviuexact(el1,f);
   elp = diviiexact(el1,pn);
@@ -1023,7 +1014,7 @@ static GEN ary2vec(long *C,long n)
 
 static GEN
 CLGP_to_GEN(long (*A)[COL_CLGP], GEN p,
-            long DegF, long CondF, long RankF, long NumCycFld)
+            long *HF, long DegF, long CondF, long RankF, long NumCycFld)
 {
   long i, n = NumConj;
   GEN y, z = cgetg(n+2,t_VEC);
@@ -1080,7 +1071,7 @@ static void set_p_f(GEN p, ulong f)
      else {start_pow=2;max_pow=2;}
      if(dvdui(f,p) && max_pow==2) max_pow++;
      PriPowMax=powiu(p,max_pow);
-     _flag.p=(lgefint(PriPowMax)>3)?1:0;        /* use set_minpol_l() if 1 */
+     _flag.p=(lgefint(PriPowMax)>3)?1:0;        /* use GEN p if 1 */
      _flag.f=(f<(1L<<bit))?0:1;
      /* _flag.p=1;_flag.f=0; */}
 
@@ -1223,8 +1214,8 @@ GEN pclgp1(GEN p, long f, long *H0, long flag)
 {
   long OrderG, OrderH, CondF, DegF, RankF, NumCycFld;
   long i,j,n,x,y,d,s,e,n_f,n_g,q,h,hF,h1,h2,gen;
-  long *H1,*H2, **Sub, gen2[2];
-  GEN z;
+  long *H1,*H2, *HF, **Sub, gen2[2];
+  GEN z, vMinPol;
   if (equaliu(p,2) || isprime(p)==0)
      pari_err(e_MISC,"p=%Pd is not odd prime\n",p);
   set_p_f(p,f);
@@ -1245,8 +1236,7 @@ GEN pclgp1(GEN p, long f, long *H0, long flag)
       pari_flush();}
   f=CondF=cond_f_H(G,f,H,h);                 /* new f */
   hF=eulerphiu(CondF)/DegF;                        /* new h */
-  HF=pari_calloc(sizeof(long)*hF);
-  HD_to_HE(H,h,HF,CondF);                    /* save H to HF */
+  HF = HD_to_HE(H,h,hF,CondF);                    /* save H to HF */
   h=OrderH=hF;
   if(flag&1)
      {pari_printf("cond(F)=");
@@ -1331,22 +1321,23 @@ GEN pclgp1(GEN p, long f, long *H0, long flag)
   *          find conductor e of cyclic subfield K and set
   *          the subgroup HE of (Z/eZ)^* corresponding to K.
   */
-  ConjPos=0;
-  for(i=0;i<n_f;i++)
+  ConjPos = 0;
+  vMinPol = const_vec(DegF, NULL);
+  for (i=0;i<n_f;i++)
   {
     GEN MinPol, HE, HD = pari_calloc(sizeof(long)*Sub[i][0]*OrderH);
     long he, hd;
 
     set_HD2(HD,Sub[i],H,OrderH,f);
     d = DegF / Sub[i][0];
-    MinPol = set_minpol_l(d,p,max_pow);
+    if (!gel(vMinPol, d)) gel(vMinPol,d) = set_minpol(d,p,max_pow);
+    MinPol = gel(vMinPol,d);
 
     hd = Sub[i][0]*OrderH;
     e = cond_f_H(G,f,HD,hd);
     he = eulerphiu(e)/d;
-    HE = pari_calloc(sizeof(long)*he);
-    HD_to_HE(HD,hd,HE,e);
-    y=srh_1(HE,he,e);
+    HE = HD_to_HE(HD,hd,he,e);
+    y = srh_1(HE,he,e);
     if ((gen=srh_gen_H(HE,he,e,d))<0)
       pari_err(e_MISC,"failed to find a generator\n");
     if(flag&2)
@@ -1357,12 +1348,12 @@ GEN pclgp1(GEN p, long f, long *H0, long flag)
 #ifdef DEBUG
   pr_CLGP(CLGP,NumConj,p);
 #endif
-  z=CLGP_to_GEN(CLGP,p, DegF, CondF, RankF, NumCycFld);
+  z=CLGP_to_GEN(CLGP,p, HF, DegF, CondF, RankF, NumCycFld);
 
   pari_free(CLGP);
   for(i=0;i<n_g;i++) pari_free(Sub[i]);
   pari_free(Sub);
-  pari_free(Deg);pari_free(Gen);pari_free(HF);
+  pari_free(Deg);pari_free(Gen);
 END :pari_free(H);pari_free(G);return(z);}
 
 GEN pclgp0(GEN p, long f, long *A,long flag)
