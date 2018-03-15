@@ -396,19 +396,18 @@ static long srh_G(long *G,long f)
 
 /*
 *       H is a subgroup of G=(Z/fZ)^*.
-*       substitue representatives of G/H into Coset.
+*       substitute representatives of G/H into Coset.
 *       always Coset[0]=1, which will be ignored.
 *       H does not need to be sorted.
 *       Coset is automatically sorted by ascending order.
 */
 static void get_coset(long *Coset,long f,long *H,long h)
-{    long i,x,*G;
-     G=pari_calloc(sizeof(long)*f);
-     set_G(G,f);
-     for (i=0; (x = srh_G(G,f)); i++)
-        {Coset[i]=x;
-         set_G_H(G,f,H,h,x);}
-     pari_free(G);}
+{
+  pari_sp av = avma;
+  long i, x, *G = (long*)coprimes_zv(f);
+  for (i=0; (x = srh_G(G,f)); i++) { Coset[i]=x; set_G_H(G,f,H,h,x); }
+  avma = av;
+}
 
 /*
 *       return (x,n) s.t. n=|<xH>| in G/H is maximal, where G=(Z/fZ)^*.
