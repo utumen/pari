@@ -133,23 +133,6 @@ static ulong msbt(ulong x,ulong y,ulong m)
      if(x>=y) return(x-y);
      else return(x-y+m);}
 
-static ulong mpow(ulong x,ulong n,ulong m)
-{    ulong y;
-     x%=m;
-     if(n==0) return(1);
-     for(y=1;n;n>>=1)
-        {if(n&1) y=Fl_mul(y,x,m);
-         x=Fl_mul(x,x,m);}
-     return(y);}
-
-static ulong spow(ulong x,ulong n)
-{    ulong y;
-     if(n==0) return(1);
-     for(y=1;n;n>>=1)
-        {if(n&1) y*=x;
-         x*=x;}
-     return(y);}
-
 static void pr_group(long *G)
 {    long i,flag_first;
      flag_first=1;
@@ -440,7 +423,7 @@ static long conv_min_order(long f,long *H1,long h1,long *H,long h,long x,long n)
 static void set_newH(long *H1,long f,long *H,long h,long x,long n)
 {    long i,j,y;
      for(i=0;i<n;i++)
-        {y=mpow(x,i,f);
+        {y=Fl_powu(x,i,f);
          for(j=0;j<h;j++) H1[i*h+j]=Fl_mul(y,H[j],f);}
      mysort(H1,h*n);}
 
@@ -462,7 +445,7 @@ static void rep_to_ele_1(long **Sub,long n_f,long *Deg,long *Gen,long f)
 {    long i,d,n;
      for(n=0;n<n_f;n++)
         {d=Sub[n][0];
-         for(i=1;i<=d;i++)  Sub[n][i]=mpow(Gen[0],Sub[n][i],f);}}
+         for(i=1;i<=d;i++)  Sub[n][i]=Fl_powu(Gen[0],Sub[n][i],f);}}
 
 static void get_factor_1(long **Sub,long *G)
 {    long i,i0,j,j0,q;
@@ -484,7 +467,7 @@ static void rep_to_ele_2(long **Sub,long n_f,long *Deg,long *Gen,long f)
             {j=Sub[n][i];       /* j=j0*q1+j1 */
              j1=j%q1;
              j0=(j-j1)/q1;
-             Sub[n][i]=Fl_mul(mpow(Gen[0],j0,f),mpow(Gen[1],j1,f),f);}}}
+             Sub[n][i]=Fl_mul(Fl_powu(Gen[0],j0,f),Fl_powu(Gen[1],j1,f),f);}}}
 
 static void get_factor_2(long **Sub,long *G)
 {    long i,i0,i1,j0,j,j1,q0,q1,e0,e1;
@@ -511,8 +494,8 @@ static void rep_to_ele_3(long **Sub,long n_f,long *Deg,long *Gen,long f)
              j2=j%q2;
              j1=((j-j2)/q2)%q1;
              j0=(j-j1*q2-j2)/(q1*q2);
-             x=Fl_mul(mpow(Gen[0],j0,f),mpow(Gen[1],j1,f),f);
-             Sub[n][i]=Fl_mul(x,mpow(Gen[2],j2,f),f);}}}
+             x=Fl_mul(Fl_powu(Gen[0],j0,f),Fl_powu(Gen[1],j1,f),f);
+             Sub[n][i]=Fl_mul(x,Fl_powu(Gen[2],j2,f),f);}}}
 
 static void get_factor_3(long **Sub,long *G)
 {    long i,i0,i1,i2,j0,j,j1,j2,q0,q1,q2,e0,e1,e2;
@@ -589,7 +572,7 @@ static void rep_to_ele_r(long **Sub,long n_f,long *Q,long *Gen,long f,long r)
        for(i=1;i<=d;i++)
           {tran_ij(J,Q,r,Sub[n][i]);
            x=1;
-           for(j=0;j<r;j++) x=Fl_mul(x,mpow(Gen[j],J[j],f),f);
+           for(j=0;j<r;j++) x=Fl_mul(x,Fl_powu(Gen[j],J[j],f),f);
            Sub[n][i]=x;}}
    pari_free(J);
   }
@@ -668,7 +651,7 @@ static long get_T(long *MinPol, long k,long p,long d,long n)
   for(i=0;i<d;i++) {C[k+1]+=1;k=Fl_mul(k,p,n);}
   for(i=n-1;i>=0;i--) if(C[i+1]) break;
   C[0]=i;
-  x=polmod(C,MinPol,spow(p,max_pow));
+  x=polmod(C,MinPol,upowuu(p,max_pow));
   if (x==0) y = C[1];
   else if (x > 0) pari_err(e_MISC,"get_T failed\n");
   return(y);
@@ -710,7 +693,7 @@ set_trace_s(long *MinPol, long n, long p)
   long i,k,d = order_f_x(n,p);
   for (i=0;i<n;i++) T[i]=-1;
   T[0] = d;
-  T[1] = spow(p,max_pow) - MinPol[d];
+  T[1] = upowuu(p,max_pow) - MinPol[d];
   set_T(1,p,d,n);
   while((k = find_T(n)) >= 0)
   {
@@ -735,42 +718,44 @@ set_trace_l(GEN MinPol, long n, GEN p)
 }
 
 /* return 1 if an upper bound was found, otherwise return 0 */
-static long cyc_real_ss(GEN MinPol, long p,long f,long n,long j,long k,long pow,long el,long *H,long h,long g)
-{    long i,m,z,g_el,si,x,x0,y,pn;
-     CLGP[k][DEG]=n;
-     CLGP[k][CND]=f;
-     CLGP[k][GENK]=g;
-     CLGP[k][DUP]=order_f_x(n,p);
-     CLGP[k][CNJ]=j;
-     CLGP[k][SUB]=(long)H;
-     CLGP[k][POL]=(long)MinPol;
-     pn=spow(p,pow);
-     g_el=pgener_Fl(el);z=mpow(g_el,(el-1)/f,el);
-     x=1;
-     for(i=0;i<n;i++)
-        {si=mpow(g,i,f);x0=1;
-         for(m=0;m<h;m++)
-            {y=Fl_mul(H[m],si,f);
-             x0=Fl_mul(x0,mpow(z,y,el)-1,el);}
-         x=Fl_mul(x,mpow(x0,T[Fl_mul(i,j,n)],el),el);}
-     x=mpow(x,(el-1)/pn,el);
-     if(x!=1)
-        {CLGP[k][BND]=pow-1;
-         CLGP[k][SGN]=(pow==1)?EXACT:PROB;}
-     return((x!=1)?1:0);}
+static long cyc_real_ss(long *CL, GEN MinPol, long p,long f,long n,long j,long pow,long el,long *H,long h,long g)
+{
+  long i,m,z,g_el,si,x,x0,y,pn;
+  CL[DEG]=n;
+  CL[CND]=f;
+  CL[GENK]=g;
+  CL[DUP]=order_f_x(n,p);
+  CL[CNJ]=j;
+  CL[SUB]=(long)H;
+  CL[POL]=(long)MinPol;
+  pn = upowuu(p,pow);
+  g_el=pgener_Fl(el);
+  z=Fl_powu(g_el,(el-1)/f,el);
+  x=1;
+  for(i=0;i<n;i++)
+     {si=Fl_powu(g,i,f);x0=1;
+      for(m=0;m<h;m++)
+         {y=Fl_mul(H[m],si,f);
+          x0=Fl_mul(x0,Fl_powu(z,y,el)-1,el);}
+      x=Fl_mul(x,Fl_powu(x0,T[Fl_mul(i,j,n)],el),el);}
+  x=Fl_powu(x,(el-1)/pn,el);
+  if(x!=1)
+     {CL[BND]=pow-1;
+      CL[SGN]=(pow==1)?EXACT:PROB;}
+  return((x!=1)?1:0);}
 
-static long cyc_real_ll(GEN MinPol, GEN p,long f,long n,long j,long k,long pow,GEN el,long *H,long h,long g)
+static long cyc_real_ll(long *CL, GEN MinPol, GEN p,long f,long n,long j,long pow,GEN el,long *H,long h,long g)
 {
   GEN g_el,z,x,pn,el1,elf,elp;
   long i,m;
   pari_sp av0 = avma, av;
-  CLGP[k][DEG]=n;
-  CLGP[k][CND]=f;
-  CLGP[k][GENK]=g;
-  CLGP[k][DUP]=order_f_z(n,p);
-  CLGP[k][CNJ]=j;
-  CLGP[k][SUB]=(long)H;
-  CLGP[k][POL]=(long)MinPol;
+  CL[DEG]=n;
+  CL[CND]=f;
+  CL[GENK]=g;
+  CL[DUP]=order_f_z(n,p);
+  CL[CNJ]=j;
+  CL[SUB]=(long)H;
+  CL[POL]=(long)MinPol;
      /* elf=(el-1)/f, elp=(el-1)/pn, z=(g_el^elf)%el */
   pn = powiu(p,pow);
   g_el = pgener_Fp(el);
@@ -781,7 +766,7 @@ static long cyc_real_ll(GEN MinPol, GEN p,long f,long n,long j,long k,long pow,G
   av = avma; x = gen_1;
   for (i=0; i < n; i++)
   {
-    long si = mpow(g,i,f);
+    long si = Fl_powu(g,i,f);
     GEN t, x0 = gen_1;
     for(m=0;m<h;m++)
     {
@@ -792,11 +777,11 @@ static long cyc_real_ll(GEN MinPol, GEN p,long f,long n,long j,long k,long pow,G
     x = Fp_mul(x,t,el);                      /* x=(x*t)%el */
     x = gerepileuptoleaf(av, x);
   }
-  x = Fp_pow(x,elp,el);        /* x=mpow(x,(el-1)/pn,el) */
+  x = Fp_pow(x,elp,el);        /* x = x ^ (el-1)/pn mod el */
   avma = av0;
   if (equali1(x)) return 0;
-  CLGP[k][BND]=pow-1;
-  CLGP[k][SGN]=(pow==1)?EXACT:PROB;
+  CL[BND]=pow-1;
+  CL[SGN]=(pow==1)?EXACT:PROB;
   return 1;
 }
 
@@ -806,28 +791,42 @@ static long srh_x(long *T,long n,long x)
 
 static void
 pclgp_cyc_real(GEN MinPol, GEN p,long f,long *H,long h,long n,long g)
-{    long i,j,x,y,d,pow,n_el,n_conj,n_done,*C,*T;GEN el,fpn;
-     d=order_f_z(n,p);n_conj=eulerphiu(n)/d;n_done=0;
-     T=pari_calloc(sizeof(long)*n);
-     C=pari_calloc(sizeof(long)*n_conj);
-     for(i=0,x=1;x>=0;x=srh_x(T,n,x))
-        {if(cgcd(x,n)==1) C[i++]=x;
-         for(j=0,y=x;j<d;j++) T[y=Fp_muliuu(p,y,n)]=1;}
-     for(pow=1;pow<=max_pow;pow++)
-        {fpn=muliu(powiu(p,pow),f);el=addiu(fpn,1); /* fpn=p^pow*f, el=fpn+1 */
-         for(n_el=0;n_el<NUM_EL;el=addii(el,fpn))       /* el+=fpn */
-            {if(isprime(el)==0) continue;
-             n_el++;
-             for(i=0;i<n_conj;i++)
-                {if(CLGP[ConjPos+i][BND]>=0) continue;
-                 if(lgefint(el) > 3)
-                   x=cyc_real_ll(MinPol, p,f,n,C[i],ConjPos+i,pow,el,H,h,g);
-                 else /* p^max_pow is 1-word */
-                   x=cyc_real_ss(MinPol, itou(p),f,n,C[i],ConjPos+i,pow,itou(el),H,h,g);
-                 n_done+=x;
-                 if(n_done==n_conj) goto END;}}}
+{
+  long i,j,x,y,d,pow,n_el,n_conj,n_done,*C,*T;
+  GEN el,fpn;
+  d = order_f_z(n,p);
+  n_conj = eulerphiu(n)/d;
+  n_done = 0;
+  T = pari_calloc(sizeof(long)*n);
+  C = pari_calloc(sizeof(long)*n_conj);
+  for (i=0,x=1;x>=0;x=srh_x(T,n,x))
+  {
+    if (cgcd(x,n)==1) C[i++]=x;
+    for (j=0,y=x; j<d; j++) T[y=Fp_muliuu(p,y,n)]=1;
+  }
+  for(pow=1;pow<=max_pow;pow++)
+  {
+    fpn=muliu(powiu(p,pow),f);el=addiu(fpn,1); /* fpn=p^pow*f, el=fpn+1 */
+    for(n_el=0;n_el<NUM_EL;el=addii(el,fpn))       /* el+=fpn */
+    {
+      if (!isprime(el)) continue;
+      n_el++;
+      for(i=0;i<n_conj;i++)
+      {
+        long *CL = CLGP[ConjPos+i];
+        if (CL[BND]>=0) continue;
+        if (lgefint(el) > 3)
+          x = cyc_real_ll(CL,MinPol, p,f,n,C[i],pow,el,H,h,g);
+        else /* p^max_pow is 1-word */
+          x = cyc_real_ss(CL,MinPol, itou(p),f,n,C[i],pow,itou(el),H,h,g);
+        n_done += x;
+        if (n_done==n_conj) goto END;
+      }
+    }
+  }
 END: ConjPos+=n_conj;
-     pari_free(C);pari_free(T);}
+  pari_free(C);pari_free(T);
+}
 
 /*
 *       aH=g^iH ==> chi(a)=zeta_n^(-i)
@@ -837,7 +836,7 @@ static void set_chi(long *Chi,long *H,long h,long f,long n,long g)
 {    long i,j,x;
      for(i=0;i<f;i++) Chi[i]=-1;
      for(i=0;i<n;i++)
-        {x=mpow(g,i,f);
+        {x=Fl_powu(g,i,f);
          for(j=0;j<h;j++) Chi[Fl_mul(x,H[j],f)]=i;}}
 
 /*
@@ -892,20 +891,20 @@ static GEN set_ber_ll(long f,long d,long j)
 *       B_{1,omega^(-1)} is not p-adic integer.
 */
 static long
-cyc_imag_l(GEN MinPol,GEN p,long f,long n,long j,long k,long pow,long g,long *H)
+cyc_imag_l(long *CL, GEN MinPol,GEN p,long f,long n,long j,long pow,long g,long *H)
 {
   long i, x, d, deg;
   GEN B;
   /* pari_printf("cyc_imag_l:%d %d %d %d %d %d\n",p,f,n,d,k,pow); */
   d = order_f_z(n,p);
-  CLGP[k][SGN]=EXACT;
-  CLGP[k][DEG]=n;
-  CLGP[k][CND]=f;
-  CLGP[k][GENK]=g;
-  CLGP[k][DUP]=d;
-  CLGP[k][CNJ]=j;
-  CLGP[k][SUB]=(long)H;
-  CLGP[k][POL]=(long)MinPol;
+  CL[SGN] = EXACT;
+  CL[DEG] = n;
+  CL[CND] = f;
+  CL[GENK] = g;
+  CL[DUP] = d;
+  CL[CNJ] = j;
+  CL[SUB] = (long)H;
+  CL[POL] = (long)MinPol;
   if (f == n+1 && equaliu(p,f)==1)
   { /* may be Teichmuller */
     GEN y,z;
@@ -930,8 +929,8 @@ cyc_imag_l(GEN MinPol,GEN p,long f,long n,long j,long k,long pow,long g,long *H)
   if (degree(B) < 0) return 0;         /* B=0 (mod p^pow) */
   x = ZX_pval(B,p);  /* v_p(Norm B) */
   if (x >= pow) return 0; /* can happen if p | f */
-END: CLGP[k][BND] = x;
-     return(1);
+END: CL[BND] = x;
+  return(1);
 }
 
 /*
@@ -940,24 +939,34 @@ END: CLGP[k][BND] = x;
 */
 static void
 pclgp_cyc_imag(GEN MinPol, GEN p,long f,long *H,long h,long n,long g)
-{    long i,j,d,pow,x,y,n_conj,n_done,*C,*T;
-     d=order_f_z(n,p);n_conj=eulerphiu(n)/d;n_done=0;
-     Chi=pari_calloc(sizeof(long)*f);
-     T=pari_calloc(sizeof(long)*n);
-     C=pari_calloc(sizeof(long)*n_conj);
-     set_chi(Chi,H,h,f,n,g);
-     for(i=0,x=1;x>=0;x=srh_x(T,n,x))
-        {if(cgcd(x,n)==1) C[i++]=x;
-         for(j=0,y=x;j<d;j++) T[y=Fp_muliuu(p,y,n)]=1;}
-     for(pow=start_pow;pow<=max_pow;pow++)
-        {for(i=0;i<n_conj;i++)
-            {if(CLGP[ConjPos+i][BND]>=0) continue;
-             x=cyc_imag_l(MinPol, p,f,n,C[i],ConjPos+i,pow,g,H);
-             n_done+=x;
-             if(n_done==n_conj) goto END;}}
+{
+  long i,j,d,pow,x,y,n_conj,n_done,*C,*T;
+
+  d = order_f_z(n,p);
+  n_conj = eulerphiu(n)/d;
+  n_done = 0;
+  Chi = pari_calloc(sizeof(long)*f);
+  T = pari_calloc(sizeof(long)*n);
+  C = pari_calloc(sizeof(long)*n_conj);
+  set_chi(Chi,H,h,f,n,g);
+  for(i=0,x=1;x>=0;x=srh_x(T,n,x))
+  {
+    if (cgcd(x,n)==1) C[i++]=x;
+    for (j=0,y=x;j<d;j++) T[y=Fp_muliuu(p,y,n)]=1;
+  }
+  for (pow=start_pow;pow<=max_pow;pow++)
+    for (i=0;i<n_conj;i++)
+    {
+      long *CL = CLGP[ConjPos+i];
+      if (CL[BND]>=0) continue;
+      x = cyc_imag_l(CL,MinPol, p,f,n,C[i],pow,g,H);
+      n_done += x;
+      if (n_done==n_conj) goto END;
+    }
 END: ConjPos+=n_conj;
-     /* pari_printf("%d/%d\n",ConjPos,NumConj); */
-     pari_free(C);pari_free(T);pari_free(Chi);}
+  /* pari_printf("%d/%d\n",ConjPos,NumConj); */
+  pari_free(C);pari_free(T);pari_free(Chi);
+}
 
 static long *
 pol2ary(GEN P)
