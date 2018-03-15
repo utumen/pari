@@ -109,6 +109,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 */
 
 #include "pari.h"
+#include "paripriv.h"
 
 #define DEG             0
 #define CND             1
@@ -168,18 +169,18 @@ static void pr_group(long *G)
      if(i==0) pari_printf("(1)\n");
      else pari_printf(")\n");}
 
-static void swap(long *C,long i,long j)
+static void myswap(long *C,long i,long j)
 {    long t;
      t=C[i];C[i]=C[j];C[j]=t;}
 
 static void myqsort(long *C,long left,long right)
 {    long i,last;
      if(left>=right) return;
-     swap(C,left,(left+right)>>1);
+     myswap(C,left,(left+right)>>1);
      last=left;
      for(i=last+1;i<=right;i++)
-        if(C[left]>C[i]) swap(C,++last,i);
-     swap(C,left,last);
+        if(C[left]>C[i]) myswap(C,++last,i);
+     myswap(C,left,last);
      myqsort(C,left,last-1);
      myqsort(C,last+1,right);}
 
@@ -263,7 +264,6 @@ static long order_H_x(long *H,long h,long f,long x)
 */
 static GEN set_minpol(ulong n,GEN p,ulong r)
 {
-  long i, d;
   GEN z, v, pol, pr;
   if (umodiu(p,n)==1) /* handle Teichmuller */
   {
@@ -653,9 +653,9 @@ static long srh_gen_H(long *H,long h,long f,long n)
 static long *
 HD_to_HE(long *HD, long hd, long he, long e)
 {
-  long i, j, *G, *HE = stack_malloc(sizeof(long)*he);
+  long i, j, *G, *HE = (long*)stack_malloc(sizeof(long)*he);
   pari_sp av = avma;
-  G = stack_calloc(sizeof(long)*e);
+  G = (long*)stack_calloc(sizeof(long)*e);
   for(i=0;i<hd;i++) G[HD[i]%e] = 1;
   for(i=j=0;i<e;i++) if (G[i]) HE[j++] = i;
   avma = av; return HE;
@@ -1016,7 +1016,7 @@ CLGP_to_GEN(long (*A)[COL_CLGP], GEN p,
             long *HF, long DegF, long CondF, long RankF, long NumCycFld)
 {
   long i, j, n = NumConj;
-  GEN y, z = cgetg(n+2,t_VEC);
+  GEN H, y, z = cgetg(n+2,t_VEC);
   y = gel(z,1) = cgetg(COL_CLGP, t_VEC);
   gel(y,1) = p;
   gel(y,2) = utoi(DegF);
@@ -1025,7 +1025,8 @@ CLGP_to_GEN(long (*A)[COL_CLGP], GEN p,
   gel(y,5) = ary2vec(Gen,RankF+1);
   gel(y,6) = utoi(NumCycFld);
   gel(y,7) = utoi(NumConj);
-  gel(y,8) = ary2vec(HF,eulerphiu(CondF)/DegF);
+  H = ary2vec(HF,eulerphiu(CondF)/DegF);
+  gel(y,8) = gel(znstar_generate(CondF, H), 1);
   for (i = 0, j = 2; i < n; i++)
   {
     long B = A[i][BND];
@@ -1038,7 +1039,8 @@ CLGP_to_GEN(long (*A)[COL_CLGP], GEN p,
     gel(y,CNJ+1) = utoi(A[i][CNJ]);
     gel(y,BND+1) = stoi(A[i][BND]);
     gel(y,SGN+1) = utoi(A[i][SGN]);
-    gel(y,SUB+1) = ary2vec((long*)A[i][SUB], eulerphiu(A[i][CND])/A[i][DEG]);
+    H = ary2vec((long*)A[i][SUB], eulerphiu(A[i][CND])/A[i][DEG]);
+    gel(y,SUB+1) = gel(znstar_generate(A[i][CND], H), 1);
     gel(y,POL+1) = FpX_red(A[i][POL],p);
   }
   setlg(z, j); return(z);
