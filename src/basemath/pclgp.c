@@ -15,22 +15,19 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 *  2018.2.23-2018.2.25 by Takashi Fukuda
 *  2018.3.9-2018.3.10 : long p  --> t_INT p
 *
-*  GEN pclgp0(GEN p, long f, long *A, long flag)   A is terminated by 0.
-*  GEN pclgp1(GEN p, long f, long *A, long flag)   A is terminated by 0.
+*  GEN pclgp(GEN p, long f, GEN H, long flag)
 *  void pr_clgp(GEN z) : print informations included in z.
 *
 *  G=(Z/fZ)^*, H is a subgroup of G given by generators or elements.
-*  pclgp0: H=<A[0],A[1],...,A[r-1]>, A[r]=0
-*  pclgp1: H={A[0],A[1],...,A[r-1]}, A[r]=0
-*  In pclgp1(), A must be sorted by ascending order.
+*  pclgp: subgroup = <H[1], ..., H[r]>
 *  F : the subfield of Q(zeta_f) corresponding to H.
 *
-*  pclgp[01]() tries to compute p-part of the ideal class group of F
+*  pclgp() tries to compute p-part of the ideal class group of F
 *  by handling all cyclic subfields K of F.
 *  If (flag&1)!=0, then output informations on F.
 *  If (flag&2)!=0, then output informations on K.
 *
-*  pclgp[01]() returns t_VEC z which has the following informations.
+*  pclgp() returns t_VEC z which has the following informations.
 *  z[0] : type and length of z
 *  z[1] : pointer to informations on F
 *  z[2],...,z[lg(z)-1] : pointer to informations on K
@@ -85,7 +82,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 *  Namely lg(z)-2 is the number of representatives of Q_p-conjugacy
 *  classes of absulutely irreducible characters of G(F/Q) into
 *  an algebraic closure of Q_p except for the trivial character.
-*  From the return value of pclgp[01](), we can determine
+*  From the return value of pclgp(), we can determine
 *  1. a conjectural value of p-part of the class number of F.
 *  But we sometimes succeed in determining
 *  2. the exact value of p-part of the class number of F.
@@ -114,7 +111,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define PROB            0
 #define EXACT           1
 
-static long ConjPos, *G,*H;
+static long ConjPos;
 
 static ulong
 Fp_muliuu(GEN x, ulong y, ulong m) { return Fl_mul(umodiu(x,m), y, m); }
@@ -1213,19 +1210,21 @@ bits2elts(GEN v)
 static GEN
 vec2ary(GEN v) { return (long*)vecsmall_append(v, 0) + 1; }
 
-/* HH a znstar_generate */
+/* HH a t_VECSMALL listing group generators */
 static GEN
-pclgp1(GEN p, long f, GEN HH, long flag)
+pclgp(GEN p, long f, GEN HH, long flag)
 {
   long OrderG, OrderH, CondF, DegF, RankF, NumCycFld, NumConj;
   long start_pow, max_pow;
   long i,j,n,x,y,d,s,e,n_f,n_g,q,h,hF,h1,h2,gen;
-  long *H0, *Deg, *Gen, *H1,*H2, *HF, **CLGP, **Sub, gen2[2];
+  long *G, *H, *H0, *Deg, *Gen, *H1,*H2, *HF, **CLGP, **Sub, gen2[2];
   GEN z, vMinPol;
   if (equaliu(p,2) || isprime(p)==0)
      pari_err(e_MISC,"p=%Pd is not odd prime\n",p);
+
   set_p_f(p,f, &start_pow, &max_pow);
 
+  HH = znstar_generate(f, HH); /* group elements */
   H0 = vec2ary( bits2elts(gel(HH, 3)) );
   G=pari_calloc(sizeof(long)*f);
   OrderG=set_G(G,f);
@@ -1356,21 +1355,15 @@ pclgp1(GEN p, long f, GEN HH, long flag)
 END :pari_free(H); pari_free(G); return(z);
 }
 
-static GEN
-pclgp0(GEN p, long f, GEN H, long flag)
-{
-  long i, l = lg(H);
-  for (i = 1; i < l; i++)
-    if (cgcd(f,H[i]) > 1) pari_err_COPRIME("pclgpsubcyclo",stoi(f),stoi(H[i]));
-  return pclgp1(p,f, znstar_generate(f,H), flag);
-}
-
 GEN
 pclgpsubcyclo(GEN p, GEN f, GEN H, long flag)
 {
   pari_sp av = avma;
+  long i, l = lg(H);
   if (typ(H) != t_VECSMALL) H = gtovecsmall(H);
   if (typ(f) != t_INT) pari_err_TYPE("pclgpsubcyclo",f);
   if (typ(p) != t_INT) pari_err_TYPE("pclgpsubcyclo",p);
-  return gerepilecopy(av, pclgp0(p, itos(f), H, flag));
+  for (i = 1; i < l; i++)
+    if (cgcd(f,H[i]) > 1) pari_err_COPRIME("pclgpsubcyclo",stoi(f),stoi(H[i]));
+  return gerepilecopy(av, pclgp(p, itos(f), H, flag));
 }
