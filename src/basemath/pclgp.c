@@ -851,18 +851,6 @@ CLGP_to_GEN(long **CLGP, long n, GEN p, long *Q, long *Gen,
   GEN H, y, z = cgetg(n+2,t_VEC);
   long i, j, h;
 
-  y = gel(z,1) = cgetg(COL_CLGP+1, t_VEC);
-  gel(y,1) = p;
-  gel(y,2) = utoi(DegF);
-  gel(y,3) = utoi(CondF);
-  gel(y,4) = ary2vec(Q,RankF);
-  gel(y,5) = ary2vec(Gen,RankF);
-  gel(y,6) = utoi(NumCycFld);
-  gel(y,7) = utoi(n);
-  h = eulerphiu(CondF)/DegF;
-  H = ary2vec(HF,h);
-  gel(y,8) = gel(znstar_generate(CondF, H), 1);
-  gel(y,9) = srh_1(HF, h, CondF)? gen_1: gen_0;
   for (i = 0, j = 2; i < n; i++)
   {
     long *CL = CLGP[i], B = CL[BND], f = CL[CND];
@@ -881,7 +869,21 @@ CLGP_to_GEN(long **CLGP, long n, GEN p, long *Q, long *Gen,
     gel(y,9) = srh_1((long*)CL[SUB], h, f)? gen_1: gen_0;
     gel(y,10) = FpX_red(gel(CL,POL),p);
   }
-  setlg(z, j); return(z);
+  if (j == 2) return cgetg(1, t_VEC);
+  setlg(z,j);
+  y = gel(z,1) = cgetg(COL_CLGP+1, t_VEC);
+  gel(y,1) = p;
+  gel(y,2) = utoi(DegF);
+  gel(y,3) = utoi(CondF);
+  gel(y,4) = ary2vec(Q,RankF);
+  gel(y,5) = ary2vec(Gen,RankF);
+  gel(y,6) = utoi(NumCycFld);
+  gel(y,7) = utoi(n);
+  h = eulerphiu(CondF)/DegF;
+  H = ary2vec(HF,h);
+  gel(y,8) = gel(znstar_generate(CondF, H), 1);
+  gel(y,9) = srh_1(HF, h, CondF)? gen_1: gen_0;
+  return(z);
 }
 
 /* The computation is fast when p^n and el=1+k*f*p^n are less than 2^64
@@ -1016,14 +1018,14 @@ vec2ary(GEN v) { return (long*)vecsmall_append(v, 0) + 1; }
 
 /* HH a t_VECSMALL listing group generators */
 static GEN
-pclgp(GEN p, long f, GEN HH, long flag)
+pclgp(GEN p0, long f, GEN HH, long flag)
 {
-  long OrderG, OrderH, DegF, RankF, NumCycFld, NumConj, start_pow, max_pow;
-  long i,j,n,x,d,s,e,n_f,n_g,q,h,hF,h1,h2,gen;
+  long OrderG, OrderH, DegF, RankF, NumConj, start_pow, max_pow;
+  long ip, lp, i, j, n, x, d, s, e, n_f, n_g, q, h, hF, h1, h2, gen;
   long *H, *Deg, *Gen, *H1,*H2, *HF, **CLGP, **Sub, gen2[2];
-  GEN z, G, vData;
+  GEN p, z, G, vData, vp = typ(p0) == t_INT? mkvec(p0): p0;
 
-  set_p_f(p,f, &start_pow, &max_pow);
+
   HH = znstar_generate(f, HH); /* group elements */
   H = vec2ary( bits2elts(gel(HH,3)) );
   OrderH = h = zv_prod(gel(HH,2));
@@ -1034,7 +1036,6 @@ pclgp(GEN p, long f, GEN HH, long flag)
     if (flag&1) err_printf("F=Q\n");
     return cgetg(1, t_VEC);
   }
-  if (dvdsi(DegF,p)) pari_err(e_MISC,"p=%Pd divides [F:Q]=%ld\n",p,DegF);
   s = srh_1(H,h,f);
   if (flag&1)
     err_printf("F is %s abelian field, deg(F)=%ld, ",
@@ -1094,85 +1095,100 @@ pclgp(GEN p, long f, GEN HH, long flag)
 #ifdef DEBUG
   check_sub(Sub,n_f);
 #endif
-
-  NumCycFld = n_f; NumConj = 0;
-  for (i=0; i<n_f; i++)
-  {
-    d = DegF/Sub[i][0];
-    NumConj += eulerphiu(d)/order_f_z(d,p);
-  }
-  if (flag&1)
-    err_printf("A(F) is decomposed into %ld direct factors.\n",NumConj);
-
   /* from elt. rep. to element */
   rep_to_ele_r(Sub,n_f,Deg,Gen,f,RankF);
-  CLGP = set_CLGP(NumConj);
 
-  /* find conductor e of cyclic subfield K and set the subgroup HE of (Z/eZ)^*
-   * corresponding to K */
-  ConjPos = 0;
-  vData = const_vec(DegF, NULL);
-  for (i=0; i<n_f; i++)
+  lp = lg(vp); z = cgetg(lp, t_VEC);
+  for (ip = 1; ip < lp; ip++)
   {
-    pari_sp av;
-    long s, he, hd = Sub[i][0]*OrderH;
-    GEN TR, MinPol, HE, HD = pari_calloc(sizeof(long)*hd);
-
-    set_HD2(HD,Sub[i],H,OrderH,f);
-    d = DegF / Sub[i][0];
-    if (!gel(vData,d))
+    pari_sp av = avma;
+    GEN p = gel(vp,ip);
+    if (dvdsi(DegF,p)) pari_err(e_MISC,"p=%Pd divides [F:Q]=%ld\n",p,DegF);
+    NumConj = 0;
+    for (i=0; i<n_f; i++)
     {
-      GEN pnmax = powiu(p, max_pow), vNewton;
-      MinPol = set_minpol(d,p,max_pow);
-      vNewton = polsym(MinPol, d);
-      if (lgefint(pnmax) == 3)
-        vNewton = ZV_to_Flv(vNewton, itou(pnmax));
-      else
-        vNewton = FpV_red(vNewton, pnmax);
-      gel(vData,d) = mkvec2(MinPol, vNewton);
+      d = DegF/Sub[i][0];
+      NumConj += eulerphiu(d)/order_f_z(d,p);
     }
-    e = cond_f_H(G,f,HD,hd);
-    he = eulerphiu(e)/d;
-    HE = HD_to_HE(HD,hd,he,e);
-    s = srh_1(HE,he,e);
-    if ((gen = srh_gen_H(HE,he,e,d)) < 0)
-      pari_err_BUG("pclgpsubcyclo [no generator for G/H]");
-    if (flag&2)
-      err_printf("  handling %s cyclic subfield K, deg(K)=%ld, cond(K)=%ld\n",
-                 s? "a real": "an imaginary",d,e);
-    /* HACK: TR + 1 because we need TR[0] = Tr(zeta^0) */
-    av = avma;
-    MinPol = gmael(vData,d,1);
-    TR = gmael(vData,d,2) + 1;
-    if (s)
-      pclgp_cyc_real(CLGP, TR, MinPol, p,max_pow, e,HE,he,d,gen);
-    else
-      pclgp_cyc_imag(CLGP, MinPol, p,start_pow,max_pow, e,HE,he,d,gen);
-    avma = av;
-  }
-  z = CLGP_to_GEN(CLGP,NumConj,p, Deg, Gen, HF, DegF, f, RankF, NumCycFld);
-#ifdef DEBUG
-  pr_clgp(z);
-#endif
+    if (flag&1)
+      err_printf("A(F) is decomposed into %ld direct factors.\n",NumConj);
+    CLGP = set_CLGP(NumConj);
+    /* find conductor e of cyclic subfield K and set the subgroup HE of (Z/eZ)^*
+     * corresponding to K */
+    set_p_f(p,f, &start_pow, &max_pow);
+    ConjPos = 0;
+    vData = const_vec(DegF, NULL);
+    for (i=0; i<n_f; i++)
+    {
+      pari_sp av;
+      long s, he, hd = Sub[i][0]*OrderH;
+      GEN TR, MinPol, HE, HD = pari_calloc(sizeof(long)*hd);
 
+      set_HD2(HD,Sub[i],H,OrderH,f);
+      d = DegF / Sub[i][0];
+      if (!gel(vData,d))
+      {
+        GEN pnmax = powiu(p, max_pow), vNewton;
+        MinPol = set_minpol(d,p,max_pow);
+        vNewton = polsym(MinPol, d);
+        if (lgefint(pnmax) == 3)
+          vNewton = ZV_to_Flv(vNewton, itou(pnmax));
+        else
+          vNewton = FpV_red(vNewton, pnmax);
+        gel(vData,d) = mkvec2(MinPol, vNewton);
+      }
+      e = cond_f_H(G,f,HD,hd);
+      he = eulerphiu(e)/d;
+      HE = HD_to_HE(HD,hd,he,e);
+      s = srh_1(HE,he,e);
+      if ((gen = srh_gen_H(HE,he,e,d)) < 0)
+        pari_err_BUG("pclgpsubcyclo [no generator for G/H]");
+      if (flag&2)
+        err_printf("  handling %s cyclic subfield K, deg(K)=%ld, cond(K)=%ld\n",
+                   s? "a real": "an imaginary",d,e);
+      /* HACK: TR + 1 because we need TR[0] = Tr(zeta^0) */
+      av = avma;
+      MinPol = gmael(vData,d,1);
+      TR = gmael(vData,d,2) + 1;
+      if (s)
+        pclgp_cyc_real(CLGP, TR, MinPol, p,max_pow, e,HE,he,d,gen);
+      else
+        pclgp_cyc_imag(CLGP, MinPol, p,start_pow,max_pow, e,HE,he,d,gen);
+      avma = av;
+    }
+    gel(z,ip) = gerepilecopy(av, CLGP_to_GEN(CLGP,NumConj,p, Deg, Gen, HF, DegF, f, RankF, n_f));
+#ifdef DEBUG
+    pr_clgp(gel(z,ip));
+#endif
+  }
   for (i=0; i<n_g; i++) pari_free(Sub[i]);
-  pari_free(Sub); return(z);
+  pari_free(Sub); return typ(p0) == t_INT? gel(z,1): z;
 }
 
+static void
+checkp(GEN p, const char *fun)
+{
+  if (!BPSW_psp(p)) pari_err_PRIME(fun, p);
+  if (equaliu(p,2)) pari_err_DOMAIN(fun,"p","=", gen_2, p);
+}
 GEN
 pclgpsubcyclo(GEN p, GEN F, GEN H, long flag)
 {
   pari_sp av = avma;
-  long f;
+  long i, l, f;
   const char *fun = "pclgpsubcyclo";
   if (typ(F) != t_INT) pari_err_TYPE(fun,F);
-  if (!BPSW_psp(p)) pari_err_PRIME(fun,p);
-  if (equaliu(p,2)) pari_err_DOMAIN(fun,"p","=", gen_2, p);
+  if (typ(p) == t_VEC)
+  {
+    l = lg(p);
+    for (i = 1; i < l; i++) checkp(gel(p,i), fun);
+  }
+  else
+    checkp(p, fun);
   f = itos(F);
   if (!H) H = cgetg(1, t_VECSMALL);
   else
   {
-    long i, l;
     if (typ(H) != t_VECSMALL) H = gtovecsmall(H);
     l = lg(H);
     for (i = 1; i < l; i++)
