@@ -868,18 +868,18 @@ CLGP_to_GEN(long **CLGP, long n, GEN p, long *Q, long *Gen,
     long *CL = CLGP[i], B = CL[BND], f = CL[CND];
     if (!B) continue;
     y = gel(z,j++) = cgetg(COL_CLGP+2, t_VEC);
-    gel(y,DEG+1) = utoi(CL[DEG]);
-    gel(y,CND+1) = utoi(f);
-    gel(y,GENK+1)= utoi(CL[GENK]);
-    gel(y,DUP+1) = utoi(CL[DUP]);
-    gel(y,CNJ+1) = utoi(CL[CNJ]);
-    gel(y,BND+1) = stoi(CL[BND]);
-    gel(y,SGN+1) = utoi(CL[SGN]);
+    gel(y,1) = utoi(CL[DEG]);
+    gel(y,2) = utoi(f);
+    gel(y,3)= utoi(CL[GENK]);
+    gel(y,4) = utoi(CL[DUP]);
+    gel(y,5) = utoi(CL[CNJ]);
+    gel(y,6) = stoi(CL[BND]);
+    gel(y,7) = utoi(CL[SGN]);
     h = eulerphiu(f)/CL[DEG];
     H = ary2vec((long*)CL[SUB], h);
-    gel(y,SUB+1) = gel(znstar_generate(CL[CND], H), 1);
-    gel(y,POL+1) = FpX_red(gel(CL,POL),p);
-    gel(y,COL_CLGP+1) = srh_1((long*)CL[SUB], h, f)? gen_1: gen_0;
+    gel(y,8) = gel(znstar_generate(CL[CND], H), 1);
+    gel(y,9) = srh_1((long*)CL[SUB], h, f)? gen_1: gen_0;
+    gel(y,10) = FpX_red(gel(CL,POL),p);
   }
   setlg(z, j); return(z);
 }
@@ -918,7 +918,7 @@ check_sub(long **S,long n)
 #endif
 
 static long
-K_is_real(GEN y) { return signe(gel(y,10))? 1: 0; }
+K_is_real(GEN y) { return signe(gel(y,9))? 1: 0; }
 static long
 K_is_imag(GEN y) { return !K_is_real(y); }
 
@@ -1163,14 +1163,20 @@ GEN
 pclgpsubcyclo(GEN p, GEN F, GEN H, long flag)
 {
   pari_sp av = avma;
-  long i, f, l = lg(H);
+  long f;
   const char *fun = "pclgpsubcyclo";
-  if (typ(H) != t_VECSMALL) H = gtovecsmall(H);
   if (typ(F) != t_INT) pari_err_TYPE(fun,F);
   if (!BPSW_psp(p)) pari_err_PRIME(fun,p);
   if (equaliu(p,2)) pari_err_DOMAIN(fun,"p","=", gen_2, p);
   f = itos(F);
-  for (i = 1; i < l; i++)
-    if (cgcd(f,H[i]) > 1) pari_err_COPRIME("pclgpsubcyclo", F, stoi(H[i]));
+  if (!H) H = cgetg(1, t_VECSMALL);
+  else
+  {
+    long i, l;
+    if (typ(H) != t_VECSMALL) H = gtovecsmall(H);
+    l = lg(H);
+    for (i = 1; i < l; i++)
+      if (cgcd(f,H[i]) > 1) pari_err_COPRIME("pclgpsubcyclo", F, stoi(H[i]));
+  }
   return gerepilecopy(av, pclgp(p, f, H, flag));
 }

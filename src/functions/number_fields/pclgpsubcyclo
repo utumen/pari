@@ -1,6 +1,6 @@
 Function: pclgpsubcyclo
 Section: number_fields
 C-Name: pclgpsubcyclo
-Prototype: GGGD0,L,
-Help: pclgpsubcyclo(p, f, H, {flag=0}):
+Prototype: GGDGD0,L,
+Help: pclgpsubcyclo(p, f, {H = [1]}, {flag=0}):
 Doc:
