@@ -710,39 +710,35 @@ set_trace_l(GEN MinPol, long n, GEN p, GEN pnmax)
 
 /* return 1 if an upper bound was found, otherwise return 0 */
 static long
-cyc_real_ss(long *CL, GEN TR, GEN MinPol, long p,long f,long n,long j,long pow,long el,long *H,long h,long g)
+cyc_real_ss(long *CL, GEN TR, GEN MinPol, long p, long f, long n, long j,
+            long pow, long el, long *H, long h, long g, GEN vz, ulong pn)
 {
-  long i, m, z, x, y, pn;
-  pn = upowuu(p,pow);
-  z = Fl_powu(pgener_Fl(el), (el-1)/f, el); /* order f */
-  x=1;
-  for (i=0; i<n; i++)
+  ulong x = 1;
+  long i, m;
+  for (i = 0; i < n; i++)
   {
-    long si = Fl_powu(g,i,f), x0 = 1;
-    for (m=0; m<h; m++)
+    ulong si = Fl_powu(g,i,f), x0 = 1, t;
+    for (m = 0; m < h; m++)
     {
-      y = Fl_mul(H[m],si,f);
-      x0 = Fl_mul(x0,Fl_powu(z,y,el)-1,el);
+      ulong y = Fl_mul(H[m],si,f);
+      x0 = Fl_mul(x0,vz[y+1]-1,el); /* vz[y+1] = z^y, ord(z) = f */
     }
-    x = Fl_mul(x, Fl_powu(x0, TR[Fl_mul(i,j,n)], el), el);
+    t = Fl_powu(x0, TR[Fl_mul(i,j,n)], el);
+    x = Fl_mul(x, t, el);
   }
-  x = Fl_powu(x,(el-1)/pn,el);
+  x = Fl_powu(x,(el-1)/pn, el);
   if (x == 1) return 0;
   CL[BND] = pow-1; return 1;
 }
 
 static long
-cyc_real_ll(long *CL, GEN TR, GEN MinPol, GEN p,long f,long n,long j,long pow,GEN el,long *H,long h,long g)
+cyc_real_ll(long *CL, GEN TR, GEN MinPol, GEN p,long f,long n,long j,long pow,
+            GEN el,long *H,long h,long g, GEN vz, GEN pn)
 {
-  GEN z, x, pn, el1, elp;
+  GEN x = gen_1;
   long i, m;
-  pari_sp av0 = avma, av;
+  pari_sp av = avma;
      /* elf=(el-1)/f, elp=(el-1)/pn, z=(g_el^elf)%el */
-  pn = powiu(p,pow);
-  el1 = subiu(el,1);
-  elp = diviiexact(el1,pn);
-  z = Fp_pow(pgener_Fp(el), diviuexact(el1,f), el); /* order f */
-  av = avma; x = gen_1;
   for (i=0; i < n; i++)
   {
     long si = Fl_powu(g,i,f);
@@ -750,14 +746,13 @@ cyc_real_ll(long *CL, GEN TR, GEN MinPol, GEN p,long f,long n,long j,long pow,GE
     for (m=0; m<h; m++)
     {
       long y = Fl_mul(H[m],si,f);
-      x0 = Fp_mul(x0, subiu(Fp_powu(z,y,el),1), el); /* x0=(x0*(z^y-1))%el */
+      x0 = Fp_mul(x0, subiu(gel(vz,y+1),1), el); /* x0 *= (z^y-1)%el */
     }
-    t = Fp_pow(x0, gel(TR,Fl_mul(i,j,n)),el); /* t=(x0^T[(i*j)%n])%el */
-    x = Fp_mul(x,t,el); /* x=(x*t)%el */
-    x = gerepileuptoleaf(av, x);
+    t = Fp_pow(x0, gel(TR, Fl_mul(i,j,n)), el); /* t=(x0^T[(i*j)%n])%el */
+    x = gerepileuptoleaf(av, Fp_mul(x,t,el)); /* x *= t %el */
   }
-  x = Fp_pow(x,elp,el); /* x = x ^ (el-1)/pn mod el */
-  avma = av0;
+  x = Fp_pow(x, diviiexact(subiu(el,1), pn), el); /* x = x ^ (el-1)/pn mod el */
+  avma = av;
   if (equali1(x)) return 0;
   CL[BND] = pow-1; return 1;
 }
@@ -770,12 +765,12 @@ srh_x(long *T, long n, long x)
 }
 
 static void
-pclgp_cyc_real(long **CLGP, GEN TR, GEN MinPol, GEN p, long max_pow, long f, long *H,
-               long h, long n, long g)
+pclgp_cyc_real(long **CLGP, GEN TR, GEN MinPol, GEN p, long max_pow, long f,
+               long *H, long h, long n, long g)
 {
   const long NUM_EL = 20;
   long i, j, x, y, d, pow, n_el, n_conj, n_done, *C, *T;
-  GEN el, fpn;
+
   d = order_f_z(n,p);
   n_conj = eulerphiu(n)/d;
   n_done = 0;
@@ -788,10 +783,23 @@ pclgp_cyc_real(long **CLGP, GEN TR, GEN MinPol, GEN p, long max_pow, long f, lon
   }
   for (pow=1; pow<=max_pow; pow++)
   {
-    fpn = muliu(powiu(p,pow),f); el = addiu(fpn,1); /* fpn=p^pow*f, el=fpn+1 */
-    for (n_el=0; n_el<NUM_EL; el = addii(el,fpn))       /* el+=fpn */
+    GEN pn = powiu(p,pow), fpn = muliu(pn,f), el = addiu(fpn,1);
+    for (n_el=0; n_el<NUM_EL; el = addii(el,fpn))
     {
+      ulong uel;
+      GEN vz;
       if (!isprime(el)) continue;
+      uel = (lgefint(el) > 3)? 0: itou(el);
+      if (uel)
+      { /* ord(z) = f */
+        ulong z = Fl_powu(pgener_Fl(uel), (uel-1)/f, uel);
+        vz = Fl_powers(z, f, uel);
+      }
+      else
+      { /* ord(z) = f */
+        GEN z = Fp_pow(pgener_Fp(el), diviuexact(subiu(el,1),f), el);
+        vz = Fp_powers(z, f, el);
+      }
       n_el++;
       for (i=0; i<n_conj; i++)
       {
@@ -805,10 +813,11 @@ pclgp_cyc_real(long **CLGP, GEN TR, GEN MinPol, GEN p, long max_pow, long f, lon
         CL[SUB]=(long)H;
         CL[POL]=(long)MinPol;
         CL[SGN] = (pow==1)? EXACT: PROB;
-        if (lgefint(el) > 3)
-          x = cyc_real_ll(CL, TR, MinPol, p,f,n,C[i],pow,el,H,h,g);
-        else /* p^max_pow is 1-word */
-          x = cyc_real_ss(CL, TR, MinPol, itou(p),f,n,C[i],pow,itou(el),H,h,g);
+        if (uel)
+          x = cyc_real_ss(CL,TR,MinPol,itou(p),f,n,C[i],pow,uel,H,h,g,vz,
+                          itou(pn));
+        else
+          x = cyc_real_ll(CL, TR, MinPol, p,f,n,C[i],pow,el,H,h,g,vz,pn);
         n_done += x;
         if (n_done==n_conj) goto END;
       }
