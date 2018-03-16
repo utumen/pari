@@ -489,14 +489,17 @@ get_factor_2(long **Sub,long *G)
   e1 = q0/q1;
   for (i0 = i = 0; i0<q0; i0++)
   {
+    long I0;
     if (i0 && q0%i0) continue;
+    I0 = i0*e0;
     for (i1=0; i1<q1; i1++)
     {
+      long I1;
       if (i0+i1==0) continue;
-      j=0;
-      for (j0=0; j0<q0; j0++)
+      I1 = i1*e1;
+      for (j0 = j = 0; j0<q0; j0++)
         for (j1=0; j1<q1; j1++)
-          if ((i0*j0*e0+i1*j1*e1)%q0==0) Sub[i][++j]=j0*q1+j1;
+          if ((I0*j0+I1*j1)%q0==0) Sub[i][++j]=j0*q1+j1;
       Sub[i][0]=j; i++;
     }
   }
@@ -538,12 +541,15 @@ get_factor_3(long **Sub,long *G)
         long j, I2 = i2*e2;
         if (i0+i1+i2==0) continue;
         for (j0 = j = 0; j0<q0; j0++)
+        {
+          long I0j0 = I0*j0;
           for (j1=0; j1<q1; j1++)
           {
-            long J1 = j0 * q1 + j1;
+            long J1 = j0 * q1 + j1, I1j1 = I1*j1;
             for (j2=0; j2<q2; j2++)
-              if ((I0*j0+I1*j1+I2*j2)%q0==0) Sub[i][++j] = J1*q2 + j2;
+              if ((I0j0+I1j1+I2*j2)%q0==0) Sub[i][++j] = J1*q2 + j2;
           }
+        }
         Sub[i][0]=j; i++;
       }
     }
@@ -577,8 +583,7 @@ get_factor_r(long **Sub,long *Q, long RankF)
     I = (long*)stack_malloc(sizeof(long)*r);
     J = (long*)stack_malloc(sizeof(long)*r);
     for (i=0; i<r; i++) E[i] = Q[0]/Q[i];
-    k1=0;
-    for (i=1; i<q; i++)
+    for (i=1, k1=0; i<q; i++)
     {
       tran_ij(I,Q,r,i);
       if (I[0] && Q[0]%I[0]) continue;
