@@ -786,6 +786,7 @@ pclgp_cyc_real(long **CLGP, GEN TR, GEN MinPol, GEN p, long max_pow, long f,
     GEN pn = powiu(p,pow), fpn = muliu(pn,f), el = addiu(fpn,1);
     for (n_el=0; n_el<NUM_EL; el = addii(el,fpn))
     {
+      pari_sp av = avma;
       ulong uel;
       GEN vz;
       if (!isprime(el)) continue;
@@ -821,6 +822,7 @@ pclgp_cyc_real(long **CLGP, GEN TR, GEN MinPol, GEN p, long max_pow, long f,
         n_done += x;
         if (n_done==n_conj) goto END;
       }
+      avma = av;
     }
   }
 END: ConjPos+=n_conj;
@@ -908,7 +910,7 @@ cyc_imag(long *CL, long *Chi, GEN MinPol, GEN p, long f, long n, long j,
     z = Fp_mulu(z, g, p);
     if (equali1(z)) { x=0; goto END; } /* Teichmuller! */
   }
-  B = f < (1L<<BITS_IN_HALFULONG)? ber_l(Chi, f,n,j): ber_s(Chi, f,n,j);
+  B = f < (1L<<BITS_IN_HALFULONG)? ber_s(Chi, f,n,j): ber_l(Chi, f,n,j);
   B = FpX_rem(B, MinPol, powiu(p,pow));
   if (dvdui(f,p))
   {
@@ -933,7 +935,6 @@ static void
 pclgp_cyc_imag(long **CLGP, GEN MinPol, GEN p, long start_pow, long max_pow,
                long f, long *H, long h, long n, long g)
 {
-  pari_sp av = avma;
   long i,j,d,pow,x,y,n_conj,n_done,*C,*T, *Chi;
 
   d = order_f_z(n,p);
@@ -957,7 +958,6 @@ pclgp_cyc_imag(long **CLGP, GEN MinPol, GEN p, long start_pow, long max_pow,
       if (n_done==n_conj) goto END;
     }
 END: ConjPos += n_conj;
-  avma = av;
 }
 
 static long *
@@ -977,12 +977,14 @@ pclgp_cyc(long **CLGP, GEN MinPol, GEN p, long start_pow, long max_pow,
           long f, long *H, long h, long n, long g, long s)
 {
   GEN pnmax = powiu(p, max_pow), TR;
+  pari_sp av = avma;
   if (lgefint(pnmax) == 3)
     TR = set_trace_s(pol2ary(MinPol), n, itou(p), itou(pnmax));
   else
     TR = set_trace_l(MinPol, n,p,pnmax);
   if (s) pclgp_cyc_real(CLGP, TR, MinPol, p,max_pow, f,H,h,n,g);
   else pclgp_cyc_imag(CLGP, MinPol, p,start_pow,max_pow, f,H,h,n,g);
+  avma = av;
 }
 
 static GEN
@@ -999,33 +1001,37 @@ CLGP_to_GEN(long **CLGP, long n, GEN p, long *Q, long *Gen,
             long *HF, long DegF, long CondF, long RankF, long NumCycFld)
 {
   GEN H, y, z = cgetg(n+2,t_VEC);
-  long i, j;
+  long i, j, h;
 
-  y = gel(z,1) = cgetg(COL_CLGP, t_VEC);
+  y = gel(z,1) = cgetg(COL_CLGP+1, t_VEC);
   gel(y,1) = p;
   gel(y,2) = utoi(DegF);
   gel(y,3) = utoi(CondF);
-  gel(y,4) = ary2vec(Q,RankF+1);
-  gel(y,5) = ary2vec(Gen,RankF+1);
+  gel(y,4) = ary2vec(Q,RankF);
+  gel(y,5) = ary2vec(Gen,RankF);
   gel(y,6) = utoi(NumCycFld);
   gel(y,7) = utoi(n);
-  H = ary2vec(HF,eulerphiu(CondF)/DegF);
+  h = eulerphiu(CondF)/DegF;
+  H = ary2vec(HF,h);
   gel(y,8) = gel(znstar_generate(CondF, H), 1);
+  gel(y,9) = srh_1(HF, h, CondF)? gen_1: gen_0;
   for (i = 0, j = 2; i < n; i++)
   {
-    long *CL = CLGP[i], B = CL[BND];
+    long *CL = CLGP[i], B = CL[BND], f = CL[CND];
     if (!B) continue;
-    y = gel(z,j++) = cgetg(COL_CLGP+1, t_VEC);
+    y = gel(z,j++) = cgetg(COL_CLGP+2, t_VEC);
     gel(y,DEG+1) = utoi(CL[DEG]);
-    gel(y,CND+1) = utoi(CL[CND]);
+    gel(y,CND+1) = utoi(f);
     gel(y,GENK+1)= utoi(CL[GENK]);
     gel(y,DUP+1) = utoi(CL[DUP]);
     gel(y,CNJ+1) = utoi(CL[CNJ]);
     gel(y,BND+1) = stoi(CL[BND]);
     gel(y,SGN+1) = utoi(CL[SGN]);
-    H = ary2vec((long*)CL[SUB], eulerphiu(CL[CND])/CL[DEG]);
+    h = eulerphiu(f)/CL[DEG];
+    H = ary2vec((long*)CL[SUB], h);
     gel(y,SUB+1) = gel(znstar_generate(CL[CND], H), 1);
     gel(y,POL+1) = FpX_red(gel(CL,POL),p);
+    gel(y,COL_CLGP+1) = srh_1((long*)CL[SUB], h, f)? gen_1: gen_0;
   }
   setlg(z, j); return(z);
 }
@@ -1113,11 +1119,7 @@ check_sub(long **S,long n)
 #endif
 
 static long
-K_is_real(GEN y)
-{
-  long n = itos(gel(y,DEG+1)), e = itos(gel(y,CND+1));
-  return mael(y, SUB+1, eulerphiu(e)/n) == e-1;
-}
+K_is_real(GEN y) { return signe(gel(y,10))? 1: 0; }
 static long
 K_is_imag(GEN y) { return !K_is_real(y); }
 
@@ -1182,19 +1184,20 @@ _pr_clgp(GEN z,long flag)
 void
 pr_clgp(GEN z)
 {
-  long deg,cond,n_K,n_conj,*gr,h,s;
-  if (!z) { err_printf("F=Q\n"); return; }
-  deg=itos(gmael(z,1,2));
-  cond=itos(gmael(z,1,3));
-  gr=gmael(z,1,4)+1;
-  n_K=itos(gmael(z,1,6));
-  n_conj=itos(gmael(z,1,7));
+  long deg, cond, n_K, n_conj, h;
+  GEN y;
+  if (lg(z) == 1) { err_printf("F=Q\n"); return; }
+  y = gel(z,1);
+  deg = itos(gel(y,2));
+  cond = itos(gel(y,3));
+  n_K = itos(gel(y,6));
+  n_conj = itos(gel(y,7));
+
   h=eulerphiu(cond)/deg;
-  s=((long)gmael3(z,1,8,h)==(cond-1));
   err_printf("F is %s abelian field, deg(F)=%ld, cond(F)=",
-             s?"a real":"an imaginary",deg);
+             signe(gel(y,9))?"a real":"an imaginary",deg);
   factorization(cond);
-  err_printf(", G(F/Q)="); pr_group(gr);
+  err_printf(", G(F/Q)= %Ps\n", zv_to_ZV(gel(y,4)));
   err_printf("F has %ld cyclic subfield%s except for Q.\n",
                   n_K,n_K>1?"s":"");
   err_printf("A(F) is decomposed into %ld direct factors.\n",n_conj);
@@ -1319,7 +1322,7 @@ pclgp(GEN p, long f, GEN HH, long flag)
 
     set_HD2(HD,Sub[i],H,OrderH,f);
     d = DegF / Sub[i][0];
-    if (!gel(vMinPol, d)) gel(vMinPol,d) = set_minpol(d,p,max_pow);
+    if (!gel(vMinPol,d)) gel(vMinPol,d) = set_minpol(d,p,max_pow);
     MinPol = gel(vMinPol,d);
 
     hd = Sub[i][0]*OrderH;
@@ -1355,6 +1358,6 @@ pclgpsubcyclo(GEN p, GEN F, GEN H, long flag)
   if (equaliu(p,2)) pari_err_DOMAIN(fun,"p","=", gen_2, p);
   f = itos(F);
   for (i = 1; i < l; i++)
-    if (cgcd(f,H[i]) > 1) pari_err_COPRIME("pclgpsubcyclo",stoi(f),stoi(H[i]));
+    if (cgcd(f,H[i]) > 1) pari_err_COPRIME("pclgpsubcyclo", F, stoi(H[i]));
   return gerepilecopy(av, pclgp(p, f, H, flag));
 }
