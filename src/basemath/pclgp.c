@@ -117,16 +117,6 @@ static ulong
 Fp_muliuu(GEN x, ulong y, ulong m) { return Fl_mul(umodiu(x,m), y, m); }
 
 static void
-pr_group(long *G)
-{
-  long i, flag_first = 1;
-  for (i=0; G[i]; i++)
-  { err_printf("%s%ld",flag_first?"(":",",G[i]); flag_first = 0; }
-  if (i==0) err_printf("(1)\n");
-  else err_printf(")\n");
-}
-
-static void
 myswap(long *C,long i,long j) { lswap(C[i], C[j]); }
 
 static void myqsort(long *C,long left,long right)
@@ -155,29 +145,6 @@ binsearch(long *C, long n, long x)
   }
   return -1 ;
 }
-
-/*
-*       dx=X[0], X(T)=X[1]+X[2]*T+...+X[dx+1]*T^dx
-*       dy=Y[0], Y(T)=Y[1]+Y[2]*T+...+Y[dx+1]*T^dy
-*
-*       X <-- (X mod Y) mod m
-*       return dx, the degree of X
-*       dx<0 <===> X=0
-*
-*       caution : dx may be < dy.
-*/
-static long
-polmod(long *X,long *Y,long m)
-{
-  long i, d, dx = X[0], dy = Y[0];
-  for (i=0; i<=dx; i++) X[i+1] %= m;
-  for (d=dx; d>=dy; d--)
-  {
-    long x = X[d+1];
-    for (i=0; i<=dy; i++) /* X[d+1-i]=(X[d+1-i]-x*Y[dy+1-i])%m; } */
-      X[d+1-i] = Fl_sub(X[d+1-i], Fl_mul(x, Y[dy+1-i] % m, m), m); }
-  for (d=(dx<dy)?dx:dy-1; d>=0; d--) if (X[d+1]) break;
-  return(X[0]=d); }
 
 static void
 factorization(ulong n)
@@ -634,38 +601,6 @@ find_GT(GEN GT, long n)
   return -1;
 }
 
-static long
-get_T(long *MinPol, long k, long p, long d, long n, long pnmax)
-{
-  pari_sp av = avma;
-  long i,x, y = 0, *C = (long*)stack_calloc(sizeof(long)*(n+1));
-  for (i=0; i<d; i++) { C[k+1]++; k = Fl_mul(k,p,n); }
-  for (i=n-1; i>=0; i--) if (C[i+1]) break;
-  C[0] = i;
-  x = polmod(C, MinPol, pnmax);
-  if (x==0) y = C[1];
-  else if (x > 0) pari_err(e_MISC,"get_T failed\n");
-  avma = av; return y;
-}
-
-static GEN
-get_GT(GEN MinPol, long k,GEN p,long d,long n, GEN pnmax)
-{
-  GEN z, y = gen_0, C = cgetg(n+2,t_POL);
-  long i, deg;
-
-  for (i=0; i<n; i++) gel(C,i+2) = gen_0;
-  for (i=0; i<d; i++) { gel(C,k+2) = addiu(gel(C,k+2),1); k = Fp_muliuu(p,k,n); }
-  for (i=n-1; i>=0; i--) if (signe(gel(C,i+2)) > 0) break;
-  C[0] = evaltyp(t_POL) | evallg(i+3);
-  C[1] = evalsigne(1) | evallgefint(i+3);
-  z = FpX_rem(C, MinPol, pnmax);
-  deg = degree(z);
-  if (deg==0) y=gel(z,2);
-  else if (deg > 0) pari_err(e_MISC,"get_GT failed\n");
-  return y;
-}
-
 static void
 set_T(long *T, long k, long p, long d, long n)
 {
@@ -675,34 +610,34 @@ set_T(long *T, long k, long p, long d, long n)
 
 /* set e_{chi^i} in Z_p mod p^max_pow */
 static GEN
-set_trace_s(long *MinPol, long n, long p, long pnmax)
+set_trace_s(GEN vN, long n, long p, long pnmax)
 {
   long i,k, d = order_f_x(n,p);
   GEN T = (GEN)stack_malloc(sizeof(long)*n);
-  for (i=0; i<n; i++) T[i]=-1;
+  for (i=0; i<n; i++) T[i] = -1;
   T[0] = d;
-  T[1] = pnmax - MinPol[d];
+  T[1] = itou(gel(vN,2));
   set_T(T, 1, p, d, n);
   while ((k = find_T(T, n)) >= 0)
   {
-    T[k] = get_T(MinPol, k,p,d,n, pnmax);
+    T[k] = itou(gel(vN,k+1)); /* vN[k+1] = Tr/Qp(\zeta_n^k) */
     set_T(T, k, p, d, n);
   }
   return T;
 }
 
 static GEN
-set_trace_l(GEN MinPol, long n, GEN p, GEN pnmax)
+set_trace_l(GEN vN, long n, GEN p, GEN pnmax)
 {
   long i, k, pmodn = umodiu(p,n), d = order_f_x(n, pmodn);
   GEN GT = (GEN)stack_malloc(sizeof(GEN)*n);
-  for (i=0; i<n; i++) gel(GT,i)=gen_m1;
+  for (i=0; i<n; i++) gel(GT,i) = gen_m1;
   gel(GT,0) = stoi(d);
-  gel(GT,1) = subii(pnmax, gel(MinPol,d+1));
+  gel(GT,1) = gel(vN,2);
   set_T(GT, 1, pmodn, d, n);
   while ((k = find_GT(GT, n)) >= 0)
   {
-    gel(GT,k) = get_GT(MinPol, k,p,d,n, pnmax);
+    gel(GT,k) = gel(vN,k+1);
     set_T(GT, k, pmodn, d, n);
   }
   return GT;
@@ -710,7 +645,7 @@ set_trace_l(GEN MinPol, long n, GEN p, GEN pnmax)
 
 /* return 1 if an upper bound was found, otherwise return 0 */
 static long
-cyc_real_ss(long *CL, GEN TR, GEN MinPol, long p, long f, long n, long j,
+cyc_real_ss(long *CL, GEN TR, long p, long f, long n, long j,
             long pow, long el, long *H, long h, long g, GEN vz, ulong pn)
 {
   ulong x = 1;
@@ -732,7 +667,7 @@ cyc_real_ss(long *CL, GEN TR, GEN MinPol, long p, long f, long n, long j,
 }
 
 static long
-cyc_real_ll(long *CL, GEN TR, GEN MinPol, GEN p,long f,long n,long j,long pow,
+cyc_real_ll(long *CL, GEN TR, GEN p,long f,long n,long j,long pow,
             GEN el,long *H,long h,long g, GEN vz, GEN pn)
 {
   GEN x = gen_1;
@@ -815,10 +750,10 @@ pclgp_cyc_real(long **CLGP, GEN TR, GEN MinPol, GEN p, long max_pow, long f,
         CL[POL]=(long)MinPol;
         CL[SGN] = (pow==1)? EXACT: PROB;
         if (uel)
-          x = cyc_real_ss(CL,TR,MinPol,itou(p),f,n,C[i],pow,uel,H,h,g,vz,
+          x = cyc_real_ss(CL,TR,itou(p),f,n,C[i],pow,uel,H,h,g,vz,
                           itou(pn));
         else
-          x = cyc_real_ll(CL, TR, MinPol, p,f,n,C[i],pow,el,H,h,g,vz,pn);
+          x = cyc_real_ll(CL, TR, p,f,n,C[i],pow,el,H,h,g,vz,pn);
         n_done += x;
         if (n_done==n_conj) goto END;
       }
@@ -971,17 +906,18 @@ pol2ary(GEN P)
 }
 
 /* H < G=(Z/fZ)^*, F<-->H, deg(F)=n, G/H=<g>, s=0,1<-->F:imag,real
- * d = [Q_p(zeta_n) : Q_p] */
+ * d = [Q_p(zeta_n) : Q_p]; zetan specified by Data = [min poly,
+ * Newton sums mod p^max, p^max] */
 static void
-pclgp_cyc(long **CLGP, GEN MinPol, GEN p, long start_pow, long max_pow,
+pclgp_cyc(long **CLGP, GEN Data, GEN p, long start_pow, long max_pow,
           long f, long *H, long h, long n, long g, long s)
 {
-  GEN pnmax = powiu(p, max_pow), TR;
+  GEN TR, MinPol = gel(Data,1), vNewton = gel(Data,2), pnmax = gel(Data,3);
   pari_sp av = avma;
   if (lgefint(pnmax) == 3)
-    TR = set_trace_s(pol2ary(MinPol), n, itou(p), itou(pnmax));
+    TR = set_trace_s(vNewton, n, itou(p), itou(pnmax));
   else
-    TR = set_trace_l(MinPol, n,p,pnmax);
+    TR = set_trace_l(vNewton, n, p, pnmax);
   if (s) pclgp_cyc_real(CLGP, TR, MinPol, p,max_pow, f,H,h,n,g);
   else pclgp_cyc_imag(CLGP, MinPol, p,start_pow,max_pow, f,H,h,n,g);
   avma = av;
@@ -1171,9 +1107,9 @@ static GEN
 pclgp(GEN p, long f, GEN HH, long flag)
 {
   long OrderG, OrderH, DegF, RankF, NumCycFld, NumConj, start_pow, max_pow;
-  long i,j,n,x,y,d,s,e,n_f,n_g,q,h,hF,h1,h2,gen;
+  long i,j,n,x,d,s,e,n_f,n_g,q,h,hF,h1,h2,gen;
   long *H, *Deg, *Gen, *H1,*H2, *HF, **CLGP, **Sub, gen2[2];
-  GEN z, G, vMinPol;
+  GEN z, G, vData;
 
   set_p_f(p,f, &start_pow, &max_pow);
   HH = znstar_generate(f, HH); /* group elements */
@@ -1224,7 +1160,7 @@ pclgp(GEN p, long f, GEN HH, long flag)
       pari_free(H1); H1=H2; h1=h2; }
   pari_free(H1);
   Gen[RankF]=Deg[RankF]=0;
-  if (flag&1) {err_printf("G(F/Q)="); pr_group(Deg); }
+  if (flag&1) err_printf("G(F/Q)=%Ps\n", zv_to_ZV(ary2vec(Deg,RankF)));
 
   /* find all H1 s.t. H subset H1 subset G, G/H1:cyclic
   *  as kernel of characters of G/H. H1=G is excluded. */
@@ -1263,28 +1199,31 @@ pclgp(GEN p, long f, GEN HH, long flag)
   /* find conductor e of cyclic subfield K and set the subgroup HE of (Z/eZ)^*
    * corresponding to K */
   ConjPos = 0;
-  vMinPol = const_vec(DegF, NULL);
+  vData = const_vec(DegF, NULL);
   for (i=0; i<n_f; i++)
   {
-    GEN MinPol, HE, HD = pari_calloc(sizeof(long)*Sub[i][0]*OrderH);
-    long he, hd;
+    long y, he, hd = Sub[i][0]*OrderH;
+    GEN HE, HD = pari_calloc(sizeof(long)*hd);
 
     set_HD2(HD,Sub[i],H,OrderH,f);
     d = DegF / Sub[i][0];
-    if (!gel(vMinPol,d)) gel(vMinPol,d) = set_minpol(d,p,max_pow);
-    MinPol = gel(vMinPol,d);
-
-    hd = Sub[i][0]*OrderH;
+    if (!gel(vData,d))
+    {
+      GEN pnmax = powiu(p, max_pow);
+      GEN MinPol = set_minpol(d,p,max_pow);
+      GEN vNewton = FpV_red(polsym(MinPol, d), pnmax);
+      gel(vData,d) = mkvec3(MinPol, vNewton, pnmax);
+    }
     e = cond_f_H(G,f,HD,hd);
     he = eulerphiu(e)/d;
     HE = HD_to_HE(HD,hd,he,e);
     y = srh_1(HE,he,e);
-    if ((gen=srh_gen_H(HE,he,e,d))<0)
+    if ((gen = srh_gen_H(HE,he,e,d)) < 0)
       pari_err(e_MISC,"failed to find a generator\n");
     if (flag&2)
       err_printf("  handling %s cyclic subfield K, deg(K)=%ld, cond(K)=%ld\n",
-                 y?"a real":"an imaginary",d,e);
-    pclgp_cyc(CLGP, MinPol, p, start_pow, max_pow, e,HE,he,d,gen,y);
+                 y? "a real": "an imaginary",d,e);
+    pclgp_cyc(CLGP, gel(vData,d), p, start_pow, max_pow, e,HE,he,d,gen,y);
   }
   z = CLGP_to_GEN(CLGP,NumConj,p, Deg, Gen, HF, DegF, f, RankF, NumCycFld);
 #ifdef DEBUG
