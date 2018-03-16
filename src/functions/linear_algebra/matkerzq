@@ -1,0 +1,7 @@
+Function: matkerzq
+Section: linear_algebra
+C-Name: ZpXQM_ker
+Prototype: GGGLD&
+Help: matkerzq(A,T,p,e,{&im}): kernel of the matrix A modulo (T,p^e). Assume T is
+ irreducible modulo p. Set im to the image of A.
+Doc: TODO

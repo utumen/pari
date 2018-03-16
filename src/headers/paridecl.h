@@ -2430,6 +2430,10 @@ GEN     matinvmod(GEN A, GEN d);
 GEN     matkermod(GEN A, GEN d, GEN* im);
 GEN     matsolvemod(GEN M, GEN D, GEN Y, long flag);
 GEN     ZpXQM_det(GEN A, GEN T, GEN p, long e);
+GEN     ZpXQM_image(GEN A, GEN T, GEN p, long e, GEN* U);
+GEN     ZpXQM_inv(GEN A, GEN T, GEN p, long e);
+GEN     ZpXQM_ker(GEN A, GEN T, GEN p, long e, GEN* im);
+GEN     ZpXQM_solve(GEN A, GEN b, GEN T, GEN p, long e, GEN* K);
 
 /* bern.c */
 

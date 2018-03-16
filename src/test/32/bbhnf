@@ -252,6 +252,7 @@ invmod
 [[21, -4]~, [-110; 21]]
 1
 1
+matdetzq
   ***   at top-level: matimagemod([],1)
   ***                 ^-----------------
   *** matimagemod: incorrect type in matimagemod (t_VEC).
@@ -342,4 +343,4 @@ invmod
   ***   at top-level: matsolvemod(Mat(1),1,[1/2]~)
   ***                 ^----------------------------
   *** matsolvemod: incorrect type in matsolvemod (Y) (t_COL).
-Total time spent: 683
+Total time spent: 25268

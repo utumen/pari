@@ -1,0 +1,7 @@
+Function: matinvzq
+Section: linear_algebra
+C-Name: ZpXQM_inv
+Prototype: GGGL
+Help: matinvzq(A,T,p,e): inverse of the matrix A modulo (T,p^e). Assume T is
+ irreducible modulo p.
+Doc: TODO

@@ -245,7 +245,7 @@ _ZpXQ_rann(void* data, GEN x)
   GEN pe, pv;
   pe = ZpXQdata_get_pe(data);
   pv = ZpX_valpower(x, pe);
-  return diviiexact(pe, pv);
+  return scalarpol(diviiexact(pe, pv), varn(ZpXQdata_get_T(data))); /* TODO change when t_INT are allowed */
 }
 
 static GEN
@@ -1444,28 +1444,108 @@ gaussmodulo(GEN M, GEN D, GEN Y) { return matsolvemod(M,D,Y, 0); }
 
 /** ZpXQM (p prime, T irreducible mod p and monic) **/
 
+static GEN
+ZpXQC_clean(GEN C, GEN T)
+{
+  long var,i;
+  GEN D;
+  var = varn(T);
+  D = shallowcopy(C);
+  for (i=1; i<lg(D); i++)
+    if (typ(gel(D,i))==t_INT)
+      gel(D,i) = scalarpol(gel(D,i),var);
+  return D;
+}
+
+/* TODO allow t_INT in ZpXQ_hermite operations and remove _clean */
+static GEN
+ZpXQM_clean(GEN A, GEN T)
+{
+  long i;
+  GEN B;
+  B = cgetg(lg(A),t_MAT);
+  for (i=1; i<lg(B); i++)
+    gel(B,i) = ZpXQC_clean(gel(A,i),T);
+  return B;
+}
+
 GEN
 ZpXQM_det(GEN A, GEN T, GEN p, long e)
 {
   pari_sp av = avma;
   void* data;
   const struct bb_hermite* R;
-  GEN pe, H, D, B;
-  long i,j,m,n,var;
+  GEN pe, H, D;
+  long i;
   pe = powis(p,e);
-  var = varn(T);
   R = get_ZpXQ_hermite(&data, T, pe, p, e);
-  B = shallowcopy(A);
-  RgM_dimensions(B,&m,&n);
-  /* TODO optimize by allowing t_INT in ZpXQ_hermite */
-  for (i=1; i<=m; i++)
-    for (j=1; j<=n; j++)
-      if (typ(gcoeff(B,i,j))==t_INT)
-        gcoeff(B,i,j) = scalarpol(gcoeff(A,i,j),var);
-  H = gen_howell_i(B, 1, 0, 0, 1, NULL, data, R);
-
+  H = gen_howell_i(ZpXQM_clean(A,T), 1, 0, 0, 1, NULL, data, R);
   D = _ZpXQ_s(data,1);
   for (i=1; i<lg(H); i++) D = FpXQ_mul(D, gcoeff(H,i,i), T, pe);
   return gerepilecopy(av, D);
+}
+
+GEN
+ZpXQM_image(GEN A, GEN T, GEN p, long e, GEN* U)
+{
+  pari_sp av = avma;
+  void* data;
+  const struct bb_hermite* R;
+  GEN pe = powis(p,e), im;
+  R = get_ZpXQ_hermite(&data, T, pe, p, e);
+  im = gen_matimage(ZpXQM_clean(A,T), U, data, R);
+  if (U)
+  {
+    gerepileall(av, 2, &im, U);
+    return im;
+  }
+  return gerepilecopy(av, im);
+}
+
+GEN
+ZpXQM_inv(GEN A, GEN T, GEN p, long e)
+{
+  pari_sp av = avma;
+  void* data;
+  const struct bb_hermite* R;
+  GEN U, pe = powis(p,e);
+  R = get_ZpXQ_hermite(&data, T, pe, p, e);
+  U = gen_inv(shallowtrans(ZpXQM_clean(A,T)), data, R);
+  return gerepilecopy(av, shallowtrans(U));
+}
+
+GEN
+ZpXQM_ker(GEN A, GEN T, GEN p, long e, GEN* im)
+{
+  pari_sp av = avma;
+  void* data;
+  const struct bb_hermite* R;
+  GEN pe = powis(p,e), K;
+  R = get_ZpXQ_hermite(&data, T, pe, p, e);
+  K = gen_kernel(ZpXQM_clean(A,T), im, data, R);
+  if (im)
+  {
+    gerepileall(av, 2, &K, im);
+    return K;
+  }
+  return gerepilecopy(av, K);
+}
+
+GEN
+ZpXQM_solve(GEN A, GEN b, GEN T, GEN p, long e, GEN* K)
+{
+  pari_sp av = avma;
+  void* data;
+  const struct bb_hermite* R;
+  GEN sol, pe = powis(p,e);
+  R = get_ZpXQ_hermite(&data, T, pe, p, e);
+  sol = gen_solve(ZpXQM_clean(A,T), ZpXQC_clean(b,T), K, data, R);
+  if (!sol) { avma = av; return gen_0; }
+  if (K)
+  {
+    gerepileall(av, 2, &sol, K);
+    return sol;
+  }
+  return gerepilecopy(av, sol);
 }
 

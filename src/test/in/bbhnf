@@ -207,16 +207,40 @@ M = matrix(11,11,i,j,if(j<i,1,i==j,prime(i+2)%n,0));
 matdetmod(M,n) == matdet(M)%n
 
 \\matdetzq
-randm(n,T,pe) = matrix(n,n,i,j,random((pe-1)*x^(poldegree(T)-1)));
+randm(n,T,pe) = matrix(n,n,i,j,random(pe*x^(poldegree(T)-1)));
+randc(n,T,pe) = vector(n,i,random(pe*x^(poldegree(T)-1)))~;
+print("matdetzq");
 testzq(n,f,p,e) =
 {
-  my(m,pe=p^e,T=lift(minpoly(ffgen([p,f]))));
+  my(m,pe=p^e,T=lift(ffinit(p,f)),K,U,one=Mod(1,pe)*Mod(1,T),H,b,sol);
   for(i=1,100,
     m = randm(n,T,pe);
-    if(matdetzq(m,T,p,e) != liftall(matdet(m)*Mod(1,pe)*Mod(1,T)),
-      print(m);
-      break)
-  );
+    b = randc(n,T,pe);
+    sol = matsolvezq(m,b,T,p,e);
+    if(sol!=0 && m*sol*one != b,
+      printsep(" ","solve",m,T,p,e);
+      break);
+    if(matdetzq(m,T,p,e) != liftall(matdet(m)*one),
+      printsep(" ","det",m,T,p,e);
+      break);
+    K=matkerzq(m,T,p,e);
+    if(m*K*one!=0,
+      printsep(" ","ker",m,T,p,e);
+      break);
+    if(#K=0,
+      U = matinvzq(m,T,p,e);
+      if(m*U*one != 1 || U*m*one != 1,
+        printsep(" ","inv",m,T,p,e);
+        break);
+      H = matimagezq(m,T,p,e);
+      if(H!=1,
+        printsep(" ","im",m,T,p,e);
+        break);
+      if(sol==0,
+        printsep(" ","solvebis",m,T,p,e);
+        break);
+      );
+    );
 };
 {forprime(p=1,10,
   for(n=1,5,
