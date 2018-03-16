@@ -1023,8 +1023,7 @@ pclgp(GEN p0, long f, GEN HH, long flag)
   long OrderG, OrderH, DegF, RankF, NumConj, start_pow, max_pow;
   long ip, lp, i, j, n, x, d, s, e, n_f, n_g, q, h, hF, h1, h2, gen;
   long *H, *Deg, *Gen, *H1,*H2, *HF, **CLGP, **Sub, gen2[2];
-  GEN p, z, G, vData, vp = typ(p0) == t_INT? mkvec(p0): p0;
-
+  GEN z, G, vData, vp = typ(p0) == t_INT? mkvec(p0): p0;
 
   HH = znstar_generate(f, HH); /* group elements */
   H = vec2ary( bits2elts(gel(HH,3)) );
