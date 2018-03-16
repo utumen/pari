@@ -3,7 +3,7 @@ pclgpsubcyclo(3,22220,,3)
 pclgpsubcyclo(nextprime(2^64),22220,,3)
 pclgpsubcyclo(3,23,,3)
 pclgpsubcyclo(5,81,,3)
-pclgpsubcyclo(11,132,,3)
+pclgpsubcyclo([3,7,11],132,,3)
 
 {
 L = [[5,1111], [5,7523], [5,36227], [5,36293], [5,36322], [5,42853], [5,-5657], [5,-14606], [3,853], [3,9546], [3,11703], [3,13767], [3,13894], [3,15338]];
@@ -19,4 +19,6 @@ for (i = 1, #L,
 pclgpsubcyclo(3, 7, [1])
 pclgpsubcyclo(11, 7, [1,7])
 pclgpsubcyclo(2, 7, [1])
+pclgpsubcyclo([2,5], 7, [1])
+pclgpsubcyclo([3,11], 7, [1])
 pclgpsubcyclo(4, 7, [1])
