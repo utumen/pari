@@ -117,8 +117,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #define mmlt(x,y,m)     Fl_mul((x)%m,(y)%m,m)
 
-static long ConjPos, start_pow,max_pow;
-static long *G,*H,*H0,*C,*T,*Chi,*Gen,*Deg;
+static long ConjPos, *G,*H,*H0,*C,*T,*Chi,*Gen,*Deg;
 static GEN *GT;
 
 static ulong
@@ -233,13 +232,13 @@ static long order_H_x(long *H,long h,long f,long x)
 *       substitute a minimal polunomial of zeta_n over Q_p to C
 */
 static GEN
-set_minpol(ulong n,GEN p,ulong r)
+set_minpol(ulong n, GEN p, ulong r)
 {
   GEN z, v, pol, pr;
   if (umodiu(p,n)==1) /* handle Teichmuller */
   {
-    GEN p1 = subiu(p,1), pn1 = diviuexact(mulii(powiu(p,max_pow-1),p1), n);
-    GEN pn = powiu(p,max_pow);
+    GEN prm1 = powiu(p, r-1), pn = mulii(prm1, p);
+    GEN pn1 = diviuexact(subii(pn, prm1), n);
     z = Fp_pow(pgener_Fp(p), pn1, pn);
     return deg1pol_shallow(gen_1, Fp_neg(z, pn), 0);
   }
@@ -706,20 +705,21 @@ find_GT(long n)
 }
 
 static long
-get_T(long *MinPol, long k,long p,long d,long n)
+get_T(long *MinPol, long k, long p, long d, long n, long pnmax)
 {
   long i,x, y = 0;
   memset(C,0,sizeof(long)*(n+1));
   for (i=0; i<d; i++) { C[k+1]++; k = Fl_mul(k,p,n); }
   for (i=n-1; i>=0; i--) if (C[i+1]) break;
   C[0] = i;
-  x = polmod(C,MinPol,upowuu(p,max_pow));
+  x = polmod(C, MinPol, pnmax);
   if (x==0) y = C[1];
   else if (x > 0) pari_err(e_MISC,"get_T failed\n");
   return y;
 }
 
-static GEN get_GT(GEN MinPol, long k,GEN p,long d,long n, GEN pnmax)
+static GEN
+get_GT(GEN MinPol, long k,GEN p,long d,long n, GEN pnmax)
 {
   long i,deg;
   GEN y = gen_0, z, C=cgetg(n+2,t_POL);
@@ -762,7 +762,7 @@ set_trace_s(long *MinPol, long n, long p, long pnmax)
   set_T(1,p,d,n);
   while((k = find_T(n)) >= 0)
   {
-    T[k] = get_T(MinPol, k,p,d,n);
+    T[k] = get_T(MinPol, k,p,d,n, pnmax);
     set_T(k,p,d,n);
   }
 }
@@ -865,8 +865,8 @@ srh_x(long *T, long n, long x)
 }
 
 static void
-pclgp_cyc_real(long **CLGP, GEN MinPol, GEN p, long f, long *H, long h, long n,
-               long g)
+pclgp_cyc_real(long **CLGP, GEN MinPol, GEN p, long max_pow, long f, long *H,
+               long h, long n, long g)
 {
   long i,j,x,y,d,pow,n_el,n_conj,n_done,*C,*T;
   GEN el,fpn;
@@ -1005,8 +1005,8 @@ END: CL[BND] = x;
 
 /* handle representatives of all injective characters, d=[Q_p(zeta_n):Q_p] */
 static void
-pclgp_cyc_imag(long **CLGP, GEN MinPol, GEN p, long f, long *H, long h, long n,
-               long g)
+pclgp_cyc_imag(long **CLGP, GEN MinPol, GEN p, long start_pow, long max_pow,
+               long f, long *H, long h, long n, long g)
 {
   long i,j,d,pow,x,y,n_conj,n_done,*C,*T;
 
@@ -1048,8 +1048,8 @@ pol2ary(GEN P)
 /* H < G=(Z/fZ)^*, F<-->H, deg(F)=n, G/H=<g>, s=0,1<-->F:imag,real
  * d = [Q_p(zeta_n) : Q_p] */
 static void
-pclgp_cyc(long **CLGP, GEN MinPol, GEN p, long f, long *H, long h, long n,
-          long g, long s)
+pclgp_cyc(long **CLGP, GEN MinPol, GEN p, long start_pow, long max_pow,
+          long f, long *H, long h, long n, long g, long s)
 {
   GEN pnmax = powiu(p, max_pow);
   if (lgefint(pnmax) == 3)
@@ -1063,8 +1063,8 @@ pclgp_cyc(long **CLGP, GEN MinPol, GEN p, long f, long *H, long h, long n,
     GT = pari_calloc(sizeof(GEN)*n);
     set_trace_l(MinPol, n,p,pnmax);
   }
-  if (s) pclgp_cyc_real(CLGP, MinPol, p,f,H,h,n,g);
-  else pclgp_cyc_imag(CLGP, MinPol, p,f,H,h,n,g);
+  if (s) pclgp_cyc_real(CLGP, MinPol, p,max_pow, f,H,h,n,g);
+  else pclgp_cyc_imag(CLGP, MinPol, p,start_pow,max_pow, f,H,h,n,g);
   if (lgefint(pnmax) == 3) { pari_free(C); pari_free(T); } else pari_free(GT);
 }
 
@@ -1289,6 +1289,7 @@ GEN
 pclgp1(GEN p, long f, long *H0, long flag)
 {
   long OrderG, OrderH, CondF, DegF, RankF, NumCycFld, NumConj;
+  long start_pow, max_pow;
   long i,j,n,x,y,d,s,e,n_f,n_g,q,h,hF,h1,h2,gen;
   long *H1,*H2, *HF, **CLGP, **Sub, gen2[2];
   GEN z, vMinPol;
@@ -1412,7 +1413,7 @@ pclgp1(GEN p, long f, long *H0, long flag)
     if (flag&2)
       pari_printf("  handling %s cyclic subfield K, deg(K)=%ld, cond(K)=%ld\n",
                   y?"a real":"an imaginary",d,e);
-    pclgp_cyc(CLGP, MinPol, p,e,HE,he,d,gen,y);
+    pclgp_cyc(CLGP, MinPol, p, start_pow, max_pow, e,HE,he,d,gen,y);
   }
 #ifdef DEBUG
   pr_CLGP(CLGP,NumConj,p);
