@@ -121,9 +121,9 @@ pr_group(long *G)
 {
   long i, flag_first = 1;
   for (i=0; G[i]; i++)
-  { pari_printf("%s%ld",flag_first?"(":",",G[i]); flag_first = 0; }
-  if (i==0) pari_printf("(1)\n");
-  else pari_printf(")\n");
+  { err_printf("%s%ld",flag_first?"(":",",G[i]); flag_first = 0; }
+  if (i==0) err_printf("(1)\n");
+  else err_printf(")\n");
 }
 
 static void
@@ -187,8 +187,8 @@ factorization(ulong n)
   long i, l = lg(P), flag_first = 0;
   for (i = 1; i<l; i++)
   {
-    if (flag_first==0) flag_first=1; else pari_printf("*");
-    if (E[i]==1) pari_printf("%ld",P[i]); else pari_printf("%ld^%ld",P[i],E[i]);
+    if (flag_first==0) flag_first=1; else err_printf("*");
+    if (E[i]==1) err_printf("%ld",P[i]); else err_printf("%ld^%ld",P[i],E[i]);
   }
   avma = av;
 }
@@ -237,11 +237,6 @@ set_minpol(ulong n, GEN p, ulong r)
   v = ZpX_liftfact(pol, mkvec2(z, FpX_div(pol,z,p)), pr, p, r);
   return gel(v,1);
 }
-
-static long set_G(long *G,long f)
-{    long i,n;
-     for (n=0,i=1; i<f; i++) if (cgcd(i,f)==1) {G[i]=1; n++; }
-     return(n); }
 
 static long
 srh_1(long *H,long h,long f) { return (H[h-1]==f-1); }
@@ -1066,11 +1061,11 @@ pr_CLGP(long **CLGP, long n, GEN p)
   flag_first=1;
   if (!flag_done) pari_err_BUG("pclgpsubcyclo [no class number bound]");
   /* CLGP[i][BND]=0 */
-  if (!pow) pari_printf("%Ps-part of class group is (1)\n",p);
+  if (!pow) err_printf("%Ps-part of class group is (1)\n",p);
   /* CLGP[i][BND]=0,1 */
   else if (flag_group==1)
   {
-    pari_printf("%Ps-part of the class group is %s ",
+    err_printf("%Ps-part of the class group is %s ",
                 p,flag_exact?"exactly":"probably");
     for (i=0; i<n; i++)
     {
@@ -1079,12 +1074,12 @@ pr_CLGP(long **CLGP, long n, GEN p)
       d = CL[DUP];
       for (j=0; j<d; j++)
       {
-        if (flag_first) { pari_printf("("); flag_first=0; }
-        else pari_printf(",");
-        pari_printf("%Ps",p);
+        if (flag_first) { err_printf("("); flag_first=0; }
+        else err_printf(",");
+        err_printf("%Ps",p);
       }
     }
-    pari_printf(")\n");
+    err_printf(")\n");
   }
   /* A[i][BND]=0,1,2,... */
   else
@@ -1094,7 +1089,7 @@ pr_CLGP(long **CLGP, long n, GEN p)
       long *CL = CLGP[i];
       if (CL[BND]) pow += CL[DUP]*CL[BND];
     }
-    pari_printf("%Ps-part of the class number is %s %d^%d\n",
+    err_printf("%Ps-part of the class number is %s %d^%d\n",
                 p, flag_exact?"exactly":"probably",p,pow);
   }
 }
@@ -1104,7 +1099,7 @@ check_sub(long **S,long n)
   long i, j;
   for (i=0; i<n; i++)
     for (j=i+1; j<n; j++)
-      if (cmparray(S[i],S[j])==0) pari_printf("S[%ld]=S[%ld]\n",i,j);
+      if (cmparray(S[i],S[j])==0) err_printf("S[%ld]=S[%ld]\n",i,j);
 }
 #endif
 
@@ -1141,11 +1136,11 @@ _pr_clgp(GEN z,long flag)
   f_first = 1;
   if (!f_done) pari_err_BUG("pclgpsubcyclo [no class number bound]");
   /* A[i][BND]=0 */
-  if (pow==0) pari_printf("%Pd-part of class group is (1)\n",p);
+  if (pow==0) err_printf("%Pd-part of class group is (1)\n",p);
   /* A[i][BND]=0,1 */
   else if (f_group==1)
   {
-    pari_printf("%Pd-part of the class group is %s ",
+    err_printf("%Pd-part of the class group is %s ",
                 p,f_exact?"exactly":"probably");
     for (i=0; i<n_conj; i++)
     {
@@ -1155,11 +1150,11 @@ _pr_clgp(GEN z,long flag)
       d = itos(gel(y,DUP+1));
       for (j=0; j<d; j++)
       {
-        if (f_first) { pari_printf("("); f_first=0; } else pari_printf(",");
-        pari_printf("%Pd",p);
+        if (f_first) { err_printf("("); f_first=0; } else err_printf(",");
+        err_printf("%Pd",p);
       }
     }
-    pari_printf(")\n");
+    err_printf(")\n");
   }
   else /*  A[i][BND]=0,1,2,... */
   {
@@ -1170,7 +1165,7 @@ _pr_clgp(GEN z,long flag)
       if ((flag==0 && K_is_imag(y)) || (flag==1 && K_is_real(y))) continue;
       if (itos(gel(y,BND+1))) pow += itos(gel(y,DUP+1))*itos(gel(y,BND+1));
     }
-    pari_printf("%Pd-part of the class number is %s %Pd^%d\n",
+    err_printf("%Pd-part of the class number is %s %Pd^%d\n",
                 p,f_exact?"exactly":"probably",p,pow);
   }
 }
@@ -1179,7 +1174,7 @@ void
 pr_clgp(GEN z)
 {
   long deg,cond,n_K,n_conj,*gr,h,s;
-  if (!z) { pari_printf("F=Q\n"); return; }
+  if (!z) { err_printf("F=Q\n"); return; }
   deg=itos(gmael(z,1,2));
   cond=itos(gmael(z,1,3));
   gr=gmael(z,1,4)+1;
@@ -1187,13 +1182,13 @@ pr_clgp(GEN z)
   n_conj=itos(gmael(z,1,7));
   h=eulerphiu(cond)/deg;
   s=((long)gmael3(z,1,8,h)==(cond-1));
-  pari_printf("F is %s abelian field, deg(F)=%ld, cond(F)=",
+  err_printf("F is %s abelian field, deg(F)=%ld, cond(F)=",
              s?"a real":"an imaginary",deg);
   factorization(cond);
-  pari_printf(", G(F/Q)="); pr_group(gr);
-  pari_printf("F has %ld cyclic subfield%s except for Q.\n",
+  err_printf(", G(F/Q)="); pr_group(gr);
+  err_printf("F has %ld cyclic subfield%s except for Q.\n",
                   n_K,n_K>1?"s":"");
-  pari_printf("A(F) is decomposed into %ld direct factors.\n",n_conj);
+  err_printf("A(F) is decomposed into %ld direct factors.\n",n_conj);
   _pr_clgp(z,0);
   _pr_clgp(z,1);
 }
@@ -1214,59 +1209,49 @@ vec2ary(GEN v) { return (long*)vecsmall_append(v, 0) + 1; }
 static GEN
 pclgp(GEN p, long f, GEN HH, long flag)
 {
-  long OrderG, OrderH, CondF, DegF, RankF, NumCycFld, NumConj;
-  long start_pow, max_pow;
+  long OrderG, OrderH, DegF, RankF, NumCycFld, NumConj, start_pow, max_pow;
   long i,j,n,x,y,d,s,e,n_f,n_g,q,h,hF,h1,h2,gen;
-  long *G, *H, *H0, *Deg, *Gen, *H1,*H2, *HF, **CLGP, **Sub, gen2[2];
-  GEN z, vMinPol;
-  if (equaliu(p,2) || isprime(p)==0)
-     pari_err(e_MISC,"p=%Pd is not odd prime\n",p);
+  long *H, *Deg, *Gen, *H1,*H2, *HF, **CLGP, **Sub, gen2[2];
+  GEN z, G, vMinPol;
 
   set_p_f(p,f, &start_pow, &max_pow);
-
   HH = znstar_generate(f, HH); /* group elements */
-  H0 = vec2ary( bits2elts(gel(HH, 3)) );
-  G=pari_calloc(sizeof(long)*f);
-  OrderG=set_G(G,f);
-  for (h=0; H0[h]; h++);
-  OrderH=h;
-  H=pari_calloc(sizeof(long)*h); memcpy(H,H0,sizeof(long)*h);
-  if (OrderG==OrderH)
-     {if (flag&1) pari_printf("F=Q\n");
-      z=NULL; goto END; }
-  DegF=OrderG/OrderH;
+  H = vec2ary( bits2elts(gel(HH,3)) );
+  OrderH = h = zv_prod(gel(HH,2));
+  OrderG = eulerphiu(f);
+  DegF = OrderG / OrderH;
+  if (DegF == 1)
+  {
+    if (flag&1) err_printf("F=Q\n");
+    return cgetg(1, t_VEC);
+  }
   if (dvdsi(DegF,p)) pari_err(e_MISC,"p=%Pd divides [F:Q]=%ld\n",p,DegF);
-  s=srh_1(H,h,f);
+  s = srh_1(H,h,f);
   if (flag&1)
-     {pari_printf("F is %s abelian field, deg(F)=%ld, ",
-                     s?"a real":"an imaginary",DegF);
-      pari_flush(); }
-  f=CondF=cond_f_H(G,f,H,h); /* new f */
-  hF=eulerphiu(CondF)/DegF; /* new h */
-  HF = HD_to_HE(H,h,hF,CondF); /* save H to HF */
-  h=OrderH=hF;
+    err_printf("F is %s abelian field, deg(F)=%ld, ",
+               s?"a real":"an imaginary",DegF);
+  G = coprimes_zv(f);
+  f = cond_f_H(G,f,H,h); /* new f, conductor */
+  hF = eulerphiu(f)/DegF; /* new h */
+  HF = HD_to_HE(H,h,hF,f); /* save H to HF */
+  h = OrderH = hF;
   if (flag&1)
   {
-    pari_printf("cond(F)=");
-    factorization(CondF);
-    pari_printf(", "); pari_flush();
+    err_printf("cond(F)="); factorization(f);
+    err_printf(", "); pari_flush();
   }
 
   /* Now we work with new f,G,h,H */
-  pari_free(H); pari_free(G);
-  G=pari_calloc(sizeof(long)*f);
-  H=pari_calloc(sizeof(long)*h);
-  OrderG=set_G(G,f);
+  H = (long*)stack_malloc(sizeof(long)*h);
+  OrderG = eulerphiu(f);
+  G = coprimes_zv(f);
   memcpy(H,HF,sizeof(long)*h);
 
   Gen = new_chunk(30);
   Deg = new_chunk(30);
 
-  /*
-  *          group structure and generators
-  *          G/H=<a1><a2>...<ar>, q1=|<a1>|, q2=|<a2>|,...
-  *          qr | ... q2 | q1
-  */
+  /* group structure and generators  G/H=<a1><a2>...<ar>,
+   * q1=|<a1>|, q2=|<a2>|,...  qr | ... q2 | q1 */
   h1=h; H1=pari_calloc(sizeof(long)*h1); memcpy(H1,H,sizeof(long)*h);
   for (RankF=0; srh_max_order(gen2,f,H1,h1); RankF++)
      {x=gen2[0]; n=gen2[1];
@@ -1278,13 +1263,10 @@ pclgp(GEN p, long f, GEN HH, long flag)
       pari_free(H1); H1=H2; h1=h2; }
   pari_free(H1);
   Gen[RankF]=Deg[RankF]=0;
-  if (flag&1) {pari_printf("G(F/Q)="); pr_group(Deg); }
+  if (flag&1) {err_printf("G(F/Q)="); pr_group(Deg); }
 
-  /*
-  *          find all H1 s.t. H subset H1 subset G, G/H1:cyclic
-  *          as kernel of characters of G/H.
-  *          H1=G is excluded.
-  */
+  /* find all H1 s.t. H subset H1 subset G, G/H1:cyclic
+  *  as kernel of characters of G/H. H1=G is excluded. */
   q=Deg[0]; n_g=numdivu(Deg[0]);
   for (i=1; i<RankF; i++) {q*=Deg[i]; n_g*=Deg[i]; }
   n_g--;
@@ -1292,15 +1274,13 @@ pclgp(GEN p, long f, GEN HH, long flag)
   for (i=0; i<n_g; i++) Sub[i]=pari_calloc(sizeof(long)*(q+1));
   get_factor_r(Sub,Deg, RankF);
 
-  /*
-  *          exclude duplications
-  */
+  /* exclude duplications */
   n_f=0;
   for (j=0; j<n_g; j++)
     if (!include(Sub,n_f,j))
       memmove(Sub[n_f++], Sub[j], sizeof(long)*(Sub[j][0]+1));
   if (flag&1)
-    pari_printf("F has %ld cyclic subfield%s except for Q.\n",
+    err_printf("F has %ld cyclic subfield%s except for Q.\n",
                 n_f,n_f>1?"s":"");
 #ifdef DEBUG
   check_sub(Sub,n_f);
@@ -1313,7 +1293,7 @@ pclgp(GEN p, long f, GEN HH, long flag)
     NumConj += eulerphiu(d)/order_f_z(d,p);
   }
   if (flag&1)
-    pari_printf("A(F) is decomposed into %ld direct factors.\n",NumConj);
+    err_printf("A(F) is decomposed into %ld direct factors.\n",NumConj);
 
   /* from elt. rep. to element */
   rep_to_ele_r(Sub,n_f,Deg,Gen,f,RankF);
@@ -1341,29 +1321,31 @@ pclgp(GEN p, long f, GEN HH, long flag)
     if ((gen=srh_gen_H(HE,he,e,d))<0)
       pari_err(e_MISC,"failed to find a generator\n");
     if (flag&2)
-      pari_printf("  handling %s cyclic subfield K, deg(K)=%ld, cond(K)=%ld\n",
-                  y?"a real":"an imaginary",d,e);
+      err_printf("  handling %s cyclic subfield K, deg(K)=%ld, cond(K)=%ld\n",
+                 y?"a real":"an imaginary",d,e);
     pclgp_cyc(CLGP, MinPol, p, start_pow, max_pow, e,HE,he,d,gen,y);
   }
 #ifdef DEBUG
   pr_CLGP(CLGP,NumConj,p);
 #endif
-  z = CLGP_to_GEN(CLGP,NumConj,p, Deg, Gen, HF, DegF, CondF, RankF, NumCycFld);
+  z = CLGP_to_GEN(CLGP,NumConj,p, Deg, Gen, HF, DegF, f, RankF, NumCycFld);
 
   for (i=0; i<n_g; i++) pari_free(Sub[i]);
-  pari_free(Sub);
-END :pari_free(H); pari_free(G); return(z);
+  pari_free(Sub); return(z);
 }
 
 GEN
-pclgpsubcyclo(GEN p, GEN f, GEN H, long flag)
+pclgpsubcyclo(GEN p, GEN F, GEN H, long flag)
 {
   pari_sp av = avma;
-  long i, l = lg(H);
+  long i, f, l = lg(H);
+  const char *fun = "pclgpsubcyclo";
   if (typ(H) != t_VECSMALL) H = gtovecsmall(H);
-  if (typ(f) != t_INT) pari_err_TYPE("pclgpsubcyclo",f);
-  if (typ(p) != t_INT) pari_err_TYPE("pclgpsubcyclo",p);
+  if (typ(F) != t_INT) pari_err_TYPE(fun,F);
+  if (!BPSW_psp(p)) pari_err_PRIME(fun,p);
+  if (equaliu(p,2)) pari_err_DOMAIN(fun,"p","=", gen_2, p);
+  f = itos(F);
   for (i = 1; i < l; i++)
     if (cgcd(f,H[i]) > 1) pari_err_COPRIME("pclgpsubcyclo",stoi(f),stoi(H[i]));
-  return gerepilecopy(av, pclgp(p, itos(f), H, flag));
+  return gerepilecopy(av, pclgp(p, f, H, flag));
 }
