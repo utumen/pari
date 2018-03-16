@@ -1060,55 +1060,6 @@ set_p_f(GEN pp, ulong f, long *pm, long *pM)
 /* #define DEBUG */
 #ifdef DEBUG
 static void
-pr_CLGP(long **CLGP, long n, GEN p)
-{
-  long i,j, pow, flag_done = 0, flag_first = 1, flag_exact = 1, flag_group = 1;
-
-  for (i = 0, pow = 0; i < n; i++)
-  {
-    long *CL = CLGP[i];
-    if (CL[BND] < 0) { flag_done=0; break; }
-    flag_done = 1;
-    if (CL[SGN]==PROB) flag_exact = 0;
-    if (CL[BND] > 1) flag_group = 0;
-    pow += CL[BND];
-  }
-  flag_first=1;
-  if (!flag_done) pari_err_BUG("pclgpsubcyclo [no class number bound]");
-  /* CLGP[i][BND]=0 */
-  if (!pow) err_printf("%Ps-part of class group is (1)\n",p);
-  /* CLGP[i][BND]=0,1 */
-  else if (flag_group==1)
-  {
-    err_printf("%Ps-part of the class group is %s ",
-                p,flag_exact?"exactly":"probably");
-    for (i=0; i<n; i++)
-    {
-      long d, *CL = CLGP[i];
-      if (CL[BND]==0) continue;
-      d = CL[DUP];
-      for (j=0; j<d; j++)
-      {
-        if (flag_first) { err_printf("("); flag_first=0; }
-        else err_printf(",");
-        err_printf("%Ps",p);
-      }
-    }
-    err_printf(")\n");
-  }
-  /* A[i][BND]=0,1,2,... */
-  else
-  {
-    for (pow=0, i=0; i<n; i++)
-    {
-      long *CL = CLGP[i];
-      if (CL[BND]) pow += CL[DUP]*CL[BND];
-    }
-    err_printf("%Ps-part of the class number is %s %d^%d\n",
-                p, flag_exact?"exactly":"probably",p,pow);
-  }
-}
-static void
 check_sub(long **S,long n)
 {
   long i, j;
@@ -1184,7 +1135,7 @@ _pr_clgp(GEN z,long flag)
 void
 pr_clgp(GEN z)
 {
-  long deg, cond, n_K, n_conj, h;
+  long deg, cond, n_K, n_conj;
   GEN y;
   if (lg(z) == 1) { err_printf("F=Q\n"); return; }
   y = gel(z,1);
@@ -1192,14 +1143,12 @@ pr_clgp(GEN z)
   cond = itos(gel(y,3));
   n_K = itos(gel(y,6));
   n_conj = itos(gel(y,7));
-
-  h=eulerphiu(cond)/deg;
   err_printf("F is %s abelian field, deg(F)=%ld, cond(F)=",
-             signe(gel(y,9))?"a real":"an imaginary",deg);
+             K_is_real(y)? "a real": "an imaginary",deg);
   factorization(cond);
   err_printf(", G(F/Q)= %Ps\n", zv_to_ZV(gel(y,4)));
   err_printf("F has %ld cyclic subfield%s except for Q.\n",
-                  n_K,n_K>1?"s":"");
+             n_K, n_K>1? "s": "");
   err_printf("A(F) is decomposed into %ld direct factors.\n",n_conj);
   _pr_clgp(z,0);
   _pr_clgp(z,1);
@@ -1337,10 +1286,10 @@ pclgp(GEN p, long f, GEN HH, long flag)
                  y?"a real":"an imaginary",d,e);
     pclgp_cyc(CLGP, MinPol, p, start_pow, max_pow, e,HE,he,d,gen,y);
   }
-#ifdef DEBUG
-  pr_CLGP(CLGP,NumConj,p);
-#endif
   z = CLGP_to_GEN(CLGP,NumConj,p, Deg, Gen, HF, DegF, f, RankF, NumCycFld);
+#ifdef DEBUG
+  pr_clgp(z);
+#endif
 
   for (i=0; i<n_g; i++) pari_free(Sub[i]);
   pari_free(Sub); return(z);
