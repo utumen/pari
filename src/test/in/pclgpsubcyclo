@@ -14,3 +14,9 @@ for (i = 1, #L,
   print(pclgpsubcyclo(p,f,H))
 );
 }
+
+\\ errors, keep at end of file
+pclgpsubcyclo(3, 7, [1])
+pclgpsubcyclo(11, 7, [1,7])
+pclgpsubcyclo(2, 7, [1])
+pclgpsubcyclo(4, 7, [1])

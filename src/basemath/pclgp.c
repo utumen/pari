@@ -240,7 +240,7 @@ static long cond_f_H(long *G,long f,long *H,long h)
     if (f%e) continue;
     he = phif/eulerphiu(e);
     if (h%he) continue;
-    if (set_HE(G,f,HE,e)!=he) pari_err(e_MISC,"set_HE(G,f,HE,e)!=he\n");
+    if (set_HE(G,f,HE,e)!=he) pari_err_BUG("pclgpsubcyclo [set_HE != he]");
     if (is_subgroup(HE,he,H,h)) break;
   }
   pari_free(HE);
@@ -302,7 +302,7 @@ static long conv_min_order(long f,long *H1,long h1,long *H,long h,long x,long n)
     y = Fl_mul(x,H1[i],f);
     if (order_H_x(H,h,f,y)==n) return(y);
   }
-  pari_err(e_MISC,"failed to determine the Galois group structure\n");
+  pari_err_BUG("pclgpsubcyclo [Galois group structure]");
   return 0; /*LCOV_EXCL_LINE*/
 }
 
@@ -585,64 +585,6 @@ HD_to_HE(long *HD, long hd, long he, long e)
   avma = av; return HE;
 }
 
-static long
-find_T(long *T, long n)
-{
-  long i;
-  for (i=0; i<n; i++) if (T[i] < 0) return i;
-  return -1;
-}
-
-static long
-find_GT(GEN GT, long n)
-{
-  long i;
-  for (i=0; i<n; i++) if (signe(gel(GT,i)) < 0) return i;
-  return -1;
-}
-
-static void
-set_T(long *T, long k, long p, long d, long n)
-{
-  long i, x = T[k];
-  for (i=1; i<d; i++) { k = Fl_mul(k,p,n); T[k] = x; }
-}
-
-/* set e_{chi^i} in Z_p mod p^max_pow */
-static GEN
-set_trace_s(GEN vN, long n, long p, long pnmax)
-{
-  long i,k, d = order_f_x(n,p);
-  GEN T = (GEN)stack_malloc(sizeof(long)*n);
-  for (i=0; i<n; i++) T[i] = -1;
-  T[0] = d;
-  T[1] = itou(gel(vN,2));
-  set_T(T, 1, p, d, n);
-  while ((k = find_T(T, n)) >= 0)
-  {
-    T[k] = itou(gel(vN,k+1)); /* vN[k+1] = Tr/Qp(\zeta_n^k) */
-    set_T(T, k, p, d, n);
-  }
-  return T;
-}
-
-static GEN
-set_trace_l(GEN vN, long n, GEN p, GEN pnmax)
-{
-  long i, k, pmodn = umodiu(p,n), d = order_f_x(n, pmodn);
-  GEN GT = (GEN)stack_malloc(sizeof(GEN)*n);
-  for (i=0; i<n; i++) gel(GT,i) = gen_m1;
-  gel(GT,0) = stoi(d);
-  gel(GT,1) = gel(vN,2);
-  set_T(GT, 1, pmodn, d, n);
-  while ((k = find_GT(GT, n)) >= 0)
-  {
-    gel(GT,k) = gel(vN,k+1);
-    set_T(GT, k, pmodn, d, n);
-  }
-  return GT;
-}
-
 /* return 1 if an upper bound was found, otherwise return 0 */
 static long
 cyc_real_ss(long *CL, GEN TR, long p, long f, long n, long j,
@@ -853,7 +795,7 @@ cyc_imag(long *CL, long *Chi, GEN MinPol, GEN p, long f, long n, long j,
     for (i=0; i<=deg; i++)
     {
       GEN r, q = dvmdii(gel(B,i+2), p, &r);
-      if (signe(r)) pari_err(e_MISC,"failed to set Bernoulli number");
+      if (signe(r)) pari_err_BUG("pclgpsubcyclo [Bernoulli number]");
       gel(B,i+2) = q;
     }
     pow--;
@@ -880,7 +822,7 @@ pclgp_cyc_imag(long **CLGP, GEN MinPol, GEN p, long start_pow, long max_pow,
   Chi = get_chi(H,h,f,n,g);
   for (i=0, x=1; x >= 0; x = srh_x(T,n,x))
   {
-    if (cgcd(x,n)==1) C[i++]=x;
+    if (cgcd(x,n)==1) C[i++] = x;
     for (j=0,y=x; j<d; j++) T[y=Fp_muliuu(p,y,n)] = 1;
   }
   for (pow=start_pow; pow<=max_pow; pow++)
@@ -888,39 +830,10 @@ pclgp_cyc_imag(long **CLGP, GEN MinPol, GEN p, long start_pow, long max_pow,
     {
       long *CL = CLGP[ConjPos+i];
       if (CL[BND]>=0) continue;
-      x = cyc_imag(CL, Chi, MinPol, p,f,n,C[i],pow,g,H);
-      n_done += x;
-      if (n_done==n_conj) goto END;
+      n_done += cyc_imag(CL, Chi, MinPol, p,f,n,C[i],pow,g,H);
+      if (n_done == n_conj) goto END;
     }
 END: ConjPos += n_conj;
-}
-
-static long *
-pol2ary(GEN P)
-{
-  long i, l = lg(P);
-  GEN p = new_chunk(l-1);
-  p[0] = l-3;
-  for (i = 2; i < l; i++) p[i-1] = itou(gel(P,i));
-  return p;
-}
-
-/* H < G=(Z/fZ)^*, F<-->H, deg(F)=n, G/H=<g>, s=0,1<-->F:imag,real
- * d = [Q_p(zeta_n) : Q_p]; zetan specified by Data = [min poly,
- * Newton sums mod p^max, p^max] */
-static void
-pclgp_cyc(long **CLGP, GEN Data, GEN p, long start_pow, long max_pow,
-          long f, long *H, long h, long n, long g, long s)
-{
-  GEN TR, MinPol = gel(Data,1), vNewton = gel(Data,2), pnmax = gel(Data,3);
-  pari_sp av = avma;
-  if (lgefint(pnmax) == 3)
-    TR = set_trace_s(vNewton, n, itou(p), itou(pnmax));
-  else
-    TR = set_trace_l(vNewton, n, p, pnmax);
-  if (s) pclgp_cyc_real(CLGP, TR, MinPol, p,max_pow, f,H,h,n,g);
-  else pclgp_cyc_imag(CLGP, MinPol, p,start_pow,max_pow, f,H,h,n,g);
-  avma = av;
 }
 
 static GEN
@@ -931,7 +844,6 @@ ary2vec(long *C,long n)
   for (i=0; i < n; i++) z[i+1] = C[i];
   return z;
 }
-
 static GEN
 CLGP_to_GEN(long **CLGP, long n, GEN p, long *Q, long *Gen,
             long *HF, long DegF, long CondF, long RankF, long NumCycFld)
@@ -1202,28 +1114,41 @@ pclgp(GEN p, long f, GEN HH, long flag)
   vData = const_vec(DegF, NULL);
   for (i=0; i<n_f; i++)
   {
-    long y, he, hd = Sub[i][0]*OrderH;
-    GEN HE, HD = pari_calloc(sizeof(long)*hd);
+    pari_sp av;
+    long s, he, hd = Sub[i][0]*OrderH;
+    GEN TR, MinPol, HE, HD = pari_calloc(sizeof(long)*hd);
 
     set_HD2(HD,Sub[i],H,OrderH,f);
     d = DegF / Sub[i][0];
     if (!gel(vData,d))
     {
-      GEN pnmax = powiu(p, max_pow);
-      GEN MinPol = set_minpol(d,p,max_pow);
-      GEN vNewton = FpV_red(polsym(MinPol, d), pnmax);
-      gel(vData,d) = mkvec3(MinPol, vNewton, pnmax);
+      GEN pnmax = powiu(p, max_pow), vNewton;
+      MinPol = set_minpol(d,p,max_pow);
+      vNewton = polsym(MinPol, d);
+      if (lgefint(pnmax) == 3)
+        vNewton = ZV_to_Flv(vNewton, itou(pnmax));
+      else
+        vNewton = FpV_red(vNewton, pnmax);
+      gel(vData,d) = mkvec2(MinPol, vNewton);
     }
     e = cond_f_H(G,f,HD,hd);
     he = eulerphiu(e)/d;
     HE = HD_to_HE(HD,hd,he,e);
-    y = srh_1(HE,he,e);
+    s = srh_1(HE,he,e);
     if ((gen = srh_gen_H(HE,he,e,d)) < 0)
-      pari_err(e_MISC,"failed to find a generator\n");
+      pari_err_BUG("pclgpsubcyclo [no generator for G/H]");
     if (flag&2)
       err_printf("  handling %s cyclic subfield K, deg(K)=%ld, cond(K)=%ld\n",
-                 y? "a real": "an imaginary",d,e);
-    pclgp_cyc(CLGP, gel(vData,d), p, start_pow, max_pow, e,HE,he,d,gen,y);
+                 s? "a real": "an imaginary",d,e);
+    /* HACK: TR + 1 because we need TR[0] = Tr(zeta^0) */
+    av = avma;
+    MinPol = gmael(vData,d,1);
+    TR = gmael(vData,d,2) + 1;
+    if (s)
+      pclgp_cyc_real(CLGP, TR, MinPol, p,max_pow, e,HE,he,d,gen);
+    else
+      pclgp_cyc_imag(CLGP, MinPol, p,start_pow,max_pow, e,HE,he,d,gen);
+    avma = av;
   }
   z = CLGP_to_GEN(CLGP,NumConj,p, Deg, Gen, HF, DegF, f, RankF, NumCycFld);
 #ifdef DEBUG
