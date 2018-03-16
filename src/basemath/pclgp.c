@@ -119,9 +119,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 static long ConjPos, start_pow,max_pow;
 static long *G,*H,*H0,*C,*T,*Chi,*Gen,*Deg;
-static GEN *GT,PriPowMax;
-static struct { unsigned p : 1; /* 1 if p^max_pow>2^64 */
-                unsigned f : 1; } _flag; /* 1 if f>2^32 */
+static GEN *GT;
 
 static ulong
 Fp_muliuu(GEN x, ulong y, ulong m) { return Fl_mul(umodiu(x,m), y, m); }
@@ -148,11 +146,11 @@ myswap(long *C,long i,long j) { lswap(C[i], C[j]); }
 
 static void myqsort(long *C,long left,long right)
 {    long i,last;
-     if(left>=right) return;
+     if (left>=right) return;
      myswap(C,left,(left+right)>>1);
      last=left;
-     for(i=last+1; i<=right; i++)
-        if(C[left]>C[i]) myswap(C,++last,i);
+     for (i=last+1; i<=right; i++)
+        if (C[left]>C[i]) myswap(C,++last,i);
      myswap(C,left,last);
      myqsort(C,left,last-1);
      myqsort(C,last+1,right); }
@@ -167,7 +165,7 @@ binsearch(long *C, long n, long x)
   {
     long mid=(low+high)>>1;
     if ((diff = x-C[mid]) < 0) high = mid-1;
-    else if(diff>0) low = mid+1;
+    else if (diff>0) low = mid+1;
     else return mid;
   }
   return -1 ;
@@ -186,12 +184,12 @@ binsearch(long *C, long n, long x)
 static long polmod(long *X,long *Y,long m)
 {    long i,d,x,dx,dy;
      dx=X[0]; dy=Y[0];
-     for(i=0; i<=dx; i++) X[i+1]%=m;
-     for(d=dx; d>=dy; d--)
+     for (i=0; i<=dx; i++) X[i+1]%=m;
+     for (d=dx; d>=dy; d--)
         {x=X[d+1];
-         for(i=0; i<=dy; i++) /* X[d+1-i]=(X[d+1-i]-x*Y[dy+1-i])%m; } */
+         for (i=0; i<=dy; i++) /* X[d+1-i]=(X[d+1-i]-x*Y[dy+1-i])%m; } */
             X[d+1-i]=msbt(X[d+1-i],mmlt(x,Y[dy+1-i],m),m); }
-     for(d=(dx<dy)?dx:dy-1; d>=0; d--) if(X[d+1]) break;
+     for (d=(dx<dy)?dx:dy-1; d>=0; d--) if (X[d+1]) break;
      return(X[0]=d); }
 
 static void
@@ -213,7 +211,7 @@ static ulong
 order_f_x(ulong f,ulong x)
 {    ulong n,y;
      n=1; x%=f;
-     for(y=x; y!=1; y=Fl_mul(y,x,f)) n++;
+     for (y=x; y!=1; y=Fl_mul(y,x,f)) n++;
      return(n); }
 
 static ulong
@@ -227,7 +225,7 @@ order_f_z(ulong f,GEN z) { return order_f_x(f, umodiu(z,f)); }
 static long order_H_x(long *H,long h,long f,long x)
 {    long n,y;
      n=1;
-     for(y=x; binsearch(H,h,y)<0; y=Fl_mul(y,x,f)) n++;
+     for (y=x; binsearch(H,h,y)<0; y=Fl_mul(y,x,f)) n++;
      return(n); }
 
 /*
@@ -255,24 +253,24 @@ set_minpol(ulong n,GEN p,ulong r)
 
 static long set_G(long *G,long f)
 {    long i,n;
-     for(n=0,i=1; i<f; i++) if(cgcd(i,f)==1) {G[i]=1; n++; }
+     for (n=0,i=1; i<f; i++) if (cgcd(i,f)==1) {G[i]=1; n++; }
      return(n); }
 
 static void tran_H_G(long *H,long *G,long f)
 {    long i,j;
      j=0;
-     for(i=1; i<f; i++) if(G[i]) H[j++]=i; }
+     for (i=1; i<f; i++) if (G[i]) H[j++]=i; }
 
 static long card_H(long *G,long f)
 {    long i,n;
-     for(n=0,i=1; i<f; i++) if(G[i]) n++;
+     for (n=0,i=1; i<f; i++) if (G[i]) n++;
      return(n); }
 
 static long set_H1(long f,long x)
 {    long h,y,*G;
      G=pari_calloc(sizeof(long)*f);
      G[1]=G[x]=1;
-     for(y=x; y!=1; y=Fl_mul(y,x,f)) G[y]=1;
+     for (y=x; y!=1; y=Fl_mul(y,x,f)) G[y]=1;
      h=card_H(G,f);
      H0=pari_calloc(sizeof(long)*(h+1));
      tran_H_G(H0,G,f);
@@ -284,8 +282,8 @@ static long set_H2(long f,long a0,long a1)
      G=pari_calloc(sizeof(long)*f);
      h0=order_f_x(f,a0);
      h1=order_f_x(f,a1);
-     for(x0=1,i=0; i<h0; i++,x0=Fl_mul(x0,a0,f))
-        for(x1=1,j=0; j<h1; j++,x1=Fl_mul(x1,a1,f)) G[Fl_mul(x0,x1,f)]=1;
+     for (x0=1,i=0; i<h0; i++,x0=Fl_mul(x0,a0,f))
+        for (x1=1,j=0; j<h1; j++,x1=Fl_mul(x1,a1,f)) G[Fl_mul(x0,x1,f)]=1;
      h=card_H(G,f);
      H0=pari_calloc(sizeof(long)*(h+1));
      tran_H_G(H0,G,f);
@@ -294,22 +292,22 @@ static long set_H2(long f,long a0,long a1)
 
 static long set_H(long f, long *A)
 {    long i,j,n,h,x,y,*G,*H1;
-     for(n=0; A[n]; n++)
+     for (n=0; A[n]; n++)
         {A[n]%=f;
-         if(A[n]<0) A[n]+=f; }
-     if(n==1) return(set_H1(f,A[0]));
-     else if(n==2) return(set_H2(f,A[0],A[1]));
+         if (A[n]<0) A[n]+=f; }
+     if (n==1) return(set_H1(f,A[0]));
+     else if (n==2) return(set_H2(f,A[0],A[1]));
 
      G=pari_calloc(sizeof(long)*f);
      x=A[0]; G[1]=G[x]=1;
-     for(y=x; y!=1; y=Fl_mul(y,x,f)) G[y]=1;
+     for (y=x; y!=1; y=Fl_mul(y,x,f)) G[y]=1;
      h=card_H(G,f);
      H0=pari_calloc(sizeof(long)*(h+1));
      tran_H_G(H0,G,f);
 
-     for(i=1; i<n; i++)
+     for (i=1; i<n; i++)
         {x=A[i];
-         for(y=x; y!=1; y=Fl_mul(y,x,f)) for(j=0; j<h; j++) G[Fl_mul(y,H0[j],f)]=1;
+         for (y=x; y!=1; y=Fl_mul(y,x,f)) for (j=0; j<h; j++) G[Fl_mul(y,H0[j],f)]=1;
          h=card_H(G,f);
          H1=pari_calloc(sizeof(long)*(h+1)); /* h --> h+1, 2018.3.9 */
          tran_H_G(H1,G,f); pari_free(H0); H0=H1; }
@@ -321,7 +319,7 @@ srh_1(long *H,long h,long f) { return (H[h-1]==f-1); }
 
 static long set_HE(long *G,long f,long *HE,long e)
 {    long i,j;
-     for(i=j=0; i<f; i++) if(G[i] && i%e==1) HE[j++]=i;
+     for (i=j=0; i<f; i++) if (G[i] && i%e==1) HE[j++]=i;
      return(j); }
 
 /*
@@ -331,10 +329,10 @@ static long set_HE(long *G,long f,long *HE,long e)
 */
 static long is_subgroup(long *HE,long he,long *H,long h)
 {    long i,j;
-     if(h%he) return(0);
-     for(i=j=0; i<he; i++)
-        {for(; j<h; j++) if(HE[i]==H[j]) break;
-         if(j==h) return(0); }
+     if (h%he) return(0);
+     for (i=j=0; i<he; i++)
+        {for (; j<h; j++) if (HE[i]==H[j]) break;
+         if (j==h) return(0); }
      return(1); }
 
 /*
@@ -346,13 +344,13 @@ static long cond_f_H(long *G,long f,long *H,long h)
   long e, n, he, phif = eulerphiu(f);
   long *HE = pari_calloc(sizeof(long)*phif);
   n = phif / h;
-  for(e=n+1; e<f; e++)         /* n | phi(e). So we start e=n+1 */
+  for (e=n+1; e<f; e++)         /* n | phi(e). So we start e=n+1 */
   {
     if (f%e) continue;
     he = phif/eulerphiu(e);
-    if(h%he) continue;
-    if(set_HE(G,f,HE,e)!=he) pari_err(e_MISC,"set_HE(G,f,HE,e)!=he\n");
-    if(is_subgroup(HE,he,H,h)) break;
+    if (h%he) continue;
+    if (set_HE(G,f,HE,e)!=he) pari_err(e_MISC,"set_HE(G,f,HE,e)!=he\n");
+    if (is_subgroup(HE,he,H,h)) break;
   }
   pari_free(HE);
   return(e);
@@ -360,11 +358,11 @@ static long cond_f_H(long *G,long f,long *H,long h)
 
 static void set_G_H(long *G,long f,long *H,long h,long x)
 {    long i;
-     for(i=0; i<h; i++) G[Fl_mul(x,H[i],f)]=0; }
+     for (i=0; i<h; i++) G[Fl_mul(x,H[i],f)]=0; }
 
 static long srh_G(long *G,long f)
 {    long i;
-     for(i=1; i<f; i++) if(G[i]) return(i);
+     for (i=1; i<f; i++) if (G[i]) return(i);
      return(0); }
 
 /*
@@ -388,14 +386,14 @@ static void get_coset(long *Coset,long f,long *H,long h)
 static long srh_max_order(long *gen,long f,long *H,long h)
 {    long i,y,x,x_max,max,coset,*C;
      coset=eulerphiu(f)/h; x_max=0; max=1;
-     if(coset==1) goto END;
+     if (coset==1) goto END;
      C=pari_calloc(sizeof(long)*coset);
      get_coset(C,f,H,h);
-     for(i=0; i<coset; i++)
+     for (i=0; i<coset; i++)
         {x=C[i];
          y=(h==1)?order_f_x(f,x):order_H_x(H,h,f,x);
-         if(y==coset) {x_max=x; max=y; break; }    /* G/H is cyclic */
-         else if(max<y) {x_max=x; max=y; }}
+         if (y==coset) {x_max=x; max=y; break; }    /* G/H is cyclic */
+         else if (max<y) {x_max=x; max=y; }}
      pari_free(C);
 END: gen[0]=x_max; gen[1]=max;
      return(x_max); }
@@ -408,10 +406,10 @@ END: gen[0]=x_max; gen[1]=max;
 static long conv_min_order(long f,long *H1,long h1,long *H,long h,long x,long n)
 {
   long i,y;
-  for(i=0; i<h1; i++)
+  for (i=0; i<h1; i++)
   {
     y = Fl_mul(x,H1[i],f);
-    if(order_H_x(H,h,f,y)==n) return(y);
+    if (order_H_x(H,h,f,y)==n) return(y);
   }
   pari_err(e_MISC,"failed to determine the Galois group structure\n");
   return 0; /*LCOV_EXCL_LINE*/
@@ -426,7 +424,7 @@ static void set_newH(long *H1,long f,long *H,long h,long x,long n)
   for (i=0; i<n; i++)
   {
     y = Fl_powu(x,i,f);
-    for(j=0; j<h; j++) H1[i*h+j] = Fl_mul(y,H[j],f);
+    for (j=0; j<h; j++) H1[i*h+j] = Fl_mul(y,H[j],f);
   }
   mysort(H1,h*n);
 }
@@ -450,7 +448,7 @@ rep_to_ele_1(long **Sub,long n_f,long *Deg,long *Gen,long f)
   for (n=0; n<n_f; n++)
   {
     long i, *S = Sub[n], d = S[0];
-    for(i=1; i<=d; i++) S[i] = Fl_powu(Gen[0],S[i],f);
+    for (i=1; i<=d; i++) S[i] = Fl_powu(Gen[0],S[i],f);
   }
 }
 
@@ -459,12 +457,12 @@ get_factor_1(long **Sub,long *G)
 {
   long i, i0, j, j0, q;
   q = G[0]; i = 0;
-  for(i0=1; i0<q; i0++)
+  for (i0=1; i0<q; i0++)
   {
-    if(q%i0) continue;
+    if (q%i0) continue;
     j = 0;
-    for(j0=0; j0<q; j0++)
-      if((i0*j0)%q==0) Sub[i][++j]=j0;
+    for (j0=0; j0<q; j0++)
+      if ((i0*j0)%q==0) Sub[i][++j]=j0;
     Sub[i][0]=j; i++;
   }
 }
@@ -531,20 +529,20 @@ get_factor_3(long **Sub,long *G)
   for (i0=i=0; i0<q0; i0++)
   {
     long I0;
-    if(i0 && q0%i0) continue;
+    if (i0 && q0%i0) continue;
     I0 = i0*e0;
-    for(i1=0; i1<q1; i1++)
+    for (i1=0; i1<q1; i1++)
     {
       long I1 = i1*e1;
-      for(i2=0; i2<q2; i2++)
+      for (i2=0; i2<q2; i2++)
       {
         long j, I2 = i2*e2;
-        if(i0+i1+i2==0) continue;
-        for(j0 = j = 0; j0<q0; j0++)
-          for(j1=0; j1<q1; j1++)
+        if (i0+i1+i2==0) continue;
+        for (j0 = j = 0; j0<q0; j0++)
+          for (j1=0; j1<q1; j1++)
           {
             long J1 = j0 * q1 + j1;
-            for(j2=0; j2<q2; j2++)
+            for (j2=0; j2<q2; j2++)
               if ((I0*j0+I1*j1+I2*j2)%q0==0) Sub[i][++j] = J1*q2 + j2;
           }
         Sub[i][0]=j; i++;
@@ -686,8 +684,8 @@ HD_to_HE(long *HD, long hd, long he, long e)
   long i, j, *G, *HE = (long*)stack_malloc(sizeof(long)*he);
   pari_sp av = avma;
   G = (long*)stack_calloc(sizeof(long)*e);
-  for(i=0; i<hd; i++) G[HD[i]%e] = 1;
-  for(i=j=0; i<e; i++) if (G[i]) HE[j++] = i;
+  for (i=0; i<hd; i++) G[HD[i]%e] = 1;
+  for (i=j=0; i<e; i++) if (G[i]) HE[j++] = i;
   avma = av; return HE;
 }
 
@@ -712,8 +710,8 @@ get_T(long *MinPol, long k,long p,long d,long n)
 {
   long i,x, y = 0;
   memset(C,0,sizeof(long)*(n+1));
-  for(i=0; i<d; i++) { C[k+1]++; k = Fl_mul(k,p,n); }
-  for (i=n-1; i>=0; i--) if(C[i+1]) break;
+  for (i=0; i<d; i++) { C[k+1]++; k = Fl_mul(k,p,n); }
+  for (i=n-1; i>=0; i--) if (C[i+1]) break;
   C[0] = i;
   x = polmod(C,MinPol,upowuu(p,max_pow));
   if (x==0) y = C[1];
@@ -721,7 +719,7 @@ get_T(long *MinPol, long k,long p,long d,long n)
   return y;
 }
 
-static GEN get_GT(GEN MinPol, long k,GEN p,long d,long n)
+static GEN get_GT(GEN MinPol, long k,GEN p,long d,long n, GEN pnmax)
 {
   long i,deg;
   GEN y = gen_0, z, C=cgetg(n+2,t_POL);
@@ -731,7 +729,7 @@ static GEN get_GT(GEN MinPol, long k,GEN p,long d,long n)
   for (i=n-1; i>=0; i--) if (signe(gel(C,i+2)) > 0) break;
   C[0] = evaltyp(t_POL) | evallg(i+3);
   C[1] = evalsigne(1) | evallgefint(i+3);
-  z = FpX_rem(C,MinPol,PriPowMax);
+  z = FpX_rem(C, MinPol, pnmax);
   deg = degree(z);
   if (deg==0) y=gel(z,2);
   else if (deg > 0) pari_err(e_MISC,"get_GT failed\n");
@@ -755,12 +753,12 @@ set_GT(long k,GEN p,long d,long n)
 
 /* set e_{chi^i} in Z_p mod p^max_pow */
 static void
-set_trace_s(long *MinPol, long n, long p)
+set_trace_s(long *MinPol, long n, long p, long pnmax)
 {
   long i,k,d = order_f_x(n,p);
   for (i=0; i<n; i++) T[i]=-1;
   T[0] = d;
-  T[1] = upowuu(p,max_pow) - MinPol[d];
+  T[1] = pnmax - MinPol[d];
   set_T(1,p,d,n);
   while((k = find_T(n)) >= 0)
   {
@@ -770,16 +768,16 @@ set_trace_s(long *MinPol, long n, long p)
 }
 
 static void
-set_trace_l(GEN MinPol, long n, GEN p)
+set_trace_l(GEN MinPol, long n, GEN p, GEN pnmax)
 {
   long i,k,d = order_f_z(n,p);
   for (i=0; i<n; i++) GT[i]=gen_m1;
   GT[0] = stoi(d);
-  GT[1] = subii(powiu(p,max_pow), gel(MinPol,d+1));
+  GT[1] = subii(pnmax, gel(MinPol,d+1));
   set_GT(1,p,d,n);
   while ((k = find_GT(n)) >= 0)
   {
-    GT[k] = get_GT(MinPol, k,p,d,n);
+    GT[k] = get_GT(MinPol, k,p,d,n, pnmax);
     set_GT(k,p,d,n);
   }
 }
@@ -800,10 +798,10 @@ cyc_real_ss(long *CL, GEN MinPol, long p,long f,long n,long j,long pow,long el,l
   g_el=pgener_Fl(el);
   z=Fl_powu(g_el,(el-1)/f,el);
   x=1;
-  for(i=0; i<n; i++)
+  for (i=0; i<n; i++)
   {
     long si = Fl_powu(g,i,f), x0 = 1;
-    for(m=0; m<h; m++)
+    for (m=0; m<h; m++)
     {
       y = Fl_mul(H[m],si,f);
       x0 = Fl_mul(x0,Fl_powu(z,y,el)-1,el);
@@ -842,7 +840,7 @@ cyc_real_ll(long *CL, GEN MinPol, GEN p,long f,long n,long j,long pow,GEN el,lon
   {
     long si = Fl_powu(g,i,f);
     GEN t, x0 = gen_1;
-    for(m=0; m<h; m++)
+    for (m=0; m<h; m++)
     {
       long y = Fl_mul(H[m],si,f);
       x0 = Fp_mul(x0, subiu(Fp_powu(z,y,el),1), el); /* x0=(x0*(z^y-1))%el */
@@ -862,7 +860,7 @@ cyc_real_ll(long *CL, GEN MinPol, GEN p,long f,long n,long j,long pow,GEN el,lon
 static long
 srh_x(long *T, long n, long x)
 {
-  for (; x<n; x++) if(!T[x]) return x;
+  for (; x<n; x++) if (!T[x]) return x;
   return -1;
 }
 
@@ -882,14 +880,14 @@ pclgp_cyc_real(long **CLGP, GEN MinPol, GEN p, long f, long *H, long h, long n,
     if (cgcd(x,n)==1) C[i++]=x;
     for (j=0,y=x; j<d; j++) T[y=Fp_muliuu(p,y,n)]=1;
   }
-  for(pow=1; pow<=max_pow; pow++)
+  for (pow=1; pow<=max_pow; pow++)
   {
     fpn=muliu(powiu(p,pow),f); el=addiu(fpn,1); /* fpn=p^pow*f, el=fpn+1 */
-    for(n_el=0; n_el<NUM_EL; el=addii(el,fpn))       /* el+=fpn */
+    for (n_el=0; n_el<NUM_EL; el=addii(el,fpn))       /* el+=fpn */
     {
       if (!isprime(el)) continue;
       n_el++;
-      for(i=0; i<n_conj; i++)
+      for (i=0; i<n_conj; i++)
       {
         long *CL = CLGP[ConjPos+i];
         if (CL[BND]>=0) continue;
@@ -915,36 +913,30 @@ set_chi(long *Chi,long *H,long h,long f,long n,long g)
   for (i=0; i<n; i++)
   {
     long j, x = Fl_powu(g,i,f);
-    for(j=0; j<h; j++) Chi[Fl_mul(x,H[j],f)] = i;
+    for (j=0; j<h; j++) Chi[Fl_mul(x,H[j],f)] = i;
   }
 }
 
-/* f<2^32 && p^max_pow<2^64 */
-static long
-set_ber_ss(long *B,long f,long d,long j)
-{
-  long i;
-  for (i=1; i<f; i++) if(Chi[i]>=0) B[(Chi[i]*j)%d+1] += i;
-  for (i=d-1; i>=0; i--) if(B[i+1]) break;
-  return(B[0]=i);
-}
-
-/* f<2^32 && p^max_pow>2^64 */
+/* f<2^32 */
 static GEN
-set_ber_sl(long f,long d,long j)
+ber_s(long f,long d,long j)
 {
   long i, deg, *B;
   GEN z;
   B = pari_calloc(sizeof(long)*(d+1));
-  deg = set_ber_ss(B,f,d,j);
-  z = cgetg(deg+3,t_POL);
+  for (i=1; i<f; i++)
+    if (Chi[i]>=0) B[(Chi[i]*j)%d + 1] += i;
+  for (i=d-1; i>=0; i--)
+    if (B[i+1]) break;
+  deg = i; z = cgetg(deg+3,t_POL);
   for (i=0; i<=deg; i++) gel(z,i+2) = utoi(B[i+1]);
   z[1] = evalsigne(1) | evallgefint(deg+3);
   pari_free(B); return z;
 }
 
 /* f>2^32 && p^max_pow>2^64 */
-static GEN set_ber_ll(long f,long d,long j)
+static GEN
+ber_l(long f,long d,long j)
 {
   pari_sp av = avma;
   long i;
@@ -991,7 +983,7 @@ cyc_imag_l(long *CL, GEN MinPol,GEN p,long f,long n,long j,long pow,long g,long 
     z = Fp_mulu(z, g, p);
     if (equali1(z)) { x=0; goto END; } /* Teichmuller! */
   }
-  B = _flag.f? set_ber_ll(f,n,j): set_ber_sl(f,n,j);
+  B = f < (1L<<BITS_IN_HALFULONG)? ber_l(f,n,j): ber_s(f,n,j);
   B = FpX_rem(B, MinPol, powiu(p,pow));
   if (dvdui(f,p))
   {
@@ -1025,7 +1017,7 @@ pclgp_cyc_imag(long **CLGP, GEN MinPol, GEN p, long f, long *H, long h, long n,
   T = pari_calloc(sizeof(long)*n);
   C = pari_calloc(sizeof(long)*n_conj);
   set_chi(Chi,H,h,f,n,g);
-  for(i=0,x=1; x>=0; x=srh_x(T,n,x))
+  for (i=0,x=1; x>=0; x=srh_x(T,n,x))
   {
     if (cgcd(x,n)==1) C[i++]=x;
     for (j=0,y=x; j<d; j++) T[y=Fp_muliuu(p,y,n)] = 1;
@@ -1059,21 +1051,21 @@ static void
 pclgp_cyc(long **CLGP, GEN MinPol, GEN p, long f, long *H, long h, long n,
           long g, long s)
 {
-  if(_flag.p==0)
+  GEN pnmax = powiu(p, max_pow);
+  if (lgefint(pnmax) == 3)
   {
     T = pari_calloc(sizeof(long)*n);
     C = pari_calloc(sizeof(long)*(n+1));
-    set_trace_s(pol2ary(MinPol), n,itou(p));
+    set_trace_s(pol2ary(MinPol), n, itou(p), itou(pnmax));
   }
   else
   {
     GT = pari_calloc(sizeof(GEN)*n);
-    set_trace_l(MinPol, n,p);
+    set_trace_l(MinPol, n,p,pnmax);
   }
   if (s) pclgp_cyc_real(CLGP, MinPol, p,f,H,h,n,g);
   else pclgp_cyc_imag(CLGP, MinPol, p,f,H,h,n,g);
-  if (_flag.p==0) {pari_free(C); pari_free(T); }
-  else pari_free(GT);
+  if (lgefint(pnmax) == 3) { pari_free(C); pari_free(T); } else pari_free(GT);
 }
 
 static GEN
@@ -1122,33 +1114,24 @@ CLGP_to_GEN(long **CLGP, long n, GEN p,
 }
 
 /* The computation is fast when p^n and el=1+k*f*p^n are less than 2^64
-*  for start_pow <= n <= max_pow.
-*  If f>2^32, then the computation does not stop in a resonable time.
-*  Hence we assume f<2^32 and set max_pow so that the above conditions
-*  are probably satisfied.
-*  We believe max_pow>=3 is enough when f%p=0 and max_pow>=2 is
-*  enough for other case because we expect that p^2 does not divide
-*  |A_{K,psi}| for a large p.
-*  FIXME: max_pow should be set according as p and f. */
+*  for m <= n <= M
+*  We believe M>=3 is enough when f%p=0 and M>=2 is enough for other case
+*  because we expect that p^2 does not divide |A_{K,psi}| for a large p.
+*  FIXME: M should be set according as p and f. */
 static void
-set_p_f(GEN pp, ulong f)
+set_p_f(GEN pp, ulong f, long *pm, long *pM)
 {
-  ulong bit = (sizeof(long)<<2), p = itou_or_0(pp);
-  if (!p) p = ULONG_MAX;
-  if (p == 3) {start_pow=5; max_pow=20; }
-  else if (p == 5)  {start_pow=5; max_pow=13; }
-  else if (p == 7)  {start_pow=5; max_pow=11; }
-  else if (p == 11) {start_pow=5; max_pow=9; }
-  else if (p == 13) {start_pow=5; max_pow=8; }
-  else if (p < 400) {start_pow=5; max_pow=7; }
-  else if (p < 5000) {start_pow=3; max_pow=5; }
-  else if (p < 50000) {start_pow=2; max_pow=4; }
-  else if (p < 2000000) {start_pow=2; max_pow=3; }
-  else {start_pow=2; max_pow=2; }
-  if (dvdui(f,pp) && max_pow==2) max_pow++;
-  PriPowMax=powiu(pp,max_pow);
-  _flag.p = (lgefint(PriPowMax)>3); /* use GEN p if 1 */
-  _flag.f = (f >= (1L<<bit));
+  ulong p = itou_or_0(pp);
+  if (!p || p > 2000000) { *pm=2; *pM = dvdui(f,pp)? 3: 2; }
+  else if (p == 3)      { *pm=5; *pM=20;}
+  else if (p == 5)      { *pm=5; *pM=13;}
+  else if (p == 7)      { *pm=5; *pM=11;}
+  else if (p == 11)     { *pm=5; *pM=9; }
+  else if (p == 13)     { *pm=5; *pM=8; }
+  else if (p < 400)     { *pm=5; *pM=7; }
+  else if (p < 5000)    { *pm=3; *pM=5; }
+  else if (p < 50000)   { *pm=2; *pM=4; }
+  else if (p < 2000000) { *pm=2; *pM=3; }
 }
 
 /* #define DEBUG */
@@ -1172,18 +1155,18 @@ pr_CLGP(long **CLGP, long n, GEN p)
   /* CLGP[i][BND]=0 */
   if (!pow) pari_printf("%Ps-part of class group is (1)\n",p);
   /* CLGP[i][BND]=0,1 */
-  else if(flag_group==1)
+  else if (flag_group==1)
   {
     pari_printf("%Ps-part of the class group is %s ",
                 p,flag_exact?"exactly":"probably");
-    for(i=0; i<n; i++)
+    for (i=0; i<n; i++)
     {
       long d, *CL = CLGP[i];
       if (CL[BND]==0) continue;
       d = CL[DUP];
       for (j=0; j<d; j++)
       {
-        if(flag_first) { pari_printf("("); flag_first=0; }
+        if (flag_first) { pari_printf("("); flag_first=0; }
         else pari_printf(",");
         pari_printf("%Ps",p);
       }
@@ -1245,9 +1228,9 @@ _pr_clgp(GEN z,long flag)
   f_first = 1;
   if (!f_done) pari_err_BUG("pclgpsubcyclo [no class number bound]");
   /* A[i][BND]=0 */
-  if(pow==0) pari_printf("%Pd-part of class group is (1)\n",p);
+  if (pow==0) pari_printf("%Pd-part of class group is (1)\n",p);
   /* A[i][BND]=0,1 */
-  else if(f_group==1)
+  else if (f_group==1)
   {
     pari_printf("%Pd-part of the class group is %s ",
                 p,f_exact?"exactly":"probably");
@@ -1259,7 +1242,7 @@ _pr_clgp(GEN z,long flag)
       d = itos(gel(y,DUP+1));
       for (j=0; j<d; j++)
       {
-        if(f_first) { pari_printf("("); f_first=0; } else pari_printf(",");
+        if (f_first) { pari_printf("("); f_first=0; } else pari_printf(",");
         pari_printf("%Pd",p);
       }
     }
@@ -1283,7 +1266,7 @@ void
 pr_clgp(GEN z)
 {
   long deg,cond,n_K,n_conj,*gr,h,s;
-  if(!z) { pari_printf("F=Q\n"); return; }
+  if (!z) { pari_printf("F=Q\n"); return; }
   deg=itos(gmael(z,1,2));
   cond=itos(gmael(z,1,3));
   gr=gmael(z,1,4)+1;
@@ -1311,19 +1294,19 @@ pclgp1(GEN p, long f, long *H0, long flag)
   GEN z, vMinPol;
   if (equaliu(p,2) || isprime(p)==0)
      pari_err(e_MISC,"p=%Pd is not odd prime\n",p);
-  set_p_f(p,f);
+  set_p_f(p,f, &start_pow, &max_pow);
   G=pari_calloc(sizeof(long)*f);
   OrderG=set_G(G,f);
-  for(h=0; H0[h]; h++);
+  for (h=0; H0[h]; h++);
   OrderH=h;
   H=pari_calloc(sizeof(long)*h); memcpy(H,H0,sizeof(long)*h);
-  if(OrderG==OrderH)
-     {if(flag&1) pari_printf("F=Q\n");
+  if (OrderG==OrderH)
+     {if (flag&1) pari_printf("F=Q\n");
       z=NULL; goto END; }
   DegF=OrderG/OrderH;
-  if(dvdsi(DegF,p)) pari_err(e_MISC,"p=%Pd divides [F:Q]=%ld\n",p,DegF);
+  if (dvdsi(DegF,p)) pari_err(e_MISC,"p=%Pd divides [F:Q]=%ld\n",p,DegF);
   s=srh_1(H,h,f);
-  if(flag&1)
+  if (flag&1)
      {pari_printf("F is %s abelian field, deg(F)=%ld, ",
                      s?"a real":"an imaginary",DegF);
       pari_flush(); }
@@ -1331,7 +1314,7 @@ pclgp1(GEN p, long f, long *H0, long flag)
   hF=eulerphiu(CondF)/DegF; /* new h */
   HF = HD_to_HE(H,h,hF,CondF); /* save H to HF */
   h=OrderH=hF;
-  if(flag&1)
+  if (flag&1)
   {
     pari_printf("cond(F)=");
     factorization(CondF);
@@ -1354,7 +1337,7 @@ pclgp1(GEN p, long f, long *H0, long flag)
   *          qr | ... q2 | q1
   */
   h1=h; H1=pari_calloc(sizeof(long)*h1); memcpy(H1,H,sizeof(long)*h);
-  for(RankF=0; srh_max_order(gen2,f,H1,h1); RankF++)
+  for (RankF=0; srh_max_order(gen2,f,H1,h1); RankF++)
      {x=gen2[0]; n=gen2[1];
       x=conv_min_order(f,H1,h1,H,h,x,n);
       Gen[RankF]=x;
@@ -1364,7 +1347,7 @@ pclgp1(GEN p, long f, long *H0, long flag)
       pari_free(H1); H1=H2; h1=h2; }
   pari_free(H1);
   Gen[RankF]=Deg[RankF]=0;
-  if(flag&1) {pari_printf("G(F/Q)="); pr_group(Deg); }
+  if (flag&1) {pari_printf("G(F/Q)="); pr_group(Deg); }
 
   /*
   *          find all H1 s.t. H subset H1 subset G, G/H1:cyclic
@@ -1372,17 +1355,17 @@ pclgp1(GEN p, long f, long *H0, long flag)
   *          H1=G is excluded.
   */
   q=Deg[0]; n_g=numdivu(Deg[0]);
-  for(i=1; i<RankF; i++) {q*=Deg[i]; n_g*=Deg[i]; }
+  for (i=1; i<RankF; i++) {q*=Deg[i]; n_g*=Deg[i]; }
   n_g--;
   Sub=pari_calloc(sizeof(long *)*n_g);
-  for(i=0; i<n_g; i++) Sub[i]=pari_calloc(sizeof(long)*(q+1));
+  for (i=0; i<n_g; i++) Sub[i]=pari_calloc(sizeof(long)*(q+1));
   get_factor_r(Sub,Deg, RankF);
 
   /*
   *          exclude duplications
   */
   n_f=0;
-  for(j=0; j<n_g; j++)
+  for (j=0; j<n_g; j++)
     if (!include(Sub,n_f,j))
       memmove(Sub[n_f++], Sub[j], sizeof(long)*(Sub[j][0]+1));
   if (flag&1)
@@ -1393,7 +1376,7 @@ pclgp1(GEN p, long f, long *H0, long flag)
 #endif
 
   NumCycFld = n_f; NumConj = 0;
-  for(i=0; i<n_f; i++)
+  for (i=0; i<n_f; i++)
   {
     d = DegF/Sub[i][0];
     NumConj += eulerphiu(d)/order_f_z(d,p);
@@ -1426,7 +1409,7 @@ pclgp1(GEN p, long f, long *H0, long flag)
     y = srh_1(HE,he,e);
     if ((gen=srh_gen_H(HE,he,e,d))<0)
       pari_err(e_MISC,"failed to find a generator\n");
-    if(flag&2)
+    if (flag&2)
       pari_printf("  handling %s cyclic subfield K, deg(K)=%ld, cond(K)=%ld\n",
                   y?"a real":"an imaginary",d,e);
     pclgp_cyc(CLGP, MinPol, p,e,HE,he,d,gen,y);
@@ -1436,7 +1419,7 @@ pclgp1(GEN p, long f, long *H0, long flag)
 #endif
   z=CLGP_to_GEN(CLGP,NumConj,p, HF, DegF, CondF, RankF, NumCycFld);
 
-  for(i=0; i<n_g; i++) pari_free(Sub[i]);
+  for (i=0; i<n_g; i++) pari_free(Sub[i]);
   pari_free(Sub);
   pari_free(Deg); pari_free(Gen);
 END :pari_free(H); pari_free(G); return(z); }
@@ -1446,7 +1429,7 @@ pclgp0(GEN p, long f, long *A,long flag)
 {
   long i;
   GEN z;
-  for(i=0; A[i]; i++)
+  for (i=0; A[i]; i++)
     if (cgcd(f,A[i]) > 1) pari_err(e_MISC,"cgcd(%ld,%ld)>1\n",f,A[i]);
   set_H(f,A);
   z = pclgp1(p,f,H0,flag);
