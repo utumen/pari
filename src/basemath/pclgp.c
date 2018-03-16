@@ -117,7 +117,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #define mmlt(x,y,m)     Fl_mul((x)%m,(y)%m,m)
 
-static long ConjPos, *G,*H,*H0,*C,*T,*Chi,*Gen,*Deg;
+static long ConjPos, *G,*H,*H0,*C,*T;
 static GEN *GT;
 
 static ulong
@@ -571,9 +571,9 @@ tran_ij(long *I,long *q,long r,long k)
 static void
 get_factor_r(long **Sub,long *Q, long RankF)
 {
-  if      (RankF==1) get_factor_1(Sub,Deg);
-  else if (RankF==2) get_factor_2(Sub,Deg);
-  else if (RankF==3) get_factor_3(Sub,Deg);
+  if      (RankF==1) get_factor_1(Sub,Q);
+  else if (RankF==2) get_factor_2(Sub,Q);
+  else if (RankF==3) get_factor_3(Sub,Q);
   else
   {
     pari_sp av = avma;
@@ -603,9 +603,9 @@ get_factor_r(long **Sub,long *Q, long RankF)
 static void
 rep_to_ele_r(long **Sub,long n_f,long *Q,long *Gen,long f,long r)
 {
-  if      (r==1) rep_to_ele_1(Sub,n_f,Deg,Gen,f);
-  else if (r==2) rep_to_ele_2(Sub,n_f,Deg,Gen,f);
-  else if (r==3) rep_to_ele_3(Sub,n_f,Deg,Gen,f);
+  if      (r==1) rep_to_ele_1(Sub,n_f,Q,Gen,f);
+  else if (r==2) rep_to_ele_2(Sub,n_f,Q,Gen,f);
+  else if (r==3) rep_to_ele_3(Sub,n_f,Q,Gen,f);
   else
   {
     pari_sp av = avma;
@@ -910,21 +910,23 @@ END: ConjPos+=n_conj;
 }
 
 /* aH=g^iH ==> chi(a)=zeta_n^(-i); Chi[g^iH]=i */
-static void
-set_chi(long *Chi,long *H,long h,long f,long n,long g)
+static GEN
+get_chi(long *H, long h, long f, long n, long g)
 {
-  long i;
-  for (i=0; i<f; i++) Chi[i] = -1;
-  for (i=0; i<n; i++)
+  long i, j, gi, *Chi = (long*)stack_malloc(sizeof(long)*f);
+  memset(Chi, -1, sizeof(long)*f);
+  for (j=0; j<h; j++) Chi[H[j]] = 0; /* i = 0 */
+  for (i = 0, gi = 1; i<n; i++)
   {
-    long j, x = Fl_powu(g,i,f);
-    for (j=0; j<h; j++) Chi[Fl_mul(x,H[j],f)] = i;
+    for (j=0; j<h; j++) Chi[Fl_mul(gi, H[j], f)] = i;
+    gi = Fl_mul(gi, g, f);
   }
+  return Chi;
 }
 
 /* f<2^32 */
 static GEN
-ber_s(long f,long d,long j)
+ber_s(long *Chi, long f, long d, long j)
 {
   long i, deg, *B;
   GEN z;
@@ -941,7 +943,7 @@ ber_s(long f,long d,long j)
 
 /* f>2^32 && p^max_pow>2^64 */
 static GEN
-ber_l(long f,long d,long j)
+ber_l(long *Chi, long f,long d,long j)
 {
   pari_sp av = avma;
   long i;
@@ -966,7 +968,8 @@ ber_l(long f,long d,long j)
 *  set chi-part to be (1) if chi is Teichmuller character.
 *  B_{1,omega^(-1)} is not p-adic integer. */
 static long
-cyc_imag_l(long *CL, GEN MinPol,GEN p,long f,long n,long j,long pow,long g,long *H)
+cyc_imag_l(long *CL, long *Chi, GEN MinPol, GEN p, long f, long n, long j,
+           long pow, long g, long *H)
 {
   long i, x, d, deg;
   GEN B;
@@ -988,7 +991,7 @@ cyc_imag_l(long *CL, GEN MinPol,GEN p,long f,long n,long j,long pow,long g,long 
     z = Fp_mulu(z, g, p);
     if (equali1(z)) { x=0; goto END; } /* Teichmuller! */
   }
-  B = f < (1L<<BITS_IN_HALFULONG)? ber_l(f,n,j): ber_s(f,n,j);
+  B = f < (1L<<BITS_IN_HALFULONG)? ber_l(Chi, f,n,j): ber_s(Chi, f,n,j);
   B = FpX_rem(B, MinPol, powiu(p,pow));
   if (dvdui(f,p))
   {
@@ -1013,15 +1016,15 @@ static void
 pclgp_cyc_imag(long **CLGP, GEN MinPol, GEN p, long start_pow, long max_pow,
                long f, long *H, long h, long n, long g)
 {
-  long i,j,d,pow,x,y,n_conj,n_done,*C,*T;
+  pari_sp av = avma;
+  long i,j,d,pow,x,y,n_conj,n_done,*C,*T, *Chi;
 
   d = order_f_z(n,p);
   n_conj = eulerphiu(n)/d;
   n_done = 0;
-  Chi = pari_calloc(sizeof(long)*f);
   T = pari_calloc(sizeof(long)*n);
   C = pari_calloc(sizeof(long)*n_conj);
-  set_chi(Chi,H,h,f,n,g);
+  Chi = get_chi(H,h,f,n,g);
   for (i=0,x=1; x>=0; x=srh_x(T,n,x))
   {
     if (cgcd(x,n)==1) C[i++]=x;
@@ -1032,12 +1035,13 @@ pclgp_cyc_imag(long **CLGP, GEN MinPol, GEN p, long start_pow, long max_pow,
     {
       long *CL = CLGP[ConjPos+i];
       if (CL[BND]>=0) continue;
-      x = cyc_imag_l(CL,MinPol, p,f,n,C[i],pow,g,H);
+      x = cyc_imag_l(CL, Chi, MinPol, p,f,n,C[i],pow,g,H);
       n_done += x;
       if (n_done==n_conj) goto END;
     }
 END: ConjPos+=n_conj;
-  pari_free(C); pari_free(T); pari_free(Chi);
+  pari_free(C); pari_free(T);
+  avma = av;
 }
 
 static long *
@@ -1083,7 +1087,7 @@ ary2vec(long *C,long n)
 }
 
 static GEN
-CLGP_to_GEN(long **CLGP, long n, GEN p,
+CLGP_to_GEN(long **CLGP, long n, GEN p, long *Q, long *Gen,
             long *HF, long DegF, long CondF, long RankF, long NumCycFld)
 {
   GEN H, y, z = cgetg(n+2,t_VEC);
@@ -1093,7 +1097,7 @@ CLGP_to_GEN(long **CLGP, long n, GEN p,
   gel(y,1) = p;
   gel(y,2) = utoi(DegF);
   gel(y,3) = utoi(CondF);
-  gel(y,4) = ary2vec(Deg,RankF+1);
+  gel(y,4) = ary2vec(Q,RankF+1);
   gel(y,5) = ary2vec(Gen,RankF+1);
   gel(y,6) = utoi(NumCycFld);
   gel(y,7) = utoi(n);
@@ -1127,7 +1131,7 @@ static void
 set_p_f(GEN pp, ulong f, long *pm, long *pM)
 {
   ulong p = itou_or_0(pp);
-  if (!p || p > 2000000) { *pm=2; *pM = dvdui(f,pp)? 3: 2; }
+  if (!p || p >= 2000000) { *pm=2; *pM = dvdui(f,pp)? 3: 2; }
   else if (p == 3)      { *pm=5; *pM=20;}
   else if (p == 5)      { *pm=5; *pM=13;}
   else if (p == 7)      { *pm=5; *pM=11;}
@@ -1136,7 +1140,7 @@ set_p_f(GEN pp, ulong f, long *pm, long *pM)
   else if (p < 400)     { *pm=5; *pM=7; }
   else if (p < 5000)    { *pm=3; *pM=5; }
   else if (p < 50000)   { *pm=2; *pM=4; }
-  else if (p < 2000000) { *pm=2; *pM=3; }
+  else                  { *pm=2; *pM=3; }
 }
 
 /* #define DEBUG */
@@ -1296,7 +1300,7 @@ pclgp1(GEN p, long f, long *H0, long flag)
   long OrderG, OrderH, CondF, DegF, RankF, NumCycFld, NumConj;
   long start_pow, max_pow;
   long i,j,n,x,y,d,s,e,n_f,n_g,q,h,hF,h1,h2,gen;
-  long *H1,*H2, *HF, **CLGP, **Sub, gen2[2];
+  long *Deg, *Gen, *H1,*H2, *HF, **CLGP, **Sub, gen2[2];
   GEN z, vMinPol;
   if (equaliu(p,2) || isprime(p)==0)
      pari_err(e_MISC,"p=%Pd is not odd prime\n",p);
@@ -1423,12 +1427,13 @@ pclgp1(GEN p, long f, long *H0, long flag)
 #ifdef DEBUG
   pr_CLGP(CLGP,NumConj,p);
 #endif
-  z=CLGP_to_GEN(CLGP,NumConj,p, HF, DegF, CondF, RankF, NumCycFld);
+  z=CLGP_to_GEN(CLGP,NumConj,p, Deg, Gen, HF, DegF, CondF, RankF, NumCycFld);
 
   for (i=0; i<n_g; i++) pari_free(Sub[i]);
   pari_free(Sub);
   pari_free(Deg); pari_free(Gen);
-END :pari_free(H); pari_free(G); return(z); }
+END :pari_free(H); pari_free(G); return(z);
+}
 
 GEN
 pclgp0(GEN p, long f, long *A,long flag)
