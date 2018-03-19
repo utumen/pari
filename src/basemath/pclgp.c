@@ -127,23 +127,17 @@ factorization(ulong n)
   avma = av;
 }
 
-/* return the minimun n>=1 s.t. x^n=1 (mod f) */
+/* return the minimun n>=1 s.t. x^n=1 (mod f), x < f */
 static ulong
 order_f_x(ulong f,ulong x)
 {
-  ulong n,y;
-  n=1; x%=f;
+  ulong n = 1, y;
   for (y=x; y!=1; y=Fl_mul(y,x,f)) n++;
-  return(n);
+  return n;
 }
 
-static ulong
-order_f_z(ulong f,GEN z) { return order_f_x(f, umodiu(z,f)); }
-
-/*
-*       factor n-th cyclotomic polynomial mod p^r and
-*       substitute a minimal polunomial of zeta_n over Q_p to C
-*/
+/* factor n-th cyclotomic polynomial mod p^r and substitute a minimal
+ * polynomial of zeta_n over Q_p to C */
 static GEN
 set_minpol(ulong n, GEN p, ulong r)
 {
@@ -185,7 +179,7 @@ set_CLGP(long n)
 
 /* return 1 if an upper bound was found, otherwise return 0 */
 static long
-cyc_real_ss(long *CL, GEN TR, long p, long f, long n, long j,
+cyc_real_ss(GEN TR, long p, long f, long n, long j,
             long pow, long el, long *H, long h, long g, GEN vz, ulong pn)
 {
   ulong x = 1;
@@ -201,13 +195,12 @@ cyc_real_ss(long *CL, GEN TR, long p, long f, long n, long j,
     t = Fl_powu(x0, TR[Fl_mul(i,j,n)], el);
     x = Fl_mul(x, t, el);
   }
-  x = Fl_powu(x,(el-1)/pn, el);
-  if (x == 1) return 0;
-  CL[BND] = pow-1; return 1;
+  x = Fl_powu(x, (el-1)/pn, el);
+  return (x != 1);
 }
 
 static long
-cyc_real_ll(long *CL, GEN TR, GEN p,long f,long n,long j,long pow,
+cyc_real_ll(GEN TR, GEN p,long f,long n,long j,long pow,
             GEN el,long *H,long h,long g, GEN vz, GEN pn)
 {
   GEN x = gen_1;
@@ -227,9 +220,7 @@ cyc_real_ll(long *CL, GEN TR, GEN p,long f,long n,long j,long pow,
     x = gerepileuptoleaf(av, Fp_mul(x,t,el)); /* x *= t %el */
   }
   x = Fp_pow(x, diviiexact(subiu(el,1), pn), el); /* x = x ^ (el-1)/pn mod el */
-  avma = av;
-  if (equali1(x)) return 0;
-  CL[BND] = pow-1; return 1;
+  avma = av; return !equali1(x);
 }
 
 static long
@@ -282,12 +273,11 @@ pclgp_cyc_real(long **CLGP, GEN TR, GEN MinPol, GEN p, long max_pow,
         CL[POL]=(long)MinPol;
         CL[SGN] = (pow==1)? EXACT: PROB;
         if (uel)
-          x = cyc_real_ss(CL,TR,itou(p),f,n,C[i],pow,uel,H,h,g,vz,
-                          itou(pn));
+          x = cyc_real_ss(TR, itou(p), f,n,C[i],pow,uel,H,h,g,vz, itou(pn));
         else
-          x = cyc_real_ll(CL, TR, p,f,n,C[i],pow,el,H,h,g,vz,pn);
-        n_done += x;
-        if (n_done==n_conj) goto END;
+          x = cyc_real_ll(TR, p, f,n,C[i],pow,el,H,h,g,vz,pn);
+        if (!x) continue;
+        CL[BND] = pow-1; if (++n_done == n_conj) goto END;
       }
       avma = av;
     }
@@ -352,49 +342,33 @@ ber_l(long *Chi, long f,long d,long j)
   return gerepilecopy(av, normalizepol(z));
 }
 
-/* return 1 if an upper bound was found, otherwise return 0.
+/* return an upper bound >= 0 if one was found, otherwise return -1.
 *  set chi-part to be (1) if chi is Teichmuller character.
 *  B_{1,omega^(-1)} is not p-adic integer. */
 static long
-cyc_imag(long *CL, long *Chi, GEN MinPol, GEN p, long f, long n, long j,
-           long pow, long g, GEN H1, long d)
+cyc_imag(long *Chi, GEN MinPol, GEN p, long f, long n, long j,
+         long pow, long g, GEN H1, long d)
 {
   long i, x, deg;
   GEN B;
-  CL[SGN] = EXACT;
-  CL[DEG] = n;
-  CL[CND] = f;
-  CL[GENK] = g;
-  CL[DUP] = d;
-  CL[CNJ] = j;
-  CL[SUB] = (long)H1;
-  CL[POL] = (long)MinPol;
   if (f == n+1 && equaliu(p,f))
   { /* may be Teichmuller */
     GEN y,z;
     y = Fp_neg(gel(MinPol,2), p);
     z = Fp_powu(y, Fl_mul(Chi[g],j,n), p);
     z = Fp_mulu(z, g, p);
-    if (equali1(z)) { x=0; goto END; } /* Teichmuller! */
+    if (equali1(z)) return 0; /* Teichmuller! */
   }
   B = f < (1L<<BITS_IN_HALFULONG)? ber_s(Chi, f,n,j): ber_l(Chi, f,n,j);
   B = FpX_rem(B, MinPol, powiu(p,pow));
-  if (dvdui(f,p))
+  deg = degpol(B); if (deg < 0) return -1; /* B=0 (mod p^pow) */
+  if (dvdui(f,p)) for (i=0; i<=deg; i++)
   {
-    deg = degree(B);
-    for (i=0; i<=deg; i++)
-    {
-      GEN r, q = dvmdii(gel(B,i+2), p, &r);
-      if (signe(r)) pari_err_BUG("pclgpsubcyclo [Bernoulli number]");
-      gel(B,i+2) = q;
-    }
-    pow--;
+    GEN r, q = dvmdii(gel(B,i+2), p, &r);
+    if (signe(r)) pari_err_BUG("pclgpsubcyclo [Bernoulli number]");
+    gel(B,i+2) = q;
   }
-  if (degree(B) < 0) return 0; /* B=0 (mod p^pow) */
-  x = ZX_pval(B,p); /* v_p(Norm B) */
-  if (x >= pow) return 0; /* can happen if p | f */
-END: CL[BND] = x;
-  return(1);
+  return ZX_pval(B,p); /* v_p(Norm B) */
 }
 
 /* handle representatives of all injective characters, d=[Q_p(zeta_n):Q_p] */
@@ -409,10 +383,19 @@ pclgp_cyc_imag(long **CLGP, GEN MinPol, GEN p, long start_pow, long max_pow,
   for (n_done = 0, pow = start_pow; pow<=max_pow; pow++)
     for (i=0; i<n_conj; i++)
     {
-      long *CL = CLGP[ConjPos+i];
-      if (CL[BND]>=0) continue;
-      n_done += cyc_imag(CL, Chi, MinPol, p,f,n,C[i],pow,g,H1, d);
-      if (n_done == n_conj) goto END;
+      long x, *CL = CLGP[ConjPos+i];
+      if (CL[BND] >= 0) continue;
+      CL[SGN] = EXACT;
+      CL[DEG] = n;
+      CL[CND] = f;
+      CL[GENK] = g;
+      CL[DUP] = d;
+      CL[CNJ] = C[i];
+      CL[SUB] = (long)H1;
+      CL[POL] = (long)MinPol;
+      x = cyc_imag(Chi, MinPol, p,f,n,C[i],pow,g,H1, d);
+      if (x < 0) continue;
+      CL[BND] = x; if (++n_done == n_conj) goto END;
     }
 END: ConjPos += n_conj;
 }
