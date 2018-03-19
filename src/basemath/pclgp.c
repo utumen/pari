@@ -240,23 +240,14 @@ srh_x(long *T, long n, long x)
 }
 
 static void
-pclgp_cyc_real(long **CLGP, GEN TR, GEN MinPol, GEN p, long max_pow, GEN H1)
+pclgp_cyc_real(long **CLGP, GEN TR, GEN MinPol, GEN p, long max_pow,
+               GEN H1, long d, long n_conj, long *C)
 {
   const long NUM_EL = 20;
   GEN H1data = gel(H1,2);
-  long i, j, x, y, d, pow, n_el, n_conj, n_done, *C, *T, *H = (long*)gel(H1,3);
+  long i, x, pow, n_el, n_done, *H = (long*)gel(H1,3);
   long n = H1data[1], f = H1data[2], h = H1data[3], g = H1data[5];
-  long pmodn = umodiu(p,n);
 
-  d = order_f_z(n,p);
-  n_conj = eulerphiu(n)/d;
-  T = (long*)stack_calloc(sizeof(long)*n);
-  C = (long*)stack_malloc(sizeof(long)*n_conj);
-  for (i=0,x=1; x>=0; x=srh_x(T,n,x))
-  {
-    if (cgcd(x,n)==1) C[i++]=x;
-    for (j=0,y=x; j<d; j++) T[y=Fl_mul(pmodn,y,n)]=1;
-  }
   for (n_done = 0, pow=1; pow<=max_pow; pow++)
   {
     GEN pn = powiu(p,pow), fpn = muliu(pn,f), el = addiu(fpn,1);
@@ -366,11 +357,10 @@ ber_l(long *Chi, long f,long d,long j)
 *  B_{1,omega^(-1)} is not p-adic integer. */
 static long
 cyc_imag(long *CL, long *Chi, GEN MinPol, GEN p, long f, long n, long j,
-           long pow, long g, GEN H1)
+           long pow, long g, GEN H1, long d)
 {
-  long i, x, d, deg;
+  long i, x, deg;
   GEN B;
-  d = order_f_z(n,p);
   CL[SGN] = EXACT;
   CL[DEG] = n;
   CL[CND] = f;
@@ -410,28 +400,18 @@ END: CL[BND] = x;
 /* handle representatives of all injective characters, d=[Q_p(zeta_n):Q_p] */
 static void
 pclgp_cyc_imag(long **CLGP, GEN MinPol, GEN p, long start_pow, long max_pow,
-               GEN H1)
+               GEN H1, long d, long n_conj, long *C)
 {
-  long i,j,d,pow,x,y,n_conj,n_done,*C,*T, *Chi = get_chi(H1);
+  long i, pow, n_done, *Chi = get_chi(H1);
   GEN H1data = gel(H1,2);
   long n = H1data[1], f = H1data[2], g = H1data[5];
-  long pmodn = umodiu(p, n);
 
-  d = order_f_z(n,p);
-  n_conj = eulerphiu(n)/d;
-  T = (long*)stack_calloc(sizeof(long)*n);
-  C = (long*)stack_malloc(sizeof(long)*n_conj);
-  for (i=0, x=1; x >= 0; x = srh_x(T,n,x))
-  {
-    if (cgcd(x,n)==1) C[i++] = x;
-    for (j=0,y=x; j<d; j++) T[y=Fl_mul(pmodn,y,n)]=1;
-  }
   for (n_done = 0, pow = start_pow; pow<=max_pow; pow++)
     for (i=0; i<n_conj; i++)
     {
       long *CL = CLGP[ConjPos+i];
       if (CL[BND]>=0) continue;
-      n_done += cyc_imag(CL, Chi, MinPol, p,f,n,C[i],pow,g,H1);
+      n_done += cyc_imag(CL, Chi, MinPol, p,f,n,C[i],pow,g,H1, d);
       if (n_done == n_conj) goto END;
     }
 END: ConjPos += n_conj;
@@ -705,7 +685,9 @@ pclgp(GEN p0, long f, GEN HH, long flag)
     {
       pari_sp av;
       GEN H1 = gel(vH1,i), H1data = gel(H1,2), TR, MinPol;
-      long d = H1data[1], e = H1data[2], s = H1data[4];
+      long o, iC, j, x, y, n_conj, d = H1data[1], e = H1data[2], s = H1data[4];
+      long *C, *T;
+      ulong pmodd = umodiu(p,d);
 
       if (!gel(vData,d))
       {
@@ -721,14 +703,23 @@ pclgp(GEN p0, long f, GEN HH, long flag)
       if (flag&2)
         err_printf("  handling %s cyclic subfield K, deg(K)=%ld, cond(K)=%ld\n",
                    s? "a real": "an imaginary",d,e);
-      /* HACK: TR + 1 because we need TR[0] = Tr(zeta^0) */
       av = avma;
       MinPol = gmael(vData,d,1);
-      TR = gmael(vData,d,2) + 1;
+      TR = gmael(vData,d,2) + 1; /* HACK: we need TR[0] = Tr(zeta^0) */
+
+      o = order_f_x(d,pmodd);
+      n_conj = eulerphiu(d)/o;
+      T = (long*)stack_calloc(sizeof(long)*d);
+      C = (long*)stack_malloc(sizeof(long)*n_conj);
+      for (iC=0, x=1; x >= 0; x = srh_x(T,d,x))
+      {
+        if (cgcd(x,d)==1) C[iC++] = x;
+        for (j=0,y=x; j<o; j++) T[y=Fl_mul(pmodd,y,d)] = 1;
+      }
       if (s)
-        pclgp_cyc_real(CLGP, TR, MinPol, p,max_pow, H1);
+        pclgp_cyc_real(CLGP, TR, MinPol, p,max_pow, H1, o, n_conj, C);
       else
-        pclgp_cyc_imag(CLGP, MinPol, p,start_pow,max_pow, H1);
+        pclgp_cyc_imag(CLGP, MinPol, p,start_pow,max_pow, H1, o, n_conj, C);
       avma = av;
     }
     if (flag&1)
