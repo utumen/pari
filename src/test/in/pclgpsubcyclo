@@ -1,4 +1,4 @@
-default(parisize,"64M");
+default(parisize,"128M");
 pclgpsubcyclo(3,22220,,3)
 pclgpsubcyclo(nextprime(2^64),22220,,3)
 pclgpsubcyclo(3,23,,3)
