@@ -250,15 +250,14 @@ pclgp_cyc_real(long **CLGP, GEN TR, GEN MinPol, GEN p, long max_pow, GEN H1)
 
   d = order_f_z(n,p);
   n_conj = eulerphiu(n)/d;
-  n_done = 0;
-  T = pari_calloc(sizeof(long)*n);
-  C = pari_calloc(sizeof(long)*n_conj);
+  T = (long*)stack_calloc(sizeof(long)*n);
+  C = (long*)stack_malloc(sizeof(long)*n_conj);
   for (i=0,x=1; x>=0; x=srh_x(T,n,x))
   {
     if (cgcd(x,n)==1) C[i++]=x;
     for (j=0,y=x; j<d; j++) T[y=Fl_mul(pmodn,y,n)]=1;
   }
-  for (pow=1; pow<=max_pow; pow++)
+  for (n_done = 0, pow=1; pow<=max_pow; pow++)
   {
     GEN pn = powiu(p,pow), fpn = muliu(pn,f), el = addiu(fpn,1);
     for (n_el=0; n_el<NUM_EL; el = addii(el,fpn))
@@ -303,7 +302,6 @@ pclgp_cyc_real(long **CLGP, GEN TR, GEN MinPol, GEN p, long max_pow, GEN H1)
     }
   }
 END: ConjPos+=n_conj;
-  pari_free(C); pari_free(T);
 }
 
 /* aH=g^iH ==> chi(a)=zeta_n^(-i); Chi[g^iH]=i */
@@ -421,7 +419,6 @@ pclgp_cyc_imag(long **CLGP, GEN MinPol, GEN p, long start_pow, long max_pow,
 
   d = order_f_z(n,p);
   n_conj = eulerphiu(n)/d;
-  n_done = 0;
   T = (long*)stack_calloc(sizeof(long)*n);
   C = (long*)stack_malloc(sizeof(long)*n_conj);
   for (i=0, x=1; x >= 0; x = srh_x(T,n,x))
@@ -429,7 +426,7 @@ pclgp_cyc_imag(long **CLGP, GEN MinPol, GEN p, long start_pow, long max_pow,
     if (cgcd(x,n)==1) C[i++] = x;
     for (j=0,y=x; j<d; j++) T[y=Fl_mul(pmodn,y,n)]=1;
   }
-  for (pow=start_pow; pow<=max_pow; pow++)
+  for (n_done = 0, pow = start_pow; pow<=max_pow; pow++)
     for (i=0; i<n_conj; i++)
     {
       long *CL = CLGP[ConjPos+i];
