@@ -200,8 +200,8 @@ cyc_real_ss(GEN TR, long p, long f, long n, long j,
 }
 
 static long
-cyc_real_ll(GEN TR, GEN p,long f,long n,long j,long pow,
-            GEN el,long *H,long h,long g, GEN vz, GEN pn)
+cyc_real_ll(GEN TR, GEN p, long f, long n, long j, long pow,
+            GEN el, long *H, long h, long g, GEN vz, GEN pn)
 {
   GEN x = gen_1;
   long i, m;
@@ -211,7 +211,7 @@ cyc_real_ll(GEN TR, GEN p,long f,long n,long j,long pow,
   {
     long si = Fl_powu(g,i,f);
     GEN t, x0 = gen_1;
-    for (m=0; m<h; m++)
+    for (m = 0; m < h; m++)
     {
       long y = Fl_mul(H[m],si,f);
       x0 = Fp_mul(x0, subiu(gel(vz,y+1),1), el); /* x0 *= (z^y-1)%el */
@@ -345,7 +345,7 @@ ber_l(long *Chi, long f,long d,long j)
 *  B_{1,omega^(-1)} is not p-adic integer. */
 static long
 cyc_imag(long *Chi, GEN MinPol, GEN p, long f, long n, long j,
-         long pow, long g, GEN H1, long d)
+         long pow, long g, long d)
 {
   long x;
   GEN B;
@@ -388,7 +388,7 @@ pclgp_cyc_imag(long **CLGP, GEN MinPol, GEN p, long start_pow, long max_pow,
       CL[CNJ] = C[i];
       CL[SUB] = (long)H1;
       CL[POL] = (long)MinPol;
-      x = cyc_imag(Chi, MinPol, p,f,n,C[i],pow,g,H1, d);
+      x = cyc_imag(Chi, MinPol, p, f, n, C[i], pow, g, d);
       avma = av; if (x < 0) continue;
       CL[BND] = x; if (++n_done == n_conj) goto END;
     }
