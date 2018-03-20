@@ -242,7 +242,7 @@ pclgp_cyc_real(long **CLGP, GEN TR, GEN MinPol, GEN p, long max_pow,
   for (n_done = 0, pow=1; pow<=max_pow; pow++)
   {
     GEN pn = powiu(p,pow), fpn = muliu(pn,f), el = addiu(fpn,1);
-    for (n_el=0; n_el<NUM_EL; el = addii(el,fpn))
+    for (n_el = 0; n_el < NUM_EL; el = addii(el,fpn))
     {
       pari_sp av = avma;
       ulong uel;
@@ -264,13 +264,13 @@ pclgp_cyc_real(long **CLGP, GEN TR, GEN MinPol, GEN p, long max_pow,
       {
         long *CL = CLGP[ConjPos+i];
         if (CL[BND]>=0) continue;
-        CL[DEG]=n;
-        CL[CND]=f;
-        CL[GENK]=g;
-        CL[DUP]=d;
-        CL[CNJ]=C[i];
-        CL[SUB]=(long)H1;
-        CL[POL]=(long)MinPol;
+        CL[DEG] = n;
+        CL[CND] = f;
+        CL[GENK]= g;
+        CL[DUP] = d;
+        CL[CNJ] = C[i];
+        CL[SUB] = (long)H1;
+        CL[POL] = (long)MinPol;
         CL[SGN] = (pow==1)? EXACT: PROB;
         if (uel)
           x = cyc_real_ss(TR, itou(p), f,n,C[i],pow,uel,H,h,g,vz, itou(pn));
@@ -306,20 +306,18 @@ get_chi(GEN H1)
 static GEN
 ber_s(long *Chi, long f, long d, long j)
 {
-  long i, deg, *B;
+  long i, deg, *B = (long)stack_calloc(sizeof(long)*(d+1));
   GEN z;
-  B = pari_calloc(sizeof(long)*(d+1));
-  for (i=1; i<f; i++)
-    if (Chi[i]>=0) B[(Chi[i]*j)%d + 1] += i;
-  for (i=d-1; i>=0; i--)
+  for (i = 1; i < f; i++)
+    if (Chi[i] >= 0) B[(Chi[i]*j)%d + 1] += i;
+  for (i = d-1; i >= 0; i--)
     if (B[i+1]) break;
   deg = i; z = cgetg(deg+3,t_POL);
-  for (i=0; i<=deg; i++) gel(z,i+2) = utoi(B[i+1]);
-  z[1] = evalsigne(1) | evallgefint(deg+3);
-  pari_free(B); return z;
+  for (i = 0; i <= deg; i++) gel(z, i+2) = utoi(B[i+1]);
+  z[1] = evalsigne(1) | evallgefint(deg+3); return z;
 }
 
-/* f>2^32 && p^max_pow>2^64 */
+/* f > 2^32 && p^max_pow > 2^64 */
 static GEN
 ber_l(long *Chi, long f,long d,long j)
 {
@@ -327,8 +325,8 @@ ber_l(long *Chi, long f,long d,long j)
   long i;
   GEN z = cgetg(d+2,t_POL);
   z[1] = evalsigne(1) | evalvarn(0);
-  for (i=0; i<d; i++) gel(z,i+2) = gen_0;
-  for (i=1; i<f; i++)
+  for (i = 0; i < d; i++) gel(z,i+2) = gen_0;
+  for (i = 1; i < f; i++)
     if (Chi[i] >= 0)
     {
       long n = (Chi[i]*j)%d + 2;
@@ -339,7 +337,7 @@ ber_l(long *Chi, long f,long d,long j)
         z = gerepilecopy(av, z);
       }
     }
-  return gerepilecopy(av, normalizepol(z));
+  return normalizepol(z);
 }
 
 /* return an upper bound >= 0 if one was found, otherwise return -1.
@@ -349,11 +347,11 @@ static long
 cyc_imag(long *Chi, GEN MinPol, GEN p, long f, long n, long j,
          long pow, long g, GEN H1, long d)
 {
-  long i, x, deg;
+  long x;
   GEN B;
   if (f == n+1 && equaliu(p,f))
   { /* may be Teichmuller */
-    GEN y,z;
+    GEN y, z;
     y = Fp_neg(gel(MinPol,2), p);
     z = Fp_powu(y, Fl_mul(Chi[g],j,n), p);
     z = Fp_mulu(z, g, p);
@@ -361,14 +359,10 @@ cyc_imag(long *Chi, GEN MinPol, GEN p, long f, long n, long j,
   }
   B = f < (1L<<BITS_IN_HALFULONG)? ber_s(Chi, f,n,j): ber_l(Chi, f,n,j);
   B = FpX_rem(B, MinPol, powiu(p,pow));
-  deg = degpol(B); if (deg < 0) return -1; /* B=0 (mod p^pow) */
-  if (dvdui(f,p)) for (i=0; i<=deg; i++)
-  {
-    GEN r, q = dvmdii(gel(B,i+2), p, &r);
-    if (signe(r)) pari_err_BUG("pclgpsubcyclo [Bernoulli number]");
-    gel(B,i+2) = q;
-  }
-  return ZX_pval(B,p); /* v_p(Norm B) */
+  if (degpol(B) < 0) return -1; /* B=0 (mod p^pow) */
+  x = ZX_pval(B,p); /* v_p(Norm B) >= 0 */
+  if (dvdui(f,p) && --x < 0) pari_err_BUG("pclgpsubcyclo [Bernoulli number]");
+  return x;
 }
 
 /* handle representatives of all injective characters, d=[Q_p(zeta_n):Q_p] */
@@ -377,11 +371,12 @@ pclgp_cyc_imag(long **CLGP, GEN MinPol, GEN p, long start_pow, long max_pow,
                GEN H1, long d, long n_conj, long *C)
 {
   long i, pow, n_done, *Chi = get_chi(H1);
+  pari_sp av = avma;
   GEN H1data = gel(H1,2);
   long n = H1data[1], f = H1data[2], g = H1data[5];
 
   for (n_done = 0, pow = start_pow; pow<=max_pow; pow++)
-    for (i=0; i<n_conj; i++)
+    for (i = 0; i < n_conj; i++)
     {
       long x, *CL = CLGP[ConjPos+i];
       if (CL[BND] >= 0) continue;
@@ -394,7 +389,7 @@ pclgp_cyc_imag(long **CLGP, GEN MinPol, GEN p, long start_pow, long max_pow,
       CL[SUB] = (long)H1;
       CL[POL] = (long)MinPol;
       x = cyc_imag(Chi, MinPol, p,f,n,C[i],pow,g,H1, d);
-      if (x < 0) continue;
+      avma = av; if (x < 0) continue;
       CL[BND] = x; if (++n_done == n_conj) goto END;
     }
 END: ConjPos += n_conj;
