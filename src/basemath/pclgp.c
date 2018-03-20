@@ -306,7 +306,7 @@ get_chi(GEN H1)
 static GEN
 ber_s(long *Chi, long f, long d, long j)
 {
-  long i, deg, *B = (long)stack_calloc(sizeof(long)*(d+1));
+  long i, deg, *B = (long*)stack_calloc(sizeof(long)*(d+1));
   GEN z;
   for (i = 1; i < f; i++)
     if (Chi[i] >= 0) B[(Chi[i]*j)%d + 1] += i;
@@ -460,8 +460,9 @@ set_p_f(GEN pp, ulong f, long *pm, long *pM)
 
 static long
 K_is_real(GEN y) { return signe(gel(y,9))? 1: 0; }
-static long
-K_is_imag(GEN y) { return !K_is_real(y); }
+static int
+flag_omit(GEN y, long flag)
+{ return (flag == 0 && !K_is_real(y)) || (flag == 1 && K_is_real(y)); }
 
 /* flag=0 ==> output plus part, flag=1 ==> output minus part */
 static void
@@ -476,7 +477,7 @@ _pr_clgp(GEN z,long flag)
   {
     GEN y = gel(z,i+2);
     long B;
-    if ((flag==0 && K_is_imag(y)) || (flag==1 && K_is_real(y))) continue;
+    if (flag_omit(y, flag)) continue;
     B = itos(gel(y,BND+1));
     if (B < 0) { f_done = 0; break; }
     if (B > 1) f_group = 0;
@@ -496,7 +497,7 @@ _pr_clgp(GEN z,long flag)
     for (i=0; i<n_conj; i++)
     {
       GEN y = gel(z,i+2);
-      if ((flag==0 && K_is_imag(y))|| (flag==1 && K_is_real(y))) continue;
+      if (flag_omit(y, flag)) continue;
       if (itos(gel(y,BND+1))==0) continue;
       d = itos(gel(y,DUP+1));
       for (j=0; j<d; j++)
@@ -513,7 +514,7 @@ _pr_clgp(GEN z,long flag)
     for (i=0; i<n_conj; i++)
     {
       GEN y = gel(z,i+2);
-      if ((flag==0 && K_is_imag(y)) || (flag==1 && K_is_real(y))) continue;
+      if (flag_omit(y, flag)) continue;
       if (itos(gel(y,BND+1))) pow += itos(gel(y,DUP+1))*itos(gel(y,BND+1));
     }
     err_printf("%Pd-part of the class number is %s %Pd^%d\n",
