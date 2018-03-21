@@ -575,14 +575,41 @@ FlvV_factorback(GEN g, GEN H, ulong q)
   return v;
 }
 
+/* lift chi character on G/H to character on G */
+static GEN
+zncharlift(GEN chi, GEN ncycGH, GEN U, GEN cycG)
+{
+  GEN nchi = char_normalize(chi, ncycGH);
+  GEN c = ZV_ZM_mul(gel(nchi,2), U), d = gel(nchi,1);
+  return char_denormalize(cycG, d, c);
+}
+/* 0 <= c[i] < d, i=1..r; (c[1],...,c[r], d) = 1; find e[i] such that
+ * sum e[i]*c[i] = 1 mod d */
+static GEN
+Flv_extgcd(GEN c, ulong d)
+{
+  long i, j, u, f, l = lg(c);
+  GEN e = zero_zv(l-1);
+  if (l == 1) return e;
+  for (f = d, i = 1; f != 1 && i < l; i++)
+  {
+    f = cbezout(f, itou(gel(c,i)), &u, &e[i]);
+    if (!e[i]) continue;
+    e[i] = umodsu(e[i],d);
+    u = umodsu(u,d);
+    if (u != 1) for (j = 1; j < i; j++) e[j] = Fl_mul(e[j], u, d);
+  }
+  return e;
+}
+
 /* HH a t_VECSMALL listing group generators */
 static GEN
 pclgp(GEN p0, long f, GEN HH, long flag)
 {
   long OrderG, OrderH, DegF, start_pow, max_pow;
-  long fH, ip, lp, i, s, n_f, h, gen, lgH, expG, expGH;
+  long fH, ip, lp, i, s, n_f, h, gen, lgH, expG;
   long **CLGP;
-  GEN gH, gGH, cycGH, cycG, vChar, P, Ui, vH1, z, G, vData, ncyc;
+  GEN gG, gH, gGH, cycGH, cycG, ncycGH, vChar, P, U, Ui, vH1, z, G, vData;
   GEN vp = typ(p0) == t_INT? mkvec(p0): p0;
 
   HH = znstar_generate(f, HH); /* group elements */
@@ -603,50 +630,47 @@ pclgp(GEN p0, long f, GEN HH, long flag)
                          s?"a real":"an imaginary",DegF);
 
   G = znstar0(utoipos(f), 1);
-  gH = gel(HH,1); lgH = lg(gH); P = cgetg(lgH, t_MAT);
+  gH = gel(HH,1); lgH = lg(gH); /* gens. of H */
+  P = cgetg(lgH, t_MAT);
   for (i = 1; i < lgH; i++) gel(P,i) = Zideallog(G, utoi(gH[i]));
 
   /* group structure of G/H */
   cycG = znstar_get_cyc(G);
   expG = itou(gel(cycG,1));
-  cycGH = ZM_snf_group(hnfmodid(P, cycG), NULL, &Ui);
-  expGH = itou(gel(cycGH,1));
+  /* gG generators of G, gGH generators of G/H: gGH = g.Ui, g = gGH.U */
+  cycGH = ZM_snf_group(hnfmodid(P, cycG), &U, &Ui);
+  ncycGH = cyc_normalize(cycGH);
+  gG = ZV_to_Flv(znstar_get_gen(G), f); /* gens. of G */
   /* generators of G/H */
-  gGH = FlvV_factorback(ZV_to_Flv(znstar_get_gen(G), f), ZM_to_Flm(Ui,expG), f);
+  gGH = FlvV_factorback(gG, ZM_to_Flm(Ui,expG), f);
   vChar = chargalois(cycGH, NULL); n_f = lg(vChar)-2;
   vH1 = cgetg(n_f+1, t_VEC);
-  ncyc = cyc_normalize(cycGH);
-  for (i = 1; i <= n_f; i++) /* skip trivial character */
-  {
-    GEN chi = gel(vChar,i+1), E, C, H1H, H1;
-    long e, he, d, s;
-    H1H =  charker(cycGH, chi); /* H1/H < G/H with G/H1 cyclic */
-    d = itos( ZM_det_triangular(H1H) ); /* #(G/H1) */
-    H1 = shallowconcat(gH, FlvV_factorback(gGH, ZM_to_Flm(H1H,expG), f));
-    H1 = znstar_generate(f, H1);
-    e = znstar_conductor(H1);
-    if (e != f) H1 = znstar_reduce_modulus(H1, e);
+  for (i = 1; i <= n_f; i++)
+  { /* skip trivial character */
+    GEN chi = gel(vChar,i+1), nchi = char_normalize(chi,ncycGH);
+    GEN chiG, E, H1, C = gel(nchi, 2);
+    long e, he, d = itou(gel(nchi,1));
+    /* chi(prod g[i]^e[i]) = e(sum e[i]*C[i] / d), chi has order d = #(G/H1)*/
+    E = Flv_extgcd(C, d); /* \sum C[i]*E[i] = 1 in Z/dZ */
+
+    chiG = zncharlift(chi, ncycGH, U, cycG);
+    H1 =  charker(cycG, chiG); /* H1 < G with G/H1 cyclic */
+    e = itou( zncharconductor(G, chiG) ); /* cond H1 = cond chi */
+    H1 = FlvV_factorback(gG, ZM_to_Flm(H1,expG), e);
+    gen = Flv_factorback(gGH, E, e); /* G/H1 = <gen>, chi(gen) = e(1/d) */
+    H1 = znstar_generate(e, H1);
     he = eulerphiu(e) / d;
-    s = srh_1(H1);
-    C = gel(char_normalize(chi, ncyc), 2);
-    /* chi(\prod g[i]^e[i]) = e(\sum e[i]*C[i] / d), chi has order d */
-    E = gel(ZV_extgcd(C), 2);
-    E = gel(E,lg(E)-1);
-    /* \sum C[i]*E[i] = 1 in Z */
-    gen = Flv_factorback(gGH, ZV_to_Flv(E,expGH), e);
     /* G/H1 = <gen> cyclic of index d, e = cond(H1) */
-    gel(vH1,i) = mkvec3(H1, mkvecsmall5(d,e,he,s,gen), subgp2ary(H1));
+    gel(vH1,i) = mkvec3(H1, mkvecsmall5(d,e,he,srh_1(H1),gen), subgp2ary(H1));
   }
 
   if (flag&1)
   {
     err_printf("cond(F)="); factorization(f);
-    err_printf(", "); pari_flush();
-  }
-  if (flag&1) err_printf("G(F/Q)=%Ps\n", cycGH);
-  if (flag&1)
+    err_printf(", G(F/Q)=%Ps\n", cycGH);
     err_printf("F has %ld cyclic subfield%s except for Q.\n",
                 n_f,n_f>1?"s":"");
+  }
 
   lp = lg(vp); z = cgetg(lp, t_VEC);
   for (ip = 1; ip < lp; ip++)
