@@ -26,6 +26,7 @@ BA  12- partitions(1,[0,5],[3,4]) -> incorrect result                    [F138]
     17- nfisisom(nfinit(x^2+4),x^2+1) -> reverse isomorphism [#2022]     [F144]
     18- missing GC in lfuntheta                                          [F148]
     19- gamma(0.0+1/2*x+O(x^2)) -> domain error in factorial             [F150]
+    20- affrr(0.0, x) did not reset the exponent correctly.              [F151]
 
 Done for version 2.9.4 (released 08/01/2018):
 [last column crossreferences current development release 2.10.0]
