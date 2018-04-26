@@ -2,6 +2,6 @@ Function: matsolvezq
 Section: linear_algebra
 C-Name: ZpXQM_solve
 Prototype: GGGGLD&
-Help: matimagezq(A,b,T,p,e,{&K}): solution of Ax=b modulo (T,p^e), or 0 if no
+Help: matsolvezq(A,b,T,p,e,{&K}): solution of Ax=b modulo (T,p^e), or 0 if no
  solution exists. Assume T is irreducible modulo p. Set K to the kernel of A.
 Doc: TODO
