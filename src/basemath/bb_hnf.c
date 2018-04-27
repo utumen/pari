@@ -1520,8 +1520,12 @@ ZpXQM_ker(GEN A, GEN T, GEN p, long e, GEN* im)
   pari_sp av = avma;
   void* data;
   const struct bb_hermite* R;
+  long m,n;
   GEN pe = powis(p,e), K;
+  RgM_dimensions(A,&m,&n);
   R = get_ZpXQ_hermite(&data, T, pe, p, e);
+  if (!im && m>2*n) /* TODO tune treshold */
+    A = shallowtrans(ZpXQM_image(shallowtrans(A),T,p,e,NULL));
   K = gen_kernel(ZpXQM_clean(A,T), im, data, R);
   if (im)
   {
