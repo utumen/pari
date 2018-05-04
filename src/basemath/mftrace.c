@@ -9212,7 +9212,7 @@ mkM(long N, long k, GEN CHI, GEN vj, GEN vFK, GEN vA, long lim)
     else
     {
       long A, l = c[1], a = c[2], b = c[3];
-      GEN S, v1 = gel(vFK, l), v2 = gel(vFK, k-l);
+      GEN v1 = gel(vFK, l), v2 = gel(vFK, k-l);
       for (S = NULL, A = 1; A < lA; A++)
       {
         GEN s, f1, f2;
@@ -9252,25 +9252,6 @@ mffindeisen1(long N)
   return mfcharGL(gel(chi0,1), gel(chi0,2));
 }
 
-#if 0
-/* assume 0 <= a < N */
-static GEN
-Fan(long N, long k, long a, GEN vmk, long n)
-{
-  GEN L = mydivisorsu(n), S = gen_0;
-  long i, l = lg(L);
-  for (i = 1; i < l; i++)
-  {
-    long m = L[i], t = m % N;
-    GEN mk = gel(vmk, m); /* m^(k-1) */
-    if (t == a) S = addii(S, mk);
-    t += a;
-    if (!t || t == N) S = odd(k)? subii(S,mk): addii(S,mk);
-  }
-  return S;
-}
-#endif
-
 static GEN
 Fanall(long N, long k, GEN vmk, long n)
 {
@@ -9280,79 +9261,29 @@ Fanall(long N, long k, GEN vmk, long n)
   {
     long m = L[i], t = m % N, tm = t ? N - t : 0;
     GEN mk = gel(vmk, m); /* m^(k-1) */
-    gel(V, t + 1) = addii(gel(V, t + 1), mk);
-    gel(V, tm) = odd(k) ? subii(gel(V, tm), mk) : addii(gel(V, tm), mk);
+    gel(V, t+1) = addii(gel(V, t+1), mk);
+    gel(V, tm+1) = odd(k) ? subii(gel(V, tm+1), mk) : addii(gel(V, tm+1), mk);
   }
   if (k == 2) gel(V, 1) = subii(gel(V, 1), utoi(zv_sum(L)*2));
   return V;
 }
 
-#if 0
-/* 0 <= a < N; assume k > 1 or a != 0 [ else should return 0 ] */
-static GEN
-Fa0(GEN Qk, long a, long N)
-{
-  return gsubst(Qk, 0, sstoQ(a,N));
-}
-#endif
-
 static GEN
 Fa0all(long N, long k)
 {
-  GEN Qk = RgX_Rg_mul(bernpol(k, 0), gdivgs(powuu(N, k - 1), -k));
+  GEN Qk = RgX_Rg_mul(bernpol(k, 0), gdivgs(powuu(N, k-1), -k));
   GEN V = cgetg(N + 1, t_COL);
   long a;
   for (a = 0; a <= N/2; a++)
   {
-    gel(V, a + 1) = gsubst(Qk, 0, sstoQ(a, N));
-    if (a) gel(V, N - a + 1) = (k & 1) ? gneg(gel(V, a + 1)) : gel(V, a + 1);
+    GEN c;
+    gel(V, a+1) = c = gsubst(Qk, 0, sstoQ(a, N));
+    if (a) gel(V, N-a+1) = odd(k)? gneg(c): c;
   }
   if (k == 1) gel(V, 1) = gen_0;
   if (k == 2) gel(V, 1) = gadd(gel(V, 1), sstoQ(1, 12));
   return V;
 }
-
-#if 0
-/* assume 2*a % N != 0 or k even [ else F = 0 ] */
-static GEN
-FK(long N, long k, long a, GEN vmk, GEN Qk, long lim)
-{
-  GEN V = cgetg(lim+2, t_VEC);
-  long n;
-  gel(V,1) = Fa0(Qk, a, N);
-  for (n = 1; n <= lim; n++) gel(V,n+1) = Fan(N, k, a, vmk, n);
-  if (k==2 && !a) V = RgV_sub(V, gmul2n(mkF2bd(1, lim), 1)); /* - 2*F2 */
-  return V;
-}
-#endif
-
-#if 0
-static GEN
-FKall(long N, long k, long lim)
-{
-  GEN Vall = cgetg(N+1, t_VEC), Qk, vmk;
-  long a;
-  Qk = RgX_Rg_mul(bernpol(k,0), gdivgs(powuu(N,k-1),-k));
-  vmk = vecpowuu(lim, k); /* FIXME */
-  for (a = 0; a <= N/2; a++)
-  {
-    GEN v;
-    if (odd(k) && (a == 0 || a == N/2)) v = NULL; /* sentinel */
-    else v = FK(N, k, a, vmk, Qk, lim);
-    gel(Vall,a+1) = v;
-  }
-  if (odd(k))
-    for (; a < N; a++)
-    {
-      GEN v = gel(Vall, N-a+1);
-      if (v) v = gneg(v);
-      gel(Vall, a+1) = v;
-    }
-  else
-    for (; a < N; a++) gel(Vall, a+1) = gel(Vall, N-a+1);
-  return Vall;
-}
-#endif
 
 static GEN
 FKall(long N, long k, long lim)
@@ -9366,7 +9297,7 @@ FKall(long N, long k, long lim)
   for (a = 0; a < N; a++)
   {
     GEN v;
-    if (odd(k) && (a == 0 || a == N/2)) v = NULL; /* sentinel */
+    if (odd(k) && (a == 0 || 2*a == N)) v = NULL; /* sentinel */
     else v = gel(M, a + 1);
     gel(Vall, a + 1) = v;
   }
@@ -9427,7 +9358,7 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
     for (i = 1; i < lD; i++)
     {
       long b, a = D[i], g = ugcd(a, D[lD-i]);
-      for (b = 0; b <= N / (2*a); b++)
+      for (b = gel(v2,1)? 0: 1; b <= N / (2*a); b++)
       {
         long A;
         GEN S;
