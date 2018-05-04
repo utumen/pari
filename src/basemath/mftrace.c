@@ -9259,6 +9259,7 @@ mffindeisen1(long N)
   return mfcharGL(gel(chi0,1), gel(chi0,2));
 }
 
+#if 0
 /* assume 0 <= a < N */
 static GEN
 Fan(long N, long k, long a, GEN vmk, long n)
@@ -9275,13 +9276,50 @@ Fan(long N, long k, long a, GEN vmk, long n)
   }
   return S;
 }
+#endif
 
+static GEN
+Fanall(long N, long k, GEN vmk, long n)
+{
+  GEN L = mydivisorsu(n), V = cgetg(N + 1, t_COL);
+  long i, l = lg(L);
+  for (i = 1; i < l; i++)
+  {
+    long m = L[i], t = m % N, tm = t ? N - t : 0;
+    GEN mk = gel(vmk, m); /* m^(k-1) */
+    gel(V, t + 1) = addii(gel(V, t + 1), mk);
+    gel(V, tm) = odd(k) ? subii(gel(V, tm), mk) : addii(gel(V, tm), mk);
+  }
+  if (k == 2) gel(V, 1) = subii(gel(V, 1), shifti(sumdiv(utoi(n)), 1));
+  return V;
+}
+
+#if 0
 /* 0 <= a < N; assume k > 1 or a != 0 [ else should return 0 ] */
 static GEN
 Fa0(GEN Qk, long a, long N)
 {
   return gsubst(Qk, 0, sstoQ(a,N));
 }
+#endif
+
+static GEN
+Fa0all(long N, long k)
+{
+  GEN Qk = RgX_Rg_mul(bernpol(k, 0), gdivgs(powuu(N, k - 1), -k));
+  GEN V = cgetg(N + 1, t_COL);
+  long a;
+  for (a = 0; a <= N/2; a++)
+  {
+    gel(V, a + 1) = gsubst(Qk, 0, sstoQ(a, N));
+    if (a) gel(V, N - a + 1) = (k & 1) ? gneg(gel(V, a + 1)) : gel(V, a + 1);
+  }
+  if (k == 1) gel(V, 1) = gen_0;
+  if (k == 2) gel(V, 1) = gadd(gel(V, 1), sstoQ(1, 12));
+  return V;
+}
+
+#if 0
 /* assume 2*a % N != 0 or k even [ else F = 0 ] */
 static GEN
 FK(long N, long k, long a, GEN vmk, GEN Qk, long lim)
@@ -9293,6 +9331,9 @@ FK(long N, long k, long a, GEN vmk, GEN Qk, long lim)
   if (k==2 && !a) V = RgV_sub(V, gmul2n(mkF2bd(1, lim), 1)); /* - 2*F2 */
   return V;
 }
+#endif
+
+#if 0
 static GEN
 FKall(long N, long k, long lim)
 {
@@ -9318,6 +9359,27 @@ FKall(long N, long k, long lim)
     for (; a < N; a++) gel(Vall, a+1) = gel(Vall, N-a+1);
   return Vall;
 }
+#endif
+
+static GEN
+FKall(long N, long k, long lim)
+{
+  GEN Vall = cgetg(N + 1, t_VEC), vmk, M = cgetg(lim + 2, t_MAT);
+  long a, n;
+  vmk = vecpowuu(lim, k); /* FIXME */
+  gel(M, 1) = Fa0all(N, k);
+  for (n = 1; n <= lim; n++) gel(M, n + 1) = Fanall(N, k, vmk, n);
+  M = shallowtrans(M);
+  for (a = 0; a < N; a++)
+  {
+    GEN v;
+    if (odd(k) && (a == 0 || a == N/2)) v = NULL; /* sentinel */
+    else v = gel(M, a + 1);
+    gel(Vall, a + 1) = v;
+  }
+  return Vall;
+}
+
 static GEN
 RgVV_to_FlxV(GEN v, ulong p)
 {
