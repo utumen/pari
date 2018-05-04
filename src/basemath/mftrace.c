@@ -9337,7 +9337,7 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
 {
   GEN E, vCHI, vFK, nchi, vA, D, M, Ml, Minv, vj, P, vz, z = NULL;
   long i, l, lD, lim, ord, NCHI, dim = mffulldim(N, k, CHI);
-  ulong r, p;
+  ulong r, p, flN = (N <= 2);
 
   if (!dim) retmkvec3(cgetg(1,t_VECSMALL),
                       mkvec2(cgetg(1,t_MAT),gen_1),cgetg(1,t_VEC));
@@ -9358,11 +9358,15 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
   D = mydivisorsu(N); lD = lg(D);
   vA = coprimes_zv(N);
   vFK = const_vec(k-1, NULL);
-  for (l = 1; l <= k / 2; l++)
+  for (l = 1; l <= k/2; l++)
   {
     GEN v1, v2;
-    gel(vFK,l)   = v1 = FKall(N, l, lim);   v1 = RgVV_to_FlxV(v1, p);
-    gel(vFK,k-l) = v2 = FKall(N, k-l, lim); v2 = RgVV_to_FlxV(v2, p);
+    gel(vFK, l) = v1 = FKall(N, l, lim); v1 = RgVV_to_FlxV(v1, p);
+    if (2*l != k)
+    {
+      gel(vFK, k - l) = v2 = FKall(N, k - l, lim); v2 = RgVV_to_FlxV(v2, p);
+    }
+    else v2 = v1;
     for (i = 1; i < lD; i++)
     {
       long b, a = D[i], g = ugcd(a, D[lD-i]);
@@ -9370,13 +9374,13 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
       {
         long A;
         GEN S;
-        if (ugcd(b,g) > 1) continue;
-        for (S = NULL, A = 1; A <= N; A++)
+        if (ugcd(b, g) > 1) continue;
+        for (S = NULL, A = 1; A <= flN ? 1 : N/2; A++)
         {
           GEN s, f1, f2;
           if (!vA[A]) continue;
-          f1 = gel(v1, Fl_mul(A,a,N) + 1); if (!f1) continue;
-          f2 = gel(v2, Fl_mul(A,b,N) + 1); if (!f2) continue;
+          f1 = gel(v1, Fl_mul(A, a, N) + 1); if (!f1) continue;
+          f2 = gel(v2, Fl_mul(A, b, N) + 1); if (!f2) continue;
           s = Flx_to_Flv(Flxn_mul(f1, f2, lim, p), lim);
           if (NCHI != 1)
           {
@@ -9398,7 +9402,7 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
 END:
   M = mkM(vj, vFK, lim);
   Minv = QabM_Minv(rowpermute(M, gel(z,1)), P, ord);
-  return mkvec3(gel(z,1),vj);
+  return mkvec3(gel(z,1), vj, Minv);
 }
 /* true mf */
 static GEN

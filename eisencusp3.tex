@@ -1,0 +1,2301 @@
+\documentclass[10pt]{article}
+%\overfullrule=5pt
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{calc}
+\long\def\proof#1{\removelastskip\vskip\baselineskip\relax\noindent{\it
+Proof\if!#1!\else\ \ignorespaces#1\fi.\ }\ignorespaces}
+\newcommand{\nullset}{\varnothing}
+\newcommand{\lgs}[2]{\mbox{$\left(\frac{#1}{#2}\right)$}}
+\newcommand{\leg}[2]{\mbox{$\left(\dfrac{#1}{#2}\right)$}}
+\newcommand{\lgc}[2]{\mbox{$\bigl(\frac{#1}{#2}\bigr)_3$}}
+\newcommand{\lgcb}[2]{\mbox{$\left(\dfrac{#1}{#2}\right)_3$}}
+\newcommand{\lgcm}[3]{\mbox{$\bigl(\frac{#1}{#2}\bigr)_3^{#3}$}}
+\newcommand{\lgcmb}[3]{\mbox{$\left(\dfrac{#1}{#2}\right)_3^{#3}$}}
+%\newcommand{\leg}[2]{\mbox{$\left(\frac{#1}{#2}\right)$}}
+\newcommand{\legbig}[2]{\mbox{$\left(\dfrac{#1}{#2}\right)$}}
+\newcommand{\isom}{\simeq}
+\newcommand{\LR}{\longrightarrow}
+\newcommand{\gothr}{{\mathfrak r}}
+\newcommand{\e}{\mathbf e}
+\newcommand{\g}{{\mathfrak g}}
+\newcommand{\m}{{\mathfrak m}}
+\newcommand{\n}{{\mathfrak n}}
+\def\sump{\operatornamewithlimits{\sum\raise7pt\hbox{$\prime$}}}
+\DeclareMathOperator{\atan}{atan}
+\DeclareMathOperator{\cotan}{cotan}
+\DeclareMathOperator{\disc}{disc}
+\DeclareMathOperator{\Ker}{Ker}
+\renewcommand{\Im}{\mbox{\rm Im}}
+\renewcommand{\Re}{\mbox{\rm Re}}
+\DeclareMathOperator{\Coker}{Coker}
+\DeclareMathOperator{\Li}{Li}
+\DeclareMathOperator{\Ei}{Ei}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\sign}{sign}
+\DeclareMathOperator{\End}{End}
+\def\sumpp{\operatornamewithlimits{\sum\raise9pt\hbox{\kern-2pt\scriptsize$(p)$\kern-11pt}\kern6pt}}
+\DeclareMathOperator{\Os}{\widetilde {\mathit O}}
+\DeclareMathOperator{\lcm}{lcm}
+\DeclareMathOperator{\Gal}{Gal}
+\DeclareMathOperator{\rk}{rk}
+\DeclareMathOperator{\Hom}{Hom}
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\Res}{Res}
+\DeclareMathOperator{\Art}{Art}
+\DeclareMathOperator{\St}{St}
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\PGL}{PGL}
+\DeclareMathOperator{\SL}{SL}
+\DeclareMathOperator{\PSL}{PSL}
+\DeclareMathOperator{\Aut}{Aut}
+\DeclareMathOperator{\NO}{{\cal N}}
+\DeclareMathOperator{\NCO}{{\lceil{\cal N}\rceil}}
+\DeclareMathOperator{\N}{{\NO\!}}
+\DeclareMathOperator{\NC}{{\NCO\!}}
+\DeclareMathOperator{\CR}{{\cal R}}
+\newcommand{\abs}[1]{\left\lvert#1\right\rvert}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\newcommand{\pa}{\partial{\hbox{}}}
+\newcommand{\pd}[2]{\dfrac{\partial#1}{\partial#2}}
+\newcommand{\psmm}[4]{\left(\begin{smallmatrix}{#1}&{#2}\\{#3}&{#4}\end{smallmatrix}\right)}
+\newcommand{\dpk}[1]{\left\lfloor\dfrac{#1}{p^k}\right\rfloor}
+\newcommand{\ddk}[1]{\left\lfloor\dfrac{#1}{2^k}\right\rfloor}
+\newcommand{\ov}[1]{\overline{\vphantom{T}#1}}
+\newcommand{\Q}{{\mathbb Q}}
+\newcommand{\Z}{{\mathbb Z}}
+\newcommand{\R}{{\mathbb R}}
+\newcommand{\F}{{\mathbb F}}
+\newcommand{\C}{{\mathbb C}}
+\renewcommand{\P}{{\mathbb P}}
+\newcommand{\X}{{\cyr X}}
+\renewcommand{\v}{v_{\mathfrak p}}
+\newcommand{\z}{\zeta}
+\newcommand{\fsubp}{{\mathfrak f}_{\rm p}}
+\newcommand{\ba}{{\mathbf a}}
+\newcommand{\bb}{{\mathbf b}}
+\newcommand{\bh}{{\mathbf h}}
+\newcommand{\bm}{{\mathbf m}}
+\newcommand{\br}{{\mathbf r}}
+\newcommand{\bs}{{\mathbf s}}
+\newcommand{\bv}{{\mathbf v}}
+\newcommand{\bw}{{\mathbf w}}
+\newcommand{\bx}{{\mathbf x}}
+\newcommand{\by}{{\mathbf y}}
+\newcommand{\bighat}{\hat}
+\newcommand{\wh}{\widehat}
+\renewcommand{\th}{\theta}
+\newcommand{\la}{\lambda}
+\newcommand{\om}{\omega}
+\newcommand{\Om}{\Omega}
+\newcommand{\oa}{\omega_1}
+\newcommand{\ob}{\omega_2}
+\newcommand{\D}{\Delta}
+\newcommand{\G}{\Gamma}
+\newcommand{\tors}{{\rm tors}}
+\newcommand{\eqt}{E(\mathbb Q)_\tors}
+\newcommand{\ap}{\alpha_p}
+\renewcommand{\a}{{\mathfrak a}}
+\renewcommand{\b}{{\mathfrak b}}
+\renewcommand{\c}{{\mathfrak c}}
+\newcommand{\efk}{{\mathfrak e}}
+\newcommand{\f}{{\mathfrak f}}
+\newcommand{\GP}{{\mathfrak P}}
+\newcommand{\GQ}{{\mathfrak Q}}
+\newcommand{\GS}{{\mathfrak S}}
+\newcommand{\CA}{{\cal A}}
+\newcommand{\CB}{{\cal B}}
+\newcommand{\CC}{{\cal C}}
+\newcommand{\CE}{{\cal E}}
+\newcommand{\FF}{{\cal F}}
+\newcommand{\CZ}{{\cal Z}}
+\newcommand{\al}{\alpha}
+\newcommand{\be}{\beta}
+\newcommand{\ga}{\gamma}
+\newcommand{\de}{\delta}
+\newcommand{\op}{{\rm (}}
+\newcommand{\opone}{{\rm (1)}}
+\newcommand{\optwo}{{\rm (2)}}
+\newcommand{\opthree}{{\rm (3)}}
+\newcommand{\opfour}{{\rm (4)}}
+\newcommand{\opfive}{{\rm (5)\,}}
+\newcommand{\opsix}{{\rm (6)\,}}
+\newcommand{\cp}{\/{\rm )\,}}
+\newcommand{\cps}{\/{\rm )}}
+\newcommand{\cpsd}{\/{\rm ):\,}}
+\newcommand{\fgg}{{\mathfrak g}}
+\newcommand{\h}{{\mathfrak h}}
+\newcommand{\p}{{\mathfrak p}}
+\newcommand{\q}{{\mathfrak q}}
+\newcommand{\rr}{{\mathfrak r}}
+\newcommand{\lfr}{{\mathfrak l}}
+\newcommand{\gd}{{\mathfrak d}}
+\newcommand{\Gd}{{\mathfrak D}}
+\newcommand{\Ga}{{\mathfrak A}}
+\newcommand{\Gb}{{\mathfrak B}}
+\newcommand{\Gc}{{\mathfrak C}}
+\renewcommand{\O}{{\cal O}}
+\newcommand{\B}{{\cal B}}
+\newcommand{\BG}{{\mathfrak B}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\ltaur}{\langle\tau\rangle}
+\newcommand{\lsigr}{\langle\sigma\rangle}
+\newcommand{\smsm}{\smallsetminus}
+\newcommand{\A}{\overline A}
+\newcommand{\bmu}{\mbox{\boldmath$\mu$}}
+\newcommand{\myproof}[1]{{\it Proof #1. \/}}
+\newcommand{\Proof}{{\it Proof. \/}}
+\newcommand{\squareforqed}{\hbox{\rlap{$\sqcap$}$\sqcup$}}
+\newcommand{\qed}{\ifmmode\squareforqed\else{\unskip\nobreak\hfil
+\penalty50\hskip1em\null\nobreak\hfil\squareforqed
+\parfillskip=0pt\finalhyphendemerits=0\endgraf}\fi}
+\newcommand{\eqed}{\hfil\hbox{}\parfillskip=0pt\finalhyphendemerits=0\endgraf}
+\newcommand{\fp}{\qed\removelastskip\vskip\baselineskip\relax}
+\renewcommand{\labelenumi}{\rm (\theenumi)}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{defprop}[theorem]{Definition and Proposition}
+\newcommand{\litem}{\par\noindent\dimen0=\parindent%
+    \advance\dimen0 by-4pt
+               \hangindent=\dimen0\ltextindent}
+\newcommand{\llitem}{\par\noindent
+               \hangindent=\parindent\ltextindent}
+\newcommand{\lljtem}{\par\noindent
+               \hangindent=\parindent\ltextjndent}
+\newcommand{\litemitem}{\par\noindent
+               \hangindent=2\parindent\ltextindent}
+\newcommand{\ltextindent}[1]{\hbox to \hangindent{#1\hss}\ignorespaces}
+\newcommand{\ltextjndent}[1]{\hbox to \hangindent{#1\hss}\ignorespaces\kern-1ex}
+\newcommand{\nli}{\newline\indent}
+\renewcommand{\pmod}[1]{\allowbreak\ ({\rm{mod}}\,\,#1)}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{remarks}[theorem]{Remarks}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{examples}[theorem]{Examples}
+\newcommand{\vl}{v_{\ell}}
+\newcommand{\cdn}{-}
+
+\font\mytt=cmtt9 at 9.25pt
+
+\begin{document}
+\pagestyle{plain}
+
+\title{Tedious Computations on Eisenstein Series}
+\author{Henri Cohen,\\
+Universit\'e de Bordeaux,\\
+Institut de Math\'ematiques, U.M.R. 5251 du C.N.R.S,\\
+351 Cours de la Lib\'eration,\\
+33405 TALENCE Cedex, FRANCE}
+
+
+\maketitle
+\begin{abstract}
+We perform a number of important, elementary, but tedious computations on
+Eisenstein series over $\G(N)$, $\G_1(N)$, and $\G_0(N)$.
+\end{abstract}
+
+\smallskip
+
+\section{Motivations}
+
+Eisenstein series over congruence subgroups of $\G=\PSL_2(\Z)$ are
+among the most explicit modular forms. The motivations for the present
+computations are the following: almost all explicit computations
+on modular forms in $M_k(\G_0(N),\chi)$ can be done with some effort, but
+without real difficulty (except for $k=1$), with the exception of two
+related ones: first, finding the Fourier expansion of a form at all cusps,
+and not only at infinity; and second, evaluating numerically a form at
+a point near the real axis, where the Fourier series at infinity converges
+much too slowly.
+
+In the approach using modular symbols, the first problem can in principle
+be solved. We consider instead the approach using trace formulas, in which
+case both problems are difficult.
+
+An idea is as follows: experimental evidence seems to show that vector spaces
+of modular forms of weight $k\ge3$ and trivial character are always generated
+as vector spaces by products of (at most) two Eisenstein series. This is
+not always true for $k=2$, but we can then multiply a form of weight $2$
+by a fixed Eisenstein series, and we are reduced to the
+preceding problem. Thus, knowing the Fourier expansion of Eisenstein series
+at all cusps solves both of our problems at once: we express our form
+(possibly multiplied by an Eisenstein series of low weight) as a linear
+combination of products of two Eisenstein series. The Fourier expansion
+at all cusps now follows from that of the Eisenstein series, and to
+evaluate the form $f$ at any point in the upper-half plane we find
+$\ga\in\G$ sending the point inside the standard fundamental domain of
+$\G$, and since we know the Fourier expansion of $f|_k\ga$ the evaluation
+will now be very fast.
+
+\medskip
+
+In addition to the two advantages explained above, expressing a modular form
+as a linear combination of products of two Eisenstein series (possibly divided
+by a fixed one) has two additional advantages: since we can compute the
+Fourier expansion at any cusp, we can in particular compute the order of
+vanishing at each cusp. Now the standard Jacobi theta series
+$\th(\tau)=\sum_{n\in\Z}q^{n^2}$ is in $M_{1/2}(\G_0(4))$ and does not vanish
+in the upper half plane, and vanishes at all cusps equivalent to $1/2$ to
+known order and at no other cusp. It is thus immediate to determine
+the largest power of $\th$ dividing a given modular form. This has two
+direct applications: first, it gives a simple method to compute spaces
+of modular forms of half-integral weight $k+1/2$, simply by dividing by $\th$
+the subspace of modular forms of weight $k+1$ which vanish to a suitable order
+at all cusps equivalent to $1/2$. Second, it gives an alternate method to
+compute modular forms of weight $1$, by dividing by $\th^2$ the subspace of
+modular forms of weight $2$ which vanish to a suitable order at all cusps
+equivalent to $1/2$ (although this may multiply the level by $4$).
+
+\section{Cusps}
+
+Recall that we can always choose a representative of an equivalence class of
+a cusp of $\G_0(N)$ in the form $A/C$ with $C\mid N$, $C>0$,
+$\gcd(A,C)=1$, and in addition $A/C$ is equivalent to $A'/C'$ with $C$ and $C'$
+dividing $N$ and positive if and only if $C'=C$ and $A'\equiv A\pmod{(C,N/C)}$.
+However it will be useful to \emph{not} make such an assumption, and simply
+assume that the cusp is $A/C$ with $C>0$ and $\gcd(A,C)=1$. The basic lemma
+that we need is as follows:
+
+\begin{lemma}\label{lem0} Let $\ga=\psmm{A}{B}{C}{D}\in\SL_2(\Z)$. There exists
+$\be=\psmm{a}{b}{c}{d}\in\G_0(N)$ and $\mu\in\Z$ such that
+$\be\ga T^{\mu}=\psmm{A'}{B'}{C'}{D'}$ is such that $C'\mid N$ and $N\mid B'$,
+where as usual $T=\psmm{1}{1}{0}{1}$, and we have $C'=(C,N)$ (up to sign).
+\end{lemma}
+
+\Proof We write the proof as an algorithm, since we will need to implement it.
+\begin{enumerate}
+\item By the extended Euclid algorithm, find $c_0$, $d_0$, and $C'$ such that
+$c_0AN+d_0C=C'=(C,N)$.
+\item By simple enumeration, compute $w$ (which exists) such that
+$d=d_0-wAN/C'$ is such that $(d,N)=1$, and set $c=c_0+wC/C'$.
+\item By the extended Euclid algorithm, find $a_0$ and $b_0$ such that
+$a_0d-b_0cN=1$, and set $A_0=a_0A+b_0C$.
+\item By simple enumeration, compute $t$ (which exists) such that
+$A'=A_0+tC'$ is such that $(A',N)=1$, set $(a_1,b_1)=(a_0,b_0)+t(cN,d)$,
+and set $B_1=a_1B+b_1D$.
+\item By the extended Euclid algorithm, compute $u$ and $v$ such that
+$uA'+vN=1$, and set $\mu=-B_1u\bmod{N}$.
+\item We have $\be=\psmm{a_1}{b_1}{cN}{d}$ and
+$\ga'=\psmm{A'}{B'}{C'}{D'}$ with $B'=A'\mu+B_1$ and
+$D'=C'\mu+cNB+dD$.
+\end{enumerate}
+
+In more detail: since $C'=cA+dC$, $N\mid c$, and $(d,N)=1$ since $ad-bc=1$,
+it follows that $C'=(C',N)=(dC,N)=(C,N)$, so $C'$ is unique. Since $(A,C)=1$,
+we have $(C,AN)=C'$, so there exist $c_0$ and $d_0$ such that $c_0AN+d_0C=C'$.
+The general solution to $cAN+dC=C'$ is then $c=c_0+wC/C'$, $d=d_0-wAN/C'$.
+Since $c_0(AN/C')+d_0(C/C')=1$ we have $(AN/C',d_0)=1$, so there exists $w$
+such that $(d_0-wAN/C',N)=1$, and we set $d=d_0-wAN/C'$ so that $(d,N)=1$.
+Since $c(AN/C')+dC/C'=1$ we also have $(d,c)=1$, so there exist $a_0$ and $b_0$
+with $a_0d-b_0cN=1$ and we set $\be_0=\psmm{a_0}{b_0}{cN}{d}\in\G_0(N)$. We
+have $\be_0\ga=\psmm{A_0}{B_0}{C_0}{D_0}$ with $C_0=cAN+dC=C'$. Since
+$(A_0,C_0)=1$, there exists $\la\in\Z$ with $(A_0+\la C_0,N)=1$, so if
+we set
+$$\be=\psmm{1}{\la}{0}{1}\be_0=\psmm{a_0+\la cN}{b_0+\la d}{cN}{d}\in\G_0(N)$$
+we have $\be\ga=\psmm{A'}{B_1}{C'}{D_0}$ with $C'\mid N$, and
+$(A',N)=1$. Finally, we have $\be\ga T^{\mu}=\psmm{A'}{B'}{C'}{D'}$ with
+$B'=B_1+A'\mu$, and since $(A',N)=1$ we choose $\mu\equiv-B_1{A'}^{-1}\pmod{N}$
+and we will have $N\mid B'$ as desired.\fp
+
+Let $f\in M_k(\G_0(N),\chi)$ with $k\in\Z$ and $\chi(-1)=(-1)^k$ (otherwise
+$f=0$), and let $\ga=\psmm{A}{B}{C}{D}\in\SL_2(\Z)$. We want to compute
+the Fourier expansion at infinity of $f|_k\ga$, which will be \emph{one}
+of the possible Fourier expansions of $f$ at the cusp $A/C$.
+
+Now for any $u$ we have
+$$\ga T^u\ga^{-1}=\psmm{1-uAC}{uA^2}{-uC^2}{1+uAC}\;,$$
+and this belongs to $\G_0(N)$ if and only if $N\mid uC^2$, iff
+$N/\gcd(C^2,N)\mid u$. By definition, $w=N/\gcd(C^2,N)$
+is the width of the cusp. However this is not the whole story.
+Taking $u=N$ shows that $f$ is periodic of period dividing $N$, so
+for any $\ga=\psmm{A}{B}{C}{D}$ we can write
+$$f|_k\ga=\sum_{n\ge0}a_{\ga}(n)q^{n/N}\;.$$
+
+Set $G=\gcd(C^2,N)$, and let us choose $u=w=N/G$. We thus have
+$\ga T^w\ga^{-1}=\psmm{1-A(N/G)C}{A^2(N/G)}{-N(C^2/G)}{1+A(N/G)C}$, so
+$f|_k(\ga T^w\ga^{-1})=\chi(1+A(N/G)C)f$, in other words
+$f|_k\ga T^w=\chi(1+A(N/G)C)f|_k\ga$. In particular, a cusp $A/C$ is
+\emph{regular} (with respect to $N$, $k$, and $\chi$) if and only if
+$\chi(1+A(N/G)C)=1$, hence by the additivity which we mention
+below and the fact that $A$ is coprime to $C$ hence to $G$, if and only if
+$\chi(1+NC/\gcd(C^2,N))=1$.
+
+Note that $\chi(1+x(N/G)C)$ is additive in $x$ since
+$(N/G)^2C^2=N(N/G)(C^2/G)\equiv0\pmod N$. In particular if we set
+$H=G/\gcd(C,G)=\gcd(C^2,N)/\gcd(C,N)$, we have $\chi(1+A(N/G)C)^H=1$, so we
+can write $\chi(1+A(N/G)C)=\e(\al_N(\chi)/H)$ for some integer $\al_N(\chi)$
+defined modulo $H$. Note that $\al_N(\chi)$ depends on $N$, not only on
+$\chi$ (see below).
+
+This implies first that $f|_k\ga$ is periodic of period dividing $wH$,
+so because of holomorphy at the cusps, it has a Fourier expansion of
+the form $f|_k\ga=\sum_{n\ge0}a(n)q^{n/(wH)}$, with the usual meaning of
+$q^x$ as $\exp(2\pi i x\tau)$. In addition, the condition
+$f|_k\ga T^w=\e(\al_N(\chi)/H)f|_k\ga$ means that
+$\sum_{n\ge0}a(n)q^{n/(wH)}(\e(n/H)-\e(\al_N(\chi)/H))=0$,
+so that if $a(n)\ne0$ we must have $n\equiv \al_N(\chi)\pmod{H}$, so the
+Fourier expansion will read
+$$f|_k\ga=q^{\al_N(\chi)/(N/\gcd(C,N))}\sum_{m\ge-\al_N(\chi)/g}b(m)q^{m/w}\;.$$
+
+In particular, if we find a Fourier expansion of the type
+$f|_k\ga=\sum_{n\ge0}c(n)q^{n/N}$, we must have $c(n)=0$ unless
+$\gcd(C,N)\mid n$ and $n/\gcd(C,N)\equiv \al_N(\chi)\pmod{H}$.
+
+\smallskip
+
+{\bf Warning.} As mentioned above, $\al_N(\chi)$ depends on $N$. Let us take
+an example. Assume that $C=2$ and $4\mid N$, so
+$\chi(1+N/2)=\e(\al_N(\chi)/2)$, in other words $\al_N(\chi)=1$ for instance if
+$\chi$ is primitive, so we have an expansion
+$$f|_k\ga=q^{2/N}\sum_{m\ge0}b(m)q^{m/(N/4)}\;.$$
+If we consider $f$ as an element of $M_k(\G_0(M),\chi)$ with $M=2N$,
+then $M/\gcd(C,M/C)=M/2=N$, so $\chi(1+N)=1$, hence now $\al_M(\chi)=0$.
+This is not a contradiction since the width is now $M/4=N/2$, so
+$$f|_k\ga=\sum_{m\ge0}b_2(m)q^{m/(N/2)}\;,$$
+so if we compare we have $b_2(m)=0$ if $m$ is even and
+$b_2(m)=b((m-1)/2)$ if $m$ is odd.
+
+\medskip
+
+{\bf The Case $k\in 1/2+\Z$.} When $k$ is a half-integer the formulas are
+slightly different because of the multiplier system $v_{\theta}^{2k}$.
+Setting $c=-NC^2/\gcd(C^2,N)$ and $d=1+A(NC/\gcd(C^2,N))$ we have
+$$f|_k\ga T^w=\leg{c}{d}\leg{-4}{d}^{-k}\chi(d)f|_k\ga\;,$$
+and the cusp is regular if and only if $\leg{c}{d}\leg{-4}{d}^{-k}\chi(d)=1$.
+
+As above, if $H=G/\gcd(C,G)=\gcd(C^2,N)/\gcd(C,N)$ we have
+$\chi(d)^H=1$. In addition, $v_2(d-1)=v_2(A)+\max(v_2(C),v_2(N)-v_2(C))$.
+Thus, since $v_2(N)\ge2$, $d\equiv3\pmod4$ if and only if $C\equiv2\pmod4$.
+Note also that $wH=N/\gcd(C,N)$ is even if $C\equiv2\pmod4$.
+It follows that $f|_k\ga$ will be periodic of period (dividing)
+$\lcm(N/\gcd(C,N),4)$ if $C\equiv2\pmod4$, or $\lcm(N/\gcd(C,N),2)$
+otherwise. We thus have the following cases:
+
+\begin{itemize}
+\item $C\equiv2\pmod4$, $8\mid N$: period $N/\gcd(C,N)$.
+\item $C\equiv2\pmod4$, $N\equiv4\pmod8$: period $N/\gcd(C/2,N/2)$.
+\item $C\equiv1\pmod2$: period $N/\gcd(C,N)$.
+\item $C\equiv0\pmod4$, $v_2(N)>v_2(C)$: period $N/\gcd(C,N)$.
+\item $C\equiv0\pmod4$, $v_2(N)\le v_2(C)$: period $N/\gcd(C/2,N/2)$.
+\end{itemize}
+
+In particular, the period always divides $N$.
+
+\section{Eisenstein Series over $\G(N)$}\label{sec:gaN}
+
+\subsection{The Main Theorem}
+
+\begin{definition} We define for $k\ge3$
+$$G_k(N;(m_1,m_2))=\sump_{(c,d)\equiv(m_1,m_2)\pmod{N}}(c\tau+d)^{-k}\;.$$
+For $k=1$ or $2$, we perform analytic continuation to $s=0$ of this
+function where the summand is multiplied by $|c\tau+d|^{-2s}$.
+\end{definition}
+
+This clearly belongs to $M_k(\G(N))$ (at least for $k\ge3$; in fact this
+is also true for $k=1$, and also for $k=2$ is we accept a nonholomorphic
+term in $1/y$). If $\ga\in\G=\PSL_2(\Z)$, we have
+$G_k(N;(m_1,m_2))|_k\ga=G_k(N;(m_1,m_2)\ga)$ (if $\ga=\psmm{A}{B}{C}{D}$ we
+have $(m_1,m_2)\ga=(Am_1+Cm_2,Bm_1+Dm_2)$). This is true even if $k=1$ or $2$.
+
+We set the following definitions:
+
+\begin{definition} We set $c_k(N)=(-2i\pi)^k/((k-1)!N^k)$ and define
+the rational function $Q_k(X)$ by $Q_k(X)=D^{k-1}(1/(X-1))$ where $D=Xd/dX$.
+Finally, for any $m$ we set $\z_m=e^{2\pi i/m}$.
+\end{definition}
+
+The following theorem is proved in \cite{Coh-Str}:
+
+\begin{theorem}\label{thm:m1m2} For all $k\ge1$ we have
+$G_k(N;(m_1,m_2))=c_k(N)F_k(N;(m_1,m_2))$ with
+$$F_k(N;(m_1,m_2))=\delta_{k,2}/(4\pi y)+A_k(m_1,m_2)+\sum_{n\ge1}\sigma_{k-1}(n;m_1,m_2)q^{n/N}\;,$$
+where
+$$\sigma_{k-1}(n;m_1,m_2)=\sum_{\substack{m\mid n,\ m\in\Z\\n/m\equiv m_1\pmod{N}}}\sign(m)m^{k-1}\z_N^{m_2m}\;,$$
+and
+$$A_k(m_1,m_2)=\begin{cases}
+-\delta(m_1/N)Q_k(\z_N^{m_2})&\text{ if $k\ge2$\;,}\\
+-\delta(m_1/N)Q_1(\z_N^{m_2})-1/2&\text{ if $k=1$ and $m_1\equiv0\pmod{N}$\;,}\\
+1/2-\{m_1/N\}&\text{ if $k=1$ and $m_1\not\equiv0\pmod{N}$\;,}
+\end{cases}$$
+where $\delta(x)=1$ if $x\in\Z$, $\delta(x)=0$ if $x\notin\Z$,
+and where by abuse of notation we define $Q_k(1)=B_k/k$.
+\end{theorem}
+
+\subsection{Properties of $Q_k(X)$}
+
+\begin{remarks}\begin{enumerate}
+\item Note that $Q_k(X)=P_{k-1}(X)/(X-1)^k$ with
+$P_0(X)=1$ and $P_i(X)=X((X-1)P'_{i-1}(X)-iP_{i-1}(X))$,
+and in particular $P_{k-1}(X)\in\Z[X]$, so that all the Fourier coefficients
+of $F_k$ belong to $\Q(\z_N^{m_2})\subset\Q(\z_N)$.
+\item It is proved in loc.~cit. that
+$$\sump_{d\equiv m_2\pmod{N},\ d\in\Z}d^{-k}=-c_k(N)Q_k(\z_N^{m_2})\;.$$
+\end{enumerate}\end{remarks}
+
+\smallskip
+
+\begin{proposition} We have the distribution formula
+$$\sum_{n\bmod N}Q_k(\z_N^nx)=N^kQ_k(x^N)\;.$$
+\end{proposition}
+
+\Proof Write
+$X^N-1=\prod_{n\bmod N}(X-\z_N^n)$, take the logarithmic derivative, and
+multiply by $X$. This gives
+$$\dfrac{NX^N}{X^N-1}=\sum_{n\bmod N}\dfrac{X}{X-\z_N^n}
+=\sum_{n\bmod N}\left(1+\dfrac{\z_N^n}{X-\z_N^n}\right)
+=N+\sum_{n\bmod N}\dfrac{1}{X\z_N^n-1}$$
+after changing $n$ into $-n$, so
+$\sum_{n\bmod N}Q_1(X\z_N^n)=NQ_1(X^N)$. The result follows by applying $k-1$
+times the operator $Xd/dX$ since by definition $Q_k(X)=(Xd/dX)Q_{k-1}(X)$.\fp
+
+\begin{proposition}\label{propfourqk} We have the identity
+$$\sum_{b\bmod N}\z_N^{-ab}Q_k(\z_N^b)=N^kB_k(\{a/N\})/k\;.$$
+Equivalently
+$$Q_k(\z_N^a)=N^{k-1}\sum_{b\bmod N}\z_N^{ab}B_k(\{b/N\})/k\;.$$
+\end{proposition}
+
+\Proof ...\fp
+
+In particular, the distribution formula for $Q_k$ is equivalent to that of
+$B_k$.
+
+\begin{proposition}\label{prop1} For any $k\ge1$ and any character $\chi$
+modulo $N$ (primitive or not) such that $\chi(-1)=(-1)^k$, we have
+$$\sum_{r\bmod N}\chi(r)Q_k(\z_N^r)=-(2/c_k(N))L(\chi,k)\;.$$
+\end{proposition}
+
+\Proof For $k\ge2$ we have
+$$L(\chi,k)=\sum_{r\bmod N}\chi(r)\sum_{n\equiv r\pmod{N},\ n\ge1}n^{-k}\;.$$
+Now
+\begin{align*}\sum_{r\bmod N}\chi(r)\sum_{n\equiv r\pmod{N},\ n\le-1}n^{-k}
+&=\chi(-1)\sum_{r\bmod N}\chi(r)\sum_{n\equiv -r\pmod{N},\ n\le-1}n^{-k}\\
+&=(-1)^k\chi(-1)\sum_{r\bmod N}\chi(r)\sum_{n\equiv r\pmod{N},\ n\ge1}n^{-k}
+=L(\chi,k)\end{align*}
+since $\chi(-1)=(-1)^k$, so
+$$2L(\chi,k)=\sum_{r\bmod N}\chi(r)\sump_{n\equiv r\pmod{N}}n^{-k}
+=\sum_{r\bmod N}\chi(r)S(N,r)$$ with evident notation, and by the remark
+following Theorem \ref{thm:m1m2} we thus have
+$$2L(\chi,k)=-c_k(N)\sum_{r\bmod N}\chi(r)Q_k(\z_N^r)\;,$$
+proving the proposition for $k\ge2$.
+
+Assume now that $k=1$. For $N\nmid r$ we have
+\begin{align*}Q_1(\z_N^r)&=1/(\z_N^r-1)=(1/2)(1+2/(\z_N^r-1)-1)\\
+&=(1/2)((\z_N^r+1)/(\z_N^r-1)-1)=(1/2)((1/i)\cotan(\pi r/N)-1)\;.\end{align*}
+Now if $\psi$ is the logarithmic derivative of the gamma function, the
+reflection formula shows that $\pi\cotan(\pi x)=\psi(1-x)-\psi(x)$. Thus,
+since $\chi(-1)=-1$, $\chi$ is odd and nontrivial hence
+$$2\pi i\sum_{r\bmod N}\chi(r)Q_1(\z_N^r)=\sum_{1\le r\le N-1}\chi(r)(\psi(1-r/N)-\psi(r/N))=-2\sum_{1\le r\le N-1}\chi(r)\psi(r/N)\;.$$
+On the other hand, by definition
+$$L(\chi,s)=N^{-s}\sum_{1\le r\le N-1}\chi(r)\z(s,r/N)\;,$$
+where $\z$ is the Hurwitz zeta function, and since around $s=1$ we have
+$\z(s,x)=1/(s-1)-\psi(x)+O(s-1)$, we have
+$L(\chi,1)=-N^{-1}\sum_{1\le r\le N-1}\chi(r)\psi(r/N)$, proving the
+proposition for $k=1$.\fp
+
+The whole point of this proposition is that it is valid even if $\chi$ is
+not primitive.
+
+\section{Eisenstein Series over $\G_1(N)$}
+
+\subsection{General Eisenstein Series}
+
+Following Borisov--Gunnells we set the following:
+
+\begin{definition} We define (with the usual analytic continuation if $k=1$ or
+$2$)
+  $$G_k(\G_1(N);(m_1,m_2))=\dfrac{1}{\gcd(m_1,N)}\sump_{c\equiv m_1\pmod{N}}\dfrac{\z_{\gcd(m_1,N)}^{-m_2d}}{(c\tau+d)^k}\;,$$
+  and $F_k(\G_1(N);(m_1,m_2))=G_k(\G_1(N);(m_1,m_2))/c_k(N)$.
+\end{definition}
+
+We make a number of observations:
+
+\begin{enumerate}
+\item It is clear that we may assume that $0\le m_1<N$ and
+  $0\le m_2<\gcd(m_1,N)$. In addition, changing $(c,d)$ into $(-c,-d)$
+  changes $(m_1,m_2)$ into $(-m_1,-m_2)$, so we may even assume
+  that $0\le m_1\le N/2$, and, only when $m_1=0$ or $N/2$, also
+  $0\le m_2\le\gcd(m_1,N)/2$.
+\item We have $F_k(\G_1(N);(m_1,m_2))\in M_k(\G_1(N))$ (except when $k=2$
+where there is a nonanalytic term, see below): indeed, if
+$\ga=\psmm{A}{B}{C}{D}\in\G_1(N)$ we have $c'=Ac+Cd\equiv c\equiv m_1\pmod{N}$,
+and $d'=Bc+Dd\equiv Bc+d\equiv d\pmod{\gcd(m_1,N)}$.
+\item It is not difficult to show that these forms are a generating set
+  (but not a basis) of the space of Eisenstein series of $\G_1(N)$.
+\item Setting $g=\gcd(m_1,N)$ we have
+$$F_k(\G_1(N);(m_1,m_2))=(1/g)\sum_{m_3\bmod N}\z_g^{-m_2m_3}F_k(N;(m_1,m_3))\;.$$
+\end{enumerate}
+
+The Fourier expansions are deduced immediately from that of $F_k(N;(m_1,m_2))$:
+
+\begin{proposition} We have the Fourier expansion
+  \begin{align*}F_k(\G_1(N);(m_1,m_2))&=\delta_{k,2}\delta_{0,m_2}/4\pi y+
+(N/g)^k\Biggl(C_k(m_1,m_2)\\
+&\phantom{=}+\left.\sum_{n\ge1}q^n\sum_{\substack{m\mid n,\ m\in\Z\\n/m\equiv m_1/g\pmod{N/g}}}\sign(m)m^{k-1}\delta_{m,m_2}\right)\;,\end{align*}
+where $\delta_{m,m_2}=1$ if $m\equiv m_2\pmod{g}$ and $0$ otherwise,
+and
+$$C_k(m_1,m_2)=\begin{cases}
+-\delta(m_1/N)g^{k-1}B_k(\{m_2/g\})/k&\text{ if $k\ge2$\;,}\\
+-\delta(m_1/N)g^{k-1}B_k(\{m_2/g\})/k+\delta(m_2/g)/2&\text{ if $k=1$ and $m_1\equiv0\pmod{N}$\;,}\\
+(1/2-\{m_1/N\})\delta(m_2/g)&\text{ if $k=1$ and $m_1\not\equiv0\pmod{N}$\;.}
+\end{cases}$$
+\end{proposition}
+
+\Proof The formula for $C_k(m_1,m_2)$ follows from Proposition
+\ref{propfourqk}, and the others by direct computation.\fp
+
+\begin{definition} We set by abuse of notation
+$F_k(\G_1(N);a)=F_k(\G_1(N);(0,a))$, and $F_0=1$.\end{definition}
+
+\begin{corollary} For $k>0$ we have the Fourier expansion
+\begin{align*}F_k(\G_1(N);a)&=\delta_{k,2}\delta_{0,a}/4\pi y-N^{k-1}\dfrac{B_k(\{a/N\})}{k}-\dfrac{\delta_{k,1}\delta_{a,0}}{2}\\
+&\phantom{=}+\sum_{n\ge1}q^n\sum_{m\mid n, m>0}m^{k-1}(\delta_{m,a}+(-1)^k\delta_{-m,a})\;.\end{align*}
+\end{corollary}
+
+\subsection{Action of $\G_0(N)$}
+
+By Borisov--Gunnells, for $k\ge2$ the products
+$F_{\ell}(\G_1(N);a)F_{k-\ell}(\G_1(N);b)$ together with Eisenstein series
+generate $M_k(\G_1(N))$, with known exceptions for $k=2$. To use them for
+$\G_0(N)$ we thus need two things. First, we need to decompose any
+$f\in M_k(\G_0(N),\chi)$ on this generating set. Second, for any $\ga\in\G$
+we must compute the Fourier expansion of $F_k(\G_1(N);a)|_k\ga$.
+
+The first is easily achieved. If $\ga=\psmm{A}{B}{C}{D}\in\G_0(N)$,
+$(c,d)$ is changed into $(Ac+Cd,Bc+Dd)$, so $Ac+Cd\equiv Am_1\pmod{N}$,
+$Bc+Dd\equiv Bm_1+Dd\equiv Dd\pmod{\gcd(m_1,N)}$, in other words
+$d\equiv A(Bc+Dd)\pmod{\gcd(m_1,N)}$, so
+$F_k(\G_1(N);(m_1,m_2))|_k\ga=F_k(\G_1(N);(Am_1,Am_2))$.
+
+Thus the projection
+of $F_{\ell}(\G_1(N);a)F_{k-\ell}(\G_1(N);b)$ on $M_k(\G_0(N),\chi)$ is equal
+to
+$$\phi_{\ell}(a,b)=\sum_{A\in(\Z/N\Z)^x}\chi(A)F_{\ell}(\G_1(N);Aa)F_{k-\ell}(\G_1(N);Ab)\;,$$
+with known Fourier expansion.
+
+Note that since $\chi(-1)=(-1)^k$, for $N\ge3$ we have 
+$$\phi_{\ell}(a,b)=2\sum_{\substack{1\le A<N/2\\\gcd(A,N)=1}}\chi(A)F_{\ell}(\G_1(N);Aa)F_{k-\ell}(\G_1(N);Ab)\;,$$
+and of course for $N\le 2$ we have
+$\phi_{\ell}(a,b)=F_{\ell}(\G_1(N);a)F_{k-\ell}(\G_1(N);b)$.
+
+There exist $u$ and $v$ such that $au+vN=\gcd(a,N)$, so
+$$(u+\la N/\gcd(a,N))a/\gcd(a,N)+(v-\la a/\gcd(a,N))N/\gcd(a,N)=1\;,$$
+and since $\gcd(u,N/\gcd(a,N))$ we can find $\la$ such that
+$u'=u+\la N/\gcd(a,N)$ is coprime to $N$, while $au'\equiv\gcd(a,N)\pmod{N}$.
+Thus
+\begin{align*}\phi_{\ell}(a,b)&=\sum_{A\in(\Z/N\Z)^x}\chi(A)F_{\ell}(\G_1(N);Au'^{-1}au')F_{k-\ell}(\G_1(N);Au'^{-1}u'b)\\
+  &=\sum_{A'\in(\Z/N\Z)^x}\chi(A'u')F_{\ell}(\G_1(N);A'au')F_{k-\ell}(\G_1(N);A'u'b)\\
+  &=\chi(u')\phi_{\ell}(\gcd(a,N),u'b)\;.\end{align*}
+It follows that we can restrict to $\phi_{\ell}(a,b)$ with $a\mid N$.
+
+We have an additional simplification. I claim that if
+$b'\equiv b\pmod{\gcd(a,b)N/a}$ and $\gcd(b',a)=\gcd(b,a)$ there exists
+$B\equiv 1\pmod{N/a}$ such that $b'\equiv Bb\pmod N$ and $\gcd(B,N)=1$.
+Indeed, write $b'=b+\la\gcd(a,b)N/a$ and $B=1+(N/a)x$. The first condition is
+$b+(N/a)xb\equiv b+\la\gcd(a,b)N/a\pmod{N}$, in other words
+$x=\la(b/\gcd(a,b))^{-1}+ya/\gcd(a,b)$ (inverse modulo $a/\gcd(a,b)$),
+and the second condition is $\gcd(1+(N/a)x,N)=\gcd(1+(N/a)x,a)=1$,
+hence
+$$\gcd(1+(N/a)\la(b/\gcd(a,b))^{-1}+y(N/a)a/\gcd(a,b),a)=1\;.$$
+This has a solution in $y$ if and only if
+$G=\gcd(1+(N/a)\la(b/\gcd(a,b))^{-1},(N/a)a/\gcd(a,b),a)=1$. The first term
+is coprime to $N/a$, so
+$G=\gcd(1+(N/a)\la(b/\gcd(a,b))^{-1},a/\gcd(a,b))$, and since
+$b/\gcd(a,b)$ is coprime to $a/\gcd(a,b)$ we have
+$$G=\gcd(b/\gcd(a,b)+(N/a)\la,a/\gcd(a,b))=\gcd(b',a)/gcd(a,b)=1$$
+thanks to our second assumption, proving the claim.
+
+Since $Ba\equiv a\pmod{N}$, changing $A$ into $BA$ gives
+$$\phi_{\ell}(a,b)=\chi(B)\sum_{A\in(\Z/N\Z)^x}\chi(A)F_{\ell}(\G_1(N);Aa)F_{k-\ell}(G_1(N);ABb)=\chi(B)\phi_{\ell}(a,b')\;.$$
+
+Fix $d=\gcd(a,b)\mid a$. The condition is thus $b=cd$ with
+$(a/d,c)=1$, and $b'\equiv b\pmod{dN/a}$ is $c'\equiv c\pmod{N/a}$.
+
+Thus, for any $d\mid a$, we can restrict to $\phi_{\ell}(a,dc)$ with
+$\gcd(a/d,c)=1$ and $c$ modulo $N/a$. 
+
+In experimental practice, it seems that $d=1$ suffices, i.e., that
+the $\phi_{\ell}(a,c)$ with $a\mid N$, $c$ modulo $N/a$ and $\gcd(a,c)=1$,
+in other words $\gcd(a,N/a,c)=1$ (together with the Eisenstein series)
+generate $M_k(\G_0(N),\chi)$.
+
+\subsection{Action of $\G$}
+
+Let $\ga=\psmm{A}{B}{C}{D}\in\G$. To find the action on $F_k(\G_1(N);a)$
+we come back to the Fourier expansion over $\G(N)$. Note that
+$$F_k(\G_1(N);a)=(1/N)\sum_{m_2\bmod N}\z_N^{-am_2}F_k(N;(0,m_2))\;,$$
+hence
+$$F_k(\G_1(N);a)|_k\ga=(1/N)\sum_{m_2\bmod N}\z_N^{-am_2}F_k(N;(Cm_2,Dm_2))\;.$$
+It follows that
+$$F_k(\G_1(N);a)|_k\ga=\delta_{k,2}\delta_{a,0}/(4\pi y)+s(0)+\sum_{n\ge1}s(n)q^{n/N}\;,$$
+where $s(n)$ needs to be simplified.
+
+Assume first $n>0$. We have
+\begin{align*}s(n)&=(1/N)\sum_{m_2\bmod N}\z_N^{-am_2}\sigma_{k-1}(n;Cm_2,Dm_2)\\
+&=(1/N)\sum_{m\mid n,\ m\in\Z}\sign(m)m^{k-1}\sum_{\substack{m_2\bmod N\\n/m\equiv Cm_2\pmod{N}}}\z_N^{-am_2+Dm_2m}\;.\end{align*}
+
+Now setting $g=\gcd(C,N)$, $n/m\equiv Cm_2\pmod{N}$ is equivalent to
+$n/(mg)\equiv (C/g)m_2\pmod{N/g}$ which first implies that $g\mid n$, and
+second that $m_2\equiv n/(mg)(C/g)^{-1}\pmod{N/g}$, so the inner sum
+is equal to
+$$\z_N^{(Dm-a)(n/(mg)(C/g)^{-1})}\sum_{\la\bmod g}\z_g^{(Dm-a)\la}\;,$$
+which vanishes unless $Dm\equiv a\pmod g$ in which case it is equal to $g$.
+Now since $AD-BC=1$ and $g\mid C$, $Dm\equiv a\pmod{g}$ is equivalent to
+$m\equiv Aa\pmod{g}$. Thus, setting $n=gn'$ we have
+
+\noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
+$$s(gn)=(1/(N/g))\sum_{\substack{m\mid n, m\in\Z\\m\equiv Aa\pmod{g}}}
+\sign(m)m^{k-1}\z_{N/g}^{((Dm-a)/g)(n/m)(C/g)^{-1}}$$
+with $g=\gcd(C,N)$.
+}}
+
+\medskip
+
+Assume now that $n=0$. We have
+$$s(0)=(1/N)\sum_{m_2\bmod N}\z_N^{-am_2}A_k(Cm_2,Dm_2)\;.$$
+If $k\ge2$, we have
+$$s(0)=-(1/N)\sum_{m_2\bmod N}\z_N^{-am_2}\delta(Cm_2/N)Q_k(\z_N^{Dm_2})\;.$$
+Now $N\mid Cm_2$ is equivalent to $N/g\mid m_2$, so setting $m_2=(N/g)m_3$
+we have
+$$s(0)=-(1/N)\sum_{m_3\bmod g}\z_g^{-am_3}Q_k(\z_g^{Dm_3})\;.$$
+
+If $k=1$, for simplicity set $((m_1/N))=1/2-\{m_1/N\}$ if $m_1\not\equiv0\pmod{N}$ and $((m_1/N))=-1/2$ otherwise. We must add to the above
+\begin{align*}T&=(1/N)\sum_{m_2\bmod N}\z_N^{-am_2}((Cm_2/N))\\
+&=(1/N)\sum_{m_3\bmod N/g}\z_N^{-am_3}\sum_{m_4\mod g}\z_g^{-am_4}((C/g)(m_3+(N/g)m_4)/(N/g))\\
+&=(1/N)\sum_{m_3\bmod N/g}\z_N^{-am_3}((C/g)m_3/(N/g))\sum_{m_4\mod g}\z_g^{-am_4}\\
+&=(1/(N/g))\delta(a/g)\sum_{m_3\bmod N/g}\z_{N/g}^{-(a/g)m_3}((C/g)m_3/(N/g))\\
+&=(1/(N/g))\delta(a/g)\sum_{m_5\bmod N/g}\z_{N/g}^{-(a/g)(C/g)^{-1}m_5}((m_5/(N/g))\;.
+\end{align*}
+
+Now 
+$$\sum_{1\le m\le M}mx^m=x(1-(M+1)x^M+Mx^{M+1})/(1-x)^2$$
+if $x\ne1$, and otherwise it is equal to $M(M+1)/2$. Thus,
+
+\begin{align*}\sum_{m\bmod M}\z_M^{-am}((m/M))&=\sum_{1\le m\le M}\z_M^{-am}(1/2-m/M)\\
+&=(M/2)\delta(a/M)-(1/M)\sum_{1\le m\le M}m\z_M^{-am}\\
+&=-(1/M)\z_M^{-a}(1-(M+1)+M\z_M^{-a})/(1-\z_M^{-a})^2\\
+&=-\z_M^{-a}/(\z_M^{-a}-1)=-1/(1-\z_M^a)\end{align*}
+if $M\nmid a$, and otherwise
+$$\sum_{m\bmod M}\z_M^{-am}((m/M))=M/2-(M+1)/2=-1/2\;.$$
+Thus, if $N/g\nmid a/g$, in other words $N\nmid a$ we have
+$$T=-(1/(N/g))\delta(a/g)/(1-\z_{N/g}^{(a/g)(C/g)^{-1}})\;,$$
+while if $N\mid a$ we have $T=-(1/2)(1/(N/g))$.
+To summarize we have:
+
+\noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
+$$s(0)=-(1/N)\sum_{m_3\bmod g}\z_g^{-am_3}Q_k(\z_g^{Dm_3})+\delta_{k,1}T$$
+with
+$$T=\begin{cases}-(1/(N/g))\delta(a/g)/(1-\z_{N/g}^{(a/g)(C/g)^{-1}})\text{ if $N\nmid a$\;,}\\
+-(1/2)(1/(N/g))\text{ if $N\mid a$\;.}\end{cases}$$
+}}
+
+\subsection{Rationality Questions}
+
+We now follow Brunault--Neururer. When $\gcd(i,N)=1$, let $\sigma_i$ be the
+automorphism of $\C/\Q$ induced by $\z_N\mapsto\z_N^i$. If we apply this to
+$s(gn')$ the quantity $(Dm-a)/g$ becomes $((Dim-ai)/g)$ and the congruence
+$m\equiv Aa\pmod{g}$ becomes $m\equiv Ai^{-1}(ai)\pmod{g}$, where $i^{-1}$
+is an inverse of $i$ modulo $N$, so that
+$$\sigma_i(F_k(\G_1(N);a)|_k\ga)=F_k(\G_1(N);ai)|_kg_i\;,$$
+where $g_i$ is any lift of $\psmm{Ai^{-1}}{B}{C}{Di}$ to $\G$. Furthermore,
+we have seen that $F_k(\G_1(N);a)|_k\ga_i=F_k(\G_1(N);ai)$ if $\ga_i$
+is any matrix $\ga_i=\psmm{i}{B'}{C'}{D'}\in\G_0(N)$. Thus, if $u$ and $v$
+are such that $ui-vN=1$ we have $u=i^{-1}$ and we can choose
+$\ga_i=\psmm{i}{v}{N}{i^{-1}}$, so that
+$$\sigma_i(F_k(\G_1(N);a)|_k\ga)=F_k(\G_1(N);a)|_k\ga_ig_i\;.$$
+By Borisov--Gunnells it forllows that this is true for any $F\in M_k(\G_1(N))$.
+
+Now let $f\in M_k(\G_0(N),\chi)\subset M_k(\G_1(N))$. We thus have
+$\sigma_i(f|_k\ga)=f|_k\ga$ if and only if $f|_k\ga_ig_i\ga^{-1}=f$,
+hence if and only if $f|_kg_i\ga^{-1}=\chi(i)f$. This will be the case
+if $g_i\ga^{-1}=\psmm{a}{b}{c}{d}$ with $N\mid c$ and
+$d\equiv i\pmod{\f(\chi)}$. This gives $N\mid CD(i-1)$, hence
+$i\equiv 1\pmod{N/\gcd(CD,N)}$, and $i+BC(i-1)\equiv i\pmod{\f(\chi)}$, hence
+$i\equiv 1\pmod{\f(\chi)/\gcd(BC,\f(\chi))}$. We recover the B-N statement.
+
+
+\section{Eisenstein Series over $\G_0(N)$}
+
+We let $\chi_1$ and $\chi_2$ be two \emph{primitive} characters modulo
+$N_1$ and $N_2$ respectively, and let $e\ge1$. We set $\chi=\chi_1\chi_2$,
+and $N=eN_1N_2$.
+\begin{definition} We define
+$$G_k(\chi_1,\chi_2,e)=(1/2)\sump_{N_1\mid c}\dfrac{\ov{\chi_1}(d)\chi_2(c/N_1)}{(ce\tau+d)^k}\;.$$\end{definition}
+
+This clearly belongs to $M_k(\G_0(N),\chi)$. Evidently,
+$G_k(\chi_1,\chi_2,e)(\tau)=G_k(\chi_1,\chi_2,1)(e\tau)$, but we will not use
+this, at least directly. If $\ga=\psmm{A}{B}{C}{D}\in\G$, we want
+to compute the Fourier expansion of $G_k(\chi_1,\chi_2,e)|_k\ga$, which
+will give one the expansion at the cusp $A/C$.
+
+With the notation of Lemma \ref{lem0}, we will in fact compute the Fourier
+expansion of $G_k|_k\ga'$ with $\ga'=\be\ga T^{\mu}$ as
+$$G_k|_k\ga'=q^{\al'(\chi)}\sum_{m\ge0}a'(m)q^{m/w}$$ for explicit $a'(m)$ and
+$\al'(\chi)$, with $w=N/\gcd(N,C^2)$, and $(N/\gcd(N,C))\al'(\chi)\in\Z$.
+Thus
+$$G_k|_k\ga=G_k|_k\be^{-1}\ga'T^{-\mu}=\chi(a)e^{-2\pi i\al'(\chi)\mu}q^{\al'(\chi)}\sum_{m\ge0}a'(m)\z_w^{-\mu m}q^{m/w}\;,$$
+so $a(m)=\ov{\chi}(d)e^{-2\pi i\al'(\chi)\mu}\z_w^{-\mu m}a'(m)$, where
+$d$ and $\mu$ are as in Lemma \ref{lem0}.
+
+To simplify notation, we will omit the ${}'$, but come back to
+$\ga$ at the very end. Thus we now assume that
+$\ga=\psmm{A}{B}{C}{D}$ with $C\mid N$ and $N\mid B$.
+
+We could try to replace directly $\tau$ by $\ga\tau$ in the definition of
+$G_k$, but this leads to very complicated formulas (which probably can be
+simplified), so we prefer to go through the use of Eisenstein series over
+$\G(N)$.
+
+Clearly
+$$G_k(\chi_1,\chi_2,e)=(1/2)\sum_{\substack{r_1\pmod{N_1}\\r_2\pmod{N_2}}}\ov{\chi_1}(r_1)\chi_2(r_2)\sump_{\substack{ce\equiv eN_1r_2\pmod{eN_1N_2}\\d\equiv r_1\pmod{N_1}}}(ce\tau+d)^{-k}\;.$$
+Thus,
+\begin{align*}G_k(\chi_1,\chi_2,e)&=(1/2)\sum_{\substack{r_1\pmod{N_1}\\r_2\pmod{N_2}}}\ov{\chi_1}(r_1)\chi_2(r_2)\sum_{r_3\pmod{eN_2}}\sump_{\substack{ce\equiv eN_1r_2\pmod{eN_1N_2}\\d\equiv r_1+N_1r_3\pmod{eN_1N_2}}}(ce\tau+d)^{-k}\\
+&=(1/2)\sum_{\substack{r_1\pmod{N_1}\\r_2\pmod{N_2}}}\ov{\chi_1}(r_1)\chi_2(r_2)\sum_{r_3\pmod{eN_2}}G_k(N;(eN_1r_2,r_1+N_1r_3))\;,\end{align*}
+and setting $r=r_1+N_1r_3$ we obtain
+$$G_k(\chi_1,\chi_2,e)=(1/2)\sum_{\substack{r\pmod{N}\\r_2\pmod{N_2}}}\ov{\chi_1}(r)\chi_2(r_2)G_k(N;(eN_1r_2,r))\;.$$
+The advantage of writing it in this way is that we can now apply $\ga$:
+$$G_k(\chi_1,\chi_2,e)|_k\ga=(1/2)\sum_{\substack{r\pmod{N}\\r_2\pmod{N_2}}}\ov{\chi_1}(r)\chi_2(r_2)G_k(N;(AeN_1r_2+Cr,BeN_1r_2+Dr))\;.$$
+We can write
+$$G_k(\chi_1,\chi_2,e)|_k\ga(\tau)=(c_k(N)/2)\sum_{n\ge0}a(n)q^{n/N}\;,$$
+and since we know the Fourier expansions in $\G(N)$ we obtain a formula
+for $a(n)$ which we write and simplify.
+
+\subsection{The Case $n>0$}
+
+Assume first that $n>0$. We have
+\begin{align*}a(n)&=\sum_{\substack{r\pmod{N}\\r_2\pmod{N_2}}}\ov{\chi_1}(r)\chi_2(r_2)\kern-20pt\sum_{\substack{m\mid n,\ m\in\Z\\n/m\equiv AeN_1r_2+Cr\pmod{N}}}\sign(m)m^{k-1}\z_N^{m(BeN_1r_2+Dr)}\\
+&=\sum_{m\mid n,\ m\in\Z}\sign(m)m^{k-1}\sum_{r\pmod{N}}\ov{\chi_1}(r)\z_N^{mDr}\sum_{\substack{r_2\pmod{N_2}\\n/m\equiv AeN_1r_2+Cr\pmod{N}}}\chi_2(r_2)\z_N^{mBeN_1r_2}\;.\end{align*}
+Now recall that we have chosen $B$ so that $N\mid B$ (although it is
+immediate to continue the computation without this assumption). Thus,
+$$a(n)=\sum_{m\mid n,\ m\in\Z}\sign(m)m^{k-1}\sum_{r\pmod{N}}\ov{\chi_1}(r)\z_N^{mA^{-1}r}\sum_{\substack{r_2\pmod{N_2}\\n/m\equiv AeN_1r_2+Cr\pmod{N}}}\chi_2(r_2)\;,$$
+where $A^{-1}$ is an inverse of $A$ modulo $N$.
+
+Let us look at the condition on $r_2$: it implies first that
+$n/m\equiv Cr\pmod{eN_1}$, condition which we must add. When
+this condition is satisfied, we have
+$AeN_1r_2\equiv n/m-Cr\pmod{N}$, hence
+$r_2\equiv A^{-1}(n/m-Cr)/(eN_1)\pmod{N_2}$,
+and since $r_2$ is defined modulo $N_2$ this means that there is a single
+value of $r_2$. Thus,
+$$a(n)=\sum_{r\bmod{N}}\ov{\chi_1}(r)\sum_{\substack{m\mid n,\ m\in\Z\\n/m\equiv Cr\pmod{eN_1}}}\sign(m)m^{k-1}
+\z_N^{mA^{-1}r}\chi_2(A^{-1}(n/m-Cr)/(eN_1))\;.$$
+Note that this makes sense since $n/m-Cr\equiv0\pmod{eN_1}$. Thus,
+$$a(n)=\ov{\chi_2}(A)\sum_{m\mid n,\ m\in\Z}\sign(m)m^{k-1}a_1(n,m)\;,$$
+with
+$$a_1(n,m)=\sum_{\substack{r\bmod N\\Cr\equiv n/m\pmod{eN_1}}}\ov{\chi_1}(r)\chi_2((n/m-Cr)/(eN_1))\z_N^{mA^{-1}r}\;.$$
+We now want to write this formula as simply as possible for computer
+calculations. We cannot do anything about the sum over divisors of $n$
+(for instance $n$ may be prime), so let us consider $a_1(n,m)$.
+
+The congruence on $r$ implies that $h_1=\gcd(C,eN_1)\mid n/m$, and
+then $r\equiv (n/m)/h_1(C/h_1)^{-1}\pmod{eN_1/h_1}$, so the sum involves
+$N/(eN_1/h_1)=h_1N_2=N_2\gcd(C,eN_1)$ values of $r$.
+
+After changing $r$ into $Ar$ we obtain
+
+$$a(n)=\ov{\chi}(A)\sum_{m\mid n,\m \in\Z}\sign(m)m^{k-1}b(n,m)\;,$$
+with
+$$b(n,m)=\sum_{\substack{r\pmod{N}\\ACr\equiv n/m\pmod{eN_1}}}\ov{\chi_1}(r)\chi_2((n/m-ACr)/(eN_1))\z_N^{mr}\;.$$
+Write $r=eN_1r_2+r_1$, with $r_1\bmod {eN_1}$ and $r_2\bmod{N_2}$, so that
+$$b(n,m)=\sum_{\substack{r_1\bmod{eN_1}\\ACr_1\equiv n/m\pmod{eN_1}}}\ov{\chi_1}(r_1)\z_N^{mr_1}\sum_{r_2\bmod N_2}\chi_2((n/m-ACr_1)/(eN_1)-ACr_2)\z_{N_2}^{mr_2}\;.$$
+Since $\chi_2$ is primitive we have
+$$\chi_2(x)=(1/\g(\ov{\chi_2}))\sum_{y\bmod{N_2}}\ov{\chi_2}(y)\z_{N_2}^{xy}\;.$$
+Thus,
+$$\g(\ov{\chi_2})\sum_{r_2\bmod {N_2}}\chi_2(K-ACr_2)\z_{N_2}^{mr_2}
+=\sum_{y\bmod{N_2}}\ov{\chi_2(y)}\sum_{r_2\bmod{N_2}}\z_{N_2}^{mr_2+y(K-ACr_2)}\;.$$
+The inner sum vanishes unless $m\equiv yAC\pmod{N_2}$, in which case it is
+equal to $N_2\z_{N_2}^{yK}$, and if this is the case
+$$\g(\ov{\chi_2})\sum_{r_2\bmod {N_2}}\chi_2(K-ACr_2)\z_{N_2}^{mr_2}
+=N_2\sum_{\substack{y\bmod{N_2}\\yAC\equiv m\pmod{N_2}}}\ov{\chi_2(y)}\z_{N_2}^{yK}\;.$$
+Thus, since $\g(\chi_2)\g(\ov{\chi_2})=\chi_2(-1)N_2$, and changing $y$ to
+$r_2$ (not the same $r_2$ as before) for symmetry, we have
+$$b(n,m)=\chi_2(-1)\g(\chi_2)\kern-15pt\sum_{\substack{r_1\bmod{eN_1}\\ACr_1\equiv n/m\pmod{eN_1}}}\ov{\chi_1}(r_1)\kern-15pt\sum_{\substack{r_2\bmod{N_2}\\ACr_2\equiv m\pmod{N_2}}}\ov{\chi_2(r_2)}\z_N^{mr_1+(n/m)r_2-ACr_1r_2}\;.$$
+This implies $h_1=\gcd(C,eN_1)\mid n/m$ (as above) and
+$r_1\equiv ((n/m)/h_1)(AC/h_1)^{-1}\pmod{eN_1/h_1}$, so $h_1$ values of $r_1$,
+and $h_2=\gcd(C,N_2)\mid m$ and $r_2\equiv (m/h_2)(AC/h_2)^{-1}\pmod{N_2/h_2}$,
+so $h_2$ values of $r_2$, so in all $h_1h_2=\gcd(C,eN_1)\gcd(C,N_2)$ values
+of $(r_1,r_2)$. This is much less than $h_1N_2$ above.
+
+\smallskip
+
+We must still make another reduction. Since $\chi_1$ is
+defined modulo $N_1$, we write $r_1=N_1r_3+r_4$, with $r_3\bmod{e}$ and
+$r_4\bmod N_1$. We have $\chi_1(r_1)=\chi_1(r_4)$, and the congruence reads
+$AC(N_1r_3+r_4)\equiv n/m\pmod{eN_1}$. This implies first the congruence
+$ACr_4\equiv n/m\pmod{N_1}$. Second, if this congruence is satisfied, we must
+have $ACr_3\equiv (n/m-ACr_4)/N_1\pmod{e}$. Thus, pulling out everything
+which does not have anything to do with $r_3$, we have
+\begin{align*}b(n,m)&=\chi_2(-1)\g(\chi_2)\sum_{\substack{r_4\bmod N_1\\ACr_4\equiv n/m\pmod{N_1}}}\ov{\chi_1}(r_4)\sum_{\substack{r_2\bmod{N_2}\\ACr_2\equiv m\pmod{N_2}}}\ov{\chi_2}(r_2)\z_N^{mr_4+(n/m)r_2-ACr_4r_2}\\
+&\phantom{=}\sum_{\substack{r_3\bmod e\\ACr_3\equiv (n/m-ACr_4)/N_1\pmod{e}}}\z_{eN_2}^{mr_3-ACr_2r_3}\;.\end{align*}
+Call $S$ the inner sum on $r_3$, and to simplify set $\be_1=(n/m-ACr_4)/N_1$.
+The congruence on $r_3$ implies that $g=\gcd(AC,e)\mid \be_1$, which is a
+necessary condition for nonvanishing. Assuming this, the congruence is
+$(AC/g)r_3\equiv \be_1/g\pmod{e/g}$, i.e.,
+$r_3\equiv (AC/g)^{-1}\be_1/g\pmod{e/g}$ (inverse modulo $e/g$),
+so writing $\be_2=(m-ACr_2)/N_2$ we have
+$$S=\sum_{\substack{r_3\bmod e\\r_3\equiv (AC/g)^{-1}\be_1/g\pmod{e/g}}}\z_e^{\be_2r_3}=\z_e^{\be_2(AC/g)^{-1}\be_1/g}\sum_{r_5\mod g}\z_g^{b_2r_5}\;,$$
+which vanishes unless $g\mid b_2$, in which case
+$$S=g\z_{e/g}^{(AC/g)^{-1}(\be_1/g)(\be_2/g)}\;.$$
+Thus the two necessary conditions for nonvanishing are
+$ACr_4\equiv n/m\pmod{N_1g}$ and $ACr_2\equiv m\pmod{N_2g}$, so we can write
+(changing back $r_4$ to $r_1$)
+\begin{align*}b(n,m)&=\chi_2(-1)\g(\chi_2)g\sum_{\substack{r_1\bmod N_1\\ACr_1\equiv n/m\pmod{N_1g}}}\ov{\chi_1}(r_1)\\
+&\phantom{=}\sum_{\substack{r_2\bmod{N_2}\\ACr_2\equiv m\pmod{N_2g}}}\ov{\chi_2}(r_2)\z_N^{mr_1+(n/m)r_2-ACr_1r_2+(AC/g)^{-1}(m-ACr_2)(n/m-ACr_1)/g}\\
+&=\chi(A)\chi_2(-1)\g(\chi_2)g\sum_{\substack{r_1\bmod N_1\\Cr_1\equiv n/m\pmod{N_1g}}}\ov{\chi_1}(r_1)\\
+&\phantom{=}\sum_{\substack{r_2\bmod{N_2}\\Cr_2\equiv m\pmod{N_2g}}}\ov{\chi_2}(r_2)\z_N^{A^{-1}(mr_1+(n/m)r_2-Cr_1r_2+(C/g)^{-1}(m-Cr_2)(n/m-Cr_1)/g)}\;.\end{align*}
+Now $$(n/m-Cr_1)(m-Cr_2)/C=n/C-(mr_1+(n/m)r_2-Cr_1r_2)\;,$$
+so
+\begin{align*}b(n,m)&=\chi(A)\chi_2(-1)\g(\chi_2)g\z_N^{n/C}\sum_{\substack{r_1\bmod N_1\\Cr_1\equiv n/m\pmod{N_1g}}}\ov{\chi_1}(r_1)\\
+&\sum_{\substack{r_2\bmod{N_2}\\Cr_2\equiv m\pmod{N_2g}}}\ov{\chi_2}(r_2)\z_{e/g}^{A^{-1}((m-Cr_2)/(N_2g))((n/m-Cr_1)/(N_1g))((C/g)^{-1}-g/C)}\;.\end{align*}
+Now by definition if $u(C/g)+v(e/g)=1$ we have $(C/g)^{-1}=u$,
+so the last factor of the exponent is equal to $u-g/C=-ve/C=-v(e/g)/(C/g)$,
+so the inner power is equal to
+$$\z_{C/g}^{-vA^{-1}((m-Cr_2)/(N_2g))((n/m-Cr_1)/(N_1g))}\;.$$
+Finally, note that $v=(e/g)^{-1}\bmod{C/g}$. Before writing the final
+formula, we note that if $b(n,m)\ne0$ we must have
+$g_1:=\gcd(N_1g,C)\mid n/m$ and $g_2:=\gcd(N_2g,C)\mid m$, which implies
+that $g_1g_2\mid n$.
+
+\begin{proposition} Let $g=\gcd(e,C)$, $g_1=\gcd(N_1g,C)$, and
+$g_2=\gcd(N_2g,C)$. We have $a(n)=0$ if $g_1g_2\nmid n$, and otherwise
+$$a(g_1g_2n)=g_2^{k-1}\chi_2(-1)\g(\chi_2)g\z_N^{A^{-1}(g_1g_2/C)n}\sum_{m\mid n,\ m \in\Z}\sign(m)m^{k-1}c(n,m)\;,$$
+with
+
+\noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
+\begin{align*}
+c(n,m)&=\sum_{\substack{r_1\bmod N_1\\(C/g_1)r_1\equiv n/m\pmod{N_1g/g_1}}}\ov{\chi_1}(r_1)\\
+&\phantom{=}\sum_{\substack{r_2\bmod{N_2}\\(C/g_2)r_2\equiv m\pmod{N_2g/g_2}}}\ov{\chi_2}(r_2)\z_{C/g}^{-(Ae/g)^{-1}((n/m-(C/g_1)r_1)/(N_1g/g_1))((m-(C/g_2)r_2)/(N_2g/g_2))}\;.\end{align*}}}
+\end{proposition}
+
+\Proof Set $n_1=n/(g_1g_2)$ and $m_1=m/g_2$, so that the remaining condition
+on $m$ is $g_1\mid n/m=g_1g_2n_1/(g_2m_1)=g_1n_1/m_1$, in other words
+$m_1\mid n_1$. Thus
+$$a(g_1g_2n_1)=\ov{\chi}(A)g_2^{k-1}\chi_2(-1)\g(\chi_2)g\z_N^{A^{-1}(n/C)}\sum_{m_1\mid n_1,\ m_1 \in\Z}\sign(m_1)m_1^{k-1}c(n_1,m_1)\;,$$
+and the formula follows by simple replacement.\fp
+
+Write $s_1=(n/m-(C/g_1)r_1)/(N_1g/g_1)$ and
+$s_2=(m-(C/g_2)r_2)/(N_2g/g_2)$. The congruences are equivalent to
+$s_i\in\Z$, and conversely if this is satisfied we can recover $r_1$ by
+$n/m-(N_1g/g_1)s_1=(C/g_1)r_1$ if we have
+$n/m\equiv (N_1g/g_1)s_1\pmod{C/g_1}$. Similarly, we need
+$m\equiv (N_2g/g_2)s_2\pmod{C/g_2}$. Thus:
+
+\begin{corollary}\label{corcnm} We have
+
+\noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
+\begin{align*}c(n,m)&=\sum_{\substack{s_1\bmod C/g\\(N_1g/g_1)s_1\equiv n/m\pmod{C/g_1}}}\ov{\chi_1}((n/m-(N_1g/g_1)s_1)/(C/g_1))\\
+&\phantom{=}\sum_{\substack{s_2\bmod{C/g}\\(N_2g/g_2)s_2\equiv m\pmod{C/g_2}}}\ov{\chi_2}((m-(N_2g/g_2)s_2)/(C/g_2))\z_{C/g}^{-(Ae/g)^{-1}s_1s_2}\;.\end{align*}}}
+\end{corollary}
+
+Once again, let us count how many values we have: by definition of $g_1$
+the congruence on $s_1$ is modulo $C/g_1$, so we have $g_1/g$ values of
+$s_1$ and similarly $g_2/g$ values of $s_2$, for a total of
+$g_1g_2/g^2$ values, while before we had $h_1h_2$ values. Now
+$$h_1h_2=(C,eN_1)(C,N_2)=(C^2,eCN_1,CN_2,eN_1N_2)$$
+and
+$$g_1g_2/g^2=(C,gN_1)(C,gN_2)=(C^2,gCN_1,gCN_2,g^2N_1N_2)
+=((C/g)^2,(C/g)N_1,(C/g)N_2,N_1N_2)\;,$$
+and each term is less than the corresponding term, so this is even better.
+
+\smallskip
+
+Let us see what this gives for the cusp $i\infty$: here $A=1$, $C=N$,
+$B=0$, $D=1$. Thus $g=e$, $g_1=N_1e$, $g_2=N_2e$, so $n=Nen_1$. Using the
+first formula for $c(n,m)$, we have
+$$a(Nen)=(N_2e)^{k-1}\chi_2(-1)\g(\chi_2)e\z_{N_1N_2}^n\sum_{\substack{m\mid n\\m\in\Z}}\sign(m)m^{k-1}c(n,m)$$
+with
+$$c(n,m)=\sum_{r_1\bmod N_1}\ov{\chi_1}(r_1)\sum_{r_2\bmod N_2}\ov{\chi_2}(r_2)\z_{N_1N_2}^{-(n/m-N_2r_1)(m-N_1r_2)}\;.$$
+Now the exponent is equal to $-n+N_1r_2n/m+N_2r_1m-N_1N_2r_1r_2$, so
+$$c(n,m)=\z_{N_1N_2}^{-n}\sum_{r_1\bmod N_1}\ov{\chi_1}(r_1)\z_{N_1}^{r_1m}
+\sum_{r_2\bmod N_2}\ov{\chi_2}(r_2)\z_{N_2}^{r_2n/m}\;,$$
+and since $\chi_1$ and $\chi_2$ are primitive, we have
+$$c(n,m)=\z_{N_1N_2}^{-n}\g(\ov{\chi_1})\g(\ov{\chi_2})\chi_1(m)\chi_2(n/m)\;,$$
+and since $\chi_2(-1)\g(\chi_2)\g(\ov{\chi_2})=N_2$, this gives
+$$a(Nen)=(N_2e)^k\g(\ov{\chi_1})\sum_{\substack{m\mid n\\m\in\Z}}\sign(m)\chi_1(m)\chi_2(n/m)m^{k-1}\;,$$
+and since $\chi_1\chi_2(-1)=(-1)^k$,
+$$a(Nen)=2(N_2e)^k\g(\ov{\chi_1})\sum_{m\mid n}\chi_1(m)\chi_2(n/m)m^{k-1}\;,$$
+which is the usual formula since this must be multiplied by
+$c_k(N)/2=(-2\pi i)^k/((k-1)!(N_1N_2e)^k)/2$.
+
+Now by definition
+$$G_k(\chi_1,\chi_2,e)=(-2\pi i/N_1)^k\g(\ov{\chi_1})/(k-1)!F_k(\chi_1,\chi_2,e)\;,$$
+where $F_k(\chi_1,\chi_2)$ is the normalized version such that $a(1)=1$ at
+the cusp $i\infty$, so
+$$F_k(\chi_1,\chi_2,e)=\sum_{n\ge0}b(n)q^{n/N}$$
+with
+$$b(n)=a(n)/(2(N_2e)^k\g(\ov{\chi_1}))\;.$$
+Thus:
+\begin{corollary} We have
+$$F_k(\chi_1,\chi_2)=\dfrac{1}{z_k(\chi_1,\chi_2,C)}\sum_{n\ge0}f(n)q^{n/N}\;,$$
+with
+$$z_k(\chi_1,\chi_2,C)=2(N_2e/g_2)^{k-1}(e/g)\g(\ov{\chi_1})\g(\ov{\chi_2})$$
+and $f(n)=0$ if $g_1g_2\nmid n$, and otherwise for $n>0$
+
+\noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
+$$f(g_1g_2n)=\z_N^{A^{-1}(g_1g_2/C)n}\sum_{m\mid n,\ m\in\Z}\sign(m)m^{k-1}c(n,m)\;,$$}}
+where $c(n,m)$ is given above.\end{corollary}
+
+The value of $f(0)$ will be given below.
+
+\smallskip
+
+In the case $k=1$ only the constant term is modified, so the above
+formulas remain the same, we will only need to modify the term $a(0)$
+that we compute below.
+
+\smallskip
+
+In the case $k=2$ we recall the formula from which we started
+$$G_k(\chi_1,\chi_2,e)|_k\ga=(1/2)\sum_{\substack{r\pmod{N}\\r_2\pmod{N_2}}}\ov{\chi_1}(r)\chi_2(r_2)G_k(N;(AeN_1r_2+Cr,BeN_1r_2+Dr))\;.$$
+In the case $k=2$, for each individual $G_k$ over $\G(N)$ we have an additional
+$(-\pi/y)/N^2$, thus in total an additional
+$$(-\pi/(2N^2y))\sum_{r\pmod{N},\ r_2\pmod{N_2}}\ov{\chi_1}(r)\chi_2(r_2)\;.$$
+This is simply a product of two sums and vanishes unless $\chi_1$ and $\chi_2$
+are trivial characters, so $N_1=N_2=1$ and $N=e$, so the additional
+term is $-\pi/(2ey)$.
+
+\subsection{The Case $n=0$, $k>1$}
+
+We have
+$$-a(0)=\sum_{\substack{r_1\pmod{N_1}\\r_2\pmod{N_2}}}\ov{\chi_1}(r_1)\chi_2(r_2)\sum_{r_3\pmod{eN_2}}\delta((AeN_1r_2+C(r_1+N_1r_3))/N)Q_k(\z_N^{BeN_1r_2+D(r_1+N_1r_3)})\;,$$
+The inner sum vanishes unless
+$C(r_1+N_1r_3)\equiv 0\pmod{eN_1}$, and then
+$r_2\equiv-A^{-1}C(r_1+N_1r_3)/(eN_1)\pmod{N_2}$, so once again we have a
+single value of $r_2$, and setting $r=A^{-1}(r_1+N_1r_3)$, we have
+$$-a(0)=\ov{\chi_1}(A)\sum_{\substack{r\pmod{N}\\Cr\equiv0\pmod{eN_1}}}\ov{\chi_1}(r)\chi_2(-Cr/(eN_1))Q_k(\z_N^r)\;.$$
+The condition on $r$ is $r\equiv0\pmod{eN_1/(C,eN_1)}$, so a first necessary
+condition for $a(0)$ to be nonzero is $(eN_1/(C,eN_1),N_1)=1$, which is
+equivalent to $N_1g\mid C$, where as above $g=(e,C)$. A second necessary
+condition is $(C/(C,eN_1),N_2)=1$, and since
+$(C,eN_1)=N_1g(C/(gN_1),e/g)=N_1g$ since $(C/g,e/g)=1$, this is
+$(C/(N_1g),N_2)=1$. Thus if these conditions are not both satisfied we have
+$a(0)=0$, and otherwise we have $r\equiv0\pmod{e/g}$, so setting
+$r=(e/g)s$ we obtain
+$$a(0)=-\ov{\chi_1}(Ae/g)\chi_2(-C/(N_1g))\sum_{s\bmod{N/(e/g)}}\ov{\chi_1}\chi_2(s)Q_k(\z_{N/(e/g)}^s)\;.$$
+Write $s=N_1N_2s_1+s_2$ with $s_1$ modulo
+$g$ and $s_2$ modulo $N_1N_2$: since $Q_k$ satisfies a standard distribution
+formula (see below), we have
+\begin{align*}\sum_{s\bmod{N/(e/g)}}\ov{\chi_1}\chi_2(s)Q_k(\z_{N/(e/g)}^s)&
+=\sum_{s_2\bmod{N_1N_2}}\ov{\chi_1}\chi_2(s_2)\sum_{s_1\bmod g}Q_k(\z_g^{s_1}\z_{N/(e/g)}^{s_2})\\
+&=g^k\sum_{s_2\bmod{N_1N_2}}\ov{\chi_1}\chi_2(s_2)Q_k(\z_{N_1N_2}^{s_2})\;.\end{align*}
+
+We thus have $a(0)=0$ unless $gN_1\mid C$ and $(C/(N_1g),N_2)=1$, in which case
+$$a(0)=-\ov{\chi_1}(Ae/g)\chi_2(-C/(N_1g))g^k\sum_{s\bmod{N_1N_2}}\ov{\chi_1}\chi_2(s)Q_k(\z_{N_1N_2}^s)\;.$$
+We will see below that the inner sum is equal to
+$-(2/c_k(N_1N_2))L(\ov{\chi_1}\chi_2,k)$, but we prefer to leave it as is
+since the result is algebraic.
+
+\noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
+Necessary conditions for $a(0)\ne0$ are $N_1g\mid C$ and
+$(C/(N_1g),N_2)=1$. Equivalently, the single condition $(C,N)=N_1g$.}}
+
+\begin{definition}\label{defSk} Let $\chi$ be a character modulo $M$,
+primitive or not, such that $\chi(-1)=(-1)^k$. We define
+$$S_k(\chi)=\sum_{s\bmod M}\chi(s)Q_k(\z_M^s)\;.$$
+\end{definition}
+
+Note that in our case $\chi=\ov{\chi_1}\chi_2$ and $M=N_1N_2$,
+and $\chi=\ov{\chi_1}\chi_2$ is a character modulo $M$ since
+if $\gcd(n,M)>1$, then either $\gcd(n,N_1)>1$ or $\gcd(n,N_2)>1$, so
+in both cases $\chi(n)=0$.
+
+We thus obtain
+
+\noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
+$$f(0)=-\dfrac{\g(\ov{\chi_2})}{N_2(g_2/g)^{k-1}}\ov{\chi_1}(Ae/g)\chi_2(-C/(N_1g))S_k(\ov{\chi_1}\chi_2)\;.$$}}
+
+\section{Properties of $Q_k(x)$}
+
+Let us explain how to represent $S_k(\chi)$.
+
+Assume first that $\chi$ is a trivial character, so that $k$ is even.
+By the above proposition
+$$S_k(\chi)=-(2M^k(k-1)!/(-2\pi i)^k)\z(k)\prod_{p\mid M}(1-1/p^k)\;,$$
+and on the other hand for $k$ even $\z(k)=-(-2\pi i)^kB_k/2/k!$,
+so
+$$S_k(\chi)=M^k(B_k/k)\prod_{p\mid M}(1-1/p^k)\;.$$
+
+Now assume $\chi$ nontrivial, let $f$ be its conductor and $\chi_f$ the
+associated primitive character modulo $f$. We have
+$$S_k(\chi)=\sum_{\substack{s\bmod M\\\gcd(s,M)=1}}\chi_f(s)Q_k(\z_M^s)
+=\sum_{\substack{s\bmod M\\gcd(s,f)=1}}\sum_{d\mid\gcd(s,M)}\mu(d)\chi_f(s)Q_k(\z_M^s)\;,$$
+where we can add the condition $\gcd(s,f)=1$ since otherwise $\chi_f(s)=0$.
+Since $d\mid s$ it follows that $\gcd(d,f)=1$, hence $d\mid M/f$, so
+writing $s=ds_1$ we have
+$$S_k(\chi)=\sum_{d\mid M/f}\mu(d)\chi_f(d)\sum_{s_1\bmod M/d}\chi_f(s_1)Q_k(\z_{M/d}^{s_1})\;.$$
+We write $s_1=fs_3+s_2$ with $s_2$ modulo $f$ and $s_3$ modulo $M/(df)$,
+hence
+$$S_k(\chi)=\sum_{d\mid M/f}\mu(d)\chi_f(d)\sum_{s_2\bmod f}\chi_f(s_2)\sum_{s_3\bmod {M/(df)}}Q_k(\z_{(M/d)s_2}\z_{M/(df)}^{s_3})\;,$$
+and by the distribution relation we thus have
+$$S_k(\chi)=\sum_{d\mid M/f}\mu(d)\chi_f(d)(M/(df))^k\sum_{s_2\bmod f}\chi_f(s_2)Q_k(\z_f^{s_2})\;.$$
+
+We will see below that it is easy to compute coefficients $q(m)\in\Q$ such that
+$$Q_k(\z_f^s)=\sum_{0\le m<f}q(m)\z_f^{ms}\;.$$
+Thus, the sum is equal to
+$$\sum_{0\le m<f}q(m)\sum_{s_2\bmod f}\chi_f(s_2)\z_f^{ms}
+=\g(\chi_f)\sum_{0\le m<f}\ov{\chi_f}(m)q(m)$$
+since $\chi_f$ is primitive. Finally, by multiplicativity we deduce that
+
+\noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
+$$S_k(\chi)=\g(\chi_f)(M/f)^k\sum_{0\le m<f}\ov{\chi_f}(m)q(m)\prod_{p\mid M/f}(1-\chi_f(p)/p^k)\;.$$}}
+Note that we can also write
+$$S_k(\chi)=(M/f)^k\sum_{0\le m<f}\chi_f(m)Q_k(\z_f^{mx})\prod_{p\mid M/f}(1-\chi_f(p)/p^k)\;,$$
+but there is no computational interest in doing so except to notice that when
+$\chi$ is trivial, i.e., $f=1$, we recover the formula given above since
+$Q_k(1)=B_k/k$.
+
+\begin{lemma} If $z=\z_f^s\ne1$, we have
+$$\dfrac{1}{z-1}=-\dfrac{1}{f}\sum_{0\le m\le f-2}(f-m-1)z^m\;.$$
+\end{lemma}
+
+\Proof Simply multiply both sides by $z-1$.\fp
+
+Thus $1/(\z_f^s-1)$ is an explicit polynomial in $\z_f^s$, so
+we can explicitly express $Q_k(\z_f^s)$ as such a polynomial,
+i.e., $Q_k(\z_f^s)=\sum_{0\le m<f}q(m)\z_f^{ms}$.
+
+\begin{lemma}\label{lem1} Let $\chi$ be a primitive character modulo $N$
+and $C\in\Z$, $z\in\R$. We have
+$$\sum_{r\bmod N}\chi(r)(\{Cr/N+z\}-1/2)=\dfrac{\g(\chi)}{-2\pi i}\ov{\chi}(C)\sum_{k\ne0}e^{2\pi ikz}\dfrac{\ov{\chi(k)}}{k}\;.$$
+\end{lemma}
+
+\Proof Recall that
+$$\sum_{k\ne0}\dfrac{e^{2\pi ikx}}{k}=-2\pi i(\{x\}-1/2)$$
+Thus our sum $S$ is given by
+\begin{align*}(-2\pi i)S&=\sum_{k\ne0}(1/k)\sum_{r\bmod N}\chi(r)e^{2\pi ik(Cr/N+z)}\\
+    &=\sum_{k\ne0}(e^{2\pi ikz}/k)\g(\chi,kC)\\
+    &=\g(\chi)\ov{\chi}(C)\sum_{k\ne0}e^{2\pi ikz}\ov{\chi(k)}/k\;.\end{align*}
+\fp
+
+\begin{lemma}\label{lem2} Let $\chi$ be a primitive character modulo $M$,
+  let $e\ge1$, and set $N=Me$. We have
+  $$\sum_{r\bmod N}\chi(r)\z_N^{ar}=
+  \begin{cases}0&\text{ if $e\nmid a$\;,}\\
+    e\ov{\chi(a/e)}\g(\chi)&\text{ if $e\mid a$\;.}\end{cases}$$
+\end{lemma}
+
+\Proof Write $r=Mr_1+r_2$, so that our sum is equal to
+$$\sum_{r_2\bmod M}\chi(r_2)\z_N^{ar_2}\sum_{r_1\bmod e}\z_e^{ar_1}\;.$$
+The inner sum vanishes unless $e\mid a$, in which case it is equal to $e$,
+and our sum is thus equal to
+$$e\sum_{r_2\bmod M}\chi(r_2)\z_M^{(a/e)r_2}=e\g(\chi)\ov{\chi(a/e)}\;.$$
+\fp
+
+\section{The Case $n=0$: Continuation}
+
+Since the constant term is the same for $k=2$, the formula obtained above
+remains valid in that case.
+
+For $k=1$, recall that $A_1(m_1,m_2)$ is the constant term of $F_1$ over
+$\G(N)$, given by Theorem \ref{thm:m1m2}. Once again, we recall that
+$$G_k(\chi_1,\chi_2,e)|_k\ga=(1/2)\sum_{\substack{r\pmod{N}\\r_2\pmod{N_2}}}\ov{\chi_1}(r)\chi_2(r_2)G_k(N;(AeN_1r_2+Cr,BeN_1r_2+Dr))\;,$$
+still valid by analytic continuation. Thus,
+$$a(0)=\sum_{\substack{r\pmod{N}\\r_2\pmod{N_2}}}\ov{\chi_1}(r)\chi_2(r_2)A_1(AeN_1r_2+Cr,BeN_1r_2+Dr)\;.$$
+The condition $N\mid(AeN_1r_2+Cr,BeN_1r_2+Dr)=(eN_1r_1,r)\ga$ is
+equivalent to $N\mid(eN_1r_2,r)$ by multiplying by $\ga^{-1}$, hence
+to $N_2\mid r_2$ and $N\mid r$, and since $\chi_1\chi_2$ is an odd
+character (recall that $k=1$) $\chi_1$ and $\chi_2$ cannot both be trivial,
+so this condition cannot occur. Thus, only the first two cases of the formula
+for $A_1(m_1,m_2)$ can occur. It follows that $a(0)=-(U_1+U_2)$ with
+\begin{align*}U_1&=\sum_{\substack{r\bmod{N}\\r_2\bmod{N_2}}}\ov{\chi_1}(r)\chi_2(r_2)(\{(AeN_1r_2+Cr)/N\}-1/2)\;,\\
+  U_2&=\sum_{\substack{r\bmod{N}\\r_2\bmod{N_2}\\AeN_1r_2+Cr\equiv0\pmod{N}}}
+  \ov{\chi_1}(r)\chi_2(r_2)(1+Q_1(\z_N^{Dr}))\;.\end{align*}
+
+{\bf Computation of $U_1$.}
+
+By Lemma \ref{lem1} we have
+$$\sum_{r_2\bmod{N_2}}\chi_2(r_2)(\{Ar_2/N_2+(Cr/N)\}-1/2)
+=-\dfrac{\g(\chi_2)}{2\pi i}\ov{\chi_2(A)}\sum_{k\ne0}\z_N^{kCr}\dfrac{\ov{\chi_2(k)}}{k}\;,$$
+so
+$$U_1=-\dfrac{\g(\chi_2)}{2\pi i}\ov{\chi_2(A)}\sum_{k\ne0}\dfrac{\ov{\chi_2(k)}}{k}\sum_{r\bmod N}\ov{\chi_1}(r)\z_N^{kCr}\;,$$
+and applying Lemma \ref{lem2} this gives
+$$U_1=-\dfrac{\g(\chi_2)\g(\ov{\chi_1})}{2\pi i}\ov{\chi_2(A)}eN_2
+\sum_{\substack{k\ne0\\eN_2\mid kC}}\dfrac{\chi_1(kC/(eN_2))\ov{\chi_2}(k)}{k}\;.$$
+Setting $h_2=\gcd(eN_2,C)$, the condition $eN_2\mid kC$ is equivalent to
+$eN_2/h_2\mid k$, so setting $k=(eN_2/h_2)m$ we obtain
+$$U_1=-\dfrac{\g(\chi_2)\g(\ov{\chi_1})\chi_1(C/h_2)\ov{\chi_2}(eN_2/h_2)}{2\pi i}\ov{\chi_2(A)}h_2\sum_{m\ne0}\dfrac{\chi_1\ov{\chi_2}(m)}{m}\;.$$
+Now a first necessary condition for this to be nonzero is that
+$\gcd(eN_2/h_2,N_2)=1$, iff $\gcd(eN_2,h_2N_2)=h_2$ iff
+$\gcd(eN_2,eN_2^2,CN_2)=\gcd(eN_2,C)$, which implies both that
+$N_2\mid C$ and that $\gcd(e,C/N_2)=\gcd(e,C)$. Thus $h_2=N_2\gcd(e,C)=N_2g$
+with the notation used above.
+
+A second necessary condition is that $\gcd(C/h_2,N_1)=1$, iff
+$\gcd(C,N_1N_2g)=N_2g$. Now $\gcd(C,N_1N_2g)=\gcd(C,N_1N_2e,N_1N_2C)=C$
+since $C\mid N=N_1N_2e$, so the condition is $C=N_2g=h_2=\gcd(N_2e,C)$, hence
+$C\mid N_2e$. To summarize:
+
+\noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
+a necessary condition for $U_1\ne0$ is
+$C=N_2g$ for some divisor $g$ of $e$ such that $\gcd(e/g,N_2)=1$.}}
+
+Coming back to our computation, assuming this condition,
+since $\chi_1\ov{\chi_2}$ is an odd character, the sum is equal to
+$$2L(\ov{\chi_2}\chi_1,1)=\dfrac{2\pi i}{N_1N_2}\sum_{r\bmod N_1N_2}\chi_1\ov{\chi_2}(r)Q_1(\z_{N_1N_2}^r)$$
+by Proposition \ref{prop1}, so
+
+\noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
+$$U_1=-\dfrac{\g(\chi_2)\g(\ov{\chi_1})\ov{\chi_2}(Ae/g)}{N_1}gS_1(\chi_1\ov{\chi_2})$$}}
+
+with the notation of Definition \ref{defSk}.
+
+\smallskip
+
+{\bf Computation of $U_2$.}
+
+The congruence $AeN_1r_2+Cr\equiv0\pmod{eN_1N_2}$ implies that $eN_1\mid Cr$,
+and since there is a coefficient $\ov{\chi_1}(r)$ we may assume that
+$\gcd(r,N_1)=1$, so $N_1\mid C$; thus, if $N_1\nmid C$ we have $U_2=0$, so
+we assume $N_1\mid C$. In addition, $e\mid(C/N_1)r$, which is equivalent
+to $e/\gcd(C/N_1,e)\mid r$. The congruence is thus
+$Ar_2\equiv -(C/N_1)r/e\pmod{N_2}$, and since $A$ is invertible modulo $N$
+we have $r_2\equiv -A^{-1}(C/N_1)r/e\pmod{N_2}$. Thus there is
+only one term in the sum on $r_2$ so that
+$$U_2=\sum_{\substack{r\bmod N\\e/\gcd(C/N_1,e)\mid r}}
+\ov{\chi_1}(r)\chi_2(-A^{-1}(C/N_1)r/e)(1+Q_1(\z_N^{Dr}))\;.$$
+We set $h_1=\gcd(C/N_1,e)$ and $r=(e/h_1)s$, so
+$$U_2=\ov{\chi_1}(e/h_1)\chi_2(-A^{-1}(C/N_1)/h_1)\sum_{s\bmod (N_1N_2h_1)}
+\ov{\chi_1}\chi_2(s)(1+Q_1(\z_{N_1N_2h_1}^{Ds}))\;.$$
+As above, a first necessary condition for $U_2$ to be nonzero (in addition
+to $N_1\mid C$) is $\gcd(e/h_1,N_1)=1$, iff $\gcd(e,N_1h_1)=h_1$
+iff $\gcd(e,C)=\gcd(e,C/N_1)$. A second necessary condition is
+$\gcd(C/(N_1h_1),N_2)=1$ iff $\gcd(C/\gcd(C,eN_1),N_2)=1$
+iff $\gcd(C,CN_2,eN_1N_2)=\gcd(C,eN_1)$ iff $C\mid eN_1$ iff $C/N_1\mid e$,
+so $\gcd(e,C/N_1)=C/N_1=\gcd(e,C)=g$, i.e., $C=gN_1$. Thus, exactly as above,
+
+\noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
+a necessary condition for $U_2\ne0$ is
+$C=N_1g$ for some divisor $g$ of $e$ such that $\gcd(e/g,N_1)=1$.}}
+
+Since $\ov{\chi_1}\chi_2$ is an odd character, we may remove the ``$1$''.
+Writing $s=N_1N_2s_1+s_2$ the sum is equal to
+$$\sum_{s_2\bmod{N_1N_2}}\ov{\chi_1}\chi_2(s_2)\sum_{s_1\bmod {h_1}}Q_1(\z_{N_1N_2h_1}^{Ds_2}\z_{h_1}^{s_1})\;,$$
+so by the distribution formula for $Q_k$ this is equal to
+$$h_1\sum_{s_2\bmod{N_1N_2}}\ov{\chi_1}\chi_2(s_2)Q_1(\z_{N_1N_2}^{Ds_2})\;.$$
+Now since we have chosen $N\mid B$, we have $AD\equiv 1\pmod{N}$ so
+setting $s_2=As$ this is equal this is equal to
+$$h_1\ov{\chi_1}(A)\chi_2(A)\sum_{s\bmod{N_1N_2}}\ov{\chi_1}\chi_2(s)Q_1(\z_{N_1N_2}^s)\;,$$
+so finally, since $h_1=g$ and $C=gN_1$:
+
+\noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
+$$U_2=\ov{\chi_1}(Ae/g)\chi_2(-1)gS_1(\ov{\chi_1}\chi_2)\;.$$}}
+
+Since $f(0)=a(0)\g(\ov{\chi_2})/(N_2g_2^{k-1}g)$, we have proved the following:
+
+\begin{proposition} If $k=1$ we have $f(0)=T_1+T_2$, where
+$$T_1=\dfrac{\g(\ov{\chi_1})\ov{\chi_2}(-Ae/g)}{N_1}S_1(\chi_1\ov{\chi_2})$$
+if $C=N_2g$ for some $g\mid e$ such that $\gcd(e/g,N_2)=1$ and $T_1=0$
+otherwise, and
+$$T_2=\dfrac{\g(\ov{\chi_2})\ov{\chi_1}(-Ae/g)}{N_2}S_1(\ov{\chi_1}\chi_2)$$
+if $C=N_1g$ for some $g\mid e$ such that $\gcd(e/g,N_1)=1$ and $T_2=0$
+otherwise.\end{proposition}
+
+\Proof Use $a(0)=-(U_1+U_2)$, the formulas obtained for $U_1$ and $U_2$,
+and $\chi_1\chi_2(-1)=-1$.\fp
+
+Note the perfect symmetry, which is necessary in weight $1$.
+
+In addition, note that if $K=\Q(\chi_1,\chi_2)$, we have
+$T_1\in\g(\chi_1)K$ and $T_2\in\g(\chi_2)K$.
+
+This finishes the computation of the Fourier expansion of
+$G_k(\chi_1,\chi_2,e)|_k\ga$.
+
+Once again, let us check that this gives the standard formula at infinity,
+where $C=N$ (or $0$). Since $(C/N_1)/(C/N_1,e)=(C/(N_1e))(e/(C/N_1,e))$,
+when $C=N$ this is divisible by $N_2$: thus $a(0)=0$ unless $\chi_2$ is the
+trivial character. In that case $e/(C/N_1,e)=1$, so
+$$-a(0)=\sum_{s\bmod{N}}\ov{\chi_1}(s)Q_k(\z_N^s)\;.$$
+One can prove that this gives
+$$a(0)=2(eN_1/(-2\pi i))^k(k-1)!L(\ov{\chi_1},k)=(2/c_k(N))L(\ov{\chi_1},k)\;,$$
+which is the usual formula.
+
+\smallskip
+
+We summarize our computations in the following theorem:
+
+\begin{theorem} Set $N=eN_1N_2$, and let $\ga=\psmm{A}{B}{C}{D}\in\G$, where
+$C\mid N$, $C>0$, $A$ is chosen coprime to $N$ and $B\equiv0\pmod{N}$.
+Set $g=\gcd(e,C)$, $g_1=\gcd(N_1g,C)$, and $g_2=\gcd(N_2g,C)$.
+We have
+$$F_k(\chi_1,\chi_2,e)|_k\ga=\dfrac{1}{z_k(\chi_1,\chi_2,C)}\sum_{n\ge0}f(n)q^{n/N}\;,\text{\quad where we recall that}$$
+$$z_k(\chi_1,\chi_2,C)=2(N_2e/g_2)^{k-1}(e/g)\g(\ov{\chi_1})\g(\ov{\chi_2})\;,\text{\quad and:}$$
+\begin{enumerate}\item We have $f(n)=0$ if $g_1g_2\nmid n$, and otherwise
+$$f(g_1g_2n)=\z_N^{A^{-1}(g_1g_2/C)n}\sum_{m\mid n,\ m\in\Z}\sign(m)m^{k-1}c(n,m)\;,\text{\quad with}$$
+\begin{align*}
+c(n,m)&=\sum_{\substack{s_1\bmod C/g\\(N_1g/g_1)s_1\equiv n/m\pmod{C/g_1}}}\ov{\chi_1}((n/m-(N_1g/g_1)s_1)/(C/g_1))\\
+&\phantom{=}\sum_{\substack{s_2\bmod{C/g}\\(N_2g/g_2)s_2\equiv m\pmod{C/g_2}}}\ov{\chi_2}((m-(N_2g/g_2)s_2)/(C/g_2))\z_{C/g}^{-(Ae/g)^{-1}s_1s_2}\;.\end{align*}
+\item Set
+$$T_k(\chi_1,\chi_2)=\begin{cases}(-1)^{k-1}\dfrac{\g(\ov{\chi_2})}{N_2(g_2/g)^{k-1}}\ov{\chi_1}(-Ae/g)S_k(\ov{\chi_1}\chi_2)&\text{\quad if $C/g=N_1$\;,}\\
+0&\text{\quad if $C/g\ne N_1$\;.}\end{cases}$$
+For $n=0$, we have
+$$f(0)=\begin{cases}T_k(\chi_1,\chi_2)&\text{\quad if $k>1$\;,}\\
+T_1(\chi_1,\chi_2)+T_1(\chi_2,\chi_1)&\text{\quad if $k=1$\;.}
+\end{cases}$$
+\end{enumerate}\end{theorem}
+
+\section{A Special Case}
+
+We have seen that the above formula reduces to the usual expansion at $i\infty$
+when $\ga$ is the identity. It is also important to note what happens when
+$\ga=W_N=\psmm{0}{-1}{N}{0}$ is the Fricke involution. We could use the above
+formula (not quite as written) but it is more elegant to reason directly.
+By definition
+\begin{align*}2G_k(\chi_1,\chi_2,e)|_kW_N(\tau)&=N^{k/2}(N\tau)^{-k}\sump_{N_1\mid c}\ov{\chi_1}(d)\chi_2(c/N_1)(-ce/(N\tau)+d)^{-k}\\
+&=N^{k/2}\sump_{N_1\mid c}\ov{\chi_1}(d)\chi_2(c/N_1)(-ce+dN\tau)^{-k}\\
+&=N^{k/2}(eN_1)^{-k}\sump_{N_1\mid c}\ov{\chi_1}(d)\chi_2(c/N_1)(-c/N_1+dN_2\tau)\;,\end{align*}
+so setting $d'=-c/N_1$ and $c'=dN_2$ we have
+\begin{align*}2G_k(\chi_1,\chi_2,e)|_kW_N(\tau)&=N_2^{k/2}(eN_1)^{-k/2}
+\sump_{N_2\mid c'}\ov{\chi_1}(c'/N_2)\chi_2(-d')(c'\tau+d')^{-k}\\
+&=2N_2^{k/2}(eN_1)^{-k/2}\chi_2(-1)G_k(\ov{\chi_2},\ov{\chi_1},1)(\tau)\;,
+\end{align*}
+so
+\noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
+$$G_k(\chi_1,\chi_2,e)|_kW_{Nf}=(N_2f/(N_1e))^{k/2}\chi_2(-1)G_k(\ov{\chi_2},\ov{\chi_1},f)\;.$$}}
+
+\section{Application to Half-Integral Weight I}
+
+We have the following conjecture, which seems well supported by numerical
+evidence:
+
+\begin{conjecture} For $k\ge3$ the vector space $M_k(\G_0(N),\chi)$ is spanned
+by products of two Eisenstein series
+$F_\ell(\chi_1,\chi_2,e)F_{k-\ell}(\chi'_1,\chi'_2,f)$ such that
+$e\f(\chi_1)\f(\chi_2)\mid N$, $f\f(\chi'_1)\f(\chi'_2)\mid N$, and
+$\chi_1\chi_2\chi'_1\chi'_2\sim\chi$, where by convention we set $F_0=1$,
+and when $\ell=2$ and $\chi_1=\chi_2=1$ we set
+$F_2(1,1,e)(\tau)=(E_2(\tau)-eE_2(e\tau))/(-24)$.
+\end{conjecture}
+
+Even for $k=2$, this conjecture is often true, but even if not, we can
+always multiply a form of weight $2$ (and also $1$) by some Eisenstein
+series to obtain a form of weight $>2$.
+
+Thus, since we now know the Fourier expansion of $F|_k\ga$ for any $\ga\in\F$,
+we also know the Fourier expansion of $f|_k\ga$ for any
+$f\in M_k(\G_0(N),\chi)$. As seen above, if we choose $\ga=\psmm{A}{B}{C}{D}$
+with $C\mid N$, it will be of the form
+$$f|_k\ga(\tau)=q^{\al(\chi)/(N/\gcd(C,N))}\sum_{m\ge0}b(m)q^{m/w}$$
+with $w=N/C/\gcd(C,N/C)$ and $\al(\chi)$ defined by
+$$\chi(1+AN/\gcd(C,N/C))=\e(\al(\chi)/\gcd(C,N/C))$$ with
+$0\le \al(\chi)<\gcd(C,N/C)$.
+
+Now let $N$ be such that $4\mid N$. If $g\in M_{k+1/2}(\G_0(N),\chi)$
+with $\chi$ an even character, then
+$$\th g\in M_{k+1}(\G_0(N),\chi\chi_{-4}^{k+1})$$
+because of the convention for half-integral weight, and the map
+$g\mapsto\th g$ is an isomorphism between $M_{k+1/2}(\G_0(N),\chi)$ and
+the subspace of $f\in M_{k+1}(\G_0(N),\chi\chi_{-4}^{k+1})$ divisible by $\th$.
+Now $\th$ does not vanish in the upper half-place, and vanishes at all cusps
+above $1/2$ with valuation $1/4$ times the width of the cusp. More precisely,
+if $\ga=\psmm{A}{B}{C}{D}\in\G$ with $C\mid N$ and $C\equiv2\pmod4$, we have
+$$\psmm{D}{-B}{-C}{A}\psmm{1}{0}{2}{1}=\psmm{D}{-B}{2D-C}{A-2B}\;,$$
+hence $$\psmm{D}{-B}{2D-C}{A-2B}\ga=\psmm{1}{0}{2}{1}\;,$$
+and since $4\mid 2D-C$, we have
+$$\th|_{1/2}\ga=\eta\th|_{1/2}\psmm{1}{0}{2}{1}=2\eta q^{1/4}\left(1+\sum_{n\ge1}q^{n(n+1)}\right)$$
+for some $8$th root of unity $\eta$. On the other hand we have
+$$f|_{k+1}\ga=q^{\al(\chi\chi_{-4}^{k+1})/(N/\gcd(C,N))}\sum_{m\ge0}b(m)q^{m/w}$$
+with $w=N/\gcd(C^2,N)$. If follows that $f|_{k+1}\ga$ is divisible by $\th$
+around infinity if and only (assuming $C\mid N$) if $b(m)=0$ for all $m$ such
+that
+$$\al(\chi\chi_{-4}^{k+1})/(N/C)+m/(N/C/\gcd(C,N/C)) < 1/4\;,$$
+in other words
+$$m\le -1+\lceil (N/(4C)-\al(\chi\chi_{-4}^{k+1}))/\gcd(C,N/C)\rceil\;.$$
+On the other hand, if $g\in S_{k+1/2}(\G_0(N),\chi)$, the condition is that
+$f\in S_{k+1}(\G_0(N),\chi\chi_{-4}^{k+1})$ and $b(m)=0$ for all $m$ such that
+$$m\le \lfloor (N/(4C)-\al(\chi\chi_{-4}^{k+1}))/\gcd(C,N/C)\rfloor\;.$$
+
+\section{Fourier Expansion at arbitrary $\ga\in M_2^+(\Z)$}
+
+Thanks to the above, if $f$ is a modular form, for any $\ga\in\G$ we can
+compute the Fourier expansion of $f|\ga$ first by computing the expansion of
+$f$ as a linear combination of products of two Eisenstein series (when
+possible, otherwise multiply $f$ by a known Eisenstein series), and use
+the above expansions for Eisenstein series.
+
+This can easily be generalized to any $\ga\in M_2^+(\Q)$: first, since the
+action is homogeneous, we can scale $\ga$ so that it belongs to $M_2^+(\Z)$,
+so let $\ga=\psmm{A}{B}{C}{D}$. We can compute integers $u$, $v$, $g$ such that
+$uA+vC=g=\gcd(A,C)$, and we have the matrix identity
+$$\begin{pmatrix}A&B\\C&D\end{pmatrix}=\begin{pmatrix}A/g&-v\\C/g&u\end{pmatrix}\begin{pmatrix}g&uB+vD\\0&(AD-BC)/g\end{pmatrix}\;.$$
+The first matrix is in $\G$, and since the second one is upper triangular,
+its action on a Fourier expansion is trivial to write.
+
+If $s=A/C$ is a cusp of $\G_0(N)$, its width is equal to $w=N/\gcd(N,C^2)$,
+which means that apart from factors $q^{\alpha}$ comming from possible
+irregularity of the cusp, the expansion will be in integral powers of
+$q^{1/w}$. Thus, if $\psmm{A}{B}{C}{D}\in\G$ it is natural to define its
+width to be equal to $N/\gcd(N,C^2)$. The action by the above upper-triangular
+matrix multiplies this by $(AD-BC)/\gcd(g^2,AD-BC)$, so we will define
+the width of a general matrix in $M_2^+(\Z)$ to be
+$$w=\dfrac{AD-BC}{\gcd(g^2,AD-BC)}\dfrac{N}{\gcd(N,C^2/g^2)}\text{\quad where\quad}g=\gcd(A,C)\;.$$
+
+\section{Fourier Expansion of Theta}\label{sec:theta}
+
+We also need to find the Fourier expansion of $\th|_{1/2}\ga$ for any
+$\ga\in M_2^+(\Q)$, hence by the preceding section, for any
+$\ga=\psmm{A}{B}{C}{D}\in\G$. First note the following well-known proposition:
+
+\begin{proposition} We have
+\begin{align*}
+\th(\tau)&=1+2\sum_{n\ge1}q^{n^2}=1+2q+2q^4+2q^9+\cdots\\
+\th|_{1/2}\psmm{0}{-1}{1}{0}&=\dfrac{1-i}{2}(1+2\sum_{n\ge1}q^{n^2/4})=\dfrac{1-i}{2}(1+2q^{1/4}+2q+2q^{9/4}+\cdots)\\
+\th|_{1/2}\psmm{1}{0}{2}{1}&=2\sum_{n\ge0}q^{(2n+1)^2/4}=2q^{1/4}+2q^{9/4}+2q^{25/4}+\cdots\;.\end{align*}\end{proposition}
+
+We consider three cases.
+
+{\bf Case 1.} $4\mid C$. Here there is nothing to do: we have
+$\th|_{1/2}\ga=v_{\th}(\ga)\th$, where $v_{\th}(\ga)$ is the usual
+theta multiplier system given by
+$$v_{\th}(\ga)=\legbig{-4}{D}^{-1/2}\legbig{C}{D}\;.$$
+
+\smallskip
+
+{\bf Case 2.} $2\nmid C$. Choose $\la$ such that $4\mid D+\la C$, ad set
+$D'=D+\la C$, $B'=B+\la A$. Then it is clear that
+$\al=\psmm{-B'}{A}{-D'}{C}\in\G_0(4)$ and that $\ga=\al\psmm{0}{-1}{1}{-\la}$.
+Thus, by the proposition
+\begin{align*}\th|_{1/2}\ga&=v_{\th}(\al)\th|_{1/2}\psmm{0}{-1}{1}{0}\psmm{1}{-\la}{0}{1}\\
+&=\dfrac{1-i}{2}v_{\th}(\al)(1+2\sum_{n\ge1}i^{-\la n^2}q^{n^2/4})\;.\end{align*}
+Note that $i^{n^2}=1$ if $n$ is even, and $i^{n^2}=i$ if $n$ is odd.
+
+\smallskip
+
+{\bf Case 3.} $2\Vert C$. Since $AD-BC=1$ $A$ and $D$ are odd, so in particular
+$C-2D\equiv2-2\equiv0\pmod4$. Thus we have
+$\al=\psmm{A-2B}{B}{C-2D}{D}\in\G_0(4)$ and $\ga=\al\psmm{1}{0}{2}{1}$. Thus,
+by the proposition
+\begin{align*}\th|_{1/2}\ga&=v_{\th}(\al)\th|_{1/2}\psmm{1}{0}{2}{1}\\
+&=2v_{\th}(\al)\sum_{n\ge0}q^{(2n+1)^2/4}\;.\end{align*}
+
+\section{Half-Integral Weight II}
+
+There is a different method for obtaining bases of spaces of half-integral
+weight modular forms. We have used extensively the fact that the function
+$\th$ vanishes only at cusps equivalent to $1/2$, i.e., cusps of the form
+$A/C$ with $C\mid N$ and $v_2(C)=1$. It follows that the function
+$\th_2(\tau)=\th(2\tau)$ vanishes only at cusps equivalent to $1/4$ or $3/4$,
+i.e., cusps of the form $A/C$ with $C\mid N$ and $v_2(C)=2$. In particular
+$\th$ and $\th_2$ have \emph{no common zeros}.
+
+Let $F\in M_{k+1/2}(\G_0(N),\chi)$ with $k$ integral, $4\mid N$ and $\chi$
+an even character. We have $f_1=F\th\in M_{k+1}(\G_0(N),\chi\chi_{-4}^{k+1})$.
+Furthermore $\th_2\in M_{1/2}(\G_0(8),\chi_8)$, hence
+$f_2=F\th_2\in M_{k+1}(\G_0(\lcm(N,8)),\chi\chi_8\chi_{-4}^{k+1})$, and
+we have evidently $f_1\th_2=f_2\th$. The same is of course true if we replace
+$M_{k+1}$ by $S_{k+1}$. If $M_1$ is the matrix whose columns
+are the Fourier expansions of the $g_j\th_2$ for $g_j$ ranging in a basis
+of $M_{k+1}(\G_0(N),\chi\chi_{-4}^{k+1})$ and $M_2$ is the corresponding matrix
+of the $h_j\th_1$ for $h_j$ in a basis of
+$M_{k+1}(\G_0(\lcm(N,8)),\chi\chi_8\chi_{-4}^{k+1})$, if
+$f_1=\sum x_jg_j$ and $f_2=\sum y_jh_j$, with evident notation the Fourier
+expansion of $f_1\th_2$ is $M_1X$ and that of $f_2\th$ is $M_2Y$, so we have
+$M_1X=M_2Y$. It follows that $Y=M_2^{-1}M_1X$, where $M_2^{-1}$ is a
+pseudo-inverse, so $M_2M_2^{-1}M_1X=M_1X$, in other words
+$(I-M_2M_2^{-1})M_1X=0$, and conversely. Thus, $X$ belongs to the
+kernel of $(I-M_2M_2^{-1})M_1$, so $f_1=\sum x_jg_j$ hence
+$F=\sum x_jg_j/\th$.
+
+\section{Evaluation of a form}
+
+Let $F=\sum_{n\ge0}a(n)q^n\in M_k(\G_0(N),\chi)$ and $\tau\in\mathbb H$. We
+want to compute $F(\tau)$ numerically. If $\Im(\tau)$ is sufficiently large
+(we will see this more precisely below), we can evaluate the series directly.
+Otherwise, the natural idea is as follows: let $\ga=\psmm{A}{B}{C}{D}\in\G$.
+We have an expansion $F|_k\ga^{-1}=q^{\al}\sum_{n\ge0}b(n)q^{n/w}$, for some
+$\al\in\Q$ and $w=N/\gcd(N,C^2)$ (note $\ga^{-1}=\psmm{D}{-B}{-C}{A}$).
+Thus, if $\tau'=\ga\tau=(A\tau+B)/(C\tau+D)$, we have
+$$F(\tau)=F(\ga^{-1}(\ga\tau))=(-C\tau'+A)^kF|_k\ga^{-1}(\tau')\;,$$
+so the expansion of $F|_k\ga^{-1}$ will be in integral powers of
+$e^{2\pi i\tau'/w}$, hence we must try to have
+$$\Im(\tau')/w=\Im(\tau)\gcd(N,C^2)/(N|C\tau+D|^2)$$
+as large as possible, in other words we want to minimize
+$|C\tau+D|^2/\gcd(N,C^2)$.
+
+We begin by a lemma.
+
+\begin{lemma} Write $N=\prod_pp^{v_p(N)}$ and set
+$M=\prod_pp^{\lceil v_p(N)/2\rceil}$. Then for any integer $C$,
+$\gcd(M,C)$ determines $\gcd(N,C^2)$ and conversely. More precisely,
+for all primes $p$ we first have $v_p(\gcd(M,C))=\lceil v_p(N,C^2)\rceil$.
+Second, given $v=v_p(\gcd(M,C))$, we have $v_p(N,C^2)=2v$ unless
+$v_p(N)$ is odd and $v=\lceil v_p(N)/2\rceil$, in which case
+$v_p(N,C^2)=2v-1$.\end{lemma}
+
+\Proof Indeed, it is enough to show this for valuations at each prime $p$.
+We have $v_p(\gcd(M,C))=\min(\lceil v_p(N)/2\rceil,v_p(C))$
+and $v_p(\gcd(N,C^2))=\min(v_p(N),2v_p(C))$. If $v_p(N)$ is even this is clear
+since $v_p(\gcd(N,C^2))=2v_p(\gcd(M,C))$. If $v_p(N)$ is odd and larger than
+$2v_p(C)$ once again $v_p(\gcd(N,C^2))=2v_p(C)=2v_p(\gcd(M,C))$.
+Finally, if $v_p(N)$ is odd and smaller than $2v_p(C)$,
+we also have $v_p(N)+1\le 2v_p(C)$ so $v_p(\gcd(N,C^2))=v_p(N)$ and
+$v_p(\gcd(M,C))=(v_p(N)+1)/2$.
+
+Thus, in all cases $v_p(\gcd(M,C))=\lceil v_p(\gcd(N,C^2))/2\rceil$.
+But conversely, given $v=v_p(\gcd(M,C))$, it follows that
+$v_p(\gcd(N,C^2))=2v$ or $2v-1$. By the above proof, if $v_p(N)$ is even or
+if $v\ne (v_p(N)+1)/2$ we must have $v_p(\gcd(N,C^2))=2v$. If $v_p(N)$ is
+odd and $v=(v_p(N)+1)/2$, we have $v_p(C)\ge v_p(\gcd(M,C))=v=(v_p(N)+1)/2$,
+so $v_p(N)\le 2v_p(C)-1$ hence $v_p(\gcd(N,C^2))=v_p(N)=2v-1$, proving the
+lemma.\fp
+
+We will thus proceed as follows. For each divisor $e\mid M$ understood to be
+$\gcd(M,C)$, we compute the corresponding $d\mid N$ understood to be
+$\gcd(N,C^2)$. We must require that $e\mid C$, so we write
+$|C\tau+D|^2/\gcd(N,C^2)=|(C/e)(e\tau)+D|^2/d$.
+
+To minimize this, we use the standard $\SL_2(\Z)$ reduction on $e\tau$
+instead of $\tau$, which gives us a coprime pair $(C',D)$ such that
+$|C'e\tau+D|^2$ is minimal. If $\gcd(D,e)=1$ we can set $C=C'e$ and
+we are done for this choice of $e$. But even if $\gcd(D,e)>1$,
+we can divide $(C'e,D)$ by their GCD, and hope to obtain something useful.
+
+If we choose $e=M$, hence $d=N$, which occurs for $C=0$ hence $D=1$,
+we have $|C\tau+D|^2/\gcd(N,C^2)=1/N$, so we can initialize the minimization
+at these values. In addition, for $e=d=1$ the there is no GCD condition on
+$D$, the maximum of $\Im(\tau)/|C\tau+D|^2$ is greater than or equal to
+$\sqrt{3}/2$, so the minimum of $|C\tau+D|^2$ (and a fortiori that of
+$|C\tau+D|^2/\gcd(N,C^2)$) is less than or equal to $(2/\sqrt{3})\Im(\tau)$.
+In particular, the maximum of $\Im(\tau')/w$ obtained by this method
+will be greater than or equal to $\sqrt{3}/(2N)$.
+
+\section{Integration of a Form}
+
+\subsection{Period Polynomial from $0$ to $i\infty$}
+
+We first consider the computation of the period polynomial
+$$P_{0,i\infty}(F,X)=\int_0^{i\infty}(X-\tau)^{k-2}F(\tau)\,d\tau\;.$$
+We will need to apply it to functions of the type $f|_k\ga$, so we do
+not necessarily assume that $F$ belongs to $S_k(\G_0(N),\chi)$. We set
+$G(\tau)=F|_kS(\tau)=\tau^{-k}F(-1/\tau)$, and make the following assumptions:
+$F(\tau)=q^{\al}\sum_{n\ge1}a(n)q^{n/w_1}$, $G(\tau)=q^{\be}\sum_{n\ge1}b(n)q^{n/w_2}$.
+Finally, we set $t_0(F)=(w_1/w_2)^{1/2}$, which as we will see is close to
+the optimal cutoff point (and is optimal if $\al=\be=0$).
+
+We have
+$$P_{0,i\infty}(F,X)=i\int_0^\infty(X-it)^{k-2}F(it)\,dt=I_1(F,X)+I_2(F,X)$$
+with
+$$I_1(F,X)=i\int_{t_0(F)}^\infty(X-it)^{k-2}F(it)\,dt$$
+and
+\begin{align*}I_2(F,X)&=i\int_0^{t_0(F)}(X-it)^{k-2}F(it)\,dt\\
+&=i\int_{1/t_0(F)}^\infty(X-i/t)^{k-2}F(i/t)/t^2\,dt\\
+&=i^{k+1}\int_{1/t_0(F)}^\infty(tX-i)^{k-2}G(it)\,dt\\
+&=i^{2k-1}X^{k-2}\int_{1/t_0(F)}^\infty(-1/X-it)^{k-2}G(it)\;,dt\\
+&=(-1)^{k-1}X^{k-2}I_1(G,-1/X)\;,\end{align*}
+since $G$ has period $w_2$ and $G|_kS=F$ has period $w_1$, so that
+$t_0(G)=(w_2/w_1)^{1/2}=1/t_0(F)$.
+
+On the other hand, since $F(it)=\sum_{n\ge0}a(n)e^{-2\pi (\al+n/w_1)t}$
+(where $a(0)=0$ if $\al=0$), we have
+\begin{align*}I_1(F,X)&=i\sum_{n\ge0}a(n)\int_{t_0(F)}^\infty(X-it)^{k-2}e^{-2\pi (\al+n/w_1)t}\,dt\\
+&=i(-i)^{k-2}\sum_{n\ge0}\dfrac{a(n)}{(2\pi(\al+n/w_1))^{k-1}}\int_{2\pi t_0(F)(\al+n/w_1)}^\infty(2\pi (\al+n/w_1)iX+t)^{k-2}e^{-t}\,dt\;.\end{align*}
+Set
+$$I_k(a,b)=\int_a^\infty(t+b)^ke^{-t}\,dt=e^b\int_{a+b}^\infty t^ke^{-t}\,dt
+=e^bJ_k(a+b)$$
+with evident notation. By successive integration by parts we have
+$$J_k(c)/k!=e^{-c}\sum_{0\le j\le k}c^j/j!:=e^{-c}P_k(c)\;,$$
+so $I_k(a,b)=k!e^{-a}P_k(a+b)$. Thus,
+
+\noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
+\begin{align*}I_1(F,X)&=-(-i)^{k-1}(k-2)!\sum_{n\ge0}\dfrac{a(n)}{(2\pi(\al+n/w_1))^{k-1}}e^{-2\pi t_0(F)(\al+n/w_1)}\cdot\\
+&\phantom{=}\cdot P_{k-2}((2\pi(\al+n/w_1))(iX+t_0(F)))\;,\end{align*}}}
+
+where it is understood that the term $n=0$ is omitted if $\al=0$.
+
+Thus, the number of terms necessary to compute $I_1(F,X)$ to bit accuracy $B$
+is of the order of
+$$(B\log(2)/(2\pi))w_1/t_0(F)=(B\log(2)/(2\pi))(w_1w_2)^{1/2}\;,$$
+and that to compute $I_2(F,X)$ is of the order of
+$(B\log(2)/(2\pi))w_2/t_0(G)=(B\log(2)/(2\pi))(w_1w_2)^{1/2}$ also,
+showing that the choice of $t_0(F)$ is close to optimal.
+
+\smallskip
+
+For future reference, we also consider the case $k=1$. Of course in that case
+we are not dealing with period polynomials, but with functions of $X$
+where $X$ is a complex variable which we assume to belong to the \emph{lower}
+half plane $\Im(X)<0$.
+
+The above computations go through without change, apart at the very end:
+instead of integrating by parts to compute $J_{-1}(c)$, we simply write
+by definition $J_{-1}(c)=\Ei(c)$, the exponential integral, so the formula
+for $I_1(F,X)$ becomes:
+$$I_1(F,X)=-\sum_{n\ge0}a(n)e^{2\pi i(\al+n/w_1)X}\Ei((2\pi(\al+n/w_1))(iX+t_0(F)))\;,$$
+and the number of terms that we need is similar to the above.
+
+\subsection{General Period Polynomials}
+
+Generalizing the notation used above, given two cusps $\al$ and $\be$ we define
+the corresponding period polynomial $P_{\al,\be}$ by
+$$P_{\al,\be}(F,X)=\int_{\al}^{\be}(X-\tau)^{k-2}F(\tau)\,d\tau\;,$$
+where as usual it is understood that the path of integration goes along
+a semicircle (or half-vertical line) from $\al$ to $\be$. It is immediate
+to show that for any $\ga\in\G$ we have
+$$P_{\al,\be}(F|_k\ga,X)=P_{\ga(\al),\ga(\be)}(F,X)|_{2-k}\ga\;.$$
+For instance, choosing $\ga=T$ and replacing $F$ by $F|_kT^{-1}$ we obtain
+$P_{-1,i\infty}(F,X)=P_{0,i\infty}(F|_kT^{-1},X+1)$, and similarly
+$P_{1,i\infty}(F,X)=P_{0,i\infty}(F|_kT,X-1)$, so that
+the specific case of $P_{-1,1}$ which we need to apply Haberland-type
+formulas is given by
+$$P_{-1,1}(F,X)=P_{0,i\infty}(F|_kT^{-1},X+1)-P_{0,i\infty}(F|_kT,X-1)\;.$$
+Since we will need $P_{0,i\infty}(F|_k\ga_j)$ for a complete system of
+representatives of right cosets of $\G_0(N)$ in $\G$, the polynomials
+$P_{0,i\infty}(F|_kT^{-1})$ and $P_{0,i\infty}(F|_kT)$ will already be known,
+so this does not require any additional computation.
+
+\smallskip
+
+The decomposition into two integrals of $P_{-1,1}$ that we have just performed
+is a special case of the decomposition of a general modular symbol into a sum
+of Manin symbols. Consider two cusps $\al=b/d$ and $\be=a/c$, and assume that
+we want to compute $P_{b/d,a/c}(F,X)$ in terms of $P_{0,i\infty}(F|\ga,X)$
+for a number of $\ga\in\G$. If $ad-bc=1$ we directly use the above formula:
+choosing $\ga=\psmm{a}{b}{c}{d}$ and applying the formula to $\ga^{-1}$
+and $F|_k\ga$, we have
+$P_{b/d,a/c}(F,X)=P_{0,i\infty}(F|_k\ga,X)|_{2-k}\ga^{-1}$.
+If $ad-bc\ne\pm1$, set $D=ad-bc$. We may of course assume that
+$(a,c)=(b,d)=1$, so if as above we let $u$ and $v$ be such that $ua+vc=1$,
+we have
+$$\psmm{a}{b}{c}{d}=\psmm{a}{-v}{c}{u}\psmm{1}{ub+vd}{0}{D}=\ga\psmm{1}{B}{0}{D}\,$$
+say, with $\ga\in\G$. Assume first that $\ga=I$, the modifications to be made
+in general being trivial and given below, and let $(p_j,q_j)_{-1\le j\le m}$
+be the convergents to the regular continued fraction expansion of $B/D$, so
+that $p_{-1}/q_{-1}=1/0$ and $p_m/q_m=B/D$. Since
+$$\int_{B/D}^{i\infty}=-\sum_{0\le j\le m}\int_{p_{j-1}/q_{j-1}}^{p_j/q_j}$$
+and $q_jp_{j-1}-p_jq_{j-1}=(-1)^j$, we may apply the formula given above to
+each individual integral (the Manin symbols), i.e., if we set
+$$M_j=\psmm{(-1)^{j-1}p_j}{p_{j-1}}{(-1)^{j-1}q_j}{q_{j-1}}\in\G\;,$$
+we have
+$$P_{p_{j-1}/q_{j-1},p_j/q_j}(F,X)=P_{0,i\infty}(F|_kM_j,X)|_{2-k}M_j^{-1}\;,$$
+so that
+$$P_{B/D,i\infty}(F,X)=-\sum_{0\le j\le m}P_{0,i\infty}(F|_kM_j,X)|_{2-k}M_j^{-1}\;.$$
+Coming back to the general case where $\ga$ may not be equal to the identity,
+we note that $\ga(i\infty)=a/c$ and $\ga(B/D)=b/d$, so applying the general
+transformation formula to $\al=a/c$, $\be=b/d$, $\ga^{-1}$, and $F|_k\ga$
+we have
+\begin{align*}P_{a/c,b/d}(F,X)&=-P_{B/D,i\infty}(F|_k\ga,X)|_{2-k}\ga^{-1}\\
+  &=\sum_{0\le j\le m}P_{0,i\infty}(F|_k\ga M_j,X)|_{2-k}M_j^{-1}\ga^{-1}\;,\end{align*}
+which is the desired formula. Note that since we will compute all the period
+polynomials of $F|_k\ga_j$ at the same time, the period polynomials of
+$F|_k\ga M_j$ will all be known.
+
+Note that if we apply this method to the above example with $a/c=-1/1$ and
+$b/d=1/1$, we do not obtain the same decomposition into Manin symbols
+(we have $\ga M_0=\psmm{-2}{1}{1}{-1}$ and $\ga M_1=\psmm{2}{-3}{-1}{2}$).
+
+\subsection{Partial Modular Symbols}
+
+For our later needs, we will also need to compute
+$$I(F,a,b)(X)=\int_a^b(X-\tau)^{k-2}F(\tau)\,d\tau\;,$$
+where $a$ and $b$ are in the upper half-plane, not cusps, and we will
+assume that there is no need to do any change of variable, so that we
+can simply use the Fourier expansion of $F$ and integrate term by term.
+
+As usual, let $F(\tau)=q^{\al}\sum_{n\ge0}a(n)q^{n/w}$, so that
+$$I(F,a,b)(X)=\sum_{n\ge0}a(n)\int_a^b(X-\tau)^{k-2}e^{2\pi i\tau(n/w+\al)}\,d\tau\;.$$
+Thus if we let $P_k(c)=\sum_{0\le j\le k}c^j/j!$ be the same polynomial as
+above, the inner integral is equal to
+$$\dfrac{(k-2)!}{(2\pi iy)^{k-1}}(e^{2\pi iby}P_{k-2}(2\pi iy(X-b))-e^{2\pi iay}P_{k-2}(2\pi iy(X-a)))\;,$$
+where we have set $y=n/w+\al$, except of course when $y=0$, i.e., $\al=0$ and
+$n=0$, in which case it is equal to $((X-a)^{k-1}-(X-b)^{k-1})/(k-1)$.
+
+We need to improve and generalize this in two ways. First, $F$ is not always
+going to be directly a modular form, but often of the form $f|_k\ga$.
+Second, the above computation is acceptable if $a$ and $b$, not cusps, have an
+imaginary part which is not too small, otherwise the computation will be very
+slow.
+
+Consider the first problem. If $\ga\in\G$, we can handle this using modular
+symbols, at least when $a$ and $b$ are cusps (otherwise the above method
+can be applied). Consider the general case where
+$\ga=\psmm{A}{B}{C}{D}\in M_2^+(\Z)$ (recall that the action of $M_2^+(\Q)$ is
+the same). By the decomposition made above, an easy computation shows the
+following:
+\begin{proposition} Set $g=\gcd(A,C)$, let $u$, $v$ such that $uA+vC=g$,
+set $\Delta=AD-BC$, $M=\psmm{A/g}{-v}{C/g}{u}$,$B'=uB+vD$,
+$a'=g(ga+B')/\Delta$, and $b'=g(gb+B')/\Delta$. Then
+$$I(F|_k\ga,a,b)=(\Delta/g^2)^{(k-2)/2}I(F|_kM,a',b')(g(gX+B')/\Delta)\;.$$
+\end{proposition}
+
+This proposition reduces to the case $M\in\G$.
+
+Consider now the second problem. If $a$ is not a cusp and $b$ is a cusp
+(or conversely), we can use an element $\ga\in\G$ as we have done for
+evaluation at $a$ so that the series converges as fast as possible, sending
+$a$ to some other $a'$ in the upper half-plane and $b$ to some other cusp
+$b'$, but the integral from $b'$ to $i\infty$ is easily computed thanks to the
+precomputed symbols, so we are reduced to an integral form $a'$ to $i\infty$
+which will be much faster to compute.
+
+If both $a$ and $b$ are not cusps we have two choices. Either separate
+the integral into two, from $a$ to $i\infty$ and from $b$ to $i\infty$, and
+use the previous method on each. Or try to find a unique $\ga\in\G$ sending
+both $a$ and $b$ to other points having sufficiently large height.
+\subsection{Period Functions for non Cusp forms}
+
+First, recall an elementary relation between functional equations and
+the action of $S$.
+
+Let $F(\tau)$ be holomorphic, and assume that as $\tau\to i\infty$ we have
+$F(\tau)=a_0+O(e^{2\pi i\al\tau})$ for some $\al>0$, set
+$G(\tau)=F|_kS(\tau)=\tau^{-k}F(-1/\tau)$, and assume similarly that
+as $\tau\to i\infty$ we have $G(\tau)=b_0+O(e^{2\pi i\be\tau})$ for some
+$\be>0$. Set
+\begin{align*}
+\Lambda(F,s)&=\int_0^{\infty}t^{s-1}(F(it)-a(0))\,dt\\
+\Lambda(G,s)&=\int_0^{\infty}t^{s-1}(G(it)-b(0))\,dt\;.\end{align*}
+Note that $F(\tau)=(-1)^k\tau^{-k}G(-1/\tau)$, so when $\tau\to0$
+$\tau^kF(\tau)$ is bounded, hence the integral defining $\Lambda(F,s)$
+converges absolutely for $\Re(s)>k$, and similarly for $G$.
+
+{\bf Warning}: in the {\tt Pari/GP} {\tt lfun} package, the gamma factor
+for modular forms is $2\cdot(2\pi)^{-s}\Gamma(s)$, so {\bf beware} of this
+factor $2$: $\Lambda(F,s)$ is obtained by the command {\tt lfunlambda(L,s)/2}.
+
+For $\Re(s)>k$ and any $t_0>0$ we have
+\begin{align*}\Lambda(F,s)&=\int_0^{t_0}t^{s-1}(F(it)-a(0))\,dt+\int_{t_0}^{\infty}t^{s-1}(F(it)-a(0))\,dt\\
+&=\int_0^{t_0} t^{s-1}F(it)\,dt-\dfrac{a(0)t_0^s}{s}+\int_{t_0}^{\infty}t^{s-1}(F(it)-a(0))\,dt\\
+&=-\dfrac{a(0)t_0^s}{s}+\int_{1/t_0}^{\infty} t^{-1-s}F(-1/(it))\,dt+\int_{t_0}^{\infty}t^{s-1}(F(it)-a(0))\,dt\\
+&=-\dfrac{a(0)t_0^s}{s}+\int_{1/t_0}^{\infty} t^{k-s-1}i^kG(it)\,dt+\int_{t_0}^{\infty}t^{s-1}(F(it)-a(0))\,dt\\
+&=-\dfrac{a(0)t_0^s}{s}+\dfrac{i^kb(0)t_0^{s-k}}{s-k}+\\
+&\phantom{=}+i^k\int_{1/t_0}^{\infty} t^{k-s-1}(G(it)-b(0))\,dt+\int_{t_0}^{\infty}t^{s-1}(F(it)-a(0))\,dt\;.\end{align*}
+Since $G|_kS=(-1)^kF$, we have similarly
+\begin{align*}\Lambda(G,s)&=-\dfrac{b(0)t_0^{-s}}{s}+\dfrac{(-i)^ka(0)t_0^{k-s}}{s-k}+\\
+&\phantom{=}+(-i)^k\int_{t_0}^\infty t^{k-s-1}(F(it)-a(0))\,dt+\int_{1/t_0}^{\infty}t^{s-1}(G(it)-b(0))\,dt\;.\end{align*}
+As usual, we can use these formulas in two ways. First, as a means of computing
+$\Lambda(F,s)$ using exponentially decreasing series. Second, this shows that
+$\Lambda(F,k-s)=i^k\Lambda(G,s)$.
+
+\smallskip
+
+Let us now consider the period polynomial associated to $F$. If $F$ is a cusp
+form, this is defined as above as
+$$P(F,X)=\int_0^{i\infty}(X-\tau)^{k-2}F(\tau)\,d\tau=\sum_{0\le j\le k-2}(-1)^j\binom{k-2}{j}X^{k-2-j}r_j(F)\;,$$
+where
+$$r_j(F)=\int_0^{i\infty}\tau^jF(\tau)\;,d\tau=i^{j+1}\int_0^{\infty}t^jF(it)\,dt=i^{j+1}\Lambda(F,j+1)\;,$$
+so
+$$P(F,X)=\sum_{0\le j\le k-2}(-1)^ji^{j+1}\binom{k-2}{j}X^{k-2-j}\Lambda(F,j+1)\;.$$
+When $F$ is not necessarily a cusp form, we will \emph{define} $P(F,X)$
+as the sum for all $j\in\Z$ of the above expression (note that this reduces
+to the same definition for cusp forms since in that case $\Lambda(F,s)$
+is holomorphic and $\binom{k-2}{j}$ vanishes if $j<0$ or $j>k-2$),
+where the values of each term is given as a limit. Since $\Lambda$ has
+poles only at $s=0$ and $s=k$, the only additional terms to consider are for
+$j=-1$ and $j=k-1$. We have
+$$\lim_{x\to -1}\binom{k-2}{x}\Lambda(F,x+1)=\dfrac{(k-2)!}{(k-1)!}\lim_{x\to -1}\dfrac{\Lambda(F,x+1)}{\Gamma(x+1)}\;.$$
+As $x\to-1$ we have $\Gamma(x+1)=\Gamma(x+2)/(x+1)\sim 1/(x+1)$,
+and $\Lambda(F,x+1)\sim-a(0)/(x+1)$, so we deduce that the term $j=-1$
+contributes $(a(0)/(k-1))X^{k-1}$.
+
+Similarly,
+$$\lim_{x\to k-1}\binom{k-2}{x}\Lambda(F,x+1)=\dfrac{(k-2)!}{(k-1)!}\dfrac{\Lambda(F,x+1)}{\Gamma(k-1-x)}\;.$$
+As $x\to k-1$ we have $\Gamma(k-1-x)=\Gamma(k-x)/(k-1-x)\sim 1/(k-1-x)$,
+and $\Lambda(F,x+1)\sim i^kb(0)/(x+1-k)$, so we deduce that the term $j=k-1$
+contributes $(-i^kb(0)/(k-1))(-1)^{k-1}i^k/X=(b(0)/(k-1))/X$. Thus for forms
+which are not necessarily cuspidal, we will set
+
+\noindent\fbox{\parbox{\linewidth-2\fboxrule+8\fboxsep}{
+$$P(F,X)=\dfrac{1}{k-1}\left(a(0)X^{k-1}+\dfrac{b(0)}{X}\right)+\sum_{0\le j\le k-2}(-1)^ji^{j+1}\binom{k-2}{j}X^{k-2-j}\Lambda(F,j+1)\;,$$}}
+
+and following XXX, we define the generalized periods $\wh{r_j}(F)$ by
+$$\wh{r_j}(F)=\begin{cases}
+\binom{k-2}{j}r_j(F)&\text{\quad if\quad }0\le j\le k-2\;,\\
+-a_F(0)/(k-1)&\text{\quad if\quad }j=-1\;,\\
+(-1)^{k-1}b_F(0)/(k-1)&\text{\quad if\quad }j=k-1\;,\\
+0&text{\quad otherwise}\;,\end{cases}$$
+so that
+$$P(F,X)=\sum_{j\in\Z}(-1)^j\wh{r_j(F)}X^{k-2-j}\;.$$
+Let $t_0(F)>0$ and $t_0(G)=1/t_0(F)$ be as above. The integral
+$$\int_{it_0(F)}^{i\infty}(X-\tau)^{k-2}(F(\tau)-a(0))\,d\tau$$
+converges. If $F$ is a cusp form we have
+\begin{align*}\int_0^{it_0(F)}(X-\tau)^{k-2}F(\tau)\,d\tau&=-\int_{i/t_0(F)}^{i\infty}(X+1/\tau)^{k-2}F(-1/\tau)\,d\tau/\tau^2\\
+&=-\int_{i/t_0(F)}^{i\infty}(X\tau+1)^{k-2}G(\tau)\,d\tau\\
+&=(-1)^{k-1}X^{k-2}\int_{it_0(G)}^{i\infty}(-1/X-\tau)^{k-2}G(\tau)\,d\tau\;.\end{align*}
+We will thus define for any form $F$
+$$Q(F,X)=\int_{it_0(F)}^{i\infty}(X-\tau)^{k-2}(F(\tau)-a(0))\,d\tau
++(-1)^{k-1}X^{k-2}\int_{it_0(G)}^{i\infty}(-1/X-\tau)^{k-2}(G(\tau)-b(0))\,d\tau\;.$$
+This is evidently a polynomial of degree less than or equal to $k-2$ in $X$.
+Its coefficient of $(-1)^j\binom{k-2}{j}X^{k-2-j}$ is equal to
+\begin{align*}&\int_{it_0(F)}^{i\infty}\tau^j(F(\tau)-a(0))\,d\tau+(-1)^{k-1}\int_{it_0(G)}^{i\infty}(-\tau)^{k-2-j}(G(\tau)-b(0))\,d\tau\\
+&=i^{j+1}\int_{t_0(F)}^\infty t^j(F(it)-a(0))\,dt+(-1)^{j+1}i^{k-1-j}\int_{t_0(G)}^\infty t^{k-2-j}(G(it)-b(0))\,dt\\
+&=i^{j+1}\left(\Lambda(F,j+1)+\dfrac{a(0)t_0(F)^{j+1}}{j+1}+\dfrac{i^kb(0)t_0(F)^{-(k-j-1)}}{k-j-1}\right)\;.
+\end{align*}
+Thus,
+$$Q(F,X)=\sum_{0\le j\le k-2}(-1)^j\binom{k-2}{j}X^{k-2-j}i^{j+1}\Lambda(F,j+1)+a(0)f(t_0(F))+i^kb(0)g(t_0(G))\;,$$
+with
+$$f(z)=\sum_{0\le j\le k-2}(-1)^j\binom{k-2}{j}X^{k-2-j}i^{j+1}\dfrac{z^{j+1}}{j+1}$$
+and
+$$g(z)=\sum_{0\le j\le k-2}(-1)^j\binom{k-2}{j}X^{k-2-j}i^{j+1}\dfrac{z^{k-j-1}}{k-j-1}\;.$$
+Now
+$$f'(z)=\sum_{0\le j\le k-2}(-1)^j\binom{k-2}{j}X^{k-2-j}i^{j+1}z^j=i(X-iz)^{k-2}\;,$$
+and since $f(0)=0$ we have
+$$f(z)=i\int_0^z(X-it)^{k-2}\,dt=\dfrac{(X-it)^{k-1}}{(-(k-1))}|_0^z
+=\dfrac{X^{k-1}-(X-iz)^{k-1}}{k-1}\;.$$
+Similarly, $$g'(z)=\sum_{0\le j\le k-2}(-1)^j\binom{k-2}{j}X^{k-2-j}i^{j+1}z^{k-2-j}=i(Xz-i)^{k-2}\;,$$
+so
+\begin{align*}g(z)&=i\int_0^z(Xt-i)^{k-2}\,dt=i\dfrac{(Xt-i)^{k-1}}{(k-1)X}|_0^z\\
+&=i\dfrac{(Xz-i)^{k-1}-(-i)^{k-1}}{(k-1)X}=(-i)^k\dfrac{1-(iXz+1)^{k-1}}{(k-1)X}\;.\end{align*}
+Hence
+\begin{align*}Q(F,X)&=\sum_{0\le j\le k-2}(-1)^j\binom{k-2}{j}X^{k-2-j}i^{j+1}\Lambda(F,j+1)+a(0)\dfrac{X^{k-1}}{k-1}-a(0)\dfrac{(X-it_0(F))^{k-1}}{k-1}\\
+&\phantom{=}+b(0)\dfrac{1}{(k-1)X}-b(0)\dfrac{(iXt_0(G)+1)^{k-1}}{(k-1)X}\\
+&=P(F,X)-\dfrac{1}{k-1}(a(0)(X-it_0(F))^{k-1}+b(0)(iXt_0(G)+1)^{k-1}/X)\;,\end{align*}
+in other words
+\begin{align*}P(F,X)&=\dfrac{1}{k-1}(a(0)(X-it_0(F))^{k-1}+b(0)(iXt_0(G)+1)^{k-1}/X)\\&\phantom{=}+I_1(F,X)+(-1)^{k-1}X^{k-2}I_1(G,-1/X)\\
+&=\dfrac{(X-it_0(F))^{k-1}}{k-1}\left(a(0)+\dfrac{i^{k-1}}{t_0(F)^{k-1}}\dfrac{b(0)}{X}\right)+I_1(F,X)+(-1)^{k-1}X^{k-2}I_1(G,-1/X)\;,\end{align*}
+where $I_1(F,X)$ is given by the same formula as above, except that we always
+omit the term $n=0$, even when $\al=0$.
+
+\subsection{Computation of General Petersson Products}
+
+We recall one of the formulas of \cite{Coh-Str}: write
+$$\G=\bigsqcup_{j=1}^r\G_0(N)\ga_j\;,$$
+and for $i=1$, $2$ set $f_{i,j}=f_i|_k\ga_j$. We define
+$$J(f_1,f_2)=\sum_{1\le j\le r}\int_0^{i\infty}\int_{-1}^1f_{1,j}(\tau_1)\ov{f_{2,j}(\tau_2)}(\tau_1-\ov{\tau_2})^{k-2}\,d\tau_1\,d\ov{\tau_2}\;.$$
+
+\begin{proposition} For any function $g$ and $\al$ and $\be$ in
+$\overline{\cal H}$, set
+$$I_n(\al,\be,g)=\int_{\al}^{\be}\tau^ng(\tau)\,d\tau\;.$$
+\begin{enumerate}\item For any $k>0$, integral or not, we have
+$$6(2i)^{k-1}r<f_1,f_2>_G=J(f_1,f_2)\;.$$
+\item In particular, for $k\ge2$ integral we have
+$$6(2i)^{k-1}r<f_1,f_2>_G=\sum_{j=1}^r\sum_{n=0}^{k-2}(-1)^n\binom{k-2}{n}I_{k-2-n}(0,i\infty,f_{1,j})\overline{I_n(-1,1,f_{2,j})}\;.$$
+\end{enumerate}
+\end{proposition}
+
+The second result follows from the first simply by expanding $J(f_1,f_2)$ using
+the binomial theorem.
+
+Once the polynomials $P_{0,i\infty}(f_{i,j})$ computed by the method explained
+above, it is then immediate to use the present formula to compute
+$<f_1,f_2>_G$ when $k\ge2$ is integral.
+
+\medskip
+
+It is possible to adapt the above formulas to the case of noncuspidal forms,
+but the fact that four cusps ($0$, $i\infty$, $-1$, and $1$) are involved
+complicates matters considerably. Thus, we will use a second formula from
+\cite{Coh-Str}:
+
+Define
+$$R(f_1,f_2)=\sum_{1\le j\le r}\int_i^{i\infty}\int_{\rho}^{\rho+1}f_{1,j}(\tau_1)\ov{f_{2,j}(\tau_2)}(\tau_1-\ov{\tau_2})^{k-2}\,d\tau_1\,d\ov{\tau_2}\;.$$
+
+\begin{proposition}\begin{enumerate}\item We have
+$$(2i)^{k-1}r<f_1,f_2>_G=R(f_1,f_2)\;.$$
+\item In particular, for $k\ge2$ integral we have
+$$(2i)^{k-1}r<f_1,f_2>_G=\sum_{j=1}^r\sum_{n=0}^{k-2}(-1)^n\binom{k-2}{n}I_{k-2-n}(i,i\infty,f_{1,j})\overline{I_n(\rho,\rho+1,f_{2,j})}\;.$$
+\end{enumerate}\end{proposition}
+
+For now, I do not know what to do with this.
+
+\subsection{Petersson Products for Noncuspidal Forms}
+
+We want to compute $<f_1,f_2>_G$ when it is defined (i.e., not Zagier's
+generalization): this is equivalent to saying that as $\tau\to i\infty$
+for all $j$ either $f_{1,j}(\tau)$ tends to $0$ or $f_{2,j}(\tau)$ does,
+so in particular $f_{1,j}(\tau)\ov{f_{2,j}(\tau)}$ tends to $0$ exponentially
+fast.
+
+We follow the development of \cite{Coh-Str} starting with Definition 12.5.6,
+giving some necessary modifications.
+
+-- We will always keep $Z$ in $F_{2,j}(Z;\tau)$.
+
+-- For now, forget (d) of Lemma 12.5.8
+
+-- Proof of Lemma 12.5.9: for simplicity, we stop at the identity
+$$(2i)^{k-1}r<f_1,f_2>_G=\int_{D(\G)}\delta(f_1,f_2)(\tau,\tau)$$
+(although it is possible to use the general case of $D(H)$), and note
+that this integral converges since
+$$\delta(f_1,f_2)(\tau,\tau)=\sum_{1\le j\le r}f_{1,j}(\tau)\ov{f_{2,j}(\tau)}(\tau-\ov{\tau})^{k-2}d\tau d\ov{\tau}\;,$$
+and by assumption $f_{1,j}(\tau)\ov{f_{2,j}(\tau)}$ tends to $0$ exponentially
+fast.
+
+-- The main modification is what follows: for each $j$ we are allowed to choose
+a different $Z_j$ in $F_{2,j}$, so that the use of Stokes's theorem gives
+$$(2i)^{k-1}r<f_1,f_2>_G=\sum_{1\le j\le r}\int_{\partial{(D(\G))}}f_{1,j}(\tau)F_{2,j}(Z_j,\tau)d\tau\;,$$
+and since there is only one cusp in $D(\G)$, we choose $Z_j=i\infty$
+when $f_{2,j}(\tau)$ tends (exponentially fast) to $0$ as $\tau\to i\infty$,
+so that $F_{2,j}(i\infty,\tau)$ also tends to $0$ exponentially fast,
+hence the integral converges.
+
+-- Note that here Lemma 12.5.8 (c) becomes
+$$F_{2,j}(Z_j,\tau)|_{2-k}\al(\tau)=\ov{v(g_j)}(F_{2,\al(j)}(Z_{\al(j)},\tau)-\int_{Z_{\al(j)}}^{\al^{-1}(Z_j)}\ov{f_{2,\al(j)}(\tau_2)}(\tau-\ov{\tau_2})^{k-2}\,d\ov{\tau_2})\;.$$
+
+-- We choose $A_1=1$, $A_2=i\infty$, $A_3=-1$, $A_4=0$, $\al_1=T^{-2}$,
+$\al_3=ST^{-2}S$ as in the last example of Theorem 12.5.11. We obtain:
+$$(2i)^{k-1}6r<f_1,f_2>_G=\sum_{1\le j\le r}(I_j(f_1,f_2)+J_j(f_1,f_2))\;,$$
+with
+\begin{align*}I_j(f_1,f_2)&=\left(\int_{1}^{i\infty}-\int_{-1}^{i\infty}\right)f_{1,j}(\tau)F_{2,j}(Z_j,\tau)\,d\tau\\
+J_j(f_1,f_2)&=\left(\int_{-1}^0-\int_1^0\right)f_{1,j}(\tau)F_{2,j}(Z_j,\tau)\,d\tau\;,\end{align*}
+where we understand $I_j$ to be the limit of the difference of the integrals
+at height $U$ when $U\to\infty$.
+
+We will choose $Z_j=0$
+Denote by $t\mapsto t(j)$ the bijection on indices induced by $T$.
+we have
+\begin{align*}&\int_{\rho+1}^if_{1,j}(\tau)F_{2,j}(Z_j,\tau)\,d\tau\\
+&=\int_{\rho}^if_{1,s(j)}(\tau)\left(F_{2,s(j)}(Z_{s(j)},\tau)-\int_{Z_{s(j)}}^{-1/Z_j}\ov{f_{2,s(j)}}(\tau-\ov{\tau_2})^{k-2}\,d\ov{\tau_2}\right)\,d\tau\;.\end{align*}
+Let us look at the convergence of the inner integral: if $Z_{s(j)}=i\infty$
+there is no problem since in that case $f_{2,s(j)}$ tends to $0$ exponentially
+fast at infinity. If $Z_j=i\infty$, this means that $f_{2,j}$ tends to $0$
+exponentially fast at infinity, so $f_{2,j}|_kS$ tends to $0$ exponentially
+fast at $0$, and since $f_{2,j}|_kS=v(S)f_{2,s(j)}$, this shows that
+$f_{2,s(j)}$ tends to $0$ exponentially fast at $0$, so the integral
+converges.
+
+Thus,
+\begin{align*}&\sum_{1\le j\le r}\int_{\rho+1}^if_{1,j}(\tau)F_{2,j}(Z_j,\tau)\,d\tau\\
+&=\sum_{1\le j\le r}\int_{\rho}^if_{1,j}(\tau)\left(F_{2,j}(Z_j,\tau)-\int_{Z_j}^{-1/Z_{s(j)}}\ov{f_{2,j}}(\tau-\ov{\tau_2})^{k-2}\,d\ov{\tau_2}\right)\,d\tau\;,\end{align*}
+so
+$$\sum_{1\le j\le r}J_j(f_1,f_2)=\sum_{1\le j\le r}\int_{\rho}^i\int_{Z_j}^{-1/Z_{s(j)}}f_{1,j}(\tau_1)\ov{f_{2,j}(\tau_2)}(\tau_1-\ov{\tau_2})^{k-2}\,d\tau_1\,d\ov{\tau_2}\;.$$
+
+For the sum $I$ we can use exactly the same derivation, but we must be careful
+abour convergence issues.
+
+Denote by $t$ the bijection induced by $T$. We note that if $f_{1,j}(\tau)$
+does not tend to $0$ at $i\infty$, so does $f_{1,j}(T(\tau))$, hence
+$f_{1,t(j)}(\tau)$ (similarly, if $f_{2,j}(\tau)$ tends to $0$, so does
+$f_{2,t(j)}$). Thus if $Z_j=i\infty$ we also have $Z_{t^m}(j)=i\infty$.
+
+Now
+\begin{align*}&\int_{\rho}^{i\infty}f_{1,j}(\tau)F_{2,j}(Z_j,\tau)\,d\tau\\
+&=\int_{\rho+1}^{i\infty}f_{1,t^{-1}(j)}(\tau)\left(F_{2,t^{-1}(j)}(Z_{t^{-1}(j)},\tau)-\int_{Z_{t^{-1}(j)}}^{Z_j+1}\ov{f_{2,t^{-1}(j)}}(\tau-\ov{\tau_2})^{k-2}\,d\ov{\tau_2}\right)\,d\tau\;.\end{align*}
+Denote by $E$ the set of indices $j$ such that $f_{1,j}(\tau)$ tends to $0$
+as $\tau\to i\infty$. Thus, if $j\notin E$, $f_{2,j}(\tau)$ also tends to $0$,
+and both $E$ and its complement are stable by $\tau$.
+
+If $j\notin E$ we have $Z_j=i\infty$ hence $Z_{t^{-1}(j)}=i\infty$, so the
+inner integral disappears (and in particular converges), while if $j\in E$ we
+choose $Z_j$ finite so the inner integral converges. Summing on $j$ we obtain
+as above
+$$\sum_{1\le j\le r}I_j(f_1,f_2)=\sum_{\substack{1\le j\le r\\j\in E}}\int_{\rho+1}^{i\infty}\int_{Z_j}^{Z_{t(j)}+1}f_{1,j}(\tau_1)\ov{f_{2,j}(\tau_2)}(\tau_1-\ov{\tau_2})^{k-2}\,d\tau_1\,d\ov{\tau_2}\;.$$
+
+We make a specific choice: we set $Z_j=i$ if $j\in E$ (and of course
+$Z_j=i\infty$ if $j\notin E$). Thus, if we set
+$$G(A_1,B_1;A_2,B_2)=\int_{A_1}^{B_1}\int_{A_2}^{B_2}f_{1,j}(\tau_1)\ov{f_{2,j}(\tau_2)}(\tau_1-\ov{\tau_2})^{k-2}\,d\tau_1\,d\ov{\tau_2}\;,$$
+we have
+$$(2i)^{k-1}r<f_1,f_2>_G=I+J_1+J_2+J_3\;,$$ with
+\begin{align*}
+  I&=\sum_{j\in E}G(\rho+1,i\infty;i,i+1)\\
+  J_1&=\sum_{j\in E,\ j\notin s(E)}G(\rho,i;i,0)\\
+  J_2&=\sum_{j\notin E,\ j\in s(E)}G(\rho,i;i\infty,i)\\
+  J_3&=\sum_{j\notin E,\ j\notin s(E)}G(\rho,i;i\infty,0)\;.
+\end{align*}
+Now by the usual transformation formulas, we have
+$$G_j(\rho,i;i,0)=G_{s(j)}(\rho+1,i;i,i\infty)\;,$$
+hence
+$$J_1=\sum_{j\in s(E),\ j\notin E}G(\rho+1,i;i,i\infty)\;,$$
+so
+$$J_1+J_2=\sum_{j\notin E,\ j\in s(E)}G(\rho+1,\rho;i,i\infty)\;.$$
+
+Of course, as usual
+$$G(A_1,B_1;A_2,B_2)=\sum_{0\le m\le k-2}(-1)^m\binom{k-2}{m}\int_{A_1}^{B_1}f_{1,j}(\tau)\tau^{k-2-m}\,d\tau\ov{\int_{A_2}^{B_2}f_{2,j}(\tau)\tau^m\,d\tau}\;.$$
+
+To summarize:
+\begin{align*}(2i)^{k-1}r<f_1,f_2>_G&=\sum_{j\in E}G(\rho+1,i\infty;i,i+1)+\sum_{j\notin E,\ j\in s(E)}G(\rho+1,\rho;i,i\infty)\\
+&\phantom{=}+\sum_{j\notin E,\ j\notin s(E)}G(\rho,i;i\infty,0)\;.\end{align*}
+
+%%%%%%%%%%%%%%%%%% OLD TEXT, CORRECT %%%%%%%%%%%%%%%%%%%%%%%%
+
+-- We choose $A_1=\rho+1$, $A_2=i\infty$, $A_3=\rho$, $A_4=i$, $\al_1=T^{-1}$,
+$\al_3=S$ as in the first example of Theorem 12.5.11. We obtain:
+$$(2i)^{k-1}r<f_1,f_2>_G=\sum_{1\le j\le r}(I_j(f_1,f_2)+J_j(f_1,f_2))\;,$$
+with
+\begin{align*}I_j(f_1,f_2)&=\left(\int_{\rho+1}^{i\infty}-\int_{\rho}^{i\infty}\right)f_{1,j}(\tau)F_{2,j}(Z_j,\tau)\,d\tau\\
+J_j(f_1,f_2)&=\left(\int_{\rho}^i-\int_{\rho+1}^i\right)f_{1,j}(\tau)F_{2,j}(Z_j,\tau)\,d\tau\;.\end{align*}
+The integral $J_j$ does not involve any cusp, so can be left as is, and
+if we denote by $j\mapsto s(j)$ the bijection on indices induced by $S$,
+we have
+\begin{align*}&\int_{\rho+1}^if_{1,j}(\tau)F_{2,j}(Z_j,\tau)\,d\tau\\
+&=\int_{\rho}^if_{1,s(j)}(\tau)\left(F_{2,s(j)}(Z_{s(j)},\tau)-\int_{Z_{s(j)}}^{-1/Z_j}\ov{f_{2,s(j)}}(\tau-\ov{\tau_2})^{k-2}\,d\ov{\tau_2}\right)\,d\tau\;.\end{align*}
+Let us look at the convergence of the inner integral: if $Z_{s(j)}=i\infty$
+there is no problem since in that case $f_{2,s(j)}$ tends to $0$ exponentially
+fast at infinity. If $Z_j=i\infty$, this means that $f_{2,j}$ tends to $0$
+exponentially fast at infinity, so $f_{2,j}|_kS$ tends to $0$ exponentially
+fast at $0$, and since $f_{2,j}|_kS=v(S)f_{2,s(j)}$, this shows that
+$f_{2,s(j)}$ tends to $0$ exponentially fast at $0$, so the integral
+converges.
+
+Thus,
+\begin{align*}&\sum_{1\le j\le r}\int_{\rho+1}^if_{1,j}(\tau)F_{2,j}(Z_j,\tau)\,d\tau\\
+&=\sum_{1\le j\le r}\int_{\rho}^if_{1,j}(\tau)\left(F_{2,j}(Z_j,\tau)-\int_{Z_j}^{-1/Z_{s(j)}}\ov{f_{2,j}}(\tau-\ov{\tau_2})^{k-2}\,d\ov{\tau_2}\right)\,d\tau\;,\end{align*}
+so
+$$\sum_{1\le j\le r}J_j(f_1,f_2)=\sum_{1\le j\le r}\int_{\rho}^i\int_{Z_j}^{-1/Z_{s(j)}}f_{1,j}(\tau_1)\ov{f_{2,j}(\tau_2)}(\tau_1-\ov{\tau_2})^{k-2}\,d\tau_1\,d\ov{\tau_2}\;.$$
+
+For the sum $I$ we can use exactly the same derivation, but we must be careful
+abour convergence issues.
+
+Denote by $t$ the bijection induced by $T$. We note that if $f_{1,j}(\tau)$
+does not tend to $0$ at $i\infty$, so does $f_{1,j}(T(\tau))$, hence
+$f_{1,t(j)}(\tau)$ (similarly, if $f_{2,j}(\tau)$ tends to $0$, so does
+$f_{2,t(j)}$). Thus if $Z_j=i\infty$ we also have $Z_{t^m}(j)=i\infty$.
+
+Now
+\begin{align*}&\int_{\rho}^{i\infty}f_{1,j}(\tau)F_{2,j}(Z_j,\tau)\,d\tau\\
+&=\int_{\rho+1}^{i\infty}f_{1,t^{-1}(j)}(\tau)\left(F_{2,t^{-1}(j)}(Z_{t^{-1}(j)},\tau)-\int_{Z_{t^{-1}(j)}}^{Z_j+1}\ov{f_{2,t^{-1}(j)}}(\tau-\ov{\tau_2})^{k-2}\,d\ov{\tau_2}\right)\,d\tau\;.\end{align*}
+Denote by $E$ the set of indices $j$ such that $f_{1,j}(\tau)$ tends to $0$
+as $\tau\to i\infty$. Thus, if $j\notin E$, $f_{2,j}(\tau)$ also tends to $0$,
+and both $E$ and its complement are stable by $\tau$.
+
+If $j\notin E$ we have $Z_j=i\infty$ hence $Z_{t^{-1}(j)}=i\infty$, so the
+inner integral disappears (and in particular converges), while if $j\in E$ we
+choose $Z_j$ finite so the inner integral converges. Summing on $j$ we obtain
+as above
+$$\sum_{1\le j\le r}I_j(f_1,f_2)=\sum_{\substack{1\le j\le r\\j\in E}}\int_{\rho+1}^{i\infty}\int_{Z_j}^{Z_{t(j)}+1}f_{1,j}(\tau_1)\ov{f_{2,j}(\tau_2)}(\tau_1-\ov{\tau_2})^{k-2}\,d\tau_1\,d\ov{\tau_2}\;.$$
+
+We make a specific choice: we set $Z_j=i$ if $j\in E$ (and of course
+$Z_j=i\infty$ if $j\notin E$). Thus, if we set
+$$G(A_1,B_1;A_2,B_2)=\int_{A_1}^{B_1}\int_{A_2}^{B_2}f_{1,j}(\tau_1)\ov{f_{2,j}(\tau_2)}(\tau_1-\ov{\tau_2})^{k-2}\,d\tau_1\,d\ov{\tau_2}\;,$$
+we have
+$$(2i)^{k-1}r<f_1,f_2>_G=I+J_1+J_2+J_3\;,$$ with
+\begin{align*}
+  I&=\sum_{j\in E}G(\rho+1,i\infty;i,i+1)\\
+  J_1&=\sum_{j\in E,\ j\notin s(E)}G(\rho,i;i,0)\\
+  J_2&=\sum_{j\notin E,\ j\in s(E)}G(\rho,i;i\infty,i)\\
+  J_3&=\sum_{j\notin E,\ j\notin s(E)}G(\rho,i;i\infty,0)\;.
+\end{align*}
+Now by the usual transformation formulas, we have
+$$G_j(\rho,i;i,0)=G_{s(j)}(\rho+1,i;i,i\infty)\;,$$
+hence
+$$J_1=\sum_{j\in s(E),\ j\notin E}G(\rho+1,i;i,i\infty)\;,$$
+so
+$$J_1+J_2=\sum_{j\notin E,\ j\in s(E)}G(\rho+1,\rho;i,i\infty)\;.$$
+
+Of course, as usual
+$$G(A_1,B_1;A_2,B_2)=\sum_{0\le m\le k-2}(-1)^m\binom{k-2}{m}\int_{A_1}^{B_1}f_{1,j}(\tau)\tau^{k-2-m}\,d\tau\ov{\int_{A_2}^{B_2}f_{2,j}(\tau)\tau^m\,d\tau}\;.$$
+
+To summarize:
+\begin{align*}(2i)^{k-1}r<f_1,f_2>_G&=\sum_{j\in E}G(\rho+1,i\infty;i,i+1)+\sum_{j\notin E,\ j\in s(E)}G(\rho+1,\rho;i,i\infty)\\
+&\phantom{=}+\sum_{j\notin E,\ j\notin s(E)}G(\rho,i;i\infty,0)\;.\end{align*}
+
+\subsection{Petersson Products in Weight $1$}
+
+We must now consider the case $k=1$ and the cases where $k$ is half-integral.
+For $k=1$ we must compute integrals of the form
+$$I(F_1,F_2)=\int_{-1}^1\ov{F_2(\tau_2)}\,d\ov{\tau_2}\int_0^{i\infty}\dfrac{F_1(\tau_1)}{\tau_1-\ov{\tau_2}}\,d\tau_1\;.$$
+
+Setting $\tau_1=it$ we have
+$$I(F_1,F_2)=\int_{-1}^1\ov{F_2(\tau_2)}\,d\ov{\tau_2}J(F_1,i\ov{\tau_2})\;,$$
+with
+$$J(F_1,z)=\int_0^\infty \dfrac{F_1(it)}{t+z}\,dt\;.$$
+Note that $z=i\ov{\tau_2}=i(x-iy)=y+ix$ is such that $\Re(z)>0$.
+
+We now proceed as before: assume that
+$F_1(\tau)=q^{\al}\sum_{n\ge1}a(n)q^{n/w_1}$ and
+$G_1(\tau)=\tau^{-1}F_1(-1/\tau)=q^{\be}\sum_{n\ge1}b(n)q^{n/w_2}$,
+and set $t_0=(w_1/w_2)^{1/2}$. Then $J(F_1,z)=J_1(F_1,z)+J_2(F_1,z)$
+with
+$$J_1(F_1,z)=\int_{t_0}^\infty\dfrac{F_1(it)}{t+z}\,dt$$
+and
+\begin{align*}J_2(F_1,z)&=\int_{0}^{t_0}\dfrac{F_1(it)}{t+z}\,dt\\
+  &=\int_{1/t_0}^\infty \dfrac{(1/t)F_1(i/t)}{1+tz}\,dt\\
+  &=(i/z)\int_{1/t_0}^\infty \dfrac{(1/(it))F_1(-1/(it))}{t+1/z}\,dt\\
+  &=(i/z)\int_{1/t_0}^\infty \dfrac{G_1(it)}{t+1/z}\,dt\\
+  &=(i/z)J_1(G_1,1/z)\;.\end{align*}
+
+On the other hand, making the evident changes of variable:
+\begin{align*}J_1(F_1,z)&=\sum_{n\ge0}a(n)\int_{t_0}^\infty\dfrac{e^{-2\pi(\al+(n/w_1))t}}{t+z}\,dt\\
+    &=\sum_{n\ge0}e^{2\pi z(\al+n/w_1)}a(n)\int_{t_0+z}^\infty\dfrac{e^{-2\pi(\al+(n/w_1))t}}{t}\,dt\\
+    &=\sum_{n\ge0}e^{2\pi z(\al+n/w_1)}a(n)\int_{2\pi(\al+(n/w_1))(t_0+z)}^\infty \dfrac{e^{-t}}{t}\,dt\\
+    &=\sum_{n\ge0}e^{2\pi z(\al+n/w_1)}a(n)Ei(An+B)\;,
+\end{align*}
+where $Ei$ is the exponential integral, and
+$A=(2\pi/w_1)(t_0+z)$, $B=2\pi\al(t_0+z)$.
+
+\section{Using Atkin for Slash}
+
+\begin{proposition} Let $\ga=\psmm{A}{B}{C}{D}\in\G$, assume that
+$(N/(N,C),C)=1$, and set $g=(N,C)$ and $Q=N/g$. There exist an
+Atkin--Lehner matrix of the form $W_Q=\psmm{Qx}{y}{N}{Q}$,
+a matrix $\de=\psmm{a}{b}{c}{d}\in\G_0(N)$, an integer $v$ such that
+$\ga=W_Q\de\psmm{1/Q}{v/Q}{0}{1}$, and we have $d\equiv Q^{-1}D\pmod{N/Q}$,
+where $Q^{-1}$ is an inverse of $Q$ modulo $C$..\end{proposition}
+
+\Proof By assumption there exist $v$ and $w$ such that $Cv+Qw=1$. If we
+set $$W=\psmm{QA}{B-ADv}{NC/g}{QDw}$$ we check that
+that
+$$W\psmm{1/Q}{Dv/Q}{0}{1}=\psmm{A}{B}{C}{D}=\ga\;.$$
+Set $W_Q=\psmm{QADw}{(B-ADv)C/g}{N}{Q}$. This is clearly again an
+Atkin--Lehner matrix, and we compute that $W_Q^{-1}W=\psmm{a}{b}{c}{d}$ with
+$a=QA-(B-ADv)C^2/g$, $b=(B-ADv)(1-(C/g)Dw)$, $c=-NA(1-(C/g)Dw)$,
+and $d=-g(B-ADv)+QAD^2w^2$. We first note that this clearly belongs to
+$\G_0(N)$, and second that since $g=N/Q\mid C$ and $AD\equiv1\pmod{C}$ and
+$Qw\equiv1\pmod{C}$, we have $d\equiv wD\equiv Q^{-1}D\pmod{N/Q}$, proving
+the proposition.\fp
+
+Another result that we need is rationality of $F|_kW_Q$. We recall a few
+things. First, for any modular form $F$, $\Q(F)$ denotes the field generated
+by the coefficients of the Fourier expansion of $F$ at infinity.
+
+Second, if $Q\Vert N$ is a primitive divisor of $N$ (i.e., $(Q,N/Q)=1$),
+there exist unique \emph{primitive} characters $\chi_Q$ and $\chi_{N/Q}$
+with conductors dividing $Q$ and $N/Q$ respectively, such that $\chi$
+is equivalent to $\chi_Q\chi_{N/Q}$. For any primitive character such as
+$\chi_Q$, we denote by $g(\chi_Q)$ the Gauss sum associated to $\chi_Q$.
+
+Third, if $F\in M_k(\G_0(N),\chi)$, then in integral weight we have
+$F|_kW_Q\in M_k(\G_0(N),\ov{\chi_Q}\chi_{N/Q})$, and in half-integral weight
+we have $$F|_kW_Q\in M_k(\G_0(N),\ov{\chi_Q}\chi_{N/Q}\lgs{4Q}{.})\;.$$
+
+We need to define an important normalizing constant $C(k,\chi,W_Q)$ as follows:
+
+\begin{definition}\begin{enumerate}
+\item If $k$ is an even integer, $C(k,\chi,W_Q)=1/g(\chi_Q)$.
+\item If $k$ is an odd integer, $C(k,\chi,W_Q)=Q^{1/2}/g(\chi_Q)$.
+\item Assume now that $k$ is a half-integer. Define
+$A(k,\chi,Q)=Q^{1/4}/g(\chi_Q)$ if $k-1/2$ is odd,
+$A(k,\chi,Q)=Q^{3/4}/g(\chi_Q)$ otherwise. Define
+$s(k,W_Q)=i^{(x-1)/2}$ if $Q$ is odd, $s(k,W_Q)=1+(-1)^{k+y/2}i$ if $4\mid Q$.
+Finally, set $C(k,\chi,W_Q)=s(k,W_Q)A(k,\chi,Q)$.
+\end{enumerate}\end{definition}
+
+\begin{proposition} Let $F\in M_k(\G_0(N),\chi)$ with $k$ integral or half
+integral, set $K=\Q(F)$, let $Q\Vert N$ be a primitive divisor of $N$, and
+let $W_Q=\psmm{Qx}{y}{Nz}{Qt}$ be some Atkin--Lehner matrix.
+We have $\Q(C(k,\chi,W_Q)F|_kW_Q)=K$, where $C(k,\chi,W_Q)$ is the constant
+defined above.\end{proposition}
+
+\Proof In the integral weight case, this follows from a theorem of Shimura,
+see for instance a paper by Ohta. So assume $k\in1/2+\Z$ and let
+$F\in M_k(\G_0(N),\chi)$, so that if we set $\chi'=\chi\chi_{-4}^{k+1/2}$
+we have $G=F\th\in M_{k+1/2}(\G_0(N),\chi')$. By the integral weight case, we
+know that $C(k+1/2,\chi',W_Q)G|_{k+1/2}W_Q$ has coefficients in $K$.
+
+Now $W_Q=\psmm{x}{y}{(N/Q)z}{Qt}\psmm{Q}{0}{0}{1}$. Thus, by Section
+\ref{sec:theta} we have $\Q(\th|_{1/2}W_Q/C(\th,W_Q))=\Q$, where $C(\th,W_Q)$
+has three cases, but one cannot occur: if $2\mid (N/Q)z$ then
+$C(\th,W_Q)=\lgs{-4}{Qt}^{-1/2}Q^{1/4}$. If $2\nmid (N/Q)z$ then $4\mid Q$ so
+$\la=0$, hence $C(\th,W_Q)$ does exist and is equal to
+$(1-i)\lgs{-4}{(N/Q)z}^{-1/2}Q^{1/4}$. However, since $Qxt-(N/Q)yz=1$,
+$2\mid (N/Q)z$ implies that $Q$ is odd so that in fact $4\mid(N/Q)z$,
+so $Qt\equiv x\pmod4$ hence $C(\th,W_Q)=\lgs{-4}{x}^{-1/2}Q^{1/4}$ in that
+case. Similarly, $2\nmid(N/Q)z$ implies that $4\mid Q$ so
+$(N/Q)z\equiv -y\pmod4$, hence $C(\th,W_Q)=(1-i)\lgs{-4}{-y}^{-1/2}Q^{1/4}$
+in that case.
+
+Thus, if we set $C(k,\chi,W_Q)=C(k+1/2,\chi',W_Q)C(\th,W_Q)$ we have
+$$C(k,\chi,W_Q)F|_kW_Q=\dfrac{C(k+1/2,\chi',W_Q)G|_{k+1/2}W_Q}{\th_{1/2}W_Q/C(\th,W_Q)}\;,$$
+which has coefficients in $K$. To complete the proof, it is now enough to
+consider each factor. The power of $Q$ is equal to $Q^{1/4}$ if $k-1/2$ is odd,
+to $Q^{3/4}$ if $k-1/2$ is even. The Gauss sum is equal to $1/g(\chi_Q)$
+if $k-1/2$ is odd, to $1/g((\chi\chi_{-4})_Q)$ if $k-1/2$ is even.
+Now since $\chi$ is an even character, $\chi\chi_{-4}$ is never trivial,
+and since $\chi_{-4}$ takes only integer values,
+$J(\chi,\chi_{-4})\in\Q(\chi)\subset\Q(F)=K$. Thus, if $k-1/2$ is even,
+up to values of $\chi$, $1/g((\chi\chi_{-4})_Q)$ is equal to
+$1/(g(\chi_Q)g((\chi_{-4})_Q))$, giving again the factor $1/g(\chi_Q)$,
+and also the factor $1/i=-i$ if $k-1/2$ is even and $4\mid Q$.
+
+Finally, the additional theta factor gives $\lgs{-4}{x}^{-1/2}$ if $Q$ is odd,
+and $(1-i)\lgs{-4}{-y}^{-1/2}$ if $4\mid Q$, proving the proposition.\fp
+
+In particular, if we choose $W_Q=\psmm{Q}{1}{Nz}{Qt}$, we have $s(k,W_Q)=1$
+if $Q$ is odd and $s(k,W_Q)=1+(-1)^{k+1/2}i$ if $4\mid Q$. If $Q=N$ and
+we choose $W_N=\psmm{0}{-1}{N}{0}$, $Q$ is even so $s(k,W_N)=1+(-1)^{k-1/2}i$.
+If we choose $W_Q=\psmm{Q}{y}{N}{Qz}$, then $s(k,W_Q)=1$ if $Q$ is odd,
+and $s(k,W_Q)=1+(-1)^{k+y/2}i$ if $4\mid Q$ which is uniform with the case
+of $W_N$.
+
+\section{Eta Quotients}
+
+Proposition 5.9.2 of \cite{Coh-Str} tells us when an eta quotient
+of \emph{integral weight} is in some $M_k(\G_0(M),\chi)$. We now consider
+the case of $1/2$-integral weight. Thus we consider
+$f(\tau)=\prod_{m\mid N}\eta^{r_m}(m\tau)$ of weight
+$k=R/2$ with $R=\sum_{m\mid N}r_m$, and we assume that $R$ is odd.
+The conditions $f(\tau+1)=f(\tau)$ and $f(\tau/(N\tau+1))=(N\tau+1)^kf(\tau)$
+again imply $\sum_{m\mid N}mr_m\equiv0\pmod{24}$ and
+$\sum_{m\mid N}(N/m)r_m\equiv0\pmod{24}$. We choose
+$M$ as the lcm of the $m$ for which $r_m\ne0$ together with the
+denominator of $\sum_{m\mid N}r_m/(24m)$ and assume $M=N$. It is an amusing
+exercise to show that this implies that $4\mid N$.
+
+We now follow the proof of loc. cit.: let $\ga=\psmm{a}{b}{c}{d}\in\G_0(N)$,
+where we may assume $(a,6)=1$ and $c>0$. We have
+$$\eta(m\ga\tau)=\leg{c/m}{a}\exp((\pi i/12)(a(mb-c/m+3)))((c\tau+d)/i)^{1/2}\eta(\tau)$$
+so with $R$ as above and $P=\prod_{m\mid N}m^{r_m}$:
+$$f(\ga\tau)=\leg{c^R/P}{a}\exp((\pi i/12)aS(\ga))((c\tau+d)/i)^kf(\tau)$$
+with $S(\ga)=\sum_{m\mid N}(mb-c/m+3)r_m$.
+Now
+$$S(\ga)=b\sum_{m\mid N}mr_m-(c/N)N\sum_{m\mid N}r_m/m+3R\equiv 3R\pmod{24}$$
+by assumption. Furthermore $a$ is coprime to $c$ hence to $N$ and $P$, and
+$R$ is odd. Thus
+$$f(\ga\tau)=\leg{P}{a}\leg{c}{a}\exp((\pi i/4)aR)((c\tau+d)/i)^kf(\tau)\;.$$
+Since $ad\equiv1\pmod c$ and $4\mid N\mid c$, we have
+$\leg{c}{a}=\leg{c}{d}$.
+
+Since $c\ge0$, $\Im(\tau)>0$, and $k=R/2$, we have
+$$((c\tau+d)/i)^k=(c\tau+d)^k/i^k=e^{-i(\pi/4)R}(c\tau+d)^k\;,$$
+so
+$$f(\ga\tau)=\leg{P}{a}\leg{c}{d}\exp((\pi i/4)R(a-1))(c\tau+d)^k
+=\leg{P}{a}\leg{c}{d}i^{(a-1)k}(c\tau+d)^kf(\tau)\;.$$
+Thus
+$$v_{\th}^{-2k}f|_k\ga(\tau)=\leg{P}{a}i^{(a-1)k}\leg{-4}{a}^kf(\tau)\;.$$
+If $a\equiv1\pmod4$ the multiplier is
+$$\leg{P}{a}(-1)^{((a-1)/4)(2k)}=\leg{P}{a}(-1)^{(a-1)/4}\;,$$
+and $(-1)^{(a-1)/4}=\leg{2}{a}$. If $a\equiv-1\pmod4$, the multiplier is
+$$i^{(a-1)k+2k}=i^{(a+1)k}=(-1)^{((a+1)/4)(2k)}=(-1)^{(a+1)/4}\;,$$
+and $(-1)^{(a+1)/4}=\leg{2}{a}$. Thus in all cases the multiplier is
+$\leg{2P}{a}$. We conclude as in loc. cit. that this will be
+the character $\leg{8P}{d}$.
+
+\section{Simpler Eisenstein Series}
+
+\subsection{Definition}
+
+Let $f$ be a function from $(\Z/N\Z)^2$ to $C$ such that
+$f(c,d+\gcd(c,N))=f(c,d)$ (note that this makes sense). I claim that
+$$G_k(f)=\sump_{c,d}f(c,d)(c\tau+d)^{-k}\in M_k(\G_1(N))$$
+(for $k>2$ as usual). Indeed, if $\ga=\psmm{A}{B}{C}{D}\in \G_1(N)$
+then
+$$G_k(f)|_k\ga=\sump_{c,d}f(c,d)(c(A\tau+B)+d(C\tau+D))^{-k}\;,$$
+and $cA+dC\equiv c\pmod{N}$, $cB+dD\equiv d+cB\pmod{N}$, so
+$f(cA+dC,cB+dD)=f(c,cB+d)=f(c,d)$ by assumption.
+
+Let $\chi$ be a Dirichlet character modulo $N$. Define
+$$f_{\chi}(c,d)=\sum_{x\in(\Z/N\Z)^*}\chi(x)f(xc,x^{-1}d)\;.$$
+As before,
+$G_k(f_{\chi})|_k\ga=\sum_{c,d}f_{\chi}(cD-dC,-cB+dA)(c\tau+d)^{-k}$.
+If $\ga=\psmm{A}{B}{C}{D}\in\G_0(N)$, we have
+\begin{align*}f_{\chi}(cD-dC,-cB+dA)&=f_{\chi}(cD,-cB+dA)\\
+&=\sum_x\chi(x)f(xcD,-x^{-1}cB+x^{-1}dA)\\
+&=\chi(A)\sum_y\chi(y)f(yc,-cBDy^{-1}+dADy^{-1})\end{align*}
+Now since $AD-BC=1$ ww have $AD\equiv1\pmod N$,
+so $-cBDy^{-1}+dADy^{-1}\equiv dy^{-1}\pmod{\gcd(c,N)}$
+hence by the assumption on $f$ we have
+$f(yc,-cBDy^{-1}+dADy^{-1})=f(yc,y^{-1}d)$, so finally
+$G_k(f_{\chi})|_k\ga=\chi(A)G_k(f|_{\chi})$, hence
+$G_k(f_{\chi})\in M_k(\G_0(N),\ov{\chi})$.
+
+\subsection{Fourier Expansions}
+
+As usual, we express $G_k(f_{\chi})$ in terms of the
+$G_k(m_1,m_2)\in M_k(\G(N))$. We have
+\begin{align*}G_k(f_{\chi})&=\sum_{(m_1,m_2)\in(\Z/N\Z)^2}f_{\chi}(m_1,m_2)G_k(m_1,m_2)\\
+&=\sum_{m_1\in(\Z/N\Z)}\sum_{m_3\bmod{\gcd(m_1,N)}}f_{\chi}(m_1,m_3)
+\sum_{m_2\in(Z/N\Z), m_2\equiv m_3\pmod{\gcd(m_1,N)}}G_k(m_1,m_2)\\
+&=\sum_{n\ge0}a(n)q^{n/N}\;,\end{align*}
+where for $n>0$
+$$a(n)=\sum_{m_1\bmod N}\sum_{m\mid n, n/m\equiv m_1\pmod{N}}\sign(m)m^{k-1}\sum_{m_3\bmod{\gcd(m_1,N)}}f_{\chi}(m_1,m_3)S(m,m_1,m_3)\;,$$
+where, if we set $N_1=N/\gcd(m_1,N)$:
+$$S(m,m_1,m_3)=\sum_{m_2\equiv m_3\pmod{\gcd(m_1,N)}}\z_N^{mm_2}
+=\z_N^{mm_3}\sum_{q\mod N_1}\z_{N_1}^{mq}=N_1\z_N^{mm_3}\delta_{m/N_1}\;.$$
+Thus $N_1\mid m$, hence $N_1\mid n$ so
+\begin{align*}a(n)&=\sum_{\substack{m_1\bmod N\\N/\gcd(m_1,N)\mid n}}(N/\gcd(m_1,N))^k\\
+  &\phantom{=}\sum_{\substack{m'\mid n/(N/\gcd(m_1,N))\\n/(N/\gcd(m_1,N))/m'\equiv m_1\pmod{N}}}\sign(m'){m'}^{k-1}\sum_{m_3\bmod{\gcd(m_1,N)}}f_{\chi}(m_1,m_3)\z_{\gcd(m_1,N)}^{m'm_3}\\
+  &=\sum_{m'\mid n}\sign(m')m'^{k-1}\sum_{\substack{m_1\bmod N\\C(m_1)}}(N/\gcd(m_1,N))^k\sum_{m_3\bmod{\gcd(m_1,N)}}f_{\chi}(m_1,m_3)\z_{\gcd(m_1,N)}^{m'm_3};,\end{align*}
+where $C(m_1)$ are the following conditions:
+
+$N/\gcd(m_1,N)\mid (n/m')$ and $n/m'/(N/\gcd(m_1,N))\equiv m_1\pmod{N}$.
+
+This second condition is equivalent to
+$(n/m')\gcd(m_1,N)\equiv m_1N\pmod{N^2}$. Clearly $N\gcd(m_1,N)$ divides
+both $m_1N$ and $N^2$, so it divides the LHS, so $N\mid n/m'$. In particular
+we deduce, as can be expected, that $N\mid n$ so the expansion is only in
+powers of $e^{2\pi i\tau}$, so changing variable names:
+$$a(nN)=\sum_{m\mid n}\sign(m)m^{k-1}\kern-40pt\sum_{\substack{m_1\bmod N\\(n/m)\gcd(m_1,N)\equiv m_1\pmod{N}}}(N/\gcd(m_1,N))^k\kern-20pt\sum_{m_3\bmod{\gcd(m_1,N)}}f_{\chi}(m_1,m_3)\z_{\gcd(m_1,N)}^{mm_3}\;.$$
+
+\medskip
+
+Consider now the ``basic'' function $f=f_{c_0,d_0}$ defined by $f(c,d)=1$ if
+$c\equiv c_0\pmod{N}$ and $d\equiv d_0\pmod{\gcd(c_0,N)}$.
+
+ Thus
+\begin{align*}f_{\chi}(c,d)&=\sum_{x\bmod{^*N}}\chi(x)f(xc,x^{-1}d)\\
+  &=\sum_{\substack{x\bmod^{*N}\\xc\equiv c_0\pmod{N}\\x^{-1}d\equiv d_0\pmod{\gcd(c_0,N)}}}\chi(x)\;\end{align*}
+
+If $y$ is coprime to $N$ and we change $(c_0,d_0)$ into $(c_0y,d_0y^{-1})$,
+since $\gcd(c_0y,N)=\gcd(c_0,N)$ the congruences are
+$(xy^{-1})c\equiv c_0\pmod N$ and $x^{-1}yd\equiv d_0\pmod{\gcd(c_0,N)}$,
+so the corresponding function $f_{\chi}$ is multiplied by $\chi(y)$, i.e.,
+is proportional. Writing $c_0u+Nv=g_0:=\gcd(c_0,N)$, we have
+$c_0(u+\la N/g_0)+N(v-\la c_0/g_0)=g_0$, and since $(c_0/g_0)u+(N/g_0)v=1$
+we have $\gcd(u,N/g_0)=1$ so we can find $\la$ such that $y=u+\la N/g_0$
+is coprime to anything we want, in particular to $N$, and we will have
+$c_0y\equiv g_0\pmod{N}$. We may therefore assume that $c_0=g_0\mid N$,
+so we only use $g_0$ and not $c_0$.
+
+  Thus $f_{\chi}(c,d)\ne0$ implies $\gcd(c,N)=g_0$ and
+$\gcd(d,g_0)=\gcd(d_0,g_0):=h_0$. If this is satisfied, the
+  conditions on $x$ are
+  \begin{align*}
+    x&\equiv (c/g_0)^{-1}\pmod{N/g_0}\\
+    x&\equiv (d/h_0)(d_0/h_0)^{-1}\pmod{g_0/h_0}\;.
+  \end{align*}
+
+  \medskip
+
+$$\sum_{m_3\bmod\gcd(m_1,N)}f_{\chi}(m_1,m_3)\z_{\gcd(m_1,N)}^{mm_3}=
+  \sum_{x\bmod{{}^*N}}\chi(x)\sum_{m_3\bmod\gcd(m_1,N)}f(xm_1,x^{-1}m_3)\z_{\gcd(m_1,N)}^{mm_3}\;.$$
+  The inner expression vanishes unless $m_3\equiv xd_0\pmod{\gcd(m_1,N)}$,
+  so the inner sum is equal to $f(xm_1,d_0)\z_{\gcd(m_1,N)}^{mxd_0}$,
+  so the whole sum is equal to
+  $$\sum_{\substack{x\bmod{{}^*N}\\xm_1\equiv g_0\pmod{N}}}\chi(x)\z_{\gcd(m_1,N)}^{mxd_0}\;.$$
+  We must therefore have $\gcd(m_1,N)=g_0$, and the sum is equal
+  to
+  $$\sum_{\substack{x\bmod{{}^*N}\\x\equiv (m_1/g_0)^{-1}\pmod{N/g_0}}}
+    \chi(x)\z_{g_0}^{mxd_0}\;.$$
+
+    Since $\gcd(m_1,N)=g_0$ is fixed, in the sum for $a(nN)$ we thus have
+    a single value for $m_1$ which is $m_1=(n/m)g_0$ with the condition
+    $\gcd((n/m)g_0,N)=g_0$, in other words $\gcd(n/m,N/g_0)=1$, so
+
+    $$a(nN)=(N/g_0)^k\sum_{\substack{m\mid n\\\gcd(n/m,N/g_0)=1}}\sign(m)m^{k-1}
+    \sum_{\substack{x\bmod{{}^*N}\\x\equiv (n/m)^{-1}\pmod{N/g_0}}}
+    \chi(x)\z_{g_0}^{mxd_0}\;.$$
+
+When $m$ is changed into $-m$, $x$ is changed into $-x$, so the
+exponent of $\z_{g_0}$ is unchanged, the inner sum is multiplied by $\chi(-1)$,
+and $\sign(m)m^{k-1}$ by $(-1)^k=\chi(-1)$, hence we can restrict to $m>0$ and
+
+    $$a(nN)=2(N/g_0)^k\sum_{\substack{m\mid n\\\gcd(n/m,N/g_0)=1}}m^{k-1}
+    \sum_{\substack{x\bmod{{}^*N}\\x\equiv (n/m)^{-1}\pmod{N/g_0}}}
+    \chi(x)\z_{g_0}^{mxd_0}\;,$$
+with the understanding that we only take positive divisors of $n$.
+
+Recall that this corresponds to the basic function $f$ corresponding to
+$(g_0,d_0)$. Let $y$ be coprime to $g_0$, and note that
+$\gcd(g_0,yd_0)=\gcd(g_0,d_0)$. Thus, keeping $g_0$ fixed we write
+$a_{d_0}$ instead of $a$, and $a_{yd_0}$ is given by the same formula as $a_{d_0}$ except that $mxd_0$ is changed into $mxyd_0$. Thus, we can set
+$$b(n)=\sum_{y\bmod{^*{}g_0}}\z_{g_0}^{yj}a_{yd_0}(nN)\;,$$
+and we thus have
+$$b(n)=2(N/g_0)^k\sum_{\substack{m\mid n\\\gcd(n/m,N/g_0)=1}}m^{k-1}
+    \sum_{\substack{x\bmod{{}^*N}\\x\equiv (n/m)^{-1}\pmod{N/g_0}}}
+    \chi(x)\sum_{y\bmod{^*{}g_0}}\z_{g_0}^{y(j+mxd_0)}\;.$$
+
+The inner sum is $\Tr_{\Q(\z_{g_0})/\Q}\z_{g_0}^{j+mxd_0}$, so by
+Exercise 8.10 of \cite{Coh-Str}, if we set $g=\gcd(g_0,j+mxd_0)$, it
+is equal to $\sum_{e\mid g}\mu(eg_0/g)(g/e)$.
+
+    \medskip
+
+    A similar computation shows that
+    $$a(0)=-\sum_{m_3\bmod N}f_{\chi}(0,m_3)Q_k(\z_N^{m_3})\;,$$
+    so for the basic function we have $a(0)=0$ unless $c_0=0$ (or $g_0=N$),
+ and in that case
+
+    $$a(0)=-\sum_{x\bmod{{}^*N}}\chi(x)Q_k(\z_N^{d_0x})\;.$$
+
+The corresponding $b(0)$ is equal to $0$ unless $g_0=N$, in which case
+\begin{align*}b(0)&=-\sum_{x\bmod{{}^*N}}\chi(x)\sum_{y\bmod{{}^*N}}\z_N^{yj}Q_k(\z_N^{d_0xy})\\
+&=\sum_{z\bmod{{}^*N}}\chi(z)Q_k(\z_N^{d_0z})\sum_{y\bmod{{}^*N}}\ov{\chi}(y)\z_N^{yj}\;.\end{align*}
+
+Note that we may also assume that $d_0$ is defined modulo $\gcd(g_0,N/g_0)$
+and that $\gcd(d_0,g_0,N/g_0)=1$ (need to justify this).
+
+\bigskip
+
+\begin{thebibliography}{14}
+\bibitem{Coh1} H.~Cohen, {\it Number Theory vol I: Tools and Diophantine
+Equations\/}, Graduate Texts in Math.~{\bf 239}, Springer-Verlag (2007).
+\bibitem{Coh2} H.~Cohen, {\it Number Theory vol II: Analytic and Modern
+Tools\/}, Graduate Texts in Math.~{\bf 240}, Springer-Verlag (2007).
+\bibitem{Coh-Str} H.~Cohen and F.~Str\"omberg, {\it Modular Forms: A Classical
+Approach\/}, Graduate Series in Math.~{\bf 179}, American Math.~Soc.~(2017).
+\end{thebibliography}
+
+\end{document}
