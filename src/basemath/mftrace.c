@@ -7127,11 +7127,15 @@ mf_eisendec(GEN mf, GEN F, long prec)
 {
   GEN B = liftpol_shallow(mfeisensteindec(mf, F)), v = variables_vecsmall(B);
   GEN Mvecj = obj_check(mf, MF_EISENSPACE);
-  long l = lg(v), i, ord;
-  if (lg(Mvecj) < 5) Mvecj = gel(Mvecj,1);
-  ord = itou(gel(Mvecj,4));
+  long l = lg(v), i;
+  if (lg(Mvecj) == 3) Mvecj = gel(Mvecj,1);
   for (i = 1; i < l; i++)
-    if (v[i] != 1) { B = gsubst(B, v[i], rootsof1u_cx(ord, prec)); break; }
+    if (v[i] != 1)
+    {
+      long ord = mfcharorder_canon(MF_get_CHI(mf));
+      B = gsubst(B, v[i], rootsof1u_cx(ord, prec));
+      break;
+    }
   return B;
 }
 
@@ -7768,7 +7772,7 @@ mfgaexpansion_i(GEN mf, GEN B0, GEN ga, long n, long prec)
   hashtable *H;
 
   Mvecj = obj_checkbuild(mf, MF_EISENSPACE, &mfeisensteinspaceinit);
-  if (lg(Mvecj) < 5) { E = gel(Mvecj, 2); Mvecj = gel(Mvecj, 1); }
+  if (lg(Mvecj) == 3) { E = gel(Mvecj, 2); Mvecj = gel(Mvecj, 1); }
   vecj = gel(Mvecj, 3);
   l = lg(vecj);
   B = cgetg(l, t_COL);
@@ -7942,7 +7946,7 @@ mfgaexpansion(GEN mf, GEN F, GEN ga, long n, long prec)
       return mfgaexpansionatkin(mf, F, c, d, Q, n, prec);
   }
   Mvecj = obj_checkbuild(mf, MF_EISENSPACE, &mfeisensteinspaceinit);
-  precnew = (lg(Mvecj) < 5)? prec + nbits2extraprec(n >> 1): prec;
+  precnew = (lg(Mvecj) == 3)? prec + nbits2extraprec(n >> 1): prec;
   if (!EF) EF = mf_eisendec(mf, F, precnew);
   res = mfgaexpansion_i(mf, EF, ga, n, precnew);
   return precnew == prec ? res : gprec_wtrunc(res, prec);
@@ -9318,7 +9322,7 @@ RgVV_to_FlxV(GEN v, ulong p)
   return w;
 }
 
-GEN
+static GEN
 mfeisensteinspaceinit_i(long N, long k, GEN CHI)
 {
   GEN E, vCHI, vFK, nchi, vA, D, M, Ml, Minv, vj, P, vz, z = NULL;
@@ -9393,7 +9397,7 @@ END:
   return mkvec3(gel(z,1), vj, Minv);
 }
 /* true mf */
-static GEN
+GEN
 mfeisensteinspaceinit(GEN mf)
 {
   pari_sp av = avma;
@@ -9421,11 +9425,10 @@ static GEN
 mfeisensteindec(GEN mf, GEN F)
 {
   pari_sp av = avma;
-  GEN M, Mindex, Mvecj, V, B, CHI;
-  long o, ord;
+  GEN M, Mindex, Mvecj, V, B;
 
   Mvecj = obj_checkbuild(mf, MF_EISENSPACE, &mfeisensteinspaceinit);
-  if (lg(Mvecj) < 5)
+  if (lg(Mvecj) == 3)
   {
     GEN E, e = gel(Mvecj,2), gkE = gel(e,1);
     long dE = itou(gel(e,4));
@@ -9437,19 +9440,7 @@ mfeisensteindec(GEN mf, GEN F)
   M = gel(Mvecj, 2);
   if (lg(M) == 1) return cgetg(1, t_VEC);
   Mindex = gel(Mvecj, 1);
-  ord = itou(gel(Mvecj,4));
   V = mfcoefs(F, Mindex[lg(Mindex)-1]-1, 1); settyp(V, t_COL);
-  CHI = mf_get_CHI(F);
-  o = mfcharorder_canon(CHI);
-  if (o > 1 && o != ord)
-  { /* convert Mod(.,polcyclo(o)) to Mod(., polcyclo(N)) for o | N,
-     * o and N both != 2 (mod 4) */
-    GEN z, P = gel(M,4); /* polcyclo(ord) */
-    long vt = varn(P);
-    z = gmodulo(pol_xn(ord/o, vt), P);
-    if (ord % o) pari_err_TYPE("mfeisensteindec", V);
-    V = gsubst(liftpol_shallow(V), vt, z);
-  }
   B = Minv_RgC_mul(M, vecpermute(V, Mindex));
   return gerepileupto(av, B);
 }
