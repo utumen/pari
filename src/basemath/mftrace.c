@@ -2483,18 +2483,18 @@ myh(long D)
 
 /*************************************************************************/
 /*                          TRACE FORMULAS                               */
-/* CHIP primitive, initialize for t_POLMOD output */
+/* initialize for t_POLMOD output */
 static GEN
-mfcharinit(GEN CHIP)
+mfcharinit(GEN CHI)
 {
-  long n, o, l, vt, N = mfcharmodulus(CHIP);
+  long n, o, l, vt, N = mfcharmodulus(CHI);
   GEN c, v, V, G, Pn;
   if (N == 1) return mkvec2(mkvec(gen_1), pol_x(0));
-  G = gel(CHIP,1);
-  v = ncharvecexpo(G, znconrey_normalized(G, gel(CHIP,2)));
+  G = gel(CHI,1);
+  v = ncharvecexpo(G, znconrey_normalized(G, gel(CHI,2)));
   l = lg(v); V = cgetg(l, t_VEC);
-  o = mfcharorder(CHIP);
-  Pn = mfcharpol(CHIP); vt = varn(Pn);
+  o = mfcharorder(CHI);
+  Pn = mfcharpol(CHI); vt = varn(Pn);
   if (o <= 2)
   {
     for (n = 1; n < l; n++)
@@ -8689,9 +8689,11 @@ mycharexpo(GEN v, long n)
   if (ind <= 0) ind += N;
   return CHIvec_expo(v)[ind];
 }
+#if 0
 /* faster than mfcharparity */
 static long
 CHIvec_parity(GEN v) { return mycharexpo(v,-1) ? -1: 1; }
+#endif
 /**********************************************************************/
 /* Fourier expansions of Eisenstein series                            */
 /**********************************************************************/
@@ -9178,34 +9180,6 @@ znstar_get_expo(GEN G)
   return (lg(cyc) == 1)? 1: itou(gel(cyc,1));
 }
 
-static GEN
-mfeisenstein2pure(long k, GEN CHI1, GEN CHI2, long ord, GEN P, long lim)
-{
-  GEN c, V = cgetg(lim+2, t_COL);
-  long n;
-  c = mfeisenstein2_0(k, CHI1, CHI2, ord);
-  if (P) c = grem(c, P);
-  gel(V,1) = c;
-  for (n=1; n <= lim; n++)
-  {
-    c = sigchi2(k, CHI1, CHI2, n, ord);
-    if (P) c = grem(c, P);
-    gel(V,n+1) = c;
-  }
-  return V;
-}
-
-static GEN
-expandbd(GEN V, long d)
-{
-  long L, n, nd;
-  GEN W;
-  if (d == 1) return V;
-  L = lg(V)-1; W = zerocol(L); /* nd = n/d */
-  for (n = nd = 0; n < L; n += d, nd++) gel(W, n+1) = gel(V, nd+1);
-  return W;
-}
-
 static void
 update_Mj(GEN *M, GEN *vecj, GEN *pz, ulong p)
 {
@@ -9226,16 +9200,35 @@ mkF2bd(long d, long lim)
 }
 
 static GEN
-mkM(GEN vj, GEN vFK, long lim)
+mkM(long N, long k, GEN CHI, GEN vj, GEN vFK, GEN vA, long lim)
 {
-  long j, l = lg(vj), L = lim+1;
-  GEN M = cgetg(l, t_MAT);
+  long j, lA = lg(vA), l = lg(vj), NCHI = mfcharmodulus(CHI);
+  GEN VCHI = mfcharinit(CHI), M = cgetg(l, t_MAT);
   for (j = 1; j < l; j++)
   {
-    GEN E1, E2;
-    parse_vecj(gel(vj,j), &E1,&E2);
-    E1 = RgX_to_RgC(E1, L);
-    gel(M,j) = E1;
+    GEN S, c = gel(vj,j);
+    if (typ(c) != t_VECSMALL)
+      S = mftocol(c, lim, 1);
+    else
+    {
+      long A, l = c[1], a = c[2], b = c[3];
+      GEN S, v1 = gel(vFK, l), v2 = gel(vFK, k-l);
+      for (S = NULL, A = 1; A < lA; A++)
+      {
+        GEN s, f1, f2;
+        if (!vA[A]) continue;
+        f1 = gel(v1, Fl_mul(A, a, N) + 1); if (!f1) continue;
+        f2 = gel(v2, Fl_mul(A, b, N) + 1); if (!f2) continue;
+        s = RgX_to_RgC(RgXn_mul(f1, f2, lim), lim);
+        if (NCHI != 1)
+        {
+          GEN z = gel(gel(VCHI,1), A % NCHI);
+          if (!isint1(z)) s = RgC_Rg_mul(s, z);
+        }
+        S = S? RgC_add(S, s): s;
+      }
+    }
+    gel(M,j) = S;
   }
   return M;
 }
@@ -9290,7 +9283,7 @@ Fanall(long N, long k, GEN vmk, long n)
     gel(V, t + 1) = addii(gel(V, t + 1), mk);
     gel(V, tm) = odd(k) ? subii(gel(V, tm), mk) : addii(gel(V, tm), mk);
   }
-  if (k == 2) gel(V, 1) = subii(gel(V, 1), shifti(sumdiv(utoi(n)), 1));
+  if (k == 2) gel(V, 1) = subii(gel(V, 1), utoi(zv_sum(L)*2));
   return V;
 }
 
@@ -9398,8 +9391,8 @@ GEN
 mfeisensteinspaceinit_i(long N, long k, GEN CHI)
 {
   GEN E, vCHI, vFK, nchi, vA, D, M, Ml, Minv, vj, P, vz, z = NULL;
-  long i, l, lD, lim, ord, NCHI, dim = mffulldim(N, k, CHI);
-  ulong r, p, flN = (N <= 2);
+  long i, l, maxA, lD, lim, ord, NCHI, dim = mffulldim(N, k, CHI);
+  ulong r, p;
 
   if (!dim) retmkvec3(cgetg(1,t_VECSMALL),
                       mkvec2(cgetg(1,t_MAT),gen_1),cgetg(1,t_VEC));
@@ -9419,6 +9412,8 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
   Ml = QabM_to_Flm(M, r, p); settyp(Ml, t_VEC);
   D = mydivisorsu(N); lD = lg(D);
   vA = coprimes_zv(N);
+  maxA = (N <= 2) ? 1: N/2;
+  setlg(vA, maxA);
   vFK = const_vec(k-1, NULL);
   for (l = 1; l <= k/2; l++)
   {
@@ -9437,7 +9432,7 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
         long A;
         GEN S;
         if (ugcd(b, g) > 1) continue;
-        for (S = NULL, A = 1; A <= flN ? 1 : N/2; A++)
+        for (S = NULL, A = 1; A <= maxA; A++)
         {
           GEN s, f1, f2;
           if (!vA[A]) continue;
@@ -9462,7 +9457,7 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
   if (!z) update_Mj(&Ml, &vj, &z, p);
   if (lg(vj) - 1 < dim) return NULL;
 END:
-  M = mkM(vj, vFK, lim);
+  M = mkM(N, k, CHI, vj, vFK, vA, lim);
   Minv = QabM_Minv(rowpermute(M, gel(z,1)), P, ord);
   return mkvec3(gel(z,1), vj, Minv);
 }
