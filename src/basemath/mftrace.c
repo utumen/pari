@@ -9219,7 +9219,7 @@ mkM(long N, long k, GEN CHI, GEN vj, GEN vFK, GEN vA, long lim)
         if (!vA[A]) continue;
         f1 = gel(v1, Fl_mul(A, a, N) + 1); if (!f1) continue;
         f2 = gel(v2, Fl_mul(A, b, N) + 1); if (!f2) continue;
-        s = RgX_to_RgC(RgXn_mul(f1, f2, lim), lim);
+        s = RgV_mul_RgXn(f1, f2);
         if (NCHI != 1)
         {
           GEN z = gel(gel(VCHI,1), A % NCHI);
@@ -9228,7 +9228,7 @@ mkM(long N, long k, GEN CHI, GEN vj, GEN vFK, GEN vA, long lim)
         S = S? RgC_add(S, s): s;
       }
     }
-    gel(M,j) = S;
+    gel(M,j) = S; settyp(S, t_COL);
   }
   return M;
 }
@@ -9274,7 +9274,7 @@ Fan(long N, long k, long a, GEN vmk, long n)
 static GEN
 Fanall(long N, long k, GEN vmk, long n)
 {
-  GEN L = mydivisorsu(n), V = cgetg(N + 1, t_COL);
+  GEN L = mydivisorsu(n), V = zerocol(N);
   long i, l = lg(L);
   for (i = 1; i < l; i++)
   {
@@ -9359,7 +9359,7 @@ FKall(long N, long k, long lim)
 {
   GEN Vall = cgetg(N + 1, t_VEC), vmk, M = cgetg(lim + 2, t_MAT);
   long a, n;
-  vmk = vecpowuu(lim, k); /* FIXME */
+  vmk = vecpowuu(lim, k-1); /* FIXME */
   gel(M, 1) = Fa0all(N, k);
   for (n = 1; n <= lim; n++) gel(M, n + 1) = Fanall(N, k, vmk, n);
   M = shallowtrans(M);
@@ -9413,7 +9413,7 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
   D = mydivisorsu(N); lD = lg(D);
   vA = coprimes_zv(N);
   maxA = (N <= 2) ? 1: N/2;
-  setlg(vA, maxA);
+  setlg(vA, maxA+1);
   vFK = const_vec(k-1, NULL);
   for (l = 1; l <= k/2; l++)
   {
