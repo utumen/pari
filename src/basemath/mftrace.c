@@ -9223,7 +9223,7 @@ mkM(long N, long k, GEN CHI, GEN vj, GEN vFK, GEN vA, long lim)
         if (!vA[A]) continue;
         f1 = gel(v1, Fl_mul(A, a, N) + 1); if (!f1) continue;
         f2 = gel(v2, Fl_mul(A, b, N) + 1); if (!f2) continue;
-        s = RgV_mul_RgXn(f1, f2);
+        s = RgX_to_RgC(RgXn_mul(f1, f2, lim+1), lim+1);
         if (NCHI != 1)
         {
           GEN z = gel(gel(VCHI,1), A % NCHI);
@@ -9295,32 +9295,30 @@ Fa0all(long N, long k)
 static GEN
 FKall(long N, long k, long lim)
 {
-  GEN Vall = cgetg(N + 1, t_VEC), vmk, M = cgetg(lim + 2, t_MAT);
+  GEN M = cgetg(lim+2, t_MAT), vmk = vecpowuu(lim, k-1); /* FIXME */
   long a, n;
-  vmk = vecpowuu(lim, k-1); /* FIXME */
   gel(M, 1) = Fa0all(N, k);
   for (n = 1; n <= lim; n++) gel(M, n+1) = Fanall(N, k, vmk, n);
-  M = shallowtrans(M);
-  for (a = 0; a < N; a++)
+  M = shallowtrans(M); settyp(M, t_VEC);
+  if (odd(k))
   {
-    GEN v;
-    if (odd(k) && (a == 0 || 2*a == N)) v = NULL; /* sentinel */
-    else v = gel(M, a + 1);
-    gel(Vall, a + 1) = v;
+    gel(M,1) = NULL; /* identically 0 */
+    if (!odd(N)) gel(M, N/2+1) = NULL;
   }
-  return Vall;
+  for (a = 1; a <= N; a++)
+    if (gel(M,a)) gel(M,a) = RgV_to_RgX(gel(M,a), 0);
+  return M;
 }
 
 static GEN
-RgVV_to_FlxV(GEN v, ulong p)
+RgXV_to_FlxV(GEN v, ulong p)
 {
   long i, l;
   GEN w = cgetg_copy(v,&l);
   for (i = 1; i < l; i++)
   {
     GEN a = gel(v,i);
-    if (a) a = Flv_to_Flx(RgV_to_Flv(a, p), 0);
-    gel(w,i) = a;
+    gel(w,i) = a? RgX_to_Flx(a,p): NULL;
   }
   return w;
 }
@@ -9356,10 +9354,10 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
   for (l = 1; l <= k/2; l++)
   {
     GEN v1, v2;
-    gel(vFK, l) = v1 = FKall(N, l, lim); v1 = RgVV_to_FlxV(v1, p);
+    gel(vFK, l) = v1 = FKall(N, l, lim); v1 = RgXV_to_FlxV(v1, p);
     if (2*l != k)
     {
-      gel(vFK, k - l) = v2 = FKall(N, k - l, lim); v2 = RgVV_to_FlxV(v2, p);
+      gel(vFK, k - l) = v2 = FKall(N, k - l, lim); v2 = RgXV_to_FlxV(v2, p);
     }
     else v2 = v1;
     for (i = 1; i < lD; i++)
