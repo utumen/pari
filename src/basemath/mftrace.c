@@ -7708,7 +7708,7 @@ shift_M(GEN M, GEN Valpha, long w)
   }
   return almin;
 }
-static GEN mfeisensteinspaceinit(GEN NK);
+GEN mfeisensteinspaceinit(GEN NK);
 #if 0
 /* ga in M_2^+(Z)), n >= 0 */
 static GEN
@@ -9344,13 +9344,13 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
 
   vj = E = mfeisensteinbasis(N, k, CHI);
   M = mfvectomat(E, lim-1, 1);
-  if (lg(E)-1 == dim) { z = QabM_indexrank(M,P,ord); goto END; }
-  Ml = QabM_to_Flm(M, r, p);
-  D = mydivisorsu(N); lD = lg(D);
   vA = coprimes_zv(N);
   maxA = (N <= 2) ? 1: N/2;
   setlg(vA, maxA+1);
   vFK = const_vec(k-1, NULL);
+  if (lg(E)-1 == dim) { z = QabM_indexrank(M,P,ord); goto END; }
+  Ml = QabM_to_Flm(M, r, p);
+  D = mydivisorsu(N); lD = lg(D);
   for (l = 1; l <= k/2; l++)
   {
     GEN v1, v2;
