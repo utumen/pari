@@ -9322,7 +9322,7 @@ RgVV_to_FlxV(GEN v, ulong p)
   return w;
 }
 
-static GEN
+GEN
 mfeisensteinspaceinit_i(long N, long k, GEN CHI)
 {
   GEN E, vCHI, vFK, nchi, vA, D, M, Ml, Minv, vj, P, vz, z = NULL;
@@ -9344,7 +9344,7 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
   vj = E = mfeisensteinbasis(N, k, CHI);
   M = mfvectomat(E, lim-1, 1);
   if (lg(E)-1 == dim) { z = QabM_indexrank(M,P,ord); goto END; }
-  Ml = QabM_to_Flm(M, r, p); settyp(Ml, t_VEC);
+  Ml = QabM_to_Flm(M, r, p);
   D = mydivisorsu(N); lD = lg(D);
   vA = coprimes_zv(N);
   maxA = (N <= 2) ? 1: N/2;
@@ -9382,7 +9382,7 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
           S = S? Flv_add(S, s, p): s;
         }
         if (!S) continue;
-        Ml = shallowconcat(Ml, S);
+        Ml = vec_append(Ml, S);
         vj = shallowconcat(vj, mkvecsmall3(l, a, b));
         if (lg(vj)-1 >= dim) update_Mj(&Ml, &vj, &z, p);
         if (lg(vj)-1 == dim) goto END;
