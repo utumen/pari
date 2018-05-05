@@ -9275,17 +9275,20 @@ Fanall(long N, long k, GEN vmk, long n)
 static GEN
 Fa0all(long N, long k)
 {
-  GEN Qk = RgX_Rg_mul(bernpol(k, 0), gdivgs(powuu(N, k-1), -k));
-  GEN V = cgetg(N + 1, t_COL);
+  GEN z, V, Qk = gdivgs(RgX_rescale(bernpol(k,0), utoipos(N)), -k*N);
   long a;
-  for (a = 0; a <= N/2; a++)
+  switch(k) /* a = 0 */
   {
-    GEN c;
-    gel(V, a+1) = c = gsubst(Qk, 0, sstoQ(a, N));
-    if (a) gel(V, N-a+1) = odd(k)? gneg(c): c;
+    case 1:  z = gen_0; break;
+    case 2:  z = gadd(gel(Qk,2), sstoQ(1, 12)); break;
+    default: z = gel(Qk,2); break;
   }
-  if (k == 1) gel(V, 1) = gen_0;
-  if (k == 2) gel(V, 1) = gadd(gel(V, 1), sstoQ(1, 12));
+  V = cgetg(N+1, t_COL); gel(V, 1) = z;
+  for (a = 1; a <= N/2; a++)
+  {
+    gel(V, a+1) = z = poleval(Qk, utoipos(a));
+    gel(V, N-a+1) = odd(k)? gneg(z): z;
+  }
   return V;
 }
 
@@ -9296,7 +9299,7 @@ FKall(long N, long k, long lim)
   long a, n;
   vmk = vecpowuu(lim, k-1); /* FIXME */
   gel(M, 1) = Fa0all(N, k);
-  for (n = 1; n <= lim; n++) gel(M, n + 1) = Fanall(N, k, vmk, n);
+  for (n = 1; n <= lim; n++) gel(M, n+1) = Fanall(N, k, vmk, n);
   M = shallowtrans(M);
   for (a = 0; a < N; a++)
   {
