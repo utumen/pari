@@ -9518,6 +9518,53 @@ FKagamma(long N, long k, long a, GEN gamma, long lim)
   return gerepilecopy(ltop, W);
 }
 
+static GEN
+myprodmod(GEN V1, GEN V2)
+{
+  GEN V;
+  long N = lg(V1) - 1, n;
+  if (lg(V2) != N + 1)
+    pari_err(e_MISC, "different lengths in myprodmod");
+  V = cgetg(N + 1, t_VEC);
+  for (n = 0; n < N; n++)
+  {
+    GEN S = gen_0;
+    long m1;
+    for (m1 = 0; m1 < N; m1++)
+    {
+      long m2 = (m1 <= n) ? n - m1 : N + n - m1;
+      S = gadd(S, gmul(gel(V1, m1 + 1), gel(V2, m2 + 1)));
+    }
+    gel(V, n + 1) = S;
+  }
+  return V;
+}
+
+static GEN
+myprodfkmod(GEN W1, GEN W2)
+{
+  long lim = minss(lg(W1) - 2, lg(W2) - 2), n;
+  GEN V = cgetg(lim + 2, t_VEC);
+  for (n = 0; n <= lim; n++)
+  {
+    GEN S = gen_0;
+    long m;
+    for (m = 0; m <= n; m++)
+      S = gadd(S, myprodmod(gel(W1, m + 1), gel(W2, n - m + 1)));
+    gel(V, n + 1) = S;
+  }
+  return V;
+}
+
+GEN
+FKabgamma(long N, long k, long a, long b, GEN gamma, long lim)
+{
+  pari_sp ltop = avma;
+  GEN W1 = FKagamma(N, k, a, gamma, lim);
+  GEN W2 = FKagamma(N, k, b, gamma, lim);
+  return gerepilecopy(ltop, myprodfkmod(W1, W2));
+}
+
 /*********************************************************************/
 /*                        END EISENSPACE                             */
 /*********************************************************************/
