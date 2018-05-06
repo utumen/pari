@@ -662,6 +662,9 @@ $$s(0)=-(1/N)\sum_{m_2\bmod N}\z_N^{-am_2}\delta(Cm_2/N)Q_k(\z_N^{Dm_2})\;.$$
 Now $N\mid Cm_2$ is equivalent to $N/g\mid m_2$, so setting $m_2=(N/g)m_3$
 we have
 $$s(0)=-(1/N)\sum_{m_3\bmod g}\z_g^{-am_3}Q_k(\z_g^{Dm_3})\;.$$
+Now since $AD-BC=1$, if $m_4=Dm_3$ we have $m_3\equiv Am_4\pmod{C}$ hence
+by Proposition \ref{propfourqk}
+$$s(0)=-(1/N)\sum_{m_4\pmod g}\z_g^{-aAm_4}Q_k(\z_g^{m_4})=-(1/N)g^kB_k(\{aA/g\})/k\;.$$
 
 If $k=1$, for simplicity set $((m_1/N))=1/2-\{m_1/N\}$ if $m_1\not\equiv0\pmod{N}$ and $((m_1/N))=-1/2$ otherwise. We must add to the above
 \begin{align*}T&=(1/N)\sum_{m_2\bmod N}\z_N^{-am_2}((Cm_2/N))\\
@@ -687,7 +690,7 @@ while if $N\mid a$ we have $T=-(1/2)(1/(N/g))$.
 To summarize we have:
 
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
-$$s(0)=-(1/N)\sum_{m_3\bmod g}\z_g^{-am_3}Q_k(\z_g^{Dm_3})+\delta_{k,1}T$$
+$$s(0)=-(1/N)g^kB_k(\{aA/g\})/k+\delta_{k,1}T$$
 with
 $$T=\begin{cases}-(1/(N/g))\delta(a/g)/(1-\z_{N/g}^{(a/g)(C/g)^{-1}})\text{ if $N\nmid a$\;,}\\
 -(1/2)(1/(N/g))\text{ if $N\mid a$\;.}\end{cases}$$

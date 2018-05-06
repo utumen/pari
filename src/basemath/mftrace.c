@@ -9232,7 +9232,7 @@ mkM(long N, long k, GEN CHI, GEN vj, GEN vFK, GEN vA, long lim)
         S = S? RgC_add(S, s): s;
       }
     }
-    gel(M,j) = S; settyp(S, t_COL);
+    gel(M,j) = gmul(S, denom(S)); settyp(S, t_COL);
   }
   return M;
 }
@@ -9435,6 +9435,87 @@ mfeisensteindec(GEN mf, GEN F)
   V = mfcoefs(F, Mindex[lg(Mindex)-1]-1, 1); settyp(V, t_COL);
   B = Minv_RgC_mul(M, vecpermute(V, Mindex));
   return gerepileupto(av, B);
+}
+
+/* Essentially eisengacx: F_k(\G_1(N);a)|_k\ga */
+
+/* gammavec contains [N,k,A%N,D%N,g=(C,N),N/g,(C/g)^(-1)] */
+static GEN
+sanga(GEN gammavec, long a, long n)
+{
+  GEN V, listdiv;
+  long AN = gammavec[3], DN = gammavec[4];
+  long k = gammavec[2], g = gammavec[5], Ng = gammavec[6];
+  long Cgi = gammavec[7], i;
+  V = cgetg(Ng + 1, t_VEC);
+  listdiv = mydivisorsu(n);
+  for (i = 1; i < lg(listdiv); i++)
+  {
+    long s = 0, m = listdiv[i];
+    if (!(m - AN*a)%g) s = 2;
+    if (!(m + AN*a)%g) s--;
+/* if none: 0; if only +: 2; if only -: -1; if both: 1 */
+    if (s)
+    {
+      GEN mk = powuu(m, k - 1);
+      long nmcg = ((n/m)*Cgi)%Ng, ind;
+      if (s > 0)
+      {
+        ind = ((((DN*m - a)/g)%Ng)*nmcg)%Ng;
+        gel(V, ind + 1) = gadd(gel(V, ind + 1), mk);
+      }
+      if (odd(s))
+      {
+        ind = ((((DN*m + a)/g)%Ng)*nmcg)%Ng;
+        gel(V, ind + 1) = odd(k) ? gsub(gel(V, ind + 1), mk) : gadd(gel(V, ind + 1), mk);
+      }
+    }
+  }
+  return V;
+}
+
+/* polk contains -g^{k-1}B_k(X/g)/k */
+
+static GEN
+sa0ga(GEN gammavec, GEN polk, long a)
+{
+  GEN V;
+  long AN = gammavec[3];
+  long k = gammavec[2], g = gammavec[5], Ng = gammavec[6];
+  long Cgi = gammavec[7], m, agC;
+  V = zerovec(Ng);
+  gel(V, 1) = gsubst(polk, 0, stoi((a*AN)%g));
+  if (k > 1 || AN%g) return V;
+  gel(V, 1) = gsub(gel(V, 1), ghalf);
+  if (!AN) return V;
+  agC = ((a/g)*Cgi)%Ng;
+  for (m = 1; m < Ng; m++)
+  {
+    long ind = (m*agC)%Ng + 1;
+    gel(V, ind) = gadd(gel(V, ind), gsub(ghalf, sstoQ(m, Ng)));
+  }
+  return V;
+}
+
+GEN
+FKagamma(long N, long k, long a, GEN gamma, long lim)
+{
+  pari_sp ltop = avma;
+  GEN polk, gammavec, W;
+  long AN = smodis(gcoeff(gamma, 1, 1), N);
+  long CN = smodis(gcoeff(gamma, 2, 1), N);
+  long DN = smodis(gcoeff(gamma, 2, 2), N);
+  long g = cgcd(CN, N), Ng = N/g, Cgi, junk, n;
+  (void)cbezout(CN/g, Ng, &Cgi, &junk);
+  polk = gdivgs(RgX_rescale(bernpol(k, 0), utoipos(g)), -k*g);
+  gammavec = cgetg(8, t_VECSMALL);
+  gammavec[1] = N; gammavec[2] = k; gammavec[3] = AN; gammavec[4] = DN;
+  gammavec[5] = g; gammavec[6] = Ng; gammavec[7] = Cgi;
+  W = cgetg(lim + 2, t_VEC);
+  gel(W, 1) = sa0ga(gammavec, polk, a);
+  for (n = 1; n <= lim; n++)
+    gel(W, n + 1) = sanga(gammavec, a, n);
+  return gerepilecopy(ltop, W);
 }
 
 /*********************************************************************/

@@ -63,10 +63,11 @@ myvecprod(V1,V2)=
 
 gunspacega0(N,k)=
 {
-  my(M,limm2,dim,lim,ra,S,limA);
+  my(M,limm2,dim,lim,ra,S,limA,vind);
   dim=mfdim([N,k]); lim=mfsturm([N,k])+1;
   M=mfcoefs(mfinit([N,k],3),lim);
   limA=if(N<=2,1,N\2);
+  vind=vector(matsize(M)[2],j,[0,0,0]);
   for (l=1,k\2,
     my(Va1,Va2);        
     Va1=FK3all(N,l,lim);
@@ -75,10 +76,13 @@ gunspacega0(N,k)=
       my(g=gcd(a1,N/a1));
       for (a2=0,N\(2*a1),
         if (gcd(a2,g)>1,next());
+        vind=concat(vind,[[l,a1,a2]]);
         S=sum(A=1,limA,if(gcd(A,N)>1,0,myvecprod(Va1[,(A*a1)%N+1],Va2[,(A*a2)%N+1])));
         M=concat(M,Mat(S));
         if (matsize(M)[2]>=dim,ra=matrank(M));
-        if (ra==dim,return([matsize(M),dim,ra]))
+        if (ra==dim,
+          my(vrank=matindexrank(M));
+          return([matsize(M),dim,ra,vecextract(vind,vrank[2])]))
       )
     )
   );
@@ -93,3 +97,65 @@ do0(N)=
   );
   return(N);
 }
+
+/********************************************************************/
+
+/* F_k(a)|_k\ga : s(gn) */
+
+/* gavec contains [N,k,A,D,g,N/g,(C/g)^(-1)] */
+
+sanga(gavec,a,n)=
+{
+   my(N,k,A,D,g,Ng,Cgi,V);
+   [N,k,A,D,g,Ng,Cgi]=gavec;
+   V=vector(Ng);
+   fordiv(n,m,
+     my(s=0);
+     if ((m-A*a)%g==0,s=2);
+     if ((m+A*a)%g==0,s--);
+/* if none: 0; if only +: 2; if only -: -1; if both: 1 */
+     if (s,
+       my(mk=m^(k-1));             
+       if (s>0,V[(((D*m-a)/g)*(n/m)*Cgi)%Ng+1]+=mk);
+       if (s%2,V[(((D*m+a)/g)*(n/m)*Cgi)%Ng+1]+=(-1)^k*mk)
+     )
+   );
+   return(V);
+}
+
+/* polk contains -g^{k-1}B_k(X/g)/k */
+
+sa0ga(gavec,a,polk)=
+{
+   my(N,k,A,D,g,Ng,Cgi,V);
+   [N,k,A,D,g,Ng,Cgi]=gavec;
+   V=vector(N/g);
+   V[1]=subst(polk,x,(a*A)%g);
+   if (k>1,return(V));
+   if (a%N==0,
+     V[1]-=1/2; return(V),
+     if (a%g,
+       return(V),
+       V[1]-=1/2;         
+       for (m=1,Ng-1,
+         my(ind=(m*(a/g)*Cgi)%Ng+1);
+         V[ind]+=1/2-m/Ng
+       );
+       return(V)
+     )
+   );
+   return (V); /* not reached */
+}
+
+       
+FKga(N,k,a,ga,lim)=
+{
+   my(A=ga[1,1],C=ga[2,1],D=ga[2,2],g=gcd(C,N),Ng=N/g);
+   my(Cgi=lift(1/Mod(C/g,Ng)));
+   my(polk=-g^(k-1)/k*subst(bernpol(k),x,x/g));
+   my(gavec=[N,k,A,D,g,Ng,Cgi],W=vector(lim+1));
+   W[1]=sa0ga(gavec,a,polk);
+   for (n=1,lim,W[n+1]=sanga(gavec,a,n));
+   return (W);
+}
+
