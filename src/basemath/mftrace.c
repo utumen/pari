@@ -9311,17 +9311,8 @@ FKall(long N, long k, long lim)
 }
 
 static GEN
-RgXV_to_FlxV(GEN v, ulong p)
-{
-  long i, l;
-  GEN w = cgetg_copy(v,&l);
-  for (i = 1; i < l; i++)
-  {
-    GEN a = gel(v,i);
-    gel(w,i) = a? RgX_to_Flx(a,p): NULL;
-  }
-  return w;
-}
+RgXV_to_FlxV(GEN x, ulong p)
+{ pari_APPLY_same(gel(x,i)? RgX_to_Flx(gel(x,i),p): NULL); }
 
 GEN
 mfeisensteinspaceinit_i(long N, long k, GEN CHI)
