@@ -9447,13 +9447,13 @@ sanga(GEN gammavec, long a, long n)
   long AN = gammavec[3], DN = gammavec[4];
   long k = gammavec[2], g = gammavec[5], Ng = gammavec[6];
   long Cgi = gammavec[7], i;
-  V = cgetg(Ng + 1, t_VEC);
+  V = zerovec(Ng);
   listdiv = mydivisorsu(n);
   for (i = 1; i < lg(listdiv); i++)
   {
     long s = 0, m = listdiv[i];
-    if (!(m - AN*a)%g) s = 2;
-    if (!(m + AN*a)%g) s--;
+    if (!((m - AN*a)%g)) s = 2;
+    if (!((m + AN*a)%g)) s--;
 /* if none: 0; if only +: 2; if only -: -1; if both: 1 */
     if (s)
     {
