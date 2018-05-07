@@ -526,22 +526,22 @@ $\ga=\psmm{A}{B}{C}{D}\in\G_1(N)$ we have $c'=Ac+Cd\equiv c\equiv m_1\pmod{N}$,
 and $d'=Bc+Dd\equiv Bc+d\equiv d\pmod{\gcd(m_1,N)}$.
 \item It is not difficult to show that these forms are a generating set
   (but not a basis) of the space of Eisenstein series of $\G_1(N)$.
-\item Setting $g=\gcd(m_1,N)$ we have
-$$F_k(\G_1(N);(m_1,m_2))=(1/g)\sum_{m_3\bmod N}\z_g^{-m_2m_3}F_k(N;(m_1,m_3))\;.$$
+\item Setting $h=\gcd(m_1,N)$ we have
+$$F_k(\G_1(N);(m_1,m_2))=(1/h)\sum_{m_3\bmod N}\z_h^{-m_2m_3}F_k(N;(m_1,m_3))\;.$$
 \end{enumerate}
 
 The Fourier expansions are deduced immediately from that of $F_k(N;(m_1,m_2))$:
 
 \begin{proposition} We have the Fourier expansion
   \begin{align*}F_k(\G_1(N);(m_1,m_2))&=\delta_{k,2}\delta_{0,m_2}/4\pi y+
-(N/g)^k\Biggl(C_k(m_1,m_2)\\
-&\phantom{=}+\left.\sum_{n\ge1}q^n\sum_{\substack{m\mid n,\ m\in\Z\\n/m\equiv m_1/g\pmod{N/g}}}\sign(m)m^{k-1}\delta_{m,m_2}\right)\;,\end{align*}
-where $\delta_{m,m_2}=1$ if $m\equiv m_2\pmod{g}$ and $0$ otherwise,
+(N/h)^k\Biggl(C_k(m_1,m_2)\\
+&\phantom{=}+\left.\sum_{n\ge1}q^n\sum_{\substack{m\mid n,\ m\in\Z\\n/m\equiv m_1/h\pmod{N/h}}}\sign(m)m^{k-1}\delta_{m,m_2}\right)\;,\end{align*}
+where $\delta_{m,m_2}=1$ if $m\equiv m_2\pmod{h}$ and $0$ otherwise,
 and
 $$C_k(m_1,m_2)=\begin{cases}
--\delta(m_1/N)g^{k-1}B_k(\{m_2/g\})/k&\text{ if $k\ge2$\;,}\\
--\delta(m_1/N)g^{k-1}B_k(\{m_2/g\})/k+\delta(m_2/g)/2&\text{ if $k=1$ and $m_1\equiv0\pmod{N}$\;,}\\
-(1/2-\{m_1/N\})\delta(m_2/g)&\text{ if $k=1$ and $m_1\not\equiv0\pmod{N}$\;.}
+-\delta(m_1/N)h^{k-1}B_k(\{m_2/h\})/k&\text{ if $k\ge2$\;,}\\
+-\delta(m_1/N)h^{k-1}B_k(\{m_2/h\})/k+\delta(m_2/h)/2&\text{ if $k=1$ and $m_1\equiv0\pmod{N}$\;,}\\
+(1/2-\{m_1/N\})\delta(m_2/h)&\text{ if $k=1$ and $m_1\not\equiv0\pmod{N}$\;.}
 \end{cases}$$
 \end{proposition}
 
@@ -574,7 +574,7 @@ $F_k(\G_1(N);(m_1,m_2))|_k\ga=F_k(\G_1(N);(Am_1,Am_2))$.
 Thus the projection
 of $F_{\ell}(\G_1(N);a)F_{k-\ell}(\G_1(N);b)$ on $M_k(\G_0(N),\chi)$ is equal
 to
-$$\phi_{\ell}(a,b)=\sum_{A\in(\Z/N\Z)^x}\chi(A)F_{\ell}(\G_1(N);Aa)F_{k-\ell}(\G_1(N);Ab)\;,$$
+$$\phi_{\ell}(a,b)=\sum_{A\in(\Z/N\Z)^\times}\chi(A)F_{\ell}(\G_1(N);Aa)F_{k-\ell}(\G_1(N);Ab)\;,$$
 with known Fourier expansion.
 
 Note that since $\chi(-1)=(-1)^k$, for $N\ge3$ we have 
@@ -587,8 +587,8 @@ $$(u+\la N/\gcd(a,N))a/\gcd(a,N)+(v-\la a/\gcd(a,N))N/\gcd(a,N)=1\;,$$
 and since $\gcd(u,N/\gcd(a,N))$ we can find $\la$ such that
 $u'=u+\la N/\gcd(a,N)$ is coprime to $N$, while $au'\equiv\gcd(a,N)\pmod{N}$.
 Thus
-\begin{align*}\phi_{\ell}(a,b)&=\sum_{A\in(\Z/N\Z)^x}\chi(A)F_{\ell}(\G_1(N);Au'^{-1}au')F_{k-\ell}(\G_1(N);Au'^{-1}u'b)\\
-  &=\sum_{A'\in(\Z/N\Z)^x}\chi(A'u')F_{\ell}(\G_1(N);A'au')F_{k-\ell}(\G_1(N);A'u'b)\\
+\begin{align*}\phi_{\ell}(a,b)&=\sum_{A\in(\Z/N\Z)^\times}\chi(A)F_{\ell}(\G_1(N);Au'^{-1}au')F_{k-\ell}(\G_1(N);Au'^{-1}u'b)\\
+  &=\sum_{A'\in(\Z/N\Z)^\times}\chi(A'u')F_{\ell}(\G_1(N);A'au')F_{k-\ell}(\G_1(N);A'u'b)\\
   &=\chi(u')\phi_{\ell}(\gcd(a,N),u'b)\;.\end{align*}
 It follows that we can restrict to $\phi_{\ell}(a,b)$ with $a\mid N$.
 
@@ -610,7 +610,7 @@ $$G=\gcd(b/\gcd(a,b)+(N/a)\la,a/\gcd(a,b))=\gcd(b',a)/gcd(a,b)=1$$
 thanks to our second assumption, proving the claim.
 
 Since $Ba\equiv a\pmod{N}$, changing $A$ into $BA$ gives
-$$\phi_{\ell}(a,b)=\chi(B)\sum_{A\in(\Z/N\Z)^x}\chi(A)F_{\ell}(\G_1(N);Aa)F_{k-\ell}(G_1(N);ABb)=\chi(B)\phi_{\ell}(a,b')\;.$$
+$$\phi_{\ell}(a,b)=\chi(B)\sum_{A\in(\Z/N\Z)^\times}\chi(A)F_{\ell}(\G_1(N);Aa)F_{k-\ell}(G_1(N);ABb)=\chi(B)\phi_{\ell}(a,b')\;.$$
 
 Fix $d=\gcd(a,b)\mid a$. The condition is thus $b=cd$ with
 $(a/d,c)=1$, and $b'\equiv b\pmod{dN/a}$ is $c'\equiv c\pmod{N/a}$.
@@ -623,7 +623,20 @@ the $\phi_{\ell}(a,c)$ with $a\mid N$, $c$ modulo $N/a$ and $\gcd(a,c)=1$,
 in other words $\gcd(a,N/a,c)=1$ (together with the Eisenstein series)
 generate $M_k(\G_0(N),\chi)$.
 
-\subsection{Action of $\G$}
+\smallskip
+
+To generate Eisenstein series, we may of course use the explicit description
+given for instance by Weisinger. However, to stay in the spirit of $\G_1(N)$,
+it is preferable to use the functions $F_k(\G_1(N);(m_1,m_2))$. Since
+they generate Eisenstein series for $\G_1(N)$, their projections
+$$\psi_k(a,b)=\sum_{A\in(\Z/N\Z)^\times}\chi(A)F_k(\G_1(N);(Aa,Ab))$$
+will generate those in $M_k(\G_0(N),\chi)$, and almost the same
+simplifications as for $\phi_l(a,b)$ occur: we can assume that $a\mid N$,
+and $b$ is defined modulo $a$. Note that experimentally it seems that
+if $N$ is squarefree the functions $F_k(\G_1(N);a)=F_k(\G_1(N);(0,a))$
+suffice.
+
+\subsection{Action of $\G$ on $F_k(\G_1(N);a)$}
 
 Let $\ga=\psmm{A}{B}{C}{D}\in\G$. To find the action on $F_k(\G_1(N);a)$
 we come back to the Fourier expansion over $\G(N)$. Note that
@@ -671,7 +684,7 @@ If $k=1$, for simplicity set $((m_1/N))=1/2-\{m_1/N\}$ if $m_1\not\equiv0\pmod{N
 &=(1/N)\sum_{m_3\bmod N/g}\z_N^{-am_3}\sum_{m_4\mod g}\z_g^{-am_4}((C/g)(m_3+(N/g)m_4)/(N/g))\\
 &=(1/N)\sum_{m_3\bmod N/g}\z_N^{-am_3}((C/g)m_3/(N/g))\sum_{m_4\mod g}\z_g^{-am_4}\\
 &=(1/(N/g))\delta(a/g)\sum_{m_3\bmod N/g}\z_{N/g}^{-(a/g)m_3}((C/g)m_3/(N/g))\\
-&=(1/(N/g))\delta(a/g)\sum_{m_5\bmod N/g}\z_{N/g}^{-(a/g)(C/g)^{-1}m_5}((m_5/(N/g))\;.
+&=(1/(N/g))\delta(a/g)\sum_{m_5\bmod N/g}\z_{N/g}^{-(a/g)(C/g)^{-1}m_5}((m_5/(N/g)))\;.
 \end{align*}
 
 Now 
@@ -694,6 +707,46 @@ $$s(0)=-(1/N)g^kB_k(\{aA/g\})/k+\delta_{k,1}T$$
 with
 $$T=\begin{cases}-(1/(N/g))\delta(a/g)/(1-\z_{N/g}^{(a/g)(C/g)^{-1}})\text{ if $N\nmid a$\;,}\\
 -(1/2)(1/(N/g))\text{ if $N\mid a$\;.}\end{cases}$$
+}}
+
+\subsection{Action of $\G$ on $F_k(\G_1(N);(a,b))$}
+
+As above, we set $h=\gcd(a,N)$, so that
+$$F_k(\G_1(N);(a,b))=(1/h)\sum_{m_2\bmod N}\z_h^{-bm_2}F_k(N;(a,m_2))\;,$$
+so if $\ga=\psmm{A}{B}{C}{D}\in\G$ we have
+\begin{align*}F_k(\G_1(N);(a,b))|_k\ga&=(1/h)\sum_{m_2\bmod N}\z_h^{-bm_2}F_k(N;(Aa+Cm_2,Ba+Dm_2))\\
+  &=(N/h)\delta_{k,2}\delta(b/h)/(4\pi y)+s(0)+\sum_{n\ge1}s(n)q^{n/N}\;,\end{align*}
+and as above we must compute $s(n)$.
+
+Assume first $n>0$. We have
+\begin{align*}s(n)&=(1/h)\sum_{m_2\bmod N}\z_h^{-bm_2}\sigma_{k-1}(n;Aa+Cm_2,Ba+Dm_2)\\
+  &=(1/h)\sum_{m\mid n,\ m\in\Z}\sign(m)m^{k-1}\z_N^{Bam}\sum_{\substack{m_2\bmod N\\n/m\equiv Aa+Cm_2\pmod{N}}}\z_N^{m_2(Dm-(N/h)b)}\;.\end{align*}
+Setting as above $g=\gcd(C,N)$, the condition $n/m\equiv Aa+Cm_2\pmod{N}$
+implies that $n/m\equiv Aa\pmod{g}$ and is equivalent to
+$m_2\equiv ((n/m-Aa)/g)(C/g)^{-1}\pmod{N/g}$,
+so
+\begin{align*}s(n)&=(1/h)\sum_{\substack{m\mid n,\ m\in\Z\\n/m\equiv Aa\pmod{g}}}\sign(m)m^{k-1}\z_N^{Bam}\z_N^{(Dm-(N/h)b)((n/m-Aa)/g)(C/g)^{-1}}
+  \sum_{r\bmod g}\z_g^{r(Dm-(N/h)b)}\\
+  &=(g/h)\sum_{\substack{m\mid n,\ m\in\Z\\n/m\equiv Aa\pmod{g}\\m\equiv A(N/h)b\pmod{g}}}\sign(m)m^{k-1}\z_N^{Bam}\z_{N/g}^{((Dm-(N/h)b)/g)((n/m-Aa)/g)(C/g)^{-1}}\;.\end{align*}
+
+Note that this implies that $n=(n/m)m\equiv A^2N(a/h)b\equiv0\pmod{g}$,
+and in particular that $g\mid n$. Thus $n\equiv Aam\pmod{mg}$, so
+$g\mid Aam$, and since $\gcd(A,C)=1$ we have $\gcd(A,g)=1$ hence $g\mid am$,
+in other words $g/\gcd(a,g)\mid m$. Note that
+$$hg=\gcd(a,N)\gcd(C,N)=\gcd(aC,aN,CN,N^2)\mid\gcd(aN,CN,N^2)=N\gcd(a,g)\;,$$
+in other words $g/\gcd(a,g)\mid N/h$. Thus, setting $n=gn'$ and
+$m=(g/\gcd(a,g))m'$ we have $m'\mid \gcd(a,g)n'$; however we have
+$\gcd(a,g)n'\equiv Aam'\pmod{gm'}$ so
+$n'\equiv Am'a/\gcd(a,g)\pmod{(g/\gcd(a,g))m'}$, hence in fact $m'\mid n'$
+and the first congruence is $n'/m'\equiv Aa/\gcd(a,g)\pmod{g/\gcd(a,g)}$,
+and the second is $m'hg\equiv ANb\gcd(a,g)\pmod{hg\gcd(a,g)}$. We have seen
+above that $hg\mid N\gcd(a,g)$ so $m'\equiv Ab N\gcd(a,g)/hg\pmod{\gcd(a,g)}$.
+Thus, if we set $j=\gcd(a,g)$
+
+\noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
+    \begin{align*}s(gn)&=(g/h)(g/j)^{k-1}\sum_{\substack{m\mid n,\ m\in\Z\\n/m\equiv Aa/j\pmod{g/j}\\m\equiv AbNj/(hg)\pmod{j}}}\sign(m)m^{k-1}\cdot\\
+      &\phantom{=}\cdot\z_{N/g}^{B(a/j)m+((Dm-(Nj/(hg))b)/j)((n/m-A(a/j))/(g/j))(C/g)^{-1}}\;.\end{align*}
+with $g=\gcd(C,N)$, $h=\gcd(a,N)$, $j=\gcd(a,g)=\gcd(a,C,N)=\gcd(C,h)$.
 }}
 
 \subsection{Rationality Questions}

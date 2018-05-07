@@ -63,11 +63,10 @@ myvecprod(V1,V2)=
 
 gunspacega0(N,k)=
 {
-  my(M,limm2,dim,lim,ra,S,limA,vind);
+  my(M,limm2,dim,lim,ra,S,limA);
   dim=mfdim([N,k]); lim=mfsturm([N,k])+1;
   M=mfcoefs(mfinit([N,k],3),lim);
   limA=if(N<=2,1,N\2);
-  vind=vector(matsize(M)[2],j,[0,0,0]);
   for (l=1,k\2,
     my(Va1,Va2);        
     Va1=FK3all(N,l,lim);
@@ -76,13 +75,10 @@ gunspacega0(N,k)=
       my(g=gcd(a1,N/a1));
       for (a2=0,N\(2*a1),
         if (gcd(a2,g)>1,next());
-        vind=concat(vind,[[l,a1,a2]]);
         S=sum(A=1,limA,if(gcd(A,N)>1,0,myvecprod(Va1[,(A*a1)%N+1],Va2[,(A*a2)%N+1])));
         M=concat(M,Mat(S));
         if (matsize(M)[2]>=dim,ra=matrank(M));
-        if (ra==dim,
-          my(vrank=matindexrank(M));
-          return([matsize(M),dim,ra,vecextract(vind,vrank[2])]))
+        if (ra==dim, return([matsize(M),dim,ra]))
       )
     )
   );
@@ -92,10 +88,130 @@ gunspacega0(N,k)=
 do0(N)=
 {
   forstep(k=4,8,2,
-    res=gunspacega0(N,k);
+    res=gunspacega02(N,k);
     if(res[2]!=res[3],print([N,k]);error("Hum"));
   );
   return(N);
+}
+
+do0all(Nlim)=
+{
+   for(N=1,Nlim,
+      forstep(k=4,8,2,
+             res=gunspacega02(N,k);
+             if(res[2]!=res[3],print([N,k,res[2],res[3]]),print1([N,k]," "))
+      )
+   );
+}
+
+gunspacega02(N,k)=
+{
+  my(M=Mat([]),limm2,dim,lim,ra,S,limA);
+  dim=mfdim([N,k]); dim3=mfdim([N,k],3); lim=mfsturm([N,k])+1;
+  limA=if(N<=2,1,N\2);
+  Va1=FK3all(N,k,lim);
+  fordiv(N,a1,
+    S=sum(A=1,limA,if(gcd(A,N)>1,0,Va1[,(A*a1)%N+1]));
+    M=concat(M,Mat(S))
+  );
+  if (matrank(M)<dim3,
+    fordiv(N,a1,
+      if (a1==N,next());
+      for (a2=0,a1-1,
+        S=sum(A=1,limA,if(gcd(A,N)>1,0,FK3gen(N,k,A*a1,A*a2,lim)));
+        M=concat(M,Mat(S));
+        if (matsize(M)[2]>=dim3,
+          if (matrank(M)==dim3,break(2))
+        )
+      )
+    );
+    if (matrank(M)<dim3,print([N,k,dim3,matrank(M)]);1/0)
+  );
+  for (l=1,k\2,
+    my(Va1,Va2);        
+    Va1=FK3all(N,l,lim);
+    if(2*l==k,Va2=Va1,Va2=FK3all(N,k-l,lim));
+    fordiv(N,a1,
+      my(g=gcd(a1,N/a1));
+      for (a2=0,N\(2*a1),
+        if (gcd(a2,g)>1,next());
+        S=sum(A=1,limA,if(gcd(A,N)>1,0,myvecprod(Va1[,(A*a1)%N+1],Va2[,(A*a2)%N+1])));
+        M=concat(M,Mat(S));
+        if (matsize(M)[2]>=dim,ra=matrank(M));
+        if (ra==dim, return([matsize(M),dim,ra]))
+      )
+    )
+  );
+  [matsize(M),dim,matrank(M)];
+}
+
+gunspacegatst(N,k)=
+{
+  my(M=Mat([]),limm2,dim,lim,ra,S,limA);
+  dim=mfdim([N,k]); dim3=mfdim([N,k],3); lim=mfsturm([N,k])+1;
+  limA=if(N<=2,1,N\2);
+  Va1=FK3all(N,k,lim);ra=0;
+  fordiv(N,a1,
+    if (gcd(a1,N/a1)==1,
+      S=sum(A=1,limA,if(gcd(A,N)>1,0,Va1[,(A*a1)%N+1]));
+      M=concat(M,Mat(S)); ranew=matrank(M);
+      if (ranew>ra,ra=ranew;print1([0,a1,ra]," "));
+    )
+  );
+  if (ra==dim3,return([N,k,matsize(M),dim3,ra]));
+  fordiv(N,a1,
+    if (a1==N,next());
+    for (a2=0,a1-1,
+      S=sum(A=1,limA,if(gcd(A,N)>1,0,FK3gen(N,k,A*a1,A*a2,lim)));
+      M=concat(M,Mat(S)); ranew=matrank(M);
+      if (ranew>ra,ra=ranew;print1([a1,a2,ra]," "));
+      if (ra==dim3,return([N,k,matsize(M),dim3,ra]));
+    )
+  );
+  return([N,k,matsize(M),dim3,matrank(M)]);
+}
+
+/**************************************************/
+
+Q(k)=if(k==1,1/(x-1),x*(Q(k-1))');
+
+Ck(N,k,m1,m2)=
+{
+  my(g=gcd(m1,N),P,z,a0);
+  if (m1%N,
+    if (k!=1 || m2%g,
+      return(0),
+      return(1/2-frac(m1/N))
+    ),
+    P=Q(k); z=Mod('y,polcyclo(g,'y));
+    a0=-(bernfrac(k)/k+simplify(lift(sum(m3=1,g-1,z^(-m2*m3)*subst(P,x,z^m3)))))/g;
+    if (k==1 && m2%g==0,a0-=1/2);
+  );
+  return (a0);
+}
+
+/* F_k(\G_1(N);(m_1,m_2)) */
+
+FK3gen(N,k,m1,m2,lim=100)=
+{
+ my(V);
+ V=vectorv(lim+1); V[1]=Ck(N,k,m1,m2);
+ for (n=1,lim,V[n+1]=sbngen(N,k,n,m1,m2));
+ if (k==2 && m2%gcd(m1,N)==0,
+   V[1]+=1/12; for(n=1,lim,if(n%N==0,V[n+1]-=2*sigma(n/N)))
+ );
+ V;
+}
+
+sbngen(N,k,n,m1,m2)=
+{
+  my(g=gcd(N,m1),Ng=N/g,mg=m1/g,L=divisors(n),S=0,m,mk);
+  for(i=1,#L,
+    m=L[i]; mk=m^(k-1);
+    if ((n/m-mg)%Ng==0 && (m-m2)%g==0,S+=mk);
+    if ((n/m+mg)%Ng==0 && (m+m2)%g==0,S+=(-1)^k*mk)
+  );
+  S;
 }
 
 /********************************************************************/
