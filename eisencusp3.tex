@@ -439,30 +439,44 @@ $$\sump_{d\equiv m_2\pmod{N},\ d\in\Z}d^{-k}=-c_k(N)Q_k(\z_N^{m_2})\;.$$
 
 \smallskip
 
-\begin{proposition} We have the distribution formula
-$$\sum_{n\bmod N}Q_k(\z_N^nx)=N^kQ_k(x^N)\;.$$
-\end{proposition}
+\begin{proposition}\label{propfourqk}\begin{enumerate}
+  \item We have the generating series
+    $$\sum_{k\ge0}Q_{k+1}(X)\dfrac{T^k}{k!}=\dfrac{1}{Xe^T-1}-\dfrac{\delta_{X,1}}{T}\;.$$
+  \item For $0\le a<N$ we have the identity
+    $$\sum_{n\bmod N}\z_N^{-an}Q_k(\z_N^nX)=N^kX^a\sum_{j=1}^k\binom{k-1}{j-1}Q_j(X^N)(a/N)^{k-j}\;.$$
+  \item In particular we have the distribution formula
+    $$\sum_{n\bmod N}Q_k(\z_N^nX)=N^kQ_k(X^N)$$
+    as well as the identity
+    $$\sum_{n\bmod N}\z_N^{-an}Q_k(\z_N^n)=N^kB_k(\{a/N\})/k\;.$$
+\end{enumerate}\end{proposition}
 
-\Proof Write
-$X^N-1=\prod_{n\bmod N}(X-\z_N^n)$, take the logarithmic derivative, and
-multiply by $X$. This gives
-$$\dfrac{NX^N}{X^N-1}=\sum_{n\bmod N}\dfrac{X}{X-\z_N^n}
-=\sum_{n\bmod N}\left(1+\dfrac{\z_N^n}{X-\z_N^n}\right)
-=N+\sum_{n\bmod N}\dfrac{1}{X\z_N^n-1}$$
-after changing $n$ into $-n$, so
-$\sum_{n\bmod N}Q_1(X\z_N^n)=NQ_1(X^N)$. The result follows by applying $k-1$
-times the operator $Xd/dX$ since by definition $Q_k(X)=(Xd/dX)Q_{k-1}(X)$.\fp
+\Proof (1). If we set $1/(Xe^T-1)=\sum_{k\ge0}a_k(X)T^k/k!$, we have
+$a_0(X)=1/(X-1)=Q_1(X)$, and by differentiation with respect to $T$ and $X$
+we have
+\begin{align*}-Xe^T/(Xe^T-1)^2&=\sum_{k\ge0}a_{k+1}(X)T^k/k!\text{\quad and}\\
+  -e^T/(Xe^T-1)^2&=\sum_{k\ge0}a'_k(X)T^k/k!\;,\end{align*}
+so $a_{k+1}(X)=Xa'_k(X)$, and since $a_0(X)=Q_1(X)$ by induction we obtain
+$a_k(X)=Q_{k+1}(X)$.
 
-\begin{proposition}\label{propfourqk} We have the identity
-$$\sum_{b\bmod N}\z_N^{-ab}Q_k(\z_N^b)=N^kB_k(\{a/N\})/k\;.$$
-Equivalently
-$$Q_k(\z_N^a)=N^{k-1}\sum_{b\bmod N}\z_N^{ab}B_k(\{b/N\})/k\;.$$
-\end{proposition}
+In addition, for $X=1$ we have $Q_{k+1}(1)=B_{k+1}/(k+1)$, so the
+left-hand side is equal to $\sum_{k\ge1}(B_k/k!)T^{k-1}=1/(e^T-1)-1/T$,
+proving (1).
 
-\Proof ...\fp
+\smallskip
 
-In particular, the distribution formula for $Q_k$ is equivalent to that of
-$B_k$.
+(2), (3), (4). Call $F_k(X)$ the left-hand side of the identity of (2). By (1)
+we have
+\begin{align*}\sum_{k\ge0}F_{k+1}(X)\dfrac{T^k}{k!}&=\sum_{n\bmod N}\dfrac{\z_N^{-an}}{\z_N^nXe^T-1}\\
+  &\phantom{=}-\dfrac{1}{T}\sum_{n\bmod N}\z_N^{-an}\delta_{\z_N^nX,1}\;.\end{align*}
+Now by decompositing into partial fractions it is immediate to show that
+if $0\le a<N$ we have
+$$\sum_{n\bmod N}\dfrac{\z_N^{-an}}{\z_N^nX-1}=\dfrac{NX^a}{X^N-1}\;,$$
+so the first sum is equal to $NX^ae^{aT}/(X^Ne^{NT}-1)$. The second sum
+vanishes if $X$ is not an $N$th root of unity, and if $X=\z_N^b$ we must have
+$n=-b$, so the second sum is $\z_N^{ab}/T=X^a/T$. Thus
+$$\sum_{k\ge0}F_{k+1}(X)\dfrac{T^k}{k!}=\dfrac{NX^ae^{aT}}{X^Ne^{NT}-1}-\delta_{X^N,1}\dfrac{X^a}{T}\;.$$
+Using (1) once again, after a small computation we obtain (2). The identities
+(3) and (4) follow immediately by specialization.
 
 \begin{proposition}\label{prop1} For any $k\ge1$ and any character $\chi$
 modulo $N$ (primitive or not) such that $\chi(-1)=(-1)^k$, we have
@@ -670,7 +684,7 @@ with $g=\gcd(C,N)$.
 
 Assume now that $n=0$. We have
 $$s(0)=(1/N)\sum_{m_2\bmod N}\z_N^{-am_2}A_k(Cm_2,Dm_2)\;.$$
-If $k\ge2$, we have
+If $k\ge2$ we have
 $$s(0)=-(1/N)\sum_{m_2\bmod N}\z_N^{-am_2}\delta(Cm_2/N)Q_k(\z_N^{Dm_2})\;.$$
 Now $N\mid Cm_2$ is equivalent to $N/g\mid m_2$, so setting $m_2=(N/g)m_3$
 we have
@@ -747,6 +761,62 @@ Thus, if we set $j=\gcd(a,g)$
     \begin{align*}s(gn)&=(g/h)(g/j)^{k-1}\sum_{\substack{m\mid n,\ m\in\Z\\n/m\equiv Aa/j\pmod{g/j}\\m\equiv AbNj/(hg)\pmod{j}}}\sign(m)m^{k-1}\cdot\\
       &\phantom{=}\cdot\z_{N/g}^{B(a/j)m+((Dm-(Nj/(hg))b)/j)((n/m-A(a/j))/(g/j))(C/g)^{-1}}\;.\end{align*}
 with $g=\gcd(C,N)$, $h=\gcd(a,N)$, $j=\gcd(a,g)=\gcd(a,C,N)=\gcd(C,h)$.
+}}
+
+\medskip
+
+Assume now that $n=0$. We have
+$$s(0)=\dfrac{1}{h}\sum_{m_2\bmod N}\z_h^{-bm_2}A_k(Aa+Cm_2,Ba+Dm_2)\;.$$
+If $k\ge2$ $A_k=0$ unless $Aa+Cm_2\equiv0\pmod{N}$, and this can happen only
+if $g\mid a$, which we now assume. We thus have $m_2\equiv m_{2,0}\pmod{N/g}$,
+with $m_{2,0}=-A(a/g)(C/g)^{-1}$, so
+$$s(0)=\dfrac{1}{h}\z_h^{-bm_{2,0}}\sum_{m_3\bmod g}\z_g^{-bm_3(N/h)}Q_k(\z_N^{m_{2,0}}\z_g^{m_3})\;.$$
+By Proposition \ref{propfourqk} we thus have
+$$s(0)=\dfrac{g^k}{h}\sum_{1\le j\le k}Q_j(\z_{N/g}^{m_{2,0}})\{b(N/h)/g\}^{k-j}\binom{k-1}{j-1}\;.$$
+
+If $k=1$, as above we must add
+$$T=(1/h)\sum_{m_2\bmod N}\z_h^{-bm_2}(((Aa+Cm_2)/N))\;.$$
+Setting $m_2=m_3+(N/g)m_4$, we have $Aa+Cm_2\equiv Aa+Cm_3\pmod{N}$,
+hence
+\begin{align*}T&=(1/h)\sum_{m_3\bmod{N/g}}\z_h^{-bm_3}(((Aa+Cm_3)/N))\sum_{m_4\bmod g}\z_g^{-b(N/h)m_4}\\
+  &=(g/h)\delta(bN/(gh))\sum_{m_3\bmod{N/g}}\z_h^{-bm_3}(((Aa+Cm_3)/N))\;.\end{align*}
+
+Set $m_4=m_3(C/g)$ and $x=Aa/g$. We thus have
+$$T=(g/h)\delta(bN/(gh))\sum_{m_4\bmod{N/g}}\z_h^{-bm_4(C/g)^{-1}}(((x+m_4)/(N/g)))\;.$$
+When $1-\lceil x\rceil\le m_4\le N/g-\lceil x\rceil$ we have
+$(((x+m_4)/(N/g)))=1/2-(x+m_4)/(N/g)$, so setting $m_5=m_4+\lceil x\rceil$ we
+have
+\begin{align*}T&=(g/h)\delta(bN/(gh))\z_h^{b(C/g)^{-1}\lceil x\rceil}\sum_{1\le m_5\le N/g}\z_h^{-bm_5(C/g)^{-1}}(1/2+(\lceil x\rceil-x)/(N/g)-m_5/(N/g))\\
+  &=(g/h)\delta(bN/(gh))\z_h^{b(C/g)^{-1}\lceil x\rceil}((1/2+(\lceil x\rceil-x)/(N/g))S_1-S_2/(N/g))\;,\end{align*}
+with
+\begin{align*}S_1&=\sum_{1\le m_5\le N/g}\z_h^{-bm_5(C/g)^{-1}}\text{\quad and}
+  S_2&=\sum_{1\le m_5\le N/g}\z_h^{-bm_5(C/g)^{-1}}m_5\;.\end{align*}
+Since $gh\mid bN$ we have
+$$S_1=\sum_{1\le m_5\le N/g}\z_{N/g}^{-bN/(gh)m_5(C/g)^{-1}}$$
+which vanishes unless $N/g\mid bN/(gh)$ (since $N/g$ is coprime to $C/g$),
+or equivalently if $h\mid b$, so $S_1=\delta(b/h)N/g$.
+We have also
+$$S_2=\sum_{1\le m_5\le N/g}\z_{N/g}^{-bN/(gh)m_5(C/g)^{-1}}m_5\;,$$
+so if $h\mid b$ this is equal to $(N/g)(N/g+1)/2$, while if $h\nmid b$,
+setting temporarily $y=\z_{N/g}^{-bN/(gh)(C/g)^{-1}}$, it
+is equal to $y(1-(N/g+1)+(N/g)y)/(1-y)^2=(N/g)y/(y-1)=(N/g)/(1-1/y)$, so
+$S_2=(N/g)/(1-\z_{N/g}^{bN/(gh)(C/g)^{-1}})$ if $h\nmid b$.
+Summarizing, we have
+$$T=(g/h)\delta(bN/(gh))\z_{N/g}^{bN/(gh)(C/g)^{-1}\lceil x\rceil}U\;,$$
+with $x=Aa/g$ and
+$$U=\begin{cases}
+\lceil x\rceil-x-1/2&\text{\quad if $h\mid b$\;,}\\
+-1/(1-\z_{N/g}^{bN/(gh)(C/g)^{-1}})&\text{\quad if $h\nmid b$\;,}\end{cases}$$
+so finally
+
+\noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
+$$s(0)=\delta(a/g)\dfrac{g^k}{h}\sum_{1\le j\le k}Q_j(\z_{N/g}^{-A(a/g)(C/g)^{-1}})\{b(N/h)/g\}^{k-j}\binom{k-1}{j-1}+\delta_{k,1}T$$
+with
+$$T=(g/h)\delta(bN/(gh))\z_{N/g}^{bN/(gh)(C/g)^{-1}\lceil x\rceil}U\;,$$
+with $x=Aa/g$ and
+$$U=\begin{cases}
+\lceil x\rceil-x-1/2&\text{\quad if $h\mid b$\;,}\\
+-1/(1-\z_{N/g}^{bN/(gh)(C/g)^{-1}})&\text{\quad if $h\nmid b$\;.}\end{cases}$$
 }}
 
 \subsection{Rationality Questions}
