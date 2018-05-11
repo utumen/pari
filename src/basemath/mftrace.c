@@ -9230,7 +9230,7 @@ mkM(long N, long k, GEN CHI, GEN vj, GEN vFK, GEN vA, long lim)
         }
       }
       else s = FKgen(N, k, Fl_mul(A, a, N), Fl_mul(A, b, N), lim);
-      if (flag) s = RgX_to_RgC(s, lim + 1);
+      if (flag == 1) s = RgX_to_RgC(s, lim + 1);
       if (NCHI != 1)
       {
         GEN z = gel(gel(VCHI,1), A % NCHI);
@@ -9396,11 +9396,11 @@ sumcommon(GEN data, GEN params, long dim, long flag)
       if (!flag)
       {
         f2 = gel(Va2, Fl_mul(A, a2, N) + 1); if (!f2) continue;
-        s = Flx_to_Flv(Flxn_mul(s, f2, lim, p), lim);
+        s = Flx_to_Flv(Flxn_mul(s, f2, lim + 1, p), lim + 1);
       }
     }
-    else s = FKgen(N, k, Fl_mul(A, a1, N), Fl_mul(A, a2, N), lim);
-    if (flag) s = Flx_to_Flv(RgX_to_Flx(s, p), lim); /* OK ? */
+    else s = RgV_to_Flv(FKgen(N, k, Fl_mul(A, a1, N), Fl_mul(A, a2, N), lim), p);
+    if (flag == 1) s = Flx_to_Flv(s, lim + 1);
     if (NCHI != 1)
     {
       long chiA = vz[vCHI[A % NCHI]];
@@ -9419,7 +9419,7 @@ static GEN
 mfeisensteinspaceinit_i(long N, long k, GEN CHI)
 {
   GEN vCHI, vFK, nchi, vA, DN, M, Ml, Minv, vj, P, vz, z = NULL;
-  GEN Mlvjz, data, params, Va1;
+  GEN Mlvjz, data, params, Va1, v1l;
   long i, l, maxA, lDN, lim, ord, NCHI, dim = mffulldim(N, k, CHI);
   long dim3 = mfeisensteindim(N, k, CHI);
   ulong r, p;
@@ -9444,10 +9444,11 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
   data = mkvec4(mkvecsmall5(N, k, NCHI, lim, p), vCHI, vA, vz);
   DN = mydivisorsu(N); lDN = lg(DN);
   Ml = cgetg(1, t_MAT); vj = cgetg(1, t_VEC);
+  v1l = RgXV_to_FlxV(Va1, p);
   for (i = 1; i < lDN; i++)
   {
     long a1 = DN[i];
-    params = mkvec5(mkvecsmall3(a1, 0, k), Va1, gen_0, Ml, vj);
+    params = mkvec5(mkvecsmall3(a1, 0, k), v1l, gen_0, Ml, vj);
     Mlvjz = sumcommon(data, params, dim3, 1);
     if (Mlvjz) { Ml = gel(Mlvjz, 1); vj = gel(Mlvjz, 2); z = gel(Mlvjz, 3); }
   }
@@ -9495,7 +9496,7 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
   update_Mj(&Ml, &vj, &z, p);
   if (lg(vj) - 1 < dim) return NULL;
  END:
-  M = mkM(N, k, CHI, vj, vFK, vA, lim); output(M);
+  M = mkM(N, k, CHI, vj, vFK, vA, lim);
   Minv = QabM_Minv(rowpermute(M, gel(z,1)), P, ord);
   return mkvec3(gel(z,1), vj, Minv);
 }
