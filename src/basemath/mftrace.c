@@ -9403,7 +9403,7 @@ sumcommon(GEN data, GEN params, long dim, long flag)
     if (flag == 1) s = Flx_to_Flv(s, lim + 1);
     if (NCHI != 1)
     {
-      long chiA = vz[vCHI[A % NCHI]];
+      long chiA = vz[vCHI[A % NCHI] + 1];
       if (chiA != 1) s = Flv_Fl_mul(s, chiA, p);
     }
     S = S? Flv_add(S, s, p): s;
@@ -9421,7 +9421,7 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
   GEN vCHI, vFK, nchi, vA, DN, M, Ml, Minv, vj, P, vz, z = NULL;
   GEN Mlvjz, data, params, Va1, v1l;
   long i, l, maxA, lDN, lim, ord, NCHI, dim = mffulldim(N, k, CHI);
-  long dim3 = mfeisensteindim(N, k, CHI);
+  long dim3 = mfeisensteindim(N, k, CHI), ordtrue;
   ulong r, p;
 
   if (!dim) retmkvec3(cgetg(1,t_VECSMALL),
@@ -9430,8 +9430,9 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
   ord = mfcharorder_canon(CHI);
   P = ord == 1? NULL: mfcharpol(CHI);
   NCHI = mfcharmodulus(CHI);
-  r = QabM_init(ord, &p);
-  vz = Fl_powers(r, ord, p);
+  ordtrue = mfcharorder(CHI);
+  r = QabM_init(ordtrue, &p);
+  vz = Fl_powers(r, ordtrue, p);
 
   nchi = znconreylog_normalize(gel(CHI,1), gel(CHI,2));
   vCHI = ncharvecexpo(gel(CHI,1), nchi);
