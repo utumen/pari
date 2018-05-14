@@ -9590,12 +9590,13 @@ sanga(GEN gammavec, long a, long n)
 /* polk contains -g^{k-1}B_k(X/g)/k */
 
 static GEN
-sa0ga(GEN gammavec, GEN polk, long a)
+sa0ga(GEN gammavec, long a)
 {
-  GEN V;
+  GEN V, polk;
   long N = gammavec[1], AN = gammavec[3];
   long k = gammavec[2], g = gammavec[5], Ng = gammavec[6];
   long Cgi = gammavec[7], m, agC;
+  polk = gdivgs(RgX_rescale(bernpol(k, 0), utoipos(g)), -k*g);
   V = zerovec(Ng);
   gel(V, 1) = poleval(polk, stoi((a*AN)%g));
   if (k > 1 || a%g) return V;
@@ -9614,18 +9615,17 @@ GEN
 FKagamma(long N, long k, long a, GEN gamma, long lim)
 {
   pari_sp ltop = avma;
-  GEN polk, gammavec, W;
+  GEN gammavec, W;
   long AN = smodis(gcoeff(gamma, 1, 1), N);
   long CN = smodis(gcoeff(gamma, 2, 1), N);
   long DN = smodis(gcoeff(gamma, 2, 2), N);
   long g = cgcd(CN, N), Ng = N/g, Cgi, junk, n;
   (void)cbezout(CN/g, Ng, &Cgi, &junk);
-  polk = gdivgs(RgX_rescale(bernpol(k, 0), utoipos(g)), -k*g);
   gammavec = cgetg(8, t_VECSMALL);
   gammavec[1] = N; gammavec[2] = k; gammavec[3] = AN; gammavec[4] = DN;
   gammavec[5] = g; gammavec[6] = Ng; gammavec[7] = Cgi;
   W = cgetg(lim + 2, t_VEC);
-  gel(W, 1) = sa0ga(gammavec, polk, a);
+  gel(W, 1) = sa0ga(gammavec, a);
   for (n = 1; n <= lim; n++)
     gel(W, n + 1) = sanga(gammavec, a, n);
   return gerepilecopy(ltop, W);
