@@ -9745,7 +9745,7 @@ sb0genga(GEN gammavec, long a, long b)
       ind = (dec - n*Cgiasurg)%Ng;
       gel(V, ind + 1) = gadd(gel(V, ind + 1), poleval(polk, gaddsg(n, bANsurhg)));
     }
-    V = gmul(powuu(g, k - 1), V);
+    V = gneg(gmul(powuu(g, k - 1), V));
   }
   if (k > 1 || !gequal0(bANsurhg)) return V;
   else
@@ -9775,7 +9775,7 @@ GEN
 FKabgamma(long N, long k, long a, long b, GEN gamma, long lim)
 {
   pari_sp ltop = avma;
-  GEN gammavec, W;
+  GEN gammavec, W, mul;
   long AN = smodis(gcoeff(gamma, 1, 1), N);
   long BN = smodis(gcoeff(gamma, 1, 2), N);
   long CN = smodis(gcoeff(gamma, 2, 1), N);
@@ -9785,10 +9785,11 @@ FKabgamma(long N, long k, long a, long b, GEN gamma, long lim)
   gammavec = cgetg(9, t_VECSMALL);
   gammavec[1] = N; gammavec[2] = k; gammavec[3] = AN; gammavec[4] = DN;
   gammavec[5] = g; gammavec[6] = Ng; gammavec[7] = Cgi; gammavec[8] = BN;
+  mul = powuu(g/cgcd(a, g), k - 1);
   W = cgetg(lim + 2, t_VEC);
   gel(W, 1) = sb0genga(gammavec, a, b);
   for (n = 1; n <= lim; n++)
-    gel(W, n + 1) = sbngenga(gammavec, a, b, n);
+    gel(W, n + 1) = gmul(mul, sbngenga(gammavec, a, b, n));
   return gerepilecopy(ltop, W);
 }
 

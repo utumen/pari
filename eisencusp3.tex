@@ -798,10 +798,10 @@ $$s(0)=\dfrac{1}{h}\sum_{m_2\bmod N}\z_h^{-bm_2}A_k(Aa+Cm_2,Ba+Dm_2)\;.$$
 If $k\ge2$ $A_k=0$ unless $Aa+Cm_2\equiv0\pmod{N}$, and this can happen only
 if $g\mid a$, which we now assume. We thus have $m_2\equiv m_{2,0}\pmod{N/g}$,
 with $m_{2,0}=-A(a/g)(C/g)^{-1}$, so
-\begin{align*}s(0)&=\dfrac{1}{h}\z_h^{-bm_{2,0}}\sum_{m_3\bmod g}\z_g^{-bm_3(N/h)}Q_k(\z_N^{Ba+Dm_{2,0}}\z_g^{Dm_3})\\
+\begin{align*}s(0)&=-\dfrac{1}{h}\z_h^{-bm_{2,0}}\sum_{m_3\bmod g}\z_g^{-bm_3(N/h)}Q_k(\z_N^{Ba+Dm_{2,0}}\z_g^{Dm_3})\\
 &=\dfrac{1}{h}\z_h^{-bm_{2,0}}\sum_{m_4\bmod g}\z_g^{-bAm_4(N/h)}Q_k(\z_N^{Ba+Dm_{2,0}}\z_g^{m_4})\;.\end{align*}
 By Corollary \ref{cor36} we thus have
-\begin{align*}s(0)&=\dfrac{\z_N^{-(N/h)bm_{2,0}}\z_N^{(Ba+Dm_{2,0})((bAN/h)\bmod g)}}{h}\left(\dfrac{gN^{k-1}}{k}\right.\\
+\begin{align*}s(0)&=-\dfrac{\z_N^{-(N/h)bm_{2,0}}\z_N^{(Ba+Dm_{2,0})((bAN/h)\bmod g)}}{h}\left(\dfrac{gN^{k-1}}{k}\right.\\
 &\phantom{=}\left.\sum_{n\bmod{N/g}}\z_{N/g}^{n(Ba+Dm_{2,0})}B_k\left(\{n/(N/g)\}+\{bAN/(hg)\}/(N/g)\right)\right)\;.\end{align*}
 Now
 \begin{align*}Dm_{2,0}(bAN/h)-(Nb/h)m_{2,0}&=m_{2,0}bN/h(AD-1)=m_{2,0}B(C/g)bgN/h\\
@@ -809,7 +809,7 @@ Now
 so
 $$(Ba+Dm_{2,0})bAN/h-(Nb/h)m_{2,0}\equiv ABabN/h-ABabN/h\equiv0\pmod{N}\;.$$
 Thus
-\begin{align*}s(0)&=\dfrac{\z_{N/g}^{\lfloor bAN/(gh)\rfloor(C/g)^{-1}a/g}}{h}\left(\dfrac{gN^{k-1}}{k}\right.\\
+\begin{align*}s(0)&=-\dfrac{\z_{N/g}^{\lfloor bAN/(gh)\rfloor(C/g)^{-1}a/g}}{h}\left(\dfrac{gN^{k-1}}{k}\right.\\
 &\phantom{=}\left.\sum_{n\bmod{N/g}}\z_{N/g}^{-n(C/g)^{-1}a/g}B_k\left(\{n/(N/g)\}+\{bAN/(hg)\}/(N/g)\right)\right)\;.\end{align*}
 
 If $k=1$, as above we must add
@@ -848,7 +848,7 @@ $$U=\begin{cases}
 so finally
 
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
-\begin{align*}s(0)&=\delta(a/g)\dfrac{g}{h}\z_{N/g}^{\lfloor bAN/(gh)\rfloor(C/g)^{-1}a/g}\left(\dfrac{N^{k-1}}{k}\right.\\
+\begin{align*}s(0)&=-\delta(a/g)\dfrac{g}{h}\z_{N/g}^{\lfloor bAN/(gh)\rfloor(C/g)^{-1}a/g}\left(\dfrac{N^{k-1}}{k}\right.\\
 &\phantom{=}\left.\sum_{n\bmod{N/g}}\z_{N/g}^{-n(C/g)^{-1}a/g}B_k\left(\{n/(N/g)\}+\{bAN/(hg)\}/(N/g)\right)\right)+\delta_{k,1}T\;,\end{align*}
 where
 $$T=(g/h)\delta(bN/(gh))\begin{cases}
