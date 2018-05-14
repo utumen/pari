@@ -9728,29 +9728,26 @@ sbngenga(GEN gammavec, long a, long b, long n)
 static GEN
 sb0genga(GEN gammavec, long a, long b)
 {
-  GEN V, polk, coe, bNsurhg;
+  GEN V, polk, coe, bANsurhg;
   long N = gammavec[1], AN = gammavec[3], k = gammavec[2], g = gammavec[5];
-  long Ng = gammavec[6], Cgi = gammavec[7], h = cgcd(a, N), bNsurh = b*(N/h);
-  long bNsurhq = bNsurh/g, ind;
+  long Ng = gammavec[6], Cgi = gammavec[7], h = cgcd(a, N);
+  long bNsurh = (b*N/h)%N, bANsurh = (AN*bNsurh)%N;
+  long bNsurhq = bNsurh/g, bANsurhq = bANsurh/g, ind;
   polk = gdivgs(RgX_rescale(bernpol(k, 0), utoipos(Ng)), k*Ng);
-  bNsurhg = gsubgs(sstoQ(bNsurh, g), bNsurhq);
+  bANsurhg = gsubgs(sstoQ(bANsurh, g), bANsurhq);
   V = zerovec(Ng);
   if (!(a%g))
   {
-    long m20 = (-AN*(a/g)*Cgi)%Ng, dec = (bNsurhq*m20)%Ng, n;
+    long Cgiasurg = (Cgi*a/g)%Ng;
+    long dec = (bANsurhq*Cgiasurg)%Ng, n;
     for (n = 0; n < Ng; n++)
     {
-      ind = (n*m20 - dec)%Ng;
-      gel(V, ind + 1) = gadd(gel(V, ind + 1), poleval(polk, gaddsg(n, bNsurhg)));
-    }
-    if (!((AN*h)%N))
-    {
-      ind = (-dec)%Ng;
-      gel(V, ind + 1) = gsub(gel(V, ind + 1), gdivgs(gpowgs(bNsurhg, k), k));
+      ind = (dec - n*Cgiasurg)%Ng;
+      gel(V, ind + 1) = gadd(gel(V, ind + 1), poleval(polk, gaddsg(n, bANsurhg)));
     }
     V = gmul(powuu(g, k - 1), V);
   }
-  if (k > 1 || !gequal0(bNsurhg)) return V;
+  if (k > 1 || !gequal0(bANsurhg)) return V;
   else
   {
     GEN x = sstoQ(AN*a,g), ceilx = gceil(x);

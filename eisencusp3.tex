@@ -443,8 +443,8 @@ $$\sump_{d\equiv m_2\pmod{N},\ d\in\Z}d^{-k}=-c_k(N)Q_k(\z_N^{m_2})\;.$$
   \item We have the generating series
     $$\sum_{k\ge0}Q_{k+1}(X)\dfrac{T^k}{k!}=\dfrac{1}{Xe^T-1}-\dfrac{\delta_{X,1}}{T}\;.$$
   \item We have the identity
-    $$\sum_{n\bmod N}\z_N^{-an}Q_k(\z_N^nX)=N^kX^{a\bmod N}\sum_{j=1}^k\binom{k-1}{j-1}Q_j(X^N)(\{a/N\})^{k-j}\;,$$
-    where $a\bmod N:=N\{a/N\}$.
+    $$\sum_{n\bmod N}\z_N^{-an}Q_k(\z_N^nX)=N^kX^{a\bmod N}\left(\sum_{j=1}^k\binom{k-1}{j-1}Q_j(X^N)(\{a/N\})^{k-j}+\delta_{X^N,1}\dfrac{\{a/N\}^k}{k}\right)\;,$$
+    where $a\bmod N:=N\{a/N\}=a-N\lfloor a/N\rfloor$.
   \item In particular we have the distribution formula
     $$\sum_{n\bmod N}Q_k(\z_N^nX)=N^kQ_k(X^N)$$
     as well as the identity
@@ -487,9 +487,7 @@ $$Q_k(\z_N)=\dfrac{N^{k-1}}{k}\sum_{a\bmod N}\z_N^aB_k(\{a/N\})\;.$$
 \item We have
 $$\sum_{1\le j\le k}Q_j(\z_N)\binom{k-1}{j-1}x^{k-j}=\dfrac{N^{k-1}}{k}\sum_{a\bmod N}\z_N^aB_k(\{a/N\}+x/N)-\delta_{\z_N,1}\dfrac{x^k}{k}\;.$$
 \item If $g\mid N$ we have
-\begin{align*}\sum_{n\bmod g}\z_g^{-an}Q_k(\z_g^n\z_N)&=g\dfrac{N^{k-1}}{k}\z_N^{a\bmod g}\sum_{b\bmod{N/g}}\z_{N/g}^bB_k\left(\{b/(N/g)\}+\{a/g\}/(N/g)\right)\\
-&\phantom{=}-\delta_{\z_{N/g},1}\z_N^{a\bmod g}\dfrac{g^k\{a/g\}^k}{k}\;,
-\end{align*}
+\begin{align*}\sum_{n\bmod g}\z_g^{-an}Q_k(\z_g^n\z_N)&=g\dfrac{N^{k-1}}{k}\z_N^{a\bmod g}\sum_{b\bmod{N/g}}\z_{N/g}^bB_k\left(\{b/(N/g)\}+\{a/g\}/(N/g)\right)\;,\end{align*}
 with the understanding that $\z_{N/g}=\z_N^g$ and
 $a\bmod g=a-g\lfloor a/g\rfloor$.
 \end{enumerate}\end{corollary}
@@ -503,9 +501,9 @@ of (2) is equal to
 using Proposition 9.1.14 of \cite{Coh2}, and since
 $\sum_{0\le a\le N-1}\z_N^a=N\delta_{\z_N,1}$, (2) follows. For
 (3), we first apply the proposition which gives
-$$\sum_{n\bmod g}\z_g^{-an}Q_k(\z_g^n\z_N)=g^k\z_N^{a\bmod g}\sum_{1\le j\le k}Q_j(\z_{N/g})\binom{k-1}{j-1}(\{a/g\})^{k-j}\;,$$
+$$\sum_{n\bmod g}\z_g^{-an}Q_k(\z_g^n\z_N)=g^k\z_N^{a\bmod g}\left(\sum_{1\le j\le k}Q_j(\z_{N/g})\binom{k-1}{j-1}(\{a/g\})^{k-j}+\delta_{\z_{N/g},1}\dfrac{\{a/g\}^k}{k}\right)\;,$$
 so by (2) this is equal to
-$$g^k\z_N^{a\bmod g}(N/g)^{k-1}/k\sum_{b=0}^{N/g-1}\z_{N/g}^bB_k((b\bmod{N/g}+\{a/g\})/(N/g))-\delta_{\z_{N/g},1}(\{a/g\})^k/k\;,$$
+$$g^k\z_N^{a\bmod g}(N/g)^{k-1}/k\sum_{b=0}^{N/g-1}\z_{N/g}^bB_k((b\bmod{N/g}+\{a/g\})/(N/g))\;,$$
 proving (3).\fp\end{proof}
 
 \begin{proposition}\label{prop1} For any $k\ge1$ and any character $\chi$
@@ -800,16 +798,19 @@ $$s(0)=\dfrac{1}{h}\sum_{m_2\bmod N}\z_h^{-bm_2}A_k(Aa+Cm_2,Ba+Dm_2)\;.$$
 If $k\ge2$ $A_k=0$ unless $Aa+Cm_2\equiv0\pmod{N}$, and this can happen only
 if $g\mid a$, which we now assume. We thus have $m_2\equiv m_{2,0}\pmod{N/g}$,
 with $m_{2,0}=-A(a/g)(C/g)^{-1}$, so
-$$s(0)=\dfrac{1}{h}\z_h^{-bm_{2,0}}\sum_{m_3\bmod g}\z_g^{-bm_3(N/h)}Q_k(\z_N^{m_{2,0}}\z_g^{m_3})\;.$$
+\begin{align*}s(0)&=\dfrac{1}{h}\z_h^{-bm_{2,0}}\sum_{m_3\bmod g}\z_g^{-bm_3(N/h)}Q_k(\z_N^{Ba+Dm_{2,0}}\z_g^{Dm_3})\\
+&=\dfrac{1}{h}\z_h^{-bm_{2,0}}\sum_{m_4\bmod g}\z_g^{-bAm_4(N/h)}Q_k(\z_N^{Ba+Dm_{2,0}}\z_g^{m_4})\;.\end{align*}
 By Corollary \ref{cor36} we thus have
-\begin{align*}s(0)&=\dfrac{\z_N^{-(N/h)bm_{2,0}}\z_N^{m_{2,0}((bN/h)\bmod g)}}{h}\left(\dfrac{gN^{k-1}}{k}\right.\\
-&\phantom{=}\left.\sum_{n\bmod{N/g}}\z_{N/g}^{nm_{2,0}}B_k\left(\{n/(N/g)\}+\{bN/(hg)\}/(N/g)\right)-\delta_{\z_{N/g}^{m_{2,0}},1}\dfrac{g^k\{bN/(hg)\}^k}{k}\right)\;.\end{align*}
-Since $(bN/h)\bmod g-bN/h=-g\lfloor bN/(hg)\rfloor$ and
-$\z_{N/g}^{m_{2,0}}=1$ if and only if $N/g\mid m_{2,0}$ if and only if
-$N/g\mid A(a/g)$ if and only if $N\mid Aa$ if and only if $N/h\mid Aa/h$ if
-and only if $N/h\mid A$, for $k\ge2$ we have finally
-\begin{align*}s(0)&=\dfrac{\z_{N/g}^{-\lfloor bN/(hg)\rfloor m_{2,0}}}{h}\left(\dfrac{gN^{k-1}}{k}\right.\\
-&\phantom{=}\left.\sum_{n\bmod{N/g}}\z_{N/g}^{nm_{2,0}}B_k\left(\{n/(N/g)\}+\{bN/(hg)\}/(N/g)\right)-\delta(\{A/(N/h)\})\dfrac{g^k\{bN/(hg)\}^k}{k}\right)\;.\end{align*}
+\begin{align*}s(0)&=\dfrac{\z_N^{-(N/h)bm_{2,0}}\z_N^{(Ba+Dm_{2,0})((bAN/h)\bmod g)}}{h}\left(\dfrac{gN^{k-1}}{k}\right.\\
+&\phantom{=}\left.\sum_{n\bmod{N/g}}\z_{N/g}^{n(Ba+Dm_{2,0})}B_k\left(\{n/(N/g)\}+\{bAN/(hg)\}/(N/g)\right)\right)\;.\end{align*}
+Now
+\begin{align*}Dm_{2,0}(bAN/h)-(Nb/h)m_{2,0}&=m_{2,0}bN/h(AD-1)=m_{2,0}B(C/g)bgN/h\\
+&\equiv -Bbg(N/h)Aa/g\equiv -ABabN/h\pmod{N}\;,\end{align*}
+so
+$$(Ba+Dm_{2,0})bAN/h-(Nb/h)m_{2,0}\equiv ABabN/h-ABabN/h\equiv0\pmod{N}\;.$$
+Thus
+\begin{align*}s(0)&=\dfrac{\z_{N/g}^{\lfloor bAN/(gh)\rfloor(C/g)^{-1}a/g}}{h}\left(\dfrac{gN^{k-1}}{k}\right.\\
+&\phantom{=}\left.\sum_{n\bmod{N/g}}\z_{N/g}^{-n(C/g)^{-1}a/g}B_k\left(\{n/(N/g)\}+\{bAN/(hg)\}/(N/g)\right)\right)\;.\end{align*}
 
 If $k=1$, as above we must add
 $$T=(1/h)\sum_{m_2\bmod N}\z_h^{-bm_2}(((Aa+Cm_2)/N))\;.$$
@@ -826,8 +827,8 @@ have
 \begin{align*}T&=(g/h)\delta(bN/(gh))\z_h^{b(C/g)^{-1}\lceil x\rceil}\sum_{1\le m_5\le N/g}\z_h^{-bm_5(C/g)^{-1}}(1/2+(\lceil x\rceil-x)/(N/g)-m_5/(N/g))\\
   &=(g/h)\delta(bN/(gh))\z_h^{b(C/g)^{-1}\lceil x\rceil}((1/2+(\lceil x\rceil-x)/(N/g))S_1-S_2/(N/g))\;,\end{align*}
 with
-\begin{align*}S_1&=\sum_{1\le m_5\le N/g}\z_h^{-bm_5(C/g)^{-1}}\text{\quad and}
-  S_2&=\sum_{1\le m_5\le N/g}\z_h^{-bm_5(C/g)^{-1}}m_5\;.\end{align*}
+$$S_1=\sum_{1\le m_5\le N/g}\z_h^{-bm_5(C/g)^{-1}}\text{\quad and\quad}
+  S_2=\sum_{1\le m_5\le N/g}\z_h^{-bm_5(C/g)^{-1}}m_5\;.$$
 Since $gh\mid bN$ we have
 $$S_1=\sum_{1\le m_5\le N/g}\z_{N/g}^{-bN/(gh)m_5(C/g)^{-1}}$$
 which vanishes unless $N/g\mid bN/(gh)$ (since $N/g$ is coprime to $C/g$),
@@ -847,9 +848,9 @@ $$U=\begin{cases}
 so finally
 
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
-\begin{align*}s(0)&=\delta(a/g)\dfrac{g}{h}\z_{N/g}^{-\lfloor bN/(hg)\rfloor m_{2,0}}\left(\dfrac{N^{k-1}}{k}\sum_{n\bmod{N/g}}\z_{N/g}^{nm_{2,0}}\cdot\right.\\
-&\phantom{=}\left.\cdot B_k\left(\{n/(N/g)\}+\{bN/(hg)\}/(N/g)\right)-\delta(\{A/(N/h)\})\dfrac{g^{k-1}\{bN/(hg)\}^k}{k}\right)+\delta_{k,1}T\;,\end{align*}
-where $m_{2,0}=-A(a/g)(C/g)^{-1}$ and
+\begin{align*}s(0)&=\delta(a/g)\dfrac{g}{h}\z_{N/g}^{\lfloor bAN/(gh)\rfloor(C/g)^{-1}a/g}\left(\dfrac{N^{k-1}}{k}\right.\\
+&\phantom{=}\left.\sum_{n\bmod{N/g}}\z_{N/g}^{-n(C/g)^{-1}a/g}B_k\left(\{n/(N/g)\}+\{bAN/(hg)\}/(N/g)\right)\right)+\delta_{k,1}T\;,\end{align*}
+where
 $$T=(g/h)\delta(bN/(gh))\begin{cases}
 \lceil x\rceil-x-1/2&\text{\quad if $h\mid b$\;,}\\
 -\z_{N/g}^{bN/(gh)(C/g)^{-1}\lceil x\rceil}/(1-\z_{N/g}^{bN/(gh)(C/g)^{-1}})&\text{\quad if $h\nmid b$\;,}\end{cases}$$
