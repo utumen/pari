@@ -442,8 +442,9 @@ $$\sump_{d\equiv m_2\pmod{N},\ d\in\Z}d^{-k}=-c_k(N)Q_k(\z_N^{m_2})\;.$$
 \begin{proposition}\label{propfourqk}\begin{enumerate}
   \item We have the generating series
     $$\sum_{k\ge0}Q_{k+1}(X)\dfrac{T^k}{k!}=\dfrac{1}{Xe^T-1}-\dfrac{\delta_{X,1}}{T}\;.$$
-  \item For $0\le a<N$ we have the identity
-    $$\sum_{n\bmod N}\z_N^{-an}Q_k(\z_N^nX)=N^kX^a\sum_{j=1}^k\binom{k-1}{j-1}Q_j(X^N)(a/N)^{k-j}\;.$$
+  \item We have the identity
+    $$\sum_{n\bmod N}\z_N^{-an}Q_k(\z_N^nX)=N^kX^{a\bmod N}\sum_{j=1}^k\binom{k-1}{j-1}Q_j(X^N)(\{a/N\})^{k-j}\;,$$
+    where $a\bmod N:=N\{a/N\}$.
   \item In particular we have the distribution formula
     $$\sum_{n\bmod N}Q_k(\z_N^nX)=N^kQ_k(X^N)$$
     as well as the identity
@@ -464,7 +465,7 @@ proving (1).
 
 \smallskip
 
-(2), (3), (4). Call $F_k(X)$ the left-hand side of the identity of (2). By (1)
+(2), (3). Call $F_k(X)$ the left-hand side of the identity of (2). By (1)
 we have
 \begin{align*}\sum_{k\ge0}F_{k+1}(X)\dfrac{T^k}{k!}&=\sum_{n\bmod N}\dfrac{\z_N^{-an}}{\z_N^nXe^T-1}\\
   &\phantom{=}-\dfrac{1}{T}\sum_{n\bmod N}\z_N^{-an}\delta_{\z_N^nX,1}\;.\end{align*}
@@ -475,8 +476,37 @@ so the first sum is equal to $NX^ae^{aT}/(X^Ne^{NT}-1)$. The second sum
 vanishes if $X$ is not an $N$th root of unity, and if $X=\z_N^b$ we must have
 $n=-b$, so the second sum is $\z_N^{ab}/T=X^a/T$. Thus
 $$\sum_{k\ge0}F_{k+1}(X)\dfrac{T^k}{k!}=\dfrac{NX^ae^{aT}}{X^Ne^{NT}-1}-\delta_{X^N,1}\dfrac{X^a}{T}\;.$$
-Using (1) once again, after a small computation we obtain (2). The identities
-(3) and (4) follow immediately by specialization.
+Using (1) once again, after a small computation we obtain (2) for $0\le a<N$,
+hence for all $a$ by periodicity. The identities (3) follow immediately by
+specialization.
+
+\begin{corollary}\label{cor36} Let $\z_N$ be an $N$th root of unity, primitive
+or not.\begin{enumerate}
+\item We have
+$$Q_k(\z_N)=\dfrac{N^{k-1}}{k}\sum_{a\bmod N}\z_N^aB_k(\{a/N\})\;.$$
+\item We have
+$$\sum_{1\le j\le k}Q_j(\z_N)\binom{k-1}{j-1}x^{k-j}=\dfrac{N^{k-1}}{k}\sum_{a\bmod N}\z_N^aB_k(\{a/N\}+x/N)-\delta_{\z_N,1}\dfrac{x^k}{k}\;.$$
+\item If $g\mid N$ we have
+\begin{align*}\sum_{n\bmod g}\z_g^{-an}Q_k(\z_g^n\z_N)&=g\dfrac{N^{k-1}}{k}\z_N^{a\bmod g}\sum_{b\bmod{N/g}}\z_{N/g}^bB_k\left(\{b/(N/g)\}+\{a/g\}/(N/g)\right)\\
+&\phantom{=}-\delta_{\z_{N/g},1}\z_N^{a\bmod g}\dfrac{g^k\{a/g\}^k}{k}\;,
+\end{align*}
+with the understanding that $\z_{N/g}=\z_N^g$ and
+$a\bmod g=a-g\lfloor a/g\rfloor$.
+\end{enumerate}\end{corollary}
+
+\begin{proof}{} (1) is simply the inverse Fourier transform of the second
+identity of (3). Using this, the coefficient of $\z_N^a$ in the left-hand side
+of (2) is equal to
+\begin{align*}&\sum_{1\le j\le k}\binom{k-1}{j-1}x^{k-j}N^{j-1}B_j(\{a/N\})/j\\
+&=N^{k-1}\sum_{0\le j\le k-1}\binom{k-1}{j}(x/N)^{k-1-j}B_{j+1}(\{a/N\})/(j+1)\\
+&=N^{k-1}(B_k((x+a\bmod N)/N)-(x/N)^k)/k\end{align*}
+using Proposition 9.1.14 of \cite{Coh2}, and since
+$\sum_{0\le a\le N-1}\z_N^a=N\delta_{\z_N,1}$, (2) follows. For
+(3), we first apply the proposition which gives
+$$\sum_{n\bmod g}\z_g^{-an}Q_k(\z_g^n\z_N)=g^k\z_N^{a\bmod g}\sum_{1\le j\le k}Q_j(\z_{N/g})\binom{k-1}{j-1}(\{a/g\})^{k-j}\;,$$
+so by (2) this is equal to
+$$g^k\z_N^{a\bmod g}(N/g)^{k-1}/k\sum_{b=0}^{N/g-1}\z_{N/g}^bB_k((b\bmod{N/g}+\{a/g\})/(N/g))-\delta_{\z_{N/g},1}(\{a/g\})^k/k\;,$$
+proving (3).\fp\end{proof}
 
 \begin{proposition}\label{prop1} For any $k\ge1$ and any character $\chi$
 modulo $N$ (primitive or not) such that $\chi(-1)=(-1)^k$, we have
@@ -717,10 +747,10 @@ while if $N\mid a$ we have $T=-(1/2)(1/(N/g))$.
 To summarize we have:
 
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
-$$s(0)=-(1/N)g^kB_k(\{aA/g\})/k+\delta_{k,1}T$$
+$$s(0)=-(1/N)g^kB_k(\{aA/g\})/k+\delta_{k,1}\delta(a/g)T'/(N/g)$$
 with
-$$T=\begin{cases}-(1/(N/g))\delta(a/g)/(1-\z_{N/g}^{(a/g)(C/g)^{-1}})\text{ if $N\nmid a$\;,}\\
--(1/2)(1/(N/g))\text{ if $N\mid a$\;.}\end{cases}$$
+$$T'=\begin{cases}-1/(1-\z_{N/g}^{(a/g)(C/g)^{-1}})\text{ if $N\nmid a$\;,}\\
+-1/2\text{ if $N\mid a$\;.}\end{cases}$$
 }}
 
 \subsection{Action of $\G$ on $F_k(\G_1(N);(a,b))$}
@@ -771,8 +801,15 @@ If $k\ge2$ $A_k=0$ unless $Aa+Cm_2\equiv0\pmod{N}$, and this can happen only
 if $g\mid a$, which we now assume. We thus have $m_2\equiv m_{2,0}\pmod{N/g}$,
 with $m_{2,0}=-A(a/g)(C/g)^{-1}$, so
 $$s(0)=\dfrac{1}{h}\z_h^{-bm_{2,0}}\sum_{m_3\bmod g}\z_g^{-bm_3(N/h)}Q_k(\z_N^{m_{2,0}}\z_g^{m_3})\;.$$
-By Proposition \ref{propfourqk} we thus have
-$$s(0)=\dfrac{g^k}{h}\sum_{1\le j\le k}Q_j(\z_{N/g}^{m_{2,0}})\{b(N/h)/g\}^{k-j}\binom{k-1}{j-1}\;.$$
+By Corollary \ref{cor36} we thus have
+\begin{align*}s(0)&=\dfrac{\z_N^{-(N/h)bm_{2,0}}\z_N^{m_{2,0}((bN/h)\bmod g)}}{h}\left(\dfrac{gN^{k-1}}{k}\right.\\
+&\phantom{=}\left.\sum_{n\bmod{N/g}}\z_{N/g}^{nm_{2,0}}B_k\left(\{n/(N/g)\}+\{bN/(hg)\}/(N/g)\right)-\delta_{\z_{N/g}^{m_{2,0}},1}\dfrac{g^k\{bN/(hg)\}^k}{k}\right)\;.\end{align*}
+Since $(bN/h)\bmod g-bN/h=-g\lfloor bN/(hg)\rfloor$ and
+$\z_{N/g}^{m_{2,0}}=1$ if and only if $N/g\mid m_{2,0}$ if and only if
+$N/g\mid A(a/g)$ if and only if $N\mid Aa$ if and only if $N/h\mid Aa/h$ if
+and only if $N/h\mid A$, for $k\ge2$ we have finally
+\begin{align*}s(0)&=\dfrac{\z_{N/g}^{-\lfloor bN/(hg)\rfloor m_{2,0}}}{h}\left(\dfrac{gN^{k-1}}{k}\right.\\
+&\phantom{=}\left.\sum_{n\bmod{N/g}}\z_{N/g}^{nm_{2,0}}B_k\left(\{n/(N/g)\}+\{bN/(hg)\}/(N/g)\right)-\delta(\{A/(N/h)\})\dfrac{g^k\{bN/(hg)\}^k}{k}\right)\;.\end{align*}
 
 If $k=1$, as above we must add
 $$T=(1/h)\sum_{m_2\bmod N}\z_h^{-bm_2}(((Aa+Cm_2)/N))\;.$$
@@ -810,13 +847,13 @@ $$U=\begin{cases}
 so finally
 
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
-$$s(0)=\delta(a/g)\dfrac{g^k}{h}\sum_{1\le j\le k}Q_j(\z_{N/g}^{-A(a/g)(C/g)^{-1}})\{b(N/h)/g\}^{k-j}\binom{k-1}{j-1}+\delta_{k,1}T$$
-with
-$$T=(g/h)\delta(bN/(gh))\z_{N/g}^{bN/(gh)(C/g)^{-1}\lceil x\rceil}U\;,$$
-with $x=Aa/g$ and
-$$U=\begin{cases}
+\begin{align*}s(0)&=\delta(a/g)\dfrac{g}{h}\z_{N/g}^{-\lfloor bN/(hg)\rfloor m_{2,0}}\left(\dfrac{N^{k-1}}{k}\sum_{n\bmod{N/g}}\z_{N/g}^{nm_{2,0}}\cdot\right.\\
+&\phantom{=}\left.\cdot B_k\left(\{n/(N/g)\}+\{bN/(hg)\}/(N/g)\right)-\delta(\{A/(N/h)\})\dfrac{g^{k-1}\{bN/(hg)\}^k}{k}\right)+\delta_{k,1}T\;,\end{align*}
+where $m_{2,0}=-A(a/g)(C/g)^{-1}$ and
+$$T=(g/h)\delta(bN/(gh))\begin{cases}
 \lceil x\rceil-x-1/2&\text{\quad if $h\mid b$\;,}\\
--1/(1-\z_{N/g}^{bN/(gh)(C/g)^{-1}})&\text{\quad if $h\nmid b$\;.}\end{cases}$$
+-\z_{N/g}^{bN/(gh)(C/g)^{-1}\lceil x\rceil}/(1-\z_{N/g}^{bN/(gh)(C/g)^{-1}})&\text{\quad if $h\nmid b$\;,}\end{cases}$$
+with $x=Aa/g$.
 }}
 
 \subsection{Rationality Questions}
