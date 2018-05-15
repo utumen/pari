@@ -9448,7 +9448,7 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
   for (i = 1; i < lDN; i++)
   {
     long a1 = DN[i];
-    sumcommon(&Ml,&vz,&z, data, v1l, NULL, a1,0,k, dim3);
+    sumcommon(&Ml,&vj,&z, data, v1l, NULL, a1,0,k, dim3);
   }
   if (lg(vj)-1 < dim3)
     for (i = 1; i < lDN-1; i++) /* skip N */
@@ -9540,36 +9540,32 @@ mfeisensteindec(GEN mf, GEN F)
 
 /* Essentially eisengacx: F_k(\G_1(N);a)|_k\ga */
 
-/* gammavec contains [N,k,A%N,D%N,g=(C,N),N/g,(C/g)^(-1)] */
+/* gammavec contains [N,k,A%N,D%N,g=(C,N),N/g,(C/g)^(-1)], minusa = N-a */
 static GEN
-sanga(GEN gammavec, long a, long n)
+sanga(GEN gammavec, long a, long minusa, long n)
 {
-  GEN V, listdiv;
-  long AN = gammavec[3], DN = gammavec[4];
+  long i, l, DN = gammavec[4], Cgi = gammavec[7];
   long k = gammavec[2], g = gammavec[5], Ng = gammavec[6];
-  long Cgi = gammavec[7], i;
-  V = zerovec(Ng);
-  listdiv = mydivisorsu(n);
-  for (i = 1; i < lg(listdiv); i++)
+  GEN V = zerovec(Ng), Dn = mydivisorsu(n);
+  l = lg(Dn);
+  for (i = 1; i < l; i++)
   {
-    long s = 0, m = listdiv[i];
-    if (!((m - AN*a)%g)) s = 2;
-    if (!((m + AN*a)%g)) s--;
-/* if none: 0; if only +: 2; if only -: -1; if both: 1 */
-    if (s)
+    long ind, nmcg, ap, am, qp, qm, m = Dn[i];
+    GEN mk;
+    am = DN*m + minusa; qm = (am%g)? -1: (qm/g)%Ng;
+    ap = DN*m +      a; qp = (ap%g)? -1: (qp/g)%Ng;
+    if (qm < 0 && qp < 0) continue;
+    mk = powuu(m, k - 1); /* FIXME: precompute */
+    nmcg = (Dn[l-i]*Cgi)%Ng; /* n/m * (C/g)^(-1) */
+    if (qm >= 0)
     {
-      GEN mk = powuu(m, k - 1);
-      long nmcg = ((n/m)*Cgi)%Ng, ind;
-      if (s > 0)
-      {
-        ind = ((((DN*m - a)/g)%Ng)*nmcg)%Ng;
-        gel(V, ind + 1) = gadd(gel(V, ind + 1), mk);
-      }
-      if (odd(s))
-      {
-        ind = ((((DN*m + a)/g)%Ng)*nmcg)%Ng;
-        gel(V, ind + 1) = odd(k) ? gsub(gel(V, ind + 1), mk) : gadd(gel(V, ind + 1), mk);
-      }
+      ind = (qm*nmcg)%Ng;
+      gel(V, ind+1) = gadd(gel(V, ind+1), mk);
+    }
+    if (qp >= 0)
+    {
+      ind = (qp*nmcg)%Ng;
+      gel(V, ind+1) = odd(k)? gsub(gel(V, ind+1), mk): gadd(gel(V, ind+1), mk);
     }
   }
   return V;
@@ -9581,20 +9577,21 @@ static GEN
 sa0ga(GEN gammavec, long a)
 {
   GEN V, polk;
-  long N = gammavec[1], AN = gammavec[3];
+  long AN = gammavec[3];
   long k = gammavec[2], g = gammavec[5], Ng = gammavec[6];
-  long Cgi = gammavec[7], m, agC;
+  long Cgi = gammavec[7], m, ag, agC;
   polk = gdivgs(RgX_rescale(bernpol(k, 0), utoipos(g)), -k*g);
   V = zerovec(Ng);
   gel(V, 1) = poleval(polk, stoi((a*AN)%g));
   if (k > 1 || a%g) return V;
+  ag = a/g;
   gel(V, 1) = gsub(gel(V, 1), ghalf);
-  if (!(a%N)) return V;
-  agC = ((a/g)*Cgi)%Ng;
+  if (!(ag%Ng)) return V;
+  agC = (ag*Cgi)%Ng;
   for (m = 1; m < Ng; m++)
   {
     long ind = (m*agC)%Ng;
-    gel(V, ind + 1) = gadd(gel(V, ind + 1), gsub(ghalf, sstoQ(m, Ng)));
+    gel(V, ind+1) = gadd(gel(V, ind+1), gsub(ghalf, sstoQ(m, Ng)));
   }
   return V;
 }
@@ -9604,9 +9601,9 @@ FKagamma(long N, long k, long a, GEN gamma, long lim)
 {
   pari_sp ltop = avma;
   GEN gammavec, W;
-  long AN = smodis(gcoeff(gamma, 1, 1), N);
-  long CN = smodis(gcoeff(gamma, 2, 1), N);
-  long DN = smodis(gcoeff(gamma, 2, 2), N);
+  long AN = umodiu(gcoeff(gamma, 1, 1), N);
+  long CN = umodiu(gcoeff(gamma, 2, 1), N);
+  long DN = umodiu(gcoeff(gamma, 2, 2), N);
   long g = cgcd(CN, N), Ng = N/g, Cgi, junk, n;
   (void)cbezout(CN/g, Ng, &Cgi, &junk);
   gammavec = cgetg(8, t_VECSMALL);
@@ -9614,8 +9611,7 @@ FKagamma(long N, long k, long a, GEN gamma, long lim)
   gammavec[5] = g; gammavec[6] = Ng; gammavec[7] = Cgi;
   W = cgetg(lim + 2, t_VEC);
   gel(W, 1) = sa0ga(gammavec, a);
-  for (n = 1; n <= lim; n++)
-    gel(W, n + 1) = sanga(gammavec, a, n);
+  for (n = 1; n <= lim; n++) gel(W, n+1) = sanga(gammavec, a, N-a, n);
   return gerepilecopy(ltop, W);
 }
 
@@ -9626,7 +9622,7 @@ myprodmod(GEN V1, GEN V2)
   long N = lg(V1) - 1, n;
   if (lg(V2) != N + 1)
     pari_err(e_MISC, "different lengths in myprodmod");
-  V = cgetg(N + 1, t_VEC);
+  V = cgetg(N+1, t_VEC);
   for (n = 0; n < N; n++)
   {
     GEN S = gen_0;
@@ -9634,7 +9630,7 @@ myprodmod(GEN V1, GEN V2)
     for (m1 = 0; m1 < N; m1++)
     {
       long m2 = (m1 <= n) ? n - m1 : N + n - m1;
-      S = gadd(S, gmul(gel(V1, m1 + 1), gel(V2, m2 + 1)));
+      S = gadd(S, gmul(gel(V1, m1+1), gel(V2, m2 +1)));
     }
     gel(V, n + 1) = S;
   }
@@ -9651,7 +9647,7 @@ myprodfkmod(GEN W1, GEN W2)
     GEN S = gen_0;
     long m;
     for (m = 0; m <= n; m++)
-      S = gadd(S, myprodmod(gel(W1, m + 1), gel(W2, n - m + 1)));
+      S = gadd(S, myprodmod(gel(W1, m+1), gel(W2, n-m+1)));
     gel(V, n + 1) = S;
   }
   return V;
@@ -9672,38 +9668,44 @@ FKaprodbgamma(long N, long k, long a, long b, GEN gamma, long lim)
 static GEN
 sbngenga(GEN gammavec, long a, long b, long n)
 {
-  GEN V, listdiv;
+  GEN V, Dn;
   long N = gammavec[1], AN = gammavec[3], DN = gammavec[4];
   long k = gammavec[2], g = gammavec[5], Ng = gammavec[6];
-  long Cgi = gammavec[7], B = gammavec[8], i;
+  long Cgi = gammavec[7], B = gammavec[8], i, lD;
   long h = cgcd(a, N), j = cgcd(a, g), gj = g/j;
-  long Aaj = AN*a/j, Baj = (B*(a/j))%Ng, Njhg = (N*j)/(h*g), bNjhg = b*Njhg%N;
-  long AbNjhg = (AN*bNjhg)%j, lD;
-  bNjhg = bNjhg%Ng;
+  long Aaj = (AN*a/j)%N, Baj = (B*(a/j))%Ng, mAaj = N - Aaj;
+  long Njhg = (N*j)/(h*g), bNjhg = (b*Njhg)%Ng, mbNjhg = Ng - bNjhg;
   V = zerovec(Ng);
-  listdiv = mydivisorsu(n); lD = lg(listdiv);
-  for (i = 1; i < lg(listdiv); i++)
+  Dn = mydivisorsu(n); lD = lg(Dn);
+  for (i = 1; i < lD; i++)
   {
-    long s = 0, m = listdiv[i], nm = listdiv[lD - i];
-    if (!((m - AbNjhg)%j) && !((nm - Aaj)%gj)) s = 2;
-    if (!((m + AbNjhg)%j) && !((nm + Aaj)%gj)) s--;
-/* if none: 0; if only +: 2; if only -: -1; if both: 1 */
-    if (s)
+    long qm, qp, ind, a1, a2, d = Dn[i], md = Dn[lD-i];
+    GEN dk;
+    a1 = DN*d + mbNjhg; a2 = md + mAaj;
+    if (a1 % j || a2 % gj) qm = 0;
+    else
     {
-      GEN mk = powuu(m, k - 1);
-      long ind, nmcg;
-      if (s > 0)
-      {
-        nmcg = (((nm - Aaj)/gj)*Cgi)%Ng;
-        ind = (Baj*m + ((((DN*m - bNjhg)/j)%Ng)*nmcg))%Ng;
-        gel(V, ind + 1) = gadd(gel(V, ind + 1), mk);
-      }
-      if (odd(s))
-      {
-        nmcg = (((nm + Aaj)/gj)*Cgi)%Ng;
-        ind = (-Baj*m + ((((DN*m + bNjhg)/j)%Ng)*nmcg))%Ng;
-        gel(V, ind + 1) = odd(k) ? gsub(gel(V, ind + 1), mk) : gadd(gel(V, ind + 1), mk);
-      }
+      long qm1 = (a1/j) % Ng, qm2 = a2/gj;
+      qm = qm1 * ((qm2 * Cgi) % Ng);
+    }
+    a1 = DN*d + bNjhg; a2 = md + Aaj;
+    if (a1 % j || a2 % gj) qp = 0;
+    else
+    {
+      long qp1 = (a1/j) % Ng, qp2 = a2/gj;
+      qp = qp1 * (qp2 * Cgi) %Ng;
+    }
+    if (qm < 0 && qp < 0) continue;
+    dk = powuu(d, k-1);
+    if (qm >= 0)
+    {
+      ind = (Baj*d + qm)%Ng;
+      gel(V, ind+1) = gadd(gel(V, ind+1), dk);
+    }
+    if (qp >= 0)
+    {
+      ind = (-Baj*d + qp)%Ng; if (ind < 0) ind += Ng;
+      gel(V, ind+1) = odd(k)? gsub(gel(V, ind+1), dk): gadd(gel(V, ind+1), dk);
     }
   }
   return V;
@@ -9730,8 +9732,8 @@ sb0genga(GEN gammavec, long a, long b)
     long dec = (bANsurhq*Cgiasurg)%Ng, n;
     for (n = 0; n < Ng; n++)
     {
-      ind = (dec - n*Cgiasurg)%Ng;
-      gel(V, ind + 1) = gadd(gel(V, ind + 1), poleval(polk, gaddsg(n, bANsurhg)));
+      ind = (dec - n*Cgiasurg)%Ng; if (ind < 0) ind += Ng;
+      gel(V, ind+1) = gadd(gel(V, ind+1), poleval(polk, gaddsg(n, bANsurhg)));
     }
     V = gneg(gmul(powuu(g, k - 1), V));
   }
@@ -9739,7 +9741,7 @@ sb0genga(GEN gammavec, long a, long b)
   else
   {
     GEN x = sstoQ(AN*a,g), ceilx = gceil(x);
-    long ex = (bNsurhq*Cgi)%Ng, dec = (ex*smodis(ceilx, Ng))%Ng;
+    long ex = (bNsurhq*Cgi) % Ng, dec = (ex*smodis(ceilx, Ng)) % Ng;
     if (!b%h)
     {
       coe = gsub(ceilx, gadd(x, ghalf));
@@ -9750,7 +9752,7 @@ sb0genga(GEN gammavec, long a, long b)
       long m;
       for (m = 0; m < N/g; m++)
       {
-        ind = (dec - ex*m)%Ng;
+        ind = (dec - ex*m)%Ng; if (ind < 0) ind += Ng;
         coe = m ? gsub(ghalf, sstoQ(m, Ng)) : gneg(ghalf);
         gel(V, ind + 1) = gadd(gel(V, ind + 1), coe);
       }
