@@ -9719,54 +9719,46 @@ sbngenga(GEN vmk, GEN gammavec, long a, long b, long n)
   return V;
 }
 
-/* polk contains (N/g)^{k-1}B_k(X/(N/g))/k */
-
 /* gives s(0)/(g/h) */
-
 static GEN
 sb0genga(GEN gammavec, long a, long b)
 {
-  GEN V, polk, coe, bANsurhg;
+  GEN V, coe;
   long N = gammavec[1], AN = gammavec[3], k = gammavec[2], g = gammavec[5];
-  long Ng = gammavec[6], Cgi = gammavec[7], h = cgcd(a, N);
-  long bNsurh = (b*N/h)%N, bANsurh = (AN*bNsurh)%N;
-  long bNsurhq = bNsurh/g, bANsurhq = bANsurh/g, ind;
-  polk = gdivgs(RgX_rescale(bernpol(k, 0), utoipos(Ng)), k*Ng);
-  bANsurhg = gsubgs(sstoQ(bANsurh, g), bANsurhq);
+  long Ng = gammavec[6], Cgi = gammavec[7], h = cgcd(a, N), ind;
+  long bNsurh = (b*N/h)%N, bANsurh = (AN*bNsurh)%N, bNsurhq = bNsurh/g;
+  long bANsurhg = bANsurh % g;
   V = zerovec(Ng);
   if (!(a%g))
   {
-    long Cgiasurg = (Cgi*a/g)%Ng;
-    long dec = (bANsurhq*Cgiasurg)%Ng, n;
+    GEN polk = gdivgs(RgX_rescale(bernpol(k,0), utoipos(N)), -k*N);
+    long Cgiasurg = (Cgi*a/g)%Ng, dec = ((bANsurh/g)*Cgiasurg)%Ng, n;
+    if (bANsurh) polk = RgX_translate(polk, utoipos(bANsurhg));
+    if (g != 1) polk = RgX_unscale(polk, utoipos(g));
     for (n = 0; n < Ng; n++)
     {
       ind = (dec - n*Cgiasurg)%Ng; if (ind < 0) ind += Ng;
-      gel(V, ind+1) = gadd(gel(V, ind+1), poleval(polk, gaddsg(n, bANsurhg)));
+      gel(V, ind+1) = gadd(gel(V, ind+1), poleval(polk, utoi(n)));
     }
-    V = gneg(gmul(powuu(g, k - 1), V));
   }
-  if (k > 1 || !gequal0(bANsurhg)) return V;
-  else
+  if (k == 1 && !bANsurhg)
   {
     GEN x = sstoQ(AN*a,g), ceilx = gceil(x);
-    long ex = (bNsurhq*Cgi) % Ng, dec = (ex*smodis(ceilx, Ng)) % Ng;
+    long n, ex = (bNsurhq*Cgi) % Ng, dec = (ex*umodiu(ceilx, Ng)) % Ng;
     if (!b%h)
     {
       coe = gsub(ceilx, gadd(x, ghalf));
       gel(V, 1) = gadd(gel(V, 1), coe);
     }
     else
-    {
-      long m;
-      for (m = 0; m < N/g; m++)
+      for (n = 0; n < Ng; n++)
       {
-        ind = (dec - ex*m)%Ng; if (ind < 0) ind += Ng;
-        coe = m ? gsub(ghalf, sstoQ(m, Ng)) : gneg(ghalf);
-        gel(V, ind + 1) = gadd(gel(V, ind + 1), coe);
+        ind = (dec - ex*n)%Ng; if (ind < 0) ind += Ng;
+        coe = n ? sstoQ(N - 2*n*g, 2*N) : gneg(ghalf);
+        gel(V, ind+1) = gadd(gel(V, ind+1), coe);
       }
-    }
-    return V;
   }
+  return V;
 }
 
 GEN
