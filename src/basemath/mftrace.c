@@ -9212,18 +9212,21 @@ mkM(long N, long k, GEN CHI, GEN vj, GEN vFK, GEN vA, long lim)
   GEN VCHI = mfcharinit(CHI), M = cgetg(l, t_MAT);
   for (j = 1; j < l; j++)
   {
-    GEN S, c = gel(vj, j), v1, v2;
-    long A, l = c[1], a = c[2], b = c[3], flag = c[4];
-    if (flag < 2) v1 = gel(vFK, l);
-    if (!flag) v2 = gel(vFK, k - l);
+    GEN S, c = gel(vj, j), v1 = NULL, v2 = NULL;
+    long A, l = c[1], a = c[2], b = c[3];
+    switch(c[4])
+    {
+      case 1: v1 = gel(vFK,l); break;
+      case 0: v1 = gel(vFK,l); v2 = gel(vFK, k-l); break;
+    }
     for (S = NULL, A = 1; A < lA; A++)
     {
       GEN s, f2;
       if (!vA[A]) continue;
-      if (flag < 2)
+      if (v1)
       {
         s = gel(v1, Fl_mul(A,a,N) + 1); if (!s) continue;
-        if (!flag)
+        if (v2)
         {
           f2 = gel(v2, Fl_mul(A,b,N) + 1); if (!f2) continue;
           s = RgXn_mul(s, f2, lim + 1);
@@ -9373,23 +9376,24 @@ static GEN
 RgXV_to_FlxV(GEN x, ulong p)
 { pari_APPLY_same(gel(x,i)? RgX_to_Flx(gel(x,i),p): NULL); }
 
-/* flag = 0: Va1*Va2, flag = 1: Va1, flag = 2: (Va1, Va2) */
+/* Va1 and Va2 not NULL: Va1*Va2,
+ * Va2 = NULL: Va1
+ * Va1 = Va2 = NULL (Va1, Va2) */
 static void
-sumcommon(GEN *pMl,GEN *pvj,GEN *pz, GEN data, GEN params, long dim, long flag)
+sumcommon(GEN *pMl,GEN *pvj,GEN *pz, GEN data, GEN Va1, GEN Va2,
+          long a1, long a2, long l, long dim)
 {
-  GEN S, vs = gel(data, 1), vCHI = gel(data, 2), vA = gel(data, 3), vz = gel(data, 4);
-  GEN ps = gel(params, 1), Va1 = gel(params, 2), Va2 = gel(params, 3);
-  long a1 = ps[1], a2 = ps[2], l = ps[3];
+  GEN S, vs = gel(data,1), vCHI = gel(data,2), vA = gel(data,3), vz = gel(data,4);
   long A, maxA = lg(vA) - 1;
   long N = vs[1], k = vs[2], NCHI = vs[3], lim = vs[4], p = vs[5];
   for (S = NULL, A = 1; A <= maxA; A++)
   {
     GEN s, f2;
     if (!vA[A]) continue;
-    if (flag < 2)
+    if (Va1)
     {
       s = gel(Va1, Fl_mul(A,a1,N) + 1); if (!s) continue;
-      if (!flag)
+      if (Va2)
       {
         f2 = gel(Va2, Fl_mul(A,a2,N) + 1); if (!f2) continue;
         s = Flxn_mul(s, f2, lim + 1, p);
@@ -9407,7 +9411,7 @@ sumcommon(GEN *pMl,GEN *pvj,GEN *pz, GEN data, GEN params, long dim, long flag)
   if (S)
   {
     *pMl = vec_append(*pMl, S);
-    *pvj = shallowconcat(*pvj, mkvecsmall4(l, a1, a2, flag));
+    *pvj = shallowconcat(*pvj, mkvecsmall4(l, a1, a2, Va1? (Va2? 0: 1): 2));
     if (lg(*pvj) - 1 >= dim) update_Mj(pMl, pvj, pz, p);
   }
 }
@@ -9416,7 +9420,7 @@ static GEN
 mfeisensteinspaceinit_i(long N, long k, GEN CHI)
 {
   GEN vCHI, vFK, nchi, vA, DN, M, Ml, Minv, vj, P, vz, z = NULL;
-  GEN data, params, Va1, v1l;
+  GEN data, Va1, v1l;
   long i, l, maxA, lDN, lim, ord, NCHI, dim = mffulldim(N, k, CHI);
   long dim3 = mfeisensteindim(N, k, CHI), ordtrue;
   ulong r, p;
@@ -9424,8 +9428,6 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
   if (!dim) retmkvec3(cgetg(1,t_VECSMALL),
                       mkvec2(cgetg(1,t_MAT),gen_1),cgetg(1,t_VEC));
   lim = mfsturmNk(N, k) + 1;
-  ord = mfcharorder_canon(CHI);
-  P = ord == 1? NULL: mfcharpol(CHI);
   NCHI = mfcharmodulus(CHI);
   ordtrue = mfcharorder(CHI);
   r = QabM_init(ordtrue, &p);
@@ -9446,18 +9448,15 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
   for (i = 1; i < lDN; i++)
   {
     long a1 = DN[i];
-    params = mkvec3(mkvecsmall3(a1, 0, k), v1l, gen_0);
-    sumcommon(&Ml,&vz,&z, data, params, dim3, 1);
+    sumcommon(&Ml,&vz,&z, data, v1l, NULL, a1,0,k, dim3);
   }
   if (lg(vj)-1 < dim3)
-    for (i = 1; i < lg(DN); i++)
+    for (i = 1; i < lDN-1; i++) /* skip N */
     {
       long a1 = DN[i], a2;
-      if (a1 == N) continue;
       for (a2 = 0; a2 < a1; a2++)
       {
-        params = mkvec3(mkvecsmall3(a1, a2, k), gen_0, gen_0);
-        sumcommon(&Ml,&vj,&z, data, params, dim3, 2);
+        sumcommon(&Ml,&vj,&z, data, NULL, NULL, a1,a2,k, dim3);
         if (lg(vj)-1 == dim3) goto END3;
       }
     }
@@ -9476,8 +9475,7 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
       for (b = gel(v2, 1)? 0: 1; b <= N / (2*a); b++)
       {
         if (ugcd(b, g) > 1) continue;
-        params = mkvec3(mkvecsmall3(a, b, l), v1, v2);
-        sumcommon(&Ml,&vj,&z, data, params, dim, 0);
+        sumcommon(&Ml,&vj,&z, data, v1, v2, a,b,l, dim);
         if (lg(vj)-1 == dim) goto END;
       }
     }
@@ -9486,6 +9484,8 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
   if (lg(vj)-1 < dim) return NULL;
  END:
   M = mkM(N, k, CHI, vj, vFK, vA, lim);
+  ord = mfcharorder_canon(CHI);
+  P = ord == 1? NULL: mfcharpol(CHI);
   Minv = QabM_Minv(rowpermute(M, gel(z,1)), P, ord);
   return mkvec3(gel(z,1), vj, Minv);
 }
