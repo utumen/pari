@@ -9573,7 +9573,7 @@ sanga(GEN vmk, GEN gammavec, long a, long minusa, long n)
     if (qp >= 0)
     {
       ind = (qp*nmcg)%Ng;
-      gel(V, ind+1) = odd(k)? gsub(gel(V, ind+1), mk): gadd(gel(V, ind+1), mk);
+      gel(V, ind+1) = odd(k)? subii(gel(V, ind+1), mk): addii(gel(V, ind+1), mk);
     }
   }
   return V;
@@ -9707,12 +9707,12 @@ sbngenga(GEN vmk, GEN gammavec, long a, long b, long n, GEN gjk)
     if (qm >= 0)
     {
       ind = (Baj*d + qm)%Ng;
-      gel(V, ind+1) = gadd(gel(V, ind+1), dk);
+      gel(V, ind+1) = addii(gel(V, ind+1), dk);
     }
     if (qp >= 0)
     {
       ind = (-Baj*d + qp)%Ng; if (ind < 0) ind += Ng;
-      gel(V, ind+1) = odd(k)? gsub(gel(V, ind+1), dk): gadd(gel(V, ind+1), dk);
+      gel(V, ind+1) = odd(k)? subii(gel(V, ind+1), dk): addii(gel(V, ind+1), dk);
     }
   }
   return V;
