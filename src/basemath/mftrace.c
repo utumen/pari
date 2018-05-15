@@ -9222,15 +9222,15 @@ mkM(long N, long k, GEN CHI, GEN vj, GEN vFK, GEN vA, long lim)
       if (!vA[A]) continue;
       if (flag < 2)
       {
-        s = gel(v1, Fl_mul(A, a, N) + 1); if (!s) continue;
+        s = gel(v1, Fl_mul(A,a,N) + 1); if (!s) continue;
         if (!flag)
         {
-          f2 = gel(v2, Fl_mul(A, b, N) + 1); if (!f2) continue;
-          s = RgX_to_RgC(RgXn_mul(s, f2, lim + 1), lim + 1);
+          f2 = gel(v2, Fl_mul(A,b,N) + 1); if (!f2) continue;
+          s = RgXn_mul(s, f2, lim + 1);
         }
+        s = RgX_to_RgC(s, lim + 1);
       }
-      else s = FKgen(N, k, Fl_mul(A, a, N), Fl_mul(A, b, N), lim);
-      if (flag == 1) s = RgX_to_RgC(s, lim + 1);
+      else s = FKgen(N, k, Fl_mul(A,a,N), Fl_mul(A,b,N), lim);
       if (NCHI != 1)
       {
         GEN z = gel(gel(VCHI,1), A % NCHI);
@@ -9238,7 +9238,7 @@ mkM(long N, long k, GEN CHI, GEN vj, GEN vFK, GEN vA, long lim)
       }
       S = S? RgC_add(S, s): s;
     }
-    gel(M, j) = gmul(S, denom(S)); settyp(S, t_COL);
+    gel(M, j) = S;
   }
   return M;
 }
@@ -9359,14 +9359,12 @@ FKgen(long N, long k, long a, long b, long lim)
   GEN V = cgetg(lim + 2, t_COL);
   long n;
   gel(V, 1) = sb0gen(N, k, a, b);
-  for (n = 1; n <= lim; n++)
-    gel(V, n + 1) = sbngen(N, k, n, a, b);
+  for (n = 1; n <= lim; n++) gel(V, n+1) = sbngen(N, k, n, a, b);
   if (k == 2 && (b%cgcd(a, N)) == 0)
   {
-    gel(V, 1) = gadd(gel(V, 1), ginv(stoi(12)));
-    for (n = 1; n <= lim; n++)
-      if (n % N == 0)
-        gel(V, n + 1) = gsub(gel(V, n + 1), shifti(mysumdivku(n, 1), 1));
+    gel(V, 1) = gadd(gel(V, 1), sstoQ(1,12));
+    for (n = N; n <= lim; n += N)
+      gel(V, n+1) = gsub(gel(V, n+1), shifti(mysumdivku(n,1), 1));
   }
   return V;
 }
@@ -9376,13 +9374,11 @@ RgXV_to_FlxV(GEN x, ulong p)
 { pari_APPLY_same(gel(x,i)? RgX_to_Flx(gel(x,i),p): NULL); }
 
 /* flag = 0: Va1*Va2, flag = 1: Va1, flag = 2: (Va1, Va2) */
-
-static GEN
-sumcommon(GEN data, GEN params, long dim, long flag)
+static void
+sumcommon(GEN *pMl,GEN *pvj,GEN *pz, GEN data, GEN params, long dim, long flag)
 {
   GEN S, vs = gel(data, 1), vCHI = gel(data, 2), vA = gel(data, 3), vz = gel(data, 4);
   GEN ps = gel(params, 1), Va1 = gel(params, 2), Va2 = gel(params, 3);
-  GEN Ml = gel(params, 4), vj = gel(params, 5), z = NULL;
   long a1 = ps[1], a2 = ps[2], l = ps[3];
   long A, maxA = lg(vA) - 1;
   long N = vs[1], k = vs[2], NCHI = vs[3], lim = vs[4], p = vs[5];
@@ -9392,15 +9388,15 @@ sumcommon(GEN data, GEN params, long dim, long flag)
     if (!vA[A]) continue;
     if (flag < 2)
     {
-      s = gel(Va1, Fl_mul(A, a1, N) + 1); if (!s) continue;
+      s = gel(Va1, Fl_mul(A,a1,N) + 1); if (!s) continue;
       if (!flag)
       {
-        f2 = gel(Va2, Fl_mul(A, a2, N) + 1); if (!f2) continue;
-        s = Flx_to_Flv(Flxn_mul(s, f2, lim + 1, p), lim + 1);
+        f2 = gel(Va2, Fl_mul(A,a2,N) + 1); if (!f2) continue;
+        s = Flxn_mul(s, f2, lim + 1, p);
       }
+      s = Flx_to_Flv(s, lim + 1);
     }
-    else s = RgV_to_Flv(FKgen(N, k, Fl_mul(A, a1, N), Fl_mul(A, a2, N), lim), p);
-    if (flag == 1) s = Flx_to_Flv(s, lim + 1);
+    else s = RgV_to_Flv(FKgen(N, k, Fl_mul(A,a1,N), Fl_mul(A,a2,N), lim), p);
     if (NCHI != 1)
     {
       long chiA = vz[vCHI[A % NCHI] + 1];
@@ -9408,18 +9404,19 @@ sumcommon(GEN data, GEN params, long dim, long flag)
     }
     S = S? Flv_add(S, s, p): s;
   }
-  if (!S) return NULL;
-  Ml = vec_append(Ml, S);
-  vj = shallowconcat(vj, mkvecsmall4(l, a1, a2, flag));
-  if (lg(vj) - 1 >= dim) update_Mj(&Ml, &vj, &z, p);
-  return mkvec3(Ml, vj, z);
+  if (S)
+  {
+    *pMl = vec_append(*pMl, S);
+    *pvj = shallowconcat(*pvj, mkvecsmall4(l, a1, a2, flag));
+    if (lg(*pvj) - 1 >= dim) update_Mj(pMl, pvj, pz, p);
+  }
 }
 
 static GEN
 mfeisensteinspaceinit_i(long N, long k, GEN CHI)
 {
   GEN vCHI, vFK, nchi, vA, DN, M, Ml, Minv, vj, P, vz, z = NULL;
-  GEN Mlvjz, data, params, Va1, v1l;
+  GEN data, params, Va1, v1l;
   long i, l, maxA, lDN, lim, ord, NCHI, dim = mffulldim(N, k, CHI);
   long dim3 = mfeisensteindim(N, k, CHI), ordtrue;
   ulong r, p;
@@ -9449,53 +9446,44 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
   for (i = 1; i < lDN; i++)
   {
     long a1 = DN[i];
-    params = mkvec5(mkvecsmall3(a1, 0, k), v1l, gen_0, Ml, vj);
-    Mlvjz = sumcommon(data, params, dim3, 1);
-    if (Mlvjz) { Ml = gel(Mlvjz, 1); vj = gel(Mlvjz, 2); z = gel(Mlvjz, 3); }
+    params = mkvec3(mkvecsmall3(a1, 0, k), v1l, gen_0);
+    sumcommon(&Ml,&vz,&z, data, params, dim3, 1);
   }
-  if (lg(vj) - 1 < dim3)
-  {
+  if (lg(vj)-1 < dim3)
     for (i = 1; i < lg(DN); i++)
     {
       long a1 = DN[i], a2;
       if (a1 == N) continue;
       for (a2 = 0; a2 < a1; a2++)
       {
-        params = mkvec5(mkvecsmall3(a1, a2, k), gen_0, gen_0, Ml, vj);
-        Mlvjz = sumcommon(data, params, dim3, 2);
-        if (Mlvjz) { Ml = gel(Mlvjz, 1); vj = gel(Mlvjz, 2); z = gel(Mlvjz, 3); }
-        if (lg(vj) - 1 == dim3) goto END3;
+        params = mkvec3(mkvecsmall3(a1, a2, k), gen_0, gen_0);
+        sumcommon(&Ml,&vj,&z, data, params, dim3, 2);
+        if (lg(vj)-1 == dim3) goto END3;
       }
     }
-  }
  END3:
-  if (lg(vj) - 1 < dim3)
-    pari_err(e_MISC, "not enough Eisenstein in mfeisensteinspaceinit");
+  if (lg(vj)-1 < dim3) pari_err_BUG("mfeisensteinspaceinit");
   if (dim3 == dim) goto END;
   for (l = 1; l <= k/2; l++)
   {
     GEN v1, v2;
     gel(vFK, l) = v1 = FKall(N, l, lim); v1 = RgXV_to_FlxV(v1, p);
-    if (2*l != k)
-    {
-      gel(vFK, k - l) = v2 = FKall(N, k - l, lim); v2 = RgXV_to_FlxV(v2, p);
-    }
-    else v2 = v1;
+    if (2*l == k) v2 = v1;
+    else { gel(vFK, k-l) = v2 = FKall(N, k-l, lim); v2 = RgXV_to_FlxV(v2, p); }
     for (i = 1; i < lDN; i++)
     {
       long b, a = DN[i], g = ugcd(a, DN[lDN - i]);
       for (b = gel(v2, 1)? 0: 1; b <= N / (2*a); b++)
       {
         if (ugcd(b, g) > 1) continue;
-        params = mkvec5(mkvecsmall3(a, b, l), v1, v2, Ml, vj);
-        Mlvjz = sumcommon(data, params, dim, 0);
-        if (Mlvjz) { Ml = gel(Mlvjz, 1); vj = gel(Mlvjz, 2); z = gel(Mlvjz, 3); }
-        if (lg(vj) - 1 == dim) goto END;
+        params = mkvec3(mkvecsmall3(a, b, l), v1, v2);
+        sumcommon(&Ml,&vj,&z, data, params, dim, 0);
+        if (lg(vj)-1 == dim) goto END;
       }
     }
   }
   update_Mj(&Ml, &vj, &z, p);
-  if (lg(vj) - 1 < dim) return NULL;
+  if (lg(vj)-1 < dim) return NULL;
  END:
   M = mkM(N, k, CHI, vj, vFK, vA, lim);
   Minv = QabM_Minv(rowpermute(M, gel(z,1)), P, ord);
