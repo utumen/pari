@@ -9604,20 +9604,25 @@ sa0ga(GEN gammavec, long a)
   return V;
 }
 
+static GEN
+get_gammavec(long N, long k, GEN gamma)
+{
+  long AN = umodiu(gcoeff(gamma,1,1), N), BN = umodiu(gcoeff(gamma,1,2), N);
+  long CN = umodiu(gcoeff(gamma,2,1), N), DN = umodiu(gcoeff(gamma,2,2), N);
+  long g = cgcd(CN, N), Ng = N/g, Cgi, junk;
+  GEN v = cgetg(9, t_VECSMALL);
+  (void)cbezout(CN/g, Ng, &Cgi, &junk);
+  v[1] = N; v[2] = k;  v[3] = AN;  v[4] = DN;
+  v[5] = g; v[6] = Ng; v[7] = Cgi; v[8] = BN; return v;
+}
+
 GEN
 FKagamma(long N, long k, long a, GEN gamma, long lim)
 {
   pari_sp ltop = avma;
-  GEN gammavec, W, vmk = vecpowuu(lim,k-1); /* FIXME */
-  long AN = umodiu(gcoeff(gamma, 1, 1), N);
-  long CN = umodiu(gcoeff(gamma, 2, 1), N);
-  long DN = umodiu(gcoeff(gamma, 2, 2), N);
-  long g = cgcd(CN, N), Ng = N/g, Cgi, junk, n;
-  (void)cbezout(CN/g, Ng, &Cgi, &junk);
-  gammavec = cgetg(8, t_VECSMALL);
-  gammavec[1] = N; gammavec[2] = k; gammavec[3] = AN; gammavec[4] = DN;
-  gammavec[5] = g; gammavec[6] = Ng; gammavec[7] = Cgi;
-  W = cgetg(lim + 2, t_VEC);
+  GEN gammavec = get_gammavec(N, k, gamma), vmk = vecpowuu(lim,k-1);
+  GEN W = cgetg(lim + 2, t_VEC);
+  long n;
   gel(W, 1) = sa0ga(gammavec, a);
   for (n = 1; n <= lim; n++) gel(W, n+1) = sanga(vmk, gammavec, a, N-a, n);
   return gerepilecopy(ltop, W);
@@ -9765,22 +9770,17 @@ GEN
 FKabgamma(long N, long k, long a, long b, GEN gamma, long lim)
 {
   pari_sp ltop = avma;
-  GEN gammavec, W, mul, vmk;
-  long AN = smodis(gcoeff(gamma, 1, 1), N);
-  long BN = smodis(gcoeff(gamma, 1, 2), N);
-  long CN = smodis(gcoeff(gamma, 2, 1), N);
-  long DN = smodis(gcoeff(gamma, 2, 2), N);
-  long g = cgcd(CN, N), Ng = N/g, Cgi, junk, n;
-  (void)cbezout(CN/g, Ng, &Cgi, &junk);
-  gammavec = cgetg(9, t_VECSMALL);
-  gammavec[1] = N; gammavec[2] = k; gammavec[3] = AN; gammavec[4] = DN;
-  gammavec[5] = g; gammavec[6] = Ng; gammavec[7] = Cgi; gammavec[8] = BN;
-  vmk = vecpowuu(lim, k-1); /* FIXME */
-  mul = powuu(g/cgcd(a, g), k - 1);
-  W = cgetg(lim + 2, t_VEC);
+  GEN gammavec = get_gammavec(N, k, gamma), vmk = vecpowuu(lim, k-1);
+  GEN W = cgetg(lim + 2, t_VEC);
+  long n, g;
   gel(W, 1) = sb0genga(gammavec, a, b);
-  for (n = 1; n <= lim; n++)
-    gel(W, n+1) = gmul(mul, sbngenga(vmk, gammavec, a, b, n));
+  for (n = 1; n <= lim; n++) gel(W, n+1) = sbngenga(vmk, gammavec, a, b, n);
+  g = gammavec[5]; n = g/cgcd(a,g);
+  if (n != 1)
+  {
+    GEN M = powuu(n,k-1);
+    for (n = 1; n <= lim; n++) gel(W, n+1) = gmul(M, gel(W, n+1));
+  }
   return gerepilecopy(ltop, W);
 }
 
