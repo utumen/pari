@@ -9552,8 +9552,8 @@ sanga(GEN gammavec, long a, long minusa, long n)
   {
     long ind, nmcg, ap, am, qp, qm, m = Dn[i];
     GEN mk;
-    am = DN*m + minusa; qm = (am%g)? -1: (qm/g)%Ng;
-    ap = DN*m +      a; qp = (ap%g)? -1: (qp/g)%Ng;
+    am = DN*m + minusa; qm = (am%g)? -1: (am/g)%Ng;
+    ap = DN*m +      a; qp = (ap%g)? -1: (ap/g)%Ng;
     if (qm < 0 && qp < 0) continue;
     mk = powuu(m, k - 1); /* FIXME: precompute */
     nmcg = (Dn[l-i]*Cgi)%Ng; /* n/m * (C/g)^(-1) */
