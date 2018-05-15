@@ -9203,10 +9203,10 @@ mkF2bd(long d, long lim)
   return V;
 }
 
-GEN FKgen(long N, long k, long a, long b, long lim);
+static GEN FKgen(long N, long k, GEN vmk, long a, long b, long lim);
 
 static GEN
-mkM(long N, long k, GEN CHI, GEN vj, GEN vFK, GEN vA, long lim)
+mkM(long N, long k, GEN CHI, GEN vj, GEN vmk, GEN vFK, GEN vA, long lim)
 {
   long j, lA = lg(vA), l = lg(vj), NCHI = mfcharmodulus(CHI);
   GEN VCHI = mfcharinit(CHI), M = cgetg(l, t_MAT);
@@ -9233,7 +9233,7 @@ mkM(long N, long k, GEN CHI, GEN vj, GEN vFK, GEN vA, long lim)
         }
         s = RgX_to_RgC(s, lim + 1);
       }
-      else s = FKgen(N, k, Fl_mul(A,a,N), Fl_mul(A,b,N), lim);
+      else s = FKgen(N, k, vmk, Fl_mul(A,a,N), Fl_mul(A,b,N), lim);
       if (NCHI != 1)
       {
         GEN z = gel(gel(VCHI,1), A % NCHI);
@@ -9302,9 +9302,9 @@ Fa0all(long N, long k)
 }
 
 static GEN
-FKall(long N, long k, long lim)
+FKall(long N, long k, GEN vmk, long lim)
 {
-  GEN M = cgetg(lim+2, t_MAT), vmk = vecpowuu(lim, k-1); /* FIXME */
+  GEN M = cgetg(lim+2, t_MAT);
   long a, n;
   gel(M, 1) = Fa0all(N, k);
   for (n = 1; n <= lim; n++) gel(M, n+1) = Fanall(N, k, vmk, n);
@@ -9322,14 +9322,14 @@ FKall(long N, long k, long lim)
 /* F_k(\G_1(N);(a,b) */
 
 static GEN
-sbngen(long N, long k, long n, long a, long b)
+sbngen(long N, long k, GEN vmk, long n, long a, long b)
 {
   GEN L = mydivisorsu(n), S = gen_0;
   long g = cgcd(a, N), Ng = N/g, mg = a/g, i, ld = lg(L);
   for (i = 1; i < lg(L); i++)
   {
     long m = L[i], nm = L[ld - i];
-    GEN mk = powuu(m, k - 1);
+    GEN mk = gel(vmk, m); /* m^(k-1) */
     if ((nm - mg) % Ng == 0 && (m - b) % g == 0)
       S = gadd(S, mk);
     if ((nm + mg) % Ng == 0 && (m + b) % g == 0)
@@ -9356,13 +9356,13 @@ sb0gen(long N, long k, long a, long b)
   }
 }
 
-GEN
-FKgen(long N, long k, long a, long b, long lim)
+static GEN
+FKgen(long N, long k, GEN vmk, long a, long b, long lim)
 {
   GEN V = cgetg(lim + 2, t_COL);
   long n;
   gel(V, 1) = sb0gen(N, k, a, b);
-  for (n = 1; n <= lim; n++) gel(V, n+1) = sbngen(N, k, n, a, b);
+  for (n = 1; n <= lim; n++) gel(V, n+1) = sbngen(N, k, vmk, n, a, b);
   if (k == 2 && (b%cgcd(a, N)) == 0)
   {
     gel(V, 1) = gadd(gel(V, 1), sstoQ(1,12));
@@ -9383,7 +9383,8 @@ static void
 sumcommon(GEN *pMl,GEN *pvj,GEN *pz, GEN data, GEN Va1, GEN Va2,
           long a1, long a2, long l, long dim)
 {
-  GEN S, vs = gel(data,1), vCHI = gel(data,2), vA = gel(data,3), vz = gel(data,4);
+  GEN S, vs = gel(data,1), vCHI = gel(data,2), vA = gel(data,3);
+  GEN vz = gel(data,4), vmk = gel(data,5);
   long A, maxA = lg(vA) - 1;
   long N = vs[1], k = vs[2], NCHI = vs[3], lim = vs[4], p = vs[5];
   for (S = NULL, A = 1; A <= maxA; A++)
@@ -9400,7 +9401,8 @@ sumcommon(GEN *pMl,GEN *pvj,GEN *pz, GEN data, GEN Va1, GEN Va2,
       }
       s = Flx_to_Flv(s, lim + 1);
     }
-    else s = RgV_to_Flv(FKgen(N, k, Fl_mul(A,a1,N), Fl_mul(A,a2,N), lim), p);
+    else
+      s = RgV_to_Flv(FKgen(N, k, vmk, Fl_mul(A,a1,N), Fl_mul(A,a2,N), lim), p);
     if (NCHI != 1)
     {
       long chiA = vz[vCHI[A % NCHI] + 1];
@@ -9420,7 +9422,7 @@ static GEN
 mfeisensteinspaceinit_i(long N, long k, GEN CHI)
 {
   GEN vCHI, vFK, nchi, vA, DN, M, Ml, Minv, vj, P, vz, z = NULL;
-  GEN data, Va1, v1l;
+  GEN data, Va1, v1l, vmk;
   long i, l, maxA, lDN, lim, ord, NCHI, dim = mffulldim(N, k, CHI);
   long dim3 = mfeisensteindim(N, k, CHI), ordtrue;
   ulong r, p;
@@ -9438,10 +9440,11 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
   vA = coprimes_zv(N);
   maxA = (N <= 2) ? 1: N/2;
   setlg(vA, maxA+1);
-  Va1 = FKall(N, k, lim);
+  vmk = vecpowuu(lim, k-1);
+  Va1 = FKall(N, k, vmk, lim);
   vFK = const_vec(k, NULL);
   gel(vFK, k) = Va1;
-  data = mkvec4(mkvecsmall5(N, k, NCHI, lim, p), vCHI, vA, vz);
+  data = mkvec5(mkvecsmall5(N, k, NCHI, lim, p), vCHI, vA, vz, vmk);
   DN = mydivisorsu(N); lDN = lg(DN);
   Ml = cgetg(1, t_MAT); vj = cgetg(1, t_VEC);
   v1l = RgXV_to_FlxV(Va1, p);
@@ -9465,10 +9468,15 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
   if (dim3 == dim) goto END;
   for (l = 1; l <= k/2; l++)
   {
-    GEN v1, v2;
-    gel(vFK, l) = v1 = FKall(N, l, lim); v1 = RgXV_to_FlxV(v1, p);
+    GEN v1, v2, vml = vecpowuu(lim,l-1);
+    gel(vFK, l) = v1 = FKall(N, l, vml, lim);
+    v1 = RgXV_to_FlxV(v1, p);
     if (2*l == k) v2 = v1;
-    else { gel(vFK, k-l) = v2 = FKall(N, k-l, lim); v2 = RgXV_to_FlxV(v2, p); }
+    else
+    {
+      gel(vFK, k-l) = v2 = FKall(N, k-l, vecpowuu(lim, k-l-1), lim);
+      v2 = RgXV_to_FlxV(v2, p);
+    }
     for (i = 1; i < lDN; i++)
     {
       long b, a = DN[i], g = ugcd(a, DN[lDN - i]);
@@ -9483,7 +9491,7 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
   update_Mj(&Ml, &vj, &z, p);
   if (lg(vj)-1 < dim) return NULL;
  END:
-  M = mkM(N, k, CHI, vj, vFK, vA, lim);
+  M = mkM(N, k, CHI, vj, vmk, vFK, vA, lim);
   ord = mfcharorder_canon(CHI);
   P = ord == 1? NULL: mfcharpol(CHI);
   Minv = QabM_Minv(rowpermute(M, gel(z,1)), P, ord);
@@ -9542,7 +9550,7 @@ mfeisensteindec(GEN mf, GEN F)
 
 /* gammavec contains [N,k,A%N,D%N,g=(C,N),N/g,(C/g)^(-1)], minusa = N-a */
 static GEN
-sanga(GEN gammavec, long a, long minusa, long n)
+sanga(GEN vmk, GEN gammavec, long a, long minusa, long n)
 {
   long i, l, DN = gammavec[4], Cgi = gammavec[7];
   long k = gammavec[2], g = gammavec[5], Ng = gammavec[6];
@@ -9555,7 +9563,7 @@ sanga(GEN gammavec, long a, long minusa, long n)
     am = DN*m + minusa; qm = (am%g)? -1: (am/g)%Ng;
     ap = DN*m +      a; qp = (ap%g)? -1: (ap/g)%Ng;
     if (qm < 0 && qp < 0) continue;
-    mk = powuu(m, k - 1); /* FIXME: precompute */
+    mk = gel(vmk,m); /* m^(k-1) */
     nmcg = (Dn[l-i]*Cgi)%Ng; /* n/m * (C/g)^(-1) */
     if (qm >= 0)
     {
@@ -9600,7 +9608,7 @@ GEN
 FKagamma(long N, long k, long a, GEN gamma, long lim)
 {
   pari_sp ltop = avma;
-  GEN gammavec, W;
+  GEN gammavec, W, vmk = vecpowuu(lim,k-1); /* FIXME */
   long AN = umodiu(gcoeff(gamma, 1, 1), N);
   long CN = umodiu(gcoeff(gamma, 2, 1), N);
   long DN = umodiu(gcoeff(gamma, 2, 2), N);
@@ -9611,7 +9619,7 @@ FKagamma(long N, long k, long a, GEN gamma, long lim)
   gammavec[5] = g; gammavec[6] = Ng; gammavec[7] = Cgi;
   W = cgetg(lim + 2, t_VEC);
   gel(W, 1) = sa0ga(gammavec, a);
-  for (n = 1; n <= lim; n++) gel(W, n+1) = sanga(gammavec, a, N-a, n);
+  for (n = 1; n <= lim; n++) gel(W, n+1) = sanga(vmk, gammavec, a, N-a, n);
   return gerepilecopy(ltop, W);
 }
 
@@ -9666,7 +9674,7 @@ FKaprodbgamma(long N, long k, long a, long b, GEN gamma, long lim)
 
 /* gammavec contains [N,k,A%N,D%N,g=(C,N),N/g,(C/g)^(-1),B%N] */
 static GEN
-sbngenga(GEN gammavec, long a, long b, long n)
+sbngenga(GEN vmk, GEN gammavec, long a, long b, long n)
 {
   GEN V, Dn;
   long N = gammavec[1], AN = gammavec[3], DN = gammavec[4];
@@ -9696,7 +9704,7 @@ sbngenga(GEN gammavec, long a, long b, long n)
       qp = qp1 * (qp2 * Cgi) %Ng;
     }
     if (qm < 0 && qp < 0) continue;
-    dk = powuu(d, k-1);
+    dk = gel(vmk, d); /* d^(k-1) */
     if (qm >= 0)
     {
       ind = (Baj*d + qm)%Ng;
@@ -9765,7 +9773,7 @@ GEN
 FKabgamma(long N, long k, long a, long b, GEN gamma, long lim)
 {
   pari_sp ltop = avma;
-  GEN gammavec, W, mul;
+  GEN gammavec, W, mul, vmk;
   long AN = smodis(gcoeff(gamma, 1, 1), N);
   long BN = smodis(gcoeff(gamma, 1, 2), N);
   long CN = smodis(gcoeff(gamma, 2, 1), N);
@@ -9775,11 +9783,12 @@ FKabgamma(long N, long k, long a, long b, GEN gamma, long lim)
   gammavec = cgetg(9, t_VECSMALL);
   gammavec[1] = N; gammavec[2] = k; gammavec[3] = AN; gammavec[4] = DN;
   gammavec[5] = g; gammavec[6] = Ng; gammavec[7] = Cgi; gammavec[8] = BN;
+  vmk = vecpowuu(lim, k-1); /* FIXME */
   mul = powuu(g/cgcd(a, g), k - 1);
   W = cgetg(lim + 2, t_VEC);
   gel(W, 1) = sb0genga(gammavec, a, b);
   for (n = 1; n <= lim; n++)
-    gel(W, n + 1) = gmul(mul, sbngenga(gammavec, a, b, n));
+    gel(W, n+1) = gmul(mul, sbngenga(vmk, gammavec, a, b, n));
   return gerepilecopy(ltop, W);
 }
 
