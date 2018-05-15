@@ -9675,11 +9675,16 @@ FKaprodbgamma(long N, long k, long a, long b, GEN gamma, long lim)
   return gerepilecopy(ltop, myprodfkmod(W1, W2));
 }
 
-/* returns s(gn) without the factor (g/h)(g/j)^{k-1} */
-
+static long
+get_q(long a1, long a2, long j, long gj, long Ng, long Cgi)
+{
+  if (a1 % j || a2 % gj) return -1;
+  return ((a1/j) % Ng) * (((a2/gj) * Cgi) % Ng);
+}
+/* returns s(gn) / (g/h), gjk = (g/j)^(k-1) or NULL (= 1) */
 /* gammavec contains [N,k,A%N,D%N,g=(C,N),N/g,(C/g)^(-1),B%N] */
 static GEN
-sbngenga(GEN vmk, GEN gammavec, long a, long b, long n)
+sbngenga(GEN vmk, GEN gammavec, long a, long b, long n, GEN gjk)
 {
   GEN V, Dn;
   long N = gammavec[1], AN = gammavec[3], DN = gammavec[4];
@@ -9687,29 +9692,18 @@ sbngenga(GEN vmk, GEN gammavec, long a, long b, long n)
   long Cgi = gammavec[7], B = gammavec[8], i, lD;
   long h = cgcd(a, N), j = cgcd(a, g), gj = g/j;
   long Aaj = (AN*a/j)%N, Baj = (B*(a/j))%Ng, mAaj = N - Aaj;
-  long Njhg = (N*j)/(h*g), bNjhg = (b*Njhg)%Ng, mbNjhg = Ng - bNjhg;
+  long Njhg = N/(h*gj), bNjhg = (b*Njhg)%Ng, mbNjhg = Ng - bNjhg;
   V = zerovec(Ng);
   Dn = mydivisorsu(n); lD = lg(Dn);
   for (i = 1; i < lD; i++)
   {
-    long qm, qp, ind, a1, a2, d = Dn[i], md = Dn[lD-i];
+    long ind, d = Dn[i], md = Dn[lD-i];
+    long qm = get_q(DN*d + mbNjhg, md + mAaj, j, gj, Ng, Cgi);
+    long qp = get_q(DN*d + bNjhg,  md + Aaj,  j, gj, Ng, Cgi);
     GEN dk;
-    a1 = DN*d + mbNjhg; a2 = md + mAaj;
-    if (a1 % j || a2 % gj) qm = 0;
-    else
-    {
-      long qm1 = (a1/j) % Ng, qm2 = a2/gj;
-      qm = qm1 * ((qm2 * Cgi) % Ng);
-    }
-    a1 = DN*d + bNjhg; a2 = md + Aaj;
-    if (a1 % j || a2 % gj) qp = 0;
-    else
-    {
-      long qp1 = (a1/j) % Ng, qp2 = a2/gj;
-      qp = qp1 * (qp2 * Cgi) %Ng;
-    }
     if (qm < 0 && qp < 0) continue;
     dk = gel(vmk, d); /* d^(k-1) */
+    if (gjk) dk = mulii(dk, gjk);
     if (qm >= 0)
     {
       ind = (Baj*d + qm)%Ng;
@@ -9724,7 +9718,7 @@ sbngenga(GEN vmk, GEN gammavec, long a, long b, long n)
   return V;
 }
 
-/* gives s(0)/(g/h) */
+/* gives s(0) / (g/h) */
 static GEN
 sb0genga(GEN gammavec, long a, long b)
 {
@@ -9771,16 +9765,11 @@ FKabgamma(long N, long k, long a, long b, GEN gamma, long lim)
 {
   pari_sp ltop = avma;
   GEN gammavec = get_gammavec(N, k, gamma), vmk = vecpowuu(lim, k-1);
-  GEN W = cgetg(lim + 2, t_VEC);
-  long n, g;
+  GEN M, W = cgetg(lim + 2, t_VEC);
+  long g = gammavec[5], n = g/cgcd(a,g);
+  M = n == 1? NULL: powuu(n, k-1);
   gel(W, 1) = sb0genga(gammavec, a, b);
-  for (n = 1; n <= lim; n++) gel(W, n+1) = sbngenga(vmk, gammavec, a, b, n);
-  g = gammavec[5]; n = g/cgcd(a,g);
-  if (n != 1)
-  {
-    GEN M = powuu(n,k-1);
-    for (n = 1; n <= lim; n++) gel(W, n+1) = gmul(M, gel(W, n+1));
-  }
+  for (n = 1; n <= lim; n++) gel(W, n+1) = sbngenga(vmk, gammavec, a, b, n, M);
   return gerepilecopy(ltop, W);
 }
 
