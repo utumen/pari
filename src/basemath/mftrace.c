@@ -9386,7 +9386,7 @@ sumcommon(GEN *pMl,GEN *pvj,GEN *pz, GEN data, GEN Va1, GEN Va2,
   GEN S, vs = gel(data,1), vCHI = gel(data,2), vA = gel(data,3);
   GEN vz = gel(data,4), vmk = gel(data,5);
   long A, maxA = lg(vA) - 1;
-  long N = vs[1], k = vs[2], NCHI = vs[3], lim = vs[4], p = vs[5];
+  long N = vs[1], k = vs[2], NCHI = vs[3], p = vs[4], lim = lg(vmk)-1;
   for (S = NULL, A = 1; A <= maxA; A++)
   {
     GEN s, f2;
@@ -9444,7 +9444,7 @@ mfeisensteinspaceinit_i(long N, long k, GEN CHI)
   Va1 = FKall(N, k, vmk, lim);
   vFK = const_vec(k, NULL);
   gel(vFK, k) = Va1;
-  data = mkvec5(mkvecsmall5(N, k, NCHI, lim, p), vCHI, vA, vz, vmk);
+  data = mkvec5(mkvecsmall4(N, k, NCHI, p), vCHI, vA, vz, vmk);
   DN = mydivisorsu(N); lDN = lg(DN);
   Ml = cgetg(1, t_MAT); vj = cgetg(1, t_VEC);
   v1l = RgXV_to_FlxV(Va1, p);
