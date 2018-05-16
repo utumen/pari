@@ -9692,7 +9692,7 @@ sbngenga(GEN vmk, GEN gammavec, long a, long b, long n, GEN gjk)
   long Cgi = gammavec[7], B = gammavec[8], i, lD;
   long h = cgcd(a, N), j = cgcd(a, g), gj = g/j;
   long Aaj = (AN*a/j)%N, Baj = (B*(a/j))%Ng, mAaj = N - Aaj;
-  long Njhg = N/(h*gj), bNjhg = (b*Njhg)%Ng, mbNjhg = Ng - bNjhg;
+  long Njhg = N/(h*gj), bNjhg = (b*Njhg)%N, mbNjhg = N - bNjhg;
   V = zerovec(Ng);
   Dn = mydivisorsu(n); lD = lg(Dn);
   for (i = 1; i < lD; i++)

@@ -582,13 +582,15 @@ where $\delta_{m,m_2}=1$ if $m\equiv m_2\pmod{h}$ and $0$ otherwise,
 and
 $$C_k(m_1,m_2)=\begin{cases}
 -\delta(m_1/N)h^{k-1}B_k(\{m_2/h\})/k&\text{ if $k\ge2$\;,}\\
--\delta(m_1/N)h^{k-1}B_k(\{m_2/h\})/k+\delta(m_2/h)/2&\text{ if $k=1$ and $m_1\equiv0\pmod{N}$\;,}\\
-(1/2-\{m_1/N\})\delta(m_2/h)&\text{ if $k=1$ and $m_1\not\equiv0\pmod{N}$\;.}
+-\delta(m_1/N)h^{k-1}B_k(\{m_2/h\})/k-\delta(m_2/h)/2&\text{ if $k=1$ and $m_1\equiv0\pmod{N}$\;,}\\
+\delta(m_2/h)(1/2-\{m_1/N\})&\text{ if $k=1$ and $m_1\not\equiv0\pmod{N}$\;.}
 \end{cases}$$
 \end{proposition}
 
 \Proof The formula for $C_k(m_1,m_2)$ follows from Proposition
-\ref{propfourqk}, and the others by direct computation.\fp
+\ref{propfourqk}, and the others by direct computation. Note that in the
+second case, since $h=N$, we could write the extra term as $-\delta(m_2/N)/2$,
+but it is more homogenous to write it as above.\fp
 
 \begin{definition} We set by abuse of notation
 $F_k(\G_1(N);a)=F_k(\G_1(N);(0,a))$, and $F_0=1$.\end{definition}
@@ -795,9 +797,9 @@ with $g=\gcd(C,N)$, $h=\gcd(a,N)$, $j=\gcd(a,g)=\gcd(a,C,N)=\gcd(C,h)$.
 
 {\bf Sanity checks.}
 
-$\bullet$ Assume that $a=0$. We must recover the formula for $s(gn)$ given
-for $F_k(\G_1(N);b)$. Note that $j=g$ and $h=N$. Thus the congruence on
-$n/m$ disappears, the congruence on $m$ is $m\gequiv Ab\pmod{g}$, OK,
+$\bullet$ Assume that $a=0$. We must recover the formula for $s(gn)$
+given for $F_k(\G_1(N);b)$. Note that $j=g$ and $h=N$. Thus the congruence on
+$n/m$ disappears, the congruence on $m$ is $m\equiv Ab\pmod{g}$, OK,
 and the exponent of $\z_{N/g}$ is $((Dm-b)/g)(n/m)(C/g)^{-1}$, also OK.
 
 $\bullet$ Assume $\ga=[1,0;0,1]$, so that $g=N$, $h=j$. The factor in front
@@ -884,8 +886,11 @@ The term for $k=1$ is equal to $(g/N)\delta(b/g)$ times $-1/2$ if $N\mid b$,
 $-1/(1-\z_{N/g}^{(b/g)(C/g)^{-1}})$ if $N\nmid b$, OK.
 
 $\bullet$ Assume $\ga=[1,0;0,1]$, so that $g=N$. The inner sum is
-$B_k(\{b/h\})$, so the main term is
-$-\delta(a/N)(N^k/h)B_k(\{b/h\})/k$,
+$B_k(\{b/h\})$, so the main term is $-\delta(a/N)(N^k/h)B_k(\{b/h\})/k$, OK.
+The term for $k=1$ is equal to $(g/h)\delta(b/h)(\lceil a/N\rceil-a/N-1/2)$
+(since the factor $\delta(b/h)$ in front guarantees that $h\mid b$), and
+if $N\mid a$ the factor is $-1/2$, OK, while if $N\nmid a$ it is equal to
+$1/2-\{a/N\}$, OK.
 
 \subsection{Rationality Questions}
 
