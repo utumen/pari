@@ -793,6 +793,19 @@ with $g=\gcd(C,N)$, $h=\gcd(a,N)$, $j=\gcd(a,g)=\gcd(a,C,N)=\gcd(C,h)$.
 
 \medskip
 
+{\bf Sanity checks.}
+
+$\bullet$ Assume that $a=0$. We must recover the formula for $s(gn)$ given
+for $F_k(\G_1(N);b)$. Note that $j=g$ and $h=N$. Thus the congruence on
+$n/m$ disappears, the congruence on $m$ is $m\gequiv Ab\pmod{g}$, OK,
+and the exponent of $\z_{N/g}$ is $((Dm-b)/g)(n/m)(C/g)^{-1}$, also OK.
+
+$\bullet$ Assume $\ga=[1,0;0,1]$, so that $g=N$, $h=j$. The factor in front
+is $(N/h)^k$, OK. The congruences are $n/m\equiv a/h\pmod{N/h}$ and
+$m\equiv b\pmod{h}$, OK. We have $\z_{N/g}=1$, OK.
+
+\medskip
+
 Assume now that $n=0$. We have
 $$s(0)=\dfrac{1}{h}\sum_{m_2\bmod N}\z_h^{-bm_2}A_k(Aa+Cm_2,Ba+Dm_2)\;.$$
 If $k\ge2$ $A_k=0$ unless $Aa+Cm_2\equiv0\pmod{N}$, and this can happen only
@@ -856,6 +869,23 @@ $$T=(g/h)\delta(bN/(gh))\begin{cases}
 -\z_{N/g}^{bN/(gh)(C/g)^{-1}\lceil x\rceil}/(1-\z_{N/g}^{bN/(gh)(C/g)^{-1}})&\text{\quad if $h\nmid b$\;,}\end{cases}$$
 with $x=Aa/g$.
 }}
+
+\medskip
+
+{\bf Sanity checks.}
+
+$\bullet$ Assume that $a=0$. We must recover the formula for $s(0)$ given
+for $F_k(\G_1(N);b)$. Note that $h=N$. First the main term. The inner sum
+is
+$$\sum_{n\bmod{N/g}}B_k(\{n/(N/g)\}+\{bA/g\}/(N/g))=B_k(\{bA/g\})/(N/g)^{k-1}$$
+by the distribution formula for the Bernoulli polynomials, so the main
+term is equal to $-(g/N)(N^{k-1}/k)(g/N)^{k-1}=-(g^k/N)B_k(\{bA/g\})/k$, OK.
+The term for $k=1$ is equal to $(g/N)\delta(b/g)$ times $-1/2$ if $N\mid b$,
+$-1/(1-\z_{N/g}^{(b/g)(C/g)^{-1}})$ if $N\nmid b$, OK.
+
+$\bullet$ Assume $\ga=[1,0;0,1]$, so that $g=N$. The inner sum is
+$B_k(\{b/h\})$, so the main term is
+$-\delta(a/N)(N^k/h)B_k(\{b/h\})/k$,
 
 \subsection{Rationality Questions}
 
