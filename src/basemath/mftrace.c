@@ -9214,9 +9214,9 @@ mkM(long N, long k, GEN CHI, GEN vj, GEN vmk, GEN vFK, GEN vA, long lim)
   {
     GEN S, c = gel(vj, j), v1 = NULL, v2 = NULL;
     long A, l = c[1], a = c[2], b = c[3];
-    /* F_l(Aa) * F_{k-l}(Ab) */
+    /* F_l(0,Aa) * F_{k-l}(0,Ab) */
     if (l != k) { v1 = gel(vFK,l); v2 = gel(vFK, k-l); }
-    /* F_{k}(0,Ab) */
+    /* F_k(0,Ab) */
     else if (a == 0) v1 = gel(vFK,k); /* l = k */
     /* else F_k(Aa,Ab) */
     for (S = NULL, A = 1; A < lA; A++)
@@ -9233,7 +9233,8 @@ mkM(long N, long k, GEN CHI, GEN vj, GEN vmk, GEN vFK, GEN vA, long lim)
         }
         s = RgX_to_RgC(s, lim + 1);
       }
-      else s = FKgen(N, k, vmk, Fl_mul(A,a,N), Fl_mul(A,b,N), lim);
+      else
+        s = FKgen(N, k, vmk, Fl_mul(A,a,N), Fl_mul(A,b,N), lim);
       if (NCHI != 1)
       {
         GEN z = gel(gel(VCHI,1), A % NCHI);
