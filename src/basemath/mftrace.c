@@ -9214,21 +9214,21 @@ mkM(long N, long k, GEN CHI, GEN vj, GEN vmk, GEN vFK, GEN vA, long lim)
   {
     GEN S, c = gel(vj, j), v1 = NULL, v2 = NULL;
     long A, l = c[1], a = c[2], b = c[3];
-    switch(c[4])
-    {
-      case 1: v1 = gel(vFK,l); break;
-      case 0: v1 = gel(vFK,l); v2 = gel(vFK, k-l); break;
-    }
+    /* F_l(Aa) * F_{k-l}(Ab) */
+    if (l != k) { v1 = gel(vFK,l); v2 = gel(vFK, k-l); }
+    /* F_{k}(0,Ab) */
+    else if (a == 0) v1 = gel(vFK,k); /* l = k */
+    /* else F_k(Aa,Ab) */
     for (S = NULL, A = 1; A < lA; A++)
     {
       GEN s, f2;
       if (!vA[A]) continue;
       if (v1)
       {
-        s = gel(v1, Fl_mul(A,a,N) + 1); if (!s) continue;
+        s = gel(v1, Fl_mul(A,b,N) + 1); if (!s) continue;
         if (v2)
         {
-          f2 = gel(v2, Fl_mul(A,b,N) + 1); if (!f2) continue;
+          f2 = gel(v2, Fl_mul(A,a,N) + 1); if (!f2) continue;
           s = RgXn_mul(s, f2, lim + 1);
         }
         s = RgX_to_RgC(s, lim + 1);
@@ -9413,7 +9413,7 @@ sumcommon(GEN *pMl,GEN *pvj,GEN *pz, GEN data, GEN Va1, GEN Va2,
   if (S)
   {
     *pMl = vec_append(*pMl, S);
-    *pvj = shallowconcat(*pvj, mkvecsmall4(l, a1, a2, Va1? (Va2? 0: 1): 2));
+    *pvj = shallowconcat(*pvj, mkvecsmall3(l, a1, a2));
     if (lg(*pvj) - 1 >= dim) update_Mj(pMl, pvj, pz, p);
   }
 }
