@@ -329,8 +329,8 @@ Note that $\chi(1+x(N/G)C)$ is additive in $x$ since
 $(N/G)^2C^2=N(N/G)(C^2/G)\equiv0\pmod N$. In particular if we set
 $H=G/\gcd(C,G)=\gcd(C^2,N)/\gcd(C,N)$, we have $\chi(1+A(N/G)C)^H=1$, so we
 can write $\chi(1+A(N/G)C)=\e(\al_N(\chi)/H)$ for some integer $\al_N(\chi)$
-defined modulo $H$. Note that $\al_N(\chi)$ depends on $N$, not only on
-$\chi$ (see below).
+defined modulo $H$. To make it unique, we will ask that $0\le \al_N(\chi)<H$.
+Note that $\al_N(\chi)$ depends on $N$, not only on $\chi$ (see below).
 
 This implies first that $f|_k\ga$ is periodic of period dividing $wH$,
 so because of holomorphy at the cusps, it has a Fourier expansion of
@@ -340,7 +340,9 @@ $f|_k\ga T^w=\e(\al_N(\chi)/H)f|_k\ga$ means that
 $\sum_{n\ge0}a(n)q^{n/(wH)}(\e(n/H)-\e(\al_N(\chi)/H))=0$,
 so that if $a(n)\ne0$ we must have $n\equiv \al_N(\chi)\pmod{H}$, so the
 Fourier expansion will read
-$$f|_k\ga=q^{\al_N(\chi)/(N/\gcd(C,N))}\sum_{m\ge-\al_N(\chi)/g}b(m)q^{m/w}\;.$$
+$$f|_k\ga=q^{\al_N(\chi)/(N/\gcd(C,N))}\sum_{m\ge-\al_N(\chi)/g}b(m)q^{m/w}\;,$$
+and our specific choice of $\al_N(\chi)$ ensures that
+$0\le \al_N(\chi)/(N/\gcd(C,N))<1/w$.
 
 In particular, if we find a Fourier expansion of the type
 $f|_k\ga=\sum_{n\ge0}c(n)q^{n/N}$, we must have $c(n)=0$ unless
@@ -385,6 +387,32 @@ otherwise. We thus have the following cases:
 \end{itemize}
 
 In particular, the period always divides $N$.
+
+\section{Compression}
+
+Later we will compute expansions of $f|_k\ga$ with $f\in M_k(\G_0(N),\chi)$
+using $\G_1(N)$ expansions. This induces us to change notation. We will
+always set $g_1=\gcd(C,N)$, $w_1=N/g_1=N/\gcd(C,N)$, the width of $A/C$
+considered as a cusp of $\G_1(N)$, $g_0=\gcd(C^2,N)$, $w_0=N/g_0=N/\gcd(C^2,N)$,
+the width of $A/C$ considered as a cusp of $\G_0(N)$ (and of course
+$w_0\mid w_1$, and $w_1/w_0=H$ using the previous notation). We will always
+obtain an expansion of the form
+$$f|_k\ga=\sum_{n_1\ge0}a_1(n_1)q^{n_1/w_1}\;.$$
+We want to transform this into an expansion for $\G_0(N)$, hence of the
+form
+$$f|_k\ga=q^{\al_N(\chi)/w_1}\sum_{n_0\ge0}a_0(n_0)q^{n_0/w_0}\;.$$
+We have evidently
+$$f|_k\ga=\sum_{n_0\ge0}a_0(n_0)q^{(\al_N(\chi)+(w_1/w_0)n_0)/w_1}\;,$$
+so by identification $n_1=\al_N(\chi)+(w_1/w_0)n_0$. This implies first
+that we \emph{must} have $a_1(n_1)=0$ if
+$n_1\not\equiv\al_N(\chi)\pmod{w_1/w_0}$, and otherwise
+$a_0(n_0)=a_1((n_1-\al_N(\chi))/(w_1/w_0))$. Note that since $\al_N(\chi)$
+depends on the space (in fact on $N$ and $\chi$) and not on the form $f$, it
+must be computed independently using the definition, which with our present
+notation is
+$$\chi(1+ACw_0)=\e(\al_N(\chi)w_0/w_1)\text{\quad and\quad}0\le\al_N(\chi)<w_1/w_0\;.$$
+(Note to the implementers: the ``alpha'' used in the programs is in
+fact $\al_N(\chi)/w_1$).
 
 \section{Eisenstein Series over $\G(N)$}\label{sec:gaN}
 
@@ -908,14 +936,13 @@ $\ga_i=\psmm{i}{v}{N}{i^{-1}}$, so that
 $$\sigma_i(F_k(\G_1(N);a)|_k\ga)=F_k(\G_1(N);a)|_k\ga_ig_i\;.$$
 By Borisov--Gunnells it forllows that this is true for any $F\in M_k(\G_1(N))$.
 
-Now let $f\in M_k(\G_0(N),\chi)\subset M_k(\G_1(N))$. We thus have
-$\sigma_i(f|_k\ga)=f|_k\ga$ if and only if $f|_k\ga_ig_i\ga^{-1}=f$,
-hence if and only if $f|_kg_i\ga^{-1}=\chi(i)f$. This will be the case
+Now let $F\in M_k(\G_0(N),\chi)\subset M_k(\G_1(N))$. We thus have
+$\sigma_i(F|_k\ga)=F|_k\ga$ if and only if $F|_k\ga_ig_i\ga^{-1}=F$,
+hence if and only if $F|_kg_i\ga^{-1}=\chi(i)F$. This will be the case
 if $g_i\ga^{-1}=\psmm{a}{b}{c}{d}$ with $N\mid c$ and
 $d\equiv i\pmod{\f(\chi)}$. This gives $N\mid CD(i-1)$, hence
 $i\equiv 1\pmod{N/\gcd(CD,N)}$, and $i+BC(i-1)\equiv i\pmod{\f(\chi)}$, hence
 $i\equiv 1\pmod{\f(\chi)/\gcd(BC,\f(\chi))}$. We recover the B-N statement.
-
 
 \section{Eisenstein Series over $\G_0(N)$}
 
@@ -923,7 +950,7 @@ We let $\chi_1$ and $\chi_2$ be two \emph{primitive} characters modulo
 $N_1$ and $N_2$ respectively, and let $e\ge1$. We set $\chi=\chi_1\chi_2$,
 and $N=eN_1N_2$.
 \begin{definition} We define
-$$G_k(\chi_1,\chi_2,e)=(1/2)\sump_{N_1\mid c}\dfrac{\ov{\chi_1}(d)\chi_2(c/N_1)}{(ce\tau+d)^k}\;.$$\end{definition}
+$$G_k(\chi_1,\chi_2,e)=(1/2)\sump_{N_1\mid c,\ d}\dfrac{\ov{\chi_1}(d)\chi_2(c/N_1)}{(ce\tau+d)^k}\;.$$\end{definition}
 
 This clearly belongs to $M_k(\G_0(N),\chi)$. Evidently,
 $G_k(\chi_1,\chi_2,e)(\tau)=G_k(\chi_1,\chi_2,1)(e\tau)$, but we will not use
@@ -2242,15 +2269,16 @@ we have $$F|_kW_Q\in M_k(\G_0(N),\ov{\chi_Q}\chi_{N/Q}\lgs{4Q}{.})\;.$$
 
 We need to define an important normalizing constant $C(k,\chi,W_Q)$ as follows:
 
-\begin{definition}\begin{enumerate}
-\item If $k$ is an even integer, $C(k,\chi,W_Q)=1/g(\chi_Q)$.
-\item If $k$ is an odd integer, $C(k,\chi,W_Q)=Q^{1/2}/g(\chi_Q)$.
-\item Assume now that $k$ is a half-integer. Define
-$A(k,\chi,Q)=Q^{1/4}/g(\chi_Q)$ if $k-1/2$ is odd,
-$A(k,\chi,Q)=Q^{3/4}/g(\chi_Q)$ otherwise. Define
-$s(k,W_Q)=i^{(x-1)/2}$ if $Q$ is odd, $s(k,W_Q)=1+(-1)^{k+y/2}i$ if $4\mid Q$.
-Finally, set $C(k,\chi,W_Q)=s(k,W_Q)A(k,\chi,Q)$.
-\end{enumerate}\end{definition}
+\begin{definition} Let $W_Q=\psmm{Qx}{y}{Nz}{Qt}$ be a general Atkin--Lehner
+matrix.
+\begin{enumerate}\item We set $s(k,W_Q)=1$ unless $k$ is a half integer,
+in which case we set $s(k,W_Q)=i^{(x-1)/2}$ if $Q$ is odd, and
+$s(k,W_Q)=1+(-1)^{k+y/2}i$ if $4\mid Q$ (note that we cannot have
+$Q\equiv2\pmod4$).
+\item We define $C(k,\chi,W_Q)=s(k,W_Q)/(\g((\chi_Q)_f)Q^{k/2})$,
+where $(\chi_Q)_f$ is the primitive character equivalent to $\chi_Q$.
+\end{enumerate}
+\end{definition}
 
 \begin{proposition} Let $F\in M_k(\G_0(N),\chi)$ with $k$ integral or half
 integral, set $K=\Q(F)$, let $Q\Vert N$ be a primitive divisor of $N$, and
