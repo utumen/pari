@@ -9602,7 +9602,7 @@ sbngenga(GEN vmk, GEN gammavec, long a, long b, long n, GEN gjk)
   long Njhg = N/(h*gj), bNjhg = (b*Njhg)%N, mbNjhg = N - bNjhg;
   V = zerovec(Ng);
   Dn = mydivisorsu(n); lD = lg(Dn);
-  if (k == 2 && b % h == 0) gel(V,1) = utoineg(-2*zv_sum(Dn));
+  if (k == 2 && b % h == 0) gel(V,1) = gmul(sstoQ(h,g), utoineg(2*zv_sum(Dn)));
   for (i = 1; i < lD; i++)
   {
     long ind, d = Dn[i], md = Dn[lD-i];
@@ -9636,7 +9636,7 @@ sb0genga(GEN gammavec, long a, long b)
   long bNsurh = (b*N/h)%N, bANsurh = (AN*bNsurh)%N, bNsurhq = bNsurh/g;
   long bANsurhg = bANsurh % g;
   V = zerovec(Ng);
-  if (k == 2 && b % h == 0) gel(V,1) = sstoQ(1,12);
+  if (k == 2 && b % h == 0) gel(V,1) = sstoQ(h,12*g);
   if (!(a%g))
   {
     GEN polk = gdivgs(RgX_rescale(bernpol(k,0), utoipos(N)), -k*N);
