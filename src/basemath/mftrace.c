@@ -9765,6 +9765,32 @@ mkMgamma(long N, long k, GEN CHI, GEN vj, GEN gamma, long lim, long prec)
   return M;
 }
 
+static GEN
+mfgamma1togamma0(GEN V1, long N, GEN A, GEN C, GEN CHI)
+{
+  GEN alpha, V0;
+  long AN = umodiu(A, N), CN = umodiu(C, N);
+  long g1 = cgcd(N, CN), g0 = cgcd(N, CN*CN);
+  long w1 = N/g1, w0 = N/g0, H = w1/w0, alw, alN;
+  long arg = 1 + (((CN*w0)%N)*AN)%N;
+  long lim1 = lg(V1) - 2, lim0, n1;
+  /* V1[1]...V1[lim1+1] represents a_1(0)...a_1(lim1) */
+  alw = itos(chareval(gel(CHI, 1), gel(CHI, 2), stoi(arg), stoi(w1)));
+  if (alw < 0 || alw % w0)
+    pari_err_BUG("mfgamma1togamma0 [alw not divisible by w0]");
+  alN = alw/w0; lim0 = (lim1 - alN)/H;
+  V0 = cgetg(lim0 + 2, t_VEC);
+  alpha = sstoQ(alN, w1);
+  for (n1 = 0; n1 <= lim1; n1++)
+  {
+    GEN a1 = gel(V1, n1 + 1);
+    if ((n1 < alN || (n1 - alN)%H) && gexpo(a1) > -30)
+      pari_err_BUG("mfgamma1togamma0 [not a gamma_0(N) expansion]");
+    gel(V0, (n1 - alN)/H + 1) = a1;
+  }
+  return mkvec2(alpha, V0);
+}
+
 /*********************************************************************/
 /*                        END EISENSPACE                             */
 /*********************************************************************/
