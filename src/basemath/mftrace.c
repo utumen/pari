@@ -9772,8 +9772,9 @@ mfgamma1togamma0(GEN V1, long N, GEN A, GEN C, GEN CHI)
   long AN = umodiu(A, N), CN = umodiu(C, N);
   long g1 = cgcd(N, CN), g0 = cgcd(N, CN*CN);
   long w1 = N/g1, w0 = N/g0, H = w1/w0, alw, alN;
-  long arg = 1 + (((CN*w0)%N)*AN)%N;
-  long lim1 = lg(V1) - 2, lim0, n1;
+  long arg, lim1 = lg(V1) - 2, lim0, n1;
+  if (H == 1) return mkvec2(gen_0, V1);
+  arg = 1 + (((CN*w0)%N)*AN)%N;
   /* V1[1]...V1[lim1+1] represents a_1(0)...a_1(lim1) */
   alw = itos(chareval(gel(CHI, 1), gel(CHI, 2), stoi(arg), stoi(w1)));
   if (alw < 0 || alw % w0)
