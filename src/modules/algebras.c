@@ -1417,9 +1417,13 @@ col2matstd(GEN C, long n, long e, long d, long v)
   return M;
 }
 
-/* Given an algebra that is the reduction modulo pi of a maximal order in a
+/* Given an algebra A that is the reduction modulo pi of a maximal order in a
  * central simple algebra over a local field with uniformizer pi, compute an
- * isomorphism with an algebra in standard form */
+ * isomorphism with a standard form: std = M_d((F_q^e/F_q, Frob^k, 0))
+ * with k invertible mod e (which is not semisimple if e>1) and q = p^n.
+ * The Hasse invariant of the algebra in char. 0 is h/e in Q/Z where hk=1 mod e.
+ * Output: [Vecsmall([n,e,h,d]),map,mapi] where map: A -> std, mapi: std -> A.
+ */
 GEN
 alg_standard(GEN al, long v)
 {
@@ -1427,6 +1431,7 @@ alg_standard(GEN al, long v)
   long N, d, e, n, ne, ne2, i, k, h, ispl, ipi;
   GEN p, J, quo, proj, liftJ, spl, splinv, T, alpha, C, projC, liftC, a, genmat, m, D, JD, piD=NULL, Fa, Fka, Fkalpha=NULL, x, y, JD2hnf, sols, pipow, splinvC, map, mapi, mapvec;
   p = alg_get_char(al);
+  if (!signe(p)) pari_err_DOMAIN("alg_standard","characteristic","=",gen_0,p);
   N = alg_get_absdim(al);
   if (v<0) v = 0;
   pari_printf("alg_standard, N=%d\n", N);
@@ -1434,10 +1439,19 @@ alg_standard(GEN al, long v)
   /* compute quotient by the radical */
   J = algradical(al); /* TODO option to give radical as argument */
   pari_printf("rad computed\n");
-  if (gequal0(J)) /* TODO call algsplit in this case */
+  if (gequal0(J))
   {
     pari_printf("trivial radical\n");
-    return gerepilecopy(av, gen_0);
+    avma = av;
+    spl = algsplit(al,v);
+    map = gel(spl,1);
+    mapi = gel(spl,2);
+    m = gel(map,1);
+    n = FF_f(gcoeff(m,1,1));
+    e = 1;
+    h = 0;
+    d = lg(m)-1;
+    return gerepilecopy(av, mkvec3(mkvecsmall4(n,e,h,d),map,mapi));
   }
   else
   {
@@ -1538,6 +1552,7 @@ alg_standard(GEN al, long v)
   pari_printf("piD=%Ps\n", piD);
 
   /* compute Hasse invariant: piD*alpha = alpha^{q^k}*piD mod JD^2 */
+  /* TODO change direction: correct definition is alpha*piD = piD*alpha^{q^k} */
   JD2hnf = FpM_mul(algbasismultable(al,algsqr(al,piD)), D, p);
   if (lg(FpM_image(JD2hnf,p))-1 != n*e*(e-2)) pari_err_BUG("alg_standard (7)");
   JD2hnf = hnfmodid(JD2hnf, p);
@@ -1567,6 +1582,7 @@ alg_standard(GEN al, long v)
 
   /* compute uniformizer piD such that piD*alpha = alpha^{q^k}*piD exactly */
   /* note: could solve a system in JD^2 instead */
+  /* TODO useless if JD^2 = 0 */
   m = FpM_sub(algbasisrightmultable(al,alpha), algbasismultable(al,Fkalpha), p);
   m = FpM_mul(m, JD, p);
   sols = FpM_ker(m, p);
@@ -1606,7 +1622,7 @@ alg_standard(GEN al, long v)
     pari_printf("%Ps\n", lift(gmul(mkintmod(gen_1,p),gmul(mapvec,gel(mapi,i)))));
   }
 
-  return gerepilecopy(av, mkvec2(mapvec,mapi));
+  return gerepilecopy(av, mkvec3(mkvecsmall4(n,e,h,d),mapvec,mapi));
 }
 
 /* multiplication table sanity checks */
