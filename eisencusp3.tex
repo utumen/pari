@@ -871,7 +871,7 @@ set $g_1=\gcd(a_1,N)$, $g_2=\gcd(a_2,N)$, $g_{1,2}=\gcd(a_1,a_2,N)$, and
 $$S=\sum_{\substack{(x_1,x_2)\in(\Z/N\Z)^2\\a_1x_1+a_2x_2\equiv z\pmod{N}}}\z_N^{b_1x_1+b_2x_2}\;.$$
 Then $S\ne0$ if and only if $g_{1,2}\mid z$, $g_1\mid b_1$, $g_2\mid b_2$,
 and $Ng_{1,2}\mid b_1a_2-b_2a_1$, and in that case 
-$$S=Ng_{1,2}\z_{N/g_{1,2}}^{(z/g_{1,2})(u_1b_1/g_{1,2}+u_2b_2/g_{1,2}\;,$$
+$$S=Ng_{1,2}\z_{N/g_{1,2}}^{(z/g_{1,2})(u_1b_1/g_{1,2}+u_2b_2/g_{1,2})}\;,$$
 where $u_1$, $u_2$ are arbitrary such that $u_1a_1+u_2a_2+\la N=g_{1,2}$.
 \end{corollary}
 
@@ -894,10 +894,10 @@ The congruence is $y_1\equiv0\pmod{g_2/g_{1,2}}$, so
 $$T=g_2\sum_{y_4\bmod Ng_{1,2}/g_2}\z_{Ng_{1,2}/(g_1g_2)}^{y_4m}\;,$$
 hence $T=0$ unless $Ng_{1,2}/(g_1g_2)\mid m$, in which case
 $T=Ng_{1,2}$. The divisibility condition on $m$ is
-$$N/g_2\mid (b_1/g{1,2}-(a_2/g_2)^{-1}(a_1/g_{1,2})(b_2/g_2))\;,$$ and since
+$$N/g_2\mid (b_1/g_{1,2}-(a_2/g_2)^{-1}(a_1/g_{1,2})(b_2/g_2))\;,$$ and since
 $a_2/g_2$ is coprime to $N/g_2$, this is equivalent to
 $$N/g_2\mid (b_1a_2/(g_2g_{1,2})-a_1b_2/(g_2g_{1,2}))\;,$$
-in other words $N\g_{1,2}\mid (a_1b_2-b_1a_2)$, proving the corollary.\fp
+in other words $Ng_{1,2}\mid (a_1b_2-b_1a_2)$, proving the corollary.\fp
 
 \medskip
 
@@ -909,18 +909,26 @@ divisible by $\gcd(a,b,g)$, we have
 \z_g^{-Ej}\sum_{aj_1+bj_2\equiv j\pmod{g}}\z_g^{D(m_1j_1+m_2j_2)}\;.\end{align*}
 By the above corollary, the inner sum vanishes unless specific conditions on
 $(a,b,m_1,m_2)$ are satisfied (note that $D$ is coprime to $g$ so does
-not enter), in which case it is equal to $gh$ times
+not enter), more precisely if $\gcd(g,a)\mid m_1$, $\gcd(g,b)\mid m_2$,
+and $gh\mid am_2-bm_1$. In that case it is equal to $gh$ times
 $\z_{g/h}^{D(j/h)(u_1m_1/h+u_2m_2/h)}$ with $h=\gcd(a,b,g)$ for suitable
-$u_1$ and $u_2$ depending only on $a$, $b$, and $g$, so setting $j'=j/h$ the
-sum on $j$ is equal to
-$$\sum_{j'\mid g/h}\z_{g/h}^{j'(-E+D(u_1m_1/h+u_2m_2/h))}\;,$$
-which vanishes unless $g/h$ divides the factor of $j'$, so
-\begin{align*}T&=\dfrac{g/h}{N^2}\sum_{n_1+n_2=n}\sum_{\substack{m_1\mid n_1\\m_2\mid n_2}}\sign(m_1m_2)(m_1m_2)^{k-1}\sum_{\substack{E\in(\Z/N\Z)^\times\\
-E\equiv D(u_1m_2/h+u_2m_2/h)\pmod{g/h}}}\chi(E)
-\z_N^{-E((C/g)^{-1}(an_1/m_1)+bn_2/m_2)}\cdot\\
-&\phantom{=}\cdot
+$u_1$ and $u_2$ depending only on $a$, $b$, and $g$, so setting $j'=j/h$
+we have
 
+\begin{align*}T&=\dfrac{gh}{N^2}\sum_{n_1+n_2=n}\sum_{\substack{m_1\mid n_1\\m_2\mid n_2}}\sign(m_1m_2)(m_1m_2)^{k-1}\sum_{j'\bmod g/h}
+\z_{g/h}^{j'D(u_1m_1/h+u_2m_2/h)}\\
+&\phantom{=}\sum_{E\in(\Z/N\Z)^\times}\chi(E)\z_N^{-E((Nh/g)j'+(C/g)^{-1}(an_1/m_1)+bn_2/m_2)}\;.\end{align*}
 
+Note that we could simplify the inner sum on $j$, but then we would not be
+left as here with a pure Gauss sum. Thus the time required is $O(gL)$, for
+a total of $O(gNL^2)$ as promised.
+
+For future reference, note the following proposition:
+
+\begin{proposition} Let $\chi$ be a character modulo $N$, let $f$ be its
+conductor and $\chi_f$ the primitive character equivalent to $\chi$. We have
+$$\sum_{E\bmod N}\chi(E)\z_N^{aE}=\g(\chi_f)\sum_{d\mid\gcd(N/f,a)}d\mu(N/(fd))\chi_f(N/(fd))\ov{\chi_f}(a/d)\;.$$
+\end{proposition}
 
 \subsection{Action of $\G$ on $F_k(\G_1(N);(a,b))$}
 
