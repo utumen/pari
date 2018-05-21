@@ -703,7 +703,7 @@ it is preferable to use the functions $F_k(\G_1(N);(m_1,m_2))$. Since
 they generate Eisenstein series for $\G_1(N)$, their projections
 $$\psi_k(a,b)=\sum_{A\in(\Z/N\Z)^\times}\chi(A)F_k(\G_1(N);(Aa,Ab))$$
 will generate those in $M_k(\G_0(N),\chi)$, and almost the same
-simplifications as for $\phi_l(a,b)$ occur: we can assume that $a\mid N$,
+simplifications as for $\phi_{\ell}(a,b)$ occur: we can assume that $a\mid N$,
 and $b$ is defined modulo $a$. Note that experimentally it seems that
 if $N$ is squarefree the functions $F_k(\G_1(N);a)=F_k(\G_1(N);(0,a))$
 suffice.
@@ -729,11 +729,10 @@ second that $m_2\equiv n/(mg)(C/g)^{-1}\pmod{N/g}$, so the inner sum
 is equal to
 $$\z_N^{(Dm-a)(n/(mg)(C/g)^{-1})}\sum_{\la\bmod g}\z_g^{(Dm-a)\la}\;,$$
 which vanishes unless $Dm\equiv a\pmod g$ in which case it is equal to $g$.
-Now since $AD-BC=1$ and $g\mid C$, $Dm\equiv a\pmod{g}$ is equivalent to
-$m\equiv Aa\pmod{g}$. Thus, setting $n=gn'$ we have
+Thus, setting $n=gn'$ we have
 
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
-$$s(gn)=(1/(N/g))\sum_{\substack{m\mid n, m\in\Z\\m\equiv Aa\pmod{g}}}
+$$s(gn)=(1/(N/g))\sum_{\substack{m\mid n, m\in\Z\\Dm\equiv a\pmod{g}}}
 \sign(m)m^{k-1}\z_{N/g}^{((Dm-a)/g)(n/m)(C/g)^{-1}}$$
 with $g=\gcd(C,N)$.
 }}
@@ -780,6 +779,148 @@ with
 $$T'=\begin{cases}-1/(1-\z_{N/g}^{(a/g)(C/g)^{-1}})\text{ if $N\nmid a$\;,}\\
 -1/2\text{ if $N\mid a$\;.}\end{cases}$$
 }}
+
+\subsection{Action of $\G$ on $\phi_{\ell}(a,b)$}
+
+Recall that we defined
+$$\phi_{\ell}(a,b)=\sum_{E\in(\Z/N\Z)^\times}\chi(E)F_{\ell}(\G_1(N);Ea)F_{k-\ell}(\G_1(N);Eb)$$
+(we use the letter $E$ instead of $A$ to distinguish it from $A$ in
+$\ga=\psmm{A}{B}{C}{D}$).
+In an actual implementation, we will precompute the
+$F_{\ell}(\G_1(N);a)|_k\ga$ and $F_{k-\ell}(\G_1(N);a)|_k\ga$ for all
+$a\in(\Z/N\Z)^\times$, and then all the $\phi_{\ell}(a,b)|_k\ga$ for
+$a\mid N$ and $b\le N/a$. In a first approximation, we consider that the
+number of divisors of an integer is $O(1)$ and that $N/\phi(N)=O(1)$. The
+precomputation up to some limit $L$ will thus require time $O(LN)$, each
+product $F_{\ell}F_{k-\ell}$ will require time $O(L^2)$ (less if we use
+Karatsuba or FFT), so each $\phi_{\ell}(a,b)|_k\ga$ will require time $O(NL^2)$
+for a total of $O(N^2L^2)$, the precomputations being negligible.
+
+But we can do better. Assume first that $g=\gcd(C,N)=1$. The coefficient
+of $q^{n/w_1}=q^{n/N}$ in $\phi_{\ell}(a,b)$ will be equal to
+$$\dfrac{1}{N^2}\z_N^{C^{-1}Dn}\sum_{n_1+n_2=n}\sum_{\substack{m_1\mid n_1\\m_2\mid n_2}}\sign(m_1m_2)(m_1m_2)^{k-1}\sum_{E\in(\Z/N\Z)^\times}\chi(E)\z_N^{-E(an_1/m_1+bn_2/m_2)}+C_0\;,$$
+where $C_0$ is the contribution coming from the two constant terms.
+The inner sum is simply a Gauss sum for a possibly nonprimitive character, so
+can be computed in time $O(1)$ using the same approximation as above for
+the time. This
+quantity can thus be computed in time $O(n)$, hence $\phi_{\ell}(a,b)$ in time
+$O(L^2)$, hence all the $\phi_{\ell}(a,b)$ in time $O(NL^2)$, much faster than
+before.
+
+If $g=\gcd(C,N)>1$ we can do something similar. First we write $s(gn)$ as
+$$s(gn)=\dfrac{\z_N^{(C/g)^{-1}Dn}}{N}\sum_{j\bmod g}\sum_{m\mid n,\ m\in\Z}\sign(m)m^{k-1}\z_N^{(Dm-a)(N/g)j}\z_N^{-a(n/m)(C/g)^{-1}}\;,$$
+where it is understood that $(C/g)^{-1}$ is some fixed inverse modulo $N/g$,
+otherwise the expressions do not make sense,
+so with evident notation and again omitting the contribution of the two
+constant terms, we must compute
+$$\dfrac{1}{N^2}\sum_{j_1,j_2\bmod g}\sum_{n_1+n_2=n}\sum_{\substack{m_1\mid n_1\\m_2\mid n_2}}\sign(m_1m_2)(m_1m_2)^{k-1}\sum_{E\in(\Z/N\Z)^\times}\chi(E)\z_N^S\;,$$
+where
+\begin{align*}S&=(Dm_1-Ea)(N/g)j_1-Ea(n_1/m_1)(C/g)^{-1}+(Dm_2-Eb)(N/g)j_2-Eb(n_2/m_2)(C/g)^{-1}\\
+&=(N/g)D(m_1j_1+m_2j_2)-E((N/g)(aj_1+bj_2)+(C/g)^{-1}(an_1/m_1)+bn_2/m_2)\;,
+\end{align*}
+and once again we obtain an expression whose inner sum is a Gauss sum which
+can be computed in time $O(1)$, so the cost for computing the coefficient
+of $q^{n/w_1}$ will be $O(g^2n)$, for a total cost for a single
+$\phi_{\ell}(a,b)$ of $O(g^2L^2)$, hence a total cost of $O(g^2NL^2)$.
+This is worthwhile only if $g=o(N^{1/2})$.
+
+However, we can still improve on this and obtain a cost of $O(gNL^2)$ instead,
+using the following lemma.
+
+\begin{lemma} Let $\ba=(a_1,\dotsc,a_n)$, $\bb=(b_1,\dotsc,b_n)$ be two
+integer vectors, $N$ and $z$ two integers, and let $S$ be the sum
+$$S=\sum_{\substack{\bx\in(\Z/N\Z)^n\\\bx\cdot\ba\equiv z\pmod{N}}}\z_N^{\bx\cdot\bb}\;,$$
+where $\cdot$ is the standard scalar product. Set $h=\gcd(a_1,\dotsc,a_n,N)$,
+and assume that the set of $\bx$ satisfying the congruence is not empty
+(otherwise of course $S=0$). Then either $S=0$ or there exists a nonzero
+integer $M$ depending only on $h$ and $N$, and $e$
+such that $S=M\z_{N/h}^{(z/h)e}$.\end{lemma}
+
+Note: we probably have $M=N^{n-1}h$, but I have not tried to prove it
+except if $n\le2$.
+
+\Proof By definition of $h$ there exists $\bx_0\in\Z^n$ and $\la\in\Z$ such
+that $\bx_0\ba+\la N=h$. Since a necessary condition for the set of $\bx$ to be
+nonempty is $h\mid z$, we assume this, so $(z/h)\bx_0\ba+(z/h)\la N=z$, so if
+we set $\bx_1=(z/h)\bx_0$ we have $\bx_1\ba\equiv z\pmod{N}$. Thus, if in the
+sum $S$ we set $\bx=\bx_1+\by$ we have
+$$S=\z_N^{\bx_1\bb}\sum_{\substack{\by\in(\Z/N\Z)^n\\\by\ba\equiv0\pmod{N}}}\z_N^{\by\bb}\;.$$
+The sum is clearly Galois invariant, and is an algebraic integer, so it is
+an integer $M$, and it follows that $S=M\z_N^{(z/h)\bx_0\bb}$, as claimed.
+In addition, the congruence is $\by(\ba/h)\equiv0\pmod{N/h}$, so if
+$V$ is the $\Z/(N/h)\Z$-module of the $\by$ modulo $N/h$ satisfying this,
+the general $\by$ modulo $N$ is given by $\by=\bv+(N/h)\bw$ where $\bv\in V$
+and $\bw\in(\Z/h\Z)^n$. Thus, the inner sum $T$ is given by
+$$T=\sum_{\bv\in V}\z_N^{\bv\bb}\sum_{\bw\in(\Z/h\Z)^n}\z_h^{\bw\bb}\;.$$
+The inner sum is equal to
+$$\prod_{1\le j\le n}\sum_{w_j\in\Z/h\Z}\z_h^{w_jb_j}\;,$$
+so vanishes unless $h\mid b_j$ for all $j$, in which case it is equal to $h^n$,
+so
+$$T=h^n\sum_{\substack{\bv\in(\Z/(N/h)\Z)^n\\\bv(\ba/h)\equiv0\pmod{N/h}}}\z_{N/h}^{\bv(\bb/h)}\;,$$
+hence
+$$S=h^n\z_{N/h}^{(z/h)\bx_0(\bb/h)}\sum_{\substack{\bv\in(\Z/(N/h)\Z)^n\\\bv(\ba/h)\equiv0\pmod{N/h}}}\z_{N/h}^{\bv(\bb/h)}\;,$$
+proving the lemma.\fp
+
+Remark: it must be easy to show that the inner sum is either $0$ or
+$(N/h)^{n-1}$, so that $M=hN^{n-1}$.
+
+We now specialize to the case $n=2$:
+
+\begin{corollary} Let $N$, $a_1$, $a_2$, $b_1$, $b_2$, and $z$ be integers,
+set $g_1=\gcd(a_1,N)$, $g_2=\gcd(a_2,N)$, $g_{1,2}=\gcd(a_1,a_2,N)$, and
+$$S=\sum_{\substack{(x_1,x_2)\in(\Z/N\Z)^2\\a_1x_1+a_2x_2\equiv z\pmod{N}}}\z_N^{b_1x_1+b_2x_2}\;.$$
+Then $S\ne0$ if and only if $g_{1,2}\mid z$, $g_1\mid b_1$, $g_2\mid b_2$,
+and $Ng_{1,2}\mid b_1a_2-b_2a_1$, and in that case 
+$$S=Ng_{1,2}\z_{N/g_{1,2}}^{(z/g_{1,2})(u_1b_1/g_{1,2}+u_2b_2/g_{1,2}\;,$$
+where $u_1$, $u_2$ are arbitrary such that $u_1a_1+u_2a_2+\la N=g_{1,2}$.
+\end{corollary}
+
+\Proof We assume of course that $g_{1,2}\mid z$, and we follow the above proof.
+There exist $u_1$, $u_2$, $\la$ with $u_1a_1+u_2a_2+\la N=g_{1,2}$, so
+$(z/g_{1,2})u_1a_1+(z/g_{1,2})u_2a_2\equiv z\pmod{N}$. Thus
+$$S=\z_N^{(z/g_{1,2})(u_1b_1+u_2b_2)}\sum_{y_1a_1+y_2a_2\equiv 0\pmod{N}}\z_N^{y_1b_1+y_2b_2}\;.$$
+We will now be more precise. Fix $y_1$ such that $y_1a_1\equiv0\pmod{g_2}$,
+which is a necessary condition for $y_1a_1+y_2a_2\equiv0\pmod{N}$. The inner
+sum $T$ is equal to
+$$T=\sum_{y_1a_1\equiv0\pmod{g_2}}\z_N^{y_1b_1}\sum_{y_2a_2\equiv-y_1a_1\pmod{N}}\z_N^{y_2b_2}\;.$$
+The congruence in the inner sum is $y_2(a_2/g_2)\equiv-y_1a_1/g_2\pmod{N/g_2}$,
+i.e., $y_2=-(a_2/g_2)^{-1}y_1a_1/g_2+y_3(N/g_2)$ with $y_3$ modulo $g_2$.
+Thus,
+$$T=\sum_{y_1a_1\equiv0\pmod{g_2}}\z_N^{y_1b_1-(a_2/g_2)^{-1}y_1a_1b_2/g_2}\sum_{y_3\bmod g_2}\z_{g_2}^{y_3b_2}\;,$$
+hence $S=0$ unless $g_2\mid b_2$ (so by symmetry $g_1\mid b_1$), and then
+if we set temporarily $m=b_1/g_1-(a_2/g_2)^{-1}(a_1/g_1)(b_2/g_2)$, we have
+$$T=g_2\sum_{y_1a_1\equiv0\pmod{g_2}}\z_{N/g_1}^{y_1m}\;.$$
+The congruence is $y_1\equiv0\pmod{g_2/g_{1,2}}$, so
+$$T=g_2\sum_{y_4\bmod Ng_{1,2}/g_2}\z_{Ng_{1,2}/(g_1g_2)}^{y_4m}\;,$$
+hence $T=0$ unless $Ng_{1,2}/(g_1g_2)\mid m$, in which case
+$T=Ng_{1,2}$. The divisibility condition on $m$ is
+$$N/g_2\mid (b_1/g{1,2}-(a_2/g_2)^{-1}(a_1/g_{1,2})(b_2/g_2))\;,$$ and since
+$a_2/g_2$ is coprime to $N/g_2$, this is equivalent to
+$$N/g_2\mid (b_1a_2/(g_2g_{1,2})-a_1b_2/(g_2g_{1,2}))\;,$$
+in other words $N\g_{1,2}\mid (a_1b_2-b_1a_2)$, proving the corollary.\fp
+
+\medskip
+
+We now come back to our quadruple sum $T$, say. Setting $j=aj_1+bj_2$, which is
+divisible by $\gcd(a,b,g)$, we have
+\begin{align*}T&=\dfrac{1}{N^2}\sum_{n_1+n_2=n}\sum_{\substack{m_1\mid n_1\\m_2\mid n_2}}\sign(m_1m_2)(m_1m_2)^{k-1}\sum_{E\in(\Z/N\Z)^\times}\chi(E)
+\z_N^{-E((C/g)^{-1}(an_1/m_1)+bn_2/m_2)}\cdot\\
+&\phantom{=}\cdot\sum_{\substack{j\bmod g\\\gcd(a,b,g)\mid j}}
+\z_g^{-Ej}\sum_{aj_1+bj_2\equiv j\pmod{g}}\z_g^{D(m_1j_1+m_2j_2)}\;.\end{align*}
+By the above corollary, the inner sum vanishes unless specific conditions on
+$(a,b,m_1,m_2)$ are satisfied (note that $D$ is coprime to $g$ so does
+not enter), in which case it is equal to $gh$ times
+$\z_{g/h}^{D(j/h)(u_1m_1/h+u_2m_2/h)}$ with $h=\gcd(a,b,g)$ for suitable
+$u_1$ and $u_2$ depending only on $a$, $b$, and $g$, so setting $j'=j/h$ the
+sum on $j$ is equal to
+$$\sum_{j'\mid g/h}\z_{g/h}^{j'(-E+D(u_1m_1/h+u_2m_2/h))}\;,$$
+which vanishes unless $g/h$ divides the factor of $j'$, so
+\begin{align*}T&=\dfrac{g/h}{N^2}\sum_{n_1+n_2=n}\sum_{\substack{m_1\mid n_1\\m_2\mid n_2}}\sign(m_1m_2)(m_1m_2)^{k-1}\sum_{\substack{E\in(\Z/N\Z)^\times\\
+E\equiv D(u_1m_2/h+u_2m_2/h)\pmod{g/h}}}\chi(E)
+\z_N^{-E((C/g)^{-1}(an_1/m_1)+bn_2/m_2)}\cdot\\
+&\phantom{=}\cdot
+
+
 
 \subsection{Action of $\G$ on $F_k(\G_1(N);(a,b))$}
 
@@ -1204,7 +1345,7 @@ $r=(e/g)s$ we obtain
 $$a(0)=-\ov{\chi_1}(Ae/g)\chi_2(-C/(N_1g))\sum_{s\bmod{N/(e/g)}}\ov{\chi_1}\chi_2(s)Q_k(\z_{N/(e/g)}^s)\;.$$
 Write $s=N_1N_2s_1+s_2$ with $s_1$ modulo
 $g$ and $s_2$ modulo $N_1N_2$: since $Q_k$ satisfies a standard distribution
-formula (see below), we have
+formula, we have
 \begin{align*}\sum_{s\bmod{N/(e/g)}}\ov{\chi_1}\chi_2(s)Q_k(\z_{N/(e/g)}^s)&
 =\sum_{s_2\bmod{N_1N_2}}\ov{\chi_1}\chi_2(s_2)\sum_{s_1\bmod g}Q_k(\z_g^{s_1}\z_{N/(e/g)}^{s_2})\\
 &=g^k\sum_{s_2\bmod{N_1N_2}}\ov{\chi_1}\chi_2(s_2)Q_k(\z_{N_1N_2}^{s_2})\;.\end{align*}
