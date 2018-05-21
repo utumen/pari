@@ -1424,6 +1424,7 @@ col2matstd(GEN C, long n, long e, long d, long v)
  * The Hasse invariant of the algebra in char. 0 is h/e in Q/Z where hk=1 mod e.
  * Output: [Vecsmall([n,e,h,d]),map,mapi] where map: A -> std, mapi: std -> A.
  */
+/* TODO output with POL, not FFELT ; internal algsplit also with POL output  */
 GEN
 alg_standard(GEN al, long v)
 {
@@ -1551,15 +1552,14 @@ alg_standard(GEN al, long v)
   }
   pari_printf("piD=%Ps\n", piD);
 
-  /* compute Hasse invariant: piD*alpha = alpha^{q^k}*piD mod JD^2 */
-  /* TODO change direction: correct definition is alpha*piD = piD*alpha^{q^k} */
+  /* compute Hasse invariant: alpha*piD = piD*alpha^{q^k} mod JD^2 */
   JD2hnf = FpM_mul(algbasismultable(al,algsqr(al,piD)), D, p);
   if (lg(FpM_image(JD2hnf,p))-1 != n*e*(e-2)) pari_err_BUG("alg_standard (7)");
-  JD2hnf = hnfmodid(JD2hnf, p);
+  JD2hnf = hnfmodid(JD2hnf, p); /* hnf only to be able to use ZC_hnfrem... */
   Fa = FpXQ_pow(pol_x(v), p, T, p);
   Fa = FpXQ_autpow(Fa, n, T, p);
   Fka = Fa;
-  x = algmul(al, piD, alpha);
+  x = algmul(al, alpha, piD);
   x = ZC_hnfrem(x, JD2hnf);
   //pari_printf("alpha*Pi = %Ps, in D? %d in JD? %d\n", x, FpM_FpC_invimage(D,x,p)!=NULL, FpM_FpC_invimage(JD,x,p)!=NULL);
   for (k=1; k<e; k++)
@@ -1569,7 +1569,8 @@ alg_standard(GEN al, long v)
     {
       Fkalpha = algpoleval(al,Fka,alpha);
       //pari_printf("F^k(alpha)=%Ps, in D? %d in JD? %d\n", Fkalpha, FpM_FpC_invimage(D,Fkalpha,p)!=NULL, FpM_FpC_invimage(JD,Fkalpha,p)!=NULL);
-      y = algmul(al, Fkalpha, piD);
+      //y = algmul(al, Fkalpha, piD);
+      y = algmul(al, piD, Fkalpha);
       y = ZC_hnfrem(y, JD2hnf);
       //pari_printf("Pi*F^k(alpha)=%Ps, in D? %d in JD? %d\n", y, FpM_FpC_invimage(D,y,p)!=NULL, FpM_FpC_invimage(JD,y,p)!=NULL);
       if (gequal(x,y)) break;
@@ -1583,7 +1584,7 @@ alg_standard(GEN al, long v)
   /* compute uniformizer piD such that piD*alpha = alpha^{q^k}*piD exactly */
   /* note: could solve a system in JD^2 instead */
   /* TODO useless if JD^2 = 0 */
-  m = FpM_sub(algbasisrightmultable(al,alpha), algbasismultable(al,Fkalpha), p);
+  m = FpM_sub(algbasisrightmultable(al,Fkalpha), algbasismultable(al,alpha), p);
   m = FpM_mul(m, JD, p);
   sols = FpM_ker(m, p);
   if (lg(sols)==1) pari_err_BUG("alg_standard (9)");
@@ -1603,8 +1604,8 @@ alg_standard(GEN al, long v)
   {
     ispl = (i/ne2)*ne + (i%ne) + 1;
     ipi = (i/ne)%e;
-    if (ipi==0) x = gel(splinvC,ispl);
-    else        x = algmul(al,gel(splinvC,ispl),gel(pipow,ipi));
+    if (ipi==0) x = gel(splinvC, ispl);
+    else        x = algmul(al, gel(pipow,ipi), gel(splinvC,ispl));
     gel(mapi,i+1) = x;
   }
 
