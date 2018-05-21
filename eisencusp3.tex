@@ -807,6 +807,18 @@ quantity can thus be computed in time $O(n)$, hence $\phi_{\ell}(a,b)$ in time
 $O(L^2)$, hence all the $\phi_{\ell}(a,b)$ in time $O(NL^2)$, much faster than
 before.
 
+\medskip
+
+For future reference, note the following proposition, giving the value of
+Gauss sums for general characters.
+
+\begin{proposition} Let $\chi$ be a character modulo $N$, let $f$ be its
+conductor and $\chi_f$ the primitive character equivalent to $\chi$. We have
+$$\sum_{E\bmod N}\chi(E)\z_N^{aE}=\g(\chi_f)\sum_{d\mid\gcd(N/f,a)}d\mu(N/(fd))\chi_f(N/(fd))\ov{\chi_f}(a/d)\;.$$
+\end{proposition}
+
+\medskip
+
 If $g=\gcd(C,N)>1$ we can do something similar. First we write $s(gn)$ as
 $$s(gn)=\dfrac{\z_N^{(C/g)^{-1}Dn}}{N}\sum_{j\bmod g}\sum_{m\mid n,\ m\in\Z}\sign(m)m^{k-1}\z_N^{(Dm-a)(N/g)j}\z_N^{-a(n/m)(C/g)^{-1}}\;,$$
 where it is understood that $(C/g)^{-1}$ is some fixed inverse modulo $N/g$,
@@ -919,16 +931,21 @@ we have
 \z_{g/h}^{j'D(u_1m_1/h+u_2m_2/h)}\\
 &\phantom{=}\sum_{E\in(\Z/N\Z)^\times}\chi(E)\z_N^{-E((Nh/g)j'+(C/g)^{-1}(an_1/m_1)+bn_2/m_2)}\;.\end{align*}
 
-Note that we could simplify the inner sum on $j$, but then we would not be
-left as here with a pure Gauss sum. Thus the time required is $O(gL)$, for
-a total of $O(gNL^2)$ as promised.
+Thus the time required is $O((g/h)L)$, for a total of $O((g/h)L^2)$ for a
+single $\phi_{\ell}(a,b)|_k\ga$, hence a total of $O(gNL^2)$, as promised.
 
-For future reference, note the following proposition:
-
-\begin{proposition} Let $\chi$ be a character modulo $N$, let $f$ be its
-conductor and $\chi_f$ the primitive character equivalent to $\chi$. We have
-$$\sum_{E\bmod N}\chi(E)\z_N^{aE}=\g(\chi_f)\sum_{d\mid\gcd(N/f,a)}d\mu(N/(fd))\chi_f(N/(fd))\ov{\chi_f}(a/d)\;.$$
-\end{proposition}
+Alternatively, we can first compute the sum on $j'$: we have
+$$\sum_{j'\bmod g/h}\z_{g/h}^{j'(D(u_1m_1/h+u_2m_2/h)-E)}=0$$
+unless $E\equiv D(u_1m_1/h+u_2m_2/h)\pmod{g/h}$ in which case it is equal
+to $g/h$, so
+\begin{align*}T&=\dfrac{g^2}{N^2}\sum_{n_1+n_2=n}\sum_{\substack{m_1\mid n_1\\m_2\mid n_2}}\sign(m_1m_2)(m_1m_2)^{k-1}\\
+&\phantom{=}\sum_{\substack{E\bmod N\\E\equiv D(u_1m_1/h+u_2m_2/h)\pmod{g/h}}}\chi(E)\z_N^{-E((C/g)^{-1}(an_1/m_1)+bn_2/m_2)}\;.\end{align*}
+The inner sum has now a congruence on $E$, so cannot be computed directly,
+except by removing the congruence, which is exactly the same as keeping the
+sum on $j'$ as above. However, the number of $E$ is $Nh/g$, so the time
+to compute $T$ is $O(nNh/g)$, hence of a single $\phi_{\ell}(a,b)|_k\ga$
+of $(N/(g/h))L^2$. Thus this is a better method than the previous one for
+a given $\phi_{\ell}(a,b)|_k\ga$ as soon as $g/h>N^{1/2}$.
 
 \subsection{Action of $\G$ on $F_k(\G_1(N);(a,b))$}
 
