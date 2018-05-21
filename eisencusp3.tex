@@ -731,6 +731,8 @@ $$\z_N^{(Dm-a)(n/(mg)(C/g)^{-1})}\sum_{\la\bmod g}\z_g^{(Dm-a)\la}\;,$$
 which vanishes unless $Dm\equiv a\pmod g$ in which case it is equal to $g$.
 Thus, setting $n=gn'$ we have
 
+\medskip
+
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
 $$s(gn)=(1/(N/g))\sum_{\substack{m\mid n, m\in\Z\\Dm\equiv a\pmod{g}}}
 \sign(m)m^{k-1}\z_{N/g}^{((Dm-a)/g)(n/m)(C/g)^{-1}}$$
@@ -773,12 +775,16 @@ $$T=-(1/(N/g))\delta(a/g)/(1-\z_{N/g}^{(a/g)(C/g)^{-1}})\;,$$
 while if $N\mid a$ we have $T=-(1/2)(1/(N/g))$.
 To summarize we have:
 
+\medskip
+
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
 $$s(0)=-(1/N)g^kB_k(\{aA/g\})/k+\delta_{k,1}\delta(a/g)T'/(N/g)$$
 with
 $$T'=\begin{cases}-1/(1-\z_{N/g}^{(a/g)(C/g)^{-1}})\text{ if $N\nmid a$\;,}\\
 -1/2\text{ if $N\mid a$\;.}\end{cases}$$
 }}
+
+\medskip
 
 \subsection{Action of $\G$ on $\phi_{\ell}(a,b)$}
 
@@ -798,7 +804,7 @@ for a total of $O(N^2L^2)$, the precomputations being negligible.
 
 But we can do better. Assume first that $g=\gcd(C,N)=1$. The coefficient
 of $q^{n/w_1}=q^{n/N}$ in $\phi_{\ell}(a,b)$ will be equal to
-$$\dfrac{1}{N^2}\z_N^{C^{-1}Dn}\sum_{n_1+n_2=n}\sum_{\substack{m_1\mid n_1\\m_2\mid n_2}}\sign(m_1m_2)(m_1m_2)^{k-1}\sum_{E\in(\Z/N\Z)^\times}\chi(E)\z_N^{-E(an_1/m_1+bn_2/m_2)}+C_0\;,$$
+$$Q=\dfrac{1}{N^2}\z_N^{C^{-1}Dn}\sum_{n_1+n_2=n}\sum_{\substack{m_1\mid n_1\\m_2\mid n_2}}\sign(m_1m_2)(m_1m_2)^{k-1}\sum_{E\in(\Z/N\Z)^\times}\chi(E)\z_N^{-E(an_1/m_1+bn_2/m_2)}+C_0\;,$$
 where $C_0$ is the contribution coming from the two constant terms.
 The inner sum is simply a Gauss sum for a possibly nonprimitive character, so
 can be computed in time $O(1)$ using the same approximation as above for
@@ -824,8 +830,8 @@ $$s(gn)=\dfrac{\z_N^{(C/g)^{-1}Dn}}{N}\sum_{j\bmod g}\sum_{m\mid n,\ m\in\Z}\sig
 where it is understood that $(C/g)^{-1}$ is some fixed inverse modulo $N/g$,
 otherwise the expressions do not make sense,
 so with evident notation and again omitting the contribution of the two
-constant terms, we must compute
-$$\dfrac{1}{N^2}\sum_{j_1,j_2\bmod g}\sum_{n_1+n_2=n}\sum_{\substack{m_1\mid n_1\\m_2\mid n_2}}\sign(m_1m_2)(m_1m_2)^{k-1}\sum_{E\in(\Z/N\Z)^\times}\chi(E)\z_N^S\;,$$
+constant terms, we must compute the quadruple sum
+$$Q=\dfrac{\z_N^{(C/g)^{-1}Dn}}{N^2}\sum_{j_1,j_2\bmod g}\sum_{n_1+n_2=n}\sum_{\substack{m_1\mid n_1\\m_2\mid n_2}}\sign(m_1m_2)(m_1m_2)^{k-1}\sum_{E\in(\Z/N\Z)^\times}\chi(E)\z_N^S\;,$$
 where
 \begin{align*}S&=(Dm_1-Ea)(N/g)j_1-Ea(n_1/m_1)(C/g)^{-1}+(Dm_2-Eb)(N/g)j_2-Eb(n_2/m_2)(C/g)^{-1}\\
 &=(N/g)D(m_1j_1+m_2j_2)-E((N/g)(aj_1+bj_2)+(C/g)^{-1}(an_1/m_1)+bn_2/m_2)\;,
@@ -913,9 +919,9 @@ in other words $Ng_{1,2}\mid (a_1b_2-b_1a_2)$, proving the corollary.\fp
 
 \medskip
 
-We now come back to our quadruple sum $T$, say. Setting $j=aj_1+bj_2$, which is
+We now come back to our quadruple sum $Q$. Setting $j=aj_1+bj_2$, which is
 divisible by $\gcd(a,b,g)$, we have
-\begin{align*}T&=\dfrac{1}{N^2}\sum_{n_1+n_2=n}\sum_{\substack{m_1\mid n_1\\m_2\mid n_2}}\sign(m_1m_2)(m_1m_2)^{k-1}\sum_{E\in(\Z/N\Z)^\times}\chi(E)
+\begin{align*}Q&=\dfrac{\z_N^{(C/g)^{-1}Dn}}{N^2}\sum_{n_1+n_2=n}\sum_{\substack{m_1\mid n_1\\m_2\mid n_2}}\sign(m_1m_2)(m_1m_2)^{k-1}\sum_{E\in(\Z/N\Z)^\times}\chi(E)
 \z_N^{-E((C/g)^{-1}(an_1/m_1)+bn_2/m_2)}\cdot\\
 &\phantom{=}\cdot\sum_{\substack{j\bmod g\\\gcd(a,b,g)\mid j}}
 \z_g^{-Ej}\sum_{aj_1+bj_2\equiv j\pmod{g}}\z_g^{D(m_1j_1+m_2j_2)}\;.\end{align*}
@@ -927,9 +933,19 @@ $\z_{g/h}^{D(j/h)(u_1m_1/h+u_2m_2/h)}$ with $h=\gcd(a,b,g)$ for suitable
 $u_1$ and $u_2$ depending only on $a$, $b$, and $g$, so setting $j'=j/h$
 we have
 
-\begin{align*}T&=\dfrac{gh}{N^2}\sum_{n_1+n_2=n}\sum_{\substack{m_1\mid n_1\\m_2\mid n_2}}\sign(m_1m_2)(m_1m_2)^{k-1}\sum_{j'\bmod g/h}
+\medskip
+
+\noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
+\begin{align*}Q&=\dfrac{gh}{N^2}\z_N^{(C/g)^{-1}Dn}\sum_{n_1+n_2=n}\sum_{\substack{m_1\mid n_1\\m_2\mid n_2}}\sign(m_1m_2)(m_1m_2)^{k-1}\sum_{j'\bmod g/h}
 \z_{g/h}^{j'D(u_1m_1/h+u_2m_2/h)}\\
-&\phantom{=}\sum_{E\in(\Z/N\Z)^\times}\chi(E)\z_N^{-E((Nh/g)j'+(C/g)^{-1}(an_1/m_1)+bn_2/m_2)}\;.\end{align*}
+&\phantom{=}\sum_{E\in(\Z/N\Z)^\times}\chi(E)\z_N^{-E((Nh/g)j'+(C/g)^{-1}(an_1/m_1)+bn_2/m_2)}\;,\end{align*}
+where we restrict the first sum to pairs $(n_1,n_2)$ such that $\gcd(g,a)\mid n_1$ and $\gcd(g,b)\mid n_2$, and the second sum to pairs $(m_1,m_2)$ such
+that $\gcd(g,a)\mid m_1$, $\gcd(g,b)\mid m_2$, and $gh\mid am_2-bm_1$.
+Finally, $u_1$, $u_2$ are such that there exists $\la$ with
+$u_1a+u_2b+\la g=h$.
+}}
+
+\medskip
 
 Thus the time required is $O((g/h)L)$, for a total of $O((g/h)L^2)$ for a
 single $\phi_{\ell}(a,b)|_k\ga$, hence a total of $O(gNL^2)$, as promised.
@@ -938,12 +954,21 @@ Alternatively, we can first compute the sum on $j'$: we have
 $$\sum_{j'\bmod g/h}\z_{g/h}^{j'(D(u_1m_1/h+u_2m_2/h)-E)}=0$$
 unless $E\equiv D(u_1m_1/h+u_2m_2/h)\pmod{g/h}$ in which case it is equal
 to $g/h$, so
-\begin{align*}T&=\dfrac{g^2}{N^2}\sum_{n_1+n_2=n}\sum_{\substack{m_1\mid n_1\\m_2\mid n_2}}\sign(m_1m_2)(m_1m_2)^{k-1}\\
-&\phantom{=}\sum_{\substack{E\bmod N\\E\equiv D(u_1m_1/h+u_2m_2/h)\pmod{g/h}}}\chi(E)\z_N^{-E((C/g)^{-1}(an_1/m_1)+bn_2/m_2)}\;.\end{align*}
+
+\medskip
+
+\noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
+\begin{align*}Q&=\dfrac{g^2}{N^2}\z_N^{(C/g)^{-1}Dn}\sum_{n_1+n_2=n}\sum_{\substack{m_1\mid n_1\\m_2\mid n_2}}\sign(m_1m_2)(m_1m_2)^{k-1}\\
+  &\phantom{=}\sum_{\substack{E\bmod N\\E\equiv D(u_1m_1/h+u_2m_2/h)\pmod{g/h}}}\chi(E)\z_N^{-E((C/g)^{-1}(an_1/m_1)+bn_2/m_2)}\;.\end{align*}
+with the same sum restrictions as before.
+}}
+
+\medskip
+
 The inner sum has now a congruence on $E$, so cannot be computed directly,
 except by removing the congruence, which is exactly the same as keeping the
 sum on $j'$ as above. However, the number of $E$ is $Nh/g$, so the time
-to compute $T$ is $O(nNh/g)$, hence of a single $\phi_{\ell}(a,b)|_k\ga$
+to compute $Q$ is $O(nNh/g)$, hence of a single $\phi_{\ell}(a,b)|_k\ga$
 of $(N/(g/h))L^2$. Thus this is a better method than the previous one for
 a given $\phi_{\ell}(a,b)|_k\ga$ as soon as $g/h>N^{1/2}$.
 
@@ -980,6 +1005,8 @@ and the first congruence is $n'/m'\equiv Aa/\gcd(a,g)\pmod{g/\gcd(a,g)}$,
 and the second is $m'hg\equiv ANb\gcd(a,g)\pmod{hg\gcd(a,g)}$. We have seen
 above that $hg\mid N\gcd(a,g)$ so $m'\equiv Ab N\gcd(a,g)/hg\pmod{\gcd(a,g)}$.
 Thus, if we set $j=\gcd(a,g)$
+
+\medskip
 
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
     \begin{align*}s(gn)&=(g/h)(g/j)^{k-1}\sum_{\substack{m\mid n,\ m\in\Z\\n/m\equiv Aa/j\pmod{g/j}\\m\equiv AbNj/(hg)\pmod{j}}}\sign(m)m^{k-1}\cdot\\
@@ -1055,6 +1082,8 @@ $$U=\begin{cases}
 \lceil x\rceil-x-1/2&\text{\quad if $h\mid b$\;,}\\
 -1/(1-\z_{N/g}^{bN/(gh)(C/g)^{-1}})&\text{\quad if $h\nmid b$\;,}\end{cases}$$
 so finally
+
+\medskip
 
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
 \begin{align*}s(0)&=-\delta(a/g)\dfrac{g}{h}\z_{N/g}^{\lfloor bAN/(gh)\rfloor(C/g)^{-1}a/g}\left(\dfrac{N^{k-1}}{k}\right.\\
@@ -1257,10 +1286,15 @@ $g_2=\gcd(N_2g,C)$. We have $a(n)=0$ if $g_1g_2\nmid n$, and otherwise
 $$a(g_1g_2n)=g_2^{k-1}\chi_2(-1)\g(\chi_2)g\z_N^{A^{-1}(g_1g_2/C)n}\sum_{m\mid n,\ m \in\Z}\sign(m)m^{k-1}c(n,m)\;,$$
 with
 
+\medskip
+
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
 \begin{align*}
 c(n,m)&=\sum_{\substack{r_1\bmod N_1\\(C/g_1)r_1\equiv n/m\pmod{N_1g/g_1}}}\ov{\chi_1}(r_1)\\
 &\phantom{=}\sum_{\substack{r_2\bmod{N_2}\\(C/g_2)r_2\equiv m\pmod{N_2g/g_2}}}\ov{\chi_2}(r_2)\z_{C/g}^{-(Ae/g)^{-1}((n/m-(C/g_1)r_1)/(N_1g/g_1))((m-(C/g_2)r_2)/(N_2g/g_2))}\;.\end{align*}}}
+
+\medskip
+
 \end{proposition}
 
 \Proof Set $n_1=n/(g_1g_2)$ and $m_1=m/g_2$, so that the remaining condition
@@ -1278,9 +1312,14 @@ $m\equiv (N_2g/g_2)s_2\pmod{C/g_2}$. Thus:
 
 \begin{corollary}\label{corcnm} We have
 
+  \medskip
+  
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
 \begin{align*}c(n,m)&=\sum_{\substack{s_1\bmod C/g\\(N_1g/g_1)s_1\equiv n/m\pmod{C/g_1}}}\ov{\chi_1}((n/m-(N_1g/g_1)s_1)/(C/g_1))\\
-&\phantom{=}\sum_{\substack{s_2\bmod{C/g}\\(N_2g/g_2)s_2\equiv m\pmod{C/g_2}}}\ov{\chi_2}((m-(N_2g/g_2)s_2)/(C/g_2))\z_{C/g}^{-(Ae/g)^{-1}s_1s_2}\;.\end{align*}}}
+  &\phantom{=}\sum_{\substack{s_2\bmod{C/g}\\(N_2g/g_2)s_2\equiv m\pmod{C/g_2}}}\ov{\chi_2}((m-(N_2g/g_2)s_2)/(C/g_2))\z_{C/g}^{-(Ae/g)^{-1}s_1s_2}\;.\end{align*}}}
+
+\medskip
+
 \end{corollary}
 
 Once again, let us count how many values we have: by definition of $g_1$
@@ -1327,8 +1366,13 @@ with
 $$z_k(\chi_1,\chi_2,C)=2(N_2e/g_2)^{k-1}(e/g)\g(\ov{\chi_1})\g(\ov{\chi_2})$$
 and $f(n)=0$ if $g_1g_2\nmid n$, and otherwise for $n>0$
 
+\medskip
+
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
-$$f(g_1g_2n)=\z_N^{A^{-1}(g_1g_2/C)n}\sum_{m\mid n,\ m\in\Z}\sign(m)m^{k-1}c(n,m)\;,$$}}
+    $$f(g_1g_2n)=\z_N^{A^{-1}(g_1g_2/C)n}\sum_{m\mid n,\ m\in\Z}\sign(m)m^{k-1}c(n,m)\;,$$}}
+
+\medskip
+
 where $c(n,m)$ is given above.\end{corollary}
 
 The value of $f(0)$ will be given below.
@@ -1381,9 +1425,13 @@ We will see below that the inner sum is equal to
 $-(2/c_k(N_1N_2))L(\ov{\chi_1}\chi_2,k)$, but we prefer to leave it as is
 since the result is algebraic.
 
+\medskip
+
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
 Necessary conditions for $a(0)\ne0$ are $N_1g\mid C$ and
 $(C/(N_1g),N_2)=1$. Equivalently, the single condition $(C,N)=N_1g$.}}
+
+\medskip
 
 \begin{definition}\label{defSk} Let $\chi$ be a character modulo $M$,
 primitive or not, such that $\chi(-1)=(-1)^k$. We define
@@ -1397,10 +1445,14 @@ in both cases $\chi(n)=0$.
 
 We thus obtain
 
+\medskip
+
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
 $$f(0)=-\dfrac{\g(\ov{\chi_2})}{N_2(g_2/g)^{k-1}}\ov{\chi_1}(Ae/g)\chi_2(-C/(N_1g))S_k(\ov{\chi_1}\chi_2)\;.$$}}
 
-\section{Properties of $Q_k(x)$}
+\medskip
+
+\section{Representation of $S_k(\chi)$}
 
 Let us explain how to represent $S_k(\chi)$.
 
@@ -1432,8 +1484,13 @@ $$\sum_{0\le m<f}q(m)\sum_{s_2\bmod f}\chi_f(s_2)\z_f^{ms}
 =\g(\chi_f)\sum_{0\le m<f}\ov{\chi_f}(m)q(m)$$
 since $\chi_f$ is primitive. Finally, by multiplicativity we deduce that
 
+\medskip
+
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
 $$S_k(\chi)=\g(\chi_f)(M/f)^k\sum_{0\le m<f}\ov{\chi_f}(m)q(m)\prod_{p\mid M/f}(1-\chi_f(p)/p^k)\;.$$}}
+
+\medskip
+
 Note that we can also write
 $$S_k(\chi)=(M/f)^k\sum_{0\le m<f}\chi_f(m)Q_k(\z_f^{mx})\prod_{p\mid M/f}(1-\chi_f(p)/p^k)\;,$$
 but there is no computational interest in doing so except to notice that when
@@ -1521,17 +1578,25 @@ $\gcd(C,N_1N_2g)=N_2g$. Now $\gcd(C,N_1N_2g)=\gcd(C,N_1N_2e,N_1N_2C)=C$
 since $C\mid N=N_1N_2e$, so the condition is $C=N_2g=h_2=\gcd(N_2e,C)$, hence
 $C\mid N_2e$. To summarize:
 
+\medskip
+
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
 a necessary condition for $U_1\ne0$ is
 $C=N_2g$ for some divisor $g$ of $e$ such that $\gcd(e/g,N_2)=1$.}}
+
+\medskip
 
 Coming back to our computation, assuming this condition,
 since $\chi_1\ov{\chi_2}$ is an odd character, the sum is equal to
 $$2L(\ov{\chi_2}\chi_1,1)=\dfrac{2\pi i}{N_1N_2}\sum_{r\bmod N_1N_2}\chi_1\ov{\chi_2}(r)Q_1(\z_{N_1N_2}^r)$$
 by Proposition \ref{prop1}, so
 
+\medskip
+
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
 $$U_1=-\dfrac{\g(\chi_2)\g(\ov{\chi_1})\ov{\chi_2}(Ae/g)}{N_1}gS_1(\chi_1\ov{\chi_2})$$}}
+
+\medskip
 
 with the notation of Definition \ref{defSk}.
 
@@ -1559,9 +1624,13 @@ $\gcd(C/(N_1h_1),N_2)=1$ iff $\gcd(C/\gcd(C,eN_1),N_2)=1$
 iff $\gcd(C,CN_2,eN_1N_2)=\gcd(C,eN_1)$ iff $C\mid eN_1$ iff $C/N_1\mid e$,
 so $\gcd(e,C/N_1)=C/N_1=\gcd(e,C)=g$, i.e., $C=gN_1$. Thus, exactly as above,
 
+\medskip
+
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
 a necessary condition for $U_2\ne0$ is
 $C=N_1g$ for some divisor $g$ of $e$ such that $\gcd(e/g,N_1)=1$.}}
+
+\medskip
 
 Since $\ov{\chi_1}\chi_2$ is an odd character, we may remove the ``$1$''.
 Writing $s=N_1N_2s_1+s_2$ the sum is equal to
@@ -1573,8 +1642,12 @@ setting $s_2=As$ this is equal this is equal to
 $$h_1\ov{\chi_1}(A)\chi_2(A)\sum_{s\bmod{N_1N_2}}\ov{\chi_1}\chi_2(s)Q_1(\z_{N_1N_2}^s)\;,$$
 so finally, since $h_1=g$ and $C=gN_1$:
 
+\medskip
+
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
 $$U_2=\ov{\chi_1}(Ae/g)\chi_2(-1)gS_1(\ov{\chi_1}\chi_2)\;.$$}}
+
+\medskip
 
 Since $f(0)=a(0)\g(\ov{\chi_2})/(N_2g_2^{k-1}g)$, we have proved the following:
 
@@ -1646,8 +1719,13 @@ so setting $d'=-c/N_1$ and $c'=dN_2$ we have
 &=2N_2^{k/2}(eN_1)^{-k/2}\chi_2(-1)G_k(\ov{\chi_2},\ov{\chi_1},1)(\tau)\;,
 \end{align*}
 so
+
+\medskip
+
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
 $$G_k(\chi_1,\chi_2,e)|_kW_{Nf}=(N_2f/(N_1e))^{k/2}\chi_2(-1)G_k(\ov{\chi_2},\ov{\chi_1},f)\;.$$}}
+
+\medskip
 
 \section{Application to Half-Integral Weight I}
 
@@ -1892,11 +1970,15 @@ with evident notation. By successive integration by parts we have
 $$J_k(c)/k!=e^{-c}\sum_{0\le j\le k}c^j/j!:=e^{-c}P_k(c)\;,$$
 so $I_k(a,b)=k!e^{-a}P_k(a+b)$. Thus,
 
+\medskip
+
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
 \begin{align*}I_1(F,X)&=-(-i)^{k-1}(k-2)!\sum_{n\ge0}\dfrac{a(n)}{(2\pi(\al+n/w_1))^{k-1}}e^{-2\pi t_0(F)(\al+n/w_1)}\cdot\\
-&\phantom{=}\cdot P_{k-2}((2\pi(\al+n/w_1))(iX+t_0(F)))\;,\end{align*}}}
-
+  &\phantom{=}\cdot P_{k-2}((2\pi(\al+n/w_1))(iX+t_0(F)))\;,\end{align*}
 where it is understood that the term $n=0$ is omitted if $\al=0$.
+}}
+
+\medskip
 
 Thus, the number of terms necessary to compute $I_1(F,X)$ to bit accuracy $B$
 is of the order of
@@ -2090,8 +2172,12 @@ and $\Lambda(F,x+1)\sim i^kb(0)/(x+1-k)$, so we deduce that the term $j=k-1$
 contributes $(-i^kb(0)/(k-1))(-1)^{k-1}i^k/X=(b(0)/(k-1))/X$. Thus for forms
 which are not necessarily cuspidal, we will set
 
+\medskip
+
 \noindent\fbox{\parbox{\linewidth-2\fboxrule+8\fboxsep}{
 $$P(F,X)=\dfrac{1}{k-1}\left(a(0)X^{k-1}+\dfrac{b(0)}{X}\right)+\sum_{0\le j\le k-2}(-1)^ji^{j+1}\binom{k-2}{j}X^{k-2-j}\Lambda(F,j+1)\;,$$}}
+
+\medskip
 
 and following XXX, we define the generalized periods $\wh{r_j}(F)$ by
 $$\wh{r_j}(F)=\begin{cases}
