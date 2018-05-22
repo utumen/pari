@@ -9518,7 +9518,7 @@ sanga(GEN vmk, struct gammavec *gv, long a, long n)
   long i, l, minusa = gv->N - a, DN = gv->D, Cgi = gv->Cgi;
   long k = gv->k, g = gv->g1, Ng = gv->w1;
   GEN V = zerovec(Ng), Dn = mydivisorsu(n);
-  if (k == 2 && a % gv->N == 0) gel(V,1) = utoineg(2*zv_sum(Dn));
+  if (k == 2 && a % gv->N == 0) gel(V,1) = mulss(2*zv_sum(Dn), Ng);
   l = lg(Dn);
   for (i = 1; i < l; i++)
   {
@@ -9540,6 +9540,7 @@ sanga(GEN vmk, struct gammavec *gv, long a, long n)
       gel(V, ind+1) = odd(k)? subii(gel(V, ind+1), mk): addii(gel(V, ind+1), mk);
     }
   }
+  if (Ng != 1) V = gdivgs(V, Ng);
   return V;
 }
 
@@ -9548,23 +9549,26 @@ static GEN
 sa0ga(struct gammavec *gv, long a)
 {
   GEN V, polk;
-  long AN = gv->A;
-  long k = gv->k, g = gv->g1, Ng = gv->w1;
-  long Cgi = gv->Cgi, m, ag, agC;
+  long AN = gv->A, k = gv->k, g = gv->g1, Ng = gv->w1;
   polk = gdivgs(RgX_rescale(bernpol(k, 0), utoipos(g)), -k*g);
   V = zerovec(Ng);
   gel(V,1) = poleval(polk, stoi((a*AN)%g));
-  if (k == 2 && a % gv->N == 0) gel(V,1) = gadd(gel(V,1), sstoQ(1,12));
-  if (k > 1 || a%g) return V;
-  ag = a/g;
-  gel(V,1) = gsub(gel(V,1), ghalf);
-  if (!(ag%Ng)) return V;
-  agC = (ag*Cgi)%Ng;
-  for (m = 1; m < Ng; m++)
+  if (k == 2 && a % gv->N == 0) gel(V,1) = gadd(gel(V,1), sstoQ(Ng,12));
+  if (k == 1 && a%g == 0)
   {
-    long ind = (m*agC)%Ng;
-    gel(V, ind+1) = gadd(gel(V, ind+1), gsub(ghalf, sstoQ(m, Ng)));
+    long ag = a/g;
+    gel(V,1) = gsub(gel(V,1), ghalf);
+    if (ag%Ng)
+    {
+      long m, agC = (ag * gv->Cgi) % Ng;
+      for (m = 1; m < Ng; m++)
+      {
+        long ind = (m*agC)%Ng;
+        gel(V, ind+1) = gadd(gel(V, ind+1), gsub(ghalf, sstoQ(m, Ng)));
+      }
+    }
   }
+  if (Ng != 1) V = gdivgs(V, Ng);
   return V;
 }
 
@@ -9639,7 +9643,7 @@ get_q(long a1, long a2, long j, long gj, long Ng, long Cgi)
   if (a1 % j || a2 % gj) return -1;
   return ((a1/j) % Ng) * (((a2/gj) * Cgi) % Ng);
 }
-/* returns s(gn) / (g/h), gjk = (g/j)^(k-1) or NULL (= 1) */
+/* returns s(gn), gjk = (g/j)^(k-1) or NULL (= 1) */
 static GEN
 sbngenga(GEN vmk, struct gammavec *gv, long a, long b, long n, GEN gjk)
 {
@@ -9673,10 +9677,11 @@ sbngenga(GEN vmk, struct gammavec *gv, long a, long b, long n, GEN gjk)
       gel(V, ind+1) = odd(k)? subii(gel(V, ind+1), dk): addii(gel(V, ind+1), dk);
     }
   }
+  if (g != h) V = RgV_Rg_mul(V, sstoQ(g,h));
   return V;
 }
 
-/* gives s(0) / (g/h) */
+/* gives s(0) */
 static GEN
 sb0genga(struct gammavec *gv, long a, long b)
 {
@@ -9716,6 +9721,7 @@ sb0genga(struct gammavec *gv, long a, long b)
         gel(V, ind+1) = gadd(gel(V, ind+1), coe);
       }
   }
+  if (g != h) V = RgV_Rg_mul(V, sstoQ(g,h));
   return V;
 }
 
