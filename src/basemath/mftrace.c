@@ -9496,11 +9496,15 @@ mfeisensteindec(GEN mf, GEN F)
   Mvecj = obj_checkbuild(mf, MF_EISENSPACE, &mfeisensteinspaceinit);
   if (lg(Mvecj) == 3)
   { /* FIXME */
-    GEN E, e = gel(Mvecj,2), gkE = gel(e,1);
-    long dE = itou(gel(e,4));
+    GEN E, v = gel(Mvecj,2);
     Mvecj = gel(Mvecj,1);
-    E = mfeisenstein(itou(gkE), NULL, gel(e,3));
-    if (dE != 1) E = mfbd_E2(E, dE, gel(e,2)); /* here k = 2 */
+    if (typ(v) == t_VECSMALL)
+    {
+      E = mfeisenstein(gen_2, NULL, NULL);
+      E = mfbd_E2(E, MF_get_N(mf), mfchartrivial());
+    }
+    else
+      E = mfeisenstein(gen_1, NULL, gel(v,1));
     F = mfmul(F, E);
   }
   M = gel(Mvecj, 2);
