@@ -8907,7 +8907,7 @@ mfeisensteinbasis(long N, long k, GEN CHI)
   L = mfeisensteinbasis_i(N, k, CHI);
   if (F == 1 && k == 2)
   {
-    GEN v, E2 = mfeisenstein(2, NULL, NULL), D = mydivisorsu(N);
+    GEN v, E2 = mfeisenstein_i(2, NULL, NULL), D = mydivisorsu(N);
     long nD = lg(D)-1;
     v = cgetg(nD, t_VEC); L = vec_append(L,v);
     for (i = 1; i < nD; i++) gel(v,i) = mfbd_E2(E2, D[i+1], CHI);
@@ -9501,11 +9501,11 @@ mfeisensteindec(GEN mf, GEN F)
     Mvecj = gel(Mvecj,1);
     if (typ(v) == t_VECSMALL)
     {
-      E = mfeisenstein(gen_2, NULL, NULL);
+      E = mfeisenstein_i(2, NULL, NULL);
       E = mfbd_E2(E, MF_get_N(mf), mfchartrivial());
     }
     else
-      E = mfeisenstein(gen_1, NULL, gel(v,1));
+      E = mfeisenstein_i(1, NULL, gel(v,1));
     F = mfmul(F, E);
   }
   M = gel(Mvecj, 2);
