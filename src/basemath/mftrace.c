@@ -7725,7 +7725,7 @@ mfgamma1togamma0(struct gammavec *gv, GEN V1, long alN)
 static GEN
 mfgaexpansion_i(GEN mf, GEN B0, GEN ga, long n, long prec)
 {
-  GEN Mgamma, M, Mvecj, vj, B, CHIvec;
+  GEN M, Mvecj, vj, vj0, B, CHIvec;
   GEN E = NULL, CHI = MF_get_CHI(mf);
   long alN, alNnum, alNden, i, j, l, N = MF_get_N(mf), k = MF_get_k(mf);
   long bit = prec2nbits(prec) / 2;
@@ -7745,34 +7745,32 @@ mfgaexpansion_i(GEN mf, GEN B0, GEN ga, long n, long prec)
   }
   if (mfcharmodulus(CHI) != N) CHI = mfcharinduce(CHI, N);
   CHIvec = mfcharcxinit(CHI, prec);
-  vj = gel(Mvecj,3);
-  get_gammavec(&gv, N, k, ga);
-  alNnum = CHIvec_alpha(&gv, CHIvec);
-  alN = alNnum - alNden;
-  if (alN < 0) n++;
-  Mgamma = mkMgamma(&gv, CHIvec, vj, gv.H * n + alN, prec);
-  if (gv.H > 1) /* else alN = 0 */
-  {
-    long a = alN < 0? alNnum + gv.H: alNnum;
-    l = lg(Mgamma);
-    for (i = 1; i < l; i++)
-      gel(Mgamma,i) = mfgamma1togamma0(&gv, gel(Mgamma,i), a);
-    if (E) pari_err_IMPL("E != NULL");
-  }
-  if (alN < 0) alN += gv.H;
-
-  l = lg(vj);
+  vj0 = gel(Mvecj,3);
+  l = lg(vj0);
   B = cgetg(l, t_COL);
-  M = cgetg(l, t_VEC);
+  vj = cgetg(l, t_VEC);
   for (i = j = 1; i < l; i++)
   {
     if (gequal0(gel(B0,i))) continue;
     gel(B,j) = gel(B0,i);
-    gel(M,j) = gel(Mgamma,i); j++;
+    gel(vj,j) = gel(vj0,i); j++;
   }
   setlg(B, j);
-  setlg(M, j); l = j;
+  setlg(vj, j); l = j;
   if (l == 1) return mkvec3(gen_0, utoi(gv.w0), zerovec(n+1));
+  get_gammavec(&gv, N, k, ga);
+  alNnum = CHIvec_alpha(&gv, CHIvec);
+  alN = alNnum - alNden;
+  if (alN < 0) n++;
+  M = mkMgamma(&gv, CHIvec, vj, gv.H * n + alN, prec);
+  if (gv.H > 1) /* else alN = 0 */
+  {
+    long a = alN < 0? alNnum + gv.H: alNnum;
+    l = lg(M);
+    for (i = 1; i < l; i++) gel(M,i) = mfgamma1togamma0(&gv, gel(M,i), a);
+    if (E) pari_err_IMPL("E != NULL");
+  }
+  if (alN < 0) alN += gv.H;
 
   B = RgM_RgC_mul(M, B); l = lg(B);
   for (i = 1; i < l; i++)
