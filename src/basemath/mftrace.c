@@ -9790,6 +9790,7 @@ mkMgamma(struct gammavec *gv, GEN CHIvec, GEN vj, long lim, long prec)
       if (va)
       {
         GEN t;
+        Aa = Fl_mul(A,a,N);
         s = gel(va, Aa + 1);
         if (!s)
         {
@@ -9804,7 +9805,6 @@ mkMgamma(struct gammavec *gv, GEN CHIvec, GEN vj, long lim, long prec)
           t = FKagamma_i(N, k-l, Ab, gv, gel(vvmk,k-l));
           gel(vb, Ab+1) = t = gerepilecopy(av, QabV_to_cxX(t, ro1));
         }
-        Aa = Fl_mul(A,a,N);
         s = RgXn_mul(s, t, lim + 1);
       }
       else if (vb)
