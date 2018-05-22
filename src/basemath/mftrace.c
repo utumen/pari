@@ -9558,7 +9558,7 @@ sa0ga(struct gammavec *gv, long a)
   {
     long ag = a/g;
     gel(V,1) = gsub(gel(V,1), ghalf);
-    if (ag%Ng)
+    if (ag % Ng)
     {
       long m, agC = (ag * gv->Cgi) % Ng;
       for (m = 1; m < Ng; m++)
@@ -9696,7 +9696,7 @@ sb0genga(struct gammavec *gv, long a, long b)
   {
     GEN polk = gdivgs(RgX_rescale(bernpol(k,0), utoipos(N)), -k*N);
     long Cgiasurg = (Cgi*a/g)%Ng, dec = ((bANsurh/g)*Cgiasurg)%Ng, n;
-    if (bANsurh) polk = RgX_translate(polk, utoipos(bANsurhg));
+    if (bANsurhg) polk = RgX_translate(polk, utoipos(bANsurhg));
     if (g != 1) polk = RgX_unscale(polk, utoipos(g));
     for (n = 0; n < Ng; n++)
     {
