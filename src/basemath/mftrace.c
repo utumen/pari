@@ -7743,6 +7743,7 @@ mfgaexpansion_i(GEN mf, GEN B0, GEN ga, long n, long prec)
       alNden = CHI_alpha(&gv, gel(E,1));
     }
   }
+  if (mfcharmodulus(CHI) != N) CHI = mfcharinduce(CHI, N);
   CHIvec = mfcharcxinit(CHI, prec);
   vj = gel(Mvecj,3);
   get_gammavec(&gv, N, k, ga);
