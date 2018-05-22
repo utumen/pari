@@ -7732,9 +7732,9 @@ mfgaexpansion_i(GEN mf, GEN B0, GEN ga, long n, long prec)
   struct gammavec gv;
 
   Mvecj = obj_checkbuild(mf, MF_EISENSPACE, &mfeisensteinspaceinit);
+  alNden = 0;
   if (lg(Mvecj) == 3)
   {
-    alNden = 0;
     E = gel(Mvecj, 2); Mvecj = gel(Mvecj, 1);
     if (typ(E) == t_VECSMALL) k += 2;
     else
