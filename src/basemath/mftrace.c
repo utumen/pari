@@ -7659,43 +7659,110 @@ RgV_shift(GEN V, GEN gn)
   for (    ; i < l; i++) gel(W,i) = gel(V, i-n);
   return W;
 }
-static GEN
-shift_M(GEN M, GEN Valpha, long w)
+
+struct gammavec
 {
-  long i, l = lg(Valpha);
-  GEN almin = vecmin(Valpha);
-  for (i = 1; i < l; i++)
-  {
-    GEN alpha = gel(Valpha, i), gsh = gmulsg(w, gsub(alpha,almin));
-    gel(M,i) = RgV_shift(gel(M,i), gsh);
-  }
-  return almin;
+  long N, k, A, B, C, D, g1, w1, Cgi, g0, w0, H;
+};
+
+static void
+get_gammavec(struct gammavec *gv, long N, long k, GEN gamma)
+{
+  long AN = umodiu(gcoeff(gamma,1,1), N), BN = umodiu(gcoeff(gamma,1,2), N);
+  long CN = umodiu(gcoeff(gamma,2,1), N), DN = umodiu(gcoeff(gamma,2,2), N);
+  long g0, g1;
+  gv->N = N;
+  gv->k = k;
+  gv->A = AN;
+  gv->B = BN;
+  gv->C = CN;
+  gv->D = DN;
+  gv->g1 = g1 = ugcd(CN, N);
+  gv->w1 = N / g1;
+  gv->Cgi = Fl_inv(CN / g1, gv->w1);
+
+  gv->g0 = g0 = ugcd(Fl_sqr(CN,N), N);
+  gv->w0 = N/g0;
+  gv->H = g0 / g1;
 }
+
+static GEN mfcharcxinit(GEN CHI, long prec);
+static long mycharexpo(GEN v, long n);
 GEN mfeisensteinspaceinit(GEN NK);
-static GEN mkMgamma(long N, long k, GEN CHI, GEN vj, GEN gamma, long lim, long prec);
+static GEN mkMgamma(struct gammavec *gv, GEN CHI, GEN vj, long lim, long prec);
+
+/* return alN = w1 * alpha in Z, 0 <= alpha < 1/w0 */
+static long
+CHIvec_alpha(struct gammavec *gv, GEN CHIvec)
+{
+  long N = gv->N, w0 = gv->N, A = gv->A, C = gv->C;
+  long z = 1 + Fl_mul(Fl_mul(C,w0,N), A, N);
+  long a = mycharexpo(CHIvec, z);
+  if (a < 0 || a % w0) pari_err_BUG("mfalchi [a not divisible by w0]");
+  return a / w0;
+}
+static long
+CHI_alpha(struct gammavec *gv, GEN CHI)
+{
+  long N = gv->N, w0 = gv->N, A = gv->A, C = gv->C;
+  long z = 1 + Fl_mul(Fl_mul(C,w0,N), A, N);
+  GEN ga = znchareval(gel(CHI,1), gel(CHI,2), utoi(z), gmfcharorder(CHI));
+  long a = itos(ga);
+  if (a < 0 || a % w0) pari_err_BUG("mfalchi [a not divisible by w0]");
+  return a / w0;
+}
+
+static GEN
+mfgamma1togamma0(struct gammavec *gv, GEN V1, long alN)
+{
+  long n0, H = gv->H, lim1 = lg(V1) - 2, lim0 = (lim1-alN)/H;
+  GEN V0 = cgetg(lim0 + 2, t_VEC);
+  for (n0 = 0; n0 <= lim0; n0++) gel(V0, n0 + 1) = gel(V1, n0*H + alN + 1);
+  return V0;
+}
 
 /* B = mfeisensteindec(F) already embedded, ga in M_2^+(Z)), n >= 0 */
 static GEN
 mfgaexpansion_i(GEN mf, GEN B0, GEN ga, long n, long prec)
 {
-  GEN Mgamma, M, Mvecj, vecj, almin, Valpha, B, E = NULL, CHI = MF_get_CHI(mf);
-  long i, j, w, nw, l, N = MF_get_N(mf), k = MF_get_k(mf);
+  GEN Mgamma, M, Mvecj, vecj, B, CHIvec;
+  GEN E = NULL, CHI = MF_get_CHI(mf);
+  long alN, alNnum, alNden, i, j, l, N = MF_get_N(mf), k = MF_get_k(mf);
   long bit = prec2nbits(prec) / 2;
+  struct gammavec gv;
 
   Mvecj = obj_checkbuild(mf, MF_EISENSPACE, &mfeisensteinspaceinit);
   if (lg(Mvecj) == 3)
   {
+    alNden = 0;
     E = gel(Mvecj, 2); Mvecj = gel(Mvecj, 1);
-    if (typ(E) == t_VECSMALL) k += 2; else { k++; CHI = gel(E,2); }
+    if (typ(E) == t_VECSMALL) k += 2;
+    else
+    {
+      k++; CHI = gel(E,2);
+      alNden = CHI_alpha(&gv, gel(E,1));
+    }
   }
-  vecj = gel(Mvecj, 3);
-  Mgamma = mkMgamma(N, k, CHI, gel(Mvecj,2), ga, n, prec);
+  CHIvec = mfcharcxinit(CHI, prec);
+  vecj = gel(Mvecj,3);
+  get_gammavec(&gv, N, k, ga);
+  alNnum = CHIvec_alpha(&gv, CHIvec);
+  alN = alNnum - alNden;
+  if (alN < 0) n++;
+  Mgamma = mkMgamma(&gv, CHIvec, gel(Mvecj,2), gv.H * n + alN, prec);
+  if (gv.H > 1) /* else alN = 0 */
+  {
+    long a = alN < 0? alNnum + gv.H: alNnum;
+    l = lg(Mgamma);
+    for (i = 1; i < l; i++)
+      gel(Mgamma,i) = mfgamma1togamma0(&gv, gel(Mgamma,i), a);
+    if (E) pari_err_IMPL("E != NULL");
+  }
+  if (alN < 0) alN += gv.H;
+
   l = lg(vecj);
   B = cgetg(l, t_COL);
   M = cgetg(l, t_VEC);
-  Valpha = cgetg(l, t_VEC);
-  w = mfZC_width(N, gel(ga,1));
-  nw = E ? n + w : n;
   for (i = j = 1; i < l; i++)
   {
     if (gequal0(gel(B0,i))) continue;
@@ -7704,8 +7771,8 @@ mfgaexpansion_i(GEN mf, GEN B0, GEN ga, long n, long prec)
   }
   setlg(B, j);
   setlg(M, j); l = j;
-  if (l == 1) return mkvec3(gen_0, utoi(w), zerovec(n+1));
-  almin = shift_M(M, Valpha, w);
+  if (l == 1) return mkvec3(gen_0, utoi(gv.w0), zerovec(n+1));
+
   B = RgM_RgC_mul(M, B); l = lg(B);
   for (i = 1; i < l; i++)
     if (gexpo(gel(B,i)) < -bit) gel(B,i) = gen_0;
@@ -7713,19 +7780,10 @@ mfgaexpansion_i(GEN mf, GEN B0, GEN ga, long n, long prec)
   if (E)
   {
     GEN v = E; /* FIXME */
-    long ell = 0;
-    almin = gsub(almin, gel(v,1));
-    if (gsigne(almin) < 0)
-    {
-      GEN gell = gceil(gmulsg(-w, almin));
-      ell = itos(gell);
-      almin = gadd(almin, gdivgs(gell, w));
-      if (nw < ell) pari_err_IMPL("alpha < 0 in mfgaexpansion");
-    }
-    B = vecslice(B, ell + 1, n + ell + 1);
+    pari_err_IMPL("E != NULL");
     B = RgV_div_RgXn(B, gel(v,2));
   }
-  return mkvec3(almin, utoi(w), B);
+  return mkvec3(sstoQ(alN, gv.w1), utoi(gv.w0), B);
 }
 
 /* Theta multiplier: assume 4 | C, (C,D)=1 */
@@ -9448,14 +9506,19 @@ mfeisensteindec(GEN mf, GEN F)
 
 /* Essentially eisengacx: F_k(\G_1(N);a)|_k\ga */
 
-/* gammavec contains [N,k,A%N,D%N,g=(C,N),N/g,(C/g)^(-1)], minusa = N-a */
+/* [N,k,A%N,B%N,C%D, D%N,g=(C,N),N/g,(C/g)^(-1)] */
+
+/* gammavec contains [N,k,A%N,B%N,C%D,D%N,
+ *                    g1=(C,N),N/g1,(C/g1)^(-1),
+ *                    g0=(C^2,N), N/g0, g0/g1],
+ * minusa = N-a */
 static GEN
-sanga(GEN vmk, GEN gammavec, long a, long minusa, long n)
+sanga(GEN vmk, struct gammavec *gv, long a, long minusa, long n)
 {
-  long i, l, DN = gammavec[4], Cgi = gammavec[7];
-  long k = gammavec[2], g = gammavec[5], Ng = gammavec[6];
+  long i, l, DN = gv->D, Cgi = gv->Cgi;
+  long k = gv->k, g = gv->g1, Ng = gv->w1;
   GEN V = zerovec(Ng), Dn = mydivisorsu(n);
-  if (k == 2 && a % gammavec[1] == 0) gel(V,1) = utoineg(2*zv_sum(Dn));
+  if (k == 2 && a % gv->N == 0) gel(V,1) = utoineg(2*zv_sum(Dn));
   l = lg(Dn);
   for (i = 1; i < l; i++)
   {
@@ -9483,16 +9546,16 @@ sanga(GEN vmk, GEN gammavec, long a, long minusa, long n)
 /* polk contains -g^{k-1}B_k(X/g)/k */
 
 static GEN
-sa0ga(GEN gammavec, long a)
+sa0ga(struct gammavec *gv, long a)
 {
   GEN V, polk;
-  long AN = gammavec[3];
-  long k = gammavec[2], g = gammavec[5], Ng = gammavec[6];
-  long Cgi = gammavec[7], m, ag, agC;
+  long AN = gv->A;
+  long k = gv->k, g = gv->g1, Ng = gv->w1;
+  long Cgi = gv->Cgi, m, ag, agC;
   polk = gdivgs(RgX_rescale(bernpol(k, 0), utoipos(g)), -k*g);
   V = zerovec(Ng);
   gel(V,1) = poleval(polk, stoi((a*AN)%g));
-  if (k == 2 && a % gammavec[1] == 0) gel(V,1) = gadd(gel(V,1), sstoQ(1,12));
+  if (k == 2 && a % gv->N == 0) gel(V,1) = gadd(gel(V,1), sstoQ(1,12));
   if (k > 1 || a%g) return V;
   ag = a/g;
   gel(V,1) = gsub(gel(V,1), ghalf);
@@ -9507,32 +9570,22 @@ sa0ga(GEN gammavec, long a)
 }
 
 static GEN
-get_gammavec(long N, long k, GEN gamma)
-{
-  long AN = umodiu(gcoeff(gamma,1,1), N), BN = umodiu(gcoeff(gamma,1,2), N);
-  long CN = umodiu(gcoeff(gamma,2,1), N), DN = umodiu(gcoeff(gamma,2,2), N);
-  long g = cgcd(CN, N), Ng = N/g, Cgi, junk;
-  GEN v = cgetg(9, t_VECSMALL);
-  (void)cbezout(CN/g, Ng, &Cgi, &junk);
-  v[1] = N; v[2] = k;  v[3] = AN;  v[4] = DN;
-  v[5] = g; v[6] = Ng; v[7] = Cgi; v[8] = BN; return v;
-}
-
-static GEN
-FKagamma_i(long N, long k, long a, GEN gammavec, GEN vmk)
+FKagamma_i(long N, long k, long a, struct gammavec *gv, GEN vmk)
 {
   long n, lim = lg(vmk)-1;
   GEN W = cgetg(lim + 2, t_VEC);
-  gel(W, 1) = sa0ga(gammavec, a);
-  for (n = 1; n <= lim; n++) gel(W, n+1) = sanga(vmk, gammavec, a, N-a, n);
+  gel(W, 1) = sa0ga(gv, a);
+  for (n = 1; n <= lim; n++) gel(W, n+1) = sanga(vmk, gv, a, N-a, n);
   return W;
 }
 GEN
 FKagamma(long N, long k, long a, GEN gamma, long lim)
 {
   pari_sp av = avma;
-  GEN gammavec = get_gammavec(N, k, gamma), vmk = vecpowuu(lim,k-1);
-  return gerepilecopy(av, FKagamma_i(N,k,a,gammavec,vmk));
+  GEN vmk = vecpowuu(lim,k-1);
+  struct gammavec gv;
+  get_gammavec(&gv, N, k, gamma);
+  return gerepilecopy(av, FKagamma_i(N, k, a, &gv, vmk));
 }
 
 static GEN
@@ -9591,12 +9644,12 @@ get_q(long a1, long a2, long j, long gj, long Ng, long Cgi)
 /* returns s(gn) / (g/h), gjk = (g/j)^(k-1) or NULL (= 1) */
 /* gammavec contains [N,k,A%N,D%N,g=(C,N),N/g,(C/g)^(-1),B%N] */
 static GEN
-sbngenga(GEN vmk, GEN gammavec, long a, long b, long n, GEN gjk)
+sbngenga(GEN vmk, struct gammavec *gv, long a, long b, long n, GEN gjk)
 {
   GEN V, Dn;
-  long N = gammavec[1], AN = gammavec[3], DN = gammavec[4];
-  long k = gammavec[2], g = gammavec[5], Ng = gammavec[6];
-  long Cgi = gammavec[7], B = gammavec[8], i, lD;
+  long N = gv->N, AN = gv->A, DN = gv->D;
+  long k = gv->k, g = gv->g1, Ng = gv->w1;
+  long Cgi = gv->Cgi, B = gv->B, i, lD;
   long h = cgcd(a, N), j = cgcd(a, g), gj = g/j;
   long Aaj = (AN*a/j)%N, Baj = (B*(a/j))%Ng, mAaj = N - Aaj;
   long Njhg = N/(h*gj), bNjhg = (b*Njhg)%N, mbNjhg = N - bNjhg;
@@ -9628,11 +9681,11 @@ sbngenga(GEN vmk, GEN gammavec, long a, long b, long n, GEN gjk)
 
 /* gives s(0) / (g/h) */
 static GEN
-sb0genga(GEN gammavec, long a, long b)
+sb0genga(struct gammavec *gv, long a, long b)
 {
   GEN V, coe;
-  long N = gammavec[1], AN = gammavec[3], k = gammavec[2], g = gammavec[5];
-  long Ng = gammavec[6], Cgi = gammavec[7], h = cgcd(a, N), ind;
+  long N = gv->N, AN = gv->A, k = gv->k, g = gv->g1, Ng = gv->w1;
+  long Cgi = gv->Cgi, h = cgcd(a, N), ind;
   long bNsurh = (b*N/h)%N, bANsurh = (AN*bNsurh)%N, bNsurhq = bNsurh/g;
   long bANsurhg = bANsurh % g;
   V = zerovec(Ng);
@@ -9670,20 +9723,22 @@ sb0genga(GEN gammavec, long a, long b)
 }
 
 static GEN
-FKabgamma_i(long N, long k, long a, long b, GEN gammavec, GEN vmk)
+FKabgamma_i(long N, long k, long a, long b, struct gammavec *gv, GEN vmk)
 {
-  long g = gammavec[5], n = g/cgcd(a,g), lim = lg(vmk)-1;
+  long g = gv->g1, n = g/cgcd(a,g), lim = lg(vmk)-1;
   GEN W = cgetg(lim + 2, t_VEC), M = n == 1? NULL: powuu(n, k-1);
-  gel(W, 1) = sb0genga(gammavec, a, b);
-  for (n = 1; n <= lim; n++) gel(W, n+1) = sbngenga(vmk, gammavec, a, b, n, M);
+  gel(W, 1) = sb0genga(gv, a, b);
+  for (n = 1; n <= lim; n++) gel(W, n+1) = sbngenga(vmk, gv, a, b, n, M);
   return W;
 }
 GEN
 FKabgamma(long N, long k, long a, long b, GEN gamma, long lim)
 {
   pari_sp av = avma;
-  GEN gammavec = get_gammavec(N, k, gamma), vmk = vecpowuu(lim, k-1);
-  return gerepilecopy(av, FKabgamma_i(N,k,a,b,gammavec,vmk));
+  GEN vmk = vecpowuu(lim, k-1);
+  struct gammavec gv;
+  get_gammavec(&gv, N, k, gamma);
+  return gerepilecopy(av, FKabgamma_i(N, k, a, b, &gv, vmk));
 }
 
 static GEN
@@ -9696,13 +9751,12 @@ QabV_to_cxX(GEN v, GEN ro1)
 }
 
 static GEN
-mkMgamma(long N, long k, GEN CHI, GEN vj, GEN gamma, long lim, long prec)
+mkMgamma(struct gammavec *gv, GEN CHIvec, GEN vj, long lim, long prec)
 {
-  long j, maxA, lvj = lg(vj);
-  GEN CHIvec = mfcharcxinit(CHI, prec), M = cgetg(lvj, t_VEC);
-  GEN gammavec = get_gammavec(N,k,gamma);
+  long j, maxA, lvj = lg(vj), N = gv->N, k = gv->k;
+  GEN M = cgetg(lvj, t_VEC);
   GEN ro1, vFK = cgetg(k+1, t_VEC), vvmk = cgetg(k+1, t_VEC);
-  long Ng = gammavec[6];
+  long Ng = gv->w1;
 
   for (j = 1; j <= k; j++)
   {
@@ -9733,7 +9787,7 @@ mkMgamma(long N, long k, GEN CHI, GEN vj, GEN gamma, long lim, long prec)
         if (!s)
         {
           pari_sp av = avma;
-          s = FKagamma_i(N,l,Ab,gammavec,gel(vvmk,l));
+          s = FKagamma_i(N, l, Ab, gv, gel(vvmk,l));
           gel(v1, Ab+1) = s = gerepilecopy(av, QabV_to_cxX(s, ro1));
         }
         if (v2)
@@ -9744,7 +9798,7 @@ mkMgamma(long N, long k, GEN CHI, GEN vj, GEN gamma, long lim, long prec)
           if (!f2)
           {
             pari_sp av = avma;
-            f2 = FKagamma_i(N,k-l,Aa,gammavec,gel(vvmk,k-l));
+            f2 = FKagamma_i(N, k-l, Aa, gv, gel(vvmk,k-l));
             gel(v2, Aa+1) = f2 = gerepilecopy(av, QabV_to_cxX(f2, ro1));
           }
           s = RgXn_mul(s, f2, lim + 1);
@@ -9754,7 +9808,7 @@ mkMgamma(long N, long k, GEN CHI, GEN vj, GEN gamma, long lim, long prec)
       else /* few values: no memoization */
       {
         Aa = Fl_mul(A,a,N);
-        s = FKabgamma_i(N, k, Aa, Ab, gammavec, gel(vvmk,k));
+        s = FKabgamma_i(N, k, Aa, Ab, gv, gel(vvmk,k));
         s = QabV_to_cxX(s, ro1);
       }
       if (!isint1(chiA)) s = RgX_Rg_mul(s, chiA);
@@ -9763,33 +9817,6 @@ mkMgamma(long N, long k, GEN CHI, GEN vj, GEN gamma, long lim, long prec)
     gel(M, j) = S;
   }
   return M;
-}
-
-static GEN
-mfgamma1togamma0(GEN V1, long N, GEN A, GEN C, GEN CHI)
-{
-  GEN alpha, V0;
-  long AN = umodiu(A, N), CN = umodiu(C, N);
-  long g1 = cgcd(N, CN), g0 = cgcd(N, CN*CN);
-  long w1 = N/g1, w0 = N/g0, H = w1/w0, alw, alN;
-  long arg, lim1 = lg(V1) - 2, lim0, n1;
-  if (H == 1) return mkvec2(gen_0, V1);
-  arg = 1 + (((CN*w0)%N)*AN)%N;
-  /* V1[1]...V1[lim1+1] represents a_1(0)...a_1(lim1) */
-  alw = itos(chareval(gel(CHI, 1), gel(CHI, 2), stoi(arg), stoi(w1)));
-  if (alw < 0 || alw % w0)
-    pari_err_BUG("mfgamma1togamma0 [alw not divisible by w0]");
-  alN = alw/w0; lim0 = (lim1 - alN)/H;
-  V0 = cgetg(lim0 + 2, t_VEC);
-  alpha = sstoQ(alN, w1);
-  for (n1 = 0; n1 <= lim1; n1++)
-  {
-    GEN a1 = gel(V1, n1 + 1);
-    if ((n1 < alN || (n1 - alN)%H) && gexpo(a1) > -30)
-      pari_err_BUG("mfgamma1togamma0 [not a gamma_0(N) expansion]");
-    gel(V0, (n1 - alN)/H + 1) = a1;
-  }
-  return mkvec2(alpha, V0);
 }
 
 /*********************************************************************/
