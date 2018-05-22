@@ -9383,6 +9383,7 @@ sumcommon(GEN *pMl,GEN *pvj,GEN *pz, GEN data, GEN Va, GEN Vb,
   }
 }
 
+/* assume k >= 0 and !badchar(CHI) */
 static GEN
 mfeisensteinspaceinit_i(long N, long k, GEN CHI)
 {
@@ -9814,7 +9815,7 @@ mkMgamma(struct gammavec *gv, GEN CHIvec, GEN vj, long lim, long prec)
         {
           pari_sp av = avma;
           s = FKagamma_i(N, k, Ab, gv, gel(vvmk,k));
-          gel(va, Ab+1) = s = gerepilecopy(av, QabV_to_cxX(s, ro1));
+          gel(vb, Ab+1) = s = gerepilecopy(av, QabV_to_cxX(s, ro1));
         }
       }
       else /* few values: no memoization */
