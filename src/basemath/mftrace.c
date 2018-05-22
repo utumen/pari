@@ -9216,7 +9216,7 @@ mffindeisen1(GEN CHI)
   long j, m = mfcharmodulus(CHI), l = lg(L);
   for (j = 1; j < l; j++)
   {
-    GEN chi = gel(L,j), chiCHI = mfcharmul_i(chi,CHI);
+    GEN chi = gel(L,j), chiCHI = zncharmul(G,chi,gel(CHI,2));
     long r = myeulerphiu(itou(zncharorder(G,chiCHI)));
     if (r >= m) continue;
     chi = znconreyfromchar(G, chi);
@@ -9228,7 +9228,7 @@ mffindeisen1(GEN CHI)
   }
   if (!chi0) pari_err_BUG("mffindeisen1 [no Eisenstein series found]");
   chi0 = znchartoprimitive(G,chi0);
-  return mkvec2(mfcharGL(gel(chi0,1), gel(chi0,2)), chi0CHI);
+  return mkvec2(mfcharGL(gel(chi0,1), gel(chi0,2)), mfcharGL(G, chi0CHI));
 }
 
 static GEN
