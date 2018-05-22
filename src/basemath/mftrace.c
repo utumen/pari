@@ -9511,18 +9511,11 @@ mfeisensteindec(GEN mf, GEN F)
   return gerepileupto(av, B);
 }
 
-/* Essentially eisengacx: F_k(\G_1(N);a)|_k\ga */
-
-/* [N,k,A%N,B%N,C%D, D%N,g=(C,N),N/g,(C/g)^(-1)] */
-
-/* gammavec contains [N,k,A%N,B%N,C%D,D%N,
- *                    g1=(C,N),N/g1,(C/g1)^(-1),
- *                    g0=(C^2,N), N/g0, g0/g1],
- * minusa = N-a */
+/* F_k(\G_1(N);a)|_k\ga, minusa = N-a */
 static GEN
-sanga(GEN vmk, struct gammavec *gv, long a, long minusa, long n)
+sanga(GEN vmk, struct gammavec *gv, long a, long n)
 {
-  long i, l, DN = gv->D, Cgi = gv->Cgi;
+  long i, l, minusa = gv->N - a, DN = gv->D, Cgi = gv->Cgi;
   long k = gv->k, g = gv->g1, Ng = gv->w1;
   GEN V = zerovec(Ng), Dn = mydivisorsu(n);
   if (k == 2 && a % gv->N == 0) gel(V,1) = utoineg(2*zv_sum(Dn));
@@ -9551,7 +9544,6 @@ sanga(GEN vmk, struct gammavec *gv, long a, long minusa, long n)
 }
 
 /* polk contains -g^{k-1}B_k(X/g)/k */
-
 static GEN
 sa0ga(struct gammavec *gv, long a)
 {
@@ -9582,7 +9574,7 @@ FKagamma_i(long N, long k, long a, struct gammavec *gv, GEN vmk)
   long n, lim = lg(vmk)-1;
   GEN W = cgetg(lim + 2, t_VEC);
   gel(W, 1) = sa0ga(gv, a);
-  for (n = 1; n <= lim; n++) gel(W, n+1) = sanga(vmk, gv, a, N-a, n);
+  for (n = 1; n <= lim; n++) gel(W, n+1) = sanga(vmk, gv, a, n);
   return W;
 }
 GEN
@@ -9600,8 +9592,7 @@ myprodmod(GEN V1, GEN V2)
 {
   GEN V;
   long N = lg(V1) - 1, n;
-  if (lg(V2) != N + 1)
-    pari_err(e_MISC, "different lengths in myprodmod");
+  if (lg(V2) != N+1) pari_err_BUG("myprodmod [different lengths]");
   V = cgetg(N+1, t_VEC);
   for (n = 0; n < N; n++)
   {
@@ -9649,7 +9640,6 @@ get_q(long a1, long a2, long j, long gj, long Ng, long Cgi)
   return ((a1/j) % Ng) * (((a2/gj) * Cgi) % Ng);
 }
 /* returns s(gn) / (g/h), gjk = (g/j)^(k-1) or NULL (= 1) */
-/* gammavec contains [N,k,A%N,D%N,g=(C,N),N/g,(C/g)^(-1),B%N] */
 static GEN
 sbngenga(GEN vmk, struct gammavec *gv, long a, long b, long n, GEN gjk)
 {
