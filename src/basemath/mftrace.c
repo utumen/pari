@@ -9562,6 +9562,7 @@ sa0ga(struct gammavec *gv, long k, long a)
     if (ag % Ng)
     {
       long m, agC = (ag * gv->Cgi) % Ng;
+      if (agC) agC = Ng - agC;
       for (m = 1; m < Ng; m++)
       {
         long ind = (m*agC)%Ng;
@@ -9827,6 +9828,18 @@ mkMgamma(struct gammavec *gv, long k, GEN CHIvec, GEN vj, long lim, long prec)
     gel(M, j) = RgX_to_RgC(S, lim + 1);
   }
   return M;
+}
+
+GEN
+testmkMgamma(GEN mf, GEN ga, GEN vj, long lim, long prec)
+{
+  pari_sp ltop = avma;
+  struct gammavec gv;
+  GEN CHIvec, CHI = MF_get_CHI(mf);
+  long N = MF_get_N(mf), k = MF_get_k(mf);
+  get_gammavec(&gv, N, ga);
+  CHIvec = mfcharcxinit(CHI, prec);
+  return gerepilecopy(ltop, mkMgamma(&gv, k, CHIvec, vj, lim, prec));
 }
 
 /*********************************************************************/
