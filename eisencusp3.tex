@@ -579,7 +579,7 @@ Following Borisov--Gunnells we set the following:
 \begin{definition} We define (with the usual analytic continuation if $k=1$ or
 $2$)
   $$G_k(\G_1(N);(m_1,m_2))=\dfrac{1}{\gcd(m_1,N)}\sump_{c\equiv m_1\pmod{N}}\dfrac{\z_{\gcd(m_1,N)}^{-m_2d}}{(c\tau+d)^k}\;,$$
-  and $F_k(\G_1(N);(m_1,m_2))=G_k(\G_1(N);(m_1,m_2))/c_k(N)$.
+  and $F_k(\G_1(N);(m_1,m_2))=G_k(\G_1(N);(m_1,m_2))/c_k(\gcd(m_1,N))$.
 \end{definition}
 
 We make a number of observations:
@@ -596,16 +596,16 @@ $\ga=\psmm{A}{B}{C}{D}\in\G_1(N)$ we have $c'=Ac+Cd\equiv c\equiv m_1\pmod{N}$,
 and $d'=Bc+Dd\equiv Bc+d\equiv d\pmod{\gcd(m_1,N)}$.
 \item It is not difficult to show that these forms are a generating set
   (but not a basis) of the space of Eisenstein series of $\G_1(N)$.
-\item Setting $h=\gcd(m_1,N)$ we have
-$$F_k(\G_1(N);(m_1,m_2))=(1/h)\sum_{m_3\bmod N}\z_h^{-m_2m_3}F_k(N;(m_1,m_3))\;.$$
+\item Setting $h=\gcd(m_1,N)$, note that we divide by $c_k(h)$ and \emph{not}
+  by $c_k(N)$. In particular, we have
+$$F_k(\G_1(N);(m_1,m_2))=(1/h)(h/N)^k\sum_{m_3\bmod N}\z_h^{-m_2m_3}F_k(N;(m_1,m_3))\;.$$
 \end{enumerate}
 
 The Fourier expansions are deduced immediately from that of $F_k(N;(m_1,m_2))$:
 
 \begin{proposition} We have the Fourier expansion
-  \begin{align*}F_k(\G_1(N);(m_1,m_2))&=\delta_{k,2}\delta_{0,m_2}/4\pi y+
-(N/h)^k\Biggl(C_k(m_1,m_2)\\
-&\phantom{=}+\left.\sum_{n\ge1}q^n\sum_{\substack{m\mid n,\ m\in\Z\\n/m\equiv m_1/h\pmod{N/h}}}\sign(m)m^{k-1}\delta_{m,m_2}\right)\;,\end{align*}
+  \begin{align*}F_k(\G_1(N);(m_1,m_2))&=\delta_{k,2}\delta_{0,m_2}(h/N)^k/4\pi y+C_k(m_1,m_2)\\
+&\phantom{=}+\sum_{n\ge1}q^n\sum_{\substack{m\mid n,\ m\in\Z\\n/m\equiv m_1/h\pmod{N/h}}}\sign(m)m^{k-1}\delta_{m,m_2}\;,\end{align*}
 where $\delta_{m,m_2}=1$ if $m\equiv m_2\pmod{h}$ and $0$ otherwise,
 and
 $$C_k(m_1,m_2)=\begin{cases}
@@ -627,6 +627,8 @@ $F_k(\G_1(N);a)=F_k(\G_1(N);(0,a))$, and $F_0=1$.\end{definition}
 \begin{align*}F_k(\G_1(N);a)&=\delta_{k,2}\delta_{0,a}/4\pi y-N^{k-1}\dfrac{B_k(\{a/N\})}{k}-\dfrac{\delta_{k,1}\delta_{a,0}}{2}\\
 &\phantom{=}+\sum_{n\ge1}q^n\sum_{m\mid n, m>0}m^{k-1}(\delta_{m,a}+(-1)^k\delta_{-m,a})\;.\end{align*}
 \end{corollary}
+
+Indeed, in that case $h=N$.
 
 \subsection{Action of $\G_0(N)$}
 
@@ -975,22 +977,22 @@ a given $\phi_{\ell}(a,b)|_k\ga$ as soon as $g/h>N^{1/2}$.
 \subsection{Action of $\G$ on $F_k(\G_1(N);(a,b))$}
 
 As above, we set $h=\gcd(a,N)$, so that
-$$F_k(\G_1(N);(a,b))=(1/h)\sum_{m_2\bmod N}\z_h^{-bm_2}F_k(N;(a,m_2))\;,$$
+$$F_k(\G_1(N);(a,b))=(1/h)(h/N)^k\sum_{m_2\bmod N}\z_h^{-bm_2}F_k(N;(a,m_2))\;,$$
 so if $\ga=\psmm{A}{B}{C}{D}\in\G$ we have
-\begin{align*}F_k(\G_1(N);(a,b))|_k\ga&=(1/h)\sum_{m_2\bmod N}\z_h^{-bm_2}F_k(N;(Aa+Cm_2,Ba+Dm_2))\\
-  &=(N/h)\delta_{k,2}\delta(b/h)/(4\pi y)+s(0)+\sum_{n\ge1}s(n)q^{n/N}\;,\end{align*}
+\begin{align*}F_k(\G_1(N);(a,b))|_k\ga&=(1/h)(h/N)^k\sum_{m_2\bmod N}\z_h^{-bm_2}F_k(N;(Aa+Cm_2,Ba+Dm_2))\\
+  &=(h/N)^{k-1}\delta_{k,2}\delta(b/h)/(4\pi y)+s(0)+\sum_{n\ge1}s(n)q^{n/N}\;,\end{align*}
 and as above we must compute $s(n)$.
 
 Assume first $n>0$. We have
-\begin{align*}s(n)&=(1/h)\sum_{m_2\bmod N}\z_h^{-bm_2}\sigma_{k-1}(n;Aa+Cm_2,Ba+Dm_2)\\
-  &=(1/h)\sum_{m\mid n,\ m\in\Z}\sign(m)m^{k-1}\z_N^{Bam}\sum_{\substack{m_2\bmod N\\n/m\equiv Aa+Cm_2\pmod{N}}}\z_N^{m_2(Dm-(N/h)b)}\;.\end{align*}
+\begin{align*}s(n)&=(1/h)(h/N)^k\sum_{m_2\bmod N}\z_h^{-bm_2}\sigma_{k-1}(n;Aa+Cm_2,Ba+Dm_2)\\
+  &=(1/h)(h/N)^k\sum_{m\mid n,\ m\in\Z}\sign(m)m^{k-1}\z_N^{Bam}\sum_{\substack{m_2\bmod N\\n/m\equiv Aa+Cm_2\pmod{N}}}\z_N^{m_2(Dm-(N/h)b)}\;.\end{align*}
 Setting as above $g=\gcd(C,N)$, the condition $n/m\equiv Aa+Cm_2\pmod{N}$
 implies that $n/m\equiv Aa\pmod{g}$ and is equivalent to
 $m_2\equiv ((n/m-Aa)/g)(C/g)^{-1}\pmod{N/g}$,
 so
-\begin{align*}s(n)&=(1/h)\sum_{\substack{m\mid n,\ m\in\Z\\n/m\equiv Aa\pmod{g}}}\sign(m)m^{k-1}\z_N^{Bam}\z_N^{(Dm-(N/h)b)((n/m-Aa)/g)(C/g)^{-1}}
+\begin{align*}s(n)&=(1/h)(h/N)^k\sum_{\substack{m\mid n,\ m\in\Z\\n/m\equiv Aa\pmod{g}}}\sign(m)m^{k-1}\z_N^{Bam}\z_N^{(Dm-(N/h)b)((n/m-Aa)/g)(C/g)^{-1}}
   \sum_{r\bmod g}\z_g^{r(Dm-(N/h)b)}\\
-  &=(g/h)\sum_{\substack{m\mid n,\ m\in\Z\\n/m\equiv Aa\pmod{g}\\m\equiv A(N/h)b\pmod{g}}}\sign(m)m^{k-1}\z_N^{Bam}\z_{N/g}^{((Dm-(N/h)b)/g)((n/m-Aa)/g)(C/g)^{-1}}\;.\end{align*}
+  &=(g/h)(h/N)^k\sum_{\substack{m\mid n,\ m\in\Z\\n/m\equiv Aa\pmod{g}\\m\equiv A(N/h)b\pmod{g}}}\sign(m)m^{k-1}\z_N^{Bam}\z_{N/g}^{((Dm-(N/h)b)/g)((n/m-Aa)/g)(C/g)^{-1}}\;.\end{align*}
 
 Note that this implies that $n=(n/m)m\equiv A^2N(a/h)b\equiv0\pmod{g}$,
 and in particular that $g\mid n$. Thus $n\equiv Aam\pmod{mg}$, so
@@ -1009,11 +1011,10 @@ Thus, if we set $j=\gcd(a,g)$
 \medskip
 
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
-    \begin{align*}s(gn)&=(g/h)(g/j)^{k-1}\sum_{\substack{m\mid n,\ m\in\Z\\n/m\equiv Aa/j\pmod{g/j}\\m\equiv AbNj/(hg)\pmod{j}}}\sign(m)m^{k-1}\cdot\\
+    \begin{align*}s(gn)&=(1/(N/g))(gh/(jN))^{k-1}\sum_{\substack{m\mid n,\ m\in\Z\\n/m\equiv Aa/j\pmod{g/j}\\m\equiv AbNj/(hg)\pmod{j}}}\sign(m)m^{k-1}\cdot\\
       &\phantom{=}\cdot\z_{N/g}^{B(a/j)m+((Dm-(Nj/(hg))b)/j)((n/m-A(a/j))/(g/j))(C/g)^{-1}}\;.\end{align*}
 with $g=\gcd(C,N)$, $h=\gcd(a,N)$, $j=\gcd(a,g)=\gcd(a,C,N)=\gcd(C,h)$.
 }}
-
 \medskip
 
 {\bf Sanity checks.}
@@ -1024,20 +1025,20 @@ $n/m$ disappears, the congruence on $m$ is $m\equiv Ab\pmod{g}$, OK,
 and the exponent of $\z_{N/g}$ is $((Dm-b)/g)(n/m)(C/g)^{-1}$, also OK.
 
 $\bullet$ Assume $\ga=[1,0;0,1]$, so that $g=N$, $h=j$. The factor in front
-is $(N/h)^k$, OK. The congruences are $n/m\equiv a/h\pmod{N/h}$ and
+is equal to $1$, OK. The congruences are $n/m\equiv a/h\pmod{N/h}$ and
 $m\equiv b\pmod{h}$, OK. We have $\z_{N/g}=1$, OK.
 
 \medskip
 
 Assume now that $n=0$. We have
-$$s(0)=\dfrac{1}{h}\sum_{m_2\bmod N}\z_h^{-bm_2}A_k(Aa+Cm_2,Ba+Dm_2)\;.$$
+$$s(0)=\dfrac{1}{h}(h/N)^k\sum_{m_2\bmod N}\z_h^{-bm_2}A_k(Aa+Cm_2,Ba+Dm_2)\;.$$
 If $k\ge2$ $A_k=0$ unless $Aa+Cm_2\equiv0\pmod{N}$, and this can happen only
 if $g\mid a$, which we now assume. We thus have $m_2\equiv m_{2,0}\pmod{N/g}$,
 with $m_{2,0}=-A(a/g)(C/g)^{-1}$, so
-\begin{align*}s(0)&=-\dfrac{1}{h}\z_h^{-bm_{2,0}}\sum_{m_3\bmod g}\z_g^{-bm_3(N/h)}Q_k(\z_N^{Ba+Dm_{2,0}}\z_g^{Dm_3})\\
-&=\dfrac{1}{h}\z_h^{-bm_{2,0}}\sum_{m_4\bmod g}\z_g^{-bAm_4(N/h)}Q_k(\z_N^{Ba+Dm_{2,0}}\z_g^{m_4})\;.\end{align*}
+\begin{align*}s(0)&=-\dfrac{1}{h}(h/N)^k\z_h^{-bm_{2,0}}\sum_{m_3\bmod g}\z_g^{-bm_3(N/h)}Q_k(\z_N^{Ba+Dm_{2,0}}\z_g^{Dm_3})\\
+&=\dfrac{1}{h}(h/N)^k\z_h^{-bm_{2,0}}\sum_{m_4\bmod g}\z_g^{-bAm_4(N/h)}Q_k(\z_N^{Ba+Dm_{2,0}}\z_g^{m_4})\;.\end{align*}
 By Corollary \ref{cor36} we thus have
-\begin{align*}s(0)&=-\dfrac{\z_N^{-(N/h)bm_{2,0}}\z_N^{(Ba+Dm_{2,0})((bAN/h)\bmod g)}}{h}\left(\dfrac{gN^{k-1}}{k}\right.\\
+\begin{align*}s(0)&=-\dfrac{\z_N^{-(N/h)bm_{2,0}}\z_N^{(Ba+Dm_{2,0})((bAN/h)\bmod g)}}{N}\left(\dfrac{gh^{k-1}}{k}\right.\\
 &\phantom{=}\left.\sum_{n\bmod{N/g}}\z_{N/g}^{n(Ba+Dm_{2,0})}B_k\left(\{n/(N/g)\}+\{bAN/(hg)\}/(N/g)\right)\right)\;.\end{align*}
 Now
 \begin{align*}Dm_{2,0}(bAN/h)-(Nb/h)m_{2,0}&=m_{2,0}bN/h(AD-1)=m_{2,0}B(C/g)bgN/h\\
@@ -1045,23 +1046,23 @@ Now
 so
 $$(Ba+Dm_{2,0})bAN/h-(Nb/h)m_{2,0}\equiv ABabN/h-ABabN/h\equiv0\pmod{N}\;.$$
 Thus
-\begin{align*}s(0)&=-\dfrac{\z_{N/g}^{\lfloor bAN/(gh)\rfloor(C/g)^{-1}a/g}}{h}\left(\dfrac{gN^{k-1}}{k}\right.\\
+\begin{align*}s(0)&=-\dfrac{\z_{N/g}^{\lfloor bAN/(gh)\rfloor(C/g)^{-1}a/g}}{N}\left(\dfrac{gh^{k-1}}{k}\right.\\
 &\phantom{=}\left.\sum_{n\bmod{N/g}}\z_{N/g}^{-n(C/g)^{-1}a/g}B_k\left(\{n/(N/g)\}+\{bAN/(hg)\}/(N/g)\right)\right)\;.\end{align*}
 
 If $k=1$, as above we must add
-$$T=(1/h)\sum_{m_2\bmod N}\z_h^{-bm_2}(((Aa+Cm_2)/N))\;.$$
+$$T=(1/N)\sum_{m_2\bmod N}\z_h^{-bm_2}(((Aa+Cm_2)/N))\;.$$
 Setting $m_2=m_3+(N/g)m_4$, we have $Aa+Cm_2\equiv Aa+Cm_3\pmod{N}$,
 hence
-\begin{align*}T&=(1/h)\sum_{m_3\bmod{N/g}}\z_h^{-bm_3}(((Aa+Cm_3)/N))\sum_{m_4\bmod g}\z_g^{-b(N/h)m_4}\\
-  &=(g/h)\delta(bN/(gh))\sum_{m_3\bmod{N/g}}\z_h^{-bm_3}(((Aa+Cm_3)/N))\;.\end{align*}
+\begin{align*}T&=(1/N)\sum_{m_3\bmod{N/g}}\z_h^{-bm_3}(((Aa+Cm_3)/N))\sum_{m_4\bmod g}\z_g^{-b(N/h)m_4}\\
+  &=(1/(N/g))\delta(bN/(gh))\sum_{m_3\bmod{N/g}}\z_h^{-bm_3}(((Aa+Cm_3)/N))\;.\end{align*}
 
 Set $m_4=m_3(C/g)$ and $x=Aa/g$. We thus have
-$$T=(g/h)\delta(bN/(gh))\sum_{m_4\bmod{N/g}}\z_h^{-bm_4(C/g)^{-1}}(((x+m_4)/(N/g)))\;.$$
+$$T=(1/(N/g))\delta(bN/(gh))\sum_{m_4\bmod{N/g}}\z_h^{-bm_4(C/g)^{-1}}(((x+m_4)/(N/g)))\;.$$
 When $1-\lceil x\rceil\le m_4\le N/g-\lceil x\rceil$ we have
 $(((x+m_4)/(N/g)))=1/2-(x+m_4)/(N/g)$, so setting $m_5=m_4+\lceil x\rceil$ we
 have
-\begin{align*}T&=(g/h)\delta(bN/(gh))\z_h^{b(C/g)^{-1}\lceil x\rceil}\sum_{1\le m_5\le N/g}\z_h^{-bm_5(C/g)^{-1}}(1/2+(\lceil x\rceil-x)/(N/g)-m_5/(N/g))\\
-  &=(g/h)\delta(bN/(gh))\z_h^{b(C/g)^{-1}\lceil x\rceil}((1/2+(\lceil x\rceil-x)/(N/g))S_1-S_2/(N/g))\;,\end{align*}
+\begin{align*}T&=(1/(N/g))\delta(bN/(gh))\z_h^{b(C/g)^{-1}\lceil x\rceil}\sum_{1\le m_5\le N/g}\z_h^{-bm_5(C/g)^{-1}}(1/2+(\lceil x\rceil-x)/(N/g)-m_5/(N/g))\\
+  &=(1/(N/g))\delta(bN/(gh))\z_h^{b(C/g)^{-1}\lceil x\rceil}((1/2+(\lceil x\rceil-x)/(N/g))S_1-S_2/(N/g))\;,\end{align*}
 with
 $$S_1=\sum_{1\le m_5\le N/g}\z_h^{-bm_5(C/g)^{-1}}\text{\quad and\quad}
   S_2=\sum_{1\le m_5\le N/g}\z_h^{-bm_5(C/g)^{-1}}m_5\;.$$
@@ -1076,7 +1077,7 @@ setting temporarily $y=\z_{N/g}^{-bN/(gh)(C/g)^{-1}}$, it
 is equal to $y(1-(N/g+1)+(N/g)y)/(1-y)^2=(N/g)y/(y-1)=(N/g)/(1-1/y)$, so
 $S_2=(N/g)/(1-\z_{N/g}^{bN/(gh)(C/g)^{-1}})$ if $h\nmid b$.
 Summarizing, we have
-$$T=(g/h)\delta(bN/(gh))\z_{N/g}^{bN/(gh)(C/g)^{-1}\lceil x\rceil}U\;,$$
+$$T=(1/(N/g))\delta(bN/(gh))\z_{N/g}^{bN/(gh)(C/g)^{-1}\lceil x\rceil}U\;,$$
 with $x=Aa/g$ and
 $$U=\begin{cases}
 \lceil x\rceil-x-1/2&\text{\quad if $h\mid b$\;,}\\
@@ -1086,10 +1087,10 @@ so finally
 \medskip
 
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
-\begin{align*}s(0)&=-\delta(a/g)\dfrac{g}{h}\z_{N/g}^{\lfloor bAN/(gh)\rfloor(C/g)^{-1}a/g}\left(\dfrac{N^{k-1}}{k}\right.\\
+\begin{align*}s(0)&=-\delta(a/g)\dfrac{1}{N/g}\z_{N/g}^{\lfloor bAN/(gh)\rfloor(C/g)^{-1}a/g}\left(\dfrac{h^{k-1}}{k}\right.\\
 &\phantom{=}\left.\sum_{n\bmod{N/g}}\z_{N/g}^{-n(C/g)^{-1}a/g}B_k\left(\{n/(N/g)\}+\{bAN/(hg)\}/(N/g)\right)\right)+\delta_{k,1}T\;,\end{align*}
 where
-$$T=(g/h)\delta(bN/(gh))\begin{cases}
+$$T=(1/(N/g))\delta(bN/(gh))\begin{cases}
 \lceil x\rceil-x-1/2&\text{\quad if $h\mid b$\;,}\\
 -\z_{N/g}^{bN/(gh)(C/g)^{-1}\lceil x\rceil}/(1-\z_{N/g}^{bN/(gh)(C/g)^{-1}})&\text{\quad if $h\nmid b$\;,}\end{cases}$$
 with $x=Aa/g$.
@@ -1109,8 +1110,8 @@ The term for $k=1$ is equal to $(g/N)\delta(b/g)$ times $-1/2$ if $N\mid b$,
 $-1/(1-\z_{N/g}^{(b/g)(C/g)^{-1}})$ if $N\nmid b$, OK.
 
 $\bullet$ Assume $\ga=[1,0;0,1]$, so that $g=N$. The inner sum is
-$B_k(\{b/h\})$, so the main term is $-\delta(a/N)(N^k/h)B_k(\{b/h\})/k$, OK.
-The term for $k=1$ is equal to $(g/h)\delta(b/h)(\lceil a/N\rceil-a/N-1/2)$
+$B_k(\{b/h\})$, so the main term is $-\delta(a/N)h^{k-1}B_k(\{b/h\})/k$, OK.
+The term for $k=1$ is equal to $\delta(b/h)(\lceil a/N\rceil-a/N-1/2)$
 (since the factor $\delta(b/h)$ in front guarantees that $h\mid b$), and
 if $N\mid a$ the factor is $-1/2$, OK, while if $N\nmid a$ it is equal to
 $1/2-\{a/N\}$, OK.
