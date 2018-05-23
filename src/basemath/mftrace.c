@@ -7711,12 +7711,13 @@ CHI_alpha(struct gammavec *gv, GEN CHI)
   return a / w0;
 }
 
+/* compression Gamma1(N) in q^{n/w1} -> Gamma0(N) in q^{(a + n)/w0}; H=w0/w1 */
 static GEN
-mfgamma1togamma0(struct gammavec *gv, GEN V1, long alN)
+G1toG0(GEN V1, long a, long H)
 {
-  long n0, H = gv->H, lim1 = lg(V1) - 2, lim0 = (lim1-alN)/H;
-  GEN V0 = cgetg(lim0 + 2, t_VEC);
-  for (n0 = 0; n0 <= lim0; n0++) gel(V0, n0 + 1) = gel(V1, n0*H + alN + 1);
+  long n0, n1, l1 = lg(V1) - 2, l0 = (l1-a)/H;
+  GEN V0 = cgetg(l0 + 2, t_VEC);
+  for (n0 = 0, n1 = a; n0 <= l0; n0++,n1+=H) gel(V0, n0+1) = gel(V1, n1+1);
   return V0;
 }
 
@@ -7765,7 +7766,7 @@ mfgaexpansion_i(GEN mf, GEN B0, GEN ga, long n, long prec)
   {
     long a = alN < 0? alNnum + gv.H: alNnum;
     l = lg(M);
-    for (i = 1; i < l; i++) gel(M,i) = mfgamma1togamma0(&gv, gel(M,i), a);
+    for (i = 1; i < l; i++) gel(M,i) = G1toG0(gel(M,i), a, gv.H);
     if (E) pari_err_IMPL("E != NULL");
   }
   if (alN < 0) alN += gv.H;
