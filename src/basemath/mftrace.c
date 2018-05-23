@@ -7662,56 +7662,113 @@ RgV_shift(GEN V, GEN gn)
 
 struct gammavec
 {
-  long N, k, A, B, C, D, g1, w1, Cgi, g0, w0, H;
+  long N, A, B, C, D, g1, w1, Cgi, g0, w0, H, z;
 };
 
 static void
 get_gammavec(struct gammavec *gv, long N, GEN gamma)
 {
-  long AN = umodiu(gcoeff(gamma,1,1), N), BN = umodiu(gcoeff(gamma,1,2), N);
-  long CN = umodiu(gcoeff(gamma,2,1), N), DN = umodiu(gcoeff(gamma,2,2), N);
+  long A = umodiu(gcoeff(gamma,1,1), N), B = umodiu(gcoeff(gamma,1,2), N);
+  long C = umodiu(gcoeff(gamma,2,1), N), D = umodiu(gcoeff(gamma,2,2), N);
   long g0, g1;
   gv->N = N;
-  gv->A = AN;
-  gv->B = BN;
-  gv->C = CN;
-  gv->D = DN;
-  gv->g1 = g1 = ugcd(CN, N);
+  gv->A = A;
+  gv->B = B;
+  gv->C = C;
+  gv->D = D;
+  gv->g1 = g1 = ugcd(C, N);
   gv->w1 = N / g1;
-  gv->Cgi = Fl_inv(CN / g1, gv->w1);
+  gv->Cgi = Fl_inv(C / g1, gv->w1);
 
-  gv->g0 = g0 = ugcd(Fl_sqr(CN,N), N);
+  gv->g0 = g0 = ugcd(Fl_sqr(C,N), N);
   gv->w0 = N/g0;
   gv->H = g0 / g1;
+  gv->z = 1 + gv->w0 * Fl_mul(A,C,g0); /* for CHI_alpha */
 }
 
-static GEN mfcharcxinit(GEN CHI, long prec);
-static long mycharexpo(GEN v, long n);
 GEN mfeisensteinspaceinit(GEN NK);
 static GEN mkMgamma(struct gammavec *gv, long k, GEN CHI, GEN vj, long lim, long prec);
 
-/* return alN = w1 * alpha in Z, 0 <= alpha < 1/w0 */
-static long
-CHIvec_alpha(struct gammavec *gv, GEN CHIvec)
+/**************************************************************************/
+/**           Dirichlet characters with precomputed values               **/
+/**************************************************************************/
+/* CHI mfchar */
+static GEN
+mfcharcxinit(GEN CHI, long prec)
 {
-  long N = gv->N, w0 = gv->N, A = gv->A, C = gv->C;
-  long z = 1 + Fl_mul(Fl_mul(C,w0,N), A, N);
-  long a = mycharexpo(CHIvec, z);
-  if (a < 0 || a % w0) pari_err_BUG("mfalchi [a not divisible by w0]");
-  return a / w0;
+  GEN G = gel(CHI,1), chi = gel(CHI,2), z, V;
+  GEN v = ncharvecexpo(G, znconrey_normalized(G,chi));
+  long n, l = lg(v), o = mfcharorder(CHI);
+  V = cgetg(l, t_VEC);
+  z = grootsof1(o, prec); /* Mod(t, Phi_o(t)) -> e(1/o) */
+  for (n = 1; n < l; n++) gel(V,n) = v[n] < 0? gen_0: gel(z, v[n]+1);
+  return mkvecn(6, G, chi, gmfcharorder(CHI), v, V, mfcharpol(CHI));
 }
+/* v a "CHIvec" */
 static long
-CHI_alpha(struct gammavec *gv, GEN CHI)
+CHIvec_N(GEN v) { return itou(znstar_get_N(gel(v,1))); }
+#if 0
+static GEN
+CHIvec_CHI(GEN v)
+{ return mkvec4(gel(v,1), gel(v,2), gel(v,3), gel(v,6)); }
+#endif
+/* character order */
+static long
+CHIvec_ord(GEN v) { return itou(gel(v,3)); }
+/* character exponents, i.e. t such that chi(n) = e(t) */
+static GEN
+CHIvec_expo(GEN v) { return gel(v,4); }
+/* character values chi(n) */
+static GEN
+CHIvec_val(GEN v) { return gel(v,5); }
+/* CHI(n) */
+static GEN
+mychareval(GEN v, long n)
 {
-  long N = gv->N, w0 = gv->N, A = gv->A, C = gv->C;
-  long z = 1 + Fl_mul(Fl_mul(C,w0,N), A, N);
-  GEN ga = znchareval(gel(CHI,1), gel(CHI,2), utoi(z), gmfcharorder(CHI));
-  long a = itos(ga);
-  if (a < 0 || a % w0) pari_err_BUG("mfalchi [a not divisible by w0]");
-  return a / w0;
+  long N = CHIvec_N(v), ind = n%N;
+  if (ind <= 0) ind += N;
+  return gel(CHIvec_val(v), ind);
+}
+/* return c such that CHI(n) = e(c / ord) or -1 if (n,N) > 1 */
+static long
+mycharexpo(GEN v, long n)
+{
+  long N = CHIvec_N(v), ind = n%N;
+  if (ind <= 0) ind += N;
+  return CHIvec_expo(v)[ind];
+}
+#if 0
+/* faster than mfcharparity */
+static long
+CHIvec_parity(GEN v) { return mycharexpo(v,-1) ? -1: 1; }
+#endif
+
+/* alpha = a/o, return w1 * alpha = (w1*a) / o [exact division] */
+static long
+ao_to_alN(struct gammavec *gv, long a, long o)
+{
+  long u = a * gv->w1;
+  if (u < 0 || u % o) pari_err_BUG("mfalchi [a not divisible by w0]");
+  return u / o;
 }
 
-/* compression Gamma1(N) in q^{n/w1} -> Gamma0(N) in q^{(a + n)/w0}; H=w0/w1 */
+/* \chi(1 + A * C * w0) = e(alpha), alpha = a/o in Q; (w1/w0) alpha in Z
+ * return alN = w1 * alpha in Z, 0 <= alpha < 1/w0 */
+static long
+CHIvec_alN(struct gammavec *gv, GEN CHIvec)
+{
+  long a = mycharexpo(CHIvec, gv->z);
+  return ao_to_alN(gv, a,  CHIvec_ord(CHIvec));
+}
+static long
+CHI_alN(struct gammavec *gv, GEN CHI)
+{
+  GEN go = gmfcharorder(CHI), G = gel(CHI,1), chi = gel(CHI,2);
+  GEN ga = znchareval(G, chi, utoi(gv->z), go);
+  return ao_to_alN(gv, itos(ga), itou(go));
+}
+
+/* compression Gamma1(N) in q^{n/w1} -> Gamma0(N) in q^{(a + n)/w0}; H=w1/w0 */
 static GEN
 G1toG0(GEN V1, long a, long H)
 {
@@ -7739,7 +7796,7 @@ mfgaexpansion_i(GEN mf, GEN B0, GEN ga, long n, long prec)
     else
     {
       k++; CHI = gel(E,2);
-      alNden = CHI_alpha(&gv, gel(E,1));
+      alNden = CHI_alN(&gv, gel(E,1));
     }
   }
   if (mfcharmodulus(CHI) != N) CHI = mfcharinduce(CHI, N);
@@ -7758,7 +7815,7 @@ mfgaexpansion_i(GEN mf, GEN B0, GEN ga, long n, long prec)
   setlg(vj, j); l = j;
   if (l == 1) return mkvec3(gen_0, utoi(gv.w0), zerovec(n+1));
   get_gammavec(&gv, N, ga);
-  alNnum = CHIvec_alpha(&gv, CHIvec);
+  alNnum = CHIvec_alN(&gv, CHIvec);
   alN = alNnum - alNden;
   if (alN < 0) n++;
   M = mkMgamma(&gv, k, CHIvec, vj, gv.H * n + alN, prec);
@@ -8613,57 +8670,6 @@ sigchi2(long k, GEN CHI1, GEN CHI2, long n, long ord)
   return gerepileupto(av, S);
 }
 
-/**************************************************************************/
-/**           Dirichlet characters with precomputed values               **/
-/**************************************************************************/
-/* CHI mfchar */
-static GEN
-mfcharcxinit(GEN CHI, long prec)
-{
-  GEN G = gel(CHI,1), chi = gel(CHI,2), z, V;
-  GEN v = ncharvecexpo(G, znconrey_normalized(G,chi));
-  long n, l = lg(v), o = mfcharorder(CHI);
-  V = cgetg(l, t_VEC);
-  z = grootsof1(o, prec); /* Mod(t, Phi_o(t)) -> e(1/o) */
-  for (n = 1; n < l; n++) gel(V,n) = v[n] < 0? gen_0: gel(z, v[n]+1);
-  return mkvecn(6, G, chi, gmfcharorder(CHI), v, V, mfcharpol(CHI));
-}
-/* v a "CHIvec" */
-static long
-CHIvec_N(GEN v) { return itou(znstar_get_N(gel(v,1))); }
-static GEN
-CHIvec_CHI(GEN v)
-{ return mkvec4(gel(v,1), gel(v,2), gel(v,3), gel(v,6)); }
-/* character order */
-static long
-CHIvec_ord(GEN v) { return itou(gel(v,3)); }
-/* character exponents, i.e. t such that chi(n) = e(t) */
-static GEN
-CHIvec_expo(GEN v) { return gel(v,4); }
-/* character values chi(n) */
-static GEN
-CHIvec_val(GEN v) { return gel(v,5); }
-/* CHI(n) */
-static GEN
-mychareval(GEN v, long n)
-{
-  long N = CHIvec_N(v), ind = n%N;
-  if (ind <= 0) ind += N;
-  return gel(CHIvec_val(v), ind);
-}
-/* return c such that CHI(n) = e(c / ordz) or -1 if (n,N) > 1 */
-static long
-mycharexpo(GEN v, long n)
-{
-  long N = CHIvec_N(v), ind = n%N;
-  if (ind <= 0) ind += N;
-  return CHIvec_expo(v)[ind];
-}
-#if 0
-/* faster than mfcharparity */
-static long
-CHIvec_parity(GEN v) { return mycharexpo(v,-1) ? -1: 1; }
-#endif
 /**********************************************************************/
 /* Fourier expansions of Eisenstein series                            */
 /**********************************************************************/
