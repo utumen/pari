@@ -736,7 +736,7 @@ Thus, setting $n=gn'$ we have
 \medskip
 
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
-$$s(gn)=(1/(N/g))\sum_{\substack{m\mid n, m\in\Z\\Dm\equiv a\pmod{g}}}
+$s$(gn)=(1/(N/g))\sum_{\substack{m\mid n, m\in\Z\\Dm\equiv a\pmod{g}}}
 \sign(m)m^{k-1}\z_{N/g}^{((Dm-a)/g)(n/m)(C/g)^{-1}}$$
 with $g=\gcd(C,N)$.
 }}
@@ -1115,6 +1115,28 @@ The term for $k=1$ is equal to $\delta(b/h)(\lceil a/N\rceil-a/N-1/2)$
 (since the factor $\delta(b/h)$ in front guarantees that $h\mid b$), and
 if $N\mid a$ the factor is $-1/2$, OK, while if $N\nmid a$ it is equal to
 $1/2-\{a/N\}$, OK.
+
+\subsection{Action of $\G$ on $\psi_k(a,b)$}
+
+Recall that
+$$\psi_k(a,b)=\sum_{E\in(\Z/N\Z)^\times}\chi(E)F_k(\G_1(N);(Ea,Eb))\;.$$
+Since $E$ is coprime to $N$, all gcds are constant. Thus,
+$$\psi_k(a,b)|_k\ga=p(0)+\sum_{n\ge1}p(n)q^{n/w_1}\;,$$
+and we need to simplify $p(n)$.
+
+Assume first that $n>0$. We write the formula given above as
+$$s(gn)=(1/N)(gh/(jN))^{k-1}\sum_{m\in n,\ m\in\Z}\sign(m)m^{k-1}
+\sum_{j_1\bmod g/j}\sum_{j_2\bmod j}\z_N^{f(m,j_1,j_2,a)}\;,$$
+where
+\begin{align*}f(m,j_1,j_2,a)&=(Nj/g)(n/m-Aa/j)j_1+(N/j)(Dm-bNj/(hg))j_2+gB(a/j)m+(Dm-bNj/(hg))(n/m-Aa/j)(C/g)^{-1}\\
+&=c_1+c_a(a/j)+c_bb+c_{ab}(a/j)b\;,\text{\quad with}\end{align*}
+\begin{align*}c_1&=(Nj/g)(n/m)j_1+(N/j)Dmj_2+(C/g)^{-1}Dn\\
+c_a=-(Nj/g)Aj_1+gBm-(C/g)^{-1}ADm\\
+c_b=-(N^2/(hg))j_2-(C/g)^{-1}(Nj/(hg))n/m\\
+c_{a,b}=(C/g)^{-1}NA/(hg)
+
+
+\begin{align*}p(n)&=(1/(N/g))(gh/(jN))^{k-1}\sum_{
 
 \subsection{Rationality Questions}
 
