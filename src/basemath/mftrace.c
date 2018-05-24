@@ -7792,29 +7792,26 @@ mfgaexpansion_i(GEN mf, GEN B0, GEN ga, long n, long prec)
   if (lg(Mvecj) == 3)
   {
     E = gel(Mvecj, 2); Mvecj = gel(Mvecj, 1);
-    if (typ(E) == t_VECSMALL) k += 2;
+    if (typ(E) == t_VECSMALL) k += 2; /* F_2*/
     else
-    {
+    { /* E_1(chi0), E[1] = chi0, E[2] = chi0*CHI  */
       k++; CHI = gel(E,2);
       alNden = CHI_alN(&gv, gel(E,1));
     }
   }
-  if (mfcharmodulus(CHI) != N) CHI = mfcharinduce(CHI, N);
-  CHIvec = mfcharcxinit(CHI, prec);
   vj0 = gel(Mvecj,3);
-  l = lg(vj0);
-  B = cgetg(l, t_COL);
-  vj = cgetg(l, t_VEC);
+  l = lg(vj0); B = cgetg(l, t_COL); vj = cgetg(l, t_VEC);
   for (i = j = 1; i < l; i++)
   {
     if (gequal0(gel(B0,i))) continue;
     gel(B,j) = gel(B0,i);
     gel(vj,j) = gel(vj0,i); j++;
   }
-  setlg(B, j);
-  setlg(vj, j); l = j;
-  if (l == 1) return mkvec3(gen_0, utoi(gv.w0), zerovec(n+1));
+  if (j == 1) return mkvec3(gen_0, utoi(gv.w0), zerovec(n+1));
+  setlg(B, j); setlg(vj, j);
   get_gammavec(&gv, N, ga);
+  if (mfcharmodulus(CHI) != N) CHI = mfcharinduce(CHI, N);
+  CHIvec = mfcharcxinit(CHI, prec);
   alNnum = CHIvec_alN(&gv, CHIvec);
   alN = alNnum - alNden;
   if (alN < 0) n++;
