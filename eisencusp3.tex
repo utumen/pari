@@ -1140,6 +1140,49 @@ $d\equiv i\pmod{\f(\chi)}$. This gives $N\mid CD(i-1)$, hence
 $i\equiv 1\pmod{N/\gcd(CD,N)}$, and $i+BC(i-1)\equiv i\pmod{\f(\chi)}$, hence
 $i\equiv 1\pmod{\f(\chi)/\gcd(BC,\f(\chi))}$. We recover the B-N statement.
 
+\subsection{The Case where we need to Multiply}
+
+In certain cases in weight $2$ we will multiply by an Eisenstein series of
+weight $1$ to be in a case where the Borisov--Gunnells theorem applies.
+In weight $1$ we will always multiply by an Eisenstein series of weight $2$.
+In half-integral weight we multiply by $\th$ or $\th^3$.
+
+In all these cases, we must know the expansion of $F|_k\ga$, where $F$ is
+the multiplier function. In the case $F$ of weight $1$, we choose
+$$F=\sum_{A\in(\Z/N\Z)^\times}\chi(A)F_1(\G_1(N);1)\;,$$
+and the expansion of $F|_k\ga$ has thus been given above.
+
+In the case $\th$ or $\th^3$ the expansion is well-known and will be recalled
+in Section \ref{sec:theta}.
+
+The only added work is the case of weight $2$. We will choose as basic
+Eisenstein series the function $F_{2,N}(\tau)=F_2(\tau)-NF_2(N\tau)$ for some
+$N$, and since we do not want to increase the level we will choose $N$
+to be a divisor of the level that we are working with, but not necessarily
+equal to it.
+
+\begin{lemma} Set $F_{2,N}(\tau)=F_2(\tau)-NF_2(N\tau)$, and let as usual
+$\ga=\psmm{A}{B}{C}{D}$, $g=\gcd(C,N)$, and $w_0=N/\gcd(C^2,N)$. In addition,
+set $J=\gcd(N^2,C^2)/\gcd(N,C^2)=g^2w_0/N$. We have
+$$F_{2,N}(\tau)|_2\ga=a_{\ga}(0)+\sum_{n\ge1}a_{\ga}(n)q^{n/w_0}\;,$$
+where
+$$a_{\ga}(n)=\sigma_1(n/w_0)-(g^2/N)\sigma_1(n/J)\z_{N/g}^{(n/J)(C/g)^{-1}D}\;,$$
+$$a_{\ga}(0)=-1/24(1-g^2/N)\;,$$
+where it is understood that $\sigma_1(x)=0$ if $x\notin\Z_{\ge0}$.
+\end{lemma}
+
+\Proof With evident notation we have $F_{2,N}(\tau)=F_2^*(\tau)-NF_2^*(N\tau)$.
+Now 
+$$F_2^*|_2\ga=F_2^*=1/(8\pi y)-1/24+\sum_{n\ge1}\sigma_1(n)q^n\;.$$
+Furthermore, let $u$ and $v$ be such that $uNA+vC=\gcd(NA,C)=g$. We have
+$\psmm{NA}{NB}{C}{D}=\psmm{NA/g}{-v}{C/g}{u}\psmm{g}{uNB+vD}{0}{N/g}$,
+where the first matrix is in $\G$. Thus,
+\begin{align*}F_2^*(N\tau)|_2\ga&=(1/N)F_2^*|_2\psmm{NA}{NB}{C}{D}=(1/N)F_2^*|_2\psmm{g}{uNB+vD}{0}{N/g}\\
+&=(N/g)^{-2}F_2^*((g^2/N)\tau+(uNB+vD)/(N/g))=(g/N)^2F_2^*((g^2/N)\tau+vD/(N/g))\\
+&=1/(8\pi Ny)+(g/N)^2\left(-1/24+\sum_{n\ge1}\sigma_1(n)\z_{N/g}^{nvD}q^{ng^2/N}\right)\;,
+\end{align*}
+and the result follows since $v\equiv (C/g)^{-1}\pmod{N/g}$.
+
 \section{Eisenstein Series over $\G_0(N)$}
 
 We let $\chi_1$ and $\chi_2$ be two \emph{primitive} characters modulo
