@@ -9794,12 +9794,26 @@ FKabgamma(long N, long k, long a, long b, GEN gamma, long lim)
   return gerepilecopy(av, FKabgamma_i(&gv, k, a, b, vmk));
 }
 
+/* much faster than RgV_dotproduct if x is sparse with rational entries */
+static GEN
+QV_RgV_dotproduct(GEN x, GEN y)
+{
+  pari_sp av = avma;
+  long i, lx = lg(x);
+  GEN z;
+  if (lx == 1) return gen_0;
+  z = gen_0;
+  for (i=1; i<lx; i++)
+    if (!isintzero(gel(x,i))) z = gadd(z, gmul(gel(x,i), gel(y,i)));
+  return gerepileupto(av,z);
+}
+
 static GEN
 QabV_to_cxX(GEN v, GEN ro1)
 {
   long i, l = lg(v);
   GEN w = cgetg(l+1, t_POL); w[1] = evalvarn(0)|evalsigne(1);
-  for (i = 1; i < l; i++) gel(w,i+1) = RgV_dotproduct(gel(v,i), ro1);
+  for (i = 1; i < l; i++) gel(w,i+1) = QV_RgV_dotproduct(gel(v,i), ro1);
   return normalizepol_lg(w, l+1);
 }
 
