@@ -9173,6 +9173,7 @@ mkM(long N, long k, GEN CHI, GEN vj, GEN vmk, GEN vFK, GEN vA, long lim)
   {
     GEN S, c = gel(vj, j), va = NULL, vb = NULL;
     long A, l = c[1], a = c[2], b = c[3];
+    pari_sp av = avma;
     /* F_l(0,Aa) * F_{k-l}(0,Ab) */
     if (l != k) { va = gel(vFK,l); vb = gel(vFK, k-l); }
     /* F_k(0,Ab) */
@@ -9204,7 +9205,7 @@ mkM(long N, long k, GEN CHI, GEN vj, GEN vmk, GEN vFK, GEN vA, long lim)
       }
       S = S? RgC_add(S, s): s;
     }
-    gel(M, j) = S;
+    gel(M, j) = gerepilecopy(av,S);
   }
   return M;
 }
@@ -9349,6 +9350,7 @@ static void
 sumcommon(GEN *pMl,GEN *pvj,GEN *pz, GEN data, GEN Va, GEN Vb,
           long a, long b, long l, long dim)
 {
+  pari_sp av = avma;
   GEN S, vs = gel(data,1), vCHI = gel(data,2), vA = gel(data,3);
   GEN vz = gel(data,4), vmk = gel(data,5);
   long A, maxA = lg(vA) - 1;
@@ -9381,6 +9383,7 @@ sumcommon(GEN *pMl,GEN *pvj,GEN *pz, GEN data, GEN Va, GEN Vb,
   }
   if (S)
   {
+    S = gerepileupto(av, S);
     *pMl = vec_append(*pMl, S);
     *pvj = shallowconcat(*pvj, mkvecsmall3(l, a, b));
     if (lg(*pvj) - 1 >= dim) update_Mj(pMl, pvj, pz, p);
