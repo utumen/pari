@@ -7749,7 +7749,7 @@ ao_to_alN(struct gammavec *gv, long a, long o)
 {
   long u = a * gv->w1;
   if (u < 0 || u % o) pari_err_BUG("mfalchi [a not divisible by w0]");
-  return u / o;
+  return (u / o) % gv->H;
 }
 
 /* \chi(1 + A * C * w0) = e(alpha), alpha = a/o in Q; (w1/w0) alpha in Z
