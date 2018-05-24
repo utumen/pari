@@ -9529,7 +9529,8 @@ sanga(struct gammavec *gv, long k, GEN vmk, long a, long n)
   long i, l, minusa = gv->N - a, DN = gv->D, Cgi = gv->Cgi;
   long g = gv->g1, Ng = gv->w1;
   GEN V = zerovec(Ng), Dn = mydivisorsu(n);
-  if (k == 2 && a % gv->N == 0) gel(V,1) = mulss(-2*zv_sum(Dn), Ng);
+  if (k == 2 && a % gv->N == 0 && n % Ng == 0)
+    gel(V,1) = mulis(mysumdivku(n / Ng,1), -2*Ng);
   l = lg(Dn);
   for (i = 1; i < l; i++)
   {
@@ -9689,8 +9690,8 @@ sbngenga(struct gammavec *gv, long k, GEN vmk, long a, long b, long n, GEN gjk)
   }
   if (Ng != 1) gjk = mulsi(Ng, gjk);
   V = gdiv(V, gjk);
-  if (k == 2 && b % h == 0)
-    gel(V, 1) = gdivgs(utoineg(2*zv_sum(Dn)), (N/h)*(N/h));
+  if (k == 2 && b % h == 0 && n % Ng == 0)
+    gel(V, 1) = gdivgs(gmulsg(-2, mysumdivku(n/Ng,1)), (N/h)*(N/h));
   return V;
 }
 
