@@ -7779,6 +7779,36 @@ GEN mfeisensteinspaceinit(GEN NK);
 static GEN mkMgamma(struct gammavec *gv, long k, GEN CHI, GEN vj, long lim, long prec);
 static GEN E1ga(struct gammavec *gv, GEN CHIvec, long lim, long prec);
 
+/* sum_{d|n} d^k */
+static GEN
+mysumdivku(ulong n, ulong k)
+{
+  GEN fa = myfactoru(n);
+  return k == 1? usumdiv_fact(fa): usumdivk_fact(fa,k);
+}
+
+static GEN
+F2anga(struct gammavec *gv, GEN ro1, long n)
+{
+  GEN S;
+  long a, m, w0 = gv->w0, w1 = gv->w1, g1 = gv->g1, J = g1 / gv->H;
+  S = (n % w0)? gen_0: mysumdivku(n/w0,1);
+  if (n % J) return S;
+  m = n / J;
+  a = Fl_mul(Fl_mul(gv->Cgi, m %w1, w1), gv->D, w1);
+  return gsub(S, gmul(gdivgs(mulsi(g1, mysumdivku(m,1)), w1), gel(ro1, a+1)));
+}
+/* F_2 - N B_N(F_2) */
+static GEN
+F2ga(struct gammavec *gv, long lim, long prec)
+{
+  long n, w1 = gv->w1;
+  GEN ro1 = grootsof1(gv->w1, prec), W = cgetg(lim + 2, t_VEC);
+  gel(W, 1) = sstoQ(gv->g1 - w1, 24 * w1);
+  for (n = 1; n <= lim; n++) gel(W, n+1) = F2anga(gv, ro1, n);
+  return W;
+}
+
 /* B = mfeisensteindec(F) already embedded, ga in M_2^+(Z)), n >= 0 */
 static GEN
 mfgaexpansion_i(GEN mf, GEN B0, GEN ga, long n, long prec)
@@ -7831,14 +7861,18 @@ mfgaexpansion_i(GEN mf, GEN B0, GEN ga, long n, long prec)
   settyp(B, t_VEC);
   if (E)
   {
-    GEN chivec, e;
-    if (typ(E) == t_VECSMALL) pari_err_IMPL("E = F2");
-    chivec = mfcharcxinit(gel(E,1), prec);
-    e = E1ga(&gv, chivec, gv.H * n + alN, prec);
-    if (gv.H > 1)
+    GEN e;
+    if (typ(E) == t_VECSMALL)
+      e = F2ga(&gv, n, prec);
+    else
     {
-      long a = alN < 0? alNden + gv.H: alNden;
-      e = G1toG0(e, a, gv.H);
+      GEN chivec = mfcharcxinit(gel(E,1), prec);
+      e = E1ga(&gv, chivec, gv.H * n + alN, prec);
+      if (gv.H > 1)
+      {
+        long a = alN < 0? alNden + gv.H: alNden;
+        e = G1toG0(e, a, gv.H);
+      }
     }
     B = RgV_div_RgXn(B, e);
   }
@@ -9047,13 +9081,6 @@ mfcuspisregular(GEN NK, GEN cusp)
 
 /* Some useful closures */
 
-/* sum_{d|n} d^k */
-static GEN
-mysumdivku(ulong n, ulong k)
-{
-  GEN fa = myfactoru(n);
-  return k == 1? usumdiv_fact(fa): usumdivk_fact(fa,k);
-}
 static GEN
 c_Ek(long n, long d, GEN F)
 {
