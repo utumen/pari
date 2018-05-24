@@ -9529,7 +9529,7 @@ sanga(struct gammavec *gv, long k, GEN vmk, long a, long n)
   long i, l, minusa = gv->N - a, DN = gv->D, Cgi = gv->Cgi;
   long g = gv->g1, Ng = gv->w1;
   GEN V = zerovec(Ng), Dn = mydivisorsu(n);
-  if (k == 2 && a % gv->N == 0) gel(V,1) = mulss(2*zv_sum(Dn), Ng);
+  if (k == 2 && a % gv->N == 0) gel(V,1) = mulss(-2*zv_sum(Dn), Ng);
   l = lg(Dn);
   for (i = 1; i < l; i++)
   {
