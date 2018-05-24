@@ -9839,7 +9839,7 @@ mkMgamma(struct gammavec *gv, long k, GEN CHIvec, GEN vj, long lim, long prec)
     /* F_l(0,Aa) * F_{k-l}(0,Ab) */
     if (l != k) { va = gel(vFK,l); vb = gel(vFK, k-l); }
     /* F_k(0,Ab) */
-    else if (a == 0) { va = NULL; vb = gel(vFK,k); } /* l = k */
+    else { va = NULL; vb = gel(vFK,k); } /* l = k */
 
     for (S = NULL, A = 1; A <= maxA; A++)
     {
