@@ -7812,11 +7812,11 @@ mfgaexpansion_i(GEN mf, GEN B0, GEN ga, long n, long prec)
   if (j == 1) return mkvec3(gen_0, utoi(gv.w0), zerovec(n+1));
   setlg(B, j); setlg(vj, j);
   if (mfcharmodulus(CHI) != N) CHI = mfcharinduce(CHI, N);
-  CHIvec = mfcharcxinit(CHI, prec);
+  CHIvec = mfcharcxinit(CHI, prec+1);
   alNnum = CHIvec_alN(&gv, CHIvec);
   alN = alNnum - alNden;
   if (alN < 0) n++;
-  M = mkMgamma(&gv, k, CHIvec, vj, gv.H * n + alN, prec);
+  M = mkMgamma(&gv, k, CHIvec, vj, gv.H * n + alN, prec+1);
   if (gv.H > 1) /* else alN = 0 */
   {
     long a = alN < 0? alNnum + gv.H: alNnum;
@@ -9236,8 +9236,7 @@ mffindeisen1(GEN CHI)
     }
   }
   if (!chi0) pari_err_BUG("mffindeisen1 [no Eisenstein series found]");
-  chi0 = znchartoprimitive(G,chi0);
-  return mkvec2(mfcharGL(gel(chi0,1), gel(chi0,2)), mfcharGL(G, chi0CHI));
+  return mkvec2(mfcharGL(G, chi0), mfcharGL(G, chi0CHI));
 }
 
 static GEN
