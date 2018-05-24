@@ -9305,7 +9305,7 @@ sbngen(long N, long k, GEN vmk, long n, long a, long b)
     if ((nm + mh) % Nh == 0 && (m + b) % h == 0)
       S = odd(k) ? gsub(S, mk) : gadd(S, mk);
   }
-  if (k == 2 && b % h == 0) S = gsubgs(S, 2*zv_sum(L));
+  if (k == 2 && b % h == 0) S = gsub(S, sstoQ(2*zv_sum(L), Nh*Nh));
   return S;
 }
 
@@ -9325,7 +9325,10 @@ sb0gen(long N, long k, long a, long b)
     S = poleval(Qk, stoi(b));
     if (k == 1 && b % h == 0) S = gadd(S, ghalf);
   }
-  if (k == 2 && b % h == 0) S = gadd(S, sstoQ(1,12));
+  if (k == 2 && b % h == 0)
+  {
+    long Nh = N/h; S = gadd(S, sstoQ(1,12*Nh*Nh));
+  }
   return S;
 }
 
