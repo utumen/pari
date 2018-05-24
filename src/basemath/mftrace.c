@@ -9815,13 +9815,32 @@ mkMgamma(struct gammavec *gv, long k, GEN CHIvec, GEN vj, long lim, long prec)
   ro1 = grootsof1(Ng, prec);
   for (j = 1; j < lvj; j++)
   {
-    GEN S, c = gel(vj, j), va = NULL, vb = NULL;
+    GEN S, c = gel(vj, j), va, vb;
     long A, l = c[1], a = c[2], b = c[3];
+    if (l == k && a)
+    { /* F_k(Aa,Ab), no memoization */
+      pari_sp av = avma;
+      for (S = NULL, A = 1; A <= maxA; A++)
+      {
+        GEN s, chiA = mychareval(CHIvec,A);
+        long Aa, Ab;
+
+        if (isintzero(chiA)) continue;
+        Aa = Fl_mul(A,a,N);
+        Ab = Fl_mul(A,b,N);
+        s = FKabgamma_i(gv, k, Aa, Ab, gel(vvmk,k));
+        s = QabV_to_cxX(s, ro1);
+        if (!isint1(chiA)) s = RgX_Rg_mul(s, chiA);
+        S = gerepileupto(av, S? RgX_add(S, s): s);
+      }
+      gel(M, j) = gerepilecopy(av, RgX_to_RgC(S, lim + 1));
+      continue;
+    }
     /* F_l(0,Aa) * F_{k-l}(0,Ab) */
     if (l != k) { va = gel(vFK,l); vb = gel(vFK, k-l); }
     /* F_k(0,Ab) */
-    else if (a == 0) vb = gel(vFK,k); /* l = k */
-    /* else F_k(Aa,Ab) */
+    else if (a == 0) { va = NULL; vb = gel(vFK,k); } /* l = k */
+
     for (S = NULL, A = 1; A <= maxA; A++)
     {
       GEN s, chiA = mychareval(CHIvec,A);
