@@ -7686,9 +7686,6 @@ get_gammavec(struct gammavec *gv, long N, GEN gamma)
   gv->z = 1 + gv->w0 * Fl_mul(A,C,g0); /* for CHI_alpha */
 }
 
-GEN mfeisensteinspaceinit(GEN NK);
-static GEN mkMgamma(struct gammavec *gv, long k, GEN CHI, GEN vj, long lim, long prec);
-
 /**************************************************************************/
 /**           Dirichlet characters with precomputed values               **/
 /**************************************************************************/
@@ -7778,6 +7775,10 @@ G1toG0(GEN V1, long a, long H)
   return V0;
 }
 
+GEN mfeisensteinspaceinit(GEN NK);
+static GEN mkMgamma(struct gammavec *gv, long k, GEN CHI, GEN vj, long lim, long prec);
+static GEN E1ga(struct gammavec *gv, GEN CHIvec, long lim, long prec);
+
 /* B = mfeisensteindec(F) already embedded, ga in M_2^+(Z)), n >= 0 */
 static GEN
 mfgaexpansion_i(GEN mf, GEN B0, GEN ga, long n, long prec)
@@ -7821,7 +7822,6 @@ mfgaexpansion_i(GEN mf, GEN B0, GEN ga, long n, long prec)
     long a = alN < 0? alNnum + gv.H: alNnum;
     l = lg(M);
     for (i = 1; i < l; i++) gel(M,i) = G1toG0(gel(M,i), a, gv.H);
-    if (E) pari_err_IMPL("E != NULL");
   }
   if (alN < 0) alN += gv.H;
 
@@ -7831,9 +7831,16 @@ mfgaexpansion_i(GEN mf, GEN B0, GEN ga, long n, long prec)
   settyp(B, t_VEC);
   if (E)
   {
-    GEN v = E; /* FIXME */
-    pari_err_IMPL("E != NULL");
-    B = RgV_div_RgXn(B, gel(v,2));
+    GEN chivec, e;
+    if (typ(E) == t_VECSMALL) pari_err_IMPL("E = F2");
+    chivec = mfcharcxinit(gel(E,1), prec);
+    e = E1ga(&gv, chivec, gv.H * n + alN, prec);
+    if (gv.H > 1)
+    {
+      long a = alN < 0? alNden + gv.H: alNden;
+      e = G1toG0(e, a, gv.H);
+    }
+    B = RgV_div_RgXn(B, e);
   }
   return mkvec3(sstoQ(alN, gv.w1), utoi(gv.w0), B);
 }
@@ -9768,6 +9775,28 @@ QabV_to_cxX(GEN v, GEN ro1)
   GEN w = cgetg(l+1, t_POL); w[1] = evalvarn(0)|evalsigne(1);
   for (i = 1; i < l; i++) gel(w,i+1) = RgV_dotproduct(gel(v,i), ro1);
   return normalizepol_lg(w, l+1);
+}
+
+/* E1(chi) | gamma */
+static GEN
+E1ga(struct gammavec *gv, GEN CHIvec, long lim, long prec)
+{
+  long A, maxA, N = gv->N;
+  GEN S, ro1, vmk = const_vec(lim, gen_1);
+  long Ng = gv->w1;
+
+  maxA = (N <= 2) ? 1: N/2;
+  ro1 = grootsof1(Ng, prec);
+  for (S = NULL, A = 1; A <= maxA; A++)
+  {
+    GEN s, chiA = mychareval(CHIvec,A);
+    if (isintzero(chiA)) continue;
+    s = FKagamma_i(gv, 1, A, vmk);
+    s = QabV_to_cxX(s, ro1);
+    if (!isint1(chiA)) s = RgX_Rg_mul(s, chiA);
+    S = S? RgX_add(S, s): s;
+  }
+  return RgX_to_RgC(S, lim + 1);
 }
 
 static GEN
