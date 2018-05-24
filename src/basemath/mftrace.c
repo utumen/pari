@@ -7787,6 +7787,7 @@ mfgaexpansion_i(GEN mf, GEN B0, GEN ga, long n, long prec)
   long bit = prec2nbits(prec) / 2;
   struct gammavec gv;
 
+  get_gammavec(&gv, N, ga);
   Mvecj = obj_checkbuild(mf, MF_EISENSPACE, &mfeisensteinspaceinit);
   alNden = 0;
   if (lg(Mvecj) == 3)
@@ -7809,7 +7810,6 @@ mfgaexpansion_i(GEN mf, GEN B0, GEN ga, long n, long prec)
   }
   if (j == 1) return mkvec3(gen_0, utoi(gv.w0), zerovec(n+1));
   setlg(B, j); setlg(vj, j);
-  get_gammavec(&gv, N, ga);
   if (mfcharmodulus(CHI) != N) CHI = mfcharinduce(CHI, N);
   CHIvec = mfcharcxinit(CHI, prec);
   alNnum = CHIvec_alN(&gv, CHIvec);
