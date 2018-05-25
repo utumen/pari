@@ -9913,7 +9913,7 @@ mkMgamma(struct gammavec *gv, long k, GEN CHIvec, GEN vj, long lim, long prec)
         }
         s = RgXn_mul(s, t, lim + 1);
       }
-      else if (vb)
+      else
       {
         s = gel(vb, Ab+1);
         if (!s)
@@ -9922,13 +9922,6 @@ mkMgamma(struct gammavec *gv, long k, GEN CHIvec, GEN vj, long lim, long prec)
           s = FKagamma_i(gv, k, Ab, gel(vvmk,k));
           gel(vb, Ab+1) = s = gerepileupto(av, QabV_to_cxX(s, ro1));
         }
-      }
-      else /* few values: no memoization */
-      {
-        pari_sp av = avma;
-        Aa = Fl_mul(A,a,N);
-        s = FKabgamma_i(gv, k, Aa, Ab, gel(vvmk,k));
-        s = gerepileupto(av, QabV_to_cxX(s, ro1));
       }
       if (!isint1(chiA)) s = RgX_Rg_mul(s, chiA);
       S = S? RgX_add(S, s): s;
