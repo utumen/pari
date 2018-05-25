@@ -604,7 +604,7 @@ $$F_k(\G_1(N);(m_1,m_2))=(1/h)(h/N)^k\sum_{m_3\bmod N}\z_h^{-m_2m_3}F_k(N;(m_1,m
 The Fourier expansions are deduced immediately from that of $F_k(N;(m_1,m_2))$:
 
 \begin{proposition} We have the Fourier expansion
-  \begin{align*}F_k(\G_1(N);(m_1,m_2))&=\delta_{k,2}\delta_{0,m_2}(h/N)^k/4\pi y+C_k(m_1,m_2)\\
+  \begin{align*}F_k(\G_1(N);(m_1,m_2))&=\delta_{k,2}\delta_{0,m_2}(h/N)^{k-1}/4\pi y+C_k(m_1,m_2)\\
 &\phantom{=}+\sum_{n\ge1}q^n\sum_{\substack{m\mid n,\ m\in\Z\\n/m\equiv m_1/h\pmod{N/h}}}\sign(m)m^{k-1}\delta_{m,m_2}\;,\end{align*}
 where $\delta_{m,m_2}=1$ if $m\equiv m_2\pmod{h}$ and $0$ otherwise,
 and
@@ -615,10 +615,31 @@ $$C_k(m_1,m_2)=\begin{cases}
 \end{cases}$$
 \end{proposition}
 
-\Proof The formula for $C_k(m_1,m_2)$ follows from Proposition
-\ref{propfourqk}, and the others by direct computation. Note that in the
-second case, since $h=N$, we could write the extra term as $-\delta(m_2/N)/2$,
-but it is more homogenous to write it as above.\fp
+\Proof Although immediate, since it is easy to make an error we give the
+details. Write
+$$F_k(\G_1(N);(m_1,m_2))=\delta_{k,2}a(-1)/(4\pi y)+a(0)+\sum_{n\ge1}a(n)q^{n/N}\;,$$
+and assume first $n>0$. The sum on roots of unity for given $m$ will be
+$\sum_{m_3\bmod N}\z_N^{m_3(m-m_2(N/h))}$, so vanishes unless
+$m\equiv m_2(N/h)\pmod N$, which implies that $(N/h)\mid m\mid n$. We
+set $m=(N/h)m'$, $n=(N/h)n'$, so the congruence is $m'\equiv m_2\pmod h$,
+and we still have $n'/m'\equiv m_1\pmod{N}$. It follows that
+$h=\gcd(m_1,N)\mid n'/m'\mid n'$, so setting $n'=hn''$ we have
+$n=Nn''$, $n''/m'\equiv m_1/h\pmod{N/h}$, and $m'\equiv m_2\pmod{h}$,
+which are the required congruences. The factor due to the roots of unity
+is equal to $N$, and the additional factor due to $m^{k-1}$ is 
+$(N/h)^{k-1}$, so a product of $N^k/h^{k-1}$, which is exactly compensated by
+the factor $(1/h)(h/N)^k$ in front.
+
+Assume now $n=0$. The main term is given by $-\delta(m_1/N)(1/h)(h/N)^k$ times
+$$\sum_{m_3\bmod N}\z_N^{-(N/h)m_2m_3}Q_k(\z_N^{m_3})=N^kB_k(\{m_2/h\})/k\;,$$
+giving the desired formula. The extra term for $k=1$ is equal to
+$(1/N)\sum_{m_3\bmod N}\z_N^{-(N/h)m_2m_3}((m_1/N))$ which vanishes
+unless $h\mid m_2$, in which case it is equal to $((m_1/N))$, using
+the notation $((x))=1/2-\{x\}$ if $x\notin\Z$, and $((x))=-1/2$ if $x\in\Z$.
+
+Finally the nonanalytic term which occurs only for $k=2$ is simply
+$$(h/N^2)\sum_{m_3\bmod N}\z_N^{-(N/h)m_2m_3}\;,$$ which again vanishes
+only if $h\mid m_2$ in which case it is equal to $h/N$.\fp
 
 \begin{definition} We set by abuse of notation
 $F_k(\G_1(N);a)=F_k(\G_1(N);(0,a))$, and $F_0=1$.\end{definition}
@@ -736,7 +757,7 @@ Thus, setting $n=gn'$ we have
 \medskip
 
 \noindent\fbox{\parbox{\linewidth-2\fboxrule-2\fboxsep}{
-$s$(gn)=(1/(N/g))\sum_{\substack{m\mid n, m\in\Z\\Dm\equiv a\pmod{g}}}
+$$s(gn)=(1/(N/g))\sum_{\substack{m\mid n, m\in\Z\\Dm\equiv a\pmod{g}}}
 \sign(m)m^{k-1}\z_{N/g}^{((Dm-a)/g)(n/m)(C/g)^{-1}}$$
 with $g=\gcd(C,N)$.
 }}
@@ -1117,26 +1138,6 @@ if $N\mid a$ the factor is $-1/2$, OK, while if $N\nmid a$ it is equal to
 $1/2-\{a/N\}$, OK.
 
 \subsection{Action of $\G$ on $\psi_k(a,b)$}
-
-Recall that
-$$\psi_k(a,b)=\sum_{E\in(\Z/N\Z)^\times}\chi(E)F_k(\G_1(N);(Ea,Eb))\;.$$
-Since $E$ is coprime to $N$, all gcds are constant. Thus,
-$$\psi_k(a,b)|_k\ga=p(0)+\sum_{n\ge1}p(n)q^{n/w_1}\;,$$
-and we need to simplify $p(n)$.
-
-Assume first that $n>0$. We write the formula given above as
-$$s(gn)=(1/N)(gh/(jN))^{k-1}\sum_{m\in n,\ m\in\Z}\sign(m)m^{k-1}
-\sum_{j_1\bmod g/j}\sum_{j_2\bmod j}\z_N^{f(m,j_1,j_2,a)}\;,$$
-where
-\begin{align*}f(m,j_1,j_2,a)&=(Nj/g)(n/m-Aa/j)j_1+(N/j)(Dm-bNj/(hg))j_2+gB(a/j)m+(Dm-bNj/(hg))(n/m-Aa/j)(C/g)^{-1}\\
-&=c_1+c_a(a/j)+c_bb+c_{ab}(a/j)b\;,\text{\quad with}\end{align*}
-\begin{align*}c_1&=(Nj/g)(n/m)j_1+(N/j)Dmj_2+(C/g)^{-1}Dn\\
-c_a=-(Nj/g)Aj_1+gBm-(C/g)^{-1}ADm\\
-c_b=-(N^2/(hg))j_2-(C/g)^{-1}(Nj/(hg))n/m\\
-c_{a,b}=(C/g)^{-1}NA/(hg)
-
-
-\begin{align*}p(n)&=(1/(N/g))(gh/(jN))^{k-1}\sum_{
 
 \subsection{Rationality Questions}
 

@@ -9336,7 +9336,7 @@ sbngen(long N, long k, GEN vmk, long n, long a, long b)
     if ((nm + mh) % Nh == 0 && (m + b) % h == 0)
       S = odd(k) ? gsub(S, mk) : gadd(S, mk);
   }
-  if (k == 2 && b % h == 0) S = gsub(S, sstoQ(2*zv_sum(L), Nh*Nh));
+  if (k == 2 && b % h == 0) S = gsub(S, sstoQ(2*zv_sum(L), Nh));
   return S;
 }
 
@@ -9356,10 +9356,7 @@ sb0gen(long N, long k, long a, long b)
     S = poleval(Qk, stoi(b));
     if (k == 1 && b % h == 0) S = gadd(S, ghalf);
   }
-  if (k == 2 && b % h == 0)
-  {
-    long Nh = N/h; S = gadd(S, sstoQ(1,12*Nh*Nh));
-  }
+  if (k == 2 && b % h == 0) S = gadd(S, sstoQ(1, 12*N/h));
   return S;
 }
 
@@ -9370,6 +9367,13 @@ FKgen(long N, long k, GEN vmk, long a, long b, long lim)
   long n;
   for (n = 1; n <= lim; n++) gel(V, n+1) = sbngen(N, k, vmk, n, a, b);
   gel(V, 1) = sb0gen(N, k, a, b); return V;
+}
+
+GEN
+FKgentest(long N, long k, long a, long b, long lim)
+{
+  GEN vmk = vecpowuu(lim, k - 1);
+  return FKgen(N, k, vmk, a, b, lim);
 }
 
 static GEN
@@ -9724,7 +9728,7 @@ sbngenga(struct gammavec *gv, long k, GEN vmk, long a, long b, long n, GEN gjk)
   if (Ng != 1) gjk = mulsi(Ng, gjk);
   V = gdiv(V, gjk);
   if (k == 2 && b % h == 0 && n % Ng == 0)
-    gel(V, 1) = gdivgs(gmulsg(-2, mysumdivku(n/Ng,1)), (N/h)*(N/h));
+    gel(V, 1) = gadd(gel(V, 1), gdivgs(gmulsg(-2, mysumdivku(n/Ng,1)), N/h));
   return V;
 }
 
@@ -9770,7 +9774,7 @@ sb0genga(struct gammavec *gv, long k, long a, long b)
   }
   if (Ng != 1) V = gdivgs(V, Ng);
   if (k == 2 && b % h == 0)
-    gel(V, 1) = gadd(gel(V, 1), sstoQ(1, 12*(N/h)*(N/h)));
+    gel(V, 1) = gadd(gel(V, 1), sstoQ(1, 12*N/h));
   return V;
 }
 
