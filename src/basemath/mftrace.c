@@ -9570,7 +9570,7 @@ sanga(struct gammavec *gv, long k, GEN vmk, long a, long n)
     if (qm >= 0)
     {
       ind = (qm*nmcg)%Ng;
-      gel(V, ind+1) = gadd(gel(V, ind+1), mk);
+      gel(V, ind+1) = addii(gel(V, ind+1), mk);
     }
     if (qp >= 0)
     {
@@ -9836,6 +9836,18 @@ E1ga(struct gammavec *gv, GEN CHIvec, long lim, long a0, long H, long prec)
   }
   return RgX_to_RgC(S, lim + 1);
 }
+static GEN
+vecpowuu_next(GEN v)
+{
+  long i, l;
+  GEN w = cgetg_copy(v,&l);
+  if (l > 1)
+  {
+    gel(w,1) = gel(v,1);
+    for (i = 2; i < l; i++) gel(w,i) = muliu(gel(v,i), i);
+  }
+  return w;
+}
 
 /* M | gamma at indices a0 + n*H, n = 0 .. lim; a0 >= 0; H >= 1 */
 static GEN
@@ -9846,11 +9858,14 @@ mkMgamma(struct gammavec *gv, long k, GEN CHIvec, GEN vj, long lim, long a0,
   GEN ro1 = grootsof1(gv->w1, prec), M = cgetg(lvj, t_VEC);
   GEN vFK = cgetg(k+1, t_VEC), vvmk = cgetg(k+1, t_VEC);
 
-  for (j = 1; j <= k; j++)
+  for (j = 1; j <= k; j++) gel(vFK,j) = const_vec(N, NULL);
+  switch(k)
   {
-    gel(vFK,j) = const_vec(N, NULL);
-    gel(vvmk, j) = vecpowuu(LIM, j-1);
+    default:gel(vvmk,3) = vecpowuu(LIM,2);
+    case 1: gel(vvmk,2) = vecpowuu(LIM,1);
+    case 0: gel(vvmk,1) = vecpowuu(LIM,0);
   }
+  for (j = 4; j <= k; j++) gel(vvmk,j) = vecpowuu_next(gel(vvmk,j-1));
   for (j = 1; j < lvj; j++)
   {
     GEN S, c = gel(vj, j), va, vb;
