@@ -9550,15 +9550,14 @@ mfeisensteindec(GEN mf, GEN F)
   return gerepileupto(av, B);
 }
 
-/* F_k(\G_1(N);a)|_k\ga, minusa = N-a */
+/* F_k(\G_1(N);a)|_k\ga, 0 <= a < N, minusa = N-a */
 static GEN
 sanga(struct gammavec *gv, long k, GEN vmk, long a, long n)
 {
   long i, l, minusa = gv->N - a, DN = gv->D, Cgi = gv->Cgi;
   long g = gv->g1, Ng = gv->w1;
   GEN V = zerovec(Ng), Dn = mydivisorsu(n);
-  if (k == 2 && a % gv->N == 0 && n % Ng == 0)
-    gel(V,1) = mulis(mysumdivku(n / Ng,1), -2*Ng);
+  if (k == 2 && !a && n % Ng == 0) gel(V,1) = mulis(mysumdivku(n/Ng,1), -2*Ng);
   l = lg(Dn);
   for (i = 1; i < l; i++)
   {
@@ -9613,6 +9612,7 @@ sa0ga(struct gammavec *gv, long k, long a)
   return V;
 }
 
+/* 0 <= a < N */
 static GEN
 FKagamma_i(struct gammavec *gv, long k, long a, long lim, long a0, long H,
            GEN vmk)
@@ -9821,11 +9821,9 @@ QabV_to_cxX(GEN v, GEN ro1)
 static GEN
 E1ga(struct gammavec *gv, GEN CHIvec, long lim, long a0, long H, long prec)
 {
-  long A, maxA, N = gv->N;
+  long A, Ng = gv->w1, maxA = gv->N / 2; /* N > 2, since chi mod N is odd */
   GEN S, ro1, vmk = const_vec(a0 + lim*H, gen_1);
-  long Ng = gv->w1;
 
-  maxA = (N <= 2) ? 1: N/2;
   ro1 = grootsof1(Ng, prec);
   for (S = NULL, A = 1; A <= maxA; A++)
   {
