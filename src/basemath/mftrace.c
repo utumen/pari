@@ -7765,6 +7765,7 @@ CHI_alN(struct gammavec *gv, GEN CHI)
   return ao_to_alN(gv, itos(ga), itou(go));
 }
 
+#if 0
 /* compression Gamma1(N) in q^{n/w1} -> Gamma0(N) in q^{(a + n)/w0}; H=w1/w0 */
 static GEN
 G1toG0(GEN V1, long a, long H)
@@ -7774,6 +7775,7 @@ G1toG0(GEN V1, long a, long H)
   for (n0 = 0, n1 = a; n0 <= l0; n0++,n1+=H) gel(V0, n0+1) = gel(V1, n1+1);
   return V0;
 }
+#endif
 
 GEN mfeisensteinspaceinit(GEN NK);
 static GEN mkMgamma(struct gammavec *gv, long k, GEN CHIvec, GEN vj, long lim,
@@ -9849,7 +9851,7 @@ vecpowuu_next(GEN v)
   return w;
 }
 
-/* M | gamma at indices a0 + n*H, n = 0 .. lim; a0 >= 0; H >= 1 */
+/* M | gamma at indices a0 + n*H, n = 0 .. lim; H > a0 >= 0; H >= 1 */
 static GEN
 mkMgamma(struct gammavec *gv, long k, GEN CHIvec, GEN vj, long lim, long a0,
          long H, long prec)
@@ -9905,22 +9907,42 @@ mkMgamma(struct gammavec *gv, long k, GEN CHIvec, GEN vj, long lim, long a0,
       {
         GEN t;
         Aa = Fl_mul(A,a,N);
-        s = gel(va, Aa + 1);
+        s = gel(va, Aa+1);
         if (!s)
         {
           pari_sp av = avma;
           s = FKagamma_i(gv, l, Aa, LIM,0,1, gel(vvmk,l));
-          gel(va, Aa+1) = s = gerepileupto(av, QabV_to_cxX(s, ro1));
+          s = QabV_to_cxX(s, ro1); if (H > 1) s = RgX_splitting(s, H);
+          gel(va, Aa+1) = s = gerepilecopy(av, s);
         }
         t = gel(vb, Ab+1);
         if (!t)
         {
           pari_sp av = avma;
           t = FKagamma_i(gv, k-l, Ab, LIM,0,1, gel(vvmk,k-l));
-          gel(vb, Ab+1) = t = gerepileupto(av, QabV_to_cxX(t, ro1));
+          t = QabV_to_cxX(t, ro1); if (H > 1) t = RgX_splitting(t, H);
+          gel(vb, Ab+1) = t = gerepilecopy(av, t);
         }
-        /* FIXME: use RgX_splitting(,H) */
-        s = RgXn_mul(s, t, LIM + 1);
+        if (H > 1)
+        {
+          long is;
+          GEN u = pol_0(0), v;
+          for (is = 0; is <= a0; is++)
+          {
+            long it = a0 - is;
+            v = RgXn_mul(gel(s,is+1), gel(t, it+1), lim + 1);
+            u = RgX_add(u, v);
+          }
+          for (; is < H; is++)
+          {
+            long it = a0 - is + H;
+            v = RgXn_mul(gel(s,is+1), gel(t, it+1), lim);
+            u = RgX_addmulXn_shallow(v, u, 1);
+          }
+          s = u;
+        }
+        else
+          s = RgXn_mul(s, t, lim + 1);
       }
       else
       {
@@ -9935,14 +9957,7 @@ mkMgamma(struct gammavec *gv, long k, GEN CHIvec, GEN vj, long lim, long a0,
       if (!isint1(chiA)) s = RgX_Rg_mul(s, chiA);
       S = S? RgX_add(S, s): s;
     }
-    if (va)
-    { /* FIXME */
-      S = RgX_to_RgC(S, LIM + 1);
-      if (H > 1) S = G1toG0(S, a0, H);
-    }
-    else
-      S = RgX_to_RgC(S, lim + 1);
-    gel(M, j) = S;
+    gel(M, j) = RgX_to_RgC(S, lim + 1);
   }
   return M;
 }
