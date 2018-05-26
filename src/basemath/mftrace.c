@@ -9612,12 +9612,14 @@ sa0ga(struct gammavec *gv, long k, long a)
 }
 
 static GEN
-FKagamma_i(struct gammavec *gv, long k, long a, GEN vmk)
+FKagamma_i(struct gammavec *gv, long k, long a, long lim, long a0, long H,
+           GEN vmk)
 {
-  long n, lim = lg(vmk)-1;
+  long n, anH;
   GEN W = cgetg(lim + 2, t_VEC);
-  gel(W, 1) = sa0ga(gv, k, a);
-  for (n = 1; n <= lim; n++) gel(W, n+1) = sanga(gv, k, vmk, a, n);
+  if (a0 == 0) { gel(W, 1) = sa0ga(gv, k, a); a0 = H; n = 1; } else n = 0;
+  for (anH = a0; n <= lim; anH += H, n++)
+    gel(W, n+1) = sanga(gv, k, vmk, a, anH);
   return W;
 }
 GEN
@@ -9627,7 +9629,7 @@ FKagamma(long N, long k, long a, GEN gamma, long lim)
   GEN vmk = vecpowuu(lim,k-1);
   struct gammavec gv;
   get_gammavec(&gv, N, gamma);
-  return gerepilecopy(av, FKagamma_i(&gv, k, a, vmk));
+  return gerepilecopy(av, FKagamma_i(&gv, k, a, lim,0,1, vmk));
 }
 
 static GEN
@@ -9775,7 +9777,7 @@ FKabgamma_i(struct gammavec *gv, long k, long a, long b,
   long g = gv->g1, N = gv->N, h = cgcd(a, N), j = cgcd(a, g), n = j*N / (g*h);
   long anH;
   GEN W = cgetg(lim + 2, t_VEC), M = n == 1? gen_1: powuu(n, k-1);
-  if (a0 == 0) { gel(W,1) = sb0genga(gv, k, a, b); a0 += H; n = 1; } else n = 0;
+  if (a0 == 0) { gel(W,1) = sb0genga(gv, k, a, b); a0 = H; n = 1; } else n = 0;
   for (anH = a0; n <= lim; anH += H, n++)
     gel(W, n+1) = sbngenga(gv, k, vmk, a, b, anH, M);
   return W;
@@ -9827,7 +9829,7 @@ E1ga(struct gammavec *gv, GEN CHIvec, long lim, long prec)
   {
     GEN s, chiA = mychareval(CHIvec,A);
     if (isintzero(chiA)) continue;
-    s = FKagamma_i(gv, 1, A, vmk);
+    s = FKagamma_i(gv, 1, A, lim,0,1, vmk); /* FIXME */
     s = QabV_to_cxX(s, ro1);
     if (!isint1(chiA)) s = RgX_Rg_mul(s, chiA);
     S = S? RgX_add(S, s): s;
@@ -9892,14 +9894,14 @@ mkMgamma(struct gammavec *gv, long k, GEN CHIvec, GEN vj, long lim, long a0,
         if (!s)
         {
           pari_sp av = avma;
-          s = FKagamma_i(gv, l, Aa, gel(vvmk,l));
+          s = FKagamma_i(gv, l, Aa, LIM,0,1, gel(vvmk,l));
           gel(va, Aa+1) = s = gerepileupto(av, QabV_to_cxX(s, ro1));
         }
         t = gel(vb, Ab+1);
         if (!t)
         {
           pari_sp av = avma;
-          t = FKagamma_i(gv, k-l, Ab, gel(vvmk,k-l));
+          t = FKagamma_i(gv, k-l, Ab, LIM,0,1, gel(vvmk,k-l));
           gel(vb, Ab+1) = t = gerepileupto(av, QabV_to_cxX(t, ro1));
         }
         /* FIXME: use RgX_splitting(,H) */
@@ -9911,16 +9913,20 @@ mkMgamma(struct gammavec *gv, long k, GEN CHIvec, GEN vj, long lim, long a0,
         if (!s)
         {
           pari_sp av = avma;
-          s = FKagamma_i(gv, k, Ab, gel(vvmk,k));
+          s = FKagamma_i(gv, k, Ab, lim,a0,H, gel(vvmk,k));
           gel(vb, Ab+1) = s = gerepileupto(av, QabV_to_cxX(s, ro1));
         }
       }
       if (!isint1(chiA)) s = RgX_Rg_mul(s, chiA);
       S = S? RgX_add(S, s): s;
     }
-    S = RgX_to_RgC(S, LIM + 1);
-    /* FIXME */
-    if (H > 1) S = G1toG0(S, a0, H);
+    if (va)
+    { /* FIXME */
+      S = RgX_to_RgC(S, LIM + 1);
+      if (H > 1) S = G1toG0(S, a0, H);
+    }
+    else
+      S = RgX_to_RgC(S, lim + 1);
     gel(M, j) = S;
   }
   return M;
