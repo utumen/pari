@@ -9808,6 +9808,68 @@ QV_RgV_dotproduct(GEN x, GEN y)
   return gerepileupto(av,z);
 }
 
+/* Return g(chi; a,b,c) = \sum_{e in (Z/N)^*, e=b (mod c)} chi(e) zeta_N^{a e},
+ * where chi is a character mod N and c | N; Gc = vgauss(N,CHI)[c] */
+static GEN
+get_gauss(GEN Gc, ulong a, ulong b)
+{
+  long N = lg(Gc)-1;
+  GEN Ga;
+  a %= N; if (!a) a = N;
+  Ga = gel(Gc,a);
+  return (lg(Ga) == 1)? gen_0: gel(Ga, b+1);
+}
+/* Compute g(chi; a,b,c) for all c | N, all a | N and all b mod c */
+static GEN
+vgauss(ulong N, GEN CHI, long prec)
+{
+  GEN vc, vzN, CHIvec, H, D = mydivisorsu(N);
+  long i, F = mfcharconductor(CHI), lD = lg(D);
+  vc = const_vec(N, cgetg(1,t_VEC));
+  vzN = grootsof1(N, prec);
+  CHIvec = mfcharcxinit(CHI, prec);
+  H = cgetg(N+1, t_VECSMALL);
+  for (i = 1; i <= N; i++) H[i] = Fl_invsafe(i, N); /* 0 if (i,N) > 1 */
+  for (i = 1; i < lD; i++)
+  {
+    long ia, c = D[i];
+    GEN va;
+    gel(vc,c) = va = const_vec(N, cgetg(1,t_VEC));
+    for (ia = 1; ia < lD; ia++)
+    {
+      long e, u, a = D[ia], Na = D[lD-ia];
+      GEN vb;
+      if (Na % F && Na % c == 0) gel(va,a) = vb = cgetg(1,t_VEC);
+      else
+      {
+        gel(va,a) = vb = zerovec(c);
+        for (e = 0; e < N; e++)
+        {
+          long b = e % c, ae = (a*e) % N;
+          gel(vb, b+1) = gadd(gel(vb, b+1),
+                              gmul(mychareval(CHIvec,e), gel(vzN, ae + 1)));
+        }
+      }
+      for (u = 2; u < Na; u++)
+      { /* g(a*u,b/u) = chi(u) g(a,b) if u in (Z/NZ)^* */
+        long b, au, ui = H[u];
+        GEN vu;
+        if (!ui) continue;
+        au = a*u % N; if (!au) au = N;
+        if (lg(vb) == 1)
+          gel(va, au) = vb;
+        else
+        {
+          GEN z = mychareval(CHIvec,u);
+          gel(va, au) = vu = cgetg(c+1, t_VEC);
+          for (b = 0; b < c; b++) gel(vu, (b*ui % N) + 1) = gmul(z,gel(vb,b+1));
+        }
+      }
+    }
+  }
+  return vc;
+}
+
 static GEN
 QabV_to_cxX(GEN v, GEN ro1)
 {
