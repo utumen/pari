@@ -9839,31 +9839,24 @@ vgauss(ulong N, GEN CHI, long prec)
     {
       long e, u, a = D[ia], Na = D[lD-ia];
       GEN vb;
-      if (Na % F && Na % c == 0) gel(va,a) = vb = cgetg(1,t_VEC);
-      else
+      gel(va,a) = vb = zerovec(c);
+      for (e = 0; e < N; e++)
       {
-        gel(va,a) = vb = zerovec(c);
-        for (e = 0; e < N; e++)
-        {
-          long b = e % c, ae = (a*e) % N;
-          gel(vb, b+1) = gadd(gel(vb, b+1),
-                              gmul(mychareval(CHIvec,e), gel(vzN, ae + 1)));
-        }
+        long b, ae;
+        if (!H[e]) continue;
+        b = e % c; ae = (a*e) % N;
+        gel(vb, b+1) = gadd(gel(vb, b+1),
+                            gmul(mychareval(CHIvec,e), gel(vzN, ae + 1)));
       }
       for (u = 2; u < Na; u++)
-      { /* g(a*u,b/u) = chi(u) g(a,b) if u in (Z/NZ)^* */
+      { /* g(a*u,b/u) = chi(u) g(a,b) if u in (Z/NZ)^*; a | N */
         long b, au, ui = H[u];
-        GEN vu;
+        GEN vu, z;
         if (!ui) continue;
         au = a*u % N; if (!au) au = N;
-        if (lg(vb) == 1)
-          gel(va, au) = vb;
-        else
-        {
-          GEN z = mychareval(CHIvec,u);
-          gel(va, au) = vu = cgetg(c+1, t_VEC);
-          for (b = 0; b < c; b++) gel(vu, (b*ui % N) + 1) = gmul(z,gel(vb,b+1));
-        }
+        gel(va, au) = vu = cgetg(c+1, t_VEC);
+        z = mychareval(CHIvec,u);
+        for (b = 0; b < c; b++) gel(vu, (b*ui) % c + 1) = gmul(z,gel(vb,b+1));
       }
     }
   }
