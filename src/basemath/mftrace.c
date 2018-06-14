@@ -9863,7 +9863,7 @@ vgauss(ulong N, GEN CHI, long prec)
   return vc;
 }
 
-/* for testing: evec contains [N,g,h,u1/h,u2/h] */
+/* for testing: evec contains [(a,g),(b,g),h=(a,b,h),u1/h,u2/h] */
 static GEN
 Qcoeff(struct gammavec *gv, GEN Gc, GEN evec, long a, long b, long k, long l,
        long n)
@@ -9871,7 +9871,7 @@ Qcoeff(struct gammavec *gv, GEN Gc, GEN evec, long a, long b, long k, long l,
   long g = gv->g1, h, gh, ga, gb, n1, u1, u2;
   GEN S = gen_0;
   h = evec[3]; u1 = evec[4]; u2 = evec[5];
-  gh = g*h; ga = ugcd(a, g); gb = ugcd(b, g);
+  gh = g*h; ga = evec[1]; gb = evec[2];
   for (n1 = ga; n1 < n - 1; n1 += ga)
   {
     GEN divn1, divn2;
@@ -9885,7 +9885,7 @@ Qcoeff(struct gammavec *gv, GEN Gc, GEN evec, long a, long b, long k, long l,
       long m1 = divn1[j1]*ga;
       for (j2 = 1; j2 < lg(divn2); j2++)
       {
-        long j3, m2 = divn2[j2]*gb;
+        long m2 = divn2[j2]*gb;
         GEN t;
         if ((a*m2 - b*m1) % gh == 0)
         {
@@ -9894,18 +9894,62 @@ Qcoeff(struct gammavec *gv, GEN Gc, GEN evec, long a, long b, long k, long l,
           t = gmul(t, mulii(powuu(m1,l-1), powuu(m2,k-l-1)));
           S = gadd(S, t);
         }
-
         if ((a*m2 + b*m1) % gh == 0)
         {
           t = get_gauss(Gc,-(-a*n1/m1 * gv->Cgi + b*n2/m2),
                            gv->D * (-u1*m1+u2*m2));
           t = gmul(t, mulii(powuu(m1,l-1), powuu(m2,k-l-1)));
-          S = odd(l)? gsub(S,t): gadd(S, t);
+          S = odd(l)? gsub(S, t): gadd(S, t);
         }
       }
     }
   }
   return S;
+}
+
+/* abl contains [a,b,l]; VG contains vgauss. */
+GEN
+testQcoeff(GEN mf, GEN VG, GEN gamma, GEN abl, long lim, long prec)
+{
+  pari_sp ltop = avma;
+  struct gammavec gv;
+  GEN CHI = MF_get_CHI(mf), Gc, Vres, ro1, evec; 
+  long N = MF_get_N(mf), k = MF_get_k(mf);
+  long a = abl[1], b = abl[2], l = abl[3];
+  long g, ga, gb, h, u, v, up, u2;
+  long CgiD, Ng2, n;
+  if (gv.N != N) pari_err(e_MISC, "not the same N in testQcoeff");
+  CHI = mfcharinduce(CHI, N); 
+  get_gammavec(&gv, N, gamma);
+  CgiD = (gv.Cgi * gv.D)%N;
+  Ng2 = (gv.w1) * (gv.w1);
+  g = gv.g1; h = ugcd(ugcd(a, b), g);
+  ga = cbezout(a, g, &u, &v);
+  gb = ugcd(b, g);
+  h = cbezout(ga, b, &up, &u2);
+  evec = mkvecsmall5(ga, gb, h, (u*up)/h, u2/h);
+  Gc = gel(VG, g/h);
+  Vres = cgetg(lim + 2, t_VEC);
+  gel(Vres, 1) = gen_0;
+  ro1 = grootsof1(N, prec);
+  for (n = 1; n <= lim; n++)
+  {
+    if (n%h) gel(Vres, n + 1) = gen_0;
+    else
+    {
+      GEN tmp = Qcoeff(&gv, Gc, evec, a, b, k, l, n);
+      tmp = gmul(tmp, gel(ro1, ((CgiD*n)%N) + 1));
+      gel(Vres, n + 1) = gdivgs(tmp, Ng2);
+    }
+  }
+  return gerepilecopy(ltop, Vres);
+}
+
+GEN
+testvgauss(GEN mf, long prec)
+{
+  pari_sp ltop = avma;
+  return gerepilecopy(ltop, vgauss(MF_get_N(mf), MF_get_CHI(mf), prec));
 }
 
 static GEN
