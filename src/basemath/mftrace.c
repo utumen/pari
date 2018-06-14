@@ -9863,6 +9863,37 @@ vgauss(ulong N, GEN CHI, long prec)
   return vc;
 }
 
+/* for testing: evec contains [N,g,h,u1,u2] */
+static GEN
+Qcoeff(GEN Gc, GEN evec, long a, long b, long n)
+{
+  GEN S;
+  long N, g, h, gsurh, gh, ga, gb, n1, n2, u1, u2;
+  N = evec[1]; g = evec[2]; h = evec[3];
+  u1 = evec[4]; u2 = evec[5];
+  gsurh = g/h; gh = g*h;
+  ga = ugcd(a, g); gb = ugcd(b, g);
+  S = gen_0;
+  for (n1 = ga; n1 <= n - 1; n1 += ga)
+  {
+    GEN divn1, divn2;
+    long n1g, n2g, j1, j2;
+    n2 = n - n1;
+    if (n2 % gb) continue;
+    n1g = n1/ga; n2g = n2/gb;
+    divn1 = mydivisorsu(n1g); divn2 = mydivisorsu(n2g);
+    for (j1 = 1; j1 < lg(divn1); j1++)
+    {
+      m1 = divn1[j1]*ga;
+      for (j2 = 1; j2 < lg(divn2); j2++)
+      {
+        m2 = divn2[j2]*gb;
+        if ((a*m2 - b*m1) % gh) continue;
+        
+        
+  
+
+
 static GEN
 QabV_to_cxX(GEN v, GEN ro1)
 {
