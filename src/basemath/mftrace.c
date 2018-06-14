@@ -9824,7 +9824,7 @@ static GEN
 vgauss(ulong N, GEN CHI, long prec)
 {
   GEN vc, vzN, CHIvec, H, D = mydivisorsu(N);
-  long i, F = mfcharconductor(CHI), lD = lg(D);
+  long i, lD = lg(D);
   vc = const_vec(N, cgetg(1,t_VEC));
   vzN = grootsof1(N, prec);
   CHIvec = mfcharcxinit(CHI, prec);
@@ -9863,36 +9863,50 @@ vgauss(ulong N, GEN CHI, long prec)
   return vc;
 }
 
-/* for testing: evec contains [N,g,h,u1,u2] */
+/* for testing: evec contains [N,g,h,u1/h,u2/h] */
 static GEN
-Qcoeff(GEN Gc, GEN evec, long a, long b, long n)
+Qcoeff(struct gammavec *gv, GEN Gc, GEN evec, long a, long b, long k, long l,
+       long n)
 {
-  GEN S;
-  long N, g, h, gsurh, gh, ga, gb, n1, n2, u1, u2;
-  N = evec[1]; g = evec[2]; h = evec[3];
-  u1 = evec[4]; u2 = evec[5];
-  gsurh = g/h; gh = g*h;
-  ga = ugcd(a, g); gb = ugcd(b, g);
-  S = gen_0;
-  for (n1 = ga; n1 <= n - 1; n1 += ga)
+  long g = gv->g1, h, gh, ga, gb, n1, u1, u2;
+  GEN S = gen_0;
+  h = evec[3]; u1 = evec[4]; u2 = evec[5];
+  gh = g*h; ga = ugcd(a, g); gb = ugcd(b, g);
+  for (n1 = ga; n1 < n - 1; n1 += ga)
   {
     GEN divn1, divn2;
-    long n1g, n2g, j1, j2;
+    long n2, n1g, n2g, j1, j2;
     n2 = n - n1;
     if (n2 % gb) continue;
-    n1g = n1/ga; n2g = n2/gb;
-    divn1 = mydivisorsu(n1g); divn2 = mydivisorsu(n2g);
+    n1g = n1/ga; divn1 = mydivisorsu(n1g);
+    n2g = n2/gb; divn2 = mydivisorsu(n2g);
     for (j1 = 1; j1 < lg(divn1); j1++)
     {
-      m1 = divn1[j1]*ga;
+      long m1 = divn1[j1]*ga;
       for (j2 = 1; j2 < lg(divn2); j2++)
       {
-        m2 = divn2[j2]*gb;
-        if ((a*m2 - b*m1) % gh) continue;
-        
-        
-  
+        long j3, m2 = divn2[j2]*gb;
+        GEN t;
+        if ((a*m2 - b*m1) % gh == 0)
+        {
+          t = get_gauss(Gc,-(a*n1/m1 * gv->Cgi + b*n2/m2),
+                           gv->D * (u1*m1+u2*m2));
+          t = gmul(t, mulii(powuu(m1,l-1), powuu(m2,k-l-1)));
+          S = gadd(S, t);
+        }
 
+        if ((a*m2 + b*m1) % gh == 0)
+        {
+          t = get_gauss(Gc,-(-a*n1/m1 * gv->Cgi + b*n2/m2),
+                           gv->D * (-u1*m1+u2*m2));
+          t = gmul(t, mulii(powuu(m1,l-1), powuu(m2,k-l-1)));
+          S = odd(l)? gsub(S,t): gadd(S, t);
+        }
+      }
+    }
+  }
+  return S;
+}
 
 static GEN
 QabV_to_cxX(GEN v, GEN ro1)
