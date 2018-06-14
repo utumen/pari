@@ -9811,13 +9811,14 @@ QV_RgV_dotproduct(GEN x, GEN y)
 /* Return g(chi; a,b,c) = \sum_{e in (Z/N)^*, e=b (mod c)} chi(e) zeta_N^{a e},
  * where chi is a character mod N and c | N; Gc = vgauss(N,CHI)[c] */
 static GEN
-get_gauss(GEN Gc, ulong a, ulong b)
+get_gauss(GEN Gc, long a, long b)
 {
-  long N = lg(Gc)-1;
+  long c, N = lg(Gc)-1;
   GEN Ga;
-  a %= N; if (!a) a = N;
-  Ga = gel(Gc,a);
-  return (lg(Ga) == 1)? gen_0: gel(Ga, b+1);
+  a %= N;
+  if (!a) a = N; else if (a < 0) a += N;
+  Ga = gel(Gc,a); c = lg(Ga)-1;
+  return c? gel(Ga, smodss(b,c)+1): gen_0;
 }
 /* Compute g(chi; a,b,c) for all c | N, all a | N and all b mod c */
 static GEN
@@ -9870,9 +9871,9 @@ Qcoeff(struct gammavec *gv, GEN Gc, GEN evec, long a, long b, long k, long l,
 {
   long g = gv->g1, h, gh, ga, gb, n1, u1, u2;
   GEN S = gen_0;
-  h = evec[3]; u1 = evec[4]; u2 = evec[5];
-  gh = g*h; ga = evec[1]; gb = evec[2];
-  for (n1 = ga; n1 < n - 1; n1 += ga)
+  ga = evec[1]; gb = evec[2]; h = evec[3]; u1 = evec[4]; u2 = evec[5];
+  gh = g*h;
+  for (n1 = ga; n1 < n-1; n1 += ga)
   {
     GEN divn1, divn2;
     long n2, n1g, n2g, j1, j2;
@@ -9913,36 +9914,31 @@ testQcoeff(GEN mf, GEN VG, GEN gamma, GEN abl, long lim, long prec)
 {
   pari_sp ltop = avma;
   struct gammavec gv;
-  GEN CHI = MF_get_CHI(mf), Gc, Vres, ro1, evec; 
+  GEN CHI = MF_get_CHI(mf), Gc, Vres, ro1, evec;
   long N = MF_get_N(mf), k = MF_get_k(mf);
   long a = abl[1], b = abl[2], l = abl[3];
   long g, ga, gb, h, u, v, up, u2;
   long CgiD, Ng2, n;
-  if (gv.N != N) pari_err(e_MISC, "not the same N in testQcoeff");
-  CHI = mfcharinduce(CHI, N); 
+  CHI = mfcharinduce(CHI, N);
   get_gammavec(&gv, N, gamma);
   CgiD = (gv.Cgi * gv.D)%N;
-  Ng2 = (gv.w1) * (gv.w1);
+  Ng2 = gv.w1 * gv.w1;
   g = gv.g1; h = ugcd(ugcd(a, b), g);
   ga = cbezout(a, g, &u, &v);
   gb = ugcd(b, g);
   h = cbezout(ga, b, &up, &u2);
   evec = mkvecsmall5(ga, gb, h, (u*up)/h, u2/h);
   Gc = gel(VG, g/h);
-  Vres = cgetg(lim + 2, t_VEC);
-  gel(Vres, 1) = gen_0;
   ro1 = grootsof1(N, prec);
-  for (n = 1; n <= lim; n++)
+  Vres = const_vec(lim+1, gen_0);
+  for (n = h; n <= lim; n+=h)
   {
-    if (n%h) gel(Vres, n + 1) = gen_0;
-    else
-    {
-      GEN tmp = Qcoeff(&gv, Gc, evec, a, b, k, l, n);
-      tmp = gmul(tmp, gel(ro1, ((CgiD*n)%N) + 1));
-      gel(Vres, n + 1) = gdivgs(tmp, Ng2);
-    }
+    pari_sp av = avma;
+    GEN t = Qcoeff(&gv, Gc, evec, a, b, k, l, n);
+    t = gmul(t, gel(ro1, ((CgiD*n)%N) + 1));
+    gel(Vres, n+1) = gerepileupto(av, gdivgs(t, Ng2));
   }
-  return gerepilecopy(ltop, Vres);
+  return gerepileupto(ltop, Vres);
 }
 
 GEN
