@@ -1,4 +1,4 @@
-  ***   Warning: new stack size = 70000000 (66.757 Mbytes).
+  ***   Warning: new stack size = 140000000 (133.514 Mbytes).
 
 [  "Factors" 0 0 0 0]
 
@@ -1536,4 +1536,4 @@ t, -6*t - 4, t + 2]
   ***   at top-level: mfgaloistype([4,1,-4],x)
   ***                 ^------------------------
   *** mfgaloistype: incorrect type in mfgaloistype (t_POL).
-Total time spent: 10301
+Total time spent: 12220
