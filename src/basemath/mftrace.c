@@ -9996,9 +9996,9 @@ mkMgamma(struct gammavec *gv, long k, GEN CHIvec, GEN vj, long lim, long a0,
 {
   long j, lvj = lg(vj), N = gv->N, LIM = a0 + lim*H, maxA = (N <= 2)? 1: N/2;
   GEN ro1 = grootsof1(gv->w1, prec), M = cgetg(lvj, t_VEC);
-  GEN vFKab, vFK = cgetg(k+1, t_VEC), vvmk = cgetg(k+1, t_VEC);
+  GEN vFKa0, vFK = cgetg(k+1, t_VEC), vvmk = cgetg(k+1, t_VEC);
 
-  vFKab = const_vec(N*N,NULL);
+  vFKa0 = const_vec(N,NULL);
   for (j = 1; j <= k; j++) gel(vFK,j) = const_vec(N, NULL);
   switch(k)
   {
@@ -10017,19 +10017,22 @@ mkMgamma(struct gammavec *gv, long k, GEN CHIvec, GEN vj, long lim, long a0,
       for (S = NULL, A = 1; A <= maxA; A++)
       {
         GEN s, chiA = mychareval(CHIvec,A);
-        long Aa, Ab, iab;
+        long Aa, Ab;
 
         if (isintzero(chiA)) continue;
         Aa = Fl_mul(A,a,N);
-        Ab = Fl_mul(A,b,N); iab = Aa*N + Ab + 1;
-        s = gel(vFKab, iab);
+        Ab = Fl_mul(A,b,N);
+        s = b? NULL: gel(vFKa0, Aa+1); /* very few collisions for b != 0 */
         if (!s)
         {
           pari_sp av2 = avma;
           s = FKabgamma_i(gv, k, Aa, Ab, lim,a0,H, gel(vvmk,k));
           s = QabV_to_cxX(s, ro1);
-          gel(vFKab, iab) = s = gerepilecopy(av2, s);
-          av = avma;
+          if (!b)
+          {
+            gel(vFKa0, Aa+1) = s = gerepilecopy(av2, s);
+            av = avma;
+          }
         }
         if (!isint1(chiA)) s = RgX_Rg_mul(s, chiA);
         S = gerepileupto(av, S? RgX_add(S, s): s);
