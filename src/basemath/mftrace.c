@@ -10080,7 +10080,11 @@ mkMgamma(struct gammavec *gv, long k, GEN CHIvec, GEN vj, long lim, long a0,
     GEN S, c = gel(vj, j);
     long A, l = c[1], a = c[2], b = c[3];
     /* next basis stage if l increases */
-    if (l != oldl) { clonereset(va); clonereset(vb); oldl = l; }
+    if (l != oldl)
+    {
+      clonereset(va); clonereset(vb);
+      oldl = l; if (l == k-l) va = vb;
+    }
     for (S = NULL, A = 1; A <= maxA; A++)
     {
       GEN s, t, chiA = mychareval(CHIvec,A);
@@ -10130,7 +10134,7 @@ mkMgamma(struct gammavec *gv, long k, GEN CHIvec, GEN vj, long lim, long a0,
     }
     gel(M, j) = gerepilecopy(av, RgX_to_RgC(S, lim + 1));
   }
-  if (oldl) { clonereset(va); clonereset(vb); }
+  if (oldl) { clonereset(va); if (vb != va) clonereset(vb); }
   return M;
 }
 
