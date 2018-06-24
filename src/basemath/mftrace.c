@@ -10053,7 +10053,7 @@ mkMgamma(struct gammavec *gv, GEN B, long k, GEN CHIvec, GEN vj, long lim,
   pari_sp av0;
   long j, lvj = lg(vj), N = gv->N, LIM = a0 + lim*H, maxA = (N <= 2)? 1: N/2;
   GEN ro1 = grootsof1(gv->w1, prec);
-  GEN va, vb, vvmk = cgetg(k+1, t_VEC), C = NULL;
+  GEN vb, vvmk = cgetg(k+1, t_VEC), C = NULL;
 
   switch(k)
   {
@@ -10063,7 +10063,6 @@ mkMgamma(struct gammavec *gv, GEN B, long k, GEN CHIvec, GEN vj, long lim,
     case 0: break;
   }
   for (j = 4; j <= k; j++) gel(vvmk,j) = vecpowuu_next(gel(vvmk,j-1));
-  va = const_vec(N,NULL);
   vb = const_vec(N,NULL);
   av0 = avma;
   for (j = 1; j < lvj; j++)
