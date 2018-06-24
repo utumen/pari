@@ -9693,7 +9693,7 @@ static GEN
 sbngenga(struct gammavec *gv, struct sbn *sb, long n)
 {
   GEN V, Dn, vmk = sb->vmk;
-  long k = sb->k, N = gv->N, DN = gv->D, Ng = gv->w1, Cgi = gv->Cgi, i, lD;
+  long k = sb->k, DN = gv->D, Ng = gv->w1, Cgi = gv->Cgi, i, lD;
   long j = sb->j, gj = sb->gj, Baj = sb->Baj;
   V = zerovec(Ng);
   Dn = mydivisorsu(n); lD = lg(Dn);
