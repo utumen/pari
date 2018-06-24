@@ -9702,21 +9702,19 @@ sbngenga(struct gammavec *gv, long k, GEN vmk, long a, long b, long n, GEN gjk)
     long ind, d = Dn[i], md = Dn[lD-i];
     long qm = get_q(DN*d + mbNjhg, md + mAaj, j, gj, Ng, Cgi);
     long qp = get_q(DN*d + bNjhg,  md + Aaj,  j, gj, Ng, Cgi);
-    GEN dk;
-    if (qm < 0 && qp < 0) continue;
-    dk = gel(vmk, d); /* d^(k-1) */
     if (qm >= 0)
     {
       ind = (Baj*d + qm)%Ng;
-      gel(V, ind+1) = addii(gel(V, ind+1), dk);
+      gel(V, ind+1) = addii(gel(V, ind+1), gel(vmk, d)); /* + d^(k-1) */
     }
     if (qp >= 0)
     {
+      GEN dk = gel(vmk, d);
       ind = (-Baj*d + qp)%Ng; if (ind < 0) ind += Ng;
       gel(V, ind+1) = odd(k)? subii(gel(V, ind+1), dk): addii(gel(V, ind+1), dk);
     }
   }
-  V = gdiv(V, gjk);
+  if (gjk) V = gdiv(V, gjk);
   if (k == 2 && b % h == 0 && n % Ng == 0)
     gel(V, 1) = gadd(gel(V, 1), gdivgs(gmulsg(-2*h, mysumdivku(n/Ng,1)), g));
   return V;
@@ -9772,9 +9770,9 @@ static GEN
 FKabgamma_i(struct gammavec *gv, long k, long a, long b,
   long lim, long a0, long H, GEN vmk)
 {
-  long g = gv->g1, N = gv->N, h = cgcd(a, N), j = cgcd(a, g), n = j*N / (g*h);
-  long anH;
-  GEN W = cgetg(lim + 2, t_VEC), M = n == 1? gen_1: powuu(n, k-1);
+  long g = gv->g1, N = gv->N, h = cgcd(a, N), j = cgcd(a, g);
+  long anH, n = j*gv->w1 / h; /* = j*N / g*h */
+  GEN W = cgetg(lim + 2, t_VEC), M = n == 1 || k == 1? NULL: powuu(n, k-1);
   if (a0 == 0) { gel(W,1) = sb0genga(gv, k, a, b); a0 = H; n = 1; } else n = 0;
   for (anH = a0; n <= lim; anH += H, n++)
     gel(W, n+1) = sbngenga(gv, k, vmk, a, b, anH, M);
