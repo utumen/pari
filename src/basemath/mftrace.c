@@ -9684,7 +9684,7 @@ get_q(long a1, long a2, long j, long gj, long Ng, long Cgi)
   if (a1 % j || a2 % gj) return -1;
   return ((a1/j) % Ng) * (((a2/gj) * Cgi) % Ng);
 }
-/* returns s(gn), gjk = (j*N/(g*h))^(k-1) or NULL (= 1) */
+/* returns w1 * s(gn), gjk = (j*N/(g*h))^(k-1) or NULL (= 1) */
 static GEN
 sbngenga(struct gammavec *gv, long k, GEN vmk, long a, long b, long n, GEN gjk)
 {
@@ -9716,14 +9716,13 @@ sbngenga(struct gammavec *gv, long k, GEN vmk, long a, long b, long n, GEN gjk)
       gel(V, ind+1) = odd(k)? subii(gel(V, ind+1), dk): addii(gel(V, ind+1), dk);
     }
   }
-  if (Ng != 1) gjk = mulsi(Ng, gjk);
   V = gdiv(V, gjk);
   if (k == 2 && b % h == 0 && n % Ng == 0)
-    gel(V, 1) = gadd(gel(V, 1), gdivgs(gmulsg(-2, mysumdivku(n/Ng,1)), N/h));
+    gel(V, 1) = gadd(gel(V, 1), gdivgs(gmulsg(-2*h, mysumdivku(n/Ng,1)), g));
   return V;
 }
 
-/* gives s(0) */
+/* gives w1 * s(0) */
 static GEN
 sb0genga(struct gammavec *gv, long k, long a, long b)
 {
@@ -9763,13 +9762,12 @@ sb0genga(struct gammavec *gv, long k, long a, long b)
         gel(V, ind+1) = gadd(gel(V, ind+1), coe);
       }
   }
-  if (Ng != 1) V = gdivgs(V, Ng);
   if (k == 2 && b % h == 0)
-    gel(V, 1) = gadd(gel(V, 1), sstoQ(1, 12*N/h));
+    gel(V, 1) = gadd(gel(V, 1), sstoQ(h, 12*g));
   return V;
 }
 
-/* indices a0 + n*H, n = 0..lim */
+/* indices a0 + n*H, n = 0..lim, return w1 * F(a,b) */
 static GEN
 FKabgamma_i(struct gammavec *gv, long k, long a, long b,
   long lim, long a0, long H, GEN vmk)
@@ -10065,7 +10063,8 @@ mkMgamma(struct gammavec *gv, GEN B, long k, GEN CHIvec, GEN vj, long lim,
 {
   pari_sp av0;
   long j, lvj = lg(vj), N = gv->N, LIM = a0 + lim*H, maxA = (N <= 2)? 1: N/2;
-  GEN ro1 = grootsof1(gv->w1, prec);
+  long g = gv->w1;
+  GEN ro1 = grootsof1(g, prec);
   GEN vb, vvmk = cgetg(k+1, t_VEC), C = NULL, C3 = NULL;
 
   switch(k)
@@ -10104,7 +10103,6 @@ mkMgamma(struct gammavec *gv, GEN B, long k, GEN CHIvec, GEN vj, long lim,
     S = RgX_Rg_mul(S, gel(B,j));
     C = gerepileupto(av0, C? RgX_add(C, S): S);
   }
-  if (C && gv->w1 != 1) C = gdivgs(C, gv->w1);
   clonereset(vb);
 
   for (; j < lvj; j++)
@@ -10185,11 +10183,16 @@ mkMgamma(struct gammavec *gv, GEN B, long k, GEN CHIvec, GEN vj, long lim,
     }
     clonereset(vb);
   }
-  if (C3)
+  /* C / g + C3 / g^2 */
+  if (g == 1)
+    C = C3? (C ? RgX_add(C,C3): C3): C;
+  else if (C3)
   {
-    if (gv->w1 != 1) C3 = gdivgs(C3, gv->w1 * gv->w1);
-    C = C? RgX_add(C, C3): C3;
+    C = C? RgX_add(gmulgs(C, g), C3): C3;
+    C = gdivgs(C, g * g);
   }
+  else
+    C = gdivgs(C, g);
   return RgX_to_RgC(C,lim+1);
 }
 
