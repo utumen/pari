@@ -9995,6 +9995,55 @@ clonereset(GEN v)
   long i, l = lg(v);
   for (i = 1; i < l; i++) if (gel(v,i)) { gunclone(gel(v,i)); gel(v,i) = NULL; }
 }
+/* Rewrite sum_{A,j} B_j chi(A) F_l(A * a_j) F_{k-l}(A * b_j), where
+ * j <= dim S_k, A in (Z/N)^*. As sum_{u,v} T[v,u] F_l(u) F_{k-l}(v) */
+static GEN
+FaFb_init(struct gammavec *gv, long *pj, GEN B, GEN CHIvec, GEN vj,
+         long LIM, GEN vvmk, GEN ro1, GEN vb)
+{
+  long i, j = *pj, k = lg(vvmk)-1, N = lg(vb)-1, lvj = lg(vj);
+  long oldl = gel(vj,j)[1], maxA = (N <= 2)? 1: N/2;
+  GEN vmk, T = cgetg(N+1, t_MAT);
+  k -= oldl; vmk = gel(vvmk, k);
+  for (i = 0; i < N; i++) gel(T,i+1) = const_col(N,NULL);
+  for (; j < lvj; j++)
+  {
+    GEN c = gel(vj, j);
+    long A, Aa, Ab, l = c[1], a = c[2], b = c[3];
+    if (l != oldl) break;
+    for (A = 1, Aa = a, Ab = b; A <= maxA; A++, Aa += a, Ab += b)
+    {
+      GEN s, t, chiA = mychareval(CHIvec,A);
+      if (Aa >= N) Aa -= N;
+      if (Ab >= N) Ab -= N;
+
+      if (isintzero(chiA)) continue;
+      if (k == oldl)
+      {
+        t = gel(vb, Aa+1);
+        if (!t)
+        {
+          pari_sp av = avma;
+          t = FKagamma_i(gv, k, Aa, LIM,0,1, vmk);
+          t = QabV_to_cxX(t, ro1);
+          gel(vb, Aa+1) = t = gclone(t); avma = av;
+        }
+      }
+      t = gel(vb, Ab+1);
+      if (!t)
+      {
+        pari_sp av = avma;
+        t = FKagamma_i(gv, k, Ab, LIM,0,1, vmk);
+        t = QabV_to_cxX(t, ro1);
+        gel(vb, Ab+1) = t = gclone(t); avma = av;
+      }
+      s = gmul(chiA, gel(B,j));
+      t = gcoeff(T, Ab+1, Aa+1);
+      gcoeff(T, Ab+1, Aa+1) = t? gadd(t, s): s;
+    }
+  }
+  *pj = j; return T;
+}
 
 /* M | gamma * B at indices a0 + n*H, n = 0 .. lim; H > a0 >= 0; H >= 1 */
 static GEN
@@ -10002,8 +10051,7 @@ mkMgamma(struct gammavec *gv, GEN B, long k, GEN CHIvec, GEN vj, long lim,
          long a0, long H, long prec)
 {
   pari_sp av0;
-  long lvj = lg(vj), N = gv->N, LIM = a0 + lim*H, maxA = (N <= 2)? 1: N/2;
-  long j, oldl;
+  long j, lvj = lg(vj), N = gv->N, LIM = a0 + lim*H, maxA = (N <= 2)? 1: N/2;
   GEN ro1 = grootsof1(gv->w1, prec);
   GEN va, vb, vvmk = cgetg(k+1, t_VEC), C = NULL;
 
@@ -10075,68 +10123,55 @@ mkMgamma(struct gammavec *gv, GEN B, long k, GEN CHIvec, GEN vj, long lim,
   }
   clonereset(vb);
 
-  oldl = (j < lvj)? gel(vj,j)[1]: 0;
-  for (     ; j < lvj; j++)
-  { /* third part of basis F_l(0,Aa) * F_{k-l}(0,Ab) */
-    GEN S, c = gel(vj, j);
-    long A, l = c[1], a = c[2], b = c[3];
-    /* next basis stage if l increases */
-    if (l != oldl)
+  while (j < lvj)
+  { /* third and last part of basis F_l(0,Aa) * F_{k-l}(0,Ab) */
+    long u, v, l = gel(vj,j)[1];
+    GEN T = FaFb_init(gv, &j, B, CHIvec, vj, LIM, vvmk, ro1, vb);
+    pari_sp av2 = avma;
+    for (u = 0; u < N; u++)
     {
-      clonereset(va); clonereset(vb);
-      oldl = l; if (l == k-l) va = vb;
-    }
-    for (S = NULL, A = 1; A <= maxA; A++)
-    {
-      GEN s, t, chiA = mychareval(CHIvec,A);
-      long Aa, Ab;
-
-      if (isintzero(chiA)) continue;
-      Ab = Fl_mul(A,b,N);
-      Aa = Fl_mul(A,a,N);
-      s = gel(va, Aa+1);
-      if (!s)
+      GEN s, t, Tu = gel(T,u+1);
+      for (v = 0, t = NULL; v < N; v++)
       {
-        pari_sp av2 = avma;
-        s = FKagamma_i(gv, l, Aa, LIM,0,1, gel(vvmk,l));
-        s = QabV_to_cxX(s, ro1); if (H > 1) s = RgX_splitting(s, H);
-        gel(va, Aa+1) = s = gclone(s); avma = av2;
+        if (gel(Tu,v+1))
+        {
+          GEN z = RgX_Rg_mul(gel(vb,v+1), gel(Tu,v+1));
+          t = t? RgX_add(t,z): z;
+        }
       }
-      t = gel(vb, Ab+1);
-      if (!t)
+      if (!t) continue;
+      if (l == k-l) s  = gel(vb, u+1);
+      else
       {
-        pari_sp av2 = avma;
-        t = FKagamma_i(gv, k-l, Ab, LIM,0,1, gel(vvmk,k-l));
-        t = QabV_to_cxX(t, ro1); if (H > 1) t = RgX_splitting(t, H);
-        gel(vb, Ab+1) = t = gclone(t); avma = av2;
+        s = FKagamma_i(gv, l, u, LIM,0,1, gel(vvmk,l));
+        s = QabV_to_cxX(s, ro1);
       }
-      if (H > 1)
+      if (H == 1) s = RgXn_mul(s, t, lim + 1);
+      else
       {
         long is;
-        GEN u = pol_0(0), v;
+        GEN z = NULL, v;
+        s = RgX_splitting(s, H);
+        t = RgX_splitting(t, H);
         for (is = 0; is <= a0; is++)
         {
           long it = a0 - is;
           v = RgXn_mul(gel(s,is+1), gel(t, it+1), lim + 1);
-          u = RgX_add(u, v);
+          z = z? RgX_add(z, v): v;
         }
         for (; is < H; is++)
         {
           long it = a0 - is + H;
           v = RgXn_mul(gel(s,is+1), gel(t, it+1), lim);
-          u = RgX_addmulXn_shallow(v, u, 1);
+          z = z? RgX_addmulXn_shallow(v, z, 1): RgX_shift_shallow(v, 1);
         }
-        s = u;
+        if (!z) continue;
+        s = z;
       }
-      else
-        s = RgXn_mul(s, t, lim + 1);
-      if (!isint1(chiA)) s = RgX_Rg_mul(s, chiA);
-      S = S? RgX_add(S, s): s;
+      C = gerepileupto(av2, C? RgX_add(C, s): s);
     }
-    S = RgX_Rg_mul(S, gel(B,j));
-    C = gerepileupto(av0, C? RgX_add(C, S): S);
+    clonereset(vb);
   }
-  if (oldl) { clonereset(va); if (vb != va) clonereset(vb); }
   return RgX_to_RgC(C,lim+1);
 }
 
