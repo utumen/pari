@@ -9684,24 +9684,24 @@ get_q(long a1, long a2, long j, long gj, long Ng, long Cgi)
   if (a1 % j || a2 % gj) return -1;
   return ((a1/j) % Ng) * (((a2/gj) * Cgi) % Ng);
 }
+struct sbn {
+  long k, h, j, gj, Aaj, mAaj, Baj, bNjhg, mbNjhg, dok2;
+  GEN vmk, gjk;
+};
 /* returns w1 * s(gn), gjk = (j*N/(g*h))^(k-1) or NULL (= 1) */
 static GEN
-sbngenga(struct gammavec *gv, long k, GEN vmk, long a, long b, long n, GEN gjk)
+sbngenga(struct gammavec *gv, struct sbn *sb, long n)
 {
-  GEN V, Dn;
-  long N = gv->N, AN = gv->A, DN = gv->D;
-  long g = gv->g1, Ng = gv->w1;
-  long Cgi = gv->Cgi, B = gv->B, i, lD;
-  long h = cgcd(a, N), j = cgcd(a, g), gj = g/j;
-  long Aaj = (AN*a/j)%N, Baj = (B*(a/j))%Ng, mAaj = N - Aaj;
-  long Njhg = N/(h*gj), bNjhg = (b*Njhg)%N, mbNjhg = N - bNjhg;
+  GEN V, Dn, vmk = sb->vmk;
+  long k = sb->k, N = gv->N, DN = gv->D, Ng = gv->w1, Cgi = gv->Cgi, i, lD;
+  long j = sb->j, gj = sb->gj, Baj = sb->Baj;
   V = zerovec(Ng);
   Dn = mydivisorsu(n); lD = lg(Dn);
   for (i = 1; i < lD; i++)
   {
     long ind, d = Dn[i], md = Dn[lD-i];
-    long qm = get_q(DN*d + mbNjhg, md + mAaj, j, gj, Ng, Cgi);
-    long qp = get_q(DN*d + bNjhg,  md + Aaj,  j, gj, Ng, Cgi);
+    long qm = get_q(DN*d + sb->mbNjhg, md + sb->mAaj, j, gj, Ng, Cgi);
+    long qp = get_q(DN*d + sb->bNjhg,  md + sb->Aaj,  j, gj, Ng, Cgi);
     if (qm >= 0)
     {
       ind = (Baj*d + qm)%Ng;
@@ -9714,9 +9714,36 @@ sbngenga(struct gammavec *gv, long k, GEN vmk, long a, long b, long n, GEN gjk)
       gel(V, ind+1) = odd(k)? subii(gel(V, ind+1), dk): addii(gel(V, ind+1), dk);
     }
   }
-  if (gjk) V = gdiv(V, gjk);
-  if (k == 2 && b % h == 0 && n % Ng == 0)
-    gel(V, 1) = gadd(gel(V, 1), gdivgs(gmulsg(-2*h, mysumdivku(n/Ng,1)), g));
+  if (sb->gjk) V = gdiv(V, sb->gjk);
+  if (sb->dok2 && n % Ng == 0)
+    gel(V,1) = gadd(gel(V,1), gdivgs(gmulsg(-2*sb->h, mysumdivku(n/Ng,1)), gv->g1));
+  return V;
+}
+/* get_q when g = 1 */
+static long
+get_q1(long a1, long a2, long N, long Cgi)
+{ return (a1 % N) * ((a2 * Cgi) % N); }
+/* sbngenga when g = 1 */
+static GEN
+sbngenga1(struct gammavec *gv, struct sbn *sb, long n)
+{
+  long k = sb->k, N = gv->N, DN = gv->D, Cgi = gv->Cgi, Baj = sb->Baj, i, lD;
+  GEN Dn, vmk = sb->vmk, V = zerovec(N);
+  Dn = mydivisorsu(n); lD = lg(Dn);
+  for (i = 1; i < lD; i++)
+  {
+    long ind, d = Dn[i], md = Dn[lD-i];
+    long qm = get_q1(DN*d + sb->mbNjhg, md + sb->mAaj, N, Cgi);
+    long qp = get_q1(DN*d + sb->bNjhg,  md + sb->Aaj,  N, Cgi);
+    GEN dk = gel(vmk, d);
+    ind = (Baj*d + qm)%N;
+    gel(V, ind+1) = addii(gel(V, ind+1), dk); /* + d^(k-1) */
+    ind = (-Baj*d + qp)%N; if (ind < 0) ind += N;
+    gel(V, ind+1) = odd(k)? subii(gel(V, ind+1), dk): addii(gel(V, ind+1), dk);
+  }
+  if (sb->gjk) V = gdiv(V, sb->gjk);
+  if (sb->dok2 && n % N == 0)
+    gel(V, 1) = gadd(gel(V, 1), gmulsg(-2*sb->h, mysumdivku(n/N,1)));
   return V;
 }
 
@@ -9771,11 +9798,38 @@ FKabgamma_i(struct gammavec *gv, long k, long a, long b,
   long lim, long a0, long H, GEN vmk)
 {
   long g = gv->g1, N = gv->N, h = cgcd(a, N), j = cgcd(a, g);
-  long anH, n = j*gv->w1 / h; /* = j*N / g*h */
-  GEN W = cgetg(lim + 2, t_VEC), M = n == 1 || k == 1? NULL: powuu(n, k-1);
+  long Njhg, anH, n = j*gv->w1 / h; /* = j*N / g*h */
+  GEN W = cgetg(lim + 2, t_VEC);
+  struct sbn sb;
+  sb.vmk = vmk;
+  sb.gjk = (n == 1 || k == 1)? NULL: powuu(n, k-1);
   if (a0 == 0) { gel(W,1) = sb0genga(gv, k, a, b); a0 = H; n = 1; } else n = 0;
-  for (anH = a0; n <= lim; anH += H, n++)
-    gel(W, n+1) = sbngenga(gv, k, vmk, a, b, anH, M);
+  sb.k = k;
+  sb.h = h = cgcd(a, N);
+  sb.j  = j;
+  sb.dok2 = (k == 2 && b % h == 0);
+  if (g == 1)
+  {
+    sb.gj = 1;
+    sb.Aaj = gv->A*a % N;
+    sb.Baj = gv->B*a % N;
+    sb.mAaj = N - sb.Aaj;
+    Njhg = N/h;
+    sb.bNjhg = (b*Njhg)%N,
+    sb.mbNjhg = N - sb.bNjhg;
+    for (anH=a0; n <= lim; anH += H, n++) gel(W, n+1) = sbngenga1(gv, &sb, anH);
+  }
+  else
+  {
+    sb.gj = g / j;
+    sb.Aaj = (gv->A*(a/j))%N;
+    sb.Baj = (gv->B*(a/j)) % gv->w1;
+    sb.mAaj = N - sb.Aaj;
+    Njhg = N/(h*sb.gj);
+    sb.bNjhg = (b*Njhg)%N,
+    sb.mbNjhg = N - sb.bNjhg;
+    for (anH=a0; n <= lim; anH += H, n++) gel(W, n+1) = sbngenga(gv, &sb, anH);
+  }
   return W;
 }
 GEN
