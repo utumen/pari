@@ -10124,7 +10124,7 @@ mkMgamma(struct gammavec *gv, GEN B, long k, GEN CHIvec, GEN vj, long lim,
   clonereset(vb);
 
   while (j < lvj)
-  { /* third and last part of basis F_l(0,Aa) * F_{k-l}(0,Ab) */
+  { /* third and last part of basis F_l(0,a) * F_{k-l}(0,b) */
     long u, v, l = gel(vj,j)[1];
     GEN T = FaFb_init(gv, &j, B, CHIvec, vj, LIM, vvmk, ro1, vb);
     pari_sp av2 = avma;
