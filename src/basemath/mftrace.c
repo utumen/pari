@@ -9792,18 +9792,32 @@ FKabgamma(long N, long k, long a, long b, GEN gamma, long lim)
   return gerepilecopy(av, FKabgamma_i(&gv, k, a, b, lim,0,1, vmk));
 }
 
-/* much faster than RgV_dotproduct if x is sparse with rational entries */
+/* much faster than RgV_dotproduct: x is sparse with rational entries
+ * and y contains all N-th roots of 1 */
 static GEN
-QV_RgV_dotproduct(GEN x, GEN y)
+Qab_to_cx(GEN x, GEN y)
 {
   pari_sp av = avma;
-  long i, lx = lg(x);
-  GEN z;
-  if (lx == 1) return gen_0;
-  z = gen_0;
-  for (i=1; i<lx; i++)
-    if (!isintzero(gel(x,i))) z = gadd(z, gmul(gel(x,i), gel(y,i)));
-  return gerepileupto(av,z);
+  long i, N = lg(x)-1, N2 = N >> 1;
+  GEN t = isintzero(gel(x,1))? gen_0: gcopy(gel(x,1));
+  if (!odd(N)) N2--;
+  for (i = 1; i <= N2; i++)
+  { /* a * z^i + b * z^(N-i) = (a+b) Re(z^i) + Ι (a-b) Im(z^i) */
+    GEN a = gel(x,i+1), b = gel(x,N-i+1);
+    if (isintzero(a)) a = NULL;
+    if (isintzero(b)) b = NULL;
+    if (a && b)
+    {
+      GEN c = gadd(a,b), d = gsub(a,b), z = gel(y,i+1);
+      t = gadd(t, mkcomplex(gmul(c, real_i(z)), gmul(d, imag_i(z))));
+    }
+    else if (a)
+    { GEN z = gel(y,i+1); t = gadd(t, gmul(a, z)); }
+    else if (b)
+    { GEN zb = gel(y,N-i+1); t = gadd(t, gmul(b, zb)); }
+  }
+  if (!odd(N) && !isintzero(gel(x,i+1))) t = gsub(t, gel(x,i+1));
+  return gerepileupto(av,t);
 }
 
 /* Return g(chi; a,b,c) = \sum_{e in (Z/N)^*, e=b (mod c)} chi(e) zeta_N^{a e},
@@ -9951,7 +9965,7 @@ QabV_to_cxX(GEN v, GEN ro1)
 {
   long i, l = lg(v);
   GEN w = cgetg(l+1, t_POL); w[1] = evalvarn(0)|evalsigne(1);
-  for (i = 1; i < l; i++) gel(w,i+1) = QV_RgV_dotproduct(gel(v,i), ro1);
+  for (i = 1; i < l; i++) gel(w,i+1) = Qab_to_cx(gel(v,i), ro1);
   return normalizepol_lg(w, l+1);
 }
 
