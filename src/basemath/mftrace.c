@@ -9602,8 +9602,8 @@ sa0ga(struct gammavec *gv, long k, long a)
       if (agC) agC = Ng - agC;
       for (m = 1; m < Ng; m++)
       {
-        long ind = (m*agC)%Ng;
-        gel(V, ind+1) = gadd(gel(V, ind+1), gsub(ghalf, sstoQ(m, Ng)));
+        long ind = (m*agC)%Ng; /* += 1/2 - m / Ng */
+        gel(V, ind+1) = gadd(gel(V, ind+1), sstoQ(Ng - 2*m, 2*Ng));
       }
     }
   }
