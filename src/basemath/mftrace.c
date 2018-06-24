@@ -9550,7 +9550,7 @@ mfeisensteindec(GEN mf, GEN F)
   return gerepileupto(av, B);
 }
 
-/* F_k(\G_1(N);a)|_k\ga, 0 <= a < N, minusa = N-a */
+/* Ng * ( F_k(\G_1(N);a)|_k\ga )[n], 0 <= a < N */
 static GEN
 sanga(struct gammavec *gv, long k, GEN vmk, long a, long n)
 {
@@ -9579,11 +9579,10 @@ sanga(struct gammavec *gv, long k, GEN vmk, long a, long n)
       gel(V, ind+1) = odd(k)? subii(gel(V, ind+1), mk): addii(gel(V, ind+1), mk);
     }
   }
-  if (Ng != 1) V = gdivgs(V, Ng);
   return V;
 }
 
-/* polk contains -g^{k-1}B_k(X/g)/k */
+/* polk contains -g^{k-1}B_k(X/g)/k. Return Ng * a0 */
 static GEN
 sa0ga(struct gammavec *gv, long k, long a)
 {
@@ -9608,11 +9607,10 @@ sa0ga(struct gammavec *gv, long k, long a)
       }
     }
   }
-  if (Ng != 1) V = gdivgs(V, Ng);
   return V;
 }
 
-/* 0 <= a < N */
+/* 0 <= a < N, return  Ng * F_k(\G_1(N);a)|_k\ga )[0..lim] */
 static GEN
 FKagamma_i(struct gammavec *gv, long k, long a, long lim, long a0, long H,
            GEN vmk)
@@ -9974,6 +9972,7 @@ E1ga(struct gammavec *gv, GEN CHIvec, long lim, long a0, long H, long prec)
     if (!isint1(chiA)) s = RgX_Rg_mul(s, chiA);
     S = S? RgX_add(S, s): s;
   }
+  if (Ng != 1) S = gdivgs(S, Ng);
   return RgX_to_RgC(S, lim + 1);
 }
 static GEN
@@ -10053,7 +10052,7 @@ mkMgamma(struct gammavec *gv, GEN B, long k, GEN CHIvec, GEN vj, long lim,
   pari_sp av0;
   long j, lvj = lg(vj), N = gv->N, LIM = a0 + lim*H, maxA = (N <= 2)? 1: N/2;
   GEN ro1 = grootsof1(gv->w1, prec);
-  GEN vb, vvmk = cgetg(k+1, t_VEC), C = NULL;
+  GEN vb, vvmk = cgetg(k+1, t_VEC), C = NULL, C3 = NULL;
 
   switch(k)
   {
@@ -10091,6 +10090,7 @@ mkMgamma(struct gammavec *gv, GEN B, long k, GEN CHIvec, GEN vj, long lim,
     S = RgX_Rg_mul(S, gel(B,j));
     C = gerepileupto(av0, C? RgX_add(C, S): S);
   }
+  if (C && gv->w1 != 1) C = gdivgs(C, gv->w1);
   clonereset(vb);
 
   for (; j < lvj; j++)
@@ -10167,9 +10167,14 @@ mkMgamma(struct gammavec *gv, GEN B, long k, GEN CHIvec, GEN vj, long lim,
         if (!z) continue;
         s = z;
       }
-      C = gerepileupto(av2, C? RgX_add(C, s): s);
+      C3 = C3? gerepileupto(av2, RgX_add(C3, s)): s;
     }
     clonereset(vb);
+  }
+  if (C3)
+  {
+    if (gv->w1 != 1) C3 = gdivgs(C3, gv->w1 * gv->w1);
+    C = C? RgX_add(C, C3): C3;
   }
   return RgX_to_RgC(C,lim+1);
 }
