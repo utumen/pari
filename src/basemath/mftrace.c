@@ -9622,61 +9622,6 @@ FKagamma_i(struct gammavec *gv, long k, long a, long lim, long a0, long H,
     gel(W, n+1) = sanga(gv, k, vmk, a, anH);
   return W;
 }
-GEN
-FKagamma(long N, long k, long a, GEN gamma, long lim)
-{
-  pari_sp av = avma;
-  GEN vmk = vecpowuu(lim,k-1);
-  struct gammavec gv;
-  get_gammavec(&gv, N, gamma);
-  return gerepilecopy(av, FKagamma_i(&gv, k, a, lim,0,1, vmk));
-}
-
-static GEN
-myprodmod(GEN V1, GEN V2)
-{
-  GEN V;
-  long N = lg(V1) - 1, n;
-  if (lg(V2) != N+1) pari_err_BUG("myprodmod [different lengths]");
-  V = cgetg(N+1, t_VEC);
-  for (n = 0; n < N; n++)
-  {
-    GEN S = gen_0;
-    long m1;
-    for (m1 = 0; m1 < N; m1++)
-    {
-      long m2 = (m1 <= n) ? n - m1 : N + n - m1;
-      S = gadd(S, gmul(gel(V1, m1+1), gel(V2, m2 +1)));
-    }
-    gel(V, n + 1) = S;
-  }
-  return V;
-}
-
-static GEN
-myprodfkmod(GEN W1, GEN W2)
-{
-  long lim = minss(lg(W1) - 2, lg(W2) - 2), n;
-  GEN V = cgetg(lim + 2, t_VEC);
-  for (n = 0; n <= lim; n++)
-  {
-    GEN S = gen_0;
-    long m;
-    for (m = 0; m <= n; m++)
-      S = gadd(S, myprodmod(gel(W1, m+1), gel(W2, n-m+1)));
-    gel(V, n + 1) = S;
-  }
-  return V;
-}
-
-GEN
-FKaprodbgamma(long N, long k, long a, long b, GEN gamma, long lim)
-{
-  pari_sp ltop = avma;
-  GEN W1 = FKagamma(N, k, a, gamma, lim);
-  GEN W2 = FKagamma(N, k, b, gamma, lim);
-  return gerepilecopy(ltop, myprodfkmod(W1, W2));
-}
 
 static long
 get_q(long a1, long a2, long j, long gj, long Ng, long Cgi)
@@ -9832,15 +9777,6 @@ FKabgamma_i(struct gammavec *gv, long k, long a, long b,
   }
   return W;
 }
-GEN
-FKabgamma(long N, long k, long a, long b, GEN gamma, long lim)
-{
-  pari_sp av = avma;
-  GEN vmk = vecpowuu(lim, k-1);
-  struct gammavec gv;
-  get_gammavec(&gv, N, gamma);
-  return gerepilecopy(av, FKabgamma_i(&gv, k, a, b, lim,0,1, vmk));
-}
 
 /* much faster than RgV_dotproduct: x is sparse with rational entries
  * and y contains all N-th roots of 1 */
@@ -9870,6 +9806,7 @@ Qab_to_cx(GEN x, GEN y)
   return gerepileupto(av,t);
 }
 
+#if 0
 /* Return g(chi; a,b,c) = \sum_{e in (Z/N)^*, e=b (mod c)} chi(e) zeta_N^{a e},
  * where chi is a character mod N and c | N; Gc = vgauss(N,CHI)[c] */
 static GEN
@@ -10002,13 +9939,7 @@ testQcoeff(GEN mf, GEN VG, GEN gamma, GEN abl, long lim, long prec)
   }
   return gerepileupto(ltop, Vres);
 }
-
-GEN
-testvgauss(GEN mf, long prec)
-{
-  pari_sp ltop = avma;
-  return gerepilecopy(ltop, vgauss(MF_get_N(mf), MF_get_CHI(mf), prec));
-}
+#endif
 
 static GEN
 QabV_to_cxX(GEN v, GEN ro1)
