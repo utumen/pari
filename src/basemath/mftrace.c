@@ -10046,8 +10046,8 @@ mkMgamma(struct gammavec *gv, GEN B, long k, GEN CHIvec, GEN vj, long lim,
 {
   pari_sp av0;
   long j, lvj = lg(vj), N = gv->N, LIM = a0 + lim*H, maxA = (N <= 2)? 1: N/2;
-  long g = gv->w1;
-  GEN ro1 = grootsof1(g, prec);
+  long Ng = gv->w1;
+  GEN ro1 = grootsof1(Ng, prec);
   GEN vb, vvmk = cgetg(k+1, t_VEC), C = NULL, C3 = NULL;
 
   switch(k)
@@ -10166,16 +10166,16 @@ mkMgamma(struct gammavec *gv, GEN B, long k, GEN CHIvec, GEN vj, long lim,
     }
     clonereset(vb);
   }
-  /* C / g + C3 / g^2 */
-  if (g == 1)
+  /* C / Ng + C3 / Ng^2 */
+  if (Ng == 1)
     C = C3? (C ? RgX_add(C,C3): C3): C;
   else if (C3)
   {
-    C = C? RgX_add(gmulgs(C, g), C3): C3;
-    C = gdivgs(C, g * g);
+    C = C? RgX_add(gmulgs(C, Ng), C3): C3;
+    C = gdivgs(C, Ng * Ng);
   }
   else
-    C = gdivgs(C, g);
+    C = gdivgs(C, Ng);
   return RgX_to_RgC(C,lim+1);
 }
 
