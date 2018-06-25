@@ -7670,20 +7670,32 @@ get_gammavec(struct gammavec *gv, long N, GEN gamma)
 {
   long A = umodiu(gcoeff(gamma,1,1), N), B = umodiu(gcoeff(gamma,1,2), N);
   long C = umodiu(gcoeff(gamma,2,1), N), D = umodiu(gcoeff(gamma,2,2), N);
-  long g0, g1;
+  long g0, g1, Cg;
   gv->N = N;
   gv->A = A;
   gv->B = B;
   gv->C = C;
   gv->D = D;
   gv->g1 = g1 = ugcd(C, N);
-  gv->w1 = N / g1;
-  gv->Cgi = Fl_inv(C / g1, gv->w1);
-
-  gv->g0 = g0 = ugcd(Fl_sqr(C,N), N);
-  gv->w0 = N/g0;
-  gv->H = g0 / g1;
-  gv->z = 1 + gv->w0 * Fl_mul(A,C,g0); /* for CHI_alpha */
+  if (g1 == 1)
+  { /* shortcut: faster */
+    gv->w1 = gv->w0 = N;
+    Cg = C;
+    g0 = 1;
+    gv->H = 1;
+    gv->z = 1; /* for CHI_alpha */
+  }
+  else
+  {
+    gv->w1 = N / g1;
+    Cg = C / g1;
+    gv->g0 = g0 = ugcd(Fl_sqr(C,N), N);
+    gv->w0 = N / g0;
+    gv->H = g0 / g1;
+    gv->z = 1 + gv->w0 * Fl_mul(A,C,g0); /* for CHI_alpha */
+  }
+  gv->g0 = g0;
+  gv->Cgi = Fl_inv(Cg, gv->w1);
 }
 
 /**************************************************************************/
@@ -7754,30 +7766,22 @@ ao_to_alN(struct gammavec *gv, long a, long o)
 static long
 CHIvec_alN(struct gammavec *gv, GEN CHIvec)
 {
-  long a = mycharexpo(CHIvec, gv->z);
+  long a;
+  if (gv->z == 1) return 0;
+  a = mycharexpo(CHIvec, gv->z);
   return ao_to_alN(gv, a,  CHIvec_ord(CHIvec));
 }
 static long
 CHI_alN(struct gammavec *gv, GEN CHI)
 {
-  GEN go = gmfcharorder(CHI), G = gel(CHI,1), chi = gel(CHI,2);
-  GEN ga = znchareval(G, chi, utoi(gv->z), go);
+  GEN ga, go, G, chi;
+  if (gv->z == 1) return 0;
+  go = gmfcharorder(CHI); G = gel(CHI,1); chi = gel(CHI,2);
+  ga = znchareval(G, chi, utoi(gv->z), go);
   return ao_to_alN(gv, itos(ga), itou(go));
 }
 
-#if 0
-/* compression Gamma1(N) in q^{n/w1} -> Gamma0(N) in q^{(a + n)/w0}; H=w1/w0 */
-static GEN
-G1toG0(GEN V1, long a, long H)
-{
-  long n0, n1, l1 = lg(V1) - 2, l0 = (l1-a)/H;
-  GEN V0 = cgetg(l0 + 2, t_VEC);
-  for (n0 = 0, n1 = a; n0 <= l0; n0++,n1+=H) gel(V0, n0+1) = gel(V1, n1+1);
-  return V0;
-}
-#endif
-
-GEN mfeisensteinspaceinit(GEN NK);
+static GEN mfeisensteinspaceinit(GEN NK);
 static GEN mkMgamma(struct gammavec *gv, GEN B, long k, GEN CHIvec, GEN vj,
     long lim, long a0, long H, long prec);
 static GEN E1ga(struct gammavec *gv, GEN CHIvec, long lim, long a0, long H,
@@ -9550,21 +9554,64 @@ mfeisensteindec(GEN mf, GEN F)
   return gerepileupto(av, B);
 }
 
-/* Ng * ( F_k(\G_1(N);a)|_k\ga )[n], 0 <= a < N */
+struct sbn {
+  long k, h, j, gj, bg, Aaj, mAaj, Baj, bNjhg, mbNjhg, dok2;
+  GEN vmk, gjk;
+};
+/* sangb for g = 1, special-cased for efficiency */
 static GEN
-sanga(struct gammavec *gv, long k, GEN vmk, long a, long n)
+sangb1(struct gammavec *gv, struct sbn *sb, long n)
 {
-  long i, l, minusa = gv->N - a, DN = gv->D, Cgi = gv->Cgi;
-  long g = gv->g1, Ng = gv->w1;
-  GEN V = zerovec(Ng), Dn = mydivisorsu(n);
-  if (k == 2 && !a && n % Ng == 0) gel(V,1) = mulis(mysumdivku(n/Ng,1), -2*Ng);
+  long i, l, b = sb->bNjhg, mb = sb->mbNjhg, DN = gv->D, Cgi = gv->Cgi;
+  long k = sb->k, Ng = gv->w1;
+  GEN vmk = sb->vmk, V = zerovec(Ng), Dn = mydivisorsu(n);
+  if (sb->dok2 && n % Ng == 0) gel(V,1) = mulis(mysumdivku(n/Ng,1), -2*Ng);
+  l = lg(Dn);
+  for (i = 1; i < l; i++)
+  {
+    long ind, nmcg, ap, am, qp, qm, m = Dn[i];
+    GEN mk = gel(vmk,m); /* m^(k-1) */
+    am = DN*m + mb; qm = am%Ng;
+    ap = DN*m +  b; qp = ap%Ng;
+    nmcg = (Dn[l-i]*Cgi)%Ng; /* n/m * (C/g)^(-1) */
+    ind = (qm*nmcg)%Ng;
+    gel(V, ind+1) = addii(gel(V, ind+1), mk);
+    ind = (qp*nmcg)%Ng;
+    gel(V, ind+1) = odd(k)? subii(gel(V, ind+1), mk): addii(gel(V, ind+1), mk);
+  }
+  return V;
+}
+/* Ng * ( F_k(\G_1(N);0,b)|_k\ga )[n], 0 <= b < N */
+static GEN
+sangb(struct gammavec *gv, struct sbn *sb, long n)
+{
+  long i, l, b, mb, DN, Cgi, k, g, Ng = gv->w1;
+  GEN vmk, V, Dn;
+  if (n % sb->bg)
+  {
+    if (sb->dok2 && n % Ng == 0) return mulis(mysumdivku(n/Ng,1), -2*Ng);
+    return gen_0;
+  }
+  V = zerovec(Ng);
+  if (sb->dok2 && n % Ng == 0) gel(V,1) = mulis(mysumdivku(n/Ng,1), -2*Ng);
+  k = sb->k; b = sb->bNjhg; g = gv->g1; DN = gv->D; Cgi = gv->Cgi;
+  if (b == 0)
+  {
+    long m = n/g, ind = DN? ((DN * (m % Ng)) % Ng * Cgi) % Ng: 0;
+    GEN t = shifti(mulii(powuu(g,k-1), mysumdivku(m,k-1)), 1);
+    if (!ind) return addii(gel(V,1), t);
+    gel(V,ind+1) = t; return V;
+  }
+  mb = sb->mbNjhg;
+  vmk = sb->vmk;
+  Dn = mydivisorsu(n);
   l = lg(Dn);
   for (i = 1; i < l; i++)
   {
     long ind, nmcg, ap, am, qp, qm, m = Dn[i];
     GEN mk;
-    am = DN*m + minusa; qm = (am%g)? -1: (am/g)%Ng;
-    ap = DN*m +      a; qp = (ap%g)? -1: (ap/g)%Ng;
+    am = DN*m + mb; qm = (am%g)? -1: (am/g)%Ng;
+    ap = DN*m +  b; qp = (ap%g)? -1: (ap/g)%Ng;
     if (qm < 0 && qp < 0) continue;
     mk = gel(vmk,m); /* m^(k-1) */
     nmcg = (Dn[l-i]*Cgi)%Ng; /* n/m * (C/g)^(-1) */
@@ -9610,16 +9657,27 @@ sa0ga(struct gammavec *gv, long k, long a)
   return V;
 }
 
-/* 0 <= a < N, return  Ng * F_k(\G_1(N);a)|_k\ga )[0..lim] */
+/* 0 <= b < N, return  Ng * F_k(\G_1(N);0,b)|_k\ga )[0..lim] */
 static GEN
-FKagamma_i(struct gammavec *gv, long k, long a, long lim, long a0, long H,
+FKagamma_i(struct gammavec *gv, long k, long b, long lim, long a0, long H,
            GEN vmk)
 {
-  long n, anH;
+  long n, anH, g = gv->g1;
   GEN W = cgetg(lim + 2, t_VEC);
-  if (a0 == 0) { gel(W, 1) = sa0ga(gv, k, a); a0 = H; n = 1; } else n = 0;
-  for (anH = a0; n <= lim; anH += H, n++)
-    gel(W, n+1) = sanga(gv, k, vmk, a, anH);
+  struct sbn sb;
+  sb.k = k;
+  sb.vmk = vmk;
+  sb.bNjhg = b;
+  sb.mbNjhg = gv->N - b;
+  sb.dok2 = (k == 2 && !b);
+  if (a0 == 0) { gel(W, 1) = sa0ga(gv, k, b); a0 = H; n = 1; } else n = 0;
+  if (g == 1)
+    for (anH = a0; n <= lim; anH += H, n++) gel(W, n+1) = sangb1(gv, &sb, anH);
+  else
+  {
+    sb.bg = cgcd(b,g);
+    for (anH = a0; n <= lim; anH += H, n++) gel(W, n+1) = sangb(gv, &sb, anH);
+  }
   return W;
 }
 
@@ -9629,22 +9687,18 @@ get_q(long a1, long a2, long j, long gj, long Ng, long Cgi)
   if (a1 % j || a2 % gj) return -1;
   return ((a1/j) % Ng) * (((a2/gj) * Cgi) % Ng);
 }
-struct sbn {
-  long k, h, j, gj, Aaj, mAaj, Baj, bNjhg, mbNjhg, dok2;
-  GEN vmk, gjk;
-};
 /* returns w1 * s(gn), gjk = (j*N/(g*h))^(k-1) or NULL (= 1) */
 static GEN
 sbngenga(struct gammavec *gv, struct sbn *sb, long n)
 {
   GEN V, Dn, vmk = sb->vmk;
-  long k = sb->k, DN = gv->D, Ng = gv->w1, Cgi = gv->Cgi, i, lD;
+  long k = sb->k, DN = gv->D, Ng = gv->w1, Cgi = gv->Cgi, i, l;
   long j = sb->j, gj = sb->gj, Baj = sb->Baj;
   V = zerovec(Ng);
-  Dn = mydivisorsu(n); lD = lg(Dn);
-  for (i = 1; i < lD; i++)
+  Dn = mydivisorsu(n); l = lg(Dn);
+  for (i = 1; i < l; i++)
   {
-    long ind, d = Dn[i], md = Dn[lD-i];
+    long ind, d = Dn[i], md = Dn[l-i];
     long qm = get_q(DN*d + sb->mbNjhg, md + sb->mAaj, j, gj, Ng, Cgi);
     long qp = get_q(DN*d + sb->bNjhg,  md + sb->Aaj,  j, gj, Ng, Cgi);
     if (qm >= 0)
@@ -9672,12 +9726,12 @@ get_q1(long a1, long a2, long N, long Cgi)
 static GEN
 sbngenga1(struct gammavec *gv, struct sbn *sb, long n)
 {
-  long k = sb->k, N = gv->N, DN = gv->D, Cgi = gv->Cgi, Baj = sb->Baj, i, lD;
+  long k = sb->k, N = gv->N, DN = gv->D, Cgi = gv->Cgi, Baj = sb->Baj, i, l;
   GEN Dn, vmk = sb->vmk, V = zerovec(N);
-  Dn = mydivisorsu(n); lD = lg(Dn);
-  for (i = 1; i < lD; i++)
+  Dn = mydivisorsu(n); l = lg(Dn);
+  for (i = 1; i < l; i++)
   {
-    long ind, d = Dn[i], md = Dn[lD-i];
+    long ind, d = Dn[i], md = Dn[l-i];
     long qm = get_q1(DN*d + sb->mbNjhg, md + sb->mAaj, N, Cgi);
     long qp = get_q1(DN*d + sb->bNjhg,  md + sb->Aaj,  N, Cgi);
     GEN dk = gel(vmk, d);
@@ -9783,9 +9837,12 @@ FKabgamma_i(struct gammavec *gv, long k, long a, long b,
 static GEN
 Qab_to_cx(GEN x, GEN y)
 {
-  pari_sp av = avma;
-  long i, N = lg(x)-1, N2 = N >> 1;
-  GEN t = isintzero(gel(x,1))? gen_0: gcopy(gel(x,1));
+  pari_sp av;
+  long i, N, N2;
+  GEN t;
+  if (typ(x) != t_VEC) return x; /* scalar */
+  av = avma; N = lg(x)-1; N2 = N >> 1;
+  t = isintzero(gel(x,1))? gen_0: gcopy(gel(x,1));
   if (!odd(N)) N2--;
   for (i = 1; i <= N2; i++)
   { /* a * z^i + b * z^(N-i) = (a+b) Re(z^i) + Ι (a-b) Im(z^i) */
