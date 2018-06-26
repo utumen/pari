@@ -9804,7 +9804,7 @@ FKabgamma_i(struct gammavec *gv, long k, long a, long b,
   sb.gjk = (n == 1 || k == 1)? NULL: powuu(n, k-1);
   if (a0 == 0) { gel(W,1) = sb0genga(gv, k, a, b); a0 = H; n = 1; } else n = 0;
   sb.k = k;
-  sb.h = h = cgcd(a, N);
+  sb.h = h;
   sb.j  = j;
   sb.dok2 = (k == 2 && b % h == 0);
   if (g == 1)
