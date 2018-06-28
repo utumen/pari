@@ -9258,7 +9258,7 @@ mffindeisen1(GEN CHI)
     }
   }
   if (!chi0) pari_err_BUG("mffindeisen1 [no Eisenstein series found]");
-  return mkvec2(mfcharGL(G, chi0), mfcharGL(G, chi0CHI));
+  return mkvec2(mfchartoprimitive(mfcharGL(G,chi0), NULL), mfcharGL(G,chi0CHI));
 }
 
 static GEN
