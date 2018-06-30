@@ -12751,8 +12751,8 @@ doe3new(long p, long liv, long lim)
           for (j = 1; j < llz; j++) gel(p10, j) = utoi(d*LZ[j] + e);
           pari_printf("%Ps: %ld, %Ps\n", mkvec2(stoi(r), stoi(s)), ctz, p10);
           fflush(stdout);
-          avma = btop2;
         }
+	avma = btop2;
       }
   }
   avma = ltop;
