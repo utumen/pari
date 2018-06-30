@@ -12630,7 +12630,7 @@ expavec(GEN v, long m)
 {
   GEN p1;
   long lv = lg(v), j;
-  if (m == 1) return gcopy(v);
+  if (m == 1) return v;
   p1 = cgetg(lv, t_VECSMALL);
   for (j = 1; j < lv; ++j)
     p1[j] = (j%m) == 1 ? v[((j - 1)/m) + 1] : 0;
@@ -12691,7 +12691,7 @@ doe2new(long p, long liv, long lim)
   { pari_printf("\ntime VETNX = %ld\n", gettime()); fflush(stdout); }
   allvecs = mkvec4(VETK, VETNK, VETX, VETNX);
   btop = avma;
-  for (r = -liv; r <= liv; r++)
+  for (r = 1; r <= liv; r++)
   {
     if (!r) continue;
     for (s = -liv; s <= liv; s++)
@@ -12709,6 +12709,47 @@ doe2new(long p, long liv, long lim)
 	  pari_printf("%Ps: %ld, %Ps\n", mkvec2(stoi(r), stoi(s)), ctz, p10);
 	  fflush(stdout);
 	  avma = btop;
+        }
+      }
+  }
+  avma = ltop;
+  return;
+}
+
+void
+doe3new(long p, long liv, long lim)
+{
+  pari_sp ltop = avma, btop, btop2;
+  GEN ctzlz, VETK, VETNK, p1;
+  long ctz, PRIME, r, s;
+  p1 = doetnew(liv, lim); VETK = gel(p1, 1); VETNK = gel(p1, 2);
+  PRIME = p;
+  btop = avma;
+  for (s = -liv; s <= liv; s++)
+  {
+    GEN sers;
+    avma = btop;
+    if (!s) continue;
+    sers = s > 0 ? expavec(gel(VETK, s), PRIME) : expavec(gel(VETNK, -s), PRIME);
+    sers = gtoser(sers, 0, 0);
+    btop2 = avma;
+    for (r = -liv; r <= liv; r++)
+      if (r && s >= -r*PRIME && PRIME*s >= -r)
+      {
+	GEN serr = r > 0 ? gel(VETK, r) : gel(VETNK, -r);
+	GEN etap = gmul(sers, gtoser(serr, 0, 0));
+	ctzlz = lacunnew(etap);
+	ctz = itos(gel(ctzlz, 1));
+	if (ctz > 1)
+	{
+	  GEN nd = gdivgs(stoi(r + PRIME*s), 24), LZ, p10;
+	  long e = itos(numer(nd)), d = itos(denom(nd)), llz, j;
+	  LZ = gel(ctzlz, 2); llz = lg(LZ);
+	  p10 = cgetg(llz, t_VEC);
+	  for (j = 1; j < llz; j++) gel(p10, j) = utoi(d*LZ[j] + e);
+	  pari_printf("%Ps: %ld, %Ps\n", mkvec2(stoi(r), stoi(s)), ctz, p10);
+	  fflush(stdout);
+	  avma = btop2;
         }
       }
   }
