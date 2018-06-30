@@ -39,10 +39,12 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
        gel(_v,2) = (y); return _v; } while(0)
 #define retmkpolmod(x,y)\
   do { GEN _v = cgetg(3, t_POLMOD);\
-       GEN _y = (y); \
+       GEN _y = (y), _x = (x); \
        PARI_ASSERT(_y, t_POL); \
+       if (typ(_x)==t_POL && varn(_x)==varn(_y) && poldegree(_x,-1)>=poldegree(_y,-1)) \
+         pari_err_BUG("retmkpolmod"); \
        gel(_v,1) = (_y);\
-       gel(_v,2) = (x); return _v; } while(0)
+       gel(_v,2) = (_x); return _v; } while(0)
 #define retmkvec(x)\
   do { GEN _v = cgetg(2, t_VEC);\
        gel(_v,1) = (x); return _v; } while(0)
