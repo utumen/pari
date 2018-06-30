@@ -12537,3 +12537,181 @@ mfpetersson(GEN F, GEN G)
   }
   return (tF == 1)? mfpetersson_i(F, G): mfpetersson2(F, G);
 }
+
+static long DEBUG = 1;
+static long P = 2147483563;
+
+GEN
+doet11(long lim)
+{
+  long k = 0, m = 1, s = -1;
+  GEN ET = const_vecsmall(lim + 1, 0);
+  pari_printf("1 "); fflush(stdout);
+  ET[1] = 1;
+  while (m <= lim)
+  {
+    k++; ET[m + 1] = s;
+    m += k; if (m <= lim) ET[m + 1] = s;
+    s = -s; m += 2*k + 1;
+  }
+  return ET;
+}
+
+GEN
+doet1new(long liv, long lim)
+{
+  pari_sp ltop = avma, btop;
+  GEN e1, tmp, VETK = zerovec(liv);
+  GEN MOD1 = gmodulss(1, P);
+  long j;
+  gel(VETK, 1) = doet11(lim);
+  e1 = gtoser(gel(VETK, 1), 0, 0); tmp = e1;
+  btop = avma;
+  for (j = 2; j <= liv; ++j)
+  {
+    pari_printf("%ld ", j); fflush(stdout);
+    tmp = centerlift(gmul(MOD1, gmul(e1, tmp)));
+    gel(VETK, j) = gtovecsmall(tmp);
+    if (gc_needed(btop, 1)) VETK = gerepilecopy(btop, VETK);
+  }
+  return gerepilecopy(ltop, mkvec2(VETK, e1));
+}
+
+GEN
+doetinv(GEN e1)
+{
+  pari_sp ltop = avma;
+  GEN tmp, MOD1 = gmodulss(1, P);
+  pari_printf("-1 "); fflush(stdout);
+  tmp = centerlift(ser_inv(gmul(MOD1, e1)));
+  return gerepileupto(ltop, gtovecsmall(tmp));
+}
+		      
+GEN
+doet2new(GEN eti, long liv, long lim)
+{
+  pari_sp ltop = avma, btop;
+  GEN ei1, tmp, VETNK = zerovec(liv);
+  GEN MOD1 = gmodulss(1, P);
+  long j;
+  gel(VETNK, 1) = eti;
+  ei1 = gtoser(eti, 0, 0); tmp = ei1;
+  btop = avma;
+  for (j = 2; j <= liv; ++j)
+  {
+    pari_printf("%ld ", -j); fflush(stdout);
+    tmp = centerlift(gmul(MOD1, gmul(ei1, tmp)));
+    gel(VETNK, j) = gtovecsmall(tmp);
+    if (gc_needed(btop, 1)) VETNK = gerepilecopy(btop, VETNK);
+  }
+  return gerepilecopy(ltop, VETNK);
+}
+
+GEN
+doetnew(long liv, long lim)
+{
+  pari_sp ltop = avma;
+  GEN VETK, VETNK, VI, eti;
+  if (DEBUG) gettime();
+  VI = doet1new(liv, lim); VETK = gel(VI, 1);
+  if (DEBUG)
+  { pari_printf("\ntime plus = %ld\n", gettime()); fflush(stdout); }
+  eti = doetinv(gel(VI, 2));
+  if (DEBUG)
+  { pari_printf("\ntime inverse = %ld\n", gettime()); fflush(stdout); }
+  VETNK = doet2new(eti, liv, lim);
+  if (DEBUG)
+  { pari_printf("\ntime minus = %ld\n", gettime()); fflush(stdout); }
+  return gerepilecopy(ltop, mkvec2(VETK, VETNK));
+}
+
+GEN
+expavec(GEN v, long m)
+{
+  GEN p1;
+  long lv = lg(v), j;
+  if (m == 1) return gcopy(v);
+  p1 = cgetg(lv, t_VECSMALL);
+  for (j = 1; j < lv; ++j)
+    p1[j] = (j%m) == 1 ? v[((j - 1)/m) + 1] : 0;
+  return p1;
+}
+
+/* allvecs = [VETK,VETNK,VETX,VETNX] */
+GEN
+fournew(GEN allvecs, GEN rs)
+{
+  long r = rs[1], s = rs[2];
+  GEN se;
+  if (r > 0)
+    se = gtoser(gel(gel(allvecs, 1), r), 0, 0);
+  else
+    se = gtoser(gel(gel(allvecs, 2), -r), 0, 0);
+  if (s > 0)
+    se = gmul(se, gtoser(gel(gel(allvecs, 3), s), 0, 0));
+  else
+    se = gmul(se, gtoser(gel(gel(allvecs, 4), -s), 0, 0));
+  return se;
+}
+
+GEN
+lacunnew(GEN se)
+{
+  long ctz = 0, lse = lg(se) - 2, i;
+  GEN LZ;
+  LZ = cgetg(11, t_VECSMALL);
+  for (i = 0; i < lse; i++)
+    if (gequal0(gmodgs(polcoeff0(se, i, 0), P)))
+    {
+      ++ctz; if (ctz <= 10) LZ[ctz] = i;
+    }
+  if (ctz < 10) setlg(LZ, ctz + 1);
+  return mkvec2(utoi(ctz), LZ);
+}
+
+void
+doe2new(long p, long liv, long lim)
+{
+  pari_sp ltop = avma, btop;
+  GEN ctzlz, allvecs, VETK, VETNK, VETX, VETNX, p1;
+  long ctz, PRIME, lvk, j, lvnk, r, s;
+  p1 = doetnew(liv, lim); VETK = gel(p1, 1); VETNK = gel(p1, 2);
+  PRIME = p;
+  if (DEBUG) gettime();
+  lvk = lg(VETK); VETX = cgetg(lvk, t_VEC);
+  for (j = 1; j < lvk; j++)
+    gel(VETX, j) = expavec(gel(VETK, j), PRIME);
+  if (DEBUG)
+  { pari_printf("\ntime VETX = %ld\n", gettime()); fflush(stdout); }
+  lvnk = ((lg(VETNK) - 1)/PRIME) + 2;
+  VETNX = cgetg(lvnk, t_VEC);
+  for (j = 1; j < lvnk; j++)
+    gel(VETNX, j) = expavec(gel(VETNK, j), PRIME);
+  if (DEBUG)
+  { pari_printf("\ntime VETNX = %ld\n", gettime()); fflush(stdout); }
+  allvecs = mkvec4(VETK, VETNK, VETX, VETNX);
+  btop = avma;
+  for (r = -liv; r <= liv; r++)
+  {
+    if (!r) continue;
+    for (s = -liv; s <= liv; s++)
+      if (s && s >= -r*PRIME && PRIME*s >= -r)
+      {
+	ctzlz = lacunnew(fournew(allvecs, mkvecsmall2(r, s)));
+	ctz = itos(gel(ctzlz, 1));
+	if (ctz > 1)
+	{
+	  GEN nd = gdivgs(stoi(r + PRIME*s), 24), LZ, p10;
+	  long e = itos(numer(nd)), d = itos(denom(nd)), llz, j;
+	  LZ = gel(ctzlz, 2); llz = lg(LZ);
+	  p10 = cgetg(llz, t_VEC);
+	  for (j = 1; j < llz; j++) gel(p10, j) = utoi(d*LZ[j] + e);
+	  pari_printf("%Ps: %ld, %Ps\n", mkvec2(stoi(r), stoi(s)), ctz, p10);
+	  fflush(stdout);
+	  avma = btop;
+        }
+      }
+  }
+  avma = ltop;
+  return;
+}
