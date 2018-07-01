@@ -12589,7 +12589,7 @@ doetinv(GEN e1)
 }
 
 GEN
-doet2new(GEN eti, long liv, long lim)
+doet2new(GEN eti, long liv)
 {
   pari_sp ltop = avma, btop;
   GEN ei1, tmp, VETNK = zerovec(liv);
@@ -12620,7 +12620,7 @@ doetnew(long liv, long lim)
   eti = doetinv(gel(VI, 2));
   if (DEBUG)
   { pari_printf("\ntime inverse = %ld\n", gettime()); fflush(stdout); }
-  VETNK = doet2new(eti, liv, lim);
+  VETNK = doet2new(eti, liv);
   if (DEBUG)
   { pari_printf("\ntime minus = %ld\n", gettime()); fflush(stdout); }
   return mkvec2(VETK, VETNK);
@@ -12726,7 +12726,7 @@ doe3new(long p, long liv, long lim)
   p1 = doetnew(liv, lim); VETK = gel(p1, 1); VETNK = gel(p1, 2);
   PRIME = p;
   btop = avma;
-  for (s = -liv; s <= liv; s++)
+  for (s = -liv/p; s <= liv; s++) /* replace 37 by -liv/p */
   {
     GEN sers;
     avma = btop;
