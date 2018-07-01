@@ -12612,7 +12612,6 @@ doet2new(GEN eti, long liv, long lim)
 GEN
 doetnew(long liv, long lim)
 {
-  pari_sp ltop = avma;
   GEN VETK, VETNK, VI, eti;
   if (DEBUG) gettime();
   VI = doet1new(liv, lim); VETK = gel(VI, 1);
@@ -12624,7 +12623,7 @@ doetnew(long liv, long lim)
   VETNK = doet2new(eti, liv, lim);
   if (DEBUG)
   { pari_printf("\ntime minus = %ld\n", gettime()); fflush(stdout); }
-  return gerepilecopy(ltop, mkvec2(VETK, VETNK));
+  return mkvec2(VETK, VETNK);
 }
 
 GEN
@@ -12732,6 +12731,7 @@ doe3new(long p, long liv, long lim)
     GEN sers;
     avma = btop;
     if (!s) continue;
+    pari_printf("%ld ", s); fflush(stdout);
     sers = s > 0 ? expavec(gel(VETK, s), PRIME) : expavec(gel(VETNK, -s), PRIME);
     sers = gtoser(sers, 0, 0);
     btop2 = avma;
