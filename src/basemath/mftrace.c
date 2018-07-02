@@ -7124,15 +7124,19 @@ mintau(GEN vtau)
 static GEN
 mf_eisendec(GEN mf, GEN F, long prec)
 {
-  GEN B = liftpol_shallow(mfeisensteindec(mf, F)), v = variables_vecsmall(B);
-  GEN Mvecj = obj_check(mf, MF_EISENSPACE);
-  long l = lg(v), i;
-  if (lg(Mvecj) == 3) Mvecj = gel(Mvecj,1);
+  GEN B = liftpol_shallow(mfeisensteindec(mf, F)), w = variables_vecsmall(B);
+  GEN Mvecj = obj_check(mf, MF_EISENSPACE), CHI = MF_get_CHI(mf);
+  long l = lg(w), i;
+  if (lg(Mvecj) == 3)
+  {
+    GEN v = gel(Mvecj,2);
+    if (typ(v) != t_VECSMALL) CHI = gel(v,2);
+  }
   for (i = 1; i < l; i++)
-    if (v[i] != 1)
+    if (w[i] != 1)
     {
-      long ord = mfcharorder_canon(MF_get_CHI(mf));
-      B = gsubst(B, v[i], rootsof1u_cx(ord, prec));
+      long ord = mfcharorder_canon(CHI);
+      B = gsubst(B, w[i], rootsof1u_cx(ord, prec));
       break;
     }
   return B;
@@ -7983,7 +7987,6 @@ mfgaexpansion(GEN mf, GEN F, GEN ga, long n, long prec)
   if (typ(mf_get_gk(F)) != t_INT) return mf2gaexpansion(mf, F, ga, n, prec);
   c = gcoeff(ga,2,1);
   d = gcoeff(ga,2,2);
-#if 0 /* temporary, to debug mfslashexpansion */
   if (!umodiu(c, mf_get_N(F)))
   { /* trivial case: ga in Gamma_0(N) */
     long N = MF_get_N(mf), w = mfcuspcanon_width(N, umodiu(c,N));
@@ -7992,7 +7995,6 @@ mfgaexpansion(GEN mf, GEN F, GEN ga, long n, long prec)
     v = mfcoefs_i(F, n/w, 1); if (!isint1(chid)) v = RgV_Rg_mul(v,chid);
     return mkvec3(gen_0, stoi(w), bdexpandall(v,w,n+1));
   }
-#endif
   mf = MF_set_new(mf);
   if (MF_get_space(mf) == mf_NEW)
   {
