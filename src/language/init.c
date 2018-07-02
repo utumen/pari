@@ -2442,13 +2442,27 @@ dbg_gerepileupto(GEN q)
   dbg_gerepile((pari_sp) (q+lg(q)));
 }
 
+static void
+checkmat(GEN x)
+{
+  long i, l = lg(x), m, t;
+  if (l==1) return;
+  m = lg(gel(x,1)); t = typ(gel(x,1));
+  PARI_ASSERT2(gel(x,1), t_COL, t_VECSMALL);
+  for(i=2; i<l; i++)
+  {
+    PARI_ASSERT(gel(x,i), t);
+    if (lg(gel(x,i))!=m) pari_err_BUG("checkmat");
+  }
+}
+
 GEN
 gerepile(pari_sp av, pari_sp tetpil, GEN q)
 {
   const size_t dec = av - tetpil;
   const pari_sp av0 = avma;
   GEN x, a;
-
+  if (q && typ(q)==t_MAT) checkmat(q);
   if (dec == 0) return q;
   if ((long)dec < 0) pari_err(e_MISC,"lbot>ltop in gerepile");
 
