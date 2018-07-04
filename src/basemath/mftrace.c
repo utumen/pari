@@ -7125,17 +7125,18 @@ static GEN
 mf_eisendec(GEN mf, GEN F, long prec)
 {
   GEN B = liftpol_shallow(mfeisensteindec(mf, F)), w = variables_vecsmall(B);
-  GEN Mvecj = obj_check(mf, MF_EISENSPACE), CHI = MF_get_CHI(mf);
   long l = lg(w), i;
-  if (lg(Mvecj) == 3)
-  {
-    GEN v = gel(Mvecj,2);
-    if (typ(v) != t_VECSMALL) CHI = gel(v,2);
-  }
   for (i = 1; i < l; i++)
     if (w[i] != 1)
     {
-      long ord = mfcharorder_canon(CHI);
+      GEN Mvecj = obj_check(mf, MF_EISENSPACE), CHI = MF_get_CHI(mf);
+      long ord;
+      if (lg(Mvecj) == 3)
+      {
+        GEN v = gel(Mvecj,2);
+        if (typ(v) != t_VECSMALL) CHI = gel(v,2);
+      }
+      ord = mfcharorder_canon(CHI);
       B = gsubst(B, w[i], rootsof1u_cx(ord, prec));
       break;
     }
