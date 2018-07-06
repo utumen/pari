@@ -12703,38 +12703,34 @@ etazero(long m, long emax, long lim)
 /*********************************************************************/
 
 static GEN
-congalg(GEN a, GEN b)
+congvec(GEN v, GEN nf, long flag)
 {
-  GEN A, B, P;
-  A = minpoly(a, 0); B = minpoly(b, 1);
-  P = polresultant0(gsubst(A, 0, gadd(pol_x(0), pol_x(1))), B, 1, 0);
-  return gabs(numer(polcoeff0(P, 0, 0)), 0);
-}
-
-static GEN
-congvec(GEN va, GEN vb, long flag)
-{
-  GEN D = gen_0;
-  long lv = lg(va), i;
+  GEN D = gen_0, w = gcopy(v), lpr;
+  long lv = lg(v), i, j, k;
   for (i = 2; i < lv; i++)
   {
-    if (flag && (!gisprime(stoi(i + 1), 0) || flag % (i + 1) == 0)) continue;
-    D = ggcd(D, congalg(gel(va, i), gel(vb, i)));
+    if (flag && (!gisprime(stoi(i + 1), 0) || flag % (i + 1) == 0))
+    { gel(w, i) = gen_0; continue; }
+    D = ggcd(D, numer(gnorm(gel(v, i))));
+  }
+  lpr = gel(factor(D), 1); D = gen_1;
+  for (j = 1; j < lg(lpr); j++)
+  {
+    GEN p = gel(lpr, j), lid = idealprimedec_limit_f(nf, p, 0);
+    for (k = 1; k < lg(lid); k++)
+    {
+      GEN pr = gel(lid, k);
+      long flpr = 1;
+      for (i = 2; i < lv; i++)
+      {
+        GEN tmp = gel(w, i);
+        if (!gequal0(tmp) && !idealval(nf, tmp, pr))
+        { flpr = 0; break; }
+      }
+      if (flpr) { D = gmul(D, p); break; }
+    }
   }
   return D;
-}
-
-static GEN
-primepow(GEN n)
-{
-  GEN fa, lpr, liex, res;
-  long lfa, i;
-  fa = factor(n); lpr = gel(fa, 1); liex = gel(fa, 2);
-  lfa = lg(lpr);
-  res = cgetg(lfa, t_VEC);
-  for (i = 1; i < lfa; ++i)
-    gel(res, i) = powis(gel(lpr, i), itos(gel(liex, i)));
-  return res;
 }
 
 /* flag = 0: all n > 0; flag = 1: all primes; flag > 1: all good primes. */
@@ -12743,17 +12739,25 @@ GEN
 mfcongruence(GEN Fa, GEN Fb, long flag)
 {
   pari_sp ltop = avma;
-  GEN Na, gka, Nb, gkb, va, vb, D;
+  GEN Na, gka, Nb, gkb, va, vb, D, pol, pola, polb;
+  GEN nf, inca, incb, nfa, nfb;
   long L;
   if (!checkmf_i(Fa) || !checkmf_i(Fb))
     pari_err_TYPE("mfcongruence", mkvec2(Fa, Fb));
   Na = mf_get_gN(Fa); Nb = mf_get_gN(Fb);
   gka = mf_get_gk(Fa); gkb = mf_get_gk(Fb);
-  L = maxss(mfsturm(mkvec2(Na, gka)), mfsturm(mkvec2(Nb, gkb)));
-  va = mfcoefs_i(Fa, L, 1); vb = mfcoefs_i(Fb, L, 1);
+  L = mfsturm(mkvec2(glcm(Na, Nb), gmax(gka, gkb)));
+  va = mfcoefs_i(Fa, L, 1); pola = mf_get_field(Fa);
+  vb = mfcoefs_i(Fb, L, 1); polb = mf_get_field(Fb);
   if (flag > 1) flag = clcm(itos(Na), itos(Nb));
-  D = congvec(va, vb, flag);
-  return gerepilecopy(ltop, primepow(D));
+  pol = gel(compositum(pola, polb), 1);
+  inca = gel(nfisincl(pola, pol), 1);
+  incb = gel(nfisincl(polb, pol), 1);
+  va = gsubst(lift(va), 1, gmodulo(inca, pol));
+  vb = gsubst(lift(vb), 1, gmodulo(incb, pol));
+  nf = nfinit(mkvec2(pol, stoi(1000000000)), LOWDEFAULTPREC);
+  D = congvec(gsub(va, vb), nf, flag);
+  return gerepilecopy(ltop, gel(factor(D), 1));
 }
 
 GEN
@@ -12776,6 +12780,14 @@ mfcongruencegraph(GEN listN, GEN listk, long flag)
         gel(V, ++ct) = mkvec2(mkvecsmall3(N, k, jj), gel(B, jj));
     }
   }
+  if (DEBUGLEVEL)
+  {
+    long cu;
+    pari_printf("Eigenvalues done: number = %ld\n", ct);
+    for (cu = 1; cu <= ct; cu++)
+      pari_printf("%ld: %Ps\n", cu, mf_get_field(gmael(V, cu, 2)));
+    fflush(stdout);
+  }
   setlg(V, ct + 1);
   Vgraph = cgetg(ct + 1, t_VEC);
   for (i = 1; i <= ct; i++)
@@ -12783,6 +12795,8 @@ mfcongruencegraph(GEN listN, GEN listk, long flag)
     GEN tmpa = gel(V, i), Fa = gel(tmpa, 2);
     GEN listcong = cgetg(ct + 1, t_VEC);
     long ct2 = 0, j;
+    if (DEBUGLEVEL)
+    { pari_printf("%ld ", i); fflush(stdout); }
     for (j = 1; j <= ct; j++)
     {
       GEN tmpb, Fb, res;
