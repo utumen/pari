@@ -12703,17 +12703,20 @@ etazero(long m, long emax, long lim)
 /*********************************************************************/
 
 static GEN
-congvec(GEN v, GEN nf, long flag)
+congvec(GEN v, GEN pol, long flag)
 {
-  GEN D = gen_0, w = gcopy(v), lpr;
-  long lv = lg(v), i, j, k;
+  GEN D = gen_0, w = gcopy(v), lpr, bound, nf;
+  long lv = lg(v), i, j, k, ll;
   for (i = 2; i < lv; i++)
   {
     if (flag && (!gisprime(stoi(i + 1), 0) || flag % (i + 1) == 0))
     { gel(w, i) = gen_0; continue; }
     D = ggcd(D, numer(gnorm(gel(v, i))));
   }
-  lpr = gel(factor(D), 1); D = gen_1;
+  lpr = gel(factor(D), 1); D = gen_1; ll = lg(lpr) - 1;
+  if (!ll) return D;
+  bound = gmax(stoi(1000), gaddgs(gel(lpr, ll), 2));
+  nf = nfinit(mkvec2(pol, bound), LOWDEFAULTPREC);
   for (j = 1; j < lg(lpr); j++)
   {
     GEN p = gel(lpr, j), lid = idealprimedec_limit_f(nf, p, 0);
@@ -12739,8 +12742,8 @@ GEN
 mfcongruence(GEN Fa, GEN Fb, long flag)
 {
   pari_sp ltop = avma;
-  GEN Na, gka, Nb, gkb, va, vb, D, pol, pola, polb;
-  GEN nf, inca, incb, nfa, nfb;
+  GEN Na, gka, Nb, gkb, va, vb, D, pola, polb;
+  GEN polall;
   long L;
   if (!checkmf_i(Fa) || !checkmf_i(Fb))
     pari_err_TYPE("mfcongruence", mkvec2(Fa, Fb));
@@ -12750,63 +12753,82 @@ mfcongruence(GEN Fa, GEN Fb, long flag)
   va = mfcoefs_i(Fa, L, 1); pola = mf_get_field(Fa);
   vb = mfcoefs_i(Fb, L, 1); polb = mf_get_field(Fb);
   if (flag > 1) flag = clcm(itos(Na), itos(Nb));
-  pol = gel(compositum(pola, polb), 1);
-  inca = gel(nfisincl(pola, pol), 1);
-  incb = gel(nfisincl(polb, pol), 1);
-  va = gsubst(lift(va), 1, gmodulo(inca, pol));
-  vb = gsubst(lift(vb), 1, gmodulo(incb, pol));
-  nf = nfinit(mkvec2(pol, stoi(1000000000)), LOWDEFAULTPREC);
-  D = congvec(gsub(va, vb), nf, flag);
+  polall = gel(compositum2(pola, polb), 1);
+  va = gsubst(lift(va), 1, gel(polall,2));
+  vb = gsubst(lift(vb), 1, gel(polall,3));
+  D = congvec(gsub(va, vb), gel(polall, 1), flag);
   return gerepilecopy(ltop, gel(factor(D), 1));
 }
 
 GEN
-mfcongruencegraph(GEN listN, GEN listk, long flag)
+mfeigenformsall(GEN listN, GEN listk)
 {
   pari_sp ltop = avma;
-  GEN V, Vgraph, mf, B;
-  long ct = 0, i, j, jj, k, N, lk = lg(listk) - 1, lN = lg(listN) - 1;
+  GEN V;
+  long ct = 1, i, j, k, N, lk = lg(listk) - 1, lN = lg(listN) - 1;
   listN = gtovecsmall(listN); listk = gtovecsmall(listk);
-  V = cgetg(100000, t_VEC);
+  for (i = 1; i <= lk; i++)
+    for(j = 1; j <= lN; j++)
+      ct += mfsturmNk(listN[j], listk[i]);
+  V = cgetg(ct, t_VEC); ct = 0;
   for (i = 1; i <= lk; i++)
   {
     k = listk[i];
     for (j = 1; j <= lN; j++)
     {
+      GEN mf, B;
+      long jj;
       N = listN[j];
       mf = mfinit_i(mkvec3(stoi(N), stoi(k), gen_1), mf_NEW);
       B = mfeigenbasis(mf);
       for (jj = 1; jj < lg(B); jj++)
-        gel(V, ++ct) = mkvec2(mkvecsmall3(N, k, jj), gel(B, jj));
+      {
+        GEN tmp = gel(B, jj);
+        gel(V, ++ct) = mkvec3(mkvecsmall3(N, k, jj), mf_get_field(tmp), tmp);
+      }
     }
-  }
-  if (DEBUGLEVEL)
-  {
-    long cu;
-    pari_printf("Eigenvalues done: number = %ld\n", ct);
-    for (cu = 1; cu <= ct; cu++)
-      pari_printf("%ld: %Ps\n", cu, mf_get_field(gmael(V, cu, 2)));
-    fflush(stdout);
   }
   setlg(V, ct + 1);
-  Vgraph = cgetg(ct + 1, t_VEC);
-  for (i = 1; i <= ct; i++)
+  return gerepilecopy(ltop, V);
+}
+
+/* BEIGEN is the output of mfeigenformsall */
+
+GEN
+mfcongruencegraph(GEN BEIGEN, long flag)
+{
+  pari_sp ltop = avma;
+  GEN Vgraph;
+  long lB = lg(BEIGEN) - 1, i, j;
+  Vgraph = cgetg(lB + 1, t_VEC);
+  for (i = 1; i <= lB; i++)
   {
-    GEN tmpa = gel(V, i), Fa = gel(tmpa, 2);
-    GEN listcong = cgetg(ct + 1, t_VEC);
-    long ct2 = 0, j;
+    GEN tmpa = gel(BEIGEN, i), Fa = gel(tmpa, 3);
+    GEN listcong = cgetg(lB + 1, t_VEC);
+    long ct = 0;
     if (DEBUGLEVEL)
     { pari_printf("%ld ", i); fflush(stdout); }
-    for (j = 1; j <= ct; j++)
+    for (j = 1; j <= lB; j++)
     {
-      GEN tmpb, Fb, res;
+      GEN tmpb = gel(BEIGEN, j), res;
       if (j == i) continue;
-      tmpb = gel(V, j); Fb = gel(tmpb, 2);
-      res = mfcongruence(Fa, Fb, flag);
+      if (j < i)
+      {
+        GEN congi = gmael(Vgraph, j, 2);
+        long jj;
+        res = cgetg(1, t_COL);
+        for (jj = 1; jj < lg(congi); jj++)
+        {
+          GEN congj = gel(congi, jj);
+          if (itos(gel(congj, 1)) == i)
+          { res = gel(congj, 3); break; }
+        }
+      }
+      else res = mfcongruence(Fa, gel(tmpb, 3), flag);
       if (lg(res) > 1)
-        gel(listcong, ++ct2) = mkvec3(stoi(j), gtovec(gel(tmpb, 1)), res);
+        gel(listcong, ++ct) = mkvec3(stoi(j), gtovec(gel(tmpb, 1)), res);
     }
-    setlg(listcong, ct2 + 1);
+    setlg(listcong, ct + 1);
     gel(Vgraph, i) = mkvec2(gtovec(gel(tmpa, 1)), listcong);
   }
   return gerepilecopy(ltop, Vgraph);
