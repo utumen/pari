@@ -10111,6 +10111,13 @@ mkMgamma(struct gammavec *gv, GEN B, long k, GEN CHIvec, GEN vj, long lim,
   long Ng = gv->w1;
   GEN ro1 = grootsof1(Ng, prec);
   GEN vb, vvmk = cgetg(k+1, t_VEC), C = NULL, C3 = NULL;
+  pari_timer ti;
+
+  if (DEBUGLEVEL)
+  {
+    err_printf("entering mkMgamma, #B = %ld, lim = %ld\n",lg(B)-1,lim);
+    timer_start(&ti);
+  }
 
   switch(k)
   {
@@ -10149,6 +10156,7 @@ mkMgamma(struct gammavec *gv, GEN B, long k, GEN CHIvec, GEN vj, long lim,
     C = gerepileupto(av0, C? RgX_add(C, S): S);
   }
   clonereset(vb);
+  if (DEBUGLEVEL) timer_printf(&ti, "Done F_k(0,b)");
 
   for (; j < lvj; j++)
   { /* second part of basis F_k(a,b) */
@@ -10178,6 +10186,7 @@ mkMgamma(struct gammavec *gv, GEN B, long k, GEN CHIvec, GEN vj, long lim,
     C = gerepileupto(av0, C? RgX_add(C, S): S);
   }
   clonereset(vb);
+  if (DEBUGLEVEL) timer_printf(&ti, "Done F_k(a,b)");
 
   while (j < lvj)
   { /* third and last part of basis F_l(0,a) * F_{k-l}(0,b) */
@@ -10228,6 +10237,7 @@ mkMgamma(struct gammavec *gv, GEN B, long k, GEN CHIvec, GEN vj, long lim,
     }
     clonereset(vb);
   }
+  if (DEBUGLEVEL) timer_printf(&ti, "Done F_l(0,b)*F_{k-l}(0,b')");
   /* C / Ng + C3 / Ng^2 */
   if (Ng == 1)
     C = C3? (C ? RgX_add(C,C3): C3): C;
