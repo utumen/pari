@@ -1,4 +1,4 @@
-default(parisize, "20M");
+default(parisize, "70M");
 default(realprecision, 38);
 getcache()
 Z4=znstar(4,1);
@@ -221,6 +221,9 @@ A
 
 mf=mfinit([28,3/2],1);F=mfbasis(mf)[1];mf2=mfinit([56,3/2],1);
 mfslashexpansion(mf2,F,[1,0;1,1],5,0)
+
+mf=mfinit([9,2],3);f=mfbasis(mf)[1];
+mfslashexpansion(mf,f,[0,1;-1,0],4,1)
 
 mf=mfinit([96,2,8], 0);
 mfa = mfatkininit(mf,3);
