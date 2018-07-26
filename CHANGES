@@ -3,3 +3,4 @@ Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 Done for version 2.11.1 (released 1/12/2018):
   Fixed
       1- heap-buffer-overflow in init_prefix [readline]                    [F4]
+      2- mfsplit(mf,,flag) could return uninitialized objects => SEGV      [F5]
