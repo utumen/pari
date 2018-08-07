@@ -6,3 +6,4 @@ Done for version 2.11.1 (released 1/12/2018):
       2- mfsplit(mf,,flag) could return uninitialized objects => SEGV      [F5]
       3- mfeisenstein(k,,chi) was treated as E(k,chi) instead of E(k,1,chi)[F6]
       4- poldegree(y/x) -> 0 [ instead of -1 ]                             [F7]
+      5- sumeulerrat(y/x^2,1) -> junk                                      [F8]
