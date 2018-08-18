@@ -8,3 +8,4 @@ Done for version 2.11.1 (released 1/12/2018):
       4- poldegree(y/x) -> 0 [ instead of -1 ]                             [F7]
       5- sumeulerrat(y/x^2,1) -> junk                                      [F8]
 HC    6- incgam(-1000.4,2) -> SEGV                                         [F9]
+      7- mfatkininit(mfinit([366,2]),2) -> precision error                [F10]
