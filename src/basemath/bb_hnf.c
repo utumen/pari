@@ -200,22 +200,19 @@ ZpXQ_mkdata(GEN T, GEN pe, GEN p, long e) { return (void*)mkvec4(T,pe,p,(GEN)e);
 static GEN
 _ZpXQ_add(void *data, GEN x, GEN y)
 {
-  GEN T = ZpXQdata_get_T(data), pe = ZpXQdata_get_pe(data);
-  return FpXQ_add(x, y, T, pe);
+  return ZX_add(x, y);
 }
 
 static GEN
 _ZpXQ_neg(void *data, GEN x)
 {
-  GEN pe = ZpXQdata_get_pe(data);
-  return FpX_neg(x, pe);
+  return ZX_neg(x);
 }
 
 static GEN
 _ZpXQ_mul(void* data, GEN x, GEN y)
 {
-  GEN T = ZpXQdata_get_T(data), pe = ZpXQdata_get_pe(data);
-  return FpXQ_mul(x, y, T, pe);
+  return ZX_mul(x, y);
 }
 
 static GEN
@@ -298,12 +295,16 @@ _ZpXQ_extgcd(void *data, GEN x, GEN y, int* smallop)
   long e, var;
   *smallop = 1;
   if (!signe(x) && !signe(y)) return mkvec2(gen_0,matid(2));
-  *smallop = 0;
   pe = ZpXQdata_get_pe(data);
   T = ZpXQdata_get_T(data);
+  var = varn(T);
+  if (gequal1(y))
+  {
+    return mkvec2(y,mkmat22(y, pol_0(var), FpX_neg(x,pe), y));
+  }
+  *smallop = 0;
   p = ZpXQdata_get_p(data);
   e = ZpXQdata_get_e(data);
-  var = varn(T);
 
   pvx = ZpX_valpower(x,pe);
   pvy = ZpX_valpower(y,pe);
