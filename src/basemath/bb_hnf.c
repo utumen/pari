@@ -232,6 +232,7 @@ ZpXQ_factor(GEN P, GEN pv, GEN T, GEN p, long e)
   GEN U, V;
   if (!signe(P)) { long var = varn(T); return mkvec2(pol_1(var),pol_1(var)); }
   U = ZX_Z_divexact(P,pv);
+  if (gequal1(U)) return mkvec2(U,U);
   V = ZpXQ_inv(U,T,p,e);
   return mkvec2(U,V);
 }
