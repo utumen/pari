@@ -1,7 +1,7 @@
 Function: gcharinit
 Section: number_fields
 C-Name: gcharinit
-Prototype: GG
-Help: gcharinit(bnf,f): given a bnf as output by bnfinit and a modulus f, initializes data
+Prototype: GGDGp
+Help: gcharinit(bnf,f,{cm}): given a bnf as output by bnfinit and a modulus f, initializes data
  linked to the group of Grossencharacters corresponding to this module.
 Doc: TODO
