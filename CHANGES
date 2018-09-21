@@ -24,3 +24,5 @@ HC    6- incgam(-1000.4,2) -> SEGV                                         [F9]
      19- foo(n)=vector(n)[1..n];123; would corrupt the GP interpreter     [F22]
      20- Pol(0)/'x -> t_INT 0 (instead of 0*x^0)                          [F23]
          Pol(0)/(Mod(1,2)*'x) -> t_INT 0 (instead of Mod(0,2)*x^0)
+     21- missing typecheck in nfalgtobasis [#2084]                        [F24]
+
