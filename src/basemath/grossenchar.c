@@ -78,7 +78,7 @@ locgen(GEN nf, GEN locs, GEN pr, GEN i)
 }
 
 /* (log|x^sigma|/norm, arg(x^sigma))/2*Pi */
-static GEN
+GEN
 nfembedlog(GEN bnf, GEN x, long prec)
 {
   pari_sp av = avma;
@@ -101,8 +101,8 @@ nfembedlog(GEN bnf, GEN x, long prec)
   return gerepilecopy(av, gdiv(logs, Pi2n(1,prec)));
 }
 
-/* log|x^sigma|, ord*arg(x^sigma)/2*Pi, disclog(x mod m) */
-static GEN
+/* discretelog(x mod m) */
+GEN
 gchar_logm(GEN bnf, GEN zm, GEN x)
 {
   pari_sp av = avma;
@@ -141,10 +141,10 @@ matvaluations(GEN bnf, GEN S, GEN clgen)
     pari_sp av = avma;
     ni = lg(S) - 1;
     nj = lg(clgen) - 1;
-    m = zeromat(ni, nj);
+    m = zeromatcopy(ni, nj);
     for(i=1;i<=ni;i++)
     for(j=1;j<=nj;j++)
-        gcoeff(m,i,j) = idealval(bnf, gel(clgen, j), gel(S, i));
+        gcoeff(m,i,j) = stoi(idealval(bnf, gel(clgen, j), gel(S, i)));
     return gerepilecopy(av, m);
 }
 
@@ -173,21 +173,6 @@ shallow_clean_rat(GEN v, long k0, long k1, long den)
         gel(v, k) = gdivgs(ground(gmulgs(gel(v, k), den)),den);
 }
 
-static GEN
-shallowmatblock(GEN x, long r0, long nr, long c0, long nc)
-{
-  long i, j;
-  GEN M = cgetg(nc+1, t_MAT);
-  for(j=1; j <= nc; j++)
-  {
-    GEN C = cgetg(nr+1, t_COL);
-    for (i=1; i <=nr; i++)
-      gel(C, i) = gcoeff(x, r0+i, c0+j);
-    gel(M, j) = C;
-  }
-  return M;
-}
-
 /*
  lower-left hnf on subblock m[r0+1..r0+nr, c0+1..c0+nc]
  return base change matrix U
@@ -198,7 +183,7 @@ hnf_block(GEN m, long r0, long nr, long c0, long nc)
     GEN block, den, hnf, u, uu;
     long nm, k;
     pari_sp av = avma;
-    block = shallowmatblock(m,r0,nr,c0,nc);
+    block = matslice(m, r0+1, r0+nr, c0+1, c0+nc);
     den = denominator(block, NULL);
     block = gmul(block, den);
     hnf = hnfall(block);
@@ -213,13 +198,55 @@ hnf_block(GEN m, long r0, long nr, long c0, long nc)
     return gerepilecopy(av, uu);
 }
 
+/* select cm embeddings
+ * return a matrix */
+GEN
+cm_select(GEN bnf, GEN cm, long prec)
+{
+    long nc, r2, d_cm, r_cm, c, i, j;
+    GEN emb, keys, v, nf, m_sel;
+    pari_sp av = avma;
+    nf = bnf_get_nf(bnf);
+    r2 = nf_get_r2(nf);
+    /* degree of the cm field */
+    d_cm = poldegree(minpoly(basistoalg(nf,cm),-1),-1);
+    if(d_cm % 2)
+        pari_err(e_MISC,"not a CM field");
+    /* nb of clusters */
+    nc = d_cm / 2;
+    r_cm = poldegree(nf_get_pol(nf),-1) / d_cm; /* nb by cluster */
+    if(nc * r_cm != r2)
+        pari_err(e_MISC,"not a CM field");
+    /* group complex embeddings */
+    emb = nfeltembed(bnf, cm, NULL, prec);
+    /* sort */
+    keys = gadd(gmul(mppi(prec), greal(emb)), gabs(gimag(emb), prec));
+    v = vecsort0(keys, NULL, 1);
+
+    /* selection matrix */
+    m_sel = zeromatcopy(nc, r2);
+    for(j=1,c=1; c<=nc; c++)
+    {
+        int ref = gsigne(greal(gel(emb, v[j])));
+        gcoeff(m_sel, c, v[j]) = gen_1;
+        j++;
+        for(i=2;i<=r_cm;i++)
+        {
+            int s = gsigne(greal(gel(emb, v[j])));
+            gcoeff(m_sel, c, v[j]) = (s == ref) ? gen_1 : gen_m1;
+            j++;
+        }
+    }
+    return gerepilecopy(av, m_sel);
+}
+
 GEN
 gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 {
   pari_sp av = avma;
   GEN nfs, zm, zmcyc, clgen, S, valS, sfu, sunits, fu;
-  GEN z, m, mm, m_inv, C, gc;
-  long n, k, r1, r2, ns, nc, nf, nm, order;
+  GEN z, m, mm, m_inv, C, gc, famod;
+  long n, k, r1, r2, ns, nc, nf, nm, order, ncm=0;
   
   /* impose that we have fundamental units */
   bnf = bnfinit0(bnf, 1, NULL, prec);
@@ -254,7 +281,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   nc = lg(zmcyc) - 1;
   nm = ns+nc+n; // ns + nc + r1 + r2 + r2
 
-  if (DEBUGLEVEL>2) pari_printf("start matrix m\n");
+  if (DEBUGLEVEL>0) pari_printf("start matrix m\n");
   m = cgetg(nm + 1, t_MAT);
   for(k=1;k<=ns;k++)
       gel(m, k)      = gchar_nflog(bnf,zm,S,gel(sunits,k),prec);
@@ -275,21 +302,36 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
       gel(m, ns+nf+nc+1+k) = C;
   }
 
-  if (DEBUGLEVEL>2) pari_printf("matrix m = %Ps\n",gcopy(m));
+  if (DEBUGLEVEL>0) pari_printf("matrix m = %Ps\n",gcopy(m));
   /* HNF reduce */
   if (nc)
   {
       /* two steps make sure we keep zeta_m */
       m = gmul(m, hnf_block(m, ns,nc, ns+nf,nc+1));
-      if (DEBUGLEVEL>2) pari_printf("step 1 -> %Ps\n",m);
+      if (DEBUGLEVEL>0) pari_printf("step 1 -> %Ps\n",m);
       m = gmul(m, hnf_block(m, ns,nc, ns,nf+nc));
-      if (DEBUGLEVEL>2) pari_printf("step 2 -> %Ps\n",m);
+      if (DEBUGLEVEL>0) pari_printf("step 2 -> %Ps\n",m);
   }
   m = gmul(m, hnf_block(m, ns+nc+r1+r2,r2, ns+nc+r1+r2-1,r2+1));
-  if (DEBUGLEVEL>2) pari_printf("step 3 -> %Ps\n",m);
+  if (DEBUGLEVEL>0) pari_printf("step 3 -> %Ps\n",m);
   /* remove last column */
   setlg(m, nm);
-  if (DEBUGLEVEL>2) pari_printf("remove last col -> %Ps\n",m);
+  if (DEBUGLEVEL>0) pari_printf("remove last col -> %Ps\n",m);
+
+  if (cm)
+  {
+      GEN v, Nargs;
+      /* reduce on Norm arguments */
+      v = cm_select(bnf, cm, prec);
+      if (DEBUGLEVEL>0) pari_printf("cm_select -> %Ps\n",v);
+      ncm = nbrows(v);
+      Nargs = gmul(v, rowslice(m, nc+ns+r1+r2+1, nm));
+      if (DEBUGLEVEL>0) pari_printf("Nargs -> %Ps\n",Nargs);
+      Nargs = ground(gmulgs(Nargs, 2 * order));
+      if (DEBUGLEVEL>0) pari_printf("rounded Nargs -> %Ps\n",Nargs);
+      m = gmul(m, hnf_block(Nargs, 0, ncm, ns+nc, r1+2*r2-1));
+      if (DEBUGLEVEL>0) pari_printf("after cm reduction -> %Ps\n",m);
+  }
 
   /* insert v0 at column ns+nc+r1+r2 */
   mm = cgetg(nm+1,t_MAT);
@@ -301,27 +343,36 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   gel(mm,ns+nc+r1+r2) = C;
   for(k=ns+nc+r1+r2+1;k<=nm;k++)
       gel(mm,k) = gel(m,k-1);
-  if (DEBUGLEVEL>2) pari_printf("add v0 -> %Ps\n",mm);
+  if (DEBUGLEVEL>0) pari_printf("add v0 -> %Ps\n",mm);
 
   /* inverse */
   m_inv = RgM_inv(gtrans(mm));
-  if (DEBUGLEVEL>2) pari_printf("inverse %Ps\n",m_inv);
+  if (DEBUGLEVEL>0) pari_printf("inverse %Ps\n",m_inv);
 
   /* remove v0 */
-  for(k=nm-r2;k<=nm-1;k++)
-      gel(m_inv,k) = gel(m_inv,k+1);
-  setlg(m_inv, nm);
-  if (DEBUGLEVEL>2) pari_printf("v0 removed %Ps\n",m_inv);
+  m_inv = vecsplice(m_inv, nm-r2);
+  if (DEBUGLEVEL>0) pari_printf("v0 removed %Ps\n",m_inv);
 
   /* clean rationals */
 
   m_inv = gtrans(m_inv);
-  if(nc)
+  if (nc)
   {
-      long expo = zmcyc[1];
+      long k, expo = zmcyc[1];
       for(k=1;k<=nc;k++)
           shallow_clean_rat(gel(m_inv, ns+k), 1, nm - 1, expo);
   }
+  if (DEBUGLEVEL>0) pari_printf("cyc cleaned %Ps\n",gtrans(m_inv));
+  if (cm)
+  {
+      long i, j, k;
+      for(k=1;k<=r2;k++) shallow_clean_rat(gel(m_inv,nm-k+1),1,nm-1,1);
+      for(i=1;i<=r1+r2;i++)
+          for(j=1;j<=ncm;j++)
+              gcoeff(m_inv,ns+nc+j,ns+nc+i) = gen_0;
+  }
+  //m_inv = gtrans(m_inv);
+  if (DEBUGLEVEL>0) pari_printf("cm cleaned %Ps\n",gtrans(m_inv));
 
 #define gchar_get_hnfzero(gc) gel(gc, 1)
 #define gchar_get_basis(gc)   gel(gc, 2)
@@ -340,7 +391,9 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 
   /* valuations of generators */
   valS = matvaluations(bnf, S, clgen);
-  gc = mkvecn(10, gen_1, m_inv, bnf, zm, gen_0, S, valS, m, gen_0, gen_0);
+  famod = idealfactor(bnf, gel(mod, 1));
+
+  gc = mkvecn(10, gen_1, m_inv, bnf, zm, gen_0, S, valS, m, famod, gen_0);
 
   return gerepilecopy(av, gc);
 }
