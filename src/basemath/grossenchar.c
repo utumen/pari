@@ -121,9 +121,23 @@ gchar_Sval(GEN nf, GEN S, GEN x)
 }
 
 static GEN
-gchar_nflog(GEN bnf, GEN zm, GEN S, GEN x, long prec)
+gchar_twist_pim(GEN bnf, GEN famod, GEN pi_m, GEN x)
 {
-  return shallowconcat1(mkvec3(gchar_Sval(bnf,S,x),gchar_logm(bnf,zm,x),nfembedlog(bnf,x,prec)));
+    long i, n = nbrows(famod);
+    for (i = 1; i <= n; i++)
+    {
+        long v = nfval(bnf, x, gmael(famod, 1, i));
+        if (v)
+            x = nfdiv(bnf, x, nfpow_u(bnf, gel(pi_m, i), v));
+    }
+    return x;
+}
+
+static GEN
+gchar_nflog(GEN bnf, GEN zm, GEN S, GEN famod, GEN pi_m, GEN x, long prec)
+{
+    GEN xm = gchar_twist_pim(bnf, famod, pi_m, x);
+    return shallowconcat1(mkvec3(gchar_Sval(bnf,S,x),gchar_logm(bnf,zm,xm),nfembedlog(bnf,x,prec)));
 }
 
 GEN
@@ -146,6 +160,40 @@ matvaluations(GEN bnf, GEN S, GEN clgen)
     for(j=1;j<=nj;j++)
         gcoeff(m,i,j) = stoi(idealval(bnf, gel(clgen, j), gel(S, i)));
     return gerepilecopy(av, m);
+}
+
+/*
+ for p|m, compute elements pi_p s.t.
+ pi_p is a uniformiser mod p^mp
+ and pi_p = 1 mod m outside p
+ (including real places, ie >> 0 on m_oo)
+ assume mod to be a full [mod_f, mod_oo] modulus
+*/
+static GEN
+uniformisers_mod(GEN bnf, GEN mod, GEN famod)
+{
+    long i, np;
+    GEN chin_mod, chin_congr, pi_m;
+    pari_sp av = avma;
+    /* uniformisers 1 mod m */
+    famod = gcopy(famod);
+    np = nbrows(famod);
+    chin_mod = mkvec2(famod, gel(mod, 2));
+    chin_congr = cgetg(np+1, t_VEC);
+    pi_m = cgetg(np+1, t_VEC);
+    for(i=1;i<=np;i++)
+    {
+        gcoeff(famod, i, 2) = addiu(gcoeff(famod, i, 2), 1);
+        gel(chin_congr, i) = gen_1;
+    }
+    for(i=1;i<=np;i++)
+    {
+        GEN pr = gcoeff(famod, i, 1);
+        gel(chin_congr, i) = gel(pr, 2); /* uniformiser mod pr */
+        gel(pi_m, i) = idealchinese(bnf,chin_mod,chin_congr);
+        gel(chin_congr, i) = gen_1;
+    }
+    return gerepilecopy(av, pi_m);
 }
 
 /*******************************************************************/
@@ -269,7 +317,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 {
   pari_sp av = avma;
   GEN nfs, zm, zmcyc, clgen, S, valS, sfu, sunits, fu;
-  GEN z, m, v0, mm, m_inv, C, gc, famod;
+  GEN z, m, v0, mm, m_inv, C, gc, famod, pi_m;
   long n, k, r1, r2, ns, nc, nf, nm, order, ncm=0;
   
   /* impose that we have fundamental units */
@@ -283,6 +331,13 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   /* set of primes S */
   clgen = bnf_get_gen(bnf);
   S = gel(idealfactor(bnf, idealfactorback(bnf,clgen,NULL,0)),1);
+
+  /* valuations of generators */
+  valS = matvaluations(bnf, S, clgen);
+  famod = idealfactor(bnf, gel(mod, 1));
+
+  /* chinese elements mod primes dividing m */
+  pi_m = uniformisers_mod(bnf, mod, famod);
 
   /* S-units */
   sfu = bnfsunit(bnf,S,prec);
@@ -308,16 +363,16 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   if (DEBUGLEVEL>0) pari_printf("start matrix m\n");
   m = cgetg(nm + 1, t_MAT);
   for(k=1;k<=ns;k++)
-      gel(m, k)      = gchar_nflog(bnf,zm,S,gel(sunits,k),prec);
+      gel(m, k)      = gchar_nflog(bnf,zm,S,famod,pi_m,gel(sunits,k),prec);
   for(k=1;k<=nf;k++)
-      gel(m,ns+k)    = gchar_nflog(bnf,zm,S,gel(fu,k),prec);
+      gel(m,ns+k)    = gchar_nflog(bnf,zm,S,famod,pi_m,gel(fu,k),prec);
   for(k=1;k<=nc;k++)
   {
       C = zerocol(nm);
       gel(C, ns+k) = stoi(zmcyc[k]);
       gel(m, ns+nf+k) = C;
   }
-  gel(m, ns+nf+nc+1) = gchar_nflog(bnf,zm,S,z,prec);
+  gel(m, ns+nf+nc+1) = gchar_nflog(bnf,zm,S,famod,pi_m,z,prec);
   shallow_clean_rat(gel(m, ns+nf+nc+1), 1, nm, order);
   for(k=1;k<=r2;k++)
   {
@@ -422,7 +477,6 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   }
 #endif
 
-
   if (DEBUGLEVEL>0) pari_printf("inverse %Ps\n",m_inv);
 
   /* remove v0 */
@@ -465,11 +519,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 #define gchar_get_r1(gc)    member_r1(gchar_get_bnf(gc))
 #define gchar_get_r2(gc)    member_r2(gchar_get_bnf(gc))
 
-  /* valuations of generators */
-  valS = matvaluations(bnf, S, clgen);
-  famod = idealfactor(bnf, gel(mod, 1));
-
-  gc = mkvecn(10, gen_1, m_inv, bnf, zm, gen_0, S, valS, m, famod, gen_0);
+  gc = mkvecn(10, gen_1, m_inv, bnf, zm, pi_m, S, valS, m, famod, gen_0);
 
   return gerepilecopy(av, gc);
 }
@@ -512,8 +562,8 @@ check_gchar_compat(GEN gc, GEN chi)
         pari_err_TYPE("gchar", chi);
 }
 
-/* x a vecsmall, next vector by
- * lexicographic order mod hnf
+/* x a vecsmall, next vector of Z^n
+ * by lexicographic order mod hnf*Z^n
  * (+graded by L1 norm on free part) */
 static long
 lattice_next(GEN x, GEN hnf)
