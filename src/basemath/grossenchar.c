@@ -198,6 +198,30 @@ hnf_block(GEN m, long r0, long nr, long c0, long nc)
     return gerepilecopy(av, uu);
 }
 
+/* insert a column at index i, no copy */
+static GEN
+shallowmatinsert(GEN m, GEN x, long i)
+{
+    long k, n = lg(m);
+    GEN mm = cgetg(n+1,t_MAT);
+    for (k=1; k < i; k++)
+        gel(mm, k) = gel(m, k);
+    gel(mm, i) = x;
+    for (k=i; k < n; k++)
+        gel(mm, k+1) = gel(m, k);
+    return mm;
+}
+
+static GEN
+vec01(long n, long k1, long k2)
+{
+    long k;
+    GEN C = zerocol(n);
+    for(k=k1;k<=k2;k++)
+        gel(C, k) = gen_1;
+    return C;
+}
+
 /* select cm embeddings
  * return a matrix */
 GEN
@@ -245,7 +269,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 {
   pari_sp av = avma;
   GEN nfs, zm, zmcyc, clgen, S, valS, sfu, sunits, fu;
-  GEN z, m, mm, m_inv, C, gc, famod;
+  GEN z, m, v0, mm, m_inv, C, gc, famod;
   long n, k, r1, r2, ns, nc, nf, nm, order, ncm=0;
   
   /* impose that we have fundamental units */
@@ -333,24 +357,76 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
       if (DEBUGLEVEL>0) pari_printf("after cm reduction -> %Ps\n",m);
   }
 
-  /* insert v0 at column ns+nc+r1+r2 */
-  mm = cgetg(nm+1,t_MAT);
-  C = zerocol(nm);
-  for(k=ns+nc+1;k<=ns+nc+r1+r2;k++)
-      gel(C, k) = gen_1;
-  for(k=1;k<=ns+nc+r1+r2-1;k++)
-      gel(mm,k) = gel(m,k);
-  gel(mm,ns+nc+r1+r2) = C;
-  for(k=ns+nc+r1+r2+1;k<=nm;k++)
-      gel(mm,k) = gel(m,k-1);
+  
+  /* insert v0 at column ns+nc+r1+r2, or last column if cm */
+  v0 = vec01(nm, ns+nc+1, ns+nc+r1+r2);
+  mm = cm ? shallowmatinsert(m, v0, nm) : shallowmatinsert(m, v0, ns+nc+r1+r2);
   if (DEBUGLEVEL>0) pari_printf("add v0 -> %Ps\n",mm);
 
-  /* inverse */
-  m_inv = RgM_inv(gtrans(mm));
+  /* transpose inverse */
+  mm = gtrans(mm);
+  if (DEBUGLEVEL>0) pari_printf("transposed -> %Ps\n",mm);
+
+#if 0
+  m_inv = RgM_inv(mm);
+#else
+
+  /* blockwise invert: should be more stable */
+  {
+      GEN A, B, C;
+
+      if (cm)
+      {
+          /* shape [0,A;B,C]^-1 = [-B\C/A,1/B;1/A,0] */
+          A = matslice(mm, ns+nc+1, ns+nc+r2, ns+nc+r2+1, nm);
+          if (DEBUGLEVEL>0) pari_printf("arg matrix [%ld..%ld,%ld..%ld] %Ps\n",ns+nc+1, ns+nc+r2, ns+nc+r2+1, nm, A);
+          A = RgM_inv(matslice(mm, ns+nc+1, ns+nc+r2, ns+nc+r2+1, nm));
+          if (DEBUGLEVEL>0) pari_printf("arg inverse %Ps\n",A);
+          B = RgM_inv(matslice(mm, ns+nc+r2+1, nm, ns+nc+1, ns+nc+r2));
+          if (DEBUGLEVEL>0) pari_printf("log inverse %Ps\n",B);
+          C = matslice(mm, ns+nc+r2+1, nm, ns+nc+r2+1, nm);
+          A = matconcat(mkmat22(gneg(gmul(B,gmul(C,A))), B, A, gen_0));
+          if (DEBUGLEVEL>0) pari_printf("arch inverse %Ps\n",A);
+      }
+      else
+      {
+
+          /* shape [A,C;0,B]^-1 = [1/A,-A\C/B;0,1/B] */
+          A = RgM_inv(matslice(mm, ns+nc+1, ns+nc+r1+r2,
+                      ns+nc+1, ns+nc+r1+r2));
+          if (DEBUGLEVEL>0) pari_printf("central inverse %Ps\n",A);
+          if (r2)
+          {
+              B = matslice(mm, nm - r2+1, nm,
+                      nm-r2+1, nm);
+              if (DEBUGLEVEL>0) pari_printf("B block %Ps\n",B);
+              B = RgM_inv(B);
+              if (DEBUGLEVEL>0) pari_printf("inverted %Ps\n",B);
+              C = matslice(mm, ns+nc+1, ns+nc+r1+r2,
+                      ns+nc+r1+r2+1, nm);
+              if (DEBUGLEVEL>0) pari_printf("upper right block %Ps\n",C);
+              A = matconcat(mkmat22(A, gneg(gmul(A,gmul(C,B))), gen_0, B));
+              if (DEBUGLEVEL>0) pari_printf("invert r2 block %Ps\n",A);
+          }
+      }
+      if (ns+nc)
+      {
+          B = A;
+          A = RgM_inv(matslice(mm, 1, ns+nc,
+                                   1, ns+nc));
+          C = matslice(mm, 1, ns+nc, ns+nc+1, nm);
+          A = matconcat(mkmat22(A, gneg(gmul(A,gmul(C,B))), gen_0, B));
+          if (DEBUGLEVEL>0) pari_printf("invert torsion block %Ps\n",A);
+      }
+      m_inv = A;
+  }
+#endif
+
+
   if (DEBUGLEVEL>0) pari_printf("inverse %Ps\n",m_inv);
 
   /* remove v0 */
-  m_inv = vecsplice(m_inv, nm-r2);
+  m_inv = cm ? vecsplice(m_inv, nm) : vecsplice(m_inv, nm-r2);
   if (DEBUGLEVEL>0) pari_printf("v0 removed %Ps\n",m_inv);
 
   /* clean rationals */
