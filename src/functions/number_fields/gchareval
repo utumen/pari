@@ -1,0 +1,8 @@
+Function: gchareval
+Section: number_fields
+C-Name: gchareval
+Prototype: GGGD1,L,p
+Help: gchareval(g,chi,x,{flag}): evaluates chi at ideal x.
+ By default returns a complex number, but setting flag=0 returns
+ the logarithm in R/Z instead.
+Doc: TODO

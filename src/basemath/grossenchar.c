@@ -136,15 +136,9 @@ gchar_twist_pim(GEN bnf, GEN famod, GEN pi_m, GEN x)
 static GEN
 gchar_nflog(GEN bnf, GEN zm, GEN S, GEN famod, GEN pi_m, GEN x, long prec)
 {
+    /* FIXME: put this in gchar_logm instead */
     GEN xm = gchar_twist_pim(bnf, famod, pi_m, x);
     return shallowconcat1(mkvec3(gchar_Sval(bnf,S,x),gchar_logm(bnf,zm,xm),nfembedlog(bnf,x,prec)));
-}
-
-GEN
-gchar_ideallog(GEN gc, GEN x)
-{
-    /* TODO gchar_ideallog */
-    return NULL;
 }
 
 GEN
@@ -560,6 +554,82 @@ check_gchar_compat(GEN gc, GEN chi)
       /* TODO: check conductor */
       )
         pari_err_TYPE("gchar", chi);
+}
+
+/*******************************************************************/
+/*                                                                 */
+/*                EVALUATION OF CHARACTERS                         */
+/*                                                                 */
+/*******************************************************************/
+
+/* complete log of ideal */
+GEN
+gchar_ideallog(GEN gc, GEN x, long prec)
+{
+    GEN bnf, zm, S, val_S, pi_m, famod, v, vp, alpha, t, arch_log, zm_log;
+    pari_sp av = avma;
+
+    bnf = gchar_get_bnf(gc);
+    zm = gchar_get_zm(gc);
+    S = gchar_get_S(gc);
+    val_S = gchar_get_valS(gc);
+    pi_m = gchar_get_pim(gc);
+    famod = gchar_get_famod(gc);
+    t = bnfisprincipal0(bnf, x, nf_GEN);
+    v = gel(t, 1); alpha = gel(t, 2);
+    /* exponents on primes in S */
+    vp = gmul(val_S, v);
+    arch_log = nfembedlog(bnf,alpha,prec);
+    /* correct alpha so that prime to m */
+    alpha = gchar_twist_pim(bnf, famod, pi_m, alpha);
+    zm_log = gchar_logm(bnf,zm,alpha);
+    return gerepilecopy(av, gconcat1(mkvec3(vp,gneg(zm_log),gneg(arch_log))));
+}
+
+/* TODO: better chi0 = norm(gc,chi,&w2) */
+GEN
+gchar_normalize(GEN gc, GEN chi, GEN * w2)
+{
+    long n = lg(gchar_get_basis(gc))-1, lc = lg(chi) - 1;
+    if (lc <= n)
+    {
+        *w2 = gen_0;
+        chi = gtovec0(chi,n);
+    }
+    else if (lc == n+1)
+    {
+        *w2 = gel(chi, n+1);
+        chi = vecslice(chi,1,n);
+    }
+    else
+        pari_err_TYPE("gchar", chi);
+    return chi;
+}
+
+GEN
+gchareval(GEN gc, GEN chi, GEN x, long flag, long prec)
+{
+    GEN chi0, val, w2, norm = NULL;
+    pari_sp av = avma;
+
+    chi0 = gchar_normalize(gc, chi, &w2);
+    val = gmul(chi0, gchar_ideallog(gc, x, prec));
+
+    if (!gequal0(w2))
+        norm = idealnorm(gchar_get_bnf(gc), x);
+    
+    if (flag)
+    {
+        val = expIr(gmul(Pi2n(1,prec), val));
+        if (norm)
+            val = gmul(val, gpow(norm, w2, prec));
+    }
+    else if (norm)
+    {
+        norm = gdiv(norm, mkcomplex(gen_0, Pi2n(1, prec)));
+        val = gadd(val, gmul(w2, glog(norm, prec)));
+    }
+    return gerepilecopy(av, val);
 }
 
 /* x a vecsmall, next vector of Z^n

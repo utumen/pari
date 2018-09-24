@@ -3914,9 +3914,11 @@ GEN     genus2red(GEN PQ, GEN p);
 /* grossenchar.c */
 
 GEN     gcharinit(GEN bnf, GEN mod, GEN cm, long prec);
+GEN     gchareval(GEN gc, GEN chi, GEN x, long flag, long prec);
 /* TODO remove (only exported for testing) */
 GEN     nfembedlog(GEN bnf, GEN x, long prec);
 GEN     gchar_logm(GEN bnf, GEN zm, GEN x);
+GEN     gchar_ideallog(GEN gc, GEN x, long prec);
 GEN     gchar_next(GEN gc, GEN chi, long flag);
 
 /* groupid.c */

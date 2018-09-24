@@ -118,31 +118,6 @@ gcharinit__(bnf,mod,cm)={
   g[5]=uniformisers_mod(bnf,mod,famod);
   g;
 }
-/* complete log of ideal */
-gc_ideallog(gc,x) = {
-  my(v,alpha,pi_m,val_S,famod,vp,pr,ap,j,vip,pm,em,zm_log,arch_log);
-  bnf = gc_get_bnf(gc); zm = gc_get_zm(gc);
-  S = gc_get_S(gc);
-  val_S = gc_get_valS(gc);
-  pi_m = gc_get_pim(gc);
-  famod = gc_get_famod(gc);
-  [v,alpha] = bnfisprincipal(bnf,x,1); 
-  /* exponents on primes in S */
-  vp = val_S * v;
-  /* exponents on primes | m */
-  [pm,em] = Vec(famod);
-  vip = vector(#pm,k,idealval(bnf,x,pm[k]));
-  arch_log = nfembedlog(bnf,alpha);
-  /* correct alpha so that prime to m */
-  for(i=1,#pm,
-    pr = pm[i];
-    j = vecsearch(S,pr);
-    ap = if(j,vp[j],0);
-    alpha = nfeltmul(bnf,alpha,nfeltpow(bnf,pi_m[i],ap - vip[i]))
-    );
-  zm_log = gchar_logm(bnf,zm,alpha);
-  concat([vp,-zm_log,-arch_log]);
-}
 gcharsplitunitnorm(gc, chi) = {
   my(n = #gc_get_basis(gc));
   if(#chi<=n,[Vec(chi,n),0],
@@ -151,14 +126,6 @@ gcharsplitunitnorm(gc, chi) = {
      );
 }
 /** a gc is [H, invm, bnf, zm, [S, pi_S, val_S], m] **/
-/** a character is [ v * invm, v, conductor ] **/
-gchareval(gc,chi,x) = {
-  my(bnf,zm,logx,expo,chi0,w2);
-  [chi0,w2] = gcharsplitunitnorm(gc, chi);
-  bnf = gc_get_bnf(gc); zm = gc_get_zm(gc);
-  expo = chi0 * gc_ideallog(gc,x);
-  exp(2*I*Pi*expo)*if(w2,idealnorm(bnf,x)^w2,1);
-}
 gc_euler(gc,chi,cond,p) = {
   my(bnf, v);
   [chi,w2] = gcharsplitunitnorm(gc, chi);
