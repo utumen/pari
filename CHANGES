@@ -26,3 +26,4 @@ HC    6- incgam(-1000.4,2) -> SEGV                                         [F9]
          Pol(0)/(Mod(1,2)*'x) -> t_INT 0 (instead of Mod(0,2)*x^0)
      21- missing typecheck in nfalgtobasis [#2084]                        [F24]
      22- dbllog2(t_COMPLEX of t_FRAC) => junk                             [F25]
+     23- nffactor(t_POL, t_POL) => bug in LLL_cmbf [#2083]                [F26]
