@@ -32,6 +32,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
     - Lgen: generators of the subgroups U_i(pr)/U_{i+1}(pr)
 */
 
+#define zm_get_famod(zm)      gmael(zm,3,1)
+
 static GEN
 ls_get_cyc(GEN ls) { return gel(ls,1); }
 
@@ -101,15 +103,6 @@ nfembedlog(GEN bnf, GEN x, long prec)
   return gerepilecopy(av, gdiv(logs, Pi2n(1,prec)));
 }
 
-/* discretelog(x mod m) */
-GEN
-gchar_logm(GEN bnf, GEN zm, GEN x)
-{
-  pari_sp av = avma;
-  GEN logm = ideallog(bnf,x,zm);
-  return gerepilecopy(av,logm);
-}
-
 static GEN
 gchar_Sval(GEN nf, GEN S, GEN x)
 {
@@ -136,12 +129,23 @@ gchar_twist_pim(GEN bnf, GEN famod, GEN pi_m, GEN x)
     return x;
 }
 
-static GEN
-gchar_nflog(GEN bnf, GEN zm, GEN S, GEN famod, GEN pi_m, GEN x, long prec)
+/* discretelog(x mod m), x made prime to m using uniformisers pi_m  */
+GEN
+gchar_logm(GEN bnf, GEN zm, GEN pi_m, GEN x)
 {
-    /* FIXME: put this in gchar_logm instead, see also gcharideallog */
-    GEN xm = gchar_twist_pim(bnf, famod, pi_m, x);
-    return shallowconcat1(mkvec3(gchar_Sval(bnf,S,x),gchar_logm(bnf,zm,xm),nfembedlog(bnf,x,prec)));
+  pari_sp av = avma;
+  GEN xm, logm, famod = zm_get_famod(zm);
+  if (DEBUGLEVEL>2) pari_printf("twist %Ps to be prime to %Ps\n", x);
+  xm = gchar_twist_pim(bnf, famod, pi_m, x);
+  if (DEBUGLEVEL>2) pari_printf("compute log of %Ps\n", xm);
+  logm = ideallog(bnf,xm,zm);
+  return gerepilecopy(av,logm);
+}
+
+static GEN
+gchar_nflog(GEN bnf, GEN zm, GEN S, GEN pi_m, GEN x, long prec)
+{
+    return shallowconcat1(mkvec3(gchar_Sval(bnf,S,x),gchar_logm(bnf,zm,pi_m,x),nfembedlog(bnf,x,prec)));
 }
 
 GEN
@@ -331,9 +335,9 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 
   /* valuations of generators */
   valS = matvaluations(bnf, S, clgen);
-  famod = idealfactor(bnf, gel(mod, 1));
 
   /* chinese elements mod primes dividing m */
+  famod = zm_get_famod(zm);
   pi_m = uniformisers_mod(bnf, mod, famod);
 
   /* S-units */
@@ -360,16 +364,16 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   if (DEBUGLEVEL>2) pari_printf("start matrix m\n");
   m = cgetg(nm + 1, t_MAT);
   for(k=1;k<=ns;k++)
-      gel(m, k)      = gchar_nflog(bnf,zm,S,famod,pi_m,gel(sunits,k),prec);
+      gel(m, k)      = gchar_nflog(bnf,zm,S,pi_m,gel(sunits,k),prec);
   for(k=1;k<=nf;k++)
-      gel(m,ns+k)    = gchar_nflog(bnf,zm,S,famod,pi_m,gel(fu,k),prec);
+      gel(m,ns+k)    = gchar_nflog(bnf,zm,S,pi_m,gel(fu,k),prec);
   for(k=1;k<=nc;k++)
   {
       C = zerocol(nm);
       gel(C, ns+k) = stoi(zmcyc[k]);
       gel(m, ns+nf+k) = C;
   }
-  gel(m, ns+nf+nc+1) = gchar_nflog(bnf,zm,S,famod,pi_m,z,prec);
+  gel(m, ns+nf+nc+1) = gchar_nflog(bnf,zm,S,pi_m,z,prec);
   shallow_clean_rat(gel(m, ns+nf+nc+1), 1, nm, order);
   for(k=1;k<=r2;k++)
   {
@@ -505,11 +509,12 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 #define gchar_get_basis(gc)   gel(gc, 2)
 #define gchar_get_bnf(gc)     gel(gc, 3)
 #define gchar_get_zm(gc)      gel(gc, 4)
+#define gchar_get_famod(gc)   zm_get_famod(gchar_get_zm(gc))
 #define gchar_get_pim(gc)     gel(gc, 5)
 #define gchar_get_S(gc)       gel(gc, 6)
 #define gchar_get_valS(gc)    gel(gc, 7)
 #define gchar_get_mat(gc)     gel(gc, 8)
-#define gchar_get_famod(gc)   gel(gc, 9)
+/*#define gchar_get_famod(gc)   gel(gc, 9) TODO: remove entry */
 #define gchar_get_nalg(gc)    gel(gc,10)
 #define gchar_get_ns(gc)    lg(gchar_get_S(gc))-1
 #define gchar_get_nc(gc)    lg(member_get_cyc(gchar_get_zm(gc)))-1 
@@ -569,7 +574,7 @@ check_gchar_compat(GEN gc, GEN chi)
 GEN
 gchar_ideallog(GEN gc, GEN x, long prec)
 {
-    GEN bnf, zm, S, val_S, pi_m, famod, v, vp, alpha, t, arch_log, zm_log;
+    GEN bnf, zm, S, val_S, pi_m, v, vp, alpha, t, arch_log, zm_log;
     pari_sp av = avma;
 
     bnf = gchar_get_bnf(gc);
@@ -577,7 +582,6 @@ gchar_ideallog(GEN gc, GEN x, long prec)
     S = gchar_get_S(gc);
     val_S = gchar_get_valS(gc);
     pi_m = gchar_get_pim(gc);
-    famod = gchar_get_famod(gc);
     t = bnfisprincipal0(bnf, x, nf_GEN);
     v = gel(t, 1); alpha = gel(t, 2);
     /* exponents on primes in S */
@@ -585,10 +589,7 @@ gchar_ideallog(GEN gc, GEN x, long prec)
     if (DEBUGLEVEL>2) pari_printf("vp %Ps\n", vp);
     arch_log = nfembedlog(bnf,alpha,prec);
     if (DEBUGLEVEL>2) pari_printf("arch log %Ps\n", arch_log);
-    /* correct alpha so that prime to m */
-    alpha = gchar_twist_pim(bnf, famod, pi_m, alpha);
-    if (DEBUGLEVEL>2) pari_printf("correct alpha %Ps\n", alpha);
-    zm_log = gchar_logm(bnf,zm,alpha);
+    zm_log = gchar_logm(bnf,zm,pi_m,alpha);
     if (DEBUGLEVEL>2) pari_printf("zm_log(alpha) %Ps\n", zm_log);
     return gerepilecopy(av, gconcat1(mkvec3(vp,gneg(zm_log),gneg(arch_log))));
 }
