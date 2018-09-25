@@ -1,6 +1,5 @@
 /*** TO BE IMPLEMENTED IN LIBPARI ***/
-install(nfembedlog,"GGp");
-install(gchar_logm,"GGG");
+debugprint(x)=if(default(debug)>0,printp(round(x*7!)/7!));
 gc_get_basis(gc) = gc[2];
 gc_get_bnf(gc) = gc[3];
 gc_get_zm(gc) = gc[4];
@@ -9,50 +8,28 @@ gc_get_S(gc) = gc[6];
 gc_get_valS(gc) = gc[7];
 gc_get_m(gc) = gc[8];
 gc_get_famod(gc) = gc[9];
+gc_get_mod(gc) = gc[4].mod;
 gc_get_nalg(gc) = gc[10];
 gc_get_ns(gc) = #gc_get_S(gc);
 gc_get_nc(gc) = #gc_get_zm(gc).cyc;
 gc_get_r1(gc) = gc_get_bnf(gc).r1;
 gc_get_r2(gc) = gc_get_bnf(gc).r2;
-/*
-   for p|m, compute elements pi_p s.t.
-   pi_p is a uniformiser mod p^mp
-   and pi_p = 1 mod m outside p
-   (including real places, ie >> 0 on m_oo)
-*/
-uniformisers_mod(bnf,mod,famod) = {
-  my(mod_f,mod_oo,pm,em,congr,vpi);
-  /* uniformisers 1 mod m */
-  [mod_f,mod_oo] = mod;
-  [pm,em] = Vec(famod);
-  for(i=1,#em,em[i]++);
-  congr = vector(#em,k,1);
-  vpi = vector(#pm);
-  vtau = vector(#pm);
-  for(i=1,#pm,
-    pr = pm[i]; pi_p = pr[2]; \\ uniformiser mod pr
-    congr[i] = pi_p;
-    vpi[i] = idealchinese(bnf,[Mat([pm,em]),mod_oo],congr);
-    congr[i] = 1;
-    );
-  vpi;
-}
-gen_pra(bnf,famod,j,a) = {
+gen_pra(nf,famod,j,a) = {
   my(pr,modp,g,basis,congr,pia);
   pr = famod[j,1];
-  modp = nfmodprinit(bnf,pr);
-  g = ffgen(nfmodpr(bnf,1,modp));
-  basis = vector(pr.f, l, nfmodprlift(bnf, g^(l-1), modp));
+  modp = nfmodprinit(nf,pr);
+  g = ffgen(nfmodpr(nf,1,modp));
+  basis = vector(pr.f, l, nfmodprlift(nf, g^(l-1), modp));
   congr = vector(#famod[,1],k,1);
-  sgn = vector(bnf.r1,k,1);
+  sgn = vector(nf.r1,k,1);
   if(a==0,
-      congr[j] = nfmodprlift(bnf,ffprimroot(g),modp);
-      [idealchinese(bnf,[famod,sgn],congr)];
+      congr[j] = nfmodprlift(nf,ffprimroot(g),modp);
+      [idealchinese(nf,[famod,sgn],congr)];
   ,
-    pia = nfeltpow(bnf,pr[2],a);
+    pia = nfeltpow(nf,pr[2],a);
     vector(pr.f,i,
-      congr[j] = 1+basis[i]*pia;
-      idealchinese(bnf,[famod,sgn],congr)
+      congr[j] = 1+nfeltmul(nf,basis[i],pia);
+      idealchinese(nf,[famod,sgn],congr)
     )
   );
 }
@@ -63,7 +40,6 @@ conductor_pr(bnf,zm,czm,famod,j) = {
     for(i=1,#b,
       my(lb);
       lb = ideallog(bnf,b[i],zm);
-      \\print("a=",a," i=",i," log=",lb);
       v = czm * lb;
       if(denominator(v)!=1,return(a+1));
       )
@@ -78,10 +54,11 @@ conductor_f(gc,c) = {
   if(nc==0,return(1));
   czm = c[ns+1..ns+nc];
   e = vector(#famod[,1],j, conductor_pr(bnf,zm,czm,famod,j));
-  \\print("exponents: ",e);
   idealfactorback(bnf,famod[,1],e);
 }
-/* find element 1 mod m, positive on s[i] and negative on other */
+/*
+ find element 1 mod m, positive on s[i] and negative on other
+ */
 uniformisers_pos_mod(bnf,mod) = {
   my(mod_f,mod_oo,pm,em,epi,cpi,xs);
   /* uniformisers 1 mod m and > on si */
@@ -107,28 +84,38 @@ conductor_oo(gc,c) = {
     denominator(v)!=1
   );
 }
-gcharconductor(gc,c) = [ conductor_f(gc,c), conductor_oo(gc,c) ];
-/* complete group: add uniformizers at zm */
-gcharinit__(bnf,mod,cm)={
-  my(g,famod);
-  g=if(cm,gcharinit(bnf,mod,cm),gcharinit(bnf,mod));
-  bnf=gc_get_bnf(g);
-  mod=gc_get_zm(g).mod;
-  famod=gc_get_famod(g);
-  g[5]=uniformisers_mod(bnf,mod,famod);
-  g;
+gc_conductor(gc,c) = [ conductor_f(gc,c), conductor_oo(gc,c) ];
+
+cm_select(bnf,cm) = {
+  my(emb,v,d_cm,nc,r_cm,m_sel);
+  /* group by complex embeddings */
+  emb = nfeltembed(bnf,cm);
+  v = vecsort(emb,z->Pi*real(z)+abs(imag(z)),1);
+  emb = vector(#emb,i,emb[v[i]]);
+  /* expected degree */
+  d_cm = poldegree(minpoly(nfbasistoalg(bnf,cm)));
+  if(d_cm % 2, error("not a CM field"));
+  nc = d_cm /2; \\ nb of clusters
+  r_cm = poldegree(bnf.pol) / d_cm; \\ nb by cluster
+  m_sel = matrix(nc,bnf.r2);
+  j = 1;
+  for(c=1,nc,
+    for(i=1,r_cm,
+      m_sel[c, v[j]] = if(i==1,1,sgn(emb[j]/emb[j-i+1]));
+        j++)
+    );
+  m_sel;
 }
-gcharsplitunitnorm(gc, chi) = {
+gc_char_norm(gc, chi) = {
   my(n = #gc_get_basis(gc));
   if(#chi<=n,[Vec(chi,n),0],
      #chi==n+1,[chi[1..n],chi[n+1]],
      error("wrong length")
      );
 }
-/** a gc is [H, invm, bnf, zm, [S, pi_S, val_S], m] **/
 gc_euler(gc,chi,cond,p) = {
   my(bnf, v);
-  [chi,w2] = gcharsplitunitnorm(gc, chi);
+  [chi,w2] = gc_char_norm(gc, chi);
   bnf=gc_get_bnf(gc);
   v = [ 1 - gchareval(gc, chi, pr)*('X*p^w2)^pr.f | pr <- idealprimedec(bnf,p),
       idealval(bnf,cond,pr) == 0 ];
@@ -146,7 +133,7 @@ lfungchar(gc,c) = {
   ns = gc_get_ns(gc); nc = gc_get_nc(gc);
   cond_f =  conductor_f(gc,c); 
   cond_oo = conductor_oo(gc,c);
-  [chi0,w2] = gcharsplitunitnorm(gc, c);
+  [chi0,w2] = gc_char_norm(gc, c);
   if( denominator(chi0[1..ns+nc]) == 1 && vecsum(abs(chi0[nc+nc+1..-1])) == 0,
     /* this is a shift of zeta_F */
     my(zetak = lfuncreate(bnf));
@@ -160,7 +147,7 @@ lfungchar(gc,c) = {
   N = idealnorm(bnf,cond_f) * abs(bnf.disc);
   lfuncreate([(p,e)->gc_euler(gc,c,cond_f,p), 1, vga, 2*w2+1, N, 0]);
 }
-gcharalgebraic(gc) = {
+gc_algebraic(gc) = {
   my(ns,nc,r2,nalg,malg,c1,k,mm,alg_basis,fin_basis);
   r2 = gc_get_r2(gc);
   ns = gc_get_ns(gc);
@@ -176,13 +163,169 @@ gcharalgebraic(gc) = {
   fin_basis = matconcat([gc_get_basis(gc)[1..ns+nc,],0]);
   matconcat([fin_basis,alg_basis,vector(#alg_basis,k,k==#alg_basis)]~);
 }
+gc_order(gc,chi) = {
+  my(ns = gc_get_ns(gc), nc = gc_get_nc(gc));
+  if(vecmax(chi[ns+nc+1..-1]), oo, denominator(chi[1..ns+nc]));
+}
+/*
+  local component at v of chi:
+    - v archimedean: [k,phi]
+    - v nonarchimedean unramified: [chi(pi_v)]
+    - v nonarchimedean ramified: [[pi_v, chi(pi_v)], [idealstar(f_v), chi|(Z_v/f_v)^*]]
+  flag=0: additive values, flag=1: multiplicative values
+*/
+gc_localchar(gc,chi,v,{flag=1}) =
+{
+  my(bnf = gc_get_bnf(gc), cond_oo, ns = gc_get_ns(gc), nc = gc_get_nc(gc),
+    famod, mod, pm, em, j, fexpo, f_v, zm, chizm, zfv, xv, ym, chiv, expo);
+  if(type(v)=="t_INT",
+    if(v<=bnf.r1, \\v real
+      cond_oo = conductor_oo(gc,chi); \\TODO only for v
+      return([cond_oo[v],chi[ns+nc+v]]);
+    ,\\v complex
+      return([chi[ns+nc+bnf.r2+v],chi[ns+nc+v]]);
+    ));
+  \\v finite: prid
+  mod = gc_get_mod(gc);
+  if(!idealval(bnf,mod[1],v), return([gchareval(gc,chi,v,flag)])); \\unramified
+  \\ v | mod_f
+  famod = gc_get_famod(gc);
+  [pm,em] = Vec(famod);
+  j = vecsearch(pm,v,[1,4,2,3,5]); \\cmp_prime_ideal: lex on p,f,everything
+  zm = gc_get_zm(gc);
+  chizm = chi[ns+1..ns+nc];
+  fexpo = conductor_pr(bnf,zm,chizm,famod,j);
+  if(!fexpo, return([gchareval(gc,chi,v,flag)])); \\unramified
+  \\chi_v ramified
+  f_v = idealpow(bnf, v, fexpo);
+  zfv = idealstar(bnf, f_v, 2);
+  congr = vector(#pm,i,1);
+  chiv = vector(#zfv.cyc,i,
+    xv = zfv.gen[i];
+    congr[j] = xv;
+    ym = idealchinese(bnf, [famod,mod[2]], congr);
+    expo = frac(chizm * ideallog(bnf, ym, zm));
+    if(flag, exp(2*I*Pi*expo), expo)
+  );
+  [[v[2],gchareval(gc,chi,v,flag)],[zfv,chiv]];
+}
+gc_localgauss(nf,v,pi_v,zv,chizv,vdiff,vf) =
+{
+  my(tau=0, boundvec, x, cyc, gen, n, lx, lambda, k, r, fa, j, congr, a, p); 
+  n = poldegree(nf.pol);
+  \\print("v: ", v);
+  p = v.p;
+  k = 1 + ((vdiff+vf)\v.e);
+  r = k*v.e - vdiff+vf;
+  \\print("k: ", k);
+  \\print("vdiff: ", vdiff);
+  fa = idealfactor(nf, p^k);
+  \\print("fa: ", fa);
+  \\print("fa[,1]: ", fa[,1]);
+  \\print("sort(fa[,1]): ", vecsort(fa[,1]));
+  j = vecsearch(fa[,1],v,[1,4,2,3,5]); \\cmp_prime_ideal: lex on p,f,everything
+  \\print("j: ", j);
+  \\print("vf: ", vf);
+  fa[j,2] = vf+r;
+  \\print("fa: ", fa);
+  congr = vector(#fa[,1]);
+  congr[j] = nffactorback(nf,[p,pi_v],[k,-vdiff-vf]);
+  \\print("congr[j]: ", congr[j]);
+  a = idealchinese(nf,fa,congr)/p^k;
+  \\print("a: ",a);
+  lambda = vector(n,i,
+    frac(nfelttrace(nf,nfeltmul(nf,a,vector(n,j,j==i)~)));
+  );
+  \\print("lambda: ", lambda);
+  cyc = zv.cyc;
+  gen = zv.gen;
+  boundvec = vector(#cyc,i,[0,cyc[i]-1]);
+  forvec(vx=boundvec,
+    \\print("\nvx: ", vx);
+    chix = chizv * vx~;
+    \\print("chix: ", chix);
+    x = nffactorback(nf,gen,vx); \\FIXME: can create a very large element: should factorback mod fv
+    x = nfalgtobasis(nf,x);
+    \\print("x: ", x);
+    lx = frac(lambda * x);
+    \\print("lx: ", lx);
+    tau += exp(2*I*Pi*(chix+lx));
+    \\print("tau: ", tau);
+  );
+  print("abs(tau)^2: ", abs(tau)^2);
+  print("norm(fv): ", v.p^(v.f*vf));
+  return(tau);
+}
+
+/*
+  assume that the values of chiv are given additively
+*/
+gc_localrootno(nf,chiv,v) =
+{
+  my(pi_v, chipiv, zv, zchizv, tau, fv, vdiff, vf, expo);
+  if(type(v)=="t_INT",
+    if(v<=nf.r1, return(I^(chiv[1])),
+    return(4^(I*chiv[2])*I^(abs(chiv[1]))))
+  );
+  \\v finite: prid
+  if(#chiv==1,\\unramified
+    w = idealval(nf,nf.diff,v);
+    expo = frac(w*chiv[1]);
+    if(expo==0, return(1),
+      expo==1/2, return(-1),
+      return(exp(2*I*Pi*expo))
+    );
+  );
+  \\chi_v ramified
+  [pi_v,chipiv] = chiv[1];
+  [zv,chizv] = chiv[2];
+  fv = zv.mod[1];
+  vdiff = idealval(nf,nf.diff,v);
+  vf = idealval(nf,fv,v);
+  tau = gc_localgauss(nf, v, pi_v, zv, chizv, vdiff, vf);
+  chipiv = frac(chipiv*(vdiff+vf));
+  if(chipiv==0, chipiv=1,
+    chipiv==1/2, chipiv=-1,
+    chipiv = exp(2*I*Pi*chipiv)
+  );
+  rno = chipiv * conj(tau); \\abs(rno) == sqrt(Norm(fv))
+  rno/abs(rno);
+}
+/* factor of a coprime to b (integral ideals) */
+coprime_part(nf,a,b) =
+{
+  my(c);
+  c = idealadd(nf,a,b);
+  while(c[1,1]!=1,
+    a = idealdiv(nf,a,c,1);
+    c = idealadd(nf,a,b);
+  );
+  a;
+}
+gc_rootno(gc,chi) =
+{
+  my(bnf = gc_get_bnf(gc), diff, mod_f = gc_get_mod(gc)[1], rno=1, chiv, famod =
+    gc_get_famod(gc), v);
+  for(v=1,bnf.r1+bnf.r2,
+    chiv = gc_localchar(gc,chi,v);
+    rno *= gc_localrootno(bnf,chiv,v);
+  );
+  for(i=1,#famod[,1],
+    v = famod[,1][i];
+    chiv = gc_localchar(gc,chi,v,0);
+    rno *= gc_localrootno(bnf,chiv,v);
+  );
+  diff = coprime_part(bnf, bnf.diff, mod_f);
+  rno *= gchareval(gc,chi,diff);
+  rno;
+}
 /*** END TODO, real tests follow ***/
 /* Watkins 6.3 */
 bnf = bnfinit(polcyclo(5),1);
 pr = idealprimedec(bnf,5)[1];
-g1 = gcharinit__(bnf,idealpow(bnf,pr,2));
+g1 = gcharinit(bnf,idealpow(bnf,pr,2));
 gc_get_basis(g1);
-g2 = gcharinit__(bnf,idealpow(bnf,pr,2),x);
+g2 = gcharinit(bnf,idealpow(bnf,pr,2),x);
 gc_get_basis(g2);
 c=[143/10, 0, 0, -1, 3, 3/2];
 t = idealprimedec(bnf,11);
@@ -190,16 +333,31 @@ bestappr(gchareval(g1,c,t[1]),10^6)
 LL = lfungchar(g2,c);
 lfuncheckfeq(LL) + 110 < 0
 /* Watkins 3.7 & 6.1 */
-g=gcharinit__(x^2+23,1,x);
-gc_get_basis(g);
-cpsi=g[2][1,]; /* class group char */
+g=gcharinit(x^2+23,1,x);
+c0=g[2][1,]; /* class group char */
+l0=lfungchar(g,c0);
+lfuncheckfeq(l0) + 110 < 0
 /* c of infinity type (2,0) */
-\\c1;
-\\c2 = c1+psi;
-\\c3 = c1+2*psi;
-\\l1=lfungchar(g,c1);
-\\l2=lfungchar(g,c2);
-\\l3=lfungchar(g,c3);
-\\lfun(g,c1,2)*lfun(g,c2,2)*lfun(g,c3,2)
-\\Pi^3/(23^3*3*sqrt(23))*prod(i=1,22,gamma(i/23)^kronecker(23,i))
-\\Pi^2/5*lfun(g,3*c,4)
+c1 = g[2][2,];
+c2 = c1+c0;
+c3 = c1+2*c0;
+l1=lfungchar(g,c1);
+lfuncheckfeq(l1) + 110 < 0
+l2=lfungchar(g,c2);
+l3=lfungchar(g,c3);
+lfun(l1,1)*lfun(l2,1)*lfun(l3,1);
+/*
+Pi^3/(23^3*3*sqrt(23))*prod(i=1,22,gamma(i/23)^kronecker(23,i))
+ll=lfungchar(g,3*c1);
+Pi^2/5*lfun(l3,1)
+*/
+/* S intersects mod */
+pol = x^3 + 4*x - 1;
+K = bnfinit(pol);
+pr2 = idealprimedec(K,2)[1];
+N1 = idealpow(K,pr2,2);
+G1 = gcharinit(K,N1);
+lfuncheckfeq(lfungchar(G1,G1[2][1,])) + 110 < 0
+lfuncheckfeq(lfungchar(G1,G1[2][2,])) + 110 < 0
+\\lfuncheckfeq(lfungchar(G1,G1[2][3,])) \\ not yet...
+\\lfuncheckfeq(lfungchar(G1,G1[2][4,])) \\ not yet...

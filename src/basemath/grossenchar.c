@@ -123,12 +123,15 @@ gchar_Sval(GEN nf, GEN S, GEN x)
 static GEN
 gchar_twist_pim(GEN bnf, GEN famod, GEN pi_m, GEN x)
 {
+    GEN nf = bnf_get_nf(bnf);
     long i, n = nbrows(famod);
     for (i = 1; i <= n; i++)
     {
-        long v = nfval(bnf, x, gmael(famod, 1, i));
-        if (v)
-            x = nfdiv(bnf, x, nfpow_u(bnf, gel(pi_m, i), v));
+        long v = nfval(nf, x, gmael(famod, 1, i));
+        if (v > 0)
+            x = nfdiv(nf, x, nfpow_u(nf, gel(pi_m, i), v));
+        else if (v < 0)
+            x = nfmul(nf, x, nfpow_u(nf, gel(pi_m, i), -v));
     }
     return x;
 }
@@ -136,7 +139,7 @@ gchar_twist_pim(GEN bnf, GEN famod, GEN pi_m, GEN x)
 static GEN
 gchar_nflog(GEN bnf, GEN zm, GEN S, GEN famod, GEN pi_m, GEN x, long prec)
 {
-    /* FIXME: put this in gchar_logm instead */
+    /* FIXME: put this in gchar_logm instead, see also gcharideallog */
     GEN xm = gchar_twist_pim(bnf, famod, pi_m, x);
     return shallowconcat1(mkvec3(gchar_Sval(bnf,S,x),gchar_logm(bnf,zm,xm),nfembedlog(bnf,x,prec)));
 }
@@ -354,7 +357,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   nc = lg(zmcyc) - 1;
   nm = ns+nc+n; // ns + nc + r1 + r2 + r2
 
-  if (DEBUGLEVEL>0) pari_printf("start matrix m\n");
+  if (DEBUGLEVEL>2) pari_printf("start matrix m\n");
   m = cgetg(nm + 1, t_MAT);
   for(k=1;k<=ns;k++)
       gel(m, k)      = gchar_nflog(bnf,zm,S,famod,pi_m,gel(sunits,k),prec);
@@ -381,29 +384,29 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   {
       /* two steps make sure we keep zeta_m */
       m = gmul(m, hnf_block(m, ns,nc, ns+nf,nc+1));
-      if (DEBUGLEVEL>0) pari_printf("step 1 -> %Ps\n",m);
+      if (DEBUGLEVEL>1) pari_printf("step 1 -> %Ps\n",m);
       m = gmul(m, hnf_block(m, ns,nc, ns,nf+nc));
-      if (DEBUGLEVEL>0) pari_printf("step 2 -> %Ps\n",m);
+      if (DEBUGLEVEL>1) pari_printf("step 2 -> %Ps\n",m);
   }
   m = gmul(m, hnf_block(m, ns+nc+r1+r2,r2, ns+nc+r1+r2-1,r2+1));
-  if (DEBUGLEVEL>0) pari_printf("step 3 -> %Ps\n",m);
+  if (DEBUGLEVEL>1) pari_printf("step 3 -> %Ps\n",m);
   /* remove last column */
   setlg(m, nm);
-  if (DEBUGLEVEL>0) pari_printf("remove last col -> %Ps\n",m);
+  if (DEBUGLEVEL>1) pari_printf("remove last col -> %Ps\n",m);
 
   if (cm)
   {
       GEN v, Nargs;
       /* reduce on Norm arguments */
       v = cm_select(bnf, cm, prec);
-      if (DEBUGLEVEL>0) pari_printf("cm_select -> %Ps\n",v);
+      if (DEBUGLEVEL>1) pari_printf("cm_select -> %Ps\n",v);
       ncm = nbrows(v);
       Nargs = gmul(v, rowslice(m, nc+ns+r1+r2+1, nm));
-      if (DEBUGLEVEL>0) pari_printf("Nargs -> %Ps\n",Nargs);
+      if (DEBUGLEVEL>1) pari_printf("Nargs -> %Ps\n",Nargs);
       Nargs = ground(gmulgs(Nargs, 2 * order));
-      if (DEBUGLEVEL>0) pari_printf("rounded Nargs -> %Ps\n",Nargs);
+      if (DEBUGLEVEL>1) pari_printf("rounded Nargs -> %Ps\n",Nargs);
       m = gmul(m, hnf_block(Nargs, 0, ncm, ns+nc, r1+2*r2-1));
-      if (DEBUGLEVEL>0) pari_printf("after cm reduction -> %Ps\n",m);
+      if (DEBUGLEVEL>1) pari_printf("after cm reduction -> %Ps\n",m);
   }
 
   
@@ -414,7 +417,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 
   /* transpose inverse */
   mm = gtrans(mm);
-  if (DEBUGLEVEL>0) pari_printf("transposed -> %Ps\n",mm);
+  if (DEBUGLEVEL>1) pari_printf("transposed -> %Ps\n",mm);
 
 #if 0
   m_inv = RgM_inv(mm);
@@ -428,14 +431,14 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
       {
           /* shape [0,A;B,C]^-1 = [-B\C/A,1/B;1/A,0] */
           A = matslice(mm, ns+nc+1, ns+nc+r2, ns+nc+r2+1, nm);
-          if (DEBUGLEVEL>0) pari_printf("arg matrix [%ld..%ld,%ld..%ld] %Ps\n",ns+nc+1, ns+nc+r2, ns+nc+r2+1, nm, A);
+          if (DEBUGLEVEL>1) pari_printf("arg matrix [%ld..%ld,%ld..%ld] %Ps\n",ns+nc+1, ns+nc+r2, ns+nc+r2+1, nm, A);
           A = RgM_inv(matslice(mm, ns+nc+1, ns+nc+r2, ns+nc+r2+1, nm));
-          if (DEBUGLEVEL>0) pari_printf("arg inverse %Ps\n",A);
+          if (DEBUGLEVEL>1) pari_printf("arg inverse %Ps\n",A);
           B = RgM_inv(matslice(mm, ns+nc+r2+1, nm, ns+nc+1, ns+nc+r2));
-          if (DEBUGLEVEL>0) pari_printf("log inverse %Ps\n",B);
+          if (DEBUGLEVEL>1) pari_printf("log inverse %Ps\n",B);
           C = matslice(mm, ns+nc+r2+1, nm, ns+nc+r2+1, nm);
           A = matconcat(mkmat22(gneg(gmul(B,gmul(C,A))), B, A, gen_0));
-          if (DEBUGLEVEL>0) pari_printf("arch inverse %Ps\n",A);
+          if (DEBUGLEVEL>1) pari_printf("arch inverse %Ps\n",A);
       }
       else
       {
@@ -443,19 +446,19 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
           /* shape [A,C;0,B]^-1 = [1/A,-A\C/B;0,1/B] */
           A = RgM_inv(matslice(mm, ns+nc+1, ns+nc+r1+r2,
                       ns+nc+1, ns+nc+r1+r2));
-          if (DEBUGLEVEL>0) pari_printf("central inverse %Ps\n",A);
+          if (DEBUGLEVEL>1) pari_printf("central inverse %Ps\n",A);
           if (r2)
           {
               B = matslice(mm, nm - r2+1, nm,
                       nm-r2+1, nm);
-              if (DEBUGLEVEL>0) pari_printf("B block %Ps\n",B);
+              if (DEBUGLEVEL>1) pari_printf("B block %Ps\n",B);
               B = RgM_inv(B);
-              if (DEBUGLEVEL>0) pari_printf("inverted %Ps\n",B);
+              if (DEBUGLEVEL>1) pari_printf("inverted %Ps\n",B);
               C = matslice(mm, ns+nc+1, ns+nc+r1+r2,
                       ns+nc+r1+r2+1, nm);
-              if (DEBUGLEVEL>0) pari_printf("upper right block %Ps\n",C);
+              if (DEBUGLEVEL>1) pari_printf("upper right block %Ps\n",C);
               A = matconcat(mkmat22(A, gneg(gmul(A,gmul(C,B))), gen_0, B));
-              if (DEBUGLEVEL>0) pari_printf("invert r2 block %Ps\n",A);
+              if (DEBUGLEVEL>1) pari_printf("invert r2 block %Ps\n",A);
           }
       }
       if (ns+nc)
@@ -465,7 +468,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
                                    1, ns+nc));
           C = matslice(mm, 1, ns+nc, ns+nc+1, nm);
           A = matconcat(mkmat22(A, gneg(gmul(A,gmul(C,B))), gen_0, B));
-          if (DEBUGLEVEL>0) pari_printf("invert torsion block %Ps\n",A);
+          if (DEBUGLEVEL>1) pari_printf("invert torsion block %Ps\n",A);
       }
       m_inv = A;
   }
@@ -579,10 +582,14 @@ gchar_ideallog(GEN gc, GEN x, long prec)
     v = gel(t, 1); alpha = gel(t, 2);
     /* exponents on primes in S */
     vp = gmul(val_S, v);
+    if (DEBUGLEVEL>2) pari_printf("vp %Ps\n", vp);
     arch_log = nfembedlog(bnf,alpha,prec);
+    if (DEBUGLEVEL>2) pari_printf("arch log %Ps\n", arch_log);
     /* correct alpha so that prime to m */
     alpha = gchar_twist_pim(bnf, famod, pi_m, alpha);
+    if (DEBUGLEVEL>2) pari_printf("correct alpha %Ps\n", alpha);
     zm_log = gchar_logm(bnf,zm,alpha);
+    if (DEBUGLEVEL>2) pari_printf("zm_log(alpha) %Ps\n", zm_log);
     return gerepilecopy(av, gconcat1(mkvec3(vp,gneg(zm_log),gneg(arch_log))));
 }
 
@@ -620,7 +627,7 @@ gchareval(GEN gc, GEN chi, GEN x, long flag, long prec)
     
     if (flag)
     {
-        val = expIr(gmul(Pi2n(1,prec), val));
+        val = gexp(mkcomplex(gen_0, gmul(Pi2n(1,prec), val)), prec);
         if (norm)
             val = gmul(val, gpow(norm, w2, prec));
     }
@@ -629,6 +636,7 @@ gchareval(GEN gc, GEN chi, GEN x, long flag, long prec)
         norm = gdiv(norm, mkcomplex(gen_0, Pi2n(1, prec)));
         val = gadd(val, gmul(w2, glog(norm, prec)));
     }
+    if (DEBUGLEVEL>1) pari_printf("char value %Ps\n", val);
     return gerepilecopy(av, val);
 }
 
