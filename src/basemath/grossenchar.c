@@ -318,7 +318,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 {
   pari_sp av = avma;
   GEN nfs, zm, zmcyc, clgen, S, valS, sfu, sunits, fu;
-  GEN z, m, v0, mm, m_inv, C, gc, famod, pi_m;
+  GEN z, m, v0, mm, m_inv, C, gc, famod, pi_m, cyc;
   long n, k, r1, r2, ns, nc, nf, nm, order, ncm=0;
   
   /* impose that we have fundamental units */
@@ -505,6 +505,21 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   //m_inv = gtrans(m_inv);
   if (DEBUGLEVEL>0) pari_printf("cm cleaned %Ps\n",gtrans(m_inv));
 
+  /* reduce torsion */
+  cyc = cgetg(ns+nc+1, t_VECSMALL);
+  if (nc+ns)
+  {
+      long k;
+      m_inv = gtrans(m_inv);
+      /* TODO: SNF reduce instead */
+      for(k = 1; k <= ns+nc; k++)
+      {
+          GEN d = denominator(gel(m_inv, k), NULL);
+          cyc[k] = itou(d);
+      }
+      m_inv = gtrans(m_inv);
+  }
+
 #define gchar_get_cyc(gc)     gel(gc, 1)
 #define gchar_get_basis(gc)   gel(gc, 2)
 #define gchar_get_bnf(gc)     gel(gc, 3)
@@ -522,7 +537,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 #define gchar_get_r2(gc)    member_r2(gchar_get_bnf(gc))
 #define gchar_LENGTH        10
 
-  gc = mkvecn(10, gen_1, m_inv, bnf, zm, pi_m, S, valS, m, famod, gen_0);
+  gc = mkvecn(10, cyc, m_inv, bnf, zm, pi_m, S, valS, m, famod, gen_0);
 
   return gerepilecopy(av, gc);
 }
@@ -531,7 +546,7 @@ void
 check_gchar_group(GEN gc)
 {
     if (typ(gc) != t_VEC || lg(gc) != gchar_LENGTH + 1)
-        pari_err_TYPE("gchar group", gc);
+        pari_err_TYPE("char group", gc);
     if (typ(gchar_get_cyc(gc)) != t_VECSMALL
       ||typ(gchar_get_basis(gc)) != t_MAT
       ||typ(gchar_get_mat(gc)) != t_MAT)
@@ -601,9 +616,7 @@ gchar_ideallog(GEN gc, GEN x, long prec)
     return gerepilecopy(av, gconcat1(mkvec3(vp,gneg(zm_log),gneg(arch_log))));
 }
 
-/* 
- * receive a char and return the exponent part
- * TODO: better chi0 = norm(gc,chi,&w2) */
+/* receive a char and return the exponent part, forget the number  */
 GEN
 gchar_normalize(GEN gc, GEN chi, GEN * w2)
 {
@@ -632,7 +645,6 @@ gchareval(GEN gc, GEN chi, GEN x, long flag, long prec)
     GEN chi0, val, w2, norm = NULL;
     pari_sp av = avma;
 
-    chi = is_full_char(chi) ? gel(chi,2) : chi;
     chi0 = gchar_normalize(gc, chi, &w2);
     val = gmul(chi0, gchar_ideallog(gc, x, prec));
 
@@ -702,11 +714,11 @@ gchar_next(GEN gc, GEN chi)
     long prim = 0;
     GEN index;
 
+    check_gchar_group(gc);
     if (chi == NULL)
     {
         /* return 1 */
         long n;
-        check_gchar_group(gc);
         n = nbrows(gchar_get_basis(gc));
         index = zero_Flv(n);
     }
@@ -714,7 +726,7 @@ gchar_next(GEN gc, GEN chi)
     {
         GEN cyc;
         if (!is_full_char(chi))
-            pari_err_TYPE("gchar_next", chi);
+            pari_err_TYPE("gchar_next, need number (as Vecsmall)", chi);
         check_gchar_compat(gc, chi);
         index = gcopy(gchar_get_num(chi));
         cyc = gchar_get_cyc(gc);

@@ -108,6 +108,7 @@ cm_select(bnf,cm) = {
 }
 gc_char_norm(gc, chi) = {
   my(n = #gc_get_basis(gc));
+  if(type(chi)=="t_VEC"&&type(chi[1])=="t_VECSMALL",chi=chi[2]);
   if(#chi<=n,[Vec(chi,n),0],
      #chi==n+1,[chi[1..n],chi[n+1]],
      error("wrong length")
@@ -131,9 +132,9 @@ lfungchar(gc,c) = {
   bnf = gc_get_bnf(gc); zm = gc_get_zm(gc);
   [r1,r2] = bnf.sign;
   ns = gc_get_ns(gc); nc = gc_get_nc(gc);
-  cond_f =  conductor_f(gc,c); 
-  cond_oo = conductor_oo(gc,c);
   [chi0,w2] = gc_char_norm(gc, c);
+  cond_f =  conductor_f(gc,chi0); 
+  cond_oo = conductor_oo(gc,chi0);
   if( denominator(chi0[1..ns+nc]) == 1 && vecsum(abs(chi0[nc+nc+1..-1])) == 0,
     /* this is a shift of zeta_F */
     my(zetak = lfuncreate(bnf));
@@ -141,8 +142,8 @@ lfungchar(gc,c) = {
       if(w2,lfuncreate([n->my(a=lfunan(zetak,n));vector(n,k,a[k]*k^w2),0,[v+w2|v<-zetak[3]],zetak[4]+2*w2,zetak[5],zetak[6],2*w2+1]),lfuncreate(bnf));
     )
   );
-  vga_r = vector(r1,k,I*c[ns+nc+k]-w2 + cond_oo[k]);
-  vga_c = vector(r2,k,I*c[ns+nc+r1+k]+abs(c[ns+nc+r1+r2+k])/2-w2);
+  vga_r = vector(r1,k,I*chi0[ns+nc+k]-w2 + cond_oo[k]);
+  vga_c = vector(r2,k,I*chi0[ns+nc+r1+k]+abs(chi0[ns+nc+r1+r2+k])/2-w2);
   vga = concat([vga_r, vga_c, vector(#vga_c,k,vga_c[k]+1)]);
   N = idealnorm(bnf,cond_f) * abs(bnf.disc);
   lfuncreate([(p,e)->gc_euler(gc,c,cond_f,p), 1, vga, 2*w2+1, N, 0]);
@@ -367,3 +368,9 @@ x=Vecsmall(0,3);
 for(i=1,20,lattice_next(x);print(Vec(x)));
 x=Vecsmall(0,4); cyc=Vecsmall([2,3]);
 for(i=1,20,lattice_next(x,cyc);print(Vec(x)));
+/** next char **/
+install(gchar_next,GDG);
+g=gcharinit('x^2+23,1,'x);
+c=gchar_next(g);
+for(i=1,10,c=gchar_next(g,c);if(lfuncheckfeq(lfungchar(g,c))>-110,print(c)))
+
