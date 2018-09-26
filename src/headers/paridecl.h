@@ -3919,6 +3919,7 @@ GEN     gchareval(GEN gc, GEN chi, GEN x, long flag, long prec);
 GEN     nfembedlog(GEN bnf, GEN x, long prec);
 GEN     gchar_logm(GEN bnf, GEN zm, GEN pi_m, GEN x);
 GEN     gchar_ideallog(GEN gc, GEN x, long prec);
+long    lattice_next(GEN x, GEN hnf);
 GEN     gchar_next(GEN gc, GEN chi, long flag);
 
 /* groupid.c */

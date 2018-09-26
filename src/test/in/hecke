@@ -361,3 +361,9 @@ lfuncheckfeq(lfungchar(G1,G1[2][1,])) + 110 < 0
 lfuncheckfeq(lfungchar(G1,G1[2][2,])) + 110 < 0
 \\lfuncheckfeq(lfungchar(G1,G1[2][3,])) \\ not yet...
 \\lfuncheckfeq(lfungchar(G1,G1[2][4,])) \\ not yet...
+/** iterator **/
+install(lattice_next,vGDG);
+x=Vecsmall(0,3);
+for(i=1,20,lattice_next(x);print(Vec(x)));
+x=Vecsmall(0,4); cyc=Vecsmall([2,3]);
+for(i=1,20,lattice_next(x,cyc);print(Vec(x)));

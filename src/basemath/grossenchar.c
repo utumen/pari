@@ -642,27 +642,30 @@ gchareval(GEN gc, GEN chi, GEN x, long flag, long prec)
 }
 
 /* x a vecsmall, next vector of Z^n
- * by lexicographic order mod hnf*Z^n
- * (+graded by L1 norm on free part) */
-static long
-lattice_next(GEN x, GEN hnf)
+ * by lexicographic order mod cyc
+ * (+graded by L1 norm on free part)
+ * assume positive components on cyc */
+long
+lattice_next(GEN x, GEN cyc)
 {
-    long n, nt, i;
+    long n, nc, i;
+    if (typ(x) != t_VECSMALL || (cyc && typ(cyc) != t_VECSMALL))
+        pari_err_TYPE2("lattice_next", x, cyc);
     n = lg(x) - 1;
-    nt = (hnf == NULL) ? 0 : lg(hnf) - 1;
+    nc = (cyc == NULL) ? 0 : lg(cyc) - 1;
     /* torsion components */
-    for (i = 0; i < nt; i++)
+    for (i = 0; i < nc; i++)
     {
         x[n - i]++;
-        if (cmpsi(x[n - i], gcoeff(hnf, n - i, nt - i)) < 0)
+        if (x[n - i] < cyc[nc - i])
             return 0;
         x[n - i] = 0;
     }
     /* last character if no free part */
-    if (i == nt && n == nt)
+    if (i == nc && n == nc)
         return 1;
     /* free lattice components */
-    i = n - nt;
+    i = n - nc;
     if(x[i] < 0)
         x[i]=-x[i];
     else {
@@ -684,7 +687,7 @@ gchar_next(GEN gc, GEN chi, long flag)
 {
     pari_sp av = avma;
     long prim = 0;
-    GEN index, hnf;
+    GEN index;
     if (chi == NULL)
     {
         /* return 1 */
@@ -696,11 +699,12 @@ gchar_next(GEN gc, GEN chi, long flag)
     }
     else
     {
+        GEN cyc;
         check_gchar_compat(gc, chi);
         index = gcopy(gchar_get_num(chi));
-        hnf = gchar_get_hnfzero(gc);
+        cyc = gchar_get_hnfzero(gc);
         do {
-            lattice_next(index, hnf);
+            lattice_next(index, cyc);
             /* TODO: compute conductor */
             prim = 1;
         } while (!flag && !prim);
