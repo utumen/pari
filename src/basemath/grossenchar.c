@@ -505,7 +505,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   //m_inv = gtrans(m_inv);
   if (DEBUGLEVEL>0) pari_printf("cm cleaned %Ps\n",gtrans(m_inv));
 
-#define gchar_get_hnfzero(gc) gel(gc, 1)
+#define gchar_get_cyc(gc)     gel(gc, 1)
 #define gchar_get_basis(gc)   gel(gc, 2)
 #define gchar_get_bnf(gc)     gel(gc, 3)
 #define gchar_get_zm(gc)      gel(gc, 4)
@@ -520,47 +520,54 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 #define gchar_get_nc(gc)    lg(member_get_cyc(gchar_get_zm(gc)))-1 
 #define gchar_get_r1(gc)    member_r1(gchar_get_bnf(gc))
 #define gchar_get_r2(gc)    member_r2(gchar_get_bnf(gc))
+#define gchar_LENGTH        10
 
   gc = mkvecn(10, gen_1, m_inv, bnf, zm, pi_m, S, valS, m, famod, gen_0);
 
   return gerepilecopy(av, gc);
 }
 
-/* a character is [ v * invm, v, conductor ]
- * where:
- * v is a vecsmall of coefficients
- * conductor is a vecsmall of exponents */
-#define gchar_get_expo(c)  gel(c, 1)
-#define gchar_get_num(c)   gel(c, 2)
-#define gchar_get_cond(c)  gel(c, 3)
-
 void
 check_gchar_group(GEN gc)
 {
-    if (typ(gc) != t_VEC || lg(gc) != 7)
+    if (typ(gc) != t_VEC || lg(gc) != gchar_LENGTH + 1)
         pari_err_TYPE("gchar group", gc);
-    if (typ(gchar_get_hnfzero(gc)) != t_MAT
+    if (typ(gchar_get_cyc(gc)) != t_VECSMALL
       ||typ(gchar_get_basis(gc)) != t_MAT
       ||typ(gchar_get_mat(gc)) != t_MAT)
         pari_err_TYPE("gchar group", gc);
     checkbnf(gchar_get_bnf(gc));
     /* FIXME: check localstar once settled */
+    checkbid(gchar_get_zm(gc));
+}
+
+/* a character is [ v, v * invm ] where v is a vecsmall of coefficients */
+#define gchar_get_num(c)   gel(c, 1)
+#define gchar_get_expo(c)  gel(c, 2)
+
+static int
+is_full_char(GEN chi)
+{
+    return typ(chi) == t_VEC
+        && lg(chi) == 3
+        && typ(gel(chi,1)) == t_VECSMALL
+        && typ(gel(chi,2)) == t_VEC;
 }
 
 void
 check_gchar_compat(GEN gc, GEN chi)
 {
     check_gchar_group(gc);
-    if (typ(chi) != t_VEC || lg(chi) != 4)
+    if (is_full_char(chi))
+    {
+        if (lg(gchar_get_num(chi)) != nbrows(gchar_get_basis(gc))+1)
+            pari_err_TYPE("gchar", chi);
+        chi = gchar_get_expo(chi);
+    }
+    if (typ(chi) != t_VEC)
         pari_err_TYPE("gchar", chi);
-    if (typ(gchar_get_expo(chi)) != t_VEC
-      ||typ(gchar_get_num(chi)) != t_VECSMALL
-      ||typ(gchar_get_cond(chi)) != t_VECSMALL)
-        pari_err_TYPE("gchar", chi);
-    if ( lg(gchar_get_expo(chi)) != lg(gchar_get_basis(gc))
-      || lg(gchar_get_num(chi)) != 1 + nbrows(gchar_get_hnfzero(gc))
-      /* TODO: check conductor */
-      )
+    if ( lg(chi) != lg(gchar_get_basis(gc))
+            && lg(chi) != lg(gchar_get_basis(gc))+1)
         pari_err_TYPE("gchar", chi);
 }
 
@@ -594,11 +601,16 @@ gchar_ideallog(GEN gc, GEN x, long prec)
     return gerepilecopy(av, gconcat1(mkvec3(vp,gneg(zm_log),gneg(arch_log))));
 }
 
-/* TODO: better chi0 = norm(gc,chi,&w2) */
+/* 
+ * receive a char and return the exponent part
+ * TODO: better chi0 = norm(gc,chi,&w2) */
 GEN
 gchar_normalize(GEN gc, GEN chi, GEN * w2)
 {
-    long n = lg(gchar_get_basis(gc))-1, lc = lg(chi) - 1;
+    long n, lc;
+    chi = is_full_char(chi) ? gel(chi,2) : chi;
+    n = lg(gchar_get_basis(gc))-1;
+    lc = lg(chi) - 1;
     if (lc <= n)
     {
         *w2 = gen_0;
@@ -620,6 +632,7 @@ gchareval(GEN gc, GEN chi, GEN x, long flag, long prec)
     GEN chi0, val, w2, norm = NULL;
     pari_sp av = avma;
 
+    chi = is_full_char(chi) ? gel(chi,2) : chi;
     chi0 = gchar_normalize(gc, chi, &w2);
     val = gmul(chi0, gchar_ideallog(gc, x, prec));
 
@@ -654,65 +667,64 @@ lattice_next(GEN x, GEN cyc)
     n = lg(x) - 1;
     nc = (cyc == NULL) ? 0 : lg(cyc) - 1;
     /* torsion components */
-    for (i = 0; i < nc; i++)
+    for (i = 1; i <= nc; i++)
     {
-        x[n - i]++;
-        if (x[n - i] < cyc[nc - i])
+        x[i]++;
+        if (x[i] < cyc[i])
             return 0;
-        x[n - i] = 0;
+        x[i] = 0;
     }
     /* last character if no free part */
-    if (i == nc && n == nc)
+    if (i >= nc && n == nc)
         return 1;
     /* free lattice components */
     i = n - nc;
-    if(x[i] < 0)
-        x[i]=-x[i];
+    if(x[nc+i] < 0)
+        x[nc+i]=-x[nc+i];
     else {
-      while(i && !x[i]) i--;
+      while(i && !x[nc+i]) i--;
       if(i==0)
-          x[1]=-1;
-      else if(x[i]<0)
-          x[i]++, x[i+1]=-1;
+          x[nc+1]=-1;
+      else if(x[nc+i]<0)
+          x[nc+i]++, x[nc+i+1]=-1;
       else if(i==1)
-          x[i]=-x[i]-1;
+          x[nc+i]=-x[nc+i]-1;
       else
-          x[i] = -x[i] + (x[i-1]++ < 0 ? -1 : 1);
+          x[nc+i] = -x[nc+i] + (x[nc+i-1]++ < 0 ? -1 : 1);
     }
     return 0;
 }
 
 GEN
-gchar_next(GEN gc, GEN chi, long flag)
+gchar_next(GEN gc, GEN chi)
 {
     pari_sp av = avma;
     long prim = 0;
     GEN index;
+
     if (chi == NULL)
     {
         /* return 1 */
         long n;
         check_gchar_group(gc);
         n = nbrows(gchar_get_basis(gc));
-        index = cgetg(n + 1, t_VECSMALL);
-        for (; n > 0; index[n--] = 0);
+        index = zero_Flv(n);
     }
     else
     {
         GEN cyc;
+        if (!is_full_char(chi))
+            pari_err_TYPE("gchar_next", chi);
         check_gchar_compat(gc, chi);
         index = gcopy(gchar_get_num(chi));
-        cyc = gchar_get_hnfzero(gc);
+        cyc = gchar_get_cyc(gc);
         do {
             lattice_next(index, cyc);
             /* TODO: compute conductor */
             prim = 1;
-        } while (!flag && !prim);
+        } while (!prim);
     }
     /* wrap into char */
-    chi = cgetg(3 + 1, t_VEC);
-    gchar_get_expo(chi) = gmul(vecsmall_to_vec(index), gchar_get_basis(gc));
-    gchar_get_num(chi) = index;
-    gchar_get_cond(chi) = cgetg(1, t_VECSMALL);
+    chi = mkvec2(index, gmul(vecsmall_to_vec(index), gchar_get_basis(gc)));
     return gerepilecopy(av, chi);
 }
