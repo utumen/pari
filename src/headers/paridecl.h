@@ -4750,6 +4750,12 @@ void    pari_mt_close(void);
 /* pclgp.c */
 
 GEN     pclgpsubcyclo(GEN p, GEN f, GEN H, long flag);
+GEN     lambdasubcyclo(GEN p, GEN f, GEN H);
+GEN     ipolsubcyclo(GEN p, GEN f, GEN H, GEN n);
+GEN     rcnsubcyclo(GEN f, GEN H, long flag, long prec);
+GEN     quadlambda(GEN p, GEN m);
+GEN     quadstkpol(GEN p, GEN m, GEN n, long flag);
+GEN	ele2gen(GEN H, long flag);
 
 /* plotport.c */
 

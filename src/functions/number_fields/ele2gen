@@ -1,0 +1,6 @@
+Function: ele2gen
+Section: number_fields
+C-Name: ele2gen
+Prototype: GD0,L,
+Help: ele2gen(H, {flag=0}): find generators of the sungroup H of (Z/fZ)^*.
+Doc:

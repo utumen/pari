@@ -1,0 +1,13 @@
+Function: quadstkpol
+Section: number_fields
+C-Name: quadstkpol
+Prototype: GGGD4,L,
+Help: quadstkpol(p, m, n, {flag=4}): computes Iwasawa polynomial attached to
+ n-th layer k_n of the cyclotomic Z_p-extension of imaginary quadratic field
+ k=Q(sqrt(m)) using Stickelberger element xi_n.
+ If lambda_p(k)<=p^r, then coefficients of the polynomial are computed
+ mod p^(n+1-r).
+ output (1/2)*xi_n if (flag&1)!=0.
+ output power series if (flag&2)!=0.
+ output Iwasawa polynomial if (flag&4)!=0.
+Doc:

@@ -1,0 +1,9 @@
+Function: ipolsubcyclo
+Section: number_fields
+C-Name: ipolsubcyclo
+Prototype: GGDGG
+Help: ipolsubcyclo(p, f, {H = [1]}, n): computes minus part of
+ Iwasawa polynomial attached to n-th layer F_n of the cyclotomic
+ Z_p-extension F, where F is the abelian number field contained in
+ Q(zeta_f) corresponding to the subgroup H of (Z/fZ)^*.
+Doc:

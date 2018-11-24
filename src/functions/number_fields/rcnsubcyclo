@@ -1,0 +1,8 @@
+Function: rcnsubcyclo
+Section: number_fields
+C-Name: rcnsubcyclo
+Prototype: GDGD0,L,D0,L,
+Help: rcnsubcyclo(f, {H=[]}, {flag=0}, {prec=0}):
+ computes the relative class number of F, where F is the abelan number field
+ contaned in Q(zeta_f) corresponding to H.
+Doc:

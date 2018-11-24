@@ -1,0 +1,9 @@
+Function: lambdasubcyclo
+Section: number_fields
+C-Name: lambdasubcyclo
+Prototype: GGDG
+Help: lambdasubcyclo(p, f, {H = [1]}): computes minus part of Iwasawa lambda
+ invariant of the cyclotomic Z_p-extension of F, where F is the abelian
+ number field contained in Q(zeta_f) corresponding to the subgroup H
+ of (Z/fZ)^*.
+Doc:
