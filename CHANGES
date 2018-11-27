@@ -3,6 +3,8 @@ Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 Done for version 2.11.2 (released ??/??/2019):
   Fixed
 BA    1- hyperellcharpoly: wrong results over Z/3Z                        [F46]
+      2- gmp kernel: off-by-1 error in red_mongomery [read uninitialized  [F47]
+         memory, then ignores result]
 
 Done for version 2.11.1 (released 1/12/2018):
   Fixed

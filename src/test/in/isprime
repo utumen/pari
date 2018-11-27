@@ -41,6 +41,9 @@ split(s)=
   Vec(L);
 }
 
+\\ would trigger umr in 2.2.11: red_montgomery()
+isprime(85070591730234615857870057863360474949);
+
 primecert(1)
 primecert(2)
 primecert(18446744073709551557);
