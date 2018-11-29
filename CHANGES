@@ -5,6 +5,7 @@ Done for version 2.11.2 (released ??/??/2019):
 BA    1- hyperellcharpoly: wrong results over Z/3Z                        [F46]
       2- gmp kernel: off-by-1 error in red_mongomery [read uninitialized  [F47]
          memory, then ignores result]
+      3- intnuminit([-1,-1/2],[1,-1/2]) twice slower than it should       [F48]
 
 Done for version 2.11.1 (released 1/12/2018):
   Fixed
