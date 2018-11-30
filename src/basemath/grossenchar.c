@@ -213,13 +213,19 @@ embedcol(GEN v, long size, long shift)
     return w;
 }
 
-/* write exact rationals from real approximation, in place */
+/* write exact rationals from real approximation, in place.
+   prec is used to check we do not squash non int
+ */
 static void
-shallow_clean_rat(GEN v, long k0, long k1, long den)
+shallow_clean_rat(GEN v, long k0, long k1, long den, long prec)
 {
-    long k;
+    long k, e;
     for(k=k0; k<=k1; k++)
-        gel(v, k) = gdivgs(ground(gmulgs(gel(v, k), den)),den);
+    {
+        gel(v, k) = gdivgs(grndtoi(gmulgs(gel(v, k), den),&e),den);
+        if (e > -prec+10)
+            pari_err_IMPL("gcharinit, non rationnal entry");
+    }
 }
 
 /*
@@ -300,12 +306,12 @@ cm_select(GEN bnf, GEN cm, long prec)
     m_sel = zeromatcopy(nc, r2);
     for(j=1,c=1; c<=nc; c++)
     {
-        int ref = gsigne(greal(gel(emb, v[j])));
+        int ref = gsigne(gimag(gel(emb, v[j])));
         gcoeff(m_sel, c, v[j]) = gen_1;
         j++;
         for(i=2;i<=r_cm;i++)
         {
-            int s = gsigne(greal(gel(emb, v[j])));
+            int s = gsigne(gimag(gel(emb, v[j])));
             gcoeff(m_sel, c, v[j]) = (s == ref) ? gen_1 : gen_m1;
             j++;
         }
@@ -327,7 +333,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   /* Dirichlet group + make sure mod contains archimedean places */
   zm = Idealstar(bnf,mod,nf_INIT);
   mod = member_mod(zm);
-  zmcyc = gtovecsmall(member_cyc(zm));
+  zmcyc = member_cyc(zm);
 
   /* set of primes S */
   clgen = bnf_get_gen(bnf);
@@ -363,19 +369,20 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 
   if (DEBUGLEVEL>2) pari_printf("start matrix m\n");
   m = cgetg(nm + 1, t_MAT);
-  for(k=1;k<=ns;k++)
+  for(k=1;k<=ns;k++) /* Lambda_S, s-units */
       gel(m, k)      = gchar_nflog(bnf,zm,S,pi_m,gel(sunits,k),prec);
-  for(k=1;k<=nf;k++)
+  for(k=1;k<=nf;k++) /* Lambda_f, fundamental units */
       gel(m,ns+k)    = gchar_nflog(bnf,zm,S,pi_m,gel(fu,k),prec);
-  for(k=1;k<=nc;k++)
+  for(k=1;k<=nc;k++) /* Gamma, structure of (Z/m)* */
   {
       C = zerocol(nm);
-      gel(C, ns+k) = stoi(zmcyc[k]);
+      gel(C, ns+k) = gel(zmcyc, k);
       gel(m, ns+nf+k) = C;
   }
+                     /* zeta, root of unity */
   gel(m, ns+nf+nc+1) = gchar_nflog(bnf,zm,S,pi_m,z,prec);
-  shallow_clean_rat(gel(m, ns+nf+nc+1), 1, nm, order);
-  for(k=1;k<=r2;k++)
+  shallow_clean_rat(gel(m, ns+nf+nc+1), 1, nm, order, prec);
+  for(k=1;k<=r2;k++) /* embed Z^r_2 */
   {
       C = zerocol(nm);
       gel(C, ns+nc+r1+r2+k) = gen_1;
@@ -386,7 +393,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   /* HNF reduce */
   if (nc)
   {
-      /* two steps make sure we keep zeta_m */
+      /* keep steps 1&2 to make sure we have zeta_m */
       m = gmul(m, hnf_block(m, ns,nc, ns+nf,nc+1));
       if (DEBUGLEVEL>1) pari_printf("step 1 -> %Ps\n",m);
       m = gmul(m, hnf_block(m, ns,nc, ns,nf+nc));
@@ -412,7 +419,6 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
       m = gmul(m, hnf_block(Nargs, 0, ncm, ns+nc, r1+2*r2-1));
       if (DEBUGLEVEL>1) pari_printf("after cm reduction -> %Ps\n",m);
   }
-
   
   /* insert v0 at column ns+nc+r1+r2, or last column if cm */
   v0 = vec01(nm, ns+nc+1, ns+nc+r1+r2);
@@ -489,15 +495,15 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   m_inv = gtrans(m_inv);
   if (nc)
   {
-      long k, expo = zmcyc[1];
+      long k, expo = itos(gel(zmcyc,1));
       for(k=1;k<=nc;k++)
-          shallow_clean_rat(gel(m_inv, ns+k), 1, nm - 1, expo);
+          shallow_clean_rat(gel(m_inv, ns+k), 1, nm - 1, expo, prec);
   }
   if (DEBUGLEVEL>0) pari_printf("cyc cleaned %Ps\n",gtrans(m_inv));
   if (cm)
   {
       long i, j, k;
-      for(k=1;k<=r2;k++) shallow_clean_rat(gel(m_inv,nm-k+1),1,nm-1,1);
+      for(k=1;k<=r2;k++) shallow_clean_rat(gel(m_inv,nm-k+1),1,nm-1,1,prec);
       for(i=1;i<=r1+r2;i++)
           for(j=1;j<=ncm;j++)
               gcoeff(m_inv,ns+nc+j,ns+nc+i) = gen_0;

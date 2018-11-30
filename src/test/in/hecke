@@ -373,4 +373,8 @@ install(gchar_next,GDG);
 g=gcharinit('x^2+23,1,'x);
 c=gchar_next(g);
 for(i=1,10,c=gchar_next(g,c);if(lfuncheckfeq(lfungchar(g,c))>-110,print(c)))
-
+/* non trivial cm subfield: does not work yet */
+\\pol = rnfequation(polcyclo(5,'y),'x^2-'y-1);
+\\bnf = bnfinit(pol,1);
+\\cm = liftall(bnf.tu[2]);
+\\g = gcharinit(bnf,1,cm);
