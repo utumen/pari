@@ -151,14 +151,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define VERBOSE_BIT     16
 #define DEBUG_BIT       32
 
-static void
-ZV_rev_inplace(GEN x)
-{
-  long i, n=lg(x), m=(n-1)>>1;GEN t;
-  for(i=1;i<=m;i++)
-    {t = gel(x, i);gel(x, i) = gel(x, n-i);gel(x, n-i) = t;}
-}
-
 static GEN
 vec_merge(GEN g1, GEN g2)
 {
@@ -520,15 +512,6 @@ CONT:for(j=0;j<np;j++) *p1++ = (plus[j]*gn)%f;
   return chi;
 }
 
-static GEN
-init_vn_g(long n)
-{
-  long i;GEN z;
-  z = cgetg(n+1, t_VECSMALL);
-  for(i=1;i<=n;i++) z[i] = i;
-  return z;
-}
-
 /* return the minimun n>=1 s.t. x^n=1 (mod f), x < f */
 static ulong
 order_f_x(ulong f, ulong x)
@@ -539,47 +522,18 @@ order_f_x(ulong f, ulong x)
   return n;
 }
 
-/*
-*  x_1, ... ,x_n : roots of pol
-*  S_k=x_1^k+ ... + x_n^k
-*  z[1+k]=S_k mod m (0 <= k <= d)
-*  faster than FpV_red(polsym(pol, d), m) when d is large.
-*/
 static GEN
-FpV_polsym(GEN pol, long d, GEN m)
+FpX_rescale_m1(GEN P, GEN p)
 {
-  pari_sp av = avma;
-  long i, k, n=degpol(pol);GEN z;
-  z = const_vec(d+1, NULL);
-  gel(z, 1) = utoi(n);
-  for(k=1;k<=n && k<=d;k++)
+  long i, l = lg(P);
+  GEN Q = cgetg(l, t_POL);
+  for(i=l-1;i>=2;i--)
   {
-    pari_sp av = avma;
-    GEN x = Fp_mulu(gel(pol, 2+n-k), k, m);
-    for(i=1;i<k;i++)
-      x = Fp_add(x, Fp_mul(gel(pol, 2+n-i), gel(z, 1+k-i), m), m);
-    gel(z, 1+k) = gerepilecopy(av, Fp_neg(x, m));
+    gel(Q, i) = gel(P, i);
+    if (--i==1) break;
+    gel(Q, i) = Fp_neg(gel(P, i), p);
   }
-  for(;k<=d;k++)
-  {
-    pari_sp av = avma;
-    GEN x = gen_0;
-    for(i=1;i<=n;i++)
-      x = Fp_add(x, Fp_mul(gel(pol, 2+n-i), gel(z, 1+k-i), m), m);
-    gel(z, 1+k) = gerepilecopy(av, Fp_neg(x, m));
-  }
-  return z;
-  return gerepilecopy(av, z);  /* does not work. why ? */
-}
-
-static GEN
-FpX_x2(GEN x, GEN el0)
-{
-  long i, d=lg(x)-3;GEN z;
-  z = pol_xn(d, 0);
-  for(i=0;i<=d;i++) gel(z, 2+i) = gel(x, 2+i);
-  for(i=d-1;i>=0;i-=2) gel(z, 2+i) = Fp_neg(gel(x, 2+i), el0);
-  return z;
+  Q[1] = P[1];return Q;
 }
 
 static long
@@ -613,13 +567,13 @@ FpX_factor_polcyclo(long n, GEN el)
     long flag = eulerphiu(mp)/order_f_x(mp,elmp)-eulerphiu(m)/order_f_x(m,elm);
     GEN vn_g, pol1=const_vec(0, NULL);
     n_f = lg(pol0)-1;
-    vn_g = init_vn_g(n_f);
+    vn_g = identity_perm(n_f);
     for(i=1;i<=n_f;i++)
     {
       GEN z0, zp;
       z0 = gel(pol0, i);
       if ((m&1) && p==2)
-        zp = FpX_x2(z0, el);
+        zp = FpX_rescale_m1(z0, el);
       else
       {
         zp = RgX_inflate(z0, p);
@@ -635,14 +589,17 @@ FpX_factor_polcyclo(long n, GEN el)
 }
 
 static GEN
-Flx_x2(GEN x, long el)
+Flx_rescale_m1(GEN P, ulong p)
 {
-  long i, d=lg(x)-3;GEN z;
-  z = const_vecsmall(d+2, 0);
-  z[1] = evalsigne(1) | evallgefint(d+3);
-  for(i=0;i<=d;i++) z[2+i] = x[2+i];
-  for(i=d-1;i>=0;i-=2) z[2+i] = Fl_neg(x[2+i], el);
-  return z;
+  long i, l = lg(P);
+  GEN Q = cgetg(l, t_VECSMALL);
+  for(i=l-1;i>=2;i--)
+  {
+    Q[i] = P[i];
+    if (--i==1) break;
+    Q[i] = Fl_neg(P[i], p);
+  }
+  Q[1] = P[1];return Q;
 }
 
 static long
@@ -684,13 +641,13 @@ Flx_factor_polcyclo(long n, long el)
     long flag = eulerphiu(mp)/order_f_x(mp, el)-eulerphiu(m)/order_f_x(m, el);
     GEN vn_g, pol1=const_vec(0, NULL);
     n_f = lg(pol0)-1;
-    vn_g = init_vn_g(n_f);
+    vn_g = identity_perm(n_f);
     for(i=1;i<=n_f;i++)
     {
       GEN z0, zp;
       z0 = gel(pol0, i);
       if ((m&1) && p==2)
-        zp = Flx_x2(z0, el);
+        zp = Flx_rescale_m1(z0, el);
       else
       {
         zp = Flx_inflate(z0, p);
@@ -1047,7 +1004,7 @@ quadlambda2(long m)
 * Gold, Acta Arith. XXVI (1975), p.237, Cor.
 */
 GEN
-quadlambda0(long p,long m)
+quadlambda0(long p, long m)
 {
   long flag, n, phipn, e[30];int *chi;
   chk_p_m(p, m);
@@ -1892,7 +1849,7 @@ chk_el_real_chi(GEN K, long p, long d_pow, long el, long j0)
   if (DEBUGLEVEL >= 6) timer_printf(&ti, "Flx_factor:f=%ld",f);
   n_coset = lg(coset)-1;
   n_g = lg(pols)-1;
-  vn_g = init_vn_g(n_g);
+  vn_g = identity_perm(n_g);
   /* d_g = order_f_x(f, el%f); */  /* degree(pols[i]) */
   /* erri_printf("n_coset=%ld n_g=%ld d_g=%ld\n",n_coset,n_g,d_g); */
 
@@ -3062,7 +3019,7 @@ gather_part(GEN g, long sgn)
   for(i=1;i<l;i++)
     if ( equaliu(gmael(g,i,3), sgn) ) z2 = vec_merge(z2,gmael(g,i,2));
   ZV_sort_inplace(z2);
-  ZV_rev_inplace(z2);
+  vecreverse_inplace(z2);
   gel(z, 2) = z2;
   return z;
 }
@@ -3193,10 +3150,9 @@ pclgp(GEN p0, long f, GEN HH, long flag)
         GEN pnmax = powiu(p, max_pow), vNewton;
         MinPol = set_minpol_teich(g_K, p, max_pow);
         if (DEBUGLEVEL >= 6) timer_start(&ti);
-        vNewton = (d_K > 300)? FpV_polsym(MinPol, d_K, pnmax)
-                             : FpV_red(polsym(MinPol, d_K), pnmax);
+	vNewton = FpX_Newton(MinPol, d_K+1, pnmax);
         if (DEBUGLEVEL >= 6)
-          timer_printf(&ti, "polsym_teich: %ld %ld",degpol(MinPol),d_K);
+          timer_printf(&ti, "FpX_Newton: teich: %ld %ld",degpol(MinPol),d_K);
         gel(vData,d_K) = mkvec2(MinPol, vNewton);
         break;
       }
@@ -3216,15 +3172,14 @@ pclgp(GEN p0, long f, GEN HH, long flag)
         GEN pnmax = powiu(p, max_pow), vNewton;
         MinPol = set_minpol(d_K, p, max_pow, flag);
         if (DEBUGLEVEL >= 6) timer_start(&ti);
-        vNewton = (d_K > 300)? FpV_polsym(MinPol, d_K, pnmax)
-                             : FpV_red(polsym(MinPol, d_K), pnmax);
+	vNewton = FpX_Newton(MinPol, d_K+1, pnmax);
         if (DEBUGLEVEL >= 6)
-          timer_printf(&ti, "polsym: %ld %ld",degpol(MinPol),d_K);
+          timer_printf(&ti, "FpX_Newton: %ld %ld",degpol(MinPol),d_K);
         gel(vData,d_K) = mkvec2(MinPol, vNewton);
       }
       /* av = avma; */
       MinPol = gmael(vData,d_K,1);
-      TR = gmael(vData,d_K,2) + 1; /* HACK: we need TR[0] = Tr(zeta^0) */
+      TR = gmael(vData,d_K,2) + 2; /* HACK: we need TR[0] = Tr(zeta^0) */
 
       d_chi = order_f_x(d_K, pmodd);
       n_conj = eulerphiu(d_K)/d_chi;
@@ -3885,7 +3840,7 @@ ele_to_gen(GEN H, long flag)
     enlarge_H(H1, g, div_H);
     delete_H(H1, H2);
   }
-  return gerepilecopy(av, vecsmall_to_vec(z));
+  return gerepilecopy(av, mkvec2(utoi(f), vecsmall_to_vec(z)));
 }
 
 GEN

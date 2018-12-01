@@ -3,4 +3,54 @@ Section: number_fields
 C-Name: ele2gen
 Prototype: GD0,L,
 Help: ele2gen(H, {flag=0}): find generators of the sungroup H of (Z/fZ)^*.
-Doc:
+Doc: Any abelian number field $F$ is a subfield of $\Q(\zeta_f)$ for
+ some $f\in{\Bbb N}$ and $G(\Q(\zeta_f)/F)$ corresponds to a subgroup $H_F$
+ of $(\Z/f\Z)^{\times}$.
+ \kbd{pclgpsubcyclo},
+ \kbd{lambdasubcyclo},
+ \kbd{ipolsubcyclo} and
+ \kbd{rcnsubcyclo} receive $F$ as a pair $(f,H_F)$.
+ It is easy to get $f$ and $H_F$ corresponding to $F$, but it is not easy
+ in general to find generators of $H_F$.
+ \kbd{ele2gen} helps users to find generators of $H_F$.
+
+ \kbd{H} is a vector of length $f-1$ (not $f$). For $1\leq a\leq f-1$,
+ \kbd{H[a]} is 1 or 0 according as $a\in H_F$ or $a\not\in H_F$.
+ For example, if $H_F=\{\,1,4,11,14\,\}\subset(\Z/15\Z)^{\times}$,
+ then you can use \kbd{ele2gen} as in the following way.
+ \bprog
+ ? H=[1,0,0,1,0,0,0,0,0,0,1,0,0,1];
+ ? ele2gen(H) 
+ %1 = [15, [4, 11]]
+ @eprog
+ \noindent
+ In general, $H_F$ is larger and some program is needed to create \kbd{H}.
+ The following is a GP script handling $F=\Q(\sqrt{m}\,,\zeta_p)$.
+ \bprog
+ qp(m,p,flag)=
+ {
+ my(a,d,f,H);
+ d=quaddisc(m);f=lcm(abs(d),p);H=vector(f-1);
+ for(a=1,f-1, if(kronecker(d,a)==1 && a%p==1, H[a]=1,));
+ ele2gen(H,flag); 
+ }
+ @eprog
+ \bprog
+ ? qp(36322,5)
+ %2 = [726440, [41, 61, 111, 131]]
+ @eprog
+ \noindent
+ This shows $F=\Q(\sqrt{36322}\,,\zeta_5)$ is contained in $\Q(\zeta_{726440})$
+ and $H_F=\langle\,41, 61, 111, 131\,\rangle$.
+ Note that $H_F=\langle\,41\,\rangle\langle\,61\,\rangle\langle\,111\,
+ \rangle\langle\,131\,\rangle$ is not a direct product.
+ If you pass $flag=1$ to \kbd{ele2gen},
+ then \kbd{ele2gen} finds generators which decomposes $H_F$ to direct
+ factors.
+ \bprog
+ ? qp(36322,5,1)
+ %3 = [726440, [41, 31261, 324611, 506221]]
+ @eprog
+ \noindent
+ $H_F=\langle\,41\,\rangle\times\langle\,31261\,\rangle\times\langle\,324611\,
+ \rangle\times\langle\,506221\,\rangle$.

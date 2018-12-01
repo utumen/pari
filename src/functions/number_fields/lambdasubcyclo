@@ -6,4 +6,20 @@ Help: lambdasubcyclo(p, f, {H = [1]}): computes minus part of Iwasawa lambda
  invariant of the cyclotomic Z_p-extension of F, where F is the abelian
  number field contained in Q(zeta_f) corresponding to the subgroup H
  of (Z/fZ)^*.
-Doc:
+Doc: computes the Iwasawa $\lambda$-invariant $\lambda_p^-(F)$ for
+ the cyclotomic $\Z_p$-extension of an abelian number field $F$,
+ where $F$ is the subfield  of $\Q(\zeta_f)$ corresponding the subgroup
+ $H$ of $(\Z/f\Z)^{\times}$ and $p$ is an odd prime
+ number not dividing $[F:\Q]$.
+ Note that $\mu$-invariant $\mu_p(F)$ is known to be zero
+ by the theorem of Ferrero-Washington.
+
+ \kbd{lambdasubcyclo} uses the same algorithm as \kbd{ipolsubcyclo} and
+ finds $f_n^{\chi}(T)$ not divisible by $p$ for each $\chi$.
+ For an imaginary quadratic field, \tet{quadlambda} is faster.
+ \bprog
+ ? lambdasubcyclo(41,22220)
+ %1 = 217
+ @eprog
+ \noindent
+ $\lambda_{41}^-(\Q(\zeta_{22220}))=217$.

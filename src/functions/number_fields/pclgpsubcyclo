@@ -7,4 +7,105 @@ Help: pclgpsubcyclo(p, f, {H = [1]}, {flag=3}): computes p-part of the
  Q(zeta_f) corresponding to the subgroup H of (Z/fZ)^*.
  output plus part if (flag&1)!=0.
  output minus part if (flag&2)!=0.
-Doc:
+Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
+ of an abelian number field $F$ using an algorithm of Aoki and Fukuda
+ (LNCS. vol.4076 (2006), pp.56--71),
+ where $F$ is the subfield  of $\Q(\zeta_f)$ corresponding the subgroup
+ $H$ of $(\Z/f\Z)^{\times}$ and $p$ is an odd prime
+ number not dividing $[F:\Q]$. The algorithm is independent of GRH.
+ A vector of $p$ is accepted.
+ The result is a 6-component vector \var{pclgp}.
+
+ $\var{pclgp}[1]$ is $p$.
+
+ $\var{pclgp}[2]$ contains the order and the structure of $A_F^+$.
+
+ $\var{pclgp}[3]$ contains the order and the structure of $A_F^-$.
+
+ $\var{pclgp}[4]$ is $G(F/\Q)$.
+
+ $\var{pclgp}[5]$ is the number of cyclic subfields $K$ of $F$ except for $\Q$.
+
+ $\var{pclgp}[6]$ is the number of $\Q_p$-conjugacy classes of injective
+ characters $\chi:G(K/\Q)\rightarrow\overline{\Q}_p^{\times}$.
+
+ $A_F$ is a direct sum of plus part $A_F^+$ and minus part $A_F^-$.
+ \kbd{pclgpsubcyclo} computes $A_F^+$ and $A_F^-$ separately with different
+ algorithms. The behavior of \kbd{pclgpsubcyclo} is controled by
+ the binary digits of \fl.
+
+ 1: computes $|\,A_F^+\,|$.
+
+ 2: computes $|\,A_F^-\,|$.
+
+ 4: ignores proper subfields of $F$. Let $\Q(p^n)$ be the
+ $n$-th layer of the cyclotomic $\Z_p$-extenson of $\Q$ and put
+ $\Q(n)=\Q(p_1^{e_1})\cdots\Q(p_r^{e_r})$ for the prime factorization
+ $n=p_1^{e_1}\cdots p_r^{e_r}$. Then $\Q(n)$ is a real cyclic field of
+ degree $n$. There is a project finding prime factors of the class number
+ $h(n)$ of $\Q(n)$. Since $\Q(n)\subset\Q(m)$ and $h(n)\mid h(m)$ if
+ $n\mid m$, this \fl~provides an efficient way of search.
+
+ 8: determines the group structure of $A_F$ and guarantees
+ informations about $A_F^+$.
+
+ 16: \kbd{pclgpsubcyclo} handles all cyclic subfiels $K$ of $F$.
+ Users may want to know sometimes which $K$ has a non-trivial $A_K$.
+ This \fl~answers such a request.
+
+ With default $\fl=3$,
+ \kbd{pclgpsubcyclo} determines the exact value of $|\,A_F^-\,|$ and
+ an upper bound of $|\,A_F^+\,|$ which is expected to be equal to $|\,A_F^+\,|$.
+ The group structure of $A_F$ will be determied by chance.
+
+ \bprog
+ ? pclgpsubcyclo(101, 22220)
+ %1 = [101, [0, []], [41, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
+ 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]],
+ [100, 20, 2, 2], 479, 7999]
+ @eprog
+ \noindent
+ This copmutes 101-part $A_F$ of the ideal class group of $F=\Q(\zeta_{22220})$.
+ The output says $A_F^+=0$ which is rigorous and $|\,A_F^-\,|=101^{41}$,
+ $A_F^-\cong(\Z/101\Z)^{41}$ which is also rigorous. Galois group $G(F/\Q)$
+ is $\Z/100\Z\oplus\Z/20\Z\oplus\Z/2\Z\oplus\Z/2\Z$.
+ There are 479 cyclic subfields $K$ of $F$ except for $\Q$.
+ There are 7999 $\Q_{101}$-conjugacy classes of injective characters 
+ $\chi:G(K/\Q)\rightarrow\overline{\Q}_{101}^{\times}$.
+ \bprog
+ ? pclgpsubcyclo(11, 22220)
+ %2 = [11, [2, [1, 1]], [16, []], [100, 20, 2, 2], 479, 1799]
+ @eprog
+ \noindent
+ computes 11-part $A_F$ for the same $F$. It says $|\,A_F^+\,|=11^2$,
+ $A_F\cong(\Z/11\Z)^2$ which is not rigorous and $|\,A_F^-\,|=11^{16}$
+ which is rigorous. The group structure of $A_F^-$ is unknown.
+ \bprog
+ ? pclgpsubcyclo(11, 22220,,3+8)
+ %3 = [11, [2, [1, 1]], [16, [2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]],
+ [100, 20, 2, 2], 479, 1799]
+ @eprog
+ \noindent
+ now gurantees $|\,A_F^+\,|=11^2$, $A_F\cong(\Z/11\Z)^2$ and determines
+ $A_F^-\cong\Z/11^2\Z\oplus(\Z/11\Z)^{14}$.
+ \bprog
+ ? pclgpsubcyclo(5,726440,[41,61,111,131],11)
+ %4 = [5, [1, [1]], [4, [3, 1]], [4, 2], 5, 7]
+ @eprog
+ \noindent
+ shows $A_F^+\cong\Z/5\Z$ and $A_F^-\cong\Z/5^3\Z\oplus\Z/5\Z$ for $p=5$ and
+ $F=\Q(\sqrt{36322}\,,\zeta_5)$. It is not easy to find
+ generators of the subgroup $H$ corresponding to $F$.
+ \kbd{ele2gen} helps to solve this problem.
+ \bprog
+ ? pclgpsubcyclo(107,8*53^2,[16855,1009])
+ %5 = [107, [1, [1]], [0, []], [106], 3, 105]
+ @eprog
+ \noindent
+ implies $A_F\cong\Z/107\Z$ for $p=107$ and $F=\Q(106)$ defined as above.
+ Namely, $F$ is the composite field of $\Q(\sqrt{2}\,)$ and the subfield of
+ $\Q(\zeta_{53^2})$ with degree 53. The result is not rigorous yet but
+ running with \fl=11 succeeds in confirming it within a few hours.
+ Both outputs without \fl~and with \fl=11 are the same.
+ But \fl=11 confirms the result.
+Variant:

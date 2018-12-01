@@ -7,4 +7,33 @@ Help: quadlambda(p, m): computes Iwasawa lambda_p invariant of imaginary
  This means lambda_3(k)=6, |A_0|=3, |A_1|=3^4, |A_2|=3^10 and
  |A_{n+1}|/|A_n|=3^6 for all n>=2, where A_n is 3-class group of n-th
  layer k_n of the cyclotomic Z_3-extension of k.
-Doc:
+Doc: computes Iwasawa $\lambda$-invariant $\lambda_p(k)=\lambda_p^-(k)$ of an
+ imaginary quadratic field $k=\Q(\sqrt{m}\,)$, where $m$ is a square free
+ negative integer and $p$ is a prime number.
+ For $p=2$, \kbd{quadlambda} uses Kida's formula
+ (Tohoku Math. J. vol. 31 (1979), pp.91--96).
+ \bprog
+ ? quadlambda(2,-11111)
+ %1 = [5]
+ @eprog
+ For an odd $p$,
+ \kbd{quadlambda} uses Gold's theorem
+ (Acta Arith. vol.26 (1974), pp.21--32, vol.26 (1975), pp.233--240).
+ Let $p^{e_n}$ denote $p$-part of the class number of $n$-th layer
+ of the cyclotomic $\Z_p$-extension of $k$ and $\chi$ be the character
+ of $k$. If $\chi(p)=1$ and $e_n-e_{n-1}\leq \varphi(p^n)$
+ for some $n\geq 1$, then we have $\lambda_p(k)=e_n-e_{n-1}$.
+ If $\chi(p)\ne 1$ and $e_n-e_{n-1}<\varphi(p^n)$
+ for some $n\geq 1$, then we have $\lambda_p(k)=e_n-e_{n-1}$.
+ When $\chi(p)\ne 0$, there is an algorithm of Gold
+ (Pasific J. Math. vol.40 (1972), pp.83--88) computing $e_n$ which is
+ much faster than \kbd{rcnsubcyclo}. When $\chi(p)=0$, \kbd{quadlambda}
+ computes $e_n$ using the Stickelberger element which is slower than
+ Gold's algorithm but faster than \kbd{rcnsubcyclo}.
+ \bprog
+ ? quadlambda(3,-1501391)
+ %2 = [14, [2, 5, 12, 26]]
+ @eprog
+ \noindent
+ This shows $e_1=2,\,e_2=5,\,e_3=12,\,e_4=26$ and $\lambda_2(k)=14$,
+ where $k=\Q(\sqrt{-1501391}\,)$.

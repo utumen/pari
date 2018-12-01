@@ -6,4 +6,39 @@ Help: ipolsubcyclo(p, f, {H = [1]}, n): computes minus part of
  Iwasawa polynomial attached to n-th layer F_n of the cyclotomic
  Z_p-extension F, where F is the abelian number field contained in
  Q(zeta_f) corresponding to the subgroup H of (Z/fZ)^*.
-Doc:
+Doc: computes minus part of the Iwasawa polynomial attached to
+ the cyclotomic $\Z_p$-extension $F_{\infty}$ of an abelian number field $F$
+ using Stickelberger element $\xi_n^{\chi}$ which is belongs to $n$-th
+ layer $F_n$ of $F_{\infty}/F$,
+ where $F$ is the subfield  of $\Q(\zeta_f)$ corresponding the subgroup
+ $H$ of $(\Z/f\Z)^{\times}$ and $p$ is an odd prime
+ number not dividing $[F:\Q]$.
+
+ \kbd{ipolsubcyclo} handles all cyclic subfields $K$ of $F$ and all
+ injective odd characters $\chi:G(K/\Q)\rightarrow\overline{\Q}_p^{\times}$.
+ Let $\Sigma_n=G(K_n/K)$ with
+ $n$-th layer $K_n$ of the cyclotomic $\Z_p$-extension of $K$ and
+ $K_{\chi}=\Q_p(\,\text{Im}\,\chi\,)$,
+ $\goth{O}_{\chi}=\Z_p[\,\text{Im}\,\chi\,]$.
+ Then the Stickelberger element
+ $\xi_n^{\chi}=\sum_{i=0}^{p^n-1}a_i\sigma^i\in\goth{O}_{\chi}[\Sigma_n]$
+ is calculated, where $\sigma$ is a generator of $\Sigma_n$ defined via
+ Frobenius automorphism. The polynomial $f_n^{\chi}(T)\in\goth{O}_{\chi}[T]$
+ is constructed from $\xi_n^{\chi}$ by the correspondence 
+ $\sigma\leftrightarrow 1+T$. If $n$ is sufficiently large,
+ then $p$ does not divide $f_n^{\chi}(T)$ and the distinguished polynomial
+ $g_n^{\chi}(T)\in\goth{O}_{\chi}[T]$ is uniquely determined by the relation
+ $f_n^{\chi}(T)=u(T)g_n^{\chi}(T),\,u(T)\in\goth{O}_{\chi}[T]]^{\times}$.
+ Owing to Iwasawa Main Conjecture proved by Mazur-Wiles,
+ $g_{\chi}(T)=\lim_{n\rightarrow\infty}g_n^{\chi}(T)\in\goth{O}_{\chi}[T]$
+ is Iwasawa polynomial and $g_n^{\chi}(T)$ approximates $g_{\chi}(T)$.
+ Namely, if $r$ is the smallest integer satisfying
+ $\deg g_n^{\chi}\leq p^r$, then we have
+ $$g_{\chi}(T)\equiv g_n^{\chi}(T)\pmod{p^{n+1-r}}.$$
+ Applying the norm $N_{K_\chi/\Q_p}$, we have polynomials $G_{\chi}(T),
+ G_n^{\chi}(T)\in\Z_p[T]$ which keep the equivalence relation
+ $$G_{\chi}(T)\equiv G_n^{\chi}(T)\pmod{p^{n+1-r}}.$$
+
+ \kbd{ipolsubcyclo} outputs all non-trivial $G_n^{\chi}(T)\bmod{p^{n+1-r}}$
+ by scanning all $K$ and $\chi$. For an imaginary quadratic field,
+ \tet{quadstkpol} is faster.
