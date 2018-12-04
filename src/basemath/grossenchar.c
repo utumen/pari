@@ -102,7 +102,12 @@ locs_get_Lcyc(GEN locs) {
 }
 
 static GEN
-locs_get_cyc(GEN locs) { return shallowconcat1(locs_get_Lcyc(locs)); }
+locs_get_cyc(GEN locs)
+{
+  GEN Lcyc = locs_get_Lcyc(locs);
+  if (lg(Lcyc)==1) return Lcyc;
+  return shallowconcat1(Lcyc);
+}
 
 /* mod = [ factor(m_f), m_oo ] */
 static GEN
@@ -142,6 +147,7 @@ locallog(GEN nf, GEN locs, GEN alpha)
   pari_sp av = avma;
   long ip;
   GEN Lsprk, moo, loga, g, e, sprk, pr;
+  nf = checknf(nf);
   Lsprk = locs_get_Lsprk(locs);
   moo = locs_get_m_infty(locs);
   loga = cgetg(lg(Lsprk)+1, t_VEC);
@@ -202,6 +208,7 @@ gchar_logm(GEN bnf, GEN zm, GEN x)
 static GEN
 gchar_nflog(GEN bnf, GEN zm, GEN S, GEN x, long prec)
 {
+    //pari_printf("gc_nflog: x=%Ps\n", x);
     return shallowconcat1(mkvec3(gchar_Sval(bnf,S,x),gchar_logm(bnf,zm,x),nfembedlog(bnf,x,prec)));
 }
 
@@ -402,32 +409,42 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   GEN nfs, zm, zmcyc, clgen, S, valS, sfu, sunits, fu;
   GEN fa2, archp, z, m, v0, mm, m_inv, C, gc, cyc;
   long n, k, r1, r2, ns, nc, nf, nm, order, ncm=0;
+  //pari_printf("bnf.pol = %Ps\n", nf_get_pol(bnf_get_nf(bnf)));
 
   /* impose that we have fundamental units */
   bnf = bnfinit0(bnf, 1, NULL, prec);
+  //pari_printf("bnf recomp\n");
 
   /* Dirichlet group + make sure mod contains archimedean places */
   mod = check_mod_factored(bnf,mod,NULL,&fa2,&archp,NULL);
+  //pari_printf("mod = %Ps\n", mod);
+  //pari_printf("moo = %Ps\n", mkvec2(fa2,archp));
   zm = localstar(bnf, mkvec2(fa2,archp));
   zmcyc = locs_get_cyc(zm);
+  //pari_printf("localstar computed\n");
 
   /* set of primes S */
   clgen = bnf_get_gen(bnf);
   S = gel(idealfactor(bnf, idealfactorback(bnf,clgen,NULL,0)),1);
+  //pari_printf("S\n");
 
   /* valuations of generators */
   valS = matvaluations(bnf, S, clgen);
+  //pari_printf("valS\n");
 
   /* S-units */
   sfu = bnfsunit(bnf,S,prec);
   sunits = gel(sfu,1);
+  //pari_printf("sfu\n");
 
   /* fundamental units */
   fu = bnf_get_fu(bnf);
+  //pari_printf("fu\n");
 
   /* root of unity */
   order = bnf_get_tuN(bnf);
   z = bnf_get_tuU(bnf);
+  //pari_printf("tu\n");
 
   /* make big matrix */
   nfs = bnf_get_nf(bnf);
@@ -438,6 +455,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   nf = r1+r2-1;
   nc = lg(zmcyc) - 1;
   nm = ns+nc+n; // ns + nc + r1 + r2 + r2
+  //pari_printf("nxx\n");
 
   if (DEBUGLEVEL>2) pari_printf("start matrix m\n");
   m = cgetg(nm + 1, t_MAT);
