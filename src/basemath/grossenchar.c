@@ -21,15 +21,13 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /*********************************************************************/
 
 /*
-  localstar: represent {+-1}^r * Z^S (Z_F/N)^*
+  localstar: represent (Z_F/m)^* . {+-1}^r + generators of U_{i-1}(p)/U_i
   structure:
-    - cyc (cyclic factors, not necessarily in standard form)
-    - Lpl: t_VECSMALL of real places
-    - Lpr: t_VEC of the primes in S or dividing N
-    - Lval: t_VECSMALL of v_pr(N) for pr in Lpr
-    - LS: t_VECSMALL pr in S for pr in Lpr
-    - Lsprk: t_VEC of sprk
-    - Lgen: generators of the subgroups U_i(pr)/U_{i+1}(pr)
+    - [ sprk for p^k | m ] , size np
+    - [ Ufil_p for p | m ], size np
+    - m_oo, t_VECSMALL of size nci <= r1 (indices of real places)
+
+  where Ufil_p = [ [gen[j], t_COL of size ncp]_j ]_{1<=i<=k}
 */
 
 #define zm_get_famod(zm)      gmael(zm,3,1)
@@ -38,45 +36,29 @@ static GEN
 ls_get_cyc(GEN ls) { return gel(ls,1); }
 
 static GEN
-ls_get_Lpl(GEN ls) { return gel(ls,2); }
-
-static GEN
-ls_get_Lpr(GEN ls) { return gel(ls,3); }
-
-static GEN
-ls_get_Lval(GEN ls) { return gel(ls,4); }
-
-static GEN
-ls_get_LS(GEN ls) { return gel(ls,5); }
+ls_get_m_infty(GEN ls) { return gel(ls,2); }
 
 static GEN
 ls_get_Lsprk(GEN ls) { return gel(ls,6); }
 
+/* pr dividing the modulus N of locs, 0 <= i < v_pr(N)
+  return generators of the subgroup U_i(pr)/U_{i+1}(pr). */
 static GEN
-ls_get_Lgen(GEN ls) { return gel(ls,7); }
+ls_get_gen_fil(GEN ls, long ip, long i) { return gel(ls,7); }
 
 GEN
-localstar(GEN nf, GEN ideal, GEN S)
+localstar(GEN nf, GEN mod)
 {
   pari_sp av = avma;
   return gerepilecopy(av, gen_0);
 }
 
+/* u can be a famat */
 GEN
-locallog(GEN nf, GEN locs, GEN x)
+locallog(GEN nf, GEN locs, GEN u)
 {
   pari_sp av = avma;
   return gerepilecopy(av, gen_0);
-}
-
-/*
-  pr dividing the modulus N of locs, 0 <= i < v_pr(N)
-  return generators of the subgroup U_i(pr)/U_{i+1}(pr).
-*/
-GEN
-locgen(GEN nf, GEN locs, GEN pr, GEN i)
-{
-  return gen_0;
 }
 
 /* (log|x^sigma|/norm, arg(x^sigma))/2*Pi */
@@ -606,12 +588,11 @@ check_gchar_compat(GEN gc, GEN chi)
 GEN
 gchar_ideallog(GEN gc, GEN x, long prec)
 {
-    GEN bnf, zm, S, val_S, pi_m, v, vp, alpha, t, arch_log, zm_log;
+    GEN bnf, zm, val_S, pi_m, v, vp, alpha, t, arch_log, zm_log;
     pari_sp av = avma;
 
     bnf = gchar_get_bnf(gc);
     zm = gchar_get_zm(gc);
-    S = gchar_get_S(gc);
     val_S = gchar_get_valS(gc);
     pi_m = gchar_get_pim(gc);
     t = bnfisprincipal0(bnf, x, nf_GEN);
