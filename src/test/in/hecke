@@ -124,7 +124,7 @@ gc_euler(gc,chi,cond,p) = {
 }
 /* single chi right now, should handle vector of chars at direuler level */
 gc_series(gc,chi,n=50) = {
-   my(cond =  conductor_f(gc,chi)); 
+   my(cond =  conductor_f(gc,chi));
     direuler(p=2,n,gc_euler(gc,chi,cond,p));
 }
 lfungchar(gc,c) = {
@@ -133,7 +133,7 @@ lfungchar(gc,c) = {
   [r1,r2] = bnf.sign;
   ns = gc_get_ns(gc); nc = gc_get_nc(gc);
   [chi0,w2] = gc_char_norm(gc, c);
-  cond_f =  conductor_f(gc,chi0); 
+  cond_f =  conductor_f(gc,chi0);
   cond_oo = conductor_oo(gc,chi0);
   if( denominator(chi0[1..ns+nc]) == 1 && vecsum(abs(chi0[nc+nc+1..-1])) == 0,
     /* this is a shift of zeta_F */
@@ -157,7 +157,7 @@ gc_algebraic(gc) = {
   malg = gc_get_basis(gc)[ns+nc+1..ns+nc+nalg,-r2..-1];
   c1 = malg[,1];
   mm = Mat(vector(r2-1,i,malg[,i+1]-c1))~;
-  k = matkermod(mm,2); 
+  k = matkermod(mm,2);
   mm = mathnfmodid(k,2);
   alg_basis = mm~ * gc_get_basis(gc)[ns+nc+1..ns+nc+nalg,];
   alg_basis = matconcat([alg_basis, (alg_basis[,-1..-1] % 2)/2]);
@@ -212,7 +212,7 @@ gc_localchar(gc,chi,v,{flag=1}) =
 }
 gc_localgauss(nf,v,pi_v,zv,chizv,vdiff,vf) =
 {
-  my(tau=0, boundvec, x, cyc, gen, n, lx, lambda, k, r, fa, j, congr, a, p); 
+  my(tau=0, boundvec, x, cyc, gen, n, lx, lambda, k, r, fa, j, congr, a, p);
   n = poldegree(nf.pol);
   \\print("v: ", v);
   p = v.p;

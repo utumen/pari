@@ -719,6 +719,15 @@ GEN     log_prk_units_init(GEN bnf);
 GEN     veclog_prk(GEN nf, GEN v, GEN sprk);
 GEN     log_prk_init(GEN nf, GEN pr, long k, GEN mod);
 GEN     check_mod_factored(GEN nf, GEN ideal, GEN *fa, GEN *fa2, GEN *archp, GEN MOD);
+GEN     sprk_get_cyc(GEN s);
+GEN     sprk_get_expo(GEN s);
+GEN     sprk_get_gen(GEN s);
+GEN     sprk_get_prk(GEN s);
+GEN     sprk_get_ff(GEN s);
+GEN     sprk_get_pr(GEN s);
+void    sprk_get_AgL2(GEN s, GEN *A, GEN *g, GEN *L2);
+void    sprk_get_U2(GEN s, GEN *U1, GEN *U2);
+GEN     famat_zlog_pr(GEN nf, GEN g, GEN e, GEN sprk, GEN mod);
 
 /* base4.c */
 

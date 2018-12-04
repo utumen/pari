@@ -2638,9 +2638,9 @@ sprkinit(GEN nf, GEN pr, long k, GEN x, GEN MOD)
 }
 GEN
 sprk_get_cyc(GEN s) { return gel(s,1); }
-static GEN
+GEN
 sprk_get_expo(GEN s) { return cyc_get_expo(sprk_get_cyc(s)); }
-static GEN
+GEN
 sprk_get_gen(GEN s) { return gel(s,2); }
 GEN
 sprk_get_prk(GEN s) { return gel(s,3); }
@@ -2654,13 +2654,17 @@ sprk_get_L2(GEN s) { return gmael(s,5,3); }
 /* lift to nf of primitive root of k(pr) */
 static GEN
 sprk_get_gnf(GEN s) { return gmael(s,5,2); }
-static void
+/* A = Npr-1, <g> = (Z_K/pr)^*, L2 to 1 + pr / 1 + pr^k */
+void
+sprk_get_AgL2(GEN s, GEN *A, GEN *g, GEN *L2)
+{ GEN v = gel(s,5); *A = gel(v,1); *g = gel(v,2); *L2 = gel(v,3); }
+void
 sprk_get_U2(GEN s, GEN *U1, GEN *U2)
 { GEN v = gel(s,6); *U1 = gel(v,1); *U2 = gel(v,2); }
-static int
+int
 sprk_is_prime(GEN s) { return lg(s) == 5; }
 
-static GEN
+GEN
 famat_zlog_pr(GEN nf, GEN g, GEN e, GEN sprk, GEN mod)
 {
   GEN x, expo = sprk_get_expo(sprk);

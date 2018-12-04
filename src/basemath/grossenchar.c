@@ -27,36 +27,134 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
     - [ Ufil_p for p | m ], size np
     - m_oo, t_VECSMALL of size nci <= r1 (indices of real places)
 
-  where Ufil_p = [ [gen[j], t_COL of size ncp]_j ]_{1<=i<=k}
+  where Ufil_p = [ Mat([gen[j], t_COL of size ncp]_j) ]_{1<=i<=k}
 */
 
 static GEN
-ls_get_cyc(GEN ls) { return gel(ls,1); }
-
-static GEN
-ls_get_m_infty(GEN ls) { return gel(ls,2); }
-
-static GEN
-ls_get_Lsprk(GEN ls) { return gel(ls,6); }
+locs_get_Lsprk(GEN locs) { return gel(locs,1); }
 
 /* pr dividing the modulus N of locs, 0 <= i < v_pr(N)
-  return generators of the subgroup U_i(pr)/U_{i+1}(pr). */
+ * return a t_MAT whose columns are the logs
+ * of generators of U_i(pr)/U_{i+1}(pr). */
 static GEN
-ls_get_gen_fil(GEN ls, long ip, long i) { return gel(ls,7); }
+locs_get_gen_fil(GEN locs, long ip, long i) { return gmael3(locs,2,ip,i); }
 
-GEN
+static GEN
+locs_get_m_infty(GEN locs) { return gel(locs,3); }
+
+/* duplicate of log_gen_pr, up to interface
+ * log on sprk of generators of U_{e-1}/U_e(pr) */
+static GEN
+log_gen_fil(GEN nf, GEN sprk, long e)
+{
+  long ncp = lg(sprk_get_cyc(sprk))-1;
+  GEN A;
+  if (e == 1) retmkmat(col_ei(ncp,1));
+  else
+  {
+    GEN G, pr = sprk_get_pr(sprk);
+    long i, l;
+    if (e == 2)
+    {
+      GEN A, g, L, L2; sprk_get_AgL2(sprk,&A,&g,&L2); L = gel(L2,1);
+      G = gel(L,2); l = lg(G);
+    }
+    else
+    {
+      GEN perm = pr_basis_perm(nf,pr), PI = nfpow_u(nf, pr_get_gen(pr), e-1);
+      l = lg(perm);
+      G = cgetg(l, t_VEC);
+      if (typ(PI) == t_INT)
+      { /* zk_ei_mul doesn't allow t_INT */
+        long N = nf_get_degree(nf);
+        gel(G,1) = addiu(PI,1);
+        for (i = 2; i < l; i++)
+        {
+          GEN z = col_ei(N, 1);
+          gel(G,i) = z; gel(z, perm[i]) = PI;
+        }
+      }
+      else
+      {
+        gel(G,1) = nfadd(nf, gen_1, PI);
+        for (i = 2; i < l; i++)
+          gel(G,i) = nfadd(nf, gen_1, zk_ei_mul(nf, PI, perm[i]));
+      }
+    }
+    A = cgetg(l, t_MAT);
+    for (i = 1; i < l; i++)
+      gel(A,i) = log_prk(nf, gel(G,i), sprk, NULL);
+    return A;
+  }
+}
+
+static GEN
+locs_get_Lcyc(GEN locs) {
+  long len, i;
+  GEN Lcyc, Lsprk = locs_get_Lsprk(locs), moo = locs_get_m_infty(locs);
+  len = lg(Lsprk)+lg(moo)-1;
+  Lcyc = cgetg(len,t_VEC);
+  for (i=1; i < lg(Lsprk); i++)
+    gel(Lcyc,i) = sprk_get_cyc(gel(Lsprk,i));
+  for(i=lg(Lsprk); i < len; i++)
+    gel(Lcyc,i) = gen_2;
+  return Lcyc;
+}
+
+static GEN
+locs_get_cyc(GEN locs) { return shallowconcat1(locs_get_Lcyc(locs)); }
+
+/* mod = [ factor(m_f), m_oo ] */
+static GEN
 localstar(GEN nf, GEN mod)
 {
   pari_sp av = avma;
-  return gerepilecopy(av, gen_0);
+  long ip, e, k;
+  GEN locs, Lsprk, Lgenfil, moo, famod, Lpr, Lk, sprk;
+  famod = gel(mod,1);
+  Lpr = gel(famod,1);
+  Lk = gel(famod,2);
+  moo = gel(mod,2);
+
+  locs = cgetg(4, t_VEC);
+  Lsprk = cgetg(lg(Lpr), t_VEC);
+  Lgenfil = cgetg(lg(Lpr), t_VEC);
+  for(ip = 1; ip < lg(Lpr); ip++)
+  {
+    k = itos(gel(Lk,ip));
+    sprk = log_prk_init(nf, gel(Lpr,ip), k, NULL);
+    gel(Lsprk,ip) = sprk;
+    gel(Lgenfil,ip) = cgetg(k+1, t_VEC);
+    for(e = 1; e <= k; e++)
+      gmael(Lgenfil, ip, e) = log_gen_fil(nf, sprk, e);
+  }
+  gel(locs,1) = Lsprk;
+  gel(locs,2) = Lgenfil;
+  gel(locs,3) = moo;
+
+  return gerepilecopy(av, locs);
 }
 
-/* u can be a famat */
-GEN
-locallog(GEN nf, GEN locs, GEN u)
+/* log_prk(alpha*pi_pr^{-v_pr(alpha)}), sign(sigma(alpha)) */
+static GEN
+locallog(GEN nf, GEN locs, GEN alpha)
 {
   pari_sp av = avma;
-  return gerepilecopy(av, gen_0);
+  long ip;
+  GEN Lsprk, moo, loga, g, e, sprk, pr;
+  Lsprk = locs_get_Lsprk(locs);
+  moo = locs_get_m_infty(locs);
+  loga = cgetg(lg(Lsprk)+1, t_VEC);
+  for(ip = 1; ip < lg(Lsprk); ip++)
+  {
+    sprk = gel(Lsprk, ip);
+    pr = sprk_get_pr(sprk);
+    g = mkvec2(alpha, pr_get_gen(pr));
+    e = mkvec2(gen_1, stoi(-nfval(nf,alpha,pr)));
+    gel(loga, ip) = famat_zlog_pr(nf, g, e, sprk, NULL);
+  }
+  gel(loga, lg(Lsprk)) = nfeltsign(nf, alpha, moo);
+  return gerepilecopy(av, shallowconcat1(loga));
 }
 
 /* (log|x^sigma|/norm, arg(x^sigma))/2*Pi */
@@ -304,14 +402,14 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   GEN nfs, zm, zmcyc, clgen, S, valS, sfu, sunits, fu;
   GEN fa2, archp, z, m, v0, mm, m_inv, C, gc, cyc;
   long n, k, r1, r2, ns, nc, nf, nm, order, ncm=0;
-  
+
   /* impose that we have fundamental units */
   bnf = bnfinit0(bnf, 1, NULL, prec);
 
   /* Dirichlet group + make sure mod contains archimedean places */
-  mod = check_mod_factored(bnf,mod,NULL,&fa2,&archp);
+  mod = check_mod_factored(bnf,mod,NULL,&fa2,&archp,NULL);
   zm = localstar(bnf, mkvec2(fa2,archp));
-  zmcyc = ls_get_cyc(zm);
+  zmcyc = locs_get_cyc(zm);
 
   /* set of primes S */
   clgen = bnf_get_gen(bnf);
@@ -393,7 +491,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
       m = gmul(m, hnf_block(Nargs, 0, ncm, ns+nc, r1+2*r2-1));
       if (DEBUGLEVEL>1) pari_printf("after cm reduction -> %Ps\n",m);
   }
-  
+
   /* insert v0 at column ns+nc+r1+r2, or last column if cm */
   v0 = vec01(nm, ns+nc+1, ns+nc+r1+r2);
   mm = cm ? shallowmatinsert(m, v0, nm) : shallowmatinsert(m, v0, ns+nc+r1+r2);
@@ -460,7 +558,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 #define gchar_get_mat(gc)     gel(gc, 7)
 #define gchar_get_nalg(gc)    gel(gc, 8)
 #define gchar_get_ns(gc)    lg(gchar_get_S(gc))-1
-#define gchar_get_nc(gc)    lg(member_get_cyc(gchar_get_zm(gc)))-1 
+#define gchar_get_nc(gc)    lg(member_get_cyc(gchar_get_zm(gc)))-1
 #define gchar_get_r1(gc)    member_r1(gchar_get_bnf(gc))
 #define gchar_get_r2(gc)    member_r2(gchar_get_bnf(gc))
 #define gchar_LENGTH        8
@@ -583,7 +681,7 @@ gchareval(GEN gc, GEN chi, GEN x, long flag, long prec)
 
     if (!gequal0(w2))
         norm = idealnorm(gchar_get_bnf(gc), x);
-    
+
     if (flag)
     {
         val = gexp(mkcomplex(gen_0, gmul(Pi2n(1,prec), val)), prec);
