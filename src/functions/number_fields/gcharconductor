@@ -1,0 +1,6 @@
+Function: gcharconductor
+Section: number_fields
+C-Name: gchar_conductor
+Prototype: GG
+Help: gcharconductor(g,chi): returns the conductor of chi.
+Doc: TODO

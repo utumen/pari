@@ -10,80 +10,9 @@ gc_get_famod(gc) = gc[9];
 gc_get_mod(gc) = gc[4].mod;
 gc_get_nalg(gc) = gc[10];
 gc_get_ns(gc) = #gc_get_S(gc);
-gc_get_nc(gc) = #gc_get_zm(gc).cyc;
+gc_get_nc(gc) = #gc_get_zm(gc)[1];
 gc_get_r1(gc) = gc_get_bnf(gc).r1;
 gc_get_r2(gc) = gc_get_bnf(gc).r2;
-gen_pra(nf,famod,j,a) = {
-  my(pr,modp,g,basis,congr,pia);
-  pr = famod[j,1];
-  modp = nfmodprinit(nf,pr);
-  g = ffgen(nfmodpr(nf,1,modp));
-  basis = vector(pr.f, l, nfmodprlift(nf, g^(l-1), modp));
-  congr = vector(#famod[,1],k,1);
-  sgn = vector(nf.r1,k,1);
-  if(a==0,
-      congr[j] = nfmodprlift(nf,ffprimroot(g),modp);
-      [idealchinese(nf,[famod,sgn],congr)];
-  ,
-    pia = nfeltpow(nf,pr[2],a);
-    vector(pr.f,i,
-      congr[j] = 1+nfeltmul(nf,basis[i],pia);
-      idealchinese(nf,[famod,sgn],congr)
-    )
-  );
-}
-conductor_pr(bnf,zm,czm,famod,j) = {
-  my(a,b,i,v);
-  forstep(a=famod[j,2]-1,0,-1,
-    b = gen_pra(bnf,famod,j,a);
-    for(i=1,#b,
-      my(lb);
-      lb = ideallog(bnf,b[i],zm);
-      v = czm * lb;
-      if(denominator(v)!=1,return(a+1));
-      )
-    );
-    return(0);
-}
-conductor_f(gc,c) = {
-  my(bnf,zm,ns,nc,famod,czm,e);
-  bnf = gc_get_bnf(gc); zm = gc_get_zm(gc);
-  ns = gc_get_ns(gc); nc = gc_get_nc(gc);
-  famod = gc_get_famod(gc);
-  if(nc==0,return(1));
-  czm = c[ns+1..ns+nc];
-  e = vector(#famod[,1],j, conductor_pr(bnf,zm,czm,famod,j));
-  idealfactorback(bnf,famod[,1],e);
-}
-/*
- find element 1 mod m, positive on s[i] and negative on other
- */
-uniformisers_pos_mod(bnf,mod) = {
-  my(mod_f,mod_oo,pm,em,epi,cpi,xs);
-  /* uniformisers 1 mod m and > on si */
-  [mod_f,mod_oo] = mod;
-  famod = idealfactor(bnf,mod_f);
-  cpi = vector(#famod[,1],k,1);
-  xs = vector(#mod_oo);
-  for(i=1,#xs,
-      mod_oo[i] = -1;
-      xs[i] = idealchinese(bnf,[famod,mod_oo],cpi);
-      mod_oo[i] = 1;
-    );
-  xs;
-}
-conductor_oo(gc,c) = {
-  my(bnf,zm,ns,nc,mod_f,mod_oo,u_oo,v,czm,e,S,pi_S, val_S);
-  bnf = gc_get_bnf(gc); zm = gc_get_zm(gc);
-  ns = gc_get_ns(gc); nc = gc_get_nc(gc);
-  u_oo = uniformisers_pos_mod(bnf,zm.mod);
-  czm = c[ns+1..ns+nc];
-  vector(#u_oo,k,
-    v = czm*ideallog(bnf,u_oo[k],zm);
-    denominator(v)!=1
-  );
-}
-gc_conductor(gc,c) = [ conductor_f(gc,c), conductor_oo(gc,c) ];
 
 cm_select(bnf,cm) = {
   my(emb,v,d_cm,nc,r_cm,m_sel);
@@ -123,7 +52,7 @@ gc_euler(gc,chi,cond,p) = {
 }
 /* single chi right now, should handle vector of chars at direuler level */
 gc_series(gc,chi,n=50) = {
-   my(cond =  conductor_f(gc,chi));
+   my([cond] =  gcharconductor(gc,chi));
     direuler(p=2,n,gc_euler(gc,chi,cond,p));
 }
 lfungchar(gc,c) = {
@@ -132,8 +61,7 @@ lfungchar(gc,c) = {
   [r1,r2] = bnf.sign;
   ns = gc_get_ns(gc); nc = gc_get_nc(gc);
   [chi0,w2] = gc_char_norm(gc, c);
-  cond_f =  conductor_f(gc,chi0);
-  cond_oo = conductor_oo(gc,chi0);
+  [cond_f,cond_oo] =  gcharconductor(gc,chi0);
   if( denominator(chi0[1..ns+nc]) == 1 && vecsum(abs(chi0[nc+nc+1..-1])) == 0,
     /* this is a shift of zeta_F */
     my(zetak = lfuncreate(bnf));
@@ -338,8 +266,8 @@ gc_get_basis(g2);
 c=[143/10, 0, 0, -1, 3, 3/2];
 t = idealprimedec(bnf,11);
 bestappr(gchareval(g1,c,t[1]),10^6)
-\\  LL = lfungchar(g2,c);
-\\  lfuncheckfeq(LL) + 110 < 0
+LL = lfungchar(g2,c);
+lfuncheckfeq(LL) + 110 < 0
 
 /* Watkins 3.7 & 6.1 */
 bnf = bnfinit(x^2+23);
@@ -350,8 +278,8 @@ bestappr(gchareval(g,c0,J),10^6)
 J = idealprimedec(bnf,nextprime(1010))[1];
 bestappr(gchareval(g,c0,J),10^6)
 bestappr(gchareval(g,c0,J)^3,10^6)
-\\  l0=lfungchar(g,c0);
-\\  lfuncheckfeq(l0) + 110 < 0
+l0=lfungchar(g,c0);
+lfuncheckfeq(l0) + 110 < 0
 
 /* c of infinity type (2,0) */
 c1 = g[1][2,];
@@ -369,11 +297,11 @@ J = idealprimedec(bnf,nextprime(10000))[1];
 bestappr(gchareval(g,c1,J),10^6)
 bestappr(gchareval(g,c2,J),10^6)
 bestappr(gchareval(g,c3,J),10^6)
-\\  l1=lfungchar(g,c1);
-\\  lfuncheckfeq(l1) + 110 < 0
-\\  l2=lfungchar(g,c2);
-\\  l3=lfungchar(g,c3);
-\\  lfun(l1,1)*lfun(l2,1)*lfun(l3,1);
+l1=lfungchar(g,c1);
+lfuncheckfeq(l1) + 110 < 0
+l2=lfungchar(g,c2);
+l3=lfungchar(g,c3);
+lfun(l1,1)*lfun(l2,1)*lfun(l3,1);
 /*
   Pi^3/(23^3*3*sqrt(23))*prod(i=1,22,gamma(i/23)^kronecker(23,i))
   ll=lfungchar(g,3*c1);
@@ -405,8 +333,8 @@ bestappr(gchareval(G1,c1,J),10^6)
 bestappr(gchareval(G1,c2,J),10^6)
 bestappr(gchareval(G1,c3,J),10^6)
 bestappr(gchareval(G1,c4,J),10^6)
-\\  lfuncheckfeq(lfungchar(G1,c1)) + 110 < 0
-\\  lfuncheckfeq(lfungchar(G1,c2)) + 110 < 0
+\\ lfuncheckfeq(lfungchar(G1,c1)) + 110 < 0
+\\ lfuncheckfeq(lfungchar(G1,c2)) + 110 < 0
 \\lfuncheckfeq(lfungchar(G1,c3)) \\ not yet...
 \\lfuncheckfeq(lfungchar(G1,c4)) \\ not yet...
 

@@ -203,7 +203,8 @@ gchar_conductor_f(GEN gc, GEN chi)
         gel(expo, i) = conductor_expo_pr(nf, gens, chip);
         ic += ncp;
     }
-    return gerepilecopy(av, idealfactorback(nf, famod, expo, 0)); /* red = 0 */
+    famod = mkmat2(gel(famod,1),expo);
+    return gerepilecopy(av, idealfactorback(nf, famod, NULL, 0)); /* red = 0 */
 }
 
 /* sigma s.t. k_sigma = 1 */
@@ -216,7 +217,8 @@ gchar_conductor_oo(GEN gc, GEN chi)
     nc = gchar_get_nc(gc);
     noo = lg(locs_get_m_infty(gchar_get_zm(gc)))-1;
     chi_oo = vecslice(chi, ns+nc-noo+1, ns+nc);
-    return vec01_to_indices(chi_oo);
+    return chi_oo;
+    /*return vec01_to_indices(chi_oo);*/
 }
 
 GEN
