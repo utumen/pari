@@ -340,15 +340,30 @@ G1 = gcharinit(K,1);
 chi1 = gc_get_basis(G1)[1,];
 gcharconductor(G1,chi1)
 L1 = lfungchar(G1,chi1);
-lfuncheckfeq(L1) + 100 < 0  \\ precision?
+lfuncheckfeq(L1) + 100 < 0
 G2 = gcharinit(K, [1, [1,1,0]]);
 chi2 = gc_get_basis(G2)[3,];
 L2 = lfungchar(G2,chi2);
 gcharconductor(G2,chi2)
 gcharconductor(G2,2*chi2)
-lfuncheckfeq(L2) + 110 < 0
+lfuncheckfeq(L2) + 100 < 0
 L2 = lfungchar(G2,2*chi2);
-lfuncheckfeq(L2) + 100 < 0 \\precision?
+lfuncheckfeq(L2) + 100 < 0
+G3 = gcharinit(K,[4,[1,1,1]]);
+gbas = gc_get_basis(G3);
+chi3 = [0,0,0,1,1,1,1,0]*gbas;
+L3 = lfungchar(G3,chi3);
+gcharconductor(G3,chi3)
+gcharconductor(G3,2*chi3)
+lfuncheckfeq(L3) + 100 < 0
+L3b = lfungchar(G3,concat(chi3,[1]));
+lfuncheckfeq(L3b) + 100 < 0
+chi4 = [0,0,0,1,1,1,2,0]*gbas;
+gcharconductor(G3,chi4)
+gcharconductor(G3,2*chi4)
+L4 = lfungchar(G3,chi4);
+lfuncheckfeq(L4) + 90 < 0 \\ precision !
+
 
 /** iterator **/
 install(lattice_next,vGDG);
