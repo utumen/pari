@@ -146,7 +146,7 @@ locallog(GEN nf, GEN locs, GEN alpha)
 {
   pari_sp av = avma;
   long ip;
-  GEN Lsprk, moo, loga, g, e, sprk, pr;
+  GEN Lsprk, moo, loga, g, e, sprk, pr, sgn;
   nf = checknf(nf);
   Lsprk = locs_get_Lsprk(locs);
   moo = locs_get_m_infty(locs);
@@ -159,7 +159,9 @@ locallog(GEN nf, GEN locs, GEN alpha)
     e = mkvec2(gen_1, stoi(-nfval(nf,alpha,pr)));
     gel(loga, ip) = famat_zlog_pr(nf, g, e, sprk, NULL);
   }
-  gel(loga, lg(Lsprk)) = nfeltsign(nf, alpha, moo);
+  sgn = nfeltsign(nf, alpha, moo);
+  settyp(sgn,t_COL);
+  gel(loga, lg(Lsprk)) = sgn;
   return gerepilecopy(av, shallowconcat1(loga));
 }
 
