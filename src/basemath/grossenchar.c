@@ -212,7 +212,7 @@ GEN
 gchar_conductor_oo(GEN gc, GEN chi)
 {
     long ns, nc, noo, i;
-    GEN k_real, chi_oo, moo;
+    GEN k_real, chi_oo, moo, den;
     ns = gchar_get_ns(gc);
     nc = gchar_get_nc(gc);
     moo = locs_get_m_infty(gchar_get_zm(gc));
@@ -220,7 +220,10 @@ gchar_conductor_oo(GEN gc, GEN chi)
     k_real = vecslice(chi, ns+nc-noo+1, ns+nc);
     chi_oo = zerovec(gchar_get_r1(gc));
     for (i=1; i<=noo; i++)
-      if (gsigne(gel(k_real,i))) gel(chi_oo, moo[i]) = gen_1;
+    {
+      den = Q_denom(gel(k_real,i));
+      if (den && !equali1(den)) gel(chi_oo, moo[i]) = gen_1;
+    }
     return chi_oo;
 }
 
