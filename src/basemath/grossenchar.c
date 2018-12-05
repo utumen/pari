@@ -236,7 +236,7 @@ static GEN
 locallog(GEN nf, GEN locs, GEN alpha)
 {
   pari_sp av = avma;
-  long ip;
+  long ip,i;
   GEN Lsprk, moo, loga, g, e, sprk, pr, sgn;
   nf = checknf(nf);
   Lsprk = locs_get_Lsprk(locs);
@@ -251,6 +251,11 @@ locallog(GEN nf, GEN locs, GEN alpha)
     gel(loga, ip) = famat_zlog_pr(nf, g, e, sprk, NULL);
   }
   sgn = nfeltsign(nf, alpha, moo);
+  for (i=1; i<lg(sgn); i++)
+  {
+    if (signe(gel(sgn,i))>0)    gel(sgn,i) = gen_0;
+    else                        gel(sgn,i) = gen_1;
+  }
   settyp(sgn,t_COL);
   gel(loga, lg(Lsprk)) = sgn;
   return gerepilecopy(av, shallowconcat1(loga));
@@ -301,7 +306,6 @@ gchar_logm(GEN bnf, GEN zm, GEN x)
 static GEN
 gchar_nflog(GEN bnf, GEN zm, GEN S, GEN x, long prec)
 {
-    //pari_printf("gc_nflog: x=%Ps\n", x);
     return shallowconcat1(mkvec3(gchar_Sval(bnf,S,x),gchar_logm(bnf,zm,x),nfembedlog(bnf,x,prec)));
 }
 
@@ -364,9 +368,15 @@ hnf_block(GEN m, long r0, long nr, long c0, long nc)
     block = matslice(m, r0+1, r0+nr, c0+1, c0+nc);
     den = denominator(block, NULL);
     block = gmul(block, den);
+
+    /* maybe remove? */
+    block = gtrans(block);
+    vecreverse_inplace(block);
+    block = gtrans(block);
+    /* end maybe remove */
+
     hnf = hnfall(block);
     u = gel(hnf, 2);
-    //u = gtomat(gtovecrev(u));
     vecreverse_inplace(u);
     nm = lg(m)-1;
     uu = matid(nm);
@@ -572,45 +582,48 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
       gel(m, ns+nf+nc+1+k) = C;
   }
 
-  if (DEBUGLEVEL>0) pari_printf("matrix m = %Ps\n",gcopy(m));
+  if (DEBUGLEVEL>0) { pari_printf("matrix m ="); outmat(gcopy(m)); }
   /* HNF reduce */
   if (nc)
   {
       /* keep steps 1&2 to make sure we have zeta_m */
       m = gmul(m, hnf_block(m, ns,nc, ns+nf,nc+1));
-      if (DEBUGLEVEL>1) pari_printf("step 1 -> %Ps\n",m);
+      if (DEBUGLEVEL>1) { pari_printf("step 1 ->"); outmat(m); }
       m = gmul(m, hnf_block(m, ns,nc, ns,nf+nc));
-      if (DEBUGLEVEL>1) pari_printf("step 2 -> %Ps\n",m);
+      if (DEBUGLEVEL>1) { pari_printf("step 2 ->"); outmat(m); }
   }
-  m = gmul(m, hnf_block(m, ns+nc+r1+r2,r2, ns+nc+r1+r2-1,r2+1));
-  if (DEBUGLEVEL>1) pari_printf("step 3 -> %Ps\n",m);
+  if (r2)
+  {
+    m = gmul(m, hnf_block(m, ns+nc+r1+r2,r2, ns+nc+r1+r2-1,r2+1));
+    if (DEBUGLEVEL>1) { pari_printf("step 3 ->"); outmat(m); }
+  }
   /* remove last column */
   setlg(m, nm);
-  if (DEBUGLEVEL>1) pari_printf("remove last col -> %Ps\n",m);
+  if (DEBUGLEVEL>1) { pari_printf("remove last col ->"); outmat(m); }
 
   if (cm)
   {
       GEN v, Nargs;
       /* reduce on Norm arguments */
       v = cm_select(bnf, cm, prec);
-      if (DEBUGLEVEL>1) pari_printf("cm_select -> %Ps\n",v);
+      if (DEBUGLEVEL>1) { pari_printf("cm_select ->"); outmat(v); }
       ncm = nbrows(v);
       Nargs = gmul(v, rowslice(m, nc+ns+r1+r2+1, nm));
-      if (DEBUGLEVEL>1) pari_printf("Nargs -> %Ps\n",Nargs);
+      if (DEBUGLEVEL>1) { pari_printf("Nargs ->"); outmat(Nargs); }
       Nargs = ground(gmulgs(Nargs, 2 * order));
-      if (DEBUGLEVEL>1) pari_printf("rounded Nargs -> %Ps\n",Nargs);
+      if (DEBUGLEVEL>1) { pari_printf("rounded Nargs ->"); outmat(Nargs); }
       m = gmul(m, hnf_block(Nargs, 0, ncm, ns+nc, r1+2*r2-1));
-      if (DEBUGLEVEL>1) pari_printf("after cm reduction -> %Ps\n",m);
+      if (DEBUGLEVEL>1) { pari_printf("after cm reduction ->"); outmat(m); }
   }
 
   /* insert v0 at column ns+nc+r1+r2, or last column if cm */
   v0 = vec01(nm, ns+nc+1, ns+nc+r1+r2);
   mm = cm ? shallowmatinsert(m, v0, nm) : shallowmatinsert(m, v0, ns+nc+r1+r2);
-  if (DEBUGLEVEL>0) pari_printf("add v0 -> %Ps\n",mm);
+  if (DEBUGLEVEL>0) { pari_printf("add v0 ->"); outmat(mm); }
 
   /* transpose inverse */
   mm = gtrans(mm);
-  if (DEBUGLEVEL>1) pari_printf("transposed -> %Ps\n",mm);
+  if (DEBUGLEVEL>1) { pari_printf("transposed ->"); outmat(mm); }
 
 #if 1
   m_inv = RgM_inv(mm);
@@ -618,11 +631,11 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   m_inv = gchar_mat_dual(mm, ns, nc, r1, r2, nm, cm);
 #endif
 
-  if (DEBUGLEVEL>0) pari_printf("inverse %Ps\n",m_inv);
+  if (DEBUGLEVEL>0) { pari_printf("inverse"); outmat(m_inv); }
 
   /* remove v0 */
   m_inv = cm ? vecsplice(m_inv, nm) : vecsplice(m_inv, nm-r2);
-  if (DEBUGLEVEL>0) pari_printf("v0 removed %Ps\n",m_inv);
+  if (DEBUGLEVEL>0) { pari_printf("v0 removed"); outmat(m_inv); }
 
   /* clean rationals */
 
@@ -633,7 +646,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
       for(k=1;k<=nc;k++)
           shallow_clean_rat(gel(m_inv, ns+k), 1, nm - 1, expo, prec);
   }
-  if (DEBUGLEVEL>0) pari_printf("cyc cleaned %Ps\n",gtrans(m_inv));
+  if (DEBUGLEVEL>0) { pari_printf("cyc cleaned"); outmat(gtrans(m_inv)); }
   if (cm)
   {
       long i, j, k;
@@ -643,7 +656,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
               gcoeff(m_inv,ns+nc+j,ns+nc+i) = gen_0;
   }
   //m_inv = gtrans(m_inv);
-  if (DEBUGLEVEL>0) pari_printf("cm cleaned %Ps\n",gtrans(m_inv));
+  if (DEBUGLEVEL>0) { pari_printf("cm cleaned"); outmat(gtrans(m_inv)); }
 
   /* reduce torsion */
   cyc = cgetg(ns+nc+1, t_VECSMALL);
@@ -659,6 +672,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
       }
       m_inv = gtrans(m_inv);
   }
+  if (DEBUGLEVEL>0) { pari_printf("after cyc"); outmat(gtrans(m_inv)); }
 
   gc = mkvecn(GC_LENGTH, m_inv, bnf, zm, S, valS, m, gen_0);
 
