@@ -31,19 +31,20 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 */
 
 
-#define gchar_get_cyc(gc)     gel(gc, 1)
-#define gchar_get_basis(gc)   gel(gc, 2)
-#define gchar_get_bnf(gc)     gel(gc, 3)
-#define gchar_get_zm(gc)      gel(gc, 4)
-#define gchar_get_S(gc)       gel(gc, 5)
-#define gchar_get_valS(gc)    gel(gc, 6)
-#define gchar_get_mat(gc)     gel(gc, 7)
-#define gchar_get_nalg(gc)    gel(gc, 8)
+#define gchar_get_basis(gc)   gel(gc, 1)
+#define gchar_get_bnf(gc)     gel(gc, 2)
+#define gchar_get_zm(gc)      gel(gc, 3)
+#define gchar_get_S(gc)       gel(gc, 4)
+#define gchar_get_valS(gc)    gel(gc, 5)
+#define gchar_get_mat(gc)     gel(gc, 6)
+#define gchar_get_nalg(gc)    gel(gc, 7)
 #define gchar_get_ns(gc)    lg(gchar_get_S(gc))-1
-#define gchar_get_nc(gc)    lg(locs_get_cyc(gchar_get_zm(gc)))-1
 #define gchar_get_r1(gc)    member_r1(gchar_get_bnf(gc))
 #define gchar_get_r2(gc)    member_r2(gchar_get_bnf(gc))
-#define GC_LENGTH        8
+#define GC_LENGTH        7
+
+#define gchar_get_cyc(gc)     locs_get_cyc(gchar_get_zm(gc))
+#define gchar_get_nc(gc)      lg(gchar_get_cyc(gc)) - 1
 
 static GEN
 locs_get_cyc(GEN locs) { return gel(locs,1); }
@@ -61,6 +62,8 @@ static GEN
 locs_get_famod(GEN locs) { return gmael(locs,4,1); }
 static GEN
 locs_get_m_infty(GEN locs) { return gmael(locs,4,2); }
+
+#define LOCS_LENGTH 4
 
 /* duplicate of log_gen_pr, up to interface
  * log on sprk of generators of U_{e-1}/U_e(pr) */
@@ -147,7 +150,10 @@ localstar(GEN nf, GEN mod)
     }
   }
   Lcyc = compute_Lcyc(Lsprk, moo);
-  cyc = shallowconcat1(Lcyc);
+  if (lg(Lcyc) > 1)
+      cyc = shallowconcat1(Lcyc);
+  else
+      cyc = cgetg(1, t_VEC);
   return gerepilecopy(av, mkvec4(cyc, Lsprk, Lgenfil, mod));
 }
 
@@ -649,7 +655,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
       m_inv = gtrans(m_inv);
   }
 
-  gc = mkvecn(GC_LENGTH, cyc, m_inv, bnf, zm, S, valS, m, gen_0);
+  gc = mkvecn(GC_LENGTH, m_inv, bnf, zm, S, valS, m, gen_0);
 
   return gerepilecopy(av, gc);
 }
@@ -657,7 +663,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 void
 check_localstar(GEN x)
 {
-  if (typ(x) != t_VEC || lg(x) != 4)
+  if (typ(x) != t_VEC || lg(x) != LOCS_LENGTH + 1)
      pari_err_TYPE("char group", x);
   /* FIXME: check components once settled */
 }
@@ -667,7 +673,7 @@ check_gchar_group(GEN gc)
 {
     if (typ(gc) != t_VEC || lg(gc) != GC_LENGTH + 1)
         pari_err_TYPE("char group", gc);
-    if (typ(gchar_get_cyc(gc)) != t_VECSMALL
+    if (typ(gchar_get_cyc(gc)) != t_VEC
       ||typ(gchar_get_basis(gc)) != t_MAT
       ||typ(gchar_get_mat(gc)) != t_MAT)
         pari_err_TYPE("gchar group", gc);
