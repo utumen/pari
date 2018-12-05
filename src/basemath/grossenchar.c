@@ -30,17 +30,37 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
   where Ufil_p = [ Mat([gen[j], t_COL of size ncp]_j) ]_{1<=i<=k}
 */
 
-static GEN
-locs_get_Lsprk(GEN locs) { return gel(locs,1); }
 
+#define gchar_get_cyc(gc)     gel(gc, 1)
+#define gchar_get_basis(gc)   gel(gc, 2)
+#define gchar_get_bnf(gc)     gel(gc, 3)
+#define gchar_get_zm(gc)      gel(gc, 4)
+#define gchar_get_S(gc)       gel(gc, 5)
+#define gchar_get_valS(gc)    gel(gc, 6)
+#define gchar_get_mat(gc)     gel(gc, 7)
+#define gchar_get_nalg(gc)    gel(gc, 8)
+#define gchar_get_ns(gc)    lg(gchar_get_S(gc))-1
+#define gchar_get_nc(gc)    lg(locs_get_cyc(gchar_get_zm(gc)))-1
+#define gchar_get_r1(gc)    member_r1(gchar_get_bnf(gc))
+#define gchar_get_r2(gc)    member_r2(gchar_get_bnf(gc))
+#define GC_LENGTH        8
+
+static GEN
+locs_get_cyc(GEN locs) { return gel(locs,1); }
+static GEN
+locs_get_Lsprk(GEN locs) { return gel(locs,2); }
+static GEN
+locs_get_Lgenfil(GEN locs) { return gel(locs,3); }
 /* pr dividing the modulus N of locs, 0 <= i < v_pr(N)
  * return a t_MAT whose columns are the logs
  * of generators of U_i(pr)/U_{i+1}(pr). */
 static GEN
-locs_get_gen_fil(GEN locs, long ip, long i) { return gmael3(locs,2,ip,i); }
+locs_get_gen_fil(GEN locs, long ip, long i) { return gmael3(locs,3,ip,i); }
 
 static GEN
-locs_get_m_infty(GEN locs) { return gel(locs,3); }
+locs_get_famod(GEN locs) { return gmael(locs,4,1); }
+static GEN
+locs_get_m_infty(GEN locs) { return gmael(locs,4,2); }
 
 /* duplicate of log_gen_pr, up to interface
  * log on sprk of generators of U_{e-1}/U_e(pr) */
@@ -89,9 +109,9 @@ log_gen_fil(GEN nf, GEN sprk, long e)
 }
 
 static GEN
-locs_get_Lcyc(GEN locs) {
+compute_Lcyc(GEN Lsprk, GEN moo) {
   long len, i;
-  GEN Lcyc, Lsprk = locs_get_Lsprk(locs), moo = locs_get_m_infty(locs);
+  GEN Lcyc;
   len = lg(Lsprk)+lg(moo)-1;
   Lcyc = cgetg(len,t_VEC);
   for (i=1; i < lg(Lsprk); i++)
@@ -101,27 +121,18 @@ locs_get_Lcyc(GEN locs) {
   return Lcyc;
 }
 
-static GEN
-locs_get_cyc(GEN locs)
-{
-  GEN Lcyc = locs_get_Lcyc(locs);
-  if (lg(Lcyc)==1) return Lcyc;
-  return shallowconcat1(Lcyc);
-}
-
 /* mod = [ factor(m_f), m_oo ] */
 static GEN
 localstar(GEN nf, GEN mod)
 {
   pari_sp av = avma;
   long ip, e, k;
-  GEN locs, Lsprk, Lgenfil, moo, famod, Lpr, Lk, sprk;
+  GEN Lcyc, cyc, Lsprk, Lgenfil, moo, famod, Lpr, Lk, sprk;
   famod = gel(mod,1);
   Lpr = gel(famod,1);
   Lk = gel(famod,2);
   moo = gel(mod,2);
 
-  locs = cgetg(4, t_VEC);
   Lsprk = cgetg(lg(Lpr), t_VEC);
   Lgenfil = cgetg(lg(Lpr), t_VEC);
   for(ip = 1; ip < lg(Lpr); ip++)
@@ -131,13 +142,82 @@ localstar(GEN nf, GEN mod)
     gel(Lsprk,ip) = sprk;
     gel(Lgenfil,ip) = cgetg(k+1, t_VEC);
     for(e = 1; e <= k; e++)
+    {
       gmael(Lgenfil, ip, e) = log_gen_fil(nf, sprk, e);
+    }
   }
-  gel(locs,1) = Lsprk;
-  gel(locs,2) = Lgenfil;
-  gel(locs,3) = moo;
+  Lcyc = compute_Lcyc(Lsprk, moo);
+  cyc = shallowconcat1(Lcyc);
+  return gerepilecopy(av, mkvec4(cyc, Lsprk, Lgenfil, mod));
+}
 
-  return gerepilecopy(av, locs);
+/* chip has ncp = #zm[1][i].cyc components */
+static GEN
+conductor_expo_pr(GEN nf, GEN gens_fil, GEN chip)
+{
+    long i;
+    for (i = lg(gens_fil) - 1; i > 0; i--)
+    {
+        long j;
+        GEN gens = gel(gens_fil, i);
+        for (j = 1; j < lg(gens); j++)
+        {
+            GEN v = gmul(chip, gel(gens, j));
+            if (denom_i(v) != gen_1)
+                return stoi(i);
+        }
+    }
+    return gen_0;
+}
+
+GEN
+gchar_conductor_f(GEN gc, GEN chi)
+{
+    GEN nf, zm, expo, Lsprk, ufil, famod;
+    long i, np, ns, ic;
+    pari_sp av = avma;
+    nf = checknf(gchar_get_bnf(gc));
+    if (gchar_get_nc(gc) == 0)
+        return gen_1;
+    zm = gchar_get_zm(gc);
+    ns = gchar_get_ns(gc);
+    Lsprk = locs_get_Lsprk(zm);
+    ufil = locs_get_Lgenfil(zm);
+    famod = locs_get_famod(zm);
+    np = lg(Lsprk) - 1;
+    expo = cgetg(np + 1, t_VEC);
+    for (i = 1, ic = ns; i <= np ; i++)
+    {
+        long ncp;
+        GEN sprk, gens, chip;
+        sprk = gel(Lsprk, i);
+        gens = gel(ufil, i);
+        ncp = lg(sprk_get_cyc(sprk)) - 1;
+        chip = vecslice(chi, ic + 1, ic + ncp);
+        gel(expo, i) = conductor_expo_pr(nf, gens, chip);
+        ic += ncp;
+    }
+    return gerepilecopy(av, idealfactorback(nf, famod, expo, 0)); /* red = 0 */
+}
+
+/* sigma s.t. k_sigma = 1 */
+GEN
+gchar_conductor_oo(GEN gc, GEN chi)
+{
+    long ns, nc, noo;
+    GEN chi_oo;
+    ns = gchar_get_ns(gc);
+    nc = gchar_get_nc(gc);
+    noo = lg(locs_get_m_infty(gchar_get_zm(gc)))-1;
+    chi_oo = vecslice(chi, ns+nc-noo+1, ns+nc);
+    return vec01_to_indices(chi_oo);
+}
+
+GEN
+gchar_conductor(GEN gc, GEN chi)
+{
+    pari_sp av = avma;
+    return gerepilecopy(av, mkvec2(gchar_conductor_f(gc, chi), gchar_conductor_oo(gc, chi)));
 }
 
 /* log_prk(alpha*pi_pr^{-v_pr(alpha)}), sign(sigma(alpha)) */
@@ -569,21 +649,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
       m_inv = gtrans(m_inv);
   }
 
-#define gchar_get_cyc(gc)     gel(gc, 1)
-#define gchar_get_basis(gc)   gel(gc, 2)
-#define gchar_get_bnf(gc)     gel(gc, 3)
-#define gchar_get_zm(gc)      gel(gc, 4)
-#define gchar_get_S(gc)       gel(gc, 5)
-#define gchar_get_valS(gc)    gel(gc, 6)
-#define gchar_get_mat(gc)     gel(gc, 7)
-#define gchar_get_nalg(gc)    gel(gc, 8)
-#define gchar_get_ns(gc)    lg(gchar_get_S(gc))-1
-#define gchar_get_nc(gc)    lg(member_get_cyc(gchar_get_zm(gc)))-1
-#define gchar_get_r1(gc)    member_r1(gchar_get_bnf(gc))
-#define gchar_get_r2(gc)    member_r2(gchar_get_bnf(gc))
-#define gchar_LENGTH        8
-
-  gc = mkvecn(8, cyc, m_inv, bnf, zm, S, valS, m, gen_0);
+  gc = mkvecn(GC_LENGTH, cyc, m_inv, bnf, zm, S, valS, m, gen_0);
 
   return gerepilecopy(av, gc);
 }
@@ -599,7 +665,7 @@ check_localstar(GEN x)
 void
 check_gchar_group(GEN gc)
 {
-    if (typ(gc) != t_VEC || lg(gc) != gchar_LENGTH + 1)
+    if (typ(gc) != t_VEC || lg(gc) != GC_LENGTH + 1)
         pari_err_TYPE("char group", gc);
     if (typ(gchar_get_cyc(gc)) != t_VECSMALL
       ||typ(gchar_get_basis(gc)) != t_MAT
