@@ -39,8 +39,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define gchar_get_mat(gc)     gel(gc, 6)
 #define gchar_get_nalg(gc)    gel(gc, 7)
 #define gchar_get_ns(gc)    lg(gchar_get_S(gc))-1
-#define gchar_get_r1(gc)    member_r1(gchar_get_bnf(gc))
-#define gchar_get_r2(gc)    member_r2(gchar_get_bnf(gc))
+#define gchar_get_r1(gc)    itos(member_r1(gchar_get_bnf(gc)))
+#define gchar_get_r2(gc)    itos(member_r2(gchar_get_bnf(gc)))
 #define GC_LENGTH        7
 
 #define gchar_get_cyc(gc)     locs_get_cyc(gchar_get_zm(gc))
@@ -211,14 +211,17 @@ gchar_conductor_f(GEN gc, GEN chi)
 GEN
 gchar_conductor_oo(GEN gc, GEN chi)
 {
-    long ns, nc, noo;
-    GEN chi_oo;
+    long ns, nc, noo, i;
+    GEN k_real, chi_oo, moo;
     ns = gchar_get_ns(gc);
     nc = gchar_get_nc(gc);
-    noo = lg(locs_get_m_infty(gchar_get_zm(gc)))-1;
-    chi_oo = vecslice(chi, ns+nc-noo+1, ns+nc);
+    moo = locs_get_m_infty(gchar_get_zm(gc));
+    noo = lg(moo)-1;
+    k_real = vecslice(chi, ns+nc-noo+1, ns+nc);
+    chi_oo = zerovec(gchar_get_r1(gc));
+    for (i=1; i<=noo; i++)
+      if (gsigne(gel(k_real,i))) gel(chi_oo, moo[i]) = gen_1;
     return chi_oo;
-    /*return vec01_to_indices(chi_oo);*/
 }
 
 GEN
