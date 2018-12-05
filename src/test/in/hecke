@@ -364,6 +364,11 @@ gcharconductor(G3,2*chi4)
 L4 = lfungchar(G3,chi4);
 lfuncheckfeq(L4) + 90 < 0 \\ precision !
 
+/* conductor */
+bnf = bnfinit(x^4-2*x^2-4, 1);
+N = idealhnf(bnf, [-72,60,36,18]~);
+G = gcharinit(bnf, [N,[1,1]]);
+ba = gc_get_basis(G);
 
 /** iterator **/
 install(lattice_next,vGDG);

@@ -131,29 +131,37 @@ localstar(GEN nf, GEN mod)
   pari_sp av = avma;
   long ip, e, k;
   GEN Lcyc, cyc, Lsprk, Lgenfil, moo, famod, Lpr, Lk, sprk;
+  nf = checknf(nf);
   famod = gel(mod,1);
   Lpr = gel(famod,1);
   Lk = gel(famod,2);
   moo = gel(mod,2);
+  //pari_printf("localstar:\nfamod=%Ps\nmoo=%Ps\n",famod,moo);
 
   Lsprk = cgetg(lg(Lpr), t_VEC);
   Lgenfil = cgetg(lg(Lpr), t_VEC);
   for(ip = 1; ip < lg(Lpr); ip++)
   {
     k = itos(gel(Lk,ip));
+    //pari_printf("ip=%d\npr=%Ps\nk=%d\n", ip, gel(Lpr,ip), k);
     sprk = log_prk_init(nf, gel(Lpr,ip), k, NULL);
+    //pari_printf("sprk initialised\n");
     gel(Lsprk,ip) = sprk;
     gel(Lgenfil,ip) = cgetg(k+1, t_VEC);
     for(e = 1; e <= k; e++)
     {
+      //pari_printf("  e=%d\n", e);
       gmael(Lgenfil, ip, e) = log_gen_fil(nf, sprk, e);
+      //pari_printf("  U_{e-1}/U_e computed\n");
     }
+    //pari_printf("filtration computed\n");
   }
   Lcyc = compute_Lcyc(Lsprk, moo);
   if (lg(Lcyc) > 1)
       cyc = shallowconcat1(Lcyc);
   else
       cyc = cgetg(1, t_VEC);
+  //pari_printf("Lcyc: %Ps\n", Lcyc);
   return gerepilecopy(av, mkvec4(cyc, Lsprk, Lgenfil, mod));
 }
 
@@ -515,10 +523,10 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   GEN nfs, zm, zmcyc, clgen, S, valS, sfu, sunits, fu;
   GEN fa2, archp, z, m, v0, mm, m_inv, C, gc, cyc;
   long n, k, r1, r2, ns, nc, nf, nm, order, ncm=0;
-  //pari_printf("bnf.pol = %Ps\n", nf_get_pol(bnf_get_nf(bnf)));
 
   /* impose that we have fundamental units */
   bnf = bnfinit0(bnf, 1, NULL, prec);
+  //pari_printf("bnf.pol = %Ps\n", nf_get_pol(bnf_get_nf(bnf)));
   //pari_printf("bnf recomp\n");
 
   /* Dirichlet group + make sure mod contains archimedean places */
@@ -738,7 +746,7 @@ gchar_algebraic(GEN gc)
         gel(m,k) = gsub(gel(args,k+1),gel(args,1));
     ker = matkermod(m,gen_2,NULL);
     m = hnfmodid(ker,gen_2);
-  
+
     alg_basis = gmul(gtrans(m), basis_alg);
   }
 
