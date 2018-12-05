@@ -254,7 +254,8 @@ bnf = bnfinit(polcyclo(5),1);
 pr = idealprimedec(bnf,5)[1];
 g1 = gcharinit(bnf,idealpow(bnf,pr,2));
 gc_get_basis(g1);
-c = [1,2,3,4]*gc_get_basis(g1);
+\\c = [1,2,3,4]*gc_get_basis(g1);
+c = [0,2,4,3]*gc_get_basis(g1);
 gcharconductor(g1,c)
 gcharconductor(g1,5*c)
 gcharconductor(g1,20*c)
@@ -361,7 +362,7 @@ G1 = gcharinit(K,1);
 chi1 = gc_get_basis(G1)[1,];
 gcharconductor(G1,chi1)
 L1 = lfungchar(G1,chi1);
-lfuncheckfeq(L1) + 110 < 0
+lfuncheckfeq(L1) + 100 < 0  \\ precision?
 /* \\fix gcharinit with conductor at infinity first
 G2 = gcharinit(K, [1, [1,1,0]]);
 chi2 = gc_get_basis(G2)[3,]
