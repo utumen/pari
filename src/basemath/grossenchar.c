@@ -37,7 +37,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define gchar_get_S(gc)       gel(gc, 4)
 #define gchar_get_valS(gc)    gel(gc, 5)
 #define gchar_get_mat(gc)     gel(gc, 6)
-#define gchar_get_nalg(gc)    gel(gc, 7)
+#define gchar_get_nalg(gc)    itos(gel(gc, 7))
 #define gchar_get_ns(gc)    lg(gchar_get_S(gc))-1
 #define gchar_get_r1(gc)    itos(member_r1(gchar_get_bnf(gc)))
 #define gchar_get_r2(gc)    itos(member_r2(gchar_get_bnf(gc)))
@@ -677,7 +677,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   }
   if (DEBUGLEVEL>0) { pari_printf("after cyc"); outmat(gtrans(m_inv)); }
 
-  gc = mkvecn(GC_LENGTH, m_inv, bnf, zm, S, valS, m, gen_0);
+  gc = mkvecn(GC_LENGTH, m_inv, bnf, zm, S, valS, m, stoi(ncm));
 
   return gerepilecopy(av, gc);
 }
@@ -701,6 +701,56 @@ check_gchar_group(GEN gc)
         pari_err_TYPE("gchar group", gc);
     checkbnf(gchar_get_bnf(gc));
     check_localstar(gchar_get_zm(gc));
+}
+
+/* basis of infinite order algebraic characters  */
+GEN
+gchar_algebraic(GEN gc)
+{
+  long ns, nc, nm, r2, nalg, k;
+  GEN basis, basis_alg, args, ker, m, w, alg_basis, fin_basis;
+  pari_sp av = avma;
+
+  nalg = gchar_get_nalg(gc);
+  basis = gchar_get_basis(gc);
+  nm = lg(basis) - 1;
+  if (!nalg)
+      return zeromat(0,nm+1);
+
+  ns = gchar_get_ns(gc);
+  nc = gchar_get_nc(gc);
+  r2 = gchar_get_r2(gc);
+
+  /* lattice of algebraic characters */
+  basis_alg = rowslice(basis,ns+nc+1, ns+nc+nalg);
+
+  if (r2 == 1)
+  {
+    /* no parity condition */
+    alg_basis = basis_alg;
+  }
+  else
+  {
+    /* select argument block */
+    args = vecslice(basis_alg,nm-r2+1,nm);
+    m = cgetg(r2, t_MAT);
+    for(k=1; k<r2; k++)
+        gel(m,k) = gsub(gel(args,k+1),gel(args,1));
+    ker = matkermod(m,gen_2,NULL);
+    m = hnfmodid(ker,gen_2);
+  
+    alg_basis = gmul(gtrans(m), basis_alg);
+  }
+
+  /* add weight to infinite order characters */
+  w = gdivgs(gmodgs(gel(alg_basis,nalg), 2),2);
+  alg_basis = matconcat(mkvec2(alg_basis, w));
+  /* finite order characters have weight 0 */
+  fin_basis = matconcat(mkvec2(rowslice(basis,1,ns+nc),gen_0));
+  /* add weight character */
+  w = vec_ei(nm+1,nm+1);
+  basis = matconcat(mkcol3(fin_basis,alg_basis,w));
+  return gerepilecopy(av, basis);
 }
 
 /* a character is [ v, v * invm ] where v is a vecsmall of coefficients */

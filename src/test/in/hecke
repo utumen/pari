@@ -6,34 +6,13 @@ gc_get_zm(gc) = gc[3];
 gc_get_S(gc) = gc[4];
 gc_get_valS(gc) = gc[5];
 gc_get_m(gc) = gc[6];
-gc_get_famod(gc) = gc[9];
-gc_get_mod(gc) = gc[4].mod;
-gc_get_nalg(gc) = gc[10];
+gc_get_nalg(gc) = gc[7];
+gc_get_mod(gc) = gc_get_zm(gc)[4];
 gc_get_ns(gc) = #gc_get_S(gc);
 gc_get_nc(gc) = #gc_get_zm(gc)[1];
 gc_get_r1(gc) = gc_get_bnf(gc).r1;
 gc_get_r2(gc) = gc_get_bnf(gc).r2;
 
-cm_select(bnf,cm) = {
-  my(emb,v,d_cm,nc,r_cm,m_sel);
-  /* group by complex embeddings */
-  emb = nfeltembed(bnf,cm);
-  v = vecsort(emb,z->Pi*real(z)+abs(imag(z)),1);
-  emb = vector(#emb,i,emb[v[i]]);
-  /* expected degree */
-  d_cm = poldegree(minpoly(nfbasistoalg(bnf,cm)));
-  if(d_cm % 2, error("not a CM field"));
-  nc = d_cm /2; \\ nb of clusters
-  r_cm = poldegree(bnf.pol) / d_cm; \\ nb by cluster
-  m_sel = matrix(nc,bnf.r2);
-  j = 1;
-  for(c=1,nc,
-    for(i=1,r_cm,
-      m_sel[c, v[j]] = if(i==1,1,sgn(emb[j]/emb[j-i+1]));
-        j++)
-    );
-  m_sel;
-}
 gc_char_norm(gc, chi) = {
   my(n = #gc_get_basis(gc));
   if(type(chi)=="t_VEC"&&type(chi[1])=="t_VECSMALL",chi=chi[2]);
