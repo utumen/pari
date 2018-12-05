@@ -7,6 +7,7 @@ BA    1- hyperellcharpoly: wrong results over Z/3Z                        [F46]
          memory, then ignores result]
       3- intnuminit([-1,-1/2],[1,-1/2]) twice slower than it should       [F48]
       4- forcomposite(n=2,4,print(n)) -> empty [#2096]                    [F49]
+FB    5- [Configure] library not found despite --with-readline-lib [#2097][F53]
 
 Done for version 2.11.1 (released 1/12/2018):
   Fixed
