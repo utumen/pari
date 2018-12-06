@@ -446,6 +446,15 @@ ba = gc_get_basis(G);
   L = lfungchar(G,c);
   print(lfuncheckfeq(L)+80<0);
 )};
+bnf = bnfinit(y^2-5);
+N = [10, 6; 0, 2];
+G = gcharinit(bnf,N);
+ba = gc_get_basis(G);
+c = ba[3,];
+L = lfungchar(G,c);
+round(gchareval(G,c,3))
+lfuncheckfeq(L)+80<0
+
 
 
 /** iterator **/
