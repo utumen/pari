@@ -41,7 +41,7 @@ lfungchar_old(gc,c) = {
   ns = gc_get_ns(gc); nc = gc_get_nc(gc);
   [chi0,w2] = gc_char_norm(gc, c);
   [cond_f,cond_oo] =  gcharconductor(gc,chi0);
-  if( denominator(chi0[1..ns+nc]) == 1 && vecsum(abs(chi0[nc+nc+1..-1])) == 0,
+  if( denominator(chi0[1..ns+nc]) == 1 && vecsum(abs(chi0[ns+nc+1..-1])) == 0,
     /* this is a shift of zeta_F */
     my(zetak = lfuncreate(bnf));
     return(
@@ -254,14 +254,8 @@ gc_identify_init(gc,T) =
     matid(#T)
   ]);
   \\col = char, row = infinite parameter or argument/(2*pi) at prime in T
-  /*
-  printp(M);
-  printp(M~*M);
-  printp(qflll(M));
-  print(matdet(M~*M));
-  U = qflllgram(M~*M);
-  */
-  U = qflll(M);
+  Mb = matconcat([M;0.001*matid(#M)]);
+  U = qflllgram(Mb~*Mb);
   [U,M*U,nbchar]
 };
 
@@ -273,7 +267,7 @@ gc_identify(gc,iden,chi0) =
   nbchar = iden[3];
   ba = gc_get_basis(gc);
   \\could use Babai's nearest plane algo instead
-  coord = (U*round(matsolve(MU,chi0)))[1..nbchar]~;
+  coord = (U*round(matinverseimage(MU,chi0)))[1..nbchar]~;
   [coord,coord*ba]
 };
 /*** END TODO, real tests follow ***/
@@ -419,6 +413,7 @@ L4 = lfungchar(G3,chi4);
 lfuncheckfeq(L4) + 90 < 0 \\ precision !
 
 /* conductor */
+/*
 bnf = bnfinit(x^4-2*x^2-4, 1);
 N = idealhnf(bnf, [-72,60,36,18]~);
 G = gcharinit(bnf, [N,[1,1]]);
@@ -427,14 +422,30 @@ p2 = idealprimedec(bnf,7)[1];
 p3 = idealprimedec(bnf,11)[2];
 p4 = idealprimedec(bnf,11)[3];
 p5 = idealprimedec(bnf,19)[1];
-/*
 iden = gc_identify_init(G,[p1,p2,p3,p4,p5]);
 iden != 0
-*/
 ba = gc_get_basis(G);
+*/
+/*
 c = ba[8,];
 gcharconductor(G,c);
+gchareval(G,c,p1,0)
+gchareval(G,c,p2,0)
+gchareval(G,c,p3,0)
+gchareval(G,c,p4,0)
+gchareval(G,c,p5,0)
+*/
 
+/* bug */
+bnf = bnfinit(y,1);
+G = gcharinit(bnf,2^5*3^2);
+ba = gc_get_basis(G);
+{for(i=1,#ba[,1],
+  c = ba[i,];
+  print(gcharconductor(G,c));
+  L = lfungchar(G,c);
+  print(lfuncheckfeq(L)+80<0);
+)};
 
 
 /** iterator **/
