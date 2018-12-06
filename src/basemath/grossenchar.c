@@ -38,13 +38,14 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define gchar_get_valS(gc)    gel(gc, 5)
 #define gchar_get_mat(gc)     gel(gc, 6)
 #define gchar_get_nalg(gc)    itos(gel(gc, 7))
-#define gchar_get_ns(gc)    lg(gchar_get_S(gc))-1
-#define gchar_get_r1(gc)    itos(member_r1(gchar_get_bnf(gc)))
-#define gchar_get_r2(gc)    itos(member_r2(gchar_get_bnf(gc)))
-#define GC_LENGTH        7
+#define GC_LENGTH             7
 
+#define gchar_get_r1(gc)      itos(member_r1(gchar_get_bnf(gc)))
+#define gchar_get_r2(gc)      itos(member_r2(gchar_get_bnf(gc)))
 #define gchar_get_cyc(gc)     locs_get_cyc(gchar_get_zm(gc))
 #define gchar_get_nc(gc)      lg(gchar_get_cyc(gc)) - 1
+#define gchar_get_ns(gc)      lg(gchar_get_S(gc))-1
+#define gchar_get_nm(gc)      lg(gchar_get_basis(gc))-1
 
 static GEN
 locs_get_cyc(GEN locs) { return gel(locs,1); }
@@ -711,7 +712,7 @@ check_gchar_group(GEN gc)
     check_localstar(gchar_get_zm(gc));
 }
 
-/* basis of infinite order algebraic characters  */
+/* basis of algebraic characters  */
 GEN
 gchar_algebraic(GEN gc)
 {
@@ -842,6 +843,7 @@ gchar_normalize(GEN gc, GEN chi, GEN * w2)
     return chi;
 }
 
+/* if flag = 1 -> value in C, flag = 0 -> value in R/Z */
 GEN
 gchareval(GEN gc, GEN chi, GEN x, long flag, long prec)
 {
@@ -943,3 +945,224 @@ gchar_next(GEN gc, GEN chi)
     chi = mkvec2(index, gmul(vecsmall_to_vec(index), gchar_get_basis(gc)));
     return gerepilecopy(av, chi);
 }
+
+
+/*******************************************************************/
+/*                                                                 */
+/*                          L FUNCTION                             */
+/*                                                                 */
+/*******************************************************************/
+
+/* TODO: merge with vecan_chigen */
+
+/* return x + yz; y != 0; z = 0,1 "often"; x = 0 "often" */
+static GEN
+gaddmul(GEN x, GEN y, GEN z)
+{
+  pari_sp av;
+  if (typ(z) == t_INT)
+  {
+    if (!signe(z)) return x;
+    if (equali1(z)) return gadd(x,y);
+  }
+  if (isintzero(x)) return gmul(y,z);
+  av = avma;
+  return gerepileupto(av, gadd(x, gmul(y,z)));
+}
+
+GEN
+vecan_gchar(GEN an, long n, long prec)
+{
+  forprime_t iter;
+  GEN gc = gel(an,1);
+  GEN chi = gel(an,2);
+  GEN nf, N, NZ, chi0, w2;
+  GEN BOUND = stoi(n);
+  GEN gp = cgetipos(3), v = vec_ei(n, 1);
+  ulong p;
+
+  chi0 = gchar_normalize(gc, chi, &w2);
+  //pari_printf("chi0=%Ps\n",chi0);
+
+  nf = checknf(gchar_get_bnf(gc));
+  N = gchar_conductor_f(gc,chi);
+  //pari_printf("conductor=%Ps\n",N);
+  if (typ(N) == t_INT)
+    NZ = N;
+  else if (typ(N) == t_VEC)
+    NZ = gel(N,1);
+  else if (typ(N) == t_MAT)
+    NZ = gcoeff(N,1,1);
+  else
+      pari_err_TYPE("gchar conductor not an ideal",N);
+  //pari_printf("N=%Ps\n",NZ);
+
+  u_forprime_init(&iter, 2, n);
+  while ((p = u_forprime_next(&iter)))
+  {
+    GEN L;
+    long j;
+    int check = !umodiu(NZ,p);
+    gp[2] = p;
+    L = idealprimedec_limit_norm(nf, gp, BOUND);
+    for (j = 1; j < lg(L); j++)
+    {
+      GEN pr = gel(L, j), ch;
+      ulong k, q;
+      if (check && idealval(nf, N, pr)) continue;
+      /* TODO: extract code and use precom sprk */
+      ch = gchareval(gc, chi0, pr, 1, prec);
+      q = upr_norm(pr);
+      gel(v, q) = gadd(gel(v, q), ch);
+      for (k = 2*q; k <= (ulong)n; k += q)
+        gel(v, k) = gaddmul(gel(v, k), ch, gel(v, k/q));
+    }
+  }
+  /* weight, could consider shifting s at eval instead */
+  if (w2)
+  {
+    GEN nw2 = dirpowers(n, w2, prec);
+    long j;
+    for (j = 1; j < n; j++)
+    {
+      if (gel(v,j)!=gen_0)
+          gel(v, j) = gmul(gel(v,j),gel(nw2,j));
+    }
+  }
+  return v;
+}
+
+GEN
+gchar_series(GEN gc, GEN chi, long n, long prec)
+{
+    return vecan_gchar(mkvec2(gc,chi),n,prec);
+}
+
+#if 0
+GEN
+lfungchar(GEN gc, GEN chi)
+{
+
+  pari_sp av = avma;
+  GEN bnf, zm, chi0, w2, cond_f, cond_oo, vga_r, vga_c, sig;
+  nf = checknf(gchar_get_bnf(gc));
+  zm = gchar_get_zm(gc);
+  ns = gchar_get_ns(gc);
+  nc = gchar_get_nc(gc);
+  nf_get_sign(nf, &r1, &r2);
+  cond_f =  gchar_conductor_f(gc,chi);
+  cond_oo = gchar_conductor_oo(gc,chi);
+  chi0 = gchar_normalize(gc, chi, &w2);
+
+  NN = mulii(idealnorm(nf, cond_f), absi_shallow(nf_get_disc(nf)));
+  /* FIXME: shift by w2 */
+  if (equali1(NN)) return gerepileupto(av, lfunzeta());
+  if (ZV_equal0(chi0)) return gerepilecopy(av, lfunzetak_i(bnf));
+
+  v_phi = gmul(vecslice(chi, ns+nc+1, ns+nc+r1+r2), gen_I);
+  v_arg = gdivgs(vecslice(chi,ns+nc+r1+r2+1,nm), 2);
+  vga_r = gadd(vecslice(vphi, 1, r1), cond_oo);
+  vga_c = gadd(vecslice(vphi, r1+1, r1+r2), varg);
+  sig = shallowconcat(mkvec3(vga_r,vga_c,gadd(vga_c,const_vec(r2,gen_1))));
+
+  /* FIXME: shift by w2, real k = 2*w2+1 */
+  Ldchi = mkvecn(6, tag(mkvec2(gc,chi), t_LFUN_HECKE),
+                    gen_1, sig, gen_1, NN, gen_0);
+}
+#endif
+
+#if 0 /* parallel code, not yet */
+/* assume chi = chi,w2 */
+static GEN
+gchar_euler(GEN gc, GEN chiw, GEN cond, GEN p, long BOUND)
+{
+    pari_sp av = avma;
+    GEN nf, L, chi, w;
+    long j, check = 1; /* FIXME: put bad primes in bad? */
+
+    nf = checknf(gchar_get_bnf(gc));
+    chi = gel(chiw, 1);
+    w = gel(chi, 2);
+
+    L = idealprimedec_limit_norm(nf, p, BOUND);
+    for (j = 1; j < lg(L); j++)
+    {
+        GEN pr = gel(L, j), chip;
+        long k, q;
+        if (check && idealval(nf, cond, pr)) continue;
+
+        chip = gchareval(gc, chi, pr);
+        q = upr_norm(pr);
+        gel(v, q) = gadd(gel(v, q), ch);
+        for (k = 2*q; k <= (ulong)n; k += q)
+          gel(v, k) = gaddmul(gel(v, k), ch, gel(v, k/q));
+    }
+}
+
+
+
+      v = [ 1 - *('X*p^w2)^pr.f | pr <- idealprimedec(bnf,p),
+                    idealval(bnf,cond,pr) == 0 ];
+              1/vecprod(v);
+}
+
+/* list of primes, limit Np < X, gc, chi, cond */
+GEN
+dirgchar_worker(GEN P, ulong X, GEN gc, GEN chi, GEN cond)
+{
+  pari_sp av = avma;
+  long i, l = lg(P);
+  GEN W = cgetg(l, t_VEC);
+  for(i = 1; i < l; i++)
+  {
+    ulong p = uel(P,i);
+    gel(W,i) = gchar_euler(gc, chi, cond, utoi(uel(P,i)), X);
+  }
+  return gerepilecopy(av, mkvec2(P,W));
+}
+
+static GEN
+vecan_gchar(GEN an, long n)
+{
+  GEN nn = utoi(n), hecke = gel(an,1), bad = gel(an,2);
+  GEN worker = strtoclosure("_dirgchar_worker",3, gel(hecke,1), gel(hecke,2), gel(hecke,3));
+  return pardireuler(worker, gen_2, nn, nn, bad);
+}
+
+ellsympow(GEN E, ulong m, GEN p, long n)
+{
+  pari_sp av = avma;
+  GEN ap = ellap(E, p);
+  if (n <= 2)
+  {
+    GEN t = ellsympow_trace(p, ap, m);
+    return deg1pol_shallow(t, gen_1, 0);
+  }
+  else
+    return gerepileupto(av, RgXn_inv_i(ellsympow_abelian(p, ap, m, 1), n));
+}
+
+GEN
+direllsympow_worker(GEN P, ulong X, GEN E, ulong m)
+{
+  pari_sp av = avma;
+  long i, l = lg(P);
+  GEN W = cgetg(l, t_VEC);
+  for(i = 1; i < l; i++)
+  {
+    ulong p = uel(P,i);
+    long d = ulogint(X, p) + 1; /* minimal d such that p^d > X */
+    gel(W,i) = ellsympow(E, m, utoi(uel(P,i)), d);
+  }
+  return gerepilecopy(av, mkvec2(P,W));
+}
+
+static GEN
+vecan_ellsympow(GEN an, long n)
+{
+  GEN nn = utoi(n), crvm = gel(an,1), bad = gel(an,2);
+  GEN worker = strtoclosure("_direllsympow_worker",2, gel(crvm,1), gel(crvm,2));
+  return pardireuler(worker, gen_2, nn, nn, bad);
+}
+
+#endif

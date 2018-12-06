@@ -389,4 +389,9 @@ pol = rnfequation(polcyclo(5,'y),'x^2-'y-1);
 bnf = bnfinit(pol,1);
 cm = liftall(bnf.tu[2]);
 g = gcharinit(bnf,1,cm);
-
+/* TODO: check values! */
+install(vecan_gchar,GLp);
+c1 = gc_get_basis(g)[1,];
+vecan_gchar([g,c1],50);
+c2 = gc_get_basis(g)[2,];
+vecan_gchar([g,c2],50);
