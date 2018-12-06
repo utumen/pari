@@ -56,8 +56,6 @@ locs_get_Lgenfil(GEN locs) { return gel(locs,3); }
 /* pr dividing the modulus N of locs, 0 <= i < v_pr(N)
  * return a t_MAT whose columns are the logs
  * of generators of U_i(pr)/U_{i+1}(pr). */
-static GEN
-locs_get_gen_fil(GEN locs, long ip, long i) { return gmael3(locs,3,ip,i); }
 
 static GEN
 locs_get_famod(GEN locs) { return gmael(locs,4,1); }
