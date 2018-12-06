@@ -821,24 +821,47 @@ gchar_ideallog(GEN gc, GEN x, long prec)
 GEN
 gchar_normalize(GEN gc, GEN chi, GEN * w2)
 {
-    long n, lc;
+    long i, ns, nc, nm, lc;
     chi = is_full_char(chi) ? gel(chi,2) : chi;
-    n = lg(gchar_get_basis(gc))-1;
+    ns = gchar_get_ns(gc);
+    nc = gchar_get_nc(gc);
+    nm = gchar_get_nm(gc);
     lc = lg(chi) - 1;
-    if (lc <= n)
+    if (lc <= nm)
     {
         *w2 = gen_0;
-        chi = gtovec0(chi,n);
+        chi = gtovec0(chi,nm);
     }
-    else if (lc == n+1)
+    else if (lc == nm+1)
     {
-        *w2 = gel(chi, n+1);
-        chi = vecslice(chi,1,n);
+        *w2 = gel(chi, nm+1);
+        chi = vecslice(chi,1,nm);
     }
     else
         pari_err_TYPE("gchar", chi);
+    /* take exponents mod Z */
+    for (i = 1; i <= ns+nc; i++)
+        gel(chi,i) = gfrac(gel(chi,i));
     return chi;
 }
+
+GEN
+gchar_order(GEN gc, GEN chi)
+{
+  pari_sp av = avma;
+  long ns = gchar_get_ns(gc), nc = gchar_get_nc(gc);
+  if (!ZV_equal0(vecslice(chi,ns+nc+1,lg(chi)-1)))
+  { avma = av; return mkoo(); }
+  return gerepilecopy(av,denom_i(vecslice(chi,1,ns+nc)));
+}
+
+int
+gchar_equal(GEN gc, GEN chi1, GEN chi2)
+{
+    GEN w2, chi = gchar_normalize(gc,gsub(chi1,chi2),&w2);
+    return (w2 == gen_0) && ZV_equal0(chi);
+}
+
 
 /* if flag = 1 -> value in C, flag = 0 -> value in R/Z */
 GEN
@@ -981,6 +1004,7 @@ vecan_gchar(GEN an, long n, long prec)
   ulong p;
 
   chi0 = gchar_normalize(gc, chi, &w2);
+  //chi0 = gmul(mkcomplex(gen_0, Pi2n(1,prec)), chi0);
   //pari_printf("chi0=%Ps\n",chi0);
 
   nf = checknf(gchar_get_bnf(gc));
@@ -1010,6 +1034,7 @@ vecan_gchar(GEN an, long n, long prec)
       if (check && idealval(nf, N, pr)) continue;
       /* TODO: extract code and use precom sprk */
       ch = gchareval(gc, chi0, pr, 1, NULL, prec);
+      //ch = gexp(gmul(chi0,gchar_ideallog(gc, pr, prec)),prec);
       q = upr_norm(pr);
       gel(v, q) = gadd(gel(v, q), ch);
       for (k = 2*q; k <= (ulong)n; k += q)
