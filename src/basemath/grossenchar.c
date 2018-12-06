@@ -873,20 +873,19 @@ gchareval(GEN gc, GEN chi, GEN x, long flag, GEN logx, long prec)
     chi0 = gchar_normalize(gc, chi, &w2);
     if (!logx) logx = gchar_ideallog(gc, x, prec);
     val = gmul(chi0, logx);
+    val = gsub(val, ground(val));
 
-    if (!gequal0(w2))
-        norm = idealnorm(gchar_get_bnf(gc), x);
+    if (!gequal0(w2)) norm = idealnorm(gchar_get_bnf(gc), x);
 
     if (flag)
     {
-        val = gexp(mkcomplex(gen_0, gmul(Pi2n(1,prec), val)), prec);
-        if (norm)
-            val = gmul(val, gpow(norm, w2, prec));
+      val = gexp(mkcomplex(gen_0, gmul(Pi2n(1,prec), val)), prec);
+      if (norm) val = gmul(val, gpow(norm, w2, prec));
     }
     else if (norm)
     {
-        norm = gdiv(norm, mkcomplex(gen_0, Pi2n(1, prec)));
-        val = gadd(val, gmul(w2, glog(norm, prec)));
+      norm = gdiv(norm, mkcomplex(gen_0, Pi2n(1, prec)));
+      val = gadd(val, gmul(w2, glog(norm, prec)));
     }
     if (DEBUGLEVEL>1) pari_printf("char value %Ps\n", val);
     return gerepilecopy(av, val);
