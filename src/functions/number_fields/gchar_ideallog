@@ -1,0 +1,6 @@
+Function: gchar_ideallog
+Section: number_fields
+C-Name: gchar_ideallog
+Prototype: GGp
+Help: gchar_ideallog(g,x): TODO
+Doc: TODO

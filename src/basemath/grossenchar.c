@@ -843,13 +843,14 @@ gchar_normalize(GEN gc, GEN chi, GEN * w2)
 
 /* if flag = 1 -> value in C, flag = 0 -> value in R/Z */
 GEN
-gchareval(GEN gc, GEN chi, GEN x, long flag, long prec)
+gchareval(GEN gc, GEN chi, GEN x, long flag, GEN logx, long prec)
 {
     GEN chi0, val, w2, norm = NULL;
     pari_sp av = avma;
 
     chi0 = gchar_normalize(gc, chi, &w2);
-    val = gmul(chi0, gchar_ideallog(gc, x, prec));
+    if (!logx) logx = gchar_ideallog(gc, x, prec);
+    val = gmul(chi0, logx);
 
     if (!gequal0(w2))
         norm = idealnorm(gchar_get_bnf(gc), x);
@@ -1009,7 +1010,7 @@ vecan_gchar(GEN an, long n, long prec)
       ulong k, q;
       if (check && idealval(nf, N, pr)) continue;
       /* TODO: extract code and use precom sprk */
-      ch = gchareval(gc, chi0, pr, 1, prec);
+      ch = gchareval(gc, chi0, pr, 1, NULL, prec);
       q = upr_norm(pr);
       gel(v, q) = gadd(gel(v, q), ch);
       for (k = 2*q; k <= (ulong)n; k += q)

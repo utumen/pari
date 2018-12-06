@@ -3914,7 +3914,7 @@ GEN     genus2red(GEN PQ, GEN p);
 /* grossenchar.c */
 
 GEN     gcharinit(GEN bnf, GEN mod, GEN cm, long prec);
-GEN     gchareval(GEN gc, GEN chi, GEN x, long flag, long prec);
+GEN     gchareval(GEN gc, GEN chi, GEN x, long flag, GEN logx, long prec);
 GEN     gchar_conductor(GEN gc, GEN chi);
 /* TODO remove (only exported for testing) */
 GEN     nfembedlog(GEN bnf, GEN x, long prec);
