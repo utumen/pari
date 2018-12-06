@@ -34,7 +34,7 @@ gc_series(gc,chi,n=50) = {
    my([cond] =  gcharconductor(gc,chi));
     direuler(p=2,n,gc_euler(gc,chi,cond,p));
 }
-lfungchar(gc,c) = {
+lfungchar_old(gc,c) = {
   my(bnf,zm,r1,r2,ns,nc,vga_r,vga_c,N,cond_f,cond_oo,chi0,w2);
   bnf = gc_get_bnf(gc); zm = gc_get_zm(gc);
   [r1,r2] = bnf.sign;
@@ -278,6 +278,10 @@ gc_identify(gc,iden,chi0) =
 };
 /*** END TODO, real tests follow ***/
 
+/* new l functions */
+install(vecan_gchar,GLp);
+install(lfungchar,GG,lfungchar);
+
 /* Watkins 6.3 */
 bnf = bnfinit(polcyclo(5),1);
 pr = idealprimedec(bnf,5)[1];
@@ -453,8 +457,7 @@ bnf = bnfinit(pol,1);
 cm = liftall(bnf.tu[2]);
 g = gcharinit(bnf,1,cm);
 /* TODO: check values! */
-install(vecan_gchar,GLp);
-c1 = gc_get_basis(g)[1,];
-vecan_gchar([g,c1],50);
-c2 = gc_get_basis(g)[2,];
-vecan_gchar([g,c2],50);
+\\c1 = gc_get_basis(g)[1,];
+\\vecan_gchar([g,c1],50);
+\\c2 = gc_get_basis(g)[2,];
+\\vecan_gchar([g,c2],50);

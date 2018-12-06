@@ -3002,6 +3002,7 @@ ldata_vecan(GEN van, long L, long prec)
     case t_LFUN_KRONECKER: an = vecan_Kronecker(an, L); break;
     case t_LFUN_CHIZ: an = vecan_chiZ(an, L, prec); break;
     case t_LFUN_CHIGEN: an = vecan_chigen(an, L, prec); break;
+    case t_LFUN_HECKE: an = vecan_gchar(an, L, prec); break;
     case t_LFUN_ARTIN: an = vecan_artin(an, L, prec); break;
     case t_LFUN_ETA: an = vecan_eta(an, L); break;
     case t_LFUN_QF: an = vecan_qf(an, L); break;
