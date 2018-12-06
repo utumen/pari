@@ -1066,11 +1066,10 @@ GEN
 lfungchar(GEN gc, GEN chi)
 {
   pari_sp av = avma;
-  GEN nf, zm, chi0, w2, cond_f, cond_oo, vga_r, vga_c;
+  GEN nf, chi0, w2, cond_f, cond_oo, vga_r, vga_c;
   GEN v_phi, v_arg, sig, NN, L;
   long ns, nc, nm, r1, r2;
   nf = checknf(gchar_get_bnf(gc));
-  zm = gchar_get_zm(gc);
   ns = gchar_get_ns(gc);
   nc = gchar_get_nc(gc);
   nm = gchar_get_nm(gc);
