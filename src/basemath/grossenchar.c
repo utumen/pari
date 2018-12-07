@@ -353,14 +353,16 @@ embedcol(GEN v, long size, long shift)
    prec is used to check we do not squash non int
  */
 static void
-shallow_clean_rat(GEN v, long k0, long k1, long den, long prec)
+shallow_clean_rat(GEN v, long k0, long k1, long den, long bitprec)
 {
     long k, e;
     for(k=k0; k<=k1; k++)
     {
+        //pari_printf("[%Ps*%ld/%ld]",gel(v,k),den,den);
         gel(v, k) = gdivgs(grndtoi(gmulgs(gel(v, k), den),&e),den);
-        if (e > -prec+10)
-            pari_err_IMPL("gcharinit, non rationnal entry");
+        //pari_printf("[clean e=%ld|prec=%ld]",e,bitprec);
+        if (e > -bitprec+10)
+            pari_err_BUG("gcharinit, non rationnal entry");
     }
 }
 
@@ -521,6 +523,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   GEN nfs, zm, zmcyc, clgen, S, valS, sfu, sunits, fu;
   GEN fa2, archp, z, m, v0, mm, m_inv, C, gc, cyc;
   long n, k, r1, r2, ns, nc, nf, nm, order, ncm=0;
+  long bitprec = prec2nbits(prec);
 
   /* impose that we have fundamental units */
   bnf = bnfinit0(bnf, 1, NULL, prec);
@@ -583,7 +586,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   }
                      /* zeta, root of unity */
   gel(m, ns+nf+nc+1) = gchar_nflog(bnf,zm,S,z,prec);
-  shallow_clean_rat(gel(m, ns+nf+nc+1), 1, nm, order, prec);
+  shallow_clean_rat(gel(m, ns+nf+nc+1), 1, nm, order, bitprec);
   for(k=1;k<=r2;k++) /* embed Z^r_2 */
   {
       C = zerocol(nm);
@@ -651,15 +654,16 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   m_inv = gtrans(m_inv);
   if (nc)
   {
-      long k, expo = itos(gel(zmcyc,1));
+      /* reduce mod exponent of the group, could reduce on each component */
+      long k, expo = itos(glcm0(zmcyc,NULL));
       for(k=1;k<=nc;k++)
-          shallow_clean_rat(gel(m_inv, ns+k), 1, nm - 1, expo, prec);
+          shallow_clean_rat(gel(m_inv, ns+k), 1, nm - 1, expo, bitprec);
   }
   if (DEBUGLEVEL>0) { pari_printf("cyc cleaned"); outmat(gtrans(m_inv)); }
   if (cm)
   {
       long i, j, k;
-      for(k=1;k<=r2;k++) shallow_clean_rat(gel(m_inv,nm-k+1),1,nm-1,1,prec);
+      for(k=1;k<=r2;k++) shallow_clean_rat(gel(m_inv,nm-k+1),1,nm-1,1,bitprec);
       for(i=1;i<=r1+r2;i++)
           for(j=1;j<=ncm;j++)
               gcoeff(m_inv,ns+nc+j,ns+nc+i) = gen_0;
