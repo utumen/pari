@@ -46,6 +46,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define gchar_get_ns(gc)      lg(gchar_get_S(gc))-1
 #define gchar_get_nm(gc)      lg(gchar_get_basis(gc))-1
 
+/* a character is [ v, v * invm ] where v is a vecsmall of coefficients */
+#define gchar_get_num(c)   gel(c, 1)
+#define gchar_get_expo(c)  gel(c, 2)
+
 static GEN
 locs_get_cyc(GEN locs) { return gel(locs,1); }
 static GEN
@@ -358,10 +362,10 @@ shallow_clean_rat(GEN v, long k0, long k1, long den, long bitprec)
     long k, e;
     for(k=k0; k<=k1; k++)
     {
-        //pari_printf("[%Ps*%ld/%ld]",gel(v,k),den,den);
+        if (DEBUGLEVEL>1) pari_printf("[%Ps*%ld/%ld]",gel(v,k),den,den);
         gel(v, k) = gdivgs(grndtoi(gmulgs(gel(v, k), den),&e),den);
-        //pari_printf("[clean e=%ld|prec=%ld]",e,bitprec);
-        if (e > -bitprec+10)
+        if (DEBUGLEVEL>1) pari_printf("[clean e=%ld|prec=%ld]",e,bitprec);
+        if (e > -bitprec+30)
             pari_err_BUG("gcharinit, non rationnal entry");
     }
 }
@@ -762,10 +766,6 @@ gchar_algebraic(GEN gc)
   basis = matconcat(mkcol3(fin_basis,alg_basis,w));
   return gerepilecopy(av, basis);
 }
-
-/* a character is [ v, v * invm ] where v is a vecsmall of coefficients */
-#define gchar_get_num(c)   gel(c, 1)
-#define gchar_get_expo(c)  gel(c, 2)
 
 static int
 is_full_char(GEN chi)
