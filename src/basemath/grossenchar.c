@@ -366,7 +366,7 @@ shallow_clean_rat(GEN v, long k0, long k1, long den, long bitprec)
         gel(v, k) = gdivgs(grndtoi(gmulgs(gel(v, k), den),&e),den);
         if (DEBUGLEVEL>1) pari_printf("[clean e=%ld|prec=%ld]",e,bitprec);
         if (e > -bitprec+30)
-            pari_err_BUG("gcharinit, non rationnal entry");
+            pari_err_BUG("gcharinit, non rational entry");
     }
 }
 
