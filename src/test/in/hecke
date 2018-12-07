@@ -395,6 +395,7 @@ L2 = lfungchar(G2,chi2);
 gcharconductor(G2,chi2)
 gcharconductor(G2,2*chi2)
 lfuncheckfeq(L2) + 100 < 0
+\\print("billtest");
 L2 = lfungchar(G2,2*chi2);
 lfuncheckfeq(L2) + 100 < 0
 G3 = gcharinit(K,[4,[1,1,1]]);
