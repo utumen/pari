@@ -454,6 +454,8 @@ c = ba[3,];
 L = lfungchar(G,c);
 round(gchareval(G,c,3))
 lfuncheckfeq(L)+80<0
+N = [142,126;0,2];
+G = gcharinit(bnf,N);
 
 
 
