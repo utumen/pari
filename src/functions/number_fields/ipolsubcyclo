@@ -17,16 +17,16 @@ Doc: computes minus part of the Iwasawa polynomial attached to
  \kbd{ipolsubcyclo} handles all cyclic subfields $K$ of $F$ and all
  injective odd characters $\chi:G(K/\Q)\rightarrow\overline{\Q}_p^{\times}$.
  Let $\Sigma_n=G(K_n/K)$ with
- $n$-th layer $K_n$ of the cyclotomic $\Z_p$-extension of $K$ and
+ $n$-th layer $K_n$ of the cyclotomic $\Z_p$-extension of $K$,
  $K_{\chi}=\Q_p(\,\text{Im}\,\chi\,)$,
- $\goth{O}_{\chi}=\Z_p[\,\text{Im}\,\chi\,]$.
- Then the Stickelberger element
+ $\goth{O}_{\chi}=\Z_p[\,\text{Im}\,\chi\,]$ and $\goth{p}$ be the maximal
+ ideal of $\goth{O}_{\chi}$. Then the Stickelberger element
  $\xi_n^{\chi}=\sum_{i=0}^{p^n-1}a_i\sigma^i\in\goth{O}_{\chi}[\Sigma_n]$
  is calculated, where $\sigma$ is a generator of $\Sigma_n$ defined via
  Frobenius automorphism. The polynomial $f_n^{\chi}(T)\in\goth{O}_{\chi}[T]$
  is constructed from $\xi_n^{\chi}$ by the correspondence 
- $\sigma\leftrightarrow 1+T$. If $n$ is sufficiently large,
- then $p$ does not divide $f_n^{\chi}(T)$ and the distinguished polynomial
+ $\sigma\leftrightarrow 1+T$. If $n$ is sufficiently large, then
+ $\goth{p}$ does not divide $f_n^{\chi}(T)$ and the distinguished polynomial
  $g_n^{\chi}(T)\in\goth{O}_{\chi}[T]$ is uniquely determined by the relation
  $f_n^{\chi}(T)=u(T)g_n^{\chi}(T),\,u(T)\in\goth{O}_{\chi}[T]]^{\times}$.
  Owing to Iwasawa Main Conjecture proved by Mazur-Wiles,

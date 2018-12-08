@@ -23,7 +23,7 @@ Doc: computes the relative class number $h^-(F)$ of an abelian number field
  %1 = 41
  @eprog
  \noindent
- shows $101^{41}$ divides exactly $h^-(\Q(\zeta_{22220}))$.
+ shows $101^{41}$ divides $h^-(\Q(\zeta_{22220}))$ exactly.
  \bprog
  ? valuation(rcnsubcyclo(13512519,[28, 10, 8]),3)
     *** We don't know the unit index Q. We assume Q=2.

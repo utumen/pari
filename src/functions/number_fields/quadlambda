@@ -1,7 +1,7 @@
 Function: quadlambda
 Section: number_fields
 C-Name: quadlambda
-Prototype: GG
+Prototype: LL
 Help: quadlambda(p, m): computes Iwasawa lambda_p invariant of imaginary
  quadratic field k=Q(sqrt(m)). quadlambda(3, -239) output [6, [1, 4, 10]].
  This means lambda_3(k)=6, |A_0|=3, |A_1|=3^4, |A_2|=3^10 and

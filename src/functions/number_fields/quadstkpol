@@ -1,7 +1,7 @@
 Function: quadstkpol
 Section: number_fields
 C-Name: quadstkpol
-Prototype: GGGD4,L,
+Prototype: LLLD4,L,
 Help: quadstkpol(p, m, n, {flag=4}): computes Iwasawa polynomial attached to
  n-th layer k_n of the cyclotomic Z_p-extension of imaginary quadratic field
  k=Q(sqrt(m)) using Stickelberger element xi_n.

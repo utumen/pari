@@ -49,8 +49,8 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
  8: determines the group structure of $A_F$ and guarantees
  informations about $A_F^+$.
 
- 16: \kbd{pclgpsubcyclo} handles all cyclic subfiels $K$ of $F$.
- Users may want to know sometimes which $K$ has a non-trivial $A_K$.
+ 16: \kbd{pclgpsubcyclo} scans all cyclic subfiels $K$ of $F$.
+ Users sometimes need informations which $K$ has a non-trivial $A_K$.
  This \fl~answers such a request.
 
  With default $\fl=3$,
@@ -99,13 +99,17 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
  \kbd{ele2gen} helps to solve this problem.
  \bprog
  ? pclgpsubcyclo(107,8*53^2,[16855,1009])
+ time = 28 ms.
  %5 = [107, [1, [1]], [0, []], [106], 3, 105]
+ ? pclgpsubcyclo(107,8*53^2,[16855,1009],11)
+ time = 23min, 5,580 ms.
+ %6 = [107, [1, [1]], [0, []], [106], 3, 105]
  @eprog
  \noindent
- implies $A_F\cong\Z/107\Z$ for $p=107$ and $F=\Q(106)$ defined as above.
+ prove $A_F\cong\Z/107\Z$ for $p=107$ and $F=\Q(106)$ defined as above.
  Namely, $F$ is the composite field of $\Q(\sqrt{2}\,)$ and the subfield of
- $\Q(\zeta_{53^2})$ with degree 53. The result is not rigorous yet but
- running with \fl=11 succeeds in confirming it within a few hours.
+ $\Q(\zeta_{53^2})$ with degree 53. The first result is not rigorous but
+ the second is rigorous.
  Both outputs without \fl~and with \fl=11 are the same.
  But \fl=11 confirms the result.
 Variant:
