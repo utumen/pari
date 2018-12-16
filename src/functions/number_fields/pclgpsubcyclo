@@ -34,7 +34,7 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
  algorithms. The behavior of \kbd{pclgpsubcyclo} is controled by
  the binary digits of \fl.
 
- 1: computes $|\,A_F^+\,|$.
+ 1: computes an upper bound of $|\,A_F^+\,|$.
 
  2: computes $|\,A_F^-\,|$.
 
@@ -102,7 +102,7 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
  time = 28 ms.
  %5 = [107, [1, [1]], [0, []], [106], 3, 105]
  ? pclgpsubcyclo(107,8*53^2,[16855,1009],11)
- time = 23min, 5,580 ms.
+ time = 22min, 3,049 ms.
  %6 = [107, [1, [1]], [0, []], [106], 3, 105]
  @eprog
  \noindent
