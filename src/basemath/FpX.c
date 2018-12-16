@@ -69,16 +69,6 @@ Z_to_FpX(GEN a, GEN p, long v)
   gel(z,2) = x; return z;
 }
 
-/* z in Z[X], return lift(z * Mod(1,p)), normalized*/
-GEN
-FpX_red(GEN z, GEN p)
-{
-  long i, l = lg(z);
-  GEN x = cgetg(l, t_POL);
-  for (i=2; i<l; i++) gel(x,i) = modii(gel(z,i),p);
-  x[1] = z[1]; return FpX_renormalize(x,l);
-}
-
 GEN
 FpXV_red(GEN x, GEN p)
 { pari_APPLY_type(t_VEC, FpX_red(gel(x,i), p)) }

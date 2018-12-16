@@ -3458,12 +3458,39 @@ Fp_rem_mBarrett(GEN a, GEN B, long s, GEN N)
   GEN A = addii(v, mulii(Q,u)); /* 0 <= A < 2^(3s+1) */
   GEN q = shifti(mulii(shifti(A, t-3*s), P), -t); /* A/N - 4 < q <= A/N */
   GEN r = subii(A, mulii(q, N));
-  GEN sr= subii(r,N);     /* 0 <= r < 4*N */
-  if (signe(sr)<0) return gerepileuptoint(av, r);
-  r=sr; sr = subii(r,N);  /* 0 <= r < 3*N */
-  if (signe(sr)<0) return gerepileuptoint(av, r);
-  r=sr; sr = subii(r,N);  /* 0 <= r < 2*N */
-  return gerepileuptoint(av, signe(sr)>=0 ? sr:r);
+  return gerepileuptoint(av,modii(r,N));
+}
+
+GEN
+Fp_truerem_mBarrett(GEN a, GEN B, long s, GEN N)
+{
+  if (signe(a)<0)
+  {
+    GEN aa = Fp_rem_mBarrett(negi(a), B, s, N);
+    return signe(aa) ? subii(N, aa): aa;
+  }
+  return Fp_rem_mBarrett(a, B, s, N);
+}
+
+/* z in Z[X], return lift(z * Mod(1,p)), normalized*/
+GEN
+FpX_red(GEN z, GEN p)
+{
+  long i, l = lg(z);
+  GEN x;
+  if (mpodd(p) && lgefint(p) >= Fp_POW_BARRETT_LIMIT)
+  {
+    long s = 1 + (expi(p)>>1);
+    GEN ip = Fp_invmBarrett(p, s);
+    x = cgetg(l, t_POL);
+    for (i=2; i<l; i++) gel(x,i) = Fp_truerem_mBarrett(gel(z,i), ip, s, p);
+  }
+  else
+  {
+    x = cgetg(l, t_POL);
+    for (i=2; i<l; i++) gel(x,i) = modii(gel(z,i),p);
+  }
+  x[1] = z[1]; return FpX_renormalize(x,l);
 }
 
 /* Montgomery reduction */
