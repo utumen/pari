@@ -1593,7 +1593,7 @@ gsubstvec(GEN e, GEN v, GEN r)
 {
   pari_sp ltop=avma;
   long i, j, l = lg(v);
-  GEN w, z, R;
+  GEN w, z, R, d = NULL;
   if ( !is_vec_t(typ(v)) ) pari_err_TYPE("substvec",v);
   if ( !is_vec_t(typ(r)) ) pari_err_TYPE("substvec",r);
   if (lg(r)!=l) pari_err_DIM("substvec");
@@ -1614,8 +1614,19 @@ gsubstvec(GEN e, GEN v, GEN r)
       j++;
     }
   }
+  if (typ(e) == t_RFRAC)
+  {
+    d = gel(e, 2);
+    e = gel(e, 1);
+  }
   for(i=1;i<j;i++) e = gsubst(e,w[i],pol_x(z[i]));
   for(i=1;i<j;i++) e = gsubst(e,z[i],gel(R,i));
+  if (d)
+  {
+    for(i=1;i<j;i++) d = gsubst(d,w[i],pol_x(z[i]));
+    for(i=1;i<j;i++) d = gsubst(d,z[i],gel(R,i));
+    e = gdiv(e, d);
+  }
   for(i=1;i<j;i++) (void)delete_var();
   return gerepileupto(ltop,e);
 }
