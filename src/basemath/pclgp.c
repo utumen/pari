@@ -110,15 +110,14 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 *
 *  prec is the decimal precision for flag==1,2.
 *  If prec==0, then an appropriate precicion is settled automatically.
-*  Default flag=7.
+*  Default flag=6.
 *
 *  If F is not a full cyclotomic field, the unit index Q is difficult
 *  to determine. So we assume Q=2 if F is not a full cyclotomic field.
 */
 
-#include <pari.h>
-#include <paripriv.h>
-#include <gmp.h>
+#include "pari.h"
+#include "paripriv.h"
 
 /*
 #define DEBUGLEVEL 6
@@ -324,9 +323,10 @@ quadstk(long p, long m, long n, int *chi)
     else if(sgn<0) C1[j0]-=i;
    }
   }
-  for(f0<<=1, i=0;i<pn;i++)
+  if(f0!=4) f0<<=1;
+  for(i=0;i<pn;i++)
   {
-   if(C1[i]%f0) pari_err_BUG("stickel. ele. is not integral\n");
+   if(C1[i]%f0) pari_err_BUG("stickel. ele. is not integral.\n");
    else C1[i]/=f0;
   }
   z = zv_to_ZX(C, 0);
@@ -360,10 +360,9 @@ quadstk2(long m, long n, int *chi)
     else if(sgn<0) C1[j0]-=i;
    }
   }
-
   for(f0<<=1, i=0;i<pn;i++)
   {
-   if(C1[i]%f0) pari_err_BUG("stickel. ele. is not integral\n");
+   if(C1[i]%f0) pari_err_BUG("stickel. ele. is not integral.\n");
    else C1[i]/=f0;
   }
   z = zv_to_ZX(C, 0);
@@ -918,14 +917,6 @@ Flx_ser_to_pol(GEN g, long p, long n)
   return g0;
 }
 
-static void
-chk_p_m(long p, long m)
-{
-  if(m>=0) pari_err(e_MISC,"m=%ld is not negative\n",m);
-  if(uissquarefree(-m)==0) pari_err(e_MISC,"m=%ld is not squre free\n",m);
-  if(uisprime(p)==0) pari_err(e_MISC,"p=%ld is not prime number\n");
-}
-
 /* compute e_n from the Stickelberger element when kro(m,p)!=1
 *  Coates-Lichtenbaum, Ann. Math. vol.98 No.3 (1973), 498-550, Lemma 2.15
 *  If kro(m,p)!=1, then orders of two groups coincide.
@@ -946,11 +937,10 @@ quadstkpol0(long p, long m, long n, long flag)
 {
   long pn;int *chi;GEN stk,stk2,ser,ser2,pol,pol2;
   pari_timer ti;
-  chk_p_m(p,m);
   if(p==2 && (m==-1 || m==-2 || m==-3 || m==-6))
-    pari_err(e_MISC,"(p,m)=(2,%ld) is excluded\n",m);
-  if(p==3 && m==-3) pari_err(e_MISC,"(p,m)=(3,-3) is excluded\n");
-  if(p==2 && m%2==0) m%=2;
+    pari_err(e_MISC,"(p,m)=(2,%ld) is excluded.\n",m);
+  if(p==3 && m==-3) pari_err(e_MISC,"(p,m)=(3,-3) is excluded.\n");
+  if(p==2 && m%2==0) m/=2;
   chi = set_quad_chi_2(m);
   stk = (p==2)? quadstk2(m, n, chi)
               : quadstk(p, m, n, chi);
@@ -983,18 +973,18 @@ quadstkpol0(long p, long m, long n, long flag)
 static GEN
 quadlambda2(long m)
 {
-  long lam[1];
+  long lam;
   m = -m;
   if((m&1)==0) m>>=1;  /* lam_2(Q(sqrt(-m)))=lam_2(Q(sqrt(-2*m))) */
-  if(m<=3) lam[0] = 0;
+  if(m<=3) lam = 0;
   else
   {
     GEN fa = factoru(m), p = gel(fa,1);
     long i, l = lg(p);
-    for(lam[0]=-1,i=1;i<l;i++)
-      lam[0]+=upowuu(2, -3+vals(p[i]-1)+vals(p[i]+1));
+    for(lam=-1,i=1;i<l;i++)
+      lam+=upowuu(2, -3+vals(p[i]-1)+vals(p[i]+1));
   }
-  return ary2vec(lam,1);
+  return mkvecs(lam);
 }
 
 /*
@@ -1009,7 +999,6 @@ GEN
 quadlambda0(long p, long m)
 {
   long flag, n, phipn, e[30];int *chi;
-  chk_p_m(p, m);
   if(p==2) return(quadlambda2(m));
   else if(p==3 && m==-3) {e[0] = e[1] = 0;return ary2vec2(e, 1);}
   flag = kross(m, p);
@@ -3612,29 +3601,37 @@ checkp(GEN p, const char *fun)
 }
 
 static void
-checkpf(GEN p, GEN f, const char *fun)
+checkpf(GEN p, GEN f)
 {
   if (cmpis(powiu(p,2), 1L<<BITS_IN_HALFULONG)>=0)
-    pari_err(e_MISC,"%s: p=%Ps is too large\n",fun,p);
+    pari_err(e_MISC,"p=%Ps is too large\n",p);
   if ( cmpis(p,2)==0)
-    pari_err(e_MISC,"%s: p=2 is not allowed\n",fun);
+    pari_err(e_MISC,"p=2 is not allowed\n");
   if ( !uisprime(itou(p)))
-    pari_err(e_MISC,"%s: p=%Ps is not prime\n",fun,p);
+    pari_err(e_MISC,"p=%Ps is not prime\n",p);
   if (cmpis(f, 1L<<BITS_IN_HALFULONG)>=0)
-    pari_err(e_MISC,"%s: f=%Ps is too large conductor\n",fun,f);
+    pari_err(e_MISC,"f=%Ps is too large conductor\n",f);
 }
 
-static void
-checkpm(long p, long m, const char *fun)
+static long
+check_quad_pmn(long p, long m, long n)
 {
+  if (n<=0)
+    pari_err(e_MISC,"n=%ld is not positive.\n",n);
+  if (p<=0)
+    pari_err(e_MISC,"p=%ld is not positive.\n",p);
   if (p > (1L<<(BITS_IN_HALFULONG/2)))
-    pari_err(e_MISC,"%s: p=%ld is too large\n",fun,p);
+    pari_err(e_MISC,"p=%ld is too large.\n",p);
   if (!uisprime(p))
-    pari_err(e_MISC,"%s: p=%ld is not prime\n",fun,p);
+    pari_err(e_MISC,"p=%ld is not prime.\n",p);
   if(m>=0)
-    pari_err(e_MISC,"%s: m=%ld is not negative\n",fun,m);
+    pari_err(e_MISC,"m=%ld is not negative.\n",m);
   if (labs(m) > (1L<<BITS_IN_HALFULONG))
-    pari_err(e_MISC,"%s: m=%ld is too large\n",fun,m);
+    pari_err(e_MISC,"m=%ld is too large.\n",m);
+  if(uissquarefree(-m)) return m;
+  if(isfundamental(stoi(m))==0)
+    pari_err(e_MISC,"m=%ld is neither square free nor fundamental discriminant.\n",m);
+  return m/4;
 }
 
 GEN
@@ -3695,7 +3692,7 @@ lambdasubcyclo(GEN p, GEN F, GEN H)
   long i, l, f;
   const char *fun = "lambdasubcyclo";
   if (typ(F) != t_INT) pari_err_TYPE(fun,F);
-  checkpf(p, F, fun);
+  checkpf(p, F);
   f = itos(F);
   if (!H) H = cgetg(1, t_VECSMALL);
   else
@@ -3717,7 +3714,7 @@ ipolsubcyclo(GEN p, GEN F, GEN H, GEN n)
   if (typ(p) != t_INT) pari_err_TYPE(fun,p);
   if (typ(F) != t_INT) pari_err_TYPE(fun,F);
   if (typ(n) != t_INT) pari_err_TYPE(fun,n);
-  checkpf(p, F, fun);
+  checkpf(p, F);
   f = itos(F);
   if (!H) H = cgetg(1, t_VECSMALL);
   else
@@ -3734,8 +3731,7 @@ GEN
 quadstkpol(long p, long m, long n, long flag)
 {
   pari_sp av = avma;
-  const char *fun = "quadstkpol0";
-  checkpm(p, m, fun);
+  m = check_quad_pmn(p, m, n);
   return gerepilecopy(av, quadstkpol0(p, m, n, flag));
 }
 
@@ -3743,8 +3739,7 @@ GEN
 quadlambda(long p, long m)
 {
   pari_sp av = avma;
-  const char *fun = "quadlambda";
-  checkpm(p, m, fun);
+  m = check_quad_pmn(p, m, 1);
   return gerepilecopy(av, quadlambda0(p, m));
 }
 

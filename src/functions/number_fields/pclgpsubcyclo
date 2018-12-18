@@ -56,7 +56,7 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
  With default $\fl=3$,
  \kbd{pclgpsubcyclo} determines the exact value of $|\,A_F^-\,|$ and
  an upper bound of $|\,A_F^+\,|$ which is expected to be equal to $|\,A_F^+\,|$.
- The group structure of $A_F$ will be determied by chance.
+ The group structure of $A_F$ will be determined by chance.
 
  \bprog
  ? pclgpsubcyclo(101, 22220)
