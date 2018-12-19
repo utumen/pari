@@ -65,7 +65,7 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
  [100, 20, 2, 2], 479, 7999]
  @eprog
  \noindent
- This copmutes 101-part $A_F$ of the ideal class group of $F=\Q(\zeta_{22220})$.
+ This computes 101-part $A_F$ of the ideal class group of $F=\Q(\zeta_{22220})$.
  The output says $A_F^+=0$ which is rigorous and $|\,A_F^-\,|=101^{41}$,
  $A_F^-\cong(\Z/101\Z)^{41}$ which is also rigorous. Galois group $G(F/\Q)$
  is $\Z/100\Z\oplus\Z/20\Z\oplus\Z/2\Z\oplus\Z/2\Z$.
