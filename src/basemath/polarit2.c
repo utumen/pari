@@ -3172,7 +3172,7 @@ static GEN
 RgX_disc_aux(GEN P)
 {
   long n = degpol(P), TP, dd;
-  GEN D, L, y, p;
+  GEN N, D, L, y, p;
   if (!signe(P) || !n) return Rg_get_0(P);
   if (n == 1) return Rg_get_1(P);
   if (n == 2) {
@@ -3187,6 +3187,8 @@ RgX_disc_aux(GEN P)
     return Fp_to_mod(FpX_disc(RgX_to_FpX(P,p), p), p);
 
   y = RgX_deriv(P);
+  N = characteristic(P);
+  if (signe(N)) y = gmul(y, mkintmod(gen_1,N));
   if (!signe(y)) return Rg_get_0(y);
   dd = degpol(P)-2 - degpol(y);
   if (TP == t_REAL)
