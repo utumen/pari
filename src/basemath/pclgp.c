@@ -121,6 +121,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 /*
 #define DEBUGLEVEL 6
+#define VECSMALL_CHI
 */
 
 #define FpX_translate1(xi,p0) FpX_translate(xi,gen_1,p0)
@@ -130,6 +131,38 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #define VERBOSE_BIT     16
 #define DEBUG_BIT       32
+
+/*
+* extracted from bibli2.c and ellisog.c
+* too heavy
+*/
+static long
+Fl_binomialuu(ulong n, ulong k, ulong m)
+{
+  pari_sp ltop = avma;
+  long x;GEN z;
+  if (k > n) return 0;
+  k = minuu(k,n-k);
+  if (!k) return 1;
+  if (k == 1) return n;
+  z = diviiexact(mulu_interval(n-k+1, n), mulu_interval(2UL, k));
+  x = umodiu(z, m);
+  avma = ltop;
+  return x;
+}
+
+static GEN
+Flx_derivhasse(GEN f, ulong j, ulong m)
+{ 
+  ulong i, d = degpol(f);
+  GEN df; 
+  if (j == 0) return gcopy(f);
+  df = cgetg(2 + (d-j+1), t_VECSMALL);
+  df[1] = f[1];
+  for (i = j; i <= d; ++i) df[i-j+2] = Fl_mul(Fl_binomialuu(i,j,m), f[i+2], m);
+  return Flx_renormalize(df, lg(df));
+}
+
 
 static GEN
 ary2vec(long *C, long n)
@@ -182,9 +215,16 @@ pol2mat(GEN p, long d)
 }
 
 static GEN
+#ifdef VECSMALL_CHI
+set_A(GEN B, GEN chi)
+#else
 set_A(GEN B, int *chi)
+#endif
 {
   long a, i, j, B0, lA = lg(B)-1;GEN A;
+#ifdef VECSMALL_CHI
+  chi++;
+#endif
   A = cgetg(lA+1,t_VECSMALL);
   for(a=0, j=1, B0=B[1];j<B0;j++) a+=chi[j];
   A[1] = a;
@@ -204,7 +244,11 @@ set_A(GEN B, int *chi)
 * Gold, Acta Arith. XXVI (1974), p.22 formula (3)
 */
 static long
+#ifdef VECSMALL_CHI
+ediff(ulong p, long m, ulong n, GEN chi)
+#else
 ediff(ulong p, long m, ulong n, int *chi)
+#endif
 {
   long i, j,  s, d, y, g, lx, *px;
   ulong p1, pn, pn1, pn_1, phipn, phipn1;
@@ -299,9 +343,16 @@ set_gam(long q01, long p, long n)
 }
 
 static GEN
+#ifdef VECSMALL_CHI
+quadstk(long p, long m, long n, GEN chi)
+#else
 quadstk(long p, long m, long n, int *chi)
+#endif
 {
   long i, j, j0, f, f0, pn, pn1, pn1f, q0, *C1;GEN C, z, gam;
+#ifdef VECSMALL_CHI
+  chi++;
+#endif
   f = ((m-1)%4==0)?labs(m):4*labs(m);
   pn = upowuu(p, n);pn1 = p*pn;pn1f = pn1%f;
   q0 = (f%p)?f*p:f;
@@ -318,7 +369,11 @@ quadstk(long p, long m, long n, int *chi)
    */
    for(i=1;i<f0;i++)
    {
+#ifdef VECSMALL_CHI
+    long sgn;
+#else
     int sgn;
+#endif
     if((ipn1+=pn1f)>=f) ipn1-=f;
     if((sgn = chi[ipn1])>0) C1[j0]+=i;
     else if(sgn<0) C1[j0]-=i;
@@ -336,9 +391,16 @@ quadstk(long p, long m, long n, int *chi)
 }
 
 static GEN
+#ifdef VECSMALL_CHI
+quadstk2(long m, long n, GEN chi)
+#else
 quadstk2(long m, long n, int *chi)
+#endif
 {
   long i, j, j0, f, f0, pn, pn1, pn2, pn2f, q0, *C1;GEN C, z, gam;
+#ifdef VECSMALL_CHI
+  chi++;
+#endif
   f = ((m-1)%4==0)?labs(m):4*labs(m);
   pn = 1L<<n;pn1 = pn<<1;pn2 = pn1<<1;pn2f = pn2%f;
   q0 = (f&1)?f*4:f;
@@ -347,7 +409,7 @@ quadstk2(long m, long n, int *chi)
   gam = set_gam2((1+q0)%pn2, 2, n);
   for(j=1;j<pn2;j++)
   {
-   long ipn2;int sgn;
+   long ipn2;
    if (!(j&1)) continue;
    j0 = gam[1+j];
    ipn2 = j%f;
@@ -356,6 +418,11 @@ quadstk2(long m, long n, int *chi)
    */
    for(i=1;i<f0;i++)
    {
+#ifdef VECSMALL_CHI
+    long sgn;
+#else
+    int sgn;
+#endif
     if((ipn2+=pn2f)>=f) ipn2-=f;
     if((sgn=chi[ipn2])>0) C1[j0]+=i;
     else if(sgn<0) C1[j0]-=i;
@@ -393,20 +460,30 @@ set_quad_chi_1(long m)
 * Algorithm: m=-p1*p2*...*pr ==> kross(d,gi)=-1 (1<=i<=r), gi=proot(pi)
 * set_quad_chi_1(m)=set_quad_chi_2(m) for all square-free m s.t. |m|<10^5.
 */
+#ifdef VECSMALL_CHI
+static GEN
+#else
 static int*
+#endif
 set_quad_chi_2(long m)
 {
   pari_sp av;
   long i, j, a, d, f, r, g, gn, np, nm, pq[2][30];
-  int *plus, *minus, *p0, *p1, *chi;
   GEN fa, P, E;
 
   d = ((m-1)%4==0)?m:4*m;f = labs(d);
-  fa = factoru(f), P = gel(fa, 1), E = gel(fa, 2);r = lg(P)-1;
-  chi = (int*)stack_calloc(sizeof(int)*f);
+#ifdef VECSMALL_CHI
+  GEN chi0 = const_vecsmall(f, 0), chi=chi0+1;
   av = avma;
-  p0 = plus = (int*)stack_calloc(sizeof(int)*f);
-  p1 = minus = (int*)stack_calloc(sizeof(int)*f);
+  GEN plus0 = const_vecsmall(f, 0), plus=plus0+1, p0 = plus;
+  GEN minus0 = const_vecsmall(f, 0), minus=minus0+1, p1 = minus;
+#else
+  int *chi0 = (int*)stack_calloc(sizeof(int)*f), *chi=chi0;
+  av = avma;
+  int *plus0 = (int*)stack_calloc(sizeof(int)*f), *plus=plus0, *p0=plus;
+  int *minus0 = (int*)stack_calloc(sizeof(int)*f), *minus=minus0, *p1=minus;
+#endif
+  fa = factoru(f), P = gel(fa, 1), E = gel(fa, 2);r = lg(P)-1;
   for(i=0;i<r;i++)
   {
     long p, q, x, y;
@@ -462,7 +539,7 @@ CONT:for(j=0;j<np;j++) *p1++ = (plus[j]*gn)%f;
   for(i=0;i<np;i++) chi[plus[i]] = 1;
   for(i=0;i<nm;i++) chi[minus[i]] = -1;
   avma = av;
-  return chi;
+  return chi0;
 }
 
 /* return the minimun n>=1 s.t. x^n=1 (mod f), x < f */
@@ -650,17 +727,6 @@ FqX_norm(GEN g, GEN T, GEN p0n, long d, long p)
 }
 
 static GEN
-FpXX_shift1(GEN g)
-{
-  long i,l;GEN z;
-  l = lg(g);
-  z = cgetg(l+1,t_POL);z[1] = evalsigne(1) | evalvarn(0);
-  gel(z,2) = pol_0(1);
-  for(i=2;i<l;i++) gel(z, i+1) = gel(g, i);
-  return(z);
-}
-
-static GEN
 FpXX_translate1(GEN g, GEN p)
 {    
   long i,l;GEN z;
@@ -669,7 +735,7 @@ FpXX_translate1(GEN g, GEN p)
   gel(z, 2) = gel(g, l-1);
   for(i=l-2; i>=2; i--)
   {
-    z  =  FpXX_add(z, FpXX_shift1(z), p);   /* z=z*(1+X) */
+    z  =  FpXX_add(z, RgX_shift_shallow(z, 1), p);   /* z=z*(1+X) */
     gel(z, 2) = FpX_add(gel(z, 2), gel(g, i), p);
   }
   return z ;
@@ -699,7 +765,10 @@ FpXX_to_FpX_check(GEN g, GEN p0, long d)
   for(i=2;i<l;i++)
   {
    if(degpol(gel(g,i))>0) pari_err_BUG("FqX_norm failed\n");
+   /*
    gel(z,i) = truecoeff(gel(g,i),0);
+   */
+   gel(z,i) = constant_coeff(gel(g,i));
   }
   if(FpX_weier_deg(z, p0) != d) pari_err_BUG("FqX_norm : wrong degree\n");
   return z ;
@@ -828,14 +897,15 @@ Flx_powers(long n, GEN pol, long el)
 *  So I wrote Flxn_translate1().
 *  I need lambda to truncate pol.
 *  But I need to translate T --> 1+T to know lambda.
-*  This is a dilemma.
-*  So I assumed lambda<=30. I believe it is sufficient.
+*  Though the code has a little overhead, it is still fast.
 */
 static GEN
 Flxn_translate1(GEN g, long p, long n)
 {
-  long i, j, r, d, lam = 30, pn;GEN z;
+  long i, j, r, d, lam, pn;GEN z;
   pn = upowuu(p,n);
+  lam = 5;
+L:lam<<=1;  /* first expected upper bound is 10 */
   for(r=1;upowuu(p,r)<lam;r++);    /* r is min int s.t. lam<=p^r */
   if((d = (n-r+2)*lam+1)>=pn) d = pn;
   z = const_vecsmall(d, 0);  /* z[1],...,z[d] <--> a_0,...,a_{d-1} */
@@ -845,7 +915,26 @@ Flxn_translate1(GEN g, long p, long n)
     z[1] = Fl_add(z[1], g[2+i], pn);
   }
   z = Flv_to_Flx(z, 0);
-  if (Flx_weier_deg(z, p)>30) pari_err_BUG("quadstkpol [Flxn_translate1]");
+  if (Flx_weier_deg(z, p) > lam) goto L;
+  return z;
+}
+
+static GEN
+Flxn_translate2(GEN g, long p, long n)
+{
+  long j, r, d, lam = 7, pn;GEN dg, z;
+  pn = upowuu(p,n);
+  for(r=1;upowuu(p,r)<lam;r++);    /* r is min int s.t. lam<=p^r */
+  if((d = (n-r+2)*lam+1)>=pn) d = pn;
+  z = const_vecsmall(d, 0);  /* z[1],...,z[d] <--> a_0,...,a_{d-1} */
+  for(j=0;j<d;j++)
+  {
+    dg = Flx_derivhasse(g, j+1, pn);
+    z[2+j] = Flx_eval(dg, 1, pn);
+  }
+  z = Flv_to_Flx(z, 0);
+  pari_printf("Flx_weier_deg(z, p)=%ld\n",Flx_weier_deg(z, p));
+  if (Flx_weier_deg(z, p)>10) pari_err_BUG("quadstkpo2 [Flxn_translate1]");
   return z;
 }
 
@@ -892,7 +981,11 @@ Flx_ser_to_pol(GEN g, long p, long n)
 *  If kro(m,p)!=1, then orders of two groups coincide.
 */
 static long
+#ifdef VECSMALL_CHI
+get_en_stk(long p, long m, long n, GEN chi)
+#else
 get_en_stk(long p, long m, long n, int *chi)
+#endif
 { return Z_lval(ZM_det(pol2mat(quadstk(p, m, n, chi), upowuu(p, n))), p);}
 
 /*
@@ -905,13 +998,17 @@ get_en_stk(long p, long m, long n, int *chi)
 GEN
 quadstkpol0(long p, long m, long n, long flag)
 {
-  long pn;int *chi;GEN stk,stk2,ser,ser2,pol,pol2;
+  long pn;GEN stk,stk2,ser,ser2,pol,pol2;
   pari_timer ti;
   if(p==2 && (m==-1 || m==-2 || m==-3 || m==-6))
     pari_err(e_MISC,"(p,m)=(2,%ld) is excluded.\n",m);
   if(p==3 && m==-3) pari_err(e_MISC,"(p,m)=(3,-3) is excluded.\n");
   if(p==2 && m%2==0) m/=2;
-  chi = set_quad_chi_2(m);
+#ifdef VECSMALL_CHI
+  GEN chi = set_quad_chi_2(m);
+#else
+  int *chi = set_quad_chi_2(m);
+#endif
   stk = (p==2)? quadstk2(m, n, chi)
               : quadstk(p, m, n, chi);
   if(flag==1) return stk;
@@ -952,7 +1049,7 @@ quadlambda2(long m)
     GEN fa = factoru(m), p = gel(fa,1);
     long i, l = lg(p);
     for(lam=-1,i=1;i<l;i++)
-      lam+=upowuu(2, -3+vals(p[i]-1)+vals(p[i]+1));
+      lam+=1L<<(-3+vals(p[i]-1)+vals(p[i]+1));
   }
   return mkvecs(lam);
 }
@@ -968,13 +1065,17 @@ quadlambda2(long m)
 GEN
 quadlambda0(long p, long m)
 {
-  long flag, n, phipn, e[30];int *chi;
+  long flag, n, phipn, e[30];
   if(p==2) return(quadlambda2(m));
   else if(p==3 && m==-3) {e[0] = e[1] = 0;return ary2vec2(e, 1);}
   flag = kross(m, p);
   e[0] = Z_lval(quadclassno(quaddisc(stoi(m))), p);
   if(flag!=1 && e[0]==0) {e[1] = 0;return ary2vec2(e, 1);}
-  chi = set_quad_chi_2(m);
+#ifdef VECSMALL_CHI
+  GEN chi = set_quad_chi_2(m);
+#else
+  int *chi = set_quad_chi_2(m);
+#endif
   phipn = p-1;  /* phipn=phi(p^n) */
   for(n=1;n;n++)
   {
@@ -1148,7 +1249,7 @@ Flv_extgcd(GEN c, ulong d)
 }
 
 static long
-srh_x(long *T, long n, long x)
+srh_x(GEN T, long n, long x)
 {
   for (; x<n; x++) if (!T[x]) return x;
   return -1;
@@ -1161,9 +1262,9 @@ srh_x(long *T, long n, long x)
 */
 static GEN
 set_C(long p, long d, long d_chi, long n_conj)
-{ long i, j, x, y, pmodd = p%d, *T;GEN C;
-  T = (long*)stack_calloc(sizeof(long)*d);
-  C = cgetg(1+n_conj, t_VECSMALL);
+{ long i, j, x, y, pmodd = p%d;
+  GEN T = const_vecsmall(d, 0)+1;
+  GEN C = cgetg(1+n_conj, t_VECSMALL);
   for (i=0, x=1; x >= 0; x = srh_x(T,d,x))
   {
     if (cgcd(x,d)==1) C[++i] = x;
@@ -2973,28 +3074,14 @@ gather_part(GEN g, long sgn)
   if (flag==0 || ord==0) return mkvec2(utoi(ord), nullvec());
   z = cgetg(3,t_VEC);
   gel(z,1) = utoi(ord);
-#if 0
-  z2 = nullvec();
-  for(i=1;i<l;i++)
-    if ( equaliu(gmael(g,i,3), sgn) ) z2 = shallowconcat(z2,gmael(g,i,2));
-#endif
-  z2 = cgetg(l,t_VEC);
+  z2 = cgetg(l, t_VEC);
   for(i=1,j=1;i<l;i++)
-    if ( equaliu(gmael(g,i,3), sgn) ) gel(z2, j++) = gmael(g,i,2);
+    if ( equaliu(gmael(g,i,3), sgn) ) gel(z2, j++) = gmael(g, i, 2);
   setlg(z2, j);
-  z2 = shallowconcat1(z2);  /* how this works ? */
+  z2 = shallowconcat1(z2); /* needed */
   ZV_sort_inplace(z2);
   vecreverse_inplace(z2);
   gel(z, 2) = z2;
-  return z;
-}
-
-static GEN
-gather(GEN gr)
-{
-  GEN z = cgetg(3,t_VEC);
-  gel(z,1) = gather_part(gr, 0); /* plus part */
-  gel(z,2) = gather_part(gr, 1); /* minus part */
   return z;
 }
 
@@ -3164,10 +3251,13 @@ pclgp(GEN p0, long f, GEN HH, long flag)
       if(lg(z1)>1) gr = shallowconcat(gr, z1);
       /* avma = av; */
     }
-    gr = gather(gr);
     zi = mkcol(p);
+#if 0
     zi = vec_append(zi, (flag&1)?gel(gr, 1):nullvec()); /* real part */
     zi = vec_append(zi, (flag&2)?gel(gr, 2):nullvec()); /* imaginary part */
+#endif
+    zi = vec_append(zi, (flag&1)?gather_part(gr, 0):nullvec()); /* real */
+    zi = vec_append(zi, (flag&2)?gather_part(gr, 1):nullvec()); /* imaginary */
     zi = shallowconcat(zi, mkcol3(cycGH, utoi(n_sub), utoi(n_chi)));
     gel(z,ip) = gerepilecopy(av, zi);
   }
@@ -3492,9 +3582,6 @@ rel_class_num(long f, GEN HH, long flag, long prec)
    if (!gel(vData, d_K))
    {
      GEN Zeta, MinPol;
-/*
-     Zeta = (flag>=1 && flag<=2)? mk_vz_d(d_K, f-1, prec):NULL;
-*/
      Zeta = (flag>=1 && flag<=2)? grootsof1(d_K, prec):NULL;
      MinPol = polcyclo(d_K,0);
      gel(vData, d_K) = mkvec2(Zeta, MinPol);
