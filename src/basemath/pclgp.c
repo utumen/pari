@@ -132,38 +132,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define VERBOSE_BIT     16
 #define DEBUG_BIT       32
 
-/*
-* extracted from bibli2.c and ellisog.c
-* too heavy
-*/
-static long
-Fl_binomialuu(ulong n, ulong k, ulong m)
-{
-  pari_sp ltop = avma;
-  long x;GEN z;
-  if (k > n) return 0;
-  k = minuu(k,n-k);
-  if (!k) return 1;
-  if (k == 1) return n;
-  z = diviiexact(mulu_interval(n-k+1, n), mulu_interval(2UL, k));
-  x = umodiu(z, m);
-  avma = ltop;
-  return x;
-}
-
-static GEN
-Flx_derivhasse(GEN f, ulong j, ulong m)
-{ 
-  ulong i, d = degpol(f);
-  GEN df; 
-  if (j == 0) return gcopy(f);
-  df = cgetg(2 + (d-j+1), t_VECSMALL);
-  df[1] = f[1];
-  for (i = j; i <= d; ++i) df[i-j+2] = Fl_mul(Fl_binomialuu(i,j,m), f[i+2], m);
-  return Flx_renormalize(df, lg(df));
-}
-
-
 static GEN
 ary2vec(long *C, long n)
 {
@@ -193,6 +161,21 @@ zv_to_ZX(GEN x, long sv)
   z = cgetg(l, t_POL);z[1]=evalsigne(1) | evalvarn(sv);
   x--;
   for(i=2;i<l;i++) gel(z, i) = stoi(x[i]);
+  return z;
+}
+
+static GEN
+zv_to_F2v(GEN x)
+{
+  long l = lg(x)-1;
+  GEN z = cgetg(nbits2lg(l), t_VECSMALL);
+  long i,j,k;
+  z[1] = l;
+  for(i=1,k=1,j=BITS_IN_LONG; i<=l; i++,j++)
+  {
+    if (j==BITS_IN_LONG) { j=0; z[++k]=0; }
+    if (x[i]&1) z[k] |= 1UL<<j;
+  }
   return z;
 }
 
@@ -919,23 +902,62 @@ L:lam<<=1;  /* first expected upper bound is 10 */
   return z;
 }
 
+/*
+*  two times slower than Flxn_translate1
+*/
+static GEN
+Flxn_translate3(GEN g, long p, long n)
+{
+  long i, j, r, d, lam, pn, dg = degpol(g), x;GEN z, v;
+  pn = upowuu(p,n);dg = pn-1;
+  v = Flx_to_Flv(g, pn);
+  z = cgetg(dg+3, t_VECSMALL);
+  for(i=0;1;i++)
+  {
+    for(x=0,j=i;j<=dg;j++) x = Fl_add(x, v[1+j], pn);
+    z[2+i] = x;
+    if(x%p) {lam=i;break;}
+    for(j=dg-1;j>i;j--) v[1+j] = Fl_add(v[1+j], v[2+j], pn);
+  }
+  for(r=1;upowuu(p,r)<lam;r++);    /* r is min int s.t. lam<=p^r */
+  if((d = (n-r+2)*lam+1)>=pn) d = dg;
+  for(;i<d;)
+  {
+    for(j=dg-1;j>i;j--) v[1+j] = Fl_add(v[1+j], v[2+j], pn);
+    i++;
+    for(x=0,j=i;j<=dg;j++) x = Fl_add(x, v[1+j], pn);
+    z[2+i] = x;
+  }
+  return Flx_renormalize(z, d+3);
+}
+
+/*
+*  degpol(g) may < p^n-1
+*  7 times slower than Flxn_translate1
+*/
 static GEN
 Flxn_translate2(GEN g, long p, long n)
 {
-  long j, r, d, lam = 7, pn;GEN dg, z;
+  long i, j, r, d, lam, pn, dg = degpol(g), x;GEN z, bin;
   pn = upowuu(p,n);
-  for(r=1;upowuu(p,r)<lam;r++);    /* r is min int s.t. lam<=p^r */
-  if((d = (n-r+2)*lam+1)>=pn) d = pn;
-  z = const_vecsmall(d, 0);  /* z[1],...,z[d] <--> a_0,...,a_{d-1} */
-  for(j=0;j<d;j++)
+  z = cgetg(dg+3, t_VECSMALL);
+  bin = const_vecsmall(dg+1, 1);
+  for(i=0;1;i++)
   {
-    dg = Flx_derivhasse(g, j+1, pn);
-    z[2+j] = Flx_eval(dg, 1, pn);
+    for(x=0,j=i;j<=dg;j++) x = Fl_add(x, Fl_mul(bin[1+j-i], g[2+j], pn), pn);
+    z[2+i] = x;
+    if(x%p) {lam=i;break;}
+    for(j=2;j<=dg;j++) bin[j] = Fl_add(bin[j], bin[j-1], pn);
   }
-  z = Flv_to_Flx(z, 0);
-  pari_printf("Flx_weier_deg(z, p)=%ld\n",Flx_weier_deg(z, p));
-  if (Flx_weier_deg(z, p)>10) pari_err_BUG("quadstkpo2 [Flxn_translate1]");
-  return z;
+  for(r=1;upowuu(p,r)<lam;r++);    /* r is min int s.t. lam<=p^r */
+  if((d = (n-r+2)*lam+1)>=pn) d = dg;
+  for(;++i<=d;)
+  {
+    for(j=2;j<=dg;j++) bin[j] = Fl_add(bin[j], bin[j-1], pn);
+    for(x=0,j=i;j<=dg;j++) x = Fl_add(x, Fl_mul(bin[1+j-i], g[2+j], pn), pn);
+    z[2+i] = x;
+  }
+  return Flx_renormalize(z, d+3);
 }
 
 /*
@@ -3773,6 +3795,18 @@ quadlambda(long p, long m)
   return gerepilecopy(av, quadlambda0(p, m));
 }
 
+static long
+F2v_order(GEN H)
+{
+  long i, x, m, n=0, l=lg(H);
+  for(i=2;i<l;i++)
+  {
+    for(m=0,x=H[i];x;x<<=1) if(x<0) m++;
+    n+=m;
+  }
+  return n;
+}
+
 /*
 *  y in H <==> H[y]==1
 *  return n s.t. x^n in H
@@ -3781,13 +3815,13 @@ quadlambda(long p, long m)
 static long
 order_H_x(GEN H, long x, GEN div_H)
 {
-  long i, y=x, f=lg(H), h = lg(div_H);
+  long i, y=x, f=H[1], h = lg(div_H);
   y = Fl_powu(x, div_H[1], f);
-  if(H[y]) return div_H[1];
+  if(F2v_coeff(H, y)) return div_H[1];
   for(i=2;i<h;i++)
   {
     y = Fl_mul(y, Fl_powu(x, div_H[i]-div_H[i-1], f), f);
-    if(H[y]) return div_H[i];
+    if(F2v_coeff(H, y)) return div_H[i];
   }
   pari_err_BUG("ele_to_gen:[order_H_x]"); 
   return 0;
@@ -3797,11 +3831,11 @@ order_H_x(GEN H, long x, GEN div_H)
 static long
 adjust_H(GEN H, long x, long o, long flag)
 {
-  long y, h, f=lg(H);
+  long y, h, f=H[1];
   if (flag==0) return x; 
   y = Fl_inv(Fl_powu(x, o, f), f);
   for(h=1;h<f;h++)
-    if(H[h] && y==Fl_powu(h, o, f)) return Fl_mul(x, h, f);
+    if(F2v_coeff(H, h) && y==Fl_powu(h, o, f)) return Fl_mul(x, h, f);
   pari_err_BUG("ele2gen [adjust_H]");
   return 1;
 }
@@ -3809,11 +3843,11 @@ adjust_H(GEN H, long x, long o, long flag)
 static long
 max_order_ele(GEN H1, GEN H2, GEN div_H, long flag)
 {
-  long i, x, n=0, max=0, max_i=0, f=lg(H2);
-  for(i=1;i<f;i++) if(H2[i]) n++; /* n=|H2| */
+  long i, x, n=0, max=0, max_i=0, f=H2[1];
+  n = F2v_order(H2);
   for(i=1;i<f;i++)
     {
-     if (H2[i]==0) continue;
+     if (F2v_coeff(H2, i)==0) continue;
      else if ((x=order_H_x(H1, i, div_H))==n) return adjust_H(H1, i, n, flag);
      else if (x>max) {max=x;max_i=i;}
     }
@@ -3824,48 +3858,55 @@ static void
 enlarge_H(GEN H, long x, GEN div_H)
 {
   pari_sp av = avma;
-  long i, j, y=x, o, f=lg(H);GEN H1;
+  long i, j, y=x, o, l=lg(H), f=H[1];GEN H1;
   if((o=order_H_x(H, x, div_H))==1) return;
   H1 = vecsmall_copy(H);
   for(i=1;i<f;i++)
      {
-       if (H[i]==0) continue;
+       if (F2v_coeff(H, i)==0) continue;
        for(y=x,j=1;j<o;j++)
        {
-         H1[Fl_mul(i, y, f)] = 1;
+         F2v_set(H1,Fl_mul(i, y, f));
          y = Fl_mul(y, x, f);
        }
      }
-  for(i=1;i<f;i++) H[i] = H1[i];
+  for(i=2;i<l;i++) H[i] = H1[i];
   avma = av;
 }
 
+/*
+*       x=0011
+*       y=0101
+*     x^y=0110
+* x&(x^y)=0010
+*
+*  H2-(H2\cap H1)
+*/
 static void
-delete_H(GEN H1, GEN H2)
+delete_H(GEN H2, GEN H1)
 {
-  long i, f=lg(H1);
-  for(i=1;i<f;i++) if(H2[i] && H1[i]) H2[i]=0;
+  long i, l=lg(H1);
+  for(i=2;i<l;i++) H2[i] &= (H1[i]^H2[i]);
 }
 
 /*
 *  receive subgr t_VECSMALL H of (Z/fZ)^* and return generators
-*  a\in H <==> H[a]=1
-*  0 is ignored, therefore f=lg(H)
+*  1<= a <= f, a\in H <==> F2v_coeff(H, a)=1
 */
 GEN
 ele_to_gen(GEN H, long flag)
 {
   pari_sp av = avma;
-  long i, n = 0, f = lg(H), g;GEN H1, H2, z = const_vecsmall(0,0), div_H;
-  for(i=1;i<f;i++) if(H[i]) n++;  /* n=|H| */
+  long n = 0, f = H[1], g;GEN H1, H2, z = const_vecsmall(0,0), div_H;
+  n = F2v_order(H);
   div_H = divisorsu(n);
-  H1 = const_vecsmall(f-1, 0);H1[1]=1;
+  H1 = zero_F2v(f);F2v_set(H1, 1);
   H2 = vecsmall_copy(H);
   while((g=max_order_ele(H1, H2, div_H, flag)))
   {
     z = vecsmall_append(z, g);
     enlarge_H(H1, g, div_H);
-    delete_H(H1, H2);
+    delete_H(H2, H1);
   }
   return gerepilecopy(av, mkvec2(utoi(f), vecsmall_to_vec(z)));
 }
@@ -3873,7 +3914,9 @@ ele_to_gen(GEN H, long flag)
 GEN
 ele2gen(GEN H, long flag)
 {
-  long i, f = lg(H);GEN HH=const_vecsmall(f-1, 0);
-  for(i=1;i<f;i++) if(equali1(gel(H, i))) HH[i] = 1;
+  GEN HH;
+  if(typ(H)==t_VEC) HH = ZV_to_F2v(H);
+  else if(typ(H)==t_VECSMALL) HH = zv_to_F2v(H);
+  else pari_err_TYPE("ele2gen",H);
   return ele_to_gen(HH, flag);
 }

@@ -14,12 +14,12 @@ Doc: Any abelian number field $F$ is a subfield of $\Q(\zeta_f)$ for
  in general to find generators of $H_F$.
  \kbd{ele2gen} helps users to find generators of $H_F$.
 
- \kbd{H} is a vector of length $f-1$ (not $f$). For $1\leq a\leq f-1$,
+ \kbd{H} is a vector or vectorsmall of length $f$. For $1\leq a\leq f$,
  \kbd{H[a]} is 1 or 0 according as $a\in H_F$ or $a\not\in H_F$.
  For example, if $H_F=\{\,1,4,11,14\,\}\subset(\Z/15\Z)^{\times}$,
  then you can use \kbd{ele2gen} as in the following way.
  \bprog
- ? H=[1,0,0,1,0,0,0,0,0,0,1,0,0,1];
+ ? H=[1,0,0,1,0,0,0,0,0,0,1,0,0,1,0];
  ? ele2gen(H) 
  %1 = [15, [4, 11]]
  @eprog
@@ -30,7 +30,7 @@ Doc: Any abelian number field $F$ is a subfield of $\Q(\zeta_f)$ for
  qp(m,p,flag)=
  {
  my(a,d,f,H);
- d=quaddisc(m);f=lcm(abs(d),p);H=vector(f-1);
+ d=quaddisc(m);f=lcm(abs(d),p);H=vectorsmall(f);
  for(a=1,f-1, if(kronecker(d,a)==1 && a%p==1, H[a]=1,));
  ele2gen(H,flag); 
  }
