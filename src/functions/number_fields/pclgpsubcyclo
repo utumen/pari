@@ -53,6 +53,22 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
  Users sometimes need informations which $K$ has a non-trivial $A_K$.
  This \fl~answers such a request.
 
+ 32: To determine the group structure of $A_K^+$ for a cyclic subfield $K$
+ of $F$ with conductor $f$, \kbd{pclgpsubcyclo}
+ uses prime numbers $\ell$ which split completely in $K$ and satisfy
+ further conditions. \kbd{pclgpsubcyclo} checks the conditions on $\ell\,$
+ by factorizing $f$-th cyclotomic polynomial $\Phi_f(X)$ modulo $\ell\,$
+ by default.  But it takes a long time for a large $f$.
+ If an integral basis of $K$ is quickly calculated, one can use another
+ method to verify the conditions on $\ell$. This \fl~forces
+ \kbd{pclgpsubcyclo} to use an integral basis. This will be useful
+ when $[K:\Q]$ is small and $f$ is large.
+
+ 64: \kbd{pclgpsubcyclo} chooses an efficient algorithm by default and
+ sometimes causes a lack of memory.
+ If this bit is setted, \kbd{pclgpsubcyclo} tries to save
+ memory at the cost of speed.
+
  With default $\fl=3$,
  \kbd{pclgpsubcyclo} determines the exact value of $|\,A_F^-\,|$ and
  an upper bound of $|\,A_F^+\,|$ which is expected to be equal to $|\,A_F^+\,|$.
@@ -89,7 +105,7 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
  now gurantees $|\,A_F^+\,|=11^2$, $A_F\cong(\Z/11\Z)^2$ and determines
  $A_F^-\cong\Z/11^2\Z\oplus(\Z/11\Z)^{14}$.
  \bprog
- ? pclgpsubcyclo(5,726440,[41,61,111,131],11)
+ ? pclgpsubcyclo(5, 726440, [41, 61, 111, 131], 11)
  %4 = [5, [1, [1]], [4, [3, 1]], [4, 2], 5, 7]
  @eprog
  \noindent
@@ -98,15 +114,31 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
  generators of the subgroup $H$ corresponding to $F$.
  \kbd{ele2gen} helps to solve this problem.
  \bprog
- ? pclgpsubcyclo(107,8*53^2,[16855,1009])
- time = 28 ms.
- %5 = [107, [1, [1]], [0, []], [106], 3, 105]
- ? pclgpsubcyclo(107,8*53^2,[16855,1009],11)
- time = 22min, 3,049 ms.
- %6 = [107, [1, [1]], [0, []], [106], 3, 105]
+ ? pclgpsubcyclo(5, 292120, [91, 41, 61], 11)
+   ***   at top-level: pclgpsubcyclo(5,292120,[91,41,61],11)
+   ***                 ^-------------------------------------
+   *** pclgpsubcyclo: the PARI stack overflows !
+   current stack size: 2000000000 (1907.349 Mbytes)
+   [hint] set 'parisizemax' to a non-zero value in your GPRC
+ ? pclgpsubcyclo(5, 292120, [91, 41, 61], 11+32)
+ time = 7,811 ms.
+ %5 = [5, [2, [1, 1]], [2, [1, 1]], [4, 2], 5, 7]
  @eprog
  \noindent
- prove $A_F\cong\Z/107\Z$ for $p=107$ and $F=\Q(106)$ defined as above.
+ tries to compute $A_F$ for $p=5$ and $F=\Q(\sqrt{-14606}\,,\zeta_5)$.
+ Running with usual \fl=11 failed after a long time. The \fl=11+32
+ enables \kbd{pclgpsubcyclo} to determine $A_F^+\cong(\Z/5\Z)^2$ and
+ $A_F^-\cong(\Z/5\Z)^2$.
+ \bprog
+ ? pclgpsubcyclo(107, 8*53^2, [16855, 1009])
+ time = 28 ms.
+ %6 = [107, [1, [1]], [0, []], [106], 3, 105]
+ ? pclgpsubcyclo(107, 8*53^2, [16855, 1009], 11)
+ time = 22min, 3,049 ms.
+ %7 = [107, [1, [1]], [0, []], [106], 3, 105]
+ @eprog
+ \noindent
+ proves $A_F\cong\Z/107\Z$ for $p=107$ and $F=\Q(106)$ defined as above.
  Namely, $F$ is the composite field of $\Q(\sqrt{2}\,)$ and the subfield of
  $\Q(\zeta_{53^2})$ with degree 53. The first result is not rigorous but
  the second is rigorous.
