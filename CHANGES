@@ -12,6 +12,7 @@ FB    5- [Configure] library not found despite --with-readline-lib [#2097][F53]
       7- a=ffgen(3^2,'a);poldisc(x^6+a*x+y) -> division by 0 [ positive   [F56]
          characteristic with a few t_INT coefficients ]
 BA    8- [pthread] parapply could crash                                   [F58]
+BA    9- ffinvmap(m) could SEGV on bad input                              [F59]
 
 Done for version 2.11.1 (released 1/12/2018):
   Fixed
