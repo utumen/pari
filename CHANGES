@@ -13,6 +13,7 @@ FB    5- [Configure] library not found despite --with-readline-lib [#2097][F53]
          characteristic with a few t_INT coefficients ]
 BA    8- [pthread] parapply could crash                                   [F58]
 BA    9- ffinvmap(m) could SEGV on bad input                              [F59]
+     10- ellisdivisible(E/K number field in 'x) -> incorrect priority     [F60]
 
 Done for version 2.11.1 (released 1/12/2018):
   Fixed
