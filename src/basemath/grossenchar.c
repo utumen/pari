@@ -211,9 +211,9 @@ nfembedlog(GEN bnf, GEN x, long prec)
   emb = nfeltembed(nf, x, NULL, prec);
   emb = shallowtrans(emb);
   logs = glog(gabs(emb,prec), prec);
-  for(k=1;k<=r1+r2;k++)
+  for (k=1;k<=r1+r2;k++)
       gel(logs,k) = gsub(gel(logs,k),norm);
-  for(k=r1+1;k<=r1+r2;k++)
+  for (k=r1+1;k<=r1+r2;k++)
       gel(logs,k) = gmul2n(gel(logs,k),1);
   if (!r2) return gerepilecopy(av, gdiv(logs, Pi2n(1,prec)));
   args = garg(vecslice(emb,r1+1,r1+r2),prec);
@@ -515,7 +515,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
    
   /* recompute until right precision */
   c = getrand();
-  do {
+  while (1) {
 
     pari_sp av1 = avma;
     long bitprec = prec2nbits(prec);
@@ -544,7 +544,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
         gel(m, ns+nf+nc+1+k) = C;
     }
   
-    if (DEBUGLEVEL>0) { pari_printf("matrix m ="); outmat(gcopy(m)); }
+    if (DEBUGLEVEL>1) { pari_printf("matrix m ="); outmat(gcopy(m)); }
 
     /* b) do HNF reductions */
 
@@ -552,32 +552,32 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
     {
         /* keep steps 1&2 to make sure we have zeta_m */
         m = gmul(m, hnf_block(m, ns,nc, ns+nf,nc+1));
-        if (DEBUGLEVEL>1) { pari_printf("step 1 ->"); outmat(m); }
+        if (DEBUGLEVEL>2) { pari_printf("step 1 ->"); outmat(m); }
         m = gmul(m, hnf_block(m, ns,nc, ns,nf+nc));
-        if (DEBUGLEVEL>1) { pari_printf("step 2 ->"); outmat(m); }
+        if (DEBUGLEVEL>2) { pari_printf("step 2 ->"); outmat(m); }
     }
     if (r2)
     {
       m = gmul(m, hnf_block(m, ns+nc+r1+r2,r2, ns+nc+r1+r2-1,r2+1));
-      if (DEBUGLEVEL>1) { pari_printf("step 3 ->"); outmat(m); }
+      if (DEBUGLEVEL>2) { pari_printf("step 3 ->"); outmat(m); }
     }
     /* remove last column */
     setlg(m, nm);
-    if (DEBUGLEVEL>1) { pari_printf("remove last col ->"); outmat(m); }
+    if (DEBUGLEVEL>2) { pari_printf("remove last col ->"); outmat(m); }
   
     if (cm)
     {
         GEN v, Nargs;
         /* reduce on Norm arguments */
         v = cm_select(bnf, cm, prec);
-        if (DEBUGLEVEL>1) { pari_printf("cm_select ->"); outmat(v); }
+        if (DEBUGLEVEL>2) { pari_printf("cm_select ->"); outmat(v); }
         ncm = nbrows(v);
         Nargs = gmul(v, rowslice(m, nc+ns+r1+r2+1, nm));
-        if (DEBUGLEVEL>1) { pari_printf("Nargs ->"); outmat(Nargs); }
+        if (DEBUGLEVEL>2) { pari_printf("Nargs ->"); outmat(Nargs); }
         Nargs = ground(gmulgs(Nargs, 2 * order));
-        if (DEBUGLEVEL>1) { pari_printf("rounded Nargs ->"); outmat(Nargs); }
+        if (DEBUGLEVEL>2) { pari_printf("rounded Nargs ->"); outmat(Nargs); }
         m = gmul(m, hnf_block(Nargs, 0, ncm, ns+nc, r1+2*r2-1));
-        if (DEBUGLEVEL>1) { pari_printf("after cm reduction ->"); outmat(m); }
+        if (DEBUGLEVEL>2) { pari_printf("after cm reduction ->"); outmat(m); }
     }
   
     /* apply LLL on Lambda_m */
@@ -592,10 +592,10 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
     /* insert v0 at column ns+nc+r1+r2, or last column if cm */
     v0 = vec01(nm, ns+nc+1, ns+nc+r1+r2);
     mm = cm ? shallowmatinsert(m, v0, nm) : shallowmatinsert(m, v0, ns+nc+r1+r2);
-    if (DEBUGLEVEL>0) { pari_printf("add v0 ->"); outmat(mm); }
+    if (DEBUGLEVEL>1) { pari_printf("add v0 ->"); outmat(mm); }
  
     mm = gtrans(mm);
-    if (DEBUGLEVEL>1) { pari_printf("transposed ->"); outmat(mm); }
+    if (DEBUGLEVEL>2) { pari_printf("transposed ->"); outmat(mm); }
   
     //pari_printf("norm: %Ps", gnorml2(gmul(mm,ginv(mm))));
   
@@ -605,13 +605,16 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
     m_inv = gchar_mat_dual(mm, ns, nc, r1, r2, nm, cm);
   #endif
   
-    if (DEBUGLEVEL>0) { pari_printf("inverse: %Ps\n",m_inv);}
+    if (DEBUGLEVEL>1) { pari_printf("inverse: %Ps\n",m_inv);}
   
     /* remove v0 */
     m_inv = cm ? vecsplice(m_inv, nm) : vecsplice(m_inv, nm-r2);
-    if (DEBUGLEVEL>0) { pari_printf("v0 removed"); outmat(m_inv); }
+    if (DEBUGLEVEL>1) { pari_printf("v0 removed"); outmat(m_inv); }
 
     m_inv = gtrans(m_inv);
+
+    if (gexpo(gmul(gnorml2(m_inv),gnorml2(gsub(gmul(m_inv, m),gen_1)))) > -bitprec+10)
+        goto PRECPB;
   
     /* d) clean rationals */
   
@@ -622,7 +625,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
         for(k=1;k<=nc;k++)
             shallow_clean_rat(gel(m_inv, ns+k), 1, nm - 1, expo, bitprec);
     }
-    if (DEBUGLEVEL>0) { pari_printf("cyc cleaned"); outmat(gtrans(m_inv)); }
+    if (DEBUGLEVEL>1) { pari_printf("cyc cleaned"); outmat(gtrans(m_inv)); }
     if (cm)
     {
         long i, j, k;
@@ -632,17 +635,19 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
                 gcoeff(m_inv,ns+nc+j,ns+nc+i) = gen_0;
     }
     //m_inv = gtrans(m_inv);
-    if (DEBUGLEVEL>0) { pari_printf("cm cleaned"); outmat(gtrans(m_inv)); }
+    if (DEBUGLEVEL>1) { pari_printf("cm cleaned"); outmat(gtrans(m_inv)); }
 
     /* enough precision? */
-    if (gexpo(gnorml2(gsub(gmul(m_inv, m),gen_1)))>-bitprec+10)
-    {
-        m_inv = NULL;
-        if (DEBUGLEVEL) pari_warn(warnprec,"gcharinit",prec);
-        set_avma(av1); bnf = bnfnewprec_shallow(bnf,prec); setrand(c);
-    }
+    /* use |B - A^(-1) | << |B|.|Id-B*A| */
 
-  } while (m_inv == NULL);
+    break; /* done */
+
+PRECPB:
+    m_inv = NULL;
+    prec = precdbl(prec);
+    if (DEBUGLEVEL) pari_warn(warnprec,"gcharinit",prec);
+    set_avma(av1); bnf = bnfnewprec_shallow(bnf,prec); setrand(c);
+  }
 
   /* normalize characters */
   for(k = 1; k <= ns+nc; k++)
@@ -663,7 +668,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
       }
       m_inv = gtrans(m_inv);
   }
-  if (DEBUGLEVEL>0) { pari_printf("after cyc"); outmat(gtrans(m_inv)); }
+  if (DEBUGLEVEL>1) { pari_printf("after cyc"); outmat(gtrans(m_inv)); }
 
   gc = mkvecn(GC_LENGTH, m_inv, bnf, zm, S, valS, m, stoi(ncm));
 
