@@ -276,6 +276,15 @@ gc_identify(gc,iden,chi0) =
 install(vecan_gchar,GLp);
 install(lfungchar,GG,lfungchar);
 
+/* one large field */
+bnf=bnfinit(polcyclo(17));
+p1=idealprimedec(bnf,13)[1];
+p2=idealprimedec(bnf,17)[1];
+p3=idealprimedec(bnf,19)[1];
+\\N=idealfactorback(bnf,[p1,p2,p3],[1,2,1]);
+N=idealfactorback(bnf,[p1,p2,p3],[1,0,0]);
+g=gcharinit(bnf,N);
+
 /* Watkins 6.3 */
 bnf = bnfinit(polcyclo(5),1);
 pr = idealprimedec(bnf,5)[1];

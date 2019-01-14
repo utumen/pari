@@ -167,83 +167,6 @@ localstar(GEN nf, GEN mod)
   return gerepilecopy(av, mkvec4(cyc, Lsprk, Lgenfil, mod));
 }
 
-/* chip has ncp = #zm[1][i].cyc components */
-static GEN
-conductor_expo_pr(GEN nf, GEN gens_fil, GEN chip)
-{
-    long i;
-    for (i = lg(gens_fil) - 1; i > 0; i--)
-    {
-        long j;
-        GEN gens = gel(gens_fil, i);
-        for (j = 1; j < lg(gens); j++)
-        {
-            GEN v = gmul(chip, gel(gens, j));
-            if (denom_i(v) != gen_1)
-                return stoi(i);
-        }
-    }
-    return gen_0;
-}
-
-GEN
-gchar_conductor_f(GEN gc, GEN chi)
-{
-    GEN nf, zm, expo, Lsprk, ufil, famod;
-    long i, np, ns, ic;
-    pari_sp av = avma;
-    nf = checknf(gchar_get_bnf(gc));
-    if (gchar_get_nc(gc) == 0)
-        return gen_1;
-    zm = gchar_get_zm(gc);
-    ns = gchar_get_ns(gc);
-    Lsprk = locs_get_Lsprk(zm);
-    ufil = locs_get_Lgenfil(zm);
-    famod = locs_get_famod(zm);
-    np = lg(Lsprk) - 1;
-    expo = cgetg(np + 1, t_VEC);
-    for (i = 1, ic = ns; i <= np ; i++)
-    {
-        long ncp;
-        GEN sprk, gens, chip;
-        sprk = gel(Lsprk, i);
-        gens = gel(ufil, i);
-        ncp = lg(sprk_get_cyc(sprk)) - 1;
-        chip = vecslice(chi, ic + 1, ic + ncp);
-        gel(expo, i) = conductor_expo_pr(nf, gens, chip);
-        ic += ncp;
-    }
-    famod = mkmat2(gel(famod,1),expo);
-    return gerepilecopy(av, idealfactorback(nf, famod, NULL, 0)); /* red = 0 */
-}
-
-/* sigma s.t. k_sigma = 1 */
-GEN
-gchar_conductor_oo(GEN gc, GEN chi)
-{
-    long ns, nc, noo, i;
-    GEN k_real, chi_oo, moo, den;
-    ns = gchar_get_ns(gc);
-    nc = gchar_get_nc(gc);
-    moo = locs_get_m_infty(gchar_get_zm(gc));
-    noo = lg(moo)-1;
-    k_real = vecslice(chi, ns+nc-noo+1, ns+nc);
-    chi_oo = zerovec(gchar_get_r1(gc));
-    for (i=1; i<=noo; i++)
-    {
-      den = Q_denom(gel(k_real,i));
-      if (den && !equali1(den)) gel(chi_oo, moo[i]) = gen_1;
-    }
-    return chi_oo;
-}
-
-GEN
-gchar_conductor(GEN gc, GEN chi)
-{
-    pari_sp av = avma;
-    return gerepilecopy(av, mkvec2(gchar_conductor_f(gc, chi), gchar_conductor_oo(gc, chi)));
-}
-
 /* log_prk(alpha*pi_pr^{-v_pr(alpha)}), sign(sigma(alpha)) */
 static GEN
 locallog(GEN nf, GEN locs, GEN alpha)
@@ -360,14 +283,12 @@ static void
 shallow_clean_rat(GEN v, long k0, long k1, long den, long bitprec)
 {
     long k, e;
-    GEN rnd;
     for(k=k0; k<=k1; k++)
     {
-        rnd = grndtoi(gmulgs(gel(v, k), den),&e);
+        GEN rnd = grndtoi(gmulgs(gel(v, k), den),&e);
         if (DEBUGLEVEL>1) pari_printf("[%Ps*%ld=%Ps",gel(v,k),den,rnd);
-        if (cmpis(rnd,1)>1) e -= expi(rnd);
         if (DEBUGLEVEL>1) pari_printf("..e=%ld|prec=%ld]",e,bitprec);
-        if (e > -10 || e > -bitprec + 30)
+        if (e > -10)
             pari_err_BUG("gcharinit, non rational entry");
         gel(v, k) = gdivgs(rnd,den);
     }
@@ -543,9 +464,10 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 {
   pari_sp av = avma;
   GEN nfs, zm, zmcyc, clgen, S, valS, sfu, sunits, fu;
-  GEN fa2, archp, z, m, v0, mm, m_inv, C, gc, cyc;
-  long n, k, r1, r2, ns, nc, nf, nm, order, ncm=0;
-  long bitprec = prec2nbits(prec);
+  GEN fa2, archp, z, m, v0, mm, m_inv = NULL, C, gc, cyc;
+  GEN c;
+  long n, k, r1, r2, ns, nc, nf, nm;
+  long order, ncm=0;
 
   /* impose that we have fundamental units */
   bnf = bnfinit0(bnf, 1, NULL, prec);
@@ -583,123 +505,148 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   z = bnf_get_tuU(bnf);
   //pari_printf("tu\n");
 
-  /* make big matrix */
   nfs = bnf_get_nf(bnf);
-  r1 = nf_get_r1(nfs);
-  r2 = nf_get_r2(nfs);
+  nf_get_sign(nfs, &r1, &r2);
   n = r1+2*r2;
   ns = lg(S) - 1;
   nf = r1+r2-1;
   nc = lg(zmcyc) - 1;
   nm = ns+nc+n; // ns + nc + r1 + r2 + r2
-  //pari_printf("nxx\n");
+   
+  /* recompute until right precision */
+  c = getrand();
+  do {
 
-  if (DEBUGLEVEL>2) pari_printf("start matrix m\n");
-  m = cgetg(nm + 1, t_MAT);
-  for(k=1;k<=ns;k++) /* Lambda_S, s-units */
-      gel(m, k)      = gchar_nflog(bnf,zm,S,gel(sunits,k),prec);
-  for(k=1;k<=nf;k++) /* Lambda_f, fundamental units */
-      gel(m,ns+k)    = gchar_nflog(bnf,zm,S,gel(fu,k),prec);
-  for(k=1;k<=nc;k++) /* Gamma, structure of (Z/m)* */
-  {
-      C = zerocol(nm);
-      gel(C, ns+k) = gel(zmcyc, k);
-      gel(m, ns+nf+k) = C;
-  }
-                     /* zeta, root of unity */
-  gel(m, ns+nf+nc+1) = gchar_nflog(bnf,zm,S,z,prec);
-  shallow_clean_rat(gel(m, ns+nf+nc+1), 1, nm, order, bitprec);
-  for(k=1;k<=r2;k++) /* embed Z^r_2 */
-  {
-      C = zerocol(nm);
-      gel(C, ns+nc+r1+r2+k) = gen_1;
-      gel(m, ns+nf+nc+1+k) = C;
-  }
+    pari_sp av1 = avma;
+    long bitprec = prec2nbits(prec);
 
-  if (DEBUGLEVEL>0) { pari_printf("matrix m ="); outmat(gcopy(m)); }
-  /* HNF reduce */
-  if (nc)
-  {
-      /* keep steps 1&2 to make sure we have zeta_m */
-      m = gmul(m, hnf_block(m, ns,nc, ns+nf,nc+1));
-      if (DEBUGLEVEL>1) { pari_printf("step 1 ->"); outmat(m); }
-      m = gmul(m, hnf_block(m, ns,nc, ns,nf+nc));
-      if (DEBUGLEVEL>1) { pari_printf("step 2 ->"); outmat(m); }
-  }
-  if (r2)
-  {
-    m = gmul(m, hnf_block(m, ns+nc+r1+r2,r2, ns+nc+r1+r2-1,r2+1));
-    if (DEBUGLEVEL>1) { pari_printf("step 3 ->"); outmat(m); }
-  }
-  /* remove last column */
-  setlg(m, nm);
-  if (DEBUGLEVEL>1) { pari_printf("remove last col ->"); outmat(m); }
+    /* a) make big matrix */
 
-  if (cm)
-  {
-      GEN v, Nargs;
-      /* reduce on Norm arguments */
-      v = cm_select(bnf, cm, prec);
-      if (DEBUGLEVEL>1) { pari_printf("cm_select ->"); outmat(v); }
-      ncm = nbrows(v);
-      Nargs = gmul(v, rowslice(m, nc+ns+r1+r2+1, nm));
-      if (DEBUGLEVEL>1) { pari_printf("Nargs ->"); outmat(Nargs); }
-      Nargs = ground(gmulgs(Nargs, 2 * order));
-      if (DEBUGLEVEL>1) { pari_printf("rounded Nargs ->"); outmat(Nargs); }
-      m = gmul(m, hnf_block(Nargs, 0, ncm, ns+nc, r1+2*r2-1));
-      if (DEBUGLEVEL>1) { pari_printf("after cm reduction ->"); outmat(m); }
-  }
+    if (DEBUGLEVEL>2) pari_printf("start matrix m\n");
+    m = cgetg(nm + 1, t_MAT);
+    for(k=1;k<=ns;k++) /* Lambda_S, s-units */
+        gel(m, k)      = gchar_nflog(bnf,zm,S,gel(sunits,k),prec);
+    for(k=1;k<=nf;k++) /* Lambda_f, fundamental units */
+        gel(m,ns+k)    = gchar_nflog(bnf,zm,S,gel(fu,k),prec);
+    for(k=1;k<=nc;k++) /* Gamma, structure of (Z/m)* */
+    {
+        C = zerocol(nm);
+        gel(C, ns+k) = gel(zmcyc, k);
+        gel(m, ns+nf+k) = C;
+    }
+                       /* zeta, root of unity */
+    gel(m, ns+nf+nc+1) = gchar_nflog(bnf,zm,S,z,prec);
+    shallow_clean_rat(gel(m, ns+nf+nc+1), 1, nm, order, bitprec);
+    for(k=1;k<=r2;k++) /* embed Z^r_2 */
+    {
+        C = zerocol(nm);
+        gel(C, ns+nc+r1+r2+k) = gen_1;
+        gel(m, ns+nf+nc+1+k) = C;
+    }
+  
+    if (DEBUGLEVEL>0) { pari_printf("matrix m ="); outmat(gcopy(m)); }
 
-  /* apply LLL on Lambda_m */
-  /*
-  m = gmul(m, lll_block(m, ns+nc,r1+2*r2, ns+nc, r1+r2-1));
-  if (DEBUGLEVEL>1) { pari_printf("after LLL reduction ->"); outmat(m); }
-  */
+    /* b) do HNF reductions */
 
-  /* insert v0 at column ns+nc+r1+r2, or last column if cm */
-  v0 = vec01(nm, ns+nc+1, ns+nc+r1+r2);
-  mm = cm ? shallowmatinsert(m, v0, nm) : shallowmatinsert(m, v0, ns+nc+r1+r2);
-  if (DEBUGLEVEL>0) { pari_printf("add v0 ->"); outmat(mm); }
+    if (nc)
+    {
+        /* keep steps 1&2 to make sure we have zeta_m */
+        m = gmul(m, hnf_block(m, ns,nc, ns+nf,nc+1));
+        if (DEBUGLEVEL>1) { pari_printf("step 1 ->"); outmat(m); }
+        m = gmul(m, hnf_block(m, ns,nc, ns,nf+nc));
+        if (DEBUGLEVEL>1) { pari_printf("step 2 ->"); outmat(m); }
+    }
+    if (r2)
+    {
+      m = gmul(m, hnf_block(m, ns+nc+r1+r2,r2, ns+nc+r1+r2-1,r2+1));
+      if (DEBUGLEVEL>1) { pari_printf("step 3 ->"); outmat(m); }
+    }
+    /* remove last column */
+    setlg(m, nm);
+    if (DEBUGLEVEL>1) { pari_printf("remove last col ->"); outmat(m); }
+  
+    if (cm)
+    {
+        GEN v, Nargs;
+        /* reduce on Norm arguments */
+        v = cm_select(bnf, cm, prec);
+        if (DEBUGLEVEL>1) { pari_printf("cm_select ->"); outmat(v); }
+        ncm = nbrows(v);
+        Nargs = gmul(v, rowslice(m, nc+ns+r1+r2+1, nm));
+        if (DEBUGLEVEL>1) { pari_printf("Nargs ->"); outmat(Nargs); }
+        Nargs = ground(gmulgs(Nargs, 2 * order));
+        if (DEBUGLEVEL>1) { pari_printf("rounded Nargs ->"); outmat(Nargs); }
+        m = gmul(m, hnf_block(Nargs, 0, ncm, ns+nc, r1+2*r2-1));
+        if (DEBUGLEVEL>1) { pari_printf("after cm reduction ->"); outmat(m); }
+    }
+  
+    /* apply LLL on Lambda_m */
+    /*
+    m = gmul(m, lll_block(m, ns+nc,r1+2*r2, ns+nc, r1+r2-1));
+    if (DEBUGLEVEL>1) { pari_printf("after LLL reduction ->"); outmat(m); }
+    */
+  
+ 
+    /* c) transpose inverse */
 
-  /* transpose inverse */
-  mm = gtrans(mm);
-  if (DEBUGLEVEL>1) { pari_printf("transposed ->"); outmat(mm); }
+    /* insert v0 at column ns+nc+r1+r2, or last column if cm */
+    v0 = vec01(nm, ns+nc+1, ns+nc+r1+r2);
+    mm = cm ? shallowmatinsert(m, v0, nm) : shallowmatinsert(m, v0, ns+nc+r1+r2);
+    if (DEBUGLEVEL>0) { pari_printf("add v0 ->"); outmat(mm); }
+ 
+    mm = gtrans(mm);
+    if (DEBUGLEVEL>1) { pari_printf("transposed ->"); outmat(mm); }
+  
+    //pari_printf("norm: %Ps", gnorml2(gmul(mm,ginv(mm))));
+  
+  #if 1
+    m_inv = RgM_inv(mm);
+  #else
+    m_inv = gchar_mat_dual(mm, ns, nc, r1, r2, nm, cm);
+  #endif
+  
+    if (DEBUGLEVEL>0) { pari_printf("inverse: %Ps\n",m_inv);}
+  
+    /* remove v0 */
+    m_inv = cm ? vecsplice(m_inv, nm) : vecsplice(m_inv, nm-r2);
+    if (DEBUGLEVEL>0) { pari_printf("v0 removed"); outmat(m_inv); }
 
-  //pari_printf("norm: %Ps", gnorml2(gmul(mm,ginv(mm))));
+    m_inv = gtrans(m_inv);
+  
+    /* d) clean rationals */
+  
+    if (nc)
+    {
+        /* reduce mod exponent of the group, could reduce on each component */
+        long k, expo = itos(glcm0(zmcyc,NULL));
+        for(k=1;k<=nc;k++)
+            shallow_clean_rat(gel(m_inv, ns+k), 1, nm - 1, expo, bitprec);
+    }
+    if (DEBUGLEVEL>0) { pari_printf("cyc cleaned"); outmat(gtrans(m_inv)); }
+    if (cm)
+    {
+        long i, j, k;
+        for(k=1;k<=r2;k++) shallow_clean_rat(gel(m_inv,nm-k+1),1,nm-1,1,bitprec);
+        for(i=1;i<=r1+r2;i++)
+            for(j=1;j<=ncm;j++)
+                gcoeff(m_inv,ns+nc+j,ns+nc+i) = gen_0;
+    }
+    //m_inv = gtrans(m_inv);
+    if (DEBUGLEVEL>0) { pari_printf("cm cleaned"); outmat(gtrans(m_inv)); }
 
-#if 1
-  m_inv = RgM_inv(mm);
-#else
-  m_inv = gchar_mat_dual(mm, ns, nc, r1, r2, nm, cm);
-#endif
+    /* enough precision? */
+    if (gexpo(gnorml2(gsub(gmul(m_inv, m),gen_1)))>-bitprec+10)
+    {
+        m_inv = NULL;
+        if (DEBUGLEVEL) pari_warn(warnprec,"gcharinit",prec);
+        set_avma(av1); bnf = bnfnewprec_shallow(bnf,prec); setrand(c);
+    }
 
-  if (DEBUGLEVEL>0) { pari_printf("inverse"); outmat(m_inv); }
+  } while (m_inv == NULL);
 
-  /* remove v0 */
-  m_inv = cm ? vecsplice(m_inv, nm) : vecsplice(m_inv, nm-r2);
-  if (DEBUGLEVEL>0) { pari_printf("v0 removed"); outmat(m_inv); }
-
-  /* clean rationals */
-
-  m_inv = gtrans(m_inv);
-  if (nc)
-  {
-      /* reduce mod exponent of the group, could reduce on each component */
-      long k, expo = itos(glcm0(zmcyc,NULL));
-      for(k=1;k<=nc;k++)
-          shallow_clean_rat(gel(m_inv, ns+k), 1, nm - 1, expo, bitprec);
-  }
-  if (DEBUGLEVEL>0) { pari_printf("cyc cleaned"); outmat(gtrans(m_inv)); }
-  if (cm)
-  {
-      long i, j, k;
-      for(k=1;k<=r2;k++) shallow_clean_rat(gel(m_inv,nm-k+1),1,nm-1,1,bitprec);
-      for(i=1;i<=r1+r2;i++)
-          for(j=1;j<=ncm;j++)
-              gcoeff(m_inv,ns+nc+j,ns+nc+i) = gen_0;
-  }
-  //m_inv = gtrans(m_inv);
-  if (DEBUGLEVEL>0) { pari_printf("cm cleaned"); outmat(gtrans(m_inv)); }
+  /* normalize characters */
+  for(k = 1; k <= ns+nc; k++)
+      gel(m_inv, k) = gfrac(gel(m_inv, k));
 
   /* reduce torsion */
   cyc = cgetg(ns+nc+1, t_VECSMALL);
@@ -710,7 +657,8 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
       /* TODO: SNF reduce instead */
       for(k = 1; k <= ns+nc; k++)
       {
-          GEN d = denominator(gel(m_inv, k), NULL);
+          GEN d;
+          d = denominator(gel(m_inv, k), NULL);
           cyc[k] = itou(d);
       }
       m_inv = gtrans(m_inv);
@@ -741,64 +689,6 @@ check_gchar_group(GEN gc)
         pari_err_TYPE("gchar group", gc);
     checkbnf(gchar_get_bnf(gc));
     check_localstar(gchar_get_zm(gc));
-}
-
-static int
-gchar_is_number(GEN gc, GEN chi)
-{
-    return (typ(chi) == t_VECSMALL && lg(chi)-1 == nbrows(gchar_get_basis(gc)));
-}
-
-static int
-gchar_is_expo(GEN gc, GEN chi)
-{
-    return (typ(chi) == t_VEC &&
-            (lg(chi) == lg(gchar_get_basis(gc)) ||
-             lg(chi) == lg(gchar_get_basis(gc))+1));
-}
-
-/* check gchar is compatible, do not normalize (see gchar_normalize) */
-static GEN
-check_gchar(GEN gc, GEN chi)
-{
-    GEN basis;
-    check_gchar_group(gc);
-    basis = gchar_get_basis(gc);
-    if (gchar_is_number(gc,chi))
-        return gmul(vecsmall_to_vec(chi),basis);
-    else if (gchar_is_expo(gc,chi))
-        return chi;
-    else
-        pari_err_TYPE("gchar", chi);
-    return NULL;
-}
-
-/* receive a char and return the normalized exponent part (forget the number)  */
-static GEN
-gchar_normalize(GEN gc, GEN chi, GEN * w2)
-{
-    long i, ns, nc, nm, lc;
-    chi = check_gchar(gc,chi);
-    ns = gchar_get_ns(gc);
-    nc = gchar_get_nc(gc);
-    nm = gchar_get_nm(gc);
-    lc = lg(chi) - 1;
-    if (lc <= nm)
-    {
-        *w2 = gen_0;
-        chi = gtovec0(chi,nm);
-    }
-    else if (lc == nm+1)
-    {
-        *w2 = gel(chi, nm+1);
-        chi = vecslice(chi,1,nm);
-    }
-    else
-        pari_err_TYPE("gchar", chi);
-    /* take exponents mod Z */
-    for (i = 1; i <= ns+nc; i++)
-        gel(chi,i) = gfrac(gel(chi,i));
-    return chi;
 }
 
 /* basis of algebraic characters  */
@@ -851,6 +741,150 @@ gchar_algebraic(GEN gc)
   return gerepilecopy(av, basis);
 }
 
+/*********************************************************************/
+/*                                                                   */
+/*                          CHARACTERS                               */
+/*                                                                   */
+/*********************************************************************/
+
+static int
+gchar_is_number(GEN gc, GEN chi)
+{
+    return (typ(chi) == t_VECSMALL &&
+            lg(chi)-1 == nbrows(gchar_get_basis(gc)));
+}
+
+static int
+gchar_is_expo(GEN gc, GEN chi)
+{
+    return (typ(chi) == t_VEC &&
+            (lg(chi) == lg(gchar_get_basis(gc)) ||
+             lg(chi) == lg(gchar_get_basis(gc))+1));
+}
+
+/* check gchar is compatible, do not normalize (see gchar_normalize) */
+static GEN
+check_gchar(GEN gc, GEN chi)
+{
+    GEN basis;
+    check_gchar_group(gc);
+    basis = gchar_get_basis(gc);
+    if (gchar_is_number(gc,chi))
+        return gmul(vecsmall_to_vec(chi),basis);
+    else if (gchar_is_expo(gc,chi))
+        return chi;
+    else
+        pari_err_TYPE("gchar", chi);
+    return NULL;
+}
+
+/* receive a char and return the normalized exponent part (forget the number)  */
+static GEN
+gchar_normalize(GEN gc, GEN chi, GEN * w2)
+{
+    long i, ns, nc, nm, lc;
+    chi = check_gchar(gc,chi);
+    ns = gchar_get_ns(gc);
+    nc = gchar_get_nc(gc);
+    nm = gchar_get_nm(gc);
+    lc = lg(chi) - 1;
+    if (lc <= nm)
+    {
+        if (w2) *w2 = gen_0;
+        chi = gtovec0(chi,nm);
+    }
+    else if (lc == nm+1)
+    {
+        if (w2) *w2 = gel(chi, nm+1);
+        chi = vecslice(chi,1,nm);
+    }
+    else
+        pari_err_TYPE("gchar", chi);
+    /* take exponents mod Z */
+    for (i = 1; i <= ns+nc; i++)
+        gel(chi,i) = gfrac(gel(chi,i));
+    return chi;
+}
+
+/* chip has ncp = #zm[1][i].cyc components */
+static GEN
+conductor_expo_pr(GEN nf, GEN gens_fil, GEN chip)
+{
+    long i;
+    for (i = lg(gens_fil) - 1; i > 0; i--)
+    {
+        long j;
+        GEN gens = gel(gens_fil, i);
+        for (j = 1; j < lg(gens); j++)
+        {
+            GEN v = gmul(chip, gel(gens, j));
+            if (denom_i(v) != gen_1)
+                return stoi(i);
+        }
+    }
+    return gen_0;
+}
+
+/* assume chi as exponents */
+static GEN
+gchar_conductor_f(GEN gc, GEN chi)
+{
+    GEN nf, zm, expo, Lsprk, ufil, famod;
+    long i, np, ns, ic;
+    pari_sp av = avma;
+    nf = checknf(gchar_get_bnf(gc));
+    if (gchar_get_nc(gc) == 0)
+        return gen_1;
+    zm = gchar_get_zm(gc);
+    ns = gchar_get_ns(gc);
+    Lsprk = locs_get_Lsprk(zm);
+    ufil = locs_get_Lgenfil(zm);
+    famod = locs_get_famod(zm);
+    np = lg(Lsprk) - 1;
+    expo = cgetg(np + 1, t_VEC);
+    for (i = 1, ic = ns; i <= np ; i++)
+    {
+        long ncp;
+        GEN sprk, gens, chip;
+        sprk = gel(Lsprk, i);
+        gens = gel(ufil, i);
+        ncp = lg(sprk_get_cyc(sprk)) - 1;
+        chip = vecslice(chi, ic + 1, ic + ncp);
+        gel(expo, i) = conductor_expo_pr(nf, gens, chip);
+        ic += ncp;
+    }
+    famod = mkmat2(gel(famod,1),expo);
+    return gerepilecopy(av, idealfactorback(nf, famod, NULL, 0)); /* red = 0 */
+}
+
+/* ={sigma} s.t. k_sigma = 1 */
+static GEN
+gchar_conductor_oo(GEN gc, GEN chi)
+{
+    long ns, nc, noo, i;
+    GEN k_real, chi_oo, moo, den;
+    ns = gchar_get_ns(gc);
+    nc = gchar_get_nc(gc);
+    moo = locs_get_m_infty(gchar_get_zm(gc));
+    noo = lg(moo)-1;
+    k_real = vecslice(chi, ns+nc-noo+1, ns+nc);
+    chi_oo = zerovec(gchar_get_r1(gc));
+    for (i=1; i<=noo; i++)
+    {
+      den = Q_denom(gel(k_real,i));
+      if (den && !equali1(den)) gel(chi_oo, moo[i]) = gen_1;
+    }
+    return chi_oo;
+}
+
+GEN
+gchar_conductor(GEN gc, GEN chi)
+{
+    pari_sp av = avma;
+    chi = gchar_normalize(gc, chi, NULL);
+    return gerepilecopy(av, mkvec2(gchar_conductor_f(gc, chi), gchar_conductor_oo(gc, chi)));
+}
+
 /*******************************************************************/
 /*                                                                 */
 /*                EVALUATION OF CHARACTERS                         */
@@ -897,7 +931,6 @@ gchar_equal(GEN gc, GEN chi1, GEN chi2)
     GEN w2, chi = gchar_normalize(gc,gsub(chi1,chi2),&w2);
     return (w2 == gen_0) && ZV_equal0(chi);
 }
-
 
 /* if flag = 1 -> value in C, flag = 0 -> value in R/Z */
 GEN
@@ -999,7 +1032,6 @@ gchar_next(GEN gc, GEN chi)
     }
     return gerepilecopy(av, index);
 }
-
 
 /*******************************************************************/
 /*                                                                 */
