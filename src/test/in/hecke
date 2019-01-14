@@ -505,5 +505,4 @@ G = gcharinit(bnf,N);
 pol = x^12 + 8*x^10 + 6*x^8 - 268*x^6 - 1438*x^4 - 3420*x^2 - 3078;
 bnf = bnfinit(pol);
 g = gcharinit(bnf,1);
-/* FAILS */
-\\g = gcharinit(bnf,2*3*7);
+g = gcharinit(bnf,2*3*7);

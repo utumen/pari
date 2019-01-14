@@ -604,6 +604,8 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   #else
     m_inv = gchar_mat_dual(mm, ns, nc, r1, r2, nm, cm);
   #endif
+    if (!m_inv)
+        goto PRECPB;
   
     if (DEBUGLEVEL>1) { pari_printf("inverse: %Ps\n",m_inv);}
   
