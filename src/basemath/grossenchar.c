@@ -280,17 +280,17 @@ embedcol(GEN v, long size, long shift)
    prec is used to check we do not squash non int
  */
 static void
-shallow_clean_rat(GEN v, long k0, long k1, long den, long bitprec)
+shallow_clean_rat(GEN v, long k0, long k1, GEN den, long bitprec)
 {
     long k, e;
     for(k=k0; k<=k1; k++)
     {
-        GEN rnd = grndtoi(gmulgs(gel(v, k), den),&e);
-        if (DEBUGLEVEL>1) pari_printf("[%Ps*%ld=%Ps",gel(v,k),den,rnd);
+        GEN rnd = grndtoi(gmul(gel(v, k), den),&e);
+        if (DEBUGLEVEL>1) pari_printf("[%Ps*%Ps=%Ps",gel(v,k),den,rnd);
         if (DEBUGLEVEL>1) pari_printf("..e=%ld|prec=%ld]",e,bitprec);
         if (e > -10)
             pari_err_BUG("gcharinit, non rational entry");
-        gel(v, k) = gdivgs(rnd,den);
+        gel(v, k) = gdiv(rnd,den);
     }
 }
 
@@ -536,7 +536,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
     }
                        /* zeta, root of unity */
     gel(m, ns+nf+nc+1) = gchar_nflog(bnf,zm,S,z,prec);
-    shallow_clean_rat(gel(m, ns+nf+nc+1), 1, nm, order, bitprec);
+    shallow_clean_rat(gel(m, ns+nf+nc+1), 1, nm, stoi(order), bitprec);
     for(k=1;k<=r2;k++) /* embed Z^r_2 */
     {
         C = zerocol(nm);
@@ -622,16 +622,17 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   
     if (nc)
     {
-        /* reduce mod exponent of the group, could reduce on each component */
-        long k, expo = itos(glcm0(zmcyc,NULL));
+        /* reduce mod exponent of the group, TODO could reduce on each component */
+        long k;
+        GEN expo = glcm0(zmcyc,NULL);
         for(k=1;k<=nc;k++)
-            shallow_clean_rat(gel(m_inv, ns+k), 1, nm - 1, expo, bitprec);
+            shallow_clean_rat(gel(m_inv, ns+k), 1, nm - 1, /*zmcyc[k]*/ expo, bitprec);
     }
     if (DEBUGLEVEL>1) { pari_printf("cyc cleaned"); outmat(gtrans(m_inv)); }
     if (cm)
     {
         long i, j, k;
-        for(k=1;k<=r2;k++) shallow_clean_rat(gel(m_inv,nm-k+1),1,nm-1,1,bitprec);
+        for(k=1;k<=r2;k++) shallow_clean_rat(gel(m_inv,nm-k+1),1,nm-1,gen_1,bitprec);
         for(i=1;i<=r1+r2;i++)
             for(j=1;j<=ncm;j++)
                 gcoeff(m_inv,ns+nc+j,ns+nc+i) = gen_0;

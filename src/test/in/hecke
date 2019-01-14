@@ -501,8 +501,21 @@ N = (2*3*7*11)^2;
 G = gcharinit(bnf,N);
 
 /* larger fields */
-/* clno = 5, r2 = 5 */
+/* r2 = 5, clno = 5 */
 pol = x^12 + 8*x^10 + 6*x^8 - 268*x^6 - 1438*x^4 - 3420*x^2 - 3078;
 bnf = bnfinit(pol);
 g = gcharinit(bnf,1);
 g = gcharinit(bnf,2*3*7);
+/* r2 = 4, clno = 3 */
+pol = x^8 - 3*x^5 - x^4 + 8*x^2 - 10*x + 6;
+bnf = bnfinit(pol);
+g = gcharinit(bnf,1);
+g = gcharinit(bnf,3^4*117*1009);
+/* r2 = 8, clno = 16 */
+\\ WARNING.... LONG
+pol = x^20 - 4*x^19 + 2*x^18 + 12*x^17 - 248*x^16 + 577*x^15 - 2210*x^14 + 4900*x^13 - 1187*x^12 + 7487*x^11 + 23396*x^10 - 53786*x^9 - 64916*x^8 - 97158*x^7 - 267387*x^6 + 221033*x^5 + 460138*x^4 + 9786*x^3 + 481572*x^2 + 115934*x - 511901;
+bnf = bnfinit(pol);
+p5 = idealprimedec(bnf,5)[1];
+p101 = idealprimedec(bnf,101)[1];
+g = gcharinit(bnf,[p5,[0,0,0,0]]);
+g = gcharinit(bnf,[[p5,1;p101,3],[0,1,0,1]]);
