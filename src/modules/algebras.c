@@ -1423,7 +1423,7 @@ col2matstd(GEN C, long n, long e, long d, long v)
  * with k invertible mod e (which is not semisimple if e>1) and q = p^n.
  * The Hasse invariant of the algebra in char. 0 is h/e in Q/Z where hk=1 mod e.
  * Output: [Vecsmall([n,e,h,d]),map,mapi] where map: A -> std, mapi: std -> A.
- * Standard basis of std: E_{i1,i2}*Pi^i3*a^i4 = b_{i4+ne(i3+e(i2+d*i1))}
+ * Standard basis of std: E_{i1+1,i2+1}*Pi^i3*a^i4 = b_{i4+ne(i3+e(i2+d*i1)+1)}
  */
 /* TODO output with POL, not FFELT ; internal algsplit also with POL output  */
 GEN
