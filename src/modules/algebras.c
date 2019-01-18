@@ -1597,6 +1597,8 @@ alg_standard(GEN al, long v)
   gel(pipow,1) = piD;
   for (i=2; i<e; i++)
     gel(pipow,i) = algmul(al,gel(pipow,i-1), piD);
+  for (i=1; i<e; i++)
+    gel(pipow,i) = algbasismultable(al, gel(pipow,i));
   splinvC = FpM_mul(liftC,splinv,p);
   ne2 = ne*e;
   mapi = cgetg(N+1,t_MAT);
@@ -1605,9 +1607,10 @@ alg_standard(GEN al, long v)
     ispl = (i/ne2)*ne + (i%ne) + 1;
     ipi = (i/ne)%e;
     if (ipi==0) x = gel(splinvC, ispl);
-    else        x = algmul(al, gel(pipow,ipi), gel(splinvC,ispl));
+    else        x = FpM_FpC_mul(gel(pipow,ipi), gel(splinvC,ispl), p);
     gel(mapi,i+1) = x;
   }
+  pari_printf("isomorphism constructed\n");
 
   /* invert isomorphism */
   map = FpM_inv(mapi,p);
