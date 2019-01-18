@@ -1423,6 +1423,7 @@ col2matstd(GEN C, long n, long e, long d, long v)
  * with k invertible mod e (which is not semisimple if e>1) and q = p^n.
  * The Hasse invariant of the algebra in char. 0 is h/e in Q/Z where hk=1 mod e.
  * Output: [Vecsmall([n,e,h,d]),map,mapi] where map: A -> std, mapi: std -> A.
+ * Standard basis of std: E_{i1,i2}*Pi^i3*a^i4 = b_{i4+ne(i3+e(i2+d*i1))}
  */
 /* TODO output with POL, not FFELT ; internal algsplit also with POL output  */
 GEN
@@ -1502,27 +1503,19 @@ alg_standard(GEN al, long v)
   projC = FpM_mul(proj, C, p);
   liftC = FpM_mul(C,FpM_inv(projC, p),p);
   if (!liftC) pari_err_BUG("alg_standard (3)");
-  //pari_printf("liftC:\n%Pd\n", liftC);
-  //pari_printf("liftC: %d cols %d rows\n", lg(liftC)-1, lg(gel(liftC,1))-1);
 
   /* compute generators of M_d(F_p) in C */
   genmat = zerovec(2);
   if (d>1) /* TODO skip more if d==1, keep for checking at the moment */
   {
+    /* two matrices that generate M_d(F_q) as an F_q-algebra */
     /* permutation matrix of the cycle (1,...,d) */
-    //pari_printf("lg(splinv)=%d\n", lg(splinv));
-    //pari_printf("1+ne*(d-1)=%d\n",1+ne*(d-1));
     m = gel(splinv,1+ne*(d-1)); // 1 + ne * (0*d + d-1)
-    for (i=1; i<d; i++)
-    {
-      //pari_printf("i=%d  1+ne*(i*d + i-1)=%d\n", i, 1+ne*(i*d + i-1));
-      m = FpC_add(m,gel(splinv,1+ne*(i*d + i-1)),p);
-    }
+    for (i=1; i<d; i++) m = FpC_add(m,gel(splinv,1+ne*(i*d + i-1)),p);
     m = FpM_FpC_mul(liftC,m,p);
     pari_printf("m = %Ps\n", lift(gmul(mkintmod(gen_1,p),gmul(spl,gmul(proj,m)))));
     gel(genmat,1) = m;
     /* matrix E_{2,2} */
-    //pari_printf("1+ne*(d+1)=%d\n", 1+ne*(d+1));
     m = gel(splinv,1+ne*(d+1));
     m = FpM_FpC_mul(liftC,m,p);
     pari_printf("m = %Ps\n", lift(gmul(mkintmod(gen_1,p),gmul(spl,gmul(proj,m)))));
@@ -1535,7 +1528,6 @@ alg_standard(GEN al, long v)
   }
 
   /* compute D, al ~= M_d(D) */
-  //pari_printf("computing centraliser\ngenmat=%Ps\n", genmat);
   D = algcentralizer(al, genmat);
   pari_printf("dim D = %d\n", lg(D)-1);
   if (lg(D)-1 != n*e*e) pari_err_BUG("alg_standard (4)");
@@ -1561,18 +1553,13 @@ alg_standard(GEN al, long v)
   Fka = Fa;
   x = algmul(al, alpha, piD);
   x = ZC_hnfrem(x, JD2hnf);
-  //pari_printf("alpha*Pi = %Ps, in D? %d in JD? %d\n", x, FpM_FpC_invimage(D,x,p)!=NULL, FpM_FpC_invimage(JD,x,p)!=NULL);
   for (k=1; k<e; k++)
   {
-    //pari_printf("k=%d F^k(a)=%Ps\n", k, Fka);
     if (ugcd(k,e)==1)
     {
       Fkalpha = algpoleval(al,Fka,alpha);
-      //pari_printf("F^k(alpha)=%Ps, in D? %d in JD? %d\n", Fkalpha, FpM_FpC_invimage(D,Fkalpha,p)!=NULL, FpM_FpC_invimage(JD,Fkalpha,p)!=NULL);
-      //y = algmul(al, Fkalpha, piD);
       y = algmul(al, piD, Fkalpha);
       y = ZC_hnfrem(y, JD2hnf);
-      //pari_printf("Pi*F^k(alpha)=%Ps, in D? %d in JD? %d\n", y, FpM_FpC_invimage(D,y,p)!=NULL, FpM_FpC_invimage(JD,y,p)!=NULL);
       if (gequal(x,y)) break;
     }
     if (k==e-1) pari_err_BUG("alg_standard (8)");
