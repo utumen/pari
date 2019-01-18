@@ -1,0 +1,28 @@
+
+
+interface gp
+
+[ ] gcharinit(bnf,ideal,{cm})
+[ ] gcharalgebraic
+[ ] gcharconductor
+[ ] gcharideallog
+[ ] gchardecompose(g,chi,pr ou vecsmall(i)) 1<=i<=r1+r2
+[ ] utiliser chareval
+
+? changer corps via trace et norm
+? equiv bnrgaloismatrix, bnrgaloisapply
+
+libpari
+
+[ ] exporter checkgchar
+[ ] ne calculer que le log fini pour un caractere d'ordre fini
+
+doc
+[ ] modifier nfrefcard
+
+
+Future
+
+[ ] gchar = identification de caractères, cf bnrchar
+
+[ ] bnrrootno
