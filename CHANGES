@@ -18,6 +18,8 @@ BA    9- ffinvmap(m) could SEGV on bad input                              [F59]
      12- zeta''(0): all precision lost [more generally f'...'(n quotes)
         imprecise in the neighbourhood of 0, while derivnum(,n) was OK]   [F62]
      13- poldiscfactors(x^0) -> division by 0                             [F64]
+     14- factormod(x^3+1,[y^2+1,2]) -> SEGV                               [F65]
+     15- factormod(x^3+1,[y^2+1,5]) -> weird error message                [F66]
 
 Done for version 2.11.1 (released 1/12/2018):
   Fixed
