@@ -1504,11 +1504,10 @@ alg_standard(GEN al, long v)
   liftC = FpM_mul(C,FpM_inv(projC, p),p);
   if (!liftC) pari_err_BUG("alg_standard (3)");
 
-  /* compute generators of M_d(F_p) in C */
+  /* compute generators (as F_p-algebra) of M_d(F_p) in C */
   genmat = zerovec(2);
   if (d>1) /* TODO skip more if d==1, keep for checking at the moment */
   {
-    /* two matrices that generate M_d(F_q) as an F_q-algebra */
     /* permutation matrix of the cycle (1,...,d) */
     m = gel(splinv,1+ne*(d-1)); // 1 + ne * (0*d + d-1)
     for (i=1; i<d; i++) m = FpC_add(m,gel(splinv,1+ne*(i*d + i-1)),p);
