@@ -8,8 +8,8 @@ Help: pclgpsubcyclo(p, f, {H = [1]}, {flag=3}): computes p-part of the
  output plus part if (flag&1)!=0.
  output minus part if (flag&2)!=0.
 Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
- of an abelian number field $F$ using an algorithm of Aoki and Fukuda
- (LNCS. vol.4076 (2006), pp.56--71),
+ of an abelian number field $F$ using an algorithm of M.~Aoki and T.~Fukuda
+ (LNCS. vol.4076, pp.56--71, 2006),
  where $F$ is the subfield  of $\Q(\zeta_f)$ corresponding the subgroup
  $H$ of $(\Z/f\Z)^{\times}$ and $p$ is an odd prime
  number not dividing $[F:\Q]$. The algorithm is independent of GRH.
@@ -55,16 +55,33 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
 
  32: To determine the group structure of $A_K^+$ for a cyclic subfield $K$
  of $F$ with conductor $f$, \kbd{pclgpsubcyclo}
- uses prime numbers $\ell$ which split completely in $K$ and satisfy
- further conditions. \kbd{pclgpsubcyclo} checks the conditions on $\ell\,$
- by factorizing $f$-th cyclotomic polynomial $\Phi_f(X)$ modulo $\ell\,$
- by default.  But it takes a long time for a large $f$.
- If an integral basis of $K$ is quickly calculated, one can use another
- method to verify the conditions on $\ell$. This \fl~forces
- \kbd{pclgpsubcyclo} to use an integral basis. This will be useful
- when $[K:\Q]$ is small and $f$ is large.
+ uses prime numbers $\ell$ which split completely in $K$ and
+ the cyclotomic unit
+ $$\xi=N_{\Q(\zeta_f)/K}(1-\zeta_f)\,.$$
+ By default, \kbd{pclgpsubcyclo} checks the conditions
+ on $\ell\,$ and $\xi$ with an appropriate method. If users pass this \fl,
+ then \kbd{pclgpsubcyclo} uses an integral basis of $K$ to check
+ the conditions.
+ This will be useful when $[K:\Q]$ is small.
 
- 64: \kbd{pclgpsubcyclo} chooses an efficient algorithm by default and
+ 64: If users pass this \fl, then \kbd{pclgpsubcyclo} checks the conditions
+ on $\ell$ and $\xi$ by factorizing $f$-th cyclotomic polynomial
+ $\Phi_f(X)$ modulo $\ell\,$.
+ This will be useful when $[K:\Q]$ is large and $f$ is small.
+
+ 128: For a generator $\sigma$ of $G(K/\Q)$, there exists a polynomial
+ $g(X)\in\Q[X]$ such that $\xi^{\sigma}=g(\xi)$.
+ If users pass this \fl, then \kbd{pclgpsubcyclo} computes $g(X)$ by
+ an algorithm of V.~Acciaro and J.~Kl\"uners
+ (Math. Comp. vol.68, pp.1179-1186, 1999)
+ and checks the conditions on $\ell$ and $\xi$ using $g(X)$.
+ In this case, an integal basis of $K$ is not computed.
+ This should be used only when both $[K:\Q]$ and $f$ are large.
+
+ 256: If users pass this \fl, then \kbd{pclgpsubcyclo} uses $\ell$
+ which satisfies $\ell\equiv 1\pmod{f}$. This \fl~should be the final trial.
+
+ 512: \kbd{pclgpsubcyclo} chooses an efficient algorithm by default and
  sometimes causes a lack of memory.
  If this bit is setted, \kbd{pclgpsubcyclo} tries to save
  memory at the cost of speed.
@@ -113,22 +130,6 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
  $F=\Q(\sqrt{36322}\,,\zeta_5)$. It is not easy to find
  generators of the subgroup $H$ corresponding to $F$.
  \kbd{ele2gen} helps to solve this problem.
- \bprog
- ? pclgpsubcyclo(5, 292120, [91, 41, 61], 11)
-   ***   at top-level: pclgpsubcyclo(5,292120,[91,41,61],11)
-   ***                 ^-------------------------------------
-   *** pclgpsubcyclo: the PARI stack overflows !
-   current stack size: 2000000000 (1907.349 Mbytes)
-   [hint] set 'parisizemax' to a non-zero value in your GPRC
- ? pclgpsubcyclo(5, 292120, [91, 41, 61], 11+32)
- time = 7,811 ms.
- %5 = [5, [2, [1, 1]], [2, [1, 1]], [4, 2], 5, 7]
- @eprog
- \noindent
- tries to compute $A_F$ for $p=5$ and $F=\Q(\sqrt{-14606}\,,\zeta_5)$.
- Running with usual \fl=11 failed after a long time. The \fl=11+32
- enables \kbd{pclgpsubcyclo} to determine $A_F^+\cong(\Z/5\Z)^2$ and
- $A_F^-\cong(\Z/5\Z)^2$.
  \bprog
  ? pclgpsubcyclo(107, 8*53^2, [16855, 1009])
  time = 28 ms.

@@ -21,7 +21,7 @@ Doc: computes Iwasawa $\lambda$-invariant $\lambda_p(k)=\lambda_p^-(k)$ of an
  This shows $\lambda_2(\Q(\sqrt{-11111}\,))=5$.
 
  For an odd $p$,
- \kbd{quadlambda} uses Gold's theorem
+ \kbd{quadlambda} uses R.~Gold's theorem
  (Acta Arith. vol.26 (1974), pp.21--32, vol.26 (1975), pp.233--240).
  Let $p^{e_n}$ denote $p$-part of the class number of $n$-th layer
  of the cyclotomic $\Z_p$-extension of $k$ and $\chi$ be the character
@@ -29,7 +29,7 @@ Doc: computes Iwasawa $\lambda$-invariant $\lambda_p(k)=\lambda_p^-(k)$ of an
  for some $n\geq 1$, then we have $\lambda_p(k)=e_n-e_{n-1}$.
  If $\chi(p)\ne 1$ and $e_n-e_{n-1}<\varphi(p^n)$
  for some $n\geq 1$, then we have $\lambda_p(k)=e_n-e_{n-1}$.
- When $\chi(p)\ne 0$, there is an algorithm of Gold
+ When $\chi(p)\ne 0$, there is an algorithm of R.~Gold
  (Pasific J. Math. vol.40 (1972), pp.83--88) computing $e_n$ which is
  much faster than \kbd{rcnsubcyclo}. When $\chi(p)=0$, \kbd{quadlambda}
  computes $e_n$ using the Stickelberger element which is slower than

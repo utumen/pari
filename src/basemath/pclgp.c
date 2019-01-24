@@ -122,10 +122,9 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /*
 #define DEBUGLEVEL 6
 #define VECSMALL_CHI
-#define USE_RGM_TO_FLM_SAFE
 #define USE_LLL_BASIS
+#define USE_GALOISSUBCYCLO
 */
-#define USE_RGM_TO_FLM_SAFE
 
 #define FpX_translate1(xi,p0) FpX_translate(xi,gen_1,p0)
 #define onevec(x) const_vec(x,gen_1)
@@ -138,14 +137,16 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define USE_MLL         (1L<<3)
 #define VERBOSE_BIT     (1L<<4)
 #define USE_BASIS       (1L<<5)
-#define SAVE_MEMORY     (1L<<6)
-#define DEBUG_BIT       (1L<<7)
-#define DEBUG1          (1L<<8)
-#define DEBUG2          (1L<<9)
-#define DEBUG3          (1L<<10)
-#define DEBUG4          (1L<<11)
+#define USE_FACTOR      (1L<<6)
+#define USE_GALOIS      (1L<<7)
+#define USE_F           (1L<<8)
+#define SAVE_MEMORY     (1L<<9)
+#define DEBUG_BIT       (1L<<10)
+#define DEBUG1          (1L<<11)
+#define DEBUG2          (1L<<12)
+#define DEBUG3          (1L<<13)
+#define DEBUG4          (1L<<14)
 
-#ifdef USE_RGM_TO_FLM_SAFE
 /* return NULL if A mod el does not exist */
 static GEN
 RgM_to_Flm_safe(GEN A, ulong el)
@@ -178,7 +179,35 @@ RgM_to_Flm_safe(GEN A, ulong el)
   }
   return a;
 }
-#endif
+
+/* return NULL if x mod el does not exist */
+static GEN
+RgX_to_Flx_safe(GEN x, ulong el)
+{
+  pari_sp av = avma;
+  long i, lx = lg(x);
+  GEN a = cgetg(lx, t_VECSMALL);
+  a[1]=((ulong)x[1])&VARNBITS;
+  for (i=2; i<lx; i++)
+  {
+     GEN z = gel(x, i);ulong z1, z2;
+     switch(typ(z))
+     {
+       case t_INT:
+         a[i] = umodiu(z, el);
+         break;
+       case t_FRAC:
+         z1 = umodiu(gel(z, 1), el);
+         if(z1==0) {a[i] = 0;break;}
+         z2 = umodiu(gel(z, 2), el);
+         if(z2) {a[i] = Fl_div(z1, z2, el);break;}
+         avma = av;return NULL;
+       default:
+         avma = av;return NULL;
+     }
+  }
+  return Flx_renormalize(a, lx);
+}
 
 static GEN
 ary2vec(long *C, long n)
@@ -296,10 +325,10 @@ ediff(ulong p, long m, ulong n, int *chi)
     long a=0, ipn=1, spn1=s%pn_1;
     for(i=0;i<p1;i++)
     {
-     if((j=zv_search(B,(y*gs[s+ipn])%d))<=0)
+     if((j=zv_search(B, (y*gs[s+ipn])%d))<=0)
         pari_err_BUG("zv_search failed\n");
      a+=A[j];
-     if((j=zv_search(B,(y*gs[spn1+ipn+phipn])%d))<=0)
+     if((j=zv_search(B, (y*gs[spn1+ipn+phipn])%d))<=0)
         pari_err_BUG("zv_search failed\n");
      a-=A[j];
      ipn+=pn;
@@ -761,7 +790,7 @@ static long
 FpXX_weier_deg(GEN pol)
 {
   long i, l = lg(pol);
-  for(i=2;i<l && lgpol(gel(pol,i))==0;i++);
+  for(i=2;i<l && lgpol(gel(pol, i))==0;i++);
   return (i<l)?i-2:-1;
 }
 
@@ -780,11 +809,11 @@ FpXX_to_FpX_check(GEN g, GEN p0, long d)
   z = cgetg(l,t_POL);z[1] = evalsigne(1) | evalvarn(0);
   for(i=2;i<l;i++)
   {
-   if(degpol(gel(g,i))>0) pari_err_BUG("FqX_norm failed\n");
+   if(degpol(gel(g, i))>0) pari_err_BUG("FqX_norm failed\n");
    /*
-   gel(z,i) = truecoeff(gel(g,i),0);
+   gel(z, i) = truecoeff(gel(g, i),0);
    */
-   gel(z,i) = constant_coeff(gel(g,i));
+   gel(z, i) = constant_coeff(gel(g, i));
   }
   if(FpX_weier_deg(z, p0) != d) pari_err_BUG("FqX_norm : wrong degree\n");
   return z ;
@@ -1861,30 +1890,32 @@ chk_el_real_f(GEN K, ulong p, ulong d_pow, ulong el, ulong j0)
   pari_sp av = avma;
   GEN TR = gel(K, 1), H1 = gel(K, 3), H1data = gel(H1, 2), H = gel(H1, 3);
   ulong d_K = H1data[1], f = H1data[2], h = H1data[3], g_K = H1data[5];
-  ulong  i, j, k, d = upowuu(p, d_pow), dp = d*p, *e_chi;
+  ulong  i, j, gi, d = upowuu(p, d_pow), dp = d*p, *e_chi;
   ulong g_el, z_f, flag = 0, el1f = (el-1)/f, el1dp = (el-1)/dp;
-  GEN vz;
+  GEN vz_f, xi_el = cgetg(d_K+1, t_VECSMALL);
 
   e_chi=(ulong *)stack_malloc(sizeof(long)*d_K);
   for(i=0;i<d_K;i++) e_chi[i]=umodiu(gel(TR, Fl_mul(i, j0, d_K)), dp);
   g_el = pgener_Fl(el);
   z_f = Fl_powu(g_el, el1f, el);
-  vz = Fl_powers(z_f, f-1, el);
+  vz_f = Fl_powers(z_f, f-1, el);
 
-  for(k=0;k<d_K;k++)
+  for (gi = 1, i = 0; i < d_K; i++)
   {
-    long x = 1;
-    for (i = 0; i < d_K; i++)
+    ulong x = 1;
+    for (j = 1; j <= h; j++)
     {
-      ulong gi = Fl_powu(g_K, i, f), x0 = 1, t;
-      for (j = 1; j <= h; j++)
-      {
-        ulong y = Fl_mul(H[j], gi, f);
-        x0 = Fl_mul(x0, vz[y+1]-1, el); /* vz[y+1] = z_f^y  */
-      }
-      t = Fl_powu(x0, e_chi[(i+k)%d_K], el);
-      x = Fl_mul(x, t, el);
+      ulong y = Fl_mul(H[j], gi, f);
+      x = Fl_mul(x, vz_f[1+y]-1, el); /* vz_f[1+y] = z_f^y  */
     }
+    gi = Fl_mul(gi, g_K, f);
+    xi_el[1+i] = x;  /* xi_el[1+i] = xi^{g_K^i} mod el */
+  }
+  for(i=0;i<d_K;i++)
+  {
+    ulong x = 1;
+    for(j=0;j<d_K;j++)
+      x = Fl_mul(x, Fl_powu(xi_el[1+j], e_chi[(i+j)%d_K], el), el);
     if ((x = Fl_powu(x, el1dp, el))!=1) flag = 1;
     if (Fl_powu(x, p, el)!=1) {avma = av;return 0;}
   }
@@ -1893,11 +1924,11 @@ chk_el_real_f(GEN K, ulong p, ulong d_pow, ulong el, ulong j0)
 }
 
 /*
-*  x=Tr_{Q(zeta_f)/K}(zeta_f)
-*  roots : conjugates of x
+*  theta = Tr_{Q(zeta_f)/K}(zeta_f)
+*  computes all conjugates of theta
 */
 static GEN
-get_roots(GEN K, long prec)
+theta_f_approx(GEN K, long prec)
 {
   pari_sp av = avma;
   GEN H1 = gel(K, 3), H1data = gel(H1, 2), H = gel(H1, 3);
@@ -1927,7 +1958,8 @@ check_prec(GEN T)
   {
     GEN z = gel(T, i);
     if(typ(z) == t_INT) continue;
-    if(300+expo(subri(z, roundr(z)))>0) return 0; /* more that 100 digits zero */
+    if(expo(z)>(lg(z)-2)*BITS_IN_LONG) return 0; /* insufficient precision */
+    if(300+expo(subri(z, roundr(z)))>0) return 0; /* err > 1/10^100 */
   }
   return 1;
 }
@@ -1951,32 +1983,39 @@ polish_roots(GEN Roots, GEN T, long prec)
 
 /*
 *  For a cyclic field K contained in Q(zeta_f),
-*  computes minimal polynomial T of x=Tr_{Q(zeta_f)/K}(zeta_f) over Q
-*  and conjugates of x.
+*  computes minimal polynomial T of theta=Tr_{Q(zeta_f)/K}(zeta_f) over Q
+*  and conjugates of theta.
 *
-*  Perhaps same as galoissubcyclo, but we need conjugates of x with
+*  Perhaps same as galoissubcyclo, but we need conjugates of theta with
 *  specified galois action.
 */
 static GEN
-get_T(GEN K)
+minpol_theta(GEN K)
 {
   pari_sp av = avma;
   long i, l, prec;GEN Roots, Roots2, T, T2;
   pari_timer ti;
 
   if (DEBUGLEVEL >= 6) timer_start(&ti);
-  for(prec=10;prec<100;prec<<=1)
+#ifdef USE_GALOISSUBCYCLO
+  GEN H1 = gel(K, 3), HH = gmael(H1,1,1);
+  T2 = galoissubcyclo(utoi(f), HH, 0, 0);
+  prec = 10;
+  Roots = theta_f_approx(K, prec);
+#else
+  for(prec=10;prec;prec<<=1)
   {
-    Roots = get_roots(K, prec);
+    Roots = theta_f_approx(K, prec);
     T = roots_to_pol_r1(Roots, 0, lg(Roots)-1);
     if(check_prec(T)) break;
   }
   l = lg(T);
   T2 = cgetg(l, t_POL);T2[1] = evalsigne(1) | evalvarn(0);
   for(i=2;i<l;i++) gel(T2, i) = mpround(gel(T, i));
+#endif
   prec<<=1;
   Roots2 = polish_roots(Roots, T2, prec);
-  if (DEBUGLEVEL >= 6) timer_printf(&ti, "get_T");
+  if (DEBUGLEVEL >= 6) timer_printf(&ti, "minpol_theta:prec=%ld",prec);
   return gerepilecopy(av, mkvec3(utoi(prec), Roots2, T2));
 }
 
@@ -2038,11 +2077,11 @@ xi_f_approx_pre(GEN K)
 
   for(i=1;i<=h2;i++)
     z = mulrr(z, shiftr(subsr(1, gmael(Z, 1+H[i], 1)), 1));
-  z = gabs(z, prec);
+  z = absr(z);
   if(cmprs(z, 1)<0) z = invr(z);
-  e = expo(z);
+  e = (3*expo(z))/BITS_IN_LONG;
   avma = av;
-  return (e*3)/BITS_IN_LONG;
+  return (e<LOWDEFAULTPREC)?LOWDEFAULTPREC:e;
 }
 
 static GEN
@@ -2058,17 +2097,16 @@ vec_to_col(GEN z)
 *  1: T, min poly of a=Tr_{Q(zeta_f)/K}(zeta_f) over Q
 *  2: B, power basis of K with respect to a
 *  3: A, rational matrix s.t. t(v_1,...v_d) = A*t(1,a,...,a^{d-1})
-*  4: C=A^(-1), integer matrix
-*  5: Xi, integer matrix s.t. t(xi^(1),...,xi^(d)) = Xi*t(v_1,...,v_d)
+*  4: Xi, integer matrix s.t. t(xi^(1),...,xi^(d)) = Xi*t(v_1,...,v_d)
 */
 static GEN
-xi_data(GEN K, long flag)
+xi_data_basis(GEN K, long flag)
 {
   pari_sp av = avma;
   GEN H1data = gmael(K, 3, 2);long d_K = H1data[1];
-  GEN T0 = get_T(K), Roots = gel(T0, 2), T = gel(T0, 3);
+  GEN T0 = minpol_theta(K), Roots = gel(T0, 2), T = gel(T0, 3);
   GEN A, M, R = cgetg(d_K+1, t_MAT), Xi = cgetg(d_K+1, t_MAT);
-  GEN C, V, x, y, z = cgetg(d_K+1, t_VEC);
+  GEN V, x, y, z = cgetg(d_K+1, t_VEC);
   long i, j, prec, newprec, oldprec = itou(gel(T0, 1));
 
 #ifdef USE_LLL_BASIS
@@ -2079,8 +2117,7 @@ xi_data(GEN K, long flag)
   A = mat_basis(B);
   M = gmael(A, 1, 1);
   if(!equali1(M)) A = RgM_Rg_div(A, M);
-  C = RgM_inv(A);
-  if(flag&DEBUG_BIT) err_printf("T=%Ps\nB=%Ps\nA=%Ps\nC=%Ps\n", T, B, A, C);
+  if(flag&DEBUG_BIT) err_printf("T[x]=%Ps\nB=%Ps\nA=%Ps\n", T, B, A);
   newprec = xi_f_approx_pre(K);
   if(oldprec<newprec)
   {
@@ -2100,8 +2137,8 @@ xi_data(GEN K, long flag)
     for(j=1;j<=d_K;j++) gmael(Xi, 1+i, j) = roundr(gel(y, j));
   }
   if(flag&DEBUG_BIT) err_printf("Xi[1]=%Ps\n", gel(Xi, 1));
-  A = gtrans(A);C = gtrans(C);Xi = gtrans(Xi);
-  return gerepilecopy(av, mkvec5(T, B, A, C, Xi));
+  A = gtrans(A);Xi = gtrans(Xi);
+  return gerepilecopy(av, mkvec4(T, B, A, Xi));
 }
 
 /*
@@ -2113,27 +2150,233 @@ static long
 chk_el_real_basis(GEN K, long p, long d_pow, long el, long j0, long flag)
 {
   pari_sp av = avma;
-  GEN xi = gel(K, 7), T = gel(xi, 1), Xi = gel(xi, 5);
-#ifdef USE_RGM_TO_FLM_SAFE
-  GEN A = gel(xi, 3);
-#else
-  GEN A, C = gel(xi, 4);
-#endif
+  GEN xi = gel(K, 7), T = gel(xi, 1), A = gel(xi, 3), Xi = gel(xi, 4);
   GEN TR = gel(K, 1), H1 = gel(K, 3), H1data = gel(H1, 2);
   long d_K = H1data[1], d = upowuu(p, d_pow), dp = d*p, el1dp = (el-1)/dp;
   GEN F, v_el, xi_el, xi_e_chi = cgetg(d_K+1, t_VECSMALL);
   long i, j, root_el, found=0, *e_chi=(long *)stack_malloc(sizeof(long)*d_K);
 
-#ifdef USE_RGM_TO_FLM_SAFE
   A = RgM_to_Flm_safe(A, el); /* RgM_to_Flm causes Fl_inv error if failed */
-#else
-  A = Flm_inv(RgM_to_Flm(C, el), el); /* works even if (C%el)^(-1) not exist */
-#endif
   if(A==NULL) {avma = av;return 0;}
   F = Flx_factor(ZX_to_Flx(T, el), el);
   root_el = Fl_neg(gmael(F, 1, 1)[2], el);
   v_el = Flm_Flc_mul(A, Fl_powers(root_el, d_K-1, el), el);
   xi_el = Flm_Flc_mul(RgM_to_Flm(Xi, el), v_el, el);
+  if(flag&DEBUG_BIT) err_printf("el=%ld xi_el=%Ps\n", el, xi_el);
+  for(i=0;i<d_K;i++) e_chi[i]=umodiu(gel(TR, Fl_mul(i, j0, d_K)), dp);
+  for(i=0;i<d_K;i++)
+  {
+    long z = 1;
+    for(j=0;j<d_K;j++)
+      z = Fl_mul(z, Fl_powu(xi_el[1+j], e_chi[(i+j)%d_K], el), el);
+    xi_e_chi[1+i] = z;
+  }
+  if(flag&DEBUG_BIT) err_printf("xi_e_chi=%Ps\n", xi_e_chi);
+  for(i=1;i<=d_K;i++)
+  {
+    long x = Fl_powu(xi_e_chi[i], el1dp, el);
+    if (x!=1) found = 1;
+    if (Fl_powu(x, p, el)!=1) {avma = av;return 0;}
+  }
+  avma = av;
+  return found ? 1 : 0;
+}
+
+static GEN
+minpol_xi(GEN K)
+{
+  pari_sp av = avma;
+  GEN H1 = gel(K, 3), H1data = gel(H1, 2);
+  long d = H1data[1], l = d+3, i, prec;
+  GEN Roots, Roots2, T, T2;
+  pari_timer ti;
+
+  if (DEBUGLEVEL >= 6) timer_start(&ti);
+  /*
+  for(prec=xi_f_approx_pre(K);prec;prec<<=1)
+  */
+  for(prec=10;prec;prec<<=1)
+  {
+    Roots = xi_f_approx(K, prec);
+    T = roots_to_pol_r1(Roots, 0, lg(Roots)-1);
+    if(check_prec(T)) break;
+  }
+  T2 = cgetg(l, t_POL);T2[1] = evalsigne(1) | evalvarn(0);
+  for(i=2;i<l;i++) gel(T2, i) = mpround(gel(T, i));
+  prec<<=1;
+  Roots2 = polish_roots(Roots, T2, prec);
+  if (DEBUGLEVEL >= 6) timer_printf(&ti, "minpol_xi:prec=%ld",prec);
+  return gerepilecopy(av, mkvec3(utoi(prec), Roots2, T2));
+}
+
+/*
+*  recover a/b from n mod m
+*  Collins-Encarnacion, J. Symb. Comp. vol.20, pp.287-297 (1995)
+*/
+static GEN
+Fp_to_Q(GEN n, GEN m)
+{
+  long prec = lg(m)+2;
+  GEN a1 = m, a2 = n, v1 = gen_0, v2 = gen_1, q, low, d;
+  if(cmpiu(n, 0)==0) return gen_0;
+  else if(cmpiu(n, 1)==0) return gen_1;
+  low = floorr(sqrtr(shiftr(itor(m, prec), -1)));
+  while(1)
+  {
+    GEN t;
+    if(cmpii(absi(v2), low)>0) return (cmpii(shifti(n, 1), m)<0)?n:subii(n, m);
+    else if(cmpii(a2, low)<=0) break;
+    q = dvmdii(a1, a2, NULL);
+    a1 = subii(a1, mulii(q, a2));
+    v1 = subii(v1, mulii(q, v2));
+    t = a1;a1 = a2;a2 = t;
+    t = v1;v1 = v2;v2 = t;
+  }
+  if(cmpiu(v2, 0)<0)
+  {
+    a2 = negi(a2);
+    v2 = negi(v2);
+  }
+  d = gcdii(a2, v2);
+  a2 = diviiexact(a2, d);
+  v2 = diviiexact(v2, d);
+  return (cmpiu(v2, 1)==0)?a2:mkfrac(a2, v2);
+}
+
+static GEN
+FpX_to_QX(GEN x, GEN p)
+{
+  long i, l = lg(x);GEN z = cgetg(l, t_POL);
+  z[1] = evalsigne(1) | evalvarn(0);
+  for(i=2;i<l;i++) gel(z, i) = Fp_to_Q(gel(x, i), p);
+  return z;
+}
+
+/*
+*  find a candidate of galois conjugate using Frobenius automorphism.
+*  Acciaro-Kluners, Math. Comp. vol.68 pp.1179-1186 (1999)
+*/
+static GEN
+pol_xi_conj(GEN T, GEN p)
+{
+  pari_sp av = avma;
+  GEN x, b0, b1, c1, c2, d, g0, g1, o0, o1, S, T1, T2, u, v, p2i = p;
+  long i;
+
+  x = FpX_disc(RgX_to_FpX(T, p), p);
+  if(cmpiu(x, 0)==0) {avma = av;return NULL;}
+  S = RgX_deriv(T);
+  b0 = FpX_Frobenius(T, p2i);
+  g0 = FpX_to_QX(b0, p2i);
+  T1 = RgX_to_FpX(T, p2i);
+  T2 = RgX_to_FpX(S, p2i);
+  c2 = FpX_FpXQ_eval(T2, b0, T1, p2i);
+  d = RgX_extgcd(T1, c2, &u, &v);
+  v = RgX_to_FpX(v, p2i);
+  if(degpol(d)!=0) {avma = av;return NULL;}
+  d = Fp_inv(gel(d, 2), p2i);
+  o0 = FpX_Fp_mul(v, d, p2i);
+  for(i=1;i;i++)
+  {
+    p2i = sqri(p2i);  /* p2i=p^{2^i} */
+    T1 = RgX_to_FpX(T, p2i);
+    T2 = RgX_to_FpX(S, p2i);
+    c1 = FpX_FpXQ_eval(T1, b0, T1, p2i);
+    b1 = FpX_sub(b0, FpXQ_mul(o0, c1, T1, p2i), p2i);
+    g1 = FpX_to_QX(b1, p2i);
+    if(RgX_equal(g0, g1)==1) return gerepilecopy(av, g0); /* found candidate */
+    c2 = FpX_FpXQ_eval(T2, b1, T1, p2i);
+    c2 = FpXQ_mul(o0, c2, T1, p2i);
+    o1 = FpXQ_mul(o0, Fp_FpX_sub(gen_2, c2, p2i), T1, p2i);
+    b0 = b1;
+    g0 = g1;
+    o0 = o1;
+  }
+  avma = av;return NULL;
+}
+
+static GEN
+mk_pols(GEN T, GEN pol)
+{
+  GEN x = pol, z = mkvec(pol);
+  while(1)
+  {
+    if(RgX_equal(x, pol_x(0))==1) return z;
+    x = RgX_RgXQ_eval(x, pol, T);
+    z = vec_append(z, x);
+  }
+  return NULL;  /* dummy */
+}
+
+/*
+*  Roots[1+i] = Roots[1]^(g_K^i), 0 <= i <= d_K-1
+*  1: min poly T of xi over Q
+*  2: F(x)\in Q[x] s.t. xi^(g_K)=F(xi)
+*/
+static GEN
+xi_data_galois(GEN K, long flag)
+{
+  pari_sp av = avma;
+  GEN H1data = gmael(K, 3, 2);long d_K = H1data[1];
+  GEN P = minpol_xi(K), prec_xi = gel(P, 1), R = gel(P, 2), T = gel(P, 3);
+  GEN p, pol, pols = nullvec(), min;
+  long i, min_i = -1, prec = lg(gel(R, 1));
+
+  if(flag&DEBUG_BIT) err_printf("prec=%Ps T[x]=%Ps\n",prec_xi,T);
+  for(p=utoi(3);lgefint(p)==3;p=nextprime(addiu(p, 2)))
+  {
+    pari_timer ti;
+    GEN z;
+    if (DEBUGLEVEL >= 6) timer_start(&ti);
+    pol = pol_xi_conj(T, p);
+    if (DEBUGLEVEL >= 6) timer_printf(&ti, "pol_xi_conj");
+    if(pol==NULL) continue;
+    z = RgX_RgXQ_eval(T, pol, T);
+    if(degpol(z)>0) continue;
+    if (DEBUGLEVEL >= 6) timer_start(&ti);
+    pols = mk_pols(T, pol);
+    if (DEBUGLEVEL >= 6) timer_printf(&ti, "mk_pols");
+    if(lg(pols) == d_K+1) break;
+  }
+  if(flag&DEBUG_BIT) err_printf("F[x]=%Ps\n",pol);
+  min = itor(gen_1, prec);
+  for(i=1;i<=d_K;i++)
+  {
+    GEN z;
+    /*
+    z = absr(subrr(poleval(gel(pols, i), gel(R, 1)), gel(R, 2)));
+    */
+    z = absr(subrr(RgX_Rg_eval_bk(gel(pols, i), gel(R, 1)), gel(R, 2)));
+    if(flag&DEBUG_BIT) err_printf("z[%ld]=%Ps\n",i,z);
+    if(cmprr(z, min)<0)
+    {
+      min_i = i;min = z;
+    }
+  }
+  if(min_i<0) pari_err(e_MISC,"xi_data_galois");
+  return gerepilecopy(av, mkvec2(T, gel(pols, min_i)));
+}
+
+static long
+chk_el_real_galois(GEN K, long p, long d_pow, long el, long j0, long flag)
+{
+  pari_sp av = avma;
+  GEN xi = gel(K, 7), T = gel(xi, 1), F = gel(xi, 2);
+  GEN TR = gel(K, 1), H1 = gel(K, 3), H1data = gel(H1, 2);
+  long d_K = H1data[1], d = upowuu(p, d_pow), dp = d*p, el1dp = (el-1)/dp;
+  GEN xi_el = cgetg(d_K+1, t_VECSMALL), xi_e_chi = cgetg(d_K+1, t_VECSMALL);
+  GEN Fel, fa;
+  long i, j, x, found=0, *e_chi=(long *)stack_malloc(sizeof(long)*d_K);
+
+  Fel = RgX_to_Flx_safe(F, el);
+  if(Fel==NULL) {avma = av;return 0;}
+  fa = Flx_factor(ZX_to_Flx(T, el), el);
+  x = Fl_neg(gmael(fa, 1, 1)[2], el);
+  for(i=1;i<=d_K;i++)
+  {
+    xi_el[i] = x;
+    x = Flx_eval(Fel, x, el);
+  }
   if(flag&DEBUG_BIT) err_printf("el=%ld xi_el=%Ps\n", el, xi_el);
   for(i=0;i<d_K;i++) e_chi[i]=umodiu(gel(TR, Fl_mul(i, j0, d_K)), dp);
   for(i=0;i<d_K;i++)
@@ -2169,17 +2412,18 @@ chk_el_real_chi(GEN K, long p, long d_pow, long el, long j0, long flag)
   GEN H = gel(H1, 3);
   long  i, j, k, d = upowuu(p, d_pow), dp = d*p, *e_chi, found = 0;
   GEN pols, coset, vn_g, polnum, xpows, G_K;
-  long el1dp = (el-1)/dp, n_coset, n_g;
+  long el1dp = (el-1)/dp, n_coset, n_g, gi;
   pari_timer ti;
 
   if(el%f==1) return chk_el_real_f(K, p, d_pow, el, j0); /* must be faster */
   else if(flag&USE_BASIS) return chk_el_real_basis(K, p, d_pow, el, j0, flag);
+  else if(flag&USE_GALOIS) return chk_el_real_galois(K, p, d_pow, el, j0, flag);
 
   e_chi=(long *)stack_malloc(sizeof(long)*d_K);
   for(i=0;i<d_K;i++) e_chi[i]=umodiu(gel(TR, Fl_mul(i, j0, d_K)), dp);
   coset = get_coset(H, h, f, el);
   if (DEBUGLEVEL >= 6)
-  {timer_start(&ti);pari_printf("factoring polcyclo(%ld) (mod %ld)\n",f, el);}
+  {timer_start(&ti);err_printf("factoring polcyclo(%ld) (mod %ld)\n",f, el);}
   if (f<1000)
     pols = gel(Flx_factor(ZX_to_Flx(polcyclo(f, 0), el), el), 1); /* t_COL */
   else
@@ -2194,15 +2438,15 @@ chk_el_real_chi(GEN K, long p, long d_pow, long el, long j0, long flag)
   polnum = const_vec(d_K, NULL);
   for(i=1;i<=d_K;i++) gel(polnum, i) = const_vecsmall(n_coset, 0);
   xpows = Flx_powers(f-1, gel(pols, 1), el);
-  for(i=1;i<=d_K;i++)
+  for(gi=1,i=1;i<=d_K;i++)
   {
-    long gi = Fl_powu(g_K, i-1, f);
     for(j=1;j<=n_coset;j++)
     {
       long x, conj = Fl_mul(gi, coset[j], f);
       x = srh_pol(xpows, vn_g, pols, el, conj, f);
       gel(polnum, i)[j] = x;
     }
+    gi = Fl_mul(gi, g_K, f);
   }
   G_K = const_vec(d_K, NULL);
   for(i=1;i<=d_K;i++)
@@ -2236,29 +2480,31 @@ chk_ell_real(GEN K, long d2, GEN ell, long j0)
   pari_sp av = avma;
   GEN TR = gel(K, 1), H1 = gel(K, 3), H1data = gel(H1, 2), H = gel(H1, 3);
   long d_K = H1data[1], f = H1data[2], h = H1data[3], g_K = H1data[5];
-  long  i, j, k, *e_chi;
-  GEN g_ell, z_f, vz;
+  long  i, j, *e_chi, gi;
+  GEN g_ell, z_f, vz_f, xi_el = cgetg(d_K+1, t_VEC);
   GEN ell1d2=diviuexact(subiu(ell, 1), d2), ell1f=diviuexact(subiu(ell, 1), f);
 
   e_chi=(long *)stack_malloc(sizeof(long)*d_K);
   for(i=0;i<d_K;i++) e_chi[i]=umodiu(gel(TR, Fl_mul(i, j0, d_K)), d2);
   g_ell = pgener_Fp(ell);
   z_f = Fp_pow(g_ell, ell1f, ell);
-  vz = Fp_powers(z_f, f-1, ell);
-
-  for(k=0;k<d_K;k++)
+  vz_f = Fp_powers(z_f, f-1, ell);
+  for(gi=1, i=0;i<d_K;i++)
   {
     GEN x = gen_1;
-    for (i = 0; i < d_K; i++)
+    for (j = 1; j <= h; j++)
     {
-      ulong gi = Fl_powu(g_K, i, f);GEN x0 = gen_1;
-      for (j = 1; j <= h; j++)
-      {
-        ulong y = Fl_mul(H[j], gi, f);
-        x0 = Fp_mul(x0, subiu(gel(vz, 1+y), 1), ell); /* vz[1+y] = z_f^y  */
-      }
-      x = Fp_mul(x, Fp_powu(x0, e_chi[(i+k)%d_K], ell), ell);
+      ulong y = Fl_mul(H[j], gi, f);
+      x = Fp_mul(x, subiu(gel(vz_f, 1+y), 1), ell); /* vz_f[1+y] = z_f^y  */
     }
+    gi = Fl_mul(gi, g_K, f);
+    gel(xi_el, 1+i) = x;  /* xi_el[1+i]=xi^{g_K^i} */
+  }
+  for(i=0;i<d_K;i++)
+  {
+    GEN x = gen_1;
+    for(j=0;j<d_K;j++)
+      x = Fp_mul(x, Fp_powu(gel(xi_el, 1+j), e_chi[(i+j)%d_K], ell), ell);
     x = Fp_pow(x, ell1d2, ell);
     if (!equali1(x)) {avma = av;return 0;}
   }
@@ -2270,17 +2516,16 @@ static GEN
 next_el_real(GEN K, long p, long d_pow, GEN elg, long j0, long flag)
 {
   GEN Chi = gel(K, 5), H1 = gel(K, 3), H1data = gel(H1, 2);
-  ulong d_K = H1data[1], f = H1data[2], h = H1data[3];
-  ulong el = elg[1], d = upowuu(p, d_pow), d2 = d*d, d2f = d2*f, flag_f = 0;
+  ulong f = H1data[2], h = H1data[3];
+  ulong el = elg[1], d = upowuu(p, d_pow), d2 = d*d, d2f = d2*f;
 
-  if(2*d_K>=f-1) flag_f = 1;
-  el = flag_f ? el+d2f : el+d2;
+  el = (flag&USE_F)? el+d2f : el+d2;
   if (1000<h && el<h)  /* O(el*h) --> O(el*log(el)) by FFT */
   {
-    long y = flag_f ? d2f:d2, x = (h/y)*y+1;
+    long y = (flag&USE_F)? d2f:d2, x = (h/y)*y+1;
     el = (x<h)?x+y:x;
   }
-  if (flag_f) goto F;  /* el=1 (mod f) */
+  if (flag&USE_F) goto F;  /* el=1 (mod f) */
   for(;1;el+=d2)
     if(uisprime(el) && Chi[el%f]==0 &&
        chk_el_real_chi(K, p, d_pow, el, j0, flag)) break;
@@ -2328,8 +2573,8 @@ G_K_vell(GEN K, GEN vellg, ulong gk)
   pari_sp av = avma;
   GEN H1 = gel(K, 3), H1data = gel(H1, 2), H = gel(H1, 3);
   ulong f = H1data[2], h = H1data[3];
-  GEN z_f, vz_f, A, P, M, z, z2;
-  ulong i, j, l, lv = lg(vellg);
+  GEN z_f, vz_f, A, P, M, z =  cgetg(h+1, t_VEC);
+  ulong i, lv = lg(vellg);
 
   A=cgetg(lv, t_VEC);
   P=cgetg(lv, t_VEC);
@@ -2341,27 +2586,9 @@ G_K_vell(GEN K, GEN vellg, ulong gk)
     gel(P, i) = ell;
   }
   z_f = ZV_chinese(A, P, &M);
-  vz_f = Fp_powers(z_f, f-1, M);
-
-  z = cgetg(h+1, t_VEC);
-  z2 = cgetg((h+3)>>1, t_VEC);
-  for(i=1;i<=h;i++)
-  {
-    long y = Fl_mul(H[i], gk, f);
-    gel(z, i) = cgetg(4, t_POL);
-    gel(z, i)[1] = evalsigne(1) | evalvarn(0);
-    gel(z[i], 2) = Fp_neg(gel(vz_f, 1+y), M);
-    gel(z[i], 3) = gen_1;
-  }
-  while((l=lg(z))>2)
-  {
-    for(i=1, j=0;i<l;i+=2)
-    {
-      gel(z2, ++j) = (i+1<l)?FpX_mul(gel(z, i), gel(z, i+1), M):gel(z, i);
-    }
-    z = vec_shorten(z2, j);
-  }
-  return gerepilecopy(av, gel(z, 1));
+  vz_f = Fp_powers(z_f, f-1, M)+1;
+  for(i=1;i<=h;i++) gel(z, i) = gel(vz_f, Fl_mul(H[i], gk, f));
+  return gerepilecopy(av, FpV_roots_to_pol(z, M, 0));
 }
 
 /*
@@ -2389,32 +2616,15 @@ G_K_p(GEN K, GEN ellg, ulong gk)
 {
   pari_sp av = avma;
   GEN H1 = gel(K, 3), H1data = gel(H1, 2), H = gel(H1, 3);
-  ulong f = H1data[2], h = H1data[3];
+  ulong i, f = H1data[2], h = H1data[3];
   GEN ell = gel(ellg, 1), g_ell = gel(ellg, 2);
   GEN ell_1 = subiu(ell, 1), ell_1_f = diviuexact(ell_1, f);
-  GEN z_f, vz_f, z, z2;
-  ulong i, j, l;
+  GEN z_f, vz_f, z = cgetg(h+1, t_VEC);
 
   z_f = Fp_pow(g_ell, ell_1_f, ell);
-  vz_f = Fp_powers(z_f, f-1, ell);
-  z = cgetg(h+1, t_VEC);
-  z2 = cgetg((h+3)>>1, t_VEC);
-  for(i=1;i<=h;i++)
-  {
-    long y = Fl_mul(H[i], gk, f);
-    gel(z, i) = cgetg(4, t_POL);  /* z[i] = X-zeta_f^{H[i]*gk} */
-    gel(z, i)[1] = evalsigne(1) | evalvarn(0);
-    gmael(z, i, 2) = Fp_neg(gel(vz_f, 1+y), ell);
-    gmael(z, i, 3) = gen_1;
-  }
-  while((l=lg(z)-1)>1)
-  {
-    for(i=1, j=0;i<l;i+=2)
-      gel(z2, ++j) = FpX_mul(gel(z, i), gel(z, i+1), ell);
-    if(i==l) gel(z2, ++j) = gel(z, i);
-    z = vec_shorten(z2, j);
-  }
-  return gerepilecopy(av, gel(z, 1));
+  vz_f = Fp_powers(z_f, f-1, ell)+1;
+  for(i=1;i<=h;i++) gel(z, i) = gel(vz_f, Fl_mul(H[i], gk, f));
+  return gerepilecopy(av, FpV_roots_to_pol(z, ell, 0));
 }
 
 static GEN
@@ -2424,30 +2634,13 @@ G_K_l(GEN K, GEN ellg, ulong gk)
   ulong ell = itou(gel(ellg, 1)), g_ell = itou(gel(ellg, 2));
   GEN H1 = gel(K, 3), H1data = gel(H1, 2), H = gel(H1, 3);
   ulong f = H1data[2], h = H1data[3];
-  ulong z_f, ell_1 = ell-1, ell_1_f = ell_1/f;
-  GEN vz_f, z, z2;
-  ulong i, j, l;
+  ulong i, z_f, ell_1 = ell-1, ell_1_f = ell_1/f;
+  GEN vz_f, z = cgetg(h+1, t_VEC);
 
   z_f = Fl_powu(g_ell, ell_1_f, ell);
-  vz_f = Fl_powers(z_f, f-1, ell);
-  z = cgetg(h+1, t_VEC);
-  z2 = cgetg((h+3)>>1, t_VEC);
-  for(i=1;i<=h;i++)
-  {
-    long y = Fl_mul(H[i], gk, f);
-    gel(z, i) = cgetg(4, t_VECSMALL);  /* z[i] = X-zeta_f^{H[i]*gk} */
-    gel(z, i)[1] = evalsigne(1) | evalvarn(0);
-    gel(z, i)[2] = Fl_neg(vz_f[1+y], ell);
-    gel(z, i)[3] = 1;
-  } 
-  while((l=lg(z)-1)>1)
-  { 
-    for(i=1, j=0;i<l;i+=2)
-      gel(z2, ++j) = Flx_mul(gel(z, i), gel(z, i+1), ell);
-    if(i==l) gel(z2, ++j) = gel(z, i);
-    z = vec_shorten(z2, j);
-  }
-  return gerepilecopy(av, gel(z, 1));
+  vz_f = Fl_powers(z_f, f-1, ell)+1;
+  for(i=1;i<=h;i++) z[i] = vz_f[Fl_mul(H[i], gk, f)];
+  return gerepilecopy(av, Flv_roots_to_pol(z, ell, 0));
 }
 
 static GEN
@@ -2505,17 +2698,17 @@ D_xi_el_vell_FFT(GEN K, GEN elg, GEN vellg, ulong d, ulong j0, GEN vG_K)
   e_chi=(ulong *)stack_malloc(sizeof(long)*d_K);
   for(i=0;i<d_K;i++) e_chi[i]=umodiu(gel(TR, Fl_mul(i, j0, d_K)), d);
 
+  for(i=i2=0;i<el;i++)
+  {
+    ulong j2 = i2?el-i2:i2; /* i2=(i*i)%el */
+    gel(u, 2+i) = gel(vz_el, 1+j2);
+    if ((i2+=i+i+1)>=el) i2%=el;
+  }
   for(k=0;k<d_K;k++)
   {
     pari_sp av = avma;
     pari_timer ti;
     G_K = gel(vG_K, 1+k);
-    for(i=i2=0;i<el;i++)
-    {
-      ulong j2 = i2?el-i2:i2; /* i2=(i*i)%el */
-      gel(u, 2+i) = gel(vz_el, 1+j2);
-      if ((i2+=i+i+1)>=el) i2%=el;
-    }
     for(i=i2=0;i<=h;i++)
     {
       gel(v, 2+i) = Fp_mul(gel(G_K, 2+i), gel(vz_el, 1+i2), M);
@@ -2530,7 +2723,7 @@ D_xi_el_vell_FFT(GEN K, GEN elg, GEN vellg, ulong d, ulong j0, GEN vG_K)
     for(;i<el;i++) gel(w, 1+i) = gel(ww, 2+i);
     for(i=i2=1;i<el;i++)  /* w[i]=G_K(z_el^(2*i)) */
     {
-      gel(w,i) = Fp_mul(gel(w, 1+i), gel(vz_el, 1+i2), M);
+      gel(w, i) = Fp_mul(gel(w, 1+i), gel(vz_el, 1+i2), M);
       if ((i2+=i+i+1)>=el) i2%=el;
     }
 
@@ -2634,18 +2827,20 @@ D_xi_el_ZX_mul(GEN K, GEN elg, GEN ellg, GEN vG_K, ulong d, ulong j0)
   z_el = Fp_pow(g_ell, ell_1_el, ell);
   vz_el = Fp_powers(z_el, el_1, ell);
 
+  for(i=i2=0;i<el;i++)
+  {
+    ulong j2 = i2?el-i2:i2; /* i2=(i*i)%el */
+    gel(u, 2+i) = gel(vz_el, 1+j2);
+    if ((i2+=i+i+1)>=el) i2%=el;
+  }
   for(k=0;k<d_K;k++)
   {
     pari_sp av = avma;
     pari_timer ti;
     long gk = Fl_powu(g_K, k, f);
+    if (DEBUGLEVEL >= 6) timer_start(&ti);
     G_K = (vG_K==NULL) ? G_K_p(K, ellg, gk):RgX_to_FpX(gel(vG_K, 1+k), ell);
-    for(i=i2=0;i<el;i++)
-    {
-      ulong j2 = i2?el-i2:i2; /* i2=(i*i)%el */
-      gel(u, 2+i) = gel(vz_el, 1+j2);
-      if ((i2+=i+i+1)>=el) i2%=el;
-    }
+    if (DEBUGLEVEL >= 6) timer_printf(&ti, "G_K_p");
     for(i=i2=0;i<=h;i++)
     {
       gel(v, 2+i) = Fp_mul(gel(G_K, 2+i), gel(vz_el, 1+i2), ell);
@@ -2660,7 +2855,7 @@ D_xi_el_ZX_mul(GEN K, GEN elg, GEN ellg, GEN vG_K, ulong d, ulong j0)
     for(;i<el;i++) gel(w, 1+i) = gel(ww, 2+i);
     for(i=i2=1;i<el;i++)  /* w[i]=G_K(z_el^(2*i)) */
     {
-      gel(w,i) = Fp_mul(gel(w, 1+i), gel(vz_el, 1+i2), ell);
+      gel(w, i) = Fp_mul(gel(w, 1+i), gel(vz_el, 1+i2), ell);
       if ((i2+=i+i+1)>=el) i2%=el;
     }
 
@@ -2718,24 +2913,25 @@ D_xi_el_Flx_mul(GEN K, GEN elg, GEN ellg, GEN vG_K, ulong d, ulong j0)
   z_el = Fl_powu(g_ell, ell_1_el, ell);
   vz_el = Fl_powers(z_el, el_1, ell);
 
+  for(i=i2=0;i<el;i++)
+  {
+    ulong j2 = i2?el-i2:i2;
+    u[2+i] = vz_el[1+j2];
+    if ((i2+=i+i+1)>=el) i2%=el;  /* i2=(i*i)%el */
+  }
   for(k=0;k<d_K;k++)
   {
     pari_sp av = avma;
     pari_timer ti;
     ulong gk = Fl_powu(g_K, k, f);
+    if (DEBUGLEVEL >= 6) timer_start(&ti);
     G_K = (vG_K==NULL)?G_K_l(K, ellg, gk):ZX_to_Flx(gel(vG_K, 1+k), ell);
-    for(i=i2=0;i<el;i++)
-    {
-      ulong j2 = i2?el-i2:i2;
-      u[2+i] = vz_el[1+j2];
-      if ((i2+=i+i+1)>=el) i2%=el;  /* i2=(i*i)%el */
-    }
+    if (DEBUGLEVEL >= 6) timer_printf(&ti, "G_K_l");
     for(i=i2=0;i<=h;i++)
     {
       v[2+i] = Fl_mul(G_K[2+i], vz_el[1+i2], ell);
       if ((i2+=i+i+1)>=el) i2%=el;  /* i2=(i*i)%el */
     }
-
     if (DEBUGLEVEL >= 6) timer_start(&ti);
     ww = Flx_mul(u, v, ell);
     if (DEBUGLEVEL >= 6)
@@ -3008,7 +3204,15 @@ cyc_real_MLL(GEN K, long p, long d_pow, long j0, long flag)
                 p, d_pow, d_K, f, H1data[5]);
  
   gel(K, 5) = get_chi(H1);
-  if(flag&USE_BASIS) K = vec_append(K, xi_data(K, flag));
+  if((flag&(USE_BASIS|USE_FACTOR|USE_GALOIS|USE_F))==0)
+  { 
+    if(2*d_K>=f-1) flag |= USE_F;
+    else if(d_K <= 30) flag |= USE_BASIS;
+    else if(f<=100000) flag |= USE_FACTOR;
+    else flag |= USE_GALOIS;
+  }
+  if(flag&USE_BASIS) K = vec_append(K, xi_data_basis(K, flag));
+  else if(flag&USE_GALOIS) K = vec_append(K, xi_data_galois(K, flag));
   f0 = f%p?f:f/p;
   gel(velg, 1) = next_el_real(K, p, d_pow, mkvecsmall2(1, 1), j0, flag);
 
@@ -3016,13 +3220,18 @@ cyc_real_MLL(GEN K, long p, long d_pow, long j0, long flag)
   for(n=1;n<l;n++) /* loop while structure is unknown */
   {
     long m;
+    pari_timer ti;
+    if (DEBUGLEVEL >= 6) timer_start(&ti);
     vellg = set_ell_real(K, velg, n, d*d, f0, j0);
+    if (DEBUGLEVEL >= 6) timer_printf(&ti, "set_ell_real");
     if (flag&DEBUG_BIT) err_printf("vel=%Ps\nvell=%Ps\n", velg, vellg);
     if(n==1)
       real_MLL1(y0, K, p, d_pow, velg, vellg, j0, flag);
     else
     {
+      if (DEBUGLEVEL >= 6) timer_start(&ti);
       vG_K = make_G_K(K, vellg);
+      if (DEBUGLEVEL >= 6) timer_printf(&ti, "make_G_K");
       if(lgefint(gmael(vellg, n, 1))<=3 || (flag&SAVE_MEMORY))
         real_MLL(y0, K, p, d_pow, n, velg, vellg, vG_K, j0, flag);
       else
@@ -3053,7 +3262,7 @@ cyc_real_MLL(GEN K, long p, long d_pow, long j0, long flag)
   }
   pari_free(y0);
   z = gel(new, 2);
-  for(i=1;i<=n;i++) if (lgefint(gel(z, i))>2) str = vec_append(str, gel(z,i));
+  for(i=1;i<=n;i++) if (lgefint(gel(z, i))>2) str = vec_append(str, gel(z, i));
   return gerepilecopy(av, mkvec3(utoi(d_pow*d_chi), str, gen_0));
 }
 
@@ -3086,9 +3295,9 @@ verbose_output(GEN K, GEN p, long pow, long j)
   GEN H1 = gel(K, 3);
   GEN Kdata = gel(K, 6), H1data = gel(H1, 2);
   long d = H1data[1], f = H1data[2], s = H1data[4], d_chi = Kdata[1];
-  err_printf("detected |A_K_psi|=%Ps^%ld, %s, deg(K)=%ld, cond(K)=%ld,\
- psi=chi^%ld, d_chi=%ld, H=%Ps\n",
-  p,pow*d_chi,s?"real":"imaginary",d,f,j,d_chi,vecsmall_to_vec(gmael(H1,1,1)));
+  err_printf("detected |A_K_psi|=%Ps^%ld, psi=chi^%ld, d_psi=%ld, %s,\n\
+  [K:Q]=%ld, [f, H]=[%ld, %Ps]\n",
+  p,pow*d_chi,j,d_chi,s?"real":"imaginary",d,f,vecsmall_to_vec(gmael(H1,1,1)));
 }
 
 /* return vec[-1,[],0], vec[0,[],0], vec[1,[1],0], vec[2,[1,1],0] etc */
@@ -3536,15 +3745,16 @@ norm_chi(GEN K, GEN TAU, GEN p0, long d_pow, GEN ell, long j0)
   GEN x = gen_1;
   GEN TR = gel(K, 1), H1 = gel(K, 3), H1data = gel(H1, 2), H = gel(H1, 3);
   long d_K = H1data[1], f_K = H1data[2], h = H1data[3], g_K = H1data[5];
-  long i, j, p = itou(p0), pd = upowuu(p, d_pow), *e_chi;
+  long i, j, gi, p = itou(p0), pd = upowuu(p, d_pow), *e_chi;
 
   e_chi=(long *)stack_malloc(sizeof(long)*d_K);
   for(i=0;i<d_K;i++) e_chi[i]=umodiu(gel(TR, Fl_mul(i, j0, d_K)), pd);
-  for(i=0;i<d_K;i++)
+  for(gi=1, i=0;i<d_K;i++)
   {
-    GEN y = gen_1;long gi = Fl_powu(g_K, i, f_K);
+    GEN y = gen_1;
     for(j=1;j<=h;j++)
       y = Fp_mul(y, gel(TAU, Fl_mul(gi, H[j], f_K)), ell);
+    gi = Fl_mul(gi, g_K, f_K);
     y = Fp_powu(y, e_chi[i], ell);
     x = Fp_mul(x, y, ell);
   }
@@ -4075,7 +4285,7 @@ ber_norm(GEN x0, long d, GEN MinPol, long flag)
 }
 
 static GEN
-ber_cyc1(GEN K, long prec)
+ber_cyc1(GEN K)
 {
   pari_sp av = avma;
   GEN H1 = gel(K, 1), Zeta = gel(K, 3), H1data = gel(H1, 2), Chi = gel(K, 2);
@@ -4095,14 +4305,14 @@ ber_cyc1(GEN K, long prec)
     for(j=0;j<d;j++)
       y = gadd(y, gmul(gel(Zeta, 1+j), utoi(B[j])));
     y = gerepilecopy(av, gdivgs(y, -f2));
-    y = (d2>1)?cxnorm(y):gabs(y, prec);
+    y = (d2>1)?cxnorm(y):absr(y);
     x = gmul(x, y);
   }
   return gerepilecopy(av, x);
 }
 
 static GEN
-ber_cyc2(GEN K, long prec)
+ber_cyc2(GEN K)
 {
   pari_sp av = avma;
   GEN H1 = gel(K, 1), Zeta = gel(K, 3), H1data = gel(H1, 2), Chi = gel(K, 2);
@@ -4123,7 +4333,7 @@ ber_cyc2(GEN K, long prec)
       y1 = gadd(y1, gmul(gel(Zeta, 1+j), utoi(B[j])));
     y2=(Chi[2]>=0)?gmulgs(gsub(gel(Zeta, 1+(Chi[2]*i)%d), utoi(2)), 2):utoi(4);
     y=gerepilecopy(av, gdiv(y1, y2));
-    y = (d2>1)?cxnorm(y):gabs(y, prec);
+    y = (d2>1)?cxnorm(y):absr(y);
     x = gmul(x, y);
   }
   return gerepilecopy(av, x);
@@ -4258,7 +4468,7 @@ rel_class_num(long f, GEN HH, long flag, long prec)
   OrderG = eulerphiu(f);
   DegF = OrderG / OrderH;
   s = srh_1(HH);
-  if (DegF == 1 || s == 1) return gen_0;
+  if (DegF == 1 || s == 1) return gen_1;
   H0=subgr2vecsmall(subgp2ary(HH), OrderH, f);
 
   G = znstar0(utoipos(f), 1);
@@ -4334,9 +4544,9 @@ rel_class_num(long f, GEN HH, long flag, long prec)
    K = mkvec4(H1, Chi, Zeta, MinPol);
 
    if (flag==1)
-     z = gmul(z, ber_cyc1(K, prec));
+     z = gmul(z, ber_cyc1(K));
    else if (flag==2)
-     z = gmul(z, ber_cyc2(K, prec));
+     z = gmul(z, ber_cyc2(K));
    else if (flag==3)
      z = ber_cyc3(K);
    else if (flag==4)
@@ -4354,7 +4564,7 @@ rel_class_num(long f, GEN HH, long flag, long prec)
   if (flag==1 || flag==2)
   {
     z = gmul(z, utoi(Q*W));
-    x = gabs(z, prec);
+    x = absr(z);
   }
   else
   {
@@ -4412,6 +4622,12 @@ pclgpsubcyclo(GEN p, GEN F, GEN H, long flag)
   pari_sp av = avma;
   long i, l, f;
   const char *fun = "pclgpsubcyclo";
+  long flag0 = flag & (USE_BASIS | USE_FACTOR | USE_GALOIS | USE_F);
+  if( flag0 &&
+    (flag0!=USE_BASIS) && (flag0!=USE_FACTOR) &&
+    (flag0!=USE_GALOIS) && (flag0!=USE_F))
+    pari_err(e_MISC,"flag %ld,%ld,%ld,%ld can not be given at the same time\n",
+    USE_BASIS,USE_FACTOR,USE_GALOIS,USE_F);
   if (typ(F) != t_INT) pari_err_TYPE(fun, F);
   if (typ(p) == t_VEC)
   {
