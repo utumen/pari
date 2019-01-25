@@ -30,6 +30,7 @@ struct mt_queue
   pthread_mutex_t mut;
   pthread_cond_t *pcond;
   pthread_mutex_t *pmut;
+  struct mt_pstate *mt;
 };
 
 struct mt_pstate
@@ -44,7 +45,7 @@ struct mt_pstate
 };
 
 static THREAD long mt_thread_no = -1;
-static struct mt_pstate *pari_mt;
+static THREAD struct mt_pstate *pari_mt, *old_pari_mt = NULL;
 
 #define LOCK(x) pthread_mutex_lock(x); do
 #define UNLOCK(x) while(0); pthread_mutex_unlock(x)
@@ -149,6 +150,7 @@ mt_queue_run(void *arg)
   GEN args = pari_thread_start((struct pari_thread*) arg);
   pari_sp av = avma;
   struct mt_queue *mq = (struct mt_queue *) args;
+  pari_mt = mq->mt;
   mt_thread_no = mq->no;
   pthread_cleanup_push(mt_queue_cleanup,NULL);
   LOCK(mq->pmut)
@@ -300,7 +302,7 @@ mt_queue_reset(void)
     pthread_cancel(mt->th[i]);
   for (i=0; i<mt->n; i++)
     pthread_join(mt->th[i],NULL);
-  pari_mt = NULL;
+  pari_mt = old_pari_mt;
   BLOCK_SIGINT_END
   if (DEBUGLEVEL) pari_warn(warner,"stopping %ld threads", mt->n);
   for (i=0;i<mt->n;i++)
@@ -335,7 +337,7 @@ mt_queue_start_lim(struct pari_mt *pt, GEN worker, long lim)
 {
   if (lim==0) lim = pari_mt_nbthreads;
   else        lim = minss(pari_mt_nbthreads, lim);
-  if (pari_mt || lim <= 1)
+  if (lim <= 1)
     mtsingle_queue_start(pt, worker);
   else
   {
@@ -366,6 +368,7 @@ mt_queue_start_lim(struct pari_mt *pt, GEN worker, long lim)
       mq->output = NULL;
       mq->pcond  = &mt->pcond;
       mq->pmut   = &mt->pmut;
+      mq->mt = mt;
       pthread_cond_init(&mq->cond,NULL);
       pthread_mutex_init(&mq->mut,NULL);
       if (mtparisizemax)
@@ -377,6 +380,7 @@ mt_queue_start_lim(struct pari_mt *pt, GEN worker, long lim)
     BLOCK_SIGINT_START
     for (i=0;i<lim;i++)
       pthread_create(&mt->th[i],NULL, &mt_queue_run, (void*)&mt->pth[i]);
+    old_pari_mt = pari_mt;
     pari_mt = mt;
     BLOCK_SIGINT_END
     pt->get=&mtpthread_queue_get;
