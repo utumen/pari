@@ -2210,106 +2210,7 @@ minpol_xi(GEN K)
 }
 
 /*
-*  recover a/b from n mod m
-*  Collins-Encarnacion, J. Symb. Comp. vol.20, pp.287-297 (1995)
-*/
-static GEN
-Fp_to_Q(GEN n, GEN m)
-{
-  long prec = lg(m)+2;
-  GEN a1 = m, a2 = n, v1 = gen_0, v2 = gen_1, q, low, d;
-  if(cmpiu(n, 0)==0) return gen_0;
-  else if(cmpiu(n, 1)==0) return gen_1;
-  low = floorr(sqrtr(shiftr(itor(m, prec), -1)));
-  while(1)
-  {
-    GEN t;
-    if(cmpii(absi(v2), low)>0) return (cmpii(shifti(n, 1), m)<0)?n:subii(n, m);
-    else if(cmpii(a2, low)<=0) break;
-    q = dvmdii(a1, a2, NULL);
-    a1 = subii(a1, mulii(q, a2));
-    v1 = subii(v1, mulii(q, v2));
-    t = a1;a1 = a2;a2 = t;
-    t = v1;v1 = v2;v2 = t;
-  }
-  if(cmpiu(v2, 0)<0)
-  {
-    a2 = negi(a2);
-    v2 = negi(v2);
-  }
-  d = gcdii(a2, v2);
-  a2 = diviiexact(a2, d);
-  v2 = diviiexact(v2, d);
-  return (cmpiu(v2, 1)==0)?a2:mkfrac(a2, v2);
-}
-
-static GEN
-FpX_to_QX(GEN x, GEN p)
-{
-  long i, l = lg(x);GEN z = cgetg(l, t_POL);
-  z[1] = evalsigne(1) | evalvarn(0);
-  for(i=2;i<l;i++) gel(z, i) = Fp_to_Q(gel(x, i), p);
-  return z;
-}
-
-/*
-*  find a candidate of galois conjugate using Frobenius automorphism.
-*  Acciaro-Kluners, Math. Comp. vol.68 pp.1179-1186 (1999)
-*/
-static GEN
-pol_xi_conj(GEN T, GEN p)
-{
-  pari_sp av = avma;
-  GEN x, b0, b1, c1, c2, d, g0, g1, o0, o1, S, T1, T2, u, v, p2i = p;
-  long i;
-
-  x = FpX_disc(RgX_to_FpX(T, p), p);
-  if(cmpiu(x, 0)==0) {avma = av;return NULL;}
-  S = RgX_deriv(T);
-  b0 = FpX_Frobenius(T, p2i);
-  g0 = FpX_to_QX(b0, p2i);
-  T1 = RgX_to_FpX(T, p2i);
-  T2 = RgX_to_FpX(S, p2i);
-  c2 = FpX_FpXQ_eval(T2, b0, T1, p2i);
-  d = RgX_extgcd(T1, c2, &u, &v);
-  v = RgX_to_FpX(v, p2i);
-  if(degpol(d)!=0) {avma = av;return NULL;}
-  d = Fp_inv(gel(d, 2), p2i);
-  o0 = FpX_Fp_mul(v, d, p2i);
-  for(i=1;i;i++)
-  {
-    p2i = sqri(p2i);  /* p2i=p^{2^i} */
-    T1 = RgX_to_FpX(T, p2i);
-    T2 = RgX_to_FpX(S, p2i);
-    c1 = FpX_FpXQ_eval(T1, b0, T1, p2i);
-    b1 = FpX_sub(b0, FpXQ_mul(o0, c1, T1, p2i), p2i);
-    g1 = FpX_to_QX(b1, p2i);
-    if(RgX_equal(g0, g1)==1) return gerepilecopy(av, g0); /* found candidate */
-    c2 = FpX_FpXQ_eval(T2, b1, T1, p2i);
-    c2 = FpXQ_mul(o0, c2, T1, p2i);
-    o1 = FpXQ_mul(o0, Fp_FpX_sub(gen_2, c2, p2i), T1, p2i);
-    b0 = b1;
-    g0 = g1;
-    o0 = o1;
-  }
-  avma = av;return NULL;
-}
-
-static GEN
-mk_pols(GEN T, GEN pol)
-{
-  GEN x = pol, z = mkvec(pol);
-  while(1)
-  {
-    if(RgX_equal(x, pol_x(0))==1) return z;
-    x = RgX_RgXQ_eval(x, pol, T);
-    z = vec_append(z, x);
-  }
-  return NULL;  /* dummy */
-}
-
-/*
-*  Roots[1+i] = Roots[1]^(g_K^i), 0 <= i <= d_K-1
+*  R is the roots of T. R[1+i] = R[1]^(g_K^i), 0 <= i <= d_K-1
 *  1: min poly T of xi over Q
 *  2: F(x)\in Q[x] s.t. xi^(g_K)=F(xi)
 */
@@ -2317,43 +2218,25 @@ static GEN
 xi_data_galois(GEN K, long flag)
 {
   pari_sp av = avma;
-  GEN H1data = gmael(K, 3, 2);long d_K = H1data[1];
+  GEN H1data = gmael(K, 3, 2);
   GEN P = minpol_xi(K), prec_xi = gel(P, 1), R = gel(P, 2), T = gel(P, 3);
-  GEN p, pol, pols = nullvec(), min;
-  long i, min_i = -1, prec = lg(gel(R, 1));
+  GEN pols, min = itor(gen_1, lg(gel(R, 1)));
+  long i, d_K = H1data[1], min_i = -1;
+  pari_timer ti;
 
   if(flag&DEBUG_BIT) err_printf("prec=%Ps T[x]=%Ps\n",prec_xi,T);
-  for(p=utoi(3);lgefint(p)==3;p=nextprime(addiu(p, 2)))
-  {
-    pari_timer ti;
-    GEN z;
-    if (DEBUGLEVEL >= 6) timer_start(&ti);
-    pol = pol_xi_conj(T, p);
-    if (DEBUGLEVEL >= 6) timer_printf(&ti, "pol_xi_conj");
-    if(pol==NULL) continue;
-    z = RgX_RgXQ_eval(T, pol, T);
-    if(degpol(z)>0) continue;
-    if (DEBUGLEVEL >= 6) timer_start(&ti);
-    pols = mk_pols(T, pol);
-    if (DEBUGLEVEL >= 6) timer_printf(&ti, "mk_pols");
-    if(lg(pols) == d_K+1) break;
-  }
-  if(flag&DEBUG_BIT) err_printf("F[x]=%Ps\n",pol);
-  min = itor(gen_1, prec);
+  if (DEBUGLEVEL >= 6) timer_start(&ti);
+  pols = galoisconj(T, NULL);
+  if (DEBUGLEVEL >= 6) timer_printf(&ti, "galoisconj");
+  if(lg(pols) != d_K+1) pari_err(e_MISC,"[galoisconj]");
   for(i=1;i<=d_K;i++)
   {
-    GEN z;
-    /*
-    z = absr(subrr(poleval(gel(pols, i), gel(R, 1)), gel(R, 2)));
-    */
-    z = absr(subrr(RgX_Rg_eval_bk(gel(pols, i), gel(R, 1)), gel(R, 2)));
+    GEN z = absr(subrr(RgX_Rg_eval_bk(gel(pols, i), gel(R, 1)), gel(R, 2)));
     if(flag&DEBUG_BIT) err_printf("z[%ld]=%Ps\n",i,z);
-    if(cmprr(z, min)<0)
-    {
-      min_i = i;min = z;
-    }
+    if(cmprr(z, min)<0) {min_i = i;min = z;}
   }
   if(min_i<0) pari_err(e_MISC,"xi_data_galois");
+  if(flag&DEBUG_BIT) err_printf("F[x]=%Ps\n",gel(pols, min_i));
   return gerepilecopy(av, mkvec2(T, gel(pols, min_i)));
 }
 

@@ -71,11 +71,10 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
 
  128: For a generator $\sigma$ of $G(K/\Q)$, there exists a polynomial
  $g(X)\in\Q[X]$ such that $\xi^{\sigma}=g(\xi)$.
- If users pass this \fl, then \kbd{pclgpsubcyclo} computes $g(X)$ by
- an algorithm of V.~Acciaro and J.~Kl\"uners
- (Math. Comp. vol.68, pp.1179-1186, 1999)
+ If users pass this \fl, then \kbd{pclgpsubcyclo} finds $g(X)$
+ with the aid of \kbd{nfgaloisconj}
  and checks the conditions on $\ell$ and $\xi$ using $g(X)$.
- In this case, an integal basis of $K$ is not computed.
+ In this case, an integral basis of $K$ is not calculated.
  This should be used only when both $[K:\Q]$ and $f$ are large.
 
  256: If users pass this \fl, then \kbd{pclgpsubcyclo} uses $\ell$
