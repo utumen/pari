@@ -147,20 +147,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define DEBUG3          (1L<<13)
 #define DEBUG4          (1L<<14)
 
-/* x is t_VEC of t_REAL
-*  return max |x[i]| */
-static GEN
-vec_max(GEN x)
-{
-  long i, l = lg(x);GEN z = absr(gel(x, 1));
-  for(i=2;i<l;i++)
-  {
-    GEN z2 = absr(gel(x, i));
-    if(cmprr(z, z2)<0) z = z2;
-  }
-  return z;
-}
-
 /* R : sorted t_VEC of t_REAL
 *  x : t_REAL
 *  return R[i] nearest to x */
@@ -179,7 +165,7 @@ nearr(GEN R, GEN x)
    if(cmprs(diff, 0)<0) high = mid-1;
    else low = mid+1;
   }
-  if(min<0) pari_err(e_MISC,"[binsearch]");
+  if(min<0) pari_err(e_MISC,"[nearr");
   return gel(R, 1+min);
 }
 
@@ -2307,7 +2293,7 @@ find_conj_approx(GEN R, GEN T, GEN pol, long d_K)
   long i, min_i = -1, prec, prec_xi = lg(gel(R, 1));
   GEN R2, x1, x2, min;
 
-  prec = (expo(vec_max(R))*d_K*1.2)/BITS_IN_LONG;
+  prec = (expo(gsupnorm(R, 0))*d_K*1.2)/BITS_IN_LONG;
   if(prec_xi < prec) R = polish_roots(R, T, prec);
   R2 = sort(R);
   x1 = gel(R, 1); x2 = gel(R, 2);min = itor(gen_1, lg(gel(R, 1)));
