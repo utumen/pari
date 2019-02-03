@@ -147,6 +147,43 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define DEBUG3          (1L<<13)
 #define DEBUG4          (1L<<14)
 
+/* x is t_VEC of t_REAL
+*  return max |x[i]| */
+static GEN
+vec_max(GEN x)
+{
+  long i, l = lg(x);GEN z = absr(gel(x, 1));
+  for(i=2;i<l;i++)
+  {
+    GEN z2 = absr(gel(x, i));
+    if(cmprr(z, z2)<0) z = z2;
+  }
+  return z;
+}
+
+/* R : sorted t_VEC of t_REAL
+*  x : t_REAL
+*  return R[i] nearest to x */
+static GEN
+nearr(GEN R, GEN x)
+{
+  long n = lg(R)-1, low = 0, high = n-1, mid, min = -1;
+  GEN min_diff = itor(gen_1, lg(gel(R, 1))), diff, adiff;
+  while(low<=high)
+  {
+   mid = (low+high)>>1;
+   if(equalrr(x, gel(R, 1+mid))) return gel(R, 1+mid);
+   diff = subrr(x, gel(R, 1+mid));
+   adiff = absr(diff);
+   if(cmprr(adiff, min_diff)<0) {min = mid;min_diff = adiff;}
+   if(cmprs(diff, 0)<0) high = mid-1;
+   else low = mid+1;
+  }
+  if(min<0) pari_err(e_MISC,"[binsearch]");
+  return gel(R, 1+min);
+}
+
+
 /* return NULL if A mod el does not exist */
 static GEN
 RgM_to_Flm_safe(GEN A, ulong el)
@@ -2210,6 +2247,84 @@ minpol_xi(GEN K)
 }
 
 /*
+*  G = H_1*H_2*...*H_m is cyclic of order n, H_i=<perms[i]>
+*  G is not necessarily a direct product.
+*  If p^e || n, then p^e || |H_i| for some i.
+*  return a generator of G.
+*/
+static GEN
+find_gen(GEN perms, long n)
+{
+  long i, j, l = lg(perms);
+  GEN fa = factoru(n), P = gel(fa, 1), E = gel(fa, 2);
+  long r = lg(P);
+  GEN gen = cgetg(r, t_VEC), orders = cgetg(l, t_VECSMALL), perm;
+
+  for(i=1;i<l;i++) orders[i] = perm_order(gel(perms, i));
+  for(i=1;i<r;i++)
+  {
+    long pe = upowuu(P[i], E[i]);
+    for(j=1;j<l;j++) if(orders[j]%pe==0) break;
+    gel(gen, i) = perm_pow(gel(perms, j), orders[j]/pe);
+  }
+  perm = gel(gen, 1);
+  for(i=2;i<l;i++) perm = perm_mul(perm, gel(gen, i));
+  return perm;
+}
+
+static long
+find_conj_el(GEN K, GEN pol)
+{
+  pari_sp av = avma;
+  GEN H1 = gel(K, 3), H1data = gel(H1, 2), H = gel(H1, 3);
+  long d_K = H1data[1], f = H1data[2], h = H1data[3], g = H1data[5];
+  long j, k, el, g_el, z_f, xi = 1, xi_g = 1;
+  GEN T = NULL, vz_f;
+
+  for(el=f+1;el;el+=f)
+    if(uisprime(el) && (T = RgX_to_Flx_safe(pol, el))) break;
+  g_el = pgener_Fl(el);
+  z_f = Fl_powu(g_el, (el-1)/f, el);
+  vz_f = Fl_powers(z_f, f-1, el);
+  for(j=1;j<=h;j++)
+    xi = Fl_mul(xi, vz_f[1+H[j]]-1, el);
+  for(j=1;j<=h;j++)
+    xi_g = Fl_mul(xi_g, vz_f[1+Fl_mul(H[j], g, f)]-1, el);
+  for(k=1;k<=d_K;k++)
+  {
+    xi = Flx_eval(T, xi, el);
+    if(xi == xi_g) break;
+  }
+  if(xi != xi_g) pari_err(e_MISC,"find_conj_el");
+  avma = av;
+  return k;
+}
+
+static long
+find_conj_approx(GEN R, GEN T, GEN pol, long d_K)
+{
+  pari_sp av = avma;
+  long i, min_i = -1, prec, prec_xi = lg(gel(R, 1));
+  GEN R2, x1, x2, min;
+
+  prec = (expo(vec_max(R))*d_K*1.2)/BITS_IN_LONG;
+  if(prec_xi < prec) R = polish_roots(R, T, prec);
+  R2 = sort(R);
+  x1 = gel(R, 1); x2 = gel(R, 2);min = itor(gen_1, lg(gel(R, 1)));
+  for(i=1;i<=d_K;i++)
+  {
+    GEN z;
+    x1 = RgX_Rg_eval_bk(pol, x1);
+    x1 = nearr(R2, x1);
+    z = absr(subrr(x1, x2));
+    if(cmprr(z, min)<0) {min_i = i;min = z;}
+  }
+  if(min_i < 0) pari_err(e_MISC,"find_conj_approx");
+  avma = av;
+  return min_i;
+}
+
+/*
 *  R is the roots of T. R[1+i] = R[1]^(g_K^i), 0 <= i <= d_K-1
 *  1: min poly T of xi over Q
 *  2: F(x)\in Q[x] s.t. xi^(g_K)=F(xi)
@@ -2218,28 +2333,35 @@ static GEN
 xi_data_galois(GEN K, long flag)
 {
   pari_sp av = avma;
+  const long MAX_F = 100000;
   GEN H1data = gmael(K, 3, 2);
-  GEN P = minpol_xi(K), prec_xi = gel(P, 1), R = gel(P, 2), T = gel(P, 3);
-  GEN pols, min = itor(gen_1, lg(gel(R, 1)));
-  long i, d_K = H1data[1], min_i = -1;
+  GEN P = minpol_xi(K), R = gel(P, 2), T = gel(P, 3);
+  GEN G, perms, perm, pol, pol2;
+  long k, d_K = H1data[1], f = H1data[2], prec_xi = itou(gel(P, 1));
   pari_timer ti;
 
-  if(flag&DEBUG_BIT) err_printf("prec=%Ps T[x]=%Ps\n",prec_xi,T);
+  if(flag&DEBUG_BIT) err_printf("prec=%ld T[x]=%Ps\n", prec_xi, T);
   if (DEBUGLEVEL >= 6) timer_start(&ti);
-  pols = galoisconj(T, NULL);
-  if (DEBUGLEVEL >= 6) timer_printf(&ti, "galoisconj");
-  if(lg(pols) != d_K+1) pari_err(e_MISC,"[galoisconj]");
-  for(i=1;i<=d_K;i++)
-  {
-    GEN z = absr(subrr(RgX_Rg_eval_bk(gel(pols, i), gel(R, 1)), gel(R, 2)));
-    if(flag&DEBUG_BIT) err_printf("z[%ld]=%Ps\n",i,z);
-    if(cmprr(z, min)<0) {min_i = i;min = z;}
-  }
-  if(min_i<0) pari_err(e_MISC,"xi_data_galois");
-  if(flag&DEBUG_BIT) err_printf("F[x]=%Ps\n",gel(pols, min_i));
-  return gerepilecopy(av, mkvec2(T, gel(pols, min_i)));
+  G = galoisinit(T, NULL);
+  if (DEBUGLEVEL >= 6) timer_printf(&ti, "galoisinit");
+  perms = gal_get_gen(G);
+  perm = (lg(perms)==2)?gel(perms, 1):find_gen(perms, d_K);
+  if (DEBUGLEVEL >= 6) timer_start(&ti);
+  pol = galoispermtopol(G, perm);
+  if (DEBUGLEVEL >= 6) timer_printf(&ti, "galoispermtopol");
+  if (DEBUGLEVEL >= 6) timer_start(&ti);
+  k = (f<MAX_F)?find_conj_el(K, pol):find_conj_approx(R, T, pol, d_K);
+  if (DEBUGLEVEL >= 6) timer_printf(&ti,"find_conj_%s",(f<MAX_F)?"el":"approx");
+  pol2 = galoispermtopol(G, perm_pow(perm, k));
+  if(flag&DEBUG_BIT) err_printf("F[x]=%Ps\n",pol2);
+  return gerepilecopy(av, mkvec2(T, pol2));
 }
 
+/* 
+*  If g(X)\in Q[X] s.t. g(xi)=xi^{g_K} was found,
+*  then we fix an integer x_0 s.t. xi=x_0 (mod el) and construct x_i
+*  s.t. xi^{g_K^i}=x_i (mod el) using g(X).
+*/
 static long
 chk_el_real_galois(GEN K, long p, long d_pow, long el, long j0, long flag)
 {
@@ -2281,13 +2403,13 @@ chk_el_real_galois(GEN K, long p, long d_pow, long el, long j0, long flag)
 }
 
 /*
-*  When chi(p)=1, we check the condition of el using the irreducible
+*  checks the condition of el using the irreducible
 *  polynomial G_K(X) of zeta_f over K.
-*  G_K(X) mod el is enough for our purpose and obtained by factorization
-*  of polcyclo(f) mod el.
+*  G_K(X) mod el is enough for our purpose and it is obtained by factoring
+*  polcyclo(f) mod el.
 */
 static long
-chk_el_real_chi(GEN K, long p, long d_pow, long el, long j0, long flag)
+chk_el_real_factor(GEN K, long p, long d_pow, long el, long j0, long flag)
 {
   pari_sp av = avma;
   GEN TR = gel(K, 1), H1 = gel(K, 3), H1data = gel(H1, 2);
@@ -2297,10 +2419,6 @@ chk_el_real_chi(GEN K, long p, long d_pow, long el, long j0, long flag)
   GEN pols, coset, vn_g, polnum, xpows, G_K;
   long el1dp = (el-1)/dp, n_coset, n_g, gi;
   pari_timer ti;
-
-  if(el%f==1) return chk_el_real_f(K, p, d_pow, el, j0); /* must be faster */
-  else if(flag&USE_BASIS) return chk_el_real_basis(K, p, d_pow, el, j0, flag);
-  else if(flag&USE_GALOIS) return chk_el_real_galois(K, p, d_pow, el, j0, flag);
 
   e_chi=(long *)stack_malloc(sizeof(long)*d_K);
   for(i=0;i<d_K;i++) e_chi[i]=umodiu(gel(TR, Fl_mul(i, j0, d_K)), dp);
@@ -2355,6 +2473,22 @@ chk_el_real_chi(GEN K, long p, long d_pow, long el, long j0, long flag)
   }
   avma = av;
   return found?1:0;
+}
+
+static long
+chk_el_real_chi(GEN K, long p, long d_pow, long el, long j0, long flag)
+{
+  GEN H1data = gmael(K, 3, 2);
+  long f = H1data[2];
+
+  if(el%f==1)
+    return chk_el_real_f(K, p, d_pow, el, j0); /* must be faster */
+  else
+    if(flag&USE_BASIS) return chk_el_real_basis(K, p, d_pow, el, j0, flag);
+  else
+    if(flag&USE_GALOIS) return chk_el_real_galois(K, p, d_pow, el, j0, flag);
+  else
+    return chk_el_real_factor(K, p, d_pow, el, j0, flag);
 }
 
 static long
@@ -3089,9 +3223,9 @@ cyc_real_MLL(GEN K, long p, long d_pow, long j0, long flag)
   gel(K, 5) = get_chi(H1);
   if((flag&(USE_BASIS|USE_FACTOR|USE_GALOIS|USE_F))==0)
   { 
-    if(2*d_K>=f-1) flag |= USE_F;
+    if(f-1 <= (d_K<<1)) flag |= USE_F;
     else if(d_K <= 30) flag |= USE_BASIS;
-    else if(f<=100000) flag |= USE_FACTOR;
+    else if(f <= 100000) flag |= USE_FACTOR;
     else flag |= USE_GALOIS;
   }
   if(flag&USE_BASIS) K = vec_append(K, xi_data_basis(K, flag));
@@ -4716,9 +4850,8 @@ static GEN
 ele_to_gen(GEN H, long flag)
 {
   pari_sp av = avma;
-  long n = 0, f = H[1], g;GEN H1, H2, z = const_vecsmall(0,0), div_H;
-  n = F2v_order(H);
-  div_H = divisorsu(n);
+  long f = H[1], g;GEN H1, H2, z = const_vecsmall(0,0), div_H;
+  div_H = divisorsu(F2v_order(H));
   H1 = zero_F2v(f);F2v_set(H1, 1);
   H2 = vecsmall_copy(H);
   while((g=max_order_ele(H1, H2, div_H, flag)))
