@@ -29,6 +29,7 @@ BA   21- incorrect use of graphcolors -> SEGV                             [F73]
      22- forcomposite(..., oo, ) was not supported                        [F74]
 BA   23- lfunartin with poles: incorrect result                           [F75]
 JD   24- factor: significant pointers lost [#2125]                        [F76]
+BA   25- matdet/matrank over large fields was inefficient                 [F77]
 
 Done for version 2.11.1 (released 1/12/2018):
   Fixed
