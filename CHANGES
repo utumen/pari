@@ -33,6 +33,7 @@ JD   25- factor: significant pointers lost [#2125]                        [F76]
 BA   26- matdet/matrank over large fields was inefficient                 [F77]
      27- poldisc(y^2/x + 1, y) -> error [also affects polresultant]       [F78]
      28- poldisc(x^2/y + 1, y) -> 0 [also affects polresultant]           [F79]
+     29- ispower(2, 2^64) -> error                                        [F80]
 
 Done for version 2.11.1 (released 1/12/2018):
   Fixed
