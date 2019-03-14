@@ -36,6 +36,7 @@ BA   26- matdet/matrank over large fields was inefficient                 [F77]
      29- ispower(2, 2^64) -> error                                        [F80]
      30- (f(x) = x*'y); f'(1) -> error                                    [F81]
 BA   31- sqrtn(Mod(3,19),4) -> no error [#2127]                           [F82]
+     32- nfhnfmod: wrong result                                           [F83]
 
 Done for version 2.11.1 (released 1/12/2018):
   Fixed
