@@ -147,14 +147,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define DEBUG3          (1L<<13)
 #define DEBUG4          (1L<<14)
 
-static GEN
-vecsmall_to_uvec(GEN x)
-{
-  long i, l=lg(x);GEN z = cgetg(l, t_VEC);
-  for(i=1;i<l;i++) gel(z, i) = utoi(x[i]);
-  return z;
-}
-
 /* R : sorted t_VEC of t_REAL
 *  x : t_REAL
 *  return R[i] nearest to x */
@@ -2990,7 +2982,7 @@ D_xi_el_Flx_mul(GEN K, GEN elg, GEN ellg, GEN vG_K, ulong d, ulong j0)
     }
     avma = av;
   }
-  return gerepilecopy(av, vecsmall_to_uvec(z));
+  return gerepilecopy(av, Flv_to_ZV(z));
 }
 
 static GEN
@@ -3036,7 +3028,7 @@ D_xi_el_ss(GEN K, GEN elg, GEN ellg, ulong d, ulong j0)
     }
     avma = av;
   }
-  return gerepilecopy(av, vecsmall_to_uvec(z));
+  return gerepilecopy(av, Flv_to_ZV(z));
 }
 
 static GEN
@@ -3539,7 +3531,7 @@ gauss_Flx_mul(ulong f, GEN elg, GEN ellg)
     if ((i2+=i+i+1)>=f2) i2%=f2;
   }
         /* W[r]=tau_{LL}^{sigma_r}, 1<= r <= f-1 */
-  return gerepilecopy(av, vecsmall_to_uvec(W));
+  return gerepilecopy(av, Flv_to_ZV(W));
 }
 
 /*
@@ -3580,7 +3572,7 @@ gauss_Flx_mul2(ulong f, GEN elg, GEN ellg)
     if ((i2+=i+i+1)>=f2) i2%=f2;
   }
     /* W[r]=tau_{LL}^{sigma_r}, 1<= r <= f-1 */
-  return gerepilecopy(av, vecsmall_to_uvec(W));
+  return gerepilecopy(av, Flv_to_ZV(W));
 }
 
 static GEN
