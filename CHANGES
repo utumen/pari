@@ -41,6 +41,8 @@ BA   31- sqrtn(Mod(3,19),4) -> no error [#2127]                           [F82]
      34- n-th derivative of zetahurwitz used 'seriesprecision' instead
          of n + imprecise value when n large [#2130]                      [F85]
      35- lfunzeros(f, [0, b]) wasn't allowed                              [F86]
+     36- mateigen(): typo causing wrong results when correct results were
+        achievable [#2131]                                                [F87]
 
 Done for version 2.11.1 (released 1/12/2018):
   Fixed
