@@ -43,6 +43,7 @@ BA   31- sqrtn(Mod(3,19),4) -> no error [#2127]                           [F82]
      35- lfunzeros(f, [0, b]) wasn't allowed                              [F86]
      36- mateigen(): typo causing wrong results when correct results were
         achievable [#2131]                                                [F87]
+     37- intnum(x=-oo,[0,-1/2],1/sqrt(-x*(x^4+1))) -> division by 0       [F88]
 
 Done for version 2.11.1 (released 1/12/2018):
   Fixed
