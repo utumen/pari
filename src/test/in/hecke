@@ -381,10 +381,10 @@ bestappr(gchareval(G1,c1,J),10^6)
 bestappr(gchareval(G1,c2,J),10^6)
 bestappr(gchareval(G1,c3,J),10^6)
 bestappr(gchareval(G1,c4,J),10^6)
-\\ lfuncheckfeq(lfungchar(G1,c1)) + 110 < 0
-\\ lfuncheckfeq(lfungchar(G1,c2)) + 110 < 0
-\\lfuncheckfeq(lfungchar(G1,c3)) \\ not yet...
-\\lfuncheckfeq(lfungchar(G1,c4)) \\ not yet...
+lfuncheckfeq(lfungchar(G1,c1)) + 110 < 0
+lfuncheckfeq(lfungchar(G1,c2)) + 110 < 0
+\\ lfuncheckfeq(lfungchar(G1,c3)) \\ not yet...
+\\ lfuncheckfeq(lfungchar(G1,c4)) \\ not yet...
 gcharconductor(G1,c1)
 gcharconductor(G1,c2)
 gcharconductor(G1,c3)
