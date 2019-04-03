@@ -47,6 +47,7 @@ BA   31- sqrtn(Mod(3,19),4) -> no error [#2127]                           [F82]
      38- printtex(quadgen(-3,'z)) ==> w                                   [F90]
 BA   39- [a,b]=a could lead to memory corruption                          [F91]
      40- memory leak in cgetalloc when lg overflows                       [F92]
+     41- possible SEGV in padicappr [#2133]                               [F93]
 
 Done for version 2.11.1 (released 1/12/2018):
   Fixed
