@@ -49,6 +49,7 @@ BA   39- [a,b]=a could lead to memory corruption                          [F91]
      40- memory leak in cgetalloc when lg overflows                       [F92]
      41- possible SEGV in padicappr [#2133]                               [F93]
      42- core() could destroy its input, if stored in a GP variable       [F96]
+     43- quadgen(2^64+1) * 1. => junk (stack corruption in quad_disc).    [F97]
 
 Done for version 2.11.1 (released 1/12/2018):
   Fixed
