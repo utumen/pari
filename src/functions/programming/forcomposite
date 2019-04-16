@@ -3,7 +3,7 @@ Class: gp2c_internal
 Help: Initialize forcomposite_t.
 Description:
  (forcomposite,int):void                  forcomposite_init(&$1, $2, NULL)
- (forcomposite,int,int):void              forcomposite_init(&$1, $2, $3)
+ (forcomposite,int,?int):void             forcomposite_init(&$1, $2, $3)
 
 Function: _forcomposite_next
 Class: gp2c_internal
