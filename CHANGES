@@ -51,6 +51,7 @@ BA   39- [a,b]=a could lead to memory corruption                          [F91]
      42- core() could destroy its input, if stored in a GP variable       [F96]
      43- quadgen(2^64+1) * 1. => junk (stack corruption in quad_disc).    [F97]
      44- ellmoddegree: infinite loop and stack corruption (e.g on 52a2)   [F98]
+     45- ellmoddegree(ellinit("10890ba6")) -> wrong result                [F99]
 
 Done for version 2.11.1 (released 1/12/2018):
   Fixed
