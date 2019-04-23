@@ -923,7 +923,7 @@ NEXT_CHUNK:
 #ifdef LONG_IS_64BIT
       switch(T->p)
       {
-        case HIGHBIT: return T->p = HIGHBIT + 29;
+        case HIGHBIT -  7: return T->p = HIGHBIT + 29;
         case HIGHBIT + 29: return T->p = HIGHBIT + 99;
         case HIGHBIT + 99: return T->p = HIGHBIT + 123;
         case HIGHBIT +123: return T->p = HIGHBIT + 131;
