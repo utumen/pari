@@ -981,7 +981,7 @@ gen_crt(const char *str, GEN worker, GEN dB, ulong bound, long mmin, GEN *pmod,
   init_modular_big(&S); bound++;
   while (bound > (e = expi(mod)))
   {
-    long n = (bound - e) / expu(S.p) + 1;
+    long n = ceil((bound - e) / log2((double)S.p));
     gen_inccrt(str, worker, dB, n, mmin, &S, &H, &mod, crt, center);
   }
   if (pmod) *pmod = mod;
