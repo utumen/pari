@@ -56,10 +56,12 @@ typedef struct {
   ulong pos, maxpos; /* current cell and max cell */
 
   /* strategy 3: unextprime, use p */
+  ulong p210n; /* index in prc210_d1 table */
 
   /* strategy 4: nextprime */
   GEN pp;
 } forprime_t;
+extern unsigned char prc210_no[], prc210_d1[];
 
 typedef struct {
   int first;

@@ -601,7 +601,7 @@ u_forprime_sieve_arith_init(forprime_t *T, struct pari_sieve *psieve,
   if (a >= maxp)
   {
     T->p = a - 1;
-    if (T->q > 1) arith_set(T);
+    if (T->q != 1) arith_set(T);
   }
   else
     u_forprime_set_prime_table(T, a);
@@ -610,7 +610,13 @@ u_forprime_sieve_arith_init(forprime_t *T, struct pari_sieve *psieve,
   /* FIXME: should sieve as well if q != 1, adapt sieve code */
   if (q != 1 || (maxp2 && maxp2 <= a)
              || T->b - maxuu(a,maxp) < maxp / expu(b))
-  { if (T->strategy==PRST_none) T->strategy = PRST_unextprime; }
+  {
+    if (T->strategy==PRST_none)
+    {
+      T->strategy = PRST_unextprime;
+      if (T->q == 1) T->p210n = uprecprime_class(&T->p);
+    }
+  }
   else
   { /* worth sieving */
 #ifdef LONG_IS_64BIT
@@ -816,7 +822,10 @@ u_forprime_next(forprime_t *T)
       if (!*(T->d))
       {
         T->strategy = T->isieve? PRST_sieve: PRST_unextprime;
-        if (T->q != 1) { arith_set(T); if (!T->p) return 0; }
+        if (T->q == 1)
+          T->p210n =  prc210_no[(T->p % 210) >> 1];
+        else
+        { arith_set(T); if (!T->p) return 0; }
         /* T->p possibly not a prime if q != 1 */
         break;
       }
@@ -888,6 +897,7 @@ NEXT_CHUNK:
     {
       if (T->sieveb == T->b && T->b != ULONG_MAX) return 0;
       T->strategy = PRST_unextprime;
+      T->p210n = prc210_no[(T->p % 210) >> 1];
     }
     else
     { /* initialize next chunk */
@@ -925,10 +935,18 @@ NEXT_CHUNK:
         case HIGHBIT +435: return T->p = HIGHBIT + 449;
         case HIGHBIT +449: return T->p = HIGHBIT + 453;
         case HIGHBIT +453: return T->p = HIGHBIT + 485;
-        case HIGHBIT +485: return T->p = HIGHBIT + 491;
+        case HIGHBIT +485: T->p210n = prc210_no[39];
+                           return T->p = HIGHBIT + 491;
       }
+      if (T->p == (ulong)-59)
+#else
+      if (T->p == (ulong)-5)
 #endif
-      T->p = unextprime(T->p + 1);
+      { T->strategy = PRST_nextprime; return 0; }
+      do {
+        T->p += prc210_d1[T->p210n];
+        if (++(T->p210n) > 47) T->p210n = 0;
+      } while (!uisprime(T->p));
     }
     else do {
       T->p += T->q;

@@ -3789,6 +3789,7 @@ long    uissquarefree(ulong n);
 long    uissquarefree_fact(GEN f);
 ulong   unextprime(ulong n);
 ulong   uprecprime(ulong n);
+ulong   uprecprime_class(ulong *pn);
 GEN     vecfactorsquarefreeu(ulong a, ulong b);
 GEN     vecfactoru_i(ulong a, ulong b);
 GEN     vecfactoru(ulong a, ulong b);

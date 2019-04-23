@@ -22,7 +22,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
  * 0 to 104.  Unused entries are */
 #define NPRC 128 /* non-prime residue class */
 
-static unsigned char prc210_no[] = {
+unsigned char prc210_no[] = {
   0, NPRC, NPRC, NPRC, NPRC, 1, 2, NPRC, 3, 4, NPRC, /* 21 */
   5, NPRC, NPRC, 6, 7, NPRC, NPRC, 8, NPRC, 9, /* 41 */
   10, NPRC, 11, NPRC, NPRC, 12, NPRC, NPRC, 13, 14, NPRC, /* 63 */
@@ -36,7 +36,7 @@ static unsigned char prc210_no[] = {
 };
 
 /* first differences of the preceding */
-static unsigned char prc210_d1[] = {
+unsigned char prc210_d1[] = {
   10, 2, 4, 2, 4, 6, 2, 6, 4, 2, 4, 6, 6, 2, 6, 4, 2, 6,
   4, 6, 8, 4, 2, 4, 2, 4, 8, 6, 4, 6, 2, 4, 6,
   2, 6, 6, 4, 2, 4, 6, 2, 6, 4, 2, 4, 2, 10, 2,
@@ -132,9 +132,26 @@ nextprime(GEN n)
 }
 
 ulong
-uprecprime(ulong n)
+uprecprime_class(ulong *pn)
 {
   long rc, rc0, rcn;
+  if (!odd(*pn)) (*pn)--;
+  rc = rc0 = *pn % 210;
+  /* find previous prime residue class mod 210 */
+  for(;;)
+  {
+    rcn = (long)(prc210_no[rc>>1]);
+    if (rcn != NPRC) break;
+    rc -= 2; /* cannot wrap since 1 is coprime and rc odd */
+  }
+  if (rc < rc0) *pn += rc - rc0;
+  return rcn;
+}
+
+ulong
+uprecprime(ulong n)
+{
+  long rcn;
   { /* check if n <= 10 */
     if (n <= 1)  return 0;
     if (n == 2)  return 2;
@@ -143,17 +160,7 @@ uprecprime(ulong n)
     if (n <= 10) return 7;
   }
   /* here n >= 11 */
-  if (!(n % 2)) n--;
-  rc = rc0 = n % 210;
-  /* find previous prime residue class mod 210 */
-  for(;;)
-  {
-    rcn = (long)(prc210_no[rc>>1]);
-    if (rcn != NPRC) break;
-    rc -= 2; /* cannot wrap since 1 is coprime and rc odd */
-  }
-  if (rc < rc0) n += rc - rc0;
-  /* now find an actual (pseudo)prime */
+  rcn = uprecprime_class(&n);
   for(;;)
   {
     if (uisprime(n)) break;
