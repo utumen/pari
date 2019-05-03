@@ -4,6 +4,7 @@ Done for version 2.11.3 (released 1/12/2019):
 [last column crossreferences current development release 2.12.1]
   Fixed
     1- qfisom([16,6;6,10],[4,3;3,10]) was not 0. [#2140]          [2.12.0-F102]
+    2- mfeval: wrong result when level and space didn't match     [2.12.0-F103]
 
 Done for version 2.11.2 (released 12/05/2019):
 [last column crossreferences current development release 2.12.0]
