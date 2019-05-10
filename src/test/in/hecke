@@ -409,14 +409,17 @@ L2 = lfungchar(G2,2*chi2);
 lfuncheckfeq(L2) + 100 < 0
 G3 = gcharinit(K,[4,[1,1,1]]);
 gbas = gc_get_basis(G3);
-chi3 = [0,0,0,1,1,1,1,0]*gbas;
+chi3 = [0,0,0,1,1,1,2,1]*gbas;
 L3 = lfungchar(G3,chi3);
 gcharconductor(G3,chi3)
 gcharconductor(G3,2*chi3)
 lfuncheckfeq(L3) + 100 < 0
 L3b = lfungchar(G3,concat(chi3,[1]));
 lfuncheckfeq(L3b) + 100 < 0
-chi4 = [0,0,0,1,1,1,2,0]*gbas;
+\\print("basis:");
+\\printp(gbas);
+chi4 = [0,0,0,1,1,1,4,2]*gbas;
+\\print("ici: ", chi4);
 gcharconductor(G3,chi4)
 gcharconductor(G3,2*chi4)
 L4 = lfungchar(G3,chi4);

@@ -333,6 +333,7 @@ lll_block(GEN m, long r0, long nr, long c0, long nc)
   block = matslice(m, r0+1, r0+nr, c0+1, c0+nc);
 
   u = lll(block);
+  vecreverse_inplace(u);
   if (lg(u) <= nc)
     return gen_0; /* sentinel */
   /* embed in matid */
