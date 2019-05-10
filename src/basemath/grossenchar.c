@@ -37,7 +37,8 @@ where Ufil_p = [ Mat([gen[j], t_COL of size ncp]_j) ]_{1<=i<=k}
 #define gchar_get_valS(gc)    gel(gc, 5)
 #define gchar_get_mat(gc)     gel(gc, 6)
 #define gchar_get_nalg(gc)    itos(gel(gc, 7))
-#define GC_LENGTH             7
+#define gchar_get_hnf(gc)     gel(gc, 7)
+#define GC_LENGTH             8
 
 #define gchar_get_r1(gc)      itos(member_r1(gchar_get_bnf(gc)))
 #define gchar_get_r2(gc)      itos(member_r2(gchar_get_bnf(gc)))
@@ -467,7 +468,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 {
   pari_sp av = avma;
   GEN nfs, zm, zmcyc, clgen, S, valS, sfu, sunits, fu;
-  GEN fa2, archp, z, m, v0, mm, m_inv = NULL, C, gc, cyc;
+  GEN fa2, archp, z, m, v0, mm, rel, m_inv = NULL, C, gc;
   GEN c;
   long n, k, r1, r2, ns, nc, nf, nm;
   long order, ncm=0;
@@ -568,6 +569,9 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
     setlg(m, nm);
     if (DEBUGLEVEL>2) { pari_printf("remove last col ->"); outmat(m); }
 
+    /* keep matrix of relations */
+    rel = gtrans(matslice(m, 1, ns+nc, 1, ns+nc));
+
     if (cm)
     {
       GEN v, Nargs;
@@ -659,24 +663,12 @@ PRECPB:
   for(k = 1; k <= ns+nc; k++)
     gel(m_inv, k) = gfrac(gel(m_inv, k));
 
-  /* reduce torsion */
-  cyc = cgetg(ns+nc+1, t_VECSMALL);
-  if (nc+ns)
-  {
-    long k;
-    m_inv = gtrans(m_inv);
-    /* TODO: SNF reduce instead */
-    for(k = 1; k <= ns+nc; k++)
-    {
-      GEN d;
-      d = denominator(gel(m_inv, k), NULL);
-      cyc[k] = itou(d);
-    }
-    m_inv = gtrans(m_inv);
-  }
-  if (DEBUGLEVEL>1) { pari_printf("after cyc"); outmat(gtrans(m_inv)); }
+  /* hnf */
+  rel = hnfall(rel);
 
-  gc = mkvecn(GC_LENGTH, m_inv, bnf, zm, S, valS, m, stoi(ncm));
+  if (DEBUGLEVEL>1) { pari_printf("after hnf"); outmat(rel); }
+
+  gc = mkvecn(GC_LENGTH, m_inv, bnf, zm, S, valS, m, stoi(ncm), rel);
 
   return gerepilecopy(av, gc);
 }
