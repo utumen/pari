@@ -333,6 +333,8 @@ lll_block(GEN m, long r0, long nr, long c0, long nc)
   block = matslice(m, r0+1, r0+nr, c0+1, c0+nc);
 
   u = lll(block);
+  if (lg(u) < nc)
+    return gen_0; /* sentinel */
   /* embed in matid */
   uu = matid(nm);
   for(k=1; k <= nc; k++)
@@ -581,10 +583,12 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
     }
 
     /* apply LLL on Lambda_m */
-    /*
-       m = gmul(m, lll_block(m, ns+nc,r1+2*r2, ns+nc, r1+r2-1));
-       if (DEBUGLEVEL>1) { pari_printf("after LLL reduction ->"); outmat(m); }
-       */
+    
+    m = gmul(m, lll_block(m, ns+nc,r1+2*r2, ns+nc, r1+r2-1));
+    if (gequal0(m))
+      goto PRECPB;
+    
+    if (DEBUGLEVEL>1) { pari_printf("after LLL reduction ->"); outmat(m); }
 
 
     /* c) transpose inverse */
