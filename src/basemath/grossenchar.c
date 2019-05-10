@@ -471,7 +471,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   GEN fa2, archp, z, m, v0, mm, rel, m_inv = NULL, C, gc;
   GEN c;
   long n, k, r1, r2, ns, nc, nf, nm;
-  long order, ncm=0;
+  long order, ncm=0, bitprec_target = prec2nbits(prec);
 
   /* impose that we have fundamental units */
   bnf = bnfinit0(bnf, 1, NULL, prec);
@@ -622,8 +622,11 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 
     m_inv = gtrans(m_inv);
 
-    if (gexpo(gmul(gnorml2(m_inv),gnorml2(gsub(gmul(m_inv, m),gen_1)))) > -bitprec+10)
-      goto PRECPB;
+    /* enough precision? */
+    /* |B - A^(-1)| << |B|.|Id-B*A| */
+    if (expo(gnorml2(m_inv)) + expo(gnorml2(gsub(gmul(m_inv, m),gen_1)))
+        + expu(lg(m)) > -bitprec_target)
+     goto PRECPB;
 
     /* d) clean rationals */
 
@@ -646,9 +649,6 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
     }
     //m_inv = gtrans(m_inv);
     if (DEBUGLEVEL>1) { pari_printf("cm cleaned"); outmat(gtrans(m_inv)); }
-
-    /* enough precision? */
-    /* use |B - A^(-1) | << |B|.|Id-B*A| */
 
     break; /* done */
 
