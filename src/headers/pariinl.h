@@ -2916,6 +2916,61 @@ bnr_get_gen(GEN bnr) {
   return gel(G,3);
 }
 
+/* localstar, used in gchar */
+INLINE GEN
+locs_get_cyc(GEN locs) { return gel(locs,1); }
+INLINE GEN
+locs_get_Lsprk(GEN locs) { return gel(locs,2); }
+INLINE GEN
+locs_get_Lgenfil(GEN locs) { return gel(locs,3); }
+INLINE GEN
+locs_get_mod(GEN locs) { return gel(locs,4); }
+/* pr dividing the modulus N of locs, 0 <= i < v_pr(N)
+ * return a t_MAT whose columns are the logs
+ * of generators of U_i(pr)/U_{i+1}(pr). */
+INLINE GEN
+locs_get_famod(GEN locs) { return gmael(locs,4,1); }
+INLINE GEN
+locs_get_m_infty(GEN locs) { return gmael(locs,4,2); }
+
+/* G a grossenchar group */
+INLINE GEN
+gchar_get_basis(GEN gc)  { return  gel(gc, 1); }
+INLINE GEN
+gchar_get_bnf(GEN gc)    { return  gel(gc, 2); }
+INLINE GEN
+gchar_get_zm(GEN gc)     { return  gel(gc, 3); }
+INLINE GEN
+gchar_get_mod(GEN gc)    { return  locs_get_mod(gel(gc, 3)); }
+INLINE GEN
+gchar_get_S(GEN gc)      { return  gel(gc, 4); }
+INLINE GEN
+gchar_get_valS(GEN gc)   { return  gel(gc, 5); }
+INLINE GEN
+gchar_get_mat(GEN gc)    { return  gel(gc, 6); }
+INLINE long
+gchar_get_nalg(GEN gc)   { return  itos(gel(gc, 7)); }
+INLINE GEN
+gchar_get_hnf(GEN gc)    { return  gel(gc, 8); }
+INLINE GEN
+gchar_get_cyc(GEN gc)    { return  gel(gc, 9); }
+INLINE GEN
+gchar_get_U(GEN gc)      { return  gel(gc, 10); }
+INLINE GEN
+gchar_get_Ui(GEN gc)     { return  gel(gc, 11); }
+INLINE long
+gchar_get_r1(GEN gc)     { return itos(member_r1(gchar_get_bnf(gc))); }
+INLINE long
+gchar_get_r2(GEN gc)     { return itos(member_r2(gchar_get_bnf(gc))); }
+INLINE GEN
+gchar_get_loccyc(GEN gc) { return locs_get_cyc(gchar_get_zm(gc)); }
+INLINE long
+gchar_get_nc(GEN gc)     { return lg(gchar_get_loccyc(gc)) - 1; }
+INLINE long
+gchar_get_ns(GEN gc)     { return lg(gchar_get_S(gc))-1; }
+INLINE long
+gchar_get_nm(GEN gc)     { return lg(gchar_get_basis(gc))-1; }
+
 INLINE GEN
 bid_get_mod(GEN bid) { return gel(bid,1); }
 INLINE GEN

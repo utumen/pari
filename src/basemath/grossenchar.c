@@ -30,44 +30,11 @@ structure:
 where Ufil_p = [ Mat([gen[j], t_COL of size ncp]_j) ]_{1<=i<=k}
 */
 
-#define gchar_get_basis(gc)   gel(gc, 1)
-#define gchar_get_bnf(gc)     gel(gc, 2)
-#define gchar_get_zm(gc)      gel(gc, 3)
-#define gchar_get_S(gc)       gel(gc, 4)
-#define gchar_get_valS(gc)    gel(gc, 5)
-#define gchar_get_mat(gc)     gel(gc, 6)
-#define gchar_get_nalg(gc)    itos(gel(gc, 7))
-#define gchar_get_hnf(gc)     gel(gc, 8)
-#define gchar_get_cyc(gc)     gel(gc, 9)
-#define gchar_get_U(gc)       gel(gc, 10)
-#define gchar_get_Ui(gc)      gel(gc, 11)
 #define GC_LENGTH             11
-
-#define gchar_get_r1(gc)      itos(member_r1(gchar_get_bnf(gc)))
-#define gchar_get_r2(gc)      itos(member_r2(gchar_get_bnf(gc)))
-#define gchar_get_loccyc(gc)  locs_get_cyc(gchar_get_zm(gc))
-#define gchar_get_nc(gc)      lg(gchar_get_loccyc(gc)) - 1
-#define gchar_get_ns(gc)      lg(gchar_get_S(gc))-1
-#define gchar_get_nm(gc)      lg(gchar_get_basis(gc))-1
 
 /* a character is either a t_VECSMALL (expo) or a t_VEC (coeff * invm) */
 #define gchar_get_num(c)   gel(c, 1)
 #define gchar_get_expo(c)  gel(c, 2)
-
-static GEN
-locs_get_cyc(GEN locs) { return gel(locs,1); }
-static GEN
-locs_get_Lsprk(GEN locs) { return gel(locs,2); }
-static GEN
-locs_get_Lgenfil(GEN locs) { return gel(locs,3); }
-/* pr dividing the modulus N of locs, 0 <= i < v_pr(N)
- * return a t_MAT whose columns are the logs
- * of generators of U_i(pr)/U_{i+1}(pr). */
-
-static GEN
-locs_get_famod(GEN locs) { return gmael(locs,4,1); }
-static GEN
-locs_get_m_infty(GEN locs) { return gmael(locs,4,2); }
 
 #define LOCS_LENGTH 4
 

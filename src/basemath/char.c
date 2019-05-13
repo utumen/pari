@@ -284,7 +284,7 @@ bnr_coprime(GEN G, GEN x)
   return equali1(gcoeff(t,1,1));
 }
 GEN
-chareval(GEN G, GEN chi, GEN x, GEN z)
+chareval(GEN G, GEN chi, GEN x, GEN z, long prec)
 {
   pari_sp av = avma;
   GEN nchi, L;
@@ -303,6 +303,10 @@ chareval(GEN G, GEN chi, GEN x, GEN z)
     case typ_BIDZ:
       if (checkznstar_i(G)) return gerepileupto(av, znchareval(G, chi, x, z));
       /* don't implement chars on general bid: need an nf... */
+    case typ_GCHAR:
+      if (z != NULL)
+        pari_err_IMPL("evaluation of grossenchar only given in R/Z");
+      return gerepileupto(av, gchareval(G, chi, x, 0, NULL, prec));
     default:
       pari_err_TYPE("chareval", G);
       return NULL;/* LCOV_EXCL_LINE */
