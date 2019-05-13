@@ -38,12 +38,15 @@ where Ufil_p = [ Mat([gen[j], t_COL of size ncp]_j) ]_{1<=i<=k}
 #define gchar_get_mat(gc)     gel(gc, 6)
 #define gchar_get_nalg(gc)    itos(gel(gc, 7))
 #define gchar_get_hnf(gc)     gel(gc, 8)
-#define GC_LENGTH             8
+#define gchar_get_cyc(gc)     gel(gc, 9)
+#define gchar_get_U(gc)       gel(gc, 10)
+#define gchar_get_Ui(gc)      gel(gc, 11)
+#define GC_LENGTH             11
 
 #define gchar_get_r1(gc)      itos(member_r1(gchar_get_bnf(gc)))
 #define gchar_get_r2(gc)      itos(member_r2(gchar_get_bnf(gc)))
-#define gchar_get_cyc(gc)     locs_get_cyc(gchar_get_zm(gc))
-#define gchar_get_nc(gc)      lg(gchar_get_cyc(gc)) - 1
+#define gchar_get_loccyc(gc)  locs_get_cyc(gchar_get_zm(gc))
+#define gchar_get_nc(gc)      lg(gchar_get_loccyc(gc)) - 1
 #define gchar_get_ns(gc)      lg(gchar_get_S(gc))-1
 #define gchar_get_nm(gc)      lg(gchar_get_basis(gc))-1
 
@@ -469,7 +472,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   pari_sp av = avma;
   GEN nfs, zm, zmcyc, clgen, S, valS, sfu, sunits, fu;
   GEN fa2, archp, z, m, v0, mm, rel, m_inv = NULL, C, gc;
-  GEN c;
+  GEN c, cyc, U, Ui;
   long n, k, r1, r2, ns, nc, nf, nm;
   long order, ncm=0, bitprec_target = prec2nbits(prec);
 
@@ -664,11 +667,26 @@ PRECPB:
     gel(m_inv, k) = gfrac(gel(m_inv, k));
 
   /* hnf */
-  rel = hnfall(rel);
+  rel = ZM_hnf(rel);
 
   if (DEBUGLEVEL>1) { pari_printf("after hnf"); outmat(rel); }
 
-  gc = mkvecn(GC_LENGTH, m_inv, bnf, zm, S, valS, m, stoi(ncm), rel);
+  /* snf */
+  cyc = ZM_snf_group(rel, &U, &Ui);
+  if(lg(cyc)==1)
+  {
+    cyc = zerovec(n-1);
+    U = matid(n-1);
+    Ui = matid(n-1);
+  }
+  else
+  {
+    cyc = shallowconcat(cyc, zerovec(n-1));
+    U = shallowmatconcat(mkmat22(U,gen_0,gen_0,matid(n-1)));
+    Ui = shallowmatconcat(mkmat22(Ui,gen_0,gen_0,matid(n-1)));
+  }
+
+  gc = mkvecn(GC_LENGTH, m_inv, bnf, zm, S, valS, m, stoi(ncm), rel, cyc, U, Ui);
 
   return gerepilecopy(av, gc);
 }
@@ -686,7 +704,7 @@ check_gchar_group(GEN gc)
 {
   if (typ(gc) != t_VEC || lg(gc) != GC_LENGTH + 1)
     pari_err_TYPE("char group", gc);
-  if (typ(gchar_get_cyc(gc)) != t_VEC
+  if (typ(gchar_get_loccyc(gc)) != t_VEC
       ||typ(gchar_get_basis(gc)) != t_MAT
       ||typ(gchar_get_mat(gc)) != t_MAT)
     pari_err_TYPE("gchar group", gc);
@@ -1026,7 +1044,7 @@ gchar_next(GEN gc, GEN chi)
       pari_err_TYPE("gchar_next, need number (as Vecsmall)", chi);
     index = gcopy(chi);
     /* FIXME: completely wrong! */
-    cyc = gchar_get_cyc(gc);
+    cyc = gchar_get_loccyc(gc);
     do {
       lattice_next(index, cyc);
       /* TODO: compute conductor */
