@@ -21,6 +21,13 @@
 /*********************************************************************/
 
 /*
+  characters can be represented by:
+   - their coordinates on the snf basis (mostly for gp use): prefix gchar_
+   - their coordinates on the internal basis: prefix gchari_
+   - their internal parameters (logs): prefix gcharlog_
+*/
+
+/*
 localstar: represent (Z_F/m)^* . {+-1}^r + generators of U_{i-1}(p)/U_i
 structure:
 - [ sprk for p^k | m ] , size np
@@ -638,6 +645,7 @@ PRECPB:
 
   /* hnf */
   rel = ZM_hnf(rel);
+  rel = shallowtrans(rel);
 
   if (DEBUGLEVEL>1) { pari_printf("after hnf"); outmat(rel); }
 
@@ -655,6 +663,8 @@ PRECPB:
     U = shallowmatconcat(mkmat22(U,gen_0,gen_0,matid(n-1)));
     Ui = shallowmatconcat(mkmat22(Ui,gen_0,gen_0,matid(n-1)));
   }
+  U = shallowtrans(U);
+  Ui = shallowtrans(Ui);
 
   gc = mkvecn(GC_LENGTH, m_inv, bnf, zm, S, valS, m, stoi(ncm), rel, cyc, U, Ui);
 
@@ -738,60 +748,65 @@ gchar_algebraic(GEN gc)
 /*                                                                   */
 /*********************************************************************/
 
-  static int
-gchar_is_number(GEN gc, GEN chi)
+static GEN
+check_gchar_i(GEN chi, long l, GEN *w2)
 {
-  return (typ(chi) == t_VECSMALL &&
-      lg(chi)-1 == nbrows(gchar_get_basis(gc)));
+  long i, lchi=lg(chi);
+  if (typ(chi)!=t_VEC || (lchi!=l && lchi!=l+1))
+    pari_err_TYPE("check_gchar_i", chi);
+  if (lchi==l+1)
+  {
+    if (w2)
+    {
+      *w2 = gel(chi,l);
+      switch(typ(*w2))
+      {
+        case t_INT:
+        case t_FRAC:
+        case t_REAL: break;
+        default: pari_err_TYPE("check_gchar_i [w2]", *w2);
+      }
+    }
+    chi = vecslice(chi,1,l-1);
+  }
+  else if (w2) *w2 = gen_0;
+  for (i=1; i<l; i++) if (typ(gel(chi,i))!=t_INT)
+    pari_err_TYPE("check_gchar_i [coefficient]", gel(chi,i));
+  return chi;
 }
 
-  static int
-gchar_is_expo(GEN gc, GEN chi)
+static GEN
+check_gchar(GEN gc, GEN chi, GEN *w2)
 {
-  return (typ(chi) == t_VEC &&
-      (lg(chi) == lg(gchar_get_basis(gc)) ||
-       lg(chi) == lg(gchar_get_basis(gc))+1));
+  return check_gchar_i(chi, lg(gchar_get_cyc(gc)), w2);
 }
 
-/* check gchar is compatible, do not normalize (see gchar_normalize) */
+static GEN
+check_gchari(GEN gc, GEN chi, GEN *w2)
+{
+  return check_gchar_i(chi, lg(gel(gchar_get_basis(gc),1)), w2);
+}
+
+/* from coordinates on snf basis, return coordinates on internal basis, set w2 to the norm component */
+static GEN
+gchar_internal(GEN gc, GEN chi, GEN *w2)
+{
+  chi = check_gchar(gc, chi, w2);
+  return ZV_ZM_mul(chi, gchar_get_Ui(gc));
+}
+
+/* from internal basis form, return the R/Z components and set w2 to the R component */
   static GEN
-check_gchar(GEN gc, GEN chi)
+gchari_log(GEN gc, GEN chi, GEN *w2)
 {
-  GEN basis;
+  long i, ns, nc;
   check_gchar_group(gc);
-  basis = gchar_get_basis(gc);
-  if (gchar_is_number(gc,chi))
-    return gmul(vecsmall_to_vec(chi),basis);
-  else if (gchar_is_expo(gc,chi))
-    return chi;
-  else
-    pari_err_TYPE("gchar", chi);
-  return NULL;
-}
+  chi = check_gchari(gc, chi, w2);
+  chi = RgV_RgM_mul(chi, gchar_get_basis(gc));
 
-/* receive a char and return the normalized exponent part (forget the number)  */
-  static GEN
-gchar_normalize(GEN gc, GEN chi, GEN * w2)
-{
-  long i, ns, nc, nm, lc;
-  chi = check_gchar(gc,chi);
+  /* take exponents mod Z */
   ns = gchar_get_ns(gc);
   nc = gchar_get_nc(gc);
-  nm = gchar_get_nm(gc);
-  lc = lg(chi) - 1;
-  if (lc <= nm)
-  {
-    if (w2) *w2 = gen_0;
-    chi = gtovec0(chi,nm);
-  }
-  else if (lc == nm+1)
-  {
-    if (w2) *w2 = gel(chi, nm+1);
-    chi = vecslice(chi,1,nm);
-  }
-  else
-    pari_err_TYPE("gchar", chi);
-  /* take exponents mod Z */
   for (i = 1; i <= ns+nc; i++)
     gel(chi,i) = gfrac(gel(chi,i));
   return chi;
@@ -816,9 +831,9 @@ conductor_expo_pr(GEN nf, GEN gens_fil, GEN chip)
   return gen_0;
 }
 
-/* assume chi as exponents */
+/* assume chi in log form */
   static GEN
-gchar_conductor_f(GEN gc, GEN chi)
+gcharlog_conductor_f(GEN gc, GEN chi)
 {
   GEN nf, zm, expo, Lsprk, ufil, famod;
   long i, np, ns, ic;
@@ -850,7 +865,7 @@ gchar_conductor_f(GEN gc, GEN chi)
 
 /* ={sigma} s.t. k_sigma = 1 */
   static GEN
-gchar_conductor_oo(GEN gc, GEN chi)
+gcharlog_conductor_oo(GEN gc, GEN chi)
 {
   long ns, nc, noo, i;
   GEN k_real, chi_oo, moo, den;
@@ -868,12 +883,19 @@ gchar_conductor_oo(GEN gc, GEN chi)
   return chi_oo;
 }
 
-  GEN
+  static GEN
+gchari_conductor(GEN gc, GEN chi)
+{
+  pari_sp av = avma;
+  chi = gchari_log(gc, chi, NULL);
+  return gerepilecopy(av, mkvec2(gcharlog_conductor_f(gc, chi), gcharlog_conductor_oo(gc, chi)));
+}
+
+GEN
 gchar_conductor(GEN gc, GEN chi)
 {
   pari_sp av = avma;
-  chi = gchar_normalize(gc, chi, NULL);
-  return gerepilecopy(av, mkvec2(gchar_conductor_f(gc, chi), gchar_conductor_oo(gc, chi)));
+  return gerepilecopy(av, gchari_conductor(gc, gchar_internal(gc, chi, NULL)));
 }
 
 /*******************************************************************/
@@ -904,35 +926,17 @@ gchar_ideallog(GEN gc, GEN x, long prec)
   return gerepilecopy(av, gconcat1(mkvec3(vp,gneg(zm_log),gneg(arch_log))));
 }
 
-  GEN
-gchar_order(GEN gc, GEN chi)
-{
-  pari_sp av = avma;
-  GEN w2;
-  long ns = gchar_get_ns(gc), nc = gchar_get_nc(gc);
-  chi = gchar_normalize(gc, chi, &w2);
-  if (w2!=gen_0 || !ZV_equal0(vecslice(chi,ns+nc+1,lg(chi)-1)))
-  { avma = av; return mkoo(); }
-  return gerepilecopy(av,denom_i(vecslice(chi,1,ns+nc)));
-}
-
-  int
-gchar_equal(GEN gc, GEN chi1, GEN chi2)
-{
-  GEN w2, chi = gchar_normalize(gc,gsub(chi1,chi2),&w2);
-  return (w2 == gen_0) && ZV_equal0(chi);
-}
-
 /* if flag = 1 -> value in C, flag = 0 -> value in R/Z */
-  GEN
-gchareval(GEN gc, GEN chi, GEN x, long flag, GEN logx, long prec)
+  static GEN
+gchari_eval(GEN gc, GEN chi, GEN x, long flag, GEN logchi, GEN logx, GEN w, long prec)
 {
-  GEN chi0, val, w2, norm = NULL;
+  GEN val, w2, norm = NULL;
   pari_sp av = avma;
 
-  chi0 = gchar_normalize(gc, chi, &w2);
+  if (!logchi) logchi = gchari_log(gc, chi, &w2);
+  w2 = gadd(w,w2);
   if (!logx) logx = gchar_ideallog(gc, x, prec);
-  val = gmul(chi0, logx);
+  val = gmul(logchi, logx);
   val = gsub(val, ground(val));
 
   if (!gequal0(w2)) norm = idealnorm(gchar_get_bnf(gc), x);
@@ -951,77 +955,13 @@ gchareval(GEN gc, GEN chi, GEN x, long flag, GEN logx, long prec)
   return gerepilecopy(av, val);
 }
 
-/* x a vecsmall, next vector of Z^n
- * by lexicographic order mod cyc
- * (+graded by L1 norm on free part)
- * assume positive components on cyc */
-  long
-lattice_next(GEN x, GEN cyc)
-{
-  long n, nc, i;
-  if (typ(x) != t_VECSMALL || (cyc && typ(cyc) != t_VECSMALL))
-    pari_err_TYPE2("lattice_next", x, cyc);
-  n = lg(x) - 1;
-  nc = (cyc == NULL) ? 0 : lg(cyc) - 1;
-  /* torsion components */
-  for (i = 1; i <= nc; i++)
-  {
-    x[i]++;
-    if (x[i] < cyc[i])
-      return 0;
-    x[i] = 0;
-  }
-  /* last character if no free part */
-  if (i >= nc && n == nc)
-    return 1;
-  /* free lattice components */
-  i = n - nc;
-  if(x[nc+i] < 0)
-    x[nc+i]=-x[nc+i];
-  else {
-    while(i && !x[nc+i]) i--;
-    if(i==0)
-      x[nc+1]=-1;
-    else if(x[nc+i]<0)
-      x[nc+i]++, x[nc+i+1]=-1;
-    else if(i==1)
-      x[nc+i]=-x[nc+i]-1;
-    else
-      x[nc+i] = -x[nc+i] + (x[nc+i-1]++ < 0 ? -1 : 1);
-  }
-  return 0;
-}
-
   GEN
-gchar_next(GEN gc, GEN chi)
+gchareval(GEN gc, GEN chi, GEN x, long flag, GEN logx, long prec)
 {
   pari_sp av = avma;
-  long prim = 0;
-  GEN index;
-
-  check_gchar_group(gc);
-  if (chi == NULL)
-  {
-    /* return 1 */
-    long n;
-    n = nbrows(gchar_get_basis(gc));
-    index = zero_Flv(n);
-  }
-  else
-  {
-    GEN cyc;
-    if (! gchar_is_number(gc,chi))
-      pari_err_TYPE("gchar_next, need number (as Vecsmall)", chi);
-    index = gcopy(chi);
-    /* FIXME: completely wrong! */
-    cyc = gchar_get_loccyc(gc);
-    do {
-      lattice_next(index, cyc);
-      /* TODO: compute conductor */
-      prim = 1;
-    } while (!prim);
-  }
-  return gerepilecopy(av, index);
+  GEN w2;
+  chi = gchar_internal(gc, chi, &w2);
+  return gerepilecopy(av, gchari_eval(gc, chi, x, flag, NULL, logx, w2, prec));
 }
 
 /*******************************************************************/
@@ -1059,13 +999,10 @@ vecan_gchar(GEN an, long n, long prec)
   GEN gp = cgetipos(3), v = vec_ei(n, 1);
   ulong p;
 
-  chi0 = gchar_normalize(gc, chi, &w2);
-  //chi0 = gmul(mkcomplex(gen_0, Pi2n(1,prec)), chi0);
-  //pari_printf("chi0=%Ps\n",chi0);
+  chi0 = gchari_log(gc, chi, &w2);
 
   nf = checknf(gchar_get_bnf(gc));
-  N = gchar_conductor_f(gc,chi);
-  //pari_printf("conductor=%Ps\n",N);
+  N = gcharlog_conductor_f(gc,chi0);
   if (typ(N) == t_INT)
     NZ = N;
   else if (typ(N) == t_VEC)
@@ -1088,9 +1025,8 @@ vecan_gchar(GEN an, long n, long prec)
       GEN pr = gel(L, j), ch;
       ulong k, q;
       if (check && idealval(nf, N, pr)) continue;
-      /* TODO: extract code and use precom sprk */
-      ch = gchareval(gc, chi0, pr, 1, NULL, prec);
-      //ch = gexp(gmul(chi0,gchar_ideallog(gc, pr, prec)),prec);
+      /* TODO: extract code and use precom sprk? */
+      ch = gchari_eval(gc, chi, pr, 1, chi0, NULL, gen_0, prec);
       q = upr_norm(pr);
       gel(v, q) = gadd(gel(v, q), ch);
       for (k = 2*q; k <= (ulong)n; k += q)
@@ -1108,19 +1044,18 @@ vecan_gchar(GEN an, long n, long prec)
         gel(v, j) = gmul(gel(v,j),gel(nw2,j));
     }
   }
-  //pari_printf("[vecan_gchar]\nan = %Ps\n\n",vecslice(v,1,30));
   return gerepilecopy(av, v);
 }
 
-  GEN
-gchar_series(GEN gc, GEN chi, long n, long prec)
+  static GEN
+gchari_series(GEN gc, GEN chi, long n, long prec)
 {
-  return vecan_gchar(mkvec2(gc,chi),n,prec);
+  return vecan_gchar(mkvec2(gc,chi), n, prec);
 }
 
 /* TODO: move to lfunutils, use lfunzeta and lfunzetak */
-  GEN
-lfungchar(GEN gc, GEN chi)
+  static GEN
+gchari_lfun(GEN gc, GEN chi, GEN w)
 {
   pari_sp av = avma;
   GEN nf, chi0, w2, cond_f, cond_oo, vga_r, vga_c;
@@ -1131,21 +1066,20 @@ lfungchar(GEN gc, GEN chi)
   nc = gchar_get_nc(gc);
   nm = gchar_get_nm(gc);
   nf_get_sign(nf, &r1, &r2);
-  cond_f =  gchar_conductor_f(gc,chi);
-  cond_oo = gchar_conductor_oo(gc,chi);
-  chi0 = gchar_normalize(gc, chi, &w2);
+  chi0 = gchari_log(gc, chi, &w2);
+  w2 = gadd(w,w2);
+  cond_f =  gcharlog_conductor_f(gc, chi0);
+  cond_oo =  gcharlog_conductor_oo(gc, chi0);
 
   NN = mulii(idealnorm(nf, cond_f), absi_shallow(nf_get_disc(nf)));
   /* FIXME: shift by w2 */
   if (equali1(NN)) return gerepileupto(av, lfuncreate(gen_1));
-  //if (equali1(NN)) return gerepileupto(av, lfunzeta());
-  if (ZV_equal0(chi0)) return gerepilecopy(av, lfuncreate(nf));
-  //if (ZV_equal0(chi0)) return gerepilecopy(av, lfunzetak_i(nf));
+  if (ZV_equal0(chi)) return gerepilecopy(av, lfuncreate(nf));
 
   /*
      vga_r = vector(r1,k,I*c[ns+nc+k]-w2 + cond_oo[k]);
      vga_c = vector(r2,k,I*c[ns+nc+r1+k]+abs(c[ns+nc+r1+r2+k])/2-w2);
-     */
+  */
   v_phi = gmul(vecslice(chi, ns+nc+1, ns+nc+r1+r2), gen_I());
   v_arg = gdivgs(gabs(vecslice(chi,ns+nc+r1+r2+1,nm),BITS_IN_LONG), 2);
   vga_r = gadd(vecslice(v_phi, 1, r1), cond_oo);
@@ -1165,4 +1099,12 @@ lfungchar(GEN gc, GEN chi)
     L = mkvecn(6, tag(mkvec2(gc,chi), t_LFUN_HECKE),
         gen_1, sig, gen_1, NN, gen_0);
   return gerepilecopy(av, L);
+}
+
+GEN lfungchar(GEN gc, GEN chi)
+{
+  pari_sp av = avma;
+  GEN w2;
+  chi = gchar_internal(gc, chi, &w2);
+  return gerepilecopy(av, gchari_lfun(gc, chi, w2));
 }

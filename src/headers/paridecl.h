@@ -3921,8 +3921,6 @@ GEN     vecan_gchar(GEN an, long n, long prec);
 GEN     nfembedlog(GEN bnf, GEN x, long prec);
 GEN     gchar_logm(GEN bnf, GEN zm, GEN x);
 GEN     gchar_ideallog(GEN gc, GEN x, long prec);
-long    lattice_next(GEN x, GEN hnf);
-GEN     gchar_next(GEN gc, GEN chi);
 
 /* groupid.c */
 

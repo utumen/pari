@@ -216,7 +216,7 @@ gc_identify(gc,iden,chi0) =
 /*** END TODO, real tests follow ***/
 
 /* new l functions */
-install(vecan_gchar,GLp);
+\\install(vecan_gchar,GLp);
 install(lfungchar,GG,lfungchar);
 
 gcharinit(bnfinit('y),1);
@@ -420,20 +420,6 @@ N = [142,126;0,2];
 G = gcharinit(bnf,N);
 
 
-
-/** iterator **/
-install(lattice_next,vGDG);
-x=Vecsmall(0,3);
-for(i=1,20,lattice_next(x);print(Vec(x)));
-x=Vecsmall(0,4); cyc=Vecsmall([2,3]);
-for(i=1,20,lattice_next(x,cyc);print(Vec(x)));
-x = 'x;
-
-/** next char **/
-install(gchar_next,GDG);
-g=gcharinit('x^2+23,1,'x);
-c=gchar_next(g);
-\\  for(i=1,10,c=gchar_next(g,c);if(lfuncheckfeq(lfungchar(g,c))>-110,print(c)))
 
 /* non trivial cm subfield: does not work yet */
 pol = rnfequation(polcyclo(5,'y),'x^2-'y-1);
