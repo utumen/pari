@@ -13,63 +13,6 @@ gc_get_nc(gc) = #gc_get_zm(gc)[1];
 gc_get_r1(gc) = gc_get_bnf(gc).r1;
 gc_get_r2(gc) = gc_get_bnf(gc).r2;
 
-gc_char_norm(gc, chi) = {
-  my(n = #gc_get_basis(gc));
-  if(type(chi)=="t_VEC"&&type(chi[1])=="t_VECSMALL",chi=chi[2]);
-  if(#chi<=n,[Vec(chi,n),0],
-     #chi==n+1,[chi[1..n],chi[n+1]],
-     error("wrong length")
-     );
-}
-gc_euler(gc,chi,cond,p) = {
-  my(bnf, v);
-  [chi,w2] = gc_char_norm(gc, chi);
-  bnf=gc_get_bnf(gc);
-  v = [ 1 - gchareval(gc, chi, pr)*('X*p^w2)^pr.f | pr <- idealprimedec(bnf,p),
-      idealval(bnf,cond,pr) == 0 ];
-  1/vecprod(v);
-}
-/* single chi right now, should handle vector of chars at direuler level */
-gc_series(gc,chi,n=50) = {
-   my([cond] =  gcharconductor(gc,chi));
-    direuler(p=2,n,gc_euler(gc,chi,cond,p));
-}
-lfungchar_old(gc,c) = {
-  my(bnf,zm,r1,r2,ns,nc,vga_r,vga_c,N,cond_f,cond_oo,chi0,w2);
-  bnf = gc_get_bnf(gc); zm = gc_get_zm(gc);
-  [r1,r2] = bnf.sign;
-  ns = gc_get_ns(gc); nc = gc_get_nc(gc);
-  [chi0,w2] = gc_char_norm(gc, c);
-  [cond_f,cond_oo] =  gcharconductor(gc,chi0);
-  if( denominator(chi0[1..ns+nc]) == 1 && vecsum(abs(chi0[ns+nc+1..-1])) == 0,
-    /* this is a shift of zeta_F */
-    my(zetak = lfuncreate(bnf));
-    return(
-      if(w2,lfuncreate([n->my(a=lfunan(zetak,n));vector(n,k,a[k]*k^w2),0,[v+w2|v<-zetak[3]],zetak[4]+2*w2,zetak[5],zetak[6],2*w2+1]),lfuncreate(bnf));
-    )
-  );
-  vga_r = vector(r1,k,I*chi0[ns+nc+k]-w2 + cond_oo[k]);
-  vga_c = vector(r2,k,I*chi0[ns+nc+r1+k]+abs(chi0[ns+nc+r1+r2+k])/2-w2);
-  vga = concat([vga_r, vga_c, vector(#vga_c,k,vga_c[k]+1)]);
-  N = idealnorm(bnf,cond_f) * abs(bnf.disc);
-  lfuncreate([(p,e)->gc_euler(gc,c,cond_f,p), 1, vga, 2*w2+1, N, 0]);
-}
-gc_algebraic(gc) = {
-  my(ns,nc,r2,nalg,malg,c1,k,mm,alg_basis,fin_basis);
-  r2 = gc_get_r2(gc);
-  ns = gc_get_ns(gc);
-  nc = gc_get_nc(gc);
-  nalg = gc_get_nalg(gc);
-  malg = gc_get_basis(gc)[ns+nc+1..ns+nc+nalg,-r2..-1];
-  c1 = malg[,1];
-  mm = Mat(vector(r2-1,i,malg[,i+1]-c1))~;
-  k = matkermod(mm,2);
-  mm = mathnfmodid(k,2);
-  alg_basis = mm~ * gc_get_basis(gc)[ns+nc+1..ns+nc+nalg,];
-  alg_basis = matconcat([alg_basis, (alg_basis[,-1..-1] % 2)/2]);
-  fin_basis = matconcat([gc_get_basis(gc)[1..ns+nc,],0]);
-  matconcat([fin_basis,alg_basis,vector(#alg_basis,k,k==#alg_basis)]~);
-}
 gc_order(gc,chi) = {
   my(ns = gc_get_ns(gc), nc = gc_get_nc(gc));
   if(vecmax(chi[ns+nc+1..-1]), oo, denominator(chi[1..ns+nc]));
@@ -276,6 +219,8 @@ gc_identify(gc,iden,chi0) =
 install(vecan_gchar,GLp);
 install(lfungchar,GG,lfungchar);
 
+gcharinit(bnfinit('y),1);
+
 /* one large field */
 bnf=bnfinit(polcyclo(17));
 p1=idealprimedec(bnf,13)[1];
@@ -284,6 +229,10 @@ p3=idealprimedec(bnf,19)[1];
 \\N=idealfactorback(bnf,[p1,p2,p3],[1,2,1]);
 N=idealfactorback(bnf,[p1,p2,p3],[1,0,0]);
 g=gcharinit(bnf,N);
+
+g.cyc;
+g.bnf.pol;
+g.mod;
 
 /* Watkins 6.3 */
 bnf = bnfinit(polcyclo(5),1);
