@@ -37,7 +37,7 @@ where Ufil_p = [ Mat([gen[j], t_COL of size ncp]_j) ]_{1<=i<=k}
 #define gchar_get_valS(gc)    gel(gc, 5)
 #define gchar_get_mat(gc)     gel(gc, 6)
 #define gchar_get_nalg(gc)    itos(gel(gc, 7))
-#define gchar_get_hnf(gc)     gel(gc, 7)
+#define gchar_get_hnf(gc)     gel(gc, 8)
 #define GC_LENGTH             8
 
 #define gchar_get_r1(gc)      itos(member_r1(gchar_get_bnf(gc)))
