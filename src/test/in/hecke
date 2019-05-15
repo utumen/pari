@@ -294,30 +294,24 @@ N1 = idealpow(K,pr2,2);
 G1 = gcharinit(K,N1);
 ba = gc_get_basis(G1);
 c1 = [-1,0,0];
-c2 = c1; \\TODO remove c2 tests
 c3 = [0,1,0];
 c4 = [0,0,1];
 J = idealprimedec(K,29)[1];
 bestappr(gchareval(G1,c1,J),10^6)
-bestappr(gchareval(G1,c2,J),10^6)
 bestappr(gchareval(G1,c3,J),10^6)
 bestappr(gchareval(G1,c4,J),10^6)
 J = idealprimedec(K,31)[1];
 bestappr(gchareval(G1,c1,J),10^6)
-bestappr(gchareval(G1,c2,J),10^6)
 bestappr(gchareval(G1,c3,J),10^6)
 bestappr(gchareval(G1,c4,J),10^6)
 J = idealprimedec(K,37)[2];
 bestappr(gchareval(G1,c1,J),10^6)
-bestappr(gchareval(G1,c2,J),10^6)
 bestappr(gchareval(G1,c3,J),10^6)
 bestappr(gchareval(G1,c4,J),10^6)
 lfuncheckfeq(lfungchar(G1,c1)) + 110 < 0
-lfuncheckfeq(lfungchar(G1,c2)) + 110 < 0
 \\ lfuncheckfeq(lfungchar(G1,c3)) \\ not yet...
 \\ lfuncheckfeq(lfungchar(G1,c4)) \\ not yet...
 gcharconductor(G1,c1)
-gcharconductor(G1,c2)
 gcharconductor(G1,c3)
 gcharconductor(G1,c4)
 gcharconductor(G1,2*c4)
