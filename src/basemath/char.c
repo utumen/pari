@@ -304,9 +304,12 @@ chareval(GEN G, GEN chi, GEN x, GEN z, long prec)
       if (checkznstar_i(G)) return gerepileupto(av, znchareval(G, chi, x, z));
       /* don't implement chars on general bid: need an nf... */
     case typ_GCHAR:
-      if (z != NULL)
-        pari_err_IMPL("evaluation of grossenchar only given in R/Z");
-      return gerepileupto(av, gchareval(G, chi, x, 0, NULL, prec));
+      if (z == NULL)
+        return gerepilecopy(av, gchareval(G, chi, x, 0, NULL, prec));
+      else if (gequal1(z))
+        return gerepilecopy(av, gchareval(G, chi, x, 1, NULL, prec));
+      else
+        pari_err_IMPL("evaluation of grossenchar only given in C or R/Z");
     default:
       pari_err_TYPE("chareval", G);
       return NULL;/* LCOV_EXCL_LINE */
