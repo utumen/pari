@@ -37,12 +37,7 @@ structure:
 where Ufil_p = [ Mat([gen[j], t_COL of size ncp]_j) ]_{1<=i<=k}
 */
 
-#define GC_LENGTH             11
-
-/* a character is either a t_VECSMALL (expo) or a t_VEC (coeff * invm) */
-#define gchar_get_num(c)   gel(c, 1)
-#define gchar_get_expo(c)  gel(c, 2)
-
+#define GC_LENGTH   11
 #define LOCS_LENGTH 4
 
 /* duplicate of log_gen_pr, up to interface
@@ -116,32 +111,23 @@ localstar(GEN nf, GEN mod)
   Lpr = gel(famod,1);
   Lk = gel(famod,2);
   moo = gel(mod,2);
-  //pari_printf("localstar:\nfamod=%Ps\nmoo=%Ps\n",famod,moo);
 
   Lsprk = cgetg(lg(Lpr), t_VEC);
   Lgenfil = cgetg(lg(Lpr), t_VEC);
   for(ip = 1; ip < lg(Lpr); ip++)
   {
     k = itos(gel(Lk,ip));
-    //pari_printf("ip=%d\npr=%Ps\nk=%d\n", ip, gel(Lpr,ip), k);
     sprk = log_prk_init(nf, gel(Lpr,ip), k, NULL);
-    //pari_printf("sprk initialised\n");
     gel(Lsprk,ip) = sprk;
     gel(Lgenfil,ip) = cgetg(k+1, t_VEC);
     for(e = 1; e <= k; e++)
-    {
-      //pari_printf("  e=%d\n", e);
       gmael(Lgenfil, ip, e) = log_gen_fil(nf, sprk, e);
-      //pari_printf("  U_{e-1}/U_e computed\n");
-    }
-    //pari_printf("filtration computed\n");
   }
   Lcyc = compute_Lcyc(Lsprk, moo);
   if (lg(Lcyc) > 1)
     cyc = shallowconcat1(Lcyc);
   else
     cyc = cgetg(1, t_VEC);
-  //pari_printf("Lcyc: %Ps\n", Lcyc);
   return gerepilecopy(av, mkvec4(cyc, Lsprk, Lgenfil, mod));
 }
 
@@ -452,39 +438,29 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 
   /* impose that we have fundamental units */
   bnf = bnfinit0(bnf, 1, NULL, prec);
-  //pari_printf("bnf.pol = %Ps\n", nf_get_pol(bnf_get_nf(bnf)));
-  //pari_printf("bnf recomp\n");
 
   /* Dirichlet group + make sure mod contains archimedean places */
   mod = check_mod_factored(bnf,mod,NULL,&fa2,&archp,NULL);
-  //pari_printf("mod = %Ps\n", mod);
-  //pari_printf("moo = %Ps\n", mkvec2(fa2,archp));
   zm = localstar(bnf, mkvec2(fa2,archp));
   zmcyc = locs_get_cyc(zm);
-  //pari_printf("localstar computed\n");
 
   /* set of primes S */
   clgen = bnf_get_gen(bnf);
   S = gel(idealfactor(bnf, idealfactorback(bnf,clgen,NULL,0)),1);
-  //pari_printf("S\n");
 
   /* valuations of generators */
   valS = matvaluations(bnf, S, clgen);
-  //pari_printf("valS\n");
 
   /* S-units */
   sfu = bnfsunit(bnf,S,prec);
   sunits = gel(sfu,1);
-  //pari_printf("sfu\n");
 
   /* fundamental units */
   fu = bnf_get_fu(bnf);
-  //pari_printf("fu\n");
 
   /* root of unity */
   order = bnf_get_tuN(bnf);
   z = bnf_get_tuU(bnf);
-  //pari_printf("tu\n");
 
   nfs = bnf_get_nf(bnf);
   nf_get_sign(nfs, &r1, &r2);
@@ -584,7 +560,6 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
     mm = gtrans(mm);
     if (DEBUGLEVEL>2) { pari_printf("transposed ->"); outmat(mm); }
 
-    //pari_printf("norm: %Ps", gnorml2(gmul(mm,ginv(mm))));
 
 #if 1
     m_inv = RgM_inv(mm);
@@ -645,24 +620,25 @@ PRECPB:
 
   /* hnf */
   rel = ZM_hnf(rel);
-  rel = shallowtrans(rel);
 
   if (DEBUGLEVEL>1) { pari_printf("after hnf"); outmat(rel); }
 
   /* snf */
   cyc = ZM_snf_group(rel, &U, &Ui);
-  if(lg(cyc)==1)
+  if (lg(cyc)==1)
   {
     cyc = zerovec(n-1);
-    U = matid(n-1);
-    Ui = matid(n-1);
+    U = shallowconcat(zeromat(n-1,lg(rel)-1),matid(n-1));
+    Ui = shallowtrans(U);
   }
-  else
+  else if (n!=1)
   {
     cyc = shallowconcat(cyc, zerovec(n-1));
     U = shallowmatconcat(mkmat22(U,gen_0,gen_0,matid(n-1)));
     Ui = shallowmatconcat(mkmat22(Ui,gen_0,gen_0,matid(n-1)));
   }
+
+  rel = shallowtrans(rel);
   U = shallowtrans(U);
   Ui = shallowtrans(Ui);
 
@@ -752,8 +728,10 @@ static GEN
 check_gchar_i(GEN chi, long l, GEN *w2)
 {
   long i, lchi=lg(chi);
-  if (typ(chi)!=t_VEC || (lchi!=l && lchi!=l+1))
-    pari_err_TYPE("check_gchar_i", chi);
+  if (typ(chi)!=t_VEC)
+    pari_err_TYPE("check_gchar_i [chi]", chi);
+  if (lchi!=l && lchi!=l+1)
+    pari_err_DIM("check_gchar_i [chi]");
   if (lchi==l+1)
   {
     if (w2)
@@ -810,6 +788,15 @@ gchari_log(GEN gc, GEN chi, GEN *w2)
   for (i = 1; i <= ns+nc; i++)
     gel(chi,i) = gfrac(gel(chi,i));
   return chi;
+}
+
+static GEN
+gchari_shift(GEN gc, GEN chi, GEN w)
+{
+  GEN w2;
+  check_gchar_group(gc);
+  chi = check_gchari(gc, chi, &w2);
+  return shallowconcat(chi, gadd(w,w2));
 }
 
 /* chip has ncp = #zm[1][i].cyc components */
@@ -930,7 +917,7 @@ gchar_ideallog(GEN gc, GEN x, long prec)
   static GEN
 gchari_eval(GEN gc, GEN chi, GEN x, long flag, GEN logchi, GEN logx, GEN w, long prec)
 {
-  GEN val, w2, norm = NULL;
+  GEN val, w2 = gen_0, norm = NULL;
   pari_sp av = avma;
 
   if (!logchi) logchi = gchari_log(gc, chi, &w2);
@@ -994,15 +981,15 @@ vecan_gchar(GEN an, long n, long prec)
   pari_sp av = avma;
   GEN gc = gel(an,1);
   GEN chi = gel(an,2);
-  GEN nf, N, NZ = NULL, chi0, w2;
+  GEN nf, N, NZ = NULL, chilog, w2;
   GEN BOUND = stoi(n);
   GEN gp = cgetipos(3), v = vec_ei(n, 1);
   ulong p;
 
-  chi0 = gchari_log(gc, chi, &w2);
+  chilog = gchari_log(gc, chi, &w2);
 
   nf = checknf(gchar_get_bnf(gc));
-  N = gcharlog_conductor_f(gc,chi0);
+  N = gcharlog_conductor_f(gc,chilog);
   if (typ(N) == t_INT)
     NZ = N;
   else if (typ(N) == t_VEC)
@@ -1026,7 +1013,7 @@ vecan_gchar(GEN an, long n, long prec)
       ulong k, q;
       if (check && idealval(nf, N, pr)) continue;
       /* TODO: extract code and use precom sprk? */
-      ch = gchari_eval(gc, chi, pr, 1, chi0, NULL, gen_0, prec);
+      ch = gchari_eval(gc, chi, pr, 1, chilog, NULL, gen_0, prec);
       q = upr_norm(pr);
       gel(v, q) = gadd(gel(v, q), ch);
       for (k = 2*q; k <= (ulong)n; k += q)
@@ -1034,7 +1021,7 @@ vecan_gchar(GEN an, long n, long prec)
     }
   }
   /* weight, could consider shifting s at eval instead */
-  if (w2)
+  if (!gequal0(w2))
   {
     GEN nw2 = dirpowers(n, w2, prec);
     long j;
@@ -1058,7 +1045,7 @@ gchari_series(GEN gc, GEN chi, long n, long prec)
 gchari_lfun(GEN gc, GEN chi, GEN w)
 {
   pari_sp av = avma;
-  GEN nf, chi0, w2, cond_f, cond_oo, vga_r, vga_c;
+  GEN nf, chilog, w2, cond_f, cond_oo, vga_r, vga_c, chiw;
   GEN v_phi, v_arg, sig, NN, L;
   long ns, nc, nm, r1, r2;
   nf = checknf(gchar_get_bnf(gc));
@@ -1066,10 +1053,11 @@ gchari_lfun(GEN gc, GEN chi, GEN w)
   nc = gchar_get_nc(gc);
   nm = gchar_get_nm(gc);
   nf_get_sign(nf, &r1, &r2);
-  chi0 = gchari_log(gc, chi, &w2);
+  chilog = gchari_log(gc, chi, &w2);
   w2 = gadd(w,w2);
-  cond_f =  gcharlog_conductor_f(gc, chi0);
-  cond_oo =  gcharlog_conductor_oo(gc, chi0);
+  cond_f =  gcharlog_conductor_f(gc, chilog);
+  cond_oo =  gcharlog_conductor_oo(gc, chilog);
+  chiw = gchari_shift(gc,chi,w);
 
   NN = mulii(idealnorm(nf, cond_f), absi_shallow(nf_get_disc(nf)));
   /* FIXME: shift by w2 */
@@ -1080,8 +1068,8 @@ gchari_lfun(GEN gc, GEN chi, GEN w)
      vga_r = vector(r1,k,I*c[ns+nc+k]-w2 + cond_oo[k]);
      vga_c = vector(r2,k,I*c[ns+nc+r1+k]+abs(c[ns+nc+r1+r2+k])/2-w2);
   */
-  v_phi = gmul(vecslice(chi, ns+nc+1, ns+nc+r1+r2), gen_I());
-  v_arg = gdivgs(gabs(vecslice(chi,ns+nc+r1+r2+1,nm),BITS_IN_LONG), 2);
+  v_phi = gmul(vecslice(chilog, ns+nc+1, ns+nc+r1+r2), gen_I());
+  v_arg = gdivgs(gabs(vecslice(chilog,ns+nc+r1+r2+1,nm),BITS_IN_LONG), 2);
   vga_r = gadd(vecslice(v_phi, 1, r1), cond_oo);
   vga_c = gadd(vecslice(v_phi, r1+1, r1+r2), v_arg);
   sig = shallowconcat1(mkvec3(vga_r,vga_c,gadd(vga_c,const_vec(r2,gen_1))));
@@ -1092,11 +1080,11 @@ gchari_lfun(GEN gc, GEN chi, GEN w)
     for (k = 1; k < lg(sig); k++)
       gel(sig, k) = gsub(gel(sig, k), w2);
 #define tag(x,t)  mkvec2(mkvecsmall(t),x)
-    L = mkvecn(6, tag(mkvec2(gc,chi), t_LFUN_HECKE),
+    L = mkvecn(6, tag(mkvec2(gc,chiw), t_LFUN_HECKE),
         gen_1, sig, gaddgs(gmulgs(w2,2),1), NN, gen_0);
   }
   else
-    L = mkvecn(6, tag(mkvec2(gc,chi), t_LFUN_HECKE),
+    L = mkvecn(6, tag(mkvec2(gc,chiw), t_LFUN_HECKE),
         gen_1, sig, gen_1, NN, gen_0);
   return gerepilecopy(av, L);
 }
