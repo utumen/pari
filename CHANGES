@@ -5,6 +5,7 @@ Done for version 2.11.3 (released 1/12/2019):
   Fixed
     1- qfisom([16,6;6,10],[4,3;3,10]) was not 0. [#2140]          [2.12.0-F102]
     2- mfeval: wrong result when level and space didn't match     [2.12.0-F103]
+BA  3- nfisincl(x^3+9,x^6+2187): wrong result [#2144]             [2.12.0-F104]
 
   Added
 IZ  1- [win32+gp-sta] support for install()                        [2.12.0-A65]
