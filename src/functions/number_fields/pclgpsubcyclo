@@ -30,11 +30,13 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
  characters $\chi:G(K/\Q)\rightarrow\overline{\Q}_p^{\times}$.
 
  $A_F$ is a direct sum of plus part $A_F^+$ and minus part $A_F^-$.
+ Each of $A_F^+$ and $A_F^-$ is decomposed into $\chi$-part $A_{\chi}$.
  \kbd{pclgpsubcyclo} computes $A_F^+$ and $A_F^-$ separately with different
  algorithms. The behavior of \kbd{pclgpsubcyclo} is controled by
  the binary digits of \fl.
 
  1: computes an upper bound of $|\,A_F^+\,|$.
+ expected to be equal to $|\,A_F^+\,|$.
 
  2: computes $|\,A_F^-\,|$.
 
@@ -85,10 +87,19 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
  If this bit is setted, \kbd{pclgpsubcyclo} tries to save
  memory at the cost of speed.
 
+ 1024: very technical \fl\ and useful only when the rank of $A_{\chi}$ is
+ large. Though the effect is restricted, 3-class group
+ of $\Q(\sqrt{15338}\,,\,\zeta_5)$ is computed 10 times faster
+ using this \fl.
+
  With default $\fl=3$,
  \kbd{pclgpsubcyclo} determines the exact value of $|\,A_F^-\,|$ and
  an upper bound of $|\,A_F^+\,|$ which is expected to be equal to $|\,A_F^+\,|$.
  The group structure of $A_F$ will be determined by chance.
+ Additional \fl=8\ enables users to obtain the group structure of $A_F$
+ completely and guarantees the informations about $A_F^+$.
+ Only one value of \fl=32,64,128,256 is permitted. If users omit this \fl,
+ then \kbd{pclgpsubcyclo} choose suitable one.
 
  \bprog
  ? pclgpsubcyclo(101, 22220)
