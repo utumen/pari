@@ -148,44 +148,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define DEBUG3          (1L<<14)
 #define DEBUG4          (1L<<15)
 
-#ifdef MODULAR_CALCULATION
-/* A is a vector of integral polynomial */
-static GEN
-ZX_chinese_center(GEN A, GEN P, GEN *pM)
-{
-  long j, k, n = lg(A), l = lg(gel(A, 1));
-  GEN B;
-  B = cgetg(l, t_POL);B[1] = evalsigne(1)|evalvarn(0);
-  for(j=2;j<l;j++)
-  {
-    GEN v = cgetg(n, t_VEC);
-    for(k=1;k<n;k++) gel(v, k) = gmael(A, k, j);
-    gel(B, j) = ZV_chinese_center(v, P, pM);
-  }
-  return B;
-}
-
-/* A is a vector of integral matrix */
-static GEN
-ZM_chinese_center(GEN A, GEN P, GEN *pM)
-{
-  long i, j, k, n = lg(A), col = lg(gel(A, 1)), row = lg(gmael(A, 1, 1));
-  GEN B;
-  B = cgetg(col, t_MAT);
-  for(j=1;j<col;j++)
-  {
-    GEN x = cgetg(row, t_COL);
-    gel(B, j) = x;
-    for(i=1;i<row;i++)
-    {
-      GEN v = cgetg(n, t_VEC);
-      for(k=1;k<n;k++) gel(v, k) = gmael3(A, k, j, i);
-      gel(x, i) = ZV_chinese_center(v, P, pM);
-    }
-  }
-  return B;
-}
-#else
+#ifndef MODULAR_CALCULATION
 /* R : sorted t_VEC of t_REAL
 *  x : t_REAL
 *  return R[i] nearest to x */
@@ -204,7 +167,7 @@ nearr(GEN R, GEN x)
    if(cmprs(diff, 0)<0) high = mid-1;
    else low = mid+1;
   }
-  if(min<0) pari_err(e_MISC,"[nearr");
+  if(min<0) pari_err(e_MISC,"nearr");
   return gel(R, 1+min);
 }
 #endif
@@ -2263,7 +2226,8 @@ theta_xi_el(GEN K, ulong el)
   return gerepilecopy(av, mkvec2(theta, xi));
 }
 
-static GEN make_Xi(GEN xi, long d)
+static GEN
+make_Xi(GEN xi, long d)
 {
   long i, j;GEN Xi = cgetg(d+1, t_MAT);
   for(j=0;j<d;j++)
@@ -2275,7 +2239,8 @@ static GEN make_Xi(GEN xi, long d)
   return Xi;
 }
 
-static GEN make_Theta(GEN theta, ulong d, ulong el)
+static GEN
+make_Theta(GEN theta, ulong d, ulong el)
 {
   long i;GEN Theta = cgetg(d+1, t_MAT);
   for(i=1;i<=d;i++) gel(Theta, i) = Fl_powers(theta[i], d-1, el);
@@ -2288,11 +2253,11 @@ Xi_el(GEN K, GEN tInvA, ulong el)
   pari_sp av = avma;
   GEN H1data = gmael(K, 3, 2);
   ulong d_K = H1data[1];
+  GEN tx = theta_xi_el(K, el), Theta, Xi, X;
 
-  GEN tx = theta_xi_el(K, el);
-  GEN Theta = make_Theta(gel(tx, 1), d_K, el);
-  GEN Xi = make_Xi(gel(tx, 2), d_K);
-  GEN X = Flm_to_ZM(Flm_mul(Flm_mul(Xi, Theta, el), ZM_to_Flm(tInvA, el), el));
+  if((Theta = make_Theta(gel(tx, 1), d_K, el))==NULL) return NULL;
+  Xi = make_Xi(gel(tx, 2), d_K);
+  X = Flm_mul(Flm_mul(Xi, Theta, el), ZM_to_Flm(tInvA, el), el);
   return gerepilecopy(av, X);
 }
 
@@ -2319,7 +2284,7 @@ pol_xi_el(GEN K, ulong el)
     xi[i] = y;
     g = Fl_mul(g, g_K, f);
   }
-  return gerepilecopy(av, Flx_to_ZX(Flv_roots_to_pol(xi, el, 0)));
+  return gerepilecopy(av, Flv_roots_to_pol(xi, el, 0));
 }
 
 /* theta[1+i] = i-th conj of theta.
@@ -2366,34 +2331,6 @@ bound_coeff_xi(GEN K, GEN tInvA)
   return gerepilecopy(av, bound);
 }
 
-/* relief but a bit wasteful */
-#if 0
-static GEN
-get_Xi2(GEN K, GEN tInvA, long flag)
-{
-  pari_sp av = avma;
-  GEN H1data = gmael(K, 3, 2), M0, M, M2, old, new, next;
-  ulong f = H1data[2], el;
-
-  M0 = bound_coeff_xi(K, tInvA);
-  el = start_el_f(f);
-  el = next_el_f(el, f);M = utoi(el);M2 = shifti(M, -1);
-  new = FpM_center(Xi_el(K, tInvA, el), M, M2);
-  do
-  {
-    ulong el2 = next_el_f(el, f);
-    old = new;
-    next = Xi_el(K, tInvA, el2);
-    new = ZM_chinese_center(mkvec2(RgM_to_FpM(old, M), next),
-                            mkvec2(M, utoi(el2)), &M2);
-    M = M2;el = el2;
-  }
-  while(ZM_equal(old, new)==0 || gcmp(M, M0)<0);
-  if(flag&DEBUG_BIT) err_printf("M0=%Ps\nM=%Ps\nXi[1]=%Ps\n",M0,M,gel(old, 1));
-  return gerepilecopy(av, old);
-}
-#endif
-
 static GEN
 get_Xi(GEN K, GEN tInvA, long flag)
 {
@@ -2403,16 +2340,18 @@ get_Xi(GEN K, GEN tInvA, long flag)
 
   M0 = bound_coeff_xi(K, tInvA);
   e = expo(M0)+1;n = e/(BITS_IN_LONG-1);n++;
-  EL = cgetg(1+n, t_VEC);
+  EL = cgetg(1+n, t_VECSMALL);
   XI = cgetg(1+n, t_VEC);
   el = start_el_f(f);
+
   for(i=1;i<=n;i++)
   {
     el = next_el_f(el, f);
-    gel(XI, i) = Xi_el(K, tInvA, el);
-    gel(EL, i) = utoi(el);
+    while((Xi=Xi_el(K, tInvA, el))==NULL) el = next_el_f(el, f);
+    gel(XI, i) = Xi;
+    EL[i] = el;
   }
-  Xi = ZM_chinese_center(XI, EL, &M);
+  Xi = nmV_chinese_center(XI, EL, &M);
   if(flag&DEBUG_BIT) err_printf("M0=%Ps\nM=%Ps\nXi[1]=%Ps\n",M0,M,gel(Xi, 1));
   return gerepilecopy(av, Xi);
 }
@@ -2547,35 +2486,6 @@ bound_pol_xi(GEN K)
   return gerepilecopy(av, M);
 }
 
-#if 0
-/* relief but a bit wasteful */
-static GEN
-minpol_xi2(GEN K, long flag)
-{
-  pari_sp av = avma;
-  GEN H1 = gel(K, 3), H1data = gel(H1, 2);
-  GEN M0, M, M2, old, new, next;
-  ulong f = H1data[2], el;
-
-  M0 = bound_pol_xi(K);
-  el = start_el_f(f);
-  el = next_el_f(el, f);M = utoi(el);M2 = shifti(M, -1);
-  new = FpX_center(pol_xi_el(K, el), M, M2);
-  do
-  {
-    ulong el2 = next_el_f(el, f); 
-    old = new;
-    next = pol_xi_el(K, el2);
-    new = ZX_chinese_center(mkvec2(RgX_to_FpX(old, M), next),
-                            mkvec2(M, utoi(el2)), &M2);
-    M = M2;el = el2;
-  }           
-  while(ZX_equal(old, new)==0 || gcmp(M, M0)<0);
-  if(flag&DEBUG_BIT) err_printf("M0=%Ps\nM=%Ps\nT[x]=%Ps\n",M0,M,old);
-  return gerepilecopy(av, old);
-}
-#endif
-
 static GEN
 minpol_xi(GEN K, long flag)
 {
@@ -2586,16 +2496,16 @@ minpol_xi(GEN K, long flag)
 
   M0 = bound_pol_xi(K);
   e = expo(M0)+1;n = e/(BITS_IN_LONG-1);n++;
-  EL = cgetg(1+n, t_VEC);
+  EL = cgetg(1+n, t_VECSMALL);
   POL = cgetg(1+n, t_VEC);
   el = start_el_f(f);
   for(i=1;i<=n;i++)
   {
     el = next_el_f(el, f);
     gel(POL, i) = pol_xi_el(K, el);
-    gel(EL, i) = utoi(el);
+    EL[i] = el;
   }
-  T = ZX_chinese_center(POL, EL, &M);
+  T = nxV_chinese_center(POL, EL, &M);
   if(flag&DEBUG_BIT) err_printf("M0=%Ps\nM=%Ps\nT[x]=%Ps\n",M0,M,T);
   return gerepilecopy(av, T);
 }
