@@ -2476,7 +2476,7 @@ xi_data_basis(GEN K, long flag)
 #ifdef USE_LLL_BASIS
   GEN B = gel(nfinit(T, DEFAULTPREC), 7);  /* B/gmael(B,1,2) is a real basis */
 #else
-  GEN D, B = nfbasis(T, &D, NULL);
+  GEN D, B = nfbasis(T, &D);
 #endif
   A = mat_basis(B);
   M = gmael(A, 1, 1);
