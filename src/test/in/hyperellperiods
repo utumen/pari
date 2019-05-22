@@ -1,0 +1,12 @@
+/* symplectic reduction */
+install("symplectic_reduction","GLD&");
+{
+for(g=1,10,
+  for(n=1,5,
+    my(m=matrix(2*g,2*g));
+    for(i=1,2*g,for(j=i+1,2*g,if(random(2),m[i,j]=-m[j,i]=random(5)-5)));
+    my(p=symplectic_reduction(m,g,&d));
+    jg=matconcat(matdiagonal(vector(g,k,d[k]*[0,1;-1,0])));
+    if(p~*m*p != jg, error(m));
+    ));
+}
