@@ -58,7 +58,6 @@ BA  48- ellchangecurve(E).roots could be wrong [#2660]
 BA  49- default(new_galois_format,1) broke nflist([6,6]) [#2667]
     50- charpoly(Mod(x+y,y^2+x+1),y) -> invalid t_POL [#2668]
 HC  51- elleta was wrong when imag(w1/w2) < 0
-    52- polresultant(x*y,x*y) != 0, polresultant(x*y,x^0) != 1 [#2671]
 
   Added
      1- [libpari] prodprimes, prodprimeslim
@@ -128,6 +127,7 @@ BA  60- [libpari] ZXQXQ_minpoly
     61- new GP function fingerprint
 BA  62- new GP function hyperellextremalmodels
     63- [libpari] RgXX_to_Kronecker_var
+PMo 64- new GP function hyperellperiods
 
   Changed
      1- subst: use fast RgX_affine function to compute P(a*x+b) + RgX_deflate

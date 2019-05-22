@@ -4332,6 +4332,10 @@ GEN     hyperellpadicfrobenius(GEN x, ulong p, long e);
 GEN     hyperellred(GEN P, GEN *pM);
 GEN     nfhyperellpadicfrobenius(GEN H, GEN T, ulong p, long n);
 
+/* hyperellperiods.c */
+
+GEN     hyperellperiods(GEN pol, long flag, long prec);
+
 /* hypergeom.c */
 
 GEN     hypergeom(GEN vnum, GEN vden, GEN z, long prec);
