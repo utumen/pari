@@ -935,8 +935,8 @@ gchari_eval(GEN gc, GEN chi, GEN x, long flag, GEN logchi, GEN logx, GEN w, long
   }
   else if (norm)
   {
-    norm = gdiv(norm, mkcomplex(gen_0, Pi2n(1, prec)));
-    val = gadd(val, gmul(w2, glog(norm, prec)));
+    GEN expo = gdiv(w2, mkcomplex(gen_0, Pi2n(1, prec)));
+    val = gadd(val, gmul(expo, glog(norm, prec)));
   }
   if (DEBUGLEVEL>1) pari_printf("char value %Ps\n", val);
   return gerepilecopy(av, val);

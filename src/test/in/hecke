@@ -149,7 +149,7 @@ gc_rootno(gc,chi) =
     rno *= gc_localrootno(bnf,chiv,v);
   );
   diff = coprime_part(bnf, bnf.diff, mod_f);
-  rno *= chareval(gc,chi,diff,1);
+  rno *= cxchareval(gc,chi,diff);
   rno;
 }
 
@@ -176,7 +176,7 @@ gc_identify_init(gc,T) =
   logs = vector(#T,i,gchar_ideallog(gc,T[i]));
   M = matconcat([
     ba[-n..-1,], matrix(n,#T);
-    matrix(#T,nbchar,i,j,gchareval(gc,ba[,j]~,T[i],0,logs[i])),
+    matrix(#T,nbchar,i,j,chareval(gc,ba[,j]~,T[i],logs[i])),
     matid(#T)
   ]);
   \\col = char, row = infinite parameter or argument/(2*pi) at prime in T
@@ -204,6 +204,9 @@ install(lfungchar,GG,lfungchar);
 
 gcharinit(bnfinit('y),1);
 
+cxchareval(g,c,x) = exp(2*I*Pi*chareval(g,c,x));
+
+
 /* one large field */
 bnf=bnfinit(polcyclo(17));
 p1=idealprimedec(bnf,13)[1];
@@ -226,17 +229,17 @@ gcharconductor(g1,c)
 gcharconductor(g1,5*c)
 gcharconductor(g1,20*c)
 J = idealprimedec(bnf,163)[1];
-bestappr(chareval(g1,c,J,1),10^6)
+bestappr(cxchareval(g1,c,J),10^6)
 J = idealprimedec(bnf,29)[1];
-bestappr(chareval(g1,c,J,1),10^6)
+bestappr(cxchareval(g1,c,J),10^6)
 J = idealprimedec(bnf,nextprime(10040))[1];
-bestappr(chareval(g1,c,J,1),10^6)
+bestappr(cxchareval(g1,c,J),10^6)
 g2 = gcharinit(bnf,idealpow(bnf,pr,2),x);
 gc_get_basis(g2);
 c=[1,3,0,3/2];
 gcharconductor(g2,c)
 t = idealprimedec(bnf,11);
-bestappr(chareval(g2,c,t[1],1),10^6)
+bestappr(cxchareval(g2,c,t[1]),10^6)
 LL = lfungchar(g2,c);
 lfuncheckfeq(LL) + 110 < 0
 c = [1,0,0];
@@ -248,10 +251,10 @@ bnf = bnfinit(x^2+23);
 g=gcharinit(bnf,1,x);
 c0=[1,0]; /* class group char, order 3 */
 J = idealprimedec(bnf,23)[1];
-bestappr(chareval(g,c0,J,1),10^6)
+bestappr(cxchareval(g,c0,J),10^6)
 J = idealprimedec(bnf,nextprime(1010))[1];
-bestappr(chareval(g,c0,J,1),10^6)
-bestappr(chareval(g,c0,J,1)^3,10^6)
+bestappr(cxchareval(g,c0,J),10^6)
+bestappr(cxchareval(g,c0,J)^3,10^6)
 l0=lfungchar(g,c0);
 lfuncheckfeq(l0) + 110 < 0
 gcharconductor(g,c0)
@@ -261,17 +264,17 @@ c1 = [0,1];
 c2 = c1+c0;
 c3 = c1+2*c0;
 J = idealprimedec(bnf,nextprime(1010))[1];
-bestappr(chareval(g,c1,J,1),10^6)
-bestappr(chareval(g,c2,J,1),10^6)
-bestappr(chareval(g,c3,J,1),10^6)
+bestappr(cxchareval(g,c1,J),10^6)
+bestappr(cxchareval(g,c2,J),10^6)
+bestappr(cxchareval(g,c3,J),10^6)
 J = idealprimedec(bnf,23)[1];
-bestappr(chareval(g,c1,J,1),10^6)
-bestappr(chareval(g,c2,J,1),10^6)
-bestappr(chareval(g,c3,J,1),10^6)
+bestappr(cxchareval(g,c1,J),10^6)
+bestappr(cxchareval(g,c2,J),10^6)
+bestappr(cxchareval(g,c3,J),10^6)
 J = idealprimedec(bnf,nextprime(10000))[1];
-bestappr(chareval(g,c1,J,1),10^6)
-bestappr(chareval(g,c2,J,1),10^6)
-bestappr(chareval(g,c3,J,1),10^6)
+bestappr(cxchareval(g,c1,J),10^6)
+bestappr(cxchareval(g,c2,J),10^6)
+bestappr(cxchareval(g,c3,J),10^6)
 l1=lfungchar(g,c1);
 lfuncheckfeq(l1) + 110 < 0
 l2=lfungchar(g,c2);
@@ -297,17 +300,17 @@ c1 = [-1,0,0];
 c3 = [0,1,0];
 c4 = [0,0,1];
 J = idealprimedec(K,29)[1];
-bestappr(gchareval(G1,c1,J),10^6)
-bestappr(gchareval(G1,c3,J),10^6)
-bestappr(gchareval(G1,c4,J),10^6)
+bestappr(cxchareval(G1,c1,J),10^6)
+bestappr(cxchareval(G1,c3,J),10^6)
+bestappr(cxchareval(G1,c4,J),10^6)
 J = idealprimedec(K,31)[1];
-bestappr(gchareval(G1,c1,J),10^6)
-bestappr(gchareval(G1,c3,J),10^6)
-bestappr(gchareval(G1,c4,J),10^6)
+bestappr(cxchareval(G1,c1,J),10^6)
+bestappr(cxchareval(G1,c3,J),10^6)
+bestappr(cxchareval(G1,c4,J),10^6)
 J = idealprimedec(K,37)[2];
-bestappr(gchareval(G1,c1,J),10^6)
-bestappr(gchareval(G1,c3,J),10^6)
-bestappr(gchareval(G1,c4,J),10^6)
+bestappr(cxchareval(G1,c1,J),10^6)
+bestappr(cxchareval(G1,c3,J),10^6)
+bestappr(cxchareval(G1,c4,J),10^6)
 lfuncheckfeq(lfungchar(G1,c1)) + 110 < 0
 \\ lfuncheckfeq(lfungchar(G1,c3)) \\ not yet...
 \\ lfuncheckfeq(lfungchar(G1,c4)) \\ not yet...
@@ -386,7 +389,7 @@ G = gcharinit(bnf,N);
 ba = gc_get_basis(G);
 c = [1];
 L = lfungchar(G,c);
-round(chareval(G,c,3,1))
+round(cxchareval(G,c,3))
 lfuncheckfeq(L)+80<0
 N = [142,126;0,2];
 G = gcharinit(bnf,N);
