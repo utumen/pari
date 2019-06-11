@@ -11,6 +11,7 @@ BA  5- matsolve(M,vector(n)) return result of wrong dimension     [2.12.0-F106]
     6- [Windows] no longer crash on deep recursion [#2105]        [2.12.0-F107]
     7- factor(Mod(x^3 + x + y^2,2)) -> oo loop [#2148]            [2.12.0-F108]
 BA  8- plotlines flag was ignored                                          [F1]
+    9- fileopen(,"w" or "a") was bypassing the check for 'secure' default  [F2]
 
   Added
 IZ  1- [win32+gp-sta] support for install()                        [2.12.0-A65]
