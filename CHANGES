@@ -12,6 +12,10 @@ BA  5- matsolve(M,vector(n)) return result of wrong dimension     [2.12.0-F106]
     7- factor(Mod(x^3 + x + y^2,2)) -> oo loop [#2148]            [2.12.0-F108]
 BA  8- plotlines flag was ignored                                          [F1]
     9- fileopen(,"w" or "a") was bypassing the check for 'secure' default  [F2]
+   10- bnfcertify did not certify correctly its argument when DEBUGLEVEL > 1
+       (\g 2 and above) and the computed class group was trivial (introduced
+       in 2002, commit d3d44841). The code was correct at \g1 or \g0, and in
+       all cases if the computed class group was non-trivial.              [F4]
 
   Added
 IZ  1- [win32+gp-sta] support for install()                        [2.12.0-A65]
