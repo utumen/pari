@@ -1,0 +1,54 @@
+Function: subcycloh
+Section: number_fields
+C-Name: subcycloh
+Prototype: GDGD0,L,D0,L,
+Help: subcycloh(f, {H=[1]}, {flag=0}, {prec=0}):
+ computes the relative class number of F, where F is the abelan number field
+ contaned in Q(zeta_f) corresponding to H.
+Doc: computes the relative class number $h^-(F)$ of an abelian number field
+ $F\subset\Q(\zeta_f)$ corresponding to the subgroup $H$ of $(\Z/f\Z)^{\times}$,
+ which is given by a vector of generators. If $H$ is omitted, then
+ \kbd{subcycloh} assumes $H=\{1\}$.
+ The algorithm is based on an analytic class number formula described by
+ Bernoulli numbers:
+ $$h^-(F)=Q(F)w(F)\prod_{K\subset F}N_{\Q(\zeta_d)/\Q}\Bigl(-B_{1,\chi}/2\Bigr)\,,$$
+ where $Q(F)$ is the unit index of $F$, $w(F)$ is the number of root of unities
+ ontained in $F$ and $K$ runs through all imaginary cyclic subfields of $F$.
+ For each $K$, $d$ is the degree $[K:\Q]$, $\chi$ is an arbitrary injective
+ character of $G(K/\Q)$ to $\C^{\times}$ and the Bernoulli number is given by
+ $$B_{1,\chi}=(1/f)\sum_{a=1}^fa\chi(a)=-(1/(2-\overline{\chi}(2))
+ \sum_{1\leq a\leq f/2}\chi(a)\,.$$
+ \fl~controls the algorithm to be used.
+ But the casual users are recommended to ignore \fl~ and \var{prec}.
+ In this case, \kbd{subcycloh} chooses the most efficient method.
+ The unit index $Q$ is difficult to determine in general.
+ \kbd{subcycloh} assumes $Q=2$ if $F$ is neither of the following three types.
+
+ 1. If $f=p^a$ with a prime number $p$, then $Q=1$.
+
+ 2. If $F=\Q(\zeta_f)$, then $Q=1\Longleftrightarrow f=p^a$.
+
+ 3. If $f=4p^a,\,p^aq^b$ with odd prime numbers $p,\,q$,
+ then $Q=1 \Longleftrightarrow [\Q(\zeta_f):F]$ is even.
+ \bprog
+ ? valuation(subcycloh(22220),101)
+ %1 = 41
+ @eprog
+ \noindent
+ shows $101^{41}$ divides $h^-(\Q(\zeta_{22220}))$ exactly.
+ \bprog
+ ? valuation(subcycloh(13512519,[28, 10, 8]),3)
+    *** We don't know the unit index Q. We assume Q=2.
+ %2 = 5
+ ? valuation(subcycloh(40537557,[28, 188, 53]),3)
+    *** We don't know the unit index Q. We assume Q=2.
+ %3 = 12
+ ? valuation(subcycloh(121612671,[161, 80, 242]),3)
+    *** We don't know the unit index Q. We assume Q=2.
+ %4 = 26
+ @eprog
+ \noindent
+ compute $e_n\;\;(1\leq n\leq 3)$, where $3^{e_n}$ is 3-part of the relative
+ class number $h^-(k_n)$ of $n$-th layer $k_n$ of the cyclotomic
+ $\Z_3$-extension of $k=\Q(\sqrt{-1501391}\,)$.
+ Note that $h^+(k_n)$ is prime to 3 for all $n\geq 0$.

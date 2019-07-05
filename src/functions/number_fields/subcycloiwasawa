@@ -1,0 +1,159 @@
+Function: subcycloiwasawa
+Section: number_fields
+C-Name: subcycloiwasawa
+Prototype: GGD0,G,D4,L,
+Help: subcycloiwasawa(p, [f, H], {n=0}, {flag=4}): computes minus part of
+ Iwasawa polynomial attached to n-th layer F_n of the cyclotomic
+ Z_p-extension F, where F is the abelian number field contained in
+ Q(zeta_f) corresponding to the subgroup H of (Z/fZ)^*.
+Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
+ of the cyclotomic $\Z_p$-extension $F_{\infty}$ of an abelian number field $F$
+ using Stickelberger element $\xi_n^{\chi}$ which is belongs to $n$-th
+ layer $F_n$ of $F_{\infty}/F$,
+ where $F$ is the subfield  of $\Q(\zeta_f)$ corresponding the subgroup
+ $H$ of $(\Z/f\Z)^{\times}$ and $p$ is an odd prime
+ number not dividing $[F:\Q]$. $H$ is a vector of generators.
+ If $H$ is omitted, then \kbd{subcycloiwasawa} assumes $H=\{1\}$.
+
+
+ \kbd{subcycloiwasawa} handles all cyclic subfields $K$ of $F$ and all
+ injective odd characters $\chi:G(K/\Q)\rightarrow\overline{\Q}_p^{\times}$.
+ Let $\Sigma_n=G(K_n/K)$ with
+ $n$-th layer $K_n$ of the cyclotomic $\Z_p$-extension of $K$,
+ $K_{\chi}=\Q_p(\,\text{Im}\,\chi\,)$,
+ $\goth{O}_{\chi}=\Z_p[\,\text{Im}\,\chi\,]$ and $\goth{p}$ be the maximal
+ ideal of $\goth{O}_{\chi}$. Then the Stickelberger element
+ $\xi_n^{\chi}=\sum_{i=0}^{p^n-1}a_i\sigma^i\in\goth{O}_{\chi}[\Sigma_n]$
+ is calculated, where $\sigma$ is a generator of $\Sigma_n$ defined via
+ Frobenius automorphism. The polynomial $f_n^{\chi}(T)\in\goth{O}_{\chi}[T]$
+ is constructed from $\xi_n^{\chi}$ by the correspondence 
+ $\sigma\leftrightarrow 1+T$. If $n$ is sufficiently large, then
+ $\goth{p}$ does not divide $f_n^{\chi}(T)$ and the distinguished polynomial
+ $g_n^{\chi}(T)\in\goth{O}_{\chi}[T]$ is uniquely determined by the relation
+ $f_n^{\chi}(T)=u(T)g_n^{\chi}(T),\,u(T)\in\goth{O}_{\chi}[T]]^{\times}$.
+ Owing to Iwasawa Main Conjecture proved by Mazur-Wiles,
+ $g_{\chi}(T)=\lim_{n\rightarrow\infty}g_n^{\chi}(T)\in\goth{O}_{\chi}[T]$
+ is Iwasawa polynomial and $g_n^{\chi}(T)$ approximates $g_{\chi}(T)$.
+ Namely, if $r$ is the smallest integer satisfying
+ $\deg g_n^{\chi}\leq p^r$, then we have
+ $$g_{\chi}(T)\equiv g_n^{\chi}(T)\pmod{p^{n+1-r}}.$$
+ Applying the norm $N_{K_\chi/\Q_p}$, we have polynomials $G_{\chi}(T),
+ G_n^{\chi}(T)\in\Z_p[T]$ which keep the equivalence relation
+ $$G_{\chi}(T)\equiv G_n^{\chi}(T)\pmod{p^{n+1-r}}.$$
+ Note that $\lambda_p^-(F)=\sum_K\sum_\chi \deg G_\chi(T)$ is the Iwasawa
+ $\lambda^-$-invariant of $F$, while the $\mu$-invariant $\mu_p(F)$ is
+ known to be zero by the theorem of Ferrero-Washington.
+
+ \kbd{subcycloiwasawa} outputs all non-trivial $G_n^{\chi}(T)\bmod{p^{n+1-r}}$
+ by scanning all $K$ and $\chi$ if $n\geq 1$ and outputs $\lambda_p^-(F)$
+ if $n=0$.
+ \bprog
+ ? subcycloiwasawa(5, [214265, [121]], 4)
+ %1 = [T^2 + 405*T, T + 585]
+ @eprog
+ \noindent
+ $G_4^{\chi}(T)\bmod{p^4}$ for $F=\Q(\sqrt{42853},\,\zeta_5)$ and $p=5$.
+ \bprog
+ ? subcycloiwasawa(41, [22220])
+ %2 = 217
+ @eprog
+ \noindent
+ $\lambda_{41}^-(\Q(\zeta_{22220}))=217$.
+
+ If users give an integer $d$ instead of \kbd{[f, H]},
+ then \kbd{subcycloiwasawa} assumes $F=\Q(\sqrt{d}\,)$, where
+ $d$ is a square-free negative integer or a fundamental
+ discriminant of an imaginary quadraric field.
+ In this case, $p=2$ is allowed.
+
+ When $n=0$, \kbd{subcycloiwasawa} computes $\lambda_p(F)=\lambda_p^-(F)$.
+ For $p=2$, \kbd{subcycloiwasawa} uses Kida's formula
+ (Tohoku Math. J. vol. 31 (1979), pp.91--96).
+ \bprog
+ ? subcycloiwasawa(2,-11111)
+ %1 = [5]
+ @eprog
+ \noindent
+ This shows $\lambda_2(\Q(\sqrt{-11111}\,))=5$.
+
+ For an odd $p$,
+ \kbd{subcycloiwasawa} uses R.~Gold's theorem
+ (Acta Arith. vol.26 (1974), pp.21--32, vol.26 (1975), pp.233--240).
+ Let $p^{e_n}$ denote $p$-part of the class number of $n$-th layer
+ of the cyclotomic $\Z_p$-extension of $F$ and $\chi$ be the character
+ of $F$. If $\chi(p)=1$ and $e_n-e_{n-1}\leq \varphi(p^n)$
+ for some $n\geq 1$, then we have $\lambda_p(F)=e_n-e_{n-1}$.
+ If $\chi(p)\ne 1$ and $e_n-e_{n-1}<\varphi(p^n)$
+ for some $n\geq 1$, then we have $\lambda_p(F)=e_n-e_{n-1}$.
+ When $\chi(p)\ne 0$, there is an algorithm of R.~Gold
+ (Pasific J. Math. vol.40 (1972), pp.83--88) computing $e_n$ which is
+ much faster than \kbd{subcycloh}. When $\chi(p)=0$, \kbd{subcycloiwasawa}
+ computes $e_n$ using the Stickelberger element $\xi_n^{\chi}$ which is slower
+ than Gold's algorithm but faster than \kbd{subcycloh}.
+ \bprog
+ ? subcycloiwasawa(3,-1501391)
+ time = 33 ms.
+ %2 = [14, [2, 5, 12, 26]]
+ @eprog
+ \noindent
+ computes $e_n$ by Gold's algorithm for $F=\Q(\sqrt{-1501391}\,)$.
+ This shows $e_0=2,\,e_1=5,\,e_2=12,\,e_3=26$, $\lambda_2(F)=14$
+ and $e_n=14n-16\;\;(n\geq 3)$.
+ \bprog
+ ? subcycloiwasawa(3,-956238)
+ time = 831 ms.
+ %3 = [14, [1, 3, 9, 23]]
+ @eprog
+ \noindent
+ computes $e_n$ using the Stickelberger element for $F=\Q(\sqrt{-956238}\,)$.
+ This shows $e_0=1,\,e_1=3,\,e_2=9,\,e_3=23$, $\lambda_2(F)=14$
+ and $e_n=14n-19\;\;(n\geq 3)$.
+
+ When $n\geq 1$, \kbd{subcycloiwasawa} computes the Stickelberger element
+ $\xi_n=\xi_n^{\chi}\in\Z_p[\Sigma_n]$ and the Iwasawa polynomial
+ $g(T)=g_{\chi}(T)\in\Z_p[T]$
+ from $n$-th layer $F_n$ of the cyclotomic $\Z_p$-extension of $F$.
+ Let $\Q_n$ be $n$-th layer of the cyclotomic $\Z_p$-extension of $\Q$.
+ Then $\Sigma_n=G(\Q_n/\Q)=G(F_n/F)=\langle\,s\,\rangle$,
+ where $s$ is the Frobenius automorphism $(\Q_n/\Q,1+q_0)$ with
+ $q_0=$\kbd{lcm(p,abs(quaddisc(m)))}
+ and $\xi_n=\sum_{i=0}^{p^n-1}a_is^i$ is an element of $\Q[\Sigma_n]$.
+ For $(p,m)=(2,-1),(2,-2),(2,-3), (2,-6),(3,-3)$,
+ we know $\lambda_p(F)=0$ and there are nothing to do.
+ These parameters are not accepted for the inputs.
+ For the other cases, it is proved that $(1/2)\xi_n\in\Z_p[\Sigma_n]$.
+ But $(1/2)\xi_n$ is empirically contained in $\Z[\Sigma_n]$
+ if $m\ne -1$ (not yet proved).
+ So \kbd{subcycloiwasawa} outputs $(1/2)\xi_n$ if $m\ne -1$ and $\xi_n$ if $m=-1$.
+ The polynomial $f_n(T)\in\Z_p[T]$ is constructed from $(1/2)\xi_n$
+ by the correspondence $s\longleftrightarrow 1+T$.
+ If $n$ is sufficiently large, then $p$ does not divide $f_n(T)$
+ and the distinguished polynomial $g_n(T)\in\Z_p[T]$ is uniquely
+ determined by the relation
+ $f_n(T)=u(T)g_n(T)$,
+ $u(T)\in\Z_p[[T]]^{\times}$. Then Iwasawa polynomial $g(T)$ is defined by
+ $g(T)=\lim_{n\rightarrow\infty}g_n(T)$ and
+ $g_n(T)$ approximates $g(T)$. Namely, 
+ if $r$ is the smallest integer satisfying
+ $\deg g=\lambda_p(F)\leq p^r$, then we have
+ $g(T)\equiv g_n(T)\pmod{\,p^{n+1-r}}$
+ when $p>2$ and $g(T)\equiv g_n(T)\pmod{\,p^{n-r}}$ when $p=2$.
+ The binary digits of \fl~controls which object is outputted.
+
+ 1: outputs $(1/2)\xi_n$ or $\xi_n$.
+
+ 2: outputs $f_n(T)\bmod{p^n}$.
+
+ 4: outputs $g_n(T)\bmod{p^{n+1-r}}$ or $g_n(T)\bmod{p^{n-r}}$.
+ \bprog
+ ? subcycloiwasawa(3,-239,10)
+ %4 = T^6 + 18780*T^5 + 14526*T^4 + 18168*T^3 + 3951*T^2 + 1128*T
+ @eprog
+ \noindent
+ This is $g(T)\bmod{3^9}$.
+ \bprog
+ ? subcycloiwasawa(3,-239,2,1)
+ %5 = 2*s^8 + 3*s^7 - 4*s^6 - s^5 - 9*s^4 + 2*s^3 + 2*s^2 + 3*s + 2
+ @eprog
+ \noindent
+ This is $(1/2)\xi_2\in\Z[\Sigma_2]$.

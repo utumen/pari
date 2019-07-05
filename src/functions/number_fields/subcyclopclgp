@@ -1,8 +1,8 @@
-Function: pclgpsubcyclo
+Function: subcyclopclgp
 Section: number_fields
-C-Name: pclgpsubcyclo
+C-Name: subcyclopclgp
 Prototype: GGDGD3,L,
-Help: pclgpsubcyclo(p, f, {H = [1]}, {flag=3}): computes p-part of the
+Help: subcyclopclgp(p, f, {H = [1]}, {flag=3}): computes p-part of the
  ideal class group of F, where F is the abelian number field contained in
  Q(zeta_f) corresponding to the subgroup H of (Z/fZ)^*.
  output plus part if (flag&1)!=0.
@@ -12,8 +12,10 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
  (LNCS. vol.4076, pp.56--71, 2006),
  where $F$ is the subfield  of $\Q(\zeta_f)$ corresponding the subgroup
  $H$ of $(\Z/f\Z)^{\times}$ and $p$ is an odd prime
- number not dividing $[F:\Q]$. The algorithm is independent of GRH.
- A vector of $p$ is accepted.
+ number not dividing $[F:\Q]$.
+ A vector of $p$ is accepted. $H$ is a vector of generators.
+ If $H$ is omitted, then \kbd{subcyclopclgp} assumes $H=\{1\}$.
+ The algorithm is independent of GRH.
  The result is a 6-component vector \var{pclgp}.
 
  $\var{pclgp}[1]$ is $p$.
@@ -31,8 +33,8 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
 
  $A_F$ is a direct sum of plus part $A_F^+$ and minus part $A_F^-$.
  Each of $A_F^+$ and $A_F^-$ is decomposed into $\chi$-part $A_{\chi}$.
- \kbd{pclgpsubcyclo} computes $A_F^+$ and $A_F^-$ separately with different
- algorithms. The behavior of \kbd{pclgpsubcyclo} is controled by
+ \kbd{subcyclopclgp} computes $A_F^+$ and $A_F^-$ separately with different
+ algorithms. The behavior of \kbd{subcyclopclgp} is controled by
  the binary digits of \fl.
 
  1: computes an upper bound of $|\,A_F^+\,|$.
@@ -51,40 +53,40 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
  8: determines the group structure of $A_F$ and guarantees
  informations about $A_F^+$.
 
- 16: \kbd{pclgpsubcyclo} scans all cyclic subfiels $K$ of $F$.
+ 16: \kbd{subcyclopclgp} scans all cyclic subfiels $K$ of $F$.
  Users sometimes need informations which $K$ has a non-trivial $A_K$.
  This \fl~answers such a request.
 
  32: To determine the group structure of $A_K^+$ for a cyclic subfield $K$
- of $F$ with conductor $f$, \kbd{pclgpsubcyclo}
+ of $F$ with conductor $f$, \kbd{subcyclopclgp}
  uses prime numbers $\ell$ which split completely in $K$ and
  the cyclotomic unit
  $$\xi=N_{\Q(\zeta_f)/K}(1-\zeta_f)\,.$$
- By default, \kbd{pclgpsubcyclo} checks the conditions
+ By default, \kbd{subcyclopclgp} checks the conditions
  on $\ell\,$ and $\xi$ with an appropriate method. If users pass this \fl,
- then \kbd{pclgpsubcyclo} uses an integral basis of $K$ to check
+ then \kbd{subcyclopclgp} uses an integral basis of $K$ to check
  the conditions.
  This will be useful when $[K:\Q]$ is small.
 
- 64: If users pass this \fl, then \kbd{pclgpsubcyclo} checks the conditions
+ 64: If users pass this \fl, then \kbd{subcyclopclgp} checks the conditions
  on $\ell$ and $\xi$ by factorizing $f$-th cyclotomic polynomial
  $\Phi_f(X)$ modulo $\ell\,$.
  This will be useful when $[K:\Q]$ is large and $f$ is small.
 
  128: For a generator $\sigma$ of $G(K/\Q)$, there exists a polynomial
  $g(X)\in\Q[X]$ such that $\xi^{\sigma}=g(\xi)$.
- If users pass this \fl, then \kbd{pclgpsubcyclo} finds $g(X)$
+ If users pass this \fl, then \kbd{subcyclopclgp} finds $g(X)$
  with the aid of \kbd{galoisinit}
  and checks the conditions on $\ell$ and $\xi$ using $g(X)$.
  In this case, an integral basis of $K$ is not calculated.
  This should be used only when both $[K:\Q]$ and $f$ are large.
 
- 256: If users pass this \fl, then \kbd{pclgpsubcyclo} uses $\ell$
+ 256: If users pass this \fl, then \kbd{subcyclopclgp} uses $\ell$
  which satisfies $\ell\equiv 1\pmod{f}$. This \fl~should be the final trial.
 
- 512: \kbd{pclgpsubcyclo} chooses an efficient algorithm by default and
+ 512: \kbd{subcyclopclgp} chooses an efficient algorithm by default and
  sometimes causes a lack of memory.
- If this bit is setted, \kbd{pclgpsubcyclo} tries to save
+ If this bit is setted, \kbd{subcyclopclgp} tries to save
  memory at the cost of speed.
 
  1024: very technical \fl\ and useful only when the rank of $A_{\chi}$ is
@@ -93,16 +95,16 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
  using this \fl.
 
  With default $\fl=3$,
- \kbd{pclgpsubcyclo} determines the exact value of $|\,A_F^-\,|$ and
+ \kbd{subcyclopclgp} determines the exact value of $|\,A_F^-\,|$ and
  an upper bound of $|\,A_F^+\,|$ which is expected to be equal to $|\,A_F^+\,|$.
  The group structure of $A_F$ will be determined by chance.
  Additional \fl=8\ enables users to obtain the group structure of $A_F$
  completely and guarantees the informations about $A_F^+$.
  Only one value of \fl=32,64,128,256 is permitted. If users omit this \fl,
- then \kbd{pclgpsubcyclo} choose suitable one.
+ then \kbd{subcyclopclgp} choose suitable one.
 
  \bprog
- ? pclgpsubcyclo(101, 22220)
+ ? subcyclopclgp(101, 22220)
  %1 = [101, [0, []], [41, [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
  1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]],
  [100, 20, 2, 2], 479, 7999]
@@ -116,7 +118,7 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
  There are 7999 $\Q_{101}$-conjugacy classes of injective characters 
  $\chi:G(K/\Q)\rightarrow\overline{\Q}_{101}^{\times}$.
  \bprog
- ? pclgpsubcyclo(11, 22220)
+ ? subcyclopclgp(11, 22220)
  %2 = [11, [2, [1, 1]], [16, []], [100, 20, 2, 2], 479, 1799]
  @eprog
  \noindent
@@ -124,7 +126,7 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
  $A_F\cong(\Z/11\Z)^2$ which is not rigorous and $|\,A_F^-\,|=11^{16}$
  which is rigorous. The group structure of $A_F^-$ is unknown.
  \bprog
- ? pclgpsubcyclo(11, 22220,,3+8)
+ ? subcyclopclgp(11, 22220,,3+8)
  %3 = [11, [2, [1, 1]], [16, [2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]],
  [100, 20, 2, 2], 479, 1799]
  @eprog
@@ -132,7 +134,7 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
  now gurantees $|\,A_F^+\,|=11^2$, $A_F\cong(\Z/11\Z)^2$ and determines
  $A_F^-\cong\Z/11^2\Z\oplus(\Z/11\Z)^{14}$.
  \bprog
- ? pclgpsubcyclo(5, 726440, [41, 61, 111, 131], 11)
+ ? subcyclopclgp(5, 726440, [41, 61, 111, 131], 11)
  %4 = [5, [1, [1]], [4, [3, 1]], [4, 2], 5, 7]
  @eprog
  \noindent
@@ -141,11 +143,11 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
  generators of the subgroup $H$ corresponding to $F$.
  \kbd{ele2gen} helps to solve this problem.
  \bprog
- ? pclgpsubcyclo(107, 8*53^2, [16855, 1009])
- time = 28 ms.
+ ? subcyclopclgp(107, 8*53^2, [16855, 1009])
+ time = 10 ms.
  %6 = [107, [1, [1]], [0, []], [106], 3, 105]
- ? pclgpsubcyclo(107, 8*53^2, [16855, 1009], 11)
- time = 22min, 3,049 ms.
+ ? subcyclopclgp(107, 8*53^2, [16855, 1009], 11)
+ time = 24min, 20,080 ms.
  %7 = [107, [1, [1]], [0, []], [106], 3, 105]
  @eprog
  \noindent
