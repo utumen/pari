@@ -3,7 +3,7 @@ Section: number_fields
 C-Name: subcycloh
 Prototype: GDGD0,L,D0,L,
 Help: subcycloh(f, {H=[1]}, {flag=0}, {prec=0}):
- computes the relative class number of F, where F is the abelan number field
+ computes the relative class number of F, where F is the abelian number field
  contaned in Q(zeta_f) corresponding to H.
 Doc: computes the relative class number $h^-(F)$ of an abelian number field
  $F\subset\Q(\zeta_f)$ corresponding to the subgroup $H$ of $(\Z/f\Z)^{\times}$,

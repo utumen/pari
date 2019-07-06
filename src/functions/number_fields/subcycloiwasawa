@@ -15,6 +15,11 @@ Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
  number not dividing $[F:\Q]$. $H$ is a vector of generators.
  If $H$ is omitted, then \kbd{subcycloiwasawa} assumes $H=\{1\}$.
 
+ Note that $f$ and $H$ are given by a vector \kbd{[f, H]}.
+ This is different from \kbd{subcycloh} and \kbd{subcyclopclgp}
+ because \kbd{subcycloiwasawa} is equipped with a special algorithm for an
+ imaginary quadratic field. If users give an integer $d$ insteadof
+ \kbd{[f, H]}, then \kbd{subcycloiwasawa} assumes $F=\Q(\sqrt{d}\,)$.
 
  \kbd{subcycloiwasawa} handles all cyclic subfields $K$ of $F$ and all
  injective odd characters $\chi:G(K/\Q)\rightarrow\overline{\Q}_p^{\times}$.
@@ -63,8 +68,8 @@ Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
  If users give an integer $d$ instead of \kbd{[f, H]},
  then \kbd{subcycloiwasawa} assumes $F=\Q(\sqrt{d}\,)$, where
  $d$ is a square-free negative integer or a fundamental
- discriminant of an imaginary quadraric field.
- In this case, $p=2$ is allowed.
+ discriminant of an imaginary quadratic field.
+ In an imaginary quadratic case, $p=2$ is allowed.
 
  When $n=0$, \kbd{subcycloiwasawa} computes $\lambda_p(F)=\lambda_p^-(F)$.
  For $p=2$, \kbd{subcycloiwasawa} uses Kida's formula
@@ -122,8 +127,8 @@ Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
  we know $\lambda_p(F)=0$ and there are nothing to do.
  These parameters are not accepted for the inputs.
  For the other cases, it is proved that $(1/2)\xi_n\in\Z_p[\Sigma_n]$.
- But $(1/2)\xi_n$ is empirically contained in $\Z[\Sigma_n]$
- if $m\ne -1$ (not yet proved).
+ But, empirically, $(1/2)\xi_n\in\Z[\Sigma_n]$ if $m\ne -1$
+ and $\xi_n\in\Z[\Sigma_n]$ if $m=-1$ (not yet proved).
  So \kbd{subcycloiwasawa} outputs $(1/2)\xi_n$ if $m\ne -1$ and $\xi_n$ if $m=-1$.
  The polynomial $f_n(T)\in\Z_p[T]$ is constructed from $(1/2)\xi_n$
  by the correspondence $s\longleftrightarrow 1+T$.
