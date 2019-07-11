@@ -82,7 +82,7 @@ Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
  This shows $\lambda_2(\Q(\sqrt{-11111}\,))=5$.
 
  For an odd $p$,
- \kbd{subcycloiwasawa} uses R.~Gold's theorem
+ \kbd{subcycloiwasawa} uses Gold's theorem
  (Acta Arith. vol.26 (1974), pp.21--32, vol.26 (1975), pp.233--240).
  Let $p^{e_n}$ denote $p$-part of the class number of $n$-th layer
  of the cyclotomic $\Z_p$-extension of $F$ and $\chi$ be the character
@@ -90,7 +90,7 @@ Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
  for some $n\geq 1$, then we have $\lambda_p(F)=e_n-e_{n-1}$.
  If $\chi(p)\ne 1$ and $e_n-e_{n-1}<\varphi(p^n)$
  for some $n\geq 1$, then we have $\lambda_p(F)=e_n-e_{n-1}$.
- When $\chi(p)\ne 0$, there is an algorithm of R.~Gold
+ When $\chi(p)\ne 0$, there is an algorithm of Gold
  (Pasific J. Math. vol.40 (1972), pp.83--88) computing $e_n$ which is
  much faster than \kbd{subcycloh}. When $\chi(p)=0$, \kbd{subcycloiwasawa}
  computes $e_n$ using the Stickelberger element $\xi_n^{\chi}$ which is slower
@@ -102,16 +102,16 @@ Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
  @eprog
  \noindent
  computes $e_n$ by Gold's algorithm for $F=\Q(\sqrt{-1501391}\,)$.
- This shows $e_0=2,\,e_1=5,\,e_2=12,\,e_3=26$, $\lambda_2(F)=14$
+ This shows $e_0=2,\,e_1=5,\,e_2=12,\,e_3=26$, $\lambda_3(F)=14$
  and $e_n=14n-16\;\;(n\geq 3)$.
  \bprog
  ? subcycloiwasawa(3,-956238)
- time = 831 ms.
+ time = 333 ms.
  %3 = [14, [1, 3, 9, 23]]
  @eprog
  \noindent
  computes $e_n$ using the Stickelberger element for $F=\Q(\sqrt{-956238}\,)$.
- This shows $e_0=1,\,e_1=3,\,e_2=9,\,e_3=23$, $\lambda_2(F)=14$
+ This shows $e_0=1,\,e_1=3,\,e_2=9,\,e_3=23$, $\lambda_3(F)=14$
  and $e_n=14n-19\;\;(n\geq 3)$.
 
  When $n\geq 1$, \kbd{subcycloiwasawa} computes the Stickelberger element
@@ -127,7 +127,7 @@ Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
  we know $\lambda_p(F)=0$ and there are nothing to do.
  These parameters are not accepted for the inputs.
  For the other cases, it is proved that $(1/2)\xi_n\in\Z_p[\Sigma_n]$.
- But, empirically, $(1/2)\xi_n\in\Z[\Sigma_n]$ if $m\ne -1$
+ But we know empirically $(1/2)\xi_n\in\Z[\Sigma_n]$ if $m\ne -1$
  and $\xi_n\in\Z[\Sigma_n]$ if $m=-1$ (not yet proved).
  So \kbd{subcycloiwasawa} outputs $(1/2)\xi_n$ if $m\ne -1$ and $\xi_n$ if $m=-1$.
  The polynomial $f_n(T)\in\Z_p[T]$ is constructed from $(1/2)\xi_n$

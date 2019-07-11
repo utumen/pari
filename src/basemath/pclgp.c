@@ -125,6 +125,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define USE_LLL_BASIS
 */
 #define MODULAR_CALCULATION
+#define EDIFF_BER
 
 #define FpX_translate1(xi,p0) FpX_translate(xi,gen_1,p0)
 #define onevec(x) const_vec(x,gen_1)
@@ -278,24 +279,6 @@ zv_to_Flx(GEN x, ulong p)
   return Flx_renormalize(z, lz);
 }
 
-/*
-* create d*d cyclic matrix
-* p is t_POL of deg d-1
-* p[lg(p)-1]=p[d+1] may be 0
-*/
-static GEN
-pol2mat(GEN p, long d)
-{
-  long i, j;GEN z;
-  z = cgetg(d+1, t_MAT);
-  for(i=0;i<d;i++)
-  {
-    gel(z, i+1) = cgetg(d+1, t_COL);
-    for(j=0;j<d;j++) gmael(z, i+1, j+1) = gel(p, 2+(i+j)%d);
-  }
-  return z;
-}
-
 static GEN
 #ifdef VECSMALL_CHI
 set_A(GEN B, GEN chi)
@@ -317,6 +300,51 @@ set_A(GEN B, int *chi)
     A[i+1] = a;
   }
   return A;
+}
+
+/*
+* g_n(a)=g_n(b) <==> a^2=b^2 mod 2^(n+2) <==> a=b,-b mod 2^(n+2)
+* g_n(a)=g_n(1+q0)^k <==> a=x(1+q0)^k x=1,-1
+* gam[1+a]=k, k<0  ==> g_n(a)=0
+*             k>=0 ==> g_n(a)^(-1)=gamma^k, gamma=g_n(1+q0)
+*/
+static GEN
+set_gam2(long q01, long p, long n)
+{
+  long i, x, x1, pn, pn2;GEN gam;
+  pn = (1L<<n);
+  pn2 = (pn<<2);
+  gam = const_vecsmall(pn2, -1);
+  x=Fl_inv(q01, pn2);x1=1;
+  for(i=0;i<pn;i++)
+  {
+    gam[1+x1] = gam[1+Fl_neg(x1, pn2)] = i;
+    x1 = Fl_mul(x1, x, pn2);
+  }
+  return gam;
+}
+
+/*
+* g_n(a)=g_n(b) <==> a^(p-1)=b^(p-1) mod p^(n+1) <==> a=xb x=<g^(p^n)>
+* g_n(a)=g_n(1+q0)^k <==> a=x(1+q0)^k x=<g^(p^n)>
+* gam[1+a]=k, k<0  ==> g_n(a)=0
+*             k>=0 ==> g_n(a)^(-1)=gamma^k, gamma=g_n(1+q0)
+*/
+static GEN
+set_gam(long q01, long p, long n)
+{
+  long i, j, g, g1, x, x1, p1, pn, pn1;GEN A, gam;
+  p1 = p-1;pn = upowuu(p, n);pn1 = p*pn;
+  gam = const_vecsmall(pn1, -1);
+  g = pgener_Zl(p);g1 = Fl_powu(g, pn, pn1);
+  A = Fl_powers(g1, p1-1, pn1);  /* A[i]=g^(ip^n) mod p^(n+1) */
+  x = Fl_inv(q01, pn1);x1 = 1;
+  for(i=0;i<pn;i++)
+  {
+    for(j=1;j<=p1;j++) gam[1+Fl_mul(x1, A[j], pn1)] = i;
+    x1 = Fl_mul(x1, x, pn1);
+  }
+  return gam;
 }
 
 /*
@@ -377,51 +405,6 @@ ediff(ulong p, long m, ulong n, int *chi)
                   : Z_lval(resultant(cs, polcyclo(pn, 0)), p);
   avma=av;
   return y;
-}
-
-/*
-* g_n(a)=g_n(b) <==> a^2=b^2 mod 2^(n+2) <==> a=b,-b mod 2^(n+2)
-* g_n(a)=g_n(1+q0)^k <==> a=x(1+q0)^k x=1,-1
-* gam[1+a]=k, k<0  ==> g_n(a)=0
-*             k>=0 ==> g_n(a)^(-1)=gamma^k, gamma=g_n(1+q0)
-*/
-static GEN
-set_gam2(long q01, long p, long n)
-{
-  long i, x, x1, pn, pn2;GEN gam;
-  pn = (1L<<n);
-  pn2 = (pn<<2);
-  gam = const_vecsmall(pn2, -1);
-  x=Fl_inv(q01, pn2);x1=1;
-  for(i=0;i<pn;i++)
-  {
-    gam[1+x1] = gam[1+Fl_neg(x1, pn2)] = i;
-    x1 = Fl_mul(x1, x, pn2);
-  }
-  return gam;
-}
-
-/*
-* g_n(a)=g_n(b) <==> a^(p-1)=b^(p-1) mod p^(n+1) <==> a=xb x=<g^(p^n)>
-* g_n(a)=g_n(1+q0)^k <==> a=x(1+q0)^k x=<g^(p^n)>
-* gam[1+a]=k, k<0  ==> g_n(a)=0
-*             k>=0 ==> g_n(a)^(-1)=gamma^k, gamma=g_n(1+q0)
-*/
-static GEN
-set_gam(long q01, long p, long n)
-{
-  long i, j, g, g1, x, x1, p1, pn, pn1;GEN A, gam;
-  p1 = p-1;pn = upowuu(p, n);pn1 = p*pn;
-  gam = const_vecsmall(pn1, -1);
-  g = pgener_Zl(p);g1 = Fl_powu(g, pn, pn1);
-  A = Fl_powers(g1, p1-1, pn1);  /* A[i]=g^(ip^n) mod p^(n+1) */
-  x = Fl_inv(q01, pn1);x1 = 1;
-  for(i=0;i<pn;i++)
-  {
-    for(j=1;j<=p1;j++) gam[1+Fl_mul(x1, A[j], pn1)] = i;
-    x1 = Fl_mul(x1, x, pn1);
-  }
-  return gam;
 }
 
 static GEN
@@ -519,6 +502,105 @@ quadstk2(long m, long n, int *chi)
   setvarn(z, fetch_user_var("s"));
   return z;
 }
+
+#ifdef EDIFF_BER
+/*
+* Chin is a generator of the group of the characters of G(Q_n/Q).
+* chin[1+a]=k, k<0  ==> Chin(a)=0
+*              k>=0 ==> Chin(a)=zeta_{p^n}^k
+*/
+static GEN
+set_chin(long p, long n)
+{
+  long i, j, x = 1, g, gpn, pn, pn1;GEN chin, chin1;
+  pn = upowuu(p, n);pn1 = p*pn;
+  chin = const_vecsmall(pn1, -1);chin1 = chin+1;
+  g = pgener_Zl(p);gpn = Fl_powu(g, pn, pn1);
+  for(i=0;i<pn;i++)
+  {
+    long y = x;
+    for(j=1;j<p;j++)
+    {
+      chin1[y] = i;
+      y = Fl_mul(y, gpn, pn1);
+    }
+    x = Fl_mul(x, g, pn1);
+  }
+  return chin;
+}
+
+/*
+* k=Q(sqrt(m)), A_n=p-class gr. of k_n, |A_n|=p^(e_n), p|m
+* return e_n-e_(n-1)
+* a bit faster than gen_en_stk
+*/
+static long
+#ifdef VECSMALL_CHI
+ediff_ber(ulong p, long m, ulong n, GEN chi)
+#else
+ediff_ber(ulong p, long m, ulong n, int *chi)
+#endif
+{
+  pari_sp av = avma;
+  long a, d, e, k, x = 1, y = 1, pn, pn1, qn1;
+  GEN B, B1, chin = set_chin(p, n)+1;
+#ifdef VECSMALL_CHI
+  long sgn;
+  chi++;
+#else
+  int sgn;
+#endif
+  d = ((m-1)%4==0)?labs(m):4*labs(m);
+  pn = upowuu(p, n);pn1 = p*pn;qn1 = (d*pn)>>1;
+  B = const_vecsmall(pn, 0);B1 = B+1;
+  for(a=1;a<=qn1;a++) /* x=a%d, y=a%pn1 */
+  {
+    if((sgn = chi[x])==0 || (k = chin[y])<0) goto L;
+    if(sgn>0) B1[k]++;
+    else B1[k]--;
+L:  if(++x>=d) x-=d;
+    if(++y>=pn1) y-=pn1;
+  }
+  e = Z_lval(ZX_resultant(zv_to_ZX(B, 0), polcyclo(pn, 0)), p);
+  if(p==3 && chi[2]<0) e--;
+  avma = av;
+  return e;
+}
+#else
+/*
+* create d*d cyclic matrix
+* p is t_POL of degree <= d-1
+* degpol(p) actually can be < d-1
+*/
+static GEN
+pol2mat(GEN p, long d)
+{
+  long i, j, deg = degpol(p);GEN z;
+  z = cgetg(d+1, t_MAT);
+  for(i=0;i<d;i++)
+  {
+    gel(z, i+1) = cgetg(d+1, t_COL);
+    for(j=0;j<d;j++)
+    {
+      long k = (i+j)%d;
+      gmael(z, i+1, j+1) = (k<=deg)?gel(p, 2+k):gen_0;
+    }
+  }
+  return z;
+}
+
+/* compute e_n from the Stickelberger element when kro(m,p)==0.
+*  Coates-Lichtenbaum, Ann. Math. vol.98 No.3 (1973), 498-550, Lemma 2.15
+*  If kro(m,p)!=1, then orders of two groups coincide.
+*/
+static long
+#ifdef VECSMALL_CHI
+get_en_stk(long p, long m, long n, GEN chi)
+#else
+get_en_stk(long p, long m, long n, int *chi)
+#endif
+{ return Z_lval(ZM_det(pol2mat(quadstk(p, m, n, chi), upowuu(p, n))), p);}
+#endif
 
 #ifdef DEBUG
 /*
@@ -1039,18 +1121,6 @@ Flx_ser_to_pol(GEN g, long p, long n)
   return g0;
 }
 
-/* compute e_n from the Stickelberger element when kro(m,p)==0.
-*  Coates-Lichtenbaum, Ann. Math. vol.98 No.3 (1973), 498-550, Lemma 2.15
-*  If kro(m,p)!=1, then orders of two groups coincide.
-*/
-static long
-#ifdef VECSMALL_CHI
-get_en_stk(long p, long m, long n, GEN chi)
-#else
-get_en_stk(long p, long m, long n, int *chi)
-#endif
-{ return Z_lval(ZM_det(pol2mat(quadstk(p, m, n, chi), upowuu(p, n))), p);}
-
 /*
 *  xi_n and Iwasawa pol. for Q(sqrt(m)) and p
 *
@@ -1142,7 +1212,11 @@ quadlambda(long p, long m)
   phipn = p-1;  /* phipn=phi(p^n) */
   for(n=1;n;n++)
   {
+#ifdef EDIFF_BER
+   e[n] = flag?e[n-1]+ediff(p, m, n, chi):e[n-1]+ediff_ber(p, m, n, chi);
+#else
    e[n] = flag?e[n-1]+ediff(p, m, n, chi):get_en_stk(p, m, n, chi);
+#endif
    if((flag!=1 && (e[n]-e[n-1]<phipn))||
       (flag==1 && (e[n]-e[n-1]<=phipn))) break;
    phipn*=p;

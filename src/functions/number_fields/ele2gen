@@ -6,10 +6,8 @@ Help: ele2gen(H, {flag=0}): find generators of the sungroup H of (Z/fZ)^*.
 Doc: Any abelian number field $F$ is a subfield of $\Q(\zeta_f)$ for
  some $f\in{\Bbb N}$ and $G(\Q(\zeta_f)/F)$ corresponds to a subgroup $H_F$
  of $(\Z/f\Z)^{\times}$.
- \kbd{pclgpsubcyclo},
- \kbd{lambdasubcyclo},
- \kbd{ipolsubcyclo} and
- \kbd{rcnsubcyclo} receive $F$ as a pair $(f,H_F)$.
+ \kbd{subcycloh}, \kbd{subcycloiwasawa} and \kbd{subcyclopclgp}
+ receive $F$ as a pair $(f,H_F)$.
  It is easy to get $f$ and $H_F$ corresponding to $F$, but it is not easy
  in general to find generators of $H_F$.
  \kbd{ele2gen} helps users to find generators of $H_F$.
