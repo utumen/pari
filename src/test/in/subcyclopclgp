@@ -1,9 +1,12 @@
-default(parisize,"128M");
+default(parisize,"256M");
 subcyclopclgp(3,22220,,3)
 subcyclopclgp(nextprime(2^64),22220,,3)
 subcyclopclgp(3,23,,3)
 subcyclopclgp(5,81,,3)
 subcyclopclgp([3,7,11],132,,3)
+subcyclopclgp(107,8*53^2,[16855,1009])  /* 107 | h(106) */
+subcyclopclgp(3,521,,11)
+subcyclopclgp([7,13,19,37],10220,,11)
 
 {
 L = [[5,1111], [5,7523], [5,36227], [5,36293], [5,36322], [5,42853], [5,-5657], [5,-14606], [3,853], [3,9546], [3,11703], [3,13767], [3,13894], [3,15338]];
@@ -22,3 +25,36 @@ subcyclopclgp(2, 7, [1])
 subcyclopclgp([2,5], 7, [1])
 subcyclopclgp([3,11], 7, [1])
 subcyclopclgp(4, 7, [1])
+
+subcycloh(997)
+subcycloh(998)
+subcycloh(999)
+
+/*
+* p : prime s.t. 2^e*el^f || (p-1)
+* relative class numbers of subfields of Q(zeta_p)
+* with degree 2^e*el^t (0 <= t <= f)
+*/
+test_p_el(p,el)=
+{
+my(q,f,g,t,x,H);
+q=2^valuation(p-1,2);
+f=valuation(p-1,el);
+g=znprimroot(p);
+printf("(%d,%d,%d) ",p,q,el);
+for(t=0,f,
+H=lift(g^(q*el^t));
+x=subcycloh(p,H);
+printf("%d ",valuation(x,el)));
+printf("\n");
+}
+
+test_p_el(131707,3)
+test_p_el(363043,3)
+
+subcycloiwasawa(13,[10220])
+subcycloiwasawa(3,[1152328, [3, 7, 19]],3) /* F=Q(sqrt(-458),sqrt(-629)) */
+subcycloiwasawa(3,-1501391)
+subcycloiwasawa(3,-956238)
+subcycloiwasawa(3,-239,9)
+

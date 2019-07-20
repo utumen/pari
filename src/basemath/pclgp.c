@@ -5048,8 +5048,11 @@ subcycloiwasawa(GEN P, GEN FH, GEN N, long flag)
       if (typ(H) != t_VECSMALL) H = gtovecsmall(H);
       l = lg(H);
       for (i = 1; i < l; i++)
+      {
+        H[i] = smodss(H[i], f);
         if (cgcd(f, H[i]) > 1)
            pari_err_COPRIME("subcycloiwasawa", F, stoi(H[i]));
+      }
     }
     return gerepilecopy(av, abeliwasawa(p, f, H, n));
   }
