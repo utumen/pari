@@ -17,6 +17,7 @@ BA  8- plotlines flag was ignored                                          [F1]
        in 2002, commit d3d44841). The code was correct at \g1 or \g0, and in
        all cases if the computed class group was non-trivial.              [F4]
    11- [mf,F] = mffromqf([2,0;0,2]); L=lfunmf(mf,F) => wrong values        [F7]
+   12- t=mfTheta();mfslashexpansion(mfinit(t),t,[0,1;-1,0],1,1) -> error   [F8]
 
   Added
 IZ  1- [win32+gp-sta] support for install()                        [2.12.0-A65]
