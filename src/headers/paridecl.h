@@ -2154,6 +2154,7 @@ GEN     nfmodprinit0(GEN nf, GEN pr, long v);
 GEN     nfmodprlift(GEN nf, GEN x, GEN pr);
 GEN     nfreducemodpr(GEN nf, GEN x, GEN modpr);
 GEN     nfsplitting(GEN T, GEN D);
+GEN     nfsplitting0(GEN T, GEN D, long flag);
 GEN     polcompositum0(GEN P, GEN Q,long flag);
 GEN     idealprimedec(GEN nf,GEN p);
 GEN     idealprimedec_galois(GEN nf, GEN p);

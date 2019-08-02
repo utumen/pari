@@ -1154,8 +1154,8 @@ nfisincl_from_fact(GEN a, GEN b, GEN la, GEN lb, long vb, GEN y)
   return x;
 }
 
-GEN
-nfisincl(GEN fa, GEN fb)
+static GEN
+nfisincl0(GEN fa, GEN fb, long flag)
 {
   pari_sp av = avma;
   long da, db, vb;
@@ -1168,7 +1168,7 @@ nfisincl(GEN fa, GEN fb)
   if (da == db) return nfisisom(fa, fb);
   if (!nfa) { a = Q_primpart(a); RgX_check_ZX(a, "nsisincl"); }
   if (!nfb) { b = Q_primpart(b); RgX_check_ZX(b, "nsisincl"); }
-  if (!tests_OK(a, nfa, b, nfb, 0)) { set_avma(av); return gen_0; }
+  if (flag==0 && !tests_OK(a, nfa, b, nfb, 0)) { set_avma(av); return gen_0; }
 
   if (nfb) lb = gen_1; else nfb = b = ZX_Q_normalize(b,&lb);
   if (nfa) la = gen_1; else nfa = a = ZX_Q_normalize(a,&la);
@@ -1179,6 +1179,9 @@ nfisincl(GEN fa, GEN fb)
   if (newvar) (void)delete_var();
   return gerepilecopy(av,x);
 }
+
+GEN
+nfisincl(GEN fa, GEN fb) { return nfisincl0(fa, fb, 0); }
 
 static GEN
 lastel(GEN x) { return gel(x, lg(x)-1); }
@@ -1197,12 +1200,12 @@ nfsplitting_composite(GEN P)
   return Q ? Q: pol_x(varn(P));
 }
 GEN
-nfsplitting(GEN T, GEN D)
+nfsplitting0(GEN T0, GEN D, long flag)
 {
   pari_sp av = avma;
   long d, v;
-  GEN F, K;
-  T = get_nfpol(T,&K);
+  GEN T, F, K, N = NULL;
+  T = T0 = get_nfpol(T0, &K);
   if (!K)
   {
     if (typ(T) != t_POL) pari_err_TYPE("nfsplitting",T);
@@ -1210,8 +1213,12 @@ nfsplitting(GEN T, GEN D)
     RgX_check_ZX(T,"nfsplitting");
   }
   T = nfsplitting_composite(T);
-  d = degpol(T);
-  if (d<=1) return pol_x(varn(T));
+  d = degpol(T); v = varn(T);
+  if (d <= 1)
+  {
+    if (flag) return gerepilecopy(av, mkvec2(pol_x(v),mkvec(pol_x(v))));
+    else { set_avma(av); return pol_x(v); }
+  }
   if (!K) {
     if (!isint1(leading_coeff(T))) K = T = polredbest(T,0);
     K = T;
@@ -1227,24 +1234,34 @@ nfsplitting(GEN T, GEN D)
     D = (d <= dmax)? gel(polgalois(T,DEFAULTPREC), 1): mpfact(d);
   }
   d = itos_or_0(D);
-  v = varn(T);
   T = leafcopy(T); setvarn(T, fetch_var_higher());
   for(F = T;;)
   {
     GEN P = gel(nffactor(K, F), 1), Q = gel(P,lg(P)-1);
-    if (degpol(gel(P,1)) == degpol(Q)) break;
+    if (degpol(gel(P,1)) == degpol(Q))
+    {
+      if (flag && ZX_equal(T, T0))
+        N = nfisincl_from_fact(K, F, gen_1, gen_1, v, liftall(P));
+      break;
+    }
     F = rnfequation(K,Q);
-    if (degpol(F) == d) break;
+    if (degpol(F) == d)
+      break;
   }
   if (umodiu(D,degpol(F)))
   {
     char *sD = itostr(D);
     pari_warn(warner,stack_strcat("ignoring incorrect degree bound ",sD));
   }
+  setvarn(F, v);
+  if (flag && !N)
+    N = nfisincl0(ZX_equal(T, T0) ? K: T0, F, 1);
   (void)delete_var();
-  setvarn(F,v);
-  return gerepilecopy(av, F);
+  return gerepilecopy(av, flag ? mkvec2(F,N): F);
 }
+
+GEN
+nfsplitting(GEN T, GEN D) { return nfsplitting0(T, D, 0); }
 
 /*************************************************************************/
 /**                                                                     **/
