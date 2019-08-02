@@ -1136,12 +1136,29 @@ partmap_reverse(GEN a, GEN b, GEN t, GEN la, GEN lb, long v)
   return gerepilecopy(av, z);
 }
 
+static GEN
+nfisincl_from_fact(GEN a, GEN b, GEN la, GEN lb, long vb, GEN y)
+{
+  long i, k, lx = lg(y);
+  long da = degpol(a), db = degpol(b), d = db/da;
+  GEN x = cgetg(lx, t_VEC);
+  for (i=1, k=1; i<lx; i++)
+  {
+    GEN t = gel(y,i);
+    if (degpol(t)!=d) continue;
+    gel(x, k++) = partmap_reverse(a, b, t, la, lb, vb);
+  }
+  if (k==1) return gen_0;
+  setlg(x, k);
+  gen_sort_inplace(x, (void*)&cmp_RgX, &cmp_nodata, NULL);
+  return x;
+}
+
 GEN
 nfisincl(GEN fa, GEN fb)
 {
   pari_sp av = avma;
-  long i, k, vb, lx;
-  long da, db, d;
+  long da, db, vb;
   GEN a, b, nfa, nfb, x, y, la, lb;
   int newvar;
 
@@ -1158,19 +1175,8 @@ nfisincl(GEN fa, GEN fb)
   vb = varn(b); newvar = (varncmp(varn(a),vb) <= 0);
   if (newvar) { b = leafcopy(b); setvarn(b, fetch_var_higher()); }
   y = lift_shallow(gel(nffactor(nfa,b),1));
-  lx = lg(y);
-  da = degpol(a); db = degpol(b); d = db/da;
-  x = cgetg(lx, t_VEC);
-  for (i=1, k=1; i<lx; i++)
-  {
-    GEN t = gel(y,i);
-    if (degpol(t)!=d) continue;
-    gel(x, k++) = partmap_reverse(a, b, t, la, lb, vb);
-  }
+  x = nfisincl_from_fact(a, b, la, lb, vb, y);
   if (newvar) (void)delete_var();
-  if (k==1) { set_avma(av); return gen_0; }
-  setlg(x, k);
-  gen_sort_inplace(x, (void*)&cmp_RgX, &cmp_nodata, NULL);
   return gerepilecopy(av,x);
 }
 
