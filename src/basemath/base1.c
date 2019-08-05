@@ -1187,6 +1187,33 @@ static GEN
 lastel(GEN x) { return gel(x, lg(x)-1); }
 
 static GEN
+nfsplitting_auto(GEN g, GEN R)
+{
+  forprime_t T;
+  long i, d = degpol(g);
+  ulong p;
+  GEN P, K, N, G, q, den = Q_denom(R);
+  u_forprime_init(&T,d, ULONG_MAX);
+  K = RgM_RgC_invimage(RgXV_to_RgM(R, d), col_ei(d, 2));
+  for(;;)
+  {
+    p = u_forprime_next(&T);
+    if (dvdiu(den,p)) continue;
+    P = Flx_roots(ZX_to_Flx(g, p), p);
+    if (lg(P)-1 == d) break;
+  }
+  N = Flm_transpose(FlxV_Flv_multieval(RgXV_to_FlxV(R, p), P, p));
+  q = perm_inv(vecsmall_indexsort(gel(N,1)));
+  G = cgetg(d+1, t_COL);
+  for (i=1; i<=d; i++)
+  {
+    GEN r = perm_mul(vecsmall_indexsort(gel(N,i)), q);
+    gel(G,i) = RgV_dotproduct(R, vecpermute(K, r));
+  }
+  return mkvec2(g, gen_sort(G, (void*)&gcmp, &gen_cmp_RgX));
+}
+
+static GEN
 nfsplitting_composite(GEN P)
 {
   GEN F = gel(ZX_factor(P), 1), Q = NULL;
@@ -1214,15 +1241,14 @@ nfsplitting0(GEN T0, GEN D, long flag)
   }
   T = nfsplitting_composite(T);
   d = degpol(T); v = varn(T);
-  if (d <= 1)
-  {
-    if (flag) return gerepilecopy(av, mkvec2(pol_x(v),mkvec(pol_x(v))));
-    else { set_avma(av); return pol_x(v); }
-  }
+  if (d <= 1  && flag==0)
+    { set_avma(av); return pol_x(v); }
   if (!K) {
     if (!isint1(leading_coeff(T))) K = T = polredbest(T,0);
     K = T;
   }
+  if (flag==1 && !ZX_equal(T, T0))
+    pari_err_FLAG("nfsplitting");
   if (D)
   {
     if (typ(D) != t_INT || signe(D) < 1) pari_err_TYPE("nfsplitting",D);
@@ -1255,9 +1281,10 @@ nfsplitting0(GEN T0, GEN D, long flag)
   }
   setvarn(F, v);
   if (flag && !N)
-    N = nfisincl0(ZX_equal(T, T0) ? K: T0, F, 1);
+    N = nfisincl0(K, F, 1);
   (void)delete_var();
-  return gerepilecopy(av, flag ? mkvec2(F,N): F);
+  if (flag==2) return gerepilecopy(av, nfsplitting_auto(F, N));
+  return gerepilecopy(av, flag==1 ? mkvec2(F,N): F);
 }
 
 GEN
