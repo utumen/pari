@@ -20,6 +20,7 @@ BA  8- plotlines flag was ignored                                          [F1]
    12- t=mfTheta();mfslashexpansion(mfinit(t),t,[0,1;-1,0],1,1) -> error   [F8]
    13- poldisc(x^4 + 8/y*x) -> type error in Q_divi_to_int [#2157]         [F9]
    14- T=mfTheta(); mfeval(mfinit(T),T,I/10) -> wrong sign                [F10]
+   15- quadtofp(quadgen(-3)) -> t_FRAC component [#2158]                  [F13]
 
   Added
 IZ  1- [win32+gp-sta] support for install()                        [2.12.0-A65]
