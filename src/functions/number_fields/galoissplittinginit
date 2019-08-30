@@ -1,0 +1,13 @@
+Function: galoissplittinginit
+Section: number_fields
+C-Name: galoissplittinginit
+Prototype: GDG
+Help: galoissplittinginit(P,{d}): Galois group over Q of the splitting field of
+ P, that is the smallest field over which P is totally split. P can also be
+ given by a nf structure. If d is given, it must be a multiple of the splitting
+ field degree.
+Doc: computes the Galois group over $Q$ of the splitting field of
+ $P$, that is the smallest field over which $P$ is totally split. $P$ can also be
+ given by a nf structure. If $d$ is given, it must be a multiple of the splitting
+ field degree.
+

@@ -2718,8 +2718,26 @@ aut_to_groupelts(GEN aut, GEN L, ulong p)
   return gerepilecopy(av, vecvecsmall_sort(G));
 }
 
+static ulong
+galois_find_totally_split(GEN P, GEN Q)
+{
+  pari_sp av = avma;
+  forprime_t iter;
+  ulong p;
+  long n = degpol(P);
+  u_forprime_init(&iter, n*maxss(expu(n)-3, 2), ULONG_MAX);
+  while ((p = u_forprime_next(&iter)))
+  {
+    if (Flx_is_totally_split(ZX_to_Flx(P, p), p)
+       && (!Q || Flx_is_squarefree(ZX_to_Flx(Q, p),p)))
+      return gc_ulong(av, p);
+    set_avma(av);
+  }
+  return 0;
+}
+
 static GEN
-galoisinitfromaut(GEN T, GEN aut)
+galoisinitfromaut(GEN T, GEN aut, ulong l)
 {
   pari_sp ltop = avma;
   GEN nf, A, G, L, M, grp, den=NULL;
@@ -2740,7 +2758,7 @@ galoisinitfromaut(GEN T, GEN aut)
       pari_err_DOMAIN("galoisinit","issquarefree(pol)","=",gen_0,T);
     if (!gequal1(gel(T,n+2))) pari_err_IMPL("galoisinit(non-monic)");
   }
-  if (!galoisanalysis(T, &ga, 1, NULL)) pari_err_IMPL("galoisinit");
+  ga.l = l? l: galois_find_totally_split(T, NULL);
   gb.l = utoipos(ga.l);
   if (DEBUGLEVEL >= 1) timer_start(&ti);
   den = galoisborne(T, den, &gb, degpol(T));
@@ -2763,6 +2781,15 @@ galoisinitfromaut(GEN T, GEN aut)
   gel(grp,7) = gel(G,1);
   gel(grp,8) = gel(G,2);
   return gerepilecopy(ltop, grp);
+}
+
+GEN
+galoissplittinginit(GEN T, GEN D)
+{
+  pari_sp av = avma;
+  GEN R = nfsplitting0(T, D, 2), P = gel(R,1), aut = gel(R,2);
+  ulong p = galois_find_totally_split(T, P);
+  return gerepileupto(av, galoisinitfromaut(P, aut, p));
 }
 
 /* T: polynomial or nf, den multiple of common denominator of solutions or
@@ -2949,7 +2976,7 @@ galoisinit(GEN nf, GEN den)
 {
   GEN G;
   if (is_vec_t(typ(nf)) && lg(nf)==3 && is_vec_t(typ(gel(nf,2))))
-    return galoisinitfromaut(gel(nf,1), gel(nf,2));
+    return galoisinitfromaut(gel(nf,1), gel(nf,2), 0);
   G = galoisconj4_main(nf, den, 1);
   return G? G: gen_0;
 }
