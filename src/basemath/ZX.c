@@ -729,6 +729,57 @@ ZX_expi(GEN x)
   return ZX_expispec(x+2, lgpol(x));
 }
 
+static GEN
+ZX_mul_slice(GEN A, GEN B, GEN P, GEN *mod)
+{
+  pari_sp av = avma;
+  long i, n = lg(P)-1;
+  GEN H, T;
+  if (n == 1)
+  {
+    ulong p = uel(P,1);
+    GEN a = ZX_to_Flx(A, p);
+    GEN b = ZX_to_Flx(B, p);
+    GEN Hp = gerepileupto(av, Flx_to_ZX(Flx_mul(a, b, p)));
+    *mod = utoi(p); return Hp;
+  }
+  T = ZV_producttree(P);
+  A = ZX_nv_mod_tree(A, P, T);
+  B = ZX_nv_mod_tree(B, P, T);
+  H = cgetg(n+1, t_VEC);
+  for(i=1; i <= n; i++)
+    gel(H,i) = Flx_mul(gel(A,i),gel(B,i),P[i]);
+  H = nxV_chinese_center_tree(H, P, T, ZV_chinesetree(P, T));
+  *mod = gmael(T, lg(T)-1, 1);
+  gerepileall(av, 2, &H, mod);
+  return H;
+}
+
+GEN
+ZX_mul_worker(GEN P, GEN A, GEN B)
+{
+  GEN V = cgetg(3, t_VEC);
+  gel(V,1) = ZX_mul_slice(A, B, P, &gel(V,2));
+  return V;
+}
+
+GEN
+ZX_mul_fast(GEN A, GEN B)
+{
+  pari_sp av = avma;
+  forprime_t S;
+  GEN H, worker;
+  long lA = minss(lgpol(A),lgpol(B));
+  long h, mA = ZX_expi(A), mB = ZX_expi(B);
+  if (mA==-1 || mB==-1) return pol_0(varn(A));
+  h = 3 + mA + mB + expu(lA);
+  init_modular_big(&S);
+  worker = snm_closure(is_entry("_ZX_mul_worker"), mkvec2(A,B));
+  H = gen_crt("ZX_mul", worker, &S, NULL, h, lA, NULL,
+              nxV_chinese_center, FpX_center);
+  return gerepileupto(av, H);
+}
+
 static long
 ZXC_expi(GEN x)
 {
