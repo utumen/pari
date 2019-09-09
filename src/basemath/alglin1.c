@@ -3337,6 +3337,79 @@ ZM_ker(GEN M)
 }
 
 static GEN
+ZM_gauss_slice(GEN A, GEN B, GEN P, GEN *mod)
+{
+  pari_sp av = avma;
+  long i, n = lg(P)-1;
+  GEN H, T;
+  if (n == 1)
+  {
+    ulong p = uel(P,1);
+    GEN K = Flm_gauss_sp(ZM_to_Flm(A, p), ZM_to_Flm(B, p), NULL, p);
+    K = gerepileupto(av, Flm_to_ZM(K));
+    *mod = utoi(p);
+    return K;
+  }
+  T = ZV_producttree(P);
+  A = ZM_nv_mod_tree(A, P, T);
+  B = ZM_nv_mod_tree(B, P, T);
+  H = cgetg(n+1, t_VEC);
+  for (i=1; i <= n; i++)
+    gel(H,i) = Flm_gauss_sp(gel(A, i), gel(B, i), NULL, P[i]);
+  H = nmV_chinese_center_tree_seq(H, P, T, ZV_chinesetree(P,T));
+  *mod = gmael(T, lg(T)-1, 1);
+  gerepileall(av, 2, &H, mod);
+  return H;
+}
+
+GEN
+ZM_gauss_worker(GEN P, GEN A, GEN B)
+{
+  GEN V = cgetg(3, t_VEC);
+  gel(V,1) = ZM_gauss_slice(A, B, P, &gel(V,2));
+  return V;
+}
+
+/* assume lg(A) > 1 */
+static GEN
+ZM_gauss_i(GEN A, GEN B)
+{
+  pari_sp av;
+  long k, m = lg(A)-1;
+  GEN H = NULL, mod = gen_1, worker;
+  forprime_t S;
+
+  init_modular_big(&S);
+  worker = snm_closure(is_entry("_ZM_gauss_worker"), mkvec2(A,B));
+  av = avma;
+  for (k = 1;; k <<= 1)
+  {
+    pari_timer ti;
+    GEN Hr;
+    gen_inccrt_i("ZM_gauss", worker, NULL, (k+1)>>1 , m,
+                 &S, &H, &mod, nmV_chinese_center, FpM_center);
+    gerepileall(av, 2, &H, &mod);
+    if (DEBUGLEVEL >= 4) timer_start(&ti);
+    Hr = FpM_ratlift_parallel(H, mod, NULL);
+    if (DEBUGLEVEL >= 4) timer_printf(&ti,"ZM_gauss: ratlift (%ld)",!!Hr);
+    if (Hr)
+    {
+      GEN MH, c;
+      MH = ZM_mul(A, Q_remove_denom(Hr, &c));
+      if (DEBUGLEVEL >= 4) timer_printf(&ti,"ZM_ker: QM_mul");
+      if (ZM_equal(MH, c ? ZM_Z_mul(B, c): B)) return Hr;
+    }
+  }
+}
+
+GEN
+ZM_gauss_fast(GEN A, GEN B)
+{
+  pari_sp av = avma;
+  return gerepilecopy(av, ZM_gauss_i(A,B));
+}
+
+static GEN
 row_Q_primpart(GEN M)
 { return shallowtrans(vec_Q_primpart(shallowtrans(M))); }
 
