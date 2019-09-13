@@ -1378,7 +1378,9 @@ zMs_Flc_mul(GEN M, GEN B, ulong p)
   long n = lg(B)-1;
   GEN V = zero_Flv(n);
   for (i = 1; i <= n; ++i)
-    if (uel(B, i))
+  {
+    ulong Bi = uel(B, i);
+    if (Bi)
     {
       GEN R = gel(M, i), C = gel(R, 1), E = gel(R, 2);
       long l = lg(C);
@@ -1388,18 +1390,19 @@ zMs_Flc_mul(GEN M, GEN B, ulong p)
         switch(E[j])
         {
         case 1:
-          uel(V, k) = uel(V,k)==0 ? uel(B,i) : Fl_add(uel(V, k), uel(B,i), p);
+          uel(V, k) = uel(V,k)==0 ? Bi : Fl_add(uel(V, k), Bi, p);
           break;
         case -1:
-          uel(V, k) = uel(V,k)==0 ? Fl_neg(uel(B,i), p) : Fl_sub(uel(V, k), uel(B,i), p);
+          uel(V, k) = uel(V,k)==0 ? Fl_neg(Bi, p) : Fl_sub(uel(V, k), Bi, p);
           break;
         default:
-          uel(V, k) = uel(V,k)==0 ? Fl_mul(uel(B, i), umodsu(E[j],p), p)
-                                  : Fl_add(uel(V, k), Fl_mul(uel(B, i), umodsu(E[j],p),p),p);
+          uel(V, k) = uel(V,k)==0 ? Fl_mul(Bi, umodsu(E[j],p), p)
+                                  : Fl_add(uel(V, k), Fl_mul(Bi, umodsu(E[j],p),p),p);
           break;
         }
       }
     }
+  }
   return V;
 }
 
