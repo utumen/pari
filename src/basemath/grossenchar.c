@@ -24,7 +24,10 @@
   characters can be represented by:
    - their coordinates on the snf basis (mostly for gp use): prefix gchar_
    - their coordinates on the internal basis: prefix gchari_
-   - their internal parameters (logs): prefix gcharlog_
+   - their R/Z components (logs): prefix gcharlog_
+  
+   see gchar_internal for SNF -> internal
+   and gchari_log for internal -> R/Z components
 */
 
 /*
@@ -618,12 +621,10 @@ PRECPB:
   for(k = 1; k <= ns+nc; k++)
     gel(m_inv, k) = gfrac(gel(m_inv, k));
 
-  /* hnf */
+  /* compute snf basis of torsion subgroup */
+
   rel = ZM_hnf(rel);
-
-  if (DEBUGLEVEL>1) { pari_printf("after hnf"); outmat(rel); }
-
-  /* snf */
+  if (DEBUGLEVEL>1) { pari_printf("relations after hnf"); outmat(rel); }
   cyc = ZM_snf_group(rel, &U, &Ui);
   if (lg(cyc)==1)
   {

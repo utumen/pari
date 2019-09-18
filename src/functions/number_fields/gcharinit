@@ -4,4 +4,45 @@ C-Name: gcharinit
 Prototype: GGDGp
 Help: gcharinit(bnf,f,{cm}): given a bnf as output by bnfinit and a modulus f, initializes data
  linked to the group of Grossencharacters corresponding to this module.
-Doc: TODO
+Doc: $\var{bnf}$ being a number field output by \kbd{bnfinit} (including
+ fundamental units), $f$ a modulus, initializes a structure (\kbd{g})
+ describing the group of Hecke Grossencharacters of modulus $f$.
+ (As in \tet{idealstar}, the finite part of the conductor may be given
+ by a factorization into prime ideals, as produced by \tet{idealfactor}.)
+
+ The following member functions are available
+ on the result: \kbd{.bnf} is the underlying \var{bnf},
+ \kbd{.mod} the modulus, \kbd{.cyc} its elementary divisors.
+
+ The internal representation uses a logarithm map on ideals
+ $\cal{L}: I \to \R^n$,
+ so that a Hecke grossencharacter $\chi$ can be described by a $n$
+ components vector $v$ via
+ $\chi: a\in I \mapsto \exp(2i\pi v\cdot{\cal{L}(a)})$.
+
+ Currently, \kbd{g} is a row vector with 9 components:
+
+ $\var{g}[1]$ is a matrix whose lines describe a system of generators
+ of the characters as vectors of $\R^n$, under the above description.
+
+ $\var{g}[2]$ is row vector \kbd{[cyc,R,U,Ui]} describing $\var{g}$
+ as an $\Z$-module in SNF form.
+
+
+
+
+ $\var{g}[2]$ contains the underlying number field \var{bnf} (\kbd{\var{g}.bnf}).
+
+ $\var{g}[3]$ contains data for computing in $(\Z_K/f)^\times$.
+
+ $\var{g}[4]$ contains generators of the class group.
+
+ \bprog
+ ? bnf = bnfinit(polcyclo(5),1); \\ @com initialize number field $\Q(\zeta_5)$
+ ? pr = idealprimedec(bnf,5)[1]; \\ @com prime $\goth{p}=(1-\zeta_5)$ above 5
+ ? g = gcharinit(bnf,idealpow(bnf,pr,2)); \\ @com characters of modulus dividing $\goth{p}^2$
+ ? g.cyc \\ @com structure as an abelian group
+ ? gc_get_basis(g1);
+ ? c = [2,4,3]; \\ @com a character
+ ? gcharconductor(g1,c)
+ @eprog
