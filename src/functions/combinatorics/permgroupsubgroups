@@ -1,0 +1,6 @@
+Function: permgrouporder
+Section: combinatorics
+C-Name: permgrouporder
+Prototype: G
+Help: permgrouporder(G): return the order of the permutation group G.
+Doc: return the order of the permutation group $G$.
