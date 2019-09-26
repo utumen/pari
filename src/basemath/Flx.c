@@ -869,6 +869,62 @@ Flx_mulspec(GEN a, GEN b, ulong p, long na, long nb)
 }
 
 
+static void
+Flx_fft_dit(GEN F, ulong o, long ord, long d, GEN po, ulong p, ulong pi, long step)
+{
+  long i, j, no = (o<<1)%ord;
+  long hstep = step>>1;
+  for (i = d+1, j = 0; i <= d+hstep; ++i, j = (j+o)%ord)
+  {
+    ulong Fi = uel(F,i), Fih = uel(F,i+hstep);
+    uel(F,i) = Fl_add(Fi, Fih, p);
+    uel(F,i+hstep) = Fl_mul_pre(Fl_sub(Fi, Fih, p), uel(po,1+j), p, pi);
+  }
+  if (hstep>1)
+  {
+    Flx_fft_dit(F, no, ord, d, po, p, pi, hstep);
+    Flx_fft_dit(F, no, ord, d+hstep, po, p, pi, hstep);
+  }
+}
+
+static void
+Flx_fft_dis(GEN F, ulong o, long ord, long d, GEN po, ulong p, ulong pi, long step)
+{
+  long i, j, no = (o<<1)%ord;
+  long hstep=step>>1;
+  if (hstep>1)
+  {
+    Flx_fft_dis(F, no, ord, d, po, p, pi, hstep);
+    Flx_fft_dis(F, no, ord, d+hstep, po, p, pi, hstep);
+  }
+  for (i = d+1, j = 0; i <= d+hstep; ++i, j = (j+o)%ord)
+  {
+    ulong Fi = uel(F,i), Fih = uel(F,i+hstep);
+    ulong z = Fl_mul_pre(Fih, uel(po, 1+j), p, pi);
+    uel(F,i) = Fl_add(Fi, z, p);
+    uel(F,i+hstep) = Fl_sub(Fi, z, p);
+  }
+}
+
+GEN
+Flx_sqr_fft(GEN x, long k, ulong p)
+{
+  ulong pi = get_Fl_red(p);
+  long ord = 1L<<k;
+  long i;
+  ulong z = Fl_powu_pre(nonsquare_Fl(p), (p-1) >> k, p, pi);
+  ulong u = Fl_inv(ord, p);
+  GEN po = Fl_powers_pre(z, ord-1, p, pi);
+  GEN F = Flx_to_Flv(x, ord);
+  Flx_fft_dit(F, 1, ord, 0, po, p, pi, ord);
+  for (i=1; i<=ord; i++)
+    uel(F,i) = Fl_sqr_pre(uel(F,i), p, pi);
+  Flx_fft_dis(F, ord-1, ord, 0, po, p, pi, ord);
+  for (i=1; i<=ord; i++)
+    uel(F,i) = Fl_mul_pre(uel(F,i), u, p, pi);
+  return Flv_to_Flx(F,x[1]);
+}
+
 GEN
 Flx_mul(GEN x, GEN y, ulong p)
 {
