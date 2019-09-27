@@ -897,12 +897,12 @@ Flx_fft_dis(GEN F, ulong o, long ord, long d, GEN po, ulong p, ulong pi, long st
     Flx_fft_dis(F, no, ord, d, po, p, pi, hstep);
     Flx_fft_dis(F, no, ord, d+hstep, po, p, pi, hstep);
   }
-  for (i = d+1, j = 0; i <= d+hstep; ++i, j = (j+o)%ord)
+  for (i = d+1, j = ord>>1; i <= d+hstep; ++i, j = (j+o)%ord)
   {
     ulong Fi = uel(F,i), Fih = uel(F,i+hstep);
     ulong z = Fl_mul_pre(Fih, uel(po, 1+j), p, pi);
-    uel(F,i) = Fl_add(Fi, z, p);
-    uel(F,i+hstep) = Fl_sub(Fi, z, p);
+    uel(F,i) = Fl_sub(Fi, z, p);
+    uel(F,i+hstep) = Fl_add(Fi, z, p);
   }
 }
 
@@ -914,7 +914,7 @@ Flx_sqr_fft(GEN x, long k, ulong p)
   long i;
   ulong z = Fl_powu_pre(nonsquare_Fl(p), (p-1) >> k, p, pi);
   ulong u = Fl_inv(ord, p);
-  GEN po = Fl_powers_pre(z, ord-1, p, pi);
+  GEN po = Fl_powers_pre(z, ord>>1, p, pi);
   GEN F = Flx_to_Flv(x, ord);
   Flx_fft_dit(F, 1, ord, 0, po, p, pi, ord);
   for (i=1; i<=ord; i++)
