@@ -3288,8 +3288,8 @@ GEN
 msfromell(GEN E0, long sign)
 {
   pari_sp av = avma, av2;
-  GEN T, Cw, E, NE, star, q, vT, xl, xr, W, x = NULL, K = NULL;
-  long lE, single;
+  GEN F, vP, vE, T, Cw, E, NE, star, q, vT, xl, xr, W, x = NULL, K = NULL;
+  long i, lE, lP, single;
   ulong p, l, N;
   forprime_t S, Sl;
 
@@ -3305,20 +3305,47 @@ msfromell(GEN E0, long sign)
   W = gerepilecopy(av2, mskinit(N,2,0));
   star = msk_get_star(W);
   (void)u_forprime_init(&Sl, 1UL<<29, ULONG_MAX);
-  /* loop for p <= count_Manin_symbols(N) / 6 would be enough */
-  (void)u_forprime_init(&S, 2, ULONG_MAX);
-  vT = cgetg(1, t_VEC);
   l = u_forprime_next(&Sl);
-  while( (p = u_forprime_next(&S)) )
+  vT = cgetg(1, t_VEC);
+  F = factoru(N);
+  vP = gel(F,1); lP = lg(vP);
+  vE = gel(F,2);
+  /* start by Atkin-Lehner's, much cheaper than T_p's */
+  for (i = 1; i < lP; i++)
   {
-    GEN M;
-    if (N % p == 0) continue;
+    GEN M, lp, gp;
+    long v, Q;
     av2 = avma;
-    M = RgM_Rg_sub_shallow(mshecke_i(W, p), ellap(E, utoipos(p)));
+    p = vP[i]; gp = utoipos(p);
+    v = vE[i]; Q = upowuu(p, v);
+    /* ellrootno also correct if v = 1, but slower */
+    lp = (v == 1)? negi(ellap(E, gp)): stoi(ellrootno(E, gp));
+    M = msatkinlehner_i(W, Q);
+
+    M = RgM_Rg_sub_shallow(M, lp);
     M = gerepilecopy(av2, M);
     vT = vec_append(vT, M); /* for certification at the end */
     K = msfromell_ker(K, M, l);
     if (lg(K) == 3) break;
+  }
+
+  if (lg(K) != 3)
+  {
+    (void)u_forprime_init(&S, 2, ULONG_MAX);
+    while( (p = u_forprime_next(&S)) )
+    {
+      GEN M, ap;
+      av2 = avma;
+      if (N % p == 0) continue; /* done already */
+      ap = ellap(E, utoipos(p));
+      M = mshecke_i(W, p);
+
+      M = RgM_Rg_sub_shallow(M, ap);
+      M = gerepilecopy(av2, M);
+      vT = vec_append(vT, M); /* for certification at the end */
+      K = msfromell_ker(K, M, l);
+      if (lg(K) == 3) break;
+    }
   }
   if (!p) pari_err_BUG("msfromell: ran out of primes");
 
