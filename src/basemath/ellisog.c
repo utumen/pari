@@ -1633,7 +1633,7 @@ ellweilcurve(GEN E, GEN *ms)
   W = gel(Wx,1);
   XPM = gel(Wx,2);
   /* lattice attached to the Weil curve in the isogeny class */
-  Lf = mslattice(W, gmael(XPM,1,3));
+  Lf = mslattice(W, gmael(XPM,1,3), NULL);
   Cf = ginv(Lf); /* left-inverse */
   vL = cgetg(l, t_VEC);
   for (i=1; i < l; i++)

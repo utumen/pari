@@ -4807,7 +4807,7 @@ mslattice(GEN M, GEN F, GEN P)
 {
   pari_sp av = avma;
   long i, ivB, j, k, l, lF;
-  GEN D, U, G, A, vB, m, d, vbin;
+  GEN D, U, G, A, vB, m, d, vbin = NULL;
 
   checkms(M);
   if (!F) F = gel(mscuspidal(M, 0), 1);
