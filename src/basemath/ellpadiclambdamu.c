@@ -102,6 +102,43 @@ polPn(GEN W, GEN xpm, long p, long D, long R, long n)
   v = Flx_translate1(v, q);
   return gerepileupto(av, Flx_to_ZX(v));
 }
+/* psi modular eigensymbol */
+GEN
+polQn(GEN W, GEN psi, long p, long D, long R, long n)
+{
+  pari_sp av = avma, av2;
+  long N = (p == 2)? n + 2: n + 1;
+  ulong aD = labs(D), pn = upowuu(p, n), q = upowuu(p, N), ic = 0;
+  GEN v, Dq = muluu(aD, q), nc = icopy(gen_1), c = mkfrac(nc, Dq);
+  GEN C = n? initQplog(p, q, N): NULL, path;
+  GEN tab = R? ZV_to_Flv(teichmullerinit(p, N), q): NULL;
+  long a, A = itou(shifti(Dq,-1)), vX = 1;
+
+  if (n) ic = Fl_inv(logp(C, 1 + (p == 2? 4: p), p, q, pn), pn);
+  path = mkvec2(mkoo(), c);
+  v = zerovec(pn); av2 = avma;
+  for (a = 1; a <= A; a++)
+  {
+    GEN X;
+    long s, ap = a % p;
+    ulong j;
+    if (!ap || !(s = kross(D,a))) continue;
+    nc[2] = (long)a;
+    X = mseval(W, psi, path); /* psi({oo, a/Dq}) */
+    if (typ(X) == t_POL) setvarn(X, vX); else X = scalarpol_shallow(X, vX);
+    X = ZX_to_Flx(X, q);
+    if (degpol(X) < 0) continue;
+    /* log(a) / log(c) */
+    j = n? Fl_mul(logp(C, a, p, q, pn), ic, pn): 0;
+    if (R) X = Flx_Fl_mul(X, tab[Fl_powu(ap, R, p)], q);
+    if (s < 0) X = Flx_neg(X, q);
+    gel(v, j + 1) = Flx_add(gel(v,j + 1), X, q);
+  }
+  FlxV_to_ZXV_inplace(v);
+  v = RgV_to_RgX(v, evalvarn(0));
+  v = RgX_translate(v, gen_1);
+  return gerepileupto(av, v);
+}
 /* return lambda, assuming mu = 0 [else infinite loop] */
 static long
 lambda_ss(GEN W, GEN xpm, long v, long p, long D, long R, long n)
