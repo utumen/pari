@@ -1137,6 +1137,27 @@ partmap_reverse(GEN a, GEN b, GEN t, GEN la, GEN lb, long v)
 }
 
 static GEN
+partmap_reverse_frac(GEN a, GEN b, GEN t, GEN la, GEN lb, long v)
+{
+  pari_sp av = avma;
+  long k = 0;
+  GEN N, D, G, L;
+  GEN C = ZX_ZXY_resultant_all(a, t, &k, &L);
+  if (k || !RgX_equal(b, C))
+    { setvarn(b,v); pari_err_IRREDPOL("nfisincl", b); }
+  N = RgX_neg(gel(L,1)); D = gel(L,2);
+  setvarn(N, v); setvarn(D, v);
+  G = QX_gcd(N,D);
+  if (degpol(G))
+  {
+    N = RgX_div(N,G); D = RgX_div(D,G);
+  }
+  if (!isint1(lb)) { N = RgX_unscale(N, lb); D = RgX_unscale(D, lb); }
+  if (!isint1(la)) D = RgX_Rg_mul(D, la);
+  return gerepilecopy(av, mkrfrac(N,D));
+}
+
+static GEN
 nfisincl_from_fact(GEN a, GEN b, GEN la, GEN lb, long vb, GEN y)
 {
   long i, k, lx = lg(y);
@@ -1151,6 +1172,23 @@ nfisincl_from_fact(GEN a, GEN b, GEN la, GEN lb, long vb, GEN y)
   if (k==1) return gen_0;
   setlg(x, k);
   gen_sort_inplace(x, (void*)&cmp_RgX, &cmp_nodata, NULL);
+  return x;
+}
+
+static GEN
+nfisincl_from_fact_frac(GEN a, GEN b, GEN la, GEN lb, long vb, GEN y)
+{
+  long i, k, lx = lg(y);
+  long da = degpol(a), db = degpol(b), d = db/da;
+  GEN x = cgetg(lx, t_VEC);
+  for (i=1, k=1; i<lx; i++)
+  {
+    GEN t = gel(y,i);
+    if (degpol(t)!=d) continue;
+    gel(x, k++) = partmap_reverse_frac(a, b, t, la, lb, vb);
+  }
+  if (k==1) return gen_0;
+  setlg(x, k);
   return x;
 }
 
@@ -1175,7 +1213,10 @@ nfisincl0(GEN fa, GEN fb, long flag)
   vb = varn(b); newvar = (varncmp(varn(a),vb) <= 0);
   if (newvar) { b = leafcopy(b); setvarn(b, fetch_var_higher()); }
   y = lift_shallow(gel(nffactor(nfa,b),1));
-  x = nfisincl_from_fact(a, b, la, lb, vb, y);
+  if (flag==3)
+    x = nfisincl_from_fact_frac(a, b, la, lb, vb, y);
+  else
+    x = nfisincl_from_fact(a, b, la, lb, vb, y);
   if (newvar) (void)delete_var();
   return gerepilecopy(av,x);
 }
@@ -1266,8 +1307,10 @@ nfsplitting0(GEN T0, GEN D, long flag)
     GEN P = gel(nffactor(K, F), 1), Q = gel(P,lg(P)-1);
     if (degpol(gel(P,1)) == degpol(Q))
     {
-      if (flag && ZX_equal(T, T0))
+      if (flag==1 && ZX_equal(T, T0))
         N = nfisincl_from_fact(K, F, gen_1, gen_1, v, liftall(P));
+      else if (flag>1 && ZX_equal(T, T0))
+        N = nfisincl_from_fact_frac(K, F, gen_1, gen_1, v, liftall(P));
       break;
     }
     F = rnfequation(K,Q);
@@ -1281,10 +1324,10 @@ nfsplitting0(GEN T0, GEN D, long flag)
   }
   setvarn(F, v);
   if (flag && !N)
-    N = nfisincl0(K, F, 1);
+    N = nfisincl0(K, F, flag);
   (void)delete_var();
   if (flag==2) return gerepilecopy(av, nfsplitting_auto(F, N));
-  return gerepilecopy(av, flag==1 ? mkvec2(F,N): F);
+  return gerepilecopy(av, odd(flag) ? mkvec2(F,N): F);
 }
 
 GEN
