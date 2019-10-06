@@ -3467,24 +3467,18 @@ Flx_diamondsum(GEN P, GEN Q, ulong p)
 static GEN
 Fl_Xp1_powu(ulong n, ulong p, long v)
 {
-  ulong k, kp, np = n % p, d = (n + 1) >> 1;
-  GEN C = cgetg(n+3, t_VECSMALL);
+  GEN C, V;
+  long k, d = (n + 1) >> 1;
+  V = cgetg(d+1, t_VECSMALL);
+  for (k=1; k <= d; k++)
+    uel(V,k) = k;
+  Flv_inv_inplace(V, p);
+  C = cgetg(n+3, t_VECSMALL);
   C[1] = v;
   uel(C,2) = 1UL;
-  uel(C,3) = np;
-  if (++np == p) np = 0; /* n + 1 % p */
-  for (k = kp = 2; k <= d; k++) /* binom(n,k) = binom(n,k-1) * (n-k+1) / k */
-  {
-    ulong ik = Fl_invsafe(kp, p);
-    if (!ik)
-    { /* Ooops, finish by hand */
-      GEN D = vecbinomial(n);
-      for (; k <= d; k++) uel(C,k+2) = umodiu(gel(D,k+1), p);
-      break;
-    }
-    uel(C,k+2) = Fl_mul(Fl_mul(Fl_sub(np,kp,p), uel(C,k+1), p), ik, p);
-    if (++kp == p) kp = 0;
-  }
+  uel(C,3) = n % p;
+  for (k=2; k <= d; k++)
+    uel(C,k+2) = Fl_mul(Fl_mul(n-k+1, uel(C,k+1), p), uel(V,k), p);
   for (   ; k <= n; k++) uel(C,2+k) = uel(C,2+n-k);
   return C; /* normalized */
 }
@@ -3493,7 +3487,7 @@ GEN
 Flx_translate1(GEN P, ulong p)
 {
   long n = degpol(P);
-  if (n < 1000)
+  if (n < DEBUGVAR)
   {
     GEN R = Flx_copy(P);
     long i, k;
