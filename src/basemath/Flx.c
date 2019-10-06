@@ -3483,6 +3483,54 @@ Fl_Xp1_powu(ulong n, ulong p, long v)
   return C; /* normalized */
 }
 
+static GEN /* assume n < p */
+vecbinomial_Fl_np(long n, ulong p, long v)
+{
+  GEN C, V;
+  long k, d = (n + 1) >> 1;
+  V = cgetg(d+1, t_VECSMALL);
+  for (k=1; k <= d; k++)
+    uel(V,k) = k;
+  Flv_inv_inplace(V, p);
+  C = cgetg(n+3, t_VECSMALL);
+  C[1] = v;
+  uel(C,2) = 1UL;
+  uel(C,3) = n % p;
+  if (SMALL_ULONG(p))
+    for (k=2; k <= d; k++)
+      uel(C,k+2) = Fl_mul(Fl_mul(n-k+1, uel(C,k+1), p), uel(V,k), p);
+  else
+  {
+    ulong pi  = get_Fl_red(p);
+    for (k=2; k <= d; k++)
+      uel(C,k+2) = Fl_mul_pre(Fl_mul(n-k+1, uel(C,k+1), p), uel(V,k), p, pi);
+  }
+  for (   ; k <= n; k++) uel(C,2+k) = uel(C,2+n-k);
+  return C;
+}
+
+GEN
+vecbinomial_Flx(long n, ulong p, long v)
+{
+  pari_sp av = avma;
+  GEN C = NULL, P, R;
+  long q, r;
+  long j, k, l = 2;
+  if (n == 0) return pol0_Flx(v);
+  r = n % p;
+  if (r) C = vecbinomial_Fl_np(r, p, v);
+  if (n < p) return gerepileuptoleaf(av, C);
+  q = n / p;
+  P = vecbinomial_Flx(q, p, v);
+  if (r==0) return gerepileuptoleaf(av, Flx_inflate(P, p));
+  R = cgetg(n+3, t_VECSMALL);
+  R[1] = v;
+  for (j = 0; j <= q; j++)
+    for (k = 0; k <= r; k++)
+      uel(R, l++) = Fl_mul(uel(P, j+2), uel(C, k+2), p);
+  return gerepileuptoleaf(av, C);
+}
+
 GEN
 Flx_translate1(GEN P, ulong p)
 {
