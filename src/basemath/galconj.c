@@ -2710,7 +2710,7 @@ aut_to_groupelts(GEN aut, GEN L, ulong p)
   pari_sp av = avma;
   long i, d = lg(aut)-1;
   GEN P = ZV_to_Flv(L, p);
-  GEN N = FlxV_Flv_multieval(RgXV_to_FlxV(aut, p), P, p);
+  GEN N = FlxV_Flv_multieval(aut, P, p);
   GEN q = perm_inv(vecsmall_indexsort(P));
   GEN G = cgetg(d+1, t_VEC);
   for (i=1; i<=d; i++)
@@ -2729,7 +2729,7 @@ galois_find_totally_split(GEN P, GEN Q)
   while ((p = u_forprime_next(&iter)))
   {
     if (Flx_is_totally_split(ZX_to_Flx(P, p), p)
-       && (!Q || Flx_is_squarefree(ZX_to_Flx(Q, p),p)))
+       && (!Q || Flx_is_squarefree(ZX_to_Flx(Q, p), p)))
       return gc_ulong(av, p);
     set_avma(av);
   }
@@ -2769,8 +2769,8 @@ galoisinitfromaut(GEN T, GEN aut, ulong l)
   if (DEBUGLEVEL >= 1) timer_printf(&ti, "FpV_invVandermonde()");
   A = aut_to_groupelts(aut, L, ga.l);
   G = groupelts_to_group(A);
-  if (!G) pari_err_IMPL("galoisinit");
-  A = group_elts(G,n);
+  if (isintzero(G)) G = trivialgroup();
+  else A = group_elts(G,n);
   grp = cgetg(9, t_VEC);
   gel(grp,1) = T;
   gel(grp,2) = mkvec3(utoipos(ga.l), utoipos(gb.valabs), gb.ladicabs);
@@ -2788,7 +2788,7 @@ galoissplittinginit(GEN T, GEN D)
 {
   pari_sp av = avma;
   GEN R = nfsplitting0(T, D, 2), P = gel(R,1), aut = gel(R,2);
-  ulong p = galois_find_totally_split(T, P);
+  ulong p = itou(gel(R,3));
   return gerepileupto(av, galoisinitfromaut(P, aut, p));
 }
 

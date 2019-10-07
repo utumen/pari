@@ -1228,30 +1228,56 @@ static GEN
 lastel(GEN x) { return gel(x, lg(x)-1); }
 
 static GEN
+RgF_to_Flxq(GEN F, GEN T, ulong p)
+{
+  return typ(F)==t_POL ? RgX_to_Flx(F, p)
+    : Flxq_div(RgX_to_Flx(gel(F,1), p), RgX_to_Flx(gel(F,2), p), T, p);
+}
+
+static GEN
+RgFV_to_FlxqV(GEN x, GEN T, ulong p)
+{ pari_APPLY_same(RgF_to_Flxq(gel(x,i), T, p)) }
+
+GEN
+FlxV_Flv_dotproduct(GEN x, GEN y, ulong p)
+{
+  long i, lx = lg(x);
+  pari_sp av;
+  GEN c;
+  if (lx == 1) return gen_0;
+  av = avma; c = Flx_Fl_mul(gel(x,1), uel(y,1), p);
+  for (i=2; i<lx; i++)
+    c = Flx_add(c, Flx_Fl_mul(gel(x,i), uel(y,i), p), p);
+  return gerepileuptoleaf(av, c);
+}
+
+static GEN
 nfsplitting_auto(GEN g, GEN R)
 {
   forprime_t T;
   long i, d = degpol(g);
   ulong p;
-  GEN P, K, N, G, q, den = Q_denom(R);
-  u_forprime_init(&T,d, ULONG_MAX);
-  K = RgM_RgC_invimage(RgXV_to_RgM(R, d), col_ei(d, 2));
+  GEN P, K, N, G, q, den = Q_denom(R), Rp, Gp;
+  u_forprime_init(&T, d*maxss(expu(d)-3, 2), ULONG_MAX);
   for(;;)
   {
     p = u_forprime_next(&T);
     if (dvdiu(den,p)) continue;
-    P = Flx_roots(ZX_to_Flx(g, p), p);
-    if (lg(P)-1 == d) break;
+    Gp = ZX_to_Flx(g, p);
+    if (Flx_is_totally_split(Gp, p)) break;
   }
-  N = Flm_transpose(FlxV_Flv_multieval(RgXV_to_FlxV(R, p), P, p));
+  P = Flx_roots(Gp, p);
+  Rp = RgFV_to_FlxqV(R, Gp, p);
+  K = Flm_Flc_invimage(FlxV_to_Flm(Rp, d), vecsmall_ei(d, 2), p);
+  N = Flm_transpose(FlxV_Flv_multieval(Rp, P, p));
   q = perm_inv(vecsmall_indexsort(gel(N,1)));
   G = cgetg(d+1, t_COL);
   for (i=1; i<=d; i++)
   {
     GEN r = perm_mul(vecsmall_indexsort(gel(N,i)), q);
-    gel(G,i) = RgV_dotproduct(R, vecpermute(K, r));
+    gel(G,i) = FlxV_Flv_dotproduct(Rp, vecpermute(K, r), p);
   }
-  return mkvec2(g, gen_sort(G, (void*)&gcmp, &gen_cmp_RgX));
+  return mkvec3(g, G, utoi(p));
 }
 
 static GEN
