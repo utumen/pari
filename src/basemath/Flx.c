@@ -809,6 +809,8 @@ Flx_mulspec_mulii_inflate(GEN x, GEN y, long N, ulong p, long nx, long ny)
   return gerepileupto(av, Z_mod2BIL_Flx(z, N, nx+ny-2, p));
 }
 
+long Flx_MUL_MULII3_LIMIT = 70;
+
 /* fast product (Karatsuba) of polynomials a,b. These are not real GENs, a+2,
  * b+2 were sent instead. na, nb = number of terms of a, b.
  * Only c, c0, c1, c2 are genuine GEN.
@@ -845,7 +847,7 @@ Flx_mulspec(GEN a, GEN b, ulong p, long na, long nb)
       return Flx_shiftip(av,Flx_mulspec_mulii_inflate(a,b,2,p,na,nb), v);
     break;
   case 3:
-    if (na>70)
+    if (na>Flx_MUL_MULII3_LIMIT)
       return Flx_shiftip(av,Flx_mulspec_mulii_inflate(a,b,3,p,na,nb), v);
     break;
   }
@@ -890,6 +892,37 @@ Flx_mul(GEN x, GEN y, ulong p)
 {
   GEN z = Flx_mulspec(x+2,y+2,p, lgpol(x),lgpol(y));
   z[1] = x[1]; return z;
+}
+
+GEN
+perf_Flx_mul(long d, long t, ulong p)
+{
+  pari_sp av = avma;
+  pari_timer ti;
+  long i, d1, d2;
+  GEN A = random_Flx(d, 0, p);
+  GEN B = random_Flx(d, 0, p);
+  pari_sp av2 = avma;
+  Flx_MUL_QUARTMULII_LIMIT = d+1;
+  Flx_MUL_HALFMULII_LIMIT = d+1;
+  Flx_MUL_MULII_LIMIT = d+1;
+  Flx_MUL_MULII2_LIMIT = d+1;
+  Flx_MUL_MULII3_LIMIT = d+1;
+  timer_start(&ti);
+  for (i=0; i<t; i++)
+  {  Flx_mul(A, B, p); avma = av2; }
+  d1 = timer_get(&ti);
+  Flx_MUL_QUARTMULII_LIMIT = d-1;
+  Flx_MUL_HALFMULII_LIMIT = d-1;
+  Flx_MUL_MULII_LIMIT = d-1;
+  Flx_MUL_MULII2_LIMIT = d-1;
+  Flx_MUL_MULII3_LIMIT = d-1;
+  timer_start(&ti);
+  for (i=0; i<t; i++)
+  {  Flx_mul(A, B, p); avma = av2; }
+  d2 = timer_get(&ti);
+  set_avma(av);
+  return mkvecsmall2(d1, d2);
 }
 
 static GEN
