@@ -276,6 +276,44 @@ matrixnorm(GEN M, long prec)
 }
 
 static GEN
+galoisborne_opt(GEN T, GEN dn, struct galois_borne *gb, long d)
+{
+  pari_sp ltop, av2;
+  GEN borne, borneroots, bornetrace, borneabs;
+  long prec;
+  GEN L, M, prep, den;
+  pari_timer ti;
+  const long step=3;
+  long dT = degpol(T);
+
+  den = ZX_disc(T);
+  if (!dn) dn = den;
+  ltop = avma;
+  borneroots = polrootsbound(T, NULL);
+  borne = gpowgs(borneroots,dT);
+  bornetrace = gmulsg((2*step)*dT/d,
+                      powru(borneroots, minss(degpol(T), step)));
+  borneroots = ceil_safe(gmul(borne, borneroots));
+  borneabs = ceil_safe(gmax_shallow(gmul(borne, bornetrace),
+                                    powru(bornetrace, d)));
+  av2 = avma;
+  /*We use d-1 test, so we must overlift to 2^BITS_IN_LONG*/
+  gb->valsol = logint(shifti(borneroots,2+BITS_IN_LONG), gb->l) + 1;
+  gb->valabs = logint(shifti(borneabs,2), gb->l) + 1;
+  gb->valabs = maxss(gb->valsol, gb->valabs);
+  if (DEBUGLEVEL >= 4)
+    err_printf("GaloisConj: val1=%ld val2=%ld\n", gb->valsol, gb->valabs);
+  set_avma(av2);
+  gb->bornesol = gerepileuptoint(ltop, shifti(borneroots,1));
+  if (DEBUGLEVEL >= 9)
+    err_printf("GaloisConj: Bound %Ps\n",borneroots);
+  gb->ladicsol = powiu(gb->l, gb->valsol);
+  gb->ladicabs = powiu(gb->l, gb->valabs);
+  return dn;
+}
+
+
+static GEN
 galoisborne(GEN T, GEN dn, struct galois_borne *gb, long d)
 {
   pari_sp ltop, av2;
@@ -2761,11 +2799,11 @@ galoisinitfromaut(GEN T, GEN aut, ulong l)
   ga.l = l? l: galois_find_totally_split(T, NULL);
   gb.l = utoipos(ga.l);
   if (DEBUGLEVEL >= 1) timer_start(&ti);
-  den = galoisborne(T, den, &gb, degpol(T));
+  den = galoisborne_opt(T, den, &gb, degpol(T));
   if (DEBUGLEVEL >= 1) timer_printf(&ti, "galoisborne()");
   L = ZpX_roots(T, gb.l, gb.valabs);
   if (DEBUGLEVEL >= 1) timer_printf(&ti, "ZpX_roots");
-  M = FpV_invVandermonde(L, den, gb.ladicabs);
+  M = gen_0;//FpV_invVandermonde(L, den, gb.ladicabs);
   if (DEBUGLEVEL >= 1) timer_printf(&ti, "FpV_invVandermonde()");
   A = aut_to_groupelts(aut, L, ga.l);
   G = groupelts_to_group(A);
@@ -3095,8 +3133,9 @@ galoisfixedfield(GEN gal, GEN perm, long flag, long y)
   PL = sympol_eval(sym, OL, mod);
   P = FpX_center_i(FpV_roots_to_pol(PL, mod, vT), mod, mod2);
   if (flag==1) return gerepilecopy(ltop,P);
-  S = fixedfieldinclusion(O, PL);
-  S = vectopol(S, gal_get_invvdm(gal), gal_get_den(gal), mod, mod2, vT);
+  S = gen_0;
+//  S = fixedfieldinclusion(O, PL);
+//  S = vectopol(S, gal_get_invvdm(gal), gal_get_den(gal), mod, mod2, vT);
   if (flag==0)
     res = cgetg(3, t_VEC);
   else
@@ -3105,7 +3144,7 @@ galoisfixedfield(GEN gal, GEN perm, long flag, long y)
     struct galois_borne Pgb;
     long val = itos(gal_get_e(gal));
     Pgb.l = gal_get_p(gal);
-    Pden = galoisborne(P, NULL, &Pgb, degpol(T)/degpol(P));
+    Pden = galoisborne_opt(P, NULL, &Pgb, degpol(T)/degpol(P));
     if (Pgb.valabs > val)
     {
       if (DEBUGLEVEL>=4)
