@@ -1141,9 +1141,9 @@ partmap_reverse_frac(GEN a, GEN b, GEN t, GEN la, GEN lb, long v)
 {
   pari_sp av = avma;
   long k = 0;
-  GEN N, D, G, L;
-  GEN C = ZX_ZXY_resultant_all(a, t, &k, &L);
-  if (k || !RgX_equal(b, C))
+  GEN N, D, G, L, de;
+  GEN C = ZX_ZXY_resultant_all(a, Q_remove_denom(t,&de), &k, &L);
+  if (k || degpol(b) != degpol(C))
     { setvarn(b,v); pari_err_IRREDPOL("nfisincl", b); }
   N = RgX_neg(gel(L,1)); D = gel(L,2);
   setvarn(N, v); setvarn(D, v);
@@ -1213,7 +1213,7 @@ nfisincl0(GEN fa, GEN fb, long flag)
   vb = varn(b); newvar = (varncmp(varn(a),vb) <= 0);
   if (newvar) { b = leafcopy(b); setvarn(b, fetch_var_higher()); }
   y = lift_shallow(gel(nffactor(nfa,b),1));
-  if (flag==3)
+  if (flag>=2)
     x = nfisincl_from_fact_frac(a, b, la, lb, vb, y);
   else
     x = nfisincl_from_fact(a, b, la, lb, vb, y);
@@ -1340,7 +1340,7 @@ nfsplitting0(GEN T0, GEN D, long flag)
       break;
     }
     F = rnfequation(K,Q);
-    if (degpol(F) == d)
+    if (degpol(F) == d && flag==0)
       break;
   }
   if (umodiu(D,degpol(F)))
@@ -1349,8 +1349,6 @@ nfsplitting0(GEN T0, GEN D, long flag)
     pari_warn(warner,stack_strcat("ignoring incorrect degree bound ",sD));
   }
   setvarn(F, v);
-  if (flag && !N)
-    N = nfisincl0(K, F, flag);
   (void)delete_var();
   if (flag==2) return gerepilecopy(av, nfsplitting_auto(F, N));
   return gerepilecopy(av, odd(flag) ? mkvec2(F,N): F);
