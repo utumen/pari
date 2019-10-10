@@ -402,13 +402,13 @@ zm_mul(GEN x, GEN y)
 }
 
 static ulong
-Flmrow_Flc_mul_SMALL(GEN x, GEN y, ulong p, long lx, long i)
+Flmrow_Flc_mul_SMALL(GEN x, GEN y, ulong p, ulong pe, long lx, long i)
 {
   ulong c = ucoeff(x,i,1) * uel(y,1);
   long k;
   for (k = 2; k < lx; k++) {
     c += ucoeff(x,i,k) * uel(y,k);
-    if (c & HIGHBIT) c %= p;
+    if (c & HIGHBIT) c -= pe;
   }
   return c % p;
 }
@@ -460,16 +460,16 @@ FpM_FpC_mul_i(GEN x, GEN y, long lx, long l, GEN p)
 }
 
 static void
-__Flm_Flc_mul_i_SMALL(GEN z, GEN x, GEN y, long lx, long l, ulong p)
+__Flm_Flc_mul_i_SMALL(GEN z, GEN x, GEN y, long lx, long l, ulong p, ulong pe)
 {
   long i;
-  for (i = 1; i < l; i++) z[i] = Flmrow_Flc_mul_SMALL(x, y, p, lx, i);
+  for (i = 1; i < l; i++) z[i] = Flmrow_Flc_mul_SMALL(x, y, p, pe, lx, i);
 }
 static GEN
-Flm_Flc_mul_i_SMALL(GEN x, GEN y, long lx, long l, ulong p)
+Flm_Flc_mul_i_SMALL(GEN x, GEN y, long lx, long l, ulong p, ulong pe)
 {
   GEN z = cgetg(l,t_VECSMALL);
-  __Flm_Flc_mul_i_SMALL(z, x, y, lx, l, p);
+  __Flm_Flc_mul_i_SMALL(z, x, y, lx, l, p, pe);
   return z;
 }
 
@@ -521,8 +521,11 @@ Flm_mul_classical(GEN x, GEN y, long l, long lx, long ly, ulong p, ulong pi)
   long j;
   GEN z = cgetg(ly, t_MAT);
   if (SMALL_ULONG(p))
+  {
+    ulong pe = HIGHBIT - HIGHBIT%p;
     for (j=1; j<ly; j++)
-      gel(z,j) = Flm_Flc_mul_i_SMALL(x, gel(y,j), lx, l, p);
+      gel(z,j) = Flm_Flc_mul_i_SMALL(x, gel(y,j), lx, l, p, pe);
+  }
   else
     for (j=1; j<ly; j++)
       gel(z,j) = Flm_Flc_mul_i(x, gel(y,j), lx, l, p, pi);
@@ -863,11 +866,11 @@ FpV_dotsquare(GEN x, GEN p)
 INLINE ulong
 Flv_dotproductspec_SMALL(GEN x, GEN y, ulong p, long lx)
 {
-  ulong c = uel(x,0) * uel(y,0);
+  ulong c = uel(x,0) * uel(y,0), pe = HIGHBIT - HIGHBIT % p;
   long k;
   for (k = 1; k < lx; k++) {
     c += uel(x,k) * uel(y,k);
-    if (c & HIGHBIT) c %= p;
+    if (c & HIGHBIT) c -= pe;
   }
   return c % p;
 }
@@ -936,7 +939,7 @@ Flm_Flc_mul(GEN x, GEN y, ulong p)
   if (p==2)
     return Flm_Flc_mul_i_2(x, y, lx, l);
   else if (SMALL_ULONG(p))
-    return Flm_Flc_mul_i_SMALL(x, y, lx, l, p);
+    return Flm_Flc_mul_i_SMALL(x, y, lx, l, p, HIGHBIT - HIGHBIT % p);
   else
     return Flm_Flc_mul_i(x, y, lx, l, p, get_Fl_red(p));
 }
@@ -950,7 +953,7 @@ Flm_Flc_mul_pre(GEN x, GEN y, ulong p, ulong pi)
   l = lgcols(x);
   z = cgetg(l, t_VECSMALL);
   if (SMALL_ULONG(p))
-    __Flm_Flc_mul_i_SMALL(z, x, y, lx, l, p);
+    __Flm_Flc_mul_i_SMALL(z, x, y, lx, l, p, HIGHBIT - HIGHBIT % p);
   else
     __Flm_Flc_mul_i(z, x, y, lx, l, p, pi);
   return z;
@@ -965,7 +968,7 @@ Flm_Flc_mul_pre_Flx(GEN x, GEN y, ulong p, ulong pi, long sv)
   l = lgcols(x);
   z = cgetg(l + 1, t_VECSMALL); z[1] = sv;
   if (SMALL_ULONG(p))
-    __Flm_Flc_mul_i_SMALL(z + 1, x, y, lx, l, p);
+    __Flm_Flc_mul_i_SMALL(z + 1, x, y, lx, l, p, HIGHBIT - HIGHBIT % p);
   else
     __Flm_Flc_mul_i(z + 1, x, y, lx, l, p, pi);
   return Flx_renormalize(z, l + 1);
