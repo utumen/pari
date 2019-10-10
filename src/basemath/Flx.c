@@ -1190,21 +1190,27 @@ Flx_invBarrett_basecase(GEN T, ulong p)
   GEN r=cgetg(lr,t_VECSMALL); r[1] = T[1];
   r[2] = 1;
   if (SMALL_ULONG(p))
+  {
+    ulong pe = HIGHBIT - HIGHBIT % p;
     for (i=3;i<lr;i++)
     {
       ulong u = uel(T, l-i+2);
       for (k=3; k<i; k++)
-        { u += uel(T,l-i+k) * uel(r, k); if (u & HIGHBIT) u %= p; }
+        { u += uel(T,l-i+k) * uel(r, k); if (u & HIGHBIT) u -= pe; }
       r[i] = Fl_neg(u % p, p);
     }
+  }
   else
+  {
+    ulong pi = get_Fl_red(p);
     for (i=3;i<lr;i++)
     {
       ulong u = Fl_neg(uel(T,l-i+2), p);
       for (k=3; k<i; k++)
-        u = Fl_sub(u, Fl_mul(uel(T,l-i+k), uel(r,k), p), p);
+        u = Fl_sub(u, Fl_mul_pre(uel(T,l-i+k), uel(r,k), p , pi), p);
       r[i] = u;
     }
+  }
   return Flx_renormalize(r,lr);
 }
 
@@ -1337,7 +1343,7 @@ Flx_rem_basecase(GEN x, GEN y, ulong p)
       for (j=i-dy1; j<=i && j<=dz; j++)
       {
         p1 += z[j]*y[i-j];
-        if (p1 & HIGHBIT) p1 %= p;
+        if (p1 & HIGHBIT) p1 -= pe;
       }
       p1 %= p;
       z[i-dy] = p1? ((p - p1)*inv) % p: 0;
@@ -1348,7 +1354,7 @@ Flx_rem_basecase(GEN x, GEN y, ulong p)
       for (j=maxss(1,i-dy1); j<=i && j<=dz; j++)
       {
         p1 += z[j]*y[i-j];
-        if (p1 & HIGHBIT) p1 %= p;
+        if (p1 & HIGHBIT) p1 -= pe;
       }
       c[i] = Fl_sub(x[i], p1%p, p);
     }
@@ -1412,6 +1418,7 @@ Flx_divrem_basecase(GEN x, GEN y, ulong p, GEN *pr)
 
   if (SMALL_ULONG(p))
   {
+    ulong pe = HIGHBIT - HIGHBIT % p;
     z[dz] = (inv*x[dx]) % p;
     for (i=dx-1; i>=dy; --i)
     {
