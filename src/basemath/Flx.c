@@ -613,7 +613,7 @@ maxbitcoeffpol(ulong p, long n)
 }
 
 INLINE ulong
-Flx_mullimb_ok(GEN x, GEN y, ulong p, long a, long b)
+Flx_mullimb_ok(GEN x, GEN y, ulong p, ulong pe, long a, long b)
 { /* Assume OK_ULONG*/
   ulong p1 = 0;
   long i;
@@ -621,7 +621,7 @@ Flx_mullimb_ok(GEN x, GEN y, ulong p, long a, long b)
     if (y[i])
     {
       p1 += y[i] * x[-i];
-      if (p1 & HIGHBIT) p1 %= p;
+      if (p1 & HIGHBIT) p1 -= pe;
     }
   return p1 % p;
 }
@@ -648,9 +648,10 @@ Flx_mulspec_basecase(GEN x, GEN y, ulong p, long nx, long ny)
   z = cgetg(lz, t_VECSMALL) + 2; /* x:y:z [i] = term of degree i */
   if (SMALL_ULONG(p))
   {
-    for (i=0; i<ny; i++)z[i] = Flx_mullimb_ok(x+i,y,p,0,i+1);
-    for (  ; i<nx; i++) z[i] = Flx_mullimb_ok(x+i,y,p,0,ny);
-    for (  ; i<nz; i++) z[i] = Flx_mullimb_ok(x+i,y,p,i-nx+1,ny);
+    ulong pe = get_Fl_hbc(p);
+    for (i=0; i<ny; i++)z[i] = Flx_mullimb_ok(x+i,y,p,pe,0,i+1);
+    for (  ; i<nx; i++) z[i] = Flx_mullimb_ok(x+i,y,p,pe,0,ny);
+    for (  ; i<nz; i++) z[i] = Flx_mullimb_ok(x+i,y,p,pe,i-nx+1,ny);
   }
   else
   {
@@ -991,17 +992,18 @@ Flx_sqrspec_basecase(GEN x, ulong p, long nx)
   z = cgetg(lz, t_VECSMALL) + 2;
   if (SMALL_ULONG(p))
   {
+    ulong pe = get_Fl_hbc(p);
     z[0] = x[0]*x[0]%p;
     for (i=1; i<nx; i++)
     {
-      p1 = Flx_mullimb_ok(x+i,x,p,0, (i+1)>>1);
+      p1 = Flx_mullimb_ok(x+i,x,p,pe, 0, (i+1)>>1);
       p1 <<= 1;
       if ((i&1) == 0) p1 += x[i>>1] * x[i>>1];
       z[i] = p1 % p;
     }
     for (  ; i<nz; i++)
     {
-      p1 = Flx_mullimb_ok(x+i,x,p,i-nx+1, (i+1)>>1);
+      p1 = Flx_mullimb_ok(x+i,x,p,pe, i-nx+1, (i+1)>>1);
       p1 <<= 1;
       if ((i&1) == 0) p1 += x[i>>1] * x[i>>1];
       z[i] = p1 % p;
