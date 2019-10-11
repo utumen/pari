@@ -28,6 +28,7 @@ BA  8- plotlines flag was ignored                                          [F1]
    20- division by 0 in Flx_extresultant when one input is 0              [F24]
    21- internal error in isprime(,1) after addprime() [#2166]             [F26]
    22- ZM_gauss returned incorrect result for t_MAT RHS and 0 input       [F27]
+BA 23- lfunhardy(..., t) with t<0 -> error                                [F28]
 
   Added
 IZ  1- [win32+gp-sta] support for install()                        [2.12.0-A65]
