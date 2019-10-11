@@ -2262,17 +2262,19 @@ $p$ could be computed as follows.
       y = ZV_to_Flv(y, pp);
       if (SMALL_ULONG(pp))
       { /* very small */
+        ulong pe = get_Fl_hbc(pp);
         for (i = 1; i < l; i++)
         {
           s += x[i] * y[i];
-          if (s & HIGHBIT) s %= pp;
+          if (s & HIGHBIT) s -= pe;
         }
         s %= pp;
       }
       else
       { /* small */
+        ulong pi = get_Fl_pre(pp);
         for (i = 1; i < l; i++)
-          s = Fl_add(s, Fl_mul(x[i], y[i], pp), pp);
+          s = Fl_add(s, Fl_mul_pre(x[i], y[i], pp, pi), pp);
       }
       return utoi(s);
     }
@@ -2281,6 +2283,9 @@ In effect, we have three versions of the same code: very small, small, and
 arbitrary inputs. The very small and arbitrary variants use lazy reduction
 and reduce only when it becomes necessary: when overflow might occur (very
 small), and at the very end (very small, arbitrary).
+
+\fun{ulong}{get_Fl_hbc}{ulong p} return the largest multiple of $p$
+that $2\*p$ fit in a \kbd{ulong}, that is \kbd{HIGHBIT - HIGHBIT \% p}.
 
 \section{Level 1 kernel (operations on longs, integers and reals)}
 

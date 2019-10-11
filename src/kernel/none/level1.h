@@ -1120,6 +1120,13 @@ mpdiv(GEN x, GEN y)
 /*                          Z/nZ, n ULONG                          */
 /*                                                                 */
 /*******************************************************************/
+
+INLINE ulong
+get_Fl_hbc(ulong p)
+{
+  return HIGHBIT - HIGHBIT % p;
+}
+
 INLINE ulong
 Fl_double(ulong a, ulong p)
 {
