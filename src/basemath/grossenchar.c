@@ -25,7 +25,7 @@
    - their coordinates on the snf basis (mostly for gp use): prefix gchar_
    - their coordinates on the internal basis: prefix gchari_
    - their R/Z components (logs): prefix gcharlog_
-  
+
    see gchar_internal for SNF -> internal
    and gchari_log for internal -> R/Z components
 */
@@ -429,6 +429,9 @@ gchar_mat_dual(GEN mm, long ns, long nc, long r1, long r2, long nm, GEN cm)
   return A;
 }
 
+/* compute basis of characters
+ * gc[1] generating family, as lines
+ */
   GEN
 gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 {
@@ -643,7 +646,8 @@ PRECPB:
   U = shallowtrans(U);
   Ui = shallowtrans(Ui);
 
-  gc = mkvecn(GC_LENGTH, m_inv, bnf, zm, S, valS, m, stoi(ncm), rel, cyc, U, Ui);
+  gc = mkvecn(GC_LENGTH, m_inv, bnf, zm, S, valS,
+                         m, mkvecsmall4(n,ns,nc,ncm), rel, cyc, U, Ui);
 
   return gerepilecopy(av, gc);
 }
@@ -891,6 +895,13 @@ gchar_conductor(GEN gc, GEN chi)
 /*                EVALUATION OF CHARACTERS                         */
 /*                                                                 */
 /*******************************************************************/
+
+/* parameters of a character */
+  GEN
+gchar_parameters(GEN gc, GEN chi)
+{
+    return gchari_log(gc, gchar_internal(gc, chi, NULL), NULL);
+}
 
 /* complete log of ideal */
   GEN

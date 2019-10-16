@@ -2949,7 +2949,7 @@ gchar_get_valS(GEN gc)   { return  gel(gc, 5); }
 INLINE GEN
 gchar_get_mat(GEN gc)    { return  gel(gc, 6); }
 INLINE long
-gchar_get_nalg(GEN gc)   { return  itos(gel(gc, 7)); }
+gchar_get_nalg(GEN gc)   { return  gel(gc, 7)[4]; }
 INLINE GEN
 gchar_get_hnf(GEN gc)    { return  gel(gc, 8); }
 INLINE GEN
@@ -2965,7 +2965,7 @@ gchar_get_r2(GEN gc)     { return itos(member_r2(gchar_get_bnf(gc))); }
 INLINE GEN
 gchar_get_loccyc(GEN gc) { return locs_get_cyc(gchar_get_zm(gc)); }
 INLINE long
-gchar_get_nc(GEN gc)     { return lg(gchar_get_loccyc(gc)) - 1; }
+gchar_get_nc(GEN gc)     { return lg(gchar_get_loccyc(gc))-1; }
 INLINE long
 gchar_get_ns(GEN gc)     { return lg(gchar_get_S(gc))-1; }
 INLINE long

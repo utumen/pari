@@ -213,7 +213,7 @@ get_bnf(GEN x, long *t)
           *t = typ_BNF; return x;
         case 12:
           if (!v12checkgchar(x)) break;
-          *t = typ_GCHAR; return x;
+          *t = typ_GCHAR; return gchar_get_bnf(x);
         case 13:
           if (!v13checkrnf(x)) break;
           *t = typ_RNF; return NULL;
