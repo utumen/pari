@@ -1,5 +1,8 @@
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 
+Done for version 2.11.3 (released 1/12/2019):
+  Fixed
+
 Done for version 2.11.2 (released 12/05/2019):
   Fixed
       1- make ellheight(E, torsion point) return an exact 0 [#2109]       [F45]
