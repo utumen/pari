@@ -1959,6 +1959,7 @@ QX_complex_roots(GEN p, long l)
  * The inversion is implicit (we take coefficients backwards). Roots of P
  * at 0 and 1 (mapped to oo and 0) are ignored here and must be dealt with
  * by the caller. Set root1 if P(1) = 0 */
+#if 0
 static long
 X2XP1(GEN P, long deg, int *root1, GEN *Premapped)
 {
@@ -2005,6 +2006,36 @@ X2XP1(GEN P, long deg, int *root1, GEN *Premapped)
     }
   }
   if (vlim >= 2 && s == signe(gel(v, vlim))) nb++;
+  if (Premapped && nb == 1) *Premapped = v; else set_avma(av);
+  return nb;
+}
+#endif
+static long
+X2XP(GEN P, int *root1, GEN *Premapped)
+{
+  const pari_sp av = avma;
+  GEN v = ZX_translate(RgX_recip(P), gen_1);
+  long s, i, nb = 0, l;
+
+  s = signe(gel(v,2));
+  if (!s)
+  {
+    v = RgX_shift_shallow(v, -1);
+    s = signe(gel(v,2));
+    *root1 = 1;
+  }
+  else
+    *root1 = 0;
+  l = lg(v);
+  for (i = 3; i < l; i++)
+  {
+    long s2 = signe(gel(v, i));
+    if (s2 && s2 != s)
+    {
+      if (++nb >= 2) return gc_long(av,2);
+      s = s2;
+    }
+  }
   if (Premapped && nb == 1) *Premapped = v; else set_avma(av);
   return nb;
 }
@@ -2274,17 +2305,21 @@ usp(GEN Q0, long deg, long flag, long bitprec)
     }
 
     av2 = avma;
+#if 0
     nb = X2XP1(Q, deg0, &root1, pQremapped);
+#else
+    nb = X2XP(Q, &root1, pQremapped);
+#endif
 
     if (nb == 1)
     { /* exactly one root */
       GEN s = gen_0;
       if (flag == 0)
         s = mkvec2(gmul2n(c,-k), gmul2n(addiu(c,1),-k));
-      else if (flag == 1) /* Caveat: Qremapped is the reciprocal polynomial */
+      else if (flag == 1)
       {
         s = polsolve(*pQremapped, bitprec+1);
-        s = addir(c, divrr(s, addsr(1, s)));
+        s = addir(c, invr(addsr(1, s)));
         shiftr_inplace(s, -k);
         if (realprec(s) != prec) s = rtor(s, prec);
       }
