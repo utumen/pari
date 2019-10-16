@@ -128,6 +128,8 @@ charorder(GEN cyc, GEN x)
     if (signe(gel(x,i)))
     {
       GEN c, o = gel(cyc,i);
+      if (!signe(o))
+        return gerepileupto(av,mkoo());
       c = gcdii(o, gel(x,i));
       if (!is_pm1(c)) o = diviiexact(o,c);
       f = lcmii(f, o);
