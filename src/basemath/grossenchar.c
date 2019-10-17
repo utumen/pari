@@ -647,7 +647,8 @@ PRECPB:
   Ui = shallowtrans(Ui);
 
   gc = mkvecn(GC_LENGTH, m_inv, bnf, zm, S, valS,
-                         m, mkvecsmall4(n,ns,nc,ncm), rel, cyc, U, Ui);
+                         mkvec2(sunits,m), mkvecsmall4(n,ns,nc,ncm),
+                         cyc, mkvec3(rel, U, Ui), gen_0, gen_0);
 
   return gerepilecopy(av, gc);
 }

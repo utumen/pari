@@ -1,7 +1,0 @@
-Function: gcharparameters
-Section: number_fields
-C-Name: gchar_parameters
-Prototype: GG
-Help: gcharparameters(g,chi): returns parameters of characters chi
- in R/Z. We have gchareval(g,chi,x) = gcharparameters(g,chi)*gcharideallog(g,x)
-Doc: TODO

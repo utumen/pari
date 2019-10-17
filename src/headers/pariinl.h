@@ -2947,17 +2947,19 @@ gchar_get_S(GEN gc)      { return  gel(gc, 4); }
 INLINE GEN
 gchar_get_valS(GEN gc)   { return  gel(gc, 5); }
 INLINE GEN
-gchar_get_mat(GEN gc)    { return  gel(gc, 6); }
+gchar_get_Sunits(GEN gc) { return  gmael(gc, 6, 1); }
+INLINE GEN
+gchar_get_mat(GEN gc)    { return  gmael(gc, 6, 2); }
 INLINE long
 gchar_get_nalg(GEN gc)   { return  gel(gc, 7)[4]; }
 INLINE GEN
-gchar_get_hnf(GEN gc)    { return  gel(gc, 8); }
+gchar_get_cyc(GEN gc)    { return  gel(gc, 8); }
 INLINE GEN
-gchar_get_cyc(GEN gc)    { return  gel(gc, 9); }
+gchar_get_hnf(GEN gc)    { return  gmael(gc, 9, 1); }
 INLINE GEN
-gchar_get_U(GEN gc)      { return  gel(gc, 10); }
+gchar_get_U(GEN gc)      { return  gmael(gc, 9, 2); }
 INLINE GEN
-gchar_get_Ui(GEN gc)     { return  gel(gc, 11); }
+gchar_get_Ui(GEN gc)     { return  gmael(gc, 9, 3); }
 INLINE long
 gchar_get_r1(GEN gc)     { return itos(member_r1(gchar_get_bnf(gc))); }
 INLINE long

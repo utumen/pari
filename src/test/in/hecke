@@ -5,8 +5,9 @@ gc_get_bnf(gc) = gc[2];
 gc_get_zm(gc) = gc[3];
 gc_get_S(gc) = gc[4];
 gc_get_valS(gc) = gc[5];
-gc_get_m(gc) = gc[6];
-gc_get_nalg(gc) = gc[7];
+gc_get_m(gc) = gc[6][2];
+gc_get_nalg(gc) = gc[7][4];
+gc_get_U(gc) = gc[9][2];
 gc_get_mod(gc) = gc_get_zm(gc)[4];
 gc_get_ns(gc) = #gc_get_S(gc);
 gc_get_nc(gc) = #gc_get_zm(gc)[1];
@@ -377,8 +378,9 @@ chareval(G,c,p5,0,1)
 bnf = bnfinit(y,1);
 G = gcharinit(bnf,2^5*3^2);
 ba = gc_get_basis(G);
-{for(i=1,#G[10][,1],
-  c = G[10][i,];
+U = gc_get_U(G);
+{for(i=1,#U[,1],
+  c = U[i,];
   print(gcharconductor(G,c));
   L = lfungchar(G,c);
   print(lfuncheckfeq(L)+80<0);

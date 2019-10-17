@@ -1,0 +1,27 @@
+Function: gcharideallog
+Section: number_fields
+C-Name: gchar_ideallog
+Prototype: GGp
+Help: gcharideallog(g,x): return internal representation of ideal x
+ in the Hecke group, as a column vector.
+Doc: Return internal representation of ideal x in the Hecke group,
+ as a column vector in $\R^n$.
+
+ Its \kbd{n=ns+nc+(r1+r2)+r2} components correspond to a
+ logarithm embedding of Ideals $\cal{L}: I \to \R^n$, see \kbd{gcharinit}.
+
+ More precisely, let $x = (\alpha) \prod \goth{p}_i^{a_i}$ a
+ principalization of $x$ on a set $S$ of primes generating
+ the class group (see bnfisprincipal),
+ then the logarithm of $x$ is the column
+ $$[ (a_i), \log_m(\alpha), \dfrac{\log|x/\alpha|_s}{2\pi}, \dfrac{\arg(x/\alpha)_s}{2\pi} ]$$
+ where
+ \item the exponent vector $(a_i)$ has \kbd{ns} components, with
+ \kbd{ns}=$\#S$ the number of prime ideals generating the class group,
+ \item $\log_m(z)$ is a discrete logarithm of
+ $\alpha$ in the Ray class group $\Z_K/m$ with \kbd{nc} components,
+ \item $\log|(x/z)_s|$ has $r_1+r_2$ components, one for each
+ real and pair of complex embeddings $s:K\to\C$
+ (and $|z|_s=|z|^2$ for complex $s$).
+ \item $\arg{(x/\alpha)_s}$ has $r_2$ components, one for each
+ pair of complex embeddings $s:K\to\C$

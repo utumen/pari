@@ -37,6 +37,12 @@ Doc:
  generators, or a \typ{INT} (Conrey label);
  see \secref{se:dirichletchar} or \kbd{??character}.
 
+ \misctitle{Note on Hecke characters}
+ In the case where \var{G} describes a group of Hecke Grossencharacters,
+ \var{chi} is a \typ{vec} of exponents modulo \kbd{G.cyc}, and
+ \var{x} an ideal of \kbd{G.bnf}.
+ Consider installing the library function \kbd{gchareval} for more options.
+
  The character value is encoded as follows, depending on the optional
  argument $z$:
 
