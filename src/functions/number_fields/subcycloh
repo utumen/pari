@@ -1,8 +1,8 @@
 Function: subcycloh
 Section: number_fields
 C-Name: subcycloh
-Prototype: GDGD0,L,D0,L,
-Help: subcycloh(f, {H=[1]}, {flag=0}, {prec=0}):
+Prototype: GDGDGD0,L,D0,L,
+Help: subcycloh(f, {H=[1]}, {p=0}, {flag=0}, {prec=0}):
  computes the relative class number of F, where F is the abelian number field
  contaned in Q(zeta_f) corresponding to H.
 Doc: computes the relative class number $h^-(F)$ of an abelian number field
@@ -52,3 +52,21 @@ Doc: computes the relative class number $h^-(F)$ of an abelian number field
  class number $h^-(k_n)$ of $n$-th layer $k_n$ of the cyclotomic
  $\Z_3$-extension of $k=\Q(\sqrt{-1501391}\,)$.
  Note that $h^+(k_n)$ is prime to 3 for all $n\geq 0$.
+
+ The third parameter $p$ is an odd prime number. If $p$ is given,
+ then \kbd{subcycloh} outputs the maximal integer $e$ such that
+ $p^e\,||\,h^-(F)$ by evaluating $p$-adic valuations of Bernoulli numbers.
+ This is same as \kbd{valuation(subcycloh(f,H),p)} but faster when
+ $p$ does not divide $[F:\Q]$ or a high power of $p$ divides $[F:\Q]$.
+ The following example computes 3-part of $h^-(F)$, where $F$ is
+ the subgroup of 7860079-th cyclotomic field with degree $2\cdot 3^8$.
+ \bprog
+ ? p=7860079;g=znprimroot(p);a=lift(g^(2*3^8));
+ ? valuation(subcycloh(p,a),3)
+ time = 2min, 3,689 ms.
+ %2 = 65
+ ? subcycloh(p,a,3)
+ time = 2,019 ms.
+ %3 = 65
+ @eprog
+ \noindent

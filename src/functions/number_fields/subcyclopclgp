@@ -123,7 +123,7 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
  @eprog
  \noindent
  computes 11-part $A_F$ for the same $F$. It says $|\,A_F^+\,|=11^2$,
- $A_F\cong(\Z/11\Z)^2$ which is not rigorous and $|\,A_F^-\,|=11^{16}$
+ $A^+_F\cong(\Z/11\Z)^2$ which is not rigorous and $|\,A_F^-\,|=11^{16}$
  which is rigorous. The group structure of $A_F^-$ is unknown.
  \bprog
  ? subcyclopclgp(11, 22220,,3+8)
@@ -131,7 +131,7 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
  [100, 20, 2, 2], 479, 1799]
  @eprog
  \noindent
- now gurantees $|\,A_F^+\,|=11^2$, $A_F\cong(\Z/11\Z)^2$ and determines
+ now gurantees $|\,A_F^+\,|=11^2$, $A^+_F\cong(\Z/11\Z)^2$ and determines
  $A_F^-\cong\Z/11^2\Z\oplus(\Z/11\Z)^{14}$.
  \bprog
  ? subcyclopclgp(5, 726440, [41, 61, 111, 131], 11)
