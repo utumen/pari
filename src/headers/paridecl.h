@@ -4753,6 +4753,7 @@ GEN     subcyclopclgp(GEN p, GEN f, GEN H, long flag);
 GEN     subcycloiwasawa(GEN p, GEN fH, GEN n, long flag);
 GEN     subcycloh(GEN f, GEN H, GEN p, long flag, long prec);
 GEN	ele2gen(GEN H, long flag);
+GEN	factcyclo(long n, GEN p, long flag, long m);
 
 /* plotport.c */
 
