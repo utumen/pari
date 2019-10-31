@@ -225,7 +225,7 @@ bnf = bnfinit(polcyclo(5),1);
 pr = idealprimedec(bnf,5)[1];
 g1 = gcharinit(bnf,idealpow(bnf,pr,2));
 gc_get_basis(g1);
-c = [2,4,3];
+c = [-115,4,3];
 gcharconductor(g1,c)
 gcharconductor(g1,5*c)
 gcharconductor(g1,20*c)
