@@ -119,10 +119,12 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "pari.h"
 #include "paripriv.h"
 
+static GEN find_gen(GEN perms, long n);
 /*
 #define DEBUGLEVEL 6
 #define VECSMALL_CHI
 #define USE_LLL_BASIS
+#define USE_NEWTON_FORMULA
 */
 #define MODULAR_CALCULATION
 #define EDIFF_BER
@@ -890,22 +892,19 @@ Flx_srh_fac(GEN vn, GEN x, GEN pols, long el)
 *  when n is large and polcyclo(n, 0) has many irred. factors.
 */
 static GEN
-Flx_factor_polcyclo(long n, long el)
+Flx_factor_polcyclo(ulong n, ulong el)
 {
   pari_sp av = avma;
-  long i, j, n_p=0, m=1, pp[100];
+  long i, j, n_p = 0;ulong m=1, pp[100];
   GEN fa = factoru(n), P = gel(fa, 1), E = gel(fa, 2);long l = lg(P);
   GEN pol, pol0;
-  /* pari_printf("(n,el)=(%ld,%ld)\n", n, el); */
 
   for(i=1;i<l;i++) for(j=E[i];j;j--) pp[n_p++] = P[i];
-  pol = const_vecsmall(3, 0);
-  pol[1] = evalvarn(0);
-  pol[2] = el-1;pol[3] = 1;  /* pol = x-1 */
+  pol = polx_Flx(0);pol[2] = el-1;  /* pol = x-1 */
   pol0 = const_vec(1, pol);
   while(--n_p>=0)
   {
-    long i, n_f, p = pp[n_p], mp = m*p;
+    ulong i, n_f, p = pp[n_p], mp = m*p;
     long flag = eulerphiu(mp)/order_f_x(mp, el)-eulerphiu(m)/order_f_x(m, el);
     GEN vn_g, pol1=const_col(0, NULL);
     n_f = lg(pol0)-1;
@@ -944,6 +943,8 @@ srh_x(GEN T, long n, long x)
 * G is a cyclic group of order d. hat(G)=<chi>.
 * chi, chi^p, ... , chi^(p^(d_chi-1)) are conjugate.
 * {chi^j | j in C} are repre. of Q_p-congacy classes of inj. chars.
+*
+*  C is a set of representatives of H/<p>, where H=(Z/dZ)^*
 */
 static GEN
 set_C(long p, long d, long d_chi, long n_conj)
@@ -960,6 +961,23 @@ set_C(long p, long d, long d_chi, long n_conj)
   return C;
 }
 
+/*
+*  We need only E[i], 1 <= i <= d_chi.
+*  But we must fill the whole E.
+*/
+static GEN
+set_E(GEN C, long p, long d, long d_chi)
+{
+  long i, j, x, pmodd = p%d, l = lg(C);
+  GEN E = const_vecsmall(d-1, 0);
+  for(i=1;i<l;i++)
+  {
+    x = C[i];
+    for(j=0;j<d_chi;j++) E[x=Fl_mul(x, pmodd, d)] = i;
+  }
+  return E;
+}
+
 static ulong
 eulerphi_fact(GEN f)
 {     
@@ -967,7 +985,7 @@ eulerphi_fact(GEN f)
   long i, m = 1, l = lg(P); 
   for (i = 1; i < l; i++)
   {  
-    ulong p = gel(P,i)[2], e = gel(E,i)[2];
+    ulong p = mael(P,i,2), e = mael(E,i,2);
     if (!e) continue;
     if (p == 2)
     { if (e > 1) m <<= e-1; }
@@ -992,13 +1010,13 @@ zxx_to_zx(GEN x)
     switch(lg(xi))
     {
       case 2:
-	y[i] = 0;
-	break;
+        y[i] = 0;
+        break;
       case 3:
-	y[i] = xi[2];
-	break;
+        y[i] = xi[2];
+        break;
       default:
-	pari_err_BUG("zxx_to_zx failed");
+        pari_err_BUG("zxx_to_zx failed");
     }
   }
   return y;
@@ -1037,9 +1055,9 @@ Flx_factcyclo_lift(long n1, GEN v1, long n2, GEN v2, long p, long m)
       if(!need_factor) gel(v, ++k) = z;
       else
       {
-	GEN z1 = gel(Flx_factor(z, p), 1);
-	long i, l = lg(z1);
-	for(i=1;i<l;i++) gel(v, ++k) = gel(z1, i);
+        GEN z1 = gel(Flx_factor(z, p), 1);
+        long i, l = lg(z1);
+        for(i=1;i<l;i++) gel(v, ++k) = gel(z1, i);
       }
     }
   }
@@ -1052,26 +1070,38 @@ Flx_factcyclo_lift(long n1, GEN v1, long n2, GEN v2, long p, long m)
 *  return all factors if m!=1.
 */
 static GEN
-Flx_factcyclo_gen(long n, long p, long m)
+Flx_factcyclo_gen(ulong n, ulong p, ulong m)
 {
   pari_sp av = avma;
   GEN fa = factorint(utoi(n), 0), p0 = utoi(p);
   GEN T, X, pd_n, v, pols, C;
   long i, j, d, nf, pmodn = p%n, phin = eulerphi_fact(fa);
+  /*
+  pari_timer ti;
+  */
 
   d = order_f_x(n, p);nf = phin/d;
-  /* pari_printf("phi(%ld)=%ld*%ld p=%ld\n",n,d,nf,p); */
+  /* pari_printf("phi(%ld)=%ld*%ld p=%lu\n",n,d,nf,p); */
   if(nf == 1) {GEN P = polcyclo(n, 0);retmkvec(ZX_to_Flx(P, p));}
   if(m!=1) m = nf;
 
+  /*
+  timer_start(&ti);
+  */
   pols = cgetg(1+m, t_VEC);
   v = cgetg(1+d, t_VEC);
-  C = set_C(pmodn, n, d, nf);
+  C = (m==1) ? const_vecsmall(1, 1) : set_C(pmodn, n, d, nf);
   pd_n = diviuexact(subis(powiu(p0, d), 1), n); /* (p^d-1)/n */
   T = ZX_to_Flx(init_Fq(p0, d, evalvarn(1)), p);
+  /*
+  timer_printf(&ti, "find T");
+  */
   random_Flx(degpol(T), T[1], p);  /* skip 1st one */
   do X = Flxq_pow(random_Flx(degpol(T), T[1], p), pd_n, T, p);
   while(lg(X)<3 || equaliu(Flxq_order(X, fa, T, p), n)==0); /* find zeta_n */
+  /*
+  timer_printf(&ti, "find X");
+  */
 
   if(m==1)
   {
@@ -1081,7 +1111,13 @@ Flx_factcyclo_gen(long n, long p, long m)
       gmael(v, j, 2) = Flx_neg(X, p);
       if(j<d) X = Flxq_powu(X, p, T, p);
     }
+  /*
+  timer_printf(&ti, "create v");
+  */
     gel(pols, 1) = zxx_to_zx(FlxqXV_prod(v, T, p));
+  /*
+  timer_printf(&ti, "factorback");
+  */
   }
   else
   {
@@ -1091,12 +1127,119 @@ Flx_factcyclo_gen(long n, long p, long m)
     {
       for(j=1;j<=d;j++)
       {
-	gel(v, j) = polx_FlxX(0, 1);
+        gel(v, j) = polx_FlxX(0, 1);
         gmael(v, j, 2) = Flx_neg(gel(vX, Fl_mul(C[i], vp[j], n)), p);
       }
       gel(pols, i) = zxx_to_zx(FlxqXV_prod(v, T, p));
     }
   }
+  return gerepilecopy(av, pols);
+}
+
+static long
+find_conj(GEN pol, ulong n, ulong p, ulong d, ulong f, ulong g)
+{
+  pari_sp av = avma;
+  GEN T = NULL, H, vz_n;
+  long j, k, el, g_el, z_n, pmodn = p%n, t = 0, t_g = 0;
+
+  for(el=n+1;el;el+=n)
+    if(uisprime(el) && (T = RgX_to_Flx_safe(pol, el))) break;
+  g_el = pgener_Fl(el);
+  z_n = Fl_powu(g_el, (el-1)/n, el);
+  vz_n = Fl_powers(z_n, n-1, el)+1;
+  H = Fl_powers(pmodn, d, n);
+  for(j=1;j<=d;j++)
+    t = Fl_add(t, vz_n[H[j]], el);
+  for(j=1;j<=d;j++)
+    t_g = Fl_add(t_g, vz_n[Fl_mul(H[j], g, n)], el);
+  for(k=1;k<=f;k++)
+  {
+    t = Flx_eval(T, t, el);
+    if(t == t_g) break;
+  }
+  if(t != t_g) pari_err(e_MISC,"find_conj");
+  avma = av;
+  return k;
+}
+
+#ifdef USE_NEWTON_FORMULA
+static GEN
+pol_newton(GEN pol2, GEN E, long n, long d, long f, ulong x, ulong p)
+{
+  GEN pol = polxn_Flx(d, 0), t = pol+2;
+  GEN R2 = cgetg(1+f, t_VECSMALL), S = cgetg(1+d, t_VECSMALL);
+  long i, k;
+  for(i=1;i<=f;i++) R2[i] = (x=Flx_eval(pol2, x, p));
+  for(i=1;i<=d;i++) S[i] = R2[E[i]]; /* S[i] is sum of i-th power of roots */
+  pol = polxn_Flx(d, 0);t = pol+2;
+  for(k=1;k<=d;k++)
+  {
+    ulong x = S[k];
+    for(i=1;i<k;i++) x = Fl_add(x, Fl_mul(t[d-i], S[k-i], p), p);
+    t[d-k] = Fl_neg(Fl_div(x, k, p), p);
+  }
+  return pol;
+}
+#else
+static GEN
+pol_newton(GEN pol2, GEN E, long n, long d, long f, ulong x, ulong p)
+{
+  GEN pol, R2 = cgetg(1+f, t_VECSMALL), S = cgetg(1+n, t_VECSMALL);
+  long i;
+  for(i=1;i<=f;i++) R2[i] = (x=Flx_eval(pol2, x, p));
+  S[1] = d%p;
+  for(i=1;i<n;i++) S[1+i] = R2[E[i]]; /* S[1+i] is sum of i-th power of roots */
+  pol = Flv_to_Flx(S, 0);
+  pol = Flx_recip(pol);
+  pol = Flx_shift(pol, 1);
+  for(i=1;i<=n;i++) pol[2+i] = Fl_div(pol[2+i], i, p);
+  pol = Flx_neg(pol, p);
+  pol = Flxn_exp(pol, d+1, p);
+  pol = Flx_recip(pol);
+  return pol;
+}
+#endif
+
+/*
+*  factor polcyclo(n) mod p using Gaussian period
+*  works only when n is prime less than p.
+*/
+static GEN
+Flx_factcyclo_newton(ulong n, ulong p, ulong m)
+{
+  pari_sp av = avma;
+  GEN fa = factoru(n);
+  GEN pols, C, E, G, R1, T, pol, pol2, perm, perms;
+  long i, k, d, nf, pmodn = p%n, phin = eulerphiu_fact(fa), g = pgener_Fl(n);
+  pari_timer ti;
+
+  if(p<n)
+    pari_err(e_MISC,"We can not recover min pol from Gaussian periods");
+  d = order_f_x(n, p);nf = phin/d;
+  /* pari_printf("phi(%ld)=%ld*%ld\n",n,d,nf); */
+  if(nf == 1) {GEN P = polcyclo(n, 0);retmkvec(ZX_to_Flx(P, p));}
+  if(m!=1) m = nf;
+  pols = cgetg(1+m, t_VEC);
+  R1 = cgetg(1+nf, t_VECSMALL);
+  C = Fl_powers(g, nf-1, n);
+  E = set_E(C, pmodn, n, d);
+  T = galoissubcyclo(utoi(n), utoi(pmodn), 0, 0);
+  R1 = Flx_roots(ZX_to_Flx(T, p), p);
+  if(lg(R1)!=1+nf)
+    pari_err(e_MISC,"min pol of Gaussian period is not separable mod %lu\n",p);
+  G = galoisinit(T, NULL);
+  perms = gal_get_gen(G);
+  perm = (lg(perms)==2)?gel(perms, 1):find_gen(perms, nf);
+  pol = galoispermtopol(G, perm);
+  k = find_conj(pol, n, p, d, nf, g);
+  pol2 = galoispermtopol(G, perm_pow(perm, k));
+  pol2 = RgX_to_Flx_safe(pol2, p);
+  if(pol2==NULL)
+    pari_err(e_MISC,"galois polynomial mod %lu does not exist.",p);
+  if (DEBUGLEVEL >= 6) timer_start(&ti);
+  for(i=1;i<=m;i++) gel(pols, i) = pol_newton(pol2, E, n, d, nf, R1[i], p);
+  if (DEBUGLEVEL >= 6) timer_printf(&ti, "pol_newton");
   return gerepilecopy(av, pols);
 }
 
@@ -1126,16 +1269,16 @@ Flx_factcyclo_gen(long n, long p, long m)
 *  d0 is min d s.t. p^d=1 (mod el)
 */
 static GEN
-set_e0_e1(long el, long e, long p, GEN P)
+set_e0_e1(ulong el, ulong e, ulong p, GEN P)
 {
-  long s, d0, d, e0, e1;
+  ulong s, d0, d, e0, e1;
 
   if(el==2)
   {
-    long pmod4 = p ? p&3 : umodiu(P, 4);
+    ulong pmod4 = p ? p&3 : P[2]&3;
     if(pmod4==3)  /* p+1 = 0 (mod 4) */
     {
-      s = p ? vals(p+1) : Z_lval(addiu(P, 1), 2);
+      s = p ? vals(p+1) : vali(addiu(P, 1));
       if(e==1) d = 1;
       else if(e<=s) d = 2;
       else d = 1L<<(e-s);
@@ -1145,7 +1288,7 @@ set_e0_e1(long el, long e, long p, GEN P)
     }
     else  /* p-1 = 0 (mod 4) */
     {
-      s = p ? vals(p-1) : Z_lval(subiu(P, 1), 2);
+      s = p ? vals(p-1) : vali(subiu(P, 1));
       d = (e<=s)?1:1L<<(e-s);
       if(e<=s) {e0 = e;e1 = 0;}
       else {e0 = s;e1= e-s;}
@@ -1155,10 +1298,10 @@ set_e0_e1(long el, long e, long p, GEN P)
   }
   else  /* el is odd */
   {
-    long pmodel = p ? p%el : umodiu(P, el);
+    ulong pmodel = p ? p%el : umodiu(P, el);
     d = d0 = order_f_x(el, pmodel);
     s = p ? Z_lval(subiu(powuu(p, d0), 1), el) 
-	  : Z_lval(subiu(powiu(P, d0), 1), el);
+          : Z_lval(subiu(powiu(P, d0), 1), el);
     if(s<e) d *= upowuu(el, e-s);
     if(e<=s) {e0 = e;e1 = 0;}
     else {e0 = s;e1= e-s;}
@@ -1186,7 +1329,7 @@ Flx_factcyclo_prime_power(long el, long e, long p, long m)
 }
 
 static GEN
-Flx_factcyclo(long n, long p, long m)
+Flx_factcyclo(ulong n, ulong p, ulong m)
 {
   pari_sp av = avma;
   GEN fa = factoru(n), EL = gel(fa, 1), E = gel(fa, 2), v1, v2;
@@ -1202,12 +1345,13 @@ Flx_factcyclo(long n, long p, long m)
   else if(d==1)  /* p=1 (mod n), zeta_n in Z_p */
   {
     GEN v = cgetg(1+m, t_VEC);
-    GEN C = set_C(1, n, d, nf);
+    GEN C = (m==1) ? const_vecsmall(1, 1) : set_C(1, n, d, nf);
     long x = Fl_powu(pgener_Fl(p), (p-1)/n, p);
+    GEN vx = Fl_powers(x, (m==1)?1:n, p)+1;
     for(i=1;i<=m;i++)
     {
       gel(v, i) = polx_Flx(0);
-      gel(v, i)[2] = Fl_neg(Fl_powu(x, C[i], p), p);
+      mael(v, i, 2) = Fl_neg(vx[C[i]], p);
     }
     return v;
   }
@@ -1245,13 +1389,13 @@ ZXX_to_ZX(GEN x)
     switch(lg(xi))
     {
       case 2:
-	gel(y, i) = gen_0;
-	break;
+        gel(y, i) = gen_0;
+        break;
       case 3:
-	gel(y, i) = gcopy(gel(xi, 2));
-	break;
+        gel(y, i) = gcopy(gel(xi, 2));
+        break;
       default:
-	pari_err_BUG("ZXX_to_ZX failed");
+        pari_err_BUG("ZXX_to_ZX failed");
     }
   }
   return y;
@@ -1290,9 +1434,9 @@ FpX_factcyclo_lift(long n1, GEN v1, long n2, GEN v2, GEN p, long m)
       if(!need_factor) gel(v, ++k) = z;
       else
       {
-	GEN z1 = gel(FpX_factor(z, p), 1);
-	long i, l = lg(z1);
-	for(i=1;i<l;i++) gel(v, ++k) = gel(z1, i);
+        GEN z1 = gel(FpX_factor(z, p), 1);
+        long i, l = lg(z1);
+        for(i=1;i<l;i++) gel(v, ++k) = gel(z1, i);
       }
     }
   }
@@ -1308,13 +1452,13 @@ FpX_factcyclo_gen(long n, GEN p, long m)
   long i, j, d, nf, pmodn = umodiu(p, n), phin = eulerphi_fact(fa);
 
   d = order_f_x(n, pmodn);nf = phin/d;
-  /* pari_printf("phi(%ld)=%ld*%ld p=%Ps\n",n,d,nf,p); */
+   pari_printf("phi(%ld)=%ld*%ld p=%Ps\n",n,d,nf,p); 
   if(nf == 1) {GEN P = polcyclo(n, 0);retmkvec(FpX_red(P, p));}
   if(m!=1) m = nf;
 
   pols = cgetg(1+m, t_VEC);
   v = cgetg(1+d, t_VEC);
-  C = set_C(pmodn, n, d, nf);
+  C = (m==1) ? const_vecsmall(1, 1) : set_C(pmodn, n, d, nf);
   pd_n = diviuexact(subis(powiu(p, d), 1), n); /* (p^d-1)/n */
   T = init_Fq(p, d, 1);
   A = pol_x(1);  /* A is a generator of F_q, q=p^d */
@@ -1341,7 +1485,7 @@ FpX_factcyclo_gen(long n, GEN p, long m)
     {
       for(j=1;j<=d;j++)
       {
-	gel(v, j) = polx_FpXX(0, 1);
+        gel(v, j) = polx_FpXX(0, 1);
         gmael(v, j, 2) = FpX_neg(gel(vX, Fl_mul(C[i], vp[j], n)), p);
       }
       gel(pols, i) = ZXX_to_ZX(FpXQXV_prod(v, T, p));
@@ -1379,12 +1523,16 @@ FpX_factcyclo(long n, GEN p, long m)
   else if(d == 1)  /* p=1 (mod n), zeta_n in Z_p */
   {
     GEN v = cgetg(1+m, t_VEC);
-    GEN C = set_C(1, n, d, nf);
+    GEN C = (m==1) ? const_vecsmall(1, 1) : set_C(1, n, d, nf);
     GEN x = Fp_pow(pgener_Fp(p), diviuexact(subiu(p, 1), n), p);
+    GEN vx = Fp_powers(x, (m==1)?1:n, p)+1;
     for(i=1;i<=m;i++)
     {
       gel(v, i) = pol_x(0);
+      /*
       gmael(v, i, 2) = Fp_neg(Fp_powu(x, C[i], p), p);
+      */
+      gmael(v, i, 2) = Fp_neg(gel(vx, C[i]), p);
     }
     return v;
   }
@@ -1415,11 +1563,9 @@ is_use_gen(GEN fa, long p, GEN P)
 }
 
 static GEN
-FpX_one_cyclo(long n, GEN p, long deg, long n_fac)
+FpX_one_cyclo(long n, GEN p, long d, long nf)
 {
   GEN fa = factoru(n);
-  long pmodn = umodiu(p, n), phin = eulerphiu_fact(fa);
-  long d = Fl_order(pmodn, phin, n), nf = phin/d;
   long use_gen = is_use_gen(fa, 0, p);
 
   if(lgefint(p)==3)
@@ -6064,6 +6210,13 @@ factcyclo(long n, GEN p, long flag, long m)
   {
     GEN v = FpX_factcyclo(n, p, m);
     return (m==1)?gel(v,1):v;
+  }
+  else if(flag==8)
+  {
+    GEN v = Flx_factcyclo_newton(n, up, m);
+    long i, l = lg(v);
+    for(i=1;i<l;i++) gel(v, i) = zx_to_ZX(gel(v, i));
+    return gerepilecopy(av, v);
   }
   else return gen_0;
 }
