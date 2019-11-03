@@ -2899,7 +2899,9 @@ lfunzetakinit_artin(GEN nf, GEN gal, GEN dom, long der, long bitprec)
 /**                    High-level Constructors                     **/
 /********************************************************************/
 enum { t_LFUNMISC_POL, t_LFUNMISC_CHIQUAD, t_LFUNMISC_CHICONREY,
-       t_LFUNMISC_CHIGEN, t_LFUNMISC_ELLINIT, t_LFUNMISC_ETAQUO };
+       t_LFUNMISC_CHIGEN, t_LFUNMISC_ELLINIT, t_LFUNMISC_ETAQUO,
+       t_LFUNMISC_HECKE
+};
 static long
 lfundatatype(GEN data)
 {
@@ -2909,11 +2911,12 @@ lfundatatype(GEN data)
     case t_INTMOD: return t_LFUNMISC_CHICONREY;
     case t_POL: return t_LFUNMISC_POL;
     case t_VEC:
-      switch(lg(data))
-      {
-        case 17: return t_LFUNMISC_ELLINIT;
-        case 3:  return t_LFUNMISC_CHIGEN;
-      }
+      if (checknf_i(data)) return t_LFUNMISC_POL;
+      long l = lg(data);
+      if (l == 17) return t_LFUNMISC_ELLINIT;
+      if (l == 3 && typ(gel(data,1)) == t_VEC)
+        return lg(gel(data,1))==7? t_LFUNMISC_CHIGEN  /* bnr */
+                                 : t_LFUNMISC_HECKE;
       break;
   }
   return -1;
@@ -2948,7 +2951,7 @@ lfunmisc_to_ldata_i(GEN ldata, long shallow)
       }
     }
     break;
-
+    case t_LFUNMISC_HECKE: return lfungchar(gel(ldata,1), gel(ldata,2));
     case t_LFUNMISC_ELLINIT: return lfunell(ldata);
   }
   if (shallow != 2) pari_err_TYPE("lfunmisc_to_ldata",ldata);
