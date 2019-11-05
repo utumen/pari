@@ -1455,7 +1455,7 @@ FpX_factcyclo_gen(long n, GEN p, long m)
   long i, j, d, nf, pmodn = umodiu(p, n), phin = eulerphi_fact(fa);
 
   d = order_f_x(n, pmodn);nf = phin/d;
-   pari_printf("phi(%ld)=%ld*%ld p=%Ps\n",n,d,nf,p); 
+  /* pari_printf("phi(%ld)=%ld*%ld p=%Ps\n",n,d,nf,p); */
   if(nf == 1) {GEN P = polcyclo(n, 0);retmkvec(FpX_red(P, p));}
   if(m!=1) m = nf;
 
@@ -1507,7 +1507,7 @@ padic_roots(GEN T, GEN p, long r)
     GEN x = gmael(z, i, 2);
     gel(R, i) = Fp_neg(gel(x, 4), pr);
   }
-  return R;
+  return ZV_sort_uniq(R);
 }
 
 /*
@@ -1527,7 +1527,7 @@ static GEN
 pol_newton(GEN T, GEN F, GEN E, long n, long d, long f, GEN x, GEN p, long r)
 {
   GEN R2 = cgetg(1+f, t_VEC), S = cgetg(2+d, t_VEC);
-  GEN pr = powiu(p, r), pr21 = powiu(p, 2*r+1);
+  GEN pr = powiu(p, r), pr21 = mulii(sqri(p), p);
   long i;
   for(i=1;i<=f;i++)
   {
@@ -1567,11 +1567,11 @@ FpX_factcyclo_newton(ulong n, GEN p, ulong m, long flag)
   pol = galoispermtopol(G, perm);
   k = find_conj(pol, n, 0, p, d, nf, g);
   F = galoispermtopol(G, perm_pow(perm, k));
-  r = RgX_den_pval(F, p);
-  pr = powiu(p, r);pr21 = powiu(p, 2*r+1);
-  F = RgX_Rg_mul(F, pr);
-  F = RgX_to_FpX(F, pr21);
-  R = padic_roots(T, p, 2*r+1); /* T is separable in Zp but may be not in Fp */
+  r = RgX_den_pval(F, p)-1;
+  do R = padic_roots(T, p, (++r<<1)+1);
+  while(lg(R)!=nf+1);  /* T is separable in Zp but may be not in Fp */
+  pr = powiu(p, r);pr21 = mulii(sqri(pr), p); /* Usually, r=0, pr=1, pr21=p */
+  F = r ? RgX_to_FpX(RgX_Rg_mul(F, pr), pr21) : RgX_to_FpX(F, pr21);
   if (DEBUGLEVEL >= 6) timer_start(&ti);
   for(i=1;i<=m;i++)
     gel(pols, i) = pol_newton(T, F, E, n, d, nf, gel(R, i), p, r);
@@ -2205,18 +2205,6 @@ subgp2ary(GEN H)
   for (i = 1, j = 0; i <= n; i++)
     if (F2v_coeff(v,i)) w[++j] = i;
   return vecsmall_shorten(w, j);
-}
-
-/* \prod g[i]^h[i] mod q */
-static ulong
-Flv_factorback(GEN g, GEN h, ulong q)
-{
-  long i, l = lg(g);
-  ulong t;
-  if (l == 1) return 1UL;
-  t = Fl_powu(g[1], h[1], q);
-  for (i = 2; i < l; i++) t = Fl_mul(t, Fl_powu(g[i], h[i], q), q);
-  return t;
 }
 
 static GEN
