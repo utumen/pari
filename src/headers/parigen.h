@@ -120,6 +120,7 @@ typedef long *GEN;
 #define setsigne(x,s) (((ulong*)(x))[1]=\
                         (((ulong*)(x))[1]&(~SIGNBITS)) | (ulong)evalsigne(s))
 
+#define PARIASSERT
 #ifdef PARIASSERT
 #define WRAP_ASSERT(x,t,e) ({PARI_ASSERT(x,t); (e);})
 #define WRAP_ASSERT2(x,t1,t2,e) ({PARI_ASSERT2(x,t1,t2); (e);})
@@ -129,33 +130,39 @@ typedef long *GEN;
 #endif
 
 #define lgefint(x)      WRAP_ASSERT(x,t_INT,((long)(((ulong)((x)[1])) & LGBITS)))
-#define setlgefint(x,s) (((ulong*)(x))[1]=\
-                          (((ulong*)(x))[1]&(~LGBITS)) | (ulong)evallgefint(s))
+#define setlgefint(x,s) WRAP_ASSERT(x,t_INT,\
+                          (((ulong*)(x))[1]=\
+                          (((ulong*)(x))[1]&(~LGBITS)) | (ulong)evallgefint(s)))
 
 #define realprec(x)   WRAP_ASSERT(x,t_REAL,((long)(((ulong)((x)[0])) & LGBITS)))
-#define setprec(x,s)  (((ulong*)(x))[0]=\
-                      (((ulong*)(x))[0]&(~LGBITS)) | evallg(s))
+#define setprec(x,s)  WRAP_ASSERT(x,t_REAL,\
+                        (((ulong*)(x))[0]=\
+                        (((ulong*)(x))[0]&(~LGBITS)) | evallg(s)))
 #define incrprec(x)   ((x)++)
 
 #define expo(x)       WRAP_ASSERT(x,t_REAL,\
                       ((long) ((((ulong)((x)[1])) & EXPOBITS) - HIGHEXPOBIT)))
-#define setexpo(x,s)  (((ulong*)(x))[1]=\
-                       (((ulong*)(x))[1]&(~EXPOBITS)) | (ulong)evalexpo(s))
+#define setexpo(x,s)  WRAP_ASSERT(x,t_REAL,\
+                       (((ulong*)(x))[1]=\
+                       (((ulong*)(x))[1]&(~EXPOBITS)) | (ulong)evalexpo(s)))
 
 #define valp(x)       WRAP_ASSERT2(x,t_SER,t_PADIC,\
                         ((long) ((((ulong)((x)[1])) & VALPBITS) - HIGHVALPBIT)))
-#define setvalp(x,s)  (((ulong*)(x))[1]=\
-                       (((ulong*)(x))[1]&(~VALPBITS)) | (ulong)evalvalp(s))
+#define setvalp(x,s)  WRAP_ASSERT2(x,t_SER,t_PADIC,\
+                       (((ulong*)(x))[1]=\
+                       (((ulong*)(x))[1]&(~VALPBITS)) | (ulong)evalvalp(s)))
 
 #define precp(x)      WRAP_ASSERT2(x,t_SER,t_PADIC,\
                         ((long) (((ulong)((x)[1])) >> PRECPSHIFT)))
-#define setprecp(x,s) (((ulong*)(x))[1]=\
-                       (((ulong*)(x))[1]&(~PRECPBITS)) | (ulong)evalprecp(s))
+#define setprecp(x,s) WRAP_ASSERT2(x,t_SER,t_PADIC,\
+                        (((ulong*)(x))[1]=\
+                        (((ulong*)(x))[1]&(~PRECPBITS)) | (ulong)evalprecp(s)))
 
 #define varn(x)       WRAP_ASSERT2(x,t_POL,t_SER,\
                         ((long)((((ulong)((x)[1]))&VARNBITS) >> VARNSHIFT)))
-#define setvarn(x,s)  (((ulong*)(x))[1]=\
-                       (((ulong*)(x))[1]&(~VARNBITS)) | (ulong)evalvarn(s))
+#define setvarn(x,s)  WRAP_ASSERT2(x,t_POL,t_SER,\
+                        (((ulong*)(x))[1]=\
+                        (((ulong*)(x))[1]&(~VARNBITS)) | (ulong)evalvarn(s)))
 
 /* t_LIST */
 
