@@ -35,6 +35,7 @@ PB 25- FlxqM_mul could return wrong result [#2174]                        [F30]
    27- M=mfinit([11,2,Mod(3,11)]); f=mfbasis(M)[1];
        lfuncheckfeq(lfunmf(M,f)) -> type error                            [F34]
    28- rare random SEGV in nfbasis [#2178]                                [F35]
+   29- missing type checks in lfunthetacheckinit [#2179]                  [F36]
 
   Added
 IZ  1- [win32+gp-sta] support for install()                        [2.12.0-A65]
