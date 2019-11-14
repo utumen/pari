@@ -73,20 +73,6 @@ RgX_den_pval(GEN x, GEN p)
   return v_max;
 }
 
-/* x[i] may be < 0 */
-static GEN
-Flv_to_ZX(GEN x, long sv)
-{
-  long i, l=lg(x);GEN z;
-  while(--l>=1 && x[l]==0);
-  if(l==0) return pol_0(sv);
-  l+=2;
-  z = cgetg(l, t_POL);z[1] = evalsigne(1) | evalvarn(sv);
-  x--;
-  for(i=2;i<l;i++) gel(z, i) = utoi(x[i]);
-  return z;
-}
-
 static long
 srh_x(GEN T, long n, long x)
 {
@@ -295,7 +281,7 @@ gausspol(GEN T, GEN N, GEN p, ulong d, ulong f, ulong g)
   GEN dT = absi(RgX_disc(T));
   GEN x = (Z_lval(dT, el0)&1)?diviuexact(dT, el0):dT;
   GEN d0 = sqrti(x);  /* d0*F is in Z[X] */
-  ulong k, el, start = logint(d0, gen_2)/31+1;
+  ulong k, el, start = logint(d0, gen_2)/(BITS_IN_HALFULONG-1)+1;
   pari_timer ti;
 
   start = usqrt(2*start);
@@ -491,10 +477,7 @@ Flx_pol_newton(long j, GEN Data, GEN N, long d, long f, ulong p)
   for(i=1;i<=f;i++) R[i] = R0[1+(i+j)%f];
   S[1] = d;
   for(i=1;i<=d;i++) S[1+i] = R[E[i]];
-  /*
   P = Flx_red(Flx_fromNewton(Flv_to_Flx(S, 0), pu), p);
-  */
-  P = ZX_to_Flx(FpX_fromNewton(Flv_to_ZX(S, 0), utoi(pu)), p);
 #if defined(USE_GAUSSPOL) && defined(CHECK_GAUSSPOL)
   if(degpol(Flx_rem(Flx_polcyclo_el_e(el, e), P, p))>=0)
     pari_err(e_MISC,"Flx_pol_newton: gausspol failed");
@@ -781,14 +764,14 @@ static void
 debug_out(GEN fa, long n, long d, long nf)
 {
   GEN EL = gel(fa, 1), E = gel(fa, 2);
-  long i, l = lg(EL);
+  long i, l = lg(EL)-1;
   err_printf("%lu=",n);
-  for(i=1;i<l;i++)
+  for(i=1;i<=l;i++)
   {
     long el = EL[i], e = E[i];
     err_printf("%ld",el);
     if(e>1) err_printf("^%ld",e);
-    if(i<l-1) err_printf("*");
+    if(i<l) err_printf("*");
   }
   err_printf(", phi(%lu)=%lu*%lu\n", n, d, nf);
 }
@@ -809,12 +792,14 @@ use_gen(GEN fa, GEN p, long d, long f)
     if (DEBUGLEVEL >= 6) err_printf("(%ld,%ld), ",di,fi);
   }
   if (DEBUGLEVEL >= 6) err_printf("(d0,f0)=(%ld,%ld)\n",d0,f0);
-  /*
-  if(d <= 50) return 1;
-  if(d == d0) return 0;
-  if(d <= 200 && 10*d <= d0) return 1;
-  if(d <= 1000 && 20*d <= d0) return 1;
-  */
+  if (DEBUGLEVEL >= 6) return 0;
+
+  if(d0 <= 3*d) return 0;
+  if(d <= 200) return 1;
+  if(d0 <= 10*d) return 0;
+  if(d <= 500) return 1;
+  if(d0 <= 20*d) return 0;
+  if(d <= 2000) return 1;
   return 0;
 }
 
@@ -843,7 +828,7 @@ Flx_factcyclo(ulong n, ulong p, ulong m)
     }
     return v;
   }
-  if(use_gen(fa, utoi(p), d, nf))
+  if(d<=20 || use_gen(fa, utoi(p), d, nf))
     return gerepilecopy(av, Flx_factcyclo_gen(n, p, m));
   n1 = upowuu(EL[1], E[1]);
   v1 = Flx_factcyclo_prime_power(EL[1], E[1], p, m);
@@ -1057,7 +1042,7 @@ FpX_factcyclo(ulong n, GEN p, ulong m)
     }
     return v;
   }
-  if(use_gen(fa, p, d, nf))
+  if(d<=20 || use_gen(fa, p, d, nf))
     return gerepilecopy(av, FpX_factcyclo_gen(n, p, m));
   n1 = upowuu(EL[1], E[1]);
   v1 = FpX_factcyclo_prime_power(EL[1], E[1], p, m);
@@ -1206,7 +1191,7 @@ gausspol5(GEN F0, GEN T, GEN N, GEN p, ulong d, ulong f, ulong g)
   GEN dT = absi(RgX_disc(T));
   GEN x = (Z_lval(dT, el0)&1)?diviuexact(dT, el0):dT;
   GEN d0 = sqrti(x);  /* d0*F is in Z[X] */
-  long start = logint(d0, gen_2)/31+1;
+  long start = logint(d0, gen_2)/(BITS_IN_HALFULONG-1)+1;
   ulong k, el;
   pari_timer ti;
 
@@ -1245,7 +1230,7 @@ gausspol6(GEN F0, GEN T, GEN N, GEN p, ulong d, ulong f, ulong g)
   pari_timer ti;
 
   if (DEBUGLEVEL >= 6) timer_start(&ti);
-  bound = bound_G(n, d, f, p, g, d0)/31+2;
+  bound = bound_G(n, d, f, p, g, d0)/(BITS_IN_HALFULONG-1)+2;
   pari_printf("bound=%ld %ld\n",logint(d0, gen_2)/31+1,bound); 
   el = start_el_n(n);
   G1 = gel(get_G(n, p, d, f, g, el, bound, d0), 1);
