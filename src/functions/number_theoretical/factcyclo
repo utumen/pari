@@ -1,0 +1,43 @@
+Function: factcyclo
+Section: number_theoretical
+C-Name: factcyclo
+Prototype: LGD0,L,D0,L,
+Help: factcyclo(n, p, {m=0}, {flag=0}): factor n-th cyclotomic polynomial mod p.
+Doc: Factors $n$-th cyclotomic polynomial $\Phi_n(x)$ mod $p$,
+ where $p$ is an odd prime number not dividng $n$.
+ Faster than \kbd{factormod(polcyclo(n), p)}.
+ If $m=1$, then gives just one irreducible factor.
+ If $m\ne 1$, then gives all irreducible factors.
+ Note that repeated calls of this function may return different outputs
+ because it uses a function returning random values.
+ \fl~is used by a developer and should be ignored by casual users.
+ Algorithms used are as follows.
+
+ First we resolve the problem into prime power case by factoring $n$.
+ Let $d$ be the order of $p$ in $(\Z/n\Z)^{\times}$ and $\varphi(n)=df$.
+ Then $\Phi_n(x)$ has $f$ irreducible factors $g_i(x)\;(1\leq i\leq f)$
+ of degree $d$ over $\F_p$ or $\Z_p$.
+ If $d$ is small, then we factor $g_i(x)$ to
+ $d$ linear factors $g_{ij}(x)\;(1\leq j\leq d)$ in $\F_q[x]\;(q=p^d)$ and 
+ construct $G_i(x)=\prod_{j=1}^d g_{ij}(x)\in \F_q[x]$. 
+ Then $G_i(x)\in\F_p[x]$ and $g_i(x)=G_i(x)$. If $f$ is small and $n$ is odd,
+ then we work in the splitting field $K$ of $p$ in $\Q(\zeta_n)$.
+ $K$ is a cyclic subfield of $\Q(\zeta_n)$ with degree $f$.
+ Then a Gaussian period $\theta_k=\text{Tr}_{F/K}(\zeta_n^k)$
+ is a sum of $k$-th power of roots of $g_i(x)$. Hence we can recover
+ $g_i(x)\in\Z_p[x]$ from $\theta_k$ by Newton's formula.
+
+ \bprog
+ ? factcyclo(15,11)
+ %1 = [x^2 + 9*x + 4, x^2 + 4*x + 5, x^2 + 3*x + 9, x^2 + 5*x + 3]
+ ? factcyclo(15,11)
+ %2 = [x^2 + 4*x + 5, x^2 + 5*x + 3, x^2 + 9*x + 4, x^2 + 3*x + 9]
+ ? z1=lift(factormod(polcyclo(12345),11311));
+ time = 32,498 ms.
+ ? z2=factcyclo(12345,11311);
+ time = 113 ms.
+ ? factorback(z1[,1])-factorback(z2)
+ %4 = 0
+ @eprog
+ \noindent
+

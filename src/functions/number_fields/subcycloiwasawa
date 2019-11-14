@@ -121,15 +121,16 @@ Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
  Let $\Q_n$ be $n$-th layer of the cyclotomic $\Z_p$-extension of $\Q$.
  Then $\Sigma_n=G(\Q_n/\Q)=G(F_n/F)=\langle\,s\,\rangle$,
  where $s$ is the Frobenius automorphism $(\Q_n/\Q,1+q_0)$ with
- $q_0=$\kbd{lcm(p,abs(quaddisc(m)))}
+ $q_0=$\kbd{lcm(p,abs(quaddisc(d)))}
  and $\xi_n=\sum_{i=0}^{p^n-1}a_is^i$ is an element of $\Q[\Sigma_n]$.
- For $(p,m)=(2,-1),(2,-2),(2,-3), (2,-6),(3,-3)$,
+ For $(p,d)=(2,-1),(2,-2),(2,-3), (2,-6),(3,-3)$,
  we know $\lambda_p(F)=0$ and there are nothing to do.
  These parameters are not accepted for the inputs.
  For the other cases, it is proved that $(1/2)\xi_n\in\Z_p[\Sigma_n]$.
- But we know empirically $(1/2)\xi_n\in\Z[\Sigma_n]$ if $m\ne -1$
- and $\xi_n\in\Z[\Sigma_n]$ if $m=-1$ (not yet proved).
- So \kbd{subcycloiwasawa} outputs $(1/2)\xi_n$ if $m\ne -1$ and $\xi_n$ if $m=-1$.
+ But we know empirically $(1/2)\xi_n\in\Z[\Sigma_n]$ if $d\ne -1$
+ and $\xi_n\in\Z[\Sigma_n]$ if $d=-1$ (not yet proved).
+ So \kbd{subcycloiwasawa} outputs $(1/2)\xi_n$ if $d\ne -1$ and $\xi_n$
+ if $d=-1$.
  The polynomial $f_n(T)\in\Z_p[T]$ is constructed from $(1/2)\xi_n$
  by the correspondence $s\longleftrightarrow 1+T$.
  If $n$ is sufficiently large, then $p$ does not divide $f_n(T)$
