@@ -8,7 +8,7 @@ Doc: Factors $n$-th cyclotomic polynomial $\Phi_n(x)$ mod $p$,
  Faster than \kbd{factormod(polcyclo(n), p)}.
  If $m=1$, then gives just one irreducible factor.
  If $m\ne 1$, then gives all irreducible factors.
- Note that repeated calls of this function may return different outputs
+ Note that repeated calls of this function may return different results
  because it uses a function returning random values.
  \fl~is used by a developer and should be ignored by casual users.
  Algorithms used are as follows.
@@ -22,10 +22,15 @@ Doc: Factors $n$-th cyclotomic polynomial $\Phi_n(x)$ mod $p$,
  construct $G_i(x)=\prod_{j=1}^d g_{ij}(x)\in \F_q[x]$. 
  Then $G_i(x)\in\F_p[x]$ and $g_i(x)=G_i(x)$. If $f$ is small and $n$ is odd,
  then we work in the splitting field $K$ of $p$ in $\Q(\zeta_n)$.
- $K$ is a cyclic subfield of $\Q(\zeta_n)$ with degree $f$.
- Then a Gaussian period $\theta_k=\text{Tr}_{F/K}(\zeta_n^k)$
- is a sum of $k$-th power of roots of $g_i(x)$. Hence we can recover
- $g_i(x)\in\Z_p[x]$ from $\theta_k$ by Newton's formula.
+ $K/\Q$ is a cyclic subfield of $\Q(\zeta_n)$ with degree $f$.
+ Then a Gaussian period $\theta_k=\text{Tr}_{F/K}(\zeta_n^{k})$
+ is a sum of $k$-th power of roots of $g_i(x)$ and $K=\Q(\theta_1)$.
+ Let $\{\,\alpha_1,\cdots,\alpha_f\,\}$ be the roots of the minimal polynomial
+ $T(x)$ of $\theta_1$ over $\Q$. Then $\{\,\alpha_1,\cdots,\alpha_f\,\}=
+ \{\,\theta_k\mid \gcd(k,n)=1\,\}$. It is easy to calculate an anonymous root
+ $\alpha_j\in\Z_p$ with arbitray precision. We establish the correspondence
+ $\alpha_j\leftrightarrow\theta_k$ by \kbd{galoisinit(T)}
+ and recover $g_i(x)\in\Z_p[x]$ from $\theta_k$ by Newton's formula.
 
  \bprog
  ? factcyclo(15,11)

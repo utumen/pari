@@ -18,6 +18,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 *  2019.11.12 : gausspol for prime
 *  2019.11.13 : gausspol for prime power
 *  2019.11.14 : ZpX_roots_nonsep with ZX_Zp_root
+*  2019.11.15 : test ZpX_roots_nonsep with polrootspadic
 */
 
 #include "pari.h"
@@ -25,6 +26,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 /*
 #define DEBUGLEVEL 6
+#define USE_POLROOTSPADIC
 */
 #define USE_GAUSSPOL
 #define CHECK_GAUSSPOL
@@ -327,27 +329,29 @@ eulerphi_fact(GEN f)
   return m;
 }
 
+#ifdef USE_POLROOTSPADIC
 /* T may have multiple roots mod p. So we can not use ZpX_roots.
 *  factorpadic returns x s.t. T(x)=0 (mod p^r).
-*  But this does not mean x=y (mod p^r) for some root y of T in Zp */
-#if 0
+*  But this does not mean x=y (mod p^r) for some root y of T in Zp.
+*  polrootspadic returns y mod p^r correctly. */
 static GEN
-ZpX_roots_nonsep(GEN T, GEN p, long r)
+ZpX_roots_nonsep(GEN T, GEN R0, GEN p, long r)
 {
-  long i, d = degpol(T);
-  GEN R = cgetg(1+d, t_VEC), z = gel(factorpadic(T, p, r), 1), pr = powiu(p, r);
-  for(i=1;i<=d;i++)
+  GEN z = polrootspadic(T, p, r);
+  long i, l = lg(z);
+  GEN R = cgetg(l, t_VEC);
+  for(i=1;i<l;i++)
   {
-    GEN x = gmael(z, i, 2), y = precp(x)?gel(x, 4):gen_0;
+    GEN x = gel(z, i), y = precp(x)?gel(x, 4):gen_0;
     if(valp(x)) y = mulii(y, powiu(gel(x, 2), valp(x)));
-    gel(R, i) = Fp_neg(y, pr);
+    gel(R, i) = y;
   }
   return ZV_sort_uniq(R);
 }
-#endif
-
+#else
 /* returns all roots of T in Zp with precision p^r.
-*  R0 = FpX_roots(T, p) is precalculated */
+*  R0 = FpX_roots(T, p) is precalculated.
+*  This is a bit faster than polrootspadic. */
 static GEN
 ZpX_roots_nonsep(GEN T, GEN R0, GEN p, long r)
 {
@@ -369,17 +373,20 @@ ZpX_roots_nonsep(GEN T, GEN R0, GEN p, long r)
   }
   return ZV_sort_uniq(R);
 }
+#endif
 
 /* ZX_Zp_root returns t_COL
 *  We assume that 1st member of ZX_Zp_root(T, x, p, n) is nearest to x */
 static GEN
 ZX_Zp_liftroots(GEN T, GEN v, GEN p, long n)
 {
-  long i, l = lg(v);GEN z = cgetg(l, t_VEC);
+  long i, l = lg(v);GEN z = cgetg(l, t_VEC), pn = powiu(p, n);
 #ifdef DEBUG
-  for(i=1;i<l;i++) err_printf("liftroos=%Ps\n",ZX_Zp_root(T, gel(v, i), p, n));
+  for(i=1;i<l;i++)
+    err_printf("ZX_Zp_root: %Ps --> %Ps\n",gel(v,i),ZX_Zp_root(T,gel(v,i),p,n));
 #endif
-  for(i=1;i<l;i++) gel(z, i) = gel(ZX_Zp_root(T, gel(v, i), p, n), 1);
+  for(i=1;i<l;i++)
+    gel(z, i) = modii(gel(ZX_Zp_root(T, gel(v, i), p, n), 1), pn); /* insure */
   return z;
 }
 
@@ -393,8 +400,6 @@ set_R(GEN T, GEN F, GEN Rs, GEN p, long nf, long r, long s, long u)
   for(i=1;i<=nf;i++)
   {
     x = FpX_eval(F, x, prs);
-    if(r && dvdii(x, pr)==0)
-      pari_err(e_MISC,"newton_pre: dviiexact(%Ps, %Ps) failed", x, pr);
     if(r) x = gel(Rrs, ZV_search(Rs, diviiexact(x, pr)));
     gel(R, i) = x;  /* R[i]=t_1^(g^i), t_1=Rrs[1], mod p^(r+s) */
   }
@@ -621,7 +626,7 @@ Flx_factcyclo_newton(GEN N, ulong p, ulong m)
 {
   pari_sp av = avma;
   long n = N[1], el = N[2], phin = N[4], g = N[5];
-  GEN R0, Rs, T, F, Data, pr, prs, pu, y;
+  GEN Rs, T, F, Data, pr, prs, pu, y;
   long pmodn = p%n, pmodel = p%el;
   long d, nf, r, s = 0, u = 1;
 
@@ -637,7 +642,11 @@ Flx_factcyclo_newton(GEN N, ulong p, ulong m)
   F = galoispol(T, n, utoi(p), d, nf, g);
 #endif
   r = RgX_den_pval(F, utoi(p));
-  R0 = FpX_roots(T, utoi(p));
+#ifdef USE_POLROOTSPADIC
+  GEN R0 = NULL;  /* dummy */
+#else
+  GEN R0 = FpX_roots(T, utoi(p));
+#endif
   do Rs = ZpX_roots_nonsep(T, R0, utoi(p), ++s);
   while(lg(Rs)!=nf+1);
   pr = powuu(p, r);prs = powuu(p, r+s); /* Usually, r=0, s=1, pr=1, prs=p */
