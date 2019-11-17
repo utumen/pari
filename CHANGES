@@ -37,6 +37,7 @@ PB 25- FlxqM_mul could return wrong result [#2174]                        [F30]
    28- rare random SEGV in nfbasis [#2178]                                [F35]
    29- missing type checks in lfunthetacheckinit [#2179]                  [F36]
    30- idealispower(x,n,&y): y could be incorrect [#2181]                 [F37]
+   31- SEGV in idealispower [#2183]                                       [F38]
 
   Added
 IZ  1- [win32+gp-sta] support for install()                        [2.12.0-A65]
