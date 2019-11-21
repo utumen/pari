@@ -1,8 +1,8 @@
 Function: factcyclo
 Section: number_theoretical
 C-Name: factcyclo
-Prototype: LGD0,L,D0,L,
-Help: factcyclo(n, p, {m=0}, {flag=0}): factor n-th cyclotomic polynomial mod p.
+Prototype: LGD0,L,DnD0,L,
+Help: factcyclo(n, p, {m=0}, {v='x}, {flag=0}): factor n-th cyclotomic polynomial mod p.
 Doc: Factors $n$-th cyclotomic polynomial $\Phi_n(x)$ mod $p$,
  where $p$ is an odd prime number not dividng $n$.
  Faster than \kbd{factormod(polcyclo(n), p)}.
@@ -22,14 +22,14 @@ Doc: Factors $n$-th cyclotomic polynomial $\Phi_n(x)$ mod $p$,
  construct $G_i(x)=\prod_{j=1}^d g_{ij}(x)\in \F_q[x]$. 
  Then $G_i(x)\in\F_p[x]$ and $g_i(x)=G_i(x)$. If $f$ is small and $n$ is odd,
  then we work in the splitting field $K$ of $p$ in $\Q(\zeta_n)$.
- $K/\Q$ is a cyclic subfield of $\Q(\zeta_n)$ with degree $f$.
+ $K/\Q$ is a cyclic extension of degree $f$.
  Then a Gaussian period $\theta_k=\text{Tr}_{F/K}(\zeta_n^{k})$
  is a sum of $k$-th power of roots of $g_i(x)$ and $K=\Q(\theta_1)$.
  Let $\{\,\alpha_1,\cdots,\alpha_f\,\}$ be the roots of the minimal polynomial
  $T(x)$ of $\theta_1$ over $\Q$. Then $\{\,\alpha_1,\cdots,\alpha_f\,\}=
  \{\,\theta_k\mid \gcd(k,n)=1\,\}$. It is easy to calculate an anonymous root
  $\alpha_j\in\Z_p$ with arbitray precision. We establish the correspondence
- $\alpha_j\leftrightarrow\theta_k$ by \kbd{galoisinit(T)}
+ $\alpha_j\leftrightarrow\theta_k$ using \kbd{galoisinit(T)}
  and recover $g_i(x)\in\Z_p[x]$ from $\theta_k$ by Newton's formula.
 
  \bprog
