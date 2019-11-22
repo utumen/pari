@@ -1069,7 +1069,6 @@ FpXn_translate1(GEN g, GEN p0, long n)
   if(n==1) start = 3;
   else if(n==2) start = 9;
   else start = 10;
-  start=3;
   pn = upowuu(p, n);p0n = utoi(pn);
   for(lam=start;lam;lam<<=1)  /* least upper bound is 3 */
   {
