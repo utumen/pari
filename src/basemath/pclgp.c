@@ -1069,6 +1069,7 @@ FpXn_translate1(GEN g, GEN p0, long n)
   if(n==1) start = 3;
   else if(n==2) start = 9;
   else start = 10;
+  start=3;
   pn = upowuu(p, n);p0n = utoi(pn);
   for(lam=start;lam;lam<<=1)  /* least upper bound is 3 */
   {
@@ -1512,7 +1513,7 @@ pol_chi_xi(GEN K, GEN p0, long j, long n)
   GEN H1 = gel(K, 1), MinPol2 = gel(K, 6), xi = gel(K, 7);
   long p = itou(p0), d = gel(H1, 2)[1], f = gel(H1, 2)[2], d_chi = gel(K, 5)[1];
   long pn = upowuu(p, n), wd, minpolpow = (f==p)?2*n+1:n;
-  GEN p0n = powiu(p0, n), ser, ser2, pol, pol2, xi_conj, z;
+  GEN p0n = powiu(p0, n), ser, ser2, pol, pol2, xi_conj;
   GEN p0m = powiu(p0, minpolpow);
 
   /*
@@ -1525,15 +1526,13 @@ pol_chi_xi(GEN K, GEN p0, long j, long n)
     xi_conj = FpXX_to_FpX(xi_conj);
     if(f==p) xi_conj = ZX_Z_divexact_check(xi_conj, powiu(p0, n+1));
   }
-  z = (d_chi==1) ? FpXn_translate1(xi_conj, p0, 1)
-                 : FpXXn_translate1(xi_conj, p0, 1);
-  wd = (d_chi==1)?FpX_weier_deg(z, p0):FpXX_weier_deg(z, p0);
+  ser = (d_chi==1) ? FpXn_translate1(xi_conj, p0, n)
+                   : FpXXn_translate1(xi_conj, p0, n);
+  wd = (d_chi==1)?FpX_weier_deg(ser, p0):FpXX_weier_deg(ser, p0);
   if(wd<0) pari_err(e_MISC,"Weierstrass degree is not finite. Increase n!\n");
   else if(wd==0) return pol_1(0);
 
   /* wd>0, convert to dist. poly. */
-  ser = (d_chi==1) ? FpXn_translate1(xi_conj, p0, n)
-                   : FpXXn_translate1(xi_conj, p0, n);
   if(d_chi>1)
   {
     ser = FqX_norm(ser, MinPol2, p0n, d, p);
@@ -1596,8 +1595,8 @@ lam_chi_xi(GEN K, GEN p0, long j, long n)
     xi_conj = FpXX_to_FpX(xi_conj);
     if(f==p) xi_conj = ZX_Z_divexact_check(xi_conj, powiu(p0, n+1));
   }
-  z = (d_chi==1) ? FpXn_translate1(xi_conj, p0, 1)
-                 : FpXXn_translate1(xi_conj, p0, 1);
+  z = (d_chi==1) ? FpXn_translate1(xi_conj, p0, n)
+                 : FpXXn_translate1(xi_conj, p0, n);
   wd = (d_chi==1)?FpX_weier_deg(z, p0):FpXX_weier_deg(z, p0);
 #ifdef DEBUG
   if(wd>0 && d_chi>1)
