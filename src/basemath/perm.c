@@ -1913,3 +1913,237 @@ groupelts_solvablesubgroups(GEN G)
   GEN L = groupelts_subgroups_raw(S);
   return gc_GEN(av, subg_to_elts(S, L));
 }
+
+INLINE int
+perm_isidentity(GEN p)
+{
+  long i, l = lg(p);
+  for (i=1;i<l;i++)
+    if (p[i]!=i) return 0;
+  return 1;
+}
+
+static void
+incrschreier(GEN S, GEN C, GEN s, GEN *pt_T, GEN *pt_L)
+{
+  pari_sp av = avma;
+  long n = lg(s)-1, lT, lS = lg(S), l = 1, o, j;
+  GEN T, L;
+  T = vecperm_extendschreier(C, vec_append(S, s), n);
+  lT = lg(T);
+  L = cgetg(1+(lT-1)*lS, t_VEC);
+  for (o = 1; o<lT; o++)
+  {
+    GEN g;
+    if (typ(gel(T,o))==t_INT) continue;
+    g = perm_mul(perm_inv(gel(T,s[o])), perm_mul(s,gel(T,o)));
+    if (!perm_isidentity(g)) gel(L,l++) = g;
+    if (typ(gel(C,o))!=t_INT) continue;
+    for (j=1; j<lS; j++)
+    {
+      GEN s = gel(S,j);
+      g = perm_mul(perm_inv(gel(T,s[o])), perm_mul(s,gel(T,o)));
+      if (!perm_isidentity(g)) gel(L,l++) = g;
+    }
+  }
+  setlg(L, l); L = vecvecsmall_sort_uniq(L);
+  *pt_T = T; *pt_L = L;
+  gerepileall(av, 2, pt_T, pt_L);
+}
+
+static long
+movedpoint(GEN m)
+{
+  long j, l = lg(m);
+  for(j=1; j<l; j++)
+  {
+    if (m[j] != j)
+      return j;
+  }
+  return 0;
+}
+
+static int
+permgroup_perm_add_i(GEN G, GEN s, long i)
+{
+  pari_sp av = avma;
+  GEN S, C, T, L;
+  long j, lL, b, f;
+  if (typ(gel(G,i))==t_INT)
+  {
+    long n = lg(s)-1;
+    b = movedpoint(s);
+    if (b==0) return 1; /* Found */
+    S = cgetg(1, t_VEC);
+    C = zerovec(n);
+    gel(C,b) = identity_perm(n);
+    gel(G,i) = cgetg(4, t_VEC);
+    gmael(G,i,1) = stoi(b);
+  }
+  else
+  {
+    GEN c, Gi = gel(G, i);
+    b = itos(gel(Gi,1));
+    S = gel(Gi, 2); C = gel(Gi,3);
+    c = gel(C, s[b]);
+    if (typ(c)!=t_INT)
+    {
+      if (zv_equal(c,s)) return 1; /* Found */
+      s = perm_mul(perm_inv(c),s);
+      if (permgroup_perm_add_i(G, s, i+1)) return gc_long(av, 1); /* Found */
+    }
+  }
+  incrschreier(S, C, s, &T, &L);
+  gmael(G, i, 2) = vec_append(S, s);
+  gmael(G, i, 3) = T;
+  lL = lg(L); f = 1;
+  for (j=1; j<lL; j++)
+    f &= permgroup_perm_add_i(G, gel(L,j), i+1);
+  if (f==0) gerepilecoeffs(av, G+i,lg(G)-i);
+  return 0;
+}
+
+static GEN
+permgroup_init(GEN S)
+{
+  pari_sp av = avma;
+  long i, j, n, l = lg(S);
+  GEN G;
+  if (l==1) return cgetg(1,t_VEC);
+  n = lg(gel(S,1))-1;
+  G = zerovec(n);
+  for (i = 1; i < l; i++)
+    permgroup_perm_add_i(G, gel(S,i), 1);
+  for (j = n; j >= 1 && typ(gel(G, j))==t_INT; j--);
+  setlg(G, j+1); return gerepilecopy(av, G);
+}
+
+static GEN
+permgroup_order(GEN G)
+{
+  pari_sp av = avma;
+  long i, j, l = lg(G);
+  GEN V;
+  if (l==1) return gen_1;
+  V = cgetg(l, t_VECSMALL);
+  for (i=1; i<l; i++)
+  {
+    GEN Gi = gmael(G,i,3);
+    long n = 0, li = lg(Gi);
+    for (j=1; j<li; j++)
+      if (typ(gel(Gi,j))!=t_INT) n++;
+    uel(V,i) = n;
+  }
+  return gerepileuptoint(av, vecsmall_prod(V));
+}
+
+static int
+permgroup_perm_ismember(GEN G, GEN s)
+{
+  pari_sp av = avma;
+  long i, l = lg(G);
+  for(i = 1; i < l; i++)
+  {
+    long b = itos(gmael(G,i,1));
+    GEN C = gmael(G,i,3), c = gel(C, s[b]);
+    if (typ(c)==t_INT) return gc_bool(av, 0);
+    if (zv_equal(c,s)) return gc_bool(av, 1);
+    s = perm_mul(perm_inv(c), s);
+  }
+  return gc_bool(av, perm_isidentity(s));
+}
+
+static GEN
+permgroup_elts(GEN G)
+{
+  long i, j, k, l, lG = lg(G), lC;
+  ulong o = itou(permgroup_order(G));
+  GEN C = gmael(G,1,3);
+  GEN res = cgetg(o+1, t_VEC);
+  k = 1;
+  lC = lg(C);
+  for(l = 1; l < lC; l++)
+    if (typ(gel(C,l))==t_VECSMALL)
+      gel(res,k++) = vecsmall_copy(gel(C,l));
+  for (i = 2; i < lG; i++)
+  {
+    long c = k;
+    GEN C = gmael(G,i,3);
+    long b = itos(gmael(G,i,1));
+    long lC = lg(C);
+    for (j = 1; j < c; j++)
+      for (l = 1; l < lC; l++)
+        if (l!=b && typ(gel(C,l))==t_VECSMALL)
+          gel(res,k++) = perm_mul(gel(res,j), gel(C,l));
+  }
+  setlg(res, k);
+  return gcopy(res);
+}
+
+static void
+checkpermgen(GEN G, long *pt_d)
+{
+  long i, n = lg(G)-1, d = pt_d ? *pt_d: 0;
+  if (typ(G)!=t_VEC) pari_err_TYPE("checkpermgen", G);
+  for (i = 1; i <= n; i++)
+  {
+    if (typ(gel(G,i)) != t_VECSMALL)
+      pari_err_TYPE("checkpermgen (element)", gel(G,i));
+    if (d==0) d = lg(gel(G,i))-1;
+    else if (lg(gel(G,i))-1 != d)
+      pari_err_DIM("checkpermgen [length of permutations]");
+  }
+  if (pt_d) *pt_d = d;
+}
+
+GEN
+permgroupinit(GEN G)
+{
+  checkpermgen(G, NULL);
+  return permgroup_init(G);
+}
+
+static void
+checkpermgroup(GEN G, long d)
+{
+  long i, n = lg(G)-1;
+  if (typ(G)!=t_VEC) pari_err_TYPE("checkpermgroup",G);
+  for (i = 1; i <= n; i++)
+  {
+    GEN Gi = gel(G,i);
+    if (lg(Gi)!=4 || typ(gel(Gi,1))!=t_INT)
+      pari_err_TYPE("checkpermgroup",G);
+    checkpermgen(gel(Gi,2), &d);
+  }
+}
+
+GEN
+permgrouporder(GEN G)
+{
+  checkpermgroup(G, 0);
+  return permgroup_order(G);
+}
+
+int
+permgroupisin(GEN G, GEN p)
+{
+  if (typ(p)!=t_VECSMALL) pari_err_TYPE("permgroupisin",p);
+  checkpermgroup(G, lg(p)-1);
+  if (lg(G)==1) return perm_isidentity(p);
+  return permgroup_perm_ismember(G, p);
+}
+
+GEN
+permgroupelts(GEN G)
+{
+  checkpermgroup(G, 0);
+  if (lg(G)==1) retmkvec(cgetg(1,t_VECSMALL));
+  return permgroup_elts(G);
+}
+
+GEN
+permgroupgen(GEN G)
+{
+  checkpermgroup(G, 0);
+  return gcopy(gmael(G,1,2));
+}
