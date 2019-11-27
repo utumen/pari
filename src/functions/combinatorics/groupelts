@@ -1,0 +1,6 @@
+Function: groupelts
+Section: combinatorics
+C-Name: groupelts
+Prototype: G
+Help: groupelts(G): return the list of elements of G.
+Doc: return the list of elements of $G$.

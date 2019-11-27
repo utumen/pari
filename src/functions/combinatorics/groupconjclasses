@@ -1,0 +1,8 @@
+Function: groupconjclasses
+Section: combinatorics
+C-Name: groupconjclasses
+Prototype: G
+Help: groupconjclasses(G): return the conjugacy classes of G.
+Doc: return the list of conjugacy classes of $G$.
+ The ordering of the classes is consistent with \kbd{permgroupchartable}
+ and the trivial class comes first.

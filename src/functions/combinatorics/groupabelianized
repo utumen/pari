@@ -1,0 +1,6 @@
+Function: groupabelianized
+Section: combinatorics
+C-Name: groupabelianized
+Prototype: G
+Help: groupabelianized(G): return the Abelian invariants of G
+Doc: return the Abelian invariants of G

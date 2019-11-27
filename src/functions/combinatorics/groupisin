@@ -1,0 +1,7 @@
+Function: groupisin
+Section: combinatorics
+C-Name: groupisin
+Prototype: iGG
+Help: groupisin(G, p): test whether the permutation p belongs to the
+ permutation group G.
+Doc: test whether the permutation $p$ belongs to the permutation group $G$.
