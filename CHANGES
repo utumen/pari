@@ -41,6 +41,8 @@ PB 25- FlxqM_mul could return wrong result [#2174]                        [F30]
 XR 32- factorpadic: incorrect factors (might not lift to Q))
         E.g. T=polsubcyclo(271,9); factorpadic(T,3,7)[4,1]                [F40]
 BA 33- polcompositum(x^2+x/3+1,x^2+x/3+1) -> SEGV                         [F41]
+   34- p=nextprime(2^20);q=nextprime(2*p);n=q*p;v=n+1;P=x^2-1;
+        zncoppersmith(v*P,v*n,p,p*v) --> oo loop                          [F42]
 
   Added
 IZ  1- [win32+gp-sta] support for install()                        [2.12.0-A65]
