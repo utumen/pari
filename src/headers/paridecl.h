@@ -3914,9 +3914,11 @@ GEN     genus2red(GEN PQ, GEN p);
 /* grossenchar.c */
 
 GEN     gcharinit(GEN bnf, GEN mod, GEN cm, long prec);
+GEN     gcharnewprec(GEN gc, long prec);
 GEN     gchareval(GEN gc, GEN chi, GEN x, long flag, GEN logx, long prec);
 GEN     gchar_conductor(GEN gc, GEN chi);
 GEN     lfungchar(GEN gc, GEN chi);
+GEN     gchari_lfun(GEN gc, GEN chi, GEN w);
 /* TODO remove (only exported for testing) */
 GEN     vecan_gchar(GEN an, long n, long prec);
 GEN     nfembedlog(GEN bnf, GEN x, long prec);

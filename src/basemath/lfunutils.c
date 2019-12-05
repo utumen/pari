@@ -3042,6 +3042,14 @@ ldata_newprec(GEN ldata, long prec)
   switch (t)
   {
     case t_LFUN_CLOSURE0: return closure2ldata(an, prec);
+    case t_LFUN_HECKE:
+    {
+      /* warning chi in internal format */
+      GEN gc = gel(an, 1), chiw = gel(an, 2);
+      gc = gcharnewprec(gc, prec);
+      return gchari_lfun(gc, chiw, gen_0);
+      /*return lfungchar(gcharnewprec(gel(an, 1), prec), gel(an, 2));*/
+    }
     case t_LFUN_QF:
     {
       GEN eno = ldata_get_rootno(ldata);

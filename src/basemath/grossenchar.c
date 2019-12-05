@@ -1235,7 +1235,7 @@ gchari_series(GEN gc, GEN chi, long n, long prec)
 }
 
 /* TODO: move to lfunutils, use lfunzeta and lfunzetak */
-  static GEN
+GEN
 gchari_lfun(GEN gc, GEN chi, GEN w)
 {
   pari_sp av = avma;
