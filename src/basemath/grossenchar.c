@@ -172,7 +172,7 @@ nfembedlog(GEN bnf, GEN x, long prec)
   GEN norm, emb, args, logs, nf;
   long k, r1, r2;
   nf = bnf_get_nf(bnf);
-  r1 = nf_get_r1(nf), r2 = nf_get_r2(nf);
+  nf_get_sign(nf, &r1, &r2);
   norm = gabs(nfnorm(bnf, x), prec);
   norm = gdivgs(glog(norm, prec), r1+2*r2);
   emb = nfeltembed(nf, x, NULL, prec);
@@ -432,15 +432,22 @@ gchar_mat_dual(GEN mm, long ns, long nc, long r1, long r2, long nm, GEN cm)
 /* compute basis of characters
  * gc[1] generating family, as lines
  */
+GEN gchar_hnfreduce_shallow(GEN gc, GEN cm, long prec);
+void gchar_snfbasis_shallow(GEN gc, GEN rel);
+void gcharmat_tinverse(GEN gc, GEN m, long prec);
+GEN gcharmatnewprec_shallow(GEN gc, GEN u0, long prec);
+
   GEN
 gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 {
   pari_sp av = avma;
   GEN nfs, zm, zmcyc, clgen, S, valS, sfu, sunits, fu;
-  GEN fa2, archp, z, m, v0, mm, rel, m_inv = NULL, C, gc;
-  GEN c, cyc, U, Ui;
+  GEN fa2, archp, z, C, gc;
+  GEN cyc, rel, U, Ui;
+  GEN m, m_inv, m0, u0;
   long n, k, r1, r2, ns, nc, nf, nm;
-  long order, ncm=0, bitprec_target = prec2nbits(prec);
+  long order, ncm=0;
+  long bitprec = prec2nbits(prec);
 
   /* impose that we have fundamental units */
   bnf = bnfinit0(bnf, 1, NULL, prec);
@@ -451,6 +458,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   zmcyc = locs_get_cyc(zm);
 
   /* set of primes S */
+  /* FIXME: use gen_mat format instead [KB] */
   clgen = bnf_get_gen(bnf);
   S = gel(idealfactor(bnf, idealfactorback(bnf,clgen,NULL,0)),1);
 
@@ -476,60 +484,130 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   nc = lg(zmcyc) - 1;
   nm = ns+nc+n; // ns + nc + r1 + r2 + r2
 
-  /* recompute until right precision */
-  c = getrand();
-  while (1) {
+  /*
+   Now compute matrix of parameters,
+   until we obtain the right precision
+   FIXME: make sure generators, units, and discrete logs
+          do not depend on precision.
 
-    pari_sp av1 = avma;
-    long bitprec = prec2nbits(prec);
+   m0 is the matrix of units embeddings
+   u  is the HNF base change
+   m = m0*u
 
-    /* a) make big matrix */
+   subsequent steps may lead to precision increase, to that
+     we put everything in gc struct
+     and modify it in place.
 
-    if (DEBUGLEVEL>2) pari_printf("start matrix m\n");
-    m = cgetg(nm + 1, t_MAT);
-    for(k=1;k<=ns;k++) /* Lambda_S, s-units */
-      gel(m, k)      = gchar_nflog(bnf,zm,S,gel(sunits,k),prec);
-    for(k=1;k<=nf;k++) /* Lambda_f, fundamental units */
-      gel(m,ns+k)    = gchar_nflog(bnf,zm,S,gel(fu,k),prec);
-    for(k=1;k<=nc;k++) /* Gamma, structure of (Z/m)* */
-    {
-      C = zerocol(nm);
-      gel(C, ns+k) = gel(zmcyc, k);
-      gel(m, ns+nf+k) = C;
-    }
-    /* zeta, root of unity */
-    gel(m, ns+nf+nc+1) = gchar_nflog(bnf,zm,S,z,prec);
-    shallow_clean_rat(gel(m, ns+nf+nc+1), 1, nm, stoi(order), bitprec);
-    for(k=1;k<=r2;k++) /* embed Z^r_2 */
-    {
-      C = zerocol(nm);
-      gel(C, ns+nc+r1+r2+k) = gen_1;
-      gel(m, ns+nf+nc+1+k) = C;
-    }
+     A) sets m0
+
+     B) sets U, cyc, rel, U and Ui 
+     
+     C) sets m_inv
+     
+  */
+
+  /* A) make big matrix m0 of embeddings of units */
+  
+  if (DEBUGLEVEL>2) pari_printf("start matrix m\n");
+  m = cgetg(nm + 1, t_MAT);
+  for(k=1;k<=ns;k++) /* Lambda_S, s-units */
+    gel(m, k)      = gchar_nflog(bnf,zm,S,gel(sunits,k),prec);
+  for(k=1;k<=nf;k++) /* Lambda_f, fundamental units */
+    gel(m,ns+k)    = gchar_nflog(bnf,zm,S,gel(fu,k),prec);
+  for(k=1;k<=nc;k++) /* Gamma, structure of (Z/m)* */
+  {
+    C = zerocol(nm);
+    gel(C, ns+k) = gel(zmcyc, k);
+    gel(m, ns+nf+k) = C;
+  }
+  /* zeta, root of unity */
+  gel(m, ns+nf+nc+1) = gchar_nflog(bnf,zm,S,z,prec);
+  shallow_clean_rat(gel(m, ns+nf+nc+1), 1, nm, stoi(order), bitprec);
+  for(k=1;k<=r2;k++) /* embed Z^r_2 */
+  {
+    C = zerocol(nm);
+    gel(C, ns+nc+r1+r2+k) = gen_1;
+    gel(m, ns+nf+nc+1+k) = C;
+  }
+
+  m0 = m;
+  u0 = gen_0;
+  rel = U = Ui = gen_0;
+  cyc = gen_0;
+  m_inv = gen_0;
+
+  /* only m and m_inv depend on precision and are recomputed under gcharnewprec. */
+  gc = mkvecn(GC_LENGTH, m_inv, bnf, zm, S, valS,
+                         mkvec2(sunits,m), mkvecsmall4(n,ns,nc,ncm),
+                         cyc, mkvec3(rel, U, Ui), m0, u0);
+
+
+  /* B) do HNF reductions + LLL (may increase precision) */
+
+  m = gchar_hnfreduce_shallow(gc, cm, prec);
+
+  /* C) compute snf basis of torsion subgroup */
+
+  /* FIXME: remove from previous function */
+  //rel = gtrans(matslice(m, 1, ns+nc, 1, ns+nc));
+  //gchar_snfbasis_shallow(gc, rel);
+
+  /* D) transpose inverse m_inv = (m0*u)~^-1 (may increase precision) */
+
+  gcharmat_tinverse(gc, m, prec);
+
+  return gerepilecopy(av, gc);
+ 
+}
+
+/* b) do HNF reductions + LLL + SNF form */
+GEN
+gchar_hnfreduce_shallow(GEN gc, GEN cm, long prec)
+{
+    GEN bnf, u, u0, m, m0, rel;
+    long order, r1, r2, ns, nc, n, nf, nm, ncm = 0;
+
+    bnf = gchar_get_bnf(gc);
+    nf_get_sign(bnf_get_nf(bnf), &r1, &r2);
+    n = r1 + 2*r2;
+    nf = r1 + r2 - 1;
+    ns = gchar_get_ns(gc);
+    nc = gchar_get_nc(gc);
+    nm = ns+nc+n; // ns + nc + r1 + r2 + r2
+
+    order = bnf_get_tuN(bnf);
+
+    m0 = gchar_get_m0(gc);
+    u0 = matid(nm);
+    m = m0;
 
     if (DEBUGLEVEL>1) { pari_printf("matrix m ="); outmat(gcopy(m)); }
-
-    /* b) do HNF reductions */
 
     if (nc)
     {
       /* keep steps 1&2 to make sure we have zeta_m */
-      m = gmul(m, hnf_block(m, ns,nc, ns+nf,nc+1));
+      u = hnf_block(m, ns,nc, ns+nf,nc+1);
+      u0 = gmul(u0, u); m = gmul(m, u);
       if (DEBUGLEVEL>2) { pari_printf("step 1 ->"); outmat(m); }
-      m = gmul(m, hnf_block(m, ns,nc, ns,nf+nc));
+      u = hnf_block(m, ns,nc, ns,nf+nc);
+      u0 = gmul(u0, u); m = gmul(m, u);
       if (DEBUGLEVEL>2) { pari_printf("step 2 ->"); outmat(m); }
     }
     if (r2)
     {
-      m = gmul(m, hnf_block(m, ns+nc+r1+r2,r2, ns+nc+r1+r2-1,r2+1));
+      u = hnf_block(m, ns+nc+r1+r2,r2, ns+nc+r1+r2-1,r2+1);
+      u0 = gmul(u0, u); m = gmul(m, u);
       if (DEBUGLEVEL>2) { pari_printf("step 3 ->"); outmat(m); }
     }
     /* remove last column */
     setlg(m, nm);
+    setlg(u0, nm);
     if (DEBUGLEVEL>2) { pari_printf("remove last col ->"); outmat(m); }
 
     /* keep matrix of relations */
+    /* FIXME: we can do it out of this function */
     rel = gtrans(matslice(m, 1, ns+nc, 1, ns+nc));
+    gchar_snfbasis_shallow(gc, rel);
 
     if (cm)
     {
@@ -542,89 +620,44 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
       if (DEBUGLEVEL>2) { pari_printf("Nargs ->"); outmat(Nargs); }
       Nargs = ground(gmulgs(Nargs, 2 * order));
       if (DEBUGLEVEL>2) { pari_printf("rounded Nargs ->"); outmat(Nargs); }
-      m = gmul(m, hnf_block(Nargs, 0, ncm, ns+nc, r1+2*r2-1));
+      u = hnf_block(Nargs, 0, ncm, ns+nc, r1+2*r2-1);
+      u0 = gmul(u0, u); m = gmul(m, u);
       if (DEBUGLEVEL>2) { pari_printf("after cm reduction ->"); outmat(m); }
     }
+    gchar_set_u0(gc, u0);
 
-    /* apply LLL on Lambda_m */
+    /* apply LLL on Lambda_m, may need to increase prec */
     if (r1 + r2 - 1 > 0) {
-      GEN u = lll_block(m, ns+nc,r1+2*r2, ns+nc, r1+r2-1);
-      if (!u)
-        goto PRECPB;
-      m = gmul(m, u);
+      GEN u = NULL;
+      while (1)
+      {
+         u = lll_block(m, ns+nc,r1+2*r2, ns+nc, r1+r2-1);
+         if (u)
+           break;
+         prec = precdbl(prec);
+         /* recompute m0 * u0 to higher prec */
+         m = gcharmatnewprec_shallow(gc, u0, prec);
+      }
+      u0 = gmul(u0, u); m = gmul(m, u);
     }
 
     if (DEBUGLEVEL>1) { pari_printf("after LLL reduction ->"); outmat(m); }
 
-    /* c) transpose inverse */
+    gchar_set_nalg(gc, ncm);
+    gchar_set_u0(gc, u0);
 
-    /* insert v0 at column ns+nc+r1+r2, or last column if cm */
-    v0 = vec01(nm, ns+nc+1, ns+nc+r1+r2);
-    mm = cm ? shallowmatinsert(m, v0, nm) : shallowmatinsert(m, v0, ns+nc+r1+r2);
-    if (DEBUGLEVEL>1) { pari_printf("add v0 ->"); outmat(mm); }
+    return m;
+}
 
-    mm = gtrans(mm);
-    if (DEBUGLEVEL>2) { pari_printf("transposed ->"); outmat(mm); }
+void
+gchar_snfbasis_shallow(GEN gc, GEN rel)
+{
+  long n, r1, r2;
+  GEN nfs, cyc, U, Ui;
 
-
-#if 1
-    m_inv = RgM_inv(mm);
-#else
-    m_inv = gchar_mat_dual(mm, ns, nc, r1, r2, nm, cm);
-#endif
-    if (!m_inv)
-      goto PRECPB;
-
-    if (DEBUGLEVEL>1) { pari_printf("inverse: %Ps\n",m_inv);}
-
-    /* remove v0 */
-    m_inv = cm ? vecsplice(m_inv, nm) : vecsplice(m_inv, nm-r2);
-    if (DEBUGLEVEL>1) { pari_printf("v0 removed"); outmat(m_inv); }
-
-    m_inv = gtrans(m_inv);
-
-    /* enough precision? */
-    /* |B - A^(-1)| << |B|.|Id-B*A| */
-    if (expo(gnorml2(m_inv)) + expo(gnorml2(gsub(gmul(m_inv, m),gen_1)))
-        + expu(lg(m)) > -bitprec_target)
-     goto PRECPB;
-
-    /* d) clean rationals */
-
-    if (nc)
-    {
-      /* reduce mod exponent of the group, TODO could reduce on each component */
-      long k;
-      GEN expo = glcm0(zmcyc,NULL);
-      for(k=1;k<=nc;k++)
-        shallow_clean_rat(gel(m_inv, ns+k), 1, nm - 1, /*zmcyc[k]*/ expo, bitprec);
-    }
-    if (DEBUGLEVEL>1) { pari_printf("cyc cleaned"); outmat(gtrans(m_inv)); }
-    if (cm)
-    {
-      long i, j, k;
-      for(k=1;k<=r2;k++) shallow_clean_rat(gel(m_inv,nm-k+1),1,nm-1,gen_1,bitprec);
-      for(i=1;i<=r1+r2;i++)
-        for(j=1;j<=ncm;j++)
-          gcoeff(m_inv,ns+nc+j,ns+nc+i) = gen_0;
-    }
-    //m_inv = gtrans(m_inv);
-    if (DEBUGLEVEL>1) { pari_printf("cm cleaned"); outmat(gtrans(m_inv)); }
-
-    break; /* done */
-
-PRECPB:
-    m_inv = NULL;
-    prec = precdbl(prec);
-    if (DEBUGLEVEL) pari_warn(warnprec,"gcharinit",prec);
-    set_avma(av1); bnf = bnfnewprec_shallow(bnf,prec); setrand(c);
-  }
-
-  /* normalize characters */
-  for(k = 1; k <= ns+nc; k++)
-    gel(m_inv, k) = gfrac(gel(m_inv, k));
-
-  /* compute snf basis of torsion subgroup */
+  nfs = bnf_get_nf(gchar_get_bnf(gc));
+  nf_get_sign(nfs, &r1, &r2);
+  n = r1+2*r2;
 
   rel = ZM_hnf(rel);
   if (DEBUGLEVEL>1) { pari_printf("relations after hnf"); outmat(rel); }
@@ -646,9 +679,156 @@ PRECPB:
   U = shallowtrans(U);
   Ui = shallowtrans(Ui);
 
-  gc = mkvecn(GC_LENGTH, m_inv, bnf, zm, S, valS,
-                         mkvec2(sunits,m), mkvecsmall4(n,ns,nc,ncm),
-                         cyc, mkvec3(rel, U, Ui), gen_0, gen_0);
+  gchar_set_cyc(gc, cyc);
+  gchar_set_HUUi(gc, rel, U, Ui);
+}
+
+
+/* c) transpose inverse + clean rationals */
+void
+gcharmat_tinverse(GEN gc, GEN m, long prec)
+{
+  GEN bnf, u0, m_inv;
+  long k, n, r1, r2, ns, nc, ncm, nm, bitprec_target = prec2nbits(prec);
+  long bitprec = prec2nbits(prec);
+
+  bnf = gchar_get_bnf(gc);
+  nf_get_sign(bnf_get_nf(bnf), &r1, &r2);
+  n = r1+2*r2;
+  ns = gchar_get_ns(gc);
+  nc = gchar_get_nc(gc);
+  ncm = gchar_get_nalg(gc);
+  nm = ns+nc+n; // ns + nc + r1 + r2 + r2
+
+  while (1)
+  {
+    GEN v0, mm;
+    /* insert v0 at column ns+nc+r1+r2, or last column if cm */
+    v0 = vec01(nm, ns+nc+1, ns+nc+r1+r2);
+    mm = ncm ? shallowmatinsert(m, v0, nm) : shallowmatinsert(m, v0, ns+nc+r1+r2);
+    if (DEBUGLEVEL>1) { pari_printf("add v0 ->"); outmat(mm); }
+
+    mm = gtrans(mm);
+    if (DEBUGLEVEL>2) { pari_printf("transposed ->"); outmat(mm); }
+
+    /* invert matrix, may need to increase prec */
+
+#if 1
+    m_inv = RgM_inv(mm);
+#else
+    m_inv = gchar_mat_dual(mm, ns, nc, r1, r2, nm, cm);
+#endif
+    if (m_inv)
+    {
+
+    if (DEBUGLEVEL>1) { pari_printf("inverse: %Ps\n",m_inv);}
+
+    /* remove v0 */
+    m_inv = ncm ? vecsplice(m_inv, nm) : vecsplice(m_inv, nm-r2);
+    if (DEBUGLEVEL>1) { pari_printf("v0 removed"); outmat(m_inv); }
+
+    m_inv = gtrans(m_inv);
+
+    /* enough precision? */
+    /* |B - A^(-1)| << |B|.|Id-B*A| */
+
+    if (expo(gnorml2(m_inv)) + expo(gnorml2(gsub(gmul(m_inv, m),gen_1)))
+        + expu(lg(m)) <= -bitprec_target)
+      break;
+    }
+
+    prec = precdbl(prec);
+    u0 = gchar_get_u0(gc);
+    /* recompute m0 * u0 to higher prec */
+    m = gcharmatnewprec_shallow(gc, u0, prec);
+  }
+
+  /* clean rationals */
+
+  if (nc)
+  {
+    /* reduce mod exponent of the group, TODO could reduce on each component */
+    long k;
+    GEN zmcyc, expo;
+    zmcyc = locs_get_cyc(gchar_get_zm(gc));
+    expo = glcm0(zmcyc,NULL);
+    for(k=1;k<=nc;k++)
+      shallow_clean_rat(gel(m_inv, ns+k), 1, nm - 1, /*zmcyc[k]*/ expo, bitprec);
+  }
+  if (DEBUGLEVEL>1) { pari_printf("cyc cleaned"); outmat(gtrans(m_inv)); }
+  if (ncm)
+  {
+    long i, j, k;
+    for(k=1;k<=r2;k++) shallow_clean_rat(gel(m_inv,nm-k+1),1,nm-1,gen_1,bitprec);
+    for(i=1;i<=r1+r2;i++)
+      for(j=1;j<=ncm;j++)
+        gcoeff(m_inv,ns+nc+j,ns+nc+i) = gen_0;
+  }
+  //m_inv = gtrans(m_inv);
+  if (DEBUGLEVEL>1) { pari_printf("cm cleaned"); outmat(gtrans(m_inv)); }
+
+  /* normalize characters, parameters mod Z */
+  for(k = 1; k <= ns+nc; k++)
+    gel(m_inv, k) = gfrac(gel(m_inv, k));
+
+  gchar_set_basis(gc, m_inv);
+}
+
+/* recompute matrix with precision increased */
+
+void
+vaffect_shallow(GEN x, long i0, GEN y)
+{
+  long i;
+  for (i = 1; i < lg(y); i++)
+    gel(x, i+i0) = gel(y, i);
+}
+
+/* u the base change, return m0 * u. FIXME: can safely use u0 from gc */
+GEN
+gcharmatnewprec_shallow(GEN gc, GEN u0, long prec)
+{
+    GEN bnf, m0, sunits, fu, c;
+    long k, ns, nc, nf;
+    ns = gchar_get_ns(gc);
+    nc = gchar_get_nc(gc);
+    nf = gchar_get_r1(gc) + gchar_get_r2(gc) - 1;
+    bnf = gchar_get_bnf(gc);
+    sunits = gchar_get_Sunits(gc);
+    fu = bnf_get_fu(bnf);
+
+    m0 = gchar_get_m0(gc);
+    // u0 = gchar_get_u0(gc);
+
+    /* TODO: see how to return bnf */
+    if (DEBUGLEVEL) pari_warn(warnprec,"gcharinit",prec);
+    c = getrand();
+    bnf = bnfnewprec_shallow(bnf,prec);
+    setrand(c);
+
+    /* recompute the nfembedlogs of s-units and fundamental units */
+    for(k=1;k<=ns;k++) /* Lambda_S, s-units */
+      vaffect_shallow(gel(m0, k), ns+nc, nfembedlog(bnf,gel(sunits,k), prec));
+    for(k=1;k<=nf;k++) /* Lambda_f, fundamental units */
+      vaffect_shallow(gel(m0,ns+k), ns+nc, nfembedlog(bnf,gel(fu,k), prec));
+
+    gchar_set_bnf(gc, bnf);
+    gchar_set_m0(gc, m0);
+
+    return gmul(m0, u0);
+}
+
+GEN
+gcharnewprec(GEN gc, long prec)
+{
+  pari_sp av = avma;
+  GEN m, u0;
+
+  /* recompute only bnf and m */
+  gc = gcopy(gc);
+  u0 = gchar_get_u0(gc);
+  m = gcharmatnewprec_shallow(gc, u0, prec);
+  gcharmat_tinverse(gc, m, prec);
 
   return gerepilecopy(av, gc);
 }
@@ -1011,6 +1191,13 @@ vecan_gchar(GEN an, long n, long prec)
     NZ = gcoeff(N,1,1);
   else
     pari_err_TYPE("gchar conductor not an ideal",N);
+
+  /* FIXME: when many log of many primes are computed:
+     - bnfisprincipal may not be improved
+     - however we can precompute the logs of generators
+       for principal part
+     - when galois, should compute one ideal by orbit.
+   */
 
   u_forprime_init(&iter, 2, n);
   while ((p = u_forprime_next(&iter)))

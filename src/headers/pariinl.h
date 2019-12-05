@@ -2972,6 +2972,24 @@ INLINE long
 gchar_get_ns(GEN gc)     { return lg(gchar_get_S(gc))-1; }
 INLINE long
 gchar_get_nm(GEN gc)     { return lg(gchar_get_basis(gc))-1; }
+INLINE GEN
+gchar_get_m0(GEN gc)     { return gel(gc, 10); }
+INLINE GEN
+gchar_get_u0(GEN gc)     { return gel(gc, 11); }
+INLINE void
+gchar_set_basis(GEN gc, GEN m_inv)  { gel(gc, 1) = m_inv; }
+INLINE void
+gchar_set_bnf(GEN gc, GEN bnf)      { gel(gc, 2) = bnf; }
+INLINE void
+gchar_set_nalg(GEN gc, long ncm)    { gel(gc, 7)[4] = ncm; }
+INLINE void
+gchar_set_cyc(GEN gc, GEN cyc)      { gel(gc, 8) = cyc; }
+INLINE void
+gchar_set_HUUi(GEN gc, GEN hnf, GEN U, GEN Ui) { gel(gc, 9) = mkvec3(hnf, U, Ui); }
+INLINE void
+gchar_set_m0(GEN gc, GEN m0)     { gel(gc, 10) = m0; }
+INLINE void
+gchar_set_u0(GEN gc, GEN u0)     { gel(gc, 11) = u0; }
 
 INLINE GEN
 bid_get_mod(GEN bid) { return gel(bid,1); }
