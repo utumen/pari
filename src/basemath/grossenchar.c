@@ -435,7 +435,7 @@ gchar_mat_dual(GEN mm, long ns, long nc, long r1, long r2, long nm, GEN cm)
 GEN gchar_hnfreduce_shallow(GEN gc, GEN cm, long prec);
 void gchar_snfbasis_shallow(GEN gc, GEN rel);
 void gcharmat_tinverse(GEN gc, GEN m, long prec);
-GEN gcharmatnewprec_shallow(GEN gc, GEN u0, long prec);
+GEN gcharmatnewprec_shallow(GEN gc, long prec);
 
   GEN
 gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
@@ -548,9 +548,8 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 
   /* C) compute snf basis of torsion subgroup */
 
-  /* FIXME: remove from previous function */
-  //rel = gtrans(matslice(m, 1, ns+nc, 1, ns+nc));
-  //gchar_snfbasis_shallow(gc, rel);
+  rel = gtrans(matslice(m, 1, ns+nc, 1, ns+nc));
+  gchar_snfbasis_shallow(gc, rel);
 
   /* D) transpose inverse m_inv = (m0*u)~^-1 (may increase precision) */
 
@@ -564,7 +563,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 GEN
 gchar_hnfreduce_shallow(GEN gc, GEN cm, long prec)
 {
-    GEN bnf, u, u0, m, m0, rel;
+    GEN bnf, u, u0, m, m0;
     long order, r1, r2, ns, nc, n, nf, nm, ncm = 0;
 
     bnf = gchar_get_bnf(gc);
@@ -604,11 +603,6 @@ gchar_hnfreduce_shallow(GEN gc, GEN cm, long prec)
     setlg(u0, nm);
     if (DEBUGLEVEL>2) { pari_printf("remove last col ->"); outmat(m); }
 
-    /* keep matrix of relations */
-    /* FIXME: we can do it out of this function */
-    rel = gtrans(matslice(m, 1, ns+nc, 1, ns+nc));
-    gchar_snfbasis_shallow(gc, rel);
-
     if (cm)
     {
       GEN v, Nargs;
@@ -624,9 +618,12 @@ gchar_hnfreduce_shallow(GEN gc, GEN cm, long prec)
       u0 = gmul(u0, u); m = gmul(m, u);
       if (DEBUGLEVEL>2) { pari_printf("after cm reduction ->"); outmat(m); }
     }
-    gchar_set_u0(gc, u0);
 
     /* apply LLL on Lambda_m, may need to increase prec */
+
+    gchar_set_nalg(gc, ncm);
+    gchar_set_u0(gc, u0);
+
     if (r1 + r2 - 1 > 0) {
       GEN u = NULL;
       while (1)
@@ -636,14 +633,13 @@ gchar_hnfreduce_shallow(GEN gc, GEN cm, long prec)
            break;
          prec = precdbl(prec);
          /* recompute m0 * u0 to higher prec */
-         m = gcharmatnewprec_shallow(gc, u0, prec);
+         m = gcharmatnewprec_shallow(gc, prec);
       }
       u0 = gmul(u0, u); m = gmul(m, u);
     }
 
     if (DEBUGLEVEL>1) { pari_printf("after LLL reduction ->"); outmat(m); }
 
-    gchar_set_nalg(gc, ncm);
     gchar_set_u0(gc, u0);
 
     return m;
@@ -688,7 +684,7 @@ gchar_snfbasis_shallow(GEN gc, GEN rel)
 void
 gcharmat_tinverse(GEN gc, GEN m, long prec)
 {
-  GEN bnf, u0, m_inv;
+  GEN bnf, m_inv;
   long k, n, r1, r2, ns, nc, ncm, nm, bitprec_target = prec2nbits(prec);
   long bitprec = prec2nbits(prec);
 
@@ -738,9 +734,8 @@ gcharmat_tinverse(GEN gc, GEN m, long prec)
     }
 
     prec = precdbl(prec);
-    u0 = gchar_get_u0(gc);
     /* recompute m0 * u0 to higher prec */
-    m = gcharmatnewprec_shallow(gc, u0, prec);
+    m = gcharmatnewprec_shallow(gc, prec);
   }
 
   /* clean rationals */
@@ -784,11 +779,11 @@ vaffect_shallow(GEN x, long i0, GEN y)
     gel(x, i+i0) = gel(y, i);
 }
 
-/* u the base change, return m0 * u. FIXME: can safely use u0 from gc */
+/* u0 the base change, return m0 * u0 */
 GEN
-gcharmatnewprec_shallow(GEN gc, GEN u0, long prec)
+gcharmatnewprec_shallow(GEN gc, long prec)
 {
-    GEN bnf, m0, sunits, fu, c;
+    GEN bnf, m0, u0, sunits, fu, c;
     long k, ns, nc, nf;
     ns = gchar_get_ns(gc);
     nc = gchar_get_nc(gc);
@@ -798,7 +793,7 @@ gcharmatnewprec_shallow(GEN gc, GEN u0, long prec)
     fu = bnf_get_fu(bnf);
 
     m0 = gchar_get_m0(gc);
-    // u0 = gchar_get_u0(gc);
+    u0 = gchar_get_u0(gc);
 
     /* TODO: see how to return bnf */
     if (DEBUGLEVEL) pari_warn(warnprec,"gcharinit",prec);
@@ -822,12 +817,11 @@ GEN
 gcharnewprec(GEN gc, long prec)
 {
   pari_sp av = avma;
-  GEN m, u0;
+  GEN m;
 
   /* recompute only bnf and m */
   gc = gcopy(gc);
-  u0 = gchar_get_u0(gc);
-  m = gcharmatnewprec_shallow(gc, u0, prec);
+  m = gcharmatnewprec_shallow(gc, prec);
   gcharmat_tinverse(gc, m, prec);
 
   return gerepilecopy(av, gc);
