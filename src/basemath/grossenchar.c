@@ -530,6 +530,8 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
     gel(m, ns+nf+nc+1+k) = C;
   }
 
+  pari_printf("m0 in gcharinit\n"); outmat(m);
+
   m0 = m;
   u0 = gen_0;
   rel = U = Ui = gen_0;
@@ -578,7 +580,7 @@ gchar_hnfreduce_shallow(GEN gc, GEN cm, long prec)
 
     m0 = gchar_get_m0(gc);
     u0 = matid(nm);
-    m = m0;
+    m = gcopy(m0); /* keep m unchanged */
 
     if (DEBUGLEVEL>1) { pari_printf("matrix m ="); outmat(gcopy(m)); }
 
@@ -602,6 +604,8 @@ gchar_hnfreduce_shallow(GEN gc, GEN cm, long prec)
     setlg(m, nm);
     setlg(u0, nm);
     if (DEBUGLEVEL>2) { pari_printf("remove last col ->"); outmat(m); }
+
+    pari_printf("before cm, lg--\n"); outmat(m); outmat(u0);
 
     if (cm)
     {
@@ -717,20 +721,20 @@ gcharmat_tinverse(GEN gc, GEN m, long prec)
     if (m_inv)
     {
 
-    if (DEBUGLEVEL>1) { pari_printf("inverse: %Ps\n",m_inv);}
+      if (DEBUGLEVEL>1) { pari_printf("inverse: %Ps\n",m_inv);}
 
-    /* remove v0 */
-    m_inv = ncm ? vecsplice(m_inv, nm) : vecsplice(m_inv, nm-r2);
-    if (DEBUGLEVEL>1) { pari_printf("v0 removed"); outmat(m_inv); }
+      /* remove v0 */
+      m_inv = ncm ? vecsplice(m_inv, nm) : vecsplice(m_inv, nm-r2);
+      if (DEBUGLEVEL>1) { pari_printf("v0 removed"); outmat(m_inv); }
 
-    m_inv = gtrans(m_inv);
+      m_inv = gtrans(m_inv);
 
-    /* enough precision? */
-    /* |B - A^(-1)| << |B|.|Id-B*A| */
+      /* enough precision? */
+      /* |B - A^(-1)| << |B|.|Id-B*A| */
 
-    if (expo(gnorml2(m_inv)) + expo(gnorml2(gsub(gmul(m_inv, m),gen_1)))
-        + expu(lg(m)) <= -bitprec_target)
-      break;
+      if (expo(gnorml2(m_inv)) + expo(gnorml2(gsub(gmul(m_inv, m),gen_1)))
+          + expu(lg(m)) <= -bitprec_target)
+        break;
     }
 
     prec = precdbl(prec);
@@ -808,7 +812,7 @@ gcharmatnewprec_shallow(GEN gc, long prec)
       vaffect_shallow(gel(m0,ns+k), ns+nc, nfembedlog(bnf,gel(fu,k), prec));
 
     gchar_set_bnf(gc, bnf);
-    gchar_set_m0(gc, m0);
+    gchar_set_m0(gc, m0); /* no need, shallow */
 
     return gmul(m0, u0);
 }
@@ -822,6 +826,7 @@ gcharnewprec(GEN gc, long prec)
   /* recompute only bnf and m */
   gc = gcopy(gc);
   m = gcharmatnewprec_shallow(gc, prec);
+  if (DEBUGLEVEL>2) { pari_printf("m0*u0 recomputed ->"); outmat(m); }
   gcharmat_tinverse(gc, m, prec);
 
   return gerepilecopy(av, gc);
