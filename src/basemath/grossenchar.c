@@ -530,8 +530,6 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
     gel(m, ns+nf+nc+1+k) = C;
   }
 
-  pari_printf("m0 in gcharinit\n"); outmat(m);
-
   m0 = m;
   u0 = gen_0;
   rel = U = Ui = gen_0;
@@ -604,8 +602,6 @@ gchar_hnfreduce_shallow(GEN gc, GEN cm, long prec)
     setlg(m, nm);
     setlg(u0, nm);
     if (DEBUGLEVEL>2) { pari_printf("remove last col ->"); outmat(m); }
-
-    pari_printf("before cm, lg--\n"); outmat(m); outmat(u0);
 
     if (cm)
     {

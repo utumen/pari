@@ -60,6 +60,7 @@ Doc: $\var{bnf}$ being a number field output by \kbd{bnfinit} (including
  Specifically, a character \kbd{chi} in SNF basis has coordinates
  \kbd{chi*Ui} in internal basis (the rows of $\var{g}[1]$).
 
- $\var{g}[10]=0$ is no longer used.
+ $\var{g}[10]=m$ is the matrix of $\cal{L}(u)$ for all S-units $u$.
 
- $\var{g}[11]$ is no longer used.
+ $\var{g}[11]=u$ is an integral base change matrix such that $\var{g}[1]$
+ corresponds to $(mu)^{-1}$.
