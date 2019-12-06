@@ -142,8 +142,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define USE_LLL_BASIS
 #define DEBUG_MODE
 */
-#define MODULAR_CALCULATION
 #define EDIFF_BER
+#define DEBUG_MODE
 
 #define onevec(x) const_vec(x,gen_1)
 #define cyc_mul(x, y, n) ZX_mod_Xnm1(ZX_mul(x, y), n)
@@ -173,30 +173,6 @@ pol_zero(long n) {
   for (i = 2; i < n; i++) gel(p, i) = gen_0;  
   return p;
 }
-
-#ifndef MODULAR_CALCULATION
-/* R : sorted t_VEC of t_REAL
-*  x : t_REAL
-*  return R[i] nearest to x */
-static GEN
-nearr(GEN R, GEN x)
-{
-  long n = lg(R)-1, low = 0, high = n-1, mid, min = -1;
-  GEN min_diff = itor(gen_1, lg(gel(R, 1))), diff, adiff;
-  while(low<=high)
-  {
-   mid = (low+high)>>1;
-   if(equalrr(x, gel(R, 1+mid))) return gel(R, 1+mid);
-   diff = subrr(x, gel(R, 1+mid));
-   adiff = absr(diff);
-   if(cmprr(adiff, min_diff)<0) {min = mid;min_diff = adiff;}
-   if(cmprs(diff, 0)<0) high = mid-1;
-   else low = mid+1;
-  }
-  if(min<0) pari_err(e_MISC,"nearr");
-  return gel(R, 1+min);
-}
-#endif
 
 /* return NULL if A mod el does not exist */
 static GEN
@@ -1477,10 +1453,11 @@ get_xi_1(GEN Chi, GEN Gam, long p, long f, long n, long d)
 static GEN
 Xi_conj(GEN x, long k, long d, long pn, GEN MinPol2, GEN pm)
 {
-  long i, deg = degpol(x);GEN y = pol_zero(pn);
+  long i, deg = degpol(x);GEN y = cgetg(deg+3, t_POL);
+  y[1] = evalsigne(1) | evalvarn(0);
   for(i=0;i<=deg;i++)
     gel(y, 2+i) = FpX_rem(ber_conj(gel(x, 2+i), k, d), MinPol2, pm);
-  return ZXX_renormalize(y, pn+2);
+  return ZXX_renormalize(y, deg+3);
 }
 
 /* f==p. return p^(n+1)*xi. */
@@ -1997,65 +1974,6 @@ chk_el_real_f(GEN K, ulong p, ulong d_pow, ulong el, ulong j0)
   return flag?1:0;
 }
 
-#ifndef MODULAR_CALCULATION
-/*
-*  theta[1+i] = i-th conj of theta = Tr_{Q(zeta_f)/K}(zeta_f).
-*/
-static GEN
-theta_approx(GEN K, long prec)
-{
-  pari_sp av = avma;
-  GEN H1 = gel(K, 1), H1data = gel(H1, 2), H = gel(H1, 3);
-  long d_K = H1data[1], f = H1data[2], h = H1data[3], g_K = H1data[5];
-  GEN theta = cgetg(d_K+1, t_VEC), vz_f = grootsof1(f, prec);
-  long i, j, g = 1, h2 = h>>1;
-
-  for(i=1;i<=d_K;i++)
-  {
-    GEN x = real_0(prec);
-    for(j=1;j<=h2;j++)
-    {
-      GEN z = gmael(vz_f, 1+Fl_mul(H[j], g, f), 1);
-      x = addrr(x, z);
-    }
-    gel(theta, i) = shiftr(x, 1);
-    g = Fl_mul(g, g_K, f);
-  }
-  return gerepilecopy(av, theta);
-}
-
-static long
-check_prec(GEN T)
-{
-  long i, l=lg(T);
-  for(i=2;i<l;i++)
-  {
-    GEN z = gel(T, i);
-    if(typ(z) == t_INT) continue;
-    if(expo(z)>(lg(z)-2)*BITS_IN_LONG) return 0; /* insufficient precision */
-    if(300+expo(subri(z, roundr(z)))>0) return 0; /* err > 1/10^100 */
-  }
-  return 1;
-}
-
-static GEN
-polish_roots(GEN Roots, GEN T, long prec)
-{
-  pari_sp av = avma;
-  long i, j, n, oldprec = lg(gel(Roots, 1)), d=degpol(T);
-  GEN Roots2 = cgetg(d+1, t_VEC), T2 = RgX_deriv(T);
-
-  for(n=1;oldprec<prec;n++) oldprec<<=1;
-  for(i=1;i<=d;i++)
-  {
-    GEN z = rtor(gel(Roots, i), prec);
-    for(j=0;j<n;j++) z = subrr(z, divrr(poleval(T, z), poleval(T2, z)));
-    gel(Roots2, i) = z;
-  }
-  return gerepilecopy(av, Roots2);
-}
-#endif
-
 /*
 *  For a cyclic field K contained in Q(zeta_f),
 *  computes minimal polynomial T of theta=Tr_{Q(zeta_f)/K}(zeta_f) over Q
@@ -2064,7 +1982,6 @@ polish_roots(GEN Roots, GEN T, long prec)
 *  Perhaps same as galoissubcyclo, but we need conjugates of theta with
 *  specified galois action.
 */
-#ifdef MODULAR_CALCULATION
 static GEN
 minpol_theta(GEN K)
 {
@@ -2073,30 +1990,6 @@ minpol_theta(GEN K)
 
   return galoissubcyclo(utoi(f), HH, 0, 0);
 }
-#else
-static GEN
-minpol_theta(GEN K)
-{
-  pari_sp av = avma;
-  long i, l, prec;GEN Roots, Roots2, T, T2;
-  pari_timer ti;
-
-  if (DEBUGLEVEL >= 6) timer_start(&ti);
-  for(prec=10;prec;prec<<=1)
-  {
-    Roots = theta_approx(K, prec);
-    T = roots_to_pol_r1(Roots, 0, lg(Roots)-1);
-    if(check_prec(T)) break;
-  }
-  l = lg(T);
-  T2 = cgetg(l, t_POL);T2[1] = evalsigne(1) | evalvarn(0);
-  for(i=2;i<l;i++) gel(T2, i) = mpround(gel(T, i));
-  prec<<=1;
-  Roots2 = polish_roots(Roots, T2, prec);
-  if (DEBUGLEVEL >= 6) timer_printf(&ti, "minpol_theta:prec=%ld",prec);
-  return gerepilecopy(av, mkvec3(utoi(prec), Roots2, T2));
-}
-#endif
 
 /* extracted from mftrace.c */
 static GEN
@@ -2155,27 +2048,6 @@ vec_to_col(GEN z)
   return z;
 }
 
-#ifndef MODULAR_CALCULATION
-static long
-xi_approx_pre(GEN K)
-{
-  pari_sp av = avma;
-  long prec = DEFAULTPREC;
-  GEN H1 = gel(K, 1), H1data = gel(H1, 2), H = gel(H1, 3);
-  long f = H1data[2], h = H1data[3], h2 = h>>1, i, e;
-  GEN vz_f = grootsof1(f, prec), z = real_1(prec);
-
-  for(i=1;i<=h2;i++)
-    z = mulrr(z, shiftr(subsr(1, gmael(vz_f, 1+H[i], 1)), 1));
-  z = absr(z);
-  if(cmprs(z, 1)<0) z = invr(z);
-  e = (3*expo(z))/BITS_IN_LONG;
-  avma = av;
-  return (e<DEFAULTPREC)?DEFAULTPREC:e;
-}
-#endif
-
-#ifdef MODULAR_CALCULATION
 static ulong
 next_el_f(ulong el, ulong f)
 {
@@ -2349,42 +2221,6 @@ get_Xi(GEN K, GEN tInvA, long flag)
   Xi = nmV_chinese_center(XI, EL, &M);
   return gerepilecopy(av, Xi);
 }
-#else
-static GEN
-get_Xi(GEN K, GEN InvA, GEN T0, long flag)
-{
-  pari_sp av = avma;
-  GEN H1data = gmael(K, 1, 2);long d_K = H1data[1];
-  GEN Roots = gel(T0, 2), T = gel(T0, 3);
-  GEN R = cgetg(d_K+1, t_MAT), Xi = cgetg(d_K+1, t_MAT);
-  GEN InvV, xi, y, z = cgetg(d_K+1, t_VEC);
-  long i, j, prec, newprec, oldprec = itou(gel(T0, 1));
-
-  newprec = xi_approx_pre(K);
-  if(oldprec<newprec)
-  {
-    Roots = polish_roots(Roots, T, newprec);
-    prec = newprec;
-  }
-  else
-    prec = oldprec;
-  for(i=1;i<=d_K;i++) gel(R, i) = vec_to_col(gpowers(gel(Roots, i), d_K-1));
-  InvV = RgM_mul(InvA, RgM_inv(gtrans(R)));
-  xi = xi_approx(K, prec);
-  for(i=0;i<d_K;i++)
-  {
-    for(j=0;j<d_K;j++) gel(z, 1+j) = gel(xi, 1+(i+j)%d_K);
-    y = RgM_RgC_mul(InvV, z);
-    gel(Xi, 1+i) = cgetg(d_K+1, t_COL);
-    for(j=1;j<=d_K;j++) gmael(Xi, 1+i, j) = roundr(gel(y, j));
-  }
-  Xi = gtrans(Xi);
-#ifdef DEBUG_MODE
-  if(flag&DEBUG_BIT) err_printf("Xi[1]=%Ps\n",gel(Xi, 1));
-#endif
-  return gerepilecopy(av, Xi);
-}
-#endif
 
 /*
 *  K is a cyclic field of conductor f with degree d=d_K
@@ -2398,11 +2234,7 @@ static GEN
 xi_data_basis(GEN K, long flag)
 {
   pari_sp av = avma;
-#ifdef MODULAR_CALCULATION
   GEN T = minpol_theta(K);
-#else
-  GEN T0 = minpol_theta(K), T = gel(T0, 3);
-#endif
   GEN InvA, A, M, Xi;
   pari_timer ti;
   if (DEBUGLEVEL >= 6) timer_start(&ti);
@@ -2416,11 +2248,7 @@ xi_data_basis(GEN K, long flag)
   M = gmael(A, 1, 1);
   if(!equali1(M)) A = RgM_Rg_div(A, M);
   InvA = RgM_inv(A);
-#ifdef MODULAR_CALCULATION
   Xi = get_Xi(K, gtrans(InvA), flag);
-#else
-  Xi = get_Xi(K, InvA, T0, flag);
-#endif
   if (DEBUGLEVEL >= 6) timer_printf(&ti, "xi_data_basis");
   return gerepilecopy(av, mkvec4(T, B, gtrans(A), Xi));
 }
@@ -2475,7 +2303,6 @@ chk_el_real_basis(GEN K, long p, long d_pow, long el, long j0, long flag)
   return found ? 1 : 0;
 }
 
-#ifdef MODULAR_CALCULATION
 static GEN
 bound_pol_xi(GEN K)
 {
@@ -2539,58 +2366,6 @@ find_conj_el(GEN K, GEN pol)
   avma = av;
   return k;
 }
-#else
-static GEN
-minpol_xi(GEN K, long flag)
-{
-  pari_sp av = avma;
-  GEN H1 = gel(K, 1), H1data = gel(H1, 2);
-  long d = H1data[1], l = d+3, i, prec;
-  GEN Roots, Roots2, T, T2;
-
-  /*
-  for(prec=xi_approx_pre(K);prec;prec<<=1)
-  */
-  for(prec=10;prec;prec<<=1)
-  {
-    Roots = xi_approx(K, prec);
-    T = roots_to_pol_r1(Roots, 0, lg(Roots)-1);
-    if(check_prec(T)) break;
-  }
-  T2 = cgetg(l, t_POL);T2[1] = evalsigne(1) | evalvarn(0);
-  for(i=2;i<l;i++) gel(T2, i) = mpround(gel(T, i));
-  prec<<=1;
-  Roots2 = polish_roots(Roots, T2, prec);
-#ifdef DEBUG_MODE
-  if(flag&DEBUG_BIT) err_printf("prec=%ld\nT[x]=%Ps\n", prec, T2);
-#endif
-  return gerepilecopy(av, mkvec2(Roots2, T2));
-}
-
-static long
-find_conj_approx(GEN R, GEN T, GEN pol, long d_K)
-{
-  pari_sp av = avma;
-  long i, min_i = -1, prec, prec_xi = lg(gel(R, 1));
-  GEN R2, x1, x2, min;
-
-  prec = (expo(gsupnorm(R, 0))*d_K*1.2)/BITS_IN_LONG;
-  if(prec_xi < prec) R = polish_roots(R, T, prec);
-  R2 = sort(R);
-  x1 = gel(R, 1); x2 = gel(R, 2);min = itor(gen_1, lg(gel(R, 1)));
-  for(i=1;i<=d_K;i++)
-  {
-    GEN z;
-    x1 = RgX_Rg_eval_bk(pol, x1);
-    x1 = nearr(R2, x1);
-    z = absr(subrr(x1, x2));
-    if(cmprr(z, min)<0) {min_i = i;min = z;}
-  }
-  if(min_i < 0) pari_err(e_MISC,"find_conj_approx");
-  avma = av;
-  return min_i;
-}
-#endif
 
 /*
 *  G = H_1*H_2*...*H_m is cyclic of order n, H_i=<perms[i]>
@@ -2628,19 +2403,12 @@ xi_data_galois(GEN K, long flag)
 {
   pari_sp av = avma;
   GEN H1data = gmael(K, 1, 2);
-#ifndef MODULAR_CALCULATION
-  GEN P, R;
-#endif
   GEN T, G, perms, perm, pol, pol2;
   long k, d_K = H1data[1];
   pari_timer ti;
 
   if (DEBUGLEVEL >= 6) timer_start(&ti);
-#ifdef MODULAR_CALCULATION
   T = minpol_xi(K, flag);
-#else
-  P = minpol_xi(K, flag);R = gel(P, 1);T = gel(P, 2);
-#endif
   if (DEBUGLEVEL >= 6) timer_printf(&ti, "minpol_xi");
   if (DEBUGLEVEL >= 6) timer_start(&ti);
   G = galoisinit(T, NULL);
@@ -2651,11 +2419,7 @@ xi_data_galois(GEN K, long flag)
   pol = galoispermtopol(G, perm);
   if (DEBUGLEVEL >= 6) timer_printf(&ti, "galoispermtopol");
   if (DEBUGLEVEL >= 6) timer_start(&ti);
-#ifdef MODULAR_CALCULATION
   k = find_conj_el(K, pol);
-#else
-  k = find_conj_approx(R, T, pol, d_K);
-#endif
   if (DEBUGLEVEL >= 6) timer_printf(&ti,"find_conj");
   pol2 = galoispermtopol(G, perm_pow(perm, k));
   return gerepilecopy(av, mkvec2(T, pol2));
@@ -4684,8 +4448,8 @@ ber_norm_with_val(GEN x, ulong n, ulong p, ulong e)
 {
   pari_sp av = avma;
   long i, j, r, val, degx, pe = upowuu(p, e), d = n*pe;
-  GEN y, z, gr, gen;
-  y = pol_zero(pe);
+  GEN z, gr, gen, y = cgetg(pe+2, t_POL);
+  y[1] = evalsigne(1) | evalvarn(0);
   z = znstar_subgr(n, pe);
   gr = gel(z, 1);gen = gel(z, 2);r = lg(gr)-1;
   for(i=1;i<=r;i++)
@@ -4706,7 +4470,7 @@ ber_norm_with_val(GEN x, ulong n, ulong p, ulong e)
     else if(degpol(z)==0) gel(y, 2+j) = gel(z, 2);
     else pari_err(e_MISC,"ber_norm_subgr");
   }
-  y = ZX_renormalize(y, 2+pe);
+  y = ZX_renormalize(y, pe+2);
   if(e>1) y = ZX_rem(y, polcyclo(pe, 0));
   val = ZX_p_val(y, p, e);
   avma = av;
