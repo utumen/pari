@@ -91,10 +91,9 @@ Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
  If $\chi(p)\ne 1$ and $e_n-e_{n-1}<\varphi(p^n)$
  for some $n\geq 1$, then we have $\lambda_p(F)=e_n-e_{n-1}$.
  When $\chi(p)\ne 0$, there is an algorithm of Gold
- (Pasific J. Math. vol.40 (1972), pp.83--88) computing $e_n$ which is
- much faster than \kbd{subcycloh}. When $\chi(p)=0$, \kbd{subcycloiwasawa}
- computes $e_n$ using the Stickelberger element $\xi_n^{\chi}$ which is slower
- than Gold's algorithm but faster than \kbd{subcycloh}.
+ (Pasific J. Math. vol.40 (1972), pp.83--88) computing $e_n-e_{n-1}$
+ which is much faster than \kbd{subcycloh}.
+ When $\chi(p)=0$, we calculate $e_n-e_{n-1}$ using Bernoulli number.
  \bprog
  ? subcycloiwasawa(3,-1501391)
  time = 33 ms.
@@ -110,7 +109,7 @@ Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
  %3 = [14, [1, 3, 9, 23]]
  @eprog
  \noindent
- computes $e_n$ using the Stickelberger element for $F=\Q(\sqrt{-956238}\,)$.
+ computes $e_n$ using Bernoulli number for $F=\Q(\sqrt{-956238}\,)$.
  This shows $e_0=1,\,e_1=3,\,e_2=9,\,e_3=23$, $\lambda_3(F)=14$
  and $e_n=14n-19\;\;(n\geq 3)$.
 

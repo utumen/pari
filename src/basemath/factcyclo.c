@@ -315,17 +315,17 @@ gausspol(GEN T, GEN N, GEN p, ulong d, ulong f, ulong g)
 
 static ulong
 eulerphi_fact(GEN f)
-{     
+{
   GEN P = gel(f,1), E = gel(f,2);
-  long i, m = 1, l = lg(P); 
+  long i, m = 1, l = lg(P);
   for (i = 1; i < l; i++)
-  {  
+  {
     ulong p = mael(P,i,2), e = mael(E,i,2);
     if (!e) continue;
     if (p == 2)
     { if (e > 1) m <<= e-1; }
     else
-    { 
+    {
       m *= (p-1);
       if (e > 1) m *= upowuu(p, e-1);
     }
@@ -566,7 +566,7 @@ Flx_factcyclo_gen(ulong n, ulong p, ulong m)
   pari_timer ti;
 
   d = order_f_x(n, pmodn);nf = phin/d;
-  if (DEBUGLEVEL >= 6) err_printf("phi(%ld)=%ld*%ld\n", n, d, nf); 
+  if (DEBUGLEVEL >= 6) err_printf("phi(%ld)=%ld*%ld\n", n, d, nf);
   if(nf == 1) {GEN P = polcyclo(n, 0);retmkvec(ZX_to_Flx(P, p));}
   if(m!=1) m = nf;
 
@@ -622,7 +622,7 @@ Flx_factcyclo_newton(GEN N, ulong p, ulong m)
   long d, nf, r, s = 0, u = 1;
 
   d = order_f_x(el, pmodel);nf = phin/d;
-  if (DEBUGLEVEL >= 6) err_printf("phi(%ld)=%ld*%ld\n", n, d, nf); 
+  if (DEBUGLEVEL >= 6) err_printf("phi(%ld)=%ld*%ld\n", n, d, nf);
   if(nf == 1) {GEN P = polcyclo(n, 0);retmkvec(ZX_to_Flx(P, p));}
   for(y=p0;cmpiu(y,d)<=0;u++) y=muliu(y,p);  /* d < p^u */
 
@@ -638,7 +638,7 @@ Flx_factcyclo_newton(GEN N, ulong p, ulong m)
   pr = powuu(p, r);prs = powuu(p, r+s); /* Usually, r=0, s=1, pr=1, prs=p */
   F = r ? RgX_to_FpX(RgX_Rg_mul(F, pr), prs) : RgX_to_FpX(F, prs);
 #ifdef DEBUG
-  err_printf("Flx_factcyclo_newton:(r,s)=(%ld,%ld)\n",r,s); 
+  err_printf("Flx_factcyclo_newton:(r,s)=(%ld,%ld)\n",r,s);
 #endif
   pu = powuu(p, u);
   if(lgefint(pu)>3)  /* ULONG_MAX < p^u, probably not occur */
@@ -881,19 +881,6 @@ polx_FpXX(long v, long sv)
   gel(z,3) = pol_1(sv); return z;
 }
 
-static GEN
-ZXX_evalx0(GEN y)
-{
-  long i, l = lg(y);
-  GEN z = cgetg(l,t_POL); z[1] = y[1];
-  for(i=2; i<l; i++)
-  {
-    GEN yi = gel(y,i);
-    gel(z,i) = typ(yi)==t_INT? yi: constant_coeff(yi);
-  }
-  return ZX_renormalize(z,l); 
-}
-
 /*
 *  gcd(n1,n2)=1, d = lcm(d1,d2), nf = phi(n1)*phi(n2)/d.
 *  phi(n1) = d1*nf1, phi(n2) = d2*nf2.
@@ -949,7 +936,7 @@ FpX_factcyclo_gen(long n, GEN p, long m)
   long i, j, d, nf, pmodn = umodiu(p, n), phin = eulerphi_fact(fa);
 
   d = order_f_x(n, pmodn);nf = phin/d;
-  if (DEBUGLEVEL >= 6) err_printf("phi(%lu)=%lu*%lu\n", n, d, nf); 
+  if (DEBUGLEVEL >= 6) err_printf("phi(%lu)=%lu*%lu\n", n, d, nf);
   if(nf == 1) {GEN P = polcyclo(n, 0);retmkvec(FpX_red(P, p));}
   if(m!=1) m = nf;
 
@@ -1002,7 +989,7 @@ FpX_factcyclo_newton(GEN N, GEN p, ulong m)
   long d, nf, r, s = 0, u = 1;
 
   d = order_f_x(el, pmodel);nf = phin/d;
-  if (DEBUGLEVEL >= 6) err_printf("phi(%lu)=%lu*%lu\n", n, d, nf); 
+  if (DEBUGLEVEL >= 6) err_printf("phi(%lu)=%lu*%lu\n", n, d, nf);
   if(nf == 1) {GEN P = polcyclo(n, 0);retmkvec(FpX_red(P, p));}
   for(y=p;cmpiu(y,d)<=0;u++) y=mulii(y,p);  /* d < p^u */
   if(m!=1) m = nf;
@@ -1252,7 +1239,7 @@ gausspol5(GEN F0, GEN T, GEN N, GEN p, ulong d, ulong f, ulong g)
     G = get_G(n, p, d, f, g, el, k, d0);
     G2 = gel(G, 1);M2 = gel(G, 2);el = itou(gel(G, 3));
     G2 = ZX_chinese_center(G1, M1, G2, M2);M2 = mulii(M1, M2);
-     pari_printf("(k1,k,k2)=(%ld,%ld,%ld)\n",(k*(k-1))/2,k,(k*(k+1))/2); 
+     pari_printf("(k1,k,k2)=(%ld,%ld,%ld)\n",(k*(k-1))/2,k,(k*(k+1))/2);
     if(RgX_equal(G1, G2)==1) break;
     G1 = G2;M1 = M2;
   }
@@ -1275,7 +1262,7 @@ gausspol6(GEN F0, GEN T, GEN N, GEN p, ulong d, ulong f, ulong g)
 
   if (DEBUGLEVEL >= 6) timer_start(&ti);
   bound = bound_G(n, d, f, p, g, d0)/(BITS_IN_HALFULONG-1)+2;
-  pari_printf("bound=%ld %ld\n",logint(d0, gen_2)/31+1,bound); 
+  pari_printf("bound=%ld %ld\n",logint(d0, gen_2)/31+1,bound);
   el = start_el_n(n);
   G1 = gel(get_G(n, p, d, f, g, el, bound, d0), 1);
   F1 = RgX_Rg_div(G1, d0);
