@@ -1,9 +1,11 @@
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 
 Done for version 2.11.3 (released 1/12/2019):
+[last column crossreferences current development release 2.12.1]
   Fixed
 
 Done for version 2.11.2 (released 12/05/2019):
+[last column crossreferences current development release 2.12.0]
   Fixed
       1- make ellheight(E, torsion point) return an exact 0 [#2109]       [F45]
 BA    2- hyperellcharpoly: wrong results over Z/3Z                        [F46]
@@ -58,6 +60,7 @@ BA   39- [a,b]=a could lead to memory corruption                          [F91]
      46- nfgcd called ZX_resultant(a,T) with typ(a) == t_INT             [F100]
 
 Done for version 2.11.1 (released 1/12/2018):
+[last column crossreferences current development release 2.12.0]
   Fixed
       1- heap-buffer-overflow in init_prefix [readline]                    [F4]
       2- mfsplit(mf,,flag) could return uninitialized objects => SEGV      [F5]
