@@ -141,7 +141,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define VECSMALL_CHI
 #define USE_LLL_BASIS
 #define DEBUG_MODE
-#define USE_FORPRIME
 */
 #define EDIFF_BER
 
@@ -1999,25 +1998,6 @@ xi_approx(GEN K, long prec)
   return gerepilecopy(av, xi);
 }
 
-#ifndef USE_FORPRIME
-static ulong
-next_el_f(ulong el, ulong f)
-{
-  if(f&1) f<<=1;
-  for(el+=f;uisprime(el)==0;el+=f);
-  return el;
-}
-
-static ulong
-start_el_f(ulong f)
-{
-  ulong el, MAXHLONG = 1L<<(BITS_IN_LONG-1);
-  el = (MAXHLONG/f)*f+1;
-  if((el&1)==0) el+=f;  /* if el is even, then f is odd */
-  return el+f+f;
-}
-#endif
-
 static GEN
 theta_xi_el(GEN K, ulong el)
 {
@@ -2162,30 +2142,18 @@ get_Xi(GEN K, GEN tInvA, long flag)
   pari_sp av = avma;
   GEN H1data = gmael(K, 1, 2), M0, M, XI, EL, Xi;
   ulong f = H1data[2], el, e, n, i;
+  forprime_t T0;
 
   M0 = bound_coeff_xi(K, tInvA);
   e = expo(M0)+1;n = e/(BITS_IN_LONG-1);n++;
   EL = cgetg(1+n, t_VECSMALL);
   XI = cgetg(1+n, t_VEC);
-#ifdef USE_FORPRIME
-  forprime_t T0;
-  u_forprime_init(&T0, ((1L<<(BITS_IN_LONG-1))/f)*f+1, ULONG_MAX);
-#else
-  el = start_el_f(f);
-#endif
+  u_forprime_arith_init(&T0, ULONG_MAX>>1, ULONG_MAX, 1, f);
 
   for(i=1;i<=n;i++)
   {
-#ifdef USE_FORPRIME
-    while((el = u_forprime_next(&T0))%f != 1);
-    while((Xi=Xi_el(K, tInvA, el))==NULL)
-    {
-      while((el = u_forprime_next(&T0))%f != 1);
-    }
-#else
-    el = next_el_f(el, f);
-    while((Xi=Xi_el(K, tInvA, el))==NULL) el = next_el_f(el, f);
-#endif
+    el = u_forprime_next(&T0);
+    while((Xi=Xi_el(K, tInvA, el))==NULL) el = u_forprime_next(&T0);
     gel(XI, i) = Xi;
     EL[i] = el;
   }
@@ -2293,24 +2261,16 @@ minpol_xi(GEN K, long flag)
   GEN H1 = gel(K, 1), H1data = gel(H1, 2);
   GEN T, M0, M, POL, EL;
   ulong f = H1data[2], el, e, n, i;
+  forprime_t T0;
 
   M0 = bound_pol_xi(K);
   e = expo(M0)+1;n = e/(BITS_IN_LONG-1);n++;
   EL = cgetg(1+n, t_VECSMALL);
   POL = cgetg(1+n, t_VEC);
-#ifdef USE_FORPRIME
-  forprime_t T0;
-  u_forprime_init(&T0, ((1L<<(BITS_IN_LONG-1))/f)*f+1, ULONG_MAX);
-#else
-  el = start_el_f(f);
-#endif
+  u_forprime_arith_init(&T0, ULONG_MAX>>1, ULONG_MAX, 1, f);
   for(i=1;i<=n;i++)
   {
-#ifdef USE_FORPRIME
-    while((el = u_forprime_next(&T0))%f != 1);
-#else
-    el = next_el_f(el, f);
-#endif
+    el = u_forprime_next(&T0);
     gel(POL, i) = pol_xi_el(K, el);
     EL[i] = el;
   }
