@@ -4752,10 +4752,10 @@ void    pari_mt_close(void);
 GEN     subcyclopclgp(GEN p, GEN f, GEN H, long flag);
 GEN     subcycloiwasawa(GEN p, GEN fH, GEN n, long flag);
 GEN     subcycloh(GEN f, GEN H, GEN p, long flag, long prec);
-GEN	ele2gen(GEN H, long flag);
-GEN	Flx_factcyclo(ulong n, ulong p, ulong m);
-GEN	FpX_factcyclo(ulong n, GEN p, ulong m);
-GEN	factcyclo(long n, GEN p, long m, long v, long flag);
+GEN     ele2gen(GEN H, long flag);
+GEN     Flx_factcyclo(ulong n, ulong p, ulong m);
+GEN     FpX_factcyclo(ulong n, GEN p, ulong m);
+GEN     factcyclo(long n, GEN p, long m, long v, long flag);
 
 /* plotport.c */
 

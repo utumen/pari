@@ -91,7 +91,7 @@ Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
  If $\chi(p)\ne 1$ and $e_n-e_{n-1}<\varphi(p^n)$
  for some $n\geq 1$, then we have $\lambda_p(F)=e_n-e_{n-1}$.
  When $\chi(p)\ne 0$, there is an algorithm of Gold
- (Pasific J. Math. vol.40 (1972), pp.83--88) computing $e_n-e_{n-1}$
+ (Pacific J. Math. vol.40 (1972), pp.83--88) computing $e_n-e_{n-1}$
  which is much faster than \kbd{subcycloh}.
  When $\chi(p)=0$, we calculate $e_n-e_{n-1}$ using Bernoulli number.
  \bprog
