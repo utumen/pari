@@ -2005,7 +2005,9 @@ theta_add_polar_part(GEN S, GEN R, GEN t, long prec)
   return S;
 }
 
-static long
+static GEN lfuncheckfeq_raw(GEN lmisc, GEN t0, long bitprec);
+
+static GEN
 lfuncheckfeq_i(GEN theta, GEN thetad, GEN t0, GEN t0i, long bitprec)
 {
   GEN ldata = linit_get_ldata(theta);
@@ -2029,7 +2031,7 @@ lfuncheckfeq_i(GEN theta, GEN thetad, GEN t0, GEN t0i, long bitprec)
            (artificial) query [e.g. lfuncheckfeq(t_POL)] */
         GEN T = gel(ldata_get_an(ldata), 2);
         GEN L = lfunzetakinit(T,zerovec(3),0,0,bitprec);
-        return lfuncheckfeq(L,t0,bitprec);
+        return lfuncheckfeq_raw(L,t0,bitprec);
       }
       v = lfunrootres(theta, bitprec);
       r = gel(v,1);
@@ -2045,26 +2047,26 @@ lfuncheckfeq_i(GEN theta, GEN thetad, GEN t0, GEN t0i, long bitprec)
   if (gequal0(eno)) eno = lfunrootno(theta, bitprec);
   w = gsubvec(w, eno);
   if (thetad) w = gdivvec(w, eno); /* |eno| may be large in non-dual case */
-  return gexpo(w);
+  return w;
 }
 
 /* Check whether the coefficients, conductor, weight, polar part and root
  * number are compatible with the functional equation at t0 and 1/t0.
  * Different from lfunrootres. */
-long
-lfuncheckfeq(GEN lmisc, GEN t0, long bitprec)
+static GEN
+lfuncheckfeq_raw(GEN lmisc, GEN t0, long bitprec)
 {
   GEN ldata, theta, thetad, t0i;
-  pari_sp av;
 
   if (is_linit(lmisc) && linit_get_type(lmisc)==t_LDESC_PRODUCT)
   {
     GEN v = lfunprod_get_fact(linit_get_tech(lmisc)), F = gel(v,1);
-    long i, b = -bitprec, l = lg(F);
-    for (i = 1; i < l; i++) b = maxss(b, lfuncheckfeq(gel(F,i), t0, bitprec));
+    long i, l = lg(F);
+    GEN b = cgetg(l, t_VEC);
+    for (i = 1; i < l; i++)
+      gel(b, i) = lfuncheckfeq_raw(gel(F,i), t0, bitprec);
     return b;
   }
-  av = avma;
   if (!t0)
   { /* ~Pi/3 + I/7, some random complex number */
     t0 = mkcomplex(sstoQ(355,339), sstoQ(1,7));
@@ -2076,7 +2078,14 @@ lfuncheckfeq(GEN lmisc, GEN t0, long bitprec)
   theta = lfunthetacheckinit(lmisc, t0i, 0, bitprec);
   ldata = linit_get_ldata(theta);
   thetad = theta_dual(theta, ldata_get_dual(ldata));
-  return gc_long(av, lfuncheckfeq_i(theta, thetad, t0, t0i, bitprec));
+  return lfuncheckfeq_i(theta, thetad, t0, t0i, bitprec);
+}
+
+long
+lfuncheckfeq(GEN lmisc, GEN t0, long bitprec)
+{
+  pari_sp av = avma;
+  return gc_long(av, gexpo(lfuncheckfeq_raw(lmisc, t0, bitprec)));
 }
 
 /*******************************************************************/
@@ -2627,7 +2636,7 @@ lfunconductor(GEN data, GEN maxcond, long flag, long bitprec)
       pari_sp av2 = avma;
       long e;
       condset(&S, gel(M,i), prec);
-      e = lfuncheckfeq_i(theta, thetad, t0, t0i, bitprec);
+      e = gexpo(lfuncheckfeq_i(theta, thetad, t0, t0i, bitprec));
       set_avma(av2);
       if (e < beste) { beste = e; besti = i; }
       else if (e == beste) beste = besti = 0; /* tie: forget */
