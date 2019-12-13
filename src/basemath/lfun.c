@@ -2067,7 +2067,7 @@ lfuncheckfeq_raw(GEN lmisc, GEN t0, long bitprec)
       gel(b, i) = lfuncheckfeq_raw(gel(F,i), t0, bitprec);
     return b;
   }
-  if (!t0)
+  if (!t0 || isintzero(t0))
   { /* ~Pi/3 + I/7, some random complex number */
     t0 = mkcomplex(sstoQ(355,339), sstoQ(1,7));
     t0i = ginv(t0);
@@ -2086,6 +2086,15 @@ lfuncheckfeq(GEN lmisc, GEN t0, long bitprec)
 {
   pari_sp av = avma;
   return gc_long(av, gexpo(lfuncheckfeq_raw(lmisc, t0, bitprec)));
+}
+
+GEN
+lfuncheckfeq0(GEN lmisc, GEN t0, long bitprec)
+{
+  pari_sp av = avma;
+  GEN r = lfuncheckfeq_raw(lmisc, t0, bitprec);
+  return t0 && isintzero(t0) ? gerepileupto(av, r)
+                             : stoi(gc_long(av, gexpo(r)));
 }
 
 /*******************************************************************/

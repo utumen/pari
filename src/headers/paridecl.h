@@ -4046,6 +4046,7 @@ long    lfun_get_bitprec(GEN tech);
 GEN     lfun(GEN ldata, GEN s, long bitprec);
 GEN     lfun0(GEN ldata, GEN s, long der, long bitprec);
 long    lfuncheckfeq(GEN data, GEN t0, long bitprec);
+GEN     lfuncheckfeq0(GEN data, GEN t0, long bitprec);
 GEN     lfunconductor(GEN data, GEN maxcond, long flag, long bitprec);
 GEN     lfuncost(GEN lmisc, GEN dom, long der, long bitprec);
 GEN     lfuncost0(GEN L, GEN dom, long der, long bitprec);
