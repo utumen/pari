@@ -693,6 +693,15 @@ closure_varn(GEN x)
   return varn(x);
 }
 
+INLINE GEN
+copylock(GEN z)
+{
+  if (isclone(z) || is_universal_constant(z) || isonstack(z))
+    return z;
+  else
+    return gcopy(z);
+}
+
 INLINE void
 closure_castgen(GEN z, long mode)
 {
@@ -1426,7 +1435,7 @@ closure_eval(GEN C)
     case OCcalluser:
       {
         long n=operand;
-        GEN fun = gel(st,sp-1-n);
+        GEN fun = copylock(gel(st,sp-1-n));
         long arity, isvar;
         GEN z;
         if (typ(fun)!=t_CLOSURE) pari_err(e_NOTFUNC, fun);
