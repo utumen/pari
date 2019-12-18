@@ -115,7 +115,7 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
  $A_F^-\cong(\Z/101\Z)^{41}$ which is also rigorous. Galois group $G(F/\Q)$
  is $\Z/100\Z\oplus\Z/20\Z\oplus\Z/2\Z\oplus\Z/2\Z$.
  There are 479 cyclic subfields $K$ of $F$ except for $\Q$.
- There are 7999 $\Q_{101}$-conjugacy classes of injective characters 
+ There are 7999 $\Q_{101}$-conjugacy classes of injective characters
  $\chi:G(K/\Q)\rightarrow\overline{\Q}_{101}^{\times}$.
  \bprog
  ? subcyclopclgp(11, 22220)

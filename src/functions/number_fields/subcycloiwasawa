@@ -31,7 +31,7 @@ Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
  $\xi_n^{\chi}=\sum_{i=0}^{p^n-1}a_i\sigma^i\in\goth{O}_{\chi}[\Sigma_n]$
  is calculated, where $\sigma$ is a generator of $\Sigma_n$ defined via
  Frobenius automorphism. The polynomial $f_n^{\chi}(T)\in\goth{O}_{\chi}[T]$
- is constructed from $\xi_n^{\chi}$ by the correspondence 
+ is constructed from $\xi_n^{\chi}$ by the correspondence
  $\sigma\leftrightarrow 1+T$. If $n$ is sufficiently large, then
  $\goth{p}$ does not divide $f_n^{\chi}(T)$ and the distinguished polynomial
  $g_n^{\chi}(T)\in\goth{O}_{\chi}[T]$ is uniquely determined by the relation
@@ -138,7 +138,7 @@ Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
  $f_n(T)=u(T)g_n(T)$,
  $u(T)\in\Z_p[[T]]^{\times}$. Then Iwasawa polynomial $g(T)$ is defined by
  $g(T)=\lim_{n\rightarrow\infty}g_n(T)$ and
- $g_n(T)$ approximates $g(T)$. Namely, 
+ $g_n(T)$ approximates $g(T)$. Namely,
  if $r$ is the smallest integer satisfying
  $\deg g=\lambda_p(F)\leq p^r$, then we have
  $g(T)\equiv g_n(T)\pmod{\,p^{n+1-r}}$
