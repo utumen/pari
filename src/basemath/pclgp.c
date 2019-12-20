@@ -143,11 +143,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define USE_LLL_BASIS
 #define EDIFF_STK
 #define DEBUG_MODE
-#define FLX_BER
-#define Q_REMOVE_DEN
+#define USE_FLX_TRANSLATE1
 */
-#define FLX_BER
-#define Q_REMOVE_DEN
 
 #define onevec(x) const_vec(x,gen_1)
 #define cyc_mul(x, y, n) ZX_mod_Xnm1(ZX_mul(x, y), n)
@@ -178,70 +175,6 @@ pol_zero(long n) {
   return p;
 }
 
-/* return NULL if A mod el does not exist */
-static GEN
-RgM_to_Flm_safe(GEN A, ulong el)
-{
-  pari_sp av = avma;
-  long i, j, col = lg(A), row = lg(gel(A, 1));
-  GEN a = cgetg(col, t_MAT);
-  for(j=1;j<col;j++)
-  {
-    GEN x = cgetg(row, t_VECSMALL), y = gel(A, j);
-    gel(a, j) = x;
-    for(i=1;i<row;i++)
-    {
-      GEN z = gel(y, i);
-      ulong z1, z2;
-      switch(typ(z))
-      {
-        case t_INT:
-          x[i] = umodiu(z, el);
-          break;
-        case t_FRAC:
-          z1 = umodiu(gel(z, 1), el);
-          if(z1==0) {x[i] = 0;break;}
-          z2 = umodiu(gel(z, 2), el);
-          if(z2) {x[i] = Fl_div(z1, z2, el);break;}
-          avma = av;return NULL;
-        default:
-          avma = av;return NULL;
-      }
-    }
-  }
-  return a;
-}
-
-/* return NULL if x mod el does not exist */
-static GEN
-RgX_to_Flx_safe(GEN x, ulong el)
-{
-  pari_sp av = avma;
-  long i, lx = lg(x);
-  GEN a = cgetg(lx, t_VECSMALL);
-  a[1]=((ulong)x[1])&VARNBITS;
-  for (i=2; i<lx; i++)
-  {
-     GEN z = gel(x, i);
-     ulong z1, z2;
-     switch(typ(z))
-     {
-       case t_INT:
-         a[i] = umodiu(z, el);
-         break;
-       case t_FRAC:
-         z1 = umodiu(gel(z, 1), el);
-         if(z1==0) {a[i] = 0;break;}
-         z2 = umodiu(gel(z, 2), el);
-         if(z2) {a[i] = Fl_div(z1, z2, el);break;}
-         avma = av;return NULL;
-       default:
-         avma = av;return NULL;
-     }
-  }
-  return Flx_renormalize(a, lx);
-}
-
 static GEN
 vecsmall2vec2(GEN e, long n)
 {
@@ -250,90 +183,6 @@ vecsmall2vec2(GEN e, long n)
   gel(z, 1) = utoi(e[n+1]-e[n]);
   gel(z, 2) = vecsmall_to_vec(vecsmall_shorten(e,n+1));
   return z;
-}
-
-#ifdef FLX_BER
-#if 0
-/* x[i] may be < 0 */
-static GEN
-zx_to_FpX(GEN x, GEN p)
-{
-  long i, l = lg(x);
-  GEN z = cgetg(l, t_POL);
-  z[1] = evalsigne(l!=2)| x[1];
-  for(i=2;i<l;i++) gel(z, i) = modsi(x[i], p);
-  return FpX_renormalize(z, l);
-}
-#endif
-#else
-/* x[i] may be < 0 */
-static GEN
-zv_to_ZX(GEN x, long sv)
-{
-  long i, l=lg(x);
-  GEN z;
-  while(--l>=1 && x[l]==0);
-  if(l==0) return pol_0(sv);
-  l+=2;
-  z = cgetg(l, t_POL);z[1] = evalsigne(1) | evalvarn(sv);
-  x--;
-  for(i=2;i<l;i++) gel(z, i) = stoi(x[i]);
-  return z;
-}
-
-/* x[i] may be < 0 */
-static GEN
-zv_to_FpX(GEN x, GEN p)
-{
-  long i, lz = lg(x)+1;
-  GEN z = cgetg(lz, t_POL);
-  z[1] = evalsigne(1) | evalvarn(0);
-  x--;
-  for(i=2;i<lz;i++) gel(z, i) = modsi(x[i], p);
-  return FpX_renormalize(z, lz);
-}
-
-/* x[i] may be < 0 */
-static GEN
-zv_to_Flx(GEN x, ulong p)
-{
-  long i, lz = lg(x)+1;
-  GEN z = cgetg(lz, t_VECSMALL);
-  z[1] = evalvarn(0);
-  x--;
-  for(i=2;i<lz;i++) z[i] = umodsu(x[i], p);
-  return Flx_renormalize(z, lz);
-}
-#endif
-
-/* return f(x)/m assuming m | f(x) */
-static GEN
-zx_z_div(GEN f, long m)
-{
-  long i, l = lg(f);
-  GEN g = cgetg(l, t_VECSMALL);
-  g[1] = f[1];
-  if(m==1)
-    for(i=2;i<l;i++) g[i] = f[i];
-  else
-    for(i=2;i<l;i++) g[i] = f[i]/m;
-  return g;
-}
-
-/* f[i] may < 0 */
-static long
-zx_lval(GEN f, long p)
-{
-  long i, l = lg(f), x = LONG_MAX;
-  for(i=2;i<l;i++)
-  {
-    long y;
-    if(f[i]==0) continue;
-    y = z_lval(f[i], p);
-    if(y < x) x = y;
-    if(x==0) return x;
-  }
-  return x;
 }
 
 /*
@@ -347,7 +196,7 @@ zx_p_val(GEN f, ulong p, ulong n)
   ulong x, px;
   GEN g;
   x = zx_lval(f, p);px = upowuu(p, x);
-  g = zx_to_Flx(zx_z_div(f, px), p);
+  g = zx_to_Flx(zx_z_divexact(f, px), p);
   if(x) x *= (p-1)*upowuu(p, n-1);
   x += Flx_val(Flx_translate1(g, p));
   avma = av;
@@ -505,8 +354,8 @@ quadstk(long p, long m, long n, GEN chi)
 quadstk(long p, long m, long n, int *chi)
 #endif
 {
-  long i, j, j0, f, f0, pn, pn1, pn1f, q0, *C1;
-  GEN C, z, gam;
+  long i, j, j0, f, f0, pn, pn1, pn1f, q0;
+  GEN x, x2 , gam;
 #ifdef VECSMALL_CHI
   chi++;
 #endif
@@ -514,11 +363,7 @@ quadstk(long p, long m, long n, int *chi)
   pn = upowuu(p, n);pn1 = p*pn;pn1f = pn1%f;
   q0 = (f%p)?f*p:f;
   f0 = (f%p)?f:f/p;
-#ifdef FLX_BER
-  C = const_vecsmall(pn+1, 0);C1=C+2;
-#else
-  C = const_vecsmall(pn, 0);C1=C+1;
-#endif
+  x = const_vecsmall(pn+1, 0);x2 = x+2;
   gam = set_gam((1+q0)%pn1, p, n);
   for(j=1;j<pn1;j++)
   {
@@ -526,7 +371,7 @@ quadstk(long p, long m, long n, int *chi)
    if(j%p==0) continue;
    j0 = gam[1+j];ipn1 = j%f;
    /*
-   for(i=1;i<f0;i++) C1[j0]+=i*chi[(i*pn1+j)%f];
+   for(i=1;i<f0;i++) x2[j0]+=i*chi[(i*pn1+j)%f];
    */
    for(i=1;i<f0;i++)
    {
@@ -536,23 +381,17 @@ quadstk(long p, long m, long n, int *chi)
     int sgn;
 #endif
     if((ipn1+=pn1f)>=f) ipn1-=f;
-    if((sgn = chi[ipn1])>0) C1[j0]+=i;
-    else if(sgn<0) C1[j0]-=i;
+    if((sgn = chi[ipn1])>0) x2[j0]+=i;
+    else if(sgn<0) x2[j0]-=i;
    }
   }
   if(f0!=4) f0<<=1;
   for(i=0;i<pn;i++)
   {
-   if(C1[i]%f0) pari_err_BUG("stickel. ele. is not integral.\n");
-   else C1[i]/=f0;
+   if(x2[i]%f0) pari_err_BUG("stickel. ele. is not integral.\n");
+   else x2[i]/=f0;
   }
-#ifdef FLX_BER
-  z = zx_to_ZX(zx_renormalize(C, pn+2));
-#else
-  z = zv_to_ZX(C, 0);
-#endif
-  setvarn(z, fetch_user_var("s"));
-  return z;
+  return zx_renormalize(x, pn+2);
 }
 
 static GEN
@@ -562,8 +401,8 @@ quadstk2(long m, long n, GEN chi)
 quadstk2(long m, long n, int *chi)
 #endif
 {
-  long i, j, j0, f, f0, pn, pn1, pn2, pn2f, q0, *C1;
-  GEN C, z, gam;
+  long i, j, j0, f, f0, pn, pn1, pn2, pn2f, q0;
+  GEN x, x2, gam;
 #ifdef VECSMALL_CHI
   chi++;
 #endif
@@ -571,11 +410,7 @@ quadstk2(long m, long n, int *chi)
   pn = 1L<<n;pn1 = pn<<1;pn2 = pn1<<1;pn2f = pn2%f;
   q0 = (f&1)?f*4:f;
   f0 = (f&1)?f:f/4;
-#ifdef FLX_BER
-  C = const_vecsmall(pn+1, 0);C1=C+2;
-#else
-  C = const_vecsmall(pn, 0);C1=C+1;
-#endif
+  x = const_vecsmall(pn+1, 0);x2 = x+2;
   gam = set_gam2((1+q0)%pn2, 2, n);
   for(j=1;j<pn2;j++)
   {
@@ -584,7 +419,7 @@ quadstk2(long m, long n, int *chi)
    j0 = gam[1+j];
    ipn2 = j%f;
    /*
-   for(i=1;i<f0;i++) C1[j0]+=i*chi[(i*pn2+j)%f];
+   for(i=1;i<f0;i++) x2[j0]+=i*chi[(i*pn2+j)%f];
    */
    for(i=1;i<f0;i++)
    {
@@ -594,22 +429,16 @@ quadstk2(long m, long n, int *chi)
     int sgn;
 #endif
     if((ipn2+=pn2f)>=f) ipn2-=f;
-    if((sgn=chi[ipn2])>0) C1[j0]+=i;
-    else if(sgn<0) C1[j0]-=i;
+    if((sgn=chi[ipn2])>0) x2[j0]+=i;
+    else if(sgn<0) x2[j0]-=i;
    }
   }
   for(f0<<=1, i=0;i<pn;i++)
   {
-   if(C1[i]%f0) pari_err_BUG("stickel. ele. is not integral.\n");
-   else C1[i]/=f0;
+   if(x2[i]%f0) pari_err_BUG("stickel. ele. is not integral.\n");
+   else x2[i]/=f0;
   }
-#ifdef FLX_BER
-  z = zx_to_ZX(zx_renormalize(C, pn+2));
-#else
-  z = zv_to_ZX(C, 0);
-#endif
-  setvarn(z, fetch_user_var("s"));
-  return z;
+  return zx_renormalize(x, pn+2);
 }
 
 #ifdef EDIFF_STK
@@ -629,7 +458,7 @@ pol2mat(GEN p, long d)
     for(j=0;j<d;j++)
     {
       long k = (i+j)%d;
-      gmael(z, i+1, j+1) = (k<=deg)?gel(p, 2+k):gen_0;
+      gmael(z, i+1, j+1) = (k<=deg)?stoi(p[2+k]):gen_0;
     }
   }
   return z;
@@ -687,7 +516,7 @@ ediff_ber(ulong p, long m, ulong n, int *chi)
 {
   pari_sp av = avma;
   long a, d, e, k, x, y, pn, pn1, qn1;
-  GEN B, B1, chin = set_chin(p, n)+1;
+  GEN B, B2, chin = set_chin(p, n)+1;
 #ifdef VECSMALL_CHI
   long sgn;
   chi++;
@@ -696,27 +525,18 @@ ediff_ber(ulong p, long m, ulong n, int *chi)
 #endif
   d = ((m-1)%4==0)?labs(m):4*labs(m);
   pn = upowuu(p, n);pn1 = p*pn;qn1 = (d*pn)>>1;
-#ifdef FLX_BER
-  B = const_vecsmall(pn+1, 0);B1 = B+2;
-#else
-  B = const_vecsmall(pn, 0);B1 = B+1;
-#endif
+  B = const_vecsmall(pn+1, 0);B2 = B+2;
   for(a=x=y=1;a<=qn1;a++) /* x=a%d, y=a%pn1 */
   {
     if((sgn = chi[x])==0 || (k = chin[y])<0) goto L;
-    if(sgn>0) B1[k]++;
-    else B1[k]--;
+    if(sgn>0) B2[k]++;
+    else B2[k]--;
 L:  if(++x==d) x=0;
     if(++y==pn1) y=0;
   }
-#ifdef FLX_BER
   B = zx_renormalize(B, pn+2);
   e = (n==1) ? zx_p_val(B, p, n)
              : ZX_p_val(ZX_rem(zx_to_ZX(B), polcyclo(pn, 0)), p, n);
-#else
-  e = (n==1) ? zx_p_val(zv_to_zx(B, 0), p, n)
-             : ZX_p_val(ZX_rem(zv_to_ZX(B, 0), polcyclo(pn, 0)), p, n);
-#endif
   if(p==3 && chi[2]<0) e--;  /* 2 is a primitive root of 3^n (n>=1) */
   avma = av;
   return e;
@@ -873,7 +693,7 @@ Flx_red_inplace(GEN x, ulong p)
   long i, l = lg(x);
   for(i=2;i<l;i++) x[i] = uel(x, i)%p;
   Flx_renormalize(x, l);
-} 
+}
 
 /* x is FlxX. coefficients of x[i] may be > pm */
 static GEN
@@ -1000,41 +820,25 @@ Flxn_shift_mul(GEN g, long n, GEN p, long d, long m)
   return Flx_shift(Flxn_mul(g, p, d, m), n);
 }
 
-static GEN
-Flx_divuexact(GEN g, ulong p)
+INLINE long
+deg_tranc(long lam, long p, long n, long pn)
 {
-  long i, l = lg(g);
-  GEN z;
-  z = cgetg(l,t_VECSMALL);
-  z[1] = g[1];
-  for(i=2;i<l;i++)
-  {
-   if(uel(g, i)%p) pari_err_BUG("Flx_divuexact failed\n");
-   z[i] = uel(g, i)/p;
-  }
-  return z;
+  long r, x, d;
+  for(r=1,x=p;x<lam;r++) x *= p;  /* r is min int s.t. lam<=p^r */
+  if((d = (n-r+2)*lam+1)>=pn) d = pn;
+  return d;
 }
 
-/* z[1+i]=x^i (mod pol, el), 0<=i<=n */
+#ifdef USE_FLX_TRANSLATE1
 static GEN
-Flx_powers(long n, GEN pol, long el)
+FlxX_translate1(GEN P, long p, long n, long ws)
 {
-  long i;
-  GEN z, x = pol1_Flx(0);
-  pari_timer ti;
-  pari_printf("Flx_powers:n=%ld el=%lu\n",n,el);
-  timer_start(&ti);
-  z = cgetg(n+2, t_VEC);
-  gel(z, 1) = x;
-  for(i=1;i<=n;i++)
-  {
-    x = Flx_rem(Flx_shift(x, 1), pol, el);
-    gel(z, 1+i) = x;
-  }
-  timer_printf(&ti, "Flx_powers");
-  return z;
+  GEN Q = FlxX_swap(P, n, ws);
+  long i, l = lg(Q);
+  for (i=2; i<l; i++) gel(Q, i) = Flx_translate1(gel(Q, i), p);
+  return FlxX_swap(Q, lgpol(P), ws);
 }
-
+#else
 /*
 *  Flx_translate1(g, pn) becomes slow when degpol(g)>1000.
 *  So I wrote Flxn_translate1().
@@ -1045,7 +849,7 @@ Flx_powers(long n, GEN pol, long el)
 static GEN
 Flxn_translate1(GEN g, long p, long n)
 {
-  long i, j, r, d, lam, pn, x, start;
+  long i, j, d, lam, pn, start;
   if(n==1) start = 3;
   else if(n==2) start = 9;
   else start = 10;
@@ -1053,8 +857,7 @@ Flxn_translate1(GEN g, long p, long n)
   for(lam=start;lam;lam<<=1)  /* least upper bound is 3 */
   {
     GEN z;
-    for(r=1,x=p;x<lam;r++) x *= p;    /* r is min int s.t. lam<=p^r */
-    if((d = (n-r+2)*lam+1)>=pn) d = pn;
+    d = deg_tranc(lam, p, n, pn);
     z = const_vecsmall(d+1, 0);  /* z[2],...,z[d+1] <--> a_0,...,a_{d-1} */
     for(i=degpol(g);i>=0;i--)
     {
@@ -1070,7 +873,7 @@ Flxn_translate1(GEN g, long p, long n)
 static GEN
 FlxXn_translate1(GEN g, long p, long n)
 {
-  long i, j, r, d, lam, pn, x, start;
+  long i, j, d, lam, pn, start;
   GEN z;
   if(n==1) start = 3;
   else if(n==2) start = 9;
@@ -1078,8 +881,7 @@ FlxXn_translate1(GEN g, long p, long n)
   pn = upowuu(p, n);
   for(lam=start;lam;lam<<=1)  /* least upper bound is 3 */
   {
-    for(r=1,x=p;x<lam;r++) x *= p;    /* r is min int s.t. lam<=p^r */
-    if((d = (n-r+2)*lam+1)>=pn) d = pn;
+    d = deg_tranc(lam, p, n, pn);
     z = const_vec(d+1, pol0_Flx(0));  /* z[2],...,z[d+1] <--> a_0,...,a_{d-1} */
     settyp(z, t_POL);z[1] = evalsigne(1) | evalvarn(0);
     for(i=degpol(g);i>=0;i--)
@@ -1092,32 +894,33 @@ FlxXn_translate1(GEN g, long p, long n)
   }
   return NULL; /* dummy */
 }
+#endif
 
 /*
-* lam==-1 ==> return 0 (lam can't be determined)
-* lam== 0 ==> return 1
-* lam>= 1 ==> return dist. poly. of degree lam.
+* lam < 0 ==> error (lambda can't be determined)
+* lam = 0 ==> return 1
+* lam > 0 ==> return dist. poly. of degree lam.
 */
 static GEN
 Flx_ser_to_pol(GEN g, long p, long n, long d_chi)
 {
-  long i, r, r0, d, dg = degpol(g), lam, lam0, pn, t;
+  long i, r0, d, dg = degpol(g), lam, lam0, pn, t;
   GEN U, UINV, P, PU, g0, g1, gp, gU;
   if((lam = Flx_weier_deg(g, p))==0) return(pol1_Flx(0));
   else if(lam<0) pari_err(e_MISC,"Flx_ser_to_pol: less precision. Increase n!");
   lam0 = lam/d_chi;
   pn = upowuu(p, n);
-  for(r=1;upowuu(p, r)<lam;r++);    /* r is min int s.t. lam<=p^r */
-  for(r0=1;upowuu(p, r0)<lam0;r0++);
-  if((d = (n-r+2)*lam+1)>=dg) d = dg;  /* d=min((n-r+2)*lam+1, dg) */
+  d = deg_tranc(lam, p, n, pn);
+  if(d>dg) d = dg;
   if(d<=lam) d=1+lam;
+  for(r0=1;upowuu(p, r0)<lam0;r0++);
   /* printf("lam=%ld r=%ld d=%ld dg=%ld\n", lam, r, d, dg); */
   g = Flxn_red(g, d);
-  t = Fl_inv(g[2+lam],  pn);
+  t = Fl_inv(g[2+lam], pn);
   g = Flx_Fl_mul(g, t, pn);  /* normalized so as g[2+lam]=1 */
   U = Flx_shift(g, -lam);
   UINV = Flxn_inv(U, d, pn);
-  P = Flx_divuexact(Flxn_red(g, lam), p);
+  P = zx_z_divexact(Flxn_red(g, lam), p);  /* assume g[i] <= LONG_MAX */
   PU = Flxn_mul(P, UINV, d, pn);
   gU = Flxn_mul(g, UINV, d, pn);
   g0 = pol1_Flx(0);
@@ -1143,9 +946,10 @@ Flx_ser_to_pol(GEN g, long p, long n, long d_chi)
 static GEN
 quadstkpol(long p, long m, long n, long flag)
 {
-  long pn;
-  GEN stk, stk2, ser, ser2, pol, pol2;
+  long pn = upowuu(p, n);
+  GEN stk, stk2 = NULL, ser = NULL, ser2 = NULL, pol = NULL, pol2;
   pari_timer ti;
+  if(flag<0 || flag>7) flag = 4;
   if(p==2 && (m==-1 || m==-2 || m==-3 || m==-6))
     pari_err(e_MISC,"(p,m)=(2,%ld) is excluded.\n",m);
   if(p==3 && m==-3) pari_err(e_MISC,"(p,m)=(3,-3) is excluded.\n");
@@ -1156,26 +960,42 @@ quadstkpol(long p, long m, long n, long flag)
   int *chi = set_quad_chi_2(m);
 #endif
   stk = (p==2) ? quadstk2(m, n, chi) : quadstk(p, m, n, chi);
-  if(flag==1) return stk;
-
-  pn = upowuu(p, n);
-  stk2 = ZX_to_Flx(stk, pn); /* FpX_translate is slow. So I convert ZX to Flx */
-  if (DEBUGLEVEL >= 6) timer_start(&ti);
-  /* Flx_translate1(x, p) now accepts prime number p. So we can't use. */
-  ser2 = (flag&2) ? Flx_translate1_basecase(stk2, pn)
-                  : Flxn_translate1(stk2, p, n);
-  if (DEBUGLEVEL >= 6) timer_printf(&ti, "Flx_translate1");
-  ser = Flx_to_ZX(ser2);
-  setvarn(ser, fetch_user_var("T"));
-  if(flag==2) return ser;
-  else if(flag==3) return mkvec2(stk, ser);
-  pol2 = Flx_ser_to_pol(ser2, p, n, 1);
-  pol = Flx_to_ZX(pol2);
-  setvarn(pol, fetch_user_var("T"));
-  if(flag==4) return pol;
-  else if(flag==5) return mkvec2(stk, pol);
-  else if(flag==6) return mkvec2(ser, pol);
-  else return mkvec3(stk, ser, pol);
+  if(flag&1)
+  {
+    stk = zx_to_ZX(stk);
+    setvarn(stk, fetch_user_var("s"));
+  }
+  if(flag&6) stk2 = zx_to_Flx(stk, pn);
+  if(flag&2)
+  {
+    ser2 = Flx_translate1_basecase(stk2, pn);
+    ser = Flx_to_ZX(ser2);
+    setvarn(ser, fetch_user_var("T"));
+  }
+  if(flag&4)
+  {
+    if (DEBUGLEVEL >= 6) timer_start(&ti);
+#ifdef USE_FLX_TRANSLATE1
+    if((flag&2)==0) ser2 = Flx_translate1(stk2, pn);
+#else
+    if((flag&2)==0) ser2 = Flxn_translate1(stk2, p, n);
+#endif
+    if (DEBUGLEVEL >= 6) timer_printf(&ti, "Flx_translate1");
+    pol2 = Flx_ser_to_pol(ser2, p, n, 1);
+    pol = Flx_to_ZX(pol2);
+    setvarn(pol, fetch_user_var("T"));
+  }
+  switch(flag)
+  {
+    case 1: return stk;
+    case 2: return ser;
+    case 3: return mkvec2(stk, ser);
+    case 4: return pol;
+    case 5: return mkvec2(stk, pol);
+    case 6: return mkvec2(ser, pol);
+    case 7: return mkvec3(stk, ser, pol);
+  }
+  return NULL; /* dummy */
 }
 
 /* m is negative square-free integer
@@ -1299,7 +1119,6 @@ get_chi(GEN H1)
   return Chi;
 }
 
-#ifdef FLX_BER
 /* (1/f)sum_{1<=a<=f}a*chi^{-1}(a) = -(1/(2-chi(a)))sum_{1<=a<=f/2} chi^{-1}(a)
 *  does not overflow */
 static GEN
@@ -1311,20 +1130,6 @@ zx_ber_num(GEN Chi, long f, long d)
     if (Chi[i] >= 0) x2[Chi[i]] ++;
   return zx_renormalize(x, d+2);
 }
-
-#if 0
-static GEN
-zx_ber_conj(GEN x, long j, long d)
-{
-  long i, deg = degpol(x);
-  GEN y = const_vecsmall(d+1, 0), x2 = x+2, y2 = y+2;
-  if(j==1)
-    for(i=0;i<=deg;i++) y2[i] = x2[i];
-  else
-    for(i=0;i<=deg;i++) y2[Fl_mul(i, j, d)] = x2[i];
-  return zx_renormalize(y, d+2);
-}
-#endif
 
 /* x is zx
 *  zx_ber_num is O(f). ZX[FpX,Flx]_ber_conj is O(d). Sometimes d<<f. */
@@ -1357,17 +1162,6 @@ Flx_ber_conj(GEN x, long j, long d, ulong p)
   return Flx_renormalize(y, d+2);
 }
 
-#if 0
-static GEN
-zx_ber_den(GEN Chi, long j, long d)
-{
-  GEN x = const_vecsmall(d+1, 0), x2 = x+2;
-  if (Chi[2]>=0) x2[Fl_neg(Fl_mul(Chi[2], j, d), d)] = 1;
-  x2[0]-=2;
-  return zx_renormalize(x, d+2);
-}
-#endif
-
 static GEN
 ZX_ber_den(GEN Chi, long j, long d)
 {
@@ -1385,49 +1179,6 @@ Flx_ber_den(GEN Chi, long j, long d, ulong p)
   x2[0] = Fl_sub(x2[0], 2, p);
   return Flx_renormalize(x, d+2);
 }
-#else
-/*
-*  (1/f)sum_{1<=a<=f}a*chi^{-1}(a) = -(1/(2-chi(a)))sum_{1<=a<=f/2} chi^{-1}(a)
-*  does not overflow
-*  We need both ZX and Flx. So ber_num returns zv.
-*/
-static GEN
-zv_ber_num(GEN Chi, long f, long d)
-{
-  GEN B = const_vecsmall(d, 0);
-  long i, f2 = f>>1, *B1 = B+1;
-
-  for (i = 1; i <= f2; i++)
-    if (Chi[i] >= 0) B1[Chi[i]] ++;
-  return B;
-}
-
-/* ber_num is O(f). ber_num_conj is O(d). Sometimes d<<f.
-* B is zv or Flv.
-* B1 is not needed to be initialized because gcd(j,d)==1. */
-static GEN
-zv_ber_conj(GEN B, long j, long d)
-{
-  GEN B1 = cgetg(d+1, t_VECSMALL);
-  long i;
-  if(j==1)
-    for(i=0;i<d;i++) B1[1+i] = B[1+i];
-  else
-    for(i=0;i<d;i++) B1[1+Fl_mul(i, j, d)] = B[1+i];
-  return B1;
-}
-
-static GEN
-zv_ber_den(GEN Chi, long j, long d)
-{
-  GEN B = const_vecsmall(d, 0);
-  long *B1 = B+1;
-
-  if (Chi[2]>=0) B1[Fl_neg(Fl_mul(Chi[2], j, d), d)] = 1;
-  B1[0]-=2;
-  return B;
-}
-#endif
 
 /* x is ZX of deg <= d-1 */
 static GEN
@@ -1561,21 +1312,32 @@ pol_chi_xi(GEN K, long p, long j, long n)
   long d = gel(H1, 2)[1], f = gel(H1, 2)[2], d_chi = gel(K, 5)[1];
   long wd, minpolpow = (f==p)?2*n+1:n, pm = upowuu(p, minpolpow);
   GEN ser, pol, xi_conj;
+#ifdef USE_FLX_TRANSLATE1
+  long pn = upowuu(p, n), d_tranc;
+#endif
 
   /* xi is FlxX mod p^m, MinPol2 is Flx mod p^m, xi_conj is FlxqX. */
   xi_conj = FlxqX_xi_conj(xi, MinPol2, j, d, pm);
   if(d_chi==1)  /* d_chi==1 if f==p */
   {
     xi_conj = FlxX_to_Flx(xi_conj);
-    if(f==p) xi_conj = Flx_divuexact(xi_conj, upowuu(p, n+1));
+    if(f==p) xi_conj = zx_z_divexact(xi_conj, upowuu(p, n+1));
   }
   /* Now xi_conj is mod p^n */
+#ifdef USE_FLX_TRANSLATE1
+  ser = (d_chi==1) ? Flx_translate1_basecase(xi_conj, pn)
+                   : FlxX_translate1(xi_conj, pn, d, 1);
+#else
   ser = (d_chi==1) ? Flxn_translate1(xi_conj, p, n)
                    : FlxXn_translate1(xi_conj, p, n);
+#endif
   wd = (d_chi==1)?Flx_weier_deg(ser, p):FlxX_weier_deg(ser, p);
   if(wd<0) pari_err(e_MISC,"Weierstrass degree is not finite. Increase n!\n");
   else if(wd==0) return pol_1(0);
-
+#ifdef USE_FLX_TRANSLATE1
+  d_tranc = deg_tranc(wd, p, n, pn);
+  ser = (d_chi==1) ? Flxn_red(ser, d_tranc) : FlxXn_red(ser, d_tranc);
+#endif
   /* wd>0, convert to dist. poly. */
   if(d_chi>1)  /* f!=p. minpolpow==n */
   {
@@ -1608,17 +1370,8 @@ lam_chi_ber(GEN K, long p, long j)
 
   if (f == d+1 && p == f && j == 1) return 0;  /* Teichmuller */
 
-#ifdef FLX_BER
-  /*
-  B1 = Flx_rem(zx_to_Flx(zx_ber_conj(B_num, j, d), p2), MinPol2, p2);
-  B2 = Flx_rem(zx_to_Flx(zx_ber_den(Chi, j, d), p2), MinPol2, p2);
-  */
   B1 = Flx_rem(Flx_ber_conj(B_num, j, d, p2), MinPol2, p2);
   B2 = Flx_rem(Flx_ber_den(Chi, j, d, p2), MinPol2, p2);
-#else
-  B1 = Flx_rem(zv_to_Flx(zv_ber_conj(B_num, j, d), p2), MinPol2, p2);
-  B2 = Flx_rem(zv_to_Flx(zv_ber_den(Chi, j, d), p2), MinPol2, p2);
-#endif
   if (degpol(B1)<0 || degpol(B2)<0)
   {
     avma = av;
@@ -1638,17 +1391,25 @@ lam_chi_xi(GEN K, long p, long j, long n)
   long d = gel(H1, 2)[1], f = gel(H1, 2)[2], d_chi = gel(K, 5)[1];
   long wd, minpolpow = (f==p)?n+2:1, pm = upowuu(p, minpolpow);
   GEN xi_conj, z;
+#ifdef USE_FLX_TRANSLATE1
+  long pn = upowuu(p, n);
+#endif
 
   /* xi is FlxX mod p^m, MinPol2 is Flx mod p^m, xi_conj is FlxqX. */
   xi_conj = FlxqX_xi_conj(xi, MinPol2, j, d, pm);
   if(d_chi==1)  /* d_chi==1 if f==p */
   {
     xi_conj = FlxX_to_Flx(xi_conj);
-    if(f==p) xi_conj = Flx_divuexact(xi_conj, upowuu(p, n+1));
+    if(f==p) xi_conj = zx_z_divexact(xi_conj, upowuu(p, n+1));
   }
   /* Now xi_conj is mod p^n */
+#ifdef USE_FLX_TRANSLATE1
+  z = (d_chi==1) ? Flx_translate1_basecase(xi_conj, pn)
+                 : FlxX_translate1(xi_conj, pn, d, 1);
+#else
   z = (d_chi==1) ? Flxn_translate1(xi_conj, p, n)
                  : FlxXn_translate1(xi_conj, p, n);
+#endif
   wd = (d_chi==1)?Flx_weier_deg(z, p):FlxX_weier_deg(z, p);
 #ifdef DEBUG
   if(wd>0 && d_chi>1)
@@ -1675,13 +1436,8 @@ imag_cyc_pol(GEN K, long p, long n)
   Lam = const_vecsmall(n_conj, -1);
   if(pmodf==0 || Chi[pmodf])  /* mark trivial chi-part using Bernoulli number */
   {
-    minpolpow = 2;  /* for B_{1,chi} */
-    MinPol2 = ZX_to_Flx(MinPol, upowuu(p, minpolpow));
-#ifdef FLX_BER
+    MinPol2 = ZX_to_Flx(MinPol, p*p);  /* p^2 for B_{1,chi} */
     B_num = zx_ber_num(Chi, f, d_K);
-#else
-    B_num = zv_ber_num(Chi, f, d_K);
-#endif
     K2 = shallowconcat(K, mkvec2(MinPol2, B_num));
     for(i=1;i<=n_conj;i++)
       if(Lam[i]<0 && (Lam[i] = lam_chi_ber(K2, p, C[i])) == 0) n_done++;
@@ -1734,13 +1490,8 @@ imag_cyc_lam(GEN K, long p)
   Lam = const_vecsmall(n_conj, -1);
   if(pmodf==0 || Chi[pmodf])  /* 1st trial is Bernoulli number */
   {
-    minpolpow = 2;  /* for B_{1,chi} */
-    MinPol2 = ZX_to_Flx(MinPol, upowuu(p, minpolpow));
-#ifdef FLX_BER
+    MinPol2 = ZX_to_Flx(MinPol, p*p);  /* p^2 for B_{1,chi} */
     B_num = zx_ber_num(Chi, f, d_K);
-#else
-    B_num = zv_ber_num(Chi, f, d_K);
-#endif
     K2 = shallowconcat(K, mkvec2(MinPol2, B_num));
     for(i=1;i<=n_conj;i++)
       if(Lam[i]<0 && (Lam[i] = lam_chi_ber(K2, p, C[i])) == 0) n_done++;
@@ -2289,7 +2040,7 @@ xi_data_basis(GEN K, long flag)
 {
   pari_sp av = avma;
   GEN T = minpol_theta(K);
-  GEN InvA, A, M, Xi;
+  GEN InvA, A, M, Xi, A_den;
   pari_timer ti;
   if (DEBUGLEVEL >= 6) timer_start(&ti);
 
@@ -2298,21 +2049,14 @@ xi_data_basis(GEN K, long flag)
 #else
   GEN D, B = nfbasis(T, &D);
 #endif
-  A = RgV_to_RgM(B, lg(B)-1);
+  A = RgXV_to_RgM(B, lg(B)-1);
   M = gmael(A, 1, 1);
   if(!equali1(M)) A = RgM_Rg_div(A, M);
   InvA = QM_inv(A);
-#ifdef Q_REMOVE_DEN
-  GEN Den;
-  A = Q_remove_denom(A, &Den);
-#endif
+  A = Q_remove_denom(A, &A_den);
   Xi = get_Xi(K, shallowtrans(InvA), flag);
   if (DEBUGLEVEL >= 6) timer_printf(&ti, "xi_data_basis");
-#ifdef Q_REMOVE_DEN
-  return gerepilecopy(av, mkvec5(T, B, shallowtrans(A), Xi, Den));
-#else
-  return gerepilecopy(av, mkvec4(T, B, shallowtrans(A), Xi));
-#endif
+  return gerepilecopy(av, mkvec5(T, B, shallowtrans(A), Xi, A_den));
 }
 
 /*
@@ -2325,9 +2069,10 @@ chk_el_real_basis(GEN K, long p, long d_pow, long el, long j0, long flag)
 {
   pari_sp av = avma;
   GEN xi = gel(K, 7), T = gel(xi, 1), A = gel(xi, 3), Xi = gel(xi, 4);
-#ifdef Q_REMOVE_DEN
-  GEN Den = gel(xi, 5);
-#endif
+  GEN A_den = gel(xi, 5);
+
+  if(dvdiu(A_den, el)) return 0;
+
   GEN TR = gel(K, 4)+2, H1 = gel(K, 1), H1data = gel(H1, 2);
   long d_K = H1data[1], d = upowuu(p, d_pow), dp = d*p, el1dp = (el-1)/dp;
   GEN v_el, xi_el;
@@ -2337,14 +2082,8 @@ chk_el_real_basis(GEN K, long p, long d_pow, long el, long j0, long flag)
 #ifdef DEBUG_MODE
   if(flag&DEBUG_BIT) err_printf("chk_el_real_basis: d_K=%ld el=%ld\n",d_K,el);
 #endif
-#ifdef Q_REMOVE_DEN
-  if(dvdiu(Den, el)) {avma = av;return 0;}
   A = RgM_to_Flm(A, el);
-  A = Flm_Fl_mul(A, Fl_inv(umodiu(Den, el), el), el);
-#else
-  A = RgM_to_Flm_safe(A, el); /* RgM_to_Flm causes Fl_inv error if failed */
-  if(A==NULL) {avma = av;return 0;}
-#endif
+  A = Flm_Fl_mul(A, Fl_inv(umodiu(A_den, el), el), el);
   x = Flx_oneroot_split(ZX_to_Flx(T, el), el);
   v_el = Flm_Flc_mul(A, Fl_powers(x, d_K-1, el), el);
   xi_el = Flm_Flc_mul(RgM_to_Flm(Xi, el), v_el, el);
@@ -2410,11 +2149,7 @@ minpol_xi(GEN K, long flag)
 }
 
 static long
-#ifdef Q_REMOVE_DEN
 find_conj_el(GEN K, GEN pol, GEN Den)
-#else
-find_conj_el(GEN K, GEN pol)
-#endif
 {
   pari_sp av = avma;
   GEN H1 = gel(K, 1), H1data = gel(H1, 2), H = gel(H1, 3);
@@ -2423,16 +2158,12 @@ find_conj_el(GEN K, GEN pol)
   GEN T = NULL, vz_f;
 
   for(el=f+1;el;el+=f)
-#ifdef Q_REMOVE_DEN
     if(uisprime(el) && dvdiu(Den, el)==0)
     {
       T = RgX_to_Flx(pol, el);
       T = Flx_Fl_mul(T, Fl_inv(umodiu(Den, el), el), el);
       break;
     }
-#else
-    if(uisprime(el) && (T = RgX_to_Flx_safe(pol, el))) break;
-#endif
   g_el = pgener_Fl(el);
   z_f = Fl_powu(g_el, (el-1)/f, el);
   vz_f = Fl_powers(z_f, f-1, el);
@@ -2486,12 +2217,9 @@ xi_data_galois(GEN K, long flag)
 {
   pari_sp av = avma;
   GEN H1data = gmael(K, 1, 2);
-  GEN T, G, perms, perm, pol, pol2;
+  GEN T, G, perms, perm, pol, pol2, Den;
   long k, d_K = H1data[1];
   pari_timer ti;
-#ifdef Q_REMOVE_DEN
-  GEN Den;
-#endif
 
   if (DEBUGLEVEL >= 6) timer_start(&ti);
   T = minpol_xi(K, flag);
@@ -2505,20 +2233,12 @@ xi_data_galois(GEN K, long flag)
   pol = galoispermtopol(G, perm);
   if (DEBUGLEVEL >= 6) timer_printf(&ti, "galoispermtopol");
   if (DEBUGLEVEL >= 6) timer_start(&ti);
-#ifdef Q_REMOVE_DEN
   pol = Q_remove_denom(pol, &Den);
   k = find_conj_el(K, pol, Den);
-#else
-  k = find_conj_el(K, pol);
-#endif
   if (DEBUGLEVEL >= 6) timer_printf(&ti,"find_conj");
   pol2 = galoispermtopol(G, perm_pow(perm, k));
-#ifdef Q_REMOVE_DEN
   pol2 = Q_remove_denom(pol2, &Den);
   return gerepilecopy(av, mkvec3(T, pol2, Den));
-#else
-  return gerepilecopy(av, mkvec2(T, pol2));
-#endif
 }
 
 /*
@@ -2531,6 +2251,9 @@ chk_el_real_galois(GEN K, long p, long d_pow, long el, long j0, long flag)
 {
   pari_sp av = avma;
   GEN xi = gel(K, 7), T = gel(xi, 1), F = gel(xi, 2), Den = gel(xi, 3);
+
+  if(dvdiu(Den, el)) return 0;
+
   GEN TR = gel(K, 4)+2, H1 = gel(K, 1), H1data = gel(H1, 2);
   long d_K = H1data[1], d = upowuu(p, d_pow), dp = d*p, el1dp = (el-1)/dp;
   GEN xi_el = cgetg(d_K+1, t_VECSMALL)+1, xi_e_chi = cgetg(d_K+1, t_VECSMALL)+1;
@@ -2542,14 +2265,8 @@ chk_el_real_galois(GEN K, long p, long d_pow, long el, long j0, long flag)
   if(flag&DEBUG_BIT) err_printf("chk_el_real_galois: d_K=%ld el=%ld\n",d_K,el);
 #endif
 
-#ifdef Q_REMOVE_DEN
-  if(dvdiu(Den, el)) {avma = av;return 0;}
   Fel = RgX_to_Flx(F, el);
   Fel = Flx_Fl_mul(Fel, Fl_inv(umodiu(Den, el), el), el);
-#else
-  Fel = RgX_to_Flx_safe(F, el);
-  if(Fel==NULL) {avma = av;return 0;}
-#endif
   x = Flx_oneroot_split(ZX_to_Flx(T, el), el);
   for(i=0;i<d_K;i++)
   {
@@ -2596,7 +2313,7 @@ chk_el_real_factor(GEN K, long p, long d_pow, long el, long j0, long flag)
   long  i, j, k, d = upowuu(p, d_pow), dp = d*p, found = 0;
   GEN pols, coset, vn_g, polnum, xpows, G_K;
   long el1dp = (el-1)/dp, n_coset, n_g, gi;
-  GEN e_chi = cgetg(d_K+1, t_VECSMALL);
+  GEN e_chi = cgetg(d_K+1, t_VECSMALL)+1;
   pari_timer ti;
 
 #ifdef DEBUG_MODE
@@ -2616,7 +2333,7 @@ chk_el_real_factor(GEN K, long p, long d_pow, long el, long j0, long flag)
 
   polnum = const_vec(d_K, NULL);
   for(i=1;i<=d_K;i++) gel(polnum, i) = const_vecsmall(n_coset, 0);
-  xpows = Flx_powers(f-1, gel(pols, 1), el);
+  xpows = Flxq_powers(polx_Flx(0), f-1, gel(pols, 1), el);
   for(gi=1,i=1;i<=d_K;i++)
   {
     for(j=1;j<=n_coset;j++)
@@ -4110,17 +3827,8 @@ cyc_imag(GEN K, GEN B, GEN p, long j, GEN powp, long flag)
 
   if (f_K == d_K+1 && equaliu(p, f_K) && j == 1) /* Teichmuller */
      return mkvec3(gen_0, nullvec(), gen_1);
-#ifdef FLX_BER
-  /*
-  B1 = FpX_rem(zx_to_ZX(zx_ber_conj(B, j, d_K)), MinPol, powp);
-  B2 = FpX_rem(zx_to_ZX(zx_ber_den(Chi, j, d_K)), MinPol, powp);
-  */
   B1 = FpX_rem(ZX_ber_conj(B, j, d_K), MinPol, powp);
   B2 = FpX_rem(ZX_ber_den(Chi, j, d_K), MinPol, powp);
-#else
-  B1 = FpX_rem(zv_to_ZX(zv_ber_conj(B, j, d_K), 0), MinPol, powp);
-  B2 = FpX_rem(zv_to_ZX(zv_ber_den(Chi, j, d_K), 0), MinPol, powp);
-#endif
   if (degpol(B1)<0 || degpol(B2)<0)
     {
       avma = av;
@@ -4146,11 +3854,7 @@ pclgp_cyc_imag(GEN K, GEN p, long start_pow, long max_pow, long flag)
   long n_conj = gel(K, 6)[2], d_K = H1data[1], f_K = H1data[2];
   long i, pow, n_done = 0;
   GEN gr = nullvec(), Done = const_vecsmall(n_conj, 0);
-#ifdef FLX_BER
   GEN B = zx_ber_num(Chi, f_K, d_K), B_num;
-#else
-  GEN B = zv_ber_num(Chi, f_K, d_K), B_num;
-#endif
 
   if(lgefint(p)==3 && n_conj>10)  /* mark trivial chi-part by pre-calculation */
   {
@@ -4159,14 +3863,7 @@ pclgp_cyc_imag(GEN K, GEN p, long start_pow, long max_pow, long flag)
     for(i=1;i<=n_conj;i++)
     {
       pari_sp av = avma;
-#ifdef FLX_BER
-      /*
-      B_num = Flx_rem(zx_to_Flx(zx_ber_conj(B, C[i], d_K), up), minpol, up);
-      */
       B_num = Flx_rem(Flx_ber_conj(B, C[i], d_K, up), minpol, up);
-#else
-      B_num = Flx_rem(zv_to_Flx(zv_ber_conj(B, C[i], d_K), up), minpol, up);
-#endif
       long degB = degpol(B_num);
       avma = av;
       if(degB<0) continue;
@@ -4495,14 +4192,7 @@ ber_norm_by_val(GEN K, GEN B, GEN p)
     for(i=1;i<=n_conj;i++)
     {
       pari_sp av = avma;
-#ifdef FLX_BER
-      /*
-      GEN B_conj = Flx_rem(zx_to_Flx(zx_ber_conj(B, C[i], d_K), up), facs, up);
-      */
       GEN B_conj = Flx_rem(Flx_ber_conj(B, C[i], d_K, up), facs, up);
-#else
-      GEN B_conj = Flx_rem(zv_to_Flx(zv_ber_conj(B, C[i], d_K), up), facs, up);
-#endif
       long degB = degpol(B_conj);
       avma = av;
       if(degB<0) continue;
@@ -4515,14 +4205,7 @@ ber_norm_by_val(GEN K, GEN B, GEN p)
     for(i=1;i<=n_conj;i++)
     {
       pari_sp av = avma;
-#ifdef FLX_BER
-      /*
-      GEN B_conj = FpX_rem(zx_to_FpX(zx_ber_conj(B, C[i], d_K), p), fac, p);
-      */
       GEN B_conj = FpX_rem(FpX_ber_conj(B, C[i], d_K, p), fac, p);
-#else
-      GEN B_conj = FpX_rem(zv_to_FpX(zv_ber_conj(B, C[i], d_K), p), fac, p);
-#endif
       long degB = degpol(B_conj);
       avma = av;
       if(degB<0) continue;
@@ -4540,14 +4223,7 @@ ber_norm_by_val(GEN K, GEN B, GEN p)
     {
       pari_sp av = avma;
       if(Done[i]) continue;
-#ifdef FLX_BER
-      /*
-      GEN B_conj = FpX_rem(zx_to_FpX(zx_ber_conj(B, C[i], d_K), pr), polr, pr);
-      */
       GEN B_conj = FpX_rem(FpX_ber_conj(B, C[i], d_K, pr), polr, pr);
-#else
-      GEN B_conj = FpX_rem(zv_to_FpX(zv_ber_conj(B, C[i], d_K), pr), polr, pr);
-#endif
       long degB = degpol(B_conj);
       avma = av;
       if(degB<0) continue;
@@ -4714,21 +4390,12 @@ ber_cyc3(GEN K)
   pari_sp av = avma;
   GEN H1 = gel(K, 1), MinPol = gel(K, 4), H1data = gel(H1, 2), Chi = gel(K, 2);
   long i, d = H1data[1], f = H1data[2], f2 = f<<1, dMinPol = degpol(MinPol);
-#ifdef FLX_BER
   GEN x, x1, x2, B = const_vecsmall(d+1, 0);
-  long *B1 = B+2;
-#else
-  GEN x, x1, x2, B = const_vecsmall(d, 0);
-  long *B1 = B+1;
-#endif
+  long *B2 = B+2;
 
   for(i=1;i<f;i++)
-    if (Chi[i]>=0) B1[Chi[i]] += i;
-#ifdef FLX_BER
+    if (Chi[i]>=0) B2[Chi[i]] += i;
   x1 = ZX_resultant(MinPol, ZX_rem(zx_to_ZX(zx_renormalize(B, d+2)), MinPol));
-#else
-  x1 = ZX_resultant(MinPol, ZX_rem(zv_to_ZX(B, 0), MinPol));
-#endif
   x2 = powuu(f2, dMinPol);
   if (dMinPol&1) x2 = negi(x2);
   x = reduce_gcd(x1, x2);
@@ -4742,30 +4409,17 @@ ber_cyc4(GEN K)
   GEN H1 = gel(K, 1), MinPol = gel(K, 4), H1data = gel(H1, 2), Chi = gel(K, 2);
   long i, d = H1data[1], f = H1data[2], f2 = f>>1;
   GEN x, x1, x2, y1, y2;
-#ifdef FLX_BER
   GEN B1 = const_vecsmall(d+1, 0), B2 = const_vecsmall(d+1, 0);
-  long *B11 = B1+2, *B22 = B2+2;
-#else
-  GEN B1 = const_vecsmall(d, 0), B2 = const_vecsmall(d, 0);
-  long *B11 = B1+1, *B22 = B2+1;
-#endif
+  long *B12 = B1+2, *B22 = B2+2;
 
   for(i=1;i<=f2;i++)
-    if (Chi[i]>=0) B11[Chi[i]] ++;
-#ifdef FLX_BER
+    if (Chi[i]>=0) B12[Chi[i]] ++;
   y1=ZX_rem(zx_to_ZX(zx_renormalize(B1, d+2)), MinPol);
-#else
-  y1=ZX_rem(zv_to_ZX(B1, 0), MinPol);
-#endif
   x1 = ZX_resultant(MinPol, y1);
   B22[0] = 4;
   if (Chi[2]==0) B22[0] = 2;
   else if (Chi[2]>0) B22[d-Chi[2]]= -2;
-#ifdef FLX_BER
   y2=ZX_rem(zx_to_ZX(zx_renormalize(B2, d+2)), MinPol);
-#else
-  y2=ZX_rem(zv_to_ZX(B2, 0), MinPol);
-#endif
   x2 = ZX_resultant(MinPol, y2);
   x = reduce_gcd(x1, x2);
   return gerepilecopy(av, x);
@@ -4777,21 +4431,12 @@ ber_cyc5(GEN K, GEN p, long flag)
   pari_sp av = avma;
   GEN H1 = gel(K, 1), MinPol = gel(K, 4), H1data = gel(H1, 2), Chi = gel(K, 2);
   long i, d = H1data[1], f = H1data[2], f2 = f>>1, dMinPol = degpol(MinPol);
-#ifdef FLX_BER
   GEN x, x1, x2, y, B = const_vecsmall(d+1, 0), pe;
-  long *B1 = B+2, e, n;
-#else
-  GEN x, x1, x2, y, B = const_vecsmall(d, 0), pe;
-  long *B1 = B+1, e, n;
-#endif
+  long *B2 = B+2, e, n;
 
   for(i=1;i<=f2;i++)
-    if (Chi[i]>=0) B1[Chi[i]] ++;
-#ifdef FLX_BER
+    if (Chi[i]>=0) B2[Chi[i]] ++;
   y = zx_to_ZX(zx_renormalize(B, d+2));
-#else
-  y = zv_to_ZX(B, 0);
-#endif
   /* pari_printf("f2=%ld\nB=%Ps\ny=%Ps\n",f2,B,y); */
 
   if(p)

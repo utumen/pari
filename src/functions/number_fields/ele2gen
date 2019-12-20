@@ -18,7 +18,7 @@ Doc: Any abelian number field $F$ is a subfield of $\Q(\zeta_f)$ for
  then you can use \kbd{ele2gen} as in the following way.
  \bprog
  ? H=[1,0,0,1,0,0,0,0,0,0,1,0,0,1,0];
- ? ele2gen(H) 
+ ? ele2gen(H)
  %1 = [15, [4, 11]]
  @eprog
  \noindent
@@ -30,7 +30,7 @@ Doc: Any abelian number field $F$ is a subfield of $\Q(\zeta_f)$ for
  my(a,d,f,H);
  d=quaddisc(m);f=lcm(abs(d),p);H=vectorsmall(f);
  for(a=1,f-1, if(kronecker(d,a)==1 && a%p==1, H[a]=1,));
- ele2gen(H,flag); 
+ ele2gen(H,flag);
  }
  @eprog
  \bprog
