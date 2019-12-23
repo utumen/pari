@@ -143,7 +143,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define USE_LLL_BASIS
 #define EDIFF_STK
 #define DEBUG_MODE
-#define USE_FLX_TRANSLATE1
+#define USE_ZLX_TRANSLATE1
 */
 
 #define onevec(x) const_vec(x,gen_1)
@@ -829,18 +829,9 @@ deg_tranc(long lam, long p, long n, long pn)
   return d;
 }
 
-#ifdef USE_FLX_TRANSLATE1
-static GEN
-FlxX_translate1(GEN P, long p, long n, long ws)
-{
-  GEN Q = FlxX_swap(P, n, ws);
-  long i, l = lg(Q);
-  for (i=2; i<l; i++) gel(Q, i) = Flx_translate1(gel(Q, i), p);
-  return FlxX_swap(Q, lgpol(P), ws);
-}
-#else
+#ifndef USE_ZLX_TRANSLATE1
 /*
-*  Flx_translate1(g, pn) becomes slow when degpol(g)>1000.
+*  Flx_translate1_basecase(g, pn) becomes slow when degpol(g)>1000.
 *  So I wrote Flxn_translate1().
 *  I need lambda to truncate pol.
 *  But I need to translate T --> 1+T to know lambda.
@@ -969,19 +960,20 @@ quadstkpol(long p, long m, long n, long flag)
   if(flag&6) stk2 = zx_to_Flx(stk, pn);
   if(flag&2)
   {
-    ser2 = Flx_translate1_basecase(stk2, pn);
+    ser2 = zlx_translate1(stk2, p, n);
     ser = Flx_to_ZX(ser2);
     setvarn(ser, fetch_user_var("T"));
   }
   if(flag&4)
   {
     if (DEBUGLEVEL >= 6) timer_start(&ti);
-#ifdef USE_FLX_TRANSLATE1
-    if((flag&2)==0) ser2 = Flx_translate1(stk2, pn);
+#ifdef USE_ZLX_TRANSLATE1
+    if((flag&2)==0) ser2 = zlx_translate1(stk2, p, n);
+    if (DEBUGLEVEL >= 6) timer_printf(&ti, "zlx_translate1");
 #else
     if((flag&2)==0) ser2 = Flxn_translate1(stk2, p, n);
+    if (DEBUGLEVEL >= 6) timer_printf(&ti, "Flxn_translate1");
 #endif
-    if (DEBUGLEVEL >= 6) timer_printf(&ti, "Flx_translate1");
     pol2 = Flx_ser_to_pol(ser2, p, n, 1);
     pol = Flx_to_ZX(pol2);
     setvarn(pol, fetch_user_var("T"));
@@ -1313,7 +1305,8 @@ pol_chi_xi(GEN K, long p, long j, long n)
   long d = gel(H1, 2)[1], f = gel(H1, 2)[2], d_chi = gel(K, 5)[1];
   long wd, minpolpow = (f==p)?2*n+1:n, pm = upowuu(p, minpolpow);
   GEN ser, pol, xi_conj;
-#ifdef USE_FLX_TRANSLATE1
+  pari_timer ti;
+#ifdef USE_ZLX_TRANSLATE1
   long pn = upowuu(p, n), d_tranc;
 #endif
 
@@ -1325,17 +1318,20 @@ pol_chi_xi(GEN K, long p, long j, long n)
     if(f==p) xi_conj = zx_z_divexact(xi_conj, upowuu(p, n+1));
   }
   /* Now xi_conj is mod p^n */
-#ifdef USE_FLX_TRANSLATE1
-  ser = (d_chi==1) ? Flx_translate1_basecase(xi_conj, pn)
-                   : FlxX_translate1(xi_conj, pn, d, 1);
+  if (DEBUGLEVEL >= 6) timer_start(&ti);
+#ifdef USE_ZLX_TRANSLATE1
+  ser = (d_chi==1) ? zlx_translate1(xi_conj, p, n)
+                   : zlxX_translate1(xi_conj, p, n, d-1);
+  if (DEBUGLEVEL >= 6) timer_printf(&ti, "zlx%s_translate1",(d_chi==1)?"":"X");
 #else
   ser = (d_chi==1) ? Flxn_translate1(xi_conj, p, n)
                    : FlxXn_translate1(xi_conj, p, n);
+  if (DEBUGLEVEL >= 6) timer_printf(&ti, "Flx%sn_translate1",(d_chi==1)?"":"X");
 #endif
   wd = (d_chi==1)?Flx_weier_deg(ser, p):FlxX_weier_deg(ser, p);
   if(wd<0) pari_err(e_MISC,"Weierstrass degree is not finite. Increase n!\n");
   else if(wd==0) return pol_1(0);
-#ifdef USE_FLX_TRANSLATE1
+#ifdef USE_ZLX_TRANSLATE1
   d_tranc = deg_tranc(wd, p, n, pn);
   ser = (d_chi==1) ? Flxn_red(ser, d_tranc) : FlxXn_red(ser, d_tranc);
 #endif
@@ -1392,9 +1388,6 @@ lam_chi_xi(GEN K, long p, long j, long n)
   long d = gel(H1, 2)[1], f = gel(H1, 2)[2], d_chi = gel(K, 5)[1];
   long wd, minpolpow = (f==p)?n+2:1, pm = upowuu(p, minpolpow);
   GEN xi_conj, z;
-#ifdef USE_FLX_TRANSLATE1
-  long pn = upowuu(p, n);
-#endif
 
   /* xi is FlxX mod p^m, MinPol2 is Flx mod p^m, xi_conj is FlxqX. */
   xi_conj = FlxqX_xi_conj(xi, MinPol2, j, d, pm);
@@ -1404,9 +1397,9 @@ lam_chi_xi(GEN K, long p, long j, long n)
     if(f==p) xi_conj = zx_z_divexact(xi_conj, upowuu(p, n+1));
   }
   /* Now xi_conj is mod p^n */
-#ifdef USE_FLX_TRANSLATE1
-  z = (d_chi==1) ? Flx_translate1_basecase(xi_conj, pn)
-                 : FlxX_translate1(xi_conj, pn, d, 1);
+#ifdef USE_ZLX_TRANSLATE1
+  z = (d_chi==1) ? zlx_translate1(xi_conj, p, n)
+                 : zlxX_translate1(xi_conj, p, n, d-1);
 #else
   z = (d_chi==1) ? Flxn_translate1(xi_conj, p, n)
                  : FlxXn_translate1(xi_conj, p, n);
