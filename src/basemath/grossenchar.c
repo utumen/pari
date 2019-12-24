@@ -510,24 +510,19 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   
   if (DEBUGLEVEL>2) pari_printf("start matrix m\n");
   m = cgetg(nm + 1, t_MAT);
-  m = zeromat(nm,nm); /* FIXME: testing only */
-  if (DEBUGLEVEL>1) { pari_printf("[0] matrix m ="); outmat(gcopy(m)); }
   for(k=1;k<=ns;k++) /* Lambda_S, s-units */
     gel(m, k)      = gchar_nflog(bnf,zm,S,gel(sunits,k),prec);
   for(k=1;k<=nf;k++) /* Lambda_f, fundamental units */
     gel(m,ns+k)    = gchar_nflog(bnf,zm,S,gel(fu,k),prec);
-  if (DEBUGLEVEL>1) { pari_printf("[1] matrix m ="); outmat(gcopy(m)); }
-  if (DEBUGLEVEL>1) { pari_printf("[2] zmcyc = %Ps\n", zmcyc); }
   for(k=1;k<=nc;k++) /* Gamma, structure of (Z/m)* */
   {
     C = zerocol(nm);
     gel(C, ns+k) = gel(zmcyc, k);
     gel(m, ns+nf+k) = C;
   }
-  if (DEBUGLEVEL>1) { pari_printf("[2] matrix m ="); outmat(gcopy(m)); }
   /* zeta, root of unity */
   gel(m, ns+nf+nc+1) = gchar_nflog(bnf,zm,S,z,prec);
-  if (DEBUGLEVEL>1) { pari_printf("[3] matrix m ="); outmat(gcopy(m)); }
+  shallow_clean_rat(gel(m, ns+nf+nc+1), 1, nm, stoi(order), bitprec);
   for(k=1;k<=r2;k++) /* embed Z^r_2 */
   {
     C = zerocol(nm);
@@ -535,12 +530,6 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
     gel(m, ns+nf+nc+1+k) = C;
   }
   if (DEBUGLEVEL>1) { pari_printf("matrix m ="); outmat(gcopy(m)); }
-  if (DEBUGLEVEL>1) pari_printf("clean rat root of unity\n");
-  if (DEBUGLEVEL>1)
-	  pari_printf("[ns,nc,r1,r2,nf,nm]=[%ld,%ld,%ld,%ld,%ld,%ld]\n",
-			  ns,nc,r1,r2,nf,nm);
-  if (DEBUGLEVEL>1) { pari_printf("matrix m ="); outmat(gcopy(m)); }
-  shallow_clean_rat(gel(m, ns+nf+nc+1), 1, nm, stoi(order), bitprec);
 
   m0 = m;
   u0 = gen_0;
