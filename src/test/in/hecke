@@ -440,3 +440,12 @@ g = gcharinit(bnf,[p5,[0,0,0,0]]);
 default(parisize,"16m");
 g = gcharinit(bnf,[[p5,1;p101,3],[0,1,0,1]]);
 
+/* L function with imaginary shifts */
+/* need to increase prec */
+\\pol = x^4 - 2*x^3 + 5*x^2 - 2*x - 1;
+\\bnf = bnfinit(pol);
+\\N = (2*5)^2;
+\\G = gcharinit(bnf,N);
+\\L=lfuncreate([G,[20,10,0,0,10,-10,0]]);L[3..5]
+\\/* Not yet correct... */
+\\lfuncheckfeq(L);
