@@ -1579,7 +1579,11 @@ nbits2extraprec(long x) {
 /* Fast implementation of 2 + nbits2nlong(x) */
 INLINE long
 nbits2prec(long x) {
+#ifdef LONG_IS_64BIT
   return (long)(((ulong)x+3*BITS_IN_LONG-1) >> TWOPOTBITS_IN_LONG);
+#else
+  return (long)(((ulong)x+64+63) >> 6) << 1;
+#endif
 }
 INLINE long
 nbits2lg(long x) {
