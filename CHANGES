@@ -46,6 +46,7 @@ BA 33- polcompositum(x^2+x/3+1,x^2+x/3+1) -> SEGV                         [F41]
    35- missing reduction of pr.gen in idealprimedec [ slowdown ]
         + nfmodprinit [ division by 0 ]                                   [F43]
    36- lfuninit: lfunrootres calls too expensive if rootno and polar part [F47]
+   37- incorrect rounding in divrr(realprec = 3)                          [F48]
 
   Added
 IZ  1- [win32+gp-sta] support for install()                        [2.12.0-A65]
