@@ -1057,6 +1057,7 @@ gchari_conductor(GEN gc, GEN chi)
 {
   pari_sp av = avma;
   chi = gchari_log(gc, chi, NULL);
+
   return gerepilecopy(av, mkvec2(gcharlog_conductor_f(gc, chi), gcharlog_conductor_oo(gc, chi)));
 }
 
@@ -1242,7 +1243,7 @@ gchari_lfun(GEN gc, GEN chi, GEN w)
 {
   pari_sp av = avma;
   GEN nf, chilog, w2, cond_f, cond_oo, vga_r, vga_c, chiw;
-  GEN v_phi, v_arg, sig, NN, L;
+  GEN v_phi, v_arg, sig, k, NN, L;
   long ns, nc, nm, r1, r2;
   nf = checknf(gchar_get_bnf(gc));
   ns = gchar_get_ns(gc);
@@ -1269,19 +1270,20 @@ gchari_lfun(GEN gc, GEN chi, GEN w)
   vga_r = gadd(vecslice(v_phi, 1, r1), cond_oo);
   vga_c = gadd(vecslice(v_phi, r1+1, r1+r2), v_arg);
   sig = shallowconcat1(mkvec3(vga_r,vga_c,gadd(vga_c,const_vec(r2,gen_1))));
+  k = gen_1;
 
   if (w2 != gen_0)
   {
-    long k;
-    for (k = 1; k < lg(sig); k++)
-      gel(sig, k) = gsub(gel(sig, k), w2);
-#define tag(x,t)  mkvec2(mkvecsmall(t),x)
-    L = mkvecn(6, tag(mkvec2(gc,chiw), t_LFUN_HECKE),
-        gen_1, sig, gaddgs(gmulgs(w2,2),1), NN, gen_0);
+    long j;
+    for (j = 1; j < lg(sig); j++)
+      gel(sig, j) = gsub(gel(sig, j), w2);
+    k = gadd(k, gmulgs(w2,2));
   }
-  else
-    L = mkvecn(6, tag(mkvec2(gc,chiw), t_LFUN_HECKE),
-        gen_1, sig, gen_1, NN, gen_0);
+
+#define tag(x,t)  mkvec2(mkvecsmall(t),x)
+  L = mkvecn(6, tag(mkvec2(gc,chiw), t_LFUN_HECKE),
+        gen_1, sig, k, NN, gen_0);
+
   return gerepilecopy(av, L);
 }
 
