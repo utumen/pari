@@ -1283,7 +1283,7 @@ gchari_lfun(GEN gc, GEN chi, GEN w)
   k = gen_1;
 
 
-  if (w2 != gen_0)
+  if (!gequal0(w2))
   {
     long j;
     for (j = 1; j < lg(sig); j++)
