@@ -923,6 +923,7 @@ check_gchar_i(GEN chi, long l, GEN *w2)
       {
         case t_INT:
         case t_FRAC:
+        /* NB/ we do not allow imaginary shift */
         case t_REAL: break;
         default: pari_err_TYPE("check_gchar_i [w2]", *w2);
       }
@@ -947,7 +948,8 @@ check_gchari(GEN gc, GEN chi, GEN *w2)
   return check_gchar_i(chi, lg(gel(gchar_get_basis(gc),1)), w2);
 }
 
-/* from coordinates on snf basis, return coordinates on internal basis, set w2 to the norm component */
+/* from coordinates on snf basis, return coordinates on internal basis,
+ set w2 to the norm component (extra component if present) */
 static GEN
 gchar_internal(GEN gc, GEN chi, GEN *w2)
 {
@@ -1270,14 +1272,23 @@ gchari_lfun(GEN gc, GEN chi, GEN w)
   vga_r = gadd(vecslice(v_phi, 1, r1), cond_oo);
   vga_c = gadd(vecslice(v_phi, r1+1, r1+r2), v_arg);
   sig = shallowconcat1(mkvec3(vga_r,vga_c,gadd(vga_c,const_vec(r2,gen_1))));
+  /*
+   FIXME: do not do it twice...
+   chi must be normalized in order to have functional equation,
+   ie sum nvv phi_v = 0.
+   We arbitrarily normalize by shifting with the appropriate
+   norm
+   */
+  w2 = gadd(w2, mkcomplex(gen_0, gdivgs(vecsum(gimag(sig)), r1 + 2*r2)));
   k = gen_1;
+
 
   if (w2 != gen_0)
   {
     long j;
     for (j = 1; j < lg(sig); j++)
       gel(sig, j) = gsub(gel(sig, j), w2);
-    k = gadd(k, gmulgs(w2,2));
+    k = gadd(k, gmulgs(greal(w2),2));
   }
 
 #define tag(x,t)  mkvec2(mkvecsmall(t),x)
