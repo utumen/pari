@@ -441,6 +441,19 @@ default(parisize,"16m");
 g = gcharinit(bnf,[[p5,1;p101,3],[0,1,0,1]]);
 
 /* L function with imaginary shifts */
+\\[gc,chi]=gcharfromlabel("4.2.507.1/1.1/3/1.0.0")
+gc = gcharinit(x^4 - x^3 - x^2 - x + 1,[1,[1,1]]);
+gc.cyc
+[chi1,chi2,chi3]=Col(matid(3));
+gcharparameters(gc,chi1)
+lfuncheckfeq([gc,chi1]) < -100
+gcharparameters(gc,chi2)
+lfuncheckfeq([gc,chi2]) < -90 /* precision loss */
+gcharparameters(gc,chi3)
+lfuncheckfeq([gc,chi3]) < -100
+gcharparameters(gc,10*chi1-chi2)
+lfuncheckfeq([gc,10*chi1-chi2]) < -20 /* FIXME: huge precision loss */
+
 /* need to increase prec */
 \\pol = x^4 - 2*x^3 + 5*x^2 - 2*x - 1;
 \\bnf = bnfinit(pol);
