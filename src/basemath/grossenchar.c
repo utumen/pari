@@ -16,7 +16,7 @@
 /*********************************************************************/
 /**                                                                 **/
 /**                         HECKE CHARACTERS                        **/
-/**         contributed by Pascal Molin and Aurel Page (2018)       **/
+/**         contributed by Pascal Molin and Aurel Page (2020)       **/
 /**                                                                 **/
 /*********************************************************************/
 
@@ -254,7 +254,7 @@ shallow_clean_rat(GEN v, long k0, long k1, GEN den, long bitprec)
   {
     GEN rnd = grndtoi(gmul(gel(v, k), den),&e);
     if (DEBUGLEVEL>1) pari_printf("[%Ps*%Ps=%Ps..e=%ld|prec=%ld]\n",
-		    gel(v,k),den,rnd,e,bitprec);
+                        gel(v,k),den,rnd,e,bitprec);
     if (e > -10)
       pari_err_BUG("gcharinit, non rational entry");
     gel(v, k) = gdiv(rnd,den);
@@ -500,14 +500,14 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 
      A) sets m0
 
-     B) sets U, cyc, rel, U and Ui 
-     
+     B) sets U, cyc, rel, U and Ui
+
      C) sets m_inv
-     
+
   */
 
   /* A) make big matrix m0 of embeddings of units */
-  
+
   if (DEBUGLEVEL>2) pari_printf("start matrix m\n");
   m = cgetg(nm + 1, t_MAT);
   for(k=1;k<=ns;k++) /* Lambda_S, s-units */
@@ -557,7 +557,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   gcharmat_tinverse(gc, m, prec);
 
   return gerepilecopy(av, gc);
- 
+
 }
 
 /* b) do HNF reductions + LLL + SNF form */
@@ -1105,6 +1105,15 @@ gchar_ideallog(GEN gc, GEN x, long prec)
   return gerepilecopy(av, gconcat1(mkvec3(vp,gneg(zm_log),gneg(arch_log))));
 }
 
+  static GEN
+gcharlog_eval_raw(GEN logchi, GEN logx)
+{
+  GEN val;
+  val = gmul(logchi, logx);
+  val = gsub(val, ground(val));
+  return val;
+}
+
 /* if flag = 1 -> value in C, flag = 0 -> value in R/Z */
   static GEN
 gchari_eval(GEN gc, GEN chi, GEN x, long flag, GEN logchi, GEN logx, GEN w, long prec)
@@ -1115,8 +1124,7 @@ gchari_eval(GEN gc, GEN chi, GEN x, long flag, GEN logchi, GEN logx, GEN w, long
   if (!logchi) logchi = gchari_log(gc, chi, &w2);
   w2 = gadd(w,w2);
   if (!logx) logx = gchar_ideallog(gc, x, prec);
-  val = gmul(logchi, logx);
-  val = gsub(val, ground(val));
+  val = gcharlog_eval_raw(logchi, logx);
 
   if (!gequal0(w2)) norm = idealnorm(gchar_get_bnf(gc), x);
 
@@ -1141,6 +1149,130 @@ gchareval(GEN gc, GEN chi, GEN x, long flag, GEN logx, long prec)
   GEN w2;
   chi = gchar_internal(gc, chi, &w2);
   return gerepilecopy(av, gchari_eval(gc, chi, x, flag, NULL, logx, w2, prec));
+}
+
+/*******************************************************************/
+/*                                                                 */
+/*                         IDENTIFICATION                          */
+/*                                                                 */
+/*******************************************************************/
+
+static GEN
+gchar_identify_init(GEN gc, GEN Lv, long prec)
+{
+  pari_sp av = avma;
+  GEN M, cyc, den, pr, Lpr, Lk1, Lphi1, Lk2, Llog, C, logchi, chi_oo;
+  long r1, r2, npr, nk1, nchi, s, i, j, v, dim, ns, nc;
+  check_gchar_group(gc);
+  s = 32; //FIXME good value (depending on prec and dim)
+  ns = gchar_get_ns(gc);
+  nc = gchar_get_nc(gc);
+  r1 = gchar_get_r1(gc);
+  r2 = gchar_get_r2(gc);
+  cyc = gchar_get_cyc(gc);
+  nchi = lg(cyc)-1;
+  if (nchi>=r1+2*r2)    den = gel(cyc,1);
+  else                  den = gen_1;
+  npr = 0;
+  nk1 = 0;
+  //TODO check all Lv[i] distinct
+  for (i = 1; i < lg(Lv); i++)
+  {
+    if (typ(gel(Lv,i)) == t_INT)
+    {
+      v = itos(gel(Lv,i));
+      if (v <= r1) nk1++;
+      //TODO only allow v if in conductor (otherwise useless)
+      //if (v>r1+r2) TODO error
+    }
+    else
+    {
+      pr = gel(Lv,i);
+      checkprid(pr);
+      npr++;
+    }
+  }
+  /* index in Lchiv corresponding to the places */
+  Lpr = cgetg(npr+1, t_VECSMALL); npr = 0;
+  Lk1 = cgetg(nk1+1, t_VECSMALL); nk1 = 0;
+  Lphi1 = cgetg(r1+1, t_VECSMALL);
+  Lk2 = cgetg(r2+1, t_VECSMALL);
+  for (i=1; i<r1; i++) Lphi1[i] = 0;
+  for (i=1; i<r2; i++) Lk2[i] = 0;
+  /* log of prime ideals */
+  Llog = cgetg(npr+1, t_VEC);
+  for (i=1; i<lg(Lv); i++)
+  {
+    if (typ(gel(Lv,i)) == t_INT)
+    {
+      v = itos(gel(Lv,i));
+      if (v <= r1)
+      {
+        nk1++;
+        Lk1[nk1] = i;
+        Lphi1[v] = i;
+      }
+      else Lk2[v-r1] = i;
+    }
+    else
+    {
+      pr = gel(Lv,i);
+      npr++;
+      Lpr[npr] = i;
+      gel(Llog,npr) = gchar_ideallog(gc, pr, prec);
+    }
+  }
+
+  /* build matrix */
+  dim = npr+nk1+r1+2*r2;
+  M = cgetg(npr+nk1+1+nchi+1, t_MAT);
+  for (j=1; j<=npr; j++)
+    gel(M,j) = col_ei(dim, j);
+  for (j=npr+1; j<=npr+nk1; j++)
+  {
+    gel(M,j) = zerocol(dim);
+    gcoeff(M,j,j) = gen_2;
+  }
+  j = npr+nk1+1;
+  gel(M,j) = zerocol(dim);
+  for (i=npr+nk1+1; i<=npr+nk1+r1+r2; i++) gcoeff(M,i,j) = gen_1;
+  for (j=1; j<=nchi; j++)
+  {
+    C = cgetg(dim+1, t_COL);
+    logchi = gchar_parameters(gc, vec_ei(nchi,j));
+    for (i=1; i<=npr; i++)
+      gel(C,i) = gcharlog_eval_raw(logchi, gel(Llog,i));
+    chi_oo = gcharlog_conductor_oo(gc, logchi);
+    for (i=1; i<=nk1; i++)
+      gel(C,npr+i) = gel(chi_oo, itos(gel(Lv,Lk1[i])));
+    for (i=1; i<=r1+2*r2; i++)
+      gel(C,npr+nk1+i) = gel(logchi,ns+nc+i);
+    gel(M,npr+nk1+1+j) = C;
+  }
+  pari_printf("M=%Ps\n", M);
+
+  //multiply and truncate M
+  //LLL-reduce M
+  //collect data for identification
+  return gerepilecopy(av, gen_0);
+}
+
+//RgM_Babai(M, y) -> return integral x such that y-Mx small
+static GEN
+gchar_identify_i(GEN gc, GEN idinit, GEN Lchiv)
+{
+  //Babai
+  //apply change of basis
+  //reduce coefs of finite order characters
+  return gen_0;
+}
+
+GEN
+gchar_identify(GEN gc, GEN Lv, GEN Lchiv, long prec)
+{
+  pari_sp av = avma;
+  GEN idinit = gchar_identify_init(gc, Lv, prec);
+  return gerepilecopy(av, gchar_identify_i(gc,idinit,Lchiv));
 }
 
 /*******************************************************************/

@@ -1,0 +1,6 @@
+Function: gcharidentify
+Section: number_fields
+C-Name: gchar_identify
+Prototype: GGGp
+Help: gcharidentify(g,Lv,Lchiv): TODO.
+Doc: TODO

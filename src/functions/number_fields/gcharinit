@@ -41,7 +41,7 @@ Doc: $\var{bnf}$ being a number field output by \kbd{bnfinit} (including
  $\var{g}[3]$ contains data for computing in $(\Z_K/f)^\times$.
 
  $\var{g}[4]$ is a vector $S$ of prime ideals which generate the class group.
- 
+
  $\var{g}[5]$ is a matrix of valuations of class group generators on
  primes in $S$.
 

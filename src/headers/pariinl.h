@@ -2961,9 +2961,9 @@ gchar_get_U(GEN gc)      { return  gmael(gc, 9, 2); }
 INLINE GEN
 gchar_get_Ui(GEN gc)     { return  gmael(gc, 9, 3); }
 INLINE long
-gchar_get_r1(GEN gc)     { return itos(member_r1(gchar_get_bnf(gc))); }
+gchar_get_r1(GEN gc)     { return nf_get_r1(bnf_get_nf(gchar_get_bnf(gc))); }
 INLINE long
-gchar_get_r2(GEN gc)     { return itos(member_r2(gchar_get_bnf(gc))); }
+gchar_get_r2(GEN gc)     { return nf_get_r2(bnf_get_nf(gchar_get_bnf(gc))); }
 INLINE GEN
 gchar_get_loccyc(GEN gc) { return locs_get_cyc(gchar_get_zm(gc)); }
 INLINE long
