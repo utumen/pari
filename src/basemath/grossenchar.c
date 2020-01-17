@@ -1189,19 +1189,20 @@ gchar_identify_init(GEN gc, GEN Lv, long prec)
     {
       pr = gel(Lv,i);
       checkprid(pr);
-      //TODO reject primes dividing the modulus
+      //TODO accept ideals that are not prime
+      //TODO reject ideals not coprime to the modulus
       npr++;
     }
   }
-  /* index in Lchiv corresponding to the places */
+  /* log of prime ideals */
   Llog = cgetg(npr+1, t_VEC);
+  /* index in Lchiv corresponding to the places */
   Lpr = cgetg(npr+1, t_VECSMALL); npr = 0;
   Lk1 = cgetg(nk1+1, t_VECSMALL); nk1 = 0;
   Lphi1 = cgetg(r1+1, t_VECSMALL);
   Lk2 = cgetg(r2+1, t_VECSMALL);
   for (i=1; i<=r1; i++) Lphi1[i] = 0;
   for (i=1; i<=r2; i++) Lk2[i] = 0;
-  /* log of prime ideals */
   for (i=1; i<lg(Lv); i++)
   {
     if (typ(gel(Lv,i)) == t_INT)
@@ -1339,6 +1340,7 @@ gchar_identify_i(GEN gc, GEN idinit, GEN Lchiv)
   return shallowtrans(x);
 }
 
+//TODO export the init interface
 GEN
 gchar_identify(GEN gc, GEN Lv, GEN Lchiv, long prec)
 {

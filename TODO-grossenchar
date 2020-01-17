@@ -1,0 +1,136 @@
+/*** TO BE IMPLEMENTED IN LIBPARI ***/
+/*
+  local component at v of chi:
+    - v archimedean: [k,phi]
+    - v nonarchimedean unramified: [chi(pi_v)]
+    - v nonarchimedean ramified: [[pi_v, chi(pi_v)], [idealstar(f_v), chi|(Z_v/f_v)^*]]
+  flag=0: additive values, flag=1: multiplicative values
+*/
+gc_localchar(gc,chi,v,{flag=1}) =
+{
+  my(bnf = gc_get_bnf(gc), cond_oo, ns = gc_get_ns(gc), nc = gc_get_nc(gc),
+    famod, mod, pm, em, j, fexpo, f_v, zm, chizm, zfv, xv, ym, chiv, expo);
+  if(type(v)=="t_INT",
+    if(v<=bnf.r1, \\v real
+      cond_oo = conductor_oo(gc,chi); \\TODO only for v
+      return([cond_oo[v],chi[ns+nc+v]]);
+    ,\\v complex
+      return([chi[ns+nc+bnf.r2+v],chi[ns+nc+v]]);
+    ));
+  \\v finite: prid
+  mod = gc_get_mod(gc);
+  if(!idealval(bnf,mod[1],v), return([chareval(gc,chi,v,flag)])); \\unramified
+  \\ v | mod_f
+  famod = gc_get_famod(gc);
+  [pm,em] = Vec(famod);
+  j = vecsearch(pm,v,[1,4,2,3,5]); \\cmp_prime_ideal: lex on p,f,everything
+  zm = gc_get_zm(gc);
+  chizm = chi[ns+1..ns+nc];
+  fexpo = conductor_pr(bnf,zm,chizm,famod,j);
+  if(!fexpo, return([chareval(gc,chi,v,flag)])); \\unramified
+  \\chi_v ramified
+  f_v = idealpow(bnf, v, fexpo);
+  zfv = idealstar(bnf, f_v, 2);
+  congr = vector(#pm,i,1);
+  chiv = vector(#zfv.cyc,i,
+    xv = zfv.gen[i];
+    congr[j] = xv;
+    ym = idealchinese(bnf, [famod,mod[2]], congr);
+    expo = frac(chizm * ideallog(bnf, ym, zm));
+    if(flag, exp(2*I*Pi*expo), expo)
+  );
+  [[v[2],chareval(gc,chi,v,flag)],[zfv,chiv]];
+}
+gc_localgauss(nf,v,pi_v,zv,chizv,vdiff,vf) =
+{
+  my(tau=0, boundvec, x, cyc, gen, n, lx, lambda, k, r, fa, j, congr, a, p);
+  n = poldegree(nf.pol);
+  p = v.p;
+  k = 1 + ((vdiff+vf)\v.e);
+  r = k*v.e - vdiff+vf;
+  fa = idealfactor(nf, p^k);
+  j = vecsearch(fa[,1],v,[1,4,2,3,5]); \\cmp_prime_ideal: lex on p,f,everything
+  fa[j,2] = vf+r;
+  congr = vector(#fa[,1]);
+  congr[j] = nffactorback(nf,[p,pi_v],[k,-vdiff-vf]);
+  a = idealchinese(nf,fa,congr)/p^k;
+  lambda = vector(n,i,
+    frac(nfelttrace(nf,nfeltmul(nf,a,vector(n,j,j==i)~)));
+  );
+  cyc = zv.cyc;
+  gen = zv.gen;
+  boundvec = vector(#cyc,i,[0,cyc[i]-1]);
+  forvec(vx=boundvec,
+    chix = chizv * vx~;
+    x = nffactorback(nf,gen,vx); \\FIXME: can create a very large element: should factorback mod fv
+    x = nfalgtobasis(nf,x);
+    lx = frac(lambda * x);
+    tau += exp(2*I*Pi*(chix+lx));
+  );
+  print("abs(tau)^2: ", abs(tau)^2);
+  print("norm(fv): ", v.p^(v.f*vf));
+  return(tau);
+}
+
+/*
+  assume that the values of chiv are given additively
+*/
+gc_localrootno(nf,chiv,v) =
+{
+  my(pi_v, chipiv, zv, zchizv, tau, fv, vdiff, vf, expo);
+  if(type(v)=="t_INT",
+    if(v<=nf.r1, return(I^(chiv[1])),
+    return(4^(I*chiv[2])*I^(abs(chiv[1]))))
+  );
+  \\v finite: prid
+  if(#chiv==1,\\unramified
+    w = idealval(nf,nf.diff,v);
+    expo = frac(w*chiv[1]);
+    if(expo==0, return(1),
+      expo==1/2, return(-1),
+      return(exp(2*I*Pi*expo))
+    );
+  );
+  \\chi_v ramified
+  [pi_v,chipiv] = chiv[1];
+  [zv,chizv] = chiv[2];
+  fv = zv.mod[1];
+  vdiff = idealval(nf,nf.diff,v);
+  vf = idealval(nf,fv,v);
+  tau = gc_localgauss(nf, v, pi_v, zv, chizv, vdiff, vf);
+  chipiv = frac(chipiv*(vdiff+vf));
+  if(chipiv==0, chipiv=1,
+    chipiv==1/2, chipiv=-1,
+    chipiv = exp(2*I*Pi*chipiv)
+  );
+  rno = chipiv * conj(tau); \\abs(rno) == sqrt(Norm(fv))
+  rno/abs(rno);
+}
+/* factor of a coprime to b (integral ideals) */
+coprime_part(nf,a,b) =
+{
+  my(c);
+  c = idealadd(nf,a,b);
+  while(c[1,1]!=1,
+    a = idealdiv(nf,a,c,1);
+    c = idealadd(nf,a,b);
+  );
+  a;
+}
+gc_rootno(gc,chi) =
+{
+  my(bnf = gc_get_bnf(gc), diff, mod_f = gc_get_mod(gc)[1], rno=1, chiv, famod =
+    gc_get_famod(gc), v);
+  for(v=1,bnf.r1+bnf.r2,
+    chiv = gc_localchar(gc,chi,v);
+    rno *= gc_localrootno(bnf,chiv,v);
+  );
+  for(i=1,#famod[,1],
+    v = famod[,1][i];
+    chiv = gc_localchar(gc,chi,v,0);
+    rno *= gc_localrootno(bnf,chiv,v);
+  );
+  diff = coprime_part(bnf, bnf.diff, mod_f);
+  rno *= cxchareval(gc,chi,diff);
+  rno;
+}
