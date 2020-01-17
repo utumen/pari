@@ -152,50 +152,6 @@ gc_rootno(gc,chi) =
   rno *= cxchareval(gc,chi,diff);
   rno;
 }
-
-/* aux function for tests
- * might be replaced with a different kind of identification */
-\\initialises identification from infinity parameters + argument/(2*pi) at primes in T
-\\return 0 if not injective
-gc_identify_init(gc,T) =
-{
-  my(bnf,mod,bnr,M,r1,r2,ba,logs,n,nbchar,U);
-  bnf = gc_get_bnf(gc);
-  mod = gc_get_mod(gc);
-  bnr = bnrinit(bnf,mod);
-  M = matconcat(concat([
-    vector(#T,j,bnrisprincipal(bnr,T[j],0)),
-    Vec(matdiagonal(bnr.cyc))
-  ]));
-  if(mathnf(M)!=matid(#bnr.cyc),printp(mathnf(M)); return(0));
-  r1 = gc_get_r1(gc);
-  r2 = gc_get_r2(gc);
-  n = r1+2*r2;
-  ba = gc_get_basis(gc)~; \\col = character, row = parameter
-  nbchar = #ba[1,];
-  logs = vector(#T,i,gchar_ideallog(gc,T[i]));
-  M = matconcat([
-    ba[-n..-1,], matrix(n,#T);
-    matrix(#T,nbchar,i,j,chareval(gc,ba[,j]~,T[i],logs[i])),
-    matid(#T)
-  ]);
-  \\col = char, row = infinite parameter or argument/(2*pi) at prime in T
-  Mb = matconcat([M;0.001*matid(#M)]);
-  U = qflllgram(Mb~*Mb);
-  [U,M*U,nbchar]
-};
-
-gc_identify(gc,iden,chi0) =
-{
-  my(U,MU,nbchar,ba,coord);
-  U = iden[1];
-  MU = iden[2];
-  nbchar = iden[3];
-  ba = gc_get_basis(gc);
-  \\could use Babai's nearest plane algo instead
-  coord = (U*round(matinverseimage(MU,chi0)))[1..nbchar]~;
-  [coord,coord*ba]
-};
 /*** END TODO, real tests follow ***/
 
 /* new l functions */

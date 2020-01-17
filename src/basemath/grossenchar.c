@@ -1161,18 +1161,19 @@ static GEN
 gchar_identify_init(GEN gc, GEN Lv, long prec)
 {
   pari_sp av = avma;
-  GEN M, cyc, den, pr, Lpr, Lk1, Lphi1, Lk2, Llog, C, logchi, chi_oo;
-  long r1, r2, npr, nk1, nchi, s, i, j, v, dim, ns, nc;
+  GEN M, cyc, mult, pr, Lpr, Lk1, Lphi1, Lk2, Llog, C, logchi, chi_oo, eps, U;
+  long r1, r2, npr, nk1, nchi, s, i, j, v, dim, ns, nc, ncol;
   check_gchar_group(gc);
-  s = 32; //FIXME good value (depending on prec and dim)
   ns = gchar_get_ns(gc);
   nc = gchar_get_nc(gc);
   r1 = gchar_get_r1(gc);
   r2 = gchar_get_r2(gc);
   cyc = gchar_get_cyc(gc);
   nchi = lg(cyc)-1;
-  if (nchi>=r1+2*r2)    den = gel(cyc,1);
-  else                  den = gen_1;
+  if (nchi>=r1+2*r2)    mult = gel(cyc,1);
+  else                  mult = gen_1;
+  s = 32; //FIXME good value (depending on prec and dim)
+  mult = shifti(mult,s);
   npr = 0;
   nk1 = 0;
   //TODO check all Lv[i] distinct
@@ -1182,7 +1183,6 @@ gchar_identify_init(GEN gc, GEN Lv, long prec)
     {
       v = itos(gel(Lv,i));
       if (v <= r1) nk1++;
-      //TODO only allow v if in conductor (otherwise useless)
       //if (v>r1+r2) TODO error
     }
     else
@@ -1193,14 +1193,14 @@ gchar_identify_init(GEN gc, GEN Lv, long prec)
     }
   }
   /* index in Lchiv corresponding to the places */
+  Llog = cgetg(npr+1, t_VEC);
   Lpr = cgetg(npr+1, t_VECSMALL); npr = 0;
   Lk1 = cgetg(nk1+1, t_VECSMALL); nk1 = 0;
   Lphi1 = cgetg(r1+1, t_VECSMALL);
   Lk2 = cgetg(r2+1, t_VECSMALL);
-  for (i=1; i<r1; i++) Lphi1[i] = 0;
-  for (i=1; i<r2; i++) Lk2[i] = 0;
+  for (i=1; i<=r1; i++) Lphi1[i] = 0;
+  for (i=1; i<=r2; i++) Lk2[i] = 0;
   /* log of prime ideals */
-  Llog = cgetg(npr+1, t_VEC);
   for (i=1; i<lg(Lv); i++)
   {
     if (typ(gel(Lv,i)) == t_INT)
@@ -1208,6 +1208,7 @@ gchar_identify_init(GEN gc, GEN Lv, long prec)
       v = itos(gel(Lv,i));
       if (v <= r1)
       {
+        //TODO don't put in k1 if not in conductor (but keep as phi)
         nk1++;
         Lk1[nk1] = i;
         Lphi1[v] = i;
@@ -1223,8 +1224,9 @@ gchar_identify_init(GEN gc, GEN Lv, long prec)
     }
   }
 
-  /* build matrix */
+  /* build matrix M */
   dim = npr+nk1+r1+2*r2;
+  ncol = npr+nk1+1+nchi;
   M = cgetg(npr+nk1+1+nchi+1, t_MAT);
   for (j=1; j<=npr; j++)
     gel(M,j) = col_ei(dim, j);
@@ -1235,7 +1237,8 @@ gchar_identify_init(GEN gc, GEN Lv, long prec)
   }
   j = npr+nk1+1;
   gel(M,j) = zerocol(dim);
-  for (i=npr+nk1+1; i<=npr+nk1+r1+r2; i++) gcoeff(M,i,j) = gen_1;
+  eps = shiftr(stor(1,prec),-(7*s)/16);
+  for (i=npr+nk1+1; i<=npr+nk1+r1+r2; i++) gcoeff(M,i,j) = eps;
   for (j=1; j<=nchi; j++)
   {
     C = cgetg(dim+1, t_COL);
@@ -1249,22 +1252,104 @@ gchar_identify_init(GEN gc, GEN Lv, long prec)
       gel(C,npr+nk1+i) = gel(logchi,ns+nc+i);
     gel(M,npr+nk1+1+j) = C;
   }
-  pari_printf("M=%Ps\n", M);
+  //pari_printf("M0=%Ps\n", M);
+  for (i=1; i<=r1; i++)
+    if (!Lphi1[i])
+      for (j=1; j<=ncol; j++)
+        gcoeff(M,npr+nk1+i,j) = gmul(gcoeff(M,npr+nk1+i,j),eps);
+  for (i=1; i<=r2; i++)
+    if (!Lk2[i])
+      for (j=1; j<=ncol; j++)
+      {
+        gcoeff(M,npr+nk1+r1+i,j) = gmul(gcoeff(M,npr+nk1+r1+i,j),eps);
+        gcoeff(M,npr+nk1+r1+r2+i,j) = gmul(gcoeff(M,npr+nk1+r1+r2+i,j),eps);
+      }
+  //pari_printf("M1=%Ps\n", M);
 
-  //multiply and truncate M
-  //LLL-reduce M
-  //collect data for identification
-  return gerepilecopy(av, gen_0);
+  /* multiply and truncate M */
+  M = gtrunc(RgM_Rg_mul(M,mult));
+  //pari_printf("M=%Ps\n", M);
+
+  /* LLL-reduce M */
+  U = ZM_lll(M, 0.99, LLL_IM);
+  //pari_printf("U=%Ps\n", U);
+  M = ZM_mul(M,U);
+  U = rowslice(U, npr+nk1+2, npr+nk1+1+nchi);
+  //pari_printf("U=%Ps\n", U);
+
+  /*
+  pari_printf("Lpr=%Ps\n", Lpr);
+  pari_printf("Lk1=%Ps\n", Lk1);
+  pari_printf("Lphi1=%Ps\n", Lphi1);
+  pari_printf("Lk2=%Ps\n", Lk2);
+  */
+
+  return gerepilecopy(av, mkvecn(8,M,U,Lpr,Lk1,Lphi1,Lk2,mult,eps));
 }
 
 //RgM_Babai(M, y) -> return integral x such that y-Mx small
 static GEN
 gchar_identify_i(GEN gc, GEN idinit, GEN Lchiv)
 {
-  //Babai
-  //apply change of basis
-  //reduce coefs of finite order characters
-  return gen_0;
+  GEN M, U, Lpr, Lk1, Lphi1, Lk2, mult, eps, cyc, y, x, sumphi;
+  long i, r1, r2, npr, nk1, nmiss;
+  //pari_printf("trying to identify\n");
+  //TODO check length of Lchiv
+  M = gel(idinit,1);
+  U = gel(idinit,2);
+  Lpr = gel(idinit,3);
+  Lk1 = gel(idinit,4);
+  Lphi1 = gel(idinit,5);
+  Lk2 = gel(idinit,6);
+  mult = gel(idinit,7);
+  eps = gel(idinit,8);
+  npr = lg(Lpr)-1;
+  nk1 = lg(Lk1)-1;
+  r1 = gchar_get_r1(gc);
+  r2 = gchar_get_r2(gc);
+  cyc = gchar_get_cyc(gc);
+  //pari_printf("data initialised\n");
+
+  /* construct vector */
+  //y = cgetg(npr+nk1+r1+2*r2+1, t_COL);
+  y = zerocol(npr+nk1+r1+2*r2);
+  sumphi = gen_0;
+  nmiss = 0;
+  for (i=1; i<=npr; i++)
+    gel(y,i) = gel(Lchiv,Lpr[i]);
+  for (i=1; i<=nk1; i++)
+    gel(y,npr+i) = gmael(Lchiv,Lk1[i],1);
+  for (i=1; i<=r1; i++)
+    if (Lphi1[i])
+    {
+      x =  gmael(Lchiv,Lphi1[i],2);
+      gel(y,npr+nk1+i) = x;
+      sumphi = mpadd(sumphi, x);
+    }
+    else nmiss++;
+  for (i=1; i<=r2; i++)
+    if (Lk2[i])
+    {
+      gel(y,npr+nk1+r1+r2+i) = gmael(Lchiv,Lk2[i],1);
+      x =  gmael(Lchiv,Lk2[i],2);
+      gel(y,npr+nk1+r1+i) = x;
+      sumphi = mpadd(sumphi, shiftr(x,1));
+    }
+    else nmiss+=2;
+  sumphi = mpneg(mpdiv(sumphi,stoi(nmiss)));
+  sumphi = mpmul(sumphi,eps);
+  for (i=1; i<=r1; i++) if (!Lphi1[i]) gel(y,npr+nk1+i) = sumphi;
+  for (i=1; i<=r2; i++) if (!Lk2[i]) gel(y,npr+nk1+r1+i) = sumphi;
+  //pari_printf("y=%Ps\n", y);
+  y = gtrunc(RgC_Rg_mul(y,mult));
+
+  /* find approximation */
+  x = RgM_Babai(M, y);
+  x = ZM_ZC_mul(U, x);
+  for (i=1; i<lg(cyc); i++)
+    if (signe(gel(cyc,i))) gel(x,i) = modii(gel(x,i), gel(cyc,i));
+  //pari_printf("x=%Ps\n", x);
+  return shallowtrans(x);
 }
 
 GEN
