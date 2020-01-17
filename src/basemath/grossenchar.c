@@ -1172,7 +1172,7 @@ gchar_identify_init(GEN gc, GEN Lv, long prec)
   nchi = lg(cyc)-1;
   if (nchi>=r1+2*r2)    mult = gel(cyc,1);
   else                  mult = gen_1;
-  s = 32; //FIXME good value (depending on prec and dim)
+  s = (8*prec2nbits(prec))/10;
   mult = shifti(mult,s);
   npr = 0;
   nk1 = 0;
@@ -1189,6 +1189,7 @@ gchar_identify_init(GEN gc, GEN Lv, long prec)
     {
       pr = gel(Lv,i);
       checkprid(pr);
+      //TODO reject primes dividing the modulus
       npr++;
     }
   }
@@ -1252,7 +1253,6 @@ gchar_identify_init(GEN gc, GEN Lv, long prec)
       gel(C,npr+nk1+i) = gel(logchi,ns+nc+i);
     gel(M,npr+nk1+1+j) = C;
   }
-  //pari_printf("M0=%Ps\n", M);
   for (i=1; i<=r1; i++)
     if (!Lphi1[i])
       for (j=1; j<=ncol; j++)
@@ -1264,25 +1264,14 @@ gchar_identify_init(GEN gc, GEN Lv, long prec)
         gcoeff(M,npr+nk1+r1+i,j) = gmul(gcoeff(M,npr+nk1+r1+i,j),eps);
         gcoeff(M,npr+nk1+r1+r2+i,j) = gmul(gcoeff(M,npr+nk1+r1+r2+i,j),eps);
       }
-  //pari_printf("M1=%Ps\n", M);
 
   /* multiply and truncate M */
   M = gtrunc(RgM_Rg_mul(M,mult));
-  //pari_printf("M=%Ps\n", M);
 
   /* LLL-reduce M */
   U = ZM_lll(M, 0.99, LLL_IM);
-  //pari_printf("U=%Ps\n", U);
   M = ZM_mul(M,U);
   U = rowslice(U, npr+nk1+2, npr+nk1+1+nchi);
-  //pari_printf("U=%Ps\n", U);
-
-  /*
-  pari_printf("Lpr=%Ps\n", Lpr);
-  pari_printf("Lk1=%Ps\n", Lk1);
-  pari_printf("Lphi1=%Ps\n", Lphi1);
-  pari_printf("Lk2=%Ps\n", Lk2);
-  */
 
   return gerepilecopy(av, mkvecn(8,M,U,Lpr,Lk1,Lphi1,Lk2,mult,eps));
 }
@@ -1293,7 +1282,6 @@ gchar_identify_i(GEN gc, GEN idinit, GEN Lchiv)
 {
   GEN M, U, Lpr, Lk1, Lphi1, Lk2, mult, eps, cyc, y, x, sumphi;
   long i, r1, r2, npr, nk1, nmiss;
-  //pari_printf("trying to identify\n");
   //TODO check length of Lchiv
   M = gel(idinit,1);
   U = gel(idinit,2);
@@ -1308,10 +1296,8 @@ gchar_identify_i(GEN gc, GEN idinit, GEN Lchiv)
   r1 = gchar_get_r1(gc);
   r2 = gchar_get_r2(gc);
   cyc = gchar_get_cyc(gc);
-  //pari_printf("data initialised\n");
 
   /* construct vector */
-  //y = cgetg(npr+nk1+r1+2*r2+1, t_COL);
   y = zerocol(npr+nk1+r1+2*r2);
   sumphi = gen_0;
   nmiss = 0;
@@ -1336,11 +1322,13 @@ gchar_identify_i(GEN gc, GEN idinit, GEN Lchiv)
       sumphi = mpadd(sumphi, shiftr(x,1));
     }
     else nmiss+=2;
-  sumphi = mpneg(mpdiv(sumphi,stoi(nmiss)));
-  sumphi = mpmul(sumphi,eps);
-  for (i=1; i<=r1; i++) if (!Lphi1[i]) gel(y,npr+nk1+i) = sumphi;
-  for (i=1; i<=r2; i++) if (!Lk2[i]) gel(y,npr+nk1+r1+i) = sumphi;
-  //pari_printf("y=%Ps\n", y);
+  if (nmiss)
+  {
+    sumphi = mpneg(mpdiv(sumphi,stoi(nmiss)));
+    sumphi = mpmul(sumphi,eps);
+    for (i=1; i<=r1; i++) if (!Lphi1[i]) gel(y,npr+nk1+i) = sumphi;
+    for (i=1; i<=r2; i++) if (!Lk2[i]) gel(y,npr+nk1+r1+i) = sumphi;
+  }
   y = gtrunc(RgC_Rg_mul(y,mult));
 
   /* find approximation */
@@ -1348,7 +1336,6 @@ gchar_identify_i(GEN gc, GEN idinit, GEN Lchiv)
   x = ZM_ZC_mul(U, x);
   for (i=1; i<lg(cyc); i++)
     if (signe(gel(cyc,i))) gel(x,i) = modii(gel(x,i), gel(cyc,i));
-  //pari_printf("x=%Ps\n", x);
   return shallowtrans(x);
 }
 
