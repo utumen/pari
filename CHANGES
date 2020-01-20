@@ -50,6 +50,8 @@ BA 33- polcompositum(x^2+x/3+1,x^2+x/3+1) -> SEGV                         [F41]
    38- polrootsreal(x+0.) -> SEGV                                         [F49]
    39- qflllgram([2,2,3;4,5,6]) -> SEGV                                   [F51]
    40- printf("%10.6f\n",2^-100) -> SEGV [#2198]                          [F52]
+BA 41- ((x^7+x^3+x+1)*Mod(1,Mod(1,2)*d))%(x^4+x^3+x^2+1)->x^3+x
+        instead of Mod(1,2)*x^3+Mod(1,2)*x [#2199]                        [F54]
 
   Added
 IZ  1- [win32+gp-sta] support for install()                        [2.12.0-A65]
