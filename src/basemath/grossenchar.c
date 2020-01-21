@@ -1447,6 +1447,26 @@ gchari_series(GEN gc, GEN chi, long n, long prec)
   return vecan_gchar(mkvec2(gc,chi), n, prec);
 }
 
+static GEN
+cleanup_vga(GEN vga, long bitprec)
+{
+  GEN ind, vi, vi1;
+  long i;
+  vga = gcopy(vga);
+  for (i=1; i<lg(vga); i++)
+    if (iscomplex(gel(vga,i)) && gexpo(imag_i(gel(vga,i))) < -bitprec+20)
+      gel(vga,i) = real_i(gel(vga,i));
+  ind = indexsort(imag_i(vga));
+  for(i=2; i<lg(ind); i++)
+  {
+    vi = gel(vga,ind[i]);
+    vi1 = gel(vga,ind[i-1]);
+    if (iscomplex(vi) && gexpo(gsub(imag_i(vi),imag_i(vi1))) < -bitprec+20)
+      gel(vga,ind[i]) = mkcomplex(real_i(vi),imag_i(vi1));
+   }
+  return vga;
+}
+
 /* TODO: move to lfunutils, use lfunzeta and lfunzetak */
 GEN
 gchari_lfun(GEN gc, GEN chi, GEN w)
@@ -1480,6 +1500,7 @@ gchari_lfun(GEN gc, GEN chi, GEN w)
   vga_r = gadd(vecslice(v_phi, 1, r1), cond_oo);
   vga_c = gadd(vecslice(v_phi, r1+1, r1+r2), v_arg);
   sig = shallowconcat1(mkvec3(vga_r,vga_c,gadd(vga_c,const_vec(r2,gen_1))));
+  sig = cleanup_vga(sig, 128);
   k = gen_1;
 
   if (!gequal0(w2))
