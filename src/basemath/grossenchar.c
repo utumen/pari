@@ -1507,7 +1507,7 @@ gchari_lfun(GEN gc, GEN chi, GEN w)
   vga_r = gadd(vecslice(v_phi, 1, r1), cond_oo);
   vga_c = gadd(vecslice(v_phi, r1+1, r1+r2), v_arg);
   sig = shallowconcat1(mkvec3(vga_r,vga_c,gadd(vga_c,const_vec(r2,gen_1))));
-  sig = cleanup_vga(sig, 128);
+  sig = cleanup_vga(sig, bit_accuracy(gchar_get_prec(gc)));
   k = gen_1;
 
   if (!gequal0(w2))
