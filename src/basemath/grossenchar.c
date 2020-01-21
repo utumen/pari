@@ -164,7 +164,9 @@ locallog(GEN nf, GEN locs, GEN alpha)
   return gerepilecopy(av, shallowconcat1(loga));
 }
 
-/* (log|x^sigma|/norm, arg(x^sigma))/2*Pi */
+/* (nv * log|x^sigma|/norm, arg(x^sigma))/2*Pi
+ * substract norm so that we project to the hyperplane
+ * H : sum n_s x_s = 0 */
   GEN
 nfembedlog(GEN bnf, GEN x, long prec)
 {
@@ -325,12 +327,14 @@ shallowmatinsert(GEN m, GEN x, long i)
 }
 
   static GEN
-vec01(long n, long k1, long k2)
+vec_v0(long n, long n0, long r1, long r2)
 {
   long k;
   GEN C = zerocol(n);
-  for(k=k1;k<=k2;k++)
-    gel(C, k) = gen_1;
+  for(k = 1; k <= r1; k++)
+    gel(C, n0++) = gen_1;
+  for(k = 1; k <= r2; k++)
+    gel(C, n0++) = utoi(2);
   return C;
 }
 
@@ -701,7 +705,7 @@ gcharmat_tinverse(GEN gc, GEN m, long prec)
   {
     GEN v0, mm;
     /* insert v0 at column ns+nc+r1+r2, or last column if cm */
-    v0 = vec01(nm, ns+nc+1, ns+nc+r1+r2);
+    v0 = vec_v0(nm, ns+nc+1, r1, r2);
     mm = ncm ? shallowmatinsert(m, v0, nm) : shallowmatinsert(m, v0, ns+nc+r1+r2);
     if (DEBUGLEVEL>1) { pari_printf("add v0 ->"); outmat(mm); }
 
