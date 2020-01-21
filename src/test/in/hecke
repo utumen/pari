@@ -1,26 +1,5 @@
 cxchareval(g,c,x) = exp(2*I*Pi*chareval(g,c,x));
 
-/*** TO BE IMPLEMENTED IN LIBPARI ***/
-debugprint(x)=if(default(debug)>0,printp(round(x*7!)/7!));
-gc_get_basis(gc) = gc[1];
-gc_get_bnf(gc) = gc[2];
-gc_get_zm(gc) = gc[3];
-gc_get_S(gc) = gc[4];
-gc_get_valS(gc) = gc[5];
-gc_get_nalg(gc) = gc[7][4];
-gc_get_U(gc) = gc[9][2];
-gc_get_mod(gc) = gc_get_zm(gc)[4];
-gc_get_ns(gc) = #gc_get_S(gc);
-gc_get_nc(gc) = #gc_get_zm(gc)[1];
-gc_get_r1(gc) = gc_get_bnf(gc).r1;
-gc_get_r2(gc) = gc_get_bnf(gc).r2;
-
-gc_order(gc,chi) = {
-  my(ns = gc_get_ns(gc), nc = gc_get_nc(gc));
-  if(vecmax(chi[ns+nc+1..-1]), oo, denominator(chi[1..ns+nc]));
-}
-/*** END TODO, real tests follow ***/
-
 /* new l functions */
 install(lfungchar,GG,lfungchar);
 
@@ -61,7 +40,7 @@ c=concat(c,3/2);
 gcharconductor(g2,c)
 t = idealprimedec(bnf,11);
 bestappr(cxchareval(g2,c,t[1]),10^6)
-LL = lfungchar(g2,c);
+LL = lfuncreate([g2,c]);
 lfuncheckfeq(LL) + 110 < 0
 c = gcharidentify(g2,[1,2],[[2,0],[0,0]]);
 gcharconductor(g1,c)
@@ -77,7 +56,7 @@ bestappr(cxchareval(g,c0,J),10^6)
 J = idealprimedec(bnf,nextprime(1010))[1];
 bestappr(cxchareval(g,c0,J),10^6)
 bestappr(cxchareval(g,c0,J)^3,10^6)
-l0=lfungchar(g,c0);
+l0=lfuncreate([g,c0]);
 lfuncheckfeq(l0) + 110 < 0
 gcharconductor(g,c0)
 
@@ -97,17 +76,17 @@ J = idealprimedec(bnf,nextprime(10000))[1];
 bestappr(cxchareval(g,c1,J),10^6)
 bestappr(cxchareval(g,c2,J),10^6)
 bestappr(cxchareval(g,c3,J),10^6)
-l1=lfungchar(g,c1);
+l1=lfuncreate([g,c1]);
 lfuncheckfeq(l1) + 110 < 0
-l2=lfungchar(g,c2);
-l3=lfungchar(g,c3);
+l2=lfuncreate([g,c2]);
+l3=lfuncreate([g,c3]);
 lfun(l1,1)*lfun(l2,1)*lfun(l3,1);
 gcharconductor(g,c1)
 gcharconductor(g,c2)
 gcharconductor(g,c3)
 /*
   Pi^3/(23^3*3*sqrt(23))*prod(i=1,22,gamma(i/23)^kronecker(23,i))
-  ll=lfungchar(g,3*c1);
+  ll=lfuncreate([g,3*c1]);
   Pi^2/5*lfun(l3,1)
 */
 
@@ -139,9 +118,9 @@ J = idealprimedec(K,37)[2];
 bestappr(cxchareval(G1,c1,J),10^6)
 bestappr(cxchareval(G1,c3,J),10^6)
 bestappr(cxchareval(G1,c4,J),10^6)
-lfuncheckfeq(lfungchar(G1,c1)) + 110 < 0
-lfuncheckfeq(lfungchar(G1,c3)) + 100 < 0
-lfuncheckfeq(lfungchar(G1,c4)) + 100 < 0
+lfuncheckfeq(lfuncreate([G1,c1])) + 110 < 0
+lfuncheckfeq(lfuncreate([G1,c3])) + 100 < 0
+lfuncheckfeq(lfuncreate([G1,c4])) + 100 < 0
 gcharconductor(G1,c1)
 gcharconductor(G1,c3)
 gcharconductor(G1,c4)
@@ -155,18 +134,18 @@ G1 = gcharinit(K,1);
   [0,-4.1066886637013372713813245582861326619]
 ])};
 gcharconductor(G1,chi1)
-L1 = lfungchar(G1,chi1);
+L1 = lfuncreate([G1,chi1]);
 lfuncheckfeq(L1) + 100 < 0
 G2 = gcharinit(K, [1, [1,1,0]]);
 {chi2 = gcharidentify(G2,[1,2],[
   [1,0.73367606121549409398772000112095241311],
   [1,2.0533443318506686356906622791430663310]
 ])};
-L2 = lfungchar(G2,chi2);
+L2 = lfuncreate([G2,chi2]);
 gcharconductor(G2,chi2)
 gcharconductor(G2,2*chi2)
 lfuncheckfeq(L2) + 100 < 0
-L2 = lfungchar(G2,2*chi2);
+L2 = lfuncreate([G2,2*chi2]);
 lfuncheckfeq(L2) + 100 < 0
 G3 = gcharinit(K,[4,[1,1,1]]);
 {chi3 = gcharidentify(G3,[1,2,3],[
@@ -174,11 +153,11 @@ G3 = gcharinit(K,[4,[1,1,1]]);
   [1,-2.7870203930661627296783822802640187441],
   [1,0.73367606121549409398772000112095241312]
 ])};
-L3 = lfungchar(G3,chi3);
+L3 = lfuncreate([G3,chi3]);
 gcharconductor(G3,chi3)
 gcharconductor(G3,2*chi3)
 lfuncheckfeq(L3) + 100 < 0
-L3b = lfungchar(G3,concat(chi3,[1]));
+L3b = lfuncreate([G3,concat(chi3,[1])]);
 lfuncheckfeq(L3b) + 100 < 0
 {chi4 = gcharidentify(G3,[1,2,3],[
   [1,4.1066886637013372713813245582861326619],
@@ -187,7 +166,7 @@ lfuncheckfeq(L3b) + 100 < 0
 ])};
 gcharconductor(G3,chi4)
 gcharconductor(G3,2*chi4)
-L4 = lfungchar(G3,chi4);
+L4 = lfuncreate([G3,chi4]);
 lfuncheckfeq(L4) + 90 < 0 \\ precision !
 
 /* bug */
@@ -197,22 +176,22 @@ p1 = idealprimedec(bnf,101)[1];
 p2 = idealprimedec(bnf,127)[1];
 c = gcharidentify(G,[p1,p2],[1/4,0]);
 print(gcharconductor(G,c));
-L = lfungchar(G,c);
+L = lfuncreate([G,c]);
 print(lfuncheckfeq(L)+80<0);
 c = gcharidentify(G,[p1,p2],[3/8,0]);
 print(gcharconductor(G,c));
-L = lfungchar(G,c);
+L = lfuncreate([G,c]);
 print(lfuncheckfeq(L)+80<0);
 c = gcharidentify(G,[p1,p2],[1/24,-1/2]);
 print(gcharconductor(G,c));
-L = lfungchar(G,c);
+L = lfuncreate([G,c]);
 print(lfuncheckfeq(L)+80<0);
 
 bnf = bnfinit(y^2-5);
 N = [10, 6; 0, 2];
 G = gcharinit(bnf,N);
 c = gcharidentify(G,[1],[[0,-1.0880837675454989689105112261454316359]]);
-L = lfungchar(G,c);
+L = lfuncreate([G,c]);
 round(cxchareval(G,c,3))
 lfuncheckfeq(L)+80<0
 N = [142,126;0,2];
