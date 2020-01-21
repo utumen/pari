@@ -784,6 +784,12 @@ vaffect_shallow(GEN x, long i0, GEN y)
     gel(x, i+i0) = gel(y, i);
 }
 
+long
+gchar_get_prec(GEN gc)
+{
+  return nf_get_prec(bnf_get_nf(gchar_get_bnf(gc)));
+}
+
 /* u0 the base change, return m0 * u0 */
 GEN
 gcharmatnewprec_shallow(GEN gc, long prec)
@@ -803,6 +809,7 @@ gcharmatnewprec_shallow(GEN gc, long prec)
     /* TODO: see how to return bnf */
     if (DEBUGLEVEL) pari_warn(warnprec,"gcharinit",prec);
     c = getrand();
+    /* TODO: we only need nf prec to be increased */
     bnf = bnfnewprec_shallow(bnf,prec);
     setrand(c);
 
