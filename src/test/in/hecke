@@ -266,21 +266,17 @@ gc.cyc
   [1,-0.87648961404621935477954171870233691375],
   [0,1.7529792280924387095590834374046738275]
 ])};
-gcharparameters(gc,chi1)
 lfuncheckfeq([gc,chi1]) < -100
 {chi2 = gcharidentify(gc,[1,3],[
   [0,-6.6564159013275374946350623720978716431],
   [0,1.7529792280924387095590834374046738275]
 ])};
-gcharparameters(gc,chi2)
 lfuncheckfeq([gc,chi2]) < -90 /* precision loss */
 {chi3 = gcharidentify(gc,[1,3],[
   [0,2.5358172950097847443193667283020678345],
   [1,-0.87648961404621935477954171870233691375]
 ])};
-gcharparameters(gc,chi3)
 lfuncheckfeq([gc,chi3]) < -100
-gcharparameters(gc,10*chi1-chi2)
 lfuncheckfeq([gc,10*chi1-chi2]) < -20 /* FIXME: huge precision loss */
 
 /* need to increase prec */
