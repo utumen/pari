@@ -486,7 +486,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   ns = lg(S) - 1;
   nf = r1+r2-1;
   nc = lg(zmcyc) - 1;
-  nm = ns+nc+n; // ns + nc + r1 + r2 + r2
+  nm = ns+nc+n; // number of parameters = ns + nc + r1 + r2 + r2
 
   /*
    Now compute matrix of parameters,
@@ -543,7 +543,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 
   /* only m and m_inv depend on precision and are recomputed under gcharnewprec. */
   gc = mkvecn(GC_LENGTH, m_inv, bnf, zm, S, valS,
-                         mkvec2(sunits,m), mkvecsmall4(n,ns,nc,ncm),
+                         mkvec2(sunits,m), mkvecsmall4(n,0,0,ncm),
                          cyc, mkvec3(rel, U, Ui), m0, u0);
 
 
@@ -650,6 +650,7 @@ gchar_hnfreduce_shallow(GEN gc, GEN cm, long prec)
     return m;
 }
 
+/* convert to snf basis of torsion + Z^(r1+2*r2-1) */
 void
 gchar_snfbasis_shallow(GEN gc, GEN rel)
 {
@@ -681,6 +682,8 @@ gchar_snfbasis_shallow(GEN gc, GEN rel)
   Ui = shallowtrans(Ui);
 
   gchar_set_cyc(gc, cyc);
+  gchar_set_nfree(gc, n-1);
+  gchar_set_ntors(gc, (lg(cyc)-1) - (n-1));
   gchar_set_HUUi(gc, rel, U, Ui);
 }
 
@@ -861,53 +864,75 @@ check_gchar_group(GEN gc)
   check_localstar(gchar_get_zm(gc));
 }
 
-/* basis of algebraic characters  */
+/* basis of algebraic characters + cyc vector */
   GEN
 gchar_algebraic(GEN gc)
 {
-  long ns, nc, nm, r2, nalg, k;
-  GEN basis, basis_alg, args, ker, m, w, alg_basis, fin_basis;
+  long nt, nf, nc, nm, r2, nalg, n0, k;
+  GEN basis, args, ker, m, w, normchar, alg_basis, tors_basis;
   pari_sp av = avma;
 
-  nalg = gchar_get_nalg(gc);
-  basis = gchar_get_basis(gc);
-  nm = lg(basis) - 1;
-  if (!nalg)
-    return zeromat(0,nm+1);
 
-  ns = gchar_get_ns(gc);
-  nc = gchar_get_nc(gc);
+  /* in snf basis */
+  nt = gchar_get_ntors(gc); /* number of torsion generators */
+  nf = gchar_get_nfree(gc);
+  nc = nt + nf;
+  /* in internal basis */
+  nalg = gchar_get_nalg(gc); /* number of generators of free algebraic chars */
+  n0 = gchar_get_ns(gc) + gchar_get_nc(gc); /* last index of torsion chars, internal basis */
   r2 = gchar_get_r2(gc);
+  nm = gchar_get_nm(gc);
+  pari_printf("nalg: %ld\n",nalg);
+  pari_printf("ntors: %ld\n",nt);
 
-  /* lattice of algebraic characters */
-  basis_alg = rowslice(basis,ns+nc+1, ns+nc+nalg);
+  /* finite order characters have weight 0 */
+  tors_basis = matid(nt);
+
+  /* the norm is an algebraic character */
+  normchar = vec_ei(nc+1,nc+1);
+
+  /* add sublattice of algebraic */
+
+  if (!nalg)
+    return matconcat(mkcol2(tors_basis,normchar));
+
+  /* block of k_s parameters of free algebraic */
+  args = matslice(gchar_get_basis(gc),n0+1,n0+nalg,nm-r2+1,nm);
+  pari_printf("args: %Ps\n",args);
 
   if (r2 == 1)
   {
     /* no parity condition */
-    alg_basis = basis_alg;
+    alg_basis = matid(nalg);
+    pari_printf("alg_basis: %Ps\n",alg_basis);
+    w = gel(args,1);
   }
   else
   {
-    /* select argument block */
-    args = vecslice(basis_alg,nm-r2+1,nm);
+    /* parity condition: w + k_s = 0 mod 2 for all s,
+       ie solve x.K constant mod 2, ie solve
+       x.K' = 0 mod 2 where K' = [ C-C0 ] (substract first column)
+     */
+    /* select block k_s in char parameters and */
     m = cgetg(r2, t_MAT);
     for(k=1; k<r2; k++)
       gel(m,k) = gsub(gel(args,k+1),gel(args,1));
+    m = gtrans(m);
     ker = matkermod(m,gen_2,NULL);
     m = hnfmodid(ker,gen_2);
-
-    alg_basis = gmul(gtrans(m), basis_alg);
+    alg_basis = gtrans(m);
+    pari_printf("alg_basis: %Ps\n",alg_basis);
+    w = gmul(alg_basis, gel(args,1));
+    pari_printf("w: %Ps\n", w);
   }
 
   /* add weight to infinite order characters */
-  w = gdivgs(gmodgs(gel(alg_basis,nalg), 2),2);
+  w = gdivgs(gmodgs(w, 2),2);
+  pari_printf("w mod 2: %Ps\n",w);
   alg_basis = matconcat(mkvec2(alg_basis, w));
-  /* finite order characters have weight 0 */
-  fin_basis = matconcat(mkvec2(rowslice(basis,1,ns+nc),gen_0));
-  /* add weight character */
-  w = vec_ei(nm+1,nm+1);
-  basis = matconcat(mkcol3(fin_basis,alg_basis,w));
+  pari_printf("alg_basis : %Ps\n", alg_basis);
+  
+  basis = matconcat(mkcol3(tors_basis,alg_basis,normchar));
   return gerepilecopy(av, basis);
 }
 
@@ -1089,6 +1114,18 @@ gchar_conductor(GEN gc, GEN chi)
   GEN
 gchar_parameters(GEN gc, GEN chi)
 {
+  if (typ(chi) == t_MAT)
+  {
+    long k;
+    GEN m, r;
+    pari_sp av = avma;
+    m = gtrans(chi);
+    r = cgetg(lg(m), t_MAT);
+    for (k = 1; k < lg(m); k++)
+      gel(r, k) = gchar_parameters(gc, gtrans(gel(m, k)));
+    return gerepilecopy(av, gtrans(r));
+  }
+  else
     return gchari_log(gc, gchar_internal(gc, chi, NULL), NULL);
 }
 

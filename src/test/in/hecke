@@ -202,6 +202,7 @@ pol = rnfequation(polcyclo(5,'y),'x^2-'y-1);
 bnf = bnfinit(pol,1);
 cm = liftall(bnf.tu[2]);
 g = gcharinit(bnf,1,cm);
+\\gcharalgebraic(g)
 /* TODO: check values! */
 \\c1 = [1,0,0,0,0,0,0];
 \\vecan_gchar([g,c1],50);

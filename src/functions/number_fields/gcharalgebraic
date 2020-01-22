@@ -1,0 +1,7 @@
+Function: gcharalgebraic
+Section: number_fields
+C-Name: gchar_algebraic
+Prototype: G
+Help: gcharalgebraic(g): returns a matrix whose lines form a basis of the
+  algebraic characters in g.
+Doc: TODO
