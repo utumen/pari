@@ -34,7 +34,7 @@ print(-566351/758222 + 458771/690001*I)
 \\bestappr(cxchareval(g1,c,J),10^6)
 \\J = idealprimedec(bnf,nextprime(10040))[1];
 \\bestappr(cxchareval(g1,c,J),10^6)
-g2 = gcharinit(bnf,idealpow(bnf,pr,2),x);
+g2 = gcharinit(bnf,idealpow(bnf,pr,2));
 c = gcharidentify(g2,[1,2],[[-1,0],[3,0]]);
 c=concat(c,3/2);
 gcharconductor(g2,c)
@@ -43,12 +43,13 @@ bestappr(cxchareval(g2,c,t[1]),10^6)
 LL = lfuncreate([g2,c]);
 lfuncheckfeq(LL) + 110 < 0
 c = gcharidentify(g2,[1,2],[[2,0],[0,0]]);
+print("bug1");
 gcharconductor(g1,c)
 gcharconductor(g1,4*c)
 
 /* Watkins 3.7 & 6.1 */
 bnf = bnfinit(x^2+23);
-g=gcharinit(bnf,1,x);
+g=gcharinit(bnf,1);
 pr = idealprimedec(bnf,31)[1];
 c0 = gcharidentify(g,[1,pr],[[0,0],1/3]); /* class group char, order 3 */
 J = idealprimedec(bnf,23)[1];
@@ -200,8 +201,7 @@ G = gcharinit(bnf,N);
 /* non trivial cm subfield: does not work yet */
 pol = rnfequation(polcyclo(5,'y),'x^2-'y-1);
 bnf = bnfinit(pol,1);
-cm = liftall(bnf.tu[2]);
-g = gcharinit(bnf,1,cm);
+g = gcharinit(bnf,1);
 \\gcharalgebraic(g)
 /* TODO: check values! */
 \\c1 = [1,0,0,0,0,0,0];

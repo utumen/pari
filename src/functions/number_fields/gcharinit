@@ -1,8 +1,8 @@
 Function: gcharinit
 Section: number_fields
 C-Name: gcharinit
-Prototype: GGDGp
-Help: gcharinit(bnf,f,{cm}): given a bnf as output by bnfinit and a modulus f, initializes data
+Prototype: GGp
+Help: gcharinit(bnf,f): given a bnf as output by bnfinit and a modulus f, initializes data
  linked to the group of Grossencharacters corresponding to this module.
 Doc: $\var{bnf}$ being a number field output by \kbd{bnfinit} (including
  fundamental units), $f$ a modulus, initializes a structure (\kbd{g})
@@ -48,8 +48,7 @@ Doc: $\var{bnf}$ being a number field output by \kbd{bnfinit} (including
  $\var{g}[6]$ is a vector \kbd{[Sunits,m]}, where \kbd{Sunits} describes
  the $S$-units of $\var{bnf}$ and $m$ is a relation matrix for internal usage.
 
- $\var{g}[7]$ is a \kbd{Vecsmall([n,ns,nc,ncm])} giving the sizes
- of each block.
+ $\var{g}[7]$ is a \kbd{Vecsmall([n,nt,nf,ncm])} giving various dimensions.
 
  $\var{g}[8]$ is a vector describing $\var{g}$ as a $\Z$-module
  via its SNF invariants (\kbd{\var{g}.cyc})

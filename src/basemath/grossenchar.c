@@ -349,7 +349,7 @@ cm_select(GEN bnf, GEN cm, long prec)
   nf = bnf_get_nf(bnf);
   r2 = nf_get_r2(nf);
   /* degree of the cm field */
-  d_cm = poldegree(minpoly(basistoalg(nf,cm),-1),-1);
+  d_cm = poldegree(gel(cm, 1), -1);
   if(d_cm % 2)
     pari_err(e_MISC,"not a CM field");
   /* nb of clusters */
@@ -358,7 +358,7 @@ cm_select(GEN bnf, GEN cm, long prec)
   if(nc * r_cm != r2)
     pari_err(e_MISC,"not a CM field");
   /* group complex embeddings */
-  emb = nfeltembed(bnf, cm, NULL, prec);
+  emb = nfeltembed(bnf, gel(cm, 2), NULL, prec);
   /* sort */
   keys = gadd(gmul(mppi(prec), greal(emb)), gabs(gimag(emb), prec));
   v = vecsort0(keys, NULL, 1);
@@ -442,15 +442,15 @@ void gcharmat_tinverse(GEN gc, GEN m, long prec);
 GEN gcharmatnewprec_shallow(GEN gc, long prec);
 
   GEN
-gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
+gcharinit(GEN bnf, GEN mod, long prec)
 {
   pari_sp av = avma;
   GEN nfs, zm, zmcyc, clgen, S, valS, sfu, sunits, fu;
   GEN fa2, archp, z, C, gc;
-  GEN cyc, rel, U, Ui;
+  GEN cm, cyc, rel, U, Ui;
   GEN m, m_inv, m0, u0;
   long n, k, r1, r2, ns, nc, nf, nm;
-  long order, ncm=0;
+  long order;
   long bitprec = prec2nbits(prec);
 
   /* impose that we have fundamental units */
@@ -479,6 +479,9 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
   /* root of unity */
   order = bnf_get_tuN(bnf);
   z = bnf_get_tuU(bnf);
+
+  /* maximal cm subfield */
+  cm = nfsubfieldscm(bnf);
 
   nfs = bnf_get_nf(bnf);
   nf_get_sign(nfs, &r1, &r2);
@@ -543,7 +546,7 @@ gcharinit(GEN bnf, GEN mod, GEN cm, long prec)
 
   /* only m and m_inv depend on precision and are recomputed under gcharnewprec. */
   gc = mkvecn(GC_LENGTH, m_inv, bnf, zm, S, valS,
-                         mkvec2(sunits,m), mkvecsmall4(n,0,0,ncm),
+                         mkvec2(sunits,m), mkvecsmall4(n,0,0,0),
                          cyc, mkvec3(rel, U, Ui), m0, u0);
 
 
@@ -608,16 +611,26 @@ gchar_hnfreduce_shallow(GEN gc, GEN cm, long prec)
     setlg(u0, nm);
     if (DEBUGLEVEL>2) { pari_printf("remove last col ->"); outmat(m); }
 
-    if (cm)
+    if (!gequal0(cm))
     {
       GEN v, Nargs;
       /* reduce on Norm arguments */
       v = cm_select(bnf, cm, prec);
       if (DEBUGLEVEL>2) { pari_printf("cm_select ->"); outmat(v); }
       ncm = nbrows(v);
-      Nargs = gmul(v, rowslice(m, nc+ns+r1+r2+1, nm));
-      if (DEBUGLEVEL>2) { pari_printf("Nargs ->"); outmat(Nargs); }
-      Nargs = ground(gmulgs(Nargs, 2 * order));
+      gchar_set_u0(gc, u0);
+      while (1)
+      {
+        long e;
+        Nargs = gmul(v, rowslice(m, nc+ns+r1+r2+1, nm));
+        if (DEBUGLEVEL>2) { pari_printf("Nargs ->"); outmat(Nargs); }
+        Nargs = grndtoi(gmulgs(Nargs, 2 * order), &e);
+        if (e < prec+10)
+          break;
+        if (DEBUGLEVEL>1) { pari_printf("cm select: doubling prec"); }
+        prec = precdbl(prec);
+        m = gcharmatnewprec_shallow(gc, prec);
+      }
       if (DEBUGLEVEL>2) { pari_printf("rounded Nargs ->"); outmat(Nargs); }
       u = hnf_block(Nargs, 0, ncm, ns+nc, r1+2*r2-1);
       u0 = gmul(u0, u); m = gmul(m, u);
@@ -882,8 +895,6 @@ gchar_algebraic(GEN gc)
   n0 = gchar_get_ns(gc) + gchar_get_nc(gc); /* last index of torsion chars, internal basis */
   r2 = gchar_get_r2(gc);
   nm = gchar_get_nm(gc);
-  pari_printf("nalg: %ld\n",nalg);
-  pari_printf("ntors: %ld\n",nt);
 
   /* finite order characters have weight 0 */
   tors_basis = matid(nt);
@@ -898,13 +909,11 @@ gchar_algebraic(GEN gc)
 
   /* block of k_s parameters of free algebraic */
   args = matslice(gchar_get_basis(gc),n0+1,n0+nalg,nm-r2+1,nm);
-  pari_printf("args: %Ps\n",args);
 
   if (r2 == 1)
   {
     /* no parity condition */
     alg_basis = matid(nalg);
-    pari_printf("alg_basis: %Ps\n",alg_basis);
     w = gel(args,1);
   }
   else
@@ -921,16 +930,12 @@ gchar_algebraic(GEN gc)
     ker = matkermod(m,gen_2,NULL);
     m = hnfmodid(ker,gen_2);
     alg_basis = gtrans(m);
-    pari_printf("alg_basis: %Ps\n",alg_basis);
     w = gmul(alg_basis, gel(args,1));
-    pari_printf("w: %Ps\n", w);
   }
 
   /* add weight to infinite order characters */
   w = gdivgs(gmodgs(w, 2),2);
-  pari_printf("w mod 2: %Ps\n",w);
   alg_basis = matconcat(mkvec2(alg_basis, w));
-  pari_printf("alg_basis : %Ps\n", alg_basis);
   
   basis = matconcat(mkcol3(tors_basis,alg_basis,normchar));
   return gerepilecopy(av, basis);
