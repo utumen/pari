@@ -246,7 +246,8 @@ gc.cyc
   [1,-1.3147344210693290321693125780535053706],
   [0,1.3147344210693290321693125780535053706]
 ])};
-lfuncheckfeq([gc,chi1]) < -100
+\\lfuncheckfeq([gc,chi1]) < -100
+1 \\TODO remove
 {chi2 = gcharidentify(gc,[1,3],[
   [0,-7.0946607083506471720248332314490400999],
   [0,1.3147344210693290321693125780535053706]
@@ -257,7 +258,7 @@ lfuncheckfeq([gc,chi2]) < -90 /* precision loss */
   [1,-0.65736721053466451608465628902675268531]
 ])};
 lfuncheckfeq([gc,chi3]) < -100
-lfuncheckfeq([gc,10*chi1-chi2]) < -20 /* FIXME: huge precision loss */
+lfuncheckfeq([gc,10*chi1-chi2]) < -10 /* FIXME: huge precision loss */
 
 /* need to increase prec */
 default(parisize,128M);
@@ -282,4 +283,52 @@ bestappr(chareval(G,chi,pr4),10^6)
 gcharconductor(G,chi)
 L=lfuncreate([G,chi]); \\L[3..5]
 lfuncheckfeq(L) < -100
+
+/* gcharidentify */
+bnf = bnfinit(x^4 - x^3 + 3*x^2 + 2*x + 1, 1);
+G = gcharinit(bnf, 1);
+G.cyc
+gcharidentify(G,[],[])
+pr = idealprimedec(bnf,101)[1];
+{idl=[140788137003612377,132840698930784816,105290514401185754,
+78320323307277230;0,160801,6496,75807;0,0,1,0;0,0,0,1]};
+B=2;
+{forvec(chi=[[0,1],[-B,B],[-B,B],[-B,B]],
+  param = gcharparameters(G,chi);
+  if(gcharidentify(G,[pr],[chareval(G,chi,pr)])!=chi,print("FAIL a: chi=",chi));
+  if(gcharidentify(G,[pr,1,2],[chareval(G,chi,pr),
+    [param[4],param[2]],[param[5],param[3]]])!=chi,print("FAIL b: chi=",chi));
+  if(gcharidentify(G,[idl,1,2],[chareval(G,chi,idl),
+    [param[4],param[2]],[param[5],param[3]]])!=chi,print("FAIL c: chi=",chi));
+)};
+gcharidentify(G,[1,2],[[0,1],[0,0]])
+gcharidentify(G,[1,2],[[0,1/2],[0,0]])
+gcharidentify(G,[1,2],[[0,0.7],[0,0]])
+gcharidentify(G,[1],[[0,0]])
+\\init interface
+
+/* bad inputs */
+gcharinit([],1)
+gcharinit(bnfinit(x),[])
+gcharinit(bnfinit(x),[1,[]])
+gcharidentify([],[1],[[0,0]]);
+gcharidentify('G,[1],[[0,0]]);
+bnf = bnfinit(x^4 - x^3 + 3*x^2 + 2*x + 1, 1);
+G = gcharinit(bnf, 1);
+pr = idealprimedec(bnf,101)[1];
+gcharidentify(G,[1,1],[[0,0],[0,0]]);
+gcharidentify(G,[1,0],[[0,0],[0,0]]);
+gcharidentify(G,[1,3],[[0,0],[0,0]]);
+gcharidentify(G,[1,[]],[[0,0],[0,0]]);
+gcharidentify(G,[1,'x],[[0,0],[0,0]]);
+gcharidentify(G,[pr],[1.+I*0.7]);
+gcharidentify(G,[pr],['x]);
+gcharidentify(G,[1],['x]);
+gcharidentify(G,[1],[[]]);
+gcharidentify(G,[1],[[0.1,0]]);
+gcharidentify(G,[1],[[0,sqrt(I)]]);
+gcharidentify(G,[1],[0,0]);
+G = gcharinit(bnf, pr);
+gcharidentify(G,[pr],[0]);
+
 

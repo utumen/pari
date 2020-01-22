@@ -1208,6 +1208,7 @@ gchar_identify_init(GEN gc, GEN Lv, long prec)
 {
   pari_sp av = avma;
   GEN M, cyc, mult, pr, Lpr, Lk1, Lphi1, Lk2, Llog, C, logchi, chi_oo, eps, U;
+  GEN uni, y, famod1, bnf;
   long r1, r2, npr, nk1, nchi, s, i, j, v, dim, ns, nc, ncol;
   check_gchar_group(gc);
   ns = gchar_get_ns(gc);
@@ -1215,6 +1216,8 @@ gchar_identify_init(GEN gc, GEN Lv, long prec)
   r1 = gchar_get_r1(gc);
   r2 = gchar_get_r2(gc);
   cyc = gchar_get_cyc(gc);
+  famod1 = gmael(gchar_get_mod(gc),1,1);
+  bnf = gchar_get_bnf(gc);
   nchi = lg(cyc)-1;
   if (nchi>=r1+2*r2)    mult = gel(cyc,1);
   else                  mult = gen_1;
@@ -1222,21 +1225,25 @@ gchar_identify_init(GEN gc, GEN Lv, long prec)
   mult = shifti(mult,s);
   npr = 0;
   nk1 = 0;
-  //TODO check all Lv[i] distinct
+  uni = gen_sort_uniq(Lv, cmp_universal, cmp_nodata);
+  if (lg(uni) < lg(Lv)) pari_err(e_MISC, "components of Lv must be distinct");
   for (i = 1; i < lg(Lv); i++)
   {
     if (typ(gel(Lv,i)) == t_INT)
     {
       v = itos(gel(Lv,i));
+      if (v <= 0) pari_err_DOMAIN("gchar_identify_init", "v", "<=", gen_0, stoi(v));
+      if (v > r1+r2) pari_err_DOMAIN("gchar_identify_init", "v", ">", stoi(r1+r2), stoi(v));
       if (v <= r1) nk1++;
-      //if (v>r1+r2) TODO error
     }
     else
     {
       pr = gel(Lv,i);
-      checkprid(pr);
-      //TODO accept ideals that are not prime
-      //TODO reject ideals not coprime to the modulus
+      if (idealtyp(&pr,&y) == id_PRINCIPAL)
+        pari_err_TYPE("gchar_identify_init [ideal]", gel(Lv,i));
+      for (j=1; j<lg(famod1); j++)
+        if (idealval(bnf, pr, gel(famod1,j))>0)
+          pari_err_DOMAIN("gchar_identify_init", "valuation at prime dividing the modulus", ">", gen_0, gpidealval(bnf, pr, gel(famod1,j)));
       npr++;
     }
   }
@@ -1256,7 +1263,7 @@ gchar_identify_init(GEN gc, GEN Lv, long prec)
       v = itos(gel(Lv,i));
       if (v <= r1)
       {
-        //TODO don't put in k1 if not in conductor (but keep as phi)
+        /* TODO don't put in k1 if not in conductor (but keep as phi) */
         nk1++;
         Lk1[nk1] = i;
         Lphi1[v] = i;
@@ -1320,16 +1327,14 @@ gchar_identify_init(GEN gc, GEN Lv, long prec)
   M = ZM_mul(M,U);
   U = rowslice(U, npr+nk1+2, npr+nk1+1+nchi);
 
-  return gerepilecopy(av, mkvecn(8,M,U,Lpr,Lk1,Lphi1,Lk2,mult,eps));
+  return gerepilecopy(av, mkvecn(9,M,U,Lpr,Lk1,Lphi1,Lk2,mult,eps,Lv));
 }
 
-//RgM_Babai(M, y) -> return integral x such that y-Mx small
 static GEN
 gchar_identify_i(GEN gc, GEN idinit, GEN Lchiv)
 {
-  GEN M, U, Lpr, Lk1, Lphi1, Lk2, mult, eps, cyc, y, x, sumphi;
+  GEN M, U, Lpr, Lk1, Lphi1, Lk2, mult, eps, cyc, y, x, sumphi, Lv;
   long i, r1, r2, npr, nk1, nmiss;
-  //TODO check length of Lchiv
   M = gel(idinit,1);
   U = gel(idinit,2);
   Lpr = gel(idinit,3);
@@ -1338,11 +1343,33 @@ gchar_identify_i(GEN gc, GEN idinit, GEN Lchiv)
   Lk2 = gel(idinit,6);
   mult = gel(idinit,7);
   eps = gel(idinit,8);
+  Lv = gel(idinit,9);
   npr = lg(Lpr)-1;
   nk1 = lg(Lk1)-1;
   r1 = gchar_get_r1(gc);
   r2 = gchar_get_r2(gc);
   cyc = gchar_get_cyc(gc);
+
+  if (lg(Lv) != lg(Lchiv)) pari_err_DIM("gchar_identify_i [lg(Lv) != lg(Lchiv)]");
+  for (i=1; i<lg(Lchiv); i++)
+  {
+    if (typ(gel(Lv,i)) != t_INT)
+    {
+      if (!is_real_t(typ(gel(Lchiv,i))))
+        pari_err_TYPE("gchar_identify_i [character value: should be real]", gel(Lchiv,i));
+    }
+    else
+    {
+      if (typ(gel(Lchiv,i)) != t_VEC)
+        pari_err_TYPE("gchar_identify_i [character at infinite place: should be a t_VEC]", gel(Lchiv,i));
+      if (lg(gel(Lchiv,i)) != 3)
+        pari_err_DIM("gchar_identify_i [character at infinite place: should have two components]");
+      if (typ(gmael(Lchiv,i,1)) != t_INT)
+        pari_err_TYPE("gchar_identify_i [k parameter at infinite place: should be a t_INT]", gmael(Lchiv,i,1));
+      if (!is_real_t(typ(gmael(Lchiv,i,2))))
+        pari_err_TYPE("gchar_identify_i [phi parameter at infinite place: should be real]", gmael(Lchiv,i,2));
+    }
+  }
 
   /* construct vector */
   y = zerocol(npr+nk1+r1+2*r2);
@@ -1357,7 +1384,7 @@ gchar_identify_i(GEN gc, GEN idinit, GEN Lchiv)
     {
       x =  gmael(Lchiv,Lphi1[i],2);
       gel(y,npr+nk1+i) = x;
-      sumphi = mpadd(sumphi, x);
+      sumphi = gadd(sumphi, x);
     }
     else nmiss++;
   for (i=1; i<=r2; i++)
@@ -1366,15 +1393,15 @@ gchar_identify_i(GEN gc, GEN idinit, GEN Lchiv)
       gel(y,npr+nk1+r1+r2+i) = gmael(Lchiv,Lk2[i],1);
       x =  gmael(Lchiv,Lk2[i],2);
       gel(y,npr+nk1+r1+i) = x;
-      sumphi = mpadd(sumphi, shiftr(x,1));
+      sumphi = gadd(sumphi, gshift(x,1));
     }
     else nmiss+=2;
   if (nmiss)
   {
-    sumphi = mpneg(mpdiv(sumphi,stoi(nmiss)));
-    sumphi = mpmul(sumphi,eps);
+    sumphi = gneg(gdiv(sumphi,stoi(nmiss)));
+    sumphi = gmul(sumphi,eps);
     for (i=1; i<=r1; i++) if (!Lphi1[i]) gel(y,npr+nk1+i) = sumphi;
-    for (i=1; i<=r2; i++) if (!Lk2[i]) gel(y,npr+nk1+r1+i) = sumphi;
+    for (i=1; i<=r2; i++) if (!Lk2[i])   gel(y,npr+nk1+r1+i) = sumphi;
   }
   y = gtrunc(RgC_Rg_mul(y,mult));
 

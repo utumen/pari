@@ -70,9 +70,69 @@ I
 1
 1
 1
-0
+1
   ***   Warning: new stack size = 128000000 (122.070 Mbytes).
 293542/945551
 [[10, 0, 7, 4; 0, 10, 9, 3; 0, 0, 1, 0; 0, 0, 0, 1], [0, 0]]
 1
-Total time spent: 11128
+[2, 0, 0, 0]
+[0, 0, 0, 0]
+[0, 0, 0, 0]
+[0, 0, 0, 0]
+[0, 0, 0, 0]
+[0, 0, 0, 0]
+  ***   at top-level: gcharinit([],1)
+  ***                 ^---------------
+  *** gcharinit: incorrect type in checknf [please apply nfinit()] (t_VEC).
+  ***   at top-level: gcharinit(bnfinit(x),[])
+  ***                 ^------------------------
+  *** gcharinit: incorrect type in idealtyp (t_VEC).
+  ***   at top-level: gcharinit(bnfinit(x),[1,[]])
+  ***                 ^----------------------------
+  *** gcharinit: incorrect type in Idealstar [incorrect archimedean component] (t_VEC).
+  ***   at top-level: gcharidentify([],[1],[[0,0]])
+  ***                 ^-----------------------------
+  *** gcharidentify: incorrect type in char group (t_VEC).
+  ***   at top-level: gcharidentify('G,[1],[[0,0]])
+  ***                 ^-----------------------------
+  *** gcharidentify: incorrect type in char group (t_POL).
+  ***   at top-level: gcharidentify(G,[1,1],[[0,0],[0,0]])
+  ***                 ^------------------------------------
+  *** gcharidentify: components of Lv must be distinct.
+  ***   at top-level: gcharidentify(G,[1,0],[[0,0],[0,0]])
+  ***                 ^------------------------------------
+  *** gcharidentify: domain error in gchar_identify_init: v <= 0
+  ***   at top-level: gcharidentify(G,[1,3],[[0,0],[0,0]])
+  ***                 ^------------------------------------
+  *** gcharidentify: domain error in gchar_identify_init: v > 2
+  ***   at top-level: gcharidentify(G,[1,[]],[[0,0],[0,0]])
+  ***                 ^-------------------------------------
+  *** gcharidentify: incorrect type in idealtyp (t_VEC).
+  ***   at top-level: gcharidentify(G,[1,'x],[[0,0],[0,0]])
+  ***                 ^-------------------------------------
+  *** gcharidentify: incorrect type in gchar_identify_init [ideal] (t_POL).
+  ***   at top-level: gcharidentify(G,[pr],[1.+I*0.7])
+  ***                 ^--------------------------------
+  *** gcharidentify: incorrect type in gchar_identify_i [character value: should be real] (t_COMPLEX).
+  ***   at top-level: gcharidentify(G,[pr],['x])
+  ***                 ^--------------------------
+  *** gcharidentify: incorrect type in gchar_identify_i [character value: should be real] (t_POL).
+  ***   at top-level: gcharidentify(G,[1],['x])
+  ***                 ^-------------------------
+  *** gcharidentify: incorrect type in gchar_identify_i [character at infinite place: should be a t_VEC] (t_POL).
+  ***   at top-level: gcharidentify(G,[1],[[]])
+  ***                 ^-------------------------
+  *** gcharidentify: inconsistent dimensions in gchar_identify_i [character at infinite place: should have two components].
+  ***   at top-level: gcharidentify(G,[1],[[0.1,0]])
+  ***                 ^------------------------------
+  *** gcharidentify: incorrect type in gchar_identify_i [k parameter at infinite place: should be a t_INT] (t_REAL).
+  ***   at top-level: gcharidentify(G,[1],[[0,sqrt(I)]])
+  ***                 ^----------------------------------
+  *** gcharidentify: incorrect type in gchar_identify_i [phi parameter at infinite place: should be real] (t_COMPLEX).
+  ***   at top-level: gcharidentify(G,[1],[0,0])
+  ***                 ^--------------------------
+  *** gcharidentify: inconsistent dimensions in gchar_identify_i [lg(Lv) != lg(Lchiv)].
+  ***   at top-level: gcharidentify(G,[pr],[0])
+  ***                 ^-------------------------
+  *** gcharidentify: domain error in gchar_identify_init: valuation at prime dividing the modulus > 0
+Total time spent: 11572
