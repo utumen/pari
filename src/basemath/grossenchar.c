@@ -936,7 +936,7 @@ gchar_algebraic(GEN gc)
   /* add weight to infinite order characters */
   w = gdivgs(gmodgs(w, 2),2);
   alg_basis = matconcat(mkvec2(alg_basis, w));
-  
+
   basis = matconcat(mkcol3(tors_basis,alg_basis,normchar));
   return gerepilecopy(av, basis);
 }
@@ -1418,7 +1418,7 @@ gchar_identify_i(GEN gc, GEN idinit, GEN Lchiv)
   return shallowtrans(x);
 }
 
-//TODO export the init interface
+/* TODO export the init interface */
 GEN
 gchar_identify(GEN gc, GEN Lv, GEN Lchiv, long prec)
 {

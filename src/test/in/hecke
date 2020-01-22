@@ -1,8 +1,5 @@
 cxchareval(g,c,x) = exp(2*I*Pi*chareval(g,c,x));
 
-/* new l functions */
-install(lfungchar,GG,lfungchar);
-
 gcharinit(bnfinit('y),1);
 
 /* one large field */
@@ -42,10 +39,12 @@ t = idealprimedec(bnf,11);
 bestappr(cxchareval(g2,c,t[1]),10^6)
 LL = lfuncreate([g2,c]);
 lfuncheckfeq(LL) + 110 < 0
-c = gcharidentify(g2,[1,2],[[2,0],[0,0]]);
-print("bug1");
-gcharconductor(g1,c)
-gcharconductor(g1,4*c)
+{c = gcharidentify(g2,[1,2],[
+  [0,-1.6321256513182484533657668392181474539],
+  [0,1.6321256513182484533657668392181474539]
+])};
+gcharconductor(g2,c)
+gcharconductor(g2,4*c)
 
 /* Watkins 3.7 & 6.1 */
 bnf = bnfinit(x^2+23);
@@ -305,7 +304,7 @@ gcharidentify(G,[1,2],[[0,1],[0,0]])
 gcharidentify(G,[1,2],[[0,1/2],[0,0]])
 gcharidentify(G,[1,2],[[0,0.7],[0,0]])
 gcharidentify(G,[1],[[0,0]])
-\\init interface
+\\ TODO init interface
 
 /* bad inputs */
 gcharinit([],1)
