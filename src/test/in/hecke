@@ -328,12 +328,12 @@ gcharidentify(G,[1],[[0,0]])
 \\ TODO init interface
 
 /* bigger units, cm, etc. */
-\\gc = gcharinit(x^2 + 4625968752,1);
-\\gcharalgebraic(gc)
-\\pol = x^6 + 2854*x^4 + 2036329*x^2 + 513996528;
-\\gc = gcharinit(pol,7*13);
-\\gc.cyc
-\\gcharalgebraic(gc)
+gc = gcharinit(x^2 + 4625968752,1);
+gcharalgebraic(gc)
+pol = x^6 + 2854*x^4 + 2036329*x^2 + 513996528;
+gc = gcharinit(pol,7*13);
+gc.cyc
+gcharalgebraic(gc)
 
 
 print("bad inputs");

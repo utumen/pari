@@ -895,7 +895,7 @@ check_gchar_group(GEN gc)
 gchar_algebraic(GEN gc)
 {
   long nt, nf, nc, nm, r2, nalg, n0, k;
-  GEN basis, args, ker, m, w, normchar, alg_basis, tors_basis;
+  GEN basis, args, m, w, normchar, alg_basis, tors_basis;
   pari_sp av = avma;
 
 
@@ -918,7 +918,10 @@ gchar_algebraic(GEN gc)
   /* add sublattice of algebraic */
 
   if (!nalg)
+  {
+    if (DEBUGLEVEL>2) { pari_printf("nalg=0"); }
     return gerepilecopy(av, matconcat(mkcol2(tors_basis,normchar)));
+  }
 
   /* block of k_s parameters of free algebraic */
   args = matslice(gchar_get_basis(gc),n0+1,n0+nalg,nm-r2+1,nm);
@@ -937,16 +940,12 @@ gchar_algebraic(GEN gc)
        x.K' = 0 mod 2 where K' = [ C-C0 ] (substract first column)
      */
     /* select block k_s in char parameters and */
+    if (DEBUGLEVEL>2) { pari_printf("block ks ->"); outmat(args); }
     m = cgetg(r2, t_MAT);
     for(k=1; k<r2; k++)
       gel(m,k) = gsub(gel(args,k+1),gel(args,1));
-    if (DEBUGLEVEL>2) { pari_printf("block ks ->"); outmat(m); }
-    m = gtrans(m);
-    ker = matkermod(m,gen_2,NULL);
-    m = hnfmodid(ker,gen_2);
-    if (lg(m) == 1)
-      return gerepilecopy(av, matconcat(mkcol2(tors_basis,normchar)));
-    alg_basis = gtrans(m);
+    if (DEBUGLEVEL>2) { pari_printf("block ks' ->"); outmat(m); }
+    alg_basis = gtrans(gel(matsolvemod(gtrans(m), gen_2, gen_0, 1), 2));
     if (DEBUGLEVEL>2) { pari_printf("alg_basis ->"); outmat(alg_basis); }
     w = gmul(alg_basis, gel(args,1));
   }
@@ -955,7 +954,9 @@ gchar_algebraic(GEN gc)
   w = gdivgs(gmodgs(w, 2),2);
   alg_basis = matconcat(mkvec2(alg_basis, w));
 
-  basis = matconcat(mkcol3(tors_basis,alg_basis,normchar));
+  basis = matconcat(mkmat22(tors_basis, gen_0, gen_0, alg_basis));
+
+  basis = matconcat(mkcol2(basis,normchar));
   return gerepilecopy(av, basis);
 }
 
@@ -1533,12 +1534,6 @@ vecan_gchar(GEN an, long n, long prec)
     }
   }
   return gerepilecopy(av, v);
-}
-
-  static GEN
-gchari_series(GEN gc, GEN chi, long n, long prec)
-{
-  return vecan_gchar(mkvec2(gc,chi), n, prec);
 }
 
 static GEN
