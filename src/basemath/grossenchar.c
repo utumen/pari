@@ -134,31 +134,56 @@ localstar(GEN nf, GEN mod)
   return gerepilecopy(av, mkvec4(cyc, Lsprk, Lgenfil, mod));
 }
 
+/* return signs as 0/1 */
+static GEN famat_nfeltsign(GEN nf, GEN x, GEN moo)
+{
+  GEN P = gel(x,1), E = gel(x,2), sgn, s;
+  long i, j;
+  sgn = cgetg(lg(moo),t_VECSMALL);
+  for (i=1; i<lg(sgn); i++)
+    sgn[i] = 0;
+  for (j=1; j<lg(P); j++)
+  {
+    if (!smodis(gel(E,j),2)) continue;
+    s = nfeltsign(nf, gel(P,j), moo);
+    for (i=1; i<lg(sgn); i++)
+      if (signe(gel(s,i))<0) sgn[i] = !sgn[i];
+  }
+  return zv_to_ZV(sgn);
+}
+
 /* log_prk(alpha*pi_pr^{-v_pr(alpha)}), sign(sigma(alpha)) */
+//TODO remove comments if ok
   static GEN
 locallog(GEN nf, GEN locs, GEN alpha)
 {
   pari_sp av = avma;
   long ip,i;
-  GEN Lsprk, moo, loga, g, e, sprk, pr, sgn;
+  GEN Lsprk, moo, loga, g, e, sprk, pr, sgn, v;
   nf = checknf(nf);
   Lsprk = locs_get_Lsprk(locs);
   moo = locs_get_m_infty(locs);
+  if (typ(alpha) != t_MAT) alpha = mkmat2(mkcol(alpha),mkcol(gen_1));
   loga = cgetg(lg(Lsprk)+1, t_VEC);
   for(ip = 1; ip < lg(Lsprk); ip++)
   {
     sprk = gel(Lsprk, ip);
     pr = sprk_get_pr(sprk);
-    g = mkvec2(alpha, pr_get_gen(pr));
-    e = mkvec2(gen_1, stoi(-nfval(nf,alpha,pr)));
-    gel(loga, ip) = famat_zlog_pr(nf, g, e, sprk, NULL);
+    //g = mkvec2(alpha, pr_get_gen(pr));
+    g = shallowconcat(gel(alpha,1), mkcol(pr_get_gen(pr)));
+    //e = mkvec2(gen_1, stoi(-nfval(nf,alpha,pr)));
+    v = famat_nfvalrem(nf, alpha, pr, NULL);
+    e = shallowconcat(gel(alpha,2), mkcol(gneg(v)));
+    gel(loga, ip) = famat_zlog_pr(nf, g, e, sprk);
   }
-  sgn = nfeltsign(nf, alpha, moo);
+  sgn = famat_nfeltsign(nf, alpha, moo);
+  /*
   for (i=1; i<lg(sgn); i++)
   {
     if (signe(gel(sgn,i))>0)    gel(sgn,i) = gen_0;
     else                        gel(sgn,i) = gen_1;
   }
+  */
   settyp(sgn,t_COL);
   gel(loga, lg(Lsprk)) = sgn;
   return gerepilecopy(av, shallowconcat1(loga));
@@ -171,21 +196,27 @@ locallog(GEN nf, GEN locs, GEN alpha)
 nfembedlog(GEN bnf, GEN x, long prec)
 {
   pari_sp av = avma;
-  GEN norm, emb, args, logs, nf;
+  GEN norm, emb, args, logs, nf, cxlogs;
   long k, r1, r2;
   nf = bnf_get_nf(bnf);
   nf_get_sign(nf, &r1, &r2);
   norm = gabs(nfnorm(bnf, x), prec);
   norm = gdivgs(glog(norm, prec), r1+2*r2);
-  emb = nfeltembed(nf, x, NULL, prec);
-  emb = shallowtrans(emb);
-  logs = glog(gabs(emb,prec), prec);
+  //TODO enlever commentaires si ok
+  //emb = nfeltembed(nf, x, NULL, prec);
+  //emb = shallowtrans(emb);
+  //logs = glog(gabs(emb,prec), prec);
+  cxlogs = nf_cxlog(nf, x, prec);
+  logs = cgetg(r1+r2+1,t_COL);
   for (k=1;k<=r1+r2;k++)
-    gel(logs,k) = gsub(gel(logs,k),norm);
-  for (k=r1+1;k<=r1+r2;k++)
-    gel(logs,k) = gmul2n(gel(logs,k),1);
-  if (!r2) return gerepilecopy(av, gdiv(logs, Pi2n(1,prec)));
-  args = garg(vecslice(emb,r1+1,r1+r2),prec);
+    gel(logs,k) = gsub(real_i(gel(cxlogs,k)),norm);
+  //for (k=r1+1;k<=r1+r2;k++)
+  //  gel(logs,k) = gmul2n(gel(logs,k),1);
+  //if (!r2) return gerepilecopy(av, gdiv(logs, Pi2n(1,prec)));
+  //args = garg(vecslice(emb,r1+1,r1+r2),prec);
+  args = cgetg(r2+1,t_COL);
+  for (k=1; k<=r2; k++)
+    gel(args,k) = gmul2n(imag_i(gel(cxlogs,k+r1)),-1);
   logs = shallowconcat(logs, args);
   return gerepilecopy(av, gdiv(logs, Pi2n(1,prec)));
 }
@@ -195,8 +226,12 @@ gchar_Sval(GEN nf, GEN S, GEN x)
 {
   GEN res = cgetg(lg(S),t_COL);
   long i;
-  for (i=1; i<lg(S); i++)
-    gel(res, i) = stoi(nfval(nf,x,gel(S,i)));
+  if (typ(x)==t_MAT)
+    for (i=1; i<lg(S); i++)
+      gel(res, i) = famat_nfvalrem(nf, x, gel(S,i), NULL);
+  else
+    for (i=1; i<lg(S); i++)
+      gel(res, i) = stoi(nfval(nf, x, gel(S,i)));
   return res;
 }
 
@@ -469,12 +504,20 @@ gcharinit(GEN bnf, GEN mod, long prec)
   /* valuations of generators */
   valS = matvaluations(bnf, S, clgen);
 
-  /* S-units */
-  sfu = bnfsunit(bnf,S,prec);
-  sunits = gel(sfu,1);
+  nfs = bnf_get_nf(bnf);
+  nf_get_sign(nfs, &r1, &r2);
+  n = r1+2*r2;
+  ns = lg(S) - 1;
+  nf = r1+r2-1;
+  nc = lg(zmcyc) - 1;
+  nm = ns+nc+n; /* number of parameters = ns + nc + r1 + r2 + r2 */
 
-  /* fundamental units */
-  fu = bnf_get_fu(bnf);
+  /* units and S-units */
+  sfu = gel(bnfunits(bnf,S),1);
+  if (ns>0) sunits = vecslice(sfu,1,ns);
+  else      sunits = cgetg(1,t_VEC);
+  if (r1+r2-1>0)    fu = vecslice(sfu,ns+1,ns+r1+r2-1);
+  else              fu = cgetg(1,t_VEC);
 
   /* root of unity */
   order = bnf_get_tuN(bnf);
@@ -482,14 +525,6 @@ gcharinit(GEN bnf, GEN mod, long prec)
 
   /* maximal cm subfield */
   cm = nfsubfieldscm(bnf);
-
-  nfs = bnf_get_nf(bnf);
-  nf_get_sign(nfs, &r1, &r2);
-  n = r1+2*r2;
-  ns = lg(S) - 1;
-  nf = r1+r2-1;
-  nc = lg(zmcyc) - 1;
-  nm = ns+nc+n; // number of parameters = ns + nc + r1 + r2 + r2
 
   /*
    Now compute matrix of parameters,
@@ -545,7 +580,7 @@ gcharinit(GEN bnf, GEN mod, long prec)
   m_inv = gen_0;
 
   /* only m and m_inv depend on precision and are recomputed under gcharnewprec. */
-  gc = mkvecn(GC_LENGTH, m_inv, bnf, zm, S, valS, mkvec2(sunits,m),
+  gc = mkvecn(GC_LENGTH, m_inv, bnf, zm, S, valS, mkvec2(sunits,fu),
            mkvec2(mkvecsmall4(0,0,0,0),mkvecsmall4(ns,nc,r1+r2,r2)),
            cyc, mkvec3(rel, U, Ui), m0, u0);
 
@@ -817,7 +852,7 @@ gcharmatnewprec_shallow(GEN gc, long prec)
     nf = gchar_get_r1(gc) + gchar_get_r2(gc) - 1;
     bnf = gchar_get_bnf(gc);
     sunits = gchar_get_Sunits(gc);
-    fu = bnf_get_fu(bnf);
+    fu = gchar_get_fu(gc);
 
     m0 = gchar_get_m0(gc);
     u0 = gchar_get_u0(gc);
@@ -828,6 +863,7 @@ gcharmatnewprec_shallow(GEN gc, long prec)
     /* TODO: we only need nf prec to be increased */
     bnf = bnfnewprec_shallow(bnf,prec);
     setrand(c);
+
 
     /* recompute the nfembedlogs of s-units and fundamental units */
     for(k=1;k<=ns;k++) /* Lambda_S, s-units */
@@ -883,8 +919,7 @@ check_gchar_group(GEN gc)
   if (typ(gc) != t_VEC || lg(gc) != GC_LENGTH + 1)
     pari_err_TYPE("char group", gc);
   if (typ(gchar_get_loccyc(gc)) != t_VEC
-      ||typ(gchar_get_basis(gc)) != t_MAT
-      ||typ(gchar_get_mat(gc)) != t_MAT)
+      ||typ(gchar_get_basis(gc)) != t_MAT)
     pari_err_TYPE("gchar group", gc);
   checkbnf(gchar_get_bnf(gc));
   check_localstar(gchar_get_zm(gc));
@@ -1163,7 +1198,7 @@ gchar_ideallog(GEN gc, GEN x, long prec)
   bnf = gchar_get_bnf(gc);
   zm = gchar_get_zm(gc);
   val_S = gchar_get_valS(gc);
-  t = bnfisprincipal0(bnf, x, nf_GEN);
+  t = bnfisprincipal0(bnf, x, nf_GENMAT);
   v = gel(t, 1); alpha = gel(t, 2);
   /* exponents on primes in S */
   vp = gmul(val_S, v);
@@ -1354,6 +1389,7 @@ gchar_identify_init(GEN gc, GEN Lv, long prec)
   return gerepilecopy(av, mkvecn(9,M,U,Lpr,Lk1,Lphi1,Lk2,mult,eps,Lv));
 }
 
+/* TODO return the distance between the character found and the conditions */
 static GEN
 gchar_identify_i(GEN gc, GEN idinit, GEN Lchiv)
 {
