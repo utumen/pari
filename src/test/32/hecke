@@ -1,4 +1,6 @@
+one large field
 [10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+Watkins 6.3
 [[5, 0, 1, 2; 0, 5, 3, 2; 0, 0, 1, 0; 0, 0, 0, 1], []]
 [[5, 4, 4, 4; 0, 1, 0, 0; 0, 0, 1, 0; 0, 0, 0, 1], []]
 [1, []]
@@ -10,11 +12,13 @@ I
 1
 [[5, 4, 4, 4; 0, 1, 0, 0; 0, 0, 1, 0; 0, 0, 0, 1], []]
 [1, []]
+Watkins 3.7 & 6.1
 1
 -1/2 + 489061/564719*I
 1
 1
 [1, []]
+c of infinity type (2,0)
 -591844/788369 + 205142/310529*I
 -104200/529593 - 185083/188773*I
 412230/435083 + 141948/443821*I
@@ -28,6 +32,7 @@ I
 [1, []]
 [1, []]
 [1, []]
+S intersects mod
 1
 1
 1
@@ -44,6 +49,7 @@ I
 [1, [0]]
 [[4, 3, 0; 0, 1, 0; 0, 0, 1], [0]]
 [1, [0]]
+billtest
 [1, [0, 0, 0]]
 1
 [1, [1, 1, 0]]
@@ -57,6 +63,7 @@ I
 [[4, 0, 0; 0, 4, 0; 0, 0, 4], [1, 1, 1]]
 [1, [0, 0, 0]]
 1
+bug
 [Mat(16), [0]]
 1
 [Mat(32), [0]]
@@ -65,22 +72,32 @@ I
 1
 -1
 1
+non trivial cm subfield
+need to increase prec
+larger fields
+r2 = 5, clno = 5
+r2 = 4, clno = 3
+r2 = 8, clno = 16
   ***   Warning: new stack size = 16000000 (15.259 Mbytes).
+L function with imaginary shifts
 [0, 0, 0]
 1
 1
 1
 1
+need to increase prec II
   ***   Warning: new stack size = 128000000 (122.070 Mbytes).
 293542/945551
 [[10, 0, 7, 4; 0, 10, 9, 3; 0, 0, 1, 0; 0, 0, 0, 1], [0, 0]]
 1
+gcharidentify
 [2, 0, 0, 0]
 [0, 0, 0, 0]
 [0, 0, 0, 0]
 [0, 0, 0, 0]
 [0, 0, 0, 0]
 [0, 0, 0, 0]
+bad inputs
   ***   at top-level: gcharinit([],1)
   ***                 ^---------------
   *** gcharinit: incorrect type in checknf [please apply nfinit()] (t_VEC).
@@ -135,4 +152,4 @@ I
   ***   at top-level: gcharidentify(G,[pr],[0])
   ***                 ^-------------------------
   *** gcharidentify: domain error in gchar_identify_init: valuation at prime dividing the modulus > 0
-Total time spent: 11572
+Total time spent: 11348

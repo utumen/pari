@@ -2,18 +2,18 @@ cxchareval(g,c,x) = exp(2*I*Pi*chareval(g,c,x));
 
 gcharinit(bnfinit('y),1);
 
-/* one large field */
+print("one large field");
 bnf=bnfinit(polcyclo(17));
-p1=idealprimedec(bnf,13)[1];
-p2=idealprimedec(bnf,17)[1];
-p3=idealprimedec(bnf,19)[1];
+p1 = idealadd(bnf, 13, x^4-4*x^3-4*x+1);
+p2 = idealadd(bnf, 17, x-1);
+p3=idealadd(bnf ,19, x^8-6*x^7-4*x^6-3*x^5+8*x^4-3*x^3-4*x^2-6*x+1);
 N=idealfactorback(bnf,[p1,p2,p3],[1,0,0]);
 g=gcharinit(bnf,N);
 g.cyc
 
-/* Watkins 6.3 */
+print("Watkins 6.3");
 bnf = bnfinit(polcyclo(5),1);
-pr = idealprimedec(bnf,5)[1];
+pr = idealadd(bnf,5,x-1);
 g1 = gcharinit(bnf,idealpow(bnf,pr,2));
 {c = gcharidentify(g1,[1,2],[
   [4,172.18925621407521183008840153751455639],
@@ -27,16 +27,16 @@ bestappr(cxchareval(g1,c,J),10^6)
 /* FIXME: tests pass at 5e1ab59960620af and fail at 774e242393 */
 print(3779/15295 + 222907/230039*I)
 print(-566351/758222 + 458771/690001*I)
-\\J = idealprimedec(bnf,29)[1];
+\\J = idealadd(bnf, 29, x^2-5*x+1);
 \\bestappr(cxchareval(g1,c,J),10^6)
-\\J = idealprimedec(bnf,nextprime(10040))[1];
+\\J = idealadd(bnf, 10061, x-3834);
 \\bestappr(cxchareval(g1,c,J),10^6)
 g2 = gcharinit(bnf,idealpow(bnf,pr,2));
 c = gcharidentify(g2,[1,2],[[-1,0],[3,0]]);
 c=concat(c,3/2);
 gcharconductor(g2,c)
-t = idealprimedec(bnf,11);
-bestappr(cxchareval(g2,c,t[1]),10^6)
+t = idealadd(bnf,11,x-5);
+bestappr(cxchareval(g2,c,t),10^6)
 LL = lfuncreate([g2,c]);
 lfuncheckfeq(LL) + 110 < 0
 {c = gcharidentify(g2,[1,2],[
@@ -46,25 +46,26 @@ lfuncheckfeq(LL) + 110 < 0
 gcharconductor(g2,c)
 gcharconductor(g2,4*c)
 
-/* Watkins 3.7 & 6.1 */
+print("Watkins 3.7 & 6.1");
 bnf = bnfinit(x^2+23);
 g=gcharinit(bnf,1);
-pr = idealprimedec(bnf,31)[1];
+pr = idealadd(bnf,31,x-15);
 c0 = gcharidentify(g,[1,pr],[[0,0],1/3]); /* class group char, order 3 */
 J = idealprimedec(bnf,23)[1];
 bestappr(cxchareval(g,c0,J),10^6)
-J = idealprimedec(bnf,nextprime(1010))[1];
+p = nextprime(1010);
+J = idealadd(bnf,p,x-459);
 bestappr(cxchareval(g,c0,J),10^6)
 bestappr(cxchareval(g,c0,J)^3,10^6)
 l0=lfuncreate([g,c0]);
 lfuncheckfeq(l0) + 110 < 0
 gcharconductor(g,c0)
 
-/* c of infinity type (2,0) */
+print("c of infinity type (2,0)");
 c1 = gcharidentify(g,[1,pr],[[2,0],0.32447859496968861348669094505138887338]);
 c2 = c1+c0;
 c3 = c1+2*c0;
-J = idealprimedec(bnf,nextprime(1010))[1];
+J = idealadd(bnf, 1013, x-459);
 bestappr(cxchareval(g,c1,J),10^6)
 bestappr(cxchareval(g,c2,J),10^6)
 bestappr(cxchareval(g,c3,J),10^6)
@@ -72,7 +73,7 @@ J = idealprimedec(bnf,23)[1];
 bestappr(cxchareval(g,c1,J),10^6)
 bestappr(cxchareval(g,c2,J),10^6)
 bestappr(cxchareval(g,c3,J),10^6)
-J = idealprimedec(bnf,nextprime(10000))[1];
+J = idealadd(bnf, 10007, x-4917);
 bestappr(cxchareval(g,c1,J),10^6)
 bestappr(cxchareval(g,c2,J),10^6)
 bestappr(cxchareval(g,c3,J),10^6)
@@ -90,13 +91,13 @@ gcharconductor(g,c3)
   Pi^2/5*lfun(l3,1)
 */
 
-/* S intersects mod */
+print("S intersects mod");
 pol = x^3 + 4*x - 1;
 K = bnfinit(pol);
-pr2 = idealprimedec(K,2)[1];
+pr2 = idealadd(K, 2, x+1);
 N1 = idealpow(K,pr2,2);
 G1 = gcharinit(K,N1);
-pr = idealprimedec(K,31)[1];
+pr = idealadd(K, 31, x+7);
 c1 = gcharidentify(G1,[2,pr],[[0,0],1/2]);
 {c3 = gcharidentify(G1,[2,pr],[
   [0,2.2418452596254755362005770232711966272],
@@ -106,15 +107,15 @@ c1 = gcharidentify(G1,[2,pr],[[0,0],1/2]);
   [1,-0.58227723543626532811523658572496519901],
   0.16449709689005690003280624571231977687
 ])};
-J = idealprimedec(K,29)[1];
+J = idealhnf(K,29);
 bestappr(cxchareval(G1,c1,J),10^6)
 bestappr(cxchareval(G1,c3,J),10^6)
 bestappr(cxchareval(G1,c4,J),10^6)
-J = idealprimedec(K,31)[1];
+J = idealadd(K, 31, x+7);
 bestappr(cxchareval(G1,c1,J),10^6)
 bestappr(cxchareval(G1,c3,J),10^6)
 bestappr(cxchareval(G1,c4,J),10^6)
-J = idealprimedec(K,37)[2];
+J = idealadd(K, 37, x^2+7*x+16);
 bestappr(cxchareval(G1,c1,J),10^6)
 bestappr(cxchareval(G1,c3,J),10^6)
 bestappr(cxchareval(G1,c4,J),10^6)
@@ -126,7 +127,7 @@ gcharconductor(G1,c3)
 gcharconductor(G1,c4)
 gcharconductor(G1,2*c4)
 
-/* billtest */
+print("billtest");
 K = bnfinit(x^3 - x^2 - 2*x + 1,1);
 G1 = gcharinit(K,1);
 {chi1 = gcharidentify(G1,[1,2],[
@@ -169,7 +170,7 @@ gcharconductor(G3,2*chi4)
 L4 = lfuncreate([G3,chi4]);
 lfuncheckfeq(L4) + 90 < 0 \\ precision !
 
-/* bug */
+print("bug");
 bnf = bnfinit(y,1);
 G = gcharinit(bnf,2^5*3^2);
 p1 = idealprimedec(bnf,101)[1];
@@ -188,16 +189,16 @@ L = lfuncreate([G,c]);
 print(lfuncheckfeq(L)+80<0);
 
 bnf = bnfinit(y^2-5);
-N = [10, 6; 0, 2];
+N = idealadd(bnf, 10, y+5);
 G = gcharinit(bnf,N);
 c = gcharidentify(G,[1],[[0,-1.0880837675454989689105112261454316359]]);
 L = lfuncreate([G,c]);
 round(cxchareval(G,c,3))
 lfuncheckfeq(L)+80<0
-N = [142,126;0,2];
+N = idealadd(bnf, 142, y+125);
 G = gcharinit(bnf,N);
 
-/* non trivial cm subfield: does not work yet */
+print("non trivial cm subfield"); /* does not work yet */
 pol = rnfequation(polcyclo(5,'y),'x^2-'y-1);
 bnf = bnfinit(pol,1);
 g = gcharinit(bnf,1);
@@ -208,36 +209,58 @@ g = gcharinit(bnf,1);
 \\c2 = [0,1,0,0,0,0,0];
 \\vecan_gchar([g,c2],50);
 
-/* need to increase prec */
+print("need to increase prec");
 pol = x^4 - 2*x^3 + 5*x^2 - 2*x - 1;
 bnf = bnfinit(pol);
 N = (2*3*7*11)^2;
 G = gcharinit(bnf,N);
 
-/* larger fields */
-/* r2 = 5, clno = 5 */
+print("larger fields");
+print("r2 = 5, clno = 5");
 pol = x^12 + 8*x^10 + 6*x^8 - 268*x^6 - 1438*x^4 - 3420*x^2 - 3078;
 bnf = bnfinit(pol);
 g = gcharinit(bnf,1);
 g = gcharinit(bnf,2*3*7);
 
-/* r2 = 4, clno = 3 */
+print("r2 = 4, clno = 3");
 pol = x^8 - 3*x^5 - x^4 + 8*x^2 - 10*x + 6;
 bnf = bnfinit(pol);
 g = gcharinit(bnf,1);
 g = gcharinit(bnf,3^4*117*1009);
 
-/* r2 = 8, clno = 16 */
+print("r2 = 8, clno = 16");
 \\ WARNING.... LONG
 pol = x^20 - 4*x^19 + 2*x^18 + 12*x^17 - 248*x^16 + 577*x^15 - 2210*x^14 + 4900*x^13 - 1187*x^12 + 7487*x^11 + 23396*x^10 - 53786*x^9 - 64916*x^8 - 97158*x^7 - 267387*x^6 + 221033*x^5 + 460138*x^4 + 9786*x^3 + 481572*x^2 + 115934*x - 511901;
 bnf = bnfinit(pol);
-p5 = idealprimedec(bnf,5)[1];
-p101 = idealprimedec(bnf,101)[1];
+{p5 = idealadd(bnf, 5,
+96965017807771961905683702603422608463328455154870010/9523197523984467081398524314103182597785758649553142622913*x^19
+-243702022593120105582606367863258391277124600413664280/9523197523984467081398524314103182597785758649553142622913*x^18
+-173785223880858947981363371041479604207829500044070035/3174399174661489027132841438034394199261919549851047540971*x^17
++2246708897157516926966583891688362785713249927792681345/9523197523984467081398524314103182597785758649553142622913*x^16
+-7760358825179556246215703931103085586929873875979038665/3174399174661489027132841438034394199261919549851047540971*x^15
++5991271817067359399837986097786709619023316405452671045/3174399174661489027132841438034394199261919549851047540971*x^14
+-7293791089064536257647343890928334214525350150840247620/732553655691112852415271101084860199829673742273318663301*x^13
++9007652007415671496609726357891030960671674064881086160/3174399174661489027132841438034394199261919549851047540971*x^12
++963431180384079513015132976216364636048834461748683606840/9523197523984467081398524314103182597785758649553142622913*x^11
+-541153718261886447488302057317224751222484902406081244665/9523197523984467081398524314103182597785758649553142622913*x^10
++495993549060025841136781668831845626147271198224290730420/1058133058220496342377613812678131399753973183283682513657*x^9
+-2951512431380945050194084758301837078633183983299494641110/9523197523984467081398524314103182597785758649553142622913*x^8
+-4229836816264991752928370151739394467094932865979692757325/3174399174661489027132841438034394199261919549851047540971*x^7
+-3551897129770853600638689559295650739899333509563576842360/3174399174661489027132841438034394199261919549851047540971*x^6
+-11081640567925230059874148533475145986631681618481200814914/3174399174661489027132841438034394199261919549851047540971*x^5
+-29821379555152458168834404288142990415610216045122401039040/9523197523984467081398524314103182597785758649553142622913*x^4
++60674413212920467734881418550608279784972041558727891609720/9523197523984467081398524314103182597785758649553142622913*x^3
+-6685591543847809652898148650746047356406283505802044502066/9523197523984467081398524314103182597785758649553142622913*x^2
++975035794097135137816802771013149686408385892613702411829/732553655691112852415271101084860199829673742273318663301*x
++534871993442126298320141788238586645765887992741948876367/56350281207008680955020853929604630756128749405639897177)};
+p5 = idealfactor(bnf,p5)[1,1];
+p101 = idealadd(bnf, 101, x^2-18*x-28);
+p101 = idealfactor(bnf, p101)[1,1];
 g = gcharinit(bnf,[p5,[0,0,0,0]]);
 default(parisize,"16m");
 g = gcharinit(bnf,[[p5,1;p101,3],[0,1,0,1]]);
 
-/* L function with imaginary shifts */
+print("L function with imaginary shifts");
 \\[gc,chi]=gcharfromlabel("4.2.507.1/1.1/3/1.0.0")
 gc = gcharinit(x^4 - x^3 - x^2 - x + 1,[1,[1,1]]);
 gc.cyc
@@ -246,7 +269,7 @@ gc.cyc
   [0,1.3147344210693290321693125780535053706]
 ])};
 \\lfuncheckfeq([gc,chi1]) < -100
-1 \\TODO remove
+1 /* TODO restore after Karim's commit */
 {chi2 = gcharidentify(gc,[1,3],[
   [0,-7.0946607083506471720248332314490400999],
   [0,1.3147344210693290321693125780535053706]
@@ -259,16 +282,15 @@ lfuncheckfeq([gc,chi2]) < -90 /* precision loss */
 lfuncheckfeq([gc,chi3]) < -100
 lfuncheckfeq([gc,10*chi1-chi2]) < -10 /* FIXME: huge precision loss */
 
-/* need to increase prec */
+print("need to increase prec II");
 default(parisize,128M);
 pol = x^4 - 2*x^3 + 5*x^2 - 2*x - 1;
 bnf = bnfinit(pol);
 N = (2*5)^2;
 G = gcharinit(bnf,N);
-pr1 = idealprimedec(bnf,101)[1];
-pr2 = idealprimedec(bnf,103)[1];
-pr3 = idealprimedec(bnf,107)[1];
-\\chi = [20,10,0,0,10,-10,0];
+pr1 = idealadd(bnf, 101, x+6);
+pr2 = idealadd(bnf, 103, x+22);
+pr3 = idealadd(bnf, 107, x+10);
 {chi = gcharidentify(G,[1,2,3,pr1,pr2,pr3],[
   [0,-0.35297367876409751322089068292993762448],
   [0,-0.041073660200364481585974033215524566169],
@@ -277,20 +299,19 @@ pr3 = idealprimedec(bnf,107)[1];
   0.24130145922641757913465361319347185751,
   0.49348754119067815440785147793690542365
 ])};
-pr4 = idealprimedec(bnf,127)[1];
+pr4 = idealadd(bnf, 127, x-53);
 bestappr(chareval(G,chi,pr4),10^6)
 gcharconductor(G,chi)
 L=lfuncreate([G,chi]); \\L[3..5]
 lfuncheckfeq(L) < -100
 
-/* gcharidentify */
+print("gcharidentify");
 bnf = bnfinit(x^4 - x^3 + 3*x^2 + 2*x + 1, 1);
 G = gcharinit(bnf, 1);
 G.cyc
 gcharidentify(G,[],[])
-pr = idealprimedec(bnf,101)[1];
-{idl=[140788137003612377,132840698930784816,105290514401185754,
-78320323307277230;0,160801,6496,75807;0,0,1,0;0,0,0,1]};
+pr = idealadd(bnf, 101, x-48);
+idl = idealadd(bnf, 140788137003612377, 6496*x^3-6496*x^2+19489*x-35497622602420127);
 B=2;
 {forvec(chi=[[0,1],[-B,B],[-B,B],[-B,B]],
   param = gcharparameters(G,chi);
@@ -306,7 +327,7 @@ gcharidentify(G,[1,2],[[0,0.7],[0,0]])
 gcharidentify(G,[1],[[0,0]])
 \\ TODO init interface
 
-/* bad inputs */
+print("bad inputs");
 gcharinit([],1)
 gcharinit(bnfinit(x),[])
 gcharinit(bnfinit(x),[1,[]])
@@ -314,7 +335,7 @@ gcharidentify([],[1],[[0,0]]);
 gcharidentify('G,[1],[[0,0]]);
 bnf = bnfinit(x^4 - x^3 + 3*x^2 + 2*x + 1, 1);
 G = gcharinit(bnf, 1);
-pr = idealprimedec(bnf,101)[1];
+pr = idealadd(bnf, 101, x-48);
 gcharidentify(G,[1,1],[[0,0],[0,0]]);
 gcharidentify(G,[1,0],[[0,0],[0,0]]);
 gcharidentify(G,[1,3],[[0,0],[0,0]]);
@@ -329,5 +350,4 @@ gcharidentify(G,[1],[[0,sqrt(I)]]);
 gcharidentify(G,[1],[0,0]);
 G = gcharinit(bnf, pr);
 gcharidentify(G,[pr],[0]);
-
 
