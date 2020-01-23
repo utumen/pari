@@ -345,6 +345,8 @@ gcharidentify('G,[1],[[0,0]]);
 bnf = bnfinit(x^4 - x^3 + 3*x^2 + 2*x + 1, 1);
 G = gcharinit(bnf, 1);
 pr = idealadd(bnf, 101, x-48);
+lfuncreate([G,[1]]);
+lfuncreate([G,[1,0,0,'x]]);
 gcharidentify(G,[1,1],[[0,0],[0,0]]);
 gcharidentify(G,[1,0],[[0,0],[0,0]]);
 gcharidentify(G,[1,3],[[0,0],[0,0]]);

@@ -113,6 +113,12 @@ bad inputs
   ***   at top-level: gcharidentify('G,[1],[[0,0]])
   ***                 ^-----------------------------
   *** gcharidentify: incorrect type in char group (t_POL).
+  ***   at top-level: lfuncreate([G,[1]])
+  ***                 ^-------------------
+  *** lfuncreate: inconsistent dimensions in check_gchar_i [chi].
+  ***   at top-level: lfuncreate([G,[1,0,0,'x]])
+  ***                 ^--------------------------
+  *** lfuncreate: incorrect type in check_gchar_i [coefficient] (t_POL).
   ***   at top-level: gcharidentify(G,[1,1],[[0,0],[0,0]])
   ***                 ^------------------------------------
   *** gcharidentify: components of Lv must be distinct.
@@ -152,4 +158,4 @@ bad inputs
   ***   at top-level: gcharidentify(G,[pr],[0])
   ***                 ^-------------------------
   *** gcharidentify: domain error in gchar_identify_init: valuation at prime dividing the modulus > 0
-Total time spent: 11348
+Total time spent: 11476
