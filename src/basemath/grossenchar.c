@@ -864,6 +864,19 @@ check_localstar(GEN x)
   /* FIXME: check components once settled */
 }
 
+int
+is_gchar_group(GEN gc)
+{
+  return (typ(gc) == t_VEC
+      &&  lg(gc) == GC_LENGTH + 1
+      &&  typ(gel(gc, 7)) == t_VEC
+      &&  lg(gel(gc, 7)) == 3
+      &&  typ(gmael(gc, 7, 1))  == t_VECSMALL
+      &&  typ(gmael(gc, 7, 2))  == t_VECSMALL
+      &&  (checkbnf_i(gchar_get_bnf(gc))  != NULL)
+      );
+}
+
   void
 check_gchar_group(GEN gc)
 {

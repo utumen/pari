@@ -2900,8 +2900,7 @@ lfunzetakinit_artin(GEN nf, GEN gal, GEN dom, long der, long bitprec)
 /********************************************************************/
 enum { t_LFUNMISC_POL, t_LFUNMISC_CHIQUAD, t_LFUNMISC_CHICONREY,
        t_LFUNMISC_CHIGEN, t_LFUNMISC_ELLINIT, t_LFUNMISC_ETAQUO,
-       t_LFUNMISC_HECKE
-};
+       t_LFUNMISC_HECKE };
 static long
 lfundatatype(GEN data)
 {
@@ -2914,9 +2913,10 @@ lfundatatype(GEN data)
       if (checknf_i(data)) return t_LFUNMISC_POL;
       long l = lg(data);
       if (l == 17) return t_LFUNMISC_ELLINIT;
+      //if (l == 3 && typ(gel(data,1)) == t_VEC) return t_LFUNMISC_CHIGEN;
       if (l == 3 && typ(gel(data,1)) == t_VEC)
-        return lg(gel(data,1))==7? t_LFUNMISC_CHIGEN  /* bnr */
-                                 : t_LFUNMISC_HECKE;
+        return is_gchar_group(gel(data,1))? t_LFUNMISC_HECKE
+                                          : t_LFUNMISC_CHIGEN;
       break;
   }
   return -1;

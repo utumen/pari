@@ -3913,6 +3913,7 @@ GEN     genus2red(GEN PQ, GEN p);
 
 /* grossenchar.c */
 
+int     is_gchar_group(GEN gc);
 GEN     gcharinit(GEN bnf, GEN mod, long prec);
 GEN     gchar_algebraic(GEN gc);
 GEN     gcharnewprec(GEN gc, long prec);
