@@ -545,9 +545,9 @@ gcharinit(GEN bnf, GEN mod, long prec)
   m_inv = gen_0;
 
   /* only m and m_inv depend on precision and are recomputed under gcharnewprec. */
-  gc = mkvecn(GC_LENGTH, m_inv, bnf, zm, S, valS,
-                         mkvec2(sunits,m), mkvecsmall4(n,0,0,0),
-                         cyc, mkvec3(rel, U, Ui), m0, u0);
+  gc = mkvecn(GC_LENGTH, m_inv, bnf, zm, S, valS, mkvec2(sunits,m),
+           mkvec2(mkvecsmall4(0,0,0,0),mkvecsmall4(ns,nc,r1+r2,r2)),
+           cyc, mkvec3(rel, U, Ui), m0, u0);
 
 
   /* B) do HNF reductions + LLL (may increase precision) */
@@ -905,7 +905,7 @@ gchar_algebraic(GEN gc)
   /* add sublattice of algebraic */
 
   if (!nalg)
-    return matconcat(mkcol2(tors_basis,normchar));
+    return gerepilecopy(av, matconcat(mkcol2(tors_basis,normchar)));
 
   /* block of k_s parameters of free algebraic */
   args = matslice(gchar_get_basis(gc),n0+1,n0+nalg,nm-r2+1,nm);
@@ -913,6 +913,7 @@ gchar_algebraic(GEN gc)
   if (r2 == 1)
   {
     /* no parity condition */
+    if (DEBUGLEVEL>2) { pari_printf("r2 = 1 -> args = "); outmat(args); }
     alg_basis = matid(nalg);
     w = gel(args,1);
   }
@@ -926,10 +927,14 @@ gchar_algebraic(GEN gc)
     m = cgetg(r2, t_MAT);
     for(k=1; k<r2; k++)
       gel(m,k) = gsub(gel(args,k+1),gel(args,1));
+    if (DEBUGLEVEL>2) { pari_printf("block ks ->"); outmat(m); }
     m = gtrans(m);
     ker = matkermod(m,gen_2,NULL);
     m = hnfmodid(ker,gen_2);
+    if (lg(m) == 1)
+      return gerepilecopy(av, matconcat(mkcol2(tors_basis,normchar)));
     alg_basis = gtrans(m);
+    if (DEBUGLEVEL>2) { pari_printf("alg_basis ->"); outmat(alg_basis); }
     w = gmul(alg_basis, gel(args,1));
   }
 

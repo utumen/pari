@@ -327,6 +327,15 @@ gcharidentify(G,[1,2],[[0,0.7],[0,0]])
 gcharidentify(G,[1],[[0,0]])
 \\ TODO init interface
 
+/* bigger units, cm, etc. */
+\\gc = gcharinit(x^2 + 4625968752,1);
+\\gcharalgebraic(gc)
+\\pol = x^6 + 2854*x^4 + 2036329*x^2 + 513996528;
+\\gc = gcharinit(pol,7*13);
+\\gc.cyc
+\\gcharalgebraic(gc)
+
+
 print("bad inputs");
 gcharinit([],1)
 gcharinit(bnfinit(x),[])
@@ -350,4 +359,4 @@ gcharidentify(G,[1],[[0,sqrt(I)]]);
 gcharidentify(G,[1],[0,0]);
 G = gcharinit(bnf, pr);
 gcharidentify(G,[pr],[0]);
-
+\\don't put tests after the errors

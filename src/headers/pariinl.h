@@ -2975,21 +2975,21 @@ gchar_get_ns(GEN gc)     { return lg(gchar_get_S(gc))-1; }
 INLINE long
 gchar_get_nm(GEN gc)     { return lg(gchar_get_basis(gc))-1; }
 INLINE long
-gchar_get_ntors(GEN gc)   { return  gel(gc, 7)[2]; }
+gchar_get_ntors(GEN gc)   { return  gmael(gc, 7, 1)[1]; }
 INLINE long
-gchar_get_nfree(GEN gc)   { return  gel(gc, 7)[3]; }
+gchar_get_nfree(GEN gc)   { return  gmael(gc, 7, 1)[2]; }
 INLINE long
-gchar_get_nalg(GEN gc)   { return  gel(gc, 7)[4]; }
+gchar_get_nalg(GEN gc)   { return  gmael(gc, 7, 1)[3]; }
 INLINE void
 gchar_set_basis(GEN gc, GEN m_inv)  { gel(gc, 1) = m_inv; }
 INLINE void
 gchar_set_bnf(GEN gc, GEN bnf)      { gel(gc, 2) = bnf; }
 INLINE void
-gchar_set_ntors(GEN gc, long n)    { gel(gc, 7)[2] = n; }
+gchar_set_ntors(GEN gc, long n)    { gmael(gc, 7, 1)[1] = n; }
 INLINE void
-gchar_set_nfree(GEN gc, long n)    { gel(gc, 7)[3] = n; }
+gchar_set_nfree(GEN gc, long n)    { gmael(gc, 7, 1)[2] = n; }
 INLINE void
-gchar_set_nalg(GEN gc, long n)    { gel(gc, 7)[4] = n; }
+gchar_set_nalg(GEN gc, long n)    { gmael(gc, 7, 1)[3] = n; }
 INLINE void
 gchar_set_cyc(GEN gc, GEN cyc)      { gel(gc, 8) = cyc; }
 INLINE void
