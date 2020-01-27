@@ -134,26 +134,7 @@ localstar(GEN nf, GEN mod)
   return gerepilecopy(av, mkvec4(cyc, Lsprk, Lgenfil, mod));
 }
 
-/* return signs as 0/1 */
-static GEN famat_nfeltsign(GEN nf, GEN x, GEN moo)
-{
-  GEN P = gel(x,1), E = gel(x,2), sgn, s;
-  long i, j;
-  sgn = cgetg(lg(moo),t_VECSMALL);
-  for (i=1; i<lg(sgn); i++)
-    sgn[i] = 0;
-  for (j=1; j<lg(P); j++)
-  {
-    if (!smodis(gel(E,j),2)) continue;
-    s = nfeltsign(nf, gel(P,j), moo);
-    for (i=1; i<lg(sgn); i++)
-      if (signe(gel(s,i))<0) sgn[i] = !sgn[i];
-  }
-  return zv_to_ZV(sgn);
-}
-
 /* log_prk(alpha*pi_pr^{-v_pr(alpha)}), sign(sigma(alpha)) */
-//TODO remove comments if ok
   static GEN
 locallog(GEN nf, GEN locs, GEN alpha)
 {
@@ -169,21 +150,17 @@ locallog(GEN nf, GEN locs, GEN alpha)
   {
     sprk = gel(Lsprk, ip);
     pr = sprk_get_pr(sprk);
-    //g = mkvec2(alpha, pr_get_gen(pr));
     g = shallowconcat(gel(alpha,1), mkcol(pr_get_gen(pr)));
-    //e = mkvec2(gen_1, stoi(-nfval(nf,alpha,pr)));
     v = famat_nfvalrem(nf, alpha, pr, NULL);
     e = shallowconcat(gel(alpha,2), mkcol(gneg(v)));
     gel(loga, ip) = famat_zlog_pr(nf, g, e, sprk);
   }
-  sgn = famat_nfeltsign(nf, alpha, moo);
-  /*
+  sgn = nfeltsign(nf, alpha, moo);
   for (i=1; i<lg(sgn); i++)
   {
     if (signe(gel(sgn,i))>0)    gel(sgn,i) = gen_0;
     else                        gel(sgn,i) = gen_1;
   }
-  */
   settyp(sgn,t_COL);
   gel(loga, lg(Lsprk)) = sgn;
   return gerepilecopy(av, shallowconcat1(loga));
@@ -196,24 +173,16 @@ locallog(GEN nf, GEN locs, GEN alpha)
 nfembedlog(GEN bnf, GEN x, long prec)
 {
   pari_sp av = avma;
-  GEN norm, emb, args, logs, nf, cxlogs;
+  GEN args, logs, nf, cxlogs;
   long k, r1, r2;
   nf = bnf_get_nf(bnf);
   nf_get_sign(nf, &r1, &r2);
-  norm = gabs(nfnorm(bnf, x), prec);
-  norm = gdivgs(glog(norm, prec), r1+2*r2);
-  //TODO enlever commentaires si ok
-  //emb = nfeltembed(nf, x, NULL, prec);
-  //emb = shallowtrans(emb);
-  //logs = glog(gabs(emb,prec), prec);
   cxlogs = nf_cxlog(nf, x, prec);
+  if (!cxlogs) return NULL;
+  cxlogs = nf_cxlog_normalize(nf, cxlogs, prec);
   logs = cgetg(r1+r2+1,t_COL);
   for (k=1;k<=r1+r2;k++)
-    gel(logs,k) = gsub(real_i(gel(cxlogs,k)),norm);
-  //for (k=r1+1;k<=r1+r2;k++)
-  //  gel(logs,k) = gmul2n(gel(logs,k),1);
-  //if (!r2) return gerepilecopy(av, gdiv(logs, Pi2n(1,prec)));
-  //args = garg(vecslice(emb,r1+1,r1+r2),prec);
+    gel(logs,k) = real_i(gel(cxlogs,k));
   args = cgetg(r2+1,t_COL);
   for (k=1; k<=r2; k++)
     gel(args,k) = gmul2n(imag_i(gel(cxlogs,k+r1)),-1);
@@ -246,7 +215,10 @@ gchar_logm(GEN bnf, GEN zm, GEN x)
   static GEN
 gchar_nflog(GEN bnf, GEN zm, GEN S, GEN x, long prec)
 {
-  return shallowconcat1(mkvec3(gchar_Sval(bnf,S,x),gchar_logm(bnf,zm,x),nfembedlog(bnf,x,prec)));
+  GEN emb;
+  emb = nfembedlog(bnf,x,prec);
+  if (!emb) return NULL;
+  return shallowconcat1(mkvec3(gchar_Sval(bnf,S,x),gchar_logm(bnf,zm,x),emb));
 }
 
   GEN
@@ -474,19 +446,19 @@ gchar_mat_dual(GEN mm, long ns, long nc, long r1, long r2, long nm, GEN cm)
 GEN gchar_hnfreduce_shallow(GEN gc, GEN cm, long prec);
 void gchar_snfbasis_shallow(GEN gc, GEN rel);
 void gcharmat_tinverse(GEN gc, GEN m, long prec);
-GEN gcharmatnewprec_shallow(GEN gc, long prec);
+GEN gcharmatnewprec_shallow(GEN gc, long *prec);
 
   GEN
 gcharinit(GEN bnf, GEN mod, long prec)
 {
   pari_sp av = avma;
-  GEN nfs, zm, zmcyc, clgen, S, valS, sfu, sunits, fu;
+  GEN nfs, zm, zmcyc, clgen, S, valS, sfu, sunits, fu, logx;
   GEN fa2, archp, z, C, gc;
   GEN cm, cyc, rel, U, Ui;
   GEN m, m_inv, m0, u0;
   long n, k, r1, r2, ns, nc, nf, nm;
   long order;
-  long bitprec = prec2nbits(prec);
+  long bitprec = prec2nbits(prec), incrprec;
 
   /* impose that we have fundamental units */
   bnf = bnfinit0(bnf, 1, NULL, prec);
@@ -552,10 +524,29 @@ gcharinit(GEN bnf, GEN mod, long prec)
 
   if (DEBUGLEVEL>2) pari_printf("start matrix m\n");
   m = cgetg(nm + 1, t_MAT);
-  for(k=1;k<=ns;k++) /* Lambda_S, s-units */
-    gel(m, k)      = gchar_nflog(bnf,zm,S,gel(sunits,k),prec);
-  for(k=1;k<=nf;k++) /* Lambda_f, fundamental units */
-    gel(m,ns+k)    = gchar_nflog(bnf,zm,S,gel(fu,k),prec);
+  incrprec = 1;
+  while (incrprec)
+  {
+    incrprec = 0;
+    for(k=1;k<=ns;k++) /* Lambda_S, s-units */
+    {
+      logx = gchar_nflog(bnf,zm,S,gel(sunits,k),prec);
+      if (!logx) { incrprec = 1; break; }
+      gel(m, k) = logx;
+    }
+    for(k=1;k<=nf && !incrprec;k++) /* Lambda_f, fundamental units */
+    {
+      logx = gchar_nflog(bnf,zm,S,gel(fu,k),prec);
+      if (!logx) { incrprec = 1; break; }
+      gel(m,ns+k) = logx;
+    }
+    if (incrprec)
+    {
+      prec = precdbl(prec);
+      bitprec = prec2nbits(prec);
+      bnf = bnfnewprec_shallow(bnf,prec); /* TODO only increase nf prec */
+    }
+  }
   for(k=1;k<=nc;k++) /* Gamma, structure of (Z/m)* */
   {
     C = zerocol(nm);
@@ -664,7 +655,7 @@ gchar_hnfreduce_shallow(GEN gc, GEN cm, long prec)
           break;
         if (DEBUGLEVEL>1) { pari_printf("cm select: doubling prec"); }
         prec = precdbl(prec);
-        m = gcharmatnewprec_shallow(gc, prec);
+        m = gcharmatnewprec_shallow(gc, &prec);
       }
       if (DEBUGLEVEL>2) { pari_printf("rounded Nargs ->"); outmat(Nargs); }
       u = hnf_block(Nargs, 0, ncm, ns+nc, r1+2*r2-1);
@@ -686,7 +677,7 @@ gchar_hnfreduce_shallow(GEN gc, GEN cm, long prec)
            break;
          prec = precdbl(prec);
          /* recompute m0 * u0 to higher prec */
-         m = gcharmatnewprec_shallow(gc, prec);
+         m = gcharmatnewprec_shallow(gc, &prec);
       }
       u0 = gmul(u0, u); m = gmul(m, u);
     }
@@ -791,7 +782,7 @@ gcharmat_tinverse(GEN gc, GEN m, long prec)
 
     prec = precdbl(prec);
     /* recompute m0 * u0 to higher prec */
-    m = gcharmatnewprec_shallow(gc, prec);
+    m = gcharmatnewprec_shallow(gc, &prec);
   }
 
   /* clean rationals */
@@ -843,10 +834,10 @@ gchar_get_prec(GEN gc)
 
 /* u0 the base change, return m0 * u0 */
 GEN
-gcharmatnewprec_shallow(GEN gc, long prec)
+gcharmatnewprec_shallow(GEN gc, long *prec)
 {
-    GEN bnf, m0, u0, sunits, fu, c;
-    long k, ns, nc, nf;
+    GEN bnf, m0, u0, sunits, fu, c, emb;
+    long k, ns, nc, nf, incrprec=0;
     ns = gchar_get_ns(gc);
     nc = gchar_get_nc(gc);
     nf = gchar_get_r1(gc) + gchar_get_r2(gc) - 1;
@@ -858,18 +849,32 @@ gcharmatnewprec_shallow(GEN gc, long prec)
     u0 = gchar_get_u0(gc);
 
     /* TODO: see how to return bnf */
-    if (DEBUGLEVEL) pari_warn(warnprec,"gcharinit",prec);
+    if (DEBUGLEVEL) pari_warn(warnprec,"gcharinit",*prec);
     c = getrand();
     /* TODO: we only need nf prec to be increased */
-    bnf = bnfnewprec_shallow(bnf,prec);
+    bnf = bnfnewprec_shallow(bnf,*prec);
     setrand(c);
 
 
     /* recompute the nfembedlogs of s-units and fundamental units */
     for(k=1;k<=ns;k++) /* Lambda_S, s-units */
-      vaffect_shallow(gel(m0, k), ns+nc, nfembedlog(bnf,gel(sunits,k), prec));
-    for(k=1;k<=nf;k++) /* Lambda_f, fundamental units */
-      vaffect_shallow(gel(m0,ns+k), ns+nc, nfembedlog(bnf,gel(fu,k), prec));
+    {
+      emb = nfembedlog(bnf,gel(sunits,k), *prec);
+      if (!emb) { incrprec = 1; break; }
+      vaffect_shallow(gel(m0, k), ns+nc, emb);
+    }
+    for(k=1;k<=nf && !incrprec;k++) /* Lambda_f, fundamental units */
+    {
+      emb = nfembedlog(bnf,gel(fu,k), *prec);
+      if (!emb) { incrprec = 1; break; }
+      vaffect_shallow(gel(m0,ns+k), ns+nc, emb);
+    }
+
+    if (incrprec)
+    {
+      *prec = precdbl(*prec);
+      return  gcharmatnewprec_shallow(gc, prec);
+    }
 
     gchar_set_bnf(gc, bnf);
     gchar_set_m0(gc, m0); /* no need, shallow */
@@ -885,7 +890,7 @@ gcharnewprec(GEN gc, long prec)
 
   /* recompute only bnf and m */
   gc = gcopy(gc);
-  m = gcharmatnewprec_shallow(gc, prec);
+  m = gcharmatnewprec_shallow(gc, &prec);
   if (DEBUGLEVEL>2) { pari_printf("m0*u0 recomputed ->"); outmat(m); }
   gcharmat_tinverse(gc, m, prec);
 
@@ -1189,6 +1194,7 @@ gchar_parameters(GEN gc, GEN chi)
 }
 
 /* complete log of ideal */
+/* TODO handle nfembedlog()==NULL loss of precision */
   GEN
 gchar_ideallog(GEN gc, GEN x, long prec)
 {
