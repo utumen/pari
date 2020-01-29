@@ -1,9 +1,23 @@
+Function: _forfactored_init
+Class: gp2c_internal
+Help: Initialize forfactored_t.
+Description:
+ (forfactored,int,?int):void             forprime_init(&$1, $2, $3);
+
+Function: _forfactored_next
+Class: gp2c_internal
+Help: Compute the next factorization
+Description:
+ (forfactored):gen                       forprime_next(&$1)
+
 Function: forfactored
 Section: programming/control
 C-Name: forfactored
 Prototype: vV=GGI
 Help: forfactored(N=a,b,seq): the sequence is evaluated, N is of the form
  [n, factor(n)], n going from a up to b.
+Iterator:
+ (gen,gen,gen)        (forfactored, _forfactored_init, _forfactored_next)
 Doc: evaluates \var{seq}, where
  the formal variable $N$ is $[n, \kbd{factor}(n)]$ and $n$ goes from
  $a$ to $b$; $a$ and $b$ must be integers. Nothing is done if $a>b$.

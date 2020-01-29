@@ -16,6 +16,7 @@ Description:
  (C!forperm_t)       forperm_t
  (C!forvec_t)        forvec_t
  (C!forsubset_t)     forsubset_t
+ (C!forfactored_t)   forprime_t
 
 Function: _decl_ext
 Class: gp2c_internal
@@ -49,6 +50,7 @@ Description:
  (str)          char*
  (bptr)         byteptr
  (forcomposite) forcomposite_t
+ (forfactored)  forfactored_t
  (forpart)      forpart_t
  (forperm)      forperm_t
  (forprime)     forprime_t
