@@ -2,6 +2,8 @@ Function: forsquarefree
 Section: programming/control
 C-Name: forsquarefree
 Prototype: vV=GGI
+Iterator:
+ (gen,gen,gen)        (forfactored, _forfactored_init, _forfactored_next)
 Help: forsquarefree(N=a,b,seq): the sequence is evaluated, N is of the form
  [n, factor(n)], n going through squarefree integers from a up to b.
 Doc: evaluates \var{seq}, where the formal variable $N$ is $[n,
