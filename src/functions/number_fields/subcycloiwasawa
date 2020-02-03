@@ -67,11 +67,12 @@ Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
 
  If users give an integer $d$ instead of \kbd{[f, H]},
  then \kbd{subcycloiwasawa} assumes $F=\Q(\sqrt{d}\,)$, where
- $d$ is a square-free negative integer or a fundamental
- discriminant of an imaginary quadratic field.
- In an imaginary quadratic case, $p=2$ is allowed.
+ $d$ is a square-free integer or a fundamental
+ discriminant of a quadratic field.
+ In a quadratic case, $p=2$ is allowed.
 
- When $n=0$, \kbd{subcycloiwasawa} computes $\lambda_p(F)=\lambda_p^-(F)$.
+ When $m<0$ and $n=0$,
+ \kbd{subcycloiwasawa} computes $\lambda_p(F)=\lambda_p^-(F)$.
  For $p=2$, \kbd{subcycloiwasawa} uses Kida's formula
  (Tohoku Math. J. vol. 31 (1979), pp.91--96).
  \bprog
@@ -113,15 +114,18 @@ Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
  This shows $e_0=1,\,e_1=3,\,e_2=9,\,e_3=23$, $\lambda_3(F)=14$
  and $e_n=14n-19\;\;(n\geq 3)$.
 
- When $n\geq 1$, \kbd{subcycloiwasawa} computes the Stickelberger element
+ When $m<0$ and $n\geq 1$,
+ \kbd{subcycloiwasawa} computes the Stickelberger element
  $\xi_n=\xi_n^{\chi}\in\Z_p[\Sigma_n]$ and the Iwasawa polynomial
  $g(T)=g_{\chi}(T)\in\Z_p[T]$
  from $n$-th layer $F_n$ of the cyclotomic $\Z_p$-extension of $F$.
  Let $\Q_n$ be $n$-th layer of the cyclotomic $\Z_p$-extension of $\Q$.
+ Let $q$ be $p$ or 4 according as $p$ is odd or not and let
+ $q_0=$\kbd{lcm(q,abs(quaddisc(d)))}, $q_n=q_0p^n$.
  Then $\Sigma_n=G(\Q_n/\Q)=G(F_n/F)=\langle\,s\,\rangle$,
- where $s$ is the Frobenius automorphism $(\Q_n/\Q,1+q_0)$ with
- $q_0=$\kbd{lcm(p,abs(quaddisc(d)))}
- and $\xi_n=\sum_{i=0}^{p^n-1}a_is^i$ is an element of $\Q[\Sigma_n]$.
+ where $s$ is the Frobenius automorphism $(\Q_n/\Q,1+q_0)$ and
+ $$\xi_n=q_n^{-1}\sum_{a=1, (a,q_n)=1}^{q_n}a\chi(a)^{-1}(\Q_n/\Q,a)^{-1}$$
+ is an element of $\Q[\Sigma_n]$.
  For $(p,d)=(2,-1),(2,-2),(2,-3), (2,-6),(3,-3)$,
  we know $\lambda_p(F)=0$ and there are nothing to do.
  These parameters are not accepted for the inputs.
@@ -142,14 +146,14 @@ Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
  if $r$ is the smallest integer satisfying
  $\deg g=\lambda_p(F)\leq p^r$, then we have
  $g(T)\equiv g_n(T)\pmod{\,p^{n+1-r}}$
- when $p>2$ and $g(T)\equiv g_n(T)\pmod{\,p^{n-r}}$ when $p=2$.
+ when $p>2$ and $g(T)\equiv g_n(T)\pmod{\,2^{n-r}}$ when $p=2$.
  The binary digits of \fl~controls which object is outputted.
 
  1: outputs $(1/2)\xi_n$ or $\xi_n$.
 
  2: outputs $f_n(T)\bmod{p^n}$.
 
- 4: outputs $g_n(T)\bmod{p^{n+1-r}}$ or $g_n(T)\bmod{p^{n-r}}$.
+ 4: outputs $g_n(T)\bmod{p^{n+1-r}}$ or $g_n(T)\bmod{2^{n-r}}$.
  \bprog
  ? subcycloiwasawa(3,-239,10)
  %4 = T^6 + 18780*T^5 + 14526*T^4 + 18168*T^3 + 3951*T^2 + 1128*T
@@ -162,3 +166,33 @@ Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
  @eprog
  \noindent
  This is $(1/2)\xi_2\in\Z[\Sigma_2]$.
+
+ When $d>1$ and $n\geq 1$, $\xi_n^*\in\Q[\Sigma_n]$ is constructed from
+ $\chi^*=\chi^{-1}\omega$, where $\chi$ is the character of $F=\Q(\sqrt{d}\,)$
+ and $\omega$ is Teichm\"uller character $\bmod{\,q}$. Next we construct
+ $f_n^*(T)\in\Z_p[T]$ from $(1/2)\xi_n^*$ by the correspondence
+ $s^{-1}\longleftrightarrow (1+T)(1+q_0)^{-1}$ and define the distinguished
+ polynomial $g_n^*(T)\in\Z_p[T]$ using $f_n^*(T)$.
+ Then $g^*(T)=\lim_{n\rightarrow\infty}g_n^*(T)$ is Iwasawa polynomial
+ which has a connection with Greenberg conjecture for $F$.
+ Let $r$ be the smallest integer satisfying $\deg g^*\leq p^r$,
+ then we have $g^*(T)\equiv g^*_n(T)\pmod{\,p^{n+1-r}}$
+ when $p>2$ and $g^*(T)\equiv g^*_n(T)\pmod{\,2^{n-r}}$ when $p=2$.
+ In this case, \kbd{subcycloiwasawa} ignores \fl~and outputs
+ $g_n^*(T)\bmod{p^{n+1-r}}$ or $g^*_n(T)\bmod{2^{n-r}}$.
+
+ \bprog
+ ? subcycloiwasawa(2,13841,19)
+ time = 1min, 47,863 ms.
+ %6 = T^3 + 30644*T^2 + 126772*T + 44128
+ @eprog
+ \noindent
+ This is $g^*(T)\bmod{\,2^{17}}$, the distinguished polynomial treated in
+ a paper of T. Fukuda, K. Komatsu, M. Ozaki and T. Tsuji
+ (Funct. Approx. Comment. Math. vol.54.1, pp.7--17, 2016).
+ It is now easily calculated. If users need to compute $g^*(T)$ for a
+ real cyclic field $F$, please contact the PARI group.
+
+ When $d>1$ and $n=0$, \kbd{subcycloiwasawa} should calculate
+ $\lambda_p(F)=\lambda_p^+(F)$, which is conjectured to be zero.
+ But this is not yet implemented.

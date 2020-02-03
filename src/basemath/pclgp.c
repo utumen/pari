@@ -34,6 +34,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 *  2019.11.18 : get_xi_1, get_xi_2 with t_VEC and t_VECSMALL
 *  2019.11.19 : FpXn_translate1, FpXXn_translate1
 *  2019.12.12 : FlxX version of get_xi_1 and get_xi_2
+*  2020.2.2   : quadteichstk
 *
 *  GEN pclgp(GEN p, long f, GEN H, long flag)
 *  determines p-part A_F of the ideal class group of
@@ -163,6 +164,19 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define SAVE_MEMORY     (1L<<9)
 #define USE_FULL_EL     (1L<<10)
 #define DEBUG_BIT       (1L<<11)
+
+/* G=<s> is a cyclic group of order n and t=s^(-1).
+*  convert sum_i a_i*s^i to sum_i b_i*t^i */
+static GEN
+Flx_recip1(GEN x, long n)
+{
+  long i, lx = lg(x), ly = n+2;
+  GEN y = const_vecsmall(ly, 0);
+  y[1] = x[1];
+  y[2] = x[2];
+  for(i=3;i<lx;i++) y[ly+2-i] = x[i];
+  return Flx_renormalize(y, ly);
+}
 
 /* zero pol of n components (i.e. deg=n-1). need to pass to ZX_renormalize */
 INLINE GEN
@@ -345,6 +359,36 @@ ediff(ulong p, long m, ulong n, int *chi)
   y = (lg(cs)==3) ? phipn*z_lval(cs[2], p) : zx_p_val(cs, p, n);
   avma=av;
   return y;
+}
+
+static GEN
+quadteichstk(GEN Chi, int *chi, GEN Gam, long p, long m, long n)
+{
+  GEN Gam1 = Gam+1, xi;
+  long i, j, j0, d, f0, pn, pn1, deg, pn1d;
+
+  d = ((m&3)==1)?m:m<<2;
+  f0 = ulcm(p, d)/p;
+  pn = upowuu(p, n);pn1 = p*pn;pn1d = pn1%d;
+  xi = cgetg(pn+2, t_POL);xi[1] = evalsigne(1) | evalvarn(0);
+  for(i=0;i<pn;i++) gel(xi, 2+i) = const_vecsmall(p, 0);
+  for(j=1;j<pn1;j++)
+  {
+    long jp, ipn1d, *xij0;
+    if((j0 = Gam1[j])<0) continue;
+    jp = j%p;ipn1d = j%d;xij0 = gel(xi, 2+j0)+2;
+    for(i=1;i<f0;i++)
+    {
+      int sgn;
+      if((ipn1d += pn1d) >= d) ipn1d -= d;
+      if((sgn = chi[ipn1d])==0) continue;
+      deg = Chi[jp];  /* jp!=0 because j0>=0 */
+      if(sgn>0) xij0[deg] += i;
+      else xij0[deg] -= i;
+    }
+  }
+  for(i=0;i<pn;i++) gel(xi, 2+i) = zx_renormalize(gel(xi, 2+i), p+1);
+  return FlxX_renormalize(xi, pn+2);  /* zxX_renormalize does not exist */
 }
 
 static GEN
@@ -936,10 +980,11 @@ Flx_ser_to_pol(GEN g, long p, long n, long d_chi)
 * (flag&4)!=0 ==> output Iwasawa polynomial
 */
 static GEN
-quadstkpol(long p, long m, long n, long flag)
+imagquadstkpol(long p, long m, long n, long flag)
 {
   long pn = upowuu(p, n);
-  GEN stk, stk2 = NULL, ser = NULL, ser2 = NULL, pol = NULL, pol2;
+  GEN stk, stk2 = NULL, ser2 = NULL, pol;
+  GEN Stk = NULL, Ser = NULL, Pol = NULL;
   pari_timer ti;
   if(flag<0 || flag>7) flag = 4;
   if(p==2 && (m==-1 || m==-2 || m==-3 || m==-6))
@@ -954,15 +999,15 @@ quadstkpol(long p, long m, long n, long flag)
   stk = (p==2) ? quadstk2(m, n, chi) : quadstk(p, m, n, chi);
   if(flag&1)
   {
-    stk = zx_to_ZX(stk);
-    setvarn(stk, fetch_user_var("s"));
+    Stk = zx_to_ZX(stk);
+    setvarn(Stk, fetch_user_var("s"));
   }
   if(flag&6) stk2 = zx_to_Flx(stk, pn);
   if(flag&2)
   {
     ser2 = zlx_translate1(stk2, p, n);
-    ser = Flx_to_ZX(ser2);
-    setvarn(ser, fetch_user_var("T"));
+    Ser = Flx_to_ZX(ser2);
+    setvarn(Ser, fetch_user_var("T"));
   }
   if(flag&4)
   {
@@ -974,21 +1019,91 @@ quadstkpol(long p, long m, long n, long flag)
     if((flag&2)==0) ser2 = Flxn_translate1(stk2, p, n);
     if (DEBUGLEVEL >= 6) timer_printf(&ti, "Flxn_translate1");
 #endif
-    pol2 = Flx_ser_to_pol(ser2, p, n, 1);
-    pol = Flx_to_ZX(pol2);
-    setvarn(pol, fetch_user_var("T"));
+    pol = Flx_ser_to_pol(ser2, p, n, 1);
+    Pol = Flx_to_ZX(pol);
+    setvarn(Pol, fetch_user_var("T"));
   }
   switch(flag)
   {
-    case 1: return stk;
-    case 2: return ser;
-    case 3: return mkvec2(stk, ser);
-    case 4: return pol;
-    case 5: return mkvec2(stk, pol);
-    case 6: return mkvec2(ser, pol);
-    case 7: return mkvec3(stk, ser, pol);
+    case 1: return Stk;
+    case 2: return Ser;
+    case 3: return mkvec2(Stk, Ser);
+    case 4: return Pol;
+    case 5: return mkvec2(Stk, Pol);
+    case 6: return mkvec2(Ser, Pol);
+    case 7: return mkvec3(Stk, Ser, Pol);
   }
   return NULL; /* dummy */
+}
+
+/* a mod p == g^i mod p ==> omega(a)=zeta_(p-1)^(-i)
+*  Chi[g^i mod p]=i (0 <= i <= p-2) */
+static GEN
+get_teich(long p, long g)
+{
+  long i, gi = 1, p1 = p-1;
+  GEN Chi = cgetg(p, t_VECSMALL);
+  for(i=0;i<p1;i++)
+  {
+    Chi[gi] = i;
+    gi = Fl_mul(gi, g, p);
+  }
+  return Chi;
+}
+
+/*
+*  Ichimura-Sumida criterion for Greenberg conjecure of real quadratic field.
+*  chi : character of Q(sqrt(m)), omega : Teichmuller character mod p or 4.
+*  construct Stickelberger element from chi^* = omega*chi^(-1) and convert it
+*  to power series by the correspondence (Q_n/Q,1+q0)^(-1) <--> (1+T)(1+q0)^(-1)
+*/
+static GEN
+realquadstkpol(long p, long m, long n)
+{
+  int *chi;
+  long pnm1 = upowuu(p, n-1),pn = p*pnm1, pn1 = p*pn, d, q0;
+  GEN stk, ser, pol, Pol;
+  if(m==1) pari_err(e_MISC,"F=Q is not accepted.\n");
+  if(p==2 && (m&1)==0) m>>=1;
+  d = ((m&3)==1)?m:m<<2;
+  q0 = ulcm((p==2)?4:p, d);
+  if(p==2)
+  {
+    chi = set_quad_chi_2(-m);
+    stk = quadstk2(-m, n, chi);
+    stk = zx_to_Flx(stk, pn);
+  }
+  else if(p==3 && m%3==0 && kross(-m/3,3)==1)
+  {
+    long m3 = m/3;
+    chi = set_quad_chi_2(-m3);
+    stk = quadstk(3, -m3, n, chi);
+    stk = zx_to_Flx(stk, pn);
+  }
+  else
+  {
+    long g = pgener_Zl(p);
+    long x = Fl_powu(Fl_inv(g, p), pnm1, pn);
+    GEN Chi = get_teich(p, g);
+    chi = set_quad_chi_2(m);
+    GEN Gam = set_gam((1+q0)%pn1, p, n);
+    stk = quadteichstk(Chi, chi, Gam, p, m, n);  /* exact */
+    stk = zxX_to_FlxX(stk, pn);  /* approx. */
+    stk = FlxY_evalx(stk, x, pn);
+  }
+  stk = Flx_rescale(Flx_recip1(stk, pn), (1+q0)%pn, pn);
+  ser = Flxn_translate1(stk, p, n);
+  pol = Flx_ser_to_pol(ser, p, n, 1);
+  Pol = Flx_to_ZX(pol);
+  setvarn(Pol, fetch_user_var("T"));
+  return Pol;
+}
+
+static GEN
+quadstkpol(long p, long m, long n, long flag)
+{
+  if(m>0) return realquadstkpol(p, m, n);
+  else return imagquadstkpol(p, m, n, flag);
 }
 
 /* m is negative square-free integer
@@ -1024,6 +1139,7 @@ quadlambda(long p, long m)
 {
   long flag, n, phipn;
   GEN e = cgetg(31, t_VECSMALL);
+  if(m>0) pari_err(e_MISC,"Plus part of lambda invariant is not implemented\n");
   if(p==2) return(quadlambda2(m));
   else if(p==3 && m==-3) {e[1] = e[2] = 0;return vecsmall2vec2(e, 1);}
   flag = kross(m, p);
@@ -2048,6 +2164,7 @@ xi_data_basis(GEN K, long flag)
   if(!equali1(M)) A = RgM_Rg_div(A, M);
   InvA = QM_inv(A);
   A = Q_remove_denom(A, &A_den);
+  if(A_den==NULL) A_den = gen_1;
   Xi = get_Xi(K, shallowtrans(InvA), flag);
   if (DEBUGLEVEL >= 6) timer_printf(&ti, "xi_data_basis");
   return gerepilecopy(av, mkvec5(T, B, shallowtrans(A), Xi, A_den));
@@ -2228,10 +2345,12 @@ xi_data_galois(GEN K, long flag)
   if (DEBUGLEVEL >= 6) timer_printf(&ti, "galoispermtopol");
   if (DEBUGLEVEL >= 6) timer_start(&ti);
   pol = Q_remove_denom(pol, &Den);
+  if(Den==NULL) Den = gen_1;
   k = find_conj_el(K, pol, Den);
   if (DEBUGLEVEL >= 6) timer_printf(&ti,"find_conj");
   pol2 = galoispermtopol(G, perm_pow(perm, k));
   pol2 = Q_remove_denom(pol2, &Den);
+  if(Den==NULL) Den = gen_1;
   return gerepilecopy(av, mkvec3(T, pol2, Den));
 }
 
@@ -4682,12 +4801,10 @@ check_quad_pmn(long p, long m, long n)
     pari_err(e_MISC,"p=%ld is too large.\n", p);
   if (!uisprime(p))
     pari_err(e_MISC,"p=%ld is not prime.\n", p);
-  if(m>=0)
-    pari_err(e_MISC,"d=%ld is not negative.\n", m);
   if (labs(m) > (1L<<BITS_IN_HALFULONG))
     pari_err(e_MISC,"m=%ld is too large.\n", m);
-  if(uissquarefree(-m)) return m;
-  if(isfundamental(stoi(m))==0)
+  if(uissquarefree(labs(m))) return m;
+  if(sisfundamental(m)==0)
     pari_err(e_MISC,"m=%ld is neither square free nor fundamental discriminant.\n",m);
   return m/4;
 }
