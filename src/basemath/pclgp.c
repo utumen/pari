@@ -1063,6 +1063,7 @@ realquadstkpol(long p, long m, long n)
   int *chi;
   long pnm1 = upowuu(p, n-1),pn = p*pnm1, pn1 = p*pn, d, q0;
   GEN stk, ser, pol, Pol;
+  pari_timer ti;
   if(m==1) pari_err(e_MISC,"F=Q is not accepted.\n");
   if(p==2 && (m&1)==0) m>>=1;
   d = ((m&3)==1)?m:m<<2;
@@ -1092,7 +1093,14 @@ realquadstkpol(long p, long m, long n)
     stk = FlxY_evalx(stk, x, pn);
   }
   stk = Flx_rescale(Flx_recip1(stk, pn), (1+q0)%pn, pn);
+  if (DEBUGLEVEL >= 6) timer_start(&ti);
+#ifdef USE_ZLX_TRANSLATE1
+  ser = zlx_translate1(stk, p, n);
+  if (DEBUGLEVEL >= 6) timer_printf(&ti, "zlx_translate1");
+#else
   ser = Flxn_translate1(stk, p, n);
+  if (DEBUGLEVEL >= 6) timer_printf(&ti, "Flxn_translate1");
+#endif
   pol = Flx_ser_to_pol(ser, p, n, 1);
   Pol = Flx_to_ZX(pol);
   setvarn(Pol, fetch_user_var("T"));
