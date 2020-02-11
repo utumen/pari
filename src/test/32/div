@@ -357,7 +357,7 @@ error("forbidden division t_POLMOD % t_FRAC.")
 error("incorrect type in gfloor (t_POLMOD).")
 error("incorrect type in gfloor (t_POLMOD).")
 * [6, 5]
-error("impossible inverse in Flx_divrem: Vecsmall([0]).")
+error("impossible inverse in QXQ_inv: Mod(0, x^2 + 1).")
 error("forbidden euclidean division t_POLMOD , t_POL.")
 Mod(x, x^2 + 1)
 error("forbidden euclidean division t_POLMOD , t_POL.")
