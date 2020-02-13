@@ -10,7 +10,7 @@ Doc:
  operation.
 
  \bprog
- ? digits(123)
+ ? digits(1230)
  %1 = [1, 2, 3, 0]
 
  ? digits(10, 2) \\ base 2
