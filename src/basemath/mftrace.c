@@ -13102,3 +13102,5 @@ mfgaloisprojrep(GEN mf, GEN F, long prec)
   }
   return gc_GEN(av, search_solvable(LG, mf, F, prec));
 }
+
+/* Find all eta quotients */
