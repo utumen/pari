@@ -13103,4 +13103,291 @@ mfgaloisprojrep(GEN mf, GEN F, long prec)
   return gc_GEN(av, search_solvable(LG, mf, F, prec));
 }
 
+/***********************************************************************/
+
 /* Find all eta quotients */
+
+static GEN
+vcmod1(long N, GEN k, long D, long c)
+{
+  long w, r;
+  c = cgcd(N, c); w = N / (c * cgcd(N / c, c));
+  r = kross(D, 1 + c * w);
+  if (typ(k) == t_INT || ((c & 3L) != 2))
+    return r == 1 ? gen_0 : ghalf;
+  return sstoQ((itos(gmul2n(k, 1)) * w + 1 - r) & 3L, 4);
+}
+
+static GEN
+RHS(long N, GEN k)
+{
+  GEN fa = gel(factoru(N), 1), S = gmul(k, sstoQ(N, 12));
+  long i;
+  for (i = 1; i < lg(fa); i++) S = gadd(S, gdivgs(S, fa[i]));
+  return S;
+}
+
+static GEN
+valsmod1(long N, GEN k, long D, GEN L)
+{
+  long ld = lg(L), i;
+  GEN V = cgetg(ld, t_VEC), S = gen_0;
+  for (i = 1; i < ld; i++)
+  {
+    long c = L[i];
+    gel(V, i) = vcmod1(N, k, D, c);
+    S = gadd(S, gmulsg(eulerphiu(cgcd(c, N / c)), gel(V, i)));
+  }
+  return mkvec2(gsub(RHS(N, k), S), V);
+}
+
+static GEN
+allchi(long N, GEN k)
+{
+  GEN L = divisorsu(N), V;
+  long lL = lg(L), i, ct = 0;
+  if ((itos(gmul2n(k, 1)) & 3L) == 2)
+    for (i = 1; i < lL; i++) L[i] = -L[i];
+  V = cgetg(lL, t_VECSMALL);
+  for (i = 1; i < lL; i++)
+    if (sisfundamental(L[i])) { ct++; V[ct] = L[i]; }
+  setlg(V, ct + 1); return V;
+}
+
+static GEN
+testint(GEN M, GEN V, GEN w)
+{
+  GEN tmp = gmul(M, shallowtrans(gadd(w, V)));
+  return gequal1(denom(tmp)) ? gtovecsmall(tmp) : NULL;
+}
+
+static GEN
+range(GEN R, GEN L, GEN M, GEN V)
+{
+  long m = lg(L) - 1, N = L[m], fl, i, ct = 0;
+  GEN vfor = const_vec(m - 1, mkvec2(gen_0, R)), W, w, P, v;
+  forvec_t T;
+
+  if (m == 1)
+  {
+    w = testint(M, V, mkvec(R));
+    return w ? mkvec(w) : cgetg(1, t_VEC);
+  }
+  P = cgetg(m + 1, t_VECSMALL);
+  for (i = 1; i <= m; i++)
+    P[i] = eulerphiu(cgcd(N / L[i], L[i]));
+  W = cgetg(1000001, t_VEC);
+  forvec_init(&T, vfor, 0);
+  while ((v = forvec_next(&T)))
+  {
+    GEN vs = gtovecsmall(v);
+    GEN B = cgetg(m + 1, t_VECSMALL);
+    B[1] = vs[1]; fl = 1;
+    for (i = 2; i <= m - 1; i++)
+    {
+      B[i] = vs[i] - vs[i - 1];
+      if (B[i] % P[i]) { fl = 0; break; }
+    }
+    if (fl)
+    {
+      GEN Bg = cgetg(m + 1, t_VEC);
+      long s = 0;
+      for (i = 1; i <= m - 1; i++)
+      {
+        s += B[i]; gel(Bg, i) = stoi(B[i]);
+      }
+      B[m] = 0;
+      gel(Bg, m) = gsubgs(R, s); w = testint(M, V, Bg);
+      if (w) { ct++; gel(W, ct) = w; }
+    }
+    if (ct == 1000000) pari_err(e_MISC, "W too small in etaquofind");
+  }
+  setlg(W, ct + 1); return W;
+}
+
+static GEN
+makevrmat(long N, GEN L)
+{
+  long ld = lg(L) - 1, i;
+  GEN M = cgetg(ld + 1, t_MAT);
+  for (i = 1; i <= ld; i++)
+  {
+    GEN col = cgetg(ld + 1, t_COL), co;
+    long c = L[i], j;
+    co = sstoQ(N / cgcd(N, c * c), 24);
+    for (j = 1; j <= ld; j++)
+    {
+      long m = L[j], g = cgcd(m, c);
+      gel(col, j) = gmul(co, sstoQ(g, m / g));
+    }
+    gel(M, i) = col;
+  }
+  return ginv(shallowtrans(M));
+}
+
+static GEN
+etaquoall_i(long N, GEN k, long D)
+{
+  pari_sp ltop = avma;
+  GEN L, RV, R, V, W, RES, M;
+  long ld, ct, lW, i;
+  if (gequal1(denom(k)) && itos(k) % 3)
+  {
+    GEN fa = gel(factoru(N), 1);
+    long P = N;
+    for (i = 1; i < lg(fa); i++) P += P / fa[i];
+    if (P % 3) { avma = ltop; return cgetg(1, t_VEC); }
+  }
+  L = divisorsu(N); ld = lg(L) - 1;
+  RV = valsmod1(N, k, D, L); R = gel(RV, 1); V = gel(RV, 2);
+  if (!gequal1(denom(R))) { avma = ltop; return cgetg(1, t_VEC); }
+  M = makevrmat(N, L);
+  W = range(R, L, M, V); lW = lg(W);
+  RES = cgetg(lW, t_VEC); ct = 0;
+  for (i = 1; i < lW; i++)
+  {
+    GEN r = gel(W, i), P = gen_1;
+    long j;
+    for (j = 1; j <= ld; j++)
+      if (mpodd(gel(r, j))) P = mulsi(L[j], P);
+    if (!gequal1(denom(k))) P = mulsi(8, P);
+    else if (odd(itos(k))) P = negi(P);
+    if (gequalgs(coredisc(P), corediscs(D, NULL)))
+    { ct++; gel(RES, ct) = r; }
+  }
+  setlg(RES, ct+1);
+  return gerepilecopy(ltop, RES);
+}
+
+GEN
+etaquoall(long N, GEN k, long D)
+{
+  pari_sp ltop = avma;
+  GEN V = cgetg(1, t_VEC), C = D ? mkvecsmall(D) : allchi(N, k);
+  long i;
+  for (i = 1; i < lg(C); i++)
+    V = gconcat(V, etaquoall_i(N, k, C[i]));
+  return gerepileupto(ltop, V);
+}
+
+int
+etaquoiscusp(long N, GEN k, GEN v, GEN L)
+{
+  long ld = lg(L), i;
+  for (i = 1; i < ld; i++)
+  {
+    GEN S = gen_0;
+    long c = L[i], s, j;
+    for (j = 1; j < ld; j++)
+    {
+      long g = cgcd(c, L[j]);
+      S = gadd(S, sstoQ(v[j] * g * g, L[j]));
+    }
+    s = gsigne(S);
+    if (s <= 0) return s;
+  }
+  return 1;
+}
+
+int
+etaquoisbasic(long N, GEN k, GEN v, GEN L)
+{
+  long ld = lg(L), i, g1 = 0, g2 = 0, g3 = 0;
+  for (i = 1; i < ld; i++)
+  {
+    g1 = cgcd(g1, v[i]); g2 += v[i] * L[i]; g3 += v[i] * (N / L[i]);
+  }
+  return cgcd(g1, cgcd(g2 / 24, g3 / 24)) == 1;
+}
+
+int
+etaquoisprim(long N, GEN k, GEN v, GEN L)
+{
+  long ld = lg(L), i, g1 = N, g2 = 0;
+  for (i = 1; i < ld; i++)
+  {
+    if (v[i]) { g1 = cgcd(g1, L[i]); g2 += v[i] * L[i]; }
+  }
+  return cgcd(g1, g2 / 24) == 1;
+}
+
+long
+etaquolevel(long N, GEN k, GEN v, GEN L)
+{
+  long ld = lg(L), i, g1 = 1, g2 = 0, den;
+  for (i = 1; i < ld; i++)
+  {
+    if (v[i]) { g1 = clcm(g1, L[i]); g2 += v[i] * (N / L[i]); }
+  }
+  den = 24 * N / cgcd(g2, 24 * N);
+  return clcm(g1, den);
+}
+
+GEN
+etaquoextract(long N, GEN k, GEN V, long flag)
+{
+  pari_sp ltop = avma;
+  GEN fl = binaire(stoi(flag)), W, L = divisorsu(N);
+  long i, lf = lg(fl), lv = lg(V), ct = 0;
+  W = cgetg(lv, t_VEC);
+  fl = gtovecsmall(gtovecrev(shallowconcat(zerovec(5 - lf), fl)));
+  for (i = 1; i < lv; i++)
+  {
+    GEN v = gel(V, i);
+    if ((!fl[1] || etaquoiscusp(N, k, v, L)) &&
+        (!fl[2] || etaquoisbasic(N, k, v, L)) &&
+        (!fl[3] || etaquoisprim(N, k, v, L)) &&
+        (!fl[4] || etaquolevel(N, k, v, L) == N)) { ct++; gel(W, ct) = v; }
+  }
+  setlg(W, ct + 1);
+  return gerepilecopy(ltop, W);
+}
+
+GEN
+etaquolist(long N, GEN k, long D, GEN flag)
+{
+  pari_sp ltop = avma;
+  GEN fl, RES, L = divisorsu(N), C, M;
+  long ic, ld = lg(L) - 1, ct = 0;
+  if (gequal1(denom(k)) && itos(k) % 3)
+  {
+    GEN fa = gel(factoru(N), 1);
+    long P = N, i;
+    for (i = 1; i < lg(fa); i++) P += P / fa[i];
+    if (P % 3) { avma = ltop; return cgetg(1, t_VEC); }
+  }
+  if (flag)
+  {
+    long lf;
+    fl = binaire(flag); lf = lg(fl);
+    fl = gtovecsmall(gtovecrev(shallowconcat(zerovec(5 - lf), fl)));
+  }
+  else fl = NULL;
+  RES = cgetg(1000001, t_VEC);
+  C = D ? mkvecsmall(D) : allchi(N, k); M = makevrmat(N, L);
+  for (ic = 1; ic < lg(C); ic++)
+  {
+    long D = C[ic], iw;
+    GEN RV = valsmod1(N, k, D, L), R = gel(RV, 1), V = gel(RV, 2), W;
+    if (!gequal1(denom(R))) continue;
+    W = range(R, L, M, V);
+    for (iw = 1; iw < lg(W); iw++)
+    {
+      GEN r = gel(W, iw), P = gen_1;
+      long j;
+      for (j = 1; j <= ld; j++)        if (odd(r[j])) P = mulsi(L[j], P);
+      if (!gequal1(denom(k))) P = mulsi(8, P);
+      else if (odd(itos(k))) P = negi(P);
+      if (gequalgs(coredisc(P), corediscs(D, NULL)))
+      {
+        if (!fl || ((!fl[1] || etaquoiscusp(N, k, r, L)) &&
+                    (!fl[2] || etaquoisbasic(N, k, r, L)) &&
+                    (!fl[3] || etaquoisprim(N, k, r, L)) &&
+                    (!fl[4] || etaquolevel(N, k, r, L) == N)))
+        { ct++; gel(RES, ct) = r; }
+      }
+    }
+  }
+  setlg(RES, ct+1);
+  return gerepilecopy(ltop, RES);
+}
