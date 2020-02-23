@@ -13164,6 +13164,7 @@ testint(GEN M, GEN V, GEN w)
 static GEN
 range(GEN R, GEN L, GEN M, GEN V)
 {
+  pari_sp av;
   long m = lg(L) - 1, N = L[m], fl, i, ct = 0;
   GEN vfor = const_vec(m - 1, mkvec2(gen_0, R)), W, w, P, v;
   forvec_t T;
@@ -13176,12 +13177,13 @@ range(GEN R, GEN L, GEN M, GEN V)
   P = cgetg(m + 1, t_VECSMALL);
   for (i = 1; i <= m; i++)
     P[i] = eulerphiu(cgcd(N / L[i], L[i]));
-  W = cgetg(1000001, t_VEC);
-  forvec_init(&T, vfor, 0);
+  forvec_init(&T, vfor, 1);
+  av = avma;
+  W = zerovec(1000000);
   while ((v = forvec_next(&T)))
   {
     GEN vs = gtovecsmall(v);
-    GEN B = cgetg(m + 1, t_VECSMALL);
+    GEN B = cgetg(m, t_VECSMALL);
     B[1] = vs[1]; fl = 1;
     for (i = 2; i <= m - 1; i++)
     {
@@ -13191,16 +13193,12 @@ range(GEN R, GEN L, GEN M, GEN V)
     if (fl)
     {
       GEN Bg = cgetg(m + 1, t_VEC);
-      long s = 0;
-      for (i = 1; i <= m - 1; i++)
-      {
-        s += B[i]; gel(Bg, i) = stoi(B[i]);
-      }
-      B[m] = 0;
-      gel(Bg, m) = gsubgs(R, s); w = testint(M, V, Bg);
+      for (i = 1; i <= m - 1; i++) gel(Bg, i) = stoi(B[i]);
+      gel(Bg, m) = gsubgs(R, vs[m - 1]); w = testint(M, V, Bg);
       if (w) { ct++; gel(W, ct) = w; }
     }
     if (ct == 1000000) pari_err(e_MISC, "W too small in etaquofind");
+    if (gc_needed(av, 3)) W = gerepilecopy(av, W);
   }
   setlg(W, ct + 1); return W;
 }
