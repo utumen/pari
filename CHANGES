@@ -3,6 +3,7 @@ Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 Done for version 2.11.4 (released ??/??/2020):
   Fixed
     1- [from 2.11.3] bnfisunit could return wrong sign [#2208]
+BA  2- factor((x-1)*(x-y)^2) --> oo-loop                                   [F62]
 
 Done for version 2.11.3 (released 03/03/2020):
 [last column crossreferences current development release 2.12.1]
