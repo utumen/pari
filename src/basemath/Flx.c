@@ -14,6 +14,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #include "pari.h"
 #include "paripriv.h"
+#define MED_ULONG(p) ((ulong)p <= 3037000493UL && (ulong)p >= 2147483648UL)
 
 /* Not so fast arithmetic with polynomials with small coefficients. */
 
@@ -613,7 +614,21 @@ maxbitcoeffpol(ulong p, long n)
 }
 
 INLINE ulong
-Flx_mullimb_ok(GEN x, GEN y, ulong p, ulong pe, long a, long b)
+Flx_mullimb_ok(GEN x, GEN y, ulong p, long a, long b)
+{ /* Assume OK_ULONG*/
+  ulong p1 = 0;
+  long i;
+  for (i=a; i<b; i++)
+    if (y[i])
+    {
+      p1 += y[i] * x[-i];
+      if (p1 & HIGHBIT) p1 %= p;
+    }
+  return p1 % p;
+}
+
+INLINE ulong
+Flx_mullimb_med(GEN x, GEN y, ulong p, ulong pe, long a, long b)
 { /* Assume OK_ULONG*/
   ulong p1 = 0;
   long i;
@@ -646,12 +661,18 @@ Flx_mulspec_basecase(GEN x, GEN y, ulong p, long nx, long ny)
 
   lz = nx+ny+1; nz = lz-2;
   z = cgetg(lz, t_VECSMALL) + 2; /* x:y:z [i] = term of degree i */
-  if (SMALL_ULONG(p))
+  if (MED_ULONG(p))
   {
     ulong pe = get_Fl_hbc(p);
-    for (i=0; i<ny; i++)z[i] = Flx_mullimb_ok(x+i,y,p,pe,0,i+1);
-    for (  ; i<nx; i++) z[i] = Flx_mullimb_ok(x+i,y,p,pe,0,ny);
-    for (  ; i<nz; i++) z[i] = Flx_mullimb_ok(x+i,y,p,pe,i-nx+1,ny);
+    for (i=0; i<ny; i++)z[i] = Flx_mullimb_med(x+i,y,p,pe,0,i+1);
+    for (  ; i<nx; i++) z[i] = Flx_mullimb_med(x+i,y,p,pe,0,ny);
+    for (  ; i<nz; i++) z[i] = Flx_mullimb_med(x+i,y,p,pe,i-nx+1,ny);
+  }
+  else if (SMALL_ULONG(p))
+  {
+    for (i=0; i<ny; i++)z[i] = Flx_mullimb_ok(x+i,y,p,0,i+1);
+    for (  ; i<nx; i++) z[i] = Flx_mullimb_ok(x+i,y,p,0,ny);
+    for (  ; i<nz; i++) z[i] = Flx_mullimb_ok(x+i,y,p,i-nx+1,ny);
   }
   else
   {
@@ -990,20 +1011,38 @@ Flx_sqrspec_basecase(GEN x, ulong p, long nx)
   if (!nx) return pol0_Flx(0);
   lz = (nx << 1) + 1, nz = lz-2;
   z = cgetg(lz, t_VECSMALL) + 2;
-  if (SMALL_ULONG(p))
+  if (MED_ULONG(p))
   {
     ulong pe = get_Fl_hbc(p);
     z[0] = x[0]*x[0]%p;
     for (i=1; i<nx; i++)
     {
-      p1 = Flx_mullimb_ok(x+i,x,p,pe, 0, (i+1)>>1);
+      p1 = Flx_mullimb_med(x+i,x,p,pe, 0, (i+1)>>1);
       p1 <<= 1;
       if ((i&1) == 0) p1 += x[i>>1] * x[i>>1];
       z[i] = p1 % p;
     }
     for (  ; i<nz; i++)
     {
-      p1 = Flx_mullimb_ok(x+i,x,p,pe, i-nx+1, (i+1)>>1);
+      p1 = Flx_mullimb_med(x+i,x,p,pe, i-nx+1, (i+1)>>1);
+      p1 <<= 1;
+      if ((i&1) == 0) p1 += x[i>>1] * x[i>>1];
+      z[i] = p1 % p;
+    }
+  }
+  else if (SMALL_ULONG(p))
+  {
+    z[0] = x[0]*x[0]%p;
+    for (i=1; i<nx; i++)
+    {
+      p1 = Flx_mullimb_ok(x+i,x,p, 0, (i+1)>>1);
+      p1 <<= 1;
+      if ((i&1) == 0) p1 += x[i>>1] * x[i>>1];
+      z[i] = p1 % p;
+    }
+    for (  ; i<nz; i++)
+    {
+      p1 = Flx_mullimb_ok(x+i,x,p, i-nx+1, (i+1)>>1);
       p1 <<= 1;
       if ((i&1) == 0) p1 += x[i>>1] * x[i>>1];
       z[i] = p1 % p;
@@ -1343,7 +1382,7 @@ Flx_rem_basecase(GEN x, GEN y, ulong p)
       for (j=i-dy1; j<=i && j<=dz; j++)
       {
         p1 += z[j]*y[i-j];
-        if (p1 & HIGHBIT) p1 -= pe;
+        if (p1 & HIGHBIT) p1 %= p;
       }
       p1 %= p;
       z[i-dy] = p1? ((p - p1)*inv) % p: 0;
@@ -1354,7 +1393,7 @@ Flx_rem_basecase(GEN x, GEN y, ulong p)
       for (j=maxss(1,i-dy1); j<=i && j<=dz; j++)
       {
         p1 += z[j]*y[i-j];
-        if (p1 & HIGHBIT) p1 -= pe;
+        if (p1 & HIGHBIT) p1 %= p;
       }
       c[i] = Fl_sub(x[i], p1%p, p);
     }
@@ -1418,7 +1457,6 @@ Flx_divrem_basecase(GEN x, GEN y, ulong p, GEN *pr)
 
   if (SMALL_ULONG(p))
   {
-    ulong pe = HIGHBIT - HIGHBIT % p;
     z[dz] = (inv*x[dx]) % p;
     for (i=dx-1; i>=dy; --i)
     {
