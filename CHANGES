@@ -6,6 +6,8 @@ Done for version 2.11.4 (released ??/??/2020):
 BA  2- factor((x-1)*(x-y)^2) --> oo-loop                                   [F62]
 BA  3- ellap could fail with division by 0                                 [F63]
     4- wrong results in bnfsunit [#2207]                                   [F64]
+    5- problems with gequal(t_SER or t_POL with inexact coefs or constant  [F65]
+        wrt. some variables). E.g. S=x+O(x^2);T=S+O(y); S == T -> 0 [#2188]
 
 Done for version 2.11.3 (released 03/03/2020):
 [last column crossreferences current development release 2.12.1]

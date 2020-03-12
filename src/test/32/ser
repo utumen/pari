@@ -109,6 +109,10 @@ Mod(0, 2)*x^-1 + O(x^0)
 1
 1
 0
+1
+1
+1
+1
 1 + O(x^200)
 1
 1 + x^3 + O(x^6)
@@ -164,4 +168,4 @@ O(x^18)
   ***   at top-level: laurentseries((x,y)->1)
   ***                 ^-----------------------
   *** laurentseries: incorrect type in laurentseries (t_CLOSURE).
-Total time spent: 16
+Total time spent: 4
