@@ -2,6 +2,6 @@ Function: Agamma
 Section: transcendental
 C-Name: Agamma
 Prototype: Gb
-Help: Agamma(x): gamma(x), x being a complex number, using arb.
+Help: Agamma(x): gamma of x, x being a complex number, using arb.
 
 Doc: $x$ being a complex number, compute $\Gamma(x)$ using \kbd{arb}.

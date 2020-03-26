@@ -2,6 +2,6 @@ Function: Aneg
 Section: transcendental
 C-Name: Aneg
 Prototype: Gb
-Help: Aneg(x): -x, x being a complex number, using arb.
+Help: Aneg(x): minus x, x being a complex number, using arb.
 
 Doc: $x$ being a complex number, compute $-x$ using \kbd{arb}.

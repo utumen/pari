@@ -2,6 +2,6 @@ Function: Asub
 Section: transcendental
 C-Name: Asub
 Prototype: GGb
-Help: Asub(x,y): x - y, x and y being complex numbers, using arb.
+Help: Asub(x,y): x minus y, x and y being complex numbers, using arb.
 
 Doc: $x$ and $y$ being complex numbers, compute $x-y$ using \kbd{arb}.
