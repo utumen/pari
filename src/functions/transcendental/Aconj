@@ -1,0 +1,7 @@
+Function: Aconj
+Section: transcendental
+C-Name: Aconj
+Prototype: Gb
+Help: Aconj(x): conjugate of x, x being a complex number, using arb.
+
+Doc: $x$ being a complex number, compute its complex conjugate using \kbd{arb}.

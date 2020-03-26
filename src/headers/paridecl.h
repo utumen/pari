@@ -4736,6 +4736,29 @@ void    mt_sigint_unblock(void);
 void    pari_mt_init(void);
 void    pari_mt_close(void);
 
+/* paritwine.c */
+
+GEN     Aadd(GEN x, GEN y, long bitprec);
+GEN     Asub(GEN x, GEN y, long bitprec);
+GEN     Amul(GEN x, GEN y, long bitprec);
+GEN     Adiv(GEN x, GEN y, long bitprec);
+GEN     Apow(GEN x, GEN y, long bitprec);
+GEN     Aneg(GEN x, long bitprec);
+GEN     Aconj(GEN x, long bitprec);
+GEN     Asqrt(GEN x, long bitprec);
+GEN     Aexp(GEN x, long bitprec);
+GEN     Alog(GEN x, long bitprec);
+GEN     Acos(GEN x, long bitprec);
+GEN     Asin(GEN x, long bitprec);
+GEN     Acosh(GEN x, long bitprec);
+GEN     Asinh(GEN x, long bitprec);
+GEN     Aatan(GEN x, long bitprec);
+GEN     Aellj(GEN x, long bitprec);
+GEN     Agamma(GEN x, long bitprec);
+GEN     Apsi(GEN x, long bitprec);
+GEN     Azeta(GEN x, long bitprec);
+GEN     Aellwp(GEN tau, GEN z, long bitprec);
+
 /* plotport.c */
 
 void    color_to_rgb(GEN c, int *r, int *g, int *b);

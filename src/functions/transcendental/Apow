@@ -1,0 +1,7 @@
+Function: Apow
+Section: transcendental
+C-Name: Apow
+Prototype: GGb
+Help: Apow(x,y): x to the power y, x and y being complex numbers, using arb.
+
+Doc: $x$ and $y$ being complex numbers, compute $x^y$ using \kbd{arb}.
