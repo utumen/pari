@@ -1,0 +1,9 @@
+Function: Aellinvwp
+Section: transcendental
+C-Name: Aellinvwp
+Prototype: GGb
+Help: Aellinvwp(tau,z): compute the functional inverse of the Weierstrass P
+ function at z corresponding to the lattice tau using arb.
+
+Doc: Compute the functional inverse of the Weierstrass $\wp$-function at $z$
+ corresponding to the lattice $\tau$ using \kbd{arb}.

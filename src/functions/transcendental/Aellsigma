@@ -1,0 +1,9 @@
+Function: Aellsigma
+Section: transcendental
+C-Name: Aellsigma
+Prototype: GGb
+Help: Aellsigma(tau,z): compute the Weierstrass sigma function at z
+ corresponding to the lattice tau using arb.
+
+Doc: Compute the Weierstrass $\sigma$-function at $z$ corresponding to the
+ lattice $\tau$ using \kbd{arb}.

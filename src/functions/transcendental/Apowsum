@@ -1,0 +1,8 @@
+Function: Apowsum
+Section: transcendental
+C-Name: Apowsum
+Prototype: LGD0,L,b
+Help: Apowsum(n,s): sum of j^s for 1 <= j <= n, s being a complex
+ number, using arb.
+
+Doc: $\sum_{1\le j\le n}j^s$, $s$ being a complex number, using \kbd{arb}.

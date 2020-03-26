@@ -4758,6 +4758,10 @@ GEN     Agamma(GEN x, long bitprec);
 GEN     Apsi(GEN x, long bitprec);
 GEN     Azeta(GEN x, long bitprec);
 GEN     Aellwp(GEN tau, GEN z, long bitprec);
+GEN     Aellzeta (GEN tau, GEN z, long bitprec);
+GEN     Aellsigma (GEN tau, GEN z, long bitprec);
+GEN     Aellinvwp (GEN tau, GEN z, long bitprec);
+GEN     Apowsum(long n, GEN s, long large, long bitprec);
 
 /* plotport.c */
 
