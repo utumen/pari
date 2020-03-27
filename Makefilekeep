@@ -3,7 +3,7 @@
 #  This file was created by Configure. Any change made to it will be
 #  lost when Configure is run.
 #
-TOPDIR="/home/henri/pariarb"
+TOPDIR="/home/hecohen/pariarb"
 
 SHELL      = /bin/sh
 PERL       = /usr/bin/perl
@@ -117,7 +117,7 @@ PLOTCFLAGS =  -I/usr/include
 PLOTLIBS   =  -lX11 
 CXX        = g++
 
-TOPLDDYN   = "/home/henri/pariarb/Olinux-x86_64"
+TOPLDDYN   = "/home/hecohen/pariarb/Olinux-x86_64"
 # Description system
 DESC          = pari.desc
 DESC_HELP_GEN = ../src/desc/gen_proto ../src/desc/PARI/822.pm
