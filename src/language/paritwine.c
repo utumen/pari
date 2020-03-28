@@ -39,7 +39,7 @@ void mpz_set_GEN (mpz_ptr z, GEN x)
 
    if (typ (x) != t_INT)
       pari_err_TYPE ("mpz_set_GEN", x);
-   
+
    if (sign == 0)
       mpz_set_ui (z, 0);
    else {
@@ -135,7 +135,7 @@ void pari_mpfr_init2 (mpfr_ptr f, mpfr_prec_t prec)
    mp_limb_t * mant;
 
    assert (sizeof (long) == sizeof (mp_limb_t));
-   
+
    l = nbits2nlong (mpfr_custom_get_size (prec) * 8);
    mant = (mp_limb_t *) new_chunk (l);
    mpfr_custom_init_set (f, MPFR_NAN_KIND, 0, prec, mant);
@@ -256,7 +256,7 @@ int mpfr_set_GEN (mpfr_ptr f, GEN x, mpfr_rnd_t rnd)
          return mpfr_set_FRAC (f, x, rnd);
       default:
          pari_err_TYPE ("mpfr_set_GEN", x);
-	 return 0;
+         return 0;
    }
 }
 
@@ -340,7 +340,7 @@ int mpc_set_GEN (mpc_ptr c, GEN x, mpc_rnd_t rnd)
 
 {
    int inex_re, inex_im;
-   
+
    switch (typ (x)) {
       case t_COMPLEX:
          inex_re = mpfr_set_GEN (mpc_realref (c), greal (x),
@@ -392,7 +392,7 @@ GEN mpc_get_GEN (mpc_srcptr c)
       represent it */
 {
    GEN x = cgetg (3, t_COMPLEX);
-   
+
    gel (x, 1) = mpfr_get_GEN (mpc_realref (c));
    gel (x, 2) = mpfr_get_GEN (mpc_imagref (c));
 
@@ -670,7 +670,7 @@ GEN
 arb_get_GEN_i(const arb_t x, long fl, slong prec)
 {
     if (fl)
-    {  
+    {
       GEN y = cgetg(3, t_VEC);
       gel(y, 1) = arf_get_GEN(arb_midref(x), prec);
       gel(y, 2) = mag_get_GEN(arb_radref(x));
@@ -759,14 +759,14 @@ acb_get_GEN(const acb_t x, slong prec)
 
 /* Macro for wrapping a function with one ACB input and one ACB output */
 #define WRAP_Acb_Acb(name) \
-GEN pari_acb_ ## name (GEN x, long fl, long prec)	\
+GEN pari_acb_ ## name (GEN x, long fl, long prec)        \
 { \
     acb_t z1; \
     GEN z; \
     acb_init(z1); \
     acb_set_GEN(z1, x, prec); \
     acb_ ## name(z1, z1, prec); \
-    z = acb_get_GEN_i(z1, fl, prec);		\
+    z = acb_get_GEN_i(z1, fl, prec);                \
     acb_clear(z1); \
     return z; \
 }
@@ -780,7 +780,7 @@ ct(GEN x)
 
 /* Same, simple version */
 #define WRAP_Acb_Acb0(name) \
-GEN A ## name (GEN x, long prec)	\
+GEN A ## name (GEN x, long prec)        \
 { \
     acb_t z1; \
     GEN z; \
@@ -788,7 +788,7 @@ GEN A ## name (GEN x, long prec)	\
     acb_init(z1); \
     acb_set_GEN(z1, x, prec); \
     acb_ ## name(z1, z1, prec); \
-    z = acb_get_GEN_i(z1, 0, prec);		\
+    z = acb_get_GEN_i(z1, 0, prec);                \
     acb_clear(z1); \
     return z; \
 }
@@ -796,21 +796,21 @@ GEN A ## name (GEN x, long prec)	\
 /* Macro for wrapping a function with one ACB input and one ACB output,
    but not taking a prec argument*/
 #define WRAP_Acb_Acb_noprec(name) \
-  GEN pari_acb_ ## name (GEN x, long fl, long prec)	\
+  GEN pari_acb_ ## name (GEN x, long fl, long prec)        \
 { \
     acb_t z1; \
     GEN z; \
     acb_init(z1); \
     acb_set_GEN(z1, x, prec); \
     acb_ ## name(z1, z1); \
-    z = acb_get_GEN_i(z1, fl, prec);		\
+    z = acb_get_GEN_i(z1, fl, prec);                \
     acb_clear(z1); \
     return z; \
 }
 
 /* Same, simple version */
 #define WRAP_Acb_Acb0_noprec(name) \
-  GEN A ## name (GEN x, long prec)	\
+  GEN A ## name (GEN x, long prec)        \
 { \
     acb_t z1; \
     GEN z; \
@@ -818,14 +818,14 @@ GEN A ## name (GEN x, long prec)	\
     acb_init(z1); \
     acb_set_GEN(z1, x, prec); \
     acb_ ## name(z1, z1); \
-    z = acb_get_GEN_i(z1, 0, prec);		\
+    z = acb_get_GEN_i(z1, 0, prec);                \
     acb_clear(z1); \
     return z; \
 }
 
 /* Macro for wrapping a function with two ACB inputs and one ACB output */
 #define WRAP_Acb_AcbAcb(name) \
-GEN pari_acb_ ## name (GEN x, GEN y, long fl, long prec)	\
+GEN pari_acb_ ## name (GEN x, GEN y, long fl, long prec)        \
 { \
     acb_t z1, z2; \
     GEN z; \
@@ -834,7 +834,7 @@ GEN pari_acb_ ## name (GEN x, GEN y, long fl, long prec)	\
     acb_set_GEN(z1, x, prec); \
     acb_set_GEN(z2, y, prec); \
     acb_ ## name(z1, z1, z2, prec); \
-    z = acb_get_GEN_i(z1, fl, prec);		\
+    z = acb_get_GEN_i(z1, fl, prec);                \
     acb_clear(z1); \
     acb_clear(z2); \
     return z; \
@@ -842,7 +842,7 @@ GEN pari_acb_ ## name (GEN x, GEN y, long fl, long prec)	\
 
 /* Same, simple version */
 #define WRAP_Acb_AcbAcb0(name) \
-GEN A ## name (GEN x, GEN y, long prec)	\
+GEN A ## name (GEN x, GEN y, long prec)        \
 { \
     acb_t z1, z2; \
     GEN z; \
@@ -852,7 +852,7 @@ GEN A ## name (GEN x, GEN y, long prec)	\
     acb_set_GEN(z1, x, prec); \
     acb_set_GEN(z2, y, prec); \
     acb_ ## name(z1, z1, z2, prec); \
-    z = acb_get_GEN_i(z1, 0, prec);		\
+    z = acb_get_GEN_i(z1, 0, prec);                \
     acb_clear(z1); \
     acb_clear(z2); \
     return z; \
@@ -920,15 +920,17 @@ GEN pari_acb_dirichlet_powsum_sieved (long n, GEN s, long fl, long prec)
    acb_t s1;
    acb_t r;
    GEN z;
+   long e = gexpo(s);
+   if (e > 0) prec += e; else e = 0;
 
    acb_init(s1);
    acb_init(r);
    acb_set_GEN(s1, s, prec);
    acb_dirichlet_powsum_sieved(r, s1, n, 1, prec);
-   z = acb_get_GEN_i(r, fl, prec);
+   z = acb_get_GEN_i(r, fl, prec - e);
    acb_clear(s1);
    acb_clear(r);
-   
+
    return z;
 }
 
@@ -937,15 +939,17 @@ GEN pari_acb_dirichlet_powsum_smooth (long n, GEN s, long fl, long prec)
    acb_t s1;
    acb_t r;
    GEN z;
+   long e = gexpo(s);
+   if (e > 0) prec += e; else e = 0;
 
    acb_init(s1);
    acb_init(r);
    acb_set_GEN(s1, s, prec);
    acb_dirichlet_powsum_smooth(r, s1, n, 1, prec);
-   z = acb_get_GEN_i(r, fl, prec);
+   z = acb_get_GEN_i(r, fl, prec - e);
    acb_clear(s1);
    acb_clear(r);
-   
+
    return z;
 }
 
@@ -954,7 +958,7 @@ GEN pari_acb_pow (GEN x, GEN y, long fl, long prec)
     acb_t z1, z2;
     GEN z;
     long e = gexpo(y);
-    if (e > 0) prec += e;
+    if (e > 0) prec += e; else e = 0;
     acb_init(z1);
     acb_init(z2);
     acb_set_GEN(z1, x, prec);
@@ -962,7 +966,7 @@ GEN pari_acb_pow (GEN x, GEN y, long fl, long prec)
     acb_log(z1, z1, prec);
     acb_mul(z1, z1, z2, prec);
     acb_exp(z1, z1, prec);
-    z = acb_get_GEN_i(z1, fl, prec);
+    z = acb_get_GEN_i(z1, fl, prec - e);
     acb_clear(z1);
     acb_clear(z2);
     return z;
