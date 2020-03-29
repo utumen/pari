@@ -3903,6 +3903,8 @@ START:
         for ( ; n > 0; n--) coeff(cache.basis, F.perm[n], F.perm[n]) = 1;
         cache.missing = 0;
       }
+      if (cache.last == cache.chk && !precpb)
+      { set_avma(av3); need = old_need; continue; }
       if (DEBUGLEVEL) timer_start(&T);
       if (precpb)
       {
