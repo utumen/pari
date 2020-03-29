@@ -2723,6 +2723,7 @@ GEN     quadray(GEN bnf, GEN f, long prec);
 
 GEN     Buchall(GEN P, long flag, long prec);
 GEN     Buchall_param(GEN P, double bach, double bach2, long nbrelpid, long flun, long prec);
+GEN     Buchall_worker(GEN j, GEN L_jid, GEN nf0, GEN FB, GEN LP, GEN iLP, GEN ip);
 GEN     bnf_build_cheapfu(GEN bnf);
 GEN     bnf_build_cycgen(GEN bnf);
 GEN     bnf_build_matalpha(GEN bnf);

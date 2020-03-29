@@ -154,7 +154,8 @@ dbg_newrel(RELCACHE_t *cache)
     err_printf("\n");
   }
   else
-    err_printf("%ld ", cache->last - cache->base);
+    // err_printf("%s%Ps %ld%s ", mt_is_thread()?"":"[1m",cache->last->m?cache->last->m:gen_1, cache->last - cache->base, mt_is_thread()?"":"[m");
+    err_printf("%ld ",  cache->last - cache->base);
 }
 
 static void
@@ -2493,12 +2494,12 @@ Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M, GEN I,
 
 static void
 small_norm(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, GEN M,
-           FACT *fact, GEN p0)
+           FACT *fact, long j)
 {
   const long prec = nf_get_prec(nf);
   FP_t fp;
   pari_sp av;
-  GEN L_jid = F->L_jid, Np0;
+  GEN L_jid = F->L_jid, p0 = j? gel(F->LP,j): NULL, Np0;
   long Nsmall, Nfact, n = lg(L_jid);
   pari_timer T;
 
@@ -2514,10 +2515,10 @@ small_norm(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, GEN M,
   Np0 = p0? pr_norm(p0): NULL;
   for (av = avma; --n; set_avma(av))
   {
-    long j = L_jid[n];
-    GEN id = gel(F->LP, j), Nid;
+    long i = L_jid[n];
+    GEN id = gel(F->LP, i), Nid;
     if (DEBUGLEVEL>1)
-      err_printf("\n*** Ideal no %ld: %Ps\n", j, vecslice(id,1,4));
+      err_printf("\n*** Ideal no %ld: %Ps\n", i, vecslice(id,1,4));
     if (p0)
     { Nid = mulii(Np0, pr_norm(id)); id = idealmul(nf, p0, id);
       F->params = &F->default_params[0];
@@ -2570,8 +2571,8 @@ rnd_rel(RELCACHE_t *cache, FB_t *F, GEN nf, FACT *fact)
   if (DEBUGLEVEL) {
     timer_start(&T);
     vecsmall_sort(L_jid);
-    err_printf("\n#### Look for %ld relations in %ld ideals (rnd_rel)\n",
-               cache->end - cache->last, l-1);
+    err_printf("\n#### Look for %ld relations in %ld ideals (%srnd_rel%s)\n",
+               cache->end - cache->last, l-1, mt_is_thread()?"[1m":"", mt_is_thread()?"[m":"");
   }
   rr.ex = cgetg(lg(F->subFB), t_VECSMALL);
   R = get_random_ideal(F, nf, rr.ex); /* random product from subFB */
@@ -3502,6 +3503,99 @@ init_rel(RELCACHE_t *cache, FB_t *F, long add_need)
   }
 }
 
+GEN
+Buchall_worker(GEN j, GEN L_jid, GEN nf0, GEN FB, GEN LP, GEN iLP, GEN ip)
+{
+  static THREAD FB_t F;
+  static THREAD RELCACHE_t cache;
+  static THREAD long Nrelid;
+  static THREAD GEN nf = NULL, M_sn;
+  static THREAD FACT *fact;
+  long i, k, n;
+  GEN res;
+  if (typ(L_jid) == t_INT)
+  {
+    long l, small_norm_prec;
+    GEN LV;
+/*
+    if (nf)
+    {
+      gunclone(nf);
+      gunclone(F.LP);
+      gunclone(F.iLP)
+      gunclone((GEN)F.LV)
+    }
+*/
+    bzero(&cache, sizeof cache);
+    bzero(&F, sizeof F);
+    nf = nf0;
+    F.FB = FB;
+    F.KCZ = lg(FB) - 1;
+    F.LP = LP;
+    F.KC = lg(LP) - 1;
+    LV = const_vec(itou(gmael(LP, F.KC, 1)), gen_0);
+    for (i = F.KCZ, l = F.KC; i >= 1; i--)
+    {
+      ulong p = FB[i];
+      GEN LVp;
+      k = l - iLP[p];
+      LVp = cgetg(k + 1, t_VECSMALL); /* t_VECSMALL is a lie to gclone */
+      while (k >= 1) gel(LVp, k--) = gel(LP, l--);
+      gel(LV, p) = LVp;
+    }
+    F.LV = (GEN *)gclone(LV);
+    F.iLP = iLP;
+    F.idealperm = ip;
+    memcpy(F.default_params, default_params, sizeof default_params);
+    cache.basis = gclone(zero_Flm_copy(F.KC,F.KC));
+    init_rel(&cache, &F, RELSUP + (nf_get_degree(nf)+nf_get_r1(nf))/2-1);
+    small_norm_prec = itos(L_jid);
+    M_sn = nf_get_M(nf);
+    if (nf_get_prec(nf) > small_norm_prec)
+      M_sn = gclone(gprec_w(M_sn, small_norm_prec));
+    fact = (FACT*)newblock(nchar2nlong((F.KC+1)*sizeof(FACT)));
+    setrand(utoi((ulong)j[1]));
+    Nrelid = j[2];
+    return cgetg(1, t_VEC);
+  }
+/*
+  if (j[1] > 0 && nf_get_prec(nf) != j[4])
+  {
+    GEN newnf = nfnewprec(nf, j[4]);
+    if (M_sn == nf_get_M(nf)) M_sn = gclone(M_sn);
+    gunclone(nf);
+    nf = gclone(newnf);
+  }
+*/
+  F.L_jid = L_jid;
+  if (j[1] > 0)
+  {
+    cache.end = cache.base + j[1];
+    small_norm(&cache, &F, nf, Nrelid, M_sn, fact, j[2]);
+  }
+  else
+  {
+    cache.end = cache.base - j[1];
+    F.subFB = vecslice(j, 2, lg(j)-1);
+    rnd_rel(&cache, &F, nf, fact);
+  }
+  n = cache.last - cache.base;
+  res = cgetg(n+1, t_VEC);
+  for (i = k = 1; i <= n; i++)
+  {
+    if (cache.base[i].m)
+    {
+      gel(res, k) = gcopy(cache.base[i].m);
+      gunclone(cache.base[i].m);
+      k++;
+    }
+    gunclone(cache.base[i].R);
+  }
+  setlg(res, k);
+  cache.last = cache.base;
+  return res;
+}
+
 /* Let z = \zeta_n in nf. List of not-obviously-dependent generators for
  * cyclotomic units modulo torsion in Q(z) [independent when n a prime power]:
  * - z^a - 1,  n/(a,n) not a prime power, a \nmid n unless a=1,  1 <= a < n/2
@@ -3579,7 +3673,7 @@ missing_ideals(RELCACHE_t *cache, FB_t *F)
 }
 
 static void
-try_elt(RELCACHE_t *cache, FB_t *F, GEN nf, GEN x, FACT *fact)
+try_elt(RELCACHE_t *cache, FB_t *F, GEN nf, GEN x, FACT *fact, long in_rnd_rel)
 {
   pari_sp av = avma;
   GEN R, Nx;
@@ -3595,7 +3689,7 @@ try_elt(RELCACHE_t *cache, FB_t *F, GEN nf, GEN x, FACT *fact)
   /* smooth element */
   R = set_fact(F, fact, NULL, &nz);
   /* make sure we get maximal rank first, then allow all relations */
-  (void) add_rel(cache, F, R, nz, x, 0);
+  (void) add_rel(cache, F, R, nz, x, in_rnd_rel);
   set_avma(av);
 }
 
@@ -3683,6 +3777,9 @@ Buchall_param(GEN P, double cbach, double cbach2, long Nrelid, long flag, long p
   FB_t F;
   GRHcheck_t GRHcheck;
   FACT *fact;
+  long parallel = mt_is_thread() ? 0 : pari_mt_nbthreads - 1, pending = 0;
+  struct pari_mt pt;
+  GEN jobsub = NULL;
 
   if (DEBUGLEVEL) timer_start(&T);
   P = get_nfpol(P, &nf);
@@ -3796,7 +3893,11 @@ Buchall_param(GEN P, double cbach, double cbach2, long Nrelid, long flag, long p
 
 START:
   if (DEBUGLEVEL) timer_start(&T);
-  if (TRIES) LIMC = bnf_increase_LIMC(LIMC,LIMCMAX);
+  if (TRIES)
+  {
+    LIMC = bnf_increase_LIMC(LIMC,LIMCMAX);
+    if (parallel) mt_queue_end(&pt);
+  }
   if (DEBUGLEVEL && LIMC > LIMC0)
     err_printf("%s*** Bach constant: %f\n", TRIES?"\n":"", LIMC/LOGD2);
   if (cache.base)
@@ -3823,6 +3924,22 @@ START:
   if (DEBUGLEVEL)
     timer_printf(&T, "factorbase (#subFB = %ld) and ideal permutations",
                      lg(F.subFB)-1);
+  if (parallel)
+  {
+    mt_queue_start(&pt,
+      snm_closure(is_entry("_Buchall_worker"),
+        mkvec5(nf, F.FB, F.LP, F.iLP, F.idealperm)
+      )
+    );
+    jobsub = mkvec2(mkvecsmall2(0,Nrelid), utoi(small_norm_prec));
+    for (i = 0; i <= parallel; i++)
+    {
+      long pending;
+      mael(jobsub, 1, 1) = i + 1;
+      mt_queue_submit(&pt, 0, jobsub);
+      (void)mt_queue_get(&pt, NULL, &pending);
+    }
+  }
 
   fact = (FACT*)stack_malloc((F.KC+1)*sizeof(FACT));
   PERM = leafcopy(F.perm); /* to be restored in case of precision increase */
@@ -3842,7 +3959,7 @@ START:
   if (computed)
   {
     for (i = 1; i < lg(computed); i++)
-      try_elt(&cache, &F, nf, gel(computed, i), fact);
+      try_elt(&cache, &F, nf, gel(computed, i), fact, 0);
     gunclone(computed);
     if (DEBUGLEVEL && i > 1)
       timer_printf(&T, "including already computed relations");
@@ -3869,7 +3986,7 @@ START:
           fclose(f);
           if (n == 1 && !precpb) { set_avma(av3); continue; }
           for (i = 1; i < n; i++)
-            try_elt(&cache, &F, nf, gel(elts, i), fact);
+            try_elt(&cache, &F, nf, gel(elts, i), fact, 0);
           if (DEBUGLEVEL && lg(elts) > 1) err_printf("\n");
           need = 0;
         }
@@ -3919,29 +4036,41 @@ START:
       {
         long j, k;
         REL_t *last = cache.last;
-        GEN p0;
         j = done_small % (F.KC+1);
-        if (j == 0) p0 = NULL;
-        else
-        {
-          p0 = gel(F.LP, j);
-          if (!A)
-          { /* Prevent considering both P_iP_j and P_jP_i in small_norm */
-            /* Not all elements end up in F.L_jid (eliminated by hnfspec/add or
-             * by trim_list): keep track of which ideals are being considered
-             * at each run. */
-            long mj = small_multiplier[j];
-            for (i = k = 1; i < lg(F.L_jid); i++)
-              if (F.L_jid[i] > mj)
-              {
-                small_multiplier[F.L_jid[i]] = j;
-                F.L_jid[k++] = F.L_jid[i];
-              }
-            setlg(F.L_jid, k);
-          }
+        if (j && !A)
+        { /* Prevent considering both P_iP_j and P_jP_i in small_norm */
+          /* Not all elements end up in F.L_jid (eliminated by hnfspec/add or
+           * by trim_list): keep track of which ideals are being considered
+           * at each run. */
+          long mj = small_multiplier[j];
+          for (i = k = 1; i < lg(F.L_jid); i++)
+            if (F.L_jid[i] > mj)
+            {
+              small_multiplier[F.L_jid[i]] = j;
+              F.L_jid[k++] = F.L_jid[i];
+            }
+          setlg(F.L_jid, k);
         }
         if (lg(F.L_jid) > 1)
-          small_norm(&cache, &F, nf, Nrelid, M_sn, fact, p0);
+        {
+          if (parallel)
+          {
+            GEN elts;
+// err_printf("mains: %ld\n", cache.end-cache.last);
+            mael(jobsub, 1, 1) = cache.end - cache.last;
+            mael(jobsub, 1, 2) = j;
+            gel(jobsub, 2) = F.L_jid;
+            mt_queue_submit(&pt, 0, jobsub);
+            elts = mt_queue_get(&pt, NULL, &pending);
+            if (elts)
+              for (i = lg(elts); --i > 0; )
+                try_elt(&cache, &F, nf, gel(elts, i), fact, 0);
+              if (cache.chk != cache.last && DEBUGLEVEL == 1) err_printf("\n");
+          }
+          else
+            small_norm(&cache, &F, nf, Nrelid, M_sn, fact, j);
+        }
+        F.L_jid = F.perm; set_avma(av3);
         if (!A && cache.last != last) small_fail = 0; else small_fail++;
         done_small++;
         F.sfb_chg = 0;
@@ -3956,7 +4085,22 @@ START:
         else if (!(nreldep % F.MAXDEPSFB))
           F.sfb_chg = sfb_CHANGE;
         if (F.sfb_chg && !subFB_change(&F)) goto START;
-        rnd_rel(&cache, &F, nf, fact);
+        if (parallel)
+        {
+            GEN elts;
+            long l = lg(F.subFB);
+            GEN subFB = cgetg(l + 1, t_VECSMALL);
+            subFB[1] = -(cache.end - cache.last);
+            for (i = 1; i < l; i++) subFB[i+1] = F.subFB[i];
+// err_printf("mainr: %ld\n", subFB[1]);
+            mt_queue_submit(&pt, 0, mkvec2(subFB, F.L_jid));
+            elts = mt_queue_get(&pt, NULL, &pending);
+            if (elts)
+              for (i = lg(elts); --i > 0; )
+                try_elt(&cache, &F, nf, gel(elts, i), fact, 1);
+        }
+        else
+          rnd_rel(&cache, &F, nf, fact);
       }
       if (need > 0 && savefile && cache.chk < cache.last)
       {
@@ -4186,6 +4330,7 @@ START:
   delete_FB(&F);
   res = gerepilecopy(av0, res);
   if (flag) obj_insert_shallow(res, MATAL, cgetg(1,t_VEC));
+  if (parallel) mt_queue_end(&pt);
   if (precdouble) gunclone(nf);
   delete_cache(&cache);
   free_GRHcheck(&GRHcheck);

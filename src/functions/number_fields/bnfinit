@@ -112,3 +112,9 @@ Variant:
  \kbd{flag} is either $0$ (default) or \tet{nf_FORCE} (include all data in
  algebraic form). The function
  \fun{GEN}{Buchall_param}{GEN P, double c1, double c2, long nrpid, long flag, long prec} gives direct access to the technical parameters.
+
+Function: _Buchall_worker
+Section: programming/internals
+C-Name: Buchall_worker
+Prototype: GGGGGGG
+Help: worker for bnfinit
