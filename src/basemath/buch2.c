@@ -3649,6 +3649,7 @@ Buchall_param(GEN P, double cbach, double cbach2, long Nrelid, long flag, long p
   GEN computed = NULL, fu = NULL, zu, nf, M_sn, D, A, W, R, h, Ce, PERM;
   GEN small_multiplier, auts, cyclic, embs, SUnits;
   GEN res, L, invhr, B, C, C0, lambda, dep, clg1, clg2, Vbase;
+  long failedR;
   const char *precpb = NULL;
   nfmaxord_t nfT;
   REL_t *relation_needed;
@@ -3768,6 +3769,7 @@ START:
     computed = gclone(computed); delete_cache(&cache);
   }
   TRIES++; set_avma(av);
+  failedR = 0;
   if (F.LP) delete_FB(&F);
   if (LIMC2 < LIMC) LIMC2 = LIMC;
   if (DEBUGLEVEL) { err_printf("LIMC = %ld, LIMC2 = %ld\n",LIMC,LIMC2); }
@@ -4033,7 +4035,17 @@ START:
     switch (compute_R(lambda, mulir(h,invhr), flag? 0: RgM_bit(C, bit), &L, &R))
     {
       case fupb_RELAT:
-        need = 1; /* not enough relations */
+        failedR++;
+        if (failedR == 5)
+        {
+          for(i = 1; i < lg(PERM); i++) F.perm[i] = PERM[i];
+          cache.chk = cache.base;
+          if (DEBUGLEVEL) pari_warn(warner,"recompute unit lattice");
+          W = NULL;
+          need = 0;
+        }
+        else
+          need = 1; /* not enough relations */
         continue;
       case fupb_PRECI: /* prec problem unless we cheat on Bach constant */
         if ((precdouble&7) == 7 && LIMC<=LIMCMAX/6) goto START;
@@ -4094,7 +4106,7 @@ START:
       precpb = "cleanarch"; PREC += maxss(add, 1);
     }
     if (DEBUGLEVEL) timer_printf(&T, "cleanarch");
-  } while (need || precpb);
+  } while (need || precpb || !W);
 
   Vbase = vecpermute(F.LP, F.perm);
   if (!fu) fu = cgetg(1, t_MAT);
