@@ -1,6 +1,6 @@
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 
-Done for version 2.11.4 (released ??/??/2020):
+Done for version 2.11.4 (released 17/04/2020):
   Fixed
     1- [from 2.11.3] bnfisunit could return wrong sign [#2208]
 BA  2- factor((x-1)*(x-y)^2) --> oo-loop                                   [F62]
@@ -10,6 +10,7 @@ BA  3- ellap could fail with division by 0                                 [F63]
         wrt. some variables). E.g. S=x+O(x^2);T=S+O(y); S == T -> 0 [#2188]
 MW  6- mateigen would sometime return eigenvalues instead of eigenvectors  [F67]
 AE  7- [libpari] FpX_oneroot_split could fail for deg 2 and 3.             [F68]
+BA  8- [pthread] Fix potential crashes when cancelling threads.            [F69]
 
 Done for version 2.11.3 (released 03/03/2020):
 [last column crossreferences current development release 2.12.1]
