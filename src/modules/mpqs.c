@@ -107,6 +107,14 @@ static long
 decimal_len(GEN N)
 { pari_sp av = avma; return gc_long(av, 1+logint(N, utoipos(10))); }
 
+static long parM = 0, parFB = 0, parLP = 0;
+
+void
+setpar(long M, long FB, long LP)
+{
+  parM = M; parFB=FB; parLP=LP;
+}
+
 /* To be called after choosing k and putting kN into the handle:
  * Pick up the parameters for given size of kN in decimal digits and fill in
  * the handle. Return 0 when kN is too large, 1 when we're ok. */
@@ -120,13 +128,13 @@ mpqs_set_parameters(mpqs_handle_t *h)
   if (D > MPQS_MAX_DIGIT_SIZE_KN) return 0;
   P = &(mpqs_parameters[maxss(0, D - 9)]);
   h->tolerance   = P->tolerance;
-  h->lp_scale    = P->lp_scale;
+  h->lp_scale    = parLP ? parLP: P->lp_scale;
   /* make room for prime factors of k if any: */
-  h->size_of_FB  = s = P->size_of_FB + h->_k->omega_k;
+  h->size_of_FB  = s = (parFB ? parFB: P->size_of_FB) + h->_k->omega_k;
   /* for the purpose of Gauss elimination etc., prime factors of k behave
    * like real FB primes, so take them into account when setting the goal: */
   h->target_rels = (s >= 200 ? s + 10 : (mpqs_int32_t)(s * 1.05));
-  h->M           = P->M;
+  h->M           = parM ? parM: P->M;
   h->omega_A     = P->omega_A;
   h->no_B        = 1UL << (P->omega_A - 1);
   h->pmin_index1 = P->pmin_index1;
