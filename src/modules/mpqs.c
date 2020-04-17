@@ -878,11 +878,13 @@ mpqs_self_init(mpqs_handle_t *h)
 /**                           THE SIEVE                             **/
 /*********************************************************************/
 /* p4 = 4*p, logp ~ log(p), B/E point to the beginning/end of a sieve array */
-INLINE void
-mpqs_sieve_p(unsigned char *B, unsigned char *E, long p4, long p,
-             unsigned char logp)
+
+typedef unsigned char uchar;
+
+INLINE uchar *
+mpqs_sieve_p(uchar *B, uchar *E, long p4, long p, uchar logp)
 {
-  register unsigned char *e = E - p4;
+  register uchar *e = E - p4;
   /* Unrolled loop. It might be better to let the compiler worry about this
    * kind of optimization, based on its knowledge of whatever useful tricks the
    * machine instruction set architecture is offering */
@@ -894,24 +896,56 @@ mpqs_sieve_p(unsigned char *B, unsigned char *E, long p4, long p,
     (*B) += logp, B += p;
   }
   while (E - B >= 0) (*B) += logp, B += p;
+  return B;
+}
+
+static void
+mpqs_sieve_block_init(mpqs_handle_t *h, long l, long m, GEN C1, GEN C2, uchar *S, uchar *Send)
+{
+  long i;
+  for (i = l; i < m; i++)
+  {
+    mpqs_FB_entry_t *FB = h->FB + i;
+    ulong  p = FB->fbe_p,  p4 = p<<2;
+    uchar logp = FB->fbe_logval;
+    long s1 = FB->fbe_start1, s2 = FB->fbe_start2;
+    C1[i] = (long) mpqs_sieve_p(S + s1, Send, p4, p, logp);
+    if (s1 != s2) C2[i] = (long) mpqs_sieve_p(S + s2, Send, p4, p, logp);
+  }
+}
+
+static void
+mpqs_sieve_block(mpqs_handle_t *h, long l, long m, GEN C1, GEN C2, uchar *S, uchar *Send)
+{
+  long i;
+  for (i = l; i < m; i++)
+  {
+    mpqs_FB_entry_t *FB = h->FB + i;
+    ulong  p = FB->fbe_p,  p4 = p<<2;
+    uchar logp = FB->fbe_logval;
+    long s1 = FB->fbe_start1, s2 = FB->fbe_start2;
+    C1[i] = (long) mpqs_sieve_p((uchar*)C1[i], Send, p4, p, logp);
+    if (s1 != s2) C2[i] = (long) mpqs_sieve_p((uchar*)C2[i], Send, p4, p, logp);
+  }
 }
 
 static void
 mpqs_sieve(mpqs_handle_t *h)
 {
-  long p, l = h->index1_FB, m = h->indexM_FB;
+  pari_sp av = avma;
+  long l = h->index1_FB, m = h->indexM_FB;
+  ulong p;
   mpqs_FB_entry_t *FB;
-  unsigned char *S = h->sieve_array, *Send = h->sieve_array_end;
+  uchar *S = h->sieve_array, *Send = h->sieve_array_end;
   long size = h->M << 1;
-  memset((void*)S, 0, size * sizeof(unsigned char));
-  for (FB = &(h->FB[l]); (p = FB->fbe_p) && p <= size; FB++) /* l++ */
-  {
-    unsigned char logp = FB->fbe_logval;
-    long s1 = FB->fbe_start1, s2 = FB->fbe_start2;
-    /* sieve with FB[l] from start1[l], and from start2[l] if s1 != s2 */
-    mpqs_sieve_p(S + s1, Send, p << 2, p, logp);
-    if (s1 != s2) mpqs_sieve_p(S + s2, Send, p << 2, p, logp);
-  }
+  long block = 1<<16;
+  GEN C1 = cgetg(m+1, t_VECSMALL);
+  GEN C2 = cgetg(m+1, t_VECSMALL);
+  memset((void*)S, 0, size);
+  mpqs_sieve_block_init(h,l,m,C1,C2,S,S+block-1);
+  for (S+=block; S <= Send; S+=block)
+    mpqs_sieve_block(h,l,m,C1,C2,S,S+block-1);
+  S = h->sieve_array;
   for (FB = &(h->FB[m]); (p = FB->fbe_p); FB++)
   {
     unsigned char logp = FB->fbe_logval;
@@ -919,6 +953,7 @@ mpqs_sieve(mpqs_handle_t *h)
     if (s1 < size) S[s1] += logp;
     if (s2!=s1 && s2 < size) S[s2] += logp;
   }
+  set_avma(av);
 }
 
 /* Could use the fact that 4 | M, but let the compiler worry about unrolling. */
@@ -1539,7 +1574,7 @@ mpqs(GEN N)
       dbg_target += H.target_rels / 100.;
     }
     if (frel.nb < (ulong)H.target_rels) continue; /* main loop */
-
+ //   err_printf("[%ld,%ld]\n",H.index_i, H.index_j);
     if (DEBUGLEVEL >= 4)
     {
       timer_start(&T);
