@@ -208,6 +208,7 @@ typedef struct mpqs_handle {
                               * (i.e. other than -1, 2, factors of k) */
   mpqs_int32_t index1_FB;    /* lowest subscript into FB for sieving */
   mpqs_int32_t index2_FB;    /* primes for A are chosen relative to this */
+  mpqs_int32_t indexM_FB;    /* primes larger than 2*M */
   unsigned char index2_moved;/* true when we're starved for small A's */
   unsigned char sieve_threshold; /* distinguishes candidates in sieve */
   GEN N, kN;                 /* number to be factored, with multiplier */

@@ -365,6 +365,10 @@ mpqs_create_FB(mpqs_handle_t *h, ulong *f)
   for (i = h->index0_FB; FB[i].fbe_p != 0; i++)
     if (FB[i].fbe_p >= h->pmin_index1) break;
   h->index1_FB = i;
+  /* locate the smallest prime bigger than the sieve interval */
+  for (i = h->index1_FB; FB[i].fbe_p; i++)
+    if (FB[i].fbe_p > 2*h->M) break;
+  h->indexM_FB = i;
   /* with our parameters this will never fall off the end of the FB */
   *f = 0; return FB;
 }
@@ -895,7 +899,7 @@ mpqs_sieve_p(unsigned char *B, unsigned char *E, long p4, long p,
 static void
 mpqs_sieve(mpqs_handle_t *h)
 {
-  long p, l = h->index1_FB;
+  long p, l = h->index1_FB, m = h->indexM_FB;
   mpqs_FB_entry_t *FB;
   unsigned char *S = h->sieve_array, *Send = h->sieve_array_end;
   long size = h->M << 1;
@@ -908,7 +912,7 @@ mpqs_sieve(mpqs_handle_t *h)
     mpqs_sieve_p(S + s1, Send, p << 2, p, logp);
     if (s1 != s2) mpqs_sieve_p(S + s2, Send, p << 2, p, logp);
   }
-  for (    ; (p = FB->fbe_p); FB++)
+  for (FB = &(h->FB[m]); (p = FB->fbe_p); FB++)
   {
     unsigned char logp = FB->fbe_logval;
     long s1 = FB->fbe_start1, s2 = FB->fbe_start2;
