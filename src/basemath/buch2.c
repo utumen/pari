@@ -2548,6 +2548,7 @@ rnd_rel(RELCACHE_t *cache, FB_t *F, GEN nf, FACT *fact)
 
   if (DEBUGLEVEL) {
     timer_start(&T);
+    vecsmall_sort(L_jid);
     err_printf("\n#### Look for %ld relations in %ld ideals (rnd_rel)\n",
                cache->end - cache->last, l-1);
   }
@@ -3535,19 +3536,23 @@ add_cyclotomic_units(GEN nf, GEN zu, RELCACHE_t *cache, FB_t *F)
 }
 
 static GEN
-trim_list(FB_t *F)
+missing_ideals(RELCACHE_t *cache, FB_t *F)
 {
   pari_sp av = avma;
-  GEN v, L_jid = F->L_jid, minidx = F->minidx, present = zero_Flv(F->KC);
-  long i, j, imax = minss(lg(L_jid), F->KC + 1);
+  long i, j, missing = cache->missing;
+  GEN L_jid, minidx = F->minidx, present = zero_Flv(F->KC);
 
-  v = cgetg(imax, t_VECSMALL);
-  for (i = j = 1; i < imax; i++)
+  L_jid = cgetg(missing+1, t_VECSMALL);
+  for (i = j = 1; missing; j++)
   {
-    long k = minidx[ L_jid[i] ];
-    if (!present[k]) { v[j++] = L_jid[i]; present[k] = 1; }
+    if (!coeff(cache->basis, j, j))
+    {
+      long k = minidx[j];
+      missing--;
+      if (!present[k]) { L_jid[i++] = j; present[k] = 1; }
+    }
   }
-  setlg(v, j); return gerepileuptoleaf(av, v);
+  setlg(L_jid, i); return gerepileuptoleaf(av, L_jid);
 }
 
 static void
@@ -3804,36 +3809,54 @@ START:
     do
     {
       pari_sp av4 = avma;
+      long n = W ? lg(W) - 1 : 0, LIE = (R && n && (squash_index % 2));
       if (need > 0)
       {
-        long oneed = cache.end - cache.last;
-        /* Test below can be true if small_norm did not find enough linearly
-         * dependent relations */
-        if (need < oneed) need = oneed;
-        pre_allocate(&cache, need+lg(auts)-1+(R ? lg(W)-1 : 0));
+        if (cache.missing)
+        { /* dependent rows */
+          F.L_jid = missing_ideals(&cache, &F);
+          if (need != old_need) nreldep = 0;
+          old_need = need;
+        }
+        else if (n > 1 && !(squash_index % 2) && (squash_index / 2) % n)
+        {
+          /* If the relation lattice is too small, check will be > 1 and we
+           * will look for 1 more relation. The new relation tends to involve
+           * the first element of L_jid. We thus permute which element is the
+           * first of L_jid in order to increase the probability of finding a
+           * good relation, i.e. one that increases the relation lattice. */
+          long j, off = squash_index/2 - 1;
+          F.L_jid = leafcopy(F.perm);
+          for (j = 1; j <= n; j++)
+            F.L_jid[j] = F.perm[1 + (j + off) % n];
+        }
+        else if (LIE)
+        { /* We have full rank for class group and unit. The following tries
+           * to improve the prime group lattice by looking for relations
+           * involving the primes generating the class group. */
+          long j;
+          F.L_jid = vecslice(F.perm, 1, n); need = n;
+          /* Lie to the add_rel subsystem: pretend we miss relations
+           * involving the primes generating the class group (and only
+           * those). */
+          cache.missing = n;
+          for (j = 1 ; j <= n; j++)
+            coeff(cache.basis, F.perm[j], F.perm[j]) = 0;
+        }
+        else
+          F.L_jid = leafcopy(F.perm);
+        squash_index++;
+        pre_allocate(&cache, need + lg(auts) - 1);
         cache.end = cache.last + need;
-        F.L_jid = trim_list(&F);
       }
       if (need > 0 && Nrelid > 0 && (done_small <= F.KC+1 || A) &&
           small_fail <= fail_limit &&
           cache.last < cache.base + 2*F.KC+2*RU+RELSUP /* heuristic */)
       {
-        long j, k, LIE = (R && lg(W) > 1 && (done_small % 2));
+        long j, k;
         REL_t *last = cache.last;
         pari_sp av3 = avma;
         GEN p0;
-        if (LIE)
-        { /* We have full rank for class group and unit. The following tries to
-           * improve the prime group lattice by looking for relations involving
-           * the primes generating the class group. */
-          long n = lg(W)-1; /* need n relations to squash the class group */
-          F.L_jid = vecslice(F.perm, 1, n);
-          cache.end = cache.last + n;
-          /* Lie to the add_rel subsystem: pretend we miss relations involving
-           * the primes generating the class group (and only those). */
-          cache.missing = n;
-          for ( ; n > 0; n--) mael(cache.basis, F.perm[n], F.perm[n]) = 0;
-        }
         j = done_small % (F.KC+1);
         if (j == 0) p0 = NULL;
         else
@@ -3856,20 +3879,14 @@ START:
         }
         if (lg(F.L_jid) > 1)
           small_norm(&cache, &F, nf, Nrelid, M_sn, fact, p0);
-        F.L_jid = F.perm; set_avma(av3);
+        set_avma(av3);
         if (!A && cache.last != last) small_fail = 0; else small_fail++;
-        if (LIE)
-        { /* restore add_rel subsystem: undo above lie */
-          long n = lg(W) - 1;
-          for ( ; n > 0; n--) mael(cache.basis, F.perm[n], F.perm[n]) = 1;
-          cache.missing = 0;
-        }
-        cache.end = cache.last;
         done_small++;
-        need = F.sfb_chg = 0;
+        F.sfb_chg = 0;
       }
-      if (need > 0)
+      else if (need > 0)
       { /* Random relations */
+        pari_sp av3 = avma;
         if (++nreldep > F.MAXDEPSIZESFB) {
           if (++sfb_trials > SFB_MAX && LIMC < LIMCMAX/6) goto START;
           F.sfb_chg = sfb_INCREASE;
@@ -3879,7 +3896,13 @@ START:
           F.sfb_chg = sfb_CHANGE;
         if (F.sfb_chg && !subFB_change(&F)) goto START;
         rnd_rel(&cache, &F, nf, fact);
-        F.L_jid = F.perm;
+        set_avma(av3);
+      }
+      if (A) cache.end = cache.last;
+      if (LIE)
+      { /* restore add_rel subsystem: undo above lie */
+        for ( ; n > 0; n--) coeff(cache.basis, F.perm[n], F.perm[n]) = 1;
+        cache.missing = 0;
       }
       if (DEBUGLEVEL) timer_start(&T);
       if (precpb)
@@ -3963,9 +3986,7 @@ START:
       }
       else if (!W)
       {
-        need = old_need;
-        F.L_jid = vecslice(F.perm, 1, need);
-        continue;
+        need = old_need; continue;
       }
       need = F.KC - (lg(W)-1) - (lg(B)-1);
       if (!need && cache.missing)
@@ -3973,38 +3994,14 @@ START:
          * Ensure that if we have maximal rank for the ideal lattice, then
          * cache.missing == 0. */
         for (i = 1; cache.missing; i++)
-          if (!mael(cache.basis, i, i))
+          if (!coeff(cache.basis, i, i))
           {
             long j;
-            cache.missing--; mael(cache.basis, i, i) = 1;
-            for (j = i+1; j <= F.KC; j++) mael(cache.basis, j, i) = 0;
+            cache.missing--; coeff(cache.basis, i, i) = 1;
+            for (j = i+1; j <= F.KC; j++) coeff(cache.basis, j, i) = 0;
           }
       }
-      zc = (lg(C)-1) - (lg(B)-1) - (lg(W)-1);
-      if (RU-1-zc > 0) need = minss(need + RU-1-zc, F.KC); /* for units */
-      if (need)
-      { /* dependent rows */
-        F.L_jid = vecslice(F.perm, 1, need);
-        vecsmall_sort(F.L_jid);
-        if (need != old_need) { nreldep = 0; old_need = need; }
-      }
-      else
-      { /* If the relation lattice is too small, check will be > 1 and we will
-         * do a new run of small_norm/rnd_rel asking for 1 relation. This often
-         * gives a relation involving L_jid[1]. We rotate the first element of
-         * L_jid in order to increase the probability of finding relations that
-         * increases the lattice. */
-        long j, n = lg(W) - 1;
-        if (n > 1 && squash_index % n)
-        {
-          F.L_jid = leafcopy(F.perm);
-          for (j = 1; j <= n; j++)
-            F.L_jid[j] = F.perm[1 + (j + squash_index - 1) % n];
-        }
-        else
-          F.L_jid = F.perm;
-        squash_index++;
-      }
+      need = maxss(0, maxss(need, F.KC + RU - (lg(C)-1)));
     }
     while (need);
 
@@ -4013,6 +4010,7 @@ START:
       small_fail = old_need = 0;
       fail_limit = maxss(F.KC / FAIL_DIVISOR, MINFAIL);
     }
+    zc = (lg(C)-1) - (lg(B)-1) - (lg(W)-1);
     A = vecslice(C, 1, zc); /* cols corresponding to units */
     if (flag) A = rowslice(A, 1, RU);
     R = compute_multiple_of_R(A, RU, N, &need, &bit, &lambda);
