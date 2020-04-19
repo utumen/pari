@@ -12,6 +12,8 @@ with the package; see the file 'COPYING'. If not, write to the Free Software
 Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "pari.h"
 #include "paripriv.h"
+#include <sys/stat.h>
+#include <dirent.h>
 /*******************************************************************/
 /*                                                                 */
 /*         CLASS GROUP AND REGULATOR (McCURLEY, BUCHMANN)          */
@@ -26,10 +28,14 @@ static const long FAIL_DIVISOR = 32;
 static const long MINFAIL = 10;
 /* small_norm */
 static const long BNF_RELPID = 4;
-static const long BMULT = 8;
-static const long maxtry_ELEMENT = 1000*1000;
-static const long maxtry_DEP = 20;
-static const long maxtry_FACT = 500;
+static const long BMULT_0 = 2;
+static const long maxtry_ELEMENT_0 = 1000*8000;
+static const long maxtry_DEP_0 = 200;
+static const long maxtry_FACT_0 = 4000;
+static const long BMULT_1 = 8;
+static const long maxtry_ELEMENT_1 = 1000*1000;
+static const long maxtry_DEP_1 = 20;
+static const long maxtry_FACT_1 = 500;
 /* rnd_rel */
 static const long RND_REL_RELPID = 1;
 /* random relations */
@@ -58,6 +64,19 @@ typedef struct subFB_t {
  * KCZ = # of rational primes under ideals counted by KC
  * KCZ2= same for KC2 */
 
+typedef struct FP_param_t {
+  long BMULT;
+  long maxtry_ELEMENT;
+  long maxtry_DEP;
+  long maxtry_FACT;
+} FP_param_t;
+
+static const FP_param_t default_params[] =
+{
+  {BMULT_0, maxtry_ELEMENT_0, maxtry_DEP_0, maxtry_FACT_0, },
+  {BMULT_1, maxtry_ELEMENT_1, maxtry_DEP_1, maxtry_FACT_1, },
+};
+
 typedef struct FB_t {
   GEN FB; /* FB[i] = i-th rational prime used in factor base */
   GEN LP; /* vector of all prime ideals in FB */
@@ -75,6 +94,9 @@ typedef struct FB_t {
   GEN minidx; /* minidx[i] min ideal in orbit of LP[i] under field autom */
   subFB_t *allsubFB; /* all subFB's used */
   GEN embperm; /* permutations of the complex embeddings */
+  FP_param_t default_params[2]; /* Fincke-Pohst parameters for first/other
+                                   ideals */
+  FP_param_t *params; /* Fincke-Pohst parameters for current ideal */
   long MAXDEPSIZESFB; /* # trials before increasing subFB */
   long MAXDEPSFB; /* MAXDEPSIZESFB / DEPSFBDIV, # trials befor rotating subFB */
 } FB_t;
@@ -2373,16 +2395,11 @@ Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M, GEN I,
   }
   B1 = fp->v[1]; /* T2(ideal[1]) */
   B2 = fp->v[2] + B1 * fp->q[1][2] * fp->q[1][2]; /* T2(ideal[2]) */
+  BOUND = mindd(F->params->BMULT * B1, 2 * B2);
   if (ZV_isscalar(gel(ideal,1))) /* probable */
-  {
     skipfirst = 1;
-    BOUND = mindd(BMULT * B1, 2 * B2);
-  }
   else
-  {
-    BOUND = mindd(BMULT * B1, 2 * B2);
     skipfirst = 0;
-  }
   /* BOUND at most BMULT fp->x smallest known vector */
   if (DEBUGLEVEL>1)
   {
@@ -2412,7 +2429,7 @@ Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M, GEN I,
       }
       for(;; step(fp->x,fp->y,inc,k))
       {
-        if (++try_elt > maxtry_ELEMENT) return 0;
+        if (++try_elt > F->params->maxtry_ELEMENT) return 0;
         if (!fl)
         {
           p = (double)fp->x[k] + fp->z[k];
@@ -2432,7 +2449,7 @@ Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M, GEN I,
     if (zv_content(fp->x) !=1) continue; /* not primitive */
     gx = ZM_zc_mul(ideal,fp->x);
     if (ZV_isscalar(gx)) continue;
-    if (++try_factor > maxtry_FACT) return 0;
+    if (++try_factor > F->params->maxtry_FACT) return 0;
 
     if (!Nrelid)
     {
@@ -2463,7 +2480,7 @@ Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M, GEN I,
     if (add_rel(cache, F, R, nz, gx, rr ? 1 : 0) <= 0)
     { /* probably Q-dependent from previous ones: forget it */
       if (DEBUGLEVEL>1) err_printf("*");
-      if (++dependent > maxtry_DEP) break;
+      if (++dependent > F->params->maxtry_DEP) break;
       continue;
     }
     dependent = 0;
@@ -2502,9 +2519,13 @@ small_norm(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, GEN M,
     if (DEBUGLEVEL>1)
       err_printf("\n*** Ideal no %ld: %Ps\n", j, vecslice(id,1,4));
     if (p0)
-    { Nid = mulii(Np0, pr_norm(id)); id = idealmul(nf, p0, id); }
+    { Nid = mulii(Np0, pr_norm(id)); id = idealmul(nf, p0, id);
+      F->params = &F->default_params[0];
+    }
     else
-    { Nid = pr_norm(id); id = pr_hnf(nf, id);}
+    { Nid = pr_norm(id); id = pr_hnf(nf, id);
+      F->params = &F->default_params[1];
+    }
     if (Fincke_Pohst_ideal(cache, F, nf, M, id, Nid, fact, Nrelid, &fp,
                            NULL, prec, &Nsmall, &Nfact)) break;
   }
@@ -2556,6 +2577,7 @@ rnd_rel(RELCACHE_t *cache, FB_t *F, GEN nf, FACT *fact)
   R = get_random_ideal(F, nf, rr.ex); /* random product from subFB */
   NR = ZM_det_triangular(R);
   minim_alloc(lg(M), &fp.q, &fp.x, &fp.y, &fp.z, &fp.v);
+  F->params = &F->default_params[1];
   for (av = avma, i = 1; i < l; i++, set_avma(av))
   { /* try P[j] * base */
     long j = L_jid[i];
@@ -2709,6 +2731,7 @@ be_honest(FB_t *F, GEN nf, GEN auts, FACT *fact)
   minim_alloc(N+1, &fp.q, &fp.x, &fp.y, &fp.z, &fp.v);
   if (lg(auts) == 1) auts = NULL;
   av = avma;
+  F->params = &F->default_params[0];
   for (iz=F->KCZ+1; iz<=F->KCZ2; iz++, set_avma(av))
   {
     long p = F->FB[iz];
@@ -3651,6 +3674,9 @@ Buchall_param(GEN P, double cbach, double cbach2, long Nrelid, long flag, long p
   GEN res, L, invhr, B, C, C0, lambda, dep, clg1, clg2, Vbase;
   long failedR;
   const char *precpb = NULL;
+  char *savefile, *savenum;
+  long saveround;
+  DIR *f;
   nfmaxord_t nfT;
   REL_t *relation_needed;
   RELCACHE_t cache;
@@ -3660,6 +3686,19 @@ Buchall_param(GEN P, double cbach, double cbach2, long Nrelid, long flag, long p
 
   if (DEBUGLEVEL) timer_start(&T);
   P = get_nfpol(P, &nf);
+  saveround = 0;
+  savefile = stack_sprintf("save/%lx/%05ld", hash_GEN(P), 0);
+  savenum = strrchr(savefile, '/')+1;
+  savenum[-1] = '\0';
+  mkdir(savefile, S_IRWXU|S_IRWXG|S_IRWXO);
+  f = opendir(savefile);
+  if (f)
+  {
+    closedir(f);
+    savenum[-1] = '/';
+  }
+  else
+    savefile = NULL;
   if (nf)
   {
     PREC = nf_get_prec(nf);
@@ -3686,13 +3725,15 @@ Buchall_param(GEN P, double cbach, double cbach2, long Nrelid, long flag, long p
   LOGD = dbllog2(D) * M_LN2;
   LOGD2 = LOGD*LOGD;
   LIMCMAX = (long)(12.*LOGD2);
+  memcpy(F.default_params, default_params, sizeof default_params);
   /* In small_norm, LLL reduction produces v0 in I such that
    *     T2(v0) <= (4/3)^((n-1)/2) NI^(2/n) disc(K)^(1/n)
    * We consider v with T2(v) <= BMULT * T2(v0)
    * Hence Nv <= ((4/3)^((n-1)/2) * BMULT / n)^(n/2) NI sqrt(disc(K)).
    * NI <= LIMCMAX^2 */
   small_norm_prec = nbits2prec( BITS_IN_LONG +
-    (N/2. * ((N-1)/2.*log(4./3) + log(BMULT/(double)N))
+    (N/2. * ((N-1)/2.*log(4./3)
+             + log(maxss(F.default_params[0].BMULT,F.default_params[1].BMULT)/(double)N))
      + 2*log((double) LIMCMAX) + LOGD/2) / M_LN2 ); /*enough to compute norms*/
   if (small_norm_prec > PREC) PREC = small_norm_prec;
   if (!nf)
@@ -3814,6 +3855,25 @@ START:
     {
       pari_sp av3 = avma;
       long n = W ? lg(W) - 1 : 0, LIE = (R && n && (squash_index % 2));
+      if (need > 0 && savefile)
+      {
+        FILE *f;
+        saveround++;
+        sprintf(savenum, "%05ld", saveround);
+        f = fopen(savefile, "r");
+        if (f)
+        {
+          int junk;
+          GEN elts = readbin(savefile, f, &junk);
+          long n = lg(elts);
+          fclose(f);
+          if (n == 1 && !precpb) { set_avma(av3); continue; }
+          for (i = 1; i < n; i++)
+            try_elt(&cache, &F, nf, gel(elts, i), fact);
+          if (DEBUGLEVEL && lg(elts) > 1) err_printf("\n");
+          need = 0;
+        }
+      }
       if (need > 0)
       {
         if (cache.missing)
@@ -3897,6 +3957,15 @@ START:
           F.sfb_chg = sfb_CHANGE;
         if (F.sfb_chg && !subFB_change(&F)) goto START;
         rnd_rel(&cache, &F, nf, fact);
+      }
+      if (need > 0 && savefile && cache.chk < cache.last)
+      {
+        REL_t *pt;
+        GEN elts = cgetg(cache.last - cache.chk + 1, t_VEC);
+        for (i = 1, pt = cache.chk; ++pt <= cache.last; )
+          if (pt->m) gel(elts, i++) = pt->m;
+        setlg(elts, i);
+        writebin(savefile, elts);
       }
       set_avma(av3);
       if (A) cache.end = cache.last;

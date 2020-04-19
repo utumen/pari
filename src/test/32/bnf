@@ -83,7 +83,7 @@ Mat([0, 0, 0, -2, 0]), 2]]], [[0]~, Mat(1)]]], [[2], Vecsmall([1]), Mat(1/2)
 ], 0, 0, 0]], [], [[[Vecsmall([50]), Vecsmall([2])], 0, 0, 0], [[Vecsmall([5
 6]), Vecsmall([1])], 0, 0, 0]]]
 1
-[[4]~, [-229/2401, 2/2401]~]
+[[4]~, [-33/343, -2/2401]~]
 [0, 2, 0]~
 [728, 2]
 []
@@ -91,4 +91,4 @@ Mat([0, 0, 0, -2, 0]), 2]]], [[0]~, Mat(1)]]], [[2], Vecsmall([1]), Mat(1/2)
 [2]
 []
   *** bnfisprincipal: Warning: precision too low for generators, not given.
-Total time spent: 10650
+Total time spent: 28591
