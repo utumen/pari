@@ -193,6 +193,74 @@ clcm(long a,long b) { return ulcm(labs(a), labs(b)); }
  * value of rgcduu() is typically meaningless;  the interesting part is the
  * matrix. */
 
+#if 1
+ulong
+xgcduu(ulong d, ulong d1, int f, ulong* v, ulong* v1, long *s)
+{
+  ulong xv,xv1, xs, res, ed, ed1;
+  xs = res = 0;
+  xv = 0UL; xv1 = 1UL;
+  ed = expu(d);
+  while (d1 > 1UL)
+  {
+    ed1 = expu(d1); /* expu(0) is undefined */
+    do
+    {
+      if (ed == ed1)
+      {
+        d -= d1;
+        xv += xv1;
+        break;
+      }
+      else
+      {
+        ulong q = ed-ed1-1;
+        d  -= d1<<q;
+        xv += xv1<<q;
+        ed = expu(d);
+      }
+    } while (d>=d1);
+    if (d <= 1UL) { xs=1; break; } /* possible loop exit */
+    ed = expu(d);
+    /* repeat with inverted roles */
+    do
+    {
+      if (ed1 == ed)
+      {
+        d1 -= d;
+        xv1 += xv;
+        break;
+      }
+      else
+      {
+        ulong q = ed1-ed-1;
+        d1  -= d<<q;
+        xv1 += xv<<q;
+        ed1 = expu(d1);
+      }
+    } while(d1 >= d);
+  }
+
+  if (!(f&1))
+  { /* division by 1 postprocessing if needed */
+    if (xs && d==1)
+    { xv1 += d1 * xv; xs = 0; res = 1UL; }
+    else if (!xs && d1==1)
+    { xv += d * xv1; xs = 1; res = 1UL; }
+  }
+
+  if (xs)
+  {
+    *s = -1; *v = xv1; *v1 = xv;
+    return (res ? res : (d==1 ? 1UL : d1));
+  }
+  else
+  {
+    *s = 1; *v = xv; *v1 = xv1;
+    return (res ? res : (d1==1 ? 1UL : d));
+  }
+}
+#else
 ulong
 xgcduu(ulong d, ulong d1, int f, ulong* v, ulong* v1, long *s)
 {
@@ -258,7 +326,7 @@ xgcduu(ulong d, ulong d1, int f, ulong* v, ulong* v1, long *s)
     return (res ? res : (d1==1 ? 1UL : d));
   }
 }
-
+#endif
 ulong
 xxgcduu(ulong d, ulong d1, int f,
         ulong* u, ulong* u1, ulong* v, ulong* v1, long *s)
