@@ -153,7 +153,7 @@ locallog(GEN nf, GEN locs, GEN alpha)
     g = shallowconcat(gel(alpha,1), mkcol(pr_get_gen(pr)));
     v = famat_nfvalrem(nf, alpha, pr, NULL);
     e = shallowconcat(gel(alpha,2), mkcol(gneg(v)));
-    gel(loga, ip) = famat_zlog_pr(nf, g, e, sprk);
+    gel(loga, ip) = famat_zlog_pr(nf, g, e, sprk, NULL);
   }
   sgn = nfeltsign(nf, alpha, moo);
   for (i=1; i<lg(sgn); i++)
