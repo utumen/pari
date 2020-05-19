@@ -1595,6 +1595,9 @@ cleanup_vga(GEN vga, long bitprec)
     if (iscomplex(vi) && gexpo(gsub(imag_i(vi),imag_i(vi1))) < -bitprec+20)
       gel(vga,ind[i]) = mkcomplex(real_i(vi),imag_i(vi1));
    }
+  for (i=1; i< lg(vga); i++)
+    if (iscomplex(gel(vga,i)))
+      gel(vga, i) = mkcomplex(real_i(gel(vga,i)),bestappr(imag_i(gel(vga,i)),int2n(bitprec/2)));
   return vga;
 }
 
@@ -1631,6 +1634,7 @@ gchari_lfun(GEN gc, GEN chi, GEN w)
   vga_r = gadd(vecslice(v_phi, 1, r1), cond_oo);
   vga_c = gadd(vecslice(v_phi, r1+1, r1+r2), v_arg);
   sig = shallowconcat1(mkvec3(vga_r,vga_c,gadd(vga_c,const_vec(r2,gen_1))));
+  /* TODO: remove cleanup when gammamellinv takes ldata*/
   sig = cleanup_vga(sig, bit_accuracy(gchar_get_prec(gc)));
   k = gen_1;
 
