@@ -78,6 +78,14 @@ lfuncreate(GEN data)
   return lfunmisc_to_ldata(data);
 }
 
+GEN
+lfunparams(GEN ldata, long prec)
+{
+  pari_sp av = avma;
+  ldata = ldata_newprec(ldata, prec);
+  return gerepilecopy(av, vecreverse(vecslice(ldata, 3, 5)));
+}
+
 /********************************************************************/
 /**                     Simple constructors                        **/
 /********************************************************************/

@@ -245,6 +245,12 @@ lfunan(le41,10)
 lfunan(2^63+5,10)
 lfunan(2^64+5,10)
 
+lfunparams(lfuncreate(1))
+lfunparams(lfuncreate(ellinit([1,1])))
+lfunparams(lfuncreate(Mod(19,3)))
+
+
+
 \\ zeta(s)*zeta(s-(k-1)), single pole at k if k even >= 4
 f(k) = lfuncreate([n->vector(n,i,sigma(i,k-1)),0,[0,1],k,1,I^k,zeta(k)]);
 exponent(lfun(f(4),5)-zeta(5)*zeta(2))

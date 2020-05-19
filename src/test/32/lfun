@@ -195,6 +195,9 @@ check all formats
 [1, -2, -3, 2, -2, 6, -1, 0, 6, 4]
 [1, -1, 1, 1, -1, -1, -1, -1, 1, 1]
 [1, -1, 0, 1, 1, 0, 0, -1, 0, -1]
+[1, 1, [0]]
+[496, 2, [0, 1]]
+[1, 1, [0]]
 -191
 1/240
 -1/504
@@ -332,4 +335,4 @@ zeta(s)*zeta(s-a)
   ***   at top-level: lfunorderzero([errG,[[1,8]~,[1,2]~]])
   ***                 ^-------------------------------------
   *** lfunorderzero: incorrect type in lfunorderzero [vector-valued] (t_VEC).
-Total time spent: 8020
+Total time spent: 4943
