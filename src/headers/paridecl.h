@@ -5126,6 +5126,7 @@ GEN     permgroupgen(GEN G);
 GEN     permgroupinit(GEN G);
 int     permgroupisin(GEN G, GEN p);
 GEN     permgrouporder(GEN G);
+GEN     permgroupsubgroups(GEN G);
 GEN     permorder(GEN perm);
 long    permsign(GEN perm);
 GEN     permtonum(GEN x);

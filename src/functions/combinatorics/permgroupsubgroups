@@ -1,6 +1,6 @@
-Function: permgrouporder
+Function: permgroupsubgroups
 Section: combinatorics
-C-Name: permgrouporder
+C-Name: permgroupsubgroups
 Prototype: G
-Help: permgrouporder(G): return the order of the permutation group G.
-Doc: return the order of the permutation group $G$.
+Help: permgroupsubgroups(G): return the list of solvable subgroups of G.
+Doc: return the list of solvable subgroups of G.
