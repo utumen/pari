@@ -446,7 +446,7 @@ gchar_mat_dual(GEN mm, long ns, long nc, long r1, long r2, long nm, GEN cm)
 GEN gchar_hnfreduce_shallow(GEN gc, GEN cm, long prec);
 void gchar_snfbasis_shallow(GEN gc, GEN rel);
 void gcharmat_tinverse(GEN gc, GEN m, long prec);
-GEN gcharmatnewprec_shallow(GEN gc, long *prec);
+GEN gcharmatnewprec_shallow(GEN gc, long *precptr);
 
   GEN
 gcharinit(GEN bnf, GEN mod, long prec)
@@ -509,8 +509,7 @@ gcharinit(GEN bnf, GEN mod, long prec)
    m = m0*u
 
    subsequent steps may lead to precision increase, to that
-     we put everything in gc struct
-     and modify it in place.
+     we put everything in gc struct and modify it in place.
 
      A) sets m0
 
@@ -593,7 +592,7 @@ gcharinit(GEN bnf, GEN mod, long prec)
 
 }
 
-/* b) do HNF reductions + LLL + SNF form */
+/* b) do HNF reductions + LLL + SNF form, keep base change u0 */
 GEN
 gchar_hnfreduce_shallow(GEN gc, GEN cm, long prec)
 {
@@ -834,7 +833,7 @@ gchar_get_prec(GEN gc)
 
 /* u0 the base change, return m0 * u0 */
 GEN
-gcharmatnewprec_shallow(GEN gc, long *prec)
+gcharmatnewprec_shallow(GEN gc, long *precptr)
 {
     GEN bnf, m0, u0, sunits, fu, c, emb;
     long k, ns, nc, nf, incrprec=0;
@@ -849,31 +848,31 @@ gcharmatnewprec_shallow(GEN gc, long *prec)
     u0 = gchar_get_u0(gc);
 
     /* TODO: see how to return bnf */
-    if (DEBUGLEVEL) pari_warn(warnprec,"gcharinit",*prec);
+    if (DEBUGLEVEL) pari_warn(warnprec,"gcharinit",*precptr);
     c = getrand();
     /* TODO: we only need nf prec to be increased */
-    bnf = bnfnewprec_shallow(bnf,*prec);
+    bnf = bnfnewprec_shallow(bnf,*precptr);
     setrand(c);
 
 
     /* recompute the nfembedlogs of s-units and fundamental units */
     for(k=1;k<=ns;k++) /* Lambda_S, s-units */
     {
-      emb = nfembedlog(bnf,gel(sunits,k), *prec);
+      emb = nfembedlog(bnf,gel(sunits,k), *precptr);
       if (!emb) { incrprec = 1; break; }
       vaffect_shallow(gel(m0, k), ns+nc, emb);
     }
     for(k=1;k<=nf && !incrprec;k++) /* Lambda_f, fundamental units */
     {
-      emb = nfembedlog(bnf,gel(fu,k), *prec);
+      emb = nfembedlog(bnf,gel(fu,k), *precptr);
       if (!emb) { incrprec = 1; break; }
       vaffect_shallow(gel(m0,ns+k), ns+nc, emb);
     }
 
     if (incrprec)
     {
-      *prec = precdbl(*prec);
-      return  gcharmatnewprec_shallow(gc, prec);
+      *precptr = precdbl(*precptr);
+      return  gcharmatnewprec_shallow(gc, precptr);
     }
 
     gchar_set_bnf(gc, bnf);
