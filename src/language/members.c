@@ -58,7 +58,7 @@ member_f(GEN x)
 GEN
 member_p(GEN x)
 {
-  long t; GEN y = get_nf(x,&t);
+  long t; GEN y = get_nf_tagged(&x,&t);
   if (y)
   {
     if (t == typ_RNF) return rnf_get_ramified_primes(x);
@@ -88,7 +88,7 @@ member_p(GEN x)
 GEN
 member_bid(GEN x)
 {
-  long t; (void)get_nf(x,&t);
+  long t; (void)get_nf_tagged(&x,&t);
   switch(t) {
     case typ_BNR: return bnr_get_bid(x);
     case typ_BIDZ:
@@ -116,7 +116,7 @@ member_bnf(GEN x)
 GEN
 member_nf(GEN x)
 {
-  long t; GEN y = get_nf(x,&t);
+  long t; GEN y = get_nf_tagged(&x,&t);
   if (!y) {
     if (t == typ_RNF) return gel(x,10);
     if (t == typ_ELL && ell_get_type(x) == t_ELL_NF) return ellnf_get_nf(x);
@@ -129,7 +129,7 @@ member_nf(GEN x)
 GEN
 member_zk(GEN x)
 {
-  long t; GEN y = get_nf(x,&t);
+  long t; GEN y = get_nf_tagged(&x,&t);
   if (!y)
   {
     switch(t)
@@ -149,7 +149,7 @@ member_zk(GEN x)
 GEN
 member_disc(GEN x) /* discriminant */
 {
-  long t; GEN y = get_nf(x,&t);
+  long t; GEN y = get_nf_tagged(&x,&t);
   if (!y)
   {
     switch(t)
@@ -167,7 +167,7 @@ member_disc(GEN x) /* discriminant */
 GEN
 member_pol(GEN x) /* polynomial */
 {
-  long t; GEN y = get_nf(x,&t);
+  long t; GEN y = get_nf_tagged(&x,&t);
   if (!y)
   {
     switch(t)
@@ -187,7 +187,7 @@ member_pol(GEN x) /* polynomial */
 GEN
 member_polabs(GEN x)
 {
-  long t; (void)get_nf(x,&t);
+  long t; (void)get_nf_tagged(&x,&t);
   if (t != typ_RNF) member_err("pol",x);
   return rnf_get_polabs(x);
 }
@@ -195,7 +195,7 @@ member_polabs(GEN x)
 GEN
 member_mod(GEN x) /* modulus */
 {
-  long t; (void)get_nf(x,&t);
+  long t; (void)get_nf_tagged(&x,&t);
   switch(t) {
     case typ_GAL: return gal_get_mod(x);
     case typ_BNR: return bnr_get_mod(x);
@@ -223,7 +223,7 @@ member_mod(GEN x) /* modulus */
 GEN
 member_sign(GEN x) /* signature */
 {
-  long t; GEN y = get_nf(x,&t);
+  long t; GEN y = get_nf_tagged(&x,&t);
   if (!y) member_err("sign",x);
   return gel(y,2);
 }
@@ -235,7 +235,7 @@ member_r2(GEN x) { return gel(member_sign(x), 2); }
 GEN
 member_index(GEN x)
 {
-  long t; GEN y = get_nf(x,&t);
+  long t; GEN y = get_nf_tagged(&x,&t);
   if (!y)
   {
     if (t == typ_RNF) return rnf_get_index(x);
@@ -258,7 +258,7 @@ nfmats(GEN x)
 GEN
 member_t2(GEN x) /* T2 matrix */
 {
-  long t; GEN y = nfmats(get_nf(x,&t));
+  long t; GEN y = nfmats(get_nf_tagged(&x,&t));
   if (!y) member_err("t2",x);
   return gram_matrix(gel(y,2));
 }
@@ -266,7 +266,7 @@ member_t2(GEN x) /* T2 matrix */
 GEN
 member_diff(GEN x) /* different */
 {
-  long t; GEN y = nfmats(get_nf(x,&t));
+  long t; GEN y = nfmats(get_nf_tagged(&x,&t));
   if (!y) member_err("diff",x);
   return gel(y,5);
 }
@@ -275,7 +275,7 @@ GEN
 member_codiff(GEN x) /* codifferent */
 {
   long t;
-  GEN T, d, Di, nf = get_nf(x,&t), y = nfmats(nf);
+  GEN T, d, Di, nf = get_nf_tagged(&x,&t), y = nfmats(nf);
   if (!y) member_err("codiff",x);
   T = gel(y,4);
   Di = ZM_inv(T, &d); if (!d) return matid(lg(Di)-1);
@@ -285,7 +285,7 @@ member_codiff(GEN x) /* codifferent */
 GEN
 member_roots(GEN x) /* roots */
 {
-  long t; GEN y = get_nf(x,&t);
+  long t; GEN y = get_nf_tagged(&x,&t);
   if (!y)
   {
     if (t == typ_GAL) return gal_get_roots(x);
@@ -338,12 +338,12 @@ _check_clgp(GEN x, GEN y, long t)
 { GEN c = _member_clgp(x,y,t); checkabgrp(c); return c; }
 GEN
 member_clgp(GEN x)
-{ long t; GEN y = get_bnf(x,&t); return _check_clgp(x,y,t); }
+{ long t; GEN y = get_bnf_tagged(&x,&t); return _check_clgp(x,y,t); }
 
 GEN
 member_reg(GEN x) /* regulator */
 {
-  long t; GEN y = get_bnf(x,&t);
+  long t; GEN y = get_bnf_tagged(&x,&t);
   if (!y)
   {
     if (t == typ_QUA) return gel(x,4);
@@ -357,7 +357,7 @@ member_reg(GEN x) /* regulator */
 GEN
 member_fu(GEN x) /* fundamental units */
 {
-  long t; GEN fu, y = get_bnf(x,&t);
+  long t; GEN fu, y = get_bnf_tagged(&x,&t);
   if (!y)
   {
     switch(t)
@@ -385,7 +385,7 @@ member_fu(GEN x) /* fundamental units */
 GEN
 member_tu(GEN x)
 {
-  long t; GEN bnf = get_bnf(x,&t), res = cgetg(3,t_VEC);
+  long t; GEN bnf = get_bnf_tagged(&x,&t), res = cgetg(3,t_VEC);
   if (!bnf)
   {
     GEN y;
@@ -411,7 +411,7 @@ member_tu(GEN x)
 GEN
 member_zkst(GEN x)
 {
-  long t; (void)get_nf(x,&t);
+  long t; (void)get_nf_tagged(&x,&t);
   switch(t)
   {
     case typ_BIDZ:
@@ -429,7 +429,7 @@ GEN
 member_no(GEN x) /* number of elements of a group (of type clgp) */
 {
   pari_sp av = avma;
-  long t; GEN y = get_bnf(x,&t);
+  long t; GEN y = get_bnf_tagged(&x,&t);
   if (t == typ_ELL) switch(ell_get_type(x))
   {
     case t_ELL_Fp:
@@ -443,7 +443,7 @@ GEN
 member_cyc(GEN x) /* cyclic decomposition (SNF) of a group (of type clgp) */
 {
   pari_sp av = avma;
-  long t; GEN y = get_bnf(x,&t);
+  long t; GEN y = get_bnf_tagged(&x,&t);
   if (t == typ_ELL) switch(ell_get_type(x))
   {
     case t_ELL_Fp:
@@ -459,7 +459,7 @@ GEN
 member_gen(GEN x)
 {
   pari_sp av;
-  long t; GEN y = get_bnf(x,&t);
+  long t; GEN y = get_bnf_tagged(&x,&t);
   switch(t)
   {
     case typ_MODPR: x = get_prid(x);
@@ -475,7 +475,7 @@ member_gen(GEN x)
 GEN
 member_group(GEN x)
 {
-  long t; (void)get_nf(x,&t);
+  long t; (void)get_nf_tagged(&x,&t);
   if (t == typ_GAL) return gal_get_group(x);
   if (t == typ_ELL) return ellgroup0(x, NULL, 1);
   member_err("group",x);
@@ -484,7 +484,7 @@ member_group(GEN x)
 GEN
 member_orders(GEN x)
 {
-  long t; (void)get_nf(x,&t);
+  long t; (void)get_nf_tagged(&x,&t);
   if (t == typ_GAL) return gal_get_orders(x);
   member_err("orders",x);
   return NULL; /* LCOV_EXCL_LINE */

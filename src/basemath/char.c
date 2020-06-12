@@ -288,8 +288,8 @@ chareval(GEN G, GEN chi, GEN x, GEN z)
 {
   pari_sp av = avma;
   GEN nchi, L;
-
-  switch(nftyp(G))
+  long t; (void) get_nf_tagged(&G, &t);
+  switch(t)
   {
     case typ_BNR:
       if (!bnr_coprime(G, x)) return not_coprime(z);

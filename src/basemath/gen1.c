@@ -949,6 +949,22 @@ add_rfrac(GEN x, GEN y)
   return gerepileupto(av, gred_rfrac_simple(n, d));
 }
 
+static GEN
+optag(char *s, GEN x, GEN y)
+{
+  char *t = stack_sprintf("%Ps@_%s%Ps@_",gel(x,1), s, gel(y,1));
+  entree *ep = is_entry(t);
+  GEN fun;
+  if (!ep) pari_err_TYPE2(s, x, y);
+  ep = do_alias(ep);
+  if (!ep->value) pari_err_TYPE2(s, x, y);
+  if (EpVALENCE(ep)==EpVAR)
+    fun = ep->value;
+  else
+    fun = snm_closure(ep, NULL);
+  return closure_callgen2(fun, gel(x,2), gel(y,2));
+}
+
 GEN
 gadd(GEN x, GEN y)
 {
@@ -1028,7 +1044,8 @@ gadd(GEN x, GEN y)
       if (lx == 1) return cgetg(1, t_MAT);
       if (lgcols(y) != lgcols(x)) pari_err_OP("+",x,y);
       return RgM_add(x,y);
-
+    case t_TAG:
+      return optag("+",x,y);
     default: pari_err_TYPE2("+",x,y);
   }
   /* tx != ty */
@@ -1319,7 +1336,7 @@ gsub(GEN x, GEN y)
       if (lgcols(y) != lgcols(x)) pari_err_OP("+",x,y);
       return RgM_sub(x,y);
     }
-    case t_RFRAC: case t_SER: break;
+    case t_RFRAC: case t_SER: case t_TAG: break;
 
     default: pari_err_TYPE2("+",x,y);
   }
@@ -1886,7 +1903,8 @@ gmul(GEN x, GEN y)
         z[i] = x[yi];
       }
       return z;
-
+    case t_TAG:
+      return optag("*",x,y);
     default:
       pari_err_TYPE2("*",x,y);
   }
@@ -2224,6 +2242,8 @@ gsqr(GEN x)
         z[i] = x[xi];
       }
       return z;
+    case t_TAG:
+      return optag("*",x,x);
   }
   pari_err_TYPE2("*",x,x);
   return NULL; /* LCOV_EXCL_LINE */
@@ -3197,4 +3217,10 @@ ginv(GEN x)
   }
   pari_err_TYPE("inverse",x);
   return NULL; /* LCOV_EXCL_LINE */
+}
+
+GEN
+gtag(const char *s, GEN y)
+{
+  retmktag(strtoGENstr(s), gcopy(y));
 }

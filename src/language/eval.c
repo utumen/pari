@@ -1519,11 +1519,29 @@ closure_eval(GEN C)
         }
       }
       break;
+    case OCchecktag:
+    {
+      entree *ep = (entree *) operand;
+      GEN z = var[s_var.n-1].value;
+      if (typ(z)==t_TAG)
+      {
+        if (!strcmp(ep->name, GSTR(gel(z,1))))
+          var[s_var.n-1].value = gel(z,2);
+        else if (typ(gel(st,sp-1))==t_CLOSURE && !gequal(C,gel(st,sp-1)))
+        {
+          return0(closure_callgen1(gel(st,sp-1),z));
+          goto endeval;
+        } else
+          pari_err_TYPE(ep->name,z);
+      }
+      sp--;
+      break;
+    }
     case OCcheckuserargs:
       for (j=0; j<operand; j++)
         if (var[s_var.n-operand+j].flag==DEFAULT_VAL)
           pari_err(e_MISC,"missing mandatory argument"
-                   " '%s' in user function",get_arg_name(C,j+1));
+              " '%s' in user function",get_arg_name(C,j+1));
       break;
     case OCcheckargs:
       for (j=sp-1;operand;operand>>=1UL,j--)
@@ -2656,6 +2674,12 @@ closure_disassemble(GEN C)
     case OClock:
       pari_printf("lock\t\t%ld\n",operand);
       break;
+    case OCchecktag:
+      {
+        entree *ep = (entree *)operand;
+        pari_printf("checktag\t%s\n",ep->name);
+        break;
+      }
     }
   }
 }
@@ -2735,6 +2759,7 @@ opcode_need_relink(op_code opcode)
   case OCcallint:
   case OCcallvoid:
   case OCcowvardyn:
+  case OCchecktag:
     return 1;
   }
   return 0;

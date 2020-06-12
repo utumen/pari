@@ -17,6 +17,7 @@ BEGINEXTERN
 typedef enum {Gvoid, Gsmall, Gvec, Gvar, Ggen, Gclosure, Gusmall} Gtype;
 
 typedef enum {OCexportvar='!',OCunexportvar,OCsetref,OClock,OCpackargs,
+              OCchecktag,
               OCbitprecreal='@',
               OCpushlong,OCpushgnil,OCpushgen,OCpushreal,OCpushstoi,OCpushvar,
               OCpop,

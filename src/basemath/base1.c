@@ -54,6 +54,8 @@ checkrnf(GEN rnf)
 GEN
 checkbnf_i(GEN X)
 {
+  if (typ(X) == t_TAG && tagequal(X, "bnf"))
+    return checkbnf_i(gel(X,2));
   if (typ(X) == t_VEC)
     switch (lg(X))
     {
@@ -69,6 +71,8 @@ checkbnf_i(GEN X)
 GEN
 checknf_i(GEN X)
 {
+  if (typ(X)==t_TAG && (tagequal(X, "nf") || tagequal(X, "bnf")))
+    return checknf_i(gel(X,2));
   if (typ(X)==t_VEC)
     switch(lg(X))
     {
@@ -189,6 +193,8 @@ get_bnf(GEN x, long *t)
   {
     case t_POL: *t = typ_POL;  return NULL;
     case t_QUAD: *t = typ_Q  ; return NULL;
+    case t_TAG: if (tagequal(x,"bnf")) return get_bnf(gel(x,2), t);
+                break;
     case t_VEC:
       switch(lg(x))
       {
@@ -219,6 +225,15 @@ get_bnf(GEN x, long *t)
       break;
   }
   *t = typ_NULL; return NULL;
+}
+
+GEN
+get_bnf_tagged(GEN *x, long *t)
+{
+  if (typ(*x) == t_TAG)
+    if (tagequal(*x,"bnf") || tagequal(*x,"bnr"))
+      *x = gel(*x, 2);
+  return get_bnf(*x, t);
 }
 
 GEN
@@ -263,6 +278,15 @@ get_nf(GEN x, long *t)
       break;
   }
   *t = typ_NULL; return NULL;
+}
+
+GEN
+get_nf_tagged(GEN *x, long *t)
+{
+  if (typ(*x) == t_TAG)
+    if (tagequal(*x,"nf") || tagequal(*x,"bnf") || tagequal(*x,"bnr"))
+      *x = gel(*x, 2);
+  return get_nf(*x, t);
 }
 
 long
@@ -2139,6 +2163,13 @@ nfinitall(GEN x, long flag, long prec)
   if (checkrnf_i(x)) return rnf_build_nfabs(x, prec);
   nfinit_basic(&S, x);
   nf = nfinit_complete(&S, flag, prec);
+  if (flag&nf_TAG)
+  {
+    if (flag&nf_ORIG)
+      gel(nf,1) = mktag(strtoGENstr("nf"),gel(nf,1));
+    else
+      nf = mktag(strtoGENstr("nf"),nf);
+  }
   return gerepilecopy(av, nf);
 }
 
@@ -2155,9 +2186,9 @@ nfinit0(GEN x, long flag,long prec)
   switch(flag)
   {
     case 0:
-    case 1: return nfinitall(x,0,prec);
-    case 2: case 4: return nfinitall(x,nf_RED,prec);
-    case 3: case 5: return nfinitall(x,nf_RED|nf_ORIG,prec);
+    case 1: return nfinitall(x,nf_TAG,prec);
+    case 2: case 4: return nfinitall(x,nf_RED|nf_TAG,prec);
+    case 3: case 5: return nfinitall(x,nf_RED|nf_ORIG|nf_TAG,prec);
     default: pari_err_FLAG("nfinit");
   }
   return NULL; /* LCOV_EXCL_LINE */
@@ -2193,8 +2224,9 @@ nfnewprec_shallow(GEN nf, long prec)
 GEN
 nfnewprec(GEN nf, long prec)
 {
+  long t; (void) get_nf_tagged(&nf, &t);
   GEN z;
-  switch(nftyp(nf))
+  switch(t)
   {
     default: pari_err_TYPE("nfnewprec", nf);
     case typ_BNF: z = bnfnewprec(nf,prec); break;

@@ -63,6 +63,10 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
   do { GEN _v = cgetg(3, t_POLMOD);\
        gel(_v,1) = (y);\
        gel(_v,2) = (x); return _v; } while(0)
+#define retmktag(x,y)\
+  do { GEN _v = cgetg(3, t_TAG);\
+       gel(_v,1) = (x);\
+       gel(_v,2) = (y); return _v; } while(0)
 #define retmkvec(x)\
   do { GEN _v = cgetg(2, t_VEC);\
        gel(_v,1) = (x); return _v; } while(0)
@@ -215,6 +219,8 @@ cgetc(long l) { retmkcomplex(cgetr(l), cgetr(l)); }
 INLINE GEN
 mkquad(GEN n, GEN x, GEN y) { GEN v = cgetg(4, t_QUAD);
   gel(v,1) = n; gel(v,2) = x; gel(v,3) = y; return v; }
+INLINE GEN
+mktag(GEN x, GEN y) { retmktag(x,y); }
 /* vecsmall */
 INLINE GEN
 mkvecsmall(long x) { GEN v = cgetg(2, t_VECSMALL); v[1] = x; return v; }
@@ -891,6 +897,9 @@ RgV_isin_i(GEN v, GEN x, long n)
 }
 INLINE long
 RgV_isin(GEN v, GEN x) { return RgV_isin_i(v, x, lg(v)-1); }
+
+INLINE int
+tagequal(GEN x, const char *s) { return !strcmp(GSTR(gel(x,1)),s); }
 
 /********************************************************************/
 /**                                                                **/

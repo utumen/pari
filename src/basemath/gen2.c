@@ -1093,6 +1093,8 @@ gequal(GEN x, GEN y)
         return closure_identical(x,y);
       case t_INFINITY:
         return gequal(gel(x,1),gel(y,1));
+      case t_TAG:
+        return gequal(gel(x,1),gel(y,1)) && gequal(gel(x,2),gel(y,2));
     }
   if (is_noncalc_t(tx) || is_noncalc_t(ty)) return 0;
   if (tx == t_INT && !signe(x)) return gequal0(y);
@@ -1806,6 +1808,23 @@ ZV_pvalrem(GEN x, GEN p, GEN *px) { return gen_pvalrem(x,p,px, 1); }
 /*                                                                 */
 /*******************************************************************/
 
+static GEN
+optag1(char *s, GEN x)
+{
+  char *t = stack_sprintf("%s%Ps@_",s,gel(x,1));
+  entree *ep = is_entry(t);
+  GEN fun;
+  if (!ep) pari_err_TYPE(s, x);
+  ep = do_alias(ep);
+  if (!ep->value) pari_err_TYPE(s, x);
+  if (EpVALENCE(ep)==EpVAR)
+    fun = ep->value;
+  else
+    fun = snm_closure(ep, NULL);
+  return closure_callgen1(fun, gel(x,2));
+}
+
+
 GEN
 gneg(GEN x)
 {
@@ -1868,6 +1887,7 @@ gneg(GEN x)
     case t_COL: return RgC_neg(x);
     case t_MAT: return RgM_neg(x);
     case t_INFINITY: return inf_get_sign(x) == 1? mkmoo(): mkoo();
+    case t_TAG: return optag1("-",x);
     default:
       pari_err_TYPE("gneg",x);
       return NULL; /* LCOV_EXCL_LINE */
@@ -1933,6 +1953,10 @@ gneg_i(GEN x)
       y = cgetg(3, t_RFRAC);
       gel(y,1) = gneg_i(gel(x,1));
       gel(y,2) = gel(x,2); break;
+
+    case t_TAG:
+      y = optag1("-",x);
+      break;
 
     default:
       pari_err_TYPE("gneg_i",x);

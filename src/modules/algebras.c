@@ -717,7 +717,7 @@ algcenter(GEN al)
 {
   checkalg(al);
   if (alg_type(al)==al_TABLE) return algtablecenter(al);
-  return alg_get_center(al);
+  retmktag(strtoGENstr("nf"),alg_get_center(al));
 }
 
 /* Only in positive characteristic. Assumes that al is semisimple. */
@@ -3280,7 +3280,7 @@ nfgrunwaldwang(GEN nf0, GEN Lpr, GEN Ld, GEN pl, long var)
   long t, w, i, vnf;
 
   if (var < 0) var = 0;
-  nf = get_nf(nf0,&t);
+  nf = get_nf_tagged(&nf0,&t);
   if (!nf) pari_err_TYPE("nfgrunwaldwang",nf0);
   vnf = nf_get_varn(nf);
   if (varncmp(var, vnf) >= 0)
@@ -3989,8 +3989,8 @@ alg_hilbert(GEN nf, GEN a, GEN b, long v, long maxord)
 GEN
 alginit(GEN A, GEN B, long v, long maxord)
 {
-  long w;
-  switch(nftyp(A))
+  long w, t; (void) get_nf_tagged(&A, &t);
+  switch(t)
   {
     case typ_NF:
       if (v<0) v=0;

@@ -85,7 +85,8 @@ enum {
   nf_RED = 8,
   nf_PARTIALFACT = 16,
   nf_ROUND2 = 64, /* obsolete */
-  nf_GEN_IF_PRINCIPAL = 512
+  nf_GEN_IF_PRINCIPAL = 512,
+  nf_TAG = 1024
 };
 
 enum {

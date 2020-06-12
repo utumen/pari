@@ -39,7 +39,7 @@ void
 pari_init_parser(void)
 {
   long i;
-  const char *opname[]={"_||_", "_&&_", "_===_", "_==_", "_!=_", "_>=_", "_>_", "_<=_", "_<_", "_-_","_+_","_<<_", "_>>_", "_%_", "_\\/_", "_\\_", "_/_", "_*_","_^_","__","_--","_++","_-=_", "_+=_", "_<<=_", "_>>=_", "_%=_", "_\\/=_", "_\\=_", "_/=_", "_*=_","+_","-_","!_","_!","_'_","_~","[_.._]","[_|_<-_,_]","[_|_<-_,_;_]","%","%#","#_",""};
+  const char *opname[]={"_||_", "_&&_", "_===_", "_==_", "_!=_", "_>=_", "_>_", "_<=_", "_<_","_@_","_-_","_+_","_<<_", "_>>_", "_%_", "_\\/_", "_\\_", "_/_", "_*_","_^_","__","_--","_++","_-=_", "_+=_", "_<<=_", "_>>=_", "_%=_", "_\\/=_", "_\\=_", "_/=_", "_*=_","+_","-_","!_","_!","_'_","_~","[_.._]","[_|_<-_,_]","[_|_<-_,_;_]","%","%#","#_",""};
 
   pari_stack_init(&s_node,sizeof(*pari_tree),(void **)&pari_tree);
   pari_stack_alloc(&s_node,OPnboperator);
@@ -203,4 +203,11 @@ newfunc(CSTtype t, struct node_loc *func, long args, long code,
   return newnode(Fassign,name,newnode(Flambda,args,code,loc),loc);
 }
 
-
+static long
+newmember(struct node_loc *func, long args,  struct node_loc *arg, long code, struct node_loc *loc)
+{
+  long name=newnode(Fentry,newconst(CSTmember,func),-1,func);
+  return newnode(Fassign,name,
+                 newnode(Fnamed, name,
+                         newnode(Flambda,args,code,loc),loc),loc);
+}

@@ -1,0 +1,10 @@
+   output = 2 (prettyprint)
+[17, 19]
+Point(4,6)
+Point(-1,-2)
+Point(-2,-2)
+11
+5
+bnfinit(x^2 + 23)
+[3, [3], [[2, 0; 0, 1]]]
+Total time spent: 1

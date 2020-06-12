@@ -74,6 +74,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 %left '!' '~' '[' DERIV
 %left '\''
 %left '.'
+%right '@'
 %left "++" "--"
 %left '('
 %left ':'
@@ -161,6 +162,7 @@ expr: KINTEGER %prec INT  {$$=newintnode(&@1);}
     | expr '>'   expr  {$$=newopcall(OPg,$1,$3,&@$);}
     | expr "<="  expr  {$$=newopcall(OPle,$1,$3,&@$);}
     | expr '<'   expr  {$$=newopcall(OPl,$1,$3,&@$);}
+    | expr '@'   expr  {$$=newopcall(OPtag,$1,$3,&@$);}
     | expr '-'   expr  {$$=newopcall(OPs,$1,$3,&@$);}
     | expr '+'   expr  {$$=newopcall(OPp,$1,$3,&@$);}
     | expr "<<"  expr  {$$=newopcall(OPsl,$1,$3,&@$);}
@@ -243,7 +245,7 @@ memberid: expr '.' KENTRY {$$=newnode(Ffunction,newconst(CSTmember,&@3),$1,&@$);
 definition: KENTRY '(' listarg ')' '=' seq %prec DEFFUNC
                                    {$$=newfunc(CSTentry,&@1,$3,$6,&@$);}
           | expr '.' KENTRY '=' seq %prec DEFFUNC
-                                   {$$=newfunc(CSTmember,&@3,newnode(Findarg,$1,-1,&@1),$5,&@$);}
+                                   {$$=newmember(&@3,$1,&@1,$5,&@$);}
           | lvalue "->" seq              {$$=newnode(Flambda, $1,$3,&@$);}
           | '(' listarg ")->" seq        {$$=newnode(Flambda, $2,$4,&@$);}
 ;

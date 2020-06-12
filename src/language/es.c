@@ -2127,6 +2127,12 @@ dbg(GEN x, long nb, long bl)
       blancs(bl); pari_printf("1st component = ");
       dbg(gel(x,1),nb,bl);
       break;
+    case t_TAG:
+      blancs(bl); pari_printf("1st component = ");
+      dbg(gel(x,1),nb,bl);
+      blancs(bl); pari_printf("2nd component = ");
+      dbg(gel(x,2),nb,bl);
+      break;
 
     case t_MAT:
     {
@@ -2720,6 +2726,22 @@ print_gcoef(GEN g, long i, long j, pariout_t *T, pari_str *S)
     bruti(gij, T, S);
 }
 
+static GEN
+optagfun1(char *s, GEN x)
+{
+  char *t = stack_sprintf("%s(%Ps@_)",s,gel(x,1));
+  entree *ep = is_entry(t);
+  GEN fun;
+  if (!ep) return NULL;
+  ep = do_alias(ep);
+  if (!ep->value) return NULL;
+  if (EpVALENCE(ep)==EpVAR)
+    fun = ep->value;
+  else
+    fun = snm_closure(ep, NULL);
+  return closure_callgen1(fun, gel(x,2));
+}
+
 static void
 bruti_intern(GEN g, pariout_t *T, pari_str *S, int addsign)
 {
@@ -2906,6 +2928,23 @@ bruti_intern(GEN g, pariout_t *T, pari_str *S, int addsign)
       }
       break;
     case t_INFINITY: str_puts(S, inf_get_sign(g) == 1? "+oo": "-oo");
+      break;
+    case t_TAG:
+      if (T->prettyp!=f_RAW)
+      {
+        GEN z = optagfun1("Str",g);
+        if (z)
+        {
+          if (typ(z)==t_STR)
+            str_puts(S, GSTR(z));
+          else
+            bruti(z,T,S);
+          break;
+        }
+      }
+      str_puts(S,GSTR(gel(g,1)));
+      str_putc(S,'@');
+      bruti(gel(g,2),T,S);
       break;
 
     case t_MAT:

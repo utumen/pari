@@ -2077,7 +2077,7 @@ compileseq(long n, int mode, long flag)
 static void
 compilenode(long n, int mode, long flag)
 {
-  long x,y;
+  long x,y,name=-1;
 #ifdef STACK_CHECK
   if (PARI_stack_limit && (void*) &x <= PARI_stack_limit)
     pari_err(e_MISC, "expression nested too deeply");
@@ -2236,12 +2236,16 @@ compilenode(long n, int mode, long flag)
   case Fcall:
     compilecall(n,mode,NULL);
     return;
+  case Fnamed:
+    name = tree[n].x;
+    n = tree[n].y; /* FALL THROUGH */
+    x = tree[n].x; y = tree[n].y;
   case Flambda:
     {
       pari_sp ltop=avma;
       struct codepos pos;
       GEN arg=listtogen(x,Flistarg);
-      long nb, lgarg, nbmvar, dovararg=0, gap;
+      long nb, lgarg, nbmvar, dovararg=0, gap, tag=-1;
       long strict = GP_DATA->strictargs;
       GEN vep = cgetg_copy(arg, &lgarg);
       GEN text=cgetg(3,t_VEC);
@@ -2253,6 +2257,16 @@ compilenode(long n, int mode, long flag)
       nbmvar = nblex;
       ctxmvar(nbmvar);
       nb = lgarg-1;
+      if (nb==1)
+      {
+        long a = arg[1];
+        if (tree[a].f==Ffunction && tree[a].x==OPtag)
+        {
+          a=tree[a].y;
+          tag = tree[a].x;
+          arg[1]=tree[a].y;
+        }
+      }
       if (nb)
       {
         long i;
@@ -2289,7 +2303,7 @@ compilenode(long n, int mode, long flag)
               op_push(OCpushgen, data_push(getclosure(&lpos,nbmvar)),a);
             }
             op_push(OCdefaultarg,-nb+i-1,a);
-          } else if (f==Findarg)
+          } else if (f==Findarg || name >= 0)
             op_push(OCsetref, -nb+i-1, a);
           localvars[s_lvar.n-nb+i-1].ep=(entree*)vep[i];
         }
@@ -2297,6 +2311,11 @@ compilenode(long n, int mode, long flag)
       if (strict)
         op_push(OCcheckuserargs,nb,x);
       dbgstart=tree[y].str;
+      if (tag>=0)
+      {
+        compilenode(name,mode,flag);
+        op_push(OCchecktag,(long)getentry(tag),tag);
+      }
       if (y>=0 && tree[y].f!=Fnoarg)
         compilenode(y,Ggen,FLsurvive|FLreturn);
       else
@@ -2663,6 +2682,10 @@ optimizenode(long n)
   case Flambda:
     optimizenode(y);
     tree[n].flags=COsafelex|COsafedyn;
+    return;
+  case Fnamed:
+    optimizenode(y);
+    tree[n].flags=tree[y].flags;
     return;
   case Ftag:
     optimizenode(x);

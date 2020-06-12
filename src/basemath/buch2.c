@@ -3423,7 +3423,7 @@ bnfinit0(GEN P, long flag, GEN data, long prec)
     default: pari_err_FLAG("bnfinit");
       return NULL; /* LCOV_EXCL_LINE */
   }
-  return Buchall_param(P, c1, c2, relpid, fl, prec);
+  retmktag(strtoGENstr("bnf"),Buchall_param(P, c1, c2, relpid, fl, prec));
 }
 GEN
 Buchall(GEN P, long flag, long prec)

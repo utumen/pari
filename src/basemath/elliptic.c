@@ -553,7 +553,8 @@ chk_p(GEN p, GEN p2)
 static int
 fix_nftype(GEN *pp)
 {
-  switch(nftyp(*pp))
+  long t; (void) get_nf_tagged(pp, &t);
+  switch(t)
   {
     case typ_NF: case typ_BNF: break;
     case typ_BNR:*pp = bnr_get_bnf(*pp); break;
@@ -588,7 +589,7 @@ base_ring(GEN x, GEN *pp, long *prec)
     case t_FFELT:
       p = *pp;
       break;
-    case t_VEC:
+    case t_VEC: case t_TAG:
       t = t_VEC; p = *pp;
       if (fix_nftype(&p)) break;
     default:

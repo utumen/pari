@@ -2179,8 +2179,10 @@ GEN     factoredpolred(GEN x, GEN fa);
 GEN     factoredpolred2(GEN x, GEN fa);
 GEN     galoisapply(GEN nf, GEN aut, GEN x);
 GEN     get_bnf(GEN x, long *t);
+GEN     get_bnf_tagged(GEN *x, long *t);
 GEN     get_bnfpol(GEN x, GEN *bnf, GEN *nf);
 GEN     get_nf(GEN x, long *t);
+GEN     get_nf_tagged(GEN *x, long *t);
 GEN     get_nfpol(GEN x, GEN *nf);
 GEN     get_prid(GEN x);
 GEN     idealfrobenius(GEN nf, GEN gal, GEN pr);
@@ -3623,6 +3625,7 @@ GEN     Qdivii(GEN x1, GEN x2);
 GEN     Qdiviu(GEN x, ulong y);
 GEN     Qdivis(GEN x, long y);
 GEN     ser_normalize(GEN x);
+GEN     gtag(const char *s, GEN b);
 
 /* gen2.c */
 
@@ -5853,6 +5856,7 @@ INLINE GEN    rnf_get_ramified_primes(GEN rnf);
 INLINE GEN    rnf_get_zk(GEN nf);
 INLINE GEN    rnf_get_nfzk(GEN rnf);
 INLINE long   rnf_get_varn(GEN rnf);
+INLINE int    tagequal(GEN x, const char *s);
 INLINE ulong  upr_norm(GEN pr);
 INLINE GEN    znstar_get_N(GEN G);
 INLINE GEN    znstar_get_conreycyc(GEN G);

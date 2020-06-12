@@ -181,5 +181,6 @@ enum {
   t_VECSMALL= 22,
   t_CLOSURE = 23,
   t_ERROR   = 24,
-  t_INFINITY= 25
+  t_INFINITY= 25,
+  t_TAG     = 26
 };

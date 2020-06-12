@@ -358,7 +358,7 @@ bnr_subgroup_sanitize(GEN *pbnr, GEN *pH)
 {
   GEN D, cnd, mod, cyc, bnr = *pbnr, H = *pH;
 
-  if (nftyp(bnr)==typ_BNF) bnr = Buchray(bnr, gen_1, nf_INIT);
+  if (nftyp(bnr)!=typ_BNR) bnr = Buchray(checkbnf(bnr), gen_1, nf_INIT);
   else checkbnr(bnr);
   cyc = bnr_get_cyc(bnr);
   if (!H) mod = cyc_get_expo(cyc);
@@ -562,6 +562,8 @@ bnrclassno0(GEN A, GEN B, GEN C)
   pari_sp av = avma;
   GEN h, H = NULL;
   /* adapted from ABC_to_bnr, avoid costly bnrinit if possible */
+  if (typ(A) == t_TAG && tagequal(A,"bnf"))
+    A = gel(A,2);
   if (typ(A) == t_VEC)
     switch(lg(A))
     {
@@ -1501,6 +1503,8 @@ bnrchar_primitive_raw(GEN bnr, GEN bnrc, GEN chi)
 GEN
 ABC_to_bnr(GEN A, GEN B, GEN C, GEN *H, int gen)
 {
+  if (typ(A) == t_TAG && tagequal(A,"bnf"))
+    A = gel(A,2);
   if (typ(A) == t_VEC)
     switch(lg(A))
     {

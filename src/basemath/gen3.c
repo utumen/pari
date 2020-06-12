@@ -4235,7 +4235,7 @@ simplify_shallow(GEN x)
       if (typ(z) != t_POL) return gdiv(gel(y,1), z);
       gel(y,2) = z; return y;
 
-    case t_VEC: case t_COL: case t_MAT:
+    case t_VEC: case t_COL: case t_MAT: case t_TAG:
       y = cgetg_copy(x, &lx);
       for (i=1; i<lx; i++) gel(y,i) = simplify_shallow(gel(x,i));
       return y;

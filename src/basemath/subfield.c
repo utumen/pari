@@ -1093,16 +1093,19 @@ twoembequation(GEN pol, GEN fa, GEN lambda)
 static void
 subfields_cleanup(GEN* nf, GEN* pol, long* n, GEN* fa)
 {
+  long t = typ(*nf);
   *fa = NULL;
-  if (typ(*nf) != t_VEC && typ(*nf) != t_POL) pari_err_TYPE("subfields_cleanup", *nf);
-  if (typ(*nf) == t_VEC && lg(*nf) == 3)
+  if (t != t_VEC && t != t_TAG && t != t_POL)
+    pari_err_TYPE("subfields_cleanup", *nf);
+  if (t == t_VEC && lg(*nf) == 3)
   {
     *fa = gel(*nf,2);
     *nf = gel(*nf,1);
     if (typ(*fa)!=t_MAT || lg(*fa)!=3)
       pari_err_TYPE("subfields_cleanup [fa should be a factorisation matrix]", *fa);
   }
-  if (typ(*nf) == t_POL)
+  t = typ(*nf);
+  if (t == t_POL)
   {
     *pol = *nf;
     *nf = NULL;

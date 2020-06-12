@@ -110,6 +110,7 @@ type_name(long t)
     case t_CLOSURE: s="t_CLOSURE"; break;
     case t_ERROR:   s="t_ERROR";   break;
     case t_INFINITY:s="t_INFINITY";break;
+    case t_TAG:     s="t_TAG";     break;
     default: pari_err_BUG("type"); s = NULL; /* LCOV_EXCL_LINE */
   }
   return s;

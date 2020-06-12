@@ -1,0 +1,5 @@
+Function: _@_
+Help: x@y: tag y with x
+Section: symbolic_operators
+C-Name: gtag
+Prototype: rG
