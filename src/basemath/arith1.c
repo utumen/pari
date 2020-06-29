@@ -2698,24 +2698,20 @@ chinese1_coprime_Z(GEN x) {return gen_chinese(x,chinese1_coprime_Z_aux);}
 /*********************************************************************/
 
 /* xa, ya = t_VECSMALL */
-GEN
-ZV_producttree(GEN xa)
+static GEN
+ZV_producttree_scheme(GEN xa, GEN s)
 {
   long n = lg(xa)-1;
   long m = n==1 ? 1: expu(n-1)+1;
   GEN T = cgetg(m+1, t_VEC), t;
-  long i, j, k;
-  t = cgetg(((n+1)>>1)+1, t_VEC);
+  long i, j, k, ls = lg(s);
+  t = cgetg(ls, t_VEC);
   if (typ(xa)==t_VECSMALL)
-  {
-    for (j=1, k=1; k<n; j++, k+=2)
-      gel(t, j) = muluu(xa[k], xa[k+1]);
-    if (k==n) gel(t, j) = utoi(xa[k]);
-  } else {
-    for (j=1, k=1; k<n; j++, k+=2)
-      gel(t, j) = mulii(gel(xa,k), gel(xa,k+1));
-    if (k==n) gel(t, j) = icopy(gel(xa,k));
-  }
+    for (j=1, k=1; j<ls; k+=s[j++])
+      gel(t, j) = s[j] == 1 ? utoi(xa[k]): muluu(xa[k], xa[k+1]);
+  else
+    for (j=1, k=1; j<ls; k+=s[j++])
+      gel(t, j) = s[j] == 1 ? icopy(gel(xa,k)): mulii(gel(xa,k), gel(xa,k+1));
   gel(T,1) = t;
   for (i=2; i<=m; i++)
   {
@@ -2730,9 +2726,15 @@ ZV_producttree(GEN xa)
   return T;
 }
 
-/* return [A mod P[i], i=1..#P], T = ZV_producttree(P) */
 GEN
-Z_ZV_mod_tree(GEN A, GEN P, GEN T)
+ZV_producttree(GEN xa)
+{
+  return ZV_producttree_scheme(xa, producttree_scheme(lg(xa)-1));
+}
+
+/* return [A mod P[i], i=1..#P], T = ZV_producttree(P) */
+static GEN
+Z_ZV_mod_tree_scheme(GEN A, GEN P, GEN T, GEN s)
 {
   long i,j,k;
   long m = lg(T)-1, n = lg(P)-1;
@@ -2754,16 +2756,15 @@ Z_ZV_mod_tree(GEN A, GEN P, GEN T)
     gel(Tp, i) = t;
   }
   {
-    GEN u = gel(T, i+1);
     GEN v = gel(Tp, i+1);
-    long l = lg(u)-1;
+    long ls = lg(s);
     if (typ(P)==t_VECSMALL)
     {
       GEN R = cgetg(n+1, t_VECSMALL);
-      for (j=1, k=1; j<=l; j++, k+=2)
+      for (j=1, k=1; j<ls; k+=s[j++])
       {
         uel(R,k) = umodiu(gel(v, j), P[k]);
-        if (k < n)
+        if (s[j]==2)
           uel(R,k+1) = umodiu(gel(v, j), P[k+1]);
       }
       return R;
@@ -2771,10 +2772,10 @@ Z_ZV_mod_tree(GEN A, GEN P, GEN T)
     else
     {
       GEN R = cgetg(n+1, t_VEC);
-      for (j=1, k=1; j<=l; j++, k+=2)
+      for (j=1, k=1; j<ls; k+=s[j++])
       {
         gel(R,k) = modii(gel(v, j), gel(P,k));
-        if (k < n)
+        if (s[j]==2)
           gel(R,k+1) = modii(gel(v, j), gel(P,k+1));
       }
       return R;
@@ -2782,35 +2783,45 @@ Z_ZV_mod_tree(GEN A, GEN P, GEN T)
   }
 }
 
-/* T = ZV_producttree(P), R = ZV_chinesetree(P,T) */
 GEN
-ZV_chinese_tree(GEN A, GEN P, GEN T, GEN R)
+Z_ZV_mod_tree(GEN A, GEN P, GEN T)
 {
-  long m = lg(T)-1, n = lg(A)-1;
-  long i,j,k;
+  return Z_ZV_mod_tree_scheme(A, P, T, producttree_scheme(lg(P)-1));
+}
+
+/* T = ZV_producttree(P), R = ZV_chinesetree(P,T) */
+static GEN
+ZV_chinese_tree_scheme(GEN A, GEN P, GEN T, GEN R, GEN s)
+{
+  long m = lg(T)-1;
+  long i, j, k, ls = lg(s);
   GEN Tp = cgetg(m+1, t_VEC);
   GEN M = gel(T, 1);
   GEN t = cgetg(lg(M), t_VEC);
   if (typ(P)==t_VECSMALL)
   {
-    for (j=1, k=1; k<n; j++, k+=2)
-    {
-      pari_sp av = avma;
-      GEN a = mului(A[k], gel(R,k)), b = mului(A[k+1], gel(R,k+1));
-      GEN tj = modii(addii(mului(P[k],b), mului(P[k+1],a)), gel(M,j));
-      gel(t, j) = gerepileuptoint(av, tj);
-    }
-    if (k==n) gel(t, j) = modii(mului(A[k], gel(R,k)), gel(M, j));
+    for (j=1, k=1; j<ls; k+=s[j++])
+      if (s[j]==2)
+      {
+        pari_sp av = avma;
+        GEN a = mului(A[k], gel(R,k)), b = mului(A[k+1], gel(R,k+1));
+        GEN tj = modii(addii(mului(P[k],b), mului(P[k+1],a)), gel(M,j));
+        gel(t, j) = gerepileuptoint(av, tj);
+      }
+      else
+        gel(t, j) = modii(mului(A[k], gel(R,k)), gel(M, j));
   } else
   {
-    for (j=1, k=1; k<n; j++, k+=2)
-    {
-      pari_sp av = avma;
-      GEN a = mulii(gel(A,k), gel(R,k)), b = mulii(gel(A,k+1), gel(R,k+1));
-      GEN tj = modii(addii(mulii(gel(P,k),b), mulii(gel(P,k+1),a)), gel(M,j));
-      gel(t, j) = gerepileuptoint(av, tj);
-    }
-    if (k==n) gel(t, j) = modii(mulii(gel(A,k), gel(R,k)), gel(M, j));
+    for (j=1, k=1; j<ls; k+=s[j++])
+      if (s[j]==2)
+      {
+        pari_sp av = avma;
+        GEN a = mulii(gel(A,k), gel(R,k)), b = mulii(gel(A,k+1), gel(R,k+1));
+        GEN tj = modii(addii(mulii(gel(P,k),b), mulii(gel(P,k+1),a)), gel(M,j));
+        gel(t, j) = gerepileuptoint(av, tj);
+      }
+      else
+        gel(t, j) = modii(mulii(gel(A,k), gel(R,k)), gel(M, j));
   }
   gel(Tp, 1) = t;
   for (i=2; i<=m; i++)
@@ -2825,10 +2836,15 @@ ZV_chinese_tree(GEN A, GEN P, GEN T, GEN R)
       gel(t, j) = gerepileuptoint(av, modii(addii(mulii(gel(u, k), gel(v, k+1)),
             mulii(gel(u, k+1), gel(v, k))), gel(M, j)));
     }
-    if (k==n) gel(t, j) = gel(v, k);
     gel(Tp, i) = t;
   }
   return gmael(Tp,m,1);
+}
+
+GEN
+ZV_chinese_tree(GEN A, GEN P, GEN T, GEN R)
+{
+  return ZV_chinese_tree_scheme(A, P, T, R, producttree_scheme(lg(P)-1));
 }
 
 static GEN
