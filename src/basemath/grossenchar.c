@@ -458,10 +458,24 @@ gcharinit(GEN bnf, GEN mod, long prec)
   GEN m, m_inv, m0, u0;
   long n, k, r1, r2, ns, nc, nf, nm;
   long order;
-  long bitprec = prec2nbits(prec), incrprec;
+  int incrprec;
+  long bitprec = prec2nbits(prec), nfprec = prec + 1;
+
+  /* note on precision:
+
+     - prec = precision asked by user
+            = precision of parameters = m_inv
+            = precision of evaluation of small chars
+
+     - nfprec = internal bnf precision used for
+       the embedding matrix m
+       nfprec = prec + log(h*reg) + log( |u0|_1 ) + invprec
+              = prec + extraprec
+
+  */
 
   /* impose that we have fundamental units */
-  bnf = bnfinit0(bnf, 1, NULL, prec);
+  bnf = bnfinit0(bnf, 1, NULL, nfprec);
 
   /* Dirichlet group + make sure mod contains archimedean places */
   mod = check_mod_factored(bnf,mod,NULL,&fa2,&archp,NULL);
@@ -529,7 +543,7 @@ gcharinit(GEN bnf, GEN mod, long prec)
     incrprec = 0;
     for(k=1;k<=ns;k++) /* Lambda_S, s-units */
     {
-      logx = gchar_nflog(bnf,zm,S,gel(sunits,k),prec);
+      logx = gchar_nflog(bnf,zm,S,gel(sunits,k),nfprec);
       if (!logx) { incrprec = 1; break; }
       gel(m, k) = logx;
     }
@@ -541,9 +555,9 @@ gcharinit(GEN bnf, GEN mod, long prec)
     }
     if (incrprec)
     {
-      prec = precdbl(prec);
-      bitprec = prec2nbits(prec);
-      bnf = bnfnewprec_shallow(bnf,prec); /* TODO only increase nf prec */
+      nfprec = precdbl(nfprec);
+      bitprec = prec2nbits(nfprec);
+      bnf = bnfnewprec_shallow(bnf, nfprec);
     }
   }
   for(k=1;k<=nc;k++) /* Gamma, structure of (Z/m)* */
@@ -553,7 +567,7 @@ gcharinit(GEN bnf, GEN mod, long prec)
     gel(m, ns+nf+k) = C;
   }
   /* zeta, root of unity */
-  gel(m, ns+nf+nc+1) = gchar_nflog(bnf,zm,S,z,prec);
+  gel(m, ns+nf+nc+1) = gchar_nflog(bnf,zm,S,z,nfprec);
   shallow_clean_rat(gel(m, ns+nf+nc+1), 1, nm, stoi(order), bitprec);
   for(k=1;k<=r2;k++) /* embed Z^r_2 */
   {
@@ -570,9 +584,20 @@ gcharinit(GEN bnf, GEN mod, long prec)
   m_inv = gen_0;
 
   /* only m and m_inv depend on precision and are recomputed under gcharnewprec. */
-  gc = mkvecn(GC_LENGTH, m_inv, bnf, zm, S, valS, mkvec2(sunits,fu),
-           mkvec2(mkvecsmall4(0,0,0,0),mkvecsmall4(ns,nc,r1+r2,r2)),
-           cyc, mkvec3(rel, U, Ui), m0, u0);
+  gc = mkvecn(GC_LENGTH,
+              m_inv, /* internal basis */
+              bnf,
+              zm,    /* Zk/mod, nc components */
+              S,     /* generators of clgp, ns components */
+              valS,
+              mkvec2(sunits,fu),
+              mkvec3(mkvecsmall3(prec,prec,nfprec), /* prec, evalprec, nfprec */
+                     mkvecsmall4(0,0,0,0), /* ntors, nfree, nalg */
+                     mkvecsmall4(ns,nc,r1+r2,r2)),
+              cyc, /* reduced components */
+              mkvec3(rel, U, Ui), /* internal / SNF base change */
+              m0,                 /* embeddings of units */
+              u0);                /* m_inv = (m0 u0)~^-1 */
 
 
   /* B) do HNF reductions + LLL (may increase precision) */
@@ -594,7 +619,7 @@ gcharinit(GEN bnf, GEN mod, long prec)
 
 /* b) do HNF reductions + LLL + SNF form, keep base change u0 */
 GEN
-gchar_hnfreduce_shallow(GEN gc, GEN cm, long prec)
+gchar_hnfreduce_shallow(GEN gc, GEN cm, long nfprec)
 {
     GEN bnf, u, u0, m, m0;
     long order, r1, r2, ns, nc, n, nf, nm, ncm = 0;
@@ -640,7 +665,7 @@ gchar_hnfreduce_shallow(GEN gc, GEN cm, long prec)
     {
       GEN v, Nargs;
       /* reduce on Norm arguments */
-      v = cm_select(bnf, cm, prec);
+      v = cm_select(bnf, cm, nfprec);
       if (DEBUGLEVEL>2) { pari_printf("cm_select ->"); outmat(v); }
       ncm = nbrows(v);
       gchar_set_u0(gc, u0);
@@ -650,11 +675,11 @@ gchar_hnfreduce_shallow(GEN gc, GEN cm, long prec)
         Nargs = gmul(v, rowslice(m, nc+ns+r1+r2+1, nm));
         if (DEBUGLEVEL>2) { pari_printf("Nargs ->"); outmat(Nargs); }
         Nargs = grndtoi(gmulgs(Nargs, 2 * order), &e);
-        if (e < prec+10)
+        if (e < nfprec+10)
           break;
         if (DEBUGLEVEL>1) { pari_printf("cm select: doubling prec"); }
-        prec = precdbl(prec);
-        m = gcharmatnewprec_shallow(gc, &prec);
+        nfprec = precdbl(nfprec);
+        m = gcharmatnewprec_shallow(gc, &nfprec);
       }
       if (DEBUGLEVEL>2) { pari_printf("rounded Nargs ->"); outmat(Nargs); }
       u = hnf_block(Nargs, 0, ncm, ns+nc, r1+2*r2-1);
@@ -674,9 +699,9 @@ gchar_hnfreduce_shallow(GEN gc, GEN cm, long prec)
          u = lll_block(m, ns+nc,r1+2*r2, ns+nc, r1+r2-1);
          if (u)
            break;
-         prec = precdbl(prec);
+         nfprec = precdbl(nfprec);
          /* recompute m0 * u0 to higher prec */
-         m = gcharmatnewprec_shallow(gc, &prec);
+         m = gcharmatnewprec_shallow(gc, &nfprec);
       }
       u0 = gmul(u0, u); m = gmul(m, u);
     }
@@ -726,13 +751,16 @@ gchar_snfbasis_shallow(GEN gc, GEN rel)
 }
 
 
-/* c) transpose inverse + clean rationals */
+/* c) transpose inverse + clean rationals.
+ *    prec = target prec */
 void
 gcharmat_tinverse(GEN gc, GEN m, long prec)
 {
   GEN bnf, m_inv;
-  long k, n, r1, r2, ns, nc, ncm, nm, bitprec_target = prec2nbits(prec);
-  long bitprec = prec2nbits(prec);
+  long k, n, r1, r2, ns, nc, ncm, nm, nfprec, bitprec, bitprec_target;
+  bitprec_target = prec2nbits(prec);
+  nfprec = gchar_get_nfprec(gc);
+  bitprec = prec2nbits(nfprec);
 
   bnf = gchar_get_bnf(gc);
   nf_get_sign(bnf_get_nf(bnf), &r1, &r2);
@@ -779,9 +807,9 @@ gcharmat_tinverse(GEN gc, GEN m, long prec)
         break;
     }
 
-    prec = precdbl(prec);
+    nfprec = precdbl(nfprec);
     /* recompute m0 * u0 to higher prec */
-    m = gcharmatnewprec_shallow(gc, &prec);
+    m = gcharmatnewprec_shallow(gc, &nfprec);
   }
 
   /* clean rationals */
@@ -825,15 +853,9 @@ vaffect_shallow(GEN x, long i0, GEN y)
     gel(x, i+i0) = gel(y, i);
 }
 
-long
-gchar_get_prec(GEN gc)
-{
-  return nf_get_prec(bnf_get_nf(gchar_get_bnf(gc)));
-}
-
-/* u0 the base change, return m0 * u0 */
+/* u0 the base change, returns m0 * u0 */
 GEN
-gcharmatnewprec_shallow(GEN gc, long *precptr)
+gcharmatnewprec_shallow(GEN gc, long *nfprecptr)
 {
     GEN bnf, m0, u0, sunits, fu, c, emb;
     long k, ns, nc, nf, incrprec=0;
@@ -848,34 +870,35 @@ gcharmatnewprec_shallow(GEN gc, long *precptr)
     u0 = gchar_get_u0(gc);
 
     /* TODO: see how to return bnf */
-    if (DEBUGLEVEL) pari_warn(warnprec,"gcharinit",*precptr);
+    if (DEBUGLEVEL) pari_warn(warnprec,"gcharinit",*nfprecptr);
     c = getrand();
     /* TODO: we only need nf prec to be increased */
-    bnf = bnfnewprec_shallow(bnf,*precptr);
+    bnf = bnfnewprec_shallow(bnf,*nfprecptr);
     setrand(c);
 
 
     /* recompute the nfembedlogs of s-units and fundamental units */
     for(k=1;k<=ns;k++) /* Lambda_S, s-units */
     {
-      emb = nfembedlog(bnf,gel(sunits,k), *precptr);
+      emb = nfembedlog(bnf,gel(sunits,k), *nfprecptr);
       if (!emb) { incrprec = 1; break; }
       vaffect_shallow(gel(m0, k), ns+nc, emb);
     }
     for(k=1;k<=nf && !incrprec;k++) /* Lambda_f, fundamental units */
     {
-      emb = nfembedlog(bnf,gel(fu,k), *precptr);
+      emb = nfembedlog(bnf,gel(fu,k), *nfprecptr);
       if (!emb) { incrprec = 1; break; }
       vaffect_shallow(gel(m0,ns+k), ns+nc, emb);
     }
 
     if (incrprec)
     {
-      *precptr = precdbl(*precptr);
-      return  gcharmatnewprec_shallow(gc, precptr);
+      *nfprecptr = precdbl(*nfprecptr);
+      return  gcharmatnewprec_shallow(gc, nfprecptr);
     }
 
     gchar_set_bnf(gc, bnf);
+    gchar_set_nfprec(gc, *nfprecptr);
     gchar_set_m0(gc, m0); /* no need, shallow */
 
     return gmul(m0, u0);
@@ -886,10 +909,16 @@ gcharnewprec(GEN gc, long prec)
 {
   pari_sp av = avma;
   GEN m;
+  long prec0, nfprec;
+  prec0 = gchar_get_prec(gc);
+  nfprec = gchar_get_nfprec(gc);
+
+  nfprec += (prec - prec0);
+  gchar_set_prec(gc, prec);
 
   /* recompute only bnf and m */
   gc = gcopy(gc);
-  m = gcharmatnewprec_shallow(gc, &prec);
+  m = gcharmatnewprec_shallow(gc, &nfprec);
   if (DEBUGLEVEL>2) { pari_printf("m0*u0 recomputed ->"); outmat(m); }
   gcharmat_tinverse(gc, m, prec);
 
@@ -910,9 +939,10 @@ is_gchar_group(GEN gc)
   return (typ(gc) == t_VEC
       &&  lg(gc) == GC_LENGTH + 1
       &&  typ(gel(gc, 7)) == t_VEC
-      &&  lg(gel(gc, 7)) == 3
+      &&  lg(gel(gc, 7)) == 4
       &&  typ(gmael(gc, 7, 1))  == t_VECSMALL
       &&  typ(gmael(gc, 7, 2))  == t_VECSMALL
+      &&  typ(gmael(gc, 7, 3))  == t_VECSMALL
       &&  (checkbnf_i(gchar_get_bnf(gc))  != NULL)
       );
 }
@@ -993,7 +1023,10 @@ gchar_algebraic(GEN gc)
   w = gdivgs(gmodgs(w, 2),2);
   alg_basis = matconcat(mkvec2(alg_basis, w));
 
-  basis = matconcat(mkmat22(tors_basis, gen_0, gen_0, alg_basis));
+  if (lg(tors_basis)>1)
+    basis = matconcat(mkmat22(tors_basis, gen_0, gen_0, alg_basis));
+  else
+    basis = alg_basis;
 
   basis = matconcat(mkcol2(basis,normchar));
   return gerepilecopy(av, basis);
