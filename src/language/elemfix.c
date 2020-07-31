@@ -136,6 +136,21 @@ logr(GEN x, GEN L2, GEN tab1, GEN tab2)
 /* VATB128 = 2^128*[1,2,5,15] */
 /* VCSB128 = 2^128*[1,2,20,30,120,360,720] */
 
+/*
+addiifix: mp_limb_t mpn_add_n(mp_limb_t *RES, const mp_limb_t *x, const mp_limb_t *y, mp_size_t n)
+subiifix: mp_limb_t mpn_sub_n(mp_limb_t *RES, const mp_limb_t *x, const mp_limb_t *y, mp_size_t n)
+mulisfix: mp_limb_t mpn_mul_1(mp_limb_t *RES, const mp_limb_t *x, mp_size_t n, mp_limb_t y)
+muliifix: void mpn_mul_n(mp_limb_t *RES, const mp_limb_t *x, const mp_limb_t *y, mp_size_t n)
+sqrifix: void mpn_sqr(mp_limb_t *RES, const mp_limb_t *x, mp_size_t n)
+mulisaddfix: mp_lim_t mpn_addmul_1(mp_limb_t *RES, const mp_limb_t *x, mp_size_t n, mp_limb_t y)
+diviifix: void mpn_tdiv_qr(mp_limb_t *QUO, mp_limb_t *REM, mp_size_t qxn, const mp_limb_t *x, mp_size_t nn, const mp_limb_t *y, mp_size_t dn)
+(e.g., nn = 2*n, dn = n, qxn = 0; MSB of divisor nonzero)
+divisfix: mp_limb_t mpn_divrem_1(mp_limb_t *RES, mp_size_t qxn, mp_limb_t *x, mp_size_t n, mp_limb_t y)
+shiftlfix: mp_limb_t mpn_lshift(mp_limb_t *RES, const mp_limb_t *x, mp_size_t n, unsigned int count)
+shiftrfix: mp_limb_t mpn_rshift(mp_limb_t *RES, const mp_limb_t *x, mp_size_t n, unsigned int count) 
+*/
+
+
 GEN
 atanhspecfix(GEN x, GEN VATB128)
 {
