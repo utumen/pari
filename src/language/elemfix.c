@@ -136,20 +136,6 @@ logr(GEN x, GEN L2, GEN tab1, GEN tab2)
 /* VATB128 = 2^128*[1,2,5,15] */
 /* VCSB128 = 2^128*[1,2,20,30,120,360,720] */
 
-/*
-addiifix: mp_limb_t mpn_add_n(mp_limb_t *RES, const mp_limb_t *x, const mp_limb_t *y, mp_size_t n)
-subiifix: mp_limb_t mpn_sub_n(mp_limb_t *RES, const mp_limb_t *x, const mp_limb_t *y, mp_size_t n)
-mulisfix: mp_limb_t mpn_mul_1(mp_limb_t *RES, const mp_limb_t *x, mp_size_t n, mp_limb_t y)
-muliifix: void mpn_mul_n(mp_limb_t *RES, const mp_limb_t *x, const mp_limb_t *y, mp_size_t n)
-sqrifix: void mpn_sqr(mp_limb_t *RES, const mp_limb_t *x, mp_size_t n)
-mulisaddfix: mp_lim_t mpn_addmul_1(mp_limb_t *RES, const mp_limb_t *x, mp_size_t n, mp_limb_t y)
-diviifix: void mpn_tdiv_qr(mp_limb_t *QUO, mp_limb_t *REM, mp_size_t qxn, const mp_limb_t *x, mp_size_t nn, const mp_limb_t *y, mp_size_t dn)
-(e.g., nn = 2*n, dn = n, qxn = 0; MSB of divisor nonzero)
-divisfix: mp_limb_t mpn_divrem_1(mp_limb_t *RES, mp_size_t qxn, mp_limb_t *x, mp_size_t n, mp_limb_t y)
-shiftlfix: mp_limb_t mpn_lshift(mp_limb_t *RES, const mp_limb_t *x, mp_size_t n, unsigned int count)
-shiftrfix: mp_limb_t mpn_rshift(mp_limb_t *RES, const mp_limb_t *x, mp_size_t n, unsigned int count) 
-*/
-
 
 GEN
 atanhspecfix(GEN x, GEN VATB128)
@@ -244,3 +230,154 @@ atanarb(GEN x, long bit)
   return gerepileupto(ltop, Y);
 }
 
+/*
+
+addiifix: mp_limb_t mpn_add_n(mp_limb_t *RES, const mp_limb_t *x, const mp_limb_t *y, mp_size_t n)
+subiifix: mp_limb_t mpn_sub_n(mp_limb_t *RES, const mp_limb_t *x, const mp_limb_t *y, mp_size_t n)
+mulisfix: mp_limb_t mpn_mul_1(mp_limb_t *RES, const mp_limb_t *x, mp_size_t n, mp_limb_t y)
+muliifix: void mpn_mul_n(mp_limb_t *RES, const mp_limb_t *x, const mp_limb_t *y, mp_size_t n)
+sqrifix: void mpn_sqr(mp_limb_t *RES, const mp_limb_t *x, mp_size_t n)
+mulisaddfix: mp_lim_t mpn_addmul_1(mp_limb_t *RES, const mp_limb_t *x, mp_size_t n, mp_limb_t y)
+diviifix: void mpn_tdiv_qr(mp_limb_t *QUO, mp_limb_t *REM, mp_size_t qxn, const mp_limb_t *x, mp_size_t nn, const mp_limb_t *y, mp_size_t dn)
+(e.g., nn = 2*n, dn = n, qxn = 0; MSB of divisor nonzero)
+divisfix: mp_limb_t mpn_divrem_1(mp_limb_t *RES, mp_size_t qxn, mp_limb_t *x, mp_size_t n, mp_limb_t y)
+shiftlfix: mp_limb_t mpn_lshift(mp_limb_t *RES, const mp_limb_t *x, mp_size_t n, unsigned int count)
+shiftrfix: mp_limb_t mpn_rshift(mp_limb_t *RES, const mp_limb_t *x, mp_size_t n, unsigned int count) 
+
+*/
+
+GEN
+logr128fix(GEN x, GEN VATB128, GEN L2, GEN tab1, GEN tab2)
+{
+  pari_sp ltop = avma;
+  GEN S = gen_0, y, z, gi;
+  long e, i;
+  x = gtofp(x, 4);
+  if (signe(x) <= 0) pari_err(e_MISC, "x <= 0 in logrfix");
+  e = expo(x); if (e > 0) { x = shiftr(x, -e); S = mulsi(e, L2); }
+  x = floorr(shiftr(subrs(x, 1), 128));
+  y = shifti(x, 11); gi = shifti(y, -128); i = itos(gi);
+  if (i)
+  {
+    x = divis(subii(y, shifti(gi, 128)), 2048 + i);
+    S = addii(S, gel(tab1, i));
+  }
+  y = shifti(x, 22); gi = shifti(y, -128); i = itos(gi);
+  if (i)
+  {
+    x = divis(subii(y, shifti(gi, 128)), 4194304 + i);
+    S = addii(S, gel(tab2, i));
+  }
+  z = atanhspecfix(divii(shifti(x, 128), addii(x, gel(VATB128, 2))), VATB128);
+  S = shiftr(gtofp(addii(S, shifti(z, 1)), 4), -128);
+  return gerepileupto(ltop, S);
+}
+
+/* Use directly mpn_xxx programs */
+
+#define LIMBS(x)  ((mp_limb_t *)((x)+2))
+#define FGEN GEN
+/* An FGEN is a t_INT [z[0], z[1], z[2], z[3],..., z[n + 2]] corresponding
+   to the real number z[n+2] + [z[n+1],...,z[2]]/2^(64*n).
+   z[1] is set to positive sign and lg, not lgefint and correct sign.
+   Present implementation assumes GMP kernel and 64 bit word */
+
+static GEN
+cgetf(long n)
+{ GEN z = cgeti(n + 3); z[1] = evallgefint(n + 3) | evalsigne(1); return z; }
+
+FGEN
+rtofix(GEN x, mp_size_t n)
+{
+  GEN z = cgetf(n);
+  long e = expo(x), lx = lg(x), i;
+  if (e < 0)
+  {
+    long e64 = (-e - 1) & 63L, co = (-e - 1) >> 6;
+    for (i = 2; i <= n + 1 - co; i++) z[n + 3 - i - co] = i >= lx ? 0 : x[i];
+    if (e64) (void)mpn_rshift(LIMBS(z), LIMBS(z), n - co, e64);
+    for (i = n + 2 - co; i <= n + 2; i++) z[i] = 0;
+  }
+  else
+  {
+    if (e > 62) pari_err(e_MISC, "overflow in rtofix");
+    for (i = 2; i <= n + 1; i++) z[n + 3 - i] = i >= lx ? 0 : x[i];
+    z[n + 2] = (ulong)mpn_lshift(LIMBS(z), LIMBS(z), n, e + 1);
+  }
+  return z;
+}
+
+/* Warning z[1] is destroyed. No matter since not used in fix instructions. */
+
+GEN
+fixtor(FGEN z, mp_size_t n)
+{
+  GEN x;
+  long i;
+  for (i = n + 2; i >= 2; i--) if (z[i]) break;
+  if (i == 1) { z[1] = evallgefint(2) || evalsigne(0); }
+  else z[1] = evallgefint(i + 1) | evalsigne(1);
+  x = cgetr(z[n + 2] ? n + 3 : n + 2);
+  affir(z, x); return shiftr(x, -(n << 6));
+}
+
+/* No overflow check in arithmetic functions. */
+
+FGEN
+addrrfix(FGEN x, FGEN y, mp_size_t n)
+{
+  FGEN z = cgeti(n + 2);
+  ulong hi = (ulong)mpn_add_n(LIMBS(z), LIMBS(x), LIMBS(y), n);
+  z[1] = x[1] + y[1] + hi; return z;
+}
+
+FGEN
+mulrsfix(FGEN x, ulong a, mp_size_t n)
+{
+  FGEN z = cgeti(n + 2);
+  long hi = mpn_mul_1(LIMBS(z), LIMBS(x), n, (mp_limb_t)a);
+  z[1] = a * (ulong)z[1] + hi;
+  return z;
+}
+
+FGEN
+mulrrfix(FGEN x, FGEN y, mp_size_t n)
+{
+  FGEN tmp = cgeti(2 * n + 3), z = cgeti(n + 2);
+  long i;
+  mpn_mul_n(LIMBS(tmp), LIMBS(x), LIMBS(y), n + 1);
+  for (i = 2; i <= n + 1; i++) z[i] = tmp[i + n - 1];
+  z[1] = tmp[2 * n + 1];
+  if (tmp[2 * n + 2]) pari_err(e_MISC, "overflow in mulrrfix");
+  return z;
+}
+
+FGEN
+sqrrfix(FGEN x, mp_size_t n)
+{
+  FGEN tmp = cgeti(2 * n + 3), z = cgeti(n + 2);
+  long i;
+  mpn_sqr(LIMBS(tmp), LIMBS(x), n + 1);
+  for (i = 2; i <= n + 1; i++) z[i] = tmp[i + n - 1];
+  z[1] = tmp[2 * n + 1];
+  if (tmp[2 * n + 2]) pari_err(e_MISC, "overflow in sqrrfix");
+  return z;
+}
+
+FGEN
+divrsfix(FGEN x, ulong a, mp_size_t n)
+{
+  FGEN z = cgeti(n + 3);
+  (void)mpn_divrem_1(LIMBS(z), 0, LIMBS(x), n + 1, (mp_limb_t)a);
+  z[1] = z[n + 2]; setlg(z, n + 2); return z;
+}
+
+#if 0
+FGEN
+shiftrfix(FGEN x, ulong sh, mp_size_t n)
+{
+  FGEN z = cgeti(n + 3);
+  unsigned int sh64 = sh & 63L;
+  ulong co = sh >> 6;
+  if (sh64) (void)mpn_rshift(LIMBS(z), LIMBS(x), n, sh64);
+#endif
