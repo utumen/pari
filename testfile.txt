@@ -1,0 +1,13 @@
+install(rtofix,GL);
+install(fixtor,GL);
+install(addrrfix,GGL);
+install(addrsfix,GLL);
+install(subrsfix,GLL);
+install(mulrsfix,GLL);
+install(mulrsaddfix,vGGLL);
+install(mulrrfix,GGL);
+install(sqrrfix,GL);
+install(divrsfix,GLL);
+install(shiftrrfix,GLL);
+install(shiftrlfix,GLL);
+install(divrrfix,GGL);
