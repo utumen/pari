@@ -1,8 +1,13 @@
 Function: bnfcertify
 Section: number_fields
 C-Name: bnfcertify0
-Prototype: lGD0,L,
-Help: bnfcertify(bnf,{flag = 0}): certify the correctness (i.e. remove the GRH) of the bnf data output by bnfinit. If flag is present, only certify that the class group is a quotient of the one computed in bnf (much simpler in general).
+Prototype: lGD0,G,D&
+Help: bnfcertify(bnf,{flag=0},{&B}): certify the correctness (i.e. remove the
+ GRH) of the bnf data output by bnfinit. If flag=1, only certify that
+ the class group is a quotient of the one computed in bnf (much simpler in
+ general); if flag=2, only certify that the class group is isomorphic to the
+ computed one. Set B to an upper bound for the ratio of the computed regulator
+ and the correct regulator.
 Doc: $\var{bnf}$ being as output by
  \kbd{bnfinit}, checks whether the result is correct, i.e.~whether it is
  possible to remove the assumption of the Generalized Riemann
@@ -20,13 +25,29 @@ Doc: $\var{bnf}$ being as output by
  %3 = 1
  @eprog
 
- If flag is present, only certify that the class group is a quotient of the
- one computed in bnf (much simpler in general); likewise, the computed units
- may form a subgroup of the full unit group. In this variant, the units are
- no longer needed:
+ If~$\fl=1$, only certify that the class group is a quotient of the
+ one computed in \var{bnf} (much simpler in general); likewise, the computed
+ units may form a subgroup of the full unit group. In this variant, the units
+ are no longer needed:
  \bprog
  ? K = bnfinit(x^3+2^2^3+1); bnfcertify(K, 1)
  %4 = 1
  @eprog
+ If~$\fl=2$, only certify that the class group is isomorphic to the computed
+ one.
+ The argument~$\fl$ is also allowed to be a~\typ{VEC} of primes, in which case
+ the behavior is as in with~$\fl=2$ but in addition, certify that the unit group
+ is $p$-saturated at all~$p$ in the supplied vector.
+ \bprog
+ ? K = bnfinit(x^3+2^2^3+1,1); bnfcertify(K, [31])
+ %5 = 1
+ @eprog
 
-Variant: Also available is  \fun{GEN}{bnfcertify}{GEN bnf} ($\fl=0$).
+ If~\var{B} is present, set it to an upper bound for the ratio of the computed
+ regulator and the correct regulator. This is useless when~$\fl=0$.
+ \bprog
+ ? K = bnfinit(x^3+2^2^3+1,1); bnfcertify(K, 2, &B); B
+ %6 = 55
+ @eprog
+
+Variant: Also available is  \fun{long}{bnfcertify}{GEN bnf} ($\fl=0$).

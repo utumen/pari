@@ -2807,7 +2807,7 @@ GEN     bnrmap(GEN A, GEN B);
 GEN     bnrsurjection(GEN bnr1, GEN bnr2);
 GEN     bnfnarrow(GEN bnf);
 long    bnfcertify(GEN bnf);
-long    bnfcertify0(GEN bnf, long flag);
+long    bnfcertify0(GEN bnf, GEN flag_or_list, GEN* ptbound);
 GEN     decodemodule(GEN nf, GEN fa);
 GEN     discrayabslist(GEN bnf,GEN listes);
 GEN     discrayabslistarch(GEN bnf, GEN arch, ulong bound);

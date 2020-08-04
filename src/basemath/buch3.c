@@ -1185,18 +1185,26 @@ init_bad(struct check_pr *S, GEN nf, GEN gen)
 }
 
 long
-bnfcertify0(GEN bnf, long flag)
+bnfcertify0(GEN bnf, GEN flag_or_list, GEN* ptbound)
 {
   pari_sp av = avma;
-  long N;
-  GEN nf, cyc, B, U;
-  ulong bound, p;
+  long N, flag;
+  GEN nf, cyc, B, U, L = NULL;
+  ulong bound = 0, p;
   struct check_pr S;
   forprime_t T;
 
   bnf = checkbnf(bnf);
   nf = bnf_get_nf(bnf);
   N = nf_get_degree(nf); if (N==1) return 1;
+  if (typ(flag_or_list)==t_INT)
+    flag = itos(flag_or_list);
+  else
+  {
+    flag = 2;
+    L = ZV_to_zv(flag_or_list); /* TODO: allow large primes? doc: only small primes allowed? */
+  }
+  if (flag<0 || flag>2) pari_err_FLAG("bnfcertify0");
   B = zimmertbound(nf_get_disc(nf), N, nf_get_r2(nf));
   if (is_bigint(B))
     pari_warn(warner,"Zimmert's bound is large (%Ps), certification will take a long time", B);
@@ -1213,8 +1221,10 @@ bnfcertify0(GEN bnf, long flag)
     err_printf("  Testing primes <= %Ps\n", B);
   }
   bnftestprimes(bnf, B);
-  if (flag) return 1;
+  if (flag==1 && !ptbound) return 1;
 
+  /* FIXME flag=2 without ptbound does not need the units but needs S */
+  /* Do we actually need the units in fully expanded form? */
   U = bnf_build_units(bnf);
   cyc = bnf_get_cyc(bnf);
   S.w = bnf_get_tuN(bnf);
@@ -1225,30 +1235,46 @@ bnfcertify0(GEN bnf, long flag)
   init_bad(&S, nf, bnf_get_gen(bnf));
 
   B = bound_unit_index(bnf, S.fu);
-  if (DEBUGLEVEL)
+  if (!flag)
   {
-    err_printf("PHASE 2 [UNITS/RELATIONS]: are all primes good ?\n");
-    err_printf("  Testing primes <= %Ps\n", B);
+    if (DEBUGLEVEL)
+    {
+      err_printf("PHASE 2 [UNITS/RELATIONS]: are all primes good ?\n");
+      err_printf("  Testing primes <= %Ps\n", B);
+    }
+    bound = itou_or_0(B);
+    if (!bound) pari_err_OVERFLOW("bnfcertify [too many primes to check]");
+    if (u_forprime_init(&T, 2, bound))
+      while ( (p = u_forprime_next(&T)) ) check_prime(p, nf, &S);
+    B = gen_1;
   }
-  bound = itou_or_0(B);
-  if (!bound) pari_err_OVERFLOW("bnfcertify [too many primes to check]");
-  if (u_forprime_init(&T, 2, bound))
-    while ( (p = u_forprime_next(&T)) ) check_prime(p, nf, &S);
-  if (lg(cyc) > 1)
+  if (flag != 1 && lg(cyc) > 1)
   {
     GEN f = Z_factor(cyc_get_expo(cyc)), P = gel(f,1);
     long i;
     if (DEBUGLEVEL>1) err_printf("  Primes dividing h(K)\n\n");
     for (i = lg(P)-1; i; i--)
     {
-      p = itou(gel(P,i)); if (p <= bound) break;
+      p = itou(gel(P,i)); if (!flag && p <= bound) break;
       check_prime(p, nf, &S);
     }
+  }
+  if (L)
+  {
+    long i;
+    for(i=1; i<lg(L); i++)
+      if (cmpui(L[i],B)<0) check_prime(L[i], nf, &S);
+  }
+  if (ptbound)
+  {
+    *ptbound = B;
+    gerepileall(av, 1, ptbound);
+    return 1;
   }
   return gc_long(av,1);
 }
 long
-bnfcertify(GEN bnf) { return bnfcertify0(bnf, 0); }
+bnfcertify(GEN bnf) { return bnfcertify0(bnf, gen_0, NULL); }
 
 /*******************************************************************/
 /*                                                                 */
