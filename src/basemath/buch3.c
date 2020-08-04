@@ -1202,7 +1202,7 @@ bnfcertify0(GEN bnf, GEN flag_or_list, GEN* ptbound)
   else
   {
     flag = 2;
-    L = ZV_to_zv(flag_or_list); /* TODO: allow large primes? */
+    L = ZV_to_zv(flag_or_list);
   }
   if (flag<0 || flag>2) pari_err_FLAG("bnfcertify0");
   B = zimmertbound(nf_get_disc(nf), N, nf_get_r2(nf));
@@ -1223,8 +1223,7 @@ bnfcertify0(GEN bnf, GEN flag_or_list, GEN* ptbound)
   bnftestprimes(bnf, B);
   if (flag==1 && !ptbound) return 1;
 
-  /* FIXME flag=2 without ptbound does not need the units but needs S */
-  /* Do we actually need the units in fully expanded form? */
+  /* FIXME Do we actually need the units in fully expanded form? */
   U = bnf_build_units(bnf);
   cyc = bnf_get_cyc(bnf);
   S.w = bnf_get_tuN(bnf);
