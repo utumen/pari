@@ -1202,7 +1202,7 @@ bnfcertify0(GEN bnf, GEN flag_or_list, GEN* ptbound)
   else
   {
     flag = 2;
-    L = ZV_to_zv(flag_or_list); /* TODO: allow large primes? doc: only small primes allowed? */
+    L = ZV_to_zv(flag_or_list); /* TODO: allow large primes? */
   }
   if (flag<0 || flag>2) pari_err_FLAG("bnfcertify0");
   B = zimmertbound(nf_get_disc(nf), N, nf_get_r2(nf));

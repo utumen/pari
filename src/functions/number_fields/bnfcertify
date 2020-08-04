@@ -38,6 +38,9 @@ Doc: $\var{bnf}$ being as output by
  The argument~$\fl$ is also allowed to be a~\typ{VEC} of primes, in which case
  the behavior is as in with~$\fl=2$ but in addition, certify that the unit group
  is $p$-saturated at all~$p$ in the supplied vector.
+ Currently only primes~$p<2^{63}$ are supported, and certification may fail
+ for large primes~$p$ due to a lack of suitable small auxiliary primes used in
+ the certification.
  \bprog
  ? K = bnfinit(x^3+2^2^3+1,1); bnfcertify(K, [31])
  %5 = 1
