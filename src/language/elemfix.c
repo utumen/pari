@@ -714,6 +714,26 @@ div11fix(F1GEN x, F1GEN y, mp_size_t n)
   setlg(QUO, n + 3); setlgefint(QUO, n + 3); return QUO;
 }
 
+F0GEN
+div01fix(F0GEN x, F1GEN y, mp_size_t n)
+{
+  F1GEN NUM, REM;
+  F0GEN QUO;
+  long i, j = 0;
+  for (i = n + 2; i >= 2; i--) if (y[i]) { j = i; break; }
+  if (!j) pari_err(e_MISC, "division by zero in div11fix");
+  for (i = n + 1; i >= j + 2; i--)
+    if (x[i]) pari_err(e_MISC, "overflow in div11fix");
+  if (j <= n && x[j + 1] >= y[j]) pari_err(e_MISC, "overflow in div11fix");
+  NUM = cgetf0(n + j - 2);
+  for (i = 2; i <= n + 1; i++) NUM[i] = 0;
+  for (i = n + 2; i <= n + j - 1; i++) NUM[i] = x[i - n];
+  QUO = cgetf0(n + 1); QUO[n + 2] = 0; REM = cgetf1(j - 2);
+  mpn_tdiv_qr(LIMBS(QUO), LIMBS(REM), 0, LIMBS(NUM), n + j - 2, LIMBS(y), j - 1);
+  if (QUO[n + 2]) pari_err(e_MISC, "bug in div01fix");
+  setlg(QUO, n + 2); setlgefint(QUO, n + 2); return QUO;
+}
+
 /* 0 <= X <= 2^(-4), n limbs */
 F0GEN
 atanhalgo1(F0GEN X, ulong N, mp_size_t n)
@@ -812,7 +832,7 @@ makelogtabs(mp_size_t n)
 }
 
 F1GEN
-logrfix(GEN x, mp_size_t n, GEN TABS, long *ptsgn)
+log1fix(GEN x, mp_size_t n, GEN TABS, long *ptsgn)
 {
   F0GEN S, X, Y, Z;
   F0GEN L2 = gel(TABS, 1), tab1 = gel(TABS, 2), tab2 = gel(TABS, 3);
@@ -825,8 +845,7 @@ logrfix(GEN x, mp_size_t n, GEN TABS, long *ptsgn)
   if (e > 0) x = shiftr(x, -e);
   else if (e < 0) { e = -e; x = shiftr(invr(x), -e); sgn = -1; }
   S = NULL; *ptsgn = sgn;
-  X = rto1fix(x, n); X[n + 2] = 0;
-  Y = cgetf0(n);
+  X = rto0fix(x, n); Y = cgetf0(n);
   i = (ulong)mpn_lshift(LIMBS(Y), LIMBS(X), n, r1);
   if (i)
   { S = gel(tab1, i); (void)mpn_divrem_1(LIMBS(X), 0, LIMBS(Y), n, (mp_limb_t)(er1 + i)); }
@@ -838,8 +857,8 @@ logrfix(GEN x, mp_size_t n, GEN TABS, long *ptsgn)
     else S = tmp;
     (void)mpn_divrem_1(LIMBS(X), 0, LIMBS(Y), n, (mp_limb_t)(er3 + i));
   }
-  Y = rcopy1fix(X, n); X[n + 2] = 0; Y[n + 2] = 2;
-  Y = div11fix(X, Y, n); setlg(Y, n + 2); setlgefint(Y, n + 2);
+  Y = rcopy1fix(X, n); Y[n + 2] = 2;
+  Y = div01fix(X, Y, n);
   Z = atanh0fix(Y, n);
   (void)mpn_lshift(LIMBS(Z), LIMBS(Z), n, 1);
   if (S) (void)mpn_add_n(LIMBS(S), LIMBS(S), LIMBS(Z), n);
@@ -847,4 +866,15 @@ logrfix(GEN x, mp_size_t n, GEN TABS, long *ptsgn)
   RES = rcopy01fix(S, n);
   mulsadd10fix(RES, L2, e, n);
   return RES;
+}
+
+GEN
+logrfix(GEN x, GEN TABS, long prec)
+{
+  pari_sp ltop = avma;
+  long sgn;
+  F1GEN z = log1fix(x, prec - 2, TABS, &sgn);
+  GEN RES = fix1tor(z, prec - 2);
+  if (sgn < 0) togglesign(RES);
+  return gerepilecopy(ltop, RES);
 }
