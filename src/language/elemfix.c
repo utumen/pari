@@ -30,11 +30,11 @@ divrrfix: void mpn_tdiv_qr(mp_limb_t *QUO, mp_limb_t *REM, mp_size_t qxn, const 
 (e.g., nn = 2*n, dn = n, qxn = 0; MSB of divisor nonzero)
 divrsfix: mp_limb_t mpn_divrem_1(mp_limb_t *RES, mp_size_t qxn, mp_limb_t *x, mp_size_t n, mp_limb_t y)
 shiftrlfix: mp_limb_t mpn_lshift(mp_limb_t *RES, const mp_limb_t *x, mp_size_t n, unsigned int count)
-shiftrrfix: mp_limb_t mpn_rshift(mp_limb_t *RES, const mp_limb_t *x, mp_size_t n, unsigned int count) 
+shiftrrfix: mp_limb_t mpn_rshift(mp_limb_t *RES, const mp_limb_t *x, mp_size_t n, unsigned int count)
 */
 
-	    /* Basic Functions add/sub/mul/div/shift */
-  
+            /* Basic Functions add/sub/mul/div/shift */
+
 #define LIMBS(x)  ((mp_limb_t *)((x)+2))
 #define F1GEN GEN
 #define F0GEN GEN
@@ -130,6 +130,10 @@ fix1tor(F1GEN z, mp_size_t n)
 }
 
 void
+outputfix1(F1GEN z, mp_size_t n)
+{ output(fix1tor(z, n)); }
+
+void
 fix1torz(GEN x, F1GEN z, mp_size_t n)
 {
   long i;
@@ -151,6 +155,10 @@ fix0tor(F0GEN z, mp_size_t n)
   x = cgetr(n + 2); affir(z, x); return shiftr(x, -(n << 6));
 }
 
+void
+outputfix0(F0GEN z, mp_size_t n)
+{ output(fix0tor(z, n)); }
+
 F1GEN
 realzero1fix(mp_size_t n)
 {
@@ -162,6 +170,12 @@ realzero0fix(mp_size_t n)
 {
   F0GEN z = cgetf0(n);
   long i; for (i = 2; i <= n + 1; i++) z[i] = 0; return z; }
+
+F1GEN
+realone1fix(mp_size_t n)
+{
+  F1GEN z = cgetf1(n);
+  long i; for (i = 2; i <= n + 1; i++) z[i] = 0; z[n + 2] = 1; return z; }
 
 F1GEN
 add11fix(F1GEN x, F1GEN y, mp_size_t n)
@@ -507,7 +521,9 @@ div01fix(F0GEN x, F1GEN y, mp_size_t n)
   setlg(QUO, n + 2); setlgefint(QUO, n + 2); return QUO;
 }
 
-/************************** Atanh / Log algorithms *********************/
+/****************************************************************/
+/*                           Atanh / Log                        */
+/****************************************************************/
 
 /* lim = 300 */
 
@@ -521,7 +537,7 @@ makeatanhtabs(long lim)
   long k, k0, j;
   ulong t;
   k = 0;
-  while(1)
+  while(k < lim)
   {
     k0 = k; T = utoipos(2 * k + 1);
     while(k < lim)
@@ -638,8 +654,8 @@ F1GEN
 log1fix(GEN x, mp_size_t n, GEN TABS, long *ptsgn)
 {
   F0GEN S, X, Y, Z;
-  F0GEN L2 = gel(TABS, 1), tab1 = gel(TABS, 2), tab2 = gel(TABS, 3);
-  GEN TABSATAN = gel(TABS, 4);
+  F0GEN L2 = gel(TABS, 1);
+  GEN tab1 = gel(TABS, 2), tab2 = gel(TABS, 3), TABSATAN = gel(TABS, 4);
   F1GEN RES;
   long e, sgn = 1;
   const ulong r1 = 7, er1 = 1 << r1, r3 = 14, er3 = 1 << r3;
@@ -685,5 +701,164 @@ logrfix(GEN x, GEN TABS, long prec)
   av = avma; z = log1fix(x, prec - 2, TABS, &sgn);
   fix1torz(RES, z, prec - 2);
   if (sgn < 0) setsigne(RES, -1);
+  avma = av; return RES;
+}
+
+/****************************************************************/
+/*                         Exp / Sin / Cos                      */
+/****************************************************************/
+
+GEN
+makeexpuvtabs(long lim)
+{
+  pari_sp ltop = avma;
+  F0GEN VK = cgetf0(lim);
+  F0GEN UK = cgetf0(lim);
+  GEN T, TNEW;
+  long k, k0, j;
+  ulong t, u;
+  k = 1;
+  while(k < lim)
+  {
+    k0 = k; T = utoipos(k);
+    while(k < lim)
+    {
+      k++; TNEW = mulsi(k, T);
+      if (lgefint(TNEW) == 3) T = TNEW; else break;
+    }
+    t = T[2]; u = t;
+    for (j = k0; j < k; j++)
+    { VK[j + 2] = t; u /= j; UK[j + 2] = u; }
+  }
+  VK[2] = VK[3]; UK[2] = VK[2];
+  return gerepilecopy(ltop, mkvec2(UK, VK));
+}
+
+GEN
+makeexptabs(mp_size_t n)
+{
+  pari_sp ltop = avma;
+  GEN L2R = glog(gen_2, n + 2);
+  const ulong r1 = 8, er1 = 1 << r1;
+  GEN tab1 = cgetg(er1, t_VEC);
+  GEN tab3 = makeexpuvtabs(300), tab2 = gen_0;
+  long i;
+  for (i = 1; i < er1; i++)
+    gel(tab1, i) = rto1fix(gexp(sstoQ(i, er1), n + 2), n);
+  if (n > 8)
+  {
+    const ulong r3 = 16, er3 = 1 << r3;
+    tab2 = cgetg(er1, t_VEC);
+    for (i = 1; i < er1; i++)
+      gel(tab2, i) = rto1fix(gexp(sstoQ(i, er3), n + 2), n);
+  }
+  return gerepilecopy(ltop, mkvec4(L2R, tab1, tab2, tab3));
+}
+
+F1GEN
+expalgo1(F0GEN X, ulong N, mp_size_t n, GEN TABSUKVK)
+{
+  GEN UK = gel(TABSUKVK, 1), VK = gel(TABSUKVK, 2);
+  ulong m = (long)ceil(sqrt((double)N) / 2) << 1;
+  long i, k;
+  GEN T = cgetg(m + 1, t_VEC);
+  F1GEN S;
+  gel(T, 1) = X; gel(T, 2) = squ00fix(gel(T, 1), n);
+  for (k = 4; k <= m; k += 2)
+  {
+    F0GEN tmp = gel(T, k / 2);
+    gel(T, k - 1) = mul00fix(tmp, gel(T, k / 2 - 1), n);
+    gel(T, k) = squ00fix(tmp, n);
+  }
+  S = realzero0fix(n + 1); /* n + 1 limbs */
+  for (k = N - 1; k >= 0; k--)
+  {
+    if (VK[k + 2] != VK[k + 3] && k < N - 1)
+      (void)mpn_divrem_1(LIMBS(S), 0, LIMBS(S), n + 1, (mp_limb_t)VK[k + 3]);
+    if (k % m == 0)
+    {
+      S[n + 2] += UK[k + 2];
+      if (k)
+      {
+        F0GEN z = cgetf0(2 * n + 1);
+        (void)mpn_mul(LIMBS(z), LIMBS(S), n + 1, LIMBS(gel(T, m)), n);
+        for (i = 2; i <= n + 2; i++) S[i] = z[i + n];
+      }
+    }
+    else
+    {
+      ulong hi =(ulong)mpn_addmul_1(LIMBS(S), LIMBS(gel(T, k % m)), n, (mp_limb_t)UK[k + 2]);
+      S[n + 2] += hi;
+    }
+  }
+  (void)mpn_divrem_1(LIMBS(S), 0, LIMBS(S), n + 1, (mp_limb_t)VK[2]);
+  return S;
+}
+
+F1GEN
+exp1fix(F0GEN x, mp_size_t n, GEN TABSUKVK)
+{
+  F1GEN Y;
+  long i, j = 0, bit = n << 6, w, r, e, N;
+  for (i = n + 1; i >= 2; i--) if (x[i]) { j = i; break; }
+  if (!j) return realone1fix(n);
+  e = -(((n + 1 - j) << 6) + (bfffo(x[j]) + 1));
+  w = bit - e + 4;
+  if (w > 4608) pari_err_IMPL("high precision exp");
+  r = -e;
+  N = w / r;
+  switch (N)
+  {
+    case 1: Y = realzero1fix(n); break;
+    case 2: Y = rcopy01fix(x, n); Y[n + 2] = 1; break;
+    case 3: Y = squ10fix(x, n);
+      mpn_rshift(LIMBS(Y), LIMBS(Y), n, 1);
+      mpn_add_n(LIMBS(Y), LIMBS(Y), LIMBS(x), n);
+      Y[n + 2] = 1; break;
+    default: Y = expalgo1(x, N, n, TABSUKVK); break;
+  }
+  return Y;
+}
+
+F1GEN
+exp2fix(GEN x, mp_size_t n, GEN TABSEXP, long *ptm)
+{
+  F1GEN Z, X;
+  GEN L2R = gel(TABSEXP, 1), tab1 = gel(TABSEXP, 2), tab2 = gen_0;
+  GEN TABSUKVK = gel(TABSEXP, 4), y, z;
+  const ulong r1 = 8;
+  ulong i1, i2 = 0, tmp;
+  long m;
+  if (gequal0(x)) { *ptm = 0; return realone1fix(n); }
+  m = (long)floor(gtodouble(x) / LOG2);
+  y = m ? gsub(x, mulsr(m, L2R)) : gtofp(x, n + 2);
+  if (signe(y) < 0) { m--; y = addrr(L2R, y); }
+  z = subrr(y, L2R); if (signe(z) >= 0) { m++; y = z; }
+  *ptm = m;
+  X = rto0fix(y, n); tmp = X[n + 1];
+  X[n + 1] = tmp & ((1L << (64 - r1)) - 1); i1 = tmp >> (64 - r1);
+  if (n > 8)
+  {
+    const ulong r3 = 16;
+    tab2 = gel(TABSEXP, 3); tmp = X[n + 1];
+    if (tmp)
+    { X[n + 1] = tmp & ((1L << (64 - r3)) - 1); i2 = tmp >> (64 - r3); }
+  }
+  Z = exp1fix(X, n, TABSUKVK);
+  if (i1) Z = mul11fix(Z, gel(tab1, i1), n);
+  if (i2) Z = mul11fix(Z, gel(tab2, i2), n);
+  return Z;
+}
+
+GEN
+exprfix(GEN x, GEN TABS, long prec)
+{
+  pari_sp av;
+  GEN RES = cgetr(prec);
+  long m;
+  F1GEN z;
+  av = avma; z = exp2fix(x, prec - 2, TABS, &m);
+  fix1torz(RES, z, prec - 2);
+  setexpo(RES, expo(RES) + m);
   avma = av; return RES;
 }
