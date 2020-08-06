@@ -530,6 +530,37 @@ div01fix(F0GEN x, F1GEN y, mp_size_t n)
   setlg(QUO, n + 2); setlgefint(QUO, n + 2); return QUO;
 }
 
+F1GEN
+sqrt11fix(F1GEN x, mp_size_t n)
+{
+  F0GEN z, RES = cgetf1(n);
+  long i, j = 0;
+  for (i = n + 2; i >= 2; i--) if (x[i]) { j = i; break; }
+  if (!j) return realzero0fix(n + 1);
+  z = cgetf1(n + j - 1);
+  for (i = j; i >= 2; i--) z[n + i] = x[i];
+  for (i = 2; i <= n + 1; i++) z[i] = 0;
+  (void)mpn_sqrtrem(LIMBS(RES), NULL, LIMBS(z), n + j - 1);
+  for (i = ((n + j) >> 1) + 2; i <= n + 2; i++) RES[i] = 0;
+  return RES;
+}
+
+F0GEN
+sqrt00fix(F0GEN x, mp_size_t n)
+{
+  F0GEN z, RES = cgetf0(n);
+  long i, j = 0;
+  for (i = n + 1; i >= 2; i--) if (x[i]) { j = i; break; }
+  if (!j) return realzero0fix(n);
+  z = cgetf0(n + j - 1);
+  for (i = j; i >= 2; i--) z[n + i] = x[i];
+  for (i = 2; i <= n + 1; i++) z[i] = 0;
+  (void)mpn_sqrtrem(LIMBS(RES), NULL, LIMBS(z), n + j - 1);
+  for (i = ((n + j) >> 1) + 2; i <= n + 1; i++) RES[i] = 0;
+  return RES;
+}
+
+
 /****************************************************************/
 /*                           Atanh / Log                        */
 /****************************************************************/
