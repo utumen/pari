@@ -39,6 +39,8 @@ install(shiftl1fix,GLL);
 install(shiftl0fix,GLL);
 install(shiftl10fix,GLL);
 install(div11fix,GGL);
+install(sqrt11fix,GL);
+install(sqrt00fix,GL);
 install(atanhalgo1,GLLG);
 install(atanh0fix,GL);
 install(makelogtabs,L);
