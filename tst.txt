@@ -1,0 +1,11 @@
+\r testfile.txt
+\p38
+TABS=makesincostabs(2);
+S=0;for(i=0,100,z=i/50;S+=sqrt(norml2(sincosrfix(z,TABS)-[sin(z),cos(z)])));S
+S=0;for(i=0,100,z=i*Pi/50;S+=sqrt(norml2(sincosrfix(z,TABS)-[sin(z),cos(z)])));S
+\p77
+TABS=makesincostabs(4);
+z=sqrt(2)+1;
+sincosrfix(z,TABS)-[sin(z),cos(z)]
+
+
