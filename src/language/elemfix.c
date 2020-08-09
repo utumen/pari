@@ -872,16 +872,12 @@ expalgo1(F0GEN X, ulong N, GEN TABSUKVK)
 long
 getNexp(long r, long w)
 {
-  pari_sp av = avma;
-  long j, N, e;
-  N = w / r;
-  /*  j = 0; e = w;
-  while (j <= 3 || e > w - 4 * r)
-  {
-    e = expo(mpfactr(N, 3)); j++;
-    N = maxss(4, (w - e) / r);
-    } */
-  avma = av; return N;
+  long N;
+  double r1 = r - 1 / M_LN2;
+  N = (long)(w / r1);
+  if (N > 1) N = (long)(w / (r1 + log2((double)N + 1)));
+  while (N * (r1 + log2((double)N + 1)) < w) N++;
+  return N;
 }
 
 F1GEN
@@ -1177,28 +1173,30 @@ sinhalgo1(F0GEN X, ulong N, GEN TABSUKVK)
     gel(T, k) = squ00fix(tmp);
   }
   S = realzero0fix(n + 1); /* n + 1 limbs */
-  /* Assume N even */
-  for (k = N - 1; k >= 0; k -= 2)
+  for (k = N - 1; k >= 0; k--)
   {
-    long k2 = k >> 1;
-    if (k < N - 1)
+    long k2 = k >> 1; ulong v = VK[k + 3];
+    if (VK[k + 2] != v && k < N - 1)
     {
-      if (VK[k + 2] != VK[k + 3])
-        (void)mpn_divrem_1(LIMBS(S), 0, LIMBS(S), n + 1, (mp_limb_t)VK[k + 3]);
-      if (VK[k + 3] != VK[k + 4])
-        (void)mpn_divrem_1(LIMBS(S), 0, LIMBS(S), n + 1, (mp_limb_t)VK[k + 4]);    }
-    if (k2 % m == 0)
-    {
-      S[n + 2] += UK[k + 2];
-      if (k > 1)
-      {
-        F0GEN z = cgetf0(2 * n + 1);
-        (void)mpn_mul(LIMBS(z), LIMBS(S), n + 1, LIMBS(gel(T, m)), n);
-        for (i = 2; i <= n + 2; i++) S[i] = z[i + n];
-      }
+      S[n + 2] += v;
+      (void)mpn_divrem_1(LIMBS(S), 0, LIMBS(S), n + 1, (mp_limb_t)v);
+      S[n + 2]--;
     }
-    else
-      S[n + 2] += (ulong)mpn_addmul_1(LIMBS(S), LIMBS(gel(T, k2 % m)), n, (mp_limb_t)UK[k + 2]);
+    if (odd(k))
+    {
+      if (k2 % m == 0)
+      {
+        S[n + 2] += UK[k + 2];
+        if (k2)
+        {
+          F0GEN z = cgetf0(2 * n + 1);
+          (void)mpn_mul(LIMBS(z), LIMBS(S), n + 1, LIMBS(gel(T, m)), n);
+          for (i = 2; i <= n + 2; i++) S[i] = z[i + n];
+        }
+      }
+      else
+        S[n + 2] += (ulong)mpn_addmul_1(LIMBS(S), LIMBS(gel(T, k2 % m)), n, (mp_limb_t)UK[k + 2]);
+    }
   }
   (void)mpn_divrem_1(LIMBS(S), 0, LIMBS(S), n + 1, (mp_limb_t)VK[3]);
   return mul100fix(S, X);
@@ -1207,21 +1205,20 @@ sinhalgo1(F0GEN X, ulong N, GEN TABSUKVK)
 F0GEN
 sinh0fix(F0GEN x, GEN TABSUKVK)
 {
-  long n = lg(x), i, j = 0, bit = n << 6, w, r, e, N;
-  GEN Y = gen_0;
+  long n = lg(x) - 2, i, j = 0, bit = n << 6, w, r, e, N;
+  F0GEN Y = gen_0;
   for (i = n + 1; i >= 2; i--) if (x[i]) { j = i; break; }
-  if (!j) return mkvec2(realzero0fix(n), gen_1);
+  if (!j) return realzero0fix(n);
   e = -(((n + 1 - j) << 6) + (bfffo(x[j]) + 1));
   w = bit - e + 4;
   if (w > 4608) pari_err_IMPL("high precision sincos");
   r = -e;
-  N = w / (r << 1);
+  N = getNexp(r, w);
   switch (N)
   {
     case 1: Y = realzero0fix(n); break;
     case 2: Y = rcopy0fix(x); break;
-    default: if (odd(N)) N++;
-      Y = sinhalgo1(x, N, TABSUKVK); break;
+    default: Y = sinhalgo1(x, N, TABSUKVK); break;
   }
   return Y;
 }
