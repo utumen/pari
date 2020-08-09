@@ -1,0 +1,4 @@
+\r testfile.txt
+\p115
+TABS=makesincostabs(6);
+f(z)=sincosrfix(z,TABS)-[sin(z),cos(z)];
