@@ -1234,3 +1234,40 @@ sinhrfix(GEN x, GEN TABSEXP, long prec)
   fix0torz(RES, z);
   avma = av; return RES;
 }
+
+GEN
+makepowtabs(mp_size_t n)
+{
+  pari_sp ltop = avma;
+  return gerepilecopy(ltop, mkvec3(makelogtabs(n), makeexptabs(n), makesincostabs(n)));
+}
+
+GEN
+powrfix(GEN x, GEN s, GEN TABSPOW, long prec)
+{
+  pari_sp ltop = avma;
+  GEN TABSLOG = gel(TABSPOW, 1), TABSEXP = gel(TABSPOW, 2), TABSSINCOS = gel(TABSPOW, 3);
+  long sgn, precnew, e;
+  GEN rs = real_i(s), is = imag_i(s), y, C, S, SC, rho;
+  F1GEN L = log1fix(x, prec - 2, TABSLOG, &sgn);
+  /*  exp((rs+I*is)L)=exp(rs*L)*(C+I*S)(is*L) */
+  if (gequal0(rs)) rho = gen_1;
+  else if (gequal(rs, ghalf)) rho = gsqrt(x, prec);
+  else if (gequal0(gadd(rs, ghalf))) rho = ginv(gsqrt(x, prec));
+  else
+  {
+    long m;
+    F1GEN X;
+    e = gexpo(rs); precnew = e > 0 ? prec + nbits2prec(e) : prec;
+    X = mul11fix(rto1fix(gtofp(rs, precnew), precnew - 2), L);
+    rho = fix1tor(exp2fix(X, precnew - 2, TABSEXP, &m));
+    if (m) setexpo(rho, expo(rho) + m);
+    if (sgn < 0) rho = ginv(rho);
+  }
+  e = gexpo(is); precnew = e > 0 ? prec + nbits2prec(e) : prec;
+  y = fix1tor(mul11fix(rto1fix(gtofp(is, precnew), precnew - 2), L));
+  SC = gmul(rho,sincosrfix(y, TABSSINCOS, prec));
+  S = gel(SC, 1); C = gel(SC, 2);
+  if (sgn < 0) togglesign(S);
+  return gerepilecopy(ltop, mkcomplex(C, S));
+}

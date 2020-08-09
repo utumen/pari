@@ -64,4 +64,6 @@ install(sinhalgo1,GLG);
 install(sinh0fix,GG);
 install(sinhrfix,GGp);
 install(getNexp,lLL);
+install(makepowtabs,L);
+install(powrfix,GGGp);
 
