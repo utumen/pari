@@ -1,5 +1,6 @@
 install(rcopy1fix,G);
 install(rcopy0fix,G);
+install(rcopy0shfix,GL);
 install(rcopy10fix,G);
 install(rcopy01fix,G);
 install(rto1fix,GL);
@@ -50,7 +51,7 @@ install(sqrt00fix,G);
 install(atanhalgo1,mGLG);
 install(atanh0fix,GG);
 install(makeatanhtabs,L);
-install(makelogtabs,L);
+install(makelogtabs,"");
 install(logrfix,GGp);
 install(makeexptabs,L);
 install(expalgo1,mGLG);

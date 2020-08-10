@@ -21,7 +21,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
             /* Basic Functions add/sub/mul/div/shift */
 
-#define LIMBS(x)  ((mp_limb_t *)((x)+2))
+#define LIMBS(x)  ((mp_limb_t *)((x) + 2))
+#define LIMBT(x, sh) ((mp_limb_t *)((x) + 2 + sh))
 #define F1GEN GEN
 #define F0GEN GEN
 /* An F1GEN is a t_INT [z[0], z[1], z[2], z[3],..., z[n + 2]] corresponding
@@ -49,6 +50,11 @@ F0GEN
 rcopy0fix(F0GEN x)
 { long n = lg(x) - 2; F0GEN y = cgetf0(n); long i;
   for (i = 2; i <= n + 1; i++) y[i] = x[i]; return y; }
+
+F0GEN
+rcopy0shfix(F0GEN x, long sh)
+{ long n = lg(x) - 2 - sh; F0GEN y = cgetf0(n); long i;
+  for (i = 2; i <= n + 1; i++) y[i] = x[i + sh]; return y; }
 
 F0GEN
 rcopy10fix(F1GEN x)
@@ -318,7 +324,17 @@ mulsadd10fix(F1GEN z, F0GEN x, ulong a)
   long n = lg(x) - 2;
   ulong hi = (ulong)mpn_addmul_1(LIMBS(z), LIMBS(x), n, (mp_limb_t)a);
   ulong tmp = z[n + 2] + hi;
-  if (tmp < hi) pari_err(e_MISC, "overflow in mul10saddfix");
+  if (tmp < hi) pari_err(e_MISC, "overflow in mulsadd10fix");
+  z[n + 2] = tmp; return;
+}
+
+void
+mulsadd10shfix(F1GEN z, F0GEN x, ulong a, long sh)
+{
+  long n = lg(x) - 2 - sh;
+  ulong hi = (ulong)mpn_addmul_1(LIMBS(z), LIMBT(x, sh), n, (mp_limb_t)a);
+  ulong tmp = z[n + 2] + hi;
+  if (tmp < hi) pari_err(e_MISC, "overflow in mulsadd10shfix");
   z[n + 2] = tmp; return;
 }
 
@@ -628,10 +644,10 @@ makeatanhtabs(long lim)
 
 /* 0 <= X <= 2^(-4), n limbs */
 F0GEN
-atanhalgo1(F0GEN X, ulong N, GEN TABS)
+atanhalgo1(F0GEN X, ulong N, GEN TABSUKVK)
 {
   long n = lg(X) - 2, i, k;
-  GEN UK = gel(TABS, 1), VK = gel(TABS, 2);
+  GEN UK = gel(TABSUKVK, 1), VK = gel(TABSUKVK, 2);
   ulong m = (long)ceil(sqrt((double)N) / 2) << 1;
   GEN T = cgetg(m + 1, t_VEC);
   F0GEN z, S, RES;
@@ -677,7 +693,7 @@ atanhalgo1(F0GEN X, ulong N, GEN TABS)
 }
 
 F0GEN
-atanh0fix(F0GEN x, GEN TABSATAN)
+atanh0fix(F0GEN x, GEN TABSUKVK)
 {
   long n = lg(x) - 2, i, j = 0, bit = n << 6, w, r, e, N;
   F1GEN X2, Y;
@@ -702,15 +718,16 @@ atanh0fix(F0GEN x, GEN TABSATAN)
       Y = mul100fix(Y, x);
       (void)mpn_divrem_1(LIMBS(Y), 0, LIMBS(Y), n, 15);
       setlg(Y, n + 2); setlgefint(Y, n+2); break;
-    default: Y = atanhalgo1(x, N, TABSATAN); break;
+    default: Y = atanhalgo1(x, N, TABSUKVK); break;
   }
   return Y;
 }
 
 GEN
-makelogtabs(mp_size_t n)
+makelogtabs()
 {
   pari_sp ltop = avma;
+  mp_size_t n = 72;
   F0GEN L2 = rto0fix(glog(gen_2, n + 2), n);
   const ulong r1 = 7, er1 = 1 << r1, r3 = 14, er3 = 1 << r3;
   GEN tab1 = cgetg(er1, t_VEC), tab2 = cgetg(er1, t_VEC);
@@ -725,13 +742,13 @@ makelogtabs(mp_size_t n)
 }
 
 F1GEN
-log1fix(GEN x, mp_size_t n, GEN TABS, long *ptsgn)
+log1fix(GEN x, mp_size_t n, GEN TABSLOG, long *ptsgn)
 {
-  F0GEN S, X, Y, Z;
-  F0GEN L2 = gel(TABS, 1);
-  GEN tab1 = gel(TABS, 2), tab2 = gel(TABS, 3), TABSATAN = gel(TABS, 4);
+  F1GEN S, X, Y, Z;
+  F0GEN L2 = gel(TABSLOG, 1);
+  GEN tab1 = gel(TABSLOG, 2), tab2 = gel(TABSLOG, 3), TABSUKVK = gel(TABSLOG, 4);
   F1GEN RES;
-  long e, sgn = 1;
+  long e, sgn = 1, sh = 72 - n;
   const ulong r1 = 7, er1 = 1 << r1, r3 = 14, er3 = 1 << r3;
   ulong i;
   if (gsigne(x) <= 0) pari_err(e_MISC, "x <= 0 in logrfix");
@@ -743,25 +760,25 @@ log1fix(GEN x, mp_size_t n, GEN TABS, long *ptsgn)
   i = (ulong)mpn_lshift(LIMBS(Y), LIMBS(X), n, r1);
   if (i)
   {
-    S = rcopy0fix(gel(tab1, i));
+    S = rcopy0shfix(gel(tab1, i), sh);
     (void)mpn_divrem_1(LIMBS(X), 0, LIMBS(Y), n, (mp_limb_t)(er1 + i));
   }
   i = (ulong)mpn_lshift(LIMBS(Y), LIMBS(X), n, r3);
   if (i)
   {
     F0GEN tmp = gel(tab2, i);
-    if (S) (void)mpn_add_n(LIMBS(S), LIMBS(S), LIMBS(tmp), n);
-    else S = rcopy0fix(tmp);
+    if (S) (void)mpn_add_n(LIMBS(S), LIMBS(S), LIMBT(tmp, sh), n);
+    else S = rcopy0shfix(tmp, sh);
     (void)mpn_divrem_1(LIMBS(X), 0, LIMBS(Y), n, (mp_limb_t)(er3 + i));
   }
   Y = rcopy1fix(X); Y[n + 2] = 2;
   Y = div01fix(X, Y);
-  Z = atanh0fix(Y, TABSATAN);
+  Z = atanh0fix(Y, TABSUKVK);
   (void)mpn_lshift(LIMBS(Z), LIMBS(Z), n, 1);
   if (S) (void)mpn_add_n(LIMBS(S), LIMBS(S), LIMBS(Z), n);
   else S = Z;
   RES = rcopy01fix(S);
-  if (e) mulsadd10fix(RES, L2, e);
+  if (e) mulsadd10shfix(RES, L2, e, sh);
   return RES;
 }
 
@@ -1247,7 +1264,7 @@ GEN
 makepowtabs(mp_size_t n)
 {
   pari_sp ltop = avma;
-  return gerepilecopy(ltop, mkvec3(makelogtabs(n), makeexptabs(n), makesincostabs(n)));
+  return gerepilecopy(ltop, mkvec3(makelogtabs(), makeexptabs(n), makesincostabs(n)));
 }
 
 GEN
