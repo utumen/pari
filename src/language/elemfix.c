@@ -1094,8 +1094,16 @@ sincos2fix(GEN x, mp_size_t n, GEN TABSSINCOS, long *ptm)
   ulong i1, i2 = 0, tmp;
   long m;
   if (gequal0(x)) { *ptm = 0; return mkvec2(realzero0fix(n), gen_1); }
-  m = (long)floor(gtodouble(x) / (M_PI / 4.));
-  y = m ? gsub(x, mulsr(m, PIS4)) : gtofp(x, n + 2);
+  if (gexpo(x) < 32)
+  {
+    m = (long)floor(gtodouble(x) / (M_PI / 4.));
+    y = m ? gsub(x, mulsr(m, PIS4)) : gtofp(x, n + 2);
+  }
+  else
+  {
+    GEN GPIS4 = Pi2n(-2, n + 1), gm = floorr(gdiv(x, GPIS4));
+    y = gsub(x, mulir(gm, GPIS4)); m = Mod8(gm);
+  }
   if (signe(y) < 0) { m--; y = addrr(PIS4, y); }
   z = subrr(y, PIS4); if (signe(z) >= 0) { m++; y = z; }
   *ptm = m & 7L;
@@ -1247,26 +1255,34 @@ powrfix(GEN x, GEN s, GEN TABSPOW, long prec)
 {
   pari_sp ltop = avma;
   GEN TABSLOG = gel(TABSPOW, 1), TABSEXP = gel(TABSPOW, 2), TABSSINCOS = gel(TABSPOW, 3);
-  long sgn, precnew, e;
+  long e = gexpo(s), m, sgn, precnew = e > 0 ? prec + nbits2prec(e) - 2 : prec;
   GEN rs = real_i(s), is = imag_i(s), y, C, S, SC, rho;
-  F1GEN L = log1fix(x, prec - 2, TABSLOG, &sgn);
-  /*  exp((rs+I*is)L)=exp(rs*L)*(C+I*S)(is*L) */
+  F1GEN L = log1fix(x, precnew - 2, TABSLOG, &sgn);
   if (gequal0(rs)) rho = gen_1;
   else if (gequal(rs, ghalf)) rho = gsqrt(x, prec);
   else if (gequal0(gadd(rs, ghalf))) rho = ginv(gsqrt(x, prec));
   else
   {
-    long m;
-    F1GEN X;
-    e = gexpo(rs); precnew = e > 0 ? prec + nbits2prec(e) : prec;
-    X = mul11fix(rto1fix(gtofp(rs, precnew), precnew - 2), L);
-    rho = fix1tor(exp2fix(X, precnew - 2, TABSEXP, &m));
+    long i, n = prec - 2;
+    F1GEN X, L0 = cgetf1(n);
+    for (i = 2; i <= n + 2; i++) L0[i] = L[i + precnew - prec];
+    X = mul11fix(rto1fix(gtofp(rs, prec), n), L0);
+    rho = fix1tor(exp2fix(X, n, TABSEXP, &m));
     if (m) setexpo(rho, expo(rho) + m);
     if (sgn < 0) rho = ginv(rho);
   }
-  e = gexpo(is); precnew = e > 0 ? prec + nbits2prec(e) : prec;
   y = fix1tor(mul11fix(rto1fix(gtofp(is, precnew), precnew - 2), L));
-  SC = gmul(rho,sincosrfix(y, TABSSINCOS, prec));
+  if (gexpo(y) < 32)
+  {
+    m = (long)floor(gtodouble(y) / (M_PI * 2.));
+    if (m) y = subrr(y, mulsr(m, Pi2n(1, prec)));
+  }
+  else
+  {
+    GEN gm = floorr(divrr(y, Pi2n(1, prec)));
+    y = subrr(y, mulir(gm, Pi2n(1, precnew)));
+  }
+  SC = gmul(rho, sincosrfix(y, TABSSINCOS, prec));
   S = gel(SC, 1); C = gel(SC, 2);
   if (sgn < 0) togglesign(S);
   return gerepilecopy(ltop, mkcomplex(C, S));
