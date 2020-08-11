@@ -999,9 +999,11 @@ sincos1fix(FGEN x, GEN TABSUKVK)
   return Y;
 }
 
+#if 0
 static FGEN
 mymulfix(FGEN x, FGEN y)
 { return x == gen_1 ? y : mulfix(x, y); }
+#endif
 
 static FGEN
 mymulshfix(FGEN x, FGEN y, long sh)
@@ -1180,6 +1182,7 @@ powrfix(GEN x, GEN s, GEN TABSPOW, long prec)
   pari_sp ltop = avma;
   GEN TABSLOG = gel(TABSPOW, 1), TABSEXP = gel(TABSPOW, 2), TABSSINCOS = gel(TABSPOW, 3);
   long e = gexpo(s), m, sgn, precnew = e > 0 ? prec + nbits2prec(e) - 2 : prec;
+  long ei;
   GEN rs = real_i(s), is = imag_i(s), y, C, S, SC, rho;
   FGEN L = log1fix(x, precnew - 2, TABSLOG, &sgn);
   if (gequal0(rs)) rho = gen_1;
@@ -1192,6 +1195,7 @@ powrfix(GEN x, GEN s, GEN TABSPOW, long prec)
     for (i = 2; i <= n + 2; i++) L0[i] = L[i + precnew - prec];
     rs = gtofp(rs, prec);
     if (signe(rs) < 0) { setsigne(rs, 1); sgn = -sgn; }
+    if (expo(rs) > 63) pari_err(e_MISC, "overflow in powrfix");
     X = mulfix(rtofix(rs, n, 1), L0);
     rho = fixtor(exp2fix(X, n, TABSEXP, &m));
     if (m) setexpo(rho, expo(rho) + m);
@@ -1199,8 +1203,10 @@ powrfix(GEN x, GEN s, GEN TABSPOW, long prec)
   }
   is = gtofp(is, precnew);
   if (signe(is) < 0) { setsigne(is, 1); sgn = -sgn; }
+  ei = expo(is); if (ei > 0) setexpo(is, 0);
   y = fixtor(mulfix(rtofix(is, precnew - 2, 1), L));
-  if (gexpo(y) < 32)
+  if (ei > 0) setexpo(y, expo(y) + ei);
+  if (expo(y) < 32)
   {
     m = (long)floor(gtodouble(y) / (M_PI * 2.));
     if (m) y = subrr(y, mulsr(m, Pi2n(1, prec)));
