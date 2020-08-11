@@ -9,5 +9,7 @@ S=0;for(i=1,10000,z=i*Pi/5000;S+=abs(exprfix(z,TABSEXP)-exp(z)));S
 TABSSINCOS=makesincostabs(16);
 S=0;for(i=1,10000,z=i/100;S+=sqrt(norml2(sincosrfix(z,TABSSINCOS)-[sin(z),cos(z)])));S
 S=0;for(i=1,10000,z=i*Pi/100;S+=sqrt(norml2(sincosrfix(z,TABSSINCOS)-[sin(z),cos(z)])));S
-
+TABSPOW=makepowtabs(16);
+S=0;s=-(1/2+10^14*I);forprime(p=2,10^6,S+=abs(powrfix(p,s,TABSPOW)-p^s));S
+S=0;s=1/2+10^14*I;forprime(p=2,10^6,S+=abs(powrfix(p,s,TABSPOW)-p^s));S
 
