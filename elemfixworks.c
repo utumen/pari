@@ -1286,12 +1286,16 @@ powrfix(GEN x, GEN s, GEN TABSPOW, long prec)
     long i, n = prec - 2;
     F1GEN X, L0 = cgetf1(n);
     for (i = 2; i <= n + 2; i++) L0[i] = L[i + precnew - prec];
-    X = mul11fix(rto1fix(gtofp(rs, prec), n), L0);
+    rs = gtofp(rs, prec);
+    if (signe(rs) < 0) { setsigne(rs, 1); sgn = -sgn; }
+    X = mul11fix(rto1fix(rs, n), L0);
     rho = fix1tor(exp2fix(X, n, TABSEXP, &m));
     if (m) setexpo(rho, expo(rho) + m);
     if (sgn < 0) rho = ginv(rho);
   }
-  y = fix1tor(mul11fix(rto1fix(gtofp(is, precnew), precnew - 2), L));
+  is = gtofp(is, precnew);
+  if (signe(is) < 0) { setsigne(is, 1); sgn = -sgn; }
+  y = fix1tor(mul11fix(rto1fix(is, precnew - 2), L));
   if (gexpo(y) < 32)
   {
     m = (long)floor(gtodouble(y) / (M_PI * 2.));
