@@ -1,0 +1,22 @@
+Function: sumpowers
+Section: transcendental
+C-Name: sumpowers
+Prototype: LGD1,L,DGp
+Help: sumpowers(N,s,{TABSPOW},{par = 1}): sum of n^s from n = 1 to N.
+Doc: $\sum_{1\le n\le N}n^s$. By default, use parallelism, set \kbd{par = 0}
+ if not desired. TABSPOW should be initialized by makepowtabs(n) with
+ n number of significant words.
+
+Function: parsump
+Section: number_theoretical
+C-Name: parsump
+Prototype: GGGGG
+Help: parsump(m, V, F, CC, sm): auxiliary.
+Doc: auxiliary
+
+Function: parsumprimeWboth
+Section: number_theoretical
+C-Name: parsumprimeWboth
+Prototype: GGGGGG
+Help: parsumprimeWboth(gk, s, W1, W2, Nsqprec, TABSPOW): auxiliary.
+Doc: auxiliary
