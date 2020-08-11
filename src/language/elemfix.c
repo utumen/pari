@@ -85,7 +85,7 @@ rto1fix(GEN x, mp_size_t n)
   }
   else
   {
-    if (e > 62) pari_err(e_MISC, "overflow in rtofix1");
+    if (e > 62) pari_err(e_MISC, "overflow in rto1fix");
     for (i = 2; i <= n + 1; i++) z[n + 3 - i] = i >= lx ? 0 : x[i];
     z[n + 2] = (ulong)mpn_lshift(LIMBS(z), LIMBS(z), n, e + 1);
   }
@@ -246,7 +246,7 @@ adds1fix(F1GEN x, ulong a)
   long n = lg(x) - 3, i;
   F1GEN z;
   ulong tmp = x[n + 2] + a;
-  if (tmp < a) pari_err(e_MISC, "overflow in add1sfix");
+  if (tmp < a) pari_err(e_MISC, "overflow in adds1fix");
   z = cgetf1(n); for (i = 2; i <= n + 1; i++) z[i] = x[i];
   z[n + 2] = tmp; return z;
 }
@@ -256,7 +256,7 @@ subs1fix(F1GEN x, ulong a)
 {
   long n = lg(x) - 3, i;
   F1GEN z;
-  if (a > x[n + 2]) pari_err(e_MISC, "overflow in sub1sfix");
+  if (a > x[n + 2]) pari_err(e_MISC, "overflow in subs1fix");
   z = cgetf1(n);
   for (i = 2; i <= n + 1; i++) z[i] = x[i];
   z[n + 2] = x[n + 2] - a; return z;
@@ -267,7 +267,7 @@ subs10fix(F1GEN x, ulong a)
 {
   long n = lg(x) - 3, i;
   F0GEN z;
-  if (a != x[n + 2]) pari_err(e_MISC, "overflow in sub1sfix");
+  if (a != x[n + 2]) pari_err(e_MISC, "overflow in subs10fix");
   z = cgetf0(n); for (i = 2; i <= n + 1; i++) z[i] = x[i]; return z;
 }
 
@@ -277,7 +277,7 @@ muls1fix(F1GEN x, ulong a)
   long n = lg(x) - 3;
   F1GEN z = cgetf1(n);
   ulong hi = (ulong)mpn_mul_1(LIMBS(z), LIMBS(x), n + 1, (mp_limb_t)a);
-  if (hi) pari_err(e_MISC, "overflow in mul1sfix");
+  if (hi) pari_err(e_MISC, "overflow in muls1fix");
   return z;
 }
 
@@ -287,7 +287,7 @@ muls0fix(F0GEN x, ulong a)
   long n = lg(x) - 2;
   F0GEN z = cgetf0(n);
   ulong hi = (ulong)mpn_mul_1(LIMBS(z), LIMBS(x), n, (mp_limb_t)a);
-  if (hi) pari_err(e_MISC, "overflow in mul0sfix");
+  if (hi) pari_err(e_MISC, "overflow in muls0fix");
   return z;
 }
 
@@ -305,7 +305,7 @@ mulsadd1fix(F1GEN z, F1GEN x, ulong a)
 {
   long n = lg(x) - 3;
   ulong hi = (ulong)mpn_addmul_1(LIMBS(z), LIMBS(x), n + 1, (mp_limb_t)a);
-  if (hi) pari_err(e_MISC, "overflow in mul1saddfix");
+  if (hi) pari_err(e_MISC, "overflow in mulsadd1fix");
   return;
 }
 
@@ -314,7 +314,7 @@ mulsadd0fix(F0GEN z, F0GEN x, ulong a)
 {
   long n = lg(x) - 2;
   ulong hi = (ulong)mpn_addmul_1(LIMBS(z), LIMBS(x), n, (mp_limb_t)a);
-  if (hi) pari_err(e_MISC, "overflow in mul0saddfix");
+  if (hi) pari_err(e_MISC, "overflow in mulsadd0fix");
   return;
 }
 
@@ -364,7 +364,7 @@ mul10fix(F1GEN x, F0GEN y)
   long n = lg(x) - 3, i;
   F1GEN tmp = cgetf1(2 * n), z = cgetf1(n);
   (void)mpn_mul(LIMBS(tmp), LIMBS(x), n + 1, LIMBS(y), n);
-  for (i = 1; i <= n + 2; i++) z[i] = tmp[i + n]; return z;
+  for (i = 2; i <= n + 2; i++) z[i] = tmp[i + n]; return z;
 }
 
 F0GEN
@@ -375,7 +375,7 @@ mul100fix(F1GEN x, F0GEN y)
   F0GEN z = cgetf0(n);
   (void)mpn_mul(LIMBS(tmp), LIMBS(x), n + 1, LIMBS(y), n);
   if (tmp[2 * n + 2]) pari_err(e_MISC, "overflow in mul100fix");
-  for (i = 1; i <= n + 1; i++) z[i] = tmp[i + n]; return z;
+  for (i = 2; i <= n + 1; i++) z[i] = tmp[i + n]; return z;
 }
 
 F1GEN
@@ -430,7 +430,7 @@ divs10fix(F1GEN x, ulong a)
 {
   long n = lg(x) - 3;
   F1GEN z;
-  if (x[n + 2] >= a) pari_err(e_MISC, "overflow in div10sfix");
+  if (x[n + 2] >= a) pari_err(e_MISC, "overflow in divs10fix");
   z = cgetf1(n);
   (void)mpn_divrem_1(LIMBS(z), 0, LIMBS(x), n + 1, (mp_limb_t)a);
   setlg(z, n + 2); setlgefint(z, n + 2); return z;
@@ -465,7 +465,7 @@ shiftr0fix(F0GEN x, ulong sh)
 F0GEN
 shiftr10fix(F1GEN x, ulong sh)
 {
-  long n = lg(x) - 2;
+  long n = lg(x) - 3;
   F1GEN z = cgetf1(n);
   unsigned int sh64 = sh & 63L;
   ulong co = sh >> 6, i;
@@ -489,7 +489,7 @@ shiftl1fix(F1GEN x, ulong sh)
       if (x[i]) pari_err(e_MISC, "overflow in shiftl1fix");
   }
   if (sh64) hi = (ulong)mpn_lshift(LIMBS(z), LIMBS(x), n + 1, sh64);
-  if (hi) pari_err(e_MISC, "overflow in shiftlrfix");
+  if (hi) pari_err(e_MISC, "overflow in shiftl1fix");
   if (co)
   {
     for (i = n + 2 - co; i >= 2; i--) z[i + co] = z[i];
@@ -568,10 +568,10 @@ div01fix(F0GEN x, F1GEN y)
   F1GEN NUM, REM;
   F0GEN QUO;
   for (i = n + 2; i >= 2; i--) if (y[i]) { j = i; break; }
-  if (!j) pari_err(e_MISC, "division by zero in div11fix");
+  if (!j) pari_err(e_MISC, "division by zero in div01fix");
   for (i = n + 1; i >= j + 2; i--)
-    if (x[i]) pari_err(e_MISC, "overflow in div11fix");
-  if (j <= n && x[j + 1] >= y[j]) pari_err(e_MISC, "overflow in div11fix");
+    if (x[i]) pari_err(e_MISC, "overflow in div01fix");
+  if (j <= n && x[j + 1] >= y[j]) pari_err(e_MISC, "overflow in div01fix");
   NUM = cgetf0(n + j - 2);
   for (i = 2; i <= n + 1; i++) NUM[i] = 0;
   for (i = n + 2; i <= n + j - 1; i++) NUM[i] = x[i - n];
@@ -1083,12 +1083,15 @@ sincos1fix(F0GEN x, GEN TABSUKVK)
   w = bit - e + 4;
   if (w > 4608) pari_err_IMPL("high precision sincos");
   r = -e;
-  N = getNexp(r, w);
+  if (r >= bit + 4) N = 1;
+  else if (2 * r >= bit + 4) N = 2;
+  else if (3 * r >= bit + 4) N = 3;
+  else N = getNexp(r, w);
   switch (N)
   {
     case 1: Y = mkvec2(realzero0fix(n), gen_1); break;
     case 2: Y = mkvec2(rcopy0fix(x), gen_1); break;
-    case 3: z = squ00fix(x); mpn_rshift(LIMBS(Y), LIMBS(Y), n, 1);
+    case 3: z = squ00fix(x); mpn_rshift(LIMBS(z), LIMBS(z), n, 1);
       mpn_sub_n(LIMBS(z), LIMBS(realzero0fix(n)), LIMBS(z), n);
       Y = mkvec2(rcopy0fix(x), z); break;
     default: Y = sincosalgo1(x, N, TABSUKVK); break;
