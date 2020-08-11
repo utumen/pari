@@ -4100,6 +4100,7 @@ GEN     rnfkummer(GEN bnr, GEN subgroup, long prec);
 /* lfun.c */
 
 GEN     dirpowers(long n, GEN x, long prec);
+GEN     sumpowers(long N, GEN s, long par, GEN TABSPOW, long prec);
 long    is_linit(GEN data);
 GEN     ldata_get_an(GEN ldata);
 GEN     ldata_get_dual(GEN ldata);
@@ -4167,6 +4168,8 @@ GEN     theta_get_isqrtN(GEN tdata);
 GEN     vecpowuu(long N, ulong B);
 GEN     vecpowug(long N, GEN B, long prec);
 int     Vgaeasytheta(GEN Vga);
+GEN     zetaRS(GEN s, long par, GEN TABSPOW, long bitprec);
+GEN     zetahardyRS(GEN tau, long par, GEN TABSPOW, long bitprec);
 GEN     znchargauss(GEN G, GEN chi, GEN a, long bitprec);
 
 /* lfunutils.c */

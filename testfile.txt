@@ -41,7 +41,7 @@ install(makeexptabs,L);
 install(expalgo1,mGLG);
 install(exp1fix,GG);
 install(exprfix,GGp);
-install(makesincostabs,L);
+install(makesincostabs,"");
 install(sincosalgo1,mGLG);
 install(sincos1fix,GG);
 install(sincosrfix,GGp);
