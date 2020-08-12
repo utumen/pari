@@ -1,0 +1,8 @@
+Function: powrfix
+Section: transcendental
+C-Name: powrfix
+Prototype: GGDGp
+Help: powrfix(x,s,{TABS}): x to the power s with x positive real and
+ s complex using fixed point arithmetic.
+Doc: $x^s$ with $x\in\Bbb R^+$ and $s\in\Bbb C$ using fixed point arithmetic.
+ If given, \kbd{TABS} must be initialized by the command \kbd{makefixtabs()}.

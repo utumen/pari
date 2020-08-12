@@ -3836,6 +3836,55 @@ GEN     vars_to_RgXV(GEN h);
 GEN     variables_vecsmall(GEN x);
 GEN     variables_vec(GEN x);
 
+/* elemfix.c */
+
+#define mp_size_t ulong
+#define FGEN GEN
+
+FGEN    rcopyfix(FGEN x);
+FGEN    rcopyshfix(FGEN x, long sh);
+FGEN    rcopy10fix(FGEN x);
+FGEN    rcopy01fix(FGEN x);
+FGEN    rtofix(GEN x, mp_size_t n, long f1);
+GEN     fixtor(FGEN z);
+void    outputfix(FGEN z);
+void    fixtorz(GEN x, FGEN z);
+GEN     fixtovec(GEN x);
+FGEN    realzerofix(mp_size_t n, long f1);
+FGEN    realonefix(mp_size_t n);
+FGEN    addfix(FGEN x, FGEN y);
+FGEN    subfix(FGEN x, FGEN y);
+FGEN    addsfix(FGEN x, ulong a);
+FGEN    subsfix(FGEN x, ulong a);
+FGEN    subs10fix(FGEN x, ulong a);
+FGEN    mulsfix(FGEN x, ulong a);
+FGEN    muls10fix(FGEN x, ulong a);
+void    mulsaddfix(FGEN z, FGEN x, ulong a);
+void    mulsadd10fix(FGEN z, FGEN x, ulong a);
+void    mulsadd10shfix(FGEN z, FGEN x, ulong a, long sh);
+FGEN    mulfix(FGEN x, FGEN y);
+FGEN    mulshfix(FGEN x, FGEN y, long sh);
+FGEN    mul100fix(FGEN x, FGEN y);
+FGEN    squfix(FGEN x);
+FGEN    squ10fix(FGEN x);
+FGEN    divsfix(FGEN x, ulong a);
+FGEN    divs10fix(FGEN x, ulong a);
+FGEN    shiftrfix(FGEN x, ulong sh);
+FGEN    shiftr10fix(FGEN x, ulong sh);
+FGEN    shiftlfix(FGEN x, ulong sh);
+FGEN    shiftl10fix(FGEN x, ulong sh);
+FGEN    divfix(FGEN x, FGEN y);
+FGEN    div01fix(FGEN x, FGEN y);
+FGEN    sqrtfix(FGEN x);
+GEN     makefixtabs();
+GEN     logrfix(GEN x, GEN TABSALL, long prec);
+GEN     exprfix(GEN x, GEN TABSALL, long prec);
+GEN     sincosrfix(GEN x, GEN TABSALL, long prec);
+GEN     powrfix(GEN x, GEN s, GEN TABSALL, long prec);
+GEN     sumpowers(long N, GEN s, long par, GEN TABSALL, long prec);
+GEN     zetaRS(GEN s, long par, GEN TABSALL, long bitprec);
+GEN     zetahardyRS(GEN tau, long par, GEN TABSALL, long bitprec);
+
 /* genus2red.c */
 
 GEN     genus2red(GEN PQ, GEN p);
@@ -4180,8 +4229,6 @@ long    theta_get_m(GEN tdata);
 GEN     theta_get_tdom(GEN tdata);
 GEN     theta_get_isqrtN(GEN tdata);
 int     Vgaeasytheta(GEN Vga);
-GEN     zetaRS(GEN s, long par, GEN TABSPOW, long bitprec);
-GEN     zetahardyRS(GEN tau, long par, GEN TABSPOW, long bitprec);
 GEN     znchargauss(GEN G, GEN chi, GEN a, long bitprec);
 
 /* lfunutils.c */
