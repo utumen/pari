@@ -781,11 +781,14 @@ GEN
 logrfix(GEN x, GEN TABSALL, long prec)
 {
   pari_sp av;
-  GEN RES = cgetr(prec);
+  GEN RES;
   long sgn;
   FGEN z;
+  if (prec > 72) return glog(x, prec);
+  RES = cgetr(prec);
+  av = avma;
   if (!TABSALL) TABSALL = makefixtabs();
-  av = avma; z = log1fix(x, prec - 2, TABSALL, &sgn);
+  z = log1fix(x, prec - 2, TABSALL, &sgn);
   fixtorz(RES, z);
   if (sgn < 0) setsigne(RES, -1);
   avma = av; return RES;
@@ -899,9 +902,12 @@ GEN
 exprfix(GEN x, GEN TABSALL, long prec)
 {
   pari_sp av;
-  GEN RES = cgetr(prec);
+  GEN RES;
   long m;
   FGEN z;
+  if (prec > 72) return gexp(x, prec);
+  RES = cgetr(prec);
+  av = avma;
   if (!TABSALL) TABSALL = makefixtabs();
   av = avma; z = exp2fix(x, prec - 2, TABSALL, &m);
   fixtorz(RES, z);
@@ -1080,6 +1086,12 @@ sincosrfix(GEN x, GEN TABSALL, long prec)
   GEN SRES, CRES;
   long m;
   GEN z;
+  if (prec > 72)
+  {
+    GEN s, c;
+    gsincos(x, &s, &c, prec);
+    return gerepilecopy(ltop, mkvec2(s, c));
+  }
   if (!TABSALL) TABSALL = makefixtabs();
   z = sincos2fix(x, prec - 2, TABSALL, &m);
   SRES = fixtor(gel(z, 1));
@@ -1182,6 +1194,7 @@ powrfix(GEN x, GEN s, GEN TABSALL, long prec)
   long ei;
   GEN rs = real_i(s), is = imag_i(s), y, C, S, SC, rho;
   FGEN L;
+  if (prec > 72) return gpow(x, s, prec);
   if (!TABSALL) TABSALL = makefixtabs();
   L = log1fix(x, precnew - 2, TABSALL, &sgn);
   if (gequal0(rs)) rho = gen_1;
