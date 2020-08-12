@@ -784,6 +784,7 @@ logrfix(GEN x, GEN TABSALL, long prec)
   GEN RES = cgetr(prec);
   long sgn;
   FGEN z;
+  if (!TABSALL) TABSALL = makefixtabs();
   av = avma; z = log1fix(x, prec - 2, TABSALL, &sgn);
   fixtorz(RES, z);
   if (sgn < 0) setsigne(RES, -1);
@@ -901,6 +902,7 @@ exprfix(GEN x, GEN TABSALL, long prec)
   GEN RES = cgetr(prec);
   long m;
   FGEN z;
+  if (!TABSALL) TABSALL = makefixtabs();
   av = avma; z = exp2fix(x, prec - 2, TABSALL, &m);
   fixtorz(RES, z);
   setexpo(RES, expo(RES) + m);
@@ -1078,6 +1080,7 @@ sincosrfix(GEN x, GEN TABSALL, long prec)
   GEN SRES, CRES;
   long m;
   GEN z;
+  if (!TABSALL) TABSALL = makefixtabs();
   z = sincos2fix(x, prec - 2, TABSALL, &m);
   SRES = fixtor(gel(z, 1));
   CRES = gel(z, 2) == gen_1 ? real_1(prec) : fixtor(gel(z, 2));
@@ -1178,7 +1181,9 @@ powrfix(GEN x, GEN s, GEN TABSALL, long prec)
   long e = gexpo(s), m, sgn, precnew = e > 0 ? prec + nbits2prec(e) - 2 : prec;
   long ei;
   GEN rs = real_i(s), is = imag_i(s), y, C, S, SC, rho;
-  FGEN L = log1fix(x, precnew - 2, TABSALL, &sgn);
+  FGEN L;
+  if (!TABSALL) TABSALL = makefixtabs();
+  L = log1fix(x, precnew - 2, TABSALL, &sgn);
   if (gequal0(rs)) rho = gen_1;
   else if (gequal(rs, ghalf)) rho = gsqrt(x, prec);
   else if (gequal0(gadd(rs, ghalf))) rho = ginv(gsqrt(x, prec));
