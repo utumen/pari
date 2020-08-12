@@ -1,0 +1,8 @@
+Function: makefixtabs
+Section: transcendental
+C-Name: makefixtabs
+Prototype:
+Help: makefixtabs(): precompute necessary tables for using fixed point
+ arithmetic functions.
+Doc:  precompute necessary tables for using fixed point
+ arithmetic functions. Limited to 4096 bits.

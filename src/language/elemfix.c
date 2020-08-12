@@ -92,8 +92,6 @@ rtofix(GEN x, mp_size_t n, long f1)
   return z;
 }
 
-/* Warning z[1] is destroyed. No matter since not used in fix instructions. */
-
 GEN
 fixtor(FGEN z)
 {
@@ -121,7 +119,7 @@ fixtorz(GEN x, FGEN z)
   affir(z, x); z[1] = tmp; setexpo(x, expo(x) -(n << 6)); return;
 }
 
-GEN
+static GEN
 ulongtoi(ulong x)
 {
   GEN a;
@@ -510,13 +508,13 @@ sqrtfix(FGEN x)
 }
 
 /****************************************************************/
-/*                           Atanh / Log                        */
+/*                      TABLE INITIALIZATIONS                   */
 /****************************************************************/
 
 /* lim = 300 */
 
-GEN
-makeatanhtabs(long lim)
+static GEN
+makeatanhuvtabs(long lim)
 {
   pari_sp ltop = avma;
   FGEN VK = cgetfix(lim, 0);
@@ -541,6 +539,108 @@ makeatanhtabs(long lim)
 }
 
 static GEN
+makelogtabs()
+{
+  pari_sp ltop = avma;
+  mp_size_t n = 72;
+  FGEN L2 = rtofix(glog(gen_2, n + 2), n, 0);
+  const ulong r1 = 7, er1 = 1 << r1, r3 = 14, er3 = 1 << r3;
+  GEN tab1 = cgetg(er1, t_VEC), tab2 = cgetg(er1, t_VEC);
+  GEN tab3 = makeatanhuvtabs(300);
+  long i;
+  for (i = 1; i < er1; i++)
+  {
+    gel(tab1, i) = rtofix(glog(sstoQ(er1 + i, er1), n + 2), n, 0);
+    gel(tab2, i) = rtofix(glog(sstoQ(er3 + i, er3), n + 2), n, 0);
+  }
+  return gerepilecopy(ltop, mkvec4(L2, tab1, tab2, tab3));
+}
+
+static GEN
+makeexpuvtabs(long lim)
+{
+  pari_sp ltop = avma;
+  FGEN VK = cgetfix(lim, 0);
+  FGEN UK = cgetfix(lim, 0);
+  GEN T, TNEW;
+  long k, k0, j;
+  ulong t, u;
+  k = 1;
+  while(k < lim)
+  {
+    k0 = k; T = utoipos(k);
+    while(k < lim)
+    {
+      k++; TNEW = mulsi(k, T);
+      if (lgefint(TNEW) == 3) T = TNEW; else break;
+    }
+    t = T[2]; u = t;
+    for (j = k0; j < k; j++)
+    { VK[j + 2] = t; u /= j; UK[j + 2] = u; }
+  }
+  VK[2] = VK[3]; UK[2] = VK[2];
+  return gerepilecopy(ltop, mkvec2(UK, VK));
+}
+
+static GEN
+makeexptabs()
+{
+  pari_sp ltop = avma;
+  mp_size_t n = 72;
+  GEN L2R = glog(gen_2, n + 2);
+  const ulong r1 = 8, er1 = 1 << r1, lim = (ulong)(0.694*(1 << r1));
+  GEN tab1 = cgetg(lim + 1, t_VEC);
+  GEN tab3 = makeexpuvtabs(300), tab2 = gen_0;
+  long i;
+  for (i = 1; i <= lim; i++)
+    gel(tab1, i) = rtofix(gexp(sstoQ(i, er1), n + 2), n, 1);
+  if (n > 8)
+  {
+    const ulong r3 = 16, er3 = 1 << r3;
+    tab2 = cgetg(er1, t_VEC);
+    for (i = 1; i < er1; i++)
+      gel(tab2, i) = rtofix(gexp(sstoQ(i, er3), n + 2), n, 1);
+  }
+  return gerepilecopy(ltop, mkvec4(L2R, tab1, tab2, tab3));
+}
+
+static GEN
+makesincostabs()
+{
+  pari_sp ltop = avma;
+  mp_size_t n = 72;
+  GEN PIS4 = Pi2n(-2, n + 2);
+  const ulong r1 = 8, er1 = 1 << r1, lim = (ulong)(0.786*(1 << r1));
+  GEN tabs1 = cgetg(lim + 1, t_VEC), s, c;
+  GEN tabc1 = cgetg(lim + 1, t_VEC);
+  GEN tab3 = makeexpuvtabs(300), tabs2 = gen_0, tabc2 = gen_0;
+  long i;
+  for (i = 1; i <= lim; i++)
+  {
+    gsincos(sstoQ(i, er1), &s, &c, n + 2);
+    gel(tabs1, i) = rtofix(s, n, 0); gel(tabc1, i) = rtofix(c, n, 0);
+  }
+  if (n > 8)
+  {
+    const ulong r3 = 16, er3 = 1 << r3;
+    tabs2 = cgetg(er1, t_VEC); tabc2 = cgetg(er1, t_VEC);
+    for (i = 1; i < er1; i++)
+    {
+      gsincos(sstoQ(i, er3), &s, &c, n + 2);
+      gel(tabs2, i) = rtofix(s, n, 0); gel(tabc2, i) = rtofix(c, n, 0);
+    }
+  }
+  return gerepilecopy(ltop, mkvec4(PIS4, mkvec2(tabs1, tabc1), mkvec2(tabs2, tabc2), tab3));
+}
+
+GEN
+makefixtabs()
+{
+  pari_sp ltop = avma;
+  return gerepilecopy(ltop, mkvec3(makelogtabs(), makeexptabs(), makesincostabs()));
+}
+
+static GEN
 makeXpowers(FGEN X, long m, long sq)
 {
   GEN T = cgetg(m + 1, t_VEC);
@@ -556,8 +656,12 @@ makeXpowers(FGEN X, long m, long sq)
   return T;
 }
 
+/****************************************************************/
+/*                           Atanh / Log                        */
+/****************************************************************/
+
 /* 0 <= X <= 2^(-4), n limbs */
-FGEN
+static FGEN
 atanhalgo1(FGEN X, ulong N, GEN TABSUKVK)
 {
   long n = (lgefint(X) & 255UL) - 2, i, k;
@@ -599,7 +703,7 @@ atanhalgo1(FGEN X, ulong N, GEN TABSUKVK)
   return RES;
 }
 
-FGEN
+static FGEN
 atanh0fix(FGEN x, GEN TABSUKVK)
 {
   long n = (lgefint(x) & 255UL) - 2, i, j = 0, bit = n << 6, w, r, e, N;
@@ -630,28 +734,11 @@ atanh0fix(FGEN x, GEN TABSUKVK)
   return Y;
 }
 
-GEN
-makelogtabs()
-{
-  pari_sp ltop = avma;
-  mp_size_t n = 72;
-  FGEN L2 = rtofix(glog(gen_2, n + 2), n, 0);
-  const ulong r1 = 7, er1 = 1 << r1, r3 = 14, er3 = 1 << r3;
-  GEN tab1 = cgetg(er1, t_VEC), tab2 = cgetg(er1, t_VEC);
-  GEN tab3 = makeatanhtabs(300);
-  long i;
-  for (i = 1; i < er1; i++)
-  {
-    gel(tab1, i) = rtofix(glog(sstoQ(er1 + i, er1), n + 2), n, 0);
-    gel(tab2, i) = rtofix(glog(sstoQ(er3 + i, er3), n + 2), n, 0);
-  }
-  return gerepilecopy(ltop, mkvec4(L2, tab1, tab2, tab3));
-}
-
-FGEN
-log1fix(GEN x, mp_size_t n, GEN TABSLOG, long *ptsgn)
+static FGEN
+log1fix(GEN x, mp_size_t n, GEN TABSALL, long *ptsgn)
 {
   FGEN S, X, Y, Z;
+  GEN TABSLOG = gel(TABSALL, 1);
   FGEN L2 = gel(TABSLOG, 1);
   GEN tab1 = gel(TABSLOG, 2), tab2 = gel(TABSLOG, 3), TABSUKVK = gel(TABSLOG, 4);
   FGEN RES;
@@ -691,13 +778,13 @@ log1fix(GEN x, mp_size_t n, GEN TABSLOG, long *ptsgn)
 }
 
 GEN
-logrfix(GEN x, GEN TABS, long prec)
+logrfix(GEN x, GEN TABSALL, long prec)
 {
   pari_sp av;
   GEN RES = cgetr(prec);
   long sgn;
   FGEN z;
-  av = avma; z = log1fix(x, prec - 2, TABS, &sgn);
+  av = avma; z = log1fix(x, prec - 2, TABSALL, &sgn);
   fixtorz(RES, z);
   if (sgn < 0) setsigne(RES, -1);
   avma = av; return RES;
@@ -707,54 +794,7 @@ logrfix(GEN x, GEN TABS, long prec)
 /*                         Exp / Sin / Cos                      */
 /****************************************************************/
 
-GEN
-makeexpuvtabs(long lim)
-{
-  pari_sp ltop = avma;
-  FGEN VK = cgetfix(lim, 0);
-  FGEN UK = cgetfix(lim, 0);
-  GEN T, TNEW;
-  long k, k0, j;
-  ulong t, u;
-  k = 1;
-  while(k < lim)
-  {
-    k0 = k; T = utoipos(k);
-    while(k < lim)
-    {
-      k++; TNEW = mulsi(k, T);
-      if (lgefint(TNEW) == 3) T = TNEW; else break;
-    }
-    t = T[2]; u = t;
-    for (j = k0; j < k; j++)
-    { VK[j + 2] = t; u /= j; UK[j + 2] = u; }
-  }
-  VK[2] = VK[3]; UK[2] = VK[2];
-  return gerepilecopy(ltop, mkvec2(UK, VK));
-}
-
-GEN
-makeexptabs(mp_size_t n)
-{
-  pari_sp ltop = avma;
-  GEN L2R = glog(gen_2, n + 2);
-  const ulong r1 = 8, er1 = 1 << r1, lim = (ulong)(0.694*(1 << r1));
-  GEN tab1 = cgetg(lim + 1, t_VEC);
-  GEN tab3 = makeexpuvtabs(300), tab2 = gen_0;
-  long i;
-  for (i = 1; i <= lim; i++)
-    gel(tab1, i) = rtofix(gexp(sstoQ(i, er1), n + 2), n, 1);
-  if (n > 8)
-  {
-    const ulong r3 = 16, er3 = 1 << r3;
-    tab2 = cgetg(er1, t_VEC);
-    for (i = 1; i < er1; i++)
-      gel(tab2, i) = rtofix(gexp(sstoQ(i, er3), n + 2), n, 1);
-  }
-  return gerepilecopy(ltop, mkvec4(L2R, tab1, tab2, tab3));
-}
-
-FGEN
+static FGEN
 expalgo1(FGEN X, ulong N, GEN TABSUKVK)
 {
   long n = (lgefint(X) & 255UL) - 2, i, k;
@@ -787,7 +827,7 @@ expalgo1(FGEN X, ulong N, GEN TABSUKVK)
   return S;
 }
 
-long
+static long
 getNexp(long r, long w)
 {
   long N;
@@ -798,7 +838,7 @@ getNexp(long r, long w)
   return N;
 }
 
-FGEN
+static FGEN
 exp1fix(FGEN x, GEN TABSUKVK)
 {
   long n = (lgefint(x) & 255UL) - 2, i, j = 0, bit = n << 6, w, r, e, N;
@@ -823,15 +863,16 @@ exp1fix(FGEN x, GEN TABSUKVK)
   return Y;
 }
 
-FGEN
-exp2fix(GEN x, mp_size_t n, GEN TABSEXP, long *ptm)
+static FGEN
+exp2fix(GEN x, mp_size_t n, GEN TABSALL, long *ptm)
 {
   FGEN Z, X;
+  GEN TABSEXP = gel(TABSALL, 2);
   GEN L2R = gel(TABSEXP, 1), tab1 = gel(TABSEXP, 2), tab2 = gen_0;
   GEN TABSUKVK = gel(TABSEXP, 4), y, z;
   const ulong r1 = 8;
   ulong i1, i2 = 0, tmp;
-  long m;
+  long m, sh = 72 - n;
   if (gequal0(x)) { *ptm = 0; return realonefix(n); }
   m = (long)floor(gtodouble(x) / LOG2);
   y = m ? gsub(x, mulsr(m, L2R)) : gtofp(x, n + 2);
@@ -848,19 +889,19 @@ exp2fix(GEN x, mp_size_t n, GEN TABSEXP, long *ptm)
     { X[n + 1] = tmp & ((1L << (64 - r3)) - 1); i2 = tmp >> (64 - r3); }
   }
   Z = exp1fix(X, TABSUKVK);
-  if (i1) Z = mulfix(Z, gel(tab1, i1));
-  if (i2) Z = mulfix(Z, gel(tab2, i2));
+  if (i1) Z = mulshfix(Z, gel(tab1, i1), sh);
+  if (i2) Z = mulshfix(Z, gel(tab2, i2), sh);
   return Z;
 }
 
 GEN
-exprfix(GEN x, GEN TABSEXP, long prec)
+exprfix(GEN x, GEN TABSALL, long prec)
 {
   pari_sp av;
   GEN RES = cgetr(prec);
   long m;
   FGEN z;
-  av = avma; z = exp2fix(x, prec - 2, TABSEXP, &m);
+  av = avma; z = exp2fix(x, prec - 2, TABSALL, &m);
   fixtorz(RES, z);
   setexpo(RES, expo(RES) + m);
   avma = av; return RES;
@@ -868,36 +909,7 @@ exprfix(GEN x, GEN TABSEXP, long prec)
 
 /****************************************************************/
 
-GEN
-makesincostabs()
-{
-  pari_sp ltop = avma;
-  mp_size_t n = 72;
-  GEN PIS4 = Pi2n(-2, n + 2);
-  const ulong r1 = 8, er1 = 1 << r1, lim = (ulong)(0.786*(1 << r1));
-  GEN tabs1 = cgetg(lim + 1, t_VEC), s, c;
-  GEN tabc1 = cgetg(lim + 1, t_VEC);
-  GEN tab3 = makeexpuvtabs(300), tabs2 = gen_0, tabc2 = gen_0;
-  long i;
-  for (i = 1; i <= lim; i++)
-  {
-    gsincos(sstoQ(i, er1), &s, &c, n + 2);
-    gel(tabs1, i) = rtofix(s, n, 0); gel(tabc1, i) = rtofix(c, n, 0);
-  }
-  if (n > 8)
-  {
-    const ulong r3 = 16, er3 = 1 << r3;
-    tabs2 = cgetg(er1, t_VEC); tabc2 = cgetg(er1, t_VEC);
-    for (i = 1; i < er1; i++)
-    {
-      gsincos(sstoQ(i, er3), &s, &c, n + 2);
-      gel(tabs2, i) = rtofix(s, n, 0); gel(tabc2, i) = rtofix(c, n, 0);
-    }
-  }
-  return gerepilecopy(ltop, mkvec4(PIS4, mkvec2(tabs1, tabc1), mkvec2(tabs2, tabc2), tab3));
-}
-
-GEN
+static GEN
 sincosalgo1(FGEN X, ulong N, GEN TABSUKVK)
 {
   long n = (lgefint(X) & 255UL) - 2, i, k;
@@ -966,7 +978,7 @@ sincosalgo1(FGEN X, ulong N, GEN TABSUKVK)
   return mkvec2(mul100fix(S, X), C);
 }
 
-GEN
+static GEN
 sincos1fix(FGEN x, GEN TABSUKVK)
 {
   long n = (lgefint(x) & 255UL) - 2, i, j = 0, bit = n << 6, w, r, e, N;
@@ -1004,10 +1016,11 @@ static FGEN
 mymulshfix(FGEN x, FGEN y, long sh)
 { return x == gen_1 ? rcopyshfix(y, sh) : mulshfix(x, y, sh); }
 
-GEN
-sincos2fix(GEN x, mp_size_t n, GEN TABSSINCOS, long *ptm)
+static GEN
+sincos2fix(GEN x, mp_size_t n, GEN TABSALL, long *ptm)
 {
   FGEN Z, X;
+  GEN TABSSINCOS = gel(TABSALL, 3);
   GEN PIS4 = gel(TABSSINCOS, 1), tabsc1 = gel(TABSSINCOS, 2), tabsc2 = gen_0;
   GEN TABSUKVK = gel(TABSSINCOS, 4), y, z;
   FGEN tmps, tmpc;
@@ -1059,13 +1072,13 @@ sincos2fix(GEN x, mp_size_t n, GEN TABSSINCOS, long *ptm)
 }
 
 GEN
-sincosrfix(GEN x, GEN TABSSINCOS, long prec)
+sincosrfix(GEN x, GEN TABSALL, long prec)
 {
   pari_sp ltop = avma;
   GEN SRES, CRES;
   long m;
   GEN z;
-  z = sincos2fix(x, prec - 2, TABSSINCOS, &m);
+  z = sincos2fix(x, prec - 2, TABSALL, &m);
   SRES = fixtor(gel(z, 1));
   CRES = gel(z, 2) == gen_1 ? real_1(prec) : fixtor(gel(z, 2));
   switch (m)
@@ -1086,7 +1099,7 @@ sincosrfix(GEN x, GEN TABSSINCOS, long prec)
 
 /* For now only small arguments */
 
-GEN
+static GEN
 sinhalgo1(FGEN X, ulong N, GEN TABSUKVK)
 {
   long n = (lgefint(X) & 255UL) - 2, i, k;
@@ -1124,7 +1137,7 @@ sinhalgo1(FGEN X, ulong N, GEN TABSUKVK)
   return mul100fix(S, X);
 }
 
-FGEN
+static FGEN
 sinh0fix(FGEN x, GEN TABSUKVK)
 {
   long n = (lgefint(x) & 255UL) - 2, i, j = 0, bit = n << 6, w, r, e, N;
@@ -1146,9 +1159,10 @@ sinh0fix(FGEN x, GEN TABSUKVK)
 }
 
 GEN
-sinhrfix(GEN x, GEN TABSEXP, long prec)
+sinhrfix(GEN x, GEN TABSALL, long prec)
 {
   pari_sp av;
+  GEN TABSEXP = gel(TABSALL, 2);
   GEN RES = cgetr(prec), TABSUKVK = gel(TABSEXP, 4);
   long n = prec - 2;
   FGEN z, X = rtofix(x, n, 0);
@@ -1158,21 +1172,13 @@ sinhrfix(GEN x, GEN TABSEXP, long prec)
 }
 
 GEN
-makepowtabs(mp_size_t n)
+powrfix(GEN x, GEN s, GEN TABSALL, long prec)
 {
   pari_sp ltop = avma;
-  return gerepilecopy(ltop, mkvec3(makelogtabs(), makeexptabs(n), makesincostabs()));
-}
-
-GEN
-powrfix(GEN x, GEN s, GEN TABSPOW, long prec)
-{
-  pari_sp ltop = avma;
-  GEN TABSLOG = gel(TABSPOW, 1), TABSEXP = gel(TABSPOW, 2), TABSSINCOS = gel(TABSPOW, 3);
   long e = gexpo(s), m, sgn, precnew = e > 0 ? prec + nbits2prec(e) - 2 : prec;
   long ei;
   GEN rs = real_i(s), is = imag_i(s), y, C, S, SC, rho;
-  FGEN L = log1fix(x, precnew - 2, TABSLOG, &sgn);
+  FGEN L = log1fix(x, precnew - 2, TABSALL, &sgn);
   if (gequal0(rs)) rho = gen_1;
   else if (gequal(rs, ghalf)) rho = gsqrt(x, prec);
   else if (gequal0(gadd(rs, ghalf))) rho = ginv(gsqrt(x, prec));
@@ -1185,7 +1191,7 @@ powrfix(GEN x, GEN s, GEN TABSPOW, long prec)
     if (signe(rs) < 0) { setsigne(rs, 1); sgn = -sgn; }
     if (expo(rs) > 63) pari_err(e_MISC, "overflow in powrfix");
     X = mulfix(rtofix(rs, n, 1), L0);
-    rho = fixtor(exp2fix(X, n, TABSEXP, &m));
+    rho = fixtor(exp2fix(X, n, TABSALL, &m));
     if (m) setexpo(rho, expo(rho) + m);
     if (sgn < 0) rho = ginv(rho);
   }
@@ -1204,7 +1210,7 @@ powrfix(GEN x, GEN s, GEN TABSPOW, long prec)
     GEN gm = floorr(divrr(y, Pi2n(1, prec)));
     y = subrr(y, mulir(gm, Pi2n(1, precnew)));
   }
-  SC = gmul(rho, sincosrfix(y, TABSSINCOS, prec));
+  SC = gmul(rho, sincosrfix(y, TABSALL, prec));
   S = gel(SC, 1); C = gel(SC, 2);
   if (sgn < 0) togglesign(S);
   return gerepilecopy(ltop, mkcomplex(C, S));
@@ -1265,7 +1271,7 @@ parsump(GEN m, GEN V, GEN F, GEN CC, GEN sm)
 }
 
 GEN
-parsumprimeWboth(GEN gk, GEN s, GEN W1, GEN W2, GEN Nsqprec, GEN TABSPOW)
+parsumprimeWboth(GEN gk, GEN s, GEN W1, GEN W2, GEN Nsqprec, GEN TABSALL)
 {
   GEN T1, T2 = gen_0, tmp;
   forprime_t iter;
@@ -1278,7 +1284,7 @@ parsumprimeWboth(GEN gk, GEN s, GEN W1, GEN W2, GEN Nsqprec, GEN TABSPOW)
   {
     long Np = N / p;
     GEN pp = sstoQ(p, pprec);
-    tmp = gmul(tmp, powrfix(pp, s, TABSPOW, prec)); pprec = p;
+    tmp = gmul(tmp, powrfix(pp, s, TABSALL, prec)); pprec = p;
     T1 = gadd(T1, gmul(gel(W1, Np), tmp));
     if (fl) T2 = gadd(T2, gdiv(gel(W2, Np), gmulsg(p, gconj(tmp))));
   }
@@ -1286,14 +1292,14 @@ parsumprimeWboth(GEN gk, GEN s, GEN W1, GEN W2, GEN Nsqprec, GEN TABSPOW)
 }
 
 static GEN
-sumprimeWboth(long N, long sq, GEN s, long fl, GEN W1, GEN W2, GEN TABSPOW, long prec)
+sumprimeWboth(long N, long sq, GEN s, long fl, GEN W1, GEN W2, GEN TABSALL, long prec)
 {
   GEN S1 = real_0(prec), S2 = fl ? real_0(prec) : gen_0, p1;
   GEN RES = mkvec2(S1, S2);
   parfor_t iter;
   long m = itos(default0("nbthreads", NULL));
   long STEP = N / (4 * m);
-  parfor_init(&iter, gen_0, utoipos((N - 1) / STEP), strtoclosure("parsumprimeWboth", 5, s, W1, W2, mkvecsmall4(N, sq, STEP, prec), TABSPOW));
+  parfor_init(&iter, gen_0, utoipos((N - 1) / STEP), strtoclosure("parsumprimeWboth", 5, s, W1, W2, mkvecsmall4(N, sq, STEP, prec), TABSALL));
   while ((p1 = parfor_next(&iter))) RES = gadd(RES, gel(p1, 2));
   return RES;
 }
@@ -1301,7 +1307,7 @@ sumprimeWboth(long N, long sq, GEN s, long fl, GEN W1, GEN W2, GEN TABSPOW, long
 /* sum_{1<=n<=N} n^s and sum_{1<=n<=N} n^{-conj(s)-1} if "both" set,
    otherwise sum_{1<=n<=N} n^s and itself. */
 static GEN
-sumpowersboth(long N, GEN s, long both, long par, GEN TABSPOW, long prec)
+sumpowersboth(long N, GEN s, long both, long par, GEN TABSALL, long prec)
 {
   pari_sp ltop = avma;
   long sq = usqrt(N), n, p, precp, fl;
@@ -1332,7 +1338,7 @@ sumpowersboth(long N, GEN s, long both, long par, GEN TABSPOW, long prec)
   }
   for (n = 2; n <= sq; n++)
   {
-    tmp = gmul(gel(V1, n - 1), powrfix(sstoQ(n, n - 1), s, TABSPOW, prec));
+    tmp = gmul(gel(V1, n - 1), powrfix(sstoQ(n, n - 1), s, TABSALL, prec));
     gel(V1, n) = tmp; gel(W1, n) = gadd(gel(W1, n - 1), tmp);
     gel(F1, n) = gadd(gel(F1, n - 1), gsqr(tmp));
     if (fl)
@@ -1355,7 +1361,7 @@ sumpowersboth(long N, GEN s, long both, long par, GEN TABSPOW, long prec)
   }
   if (par)
   {
-    GEN RES = sumprimeWboth(N, sq, s, fl, W1, W2, TABSPOW, prec);
+    GEN RES = sumprimeWboth(N, sq, s, fl, W1, W2, TABSALL, prec);
     S1 = gel(RES, 1); if (fl) S2 = gel(RES, 2);
   }
   else
@@ -1364,7 +1370,7 @@ sumpowersboth(long N, GEN s, long both, long par, GEN TABSPOW, long prec)
     u_forprime_init(&TP, sq + 1, N);
     while ((p = u_forprime_next(&TP)))
     {
-      tmp = gmul(tmp, powrfix(sstoQ(p, precp), s, TABSPOW, prec));
+      tmp = gmul(tmp, powrfix(sstoQ(p, precp), s, TABSALL, prec));
       S1 = gadd(S1, gmul(gel(W1, N / p), tmp));
       if (fl) S2 = gadd(S2, gdiv(gel(W2, N / p), gmulsg(p, gconj(tmp))));
       precp = p;
@@ -1392,12 +1398,12 @@ sumpowersboth(long N, GEN s, long both, long par, GEN TABSPOW, long prec)
 }
 
 GEN
-sumpowers(long N, GEN s, long par, GEN TABSPOW, long prec)
+sumpowers(long N, GEN s, long par, GEN TABSALL, long prec)
 {
   pari_sp ltop = avma;
   GEN tmp;
-  if (!TABSPOW) TABSPOW = makepowtabs(prec - 2);
-  tmp = sumpowersboth(N, s, 0, par, TABSPOW, prec);
+  if (!TABSALL) TABSALL = makefixtabs();
+  tmp = sumpowersboth(N, s, 0, par, TABSALL, prec);
   return gerepilecopy(ltop, gel(tmp, 1));
 }
 
@@ -1506,7 +1512,7 @@ GetD(GEN p, long K, long bitprec)
 
 /* R(s) and R(1-conj(s)) */
 static GEN
-RiemannSiegel(GEN s, long par, GEN TABSPOW, long bitprec)
+RiemannSiegel(GEN s, long par, GEN TABSALL, long bitprec)
 {
   GEN sig = real_i(s), T = imag_i(s), D1, D2, S1 = gen_0, S2 = gen_0;
   GEN PW, VD, TE, U, a, p, bvec, VDPW, T2PI;
@@ -1546,7 +1552,7 @@ RiemannSiegel(GEN s, long par, GEN TABSPOW, long bitprec)
   if (!odd(N)) { S1 = gneg(S1); if (fl) S2 = gneg(S2); }
   if (fl < 0) { GEN S3 = S1; S1 = S2; S2 = S3; }
   if (!fl) S2 = S1;
-  return gprec_w(gadd(mkvec2(S1, S2), sumpowersboth(N, gneg(s), 1, par, TABSPOW, prec - 1)), nbits2prec(bitprec));
+  return gprec_w(gadd(mkvec2(S1, S2), sumpowersboth(N, gneg(s), 1, par, TABSALL, prec - 1)), nbits2prec(bitprec));
 }
 
 static GEN
@@ -1560,13 +1566,13 @@ Getchis(GEN s, long bitprec)
 }
 
 GEN
-zetaRS(GEN s, long par, GEN TABSPOW, long bitprec)
+zetaRS(GEN s, long par, GEN TABSALL, long bitprec)
 {
   pari_sp ltop = avma;
   GEN chis, sig, T, z, z1, z2;
   long conj, swi = 0, prec = nbits2prec(bitprec), ts = typ(s);
 
-  if (!TABSPOW) TABSPOW = makepowtabs(prec - 2);
+  if (!TABSALL) TABSALL = makefixtabs();
   sig = real_i(s); T = imag_i(s); conj = gsigne(T) < 0;
   if (ts != t_INT && ts != t_REAL && ts != t_FRAC && ts != t_COMPLEX)
     return gzeta(s, prec);
@@ -1576,7 +1582,7 @@ zetaRS(GEN s, long par, GEN TABSPOW, long bitprec)
   chis = Getchis(s, bitprec);
   if (gcmp(sig, ghalf) < 0)
   { s = gsubsg(1, gconj(s)); swi = 1; }
-  z = RiemannSiegel(s, par, TABSPOW, bitprec);
+  z = RiemannSiegel(s, par, TABSALL, bitprec);
   if (swi) { z1 = gel(z, 2); z2 = gel(z, 1); }
   else { z1 = gel(z, 1); z2 = gel(z, 2); }
   z = gadd(z1, gmul(chis, gconj(z2)));
@@ -1585,15 +1591,15 @@ zetaRS(GEN s, long par, GEN TABSPOW, long bitprec)
 }
 
 GEN
-zetahardyRS(GEN tau, long par, GEN TABSPOW, long bitprec)
+zetahardyRS(GEN tau, long par, GEN TABSALL, long bitprec)
 {
   pari_sp ltop = avma;
   long prec = nbits2prec(bitprec);
   GEN s, tmp, tmp0, tmp1, tmp2, E, pi = mppi(prec);
   if (!gequal0(imag_i(tau)))
     pari_err_DOMAIN("zetaRShardy", "Im(tau)", "!=", gen_0, tau);
-  if (!TABSPOW) TABSPOW = makepowtabs(prec - 2);
-  s = mkcomplex(ghalf, tau); tmp = zetaRS(s, par, TABSPOW, bitprec);
+  if (!TABSALL) TABSALL = makefixtabs();
+  s = mkcomplex(ghalf, tau); tmp = zetaRS(s, par, TABSALL, bitprec);
   tmp1 = gexp(gmul(gmul2n(tau, -1), gatan(gmul2n(tau, 1), prec)), prec);
   tmp0 = gpow(pi, gneg(gmul2n(s, -1)), prec);
   E = gpow(gnorm(s), ginv(stoi(8)), prec);

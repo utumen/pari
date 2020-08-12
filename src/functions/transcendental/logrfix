@@ -1,0 +1,8 @@
+Function: logrfix
+Section: transcendental
+C-Name: logrfix
+Prototype: GDGp
+Help: logrfix(x,{TABS}): natural logarithm of x in R+ using fixed point
+ arithmetic.
+Doc: natural logarithm of $x \in \R^+$, using fixed point arithmetic. If
+ given, \kbd{TABS} must be initialized by the command \kbd{makefixtabs()}.
