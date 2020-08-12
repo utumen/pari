@@ -540,6 +540,22 @@ makeatanhtabs(long lim)
   return gerepilecopy(ltop, mkvec2(UK, VK));
 }
 
+static GEN
+makeXpowers(FGEN X, long m, long sq)
+{
+  GEN T = cgetg(m + 1, t_VEC);
+  long k;
+  gel(T, 1) = sq ? squfix(X) : X;
+  if (m >= 2) gel(T, 2) = squfix(gel(T, 1));
+  for (k = 4; k <= m; k += 2)
+  {
+    FGEN tmp = gel(T, k / 2);
+    gel(T, k - 1) = mulfix(tmp, gel(T, k / 2 - 1));
+    gel(T, k) = squfix(tmp);
+  }
+  return T;
+}
+
 /* 0 <= X <= 2^(-4), n limbs */
 FGEN
 atanhalgo1(FGEN X, ulong N, GEN TABSUKVK)
@@ -547,15 +563,8 @@ atanhalgo1(FGEN X, ulong N, GEN TABSUKVK)
   long n = (lgefint(X) & 255UL) - 2, i, k;
   GEN UK = gel(TABSUKVK, 1), VK = gel(TABSUKVK, 2);
   ulong m = (long)ceil(sqrt((double)N) / 2) << 1;
-  GEN T = cgetg(m + 1, t_VEC);
+  GEN T = makeXpowers(X, m, 1);
   FGEN z, S, RES;
-  gel(T, 1) = squfix(X); gel(T, 2) = squfix(gel(T, 1));
-  for (k = 4; k <= m; k += 2)
-  {
-    FGEN tmp = gel(T, k / 2);
-    gel(T, k - 1) = mulfix(tmp, gel(T, k / 2 - 1));
-    gel(T, k) = squfix(tmp);
-  }
   S = realzerofix(n + 1, 0); /* n + 1 limbs */
   for (k = N - 1; k >= 0; k--)
   {
@@ -751,15 +760,8 @@ expalgo1(FGEN X, ulong N, GEN TABSUKVK)
   long n = (lgefint(X) & 255UL) - 2, i, k;
   GEN UK = gel(TABSUKVK, 1), VK = gel(TABSUKVK, 2);
   ulong m = (long)ceil(sqrt((double)N) / 2) << 1;
-  GEN T = cgetg(m + 1, t_VEC);
+  GEN T = makeXpowers(X, m, 0);
   FGEN S;
-  gel(T, 1) = X; gel(T, 2) = squfix(gel(T, 1));
-  for (k = 4; k <= m; k += 2)
-  {
-    FGEN tmp = gel(T, k / 2);
-    gel(T, k - 1) = mulfix(tmp, gel(T, k / 2 - 1));
-    gel(T, k) = squfix(tmp);
-  }
   S = realzerofix(n, 1);
   for (k = N - 1; k >= 0; k--)
   {
@@ -901,15 +903,8 @@ sincosalgo1(FGEN X, ulong N, GEN TABSUKVK)
   long n = (lgefint(X) & 255UL) - 2, i, k;
   GEN UK = gel(TABSUKVK, 1), VK = gel(TABSUKVK, 2);
   ulong m = (long)ceil(sqrt((double)N) / 2) << 1;
-  GEN T = cgetg(m + 1, t_VEC);
+  GEN T = makeXpowers(X, m, 1);
   FGEN S, C;
-  gel(T, 1) = squfix(X); gel(T, 2) = squfix(gel(T, 1));
-  for (k = 4; k <= m; k += 2)
-  {
-    FGEN tmp = gel(T, k / 2);
-    gel(T, k - 1) = mulfix(tmp, gel(T, k / 2 - 1));
-    gel(T, k) = squfix(tmp);
-  }
   S = realzerofix(n, 1);
   C = realzerofix(n, 1);
   for (k = N - 1; k >= 0; k--)
@@ -1097,15 +1092,8 @@ sinhalgo1(FGEN X, ulong N, GEN TABSUKVK)
   long n = (lgefint(X) & 255UL) - 2, i, k;
   GEN UK = gel(TABSUKVK, 1), VK = gel(TABSUKVK, 2);
   ulong m = (long)ceil(sqrt((double)N) / 2) << 1;
-  GEN T = cgetg(m + 1, t_VEC);
+  GEN T = makeXpowers(X, m, 1);
   FGEN S;
-  gel(T, 1) = squfix(X); gel(T, 2) = squfix(gel(T, 1));
-  for (k = 4; k <= m; k += 2)
-  {
-    FGEN tmp = gel(T, k / 2);
-    gel(T, k - 1) = mulfix(tmp, gel(T, k / 2 - 1));
-    gel(T, k) = squfix(tmp);
-  }
   S = realzerofix(n + 1, 0); /* n + 1 limbs */
   for (k = N - 1; k >= 0; k--)
   {
@@ -1558,7 +1546,7 @@ RiemannSiegel(GEN s, long par, GEN TABSPOW, long bitprec)
   if (!odd(N)) { S1 = gneg(S1); if (fl) S2 = gneg(S2); }
   if (fl < 0) { GEN S3 = S1; S1 = S2; S2 = S3; }
   if (!fl) S2 = S1;
-  return gprec_w(gadd(mkvec2(S1, S2), sumpowersboth(N, gneg(s), 1, par, TABSPOW, prec)), nbits2prec(bitprec));
+  return gprec_w(gadd(mkvec2(S1, S2), sumpowersboth(N, gneg(s), 1, par, TABSPOW, prec - 1)), nbits2prec(bitprec));
 }
 
 static GEN
