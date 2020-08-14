@@ -3826,7 +3826,7 @@ GEN     variables_vec(GEN x);
 
 /* elemfix.c */
 
-#define mp_size_t ulong
+#define mp_size_t long
 #define FGEN GEN
 
 FGEN    rcopyfix(FGEN x);
