@@ -1,7 +1,9 @@
+install(gsincos,"vG&&p");
 T=makefixtabs();
 
 do(bit,lim=10^7)=
 {
+  my(s,c);
   default(realbitprecision,bit);
   gettime();
   for(n=1,lim,logrfix(n,T));t1=gettime();
@@ -11,12 +13,13 @@ do(bit,lim=10^7)=
   for(n=1,lim,exprfix(1/n,T));t3=gettime();
   for(n=1,lim,exp(1/n));r3=gettime();
   for(n=1,lim,sincosrfix(n,T));t4=gettime();
-  for(n=1,lim,sin(n));r4=gettime();
+  for(n=1,lim,gsincos(n,s,c));r4=gettime();
   for(n=1,lim,sincosrfix(1/n,T));t5=gettime();
-  for(n=1,lim,cos(1/n));r5=gettime();
+  for(n=1,lim,gsincos(1/n,s,c));r5=gettime();
   s=1/2+10^14*I;
   for(n=1,lim,powrfix(n,s,T));t6=gettime();
   for(n=1,lim,n^s);r6=gettime();
-  [[t1,r1],[t2,r2],[t3,r3],[t4,r4],[t5,r5],[t6,r6]];
+/*  [[t1,r1],[t2,r2],[t3,r3],[t4,r4],[t5,r5],[t6,r6]]; */
+  apply(round,[r1/t1,r2/t2,r3/t3,r4/t4,r5/t5,r6/t6]*100);
 }
 
