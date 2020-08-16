@@ -2,10 +2,10 @@ Function: sumpowers
 Section: transcendental
 C-Name: sumpowers
 Prototype: LGD1,L,DGp
-Help: sumpowers(N,s,{TABSPOW},{par = 1}): sum of n^s from n = 1 to N.
+Help: sumpowers(N,s,{par = 1},{TABS}): sum of n^s from n = 1 to N.
 Doc: $\sum_{1\le n\le N}n^s$. By default, use parallelism, set \kbd{par = 0}
- if not desired. TABSPOW should be initialized by makepowtabs(n) with
- n number of significant words.
+ if not desired. TABS should be initialized by \kbd{makefixtabs(n)} with
+ \kbd{n} number of significant words.
 
 Function: parsump
 Section: number_theoretical
