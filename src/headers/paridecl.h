@@ -3867,6 +3867,8 @@ FGEN    sqrtfix(FGEN x);
 GEN     makefixtabs();
 GEN     logrfix(GEN x, GEN TABSALL, long prec);
 GEN     exprfix(GEN x, GEN TABSALL, long prec);
+GEN     sinrfix(GEN x, GEN TABSALL, long prec);
+GEN     cosrfix(GEN x, GEN TABSALL, long prec);
 GEN     sincosrfix(GEN x, GEN TABSALL, long prec);
 GEN     powrfix(GEN x, GEN s, GEN TABSALL, long prec);
 GEN     sumpowers(long N, GEN s, long par, GEN TABSALL, long prec);
