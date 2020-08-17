@@ -312,7 +312,7 @@ mulshfix(FGEN x, FGEN y, long sh)
   if (ny != n) pari_err(e_MISC, "length error in mulshfix");
   if (f1x == f1y) (void)mpn_mul_n(LIMBS(tmp), LIMBS(x), LIMBT(y, sh), n + f1z);
   else (void)mpn_mul(LIMBS(tmp), LIMBS(x), n + f1x, LIMBT(y, sh), n + f1y);
-  if (f1x && f1y && tmp[2 * n + 3]) pari_err(e_MISC, "overflow in mulfix");
+  if (f1x && f1y && tmp[2 * n + 3]) pari_err(e_MISC, "overflow in mulshfix");
   for (i = 2; i <= n + 1 + f1z; i++) z[i] = tmp[i + n];
   return z;
 }
@@ -668,8 +668,8 @@ atanhalgo1(FGEN X, ulong N, GEN TABSUKVK)
   GEN UK = gel(TABSUKVK, 1), VK = gel(TABSUKVK, 2);
   ulong m = (long)ceil(sqrt((double)N) / 2) << 1;
   GEN T = makeXpowers(X, m, 1);
-  FGEN z, S, RES;
-  S = realzerofix(n + 1, 0); /* n + 1 limbs */
+  FGEN z, S;
+  S = realzerofix(n, 1);
   for (k = N - 1; k >= 0; k--)
   {
     if (VK[k + 2] != VK[k + 3] && k < N - 1)
@@ -696,11 +696,7 @@ atanhalgo1(FGEN X, ulong N, GEN TABSUKVK)
     }
   }
   (void)mpn_divrem_1(LIMBS(S), 0, LIMBS(S), n + 1, (mp_limb_t)VK[2]);
-  z = cgetfix(2 * n + 1, 0);
-  (void)mpn_mul(LIMBS(z), LIMBS(S), n + 1, LIMBS(X), n);
-  RES = cgetfix(n, 0);
-  for (i = 2; i <= n + 1; i++) RES[i] = z[i + n];
-  return RES;
+  return mul100fix(S, X);
 }
 
 static FGEN
@@ -918,25 +914,34 @@ exprfix(GEN x, GEN TABSALL, long prec)
 /****************************************************************/
 
 static GEN
-sincosalgo1(FGEN X, ulong N, GEN TABSUKVK)
+sincosalgo1(FGEN X, ulong N, GEN TABSUKVK, long flsc)
 {
   long n = (lgefint(X) & 255UL) - 2, i, k;
   GEN UK = gel(TABSUKVK, 1), VK = gel(TABSUKVK, 2);
   ulong m = (long)ceil(sqrt((double)N) / 2) << 1;
+  long fls = flsc & 1L, flc = flsc & 2L;
   GEN T = makeXpowers(X, m, 1);
-  FGEN S, C;
-  S = realzerofix(n, 1);
-  C = realzerofix(n, 1);
+  FGEN S = gen_0, C = gen_0, Y;
+  if (fls) S = realzerofix(n, 1);
+  if (flc) C = realzerofix(n, 1);
   for (k = N - 1; k >= 0; k--)
   {
     long k2 = k >> 1; ulong v = VK[k + 3];
     if (VK[k + 2] != v && k < N - 1)
     {
-      S[n + 2] += v; C[n + 2] += v;
-      (void)mpn_divrem_1(LIMBS(S), 0, LIMBS(S), n + 1, (mp_limb_t)v);
-      (void)mpn_divrem_1(LIMBS(C), 0, LIMBS(C), n + 1, (mp_limb_t)v);
-      S[n + 2]--; C[n + 2]--;
+      mp_limb_t w = (mp_limb_t)v;
+      if (fls)
+      {
+        S[n + 2] += v; (void)mpn_divrem_1(LIMBS(S), 0, LIMBS(S), n + 1, w);
+        S[n + 2]--;
+      }
+      if (flc)
+      {
+        C[n + 2] += v; (void)mpn_divrem_1(LIMBS(C), 0, LIMBS(C), n + 1, w);
+        C[n + 2]--;
+      }
     }
+    if ((odd(k) && !fls) || (!odd(k) && !flc)) continue;
     if (k2 % m == 0)
     {
       switch (k&3L)
@@ -979,21 +984,72 @@ sincosalgo1(FGEN X, ulong N, GEN TABSUKVK)
       }
     }
   }
-  (void)mpn_divrem_1(LIMBS(S), 0, LIMBS(S), n + 1, (mp_limb_t)VK[3]);
-  (void)mpn_divrem_1(LIMBS(C), 0, LIMBS(C), n + 1, (mp_limb_t)VK[2]);
-  if (C[n + 2]) C = gen_1;
-  else { setlg(C, n + 2); C[1] = evallgefint(n + 2) | evalsigne(1); }
-  return mkvec2(mul100fix(S, X), C);
+  if (fls) (void)mpn_divrem_1(LIMBS(S), 0, LIMBS(S), n + 1, (mp_limb_t)VK[3]);
+  if (flc)
+  {
+    (void)mpn_divrem_1(LIMBS(C), 0, LIMBS(C), n + 1, (mp_limb_t)VK[2]);
+    if (C[n + 2]) C = gen_1;
+    else { setlg(C, n + 2); C[1] = evallgefint(n + 2) | evalsigne(1); }
+  }
+  switch (flsc)
+  {
+    case 1: Y = mul100fix(S, X); break;
+    case 2: Y = C; break;
+    case 3: Y = mkvec2(mul100fix(S, X), C); break;
+    default: Y = gen_0; pari_err(e_MISC, "flag error in sincosalgo1_i");
+  }
+  return Y;
 }
 
 static GEN
-sincos1fix(FGEN x, GEN TABSUKVK)
+case1sc(long n, long flsc)
+{
+  switch(flsc)
+  {
+    case 1: return realzerofix(n, 0);
+    case 2: return gen_1;
+    case 3: return mkvec2(realzerofix(n, 0), gen_1);
+  }
+  return gen_0; /* not reached */
+}
+
+static GEN
+case2sc(FGEN x, long flsc)
+{
+  switch(flsc)
+  {
+    case 1: return rcopyfix(x);
+    case 2: return gen_1;
+    case 3: return mkvec2(rcopyfix(x), gen_1);
+  }
+  return gen_0; /* not reached */
+}
+static FGEN
+case3scaux(FGEN x, long n)
+{
+  FGEN z = squfix(x); mpn_rshift(LIMBS(z), LIMBS(z), n, 1);
+  mpn_sub_n(LIMBS(z), LIMBS(realzerofix(n, 0)), LIMBS(z), n);
+  return z;
+}
+static GEN
+case3sc(FGEN x, long n, long flsc)
+{
+  switch(flsc)
+  {
+    case 1: return rcopyfix(x);
+    case 2: return case3scaux(x, n);
+    case 3: return mkvec2(rcopyfix(x), case3scaux(x, n));
+  }
+  return gen_0; /* not reached */
+}
+
+static GEN
+sincos1fix(FGEN x, GEN TABSUKVK, long flsc)
 {
   long n = (lgefint(x) & 255UL) - 2, i, j = 0, bit = n << 6, w, r, e, N;
   GEN Y = gen_0;
-  FGEN z;
   for (i = n + 1; i >= 2; i--) if (x[i]) { j = i; break; }
-  if (!j) return mkvec2(realzerofix(n, 0), gen_1);
+  if (!j) return case1sc(n, flsc);
   e = -(((n + 1 - j) << 6) + (bfffo(x[j]) + 1));
   w = bit - e + 4;
   if (w > 4608) pari_err_IMPL("high precision sincos");
@@ -1004,38 +1060,37 @@ sincos1fix(FGEN x, GEN TABSUKVK)
   else N = getNexp(r, w);
   switch (N)
   {
-    case 1: Y = mkvec2(realzerofix(n, 0), gen_1); break;
-    case 2: Y = mkvec2(rcopyfix(x), gen_1); break;
-    case 3: z = squfix(x); mpn_rshift(LIMBS(z), LIMBS(z), n, 1);
-      mpn_sub_n(LIMBS(z), LIMBS(realzerofix(n, 0)), LIMBS(z), n);
-      Y = mkvec2(rcopyfix(x), z); break;
-    default: Y = sincosalgo1(x, N, TABSUKVK); break;
+    case 1: Y = case1sc(n, flsc); break;
+    case 2: Y = case2sc(x, flsc); break;
+    case 3: Y = case3sc(x, n, flsc); break;
+    default: Y = sincosalgo1(x, N, TABSUKVK, flsc); break;
   }
   return Y;
 }
-
-#if 0
-static FGEN
-mymulfix(FGEN x, FGEN y)
-{ return x == gen_1 ? y : mulfix(x, y); }
-#endif
 
 static FGEN
 mymulshfix(FGEN x, FGEN y, long sh)
 { return x == gen_1 ? rcopyshfix(y, sh) : mulshfix(x, y, sh); }
 
+static long
+mkflsc(long flsc, long m)
+{
+  if (flsc == 3) return flsc;
+  return (m == 0 || m == 3) ? flsc : 3 - flsc;
+}
+
 static GEN
-sincos2fix(GEN x, mp_size_t n, GEN TABSALL, long *ptm)
+sincos2fix(GEN x, mp_size_t n, GEN TABSALL, long flsc, long *ptm)
 {
   FGEN Z, X;
   GEN TABSSINCOS = gel(TABSALL, 3);
   GEN PIS4 = gel(TABSSINCOS, 1), tabsc1 = gel(TABSSINCOS, 2), tabsc2 = gen_0;
   GEN TABSUKVK = gel(TABSSINCOS, 4), y, z;
-  FGEN tmps, tmpc;
+  FGEN tmps = gen_0, tmpc = gen_0;
   const ulong r1 = 8;
   ulong i1, i2 = 0, tmp;
-  long m, sh = 72 - n;
-  if (gequal0(x)) { *ptm = 0; return mkvec2(realzerofix(n, 0), gen_1); }
+  long m, sh = 72 - n, flscnew, flsnew, flcnew;
+  if (gequal0(x)) { *ptm = 0; return case1sc(n, flsc); }
   if (gexpo(x) < 32)
   {
     m = (long)floor(gtodouble(x) / (M_PI / 4.));
@@ -1059,22 +1114,29 @@ sincos2fix(GEN x, mp_size_t n, GEN TABSALL, long *ptm)
     if (tmp)
     { X[n + 1] = tmp & ((1L << (64 - r3)) - 1); i2 = tmp >> (64 - r3); }
   }
-  Z = sincos1fix(X, TABSUKVK);
+  flscnew = mkflsc(flsc, m & 3L); flsnew = flscnew & 1L; flcnew = flscnew & 2L;
+  Z = sincos1fix(X, TABSUKVK, (i1 || i2) ? 3 : flscnew);
   if (i1)
   {
-    tmps = addfix(mulshfix(gel(Z, 1), gmael(tabsc1, 2, i1), sh),
-                  mymulshfix(gel(Z, 2), gmael(tabsc1, 1, i1), sh));
-    tmpc = subfix(mymulshfix(gel(Z, 2), gmael(tabsc1, 2, i1), sh),
-                  mulshfix(gel(Z, 1), gmael(tabsc1, 1, i1), sh));
-    Z = mkvec2(tmps, tmpc);
+    if (i2 || flsnew)
+      tmps = addfix(mulshfix(gel(Z, 1), gmael(tabsc1, 2, i1), sh),
+                    mymulshfix(gel(Z, 2), gmael(tabsc1, 1, i1), sh));
+    if (i2 || flcnew)
+      tmpc = subfix(mymulshfix(gel(Z, 2), gmael(tabsc1, 2, i1), sh),
+                    mulshfix(gel(Z, 1), gmael(tabsc1, 1, i1), sh));
+    if (i2 || flscnew == 3) Z = mkvec2(tmps, tmpc);
+    else Z = flsnew ? tmps : tmpc;
   }
   if (i2)
   {
-    tmps = addfix(mulshfix(gel(Z, 1), gmael(tabsc2, 2, i2), sh),
-                  mymulshfix(gel(Z, 2), gmael(tabsc2, 1, i2), sh));
-    tmpc = subfix(mymulshfix(gel(Z, 2), gmael(tabsc2, 2, i2), sh),
-                  mulshfix(gel(Z, 1), gmael(tabsc2, 1, i2), sh));
-    Z = mkvec2(tmps, tmpc);
+    if (flsnew)
+      tmps = addfix(mulshfix(gel(Z, 1), gmael(tabsc2, 2, i2), sh),
+                    mymulshfix(gel(Z, 2), gmael(tabsc2, 1, i2), sh));
+    if (flcnew)
+      tmpc = subfix(mymulshfix(gel(Z, 2), gmael(tabsc2, 2, i2), sh),
+                    mulshfix(gel(Z, 1), gmael(tabsc2, 1, i2), sh));
+    if (flscnew == 3) Z = mkvec2(tmps, tmpc);
+    else Z = flsnew ? tmps : tmpc;
   }
   return Z;
 }
@@ -1093,7 +1155,7 @@ sincosrfix(GEN x, GEN TABSALL, long prec)
     return gerepilecopy(ltop, mkvec2(s, c));
   }
   if (!TABSALL) TABSALL = makefixtabs();
-  z = sincos2fix(x, prec - 2, TABSALL, &m);
+  z = sincos2fix(x, prec - 2, TABSALL, 3, &m);
   SRES = fixtor(gel(z, 1));
   CRES = gel(z, 2) == gen_1 ? real_1(prec) : fixtor(gel(z, 2));
   switch (m)
@@ -1110,6 +1172,35 @@ sincosrfix(GEN x, GEN TABSALL, long prec)
   return gerepilecopy(ltop, z);
 }
 
+GEN
+sinrfix(GEN x, GEN TABSALL, long prec)
+{
+  pari_sp ltop = avma;
+  GEN SRES;
+  long m;
+  GEN z;
+  if (prec > 72) return gsin(x, prec);
+  if (!TABSALL) TABSALL = makefixtabs();
+  z = sincos2fix(x, prec - 2, TABSALL, 1, &m);
+  SRES = z == gen_1 ? real_1(prec) : fixtor(z);
+  return m >= 4 ? gerepileupto(ltop, negr(SRES)) : gerepilecopy(ltop, SRES);
+}
+
+GEN
+cosrfix(GEN x, GEN TABSALL, long prec)
+{
+  pari_sp ltop = avma;
+  GEN CRES;
+  long m;
+  GEN z;
+  if (prec > 72) return gcos(x, prec);
+  if (!TABSALL) TABSALL = makefixtabs();
+  z = sincos2fix(x, prec - 2, TABSALL, 2, &m);
+  CRES = z == gen_1 ? real_1(prec) : fixtor(z);
+  return (m >= 2 && m <= 5) ? gerepileupto(ltop, negr(CRES)) : gerepilecopy(ltop, CRES);
+}
+
+
 /*************************** Sinh **************************/
 
 /* For now only small arguments */
@@ -1122,7 +1213,7 @@ sinhalgo1(FGEN X, ulong N, GEN TABSUKVK)
   ulong m = (long)ceil(sqrt((double)N) / 2) << 1;
   GEN T = makeXpowers(X, m, 1);
   FGEN S;
-  S = realzerofix(n + 1, 0); /* n + 1 limbs */
+  S = realzerofix(n, 1);
   for (k = N - 1; k >= 0; k--)
   {
     long k2 = k >> 1; ulong v = VK[k + 3];

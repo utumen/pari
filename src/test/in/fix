@@ -6,6 +6,12 @@ S=0;for(i=1,10000,z=i/5000;S+=abs(exprfix(z,TABSALL)-exp(z)));S
 S=0;for(i=1,10000,z=i*Pi/5000;S+=abs(exprfix(z,TABSALL)-exp(z)));S
 S=0;for(i=1,10000,z=i/100;S+=sqrt(norml2(sincosrfix(z,TABSALL)-[sin(z),cos(z)])));S
 S=0;for(i=1,10000,z=i*Pi/100;S+=sqrt(norml2(sincosrfix(z,TABSALL)-[sin(z),cos(z)])));S
+S=0;for(i=1,10000,z=i/100;S+=sqrt(norml2(sincosrfix(z,TABSALL)-[sin(z),cos(z)])));S
+S=0;for(i=1,10000,z=i*Pi/100;S+=sqrt(norml2(sincosrfix(z,TABSALL)-[sin(z),cos(z)])));S
+S=0;for(i=1,10000,z=i/100;S+=sinrfix(z,TABSALL)-sin(z));S
+S=0;for(i=1,10000,z=i*Pi/100;S+=sinrfix(z,TABSALL)-sin(z));S
+S=0;for(i=1,10000,z=i/100;S+=cosrfix(z,TABSALL)-cos(z));S
+S=0;for(i=1,10000,z=i*Pi/100;S+=cosrfix(z,TABSALL)-cos(z));S
 S=0;s=-(1/2+10^14*I);forprime(p=2,10^6,S+=abs(powrfix(p,s,TABSALL)-p^s));S
 S=0;s=1/2+10^14*I;forprime(p=2,10^6,S+=abs(powrfix(p,s,TABSALL)-p^s));S
 
