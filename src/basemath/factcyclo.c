@@ -39,6 +39,7 @@ struct _gen_order {unsigned gen : 1;unsigned ascent : 1;};
 #define Flx_polcyclo(n, p) ZX_to_Flx(polcyclo(n ,0), p)
 
 /* return NULL if x mod el does not exist */
+#ifndef USE_GAUSSPOL
 static GEN
 RgX_to_Flx_safe(GEN x, ulong el)
 {
@@ -66,6 +67,7 @@ RgX_to_Flx_safe(GEN x, ulong el)
   }
   return Flx_renormalize(a, lx);
 }
+#endif
 
 static long
 RgX_den_pval(GEN x, GEN p)
@@ -128,6 +130,7 @@ set_E(long pmodn, long n, long d, long f, long g)
   return E;
 }
 
+#ifdef USE_GAUSSPOL
 /* find prime el s.t. el=1 (mod n) and gcd((el-1)/n,n)=1 */
 static ulong
 next_el_n(ulong el, ulong n)
@@ -145,7 +148,9 @@ start_el_n(ulong n)
   if((el&1)==0) el+=n;  /* if el is even, then n is odd */
   return el+n+n;
 }
+#endif
 
+#ifndef USE_GAUSSPOL
 static long
 find_conj(GEN pol, ulong n, GEN p, ulong d, ulong f, ulong g)
 {
@@ -215,7 +220,9 @@ galoispol(GEN T, long n, GEN p, long d, long nf, long g)
   if (DEBUGLEVEL >= 6) timer_printf(&ti, "galoispol");
   return gerepilecopy(av, F);
 }
+#endif
 
+#ifdef USE_GAUSSPOL
 /*
 *  n=odd prime power, F=Q(zeta_n), G=G(F/Q)=(Z/nZ)^*, H=<p>, K <--> H,
 *  t_k=Tr_{F/K}(zeta_n^k).
@@ -312,6 +319,7 @@ gausspol(GEN T, GEN N, GEN p, ulong d, ulong f, ulong g)
   if (DEBUGLEVEL >= 6) timer_printf(&ti, "gausspol");
   return gerepilecopy(av, F1);
 }
+#endif
 
 static ulong
 eulerphi_fact(GEN f)
@@ -399,6 +407,7 @@ set_R(GEN T, GEN F, GEN Rs, GEN p, long nf, long r, long s, long u)
   return R;  /* mod p^u, accuracy for pol_newton */
 }
 
+#ifdef USE_GAUSSPOL
 /* 1+y+ ... +y^(el-1), y=x^(el^(e-1)) */
 static GEN
 RgX_polcyclo_el_e(ulong el, ulong e)
@@ -415,13 +424,16 @@ Flx_polcyclo_el_e(ulong el, ulong e)
   GEN x = const_vecsmall(el+1, 1);
   return (e>1) ? Flx_inflate(x, upowuu(el, e-1)) : x;
 }
+#endif
 
 /* R0 is mod p^u, d < p^u */
 static GEN
 FpX_pol_newton(long j, GEN Data, GEN N, long d, long f, GEN p)
 {
   pari_sp av = avma;
+#if defined(USE_GAUSSPOL) && defined(CHECK_GAUSSPOL)
   long el = N[2], e = N[3];
+#endif
   GEN R0 = gel(Data, 1), E = gel(Data, 2), D3 = gel(Data, 3);
   long i, u = D3[3];
   GEN S = cgetg(2+d, t_VEC), R = cgetg(1+f, t_VEC), pu = powiu(p, u), P;
@@ -465,7 +477,9 @@ static GEN
 Flx_pol_newton(long j, GEN Data, GEN N, long d, long f, ulong p)
 {
   pari_sp av = avma;
+#if defined(USE_GAUSSPOL) && defined(CHECK_GAUSSPOL)
   long el = N[2], e = N[3];
+#endif
   GEN R0 = gel(Data, 1), E = gel(Data, 2), D3 = gel(Data, 3);
   ulong i, u = D3[3], pu = upowuu(p, u);
   GEN S = cgetg(2+d, t_VECSMALL), R = cgetg(1+f, t_VECSMALL), P;
@@ -1076,9 +1090,6 @@ FpX_factcyclo(ulong n, GEN p, ulong m)
   return gerepilecopy(av, v1);
 }
 
-static GEN test_gauss(long n, GEN p);
-static GEN test_norm(long n);
-
 static void
 checkp(long n, GEN p, const char *fun)
 {
@@ -1171,222 +1182,5 @@ factcyclo(long n, GEN p, long m, long v, long flag)
     if(m==1) return gerepilecopy(av, mkvec(gel(v, 1)));
     else return gerepilecopy(av, v);
   }
-  else if(flag==20)
-    return test_gauss(n, p);
-  else if(flag==30)
-    return test_norm(n);
   else return gen_0;
-}
-
-/* Codes below are for experiment and will be removed in future. */
-
-static GEN
-vec_to_col(GEN z)
-{
-  z[0] = evallg(lg(z)) | evaltyp(t_COL);
-  return z;
-}
-
-static long
-bound_G(ulong n, ulong d, ulong f, GEN p, ulong g, GEN d0)
-{
-  GEN  H, x = cgetg(1+f, t_VEC), X, y;
-  GEN vz_n, V = cgetg(1+f, t_MAT);
-  ulong j, k, prec, pmodn = umodiu(p, n);
-  prec = logint(d0, gen_2)>>9;  /* divide by 512, determined by experiment */
-  if(prec < MEDDEFAULTPREC) prec = MEDDEFAULTPREC;
-  if(prec > 10) prec = 10;
-  vz_n = grootsof1(n, prec)+1;
-
-  H = Fl_powers(pmodn, d, n);
-  for(k=0;k<f;k++)
-  {
-    long gk = Fl_powu(g, k, n);
-    GEN t = gen_0;
-    for(j=1;j<=d;j++)
-      t = gadd(t, gel(vz_n, Fl_mul(H[j], gk, n)));
-    gel(V, 1+k) = vec_to_col(gpowers(t, f-1));
-    gel(x, 1+(k+f-1)%f) = t;
-  }
-  X = RgM_inv(gtrans(V));
-  y = RgV_Rg_mul(RgM_RgC_mul(X, x), d0);
-  /* pari_printf("%Ps\n",y); */
-  return logint(floor_safe(gsupnorm(y, prec)), gen_2);
-}
-
-static GEN
-gausspol5(GEN F0, GEN T, GEN N, GEN p, ulong d, ulong f, ulong g)
-{
-  long n = N[1], el0 = N[2];
-  GEN F1, G1, G2, M1, M2, G;
-  GEN dT = absi(RgX_disc(T));
-  GEN x = (Z_lval(dT, el0)&1)?diviuexact(dT, el0):dT;
-  GEN d0 = sqrti(x);  /* d0*F is in Z[X] */
-  long start = logint(d0, gen_2)/(BITS_IN_HALFULONG-1)+1;
-  ulong k, el;
-  pari_timer ti;
-
-  start = usqrt(2*start);
-  k = (start*(start-1))/2+1;
-  el = start_el_n(n);
-
-  if (DEBUGLEVEL >= 6) timer_start(&ti);
-  G = get_G(n, p, d, f, g, el, k, d0);
-  G1 = gel(G, 1);M1 = gel(G, 2);el = itou(gel(G, 3));
-  timer_start(&ti);
-  for(k=start;k;k++)
-  {
-    G = get_G(n, p, d, f, g, el, k, d0);
-    G2 = gel(G, 1);M2 = gel(G, 2);el = itou(gel(G, 3));
-    G2 = ZX_chinese_center(G1, M1, G2, M2);M2 = mulii(M1, M2);
-     pari_printf("(k1,k,k2)=(%ld,%ld,%ld)\n",(k*(k-1))/2,k,(k*(k+1))/2);
-    if(RgX_equal(G1, G2)==1) break;
-    G1 = G2;M1 = M2;
-  }
-  F1 = RgX_Rg_div(G1, d0);
-  pari_printf("RgX_equal(F0, F1)=%ld\n",RgX_equal(F0, F1));
-  if (DEBUGLEVEL >= 6) timer_printf(&ti, "galoispol5");
-  return F1;
-}
-
-static GEN
-gausspol6(GEN F0, GEN T, GEN N, GEN p, ulong d, ulong f, ulong g)
-{
-  long n = N[1], el0 = N[2];
-  GEN F1, G1;
-  GEN dT = absi(RgX_disc(T));
-  GEN x = (Z_lval(dT, el0)&1)?diviuexact(dT, el0):dT;
-  GEN d0 = sqrti(x);  /* d0*F is in Z[X] */
-  ulong el, bound;
-  pari_timer ti;
-
-  if (DEBUGLEVEL >= 6) timer_start(&ti);
-  bound = bound_G(n, d, f, p, g, d0)/(BITS_IN_HALFULONG-1)+2;
-  pari_printf("bound=%ld %ld\n",logint(d0, gen_2)/31+1,bound);
-  el = start_el_n(n);
-  G1 = gel(get_G(n, p, d, f, g, el, bound, d0), 1);
-  F1 = RgX_Rg_div(G1, d0);
-  pari_printf("RgX_equal(F0, F1)=%ld\n",RgX_equal(F0, F1));
-  if (DEBUGLEVEL >= 6) timer_printf(&ti, "galoispol6");
-  return F1;
-}
-
-static GEN
-RgX_den_lcm(GEN x)
-{
-  long i, l = lg(x);GEN z = gen_1;
-  for(i=2;i<l;i++)
-  {
-    GEN y = gel(x, i);
-    if(typ(y)==t_FRAC) z = lcmii(z, gel(y, 2));
-  }
-  return z;
-}
-
-static GEN
-mul_T(GEN x, GEN d)
-{
-  long i, l = lg(x), f = degpol(x);GEN z = cgetg(l, t_POL);
-  z[1] = x[1];
-  for(i=0;i<=f;i++) gel(z, 2+i) = mulii(gel(x, 2+i), powiu(d, f-i));
-  return z;
-}
-
-static void
-anal_F(GEN T, GEN F, ulong n)
-{
-  GEN dT = absi(RgX_disc(T));
-  GEN x = (Z_lval(dT, n)&1)?diviuexact(dT, n):dT;
-  GEN d0 = sqrti(x);
-  GEN den = RgX_den_lcm(F);
-  GEN F1 = RgX_Rg_mul(F, den);
-  GEN F2 = RgX_Rg_mul(F, d0);
-  GEN T1 = mul_T(T, den);
-  GEN T2 = mul_T(T, d0);
-  GEN Y;
-  pari_timer ti;
-  /*
-  */
-  return;
-  x = gsupnorm(T,10);x = gtofp(x, 20);
-  pari_printf("supnorm(T)=%Ps\n",x);
-  x = gsupnorm(F,10);x = gtofp(x, 20);
-  pari_printf("supnorm(F)=%Ps\n",x);
-  x = gnorml2(F);x = gtofp(x, 20);
-  pari_printf("norm2(F)=%Ps\n",x);
-
-  /*
-  pari_printf("T=%Ps\n",T);
-  pari_printf("F=%Ps\n",F);
-  */
-  pari_printf("den=%Ps\n",den);
-  pari_printf("d0=%Ps\n",d0);
-  /*
-  pari_printf("F1=%Ps\n",F1);
-  pari_printf("F2=%Ps\n",F2);
-  */
-  timer_start(&ti);
-  Y = RgX_RgXQ_eval(T, F, T);
-  timer_printf(&ti, "RgX_RgXQ_eval(T, F, T)");
-  pari_printf("RgX_RgXQ_eval(T, F, T)=%ld\n",degpol(Y));
-  Y = RgX_RgXQ_eval(T1, F1, T);
-  timer_printf(&ti, "RgX_RgXQ_eval(T1, F1, T)");
-  pari_printf("RgX_RgXQ_eval(T1, F1, T)=%ld\n",degpol(Y));
-  Y = RgX_RgXQ_eval(T2, F2, T);
-  timer_printf(&ti, "RgX_RgXQ_eval(T2, F2, T)");
-  pari_printf("RgX_RgXQ_eval(T2, F2, T)=%ld\n",degpol(Y));
-}
-
-static GEN
-test_gauss(long n, GEN p)
-{
-  GEN fa = factoru(n);long el = mael(fa, 1, 1);
-  GEN N = mkvecsmall2(n, el);
-  GEN T, F, X, norm_F, norm_x;
-  long d, nf, pmodn = umodiu(p, n), phin = eulerphiu(n), g = pgener_Zl(el);
-
-  d = order_f_x(n, pmodn);nf = phin/d;
-   pari_printf("phi(%ld)=%ld*%ld\n",n,d,nf);
-  if(nf == 1) return gen_0;
-  T = galoissubcyclo(utoi(n), utoi(pmodn), 0, 0);
-  F = galoispol(T, n, p, d, nf, g);
-  anal_F(T, F, n);
-  norm_F = gnorml2(F);norm_F = gtofp(norm_F, 20);
-  norm_x = gnorml2(roots(T, 20));
-  pari_printf("norml2(F)=%Ps\n",norm_F);
-  pari_printf("norml2(x)=%Ps\n",norm_x);
-  X = gausspol5(F, T, N, p, d, nf, g);
-  X = gausspol6(F, T, N, p, d, nf, g);
-  return X;
-}
-
-static GEN
-test_norm(long n)
-{
-  GEN fa = factoru(n);
-  long el = mael(fa, 1, 1), e = mael(fa, 2, 1), phin = (el-1)*upowuu(el, e-1);
-  GEN  G, F, T, perm, perms, div = divisorsu(phin), normF, normx;
-  long i, l = lg(div)-1, g = pgener_Zl(el), d, f, x;
-
-  n = upowuu(el, e);
-  pari_printf("div=%Ps\n",div);
-  for(i=2;i<l;i++)
-  {
-    x = Fl_powu(g, div[i], n);
-    d = order_f_x(n, x);
-    f = phin/d;
-    if(f>100) break;
-    pari_printf("n=%ld x=%ld d=%ld f=%ld\n",n,x,d,f);
-    T = galoissubcyclo(utoi(n), utoi(x), 0, 0);
-    G = galoisinit(T, NULL);
-    perms = gal_get_gen(G);
-    perm = gel(perms, 1);
-    F = galoispermtopol(G, perm);
-    /* pari_printf("F=%Ps\n",F); */
-    normF = gnorml2(F);normF = gtofp(normF, 20);
-    pari_printf("norm2(F)=%Ps\n",normF);
-    normx = gnorml2(roots(T, 10));
-    pari_printf("norm2(x)=%Ps\n",normx);
-  }
-  return gen_0;
 }
