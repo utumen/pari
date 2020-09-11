@@ -22,10 +22,13 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 
 /*
+ * init: (T, P, p, [e,f], T mod p)
+ * - T, P monic ZX
+ * - P irreducible mod p of degree f
+ * - T = P^e mod p
+ * - (T-P^e)/p != 0 mod (p,P)
+ *
  * TODO
- * - init: (T, P, p, [e,f], T mod p)
- *   powers of pi make this data quadratic in the ramif degree:
- *   O(log(p)ne) = O(log(p)fe^2). reasonable? really useful?
  * - check Schoenemann polynomial, compute corresponding P
  * - unramified extension, Frobenius action
  */
@@ -38,6 +41,13 @@ GEN Rv_get_Tmodp(GEN Rv) { return gel(Rv,5); }
 ulong Rv_get_e(GEN Rv) { return Rv_get_ef(Rv)[1]; }
 ulong Rv_get_f(GEN Rv) { return Rv_get_ef(Rv)[2]; }
 
+GEN
+Rv_get_pi(GEN Rv)
+{
+  if (Rv_get_e(Rv)==1) return Rv_get_p(Rv);
+  return Rv_get_P(Rv);
+}
+
 static GEN
 makeRv_i(GEN T, GEN P, GEN p, GEN Tmodp)
 {
@@ -47,6 +57,7 @@ makeRv_i(GEN T, GEN P, GEN p, GEN Tmodp)
   return mkvec5(T,P,p,mkvecsmall2(e,f),Tmodp);
 }
 
+/* does not check that T is a Schoenemann polynomial */
 GEN
 makeRv(GEN T, GEN p)
 {
@@ -54,21 +65,29 @@ makeRv(GEN T, GEN p)
   GEN fa, Tmodp;
   Tmodp = FpX_red(T,p);
   fa = FpX_factor_squarefree(Tmodp,p);
-  //TODO error if #fa != 1
-  return gerepilecopy(av,makeRv_i(T, gel(fa,1), p, Tmodp));
+  return gerepilecopy(av,makeRv_i(T, gel(fa,lg(fa)-1), p, Tmodp));
 }
 
 static GEN
-ZX_Z_divrem(GEN x, GEN n, GEN *r)
+ZX_Z_divrem(GEN x, GEN n, GEN* r)
 {
   GEN q;
   long i, l = lg(x);
+  pari_printf("divrem: pol=%Ps n=%Ps\n", x, n);
+  pari_printf("type(x)==t_POL? %d\n", typ(x)==t_POL);
+  pari_printf("deg(x): %d\n", degree(x));
+  pari_printf("lg(x): %d\n", lg(x));
+  if (l<=1)
+  {
+    *r = pol_0(varn(x));
+    return pol_0(varn(x));
+  }
   q = cgetg(l,t_POL); q[1] = x[1];
-  *r = cgetg(l,t_POL); *r[1] = x[1];
+  *r = cgetg(l,t_POL); (*r)[1] = x[1];
   for (i=2; i<l; i++)
     gel(q,i) = truedvmdii(gel(x,i),n,r?&gel(*r,i):NULL);
-  q = RgX_normalize(q);
-  if (r) *r = RgX_normalize(*r);
+  q = normalizepol(q);
+  if (r) *r = normalizepol(*r);
   return q;
 }
 
@@ -79,10 +98,18 @@ Rv_red2(GEN Rv, GEN x, ulong k, ulong v)
 {
   pari_sp av = avma;
   GEN p = Rv_get_p(Rv), pk, q, r, piv;
+  pari_printf("k=%d v=%d\n", k, v);
   pk = powiu(p,k);
-  if (!v) return gerepileupto(av, FpX_red(x,pk));
-  piv = FpX_powu(Rv_get_P(Rv),v,p); //TODO could give as argument?
+  pari_printf("pk=%Ps\n",pk);
+  if (!v) return gerepileupto(av, FpX_rem(x, Rv_get_T(Rv), pk));
+  x = FpX_rem(x, Rv_get_T(Rv), mulii(pk,p));
+  pari_printf("initial red: %Ps\n",x);
+  piv = FpX_powu(Rv_get_pi(Rv),v,p); //TODO could give as argument?
+  pari_printf("piv=%Ps\n", piv);
   q = ZX_Z_divrem(x, pk, &r);
+  pari_printf("q=%Ps\n", q);
+  pari_printf("r=%Ps\n", r);
+  pari_printf("q mod piv=%Ps\n", FpX_rem(q,piv,p));
   r = ZX_add(r, ZX_Z_mul(FpX_rem(q,piv,p),pk));
   return gerepilecopy(av, r);
 }
@@ -179,7 +206,7 @@ Rv_valrem_i(GEN Rv, GEN x, GEN* u, ulong prec, int left)
     return val;
   }
   pku = powiu(p, ku);
-  pi = Rv_get_P(Rv);
+  pi = Rv_get_pi(Rv);
   ul = FpX_powu(pi, e, pku);
   ul = ZX_sub(ul, T);
   ul = ZX_Z_divexact(ul, p);
@@ -217,4 +244,4 @@ ZX_Rv_init(GEN pol, GEN p, GEN* maps)
   return NULL;
 }
 
-//precision change on maps...
+//TODO precision change on maps, apply maps
