@@ -610,7 +610,12 @@ sd_log(const char *v, long flag)
     { /* close log */
       if (flag == d_ACKNOWLEDGE)
         pari_printf("   [logfile was \"%s\"]\n", current_logfile);
-      if (pari_logfile) { fclose(pari_logfile); pari_logfile = NULL; }
+      if (pari_logfile)
+      {
+        if (orig_logfile!=current_logfile)
+          fclose(pari_logfile);
+        pari_logfile = NULL;
+      }
     }
     else
     {
@@ -755,12 +760,18 @@ sd_string(const char *v, long flag, const char *s, char **pstr)
 GEN
 sd_logfile(const char *v, long flag)
 {
-  GEN r = sd_string(v, flag, "logfile", &current_logfile);
+  char *new_logfile = current_logfile ? strdup(current_logfile): NULL;
+  GEN r = sd_string(v, flag, "logfile", &new_logfile);
   if (v && pari_logfile)
   {
-    FILE *log = open_logfile(current_logfile);
-    fclose(pari_logfile); pari_logfile = log;
+    FILE *log = open_logfile(new_logfile);
+    if (orig_logfile!=current_logfile)
+      fclose(pari_logfile);
+    pari_logfile = log;
   }
+  if (orig_logfile!=current_logfile)
+    pari_free(current_logfile);
+  current_logfile = new_logfile;
   return r;
 }
 

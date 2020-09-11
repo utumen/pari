@@ -85,15 +85,18 @@ static const ulong readonly_constants[] = {
 };
 THREAD GEN zetazone, bernzone, primetab;
 byteptr diffptr;
-FILE    *pari_outfile, *pari_errfile, *pari_logfile, *pari_infile;
-char    *current_logfile, *current_psfile, *pari_datadir;
+FILE    *pari_outfile, *pari_errfile, *pari_infile;
+THREAD  FILE *pari_logfile;
+THREAD  char *current_logfile, *orig_logfile=NULL;
+char *current_psfile, *pari_datadir;
 long    gp_colors[c_LAST];
 int     disable_color;
 ulong   DEBUGFILES, DEBUGLEVEL, DEBUGMEM;
 long    DEBUGVAR;
 ulong   pari_mt_nbthreads;
 long    precreal;
-ulong   precdl, pari_logstyle;
+ulong   precdl;
+THREAD  ulong pari_logstyle;
 gp_data *GP_DATA;
 
 entree  **varentries;
@@ -1112,6 +1115,10 @@ pari_thread_set_global(struct pari_global_state *gs)
   pari_set_primetab(gs->primetab);
   pari_set_seadata(gs->seadata);
   pari_set_varstate(gs->varpriority, &gs->varstate);
+  pari_logfile = gs->pari_logfile;
+  current_logfile = gs->current_logfile;
+  orig_logfile = gs->current_logfile;
+  pari_logstyle = gs->logstyle;
 }
 
 static void
@@ -1122,6 +1129,9 @@ pari_thread_get_global(struct pari_global_state *gs)
   gs->seadata = pari_get_seadata();
   varstate_save(&gs->varstate);
   gs->varpriority = varpriority;
+  gs->pari_logfile = pari_logfile;
+  gs->current_logfile = current_logfile;
+  gs->logstyle = pari_logstyle;
 }
 
 void

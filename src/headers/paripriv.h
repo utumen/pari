@@ -411,7 +411,6 @@ char *forpath_next(forpath_t *T);
 
 /* GP output && output format */
 void gpwritebin(const char *s, GEN x);
-extern char *current_logfile;
 
 /* colors */
 extern long    gp_colors[];

@@ -214,6 +214,9 @@ struct pari_global_state
   GEN primetab;
   GEN seadata;
   long *varpriority;
+  char *current_logfile;
+  FILE *pari_logfile;
+  ulong logstyle;
   struct pari_varstate varstate;
 };
 
@@ -354,8 +357,10 @@ extern gp_data *GP_DATA;
 /* Common global variables: */
 
 extern PariOUT *pariOut, *pariErr;
-extern FILE    *pari_outfile, *pari_logfile, *pari_infile, *pari_errfile;
-extern ulong    pari_logstyle;
+extern FILE    *pari_outfile, *pari_infile, *pari_errfile;
+extern THREAD ulong pari_logstyle;
+extern THREAD FILE *pari_logfile;
+extern THREAD char *current_logfile, *orig_logfile;
 
 enum pari_logstyles {
     logstyle_none,        /* 0 */
