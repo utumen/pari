@@ -33,7 +33,7 @@ Doc: $\var{bnf}$ being a number field output by \kbd{bnfinit} (including
 
  Currently, \kbd{g} is a row vector with 11 components:
 
- $\var{g}[1]$ is a matrix whose lines describe a system of generators
+ $\var{g}[1]$ is a matrix whose rows describe a system of generators
  of the characters as vectors of $\R^n$, under the above description.
 
  $\var{g}[2]$ contains the underlying number field \var{bnf} (\kbd{\var{g}.bnf}).
