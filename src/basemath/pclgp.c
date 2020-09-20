@@ -972,13 +972,14 @@ FlxXn_translate1(GEN g, long p, long n)
 * lam > 0 ==> return dist. poly. of degree lam.
 */
 static GEN
-Flx_ser_to_pol(GEN g, long p, long n, long d_chi)
+Flxn_Weierstrass_prep(GEN g, long p, long n, long d_chi)
 {
   long i, r0, d, dg = degpol(g), lam, pn, t;
   ulong lam0;
   GEN U, UINV, P, PU, g0, g1, gp, gU;
   if((lam = Flx_weier_deg(g, p))==0) return(pol1_Flx(0));
-  else if(lam<0) pari_err(e_MISC,"Flx_ser_to_pol: less precision. Increase n!");
+  else if(lam<0)
+    pari_err(e_MISC,"Flxn_Weierstrass_prep: less precision. Increase n!");
   lam0 = lam/d_chi;
   pn = upowuu(p, n);
   d = deg_trunc(lam, p, n, pn);
@@ -1057,7 +1058,7 @@ imagquadstkpol(long p, long m, long n, long flag)
     if((flag&2)==0) ser2 = Flxn_translate1(stk2, p, n);
     if (DEBUGLEVEL >= 6) timer_printf(&ti, "Flxn_translate1");
 #endif
-    pol = Flx_ser_to_pol(ser2, p, n, 1);
+    pol = Flxn_Weierstrass_prep(ser2, p, n, 1);
     Pol = Flx_to_ZX(pol);
     setvarn(Pol, fetch_user_var("T"));
   }
@@ -1139,7 +1140,7 @@ realquadstkpol(long p, long m, long n)
   ser = Flxn_translate1(stk, p, n);
   if (DEBUGLEVEL >= 6) timer_printf(&ti, "Flxn_translate1");
 #endif
-  pol = Flx_ser_to_pol(ser, p, n, 1);
+  pol = Flxn_Weierstrass_prep(ser, p, n, 1);
   Pol = Flx_to_ZX(pol);
   setvarn(Pol, fetch_user_var("T"));
   return Pol;
@@ -1503,7 +1504,7 @@ pol_chi_xi(GEN K, long p, long j, long n)
     ser = FlxqX_xi_norm(ser, MinPol2, p, d, upowuu(p, n));
     ser = FlxX_to_Flx(ser);
   }
-  pol = Flx_to_ZX(Flx_ser_to_pol(ser, p, n, d_chi));
+  pol = Flx_to_ZX(Flxn_Weierstrass_prep(ser, p, n, d_chi));
   setvarn(pol, fetch_user_var("T"));
 #ifdef DEBUG
   if(wd>0 && d_chi>1)
