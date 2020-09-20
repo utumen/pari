@@ -321,26 +321,6 @@ gausspol(GEN T, GEN N, GEN p, ulong d, ulong f, ulong g)
 }
 #endif
 
-static ulong
-eulerphi_fact(GEN f)
-{
-  GEN P = gel(f,1), E = gel(f,2);
-  long i, m = 1, l = lg(P);
-  for (i = 1; i < l; i++)
-  {
-    ulong p = mael(P,i,2), e = mael(E,i,2);
-    if (!e) continue;
-    if (p == 2)
-    { if (e > 1) m <<= e-1; }
-    else
-    {
-      m *= (p-1);
-      if (e > 1) m *= upowuu(p, e-1);
-    }
-  }
-  return m;
-}
-
 /* T is separable over Zp but not separable over Fp.
 *  receive all roots mod p^s and return all roots mod p^(s+1) */
 static GEN
@@ -574,9 +554,9 @@ static GEN
 Flx_factcyclo_gen(ulong n, ulong p, ulong m)
 {
   pari_sp av = avma;
-  GEN fa = factorint(utoi(n), 0), p0 = utoi(p);
+  GEN fu = factoru(n), fa = zm_to_ZM(fu), p0 = utoi(p);
   GEN T, X, pd_n, v, pols, C;
-  long i, j, d, nf, pmodn = p%n, phin = eulerphi_fact(fa);
+  long i, j, d, nf, pmodn = p%n, phin = eulerphiu_fact(fu);
   pari_timer ti;
 
   d = order_f_x(n, pmodn);nf = phin/d;
@@ -886,15 +866,6 @@ Flx_factcyclo(ulong n, ulong p, ulong m)
   return gerepilecopy(av, v1);
 }
 
-static GEN
-polx_FpXX(long v, long sv)
-{
-  GEN z = cgetg(4, t_POL);
-  z[1] = evalsigne(1) | evalvarn(v);
-  gel(z,2) = pol_0(sv);
-  gel(z,3) = pol_1(sv); return z;
-}
-
 /*
 *  gcd(n1,n2)=1, d = lcm(d1,d2), nf = phi(n1)*phi(n2)/d.
 *  phi(n1) = d1*nf1, phi(n2) = d2*nf2.
@@ -945,9 +916,9 @@ static GEN
 FpX_factcyclo_gen(long n, GEN p, long m)
 {
   pari_sp av = avma;
-  GEN fa = factorint(utoi(n), 0);
+  GEN fu = factoru(n), fa = zm_to_ZM(fu);
   GEN A, T, X, pd_n, v, pols, C;
-  long i, j, d, nf, pmodn = umodiu(p, n), phin = eulerphi_fact(fa);
+  long i, j, d, nf, pmodn = umodiu(p, n), phin = eulerphiu_fact(fu);
 
   d = order_f_x(n, pmodn);nf = phin/d;
   if (DEBUGLEVEL >= 6) err_printf("phi(%lu)=%lu*%lu\n", n, d, nf);
@@ -969,7 +940,7 @@ FpX_factcyclo_gen(long n, GEN p, long m)
   {
     for(j=1;j<=d;j++)
     {
-      gel(v, j) = polx_FpXX(0, 1);
+      gel(v, j) = pol_x(0);
       gmael(v, j, 2) = FpX_neg(X, p);
       if(j<d) X = FpXQ_pow(X, p, T, p);
     }
@@ -983,7 +954,7 @@ FpX_factcyclo_gen(long n, GEN p, long m)
     {
       for(j=1;j<=d;j++)
       {
-        gel(v, j) = polx_FpXX(0, 1);
+        gel(v, j) = pol_x(0);
         gmael(v, j, 2) = FpX_neg(gel(vX, Fl_mul(C[i], vp[j], n)), p);
       }
       gel(pols, i) = ZXX_evalx0(FpXQXV_prod(v, T, p));

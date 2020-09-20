@@ -145,7 +145,9 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define EDIFF_STK
 #define DEBUG_MODE
 #define USE_ZLX_TRANSLATE1
+#define USE_ZLXN_TRANSLATE1
 */
+#define DEBUGLEVEL 6
 
 #define onevec(x) const_vec(x,gen_1)
 #define cyc_mul(x, y, n) ZX_mod_Xnm1(ZX_mul(x, y), n)
@@ -865,7 +867,7 @@ Flxn_shift_mul(GEN g, long n, GEN p, long d, long m)
 }
 
 INLINE long
-deg_tranc(long lam, long p, long n, long pn)
+deg_trunc(long lam, long p, long n, long pn)
 {
   long r, x, d;
   for(r=1,x=p;x<lam;r++) x *= p;  /* r is min int s.t. lam<=p^r */
@@ -892,7 +894,7 @@ Flxn_translate1(GEN g, long p, long n)
   for(lam=start;lam;lam<<=1)  /* least upper bound is 3 */
   {
     GEN z;
-    d = deg_tranc(lam, p, n, pn);
+    d = deg_trunc(lam, p, n, pn);
     z = const_vecsmall(d+1, 0);  /* z[2],...,z[d+1] <--> a_0,...,a_{d-1} */
     for(i=degpol(g);i>=0;i--)
     {
@@ -905,6 +907,39 @@ Flxn_translate1(GEN g, long p, long n)
   return NULL; /* dummy */
 }
 
+#ifdef USE_ZLXN_TRANSLATE1
+/* g(1+x) mod (m,x^d)
+*  assume 0 <= g[i] < m */
+static GEN
+zlxn_translate1(GEN g, ulong m, ulong d)
+{
+  long i, j;
+  GEN z = const_vecsmall(d+1, 0);  /* z[2],...,z[d+1] <--> a_0,...,a_{d-1} */
+  for(i=degpol(g);i>=0;i--)
+  {
+    for(j=d+1;j>2;j--) z[j] = Fl_add(z[j], z[j-1], m);  /* z = z*(1+T) */
+    z[2] = Fl_add(z[2], g[2+i], m);
+  }
+  return Flx_renormalize(z, d+2);
+}
+
+static GEN
+Flxn_translate1_guess(GEN g, long p, long n)
+{
+  long lam, pn, start;
+  if(n==1) start = 3;
+  else if(n==2) start = 9;
+  else start = 10;
+  pn = upowuu(p, n);
+  for(lam=start;lam;lam<<=1)  /* least upper bound is 3 */
+  {
+    GEN z = zlxn_translate1(g, pn, deg_trunc(lam, p, n, pn));
+    if (Flx_weier_deg(z, p) <= lam) return z;
+  }
+  return NULL; /* dummy */
+}
+#endif
+
 static GEN
 FlxXn_translate1(GEN g, long p, long n)
 {
@@ -916,7 +951,7 @@ FlxXn_translate1(GEN g, long p, long n)
   pn = upowuu(p, n);
   for(lam=start;lam;lam<<=1)  /* least upper bound is 3 */
   {
-    d = deg_tranc(lam, p, n, pn);
+    d = deg_trunc(lam, p, n, pn);
     z = const_vec(d+1, pol0_Flx(0));  /* z[2],...,z[d+1] <--> a_0,...,a_{d-1} */
     settyp(z, t_POL);z[1] = evalsigne(1) | evalvarn(0);
     for(i=degpol(g);i>=0;i--)
@@ -946,7 +981,7 @@ Flx_ser_to_pol(GEN g, long p, long n, long d_chi)
   else if(lam<0) pari_err(e_MISC,"Flx_ser_to_pol: less precision. Increase n!");
   lam0 = lam/d_chi;
   pn = upowuu(p, n);
-  d = deg_tranc(lam, p, n, pn);
+  d = deg_trunc(lam, p, n, pn);
   if(d>dg) d = dg;
   if(d<=lam) d=1+lam;
   for(r0=1;upowuu(p, r0)<lam0;r0++);
@@ -1012,9 +1047,12 @@ imagquadstkpol(long p, long m, long n, long flag)
   if(flag&4)
   {
     if (DEBUGLEVEL >= 6) timer_start(&ti);
-#ifdef USE_ZLX_TRANSLATE1
+#if defined(USE_ZLX_TRANSLATE1)
     if((flag&2)==0) ser2 = zlx_translate1(stk2, p, n);
     if (DEBUGLEVEL >= 6) timer_printf(&ti, "zlx_translate1");
+#elif defined(USE_ZLXN_TRANSLATE1)
+    if((flag&2)==0) ser2 = Flxn_translate1_guess(stk2, p, n);
+    if (DEBUGLEVEL >= 6) timer_printf(&ti, "Flxn_translate1_guess");
 #else
     if((flag&2)==0) ser2 = Flxn_translate1(stk2, p, n);
     if (DEBUGLEVEL >= 6) timer_printf(&ti, "Flxn_translate1");
@@ -1456,7 +1494,7 @@ pol_chi_xi(GEN K, long p, long j, long n)
   if(wd<0) pari_err(e_MISC,"Weierstrass degree is not finite. Increase n!\n");
   else if(wd==0) return pol_1(0);
 #ifdef USE_ZLX_TRANSLATE1
-  d_tranc = deg_tranc(wd, p, n, pn);
+  d_tranc = deg_trunc(wd, p, n, pn);
   ser = (d_chi==1) ? Flxn_red(ser, d_tranc) : FlxXn_red(ser, d_tranc);
 #endif
   /* wd>0, convert to dist. poly. */
@@ -3551,7 +3589,7 @@ set_ell_imag(GEN velg, long n, long d_chi, GEN df0)
 /*
 *  U(X)=u(x)+u(X)*X^f+...+f(X)*X^((m-1)f) or u(x)-u(X)*X^f+...
 *  U(X)V(X)=u(X)V(X)(1+X^f+...+X^((m-1)f))
-*          =w_0+w_1*X+...w_{f+el-3}*X^(f+el-3)
+*          =w_0+w_1*X+...+w_{f+el-3}*X^(f+el-3)
 *  w_i (1 <= i <= f+el-2) are needed.
 *  w_{f+el-2}=0 if el-1 == f.
 *  W_i = w_i + w_{i+el-1} (1 <= i <= f-1).
@@ -3578,13 +3616,13 @@ gauss_Flx_mul(ulong f, GEN elg, GEN ellg)
     long j2; /* i2=(i*i)%f2, gi=g_el^i */
     j2 = i2?f2-i2:i2;
     u[2+i] = vz_2f[1+j2];
-    if ((i2+=i+i+1)>=f2) i2%=f2;
+    if ((i2+=i+i+1)>=f2) i2-=f2; /* same as i2%=f2 */
   }
   for(gi=1,i=i2=0;i<lv;i++)
   {
     v[2+i] = Fl_mul(vz_2f[1+i2], vz_el[1+gi], ell);
     gi = Fl_mul(gi, g_el, el);
-    if ((i2+=i+i+1)>=f2) i2%=f2;
+    if ((i2+=i+i+1)>=f2) i2%=f2; /* i2-=f2 does not work */
   }
   w0 = Flx_mul(u, v, ell);
   if(m==1)
@@ -3636,7 +3674,7 @@ gauss_ZX_mul(ulong f, GEN elg, GEN ellg)
     long j2; /* i2=(i*i)%f2, gi=g_el^i */
     j2 = i2?f2-i2:i2;
     gel(u, 2+i) = gel(vz_2f, 1+j2);
-    if ((i2+=i+i+1)>=f2) i2%=f2;
+    if ((i2+=i+i+1)>=f2) i2-=f2;
   }
   for(gi=1,i=i2=0;i<lv;i++)
   {
