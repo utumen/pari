@@ -2142,6 +2142,24 @@ permgroupelts(GEN G)
 }
 
 GEN
+permgroupchartable(GEN G)
+{
+  pari_sp av = avma;
+  GEN elts = permgroupelts(G);
+  GEN tbl = galoischartable(elts);
+  return gerepileupto(av, tbl);
+}
+
+GEN
+permgroupconjclasses(GEN G)
+{
+  pari_sp av = avma;
+  GEN elts = permgroupelts(G);
+  GEN cc = galoisconjclasses(elts);
+  return gerepileupto(av, cc);
+}
+
+GEN
 permgroupgen(GEN G)
 {
   checkpermgroup(G, 0);
