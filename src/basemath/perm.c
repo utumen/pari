@@ -2037,6 +2037,9 @@ permgroup_order(GEN G)
   return gerepileuptoint(av, vecsmall_prod(V));
 }
 
+INLINE GEN
+pg_get_gen(GEN G) { return gmael(G,1,2); }
+
 static int
 permgroup_perm_ismember(GEN G, GEN s)
 {
@@ -2163,7 +2166,7 @@ GEN
 permgroupgen(GEN G)
 {
   checkpermgroup(G, 0);
-  return gcopy(gmael(G,1,2));
+  return gcopy(pg_get_gen(G));
 }
 
 static GEN
@@ -2196,12 +2199,12 @@ permgroup_normalclosure(GEN H, GEN S)
     gel(G,i) = gel(H,i);
   do
   {
-    GEN gen = gmael(G,1,2);
+    GEN gen = pg_get_gen(G);
     lG = lg(gen);
     for (  ; j < lG; j++)
       for (i = 1; i < l; i++)
         permgroup_perm_add_i(G, perm_conj(gel(S,i),gel(gen,j)), 1);
-  } while (lg(gmael(G,1,2)) > lG);
+  } while (lg(pg_get_gen(G)) > lG);
   for (j = n; j >= 1 && typ(gel(G, j))==t_INT; j--);
   setlg(G, j+1); return gerepilecopy(av, G);
 }
@@ -2223,7 +2226,7 @@ permgroup_derived(GEN G)
   GEN gen, br, H;
   long i, j, k=1, l;
   if (lg(G)==1) return cgetg(1,t_VEC);
-  gen = gmael(G,1,2); l = lg(gen)-1;
+  gen = pg_get_gen(G); l = lg(gen)-1;
   if (l==1) return cgetg(1,t_VEC);
   br = cgetg(((l*(l-1))>>1)+1, t_VEC);
   for (i=1; i<l; i++)
@@ -2239,4 +2242,20 @@ permgroupderived(GEN G)
 {
   checkpermgroup(G, 0);
   return permgroup_derived(G);
+}
+
+long
+permgroupissolvable(GEN G)
+{
+  GEN ordH;
+  checkpermgroup(G, 0);
+  if (lg(G)==1 || lg(pg_get_gen(G))==2) return 1;
+  while(1)
+  {
+    GEN H = permgroup_derived(G), ordH;
+    if (lg(H)==1 || lg(pg_get_gen(H))==2) return 1;
+    ordH = permgroup_order(H);
+    if (equalii(ordH, ordG)) return 0;
+    G = H; ordG = ordH;
+  }
 }
