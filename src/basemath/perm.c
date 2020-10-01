@@ -2295,3 +2295,18 @@ permgroupisnilpotent(GEN G)
     H = F; ordH = ordF;
   }
 }
+
+int
+permgroupisabelian(GEN G)
+{
+  GEN gen;
+  long i, j, l;
+  checkpermgroup(G, 0);
+  if (lg(G)==1) return 1;
+  gen = pg_get_gen(G); l = lg(gen);
+  for(i = 1; i < l; i++)
+    for(j = i+1; j < l; j++)
+      if (!perm_commute(gel(gen,i),gel(gen,j)))
+        return 0;
+  return 1;
+}

@@ -5128,6 +5128,7 @@ GEN     permgroupelts(GEN G);
 GEN     permgroupgen(GEN G);
 GEN     permgroupinit(GEN G);
 int     permgroupisin(GEN G, GEN p);
+int     permgroupisabelian(GEN G);
 int     permgroupisnilpotent(GEN G);
 int     permgroupissolvable(GEN G);
 GEN     permgrouporder(GEN G);
