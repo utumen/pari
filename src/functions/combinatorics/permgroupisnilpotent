@@ -1,0 +1,7 @@
+Function: permgroupisnilpotent
+Section: combinatorics
+C-Name: permgroupisnilpotent
+Prototype: iG
+Help: permgroupisnilpotent(G): test whether the permutation group G is
+ nilpotent
+Doc: test whether the permutation group $G$ is nilpotent

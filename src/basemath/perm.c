@@ -2218,6 +2218,24 @@ perm_bracket(GEN s, GEN t)
   for (i = 1; i < l; i++) v[ t[s[i]] ] = s[ t[i] ];
   return v;
 }
+/* Assume H1 and H2 normal in G, return [H1,H2] */
+static GEN
+permgroup_normalbracket(GEN G, GEN H1, GEN H2)
+{
+  pari_sp av = avma;
+  GEN genH1, genH2, br, H;
+  long i, j, k=1, lH1, lH2;
+  if (lg(G)==1 || lg(H1)==1 || lg(H2)==1) return cgetg(1,t_VEC);
+  genH1 = pg_get_gen(H1); genH2 = pg_get_gen(H2);
+  lH1 = lg(genH1)-1; lH2 = lg(genH2)-1;
+  br = cgetg(lH1*lH2+1, t_VEC);
+  for (i=1; i<=lH1; i++)
+    for (j=1; j<=lH2; j++)
+       gel(br,k++) = perm_bracket(gel(genH1,i), gel(genH2,j));
+  H = permgroup_init(br);
+  if (lg(H)==1) { set_avma(av); return cgetg(1,t_VEC); }
+  return gerepileupto(av, permgroup_normalclosure(H, pg_get_gen(G)));
+}
 
 static GEN
 permgroup_derived(GEN G)
@@ -2244,12 +2262,13 @@ permgroupderived(GEN G)
   return permgroup_derived(G);
 }
 
-long
+int
 permgroupissolvable(GEN G)
 {
-  GEN ordH;
+  GEN ordG;
   checkpermgroup(G, 0);
   if (lg(G)==1 || lg(pg_get_gen(G))==2) return 1;
+  ordG = permgroup_order(G);
   while(1)
   {
     GEN H = permgroup_derived(G), ordH;
@@ -2257,5 +2276,22 @@ permgroupissolvable(GEN G)
     ordH = permgroup_order(H);
     if (equalii(ordH, ordG)) return 0;
     G = H; ordG = ordH;
+  }
+}
+
+int
+permgroupisnilpotent(GEN G)
+{
+  GEN ordH, H;
+  checkpermgroup(G, 0);
+  if (lg(G)==1 || lg(pg_get_gen(G))==2) return 1;
+  H = G; ordH = permgroup_order(H);
+  while(1)
+  {
+    GEN F = permgroup_normalbracket(G, G, H), ordF;
+    if (lg(F)==1) return 1;
+    ordF = permgroup_order(F);
+    if (equalii(ordH, ordF)) return 0;
+    H = F; ordH = ordF;
   }
 }
