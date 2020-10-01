@@ -1,0 +1,6 @@
+Function: permgroupderived
+Section: combinatorics
+C-Name: permgroupderived
+Prototype: G
+Help: permgroupderived(G): return the derived subgroup of G, that is [G,G].
+Doc: return the derived subgroup of $G$, that is $[G,G]$.

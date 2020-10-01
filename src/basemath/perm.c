@@ -2182,3 +2182,61 @@ permgroupsubgroups(GEN G)
   GEN L = groupelts_subgroups_raw(S);
   return gerepilecopy(av, sugb_to_gen(S, L));
 }
+
+static GEN
+permgroup_normalclosure(GEN H, GEN S)
+{
+  pari_sp av = avma;
+  long i, j = 1, lG, n, l = lg(S), lh = lg(H);
+  GEN G;
+  if (l==1) return gcopy(H);
+  n = lg(gel(S,1))-1;
+  G = zerovec(n);
+  for (i = 1; i < lh; i++)
+    gel(G,i) = gel(H,i);
+  do
+  {
+    GEN gen = gmael(G,1,2);
+    lG = lg(gen);
+    for (  ; j < lG; j++)
+      for (i = 1; i < l; i++)
+        permgroup_perm_add_i(G, perm_conj(gel(S,i),gel(gen,j)), 1);
+  } while (lg(gmael(G,1,2)) > lG);
+  for (j = n; j >= 1 && typ(gel(G, j))==t_INT; j--);
+  setlg(G, j+1); return gerepilecopy(av, G);
+}
+
+/* Return s*t*s^-1*t^-1 */
+INLINE GEN
+perm_bracket(GEN s, GEN t)
+{
+  long i, l;
+  GEN v = cgetg_copy(s, &l);
+  for (i = 1; i < l; i++) v[ t[s[i]] ] = s[ t[i] ];
+  return v;
+}
+
+static GEN
+permgroup_derived(GEN G)
+{
+  pari_sp av = avma;
+  GEN gen, br, H;
+  long i, j, k=1, l;
+  if (lg(G)==1) return cgetg(1,t_VEC);
+  gen = gmael(G,1,2); l = lg(gen)-1;
+  if (l==1) return cgetg(1,t_VEC);
+  br = cgetg(((l*(l-1))>>1)+1, t_VEC);
+  for (i=1; i<l; i++)
+    for (j=i+1; j<=l; j++)
+       gel(br,k++) = perm_bracket(gel(gen,i), gel(gen, j));
+  H = permgroup_init(br);
+  if (lg(H)==1) { set_avma(av); return cgetg(1,t_VEC); }
+  return gerepileupto(av, permgroup_normalclosure(H, gen));
+}
+
+GEN
+permgroupderived(GEN G)
+{
+  checkpermgroup(G, 0);
+  return permgroup_derived(G);
+}
