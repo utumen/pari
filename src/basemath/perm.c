@@ -2045,7 +2045,7 @@ permgroup_perm_ismember(GEN G, GEN s)
 {
   pari_sp av = avma;
   long i, l = lg(G);
-  for(i = 1; i < l; i++)
+  for(i = 1; i < l && typ(gel(G,i))==t_VEC; i++)
   {
     long b = itos(gmael(G,i,1));
     GEN C = gmael(G,i,3), c = gel(C, s[b]);
@@ -2196,7 +2196,7 @@ permgroup_normalclosure(GEN H, GEN S)
   n = lg(gel(S,1))-1;
   G = zerovec(n);
   for (i = 1; i < lh; i++)
-    gel(G,i) = gel(H,i);
+    gel(G,i) = gcopy(gel(H,i));
   do
   {
     GEN gen = pg_get_gen(G);
@@ -2309,4 +2309,62 @@ permgroupisabelian(GEN G)
       if (!perm_commute(gel(gen,i),gel(gen,j)))
         return 0;
   return 1;
+}
+
+static GEN
+permgroup_relorder(GEN H, GEN a, GEN o, GEN m)
+{
+  pari_sp av = avma;
+  long i, l = lgcols(m);
+  for (i = l-1; i; i--)
+  {
+    GEN t, y, p = gcoeff(m,i,1);
+    long j, e = itos(gcoeff(m,i,2));
+    if (l == 2) {
+      t = gen_1;
+      y = a;
+    } else {
+      t = diviiexact(o, powiu(p,e));
+      y = perm_pow(a, t);
+    }
+    if (permgroup_perm_ismember(H, y)) o = t;
+    else {
+      for (j = 1; j < e; j++)
+      {
+        y = perm_pow(y, p);
+        if (permgroup_perm_ismember(H, y)) break;
+      }
+      if (j < e) {
+        if (j > 1) p = powiu(p, j);
+        o = mulii(t, p);
+      }
+    }
+  }
+  return gerepilecopy(av, o);
+}
+
+
+GEN
+permgroupabelianized(GEN G)
+{
+  pari_sp av = avma;
+  GEN dG, H, o, F, gen, V;
+  long i, l, lh, n;
+  checkpermgroup(G, 0);
+  if (lg(G)==1) return cgetg(1,t_VEC);
+  dG = permgroup_derived(G);
+  o = diviiexact(permgroup_order(G), permgroup_order(dG));
+  F = Z_factor(o);
+  n = lg(gel(pg_get_gen(G),1))-1;
+  H = zerovec(n); lh = lg(dG);
+  for (i = 1; i < lh; i++)
+    gel(H,i) = gcopy(gel(dG,i));
+  gen = pg_get_gen(G); l = lg(gen);
+  V = cgetg(l, t_VEC);
+  for (i = 1; i < l; i++)
+  {
+    gel(V,i) = permgroup_relorder(H, gel(gen,i), o, F);
+    permgroup_perm_add_i(H, gel(gen,i), 1);
+  }
+  return gerepilecopy(av, smithclean(ZV_snfall(V,NULL,NULL)));
 }

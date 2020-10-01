@@ -5121,6 +5121,7 @@ long    perm_sign(GEN perm);
 GEN     perm_to_GAP(GEN v);
 GEN     perm_to_Z(GEN v);
 GEN     permcycles(GEN perm);
+GEN     permgroupabelianized(GEN G);
 GEN     permgroupchartable(GEN G);
 GEN     permgroupconjclasses(GEN G);
 GEN     permgroupderived(GEN G);
