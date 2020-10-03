@@ -5130,6 +5130,7 @@ GEN     permgroupgen(GEN G);
 GEN     permgroupinit(GEN G);
 int     permgroupisabelian(GEN G);
 int     permgroupisin(GEN G, GEN p);
+int     permgroupisincl(GEN G, GEN H);
 int     permgroupisnormal(GEN G, GEN H);
 int     permgroupisnilpotent(GEN G);
 int     permgroupissolvable(GEN G);

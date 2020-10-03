@@ -2015,7 +2015,7 @@ static GEN
 permgroup_init(GEN S)
 {
   pari_sp av = avma;
-  long i, j, n, l = lg(S);
+  long i, n, l = lg(S);
   GEN G;
   if (l==1) return cgetg(1,t_VEC);
   n = lg(gel(S,1))-1;
@@ -2154,7 +2154,7 @@ permgroupisincl(GEN G, GEN H)
   checkpermgroup(G, 0);
   checkpermgroup(H, pg_get_domain(G));
   gen = pg_get_gen(H); l = lg(gen);
-  for (i = 1; i <= l; i++)
+  for (i = 1; i < l; i++)
     if (!permgroup_perm_ismember(G, gel(gen,i))) return 0;
   return 1;
 }

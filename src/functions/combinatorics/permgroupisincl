@@ -1,0 +1,6 @@
+Function: permgroupisincl
+Section: combinatorics
+C-Name: permgroupisincl
+Prototype: iGG
+Help: permgroupisincl(G, H): test whether H is a subgroup of G
+Doc: test whether $H$ is a subgroup of $G$
