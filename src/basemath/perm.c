@@ -2040,6 +2040,9 @@ permgroup_order(GEN G)
 INLINE GEN
 pg_get_gen(GEN G) { return gmael(G,1,2); }
 
+INLINE long
+pg_get_domain(GEN G) { return lg(G)==1 ? 0: lg(gmael3(G,1,2,1))-1; }
+
 static int
 permgroup_perm_ismember(GEN G, GEN s)
 {
@@ -2136,6 +2139,19 @@ permgroupisin(GEN G, GEN p)
   return permgroup_perm_ismember(G, p);
 }
 
+int
+permgroupisincl(GEN G, GEN H)
+{
+  long i, l;
+  GEN gen;
+  checkpermgroup(G, 0);
+  checkpermgroup(H, pg_get_domain(G));
+  gen = pg_get_gen(H); l = lg(gen);
+  for (i = 1; i <= l; i++)
+    if (!permgroup_perm_ismember(G, gel(gen,i))) return 0;
+  return 1;
+}
+
 GEN
 permgroupelts(GEN G)
 {
@@ -2193,7 +2209,7 @@ permgroup_normalclosure(GEN H, GEN S)
   long i, j = 1, lG, n, l = lg(S), lh = lg(H);
   GEN G;
   if (l==1) return gcopy(H);
-  n = lg(gel(S,1))-1;
+  n = pg_get_domain(H);
   G = zerovec(n);
   for (i = 1; i < lh; i++)
     gel(G,i) = gcopy(gel(H,i));
@@ -2208,6 +2224,30 @@ permgroup_normalclosure(GEN H, GEN S)
   for (j = n; j >= 1 && typ(gel(G, j))==t_INT; j--);
   setlg(G, j+1); return gerepilecopy(av, G);
 }
+
+static int
+permgroup_isnormal(GEN G, GEN H)
+{
+  GEN S = pg_get_gen(G), gen;
+  long i, j = 1, l = lg(S), lH;
+  if (l==1) return lg(H) == 1;
+  gen = pg_get_gen(H);
+  lH = lg(gen);
+  for (  ; j < lH; j++)
+    for (i = 1; i < l; i++)
+      if (!permgroup_perm_ismember(H, perm_conj(gel(S,i),gel(gen,j))))
+        return 0;
+  return 1;
+}
+
+int
+permgroupisnormal(GEN G, GEN H)
+{
+  checkpermgroup(G, 0);
+  checkpermgroup(H, pg_get_domain(G));
+  return permgroup_isnormal(G, H);
+}
+
 
 /* Return s*t*s^-1*t^-1 */
 INLINE GEN
@@ -2349,14 +2389,13 @@ permgroupabelianized(GEN G)
 {
   pari_sp av = avma;
   GEN dG, H, o, F, gen, V;
-  long i, l, lh, n;
+  long i, l, lh;
   checkpermgroup(G, 0);
   if (lg(G)==1) return cgetg(1,t_VEC);
   dG = permgroup_derived(G);
   o = diviiexact(permgroup_order(G), permgroup_order(dG));
   F = Z_factor(o);
-  n = lg(gel(pg_get_gen(G),1))-1;
-  H = zerovec(n); lh = lg(dG);
+  H = zerovec(pg_get_domain(G)); lh = lg(dG);
   for (i = 1; i < lh; i++)
     gel(H,i) = gcopy(gel(dG,i));
   gen = pg_get_gen(G); l = lg(gen);

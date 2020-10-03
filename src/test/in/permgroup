@@ -67,6 +67,8 @@ A4=permgroupderived(S4);
 f(A4)
 D8=permgroupinit([Vecsmall([2,3,4,1]),Vecsmall([3,2,1,4])]);
 f(D8)
+permgroupisnormal(S4,A4)
+permgroupisnormal(S4,D8)
 
 S=permgroupinit([Vecsmall([2,3,4,5,6,7,1]), Vecsmall([1,2,3,4,6,7,5])]);
 #Set(permgroupelts(S))
