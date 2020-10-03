@@ -2004,6 +2004,14 @@ permgroup_perm_add_i(GEN G, GEN s, long i)
 }
 
 static GEN
+permgroup_renormalize(GEN G, long n)
+{
+  long j;
+  for (j = n; j >= 1 && typ(gel(G, j))==t_INT; j--);
+  setlg(G, j+1); return G;
+}
+
+static GEN
 permgroup_init(GEN S)
 {
   pari_sp av = avma;
@@ -2014,8 +2022,7 @@ permgroup_init(GEN S)
   G = zerovec(n);
   for (i = 1; i < l; i++)
     permgroup_perm_add_i(G, gel(S,i), 1);
-  for (j = n; j >= 1 && typ(gel(G, j))==t_INT; j--);
-  setlg(G, j+1); return gerepilecopy(av, G);
+  return gerepilecopy(av, permgroup_renormalize(G, n));
 }
 
 static GEN
@@ -2221,8 +2228,7 @@ permgroup_normalclosure(GEN H, GEN S)
       for (i = 1; i < l; i++)
         permgroup_perm_add_i(G, perm_conj(gel(S,i),gel(gen,j)), 1);
   } while (lg(pg_get_gen(G)) > lG);
-  for (j = n; j >= 1 && typ(gel(G, j))==t_INT; j--);
-  setlg(G, j+1); return gerepilecopy(av, G);
+  return gerepilecopy(av, permgroup_renormalize(G, n));
 }
 
 static int
