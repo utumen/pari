@@ -13,6 +13,7 @@ with the package; see the file 'COPYING'. If not, write to the Free Software
 Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "pari.h"
 #include "paripriv.h"
+#include "../modules/mpqs.h"
 
 #define DEBUGLEVEL DEBUGLEVEL_quadclassunit
 
@@ -545,6 +546,19 @@ sub_fact(struct buch_quad *B, GEN col, GEN F)
     col[k] -= e;
   }
 }
+
+static void
+dbg_fact(struct buch_quad *B)
+{
+  long i;
+  for (i=1; i<=B->primfact[0]; i++)
+  {
+    ulong p = B->primfact[i];
+    long e = B->exprimfact[i];
+    err_printf("%lu^%ld ",p,e);
+  }
+}
+
 static void
 add_fact(struct buch_quad *B, GEN col, GEN F)
 {
@@ -557,6 +571,19 @@ add_fact(struct buch_quad *B, GEN col, GEN F)
     if (umodiu(b, p<<1) > p) e = -e;
     col[k] += e;
   }
+}
+
+static void
+chk_fact(struct buch_quad *B, GEN col)
+{
+  long i, l = lg(col);
+  GEN Q = qfi_pf(B->q->D, 1);
+  for (i=1; i< l; i++)
+  {
+    ulong p = B->FB[i], k = col[i];
+    Q = qfbcomp(qfbpowraw(qfi_pf(B->q->D, p),k),Q);
+  }
+  if (!gequal1(gel(Q,1))) pari_err_BUG("chk_fact");
 }
 
 static GEN
@@ -621,6 +648,47 @@ dbg_all(pari_timer *T, const char *phase, long s, long n)
 
 /* Imaginary Quadratic fields */
 
+GEN mpqsquadrel(mpqs_handle_t *H, long nb);
+
+static void
+mpqs_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat, mpqs_handle_t *H)
+{
+  pari_timer T;
+  long nbtest = 0, s = 0;
+  long i, fpc;
+  pari_sp av;
+  if (DEBUGLEVEL>2) timer_start(&T);
+  GEN V = mpqsquadrel(H, need);
+  long iV = 1, lV = lg(V);
+  av = avma;
+  for(;;)
+  {
+    GEN formA, form, factA, col;
+    if (s >= need) break;
+    if (iV==lV) pari_err_BUG("need");
+    set_avma(av);
+    formA = gel(V,iV++);
+    form = gel(formA,1);
+    factA = gel(formA,2);
+    nbtest++; fpc = factorquad(B,form,B->KC,LIMC);
+    if (fpc)
+    {
+      GEN b = gel(form,2);
+      long lA = lg(factA);
+      col = gel(mat,++s);
+      for (i=1; i<lA; i++)
+      {
+        ulong p = factA[i];
+        col[B->numFB[p]] = umodiu(b, p<<1) > p ? -1 :1;
+      }
+      add_fact(B, col, form);
+  //    chk_fact(B, col);
+    } else pari_err_BUG("mpqs_relations");
+  }
+  if (DEBUGLEVEL>2) dbg_all(&T, "sieve", s, nbtest);
+  *pc = 1;
+}
+
 static void
 imag_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat)
 {
@@ -638,11 +706,11 @@ imag_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat)
     if (s >= need) break;
     set_avma(av);
     form = qfi_random(B,ex);
-    form = qfbcomp_i(form, qfi_pf(B->q->D, B->FB[current]));
+    form = qfbcomp(form, qfi_pf(B->q->D, B->FB[current]));
     nbtest++; fpc = factorquad(B,form,B->KC,LIMC);
     if (!fpc)
     {
-      if (DEBUGLEVEL>3) err_printf(".");
+      if (DEBUGLEVEL>4) err_printf(".");
       if ((nbtest & 0xff) == 0 && ++current > B->KC) current = 1;
       continue;
     }
@@ -653,7 +721,7 @@ imag_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat)
       GEN form2;
       if (!fpd)
       {
-        if (DEBUGLEVEL>3) err_printf(".");
+        if (DEBUGLEVEL>4) err_printf(".");
         continue;
       }
       form2 = qfbcomp_i(qfi_factorback(B,fpd), qfi_pf(B->q->D, B->FB[fpd[-2]]));
@@ -685,6 +753,7 @@ imag_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat)
       if (DEBUGLEVEL>2) err_printf(" %ld",s);
     }
     col[current]--;
+    chk_fact(B, col);
     if (++current > B->KC) current = 1;
   }
   if (DEBUGLEVEL>2) dbg_all(&T, "random", s, nbtest);
@@ -965,14 +1034,16 @@ quad_be_honest(struct buch_quad *B)
   return r;
 }
 
-static GEN
+void mpqsquadinit(mpqs_handle_t *H, GEN N, long L, GEN bad);
+
+GEN
 Buchquad_i(GEN D, double cbach, double cbach2, long prec)
 {
   const long MAXRELSUP = 7, SFB_MAX = 3;
   pari_timer T;
-  pari_sp av, av2;
+  pari_sp av0 = avma, av;
   const long RELSUP = 5;
-  long i, s, current, triv, sfb_trials, nrelsup, nreldep, need, nsubFB, minSFB;
+  long i, s, current, triv, sfb_trials, nrelsup, nreldep, need, oldneed, ntry = 0, nsubFB, minSFB;
   ulong low, high, LIMC0, LIMC, LIMC2, LIMCMAX, cp;
   GEN W, cyc, gen, dep, mat, C, extraC, B, R, invhr, h = NULL; /*-Wall*/
   double drc, sdrc, lim, LOGD, LOGD2;
@@ -980,6 +1051,7 @@ Buchquad_i(GEN D, double cbach, double cbach2, long prec)
   struct qfr_data q;
   struct buch_quad BQ;
   int FIRST = 1;
+  mpqs_handle_t H;
 
   check_quaddisc(D, &s, /*junk*/&i, "Buchquad");
   R = NULL; /* -Wall */
@@ -1074,12 +1146,12 @@ START:
   BQ.limhash = (LIMC & HIGHMASK)? (HIGHBIT>>1): LIMC*LIMC;
 
   need = BQ.KC + RELSUP - 2;
+  oldneed = need + 1;
   current = 0;
   W = NULL;
   sfb_trials = nreldep = nrelsup = 0;
   s = nsubFB + RELSUP;
-  av2 = avma;
-
+  mpqsquadinit(&H, D, lg(BQ.FB)-1, D);
   do
   {
     if ((nreldep & 3) == 1 || (nrelsup & 7) == 1) {
@@ -1091,7 +1163,6 @@ START:
       if (DEBUGLEVEL>2) timer_printf(&T, "powsubFBquad");
       clearhash(BQ.hashtab);
     }
-    need += 2;
     mat    = cgetg(need+1, t_MAT);
     extraC = cgetg(need+1, t_VEC);
     if (!W) { /* first time */
@@ -1113,13 +1184,26 @@ START:
         gel(mat,i) = zero_zv(BQ.KC);
         gel(extraC,i) = gen_0;
       }
-      imag_relations(&BQ, need - triv, &current, LIMC,mat + triv);
+      if (need<oldneed) {ntry=0;
+      err_printf("need=%ld oldneed=%ld\n",need, oldneed);}
+      if (need==oldneed) {ntry++; err_printf("."); }
+
+      if (need < oldneed || ntry<1000)
+        { nreldep--;
+        mpqs_relations(&BQ, need - triv, &current, LIMC,mat + triv, &H);
+        }
+      else
+      {
+        err_printf("IMAG need=%ld oldneed=%ld\n",need, oldneed); ntry=0;
+        imag_relations(&BQ, need - triv, &current, LIMC,mat + triv);
+      }
     }
     if (!W)
       W = hnfspec_i(mat,BQ.vperm,&dep,&B,&C,nsubFB);
     else
       W = hnfadd_i(W,BQ.vperm,&dep,&B,&C, mat,extraC);
-    gerepileall(av2, 4, &W,&C,&B,&dep);
+    if (DEBUGLEVEL>2) timer_printf(&T, "hnfadd");
+    oldneed = need;
     need = BQ.KC - (lg(W)-1) - (lg(B)-1);
     if (need)
     {
