@@ -3877,15 +3877,15 @@ FGEN    divfix(FGEN x, FGEN y);
 FGEN    div01fix(FGEN x, FGEN y);
 FGEN    sqrtfix(FGEN x);
 GEN     makefixtabs();
-GEN     logrfix(GEN x, GEN TABSALL, long prec);
-GEN     exprfix(GEN x, GEN TABSALL, long prec);
-GEN     sinrfix(GEN x, GEN TABSALL, long prec);
-GEN     cosrfix(GEN x, GEN TABSALL, long prec);
-GEN     sincosrfix(GEN x, GEN TABSALL, long prec);
-GEN     powrfix(GEN x, GEN s, GEN TABSALL, long prec);
-GEN     sumpowers(long N, GEN s, long par, GEN TABSALL, long prec);
-GEN     zetaRS(GEN s, long par, GEN TABSALL, long bitprec);
-GEN     zetahardyRS(GEN tau, long par, GEN TABSALL, long bitprec);
+GEN     logrfix(GEN x, long prec);
+GEN     exprfix(GEN x, long prec);
+GEN     sinrfix(GEN x, long prec);
+GEN     cosrfix(GEN x, long prec);
+GEN     sincosrfix(GEN x, long prec);
+GEN     powrfix(GEN x, GEN s, long prec);
+GEN     sumpowers(long N, GEN s, long par, long prec);
+GEN     zetaRS(GEN s, long par, long bitprec);
+GEN     zetahardyRS(GEN tau, long par, long bitprec);
 
 /* genus2red.c */
 

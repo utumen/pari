@@ -1,9 +1,8 @@
 Function: sincosrfix
 Section: transcendental
 C-Name: sincosrfix
-Prototype: GDGp
-Help: sincosrfix(x,{TABS}): returns the two-component vector [sin(x), cos(x)]
+Prototype: Gp
+Help: sincosrfix(x): returns the two-component vector [sin(x), cos(x)]
  for x in R using fixed point arithmetic.
 Doc: returns the two-component vector $[\sin(x),\cos(x)]$ for x in $\Bbb R$
- using fixed point arithmetic. If given, \kbd{TABS} must be initialized by the
- command \kbd{makefixtabs()}.
+ using fixed point arithmetic.
