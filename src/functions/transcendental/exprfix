@@ -1,7 +1,6 @@
 Function: exprfix
 Section: transcendental
 C-Name: exprfix
-Prototype: GDGp
-Help: exprfix(x,{TABS}): exponential of x in R.
-Doc: exponential of $x \in \R$, using fixed point arithmetic. If
- given, \kbd{TABS} must be initialized by the command \kbd{makefixtabs()}.
+Prototype: Gp
+Help: exprfix(x): exponential of x in R.
+Doc: exponential of $x \in \R$, using fixed point arithmetic.

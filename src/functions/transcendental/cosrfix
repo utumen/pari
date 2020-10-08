@@ -1,8 +1,7 @@
 Function: cosrfix
 Section: transcendental
 C-Name: cosrfix
-Prototype: GDGp
-Help: cosrfix(x,{TABS}): returns cos(x) for x in R using fixed point
+Prototype: Gp
+Help: cosrfix(x): returns cos(x) for x in R using fixed point
  arithmetic.
 Doc: returns the $\cos(x)$ for x in $\Bbb R$ using fixed point arithmetic.
- If given, \kbd{TABS} must be initialized by the command \kbd{makefixtabs()}.

@@ -1,8 +1,7 @@
 Function: sinrfix
 Section: transcendental
 C-Name: sinrfix
-Prototype: GDGp
-Help: sinrfix(x,{TABS}): returns sin(x) for x in R using fixed point
+Prototype: Gp
+Help: sinrfix(x): returns sin(x) for x in R using fixed point
  arithmetic.
 Doc: returns the $\sin(x)$ for x in $\Bbb R$ using fixed point arithmetic.
- If given, \kbd{TABS} must be initialized by the command \kbd{makefixtabs()}.
