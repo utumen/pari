@@ -122,7 +122,7 @@ mpqs_set_parameters(mpqs_handle_t *h)
   long s, D;
   const mpqs_parameterset_t *P;
 
-  h->digit_size_kN = D = decimal_len(h->kN);
+  h->digit_size_kN = D = decimal_len(absi(h->kN));
   if (D > MPQS_MAX_DIGIT_SIZE_KN) return 0;
   P = &(mpqs_parameters[maxss(0, D - 9)]);
   h->tolerance   = P->tolerance;
@@ -317,7 +317,7 @@ mpqs_find_k(mpqs_handle_t *h)
 
 /* returns the FB array pointer for convenience */
 static mpqs_FB_entry_t *
-mpqs_create_FB(mpqs_handle_t *h, ulong *f)
+mpqs_create_FB(mpqs_handle_t *h, ulong *f, GEN bad)
 {
   mpqs_FB_entry_t *FB = mpqs_FB_ctor(h);
   const pari_sp av = avma;
@@ -348,9 +348,13 @@ mpqs_create_FB(mpqs_handle_t *h, ulong *f)
     {
       ulong kNp = umodiu(h->kN, p);
       long kr = krouu(kNp, p);
-      if (kr != -1)
+      if (kr >= 0)
       {
-        if (kr == 0) { *f = p; return FB; }
+        if (kr == 0)
+        {
+          if (f) { *f = p; return FB; }
+          if (bad && dvdiu(bad, p)) { size--; h->size_of_FB--; continue; }
+        }
         FB[i].fbe_p = (mpqs_uint32_t) p;
         FB[i].fbe_flags = MPQS_FBE_CLEAR;
         /* dyadic logarithm of p; single precision suffices */
@@ -380,7 +384,8 @@ mpqs_create_FB(mpqs_handle_t *h, ulong *f)
     if (FB[i].fbe_p >= h->pmin_index1) break;
   h->index1_FB = i;
   /* with our parameters this will never fall off the end of the FB */
-  *f = 0; return FB;
+  if (f) *f = 0;
+  return FB;
 }
 
 /*********************************************************************/
@@ -1090,6 +1095,25 @@ zv_is_even(GEN V)
 }
 
 static GEN
+combine_large_primes2(mpqs_handle_t *h, GEN rel1, GEN rel2)
+{
+  GEN F1 = rel_Y(rel1), F2 = rel_Y(rel2);
+  long l, lei = h->size_of_FB + 1, nb = 0;
+  GEN ei, relp;
+
+  ei = zero_zv(lei);
+  rel_to_ei(ei, rel_p(rel1));
+  rel_to_ei(ei, rel_p(rel2));
+  if (zv_is_even(ei)) return NULL;
+  relp = cgetg(MAX_PE_PAIR+1,t_VECSMALL);
+  if (odd(ei[1])) mpqs_add_factor(relp, &nb, 1, 1);
+  for (l = 2; l <= lei; l++)
+    if (ei[l]) mpqs_add_factor(relp, &nb, ei[l],l);
+  setlg(relp, nb+1);
+  return mkvec3(mkvec2(F1, F2), relp, mkvec2(gel(rel1,3), gel(rel2,3)));
+}
+
+static GEN
 combine_large_primes(mpqs_handle_t *h, GEN rel1, GEN rel2)
 {
   GEN new_Y, new_Y1, Y1 = rel_Y(rel1), Y2 = rel_Y(rel2);
@@ -1129,6 +1153,194 @@ combine_large_primes(mpqs_handle_t *h, GEN rel1, GEN rel2)
   }
 #endif
   return mkvec2(new_Y, relp);
+}
+
+static GEN
+factorA(mpqs_handle_t *h)
+{
+  mpqs_FB_entry_t *FB = h->FB;
+  mpqs_per_A_prime_t *per_A_pr = h->per_A_pr;
+  mpqs_int32_t omega_A = h->omega_A;
+  long i;
+  GEN F = cgetg(omega_A+1,t_VECSMALL);
+  for (i = 0; i < omega_A; i++)
+    F[i+1] = MPQS_AP(i);
+  return F;
+}
+
+/* nc candidates */
+static void
+mpqs_eval_cand2(mpqs_handle_t *h, long nc, hashtable *frel, hashtable *lprel)
+{
+  mpqs_FB_entry_t *FB = h->FB;
+  GEN A = h->A, B = h->B, factA = factorA(h);
+  long *relaprimes = h->relaprimes, *candidates = h->candidates;
+  long pi, i;
+  int pii;
+  mpqs_per_A_prime_t *per_A_pr = h->per_A_pr;
+  long Ce = mpodd(h->kN) ? 2: 0;
+
+  for (i = 0; i < nc; i++)
+  {
+    pari_sp btop = avma;
+    GEN C, Qx, Qx_part, Y, relp = cgetg(MAX_PE_PAIR+1,t_VECSMALL);
+    long powers_of_2, p, x = candidates[i], nb = 0;
+    int relaprpos = 0;
+    long k;
+    unsigned char thr = h->sieve_array[x];
+    /* Y = 2*A*x + B, Qx = (Y^2-kN)/(4*A) = Q(x) */
+    Y = addii(mulis(A, 2 * (x - h->M)), B);
+    Qx = subii(sqri(Y), h->kN); /* != 0 since N not a square and (N,k) = 1 */
+    C = diviiexact(Qx, shifti(A, Ce));
+    if (signe(Qx) < 0)
+    {
+      setabssign(Qx);
+      mpqs_add_factor(relp, &nb, 1, 1); /* i = 1, ei = 1, pi */
+    }
+    /* Qx > 0, divide by powers of 2; we're really dealing with 4*A*Q(x), so we
+     * always have at least 2^2 here, and at least 2^3 when kN = 1 mod 4 */
+    powers_of_2 = vali(Qx);
+    Qx = shifti(Qx, -powers_of_2);
+    if (powers_of_2) mpqs_add_factor(relp, &nb, powers_of_2, 2); /* i = 1, ei = 1, pi */
+    /* When N is small, it may happen that N | Qx outright. In any case, when
+     * no extensive prior trial division / Rho / ECM was attempted, gcd(Qx,N)
+     * may turn out to be a nontrivial factor of N (not in FB or we'd have
+     * found it already, but possibly smaller than the large prime bound). This
+     * is too rare to check for here in the inner loop, but it will be caught
+     * if such an LP relation is ever combined with another. */
+
+    /* Pass 1 over odd primes in FB: pick up all possible divisors of Qx
+     * including those sitting in k or in A, and remember them in relaprimes.
+     * Do not yet worry about possible repeated factors, these will be found in
+     * the Pass 2. Pass 1 recognizes divisors of A by their corresponding flags
+     * bit in the FB entry. (Divisors of k are ignored at this stage.)
+     * We construct a preliminary table of FB subscripts and "exponents" of FB
+     * primes which divide Qx. (We store subscripts, not the primes themselves.)
+     * We distinguish three cases:
+     * 0) prime in A which does not divide Qx/A,
+     * 1) prime not in A which divides Qx/A,
+     * 2) prime in A which divides Qx/A.
+     * Cases 1 and 2 need checking for repeated factors, kind 0 doesn't.
+     * Cases 0 and 1 contribute 1 to the exponent in the relation, case 2
+     * contributes 2.
+     * Factors in common with k are simpler: if they occur, they occur
+     * exactly to the first power, and this makes no difference in Pass 1,
+     * so they behave just like every normal odd FB prime. */
+    for (Qx_part = A, pi = 3; pi< h->index1_FB; pi++)
+    {
+      ulong p = FB[pi].fbe_p;
+      long xp = x % p;
+      /* Here we used that MPQS_FBE_DIVIDES_A = 1. */
+
+      if (xp == FB[pi].fbe_start1 || xp == FB[pi].fbe_start2)
+      { /* p divides Q(x)/A and possibly A, case 2 or 3 */
+        ulong ei = FB[pi].fbe_flags & MPQS_FBE_DIVIDES_A;
+        relaprimes[relaprpos++] = pi;
+        relaprimes[relaprpos++] = 1 + ei;
+        Qx_part = muliu(Qx_part, p);
+      }
+    }
+    for (  ; thr && (p = FB[pi].fbe_p); pi++)
+    {
+      long xp = x % p;
+      /* Here we used that MPQS_FBE_DIVIDES_A = 1. */
+
+      if (xp == FB[pi].fbe_start1 || xp == FB[pi].fbe_start2)
+      { /* p divides Q(x)/A and possibly A, case 2 or 3 */
+        ulong ei = FB[pi].fbe_flags & MPQS_FBE_DIVIDES_A;
+        relaprimes[relaprpos++] = pi;
+        relaprimes[relaprpos++] = 1 + ei;
+        Qx_part = muliu(Qx_part, p);
+        thr -= FB[pi].fbe_logval;
+      }
+    }
+    for (k = 0;  k< h->omega_A; k++)
+    {
+      long pi = MPQS_I(k);
+      ulong p = FB[pi].fbe_p;
+      long xp = x % p;
+      if (!(xp == FB[pi].fbe_start1 || xp == FB[pi].fbe_start2))
+      { /* p divides A but does not divide Q(x)/A, case 1 */
+        relaprimes[relaprpos++] = pi;
+        relaprimes[relaprpos++] = 0;
+      }
+    }
+    /* We have accumulated the known factors of Qx except for possible repeated
+     * factors and for possible large primes.  Divide off what we have.
+     * This is faster than dividing off A and each prime separately. */
+    Qx = diviiexact(Qx, Qx_part);
+
+#ifdef MPQS_DEBUG
+    err_printf("MPQS DEBUG: eval loop 3, avma = 0x%lX\n", (ulong)avma);
+#endif
+    /* Pass 2: deal with repeated factors and store tentative relation. At this
+     * point, the only primes which can occur again in the adjusted Qx are
+     * those in relaprimes which are followed by 1 or 2. We must pick up those
+     * followed by a 0, too. */
+    PRINT_IF_VERBOSE("a");
+    for (pii = 0; pii < relaprpos; pii += 2)
+    {
+      ulong r, ei = relaprimes[pii+1];
+      GEN q;
+
+      pi = relaprimes[pii];
+      /* p | k (identified by its index before index0_FB)* or p | A (ei = 0) */
+      if ((mpqs_int32_t)pi < h->index0_FB || ei == 0)
+      {
+        mpqs_add_factor(relp, &nb, 1, pi);
+        continue;
+      }
+      p = FB[pi].fbe_p;
+      /* p might still divide the current adjusted Qx. Try it. */
+      switch(cmpiu(Qx, p))
+      {
+        case 0: ei++; Qx = gen_1; break;
+        case 1:
+          q = absdiviu_rem(Qx, p, &r);
+          while (r == 0) { ei++; Qx = q; q = absdiviu_rem(Qx, p, &r); }
+          break;
+      }
+      mpqs_add_factor(relp, &nb, ei, pi);
+    }
+
+#ifdef MPQS_DEBUG
+    err_printf("MPQS DEBUG: eval loop 4, avma = 0x%lX\n", (ulong)avma);
+#endif
+    PRINT_IF_VERBOSE("\bb");
+    setlg(relp, nb+1);
+    if (is_pm1(Qx))
+    {
+      GEN form = mkqfb(C, absi_shallow(Y), A, h->kN);
+      GEN rel = gerepilecopy(btop, mkvec3(form, relp, factA));
+#ifdef MPQS_DEBUG
+      mpqs_check_rel(h, rel);
+#endif
+      frel_add(frel, rel);
+    }
+    else if (0 && cmpiu(Qx, h->lp_bound) <= 0)
+    {
+      ulong q = itou(Qx);
+      GEN form = mkqfb(C, absi_shallow(Y), A, h->kN);
+      GEN rel = mkvec3(form,relp,factA);
+      GEN col = hash_haskey_GEN(lprel, (void*)q);
+#ifdef MPQS_DEBUG
+      mpqs_check_rel(h, rel);
+#endif
+      if (!col) /* relation up to large prime */
+        hash_insert(lprel, (void*)q, (void*)gerepilecopy(btop,rel));
+      else if ((rel = combine_large_primes2(h, rel, col)))
+      {
+#ifdef MPQS_DEBUG
+        mpqs_check_rel(h, rel);
+#endif
+        frel_add(frel, gerepilecopy(btop,rel));
+      }
+      else
+        set_avma(btop);
+    }
+    else
+      set_avma(btop);
+  }
 }
 
 /* nc candidates */
@@ -1280,7 +1492,7 @@ mpqs_eval_cand(mpqs_handle_t *h, long nc, hashtable *frel, hashtable *lprel)
     else if (cmpiu(Qx, h->lp_bound) <= 0)
     {
       ulong q = itou(Qx);
-      GEN rel = mkvec3(absi_shallow(Y),relp,Qx);
+      GEN rel = mkvec3(absi_shallow(Y), relp, Qx);
       GEN col = hash_haskey_GEN(lprel, (void*)q);
 #ifdef MPQS_DEBUG
       mpqs_check_rel(h, rel);
@@ -1308,9 +1520,24 @@ mpqs_eval_cand(mpqs_handle_t *h, long nc, hashtable *frel, hashtable *lprel)
   return NULL;
 }
 
+
 /*********************************************************************/
 /**                    FROM RELATIONS TO DIVISORS                   **/
 /*********************************************************************/
+
+/* create an F2m from a relations list */
+static GEN
+rels_to_quad(GEN rel, GEN D)
+{
+  long i, cols = lg(rel)-1;
+  GEN m = cgetg(cols+1, t_VEC);
+  for (i = 1; i <= cols; i++)
+  {
+    GEN r = gel(rel, i);
+    gel(m, i) = mkvec2(gel(r,1), gel(r, 3));
+  }
+  return m;
+}
 
 /* create an F2m from a relations list */
 static GEN
@@ -1542,7 +1769,7 @@ mpqs(GEN N)
 
   if (DEBUGLEVEL >= 5)
     err_printf("MPQS: creating factor base and allocating arrays...\n");
-  FB = mpqs_create_FB(&H, &p);
+  FB = mpqs_create_FB(&H, &p, NULL);
   if (p) return gc_utoipos(av, p);
   mpqs_sieve_array_ctor(&H);
   mpqs_poly_ctor(&H);
@@ -1657,4 +1884,96 @@ mpqs(GEN N)
     if (frel.nb >= DEFEAT) return gc_NULL(av);
     H.target_rels += 10;
   }
+}
+
+void
+mpqsquadinit(mpqs_handle_t *H, GEN N, long L, GEN bad)
+{
+  mpqs_FB_entry_t *FB; /* factor base */
+  H->N = N;
+  H->bin_index = 0;
+  H->index_i = 0;
+  H->index_j = 0;
+  H->index2_moved = 0;
+  H->_k = &cand_multipliers[0];
+  H->kN = N;
+  if (!mpqs_set_parameters(H)) { toolarge(); return; }
+  H->size_of_FB = L;
+  if (DEBUGLEVEL >= 5)
+    err_printf("MPQS: creating factor base and allocating arrays...\n");
+  FB = mpqs_create_FB(H, NULL, bad);
+  mpqs_sieve_array_ctor(H);
+  mpqs_poly_ctor(H);
+
+  H->lp_bound = minss(H->largest_FB_p, MPQS_LP_BOUND);
+  /* don't allow large primes to have room for two factors both bigger than
+   * what the FB contains (...yet!) */
+  H->lp_bound *= minss(H->lp_scale, H->largest_FB_p - 1);
+  H->dkN = gtodouble(absi(H->kN));
+  /* compute the threshold and fill in the byte-sized scaled logarithms */
+  mpqs_set_sieve_threshold(H);
+  if (!mpqs_locate_A_range(H)) return;
+  if (DEBUGLEVEL >= 4)
+  {
+    err_printf("MPQS: sieving interval = [%ld, %ld]\n", -(long)H->M, (long)H->M);
+    /* that was a little white lie, we stop one position short at the top */
+    err_printf("MPQS: size of factor base = %ld\n", (long)H->size_of_FB);
+    err_printf("MPQS: coefficients A will be built from %ld primes each\n",
+               (long)H->omega_A);
+    err_printf("MPQS: primes for A to be chosen near FB[%ld] = %ld\n",
+               (long)H->index2_FB, (long)FB[H->index2_FB].fbe_p);
+    err_printf("MPQS: smallest prime used for sieving FB[%ld] = %ld\n",
+               (long)H->index1_FB, (long)FB[H->index1_FB].fbe_p);
+    err_printf("MPQS: largest prime in FB = %ld\n", (long)H->largest_FB_p);
+    err_printf("MPQS: bound for `large primes' = %ld\n", (long)H->lp_bound);
+    if (DEBUGLEVEL >= 5)
+      err_printf("MPQS: sieve threshold = %u\n", (unsigned int)H->sieve_threshold);
+  }
+  H->index_j = (mpqs_uint32_t)-1;  /* increment below will have it start at 0 */
+}
+
+GEN
+mpqsquadrel(mpqs_handle_t *H, long nb)
+{
+  pari_timer T;
+  double dbg_target;
+  hashtable lprel, frel;
+  H->target_rels = nb;
+  if (DEBUGLEVEL >= 4)
+  {
+    err_printf("MPQS: striving for %ld relations\n", (long)H->target_rels);
+    err_printf("MPQS: computing relations:");
+  }
+  dbg_target = H->target_rels / 100.;
+  hash_init_GEN(&frel, H->target_rels, gequal, 1);
+  hash_init_ulong(&lprel,H->target_rels, 1);
+  if (DEBUGLEVEL >= 4)
+    timer_start(&T);
+  for (;;)
+  {
+    long tc;
+    /* self initialization: compute polynomial and its zeros */
+    if (!mpqs_self_init(H))
+    { /* have run out of primes for A; give up */
+      if (DEBUGLEVEL >= 2)
+        err_printf("MPQS: Ran out of primes for A, giving up.\n");
+      return NULL;
+    }
+    mpqs_sieve(H);
+    tc = mpqs_eval_sieve(H);
+    if (DEBUGLEVEL >= 6)
+      err_printf("MPQS: found %lu candidate%s\n", tc, (tc==1? "" : "s"));
+    if (tc)
+      mpqs_eval_cand2(H, tc, &frel, &lprel);
+    if (DEBUGLEVEL >= 4 && frel.nb > dbg_target)
+    {
+      err_printf(" %ld%%", 100*frel.nb/ H->target_rels);
+      if (DEBUGLEVEL >= 5) err_printf(" (%ld ms)", timer_delay(&T));
+      dbg_target += H->target_rels / 100.;
+    }
+    if (frel.nb < nb) continue; /* main loop */
+    break;
+  }
+  if (DEBUGLEVEL >= 4) err_printf("\n");
+  return rels_to_quad(hash_keys(&frel), H->N);
 }
