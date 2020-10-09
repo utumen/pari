@@ -24,7 +24,6 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #define LIMBS(x)  ((mp_limb_t *)((x) + 2))
 #define LIMBT(x, sh) ((mp_limb_t *)((x) + 2 + sh))
 #define FGEN GEN
-#define FGEN GEN
 /* Two types of FGEN. First a nonnegative t_INT
    [z[0], z[1], z[2], z[3],..., z[n + 2]] corresponding to the real number
    z[n+2] + [z[n+1],...,z[2]]/2^(64*n). z[1] is set to positive sign,
@@ -708,19 +707,26 @@ atanhalgo1(FGEN X, ulong N, GEN TABSUKVK)
   return mul100fix(S, X);
 }
 
+static long
+getNlog(ulong n, ulong j, ulong xj)
+{
+  long bit = n << 6, r, w;
+  long a = bit <= 512 ? (bfffo(xj) + 1) << 10 : (long)(1024 * (64 - log2((double)xj)));
+  r = ((n + 1 - j) << 16) + a;
+  if ((r >> 10) > (bit + 4) >> 1) return 1;
+  w = ((bit + 4) << 10) + r;
+  if (w > 4718592) pari_err_IMPL("high precision atanh");
+  return (w + r - 1) / (r << 1);
+}
+
 static FGEN
 atanh0fix(FGEN x, GEN TABSUKVK)
 {
-  long n = (lgefint(x) & 255UL) - 2, i, j = 0, bit = n << 6, w, r, e, N;
+  long n = (lgefint(x) & 255UL) - 2, i, j = 0, N;
   FGEN X2, Y;
   for (i = n + 1; i >= 2; i--) if (x[i]) { j = i; break; }
   if (!j) return realzerofix(n, 0);
-  e = -(((n + 1 - j) << 6) + (bfffo(x[j]) + 1));
-  if (e < -bit / 2 - 2) return x;
-  w = bit - e + 4;
-  if (w > 4608) pari_err_IMPL("high precision atanh");
-  r = -e;
-  N = (w + r - 1) / (r << 1);
+  N = getNlog(n, j, x[j]);
   switch (N)
   {
     case 0: Y = realzerofix(n, 0); break;
