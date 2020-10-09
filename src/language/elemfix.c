@@ -745,6 +745,22 @@ atanh0fix(FGEN x, GEN TABSUKVK)
   return Y;
 }
 
+/* Only small arguments */
+
+GEN
+atanhrfix(GEN x, long prec)
+{
+  pari_sp av;
+  GEN TABSALL = fixtabs();
+  GEN TABSLOG = gel(TABSALL, 1), TABSUKVK = gel(TABSLOG, 4);
+  GEN RES = cgetr(prec);
+  long n = prec - 2;
+  FGEN z, X = rtofix(x, n, 0);
+  av = avma; z = atanh0fix(X, TABSUKVK);
+  fixtorz(RES, z);
+  avma = av; return RES;
+}
+
 static FGEN
 log1fix(GEN x, mp_size_t n, GEN TABSALL, long *ptsgn)
 {
