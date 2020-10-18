@@ -3858,3 +3858,158 @@ mplambertX(GEN y)
   return x;
 }
 #endif
+
+static double
+dbllambertW_0init1(double a)
+{
+  const double ME = 2.718281828459045;
+  if (a < -0.333)
+  {
+    const double c2 = 1./3., c3 = 11./72., c4 = 43./540.;
+    const double c5 = 769./17280., c6 = 221./8505.;
+    double mea = ME * a + 1, p;
+    if (mea < 0) pari_err(e_MISC, "lambertW_0 not defined for z < -1/e");
+    p = -sqrt(2*mea);
+    return -(1.+p*(1.+p*(c2+p*(c3+p*(c4+p*(c5+p*c6))))));
+  }
+  if (a < 0.0005 && a > -0.0005) return a*(1.+a*(-1.+a*(1.5+a*(-8./3.))));
+  else
+  {
+    double Wd = log(1.+a);
+    Wd *= (1.-log(Wd/a))/(1.+Wd);
+    if (a < 0.6482 && a > -0.1838) return Wd;
+    else return Wd*(1.-log(Wd/a))/(1.+Wd);
+  }
+}
+
+static double
+dblL1L2(double L1)
+{
+  double L2 = log(-L1), LI = 1 / L1, N2, N3, N4, N5;
+  N2 = (L2-2.)/2.; N3 = (6.+L2*(-9.+2.*L2))/6.;
+  N4 = (-12.+L2*(36.+L2*(-22.+3*L2)))/12.;
+  N5 = (60.+L2*(-300.+L2*(350.+L2*(-125.+12*L2))))/60.;
+  return L1-L2+L2*LI*(1+LI*(N2+LI*(N3+LI*(N4+LI*N5))));
+}
+
+static double
+dbllambertW_1init1(double a)
+{
+  const double ME = 2.718281828459045;
+  double b;
+  if (a < -0.333)
+  {
+    const double c2 = 1./3., c3 = 11./72., c4 = 43./540.;
+    const double c5 = 769./17280., c6 = 221./8505.;
+    double mea = ME * a + 1, p;
+    if (mea < 0) pari_err(e_MISC, "lambertW_1 not defined for z < -1/e");
+    p = sqrt(2*mea);
+    return -(1.+p*(1.+p*(c2+p*(c3+p*(c4+p*(c5+p*c6))))));
+  }
+  b = -a;
+  if (a <= -0.033)
+  {
+    const double n1 = 8.096, n2 = 391.0025, n3 = 47.4252, n4 = 4877.633;
+    const double n5 = 5532.776, d1 = 82.9423, d2 = 433.8688, d3 = 1515.306;
+    double N = -(n1+b*(n2+b*(n3+b*(n4+b*n5)))), D = 1.+b*(d1+b*(d2+b*d3));
+    return N / D;
+  }
+  return dblL1L2(log(b));
+}
+
+double
+dbllambertWhalley(double a, int branch)
+{
+  double w = branch ? dbllambertW_1init1(a) : dbllambertW_0init1(a);
+  long n;
+  if (w == -1.) return w;
+  for (n = 1; n <= 2; n++)
+  {
+    double ew = exp(w), wew = w * ew, num = wew - a, den = ew + wew;
+    w -= num / (den - (w + 2.) * num / (2. * (w + 1.)));
+  }
+  return w;
+}
+
+double
+dbllambertWhalleyspec(double loga)
+{
+  double w = dblL1L2(loga);
+  while (1)
+  {
+    double num = w + log(-w) - loga, den = 1 - w;
+    double r = num / (den + num / den);
+    w *= 1 - r;
+    if (r < 2.e-15) return w;
+  }
+}
+
+/* branch  0, -2, -4,...: W_0 using log, 2, 4,...: W_0 using exp.
+   branch -1, -3,...: W_{-1} using log, 1, 3,...: W_{-1} using exp. */
+GEN
+lambertW(GEN z, int branch, long prec)
+{
+  pari_sp ltop = avma;
+  GEN w, ew, wew, num, den, tmp, vp;
+  double wd;
+  long B = prec2nbits(prec), L = -(B / 3 + 10), ct, p, pb;
+  long fl = branch & 1L;
+  if (gequal0(z) && !fl) { avma = ltop; return real_0(prec); }
+  z = gtofp(z, prec);
+  if (fl)
+  {
+    long e = expo(z);
+    if (signe(z) >= 0) pari_err(e_MISC, "lambertW_1 not defined for z >= 0");
+    if (e < -512)
+    {
+      double logz;
+      setexpo(z, 0); setsigne(z, 1);
+      logz = log(rtodbl(z)) + e * 0.6931471805599453;
+      setexpo(z, e); setsigne(z, -1);
+      wd = dbllambertWhalleyspec(logz);
+    }
+    else wd = dbllambertWhalley(rtodbl(z), -1);
+  }
+  else wd = dbllambertWhalley(rtodbl(z), 0);
+  if (wd == -1.)
+  {
+    GEN tmp = sqrtr(shiftr(addrs(mulrr(z, gexp(real_1(prec), 0)), 1), 1));
+    if (gequal0(tmp)) { avma = ltop; return negr(real_1(prec)); }
+    w = branch & 1L ? subsr(-1, tmp) : subrs(tmp, 1);
+  }
+  else if (wd == 0.) w = z;
+  else w = dbltor(wd);
+  vp = cgetg(30, t_VECSMALL); ct = 0; pb = B;
+  while (pb > 48) { vp[++ct] = (pb + 63) >> 6; pb = (pb + 2) / 3; }
+  p = vp[ct]; w = gprec_w(w, p + 2);
+  if (branch <= 0)
+  {
+    ew = mplog(divrr(w, z)); num = addrr(w, ew); den = addrs(w, 1);
+    while (expo(num) - expo(den) > L)
+    {
+      tmp = divrr(num, shiftr(den, 1));
+      w = mulrr(w, subsr(1, divrr(num, addrr(den, tmp))));
+      ct--; if(ct) p = vp[ct];
+      w = ct > 0 ? gprec_w(w, p + 2) : gprec_w(w, prec);
+      ew = mplog(divrr(w, z)); num = addrr(w, ew); den = addrs(w, 1);
+    }
+    tmp = divrr(num, shiftr(den, 1));
+    return gerepileupto(ltop, mulrr(w, subsr(1, divrr(num, addrr(den, tmp)))));
+  }
+  else
+  {
+    ew = gexp(w, 0); wew = mulrr(w, ew); num = subrr(wew, z);
+    den = addrr(ew, wew);
+    while (expo(num) - expo(den) > L)
+    {
+      tmp = divrr(mulrr(addrs(w, 2), num), shiftr(addrs(w, 1), 1));
+      w = subrr(w, divrr(num, subrr(den, tmp)));
+      ct--; if(ct) p = vp[ct];
+      w = ct > 0 ? gprec_w(w, p + 2) : gprec_w(w, prec);
+      ew = gexp(w, 0); wew = mulrr(w, ew); num = subrr(wew, z);
+      den = addrr(ew, wew);
+    }
+    tmp = divrr(mulrr(addrs(w, 2), num), shiftr(addrs(w, 1), 1));
+    return gerepileupto(ltop, subrr(w, divrr(num, subrr(den, tmp))));
+  }
+}
