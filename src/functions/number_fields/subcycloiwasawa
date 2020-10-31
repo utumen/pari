@@ -18,7 +18,7 @@ Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
  Note that $f$ and $H$ are given by a vector \kbd{[f, H]}.
  This is different from \kbd{subcycloh} and \kbd{subcyclopclgp}
  because \kbd{subcycloiwasawa} is equipped with a special algorithm for an
- imaginary quadratic field. If users give an integer $d$ insteadof
+ imaginary quadratic field. If users give an integer $d$ instead of
  \kbd{[f, H]}, then \kbd{subcycloiwasawa} assumes $F=\Q(\sqrt{d}\,)$.
 
  \kbd{subcycloiwasawa} handles all cyclic subfields $K$ of $F$ and all
@@ -71,7 +71,7 @@ Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
  discriminant of a quadratic field.
  In a quadratic case, $p=2$ is allowed.
 
- When $m<0$ and $n=0$,
+ When $d<0$ and $n=0$,
  \kbd{subcycloiwasawa} computes $\lambda_p(F)=\lambda_p^-(F)$.
  For $p=2$, \kbd{subcycloiwasawa} uses Kida's formula
  (Tohoku Math. J. vol. 31 (1979), pp.91--96).
@@ -114,7 +114,7 @@ Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
  This shows $e_0=1,\,e_1=3,\,e_2=9,\,e_3=23$, $\lambda_3(F)=14$
  and $e_n=14n-19\;\;(n\geq 3)$.
 
- When $m<0$ and $n\geq 1$,
+ When $d<0$ and $n\geq 1$,
  \kbd{subcycloiwasawa} computes the Stickelberger element
  $\xi_n=\xi_n^{\chi}\in\Z_p[\Sigma_n]$ and the Iwasawa polynomial
  $g(T)=g_{\chi}(T)\in\Z_p[T]$
