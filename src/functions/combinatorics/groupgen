@@ -1,0 +1,6 @@
+Function: groupgen
+Section: combinatorics
+C-Name: groupgen
+Prototype: G
+Help: groupgen(G): return a generating subset for the group G.
+Doc: return a generating subset for the group $G$.

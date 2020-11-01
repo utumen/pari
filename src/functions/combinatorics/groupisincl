@@ -1,0 +1,6 @@
+Function: groupisincl
+Section: combinatorics
+C-Name: groupisincl
+Prototype: iGG
+Help: groupisincl(G, H): test whether H is a subgroup of G
+Doc: test whether $H$ is a subgroup of $G$

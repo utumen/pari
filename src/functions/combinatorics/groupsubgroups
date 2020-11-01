@@ -1,0 +1,6 @@
+Function: groupsubgroups
+Section: combinatorics
+C-Name: groupsubgroups
+Prototype: G
+Help: groupsubgroups(G): return the list of solvable subgroups of G.
+Doc: return the list of solvable subgroups of G.

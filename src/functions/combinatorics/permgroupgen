@@ -1,6 +1,0 @@
-Function: permgroupgen
-Section: combinatorics
-C-Name: permgroupgen
-Prototype: G
-Help: permgroupgen(G): return a generating subset for the group G.
-Doc: return a generating subset for the group $G$.

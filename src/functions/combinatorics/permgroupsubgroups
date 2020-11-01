@@ -1,6 +1,0 @@
-Function: permgroupsubgroups
-Section: combinatorics
-C-Name: permgroupsubgroups
-Prototype: G
-Help: permgroupsubgroups(G): return the list of solvable subgroups of G.
-Doc: return the list of solvable subgroups of G.

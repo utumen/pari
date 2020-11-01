@@ -2131,14 +2131,14 @@ checkpermgroup(GEN G, long d)
 }
 
 GEN
-permgrouporder(GEN G)
+grouporder(GEN G)
 {
   checkpermgroup(G, 0);
   return permgroup_order(G);
 }
 
 int
-permgroupisin(GEN G, GEN p)
+groupisin(GEN G, GEN p)
 {
   if (typ(p)!=t_VECSMALL) pari_err_TYPE("permgroupisin",p);
   checkpermgroup(G, lg(p)-1);
@@ -2147,7 +2147,7 @@ permgroupisin(GEN G, GEN p)
 }
 
 int
-permgroupisincl(GEN G, GEN H)
+groupisincl(GEN G, GEN H)
 {
   long i, l;
   GEN gen;
@@ -2160,7 +2160,7 @@ permgroupisincl(GEN G, GEN H)
 }
 
 GEN
-permgroupelts(GEN G)
+groupelts(GEN G)
 {
   checkpermgroup(G, 0);
   if (lg(G)==1) retmkvec(cgetg(1,t_VECSMALL));
@@ -2168,25 +2168,25 @@ permgroupelts(GEN G)
 }
 
 GEN
-permgroupchartable(GEN G)
+groupchartable(GEN G)
 {
   pari_sp av = avma;
-  GEN elts = permgroupelts(G);
+  GEN elts = groupelts(G);
   GEN tbl = galoischartable(elts);
   return gerepileupto(av, tbl);
 }
 
 GEN
-permgroupconjclasses(GEN G)
+groupconjclasses(GEN G)
 {
   pari_sp av = avma;
-  GEN elts = permgroupelts(G);
+  GEN elts = groupelts(G);
   GEN cc = galoisconjclasses(elts);
   return gerepileupto(av, cc);
 }
 
 GEN
-permgroupgen(GEN G)
+groupgen(GEN G)
 {
   checkpermgroup(G, 0);
   return gcopy(pg_get_gen(G));
@@ -2201,10 +2201,10 @@ sugb_to_gen(GEN S, GEN x)
 { pari_APPLY_type(t_VEC, idx_to_gen(S,gmael(x,i,1))); }
 
 GEN
-permgroupsubgroups(GEN G)
+groupsubgroups(GEN G)
 {
   pari_sp av = avma;
-  GEN S = vecvecsmall_sort(permgroupelts(G));
+  GEN S = vecvecsmall_sort(groupelts(G));
   GEN L = groupelts_subgroups_raw(S);
   return gerepilecopy(av, sugb_to_gen(S, L));
 }
@@ -2247,7 +2247,7 @@ permgroup_isnormal(GEN G, GEN H)
 }
 
 int
-permgroupisnormal(GEN G, GEN H)
+groupisnormal(GEN G, GEN H)
 {
   checkpermgroup(G, 0);
   checkpermgroup(H, pg_get_domain(G));
@@ -2302,14 +2302,14 @@ permgroup_derived(GEN G)
 }
 
 GEN
-permgroupderived(GEN G)
+groupderived(GEN G)
 {
   checkpermgroup(G, 0);
   return permgroup_derived(G);
 }
 
 int
-permgroupissolvable(GEN G)
+groupissolvable(GEN G)
 {
   GEN ordG;
   checkpermgroup(G, 0);
@@ -2326,7 +2326,7 @@ permgroupissolvable(GEN G)
 }
 
 int
-permgroupisnilpotent(GEN G)
+groupisnilpotent(GEN G)
 {
   GEN ordH, H;
   checkpermgroup(G, 0);
@@ -2343,7 +2343,7 @@ permgroupisnilpotent(GEN G)
 }
 
 int
-permgroupisabelian(GEN G)
+groupisabelian(GEN G)
 {
   GEN gen;
   long i, j, l;
@@ -2391,7 +2391,7 @@ permgroup_relorder(GEN H, GEN a, GEN o, GEN m)
 
 
 GEN
-permgroupabelianized(GEN G)
+groupabelianized(GEN G)
 {
   pari_sp av = avma;
   GEN dG, H, o, F, gen, V;

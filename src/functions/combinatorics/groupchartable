@@ -1,8 +1,8 @@
-Function: permgroupchartable
+Function: groupchartable
 Section: combinatorics
-C-Name: permgroupchartable
+C-Name: groupchartable
 Prototype: G
-Help: permgroupchartable(G): return the character table of G.
+Help: groupchartable(G): return the character table of G.
 Doc: Compute the character table of~$G$,
  Let~$N$ be the number of conjugacy classes of~$G$.
  Return a \typ{VEC}~$[M,\var{e}]$ where $e \geq 1$ is an integer

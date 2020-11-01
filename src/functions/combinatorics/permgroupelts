@@ -1,6 +1,0 @@
-Function: permgroupelts
-Section: combinatorics
-C-Name: permgroupelts
-Prototype: G
-Help: permgroupelts(G): return the list of elements of G.
-Doc: return the list of elements of $G$.

@@ -1,0 +1,6 @@
+Function: groupderived
+Section: combinatorics
+C-Name: groupderived
+Prototype: G
+Help: groupderived(G): return the derived subgroup of G, that is [G,G].
+Doc: return the derived subgroup of $G$, that is $[G,G]$.

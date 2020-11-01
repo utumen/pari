@@ -1,0 +1,6 @@
+Function: groupissolvable
+Section: combinatorics
+C-Name: groupissolvable
+Prototype: iG
+Help: groupissolvable(G): test whether G is solvable
+Doc: test whether $G$ is solvable.

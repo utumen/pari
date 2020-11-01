@@ -1,6 +1,0 @@
-Function: permgroupisabelian
-Section: combinatorics
-C-Name: permgroupisabelian
-Prototype: iG
-Help: permgroupisabelian(G): test whether the permutation group G is abelian
-Doc: test whether the permutation group $G$ is abelian.

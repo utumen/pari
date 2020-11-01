@@ -1,8 +1,8 @@
-Function: permgroupconjclasses
+Function: groupconjclasses
 Section: combinatorics
-C-Name: permgroupconjclasses
+C-Name: groupconjclasses
 Prototype: G
-Help: permgroupconjclasses(G): return the conjugacy classes of G.
+Help: groupconjclasses(G): return the conjugacy classes of G.
 Doc: return the list of conjugacy classes of $G$.
  The ordering of the classes is consistent with \kbd{permgroupchartable}
  and the trivial class comes first.

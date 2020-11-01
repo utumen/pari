@@ -1,6 +1,0 @@
-Function: permgroupabelianized
-Section: combinatorics
-C-Name: permgroupabelianized
-Prototype: G
-Help: permgroupabelianized(G): return the Abelian invariants of G.
-Doc: return the Abelian invariants of $G$.
