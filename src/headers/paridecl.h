@@ -5123,6 +5123,7 @@ GEN     perm_to_Z(GEN v);
 GEN     permcycles(GEN perm);
 GEN     groupabelianized(GEN G);
 GEN     groupchartable(GEN G);
+GEN     groupchardet(GEN G, GEN ch, long o);
 GEN     groupconjclasses(GEN G);
 GEN     groupderived(GEN G);
 GEN     groupelts(GEN G);

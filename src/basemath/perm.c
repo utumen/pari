@@ -2177,6 +2177,15 @@ groupchartable(GEN G)
 }
 
 GEN
+groupchardet(GEN G, GEN ch, long o)
+{
+  pari_sp av = avma;
+  GEN elts = groupelts(G);
+  GEN cc = galoischardet(elts, ch, o);
+  return gerepileupto(av, cc);
+}
+
+GEN
 groupconjclasses(GEN G)
 {
   pari_sp av = avma;
