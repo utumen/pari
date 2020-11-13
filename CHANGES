@@ -4,3 +4,4 @@ Done for version 2.13.1 (released ??/??/2020):
   Fixed
      1- GC error in idealinv [#2258]                                     [F2]
      2- qfminim inefficiency (initial bound from non-LLL-reduced matrix) [F3]
+     3- mfshimura in weight 3/2 => oo loop                               [F4]
