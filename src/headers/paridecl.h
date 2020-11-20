@@ -4164,7 +4164,6 @@ GEN     rnfkummer(GEN bnr, GEN subgroup, long prec);
 
 /* lfun.c */
 
-GEN     sumpowers(long N, GEN s, long par, GEN TABSPOW, long prec);
 long    is_linit(GEN data);
 GEN     ldata_get_an(GEN ldata);
 GEN     ldata_get_dual(GEN ldata);

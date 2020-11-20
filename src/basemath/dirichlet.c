@@ -416,7 +416,7 @@ dirpowerssum(ulong N, GEN s, long prec)
   for (n = 2; n <= sq; n++)
   {
     GEN t = divru(utor(n, prec0), n-1);
-    gel(V,n) = gmul(gel(V,n-1), gpow(t, s, prec0));
+    gel(V,n) = gmul(gel(V,n-1), powrfix(t, s, prec0));
     gel(W,n) = gadd(gel(W,n-1), gel(V,n));
     gel(F,n) = gadd(gel(F,n-1), gsqr(gel(V,n)));
   }
@@ -431,7 +431,7 @@ dirpowerssum(ulong N, GEN s, long prec)
   {
     GEN t = utor(p, prec0);
     if (precp) t = divru(t, precp);
-    t = gpow(t, s, prec0);
+    t = powrfix(t, s, prec0);
     tmp = precp? gmul(tmp, t): t; /* p^s */
     S = gadd(S, gmul(gel(W, N / p), tmp));
     precp = p;
