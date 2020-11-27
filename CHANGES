@@ -5,3 +5,4 @@ Done for version 2.13.1 (released ??/??/2020):
      1- GC error in idealinv [#2258]                                     [F2]
      2- qfminim inefficiency (initial bound from non-LLL-reduced matrix) [F3]
      3- mfshimura in weight 3/2 => oo loop                               [F4]
+     4- matsolve([1,1,1/2; 1,0,1/2; 2,1,0], [-1;1;-1]) -> SEGV [#2261]   [F6]
