@@ -2467,17 +2467,22 @@ fact_update(GEN R, FB_t *F, long ipr, GEN c)
   if (v) R[ipr] -= pr_get_e(pr) * v;
 }
 
+struct stat
+{
+  long try_elt, try_factor, relid;
+};
+
 INLINE long
-Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M, GEN I,
+Fincke_Pohst_ideal_stat(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M, GEN I,
     GEN NI, FACT *fact, long Nrelid, FP_t *fp, RNDREL_t *rr, long prec,
-    long *Nsmall, long *Nfact)
+    long *Nsmall, long *Nfact, GEN V, struct stat *s)
 {
   pari_sp av;
   const long N = nf_get_degree(nf), R1 = nf_get_r1(nf);
   GEN G = nf_get_G(nf), G0 = nf_get_roundG(nf), r, u, gx, cgx, inc, ideal;
   double BOUND, B1, B2;
-  long j, k, skipfirst, relid=0, try_factor=0;
-
+  long j, k, skipfirst, rel = 1;
+  s->relid = 0; s->try_elt = 0; s->try_factor = 0;
   inc = const_vecsmall(N, 1);
   u = ZM_lll(ZM_mul(G0, I), 0.99, LLL_IM);
   ideal = ZM_mul(I,u); /* approximate T2-LLL reduction */
@@ -2536,12 +2541,11 @@ Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M, GEN I,
         if (++k > N) goto END_Fincke_Pohst_ideal;
       }
     } while (k > 1);
-
     /* element complete */
     if (zv_content(fp->x) !=1) continue; /* not primitive */
     gx = ZM_zc_mul(ideal,fp->x);
     if (ZV_isscalar(gx)) continue;
-    if (++try_factor > maxtry_FACT) break;
+    if (++s->try_factor > maxtry_FACT) return 0;
 
     if (!Nrelid)
     {
@@ -2589,18 +2593,76 @@ Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M, GEN I,
       }
     }
     /* make sure we get maximal rank first, then allow all relations */
-    if (add_rel(cache, F, R, nz, gx, rr ? 1 : 0) <= 0)
+    if (cache && add_rel(cache, F, R, nz, gx, rr ? 1 : 0) <= 0)
     { /* probably Q-dependent from previous ones: forget it */
       if (DEBUGLEVEL>1) err_printf("*");
       if (DEBUGLEVEL && Nfact && rr) (*Nfact)++;
       continue;
+    } else if (V)
+    {
+      gel(V,rel++) = gerepilecopy(av, mkvec3(R, stoi(nz), gx));
+      av = avma;
     }
     if (DEBUGLEVEL && Nfact) (*Nfact)++;
-    if (cache->last >= cache->end) return 1; /* we have enough */
-    if (++relid == Nrelid) break;
+    if (cache && cache->last >= cache->end) return 1; /* we have enough */
+    else if (V && rel==lg(V)) return 1;
+    if (++s->relid == Nrelid) break;
   }
   END_Fincke_Pohst_ideal:
   return 0;
+}
+
+INLINE long
+Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M, GEN I,
+    GEN NI, FACT *fact, long Nrelid, FP_t *fp, RNDREL_t *rr, long prec,
+    long *Nsmall, long *Nfact, GEN V)
+{
+  struct stat s;
+  long l = Fincke_Pohst_ideal_stat(cache, F, nf, M, I, NI, fact, Nrelid, fp, rr, prec, Nsmall, Nfact, V,&s);
+  if (DEBUGLEVEL > 1)
+    err_printf("relid=%ld/%ld; elt=%ld; factor=%ld/%ld; res=%ld\n"
+             ,s.relid,Nrelid,s.try_elt,s.try_factor,maxtry_FACT,l);
+  return l;
+}
+
+static GEN
+pack_FB(FB_t *F)
+{
+  return mkvecn(7, F->FB, F->LP, F->LV, F->iLP, F->idealperm, F->prodZ,
+           mkvecsmall3(F->KC,F->KCZ,F->KCZ2));
+}
+
+void
+unpack_FB(FB_t *F, GEN P)
+{
+  F->FB = gel(P,1);
+  F->LP = gel(P,2);
+  F->LV = gel(P,3);
+  F->iLP = gel(P,4);
+  F->idealperm = gel(P,5);
+  F->prodZ = gel(P,6);
+  F->KC = mael(P,7,1);
+  F->KCZ = mael(P,7,2);
+  F->KCZ2 = mael(P,7,3);
+}
+
+GEN
+bnfinit_worker(GEN INI, GEN PF, GEN nf, GEN M, long Nrelpid, long prec)
+{
+  pari_sp av = avma;
+  FB_t F;
+  FP_t fp;
+  FACT * fact;
+  GEN I = gel(INI,1), NI = gel(INI,2);
+  long Nsmall = 0, Nfact = 0, res;
+  GEN vec = zerovec(Nrelpid);
+  unpack_FB(&F, PF);
+  F.ballvol = ballvol(nf_get_degree(nf));
+  minim_alloc(lg(M), &fp.q, &fp.x, &fp.y, &fp.z, &fp.v);
+  fact = (FACT*)stack_malloc((F.KC+1)*sizeof(FACT));
+  res = Fincke_Pohst_ideal(NULL, &F, nf, M, I,
+    NI, fact, lg(vec)-1, &fp, NULL, prec, &Nsmall, &Nfact, vec);
+  return gerepilecopy(av, mkvec2(vec, mkvecsmall3(res, Nsmall, Nfact)));
 }
 
 static void
@@ -2609,10 +2671,11 @@ small_norm(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, GEN M,
 {
   const long prec = nf_get_prec(nf);
   FP_t fp;
-  pari_sp av;
-  GEN L_jid = F->L_jid, Np0 = NULL;
-  long Nsmall, Nfact, n = lg(L_jid);
+  GEN L_jid = F->L_jid, Np0;
+  long Nsmall, Nfact, n = lg(L_jid)-1;
   pari_timer T;
+  long nt = mt_nbthreads();
+  GEN worker, vec = cgetg(nt+1, t_VEC);
 
   if (DEBUGLEVEL)
   {
@@ -2630,18 +2693,39 @@ small_norm(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, GEN M,
     p0 = idealpow(nf, p0, utoi(e));
     Np0 = powiu(n,e);
   }
-  for (av = avma; --n; set_avma(av))
+  worker = snm_closure(is_entry("_bnfinit_worker"),
+             mkcol5(pack_FB(F), nf, M, stoi(Nrelid), stoi(prec)));
+  while (n)
   {
-    long j = L_jid[n];
-    GEN id = gel(F->LP, j), Nid;
-    if (DEBUGLEVEL>1)
-      err_printf("\n*** Ideal no %ld: %Ps\n", j, vecslice(id,1,4));
-    if (p0)
-    { Nid = mulii(Np0, pr_norm(id)); id = idealmul(nf, p0, id); }
-    else
-    { Nid = pr_norm(id); id = pr_hnf(nf, id);}
-    if (Fincke_Pohst_ideal(cache, F, nf, M, id, Nid, fact, Nrelid, &fp,
-                           NULL, prec, &Nsmall, &Nfact)) break;
+    GEN VB;
+    long k, m = minss(n, nt);
+    for (k = 1; k <= m; k++, n--)
+    {
+      long j = L_jid[n];
+      GEN id = gel(F->LP, j), Nid;
+      if (p0)
+      { Nid = mulii(Np0, pr_norm(id)); id = idealmul(nf, p0, id); }
+      else
+      { Nid = pr_norm(id); id = pr_hnf(nf, id);}
+      gel(vec, k) = mkvec2(id, Nid);
+    }
+    setlg(vec,k);
+    VB = gen_parapply(worker,vec);
+    for (k = 1; k <= m; k++)
+    {
+      GEN B = gel(VB,k);
+      GEN B1 = gel(B,1), B2 = gel(B,2);
+      long i, lB = lg(B1);
+      Nsmall += B2[2]; Nfact += B2[3];
+      for (i = 1; i<lB && !isintzero(gel(B1,i)); i++)
+      {
+        GEN Bi = gel(B1,i), R = gel(Bi,1), gx = gel(Bi,3);
+        long nz = itos(gel(Bi,2));
+        if (cache->last < cache->end)
+          add_rel(cache, F, R, nz, gx, 0);
+      }
+      if (cache->last >= cache->end) { n = 0; break; }
+    }
   }
   if (DEBUGLEVEL && Nsmall)
   {
@@ -2697,7 +2781,7 @@ rnd_rel(RELCACHE_t *cache, FB_t *F, GEN nf, FACT *fact)
     if (DEBUGLEVEL>1) err_printf("\n*** Ideal %ld: %Ps\n", j, vecslice(P,1,4));
     rr.jid = j;
     if (Fincke_Pohst_ideal(cache, F, nf, M, idealHNF_mul(nf, R, P), Nid, fact,
-                           RND_REL_RELPID, &fp, &rr, prec, NULL, &Nfact)) break;
+                           RND_REL_RELPID, &fp, &rr, prec, NULL, &Nfact, NULL)) break;
   }
   if (DEBUGLEVEL)
   {
@@ -2868,7 +2952,7 @@ be_honest(FB_t *F, GEN nf, GEN auts, FACT *fact)
       for (nbtest=0;;)
       {
         if (Fincke_Pohst_ideal(NULL, F, nf, M, id, Nid, fact, 0, &fp,
-                               NULL, prec, NULL, NULL)) break;
+                               NULL, prec, NULL, NULL, NULL)) break;
         if (++nbtest > maxtry_HONEST)
         {
           if (DEBUGLEVEL)
