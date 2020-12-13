@@ -8,3 +8,6 @@ Done for version 2.13.1 (released ??/??/2020):
      4- matsolve([1,1,1/2; 1,0,1/2; 2,1,0], [-1;1;-1]) -> SEGV [#2261]    [F6]
      5- qfminim(Mat(1),,,2) -> precision error [#2262]                    [F7]
      6- subst(p, v, t_SER) very slow if p contains many variables [#2264] [F8]
+     7- mfsymboleval for trivial path returned 0 instead of a vector of 0s
+        when f has multiple embeddings [#2260]                            [F9]
+
