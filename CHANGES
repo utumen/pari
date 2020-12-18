@@ -10,4 +10,4 @@ Done for version 2.13.1 (released ??/??/2020):
      6- subst(p, v, t_SER) very slow if p contains many variables [#2264] [F8]
      7- mfsymboleval for trivial path returned 0 instead of a vector of 0s
         when f has multiple embeddings [#2260]                            [F9]
-
+     8- 2^(1 + O(3^4)) -> type error                                      [F10]
