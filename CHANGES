@@ -17,3 +17,5 @@ Done for version 2.13.1 (released ??/??/2020):
     11- Mod(2,3)^1000000000000000000001 -> Mod(-1,3) [#2266]              [F13]
     12- subst(O(y) + x, x, (1 - y + O(y^2))*x + O(x^2)) -> SEGV [#2267]   [F14]
     13- (Mod(0,3) + x) + O(x^2) -> x + O(x^2)  [now Mod(1,3)*x + O(x^2)]  [F15]
+    14- precision too low for units in mfgaloisprojrep                    [F16]
+
