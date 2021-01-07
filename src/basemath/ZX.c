@@ -936,11 +936,115 @@ ZM_mod2BIL_ZXQM(GEN x, long bs, GEN T)
 }
 
 GEN
+RgXQM_flattenH(GEN M, GEN T)
+{
+  long i, j, k;
+  long d = degpol(T), m = lg(M)-1, n = nbrows(M);
+  GEN D = zeromatcopy(n,d*m);
+  for (i=1; i<=m; i++)
+    for (j=1; j<=n; j++)
+    {
+      GEN P = gmael(M,i,j);
+      if (typ(P)==t_POL)
+      {
+        long e = lgpol(P);
+        for (k = 1; k <= e; k++)
+          gmael(D, i + (k-1)*m, j) = gel(P, 1+k);
+      } else
+        gmael(D, i, j) = P;
+    }
+  return D;
+}
+
+GEN
+RgXQM_flattenV(GEN M, GEN T)
+{
+  long i, j, k;
+  long d = degpol(T), m = lg(M)-1, n = nbrows(M);
+  GEN D = zeromatcopy(d*n,m);
+  for (i=1; i<=m; i++)
+    for (j=1; j<=n; j++)
+    {
+      GEN P = gmael(M,i,j);
+      if (typ(P)==t_POL)
+      {
+        long e = lgpol(P);
+        for (k = 1; k <= e; k++)
+          gmael(D, i, j + (k-1)*n) = gel(P, 1+k);
+      } else
+        gmael(D, i, j) = P;
+    }
+  return D;
+}
+
+GEN
+RgM_unflattenH(GEN M, GEN T)
+{
+  long i, j, k, v = varn(T);
+  long d = degpol(T), m = (lg(M)-1)/d, n = nbrows(M);
+  GEN D = cgetg(m+1, t_MAT);
+  for (i=1; i<=m; i++)
+  {
+    gel(D, i) = cgetg(n+1, t_COL);
+    for (j=1; j<=n; j++)
+    {
+      GEN P = cgetg(2+d, t_POL);
+      P[1] = evalsigne(1)| evalvarn(v);
+      for (k=1; k<=d; k++)
+        gel(P, 1+k) = gmael(M, i + (k-1)*m, j);
+      gmael(D, i, j) = normalizepol_lg(P,2+d);
+    }
+  }
+  return D;
+}
+
+GEN
+RgM_unflattenV(GEN M, GEN T)
+{
+  long i, j, k, v = varn(T);
+  long d = degpol(T), m = lg(M)-1, n = nbrows(M)/d;
+  GEN D = cgetg(m+1, t_MAT);
+  for (i=1; i<=m; i++)
+  {
+    gel(D, i) = cgetg(n+1, t_COL);
+    for (j=1; j<=n; j++)
+    {
+      GEN P = cgetg(2+d, t_POL);
+      P[1] = evalsigne(1)| evalvarn(v);
+      for (k=1; k<=d; k++)
+        gel(P, 1+k) = gmael(M, i, j + (k-1)*n);
+      gmael(D, i, j) = normalizepol_lg(P,2+d);
+    }
+  }
+  return D;
+}
+
+GEN
+ZM_ZXQM_mul(GEN x, GEN y, GEN T)
+{
+  pari_sp av = avma;
+  err_printf("ZM_ZXQM_mul\n");
+  GEN z = RgM_unflattenH(ZM_mul(x, RgXQM_flattenH(y, T)), T);
+  return gerepilecopy(av, z);
+}
+
+GEN
+ZXQM_ZM_mul(GEN x, GEN y, GEN T)
+{
+  pari_sp av = avma;
+  err_printf("ZXQM_ZM_mul\n");
+  GEN z = RgM_unflattenV(ZM_mul(RgXQM_flattenV(x, T), y), T);
+  return gerepilecopy(av, z);
+}
+
+GEN
 ZXQM_mul(GEN x, GEN y, GEN T)
 {
   long d = degpol(T);
   GEN z;
   pari_sp av = avma;
+  if (RgM_is_ZM(y)) return ZXQM_ZM_mul(x, y, T);
+  if (RgM_is_ZM(x)) return ZM_ZXQM_mul(x, y, T);
   if (d == 0)
     z = ZM_mul(simplify_shallow(x),simplify_shallow(y));
   else
