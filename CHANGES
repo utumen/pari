@@ -20,3 +20,4 @@ Done for version 2.13.1 (released ??/??/2020):
     14- precision too low for units in mfgaloisprojrep                    [F16]
     15- missing GC at the end of RgXn_inv                                 [F17]
     16- (-1)^(1/3) -> -1 instead of exp(log(-1)/3)                        [F18]
+    17- mfeisenstein(k, trivial characters mod N > 1) was incorrect       [F19]
