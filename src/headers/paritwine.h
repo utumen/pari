@@ -44,6 +44,7 @@ along with Paritwine.  If not, see <http://www.gnu.org/licenses/>.
 #include <acb_modular.h>
 #include <acb_elliptic.h>
 #include <acb_dirichlet.h>
+#include <acb_hypgeom.h>
 #include <partitions.h>
 #endif
 
@@ -222,5 +223,6 @@ GEN pari_arb_numbpart (GEN x, long prec);
 GEN pari_acb_dirichlet_powsum_sieved (long n, GEN s, long fl, long prec);
 GEN pari_acb_dirichlet_powsum_smooth (long n, GEN s, long fl, long prec);
 GEN pari_acb_pow (GEN x, GEN y, long fl, long prec);
+GEN pari_acb_hypgeom_2f1(GEN a, GEN b, GEN c, GEN z, int fl, long prec);
 #endif
 

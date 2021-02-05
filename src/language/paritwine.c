@@ -1008,6 +1008,25 @@ GEN pari_acb_modular_theta (GEN z, GEN tau, long fl, long prec)
 
 /****************************************************************************/
 
+GEN pari_acb_hypgeom_2f1(GEN a, GEN b, GEN c, GEN z, int fl, long prec)
+{
+  acb_t a1, b1, c1, z1, r;
+  pari_sp av = avma;
+  GEN res;
+  long pr = nbits2prec(prec);
+  a = gtofp(a, pr); b = gtofp(b, pr); c = gtofp(c, pr); z = gtofp(z, pr);
+  acb_init(a1); acb_init(b1); acb_init(c1); acb_init(z1); acb_init(r);
+  acb_set_GEN(a1, a, prec); acb_set_GEN(b1, b, prec);
+  acb_set_GEN(c1, c, prec); acb_set_GEN(z1, z, prec);
+  acb_hypgeom_2f1(r, a1, b1, c1, z1, fl, prec);
+  avma = av;
+  res = acb_get_GEN_i(r, 0, prec);
+  acb_clear(a1); acb_clear(b1); acb_clear(c1); acb_clear(z1); acb_clear(r);
+  return res;
+}
+
+/****************************************************************************/
+
 WRAP_Acb_AcbAcb(add)
 WRAP_Acb_AcbAcb(sub)
 WRAP_Acb_AcbAcb(mul)
@@ -1073,6 +1092,8 @@ GEN Aellsigma (GEN tau, GEN z, long bitprec)
 { ct(tau); ct(z); return pari_acb_elliptic_sigma(z, tau, 0, bitprec); }
 GEN Aellinvwp (GEN tau, GEN z, long bitprec)
 { ct(tau); ct(z); return pari_acb_elliptic_inv_p(z, tau, 0, bitprec); }
+GEN Ahypergeom2f1 (GEN a, GEN b, GEN c, GEN z, int fl, long bitprec)
+{ ct(a); ct(b); ct(c); ct(z); return pari_acb_hypgeom_2f1(a, b, c, z, fl, bitprec); }
 GEN Apowsum(long n, GEN s, long large, long bitprec)
 {
   ct(s);
