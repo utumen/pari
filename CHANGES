@@ -4,6 +4,7 @@ Done for version 2.13.2 (released ??/??/2021):
   Fixed
      1- rnfidealup(, non-integral ideal) -> division by 0                 [F22]
      2- memory leak in ellheight                                          [F23]
+     3- memory leak in bnfinit                                            [F24]
 
 Done for version 2.13.1 (released 25/01/2021):
 [last column crossreferences current development release 2.14.0]
