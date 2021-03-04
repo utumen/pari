@@ -7,6 +7,7 @@ Done for version 2.13.2 (released ??/??/2021):
      3- memory leak in bnfinit                                            [F24]
      4- nfeltdiv(nfinit(x^2+1), 0, 1+x/2) -> SEGV [#2277]                 [F26]
      5- znchargauss(g,chi,0) -> oo loop                                   [F28]
+     6- bnflog(bnr, ...) -> SEGV                                          [F29]
 
 Done for version 2.13.1 (released 25/01/2021):
 [last column crossreferences current development release 2.14.0]
