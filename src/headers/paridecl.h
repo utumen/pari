@@ -4762,6 +4762,7 @@ GEN     Aellzeta (GEN tau, GEN z, long bitprec);
 GEN     Aellsigma (GEN tau, GEN z, long bitprec);
 GEN     Aellinvwp (GEN tau, GEN z, long bitprec);
 GEN     Ahypergeom2f1(GEN a, GEN b, GEN c, GEN z, int fl, long bitprec);
+GEN     Alambertw(GEN a, long k, long bitprec);
 GEN     Apowsum(long n, GEN s, long large, long bitprec);
 
 /* plotport.c */

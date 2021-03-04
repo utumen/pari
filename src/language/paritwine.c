@@ -1027,6 +1027,24 @@ GEN pari_acb_hypgeom_2f1(GEN a, GEN b, GEN c, GEN z, int fl, long prec)
 
 /****************************************************************************/
 
+GEN pari_acb_lambertw(GEN a, long k, long prec)
+{
+  acb_t a1, r;
+  fmpz_t k1;
+  pari_sp av = avma;
+  GEN res;
+  a = gtofp(a, nbits2prec(prec)); 
+  acb_init(a1); acb_init(r); fmpz_init(k1);
+  acb_set_GEN(a1, a, prec); fmpz_set_si(k1, k);
+  acb_lambertw(r, a1, k1, 0, prec);
+  avma = av;
+  res = acb_get_GEN_i(r, 0, prec);
+  acb_clear(a1); acb_clear(r);
+  return res;
+}
+
+/****************************************************************************/
+
 WRAP_Acb_AcbAcb(add)
 WRAP_Acb_AcbAcb(sub)
 WRAP_Acb_AcbAcb(mul)
@@ -1094,6 +1112,8 @@ GEN Aellinvwp (GEN tau, GEN z, long bitprec)
 { ct(tau); ct(z); return pari_acb_elliptic_inv_p(z, tau, 0, bitprec); }
 GEN Ahypergeom2f1 (GEN a, GEN b, GEN c, GEN z, int fl, long bitprec)
 { ct(a); ct(b); ct(c); ct(z); return pari_acb_hypgeom_2f1(a, b, c, z, fl, bitprec); }
+GEN Alambertw (GEN a, long k, long bitprec)
+{ ct(a); return pari_acb_lambertw(a, k, bitprec); }
 GEN Apowsum(long n, GEN s, long large, long bitprec)
 {
   ct(s);
