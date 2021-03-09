@@ -6831,7 +6831,6 @@ INLINE void    pari_err_TYPE2(const char *f, GEN x, GEN y);
 INLINE void    pari_err_VAR(const char *f, GEN x, GEN y);
 INLINE void    pari_err_ROOTS0(const char *f);
 
-
 /* Nicolas lo functions */
 GEN ConvexHullEqn(GEN Pts);
 GEN RgXY_Support(GEN f);
@@ -6846,3 +6845,17 @@ GEN ZXY_disc_1(GEN A, GEN F, ulong var);
 GEN ZXY_disc(GEN F, ulong var);
 GEN FlxqX_eval(GEN x, GEN y, GEN T, ulong p);
 long FFX_nbroots(GEN F, GEN a);
+/* pic.c */
+GEN PicAdd(GEN J, GEN W1, GEN W2);
+GEN PicChord(GEN J, GEN W1, GEN W2, long flag);
+GEN PicMul(GEN J, GEN W, GEN n, long flag);
+GEN PicNeg(GEN J, GEN W, long flag);
+GEN PicSub(GEN J, GEN W1, GEN W2);
+GEN PicFrob(GEN J, GEN W);
+GEN PicFrobPoly(GEN J, GEN W, GEN F);
+ulong PicMember_val(GEN J, GEN W);
+ulong PicIsZero_val(GEN J, GEN W);
+ulong PicEq_val(GEN J, GEN W1, GEN W2);
+GEN PicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, ulong a, long e);
+GEN PicLiftTors(GEN J, GEN W, long eini, GEN l);
+GEN PicRed(GEN J, ulong e);
