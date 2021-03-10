@@ -5222,6 +5222,11 @@ void    setrand(GEN seed);
 GEN     ellratpoints(GEN E, GEN h, long flag);
 GEN     hyperellratpoints(GEN P, GEN h, long flag);
 
+/* riemannsiegel.c */
+
+GEN     zetaRS(GEN s, long par, long bitprec);
+GEN     zetahardyRS(GEN tau, long par, long bitprec);
+
 /* rootpol.c */
 
 GEN     QX_complex_roots(GEN p, long l);
