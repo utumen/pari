@@ -669,6 +669,8 @@ void RgMs_structelim_col(GEN M, long nbcol, long nbrow, GEN A, GEN *p_col, GEN *
 
 int     is_gener_Fp(GEN x, GEN p, GEN p_1, GEN L);
 int     is_gener_Fl(ulong x, ulong p, ulong p_1, GEN L);
+GEN     parsump(GEN m, GEN V, GEN F, GEN CC, GEN sm);
+GEN     parsumprimeWboth(GEN gk, GEN s, GEN W1, GEN W2, GEN Nsqprec);
 
 /* arith2.c */
 
