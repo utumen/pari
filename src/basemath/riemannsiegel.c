@@ -161,9 +161,14 @@ sumpowersboth(long N, GEN s, long both, long par, long prec)
   {
     GEN RES = sumprimeWboth(N, sq, s, fl, W1, W2, prec);
     S1 = gel(RES, 1); if (fl) S2 = gel(RES, 2);
+    S1 = gadd(S1, parsum(gen_0, utoipos((N - 1) / 6), strtoclosure("parsump", 4, V1, F1, CC, mkvecsmall2(N, sq))));
+    if (fl)
+      S2 = gadd(S2, parsum(gen_0, utoipos((N - 1) / 6), strtoclosure("parsump", 4, V2, F2, CCN, mkvecsmall2(N, sq))));
   }
   else
   {
+    GEN M1 = mkvecsmall2(N, sq);
+    long d;
     precp = 1; tmp = gen_1;
     u_forprime_init(&TP, sq + 1, N);
     while ((p = u_forprime_next(&TP)))
@@ -173,17 +178,6 @@ sumpowersboth(long N, GEN s, long both, long par, long prec)
       if (fl) S2 = gadd(S2, gdiv(gel(W2, N / p), gmulsg(p, gconj(tmp))));
       precp = p;
     }
-  }
-  if (par)
-  {
-    S1 = gadd(S1, parsum(gen_0, utoipos((N - 1) / 6), strtoclosure("parsump", 4, V1, F1, CC, mkvecsmall2(N, sq))));
-    if (fl)
-      S2 = gadd(S2, parsum(gen_0, utoipos((N - 1) / 6), strtoclosure("parsump", 4, V2, F2, CCN, mkvecsmall2(N, sq))));
-  }
-  else
-  {
-    GEN M1 = mkvecsmall2(N, sq);
-    long d;
     for (d = 0; d <= (N - 1) / 6; d++)
     {
       S1 = gadd(S1, parsump(utoipos(d), V1, F1, CC, M1));
