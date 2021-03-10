@@ -1,0 +1,26 @@
+Function: zetaRS
+Section: transcendental
+C-Name: zetaRS
+Prototype: GD1,L,b
+Help: zetaRS(s,{par=1}): Riemann zeta function at complex s for large
+ imaginary part using the Riemann-Siegel formula
+Doc: For $s \neq 1$ a complex number, Riemann's zeta
+ function \sidx{Riemann zeta-function} $\zeta(s)=\sum_{n\ge1}n^{-s}$,
+ computed using the \idx{Riemann--Siegel} formula. By default, use
+ parallelism, set \kbd{par = 0} if not desired. Note that this is
+ essential in zetahardyRS if plotting.
+
+Function: parsump
+Section: number_theoretical
+C-Name: parsump
+Prototype: GGGGG
+Help: parsump(m, V, F, CC, sm): auxiliary.
+Doc: auxiliary
+
+Function: parsumprimeWboth
+Section: number_theoretical
+C-Name: parsumprimeWboth
+Prototype: GGGGG
+Help: parsumprimeWboth(gk, s, W1, W2, Nsqprec): auxiliary.
+Doc: auxiliary
+
