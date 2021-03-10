@@ -1,0 +1,12 @@
+Function: zetahardyRS
+Section: transcendental
+C-Name: zetahardyRS
+Prototype: GD0,L,b
+Help: zetahardyRS(t,{par=0}): Hardy function corresponding to the
+ Riemann zeta function at 1/2+it using the Riemann--Siegel formula.
+Doc: Hardy function corresponding to the Riemann zeta function at $1/2+it$
+ using the Riemann--Siegel formula. Note: when this function is used for
+ plotting, it is faster to use \kbd{parploth(t=a,b,zetahardyRS(t,0))} than
+ \kbd{ploth(t=a,b,zetahardyRS(t,1))}, so parallelism is disabled by default
+ but can be enabled by setting \kbd{par = 1}.
+
