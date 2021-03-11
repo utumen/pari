@@ -73,3 +73,9 @@ Section: programming/internals
 C-Name: ecpp_step2_worker
 Prototype: GGGL
 Help: worker for isprime (step 2)
+
+Function: _ecpp_collectcards_worker
+Section: programming/internals
+C-Name: ecpp_collectcards_worker
+Prototype: GGGG
+Help: worker for isprime (step 1)
