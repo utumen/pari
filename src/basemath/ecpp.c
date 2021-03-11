@@ -787,23 +787,22 @@ ecpp_sqrt_worker(GEN p, GEN g, GEN N)
 }
 
 static void
-ecpp_parsqrt(GEN N, GEN param, GEN kroP, GEN sqrtlist, GEN g, long nb, long *nbsqrt)
+ecpp_parsqrt(GEN N, GEN param, GEN kroP, GEN sqrtlist, GEN g, long nb)
 {
   GEN primelist = ecpp_param_get_primelist(param);
   GEN ordinv = ecpp_param_get_primeord(param);
-  long i, k, l = lg(ordinv), n = *nbsqrt+1;
+  long i, k, l = lg(ordinv);
   GEN worker = snm_closure(is_entry("_ecpp_sqrt_worker"), mkvec2(g, N));
   GEN W = cgetg(nb+1,t_VEC), V;
-  for (i=n, k=1; k<=nb && i<l; i++)
+  for (i=1, k=1; k<=nb && i<l; i++)
   {
     long pi = ordinv[i];
     if (kroP[pi] > 0)
       gel(W,k++) = stoi(primelist[pi]);
   }
-  *nbsqrt=i-1;
   setlg(W,k);
   V = gen_parapply(worker, W);
-  for (i=n, k=1; k<=nb && i<l; i++)
+  for (i=1, k=1; k<=nb && i<l; i++)
   {
     long pi = ordinv[i];
     if (kroP[pi] > 0)
@@ -821,16 +820,14 @@ ecpp_parsqrt(GEN N, GEN param, GEN kroP, GEN sqrtlist, GEN g, long nb, long *nbs
 /* This finds the square root of D modulo N [given by Dfac]: find the square
  * root modulo N of each prime p dividing D and multiply them out */
 static GEN
-D_find_discsqrt(GEN N, GEN param, GEN Dfac, GEN kroP, GEN sqrtlist, GEN g, long *nbsqrt)
+D_find_discsqrt(GEN N, GEN param, GEN Dfac, GEN sqrtlist, GEN g)
 {
-  GEN s = NULL, sj;
+  GEN s = NULL;
   long i, l = lg(Dfac);
   for (i = 1; i < l; i++)
   {
     long j = Dfac[i];
-    while(!signe(gel(sqrtlist,j)))
-      ecpp_parsqrt(N, param, kroP, sqrtlist, g, mt_nbthreads(), nbsqrt);
-    sj = gel(sqrtlist,j);
+    GEN sj = gel(sqrtlist,j);
     s = s? Fp_mul(s, sj, N): sj;
   }
   return s;/* != NULL */
@@ -871,7 +868,7 @@ NUV_find_m(GEN Dinfo, GEN N, GEN U, GEN V, long wD)
    Finally, sqrtlist and g help compute the square root modulo N of D.
 */
 static long
-D_collectcards(GEN N, GEN param, GEN* X0, GEN Dinfo, GEN sqrtlist, GEN g, GEN Dmbatch, GEN kroP, long *nbsqrt)
+D_collectcards(GEN N, GEN param, GEN* X0, GEN Dinfo, GEN sqrtlist, GEN g, GEN Dmbatch, GEN kroP)
 {
   long i, l, corn_succ, wD, D = Dinfo_get_D(Dinfo);
   GEN U, V, sqrtofDmodN, Dfac = Dinfo_get_Dfac(Dinfo);
@@ -886,8 +883,8 @@ D_collectcards(GEN N, GEN param, GEN* X0, GEN Dinfo, GEN sqrtlist, GEN g, GEN Dm
   }
   /* A3: Get square root of D mod N */
   dbg_mode() timer_start(&ti);
-  sqrtofDmodN = D_find_discsqrt(N, param, Dfac, kroP, sqrtlist, g, nbsqrt);
-  dbg_mode() timer_record(X0, "A3", &ti);
+  sqrtofDmodN = D_find_discsqrt(N, param, Dfac, sqrtlist, g);
+  dbg_mode() timer_record(X0, "A4", &ti);
   /* A5: Use square root with Cornacchia to solve U^2 + |D|V^2 = 4N */
   dbg_mode() timer_start(&ti);
   corn_succ = cornacchia2_sqrt( utoi(labs(D)), N, sqrtofDmodN, &U, &V);
@@ -1020,7 +1017,7 @@ static GEN
 N_downrun(GEN N, GEN param, GEN worker, GEN *X0, long *depth, long persevere, long stopat)
 {
   pari_timer T, ti;
-  long lgdisclist, lprimelist, nbsqrt = 0, t, i, j, expiN = expi(N);
+  long lgdisclist, lprimelist, t, i, j, expiN = expi(N);
   long persevere_next = 0, FAIL = 0;
   ulong maxpcdg;
   GEN primelist, uprimelist, disclist, sqrtlist, g, Dmbatch, kroP, Np;
@@ -1039,8 +1036,6 @@ N_downrun(GEN N, GEN param, GEN worker, GEN *X0, long *depth, long persevere, lo
 
   /* Initialize sqrtlist for this N. */
   lprimelist = lg(primelist);
-  sqrtlist = zerovec(lprimelist-1);
-
   /* A2: Check (p*|N) = 1 for all p */
   dbg_mode() timer_start(&ti);
   /* kroP[i] will contain (primelist[i] | N) */
@@ -1071,6 +1066,11 @@ N_downrun(GEN N, GEN param, GEN worker, GEN *X0, long *depth, long persevere, lo
    * (until #Dmbatch >= t); its elements will be factored on Phase II */
   Dmbatch = vectrunc_init(t+7);
 
+  sqrtlist = zerovec(lprimelist-1);
+  dbg_mode() timer_start(&ti);
+  ecpp_parsqrt(N, param, kroP, sqrtlist, g, lprimelist-1);
+  dbg_mode() timer_record(X0, "A3", &ti);
+
   /* Number of cardinalities so far; should always be equal to lg(Dmbatch)-1. */
   /* i determines which discriminant we are considering. */
   i = 1;
@@ -1090,7 +1090,7 @@ N_downrun(GEN N, GEN param, GEN worker, GEN *X0, long *depth, long persevere, lo
       GEN Dinfo = gel(disclist, i);
       long n;
       if (!persevere && Dinfo_get_pd(Dinfo) > maxpcdg) { FAIL = 1; break; }
-      n = D_collectcards(N,param, X0, Dinfo, sqrtlist, g, Dmbatch, kroP, &nbsqrt);
+      n = D_collectcards(N,param, X0, Dinfo, sqrtlist, g, Dmbatch, kroP);
       if (n < 0) return gen_0;
       last_i = i++;
       numcard += n; if (numcard >= t) break;
