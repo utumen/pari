@@ -865,7 +865,7 @@ ecpp_parsqrt(GEN N, GEN param, GEN kroP, GEN sqrtlist, GEN g, long nb)
 /* This finds the square root of D modulo N [given by Dfac]: find the square
  * root modulo N of each prime p dividing D and multiply them out */
 static GEN
-D_find_discsqrt(GEN N, GEN param, GEN Dfac, GEN sqrtlist, GEN g)
+D_find_discsqrt(GEN N, GEN Dfac, GEN sqrtlist)
 {
   GEN s = NULL;
   long i, l = lg(Dfac);
@@ -912,37 +912,28 @@ NUV_find_m(GEN Dinfo, GEN N, GEN U, GEN V, long wD)
    Otherwise, it returns the number of cardinalities added to Dmbatch.
    Finally, sqrtlist and g help compute the square root modulo N of D.
 */
-static long
-D_collectcards(GEN N, GEN param, GEN* X0, GEN Dinfo, GEN sqrtlist, GEN g, GEN Dmbatch, GEN kroP)
+GEN
+ecpp_collectcards_worker(GEN Dinfo, GEN N, GEN kroP, GEN sqrtlist)
 {
-  long i, l, corn_succ, wD, D = Dinfo_get_D(Dinfo);
+  long corn_succ, D = Dinfo_get_D(Dinfo);
   GEN U, V, sqrtofDmodN, Dfac = Dinfo_get_Dfac(Dinfo);
-  pari_timer ti;
+  long i, l = lg(Dfac);
 
   /* A1: Check (p*|N) = 1 for all primes dividing D */
   l = lg(Dfac);
   for (i = 1; i < l; i++)
   {
     long j = Dfac[i];
-    if (kroP[j] < 0) return 0;
+    if (kroP[j] < 0) return gen_0;
   }
   /* A3: Get square root of D mod N */
-  dbg_mode() timer_start(&ti);
-  sqrtofDmodN = D_find_discsqrt(N, param, Dfac, sqrtlist, g);
-  dbg_mode() timer_record(X0, "A4", &ti);
+  sqrtofDmodN = D_find_discsqrt(N, Dfac, sqrtlist);
   /* A5: Use square root with Cornacchia to solve U^2 + |D|V^2 = 4N */
-  dbg_mode() timer_start(&ti);
   corn_succ = cornacchia2_sqrt( utoi(labs(D)), N, sqrtofDmodN, &U, &V);
-  dbg_mode() timer_record(X0, "A5", &ti);
-  if (!corn_succ) {
-    dbg_mode1() err_printf(ANSI_YELLOW "c" ANSI_RESET);
-    return 0;
-  }
+  if (!corn_succ)
+    return gen_0;
   /* A6: Collect the w(D) cardinalities of E/(F_N) with CM by D */
-  dbg_mode() err_printf(ANSI_BRIGHT_YELLOW "D" ANSI_RESET);
-  wD = D_get_wD(D);
-  vectrunc_append_batch(Dmbatch, NUV_find_m(Dinfo,N,U,V,wD));
-  return wD;
+  return NUV_find_m(Dinfo,N,U,V,D_get_wD(D));
 }
 
 /* Compute (S(16N, 2) + S(4096N, 4) + 4)\4 + 1,  where S is the nth root
@@ -1062,10 +1053,11 @@ static GEN
 N_downrun(GEN N, GEN param, GEN worker, GEN *X0, long *depth, long persevere, long stopat)
 {
   pari_timer T, ti;
-  long lgdisclist, lprimelist, t, i, j, expiN = expi(N);
+  long lgdisclist, lprimelist, t, i, j, expiN = expi(N), nbdisc;
   long persevere_next = 0, FAIL = 0;
   ulong maxpcdg;
   GEN primelist, uprimelist, disclist, sqrtlist, g, Dmbatch, kroP, Np;
+  GEN Dmused, worker2;
 
   dbg_mode() timer_start(&T);
   (*depth)++; /* we're going down the tree. */
@@ -1109,20 +1101,24 @@ N_downrun(GEN N, GEN param, GEN worker, GEN *X0, long *depth, long persevere, lo
   }
   /* Initialize Dmbatch, populated with candidate cardinalities in Phase I
    * (until #Dmbatch >= t); its elements will be factored on Phase II */
-  Dmbatch = vectrunc_init(t+7);
-
   sqrtlist = zerovec(lprimelist-1);
   dbg_mode() timer_start(&ti);
   ecpp_parsqrt(N, param, kroP, sqrtlist, g, lprimelist-1);
   dbg_mode() timer_record(X0, "A3", &ti);
+  Dmbatch = vectrunc_init(t+7);
+  Dmused = zero_F2v(lgdisclist-1);
+  worker2 = snm_closure(is_entry("_ecpp_collectcards_worker"),
+                mkvec3(N, kroP, sqrtlist));
 
   /* Number of cardinalities so far; should always be equal to lg(Dmbatch)-1. */
   /* i determines which discriminant we are considering. */
-  i = 1;
+  nbdisc = lgdisclist-1;
   while (!FAIL)
   {
+    struct pari_mt mt;
+    long pending = 0, running;
     pari_timer F;
-    long lgDmqlist, last_i = i, numcard = 0; /* #Dmbatch */
+    long lgDmqlist, i, last_i = 1;
     GEN Dmqlist;
 
     /* Dmbatch begins "empty", but keep the allocated memory. */
@@ -1130,19 +1126,39 @@ N_downrun(GEN N, GEN param, GEN worker, GEN *X0, long *depth, long persevere, lo
 
     /* PHASE I: Go through the D's and search for candidate m's.
      * Fill up Dmbatch until there are at least t elements. */
-    while (i < lgdisclist )
+    dbg_mode() timer_start(&F);
+    mt_queue_start(&mt, worker2);
+    for (i = 1; (running = (!FAIL && i < lgdisclist && lg(Dmbatch) <= t))
+                           || pending; i = running ? i+1:i)
     {
-      GEN Dinfo = gel(disclist, i);
-      long n;
-      if (!persevere && Dinfo_get_pd(Dinfo) > maxpcdg) { FAIL = 1; break; }
-      n = D_collectcards(N,param, X0, Dinfo, sqrtlist, g, Dmbatch, kroP);
-      if (n < 0) return gen_0;
-      last_i = i++;
-      numcard += n; if (numcard >= t) break;
+      GEN done;
+      if (running && F2v_coeff(Dmused,i)) continue;
+      if (!persevere && running && Dinfo_get_pd(gel(disclist,i)) > maxpcdg)
+      {  FAIL = 1; running = 0;}
+      mt_queue_submit(&mt, i, running ? mkvec(gel(disclist,i)): NULL);
+      done = mt_queue_get(&mt, &last_i, &pending);
+      if (done)
+      {
+        F2v_set(Dmused,last_i); nbdisc--;
+        if (typ(done)==t_VEC)
+        {
+          if (lg(Dmbatch) <= t)
+          {
+            vectrunc_append_batch(Dmbatch, done);
+            dbg_mode() err_printf(ANSI_BRIGHT_YELLOW "D" ANSI_RESET);
+          }
+        } else
+        {
+          dbg_mode1() err_printf(ANSI_YELLOW "c" ANSI_RESET);
+          if (signe(done) < 0) FAIL = 2;
+        }
+      }
     }
-
+    mt_queue_end(&mt);
+    dbg_mode() timer_record(X0, "A4", &ti);
+    if (FAIL==2) return gen_0;
     /* We have exhausted disclist and there are no card. to be factored */
-    if (numcard <= 0 && (FAIL || i >= lgdisclist)) break;
+    if (lg(Dmbatch)==1 && (FAIL || i >= lgdisclist)) break;
 
     /* PHASE II: Find the corresponding q's for the m's found. Use Dmbatch */
     /* Find coresponding q of the candidate m's. */
@@ -1205,7 +1221,7 @@ N_downrun(GEN N, GEN param, GEN worker, GEN *X0, long *depth, long persevere, lo
       }
       return mkNDmqg(z, N, Dmq, g, sqrtlist); /* SUCCESS */
     }
-    if (i >= lgdisclist) break; /* discriminants exhausted: FAIL */
+    if (nbdisc == 0) break; /* discriminants exhausted: FAIL */
     if (Dinfo_get_pd(gel(disclist, last_i)) > maxpcdg)
     {
       dbg_mode() err_printf(ANSI_BRIGHT_RED "  !" ANSI_RESET);
