@@ -405,8 +405,8 @@ wrap_hardy(void * _cargs, GEN t)
 /* Search and store zeros of Hardy Z-function on critical line,
 * Im(z) in range = [T,Tmax]. For each t, assume there is at most a
 * single zero in [t, t + gap] */
-GEN
-zetazeros(GEN range, long divz, long bitprec)
+static GEN
+zetazeros_i(GEN range, long divz, long bitprec)
 {
   pari_sp ltop = avma;
   GEN T, Tmax, T0, w, num;
@@ -437,4 +437,65 @@ zetazeros(GEN range, long divz, long bitprec)
     s = -s; T0 = T;
   }
   return gerepileupto(ltop, gtovec(w));
+}
+
+/* Given an imaginary part of a zero z obtained at low accuracy,
+   refine it to given bit accuracy using Newton */
+
+GEN
+zetahardyRSderiv(GEN z, long bitprec)
+{
+  pari_sp ltop = avma;
+  GEN eps = gpowgs(gen_2, -(bitprec >> 1)), tmp;
+  long B = (3 * bitprec) >> 1, prec = nbits2prec(B);
+  z = gprec_w(z, prec);
+  tmp = gmul2n(gsub(zetahardyRS(gadd(z, eps), 1, B), zetahardyRS(gsub(z, eps), 1, B)), (bitprec >> 1) - 1);
+  return gerepileupto(ltop, tmp);
+}
+
+GEN
+zetahardyRSderiv2(GEN z, long bitprec)
+{
+  pari_sp ltop = avma;
+  GEN eps = gpowgs(gen_2, -(bitprec >> 1)), tmp;
+  long B = bitprec << 1, prec = nbits2prec(B);
+  z = gprec_w(z, prec);
+  tmp = gmul2n(gsub(gadd(zetahardyRS(gadd(z, eps), 1, B), zetahardyRS(gsub(z, eps), 1, B)), gmul2n(zetahardyRS(z, 1, B), 1)), bitprec);
+  return gerepileupto(ltop, tmp);
+}
+
+GEN
+zetazerorefine(GEN z, long bitprec)
+{
+  pari_sp ltop = avma;
+  GEN z0;
+  long e0, e1, e2, e, n, c, j;
+  z0 = bitprecision0(z, 128);
+  e0 = gexpo(zetahardyRS(z0, 1, 128)); e1 = gexpo(zetahardyRSderiv(z0, 128));
+  e2 = gexpo(zetahardyRSderiv2(z0, 128));
+  e = maxss(e2 - e1, 0);
+  e2 = minss(e1 - e0, 128) - e;
+  if (e2 <= 0)
+    pari_err(e_MISC, "insufficient accuracy in zetazerorefine");
+  n = 1 + expu((bitprec + 64 - e) / e2);
+  c = 1 + e + ((bitprec - e) >> n);
+  for (j = 1; j <= n; j++)
+  {
+    c = 2 * c - e; z = bitprecision0(z, c);
+    z = gsub(z, gdiv(zetahardyRS(z, 1, c), zetahardyRSderiv(z, c)));
+  }
+  return gerepileupto(ltop, bitprecision0(z, bitprec));
+}
+
+GEN
+zetazeros(GEN range, long divz, long bitprec)
+{
+  pari_sp ltop = avma;
+  GEN V = zetazeros_i(range, divz, 128), W;
+  long i, lv = lg(V);
+  if (bitprec <= 128) return V;
+  W = cgetg(lv, t_VEC);
+  for (i = 1; i < lv; i++)
+    gel(W, i) = zetazerorefine(gel(V, i), bitprec);
+  return gerepileupto(ltop, W);
 }
