@@ -364,9 +364,8 @@ zetaRS(GEN s, long par, long bitprec)
   long conj, swi = 0, prec = nbits2prec(bitprec), ts = typ(s);
 
   sig = real_i(s); T = imag_i(s); conj = gsigne(T) < 0;
-  if (ts != t_INT && ts != t_REAL && ts != t_FRAC && ts != t_COMPLEX)
-    return gzeta(s, prec);
-  if (cmpis(gabs(T, prec), 5 * bitprec) < 0)
+  if (!is_real_t(ts) && ts != t_COMPLEX) return gzeta(s, prec);
+  if (gcmpgs(gabs(T, prec), 5 * bitprec) < 0)
     return gzeta(s, nbits2prec(bitprec));
   if (conj) { s = gconj(s); T = gneg(T); }
   chis = Getchis(s, bitprec);
@@ -388,7 +387,8 @@ zetahardyRS(GEN tau, long par, long bitprec)
   GEN s, tmp, tmp0, tmp1, tmp2, E, pi = mppi(prec);
   if (!gequal0(imag_i(tau)))
     pari_err_DOMAIN("zetaRShardy", "Im(tau)", "!=", gen_0, tau);
-  s = mkcomplex(ghalf, tau); tmp = zetaRS(s, par, bitprec);
+  s = gequal0(tau) ? ghalf : mkcomplex(ghalf, tau);
+  tmp = zetaRS(s, par, bitprec);
   tmp1 = gexp(gmul(gmul2n(tau, -1), gatan(gmul2n(tau, 1), prec)), prec);
   tmp0 = gpow(pi, gneg(gmul2n(s, -1)), prec);
   E = gpow(gnorm(s), ginv(stoi(8)), prec);
@@ -396,3 +396,45 @@ zetahardyRS(GEN tau, long par, long bitprec)
   return gerepileupto(ltop, greal(gmul(gmul(gmul(tmp2, tmp1), tmp0), tmp)));
 }
 
+static GEN
+wrap_hardy(void * _cargs, GEN t)
+{
+  return zetahardyRS(t, 1, itos(gel((GEN) _cargs, 1)));
+}
+
+/* Search and store zeros of Hardy Z-function on critical line,
+* Im(z) in range = [T,Tmax]. For each t, assume there is at most a
+* single zero in [t, t + gap] */
+GEN
+zetazeros(GEN range, long divz, long bitprec)
+{
+  pari_sp ltop = avma;
+  GEN T, Tmax, T0, w, num;
+  long tr = typ(range), s, prec = nbits2prec(bitprec);
+  if (is_real_t(tr)) { T = gen_0; Tmax = range; }
+  else
+  {
+    if ((tr != t_VEC && tr != t_COL) || lg(range) != 3)
+      pari_err_TYPE("zetazeros", range);
+    T = gel(range, 1); Tmax = gel(range, 2);
+    if (!is_real_t(typ(T)) || !is_real_t(typ(Tmax)))
+      pari_err_TYPE("zetazeros", range);
+  }
+  if (gcmp(Tmax, T) < 0) return cgetg(1, t_VEC);
+  if (gsigne(T) < 0) pari_err(e_MISC, "range must be nonnegative");
+  T = gmax(T, stoi(14));
+  s = gsigne(zetahardyRS(T, 1, bitprec));
+  w = listinit(gtolist(cgetg(1, t_VEC)));
+  T0 = T;
+  if (!divz) divz = 8;
+  num = divrs(Pi2n(1, prec), divz);
+  while (gcmp(T, Tmax) < 0)
+  {
+    GEN gap = gdiv(num, glog(T, prec));
+    T = gmin(gadd(T, gap), Tmax);
+    if (s == gsigne(zetahardyRS(T, 1, bitprec))) continue;
+    listput0(w, zbrent(mkvecs(bitprec), wrap_hardy, T0, T, prec), 0);
+    s = -s; T0 = T;
+  }
+  return gerepileupto(ltop, gtovec(w));
+}
