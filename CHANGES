@@ -10,6 +10,7 @@ Done for version 2.13.2 (released ??/??/2021):
      6- bnflog(bnr, ...) -> SEGV                                          [F29]
      7- elliptic functions: incorrect reduction of z/w1 mod [1,tau] =>
         catastrophic cancellation                                         [F30]
+     8- powcx(x, t_COMPLEX with 0 imaginary part) -> crash                [F31]
 
 Done for version 2.13.1 (released 25/01/2021):
 [last column crossreferences current development release 2.14.0]
