@@ -1,0 +1,18 @@
+Function: zetazeros
+Section: transcendental
+C-Name: zetazeros
+Prototype: GD8,L,b
+Help: zetazeros(range,{divz=8}): range being a nonnegative real interval,
+ computes an ordered list of imaginary parts zeros of zeta(s) on the critical
+ line in the given interval.
+ Use a naive algorithm which may miss some zeros. To use a finer search mesh,
+ set divz to some integral value larger than the default (= 8). range
+ can also be an upper limit, in which case the lower limit is taken to be 0.
+Doc: \kbd{range} being a nonnegative real interval, computes an ordered list
+ of imaginary parts of zeros of $\zeta(s)$ on the critical line in the given
+ interval. Use a naive algorithm which may miss some zeros: it assumes that
+ two consecutive zeros at height $T \geq 1$ differ at least by $2\pi/\omega$,
+ where $$\omega := \kbd{divz} \cdot \log(T/2\pi).$$
+ To use a finer search mesh, set divz to some integral value
+ larger than the default (= 8). \kbd{range} can also be an upper limit, in
+ which case the lower limit is taken to be $0$.
