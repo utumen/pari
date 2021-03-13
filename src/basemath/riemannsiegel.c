@@ -501,7 +501,7 @@ zetazeros(GEN range, long divz, long bitprec)
 }
 
 GEN
-zetazeronext(GEN T, long divz, long bitprec)
+zetazeronext(GEN T, long divz, long all, long bitprec)
 {
   pari_sp ltop = avma;
   GEN gap, V, R;
@@ -517,8 +517,22 @@ zetazeronext(GEN T, long divz, long bitprec)
     V = zetazeros_i(mkvec2(T, Tmax), divz, 128);
     T = Tmax;
   }
-  R = gel(V, 1);
-  if (bitprec > 128) R = zetazerorefine(R, bitprec);
+  if (all)
+  {
+    if (bitprec <= 128) R = V;
+    else
+    {
+      long lv = lg(V), i;
+      R = cgetg(lv, t_VEC);
+      for (i = 1; i < lv; i++)
+        gel(R, i) = zetazerorefine(gel(V, i), bitprec);
+    }
+  }
+  else
+  {
+    R = gel(V, 1);
+    if (bitprec > 128) R = zetazerorefine(R, bitprec);
+  }
   return gerepilecopy(ltop, R);
 }
 

@@ -5345,7 +5345,7 @@ GEN     hyperellratpoints(GEN P, GEN h, long flag);
 GEN     zetaRS(GEN s, long par, long bitprec);
 GEN     zetahardyRS(GEN tau, long par, long bitprec);
 GEN     zetazeros(GEN range, long divz, long bitprec);
-GEN     zetazeronext(GEN T, long divz, long bitprec);
+GEN     zetazeronext(GEN T, long divz, long all, long bitprec);
 
 /* rootpol.c */
 
