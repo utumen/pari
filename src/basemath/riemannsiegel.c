@@ -499,3 +499,26 @@ zetazeros(GEN range, long divz, long bitprec)
     gel(W, i) = zetazerorefine(gel(V, i), bitprec);
   return gerepileupto(ltop, W);
 }
+
+GEN
+zetazeronext(GEN T, long divz, long bitprec)
+{
+  pari_sp ltop = avma;
+  GEN gap, V, R;
+  long prec = nbits2prec(bitprec);
+  if (!is_real_t(typ(T)) || gsigne(T) < 0)
+    pari_err_TYPE("zetazeronext", T);
+  T = gmax(T, stoi(14));
+  gap = gdiv(Pi2n(1, prec), glog(gdiv(T, Pi2n(1, prec)), prec));
+  V = cgetg(1, t_VEC);
+  while (lg(V) == 1)
+  {
+    GEN Tmax = gadd(T, gap);
+    V = zetazeros_i(mkvec2(T, Tmax), divz, 128);
+    T = Tmax;
+  }
+  R = gel(V, 1);
+  if (bitprec > 128) R = zetazerorefine(R, bitprec);
+  return gerepilecopy(ltop, R);
+}
+

@@ -1,0 +1,10 @@
+Function: zetazeronext
+Section: transcendental
+C-Name: zetazeronext
+Prototype: GD8,L,b
+Help: zetazeronext(T,{divz=8}): find imaginary part of the zero of zeta(s) on
+ the critical line with smallest imaginary part greater than T, using the same
+ algorithm as zetazeros.
+Doc: find imaginary part of the zero of $\zeta(s)$ on the critical line with
+ smallest imaginary part greater than $T$, using the same algorithm as
+ \kbd{zetazeros}.
