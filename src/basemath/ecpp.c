@@ -15,7 +15,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "pari.h"
 #include "paripriv.h"
 
-#define dbg_mode()  if (DEBUGLEVEL >= 2)
+#define dbg_mode()  if (DEBUGLEVEL >= 0)
 #define dbg_mode1() if (DEBUGLEVEL >= 3)
 
 #define ANSI_RED     "\x1b[31m"
@@ -658,9 +658,46 @@ realgenusfield(GEN Dfac, GEN sq, GEN p)
   return mkvec2(R, s);
 }
 
-static GEN
-FpX_classtower_oneroot(GEN P, GEN Dfac, GEN sq, GEN p)
+GEN
+cubic_root(GEN f, GEN s, GEN p)
 {
+  GEN a = gel(f,4), b = gel(f,3), c = gel(f,2);
+  GEN p3 = umodiu(p,3)==1 ? diviuexact(addis(shifti(p,1),1),3)
+                          : diviuexact(addis(p,1),3);
+  GEN t = Fp_mul(a, p3, p), t2 = Fp_sqr(t, p);
+  GEN A = Fp_sub(b, Fp_mulu(t2, 3, p), p);
+  GEN B = Fp_addmul(c, t, Fp_sub(Fp_mulu(t2, 2, p), b, p), p);
+  GEN A3 =  Fp_mul(A, p3, p);
+  GEN A32 = Fp_sqr(A3, p), A33 = Fp_mul(A3, A32, p);
+  GEN S = Fp_neg(B,p), P = Fp_neg(A3,p);
+  GEN D = Fp_add(Fp_sqr(S, p), Fp_mulu(A33, 4, p), p); output(D);
+  GEN S1 = S==s ? S: Fp_halve(Fp_sub(S, s, p), p);
+  GEN vS1 = Fp_sqrtn(S1, utoi(3), p, NULL);
+  GEN vS2 = signe(P)? Fp_mul(P, Fp_inv(vS1, p), p): gen_0;
+  return Fp_sub(Fp_add(vS1,vS2, p), t, p);
+}
+
+static GEN
+realpart(GEN P, GEN R)
+{
+  GEN G = galoisinit(rnfequation(P,R), NULL);
+  GEN T = galoisfixedfield(G, gel(gal_get_gen(G),2), 1, -1);
+  setvarn(T,1); return T;
+}
+
+static GEN
+dihedralpol(long D, long l)
+{
+  GEN P = quadpoly0(utoineg(-D), 1);
+  GEN bnf = Buchall(P, 1, BIGDEFAULTPREC);
+  GEN x = bnrclassfield(bnf, utoipos(l), 0, BIGDEFAULTPREC);
+  pari_APPLY_same(realpart(P, gel(x,i)))
+}
+
+static GEN
+FpX_classtower_oneroot(GEN P, GEN Dinfo, GEN Dfac, GEN sq, GEN p)
+{
+  long D = Dinfo_get_D(Dinfo), h = Dinfo_get_h(Dinfo);
   if (degpol(P) > 1)
   {
     GEN N = NULL, V = realgenusfield(Dfac, sq, p), v = gel(V,1), R = gel(V,2);
@@ -675,6 +712,44 @@ FpX_classtower_oneroot(GEN P, GEN Dfac, GEN sq, GEN p)
         N = gel(cm,1); P = gsubst(P, 1, gel(cm,2));
       }
       P = liftpol_shallow(gmael(nffactor(N,P),1,1));
+    }
+    if (h%3 == 0 && (!N || degpol(N)*3<degpol(P)))
+    {
+      GEN v = dihedralpol(D,3);
+      long i, l = lg(v);
+      for (i = 1; i < l; i++)
+      {
+        GEN Q = gel(v,i);
+        if (!N) N = Q;
+        else
+        {
+          GEN cm = polcompositum0(N, Q, 3);
+          N = gel(cm,1); P = gsubst(P, 1, gel(cm,2));
+          R = Fp_mul(R, gel(cm,4),p);
+        }
+        R = Fp_add(R, FpX_oneroot_split(Q, p), p);
+        P = liftpol_shallow(gmael(nffactor(N,P),1,1));
+        if (degpol(N)*3>=degpol(P)) break;
+      }
+    }
+    if (h%5 == 0 && (!N ||degpol(N)*5<degpol(P)))
+    {
+      GEN v = dihedralpol(D,5);
+      long i, l = lg(v);
+      for (i = 1; i < l; i++)
+      {
+        GEN Q = gel(v,i);
+        if (!N) N = Q;
+        else
+        {
+          GEN cm = polcompositum0(N, Q, 3);
+          N = gel(cm,1); P = gsubst(P, 1, gel(cm,2));
+          R = Fp_mul(R, gel(cm,4),p);
+        }
+        R = Fp_add(R, FpX_oneroot_split(Q, p), p);
+        P = liftpol_shallow(gmael(nffactor(N,P),1,1));
+        if (degpol(N)*5>=degpol(P)) break;
+      }
     }
     if (N)
       P = FpXY_evalx(Q_primpart(P), R, p);
@@ -698,7 +773,7 @@ ecpp_step2_worker(GEN S, GEN HD, GEN primelist, long dbg)
   setrand(gen_1); /* for reproducibility */
   /* C2: Find a root modulo N of polclass(D,inv) */
   if (dbg >= 2) timer_start(&ti);
-  P = FpX_classtower_oneroot(HD, Dfacp, sq, N);
+  P = FpX_classtower_oneroot(HD, Dinfo, Dfacp, sq, N);
   if (dbg >= 2) C2 = timer_delay(&ti);
   rt = FpX_oneroot_split(P, N);
   if (dbg >= 2) C3 = timer_delay(&ti);
@@ -712,7 +787,8 @@ ecpp_step2_worker(GEN S, GEN HD, GEN primelist, long dbg)
 
   /* D2: Compute for t and s */
   t = subii(addiu(N, 1), m); /* t = N+1-m */
-  res = mkvec2(mkvec5(N, t, s, gel(EP,1), gel(EP,2)),mkvecsmall4(C2,C3,C4,D1));
+  res = mkvec2(mkvec5(N, t, s, gel(EP,1), gel(EP,2)),
+               mkvecsmall5(C2,C3,C4,D1,Dinfo_get_h(Dinfo)));
   setrand(c);
   return gerepilecopy(av, res);
 }
@@ -752,7 +828,7 @@ ecpp_step2(GEN step1, GEN *X0, GEN primelist)
   }
   gunclone_deep(db);
   worker = snm_closure(is_entry("_ecpp_step2_worker"),
-                       mkvec2(primelist,stoi(DEBUGLEVEL)));
+                       mkvec2(primelist,stoi(2+DEBUGLEVEL)));
   mt_queue_start_lim(&pt, worker, ls-1);
   for (j = 1; j < ls || pending; j++)
   {
@@ -764,7 +840,7 @@ ecpp_step2(GEN step1, GEN *X0, GEN primelist)
     dbg_mode() {
       GEN T = gel(done,2);
       GEN N = NDmqg_get_N(gel(step1, jj));
-      err_printf(ANSI_BRIGHT_GREEN "\n[ %3d | %4ld bits]" ANSI_RESET, jj, expi(N));
+      err_printf(ANSI_BRIGHT_GREEN "\n[ %3d | %4ld bits/%ld]" ANSI_RESET, jj, expi(N), T[5]%3==0);
       err_printf(" %6ld", time_record(X0, "C2", T[1]));
       err_printf(" %6ld", time_record(X0, "C3", T[2]));
       err_printf(" %6ld", time_record(X0, "C4", T[3]));
