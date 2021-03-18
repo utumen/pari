@@ -510,7 +510,7 @@ gcharinit(GEN bnf, GEN mod, long prec)
   z = bnf_get_tuU(bnf);
 
   /* maximal cm subfield */
-  cm = nfsubfieldscm(bnf);
+  cm = nfsubfieldscm(bnf, 0);
 
   /*
    Now compute matrix of parameters,
