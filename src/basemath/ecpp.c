@@ -639,10 +639,10 @@ find_EP(GEN N, long D, GEN q, GEN g, GEN J, GEN s)
 /* Convert the disc. factorisation of a genus field to the
  * disc. factorisation of its real part. */
 static GEN
-realgenusfield(GEN Dfac, GEN sq, GEN p)
+realgenusfield(GEN Dfac, GEN sq, GEN p, long real)
 {
   long i, j, l = lg(Dfac), dn, n = 0;
-  GEN sn, s = gen_0, R = cgetg(l-1, t_VECSMALL);
+  GEN sn, s = gen_0, R = cgetg(l-1+real, t_VECSMALL);
   for (i = 1; i < l; i++)
     if (Dfac[i] < 0) { n = i; break; }
   if (n == 0) pari_err_BUG("realgenusfield");
@@ -655,6 +655,11 @@ realgenusfield(GEN Dfac, GEN sq, GEN p)
       R[j++] = d > 0 ? d : d * dn;
       s = Fp_add(s, d > 0? si: Fp_mul(si, sn, p), p);
     }
+  if (real==1)
+  {
+    R[j++] = dn;
+    s = Fp_add(s,sn, p);
+  }
   return mkvec2(R, s);
 }
 
@@ -700,7 +705,8 @@ FpX_classtower_oneroot(GEN P, GEN Dinfo, GEN Dfac, GEN sq, GEN p)
   long D = Dinfo_get_D(Dinfo), h = Dinfo_get_h(Dinfo);
   if (degpol(P) > 1)
   {
-    GEN N = NULL, V = realgenusfield(Dfac, sq, p), v = gel(V,1), R = gel(V,2);
+    long real = modinv_is_double_eta(Dinfo_get_bi(Dinfo));
+    GEN N = NULL, V = realgenusfield(Dfac, sq, p, real), v = gel(V,1), R = gel(V,2);
     long i, l = lg(v);
     for (i = 1; i < l; i++)
     {
