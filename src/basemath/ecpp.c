@@ -260,12 +260,12 @@ sort_Dmq_by_cnum(void *data, GEN x, GEN y)
 
 /* return H s.t if -maxD <= D < 0 is fundamental then H[(-D)>>1] is the
  * ordinary class number of Q(sqrt(D)); junk at other entries. */
-static GEN
-allh(ulong maxD)
+GEN
+ecpp_allh_worker(long astart, long astep, ulong maxD)
 {
   ulong a, A = usqrt(maxD/3), maxD2 = maxD >> 1;
   GEN H = zero_zv(maxD2);
-  for (a = 1; a <= A; a++)
+  for (a = astart; a <= A; a+=astep)
   {
     ulong a2 = a << 1, aa = a*a, aa4 = aa << 2, b, c;
     { /* b = 0 */
@@ -285,6 +285,39 @@ allh(ulong maxD)
     }
   }
   return H;
+}
+
+static GEN
+allh(ulong maxD)
+{
+  pari_sp av;
+  long n = minss(mt_nbthreads(),1+(maxD>>16));
+  GEN worker = snm_closure(is_entry("_ecpp_allh_worker"),mkvec2s(n, maxD));
+  GEN H = NULL;
+  long i, pending = 0;
+  struct pari_mt pt;
+  pari_timer ti, tw;
+  timer_start(&ti); walltimer_start(&tw);
+  mt_queue_start_lim(&pt, worker, n);
+  for (i = 1; i <= n || pending; i++)
+  {
+    GEN done;
+    mt_queue_submit(&pt, 0, i<=n? mkvecs(i): NULL);
+    done = mt_queue_get(&pt, NULL, &pending);
+    if (done)
+    {
+      if (!H) { H = done; av = avma; }
+      else
+      {
+        long j, ldone = lg(done);
+        for(j = 1; j < ldone; j++)
+          H[j]+=done[j];
+        set_avma(av);
+      }
+    }
+  }
+  timer_printf(&ti,"allh (%ld)",walltimer_delay(&tw));
+  mt_queue_end(&pt); return H;
 }
 
 static GEN
