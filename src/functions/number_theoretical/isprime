@@ -68,8 +68,14 @@ C-Name: ecpp_ispsp_worker
 Prototype: G
 Help: worker for isprime (ECPP ispseudoprime step)
 
+Function: _ecpp_allh_worker
+Section: programming/internals
+C-Name: ecpp_allh_worker
+Prototype: LLU
+Help: worker for isprime (ECPP init)
+
 Function: _ecpp_step2_worker
 Section: programming/internals
 C-Name: ecpp_step2_worker
 Prototype: GGGL
-Help: worker for isprime (step 2)
+Help: worker for isprime (ECPP step 2)
