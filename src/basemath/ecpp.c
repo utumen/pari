@@ -754,7 +754,7 @@ FpX_classtower_oneroot(GEN P, GEN Dinfo, GEN Dfac, GEN sq, GEN p)
       }
       P = liftpol_shallow(gmael(nffactor(N,P),1,1));
     }
-    for (q = 3; q <= 7; q += 2)
+    for (q = 3; q <= 5; q += 2)
       if (h%q == 0 && (!N || degpol(N)*q<degpol(P)))
       {
         GEN v = dihedralpol(D,q);
