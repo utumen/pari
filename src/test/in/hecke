@@ -1,4 +1,18 @@
 cxchareval(g,c,x) = exp(2*I*Pi*chareval(g,c,x));
+lfunrobustcheckfeq(ldata) = {
+  my(bitprec,extraprec);
+  bitprec=bitprecision(1.);
+  extraprec=0;
+  while(1,
+    my(t,lt,t1,t2,e);
+    localbitprec(bitprec + extraprec);
+    t = lfuntheta(ldata, 3/Pi);
+    if( exponent(t)+extraprec >= 0,
+      return( lfuncheckfeq(ldata, 3/Pi) );
+      );
+    extraprec = -exponent(t)+5;
+    );
+}
 
 gcharinit(bnfinit('y),1);
 
@@ -168,7 +182,7 @@ lfuncheckfeq(L3b) + 100 < 0
 gcharconductor(G3,chi4)
 gcharconductor(G3,2*chi4)
 L4 = lfuncreate([G3,chi4]);
-lfuncheckfeq(L4) + 90 < 0 \\ precision !
+lfunrobustcheckfeq(L4) + 120 < 0
 
 print("bug");
 bnf = bnfinit(y,1);
@@ -178,15 +192,15 @@ p2 = idealprimedec(bnf,127)[1];
 c = gcharidentify(G,[p1,p2],[1/4,0]);
 print(gcharconductor(G,c));
 L = lfuncreate([G,c]);
-print(lfuncheckfeq(L)+80<0);
+lfunrobustcheckfeq(L)+120<0
 c = gcharidentify(G,[p1,p2],[3/8,0]);
 print(gcharconductor(G,c));
 L = lfuncreate([G,c]);
-print(lfuncheckfeq(L)+80<0);
+lfunrobustcheckfeq(L)+120 < 0
 c = gcharidentify(G,[p1,p2],[1/24,-1/2]);
 print(gcharconductor(G,c));
 L = lfuncreate([G,c]);
-print(lfuncheckfeq(L)+80<0);
+lfunrobustcheckfeq(L)+120<0
 
 bnf = bnfinit(y^2-5);
 N = idealadd(bnf, 10, y+5);
@@ -194,7 +208,7 @@ G = gcharinit(bnf,N);
 c = gcharidentify(G,[1],[[0,-1.0880837675454989689105112261454316359]]);
 L = lfuncreate([G,c]);
 round(cxchareval(G,c,3))
-lfuncheckfeq(L)+80<0
+lfunrobustcheckfeq(L)+120<0
 N = idealadd(bnf, 142, y+125);
 G = gcharinit(bnf,N);
 
@@ -273,13 +287,13 @@ lfuncheckfeq([gc,chi1]) < -100
   [0,-7.0946607083506471720248332314490400999],
   [0,1.3147344210693290321693125780535053706]
 ])};
-lfuncheckfeq([gc,chi2]) < -90 /* precision loss */
+lfunrobustcheckfeq([gc,chi2]) < -105
 {chi3 = gcharidentify(gc,[1,3],[
   [0,2.7549396985213395830142521579776520629],
   [1,-0.65736721053466451608465628902675268531]
 ])};
 lfuncheckfeq([gc,chi3]) < -100
-lfuncheckfeq([gc,10*chi1-chi2]) < -10 /* FIXME: huge precision loss */
+lfunrobustcheckfeq([gc,10*chi1-chi2]) < -90 /* FIXME: precision loss */
 
 print("need to increase prec II");
 default(parisize,128M);

@@ -256,14 +256,14 @@ embedcol(GEN v, long size, long shift)
    prec is used to check we do not squash non int
    */
   static void
-shallow_clean_rat(GEN v, long k0, long k1, GEN den, long bitprec)
+shallow_clean_rat(GEN v, long k0, long k1, GEN den, long prec)
 {
   long k, e;
   for(k=k0; k<=k1; k++)
   {
     GEN rnd = grndtoi(gmul(gel(v, k), den),&e);
     if (DEBUGLEVEL>1) pari_printf("[%Ps*%Ps=%Ps..e=%ld|prec=%ld]\n",
-                        gel(v,k),den,rnd,e,bitprec);
+                        gel(v,k),den,rnd,e,prec);
     if (e > -10)
       pari_err_BUG("gcharinit, non rational entry");
     gel(v, k) = gdiv(rnd,den);
@@ -459,7 +459,7 @@ gcharinit(GEN bnf, GEN mod, long prec)
   long n, k, r1, r2, ns, nc, nf, nm;
   long order;
   int incrprec;
-  long bitprec = prec2nbits(prec), nfprec = prec + 1;
+  long extraprec = 1, nfprec = prec + extraprec;
 
   /* note on precision:
 
@@ -543,20 +543,20 @@ gcharinit(GEN bnf, GEN mod, long prec)
     incrprec = 0;
     for(k=1;k<=ns;k++) /* Lambda_S, s-units */
     {
-      logx = gchar_nflog(bnf,zm,S,gel(sunits,k),nfprec);
+      logx = gchar_nflog(bnf,zm,S,gel(sunits,k), nfprec);
       if (!logx) { incrprec = 1; break; }
       gel(m, k) = logx;
     }
     for(k=1;k<=nf && !incrprec;k++) /* Lambda_f, fundamental units */
     {
-      logx = gchar_nflog(bnf,zm,S,gel(fu,k),prec);
+      logx = gchar_nflog(bnf,zm,S,gel(fu,k), nfprec);
       if (!logx) { incrprec = 1; break; }
       gel(m,ns+k) = logx;
     }
     if (incrprec)
     {
-      nfprec = precdbl(nfprec);
-      bitprec = prec2nbits(nfprec);
+      extraprec = precdbl(extraprec);
+      nfprec = prec + extraprec;
       bnf = bnfnewprec_shallow(bnf, nfprec);
     }
   }
@@ -568,7 +568,7 @@ gcharinit(GEN bnf, GEN mod, long prec)
   }
   /* zeta, root of unity */
   gel(m, ns+nf+nc+1) = gchar_nflog(bnf,zm,S,z,nfprec);
-  shallow_clean_rat(gel(m, ns+nf+nc+1), 1, nm, stoi(order), bitprec);
+  shallow_clean_rat(gel(m, ns+nf+nc+1), 1, nm, stoi(order), prec);
   for(k=1;k<=r2;k++) /* embed Z^r_2 */
   {
     C = zerocol(nm);
@@ -591,7 +591,7 @@ gcharinit(GEN bnf, GEN mod, long prec)
               S,     /* generators of clgp, ns components */
               valS,
               mkvec2(sunits,fu),
-              mkvec3(mkvecsmall3(prec,prec,nfprec), /* prec, evalprec, nfprec */
+              mkvec3(mkvecsmall3(prec,extraprec,nfprec),
                      mkvecsmall4(0,0,0,0), /* ntors, nfree, nalg */
                      mkvecsmall4(ns,nc,r1+r2,r2)),
               cyc, /* reduced components */
@@ -602,7 +602,7 @@ gcharinit(GEN bnf, GEN mod, long prec)
 
   /* B) do HNF reductions + LLL (may increase precision) */
 
-  m = gchar_hnfreduce_shallow(gc, cm, prec);
+  m = gchar_hnfreduce_shallow(gc, cm, nfprec);
 
   /* C) compute snf basis of torsion subgroup */
 
@@ -752,15 +752,15 @@ gchar_snfbasis_shallow(GEN gc, GEN rel)
 
 
 /* c) transpose inverse + clean rationals.
- *    prec = target prec */
+   prec = target prec,
+   internal prec = nfprec */
 void
 gcharmat_tinverse(GEN gc, GEN m, long prec)
 {
   GEN bnf, m_inv;
-  long k, n, r1, r2, ns, nc, ncm, nm, nfprec, bitprec, bitprec_target;
-  bitprec_target = prec2nbits(prec);
+  long k, n, r1, r2, ns, nc, ncm, nm, nfprec, bitprec;
+  bitprec = prec2nbits(prec);
   nfprec = gchar_get_nfprec(gc);
-  bitprec = prec2nbits(nfprec);
 
   bnf = gchar_get_bnf(gc);
   nf_get_sign(bnf_get_nf(bnf), &r1, &r2);
@@ -803,7 +803,7 @@ gcharmat_tinverse(GEN gc, GEN m, long prec)
       /* |B - A^(-1)| << |B|.|Id-B*A| */
 
       if (expo(gnorml2(m_inv)) + expo(gnorml2(gsub(gmul(m_inv, m),gen_1)))
-          + expu(lg(m)) <= -bitprec_target)
+          + expu(lg(m)) <= -bitprec)
         break;
     }
 
@@ -822,13 +822,13 @@ gcharmat_tinverse(GEN gc, GEN m, long prec)
     zmcyc = locs_get_cyc(gchar_get_zm(gc));
     expo = glcm0(zmcyc,NULL);
     for(k=1;k<=nc;k++)
-      shallow_clean_rat(gel(m_inv, ns+k), 1, nm - 1, /*zmcyc[k]*/ expo, bitprec);
+      shallow_clean_rat(gel(m_inv, ns+k), 1, nm - 1, /*zmcyc[k]*/ expo, prec);
   }
   if (DEBUGLEVEL>1) { pari_printf("cyc cleaned"); outmat(gtrans(m_inv)); }
   if (ncm)
   {
     long i, j, k;
-    for(k=1;k<=r2;k++) shallow_clean_rat(gel(m_inv,nm-k+1),1,nm-1,gen_1,bitprec);
+    for(k=1;k<=r2;k++) shallow_clean_rat(gel(m_inv,nm-k+1),1,nm-1,gen_1,prec);
     for(i=1;i<=r1+r2;i++)
       for(j=1;j<=ncm;j++)
         gcoeff(m_inv,ns+nc+j,ns+nc+i) = gen_0;
@@ -909,15 +909,18 @@ gcharnewprec(GEN gc, long prec)
 {
   pari_sp av = avma;
   GEN m;
-  long prec0, nfprec;
-  prec0 = gchar_get_prec(gc);
-  nfprec = gchar_get_nfprec(gc);
+  long incrprec, nfprec;
+  incrprec = prec - gchar_get_prec(gc);
 
-  nfprec += (prec - prec0);
+  if (incrprec <= 0)
+    return gc;
+
+  gc = gcopy(gc);
+  if (DEBUGLEVEL>0) { pari_printf("gcharnewprec increase %d bits\n",incrprec); }
   gchar_set_prec(gc, prec);
+  nfprec = gchar_get_nfprec(gc) + incrprec;
 
   /* recompute only bnf and m */
-  gc = gcopy(gc);
   m = gcharmatnewprec_shallow(gc, &nfprec);
   if (DEBUGLEVEL>2) { pari_printf("m0*u0 recomputed ->"); outmat(m); }
   gcharmat_tinverse(gc, m, prec);
@@ -1257,7 +1260,8 @@ gcharlog_eval_raw(GEN logchi, GEN logx)
   return val;
 }
 
-/* if flag = 1 -> value in C, flag = 0 -> value in R/Z */
+/* if flag = 1 -> value in C, flag = 0 -> value in R/Z
+ * assume gc (and logchi) has enough internal precision */
   static GEN
 gchari_eval(GEN gc, GEN chi, GEN x, long flag, GEN logchi, GEN logx, GEN w, long prec)
 {
@@ -1290,6 +1294,11 @@ gchareval(GEN gc, GEN chi, GEN x, long flag, GEN logx, long prec)
 {
   pari_sp av = avma;
   GEN w2;
+  if (gchar_get_prec(gc) < prec)
+  {
+    if (DEBUGLEVEL) pari_warn(warnprec,"gchareval",prec);
+    gc = gcharnewprec(gc, prec);
+  }
   chi = gchar_internal(gc, chi, &w2);
   return gerepilecopy(av, gchari_eval(gc, chi, x, flag, NULL, logx, w2, prec));
 }
@@ -1554,6 +1563,12 @@ vecan_gchar(GEN an, long n, long prec)
   GEN BOUND = stoi(n);
   GEN gp = cgetipos(3), v = vec_ei(n, 1);
   ulong p;
+
+  if (gchar_get_prec(gc) < prec)
+  {
+    if (DEBUGLEVEL) pari_warn(warnprec,"vecan_gchar",prec);
+    gc = gcharnewprec(gc, prec);
+  }
 
   chilog = gchari_log(gc, chi, &w2);
 
