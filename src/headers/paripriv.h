@@ -941,6 +941,15 @@ GEN     taugen_n_worker(GEN t, GEN pol, GEN p4);
 char**  pari_completion(pari_rl_interface *pari_rl, char *text, int START, int END);
 char**  pari_completion_matches(pari_rl_interface *pari_rl, const char *s, long pos, long *wordpos);
 
+/* riemannsiegel.c */
+
+GEN anon_0(GEN n, GEN D);
+GEN anon_1(GEN gn, GEN u, GEN DNP);
+GEN anon_2(GEN gj, GEN u, GEN vm, GEN DKP);
+GEN anon_3(GEN gr, GEN vsq, GEN pol);
+GEN anon_4(GEN gr, GEN scalz);
+GEN fun_ga(GEN s, GEN mep);
+
 /* subcyclo.c */
 
 GEN     galoiscyclo(long n, long v);

@@ -5346,6 +5346,7 @@ GEN     zetaRS(GEN s, long par, long bitprec);
 GEN     zetahardyRS(GEN tau, long par, long bitprec);
 GEN     zetazeros(GEN range, long divz, long bitprec);
 GEN     zetazeronext(GEN T, long divz, long all, long bitprec);
+GEN     lfunRS(long D, GEN s, long lambda, long bitprec);
 
 /* rootpol.c */
 
