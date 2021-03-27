@@ -105,16 +105,15 @@ sumprimeWboth(long N, long sq, GEN s, long fl, GEN W1, GEN W2, long prec)
 /* sum_{1<=n<=N} n^s and sum_{1<=n<=N} n^{-conj(s)-1} if "both" set,
    otherwise sum_{1<=n<=N} n^s and itself. */
 static GEN
-sumpowersboth(long N, GEN s, long both, long par, long prec)
+sumpowersboth(long N, GEN s, long both, long prec)
 {
   pari_sp ltop = avma;
-  long sq = usqrt(N), n, p, precp, fl;
+  long sq = usqrt(N), n, fl;
   GEN V1 = cgetg(sq + 1, t_VEC), W1 = cgetg(sq + 1, t_VEC);
   GEN F1 = cgetg(sq + 1, t_VEC), V2 = gen_0, W2 = gen_0, F2 = gen_0;
-  GEN c2, c3, c6, c12, c123, c1234, CC, tmp;
+  GEN c2, c3, c6, c12, c123, c1234, CC, tmp, RES;
   GEN c2N = gen_0, c3N = gen_0, c6N = gen_0, c12N = gen_0;
   GEN c123N = gen_0, c1234N = gen_0, CCN = gen_0, S1 = gen_0, S2 = gen_0;
-  forprime_t TP;
 
   fl = both && gcmp(real_i(s), gneg(ghalf));
   if (N < 9)
@@ -157,44 +156,21 @@ sumpowersboth(long N, GEN s, long both, long par, long prec)
     c1234N = gadd(gel(F2, 2), gadd(c2N, c3N));
     CCN = mkvecn(6, c2N, c3N, c6N, c12N, c123N, c1234N);
   }
-  if (par)
-  {
-    GEN RES = sumprimeWboth(N, sq, s, fl, W1, W2, prec);
-    S1 = gel(RES, 1); if (fl) S2 = gel(RES, 2);
-    S1 = gadd(S1, parsum(gen_0, utoipos((N - 1) / 6), strtoclosure("parsump", 4, V1, F1, CC, mkvecsmall2(N, sq))));
-    if (fl)
-      S2 = gadd(S2, parsum(gen_0, utoipos((N - 1) / 6), strtoclosure("parsump", 4, V2, F2, CCN, mkvecsmall2(N, sq))));
-  }
-  else
-  {
-    GEN M1 = mkvecsmall2(N, sq);
-    long d;
-    precp = 1; tmp = gen_1;
-    u_forprime_init(&TP, sq + 1, N);
-    while ((p = u_forprime_next(&TP)))
-    {
-      tmp = gmul(tmp, gpow(sstoQ(p, precp), s, prec));
-      S1 = gadd(S1, gmul(gel(W1, N / p), tmp));
-      if (fl) S2 = gadd(S2, gdiv(gel(W2, N / p), gmulsg(p, gconj(tmp))));
-      precp = p;
-    }
-    for (d = 0; d <= (N - 1) / 6; d++)
-    {
-      S1 = gadd(S1, parsump(utoipos(d), V1, F1, CC, M1));
-      if (fl)
-        S2 = gadd(S2, parsump(utoipos(d), V2, F2, CCN, M1));
-    }
-  }
+  RES = sumprimeWboth(N, sq, s, fl, W1, W2, prec);
+  S1 = gel(RES, 1); if (fl) S2 = gel(RES, 2);
+  S1 = gadd(S1, parsum(gen_0, utoipos((N - 1) / 6), strtoclosure("parsump", 4, V1, F1, CC, mkvecsmall2(N, sq))));
+  if (fl)
+    S2 = gadd(S2, parsum(gen_0, utoipos((N - 1) / 6), strtoclosure("parsump", 4, V2, F2, CCN, mkvecsmall2(N, sq))));
   if (!fl) S2 = S1;
   return gerepilecopy(ltop, gprec_w(mkvec2(S1, S2), prec - 1));
 }
 
 GEN
-sumpowers(long N, GEN s, long par, long prec)
+sumpowers(long N, GEN s, long prec)
 {
   pari_sp ltop = avma;
   GEN tmp;
-  tmp = sumpowersboth(N, s, 0, par, prec);
+  tmp = sumpowersboth(N, s, 0, prec);
   return gerepilecopy(ltop, gel(tmp, 1));
 }
 
@@ -303,7 +279,7 @@ GetD(GEN p, long K, long bitprec)
 
 /* R(s) and R(1-conj(s)) */
 static GEN
-RiemannSiegel(GEN s, long par, long bitprec)
+RiemannSiegel(GEN s, long bitprec)
 {
   GEN sig = real_i(s), T = imag_i(s), D1, D2, S1 = gen_0, S2 = gen_0;
   GEN PW, VD, TE, U, a, p, bvec, VDPW, T2PI;
@@ -343,7 +319,7 @@ RiemannSiegel(GEN s, long par, long bitprec)
   if (!odd(N)) { S1 = gneg(S1); if (fl) S2 = gneg(S2); }
   if (fl < 0) { GEN S3 = S1; S1 = S2; S2 = S3; }
   if (!fl) S2 = S1;
-  return gprec_w(gadd(mkvec2(S1, S2), sumpowersboth(N, gneg(s), 1, par, prec - 1)), nbits2prec(bitprec));
+  return gprec_w(gadd(mkvec2(S1, S2), sumpowersboth(N, gneg(s), 1, prec - 1)), nbits2prec(bitprec));
 }
 
 static GEN
@@ -357,7 +333,7 @@ Getchis(GEN s, long bitprec)
 }
 
 GEN
-zetaRS(GEN s, long par, long bitprec)
+zetaRS(GEN s, long bitprec)
 {
   pari_sp ltop = avma;
   GEN chis, sig, T, z, z1, z2;
@@ -371,7 +347,7 @@ zetaRS(GEN s, long par, long bitprec)
   chis = Getchis(s, bitprec);
   if (gcmp(sig, ghalf) < 0)
   { s = gsubsg(1, gconj(s)); swi = 1; }
-  z = RiemannSiegel(s, par, bitprec);
+  z = RiemannSiegel(s, bitprec);
   if (swi) { z1 = gel(z, 2); z2 = gel(z, 1); }
   else { z1 = gel(z, 1); z2 = gel(z, 2); }
   z = gadd(z1, gmul(chis, gconj(z2)));
@@ -568,7 +544,7 @@ lfunRS(long D, GEN s, long lambda, long bitprec)
 /********************************************************************/
 
 GEN
-zetahardyRS(GEN tau, long par, long bitprec)
+zetahardyRS(GEN tau, long bitprec)
 {
   pari_sp ltop = avma;
   long prec = nbits2prec(bitprec);
@@ -576,7 +552,7 @@ zetahardyRS(GEN tau, long par, long bitprec)
   if (!gequal0(imag_i(tau)))
     pari_err_DOMAIN("zetaRShardy", "Im(tau)", "!=", gen_0, tau);
   s = gequal0(tau) ? ghalf : mkcomplex(ghalf, tau);
-  tmp = zetaRS(s, par, bitprec);
+  tmp = zetaRS(s, bitprec);
   tmp1 = gexp(gmul(gmul2n(tau, -1), gatan(gmul2n(tau, 1), prec)), prec);
   tmp0 = gpow(pi, gneg(gmul2n(s, -1)), prec);
   E = gpow(gnorm(s), ginv(stoi(8)), prec);
@@ -587,7 +563,7 @@ zetahardyRS(GEN tau, long par, long bitprec)
 static GEN
 wrap_hardy(void * _cargs, GEN t)
 {
-  return zetahardyRS(t, 1, itos(gel((GEN) _cargs, 1)));
+  return zetahardyRS(t, itos(gel((GEN) _cargs, 1)));
 }
 
 /* Search and store zeros of Hardy Z-function on critical line,
@@ -611,7 +587,7 @@ zetazeros_i(GEN range, long divz, long bitprec)
   if (gcmp(Tmax, T) < 0) return cgetg(1, t_VEC);
   if (gsigne(T) < 0) pari_err(e_MISC, "range must be nonnegative");
   T = gmax(T, stoi(14));
-  s = gsigne(zetahardyRS(T, 1, bitprec));
+  s = gsigne(zetahardyRS(T, bitprec));
   w = listinit(gtolist(cgetg(1, t_VEC)));
   T0 = T;
   if (!divz) divz = 8;
@@ -620,7 +596,7 @@ zetazeros_i(GEN range, long divz, long bitprec)
   {
     GEN gap = gdiv(num, glog(T, prec));
     T = gmin(gadd(T, gap), Tmax);
-    if (s == gsigne(zetahardyRS(T, 1, bitprec))) continue;
+    if (s == gsigne(zetahardyRS(T, bitprec))) continue;
     listput0(w, zbrent(mkvecs(bitprec), wrap_hardy, T0, T, prec), 0);
     s = -s; T0 = T;
   }
@@ -637,7 +613,7 @@ zetahardyRSderiv(GEN z, long bitprec)
   GEN eps = gpowgs(gen_2, -(bitprec >> 1)), tmp;
   long B = (3 * bitprec) >> 1, prec = nbits2prec(B);
   z = gprec_w(z, prec);
-  tmp = gmul2n(gsub(zetahardyRS(gadd(z, eps), 1, B), zetahardyRS(gsub(z, eps), 1, B)), (bitprec >> 1) - 1);
+  tmp = gmul2n(gsub(zetahardyRS(gadd(z, eps), B), zetahardyRS(gsub(z, eps), B)), (bitprec >> 1) - 1);
   return gerepileupto(ltop, tmp);
 }
 
@@ -648,7 +624,7 @@ zetahardyRSderiv2(GEN z, long bitprec)
   GEN eps = gpowgs(gen_2, -(bitprec >> 1)), tmp;
   long B = bitprec << 1, prec = nbits2prec(B);
   z = gprec_w(z, prec);
-  tmp = gmul2n(gsub(gadd(zetahardyRS(gadd(z, eps), 1, B), zetahardyRS(gsub(z, eps), 1, B)), gmul2n(zetahardyRS(z, 1, B), 1)), bitprec);
+  tmp = gmul2n(gsub(gadd(zetahardyRS(gadd(z, eps), B), zetahardyRS(gsub(z, eps), B)), gmul2n(zetahardyRS(z, B), 1)), bitprec);
   return gerepileupto(ltop, tmp);
 }
 
@@ -659,7 +635,7 @@ zetazerorefine(GEN z, long bitprec)
   GEN z0;
   long e0, e1, e2, e, n, c, j;
   z0 = bitprecision0(z, 128);
-  e0 = gexpo(zetahardyRS(z0, 1, 128)); e1 = gexpo(zetahardyRSderiv(z0, 128));
+  e0 = gexpo(zetahardyRS(z0, 128)); e1 = gexpo(zetahardyRSderiv(z0, 128));
   e2 = gexpo(zetahardyRSderiv2(z0, 128));
   e = maxss(e2 - e1, 0);
   e2 = minss(e1 - e0, 128) - e;
@@ -670,7 +646,7 @@ zetazerorefine(GEN z, long bitprec)
   for (j = 1; j <= n; j++)
   {
     c = 2 * c - e; z = bitprecision0(z, c);
-    z = gsub(z, gdiv(zetahardyRS(z, 1, c), zetahardyRSderiv(z, c)));
+    z = gsub(z, gdiv(zetahardyRS(z, c), zetahardyRSderiv(z, c)));
   }
   return gerepileupto(ltop, bitprecision0(z, bitprec));
 }
