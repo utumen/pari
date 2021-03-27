@@ -477,7 +477,7 @@ RS(long D, GEN s, long bitprec)
   a = gsqrt(gdiv(t, m2pi), prec); N = m * itos(gfloor(a));
   u = gmulsg(m, gadd(gadd(a, pol_x(0)), zeroser(0, 3*lim + 1)));
   if (D == 1) S1 = dirpowerssum(N, gneg(s), precinit);
-  else S1 = dirpowerssum0(utoipos(N), gneg(s), strtoclosure("anon0", 1, stoi(D)), precinit);
+  else S1 = dirpowerssum0(utoipos(N), gneg(s), strtoclosure("anon_0", 1, stoi(D)), precinit);
   mtsur2pi = gdiv(gmulsg(m, t), Pi2n(1, prec));
   F2 = gexp(gmul2n(gsub(mkcomplex(gen_0,t), gmul(s, glog(mtsur2pi, prec))), -1), prec);
   F3 = gexp(gneg(gmul(PiI2n(2, prec), u)), prec);
@@ -498,7 +498,7 @@ RS(long D, GEN s, long bitprec)
   tmp = gadd(tmp, gmul(sig, gadd(zx, gmul2n(gsqr(zx), -1))));
   G = gexp(tmp, prec); vecpk = gtovec(G);
   S2 = gen_0;
-  scal = gsqrt(gmul(mkcomplex(gen_1, gen_m1), gmul2n(m2pi, -1)), prec);
+  scal = gmul(mkcomplex(gen_1, gen_m1), gsqrt(gmul2n(m2pi, -1), prec));
   vsq = gpowers(ginv(scal), 3*lim);
   vecco = parvector(3*lim + 1, strtoclosure("anon_3", 2, vsq, pol));
   scalz = gmul(scal, pol_x(2));
