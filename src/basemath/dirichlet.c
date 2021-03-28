@@ -574,6 +574,199 @@ dirpowerssumfun(ulong N, GEN s, void *E, GEN (*f)(void *, ulong, long),
   }
   return gerepileupto(av, S);
 }
+
+GEN
+parsumprimeW(GEN gk, GEN gD, GEN s, GEN W, GEN Nsqprec)
+{
+  pari_sp av2;
+  GEN S, logp;
+  forprime_t T;
+  long k = itou(gk), D = itos(gD), N = Nsqprec[1], sq = Nsqprec[2], precp;
+  long STEP = Nsqprec[3], prec0 = Nsqprec[4], prec1 = Nsqprec[5], p;
+  long gp[] = {evaltyp(t_INT)|_evallg(3), evalsigne(1)|evallgefint(3),0};
+  long needlog = get_needlog(s);
+  
+  precp = 0; logp = NULL; S = gen_0;
+  u_forprime_init(&T, k * STEP + sq + 1, minss(N, (k + 1) * STEP + sq));
+  av2 = avma;
+  while ((p = u_forprime_next(&T)))
+  {
+    GEN u = gen_0;
+    long ks = kross(D, p);
+    gp[2] = p;
+    if (needlog)
+    {
+      if (!logp)
+        logp = logr_abs(utor(p, prec1));
+      else
+      { /* log p = log(precp) + 2 atanh((p - precp) / (p + precp)) */
+        ulong a = p >> 1, b = precp >> 1; /* p = 2a + 1, precp = 2b + 1 */
+        GEN z = atanhuu(a - b, a + b + 1, prec1); /* avoid overflow */
+        shiftr_inplace(z, 1); logp = addrr(logp, z);
+      }
+      if (ks)
+        u = needlog == 1? powcx(gp, logp, s, prec0) : mpexp(gmul(s, logp));
+    }
+    else { if (ks) u = gpow(gp, s, prec0); }
+    if (ks)
+    {
+      if (D != 1 && ks < 0) u = gneg(u); /* f(p) p^s */
+      S = gadd(S, gmul(gel(W, N / p), u));
+    }
+    precp = p;
+    if ((p & 0x1ff) == 1)
+    {
+      if (!logp) S = gerepileupto(av2,S);
+      else gerepileall(av2, 2, &S, &logp);
+    }
+  }
+  return gerepileupto(av2, S);
+}
+
+GEN
+parsqf(GEN gk, GEN Z, GEN VQ, GEN V, GEN P, GEN Nsqstep)
+{
+  pari_sp av2 = avma;
+  GEN v, S = gen_0, Q = gel(VQ, 1), Q2 = gel(VQ, 2);
+  GEN Q3 = gel(VQ, 3), Q6 = gel(VQ, 4);
+  long k = itos(gk), N = Nsqstep[1], sq = Nsqstep[2], step = Nsqstep[3];
+  long x1 = 1 + step * k, x2, j, lv;
+  ulong a, b, c, e, q;
+  /* beware overflow, fuse last two bins (avoid a tiny remainder) */
+  x2 = (N >= 2*step && N - 2*step >= x1)? x1 - 1 + step: N;
+  v = vecfactorsquarefreeu_coprime(x1, x2, P);
+  lv = lg(v);
+  for (j = 1; j < lv; j++)
+    if (gel(v,j))
+    {
+      ulong d = x1 - 1 + j; /* squarefree, coprime to 6 */
+      GEN t = smallfact(d, gel(v,j), sq, V), u; /* = d^s */
+      if (!t) continue;
+      /* S += d^s * Z[q] */
+      q = N / d;
+      if (q == 1) { S = gadd(S, t); continue; }
+      if (q <= sq) u = gel(Z, q);
+      else
+      {
+        a = usqrt(q); b = usqrt(q / 2); c = usqrt(q / 3); e = usqrt(q / 6);
+        u = gadd(gadd(gel(Q,a), gel(Q2,b)), gadd(gel(Q3,c), gel(Q6,e)));
+      }
+      S = gadd(S, gmul(t, u));
+    }
+  return gerepileupto(av2, S);
+}
+
+GEN
+dirpowerssumquad(ulong N, GEN s, long D, long prec)
+{
+  const ulong step = 2048;
+  pari_sp av = avma;
+  GEN P, V, W, Q, c2, Q2, Q3, Q6, S, Z, logp;
+  long gp[] = {evaltyp(t_INT)|_evallg(3), evalsigne(1)|evallgefint(3),0};
+  ulong a, b, c, e, q, n, sq;
+  long prec0, prec1, needlog;
+
+  if (!N) return gen_0;
+  if (D != 1)
+  {
+    if (N < 49)
+    {
+      V = vecpowug(N, s, prec);
+      S = gen_1;
+      for (n = 2; n <= N; n++)
+        S = gadd(S, gmulgs(gel(V,n), kross(D, n)));
+      return gerepileupto(av, Qtor(S, prec));
+    }
+  }
+  else if (N < 1000UL)
+    return gerepileupto(av, Qtor(RgV_sum(vecpowug(N, s, prec)), prec));
+  sq = usqrt(N);
+  V = cgetg(sq+1, t_VEC);
+  W = cgetg(sq+1, t_VEC);
+  Q = cgetg(sq+1, t_VEC);
+  prec1 = prec0 = prec + EXTRAPRECWORD;
+  s = gprec_w(s, prec0);
+  needlog = get_needlog(s);
+  if (needlog == 1) prec1 = powcx_prec(log2((double)N), s, prec);
+  gel(V,1) = gel(W,1) = gel(Q,1) = gen_1;
+  c2 = gpow(gen_2, s, prec0);
+  if (D != 1) c2 = gmulgs(c2, kross(D, 2));
+  gel(V,2) = c2; /* f(2) 2^s */
+  gel(W,2) = Qtor(gaddgs(c2, 1), prec0);
+  gel(Q,2) = Qtor(gaddgs(gsqr(c2), 1), prec0);
+  logp = NULL;
+  for (n = 3; n <= sq; n++)
+  {
+    GEN u = gen_0;
+    long ks = kross(D, n);
+    if (odd(n))
+    {
+      gp[2] = n;
+      if (needlog)
+      {
+        if (!logp)
+          logp = logr_abs(utor(n, prec1));
+        else
+        { /* log n = log(n-2) + 2 atanh(1 / (n - 1)) */
+          GEN z = atanhuu(1, n - 1, prec1);
+          shiftr_inplace(z, 1); logp = addrr(logp, z);
+        }
+        if (ks)
+          u = needlog == 1? powcx(gp, logp, s, prec0) : mpexp(gmul(s, logp));
+      }
+      else { if (ks) u = gpow(gp, s, prec0); }
+      if (ks < 0) u = gneg(u); /* f(n) n^s */
+    }
+    else u = gmul(c2, gel(V, n >> 1));
+    gel(V,n) = u; /* f(n) n^s */
+    gel(W,n) = gadd(gel(W,n-1), gel(V,n));       /* = sum_{i<=n} f(i)i^s */
+    gel(Q,n) = gadd(gel(Q,n-1), gsqr(gel(V,n))); /* = sum_{i<=n} f(i^2)i^2s */
+  }
+  Q2 = RgV_Rg_mul(Q, gel(V,2));
+  Q3 = RgV_Rg_mul(Q, gel(V,3));
+  Q6 = RgV_Rg_mul(Q, gel(V,6));
+  S = gen_0;
+  {
+    parfor_t iter;
+    GEN p1, gD = stoi(D);
+    long m = itos(default0("nbthreads", NULL));
+    long STEP = maxss(N / (4 * m), 1);
+    parfor_init(&iter, gen_0, utoipos((N - 1) / STEP), strtoclosure("parsumprimeW", 4, gD, s, W, mkvecsmall5(N, sq, STEP, prec0, prec1)));
+    while ((p1 = parfor_next(&iter))) S = gadd(S, gel(p1, 2));
+  }
+  P = mkvecsmall2(2, 3);
+  Z = cgetg(sq+1, t_VEC);
+  /* a,b,c,e = sqrt(q), sqrt(q/2), sqrt(q/3), sqrt(q/6)
+   * Z[q] = Q[a] + 2^s Q[b] + 3^s Q[c] + 6^s Q[e], with Q[0] = 0 */
+  gel(Z, 1) = gen_1;
+  gel(Z, 2) = gel(W, 2);
+  gel(Z, 3) = gel(W, 3);
+  gel(Z, 4) = gel(Z, 5) = gel(W,4);
+  gel(Z, 6) = gel(Z, 7) = gadd(gel(W,4), gel(V,6));
+  a = 2; b = c = e = 1;
+  for (q = 8; q <= sq; q++)
+  { /* Gray code: at most one of a,b,c,d differs (by 1) from previous value */
+    GEN z = gel(Z, q - 1);
+    ulong na, nb, nc, ne;
+    if ((na = usqrt(q)) != a)
+    { a = na; z = gadd(z, gel(V, na * na)); }
+    else if ((nb = usqrt(q / 2)) != b)
+    { b = nb; z = gadd(z, gel(V, 2 * nb * nb)); }
+    else if ((nc = usqrt(q / 3)) != c)
+    { c = nc; z = gadd(z, gel(V, 3 * nc * nc)); }
+    else if ((ne = usqrt(q / 6)) != e)
+    { e = ne; z = gadd(z, gel(V, 6 * ne * ne)); }
+    gel(Z,q) = z;
+  }
+  {
+    parfor_t iter;
+    GEN p1;
+    parfor_init(&iter, gen_0, utoipos((N - 1) / step - 1), strtoclosure("parsqf", 5, Z, mkvec4(Q, Q2, Q3, Q6), V, P, mkvecsmall3(N, sq, step)));
+    while ((p1 = parfor_next(&iter))) S = gadd(S, gel(p1, 2));
+  }
+  return gerepileupto(av, S);
+}
+
 GEN
 dirpowerssum(ulong N, GEN s, long prec)
 { return dirpowerssumfun(N, s, NULL, NULL, prec); }
