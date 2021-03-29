@@ -948,7 +948,8 @@ GEN anon_1(GEN gn, GEN u, GEN DNP);
 GEN anon_2(GEN gj, GEN u, GEN vm, GEN DKP);
 GEN anon_3(GEN gr, GEN vsq, GEN pol);
 GEN anon_4(GEN gr, GEN scalz);
-GEN fun_ga(GEN s, GEN mep);
+GEN parsumprimeW(GEN gk, GEN gD, GEN s, GEN W, GEN Nsqprec);
+GEN parsqf(GEN gk, GEN Z, GEN VQ, GEN V, GEN P, GEN Nsqstep);
 
 /* subcyclo.c */
 
