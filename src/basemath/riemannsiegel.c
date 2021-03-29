@@ -486,7 +486,7 @@ dirpowerssumquad_i(long D, ulong N, GEN s, long both, long prec)
     parfor_t iter;
     GEN p1, vQ1 = mkvec4(Q1, Q2, Q3, Q6), vQ2 = gen_0;
     if (fl) vQ2 = mkvec4(QN, Q2N, Q3N, Q6N);
-    parfor_init(&iter, gen_0, utoipos((N - 1) / step - 1), strtoclosure("parsqfboth", 5, mkvec2(Z1, Z2), mkvec2(vQ1, vQ2), mkvec2(V1, V2), P, mkvecsmall3(N, sq, step)));
+    parfor_init(&iter, gen_0, utoipos(maxss(0, (N - 1) / step - 1)), strtoclosure("parsqfboth", 5, mkvec2(Z1, Z2), mkvec2(vQ1, vQ2), mkvec2(V1, V2), P, mkvecsmall3(N, sq, step)));
     while ((p1 = parfor_next(&iter))) RES = gadd(RES, gel(p1, 2));
   }
   return gerepileupto(av, RES);
