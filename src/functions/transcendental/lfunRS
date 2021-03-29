@@ -1,0 +1,60 @@
+Function: lfunRS
+Section: transcendental
+C-Name: lfunRS
+Prototype: LGD0,L,b
+Help: lfunRS(D,s,{lam=0}): Dirichlet L-function of quadratic discriminant
+ D at complex s for large imaginary part using the Riemann-Siegel formula.
+ If lam=1, return the completed Lambda function instead.
+Doc: For $s$ a complex number and $D$ a fundamental discriminant,
+ compute the corresponding $L$-function $L(s)=\sum_{n\ge1}(D/n)n^{-s}$
+ using the \idx{Riemann--Siegel} formula. If \kbd{lam=1}, return the
+ completed $\Lambda$-function instead.
+
+Function: anon_0
+Section: transcendental
+C-Name: anon_0
+Prototype: GG
+Help: anon_0(n, D): auxiliary.
+Doc: auxiliary
+
+Function: anon_1
+Section: transcendental
+C-Name: anon_1
+Prototype: GGG
+Help: anon_1(gn, u, DNP): auxiliary.
+Doc: auxiliary
+
+Function: anon_2
+Section: transcendental
+C-Name: anon_2
+Prototype: GGGG
+Help: anon_2(gj, u, vm, DKP): auxiliary.
+Doc: auxiliary
+
+Function: anon_3
+Section: transcendental
+C-Name: anon_3
+Prototype: GGG
+Help: anon_3(gr, vsq, pol): auxiliary.
+Doc: auxiliary
+
+Function: anon_4
+Section: transcendental
+C-Name: anon_4
+Prototype: GG
+Help: anon_4(gr, scalz): auxiliary.
+Doc: auxiliary
+
+Function: parsumprimeWbothnew
+Section: transcendental
+C-Name: parsumprimeWbothnew
+Prototype: GGGGG
+Help: parsumprimeWbothnew(gk, s, W1, W2, Nsqprec): auxiliary.
+Doc: auxiliary
+
+Function: parsqfboth
+Section: transcendental
+C-Name: parsqfboth
+Prototype: GGGGGG
+Help: parsqfboth(gk, vZ, vVQ, vV, P, Nsqstep): auxiliary.
+Doc: auxiliary
