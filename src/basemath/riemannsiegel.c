@@ -354,7 +354,7 @@ dirpowerssumquad_i(long D, ulong N, GEN s, long both, long prec)
       else return mkvec2(tmp, tmp);
     }
   }
-  else if (N < 1000UL)
+  else if (N < 10000UL)
   {
     GEN vg = vecpowug(N, s, prec);
     long n;
@@ -435,11 +435,11 @@ dirpowerssumquad_i(long D, ulong N, GEN s, long both, long prec)
   Q6 = RgV_Rg_mul(Q1, gel(V1,6));
   if (fl)
   {
-    Q2 = RgV_Rg_mul(QN, gel(V2,2));
-    Q3 = RgV_Rg_mul(QN, gel(V2,3));
-    Q6 = RgV_Rg_mul(QN, gel(V2,6));
+    Q2N = RgV_Rg_mul(QN, gel(V2,2));
+    Q3N = RgV_Rg_mul(QN, gel(V2,3));
+    Q6N = RgV_Rg_mul(QN, gel(V2,6));
   }
-  S1 = S2 = gen_0; RES = mkvec2(S1, S2);
+  S1 = S2 = real_0(prec0); RES = mkvec2(S1, S2);
   {
     parfor_t iter;
     GEN p1;
