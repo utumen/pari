@@ -466,7 +466,6 @@ RiemannSiegel(GEN s, long bitprec)
   if (!odd(N)) { S1 = gneg(S1); if (fl) S2 = gneg(S2); }
   if (fl < 0) { GEN S3 = S1; S1 = S2; S2 = S3; }
   if (!fl) S2 = S1;
-  /*  return gprec_w(gadd(mkvec2(S1, S2), sumpowersboth(1, N, gneg(s), 1, prec - 1)), nbits2prec(bitprec)); */
   return gprec_w(gadd(mkvec2(S1, S2), dirpowerssumquad_i(1, N, gneg(s), 1, prec - 1)), nbits2prec(bitprec));
 }
 
@@ -583,54 +582,14 @@ anon_4(GEN gr, GEN scalz)
 }
 
 static GEN
-RS(long D, GEN s, long bitprec)
+finbou(GEN vecpk, GEN vsq, GEN vecco, GEN vecher, GEN a, GEN F2, long lim, long bitprec)
 {
-  GEN sig, t, a, u, m2pi, S1, S2, T1, T2, F2, F3, pol;
-  GEN G, vecpk, scal, vecco, vecher, vt1, vt2, vsq, vm, zx;
-  GEN mtsur2pi, tmp, q, scalz;
-  long NEWB, m = labs(D), N, ekeep, lim, kinit, ef2, j, k;
-  long prec, precinit = nbits2prec(bitprec + 32);
-  double dlim;
-  dlim = 2*bitprec*log(2.)/log(gtodouble(imag_i(s))/(2*M_PI*m));
-  dlim += dlim > 6 ? 3*log(dlim) : 1;
-  lim = (long)ceil(dlim);
-  NEWB = bitprec + 32 + (long)ceil(3*dlim*log(dlim));
-  prec = nbits2prec(NEWB);
-  s = bitprecision0(s, NEWB); sig = real_i(s); t = imag_i(s);
-  m2pi = mulsr(m, Pi2n(1, prec));
-  a = gsqrt(gdiv(t, m2pi), prec); N = m * itos(gfloor(a));
-  u = gmulsg(m, gadd(gadd(a, pol_x(0)), zeroser(0, 3*lim + 1)));
-  S1 = dirpowerssumquad(D, N, gneg(s), precinit);
-  mtsur2pi = gdiv(gmulsg(m, t), Pi2n(1, prec));
-  F2 = gexp(gmul2n(gsub(mkcomplex(gen_0,t), gmul(s, glog(mtsur2pi, prec))), -1), prec);
-  F3 = gexp(gneg(gmul(PiI2n(2, prec), u)), prec);
-  F3 = ginv(m&1L? gaddsg(1, F3):gsubsg(1, F3));
-  if (N&1L) F3 = gneg(F3);
-  vt1 = parvector(m, strtoclosure("anon_1", 2, u, mkvecsmall3(D, N, prec)));
-  T1 = gmul(F3, vecsum(vt1));
-  kinit = m&1L ? 1 : 2;
-  vm = grootsof1(2*m, prec);
-  vt2 = parvector(m, strtoclosure("anon_2", 3, u, vm, mkvecsmall3(D, kinit, prec)));
-  T2 = gdivgs(gmul(vecsum(vt2), gen_I()), 8*m);
-  pol = gadd(T1, T2);
-  zx = gneg(gmul(pol_x(0), pol_x(2))); tmp = zeroser(0, lim + 3);
-  q = gsqr(zx);
-  for (j = 3; j <= lim + 2; j++)
-  { q = gmul(q, zx); tmp = gadd(tmp, gdivgs(q, j)); }
-  tmp = gmul(gadd(sig, gdiv(gmul(m2pi, gen_I()), gsqr(pol_x(0)))), tmp);
-  tmp = gadd(tmp, gmul(sig, gadd(zx, gmul2n(gsqr(zx), -1))));
-  G = gexp(tmp, prec); vecpk = gtovec(G);
-  S2 = gen_0;
-  scal = gmul(mkcomplex(gen_1, gen_m1), gsqrt(gmul2n(m2pi, -1), prec));
-  vsq = gpowers(ginv(scal), 3*lim);
-  vecco = parvector(3*lim + 1, strtoclosure("anon_3", 2, vsq, pol));
-  scalz = gmul(scal, pol_x(2));
-  vecher = parvector(3*lim + 1, strtoclosure("anon_4", 1, scalz));
-  ekeep = 1000*bitprec; ef2 = bitprec + gexpo(F2);
+  GEN S2 = gen_0;
+  long ekeep = 1000*bitprec, ef2 = bitprec + gexpo(F2), k;
   for (k = 0; k < lim; k++)
   {
     GEN pk = gel(vecpk, k + 1), Ck = gen_0, Ckdiv;
-    long e;
+    long e, j;
     for (j = 0; j <= (3*k) >> 1; j++)
     {
       long jc = 3*k - 2*j;
@@ -644,11 +603,11 @@ RS(long D, GEN s, long bitprec)
     {
       if (ekeep > 3*bitprec >> 2)
       {
-        pari_printf("%ld bits lost\n", ekeep);
+        pari_printf("more than %ld bits lost\n", ekeep);
         pari_err(e_MISC, "imag(s) too small for Riemann-Siegel");
       }
       if (ekeep > 5)
-        pari_printf("warning 1: %ld bits lost", ekeep);
+        pari_printf("warning 1: more than %ld bits lost", ekeep);
       break;
     }
     else ekeep = e;
@@ -656,10 +615,70 @@ RS(long D, GEN s, long bitprec)
     if (k == lim - 1)
     {
       if (ekeep > 5)
-        pari_printf("warning 2: %ld bits lost", ekeep);
+        pari_printf("warning 2: more than %ld bits lost", ekeep);
     }
   }
-  return gadd(S1, gmul(F2, S2));
+  return gmul(F2, S2);
+}
+
+static GEN
+RS(long D, GEN s, long bitprec)
+{
+  GEN sig = real_i(s), t, a, u, m2pi, S1, T1, T2, F2, F3, pol;
+  GEN G, vecpk, scal, vecco, vecher, vt1, vt2, vsq, vm, zx;
+  GEN mtsur2pi, tmp, tmp0, q, scalz;
+  GEN sN = gen_0, sigN = gen_0, S1N = gen_0, F2N = gen_0;
+  GEN GN = gen_0, vecpkN = gen_0;
+  long NEWB, m = labs(D), N, lim, kinit, j;
+  long prec, precinit = nbits2prec(bitprec + 32), fl = gcmp(sig, ghalf);
+  double dlim;
+  dlim = 2*bitprec*log(2.)/log(gtodouble(imag_i(s))/(2*M_PI*m));
+  dlim += dlim > 6 ? 3*log(dlim) : 1;
+  lim = (long)ceil(dlim);
+  NEWB = bitprec + 32 + (long)ceil(3*dlim*log(dlim));
+  prec = nbits2prec(NEWB);
+  s = bitprecision0(s, NEWB); sig = real_i(s); t = imag_i(s);
+  if (fl < 0) sig = gsubsg(1, sig);
+  if (fl) { sigN = gsubsg(1, sig); sN = mkcomplex(sigN, t); }
+  m2pi = mulsr(m, Pi2n(1, prec));
+  a = gsqrt(gdiv(t, m2pi), prec); N = m * itos(gfloor(a));
+  u = gmulsg(m, gadd(gadd(a, pol_x(0)), zeroser(0, 3*lim + 1)));
+  mtsur2pi = gdiv(gmulsg(m, t), Pi2n(1, prec));
+  F2 = gexp(gmul2n(gsub(mkcomplex(gen_0, t), gmul(s, glog(mtsur2pi, prec))), -1), prec);
+  if (fl) F2N = gexp(gmul2n(gsub(mkcomplex(gen_0, t), gmul(sN, glog(mtsur2pi, prec))), -1), prec);
+  F3 = gexp(gneg(gmul(PiI2n(2, prec), u)), prec);
+  F3 = ginv(m&1L? gaddsg(1, F3):gsubsg(1, F3));
+  if (N&1L) F3 = gneg(F3);
+  vt1 = parvector(m, strtoclosure("anon_1", 2, u, mkvecsmall3(D, N, prec)));
+  T1 = gmul(F3, vecsum(vt1));
+  kinit = m&1L ? 1 : 2;
+  vm = grootsof1(2*m, prec);
+  vt2 = parvector(m, strtoclosure("anon_2", 3, u, vm, mkvecsmall3(D, kinit, prec)));
+  T2 = gdivgs(gmul(vecsum(vt2), gen_I()), 8*m);
+  pol = gadd(T1, T2);
+  zx = gneg(gmul(pol_x(0), pol_x(2))); tmp0 = zeroser(0, lim + 3);
+  q = gsqr(zx);
+  for (j = 3; j <= lim + 2; j++)
+  { q = gmul(q, zx); tmp0 = gadd(tmp0, gdivgs(q, j)); }
+  tmp = gmul(gadd(sig, gdiv(gmul(m2pi, gen_I()), gsqr(pol_x(0)))), tmp0);
+  tmp = gadd(tmp, gmul(sig, gadd(zx, gmul2n(gsqr(zx), -1))));
+  G = gexp(tmp, prec); vecpk = gtovec(G);
+  if (fl)
+  {
+    tmp = gmul(gadd(sigN, gdiv(gmul(m2pi, gen_I()), gsqr(pol_x(0)))), tmp0);
+    tmp = gadd(tmp, gmul(sigN, gadd(zx, gmul2n(gsqr(zx), -1))));
+    GN = gexp(tmp, prec); vecpkN = gtovec(GN);
+  }
+  scal = gmul(mkcomplex(gen_1, gen_m1), gsqrt(gmul2n(m2pi, -1), prec));
+  vsq = gpowers(ginv(scal), 3*lim);
+  vecco = parvector(3*lim + 1, strtoclosure("anon_3", 2, vsq, pol));
+  scalz = gmul(scal, pol_x(2));
+  vecher = parvector(3*lim + 1, strtoclosure("anon_4", 1, scalz));
+  S1 = finbou(vecpk, vsq, vecco, vecher, a, F2, lim, bitprec);
+  if (fl) S1N = finbou(vecpkN, vsq, vecco, vecher, a, F2N, lim, bitprec);
+  if (fl < 0) { GEN S3 = S1; S1 = S1N; S1N = S3; }
+  if (!fl) S1N = S1;
+  return gadd(mkvec2(S1, S1N), dirpowerssumquad_i(D, N, gneg(s), 1, precinit));
 }
 
 static GEN
@@ -669,18 +688,42 @@ gafac(GEN s, long m, long e, long prec)
   return gmul(tmp, ggamma(gmul2n(gaddgs(s, e), -1), prec));
 }
 
+static GEN
+Getchism(GEN s, long m, long e, long bitprec)
+{
+  double T = gtodouble(imag_i(s));
+  long prec = nbits2prec(bitprec + (long)(log(T * (log(T) - 1)) / LOG2));
+  GEN S;
+  S = gsub(glngamma(gmul2n(gsubsg(1 + e, s), -1), prec), glngamma(gmul2n(gaddsg(e, s), -1), prec));
+  S = gadd(S, gmul(gsub(s, ghalf), glog(gdivgs(mppi(prec), m), prec)));
+  return gexp(S, prec);
+}
+
 GEN
 lfunRS(long D, GEN s, long lambda, long bitprec)
 {
   pari_sp ltop = avma;
   long m = labs(D), e = D > 0 ? 0 : 1, prec = nbits2prec(bitprec);
-  GEN R, RC, fa, gas;
-  gas = gafac(s, m, e, prec);
-  fa = gdiv(gafac(gsubsg(1, s), m, e, prec), gas);
+  GEN chis, sig, T, R, z1, z2;
+  long conj, swi = 0, ts = typ(s);
+
+  sig = real_i(s); T = imag_i(s); conj = gsigne(T) < 0;
+  if (!is_real_t(ts) && ts != t_COMPLEX)
+  {
+    if (D == 1) return gzeta(s, prec);
+    else pari_err_IMPL("lfunRS for non complex");
+  }
+  if (gcmpgs(gabs(T, prec), 12 * bitprec) < 0)
+    return lfun(stoi(D), s, bitprec);
+  if (conj) { s = gconj(s); T = gneg(T); }
+  chis = Getchism(s, m, e, bitprec);
+  if (gcmp(sig, ghalf) < 0)
+  { s = gsubsg(1, gconj(s)); swi = 1; }
   R = RS(D, s, bitprec);
-  RC = gequal(real_i(s), ghalf) ? R : RS(D, gsubsg(1, gconj(s)), bitprec);
-  R = gadd(R, gmul(fa, gconj(RC)));
-  if (lambda) R = gmul(R, gas);
+  if (swi) { z1 = gel(R, 2); z2 = gel(R, 1); }
+  else { z1 = gel(R, 1); z2 = gel(R, 2); }
+  R = gadd(z1, gmul(chis, gconj(z2)));
+  if (lambda) R = gmul(R, gafac(s, m, e, prec));
   return gerepileupto(ltop, R);
 }
 
