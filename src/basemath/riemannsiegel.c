@@ -359,7 +359,7 @@ static long
 FindK(GEN sig, GEN T, long bitprec)
 {
   double A = log(1.73 * gtodouble(T)), Bp = bitprec * LOG2;
-  return (((long)ceil(Bp / (A - log(Bp / A)))) << 1) + 1 + gexpo(sig);
+  return (((long)ceil(Bp / (A - log(Bp / A)))) << 1) + 1 + maxss(gexpo(sig), 0);
 }
 
 static long
