@@ -7,18 +7,3 @@ Help: zetaRS(s): Riemann zeta function at complex s for large
 Doc: For $s \neq 1$ a complex number, Riemann's zeta
  function \sidx{Riemann zeta-function} $\zeta(s)=\sum_{n\ge1}n^{-s}$,
  computed using the \idx{Riemann--Siegel} formula.
-
-Function: parsump
-Section: number_theoretical
-C-Name: parsump
-Prototype: GGGGG
-Help: parsump(m, V, F, CC, sm): auxiliary.
-Doc: auxiliary
-
-Function: parsumprimeWboth
-Section: number_theoretical
-C-Name: parsumprimeWboth
-Prototype: GGGGG
-Help: parsumprimeWboth(gk, s, W1, W2, Nsqprec): auxiliary.
-Doc: auxiliary
-
