@@ -4,7 +4,7 @@
 
 WARN = 1;
 
-/* install(gsincos,"vG&&p"); */
+install(gsincos,"vG&&p");
 
 cot4(x,k,m)=
 { my(s,c);
@@ -23,11 +23,11 @@ RS(D, s, prec = 0) =
 {
   my(B = getlocalbitprec(), NEWB, sig, t, m = abs(D), a, N, u, m2pi);
   my(S1, S2, T1, T2, F2, F3, pol, G, vecpk, scal, ekeep, kinit);
-  my(vecco, vecher, vt1, vt2, ef2, vsq, vm);
+  my(vecco, vecher, vt1, vt2, ef2, vsq, vm, lim);
   localbitprec(32);
   lim = 1 + max(2,ceil(2*B*log(2)/log(imag(s)/(2*Pi*m))));
   if (prec, NEWB = prec, NEWB = B + 3 * lim * log(lim) + 32);
-  print("NEWB = ", NEWB);
+/*  print("NEWB = ", NEWB); */
   localbitprec(NEWB); s = bitprecision(s, NEWB);
   sig = real(s); t = imag(s);
   m2pi = 2*Pi*m; a = sqrt(t / m2pi); N = m*floor(a);
@@ -65,10 +65,10 @@ RS(D, s, prec = 0) =
         print("warning 2: ", ekeep, " bits lost")));
   );
   localbitprec(B + 32);
-/*  S1 = if(D == 1, dirpowerssum(N, -s),
+  S1 = if(D == 1, dirpowerssum(N, -s),
            dirpowerssum(N, -s, n -> kronecker(D, n))); 
-           return (S1+F2*S2); */
-  return (F2*S2);
+  return (S1+F2*S2);
+/*  return (F2*S2); */
 }
 
 lfunRS(D, s, lambda = 0) =
@@ -83,7 +83,8 @@ lfunRS(D, s, lambda = 0) =
 lfunhardyRS(D, t) =
 {
   my(e = if (D > 0, 0, 1), E = (e - 1/2)/4, z = 1/2 + I*t);
-  return (exp((t/2) * atan(2*t)) / norm(z)^E * real(lfunRS(D, z, 1)));
+  my(m = abs(D), tmp = (z/2)*log(m/Pi)+lngamma((z+e)/2));
+  return (exp((t/2)*atan(2*t)-E*log(norm(z))+real(tmp))*real(exp(I*imag(tmp))*lfunRS(D, z)));
 }
 
 lfunzerosRS(D, Tmin, Tmax, divz = 8) =
