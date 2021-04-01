@@ -606,16 +606,16 @@ finbou(GEN vecpk, GEN vsq, GEN vecco, GEN vecher, GEN a, GEN F2, long lim, int W
         pari_printf("more than %ld bits lost\n", ekeep);
         pari_err(e_MISC, "imag(s) too small for Riemann-Siegel");
       }
-      if (WARN && ekeep > 5)
-        pari_printf("warning 1: more than %ld bits lost", ekeep);
+      if (WARN && minss(e, ekeep) > 5)
+        pari_printf("warning 1: more than %ld bits lost", minss(e, ekeep));
       break;
     }
     else ekeep = e;
     S2 = gadd(S2, Ckdiv);
     if (k == lim - 1)
     {
-      if (WARN && ekeep > 5)
-        pari_printf("warning 2: more than %ld bits lost", ekeep);
+      if (WARN && minss(e, ekeep) > 5)
+        pari_printf("warning 2: more than %ld bits lost", minss(e, ekeep));
     }
   }
   return gmul(F2, S2);

@@ -2,7 +2,7 @@ Function: lfunhardyRS
 Section: transcendental
 C-Name: lfunhardyRS
 Prototype: LGD1,L,b
-Help: lfunhardyRS(D,{WARN=1},t): Hardy function corresponding to the
+Help: lfunhardyRS(D,t,{WARN=1}): Hardy function corresponding to the
  Dirichlet L-function of D at 1/2+it using the Riemann--Siegel formula.
 Doc: Hardy function corresponding to the Dirichlet $L$-function of $D$ at
  $1/2+it$ using the Riemann--Siegel formula. If \kbd{WARN} is set, output
