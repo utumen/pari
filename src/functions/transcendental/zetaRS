@@ -1,9 +1,0 @@
-Function: zetaRS
-Section: transcendental
-C-Name: zetaRS
-Prototype: Gb
-Help: zetaRS(s): Riemann zeta function at complex s for large
- imaginary part using the Riemann-Siegel formula.
-Doc: For $s \neq 1$ a complex number, Riemann's zeta
- function \sidx{Riemann zeta-function} $\zeta(s)=\sum_{n\ge1}n^{-s}$,
- computed using the \idx{Riemann--Siegel} formula.

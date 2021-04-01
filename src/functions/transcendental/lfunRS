@@ -1,14 +1,14 @@
 Function: lfunRS
 Section: transcendental
 C-Name: lfunRS
-Prototype: LGD0,L,b
-Help: lfunRS(D,s,{lam=0}): Dirichlet L-function of quadratic discriminant
+Prototype: LGD1,L,b
+Help: lfunRS(D,{WARN=1},s): Dirichlet L-function of quadratic discriminant
  D at complex s for large imaginary part using the Riemann-Siegel formula.
- If lam=1, return the completed Lambda function instead.
 Doc: For $s$ a complex number and $D$ a fundamental discriminant,
  compute the corresponding $L$-function $L(s)=\sum_{n\ge1}(D/n)n^{-s}$
- using the \idx{Riemann--Siegel} formula. If \kbd{lam=1}, return the
- completed $\Lambda$-function instead.
+ using the \idx{Riemann--Siegel} formula. If \kbd{WARN} is set, output
+ a warning when one knows for certain that accuracy is lost (which of
+ course may also happen otherwise).
 
 Function: anon_0
 Section: transcendental
