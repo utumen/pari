@@ -2,7 +2,7 @@ Function: lfunRS
 Section: transcendental
 C-Name: lfunRS
 Prototype: LGD1,L,b
-Help: lfunRS(D,{WARN=1},s): Dirichlet L-function of quadratic discriminant
+Help: lfunRS(D,s,{WARN=1}): Dirichlet L-function of quadratic discriminant
  D at complex s for large imaginary part using the Riemann-Siegel formula.
 Doc: For $s$ a complex number and $D$ a fundamental discriminant,
  compute the corresponding $L$-function $L(s)=\sum_{n\ge1}(D/n)n^{-s}$
