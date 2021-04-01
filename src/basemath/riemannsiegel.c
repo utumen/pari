@@ -635,7 +635,7 @@ RS(long D, GEN s, int WARN, long bitprec)
   dlim = 2*bitprec*log(2.)/log(gtodouble(imag_i(s))/(2*M_PI*m));
   dlim += dlim > 6 ? 3*log(dlim) : 1;
   lim = (long)ceil(dlim);
-  NEWB = bitprec + 32 + (long)ceil(3*dlim*log(dlim));
+  NEWB = bitprec + 32 + (long)ceil(2*dlim*log(dlim));
   prec = nbits2prec(NEWB);
   s = bitprecision0(s, NEWB); sig = real_i(s); t = imag_i(s);
   if (fl < 0) sig = gsubsg(1, sig);
