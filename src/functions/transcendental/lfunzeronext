@@ -1,0 +1,11 @@
+Function: lfunzeronext
+Section: transcendental
+C-Name: lfunzeronext
+Prototype: LGD8,L,D0,L,b
+Help: lfunzeronext(D,T,{divz=8},{all=0}): find imaginary part of the zero of
+ L(D,s) on the critical line with smallest imaginary part greater than T,
+ using the same algorithm as lfunzerosRS.
+Doc: find imaginary part of the zero of $L(D,s)$ on the critical line with
+ smallest imaginary part greater than $T$, using the same algorithm as
+ \kbd{lfunzerosRS}. If \kbd{all} is set, output the vector of imaginary parts
+ of zeros found, which may contain more than one.

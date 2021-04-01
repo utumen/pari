@@ -19,15 +19,14 @@ mygauss(D, k, vm) =
   return(if(exponent(R)<-30,0,R));
 }
 
-RS(D, s, prec = 0) =
+RS(D, s, newprec = 0) =
 {
   my(B = getlocalbitprec(), NEWB, sig, t, m = abs(D), a, N, u, m2pi);
   my(S1, S2, T1, T2, F2, F3, pol, G, vecpk, scal, ekeep, kinit);
   my(vecco, vecher, vt1, vt2, ef2, vsq, vm, lim);
   localbitprec(32);
   lim = 1 + max(2,ceil(2*B*log(2)/log(imag(s)/(2*Pi*m))));
-  if (prec, NEWB = prec, NEWB = B + 3 * lim * log(lim) + 32);
-/*  print("NEWB = ", NEWB); */
+  if (newprec, NEWB = newprec, NEWB = B + 3 * lim * log(lim) + 32);
   localbitprec(NEWB); s = bitprecision(s, NEWB);
   sig = real(s); t = imag(s);
   m2pi = 2*Pi*m; a = sqrt(t / m2pi); N = m*floor(a);
@@ -68,16 +67,15 @@ RS(D, s, prec = 0) =
   S1 = if(D == 1, dirpowerssum(N, -s),
            dirpowerssum(N, -s, n -> kronecker(D, n))); 
   return (S1+F2*S2);
-/*  return (F2*S2); */
 }
 
-lfunRS(D, s, lambda = 0) =
+lfunRS(D, s) =
 { 
   my(m = abs(D), e = if (D > 0, 0, 1), ga, R, fa);
   ga = (s -> (m/Pi)^(s/2)*gamma((s+e)/2));
   fa = ga(1-s)/ga(s); R = RS(D, s);
   R = R + fa*conj(if(real(s)!=1/2,RS(D,1-conj(s)),R));
-  return (if (lambda, R * ga(s), R));
+  return (R);
 }
 
 lfunhardyRS(D, t) =
