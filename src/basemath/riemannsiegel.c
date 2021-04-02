@@ -594,7 +594,7 @@ _Ck_worker(GEN gj, GEN vecpk, GEN vsq, GEN veccoher, GEN veca)
 }
 
 static GEN
-finbou(GEN vecpk, GEN vsq, GEN veccoher, GEN veca, GEN F2, long lim, int WARN, long bitprec)
+finbou(GEN vecpk, GEN vsq, GEN veccoher, GEN veca, GEN F2, long lim, int WARN, long NEWB, long bitprec)
 {
   GEN S2 = gen_0, vck;
   long ekeep = 1000*bitprec, ef2 = bitprec + gexpo(F2), e, k;
@@ -602,44 +602,47 @@ finbou(GEN vecpk, GEN vsq, GEN veccoher, GEN veca, GEN F2, long lim, int WARN, l
   for (k = 0; k < lim; k++)
   {
     GEN Ckdiv = gel(vck, k + 1);
+    long emin;
     e = gexpo(Ckdiv) + ef2;
     if ((k >= 3 && e > ekeep) || e < -5)
     {
       if (ekeep > 3*bitprec >> 2)
+        pari_err(e_MISC, "%ld bits lost, imag(s) too small for Riemann-Siegel", ekeep);
+      emin = minss(e, ekeep);
+      if (WARN && emin > 5)
       {
-        pari_printf("more than %ld bits lost\n", ekeep);
-        pari_err(e_MISC, "imag(s) too small for Riemann-Siegel");
+        long need = (emin * lim) / (bitprec - emin) + 1;
+        pari_warn(warner, "insufficient number of terms, lim = %ld, %ld bits lost,\nwould need %ld more terms", lim, emin, need);
       }
-      if (WARN && minss(e, ekeep) > 5)
-        pari_printf("warning 1: more than %ld bits lost", minss(e, ekeep));
       break;
     }
     else ekeep = e;
     S2 = gadd(S2, Ckdiv);
     if (k == lim - 1)
     {
-      if (WARN && minss(e, ekeep) > 5)
-        pari_printf("warning 2: more than %ld bits lost", minss(e, ekeep));
+      emin = minss(e, ekeep);
+      if (WARN && emin > 5)
+        pari_warn(warner, "insufficient accuracy, NEWB = %ld, %ld bits lost", NEWB, emin);
     }
   }
   return gmul(F2, S2);
 }
 
 static GEN
-RS(long D, GEN s, int WARN, long bitprec)
+RiemannSiegelchar(long D, GEN s, int WARN, long bitprec)
 {
   GEN sig = real_i(s), t, a, u, m2pi, S1, T1, T2, F2, F3, pol;
   GEN G, vecpk, scal, veccoher, vt1, vt2, vsq, vm, zx;
   GEN mtsur2pi, tmp, tmp0, q, scalz, veca;
   GEN sN = gen_0, sigN = gen_0, S1N = gen_0, F2N = gen_0;
   GEN GN = gen_0, vecpkN = gen_0;
-  long NEWB, m = labs(D), N, lim, kinit, j;
+  long NEWB = bitprec, m = labs(D), N, lim, kinit, j;
   long prec, precinit = nbits2prec(bitprec + 32), fl = gcmp(sig, ghalf);
-  double dlim;
-  dlim = 1 + ceil(2*bitprec*log(2.)/log(gtodouble(imag_i(s))/(2*M_PI*m)));
-  /*  dlim += dlim > 6 ? 3*log(dlim) : 1; */
-  lim = maxss(3, (long)dlim);
-  NEWB = bitprec + 32 + (long)ceil(2*dlim*log(dlim));
+  double ls = 2*log(2.)/log(gtodouble(imag_i(s))/(2*M_PI*m));
+  double dlim = 1 + ceil(ls*NEWB);
+  lim = maxss(3, (long)ceil(dlim));
+  if (WARN != 1) lim += WARN;
+  NEWB += 32 + (long)ceil(2.*lim*log(lim));
   prec = nbits2prec(NEWB);
   s = bitprecision0(s, NEWB); sig = real_i(s); t = imag_i(s);
   if (fl < 0) sig = gsubsg(1, sig);
@@ -678,8 +681,8 @@ RS(long D, GEN s, int WARN, long bitprec)
   scalz = gmul(scal, pol_x(2));
   veccoher = parvector(3*lim + 1, strtoclosure("_hermite_worker", 3, vsq, scalz, pol));
   veca = gpowers(ginv(a), lim - 1);
-  S1 = finbou(vecpk, vsq, veccoher, veca, F2, lim, WARN, bitprec);
-  if (fl) S1N = finbou(vecpkN, vsq, veccoher, veca, F2N, lim, WARN, bitprec);
+  S1 = finbou(vecpk, vsq, veccoher, veca, F2, lim, WARN, NEWB, bitprec);
+  if (fl) S1N = finbou(vecpkN, vsq, veccoher, veca, F2N, lim, WARN, NEWB, bitprec);
   if (fl < 0) { GEN S3 = S1; S1 = S1N; S1N = S3; }
   if (!fl) S1N = S1;
   return gadd(mkvec2(S1, S1N), dirpowerssumquad_i(D, N, gneg(s), 1, precinit));
@@ -713,13 +716,13 @@ lfunRS(long D, GEN s, int WARN, long bitprec)
     if (D == 1) return gzeta(s, prec);
     else pari_err_IMPL("lfunRS for non complex");
   }
-  if (gcmpgs(gabs(T, prec), 12 * bitprec) < 0)
-    return lfun(stoi(D), s, bitprec);
+  if (gcmpgs(gabs(T, prec), 12 * itos(sqrtint(stoi(m))) * bitprec) < 0)
+    return D == 1 ? gzeta(s, prec) : lfun(stoi(D), s, bitprec);
   if (conj) { s = gconj(s); T = gneg(T); }
   chis = Getchism(s, m, e, bitprec);
   if (gcmp(sig, ghalf) < 0)
   { s = gsubsg(1, gconj(s)); swi = 1; }
-  R = RS(D, s, WARN, bitprec);
+  R = RiemannSiegelchar(D, s, WARN, bitprec);
   if (swi) { z1 = gel(R, 2); z2 = gel(R, 1); }
   else { z1 = gel(R, 1); z2 = gel(R, 2); }
   return gerepileupto(ltop, gadd(z1, gmul(chis, gconj(z2))));
