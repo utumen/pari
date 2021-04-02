@@ -134,7 +134,7 @@ struct fingerprint
 struct qfauto
 {
   long dim;
-  GEN F, U, V, W, v;
+  GEN C, F, U, V, W, v;
   ulong p;
 };
 
@@ -147,7 +147,7 @@ struct qfcand
 static long
 possible(GEN F, GEN Ftr, GEN V, GEN W, GEN per, long I, long J)
 {
-  long i, j, k, count = 0, n = lg(W)-1, f = 1;
+  long i, j, k, count = 0, n = lg(W)-1, f = lg(F)-1;
 
   for (j = 1; j <= n; j++)
   {
@@ -175,7 +175,7 @@ fingerprint(struct fingerprint *fp, struct qfauto *qf)
 {
   pari_sp av;
   GEN V=qf->V, W=qf->W, F=qf->F, Mf, Ftr;
-  long i, j, k, min, dim = qf->dim, n = lg(V)-1, f = 1;
+  long i, j, k, min, dim = qf->dim, n = lg(V)-1, f = lg(F)-1;
   fp->per = identity_perm(dim);
   fp->e = cgetg(dim+1, t_VECSMALL);
   fp->diag = cgetg(dim+1, t_VECSMALL);
@@ -368,7 +368,7 @@ bachcomp(GEN pol, long I, GEN V, GEN W, GEN Fv)
 static GEN
 checkvecs(GEN V, GEN F, GEN norm)
 {
-  long i, j, k, n = lg(V)-1, f = 1;
+  long i, j, k, n = lg(V)-1, f = lg(F)-1;
   GEN W = cgetg(n+1, t_MAT);
   j = 0;
   for (i = 1; i <= n; i++)
@@ -678,7 +678,7 @@ qfisom_candidates_novec(GEN CI, long I, GEN x, struct qfauto *qf,
 
 /* check, whether the base xbase has the right scalar products */
 static int
-check_scalprod(GEN FF, GEN xbase, GEN cF, long dim)
+check_scalprod(GEN FF, GEN C, GEN xbase, GEN cF, long dim)
 {
   long i, j, k, f = lg(FF)-1, rank = lg(xbase)-1;
   GEN Fxbase = cgetg(rank+1,t_MAT); /* product of a form F with the base xbase */
@@ -696,11 +696,12 @@ check_scalprod(GEN FF, GEN xbase, GEN cF, long dim)
         for (k = 1; k <= j; ++k) /* a scalar product is wrong ? */
         if (zv_dotproduct(gel(xbase,j), gel(Fxbase,k)) != mael3(cF,i,j,k))
           return 0;
-    } else if (typ(FAi)==t_VEC)
-    {
-      GEN xb = closure_callgen1(gel(FAi,1), xbase);
-      return gequal(xb, gel(cF,i));
     }
+  }
+  if (C)
+  {
+    GEN xb = closure_callgen1(gel(C,1), xbase);
+    return gequal(xb, gel(cF,i));
   }
   return 1;
 }
@@ -713,7 +714,7 @@ qfisom_candidates(GEN CI, long I, GEN x, struct qfauto *qf,
   GEN vec, xvec, xbase, scpvec, com, list, trans, ccoef, cF;
   GEN F =qf->F, V=qff->V, W=qff->W, v=qff->v, FF= qff->F;
   long i, j, k, okp, okm, nr, nc, vj, rank, num;
-  long dim = qf->dim, n = lg(V)-1, f = 1;
+  long dim = qf->dim, n = lg(V)-1, f = lg(F)-1;
   long DEP = qfcand->cdep, len = f * DEP;
   if (I >= 2 && I <= lg(qfcand->bacher_pol))
   {
@@ -725,7 +726,7 @@ qfisom_candidates(GEN CI, long I, GEN x, struct qfauto *qf,
   vec = cgetg(I,t_VECSMALL);
   scpvec = cgetg(len+1,t_VECSMALL);
   com = gel(qfcand->comb,I-1);
-  list=gel(com,1); trans = gel(com,2); ccoef = gel(com,3); cF=gel(com,4);
+  list = gel(com,1); trans = gel(com,2); ccoef = gel(com,3); cF=gel(com,4);
   rank = lg(trans)-1;
   nc = lg(list)-2;
   /* xvec is the list of vector sums which are computed with respect to the
@@ -803,7 +804,7 @@ qfisom_candidates(GEN CI, long I, GEN x, struct qfauto *qf,
         mael(xbase,i,j) = xbij;
       }
     }
-    if (!check_scalprod(FF, xbase, cF, dim))
+    if (!check_scalprod(FF, qff->C, xbase, cF, dim))
       return gc_long(av, 0);
     for (i = 1; i <= nc+1; ++i)
     {
@@ -986,8 +987,7 @@ init_qfauto(GEN F, GEN U, long max, struct qfauto *qf, GEN norm, GEN minvec)
     for (i = 1; i <= dim; i++)
     {
       GEN Ni = cgetg(f+1,t_VECSMALL);
-      for (k = 1; k <= f; k++)
-        Ni[k] = typ(gel(F,k))==t_MAT ? mael3(F,k,i,i): 0;
+      for (k = 1; k <= f; k++) Ni[k] = mael3(F,k,i,i);
       gel(norm,i) = Ni;
     }
     norm = vecvecsmall_sort_uniq(norm);
@@ -1007,7 +1007,7 @@ init_qfauto(GEN F, GEN U, long max, struct qfauto *qf, GEN norm, GEN minvec)
       gel(vi,j) = vij;
       for (k = 1; k <= dim; ++k)
       {
-        vij[k] = typ(Fi)==t_MAT ? zv_dotproduct(gel(Fi,k), Vj): 0;
+        vij[k] = zv_dotproduct(gel(Fi,k), Vj);
         if (labs(vij[k]) > max) pari_err_OVERFLOW("qfisom [lattice too large]");
       }
     }
@@ -1106,31 +1106,27 @@ scpvecs(GEN *pt_vec, long I, GEN b, long dep, struct qfauto *qf)
 
 /* com->F[i] is the Gram-matrix of the basis b with respect to F.A[i] */
 static GEN
-scpforms(GEN F, GEN b)
+scpforms(GEN F, GEN C, GEN b)
 {
   long i, j, k, f = lg(F)-1, dim = lg(gel(F,1))-1, nb = lg(b)-1;
-  GEN gram = cgetg(f+1, t_VEC), Fbi = cgetg(nb+1, t_MAT);
+  GEN gram = cgetg(f+!!C+1, t_VEC), Fbi = cgetg(nb+1, t_MAT);
   /* list of products of F.A[i] with the vectors in b */
   for (j = 1; j <= nb; j++) gel(Fbi, j) = cgetg(dim+1, t_VECSMALL);
   for (i = 1; i <= f; i++)
   {
     GEN FAi = gel(F,i);
-    if (typ(FAi)==t_MAT)
+    gel(gram, i) = cgetg(nb+1, t_MAT);
+    for (j = 1; j <= nb; j++)
+      for (k = 1; k <= dim; k++)
+        mael(Fbi,j,k) = zv_dotproduct(gel(FAi,k), gel(b,j));
+    for (j = 1; j <= nb; j++)
     {
-      gel(gram, i) = cgetg(nb+1, t_MAT);
-      for (j = 1; j <= nb; j++)
-        for (k = 1; k <= dim; k++)
-          mael(Fbi,j,k) = zv_dotproduct(gel(FAi,k), gel(b,j));
-      for (j = 1; j <= nb; j++)
-      {
-        GEN Gij = cgetg(nb+1, t_VECSMALL);
-        for (k = 1; k <= nb; k++) Gij[k] = zv_dotproduct(gel(b,j), gel(Fbi,k));
-        gmael(gram,i,j) = Gij;
-      }
+      GEN Gij = cgetg(nb+1, t_VECSMALL);
+      for (k = 1; k <= nb; k++) Gij[k] = zv_dotproduct(gel(b,j), gel(Fbi,k));
+      gmael(gram,i,j) = Gij;
     }
-    else if (typ(FAi)==t_VEC)
-      gel(gram,i) = closure_callgen1(gel(FAi,1),b);
   }
+  if (C) gel(gram,i) = closure_callgen1(gel(C,1),b);
   return gram;
 }
 
@@ -1152,7 +1148,7 @@ gen_comb(long cdep, GEN A, GEN e, struct qfauto *qf, long lim)
     sumvecbase = ZM_trunc_to_zm(B);
     trans = ZM_trunc_to_zm(T);
     ccoef = ZM_trunc_to_zm(RgM_mul(BI,M));
-    cF = scpforms(qf->F, sumvecbase);
+    cF = scpforms(qf->F, qf->C, sumvecbase);
     gel(comb,i) = gerepilecopy(av, mkvec4(list, trans, ccoef, cF));
   }
   return comb;
@@ -1269,9 +1265,16 @@ init_qfisom(GEN F, struct fingerprint *fp, struct qfcand *cand,
   }
   else
   {
-    if (lg(F)<2) pari_err_TYPE("qfisom",F);
+    long lF = lg(F);
+    if (lF<2) pari_err_TYPE("qfisom",F);
     A = gel(F,1);
     if (lg(A)<2) pari_err_TYPE("qfisom",A);
+    if (typ(gel(F,lF-1))==t_VEC)
+    {
+      qf->C = gel(F,lF-1);
+      F = vec_shorten(F, lF-2);
+    }
+    else qf->C = NULL;
     if (!minvec)
     {
       U = qfisom_bestmat(A, max);
