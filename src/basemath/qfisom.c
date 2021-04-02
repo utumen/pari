@@ -147,7 +147,7 @@ struct qfcand
 static long
 possible(GEN F, GEN Ftr, GEN V, GEN W, GEN per, long I, long J)
 {
-  long i, j, k, count = 0, n = lg(W)-1, f = lg(F)-1;
+  long i, j, k, count = 0, n = lg(W)-1, f = 1;
 
   for (j = 1; j <= n; j++)
   {
@@ -175,7 +175,7 @@ fingerprint(struct fingerprint *fp, struct qfauto *qf)
 {
   pari_sp av;
   GEN V=qf->V, W=qf->W, F=qf->F, Mf, Ftr;
-  long i, j, k, min, dim = qf->dim, n = lg(V)-1, f = lg(F)-1;
+  long i, j, k, min, dim = qf->dim, n = lg(V)-1, f = 1;
   fp->per = identity_perm(dim);
   fp->e = cgetg(dim+1, t_VECSMALL);
   fp->diag = cgetg(dim+1, t_VECSMALL);
@@ -368,7 +368,7 @@ bachcomp(GEN pol, long I, GEN V, GEN W, GEN Fv)
 static GEN
 checkvecs(GEN V, GEN F, GEN norm)
 {
-  long i, j, k, n = lg(V)-1, f = lg(F)-1;
+  long i, j, k, n = lg(V)-1, f = 1;
   GEN W = cgetg(n+1, t_MAT);
   j = 0;
   for (i = 1; i <= n; i++)
@@ -686,13 +686,21 @@ check_scalprod(GEN FF, GEN xbase, GEN cF, long dim)
   /* check, whether the base xbase has the right scalar products */
   for (i = 1; i <= f; ++i)
   {
-    for (j = 1; j <= rank; ++j)
-      for (k = 1; k <= dim; ++k)
-        mael(Fxbase,j,k) = zv_dotproduct(gmael(FF,i,k), gel(xbase,j));
-    for (j = 1; j <= rank; ++j)
-      for (k = 1; k <= j; ++k) /* a scalar product is wrong ? */
+    GEN FAi = gel(FF,i);
+    if (typ(FAi)==t_MAT)
+    {
+      for (j = 1; j <= rank; ++j)
+        for (k = 1; k <= dim; ++k)
+          mael(Fxbase,j,k) = zv_dotproduct(gel(FAi,k), gel(xbase,j));
+      for (j = 1; j <= rank; ++j)
+        for (k = 1; k <= j; ++k) /* a scalar product is wrong ? */
         if (zv_dotproduct(gel(xbase,j), gel(Fxbase,k)) != mael3(cF,i,j,k))
           return 0;
+    } else if (typ(FAi)==t_VEC)
+    {
+      GEN xb = closure_callgen1(gel(FAi,1), xbase);
+      return gequal(xb, gel(cF,i));
+    }
   }
   return 1;
 }
@@ -705,7 +713,7 @@ qfisom_candidates(GEN CI, long I, GEN x, struct qfauto *qf,
   GEN vec, xvec, xbase, scpvec, com, list, trans, ccoef, cF;
   GEN F =qf->F, V=qff->V, W=qff->W, v=qff->v, FF= qff->F;
   long i, j, k, okp, okm, nr, nc, vj, rank, num;
-  long dim = qf->dim, n = lg(V)-1, f = lg(FF)-1;
+  long dim = qf->dim, n = lg(V)-1, f = 1;
   long DEP = qfcand->cdep, len = f * DEP;
   if (I >= 2 && I <= lg(qfcand->bacher_pol))
   {
@@ -978,7 +986,8 @@ init_qfauto(GEN F, GEN U, long max, struct qfauto *qf, GEN norm, GEN minvec)
     for (i = 1; i <= dim; i++)
     {
       GEN Ni = cgetg(f+1,t_VECSMALL);
-      for (k = 1; k <= f; k++) Ni[k] = mael3(F,k,i,i);
+      for (k = 1; k <= f; k++)
+        Ni[k] = typ(gel(F,k))==t_MAT ? mael3(F,k,i,i): 0;
       gel(norm,i) = Ni;
     }
     norm = vecvecsmall_sort_uniq(norm);
@@ -998,7 +1007,7 @@ init_qfauto(GEN F, GEN U, long max, struct qfauto *qf, GEN norm, GEN minvec)
       gel(vi,j) = vij;
       for (k = 1; k <= dim; ++k)
       {
-        vij[k] = zv_dotproduct(gel(Fi,k), Vj);
+        vij[k] = typ(Fi)==t_MAT ? zv_dotproduct(gel(Fi,k), Vj): 0;
         if (labs(vij[k]) > max) pari_err_OVERFLOW("qfisom [lattice too large]");
       }
     }
@@ -1106,16 +1115,21 @@ scpforms(GEN F, GEN b)
   for (i = 1; i <= f; i++)
   {
     GEN FAi = gel(F,i);
-    gel(gram, i) = cgetg(nb+1, t_MAT);
-    for (j = 1; j <= nb; j++)
-      for (k = 1; k <= dim; k++)
-        mael(Fbi,j,k) = zv_dotproduct(gel(FAi,k), gel(b,j));
-    for (j = 1; j <= nb; j++)
+    if (typ(FAi)==t_MAT)
     {
-      GEN Gij = cgetg(nb+1, t_VECSMALL);
-      for (k = 1; k <= nb; k++) Gij[k] = zv_dotproduct(gel(b,j), gel(Fbi,k));
-      gmael(gram,i,j) = Gij;
+      gel(gram, i) = cgetg(nb+1, t_MAT);
+      for (j = 1; j <= nb; j++)
+        for (k = 1; k <= dim; k++)
+          mael(Fbi,j,k) = zv_dotproduct(gel(FAi,k), gel(b,j));
+      for (j = 1; j <= nb; j++)
+      {
+        GEN Gij = cgetg(nb+1, t_VECSMALL);
+        for (k = 1; k <= nb; k++) Gij[k] = zv_dotproduct(gel(b,j), gel(Fbi,k));
+        gmael(gram,i,j) = Gij;
+      }
     }
+    else if (typ(FAi)==t_VEC)
+      gel(gram,i) = closure_callgen1(gel(FAi,1),b);
   }
   return gram;
 }
@@ -1305,7 +1319,22 @@ qf_to_zmV(GEN F)
   switch(typ(F))
   {
     case t_MAT: return RgM_is_ZM(F)? mkvec(ZM_to_zm(F)): NULL;
-    case t_VEC: return RgV_is_ZMV(F)? ZMV_to_zmV(F): NULL;
+    case t_VEC:
+    {
+      long  i, l;
+      GEN V = cgetg_copy(F,&l);
+      for (i = 1; i < l; i++)
+      {
+        GEN Fi = gel(F,i);
+        if (typ(Fi)==t_MAT)
+        {
+          if (!RgM_is_ZM(Fi)) return NULL;
+          Fi = ZM_to_zm(Fi);
+        }
+        gel(V,i) = Fi;
+      }
+      return V;
+    }
   }
   return NULL;
 }
