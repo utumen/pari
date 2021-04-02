@@ -45,6 +45,13 @@ Prototype: GG
 Help: anon_4(gr, scalz): auxiliary.
 Doc: auxiliary
 
+Function: anon_5
+Section: transcendental
+C-Name: anon_5
+Prototype: GGGGGG
+Help: anon_5(gj, vecpk, vsq, vecco, vecher, veca): auxiliary.
+Doc: auxiliary
+
 Function: parsumprimeWbothnew
 Section: transcendental
 C-Name: parsumprimeWbothnew
