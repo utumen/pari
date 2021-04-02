@@ -676,15 +676,36 @@ qfisom_candidates_novec(GEN CI, long I, GEN x, struct qfauto *qf,
   return gc_long(av, fail? 0: nr);
 }
 
+/* check, whether the base xbase has the right scalar products */
+static int
+check_scalprod(GEN FF, GEN xbase, GEN cF, long dim)
+{
+  long i, j, k, f = lg(FF)-1, rank = lg(xbase)-1;
+  GEN Fxbase = cgetg(rank+1,t_MAT); /* product of a form F with the base xbase */
+  for (i = 1; i <= rank; ++i) gel(Fxbase,i) = cgetg(dim+1,t_VECSMALL);
+  /* check, whether the base xbase has the right scalar products */
+  for (i = 1; i <= f; ++i)
+  {
+    for (j = 1; j <= rank; ++j)
+      for (k = 1; k <= dim; ++k)
+        mael(Fxbase,j,k) = zv_dotproduct(gmael(FF,i,k), gel(xbase,j));
+    for (j = 1; j <= rank; ++j)
+      for (k = 1; k <= j; ++k) /* a scalar product is wrong ? */
+        if (zv_dotproduct(gel(xbase,j), gel(Fxbase,k)) != mael3(cF,i,j,k))
+          return 0;
+  }
+  return 1;
+}
+
 static long
 qfisom_candidates(GEN CI, long I, GEN x, struct qfauto *qf,
       struct qfauto *qff, struct fingerprint *fp, struct qfcand *qfcand)
 {
   pari_sp av = avma;
-  GEN vec, xvec, xbase, Fxbase, scpvec, com, list, trans, ccoef, cF;
+  GEN vec, xvec, xbase, scpvec, com, list, trans, ccoef, cF;
   GEN F =qf->F, V=qff->V, W=qff->W, v=qff->v, FF= qff->F;
   long i, j, k, okp, okm, nr, nc, vj, rank, num;
-  long dim = qf->dim, n = lg(V)-1, f = lg(F)-1;
+  long dim = qf->dim, n = lg(V)-1, f = lg(FF)-1;
   long DEP = qfcand->cdep, len = f * DEP;
   if (I >= 2 && I <= lg(qfcand->bacher_pol))
   {
@@ -707,8 +728,6 @@ qfisom_candidates(GEN CI, long I, GEN x, struct qfauto *qf,
   xbase = cgetg(rank+1,t_MAT);
   for (i = 1; i <= rank; ++i)
     gel(xbase,i) = cgetg(dim+1,t_VECSMALL);
-  Fxbase = cgetg(rank+1,t_MAT); /* product of a form F with the base xbase */
-  for (i = 1; i <= rank; ++i) gel(Fxbase,i) = cgetg(dim+1,t_VECSMALL);
   for (i = 1; i <= fp->diag[I]; ++i) CI[i] = 0; /* list for the candidates */
   nr = 0;
   for (j = 1; j <= n; ++j)
@@ -776,17 +795,8 @@ qfisom_candidates(GEN CI, long I, GEN x, struct qfauto *qf,
         mael(xbase,i,j) = xbij;
       }
     }
-    /* check, whether the base xbase has the right scalar products */
-    for (i = 1; i <= f; ++i)
-    {
-      for (j = 1; j <= rank; ++j)
-        for (k = 1; k <= dim; ++k)
-          mael(Fxbase,j,k) = zv_dotproduct(gmael(FF,i,k), gel(xbase,j));
-      for (j = 1; j <= rank; ++j)
-        for (k = 1; k <= j; ++k) /* a scalar product is wrong ? */
-          if (zv_dotproduct(gel(xbase,j), gel(Fxbase,k)) != mael3(cF,i,j,k))
-            return gc_long(av, 0);
-    }
+    if (!check_scalprod(FF, xbase, cF, dim))
+      return gc_long(av, 0);
     for (i = 1; i <= nc+1; ++i)
     {
       GEN comcoi = gel(ccoef,i);
@@ -1087,14 +1097,13 @@ scpvecs(GEN *pt_vec, long I, GEN b, long dep, struct qfauto *qf)
 
 /* com->F[i] is the Gram-matrix of the basis b with respect to F.A[i] */
 static GEN
-scpforms(GEN b, struct qfauto *qf)
+scpforms(GEN F, GEN b)
 {
-  GEN F = qf->F;
-  long i, j, k, n = lg(F)-1, dim = lg(gel(F,1))-1, nb = lg(b)-1;
-  GEN gram = cgetg(n+1, t_VEC), Fbi = cgetg(nb+1, t_MAT);
+  long i, j, k, f = lg(F)-1, dim = lg(gel(F,1))-1, nb = lg(b)-1;
+  GEN gram = cgetg(f+1, t_VEC), Fbi = cgetg(nb+1, t_MAT);
   /* list of products of F.A[i] with the vectors in b */
   for (j = 1; j <= nb; j++) gel(Fbi, j) = cgetg(dim+1, t_VECSMALL);
-  for (i = 1; i <= n; i++)
+  for (i = 1; i <= f; i++)
   {
     GEN FAi = gel(F,i);
     gel(gram, i) = cgetg(nb+1, t_MAT);
@@ -1129,7 +1138,7 @@ gen_comb(long cdep, GEN A, GEN e, struct qfauto *qf, long lim)
     sumvecbase = ZM_trunc_to_zm(B);
     trans = ZM_trunc_to_zm(T);
     ccoef = ZM_trunc_to_zm(RgM_mul(BI,M));
-    cF = scpforms(sumvecbase, qf);
+    cF = scpforms(qf->F, sumvecbase);
     gel(comb,i) = gerepilecopy(av, mkvec4(list, trans, ccoef, cF));
   }
   return comb;
