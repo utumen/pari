@@ -17,39 +17,32 @@ Prototype: GG
 Help: anon_0(n, D): auxiliary.
 Doc: auxiliary
 
-Function: anon_1
+Function: _T1_worker
 Section: transcendental
-C-Name: anon_1
+C-Name: _T1_worker
 Prototype: GGG
-Help: anon_1(gn, u, DNP): auxiliary.
+Help: _T1_worker(gn, u, DNP): auxiliary.
 Doc: auxiliary
 
-Function: anon_2
+Function: _T2_worker
 Section: transcendental
-C-Name: anon_2
+C-Name: _T2_worker
 Prototype: GGGG
-Help: anon_2(gj, u, vm, DKP): auxiliary.
+Help: _T2_worker(gj, u, vm, DKP): auxiliary.
 Doc: auxiliary
 
-Function: anon_3
+Function: _hermite_worker
 Section: transcendental
-C-Name: anon_3
-Prototype: GGG
-Help: anon_3(gr, vsq, pol): auxiliary.
+C-Name: _hermite_worker
+Prototype: GGGG
+Help: _hermite_worker(gr, vsq, scalz, pol): auxiliary.
 Doc: auxiliary
 
-Function: anon_4
+Function: _Ck_worker
 Section: transcendental
-C-Name: anon_4
-Prototype: GG
-Help: anon_4(gr, scalz): auxiliary.
-Doc: auxiliary
-
-Function: anon_5
-Section: transcendental
-C-Name: anon_5
-Prototype: GGGGGG
-Help: anon_5(gj, vecpk, vsq, vecco, vecher, veca): auxiliary.
+C-Name: _Ck_worker
+Prototype: GGGGG
+Help: _Ck_worker(gj, vecpk, vsq, veccoher, veca): auxiliary.
 Doc: auxiliary
 
 Function: parsumprimeWbothnew
