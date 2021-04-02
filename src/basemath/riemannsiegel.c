@@ -545,7 +545,7 @@ anon_0(GEN n, GEN D)
 { return stoi(kronecker(D, n)); }
 
 GEN
-anon_1(GEN gn, GEN u, GEN DNP)
+_T1_worker(GEN gn, GEN u, GEN DNP)
 {
   GEN tmp;
   long D = DNP[1], m = labs(D), N = DNP[2], n = itos(gn), prec = DNP[3];
@@ -556,7 +556,7 @@ anon_1(GEN gn, GEN u, GEN DNP)
 }
 
 GEN
-anon_2(GEN gj, GEN u, GEN vm, GEN DKP)
+_T2_worker(GEN gj, GEN u, GEN vm, GEN DKP)
 {
   GEN g, tmp;
   long D = DKP[1], m = labs(D), kinit = DKP[2], j = itos(gj), prec = DKP[3];
@@ -568,18 +568,16 @@ anon_2(GEN gj, GEN u, GEN vm, GEN DKP)
 }
 
 GEN
-anon_3(GEN gr, GEN vsq, GEN pol)
+_hermite_worker(GEN gr, GEN vsq, GEN scalz, GEN pol)
 {
   long r = itos(gr);
-  return gmul(gel(vsq,r),gmul(polcoeff0(pol,r-1,-1), mpfact(r-1)));
+  GEN tmp1 = gmul(gel(vsq,r),gmul(polcoeff0(pol,r-1,-1),mpfact(r-1)));
+  GEN tmp2 = gsubst(polhermite(r-1,-1),0,scalz);
+  return gcopy(mkvec2(tmp1, tmp2));
 }
 
 GEN
-anon_4(GEN gr, GEN scalz)
-{ return gsubst(polhermite(itos(gr)-1, -1), 0, scalz); }
-
-GEN
-anon_5(GEN gj, GEN vecpk, GEN vsq, GEN vecco, GEN vecher, GEN veca)
+_Ck_worker(GEN gj, GEN vecpk, GEN vsq, GEN veccoher, GEN veca)
 {
   pari_sp ltop = avma;
   long k = itos(gj) - 1, j;
@@ -588,18 +586,19 @@ anon_5(GEN gj, GEN vecpk, GEN vsq, GEN vecco, GEN vecher, GEN veca)
   {
     long jc = 3*k - 2*j;
     GEN djk = gmul(polcoeff0(pk, jc, -1), gmul2n(gel(vsq, jc+1), -jc));
-    Ck = gadd(Ck, gmul(djk, gel(vecco, jc+1)));
-    pk = gsub(pk, gmul(djk, gel(vecher, jc+1)));
+    GEN coher = gel(veccoher, jc+1);
+    Ck = gadd(Ck, gmul(djk, gel(coher, 1)));
+    pk = gsub(pk, gmul(djk, gel(coher, 2)));
   }
   return gerepileupto(ltop, gmul(Ck, gel(veca, k + 1)));
 }
 
 static GEN
-finbou(GEN vecpk, GEN vsq, GEN vecco, GEN vecher, GEN veca, GEN F2, long lim, int WARN, long bitprec)
+finbou(GEN vecpk, GEN vsq, GEN veccoher, GEN veca, GEN F2, long lim, int WARN, long bitprec)
 {
   GEN S2 = gen_0, vck;
   long ekeep = 1000*bitprec, ef2 = bitprec + gexpo(F2), e, k;
-  vck = parvector(lim, strtoclosure("anon_5", 5, vecpk, vsq, vecco, vecher, veca));
+  vck = parvector(lim, strtoclosure("_Ck_worker", 4, vecpk, vsq, veccoher, veca));
   for (k = 0; k < lim; k++)
   {
     GEN Ckdiv = gel(vck, k + 1);
@@ -630,7 +629,7 @@ static GEN
 RS(long D, GEN s, int WARN, long bitprec)
 {
   GEN sig = real_i(s), t, a, u, m2pi, S1, T1, T2, F2, F3, pol;
-  GEN G, vecpk, scal, vecco, vecher, vt1, vt2, vsq, vm, zx;
+  GEN G, vecpk, scal, veccoher, vt1, vt2, vsq, vm, zx;
   GEN mtsur2pi, tmp, tmp0, q, scalz, veca;
   GEN sN = gen_0, sigN = gen_0, S1N = gen_0, F2N = gen_0;
   GEN GN = gen_0, vecpkN = gen_0;
@@ -654,11 +653,11 @@ RS(long D, GEN s, int WARN, long bitprec)
   F3 = gexp(gneg(gmul(PiI2n(2, prec), u)), prec);
   F3 = ginv(m&1L? gaddsg(1, F3):gsubsg(1, F3));
   if (N&1L) F3 = gneg(F3);
-  vt1 = parvector(m, strtoclosure("anon_1", 2, u, mkvecsmall3(D, N, prec)));
+  vt1 = parvector(m, strtoclosure("_T1_worker", 2, u, mkvecsmall3(D, N, prec)));
   T1 = gmul(F3, vecsum(vt1));
   kinit = m&1L ? 1 : 2;
   vm = grootsof1(2*m, prec);
-  vt2 = parvector(m, strtoclosure("anon_2", 3, u, vm, mkvecsmall3(D, kinit, prec)));
+  vt2 = parvector(m, strtoclosure("_T2_worker", 3, u, vm, mkvecsmall3(D, kinit, prec)));
   T2 = gdivgs(gmul(vecsum(vt2), gen_I()), 8*m);
   pol = gadd(T1, T2);
   zx = gneg(gmul(pol_x(0), pol_x(2))); tmp0 = zeroser(0, lim + 3);
@@ -676,12 +675,11 @@ RS(long D, GEN s, int WARN, long bitprec)
   }
   scal = gmul(mkcomplex(gen_1, gen_m1), gsqrt(gmul2n(m2pi, -1), prec));
   vsq = gpowers(ginv(scal), 3*lim);
-  vecco = parvector(3*lim + 1, strtoclosure("anon_3", 2, vsq, pol));
   scalz = gmul(scal, pol_x(2));
-  vecher = parvector(3*lim + 1, strtoclosure("anon_4", 1, scalz));
+  veccoher = parvector(3*lim + 1, strtoclosure("_hermite_worker", 3, vsq, scalz, pol));
   veca = gpowers(ginv(a), lim - 1);
-  S1 = finbou(vecpk, vsq, vecco, vecher, veca, F2, lim, WARN, bitprec);
-  if (fl) S1N = finbou(vecpkN, vsq, vecco, vecher, veca, F2N, lim, WARN, bitprec);
+  S1 = finbou(vecpk, vsq, veccoher, veca, F2, lim, WARN, bitprec);
+  if (fl) S1N = finbou(vecpkN, vsq, veccoher, veca, F2N, lim, WARN, bitprec);
   if (fl < 0) { GEN S3 = S1; S1 = S1N; S1N = S3; }
   if (!fl) S1N = S1;
   return gadd(mkvec2(S1, S1N), dirpowerssumquad_i(D, N, gneg(s), 1, precinit));
