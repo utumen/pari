@@ -19,7 +19,7 @@ mygauss(D, k, vm) =
   return(if(exponent(R)<-30,0,R));
 }
 
-RS(D, s, newprec = 0) =
+RSold(D, s, newprec = 0) =
 {
   my(B = getlocalbitprec(), NEWB, sig, t, m = abs(D), a, N, u, m2pi);
   my(S1, S2, T1, T2, F2, F3, pol, G, vecpk, scal, ekeep, kinit);
@@ -47,6 +47,7 @@ RS(D, s, newprec = 0) =
   vsq = powers(1/scal,3*lim);
   vecco = parvector(3*lim+1,r,vsq[r]*polcoef(pol,r-1)*(r-1)!);
   vecher = parvector(3*lim+1,r,subst(polhermite(r-1),'x,scal*'z));
+  veca = powers(1/a, lim-1);
   for (k=0,lim-1,
     my(pk=vecpk[k+1],Ck=0,e,Ckdiv);
     for(j=0,(3*k)\2,
@@ -54,6 +55,54 @@ RS(D, s, newprec = 0) =
       Ck+=djk*vecco[jc+1]; pk-=djk*vecher[jc+1];
     );
     Ckdiv=Ck/a^k; e=exponent(Ckdiv) + ef2;
+    if((k >= 3 && e > ekeep) || e < -5,
+      if (ekeep > 3*B/4, print(ekeep, " bits lost"); error("imag(s) too small for Riemann-Siegel"));
+      if (WARN && ekeep>5,
+        print("warning 1: ", ekeep, " bits lost")); break(), ekeep = e);
+    S2+=Ckdiv;
+    if(k==lim-1,
+      if (WARN && ekeep>5,
+        print("warning 2: ", ekeep, " bits lost")));
+  );
+  localbitprec(B + 32);
+  S1 = if(D == 1, dirpowerssum(N, -s),
+           dirpowerssum(N, -s, n -> kronecker(D, n))); 
+  return (S1+F2*S2);
+}
+
+RS(D, s, newprec = 0) =
+{
+  my(B = getlocalbitprec(), NEWB, sig, t, m = abs(D), a, N, u, m2pi);
+  my(S1, S2, T1, T2, F2, F3, pol, G, vecpk, scal, ekeep, kinit);
+  my(vecco, vecher, vck, veca, vt1, vt2, ef2, vsq, vm, lim);
+  localbitprec(32);
+  lim = 1 + max(2,ceil(2*B*log(2)/log(imag(s)/(2*Pi*m))));
+  if (newprec, NEWB = newprec, NEWB = B + 3 * lim * log(lim) + 32);
+  localbitprec(NEWB); s = bitprecision(s, NEWB);
+  sig = real(s); t = imag(s);
+  m2pi = 2*Pi*m; a = sqrt(t / m2pi); N = m*floor(a);
+  u = m * (a + 'x + O('x^(3*lim + 1)));
+  localbitprec(NEWB);
+  F2 = exp((I*t - s*log(m*t/(2*Pi)))/2);
+  F3 = (-1)^N/(1+(-1)^(m-1)*exp(-4*Pi*I*u));
+  vt1 = parvector(m,n,my(g=kronecker(D,n));if(g,g*exp((2*Pi*I/m)*((u-N-n)^2-n^2/2)),0));
+  T1 = F3*vecsum(vt1);
+  kinit = 2-(m%2);
+  vm = rootsof1(2*m);
+  vt2 = parvector(m,j,my(k=kinit+2*j-2,g=mygauss(D,k,vm));if(g,g*cot4(kinit*Pi/m*(u-k/4),k,m),0));
+  T2 = vecsum(vt2)*I/(8*m); pol = T1 + T2;
+  G = exp(sig*(-'z*'x+'z^2*'x^2/2)+(sig+m2pi*I/'x^2)*sum(j=3,lim+2,(-1)^j*'z^j*'x^j/j,O('x^(lim+3))));
+  vecpk = Vec(G);
+  S2 = 0; scal = sqrt(m2pi/2)*(1-I);
+  ekeep = oo; ef2 = B + exponent(F2);
+  vsq = powers(1/scal,3*lim);
+  vecco = parvector(3*lim+1,r,vsq[r]*polcoef(pol,r-1)*(r-1)!);
+  vecher = parvector(3*lim+1,r,subst(polhermite(r-1),'x,scal*'z));
+  veca = powers(1/a, lim-1);
+  vck = parvector(lim,j,bou(j-1,vecpk,vsq,vecco,vecher,veca));
+  for (k=0,lim-1,
+    my(Ckdiv=vck[k+1]);
+    e=exponent(Ckdiv) + ef2;
     if((k >= 3 && e > ekeep) || e < -5,
       if (ekeep > 3*B/4, print(ekeep, " bits lost"); error("imag(s) too small for Riemann-Siegel"));
       if (WARN && ekeep>5,
@@ -97,3 +146,14 @@ lfunzerosRS(D, Tmin, Tmax, divz = 8) =
     s = -s; T0 = T);      
   return (Vec(w));
 }
+
+bou(k,vecpk,vsq,vecco,vecher,veca)=
+{
+  my(S=0,pk=vecpk[k+1],Ck=0,e,Ckdiv);
+  for(j=0,(3*k)\2,
+    my(jc=3*k-2*j,djk=polcoef(pk,jc)*(vsq[jc+1]>>jc));
+    Ck+=djk*vecco[jc+1]; pk-=djk*vecher[jc+1];
+  );
+  return (Ck*veca[k+1]);
+}
+

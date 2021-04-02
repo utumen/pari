@@ -576,28 +576,33 @@ anon_3(GEN gr, GEN vsq, GEN pol)
 
 GEN
 anon_4(GEN gr, GEN scalz)
+{ return gsubst(polhermite(itos(gr)-1, -1), 0, scalz); }
+
+GEN
+anon_5(GEN gj, GEN vecpk, GEN vsq, GEN vecco, GEN vecher, GEN veca)
 {
-  long r = itos(gr);
-  return gsubst(polhermite(r-1, -1), 0, scalz);
+  pari_sp ltop = avma;
+  long k = itos(gj) - 1, j;
+  GEN pk = gel(vecpk, k + 1), Ck = gen_0;
+  for (j = 0; j <= (3*k) >> 1; j++)
+  {
+    long jc = 3*k - 2*j;
+    GEN djk = gmul(polcoeff0(pk, jc, -1), gmul2n(gel(vsq, jc+1), -jc));
+    Ck = gadd(Ck, gmul(djk, gel(vecco, jc+1)));
+    pk = gsub(pk, gmul(djk, gel(vecher, jc+1)));
+  }
+  return gerepileupto(ltop, gmul(Ck, gel(veca, k + 1)));
 }
 
 static GEN
-finbou(GEN vecpk, GEN vsq, GEN vecco, GEN vecher, GEN a, GEN F2, long lim, int WARN, long bitprec)
+finbou(GEN vecpk, GEN vsq, GEN vecco, GEN vecher, GEN veca, GEN F2, long lim, int WARN, long bitprec)
 {
-  GEN S2 = gen_0;
-  long ekeep = 1000*bitprec, ef2 = bitprec + gexpo(F2), k;
+  GEN S2 = gen_0, vck;
+  long ekeep = 1000*bitprec, ef2 = bitprec + gexpo(F2), e, k;
+  vck = parvector(lim, strtoclosure("anon_5", 5, vecpk, vsq, vecco, vecher, veca));
   for (k = 0; k < lim; k++)
   {
-    GEN pk = gel(vecpk, k + 1), Ck = gen_0, Ckdiv;
-    long e, j;
-    for (j = 0; j <= (3*k) >> 1; j++)
-    {
-      long jc = 3*k - 2*j;
-      GEN djk = gmul(polcoeff0(pk, jc, -1), gmul2n(gel(vsq, jc+1), -jc));
-      Ck = gadd(Ck, gmul(djk, gel(vecco, jc+1)));
-      pk = gsub(pk, gmul(djk, gel(vecher, jc+1)));
-    }
-    Ckdiv = gdiv(Ck, gpowgs(a, k));
+    GEN Ckdiv = gel(vck, k + 1);
     e = gexpo(Ckdiv) + ef2;
     if ((k >= 3 && e > ekeep) || e < -5)
     {
@@ -626,15 +631,15 @@ RS(long D, GEN s, int WARN, long bitprec)
 {
   GEN sig = real_i(s), t, a, u, m2pi, S1, T1, T2, F2, F3, pol;
   GEN G, vecpk, scal, vecco, vecher, vt1, vt2, vsq, vm, zx;
-  GEN mtsur2pi, tmp, tmp0, q, scalz;
+  GEN mtsur2pi, tmp, tmp0, q, scalz, veca;
   GEN sN = gen_0, sigN = gen_0, S1N = gen_0, F2N = gen_0;
   GEN GN = gen_0, vecpkN = gen_0;
   long NEWB, m = labs(D), N, lim, kinit, j;
   long prec, precinit = nbits2prec(bitprec + 32), fl = gcmp(sig, ghalf);
   double dlim;
-  dlim = 2*bitprec*log(2.)/log(gtodouble(imag_i(s))/(2*M_PI*m));
-  dlim += dlim > 6 ? 3*log(dlim) : 1;
-  lim = (long)ceil(dlim);
+  dlim = 1 + ceil(2*bitprec*log(2.)/log(gtodouble(imag_i(s))/(2*M_PI*m)));
+  /*  dlim += dlim > 6 ? 3*log(dlim) : 1; */
+  lim = maxss(3, (long)dlim);
   NEWB = bitprec + 32 + (long)ceil(2*dlim*log(dlim));
   prec = nbits2prec(NEWB);
   s = bitprecision0(s, NEWB); sig = real_i(s); t = imag_i(s);
@@ -674,8 +679,9 @@ RS(long D, GEN s, int WARN, long bitprec)
   vecco = parvector(3*lim + 1, strtoclosure("anon_3", 2, vsq, pol));
   scalz = gmul(scal, pol_x(2));
   vecher = parvector(3*lim + 1, strtoclosure("anon_4", 1, scalz));
-  S1 = finbou(vecpk, vsq, vecco, vecher, a, F2, lim, WARN, bitprec);
-  if (fl) S1N = finbou(vecpkN, vsq, vecco, vecher, a, F2N, lim, WARN, bitprec);
+  veca = gpowers(ginv(a), lim - 1);
+  S1 = finbou(vecpk, vsq, vecco, vecher, veca, F2, lim, WARN, bitprec);
+  if (fl) S1N = finbou(vecpkN, vsq, vecco, vecher, veca, F2N, lim, WARN, bitprec);
   if (fl < 0) { GEN S3 = S1; S1 = S1N; S1N = S3; }
   if (!fl) S1N = S1;
   return gadd(mkvec2(S1, S1N), dirpowerssumquad_i(D, N, gneg(s), 1, precinit));
