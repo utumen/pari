@@ -16,6 +16,7 @@ Done for version 2.13.2 (released ??/??/2021):
     11- k=bnfinit(quadpoly(-2923,a)); bnrclassfield(k,3) -> SEGV [#2280]  [F34]
 BA  12- rnfdisc mishandled polynomials with denominators [#2284]          [F35]
 BA  13- elltamagawa(ellinit([-1456/243,93184/19683])) -> wrong result     [F36]
+BA  14- mfsearch would sometimes miss the trivial form                    [F37]
 
 Done for version 2.13.1 (released 25/01/2021):
 [last column crossreferences current development release 2.14.0]
