@@ -606,7 +606,7 @@ finbou(GEN vecpk, GEN vsq, GEN veccoher, GEN veca, GEN F2, long lim, int WARN, l
     e = gexpo(Ckdiv) + ef2;
     if ((k >= 3 && e > ekeep) || e < -5)
     {
-      if (ekeep > 3*bitprec >> 2)
+      if (e >= -5 && ekeep > 3*bitprec >> 2)
         pari_err(e_MISC, "%ld bits lost, imag(s) too small for Riemann-Siegel", ekeep);
       emin = minss(e, ekeep);
       if (WARN && emin > 5)
@@ -648,7 +648,7 @@ RiemannSiegelchar(long D, GEN s, int WARN, long bitprec)
   if (fl < 0) sig = gsubsg(1, sig);
   if (fl) { sigN = gsubsg(1, sig); sN = mkcomplex(sigN, t); }
   m2pi = mulsr(m, Pi2n(1, prec));
-  a = gsqrt(gdiv(t, m2pi), prec); N = m * itos(gfloor(a));
+  a = gsqrt(gdiv(t, m2pi), prec); N = m * itos(ground(a));
   u = gmulsg(m, gadd(gadd(a, pol_x(0)), zeroser(0, 3*lim + 1)));
   mtsur2pi = gdiv(gmulsg(m, t), Pi2n(1, prec));
   F2 = gexp(gmul2n(gsub(mkcomplex(gen_0, t), gmul(s, glog(mtsur2pi, prec))), -1), prec);
