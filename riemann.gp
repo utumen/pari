@@ -170,3 +170,4 @@ bou(k,vecpk,vsq,vecco,vecher,veca)=
   return (Ck*veca[k+1]);
 }
 
+/* T=2*Pi*m*(round(sqrt(10^k/(2*Pi*m))+1/2)^2) */
