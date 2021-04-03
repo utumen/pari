@@ -70,19 +70,20 @@ RSold(D, s, newprec = 0) =
   return (S1+F2*S2);
 }
 
-RS(D, s, newprec = 0) =
+RS(D, s, newlim = 0, stop = 0) =
 {
   my(B = getlocalbitprec(), NEWB, sig, t, m = abs(D), a, N, u, m2pi);
   my(S1, S2, T1, T2, F2, F3, pol, G, vecpk, scal, ekeep, kinit);
   my(vecco, vecher, vck, veca, vt1, vt2, ef2, vsq, vm, lim);
   localbitprec(32);
-  lim = 1 + max(2,ceil(2*B*log(2)/log(imag(s)/(2*Pi*m))));
-  if (newprec, NEWB = newprec, NEWB = B + 3 * lim * log(lim) + 32);
+  if (newlim, lim = newlim,
+    lim = 1 + max(2,ceil(2*B*log(2)/log(imag(s)/(2*Pi*m)))));
+  if (stop, print("lim = ",lim));
+  NEWB = 2*B + 6 * lim * log(lim) + 32;
   localbitprec(NEWB); s = bitprecision(s, NEWB);
   sig = real(s); t = imag(s);
-  m2pi = 2*Pi*m; a = sqrt(t / m2pi); N = m*floor(a);
+  m2pi = 2*Pi*m; a = sqrt(t / m2pi); N = m*round(a);
   u = m * (a + 'x + O('x^(3*lim + 1)));
-  localbitprec(NEWB);
   F2 = exp((I*t - s*log(m*t/(2*Pi)))/2);
   F3 = (-1)^N/(1+(-1)^(m-1)*exp(-4*Pi*I*u));
   vt1 = parvector(m,n,my(g=kronecker(D,n));if(g,g*exp((2*Pi*I/m)*((u-N-n)^2-n^2/2)),0));
@@ -100,18 +101,30 @@ RS(D, s, newprec = 0) =
   vecher = parvector(3*lim+1,r,subst(polhermite(r-1),'x,scal*'z));
   veca = powers(1/a, lim-1);
   vck = parvector(lim,j,bou(j-1,vecpk,vsq,vecco,vecher,veca));
+  vexpo = apply(z->exponent(z)+ef2,vck);
+  emin=vecmin(vexpo,&ind);
+  if (emin > 3*B/4,
+    print(ekeep, " bits lost"); error("imag(s) too small for Riemann-Siegel"));
+  if (ind == lim,
+    if (WARN && emin>5,
+      print("warning: insufficient accuracy, NEWB = ", NEWB,", ", ekeep, " bits lost"));
+    S2=vecsum(vck),
+
+       
   for (k=0,lim-1,
-    my(Ckdiv=vck[k+1]);
+    my(Ckdiv=vck[k+1],emin);
     e=exponent(Ckdiv) + ef2;
     if((k >= 3 && e > ekeep) || e < -5,
-      if (ekeep > 3*B/4, print(ekeep, " bits lost"); error("imag(s) too small for Riemann-Siegel"));
-      if (WARN && ekeep>5,
-        print("warning 1: ", ekeep, " bits lost")); break(), ekeep = e);
+      if (e >= -5 && ekeep > 3*B/4, print(ekeep, " bits lost"); error("imag(s) too small for Riemann-Siegel"));
+      emin=min(e,ekeep);
+      if (WARN && emin>5,
+        my(need=(emin*lim)\(B-emin)+1);
+        print("warning: insufficient number of terms, lim = ",lim,", ",emin," bits lost,\nwould need ",need," more terms")); break(), ekeep = e);
     S2+=Ckdiv;
     if(k==lim-1,
-      if (WARN && ekeep>5,
-        print("warning 2: ", ekeep, " bits lost")));
+      emin=min(e,ekeep);            
   );
+  if (stop, return(F2*S2));
   localbitprec(B + 32);
   S1 = if(D == 1, dirpowerssum(N, -s),
            dirpowerssum(N, -s, n -> kronecker(D, n))); 
