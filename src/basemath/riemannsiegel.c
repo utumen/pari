@@ -568,11 +568,12 @@ _T2_worker(GEN gj, GEN u, GEN vm, GEN DKP)
 }
 
 GEN
-_hermite_worker(GEN gr, GEN vsq, GEN scalz, GEN pol)
+_hermite_worker(GEN gr, GEN vsq, GEN scal, GEN pol)
 {
   long r = itos(gr);
   GEN tmp1 = gmul(gel(vsq,r),gmul(polcoeff0(pol,r-1,-1),mpfact(r-1)));
-  GEN tmp2 = gsubst(polhermite(r-1,-1),0,scalz);
+  /*  GEN tmp2 = gsubst(polhermite(r-1,-1),0,scalz); */
+  GEN tmp2 = RgX_unscale(polhermite(r-1,2),scal);
   return gcopy(mkvec2(tmp1, tmp2));
 }
 
@@ -679,7 +680,7 @@ RiemannSiegelchar(long D, GEN s, int WARN, long bitprec)
   scal = gmul(mkcomplex(gen_1, gen_m1), gsqrt(gmul2n(m2pi, -1), prec));
   vsq = gpowers(ginv(scal), 3*lim);
   scalz = gmul(scal, pol_x(2));
-  veccoher = parvector(3*lim + 1, strtoclosure("_hermite_worker", 3, vsq, scalz, pol));
+  veccoher = parvector(3*lim + 1, strtoclosure("_hermite_worker", 3, vsq, scal, pol));
   veca = gpowers(ginv(a), lim - 1);
   S1 = finbou(vecpk, vsq, veccoher, veca, F2, lim, WARN, NEWB, bitprec);
   if (fl) S1N = finbou(vecpkN, vsq, veccoher, veca, F2N, lim, WARN, NEWB, bitprec);
