@@ -48,7 +48,7 @@ lim += 3;
   G = exp(sig*(-'x+'x^2/2)+(sig+m2pi*I*'z^2/'x^2)*sum(j=3,lim+2,(-1)^j*'x^j/j,O('x^(lim+3))));
   G = subst(G,'x,'z*'x); vecpk = Vec(G);
   if(stop,print("time G = ",gettime()));
-  S2 = 0; scal = sqrt(m2pi/2)*(1-I);
+  scal = sqrt(m2pi/2)*(1-I);
   ef2 = B + exponent(F2);
   vsq = powers(1/scal,3*lim); veca = powers(1/a, lim-1);
   if(stop,print("time vsqveca = ",gettime());tv=getwalltime());
@@ -104,7 +104,7 @@ lfunzerosRS(D, Tmin, Tmax, divz = 8) =
 
 bou(k,vecpk,vsq,vecco,vecher,veca)=
 {
-  my(S=0,pk=vecpk[k+1],Ck=0,e,Ckdiv);
+  my(pk=vecpk[k+1],Ck=0);
   for(j=0,(3*k)\2,
     my(jc=3*k-2*j,djk=polcoef(pk,jc)*(vsq[jc+1]>>jc));
     Ck+=djk*vecco[jc+1]; pk-=djk*vecher[jc+1];
