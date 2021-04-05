@@ -485,6 +485,21 @@ matgen(GEN x, GEN per, GEN V)
   }
   return X;
 }
+static GEN
+matgendim(GEN x, GEN per, GEN V,long dim)
+{
+  long i, j, n = lg(x)-1;
+  GEN X = cgetg(n+1,t_MAT);
+  for (i = 1; i <= n; i++)
+  {
+    GEN Xp = cgetg(dim+1,t_VECSMALL);
+    long xi = x[i];
+    for (j = 1; j <= dim; j++) Xp[j] = xi > 0? mael(V,xi,j): -mael(V,-xi,j);
+    gel(X, i) = Xp;
+  }
+  return X;
+}
+
 /* x1 corresponds to an element X1 mapping some vector e on p1, x2 to an
  * element X2 mapping e on p2 and G is a generator mapping p1 on p2, then
  * S = X1*G*X2^-1 stabilizes e */
@@ -661,7 +676,20 @@ qfisom_candidates_novec(GEN CI, long I, GEN x, struct qfauto *qf,
     if (okp == f) /* V.v[j] is a candidate for x[I] */
     {
       if (nr < fp->diag[I])
+      {
+        if (qf->C)
+        {
+          GEN xb = vecsmall_shorten(x, I);
+          xb[I] = j; output(xb);
+          GEN xbase = matgendim(xb, fp->per, V, qf->dim);
+          GEN r = closure_callgen1(gel(qf->C,1), xbase);
+          if (gequal0(r))
+            CI[++nr] = j;
+          else
+            fail = 1; /* too many candidates */
+        } else
         CI[++nr] = j;
+      }
       else
         fail = 1; /* too many candidates */
     }
