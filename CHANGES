@@ -17,6 +17,7 @@ Done for version 2.13.2 (released ??/??/2021):
 BA  12- rnfdisc mishandled polynomials with denominators [#2284]          [F35]
 BA  13- elltamagawa(ellinit([-1456/243,93184/19683])) -> wrong result     [F36]
 BA  14- mfsearch would sometimes miss the trivial form                    [F37]
+    15- typo in allh [affects ECPP tunings]                               [F38]
 
 Done for version 2.13.1 (released 25/01/2021):
 [last column crossreferences current development release 2.14.0]
