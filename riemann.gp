@@ -108,7 +108,7 @@ bou(k,vecpk,vsq,vecco,vecher,veca)=
   for(j=0,(3*k)\2,
     my(jc=3*k-2*j,djk=polcoef(pk,jc)*(vsq[jc+1]>>jc));
     Ck+=djk*vecco[jc+1]; pk-=djk*vecher[jc+1];
-  );if(k<=3,print([k,Ck]));
+  );/* if(k<=3,print([k,Ck])); */
   return (Ck*veca[k+1]);
 }
 
