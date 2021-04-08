@@ -1,5 +1,9 @@
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
-Done for version 2.13.1 (released 25/01/2020):
+Done for version 2.13.2 (released ??/??/2021):
+[last column crossreferences current development release 2.14.0]
+  Fixed
+
+Done for version 2.13.1 (released 25/01/2021):
 [last column crossreferences current development release 2.14.0]
   Fixed
      1- GC error in idealinv [#2258]                                      [F2]
