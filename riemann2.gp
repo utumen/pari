@@ -49,8 +49,6 @@ lim += 3;
   G = exp(sig*(-'x+'x^2/2)+(sig+m2pi*I*'z^2/'x^2)*sum(j=3,lim+2,(-1)^j*'x^j/j,O('x^(lim+3))));
   G = subst(G,'x,'z*'x); vecpk = Vec(G);
   if(stop,print("time G = ",gettime()));
-  F2 = exp((I*t - s*log(m*t/(2*Pi)))/2);
-  ef2 = B + exponent(F2);
   scal = sqrt(m2pi/2)*(1-I);
   vsq = powers(1/scal,3*lim); veca = powers(1/a, lim-1);
   if(stop,print("time vsqveca = ",gettime());tv=getwalltime());
@@ -61,6 +59,8 @@ lim += 3;
   if(stop,tv2=getwalltime();print("time vecher = ",tv2-tv);tv=tv2);
   vck = parvector(lim,j,bou(j-1,vecpk,vsq,vecco,vecher,veca));
   if(stop,print("time finbou = ",getwalltime()-tv));
+  F2 = exp((I*t - s*log(m*t/(2*Pi)))/2);
+  ef2 = B + exponent(F2);
   emin = vecmax(apply(z->exponent(z)+ef2,vck[lim-2..lim]));
   print("emin = ", emin);
   if (emin > 3*B/4,
