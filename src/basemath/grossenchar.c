@@ -904,26 +904,38 @@ gcharmatnewprec_shallow(GEN gc, long *nfprecptr)
     return gmul(m0, u0);
 }
 
+void check_gchar_group(GEN gc);
 GEN
-gcharnewprec(GEN gc, long prec)
+gcharnewprec(GEN gc, long newprec)
 {
   pari_sp av = avma;
   GEN m;
-  long incrprec, nfprec;
-  incrprec = prec - gchar_get_prec(gc);
+  long prec, incrprec, nfprec;
+
+  check_gchar_group(gc);
+  /* increase prec if prec or nfprec < newprec */
+  prec = gchar_get_prec(gc);
+  nfprec = gchar_get_nfprec(gc);
+
+  incrprec = prec ? newprec - prec : newprec - nfprec;
 
   if (incrprec <= 0)
     return gc;
 
   gc = gcopy(gc);
-  if (DEBUGLEVEL>0) { pari_printf("gcharnewprec increase %d bits\n",incrprec); }
-  gchar_set_prec(gc, prec);
-  nfprec = gchar_get_nfprec(gc) + incrprec;
 
   /* recompute only bnf and m */
+  nfprec += incrprec;
+  if (DEBUGLEVEL>0) { pari_printf("gcharnewprec increase %d bits\n",incrprec); }
   m = gcharmatnewprec_shallow(gc, &nfprec);
   if (DEBUGLEVEL>2) { pari_printf("m0*u0 recomputed ->"); outmat(m); }
-  gcharmat_tinverse(gc, m, prec);
+
+  if (prec)
+  {
+    prec += incrprec;
+    gcharmat_tinverse(gc, m, prec);
+    gchar_set_prec(gc, prec);
+  }
 
   return gerepilecopy(av, gc);
 }
@@ -950,9 +962,11 @@ is_gchar_group(GEN gc)
       );
 }
 
+/* warning: modify gc if prec values are wrong */
   void
 check_gchar_group(GEN gc)
 {
+  long prec, nfprec;
   if (typ(gc) != t_VEC || lg(gc) != GC_LENGTH + 1)
     pari_err_TYPE("char group", gc);
   if (typ(gchar_get_loccyc(gc)) != t_VEC
@@ -960,6 +974,13 @@ check_gchar_group(GEN gc)
     pari_err_TYPE("gchar group", gc);
   checkbnf(gchar_get_bnf(gc));
   check_localstar(gchar_get_zm(gc));
+  /* modify prec inplace if incoherent */
+  prec = gprecision(gchar_get_basis(gc));
+  nfprec = gprecision(gchar_get_bnf(gc));
+  if (gchar_get_prec(gc) != prec )
+    gchar_set_prec(gc, prec);
+  if (gchar_get_nfprec(gc) != nfprec )
+    gchar_set_nfprec(gc, nfprec);
 }
 
 /* basis of algebraic characters + cyc vector */
@@ -1192,7 +1213,6 @@ gchari_conductor(GEN gc, GEN chi)
 {
   pari_sp av = avma;
   chi = gchari_log(gc, chi, NULL);
-
   return gerepilecopy(av, mkvec2(gcharlog_conductor_f(gc, chi), gcharlog_conductor_oo(gc, chi)));
 }
 
@@ -1200,6 +1220,7 @@ GEN
 gchar_conductor(GEN gc, GEN chi)
 {
   pari_sp av = avma;
+  check_gchar_group(gc);
   return gerepilecopy(av, gchari_conductor(gc, gchar_internal(gc, chi, NULL)));
 }
 
@@ -1294,11 +1315,7 @@ gchareval(GEN gc, GEN chi, GEN x, long flag, GEN logx, long prec)
 {
   pari_sp av = avma;
   GEN w2;
-  if (gchar_get_prec(gc) < prec)
-  {
-    if (DEBUGLEVEL) pari_warn(warnprec,"gchareval",prec);
-    gc = gcharnewprec(gc, prec);
-  }
+  gc = gcharnewprec(gc, prec);
   chi = gchar_internal(gc, chi, &w2);
   return gerepilecopy(av, gchari_eval(gc, chi, x, flag, NULL, logx, w2, prec));
 }
@@ -1564,12 +1581,7 @@ vecan_gchar(GEN an, long n, long prec)
   GEN gp = cgetipos(3), v = vec_ei(n, 1);
   ulong p;
 
-  if (gchar_get_prec(gc) < prec)
-  {
-    if (DEBUGLEVEL) pari_warn(warnprec,"vecan_gchar",prec);
-    gc = gcharnewprec(gc, prec);
-  }
-
+  gc = gcharnewprec(gc, prec);
   chilog = gchari_log(gc, chi, &w2);
 
   nf = checknf(gchar_get_bnf(gc));
@@ -1588,6 +1600,7 @@ vecan_gchar(GEN an, long n, long prec)
      - however we can precompute the logs of generators
        for principal part
      - when galois, should compute one ideal by orbit.
+     - when real, clear imaginary part
    */
 
   u_forprime_init(&iter, 2, n);
@@ -1625,11 +1638,15 @@ vecan_gchar(GEN an, long n, long prec)
   return gerepilecopy(av, v);
 }
 
+/* prec = 0 if already exact */
 static GEN
-cleanup_vga(GEN vga, long bitprec)
+cleanup_vga(GEN vga, long prec)
 {
   GEN ind, vi, vi1;
-  long i;
+  long bitprec, i;
+  if (!prec)
+    return vga; /* already int */
+  bitprec = bit_accuracy(prec);
   vga = gcopy(vga);
   for (i=1; i<lg(vga); i++)
     if (iscomplex(gel(vga,i)) && gexpo(imag_i(gel(vga,i))) < -bitprec+20)
@@ -1682,7 +1699,7 @@ gchari_lfun(GEN gc, GEN chi, GEN w)
   vga_c = gadd(vecslice(v_phi, r1+1, r1+r2), v_arg);
   sig = shallowconcat1(mkvec3(vga_r,vga_c,gadd(vga_c,const_vec(r2,gen_1))));
   /* TODO: remove cleanup when gammamellinv takes ldata*/
-  sig = cleanup_vga(sig, bit_accuracy(gchar_get_prec(gc)));
+  sig = cleanup_vga(sig, gchar_get_prec(gc));
   k = gen_1;
 
   if (!gequal0(w2))
