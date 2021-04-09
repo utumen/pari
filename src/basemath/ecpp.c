@@ -298,6 +298,16 @@ mkDinfo(GEN c, long D, long h)
   return mkvec2(mkvecsmall4(D, h, bi, pd), c);
 }
 
+static int
+easyh(long h)
+{
+  h >>= vals(h);
+  z_lvalrem(h, 3, &h);
+  z_lvalrem(h, 5, &h);
+  z_lvalrem(h, 7, &h);
+  return h < 200;
+}
+
 static GEN
 ecpp_disclist_init(ulong maxdisc, GEN primelist)
 {
@@ -399,8 +409,10 @@ ecpp_disclist_init(ulong maxdisc, GEN primelist)
   for (t = 1; t <= lenv; t++)
   {
     GEN c;
-    c = gel(od,t); if (c) gel(merge, ++lmerge) = mkDinfo(c,1-4*t, Harr[2*t-1]);
-    c = gel(ev,t); if (c) gel(merge, ++lmerge) = mkDinfo(c, -4*t, Harr[2*t]);
+    c = gel(od,t); if (c && easyh(Harr[2*t-1]))
+      gel(merge, ++lmerge) = mkDinfo(c,1-4*t, Harr[2*t-1]);
+    c = gel(ev,t); if (c && easyh(Harr[2*t-1]))
+      gel(merge, ++lmerge) = mkDinfo(c, -4*t, Harr[2*t]);
   }
   setlg(merge, lmerge);
   gen_sort_inplace(merge, NULL, &sort_disclist, NULL);
@@ -704,7 +716,7 @@ FpX_classtower_oneroot(GEN P, GEN Dinfo, GEN Dfac, GEN sq, GEN p)
       }
       P = liftpol_shallow(gmael(nffactor(N,P),1,1));
     }
-    for (q = 3; q <= 5; q += 2)
+    for (q = 3; q <= 7; q += 2)
       if (h%q == 0 && (!N || degpol(N)*q<degpol(P)))
       {
         GEN v = dihedralpol(D,q);
