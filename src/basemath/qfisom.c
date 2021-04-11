@@ -198,8 +198,8 @@ fingerprint(struct fingerprint *fp, struct qfauto *qf)
   for (i = 1; i <= dim-1; ++i)
   { /* a minimal entry != 0 in the i-th row is chosen */
     min = i;
-    for (j = i+1; j <= dim; j++)
-      if (mael(Mf,i,fp->per[j]) < mael(Mf,i,fp->per[min])) min = j;
+  //  for (j = i+1; j <= dim; j++)
+  //    if (mael(Mf,i,fp->per[j]) < mael(Mf,i,fp->per[min])) min = j;
     lswap(fp->per[i],fp->per[min]);
     /* the column below the minimal entry is set to 0 */
     for (j = i+1; j <= dim; j++) mael(Mf,j,fp->per[i]) = 0;
@@ -680,7 +680,7 @@ qfisom_candidates_novec(GEN CI, long I, GEN x, struct qfauto *qf,
         if (qf->C)
         {
           GEN xb = vecsmall_shorten(x, I);
-          xb[I] = j; output(xb);
+          xb[I] = j;
           GEN xbase = matgendim(xb, fp->per, V, qf->dim);
           GEN r = closure_callgen1(gel(qf->C,1), xbase);
           if (gequal0(r))
