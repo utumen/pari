@@ -21,6 +21,7 @@ BA  14- mfsearch would sometimes miss the trivial form                    [F37]
 HC  16- mfisetaquo(mffrometaquo([1,12;193,12])) -> 0                      [F39]
     17- polroots(1.E-47*t^6+1.E-47*t^5+4.E-46*t^4) -> bug in type [#2286] [F40]
     18- ceil(quadgen(5)) -> 1 instead of 0 [#2288]                        [F41]
+    19- floor(Mod(0,3)*quadgen(5)) -> crash                               [F42]
 
 Done for version 2.13.1 (released 25/01/2021):
 [last column crossreferences current development release 2.14.0]
