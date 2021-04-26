@@ -6847,6 +6847,7 @@ GEN ZXY_disc(GEN F, ulong var);
 GEN FlxqX_eval(GEN x, GEN y, GEN T, ulong p);
 long FFX_nbroots(GEN F, GEN a);
 /* pic.c */
+GEN matkerpadic(GEN A, GEN T, GEN pe, GEN p, long e);
 GEN mateqnpadic(GEN A, GEN T, GEN pe, GEN p, long e);
 GEN PicAdd(GEN J, GEN W1, GEN W2);
 GEN PicChord(GEN J, GEN W1, GEN W2, long flag);
