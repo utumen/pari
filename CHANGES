@@ -23,6 +23,7 @@ HC  16- mfisetaquo(mffrometaquo([1,12;193,12])) -> 0                      [F39]
     18- ceil(quadgen(5)) -> 1 instead of 0 [#2288]                        [F41]
     19- floor(Mod(0,3)*quadgen(5)) -> crash                               [F42]
     20- wrong ispower(t_RFRAC) and issquare(t_RFRAC, &z) [#2289]          [F45]
+    21- 1+O(x)==O(x)                                                      [F47]
 
 Done for version 2.13.1 (released 25/01/2021):
 [last column crossreferences current development release 2.14.0]
