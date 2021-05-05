@@ -2166,15 +2166,18 @@ the original context, as it existed at the time the function was defined:
 \bprog
 init() =
 { my(count = 0);
-  inc()=count++;
-  dec()=count--;
+  (inc()=count++);
+  (dec()=count--);
 }
+? init();
 ? inc()
 %1 = 1
 ? inc()
 %2 = 1
-? inc()
-%3 = 1
+? dec()
+%3 = -1
+? dec()
+%4 = -1
 @eprog
 
 \section{Member functions}\sidx{member functions} \label{se:member}
