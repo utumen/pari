@@ -946,7 +946,7 @@ GEN _T1_worker(GEN gn, GEN u, GEN DNP);
 GEN _T2_worker(GEN gj, GEN u, GEN vm, GEN DKP);
 GEN _hermite_worker(GEN gr, GEN vsq, GEN scalz, GEN pol);
 GEN _Ck_worker(GEN gj, GEN vecpk, GEN vsq, GEN veccoher, GEN veca);
-GEN parsumprimeWbothnew(GEN gk, GEN s, GEN W1, GEN W2, GEN DNsqprec);
+GEN parsumprimeWboth(GEN gk, GEN s, GEN W1, GEN W2, GEN DNsqprec);
 GEN parsqfboth(GEN gk, GEN vZ, GEN vVQ, GEN vV, GEN P, GEN Nsqstep);
 
 /* subcyclo.c */
