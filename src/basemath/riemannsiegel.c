@@ -269,7 +269,6 @@ _hermite_worker(GEN gr, GEN vsq, GEN scal, GEN pol)
 {
   long r = itos(gr);
   GEN tmp1 = gmul(gel(vsq,r),gmul(polcoeff0(pol,r-1,-1),mpfact(r-1)));
-  /*  GEN tmp2 = gsubst(polhermite(r-1,-1),0,scalz); */
   GEN tmp2 = RgX_unscale(polhermite(r-1,2),scal);
   return gcopy(mkvec2(tmp1, tmp2));
 }
@@ -294,36 +293,20 @@ _Ck_worker(GEN gj, GEN vecpk, GEN vsq, GEN veccoher, GEN veca)
 static GEN
 finbou(GEN vecpk, GEN vsq, GEN veccoher, GEN veca, GEN F2, long lim, int WARN, long NEWB, long bitprec)
 {
-  GEN S2 = gen_0, vck;
-  long ekeep = 1000*bitprec, ef2 = bitprec + gexpo(F2), e, k;
+  GEN vck;
+  long ef2 = bitprec + gexpo(F2), emin, k;
   vck = parvector(lim, strtoclosure("_Ck_worker", 4, vecpk, vsq, veccoher, veca));
-  for (k = 0; k < lim; k++)
+  emin = -bitprec;
+  for (k = lim - 2; k <= lim; k++)
+    emin = maxss(emin, gexpo(gel(vck, k)) + ef2);
+  if (emin > 3 * (bitprec >> 2))
+    pari_err(e_MISC, "imag(s) too small for Riemann-Siegel");
+  if (WARN && emin > 5)
   {
-    GEN Ckdiv = gel(vck, k + 1);
-    long emin;
-    e = gexpo(Ckdiv) + ef2;
-    if ((k >= 3 && e > ekeep) || e < -5)
-    {
-      if (e >= -5 && ekeep > 3*bitprec >> 2)
-        pari_err(e_MISC, "%ld bits lost, imag(s) too small for Riemann-Siegel", ekeep);
-      emin = minss(e, ekeep);
-      if (WARN && emin > 5)
-      {
-        long need = (emin * lim) / (bitprec - emin) + 1;
-        pari_warn(warner, "insufficient number of terms, lim = %ld, %ld bits lost,\nwould need %ld more terms", lim, emin, need);
-      }
-      break;
-    }
-    else ekeep = e;
-    S2 = gadd(S2, Ckdiv);
-    if (k == lim - 1)
-    {
-      emin = minss(e, ekeep);
-      if (WARN && emin > 5)
-        pari_warn(warner, "insufficient accuracy, NEWB = %ld, %ld bits lost", NEWB, emin);
-    }
+    long need = (emin * lim) / (bitprec - emin) + 1;
+    pari_warn(warner, "%ld bits lost, probably need %ld more terms",emin, need);
   }
-  return gmul(F2, S2);
+  return gmul(F2, vecsum(vck));
 }
 
 static GEN
@@ -331,7 +314,7 @@ RiemannSiegelchar(long D, GEN s, int WARN, long bitprec)
 {
   GEN sig = real_i(s), t, a, u, m2pi, S1, T1, T2, F2, F3, pol;
   GEN G, vecpk, scal, veccoher, vt1, vt2, vsq, vm, zx;
-  GEN mtsur2pi, tmp, tmp0, q, scalz, veca;
+  GEN mtsur2pi, tmp, tmp0, q, veca;
   GEN sN = gen_0, sigN = gen_0, S1N = gen_0, F2N = gen_0;
   GEN GN = gen_0, vecpkN = gen_0;
   long NEWB = bitprec, m = labs(D), N, lim, kinit, j;
@@ -340,7 +323,9 @@ RiemannSiegelchar(long D, GEN s, int WARN, long bitprec)
   double dlim = 1 + ceil(ls*NEWB);
   lim = maxss(3, (long)ceil(dlim));
   if (WARN != 1) lim += WARN;
-  NEWB += 32 + (long)ceil(2.*lim*log(lim));
+  NEWB += 32 + (long)ceil(6.*lim*log(lim));
+  /* TODO: include exponent(tmp) as in riemann.gp */
+  lim += 3;
   prec = nbits2prec(NEWB);
   s = bitprecision0(s, NEWB); sig = real_i(s); t = imag_i(s);
   if (fl < 0) sig = gsubsg(1, sig);
@@ -376,7 +361,6 @@ RiemannSiegelchar(long D, GEN s, int WARN, long bitprec)
   }
   scal = gmul(mkcomplex(gen_1, gen_m1), gsqrt(gmul2n(m2pi, -1), prec));
   vsq = gpowers(ginv(scal), 3*lim);
-  scalz = gmul(scal, pol_x(2));
   veccoher = parvector(3*lim + 1, strtoclosure("_hermite_worker", 3, vsq, scal, pol));
   veca = gpowers(ginv(a), lim - 1);
   S1 = finbou(vecpk, vsq, veccoher, veca, F2, lim, WARN, NEWB, bitprec);
