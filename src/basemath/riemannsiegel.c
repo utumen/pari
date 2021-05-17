@@ -304,7 +304,7 @@ finbou(GEN vecpk, GEN vsq, GEN veccoher, GEN veca, GEN F2, long lim, int WARN, l
   if (WARN && emin > 5)
   {
     long need = (emin * lim) / (bitprec - emin) + 1;
-    pari_warn(warner, "%ld bits lost, probably need %ld more terms",emin, need);
+    pari_warn(warner, "%ld bits lost, probably need %ld more terms", emin, need);
   }
   return gmul(F2, vecsum(vck));
 }
@@ -396,7 +396,7 @@ lfunRS(long D, GEN s, int WARN, long bitprec)
   if (!is_real_t(ts) && ts != t_COMPLEX)
   {
     if (D == 1) return gzeta(s, prec);
-    else pari_err_IMPL("lfunRS for non complex");
+    else pari_err_IMPL("lfunRS for non real or complex");
   }
   if (gcmpgs(gabs(T, prec), 12 * itos(sqrtint(stoi(m))) * bitprec) < 0)
     return D == 1 ? gzeta(s, prec) : lfun(stoi(D), s, bitprec);
