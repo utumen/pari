@@ -45,11 +45,11 @@ Prototype: GGGGG
 Help: _Ck_worker(gj, vecpk, vsq, veccoher, veca): auxiliary.
 Doc: auxiliary
 
-Function: parsumprimeWbothnew
+Function: parsumprimeWboth
 Section: transcendental
-C-Name: parsumprimeWbothnew
+C-Name: parsumprimeWboth
 Prototype: GGGGG
-Help: parsumprimeWbothnew(gk, s, W1, W2, Nsqprec): auxiliary.
+Help: parsumprimeWboth(gk, s, W1, W2, DNsqprec): auxiliary.
 Doc: auxiliary
 
 Function: parsqfboth
