@@ -6854,6 +6854,7 @@ GEN ZXY_disc(GEN F, ulong var);
 GEN FlxqX_eval(GEN x, GEN y, GEN T, ulong p);
 long FFX_nbroots(GEN F, GEN a);
 /* pic.c */
+void timers_printf(const char* msg1, const char* msg2, pari_timer* pCPU, pari_timer* pW);
 GEN matkerpadic(GEN A, GEN T, GEN pe, GEN p, long e);
 GEN mateqnpadic(GEN A, GEN T, GEN pe, GEN p, long e);
 GEN PicAdd(GEN J, GEN W1, GEN W2);
