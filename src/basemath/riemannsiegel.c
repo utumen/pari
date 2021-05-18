@@ -306,7 +306,7 @@ finbou(GEN vecpk, GEN vsq, GEN veccoher, GEN veca, GEN F2, long lim, int WARN, l
     long need = (emin * lim) / (bitprec - emin) + 1;
     pari_warn(warner, "%ld bits lost, probably need %ld more terms", emin, need);
   }
-  return gmul(F2, vecsum(vck));
+  return gmul(F2, vecsum(vecslice(vck, 1, lim - 3)));
 }
 
 static GEN
@@ -319,13 +319,15 @@ RiemannSiegelchar(long D, GEN s, int WARN, long bitprec)
   GEN GN = gen_0, vecpkN = gen_0;
   long NEWB = bitprec, m = labs(D), N, lim, kinit, j;
   long prec, precinit = nbits2prec(bitprec + 32), fl = gcmp(sig, ghalf);
-  double ls = 2*log(2.)/log(gtodouble(imag_i(s))/(2*M_PI*m));
-  double dlim = 1 + ceil(ls*NEWB);
+  double isq = gtodouble(imag_i(s))/(2*M_PI*m), ls = 2*log(2.)/log(isq);
+  double dlim = 1 + ceil(ls*NEWB), tmpd;
   lim = maxss(3, (long)ceil(dlim));
+  lim += 3;
   if (WARN != 1) lim += WARN;
   NEWB += 32 + (long)ceil(6.*lim*log(lim));
-  /* TODO: include exponent(tmp) as in riemann.gp */
-  lim += 3;
+  tmpd = 2 * (sqrt(isq) - m / 4);
+  tmpd = tmpd - floor(tmpd + 0.5);
+  NEWB -= lim * (gexpo(dbltor(tmpd)) - 1);
   prec = nbits2prec(NEWB);
   s = bitprecision0(s, NEWB); sig = real_i(s); t = imag_i(s);
   if (fl < 0) sig = gsubsg(1, sig);
@@ -378,7 +380,7 @@ Getchism(GEN s, long m, long e, long bitprec)
   GEN S;
   S = gsub(glngamma(gmul2n(gsubsg(1 + e, s), -1), prec), glngamma(gmul2n(gaddsg(e, s), -1), prec));
   S = gadd(S, gmul(gsub(s, ghalf), glog(gdivgs(mppi(prec), m), prec)));
-  return gexp(S, prec);
+  return gprec_w(gexp(S, prec), nbits2prec(bitprec));
 }
 
 /* temporary hack: D = 0 corresponds to zetaRS */
