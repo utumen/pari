@@ -1404,7 +1404,7 @@ matreduce(GEN f)
   {
     case t_VEC: case t_COL:
     {
-      GEN e; f = vec_reduce(f, &e);
+      GEN e; f = vec_reduce(f, &e); settyp(f, t_COL);
       return gerepilecopy(av, mkmat2(f, zc_to_ZC(e)));
     }
     case t_MAT:
