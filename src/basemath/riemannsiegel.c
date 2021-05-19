@@ -317,17 +317,20 @@ RiemannSiegelchar(long D, GEN s, int WARN, long bitprec)
   GEN mtsur2pi, tmp, tmp0, q, veca;
   GEN sN = gen_0, sigN = gen_0, S1N = gen_0, F2N = gen_0;
   GEN GN = gen_0, vecpkN = gen_0;
-  long NEWB = bitprec, m = labs(D), N, lim, kinit, j;
+  long NEWB = bitprec, m = labs(D), N, lim, kinit, j, extmp, BDEN;
   long prec, precinit = nbits2prec(bitprec + 32), fl = gcmp(sig, ghalf);
   double isq = gtodouble(imag_i(s))/(2*M_PI*m), ls = 2*log(2.)/log(isq);
-  double dlim = 1 + ceil(ls*NEWB), tmpd;
+  double dlim = 1 + ceil(ls*NEWB);
   lim = maxss(3, (long)ceil(dlim));
   lim += 3;
   if (WARN != 1) lim += WARN;
-  NEWB += 32 + (long)ceil(6.*lim*log(lim));
-  tmpd = 2 * (sqrt(isq) - m / 4);
-  tmpd = tmpd - floor(tmpd + 0.5);
-  NEWB -= lim * (gexpo(dbltor(tmpd)) - 1);
+  NEWB += 32 + (long)ceil(6.*lim*log(lim)); prec = nbits2prec(NEWB);
+  tmp = gmul2n(gsub(gsqrt(gdiv(imag_i(s), gmulsg(2*m, mppi(prec))), prec), sstoQ(m, 4)), 1);
+  tmp = gsub(tmp, ground(tmp)); extmp = gexpo(tmp);
+  BDEN = bitprec + extmp;
+  if (BDEN < 12)
+    pari_err(e_MISC, "Riemann--Siegel too close to a singular value");
+  NEWB -= lim * extmp; NEWB = (NEWB * bitprec) / BDEN;
   prec = nbits2prec(NEWB);
   s = bitprecision0(s, NEWB); sig = real_i(s); t = imag_i(s);
   if (fl < 0) sig = gsubsg(1, sig);

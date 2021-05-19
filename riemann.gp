@@ -22,22 +22,28 @@ mygauss(D, k, vm) =
 
 RS(D, s, newlim = 0, stop = 0) =
 {
-  my(B = getlocalbitprec(), NEWB, sig, t, m = abs(D), a, N, u, m2pi);
+  my(B = getlocalbitprec(), NEWB, BDEN, sig, t, m = abs(D), a, N, u, m2pi);
   my(S1, S2, T1, T2, F2, F3, pol, G, vecpk, scal, ind, need, kinit);
-  my(vecco, vecher, vck, veca, vt1, vt2, ef2, vsq, vm, lim, emin);
+  my(vecco, vecher, vck, veca, vt1, vt2, ef2, vsq, vm, lim, emin, tmp);
   localbitprec(32); tv=getwalltime();
   if (newlim, lim = newlim,
     lim = 1 + max(2,ceil(2*B*log(2)/log(imag(s)/(2*Pi*m)))));
   if (stop, print("lim = ",lim));
-lim += 3;
-  NEWB = 2*B + 6 * lim * log(lim) + 32;
-/*  NEWB = B + ceil(3*lim*log(lim))+32; */
+  lim += 3;
+  NEWB = B + 6 * lim * log(lim) + 32;
+  localbitprec(NEWB);
+  tmp = 2 * (sqrt(imag(s)/(2*Pi*m))-m/4);
+  tmp = abs(tmp-round(tmp));if(stop, print("etmp = ", -exponent(tmp)));
+  BDEN = B + exponent(tmp);
+  if(BDEN < 12,error("Riemann--Siegel too close to a singular value"));
+  NEWB -= lim * exponent(tmp); NEWB *= B / BDEN;
+  if (stop, print("NEWB = ", NEWB));
   localbitprec(NEWB); s = bitprecision(s, NEWB);
   sig = real(s); t = imag(s);
   m2pi = 2*Pi*m; a = sqrt(t / m2pi); N = m*round(a);
   u = m * (a + 'x + O('x^(3*lim + 1)));
   F2 = exp((I*t - s*log(m*t/(2*Pi)))/2);
-  F3 = (-1)^N/(1+(-1)^(m-1)*exp(-4*Pi*I*u));
+  F3 = (-1)^N/2*(1+I*if(m%2,tan(2*Pi*u),-cotan(2*Pi*u)));
   vt1 = parvector(m,n,my(g=kronecker(D,n));if(g,g*exp((2*Pi*I/m)*((u-N-n)^2-n^2/2)),0));
   T1 = F3*vecsum(vt1); if(stop,tv2=getwalltime();print("time T1 = ",tv2-tv);tv=tv2);
   kinit = 2-(m%2);
@@ -62,22 +68,35 @@ lim += 3;
   emin = vecmax(apply(z->exponent(z)+ef2,vck[lim-2..lim]));
   print("emin = ", emin);
   if (emin > 3*B/4,
-    print(ekeep, " bits lost"); error("imag(s) too small for Riemann-Siegel"));
+    print(emin, " bits lost"); error("imag(s) too small for Riemann-Siegel"));
   if (WARN && emin>5,
     print("warning: ", emin, " bits lost; [lim,need,B,NEWB] = ",[lim,(emin*lim)\(B-emin)+1,B,ceil(NEWB)]));
   S2 = vecsum(vck[1..lim-3]);
   if (stop, return(F2*S2));
   localbitprec(B + 32);
+  tv2 = getwalltime();
+  print("time S = ", tv2 - tv); gettime();
   S1 = if(D == 1, dirpowerssum(N, -s),
            dirpowerssum(N, -s, n -> kronecker(D, n))); 
+  print("time dirpow = ", gettime());
   return (S1+F2*S2);
+}
+
+chis(s, m, e) =
+{
+  my(T = imag(s), B = getlocalbitprec(), S, NEWB);
+  localbitprec(32);
+  NEWB = B + log(T * (log(T) - 1)) / log(2);
+  localbitprec(NEWB); s = bitprecision(s, NEWB);
+  S = lngamma((1 + e - s) / 2) - lngamma((e + s) / 2);
+  S += (s - 1 / 2) * log(Pi / m);
+  return (bitprecision(exp(S), B));
 }
 
 lfunRS(D, s) =
 { 
   my(m = abs(D), e = if (D > 0, 0, 1), ga, R, fa);
-  ga = (s -> (m/Pi)^(s/2)*gamma((s+e)/2));
-  fa = ga(1-s)/ga(s); R = RS(D, s);
+  fa = chis(s, m, e); R = RS(D, s);
   R = R + fa*conj(if(real(s)!=1/2,RS(D,1-conj(s)),R));
   return (R);
 }
@@ -112,10 +131,21 @@ bou(k,vecpk,vsq,vecco,vecher,veca)=
   return (Ck*veca[k+1]);
 }
 
-vres(m)=
+vreshard(m)=
 {
   localbitprec(1024);
   vector(20,k,1/2+2*Pi*I*m*(round(sqrt(10^k/(2*Pi*m)))+1/2)^2);
 }
 
+vreseasy(m)=
+{
+  localbitprec(1024);
+  vector(20,k,1/2+2*Pi*I*m*(round(sqrt(10^k/(2*Pi*m)))^2));
+}
+
+vresmid(m)=
+{
+  localbitprec(1024);
+  vector(20,k,1/2+2*Pi*I*m*(round(sqrt(10^k/(2*Pi*m)))+1/4)^2);
+}
 
