@@ -24,6 +24,7 @@ HC  16- mfisetaquo(mffrometaquo([1,12;193,12])) -> 0                      [F39]
     19- floor(Mod(0,3)*quadgen(5)) -> crash                               [F42]
     20- wrong ispower(t_RFRAC) and issquare(t_RFRAC, &z) [#2289]          [F45]
     21- 1+O(x)==O(x)                                                      [F47]
+BA  22- qfauto([[1,0;0,1],[0,0;1,0]]) -> SEGV                             [F49]
 
 Done for version 2.13.1 (released 25/01/2021):
 [last column crossreferences current development release 2.14.0]
