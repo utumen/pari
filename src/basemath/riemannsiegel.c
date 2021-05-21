@@ -134,7 +134,7 @@ RiemannSiegel(GEN s, long bitprec)
   T2PI = gdiv(T, Pi2n(1, prec)); a = gsqrt(T2PI, prec);
   N = itos(gfloor(a)); p = gsubsg(1 + 2 * N, gmul2n(a, 1)); prec++;
   bvec = gpowers(ginv(gmul(gsqr(mppi(prec)), a)), K1);
-  VDPW = GetD(p, K1, bitprec); VD = gel(VDPW, 1); PW = gel(VDPW, 2);
+  VDPW = GetD(p, K1, bitprec+32); VD = gel(VDPW, 1); PW = gel(VDPW, 2);
   D1 = Maked(K1, sig); if (fl) D2 = Maked(K2, gsubsg(1, sig));
   for (k = 0; k <= K1; k++)
   {
@@ -236,10 +236,6 @@ mygauss(long D, long k, GEN vm, long prec)
   return gmul(gexp(gdivgs(gmulsg(k*k, PiI2n(0, prec)), 8*m), prec), R);
   return gexpo(R) < -30 ? gen_0 : R;
 }
-
-GEN
-anon_0(GEN n, GEN D)
-{ return stoi(kronecker(D, n)); }
 
 GEN
 _T1_worker(GEN gn, GEN u, GEN DNP)
@@ -388,8 +384,6 @@ Getchism(GEN s, long m, long e, long bitprec)
   return gprec_w(gexp(S, prec), nbits2prec(bitprec));
 }
 
-/* temporary hack: D = 0 corresponds to zetaRS */
-
 GEN
 _zetahurwitz_worker(GEN gr, GEN s, GEN Db)
 {
@@ -407,6 +401,8 @@ lfunsimple(long D, GEN s, long bitprec)
   GEN gm = utoipos(labs(D));
   return gerepileupto(ltop, gmul(gpow(gm, gneg(s), nbits2prec(bitprec)), parsum(gen_1, gm, strtoclosure("_zetahurwitz_worker", 2, s, mkvecsmall2(D, bitprec)))));
 }
+
+/* temporary hack: D = 0 corresponds to zetaRS */
 
 GEN
 lfunRS(long D, GEN s, int WARN, long bitprec)
