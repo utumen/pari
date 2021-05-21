@@ -17,6 +17,13 @@ Prototype: GG
 Help: anon_0(n, D): auxiliary.
 Doc: auxiliary
 
+Function: _zetahurwitz_worker
+Section: transcendental
+C-Name: _zetahurwitz_worker
+Prototype: GGG
+Help: _zetahurwitz_worker(gr, s, mb): auxiliary.
+Doc: auxiliary
+
 Function: _T1_worker
 Section: transcendental
 C-Name: _T1_worker
