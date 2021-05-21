@@ -322,6 +322,8 @@ RiemannSiegelchar(long D, GEN s, int WARN, long bitprec)
   double isq = gtodouble(imag_i(s))/(2*M_PI*m), ls = 2*log(2.)/log(isq);
   double dlim = 1 + ceil(ls*NEWB);
   lim = maxss(3, (long)ceil(dlim));
+  if (m > 10)
+  { long sq = itou(sqrtint(stoi(m))); lim += (sq * lim) / (bitprec - sq) + 1; }
   lim += 3;
   if (WARN != 1) lim += WARN;
   NEWB += 32 + (long)ceil(6.*lim*log(lim)); prec = nbits2prec(NEWB);
@@ -387,6 +389,24 @@ Getchism(GEN s, long m, long e, long bitprec)
 }
 
 /* temporary hack: D = 0 corresponds to zetaRS */
+
+GEN
+_zetahurwitz_worker(GEN gr, GEN s, GEN Db)
+{
+  GEN Z;
+  long D = Db[1], r = itos(gr), k = kross(D, r);
+  if (!k) return gen_0;
+  Z = zetahurwitz(s, sstoQ(r, labs(D)), 0, Db[2]);
+  return k == 1 ? Z : gneg(Z);
+}
+
+GEN
+lfunsimple(long D, GEN s, long bitprec)
+{
+  pari_sp ltop = avma;
+  GEN gm = utoipos(labs(D));
+  return gerepileupto(ltop, gmul(gpow(gm, gneg(s), nbits2prec(bitprec)), parsum(gen_1, gm, strtoclosure("_zetahurwitz_worker", 2, s, mkvecsmall2(D, bitprec)))));
+}
 
 GEN
 lfunRS(long D, GEN s, int WARN, long bitprec)

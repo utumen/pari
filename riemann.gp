@@ -29,6 +29,7 @@ RS(D, s, newlim = 0, stop = 0) =
   if (newlim, lim = newlim,
     lim = 1 + max(2,ceil(2*B*log(2)/log(imag(s)/(2*Pi*m)))));
   if (stop, print("lim = ",lim));
+  if (m > 10, my(sq = sqrtint(m)); lim += (sq * lim) \ (B - sq) + 1);
   lim += 3;
   NEWB = B + 6 * lim * log(lim) + 32;
   localbitprec(NEWB);
@@ -93,7 +94,7 @@ chis(s, m, e) =
   return (bitprecision(exp(S), B));
 }
 
-lfunRS(D, s) =
+lfunRSgp(D, s) =
 { 
   my(m = abs(D), e = if (D > 0, 0, 1), ga, R, fa);
   fa = chis(s, m, e); R = RS(D, s);
@@ -101,22 +102,22 @@ lfunRS(D, s) =
   return (R);
 }
 
-lfunhardyRS(D, t) =
+lfunhardyRSgp(D, t) =
 {
   my(e = if (D > 0, 0, 1), E = (e - 1/2)/4, z = 1/2 + I*t);
   my(m = abs(D), tmp = (z/2)*log(m/Pi)+lngamma((z+e)/2));
-  return (exp((t/2)*atan(2*t)-E*log(norm(z))+real(tmp))*real(exp(I*imag(tmp))*lfunRS(D, z)));
+  return (exp((t/2)*atan(2*t)-E*log(norm(z))+real(tmp))*real(exp(I*imag(tmp))*lfunRSgp(D, z)));
 }
 
-lfunzerosRS(D, Tmin, Tmax, divz = 8) =
+lfunzerosRSgp(D, Tmin, Tmax, divz = 8) =
 {
   my(m = abs(D), C = 1 + 2 * log(max(1, 2*m/Pi)), num = 2*Pi/divz);
-  my(T = Tmin, T0, s = sign(lfunhardyRS(D, T)), w = List([]));
+  my(T = Tmin, T0, s = sign(lfunhardyRSgp(D, T)), w = List([]));
   T0 = T;
   while (T < Tmax,
     T = min(T + num / (log(max(1, T/(2*Pi))) + C), Tmax);
-    if (s == sign(lfunhardyRS(D, T)), next());      
-    listput(~w, solve(t = T0, T, lfunhardyRS(D, t)));
+    if (s == sign(lfunhardyRSgp(D, T)), next());      
+    listput(~w, solve(t = T0, T, lfunhardyRSgp(D, t)));
     s = -s; T0 = T);      
   return (Vec(w));
 }
