@@ -671,6 +671,10 @@ parsqfboth(GEN gk, GEN vZ, GEN vVQ, GEN vV, GEN P, GEN Nsqstep)
   return gerepilecopy(av2, mkvec2(S1, S2));
 }
 
+GEN
+anon_0(GEN n, GEN D)
+{ return stoi(kronecker(D, n)); }
+
 static GEN
 mydips(long D, long N, GEN s, long prec)
 {
