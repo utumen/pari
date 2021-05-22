@@ -1,5 +1,5 @@
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
-Done for version 2.13.2 (released ??/??/2021):
+Done for version 2.13.2 (released 07/06/2021):
 [last column crossreferences current development release 2.14.0]
   Fixed
      1- rnfidealup(, non-integral ideal) -> division by 0                 [F22]
@@ -25,6 +25,9 @@ HC  16- mfisetaquo(mffrometaquo([1,12;193,12])) -> 0                      [F39]
     20- wrong ispower(t_RFRAC) and issquare(t_RFRAC, &z) [#2289]          [F45]
     21- 1+O(x)==O(x)                                                      [F47]
 BA  22- qfauto([[1,0;0,1],[0,0;1,0]]) -> SEGV                             [F49]
+    23- bnfsunit(...)[4] (the S-regulator) did not correspond to its
+        definition in the documentation [ was using log(p) instead of
+        log(Norm P)) for P in S above p ]                                 [F50]
 
 Done for version 2.13.1 (released 25/01/2021):
 [last column crossreferences current development release 2.14.0]
