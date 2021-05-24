@@ -32,8 +32,18 @@ Doc: For $s$ a complex number and $D$ a fundamental discriminant,
  ? lfunRS(101,1/2+10^6*I,-1)
  cpu time = 12,043 ms, real time = 1,103 ms.
  /* Now naive algorithm much slower, but still feasible.
-    In the above examples, lfun would take hours. */
+    In the above examples, lfun would take orders of
+    magnitude longer: for instance lfun(101,1/2+10^4*I) requires
+    (with parallelism) 90 s. instead of 0.07 s. */
  @eprog
+ Note on timings: all the algorithms use parallelism. If $m=|D|$ and
+ $T=\Im(s)$, the naive algoritm requires time $O(mT)$ with a relatively
+ small $O$ constant. The Riemann--Siegel algorithm requires time
+ $O((mT)^{1/2})$ with a large $O$ constant, but only for $T$ large:
+ for instance, the above example shows that \kbd{lfunRS} is much faster
+ for $T=10^6$ than for $T=2\cdot 10^4$: in fact, for $m=101$ the time
+ decreases up to roughtly $T=10^8$, and the asymptotics become close to
+ reality only for $T>10^{12}$.
 
 Function: anon_0
 Section: transcendental
