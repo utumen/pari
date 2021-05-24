@@ -15,22 +15,22 @@ Doc: For $s$ a complex number and $D$ a fundamental discriminant,
  larger than for \kbd{lfun}.
  \bprog
  ? lfunRS(101,1/2+10^4*I)
- cpu time = 900 ms, real time = 264 ms.
+ cpu time = 601 ms, real time = 72 ms.
  % = 2.2129... - 1.19535...*I
  ? lfunRS(101,1/2+10^4*I,-1)
- cpu time = 900 ms, real time = 264 ms.
+ cpu time = 601 ms, real time = 72 ms.
  /* Here T = Im(s) too small, doesn't use RS, so identical. */
  ? lfunRS(101,1/2+2*10^4*I)
- cpu time = 5,166 ms, real time = 1,418 ms.
+ cpu time = 3,563 ms, real time = 434 ms.
  % = 0.471155... + 0.35015...*I
  ? lfunRS(101,1/2+2*10^4*I,-1)
- cpu time = 1,065 ms, real time = 296 ms.
+ cpu time = 755 ms, real time = 90 ms.
  /* Now RS is applicable, but naive algorithm much faster. */
  ? lfunRS(101,1/2+10^6*I)
- cpu time = 880 ms, real time = 249 ms.
+ cpu time = 601 ms, real time = 78 ms.
  % = -1.56552... - 1.54740...*I
  ? lfunRS(101,1/2+10^6*I,-1)
- cpu time = 16,987 ms, real time = 4,410 ms.
+ cpu time = 12,043 ms, real time = 1,103 ms.
  /* Now naive algorithm much slower, but still feasible.
     In the above examples, lfun would take hours. */
  @eprog
