@@ -1,14 +1,39 @@
 Function: lfunRS
 Section: transcendental
 C-Name: lfunRS
-Prototype: LGD1,L,b
-Help: lfunRS(D,s,{WARN=1}): Dirichlet L-function of quadratic discriminant
+Prototype: LGD0,L,b
+Help: lfunRS(D,s,{WARN=0}): Dirichlet L-function of quadratic discriminant
  D at complex s for large imaginary part using the Riemann-Siegel formula.
 Doc: For $s$ a complex number and $D$ a fundamental discriminant,
  compute the corresponding $L$-function $L(s)=\sum_{n\ge1}(D/n)n^{-s}$
  using the \idx{Riemann--Siegel} formula. If \kbd{WARN} is set, output
- a warning when one knows for certain that accuracy is lost (which of
- course may also happen otherwise).
+ a warning when the accuracy has to be increased.
+
+ Note: in the current implementation, \kbd{WARN} is used for an additional
+ hack: if set to $n<0$, uses a naive algorithm for computing
+ $L(s)$, which is useful in reasonable ranges of $D$ and $\Im(s)$, much
+ larger than for \kbd{lfun}.
+ \bprog
+ ? lfunRS(101,1/2+10^4*I)
+ cpu time = 900 ms, real time = 264 ms.
+ % = 2.2129... - 1.19535...*I
+ ? lfunRS(101,1/2+10^4*I,-1)
+ cpu time = 900 ms, real time = 264 ms.
+ /* Here T = Im(s) too small, doesn't use RS, so identical. */
+ ? lfunRS(101,1/2+2*10^4*I)
+ cpu time = 5,166 ms, real time = 1,418 ms.
+ % = 0.471155... + 0.35015...*I
+ ? lfunRS(101,1/2+2*10^4*I,-1)
+ cpu time = 1,065 ms, real time = 296 ms.
+ /* Now RS is applicable, but naive algorithm much faster. */
+ ? lfunRS(101,1/2+10^6*I)
+ cpu time = 880 ms, real time = 249 ms.
+ % = -1.56552... - 1.54740...*I
+ ? lfunRS(101,1/2+10^6*I,-1)
+ cpu time = 16,987 ms, real time = 4,410 ms.
+ /* Now naive algorithm much slower, but still feasible.
+    In the above examples, lfun would take hours. */
+ @eprog
 
 Function: anon_0
 Section: transcendental
@@ -17,11 +42,11 @@ Prototype: GG
 Help: anon_0(n, D): auxiliary.
 Doc: auxiliary
 
-Function: _zetahurwitz_worker
+Function: _hurwitzS2_worker
 Section: transcendental
-C-Name: _zetahurwitz_worker
-Prototype: GGG
-Help: _zetahurwitz_worker(gr, s, mb): auxiliary.
+C-Name: _hurwitzS2_worker
+Prototype: GGGG
+Help: _hurwitzS2_worker(gr, s, Nk, Dp): auxiliary.
 Doc: auxiliary
 
 Function: _T1_worker

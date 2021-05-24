@@ -969,7 +969,7 @@ GEN     QXQX_homogenous_evalpow(GEN P, GEN A, GEN B, GEN T);
 /* riemannsiegel.c */
 
 GEN anon_0(GEN n, GEN D);
-GEN _zetahurwitz_worker(GEN gr, GEN s, GEN mb);
+GEN _hurwitzS2_worker(GEN gr, GEN s, GEN Nk, GEN Dp);
 GEN _T1_worker(GEN gn, GEN u, GEN DNP);
 GEN _T2_worker(GEN gj, GEN u, GEN vm, GEN DKP);
 GEN _hermite_worker(GEN gr, GEN vsq, GEN scalz, GEN pol);
