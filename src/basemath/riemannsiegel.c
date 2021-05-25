@@ -683,20 +683,7 @@ lfunzerorefine(long D, GEN z, long bitprec)
   return gerepileupto(ltop, bitprecision0(z, bitprec));
 }
 
-GEN
-lfunzerosRS(long D, GEN range, long divz, long bitprec)
-{
-  pari_sp ltop = avma;
-  GEN V = lfunzerosRS_i(D, range, divz, 128), W;
-  long i, lv = lg(V);
-  if (bitprec <= 128) return V;
-  W = cgetg(lv, t_VEC);
-  for (i = 1; i < lv; i++)
-    gel(W, i) = lfunzerorefine(D, gel(V, i), bitprec);
-  return gerepileupto(ltop, W);
-}
-
-GEN
+static GEN
 lfunzeronext(long D, GEN T, long divz, long all, long bitprec)
 {
   pari_sp ltop = avma;
@@ -731,3 +718,21 @@ lfunzeronext(long D, GEN T, long divz, long all, long bitprec)
   }
   return gerepilecopy(ltop, R);
 }
+
+GEN
+lfunzerosRS(long D, GEN range, long divz, long bitprec)
+{
+  pari_sp ltop = avma;
+  GEN V, W;
+  long i, lv;
+  if (typ(range) == t_VEC && lg(range) == 2)
+    return lfunzeronext(D, gel(range, 1), divz, 0, bitprec);
+  V = lfunzerosRS_i(D, range, divz, 128);
+  if (bitprec <= 128) return V;
+  lv = lg(V);
+  W = cgetg(lv, t_VEC);
+  for (i = 1; i < lv; i++)
+    gel(W, i) = lfunzerorefine(D, gel(V, i), bitprec);
+  return gerepileupto(ltop, W);
+}
+
