@@ -1,0 +1,51 @@
+This branch provides the lfunRS and associated utility programs. Note that
+all the indicated programs use parallelism in an essential way.
+
+The main function lfunRS(D,s) computes L(\chi_D,s) for a fundamental
+discriminant D using in most cases (see below) the Riemann--Siegel formula
+generalized by Siegel to Dirichlet characters. It has two completely
+different parts: a first sum is (essentially) a partial sum
+\sum_{1\le n\le N}(D/n)n^{-s} for a suitably chosen N, whose size is
+proportional to (|D|T)^{1/2} with T=Im(s). The second sum is a sum of K terms
+of a Riemann--Siegel series, and takes time proportional to a small power of
+K such as K^3, but K INCREASES as T decreases, and in fact for a given
+accuracy, Riemann--Siegel becomes inapplicable for T too small, roughly
+12 times the bit accuracy.
+
+If R-S is known to be inapplicable, the lfunRS function calls a completely
+naive but still reasonably fast implementation. In intermediate cases where
+T is small but R-S is still applicable, the naive implementation will be
+faster, but R-S will be called anyhow since the cutoff is not easy to
+determine. To impose the use of the naive implementation, add the flag -1
+to the command: lfunRS(D,s,-1).
+
+Determining the accuracy with which to use the R-S formula is not easy.
+Thus, the program runs with a reasonable guess for this accuracy, and
+if at the end it determines that it is not sufficient, it will increase it
+by 50% and start again. To see this in action, set the flag to +1 as
+lfunRS(D,s,1) (by default the flag is 0). All this is relative to
+the second sum of K terms, not to the initial partial sum of N terms.
+
+In very rare cases, the program will output a message such as "too close to a
+singular value" or "unable to apply Riemann-Siegel".
+This occurs extremely rarely, and corresponds to a case
+where the accuracy should be increased indefinitely, which is meaningless,
+and so where the implementation must be changed, which has not been done yet.
+
+Note that lfunRS(1,s) gives the Riemann zeta function. In the current
+implementation, the use of the artificial D=0 as in lfunRS(0,s) again
+gives the Riemann zeta function, but now using the script in the
+Belabas--Cohen book based on a paper of Arias de Reyna. It is slightly
+slower (for small T, since for large T almost all of the time is spent
+in the computation of the partial sum up to N), but should always work,
+i.e., no accuracy increase or singular value.
+
+Finally, there are some utility functions:
+
+lfunhardyRS(D,s): the Hardy function associated to L(\chi_D,s), so as to be
+able to write parploth(t=10^8,10^8+10,lfunhardyRS(11,t)).
+
+lfunzerosRS(D,range): find zeros in a given range if range = [T0,T1], or
+in [0,T] if range=T.
+
+lfunzeronext(D,T): find smallest zero with height >= T.
