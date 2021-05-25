@@ -649,7 +649,7 @@ parsqfboth(GEN gk, GEN vZ, GEN vVQ, GEN vV, GEN P, GEN Nsqstep)
       ulong d = x1 - 1 + j; /* squarefree, coprime to 6 */
       GEN t1 = smallfact(d, gel(v,j), sq, V1), t2 = gen_0, u1, u2 = gen_0;
       /* = d^s */
-      if (!t1) continue;
+      if (!t1 || gequal0(t1)) continue;
       if (fl) t2 = ginv(gmulsg(d, gconj(t1)));
       /* S += d^s * Z[q] */
       q = N / d;
