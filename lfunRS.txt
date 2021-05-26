@@ -46,6 +46,6 @@ lfunhardyRS(D,s): the Hardy function associated to L(\chi_D,s), so as to be
 able to write parploth(t=10^8,10^8+10,lfunhardyRS(11,t)).
 
 lfunzerosRS(D,range): find zeros in a given range if range = [T0,T1], or
-in [0,T] if range=T.
+in [0,T] if range=T, or the one with smallest height >=T if range = [T].
 
-lfunzeronext(D,T): find smallest zero with height >= T.
+
