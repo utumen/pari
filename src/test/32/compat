@@ -1967,16 +1967,8 @@ New syntax: isisomfast(x,y) ===> nfisisom(x,y)
 nfisisom(f,g): as nfisincl but tests whether f is isomorphic to g.
 
 
-  ***   at top-level: isoncurve()
-  ***                 ^-----------
-  ***   not a function in function call
-A function with that name existed in GP-1.39.15. Please update your script.
-
-New syntax: isoncurve(e,x) ===> ellisoncurve(e,x)
-
-ellisoncurve(E,z): true(1) if z is on elliptic curve E, false(0) if not.
-
-
+  ***   too few arguments: isoncurve()
+  ***                                ^-
   ***   at top-level: isprincipal()
   ***                 ^-------------
   ***   not a function in function call
@@ -4512,4 +4504,4 @@ New syntax: texprint(x) ===> printtex(x)
 printtex({str}*): outputs its string arguments in TeX format.
 
 
-Total time spent: 9
+Total time spent: 5
