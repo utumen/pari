@@ -87,7 +87,7 @@ RS(D, s, newlim = 0, stop = 0) =
 {
   my(B = getlocalbitprec(), NEWB, BDEN, sig, t, m = abs(D), a, N, u, m2pi);
   my(S1, S2, T1, T2, F2, F3, pol, G, vecpk, scal, ind, need, kinit);
-  my(vecco, vecher, vck, veca, vt1, vt2, ef2, vsq, vm, lim, emin, tmp);
+  my(vecco, vecher, vck, veca, vt1, vt2, ef2, vsq, vm, lim, emin, eminnew, tmp);
   localbitprec(32); tv=getwalltime();
   if (newlim, lim = newlim,
     lim = 1 + max(2,ceil(2*B*log(2)/log(imag(s)/(2*Pi*m)))));
@@ -95,7 +95,7 @@ RS(D, s, newlim = 0, stop = 0) =
   if (m > 10, my(sq = sqrtint(m)); lim += (sq * lim) \ (B - sq) + 1);
   lim += 3;
   NEWB = B + 3 * lim * log(lim) + 32;
-  NEWB /= 1.5;
+  NEWB /= 1.5; emin = 100;
  while (1,
   NEWB *= 1.5;          
   localbitprec(NEWB);
@@ -131,9 +131,14 @@ RS(D, s, newlim = 0, stop = 0) =
   if(stop,tv2=getwalltime();print("time vecher = ",tv2-tv);tv=tv2);
   vck = parvector(lim,j,bou(j-1,vecpk,vsq,vecco,vecher,veca));
   if(stop,print("time finbou = ",getwalltime()-tv));
-  emin = vecmax(apply(z->exponent(z)+ef2,vck[lim-2..lim]));
-  if (stop, print("emin = ", emin));
+  eminnew = vecmax(apply(z->exponent(z)+ef2,vck[lim-2..lim]));
+  if (stop, print("emin = ", eminnew));
   if (emin < 5, break());
+  if (eminnew < emin,
+    emin = eminnew,
+    lim += 5; NEWB = B + 3 * lim * log(lim) + 32;
+    NEWB /= 1.5; emin = 100;
+  )
  );
   S2 = vecsum(vck[1..lim-3]);
   if (stop, return(F2*S2));
