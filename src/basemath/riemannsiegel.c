@@ -330,7 +330,7 @@ RiemannSiegelchar(long D, GEN s, long WARN, long bitprec)
   {
     tmp = gmul2n(gsub(gsqrt(gdiv(imag_i(s), gmulsg(2*m, mppi(prec))), prec), sstoQ(m, 4)), 1);
     tmp = gsub(tmp, ground(tmp)); extmp = gexpo(tmp);
-    BDEN = bitprec + extmp; output(stoi(BDEN));
+    BDEN = bitprec + extmp;
     if (BDEN < 12)
       pari_err(e_MISC, "Riemann--Siegel too close to a singular value");
     NEWB -= lim * extmp; NEWB = (NEWB * bitprec) / BDEN;
