@@ -14,9 +14,9 @@ cot4(x,k,m)=
   return(if((k-m)%4==0,4*c/s,4/s));
 }
 
-mygauss(D, k, vm) =
+mygauss(D, k, v8m, vm) =
 { my(m = abs(D),R);
-  R=exp(Pi*I*k^2/(8*m))*sum(n=1,m,kronecker(D,n)*vm[(n*(n-k))%(2*m)+1],0);
+  R=v8m[(k^2)%(8*m)+1]*sum(n=1,m,kronecker(D,n)*vm[(n*(n-k))%(2*m)+1],0);
   return(if(exponent(R)<-30,0,R));
 }
 
@@ -25,6 +25,7 @@ RS(D, s, newlim = 0, stop = 0) =
   my(B = getlocalbitprec(), NEWB, BDEN, sig, t, m = abs(D), a, N, u, m2pi);
   my(S1, S2, T1, T2, F2, F3, pol, G, vecpk, scal, ind, need, kinit);
   my(vecco, vecher, vck, veca, ef2, vsq, vm, lim, emin, eminnew, tmp);
+  my(v8m);
   localbitprec(32); tv=getwalltime();
   if (newlim, lim = newlim,
     lim = 1 + max(2,ceil(2*B*log(2)/log(imag(s)/(2*Pi*m)))));
@@ -51,8 +52,8 @@ RS(D, s, newlim = 0, stop = 0) =
   T1 = F3*parsum(n=1,m,my(g=kronecker(D,n));if(g,g*exp((2*Pi*I/m)*((u-N-n)^2-n^2/2)),0));
   if(stop,tv2=getwalltime();print("time T1 = ",tv2-tv);tv=tv2);
   kinit = 2-(m%2);
-  vm = rootsof1(2*m);
-  T2 = (I/(8*m))*parsum(j=1,m,my(k=kinit+2*j-2,g=mygauss(D,k,vm));if(g,g*cot4(kinit*Pi/m*(u-k/4),k,m),0));
+  vm = rootsof1(2*m); v8m = rootsof1(8*m);
+  T2 = (I/(8*m))*parsum(j=1,m,my(k=kinit+2*j-2,g=mygauss(D,k,v8m,vm));if(g,g*cot4(kinit*Pi/m*(u-k/4),k,m),0));
   pol = T1 + T2;
   if(stop,tv2=getwalltime();print("time T2 = ",tv2-tv);gettime());
   G = exp(sig*(-'x+'x^2/2)+(sig+m2pi*I*'z^2/'x^2)*sum(j=3,lim+2,(-1)^j*'x^j/j,O('x^(lim+3))));
