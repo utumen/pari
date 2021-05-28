@@ -206,7 +206,7 @@ zetaRS(GEN s, long bitprec)
 /* For now quadratic character, but trivial to change for general. */
 /* Heuristic: increase in lim and working accuracy NEWB */
 
-static GEN
+GEN
 cot4(GEN x, long k, long m, long prec)
 {
   GEN s, c;
@@ -219,21 +219,21 @@ cot4(GEN x, long k, long m, long prec)
   return gmul2n(((k - m)&3L) == 0 ? gdiv(c, s) : ginv(s), 2);
 }
 
-static GEN
+GEN
 mygauss(long D, long k, GEN vm, long prec)
 {
   GEN R = gen_0;
-  long m = labs(D), n;
+  long m = labs(D), m16 = m << 4, n;
   for (n = 1; n <= m; n++)
   {
     long g = kross(D, n);
     if (g)
     {
-      GEN tmp = gel(vm, smodss(n*(n-k),2*m) + 1);
+      GEN tmp = gel(vm, smodss(n*(n-k)<<3, m16) + 1);
       R = g > 0 ? gadd(R, tmp) : gsub(R, tmp);
     }
   }
-  return gmul(gexp(gdivgs(gmulsg(k*k, PiI2n(0, prec)), 8*m), prec), R);
+  R = gmul(gel(vm, (k*k) % m16 + 1), R);
   return gexpo(R) < -30 ? gen_0 : R;
 }
 
@@ -311,7 +311,7 @@ static GEN
 RiemannSiegelchar(long D, GEN s, long WARN, long bitprec)
 {
   GEN sig = real_i(s), t, a, u, m2pi, S1, T1, T2, F2, F3, pol;
-  GEN G, vecpk, scal, veccoher, vt1, vt2, vsq, vm, zx;
+  GEN G, vecpk, scal, veccoher, vsq, vm, zx;
   GEN mtsur2pi, tmp, tmp0, q, veca;
   GEN sN = gen_0, sigN = gen_0, S1N = gen_0, F2N = gen_0;
   GEN GN = gen_0, vecpkN = gen_0;
@@ -347,12 +347,10 @@ RiemannSiegelchar(long D, GEN s, long WARN, long bitprec)
     F3 = gexp(gneg(gmul(PiI2n(2, prec), u)), prec);
     F3 = ginv(m&1L? gaddsg(1, F3):gsubsg(1, F3));
     if (N&1L) F3 = gneg(F3);
-    vt1 = parvector(m, strtoclosure("_T1_worker", 2, u, mkvecsmall3(D, N, prec)));
-    T1 = gmul(F3, vecsum(vt1));
+    T1 = gmul(F3, vecsum(parvector(m, strtoclosure("_T1_worker", 2, u, mkvecsmall3(D, N, prec)))));
     kinit = m&1L ? 1 : 2;
-    vm = grootsof1(2*m, prec);
-    vt2 = parvector(m, strtoclosure("_T2_worker", 3, u, vm, mkvecsmall3(D, kinit, prec)));
-    T2 = gdivgs(gmul(vecsum(vt2), gen_I()), 8*m);
+    vm = grootsof1(16*m, prec);
+    T2 = gmul(gdivgs(gen_I(), 8*m), vecsum(parvector(m, strtoclosure("_T2_worker", 3, u, vm, mkvecsmall3(D, kinit, prec)))));
     pol = gadd(T1, T2);
     zx = gneg(gmul(pol_x(0), pol_x(2))); tmp0 = zeroser(0, lim + 3);
     q = gsqr(zx);
