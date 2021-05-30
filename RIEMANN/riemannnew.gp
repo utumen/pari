@@ -25,7 +25,7 @@ RS(D, s, newlim = 0, stop = 0) =
   my(B = getlocalbitprec(), NEWB, BDEN, sig, t, m = abs(D), a, N, u, m2pi);
   my(S1, S2, T1, T2, F2, F3, pol, G, vecpk, scal, ind, need, kinit);
   my(vecco, vecher, vck, veca, ef2, vsq, vm, lim, emin, eminnew, tmp, tv);
-  my(tv0 = getwalltime(), flsing = 0, xval);
+  my(tv0 = getwalltime(), flsing = 0, xval = 0, u0);
   localbitprec(32);
   if (newlim, lim = newlim,
     lim = 1 + max(2,ceil(2*B*log(2)/log(imag(s)/(2*Pi*m)))));
@@ -49,14 +49,15 @@ RS(D, s, newlim = 0, stop = 0) =
   localbitprec(NEWB); s = bitprecision(s, NEWB);
   sig = real(s); t = imag(s);
   m2pi = 2*Pi*m; a = sqrt(t / m2pi); N = m * round(a);
+  u = m * (a + 'y + O('y^(3*lim + 1)));
   if (flsing,
    my(a0);
    tmp = 2 * m * (a - 1/4); a0 = round(tmp) / (2*m) + 1/4;
-   xval = a - a0; a = a0 + 'x + O('x^3)
+   xval = a - a0; u0 = m * ('x + O('x^3) + 'y + O('y^(3*lim + 1))),
+   u0 = u    
   );
-  u = m * (a + 'y + O('y^(3*lim + 1)));
   if(stop,tv = getwalltime());
-  F3 = (-1)^N/2*(1+I*if(m%2,tan(2*Pi*u),-cotan(2*Pi*u)));
+  F3 = (-1)^N/2*(1-I*if(m%2,cotan(2*Pi*(u0+1/4)),cotan(2*Pi*u0)));
   if(stop,tv2=getwalltime();print("time F3 = ",tv2-tv);tv=tv2);
   T1 = F3*parsum(n=1,m,my(g=kronecker(D,n));if(g,g*exp((2*Pi*I/m)*((u-N-n)^2-n^2/2)),0));
   if(stop,tv2=getwalltime();print("time T1 = ",tv2-tv);tv=tv2);
