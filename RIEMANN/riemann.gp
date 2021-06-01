@@ -7,10 +7,17 @@ WARN = 1;
 install(gsincos,"vG&&p");
 install(RgX_unscale,"GG");
 
-cot4(x,k,m)=
+cot4old(x,k,m)=
 { my(s,c);
   gsincos(x,s,c);
   if(m%2,my(si=2/s,ci=2/c);return(si+(-1)^((k-m)/2)*ci));
+  return(if((k-m)%4==0,4*c/s,4/s));
+}
+
+cot4(x, k, m) =
+{ my(s,c,ID=4/sin(2*x));
+  gsincos(x,s,c);
+  if(m%2,return(ID*(c+(-1)^((k-m)/2)*s)));
   return(if((k-m)%4==0,4*c/s,4/s));
 }
 
