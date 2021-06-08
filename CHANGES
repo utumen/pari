@@ -1,5 +1,5 @@
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
-Done for version 2.13.2 (released 07/06/2021):
+Done for version 2.13.2 (released 24/06/2021):
 [last column crossreferences current development release 2.14.0]
   Fixed
      1- rnfidealup(, non-integral ideal) -> division by 0                 [F22]
@@ -30,6 +30,7 @@ BA  22- qfauto([[1,0;0,1],[0,0;1,0]]) -> SEGV                             [F49]
         log(Norm P)) for P in S above p ]                                 [F50]
 BA  24- rnfdisc could return corrupted result                             [F51]
 BA  25- concat(List([1])[1..0]) ->SEGV (instead of error) [#2299]         [F53]
+BA  26- List([1])[1..0]==List() -> 0 instead of 1                         [F54]
 
 Done for version 2.13.1 (released 25/01/2021):
 [last column crossreferences current development release 2.14.0]
