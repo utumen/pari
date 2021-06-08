@@ -29,6 +29,7 @@ BA  22- qfauto([[1,0;0,1],[0,0;1,0]]) -> SEGV                             [F49]
         definition in the documentation [ was using log(p) instead of
         log(Norm P)) for P in S above p ]                                 [F50]
 BA  24- rnfdisc could return corrupted result                             [F51]
+BA  25- concat(List([1])[1..0]) ->SEGV (instead of error) [#2299]         [F53]
 
 Done for version 2.13.1 (released 25/01/2021):
 [last column crossreferences current development release 2.14.0]
