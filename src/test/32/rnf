@@ -843,6 +843,7 @@ error("inconsistent dimensions in idealtwoelt.")
 0
 [[[205009, 37462, 90172; 0, 1, 0; 0, 0, 1], [0, 0, 0]], Mat(3)]
 [[[1163, 141, 1055; 0, 1, 0; 0, 0, 1], [1, 0, 0]], Mat(2)]
+[[1, 0, 0, 0; 0, 1, 0, 0; 0, 0, 1, 0; 0, 0, 0, 1], []]
 0
 1
 1
@@ -887,4 +888,4 @@ error("inconsistent dimensions in idealtwoelt.")
   ***   at top-level: bnfinit(rnf)
   ***                 ^------------
   *** bnfinit: incorrect type in checknf [please apply nfinit()] (t_VEC).
-Total time spent: 1868
+Total time spent: 2116
