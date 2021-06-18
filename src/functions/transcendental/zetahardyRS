@@ -1,13 +1,11 @@
 Function: zetahardyRS
 Section: transcendental
 C-Name: zetahardyRS
-Prototype: GD1,L,DGb
-Help: zetahardyRS(t,{par = 1},{TABSPOW}): Hardy function corresponding to the
+Prototype: GD1,L,b
+Help: zetahardyRS(t,{par = 1}): Hardy function corresponding to the
  Riemann zeta function at 1/2+it using the Riemann--Siegel formula.
 Doc: Hardy function corresponding to the Riemann zeta function at $1/2+it$
  using the Riemann--Siegel formula. Set par = 0 if you do not want
  to use parallelism. Note: when this function is used for plotting,
- it is faster to use \kbd{parploth(t=a,b,zetahardyRS(t,0,TABSPOW))} than
- \kbd{ploth(t=a,b,zetahardyRS(t,1,TABSPOW))}. TABSPOW can be obtained
- by using the command \kbd{makepowtabs(n)}, where $n$ is the number of
- significant words.
+ it is faster to use \kbd{parploth(t=a,b,zetahardyRS(t,0))} than
+ \kbd{ploth(t=a,b,zetahardyRS(t,1))}.

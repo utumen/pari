@@ -1331,7 +1331,8 @@ powrfix(GEN x, GEN s, long prec)
     if (signe(rs) < 0) { setsigne(rs, 1); sgn = -sgn; }
     if (expo(rs) > 63) pari_err(e_MISC, "overflow in powrfix");
     X = mulfix(rtofix(rs, n, 1), L0);
-    rho = fixtor(exp2fix(X, n, TABSALL, &m));
+    /*    rho = fixtor(exp2fix(X, n, TABSALL, &m)); */
+    rho = fixtor(exp2fix(fixtor(X), n, TABSALL, &m));
     if (m) setexpo(rho, expo(rho) + m);
     if (sgn < 0) rho = ginv(rho);
   }
@@ -1438,8 +1439,8 @@ sumprimeWboth(long N, long sq, GEN s, long fl, GEN W1, GEN W2, long prec)
   GEN RES = mkvec2(S1, S2);
   parfor_t iter;
   long m = itos(default0("nbthreads", NULL));
-  long STEP = N / (4 * m);
-  parfor_init(&iter, gen_0, utoipos((N - 1) / STEP), strtoclosure("parsumprimeWboth", 5, s, W1, W2, mkvecsmall4(N, sq, STEP, prec)));
+  long STEP = maxss(N / (4 * m), 1);
+  parfor_init(&iter, gen_0, utoipos((N - 1) / STEP), strtoclosure("parsumprimeWboth", 4, s, W1, W2, mkvecsmall4(N, sq, STEP, prec)));
   while ((p1 = parfor_next(&iter))) RES = gadd(RES, gel(p1, 2));
   return RES;
 }

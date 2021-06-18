@@ -1,12 +1,10 @@
 Function: zetaRS
 Section: transcendental
 C-Name: zetaRS
-Prototype: GD1,L,DGb
-Help: zetaRS(s,{par = 1},{TABSPOW}): Riemann zeta function at complex s for
+Prototype: GD1,L,b
+Help: zetaRS(s,{par = 1}): Riemann zeta function at complex s for
  large imaginary part.
 Doc: For $s \neq 1$ a complex number, Riemann's zeta
  function \sidx{Riemann zeta-function} $\zeta(s)=\sum_{n\ge1}n^{-s}$,
  computed using the \idx{Riemann--Siegel} formula. By default, use
- parallelism, set \kbd{par = 0} if not desired. TABSPOW can be obtained
- by using the command \kbd{makepowtabs(n)}, where $n$ is the number of
- significant words.
+ parallelism, set \kbd{par = 0} if not desired.
