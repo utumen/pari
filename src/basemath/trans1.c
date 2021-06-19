@@ -28,11 +28,11 @@ static const long SQRTVERYBIGINT = 3037000500L; /* ceil(sqrt(LONG_MAX)) */
 static const long SQRTVERYBIGINT = 46341L;
 #endif
 
-static THREAD GEN gcatalan, geuler, glog2, gpi;
+static THREAD GEN gcatalan, geuler, glog2, gpi, constabs;
 void
 pari_init_floats(void)
 {
-  gcatalan = geuler = gpi = zetazone = bernzone = glog2 = eulerzone = NULL;
+  gcatalan = geuler = gpi = zetazone = bernzone = glog2 = eulerzone = constabs = NULL;
 }
 
 void
@@ -45,6 +45,7 @@ pari_close_floats(void)
   guncloneNULL(zetazone);
   guncloneNULL_deep(bernzone);
   guncloneNULL_deep(eulerzone);
+  guncloneNULL_deep(constabs);
 }
 
 /********************************************************************/
@@ -4616,8 +4617,6 @@ makesincostabs(void)
   }
   return gerepilecopy(ltop, mkvec4(PIS4, mkvec2(tabs1, tabc1), mkvec2(tabs2, tabc2), tab3));
 }
-
-static THREAD GEN constabs = NULL;
 
 GEN
 makefixtabs(void)
