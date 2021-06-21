@@ -4830,8 +4830,7 @@ expalgo1(FGEN X, ulong N, GEN TABSUKVK)
   GEN UK = gel(TABSUKVK, 1), VK = gel(TABSUKVK, 2);
   ulong m = (long)ceil(sqrt((double)N) / 2) << 1;
   GEN T = makeXpowers(X, m, 0);
-  FGEN S;
-  S = realzerofix(n, 1);
+  FGEN S = realzerofix(n, 1), z = cgetfix(2 * n + 1, 0);
   for (k = N - 1; k >= 0; k--)
   {
     if (VK[k + 2] != VK[k + 3] && k < N - 1)
@@ -4841,7 +4840,6 @@ expalgo1(FGEN X, ulong N, GEN TABSUKVK)
       S[n + 2] += UK[k + 2];
       if (k)
       {
-        FGEN z = cgetfix(2 * n + 1, 0);
         (void)mpn_mul(LIMBS(z), LIMBS(S), n + 1, LIMBS(gel(T, m)), n);
         for (i = 2; i <= n + 2; i++) S[i] = z[i + n];
       }
