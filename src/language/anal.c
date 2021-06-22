@@ -780,6 +780,10 @@ pari_lex(union token_value *yylval, struct node_loc *yylloc, char **lex)
     case '-':
       *lex+=2; yylloc->end = *lex; return KSE;
     }
+  if (**lex==':' && (*lex)[1]==':')
+  {
+    *lex+=2; yylloc->end = *lex; return KTAG;
+  }
   if (**lex==')' && (*lex)[1]=='-' && (*lex)[2]=='>')
   {
     *lex+=3; yylloc->end = *lex; return KPARROW;

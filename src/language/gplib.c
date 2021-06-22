@@ -259,7 +259,7 @@ gentypes(void)
   t_CLOSURE: functions [ code ] [ arity ] [ code ] [ operand ] [ data ] [ text ]\n\
   t_ERROR  : error context     [ code ] [ errnum ] [ dat_1 ] ... [ dat_k ]\n\
   t_INFINITY: a*infinity       [ code ] [ a ]\n\
-  t_TAG    : tag@x             [ code ] [ tag ] [ x ]\n\
+  t_TAG    : tag::x            [ code ] [ tag ] [ x ]\n\
 \n");
 }
 

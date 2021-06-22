@@ -1811,7 +1811,7 @@ ZV_pvalrem(GEN x, GEN p, GEN *px) { return gen_pvalrem(x,p,px, 1); }
 static GEN
 optag1(char *s, GEN x)
 {
-  char *t = stack_sprintf("%s%Ps@_",s,gel(x,1));
+  char *t = stack_sprintf("%s%Ps::_",s,gel(x,1));
   entree *ep = is_entry(t);
   GEN fun;
   if (!ep) pari_err_TYPE(s, x);

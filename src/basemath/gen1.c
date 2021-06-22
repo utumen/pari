@@ -952,7 +952,7 @@ add_rfrac(GEN x, GEN y)
 static GEN
 optag(char *s, GEN x, GEN y)
 {
-  char *t = stack_sprintf("%Ps@_%s%Ps@_",gel(x,1), s, gel(y,1));
+  char *t = stack_sprintf("%Ps::_%s%Ps::_",gel(x,1), s, gel(y,1));
   entree *ep = is_entry(t);
   GEN fun;
   if (!ep) pari_err_TYPE2(s, x, y);

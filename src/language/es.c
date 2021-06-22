@@ -2729,7 +2729,7 @@ print_gcoef(GEN g, long i, long j, pariout_t *T, pari_str *S)
 static GEN
 optagfun1(char *s, GEN x)
 {
-  char *t = stack_sprintf("%s(%Ps@_)",s,gel(x,1));
+  char *t = stack_sprintf("%s(%Ps::_)",s,gel(x,1));
   entree *ep = is_entry(t);
   GEN fun;
   if (!ep) return NULL;
@@ -2943,7 +2943,7 @@ bruti_intern(GEN g, pariout_t *T, pari_str *S, int addsign)
         }
       }
       str_puts(S,GSTR(gel(g,1)));
-      str_putc(S,'@');
+      str_puts(S,"::");
       bruti(gel(g,2),T,S);
       break;
 
