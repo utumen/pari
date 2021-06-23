@@ -1452,6 +1452,28 @@ closure_eval(GEN C)
         gel(st, sp-1) = z;
         break;
       }
+    case OCcallmember:
+    {
+      entree *ep = (entree *)operand;
+      GEN fun, z, x = gel(st, sp-1);
+      if (typ(x)==t_TAG)
+      {
+        char *t = stack_sprintf("%Ps::%s",gel(x,1),ep->name);
+        entree *epn = is_entry(t);
+        if (epn) ep = do_alias(epn);
+        x = gel(x,2);
+      }
+      if (!ep->value) pari_err_TYPE(ep->name, x);
+      if (EpVALENCE(ep)==EpVAR)
+        fun = ep->value;
+      else
+        fun = snm_closure(ep, NULL);
+      gel(st,sp-1) = x;
+      z = closure_return(fun);
+      if (br_status) goto endeval;
+      gel(st, sp-1) = z;
+      break;
+    }
     case OCnewframe:
       if (operand>0) nbmvar+=operand;
       else operand=-operand;
@@ -2632,6 +2654,12 @@ closure_disassemble(GEN C)
     case OCcalluser:
       pari_printf("calluser\t%ld\n",operand);
       break;
+    case OCcallmember:
+      {
+        entree *ep = (entree *)operand;
+        pari_printf("callmember\t%s\n",ep->name);
+        break;
+      }
     case OCvec:
       pari_printf("vec\t\t%ld\n",operand);
       break;
@@ -2758,6 +2786,7 @@ opcode_need_relink(op_code opcode)
   case OCcalllong:
   case OCcallint:
   case OCcallvoid:
+  case OCcallmember:
   case OCcowvardyn:
   case OCchecktag:
     return 1;

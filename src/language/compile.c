@@ -617,6 +617,19 @@ static void
 compilecast(long n, int type, int mode) { compilecast_loc(type, mode, tree[n].str); }
 
 static entree *
+fetch_taggedmember_raw(const char *s1, long l1, const char *s2, long l2)
+{
+  pari_sp av = avma;
+  char *t = stack_malloc(l1+4+l2+1);
+  entree *ep;
+  strncpy(t, s1, l1);
+  t[l1++] = ':'; t[l1++] = ':'; t[l1++] = '_'; t[l1++] = '.';
+  strncpy(t+l1, s2, l2); l1+=l2; t[l1] = 0;
+  ep = fetch_entry_raw(t, l1);
+  set_avma(av); return ep;
+}
+
+static entree *
 fetch_member_raw(const char *s, long len)
 {
   pari_sp av = avma;
@@ -791,6 +804,11 @@ matindex_type(long n)
 static entree *
 getlvalue(long n)
 {
+  if (tree[n].f==Ffunction && tree[n].x==OPtag)
+  {
+    long z = tree[n].y, x = tree[z].x, y = tree[z].y;
+    return do_alias(fetch_taggedmember_raw(tree[x].str, tree[x].len, tree[y].str, tree[y].len));
+  }
   while ((tree[n].f==Fmatcoeff && matindex_type(tree[n].y)!=MAT_range) || tree[n].f==Ftag)
     n=tree[n].x;
   return getvar(n);
@@ -1076,7 +1094,10 @@ compilecall(long n, int mode, entree *ep)
     else
       op_push(OCpushlong,0,n);
   }
-  op_push(OCcalluser,nb,x);
+  if (tx==CSTmember)
+    op_push(OCcallmember,(long)ep,x);
+  else
+    op_push(OCcalluser,nb,x);
   compilecast(n,Ggen,mode);
   set_avma(ltop);
 }
@@ -2130,7 +2151,7 @@ compilenode(long n, int mode, long flag)
     {
       entree *ep=getlvalue(x);
       long vn=getmvar(ep);
-      if (tree[x].f!=Fentry)
+      if (tree[x].f!=Fentry && tree[x].f!=Ffunction)
       {
         compilenewptr(vn,ep,n);
         compilelvalue(x);
@@ -2138,7 +2159,7 @@ compilenode(long n, int mode, long flag)
       compilenode(y,Ggen,mode==Gvoid?FLnocopy:flag&FLsurvive);
       if (mode!=Gvoid)
         op_push(OCdup,1,n);
-      if (tree[x].f==Fentry)
+      if (tree[x].f==Fentry || tree[x].f==Ffunction)
         compilestore(vn,ep,n);
       else
         op_push(OCstoreptr,0,x);
@@ -2311,11 +2332,13 @@ compilenode(long n, int mode, long flag)
       if (strict)
         op_push(OCcheckuserargs,nb,x);
       dbgstart=tree[y].str;
+#if 0
       if (tag>=0)
       {
         compilenode(name,mode,flag);
         op_push(OCchecktag,(long)getentry(tag),tag);
       }
+#endif
       if (y>=0 && tree[y].f!=Fnoarg)
         compilenode(y,Ggen,FLsurvive|FLreturn);
       else

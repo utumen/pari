@@ -207,7 +207,11 @@ static long
 newmember(struct node_loc *func, long args,  struct node_loc *arg, long code, struct node_loc *loc)
 {
   long name=newnode(Fentry,newconst(CSTmember,func),-1,func);
-  return newnode(Fassign,name,
+  if (pari_tree[args].f==Ffunction && pari_tree[args].x==OPtag)
+    return newnode(Fassign,newopcall(OPtag,pari_tree[pari_tree[args].y].x,name,loc),
+                           newnode(Flambda,args,code,loc),loc);
+  else
+    return newnode(Fassign,name,
                  newnode(Fnamed, name,
                          newnode(Flambda,args,code,loc),loc),loc);
 }

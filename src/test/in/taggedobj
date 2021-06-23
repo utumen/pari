@@ -1,5 +1,5 @@
-inline(point::P.x=P[1]);
-inline(point::P.y=P[2]);
+point::P.x=P[1];
+point::P.y=P[2];
 Point(x,y)=point::[x,y];
 addpoint(x,y)=point::(x+y);
 negpoint(x)=point::(-x);
