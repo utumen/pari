@@ -1,8 +1,8 @@
 Function: subcycloh
 Section: number_fields
 C-Name: subcycloh
-Prototype: GDGDGD0,L,D0,L,
-Help: subcycloh(f, {H=[1]}, {p=0}, {flag=0}, {prec=0}):
+Prototype: GDGDG
+Help: subcycloh(f, {H=[1]}, {p=0}):
  computes the relative class number of F, where F is the abelian number field
  contaned in Q(zeta_f) corresponding to H.
 Doc: computes the relative class number $h^-(F)$ of an abelian number field
@@ -18,9 +18,6 @@ Doc: computes the relative class number $h^-(F)$ of an abelian number field
  character of $G(K/\Q)$ to $\C^{\times}$ and the Bernoulli number is given by
  $$B_{1,\chi}=(1/f)\sum_{a=1}^fa\chi(a)=-(1/(2-\overline{\chi}(2))
  \sum_{1\leq a\leq f/2}\chi(a)\,.$$
- \fl~controls the algorithm to be used.
- But the casual users are recommended to ignore \fl~ and \var{prec}.
- In this case, \kbd{subcycloh} chooses the most efficient method.
  The unit index $Q$ is difficult to determine in general.
  \kbd{subcycloh} assumes $Q=2$ if $F$ is neither of the following three types.
 
@@ -59,7 +56,7 @@ Doc: computes the relative class number $h^-(F)$ of an abelian number field
  This is same as \kbd{valuation(subcycloh(f,H),p)} but faster when
  $p$ does not divide $[F:\Q]$ or a high power of $p$ divides $[F:\Q]$.
  The following example computes 3-part of $h^-(F)$, where $F$ is
- the subgroup of 7860079-th cyclotomic field with degree $2\cdot 3^8$.
+ the subfield of 7860079-th cyclotomic field with degree $2\cdot 3^8$.
  \bprog
  ? p=7860079;g=znprimroot(p);a=lift(g^(2*3^8));
  ? valuation(subcycloh(p,a),3)

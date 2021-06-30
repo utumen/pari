@@ -17,10 +17,11 @@ Doc: Factors $n$-th cyclotomic polynomial $\Phi_n(x)$ mod $p$,
  Let $d$ be the order of $p$ in $(\Z/n\Z)^{\times}$ and $\varphi(n)=df$.
  Then $\Phi_n(x)$ has $f$ irreducible factors $g_i(x)\;(1\leq i\leq f)$
  of degree $d$ over $\F_p$ or $\Z_p$.
- If $d$ is small, then we factor $g_i(x)$ to
+ If $d$ is small or $n$ is 2-power, then we factor $g_i(x)$ to
  $d$ linear factors $g_{ij}(x)\;(1\leq j\leq d)$ in $\F_q[x]\;(q=p^d)$ and
  construct $G_i(x)=\prod_{j=1}^d g_{ij}(x)\in \F_q[x]$.
- Then $G_i(x)\in\F_p[x]$ and $g_i(x)=G_i(x)$. If $f$ is small and $n$ is odd,
+ Then $G_i(x)\in\F_p[x]$ and $g_i(x)=G_i(x)$.
+ If $f$ is small and $n$ is an odd prime power,
  then we work in the splitting field $K$ of $p$ in $\Q(\zeta_n)$.
  $K/\Q$ is a cyclic extension of degree $f$.
  Then a Gaussian period $\theta_k=\text{Tr}_{F/K}(\zeta_n^{k})$

@@ -30,44 +30,11 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /*
 #define DEBUGLEVEL 6
 */
-#define USE_GAUSSPOL
-#define CHECK_GAUSSPOL
 
 struct _gen_order {unsigned gen : 1;unsigned ascent : 1;};
 
 #define order_f_x(f, x) Fl_order(x, eulerphiu(f), f)
 #define Flx_polcyclo(n, p) ZX_to_Flx(polcyclo(n ,0), p)
-
-/* return NULL if x mod el does not exist */
-#ifndef USE_GAUSSPOL
-static GEN
-RgX_to_Flx_safe(GEN x, ulong el)
-{
-  pari_sp av = avma;
-  long i, lx = lg(x);
-  GEN a = cgetg(lx, t_VECSMALL);
-  a[1]=((ulong)x[1])&VARNBITS;
-  for (i=2; i<lx; i++)
-  {
-     GEN z = gel(x, i);ulong z1, z2;
-     switch(typ(z))
-     {
-       case t_INT:
-         a[i] = umodiu(z, el);
-         break;
-       case t_FRAC:
-         z1 = umodiu(gel(z, 1), el);
-         if(z1==0) {a[i] = 0;break;}
-         z2 = umodiu(gel(z, 2), el);
-         if(z2) {a[i] = Fl_div(z1, z2, el);break;}
-         avma = av;return NULL;
-       default:
-         avma = av;return NULL;
-     }
-  }
-  return Flx_renormalize(a, lx);
-}
-#endif
 
 static long
 RgX_den_pval(GEN x, GEN p)
@@ -130,7 +97,6 @@ set_E(long pmodn, long n, long d, long f, long g)
   return E;
 }
 
-#ifdef USE_GAUSSPOL
 /* find prime el s.t. el=1 (mod n) and gcd((el-1)/n,n)=1 */
 static ulong
 next_el_n(ulong el, ulong n)
@@ -148,81 +114,7 @@ start_el_n(ulong n)
   if((el&1)==0) el+=n;  /* if el is even, then n is odd */
   return el+n+n;
 }
-#endif
 
-#ifndef USE_GAUSSPOL
-static long
-find_conj(GEN pol, ulong n, GEN p, ulong d, ulong f, ulong g)
-{
-  pari_sp av = avma;
-  GEN T = NULL, H, vz_n;
-  long j, k, el, g_el, z_n, pmodn = umodiu(p, n), t = 0, t_g = 0;
-
-  for(el=n+1;el;el+=n)
-    if(uisprime(el) && (T = RgX_to_Flx_safe(pol, el))) break;
-  g_el = pgener_Fl(el);
-  z_n = Fl_powu(g_el, (el-1)/n, el);
-  vz_n = Fl_powers(z_n, n-1, el)+1;
-  H = Fl_powers(pmodn, d, n);
-  for(j=1;j<=d;j++)
-    t = Fl_add(t, vz_n[H[j]], el);
-  for(j=1;j<=d;j++)
-    t_g = Fl_add(t_g, vz_n[Fl_mul(H[j], g, n)], el);
-  for(k=1;k<=f;k++)
-  {
-    t = Flx_eval(T, t, el);
-    if(t == t_g) break;
-  }
-  if(t != t_g) pari_err(e_MISC,"find_conj");
-  avma = av;
-  return k;
-}
-
-/*
-*  G = H_1*H_2*...*H_m is cyclic of order n, H_i=<perms[i]>
-*  G is not necessarily a direct product.
-*  If p^e || n, then p^e || |H_i| for some i.
-*  return a generator of G.
-*/
-static GEN
-find_gen(GEN perms, long n)
-{
-  long i, j, l = lg(perms);
-  GEN fa = factoru(n), P = gel(fa, 1), E = gel(fa, 2);
-  long r = lg(P);
-  GEN gen = cgetg(r, t_VEC), orders = cgetg(l, t_VECSMALL), perm;
-
-  for(i=1;i<l;i++) orders[i] = perm_order(gel(perms, i));
-  for(i=1;i<r;i++)
-  {
-    long pe = upowuu(P[i], E[i]);
-    for(j=1;j<l;j++) if(orders[j]%pe==0) break;
-    gel(gen, i) = perm_pow(gel(perms, j), orders[j]/pe);
-  }
-  perm = gel(gen, 1);
-  for(i=2;i<l;i++) perm = perm_mul(perm, gel(gen, i));
-  return perm;
-}
-
-static GEN
-galoispol(GEN T, long n, GEN p, long d, long nf, long g)
-{
-  pari_sp av = avma;
-  long k;GEN F, G, perm, perms;
-  pari_timer ti;
-  if (DEBUGLEVEL >= 6) timer_start(&ti);
-  G = galoisinit(T, NULL);
-  perms = gal_get_gen(G);
-  perm = (lg(perms)==2)?gel(perms, 1):find_gen(perms, nf);
-  F = galoispermtopol(G, perm);
-  k = find_conj(F, n, p, d, nf, g);
-  F = galoispermtopol(G, perm_pow(perm, k));
-  if (DEBUGLEVEL >= 6) timer_printf(&ti, "galoispol");
-  return gerepilecopy(av, F);
-}
-#endif
-
-#ifdef USE_GAUSSPOL
 /*
 *  n=odd prime power, F=Q(zeta_n), G=G(F/Q)=(Z/nZ)^*, H=<p>, K <--> H,
 *  t_k=Tr_{F/K}(zeta_n^k).
@@ -319,7 +211,6 @@ gausspol(GEN T, GEN N, GEN p, ulong d, ulong f, ulong g)
   if (DEBUGLEVEL >= 6) timer_printf(&ti, "gausspol");
   return gerepilecopy(av, F1);
 }
-#endif
 
 /* T is separable over Zp but not separable over Fp.
 *  receive all roots mod p^s and return all roots mod p^(s+1) */
@@ -387,7 +278,6 @@ set_R(GEN T, GEN F, GEN Rs, GEN p, long nf, long r, long s, long u)
   return R;  /* mod p^u, accuracy for pol_newton */
 }
 
-#ifdef USE_GAUSSPOL
 /* 1+y+ ... +y^(el-1), y=x^(el^(e-1)) */
 static GEN
 RgX_polcyclo_el_e(ulong el, ulong e)
@@ -404,16 +294,13 @@ Flx_polcyclo_el_e(ulong el, ulong e)
   GEN x = const_vecsmall(el+1, 1);
   return (e>1) ? Flx_inflate(x, upowuu(el, e-1)) : x;
 }
-#endif
 
 /* R0 is mod p^u, d < p^u */
 static GEN
 FpX_pol_newton(long j, GEN Data, GEN N, long d, long f, GEN p)
 {
   pari_sp av = avma;
-#if defined(USE_GAUSSPOL) && defined(CHECK_GAUSSPOL)
   long el = N[2], e = N[3];
-#endif
   GEN R0 = gel(Data, 1), E = gel(Data, 2), D3 = gel(Data, 3);
   long i, u = D3[3];
   GEN S = cgetg(2+d, t_VEC), R = cgetg(1+f, t_VEC), pu = powiu(p, u), P;
@@ -422,10 +309,8 @@ FpX_pol_newton(long j, GEN Data, GEN N, long d, long f, GEN p)
   gel(S, 1) = utoi(d);
   for(i=1;i<=d;i++) gel(S, 1+i) = gel(R, E[i]);
   P = FpX_red(FpX_fromNewton(RgV_to_RgX(S, 0), pu), p);
-#if defined(USE_GAUSSPOL) && defined(CHECK_GAUSSPOL)
   if(degpol(FpX_rem(RgX_polcyclo_el_e(el, e), P, p))>=0)
     pari_err(e_MISC,"FpX_pol_newton: gausspol failed");
-#endif
   return gerepilecopy(av, P);
 }
 
@@ -457,9 +342,7 @@ static GEN
 Flx_pol_newton(long j, GEN Data, GEN N, long d, long f, ulong p)
 {
   pari_sp av = avma;
-#if defined(USE_GAUSSPOL) && defined(CHECK_GAUSSPOL)
   long el = N[2], e = N[3];
-#endif
   GEN R0 = gel(Data, 1), E = gel(Data, 2), D3 = gel(Data, 3);
   ulong i, u = D3[3], pu = upowuu(p, u);
   GEN S = cgetg(2+d, t_VECSMALL), R = cgetg(1+f, t_VECSMALL), P;
@@ -468,10 +351,8 @@ Flx_pol_newton(long j, GEN Data, GEN N, long d, long f, ulong p)
   S[1] = d;
   for(i=1;i<=d;i++) S[1+i] = R[E[i]];
   P = Flx_red(Flx_fromNewton(Flv_to_Flx(S, 0), pu), p);
-#if defined(USE_GAUSSPOL) && defined(CHECK_GAUSSPOL)
   if(degpol(Flx_rem(Flx_polcyclo_el_e(el, e), P, p))>=0)
     pari_err(e_MISC,"Flx_pol_newton: gausspol failed");
-#endif
   return gerepilecopy(av, P);
 }
 
@@ -621,11 +502,7 @@ Flx_factcyclo_newton(GEN N, ulong p, ulong m)
   for(y=p0;cmpiu(y,d)<=0;u++) y=muliu(y,p);  /* d < p^u */
 
   T = galoissubcyclo(utoi(n), utoi(pmodn), 0, 0);
-#ifdef USE_GAUSSPOL
   F = gausspol(T, N, p0, d, nf, g);
-#else
-  F = galoispol(T, n, p0, d, nf, g);
-#endif
   r = RgX_den_pval(F, p0);
   Rs = FpX_roots(T, p0); /* FpX_roots returns sorted roots */
   for(s=1;lg(Rs)!=nf+1;s++) Rs = ZpX_roots_nonsep(T, Rs, p0, s);
@@ -979,11 +856,7 @@ FpX_factcyclo_newton(GEN N, GEN p, ulong m)
   for(y=p;cmpiu(y,d)<=0;u++) y=mulii(y,p);  /* d < p^u */
   if(m!=1) m = nf;
   T = galoissubcyclo(utoi(n), utoi(pmodn), 0, 0);
-#ifdef USE_GAUSSPOL
   F = gausspol(T, N, p, d, nf, g);
-#else
-  F = galoispol(T, n, p, d, nf, g);
-#endif
   r = RgX_den_pval(F, p);
   Rs = FpX_roots(T, p); /* FpX_roots returns sorted roots */
   for(s=1;lg(Rs)!=nf+1;s++) Rs = ZpX_roots_nonsep(T, Rs, p, s);
@@ -1127,29 +1000,6 @@ factcyclo(long n, GEN p, long m, long v, long flag)
     GEN v = gel(Flx_factor(Flx_polcyclo(n, p[2]), p[2]), 1);
     long i, l = lg(v);
     for(i=1;i<l;i++) gel(v, i) = Flx_to_ZX(gel(v, i));
-    if(m==1) return gerepilecopy(av, mkvec(gel(v, 1)));
-    else return gerepilecopy(av, v);
-  }
-  else if(flag==4)
-    return FpX_factcyclo_gen(n, p, m);
-  else if(flag==5)
-  {
-    GEN fa = factoru(n);long el = mael(fa, 1, 1), e = mael(fa, 2, 1);
-    GEN z = set_e0_e1(el, e, p);
-    long n = z[1], e0 = z[2], e1 = z[3], phin = z[4], g = z[5];
-    GEN N = mkvecsmall5(n, el, e0, phin, g);
-    GEN v = FpX_factcyclo_newton(N, p, m);
-    long i, l = lg(v);
-    if(e1)
-    {
-      long ele1 = upowuu(el, e1);
-      for(i=1;i<l;i++) gel(v, i) = RgX_inflate(gel(v, i), ele1);
-    }
-    return gerepilecopy(av, v);
-  }
-  else if(flag==6)
-  {
-    GEN v = gel(FpX_factor(polcyclo(n, 0), p), 1);
     if(m==1) return gerepilecopy(av, mkvec(gel(v, 1)));
     else return gerepilecopy(av, v);
   }
