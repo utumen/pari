@@ -51,7 +51,7 @@ Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
 
  \kbd{subcycloiwasawa} outputs all non-trivial $G_n^{\chi}(T)\bmod{p^{n+1-r}}$
  by scanning all $K$ and $\chi$ if $n\geq 1$ and outputs $\lambda_p^-(F)$
- if $n=0$.
+ if $n=0$. \fl~is ignored.
  \bprog
  ? subcycloiwasawa(5, [214265, [121]], 4)
  %1 = [T^2 + 405*T, T + 585]
@@ -130,10 +130,18 @@ Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
  we know $\lambda_p(F)=0$ and there are nothing to do.
  These parameters are not accepted for the inputs.
  For the other cases, it is proved that $(1/2)\xi_n\in\Z_p[\Sigma_n]$.
- But we know empirically $(1/2)\xi_n\in\Z[\Sigma_n]$ if $d\ne -1$
- and $\xi_n\in\Z[\Sigma_n]$ if $d=-1$ (not yet proved).
- So \kbd{subcycloiwasawa} outputs $(1/2)\xi_n$ if $d\ne -1$ and $\xi_n$
- if $d=-1$.
+ But we know empirically the following fact (not yet proved):
+
+ 1. case $q_0=p$. $\xi_n\in\Z[\Sigma_n]$.
+
+ 2. case $d=-1$ and $\chi(p)=-1$. $\xi_n\in\Z[\Sigma_n]$.
+
+ 3. case $d=-3$ and $\chi(p)=-1$. $(3/2)\xi_n\in\Z[\Sigma_n]$.
+
+ 4. other cases. $(1/2)\xi_n\in\Z[\Sigma_n]$.
+
+ So \kbd{subcycloiwasawa} outputs $\xi_n$, $(3/2)\xi_n$ or $(1/2)\xi_n$
+ according as the above four cases.
  The polynomial $f_n(T)\in\Z_p[T]$ is constructed from $(1/2)\xi_n$
  by the correspondence $s\longleftrightarrow 1+T$.
  If $n$ is sufficiently large, then $p$ does not divide $f_n(T)$
@@ -149,7 +157,7 @@ Doc: computes minus part of Iwasawa polynomial and Iwasawa $\lambda$-invariant
  when $p>2$ and $g(T)\equiv g_n(T)\pmod{\,2^{n-r}}$ when $p=2$.
  The binary digits of \fl~controls which object is outputted.
 
- 1: outputs $(1/2)\xi_n$ or $\xi_n$.
+ 1: outputs $\xi_n$, $(3/2)\xi_n$ or $(1/2)\xi_n$.
 
  2: outputs $f_n(T)\bmod{p^n}$.
 

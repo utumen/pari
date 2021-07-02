@@ -330,42 +330,86 @@ quadteichstk(GEN Chi, int *chi, GEN Gam, long p, long m, long n)
   return FlxX_renormalize(xi, pn+2);  /* zxX_renormalize does not exist */
 }
 
+/* f!=p */
 static GEN
-quadstk(long p, long m, long n, int *chi)
+quadstkp1(int *chi, GEN gam, long n, long p, long f, long f0)
 {
-  long i, j, j0, f, f0, pn, pn1, pn1f, q0;
-  GEN x, x2 , gam;
-  f = ((m-1)%4==0)?labs(m):4*labs(m);
+  long i, j, j0, pn, pn1, pn1f, den;
+  GEN x, x2;
   pn = upowuu(p, n);pn1 = p*pn;pn1f = pn1%f;
-  q0 = (f%p)?f*p:f;
-  f0 = (f%p)?f:f/p;
   x = const_vecsmall(pn+1, 0);x2 = x+2;
-  gam = set_gam((1+q0)%pn1, p, n);
+  if(f==3) den = (chi[p%f]>0)?f0<<1:2;
+  else if(f==4) den = (chi[p%f]>0)?f0<<1:f0;
+  else den = f0<<1;
   for(j=1;j<pn1;j++)
   {
-   long ipn1;
-   if(j%p==0) continue;
-   j0 = gam[1+j];ipn1 = j%f;
-   /*
-   for(i=1;i<f0;i++) x2[j0]+=i*chi[(i*pn1+j)%f];
-   */
-   for(i=1;i<f0;i++)
-   {
-    int sgn;
-    if((ipn1+=pn1f)>=f) ipn1-=f;
-    if((sgn = chi[ipn1])>0) x2[j0]+=i;
-    else if(sgn<0) x2[j0]-=i;
-   }
+    long ipn1;
+    if(j%p==0) continue;
+    j0 = gam[1+j];ipn1 = j%f;
+    for(i=1;i<f0;i++)
+    {
+      int sgn;
+      if((ipn1+=pn1f)>=f) ipn1-=f;
+      if((sgn = chi[ipn1])>0) x2[j0]+=i;
+      else if(sgn<0) x2[j0]-=i;
+    }
   }
-  if(f0!=4) f0<<=1;
   for(i=0;i<pn;i++)
   {
-   if(x2[i]%f0) pari_err_BUG("stickel. ele. is not integral.\n");
-   else x2[i]/=f0;
+    if(x2[i]%den) pari_err_BUG("stickel. ele. is not integral.\n");
+    else x2[i]/=den;
   }
   return zx_renormalize(x, pn+2);
 }
 
+/* f==p */
+static GEN
+quadstkp2(int *chi, GEN gam, long n, long p)
+{
+  long a, a0, i, pn, pn1, amodp;
+  GEN x, x2;
+  pn = upowuu(p, n);pn1 = p*pn;
+  x = const_vecsmall(pn+1, 0);x2 = x+2;
+  for(a=1,amodp=0;a<pn1;a++)
+  {
+    int sgn;
+    if(++amodp==p) {amodp = 0;continue;}
+    if((sgn = chi[amodp])==0) continue;
+    a0=gam[1+a];
+    if(sgn>0) x2[a0]+=a;
+    else x2[a0]-=a;
+  }
+  for(i=0;i<pn;i++)
+  {
+    if(x2[i]%pn1) pari_err_BUG("stickel. ele. is not integral.\n");
+    else x2[i]/=pn1;
+  }
+  return zx_renormalize(x, pn+2);
+}
+
+/*
+*  p>=3
+*  f = conductor of Q(sqrt(m))
+*  q0 = lcm(f,p) = f0*p
+*  qn = q0*p^n = f0*p^(n+1)
+*  xi_n = qn^(-1)*sum_{1<=a<=qn,(a,qn)=1} a*chi(a)^(-1)*(Q_n/Q,a)^(-1)
+*  f0>1 ==> xi_n = f0^(-1)*
+*    sum_{0<=j<pn1,(j,p)=1}(Q_n/Q,j)^(-1)*(sum_{0<=i<f0}i*\chi^(-1)(pn1*i+j))
+*/
+static GEN
+quadstkp(long p, long m, long n, int *chi)
+{
+  long f, f0, pn, pn1, q0;
+  GEN gam;
+  f = ((m-1)%4==0)?labs(m):4*labs(m);
+  pn = upowuu(p, n);pn1 = p*pn;
+  q0 = (f%p)?f*p:f;
+  f0 = (f%p)?f:f/p;
+  gam = set_gam((1+q0)%pn1, p, n);
+  return (f0!=1)?quadstkp1(chi, gam, n, p, f, f0):quadstkp2(chi, gam, n, p);
+}
+
+/* p=2 */
 static GEN
 quadstk2(long m, long n, int *chi)
 {
@@ -855,7 +899,7 @@ imagquadstkpol(long p, long m, long n, long flag)
   if(p==3 && m==-3) pari_err(e_MISC,"(p,m)=(3,-3) is excluded.\n");
   if(p==2 && m%2==0) m/=2;
   int *chi = set_quad_chi_2(m);
-  stk = (p==2) ? quadstk2(m, n, chi) : quadstk(p, m, n, chi);
+  stk = (p==2) ? quadstk2(m, n, chi) : quadstkp(p, m, n, chi);
   if(flag&1)
   {
     Stk = zx_to_ZX(stk);
@@ -932,7 +976,7 @@ realquadstkpol(long p, long m, long n)
   {
     long m3 = m/3;
     chi = set_quad_chi_2(-m3);
-    stk = quadstk(3, -m3, n, chi);
+    stk = quadstkp(3, -m3, n, chi);
     stk = zx_to_Flx(stk, pn);
   }
   else

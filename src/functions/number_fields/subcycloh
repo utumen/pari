@@ -16,8 +16,9 @@ Doc: computes the relative class number $h^-(F)$ of an abelian number field
  ontained in $F$ and $K$ runs through all imaginary cyclic subfields of $F$.
  For each $K$, $d$ is the degree $[K:\Q]$, $\chi$ is an arbitrary injective
  character of $G(K/\Q)$ to $\C^{\times}$ and the Bernoulli number is given by
- $$B_{1,\chi}=(1/f)\sum_{a=1}^fa\chi(a)=-(1/(2-\overline{\chi}(2))
- \sum_{1\leq a\leq f/2}\chi(a)\,.$$
+ $$B_{1,\chi}=(1/f_\chi)\sum_{a=1}^{f_\chi}a\chi(a)=-(1/(2-\overline{\chi}(2))
+ \sum_{1\leq a\leq f_\chi/2}\chi(a)\,,$$
+ where $f_\chi$ is the conductor of $\chi$, namely the conductor of $K$.
  The unit index $Q$ is difficult to determine in general.
  \kbd{subcycloh} assumes $Q=2$ if $F$ is neither of the following three types.
 
