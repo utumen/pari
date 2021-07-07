@@ -2085,6 +2085,10 @@ GEN     vecslice0(GEN A, long y1, long y2);
 GEN     vecsum(GEN v);
 GEN     zv_diagonal(GEN x);
 
+/* amt.c */
+
+GEN zMs_complex_simplify(GEN C);
+
 /* anal.c */
 
 void    addhelp(const char *e, const char *s);

@@ -1,0 +1,154 @@
+/* Copyright (C) 2000  The PARI group.
+
+This file is part of the PARI/GP package.
+
+PARI/GP is free software; you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation; either version 2 of the License, or (at your option) any later
+version. It is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY WHATSOEVER.
+
+Check the License for details. You should have received a copy of it, along
+with the package; see the file 'COPYING'. If not, write to the Free Software
+Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
+#include "pari.h"
+#include "paripriv.h"
+
+#define DEBUGLEVEL DEBUGLEVEL_mathnf
+
+#define dbg_printf(lvl) if (DEBUGLEVEL >= (lvl) + 3) err_printf
+
+/********************************************************************/
+/**                                                                **/
+/**                      AMT TODO BETTER TITLE                     **/
+/**                 contributed by Aurel Page (2021)               **/
+/**             after Leon Lampret TODO paper citation             **/
+/**                                                                **/
+/********************************************************************/
+
+/*
+ * A complex is a t_VEC with two components:
+ * - a t_VECSMALL of dimensions d_0,...,d_n
+ * - a t_VEC of zMs D_1,...,D_n representing differentials
+ *   D_i : Z^{d_{n-1}} <- R^{d_n}
+ */
+
+static int
+isinv(long n)
+{
+  return (n==1) || (n==-1);
+}
+
+static GEN
+steepness_matching(GEN dims, GEN diffs)
+{
+  pari_sp av = avma;
+  GEN low, M, W, D, E, lowk, C, Mk, Wk, zero_zCs, Mk1;
+  long k, n, v, i, u, w, i2;
+  n = lg(diffs)-1;
+
+  zero_zCs = mkcol2(cgetg(1,t_VECSMALL),cgetg(1,t_VECSMALL));
+
+  low = cgetg(n+1, t_VEC);
+  W = cgetg(n+1, t_VEC);
+  for (k = 1; k <= n; k++)
+  {
+    gel(low,k) = zero_zv(dims[k]);
+    gel(W,k) = zero_zv(dims[k]);
+  }
+  M = cgetg(n+2, t_VEC);
+  for (k = 1; k <= n+1; k++) gel(M,k) = zero_zv(dims[k]);
+
+  /* first pass: lowest incoming edge */
+  for (k = 1; k <= n; k++)
+  {
+    D = gel(diffs,k);
+    lowk = gel(low,k);
+    for (v = dims[k+1]; v > 0; v--)
+    {
+      E = gmael(D,v,2);
+      for (i = 1; i < lg(E); i++) lowk[E[i]] = v;
+    }
+  }
+  pari_printf("low: %Ps\n", low);
+
+  /* second pass: compute matching */
+  for (k = 1; k <= n; k++)
+  {
+    D = gel(diffs,k);
+    lowk = gel(low,k);
+    Mk = gel(M,k);
+    Mk1 = gel(M,k+1);
+    Wk = gel(W,k);
+    for (v = 1; v <= dims[k+1]; v++)
+    {
+      E = gmael(D,v,2);
+      if (lg(E)>1)
+      {
+        C = gmael(D,v,1);
+        u = E[lg(E)-1];
+        w = C[lg(E)-1];
+        if (lowk[u]==v && isinv(w))
+        {
+          /* match (u,v) */
+          Mk[u] = v;
+          Wk[u] = -w; /* == -1/w */
+          Mk1[v] = -1;
+          if (k > 1) gmael(diffs,k-1,u) = zero_zCs;
+        }
+      }
+    }
+  }
+  pari_printf("M: %Ps\n", M);
+  pari_printf("W: %Ps\n", W);
+
+  /* third pass: cleanup */
+  for (k = 1; k <= n; k++)
+  {
+    D = gel(diffs,k);
+    Mk = gel(M,k);
+    Wk = gel(W,k);
+    for (v = 1; v <= dims[k+1]; v++)
+    {
+      C = gmael(D,v,1);
+      E = gmael(D,v,2);
+      i2 = 1;
+      for (i=1; i<lg(C); i++)
+      {
+        u = E[i];
+        if (Mk[u] != -1 && Mk[u] != v) /* else delete entry */
+        {
+          if (Mk[u] > 0) C[i] *= Wk[u];
+          if (i2 < i)
+          {
+            C[i2] = C[i];
+            E[i2] = E[i];
+          }
+          i2++;
+        }
+      }
+      setlg(C,i2);
+      setlg(E,i2);
+    }
+  }
+  pari_printf("diffs: %Ps\n", diffs);
+
+  return gerepilecopy(av,mkvec2(M,W));
+}
+
+GEN
+zMs_complex_simplify(GEN C)
+{
+  pari_sp av = avma;
+  GEN dims, diffs, M, W;
+  dims = gel(C,1);
+  diffs = gcopy(gel(C,2)); /* TODO less deep copy? */
+
+  M = steepness_matching(dims,diffs);
+  W = gel(M,2);
+  M = gel(M,1);
+
+  //TODO compute the differentials and homotopy maps
+  return gerepilecopy(av,gen_0);
+}
+
