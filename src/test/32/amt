@@ -1,0 +1,15 @@
+low: [Vecsmall([1, 1])]
+M: [Vecsmall([0, 1]), Vecsmall([-1, 0])]
+W: [Vecsmall([0, -1])]
+diffs: [[[Vecsmall([1]), Vecsmall([1])]~, [Vecsmall([-1]), Vecsmall([2])]~]]
+
+
+low: [Vecsmall([1]), Vecsmall([1, 1, 2]), Vecsmall([1, 0, 1])]
+M: [Vecsmall([1]), Vecsmall([-1, 1, 2]), Vecsmall([-1, -1, 1]), Vecsmall([-1
+])]
+W: [Vecsmall([1]), Vecsmall([0, -1, 1]), Vecsmall([0, 0, 1])]
+diffs: [[[Vecsmall([]), Vecsmall([])]~, [Vecsmall([]), Vecsmall([])]~, [Vecs
+mall([]), Vecsmall([])]~], [[Vecsmall([]), Vecsmall([])]~, [Vecsmall([-1]), 
+Vecsmall([2])]~, [Vecsmall([]), Vecsmall([])]~], [[Vecsmall([]), Vecsmall([]
+)]~]]
+Total time spent: 0
