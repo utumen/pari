@@ -27,10 +27,11 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /********************************************************************/
 
 /*
- * A complex is a t_VEC with two components:
+ * A KzMs (complex of sparse matrices) is a t_VEC with two components:
  * - a t_VECSMALL of dimensions d_0,...,d_n
  * - a t_VEC of zMs D_1,...,D_n representing differentials
  *   D_i : Z^{d_{n-1}} <- R^{d_n}
+ *   s.t. D_{i+1}*D_i = 0 for all 1<=i<n.
  */
 
 static int
@@ -133,11 +134,13 @@ steepness_matching(GEN dims, GEN diffs)
   }
   pari_printf("diffs: %Ps\n", diffs);
 
-  return gerepilecopy(av,mkvec2(M,W));
+  M = mkvec2(M,W);
+  gerepileall(av,2,&M,&C);
+  return M;
 }
 
 GEN
-zMs_complex_simplify(GEN C)
+KzMs_simplify(GEN C)
 {
   pari_sp av = avma;
   GEN dims, diffs, M, W;
