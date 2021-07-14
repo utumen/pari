@@ -1221,6 +1221,7 @@ N_downrun(GEN N, GEN param, GEN worker, GEN *X0, long *depth, long persevere, lo
         err_printf(ANSI_BRIGHT_BLUE "  h = %ld" ANSI_RESET, Dmq_get_h(Dmq));
       }
       /* q is pseudoprime */
+      pari_printf("\n/*%ld*/%Ps\n",expi(N),mkNDmqg(q, N, Dmq, g, sqrtlist)); /* SUCCESS */
       if (expi(q) < stopat) z = gen_1; /* q is prime; sentinel */
       else
       {
@@ -1279,10 +1280,10 @@ ecpp_step1(GEN N, GEN param, GEN* X0, long stopat)
 /* The input is an integer N.
    It uses the precomputation step0 done in ecpp_step0. */
 static GEN
-ecpp_param(GEN N, GEN param, long stopat)
+ecpp_param(GEN N, GEN param, GEN step1, long stopat)
 {
 
-  GEN step1, answer, Tv, Cv, X0;
+  GEN answer, Tv, Cv, X0;
   pari_sp av = avma;
   long i, j;
 
@@ -1297,7 +1298,8 @@ ecpp_param(GEN N, GEN param, long stopat)
   Cv = mkvec4(zero_zv(5), zero_zv(3), zero_zv(4), zero_zv(1));
   X0 = mkvec3(Tv, Cv, zero_zv(1));
 
-  step1 = ecpp_step1(N, param, &X0, stopat);
+  if (!step1)
+    step1 = ecpp_step1(N, param, &X0, stopat);
   if (step1 == NULL) return gc_NULL(av);
   if (typ(step1) != t_VEC) { set_avma(av); return gen_0; }
 
@@ -1347,7 +1349,7 @@ static const long ecpp_tune[][4]=
 
 /* assume N BPSW-pseudoprime */
 GEN
-ecpp0(GEN C, long stopat)
+ecpp1(GEN C, GEN step1, long stopat)
 {
   pari_sp av = avma;
   long expiN, i, tunelen;
@@ -1374,13 +1376,19 @@ ecpp0(GEN C, long stopat)
   {
     GEN C2, param, x = gel(tune, tunelen);
     param = ecpp_param_set(tune, x);
-    C2 = ecpp_param(N, param, stopat);
+    C2 = ecpp_param(N, param, step1, stopat);
     if (C2)
       return typ(C)==t_INT? C2: gerepilecopy(av, shallowconcat(C,C2));
     x[1] *= 2;
     x[2] *= 2;
     x[3] = minss(x[3]+1, 30);
   }
+}
+
+GEN
+ecpp0(GEN C, long stopat)
+{
+  return ecpp1(C, NULL, stopat);
 }
 
 GEN
