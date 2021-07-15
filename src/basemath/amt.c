@@ -139,19 +139,123 @@ steepness_matching(GEN dims, GEN diffs)
   return M;
 }
 
+static GEN
+mergeres(GEN C0, GEN E0)
+{
+  GEN perm, C, E;
+  long i, j;
+  //pari_printf("merging:\nC0=%Ps\nE0=%Ps\n", C0, E0);
+  C0 = shallowconcat1(C0);
+  E0 = shallowconcat1(E0);
+  //pari_printf("concat:\nC0=%Ps\nE0=%Ps\n", C0, E0);
+  perm = vecsmall_indexsort(E0);
+  //pari_printf("perm=%Ps\n", perm);
+  C0 = vecsmallpermute(C0,perm);
+  E0 = vecsmallpermute(E0,perm);
+  //pari_printf("sorted:\nC0=%Ps\nE0=%Ps\n", C0, E0);
+  C = cgetg(lg(C0),t_VECSMALL);
+  E = cgetg(lg(C0),t_VECSMALL);
+  for (i = 1, j = 0; i < lg(C); i++)
+  {
+    if (j>0 && E[j]==E0[i]) C[j] += C0[i];
+    else
+    {
+      j++;
+      C[j] = C0[i];
+      E[j] = E0[i];
+    }
+  }
+  setlg(C,j+1);
+  setlg(E,j+1);
+  //pari_printf("merged:\nC=%Ps\nE=%Ps\n", C, E);
+  for (i = 1, j = 0; i < lg(C); i++)
+  {
+    if (C[i])
+    {
+      j++;
+      if (i>j)
+      {
+        C[j] = C[i];
+        E[j] = E[i];
+      }
+    }
+  }
+  setlg(C,j+1);
+  setlg(E,j+1);
+  //pari_printf("zeros deleted:\nC=%Ps\nE=%Ps\n", C, E);
+  return mkcol2(C,E);
+}
+
+/* no GC */
+/* at the moment, target == unmatched TODO more general */
+static GEN
+zigzag(long v, GEN M, GEN diff)
+{
+  GEN C, E, resC, resE, c;
+  long i, u, w;
+  pari_printf("zigzag, v=%d\n", v);
+  C = gmael(diff,v,1);
+  E = gmael(diff,v,2);
+  resC = cgetg(lg(C),t_COL);
+  resE = cgetg(lg(C),t_COL);
+  for (i = 1; i<lg(C); i++)
+  {
+    u = E[i];
+    w = C[i];
+    if (!M[u])
+    {
+      gel(resC,i) = mkvecsmall(w);
+      gel(resE,i) = mkvecsmall(u);
+    }
+    else
+    {
+      c = zigzag(M[u], M, diff);
+      gel(resC,i) = zv_z_mul(gel(c,1),w);
+      gel(resE,i) = gel(c,2);
+    }
+  }
+  resC = mergeres(resC,resE);
+  pari_printf("zigzag output, v=%d\n%Ps\n", v, resC);
+  return resC;
+}
+
 GEN
 KzMs_simplify(GEN C)
 {
   pari_sp av = avma;
-  GEN dims, diffs, M, W;
+  GEN dims, diffs, M, W, dims2, diffs2, D, Mk, diffk, Mprec;
+  long k, u, u2;
   dims = gel(C,1);
   diffs = gcopy(gel(C,2)); /* TODO less deep copy? */
 
   M = steepness_matching(dims,diffs);
-  W = gel(M,2);
+  W = gel(M,2); /* used only for g */
   M = gel(M,1);
 
   //TODO compute the differentials and homotopy maps
-  return gerepilecopy(av,gen_0);
+  dims2 = zero_zv(lg(dims)-1);
+  diffs2 = cgetg(lg(diffs), t_VEC);
+  for (k = 1; k < lg(dims2); k++)
+  {
+    pari_printf("\ncomputing differential, k=%d\n", k);
+    Mk = gel(M,k);
+    diffk = gel(diffs,k-1);
+    for (u = 1; u <= dims[k]; u++) if (!Mk[u]) dims2[k]++;
+    if (k > 1)
+    {
+      D = cgetg(dims2[k]+1,t_VEC);
+      u2 = 0;
+      for (u = 1; u <= dims[k]; u++)
+        if (!Mk[u])
+        {
+          u2++;
+          gel(D,u2) = zigzag(u,Mprec,diffk);
+        }
+      gel(diffs2,k-1) = D;
+    }
+    Mprec = Mk;
+  }
+
+  return gerepilecopy(av,mkvec2(dims2,diffs2));
 }
 
