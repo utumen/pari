@@ -67,8 +67,8 @@ steepness_matching(GEN dims, GEN diffs)
     lowk = gel(low,k);
     for (v = dims[k+1]; v > 0; v--)
     {
-      E = gmael(D,v,2);
-      for (i = 1; i < lg(E); i++) lowk[E[i]] = v;
+      C = gmael(D,v,1);
+      for (i = 1; i < lg(C); i++) lowk[C[i]] = v;
     }
   }
   pari_printf("low: %Ps\n", low);
@@ -83,12 +83,12 @@ steepness_matching(GEN dims, GEN diffs)
     Wk = gel(W,k);
     for (v = 1; v <= dims[k+1]; v++)
     {
-      E = gmael(D,v,2);
-      if (lg(E)>1)
+      C = gmael(D,v,1);
+      if (lg(C)>1)
       {
-        C = gmael(D,v,1);
-        u = E[lg(E)-1];
-        w = C[lg(E)-1];
+        E = gmael(D,v,2);
+        u = C[lg(E)-1];
+        w = E[lg(E)-1];
         if (lowk[u]==v && isinv(w))
         {
           /* match (u,v) */
@@ -116,10 +116,10 @@ steepness_matching(GEN dims, GEN diffs)
       i2 = 1;
       for (i=1; i<lg(C); i++)
       {
-        u = E[i];
+        u = C[i];
         if (Mk[u] != -1 && Mk[u] != v) /* else delete entry */
         {
-          if (Mk[u] > 0) C[i] *= Wk[u];
+          if (Mk[u] > 0) E[i] *= Wk[u];
           if (i2 < i)
           {
             C[i2] = C[i];
@@ -135,7 +135,7 @@ steepness_matching(GEN dims, GEN diffs)
   pari_printf("diffs: %Ps\n", diffs);
 
   M = mkvec2(M,W);
-  gerepileall(av,2,&M,&C);
+  gerepileall(av,2,&M,&diffs);
   return M;
 }
 
@@ -144,12 +144,12 @@ mergeres(GEN C0, GEN E0)
 {
   GEN perm, C, E;
   long i, j;
-  //pari_printf("merging:\nC0=%Ps\nE0=%Ps\n", C0, E0);
-  if (lg(C0) == 1) return mkvec2(C0,E0);
+  pari_printf("merging:\nC0=%Ps\nE0=%Ps\n", C0, E0);
+  if (lg(C0) == 1) return mkvec2(cgetg(1,t_VECSMALL),cgetg(1,t_VECSMALL));
   C0 = shallowconcat1(C0);
   E0 = shallowconcat1(E0);
   //pari_printf("concat:\nC0=%Ps\nE0=%Ps\n", C0, E0);
-  perm = vecsmall_indexsort(E0);
+  perm = vecsmall_indexsort(C0);
   //pari_printf("perm=%Ps\n", perm);
   C0 = vecsmallpermute(C0,perm);
   E0 = vecsmallpermute(E0,perm);
@@ -158,7 +158,7 @@ mergeres(GEN C0, GEN E0)
   E = cgetg(lg(C0),t_VECSMALL);
   for (i = 1, j = 0; i < lg(C); i++)
   {
-    if (j>0 && E[j]==E0[i]) C[j] += C0[i];
+    if (j>0 && C[j]==C0[i]) E[j] += E0[i];
     else
     {
       j++;
@@ -171,7 +171,7 @@ mergeres(GEN C0, GEN E0)
   //pari_printf("merged:\nC=%Ps\nE=%Ps\n", C, E);
   for (i = 1, j = 0; i < lg(C); i++)
   {
-    if (C[i])
+    if (E[i])
     {
       j++;
       if (i>j)
@@ -184,7 +184,7 @@ mergeres(GEN C0, GEN E0)
   setlg(C,j+1);
   setlg(E,j+1);
   //pari_printf("zeros deleted:\nC=%Ps\nE=%Ps\n", C, E);
-  return mkcol2(C,E);
+  return mkcol2(C, E);
 }
 
 /* no GC */
@@ -198,24 +198,24 @@ zigzag(long v, GEN M, GEN diff)
   C = gmael(diff,v,1);
   E = gmael(diff,v,2);
   resC = cgetg(lg(C),t_COL);
-  resE = cgetg(lg(C),t_COL);
+  resE = cgetg(lg(E),t_COL);
   for (i = 1; i<lg(C); i++)
   {
-    u = E[i];
-    w = C[i];
+    u = C[i];
+    w = E[i];
     if (!M[u])
     {
-      gel(resC,i) = mkvecsmall(w);
-      gel(resE,i) = mkvecsmall(u);
+      gel(resC,i) = mkvecsmall(u);
+      gel(resE,i) = mkvecsmall(w);
     }
     else
     {
       c = zigzag(M[u], M, diff);
-      gel(resC,i) = zv_z_mul(gel(c,1),w);
-      gel(resE,i) = gel(c,2);
+      gel(resC,i) = gel(c,1);
+      gel(resE,i) = zv_z_mul(gel(c,2), w);
     }
   }
-  resC = mergeres(resC,resE);
+  resC = mergeres(resC, resE);
   pari_printf("zigzag output, v=%d\n%Ps\n", v, resC);
   return resC;
 }
