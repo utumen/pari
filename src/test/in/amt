@@ -1,18 +1,48 @@
 install("KzMs_simplify","G");
 
+install("zMs_to_ZM","GL"); \\TODO remove
+check_complex(C) =
+{
+  my(dims,diffs);
+  [dims,diffs] = C;
+  print("checking complex:");
+  print(dims);
+  for(i=1,#diffs,
+    diffs[i] = zMs_to_ZM(diffs[i],dims[i]);
+    printp(diffs[i]);
+    if(i>1,
+      if(diffs[i-1]*diffs[i], printp(diffs[i-1]*diffs[i]); error("D^2!=0, i=",i));
+    );
+  );
+};
+
 dims = Vecsmall([2,2]);
-diffs = [[[Vecsmall([1,1]),Vecsmall([1,2])]~,[Vecsmall([1]),Vecsmall([2])]~]];
+{diffs = [
+  [
+    [Vecsmall([1,1]),Vecsmall([1,2])]~,
+    [Vecsmall([1]),Vecsmall([2])]~
+  ]
+]};
 C = [dims,diffs];
 C = KzMs_simplify(C)
 C = KzMs_simplify(C)
 
-
 print("\n");
 dims = Vecsmall([1,3,3,1]);
 {diffs = [
-  [[Vecsmall([-1]),Vecsmall([1])]~,[Vecsmall([1]),Vecsmall([1])]~,[Vecsmall([1]),Vecsmall([1])]~],
-  [[Vecsmall([1,1]),Vecsmall([1,2])]~,[Vecsmall([1,-1]),Vecsmall([2,3])]~,[Vecsmall([1,1]),Vecsmall([1,2])]~],
-  [[Vecsmall([1,-1]),Vecsmall([1,3])]~]
+  [
+    [Vecsmall([-1]),Vecsmall([1])]~,
+    [Vecsmall([1]),Vecsmall([1])]~,
+    [Vecsmall([1]),Vecsmall([1])]~
+  ],
+  [
+    [Vecsmall([1,1]),Vecsmall([1,2])]~,
+    [Vecsmall([1,-1]),Vecsmall([2,3])]~,
+    [Vecsmall([1,1]),Vecsmall([1,2])]~
+  ],
+  [
+    [Vecsmall([1,-1]),Vecsmall([1,3])]~
+  ]
 ]};
 C = [dims,diffs];
 KzMs_simplify(C)
@@ -153,6 +183,74 @@ C = KzMs_simplify(C)
 
 
 print("\nLampret Examples 2.5 RP1 first ordering");
+dims = Vecsmall([6,15,10]);
+{diffs = [
+  [
+    [Vecsmall([-1,1]),Vecsmall([1,2])]~,
+    [Vecsmall([-1,1]),Vecsmall([1,3])]~,
+    [Vecsmall([-1,1]),Vecsmall([1,4])]~,
+    [Vecsmall([-1,1]),Vecsmall([1,5])]~,
+    [Vecsmall([-1,1]),Vecsmall([1,6])]~,
+    [Vecsmall([-1,1]),Vecsmall([2,3])]~,
+    [Vecsmall([-1,1]),Vecsmall([2,4])]~,
+    [Vecsmall([-1,1]),Vecsmall([2,5])]~,
+    [Vecsmall([-1,1]),Vecsmall([2,6])]~,
+    [Vecsmall([-1,1]),Vecsmall([3,4])]~,
+    [Vecsmall([-1,1]),Vecsmall([3,5])]~,
+    [Vecsmall([-1,1]),Vecsmall([3,6])]~,
+    [Vecsmall([-1,1]),Vecsmall([4,5])]~,
+    [Vecsmall([-1,1]),Vecsmall([4,6])]~,
+    [Vecsmall([-1,1]),Vecsmall([5,6])]~
+  ],
+  [
+    [Vecsmall([1,-1,1]),Vecsmall([1,3,7])]~,
+    [Vecsmall([1,-1,1]),Vecsmall([1,4,8])]~,
+    [Vecsmall([1,-1,1]),Vecsmall([2,3,10])]~,
+    [Vecsmall([1,-1,1]),Vecsmall([2,5,12])]~,
+    [Vecsmall([1,-1,1]),Vecsmall([4,5,15])]~,
+    [Vecsmall([1,-1,1]),Vecsmall([6,8,11])]~,
+    [Vecsmall([1,-1,1]),Vecsmall([6,9,12])]~,
+    [Vecsmall([1,-1,1]),Vecsmall([7,9,14])]~,
+    [Vecsmall([1,-1,1]),Vecsmall([10,11,13])]~,
+    [Vecsmall([1,-1,1]),Vecsmall([13,14,15])]~
+  ]
+]};
+C = [dims,diffs];
+C = KzMs_simplify(C)
 
 print("\nLampret Examples 2.5 RP1 second ordering");
-
+dims = Vecsmall([6,15,10]);
+{diffs = [
+  [
+    [Vecsmall([-1,1]),Vecsmall([1,2])]~,
+    [Vecsmall([-1,1]),Vecsmall([1,3])]~,
+    [Vecsmall([-1,1]),Vecsmall([2,3])]~,
+    [Vecsmall([-1,1]),Vecsmall([1,4])]~,
+    [Vecsmall([1,-1]),Vecsmall([3,4])]~,
+    [Vecsmall([-1,1]),Vecsmall([1,5])]~,
+    [Vecsmall([-1,1]),Vecsmall([2,5])]~,
+    [Vecsmall([-1,1]),Vecsmall([2,4])]~,
+    [Vecsmall([-1,1]),Vecsmall([4,5])]~,
+    [Vecsmall([-1,1]),Vecsmall([3,5])]~,
+    [Vecsmall([-1,1]),Vecsmall([1,6])]~,
+    [Vecsmall([-1,1]),Vecsmall([4,6])]~,
+    [Vecsmall([-1,1]),Vecsmall([2,6])]~,
+    [Vecsmall([-1,1]),Vecsmall([3,6])]~,
+    [Vecsmall([-1,1]),Vecsmall([5,6])]~
+  ],
+  [
+    [Vecsmall([1,-1,1]),Vecsmall([1,2,3])]~,
+    [Vecsmall([-1,1,1]),Vecsmall([2,4,5])]~,
+    [Vecsmall([1,-1,1]),Vecsmall([1,6,7])]~,
+    [Vecsmall([-1,1,1]),Vecsmall([7,8,9])]~,
+    [Vecsmall([1,-1,1]),Vecsmall([5,9,10])]~,
+    [Vecsmall([1,-1,1]),Vecsmall([4,11,12])]~,
+    [Vecsmall([1,1,-1]),Vecsmall([8,12,13])]~,
+    [Vecsmall([1,-1,1]),Vecsmall([3,13,14])]~,
+    [Vecsmall([1,-1,1]),Vecsmall([6,11,15])]~,
+    [Vecsmall([1,-1,1]),Vecsmall([10,14,15])]~
+  ]
+]};
+C = [dims,diffs];
+C = KzMs_simplify(C)
+\\*/

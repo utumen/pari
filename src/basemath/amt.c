@@ -145,6 +145,7 @@ mergeres(GEN C0, GEN E0)
   GEN perm, C, E;
   long i, j;
   //pari_printf("merging:\nC0=%Ps\nE0=%Ps\n", C0, E0);
+  if (lg(C0) == 1) return mkvec2(C0,E0);
   C0 = shallowconcat1(C0);
   E0 = shallowconcat1(E0);
   //pari_printf("concat:\nC0=%Ps\nE0=%Ps\n", C0, E0);
