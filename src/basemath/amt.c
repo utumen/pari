@@ -43,22 +43,24 @@ isinv(long n)
 static GEN
 steepness_matching(GEN dims, GEN diffs)
 {
-  pari_sp av = avma;
   GEN low, M, W, D, E, lowk, C, Mk, Wk, zero_zCs, Mk1;
   long k, n, v, i, u, w, i2;
   n = lg(diffs)-1;
 
+  pari_printf("computing matching. dims=%Ps\n", dims);
   zero_zCs = mkcol2(cgetg(1,t_VECSMALL),cgetg(1,t_VECSMALL));
 
   low = cgetg(n+1, t_VEC);
   W = cgetg(n+1, t_VEC);
   for (k = 1; k <= n; k++)
   {
+    pari_printf("k=%d dims[k]=%d\n", k, dims[k]);
     gel(low,k) = zero_zv(dims[k]);
     gel(W,k) = zero_zv(dims[k]);
   }
   M = cgetg(n+2, t_VEC);
   for (k = 1; k <= n+1; k++) gel(M,k) = zero_zv(dims[k]);
+  pari_printf("init done.\n");
 
   /* first pass: lowest incoming edge */
   for (k = 1; k <= n; k++)
@@ -95,7 +97,7 @@ steepness_matching(GEN dims, GEN diffs)
           Mk[u] = v;
           Wk[u] = -w; /* == -1/w */
           Mk1[v] = -1;
-          if (k > 1) gmael(diffs,k-1,u) = zero_zCs;
+          if (k > 1) gmael(diffs,k-1,u) = gcopy(zero_zCs);
         }
       }
     }
@@ -135,7 +137,6 @@ steepness_matching(GEN dims, GEN diffs)
   pari_printf("diffs: %Ps\n", diffs);
 
   M = mkvec2(M,W);
-  gerepileall(av,2,&M,&diffs);
   return M;
 }
 
