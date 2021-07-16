@@ -474,4 +474,162 @@ Vecsmall([2, 1])
 
 [0]
 
-Total time spent: 3
+
+Lampret Example 1.3 (trefoil knot)
+checking complex:
+Vecsmall([4, 6, 12, 8])
+
+[0 0  0  0 0 0]
+
+[1 0 -1  0 1 0]
+
+[1 0 -1  0 1 0]
+
+[0 1  0 -1 0 1]
+
+
+[-1  0  0 0  1  0  0 0 0 0 0 0]
+
+[ 0 -1 -1 0  0  1  1 0 0 0 0 0]
+
+[-1  0  0 0  0  0  0 0 1 0 0 0]
+
+[ 0 -1 -1 0  0  0  0 0 0 1 1 0]
+
+[ 0  0  0 0 -1  0  0 0 1 0 0 0]
+
+[ 0  0  0 0  0 -1 -1 0 0 1 1 0]
+
+
+[1 0 0 0 0 0 0 0]
+
+[0 0 1 0 0 0 0 0]
+
+[0 1 0 0 1 0 0 0]
+
+[0 0 0 1 0 0 1 0]
+
+[1 0 0 0 0 0 0 0]
+
+[0 1 0 0 0 0 0 0]
+
+[0 0 1 0 1 0 0 0]
+
+[0 0 0 1 0 1 0 0]
+
+[1 0 0 0 0 0 0 0]
+
+[0 1 1 0 0 0 0 0]
+
+[0 0 0 0 1 0 0 0]
+
+[0 0 0 0 0 1 1 0]
+
+low: [Vecsmall([0, 1, 1, 2]), Vecsmall([1, 2, 1, 2, 5, 6]), Vecsmall([1, 3, 
+2, 4, 1, 2, 3, 4, 1, 2, 5, 6])]
+M: [Vecsmall([0, 0, 1, 2]), Vecsmall([-1, -1, 1, 2, 5, 6]), Vecsmall([-1, -1
+, 0, 0, -1, -1, 0, 4, 1, 2, 5, 6]), Vecsmall([-1, -1, 0, -1, -1, -1, 0, 0])]
+W: [Vecsmall([0, 0, -1, -1]), Vecsmall([0, 0, 1, 1, 1, 1]), Vecsmall([0, 0, 
+0, 0, 0, 0, 0, -1, -1, -1, -1, -1])]
+diffs: [[[Vecsmall([2]), Vecsmall([1])]~, [Vecsmall([]), Vecsmall([])]~, [Ve
+csmall([]), Vecsmall([])]~, [Vecsmall([]), Vecsmall([])]~, [Vecsmall([]), Ve
+csmall([])]~, [Vecsmall([]), Vecsmall([])]~], [[Vecsmall([]), Vecsmall([])]~
+, [Vecsmall([]), Vecsmall([])]~, [Vecsmall([4]), Vecsmall([-1])]~, [Vecsmall
+([]), Vecsmall([])]~, [Vecsmall([]), Vecsmall([])]~, [Vecsmall([]), Vecsmall
+([])]~, [Vecsmall([6]), Vecsmall([-1])]~, [Vecsmall([]), Vecsmall([])]~, [Ve
+csmall([]), Vecsmall([])]~, [Vecsmall([]), Vecsmall([])]~, [Vecsmall([]), Ve
+csmall([])]~, [Vecsmall([]), Vecsmall([])]~], [[Vecsmall([]), Vecsmall([])]~
+, [Vecsmall([3]), Vecsmall([1])]~, [Vecsmall([7, 10]), Vecsmall([1, -1])]~, 
+[Vecsmall([4]), Vecsmall([1])]~, [Vecsmall([3, 7]), Vecsmall([1, 1])]~, [Vec
+small([8]), Vecsmall([-1])]~, [Vecsmall([4, 12]), Vecsmall([1, -1])]~, [Vecs
+mall([]), Vecsmall([])]~]]
+
+computing differential, k=1
+
+computing differential, k=2
+
+computing differential, k=3
+zigzag, v=3
+zigzag, v=2
+merging:
+C0=[]~
+E0=[]~
+zigzag output, v=2
+[Vecsmall([]), Vecsmall([])]
+merging:
+C0=[Vecsmall([])]~
+E0=[Vecsmall([])]~
+zigzag output, v=3
+[Vecsmall([]), Vecsmall([])]~
+zigzag, v=4
+merging:
+C0=[]~
+E0=[]~
+zigzag output, v=4
+[Vecsmall([]), Vecsmall([])]
+zigzag, v=7
+zigzag, v=6
+merging:
+C0=[]~
+E0=[]~
+zigzag output, v=6
+[Vecsmall([]), Vecsmall([])]
+merging:
+C0=[Vecsmall([])]~
+E0=[Vecsmall([])]~
+zigzag output, v=7
+[Vecsmall([]), Vecsmall([])]~
+
+computing differential, k=4
+zigzag, v=3
+zigzag, v=2
+merging:
+C0=[Vecsmall([3])]~
+E0=[Vecsmall([1])]~
+zigzag output, v=2
+[Vecsmall([3]), Vecsmall([1])]~
+merging:
+C0=[Vecsmall([7]), Vecsmall([3])]~
+E0=[Vecsmall([1]), Vecsmall([-1])]~
+zigzag output, v=3
+[Vecsmall([3, 7]), Vecsmall([-1, 1])]~
+zigzag, v=7
+zigzag, v=6
+zigzag, v=4
+merging:
+C0=[Vecsmall([4])]~
+E0=[Vecsmall([1])]~
+zigzag output, v=4
+[Vecsmall([4]), Vecsmall([1])]~
+merging:
+C0=[Vecsmall([4])]~
+E0=[Vecsmall([-1])]~
+zigzag output, v=6
+[Vecsmall([4]), Vecsmall([-1])]~
+merging:
+C0=[Vecsmall([4]), Vecsmall([4])]~
+E0=[Vecsmall([1]), Vecsmall([1])]~
+zigzag output, v=7
+[Vecsmall([4]), Vecsmall([2])]~
+zigzag, v=8
+merging:
+C0=[]~
+E0=[]~
+zigzag output, v=8
+[Vecsmall([]), Vecsmall([])]
+[Vecsmall([2, 0, 3, 3]), [[], [[Vecsmall([]), Vecsmall([])]~, [Vecsmall([]),
+ Vecsmall([])], [Vecsmall([]), Vecsmall([])]~], [[Vecsmall([1, 3]), Vecsmall
+([-1, 1])]~, [Vecsmall([2]), Vecsmall([2])]~, [Vecsmall([]), Vecsmall([])]]]
+]
+checking complex:
+Vecsmall([2, 0, 3, 3])
+[;]
+matrix(0,3)
+
+[-1 0 0]
+
+[ 0 2 0]
+
+[ 1 0 0]
+
+Total time spent: 1

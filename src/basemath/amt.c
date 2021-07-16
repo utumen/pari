@@ -224,8 +224,8 @@ GEN
 KzMs_simplify(GEN C)
 {
   pari_sp av = avma;
-  GEN dims, diffs, M, W, dims2, diffs2, D, Mk, diffk, Mprec;
-  long k, u, u2;
+  GEN dims, diffs, M, W, dims2, diffs2, D, Mk, diffk, Mprec, newind, newindprec, Z;
+  long k, u, u2, i;
   dims = gel(C,1);
   diffs = gcopy(gel(C,2)); /* TODO less deep copy? */
 
@@ -233,7 +233,7 @@ KzMs_simplify(GEN C)
   W = gel(M,2); /* used only for g */
   M = gel(M,1);
 
-  //TODO compute the differentials and homotopy maps
+  //TODO compute the homotopy inverses f and g
   dims2 = zero_zv(lg(dims)-1);
   diffs2 = cgetg(lg(diffs), t_VEC);
   for (k = 1; k < lg(dims2); k++)
@@ -241,7 +241,12 @@ KzMs_simplify(GEN C)
     pari_printf("\ncomputing differential, k=%d\n", k);
     Mk = gel(M,k);
     diffk = gel(diffs,k-1);
-    for (u = 1; u <= dims[k]; u++) if (!Mk[u]) dims2[k]++;
+    newind = zero_zv(dims[k]);
+    for (u = 1; u <= dims[k]; u++) if (!Mk[u])
+    {
+      dims2[k]++;
+      newind[u] = dims2[k];
+    }
     if (k > 1)
     {
       D = cgetg(dims2[k]+1,t_VEC);
@@ -250,11 +255,15 @@ KzMs_simplify(GEN C)
         if (!Mk[u])
         {
           u2++;
-          gel(D,u2) = zigzag(u,Mprec,diffk);
+          Z = zigzag(u,Mprec,diffk);
+          C = gel(Z,1);
+          for (i = 1; i < lg(C); i++) C[i] = newindprec[C[i]]; 
+          gel(D,u2) = Z;
         }
       gel(diffs2,k-1) = D;
     }
     Mprec = Mk;
+    newindprec = newind;
   }
 
   return gerepilecopy(av,mkvec2(dims2,diffs2));
