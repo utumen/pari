@@ -632,4 +632,384 @@ matrix(0,3)
 
 [ 1 0 0]
 
+
+Lampret Examples 2.5 RP1 first ordering
+checking complex:
+Vecsmall([6, 15, 10])
+
+[-1 -1 -1 -1 -1  0  0  0  0  0  0  0  0  0  0]
+
+[ 1  0  0  0  0 -1 -1 -1 -1  0  0  0  0  0  0]
+
+[ 0  1  0  0  0  1  0  0  0 -1 -1 -1  0  0  0]
+
+[ 0  0  1  0  0  0  1  0  0  1  0  0 -1 -1  0]
+
+[ 0  0  0  1  0  0  0  1  0  0  1  0  1  0 -1]
+
+[ 0  0  0  0  1  0  0  0  1  0  0  1  0  1  1]
+
+
+[ 1  1  0  0  0  0  0  0  0  0]
+
+[ 0  0  1  1  0  0  0  0  0  0]
+
+[-1  0 -1  0  0  0  0  0  0  0]
+
+[ 0 -1  0  0  1  0  0  0  0  0]
+
+[ 0  0  0 -1 -1  0  0  0  0  0]
+
+[ 0  0  0  0  0  1  1  0  0  0]
+
+[ 1  0  0  0  0  0  0  1  0  0]
+
+[ 0  1  0  0  0 -1  0  0  0  0]
+
+[ 0  0  0  0  0  0 -1 -1  0  0]
+
+[ 0  0  1  0  0  0  0  0  1  0]
+
+[ 0  0  0  0  0  1  0  0 -1  0]
+
+[ 0  0  0  1  0  0  1  0  0  0]
+
+[ 0  0  0  0  0  0  0  0  1  1]
+
+[ 0  0  0  0  0  0  0  1  0 -1]
+
+[ 0  0  0  0  1  0  0  0  0  1]
+
+low: [Vecsmall([1, 1, 2, 3, 4, 5]), Vecsmall([1, 3, 1, 2, 4, 6, 1, 2, 7, 3, 
+6, 4, 9, 8, 5])]
+M: [Vecsmall([0, 1, 2, 3, 4, 5]), Vecsmall([-1, -1, -1, -1, -1, 0, 1, 2, 0, 
+3, 6, 4, 9, 8, 5]), Vecsmall([-1, -1, -1, -1, -1, -1, 0, -1, -1, 0])]
+W: [Vecsmall([0, -1, -1, -1, -1, -1]), Vecsmall([0, 0, 0, 0, 0, 0, -1, -1, 0
+, -1, -1, -1, -1, -1, -1])]
+diffs: [[[Vecsmall([1]), Vecsmall([-1])]~, [Vecsmall([1]), Vecsmall([-1])]~,
+ [Vecsmall([1]), Vecsmall([-1])]~, [Vecsmall([1]), Vecsmall([-1])]~, [Vecsma
+ll([1]), Vecsmall([-1])]~, [Vecsmall([2, 3]), Vecsmall([1, -1])]~, [Vecsmall
+([]), Vecsmall([])]~, [Vecsmall([]), Vecsmall([])]~, [Vecsmall([2, 6]), Vecs
+mall([1, -1])]~, [Vecsmall([]), Vecsmall([])]~, [Vecsmall([]), Vecsmall([])]
+~, [Vecsmall([]), Vecsmall([])]~, [Vecsmall([]), Vecsmall([])]~, [Vecsmall([
+]), Vecsmall([])]~, [Vecsmall([]), Vecsmall([])]~], [[Vecsmall([]), Vecsmall
+([])]~, [Vecsmall([]), Vecsmall([])]~, [Vecsmall([]), Vecsmall([])]~, [Vecsm
+all([]), Vecsmall([])]~, [Vecsmall([]), Vecsmall([])]~, [Vecsmall([6, 8]), V
+ecsmall([1, 1])]~, [Vecsmall([6, 9, 12]), Vecsmall([1, -1, -1])]~, [Vecsmall
+([7, 9]), Vecsmall([-1, -1])]~, [Vecsmall([10, 11]), Vecsmall([-1, 1])]~, [V
+ecsmall([13, 14, 15]), Vecsmall([-1, 1, -1])]~]]
+
+computing differential, k=1
+
+computing differential, k=2
+zigzag, v=6
+zigzag, v=1
+merging:
+C0=[Vecsmall([1])]~
+E0=[Vecsmall([-1])]~
+zigzag output, v=1
+[Vecsmall([1]), Vecsmall([-1])]~
+zigzag, v=2
+merging:
+C0=[Vecsmall([1])]~
+E0=[Vecsmall([-1])]~
+zigzag output, v=2
+[Vecsmall([1]), Vecsmall([-1])]~
+merging:
+C0=[Vecsmall([1]), Vecsmall([1])]~
+E0=[Vecsmall([-1]), Vecsmall([1])]~
+zigzag output, v=6
+[Vecsmall([]), Vecsmall([])]~
+zigzag, v=9
+zigzag, v=1
+merging:
+C0=[Vecsmall([1])]~
+E0=[Vecsmall([-1])]~
+zigzag output, v=1
+[Vecsmall([1]), Vecsmall([-1])]~
+zigzag, v=5
+merging:
+C0=[Vecsmall([1])]~
+E0=[Vecsmall([-1])]~
+zigzag output, v=5
+[Vecsmall([1]), Vecsmall([-1])]~
+merging:
+C0=[Vecsmall([1]), Vecsmall([1])]~
+E0=[Vecsmall([-1]), Vecsmall([1])]~
+zigzag output, v=9
+[Vecsmall([]), Vecsmall([])]~
+
+computing differential, k=3
+zigzag, v=7
+zigzag, v=4
+merging:
+C0=[]~
+E0=[]~
+zigzag output, v=4
+[Vecsmall([]), Vecsmall([])]
+merging:
+C0=[Vecsmall([6]), Vecsmall([9]), Vecsmall([])]~
+E0=[Vecsmall([1]), Vecsmall([-1]), Vecsmall([])]~
+zigzag output, v=7
+[Vecsmall([6, 9]), Vecsmall([1, -1])]~
+zigzag, v=10
+zigzag, v=9
+zigzag, v=3
+merging:
+C0=[]~
+E0=[]~
+zigzag output, v=3
+[Vecsmall([]), Vecsmall([])]
+zigzag, v=6
+zigzag, v=2
+merging:
+C0=[]~
+E0=[]~
+zigzag output, v=2
+[Vecsmall([]), Vecsmall([])]
+merging:
+C0=[Vecsmall([6]), Vecsmall([])]~
+E0=[Vecsmall([1]), Vecsmall([])]~
+zigzag output, v=6
+[Vecsmall([6]), Vecsmall([1])]~
+merging:
+C0=[Vecsmall([]), Vecsmall([6])]~
+E0=[Vecsmall([]), Vecsmall([1])]~
+zigzag output, v=9
+[Vecsmall([6]), Vecsmall([1])]~
+zigzag, v=8
+zigzag, v=1
+merging:
+C0=[]~
+E0=[]~
+zigzag output, v=1
+[Vecsmall([]), Vecsmall([])]
+merging:
+C0=[Vecsmall([]), Vecsmall([9])]~
+E0=[Vecsmall([]), Vecsmall([-1])]~
+zigzag output, v=8
+[Vecsmall([9]), Vecsmall([-1])]~
+zigzag, v=5
+merging:
+C0=[]~
+E0=[]~
+zigzag output, v=5
+[Vecsmall([]), Vecsmall([])]
+merging:
+C0=[Vecsmall([6]), Vecsmall([9]), Vecsmall([])]~
+E0=[Vecsmall([-1]), Vecsmall([-1]), Vecsmall([])]~
+zigzag output, v=10
+[Vecsmall([6, 9]), Vecsmall([-1, -1])]~
+[Vecsmall([1, 2, 2]), [[[Vecsmall([]), Vecsmall([])]~, [Vecsmall([]), Vecsma
+ll([])]~], [[Vecsmall([1, 2]), Vecsmall([1, -1])]~, [Vecsmall([1, 2]), Vecsm
+all([-1, -1])]~]]]
+checking complex:
+Vecsmall([1, 2, 2])
+
+[0 0]
+
+
+[ 1 -1]
+
+[-1 -1]
+
+low: [Vecsmall([0]), Vecsmall([1, 1])]
+M: [Vecsmall([0]), Vecsmall([0, 1]), Vecsmall([-1, 0])]
+W: [Vecsmall([0]), Vecsmall([0, 1])]
+diffs: [[[Vecsmall([]), Vecsmall([])]~, [Vecsmall([]), Vecsmall([])]~], [[Ve
+csmall([1]), Vecsmall([1])]~, [Vecsmall([1, 2]), Vecsmall([-1, -1])]~]]
+
+computing differential, k=1
+
+computing differential, k=2
+zigzag, v=1
+merging:
+C0=[]~
+E0=[]~
+zigzag output, v=1
+[Vecsmall([]), Vecsmall([])]
+
+computing differential, k=3
+zigzag, v=2
+zigzag, v=1
+merging:
+C0=[Vecsmall([1])]~
+E0=[Vecsmall([1])]~
+zigzag output, v=1
+[Vecsmall([1]), Vecsmall([1])]~
+merging:
+C0=[Vecsmall([1]), Vecsmall([1])]~
+E0=[Vecsmall([-1]), Vecsmall([-1])]~
+zigzag output, v=2
+[Vecsmall([1]), Vecsmall([-2])]~
+[Vecsmall([1, 1, 1]), [[[Vecsmall([]), Vecsmall([])]], [[Vecsmall([1]), Vecs
+mall([-2])]~]]]
+checking complex:
+Vecsmall([1, 1, 1])
+
+[0]
+
+
+[-2]
+
+
+Lampret Examples 2.5 RP1 second ordering
+checking complex:
+Vecsmall([6, 15, 10])
+
+[-1 -1  0 -1  0 -1  0  0  0  0 -1  0  0  0  0]
+
+[ 1  0 -1  0  0  0 -1 -1  0  0  0  0 -1  0  0]
+
+[ 0  1  1  0  1  0  0  0  0 -1  0  0  0 -1  0]
+
+[ 0  0  0  1 -1  0  0  1 -1  0  0 -1  0  0  0]
+
+[ 0  0  0  0  0  1  1  0  1  1  0  0  0  0 -1]
+
+[ 0  0  0  0  0  0  0  0  0  0  1  1  1  1  1]
+
+
+[ 1  0  1  0  0  0  0  0  0  0]
+
+[-1 -1  0  0  0  0  0  0  0  0]
+
+[ 1  0  0  0  0  0  0  1  0  0]
+
+[ 0  1  0  0  0  1  0  0  0  0]
+
+[ 0  1  0  0  1  0  0  0  0  0]
+
+[ 0  0 -1  0  0  0  0  0  1  0]
+
+[ 0  0  1 -1  0  0  0  0  0  0]
+
+[ 0  0  0  1  0  0  1  0  0  0]
+
+[ 0  0  0  1 -1  0  0  0  0  0]
+
+[ 0  0  0  0  1  0  0  0  0  1]
+
+[ 0  0  0  0  0 -1  0  0 -1  0]
+
+[ 0  0  0  0  0  1  1  0  0  0]
+
+[ 0  0  0  0  0  0 -1 -1  0  0]
+
+[ 0  0  0  0  0  0  0  1  0 -1]
+
+[ 0  0  0  0  0  0  0  0  1  1]
+
+low: [Vecsmall([1, 1, 2, 4, 6, 11]), Vecsmall([1, 1, 1, 2, 2, 3, 3, 4, 4, 5,
+ 6, 6, 7, 8, 9])]
+M: [Vecsmall([0, 1, 2, 4, 6, 11]), Vecsmall([-1, -1, 1, -1, 2, -1, 3, 0, 4, 
+5, -1, 6, 7, 8, 9]), Vecsmall([-1, -1, -1, -1, -1, -1, -1, -1, -1, 0])]
+W: [Vecsmall([0, -1, -1, -1, -1, -1]), Vecsmall([0, 0, -1, 0, -1, 0, -1, 0, 
+-1, -1, 0, -1, 1, -1, -1])]
+diffs: [[[Vecsmall([1]), Vecsmall([-1])]~, [Vecsmall([1]), Vecsmall([-1])]~,
+ [Vecsmall([]), Vecsmall([])]~, [Vecsmall([1]), Vecsmall([-1])]~, [Vecsmall(
+[]), Vecsmall([])]~, [Vecsmall([1]), Vecsmall([-1])]~, [Vecsmall([]), Vecsma
+ll([])]~, [Vecsmall([2, 4]), Vecsmall([1, -1])]~, [Vecsmall([]), Vecsmall([]
+)]~, [Vecsmall([]), Vecsmall([])]~, [Vecsmall([1]), Vecsmall([-1])]~, [Vecsm
+all([]), Vecsmall([])]~, [Vecsmall([]), Vecsmall([])]~, [Vecsmall([]), Vecsm
+all([])]~, [Vecsmall([]), Vecsmall([])]~], [[Vecsmall([]), Vecsmall([])]~, [
+Vecsmall([]), Vecsmall([])]~, [Vecsmall([]), Vecsmall([])]~, [Vecsmall([7, 8
+]), Vecsmall([1, 1])]~, [Vecsmall([5, 9]), Vecsmall([-1, 1])]~, [Vecsmall([]
+), Vecsmall([])]~, [Vecsmall([8, 12]), Vecsmall([1, -1])]~, [Vecsmall([3, 13
+]), Vecsmall([-1, -1])]~, [Vecsmall([]), Vecsmall([])]~, [Vecsmall([10, 14, 
+15]), Vecsmall([-1, 1, -1])]~]]
+
+computing differential, k=1
+
+computing differential, k=2
+zigzag, v=8
+zigzag, v=1
+merging:
+C0=[Vecsmall([1])]~
+E0=[Vecsmall([-1])]~
+zigzag output, v=1
+[Vecsmall([1]), Vecsmall([-1])]~
+zigzag, v=4
+merging:
+C0=[Vecsmall([1])]~
+E0=[Vecsmall([-1])]~
+zigzag output, v=4
+[Vecsmall([1]), Vecsmall([-1])]~
+merging:
+C0=[Vecsmall([1]), Vecsmall([1])]~
+E0=[Vecsmall([-1]), Vecsmall([1])]~
+zigzag output, v=8
+[Vecsmall([]), Vecsmall([])]~
+
+computing differential, k=3
+zigzag, v=10
+zigzag, v=5
+zigzag, v=2
+merging:
+C0=[]~
+E0=[]~
+zigzag output, v=2
+[Vecsmall([]), Vecsmall([])]
+zigzag, v=4
+zigzag, v=3
+merging:
+C0=[]~
+E0=[]~
+zigzag output, v=3
+[Vecsmall([]), Vecsmall([])]
+merging:
+C0=[Vecsmall([]), Vecsmall([8])]~
+E0=[Vecsmall([]), Vecsmall([1])]~
+zigzag output, v=4
+[Vecsmall([8]), Vecsmall([1])]~
+merging:
+C0=[Vecsmall([]), Vecsmall([8])]~
+E0=[Vecsmall([]), Vecsmall([1])]~
+zigzag output, v=5
+[Vecsmall([8]), Vecsmall([1])]~
+zigzag, v=8
+zigzag, v=1
+merging:
+C0=[]~
+E0=[]~
+zigzag output, v=1
+[Vecsmall([]), Vecsmall([])]
+zigzag, v=7
+zigzag, v=6
+merging:
+C0=[]~
+E0=[]~
+zigzag output, v=6
+[Vecsmall([]), Vecsmall([])]
+merging:
+C0=[Vecsmall([8]), Vecsmall([])]~
+E0=[Vecsmall([1]), Vecsmall([])]~
+zigzag output, v=7
+[Vecsmall([8]), Vecsmall([1])]~
+merging:
+C0=[Vecsmall([]), Vecsmall([8])]~
+E0=[Vecsmall([]), Vecsmall([-1])]~
+zigzag output, v=8
+[Vecsmall([8]), Vecsmall([-1])]~
+zigzag, v=9
+merging:
+C0=[]~
+E0=[]~
+zigzag output, v=9
+[Vecsmall([]), Vecsmall([])]
+merging:
+C0=[Vecsmall([8]), Vecsmall([8]), Vecsmall([])]~
+E0=[Vecsmall([-1]), Vecsmall([-1]), Vecsmall([])]~
+zigzag output, v=10
+[Vecsmall([8]), Vecsmall([-2])]~
+[Vecsmall([1, 1, 1]), [[[Vecsmall([]), Vecsmall([])]~], [[Vecsmall([1]), Vec
+small([-2])]~]]]
+checking complex:
+Vecsmall([1, 1, 1])
+
+[0]
+
+
+[-2]
+
 Total time spent: 1
