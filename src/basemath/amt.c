@@ -47,20 +47,20 @@ steepness_matching(GEN dims, GEN diffs)
   long k, n, v, i, u, w, i2;
   n = lg(diffs)-1;
 
-  pari_printf("computing matching. dims=%Ps\n", dims);
+  //pari_printf("computing matching. dims=%Ps\n", dims);
   zero_zCs = mkcol2(cgetg(1,t_VECSMALL),cgetg(1,t_VECSMALL));
 
   low = cgetg(n+1, t_VEC);
   W = cgetg(n+1, t_VEC);
   for (k = 1; k <= n; k++)
   {
-    pari_printf("k=%d dims[k]=%d\n", k, dims[k]);
+    //pari_printf("k=%d dims[k]=%d\n", k, dims[k]);
     gel(low,k) = zero_zv(dims[k]);
     gel(W,k) = zero_zv(dims[k]);
   }
   M = cgetg(n+2, t_VEC);
   for (k = 1; k <= n+1; k++) gel(M,k) = zero_zv(dims[k]);
-  pari_printf("init done.\n");
+  //pari_printf("init done.\n");
 
   /* first pass: lowest incoming edge */
   for (k = 1; k <= n; k++)
@@ -73,7 +73,7 @@ steepness_matching(GEN dims, GEN diffs)
       for (i = 1; i < lg(C); i++) lowk[C[i]] = v;
     }
   }
-  pari_printf("low: %Ps\n", low);
+  //pari_printf("low: %Ps\n", low);
 
   /* second pass: compute matching */
   for (k = 1; k <= n; k++)
@@ -102,8 +102,8 @@ steepness_matching(GEN dims, GEN diffs)
       }
     }
   }
-  pari_printf("M: %Ps\n", M);
-  pari_printf("W: %Ps\n", W);
+  //pari_printf("M: %Ps\n", M);
+  //pari_printf("W: %Ps\n", W);
 
   /* third pass: cleanup */
   for (k = 1; k <= n; k++)
@@ -134,7 +134,7 @@ steepness_matching(GEN dims, GEN diffs)
       setlg(E,i2);
     }
   }
-  pari_printf("diffs: %Ps\n", diffs);
+  //pari_printf("diffs: %Ps\n", diffs);
 
   M = mkvec2(M,W);
   return M;
@@ -145,16 +145,13 @@ mergeres(GEN C0, GEN E0)
 {
   GEN perm, C, E;
   long i, j;
-  pari_printf("merging:\nC0=%Ps\nE0=%Ps\n", C0, E0);
+  //pari_printf("merging:\nC0=%Ps\nE0=%Ps\n", C0, E0);
   if (lg(C0) == 1) return mkvec2(cgetg(1,t_VECSMALL),cgetg(1,t_VECSMALL));
   C0 = shallowconcat1(C0);
   E0 = shallowconcat1(E0);
-  //pari_printf("concat:\nC0=%Ps\nE0=%Ps\n", C0, E0);
   perm = vecsmall_indexsort(C0);
-  //pari_printf("perm=%Ps\n", perm);
   C0 = vecsmallpermute(C0,perm);
   E0 = vecsmallpermute(E0,perm);
-  //pari_printf("sorted:\nC0=%Ps\nE0=%Ps\n", C0, E0);
   C = cgetg(lg(C0),t_VECSMALL);
   E = cgetg(lg(C0),t_VECSMALL);
   for (i = 1, j = 0; i < lg(C); i++)
@@ -169,7 +166,6 @@ mergeres(GEN C0, GEN E0)
   }
   setlg(C,j+1);
   setlg(E,j+1);
-  //pari_printf("merged:\nC=%Ps\nE=%Ps\n", C, E);
   for (i = 1, j = 0; i < lg(C); i++)
   {
     if (E[i])
@@ -184,7 +180,6 @@ mergeres(GEN C0, GEN E0)
   }
   setlg(C,j+1);
   setlg(E,j+1);
-  //pari_printf("zeros deleted:\nC=%Ps\nE=%Ps\n", C, E);
   return mkcol2(C, E);
 }
 
@@ -195,7 +190,7 @@ zigzag(long v, GEN M, GEN diff)
 {
   GEN C, E, resC, resE, c;
   long i, u, w;
-  pari_printf("zigzag, v=%d\n", v);
+  //pari_printf("zigzag, v=%d\n", v);
   C = gmael(diff,v,1);
   E = gmael(diff,v,2);
   resC = cgetg(lg(C),t_COL);
@@ -217,7 +212,7 @@ zigzag(long v, GEN M, GEN diff)
     }
   }
   resC = mergeres(resC, resE);
-  pari_printf("zigzag output, v=%d\n%Ps\n", v, resC);
+  //pari_printf("zigzag output, v=%d\n%Ps\n", v, resC);
   return resC;
 }
 
@@ -239,7 +234,7 @@ KzMs_simplify(GEN C)
   diffs2 = cgetg(lg(diffs), t_VEC);
   for (k = 1; k < lg(dims2); k++)
   {
-    pari_printf("\ncomputing differential, k=%d\n", k);
+    //pari_printf("\ncomputing differential, k=%d\n", k);
     Mk = gel(M,k);
     diffk = gel(diffs,k-1);
     newind = zero_zv(dims[k]);
