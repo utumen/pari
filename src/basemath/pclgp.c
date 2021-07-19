@@ -95,6 +95,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /*
 #define DEBUGLEVEL 6
 #define DEBUG_MODE
+#define DEBUG_QUADSTK
 */
 
 #define onevec(x) const_vec(x,gen_1)
@@ -235,7 +236,7 @@ set_gam(long q01, long p, long n)
   p1 = p-1;pn = upowuu(p, n);pn1 = p*pn;
   gam = const_vecsmall(pn1, -1);
   g = pgener_Zl(p);g1 = Fl_powu(g, pn, pn1);
-  A = Fl_powers(g1, p1-1, pn1);  /* A[i]=g^(ip^n) mod p^(n+1) */
+  A = Fl_powers(g1, p1-1, pn1);  /* A[1+i]=g^(i*p^n) mod p^(n+1), 0<=i<=p-2 */
   x = Fl_inv(q01, pn1);x1 = 1;
   for(i=0;i<pn;i++)
   {
@@ -330,7 +331,35 @@ quadteichstk(GEN Chi, int *chi, GEN Gam, long p, long m, long n)
   return FlxX_renormalize(xi, pn+2);  /* zxX_renormalize does not exist */
 }
 
-/* f!=p */
+#ifdef DEBUG_QUADSTK
+/* return f0*xi_n */
+static GEN
+quadstkp_by_def(int *chi, GEN gam, long n, long p, long f, long f0)
+{
+  long i, a, a1, pn, pn1, qn;
+  GEN x, x2, gam1 = gam+1;
+  pn = upowuu(p, n);pn1 = p*pn;qn = f0*pn1;
+  x = const_vecsmall(pn+1, 0);x2 = x+2;
+  for(a=1;a<qn;a++)
+  {
+    int sgn;
+    if((a1=gam1[a%pn1])<0 || (sgn=chi[a%f])==0) continue;
+    if(sgn>0) x2[a1]+=a;
+    else x2[a1]-=a;
+  }
+  for(i=0;i<pn;i++)
+  {
+    if(x2[i]%pn1) pari_err_BUG("stickel. ele. is not integral.\n");
+    else x2[i]/=pn1;
+  }
+  return zx_renormalize(x, pn+2);
+}
+#endif
+
+/* f!=p
+*  xi_n = f0^(-1)*
+*   sum_{0<=j<pn1,(j,p)=1}(Q_n/Q,j)^(-1)*(sum_{0<=i<f0}i*chi^(-1)(pn1*i+j))
+*/
 static GEN
 quadstkp1(int *chi, GEN gam, long n, long p, long f, long f0)
 {
@@ -366,8 +395,8 @@ quadstkp1(int *chi, GEN gam, long n, long p, long f, long f0)
 static GEN
 quadstkp2(int *chi, GEN gam, long n, long p)
 {
-  long a, a0, i, pn, pn1, amodp;
-  GEN x, x2;
+  long a, a1, i, pn, pn1, amodp;
+  GEN x, x2, gam1 = gam+1;
   pn = upowuu(p, n);pn1 = p*pn;
   x = const_vecsmall(pn+1, 0);x2 = x+2;
   for(a=1,amodp=0;a<pn1;a++)
@@ -375,9 +404,9 @@ quadstkp2(int *chi, GEN gam, long n, long p)
     int sgn;
     if(++amodp==p) {amodp = 0;continue;}
     if((sgn = chi[amodp])==0) continue;
-    a0=gam[1+a];
-    if(sgn>0) x2[a0]+=a;
-    else x2[a0]-=a;
+    a1=gam1[a];
+    if(sgn>0) x2[a1]+=a;
+    else x2[a1]-=a;
   }
   for(i=0;i<pn;i++)
   {
@@ -393,8 +422,6 @@ quadstkp2(int *chi, GEN gam, long n, long p)
 *  q0 = lcm(f,p) = f0*p
 *  qn = q0*p^n = f0*p^(n+1)
 *  xi_n = qn^(-1)*sum_{1<=a<=qn,(a,qn)=1} a*chi(a)^(-1)*(Q_n/Q,a)^(-1)
-*  f0>1 ==> xi_n = f0^(-1)*
-*    sum_{0<=j<pn1,(j,p)=1}(Q_n/Q,j)^(-1)*(sum_{0<=i<f0}i*\chi^(-1)(pn1*i+j))
 */
 static GEN
 quadstkp(long p, long m, long n, int *chi)
@@ -406,7 +433,11 @@ quadstkp(long p, long m, long n, int *chi)
   q0 = (f%p)?f*p:f;
   f0 = (f%p)?f:f/p;
   gam = set_gam((1+q0)%pn1, p, n);
+#ifdef DEBUG_QUADSTK
+  return quadstkp_by_def(chi, gam, n, p, f, f0);
+#else
   return (f0!=1)?quadstkp1(chi, gam, n, p, f, f0):quadstkp2(chi, gam, n, p);
+#endif
 }
 
 /* p=2 */
@@ -4486,11 +4517,11 @@ rel_class_num(long f, GEN HH, GEN p)
      gel(z2, 2) = mulii(gel(z2, 2), gel(z, 2));
    }
   }
-  Q = p?1:unit_index(DegF, f);
   W = root_of_1(H0, DegF, f);
   if(p) x = addiu(z1, z_pval(W, p));
   else
   {
+    Q = unit_index(DegF, f);
     gel(z2, 1) = mulii(gel(z2, 1), utoi(Q*W));
     check_z2(z2);
     x = gel(z2, 1);
