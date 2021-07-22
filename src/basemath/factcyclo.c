@@ -822,7 +822,7 @@ FpX_factcyclo_newton_general_lift(ulong n, GEN p, ulong m)
 {
   pari_sp av = avma;
   GEN fn = factoru(n), z;
-  long pmodn = umodiu(p, n), i;
+  long pmodn = umodiu(p, n);
   long phin = eulerphiu_fact(fn), d = Fl_order(pmodn, phin, n), f = phin/d;
   long fK = znstar_conductor(znstar_generate(n, mkvecsmall(pmodn)));
 
@@ -833,6 +833,7 @@ FpX_factcyclo_newton_general_lift(ulong n, GEN p, ulong m)
   z = FpX_factcyclo_newton_general(fK, p, m);
   if(n>fK)
   {
+    long i;
     GEN vP = const_vec(n, NULL);
     for(i=1;i<=m;i++) gel(z, i) = FpX_conductor_lift(gel(z, i), p, n, fK, vP);
   }
@@ -1072,8 +1073,8 @@ GEN
 FpX_factcyclo(ulong n, GEN p, ulong m)
 {
   pari_sp av = avma;
-  GEN fa = factoru(n), EL = gel(fa, 1), z;
-  long phin = eulerphiu_fact(fa), pmodn = umodiu(p, n), n_el = lg(EL)-1;
+  GEN fa = factoru(n), z;
+  long phin = eulerphiu_fact(fa), pmodn = umodiu(p, n);
   long d = Fl_order(pmodn, phin, n), nf = phin/d;
   long fK = znstar_conductor(znstar_generate(n, mkvecsmall(pmodn)));
 
@@ -1102,7 +1103,7 @@ FpX_factcyclo(ulong n, GEN p, ulong m)
   if(n>fK)
   {
     long i;
-    GEN vP = const_vec(n/EL[n_el], NULL);
+    GEN vP = const_vec(n, NULL);
     for(i=1;i<=m;i++) gel(z, i) = FpX_conductor_lift(gel(z, i), p, n, fK, vP);
   }
   return gerepilecopy(av, z);
@@ -1258,8 +1259,8 @@ static GEN
 Flx_factcyclo_newton_general_lift(ulong n, ulong up, ulong m)
 {
   pari_sp av = avma;
-  GEN fn = factoru(n), EL = gel(fn, 1), z;
-  long pmodn = up%n, n_el = lg(EL)-1;
+  GEN fn = factoru(n), z;
+  long pmodn = up%n;
   long phin = eulerphiu_fact(fn), d = Fl_order(pmodn, phin, n), f = phin/d;
   long fK = znstar_conductor(znstar_generate(n, mkvecsmall(pmodn)));
 
@@ -1271,7 +1272,7 @@ Flx_factcyclo_newton_general_lift(ulong n, ulong up, ulong m)
   if(n>fK)
   {
     long i;
-    GEN vP = const_vec(n/EL[n_el], NULL);
+    GEN vP = const_vec(n, NULL);
     for(i=1;i<=m;i++) gel(z, i) = Flx_conductor_lift(gel(z, i), up, n, fK, vP);
   }
   return gerepilecopy(av, z);
@@ -1531,8 +1532,8 @@ GEN
 Flx_factcyclo(ulong n, ulong p, ulong m)
 {
   pari_sp av = avma;
-  GEN fa = factoru(n), EL = gel(fa, 1), z;
-  long phin = eulerphiu_fact(fa), pmodn = p%n, n_el = lg(EL)-1;
+  GEN fa = factoru(n),  z;
+  long phin = eulerphiu_fact(fa), pmodn = p%n;
   long d = Fl_order(pmodn, phin, n), nf = phin/d;
   long fK = znstar_conductor(znstar_generate(n, mkvecsmall(pmodn)));
 
@@ -1561,7 +1562,7 @@ Flx_factcyclo(ulong n, ulong p, ulong m)
   if(n>fK)
   {
     long i;
-    GEN vP = const_vec(n/EL[n_el], NULL);
+    GEN vP = const_vec(n, NULL);
     for(i=1;i<=m;i++) gel(z, i) = Flx_conductor_lift(gel(z, i), p, n, fK, vP);
   }
   return gerepilecopy(av, z);
@@ -1595,21 +1596,37 @@ get_s_u(long n, GEN p)
 static GEN
 get_cond(long n, GEN p)
 {
-  GEN fn,z1,z2;
+  GEN fn,z1,z2,z3;
   long pmodn,phin,d,f,fK;
+  struct _gen_order gen;
 
   fn = factoru(n);pmodn = umodiu(p, n);
   phin = eulerphiu_fact(fn);d = Fl_order(pmodn, phin, n);f = phin/d;
+  /*
   fK = cond_K(fn, n, pmodn, f);
+  */
+  fK = znstar_conductor(znstar_generate(n, mkvecsmall(pmodn)));
   z1 = mkvec4(utoi(n), utoi(fK), utoi(d), utoi(f));
 
   n = fK;
-  fn = factoru(n); pmodn = umodiu(p, n);
-  phin = eulerphiu_fact(fn);d = Fl_order(pmodn, phin, n);f = phin/d;
-  fK = cond_K(fn, n, pmodn, f);
-  z2 = mkvec4(utoi(n), utoi(fK), utoi(d), utoi(f));
-
-  return mkvec3(p, z1, z2);
+  if(n==1)
+  {
+    z2 = mkvec4(gen_1,gen_1,gen_1,gen_1);
+    z3 = mkvec2(gen_1,gen_1);
+  }
+  else
+  {
+    fn = factoru(n); pmodn = umodiu(p, n);
+    phin = eulerphiu_fact(fn);d = Fl_order(pmodn, phin, n);f = phin/d;
+    /*
+    fK = cond_K(fn, n, pmodn, f);
+    */
+    fK = znstar_conductor(znstar_generate(n, mkvecsmall(pmodn)));
+    z2 = mkvec4(utoi(n), utoi(fK), utoi(d), utoi(f));
+    gen = gen_ascent(fn, p, d, f);
+    z3 = mkvec2(utoi(gen.gen), utoi(gen.max_deg));
+  }
+  return mkvec4(p, z1, z2, z3);
 }
 
 static GEN
