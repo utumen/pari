@@ -147,7 +147,7 @@ Doc: computes the $p$-Sylow subgroup $A_F$ of the ideal class group $C_F$
  time = 10 ms.
  %6 = [107, [1, [1]], [0, []], [106], 3, 105]
  ? subcyclopclgp(107, 8*53^2, [16855, 1009], 11)
- time = 24min, 20,080 ms.
+ time = 19min, 26,237 ms.
  %7 = [107, [1, [1]], [0, []], [106], 3, 105]
  @eprog
  \noindent
