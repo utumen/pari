@@ -4,6 +4,7 @@ Done for version 2.13.3 (released ??/??/2021):
   Fixed
      1- zeta(-2 + O(x)) => division by 0                                  [F25]
      2- (-1)^(-1/2) -> I instead of -I                                    [F56]
+     3- GC error in ZX_Uspensky(, flag = 0)                               [F58]
 
 Done for version 2.13.2 (released 24/06/2021):
 [last column crossreferences current development release 2.14.0]
