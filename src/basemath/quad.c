@@ -211,18 +211,22 @@ update_fm2(GEN f, GEN a, long i)
     gel(f,v+1) = u;
   }
 }
+/* [2,-p;0,1] * f */
 static GEN
-prod_fm2(GEN f, long i)
+prod_fm2(GEN f, GEN p, long i)
 {
   long k, v = vals(i) + 1;
-  GEN u = gel(f, v);
+  GEN u = gel(f, v), a, b, c, d;
   for (i >>= v, k = v+1; i; i >>= 1, k++)
     if (odd(i)) u = ZM2_mul(gel(f,k), u);
-  return u;
+  a = gcoeff(u,1,1); b = gcoeff(u,1,2);
+  c = gcoeff(u,2,1); d = gcoeff(u,2,2);
+  gcoeff(u,1,1) = subii(shifti(a,1), mulii(p,c));
+  gcoeff(u,1,2) = subii(shifti(b,1), mulii(p,d)); return u;
 }
 
 GEN
-quadunit(GEN x)
+quadunit2(GEN x)
 {
   pari_sp av = avma, av2;
   GEN pol, y, a, u, v, sqd, f;
@@ -319,16 +323,15 @@ quadunit_mod(GEN D, GEN d, GEN Q)
   return mkvec2(shifti(u, -1), v);
 }
 GEN
-quadunit2(GEN D)
+quadunit(GEN D)
 {
-  pari_sp av;
-  GEN f, d, p, q, q1, u, v;
+  pari_sp av0 = avma, av;
+  GEN f, d, p0, p, q, q1, u, v;
   int m = mpodd(D);
-  long i = 1, first = 1;
-  d = sqrti(D); p = (mpodd(d) == m)? d: subiu(d, 1);
+  long i = 0, first = 1;
+  d = sqrti(D); p0 = p = (mpodd(d) == m)? d: subiu(d, 1);
   av = avma;
   f = zerovec(2+(expi(D)>>1));
-  gel(f,1) = mkmat22(gen_2, negi(p), gen_0, gen_1);
   q = gen_2;
   q1 = shifti(subii(D, sqri(p)), -1);
   for(;;)
@@ -337,7 +340,7 @@ quadunit2(GEN D)
     p = subii(d, r);
     if (!first && equalii(p1, p))
     { /* even period */
-      f = prod_fm2(f, i);
+      f = prod_fm2(f, p0, i);
       u2 = gcoeff(f,1,1); u1 = gcoeff(f,1,2);
       v2 = gcoeff(f,2,1); v1 = gcoeff(f,2,2);
       u = addii(sqri(u2), mulii(D, sqri(v2)));
@@ -349,7 +352,7 @@ quadunit2(GEN D)
     t = q; q = subii(q1, mulii(A, subii(p, p1))); q1 = t;
     if (equalii(q, t))
     { /* odd period */
-      f = prod_fm2(f, i);
+      f = prod_fm2(f, p0, i);
       u2 = gcoeff(f,1,1); u1 = gcoeff(f,1,2);
       v2 = gcoeff(f,2,1); v1 = gcoeff(f,2,2);
       u = addii(mulii(u1,u2), mulii(D, mulii(v1,v2)));
@@ -365,7 +368,8 @@ quadunit2(GEN D)
   u = diviiexact(u, q);
   v = diviiexact(v, q);
   if (m == 1) u = subii(u, v);
-  return mkvec2(shifti(u, -1), v);
+  u = shifti(u, -1);
+  return gerepilecopy(av0, mkquad(quadpoly_i(D), u, v));
 }
 /* D > 0, d = sqrti(D) */
 static GEN
