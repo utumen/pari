@@ -197,6 +197,30 @@ prod_fm(GEN f, long i)
   return u;
 }
 
+static void
+update_fm2(GEN f, GEN a, long i)
+{
+  if (!odd(i))
+    gel(f,1) = mkmat22(a, gen_1, gen_1, gen_0);
+  else
+  {
+    GEN u = gel(f,1);
+    long k, v = vals(i+1);
+    update_f(u, a); gel(f,1) = gen_0;
+    for (k = 1; k < v; k++) { u = ZM2_mul(gel(f,k+1), u); gel(f,k+1) = gen_0; }
+    gel(f,v+1) = u;
+  }
+}
+static GEN
+prod_fm2(GEN f, long i)
+{
+  long k, v = vals(i) + 1;
+  GEN u = gel(f, v);
+  for (i >>= v, k = v+1; i; i >>= 1, k++)
+    if (odd(i)) u = ZM2_mul(gel(f,k), u);
+  return u;
+}
+
 GEN
 quadunit(GEN x)
 {
@@ -294,36 +318,48 @@ quadunit_mod(GEN D, GEN d, GEN Q)
   if (m == 1) u = subii(u, v);
   return mkvec2(shifti(u, -1), v);
 }
-/* faster version of quadunit; should use the update_fm / prod_fm scheme */
 GEN
 quadunit2(GEN D)
 {
-  GEN d, u1, u2, v1, v2, p, q, q1, u, v;
+  pari_sp av;
+  GEN f, d, p, q, q1, u, v;
   int m = mpodd(D);
-  long first = 1;
+  long i = 1, first = 1;
   d = sqrti(D); p = (mpodd(d) == m)? d: subiu(d, 1);
-  u1 = negi(p); u2 = gen_2;
-  v1 = gen_1; v2 = gen_0; q = gen_2;
+  av = avma;
+  f = zerovec(2+(expi(D)>>1));
+  gel(f,1) = mkmat22(gen_2, negi(p), gen_0, gen_1);
+  q = gen_2;
   q1 = shifti(subii(D, sqri(p)), -1);
   for(;;)
   {
-    GEN r, A = dvmdii(addii(p, d), q, &r), p1 = p, t;
+    GEN r, A = dvmdii(addii(p, d), q, &r), p1 = p, t, u1,u2, v1,v2;
     p = subii(d, r);
     if (!first && equalii(p1, p))
     { /* even period */
+      f = prod_fm2(f, i);
+      u2 = gcoeff(f,1,1); u1 = gcoeff(f,1,2);
+      v2 = gcoeff(f,2,1); v1 = gcoeff(f,2,2);
       u = addii(sqri(u2), mulii(D, sqri(v2)));
       v = shifti(mulii(u2,v2), 1);
       break;
     }
     first = 0;
-    t = addii(mulii(A, u2), u1); u1 = u2; u2 = t;
-    t = addii(mulii(A, v2), v1); v1 = v2; v2 = t;
+    update_fm2(f, A, i++);
     t = q; q = subii(q1, mulii(A, subii(p, p1))); q1 = t;
     if (equalii(q, t))
     { /* odd period */
+      f = prod_fm2(f, i);
+      u2 = gcoeff(f,1,1); u1 = gcoeff(f,1,2);
+      v2 = gcoeff(f,2,1); v1 = gcoeff(f,2,2);
       u = addii(mulii(u1,u2), mulii(D, mulii(v1,v2)));
       v = addii(mulii(u1,v2), mulii(u2,v1));
       break;
+    }
+    if (gc_needed(av, 2))
+    {
+      if(DEBUGMEM>1) pari_warn(warnmem,"quadunit2");
+      gerepileall(av, 4, &p, &f, &q,&q1);
     }
   }
   u = diviiexact(u, q);
