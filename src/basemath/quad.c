@@ -147,58 +147,22 @@ quaddisc(GEN x)
 /**         FUNDAMENTAL UNIT AND REGULATOR (QUADRATIC FIELDS)         **/
 /**                                                                   **/
 /***********************************************************************/
-
-static GEN
-get_quad(GEN f, GEN pol, long r)
-{
-  GEN p1 = gcoeff(f,1,2), q1 = gcoeff(f,2,2);
-  return mkquad(pol, r? subii(p1,q1): p1, q1);
-}
-
-/* replace f by f * [a,1; 1,0] */
+/* replace f by f * [u,1; 1,0] */
 static void
-update_f(GEN f, GEN a)
+update_f(GEN f, GEN u)
 {
-  GEN c;
-  c = gcoeff(f,1,1);
-  gcoeff(f,1,1) = addii(mulii(a,c), gcoeff(f,1,2));
-  gcoeff(f,1,2) = c;
-
-  c = gcoeff(f,2,1);
-  gcoeff(f,2,1) = addii(mulii(a,c), gcoeff(f,2,2));
-  gcoeff(f,2,2) = c;
+  GEN a = gcoeff(f,1,1), b = gcoeff(f,1,2);
+  GEN c = gcoeff(f,2,1), d = gcoeff(f,2,2);
+  gcoeff(f,1,1) = addii(mulii(u,a), b); gcoeff(f,1,2) = a;
+  gcoeff(f,2,1) = addii(mulii(u,c), d); gcoeff(f,2,2) = c;
 }
 
 /* f is a vector of matrices and i an index whose bits give the non-zero
  * entries; the product of the non zero entries is the actual result.
  * if i odd, f[1] is implicitely [f[1],1;1,0] */
-static void
-update_fm(GEN f, GEN a, long i)
-{
-  if (!odd(i))
-    gel(f,1) = a;
-  else
-  {
-    GEN b = gel(f,1), u = mkmat22(addiu(mulii(a, b), 1), b, a, gen_1);
-    long k, v = vals(i+1);
-    gel(f,1) = gen_0;
-    for (k = 1; k < v; k++) { u = ZM2_mul(gel(f,k+1), u); gel(f,k+1) = gen_0; }
-    gel(f,v+1) = u;
-  }
-}
-static GEN
-prod_fm(GEN f, long i)
-{
-  long k, v = vals(i) + 1;
-  GEN u = gel(f, v);
-  if (v == 1) u = mkmat22(u, gen_1, gen_1, gen_0);
-  for (i >>= v, k = v+1; i; i >>= 1, k++)
-    if (odd(i)) u = ZM2_mul(gel(f,k), u);
-  return u;
-}
 
 static void
-update_fm2(GEN f, GEN a, long i)
+update_fm(GEN f, GEN a, long i)
 {
   if (odd(i))
     gel(f,1) = a;
@@ -213,59 +177,25 @@ update_fm2(GEN f, GEN a, long i)
 }
 /* [2,-p;0,1] * f */
 static GEN
-prod_fm2(GEN f, GEN p, long i)
+prod_fm(GEN f, GEN p, long i)
 {
   long k, v = vals(i) + 1;
   GEN u = gel(f, v), a, b, c, d;
-  if (v == 1) u = mkmat22(u, gen_1, gen_1, gen_0);
+  if (i == 1) /*[2,-p;0,1]*[u,1;1,0] */
+    return mkmat22(subii(shifti(u,1), p), gen_2, gen_1, gen_0);
   for (i >>= v, k = v+1; i; i >>= 1, k++)
-    if (odd(i)) u = ZM2_mul(gel(f,k), u);
+    if (odd(i))
+    {
+      if (typ(u) == t_MAT) u = ZM2_mul(gel(f,k), u);
+      else /* implicitly [u,1;1,0] (v = 1) */
+      { GEN w = u; u = gel(f,k); update_f(u, w); }
+    }
   a = gcoeff(u,1,1); b = gcoeff(u,1,2);
   c = gcoeff(u,2,1); d = gcoeff(u,2,2);
   gcoeff(u,1,1) = subii(shifti(a,1), mulii(p,c));
   gcoeff(u,1,2) = subii(shifti(b,1), mulii(p,d)); return u;
 }
 
-GEN
-quadunit2(GEN x)
-{
-  pari_sp av = avma, av2;
-  GEN pol, y, a, u, v, sqd, f;
-  long r, i = 1;
-
-  check_quaddisc_real(x, &r, "quadunit");
-  pol = quadpoly_i(x); sqd = sqrti(x); av2 = avma;
-  f = zerovec(2+(expi(x)>>1));
-  gel(f,1) = a = shifti(addui(r,sqd),-1);
-  u = stoi(r); v = gen_2;
-  for(;;)
-  {
-    GEN u1, v1;
-    u1 = subii(mulii(a,v),u);
-    v1 = divii(subii(x,sqri(u1)),v);
-    if ( equalii(v,v1) ) {
-      f = prod_fm(f,i);
-      y = get_quad(f,pol,r);
-      update_f(f,a);
-      y = gdiv(get_quad(f,pol,r), conj_i(y));
-      break;
-    }
-    a = divii(addii(sqd,u1), v1);
-    if ( equalii(u,u1) ) {
-      y = get_quad(prod_fm(f,i),pol,r);
-      y = gdiv(y, conj_i(y));
-      break;
-    }
-    update_fm(f,a,i++); u = u1; v = v1;
-    if (gc_needed(av2,2))
-    {
-      if(DEBUGMEM>1) pari_warn(warnmem,"quadunit (%ld)", i);
-      gerepileall(av2,4, &a,&f,&u,&v);
-    }
-  }
-  if (signe(gel(y,3)) < 0) y = gneg(y);
-  return gerepileupto(av, y);
-}
 GEN
 quadunit0(GEN x, long v)
 {
@@ -341,7 +271,7 @@ quadunit(GEN D)
     p = subii(d, r);
     if (!first && equalii(p1, p))
     { /* even period */
-      f = prod_fm2(f, p0, i);
+      f = prod_fm(f, p0, i);
       u2 = gcoeff(f,1,1); u1 = gcoeff(f,1,2);
       v2 = gcoeff(f,2,1); v1 = gcoeff(f,2,2);
       u = addii(sqri(u2), mulii(D, sqri(v2)));
@@ -349,11 +279,11 @@ quadunit(GEN D)
       break;
     }
     first = 0;
-    update_fm2(f, A, ++i);
+    update_fm(f, A, ++i);
     t = q; q = subii(q1, mulii(A, subii(p, p1))); q1 = t;
     if (equalii(q, t))
     { /* odd period */
-      f = prod_fm2(f, p0, i);
+      f = prod_fm(f, p0, i);
       u2 = gcoeff(f,1,1); u1 = gcoeff(f,1,2);
       v2 = gcoeff(f,2,1); v1 = gcoeff(f,2,2);
       u = addii(mulii(u1,u2), mulii(D, mulii(v1,v2)));
