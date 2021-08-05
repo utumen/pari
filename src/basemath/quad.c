@@ -200,13 +200,13 @@ prod_fm(GEN f, long i)
 static void
 update_fm2(GEN f, GEN a, long i)
 {
-  if (!odd(i))
-    gel(f,1) = mkmat22(a, gen_1, gen_1, gen_0);
+  if (odd(i))
+    gel(f,1) = a;
   else
   {
-    GEN u = gel(f,1);
-    long k, v = vals(i+1);
-    update_f(u, a); gel(f,1) = gen_0;
+    GEN b = gel(f,1), u = mkmat22(addiu(mulii(a, b), 1), b, a, gen_1);
+    long k, v = vals(i);
+    gel(f,1) = gen_0;
     for (k = 1; k < v; k++) { u = ZM2_mul(gel(f,k+1), u); gel(f,k+1) = gen_0; }
     gel(f,v+1) = u;
   }
@@ -217,6 +217,7 @@ prod_fm2(GEN f, GEN p, long i)
 {
   long k, v = vals(i) + 1;
   GEN u = gel(f, v), a, b, c, d;
+  if (v == 1) u = mkmat22(u, gen_1, gen_1, gen_0);
   for (i >>= v, k = v+1; i; i >>= 1, k++)
     if (odd(i)) u = ZM2_mul(gel(f,k), u);
   a = gcoeff(u,1,1); b = gcoeff(u,1,2);
@@ -348,7 +349,7 @@ quadunit(GEN D)
       break;
     }
     first = 0;
-    update_fm2(f, A, i++);
+    update_fm2(f, A, ++i);
     t = q; q = subii(q1, mulii(A, subii(p, p1))); q1 = t;
     if (equalii(q, t))
     { /* odd period */
