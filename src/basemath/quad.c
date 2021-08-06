@@ -254,6 +254,45 @@ quadunit_mod(GEN D, GEN d, GEN Q)
   return mkvec2(shifti(u, -1), v);
 }
 GEN
+quadunit_basecase(GEN D)
+{
+  pari_sp av0 = avma;
+  GEN d, u1, u2, v1, v2, p, q, q1, u, v;
+  int m = mpodd(D);
+  long first = 1;
+  d = sqrti(D); p = (mpodd(d) == m)? d: subiu(d, 1);
+  u1 = negi(p); u2 = gen_2;
+  v1 = gen_1; v2 = gen_0; q = gen_2;
+  q1 = shifti(subii(D, sqri(p)), -1);
+  for(;;)
+  {
+    GEN r, A = dvmdii(addii(p, d), q, &r), p1 = p, t;
+    p = subii(d, r);
+    if (!first && equalii(p1, p))
+    { /* even period */
+      u = addii(sqri(u2), mulii(D, sqri(v2)));
+      v = shifti(mulii(u2,v2), 1);
+      break;
+    }
+    first = 0;
+    t = addii(mulii(A, u2), u1); u1 = u2; u2 = t;
+    t = addii(mulii(A, v2), v1); v1 = v2; v2 = t;
+    t = q; q = subii(q1, mulii(A, subii(p, p1))); q1 = t;
+    if (equalii(q, t))
+    { /* odd period */
+      u = addii(mulii(u1,u2), mulii(D, mulii(v1,v2)));
+      v = addii(mulii(u1,v2), mulii(u2,v1));
+      break;
+    }
+  }
+  u = diviiexact(u, q);
+  v = diviiexact(v, q);
+  if (m == 1) u = subii(u, v);
+  u = shifti(u, -1);
+  return gerepilecopy(av0, mkquad(quadpoly_i(D), u, v));
+}
+
+GEN
 quadunit(GEN D)
 {
   pari_sp av0 = avma, av;
