@@ -1,6 +1,6 @@
 /*
-Copyright © 2014, 2016, 2017, 2018, 2019, 2020 Andreas Enge <andreas.enge@inria.fr>
-Copyright © 2017, 2018 Fredrik Johansson <fredrik.johansson@gmail.com>
+Copyright 2014, 2016, 2017, 2018, 2019, 2020 Andreas Enge <andreas.enge@inria.fr>
+Copyright 2017, 2018 Fredrik Johansson <fredrik.johansson@gmail.com>
 
 This file is part of paritwine.
 

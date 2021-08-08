@@ -1033,7 +1033,7 @@ GEN pari_acb_lambertw(GEN a, long k, long prec)
   fmpz_t k1;
   pari_sp av = avma;
   GEN res;
-  a = gtofp(a, nbits2prec(prec)); 
+  a = gtofp(a, nbits2prec(prec));
   acb_init(a1); acb_init(r); fmpz_init(k1);
   acb_set_GEN(a1, a, prec); fmpz_set_si(k1, k);
   acb_lambertw(r, a1, k1, 0, prec);
