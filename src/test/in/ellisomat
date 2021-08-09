@@ -39,6 +39,18 @@ chk(ellinit([phi+1,1,phi+1,6*phi-1,13*phi+2],nf))
 nf=nfinit(a^2-2);
 chk(ellinit([a,-1,0,18,46],nf))
 
+E=ellinit([-1880854563/4225,6682049310818/274625]);
+ellisomat(E,,1)[2]
+E=ellinit([-1880854563/4225,6682049310818/274625],nfinit(a^2+1));
+ellisomat(E,,1)[2]
+
+\\ From Barinder Banwait:
+nf=nfinit(w^2-5);
+E=ellinit([95673435586560*w - 213932305612800],nf);
+ellisomat(E,,1)[2]
+E=ellinit([184068066743177379840*w - 411588709724712960000],nf);
+ellisomat(E,,1)[2]
+
 E=ellinit([1,0,1,4,-6]);
 ellisotree(E)
 ellisotree(ellisomat(E,2,1))
