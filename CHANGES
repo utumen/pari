@@ -11,6 +11,7 @@ BA   5- (f(~v)=v[1]=1);(g(v) = f(~v)); my(V=[0]);g(V);V -> [1] instead
      6- hypergeom([1/12,1/12],2/3,3) -> wrong result                      [F61]
      7- overflow in mulu_interval(,ULONG_MAX) [#2309]                     [F62]
      8- ellE(1) -> domain error [#2312]                                   [F63]
+     9- log1p(-1 + 10^-10) -> oo time                                     [F64]
 
 Done for version 2.13.2 (released 24/06/2021):
 [last column crossreferences current development release 2.14.0]
