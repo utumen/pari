@@ -989,19 +989,22 @@ vec_classes(GEN A, GEN F)
 }
 
 GEN
-lfunchigeninit(GEN bnr, GEN CHI)
+lfunchigeninit(GEN bnr, GEN CHI, GEN dom, long der, long bitprec)
 {
   pari_sp av = avma;
   long i, l = lg(CHI), lv;
-  GEN vw, v, w, L, cnd = cgetg(l, t_VEC);
+  GEN vw, v, w, L, domain;
+  GEN cnd = cgetg(l, t_VEC);
   for (i = 1; i < l; i++)
     gel(cnd,i) = bnrconductor_raw(bnr, gel(CHI,i));
   vw = vec_classes(CHI, cnd); v = gel(vw,1); w = gel(vw,2);
   lv = lg(v);
   L = cgetg(lv, t_VEC);
   for (i = 1; i < lv; i++)
-    gel(L, i) = lfunchigen(bnr, gel(v,i));
-  return gerepilecopy(av, mkvec2(L, w));
+    gel(L, i) = lfuninit(lfunchigen(bnr, gel(v,i)), dom, der, bitprec);
+  domain = mkvec2(dom, mkvecsmall2(der, bitprec));
+  return gerepilecopy(av, lfuninit_make(t_LDESC_CONCAT,
+    linit_get_ldata(gel(L,1)), mkvec2(L, w), domain));
 }
 
 /* Find all characters of clgp whose kernel contain group given by HNF H.
