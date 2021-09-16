@@ -911,7 +911,6 @@ lfunchiZ(GEN G, GEN CHI)
                 real? gen_0: gen_1, sig, gen_1, N, gen_0);
   return gerepilecopy(av, r);
 }
-
 static GEN
 lfunchigen(GEN bnr, GEN CHI)
 {
@@ -975,6 +974,34 @@ lfunchigen(GEN bnr, GEN CHI)
   Ldchi = mkvecn(6, tag(mkvec2(bnr, nchi), t_LFUN_CHIGEN),
                     real? gen_0: gen_1, sig, gen_1, NN, gen_0);
   return gerepilecopy(av, Ldchi);
+}
+
+GEN
+vec_classes(GEN A, GEN F)
+{
+  pari_sp av = avma;
+  GEN w = vec_equiv(F);
+  long i, l = lg(w);
+  GEN V = cgetg(l, t_VEC);
+  for (i = 1; i < l; i++)
+    gel(V,i) = vecpermute(A,gel(w,i));
+  return gerepilecopy(av,mkvec2(V, perm_inv(shallowconcat1(w))));
+}
+
+GEN
+lfunchigeninit(GEN bnr, GEN CHI)
+{
+  pari_sp av = avma;
+  long i, l = lg(CHI), lv;
+  GEN vw, v, w, L, cnd = cgetg(l, t_VEC);
+  for (i = 1; i < l; i++)
+    gel(cnd,i) = bnrconductor_raw(bnr, gel(CHI,i));
+  vw = vec_classes(CHI, cnd); v = gel(vw,1); w = gel(vw,2);
+  lv = lg(v);
+  L = cgetg(lv, t_VEC);
+  for (i = 1; i < lv; i++)
+    gel(L, i) = lfunchigen(bnr, gel(v,i));
+  return gerepilecopy(av, mkvec2(L, w));
 }
 
 /* Find all characters of clgp whose kernel contain group given by HNF H.

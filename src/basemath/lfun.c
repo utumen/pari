@@ -216,6 +216,11 @@ lfun_get_dom(GEN tech) { return domain_get_dom(lfun_get_domain(tech)); }
 
 GEN
 lfunprod_get_fact(GEN tech)  { return gel(tech, 2); }
+GEN
+lfunconcat_get_list(GEN tech)  { return gmael(tech, 2, 1); }
+GEN
+lfunconcat_get_perm(GEN tech)  { return gmael(tech, 2, 2); }
+
 
 GEN
 theta_get_an(GEN tdata)      { return gel(tdata, 1);}
@@ -1425,7 +1430,7 @@ lfuninit(GEN lmisc, GEN dom, long der, long bitprec)
   if (is_linit(lmisc))
   {
     long t = linit_get_type(lmisc);
-    if (t==t_LDESC_INIT || t==t_LDESC_PRODUCT)
+    if (t==t_LDESC_INIT || t==t_LDESC_PRODUCT || t_LDESC_CONCAT)
     {
       if (checklfuninit(lmisc, dom, der, bitprec)) return lmisc;
       pari_warn(warner,"lfuninit: insufficient initialization");
@@ -1575,6 +1580,19 @@ lfunlambda_product(GEN L, GEN s, GEN sdom, long bitprec)
   return (ldata_isreal(ldata) && gequal0(imag_i(s)))? real_i(r): r;
 }
 
+static GEN
+lfunlambda_concat(GEN L, GEN s, GEN sdom, long bitprec)
+{
+  GEN tech = linit_get_tech(L);
+  GEN F = lfunconcat_get_list(tech), perm = lfunconcat_get_perm(tech);
+  long i, l = lg(F);
+  GEN V = cgetg(l, t_VEC);
+  for (i = 1; i < l; ++i)
+    gel(V, i) = lfunlambda_OK(gel(F, i), s, sdom, bitprec);
+  V = vecpermute(shallowconcat1(V), perm);
+  return V;
+}
+
 /* s a t_SER */
 static long
 der_level(GEN s)
@@ -1609,8 +1627,13 @@ lfunlambda_OK(GEN linit, GEN s, GEN sdom, long bitprec)
   long prec, prec0;
   struct lfunp D, D0;
 
-  if (linit_get_type(linit) == t_LDESC_PRODUCT)
-    return lfunlambda_product(linit, s, sdom, bitprec);
+  switch(linit_get_type(linit))
+  {
+    case t_LDESC_PRODUCT:
+      return lfunlambda_product(linit, s, sdom, bitprec);
+    case t_LDESC_CONCAT:
+      return lfunlambda_concat(linit, s, sdom, bitprec);
+  }
   ldata = linit_get_ldata(linit);
   eno = ldata_get_rootno(ldata);
   tech = linit_get_tech(linit);
