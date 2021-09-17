@@ -1075,7 +1075,7 @@ quadlambda(long p, long m)
   if(p==2) return(quadlambda2(m));
   else if(p==3 && m==-3) {e[1] = e[2] = 0;return vecsmall2vec2(e, 1);}
   flag = kross(m, p);
-  e[1] = Z_lval(quadclassno(quaddisc(stoi(m)), NULL), p);
+  e[1] = Z_lval(quadclassno(quaddisc(stoi(m))), p);
   if(flag!=1 && e[1]==0) {e[2] = 0;return vecsmall2vec2(e, 1);}
   int *chi = set_quad_chi_2(m);
   phipn = p-1;  /* phipn=phi(p^n) */
