@@ -1075,7 +1075,7 @@ quadlambda(long p, long m)
   if(p==2) return(quadlambda2(m));
   else if(p==3 && m==-3) {e[1] = e[2] = 0;return vecsmall2vec2(e, 1);}
   flag = kross(m, p);
-  e[1] = Z_lval(quadclassno(quaddisc(stoi(m))), p);
+  e[1] = Z_lval(quadclassno(quaddisc(stoi(m)), NULL), p);
   if(flag!=1 && e[1]==0) {e[2] = 0;return vecsmall2vec2(e, 1);}
   int *chi = set_quad_chi_2(m);
   phipn = p-1;  /* phipn=phi(p^n) */
@@ -4573,6 +4573,7 @@ subcyclopclgp(GEN p, GEN F, GEN H, long flag)
 {
   pari_sp av = avma;
   long i, l, f;
+  GEN HH;
   const char *fun = "subcyclopclgp";
   long flag0 = flag & (USE_BASIS | USE_FACTOR | USE_GALOIS_POL | USE_F);
   if( flag0 &&
@@ -4588,19 +4589,20 @@ subcyclopclgp(GEN p, GEN F, GEN H, long flag)
   }
   else
     checkp(p, fun);
-  f = itos(F);
-  if (!H) H = cgetg(1, t_VECSMALL);
+  f = itou(F);
+  if (!H) HH = cgetg(1, t_VECSMALL);
   else
   {
-    if (typ(H) != t_VECSMALL) H = gtovecsmall(H);
+    if (typ(H) != t_VEC) H = gtovec(H);
     l = lg(H);
+    HH = cgetg(l, t_VECSMALL);
     for (i = 1; i < l; i++)
     {
-      H[i] = smodss(H[i], f);
-      if (cgcd(f, H[i]) > 1) pari_err_COPRIME("subcyclopclgp", F, stoi(H[i]));
+      HH[i] = umodiu(gel(H, i), f);
+      if (ugcd(HH[i], f) > 1) pari_err_COPRIME(fun, F, gel(H, i));
     }
   }
-  return gerepilecopy(av, pclgp(p, f, H, flag));
+  return gerepilecopy(av, pclgp(p, f, HH, flag));
 }
 
 GEN
@@ -4608,7 +4610,7 @@ subcycloiwasawa(GEN P, GEN FH, GEN N, long flag)
 {
   pari_sp av = avma;
   long p, f, m, n;
-  GEN F, H;
+  GEN F, H, HH;
   const char *fun = "subcycloiwasawa";
   if (typ(P) != t_INT) pari_err_TYPE(fun, P);
   if (typ(N) != t_INT) pari_err_TYPE(fun, N);
@@ -4622,25 +4624,22 @@ subcycloiwasawa(GEN P, GEN FH, GEN N, long flag)
   }
   else if (typ(FH) == t_VEC)  /* FH=[f,H] */
   {
+    long i, l;
     F = gel(FH, 1);
-    H = (lg(FH)>2) ? gel(FH, 2):cgetg(1, t_VECSMALL);
+    H = (lg(FH)>2) ? gel(FH, 2):cgetg(1, t_VEC);
     checkpf(P, F);
     p = itos(P);
     f = itos(F);
     n = itos(N);
-    if (H)
+    if (typ(H) != t_VEC) H = gtovec(H);
+    l = lg(H);
+    HH = cgetg(l, t_VECSMALL);
+    for (i = 1; i < l; i++)
     {
-      long i, l;
-      if (typ(H) != t_VECSMALL) H = gtovecsmall(H);
-      l = lg(H);
-      for (i = 1; i < l; i++)
-      {
-        H[i] = smodss(H[i], f);
-        if (cgcd(f, H[i]) > 1)
-           pari_err_COPRIME("subcycloiwasawa", F, stoi(H[i]));
-      }
+      HH[i] = umodiu(gel(H, i), f);
+      if (ugcd(HH[i], f) > 1) pari_err_COPRIME(fun, F, gel(H, i));
     }
-    return gerepilecopy(av, abeliwasawa(p, f, H, n));
+    return gerepilecopy(av, abeliwasawa(p, f, HH, n));
   }
   else pari_err_TYPE(fun, FH);
   return NULL;  /* dummy */
@@ -4651,18 +4650,20 @@ subcycloh(GEN F, GEN H, GEN P)
 {
   pari_sp av = avma;
   long i, l, f;
+  GEN HH;
   const char *fun = "subcycloh";
   if (typ(F) != t_INT) pari_err_TYPE(fun, F);
-  f = itos(F);
-  if (!H) H = cgetg(1, t_VECSMALL);
+  f = itou(F);
+  if (!H) HH = cgetg(1, t_VECSMALL);
   else
   {
-    if (typ(H) != t_VECSMALL) H = gtovecsmall(H);
+    if (typ(H) != t_VEC) H = gtovec(H);
     l = lg(H);
+    HH = cgetg(l, t_VECSMALL);
     for (i = 1; i < l; i++)
     {
-      H[i] = smodss(H[i], f);
-      if (cgcd(f, H[i]) > 1) pari_err_COPRIME("subcycloh", F, stoi(H[i]));
+      HH[i] = umodiu(gel(H, i), f);
+      if (ugcd(HH[i], f) > 1) pari_err_COPRIME(fun, F, gel(H, i));
     }
   }
   if(P)
@@ -4671,7 +4672,7 @@ subcycloh(GEN F, GEN H, GEN P)
     if(isintzero(P)) P = NULL;
     else checkp(P, fun);
   }
-  return gerepilecopy(av, rel_class_num(f, H, P));
+  return gerepilecopy(av, rel_class_num(f, HH, P));
 }
 
 /*
