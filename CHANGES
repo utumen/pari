@@ -15,6 +15,7 @@ BA   5- (f(~v)=v[1]=1);(g(v) = f(~v)); my(V=[0]);g(V);V -> [1] instead
     10- bernvec entries were wrong from B_{2*4064} on [#2311]             [F65]
     11- plotrecthraw for multi-curves                                     [F66]
     12- RgXn_powu(,,1) wrong result [#2314]                               [F67]
+    13- erfc incorrect on negative imaginary axis [#2315]                 [F68]
 
 Done for version 2.13.2 (released 24/06/2021):
 [last column crossreferences current development release 2.14.0]
