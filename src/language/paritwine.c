@@ -1111,7 +1111,14 @@ GEN Aellsigma (GEN tau, GEN z, long bitprec)
 GEN Aellinvwp (GEN tau, GEN z, long bitprec)
 { ct(tau); ct(z); return pari_acb_elliptic_inv_p(z, tau, 0, bitprec); }
 GEN Ahypergeom2f1 (GEN a, GEN b, GEN c, GEN z, int fl, long bitprec)
-{ ct(a); ct(b); ct(c); ct(z); return pari_acb_hypgeom_2f1(a, b, c, z, fl, bitprec); }
+{ pari_sp ltop = avma;
+  ct(a); ct(b); ct(c); ct(z);
+  /* hypgeom_2f1 does not work when c == a + b */
+  if (!gequal(c, gadd(a, b)))
+    return pari_acb_hypgeom_2f1(a, b, c, z, fl, bitprec);
+  GEN tmp = pari_acb_hypgeom_2f1(gsub(c, a), b, c, gdiv(z, gsubgs(z, 1)), fl, bitprec);
+  return gerepileupto(ltop, gmul(tmp, gpow(gsubsg(1,z), gneg(b), nbits2prec(bitprec))));
+}
 GEN Alambertw (GEN a, long k, long bitprec)
 { ct(a); return pari_acb_lambertw(a, k, bitprec); }
 GEN Apowsum(long n, GEN s, long large, long bitprec)
