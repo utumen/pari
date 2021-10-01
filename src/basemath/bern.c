@@ -66,10 +66,12 @@ bern_zeta(GEN v, long k, GEN pow, long r, long p)
   for (; k < p; k <<= 1) s = addrr(s, shiftr(s, -k));
   return addrr(v, mulrr(v, addrr(z, s)));
 }
+#if 0
 /* z * j^2 */
 static GEN
 mulru2(GEN z, ulong j)
 { return (j | HIGHMASK)? mulri(z, sqru(j)): mulru(z, j*j); }
+#endif
 /* z * j^2 */
 static GEN
 muliu2(GEN z, ulong j)
