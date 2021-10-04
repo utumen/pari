@@ -1,5 +1,5 @@
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
-Done for version 2.13.3 (released ??/??/2021):
+Done for version 2.13.3 (released 25/10/2021):
 [last column crossreferences current development release 2.14.0]
   Fixed
      1- zeta(-2 + O(x)) => division by 0                                  [F25]
@@ -19,6 +19,7 @@ BA   5- (f(~v)=v[1]=1);(g(v) = f(~v)); my(V=[0]);g(V);V -> [1] instead
     14- mfgalpoistype bug for dihedral types (when conductor at oo is not
         stable under Galois) [#2293]                                      [F69]
 BA  15- [32bit] forfactored(n=223092868, 223092871, ) -> SEGV [#2318]     [F70]
+    16- Fp_issquare(0, p) would return 0                                  [F71]
 
 Done for version 2.13.2 (released 24/06/2021):
 [last column crossreferences current development release 2.14.0]
