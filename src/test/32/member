@@ -297,7 +297,7 @@ QUAD
 .disc: -4
 .fu: []
 .mod: w^2 + 1
-.pol: w^2 + 1
+.pol: w
 .tu: [4, w]
 .zk: [1, w]
 PRID

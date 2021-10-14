@@ -2,6 +2,8 @@ Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 Done for version 2.13.4 (released ??/03/2022):
 [last column crossreferences current development release 2.14.0]
   Fixed
+    1- For z=x+wy a t_QUAD, z.pol returned the modulus z.mod instead of the
+        t_POL x+'w*y                                                      [F72]
 
 Done for version 2.13.3 (released 25/10/2021):
 [last column crossreferences current development release 2.14.0]
