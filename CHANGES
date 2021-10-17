@@ -4,6 +4,8 @@ Done for version 2.13.4 (released ??/03/2022):
   Fixed
     1- For z=x+wy a t_QUAD, z.pol returned the modulus z.mod instead of the
         t_POL x+'w*y                                                      [F72]
+    2- allow eulerianpol(0) (= 1)                                         [F73]
+    3- allow polylog(0,x) (was broken when eulerianpol was introduced)    [F74]
 
 Done for version 2.13.3 (released 25/10/2021):
 [last column crossreferences current development release 2.14.0]

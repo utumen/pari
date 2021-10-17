@@ -78,6 +78,7 @@ x^3 - 3/2*x^2 + 1/4
 x^4 - 2*x^3 + x
 x^5 - 5/2*x^4 + 5/2*x^2 - 1/2
 1
+1
 x + 1
 x^2 + 4*x + 1
 x^3 + 11*x^2 + 11*x + 1
@@ -102,5 +103,5 @@ x^4 + 26*x^3 + 66*x^2 + 26*x + 1
   *** eulerpol: domain error in eulerpol: index < 0
   ***   at top-level: eulerianpol(-1)
   ***                 ^---------------
-  *** eulerianpol: domain error in eulerianpol: index <= 0
-Total time spent: 29763
+  *** eulerianpol: domain error in eulerianpol: index < 0
+Total time spent: 2286

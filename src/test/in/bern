@@ -16,7 +16,7 @@ eulerfrac(2)
 eulervec(30)
 forstep(k = 0, 20, 2, print(eulerfrac(k)));
 for(k = 0, 5, print(eulerpol(k)));
-for(k = 1, 5, print(eulerianpol(k)));
+for(k = 0, 5, print(eulerianpol(k)));
 
 p=2^32-5; B=Mod(bernvec(7000), p);
 X=Mod(1,p)*x + O(x^14002); t=X/(exp(X)-1);
