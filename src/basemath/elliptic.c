@@ -1414,6 +1414,8 @@ static GEN
 ellchangepoint0(GEN P, GEN v2, GEN v3, GEN r, GEN s, GEN t)
 {
   GEN a, x, y;
+  long l = lg(P);
+  if (typ(P) != t_VEC || l == 1 || l > 4) pari_err_TYPE("ellchangepoint", P);
   if (ell_is_inf(P)) return P;
   x = gel(P,1); y = gel(P,2); a = gsub(x,r);
   retmkvec2(gmul(v2, a), gmul(v3, gsub(y, gadd(gmul(s,a),t))));

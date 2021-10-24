@@ -769,4 +769,37 @@ t + 1/3*t^3 - 1/2*t^4 + 14/15*t^5 + O(t^6)
   ***   at top-level: ellK(1)
   ***                 ^-------
   *** ellK: domain error in ellK: k^2 = 1
-Total time spent: 542
+  ***   at top-level: ellinit([])
+  ***                 ^-----------
+  *** ellinit: incorrect type in ellxxx [not an elliptic curve (ell5)] (t_VEC).
+  ***   at top-level: ellinit([1,1],quadgen(5))
+  ***                 ^-------------------------
+  *** ellinit: incorrect type in elliptic curve base_ring (t_QUAD).
+  ***   at top-level: ellinit([Mod(1,2),1],O(2))
+  ***                 ^--------------------------
+  *** ellinit: incorrect type in elliptic curve base_ring (t_VEC).
+  ***   at top-level: ellinit([O(2),1],ffgen(2^3))
+  ***                 ^----------------------------
+  *** ellinit: incorrect type in elliptic curve base_ring (t_VEC).
+  ***   at top-level: ellinit([O(2),1],1.)
+  ***                 ^--------------------
+  *** ellinit: incorrect type in elliptic curve base_ring (t_VEC).
+  ***   at top-level: ellinit([ffgen(5),1],3)
+  ***                 ^-----------------------
+  *** ellinit: inconsistent moduli in ellinit: 3 != 5
+  ***   at top-level: ellinit([1.,Mod(1,3)])
+  ***                 ^----------------------
+  *** ellinit: incorrect type in elliptic curve base_ring (t_VEC).
+  ***   at top-level: ellformalw(e,0)
+  ***                 ^---------------
+  *** ellformalw: domain error in ellformalw: precision <= 0
+  ***   at top-level: ellformalw(e,-1)
+  ***                 ^----------------
+  *** ellformalw: domain error in ellformalw: precision <= 0
+  ***   at top-level: elltwist([0,0])
+  ***                 ^---------------
+  *** elltwist: incorrect type in checkell (t_VEC).
+  ***   at top-level: ellchangepoint([[1,1],1,1],[1,0,0,0])
+  ***                 ^-------------------------------------
+  *** ellchangepoint: incorrect type in ellchangepoint (t_INT).
+Total time spent: 448

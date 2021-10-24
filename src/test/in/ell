@@ -461,3 +461,15 @@ ellheight(ellinit([1,0,1,4,-6]))
 
 \\ ERRORS, keep at end of file
 ellK(1)
+ellinit([])
+ellinit([1,1],quadgen(5))
+ellinit([Mod(1,2),1],O(2))
+ellinit([O(2),1],ffgen(2^3))
+ellinit([O(2),1],1.)
+ellinit([ffgen(5),1],3)
+ellinit([1.,Mod(1,3)])
+e=ellinit([0,-1,1,-2,2]);
+ellformalw(e,0)
+ellformalw(e,-1)
+elltwist([0,0])
+ellchangepoint([[1,1],1,1],[1,0,0,0])
