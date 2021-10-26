@@ -476,9 +476,10 @@ gcharinit(GEN bnf, GEN mod, long prec)
 
   /* impose that we have fundamental units */
   bnf = bnfinit0(bnf, 1, NULL, nfprec);
+  nfs = bnf_get_nf(bnf);
 
   /* Dirichlet group + make sure mod contains archimedean places */
-  mod = check_mod_factored(bnf,mod,NULL,&fa2,&archp,NULL);
+  mod = check_mod_factored(nfs,mod,NULL,&fa2,&archp,NULL);
   zm = localstar(bnf, mkvec2(fa2,archp));
   zmcyc = locs_get_cyc(zm);
 
@@ -490,7 +491,6 @@ gcharinit(GEN bnf, GEN mod, long prec)
   /* valuations of generators */
   valS = matvaluations(bnf, S, clgen);
 
-  nfs = bnf_get_nf(bnf);
   nf_get_sign(nfs, &r1, &r2);
   n = r1+2*r2;
   ns = lg(S) - 1;
