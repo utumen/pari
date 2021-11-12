@@ -1893,3 +1893,195 @@ nfhnfmod(GEN nf, GEN x, GEN D)
   if (dA) I = gdiv(I,dA);
   return gerepilecopy(av0, mkvec2(A, I));
 }
+
+static long
+decind(GEN nf, GEN p)
+{
+  pari_sp av = avma;
+  GEN dec = idealprimedec(nf, p);
+  long i, l = lg(dec), s = 0;
+  GEN v = cgetg(l, t_VECSMALL);
+  for (i=1; i<l; i++)
+  {
+    GEN pr = gel(dec, i);
+    v[i] = 10*pr_get_e(pr)+pr_get_f(pr);
+  }
+  vecsmall_sort(v);
+  for (i = 1; i<l; i++)
+    s = 100*s + v[i];
+  return gc_long(av, s);
+};
+
+/* output:
+  [e,g,c] where
+  - p^e the conductor of a minimal lift;
+  - g is the size of the projective image:
+    2,3,5 for cyclic image,
+    4,6,10 for dihedral image,
+    12 for exceptional image;
+  - c is the conductor exponent of the corresponding character:
+    cond(L/Qp) for cyclic image,
+    cond(L/K) for dihedral image, where K/Qp is quadratic,
+    -1 for exceptional image.
+*/
+GEN
+condliftpA5(GEN nf, GEN p)
+{
+  long val = Z_pval(nf_get_disc(nf), p);
+  long dec = decind(nf,p);
+  switch(itou_or_0(p))
+  {
+  default:
+    switch (val)
+    {
+    case 2:
+      switch(dec)
+      {
+      case 112121:
+        return mkvecsmall3(1,2,1); /* type 1+chi2 */
+      case 111131:
+        return mkvecsmall3(1,3,1); /* type 1+chi3 */
+      case 1122:
+        return mkvecsmall3(2,4,1); /* type ind_{Qq/Qp} psi2 (c=1) */
+      case 1231:
+        return mkvecsmall3(2,6,1); /* type ind_{Qq/Qp} psi3 (c=1) */
+      default:
+        pari_err_BUG("condliftpA5");
+      }
+    case 4:
+      if (dec!=51) pari_err_BUG("condliftpA5");
+      switch (umodiu(p,5))
+      {
+       case 1:
+         return  mkvecsmall3(1,5,1); /* type 1+chi5 */
+       case 4:
+         return  mkvecsmall3(2,10,1); /* type ind_{Qq/Qp} psi5 (c=1) */
+       default:
+         pari_err_BUG("condliftpA5");
+      }
+    default:
+      pari_err_BUG("condliftpA5");
+    }
+  case 5:
+    switch(val)
+    {
+    case 2:
+      switch (dec)
+      {
+      case 112121:
+        return mkvecsmall3(1,2,1); /* type 1+chi2 */
+      case 1122:
+        return mkvecsmall3(2,4,1); /* type ind_{Q25/Q5} psi2 (c=1) */
+      case 1231:
+        return mkvecsmall3(2,6,1); /* type ind_{Q25/Q5} psi3 (c=1) */
+      default:
+        pari_err_BUG("condliftpA5");
+      }
+    case 6:
+      if (dec!=51) pari_err_BUG("condliftpA5");
+      return mkvecsmall3(3,10,2); /* type ind_{Kram/Q5} psi5 (c=2) */
+    case 8:
+      if (dec!=51) pari_err_BUG("condliftpA5");
+      else
+      {
+        GEN pol = nf_get_pol(nf);
+        long lambda;
+        GEN res = ZX_compositum(pol,pol,&lambda);
+        switch (lg(gel(factorpadic(res,p,1),1))-1)
+        {
+        case 5:  /* degrees (1,1,1,1,1) */
+          return mkvecsmall3(2,5,2); /* type 1+chi5 */
+        case 3: /* degrees (1,2,2) ; (1,1,3) forbidden but not checked */
+          return mkvecsmall3(4,10,2); /* type ind_{Q25/Q5} psi5 (c=2) */
+        default:
+          pari_err_BUG("condliftpA5");
+        }
+      }
+    default:
+      pari_err_BUG("condliftpA5");
+    }
+  case 3:
+    switch(val)
+    {
+    case 2:
+      switch (dec)
+      {
+      case 112121:
+        return mkvecsmall3(1,2,1); /* type 1+chi2 */
+      case 1122:
+        return mkvecsmall3(2,4,1); /* type ind_{Q9/Q3} psi2 (c=1) */
+      default:
+        pari_err_BUG("condliftpA5");
+      }
+    case 4:
+      switch (dec)
+      {
+      case 111131:
+        return mkvecsmall3(2,3,1); /* type 1+chi3 */
+      case 2131:
+        return mkvecsmall3(3,6,2); /* type ind_{Kram/Q3} psi3 (c=2) */
+      case 1231:
+        return mkvecsmall3(4,6,2); /* ind_{Q9/Q3} psi3 (c=2) */
+      default:
+        pari_err_BUG("condliftpA5");
+      }
+    case 6:
+      if (dec!=2131) pari_err_BUG("condliftpA5");
+      return mkvecsmall3(5,6,4); /* type ind_{Kram/Q3} psi3 (c=4) */
+    default:
+      pari_err_BUG("condliftpA5");
+    }
+    case 2:
+      switch (val)
+      {
+      case 2:
+        if (dec!=1231) pari_err_BUG("condliftpA5");
+        return mkvecsmall3(2,6,1); /* type ind_{Q4/Q2} psi3 (c=1) */
+      case 4:
+        switch (dec)
+        {
+        case 112121:
+          return mkvecsmall3(2,2,2); /* type 1+chi2 */
+        case 51:
+          return mkvecsmall3(2,10,1); /* type ind_{Q4/Q2} psi5 (c=1) */
+        case 1122:
+          return mkvecsmall3(4,4,2); /* type ind_{Q4/Q2} psi2 (c=2) */
+        default:
+          pari_err_BUG("condliftpA5");
+        }
+      case 6:
+        switch (dec)
+        {
+          case 112121:
+            return mkvecsmall3(3,2,3); /* type 1+chi2 */
+          case 1122:
+            return mkvecsmall3(6,4,3); /* type ind_{Q4/Q2} psi2 (c=3) */
+          case 1141:
+            return mkvecsmall3(5,12,-1); /* type exceptional A4 */
+          default:
+            pari_err_BUG("condliftpA5");
+        }
+      case 8:
+        if (dec!=1141) pari_err_BUG("condliftpA5");
+        return mkvecsmall3(7,4,4); /* type ind_{K(4)/Q2} psi2 (c=4) */
+      default:
+        pari_err_BUG("condliftpA5");
+      }
+  }
+  return NULL; /* LCOV_EXCL_LINE */
+}
+
+GEN
+condliftA5(GEN nf)
+{
+  GEN disc = nf_get_disc(nf);
+  GEN fa = gel(absZ_factor(disc), 1);
+  long i, l = lg(fa);
+  GEN V = cgetg(l, t_COL);
+  for (i = 1; i<l; i++)
+  {
+    GEN p = gel(fa,i);
+    gel(V,i) = powiu(p, condliftpA5(nf, p)[1]);
+  }
+  return ZV_prod(V);
+}
