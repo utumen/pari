@@ -1913,6 +1913,103 @@ decind(GEN nf, GEN p)
 };
 
 /* output:
+  [T,f6,f4,e] where
+  - T encodes the type of the local representation: T = [N,g,c] where
+    * p^N is the conductor;
+    * g is the size of the projective image;
+    * c is the conductor exponent of the corresponding character;
+  - p^e = gcd(Norm(f6),Norm(f4))
+*/
+GEN
+condliftpA4(GEN nf, GEN p)
+{
+  long val = Z_pval(nf_get_disc(nf), p);
+  long dec = decind(nf,p);
+  switch(itou_or_0(p))
+  {
+  default:
+    if(val!=2) pari_err_BUG("condliftpA4");
+    switch(dec)
+    {
+    case 2121:
+      return mkvecsmall4(1,2,1,0); /* type 1+chi2 */
+    case 1131:
+      return  mkvecsmall4(1,3,1,0); /* type 1+chi3 */
+    case 22:
+      return  mkvecsmall4(2,4,1,2); /* type ind_{Qq/Qp}psi2 (c=1) */
+    default:
+      pari_err_BUG("condliftpA4");
+    }
+  case 3:
+    switch(val)
+    {
+    case 2:
+      switch(dec)
+      {
+      case 2121:
+        return mkvecsmall4(1,2,1,0); /* type 1+chi2 */
+      case 22:
+        return mkvecsmall4(2,4,1,2); /* type ind_{Qq/Qp}psi2 (c=1) */
+      default:
+        pari_err_BUG("condliftpA4");
+      }
+    case 4:
+      if (dec!=1131) pari_err_BUG("condliftpA4");
+      return mkvecsmall4(2,3,2,0); /* type 1+chi3 */
+    default:
+      pari_err_BUG("condliftpA4");
+    }
+  case 2:
+    switch(val)
+    {
+    case 4:
+      switch(dec)
+      {
+      case 2121:
+        return mkvecsmall4(2,2,2,0); /* type 1+chi2 */
+      case 22:
+        return mkvecsmall4(4,4,2,4); /* type ind_{Q4/Q2}psi2 (c=2) */
+      default:
+        pari_err_BUG("condliftpA4");
+      }
+    case 6:
+      switch(dec)
+      {
+      case 2121:
+        return mkvecsmall4(3,2,3,0); /* type 1+chi2 */
+      case 22:
+        return mkvecsmall4(6,4,3,4); /* type ind_{Q4/Q2}psi2 (c=3) */
+      case 41:
+        return mkvecsmall4(5,12,-1,4); /* type exceptional A4 */
+      default:
+        pari_err_BUG("condliftpA4");
+      }
+    case 8:
+      if (dec!=41) pari_err_BUG("condliftpA4");
+      return mkvecsmall4(7,4,4,6); /* type ind_{Kram/Q2}psi2 (c=4) */
+    default:
+      pari_err_BUG("condliftpA4");
+    }
+  }
+  return NULL; /* LCOV_EXCL_LINE */
+}
+
+GEN
+condliftA4(GEN nf)
+{
+  GEN disc = nf_get_disc(nf);
+  GEN fa = gel(absZ_factor(disc), 1);
+  long i, l = lg(fa);
+  GEN V = cgetg(l, t_COL);
+  for (i = 1; i<l; i++)
+  {
+    GEN p = gel(fa,i);
+    gel(V,i) = powiu(p, condliftpA4(nf, p)[1]);
+  }
+  return ZV_prod(V);
+}
+
+/* output:
   [e,g,c] where
   - p^e the conductor of a minimal lift;
   - g is the size of the projective image:
