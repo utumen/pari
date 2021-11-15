@@ -841,6 +841,27 @@ parapply(GEN C, GEN D)
 }
 
 GEN
+gen_parpowers_worker(GEN x, GEN y, GEN mul)
+{
+  return closure_callgen2(mul, x, y);
+}
+
+GEN
+gen_parpowers(GEN mul, GEN x, long n)
+{
+  long i = 2;
+  GEN x2 = closure_callgen2(mul, x, x);
+  GEN C = snm_closure(is_entry("_gen_parpowers_worker"),mkvec2(x2,mul));
+  GEN V = mkvec2(x, x2);
+  for (i = 2; i < n; i*=2)
+  {
+    gmael(C,7,1) = gel(V, i);
+    V = shallowconcat(V, gen_parapply(C, V));
+  }
+  return V;
+}
+
+GEN
 genfold(void *E, GEN (*f)(void* E, GEN x, GEN y), GEN x)
 {
   pari_sp av = avma;

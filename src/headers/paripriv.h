@@ -224,6 +224,7 @@ GEN  FpM_ratlift_worker(GEN A, GEN mod, GEN B);
 GEN  ellQ_factorback_worker(GEN P, GEN E, GEN A, GEN L, ulong l);
 GEN  chinese_unit_worker(GEN P, GEN A, GEN U, GEN B, GEN D, GEN C);
 GEN  partmap_reverse_frac_worker(GEN t, GEN a, GEN b, GEN la, GEN lb, long v);
+GEN  gen_parpowers_worker(GEN mul, GEN x, GEN y);
 
 /* Relative number fields */
 enum { rnf_NFABS = 1, rnf_MAPS };

@@ -19,3 +19,9 @@ Doc: for nonnegative $n$, return the vector with $n+1$ components
  @eprog\noindent When $n < 0$, the function returns the empty vector \kbd{[]}.
 Variant: Also available is
  \fun{GEN}{gpowers}{GEN x, long n} when \kbd{x0} is \kbd{NULL}.
+
+Function: _gen_parpowers_worker
+Section: programming/internals
+C-Name: gen_parpowers_worker
+Prototype: GGG
+Help: gen_parpowers_worker
