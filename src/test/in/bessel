@@ -31,6 +31,7 @@ besseli(I,1000)
 besselj(I,1000)
 besseln(I,1000)
 besseljh(100,I)
+besselj(80,66)
 
 v = powers(exp(I*Pi/4),7); v[3] = I; v[5] = -1; v[7] = -I;
 NU = v / 7;
