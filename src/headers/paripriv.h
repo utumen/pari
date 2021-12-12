@@ -222,6 +222,7 @@ GEN  dirartin_worker(GEN P, ulong X, GEN nf, GEN G, GEN V, GEN aut);
 GEN  direllsympow_worker(GEN P, ulong X, GEN E, ulong m);
 GEN  dirgenus2_worker(GEN P, ulong X, GEN Q);
 GEN  dirhgm_worker(GEN P, ulong X, GEN hgm, GEN t);
+GEN  dirhecke_worker(GEN P, ulong X, GEN bnr, GEN nchi, GEN z, long prec);
 GEN  pardireuler(GEN worker, GEN a, GEN b, GEN c, GEN Sbad);
 GEN  FpM_ratlift_worker(GEN A, GEN mod, GEN B);
 GEN  ellQ_factorback_worker(GEN P, GEN E, GEN A, GEN L, ulong l);

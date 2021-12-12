@@ -870,6 +870,62 @@ vecan_chiZ(GEN an, long n, long prec)
   return v;
 }
 
+/* true nf */
+static GEN
+dirhecke(GEN bnr, GEN nchi, GEN z, GEN p, long n, long prec)
+{
+  GEN nf = bnr_get_nf(bnr);
+  GEN N = gel(bnr_get_mod(bnr), 1);
+  GEN V, L = idealprimedec_limit_f(nf, p, n);
+  long j, lL = lg(L);
+  if (lL==1) return pol_1(0);
+  V = cgetg(lL, t_VEC);
+  for (j = 1; j < lL; j++)
+  {
+    GEN pr = gel(L, j), ch;
+    if (idealval(nf, N, pr))
+      gel(V,j) = pol_1(0);
+    else
+    {
+      ch = chigenevalvec(isprincipalray(bnr,pr), nchi, z, prec, 0);
+      gel(V, j) = gsub(gen_1,monomial(ch, pr_get_f(pr),0));
+    }
+  }
+  return RgXn_inv(RgXV_prod(V), n);
+}
+
+GEN
+dirhecke_worker(GEN P, ulong X, GEN bnr, GEN nchi, GEN z, long prec)
+{
+  pari_sp av = avma;
+  long i, l = lg(P);
+  GEN W = cgetg(l, t_VEC);
+  for(i = 1; i < l; i++)
+  {
+    ulong p = uel(P,i);
+    long d = ulogint(X, p) + 1; /* minimal d such that p^d > X */
+    gel(W,i) = dirhecke(bnr, nchi, z, utoi(uel(P,i)), d, prec);
+  }
+  return gerepilecopy(av, mkvec2(P, W));
+}
+
+static GEN
+vecan_hecke(GEN an, long n, long prec)
+{
+  GEN A;
+  GEN bnr = gel(an,1);
+  GEN nchi = gel(an,2), gord = gel(nchi,1), z;
+  long ord = itos_or_0(gord);
+  if (ord && n > (ord>>4))
+    z = grootsof1(ord, prec);
+  else
+    z = rootsof1_cx(gord, prec);
+  GEN worker = snm_closure(is_entry("_dirhecke_worker"), mkvec4(bnr, nchi, z, utoi(prec)));
+  A = lift_shallow(pardireuler(worker, gen_2, stoi(n), NULL, NULL));
+  A = RgXV_RgV_eval(A, grootsof1(n, prec));
+  return A;
+}
+
 static GEN
 eulerf_chiZ(GEN an, GEN p, long prec)
 {
@@ -921,6 +977,8 @@ vecan_chigen(GEN an, long n, long prec)
       gel(v, i) = gel(v, id);
     }
   }
+  else if (!multichi)
+    return vecan_hecke(an, n, prec);
   else
   {
     GEN BOUND = stoi(n);

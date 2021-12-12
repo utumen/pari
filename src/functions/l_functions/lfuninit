@@ -49,3 +49,9 @@ C-Name: lfuninit_theta2_worker
 Prototype: LGGGGGG
 Section: programming/internals
 Help: worker for lfuninit using theta2
+
+Function: _dirhecke_worker
+Section: programming/internals
+C-Name: dirhecke_worker
+Prototype: GUGGGL
+Help: lfun worker for Hecke characters
