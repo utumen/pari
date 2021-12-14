@@ -28,6 +28,15 @@ err_direuler(GEN x)
  * d = minimal such that p^d > X
  * V indexed by 1..X will contain the a_n
  * v[1..n] contains the indices nj such that V[nj] != 0 */
+
+static GEN
+gmulvec(GEN x, GEN y)
+{
+  if (is_vec_t(typ(x)) && is_vec_t(typ(y)))
+    pari_APPLY_same(gmul(gel(x,i),gel(y,i)))
+  else
+    return gmul(x,y);
+}
 static long
 dirmuleuler_small(GEN V, GEN v, long n, ulong p, GEN s, long d)
 {
@@ -45,7 +54,7 @@ dirmuleuler_small(GEN V, GEN v, long n, ulong p, GEN s, long d)
     {
       ulong nj = umuluu_le(uel(v,j), q, X);
       if (!nj) continue;
-      gel(V,nj) = gmul(aq, gel(V,v[j]));
+      gel(V,nj) = gmulvec(aq, gel(V,v[j]));
       v[++n] = nj;
     }
   }
@@ -58,7 +67,7 @@ dirmuleuler_large(GEN V, ulong p, GEN ap)
 {
   long j, jp, X = lg(V)-1;
   gel(V,p) = ap;
-  for (j = 2, jp = 2*p; jp <= X; j++, jp += p) gel(V,jp) = gmul(ap, gel(V,j));
+  for (j = 2, jp = 2*p; jp <= X; j++, jp += p) gel(V,jp) = gmulvec(ap, gel(V,j));
 }
 
 static ulong
