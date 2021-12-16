@@ -141,6 +141,7 @@
 2510
 2
 6010/3
+[2, [2]~, 1, 1, 1]
 0
 0
 7
@@ -307,4 +308,4 @@ matrix(0,2)
   ***   at top-level: idealred(nf,[2,Mat(1)])
   ***                 ^-----------------------
   *** idealred: incorrect type in idealtyp [extended ideal] (t_VEC).
-Total time spent: 117
+Total time spent: 103

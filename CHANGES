@@ -13,6 +13,7 @@ BA  4- concat(t_LIST,t_LIST) was leaking memory                           [F75]
     8- besselj(80,66) -> oo loop                                          [F79]
     9- lfun(1, 0.0) "normalizing a series with a 0 leading term" [#2329]  [F80]
     10- (0. + O(x) == 1) returned 'true'                                  [F81]
+    11- idealismaximal(nfinit(x),Mat(2)) -> 0 [#2333]                     [F84]
 
 Done for version 2.13.3 (released 25/10/2021):
 [last column crossreferences current development release 2.14.0]
