@@ -14,6 +14,8 @@ BA  4- concat(t_LIST,t_LIST) was leaking memory                           [F75]
     9- lfun(1, 0.0) "normalizing a series with a 0 leading term" [#2329]  [F80]
     10- (0. + O(x) == 1) returned 'true'                                  [F81]
     11- idealismaximal(nfinit(x),Mat(2)) -> 0 [#2333]                     [F84]
+    12- O(29^(-1)) == 1 was FALSE (same for -1)                           [F85]
+    13- Mod(0, 2*x^0)  == 1 was FALSE (same for -1)                       [F86]
 
 Done for version 2.13.3 (released 25/10/2021):
 [last column crossreferences current development release 2.14.0]
