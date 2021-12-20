@@ -16,6 +16,7 @@ BA  4- concat(t_LIST,t_LIST) was leaking memory                           [F75]
     11- idealismaximal(nfinit(x),Mat(2)) -> 0 [#2333]                     [F84]
     12- O(29^(-1)) == 1 was FALSE (same for -1)                           [F85]
     13- Mod(0, 2*x^0)  == 1 was FALSE (same for -1)                       [F86]
+BA  14- [X11] resizing a window could keep traces of previous drawing     [F87]
 
 Done for version 2.13.3 (released 25/10/2021):
 [last column crossreferences current development release 2.14.0]
