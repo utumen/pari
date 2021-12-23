@@ -671,16 +671,18 @@ mt_queue_start_lim(struct pari_mt *pt, GEN worker, long lim)
     long i, n = minss(lim, pari_MPI_size-1);
     long mtparisize = GP_DATA->threadsize? GP_DATA->threadsize: pari_mainstack->rsize;
     long mtparisizemax = GP_DATA->threadsizemax;
+    long nn= pari_MPI_size; /* too big, but need real size of pool in reset function... */
     pari_mt = mt;
     mt->workid = (long*) pari_malloc(sizeof(long)*(n+1));
-    mt->req1 = (MPI_Request*) pari_malloc(sizeof(MPI_Request)*(n+1));
-    mt->req2 = (MPI_Request*) pari_malloc(sizeof(MPI_Request)*(n+1));
-    mt->buf1 = (char **) pari_malloc(sizeof(char *)*(n+1));
-    mt->buf1size = (long *) pari_malloc(sizeof(long)*(n+1));
+    pari_warn(warner,"allooc workid  %x\n",mt->workid);
+    mt->req1 = (MPI_Request*) pari_malloc(sizeof(MPI_Request)*(nn+1));
+    mt->req2 = (MPI_Request*) pari_malloc(sizeof(MPI_Request)*(nn+1));
+    mt->buf1 = (char **) pari_malloc(sizeof(char *)*(nn+1));
+    mt->buf1size = (long *) pari_malloc(sizeof(long)*(nn+1));
     /*pari_warn(warner,"MEGA buffer address GEN %x\n",mt->buf1);*/
-    mt->buf2 = (char **) pari_malloc(sizeof(char *)*(n+1));
-    mt->buf2size = (long *) pari_malloc(sizeof(long)*(n+1));
-    for (i=1; i <= n; i++)
+    mt->buf2 = (char **) pari_malloc(sizeof(char *)*(nn+1));
+    mt->buf2size = (long *) pari_malloc(sizeof(long)*(nn+1));
+    for (i=1; i <= nn; i++)
       {
 	mt->buf1size[i]=0;
 	mt->buf2size[i]=0;
