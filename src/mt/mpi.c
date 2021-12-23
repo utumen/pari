@@ -37,6 +37,8 @@ struct mt_mstate
   MPI_Request *req2;
   char **buf1;
   char **buf2;
+  long *buf1size;
+  long *buf2size;
 };
 
 static struct mt_mstate pari_mt_data;
@@ -51,9 +53,10 @@ send_long(long a, long dest)
 }
 
 static void
-sendi_long(long a, long dest, MPI_Request *r, char **pbuf)
+sendi_long(long a, long dest, MPI_Request *r, char **pbuf, long *bufsize)
 {
   (*pbuf)=a;
+  (*bufsize)= 0;
   BLOCK_SIGINT_START
   MPI_Isend(pbuf, 1, MPI_LONG, dest, 0, MPI_COMM_WORLD, r);
   BLOCK_SIGINT_END
@@ -101,9 +104,9 @@ send_request(enum PMPI_cmd ecmd, long dest)
 }
 
 static void
-sendi_request(enum PMPI_cmd ecmd, long dest, MPI_Request *r, char **buf)
+sendi_request(enum PMPI_cmd ecmd, long dest, MPI_Request *r, char **buf, long *bufsize)
 {
-  sendi_long((long)ecmd, dest, r, buf);
+  sendi_long((long)ecmd, dest, r, buf, bufsize);
 }
 
 static void
@@ -135,7 +138,7 @@ send_GEN(GEN elt, int dest)
 }
 
 static void
-sendi_GEN(GEN elt, int dest, MPI_Request *r, char **pbuf)
+sendi_GEN(GEN elt, int dest, MPI_Request *r, char **pbuf, long *bufsize)
 {
   pari_sp av = avma;
   int size;
@@ -147,7 +150,9 @@ sendi_GEN(GEN elt, int dest, MPI_Request *r, char **pbuf)
     MPI_Isend(buf, size, MPI_CHAR, dest, 0, MPI_COMM_WORLD, r);
     BLOCK_SIGINT_END
   }
+  if (*bufsize) { pari_free(*pbuf); } /* free previous buffer - could we reuse it above if large enough ? */
   (*pbuf)=buf;
+  (*bufsize)= size;
   /*pari_warn(warner,"buffer alloc %x in %x\n",buf, pbuf);*/
   set_avma(av);
 }
@@ -180,11 +185,12 @@ send_request_GEN(enum PMPI_cmd ecmd, GEN elt, int dest)
 static void
 sendi_request_GEN(enum PMPI_cmd ecmd, GEN elt, int dest,
 		  MPI_Request *r1, MPI_Request *r2,
-		  char **buf1, char**buf2)
+		  char **buf1, char**buf2,
+		  long *buf1size, long *buf2size)
 {
   /*pari_warn(warner,"buffer sendi GEN %x \n",buf1);*/
-  sendi_request(ecmd, dest, r1, buf1);
-  sendi_GEN(elt, dest, r2, buf2);
+  sendi_request(ecmd, dest, r1, buf1, buf1size);
+  sendi_GEN(elt, dest, r2, buf2, buf2size);
 }
 
 static void
@@ -591,7 +597,8 @@ mtmpi_queue_get(struct mt_state *junk, long *workid, long *pending)
   MPI_Wait(&(mt->req1[mt->source]),MPI_STATUS_IGNORE);
   MPI_Wait(&(mt->req2[mt->source]),MPI_STATUS_IGNORE);
   /* pari_warn(warner,"buffer free GEN %x \n",(char *)(mt->buf2[mt->source]));*/
-  pari_free(mt->buf2[mt->source]);
+  /* pari_free(mt->buf2[mt->source]);*/
+  /* pari_free(mt->buf2[mt->source]);*/
   nbreq--; *pending = nbreq;
   if (workid) *workid = mt->workid[mt->source];
   if (typ(done) == t_ERROR)
@@ -616,8 +623,8 @@ mtmpi_queue_submit(struct mt_state *junk, long workid, GEN work)
   /*pari_warn(warner,"sendi req GEN %d \n",mt->source);*/
   sendi_request_GEN(PMPI_work, work, mt->source, 
 		    &(mt->req1[mt->source]), &(mt->req2[mt->source]),
-		    &(mt->buf1[mt->source]), &(mt->buf2[mt->source]));
-		    
+		    &(mt->buf1[mt->source]), &(mt->buf2[mt->source]),
+		    &(mt->buf1size[mt->source]), &(mt->buf2size[mt->source]));
 }
 
 void
@@ -631,13 +638,21 @@ mt_queue_reset(void)
   for(  ;nbreq>0;  nbreq--) recvany_void(&mt->source);
 
   for (i=1; i <= pari_MPI_size-1; i++)
-    send_request(PMPI_worker_mode_off, i);
+    {
+      send_request(PMPI_worker_mode_off, i);
+      if (mt->buf1size[i])
+	pari_free(mt->buf1[i]);
+      if (mt->buf2size[i])
+	pari_free(mt->buf2[i]);
+    }
   
   pari_free(mt->workid);
   pari_free(mt->req1);
   pari_free(mt->req2);
   pari_free(mt->buf1);
   pari_free(mt->buf2);
+  pari_free(mt->buf1size);
+  pari_free(mt->buf2size);
   pari_mt = NULL;
 }
 
@@ -661,18 +676,24 @@ mt_queue_start_lim(struct pari_mt *pt, GEN worker, long lim)
     mt->req1 = (MPI_Request*) pari_malloc(sizeof(MPI_Request)*(n+1));
     mt->req2 = (MPI_Request*) pari_malloc(sizeof(MPI_Request)*(n+1));
     mt->buf1 = (char **) pari_malloc(sizeof(char *)*(n+1));
+    mt->buf1size = (long *) pari_malloc(sizeof(long)*(n+1));
     /*pari_warn(warner,"MEGA buffer address GEN %x\n",mt->buf1);*/
     mt->buf2 = (char **) pari_malloc(sizeof(char *)*(n+1));
-    /*for (i=1; i <= n; i++)
-      {*/
-      send_bcast_request_long(PMPI_parisize, mtparisize);
-      send_bcast_request_long(PMPI_parisizemax, mtparisizemax);
-      send_bcast_request_long(PMPI_precreal, get_localbitprec());
-      send_bcast_request_vlong(PMPI_varpriority,varpriority-1,MAXVARN+2);
-      send_bcast_request_GEN(PMPI_primetab, primetab);
-      send_bcast_request_GEN(PMPI_worker, worker);
-      send_bcast_request(PMPI_worker_mode_on);
-      /*}*/
+    mt->buf2size = (long *) pari_malloc(sizeof(long)*(n+1));
+    for (i=1; i <= n; i++)
+      {
+	mt->buf1size[i]=0;
+	mt->buf2size[i]=0;
+      }
+    
+    send_bcast_request_long(PMPI_parisize, mtparisize);
+    send_bcast_request_long(PMPI_parisizemax, mtparisizemax);
+    send_bcast_request_long(PMPI_precreal, get_localbitprec());
+    send_bcast_request_vlong(PMPI_varpriority,varpriority-1,MAXVARN+2);
+    send_bcast_request_GEN(PMPI_primetab, primetab);
+    send_bcast_request_GEN(PMPI_worker, worker);
+    send_bcast_request(PMPI_worker_mode_on); /* problématique si moins de threads concernés... BUG ?? */
+
     mt->n = n;
     mt->nbint = 1;
     mt->source = 1;
