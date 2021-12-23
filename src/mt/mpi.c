@@ -69,7 +69,7 @@ send_bcast_long(long a)
 }
 
 static long
-recv_bcast_long()
+recv_bcast_long(void)
 {
   long a;
   BLOCK_SIGINT_START
@@ -113,7 +113,7 @@ send_bcast_request(enum PMPI_cmd ecmd)
 }
 
 static long
-recv_bcast_request()
+recv_bcast_request(void)
 {
   return recv_bcast_long();
 }
@@ -298,7 +298,7 @@ recvfrom_GEN(int src)
 }
 
 static GEN
-recv_bcast_GEN()
+recv_bcast_GEN(void)
 {
   MPI_Status status;
   GEN res;
