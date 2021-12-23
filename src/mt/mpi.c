@@ -674,8 +674,7 @@ mt_queue_start_lim(struct pari_mt *pt, GEN worker, long lim)
     long nn= pari_MPI_size; /* too big, but need real size of pool in reset function... */
     pari_mt = mt;
     mt->workid = (long*) pari_malloc(sizeof(long)*(n+1));
-    pari_warn(warner,"allooc workid  %x\n",mt->workid);
-    mt->req1 = (MPI_Request*) pari_malloc(sizeof(MPI_Request)*(nn+1));
+        mt->req1 = (MPI_Request*) pari_malloc(sizeof(MPI_Request)*(nn+1));
     mt->req2 = (MPI_Request*) pari_malloc(sizeof(MPI_Request)*(nn+1));
     mt->buf1 = (char **) pari_malloc(sizeof(char *)*(nn+1));
     mt->buf1size = (long *) pari_malloc(sizeof(long)*(nn+1));
