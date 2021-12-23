@@ -22,7 +22,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 static THREAD int pari_MPI_size, pari_MPI_rank;
 static THREAD long nbreq = 0;
 
-enum PMPI_cmd { PMPI_close, PMPI_worker, PMPI_work, PMPI_parisizemax,
+enum PMPI_cmd { PMPI_close, PMPI_worker, PMPI_worker_mode_on, PMPI_worker_mode_off, PMPI_work, PMPI_parisizemax,
                 PMPI_parisize, PMPI_precreal, PMPI_primetab,
                 PMPI_varpriority, PMPI_eval,
                 PMPI_exportadd, PMPI_exportdel};
@@ -33,6 +33,10 @@ struct mt_mstate
   int source;
   long nbint;
   long *workid;
+  MPI_Request *req1;
+  MPI_Request *req2;
+  char **buf1;
+  char **buf2;
 };
 
 static struct mt_mstate pari_mt_data;
@@ -47,6 +51,34 @@ send_long(long a, long dest)
 }
 
 static void
+sendi_long(long a, long dest, MPI_Request *r, char **pbuf)
+{
+  (*pbuf)=a;
+  BLOCK_SIGINT_START
+  MPI_Isend(pbuf, 1, MPI_LONG, dest, 0, MPI_COMM_WORLD, r);
+  BLOCK_SIGINT_END
+}
+
+
+static void
+send_bcast_long(long a)
+{
+  BLOCK_SIGINT_START
+  MPI_Bcast(&a, 1, MPI_LONG, 0, MPI_COMM_WORLD);
+  BLOCK_SIGINT_END
+}
+
+static long
+recv_bcast_long()
+{
+  long a;
+  BLOCK_SIGINT_START
+  MPI_Bcast(&a, 1, MPI_LONG, 0, MPI_COMM_WORLD);
+  BLOCK_SIGINT_END
+  return a;
+}
+
+static void
 send_vlong(long *a, long n, long dest)
 {
   BLOCK_SIGINT_START
@@ -55,9 +87,35 @@ send_vlong(long *a, long n, long dest)
 }
 
 static void
+send_bcast_vlong(long *a, long n)
+{
+  BLOCK_SIGINT_START
+  MPI_Bcast(a, n, MPI_LONG, 0, MPI_COMM_WORLD);
+  BLOCK_SIGINT_END
+}
+
+static void
 send_request(enum PMPI_cmd ecmd, long dest)
 {
   send_long((long)ecmd, dest);
+}
+
+static void
+sendi_request(enum PMPI_cmd ecmd, long dest, MPI_Request *r, char **buf)
+{
+  sendi_long((long)ecmd, dest, r, buf);
+}
+
+static void
+send_bcast_request(enum PMPI_cmd ecmd)
+{
+  send_bcast_long((long)ecmd);
+}
+
+static long
+recv_bcast_request()
+{
+  return recv_bcast_long();
 }
 
 static void
@@ -77,10 +135,63 @@ send_GEN(GEN elt, int dest)
 }
 
 static void
+sendi_GEN(GEN elt, int dest, MPI_Request *r, char **pbuf)
+{
+  pari_sp av = avma;
+  int size;
+  GEN reloc = copybin_unlink(elt);
+  GENbin *buf = copy_bin_canon(mkvec2(elt,reloc));
+  size = sizeof(GENbin) + buf->len*sizeof(ulong);
+  {
+    BLOCK_SIGINT_START
+    MPI_Isend(buf, size, MPI_CHAR, dest, 0, MPI_COMM_WORLD, r);
+    BLOCK_SIGINT_END
+  }
+  (*pbuf)=buf;
+  /*pari_warn(warner,"buffer alloc %x in %x\n",buf, pbuf);*/
+  set_avma(av);
+}
+
+static void
+send_bcast_GEN(GEN elt)
+{
+  pari_sp av = avma;
+  int size;
+  GEN reloc = copybin_unlink(elt);
+  GENbin *buf = copy_bin_canon(mkvec2(elt,reloc));
+  size = sizeof(GENbin) + buf->len*sizeof(ulong);
+  {
+    send_bcast_long(size);
+    BLOCK_SIGINT_START
+      /* pari_warn(warner,"bcast GEN in\n"); */
+    MPI_Bcast(buf, size, MPI_CHAR, 0, MPI_COMM_WORLD);
+    BLOCK_SIGINT_END
+  }
+  pari_free(buf); set_avma(av);
+}
+
+static void
 send_request_GEN(enum PMPI_cmd ecmd, GEN elt, int dest)
 {
   send_request(ecmd, dest);
   send_GEN(elt, dest);
+}
+
+static void
+sendi_request_GEN(enum PMPI_cmd ecmd, GEN elt, int dest,
+		  MPI_Request *r1, MPI_Request *r2,
+		  char **buf1, char**buf2)
+{
+  /*pari_warn(warner,"buffer sendi GEN %x \n",buf1);*/
+  sendi_request(ecmd, dest, r1, buf1);
+  sendi_GEN(elt, dest, r2, buf2);
+}
+
+static void
+send_bcast_request_GEN(enum PMPI_cmd ecmd, GEN elt)
+{
+  send_bcast_request(ecmd);
+  send_bcast_GEN(elt);
 }
 
 static void
@@ -91,10 +202,24 @@ send_request_long(enum PMPI_cmd ecmd, long elt, int dest)
 }
 
 static void
+send_bcast_request_long(enum PMPI_cmd ecmd, long elt)
+{
+  send_bcast_request(ecmd);
+  send_bcast_long(elt);
+}
+
+static void
 send_request_vlong(enum PMPI_cmd ecmd, long *a, long n, int dest)
 {
   send_request(ecmd, dest);
   send_vlong(a, n, dest);
+}
+
+static void
+send_bcast_request_vlong(enum PMPI_cmd ecmd, long *a, long n)
+{
+  send_bcast_request(ecmd);
+  send_bcast_vlong(a, n);
 }
 
 static long
@@ -112,6 +237,14 @@ recvfrom_vlong(long *a, long n, int src)
 {
   BLOCK_SIGINT_START
   MPI_Recv(a, n, MPI_LONG, src, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+  BLOCK_SIGINT_END
+}
+
+static void
+recv_bcast_vlong(long *a, long n)
+{
+  BLOCK_SIGINT_START
+  MPI_Bcast(a, n, MPI_LONG, 0, MPI_COMM_WORLD);
   BLOCK_SIGINT_END
 }
 
@@ -165,6 +298,27 @@ recvfrom_GEN(int src)
 }
 
 static GEN
+recv_bcast_GEN()
+{
+  MPI_Status status;
+  GEN res;
+  GENbin *buf;
+  long size;
+  
+  size=recv_bcast_long();
+  buf = (GENbin *)pari_malloc(size);
+
+  BLOCK_SIGINT_START
+  MPI_Bcast(buf, size, MPI_CHAR, 0, MPI_COMM_WORLD);
+  BLOCK_SIGINT_END
+
+  buf->rebase = &shiftaddress_canon;
+  res = bin_copy(buf);
+  bincopy_relink(gel(res,1),gel(res,2));
+  return gel(res,1);
+}
+
+static GEN
 recvany_GEN(int *source)
 {
   MPI_Status status;
@@ -194,6 +348,7 @@ pari_MPI_child(void)
   pari_sp av = avma;
   ulong rsize = 0, vsize = 0;
   GEN worker = NULL, work, done;
+  int worker_mode;
   struct gp_context rec;
   pari_mt_nbthreads = 1;
   gp_context_save(&rec);
@@ -203,33 +358,58 @@ pari_MPI_child(void)
     gp_context_restore(&rec);
   }
   while (1)
-    switch (recvfrom_request(0))
-    {
-    case PMPI_worker:
-      paristack_setsize(rsize, vsize);
-      gp_context_save(&rec);
-      worker = recvfrom_GEN(0);
-      av = avma;
-      break;
-    case PMPI_work:
-      work = recvfrom_GEN(0);
-      done = closure_callgenvec(worker, work);
-      send_GEN(done, 0);
-      set_avma(av);
-      break;
+    /*switch (recvfrom_request(0))*/
+    switch (recv_bcast_request())
+      {
+      case PMPI_worker:
+	/*pari_warn(warner,"rank receive export %d worker\n", pari_MPI_rank);*/
+	paristack_setsize(rsize, vsize);
+	gp_context_save(&rec);
+	worker = recv_bcast_GEN();
+	av = avma;
+	/*pari_warn(warner,"worker received %d \n", pari_MPI_rank);*/
+	break;
+	
+      case PMPI_worker_mode_on:
+	/*pari_warn(warner,"worker MODE %d MODE \n", pari_MPI_rank);*/
+	worker_mode=1;
+	while (worker_mode)
+	  switch (recvfrom_request(0))
+	    {	  
+	    case PMPI_work:
+	      /* pari_warn(warner,"rank receive work %d work\n", pari_MPI_rank); */
+	      work = recvfrom_GEN(0);
+	      done = closure_callgenvec(worker, work);
+	      send_GEN(done, 0);
+	      set_avma(av);
+	      break;
+	    case PMPI_worker_mode_off:
+	      /* pari_warn(warner,"worker mode end %d \n", pari_MPI_rank); */
+	      worker_mode=0;
+	      break;
+	    default:
+	      /*pari_warn(warner,"unnown error rank receive work %d work\n", pari_MPI_rank);*/
+	      break;
+	    }
+	/* pari_warn(warner,"worker mode exited %d exited \n", pari_MPI_rank);*/
+	break;
     case PMPI_parisizemax:
-      vsize = recvfrom_long(0);
+      /* pari_warn(warner,"rank receive export %d sizemax\n", pari_MPI_rank); */
+      vsize = recv_bcast_long();
       break;
     case PMPI_parisize:
-      rsize = recvfrom_long(0);
+      /* pari_warn(warner,"rank receive export %d size\n", pari_MPI_rank);*/
+      rsize = recv_bcast_long();
       break;
     case PMPI_precreal:
-      precreal = recvfrom_long(0);
+      /* pari_warn(warner,"rank receive export %d precreal\n", pari_MPI_rank); */
+      precreal = recv_bcast_long();
       break;
     case PMPI_primetab:
       {
+	/* pari_warn(warner,"rank receive export %d primetab\n", pari_MPI_rank); */
         pari_sp ltop = avma;
-        GEN tab = recvfrom_GEN(0);
+        GEN tab = recv_bcast_GEN();
         if (!gequal(tab, primetab))
         {
           long i, l = lg(tab);
@@ -242,16 +422,19 @@ pari_MPI_child(void)
       }
       break;
     case PMPI_eval:
-      (void) closure_evalgen(recvfrom_GEN(0));
+      /* pari_warn(warner,"rank receive export %d eval\n", pari_MPI_rank); */
+      (void) closure_evalgen(recv_bcast_GEN());
       set_avma(av);
       break;
     case PMPI_varpriority:
-      recvfrom_vlong(varpriority-1,MAXVARN+2,0);
+      /* pari_warn(warner,"rank receive export %d varprio\n", pari_MPI_rank); */
+      recv_bcast_vlong(varpriority-1,MAXVARN+2);
       break;
     case PMPI_exportadd:
     {
-      GEN str = recvfrom_GEN(0);
-      GEN val = recvfrom_GEN(0);
+      /* pari_warn(warner,"rank receive export %d\n", pari_MPI_rank); */
+      GEN str = recv_bcast_GEN();
+      GEN val = recv_bcast_GEN();
       entree *ep = fetch_entry(GSTR(str));
       export_add(ep->name, val);
       set_avma(av);
@@ -259,13 +442,15 @@ pari_MPI_child(void)
     }
     case PMPI_exportdel:
     {
-      GEN str = recvfrom_GEN(0);
+      /* pari_warn(warner,"rank receive export %d del\n", pari_MPI_rank); */
+      GEN str = recv_bcast_GEN();
       entree *ep = fetch_entry(GSTR(str));
       export_del(ep->name);
       set_avma(av);
       break;
     }
     case PMPI_close:
+      /* pari_warn(warner,"rank receive export %d close\n", pari_MPI_rank); */
       MPI_Barrier(MPI_COMM_WORLD);
       MPI_Finalize();
       exit(0);
@@ -311,12 +496,19 @@ mt_export_add(const char *str, GEN val)
     pari_err(e_MISC,"export not allowed during parallel sections");
   export_add(str, val);
   s = strtoGENstr(str);
+
+  send_bcast_request(PMPI_exportadd);
+  send_bcast_GEN(s);
+  send_bcast_GEN(val);
+  
+  /*
   for (i=1; i <= n; i++)
   {
     send_request(PMPI_exportadd, i);
     send_GEN(s, i);
     send_GEN(val, i);
   }
+  */
   set_avma(av);
 }
 
@@ -330,8 +522,11 @@ mt_export_del(const char *str)
     pari_err(e_MISC,"unexport not allowed during parallel sections");
   export_del(str);
   s = strtoGENstr(str);
-  for (i=1; i <= n; i++)
+  send_bcast_request_GEN(PMPI_exportdel, s);
+  /*
+    for (i=1; i <= n; i++)
     send_request_GEN(PMPI_exportdel, s, i);
+  */
   set_avma(av);
 }
 
@@ -340,8 +535,11 @@ mt_broadcast(GEN code)
 {
   long i;
   if (!pari_MPI_rank && !pari_mt)
-    for (i=1;i<pari_MPI_size;i++)
+    /*
+      for (i=1;i<pari_MPI_size;i++)
       send_request_GEN(PMPI_eval, code, i);
+    */
+    send_bcast_request_GEN(PMPI_eval, code);
 }
 
 void
@@ -376,7 +574,7 @@ pari_mt_close(void)
   long i;
   if (!pari_MPI_rank)
     for (i = 1; i < pari_MPI_size; i++)
-      send_request(PMPI_close, i);
+      send_bcast_request(PMPI_close);
   MPI_Barrier(MPI_COMM_WORLD);
   MPI_Finalize();
 }
@@ -389,6 +587,11 @@ mtmpi_queue_get(struct mt_state *junk, long *workid, long *pending)
   (void) junk;
   if (mt->nbint<=mt->n) { mt->source=mt->nbint; *pending = nbreq; return NULL; }
   done = recvany_GEN(&mt->source);
+  /*pari_warn(warner,"wait for %d \n",mt->source);*/
+  MPI_Wait(&(mt->req1[mt->source]),MPI_STATUS_IGNORE);
+  MPI_Wait(&(mt->req2[mt->source]),MPI_STATUS_IGNORE);
+  /* pari_warn(warner,"buffer free GEN %x \n",(char *)(mt->buf2[mt->source]));*/
+  pari_free(mt->buf2[mt->source]);
   nbreq--; *pending = nbreq;
   if (workid) *workid = mt->workid[mt->source];
   if (typ(done) == t_ERROR)
@@ -410,17 +613,31 @@ mtmpi_queue_submit(struct mt_state *junk, long workid, GEN work)
   if (mt->nbint<=mt->n) mt->nbint++;
   nbreq++;
   mt->workid[mt->source] = workid;
-  send_request_GEN(PMPI_work, work, mt->source);
+  /*pari_warn(warner,"sendi req GEN %d \n",mt->source);*/
+  sendi_request_GEN(PMPI_work, work, mt->source, 
+		    &(mt->req1[mt->source]), &(mt->req2[mt->source]),
+		    &(mt->buf1[mt->source]), &(mt->buf2[mt->source]));
+		    
 }
 
 void
 mt_queue_reset(void)
 {
   struct mt_mstate *mt = pari_mt;
+  long i;
+
   if (DEBUGLEVEL>0 && nbreq)
     pari_warn(warner,"%ld discarded threads (MPI)",nbreq);
   for(  ;nbreq>0;  nbreq--) recvany_void(&mt->source);
+
+  for (i=1; i <= pari_MPI_size-1; i++)
+    send_request(PMPI_worker_mode_off, i);
+  
   pari_free(mt->workid);
+  pari_free(mt->req1);
+  pari_free(mt->req2);
+  pari_free(mt->buf1);
+  pari_free(mt->buf2);
   pari_mt = NULL;
 }
 
@@ -441,15 +658,21 @@ mt_queue_start_lim(struct pari_mt *pt, GEN worker, long lim)
     long mtparisizemax = GP_DATA->threadsizemax;
     pari_mt = mt;
     mt->workid = (long*) pari_malloc(sizeof(long)*(n+1));
-    for (i=1; i <= n; i++)
-    {
-      send_request_long(PMPI_parisize, mtparisize, i);
-      send_request_long(PMPI_parisizemax, mtparisizemax, i);
-      send_request_long(PMPI_precreal, get_localbitprec(), i);
-      send_request_vlong(PMPI_varpriority,varpriority-1,MAXVARN+2, i);
-      send_request_GEN(PMPI_primetab, primetab, i);
-      send_request_GEN(PMPI_worker, worker, i);
-    }
+    mt->req1 = (MPI_Request*) pari_malloc(sizeof(MPI_Request)*(n+1));
+    mt->req2 = (MPI_Request*) pari_malloc(sizeof(MPI_Request)*(n+1));
+    mt->buf1 = (char **) pari_malloc(sizeof(char *)*(n+1));
+    /*pari_warn(warner,"MEGA buffer address GEN %x\n",mt->buf1);*/
+    mt->buf2 = (char **) pari_malloc(sizeof(char *)*(n+1));
+    /*for (i=1; i <= n; i++)
+      {*/
+      send_bcast_request_long(PMPI_parisize, mtparisize);
+      send_bcast_request_long(PMPI_parisizemax, mtparisizemax);
+      send_bcast_request_long(PMPI_precreal, get_localbitprec());
+      send_bcast_request_vlong(PMPI_varpriority,varpriority-1,MAXVARN+2);
+      send_bcast_request_GEN(PMPI_primetab, primetab);
+      send_bcast_request_GEN(PMPI_worker, worker);
+      send_bcast_request(PMPI_worker_mode_on);
+      /*}*/
     mt->n = n;
     mt->nbint = 1;
     mt->source = 1;
