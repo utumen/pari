@@ -108,7 +108,7 @@ bernset(GEN *y, long m, long n)
     affrr(divrunu(mulrr(v,u), k-1), v);
     for (j = r; j >= 3; j -= 2) affii(muliu2(gel(t,j), j), gel(t,j));
     set_avma(av2); k -= 2;
-    if ((k & 0xf) == 0)
+    if ((k & 0x7f) == 0)
     { /* reduce precision if possible */
       long p2 = p, prec2 = prec, r2;
       p = bernbitprec(k);
