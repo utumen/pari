@@ -674,17 +674,21 @@ mt_queue_reset(void)
     pari_warn(warner,"%ld discarded threads (MPI)",nbreq);
   for(  ;nbreq>0;  nbreq--) recvany_void(&mt->source);
   
-  if (USE_ISEND)
+  
+  for (i=1; i <= pari_MPI_size-1; i++)
     {
-      for (i=1; i <= pari_MPI_size-1; i++)
+      send_request(PMPI_worker_mode_off, i);
+      if (USE_ISEND)
 	{
-	  send_request(PMPI_worker_mode_off, i);
 	  if (mt->buf1size[i])
 	    pari_free(mt->buf1[i]);
 	  if (mt->buf2size[i])
 	    pari_free(mt->buf2[i]);
 	}
-      
+    }
+
+  if (USE_ISEND)
+    {
       pari_free(mt->req1);
       pari_free(mt->req2);
       pari_free(mt->buf1);
