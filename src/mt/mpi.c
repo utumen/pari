@@ -19,6 +19,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #define DEBUGLEVEL DEBUGLEVEL_mt
 
+#define USE_ISEND 0
+
 static THREAD int pari_MPI_size, pari_MPI_rank;
 static THREAD long nbreq = 0;
 
@@ -147,13 +149,12 @@ sendi_GEN(GEN elt, int dest, MPI_Request *r, char **pbuf, long *bufsize)
   size = sizeof(GENbin) + buf->len*sizeof(ulong);
   {
     BLOCK_SIGINT_START
-    MPI_Isend(buf, size, MPI_CHAR, dest, 0, MPI_COMM_WORLD, r);
+      MPI_Isend(buf, size, MPI_CHAR, dest, 0, MPI_COMM_WORLD, r);
     BLOCK_SIGINT_END
-  }
+      }
   if (*bufsize) { pari_free(*pbuf); } /* free previous buffer - could we reuse it above if large enough ? */
   (*pbuf)=buf;
   (*bufsize)= size;
-  /*pari_warn(warner,"buffer alloc %x in %x\n",buf, pbuf);*/
   set_avma(av);
 }
 
@@ -185,7 +186,7 @@ send_request_GEN(enum PMPI_cmd ecmd, GEN elt, int dest)
 static void
 sendi_request_GEN(enum PMPI_cmd ecmd, GEN elt, int dest,
 		  MPI_Request *r1, MPI_Request *r2,
-		  char **buf1, char**buf2,
+		  char **buf1, char **buf2,
 		  long *buf1size, long *buf2size)
 {
   /*pari_warn(warner,"buffer sendi GEN %x \n",buf1);*/
@@ -590,11 +591,38 @@ mtmpi_queue_get(struct mt_state *junk, long *workid, long *pending)
 {
   struct mt_mstate *mt = pari_mt;
   GEN done;
+  int index_count, i;
+  int indices[pari_MPI_size];
   (void) junk;
   if (mt->nbint<=mt->n) { mt->source=mt->nbint; *pending = nbreq; return NULL; }
+
+  if (USE_ISEND)
+    {
+      /*pari_warn(warner,"testsome1 %d \n",*workid);*/
+      MPI_Testsome(pari_MPI_size-1, &(mt->req1[1]), &index_count, indices, MPI_STATUSES_IGNORE);
+      for(i = 0; i < index_count; i++)
+	{
+	  /*pari_warn(warner,"testsome1 finished %d \n",indices[i]);*/
+	  if (mt->buf1size[indices[i]]) { 
+	    /*pari_warn(warner,"testsome1 free %x idx %d \n",mt->buf1[indices[i]], indices[i]); */
+	    pari_free(mt->buf1[indices[i]]); mt->buf1size[indices[i]]= 0; }
+	}
+      
+      /*pari_warn(warner,"testsome2 %d \n",*workid);*/
+      MPI_Testsome(pari_MPI_size-1, &(mt->req2[1]), &index_count, indices, MPI_STATUSES_IGNORE);
+      for(i = 0; i < index_count; i++)
+	{
+	  /*pari_warn(warner,"testsome2 finished %d \n",indices[i]); */
+	  if (mt->buf2size[indices[i]]) { 
+	    /*pari_warn(warner,"testsome2 free %x idx %d \n",mt->buf2[indices[i]], indices[i]); */
+	    pari_free(mt->buf2[indices[i]]); mt->buf2size[indices[i]]= 0; }
+	}
+      /*pari_warn(warner,"testsome3 %d \n",*workid);*/
+    }
+  
   done = recvany_GEN(&mt->source);
   /*pari_warn(warner,"wait for %d \n",mt->source);*/
-  if (0)
+  if (USE_ISEND)
     {
       MPI_Wait(&(mt->req1[mt->source]),MPI_STATUS_IGNORE);
       MPI_Wait(&(mt->req2[mt->source]),MPI_STATUS_IGNORE);
@@ -625,7 +653,7 @@ mtmpi_queue_submit(struct mt_state *junk, long workid, GEN work)
   mt->workid[mt->source] = workid;
   /*pari_warn(warner,"sendi req GEN %d \n",mt->source);*/
   
-  if (0)
+  if (USE_ISEND)
     {
       sendi_request_GEN(PMPI_work, work, mt->source, 
 			&(mt->req1[mt->source]), &(mt->req2[mt->source]),
@@ -641,27 +669,31 @@ mt_queue_reset(void)
 {
   struct mt_mstate *mt = pari_mt;
   long i;
-
+  
   if (DEBUGLEVEL>0 && nbreq)
     pari_warn(warner,"%ld discarded threads (MPI)",nbreq);
   for(  ;nbreq>0;  nbreq--) recvany_void(&mt->source);
-
-  for (i=1; i <= pari_MPI_size-1; i++)
+  
+  if (USE_ISEND)
     {
-      send_request(PMPI_worker_mode_off, i);
-      if (mt->buf1size[i])
-	pari_free(mt->buf1[i]);
-      if (mt->buf2size[i])
-	pari_free(mt->buf2[i]);
+      for (i=1; i <= pari_MPI_size-1; i++)
+	{
+	  send_request(PMPI_worker_mode_off, i);
+	  if (mt->buf1size[i])
+	    pari_free(mt->buf1[i]);
+	  if (mt->buf2size[i])
+	    pari_free(mt->buf2[i]);
+	}
+      
+      pari_free(mt->req1);
+      pari_free(mt->req2);
+      pari_free(mt->buf1);
+      pari_free(mt->buf2);
+      pari_free(mt->buf1size);
+      pari_free(mt->buf2size);
     }
   
   pari_free(mt->workid);
-  pari_free(mt->req1);
-  pari_free(mt->req2);
-  pari_free(mt->buf1);
-  pari_free(mt->buf2);
-  pari_free(mt->buf1size);
-  pari_free(mt->buf2size);
   pari_mt = NULL;
 }
 
@@ -683,14 +715,14 @@ mt_queue_start_lim(struct pari_mt *pt, GEN worker, long lim)
     long nn= pari_MPI_size; /* too big, but need real size of pool in reset function... */
     pari_mt = mt;
     mt->workid = (long*) pari_malloc(sizeof(long)*(n+1));
-        mt->req1 = (MPI_Request*) pari_malloc(sizeof(MPI_Request)*(nn+1));
+    mt->req1 = (MPI_Request*) pari_malloc(sizeof(MPI_Request)*(nn+1));
     mt->req2 = (MPI_Request*) pari_malloc(sizeof(MPI_Request)*(nn+1));
     mt->buf1 = (char **) pari_malloc(sizeof(char *)*(nn+1));
     mt->buf1size = (long *) pari_malloc(sizeof(long)*(nn+1));
     /*pari_warn(warner,"MEGA buffer address GEN %x\n",mt->buf1);*/
     mt->buf2 = (char **) pari_malloc(sizeof(char *)*(nn+1));
     mt->buf2size = (long *) pari_malloc(sizeof(long)*(nn+1));
-    for (i=1; i <= nn; i++)
+    for (i=0; i <= nn; i++)
       {
 	mt->buf1size[i]=0;
 	mt->buf2size[i]=0;
