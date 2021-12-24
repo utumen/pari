@@ -594,8 +594,11 @@ mtmpi_queue_get(struct mt_state *junk, long *workid, long *pending)
   if (mt->nbint<=mt->n) { mt->source=mt->nbint; *pending = nbreq; return NULL; }
   done = recvany_GEN(&mt->source);
   /*pari_warn(warner,"wait for %d \n",mt->source);*/
-  MPI_Wait(&(mt->req1[mt->source]),MPI_STATUS_IGNORE);
-  MPI_Wait(&(mt->req2[mt->source]),MPI_STATUS_IGNORE);
+  if (0)
+    {
+      MPI_Wait(&(mt->req1[mt->source]),MPI_STATUS_IGNORE);
+      MPI_Wait(&(mt->req2[mt->source]),MPI_STATUS_IGNORE);
+    }
   /* pari_warn(warner,"buffer free GEN %x \n",(char *)(mt->buf2[mt->source]));*/
   /* pari_free(mt->buf2[mt->source]);*/
   /* pari_free(mt->buf2[mt->source]);*/
@@ -621,12 +624,18 @@ mtmpi_queue_submit(struct mt_state *junk, long workid, GEN work)
   nbreq++;
   mt->workid[mt->source] = workid;
   /*pari_warn(warner,"sendi req GEN %d \n",mt->source);*/
-  sendi_request_GEN(PMPI_work, work, mt->source, 
-		    &(mt->req1[mt->source]), &(mt->req2[mt->source]),
-		    &(mt->buf1[mt->source]), &(mt->buf2[mt->source]),
-		    &(mt->buf1size[mt->source]), &(mt->buf2size[mt->source]));
+  
+  if (0)
+    {
+      sendi_request_GEN(PMPI_work, work, mt->source, 
+			&(mt->req1[mt->source]), &(mt->req2[mt->source]),
+			&(mt->buf1[mt->source]), &(mt->buf2[mt->source]),
+			&(mt->buf1size[mt->source]), &(mt->buf2size[mt->source]));
+    }
+  else
+    send_request_GEN(PMPI_work, work, mt->source);
 }
-
+  
 void
 mt_queue_reset(void)
 {
