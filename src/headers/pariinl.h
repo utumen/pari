@@ -2977,15 +2977,11 @@ gchar_get_nm(GEN gc)     { return lg(gchar_get_basis(gc))-1; }
 INLINE long
 gchar_get_prec(GEN gc)   { return  gmael(gc, 7, 1)[1]; }
 INLINE long
-gchar_get_evalprec(GEN gc) { return  gmael(gc, 7, 1)[2]; }
-INLINE long
-gchar_get_nfprec(GEN gc) { return  gmael(gc, 7, 1)[3]; }
+gchar_get_nfprec(GEN gc) { return  gmael(gc, 7, 1)[2]; }
 INLINE void
 gchar_set_prec(GEN gc, long prec) { gmael(gc, 7, 1)[1] = prec; }
 INLINE void
-gchar_set_evalprec(GEN gc, long prec) { gmael(gc, 7, 1)[2] = prec; }
-INLINE void
-gchar_set_nfprec(GEN gc, long prec) { gmael(gc, 7, 1)[3] = prec; }
+gchar_set_nfprec(GEN gc, long prec) { gmael(gc, 7, 1)[2] = prec; }
 INLINE long
 gchar_get_ntors(GEN gc)   { return  gmael(gc, 7, 2)[1]; }
 INLINE long

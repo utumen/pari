@@ -48,7 +48,8 @@ Doc: $\var{bnf}$ being a number field output by \kbd{bnfinit} (including
  $\var{g}[6]$ is a vector \kbd{[Sunits,m]}, where \kbd{Sunits} describes
  the $S$-units of $\var{bnf}$ and $m$ is a relation matrix for internal usage.
 
- $\var{g}[7]$ is a \kbd{Vecsmall([n,nt,nf,ncm])} giving various dimensions.
+ $\var{g}[7]$ is \kbd{[Vecsmall([prec,nfprec]),Vecsmall([n,nt,nf,ncm])]}
+ keeping precisions and various dimensions.
 
  $\var{g}[8]$ is a vector describing $\var{g}$ as a $\Z$-module
  via its SNF invariants (\kbd{\var{g}.cyc})

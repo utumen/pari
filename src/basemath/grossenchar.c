@@ -102,7 +102,7 @@ compute_Lcyc(GEN Lsprk, GEN moo) {
   return Lcyc;
 }
 
-/* mod = [ factor(m_f), m_oo ] */
+/* modulus = [ factor(m_f), m_oo ] */
   static GEN
 localstar(GEN nf, GEN mod)
 {
@@ -284,11 +284,11 @@ hnf_block(GEN m, long r0, long nr, long c0, long nc)
   den = denominator(block, NULL);
   block = gmul(block, den);
 
-  /* maybe remove? */
+  /* reverse lines, ~matlinereverse */
   block = gtrans(block);
   vecreverse_inplace(block);
   block = gtrans(block);
-  /* end maybe remove */
+  /* end reverse lines */
 
   hnf = hnfall(block);
   u = gel(hnf, 2);
@@ -387,59 +387,6 @@ cm_select(GEN bnf, GEN cm, long prec)
   return gerepilecopy(av, m_sel);
 }
 
-  static GEN
-gchar_mat_dual(GEN mm, long ns, long nc, long r1, long r2, long nm, GEN cm)
-{
-  /* blockwise invert: should be more stable */
-  GEN A, B, C;
-
-  if (0 && cm)
-  {
-    /* shape [0,A;B,C]^-1 = [-B\C/A,1/B;1/A,0] */
-    A = matslice(mm, ns+nc+1, ns+nc+r2, ns+nc+r2+1, nm);
-    if (DEBUGLEVEL>1) pari_printf("arg matrix [%ld..%ld,%ld..%ld] %Ps\n",ns+nc+1, ns+nc+r2, ns+nc+r2+1, nm, A);
-    A = RgM_inv(matslice(mm, ns+nc+1, ns+nc+r2, ns+nc+r2+1, nm));
-    if (DEBUGLEVEL>1) pari_printf("arg inverse %Ps\n",A);
-    B = RgM_inv(matslice(mm, ns+nc+r2+1, nm, ns+nc+1, ns+nc+r2));
-    if (DEBUGLEVEL>1) pari_printf("log inverse %Ps\n",B);
-    C = matslice(mm, ns+nc+r2+1, nm, ns+nc+r2+1, nm);
-    A = matconcat(mkmat22(gneg(gmul(B,gmul(C,A))), B, A, gen_0));
-    if (DEBUGLEVEL>1) pari_printf("arch inverse %Ps\n",A);
-  }
-  else
-  {
-
-    /* shape [A,C;0,B]^-1 = [1/A,-A\C/B;0,1/B] */
-    A = RgM_inv(matslice(mm, ns+nc+1, ns+nc+r1+r2,
-          ns+nc+1, ns+nc+r1+r2));
-    if (DEBUGLEVEL>1) pari_printf("central inverse %Ps\n",A);
-    if (r2)
-    {
-      B = matslice(mm, nm - r2+1, nm,
-          nm-r2+1, nm);
-      if (DEBUGLEVEL>1) pari_printf("B block %Ps\n",B);
-      B = RgM_inv(B);
-      if (DEBUGLEVEL>1) pari_printf("inverted %Ps\n",B);
-      C = matslice(mm, ns+nc+1, ns+nc+r1+r2,
-          ns+nc+r1+r2+1, nm);
-      if (DEBUGLEVEL>1) pari_printf("upper right block %Ps\n",C);
-      A = matconcat(mkmat22(A, gneg(gmul(A,gmul(C,B))), gen_0, B));
-      if (DEBUGLEVEL>1) pari_printf("invert r2 block %Ps\n",A);
-    }
-  }
-  if (ns+nc)
-  {
-    B = A;
-    A = RgM_inv(matslice(mm, 1, ns+nc,
-          1, ns+nc));
-    C = matslice(mm, 1, ns+nc, ns+nc+1, nm);
-    A = matconcat(mkmat22(A, gneg(gmul(A,gmul(C,B))), gen_0, B));
-    if (DEBUGLEVEL>1) pari_printf("invert torsion block %Ps\n",A);
-  }
-
-  return A;
-}
-
 /* compute basis of characters
  * gc[1] generating family, as lines
  */
@@ -458,20 +405,42 @@ gcharinit(GEN bnf, GEN mod, long prec)
   GEN m, m_inv, m0, u0;
   long n, k, r1, r2, ns, nc, nf, nm;
   long order;
-  int incrprec;
-  long extraprec = 1, nfprec = prec + extraprec;
+  int incrprec; /* flag */
+  long nfprec, extraprec = 1;
+  prec = prec + extraprec; /* default 1 extra word*/
+  nfprec = prec + extraprec;
 
   /* note on precision:
 
-     - prec = precision asked by user
-            = precision of parameters = m_inv
-            = precision of evaluation of small chars
+     - prec = precision available
+            = (relative) precision of parameters = m_inv
+            = (relative) precision of evaluation of small chars
+              if no cancellation
 
      - nfprec = internal bnf precision used for
        the embedding matrix m
        nfprec = prec + log(h*reg) + log( |u0|_1 ) + invprec
               = prec + extraprec
 
+     We do not use an intermediate 'evalprec' (precision of parameters
+     and logs so that we keep prec bits after cancellation), and
+     ask the user (or the functions) to increase prec if needed.
+
+     In the structure we store [prec,nfprec]
+
+     When evaluating chi(x) at evalprec,
+     we need prec >= max(evalprec + exponent(chi), nfprec+exponent(x))
+     where exponent(x) is the exponent of the number field element alpha
+     obtained after principalisation of x.
+
+     If prec is not sufficient, we call gcharnewprec.
+
+     To mitigate precision increase, we always initialize the structure
+     with one extra word.
+
+     Final remark: a gchar struct may have inconsistent values
+     for prec and nfprec, for example if it has been saved and loaded at
+     default prec : one should call gcharnewprec then.
   */
 
   /* impose that we have fundamental units */
@@ -591,7 +560,7 @@ gcharinit(GEN bnf, GEN mod, long prec)
               S,     /* generators of clgp, ns components */
               valS,
               mkvec2(sunits,fu),
-              mkvec3(mkvecsmall3(prec,extraprec,nfprec),
+              mkvec3(mkvecsmall2(prec,nfprec),
                      mkvecsmall4(0,0,0,0), /* ntors, nfree, nalg */
                      mkvecsmall4(ns,nc,r1+r2,r2)),
               cyc, /* reduced components */
@@ -783,11 +752,7 @@ gcharmat_tinverse(GEN gc, GEN m, long prec)
 
     /* invert matrix, may need to increase prec */
 
-#if 1
     m_inv = RgM_inv(mm);
-#else
-    m_inv = gchar_mat_dual(mm, ns, nc, r1, r2, nm, cm);
-#endif
     if (m_inv)
     {
 
@@ -870,7 +835,7 @@ gcharmatnewprec_shallow(GEN gc, long *nfprecptr)
     u0 = gchar_get_u0(gc);
 
     /* TODO: see how to return bnf */
-    if (DEBUGLEVEL) pari_warn(warnprec,"gcharinit",*nfprecptr);
+    /*if (DEBUGLEVEL) pari_warn(warnprec,"gcharinit",*nfprecptr);*/
     c = getrand();
     /* TODO: we only need nf prec to be increased */
     bnf = bnfnewprec_shallow(bnf,*nfprecptr);
@@ -904,40 +869,51 @@ gcharmatnewprec_shallow(GEN gc, long *nfprecptr)
     return gmul(m0, u0);
 }
 
-void check_gchar_group(GEN gc);
+static void _check_gchar_group(GEN gc, long flag);
+
+  void
+check_gchar_group(GEN gc)
+{
+  _check_gchar_group(gc, 0);
+}
+
+/* increase prec if needed */
 GEN
 gcharnewprec(GEN gc, long newprec)
 {
+  long prec, prec0, nfprec, nfprec0;
   pari_sp av = avma;
-  GEN m;
-  long prec, incrprec, nfprec;
+  GEN gc2;
+  gc2 = gcopy(gc); /* TODO: leafcopy, gcopy ?? */
 
-  check_gchar_group(gc);
-  /* increase prec if prec or nfprec < newprec */
-  prec = gchar_get_prec(gc);
-  nfprec = gchar_get_nfprec(gc);
+  _check_gchar_group(gc2, 1); /* ignore illegal prec */
 
-  incrprec = prec ? newprec - prec : newprec - nfprec;
+  /* increase prec if prec < newprec */
+  prec = gchar_get_prec(gc2);
+  nfprec = gchar_get_nfprec(gc2);
 
-  if (incrprec <= 0)
-    return gc;
-
-  gc = gcopy(gc);
-
-  /* recompute only bnf and m */
-  nfprec += incrprec;
-  if (DEBUGLEVEL>0) { pari_printf("gcharnewprec increase %d bits\n",incrprec); }
-  m = gcharmatnewprec_shallow(gc, &nfprec);
-  if (DEBUGLEVEL>2) { pari_printf("m0*u0 recomputed ->"); outmat(m); }
-
-  if (prec)
+  if (newprec > prec)
   {
+    long incrprec = newprec - prec + 1;
     prec += incrprec;
-    gcharmat_tinverse(gc, m, prec);
-    gchar_set_prec(gc, prec);
+    nfprec += incrprec;
+    gchar_set_prec(gc2, prec);
+    gchar_set_nfprec(gc2, nfprec);
   }
 
-  return gerepilecopy(av, gc);
+  prec0 = gprecision(gchar_get_basis(gc2));
+  nfprec0 = gprecision(gchar_get_bnf(gc2));
+
+  if((prec0 && prec > prec0) || (nfprec0 && nfprec > nfprec0))
+  {
+    GEN m;
+    if (DEBUGLEVEL) pari_warn(warnprec,"gcharnewprec",nfprec);
+    m = gcharmatnewprec_shallow(gc2, &nfprec);
+    if (DEBUGLEVEL>2) { pari_printf("m0*u0 recomputed ->"); outmat(m); }
+    gcharmat_tinverse(gc2, m, prec);
+    return gerepilecopy(av, gc2);
+  }
+  return gerepilecopy(av, gc2);
 }
 
   void
@@ -962,25 +938,37 @@ is_gchar_group(GEN gc)
       );
 }
 
-/* warning: modify gc if prec values are wrong */
-  void
-check_gchar_group(GEN gc)
+/* validates the structure format.
+ * Raise error if inconsistent precision, unless flag=1.
+ */
+  static void
+_check_gchar_group(GEN gc, long flag)
 {
-  long prec, nfprec;
   if (typ(gc) != t_VEC || lg(gc) != GC_LENGTH + 1)
-    pari_err_TYPE("char group", gc);
+    pari_err_TYPE("char group 0", gc);
   if (typ(gchar_get_loccyc(gc)) != t_VEC
       ||typ(gchar_get_basis(gc)) != t_MAT)
-    pari_err_TYPE("gchar group", gc);
+  {
+    output(gchar_get_loccyc(gc));
+    output(gchar_get_basis(gc));
+    pari_err_TYPE("gchar group 1", gc);
+  }
   checkbnf(gchar_get_bnf(gc));
   check_localstar(gchar_get_zm(gc));
   /* modify prec inplace if incoherent */
-  prec = gprecision(gchar_get_basis(gc));
-  nfprec = gprecision(gchar_get_bnf(gc));
-  if (gchar_get_prec(gc) != prec )
-    gchar_set_prec(gc, prec);
-  if (gchar_get_nfprec(gc) != nfprec )
-    gchar_set_nfprec(gc, nfprec);
+  if (typ(gel(gc,7)) != t_VEC
+      ||typ(gmael(gc,7,1)) != t_VECSMALL)
+    pari_err_TYPE("gchar group 2", gc);
+  if (!flag)
+  {
+    long prec, prec0, nfprec, nfprec0;
+    prec0 = gprecision(gchar_get_basis(gc));
+    nfprec0 = gprecision(gchar_get_bnf(gc));
+    prec = gchar_get_prec(gc);
+    nfprec = gchar_get_nfprec(gc);
+    if((prec0 && prec > prec0) || (nfprec0 && nfprec > nfprec0))
+      pari_err_PREC("gchar group, please call gcharnewprec");
+  }
 }
 
 /* basis of algebraic characters + cyc vector */
@@ -990,8 +978,6 @@ gchar_algebraic(GEN gc)
   long nt, nf, nc, nm, r2, nalg, n0, k;
   GEN basis, args, m, w, normchar, alg_basis, tors_basis;
   pari_sp av = avma;
-
-
   /* in snf basis */
   nt = gchar_get_ntors(gc); /* number of torsion generators */
   nf = gchar_get_nfree(gc);
@@ -1234,6 +1220,7 @@ gchar_conductor(GEN gc, GEN chi)
   GEN
 gchar_parameters(GEN gc, GEN chi)
 {
+  check_gchar_group(gc);
   if (typ(chi) == t_MAT)
   {
     long k;
@@ -1256,12 +1243,14 @@ gchar_ideallog(GEN gc, GEN x, long prec)
 {
   GEN bnf, zm, val_S, v, vp, alpha, t, arch_log, zm_log;
   pari_sp av = avma;
+  check_gchar_group(gc);
 
   bnf = gchar_get_bnf(gc);
   zm = gchar_get_zm(gc);
   val_S = gchar_get_valS(gc);
   t = bnfisprincipal0(bnf, x, nf_GENMAT);
   v = gel(t, 1); alpha = gel(t, 2);
+  /* TODO: increase prec if alpha is large? */
   /* exponents on primes in S */
   vp = gmul(val_S, v);
   if (DEBUGLEVEL>2) pari_printf("vp %Ps\n", vp);
@@ -1282,16 +1271,31 @@ gcharlog_eval_raw(GEN logchi, GEN logx)
 }
 
 /* if flag = 1 -> value in C, flag = 0 -> value in R/Z
- * assume gc (and logchi) has enough internal precision */
+ * assume gc (and logchi) has enough internal precision,
+ * but increase precision if log is large */
   static GEN
 gchari_eval(GEN gc, GEN chi, GEN x, long flag, GEN logchi, GEN logx, GEN w, long prec)
 {
   GEN val, w2 = gen_0, norm = NULL;
+  long extraprec;
   pari_sp av = avma;
 
-  if (!logchi) logchi = gchari_log(gc, chi, &w2);
-  w2 = gadd(w,w2);
   if (!logx) logx = gchar_ideallog(gc, x, prec);
+  if (!logchi) logchi = gchari_log(gc, chi, &w2);
+
+  /* check if precision is sufficient, take care of gexpo = -infty */
+  extraprec = gexpo(logx) + gexpo(logchi);
+  extraprec = extraprec > 0 ? nbits2extraprec(extraprec) : 0;
+  if (prec + extraprec > gchar_get_prec(gc))
+  {
+    gc = gcharnewprec(gc, prec + extraprec);
+    logx = gchar_ideallog(gc, x, prec + extraprec);
+    logchi = gchari_log(gc, chi, &w2);
+  }
+
+  w2 = gadd(w,w2);
+
+  /* this line must be computed at prec+extraprec */
   val = gcharlog_eval_raw(logchi, logx);
 
   if (!gequal0(w2)) norm = idealnorm(gchar_get_bnf(gc), x);
@@ -1313,8 +1317,8 @@ gchari_eval(GEN gc, GEN chi, GEN x, long flag, GEN logchi, GEN logx, GEN w, long
   GEN
 gchareval(GEN gc, GEN chi, GEN x, long flag, GEN logx, long prec)
 {
-  pari_sp av = avma;
   GEN w2;
+  pari_sp av = avma;
   gc = gcharnewprec(gc, prec);
   chi = gchar_internal(gc, chi, &w2);
   return gerepilecopy(av, gchari_eval(gc, chi, x, flag, NULL, logx, w2, prec));
@@ -1581,7 +1585,10 @@ vecan_gchar(GEN an, long n, long prec)
   GEN gp = cgetipos(3), v = vec_ei(n, 1);
   ulong p;
 
-  gc = gcharnewprec(gc, prec);
+  /* prec increase: 1/n*log(N(pmax)) < log(pmax) */
+  if (DEBUGLEVEL > 1)
+    pari_printf("vecan_gchar: need extra prec %ld\n", nbits2extraprec(expu(n)));
+  gc = gcharnewprec(gc, prec + nbits2extraprec(expu(n)));
   chilog = gchari_log(gc, chi, &w2);
 
   nf = checknf(gchar_get_bnf(gc));
@@ -1721,6 +1728,7 @@ GEN lfungchar(GEN gc, GEN chi)
 {
   pari_sp av = avma;
   GEN w2;
+  check_gchar_group(gc);
   chi = gchar_internal(gc, chi, &w2);
   return gerepilecopy(av, gchari_lfun(gc, chi, w2));
 }
