@@ -945,20 +945,20 @@ is_gchar_group(GEN gc)
 _check_gchar_group(GEN gc, long flag)
 {
   if (typ(gc) != t_VEC || lg(gc) != GC_LENGTH + 1)
-    pari_err_TYPE("char group 0", gc);
+    pari_err_TYPE("char group", gc);
   if (typ(gchar_get_loccyc(gc)) != t_VEC
       ||typ(gchar_get_basis(gc)) != t_MAT)
   {
     output(gchar_get_loccyc(gc));
     output(gchar_get_basis(gc));
-    pari_err_TYPE("gchar group 1", gc);
+    pari_err_TYPE("gchar group", gc);
   }
   checkbnf(gchar_get_bnf(gc));
   check_localstar(gchar_get_zm(gc));
   /* modify prec inplace if incoherent */
   if (typ(gel(gc,7)) != t_VEC
       ||typ(gmael(gc,7,1)) != t_VECSMALL)
-    pari_err_TYPE("gchar group 2", gc);
+    pari_err_TYPE("gchar group", gc);
   if (!flag)
   {
     long prec, prec0, nfprec, nfprec0;

@@ -52,7 +52,6 @@ gcharconductor(g2,c)
 t = idealadd(bnf,11,x-5);
 bestappr(cxchareval(g2,c,t),10^6)
 LL = lfuncreate([g2,c]);
-LL
 lfuncheckfeq(LL) + 110 < 0
 {c = gcharidentify(g2,[1,2],[
   [0,-1.6321256513182484533657668392181474539],
