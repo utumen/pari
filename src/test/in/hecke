@@ -350,19 +350,24 @@ gc = gcharinit(pol,7*13);
 gc.cyc
 gcharalgebraic(gc)
 
-\\/* big class number, precision */
-\\f = x^3 - 5929*x^2 - 5932*x - 1;
-\\g = gcharinit(f,1);
-\\g.cyc
-\\p=idealprimedec(g.nf,13)[1];
-\\localbitprec(64); v1 = chareval(g,[137,7,1,0,-1283,1233],p);
-\\localbitprec(2048); v2 = chareval(g,[137,7,1,0,-1283,1233],p);
-\\exponent(v1-v2)
-\\p=idealprimedec(g.nf,nextprime(1<<32))[1];
-\\\\gcharideallog(g,p);
-\\localbitprec(64); v1 = chareval(g,[137,7,1,0,-1283,1233],p);
-\\localbitprec(2048); v2 = chareval(g,[137,7,1,0,-1283,1233],p);
-\\exponent(v1-v2)
+/* big class number, precision */
+print("prec increase");
+f = x^3 - 5929*x^2 - 5932*x - 1;
+g = gcharinit(f,1);
+g.cyc
+/* increase prec */
+localbitprec(64);bitprecision(gcharnewprec(g)[1])>=64
+localbitprec(764);bitprecision(gcharnewprec(g)[1])>=764
+/* evaluate */
+p=idealprimedec(g.nf,13)[1];
+localbitprec(64); v1 = chareval(g,[137,7,1,0,-1283,1233],p);
+localbitprec(2048); v2 = chareval(g,[137,7,1,0,-1283,1233],p);
+exponent(v1-v2) < -100
+p=idealprimedec(g.nf,nextprime(1<<32))[1];
+\\gcharideallog(g,p);
+localbitprec(132); v1 = chareval(g,[137,7,1,0,-1283,1233],p);
+localbitprec(2048); v2 = chareval(g,[137,7,1,0,-1283,1233],p);
+exponent(v1-v2) < -132
 
 print("bad inputs");
 gcharinit([],1)
