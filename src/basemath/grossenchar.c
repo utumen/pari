@@ -554,7 +554,7 @@ gcharinit(GEN bnf, GEN mod, long prec)
 
   /* only m and m_inv depend on precision and are recomputed under gcharnewprec. */
   gc = mkvecn(GC_LENGTH,
-              m_inv, /* internal basis */
+              m_inv, /* internal basis, characters as lines */
               bnf,
               zm,    /* Zk/mod, nc components */
               S,     /* generators of clgp, ns components */
@@ -766,7 +766,6 @@ gcharmat_tinverse(GEN gc, GEN m, long prec)
 
       /* enough precision? */
       /* |B - A^(-1)| << |B|.|Id-B*A| */
-
       if (expo(gnorml2(m_inv)) + expo(gnorml2(gsub(gmul(m_inv, m),gen_1)))
           + expu(lg(m)) <= -bitprec)
         break;
@@ -798,12 +797,14 @@ gcharmat_tinverse(GEN gc, GEN m, long prec)
       for(j=1;j<=ncm;j++)
         gcoeff(m_inv,ns+nc+j,ns+nc+i) = gen_0;
   }
-  //m_inv = gtrans(m_inv);
   if (DEBUGLEVEL>1) { pari_printf("cm cleaned"); outmat(gtrans(m_inv)); }
 
   /* normalize characters, parameters mod Z */
   for(k = 1; k <= ns+nc; k++)
     gel(m_inv, k) = gfrac(gel(m_inv, k));
+
+  /* increase relative prec of real values */
+  m_inv = gprec_w(m_inv, prec);
 
   gchar_set_basis(gc, m_inv);
 }
@@ -895,6 +896,7 @@ gcharnewprec(GEN gc, long newprec)
   if (newprec > prec)
   {
     long incrprec = newprec - prec + 1;
+    if (DEBUGLEVEL) pari_warn(warnprec,"gcharnewprec",newprec);
     prec += incrprec;
     nfprec += incrprec;
     gchar_set_prec(gc2, prec);
@@ -913,6 +915,7 @@ gcharnewprec(GEN gc, long newprec)
     gcharmat_tinverse(gc2, m, prec);
     return gerepilecopy(av, gc2);
   }
+  /* TODO: no copy if unchanged? */
   return gerepilecopy(av, gc2);
 }
 
@@ -1277,25 +1280,28 @@ gcharlog_eval_raw(GEN logchi, GEN logx)
 gchari_eval(GEN gc, GEN chi, GEN x, long flag, GEN logchi, GEN logx, GEN w, long prec)
 {
   GEN val, w2 = gen_0, norm = NULL;
-  long extraprec;
+  long prec0, extraprec;
   pari_sp av = avma;
 
-  if (!logx) logx = gchar_ideallog(gc, x, prec);
+  prec0 = gchar_get_prec(gc);
+
+  if (!logx) logx = gchar_ideallog(gc, x, prec0);
   if (!logchi) logchi = gchari_log(gc, chi, &w2);
 
   /* check if precision is sufficient, take care of gexpo = -infty */
   extraprec = gexpo(logx) + gexpo(logchi);
   extraprec = extraprec > 0 ? nbits2extraprec(extraprec) : 0;
-  if (prec + extraprec > gchar_get_prec(gc))
+  if (prec + extraprec > prec0)
   {
-    gc = gcharnewprec(gc, prec + extraprec);
-    logx = gchar_ideallog(gc, x, prec + extraprec);
+    prec0 = prec + extraprec;
+    gc = gcharnewprec(gc, prec0);
+    logx = gchar_ideallog(gc, x, prec0);
     logchi = gchari_log(gc, chi, &w2);
   }
 
   w2 = gadd(w,w2);
 
-  /* this line must be computed at prec+extraprec */
+  /* this line must be computed at prec0 */
   val = gcharlog_eval_raw(logchi, logx);
 
   if (!gequal0(w2)) norm = idealnorm(gchar_get_bnf(gc), x);
