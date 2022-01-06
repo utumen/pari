@@ -355,113 +355,121 @@ pari_MPI_child(void)
   pari_sp av = avma;
   ulong rsize = 0, vsize = 0;
   GEN worker = NULL, work, done;
-  int worker_mode;
+  int worker_mode=0;
   struct gp_context rec;
   pari_mt_nbthreads = 1;
   gp_context_save(&rec);
   if (setjmp(child_env))
-  {
-    send_GEN(pari_err_last(), 0);
-    gp_context_restore(&rec);
-  }
+    {
+      /*pari_warn(warner,"worker SETJUMP %d \n", pari_MPI_rank);*/
+      worker_mode=1;
+      send_GEN(pari_err_last(), 0);
+      gp_context_restore(&rec);
+    }
+  
   while (1)
     /*switch (recvfrom_request(0))*/
-    switch (recv_bcast_request())
+    if (worker_mode) 
       {
-      case PMPI_worker:
-	/*pari_warn(warner,"rank receive export %d worker\n", pari_MPI_rank);*/
-	paristack_setsize(rsize, vsize);
-	gp_context_save(&rec);
-	worker = recv_bcast_GEN();
-	av = avma;
-	/*pari_warn(warner,"worker received %d \n", pari_MPI_rank);*/
-	break;
-	
-      case PMPI_worker_mode_on:
-	/*pari_warn(warner,"worker MODE %d MODE \n", pari_MPI_rank);*/
-	worker_mode=1;
-	while (worker_mode)
-	  switch (recvfrom_request(0))
-	    {	  
-	    case PMPI_work:
-	      /* pari_warn(warner,"rank receive work %d work\n", pari_MPI_rank); */
-	      work = recvfrom_GEN(0);
-	      done = closure_callgenvec(worker, work);
-	      send_GEN(done, 0);
-	      set_avma(av);
-	      break;
-	    case PMPI_worker_mode_off:
-	      /* pari_warn(warner,"worker mode end %d \n", pari_MPI_rank); */
-	      worker_mode=0;
-	      break;
-	    default:
-	      /*pari_warn(warner,"unnown error rank receive work %d work\n", pari_MPI_rank);*/
-	      break;
-	    }
-	/* pari_warn(warner,"worker mode exited %d exited \n", pari_MPI_rank);*/
-	break;
-    case PMPI_parisizemax:
-      /* pari_warn(warner,"rank receive export %d sizemax\n", pari_MPI_rank); */
-      vsize = recv_bcast_long();
-      break;
-    case PMPI_parisize:
-      /* pari_warn(warner,"rank receive export %d size\n", pari_MPI_rank);*/
-      rsize = recv_bcast_long();
-      break;
-    case PMPI_precreal:
-      /* pari_warn(warner,"rank receive export %d precreal\n", pari_MPI_rank); */
-      precreal = recv_bcast_long();
-      break;
-    case PMPI_primetab:
-      {
-	/* pari_warn(warner,"rank receive export %d primetab\n", pari_MPI_rank); */
-        pari_sp ltop = avma;
-        GEN tab = recv_bcast_GEN();
-        if (!gequal(tab, primetab))
-        {
-          long i, l = lg(tab);
-          GEN old = primetab, t = cgetg_block(l, t_VEC);
-          for (i = 1; i < l; i++) gel(t,i) = gclone(gel(tab,i));
-          primetab = t;
-          gunclone_deep(old);
-        }
-        set_avma(ltop);
-      }
-      break;
-    case PMPI_eval:
-      /* pari_warn(warner,"rank receive export %d eval\n", pari_MPI_rank); */
-      (void) closure_evalgen(recv_bcast_GEN());
-      set_avma(av);
-      break;
-    case PMPI_varpriority:
-      /* pari_warn(warner,"rank receive export %d varprio\n", pari_MPI_rank); */
-      recv_bcast_vlong(varpriority-1,MAXVARN+2);
-      break;
-    case PMPI_exportadd:
-    {
-      /* pari_warn(warner,"rank receive export %d\n", pari_MPI_rank); */
-      GEN str = recv_bcast_GEN();
-      GEN val = recv_bcast_GEN();
-      entree *ep = fetch_entry(GSTR(str));
-      export_add(ep->name, val);
-      set_avma(av);
-      break;
-    }
-    case PMPI_exportdel:
-    {
-      /* pari_warn(warner,"rank receive export %d del\n", pari_MPI_rank); */
-      GEN str = recv_bcast_GEN();
-      entree *ep = fetch_entry(GSTR(str));
-      export_del(ep->name);
-      set_avma(av);
-      break;
-    }
-    case PMPI_close:
-      /* pari_warn(warner,"rank receive export %d close\n", pari_MPI_rank); */
-      MPI_Barrier(MPI_COMM_WORLD);
-      MPI_Finalize();
-      exit(0);
-      break;
+	/*pari_warn(warner,"worker MODE %d WAITING \n", pari_MPI_rank);*/
+	switch (recvfrom_request(0))
+	  {	  
+	  case PMPI_work:
+	    /*pari_warn(warner,"rank receive work %d work\n", pari_MPI_rank);*/
+	    work = recvfrom_GEN(0);
+	    done = closure_callgenvec(worker, work);
+	    /*pari_warn(warner,"rank receive work %d work sending DONE\n", pari_MPI_rank);*/
+	    send_GEN(done, 0);
+	    /*pari_warn(warner,"rank receive work %d work SENT DONE\n", pari_MPI_rank);*/
+	    set_avma(av);
+	    break;
+	  case PMPI_worker_mode_off:
+	    /*pari_warn(warner,"worker mode end %d \n", pari_MPI_rank); */
+	    worker_mode=0;
+	    break;
+	  default:
+	    /*pari_warn(warner,"unnown error rank receive work %d work\n", pari_MPI_rank);*/
+	    break;
+	  }
+      } else {
+      switch (recv_bcast_request())
+	{
+	case PMPI_worker:
+	  /*pari_warn(warner,"rank B receive export %d worker\n", pari_MPI_rank);*/
+	  paristack_setsize(rsize, vsize);
+	  gp_context_save(&rec);
+	  worker = recv_bcast_GEN();
+	  av = avma;
+	  /*pari_warn(warner,"worker B received %d \n", pari_MPI_rank);*/
+	  break;
+	case PMPI_worker_mode_on:
+	  /*pari_warn(warner,"worker MODE %d MODE \n", pari_MPI_rank);*/
+	  worker_mode=1;
+	  /* pari_warn(warner,"worker mode exited %d exited \n", pari_MPI_rank);*/
+	  break;
+	case PMPI_parisizemax:
+	  /* pari_warn(warner,"rank receive export %d sizemax\n", pari_MPI_rank); */
+	  vsize = recv_bcast_long();
+	  break;
+	case PMPI_parisize:
+	  /* pari_warn(warner,"rank receive export %d size\n", pari_MPI_rank);*/
+	  rsize = recv_bcast_long();
+	  break;
+	case PMPI_precreal:
+	  /* pari_warn(warner,"rank receive export %d precreal\n", pari_MPI_rank); */
+	  precreal = recv_bcast_long();
+	  break;
+	case PMPI_primetab:
+	  {
+	    /* pari_warn(warner,"rank receive export %d primetab\n", pari_MPI_rank); */
+	    pari_sp ltop = avma;
+	    GEN tab = recv_bcast_GEN();
+	    if (!gequal(tab, primetab))
+	      {
+		long i, l = lg(tab);
+		GEN old = primetab, t = cgetg_block(l, t_VEC);
+		for (i = 1; i < l; i++) gel(t,i) = gclone(gel(tab,i));
+		primetab = t;
+		gunclone_deep(old);
+	      }
+	    set_avma(ltop);
+	  }
+	  break;
+	case PMPI_eval:
+	  /* pari_warn(warner,"rank receive export %d eval\n", pari_MPI_rank); */
+	  (void) closure_evalgen(recv_bcast_GEN());
+	  set_avma(av);
+	  break;
+	case PMPI_varpriority:
+	  /* pari_warn(warner,"rank receive export %d varprio\n", pari_MPI_rank); */
+	  recv_bcast_vlong(varpriority-1,MAXVARN+2);
+	  break;
+	case PMPI_exportadd:
+	  {
+	    /* pari_warn(warner,"rank receive export %d\n", pari_MPI_rank); */
+	    GEN str = recv_bcast_GEN();
+	    GEN val = recv_bcast_GEN();
+	    entree *ep = fetch_entry(GSTR(str));
+	    export_add(ep->name, val);
+	    set_avma(av);
+	    break;
+	  }
+	case PMPI_exportdel:
+	  {
+	    /* pari_warn(warner,"rank receive export %d del\n", pari_MPI_rank); */
+	    GEN str = recv_bcast_GEN();
+	    entree *ep = fetch_entry(GSTR(str));
+	    export_del(ep->name);
+	    set_avma(av);
+	    break;
+	  }
+	case PMPI_close:
+	  /* pari_warn(warner,"rank receive export %d close\n", pari_MPI_rank); */
+	  MPI_Barrier(MPI_COMM_WORLD);
+	  MPI_Finalize();
+	  exit(0);
+	  break;
+	}
     }
 }
 
@@ -621,7 +629,7 @@ mtmpi_queue_get(struct mt_state *junk, long *workid, long *pending)
     }
   
   done = recvany_GEN(&mt->source);
-  /*pari_warn(warner,"wait for %d \n",mt->source);*/
+  /*pari_warn(warner,"recv done for  %d \n",mt->source);*/
   if (USE_ISEND)
     {
       MPI_Wait(&(mt->req1[mt->source]),MPI_STATUS_IGNORE);
@@ -670,6 +678,13 @@ mt_queue_reset(void)
   struct mt_mstate *mt = pari_mt;
   long i;
   
+  // lolo debug
+  for(  ;nbreq>0;  nbreq--) 
+    {
+      recvany_void(&mt->source);
+      /*pari_warn(warner,"%ld discarded threads (MPI) from %d",nbreq,mt->source);*/
+    }
+
   if (DEBUGLEVEL>0 && nbreq)
     pari_warn(warner,"%ld discarded threads (MPI)",nbreq);
   for(  ;nbreq>0;  nbreq--) recvany_void(&mt->source);
@@ -677,6 +692,7 @@ mt_queue_reset(void)
   
   for (i=1; i <= pari_MPI_size-1; i++)
     {
+      /*pari_warn(warner,"send worker off to %d\n",i);*/
       send_request(PMPI_worker_mode_off, i);
       if (USE_ISEND)
 	{
