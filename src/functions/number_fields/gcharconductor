@@ -3,4 +3,4 @@ Section: number_fields
 C-Name: gchar_conductor
 Prototype: GG
 Help: gcharconductor(g,chi): returns the conductor of chi, as a modulus over g.bnf.
-Doc: gcharconductor(g,chi): returns the conductor of chi, as a modulus over g.bnf.
+Doc: returns the conductor of \kbd{chi}, as a modulus over \kbd{g.bnf}.
