@@ -3,5 +3,6 @@ Section: number_fields
 C-Name: gchar_algebraic
 Prototype: G
 Help: gcharalgebraic(g): returns a matrix whose rows form a basis of the
-  algebraic characters in g.
-Doc: TODO
+ algebraic Grossencharacters in g.
+Doc: $g$ being the structure returned by \kbd{gcharinit}, return a \typ{MAT}
+ whose rows form a basis of the subgroup of algebraic Grossencharacters in $g$.
