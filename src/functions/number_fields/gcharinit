@@ -3,7 +3,7 @@ Section: number_fields
 C-Name: gcharinit
 Prototype: GGp
 Help: gcharinit(bnf,f): given a bnf as output by bnfinit and a modulus f, initializes data
- linked to the group of Grossencharacters corresponding to this module.
+ related to the group of Grossencharacters of conductor dividing this modulus.
 Doc: $\var{bnf}$ being a number field output by \kbd{bnfinit} (including
  fundamental units), $f$ a modulus, initializes a structure (\kbd{g})
  describing the group of Hecke Grossencharacters of modulus $f$.
@@ -15,10 +15,10 @@ Doc: $\var{bnf}$ being a number field output by \kbd{bnfinit} (including
  \kbd{.mod} the modulus, \kbd{.cyc} its elementary divisors.
 
  The internal representation uses a logarithm map on ideals
- $\cal{L}: I \to \R^n$,
- so that a Hecke grossencharacter $\chi$ can be described by a $n$
+ ${\cal L}: I \to \R^n$,
+ so that a Hecke Grossencharacter $\chi$ can be described by a $n$
  components vector $v$ via
- $\chi: a\in I \mapsto \exp(2i\pi v\cdot{\cal{L}(a)})$.
+ $\chi: a\in I \mapsto \exp(2i\pi v\cdot{{\cal L}(a)})$.
 
  See \kbd{gcharideallog} for more details on the map $\cal L$.
 
@@ -27,8 +27,14 @@ Doc: $\var{bnf}$ being a number field output by \kbd{bnfinit} (including
  ? pr = idealprimedec(bnf,5)[1]; \\ @com prime $\goth{p}=(1-\zeta_5)$ above 5
  ? g = gcharinit(bnf,idealpow(bnf,pr,2)); \\ @com characters of modulus dividing $\goth{p}^2$
  ? g.cyc \\ @com structure as an abelian group
- ? c = [2,4,3]; \\ @com a character
- ? gcharconductor(g1,c)
+ % = [0,0,0]
+ ? chi = [2,4,3]; \\ @com a character
+ ? gcharconductor(g,chi)[1]
+ % = 
+ [5 4 4 4]
+ [0 1 0 0]
+ [0 0 1 0]
+ [0 0 0 1]
  @eprog
 
  Currently, \kbd{g} is a row vector with 11 components:
@@ -60,7 +66,7 @@ Doc: $\var{bnf}$ being a number field output by \kbd{bnfinit} (including
  Specifically, a character \kbd{chi} in SNF basis has coordinates
  \kbd{chi*Ui} in internal basis (the rows of $\var{g}[1]$).
 
- $\var{g}[10]=m$ is the matrix of $\cal{L}(u)$ for all S-units $u$.
+ $\var{g}[10]=m$ is the matrix of ${\cal L}(v)$ for all $S$-units $v$.
 
  $\var{g}[11]=u$ is an integral base change matrix such that $\var{g}[1]$
  corresponds to $(mu)^{-1}$.
