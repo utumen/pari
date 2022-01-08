@@ -369,6 +369,15 @@ localbitprec(132); v1 = chareval(g,[137,7,1,0,-1283,1233],p);
 localbitprec(2048); v2 = chareval(g,[137,7,1,0,-1283,1233],p);
 exponent(v1-v2) < -132
 
+print("from doc");
+bnf = bnfinit(x^2-5,1);
+g = gcharinit(bnf,1);
+chi = gcharidentify(g,[2],[[0,13.]]);
+gcharparameters(g,chi)[2]
+pr = idealprimedec(bnf,11)[1];
+chi = gcharidentify(g,[pr],[0.3]);
+chareval(g,chi,pr)
+
 print("bad inputs");
 gcharinit([],1)
 gcharinit(bnfinit(x),[])

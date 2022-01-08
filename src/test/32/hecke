@@ -126,6 +126,9 @@ prec increase
 1
 1
 1
+from doc
+13.057005210545987626926134713745179631
+0.30000006229129706787363344444425752636
 bad inputs
   ***   at top-level: gcharinit([],1)
   ***                 ^---------------
@@ -187,4 +190,4 @@ bad inputs
   ***   at top-level: gcharidentify(G,[pr],[0])
   ***                 ^-------------------------
   *** gcharidentify: domain error in gchar_identify_init: valuation at prime dividing the modulus > 0
-Total time spent: 11476
+Total time spent: 59616
