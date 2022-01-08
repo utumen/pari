@@ -11,7 +11,7 @@ Doc: $g$ being a Grossencharacter group as output by \kbd{gcharinit}, $Lv$ being
  and $Lchiv$ being a \typ{VEC} of local characters~$\chi_v$ encoded by $[k,\varphi]$
  with~$k$ a \typ{INT} and $\varphi$ a \typ{REAL} representing~$x\mapsto
  {\rm sign}(x)^k|x|^{i\varphi}$ (real place) or~$z\mapsto
- (z/|z|)^k|z|^{i\varphi}$(complex place) or by a \typ{REAL}~$\theta$
+ (z/|z|)^k|z|^{2i\varphi}$(complex place) or by a \typ{REAL}~$\theta$
  representing~$\goth{p} \mapsto \exp(2i\pi \theta)$ (finite place),
  returns a Grossencharacter~$\psi$ belonging to~$g$ such that~$\psi_v \approx
  \chi_v$ for all~$v$.

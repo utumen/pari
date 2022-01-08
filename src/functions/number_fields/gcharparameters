@@ -5,17 +5,24 @@ Prototype: GG
 Help: gcharparameters(g,chi): return exponent vector of character chi
  in R^n. We have chareval(g,chi,x) = gcharparameters(g,chi)*gcharideallog(g,x)
 Doc: Return internal exponent vector of character \kbd{chi}
- in $\R^n$, so that for all x
+ in $\R^n$, so that for all \kbd{x}, we have
  \kbd{chareval(g,chi,x) = gcharparameters(g,chi)*gcharideallog(g,x)}
 
  The components are organized as follows:
- \item the first ns components describe the character on the class group
- via a decomposition in cyclic groups,
- \item the next nc components are describe the Ray class group character
- modulo the class character, via its image on generators,
- \item the next r1+r2 components are in $\R$ and correspond to characters
- of $\R$ for each modulus of real and pair of complex embeddings
- \item the last r2 components are in $\Z$ and correspond to characters of
- $\R/\Z$ for each argument of complex embeddings.
+
+ \item the first \kbd{ns} components are in~$\R$ and describe the character on
+ the class group generators: $\theta$ encodes~$\goth{p}\mapsto
+ \exp(2i\pi\theta)$,
+
+ \item the next \kbd{nc} components are in~$\R$ and describe the \kbd{idealstar}
+ group character via its image on generators: $\theta$ encodes the
+ image~$\exp(2i\pi\theta)$,
+
+ \item the next $r_1+r_2$ components are in $\R$ and correspond to characters
+ of $\R$ for each infinite place: $\varphi$ encodes~$x\mapsto |x|^{i\varphi}$ in
+ the real case and~$z\mapsto |z|^{2i\varphi}$ in the complex case,
+
+ \item the last $r_2$ components are in $\Z$ and correspond to characters of
+ $\R/\Z$ for each complex place: $k$ encodes~$z\mapsto (z/|z|)^k$.
 
  See also \kbd{gcharideallog}.
