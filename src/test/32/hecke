@@ -1,3 +1,4 @@
+  ***   Warning: new stack size = 16000000 (15.259 Mbytes).
 one large field
 [10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 Watkins 6.3
@@ -78,7 +79,6 @@ larger fields
 r2 = 5, clno = 5
 r2 = 4, clno = 3
 r2 = 8, clno = 16
-  ***   Warning: new stack size = 16000000 (15.259 Mbytes).
 L function with imaginary shifts
 [0, 0, 0]
 1
@@ -190,4 +190,4 @@ bad inputs
   ***   at top-level: gcharidentify(G,[pr],[0])
   ***                 ^-------------------------
   *** gcharidentify: domain error in gchar_identify_init: valuation at prime dividing the modulus > 0
-Total time spent: 59616
+Total time spent: 66531

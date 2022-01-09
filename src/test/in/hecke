@@ -1,3 +1,5 @@
+default(parisize,"16M");
+default(realprecision,38);
 cxchareval(g,c,x) = exp(2*I*Pi*chareval(g,c,x));
 lfunrobustcheckfeq(ldata) = {
   my(bitprec,extraprec);
