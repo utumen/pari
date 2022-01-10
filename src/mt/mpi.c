@@ -19,7 +19,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 #define DEBUGLEVEL DEBUGLEVEL_mt
 
-#define USE_ISEND 0
+#define USE_ISEND 1
 
 static THREAD int pari_MPI_size, pari_MPI_rank;
 static THREAD long nbreq = 0;
@@ -41,6 +41,7 @@ struct mt_mstate
   char **buf2;
   long *buf1size;
   long *buf2size;
+  int max_n;
 };
 
 static struct mt_mstate pari_mt_data;
@@ -57,6 +58,7 @@ send_long(long a, long dest)
 static void
 sendi_long(long a, long dest, MPI_Request *r, char **pbuf, long *bufsize)
 {
+  //pari_warn(warner,"sendi long to %d\n",dest);
   (*pbuf)=a;
   (*bufsize)= 0;
   BLOCK_SIGINT_START
@@ -108,6 +110,7 @@ send_request(enum PMPI_cmd ecmd, long dest)
 static void
 sendi_request(enum PMPI_cmd ecmd, long dest, MPI_Request *r, char **buf, long *bufsize)
 {
+  //pari_warn(warner,"sendi request to %d\n",dest);
   sendi_long((long)ecmd, dest, r, buf, bufsize);
 }
 
@@ -147,6 +150,7 @@ sendi_GEN(GEN elt, int dest, MPI_Request *r, char **pbuf, long *bufsize)
   GEN reloc = copybin_unlink(elt);
   GENbin *buf = copy_bin_canon(mkvec2(elt,reloc));
   size = sizeof(GENbin) + buf->len*sizeof(ulong);
+  //pari_warn(warner,"sendi GEN to %d\n",dest);
   {
     BLOCK_SIGINT_START
       MPI_Isend(buf, size, MPI_CHAR, dest, 0, MPI_COMM_WORLD, r);
@@ -189,7 +193,7 @@ sendi_request_GEN(enum PMPI_cmd ecmd, GEN elt, int dest,
 		  char **buf1, char **buf2,
 		  long *buf1size, long *buf2size)
 {
-  /*pari_warn(warner,"buffer sendi GEN %x \n",buf1);*/
+  //pari_warn(warner,"buffer sendi GEN %x to %d\n",buf1,dest);
   sendi_request(ecmd, dest, r1, buf1, buf1size);
   sendi_GEN(elt, dest, r2, buf2, buf2size);
 }
@@ -361,7 +365,7 @@ pari_MPI_child(void)
   gp_context_save(&rec);
   if (setjmp(child_env))
     {
-      /*pari_warn(warner,"worker SETJUMP %d \n", pari_MPI_rank);*/
+      //pari_warn(warner,"worker SETJUMP %d \n", pari_MPI_rank);
       worker_mode=1;
       send_GEN(pari_err_last(), 0);
       gp_context_restore(&rec);
@@ -371,7 +375,7 @@ pari_MPI_child(void)
     /*switch (recvfrom_request(0))*/
     if (worker_mode) 
       {
-	/*pari_warn(warner,"worker MODE %d WAITING \n", pari_MPI_rank);*/
+	//pari_warn(warner,"worker MODE %d WAITING \n", pari_MPI_rank);
 	switch (recvfrom_request(0))
 	  {	  
 	  case PMPI_work:
@@ -384,7 +388,7 @@ pari_MPI_child(void)
 	    set_avma(av);
 	    break;
 	  case PMPI_worker_mode_off:
-	    /*pari_warn(warner,"worker mode end %d \n", pari_MPI_rank); */
+	    //pari_warn(warner,"worker mode end %d \n", pari_MPI_rank); 
 	    worker_mode=0;
 	    break;
 	  default:
@@ -606,30 +610,32 @@ mtmpi_queue_get(struct mt_state *junk, long *workid, long *pending)
 
   if (USE_ISEND)
     {
-      /*pari_warn(warner,"testsome1 %d \n",*workid);*/
-      MPI_Testsome(pari_MPI_size-1, &(mt->req1[1]), &index_count, indices, MPI_STATUSES_IGNORE);
+      //pari_warn(warner,"testsome1 %d \n",*workid);
+      //MPI_Testsome(pari_MPI_size-1, &(mt->req1[1]), &index_count, indices, MPI_STATUSES_IGNORE);
+      MPI_Testsome(mt->max_n, &(mt->req1[1]), &index_count, indices, MPI_STATUSES_IGNORE);
       for(i = 0; i < index_count; i++)
 	{
-	  /*pari_warn(warner,"testsome1 finished %d \n",indices[i]);*/
+	  //pari_warn(warner,"testsome1 finished %d \n",indices[i]);
 	  if (mt->buf1size[indices[i]]) { 
-	    /*pari_warn(warner,"testsome1 free %x idx %d \n",mt->buf1[indices[i]], indices[i]); */
+	    pari_warn(warner,"testsome1 free %x idx %d \n",mt->buf1[indices[i]], indices[i]); 
 	    pari_free(mt->buf1[indices[i]]); mt->buf1size[indices[i]]= 0; }
 	}
       
-      /*pari_warn(warner,"testsome2 %d \n",*workid);*/
-      MPI_Testsome(pari_MPI_size-1, &(mt->req2[1]), &index_count, indices, MPI_STATUSES_IGNORE);
+      //pari_warn(warner,"testsome2 %d \n",*workid);
+      //MPI_Testsome(pari_MPI_size-1, &(mt->req2[1]), &index_count, indices, MPI_STATUSES_IGNORE);
+      MPI_Testsome(mt->max_n, &(mt->req2[1]), &index_count, indices, MPI_STATUSES_IGNORE);
       for(i = 0; i < index_count; i++)
 	{
-	  /*pari_warn(warner,"testsome2 finished %d \n",indices[i]); */
+	  //pari_warn(warner,"testsome2 finished %d \n",indices[i]); 
 	  if (mt->buf2size[indices[i]]) { 
-	    /*pari_warn(warner,"testsome2 free %x idx %d \n",mt->buf2[indices[i]], indices[i]); */
+	    //pari_warn(warner,"testsome2 free %x idx %d \n",mt->buf2[indices[i]], indices[i]); 
 	    pari_free(mt->buf2[indices[i]]); mt->buf2size[indices[i]]= 0; }
 	}
-      /*pari_warn(warner,"testsome3 %d \n",*workid);*/
+      //pari_warn(warner,"testsome3 %d \n",*workid);
     }
   
   done = recvany_GEN(&mt->source);
-  /*pari_warn(warner,"recv done for  %d \n",mt->source);*/
+  //pari_warn(warner,"recv done for  %d \n",mt->source);
   if (USE_ISEND)
     {
       MPI_Wait(&(mt->req1[mt->source]),MPI_STATUS_IGNORE);
@@ -677,12 +683,14 @@ mt_queue_reset(void)
 {
   struct mt_mstate *mt = pari_mt;
   long i;
+
+  //pari_warn(warner,"QUEUE RESET\n");
   
   // lolo debug
   for(  ;nbreq>0;  nbreq--) 
     {
       recvany_void(&mt->source);
-      /*pari_warn(warner,"%ld discarded threads (MPI) from %d",nbreq,mt->source);*/
+      //pari_warn(warner,"%ld discarded threads (MPI) from %d",nbreq,mt->source);
     }
 
   if (DEBUGLEVEL>0 && nbreq)
@@ -692,7 +700,7 @@ mt_queue_reset(void)
   
   for (i=1; i <= pari_MPI_size-1; i++)
     {
-      /*pari_warn(warner,"send worker off to %d\n",i);*/
+      //pari_warn(warner,"send worker off to %d\n",i);
       send_request(PMPI_worker_mode_off, i);
       if (USE_ISEND)
 	{
@@ -734,6 +742,7 @@ mt_queue_start_lim(struct pari_mt *pt, GEN worker, long lim)
     long mtparisizemax = GP_DATA->threadsizemax;
     long nn= pari_MPI_size; /* too big, but need real size of pool in reset function... */
     pari_mt = mt;
+    mt->max_n=n;
     mt->workid = (long*) pari_malloc(sizeof(long)*(n+1));
     mt->req1 = (MPI_Request*) pari_malloc(sizeof(MPI_Request)*(nn+1));
     mt->req2 = (MPI_Request*) pari_malloc(sizeof(MPI_Request)*(nn+1));
