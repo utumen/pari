@@ -54,8 +54,8 @@ PointPrint(P)=
 DivPrint(D,e=2)=
 {
 	my(v,P);
-	for(i=1,#D,
-		[v,P] = D[i];
+	for(i=1,#D~,
+		[P,v] = D[i,];
 		print1(v," * ");
 		if(type(P[1])=="t_VEC",
 			BranchPrint(P,e)

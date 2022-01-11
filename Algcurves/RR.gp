@@ -115,8 +115,8 @@ RiemannRoch(C,D)=
 	lf = polcoef(f,dy,y);
   mOO = vector(nOO);
 	D0 = [];
-  for(i=1,#D,
-    [nP,P] = D[i];
+  for(i=1,#D~,
+    [P,nP] = D[i,];
     \\ What kind of P?
     /*if(#P==1, \\ branch
       k = P[1];
@@ -309,12 +309,12 @@ FnDiv(C,f)=
 			if(v,
 				P = BranchOrigin(b[1]);
 				if(PtIsSing(C[1][2],P),
-					listput(D,[v,b[1..3]])
+					listput(D,[b[1..3],v])
 				,
-					listput(D,[v,P])
+					listput(D,[P,v])
 				)
 			)
 		)
 	);
-	vecsort(Vec(D),1,4);
+	matconcat(vecsort(Vec(D),2,4)~);
 }
