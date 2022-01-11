@@ -6509,6 +6509,11 @@ INLINE void    pari_err_TYPE2(const char *f, GEN x, GEN y);
 INLINE void    pari_err_VAR(const char *f, GEN x, GEN y);
 INLINE void    pari_err_ROOTS0(const char *f);
 
+/* plncrv.c */
+long TotalDegree(GEN F);
+GEN PolHomogenise(GEN f, GEN z, long D);
+GEN ZetaFromPointCount(GEN N, ulong p, ulong g);
+
 /* pic.c */
 void timers_printf(const char* msg1, const char* msg2, pari_timer* pCPU, pari_timer* pW);
 GEN matkerpadic(GEN A, GEN T, GEN pe, GEN p, long e);
@@ -6549,8 +6554,6 @@ GEN PicTorsPairing(GEN J, GEN FRparams, GEN W, GEN X);
 GEN PicLC(GEN J, GEN C, GEN W);
 GEN PlaneZeta(GEN f, ulong p);
 GEN SuperZeta(GEN f, ulong m, ulong p);
-long TotalDegree(GEN F);
-GEN PolHomogenise(GEN f, GEN z, long D);
 long PtIsOnPlaneCurve(GEN F, GEN P);
 long PtIsOnSuperellCurve(GEN f, ulong m, GEN P);
 long PtIsOnHyperellCurve(GEN F, GEN P);
