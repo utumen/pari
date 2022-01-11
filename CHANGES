@@ -19,6 +19,7 @@ BA  4- concat(t_LIST,t_LIST) was leaking memory                           [F75]
 BA  14- [X11] resizing a window could keep traces of previous drawing     [F87]
 BA  15- x->x+0x1 was not displayed correctly                              [F88]
     16- bnfinit(Q) was not using current precision [#2335]                [F89]
+    17- polresultant(t_POL with t_RFRAC coefs,...) -> internal errors     [F91]
 
 Done for version 2.13.3 (released 25/10/2021):
 [last column crossreferences current development release 2.14.0]
