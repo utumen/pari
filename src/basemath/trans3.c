@@ -1740,6 +1740,7 @@ czeta(GEN s0, long prec)
   ms = gneg(s);
   if (umuluu_le(nn, prec, 10000000))
   {
+    Ns = dirpowerssum0(utoipos(nn), ms, NULL, 0, 1, prec);
     incrprec(prec); /* one extra word of precision */
     Ns = vecpowug(nn, ms, prec);
     ns = gel(Ns,nn); setlg(Ns, nn);

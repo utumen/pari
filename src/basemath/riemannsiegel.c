@@ -163,7 +163,7 @@ RiemannSiegel(GEN s, long bitprec)
   if (!odd(N)) { S1 = gneg(S1); if (fl) S2 = gneg(S2); }
   if (fl < 0) { GEN S3 = S1; S1 = S2; S2 = S3; }
   if (!fl) S2 = S1;
-  return gprec_w(gadd(mkvec2(S1, S2), dirpowerssumquad_i(1, N, gneg(s), 1, prec - 1)), nbits2prec(bitprec));
+  return gprec_w(gadd(mkvec2(S1, S2), dirpowerssumfun(NULL, N, gneg(s), 1, 1, prec - 1)), nbits2prec(bitprec));
 }
 
 static GEN
@@ -392,7 +392,7 @@ RiemannSiegelchar(long D, GEN s, long WARN, long bitprec)
   }
   if (ct >= 7) pari_err(e_MISC, "unable to apply Riemann-Siegel in lfunRS");
   if (fl < 0) { GEN S3 = S1; S1 = S1N; S1N = S3; }
-  return gadd(mkvec2(S1, S1N), dirpowerssumquad_i(D, N, gneg(s), 1, precinit));
+  return gadd(mkvec2(S1, S1N), dirpowerssumfun(stoi(D), N, gneg(s), 1, 1, precinit));
 }
 
 static GEN
@@ -469,7 +469,7 @@ lfunsimple(long D, GEN s, long bitprec)
   GEN Nk = zetahurwitzinit(s, bitprec), S2, S1, a = gneg(s);
   long F = labs(D), prec = nbits2prec(bitprec);
   S2 = parsum(gen_1, utoipos(F), strtoclosure("_hurwitzS2_worker", 3, s, Nk, mkvecsmall2(D, prec)));
-  S1 = gel(dirpowerssumquad_i(D, F * Nk[1], a, 0, prec), 1);
+  S1 = gel(dirpowerssumfun(stoi(D), F * Nk[1], a, 0, 1, prec), 1);
   return gerepileupto(ltop, gsub(S1, gmul(gpow(stoi(F), a, prec), S2)));
 }
 
