@@ -69,15 +69,15 @@ LLLediv(C,d,p=10)=
 	for(k=1,#B1,
 		[i,j] = B1[k][1];
 		dB[k] = poldegree(B[i][2][j][3]);
-		print(B1[k][1]," deg ",dB[k]);
+		\\print(B1[k][1]," deg ",dB[k]);
 	);
 	D = LLLknap(dB,d,p);
 	for(i=1,#D,
 		d = List();
 		for(j=1,#dB,
-			if(D[i][j],listput(d,[D[i][j],B1[j]]))
+			if(D[i][j],listput(d,[B1[j],D[i][j]]))
 		);
-		D[i] = Vec(d);
+		D[i] = matconcat(Vec(d)~);
 	);
 	D;
 }
@@ -86,17 +86,18 @@ BDivSub(A,B)=
 {
 	my(C);
 	C = List();
-	for(i=1,#B,
-		for(j=1,#A,
-			if(B[i][2]==A[j][2],
-				A[j][1] -= B[i][1];
+	for(i=1,#B~,
+		for(j=1,#A~,
+			if(B[i,1]==A[j,1],
+				A[j,2] -= B[i,2];
 				next(2)
 			)
 		);
-		listput(C,[-B[i][1],B[i][2]])
+		listput(C,[B[i,1],-B[i,2]]~)
 	);
-	C = concat(A,Vec(C));
-	select(c->c[1],C);
+	C = matconcat([A~,Mat(C)]);
+	C =	select(c->c[2],Vec(C));
+	matconcat(C)~;
 }
 
 CrvPicRR(C)=
@@ -118,7 +119,7 @@ CrvPicRR(C)=
   print("Using d0=",d0);
   print("D0=",D0);
   D2 = D0;
-  for(i=1,#D2,D2[i][1]*=2); \\ 2*D0;
+  for(i=1,#D2~,D2[i,2]*=2); \\ 2*D0;
   print("E1=",E[1]);
   E[1] = BDivSub(D2,E[1]);
   print("2D0-E1=",E[1]);
