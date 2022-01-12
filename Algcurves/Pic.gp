@@ -143,3 +143,15 @@ CrvPic(C,p,a,e)=
 	Lp = CrvCharpoly(Cp);
 	picinit(f,[],g,d0,L,bad,p,a,e,Lp);
 }
+
+CrvPicTorsGalRep(C,l,p,e,Chi)=
+{
+  my(L,bad,d0,g,f,Cp,Lp,a);
+  [L,bad,d0,g] = CrvPicRR(C);
+  f = C[1][1];
+  Cp = CrvInit(Mod(f,p));
+  Lp = CrvCharpoly(Cp);
+	a = rootorder(Lp,l)[2];
+  J = picinit(f,[],g,d0,L,bad,p,a,e,Lp);
+	pictorsgalrep(J,l,Chi);
+}
