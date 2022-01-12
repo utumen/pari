@@ -1,0 +1,940 @@
+\documentclass[10pt]{article}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{comment}
+\long\def\proof#1{\removelastskip\vskip\baselineskip\relax\noindent{\it
+Proof\if!#1!\else\ \ignorespaces#1\fi.\ }\ignorespaces}
+\newcommand{\sump}{\sideset{}{'}\sum}
+\newcommand{\nullset}{\varnothing}
+\newcommand{\lgs}[2]{\mbox{$\left(\frac{#1}{#2}\right)$}}
+\newcommand{\leg}[2]{\mbox{$\left(\dfrac{#1}{#2}\right)$}}
+\newcommand{\isom}{\simeq}
+%\newcommand{\ov}[1]{\overline{\vphantom{T}#1}}
+\newcommand{\ov}{\overline}
+\newcommand{\Q}{{\mathbb Q}}
+\newcommand{\Z}{{\mathbb Z}}
+\newcommand{\R}{{\mathbb R}}
+\newcommand{\F}{{\mathbb F}}
+\newcommand{\C}{{\mathbb C}}
+\renewcommand{\P}{{\mathbb P}}
+\newcommand{\z}{\zeta}
+\renewcommand{\th}{\theta}
+\newcommand{\la}{\lambda}
+\newcommand{\om}{\omega}
+\newcommand{\Om}{\Omega}
+\newcommand{\D}{\Delta}
+\newcommand{\G}{\Gamma}
+\renewcommand{\a}{{\mathfrak a}}
+\renewcommand{\b}{{\mathfrak b}}
+\renewcommand{\c}{{\mathfrak c}}
+\newcommand{\f}{{\mathfrak f}}
+\newcommand{\al}{\alpha}
+\newcommand{\be}{\beta}
+\newcommand{\ga}{\gamma}
+\newcommand{\de}{\delta}
+\newcommand{\p}{{\mathfrak p}}
+\newcommand{\q}{{\mathfrak q}}
+\newcommand{\gd}{{\mathfrak d}}
+\newcommand{\Gd}{{\mathfrak D}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\E}{\mathcal E}
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\NO}{{\mathcal N}}
+\DeclareMathOperator{\N}{{\NO\!}}
+\DeclareMathOperator{\sign}{sign}
+\DeclareMathOperator{\asin}{asin}
+\DeclareMathOperator{\cotan}{cotan}
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\SL}{SL}
+\DeclareMathOperator{\PGL}{PGL}
+\DeclareMathOperator{\PSL}{PSL}
+\DeclareMathOperator{\lcm}{lcm}
+\DeclareMathOperator{\Ker}{Ker}
+\newcommand{\psmm}[4]{\left(\begin{smallmatrix}{#1}&{#2}\\{#3}&{#4}\end{smallmatrix}\right)}
+\newcommand{\g}{{\mathfrak g}}
+\newcommand{\T}{{\mathcal T}}
+\newcommand{\myproof}[1]{{\it Proof #1. \/}}
+\newcommand{\Proof}{{\it Proof. \/}}
+\newcommand{\squareforqed}{\hbox{\rlap{$\sqcap$}$\sqcup$}}
+\newcommand{\qed}{\ifmmode\squareforqed\else{\unskip\nobreak\hfil
+\penalty50\hskip1em\null\nobreak\hfil\squareforqed
+\parfillskip=0pt\finalhyphendemerits=0\endgraf}\fi}
+\newcommand{\eqed}{\hfil\hbox{}\parfillskip=0pt\finalhyphendemerits=0\endgraf}
+\newcommand{\fp}{\qed\removelastskip\vskip\baselineskip\relax}
+\renewcommand{\labelenumi}{\rm (\theenumi)}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{defprop}[theorem]{Definition and Proposition}
+\newcommand{\litem}{\par\noindent\dimen0=\parindent%
+    \advance\dimen0 by-4pt
+               \hangindent=\dimen0\ltextindent}
+\newcommand{\llitem}{\par\noindent
+               \hangindent=\parindent\ltextindent}
+\newcommand{\lljtem}{\par\noindent
+               \hangindent=\parindent\ltextjndent}
+\newcommand{\litemitem}{\par\noindent
+               \hangindent=2\parindent\ltextindent}
+\newcommand{\ltextindent}[1]{\hbox to \hangindent{#1\hss}\ignorespaces}
+\newcommand{\ltextjndent}[1]{\hbox to \hangindent{#1\hss}\ignorespaces\kern-1ex}
+\newcommand{\nli}{\newline\indent}
+\renewcommand{\pmod}[1]{\allowbreak\ ({\rm{mod}}\,\,#1)}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{remarks}[theorem]{Remarks}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{examples}[theorem]{Examples}
+
+
+\font\mytt=cmtt9 at 9.25pt
+
+\begin{document}
+\pagestyle{plain}
+
+\title{The Riemann--Siegel Formula for Dirichlet $L$-Functions}
+\author{Henri Cohen,\\
+Universit\'e de Bordeaux,\\
+LFANT, IMB, U.M.R. 5251 du C.N.R.S,\\
+351 Cours de la Lib\'eration,\\
+33405 TALENCE Cedex, FRANCE}
+
+\maketitle
+\begin{abstract}
+\end{abstract}
+
+\smallskip
+
+\section{Calculation of some Integrals}
+
+We copy Siegel verbatim, adding a few comments. As is customary at least
+since Riemann, the integration line $n\swarrow n+1$ means integration
+on the line $z=a-r e^{\pi i/4}$ from $r=-\infty$ to $+\infty$, where
+$a$ is any real number such that $n<a<n+1$. For this to make sense, the
+integrand must be holomorphic in the corresponding strip where $a$ varies
+in $]n,n+1[$.
+
+\begin{lemma} Let $q$ be a positive integer and $u\in\C$.
+  \begin{enumerate}\item If $q(1/2-u)\notin\Z$, we have
+  $$\dfrac{1}{2i}\int_{-1\swarrow0}e^{q\pi i(x-u)^2}\cotan(\pi x)\,dx
+    =\dfrac{e^{q\pi iu^2}}{1-e^{q\pi i(1-2u)}}+\sum_{k=1}^q\al_k\tan(\pi(u+k/q))$$
+    for suitable constants $\al_k$.
+  \item We have $\al_k=-\dfrac{i}{2q}e^{q\pi i(1/2+k/q)^2}$, and
+    $\al_k$ depends only on $k$ modulo $q$.
+  \item If $u=1/2-p/q+\eps$ with $p\in\Z$, $\eps\ne0$, and $|\eps|<1/q$,
+    we have
+    \begin{align*}
+      \dfrac{1}{2i}\int_{-1\swarrow0}e^{q\pi i(x-u)^2}\cotan(\pi x)\,dx&=\dfrac{e^{q\pi iu^2}}{1-e^{-2\pi iq\eps}}+\dfrac{i}{2q}e^{q\pi i(u-\eps)^2}\cotan(\pi\eps)\\
+      &\phantom{=}+\sum_{\substack{1\le k\le q\\k\not\equiv p\pmod{q}}}\al_k\tan(\pi(u+k/q))\;.\end{align*}
+  \item If $u=1/2-p/q$ with $p\in\Z$, we have
+  $$\dfrac{1}{2i}\int_{-1\swarrow0}e^{q\pi i(x-u)^2}\cotan(\pi x)\,dx
+    =e^{q\pi iu^2}(1/2+u)+\sum_{\substack{1\le k\le q\\k\not\equiv p\pmod{q}}}\al_k\tan(\pi(u+k/q))\;.$$
+  \end{enumerate}
+\end{lemma}
+
+\Proof (1). Denote by $J$ the left-hand side. Shifting the integral to the
+right we catch a pole at $x=0$ with residue $e^{q\pi iu^2}/\pi$, so
+\begin{align*}
+  J-e^{q\pi iu^2}&=\dfrac{1}{2i}\int_{0\swarrow1}e^{q\pi i(x-u)^2}\cotan(\pi x)\,dx=\dfrac{1}{2i}\int_{-1\swarrow0}e^{q\pi i(x+1-u)^2}\cotan(\pi x)\,dx\\
+  &=\dfrac{e^{q\pi i(1-2u)}}{2i}\int_{-1\swarrow0}e^{q\pi i(x-u)^2+2q\pi ix}\cotan(\pi x)\,dx\\
+  &=e^{q\pi i(1-2u)}\left(J+\dfrac{1}{2i}\int_{-1\swarrow0}e^{q\pi i(x-u)^2}(e^{2q\pi ix}-1)\cotan(\pi x)\,dx\right)\;.\end{align*}
+
+Now $\cotan(\pi x)=i (e^{2\pi i x}+1)/(e^{2\pi i x}-1)$, so if we set
+$Q=e^{2\pi i x}$ we have
+$$\dfrac{e^{2q\pi ix}-1}{2i}\cotan(\pi x)=\dfrac{Q+1}{2}\dfrac{Q^q-1}{Q-1}=\sum_{k=0}^q\be_kQ^k\;,$$
+with $\be_0=\be_q=1/2$ and $\be_k=1$ for $0<k<q$.
+Furthermore
+$$\int_{-1\swarrow0}e^{q\pi i(x-u)^2+2k\pi ix}\,dx=e^{-\pi ik^2/q+2k\pi iu}J'\;,\text{\quad with}$$
+\begin{align*}J'&=\int_{-1\swarrow0}e^{q\pi i(x-u+k/q)^2}\,dx=\int_{-1/2\swarrow1/2}e^{q\pi ix^2}\,dx\\
+    &=-e^{i\pi/4}\int_{-\infty}^\infty e^{q\pi i(-r\exp(i\pi/4))^2}\,dr=e^{-3i\pi/4}\int_{-\infty}^\infty e^{-q\pi r^2}\,dr=e^{-3i\pi/4}q^{-1/2}\;,\end{align*}
+which in particular is independent of $u$. We write
+$C=e^{-3\pi i/4}q^{-1/2}$, and setting $U=e^{\pi i(1-2u)}$ we have
+$$(1-U^q)J=e^{q\pi iu^2}+CU^q\sum_{k=0}^q\be_ke^{-\pi ik^2/q+2k\pi iu}=e^{q\pi iu^2}+\sum_{k=0}^q\be_k^*U^{q-k}$$
+with $$\be_k^*=(-1)^kCe^{-\pi ik^2/q}\be_k\;.$$
+Now by expanding into partial fractions and setting $\z_q=e^{2\pi i/q}$, we
+have formally
+$$\sum_{k=0}^q\be_k^*\dfrac{x^{q-k}}{1-x^q}=\al'_0+\sum_{k=1}^q\dfrac{\al'_k}{x-\z_q^k}=\al_0+i\sum_{k=1}^q\al_k\dfrac{x+\z_q^k}{x-\z_q^k}$$
+for suitable constants $\al'_k$ and $\al_k$. Setting $x=0$ gives
+$\be_q^*=\al_0-i\sum_{k=1}^q\al_k$, and setting $x=\infty$ gives
+$\be_0^*=\al_0+i\sum_{k=1}^q\al_k$. Now note that $\be_0^*=C\be_0=C/2$,
+while $\be_q^*=C(-1)^qe^{-\pi iq}\be_q=C/2$ once again, from which we deduce
+that $\al_0=0$.
+
+Since
+\begin{align*}\dfrac{U+\z_q^k}{U-\z_q^k}&=\dfrac{e^{-2\pi iu}-e^{2\pi ik/q}}{e^{-2\pi iu}+e^{2\pi ik/q}}\\
+  &=\dfrac{e^{-\pi i(u-k/q)}(e^{-\pi i(u+k/q)}-e^{\pi i(u+k/q)})}
+{e^{-\pi i(u-k/q)}(e^{-\pi i(u+k/q)}+e^{\pi i(u+k/q)})}=-i\tan(\pi(u+k/q))\;,\end{align*}
+it follows that
+$$\sum_{k=0}^q\be_k^*\dfrac{U^{q-k}}{1-U^q}=\sum_{k=1}^q\al_k\tan(\pi(u+k/q))\;,$$
+proving (1).
+
+\medskip
+
+(2). Multiplying by $x-\z_q^k$ and setting $x=\z_q^k$ in the defining equation
+for the $\al_k$, we deduce that
+$$\sum_{j=0}^q\be_j^*\z_q^{k(q-j)}(-1/(q\z_q^{k(q-1)}))=2i\z_q^k\al_k\;,$$
+in other words
+$$\al_k=\dfrac{i}{2q}\sum_{j=0}^q\be_j^*\z_q^{-kj}=\dfrac{Ci}{2q}\sum_{j=0}^qe^{-(i\pi/q)(j^2+2kj+qj)}\be_j\;.$$
+Since $q^2+2kq+q^2\equiv0\pmod{2q}$ and $\be_0=\be_q=1/2$, $\be_k=0$ for
+$0<k<q$, it follows that
+$$\al_k=\dfrac{Ci}{2q}\sum_{j\bmod q}e^{-\pi i/q(j(j+q+2k))}\;.$$
+Note that this makes sense, since
+$$(j+q)(j+q+q+2k)-j(j+q+2k)=q(j+2q+2k)+jq=2q(j+q+k)\equiv0\pmod{2q}\;.$$
+The above sum is essentially a Gauss sum. To compute it, we choose
+$u=1/2+n/q$ in the formula giving $(1-U^q)J$: we have $1-2u=-2n/q$,
+so $U=e^{-2\pi i n/q}$ hence the left-hand side vanishes.
+Since $-\pi iq^2/q+2q\pi iu=\pi i (-q+q+2n)$, we can again group the terms
+$k=0$ and $k=q$ and it follows that
+$$-e^{q\pi i(1/2+n/q)^2}=C\sum_{k\bmod q}e^{-\pi i/q(k+q+2n)}\;,$$
+which is exactly our desired Gauss sum. We deduce that
+$$\al_k=-\dfrac{i}{2q}e^{q\pi i(1/2+k/q)^2}\;.$$
+Note that for $j\in\Z$ we have
+\begin{align*}q((1/2+k/q+j)^2-(1/2+k/q)^2)&=q(j^2+j(1+2k/q))=j(qj+q+2k)\\
+  &=2kj+qj(j+1)\equiv0\pmod{2}\;,\end{align*}
+so $\al_k$ depends only on $k$ modulo $q$, proving (2).
+
+\medskip
+
+(3) If we replace $u$ by $1/2-p/q+\eps$ in the formula of (1), we
+obtain the desired formula with $e^{q\pi i(1/2+k/q)^2}$ (with
+$k\equiv p\pmod q$) as a factor of the cotangent, but since by (2) $\al_k$
+depends only on $k$ modulo $q$ this is $e^{q\pi i(1/2+p/q)^2}$, and we have
+trivially $q((1/2+p/q)^2-(1/2-p/q)^2)=2p\equiv0\pmod{2}$, proving (3).
+
+\medskip
+
+(4) We now make $\eps\to0$ in the formula of (3): setting $u_0=1/2-p/q$,
+we have
+$$\dfrac{e^{q\pi iu^2}}{1-e^{-2\pi iq\eps}}=\dfrac{e^{q\pi iu_0^2}}{2\pi iq\eps}(1+2q\pi iu_0\eps+O(\eps^2))(1-\pi iq\eps+O(\eps^2))
+=\dfrac{e^{q\pi iu_0^2}}{2\pi iq\eps}+(1/2+u_0)\;,$$
+while $\cotan(\pi\eps)=1/(\pi\eps)+O(\eps)$, so the result follows.\fp
+
+For future reference, note that the following standard evaluation of
+quadratic Gauss sums also follows from the above proof:
+
+\begin{lemma}\label{lem9} If $n-q$ is even we have
+  $$\sum_{k=1}^qe^{-\pi ik^2/q+\pi ikn/q}=e^{(\pi i/4)(n^2/q-1)}q^{1/2}\;.$$
+\end{lemma}
+
+\Proof This is more or less the same proof as that of (2). In the formula
+given in (1) for $(1-U^q)J$, choose $u=n/(2q)$, so that $U=e^{\pi i(1-n/q)}$,
+and since $n-q$ is even we have $U^q=1$, hence using periodicity and the
+values of $\be_k$, we have
+$$C\sum_{k=1}^qe^{-\pi ik^2/q+\pi ikn/q}=-e^{(\pi i/4)n^2/q}\;,$$
+so replacing $C$ by its value $e^{-3\pi i/4}q^{-1/2}=-e^{\pi i/4}q^{-1/2}$
+proves the lemma.\fp
+
+\section{Study of the Function $W(x)$}
+
+From now on, $\chi$ will be a primitive Dirichlet character modulo $m$,
+and $e=(1-\chi(-1))/2$ is $0$ if $\chi$ is even and $1$ if $\chi$ is odd.
+
+\begin{definition}
+We define
+$$W(x)=\dfrac{\pi}{2m}\sum_{n\bmod{2m}}\chi(n)e^{-\pi in^2/m}\cotan(\pi(x-n)/(2m))\;.$$
+\end{definition}
+
+\begin{lemma}\begin{enumerate}
+  \item We have $e^{-\pi i(n+m)^2/m}=(-1)^me^{-\pi in^2/m}$.
+  \item The above definition makes sense.
+  \item We have $W(x+m)=(-1)^mW(x)$, and more generally if $m\mid N$ we
+    have $W(x+N)=(-1)^NW(x)$.
+  \item We have $W(-x)=-\chi(-1)W(x)$.
+\end{enumerate}\end{lemma}
+
+\Proof Indeed, we have trivially
+$$e^{-\pi i(n+m)^2/m}=e^{-\pi in^2/m}e^{-\pi i(2n+m)}=(-1)^me^{-\pi in^2/m}\;,$$
+showing that the definition makes sense. Changing
+$x$ into $x+m$ amount to changing $n$ into $n-m$, so using (1) we obtain
+$W(x+m)=(-1)^mW(x)$ and the more general result of (2). Finally, changing
+$x$ into $-x$ transforms $\cotan(\pi(x-n)/(2m))$ into
+$-\cotan(\pi(x-(-n))/(2m))$, and $\chi(-n)=\chi(-1)\chi(n)$, proving (3).\fp
+
+\begin{lemma} The set poles of $W(x)$ is $\Z$, all the poles are simple,
+  and the residue of $W(x)$ at $x=k\in\Z$ is equal to $\chi(k)e^{-\pi ik^2/m}$.
+\end{lemma}
+
+\Proof The poles occur when $x-n=2mj$ for some integer $j$, so $x=k\in\Z$,
+and since one can write uniquely $k=2mj+n$ with $n$ modulo $2m$ the pole is
+simple, and since for $x=n+2mj+\eps$ we have
+$\cotan(\pi(x-n)/(2m))=\cotan(\pi\eps/(2m))\sim (2m/\pi)/\eps$, the
+residue is equal to $\chi(n)e^{-\pi n^2/m}$.\fp
+
+\begin{proposition} Define $f(y)=\cotan(y)$ if $m$ is even and
+  $f(y)=1/\sin(y)$ if $m$ is odd. We have
+  $$W(x)=\dfrac{\pi}{m}\sum_{n\bmod m}\chi(n)e^{-\pi in^2/m}f(\pi(x-n)/m)\;.$$
+\end{proposition}
+
+\Proof We have
+$$W(x)=\dfrac{\pi}{2m}\sum_{n\bmod m}\chi(n)e^{-\pi in^2/m}C(n,x)$$
+with
+$$C(n,x)=\cotan(\pi(x-n)/(2m))+(-1)^m\cotan(\pi(x-n-m)/(2m))\;.$$
+To simplify notation, set $y=\pi(x-n)/m$. Thus
+$$C(n,x)=\cotan(y/2)+(-1)^m\cotan(y/2-\pi/2)=\cotan(y/2)+(-1)^{m-1}\tan(y/2)\;.$$
+If $m$ is even, we thus have
+$$C(n,x)=\cos(y/2)/\sin(y/2)-\sin(y/2)/\cos(y/2)=2\cos(y)/\sin(y)=2\cotan(y)\;,$$
+while if $m$ is odd we have
+$$C(n,x)=\cos(y/2)/\sin(y/2)+\sin(y/2)/\cos(y/2)=2/\sin(y)\;,$$
+proving the proposition.\fp
+
+Note that the above expression still makes sense: changing $n$ into $n+m$
+multiplies the exponential by $(-1)^m$ and $y$ into $y-\pi$, so $f(y)$
+is invariant when $m$ is even and changes sign when $m$ is odd.
+
+\begin{corollary} If $\chi$ is the trivial character, we have
+  $$W(x)=\dfrac{\pi}{\sin(\pi x)}=\dfrac{2\pi i}{e^{\pi ix}-e^{-\pi ix}}\;.$$
+\end{corollary}
+
+\section{Computation of Integrals Involving $W(x)$}
+
+\begin{theorem}\label{thm1}
+  \begin{enumerate} If $u\notin\Z$ we have
+  \item $$\int_{0\swarrow1}e^{\pi i/m(x-u)^2}W(x)\,dx=\dfrac{2\pi ie^{\pi iu^2/m}}{1-e^{-2\pi iu}}\sum_{n=1}^m\chi(n)e^{-2\pi inu/m}-\chi(-1)\tau(\chi)\ov{W(\ov{u})}\;.$$
+  \item If $u=p+\eps$ with $p\in\Z$, $\eps\ne0$, and $|\eps|<1$, we have
+    \begin{align*}\int_{0\swarrow1}&e^{\pi i/m(x-u)^2}W(x)\,dx=\dfrac{2\pi ie^{\pi iu^2/m}}{1-e^{-2\pi i\eps}}\sum_{n=1}^m\chi(n)e^{-2\pi inu/m}\\
+      &\phantom{=}-\dfrac{\chi(-1)\tau(\chi)\pi}{2m}\ov{\chi(p)}e^{\pi ip^2/m}\cotan(\pi\eps/(2m))-\chi(-1)\tau(\chi)\ov{W_{\ne p}(\ov{u})}\;,\end{align*}
+    where $W_{\ne p}$ means that we exclude $n\equiv p\pmod{2m}$ in the sum
+    defining $W$.
+  \item If $u=p\in\Z$ we have
+    \begin{align*}\int_{0\swarrow1}e^{\pi i/m(x-u)^2}W(x)\,dx&=\dfrac{2\pi ie^{\pi ip^2/m}}{m}\sum_{n=1}^m(m/2+p-n)\chi(n)e^{-2\pi inp/m}\\
+      &\phantom{=}-\chi(-1)\tau(\chi)\ov{W_{\ne p}(p)}\;.\end{align*}
+  \end{enumerate}
+\end{theorem}
+
+(1). We apply the lemma with $q=4m$, replace $(x,u)$ by
+$((x-n)/(2m),(u-n)/(2m))$, multiply by $2\pi i\chi(n)e^{-\pi in^2/m}$, and sum
+over $n$ from $1$ to $2m$. Since we can choose any $c\in]-1,0[$ as abcissa
+of integration on $-1\swarrow0$, if we choose for each $n$ a
+$c=c_n\in]-n/2m,-(n-1)/(2m)[$, we have $2mc_n+n\in ]0,1[$, so the path of
+integration can be chosen to be $0\swarrow1$ for any $n\in[1,2m]$, we have
+$d(x-n)/(2m)=dx/(2m)$, $q(1-2u)$ becomes $4m-4(u-n)\equiv-4u\pmod{2}$, so
+\begin{align*}\int_{0\swarrow1}&e^{(\pi i/m)(x-u)^2}W(x)\,dx=\dfrac{2\pi i}{1-e^{-4\pi iu}}\sum_{n=1}^{2m}\chi(n)e^{(\pi i/m)((u-n)^2-n^2)}\\
+  &\phantom{=}+2\pi i\sum_{n=1}^{2m}\chi(n)e^{-\pi in^2/m}\sum_{k\bmod {4m}}\al_k\tan((\pi/(2m))(u-n+k/2))\;.\end{align*}
+Now
+\begin{align*}\sum_{n=1}^{2m}\chi(n)e^{(\pi i/m)((u-n)^2-n^2)}&=
+e^{\pi iu^2/m}\sum_{n=1}^{2m}\chi(n)e^{-2\pi inu/m}\\
+&=e^{\pi iu^2/m}\sum_{n=1}^{m}\chi(n)e^{-2\pi inu/m}(1+e^{-2\pi iu})\;,\end{align*}
+so the first term becomes
+$$\dfrac{2\pi ie^{\pi iu^2/m}}{1-e^{-2\pi iu}}\sum_{n=1}^m\chi(n)e^{-2\pi inu/m}\;,$$
+as desired.
+
+\smallskip
+
+The second term $T$ could be treated using the explicit values of $\al_k$
+obtained above, but it is simpler to follow Siegel and reason as follows:
+since $\tan((\pi/(2m))(u-n+k/2))=-\cotan((\pi/(2m))(u-K/2))$ with
+$K=2m+2n+k$, we can write $T=\sum_{K\bmod{4m}}\la_K\cotan((\pi/2m)(u-K/2))$
+for suitable constants $\la_k$. Thus,
+\begin{align*}\int_{0\swarrow1}e^{(\pi i/m)(x-u)^2}W(x)\,dx&=\dfrac{2\pi ie^{\pi iu^2/m}}{1-e^{-2\pi iu}}\sum_{n=1}^m\chi(n)e^{-2\pi inu/m}\\
+  &\phantom{=}+\sum_{K\bmod{4m}}\la_K\cotan((\pi/2m)(u-K/2))\;.\end{align*}
+The left-hand side has no pole. Thus taking $u\to K/2$, the second term has
+a simple pole with residue $(2m/\pi)\la_K$, while the first has no pole if
+$K$ is odd (hence $\la_K=0$ in that case) and if $K=2k$ is even, a simple pole
+which therefore must have opposite residue. We deduce that
+$$(2m/\pi)\la_{2k}=-e^{\pi ik^2/m}\sum_{n=1}^m\chi(n)e^{-2\pi ink/m}=-e^{\pi ik^2/m}\ov{\chi}(-k)\tau(\chi)$$
+since $\chi$ is a primitive character modulo $m$. It follows that
+$$T=-\dfrac{\pi}{2m}\chi(-1)\tau(\chi)\sum_{k\bmod{2m}}\ov{\chi}(k)e^{\pi ik^2/m}\cotan((\pi/2m)(u-k))=-\chi(-1)\tau(\chi)\ov{W(\ov{u})}\;,$$
+proving (1).
+
+\medskip
+
+(2) is immediate by simple replacement, and (3) by computing the Taylor
+expansion to order $1$ and setting $\eps=0$, as we did above.\fp
+
+\begin{theorem}\label{thm2}
+  Define $\ga_k=0$ if $k-m$ is odd, and if $k-m$ is even define
+  $$\ga_k=\dfrac{i}{8m}e^{\pi ik^2/(8m)}\sum_{n=1}^m\chi(n)e^{\pi in(n-k)/m}\;.$$
+  Let $N$ be an integer such that $m\mid N$.
+  \begin{enumerate}
+  \item If $u\ne(2p+m)/4$ with $p\in\Z$, we have
+    \begin{align*}\dfrac{1}{2\pi i}&\int_{N\swarrow N+1}e^{(2\pi i/m)(x-u)^2}W(x)\,dx=\\
+      &\phantom{=}\dfrac{(-1)^N}{1-(-1)^me^{-4\pi iu}}\sum_{n=1}^m\chi(n)e^{(2\pi i/m)((u-N-n)^2-n^2/2)}\\
+      &\phantom{=}+\sum_{k=1}^{8m}\ga_k\cotan((\pi/(2m))(u-k/4))\;.\end{align*}
+  \item Define $\delta_k(x)=0$ if $k\not\equiv m\pmod2$ and otherwise
+    $$\delta_k(x)=\begin{cases}&2/\sin((\pi/m)x)+(-1)^{(k-m)/2}2/\cos((\pi/m)x)\text{ if $2\nmid m$\;,}\\
+    &4\cotan((2\pi/m)x)\text{ if $2\mid m$ and $k\equiv m\pmod4$\;,}\\
+    &4/\sin((2\pi/m)x)\text{ if $2\mid m$ and $k\not\equiv m\pmod4$.}
+    \end{cases}$$
+    We have
+    $$\sum_{k\bmod{8m}}\ga_k\cotan((\pi/(2m))(u-k/4))=\sum_{\substack{k\bmod{2m}\\k\equiv m\pmod2}}\ga_k\delta_k(u-k/4)\;.$$
+  \item If $u=(2p+m)/4+\eps$ with $p\in\Z$, $\eps\ne0$, and $|\eps|<1/2$, we
+    have
+    \begin{align*}\dfrac{1}{2\pi i}&\int_{N\swarrow N+1}e^{(2\pi i/m)(x-u)^2}W(x)\,dx=\\
+      &\phantom{=}\dfrac{(-1)^N}{1-e^{-4\pi i\eps}}\sum_{n=1}^m\chi(n)e^{(2\pi i/m)((u-N-n)^2-n^2/2)}\\
+      &\phantom{=}+\ga_{2p+m}\delta_{2p+m}(\eps)+\sum_{\substack{k\bmod{2m}\\k\equiv m\pmod2\\k\not\equiv2p+m\pmod{2m}}}\ga_k\delta_k(u-k/4)\;.\end{align*}
+  \item If $u=(2p+m)/4$ with $p\in\Z$, we have
+    \begin{align*}&\dfrac{1}{2\pi i}\int_{N\swarrow N+1}e^{(2\pi i/m)(x-u)^2}W(x)\,dx=\dfrac{e^{\pi i(2p+m)^2/(8m)}}{4m}\cdot\\
+      &\phantom{=}\cdot\sum_{n=1}^m\chi(n)e^{(\pi i/m)n(n-(2p+m))}(2p+3m-4N-4n+\delta_{m,odd}(-1)^pi)\\
+      &\phantom{=}+\sum_{\substack{k\bmod{2m}\\k\equiv m\pmod2\\k\not\equiv2p+m\pmod{2m}}}\ga_k\delta_k((2p+m-k)/4)\;,\end{align*}
+    where $\delta_{m,odd}=1$ if $m$ is odd and $0$ of $m$ is even.
+  \end{enumerate}
+\end{theorem}
+
+\Proof (1). Here we apply the lemma with $q=8m$, replace $(x,u)$ by
+$((x-n)/(2m),(u-n-N)/(2m))$, multiply by $\chi(n)e^{-\pi in^2/m}$, and
+sum over $n$ from $n=1$ to $2m$. Similarly to (1) we obtain
+\begin{align*}\dfrac{1}{2\pi i}&\int_{0\swarrow1}e^{(2\pi i/m)(x+N-u)^2}W(x)\,dx=\dfrac{1}{1-e^{-8\pi iu}}\sum_{n=1}^{2m}\chi(n)e^{-\pi in^2/m+(2\pi i/m)(u-n-N)^2}\\
+    &\phantom{=}+\sum_{n=1}^{2m}\chi(n)e^{-\pi in^2/m}\sum_{k=1}^{8m}\al_k\tan((\pi/(2m))(u-n-N+k/4))\;.\end{align*}
+Since $m\mid N$ we have
+$$-n^2/2+(u-n-N)^2\equiv(u-N)^2+n^2/2-2n(u-N)\equiv(u-N)^2+n^2/2-2nu\pmod{m}\;,$$
+hence the first sum $S_1$ is equal to
+$$S_1=e^{(2\pi i/m)(u-N)^2}\sum_{n=1}^m\chi(n)e^{\pi in^2/m-(4\pi in/m)u}
+(1+e^{\pi im-4\pi iu})\;,$$
+hence as in Theorem \ref{thm1},
+\begin{align*}\dfrac{1}{2\pi i}&\int_{0\swarrow1}e^{(2\pi i/m)(x+N-u)^2}W(x)\,dx=
+  \dfrac{e^{(2\pi i/m)(u-N)^2}}{1-(-1)^me^{-4\pi iu}}\sum_{n=1}^m\chi(n)e^{\pi in^2/m-(4\pi in/m)u}\\
+  &\phantom{=}+\sum_{k=1}^{8m}\ga_k^*\cotan((\pi/(2m))(u-k/4))\end{align*}
+for suitable constants $\ga_k^*$. As before, instead of expressing them
+as linear combinations of the $\al_k$ we look at the polar parts, making
+$u\to k/4$, and we find that $\ga_k^*=0$ if $k-m$ is odd, while if
+$k-m$ is even,
+$$\ga_k^*=\dfrac{i}{8m}e^{(2\pi i/m)(k/4-N)^2}\sum_{n=1}^m\chi(n)e^{\pi in^2/m-\pi ink/m}\;.$$
+Since $m\mid N$ and $k\equiv m\pmod2$ we have
+$$(2\pi i/m)(k/4-N)^2=\pi i k^2/(8m)-\pi ikN/m+2\pi i N^2/m\equiv\pi ik^2/(8m)-\pi iN\pmod{2\pi i}\;,$$
+hence
+$$\ga_k^*=\dfrac{(-1)^Ni}{8m}e^{\pi ik^2/(8m)}\sum_{n=1}^m\chi(n)e^{\pi in^2/m-\pi ink/m}=(-1)^N\ga_k\;.$$
+Changing $x$ into $x-N$ and using $W(x+N)=(-1)^NW(x)$ when $m\mid N$ proves
+(1).
+
+\medskip
+
+(2) and (3). The Gauss sum defining $\ga_k$ is clearly invariant when $k$ is
+changed into $k+2m$, so we immediately check that
+$\ga_{k+2jm}=(-1)^{e(j)}\ga_k$ with $e(0)=0$, $e(1)=(k+m)/2$, $e(2)=k$,
+and $e(3)=(m-k)/2$, hence grouping together terms $k+2jm$ with $j=0$, $1$, $2$,
+and $3$, a case by case examination proves (2), and (3) immediately follows.
+
+\medskip
+
+(4). We make $\eps\to0$ in the formula of (3), and a tedious computation
+gives the result.\fp
+
+\begin{comment}
+$1/(1-e^{-4\pi i\eps})=(1/(4\pi i\eps))(1+2\pi i\eps)$
+$e^{(2\pi i/m)(((2p+m)/4-N-n+\eps)^2-n^2/2)}
+=e^{(2\pi i/m)(((2p+m)/4-N-n)^2-n^2/2)}(1+(2\pi i/m)((2p+m)/2-2N-2n)\eps)
+(-1)^Ne^{(2\pi i/m)(((2p+m)/4-n)^2-n^2/2)}(1+(2\pi i/m)((2p+3m)/2-2N-2n)\eps)
+
+(1/(4\pi i\eps))\sum_n\chi(n)e^{(2\pi i/m)(((2p+m)/4-n)^2-n^2/2)}(1+(2\pi i/m)((2p+3m)/2-2N-2n)\eps)
++((2m/\pi)/\eps+{0 m even, 2(-1)^{(k-m)/2} m odd})*
+i/(8m)e^{\pi i(2p+m)^2/(8m)}\sum_n\chi(n)e^{(\pi i/m)n(n-(2p+m))}
+
+remains:
+
+(1/(2m))*\sum_n\chi(n)e^{(2\pi i/m)(((2p+m)/4-n)^2-n^2/2)}((2p+3m)/2-2N-2n)+0 m even,
+2i(-1)^{(k-m)/2}/(8m)e^{\pi i(2p+m)^2/(8m)}\sum_n\chi(n)e^{(\pi i/m)n(n-(2p+m))}
+
+(1/(2m))*e^{\pi i(2p+m)^2/(8m)}\sum_n\chi(n)e^{(\pi i/m)n(n-(2p+m))}
+((2p+3m)/2-2N-2n+i(-1)^{(k-m)/2}/2 if m odd)
+\end{comment}
+
+\begin{corollary} Assume that $\chi$ is the trivial character, so that
+  $W(x)=\pi/\sin(\pi x)$.
+  \begin{enumerate}\item We have
+    $$\ga_k=\dfrac{e^{5\pi i/8}}{8}\leg{8}{k}\;.$$
+  \item If $u\ne (2p+1)/4$ with $p\in\Z$, we have
+    $$\dfrac{1}{2\pi i}\int_{N\swarrow N+1}e^{2\pi i(x-u)^2}W(x)\,dx
+    =\dfrac{(-1)^{N-1}e^{2\pi i(u-N-1)^2}}{1+e^{-4\pi iu}}+\dfrac{\sqrt{2}}{4}e^{-3\pi i/8}\dfrac{\tan(2\pi u)}{\cos(\pi u)}\;.$$
+  \item If $u=(2p+1)/4+\eps$ with $p\in\Z$, $\eps\ne0$, and $|\eps|<1/2$,
+    we have
+\begin{align*}\dfrac{1}{2\pi i}\int_{N\swarrow N+1}e^{2\pi i(x-u)^2}W(x)\,dx
+    &=\dfrac{(-1)^{N-1}e^{2\pi i(u-N-1)^2}}{1-e^{-4\pi i\eps}}\\
+&\phantom{=}+(-1)^{p(p+1)/2}\dfrac{e^{5\pi i/8}}{4}\left(\dfrac{1}{\sin(\pi\eps)}+\dfrac{(-1)^p}{\cos(\pi\eps)}\right)\;.\end{align*}
+  \item If $u=(2p+1)/4$ with $a\in\Z$, we have
+    $$\dfrac{1}{2\pi i}\int_{N\swarrow N+1}e^{2\pi i(x-u)^2}W(x)\,dx
+    =(-1)^{p(p+1)/2}\dfrac{e^{\pi i/8}}{4}(2p-1-4N+(-1)^pi)\;.$$
+\end{enumerate}\end{corollary}
+
+\Proof Immediate by specialization.\fp
+
+
+Note the following lemma:
+\begin{lemma} If $\ga_k$ is as in the theorem, we have
+  $$\chi(-1)\tau(\chi)\ov{\ga_k}=-e^{-\pi i/4}m^{1/2}\ga_k\;.$$
+\end{lemma}
+
+\Proof Since $\ga_k=0$ when $k-m$ is odd, we may assume that $k-m$ is even.
+Since $\chi$ is a primitive character, we have
+$$\sum_{n\bmod m}\chi(n)e^{-2\pi inj/m}=\chi(-1)\tau(\chi)\ov{\chi(j)}\;,$$
+hence applying Lemma \ref{lem9}, we have
+\begin{align*}8mi\chi(-1)\tau(\chi)e^{\pi ik^2/(8m)}\ov{\ga_k}
+  &=\sum_{j,n=1}^m\chi(n)e^{-2\pi inj/m-\pi ij^2/m+\pi ijk/m}\\
+  &=\sum_{n=1}^m\chi(n)e^{\pi in^2/m-\pi ikn/m}\sum_{j=1}^me^{-\pi i(n+j)^2/m+\pi ik(n+j)/m}\;.\end{align*}
+Now since $k-m$ is even, it is immediate to check that the expression
+$e^{-\pi ij^2/m+\pi ikj/m}$ depends only on $j$ modulo $m$, so in the last sum
+we may replace $n+j$ by $j$, and applying Lemma \ref{lem9} we deduce that
+$$8mi\chi(-1)\tau(\chi)e^{\pi ik^2/(8m)}\ov{\ga_k}=-8mie^{-\pi ik^2/(8m)}\ga_ke^{(\pi i/4)(k^2/m-1)}m^{1/2}\;,$$
+  proving the lemma.\fp
+
+\section{The Riemann--Siegel Theorem}
+
+Recall that $e=0$ or $1$ according to whether $\chi$ is even or odd.
+
+\begin{theorem}[Riemann, Siegel] Let $w(\chi)=\tau(\chi)/(i^em^{1/2})$ be
+  the root number. We have
+\begin{align*}L(\chi,s)&=R(\chi,s)+w(\chi)\psi(s)\ov{R(\chi,1-\ov{s})}\;,\text{\quad where}\\
+  R(\chi,s)&=\dfrac{1}{2\pi i}\int_{0\swarrow1}e^{\pi ix^2/m}x^{-s}W(x)\,dx\;,\text{\quad and}\\
+  \psi(s)&=\dfrac{\ga(1-s)}{\ga(s)}\text{\quad with\quad}
+  \ga(s)=(m/\pi)^{s/2}\G((s+e)/2)\;.\end{align*}
+\end{theorem}
+
+\Proof Denote by $L$ the half line going from $0$ to $\infty$ with slope
+$-\pi/4$. If $x=r(1-i)\in L$ with $r\ge0$, we have
+$-2\pi ix=2\pi r(-1-i)$, hence $\exp(-2\pi ix)$ tends exponentially fast
+to $0$ as $r\to+\infty$, and its modulus is always strictly less than $1$
+when $r>0$, which justifies the following computations. In addition,
+$-\pi ix^2=-\pi i r^2(-2i)=-2\pi r^2$, which also tends exponentially to $0$.
+
+Let $s\in\C$ with $\Re(s)>1$. First, we have
+\begin{align*}\int_L\dfrac{t^{s-1}}{1-e^{-2\pi it}}&\sum_{n=1}^m\chi(n)e^{-2\pi int/m}\,dt=\int_Lt^{s-1}\sum_{n=1}^\infty\chi(n)e^{-2\pi int/m}\,dt\\
+  &=\G(s)\sum_{n=1}^\infty\chi(n)(2\pi in/m)^{-s}=(m/(2\pi))^se^{-\pi is/2}\G(s)L(\chi,s)\;.\end{align*}
+
+On the other hand,
+\begin{align*}\dfrac{1}{2\pi i}\int_Lt^{s-1}&\int_{0\swarrow1}e^{(\pi i/m)(x^2-2tx)}W(x)\,dx\,dt\\
+  &=(m/(2\pi))^se^{-\pi is/2}\G(s)\dfrac{1}{2\pi i}\int_{0\swarrow1}e^{\pi ix^2/m}x^{-s}W(x)\,dx\\
+  &=(m/(2\pi))^se^{-\pi is/2}\G(s)R(\chi,s)\;.\end{align*}
+
+Thus, using Theorem \ref{thm1}, we have
+\begin{align*}(m/(2\pi))^se^{-\pi is/2}\G(s)(L(\chi,s)-R(\chi,s))&=\chi(-1)\tau(\chi)\dfrac{1}{2\pi i}\int_Lt^{s-1}e^{-\pi it^2/m}\ov{W(\ov{t})}\,dt\\
+  &=\chi(-1)\tau(\chi)J\;,\end{align*}
+say. Now if $L'$ is the line symmetrical to $L$ with respect to the origin,
+using the expression for $W(-x)$ and changing $t$ into $-t$ we have
+$$\dfrac{1}{2\pi i}\int_{L'}t^{s-1}e^{-\pi it^2/m}\ov{W(\ov{t})}\,dt
+=\chi(-1)e^{\pi is}\dfrac{1}{2\pi i}\int_{L'}t^{s-1}e^{-\pi it^2/m}\ov{W(\ov{t})}\,dt=-\chi(-1)e^{\pi is}J\;,$$
+hence since here the integrand is regular we can shift the line of integration
+and obtain
+$$\dfrac{1}{2\pi i}\int_{0\nwarrow1}=\dfrac{1}{2\pi i}\left(\int_L'-\int_{L}\right)=-J-\chi(-1)e^{\pi is}J\;,$$
+so
+\begin{align*}(m/(2\pi))^se^{-\pi is/2}&\G(s)(L(\chi,s)-R(\chi,s))=\\
+  &\phantom{=}-\dfrac{\chi(-1)\tau(\chi)}{1+\chi(-1)e^{\pi is}}\dfrac{1}{2\pi}\int_{0\nwarrow1}t^{s-1}e^{-\pi it^2/m}\ov{W(\ov{t})}\,dt\\
+  &=\dfrac{\chi(-1)\tau(\chi)}{1+\chi(-1)e^{\pi is}}\ov{R(\chi,1-\ov{s})}\;.\end{align*}
+
+Now a small computation using the reflection and duplication formulas of the
+gamma function shows that
+$$2^se^{\pi s/2}\G((s+e)/2)/\G(s)=\pi^{-1/2}i^e(1+\chi(-1)e^{\pi is})\G((1-s+e)/2)\;,$$
+and the theorem follows immediately.\fp
+
+\section{Computation of $R(\chi,s)$}
+
+To compute $R(\chi,s)$, we push the line of integration to the right to
+some integer $N$. Using the above residue calculation, it is clear
+that for any integer $N$ we have
+$$R(\chi,s)=\sum_{k=1}^N\dfrac{\chi(k)}{k^s}+\dfrac{1}{2\pi i}\int_{N\swarrow N+1}e^{\pi ix^2/m}x^{-s}W(x)\,dx\;.$$
+We will set
+$$a=(t/(2\pi m))^{1/2}\text{\quad and\quad}N=m\lfloor a\rceil\;,$$
+so that $|N/m-a|\le/1/2$. Setting $z=x/m-a$, so $x=m(a+z)$ we thus have
+\begin{align*}
+  x^{-s}e^{\pi ix^2/m}&=\exp(-s(\log(m)+\log(a)+\log(1+z/a))+\pi im(z^2+2az+a^2))\\
+  &=\exp(-s(\log(m)+\log(a))+\pi ima^2)\exp(\pi imz^2+2\pi imaz-s\log(1+z/a))\;.\end{align*}
+We thus have the following:
+\begin{corollary} Set
+$$G(a,z)=\exp(-s\log(1+z/a)+2\pi imaz-\pi imz^2)\;.$$
+  \begin{enumerate}\item We have
+\begin{align*}R(\chi,s)&=\sum_{k=1}^N\dfrac{\chi(k)}{k^s}+\left(\dfrac{mt}{2\pi}\right)^{-\sigma/2}\exp\left(-i\left(\dfrac{t}{2}\log\dfrac{mt}{2\pi}-\dfrac{t}{2}\right)\right) S\;,\text{\quad where}\\
+  S&=\dfrac{1}{2\pi i}\int_{N\swarrow N+1}e^{2\pi im(x/m-a)^2}W(x)G(a,x/m-a)\,dx\;.\end{align*}
+\item We have the following convergent expansion, valid for $|z|<a$:
+  $$G(a,z)=\exp\left(-\sigma\dfrac{z}{a}+\sigma\dfrac{z^2}{2a^2}+(\sigma+2\pi ima^2)\sum_{j\ge3}(-1)^j\dfrac{z^j}{ja^j}\right)\;.$$
+\end{enumerate}\end{corollary}
+
+\Proof (1) follows from the above. Note that $a$ and $N$ are for
+now arbitrary. For (2), we write
+\begin{align*}G(a,z)&=\exp(-\sigma\log(1+z/a)-it(z/a-z^2/(2a^2)+\sum_{j\ge3}(-1)^{j-1}(z/a)^j/j)\\
+  &\phantom{=}+2\pi imaz-\pi imz^2)\;,\end{align*}
+and since $a$ and $t$ will be large, we want this to be a power series in
+$1/a$ with coefficients depending on $z$. It follows that we must choose
+$a$ so that the terms $-itz/a+2\pi imaz$ cancel, which implies that the
+only choice for $a$ is $a=(t/(2\pi m))^{1/2}$, so $t=2\pi ma^2$, and the
+term $itz^2/(2a^2)=\pi imz^2$ will cancel with $-\pi imz^2$, which is
+the reason for which we included it in the definition of $G(a,z)$.\fp
+
+From this we obtain a formula for computing $S$:
+\begin{proposition}\begin{enumerate}
+\item We have and expansion $G(a,z)=\sum_{k\ge0}P_k(z)/a^k$, where the
+  $P_k$ are polynomials in $z$ (for instance $P_0(z)=1$,
+  $P_1(z)=-2m\pi iz^3/3-\sigma z$,
+  $P_2(z)=-2m^2\pi^2z^6/9+2m\pi i(\sigma/3+1/4)z^4+(\sigma(\sigma+1)/2)z^2$).
+  In addition, $\deg(P_k)=3k$, $P_k(z)$ is divisible by $z^k$,
+  $P_k(-z)=(-1)^kP_k(z)$, and the leading coefficient of $P_k$ is
+  $(-2im\pi/3)^k/k!$.
+\item We have $S=\sum_{k\ge0}C_k(a)/a^k$, with
+  $$C_k(a)=\dfrac{1}{2\pi i}\int_{N\swarrow N+1}e^{(2\pi i/m)(x-am)^2}W(x)P_k(x/m-a)\,dx\;.$$
+  \end{enumerate}\end{proposition}
+
+\Proof Again immediate and left to the reader.\fp
+
+\smallskip
+
+{\bf Remarks}\begin{enumerate}\item If we had simply set
+  $G(a,z)=\exp(-s\log(1+z/a)+2\pi imaz)$ and changed $e^{2\pi im(x/m-a)^2}$
+  into $e^{\pi im(x/m-a)^2}$, in the expansion $G(a,z)=\sum_{k\ge0}P_k(z)/a^k$
+  the coefficients $P_k(z)$ would not be polynomials in $z$, but polynomials
+  in $z$ multiplied by $e^{\pi imz^2}$, which would make the expansion
+  more difficult to obtain.
+\item All the computations done up to now being purely formal, the formulas
+  that we have obtained are valid for all $a$ and $N$, as long as all series
+  and integrals are absolutely convergent. We have already mentioned that
+  the choice of $a$ is unique, Siegel's Theorem \ref{thm1} implies that we
+  must choose $N$ to be a multiple of $m$, and thus we have fastest
+  convergence when $|N/m-a|$ is as small as possible, whence the choice of $N$.
+  \end{enumerate}
+
+\section{Computation of $C_k(a)$}
+
+Since $P_0(z)=1$, we have
+$$C_0(a)=\dfrac{1}{2\pi i}\int_{N\swarrow N+1}e^{(2\pi i/m)(x-am)^2}W(x)\,dx\;,$$
+which is directly given by Theorem \ref{thm2} with $u=am$. Now recall that
+by definition the Hermite polynomials are defined by
+$D^k(e^{-x^2})=(-1)^ke^{-x^2}H_k(x)$. It follows that
+$$D_a^k(e^{(2\pi i/m)(x-am)^2})=(-i)^k(2\pi im)^{k/2}e^{(2\pi i/m)(x-am)^2}H_k(i(2\pi im)^{1/2}(a-x/m))\;,$$
+where we take everywhere principal parts of square roots.
+
+Since the $H_k$ form a basis of polynomials, that $H_k(-z)=(-1)^kH_k(z)$,
+and $P_k$ has degree $3k$ with $P_k(-z)=(-1)^kP_k(z)$, we can
+find coefficients $d_j^k$ such that
+$$P_k(z)=\sum_{0\le j\le 3k/2}d_j^kH_{3k-2j}(-i(2\pi im)^{1/2}z)\;,$$
+so that
+$$P_k(x/m-a)=\sum_{0\le j\le 3k/2}d_j^kH_{3k-2j}(i(2\pi im)^{1/2}(a-x/m))$$
+hence
+$$C_k(a)=\sum_{0\le j\le 3k/2}(-i)^{-(3k-2j)}(2\pi im)^{-(3k-2j)/2}d_j^kD_a^{3k-2j}(C_0(a))\;.$$
+
+\section{The Basic Algorithm}
+
+A possible algorithm implementing all of the above is as follows. We begin
+with several sub-algorithms. Recall that $\chi$ is a primitive Dirichlet
+character of conductor $m$ and $e=(1-\chi(-1))/2$.
+
+\smallskip
+
+The following computes the quantity $\ga_k$.
+
+{\bf Sub-Algorithm G.} Given $\chi$ and $k$, return
+$$G(\chi,k)=e^{\pi ik^2/(8m)}\sum_{n=1}^m\chi(n)e^{2\pi in(n-k)/(2m)}\;.$$
+
+\smallskip
+
+The following algorithm computes $\sum_{j\bmod 4}\cotan(x-j\pi/4)$,
+which will reduce a sum of $4m$ terms in
+$\sum_{1\le k\le 8m}\ga_k\cotan((\pi/(2m))(u-k/4))$ to a sum of only
+$m$ terms.
+
+{\bf Sub-Algorithm CS.} Given $x$, $m$, and $k$ with $k\equiv m\pmod2$, return
+a certain function $CS(x,m,k)$. Return
+$$CS(x,m,k)=\begin{cases}
+2/\sin(x)+(-1)^{(k-m)/2}2/\cos(x)&\text{if $m$ is odd,}\\
+4\cotan(2x)&\text{if $m$ is even and $k\equiv m\pmod4$\;,}\\
+4/\sin(2x)&\text{if $m$ is even and $k\not\equiv m\pmod4$\;.}
+\end{cases}$$
+
+\medskip
+
+{\bf Sub-Algorithm RS.} Given a complex number $s=\sigma+it$ in the critical
+strip with $t>0$, this algorithm computes
+the function $R(\chi,s)$ defined above with given bit accuracy $B$
+using the Riemann--Siegel formula.
+
+\smallskip
+
+{\bf Step 1.}[Compute number of terms and accuracy.] Compute a number $K$ of
+terms to be taken in the RS-expansion,
+and a working bit accuracy {\tt NEWB} (see below for a discussion on these
+choices). All of the computations except the very last are to be done to this
+accuracy.
+
+\smallskip
+
+{\bf Step 2.}[Initalize basic data.] Set $a=\sqrt{t/(2\pi m)}$, $N=m\lfloor a\rceil$, and let $u=m(a+x+O(x^{3K+1}))$ as a
+formal power series, which will enable us to compute the derivatives of
+$C_0(a)$.
+
+\smallskip
+
+{\bf Step 3.}[Compute first sum $T_1$.] Compute as a formal power series
+$$T_1=\dfrac{(-1)^N}{1+(-1)^{m-1}e^{-4\pi iu}}\sum_{n=1}^m\chi(n)e^{(2\pi i/m)((u-N-n)^2-n^2/2)}\;.$$
+
+\smallskip
+
+{\bf Step 4.}[Compute second sum $T_2$.] Compute as a formal power series
+$$T_2=\dfrac{i}{8m}\sum_{\substack{1\le k\le 2m\\k\equiv m\pmod2}}G(\chi,k)CS((\pi/m)(u-k/4),m,k)\;,$$
+where $G$ and $CS$ are computed using the sub-algorithms given above.
+
+\smallskip
+
+{\bf Step 5.}[Compute vectors $V_C$ and $V_H$.] Write
+$$P=T_1+T_2=\sum_{r=0}^{3K}p_rx^r+O(x^{3K+1})\;,$$
+set $c=(1-i)\sqrt{\pi m}$, let $V_C=(r!c^rp_r)_{0\le r\le 3K}$ and
+$V_H=(H_r(c y))_{0\le r\le 3K}$ for some auxiliary variable $y$, where the
+$H_r$ are the hermite polynomials normalized to have leading term $2^r$.
+
+\smallskip
+
+{\bf Step 6.}[Compute $G$ and polynomials $P_k$.] Let $G$ be the formal power
+series in $x$ with coefficients polynomials in $y$ defined by
+$$G=\exp\left(\sigma(-xy+(xy)^2/2)+(\sigma+2\pi m i/x^2)\left(\sum_{3\le j\le K+2}(-1)^j(xy)^j/j+O(x^{K+3})\right)\right)\;,$$
+and define $P_k$ by $G=\sum_{0\le k\le K}P_k(y)x^k+O(x^{K+1})$.
+
+\smallskip
+
+{\bf Step 7.}[Compute the $C_k(a)$.] For $k=0$ to $k=K-1$ do as follows.
+Set $C=0$ and $P=P_k$. Then for $j=0$ to $\lfloor 3k/2\rfloor$ set $n=3k-2j$,
+$d_k^j=[n]P/(2c)^n$, $C=C+d_k^jV_C[n]$, and $P=P-d_k^jV_H[n]$,
+where $[n]P$ denotes the coefficient of $y^n$ in $P$. Finally, set
+$C_k=C/a^k$.
+
+{\bf Step 8.} [Terminate.] Compute
+$$S_2=\exp((it-s\log(mt/(2\pi)))/2)\sum_{k=0}^{K-1}C_k\;,\quad S_1=\sum_{n=1}^N\chi(n)n^{-s}\;,$$
+return $S_1+S_2$ and terminate the algorithm.
+
+\bigskip
+
+The final algorithm is a direct application of Siegel's theorem:
+
+\smallskip
+
+{\bf Algorithm LfunRS.} Given a complex number $s=\sigma+it$ in the critical
+strip with $t>0$ and a primitive Dirichlet character $\chi$ of conductor $m$,
+this algorithm computes $L(\chi,s)$ with bit accuracy $B$.
+
+{\bf Step 1.}[Initialize.] Define $\ga(s)=(m/\pi)^{s/2}\G((s+e)/2)$, let
+$\psi=\ga(1-s)/\ga(s)$, and compute the root number $w$ as
+$w=\tau(\chi)/(i^em^{1/2})$ with
+$\tau(\chi)=\sum_{n\bmod m}\chi(n)e^{2\pi in/m}$.
+
+\smallskip
+
+{\bf Step 2.}[Terminate.] Using Algorithm {\bf RS}, compute $R=R(\chi,s)$.
+If $\Re(s)=1/2$, set $R'=R$, otherwise using again Algorithm {\bf RS} compute
+$R'=R(\chi,1-\ov{s})$. Return $R+w\psi\ov{R'}$ and terminate.
+
+\bigskip
+
+\section{Difficulties}
+
+There are (at least) three types of difficulties which arise in order to
+apply this algorithm. The first two are clear: we must explain how to
+suitably choose the number $K$ of correction terms, as well as the working bit
+accuracy {\tt NEWB} in Sub-Algorithm RS. The third is more subtle:
+although $P=T_1+T_2$ is very well behaved, $T_1$ and $T_2$ individually may
+not be: since the denominator of $T_1$ is equal to
+$1-\exp(\pi i(m-4ma+O(x)))$, as a function of $a$ it has a (simple) pole as
+soon as $m(1-4a)$ is an even integer, pole which will necessarily be
+compensated with the same simple pole with the opposite residue in $T_2$.
+In that case, Steps 3 and 4 have to be done together, using the limiting
+cases when $\eps$ is small given in Theorem \ref{thm2}.
+
+\section{Pari/GP Implementation}
+
+The following is a straightforward implementation of the above in
+{\tt Pari/GP}, using a few tricks and parallelism. For simplicity we
+restrict to quadratic characters and we omit the complications coming from
+the fact that $m(1-4a)$ many be close to an even integer.
+
+\begin{verbatim}
+/* Riemann--Siegel for a primitive quadratic character (D/.). */
+/* The heuristics are K and the value of the working accuracy NEWB. */
+
+WARN = 1;
+
+install(gsincos,"vG&&p");
+install(RgX_unscale,"GG");
+
+cot4(x,k,m)=
+{ my(s,c);
+  gsincos(x,s,c);
+  if(m%2,my(si=2/s,ci=2/c);return(si+(-1)^((k-m)/2)*ci));
+  return(if((k-m)%4==0,4*c/s,4/s));
+}
+
+mygauss(D, k, vm) =
+{ my(m = abs(D),R);
+  R=exp(Pi*I*k^2/(8*m))*sum(n=1,m,kronecker(D,n)*vm[(n*(n-k))%(2*m)+1],0);
+  return(if(exponent(R)<-30,0,R));
+}
+
+RS(D, s) =
+{
+  my(B = getlocalbitprec(), NEWB, sig, t, m = abs(D), a, N, u, m2pi);
+  my(S1, S2, T1, T2, F2, F3, pol, G, vecpk, scal, ind, need, kinit);
+  my(vecco, vecher, vck, veca, vt1, vt2, ef2, vsq, vm, K, emin);
+  localbitprec(32);
+  K = 1 + max(2,ceil(2*B*log(2)/log(imag(s)/(2*Pi*m))));
+  K += 3;
+  NEWB = B + ceil(3*K*log(K))+32;
+  localbitprec(NEWB); s = bitprecision(s, NEWB);
+  sig = real(s); t = imag(s);
+  m2pi = 2*Pi*m; a = sqrt(t / m2pi); N = m*round(a);
+  u = m * (a + 'x + O('x^(3*K + 1)));
+  F3 = (-1)^N/(1+(-1)^(m-1)*exp(-4*Pi*I*u));
+  vt1 = parvector(m,n,my(g=kronecker(D,n));\
+               if(g,g*exp((2*Pi*I/m)*((u-N-n)^2-n^2/2)),0));
+  T1 = F3 * vecsum(vt1);
+  kinit = 2-(m%2); vm = rootsof1(2*m);
+  vt2 = parvector(m,j,my(k=kinit+2*j-2,g=mygauss(D,k,vm));\
+               if(g,g*cot4(kinit*Pi/m*(u-k/4),k,m),0));
+  T2 = vecsum(vt2)*I/(8*m); pol = T1 + T2;
+  G = exp(sig*(-'x+'x^2/2)+(sig+m2pi*I*'z^2/'x^2)\
+             *sum(j=3,K+2,(-1)^j*'x^j/j,O('x^(K+3))));
+  G = subst(G, 'x, 'z*'x); vecpk = Vec(G);
+  scal = sqrt(m2pi/2)*(1-I);
+  vsq = powers(1/scal,3*K); veca = powers(1/a, K-1);
+  vecco = parvector(3*K+1,r,vsq[r]*polcoef(pol,r-1)*(r-1)!);
+  vecher = parvector(3*K+1,r,RgX_unscale(polhermite(r-1,'z),scal));
+  vck = parvector(K,j,bou(j-1,vecpk,vsq,vecco,vecher,veca));
+  F2 = exp((I*t - s*log(m*t/(2*Pi)))/2);
+  ef2 = B + exponent(F2);
+  emin = vecmax(apply(z -> exponent(z) + ef2, vck[K-2..K]));
+  if (emin > 3*B/4,
+    print(emin, " bits lost");
+    error("imag(s) too small for Riemann-Siegel"));
+  if (WARN && emin>5, print("warning: ", emin, " bits lost));
+  S2 = vecsum(vck[1..K-3]);
+  localbitprec(B + 32);
+  S1 = if(D == 1, dirpowerssum(N, -s),
+           dirpowerssum(N, -s, n -> kronecker(D, n))); 
+  return (S1 + F2 * S2);
+}
+
+bou(k,vecpk,vsq,vecco,vecher,veca)=
+{
+  my(pk=vecpk[k+1],Ck=0);
+  for(j=0,(3*k)\2,
+    my(jc=3*k-2*j,djk=polcoef(pk,jc)*(vsq[jc+1]>>jc));
+    Ck+=djk*vecco[jc+1]; pk-=djk*vecher[jc+1];
+  );
+  return (Ck*veca[k+1]);
+}
+
+lfunRS(D, s) =
+{ 
+  my(m = abs(D), e = if (D > 0, 0, 1), ga, R, fa);
+  ga = (s -> (m/Pi)^(s/2)*gamma((s+e)/2));
+  fa = ga(1-s)/ga(s); R = RS(D, s);
+  R = R + fa*conj(if(real(s)!=1/2,RS(D,1-conj(s)),R));
+  return (R);
+}
+
+lfunhardyRS(D, t) =
+{
+  my(e = if (D > 0, 0, 1), E = (e - 1/2)/4, z = 1/2 + I*t);
+  my(m = abs(D), tmp = (z/2)*log(m/Pi)+lngamma((z+e)/2));
+  return (exp((t/2)*atan(2*t)-E*log(norm(z))+real(tmp))\
+             *real(exp(I*imag(tmp))*lfunRS(D, z)));
+}
+
+lfunzerosRS(D, Tmin, Tmax, divz = 8) =
+{
+  my(m = abs(D), C = 1 + 2 * log(max(1, 2*m/Pi)), num = 2*Pi/divz);
+  my(T = Tmin, T0, s = sign(lfunhardyRS(D, T)), w = List([]));
+  T0 = T;
+  while (T < Tmax,
+    T = min(T + num / (log(max(1, T/(2*Pi))) + C), Tmax);
+    if (s == sign(lfunhardyRS(D, T)), next());      
+    listput(~w, solve(t = T0, T, lfunhardyRS(D, t)));
+    s = -s; T0 = T);      
+  return (Vec(w));
+}
+\end{verbatim}
+
+\section{More General $L$-Functions}
+
+The Riemann--Siegel formula can be generalized to $L$-functions of higher
+degree. The next simplest after degree $1$, which correspond to $L$-series
+associated to a Dirichlet character which we have studied above, are
+degree $2$ $L$-functions associated to modular forms. This has been done
+in \cite{Gut1} and \cite{Gut2}. We briefly consider the simplest case of
+$L$-functions associated to cusp forms for the full modular group.
+The interested reader can find in \cite{Gut2} the more general cases of
+non-cuspidal forms and of forms on congruence subgroups.
+
+\smallskip
+
+The first thing to do is to generalize the ubiquitous function $W(x)$
+whose main property was to have poles at all integers with residues related
+to the $L$-function. In the simplest case of the Riemann zeta function,
+we had $W(x)=\pi/\sin(\pi x)$ which has simple poles for all $x=k\in\Z$ with
+residue $(-1)^k$, so that $W(x)=\sum_{n\in\Z}(-1)^n/(x-n)$, which can either
+be consider formally, or as a correct formula if we sum symmetrically.
+
+In the case of a cusp form $f$ with Fourier expansion
+$f(\tau)=\sum_{n\ge1}a(n)e^{2\pi in\tau}$, we would thus like a function
+$W(x)$ formally equal to $\sum_{n\ge1}a(n)/(x-n)$, which does not seem to make
+any sense. However consider
+$$W(x)=-2\pi\int_0^\infty e^{2\pi xz}f(iz)\,dz\;.$$
+Since $|f(iz)|=O(e^{-2\pi z})$ as $z\to\infty$, the integral converges
+absolutely for $\Re(x)<1$. However, for any positive integer $N$ set
+$f_N(\tau)=\sum_{n\ge N}a(n)e^{2\pi in\tau}$. It is clear that for
+$\Re(x)<1$ we have
+\begin{align*}W(x)&=-2\pi\sum_{1\le n<N}a(n)\int_0^\infty e^{-2\pi (n-x)z}\,dz-2\pi\int_0^\infty e^{2\pi xz}f_N(iz)\,dz\\
+  &=\sum_{1\le n<N}\dfrac{a(n)}{x-n}-2\pi\int_0^\infty e^{2\pi xz}f_N(iz)\,dz\;.\end{align*}
+This last integral now converges absolutely for $\Re(x)<N$, hence this
+formula shows that $W(x)$ can be analytically continued into a meromorphic
+function having simple poles at all positive integers with residue $a(n)$,
+as desired.
+
+The second thing to do is to find an analogue of the function $R(\chi,s)$
+using $W(x)$ as a kernel. For this, instead of using contour of the
+form $0\swarrow1$ and similar, we define the contour $L$ as follows:
+it begins at $i\infty$ slightly to the left of the imaginary axis,
+goes down to a small circle of radius $\eps$ around $0$, and goes back up
+to $i\infty$ slightly to the right of the imaginary axis. We then
+define
+$$R(s)=\dfrac{1}{2\pi i}\int_Le^{2\pi ix}W(x)x^{-s}\,dx\;,$$
+so that the argument of $x$ goes from $-3\pi/2$ to $\pi/2$, and
+$x^{-s}$ is understood as $e^{-s\log(x)}$ with the imaginary part of the
+$\log$ going from $-3\pi/2$ to $\pi/2$.
+
+The first theorem of \cite{Gut1}, proved by simple complex variable arguments,
+is as follows:
+
+\begin{theorem} Let $f\in S_k(\SL_2(\Z))$ and $W(x)$ and $R(s)$ as above.
+  \begin{enumerate}\item We have
+    $$L(f,s)=R(s)+(-1)^{k/2}\psi(s)\ov{R(k-\ov{s})}\;,$$
+    with $\psi(s)=\ga(k-s)/\ga(s)$ and $\ga(s)=(2\pi)^{-s}\G(s)$
+    (so that $\psi(s)=(2\pi)^{2s-k}\G(k-s)/\G(s)$).
+  \item We have
+    $$(2\pi)^{-s}\G(s)R(s)=\int_0^\infty (i+x)^{s-1}f(ix)\,dx\;.$$
+  \item Define $L_N$ as the contour beginning at $i\infty$ slightly to the
+    left of the imaginary axis, then under the real line from around $0$
+    to around $N$, and goes back up to $i\infty$ slightly to the right
+    of $\Re(x)=N$. We have
+    $$R(s)=\sum_{n=1}^N\dfrac{a(n)}{n^s}+\dfrac{1}{2\pi i}\int_{L_N}e^{2\pi ix}W(x)x^{-s}\,dx\;.$$\end{enumerate}\end{theorem}
+
+By analogy to what we have done in the case of $L$-functions attached to
+Dirichlet characters, we set $a=t/(2\pi)$ (no square root!),
+$N=\lfloor a\rceil$, and $z=x-a$. As before, we find the formula
+\begin{align*}R(s)&=\sum_{n=1}^N\dfrac{a(n)}{n^s}+\left(\dfrac{t}{2\pi}\right)^{-\sigma}\exp\left(-i\left(t\log\dfrac{t}{2\pi}-t\right)\right)S\;,\text{\quad where}\\
+  S&=\dfrac{1}{2\pi i}\int_{L_N}W(x)G(a,x-a)\,dx\;,\end{align*}
+where $G(a,z)=\exp(-s\log(1+z/a)+2\pi iz)$. Once again
+$$-s\log(1+z/a)+2\pi iz=-\sigma\log(1+z/a)-itz/a+2\pi iz-it\sum_{j\ge2}(-1)^{j-1}(z/a)^j/j\;,$$
+so as before, for the terms in $t/a$ to cancel we need $a=t/(2\pi)$
+as we have done, and thus we can write the expansion convergent for $|z|<a$:
+$$G(a,z)=\exp\left(-\sigma\dfrac{z}{a}-(\sigma+2\pi ia)\sum_{j\ge2}(-1)^j\dfrac{z^j}{ja^j}\right)\;.$$
+We have an expansion $G(a,z)=\sum_{k\ge0}P_k(z)/a^k$ for suitable polynomials
+$P_k$, with $P_0=1$, $P_1=\pi iz^2-\sigma z$, $P_2=-(\pi^2/2)z^4-i\pi(\sigma+2/3)z^3+(\sigma(\sigma+1)/2)z^2$, $\deg(P_k)=2k$, and $P_k$ is divisible by
+$z^k$. Thus $S=\sum_{k\ge0}C_k(a)/a^k$ with
+$$C_k(a)=\dfrac{1}{2\pi i}\int_{L_N}W(x)P_k(x-a)\,dx$$
+However $L_N$ is a closed contour, and the poles of the integrand are known
+with their residues, so we deduce that
+$$C_k(a)=\sum_{1\le n\le N}a(n)P_k(n-a)\;.$$
+
+Something must be wrong:
+
+Thus,
+$$S=\sum_{1\le n\le N}a(n)\sum_{k\ge0}P_k(n-a)/a^k=\sum_{1\le n\le N}a(n)G(a,n-a)\;,$$
+and
+$$G(a,n-a)=\exp(-s\log(n/a)+2\pi i(n-a))=a^s\exp(-2\pi i a)/n^s\;.$$
+
+\bigskip
+
+\begin{thebibliography}{14}
+\bibitem{AdR}[AdR] Arias de Reyna, {\it ...\/}, ...
+\bibitem{Coh}[Coh] H.~Cohen, {\it Algebraic Triangle Groups, Hauptmoduln,
+  Complex Multiplication, and Hypergeometric Functions\/}, preprint.
+\bibitem{Gut1}[Gut1] Gutmann,
+\bibitem{Gut2}[Gut2] Gutmann,
+\bibitem{Sie}[Sie] C.-L.~Siegel, {\it Contributions to...\/},
+
+\end{thebibliography}
+
+\end{document}
