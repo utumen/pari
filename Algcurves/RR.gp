@@ -97,7 +97,10 @@ RRrecord0(D0,U,nP,P,B0,f,p,x,t,a)=
 RiemannRoch(C,D)=
 {
   my(f,F,p,x,y,z,t,a,B,BOO,B0,SB,g,OC,OCden,dx,dy,mOO,D0,k,k1,k2,nP,P,U,BP,den,m0,aU,BU,mU,dden,dOO,mOO2,l,V,N,L,M,K);
-  f = C[1];
+  if(type(D)=="t_VEC",
+		D = Mat(D)
+	);
+	f = C[1];
   [f,F] = f;
   p = C[2];
   [x,y,z,t,a] = C[3];
@@ -118,17 +121,14 @@ RiemannRoch(C,D)=
   for(i=1,#D~,
     [P,nP] = D[i,];
     \\ What kind of P?
-    /*if(#P==1, \\ branch
-      k = P[1];
-			if(type(k)=="t_VEC",
-				[k1,k2] = k;
+    if(type(P)=="t_INT" || #P==1, \\ branch
+			if(type(P)=="t_VEC",
+				[k1,k2] = P[1];
 				U = B[k1][1];
 				BP = B[k1][2][k2];
 			, \\ Sing branch
-      	[P,U,BP] = SB[k]
-			);*/
-		if(type(P)=="t_INT", \\ sing branch
-			[P,U,BP] = SB[P];
+      	[P,U,BP] = SB[P]
+			);
 			if(U,
 				D0 = RRrecord0(D0,U,nP,BP,B0,f,p,x,t,a) \\ above finite x
 			, \\ Above x=oo, find it and update mOO
