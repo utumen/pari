@@ -749,7 +749,7 @@ conreyconvert(GEN conreychi, long prec)
   }
   return V;
 }
-  
+
 GEN
 dirpowerssum0(GEN N, GEN s, GEN f, long both, long par, long prec)
 {
