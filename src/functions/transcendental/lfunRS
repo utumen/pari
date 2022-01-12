@@ -45,13 +45,6 @@ Doc: For $s$ a complex number and $D$ a fundamental discriminant,
  decreases up to roughtly $T=10^8$, and the asymptotics become close to
  reality only for $T>10^{12}$.
 
-Function: anon_0
-Section: transcendental
-C-Name: anon_0
-Prototype: GG
-Help: anon_0(n, D): auxiliary.
-Doc: auxiliary
-
 Function: _hurwitzS2_worker
 Section: transcendental
 C-Name: _hurwitzS2_worker
@@ -85,18 +78,4 @@ Section: transcendental
 C-Name: _Ck_worker
 Prototype: GGGGG
 Help: _Ck_worker(gj, vecpk, vsq, veccoher, veca): auxiliary.
-Doc: auxiliary
-
-Function: parsumprimeWboth
-Section: transcendental
-C-Name: parsumprimeWboth
-Prototype: GGGGG
-Help: parsumprimeWboth(gk, s, W1, W2, DNsqprec): auxiliary.
-Doc: auxiliary
-
-Function: parsqfboth
-Section: transcendental
-C-Name: parsqfboth
-Prototype: GGGGGG
-Help: parsqfboth(gk, vZ, vVQ, vV, P, Nsqstep): auxiliary.
 Doc: auxiliary
