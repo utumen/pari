@@ -1094,10 +1094,11 @@ dirpowerssum0(GEN N, GEN s, GEN f, long prec)
 GEN
 pardirpowerssum0(GEN N, GEN s, GEN f, long both, long prec)
 {
-  long fl;
+  pari_sp av = avma;
+  GEN R;
   if (typ(N) != t_INT) pari_err_TYPE("pardirpowerssum", N);
-  fl = both && gcmp(real_i(s), gneg(ghalf));
-  if (signe(N) <= 0) return fl ? zerovec(2) : gen_0;
+  if (signe(N) <= 0) return both ? zerovec(2) : gen_0;
   if (f && typ(f) != t_CLOSURE) pari_err_TYPE("pardirpowerssum", f);
-  return pardirpowerssumfun(f, itou(N), s, both, prec);
+  R = pardirpowerssumfun(f, itou(N), s, both, prec);
+  return both ? R : gerepilecopy(av, gel(R, 1));
 }
