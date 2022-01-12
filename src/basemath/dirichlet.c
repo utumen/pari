@@ -661,9 +661,19 @@ dirpowerssumfun(GEN f, ulong N, GEN s, long both, long par, long prec)
     GEN p1, fspec = f ? f : gen_0;
     long m = itos(default0("nbthreads", NULL));
     long STEP = maxss(N / (4 * m), 1);
-    GEN FUN = strtoclosure("parsumprimeWfunboth", 5, s, W1, W2, fspec, mkvecsmalln(5, N, sq, STEP, prec0, prec1));
-    parfor_init(&iter, gen_0, utoipos((N - 1) / STEP), FUN);
-    while ((p1 = parfor_next(&iter))) RES = gadd(RES, gel(p1, 2));
+    GEN VS = mkvecsmalln(5, N, sq, STEP, prec0, prec1);
+    if (par)
+    {
+      GEN FUN = strtoclosure("parsumprimeWfunboth", 5, s, W1, W2, fspec, VS);
+      parfor_init(&iter, gen_0, utoipos((N - 1) / STEP), FUN);
+      while ((p1 = parfor_next(&iter))) RES = gadd(RES, gel(p1, 2));
+    }
+    else
+    {
+      long iii;
+      for (iii = 0; iii <= (N - 1) / STEP; iii++)
+        RES = gadd(RES, parsumprimeWfunboth(stoi(iii), s, W1, W2, fspec, VS));
+    }
   }
   P = mkvecsmall2(2, 3);
   Z1 = cgetg(sq+1, t_VEC);
@@ -700,11 +710,20 @@ dirpowerssumfun(GEN f, ulong N, GEN s, long both, long par, long prec)
     gel(Z1,q) = z1; if (fl) gel(Z2,q) = z2;
   }
   {
-    parfor_t iter;
     GEN p1, vQ1 = mkvec4(Q1, Q2, Q3, Q6), vQ2 = gen_0;
     if (fl) vQ2 = mkvec4(QN, Q2N, Q3N, Q6N);
-    parfor_init(&iter, gen_0, utoipos(maxss(0, (N - 1) / step - 1)), strtoclosure("parsqfboth", 5, mkvec2(Z1, Z2), mkvec2(vQ1, vQ2), mkvec2(V1, V2), P, mkvecsmall3(N, sq, step)));
-    while ((p1 = parfor_next(&iter))) RES = gadd(RES, gel(p1, 2));
+    if (par)
+    {
+      parfor_t iter;
+      parfor_init(&iter, gen_0, utoipos(maxss(0, (N - 1) / step - 1)), strtoclosure("parsqfboth", 5, mkvec2(Z1, Z2), mkvec2(vQ1, vQ2), mkvec2(V1, V2), P, mkvecsmall3(N, sq, step)));
+      while ((p1 = parfor_next(&iter))) RES = gadd(RES, gel(p1, 2));
+    }
+    else
+    {
+      long iii;
+      for (iii = 0; iii <= maxss(0, (N - 1) / step - 1); iii++)
+        RES = gadd(RES, parsqfboth(stoi(iii), mkvec2(Z1, Z2), mkvec2(vQ1, vQ2), mkvec2(V1, V2), P, mkvecsmall3(N, sq, step)));
+    }
   }
   if (!fl) gel(RES, 2) = gel(RES, 1);
   return gerepilecopy(av, RES);
