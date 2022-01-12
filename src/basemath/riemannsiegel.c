@@ -593,7 +593,7 @@ GEN
 lfunzerorefine(long D, GEN z, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN z0;
+  GEN z0, NUM;
   long e0, e1, e2, e, n, c, j;
   z0 = bitprecision0(z, 128);
   e0 = gexpo(lfunhardyRS(D, z0, 0, 128)); e1 = gexpo(lfunhardyRSderiv(D, z0, 128));
@@ -607,8 +607,11 @@ lfunzerorefine(long D, GEN z, long bitprec)
   for (j = 1; j <= n; j++)
   {
     c = 2 * c - e; z = bitprecision0(z, c);
-    z = gsub(z, gdiv(lfunhardyRS(D, z, 0, c), lfunhardyRSderiv(D, z, c)));
+    NUM = lfunhardyRS(D, z, 0, c);
+    z = gsub(z, gdiv(NUM, lfunhardyRSderiv(D, z, maxss(32, c + gexpo(NUM)))));
   }
+  NUM = lfunhardyRS(D, z, 0, bitprec);
+  z = gsub(z, gdiv(NUM, lfunhardyRSderiv(D, z, maxss(32, bitprec + gexpo(NUM)))));
   return gerepileupto(ltop, bitprecision0(z, bitprec));
 }
 
