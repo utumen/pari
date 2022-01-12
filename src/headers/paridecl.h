@@ -3157,6 +3157,8 @@ GEN     dirpowerssum(ulong N, GEN s, long prec);
 GEN     dirpowerssumquad_i(long D, ulong N, GEN s, long both, long prec);
 GEN     dirpowerssumquad(long D, ulong N, GEN s, long prec);
 GEN     dirpowerssumfun(ulong N, GEN s, void *E, GEN (*f)(void *,ulong,long), long prec);
+GEN     pardirpowerssumfun(GEN f, ulong N, GEN s, long both, long prec);
+GEN     pardirpowerssum0(GEN N, GEN s, GEN f, long both, long prec);
 GEN     vecpowuu(long N, ulong B);
 GEN     vecpowug(long N, GEN B, long prec);
 

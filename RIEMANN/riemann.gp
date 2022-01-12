@@ -41,7 +41,7 @@ RS(D, s, newlim = 0, stop = 0) =
   localbitprec(B + 32);
   tmp = 2 * m * (sqrt(imag(s)/(2*Pi*m))-1/4);
   tmp = abs(tmp-round(tmp));if(stop, print("etmp = ", -exponent(tmp)));
-  NEWB = B + 6 * lim * log(lim) + 32;
+  NEWB = B + 3 * lim * log(lim) + 32;
   BDEN = B + exponent(tmp);
   if(BDEN < B / 12,error("Riemann--Siegel too close to a singular value"));
   NEWB -= lim * exponent(tmp); NEWB *= B / BDEN;
