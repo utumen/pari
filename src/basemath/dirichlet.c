@@ -865,6 +865,7 @@ parsumprimeWfunboth(GEN gk, GEN s, GEN W1, GEN W2, GEN f, GEN Nsqprec)
   long gp[] = {evaltyp(t_INT)|_evallg(3), evalsigne(1)|evallgefint(3),0};
   long needlog = get_needlog(s), fl = !gequal0(W2);
 
+  pari_printf("coucou");
   if (f && gequal0(f)) f = NULL;
   precp = 0; logp = NULL; S1 = real_0(prec1); if (fl) S2 = real_0(prec1);
   u_forprime_init(&T, k * STEP + sq + 1, minss(N, (k + 1) * STEP + sq));
