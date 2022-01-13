@@ -424,7 +424,7 @@ Qtor(GEN x, long prec)
 /*                     parallel dirpowerssumfun                    */
 /*******************************************************************/
 
-GEN
+static GEN
 mycall(GEN f, long n, long prec)
 {
   long tf = typ(f);
@@ -439,62 +439,8 @@ mycall(GEN f, long n, long prec)
   return NULL; /* LCOV_EXCL_LINE */
 }
 
-long
-mymodulus(GEN f)
-{
-  long tf = typ(f);
-  if (tf == t_INT) return labs(itos(f));
-  if (tf == t_VEC) return lg(f) - 1;
-  pari_err_TYPE("mymodulus", f);
-  return 0; /* LCOV_EXCL_LINE */
-}
-
-/* e = 0 or 1 */
-long
-mysignature(GEN f)
-{
-  long tf = typ(f);
-  if (tf == t_INT) return signe(f) > 0 ? 0 : 1;
-  if (tf == t_VEC)
-  {
-    long lf = lg(f);
-    if (lf <= 2) return 0;
-    return gexpo(gsubsg(1, gel(f, lf - 2))) > -10;
-  }
-  pari_err_TYPE("mysignature", f);
-  return 0; /* LCOV_EXCL_LINE */
-}
-
-/* stupid Gauss sum */
 GEN
-mygauss(GEN f, long prec)
-{
-  long m = mymodulus(f), n;
-  GEN V, S;
-  if (m == 1) return gen_1;
-  V = grootsof1(m, prec);
-  S = gen_0;
-  for (n = 1; n <= m - 1; n++)
-  {
-    if (cgcd(n, m) == 1)
-      S = gadd(S, gmul(mycall(f, n, prec), gel(V, n + 1)));
-  }
-  return S;
-}
-
-GEN
-myrootno(GEN f, long prec)
-{
-  long m, e;
-  GEN T;
-  if (typ(f) == t_INT) return gen_1;
-  m = mymodulus(f); e = mysignature(f);
-  T = gdiv(mygauss(f, prec), gsqrt(stoi(m), prec));
-  return e ? gdiv(T, gen_I()) : T;
-}
-
-GEN
-parsumprimeWfunboth(GEN gk, GEN s, GEN W1, GEN W2, GEN f, GEN Nsqprec)
+_parsumprimeWfunboth_worker(GEN gk, GEN s, GEN W1, GEN W2, GEN f, GEN Nsqprec)
 {
   pari_sp av2;
   GEN S1, S2 = gen_0, logp;
@@ -543,7 +489,7 @@ parsumprimeWfunboth(GEN gk, GEN s, GEN W1, GEN W2, GEN f, GEN Nsqprec)
 }
 
 GEN
-parsqfboth(GEN gk, GEN vZ, GEN vVQ, GEN vV, GEN P, GEN Nsqstep)
+_parsqfboth_worker(GEN gk, GEN vZ, GEN vVQ, GEN vV, GEN P, GEN Nsqstep)
 {
   pari_sp av2 = avma;
   GEN Z1 = gel(vZ, 1), Z2 = gel(vZ, 2), V1 = gel(vV, 1), V2 = gel(vV, 2);
@@ -718,12 +664,12 @@ dirpowerssumfun(GEN f, ulong N, GEN s, long both, long par, long prec)
   {
     parfor_t iter;
     GEN p1, fspec = f ? f : gen_0;
-    long m = itos(default0("nbthreads", NULL));
+    long m = mt_nbthreads();
     long STEP = maxss(N / (4 * m), 1);
     GEN VS = mkvecsmalln(5, N, sq, STEP, prec0, prec1);
     if (par)
     {
-      GEN FUN = strtoclosure("parsumprimeWfunboth", 5, s, W1, W2, fspec, VS);
+      GEN FUN = strtoclosure("_parsumprimeWfunboth_worker", 5, s, W1, W2, fspec, VS);
       parfor_init(&iter, gen_0, utoipos((N - 1) / STEP), FUN);
       while ((p1 = parfor_next(&iter))) RES = gadd(RES, gel(p1, 2));
     }
@@ -731,7 +677,7 @@ dirpowerssumfun(GEN f, ulong N, GEN s, long both, long par, long prec)
     {
       long iii;
       for (iii = 0; iii <= (N - 1) / STEP; iii++)
-        RES = gadd(RES, parsumprimeWfunboth(stoi(iii), s, W1, W2, fspec, VS));
+        RES = gadd(RES, _parsumprimeWfunboth_worker(stoi(iii), s, W1, W2, fspec, VS));
     }
   }
   P = mkvecsmall2(2, 3);
@@ -774,14 +720,14 @@ dirpowerssumfun(GEN f, ulong N, GEN s, long both, long par, long prec)
     if (par)
     {
       parfor_t iter;
-      parfor_init(&iter, gen_0, utoipos(maxss(0, (N - 1) / step - 1)), strtoclosure("parsqfboth", 5, mkvec2(Z1, Z2), mkvec2(vQ1, vQ2), mkvec2(V1, V2), P, mkvecsmall3(N, sq, step)));
+      parfor_init(&iter, gen_0, utoipos(maxss(0, (N - 1) / step - 1)), strtoclosure("_parsqfboth_worker", 5, mkvec2(Z1, Z2), mkvec2(vQ1, vQ2), mkvec2(V1, V2), P, mkvecsmall3(N, sq, step)));
       while ((p1 = parfor_next(&iter))) RES = gadd(RES, gel(p1, 2));
     }
     else
     {
       long iii;
       for (iii = 0; iii <= maxss(0, (N - 1) / step - 1); iii++)
-        RES = gadd(RES, parsqfboth(stoi(iii), mkvec2(Z1, Z2), mkvec2(vQ1, vQ2), mkvec2(V1, V2), P, mkvecsmall3(N, sq, step)));
+        RES = gadd(RES, _parsqfboth_worker(stoi(iii), mkvec2(Z1, Z2), mkvec2(vQ1, vQ2), mkvec2(V1, V2), P, mkvecsmall3(N, sq, step)));
     }
   }
   if (!fl) gel(RES, 2) = gel(RES, 1);
@@ -804,7 +750,7 @@ conreyconvert(GEN conreychi, long prec)
   return V;
 }
 
-GEN
+static GEN
 mycharconvert(GEN f, long prec)
 {
   long tf;

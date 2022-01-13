@@ -13,17 +13,16 @@ Doc: for positive integer $N$ and complex number $x$, return the sum
  Unlike variants using \kbd{dirpowers(N,x)}, this function uses $O(\sqrt{N})$
  memory instead of $O(N)$, and it is faster for large $N$.
 
-Function: parsumprimeWfunboth
+Function: _parsumprimeWfunboth_worker
 Section: number_theoretical
-C-Name: parsumprimeWfunboth
+C-Name: _parsumprimeWfunboth_worker
 Prototype: GGGGGG
-Help: parsumprimeWfunboth(gk,s,W1,W2,f,Nsqprec): auxiliary
+Help: _parsumprimeWfunboth_worker(gk,s,W1,W2,f,Nsqprec): auxiliary
 Doc: auxiliary
 
-Function: parsqfboth
+Function: _parsqfboth_worker
 Section: number_theoretical
-C-Name: parsqfboth
+C-Name: _parsqfboth_worker
 Prototype: GGGGGG
-Help: parsqfboth(gk, vZ, vVQ, vV, P, Nsqstep): auxiliary.
+Help: _parsqfboth_worker(gk, vZ, vVQ, vV, P, Nsqstep): auxiliary.
 Doc: auxiliary
-
