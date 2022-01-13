@@ -1,13 +1,14 @@
 Function: lfunRS
 Section: transcendental
 C-Name: lfunRS
-Prototype: LGD0,L,b
-Help: lfunRS(D,s,{WARN=0}): Dirichlet L-function of quadratic discriminant
- D at complex s for large imaginary part using the Riemann-Siegel formula.
-Doc: For $s$ a complex number and $D$ a fundamental discriminant,
- compute the corresponding $L$-function $L(s)=\sum_{n\ge1}(D/n)n^{-s}$
- using the \idx{Riemann--Siegel} formula. If \kbd{WARN} is set, output
- a warning when the accuracy has to be increased.
+Prototype: GGD0,L,b
+Help: lfunRS(C,s,{WARN=0}): Dirichlet L-function of Dirichlet character C
+ at complex s for large imaginary part using the Riemann-Siegel formula.
+Doc: For $s$ a complex number and $C$ a Dirichlet character coded either
+ as a fundamental quadratic discriminant or as an INTMOD representing a
+ Conrey character, compute the corresponding $L$-function
+ $L(s)=\sum_{n\ge1}(D/n)n^{-s}$ using the \idx{Riemann--Siegel} formula. If
+ \kbd{WARN} is set, output a warning when the accuracy has to be increased.
 
  Note: in the current implementation, \kbd{WARN} is used for an additional
  hack: if set to $n<0$, uses a naive algorithm for computing
@@ -48,22 +49,22 @@ Doc: For $s$ a complex number and $D$ a fundamental discriminant,
 Function: _hurwitzS2_worker
 Section: transcendental
 C-Name: _hurwitzS2_worker
-Prototype: GGGG
-Help: _hurwitzS2_worker(gr, s, Nk, Dp): auxiliary.
+Prototype: GGGGG
+Help: _hurwitzS2_worker(gr, s, Nk, C, gprec): auxiliary.
 Doc: auxiliary
 
 Function: _T1_worker
 Section: transcendental
 C-Name: _T1_worker
-Prototype: GGG
-Help: _T1_worker(gn, u, DNP): auxiliary.
+Prototype: GGGG
+Help: _T1_worker(gn, u, C, NP): auxiliary.
 Doc: auxiliary
 
 Function: _T2_worker
 Section: transcendental
 C-Name: _T2_worker
-Prototype: GGGG
-Help: _T2_worker(gj, u, vm, DKP): auxiliary.
+Prototype: GGGGG
+Help: _T2_worker(gj, u, vm, C, KP): auxiliary.
 Doc: auxiliary
 
 Function: _hermite_worker

@@ -440,13 +440,57 @@ mycall(GEN f, long n, long prec)
 }
 
 long
-mymodulus(GEN f, long n, long prec)
+mymodulus(GEN f)
 {
   long tf = typ(f);
   if (tf == t_INT) return labs(itos(f));
   if (tf == t_VEC) return lg(f) - 1;
   pari_err_TYPE("mymodulus", f);
-  return NULL; /* LCOV_EXCL_LINE */
+  return 0; /* LCOV_EXCL_LINE */
+}
+
+/* e = 0 or 1 */
+long
+mysignature(GEN f)
+{
+  long tf = typ(f);
+  if (tf == t_INT) return signe(f) > 0 ? 0 : 1;
+  if (tf == t_VEC)
+  {
+    long lf = lg(f);
+    if (lf <= 2) return 0;
+    return gexpo(gsubsg(1, gel(f, lf - 2))) > -10;
+  }
+  pari_err_TYPE("mysignature", f);
+  return 0; /* LCOV_EXCL_LINE */
+}
+
+/* stupid Gauss sum */
+GEN
+mygauss(GEN f, long prec)
+{
+  long m = mymodulus(f), n;
+  GEN V, S;
+  if (m == 1) return gen_1;
+  V = grootsof1(m, prec);
+  S = gen_0;
+  for (n = 1; n <= m - 1; n++)
+  {
+    if (cgcd(n, m) == 1)
+      S = gadd(S, gmul(mycall(f, n, prec), gel(V, n + 1)));
+  }
+  return S;
+}
+
+GEN
+myrootno(GEN f, long prec)
+{
+  long m, e;
+  GEN T;
+  if (typ(f) == t_INT) return gen_1;
+  m = mymodulus(f); e = mysignature(f);
+  T = gdiv(mygauss(f, prec), gsqrt(stoi(m), prec));
+  return e ? gdiv(T, gen_I()) : T;
 }
 
 GEN
@@ -761,19 +805,25 @@ conreyconvert(GEN conreychi, long prec)
 }
 
 GEN
+mycharconvert(GEN f, long prec)
+{
+  long tf;
+  if (!f) return f;
+  tf = typ(f);
+  if (tf == t_INTMOD) return conreyconvert(f, prec);
+  else if (tf == t_CLOSURE || tf == t_INT) return f;
+  pari_err_TYPE("mycharconv", f);
+  return NULL; /* LCOV_EXCL_LINE */
+}
+
+GEN
 dirpowerssum0(GEN N, GEN s, GEN f, long both, long par, long prec)
 {
   pari_sp av = avma;
   GEN R;
   if (typ(N) != t_INT) pari_err_TYPE("dirpowerssum", N);
   if (signe(N) <= 0) return both ? zerovec(2) : gen_0;
-  if (f)
-  {
-    long tf = typ(f);
-    if (tf == t_INTMOD) f = conreyconvert(f, prec);
-    else if (tf != t_CLOSURE && tf != t_INT)
-      pari_err_TYPE("dirpowerssum", f);
-  }
+  f = mycharconvert(f, prec);
   R = dirpowerssumfun(f, itou(N), s, both, par, prec);
   return both ? R : gerepilecopy(av, gel(R, 1));
 }

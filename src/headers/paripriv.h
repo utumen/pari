@@ -778,7 +778,11 @@ void random_curves_with_m_torsion(ulong *a4, ulong *a6, ulong *tx, ulong *ty, lo
 
 GEN direuler_factor(GEN s, long n);
 GEN mycall(GEN f, long n, long prec);
-long mymodulus(GEN f, long n, long prec);
+long mymodulus(GEN f);
+long mysignature(GEN f);
+GEN mygauss(GEN f, long prec);
+GEN myrootno(GEN f, long prec);
+GEN mycharconvert(GEN f, long prec);
 
 /* ellanal.c */
 
@@ -970,9 +974,9 @@ GEN     QXQX_homogenous_evalpow(GEN P, GEN A, GEN B, GEN T);
 
 /* riemannsiegel.c */
 
-GEN _hurwitzS2_worker(GEN gr, GEN s, GEN Nk, GEN Dp);
-GEN _T1_worker(GEN gn, GEN u, GEN DNP);
-GEN _T2_worker(GEN gj, GEN u, GEN vm, GEN DKP);
+GEN _hurwitzS2_worker(GEN gr, GEN s, GEN Nk, GEN C, GEN gprec);
+GEN _T1_worker(GEN gn, GEN u, GEN C, GEN NP);
+GEN _T2_worker(GEN gj, GEN u, GEN vm, GEN C, GEN KP);
 GEN _hermite_worker(GEN gr, GEN vsq, GEN scalz, GEN pol);
 GEN _Ck_worker(GEN gj, GEN vecpk, GEN vsq, GEN veccoher, GEN veca);
 GEN parsqfboth(GEN gk, GEN vZ, GEN vVQ, GEN vV, GEN P, GEN Nsqstep);
