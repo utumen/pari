@@ -472,6 +472,7 @@ _hurwitzS2_worker(GEN gr, GEN s, GEN Nk, GEN V, GEN gprec)
   return gmul(c, Z);
 }
 
+/* different fron the one in dirichlet.c */
 static GEN
 mycharinit(GEN C, long prec)
 {
