@@ -136,7 +136,7 @@ CrvInit(f0,z=z,t=t,a=a)=
 	if(D==0,error("Vanishing discriminant. Non-reduced curve?"));
 	lf = polcoef(f,poldegree(f,y),y);
   if(poldegree(lf), \\ Non-monic,
-    D = lcm(D,gcd(lf,deriv(lf))) \\ Ensure we catch branch above [0:1:0]
+    D = lcm(D,lf/gcd(lf,deriv(lf))) \\ Ensure we catch branch above [0:1:0]
   );
 	faD = factor(D);
 	for(i=1,#faD~,
