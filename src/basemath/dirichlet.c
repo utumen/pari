@@ -827,3 +827,7 @@ dirpowerssum0(GEN N, GEN s, GEN f, long both, long par, long prec)
   R = dirpowerssumfun(f, itou(N), s, both, par, prec);
   return both ? R : gerepilecopy(av, gel(R, 1));
 }
+
+GEN
+dirpowerssum(ulong N, GEN s, long prec)
+{ return dirpowerssumfun(NULL, N, s, 0, 1, prec); }
