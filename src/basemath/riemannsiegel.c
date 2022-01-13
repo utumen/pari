@@ -466,7 +466,7 @@ _hurwitzS2_worker(GEN gr, GEN s, GEN Nk, GEN V, GEN gprec)
   GEN Z;
   long r = itos(gr), prec = itos(gprec), F;
   GEN c = mycall(V, r);
-  if (!gequal0(c)) return gen_0;
+  if (gequal0(c)) return gen_0;
   F = lg(V) - 1;
   Z = zetahurwitzS2(s, sstoQ(r, F), Nk, prec);
   return gmul(c, Z);
@@ -507,11 +507,12 @@ GEN
 lfunsimple(GEN C, GEN s, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN Nk = zetahurwitzinit(s, bitprec), S2, S1, a = gneg(s), Vall, V;
+  GEN Nk = zetahurwitzinit(s, bitprec), S2, S1, a = gneg(s), Vall, V, CN;
   long F, prec = nbits2prec(bitprec);
   Vall = mycharinit(C, prec); V = gel(Vall, 1); F = lg(V) - 1;
-  S2 = parsum(gen_1, utoipos(F), strtoclosure("_hurwitzS2_worker", 4, s, Nk, C, stoi(prec)));
-  S1 = gel(dirpowerssumfun(C, F * Nk[1], a, 0, 1, prec), 1);
+  S2 = parsum(gen_1, utoipos(F), strtoclosure("_hurwitzS2_worker", 4, s, Nk, V, stoi(prec)));
+  CN = typ(C) == t_INT ? C : V;
+  S1 = gel(dirpowerssumfun(CN, F * Nk[1], a, 0, 1, prec), 1);
   return gerepileupto(ltop, gsub(S1, gmul(gpow(stoi(F), a, prec), S2)));
 }
 
