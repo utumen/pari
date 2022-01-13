@@ -777,6 +777,8 @@ void random_curves_with_m_torsion(ulong *a4, ulong *a6, ulong *tx, ulong *ty, lo
 /* dirichlet.c */
 
 GEN direuler_factor(GEN s, long n);
+GEN mycall(GEN f, long n, long prec);
+long mymodulus(GEN f, long n, long prec);
 
 /* ellanal.c */
 

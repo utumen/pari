@@ -424,7 +424,7 @@ Qtor(GEN x, long prec)
 /*                     parallel dirpowerssumfun                    */
 /*******************************************************************/
 
-static GEN
+GEN
 mycall(GEN f, long n, long prec)
 {
   long tf = typ(f);
@@ -436,6 +436,16 @@ mycall(GEN f, long n, long prec)
     return gel(f, (n - 1) % N + 1);
   }
   pari_err_TYPE("mycall", f);
+  return NULL; /* LCOV_EXCL_LINE */
+}
+
+long
+mymodulus(GEN f, long n, long prec)
+{
+  long tf = typ(f);
+  if (tf == t_INT) return labs(itos(f));
+  if (tf == t_VEC) return lg(f) - 1;
+  pari_err_TYPE("mymodulus", f);
   return NULL; /* LCOV_EXCL_LINE */
 }
 
