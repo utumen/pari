@@ -24,15 +24,19 @@ PtEq(P,Q)=
     return(P==Q);
   );
   if(#Q==2,return(PtEq(Q,P)));
-  if(P[3],
+	\\ Now #P=#Q=3
+  if(P[3], \\ Affine
     return(PtEq([P[1]/P[3],P[2]/P[3]],Q))
   );
+	\\ Now P=[x,y,0]
   if(Q[3],return(0));
+	\\ Now Q=[u,v,0];
   if(P[2],
     if(Q[2]==0,return(0));
     return(subst(minpoly(P[1]/P[2],'x),'x,Q[1]/Q[2])==0)
   );
-  Q[2];
+	\\ Now P=[1,0,0]
+  Q[2]==0;
 }
 
 
@@ -205,9 +209,6 @@ RiemannRoch(C,D)=
 	);
 	\\ Now inflate mOO so dOO > 2g-2
 	mOO2 = mOO;
-	\\print("den=",den);
-	\\print("m0=",m0);
-	\\print("mOO=",mOO);
 	l = 0;
 	if(dOO <= 2*g-2,
 		l = ceil((2*g-1-dOO)/dy);
@@ -229,28 +230,16 @@ RiemannRoch(C,D)=
 		if(#K==dOO+l*dy+1-g,break);
 		N = apply(n->n+dOO+l*dy+1-g-#K,N);
 	);
-	\\print("a");
 	L = L*K;
-	\\print("b");
 	\\ Now enforce m0
 	if(l,m0=concat(m0,vector(nOO,i,[mOO[i],BOO[i]])));
-	\\print(L);
-	\\print(den);
-	\\print(OCden);
-	\\print(m0);
-	\\print("c");
 	if(#m0,
 		M = vector(#m0,i,PolarBranchMat(L,OCden,m0[i][2],-m0[i][1],x,y,t,a));
-		\\print("d");
 		K = matker(matconcat(M~));
-		\\print("e");
 		L = L*K;
 	);
-	\\print("f");
 	den *= OCden;
-	\\print("g");
 	apply(l->RgXY_RgX_div(l,den,dy),L);
-	\\subst(subst(L,x,t)/subst(den,x,t),t,x); \\ TODO ridicule!!!
 }
 
 FonOC(C,f)=
@@ -274,7 +263,7 @@ FonOC(C,f)=
 	F * (DO/Df);
 }
 
-FnDiv(C,f)=
+FnDiv(C,f,aff)=
 {
 	my(p,x,y,z,t,a,SB,Of,Df,Nf,R,fa,D,U,BU,b,v,P,DNf);
 	p = C[2];
@@ -316,5 +305,10 @@ FnDiv(C,f)=
 			)
 		)
 	);
-	matconcat(vecsort(Vec(D),2,4)~);
+	D = matconcat(vecsort(Vec(D),2,4)~);
+	if(aff,
+		DivPrint(D)
+	,
+		D
+	);
 }
