@@ -489,8 +489,9 @@ mycharinit(GEN C, long prec)
 static long
 mysignature(GEN C)
 {
-  GEN L = lfuncreate(C), gv;
-  gv = ldata_get_gammavec(L);
+  GEN L, gv;
+  if (!C || gequal0(C)) return 0;
+  L = lfuncreate(C); gv = ldata_get_gammavec(L);
   if (lg(gv) != 2) pari_err_TYPE("mysignature", C);
   return itos(gel(gv, 1));
 }
@@ -498,8 +499,9 @@ mysignature(GEN C)
 static long
 mymodulus(GEN C)
 {
-  GEN L = lfuncreate(C), gv;
-  gv = ldata_get_gammavec(L);
+  GEN L, gv;
+  if (!C || gequal0(C)) return 1;
+  L = lfuncreate(C); gv = ldata_get_gammavec(L);
   if (lg(gv) != 2) pari_err_TYPE("mymodulus", C);
   return itos(ldata_get_conductor(L));
 }
