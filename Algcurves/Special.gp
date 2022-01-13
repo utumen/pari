@@ -63,13 +63,13 @@ CrvRat(C,P,Q)=
 		D = [P,1]
 	);
 	L = RiemannRoch(C,D);
-	T = select(f->poldegree(f),L)[1];
+	T = select(f->poldegree(numerator(f)),L)[1];
 	D = denominator(T);
 	N = numerator(T);
 	f = C[1][1];
 	[x,y,z,t,a] = C[3];
-	X = CrvRatAux(f,N,D,x,y,t);
-	Y = CrvRatAux(f,N,D,y,x,t);
+	X = CrvRatAux(f,N,D,y,x,t);
+	Y = CrvRatAux(f,N,D,x,y,t);
 	[X,Y];
 }
 
