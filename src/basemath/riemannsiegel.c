@@ -220,25 +220,7 @@ cot4(GEN x, long k, long m, long prec)
 }
 
 GEN
-mygauss(long D, long k, GEN vm, long prec)
-{
-  GEN R = gen_0;
-  long m = labs(D), m16 = m << 4, n;
-  for (n = 1; n <= m; n++)
-  {
-    long g = kross(D, n);
-    if (g)
-    {
-      GEN tmp = gel(vm, smodss(n*(n-k)<<3, m16) + 1);
-      R = g > 0 ? gadd(R, tmp) : gsub(R, tmp);
-    }
-  }
-  R = gmul(gel(vm, (k*k) % m16 + 1), R);
-  return gexpo(R) < -30 ? gen_0 : R;
-}
-
-GEN
-mygaussgen(GEN C, long k, GEN vm, long prec)
+mygaussRS(GEN C, long k, GEN vm, long prec)
 {
   GEN R = gen_0;
   long m = mymodulus(C), m16 = m << 4, n;
@@ -248,7 +230,7 @@ mygaussgen(GEN C, long k, GEN vm, long prec)
     if (!gequal0(g))
     {
       GEN tmp = gel(vm, smodss(n*(n-k)<<3, m16) + 1);
-      R = gadd(R, gmul(g, R));
+      R = gadd(R, gmul(g, tmp));
     }
   }
   R = gmul(gel(vm, (k*k) % m16 + 1), R);
@@ -256,18 +238,7 @@ mygaussgen(GEN C, long k, GEN vm, long prec)
 }
 
 GEN
-_T1_worker(GEN gn, GEN u, GEN DNP)
-{
-  GEN tmp;
-  long D = DNP[1], m = labs(D), N = DNP[2], n = itos(gn), prec = DNP[3];
-  long g = kross(D, n);
-  if (!g) return gen_0;
-  tmp = gexp(gmul(gdivgs(PiI2(prec), m), gsub(gsqr(gsubgs(u, N + n)), sstoQ(n*n, 2))), prec);
-  return g > 0 ? tmp : gneg(tmp);
-}
-
-GEN
-_T1gen_worker(GEN gn, GEN u, GEN C, GEN NP)
+_T1_worker(GEN gn, GEN u, GEN C, GEN NP)
 {
   GEN tmp;
   long m = mymodulus(C), N = NP[1], n = itos(gn), prec = NP[2];
@@ -278,24 +249,12 @@ _T1gen_worker(GEN gn, GEN u, GEN C, GEN NP)
 }
 
 GEN
-_T2_worker(GEN gj, GEN u, GEN vm, GEN DKP)
+_T2_worker(GEN gj, GEN u, GEN vm, GEN C, GEN KP)
 {
   GEN g, tmp;
-  long D = DKP[1], m = labs(D), kinit = DKP[2], j = itos(gj), prec = DKP[3];
+  long m = mymodulus(C), kinit = KP[1], j = itos(gj), prec = KP[2];
   long k = kinit + 2*j - 2;
-  g = mygauss(D, k, vm, prec);
-  if (!g) return gen_0;
-  tmp = gmul(gdivgs(gmulsg(kinit, mppi(prec)), m), gsub(u, sstoQ(k, 4)));
-  return gmul(g, cot4(tmp, k, m, prec));
-}
-
-GEN
-_T2gen_worker(GEN gj, GEN u, GEN vm, GEN C, GEN KP)
-{
-  GEN g, tmp;
-  long m = mymodulus(C), kinit = DKP[1], j = itos(gj), prec = DKP[2];
-  long k = kinit + 2*j - 2;
-  g = mygaussgen(C, k, vm, prec);
+  g = mygaussRS(C, k, vm, prec);
   if (gequal0(g)) return gen_0;
   tmp = gmul(gdivgs(gmulsg(kinit, mppi(prec)), m), gsub(u, sstoQ(k, 4)));
   return gmul(g, cot4(tmp, k, m, prec));
@@ -349,94 +308,6 @@ finbou(GEN vecpk, GEN vsq, GEN veccoher, GEN veca, GEN F2, long lim, long *ptemi
 }
 
 static GEN
-RiemannSiegelchar(long D, GEN s, long WARN, long bitprec)
-{
-  GEN sig = real_i(s), t, a, u, m2pi, S1, T1, T2, F2, F3, pol;
-  GEN G, vecpk, scal, veccoher, vsq, vm, zx;
-  GEN mtsur2pi, tmp, tmp0, q, veca;
-  GEN sN = gen_0, sigN = gen_0, S1N = gen_0, F2N = gen_0;
-  GEN GN = gen_0, vecpkN = gen_0;
-  long NEWB = bitprec, m = labs(D), N, lim, kinit, j, extmp, BDEN, ct;
-  long prec, precinit = nbits2prec(bitprec + 32), fl = gcmp(sig, ghalf);
-  long emin, eminnew, eminnew2;
-  double isq = gtodouble(imag_i(s))/(2*M_PI*m), ls = 2*log(2.)/log(isq);
-  double dlim = 1 + ceil(ls*NEWB);
-  lim = maxss(3, (long)ceil(dlim));
-  if (m > 10)
-  { long sq = itou(sqrtint(stoi(m))); lim += (sq * lim) / (bitprec - sq) + 1; }
-  lim += 3;
-  NEWB += 32 + (long)ceil(6.*lim*log(lim)); prec = nbits2prec(NEWB);
-  emin = bitprec; ct = 0;
-  while(ct < 7)
-  {
-    tmp = gmulsg(2*m, gsub(gsqrt(gdiv(imag_i(s), gmulsg(2*m, mppi(prec))), prec), sstoQ(1, 4)));
-    tmp = gsub(tmp, ground(tmp)); extmp = gexpo(tmp);
-    BDEN = bitprec + extmp;
-    if (12 * BDEN < bitprec)
-      pari_err(e_MISC, "Riemann--Siegel too close to a singular value");
-    NEWB -= lim * extmp; NEWB = (NEWB * bitprec) / BDEN;
-    prec = nbits2prec(NEWB);
-    s = bitprecision0(s, NEWB); sig = real_i(s); t = imag_i(s);
-    if (fl < 0) sig = gsubsg(1, sig);
-    if (fl) { sigN = gsubsg(1, sig); sN = mkcomplex(sigN, t); }
-    m2pi = mulsr(m, Pi2n(1, prec));
-    a = gsqrt(gdiv(t, m2pi), prec); N = m * itos(ground(a));
-    u = gmulsg(m, gadd(gadd(a, pol_x(0)), zeroser(0, 3*lim + 1)));
-    mtsur2pi = gdiv(gmulsg(m, t), Pi2n(1, prec));
-    F2 = gexp(gmul2n(gsub(mkcomplex(gen_0, t), gmul(s, glog(mtsur2pi, prec))), -1), prec);
-    if (fl) F2N = gexp(gmul2n(gsub(mkcomplex(gen_0, t), gmul(sN, glog(mtsur2pi, prec))), -1), prec);
-    F3 = gexp(gneg(gmul(PiI2n(2, prec), u)), prec);
-    F3 = ginv(m&1L? gaddsg(1, F3):gsubsg(1, F3));
-    if (N&1L) F3 = gneg(F3);
-    T1 = gmul(F3, vecsum(parvector(m, strtoclosure("_T1_worker", 2, u, mkvecsmall3(D, N, prec)))));
-    kinit = m&1L ? 1 : 2;
-    vm = grootsof1(16*m, prec);
-    T2 = gmul(gdivgs(gen_I(), 8*m), vecsum(parvector(m, strtoclosure("_T2_worker", 3, u, vm, mkvecsmall3(D, kinit, prec)))));
-    pol = gadd(T1, T2);
-    zx = gneg(gmul(pol_x(0), pol_x(2))); tmp0 = zeroser(0, lim + 3);
-    q = gsqr(zx);
-    for (j = 3; j <= lim + 2; j++)
-    { q = gmul(q, zx); tmp0 = gadd(tmp0, gdivgs(q, j)); }
-    tmp = gmul(gadd(sig, gdiv(gmul(m2pi, gen_I()), gsqr(pol_x(0)))), tmp0);
-    tmp = gadd(tmp, gmul(sig, gadd(zx, gmul2n(gsqr(zx), -1))));
-    G = gexp(tmp, prec); vecpk = gtovec(G);
-    if (fl)
-    {
-      tmp = gmul(gadd(sigN, gdiv(gmul(m2pi, gen_I()), gsqr(pol_x(0)))), tmp0);
-      tmp = gadd(tmp, gmul(sigN, gadd(zx, gmul2n(gsqr(zx), -1))));
-      GN = gexp(tmp, prec); vecpkN = gtovec(GN);
-    }
-    scal = gmul(mkcomplex(gen_1, gen_m1), gsqrt(gmul2n(m2pi, -1), prec));
-    vsq = gpowers(ginv(scal), 3*lim);
-    veccoher = parvector(3*lim + 1, strtoclosure("_hermite_worker", 3, vsq, scal, pol));
-    veca = gpowers(ginv(a), lim - 1);
-    S1 = finbou(vecpk, vsq, veccoher, veca, F2, lim, &eminnew, bitprec);
-    S1N = S1;
-    if (S1 && fl)
-      S1N = finbou(vecpkN, vsq, veccoher, veca, F2N, lim, &eminnew2, bitprec);
-    if (S1 && S1N) break;
-    else
-    {
-      if (eminnew < emin)
-      {
-        emin = eminnew; NEWB += (NEWB >> 1); ct++;
-        if(WARN) pari_warn(warner, "increasing NEWB, NEWB = %ld", NEWB);
-      }
-      else
-      {
-        lim += 5;
-        if(WARN) pari_warn(warner, "increasing lim, lim = %ld", lim);
-        NEWB = bitprec + 32 + (long)ceil(6.*lim*log(lim));
-        prec = nbits2prec(NEWB); emin = bitprec; ct = 0;
-      }
-    }
-  }
-  if (ct >= 7) pari_err(e_MISC, "unable to apply Riemann-Siegel in lfunRS");
-  if (fl < 0) { GEN S3 = S1; S1 = S1N; S1N = S3; }
-  return gadd(mkvec2(S1, S1N), dirpowerssumfun(stoi(D), N, gneg(s), 1, 1, precinit));
-}
-
-static GEN
 RiemannSiegelgen(GEN C, GEN s, long WARN, long bitprec)
 {
   GEN sig = real_i(s), t, a, u, m2pi, S1, T1, T2, F2, F3, pol;
@@ -476,10 +347,10 @@ RiemannSiegelgen(GEN C, GEN s, long WARN, long bitprec)
     F3 = gexp(gneg(gmul(PiI2n(2, prec), u)), prec);
     F3 = ginv(m&1L? gaddsg(1, F3):gsubsg(1, F3));
     if (N&1L) F3 = gneg(F3);
-    T1 = gmul(F3, vecsum(parvector(m, strtoclosure("_T1gen_worker", 3, u, C, mkvecsmall2(N, prec)))));
+    T1 = gmul(F3, vecsum(parvector(m, strtoclosure("_T1_worker", 3, u, C, mkvecsmall2(N, prec)))));
     kinit = m&1L ? 1 : 2;
     vm = grootsof1(16*m, prec);
-    T2 = gmul(gdivgs(gen_I(), 8*m), vecsum(parvector(m, strtoclosure("_T2gen_worker", 4, u, vm, C, mkvecsmall2(kinit, prec)))));
+    T2 = gmul(gdivgs(gen_I(), 8*m), vecsum(parvector(m, strtoclosure("_T2_worker", 4, u, vm, C, mkvecsmall2(kinit, prec)))));
     pol = gadd(T1, T2);
     zx = gneg(gmul(pol_x(0), pol_x(2))); tmp0 = zeroser(0, lim + 3);
     q = gsqr(zx);
@@ -581,7 +452,7 @@ zetahurwitzS2(GEN s, GEN x, GEN Nk, long prec)
 }
 
 GEN
-_hurwitzS2gen_worker(GEN gr, GEN s, GEN Nk, GEN C, GEN gprec)
+_hurwitzS2_worker(GEN gr, GEN s, GEN Nk, GEN C, GEN gprec)
 {
   GEN Z;
   long r = itos(gr), prec = itos(gprec), F;
@@ -593,51 +464,42 @@ _hurwitzS2gen_worker(GEN gr, GEN s, GEN Nk, GEN C, GEN gprec)
 }
 
 GEN
-lfunsimple(long D, GEN s, long bitprec)
+lfunsimple(GEN C, GEN s, long bitprec)
 {
   pari_sp ltop = avma;
   GEN Nk = zetahurwitzinit(s, bitprec), S2, S1, a = gneg(s);
-  long F = labs(D), prec = nbits2prec(bitprec);
-  S2 = parsum(gen_1, utoipos(F), strtoclosure("_hurwitzS2_worker", 3, s, Nk, mkvecsmall2(D, prec)));
-  S1 = gel(dirpowerssumfun(stoi(D), F * Nk[1], a, 0, 1, prec), 1);
+  long F = mymodulus(C), prec = nbits2prec(bitprec);
+  S2 = parsum(gen_1, utoipos(F), strtoclosure("_hurwitzS2_worker", 4, s, Nk, C, stoi(prec)));
+  S1 = gel(dirpowerssumfun(C, F * Nk[1], a, 0, 1, prec), 1);
   return gerepileupto(ltop, gsub(S1, gmul(gpow(stoi(F), a, prec), S2)));
 }
 
-GEN
-lfunsimplegen(GEN C, GEN s, long bitprec)
-{
-  pari_sp ltop = avma;
-  GEN Nk = zetahurwitzinit(s, bitprec), S2, S1, a = gneg(s);
-  long F = labs(D), prec = nbits2prec(bitprec);
-  S2 = parsum(gen_1, utoipos(F), strtoclosure("_hurwitzS2_worker", 3, s, Nk, mkvecsmall2(D, prec)));
-  S1 = gel(dirpowerssumfun(stoi(D), F * Nk[1], a, 0, 1, prec), 1);
-  return gerepileupto(ltop, gsub(S1, gmul(gpow(stoi(F), a, prec), S2)));
-}
-
-/* temporary hack: D = 0 corresponds to zetaRS */
+/* temporary hack: C = 0 corresponds to zetaRS */
 
 GEN
-lfunRS(long D, GEN s, int WARN, long bitprec)
+lfunRS(GEN C, GEN s, int WARN, long bitprec)
 {
   pari_sp ltop = avma;
-  long m = labs(D), e = D > 0 ? 0 : 1, prec = nbits2prec(bitprec);
+  long m, e, prec = nbits2prec(bitprec), conj, swi = 0, ts = typ(s);
   GEN chis, sig, T, R, z1, z2;
-  long conj, swi = 0, ts = typ(s);
 
-  if (!D) return gerepilecopy(ltop, gprec_w(zetaRS(s, bitprec+64), prec));
+  C = mycharconvert(C, prec);
+  if (!C || gequal0(C))
+    return gerepilecopy(ltop, gprec_w(zetaRS(s, bitprec+64), prec));
+  m = mymodulus(C); e = mysignature(C);
   sig = real_i(s); T = imag_i(s); conj = gsigne(T) < 0;
   if (!is_real_t(ts) && ts != t_COMPLEX)
   {
-    if (D == 1) return gzeta(s, prec);
+    if (m == 1) return gzeta(s, prec);
     else pari_err_IMPL("lfunRS for non real or complex");
   }
   if (WARN < 0 || gcmpgs(gabs(T, prec), 12 * itos(sqrtint(stoi(m))) * bitprec) < 0)
-    return lfunsimple(D, s, bitprec);
+    return lfunsimple(C, s, bitprec);
   if (conj) { s = gconj(s); T = gneg(T); }
-  chis = Getchism(s, m, e, bitprec);
+  chis = gmul(myrootno(C, prec), Getchism(s, m, e, bitprec));
   if (gcmp(sig, ghalf) < 0)
   { s = gsubsg(1, gconj(s)); swi = 1; }
-  R = RiemannSiegelchar(D, s, WARN, bitprec);
+  R = RiemannSiegelgen(C, s, WARN, bitprec);
   if (swi) { z1 = gel(R, 2); z2 = gel(R, 1); }
   else { z1 = gel(R, 1); z2 = gel(R, 2); }
   return gerepileupto(ltop, gadd(z1, gmul(chis, gconj(z2))));
@@ -648,7 +510,7 @@ lfunRS(long D, GEN s, int WARN, long bitprec)
 /********************************************************************/
 
 GEN
-lfunhardyRS(long D, GEN tau, int WARN, long bitprec)
+lfunhardyRS(GEN C, GEN tau, int WARN, long bitprec)
 {
   pari_sp ltop = avma;
   long prec = nbits2prec(bitprec), e;
@@ -656,12 +518,12 @@ lfunhardyRS(long D, GEN tau, int WARN, long bitprec)
   if (!gequal0(imag_i(tau)))
     pari_err_DOMAIN("lfunhardyRS", "Im(tau)", "!=", gen_0, tau);
   s = gequal0(tau) ? ghalf : mkcomplex(ghalf, tau);
-  e = D > 0 ? 0 : 1; E = gmul2n(gsubsg(e, ghalf), -2);
-  tmp1 = gmul(gmul2n(s, -1), glog(gdivsg(labs(D), pi), prec));
+  e = mysignature(C); E = gmul2n(gsubsg(e, ghalf), -2);
+  tmp1 = gmul(gmul2n(s, -1), glog(gdivsg(mymodulus(C), pi), prec));
   tmp1 = gadd(tmp1, glngamma(gmul2n(gaddsg(e, s), -1), prec));
   tmp0 = gmul(gmul2n(tau, -1), gatan(gmul2n(tau, 1), prec));
   tmp0 = gexp(gsub(gadd(tmp0, real_i(tmp1)), gmul(E, glog(gnorm(s), prec))), prec);
-  tmp2 = real_i(gmul(gexp(mkcomplex(gen_0, imag_i(tmp1)), prec), lfunRS(D, s, WARN, bitprec)));
+  tmp2 = real_i(gmul(gexp(mkcomplex(gen_0, imag_i(tmp1)), prec), lfunRS(C, s, WARN, bitprec)));
   return gerepileupto(ltop, gmul(tmp0, tmp2));
 }
 
@@ -669,10 +531,10 @@ static GEN
 wrap_lfunhardy(void * _cargs, GEN t)
 {
   GEN _args = (GEN) _cargs;
-  return lfunhardyRS(itos(gel(_args, 1)), t, 0, itos(gel(_args, 2)));
+  return lfunhardyRS(gel(_args, 1), t, 0, itos(gel(_args, 2)));
 }
 static GEN
-lfunzerosRS_i(long D, GEN range, long divz, long bitprec)
+lfunzerosRS_i(GEN C, GEN range, long divz, long bitprec)
 {
   pari_sp ltop = avma;
   GEN T, Tmax, T0, w, num;
@@ -689,7 +551,7 @@ lfunzerosRS_i(long D, GEN range, long divz, long bitprec)
   if (gcmp(Tmax, T) < 0) return cgetg(1, t_VEC);
   if (gsigne(T) < 0) pari_err(e_MISC, "range must be nonnegative");
   T = gmax(T, gpowgs(gen_2,-32));
-  s = gsigne(lfunhardyRS(D, T, 0, bitprec));
+  s = gsigne(lfunhardyRS(C, T, 0, bitprec));
   w = listinit(gtolist(cgetg(1, t_VEC)));
   T0 = T;
   if (!divz) divz = 8;
@@ -698,8 +560,8 @@ lfunzerosRS_i(long D, GEN range, long divz, long bitprec)
   {
     GEN gap = gdiv(num, glog(T, prec));
     T = gmin(gadd(T, gap), Tmax);
-    if (s == gsigne(lfunhardyRS(D, T, 0, bitprec))) continue;
-    listput0(w, zbrent(mkvec2(stoi(D), stoi(bitprec)), wrap_lfunhardy, T0, T, prec), 0);
+    if (s == gsigne(lfunhardyRS(C, T, 0, bitprec))) continue;
+    listput0(w, zbrent(mkvec2(C, stoi(bitprec)), wrap_lfunhardy, T0, T, prec), 0);
     s = -s; T0 = T;
   }
   return gerepileupto(ltop, gtovec(w));
@@ -709,36 +571,36 @@ lfunzerosRS_i(long D, GEN range, long divz, long bitprec)
    refine it to given bit accuracy using Newton */
 
 GEN
-lfunhardyRSderiv(long D, GEN z, long bitprec)
+lfunhardyRSderiv(GEN C, GEN z, long bitprec)
 {
   pari_sp ltop = avma;
   GEN eps = gpowgs(gen_2, -(bitprec >> 1)), tmp;
   long B = (3 * bitprec) >> 1, prec = nbits2prec(B);
   z = gprec_w(z, prec);
-  tmp = gmul2n(gsub(lfunhardyRS(D, gadd(z, eps), 0, B), lfunhardyRS(D, gsub(z, eps), 0, B)), (bitprec >> 1) - 1);
+  tmp = gmul2n(gsub(lfunhardyRS(C, gadd(z, eps), 0, B), lfunhardyRS(C, gsub(z, eps), 0, B)), (bitprec >> 1) - 1);
   return gerepileupto(ltop, tmp);
 }
 
 GEN
-lfunhardyRSderiv2(long D, GEN z, long bitprec)
+lfunhardyRSderiv2(GEN C, GEN z, long bitprec)
 {
   pari_sp ltop = avma;
   GEN eps = gpowgs(gen_2, -(bitprec >> 1)), tmp;
   long B = bitprec << 1, prec = nbits2prec(B);
   z = gprec_w(z, prec);
-  tmp = gmul2n(gsub(gadd(lfunhardyRS(D, gadd(z, eps), 0, B), lfunhardyRS(D, gsub(z, eps), 0, B)), gmul2n(lfunhardyRS(D, z, 0, B), 1)), bitprec);
+  tmp = gmul2n(gsub(gadd(lfunhardyRS(C, gadd(z, eps), 0, B), lfunhardyRS(C, gsub(z, eps), 0, B)), gmul2n(lfunhardyRS(C, z, 0, B), 1)), bitprec);
   return gerepileupto(ltop, tmp);
 }
 
 GEN
-lfunzerorefine(long D, GEN z, long bitprec)
+lfunzerorefine(GEN C, GEN z, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN z0, NUM, DEN;
+  GEN z0, NUM, DEN = gen_1;
   long e0, e1, e2, e, n, c, j;
   z0 = bitprecision0(z, 128);
-  e0 = gexpo(lfunhardyRS(D, z0, 0, 128)); e1 = gexpo(lfunhardyRSderiv(D, z0, 128));
-  e2 = gexpo(lfunhardyRSderiv2(D, z0, 128));
+  e0 = gexpo(lfunhardyRS(C, z0, 0, 128)); e1 = gexpo(lfunhardyRSderiv(C, z0, 128));
+  e2 = gexpo(lfunhardyRSderiv2(C, z0, 128));
   e = maxss(e2 - e1, 0);
   e2 = minss(e1 - e0, 128) - e;
   if (e2 <= 0)
@@ -748,16 +610,16 @@ lfunzerorefine(long D, GEN z, long bitprec)
   for (j = 1; j <= n; j++)
   {
     c = 2 * c - e; z = bitprecision0(z, c);
-    NUM = lfunhardyRS(D, z, 0, c);
-    DEN = lfunhardyRSderiv(D, z, maxss(32, c + gexpo(NUM)));
+    NUM = lfunhardyRS(C, z, 0, c);
+    DEN = lfunhardyRSderiv(C, z, maxss(32, c + gexpo(NUM)));
     z = gsub(z, gdiv(NUM, DEN));
   }
-  z = gsub(z, gdiv(lfunhardyRS(D, z, 0, bitprec), DEN));
+  z = gsub(z, gdiv(lfunhardyRS(C, z, 0, bitprec), DEN));
   return gerepileupto(ltop, bitprecision0(z, bitprec));
 }
 
 static GEN
-lfunzeronext(long D, GEN T, long divz, long all, long bitprec)
+lfunzeronext(GEN C, GEN T, long divz, long all, long bitprec)
 {
   pari_sp ltop = avma;
   GEN gap, V, R;
@@ -770,7 +632,7 @@ lfunzeronext(long D, GEN T, long divz, long all, long bitprec)
   while (lg(V) == 1)
   {
     GEN Tmax = gadd(T, gap);
-    V = lfunzerosRS_i(D, mkvec2(T, Tmax), divz, 128);
+    V = lfunzerosRS_i(C, mkvec2(T, Tmax), divz, 128);
     T = Tmax;
   }
   if (all)
@@ -781,31 +643,30 @@ lfunzeronext(long D, GEN T, long divz, long all, long bitprec)
       long lv = lg(V), i;
       R = cgetg(lv, t_VEC);
       for (i = 1; i < lv; i++)
-        gel(R, i) = lfunzerorefine(D, gel(V, i), bitprec);
+        gel(R, i) = lfunzerorefine(C, gel(V, i), bitprec);
     }
   }
   else
   {
     R = gel(V, 1);
-    if (bitprec > 128) R = lfunzerorefine(D, R, bitprec);
+    if (bitprec > 128) R = lfunzerorefine(C, R, bitprec);
   }
   return gerepilecopy(ltop, R);
 }
 
 GEN
-lfunzerosRS(long D, GEN range, long divz, long bitprec)
+lfunzerosRS(GEN C, GEN range, long divz, long bitprec)
 {
   pari_sp ltop = avma;
   GEN V, W;
   long i, lv;
   if (typ(range) == t_VEC && lg(range) == 2)
-    return lfunzeronext(D, gel(range, 1), divz, 0, bitprec);
-  V = lfunzerosRS_i(D, range, divz, 128);
+    return lfunzeronext(C, gel(range, 1), divz, 0, bitprec);
+  V = lfunzerosRS_i(C, range, divz, 128);
   if (bitprec <= 128) return V;
   lv = lg(V);
   W = cgetg(lv, t_VEC);
   for (i = 1; i < lv; i++)
-    gel(W, i) = lfunzerorefine(D, gel(V, i), bitprec);
+    gel(W, i) = lfunzerorefine(C, gel(V, i), bitprec);
   return gerepileupto(ltop, W);
 }
-
