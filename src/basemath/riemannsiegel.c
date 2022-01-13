@@ -319,7 +319,7 @@ static GEN
 RiemannSiegelgen(GEN C, GEN V, GEN s, long WARN, long bitprec)
 {
   GEN sig = real_i(s), t, a, u, m2pi, S1, T1, T2, F2, F3, pol;
-  GEN G, vecpk, scal, veccoher, vsq, vm, zx, CN;
+  GEN G, vecpk, scal, veccoher, vsq, vm, zx;
   GEN mtsur2pi, tmp, tmp0, q, veca;
   GEN sN = gen_0, sigN = gen_0, S1N = gen_0, F2N = gen_0;
   GEN GN = gen_0, vecpkN = gen_0;
@@ -400,8 +400,7 @@ RiemannSiegelgen(GEN C, GEN V, GEN s, long WARN, long bitprec)
   }
   if (ct >= 7) pari_err(e_MISC, "unable to apply Riemann-Siegel in lfunRS");
   if (fl < 0) { GEN S3 = S1; S1 = S1N; S1N = S3; }
-  CN = typ(C) == t_INT ? C : V;
-  return gadd(mkvec2(S1, S1N), dirpowerssumfun(CN, N, gneg(s), 1, 1, precinit));
+  return gadd(mkvec2(S1, S1N), dirpowerssumfun(C, N, gneg(s), 1, 1, precinit));
 }
 
 static GEN
@@ -482,7 +481,7 @@ mycharinit(GEN C, long prec)
   m = ldata_get_conductor(L); e = gel(gv, 1);
   V = lfunan(L, itos(m), prec);
   if (typ(C) == t_INT) ro = gen_1;
-  else ro = gel(lfunrootres(L, prec2nbits(prec)), 2);
+  else ro = gel(lfunrootres(L, prec2nbits(prec)), 3);
   return mkvec3(V, e, ro);
 }
 
@@ -510,12 +509,11 @@ GEN
 lfunsimple(GEN C, GEN s, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN Nk = zetahurwitzinit(s, bitprec), S2, S1, a = gneg(s), Vall, V, CN;
+  GEN Nk = zetahurwitzinit(s, bitprec), S2, S1, a = gneg(s), Vall, V;
   long F, prec = nbits2prec(bitprec);
   Vall = mycharinit(C, prec); V = gel(Vall, 1); F = lg(V) - 1;
   S2 = parsum(gen_1, utoipos(F), strtoclosure("_hurwitzS2_worker", 4, s, Nk, V, stoi(prec)));
-  CN = typ(C) == t_INT ? C : V;
-  S1 = gel(dirpowerssumfun(CN, F * Nk[1], a, 0, 1, prec), 1);
+  S1 = gel(dirpowerssumfun(C, F * Nk[1], a, 0, 1, prec), 1);
   return gerepileupto(ltop, gsub(S1, gmul(gpow(stoi(F), a, prec), S2)));
 }
 
@@ -715,3 +713,13 @@ lfunzerosRS(GEN C, GEN range, long divz, long bitprec)
     gel(W, i) = lfunzerorefine(C, gel(V, i), bitprec);
   return gerepileupto(ltop, W);
 }
+
+GEN
+zetaRS0(GEN s, long bitprec)
+{ return lfunRS(NULL, s, 0, bitprec); }
+GEN
+zetahardyRS0(GEN tau, long bitprec)
+{ return lfunhardyRS(NULL, tau, 0, bitprec); }
+GEN
+zetazerosRS0(GEN range, long divz, long bitprec)
+{ return lfunzerosRS(NULL, range, divz, bitprec); }

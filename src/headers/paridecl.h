@@ -5344,9 +5344,12 @@ GEN     hyperellratpoints(GEN P, GEN h, long flag);
 
 /* riemannsiegel.c */
 
+GEN     lfunRS(GEN C, GEN s, int WARN, long bitprec);
 GEN     lfunhardyRS(GEN C, GEN tau, int WARN, long bitprec);
 GEN     lfunzerosRS(GEN C, GEN range, long divz, long bitprec);
-GEN     lfunRS(GEN C, GEN s, int WARN, long bitprec);
+GEN     zetaRS0(GEN s, long bitprec);
+GEN     zetahardyRS0(GEN tau, long bitprec);
+GEN     zetazerosRS0(GEN range, long divz, long bitprec);
 
 /* rootpol.c */
 
