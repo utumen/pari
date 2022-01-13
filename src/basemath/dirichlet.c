@@ -427,16 +427,9 @@ Qtor(GEN x, long prec)
 static GEN
 mycall(GEN f, long n, long prec)
 {
-  long tf = typ(f);
+  long tf = typ(f), N;
   if (tf == t_CLOSURE) return closure_callgen1prec(f, stoi(n), prec);
-  if (tf == t_INT) return stoi(krois(f, n));
-  if (tf == t_VEC)
-  {
-    long N = lg(f) - 1;
-    return gel(f, (n - 1) % N + 1);
-  }
-  pari_err_TYPE("mycall", f);
-  return NULL; /* LCOV_EXCL_LINE */
+  N = lg(f) - 1; return gel(f, (n - 1) % N + 1);
 }
 
 GEN
@@ -534,6 +527,18 @@ _parsqfboth_worker(GEN gk, GEN vZ, GEN vVQ, GEN vV, GEN P, GEN Nsqstep)
   return gerepilecopy(av2, mkvec2(S1, S2));
 }
 
+/* different fron the one in riemannsiegel.c */
+static GEN
+mycharinit(GEN f, long prec)
+{
+  GEN L;
+  long tf, m;
+  if (!f) return f;
+  tf = typ(f); if (tf == t_CLOSURE) return f;
+  L = lfuncreate(f); m = itos(ldata_get_conductor(L));
+  return lfunan(L, m, prec);
+}
+
 static GEN
 smalldirpowerssumfun(GEN f, ulong N, GEN s, long prec)
 {
@@ -559,6 +564,7 @@ dirpowerssumfun(GEN f, ulong N, GEN s, long both, long par, long prec)
   ulong a, b, c, e, q, n, sq, fl;
   long prec0, prec1, needlog;
 
+  f = mycharinit(f, prec);
   fl = both && gcmp(real_i(s), gneg(ghalf));
   if (!N) return gen_0;
   if (f)
@@ -734,34 +740,6 @@ dirpowerssumfun(GEN f, ulong N, GEN s, long both, long par, long prec)
   return gerepilecopy(av, RES);
 }
 
-/* conreychi must be a t_INTMOD */
-static GEN
-conreyconvert(GEN conreychi, long prec)
-{
-  GEN Gchi = znchar(conreychi);
-  GEN G = gel(Gchi, 1), chi = gel(Gchi, 2);
-  long o = itos(charorder0(G, chi)), N = itos(gel(conreychi, 1)), n;
-  GEN z = grootsof1(o, prec), V = cgetg(N + 1, t_VEC);
-  for (n = 1; n <= N; n++)
-  {
-    if (cgcd(n, N) > 1) gel(V, n) = gen_0;
-    else gel(V, n) = gel(z, itos(gmulsg(o, chareval(G, chi, utoipos(n), NULL))) % o + 1);
-  }
-  return V;
-}
-
-static GEN
-mycharconvert(GEN f, long prec)
-{
-  long tf;
-  if (!f) return f;
-  tf = typ(f);
-  if (tf == t_INTMOD) return conreyconvert(f, prec);
-  else if (tf == t_CLOSURE || tf == t_INT) return f;
-  pari_err_TYPE("mycharconv", f);
-  return NULL; /* LCOV_EXCL_LINE */
-}
-
 GEN
 dirpowerssum0(GEN N, GEN s, GEN f, long both, long par, long prec)
 {
@@ -769,7 +747,6 @@ dirpowerssum0(GEN N, GEN s, GEN f, long both, long par, long prec)
   GEN R;
   if (typ(N) != t_INT) pari_err_TYPE("dirpowerssum", N);
   if (signe(N) <= 0) return both ? zerovec(2) : gen_0;
-  f = mycharconvert(f, prec);
   R = dirpowerssumfun(f, itou(N), s, both, par, prec);
   return both ? R : gerepilecopy(av, gel(R, 1));
 }
