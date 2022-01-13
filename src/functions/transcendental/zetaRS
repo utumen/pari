@@ -1,0 +1,8 @@
+Function: zetaRS
+Section: transcendental
+C-Name: zetaRS0
+Prototype: Gb
+Help: zetaRS(s): Riemann zeta function at complex s for large imaginary
+ part using the Riemann-Siegel formula.
+Doc: Riemann zeta function for complex $s$ with large imaginary part
+ using the \idx{Riemann--Siegel} formula.

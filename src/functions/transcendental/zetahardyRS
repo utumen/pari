@@ -1,0 +1,8 @@
+Function: zetahardyRS
+Section: transcendental
+C-Name: zetahardyRS0
+Prototype: Gb
+Help: zetahardyRS(t): Hardy function for the Riemann zeta
+ function at 1/2+it using the Riemann--Siegel formula.
+Doc: Hardy function for the Riemann zeta function at $1/2+it$ using the
+ Riemann--Siegel formula.
