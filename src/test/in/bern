@@ -23,6 +23,8 @@ X=Mod(1,p)*x + O(x^14002); t=X/(exp(X)-1);
 j=0; J=Mod(1,p); /* 2i and j! mod p */
 for (i=0, #B-1, if (B[1+i] != polcoeff(t,j)*J, error(i)); j+=2; J *= j*(j-1))
 
+bernvec(579)[14]
+
 \\ Errors, keep at end of file
 bernfrac(-1)
 bernreal(-1)
