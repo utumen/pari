@@ -991,4 +991,10 @@ ulong descend_volcano(GEN phi, ulong j, ulong p, ulong pi, long level, long L, l
 long next_surface_nbr(ulong *nJ, GEN phi, long L, long h, ulong J, const ulong *pJ, ulong p, ulong pi);
 GEN enum_roots(ulong j, norm_eqn_t ne, GEN fdb, GEN G, GEN vshape);
 
+/* zetafast.c */
+
+GEN _MVE_worker(GEN gm, GEN Z, GEN s, GEN vDprec);
+GEN _V2_worker(GEN gw, GEN VC, GEN MVE, GEN DM0);
+GEN _Q_worker(GEN gn, GEN VS, GEN VE, GEN P, GEN gD);
+
 ENDEXTERN
