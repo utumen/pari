@@ -5555,6 +5555,12 @@ GEN msfarey(GEN F, void *E, long (*in)(void *, GEN), GEN *pCM);
 GEN msfarey0(GEN F, GEN code, GEN *pCM);
 int checkfarey_i(GEN F);
 
+/* zetafast.c */
+
+GEN zetafast(GEN CHI, GEN s, long bit);
+GEN zetafasthardy(GEN CHI, GEN s, long bit);
+GEN zetafastnew(GEN s, long D, long bit);
+
 /* zetamult.c */
 
 GEN     polylogmult(GEN avec, GEN zvec, long prec);
