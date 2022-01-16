@@ -540,7 +540,7 @@ mycharinit(GEN f, long prec)
 }
 
 static GEN
-smalldirpowerssumfun(GEN f, ulong N, GEN s, long prec)
+smalldirpowerssumfun_i(GEN f, ulong N, GEN s, long prec)
 {
   GEN S = real_0(prec);
   long n;
@@ -550,6 +550,27 @@ smalldirpowerssumfun(GEN f, ulong N, GEN s, long prec)
     if (!gequal0(ks)) S = gadd(S, gmul(ks, gpow(utoipos(n), s, prec)));
   }
   return S;
+}
+
+static GEN
+smalldirpowerssumfun(GEN f, ulong N, GEN s, long fl, long prec)
+{
+  GEN tmp = smalldirpowerssumfun_i(f, N, s, prec);
+  if (fl)
+    return mkvec2(tmp, gconj(smalldirpowerssumfun_i(f, N, gsubgs(s, 1), prec)));
+  else return mkvec2(tmp, tmp);
+}
+
+static GEN
+smalldirpowerssum(ulong N, GEN s, long fl, long prec)
+{
+  GEN vg = vecpowug(N, s, prec), S1;
+  long n;
+  S1 = Qtor(RgV_sum(vg), prec);
+  if (!fl) return mkvec2(S1, S1);
+  for (n = 1; n <= N; n++)
+    gel(vg, n) = ginv(gmulsg(n, gconj(gel(vg, n))));
+  return mkvec2(S1, Qtor(RgV_sum(vg), prec));
 }
 
 GEN
@@ -567,27 +588,10 @@ dirpowerssumfun(GEN f, ulong N, GEN s, long both, long par, long prec)
   f = mycharinit(f, prec);
   fl = both && gcmp(real_i(s), gneg(ghalf));
   if (!N) return gen_0;
-  if (f)
-  {
-    if (N < 49)
-    {
-      GEN tmp = smalldirpowerssumfun(f, N, s, prec), tmp2;
-      if (fl)
-        tmp2 = mkvec2(tmp, gconj(smalldirpowerssumfun(f, N, gsubgs(s, 1), prec)));
-      else tmp2 = mkvec2(tmp, tmp);
-      return gerepilecopy(av, tmp2);
-    }
-  }
-  else if (N < 10000UL)
-  {
-    GEN vg = vecpowug(N, s, prec);
-    long n;
-    S1 = Qtor(RgV_sum(vg), prec);
-    if (!fl) return gerepilecopy(av, mkvec2(S1, S1));
-    for (n = 1; n <= N; n++)
-      gel(vg, n) = ginv(gmulsg(n, gconj(gel(vg, n))));
-    return gerepilecopy(av, mkvec2(S1, Qtor(RgV_sum(vg), prec)));
-  }
+  if (f && N < 49)
+    return gerepilecopy(av, smalldirpowerssumfun(f, N, s, fl, prec));
+  if (!f && N < 10000UL)
+    return gerepilecopy(av, smalldirpowerssum(N, s, fl, prec));
   sq = usqrt(N);
   V1 = cgetg(sq+1, t_VEC); W1 = cgetg(sq+1, t_VEC); Q1 = cgetg(sq+1, t_VEC);
   if (fl)
