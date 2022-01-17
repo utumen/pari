@@ -601,7 +601,7 @@ lfunzerosRS_i(GEN C, GEN range, long divz, long bitprec)
   num = divrs(Pi2n(1, prec), divz);
   while (gcmp(T, Tmax) < 0)
   {
-    GEN gap = gdiv(num, glog(T, prec));
+    GEN gap = gdiv(num, glog(gmax(stoi(3), T), prec));
     T = gmin(gadd(T, gap), Tmax);
     if (s == gsigne(lfunhardyRS(C, T, 0, bitprec))) continue;
     listput0(w, zbrent(mkvec2(C, stoi(bitprec)), wrap_lfunhardy, T0, T, prec), 0);
