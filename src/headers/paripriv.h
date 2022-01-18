@@ -938,9 +938,13 @@ GEN     taugen_n_worker(GEN t, GEN pol, GEN p4);
 char**  pari_completion(pari_rl_interface *pari_rl, char *text, int START, int END);
 char**  pari_completion_matches(pari_rl_interface *pari_rl, const char *s, long pos, long *wordpos);
 
-/* riemannsiegel.c */
-
-GEN _hurwitzS2_worker(GEN gr, GEN s, GEN Nk, GEN C, GEN gprec);
+/* lfunlarge.c */
+GEN _DS_worker(GEN gk, GEN PW, GEN D, GEN VD, GEN bvec);
+GEN _CV_worker(GEN gn, GEN V, GEN VE, GEN PW, GEN c1, GEN c2);
+GEN _hurwitzS2_worker(GEN gr, GEN s, GEN Nkprec, GEN VC);
+GEN _MVE_worker(GEN gm, GEN Z, GEN s, GEN vDprec);
+GEN _V2_worker(GEN gw, GEN VCE, GEN MVE, GEN VC, GEN gM0);
+GEN _Q_worker(GEN gn, GEN VS, GEN VE, GEN P, GEN gD);
 GEN _T1_worker(GEN gn, GEN u, GEN C, GEN NP);
 GEN _T2_worker(GEN gj, GEN u, GEN vm, GEN C, GEN KP);
 GEN _hermite_worker(GEN gr, GEN vsq, GEN scalz, GEN pol);
@@ -990,11 +994,5 @@ ulong ascend_volcano(GEN phi, ulong j, ulong p, ulong pi, long level, long L, lo
 ulong descend_volcano(GEN phi, ulong j, ulong p, ulong pi, long level, long L, long depth, long steps);
 long next_surface_nbr(ulong *nJ, GEN phi, long L, long h, ulong J, const ulong *pJ, ulong p, ulong pi);
 GEN enum_roots(ulong j, norm_eqn_t ne, GEN fdb, GEN G, GEN vshape);
-
-/* zetafast.c */
-
-GEN _MVE_worker(GEN gm, GEN Z, GEN s, GEN vDprec);
-GEN _V2_worker(GEN gw, GEN VC, GEN MVE, GEN DM0);
-GEN _Q_worker(GEN gn, GEN VS, GEN VE, GEN P, GEN gD);
 
 ENDEXTERN
