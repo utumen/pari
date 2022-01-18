@@ -4356,9 +4356,16 @@ GEN     lfunsympow(GEN E, ulong m);
 GEN     lfunzetakinit(GEN pol, GEN dom, long der, long bitprec);
 long    qfiseven(GEN M);
 
-/* lfunquad */
+/* lfunquad.c */
 
 GEN lfunquadneg(long D, long k);
+
+/* lfunlarge.c */
+
+GEN lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec);
+GEN lfunlambdalarge(GEN CHI, GEN s, GEN algo, long bitprec);
+GEN lfunhardylarge(GEN CHI, GEN tau, GEN algo, long bitprec);
+GEN lfunzeroslarge(GEN CHI, GEN range, GEN algo, long divz, long bitprec);
 
 /* lll.c */
 
@@ -5224,15 +5231,6 @@ void    setrand(GEN seed);
 GEN     ellratpoints(GEN E, GEN h, long flag);
 GEN     hyperellratpoints(GEN P, GEN h, long flag);
 
-/* riemannsiegel.c */
-
-GEN     lfunRS(GEN C, GEN s, int WARN, long bitprec);
-GEN     lfunhardyRS(GEN C, GEN tau, int WARN, long bitprec);
-GEN     lfunzerosRS(GEN C, GEN range, long divz, long bitprec);
-GEN     zetaRS0(GEN s, long bitprec);
-GEN     zetahardyRS0(GEN tau, long bitprec);
-GEN     zetazerosRS0(GEN range, long divz, long bitprec);
-
 /* rootpol.c */
 
 GEN     QX_complex_roots(GEN p, long l);
@@ -5554,12 +5552,6 @@ GEN mscosets(GEN V, void *E, long (*in)(void *, GEN));
 GEN msfarey(GEN F, void *E, long (*in)(void *, GEN), GEN *pCM);
 GEN msfarey0(GEN F, GEN code, GEN *pCM);
 int checkfarey_i(GEN F);
-
-/* zetafast.c */
-
-GEN zetafast(GEN CHI, GEN s, long bit);
-GEN zetafasthardy(GEN CHI, GEN s, long bit);
-GEN zetafastnew(GEN s, long D, long bit);
 
 /* zetamult.c */
 
