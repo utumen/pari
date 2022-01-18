@@ -27,17 +27,30 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 static GEN
 mycharinit(GEN C, long prec)
 {
-  GEN L, gv, VC, m, e, ro;
-  if (!C) return mkvec4(mkvec(gen_1), gen_0, gen_1, stoi(prec));
+  GEN L, gv, VC, gm, e, ro;
+  long m;
+  if (!C || gequal0(C)) return mkvec4(mkvec(gen_1), gen_0, gen_1, stoi(prec));
   L = lfuncreate(C);
   gv = ldata_get_gammavec(L);
   if (lg(gv) != 2) pari_err_TYPE("lfunRS", C);
-  m = ldata_get_conductor(L); e = gel(gv, 1);
-  VC = lfunan(L, itos(m), prec);
+  gm = ldata_get_conductor(L); e = gel(gv, 1); m = itou(gm);
   if (typ(C) == t_INT) ro = gen_1;
   else ro = gel(lfunrootres(L, prec2nbits(prec)), 3);
+  if (m <= 10000L) VC = lfunan(L, m, prec);
+  else
+  {
+    GEN Gchi = znchar(C), G = gel(Gchi, 1), chi = gel(Gchi, 2);
+    GEN o = charorder0(G, chi), z = gexp(gdiv(PiI2(prec), o), prec);
+    VC = mkvec4(gen_0, G, chi, mkvec2(z, o));
+  }
   return mkvec4(VC, e, ro, stoi(prec));
 }
+
+static int
+islong(GEN VC) { return gel(VC, 1) == gen_0; }
+
+static int
+islongall(GEN VCALL) { return gmael(VCALL, 1, 1) == gen_0; }
 
 static GEN
 myzncharconj(GEN CHI)
@@ -58,7 +71,11 @@ static long
 get_signature(GEN VCALL) { return itos(gel(VCALL, 2)); }
 
 static long
-get_modulus(GEN VCALL) { return lg(gel(VCALL, 1)) - 1; }
+get_modulus(GEN VC)
+{ return islong(VC) ? itos(znstar_get_N(gel(VC, 2))) : lg(VC) - 1; }
+
+static long
+get_modulusall(GEN VCALL) { return get_modulus(gel(VCALL, 1)); }
 
 static long
 get_prec(GEN VCALL) { return itos(gel(VCALL, 4)); }
@@ -67,15 +84,32 @@ static GEN
 get_gauss(GEN VCALL)
 {
   GEN ro = get_rootno(VCALL);
-  ro = gmul(ro, gsqrt(utoipos(get_modulus(VCALL)), get_prec(VCALL)));
+  ro = gmul(ro, gsqrt(utoipos(get_modulusall(VCALL)), get_prec(VCALL)));
   return get_signature(VCALL) ? mulcxI(ro) : ro;
 }
-  
+
+static GEN
+myinitconj(GEN VCALL)
+{
+  GEN CONJ;
+  if (!islongall(VCALL)) CONJ = gconj(VCALL);
+  else
+  {
+    GEN VC = get_chivec(VCALL), G = gel(VC, 2), chi = gel(VC, 3), VC2;
+    VC2 = mkvec4(gen_0, G, charconj(G, chi), gel(VC, 4));
+    CONJ = gcopy(VCALL); gel(CONJ, 1) = VC2;
+  }    
+  if (get_signature(VCALL)) gel(CONJ, 3) = gneg(get_rootno(VCALL));
+  return CONJ;
+}
+
 static GEN
 mycall(GEN VC, long n)
 {
-  long N = lg(VC) - 1;
-  GEN tmp = gel(VC, (n - 1) % N + 1);
+  GEN tmp;
+  if (islong(VC))
+    tmp = chareval(gel(VC, 2), gel(VC, 3), utoipos(n), gel(VC, 4));
+  else { long N = lg(VC) - 1; tmp = gel(VC, (n - 1) % N + 1); }
   return gequal0(tmp) ? NULL : tmp;
 }
 
@@ -130,7 +164,7 @@ _hurwitzS2_worker(GEN gr, GEN s, GEN Nkprec, GEN VC)
   long r = itos(gr), F;
   GEN c = mycall(VC, r);
   if (!c) return gen_0;
-  F = lg(VC) - 1;
+  F = get_modulus(VC);
   return gmul(c, zetahurwitzS2(s, sstoQ(r, F), Nkprec));
 }
 
@@ -139,9 +173,10 @@ lfunEM_i(GEN C, GEN VCALL, GEN s, long bitprec)
 {
   GEN Nkprec = zetahurwitzinit(s, bitprec), S2, S1, a = gneg(s);
   GEN VC = get_chivec(VCALL), gF;
-  long prec = Nkprec[3], F = lg(VC) - 1;
+  long prec = Nkprec[3], F = get_modulus(VC);
   gF = utoipos(F);
   S2 = parsum(gen_1, gF, strtoclosure("_hurwitzS2_worker", 3, s, Nkprec, VC));
+  if (C && gequal0(C)) C = NULL;
   S1 = gel(dirpowerssumfun(C, F * Nkprec[1], a, 0, 1, prec), 1);
   return gsub(S1, gmul(gpow(gF, a, prec), S2));
 }
@@ -188,7 +223,7 @@ vecsumchi(GEN V, GEN VC)
 {
   GEN S = gen_0;
   long m;
-  if (lg(VC) == 2) return vecsum(V);
+  if (get_modulus(VC) == 1) return vecsum(V);
   for (m = 1; m < lg(V); m++)
   {
     GEN c = mycall(VC, m);
@@ -231,7 +266,7 @@ static GEN
 zetafastE1(GEN VCALL, GEN s, GEN data, long bit)
 {
   GEN VCE, S, MVE, Z, tmp, G, VC = get_chivec(VCALL);
-  long v = data[1], N = data[2], M0 = data[3], q = get_modulus(VCALL);
+  long v = data[1], N = data[2], M0 = data[3], q = get_modulus(VC);
   long prec = nbits2prec(bit), w;
   Z = mulcxI(gdivsg(q, gmulsg(2 * N, mppi(prec))));
   S = vecsumchi(dirpowers(M0, s, prec), VC);
@@ -304,10 +339,9 @@ zetafastG(GEN s, GEN data, long bit)
 static GEN
 zetafast_i(GEN C, GEN VCALL, GEN s, long bit)
 {
-  GEN data, T = imag_i(s), S, VC, VCCONJALL = gconj(VCALL);
-  long v, prec = nbits2prec(bit), q = get_modulus(VCALL);
-  if (get_signature(VCALL)) gel(VCCONJALL, 3) = gneg(get_rootno(VCALL));
-  VC = get_chivec(VCALL);
+  GEN data, T = imag_i(s), S, VC = get_chivec(VCALL);
+  GEN VCCONJALL = myinitconj(VCALL);
+  long v, prec = nbits2prec(bit), q = get_modulus(VC);
   data = zetafastdata(q, gmax(T, stoi(100)), bit);
   v = data[1];
   if (gcmpgs(T, 3*v) < 0) return lfunEM_i(C, VCALL, s, bit);
@@ -502,7 +536,7 @@ zetaRS_i(GEN s, long bitprec)
 
   bitprec += 32; prec = nbits2prec(bitprec);
   if (gcmpgs(gabs(T, prec), 5 * bitprec) < 0)
-    pari_err(e_MISC, "Need Im(s) > %ld for zeta Riemann-Siegel", 5 * bitprec);
+    return lfunEM(NULL, s, bitprec);
   chis = Getchis(s, bitprec);
   z = RiemannSiegel(s, bitprec);
   z1 = gel(z, 1); z2 = gel(z, 2);
@@ -538,7 +572,7 @@ static GEN
 mygaussRS(GEN VC, long k, GEN vm, long prec)
 {
   GEN R = gen_0;
-  long m = lg(VC) - 1, m16 = m << 4, n;
+  long m = get_modulus(VC), m16 = m << 4, n;
   for (n = 1; n <= m; n++)
   {
     GEN g = mycall(VC, n);
@@ -556,7 +590,7 @@ GEN
 _T1_worker(GEN gn, GEN u, GEN VC, GEN NP)
 {
   GEN tmp;
-  long m = lg(VC) - 1, N = NP[1], n = itos(gn), prec = NP[2];
+  long m = get_modulus(VC), N = NP[1], n = itos(gn), prec = NP[2];
   GEN g = mycall(VC, n);
   if (!g) return gen_0;
   tmp = gexp(gmul(gdivgs(PiI2(prec), m), gsub(gsqr(gsubgs(u, N + n)), sstoQ(n*n, 2))), prec);
@@ -567,7 +601,7 @@ GEN
 _T2_worker(GEN gj, GEN u, GEN vm, GEN VC, GEN KP)
 {
   GEN g, tmp;
-  long m = lg(VC) - 1, kinit = KP[1], j = itos(gj), prec = KP[2];
+  long m = get_modulus(VC), kinit = KP[1], j = itos(gj), prec = KP[2];
   long k = kinit + 2*j - 2;
   g = mygaussRS(VC, k, vm, prec);
   if (gequal0(g)) return gen_0;
@@ -630,7 +664,7 @@ RiemannSiegelgen(GEN C, GEN VC, GEN s, long bitprec)
   GEN mtsur2pi, tmp, tmp0, q, veca;
   GEN sN = gen_0, sigN = gen_0, S1N = gen_0, F2N = gen_0;
   GEN GN = gen_0, vecpkN = gen_0;
-  long NEWB = bitprec, m = lg(VC) - 1, N, lim, kinit, j, extmp, BDEN, ct;
+  long NEWB = bitprec, m = get_modulus(VC), N, lim, kinit, j, extmp, BDEN, ct;
   long prec, precinit = nbits2prec(bitprec + 32), fl = gcmp(sig, ghalf);
   long emin, eminnew, eminnew2;
   double isq = gtodouble(imag_i(s))/(2*M_PI*m), ls = 2*log(2.)/log(isq);
@@ -731,7 +765,7 @@ lfunRS_i(GEN C, GEN VCALL, GEN s, long bitprec)
 
   if (!C || gequal0(C)) return gprec_w(zetaRS_i(s, bitprec+64), prec);
   VC = get_chivec(VCALL); ro = get_rootno(VCALL);
-  m = lg(VC) - 1; e = get_signature(VCALL);
+  m = get_modulus(VC); e = get_signature(VCALL);
   sig = real_i(s); T = imag_i(s); conj = gsigne(T) < 0;
   if (!is_real_t(ts) && ts != t_COMPLEX)
   {
@@ -812,9 +846,11 @@ lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec)
   if (!is_real_t(ts) && ts != t_COMPLEX)
     pari_err(e_MISC, "Incorrect type in lfunlarge");
   sig = real_i(s); tau = imag_i(s);
-  if (!CHI || gcmp0(CHI)) CHI = gen_1;
   if (gexpo(tau) < 1 && (!algo || strcmp(GSTR(algo), "EM")))
+  {
+    if (!CHI || gcmp0(CHI)) CHI = gen_1;
     return lfun0(CHI, s, 0, bitprec);
+  }
   stau = gsigne(tau); if (stau < 0) tau = gneg(tau);
   if (gcmp(sig, ghalf) < 0) { funeq = 1; sig = gsubsg(1, sig); }
   if ((!funeq && stau < 0) || (funeq && stau > 0))
@@ -824,7 +860,7 @@ lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec)
   if (flconj) z = gconj(z);
   if (funeq)
   {
-    long q = get_modulus(VCALL), odd = get_signature(VCALL);
+    long q = get_modulusall(VCALL), odd = get_signature(VCALL);
     GEN t, S = gmul(Pi2n(-1, prec), gsubgs(s, odd));
     GEN gau = get_gauss(VCALL);
     if (flconj)
@@ -875,7 +911,7 @@ lfunhardylarge(GEN CHI, GEN tau, GEN algo, long bitprec)
   VCALL = mycharinit(CHI, prec);
   s = gequal0(tau) ? ghalf : mkcomplex(ghalf, tau);
   e = get_signature(VCALL); E = gmul2n(gsubsg(e, ghalf), -2);
-  tmp1 = gmul(gmul2n(s, -1), glog(gdivsg(get_modulus(VCALL), pi), prec));
+  tmp1 = gmul(gmul2n(s, -1), glog(gdivsg(get_modulusall(VCALL), pi), prec));
   tmp1 = gadd(tmp1, glngamma(gmul2n(gaddsg(e, s), -1), prec));
   tmp0 = gmul(gmul2n(tau, -1), gatan(gmul2n(tau, 1), prec));
   tmp0 = gexp(gsub(gadd(tmp0, real_i(tmp1)), gmul(E, glog(gnorm(s), prec))), prec);

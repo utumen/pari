@@ -1,0 +1,17 @@
+default(parisize,200M);
+default(realprecision,38);
+lfunlarge(,1/2+2000*I)-zeta(1/2+2000*I)
+lfunlarge(,1/4+2000*I)-zeta(1/4+2000*I)
+lfunlarge(,3/5+2000*I)-zeta(3/5+2000*I)
+lfunlarge(,1/2+10^10*I)
+lfunlarge(,1/2+10^12*I)
+lfunlarge(1,1/2+10^6*I)-lfunlarge(1,1/2+10^6*I,"EM")
+lfunhardylarge(,10^14)
+lfunzeroslarge(,[10^10,10^10+1])
+lfunzeroslarge(,[10^12])
+default(realprecision,211)
+lfunlarge(,1/2+2000*I)-zeta(1/2+2000*I)
+lfunlarge(,1/2+10^12*I)
+z0=solve(t=10^10-0.2,10^10,lfunhardylarge(,t))
+exponent(lfunlarge(,1/2+z0*I))
+

@@ -1,8 +1,11 @@
 default(parisize,200M);
 default(realprecision,38);
-lfunRS(-4,1/2+10^6*I)-lfunRS(-4,1/2+10^6*I,-1)
-lfunRS(101,1/2+10^5*I)-lfunRS(101,1/2+10^5*I,-1)
-lfunRS(Mod(3,4),1/2+10^5*I)-lfunRS(-4,1/2+10^5*I)
-lfunRS(Mod(3,5),1/2+10^5*I)-lfunRS(Mod(3,5),1/2+10^5*I,-1)
-lfunhardyRS(Mod(3,5),10^8)
-lfunzerosRS(Mod(3,5),[10^6,10^6+1])
+lfunlarge(-4,1/2+10^6*I)-lfunlarge(-4,1/2+10^6*I,"EM")
+lfunlarge(101,1/2+10^5*I)-lfunlarge(101,1/2+10^5*I,"EM")
+lfunlarge(Mod(3,4),1/2+10^5*I)-lfunlarge(-4,1/2+10^5*I)
+A2=lfunlarge(Mod(3,5),1/2+10^5*I)
+A1=lfunlarge(Mod(3,5),1/2+10^5*I,"ZF");
+A0=lfunlarge(Mod(3,5),1/2+10^5*I,"EM");
+[A1-A2,A0-A2]
+lfunhardylarge(Mod(3,5),10^8)
+lfunzeroslarge(Mod(3,5),[10^6,10^6+1])
