@@ -97,7 +97,7 @@ myinitconj(GEN VCALL)
     GEN VC = get_chivec(VCALL), G = gel(VC, 2), chi = gel(VC, 3), VC2;
     VC2 = mkvec4(gen_0, G, charconj(G, chi), gel(VC, 4));
     gel(CONJ, 1) = VC2;
-  }   
+  }
   return CONJ;
 }
 
@@ -357,7 +357,7 @@ zetafast(GEN C, GEN s, long bit)
   GEN VCALL = mycharinit(C, nbits2prec(bit));
   return gerepilecopy(ltop, zetafast_i(C, VCALL, s, bit));
 }
-  
+
 /*******************************************************************/
 /*          Algorithms based on Riemann--Siegel formulas           */
 /*******************************************************************/
