@@ -91,13 +91,16 @@ get_gauss(GEN VCALL)
 static GEN
 myinitconj(GEN VCALL)
 {
-  GEN CONJ = gconj(VCALL);
+  GEN CONJ;
   if (islongall(VCALL))
   {
-    GEN VC = get_chivec(VCALL), G = gel(VC, 2), chi = gel(VC, 3), VC2;
-    VC2 = mkvec4(gen_0, G, charconj(G, chi), gel(VC, 4));
-    gel(CONJ, 1) = VC2;
+    GEN VC = get_chivec(VCALL), G = gel(VC, 2), chi = gel(VC, 3);
+    CONJ = cgetg(5, t_VEC);
+    gel(CONJ, 1) = mkvec4(gen_0, G, charconj(G, chi), gel(VC, 4));
+    gel(CONJ, 2) = gel(VCALL, 2); gel(CONJ, 4) = gel(VCALL, 4);
+    gel(CONJ, 3) = gconj(gel(VCALL, 3));
   }
+  else CONJ = gconj(VCALL);
   return CONJ;
 }
 
@@ -342,7 +345,12 @@ zetafast_i(GEN C, GEN VCALL, GEN s, long bit)
   long v, prec = nbits2prec(bit), q = get_modulus(VC);
   data = zetafastdata(q, gmax(T, stoi(100)), bit);
   v = data[1];
-  if (gcmpgs(T, 3*v) < 0) return lfunEM_i(C, VCALL, s, bit);
+  if (gcmpgs(T, 3*v) < 0)
+  {
+    if (DEBUGLEVEL)
+      pari_warn(warner, "Im(s) too small in zetafast, using EM instead");
+    return lfunEM_i(C, VCALL, s, bit);
+  }
   bit += 32;
   s = bitprecision0(s, bit);
   S = gadd(zetafastQ(VC, s, data, bit), zetafastE1(VCCONJALL, gsubgs(s, 1), data, bit));
