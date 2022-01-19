@@ -91,15 +91,13 @@ get_gauss(GEN VCALL)
 static GEN
 myinitconj(GEN VCALL)
 {
-  GEN CONJ;
-  if (!islongall(VCALL)) CONJ = gconj(VCALL);
-  else
+  GEN CONJ = gconj(VCALL);
+  if (islongall(VCALL))
   {
     GEN VC = get_chivec(VCALL), G = gel(VC, 2), chi = gel(VC, 3), VC2;
     VC2 = mkvec4(gen_0, G, charconj(G, chi), gel(VC, 4));
-    CONJ = gcopy(VCALL); gel(CONJ, 1) = VC2;
-  }    
-  if (get_signature(VCALL)) gel(CONJ, 3) = gneg(get_rootno(VCALL));
+    gel(CONJ, 1) = VC2;
+  }   
   return CONJ;
 }
 
