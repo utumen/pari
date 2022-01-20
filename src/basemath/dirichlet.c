@@ -757,4 +757,8 @@ dirpowerssum0(GEN N, GEN s, GEN f, long both, long par, long prec)
 
 GEN
 dirpowerssum(ulong N, GEN s, long prec)
-{ return dirpowerssumfun(NULL, N, s, 0, 1, prec); }
+{
+  pari_sp av = avma;
+  return gerepilecopy(av, gel(dirpowerssumfun(NULL, N, s, 0, 1, prec), 1));
+}
+

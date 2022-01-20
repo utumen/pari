@@ -750,6 +750,8 @@ void random_curves_with_m_torsion(ulong *a4, ulong *a6, ulong *tx, ulong *ty, lo
 /* dirichlet.c */
 
 GEN direuler_factor(GEN s, long n);
+GEN _parsqfboth_worker(GEN gk, GEN vZ, GEN vVQ, GEN vV, GEN P, GEN Nsqstep);
+GEN _parsumprimeWfunboth_worker(GEN gk, GEN s, GEN W1, GEN W2, GEN f, GEN Nsqprec);
 
 /* ellanal.c */
 
@@ -949,8 +951,6 @@ GEN _T1_worker(GEN gn, GEN u, GEN C, GEN NP);
 GEN _T2_worker(GEN gj, GEN u, GEN vm, GEN C, GEN KP);
 GEN _hermite_worker(GEN gr, GEN vsq, GEN scalz, GEN pol);
 GEN _Ck_worker(GEN gj, GEN vecpk, GEN vsq, GEN veccoher, GEN veca);
-GEN _parsqfboth_worker(GEN gk, GEN vZ, GEN vVQ, GEN vV, GEN P, GEN Nsqstep);
-GEN _parsumprimeWfunboth_worker(GEN gk, GEN s, GEN W1, GEN W2, GEN f, GEN Nsqprec);
 
 /* subcyclo.c */
 
