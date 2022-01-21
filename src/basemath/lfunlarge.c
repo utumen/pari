@@ -812,12 +812,12 @@ static GEN
 finbou(GEN vecpk, GEN vsq, GEN veccoher, GEN veca, GEN F2, long lim, long *ptemin, long bitprec)
 {
   GEN vck;
-  long ef2 = bitprec + gexpo(F2), emin, k;
+  long ef2 = bitprec + gexpo(F2), ebound = ef2 / 30, emin, k;
   vck = parvector(lim, strtoclosure("_Ck_worker", 4, vecpk, vsq, veccoher, veca));
   emin = -bitprec;
   for (k = lim - 2; k <= lim; k++)
     emin = maxss(emin, gexpo(gel(vck, k)) + ef2);
-  if (emin > 5)
+  if (emin > ebound)
   {
     if (ptemin) *ptemin = emin;
     return NULL;
