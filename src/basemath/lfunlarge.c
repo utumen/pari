@@ -663,7 +663,9 @@ RiemannSiegelnew(GEN s, long bitprec)
   bitprec += 32; prec = nbits2prec(bitprec);
   T = gprec_w(T, prec);
   a = gsqrt(gdiv(T, Pi2n(1, prec)), prec); N = itos(gfloor(a));
+  if (DEBUGLEVEL) gettime();
   CW = GetCnew(K, T, bitprec); C = gel(CW, 1); W = gel(CW, 2);
+  if (DEBUGLEVEL) pari_printf("time CW = %ld\n", gettime());
   p = gsubsg(1, gmul2n(gsubgs(a, N), 1));
   v = gpowers(gsqr(p), lg(C) - 2); lv = lg(v);
   for (n = 1; n < lv; n++) gel(v, n) = gmul(gel(v, n), gel(C, n));
@@ -675,8 +677,10 @@ RiemannSiegelnew(GEN s, long bitprec)
       for (n = 1; n < lv; n++) gel(v, n) = gmulsg(2 * n - j, gel(v, n));
     gel(F, j) = gmul(vecsum(v), gel(P, j));
   }
+  if (DEBUGLEVEL) pari_printf("time F = %ld\n", gettime());
   b = gpowers(ginv(gmul(gsqr(mppi(prec)), a)), K);
   D = GetDnew(K, sig, prec);
+  if (DEBUGLEVEL) pari_printf("time D = %ld\n", gettime());
   S = gen_0;
   for (k = 0; k <= K; k++)
   {
@@ -685,6 +689,7 @@ RiemannSiegelnew(GEN s, long bitprec)
       tmp = gadd(tmp, gmul(gmul(gel(W, j + 1), gel(Dk, j + 1)), gel(F, 3 * k + 1 - 2 * j)));
     S = gadd(S, gmul(gel(b, k + 1), tmp));
   }
+  if (DEBUGLEVEL) pari_printf("time S = %ld\n", gettime());
   U = mkcomplex(gen_0, gadd(gmul2n(T, -1), Pi2n(-3, prec)));
   S = gmul(S, gexp(gsub(U, gmul(s, glog(a, prec))), prec));
   if (!odd(N)) S = gneg(S);
@@ -846,7 +851,7 @@ RiemannSiegelgen(GEN C, GEN VC, GEN s, long bitprec)
   if (m > 10)
   { long sq = itou(sqrtint(stoi(m))); lim += (sq * lim) / (bitprec - sq) + 1; }
   lim += 3;
-  NEWB += 32 + (long)ceil(6.*lim*log(lim)); prec = nbits2prec(NEWB);
+  NEWB += 32 + (long)ceil(3.*lim*log(lim)); prec = nbits2prec(NEWB);
   emin = bitprec; ct = 0;
   while(ct < 10)
   {
