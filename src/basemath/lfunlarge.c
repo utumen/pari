@@ -589,6 +589,7 @@ FindKnew(GEN sig, GEN T, long bitprec)
   A = gsub(glog(T, LD), strtor("1.528", LD));
   return itos(gceil(gmulsg(2, Solvemulneglog(A, gsub(E, gdivgs(gadd(A, ghalf), 2))))));
 }
+
 static GEN
 GetCnew(long K, GEN T, long bitprec)
 {
@@ -631,11 +632,12 @@ GetDnew(long K, GEN sig, long prec)
   {
     long k3 = 3 * k, J = (k3 - 1) >> 1, j, c;
     GEN Ds = cgetg((k3 / 2) + 2, t_VEC), Dk = gel(D, k), tmp;
+    GEN Dke = gmul(e, Dk);
     gel(Ds, 1) = gdivgs(gel(Dk, 1), 4 * k3);
-    gel(Ds, 2) = gdivgs(gadd(gel(Dk, 2), gmul(e, gel(Dk, 1))), 4 * (k3 - 2));
+    gel(Ds, 2) = gdivgs(gadd(gel(Dk, 2), gel(Dke, 1)), 4 * (k3 - 2));
     for (j = 2; j <= J; j++)
     {
-      c = k3 - 2 * j; tmp = gmul(e, gel(Dk, j));
+      c = k3 - 2 * j; tmp = gel(Dke, j);
       if (j < J) tmp = gadd(gel(Dk, j + 1), tmp);
       gel(Ds, j + 1) = gsub(gdivgs(tmp, 4 * c), gmulsg(c + 1, gel(Dk, j - 1)));
     }
