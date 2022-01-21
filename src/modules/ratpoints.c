@@ -1738,36 +1738,42 @@ args_h(ratpoints_args *args, GEN D)
   args->b_high = h; return 1;
 }
 
+THREAD ratpoints_args glob_args;
+
+void
+thread_init_sieve(void)
+{
+  find_points_init(&glob_args, RATPOINTS_DEFAULT_BIT_PRIMES);
+}
+
 static GEN
 ZX_hyperellratpoints(GEN P, GEN h, long flag)
 {
   pari_sp av = avma;
-  ratpoints_args args;
+  ratpoints_args *args = & glob_args;
   struct points data;
   ulong flags = 0;
-
   if (!ZX_is_squarefree(P))
     pari_err_DOMAIN("hyperellratpoints","issquarefree(pol)","=",gen_0, P);
-  if (!args_h(&args, h))
+  if (!args_h(args, h))
   {
     pari_err_TYPE("hyperellratpoints", h);
     return NULL;/*LCOV_EXCL_LINE*/
   }
-  find_points_init(&args, RATPOINTS_DEFAULT_BIT_PRIMES);
-
-  args.cof           = shallowcopy(P);
-  args.num_inter     = 0;
-  args.sp1           = RATPOINTS_DEFAULT_SP1;
-  args.sp2           = RATPOINTS_DEFAULT_SP2;
-  args.array_size    = RATPOINTS_ARRAY_SIZE;
-  args.num_primes    = RATPOINTS_DEFAULT_NUM_PRIMES;
-  args.bit_primes    = RATPOINTS_DEFAULT_BIT_PRIMES;
-  args.max_forbidden = RATPOINTS_DEFAULT_MAX_FORBIDDEN;
-  args.flags         = flags;
+  av = avma;
+  args->cof           = shallowcopy(P);
+  args->num_inter     = 0;
+  args->sp1           = RATPOINTS_DEFAULT_SP1;
+  args->sp2           = RATPOINTS_DEFAULT_SP2;
+  args->array_size    = RATPOINTS_ARRAY_SIZE;
+  args->num_primes    = RATPOINTS_DEFAULT_NUM_PRIMES;
+  args->bit_primes    = RATPOINTS_DEFAULT_BIT_PRIMES;
+  args->max_forbidden = RATPOINTS_DEFAULT_MAX_FORBIDDEN;
+  args->flags         = flags;
   data.z = cgetg(17,t_VEC);
   data.i = 0;
   data.f = flag;
-  find_points_work(&args, process, (void *)&data);
+  find_points_work(args, process, (void *)&data);
 
   setlg(data.z, data.i+1);
   return gerepilecopy(av, data.z);
