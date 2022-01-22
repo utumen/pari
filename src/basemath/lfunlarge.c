@@ -368,6 +368,74 @@ zetafast(GEN C, GEN s, long bit)
 }
 
 /*******************************************************************/
+/*                    Same, directly from book                     */
+/*******************************************************************/
+
+static GEN
+zetafastE1new(GEN VCALL, GEN s, GEN data, long bit)
+{
+  GEN VE, VZ, S, Z, G, C, E, VC = get_chivec(VCALL);
+  long v = data[1], N = data[2], M0 = data[3], q = get_modulus(VC);
+  long prec = nbits2prec(bit), w, m;
+  Z = mulcxI(gdivsg(q, gmulsg(2 * N, mppi(prec))));
+  VZ = gpowers(gneg(Z), v - 1);
+  VE = cgetg(M0 + 1, t_VEC); E = cgetg(M0 + 1, t_VEC);
+  for (m = 1; m <= M0; m++)
+  {
+    GEN ks = mycall(VC, m);
+    if (!ks) { gel(VE, m) = gen_0; gel(E, m) = gen_0; }
+    else
+    {
+      GEN zm = gaddsg(m, Z); gel(E, m) = ginv(zm);
+      gel(VE, m) = gmul(ks, gpow(zm, s, prec));
+    }
+  }
+  S = vecsumchi(dirpowers(M0, s, prec), VC);
+  C = gen_1;
+  for (w = 0; w <= v - 1; w++)
+  {
+    S = gsub(S, gmul(gmul(C, gel(VZ, w + 1)), vecsum(VE)));
+    if (w == v - 1) break;
+    C = gmul(C, gdivgs(gsubgs(s, w), w + 1));
+    for (m = 1; m <= M0; m++)
+      if (cgcd(m, q) == 1) gmulz(gel(VE, m), gel(E, m), gel(VE, m));
+  }
+  G = gpow(gdivgs(Pi2n(1, prec), q), s, prec);
+  G = gmul(G, gmul(ggamma(gneg(s), prec), gexp(gmul(gneg(gen_I()), gmul(Pi2n(-1, prec), s)), prec)));
+  return gdiv(gmul(G, S), get_gauss(VCALL));
+}
+
+static GEN
+zetafastnew_i(GEN C, GEN VCALL, GEN s, long bit)
+{
+  GEN data, T = imag_i(s), S, VC = get_chivec(VCALL);
+  GEN VCCONJALL = myinitconj(VCALL);
+  long v, prec = nbits2prec(bit), q = get_modulus(VC);
+  data = zetafastdata(q, gmax(T, stoi(100)), bit);
+  v = data[1];
+  if (gcmpgs(T, 3*v) < 0)
+  {
+    if (DEBUGLEVEL)
+      pari_warn(warner, "Im(s) too small in zetafast, using EM instead");
+    return lfunEM_i(C, VCALL, s, bit);
+  }
+  bit += 32;
+  s = bitprecision0(s, bit);
+  S = gadd(zetafastQ(VC, s, data, bit), zetafastE1new(VCCONJALL, gsubgs(s, 1), data, bit));
+  if (q == 1) S = gsub(S, zetafastG(gsubsg(1, s), data, bit));
+  return gprec_w(S, prec);
+}
+
+GEN
+zetafastnew(GEN C, GEN s, long bit)
+{
+  pari_sp ltop = avma;
+  GEN VCALL = mycharinit(C, nbits2prec(bit));
+  return gerepilecopy(ltop, zetafastnew_i(C, VCALL, s, bit));
+}
+
+
+/*******************************************************************/
 /*          Algorithms based on Riemann--Siegel formulas           */
 /*******************************************************************/
 
