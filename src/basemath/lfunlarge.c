@@ -25,7 +25,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
    imaginary part. Note that when Im(s) is "small", with the
    exception of Euler--MacLaurin, some of the programs may
    give completely wrong results. Similarly when |Re(s)| is
-   large.
+   large. As in lfun programs, chi is always converted to
+   its primitive equivalent.
 
    Currently, the file contains six different programs:
    (1) lfunlarge(C, s, "EM"): use Euler--MacLaurin summation.
@@ -655,7 +656,11 @@ zetaRS_i(GEN s, long bitprec)
 
   bitprec += 32; prec = nbits2prec(bitprec);
   if (gcmpgs(gabs(T, prec), 5 * bitprec) < 0)
+  {
+    if (DEBUGLEVEL)
+      pari_warn(warner, "Im(s) too small in zetaRS, using EM instead");
     return lfunEM(NULL, s, bitprec);
+  }
   chis = Getchis(s, bitprec);
   z = RiemannSiegel(s, bitprec);
   z1 = gel(z, 1); z2 = gel(z, 2);
@@ -1063,7 +1068,11 @@ lfunRS_i(GEN C, GEN VCALL, GEN s, long bitprec)
   m = get_modulus(VC); e = get_signature(VCALL);
   sig = real_i(s); T = imag_i(s); conj = gsigne(T) < 0;
   if (gcmpgs(gabs(T, prec), 12 * itos(sqrtint(stoi(m))) * bitprec) < 0)
+  {
+    if (DEBUGLEVEL)
+      pari_warn(warner, "Im(s) too small in lfunRS, using EM instead");
     return lfunEM_i(C, VCALL, s, bitprec);
+  }
   if (conj) { s = gconj(s); T = gneg(T); }
   chis = gmul(ro, Getchism(s, m, e, bitprec));
   if (gcmp(sig, ghalf) < 0)
