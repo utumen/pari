@@ -305,6 +305,24 @@ _Q_worker(GEN gn, GEN VS, GEN VE, GEN P, GEN VC)
   return gmul(c, R);
 }
 
+#if 0
+static GEN
+myparsum(GEN a, GEN b, GEN f)
+{
+  pari_sp av = avma;
+  long m = mt_nbthreads(), STEP = maxss((itos(b) - itos(a)) / (4 * m), 1);
+  GEN S = gen_0, btmp = gsubgs(a, 1), atmp = gcopy(a);
+  while(gcmp(btmp, b) < 0)
+  {
+    btmp = gmin(gaddgs(btmp, STEP), b);
+    S = gadd(S, parsum(atmp, btmp, f));
+    atmp = gaddgs(atmp, STEP);
+    if (gc_needed(av, 1)) gerepileall(av, 3, &atmp, &btmp, &S);
+  }
+  return S;
+}
+#endif
+
 static GEN
 zetafastQ(GEN VC, GEN s, GEN data, long bit)
 {
@@ -416,7 +434,7 @@ zetafastnew_i(GEN C, GEN VCALL, GEN s, long bit)
   if (gcmpgs(T, 3*v) < 0)
   {
     if (DEBUGLEVEL)
-      pari_warn(warner, "Im(s) too small in zetafast, using EM instead");
+      pari_warn(warner, "Im(s) too small in zetafastnew, using EM instead");
     return lfunEM_i(C, VCALL, s, bit);
   }
   bit += 32;
@@ -433,7 +451,6 @@ zetafastnew(GEN C, GEN s, long bit)
   GEN VCALL = mycharinit(C, nbits2prec(bit));
   return gerepilecopy(ltop, zetafastnew_i(C, VCALL, s, bit));
 }
-
 
 /*******************************************************************/
 /*          Algorithms based on Riemann--Siegel formulas           */
@@ -655,7 +672,7 @@ FindKnew(GEN sig, GEN T, long bitprec)
   GEN E, A;
   E = gmul(gaddsg(bitprec, gmul(sstoQ(3, 2), sig)), glog(gen_2, LD));
   A = gsub(glog(T, LD), strtor("1.528", LD));
-  return itos(gceil(gmulsg(2, Solvemulneglog(A, gsub(E, gdivgs(gadd(A, ghalf), 2))))));
+  return 3 + itos(gceil(gmulsg(2, Solvemulneglog(A, gsub(E, gdivgs(gadd(A, ghalf), 2))))));
 }
 
 static GEN
@@ -786,7 +803,7 @@ ZetaRiemannSiegelnew(GEN s, long bitprec)
   X = Getchisnew(s, bitprec);
   if (gsigne(h) < 0) s = gsubsg(1, gconj(s));
   if (gcmpgs(gabs(T, 3), 12 * bitprec) < 0)
-    pari_err(e_MISC, "T too small in ZetaRiemannSiegel");
+    return lfunEM(NULL, s, bitprec);
   z1 = RiemannSiegelnew(s, bitprec);
   z2 = gsigne(h) ? RiemannSiegelnew(gsubsg(1, gconj(s)), bitprec) : z1;
   if (gsigne(h) < 0) { GEN z3 = z1; z1 = z2; z2 = z3; }
@@ -1052,8 +1069,9 @@ algotrans(const char *g)
   if(!strcmp(g, "EM")) return 0;
   if(!strcmp(g, "ZF")) return 1;
   if(!strcmp(g, "RS")) return 2;
+  if(!strcmp(g, "ZFN")) return 3;
   pari_err(e_MISC, s, g);
-  return 3;/*LCOV_EXCL_LINE*/
+  return 4;/*LCOV_EXCL_LINE*/
 }
 
 /* algo = 0: Euler--MacLaurin;
@@ -1078,6 +1096,7 @@ lfunlarge_i(GEN C, GEN VCALL, GEN s, GEN algo, long bitprec)
     case 0: return lfunEM_i(C, VCALL, s, bitprec);
     case 1: return zetafast_i(C, VCALL, s, bitprec);
     case 2: return lfunRS_i(C, VCALL, s, bitprec);
+    case 3: return zetafastnew_i(C, VCALL, s, bitprec);
     default: num = algotrans("NONE");
       return NULL;/*LCOV_EXCL_LINE*/
   }
