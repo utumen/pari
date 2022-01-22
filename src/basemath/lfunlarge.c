@@ -292,21 +292,51 @@ _V2_worker(GEN gw, GEN VCE, GEN MVE, GEN VC, GEN gM0)
 }
 
 static GEN
-zetafastE1(GEN VCALL, GEN s, GEN data, long bit)
+zetafastE1_i(GEN VCALL, GEN s, GEN data, long par, long bit)
 {
   GEN VCE, S, MVE, Z, tmp, G, VC = get_chivec(VCALL);
   long v = data[1], N = data[2], M0 = data[3], q = get_modulus(VC);
   long prec = nbits2prec(bit), w;
   Z = mulcxI(gdivsg(q, gmulsg(2 * N, mppi(prec))));
   S = vecsumchi(dirpowers(M0, s, prec), VC);
-  VCE = cgetg(v + 1, t_VEC); gel(VCE, 1) = gen_1; tmp = gen_1;
-  for (w = 0; w <= v - 2; w++)
+  if (par)
   {
-    tmp = gmul(tmp, gdivgs(gmul(Z, gsubgs(s, w)), -(w + 1)));
-    gel(VCE, w + 2) = tmp;
+    VCE = cgetg(v + 1, t_VEC); gel(VCE, 1) = gen_1; tmp = gen_1;
+    for (w = 0; w <= v - 2; w++)
+    {
+      tmp = gmul(tmp, gdivgs(gmul(Z, gsubgs(s, w)), -(w + 1)));
+      gel(VCE, w + 2) = tmp;
+    }
+    MVE = parvector(M0, strtoclosure("_MVE_worker", 3, Z, s, mkvecsmall3(v, q, prec)));
+    S = gsub(S, parsum(gen_0, stoi(v - 1), strtoclosure("_V2_worker", 4, VCE, MVE, VC, stoi(M0))));
   }
-  MVE = parvector(M0, strtoclosure("_MVE_worker", 3, Z, s, mkvecsmall3(v, q, prec)));
-  S = gsub(S, parsum(gen_0, stoi(v - 1), strtoclosure("_V2_worker", 4, VCE, MVE, VC, stoi(M0))));
+  else
+  {
+    GEN VZ = gpowers(gneg(Z), v - 1), C;
+    GEN VE = cgetg(M0 + 1, t_VEC), E = cgetg(M0 + 1, t_VEC);
+    long m;
+    for (m = 1; m <= M0; m++)
+    {
+      GEN ks = mycall(VC, m);
+      if (!ks) { gel(VE, m) = gen_0; gel(E, m) = gen_0; }
+      else
+      {
+        GEN zm = gaddsg(m, Z); gel(E, m) = ginv(zm);
+        gel(VE, m) = gmul(ks, gpow(zm, s, prec));
+      }
+    }
+    C = gen_1;
+    for (w = 0; w <= v - 1; w++)
+    {
+      S = gsub(S, gmul(gmul(C, gel(VZ, w + 1)), vecsum(VE)));
+      if (w < v - 1)
+      {
+        C = gmul(C, gdivgs(gsubgs(s, w), w + 1));
+        for (m = 1; m <= M0; m++)
+          if (cgcd(m, q) == 1) gmulz(gel(VE, m), gel(E, m), gel(VE, m));
+      }
+    }
+  }
   G = gpow(gdivgs(Pi2n(1, prec), q), s, prec);
   G = gmul(G, gmul(ggamma(gneg(s), prec), gexp(gmul(gneg(gen_I()), gmul(Pi2n(-1, prec), s)), prec)));
   return gdiv(gmul(G, S), get_gauss(VCALL));
@@ -331,24 +361,6 @@ _Q_worker(GEN gn, GEN VS, GEN VE, GEN P, GEN VC)
   R = gmul(gmul(gel(VS, n), gel(VE, n + 1)), poleval_u(P, n));
   return gmul(c, R);
 }
-
-#if 0
-static GEN
-myparsum(GEN a, GEN b, GEN f)
-{
-  pari_sp av = avma;
-  long m = mt_nbthreads(), STEP = maxss((itos(b) - itos(a)) / (4 * m), 1);
-  GEN S = gen_0, btmp = gsubgs(a, 1), atmp = gcopy(a);
-  while(gcmp(btmp, b) < 0)
-  {
-    btmp = gmin(gaddgs(btmp, STEP), b);
-    S = gadd(S, parsum(atmp, btmp, f));
-    atmp = gaddgs(atmp, STEP);
-    if (gc_needed(av, 1)) gerepileall(av, 3, &atmp, &btmp, &S);
-  }
-  return S;
-}
-#endif
 
 static GEN
 zetafastQ(GEN VC, GEN s, GEN data, long bit)
@@ -384,7 +396,7 @@ zetafastG(GEN s, GEN data, long bit)
 }
 
 static GEN
-zetafast_i(GEN C, GEN VCALL, GEN s, long bit)
+zetafast_ii(GEN C, GEN VCALL, GEN s, long par, long bit)
 {
   GEN data, T = imag_i(s), S, VC = get_chivec(VCALL);
   GEN VCCONJALL = myinitconj(VCALL);
@@ -399,10 +411,14 @@ zetafast_i(GEN C, GEN VCALL, GEN s, long bit)
   }
   bit += 32;
   s = bitprecision0(s, bit);
-  S = gadd(zetafastQ(VC, s, data, bit), zetafastE1(VCCONJALL, gsubgs(s, 1), data, bit));
+  S = gadd(zetafastQ(VC, s, data, bit), zetafastE1_i(VCCONJALL, gsubgs(s, 1), data, par, bit));
   if (q == 1) S = gsub(S, zetafastG(gsubsg(1, s), data, bit));
   return gprec_w(S, prec);
 }
+
+static GEN
+zetafast_i(GEN C, GEN VCALL, GEN s, long bit)
+{ return zetafast_ii(C, VCALL, s, 1, bit); }
 
 GEN
 zetafast(GEN C, GEN s, long bit)
@@ -412,64 +428,9 @@ zetafast(GEN C, GEN s, long bit)
   return gerepilecopy(ltop, zetafast_i(C, VCALL, s, bit));
 }
 
-/*******************************************************************/
-/*                    Same, directly from book                     */
-/*******************************************************************/
-
-static GEN
-zetafastE1new(GEN VCALL, GEN s, GEN data, long bit)
-{
-  GEN VE, VZ, S, Z, G, C, E, VC = get_chivec(VCALL);
-  long v = data[1], N = data[2], M0 = data[3], q = get_modulus(VC);
-  long prec = nbits2prec(bit), w, m;
-  Z = mulcxI(gdivsg(q, gmulsg(2 * N, mppi(prec))));
-  VZ = gpowers(gneg(Z), v - 1);
-  VE = cgetg(M0 + 1, t_VEC); E = cgetg(M0 + 1, t_VEC);
-  for (m = 1; m <= M0; m++)
-  {
-    GEN ks = mycall(VC, m);
-    if (!ks) { gel(VE, m) = gen_0; gel(E, m) = gen_0; }
-    else
-    {
-      GEN zm = gaddsg(m, Z); gel(E, m) = ginv(zm);
-      gel(VE, m) = gmul(ks, gpow(zm, s, prec));
-    }
-  }
-  S = vecsumchi(dirpowers(M0, s, prec), VC);
-  C = gen_1;
-  for (w = 0; w <= v - 1; w++)
-  {
-    S = gsub(S, gmul(gmul(C, gel(VZ, w + 1)), vecsum(VE)));
-    if (w == v - 1) break;
-    C = gmul(C, gdivgs(gsubgs(s, w), w + 1));
-    for (m = 1; m <= M0; m++)
-      if (cgcd(m, q) == 1) gmulz(gel(VE, m), gel(E, m), gel(VE, m));
-  }
-  G = gpow(gdivgs(Pi2n(1, prec), q), s, prec);
-  G = gmul(G, gmul(ggamma(gneg(s), prec), gexp(gmul(gneg(gen_I()), gmul(Pi2n(-1, prec), s)), prec)));
-  return gdiv(gmul(G, S), get_gauss(VCALL));
-}
-
 static GEN
 zetafastnew_i(GEN C, GEN VCALL, GEN s, long bit)
-{
-  GEN data, T = imag_i(s), S, VC = get_chivec(VCALL);
-  GEN VCCONJALL = myinitconj(VCALL);
-  long v, prec = nbits2prec(bit), q = get_modulus(VC);
-  data = zetafastdata(q, gmax(T, stoi(100)), bit);
-  v = data[1];
-  if (gcmpgs(T, 3*v) < 0)
-  {
-    if (DEBUGLEVEL)
-      pari_warn(warner, "Im(s) too small in zetafastnew, using EM instead");
-    return lfunEM_i(C, VCALL, s, bit);
-  }
-  bit += 32;
-  s = bitprecision0(s, bit);
-  S = gadd(zetafastQ(VC, s, data, bit), zetafastE1new(VCCONJALL, gsubgs(s, 1), data, bit));
-  if (q == 1) S = gsub(S, zetafastG(gsubsg(1, s), data, bit));
-  return gprec_w(S, prec);
-}
+{ return zetafast_ii(C, VCALL, s, 0, bit); }
 
 GEN
 zetafastnew(GEN C, GEN s, long bit)
