@@ -15,9 +15,35 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "paripriv.h"
 
 /*****************************************************************/
-/*             All algorithms to compute L(chi,s)                */
+/*             All programs to compute L(chi,s)                */
 /*      for Im(s) large, chi primitive Dirichlet character       */
 /*****************************************************************/
+
+/*
+   This file contains programs to compute L(chi,s) for chi
+   a Dirichlet character, and s a complex number with large
+   imaginary part. Note that when Im(s) is "small", with the
+   exception of Euler--MacLaurin, some of the programs may
+   give completely wrong results. Similarly when |Re(s)| is
+   large.
+
+   Currently, the file contains six different programs:
+   (1) lfunlarge(C, s, "EM"): use Euler--MacLaurin summation.
+   (2) lfunlarge(0, s, "RS"): use Riemann--Siegel for zeta(s)
+       based on the paper of Arias de Reyna.
+   (3) lfunlarge(, s, "RS"): similar to (2), but using the
+       script in the book of Belabas--Cohen, faster for small Im(s),
+       identical for large Im(s).
+   (4) lfunlarge(C, s, "RS"): experimental version of Riemann--Siegel
+       for L(chi,s) based on Siegel's original paper and
+       a preprint of Cohen.
+   (5) lfunlarge(C, s, "ZF"): use the Zetafast algorithm of Fischer,
+       with as much parallelism as possible. Uses large amounts of
+       memory, so unusable for large conductor of C or Im(s).
+   (6) lfunlarge(C, s, "ZFN"): same, using slightly different
+       parameters and less parallelism, so much less memory.
+       Slower than "ZF" for small conductor or Im(s), faster otherwise.
+*/
 
 /*****************************************************************/
 /*                      Character programs                       */
