@@ -1151,6 +1151,8 @@ lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec)
   if (gexpo(tau) < 1 && (!algo || strcmp(GSTR(algo), "EM")))
   {
     if (!CHI || gcmp0(CHI)) CHI = gen_1;
+    if (DEBUGLEVEL)
+      pari_warn(warner, "Im(s) too small for lfunlarge, using EM instead");
     return lfun0(CHI, s, 0, bitprec);
   }
   stau = gsigne(tau); if (stau < 0) tau = gneg(tau);
