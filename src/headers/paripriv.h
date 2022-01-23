@@ -946,11 +946,14 @@ GEN _CV_worker(GEN gn, GEN V, GEN VE, GEN PW, GEN c1, GEN c2);
 GEN _hurwitzS2_worker(GEN gr, GEN s, GEN Nkprec, GEN VC);
 GEN _MVE_worker(GEN gm, GEN Z, GEN s, GEN vDprec);
 GEN _V2_worker(GEN gw, GEN VCE, GEN MVE, GEN VC, GEN gM0);
-GEN _Q_worker(GEN gn, GEN VS, GEN VE, GEN P, GEN gD);
+GEN _V2hur_worker(GEN gw, GEN VCE, GEN MVE, GEN qa, GEN gM0);
+GEN _Q_worker(GEN gn, GEN VS, GEN VE, GEN P, GEN VC);
+GEN _Qhur_worker(GEN gn, GEN VS, GEN VE, GEN P, GEN qa);
 GEN _T1_worker(GEN gn, GEN u, GEN C, GEN NP);
 GEN _T2_worker(GEN gj, GEN u, GEN vm, GEN C, GEN KP);
 GEN _hermite_worker(GEN gr, GEN vsq, GEN scalz, GEN pol);
 GEN _Ck_worker(GEN gj, GEN vecpk, GEN vsq, GEN veccoher, GEN veca);
+GEN _EM_worker(GEN gm, GEN sn, GEN qaprec);
 
 /* subcyclo.c */
 
