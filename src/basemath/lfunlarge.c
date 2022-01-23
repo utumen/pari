@@ -1327,3 +1327,107 @@ lfunzeroslarge(GEN CHI, GEN range, GEN algo, long divz, long bitprec)
     gel(W, i) = lfunzerorefine(CHI, gel(V, i), algo, bitprec);
   return gerepileupto(ltop, W);
 }
+
+/************************************************************************/
+/*   Computing \sum_{n >= 1, n\equiv a\pmod q} n^{-s} = q^(-s)z(s,a/q)  */
+/*                  when 1 <= a <= q using zetafast                     */
+/************************************************************************/
+
+/* Note: since EM and RS both use dirpowerssumfun which uses
+   multiplicativity of character C, they are not useful here. */
+
+/* Always assume a reduced to [1,q]. */
+static GEN
+vecsumhur(GEN V, GEN qa)
+{
+  GEN S = gen_0;
+  long q = qa[1], a = qa[2], m;
+  for (m = a; m < lg(V); m += q) S = gadd(S, gel(V, m));
+  return S;
+}
+
+static GEN
+vecsumhur2(GEN MV, GEN qa, long M0, long w)
+{
+  GEN S = gen_0;
+  long q = qa[1], a = qa[2], m;
+  for (m = a; m <= M0; m += q) S = gadd(S, gmael(MV, m, w + 1));
+  return S;
+}
+
+GEN
+_V2hur_worker(GEN gw, GEN VCE, GEN MVE, GEN qa, GEN gM0)
+{
+  pari_sp av = avma;
+  long w = itou(gw), M0 = itou(gM0);
+  return gerepileupto(av, gmul(gel(VCE, w + 1), vecsumhur2(MVE, qa, M0, w)));
+}
+
+static GEN
+zetafasthurE1_i(GEN qa, GEN s, GEN data, long par, long bit)
+{
+  GEN VCE, S, MVE, Z, tmp, G;
+  long v = data[1], N = data[2], M0 = data[3], q = qa[1], a = qa[2];
+  long prec = nbits2prec(bit), w;
+  Z = mulcxI(gdivsg(q, gmulsg(2 * N, mppi(prec))));
+  S = vecsumhur(dirpowers(M0, s, prec), qa);
+  if (par)
+  {
+    VCE = cgetg(v + 1, t_VEC); gel(VCE, 1) = gen_1; tmp = gen_1;
+    for (w = 0; w <= v - 2; w++)
+    {
+      tmp = gmul(tmp, gdivgs(gmul(Z, gsubgs(s, w)), -(w + 1)));
+      gel(VCE, w + 2) = tmp;
+    }
+    MVE = parvector(M0, strtoclosure("_MVE_worker", 3, Z, s, mkvecsmall3(v, q, prec)));
+    S = gsub(S, parsum(gen_0, stoi(v - 1), strtoclosure("_V2hur_worker", 4, VCE, MVE, qa, stoi(M0))));
+  }
+  else
+  {
+    GEN VZ = gpowers(gneg(Z), v - 1), C;
+    GEN VE = zerovec(M0), E = cgetg(M0 + 1, t_VEC);
+    long m;
+    for (m = a; m <= M0; m += q)
+    {
+      GEN zm = gaddsg(m, Z); gel(E, m) = ginv(zm);
+      gel(VE, m) = gpow(zm, s, prec);
+    }
+    C = gen_1;
+    for (w = 0; w <= v - 1; w++)
+    {
+      S = gsub(S, gmul(gmul(C, gel(VZ, w + 1)), vecsumhur(VE, qa)));
+      if (w < v - 1)
+      {
+        C = gmul(C, gdivgs(gsubgs(s, w), w + 1));
+        for (m = a; m <= M0; m += q)
+          gmulz(gel(VE, m), gel(E, m), gel(VE, m));
+      }
+    }
+  }
+  G = gpow(gdivgs(Pi2n(1, prec), q), s, prec);
+  G = gmul(G, gmul(ggamma(gneg(s), prec), gexp(gmul(gneg(gen_I()), gmul(Pi2n(-1, prec), s)), prec)));
+  return gdiv(gmul(G, S), exp(gmul(PiI2(prec), sstoQ(a, q)), prec));
+}
+
+GEN
+_Qhur_worker(GEN gn, GEN VS, GEN VE, GEN P, GEN qa)
+{
+  long n = itou(gn), q = qa[1], a = qa[2], m = a + q * n;
+  return gmul(gmul(gel(VS, m), gel(VE, m + 1)), poleval_u(P, m));
+}
+
+static GEN
+zetafasthurQ(GEN qa, GEN s, GEN data, long bit)
+{
+  GEN VS, VE, P, P0, S;
+  long v = data[1], N = data[2], M = data[4], w;
+  long prec = nbits2prec(bit);
+  VS = dirpowers(M, gneg(s), prec);
+  VE = gpowers(gexp(sstoQ(-1, N), prec), M);
+  P = cgetg(v + 1, t_VEC); gel(P, v) = gen_1;
+  for (w = v - 1; w >= 1; w--)
+    gel(P, w) = mulsi(w * N, gel(P, w + 1));
+  P0 = gel(P, 1); P = gtopolyrev(P, 0);
+  S = parsum(gen_0, stoi((M - a) / q), strtoclosure("_Qhur_worker", 4, VS, VE, P, qa));
+  return gdiv(S, P0);
+}
