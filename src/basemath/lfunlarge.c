@@ -1340,25 +1340,53 @@ lfunzeroslarge(GEN CHI, GEN range, GEN algo, long divz, long bitprec)
 GEN
 _EM_worker(GEN gm, GEN sn, GEN qaprec)
 {
-  long prec = qaprec[3], n = qaprec[2] + qaprec[1] * itos(gm);
-  return gpow(utoipos(n), sn, prec);
+  GEN n = addsi(qaprec[2], mulsi(qaprec[1], gm));
+  return gpow(n, sn, qaprec[3]);
 }
 
-GEN
-lfunEMhur(GEN qa, GEN s, long bitprec)
+static GEN
+lfunEMhur_i(GEN qa, GEN s, long hur, long bitprec)
 {
   pari_sp ltop = avma;
   GEN Nkprec, S2, S1, sn = gneg(s);
-  long prec, q, a, N;
+  long prec, q, a;
   if (typ(qa) != t_VECSMALL) qa = gtovecsmall(qa);
   q = qa[1]; a = qa[2];
   bitprec += 32;
   Nkprec = zetahurwitzinit(s, bitprec); prec = Nkprec[3];
   S2 = zetahurwitzS2(s, sstoQ(a, q), Nkprec);
-  S2 = gmul(gpow(utoipos(q), sn, prec), S2);
-  N = q * Nkprec[1]; S1 = gen_0;
-  S1 = parsum(gen_0, stoi((N - a) / q), strtoclosure("_EM_worker", 2, sn, mkvecsmall3(q, a, prec)));
+  if (!hur) S2 = gmul(gpow(utoipos(q), sn, prec), S2);
+  S1 = parsum(gen_0, stoi(Nkprec[1] - 1), strtoclosure("_EM_worker", 2, sn, mkvecsmall3(q, a, prec)));
+  if (hur) S1 = gmul(gpow(utoipos(q), s, prec), S1);
   return gerepileupto(ltop, gsub(S1, S2));
+}
+
+GEN
+lfunEMhur(GEN qa, GEN s, long bitprec)
+{ return lfunEMhur_i(qa, s, 0, bitprec); }
+
+/* gives zetahurwitz(s, a/q) */
+GEN
+zetahurwitzfrac(GEN s, GEN x, long bitprec)
+{
+  pari_sp ltop = avma;
+  GEN S;
+  long m, a = 1, q = 1 , tx = typ(x);
+  if (tx == t_INT) a = itos(x);
+  else if (tx == t_FRAC) { a = itos(numer_i(x)); q = itos(denom_i(x)); }
+  else pari_err_TYPE("zetahurwitzfrac", x);
+  m = a / q; a -= m * q; if (!a) { m--; a += q; }
+  S = lfunEMhur_i(mkvecsmall2(q, a), s, 1, bitprec);
+  if (m)
+  {
+    GEN aq = sstoQ(a, q), sn = gneg(s);
+    long prec = nbits2prec(bitprec), j;
+    if (m < 0)
+      for (j = -1; j >= m; j--) S = gadd(S, gpow(gaddsg(j, aq), sn, prec));
+    else
+      for (j = 0; j <= m - 1; j++) S = gsub(S, gpow(gaddsg(j, aq), sn, prec));
+  }
+  return gerepileupto(ltop, S);
 }
 
 /************************************************************************/
