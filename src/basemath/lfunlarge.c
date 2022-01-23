@@ -1476,17 +1476,18 @@ GEN
 _Qhur_worker(GEN gn, GEN VS, GEN VE, GEN P, GEN qa)
 {
   long n = itou(gn), q = qa[1], a = qa[2], m = a + q * n;
-  return gmul(gmul(gel(VS, m), gel(VE, m + 1)), poleval_u(P, m));
+  return gmul(gmul(gel(VS, m), gel(VE, n + 1)), poleval_u(P, m));
 }
 
 static GEN
 zetafasthurQ(GEN qa, GEN s, GEN data, long bit)
 {
-  GEN VS, VE, P, P0, S;
+  GEN VS, VE, P, P0, S, EN;
   long v = data[1], N = data[2], M = data[4], w, q = qa[1], a = qa[2];
   long prec = nbits2prec(bit);
   VS = dirpowers(M, gneg(s), prec);
-  VE = gpowers(gexp(sstoQ(-1, N), prec), M);
+  EN = gexp(sstoQ(-1, N), prec);
+  VE = gpowers0(gpowgs(EN, q), M, gpowgs(EN, a));
   P = cgetg(v + 1, t_VEC); gel(P, v) = gen_1;
   for (w = v - 1; w >= 1; w--)
     gel(P, w) = mulsi(w * N, gel(P, w + 1));
@@ -1503,11 +1504,7 @@ zetafasthur_ii(GEN qa, GEN s, long par, long bit)
   data = zetafastdata(q, gmax(T, stoi(100)), bit);
   v = data[1];
   if (gcmpgs(T, 3*v) < 0)
-  {
-    if (DEBUGLEVEL)
-      pari_warn(warner, "Im(s) too small in zetafast, using EM instead");
-    return lfunEMhur(qa, s, bit);
-  }
+    pari_err(e_MISC, "Im(s) too small in zetafast");
   bit += 32;
   s = bitprecision0(s, bit);
   SQ = zetafasthurQ(qa, s, data, bit);
