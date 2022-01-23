@@ -1330,11 +1330,40 @@ lfunzeroslarge(GEN CHI, GEN range, GEN algo, long divz, long bitprec)
 
 /************************************************************************/
 /*   Computing \sum_{n >= 1, n\equiv a\pmod q} n^{-s} = q^(-s)z(s,a/q)  */
-/*                  when 1 <= a <= q using zetafast                     */
+/*                           when 1 <= a <= q                           */
 /************************************************************************/
 
-/* Note: since EM and RS both use dirpowerssumfun which uses
-   multiplicativity of character C, they are not useful here. */
+/************************************************************************/
+/*                        Naive use of EM                               */
+/************************************************************************/
+
+GEN
+_EM_worker(GEN gm, GEN sn, GEN qaprec)
+{
+  long prec = qaprec[3], n = qaprec[2] + qaprec[1] * itos(gm);
+  return gpow(utoipos(n), sn, prec);
+}
+
+GEN
+lfunEMhur(GEN qa, GEN s, long bitprec)
+{
+  pari_sp ltop = avma;
+  GEN Nkprec, S2, S1, sn = gneg(s);
+  long prec, q, a, N;
+  if (typ(qa) != t_VECSMALL) qa = gtovecsmall(qa);
+  q = qa[1]; a = qa[2];
+  bitprec += 32;
+  Nkprec = zetahurwitzinit(s, bitprec); prec = Nkprec[3];
+  S2 = zetahurwitzS2(s, sstoQ(a, q), Nkprec);
+  S2 = gmul(gpow(utoipos(q), sn, prec), S2);
+  N = q * Nkprec[1]; S1 = gen_0;
+  S1 = parsum(gen_0, stoi((N - a) / q), strtoclosure("_EM_worker", 2, sn, mkvecsmall3(q, a, prec)));
+  return gerepileupto(ltop, gsub(S1, S2));
+}
+
+/************************************************************************/
+/*                        Using Zetafast                                */
+/************************************************************************/
 
 /* Always assume a reduced to [1,q]. */
 static GEN
@@ -1430,4 +1459,42 @@ zetafasthurQ(GEN qa, GEN s, GEN data, long bit)
   P0 = gel(P, 1); P = gtopolyrev(P, 0);
   S = parsum(gen_0, stoi((M - a) / q), strtoclosure("_Qhur_worker", 4, VS, VE, P, qa));
   return gdiv(S, P0);
+}
+
+static GEN
+zetafasthur_ii(GEN qa, GEN s, long par, long bit)
+{
+  GEN data, T = imag_i(s), SQ, SE;
+  long v, prec = nbits2prec(bit), q = qa[1];
+  data = zetafastdata(q, gmax(T, stoi(100)), bit);
+  v = data[1];
+  if (gcmpgs(T, 3*v) < 0)
+  {
+    if (DEBUGLEVEL)
+      pari_warn(warner, "Im(s) too small in zetafast, using EM instead");
+    /*    return lfunEMhur_i(qa, s, bit); */
+    pari_err_IMPL("lfunEMhur");
+  }
+  bit += 32;
+  s = bitprecision0(s, bit);
+  SQ = zetafasthurQ(qa, s, data, bit);
+  if (q == 1) SQ = gsub(SQ, zetafastG(gsubsg(1, s), data, bit));
+  SE = zetafasthurE1_i(qa, gsubgs(s, 1), data, par, bit);
+  return gprec_w(mkvec2(SQ, SE), prec);
+}
+
+GEN
+zetafasthur(GEN qa, GEN s, long bit)
+{
+  pari_sp ltop = avma;
+  if (typ(qa) != t_VECSMALL) qa = gtovecsmall(qa);
+  return gerepilecopy(ltop, zetafasthur_ii(qa, s, 1, bit));
+}
+
+GEN
+zetafasthurnew(GEN qa, GEN s, long bit)
+{
+  pari_sp ltop = avma;
+  if (typ(qa) != t_VECSMALL) qa = gtovecsmall(qa);
+  return gerepilecopy(ltop, zetafasthur_ii(qa, s, 0, bit));
 }
