@@ -1406,7 +1406,7 @@ zetafasthurE1_i(GEN qa, GEN s, GEN data, long par, long bit)
   }
   G = gpow(gdivgs(Pi2n(1, prec), q), s, prec);
   G = gmul(G, gmul(ggamma(gneg(s), prec), gexp(gmul(gneg(gen_I()), gmul(Pi2n(-1, prec), s)), prec)));
-  return gdiv(gmul(G, S), exp(gmul(PiI2(prec), sstoQ(a, q)), prec));
+  return gdiv(gmul(G, S), gexp(gmul(PiI2(prec), sstoQ(a, q)), prec));
 }
 
 GEN
@@ -1420,7 +1420,7 @@ static GEN
 zetafasthurQ(GEN qa, GEN s, GEN data, long bit)
 {
   GEN VS, VE, P, P0, S;
-  long v = data[1], N = data[2], M = data[4], w;
+  long v = data[1], N = data[2], M = data[4], w, q = qa[1], a = qa[2];
   long prec = nbits2prec(bit);
   VS = dirpowers(M, gneg(s), prec);
   VE = gpowers(gexp(sstoQ(-1, N), prec), M);
