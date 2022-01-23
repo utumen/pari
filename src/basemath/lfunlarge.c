@@ -1472,8 +1472,7 @@ zetafasthur_ii(GEN qa, GEN s, long par, long bit)
   {
     if (DEBUGLEVEL)
       pari_warn(warner, "Im(s) too small in zetafast, using EM instead");
-    /*    return lfunEMhur_i(qa, s, bit); */
-    pari_err_IMPL("lfunEMhur");
+    return lfunEMhur(qa, s, bit);
   }
   bit += 32;
   s = bitprecision0(s, bit);
