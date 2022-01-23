@@ -4483,6 +4483,7 @@ GEN lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec);
 GEN lfunlambdalarge(GEN CHI, GEN s, GEN algo, long bitprec);
 GEN lfunhardylarge(GEN CHI, GEN tau, GEN algo, long bitprec);
 GEN lfunzeroslarge(GEN CHI, GEN range, GEN algo, long divz, long bitprec);
+GEN zetahurwitzlarge(GEN s, GEN x, long bitprec);
 
 /* lll.c */
 

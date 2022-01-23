@@ -1340,24 +1340,24 @@ lfunzeroslarge(GEN CHI, GEN range, GEN algo, long divz, long bitprec)
 GEN
 _EM_worker(GEN gm, GEN sn, GEN qaprec)
 {
-  GEN n = addsi(qaprec[2], mulsi(qaprec[1], gm));
-  return gpow(n, sn, qaprec[3]);
+  GEN n = addii(gel(qaprec, 2), mulii(gel(qaprec, 1), gm));
+  return gpow(n, sn, itos(gel(qaprec, 3)));
 }
 
 static GEN
 lfunEMhur_i(GEN qa, GEN s, long hur, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN Nkprec, S2, S1, sn = gneg(s);
-  long prec, q, a;
-  if (typ(qa) != t_VECSMALL) qa = gtovecsmall(qa);
-  q = qa[1]; a = qa[2];
+  GEN Nkprec, S2, S1, sn = gneg(s), q, a;
+  long prec;
+  if (typ(qa) != t_VEC) pari_err_TYPE("lfunEMhur", qa);
+  q = gel(qa, 1); a = gel(qa, 2);
   bitprec += 32;
   Nkprec = zetahurwitzinit(s, bitprec); prec = Nkprec[3];
-  S2 = zetahurwitzS2(s, sstoQ(a, q), Nkprec);
-  if (!hur) S2 = gmul(gpow(utoipos(q), sn, prec), S2);
-  S1 = parsum(gen_0, stoi(Nkprec[1] - 1), strtoclosure("_EM_worker", 2, sn, mkvecsmall3(q, a, prec)));
-  if (hur) S1 = gmul(gpow(utoipos(q), s, prec), S1);
+  S2 = zetahurwitzS2(s, gdiv(a, q), Nkprec);
+  if (!hur) S2 = gmul(gpow(q, sn, prec), S2);
+  S1 = parsum(gen_0, stoi(Nkprec[1] - 1), strtoclosure("_EM_worker", 2, sn, mkvec3(q, a, stoi(prec))));
+  if (hur) S1 = gmul(gpow(q, s, prec), S1);
   return gerepileupto(ltop, gsub(S1, S2));
 }
 
@@ -1365,26 +1365,32 @@ GEN
 lfunEMhur(GEN qa, GEN s, long bitprec)
 { return lfunEMhur_i(qa, s, 0, bitprec); }
 
-/* gives zetahurwitz(s, a/q) */
+/* gives zetahurwitz(s, x), s complex, x positive real. */
 GEN
-zetahurwitzfrac(GEN s, GEN x, long bitprec)
+zetahurwitzlarge(GEN s, GEN x, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN S;
-  long m, a = 1, q = 1 , tx = typ(x);
-  if (tx == t_INT) a = itos(x);
-  else if (tx == t_FRAC) { a = itos(numer_i(x)); q = itos(denom_i(x)); }
-  else pari_err_TYPE("zetahurwitzfrac", x);
-  m = a / q; a -= m * q; if (!a) { m--; a += q; }
-  S = lfunEMhur_i(mkvecsmall2(q, a), s, 1, bitprec);
-  if (m)
+  GEN S, a, q, m;
+  long tx = typ(x), sm;
+  switch (tx)
   {
-    GEN aq = sstoQ(a, q), sn = gneg(s);
+    case t_INT: a = x; q = gen_1; break;
+    case t_REAL: x = bestappr(x, gpowgs(gen_2, bitprec + 32)); /* fall through */
+    case t_FRAC: a = numer_i(x); q = denom_i(x); break;
+    default: a = q = gen_1; pari_err_TYPE("zetahurwitzlarge", x);
+  }
+  m = gfloor(gdiv(a, q)); a = subii(a, mulii(m, q));
+  if (gequal0(a)) { m = gsubgs(m, 1); a = gadd(a, q); }
+  S = lfunEMhur_i(mkvec2(q, a), s, 1, bitprec);
+  sm = gsigne(m);
+  if (sm)
+  {
+    GEN aq = gdiv(a, q), sn = gneg(s);
     long prec = nbits2prec(bitprec), j;
-    if (m < 0)
-      for (j = -1; j >= m; j--) S = gadd(S, gpow(gaddsg(j, aq), sn, prec));
+    if (sm < 0)
+      for (j = -1; gcmpsg(j, m) >= 0; j--) S = gadd(S, gpow(gaddsg(j, aq), sn, prec));
     else
-      for (j = 0; j <= m - 1; j++) S = gsub(S, gpow(gaddsg(j, aq), sn, prec));
+      for (j = 0; gcmpsg(j, m) < 0; j++) S = gsub(S, gpow(gaddsg(j, aq), sn, prec));
   }
   return gerepileupto(ltop, S);
 }
