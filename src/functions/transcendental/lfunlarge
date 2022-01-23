@@ -173,4 +173,3 @@ C-Name: _EM_worker
 Prototype: GGG
 Help: _EM_worker(gm, sn, qaprec): auxiliary.
 Doc: auxiliary
-
