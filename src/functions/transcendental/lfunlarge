@@ -118,25 +118,11 @@ Prototype: GGGGG
 Help: _V2_worker(gw, VCE, MVE, VC, gM0): auxiliary.
 Doc: auxiliary
 
-Function: _V2hur_worker
-Section: transcendental
-C-Name: _V2hur_worker
-Prototype: GGGGG
-Help: _V2hur_worker(gw, VCE, MVE, qa, gM0): auxiliary.
-Doc: auxiliary
-
 Function: _Q_worker
 Section: transcendental
 C-Name: _Q_worker
 Prototype: GGGGG
 Help: _Q_worker(gn, VS, VE, P, VC): auxiliary.
-Doc: auxiliary
-
-Function: _Qhur_worker
-Section: transcendental
-C-Name: _Qhur_worker
-Prototype: GGGGG
-Help: _Qhur_worker(gn, VS, VE, P, qa): auxiliary.
 Doc: auxiliary
 
 Function: _T1_worker

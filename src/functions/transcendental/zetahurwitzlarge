@@ -1,0 +1,10 @@
+Function: zetahurwitzlarge
+Section: transcendental
+C-name: zetahurwitzlarge
+Prototype: GGb
+Help: zetahurwitzlarge(s, x): s being a complex number and x a positive real,
+ computes the Hurwitz zeta function zeta(s, x) using Euler--MacLaurin.
+Doc: Hurwitz zeta function $\zeta(s,x)=\sum_{n\ge0}(n+x)^{-s}$ and
+ analytically continued, with $s\ne1$ and $x$ positive real, mainly for use
+ when $\Im(s)$ is large.
+
