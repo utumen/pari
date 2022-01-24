@@ -1345,6 +1345,13 @@ _EM_worker(GEN gm, GEN sn, GEN qaprec)
   return gpow(n, sn, itos(gel(qaprec, 3)));
 }
 
+GEN
+_EMsmall_worker(GEN gm, GEN sn, GEN qaprec)
+{
+  long n = qaprec[2] + qaprec[1] * itos(gm);
+  return gpow(stoi(n), sn, qaprec[3]);
+}
+
 static GEN
 lfunEMhur_i(GEN qa, GEN s, long bitprec)
 {
@@ -1360,6 +1367,39 @@ lfunEMhur_i(GEN qa, GEN s, long bitprec)
   S1 = gmul(gpow(q, s, prec), S1);
   return gerepileupto(ltop, gsub(S1, S2));
 }
+
+GEN
+lfunallEMhur(long q, GEN s, long bitprec)
+{
+  pari_sp ltop = avma;
+  GEN Nkprec, S2, S1, sn = gneg(s), glim, P, Vall;
+  long prec, a;
+  bitprec += 32;
+  Nkprec = zetahurwitzinit(s, bitprec);
+  glim = stoi(Nkprec[1] - 1);
+  prec = Nkprec[3]; P = gpow(stoi(q), sn, prec);
+  Vall = cgetg(q + 1, t_VEC);
+  for (a = 1; a <= q; a++)
+  {
+    if (cgcd(a, q) > 1) gel(Vall, a) = gen_0;
+    else
+    {
+      S2 = gmul(P, zetahurwitzS2(s, sstoQ(a, q), Nkprec));
+      S1 = parsum(gen_0, glim, strtoclosure("_EMsmall_worker", 2, sn, mkvecsmall3(q, a, prec)));
+      gel(Vall, a) = gsub(S1, S2);
+    }
+  }
+  return gerepilecopy(ltop, Vall);
+}
+
+#if 0
+GEN
+lfunallEM(long q, GEN s, long bitprec)
+{
+  GEN Vall = cgetg(q + 1, t_VEC);
+  return gen_0;
+}
+#endif
 
 /* gives zetahurwitz(s, x), s complex, x positive real. */
 GEN
