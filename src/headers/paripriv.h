@@ -952,6 +952,7 @@ GEN _T2_worker(GEN gj, GEN u, GEN vm, GEN C, GEN KP);
 GEN _hermite_worker(GEN gr, GEN vsq, GEN scalz, GEN pol);
 GEN _Ck_worker(GEN gj, GEN vecpk, GEN vsq, GEN veccoher, GEN veca);
 GEN _EM_worker(GEN gm, GEN sn, GEN qaprec);
+GEN _EMsmall_worker(GEN gm, GEN sn, GEN qaprec);
 
 /* subcyclo.c */
 

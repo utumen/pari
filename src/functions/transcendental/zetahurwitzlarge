@@ -14,3 +14,10 @@ C-Name: _EM_worker
 Prototype: GGG
 Help: _EM_worker(gm, sn, qaprec): auxiliary.
 Doc: auxiliary
+
+Function: _EMsmall_worker
+Section: transcendental
+C-Name: _EMsmall_worker
+Prototype: GGG
+Help: _EMsmall_worker(gm, sn, qaprec): auxiliary.
+Doc: auxiliary
