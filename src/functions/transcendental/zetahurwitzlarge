@@ -1,6 +1,6 @@
 Function: zetahurwitzlarge
 Section: transcendental
-C-name: zetahurwitzlarge
+C-Name: zetahurwitzlarge
 Prototype: GGb
 Help: zetahurwitzlarge(s, x): s being a complex number and x a positive real,
  computes the Hurwitz zeta function zeta(s, x) using Euler--MacLaurin.
