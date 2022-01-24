@@ -152,10 +152,3 @@ C-Name: _Ck_worker
 Prototype: GGGGG
 Help: _Ck_worker(gj, vecpk, vsq, veccoher, veca): auxiliary.
 Doc: auxiliary
-
-Function: _EM_worker
-Section: transcendental
-C-Name: _EM_worker
-Prototype: GGG
-Help: _EM_worker(gm, sn, qaprec): auxiliary.
-Doc: auxiliary

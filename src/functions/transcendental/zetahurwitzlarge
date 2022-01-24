@@ -8,3 +8,9 @@ Doc: Hurwitz zeta function $\zeta(s,x)=\sum_{n\ge0}(n+x)^{-s}$ and
  analytically continued, with $s\ne1$ and $x$ positive real, mainly for use
  when $\Im(s)$ is large.
 
+Function: _EM_worker
+Section: transcendental
+C-Name: _EM_worker
+Prototype: GGG
+Help: _EM_worker(gm, sn, qaprec): auxiliary.
+Doc: auxiliary
