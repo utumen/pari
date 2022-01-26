@@ -941,6 +941,7 @@ char**  pari_completion(pari_rl_interface *pari_rl, char *text, int START, int E
 char**  pari_completion_matches(pari_rl_interface *pari_rl, const char *s, long pos, long *wordpos);
 
 /* lfunlarge.c */
+
 GEN _DS_worker(GEN gk, GEN PW, GEN D, GEN VD, GEN bvec);
 GEN _CV_worker(GEN gn, GEN V, GEN VE, GEN PW, GEN c1, GEN c2);
 GEN _hurwitzS2_worker(GEN gr, GEN s, GEN Nkprec, GEN VC);
