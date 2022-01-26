@@ -116,6 +116,30 @@ send_GEN(GEN elt, int dest)
 }
 
 static void
+send_cGEN(GEN elt, int dest, char cmd)
+{
+  if (elt)
+    {
+      pari_sp av = avma;
+      int size;
+      GEN reloc = copybin_unlink(elt);
+      GENbin *buf = copy_bin_canon(mkvec2(elt,reloc));
+      size = sizeof(GENbin) + buf->len*sizeof(ulong);
+      char *cbuf=pari_malloc(size+1);
+      cbuf[0]= cmd;
+      memcpy(cbuf+1, buf, size);
+      {
+	BLOCK_SIGINT_START
+	MPI_Send(cbuf, size+1, MPI_CHAR, dest, 0, MPI_COMM_WORLD);
+	BLOCK_SIGINT_END
+      }
+      pari_free(buf); pari_free(cbuf); set_avma(av);
+    }
+  else
+    MPI_Send(cmd, 1, MPI_CHAR, dest, 0, MPI_COMM_WORLD);
+}
+
+static void
 send_bcast_GEN(GEN elt)
 {
   pari_sp av = avma;
@@ -132,11 +156,14 @@ send_bcast_GEN(GEN elt)
   pari_free(buf); set_avma(av);
 }
 
+MPI_Datatype work_gen;
+int lengths[3] = { 1, 1, 10 };
+
 static void
 send_request_GEN(enum PMPI_cmd ecmd, GEN elt, int dest)
 {
-  send_request(ecmd, dest);
-  send_GEN(elt, dest);
+  //send_request(ecmd, dest);
+  send_cGEN(elt, dest, ecmd);
 }
 
 static void
@@ -185,6 +212,29 @@ recvfrom_request(int src)
 }
 
 static GENbin *
+recvstatus_cbuf(int source, MPI_Status *status, char *cmd)
+{
+  int size;
+  GENbin *cbuf;
+  BLOCK_SIGINT_START
+  MPI_Get_count(status, MPI_CHAR, &size);
+  cbuf = (GENbin *)pari_malloc(size);
+  MPI_Recv(cbuf, size, MPI_CHAR, source, 0/* tag */,
+          MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+  BLOCK_SIGINT_END
+  *cmd=*((char*)cbuf);
+  size--;
+  if (size)
+    {
+      GENbin *buf = (GENbin *)pari_malloc(size);
+      memcpy(buf, cbuf+1, size);
+      pari_free(cbuf);
+      return buf;
+    }
+  return NULL;
+}
+
+static GENbin *
 recvstatus_buf(int source, MPI_Status *status)
 {
   int size;
@@ -210,6 +260,21 @@ recvstatus_GEN(int source, MPI_Status *status)
   return gel(res,1);
 }
 
+static GEN
+recvstatus_cGEN(int source, MPI_Status *status, char *cmd)
+{
+  GEN res;
+  GENbin *buf = recvstatus_cbuf(source, status, cmd);
+  if (buf)
+    {
+      buf->rebase = &shiftaddress_canon;
+      res = bin_copy(buf);
+      bincopy_relink(gel(res,1),gel(res,2));
+      return gel(res,1);
+    }
+  return NULL;
+}
+
 static void
 recvstatus_void(int source, MPI_Status *status)
 {
@@ -225,6 +290,16 @@ recvfrom_GEN(int src)
   MPI_Probe(src, 0, MPI_COMM_WORLD, &status);
   BLOCK_SIGINT_END
   return recvstatus_GEN(src, &status);
+}
+
+static GEN
+recvfrom_cGEN(int src, char *cmd)
+{
+  MPI_Status status;
+  BLOCK_SIGINT_START
+  MPI_Probe(src, 0, MPI_COMM_WORLD, &status);
+  BLOCK_SIGINT_END
+  return recvstatus_cGEN(src, &status, cmd);
 }
 
 static GEN
@@ -287,12 +362,13 @@ pari_MPI_child(void)
     send_GEN(pari_err_last(), 0);
     gp_context_restore(&rec);
   }
+  enum PMPI_cmd cmd;
   while (1)
     if (worker_mode) {
-      switch (recvfrom_request(0))
+      work= recvfrom_cGEN(0, &cmd);
+      switch (cmd)
       {	  
       case PMPI_work:
-	work = recvfrom_GEN(0);
 	done = closure_callgenvec(worker, work);
 	send_GEN(done, 0);
 	set_avma(av);
@@ -514,7 +590,7 @@ mt_queue_reset(void)
   for(  ;nbreq>0;  nbreq--) recvany_void(&mt->source);
 
   for (i=1; i <= pari_MPI_size-1; i++)
-    send_request(PMPI_worker_mode_off, i);
+    send_cGEN(NULL, i, PMPI_worker_mode_off);
 
   pari_free(mt->workid);
   pari_mt = NULL;
