@@ -850,13 +850,13 @@ mygaussRS(GEN VC, long k, GEN vm, long prec)
 }
 
 GEN
-_T1_worker(GEN gn, GEN u, GEN VC, GEN NP)
+_T1_worker(GEN gn, GEN uall, GEN VC, GEN gprec)
 {
   GEN tmp;
-  long m = get_modulus(VC), N = NP[1], n = itos(gn), prec = NP[2];
-  GEN g = mycall(VC, n);
+  long n = itos(gn), prec = itos(gprec);
+  GEN g = mycall(VC, n), pii2surm = gel(uall, 1), u1 = gel(uall, 2), u2 = gel(uall, 3);
   if (!g) return gen_0;
-  tmp = gexp(gmul(gdivgs(PiI2(prec), m), gsub(gsqr(gsubgs(u, N + n)), sstoQ(n*n, 2))), prec);
+  tmp = gexp(gmul(pii2surm, gsub(gadd(u2, sstoQ(n * n, 2)), gmulsg(2 * n, u1))), prec);
   return gmul(g, tmp);
 }
 
@@ -926,7 +926,7 @@ RiemannSiegelgen(GEN C, GEN VC, GEN s, long bitprec)
   GEN G, vecpk, scal, veccoher, vsq, vm, zx;
   GEN mtsur2pi, tmp, tmp0, q, veca;
   GEN sN = gen_0, sigN = gen_0, S1N = gen_0, F2N = gen_0;
-  GEN GN = gen_0, vecpkN = gen_0;
+  GEN GN = gen_0, vecpkN = gen_0, pii2surm, u1, u2;
   long NEWB = bitprec, m = get_modulus(VC), N, lim, kinit, j, extmp, BDEN, ct;
   long prec, precinit = nbits2prec(bitprec + 32), fl = gcmp(sig, ghalf);
   long emin, eminnew, eminnew2;
@@ -934,7 +934,10 @@ RiemannSiegelgen(GEN C, GEN VC, GEN s, long bitprec)
   double dlim = 1 + ceil(ls*NEWB);
   lim = maxss(3, (long)ceil(dlim));
   if (m > 10)
-  { long sq = itou(sqrtint(stoi(m))); lim += (sq * lim) / (bitprec - sq) + 1; }
+  {
+    long sq = itou(sqrtint(stoi(m)));
+    lim += (sq * lim) / maxss(bitprec - sq, sq / 2) + 1;
+  }
   lim += 3;
   NEWB += 32 + (long)ceil(3.*lim*log(lim)); prec = nbits2prec(NEWB);
   emin = bitprec; ct = 0;
@@ -959,7 +962,8 @@ RiemannSiegelgen(GEN C, GEN VC, GEN s, long bitprec)
     F3 = gexp(gneg(gmul(PiI2n(2, prec), u)), prec);
     F3 = ginv(m&1L? gaddsg(1, F3):gsubsg(1, F3));
     if (N&1L) F3 = gneg(F3);
-    T1 = gmul(F3, vecsum(parvector(m, strtoclosure("_T1_worker", 3, u, VC, mkvecsmall2(N, prec)))));
+    pii2surm = gdivgs(PiI2(prec), m); u1 = gsubgs(u, N); u2 = gsqr(u1);
+    T1 = gmul(F3, vecsum(parvector(m, strtoclosure("_T1_worker", 3, mkvec3(pii2surm, u1, u2), VC, stoi(prec)))));
     kinit = m&1L ? 1 : 2;
     vm = grootsof1(16*m, prec);
     T2 = gmul(gdivgs(gen_I(), 8*m), vecsum(parvector(m, strtoclosure("_T2_worker", 4, u, vm, VC, mkvecsmall2(kinit, prec)))));
@@ -1108,6 +1112,16 @@ lfunlarge_i(GEN C, GEN VCALL, GEN s, GEN algo, long bitprec)
   return NULL;/*LCOV_EXCL_LINE*/
 }
 
+static int
+isnegint(GEN s, long bitprec)
+{
+  GEN rs = real_i(s), is = imag_i(s);
+  long bl = -9*bitprec/10, e;
+  if (gexpo(is) > bl) return 0;
+  (void)grndtoi(rs, &e);
+  return e < bl;
+}
+
 GEN
 lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec)
 {
@@ -1135,12 +1149,15 @@ lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec)
   if (funeq)
   {
     long q = get_modulusall(VCALL), odd = get_signature(VCALL);
-    GEN t, S = gmul(Pi2n(-1, prec), gsubgs(s, odd));
-    GEN gau = get_gauss(VCALL);
+    GEN t, S = gmul(Pi2n(-1, prec), gsubgs(s, odd)), gau = get_gauss(VCALL);
     if (flconj)
     { gau = gdivsg(q, gau); if (odd) gau = gneg(gau); }
     if (odd) gau = mulcxI(gneg(gau));
-    t = gdiv(gpow(gdivgs(Pi2n(1, prec), q), s, prec), gmul2n(gmul(gcos(S, prec), ggamma(s, prec)), 1));
+    if (!isnegint(s, bitprec))
+      t = gmul2n(gmul(gcos(S, prec), ggamma(s, prec)), 1);
+    else
+      t = gdiv(mppi(prec), gmul(gsin(gneg(S), prec), ggamma(gsubsg(1, s), prec)));
+    t = gdiv(gpow(gdivgs(Pi2n(1, prec), q), s, prec), t);
     z = gmul(gmul(gau, t), z);
   }
   return gerepilecopy(av, z);
