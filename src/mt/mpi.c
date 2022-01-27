@@ -125,18 +125,15 @@ send_cGEN(GEN elt, int dest, char cmd)
       GEN reloc = copybin_unlink(elt);
       GENbin *buf = copy_bin_canon(mkvec2(elt,reloc));
       size = sizeof(GENbin) + buf->len*sizeof(ulong);
-      char *cbuf=pari_malloc(size+1);
-      cbuf[0]= cmd;
-      memcpy(cbuf+1, buf, size);
       {
 	BLOCK_SIGINT_START
-	MPI_Send(cbuf, size+1, MPI_CHAR, dest, 0, MPI_COMM_WORLD);
+	MPI_Send(buf, size, MPI_CHAR, dest, cmd, MPI_COMM_WORLD);
 	BLOCK_SIGINT_END
       }
-      pari_free(buf); pari_free(cbuf); set_avma(av);
+      pari_free(buf); set_avma(av);
     }
   else
-    MPI_Send(cmd, 1, MPI_CHAR, dest, 0, MPI_COMM_WORLD);
+    MPI_Send(cmd, 0, MPI_CHAR, dest, cmd, MPI_COMM_WORLD);
 }
 
 static void
@@ -215,23 +212,16 @@ static GENbin *
 recvstatus_cbuf(int source, MPI_Status *status, char *cmd)
 {
   int size;
-  char *cbuf;
+  GENbin *buf=NULL;
+  MPI_Status mpi_status;
   BLOCK_SIGINT_START
   MPI_Get_count(status, MPI_CHAR, &size);
-  cbuf = (char*)pari_malloc(size);
-  MPI_Recv(cbuf, size, MPI_CHAR, source, 0/* tag */,
-          MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+  if (size) buf = (GENbin *)pari_malloc(size);
+  MPI_Recv(buf, size, MPI_CHAR, source, MPI_ANY_TAG,
+          MPI_COMM_WORLD, &mpi_status);
   BLOCK_SIGINT_END
-  *cmd=*((char*)cbuf);
-  size--;
-  if (size)
-    {
-      GENbin *buf = (GENbin *)pari_malloc(size);
-      memcpy(buf, cbuf+1, size);
-      pari_free(cbuf);
-      return buf;
-    }
-  return NULL;
+  *cmd=mpi_status.MPI_TAG;
+  return buf;
 }
 
 static GENbin *
@@ -243,7 +233,7 @@ recvstatus_buf(int source, MPI_Status *status)
 
   MPI_Get_count(status, MPI_CHAR, &size);
   buf = (GENbin *)pari_malloc(size);
-  MPI_Recv(buf, size, MPI_CHAR, source, 0/* tag */,
+  MPI_Recv(buf, size, MPI_CHAR, source, 0,
           MPI_COMM_WORLD, MPI_STATUS_IGNORE);
   BLOCK_SIGINT_END
   return buf;
@@ -297,8 +287,9 @@ recvfrom_cGEN(int src, char *cmd)
 {
   MPI_Status status;
   BLOCK_SIGINT_START
-  MPI_Probe(src, 0, MPI_COMM_WORLD, &status);
+  MPI_Probe(src, MPI_ANY_TAG, MPI_COMM_WORLD, &status);
   BLOCK_SIGINT_END
+  *cmd=status.MPI_TAG;
   return recvstatus_cGEN(src, &status, cmd);
 }
 
@@ -327,7 +318,7 @@ recvany_GEN(int *source)
 {
   MPI_Status status;
   BLOCK_SIGINT_START
-  MPI_Probe(MPI_ANY_SOURCE, 0 /* tag */, MPI_COMM_WORLD, &status);
+  MPI_Probe(MPI_ANY_SOURCE, 0, MPI_COMM_WORLD, &status);
   *source = status.MPI_SOURCE;
   BLOCK_SIGINT_END
   return recvstatus_GEN(*source, &status);
@@ -338,7 +329,7 @@ recvany_void(int *source)
 {
   MPI_Status status;
   BLOCK_SIGINT_START
-  MPI_Probe(MPI_ANY_SOURCE, 0 /* tag */, MPI_COMM_WORLD, &status);
+  MPI_Probe(MPI_ANY_SOURCE, 0, MPI_COMM_WORLD, &status);
   *source = status.MPI_SOURCE;
   BLOCK_SIGINT_END
   recvstatus_void(*source, &status);
@@ -366,7 +357,7 @@ pari_MPI_child(void)
   while (1)
     if (worker_mode) {
       work= recvfrom_cGEN(0, &cmd);
-      switch (cmd)
+      switch ((char)cmd)
       {	  
       case PMPI_work:
 	done = closure_callgenvec(worker, work);
@@ -375,9 +366,10 @@ pari_MPI_child(void)
 	break;
       case PMPI_worker_mode_off:
 	worker_mode=0;
+	pari_warn(warner,"mode off for %d\n", pari_MPI_rank);
 	break;
       default:
-	pari_warn(warner,"Error: unknown packe received in worker mode (rank %d)\n", pari_MPI_rank);
+	pari_warn(warner,"Error: unknown packet received in worker mode (rank %d) %d\n", pari_MPI_rank, cmd);
 	break;
       }
     } else {
