@@ -215,10 +215,10 @@ static GENbin *
 recvstatus_cbuf(int source, MPI_Status *status, char *cmd)
 {
   int size;
-  GENbin *cbuf;
+  char *cbuf;
   BLOCK_SIGINT_START
   MPI_Get_count(status, MPI_CHAR, &size);
-  cbuf = (GENbin *)pari_malloc(size);
+  cbuf = (char*)pari_malloc(size);
   MPI_Recv(cbuf, size, MPI_CHAR, source, 0/* tag */,
           MPI_COMM_WORLD, MPI_STATUS_IGNORE);
   BLOCK_SIGINT_END
