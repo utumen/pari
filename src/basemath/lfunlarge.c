@@ -827,7 +827,15 @@ static GEN
 mygaussRS(GEN VC, long k, GEN vm, long prec)
 {
   GEN R = gen_0;
-  long m = get_modulus(VC), m16 = m << 4, n;
+  long m = get_modulus(VC), m16 = m << 4, n, m8 = m&7;
+  if (m8 == 4 && ((k & 3) == 0)) return gen_0;
+  if (m8 == 0)
+  {
+    long m32, k8;
+    if ((k & 3) == 2) return gen_0;
+    m32 = (m >> 3) & 3; k8 = k & 7;
+    if ((m32 == 3 && k8 == 0) || (m32 == 1 && k8 == 4)) return gen_0;
+  }
   for (n = 1; n <= m; n++)
   {
     GEN g = mycall(VC, n);
