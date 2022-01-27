@@ -30,7 +30,6 @@ enum PMPI_cmd { PMPI_close, PMPI_worker, PMPI_worker_off,
 
 enum BUNDLE_index {BUNDLE_parisizemax=0, BUNDLE_parisize=1, BUNDLE_precreal=2, BUNDLE_varpriority=3};
 #define BUNDLE_SIZE (BUNDLE_varpriority+MAXVARN+2)
-static long bundle[BUNDLE_SIZE];
 
 struct mt_mstate
 {
@@ -120,7 +119,7 @@ send_GEN(GEN elt, int dest)
 }
 
 static void
-send_cGEN(GEN elt, int dest, char cmd)
+send_cGEN(GEN elt, int dest, enum PMPI_cmd ecmd)
 {
   if (elt)
     {
@@ -130,7 +129,7 @@ send_cGEN(GEN elt, int dest, char cmd)
       GENbin *buf = copy_bin_canon(mkvec2(elt,reloc));
       size = sizeof(GENbin) + buf->len*sizeof(ulong);
       char *cbuf=pari_malloc(size+1);
-      cbuf[0]= cmd;
+      cbuf[0]= ecmd;
       memcpy(cbuf+1, buf, size);
       {
 	BLOCK_SIGINT_START
@@ -140,7 +139,7 @@ send_cGEN(GEN elt, int dest, char cmd)
       pari_free(buf); pari_free(cbuf); set_avma(av);
     }
   else
-    MPI_Send(cmd, 1, MPI_CHAR, dest, 0, MPI_COMM_WORLD);
+    MPI_Send((char*)&ecmd, 1, MPI_CHAR, dest, 0, MPI_COMM_WORLD);
 }
 
 static void
@@ -216,7 +215,7 @@ recvfrom_request(int src)
 }
 
 static GENbin *
-recvstatus_cbuf(int source, MPI_Status *status, char *cmd)
+recvstatus_cbuf(int source, MPI_Status *status, enum PMPI_cmd *ecmd)
 {
   int size;
   GENbin *cbuf;
@@ -226,7 +225,7 @@ recvstatus_cbuf(int source, MPI_Status *status, char *cmd)
   MPI_Recv(cbuf, size, MPI_CHAR, source, 0/* tag */,
           MPI_COMM_WORLD, MPI_STATUS_IGNORE);
   BLOCK_SIGINT_END
-  *cmd=*((char*)cbuf);
+  *ecmd=*((char*)cbuf);
   size--;
   if (size)
     {
@@ -265,10 +264,10 @@ recvstatus_GEN(int source, MPI_Status *status)
 }
 
 static GEN
-recvstatus_cGEN(int source, MPI_Status *status, char *cmd)
+recvstatus_cGEN(int source, MPI_Status *status, enum PMPI_cmd *ecmd)
 {
   GEN res;
-  GENbin *buf = recvstatus_cbuf(source, status, cmd);
+  GENbin *buf = recvstatus_cbuf(source, status, ecmd);
   if (buf)
     {
       buf->rebase = &shiftaddress_canon;
@@ -297,13 +296,13 @@ recvfrom_GEN(int src)
 }
 
 static GEN
-recvfrom_cGEN(int src, char *cmd)
+recvfrom_cGEN(int src, enum PMPI_cmd *ecmd)
 {
   MPI_Status status;
   BLOCK_SIGINT_START
   MPI_Probe(src, 0, MPI_COMM_WORLD, &status);
   BLOCK_SIGINT_END
-  return recvstatus_cGEN(src, &status, cmd);
+  return recvstatus_cGEN(src, &status, ecmd);
 }
 
 static GEN
@@ -357,6 +356,7 @@ pari_MPI_child(void)
   ulong rsize = 0, vsize = 0;
   GEN worker = NULL, work, done;
   int worker_mode=0;
+  long bundle[BUNDLE_SIZE];
   struct gp_context rec;
   pari_mt_nbthreads = 1;
   gp_context_save(&rec);
@@ -366,11 +366,11 @@ pari_MPI_child(void)
     send_GEN(pari_err_last(), 0);
     gp_context_restore(&rec);
   }
-  enum PMPI_cmd cmd;
   while (1)
     if (worker_mode) {
-      work= recvfrom_cGEN(0, &cmd);
-      switch (cmd)
+      enum PMPI_cmd ecmd;
+      work= recvfrom_cGEN(0, &ecmd);
+      switch (ecmd)
       {	  
       case PMPI_work:
 	done = closure_callgenvec(worker, work);
@@ -622,11 +622,11 @@ mt_queue_start_lim(struct pari_mt *pt, GEN worker, long lim)
     long mtparisizemax = GP_DATA->threadsizemax;
     pari_mt = mt;
     mt->workid = (long*) pari_malloc(sizeof(long)*(n+1));
-
+    long bundle[BUNDLE_SIZE];
     bundle[BUNDLE_parisize]=mtparisize; 
     bundle[BUNDLE_parisizemax]=mtparisizemax; 
     bundle[BUNDLE_precreal]=get_localbitprec();
-    memcpy(bundle[BUNDLE_varpriority],varpriority-1,MAXVARN+2);
+    memcpy(bundle+BUNDLE_varpriority,varpriority-1,MAXVARN+2);
     send_bcast_request_vlong(PMPI_bundle, bundle, BUNDLE_SIZE);
 
     send_bcast_request_GEN(PMPI_primetab, primetab);
