@@ -22,11 +22,15 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 static THREAD int pari_MPI_size, pari_MPI_rank;
 static THREAD long nbreq = 0;
 
-enum PMPI_cmd { PMPI_close, PMPI_worker, PMPI_worker_mode_on, PMPI_worker_mode_off, 
-		PMPI_work, PMPI_parisizemax,
+enum PMPI_cmd { PMPI_close, PMPI_worker, PMPI_worker_off, 
+		PMPI_work, PMPI_bundle, PMPI_parisizemax,
                 PMPI_parisize, PMPI_precreal, PMPI_primetab,
                 PMPI_varpriority, PMPI_eval,
                 PMPI_exportadd, PMPI_exportdel};
+
+enum BUNDLE_index {BUNDLE_parisizemax=0, BUNDLE_parisize=1, BUNDLE_precreal=2, BUNDLE_varpriority=3};
+#define BUNDLE_SIZE (BUNDLE_varpriority+MAXVARN+2)
+static long bundle[BUNDLE_SIZE];
 
 struct mt_mstate
 {
@@ -373,7 +377,7 @@ pari_MPI_child(void)
 	send_GEN(done, 0);
 	set_avma(av);
 	break;
-      case PMPI_worker_mode_off:
+      case PMPI_worker_off:
 	worker_mode=0;
 	break;
       default:
@@ -384,13 +388,18 @@ pari_MPI_child(void)
       switch (recv_bcast_request())
 	{
 	case PMPI_worker:
+	  worker_mode=1;
 	  paristack_setsize(rsize, vsize);
 	  gp_context_save(&rec);
 	  worker = recv_bcast_GEN();
 	  av = avma;
 	  break;
-	case PMPI_worker_mode_on:
-	  worker_mode=1;
+	case PMPI_bundle:
+	  recv_bcast_vlong(bundle, BUNDLE_SIZE);
+	  vsize = bundle[BUNDLE_parisizemax];
+	  rsize = bundle[BUNDLE_parisize];
+	  precreal = bundle[BUNDLE_precreal];
+	  memcpy(varpriority-1,&bundle[BUNDLE_varpriority],MAXVARN+2);
 	  break;
 	case PMPI_parisizemax:
 	  vsize = recv_bcast_long();
@@ -400,6 +409,9 @@ pari_MPI_child(void)
 	  break;
 	case PMPI_precreal:
 	  precreal = recv_bcast_long();
+	  break;
+	case PMPI_varpriority:
+	  recv_bcast_vlong(varpriority-1,MAXVARN+2);
 	  break;
 	case PMPI_primetab:
 	  {
@@ -419,9 +431,6 @@ pari_MPI_child(void)
 	case PMPI_eval:
 	  (void) closure_evalgen(recv_bcast_GEN());
 	  set_avma(av);
-	  break;
-	case PMPI_varpriority:
-	  recv_bcast_vlong(varpriority-1,MAXVARN+2);
 	  break;
 	case PMPI_exportadd:
         {
@@ -590,7 +599,7 @@ mt_queue_reset(void)
   for(  ;nbreq>0;  nbreq--) recvany_void(&mt->source);
 
   for (i=1; i <= pari_MPI_size-1; i++)
-    send_cGEN(NULL, i, PMPI_worker_mode_off);
+    send_cGEN(NULL, i, PMPI_worker_off);
 
   pari_free(mt->workid);
   pari_mt = NULL;
@@ -613,13 +622,15 @@ mt_queue_start_lim(struct pari_mt *pt, GEN worker, long lim)
     long mtparisizemax = GP_DATA->threadsizemax;
     pari_mt = mt;
     mt->workid = (long*) pari_malloc(sizeof(long)*(n+1));
-    send_bcast_request_long(PMPI_parisize, mtparisize);
-    send_bcast_request_long(PMPI_parisizemax, mtparisizemax);
-    send_bcast_request_long(PMPI_precreal, get_localbitprec());
-    send_bcast_request_vlong(PMPI_varpriority,varpriority-1,MAXVARN+2);
+
+    bundle[BUNDLE_parisize]=mtparisize; 
+    bundle[BUNDLE_parisizemax]=mtparisizemax; 
+    bundle[BUNDLE_precreal]=get_localbitprec();
+    memcpy(bundle[BUNDLE_varpriority],varpriority-1,MAXVARN+2);
+    send_bcast_request_vlong(PMPI_bundle, bundle, BUNDLE_SIZE);
+
     send_bcast_request_GEN(PMPI_primetab, primetab);
     send_bcast_request_GEN(PMPI_worker, worker);
-    send_bcast_request(PMPI_worker_mode_on);
     mt->n = n;
     mt->nbint = 1;
     mt->source = 1;
