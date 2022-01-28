@@ -26,6 +26,11 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
  * the License, or (at your option) any later version.                 *
  ***********************************************************************/
 
+#include "paricfg.h"
+#ifdef HAS_SSE2
+#include <emmintrin.h>
+#endif
+
 #include "pari.h"
 #include "paripriv.h"
 
@@ -57,7 +62,6 @@ typedef struct {double low; double up;} ratpoints_interval;
 
 /* Some Macros for working with SSE registers */
 #ifdef HAS_SSE2
-#include <emmintrin.h>
 
 #define AND(a,b) ((a)&(b))
 #define EXT0(a) ((ulong)__builtin_ia32_vec_ext_v2di((__v2di)(a), 0))
