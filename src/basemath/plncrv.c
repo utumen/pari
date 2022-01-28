@@ -46,42 +46,42 @@ PolHomogenise(GEN f, GEN z, long D)
 GEN
 RgXY_RgX_div(GEN N, GEN D, ulong dy)
 {
-	pari_sp av = avma;
-	GEN V,N1,D1,G,R;
-	ulong vx,vy,dx,i,dG;
-	V = variables_vecsmall(N);
-	if(lg(V)<3 || lg(variables_vecsmall(D))==1)
-		return gdiv(N,D);
-	vx = V[1];
-	vy = V[2];
-	dx = degpol(N);
-	N1 = RgXY_swap(N,dy,vy);
-	dy = degpol(N1);
-	D1 = gcopy(D);
-	setvarn(D1,vy);
-	V = cgetg(dy+3,t_VEC);
-	for(i=0;i<=dy;i++)
-	{
-		gel(V,i+1) = gel(N1,i+2);
-	}
-	gel(V,dy+2) = D1;
-	G = content0(V,NULL);
-	for(i=0;i<=dy;i++)
-	{
-		gel(N1,i+2) = RgX_div(gel(N1,i+2),G);
-	}
-	dG = degpol(G);
-	if(degpol(D1)==dG)
-	{
-		N1 = RgXY_swap(N1,dx-dG,vy);
-		return gerepilecopy(av,N1);
-	}
-	D1 = RgX_div(D1,G);
-	setvarn(D1,vx);
-	R = cgetg(3,t_RFRAC);
-	gel(R,1) = RgXY_swap(N1,dx-dG,vy);
-	gel(R,2) = D1;
-	return gerepilecopy(av,R);
+  pari_sp av = avma;
+  GEN V,N1,D1,G,R;
+  ulong vx,vy,dx,i,dG;
+  V = variables_vecsmall(N);
+  if(lg(V)<3 || lg(variables_vecsmall(D))==1)
+    return gdiv(N,D);
+  vx = V[1];
+  vy = V[2];
+  dx = degpol(N);
+  N1 = RgXY_swap(N,dy,vy);
+  dy = degpol(N1);
+  D1 = gcopy(D);
+  setvarn(D1,vy);
+  V = cgetg(dy+3,t_VEC);
+  for(i=0;i<=dy;i++)
+  {
+    gel(V,i+1) = gel(N1,i+2);
+  }
+  gel(V,dy+2) = D1;
+  G = content0(V,NULL);
+  for(i=0;i<=dy;i++)
+  {
+    gel(N1,i+2) = RgX_div(gel(N1,i+2),G);
+  }
+  dG = degpol(G);
+  if(degpol(D1)==dG)
+  {
+    N1 = RgXY_swap(N1,dx-dG,vy);
+    return gerepilecopy(av,N1);
+  }
+  D1 = RgX_div(D1,G);
+  setvarn(D1,vx);
+  R = cgetg(3,t_RFRAC);
+  gel(R,1) = RgXY_swap(N1,dx-dG,vy);
+  gel(R,2) = D1;
+  return gerepilecopy(av,R);
 }
 
 // Zeta functions
@@ -122,40 +122,40 @@ ulong
 CrvZeta_loc(GEN f, GEN BadU, GEN T, ulong p, GEN u1, GEN s, ulong r, ulong l)
 { /* q-1 = (p-1)*r
      Fq* = Z/(q-1) ->> Z/(p-1), work in fibre u1*<s>, s=g^(p-1), u1 = g^l */
-	// TODO f FlxX, BadU Flx
-	pari_sp av = avma;
-	GEN u,fu,done;
-	ulong n,m,i,i1;
+  // TODO f FlxX, BadU Flx
+  pari_sp av = avma;
+  GEN u,fu,done;
+  ulong n,m,i,i1;
   n = 0;
-	u = u1;
+  u = u1;
   done = cgetg(r+1,t_VECSMALL);
-	for(i=1;i<=r;i++)
-		done[i] = 0;
   for(i=1;i<=r;i++)
-	{
+    done[i] = 0;
+  for(i=1;i<=r;i++)
+  {
     u = Flxq_mul(u,s,T,p);
     if(done[i])
-			continue;
+      continue;
     m = 0;
     if(lgpol(Flx_Flxq_eval(BadU,u,T,p))==0)
-		{
-			//pari_printf("u=%Ps is a root of BadU=%Ps\n",Flx_to_ZX(u),Flx_to_ZX(BadU));
-			continue;
-		}
+    {
+      //pari_printf("u=%Ps is a root of BadU=%Ps\n",Flx_to_ZX(u),Flx_to_ZX(BadU));
+      continue;
+    }
     fu = FlxY_Flxq_evalx(f,u,T,p);
-		m = FlxqX_nbroots(fu,T,p);
-		//pari_printf("At x=%Ps, fu=%Ps -> %lu\n",Flx_to_ZX(u),FlxX_to_ZXX(fu),m);
+    m = FlxqX_nbroots(fu,T,p);
+    //pari_printf("At x=%Ps, fu=%Ps -> %lu\n",Flx_to_ZX(u),FlxX_to_ZXX(fu),m);
     i1 = i;
     while(done[i1]==0)
-		{
+    {
       done[i1]=1;
       n += m;
       i1 = (i1*p+l)%r;
       if(i1==0) i1=r;
-		}
-	}
-	//pari_printf("Done: %Ps\n",done);
-	avma = av;
+    }
+  }
+  //pari_printf("Done: %Ps\n",done);
+  avma = av;
   return n;
 }
 
