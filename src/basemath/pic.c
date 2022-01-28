@@ -5379,8 +5379,8 @@ PicTorsBasis(GEN J, GEN l, GEN Chi)
     else nwatch = 0;
     rold = r;
     if(DEBUGLEVEL>=3)
-      printf("Now nwatch=%lu, giving up beyond %lu\n",nwatch,2*nPhi);
-    if(nwatch>2*nPhi)
+      printf("Now nwatch=%lu, giving up beyond %lu\n",nwatch,10*nPhi);
+    if(nwatch>10*nPhi)
     {
       avma = av;
       return gen_0;
