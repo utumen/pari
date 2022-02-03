@@ -950,6 +950,7 @@ RiemannSiegelgen(GEN C, GEN VC, GEN s, long bitprec)
       pari_err(e_MISC, "Riemann--Siegel too close to a singular value");
     NEWB -= lim * extmp; NEWB = (NEWB * bitprec) / BDEN;
     prec = nbits2prec(NEWB);
+    if (gprecision(VC)) VC = get_chivec(mycharinit(C, prec));
     s = bitprecision0(s, NEWB); sig = real_i(s); t = imag_i(s);
     if (fl < 0) sig = gsubsg(1, sig);
     if (fl) { sigN = gsubsg(1, sig); sN = mkcomplex(sigN, t); }
