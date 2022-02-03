@@ -907,6 +907,7 @@ finbou(GEN vecpk, GEN vsq, GEN veccoher, GEN veca, GEN F2, long lim, long *ptemi
   emin = -bitprec;
   for (k = lim - 2; k <= lim; k++)
     emin = maxss(emin, gexpo(gel(vck, k)) + ef2);
+  if (DEBUGLEVEL) pari_printf("[emin, ebound] = [%ld, %ld]\n", emin, ebound);
   if (emin > ebound)
   {
     if (ptemin) *ptemin = emin;
@@ -1052,7 +1053,7 @@ lfunRS_i(GEN C, GEN VCALL, GEN s, long bitprec)
   if (gcmp(sig, ghalf) < 0)
   { s = gsubsg(1, gconj(s)); swi = 1; }
   R = RiemannSiegelgen(C, VC, s, bitprec);
-  if (!R) return zetafast_i(C, VCALL, s, bitprec);
+  if (!R) return zetafastnew_i(C, VCALL, s, bitprec);
   if (swi) { z1 = gel(R, 2); z2 = gel(R, 1); }
   else { z1 = gel(R, 1); z2 = gel(R, 2); }
   return gadd(z1, gmul(chis, gconj(z2)));
