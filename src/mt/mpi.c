@@ -365,7 +365,7 @@ pari_MPI_child(void)
 	    worker_mode=1;
 	    break;
 	  case PMPI_eval:
-	    (void) closure_evalgen(recv_bcast_GEN(pari_MPI_comm));
+	    (void) closure_evalgen(recv_bcast_GEN(MPI_COMM_WORLD));
 	    set_avma(av);
 	    break;
 	    
@@ -373,8 +373,8 @@ pari_MPI_child(void)
 	    
 	  case PMPI_exportadd:
 	    {
-	      GEN str = recv_bcast_GEN(pari_MPI_comm);
-	      GEN val = recv_bcast_GEN(pari_MPI_comm);
+	      GEN str = recv_bcast_GEN(MPI_COMM_WORLD);
+	      GEN val = recv_bcast_GEN(MPI_COMM_WORLD);
 	      entree *ep = fetch_entry(GSTR(str));
 	      export_add(ep->name, val);
 	      set_avma(av);
@@ -382,7 +382,7 @@ pari_MPI_child(void)
 	    }
 	  case PMPI_exportdel:
 	    {
-	      GEN str = recv_bcast_GEN(pari_MPI_comm);
+	      GEN str = recv_bcast_GEN(MPI_COMM_WORLD);
 	      entree *ep = fetch_entry(GSTR(str));
 	      export_del(ep->name);
 	      set_avma(av);
