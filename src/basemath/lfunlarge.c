@@ -1457,3 +1457,63 @@ zetahurwitzlarge(GEN s, GEN x, long bitprec)
   }
   return gerepileupto(ltop, S);
 }
+
+/*******************/
+/* Just for trial */
+/******************/
+
+GEN
+serisetaquo(GEN S, long N, GEN k, long prec)
+{
+  pari_sp ltop = avma;
+  GEN v = pol_x(gvar(S)), R, rm, weight, val, M, p2;
+  long vS = gvaluation(S, v), lR, m;
+  if (!k) k = mkoo();
+  S = gdiv(S, gpowgs(v, vS));
+  S = gdiv(S, polcoef(S, 0, -1));
+  lR = glength(S);
+  if ((!N) || (N >= lR)) N = lR - 1;
+  R = zerovec(N);
+  for (m = 1; m <= N; ++m)
+  {
+    rm = gneg(polcoef(S, m, -1)); gel(R, m) = rm;
+    S = gdiv(S, gpow(eta0(gadd(gpowgs(v, m), ggrando(v, lR)), 0, prec), rm, prec));
+  }
+  if (!gequal1(gtrunc(S))) return gen_0;
+  /* Not an eta quotient */
+  weight = gdivgs(vecsum(R), 2);
+  if (!gequal(k, mkoo()) && !gequal(weight, k))
+    pari_printf("Warning: eta quotient of incorrect weight\n");
+  p2 = gen_0;
+  for (m = 1; m <= N; ++m) p2 = gadd(p2, gmulsg(m, gel(R, m)));
+  val = gdivgs(p2, 24);
+  if (!gequalgs(val, vS))
+    pari_printf("Warning: eta quotient of incorrect valuation\n");
+  M = gtomat(cgetg(1, t_VEC));
+  for (m = 1; m <= N; ++m)
+  {
+    if (!gequal0(gel(R, m)))
+      M = gconcat(M, gtomat(mkcol2(stoi(m), gel(R, m))));
+  }
+  return gerepileupto(ltop, gtrans(M));
+}
+
+GEN
+sertoprod(GEN S, long prec)
+{
+  pari_sp ltop = avma;
+  GEN V, v = pol_x(gvar(S));
+  long ls = glength(S), i, vS = gvaluation(S, v);
+  S = gdiv(S, gpowgs(v, vS));
+  S = gdiv(S, polcoef(S, 0, -1));
+  V = cgetg(ls, t_VEC);
+  for (i = 1; i < ls; i++)
+  {
+    GEN a = polcoeff0(S, i, -1);
+    gel(V, i) = gneg(a);
+    if (i < ls - 1)
+      S = gmul(S, gpow(gadd(gsubsg(1, gpowgs(v, i)), ggrando(v, ls + 1)), a, prec));
+  }
+  return gerepilecopy(ltop, V);
+}
+
