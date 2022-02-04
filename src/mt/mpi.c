@@ -26,10 +26,8 @@ static THREAD long nbreq = 0;
 
 enum PMPI_cmd { PMPI_work, PMPI_worker_off };
 
-enum PMPI_bcast_cmd { PMPI_close, PMPI_worker, PMPI_split,
-		PMPI_parisizemax, PMPI_parisize, PMPI_precreal, PMPI_primetab,
-                PMPI_varpriority, PMPI_eval,
-                PMPI_exportadd, PMPI_exportdel};
+enum PMPI_bcast_cmd { PMPI_close, PMPI_worker, PMPI_split, PMPI_init,
+		      PMPI_eval, PMPI_exportadd, PMPI_exportdel};
 
 struct mt_mstate
 {
@@ -147,13 +145,6 @@ send_bcast_request_long(enum PMPI_cmd ecmd, long elt, MPI_Comm comm)
 {
   send_bcast_request(ecmd, comm);
   send_bcast_long(elt, comm);
-}
-
-static void
-send_bcast_request_vlong(enum PMPI_cmd ecmd, long *a, long n, MPI_Comm comm)
-{
-  send_bcast_request(ecmd, comm);
-  send_bcast_vlong(a, n, comm);
 }
 
 static void
@@ -337,20 +328,13 @@ pari_MPI_child(void)
 		}
 	    }
 	    break;
-	  case PMPI_parisize:
-	    rsize = recv_bcast_long(pari_MPI_comm);
-	    break;
-	  case PMPI_parisizemax:
-	    vsize = recv_bcast_long(pari_MPI_comm);
-	    break;
-	  case PMPI_precreal:
-	    precreal = recv_bcast_long(pari_MPI_comm);
-	    break;
-	  case PMPI_varpriority:
-	    recv_bcast_vlong(varpriority-1,MAXVARN+2,pari_MPI_comm);
-	    break;
-	  case PMPI_primetab:
+	  case PMPI_init:
 	    {
+	      rsize = recv_bcast_long(pari_MPI_comm);
+	      vsize = recv_bcast_long(pari_MPI_comm);
+	      precreal = recv_bcast_long(pari_MPI_comm);
+	      recv_bcast_vlong(varpriority-1,MAXVARN+2,pari_MPI_comm);
+	      
 	      pari_sp ltop = avma;
 	      GEN tab = recv_bcast_GEN(pari_MPI_comm);
 	      if (!gequal(tab, primetab))
@@ -362,22 +346,21 @@ pari_MPI_child(void)
 		  gunclone_deep(old);
 		}
 	      set_avma(ltop);
+	      
+	      paristack_setsize(rsize, vsize);
+	      gp_context_save(&rec);
+	      worker = recv_bcast_GEN(pari_MPI_comm);
+	      av = avma;
+	      worker_mode=1;
+	      break;
 	    }
-	    break;
-	  case PMPI_worker:
-	    paristack_setsize(rsize, vsize);
-	    gp_context_save(&rec);
-	    worker = recv_bcast_GEN(pari_MPI_comm);
-	    av = avma;
-	    worker_mode=1;
-	    break;
-	  case PMPI_eval:
-	    (void) closure_evalgen(recv_bcast_GEN(MPI_COMM_WORLD));
-	    set_avma(av);
-	    break;
-	    
 	    /* requests for all children */
-	    
+	  case PMPI_eval:
+	    {
+	      (void) closure_evalgen(recv_bcast_GEN(MPI_COMM_WORLD));
+	      set_avma(av);
+	      break;
+	    }	   
 	  case PMPI_exportadd:
 	    {
 	      GEN str = recv_bcast_GEN(MPI_COMM_WORLD);
@@ -587,12 +570,12 @@ mt_queue_start_lim(struct pari_mt *pt, GEN worker, long lim)
 	MPI_Comm_split(MPI_COMM_WORLD, 0, pari_MPI_rank, &mt->pari_MPI_comm); /* split to group 0 (worker) */
 	mt->pari_MPI_comm_state= PARI_COMM_PARTIAL;
       }
-    send_bcast_request_long(PMPI_parisize, mtparisize, mt->pari_MPI_comm);
-    send_bcast_request_long(PMPI_parisizemax, mtparisizemax, mt->pari_MPI_comm);
-    send_bcast_request_long(PMPI_precreal, get_localbitprec(), mt->pari_MPI_comm);
-    send_bcast_request_vlong(PMPI_varpriority,varpriority-1,MAXVARN+2, mt->pari_MPI_comm);
-    send_bcast_request_GEN(PMPI_primetab, primetab, mt->pari_MPI_comm);
-    send_bcast_request_GEN(PMPI_worker, worker, mt->pari_MPI_comm); /* must be sent last to put children in worker mode */
+    send_bcast_request_long(PMPI_init, mtparisize, mt->pari_MPI_comm);
+    send_bcast_long(mtparisizemax, mt->pari_MPI_comm);
+    send_bcast_long(get_localbitprec(), mt->pari_MPI_comm);
+    send_bcast_vlong(varpriority-1,MAXVARN+2, mt->pari_MPI_comm);
+    send_bcast_GEN(primetab, mt->pari_MPI_comm);
+    send_bcast_GEN(worker, mt->pari_MPI_comm); /* must be sent last to put children in worker mode */
     mt->n = n;
     mt->nbint = 1;
     mt->source = 1;
