@@ -1510,7 +1510,7 @@ serisetaquo(GEN S, long N, GEN k, long prec)
 }
 
 GEN
-sertoprod(GEN S, long prec)
+sertoproduct(GEN S, long prec)
 {
   pari_sp ltop = avma;
   GEN params, v, R;
