@@ -506,8 +506,10 @@ pari_mt_init(void)
   {
     MPI_Comm_size(MPI_COMM_WORLD, &pari_MPI_size);
     MPI_Comm_rank(MPI_COMM_WORLD, &pari_MPI_rank);
-    if (os_getenv("PARI_MPI_DELAY")) pari_MPI_delay = atol(os_getenv("PARI_MPI_DELAY"));
-    pari_warn(warner,"PARI_MPI_DELAY set to %d",pari_MPI_delay);
+    if (os_getenv("PARI_MPI_DELAY")) {
+      pari_MPI_delay = atol(os_getenv("PARI_MPI_DELAY"));
+      if (!pari_MPI_rank) pari_warn(warner,"PARI_MPI_DELAY set to %d",pari_MPI_delay);
+    }
     if (pari_MPI_rank) pari_MPI_child();
 #ifdef _IOFBF
   /* HACK: most MPI implementation does not handle stdin well.
