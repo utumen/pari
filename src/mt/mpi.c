@@ -16,6 +16,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 #include "paripriv.h"
 #include "../src/language/anal.h"
 #include "mt.h"
+#include <time.h>
 
 #define DEBUGLEVEL DEBUGLEVEL_mt
 
@@ -65,13 +66,14 @@ send_ibcast_long(long a, MPI_Comm comm)
   MPI_Request req;
   MPI_Status status;
   int flag= 0;
+  struct timespec delay = {0, pari_MPI_delay*1000};
   BLOCK_SIGINT_START
     if (pari_MPI_delay)
       {
 	MPI_Ibcast(&a, 1, MPI_LONG, 0, comm, &req);
 	while (flag == 0) {
 	  MPI_Test(&req, &flag, &status);
-	  usleep(pari_MPI_delay);
+	  nanosleep(&delay, NULL);
 	}
       }
     else
@@ -96,13 +98,14 @@ recv_ibcast_long(MPI_Comm comm)
   MPI_Request req;
   MPI_Status status;
   int flag= 0;
+  struct timespec delay = {0, pari_MPI_delay*1000};
   BLOCK_SIGINT_START
   if (pari_MPI_delay)
     {
       MPI_Ibcast(&a, 1, MPI_LONG, 0, comm, &req);
       while (flag == 0) {
 	MPI_Test(&req, &flag, &status);
-	usleep(1 + 0*100 * 1000);
+	nanosleep(&delay,NULL);
       }
     }
   else
