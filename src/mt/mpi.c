@@ -23,6 +23,7 @@ enum PARI_COMM { PARI_COMM_WORLD, PARI_COMM_PARTIAL };
 
 static THREAD int pari_MPI_size, pari_MPI_rank;
 static THREAD long nbreq = 0;
+static THREAD long pari_MPI_delay = 0;
 
 enum PMPI_cmd { PMPI_work, PMPI_worker_off };
 
@@ -58,12 +59,54 @@ send_bcast_long(long a, MPI_Comm comm)
   BLOCK_SIGINT_END
 }
 
+static void
+send_ibcast_long(long a, MPI_Comm comm)
+{
+  MPI_Request req;
+  MPI_Status status;
+  int flag= 0;
+  BLOCK_SIGINT_START
+    if (pari_MPI_delay)
+      {
+	MPI_Ibcast(&a, 1, MPI_LONG, 0, comm, &req);
+	while (flag == 0) {
+	  MPI_Test(&req, &flag, &status);
+	  usleep(pari_MPI_delay);
+	}
+      }
+    else
+      MPI_Bcast(&a, 1, MPI_LONG, 0, comm);
+  BLOCK_SIGINT_END
+}
+
 static long
 recv_bcast_long(MPI_Comm comm)
 {
   long a;
   BLOCK_SIGINT_START
   MPI_Bcast(&a, 1, MPI_LONG, 0, comm);
+  BLOCK_SIGINT_END
+  return a;
+}
+
+static long
+recv_ibcast_long(MPI_Comm comm)
+{
+  long a;
+  MPI_Request req;
+  MPI_Status status;
+  int flag= 0;
+  BLOCK_SIGINT_START
+  if (pari_MPI_delay)
+    {
+      MPI_Ibcast(&a, 1, MPI_LONG, 0, comm, &req);
+      while (flag == 0) {
+	MPI_Test(&req, &flag, &status);
+	usleep(1 + 0*100 * 1000);
+      }
+    }
+  else
+    MPI_Bcast(&a, 1, MPI_LONG, 0, comm);
   BLOCK_SIGINT_END
   return a;
 }
@@ -85,13 +128,13 @@ send_request(enum PMPI_cmd ecmd, long dest)
 static void
 send_bcast_request(enum PMPI_cmd ecmd, MPI_Comm comm)
 {
-  send_bcast_long(ecmd, comm);
+  send_ibcast_long(ecmd, comm);
 }
 
 static long
 recv_bcast_request(MPI_Comm comm)
 {
-  return recv_bcast_long(comm);
+  return recv_ibcast_long(comm);
 }
 
 static void
@@ -460,6 +503,8 @@ pari_mt_init(void)
   {
     MPI_Comm_size(MPI_COMM_WORLD, &pari_MPI_size);
     MPI_Comm_rank(MPI_COMM_WORLD, &pari_MPI_rank);
+    if (os_getenv("PARI_MPI_DELAY")) pari_MPI_delay = atol(os_getenv("PARI_MPI_DELAY"));
+    pari_warn(warner,"PARI_MPI_DELAY set to %d",pari_MPI_delay);
     if (pari_MPI_rank) pari_MPI_child();
 #ifdef _IOFBF
   /* HACK: most MPI implementation does not handle stdin well.
