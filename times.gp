@@ -1,0 +1,36 @@
+times3(T,b)=
+{
+  default(realbitprecision,2^b);
+  t1=getwalltime();
+  lfunlarge(1/2+T*I,"EM");
+  t2=getwalltime();r1=t2-t1;t1=t2;
+  lfunlarge(1/2+T*I,"ZF");
+  t2=getwalltime();r2=t2-t1;t1=t2;
+  lfunlarge(1/2+T*I,"ZFN");
+  t2=getwalltime();r2N=t2-t1;t1=t2;
+  lfunlarge(1/2+T*I,"RS");
+  t2=getwalltime();r3=t2-t1;t1=t2;
+  [r1,r2,r2N,r3];
+}
+
+times2(T,b)=
+{
+  default(realbitprecision,2^b);
+  t1=getwalltime();
+  lfunlarge(1/2+T*I,"ZF");
+  t2=getwalltime();r2=t2-t1;t1=t2;
+  lfunlarge(1/2+T*I,"ZFN");
+  t2=getwalltime();r2N=t2-t1;t1=t2;
+  lfunlarge(1/2+T*I,"RS");
+  t2=getwalltime();r3=t2-t1;t1=t2;
+  [r2,r2N,r3];
+}
+
+times1(T,b)=
+{
+  default(realbitprecision,2^b);
+  t1=getwalltime();
+  lfunlarge(1/2+T*I,"RS");
+  t2=getwalltime();r3=t2-t1;t1=t2;
+  [r3];
+}
