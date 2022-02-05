@@ -1462,39 +1462,50 @@ zetahurwitzlarge(GEN s, GEN x, long bitprec)
 /* Just for trial */
 /******************/
 
+static GEN
+sernormalize(GEN S, GEN *params)
+{
+  GEN v, coe;
+  long vS;
+  if (typ(S) != t_SER) pari_err_TYPE("sernormalize", S);
+  v = pol_x(gvar(S)); vS = gvaluation(S, v);
+  S = gdiv(S, gpowgs(v, vS));
+  coe = polcoef(S, 0, -1);
+  *params = mkvec3(v, stoi(vS), coe);
+  return gdiv(S, coe);
+}
+
 GEN
 serisetaquo(GEN S, long N, GEN k, long prec)
 {
   pari_sp ltop = avma;
-  GEN v = pol_x(gvar(S)), R, rm, weight, val, M, p2;
-  long vS = gvaluation(S, v), lR, m;
-  if (!k) k = mkoo();
-  S = gdiv(S, gpowgs(v, vS));
-  S = gdiv(S, polcoef(S, 0, -1));
-  lR = glength(S);
-  if ((!N) || (N >= lR)) N = lR - 1;
-  R = zerovec(N);
+  GEN params, v, R, weight, M, p2;
+  long vS, lR, m, ctrm = 0;
+  S = sernormalize(S, &params);
+  v = gel(params, 1); vS = itos(gel(params, 2)); lR = lg(S) - 2;
+  if (!N || N >= lR) N = lR - 1;
+  R = cgetg(N + 1, t_VEC);
   for (m = 1; m <= N; ++m)
   {
-    rm = gneg(polcoef(S, m, -1)); gel(R, m) = rm;
-    S = gdiv(S, gpow(eta0(gadd(gpowgs(v, m), ggrando(v, lR)), 0, prec), rm, prec));
+    GEN rm = gneg(polcoef(S, m, -1)); gel(R, m) = rm;
+    if (!gequal0(rm))
+    {
+      ctrm++;
+      S = gdiv(S, gpow(eta0(gadd(gpowgs(v, m), ggrando(v, lR)), 0, prec), rm, prec));
+    }
   }
   if (!gequal1(gtrunc(S))) return gen_0;
   /* Not an eta quotient */
   weight = gdivgs(vecsum(R), 2);
-  if (!gequal(k, mkoo()) && !gequal(weight, k))
+  if (k && !gequal(weight, k))
     pari_printf("Warning: eta quotient of incorrect weight\n");
-  p2 = gen_0;
-  for (m = 1; m <= N; ++m) p2 = gadd(p2, gmulsg(m, gel(R, m)));
-  val = gdivgs(p2, 24);
-  if (!gequalgs(val, vS))
+  for (p2 = gen_0, m = 1; m <= N; ++m) p2 = gadd(p2, gmulsg(m, gel(R, m)));
+  if (!gequalgs(p2, 24 * vS))
     pari_printf("Warning: eta quotient of incorrect valuation\n");
-  M = gtomat(cgetg(1, t_VEC));
+  M = cgetg(ctrm + 1, t_MAT); ctrm = 1;
   for (m = 1; m <= N; ++m)
-  {
     if (!gequal0(gel(R, m)))
-      M = gconcat(M, gtomat(mkcol2(stoi(m), gel(R, m))));
-  }
+      gel(M, ctrm++) = mkcol2(stoi(m), gel(R, m));
   return gerepileupto(ltop, gtrans(M));
 }
 
@@ -1502,18 +1513,16 @@ GEN
 sertoprod(GEN S, long prec)
 {
   pari_sp ltop = avma;
-  GEN V, v = pol_x(gvar(S));
-  long ls = glength(S), i, vS = gvaluation(S, v);
-  S = gdiv(S, gpowgs(v, vS));
-  S = gdiv(S, polcoef(S, 0, -1));
-  V = cgetg(ls, t_VEC);
-  for (i = 1; i < ls; i++)
+  GEN params, v, R;
+  long lR, m;
+  S = sernormalize(S, &params);
+  v = gel(params, 1); lR = lg(S) - 2;
+  R = cgetg(lR, t_VEC);
+  for (m = 1; m < lR; m++)
   {
-    GEN a = polcoeff0(S, i, -1);
-    gel(V, i) = gneg(a);
-    if (i < ls - 1)
-      S = gmul(S, gpow(gadd(gsubsg(1, gpowgs(v, i)), ggrando(v, ls + 1)), a, prec));
+    GEN a = polcoeff0(S, m, -1); gel(R, m) = gneg(a);
+    if (m < lR - 1)
+      S = gmul(S, gpow(gadd(gsubsg(1, gpowgs(v, m)), ggrando(v, lR + 1)), a, prec));
   }
-  return gerepilecopy(ltop, V);
+  return gerepilecopy(ltop, R);
 }
-
