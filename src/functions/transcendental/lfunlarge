@@ -152,3 +152,10 @@ C-Name: _Ck_worker
 Prototype: GGGGG
 Help: _Ck_worker(gj, vecpk, vsq, veccoher, veca): auxiliary.
 Doc: auxiliary
+
+Function: _SRS_worker
+Section: transcendental
+C-Name: _SRS_worker
+Prototype: GGGGG
+Help: _SRS_worker(gk, W, D, F, b): auxiliary.
+Doc: auxiliary
