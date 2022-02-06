@@ -24,9 +24,9 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
    a Dirichlet character, and s a complex number with large
    imaginary part. Note that when Im(s) is "small", with the
    exception of Euler--MacLaurin, some of the programs may
-   give completely wrong results. Similarly when |Re(s)| is
-   large. As in lfun programs, chi is always converted to
-   its primitive equivalent.
+   give completely wrong results, although the driver program
+   tries to catch this. Similarly when |Re(s)| is large.
+   As in lfun programs, chi is always converted to its primitive equivalent.
 
    Currently, the file contains six different programs:
    (1) lfunlarge(C, s, "EM"): use Euler--MacLaurin summation.
@@ -406,7 +406,7 @@ zetafast_ii(GEN C, GEN VCALL, GEN s, long par, long bit)
   if (gcmpgs(T, 3*v) < 0)
   {
     if (DEBUGLEVEL)
-      pari_warn(warner, "Im(s) too small in zetafast, using EM instead");
+      pari_warn(warner, "Im(s) too small for zetafast, using EM instead");
     return lfunEM_i(C, VCALL, s, bit);
   }
   bit += 32;
@@ -730,11 +730,21 @@ GetDnew(long K, GEN sig, long prec)
   return D;
 }
 
+GEN
+_SRS_worker(GEN gk, GEN W, GEN D, GEN F, GEN b)
+{
+  long j, k = itos(gk);
+  GEN tmp = gen_0, Dk = gel(D, k + 1);
+  for (j = 0; 2 * j <= 3 * k; j++)
+    tmp = gadd(tmp, gmul(gmul(gel(W, j + 1), gel(Dk, j + 1)), gel(F, 3 * k + 1 - 2 * j)));
+  return gmul(gel(b, k + 1), tmp);
+}
+
 static GEN
 RiemannSiegelnew(GEN s, long bitprec)
 {
   GEN sig = real_i(s), T = imag_i(s), F, D, S, a, CW, C, W, p, v, b, P, U;
-  long K = FindKnew(sig, T, bitprec), N, prec, lv, n, j, k;
+  long K = FindKnew(sig, T, bitprec), N, prec, lv, n, j;
 
   if (DEBUGLEVEL) pari_printf("K = %ld\n", K);
   bitprec += 32; prec = nbits2prec(bitprec);
@@ -758,14 +768,7 @@ RiemannSiegelnew(GEN s, long bitprec)
   b = gpowers(ginv(gmul(gsqr(mppi(prec)), a)), K);
   D = GetDnew(K, sig, prec);
   if (DEBUGLEVEL) pari_printf("time D = %ld\n", gettime());
-  S = gen_0;
-  for (k = 0; k <= K; k++)
-  {
-    GEN tmp = gen_0, Dk = gel(D, k + 1);
-    for (j = 0; 2 * j <= 3 * k; j++)
-      tmp = gadd(tmp, gmul(gmul(gel(W, j + 1), gel(Dk, j + 1)), gel(F, 3 * k + 1 - 2 * j)));
-    S = gadd(S, gmul(gel(b, k + 1), tmp));
-  }
+  S = parsum(gen_0, stoi(K), strtoclosure("_SRS_worker", 4, W, D, F, b));
   if (DEBUGLEVEL) pari_printf("time S = %ld\n", gettime());
   U = mkcomplex(gen_0, gadd(gmul2n(T, -1), Pi2n(-3, prec)));
   S = gmul(S, gexp(gsub(U, gmul(s, glog(a, prec))), prec));
@@ -942,7 +945,7 @@ RiemannSiegelgen(GEN C, GEN VC, GEN s, long bitprec)
   lim += 3;
   NEWB += 32 + (long)ceil(3.*lim*log(lim)); prec = nbits2prec(NEWB);
   emin = bitprec; ct = 0;
-  while(ct < 10)
+  while(ct < 8)
   {
     tmp = gmulsg(2*m, gsub(gsqrt(gdiv(imag_i(s), gmulsg(2*m, mppi(prec))), prec), sstoQ(1, 4)));
     tmp = gsub(tmp, ground(tmp)); extmp = gexpo(tmp);
@@ -1008,10 +1011,10 @@ RiemannSiegelgen(GEN C, GEN VC, GEN s, long bitprec)
       }
     }
   }
-  if (ct >= 10)
+  if (ct >= 8)
   {
     if(DEBUGLEVEL)
-      pari_warn(warner, "unable to apply Riemann-Siegel in lfunRS, using zetafast instead");
+      pari_warn(warner, "unable to apply Riemann-Siegel in lfunRS");
     return NULL;
   }
   if (fl < 0) { GEN S3 = S1; S1 = S1N; S1N = S3; }
@@ -1053,7 +1056,7 @@ lfunRS_i(GEN C, GEN VCALL, GEN s, long bitprec)
   if (gcmp(sig, ghalf) < 0)
   { s = gsubsg(1, gconj(s)); swi = 1; }
   R = RiemannSiegelgen(C, VC, s, bitprec);
-  if (!R) return zetafastnew_i(C, VCALL, s, bitprec);
+  if (!R) return NULL;
   if (swi) { z1 = gel(R, 2); z2 = gel(R, 1); }
   else { z1 = gel(R, 1); z2 = gel(R, 2); }
   return gadd(z1, gmul(chis, gconj(z2)));
@@ -1064,7 +1067,9 @@ lfunRS(GEN C, GEN s, long bitprec)
 {
   pari_sp ltop = avma;
   GEN VCALL = mycharinit(C, nbits2prec(bitprec));
-  return gerepilecopy(ltop, lfunRS_i(C, VCALL, s, bitprec));
+  GEN R = lfunRS_i(C, VCALL, s, bitprec);
+  if (!R) pari_err(e_MISC, "Riemann-Siegel fails, try another algorithm");
+  return gerepilecopy(ltop, R);
 }
 
 /********************************************************************/
@@ -1134,12 +1139,11 @@ lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec)
   if (!is_real_t(ts) && ts != t_COMPLEX)
     pari_err(e_MISC, "Incorrect type in lfunlarge");
   sig = real_i(s); tau = imag_i(s);
-  if (gexpo(tau) < 1 && (!algo || strcmp(GSTR(algo), "EM")))
+  if (gexpo(tau) < 7 && (!algo || strcmp(GSTR(algo), "EM")))
   {
-    if (!CHI || gcmp0(CHI)) CHI = gen_1;
     if (DEBUGLEVEL)
       pari_warn(warner, "Im(s) too small for lfunlarge, using EM instead");
-    return lfun0(CHI, s, 0, bitprec);
+    return lfunEM(CHI, s, bitprec);
   }
   stau = gsigne(tau); if (stau < 0) tau = gneg(tau);
   if (gcmp(sig, ghalf) < 0) { funeq = 1; sig = gsubsg(1, sig); }
@@ -1147,6 +1151,7 @@ lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec)
   { CHI = myzncharconj(CHI); flconj = 1; }
   VCALL = mycharinit(CHI, prec);
   z = lfunlarge_i(CHI, VCALL, mkcomplex(sig, tau), algo, bitprec);
+  if (!z) pari_err(e_MISC, "lfunlarge fails");
   if (flconj) z = gconj(z);
   if (funeq)
   {

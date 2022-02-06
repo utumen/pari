@@ -52,3 +52,20 @@ timesZFN(D,T,b)=
   t2=getwalltime();r3=t2-t1;t1=t2;
   [r3];
 }
+
+times0(T,b)=
+{
+  default(realbitprecision,b);
+  t1=getwalltime();
+  lfunlarge(,1/2+T*I,"RS");
+  t2=getwalltime();r1=t2-t1;t1=t2;
+  lfunlarge(0,1/2+T*I,"RS");
+  t2=getwalltime();r2=t2-t1;t1=t2;
+  lfunlarge(1,1/2+T*I,"RS");
+  t2=getwalltime();r3=t2-t1;t1=t2;
+  [r1,r2,r3];
+}
+
+
+
+  
