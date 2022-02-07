@@ -969,8 +969,6 @@ GEN     QXQX_homogenous_evalpow(GEN P, GEN A, GEN B, GEN T);
 
 /* lfunlarge.c */
 
-GEN _DS_worker(GEN gk, GEN PW, GEN D, GEN VD, GEN bvec);
-GEN _CV_worker(GEN gn, GEN V, GEN VE, GEN PW, GEN c1, GEN c2);
 GEN _hurwitzS2_worker(GEN gr, GEN s, GEN Nkprec, GEN VC);
 GEN _MVE_worker(GEN gm, GEN Z, GEN s, GEN vDprec);
 GEN _V2_worker(GEN gw, GEN VCE, GEN MVE, GEN VC, GEN gM0);
