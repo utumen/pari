@@ -20,7 +20,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /*****************************************************************/
 
 /*
-   This file contains programs to compute L(chi,s) for chi
+   This file contains programs to compute L(chi, s) for chi
    a Dirichlet character, and s a complex number with large
    imaginary part. Note that when Im(s) is "small", with the
    exception of Euler--MacLaurin, some of the programs may
@@ -28,7 +28,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
    tries to catch this. Similarly when |Re(s)| is large.
    As in lfun programs, chi is always converted to its primitive equivalent.
 
-   Currently, the file contains five different programs:
+   Currently, the file contains five different programs for L(chi, s):
    (1) lfunlarge(C, s, "EM"): use Euler--MacLaurin summation.
    (2) lfunlarge(0, s, "RS") or lfunlarge(, s, "RS"): use Riemann--Siegel
        for zeta(s) based on the paper of Arias de Reyna, but using the
@@ -42,25 +42,32 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
    (5) lfunlarge(C, s, "ZFN"): same, using slightly different
        parameters and less parallelism, so much less memory.
        Slower than "ZF" for small conductor or Im(s), faster otherwise.
+
+   In addition, it provides the program zetahurwitzlarge(s, x) designed
+   to be used when |Im(s)| is large, and much faster than zetahurwitz
+   in that case.
 */
 
 /*****************************************************************/
 /*                      Character programs                       */
 /*****************************************************************/
 
+static long
+mymodulus(GEN C)
+{ return (!C || gequal0(C)) ? 1 : itos(ldata_get_conductor(lfuncreate(C))); }
+
 /* different fron the one in dirichlet.c */
 static GEN
 mycharinit(GEN C, long prec)
 {
-  GEN L, gv, VC, gm, e, ro;
+  GEN L, gv, VC, gm, e, ro = gen_1;
   long m;
   if (!C || gequal0(C)) return mkvec4(mkvec(gen_1), gen_0, gen_1, stoi(prec));
   L = lfuncreate(C);
   gv = ldata_get_gammavec(L);
-  if (lg(gv) != 2) pari_err_TYPE("lfunRS", C);
+  if (lg(gv) != 2) pari_err_TYPE("lfunlarge", C);
   gm = ldata_get_conductor(L); e = gel(gv, 1); m = itou(gm);
-  if (typ(C) == t_INT) ro = gen_1;
-  else ro = gel(lfunrootres(L, prec2nbits(prec)), 3);
+  if (typ(C) != t_INT) ro = gel(lfunrootres(L, prec2nbits(prec)), 3);
   if (m <= 10000L) VC = lfunan(L, m, prec);
   else
   {
@@ -940,8 +947,8 @@ lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec)
 {
   pari_sp av = avma;
   GEN sig, tau, z, VCALL;
-  long funeq = 0, prec = nbits2prec(bitprec), ts = typ(s);
-  long stau, flconj = 0;
+  long funeq = 0, prec, ts = typ(s);
+  long stau, flconj = 0, q;
   if (!is_real_t(ts) && ts != t_COMPLEX)
     pari_err(e_MISC, "Incorrect type in lfunlarge");
   sig = real_i(s); tau = imag_i(s);
@@ -955,13 +962,15 @@ lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec)
   if (gcmp(sig, ghalf) < 0) { funeq = 1; sig = gsubsg(1, sig); }
   if ((!funeq && stau < 0) || (funeq && stau > 0))
   { CHI = myzncharconj(CHI); flconj = 1; }
+  q = mymodulus(CHI); bitprec += gexpo(stoi(q));
+  prec = nbits2prec(bitprec);
   VCALL = mycharinit(CHI, prec);
   z = lfunlarge_i(CHI, VCALL, mkcomplex(sig, tau), algo, bitprec);
   if (!z) pari_err(e_MISC, "lfunlarge fails");
   if (flconj) z = gconj(z);
   if (funeq)
   {
-    long q = get_modulusall(VCALL), odd = get_signature(VCALL);
+    long odd = get_signature(VCALL);
     GEN t, S = gmul(Pi2n(-1, prec), gsubgs(s, odd)), gau = get_gauss(VCALL);
     if (flconj)
     { gau = gdivsg(q, gau); if (odd) gau = gneg(gau); }
@@ -1184,13 +1193,6 @@ _EM_worker(GEN gm, GEN sn, GEN qaprec)
   return gpow(n, sn, itos(gel(qaprec, 3)));
 }
 
-GEN
-_EMsmall_worker(GEN gm, GEN sn, GEN qaprec)
-{
-  long n = qaprec[2] + qaprec[1] * itos(gm);
-  return gpow(stoi(n), sn, qaprec[3]);
-}
-
 static GEN
 lfunEMhur_i(GEN qa, GEN s, long bitprec)
 {
@@ -1206,39 +1208,6 @@ lfunEMhur_i(GEN qa, GEN s, long bitprec)
   S1 = gmul(gpow(q, s, prec), S1);
   return gerepileupto(ltop, gsub(S1, S2));
 }
-
-GEN
-lfunallEMhur(long q, GEN s, long bitprec)
-{
-  pari_sp ltop = avma;
-  GEN Nkprec, S2, S1, sn = gneg(s), glim, P, Vall;
-  long prec, a;
-  bitprec += 32;
-  Nkprec = zetahurwitzinit(s, bitprec);
-  glim = stoi(Nkprec[1] - 1);
-  prec = Nkprec[3]; P = gpow(stoi(q), sn, prec);
-  Vall = cgetg(q + 1, t_VEC);
-  for (a = 1; a <= q; a++)
-  {
-    if (cgcd(a, q) > 1) gel(Vall, a) = gen_0;
-    else
-    {
-      S2 = gmul(P, zetahurwitzS2(s, sstoQ(a, q), Nkprec));
-      S1 = parsum(gen_0, glim, strtoclosure("_EMsmall_worker", 2, sn, mkvecsmall3(q, a, prec)));
-      gel(Vall, a) = gsub(S1, S2);
-    }
-  }
-  return gerepilecopy(ltop, Vall);
-}
-
-#if 0
-GEN
-lfunallEM(long q, GEN s, long bitprec)
-{
-  GEN Vall = cgetg(q + 1, t_VEC);
-  return gen_0;
-}
-#endif
 
 /* gives zetahurwitz(s, x), s complex, x positive real. */
 GEN
