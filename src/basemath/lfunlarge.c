@@ -401,7 +401,7 @@ zetafastG(GEN s, GEN data, long bit)
 }
 
 static GEN
-zetafast_ii(GEN C, GEN VCALL, GEN s, long par, long bit)
+zetafast_ii(GEN C, GEN VCALL, GEN s, long par, long abort, long bit)
 {
   GEN data, T = imag_i(s), S, VC = get_chivec(VCALL);
   GEN VCCONJALL = myinitconj(VCALL);
@@ -410,6 +410,7 @@ zetafast_ii(GEN C, GEN VCALL, GEN s, long par, long bit)
   v = data[1];
   if (gcmpgs(T, 3*v) < 0)
   {
+    if (abort) return NULL;
     if (DEBUGLEVEL)
       pari_warn(warner, "Im(s) too small for zetafast, using EM instead");
     return lfunEM_i(C, VCALL, s, bit);
@@ -422,27 +423,31 @@ zetafast_ii(GEN C, GEN VCALL, GEN s, long par, long bit)
 }
 
 static GEN
-zetafast_i(GEN C, GEN VCALL, GEN s, long bit)
-{ return zetafast_ii(C, VCALL, s, 1, bit); }
+zetafast_i(GEN C, GEN VCALL, GEN s, long abort, long bit)
+{ return zetafast_ii(C, VCALL, s, 1, abort, bit); }
 
 GEN
 zetafast(GEN C, GEN s, long bit)
 {
   pari_sp ltop = avma;
-  GEN VCALL = mycharinit(C, nbits2prec(bit));
-  return gerepilecopy(ltop, zetafast_i(C, VCALL, s, bit));
+  GEN VCALL = mycharinit(C, nbits2prec(bit)), R;
+  R = zetafast_i(C, VCALL, s, 1, bit);
+  if (!R) pari_err(e_MISC, "zetafast fails");
+  return gerepilecopy(ltop, R);
 }
 
 static GEN
-zetafastnew_i(GEN C, GEN VCALL, GEN s, long bit)
-{ return zetafast_ii(C, VCALL, s, 0, bit); }
+zetafastnew_i(GEN C, GEN VCALL, GEN s, long abort, long bit)
+{ return zetafast_ii(C, VCALL, s, 0, abort, bit); }
 
 GEN
 zetafastnew(GEN C, GEN s, long bit)
 {
   pari_sp ltop = avma;
-  GEN VCALL = mycharinit(C, nbits2prec(bit));
-  return gerepilecopy(ltop, zetafastnew_i(C, VCALL, s, bit));
+  GEN VCALL = mycharinit(C, nbits2prec(bit)), R;
+  R = zetafastnew_i(C, VCALL, s, 1, bit);
+  if (!R) pari_err(e_MISC, "zetafastnew fails");
+  return gerepilecopy(ltop, R);
 }
 
 /*******************************************************************/
@@ -849,7 +854,7 @@ Getchism(GEN s, long m, long e, long bitprec)
 /* C = 0 corresponds to zetaRS. */
 
 static GEN
-lfunRS_i(GEN C, GEN VCALL, GEN s, long bitprec)
+lfunRS_i(GEN C, GEN VCALL, GEN s, long abort, long bitprec)
 {
   long m, e, prec = nbits2prec(bitprec), conj, swi = 0;
   GEN chis, sig, T, R, z1, z2, VC, ro;
@@ -860,6 +865,7 @@ lfunRS_i(GEN C, GEN VCALL, GEN s, long bitprec)
   sig = real_i(s); T = imag_i(s); conj = gsigne(T) < 0;
   if (gcmpgs(gabs(T, prec), 12 * itos(sqrtint(stoi(m))) * bitprec) < 0)
   {
+    if (abort) return NULL;
     if (DEBUGLEVEL)
       pari_warn(warner, "Im(s) too small in lfunRS, using EM instead");
     return lfunEM_i(C, VCALL, s, bitprec);
@@ -876,12 +882,12 @@ lfunRS_i(GEN C, GEN VCALL, GEN s, long bitprec)
 }
 
 GEN
-lfunRS(GEN C, GEN s, long bitprec)
+lfunRS(GEN C, GEN s, long abort, long bitprec)
 {
   pari_sp ltop = avma;
   GEN VCALL = mycharinit(C, nbits2prec(bitprec));
-  GEN R = lfunRS_i(C, VCALL, s, bitprec);
-  if (!R) pari_err(e_MISC, "Riemann-Siegel fails, try another algorithm");
+  GEN R = lfunRS_i(C, VCALL, s, abort, bitprec);
+  if (!R) pari_err(e_MISC, "Riemann-Siegel fails");
   return gerepilecopy(ltop, R);
 }
 
@@ -893,11 +899,14 @@ static int
 algotrans(const char *g)
 {
   const char *s = "unsupported algorithm (%s): use one of\n\
-  \"EM\", \"ZF\", or \"RS\"";
+  \"EM\", \"ZF\", \"ZFN\", or \"RS\"";
   if(!strcmp(g, "EM")) return 0;
   if(!strcmp(g, "ZF")) return 1;
   if(!strcmp(g, "RS")) return 2;
   if(!strcmp(g, "ZFN")) return 3;
+  if(!strcmp(g, "ZFAB")) return -1;
+  if(!strcmp(g, "RSAB")) return -2;
+  if(!strcmp(g, "ZFNAB")) return -3;
   pari_err(e_MISC, s, g);
   return 4;/*LCOV_EXCL_LINE*/
 }
@@ -905,11 +914,14 @@ algotrans(const char *g)
 /* algo = 0: Euler--MacLaurin;
    algo = 1: Zetafast;
    algo = 2: Riemann--Siegel;
-   algo = 3: Zetafastnew. */
+   algo = 3: Zetafastnew.
+   -algo: same but abort if algo fails.
+ */
 
 static GEN
 lfunlarge_i(GEN C, GEN VCALL, GEN s, GEN algo, long bitprec)
 {
+  long sgn;
   int num = 2;
   if(algo)
   {
@@ -920,12 +932,14 @@ lfunlarge_i(GEN C, GEN VCALL, GEN s, GEN algo, long bitprec)
       default: num = algotrans("NONE");
     }
   }
+  sgn = num < 0 ? 1 : 0;
+  num = labs(num);
   switch(num)
   {
     case 0: return lfunEM_i(C, VCALL, s, bitprec);
-    case 1: return zetafast_i(C, VCALL, s, bitprec);
-    case 2: return lfunRS_i(C, VCALL, s, bitprec);
-    case 3: return zetafastnew_i(C, VCALL, s, bitprec);
+    case 1: return zetafast_i(C, VCALL, s, sgn, bitprec);
+    case 2: return lfunRS_i(C, VCALL, s, sgn, bitprec);
+    case 3: return zetafastnew_i(C, VCALL, s, sgn, bitprec);
     default: num = algotrans("NONE");
       return NULL;/*LCOV_EXCL_LINE*/
   }
