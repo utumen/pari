@@ -28,20 +28,18 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
    tries to catch this. Similarly when |Re(s)| is large.
    As in lfun programs, chi is always converted to its primitive equivalent.
 
-   Currently, the file contains six different programs:
+   Currently, the file contains five different programs:
    (1) lfunlarge(C, s, "EM"): use Euler--MacLaurin summation.
-   (2) lfunlarge(0, s, "RS"): use Riemann--Siegel for zeta(s)
-       based on the paper of Arias de Reyna.
-   (3) lfunlarge(, s, "RS"): similar to (2), but using the
-       script in the book of Belabas--Cohen, faster for small Im(s),
-       identical for large Im(s).
-   (4) lfunlarge(C, s, "RS"): experimental version of Riemann--Siegel
-       for L(chi,s) based on Siegel's original paper and
+   (2) lfunlarge(0, s, "RS") or lfunlarge(, s, "RS"): use Riemann--Siegel
+       for zeta(s) based on the paper of Arias de Reyna, but using the
+       script in the book of Belabas--Cohen.
+   (3) lfunlarge(C, s, "RS"): experimental version of Riemann--Siegel
+       for L(chi, s) based on Siegel's original paper and
        a preprint of Cohen.
-   (5) lfunlarge(C, s, "ZF"): use the Zetafast algorithm of Fischer,
+   (4) lfunlarge(C, s, "ZF"): use the Zetafast algorithm of Fischer,
        with as much parallelism as possible. Uses large amounts of
        memory, so unusable for large conductor of C or Im(s).
-   (6) lfunlarge(C, s, "ZFN"): same, using slightly different
+   (5) lfunlarge(C, s, "ZFN"): same, using slightly different
        parameters and less parallelism, so much less memory.
        Slower than "ZF" for small conductor or Im(s), faster otherwise.
 */
@@ -444,197 +442,6 @@ zetafastnew(GEN C, GEN s, long bit)
 /*          Algorithms based on Riemann--Siegel formulas           */
 /*******************************************************************/
 
-/*******************************************************************/
-/*           First algorithm: Arias de Reyna, only D = 1.          */
-/*******************************************************************/
-
-static GEN
-Maked(long K, GEN sig, long prec)
-{
-  GEN D = cgetg(K + 2, t_VEC), sig2 = gsub(real_1(prec), gmul2n(sig, 1));
-  long k;
-  gel(D, 1) = mkvec(gen_1);
-  for (k = 1; k <= K; k++)
-  {
-    long k3 = 3 * k, jlim = k3 >> 1, j;
-    GEN Ds = cgetg(jlim + 2, t_VEC), tmp;
-    GEN De = shallowconcat(zerovec(2), shallowconcat(gel(D, k), zerovec(1)));
-    for (j = 0; j <= jlim; j++)
-    {
-      if ((j << 1) != k3)
-      {
-        long kj = 3 * k - (j << 1);
-        tmp = gadd(gmul2n(gel(De, j + 3), -1), gmul(sig2, gel(De, j + 2)));
-        tmp = gdivgs(gsub(tmp, gmulsg((kj << 1) * (kj + 1), gel(De, j + 1))), kj << 1);
-      }
-      else
-      {
-        GEN pr = gen_m1;
-        long i;
-        tmp = gen_0;
-        for (i = 1; i <= j; i++)
-        { pr = mulsi(2 - 4 * i, pr); tmp = gadd(tmp, gmul(pr, gel(Ds, j + 1 - i))); }
-      }
-      gel(Ds, j + 1) = tmp;
-    }
-    gel(D, k + 1) = Ds;
-  }
-  return D;
-}
-
-static long
-FindK(GEN sig, GEN T, long bitprec)
-{
-  double A = log(1.73 * gtodouble(T)), Bp = bitprec * LOG2;
-  return (((long)ceil(Bp / (A - log(Bp / A)))) << 1) + 1 + maxss(gexpo(sig), 0);
-}
-
-static long
-FindN(long K, long bitprec)
-{
-  double Bp = bitprec * LOG2, A;
-  /*  return (long)ceil(Bp / (log(2 * Bp / (M_PI * K)) + 1)); */
-  Bp += 3 * K * log(2 * Bp); A = log(0.2342 * Bp);
-  return (long)ceil(Bp / (A - log(A)));
-}
-
-GEN
-_CV_worker(GEN gn, GEN V, GEN VE, GEN PW, GEN c1, GEN c2)
-{
-  GEN S1 = gen_0, S2 = gen_0;
-  long n = itou(gn) - 1, j;
-  for (j = 0; j <= n; j++)
-  {
-    S1 = gadd(S1, gmul(gel(V, 2 * j + 1), gel(VE, n - j + 1)));
-    S2 = gadd(S2, gmul(gmul(gel(V, n - j + 1), gel(VE, j + 1)), gel(PW, n + j + 1)));
-  }
-  return gadd(gmul(gel(PW, 2 * n + 1), gmul(c1, S1)), gmul(c2, S2));
-}
-
-GEN
-Getc(long K, long bitprec)
-{
-  GEN PW, VE, V, C, E, c1, c2;
-  long N = FindN(K, bitprec), j, prec, n;
-  E = eulervec(N); C = cgetg(N + 2, t_VEC);
-  prec = nbits2prec(bitprec + (long)ceil(3.6 * N) + 32);
-  /*  prec = nbits2prec(bitprec + (long)ceil(3.303 * N) + 32); */
-  c1 = mkcomplex(gen_0, negr(gmul2n(gsqrt(gen_2, prec), -1)));
-  c2 = gmul2n(gexp(gmulsg(3, PiI2n(-3, prec)), prec), -1);
-  V = cgetg(2 * N + 2, t_VEC); gel(V, 2 * N + 1) = ginv(mpfactr(2 * N, prec));
-  for (j = 2 * N; j >= 1; j--) gel(V, j) = mulsr(j, gel(V, j + 1));
-  VE = cgetg(N + 2, t_VEC);
-  for (n = 1; n <= N + 1; n++)
-    gel(VE, n) = gmul2n(gmul(gel(E, n), gel(V, 2 * n - 1)), 2 * (n - 1));
-  PW = gpowers(PiI2n(-1, prec), 2 * N);
-  C = parvector(N + 1, strtoclosure("_CV_worker", 5, V, VE, PW, c1, c2));
-  return mkvec2(bitprecision0(C, bitprec + 32), PW);
-}
-
-static GEN
-mygmulsg(long a, GEN b)
-{ return a ? gmulsg(a, b) : gen_0; }
-
-static GEN
-GetD(GEN p, long K, long bitprec)
-{
-  GEN CPW = Getc(K, bitprec), C = gel(CPW, 1), PW = gel(CPW, 2), Vp;
-  GEN Vcp, res;
-  long lC = lg(C) - 2, M = 3 * K, j, n;
-  res = cgetg(M + 2, t_VEC);
-  Vp = gpowers(gsqr(p), lC); Vcp = cgetg(lC + 2, t_VEC);
-  for (n = 1; n <= lC + 1; n++) gel(Vcp, n) = gmul(gel(Vp, n), gel(C, n));
-  for (j = 0; j <= M; j++)
-  {
-    gel(res, j + 1) = vecsum(Vcp);
-    if (j < M)
-      for (n = 1; n <= lC + 1; n++)
-        gel(Vcp, n) = gdiv(mygmulsg(2 * n - 2 - j, gel(Vcp, n)), p);
-  }
-  return mkvec2(res, PW);
-}
-
-/* R(s) and R(1-conj(s)) */
-GEN
-_DS_worker(GEN gk, GEN PW, GEN D, GEN VD, GEN bvec)
-{
-  GEN T = gen_0;
-  long j, k = itos(gk);
-  for (j = 0; j <= (3 * k) >> 1; j++)
-  {
-    GEN tmp = gmul(gmul(gel(PW, j + 1), gmael(D, k + 1, j + 1)), gel(VD, 3 * k - 2 * j + 1));
-    T = odd(j) ? gsub(T, tmp) : gadd(T, tmp);
-  }
-  return gmul(gel(bvec, k + 1), T);
-}
-
-static GEN
-RiemannSiegel(GEN s, long bitprec)
-{
-  GEN sig = real_i(s), T = imag_i(s), D1, D2, S1 = gen_0, S2 = gen_0;
-  GEN PW, VD, TE, U, a, p, bvec, VDPW, T2PI;
-  long K1, K2 = 0, N, fl, prec = nbits2prec(bitprec);
-  fl = gcmp(sig, ghalf);
-  if (fl < 0) sig = gsubsg(1, sig);
-  K1 = FindK(sig, T, bitprec); if (fl) K2 = FindK(gsubsg(1, sig), T, bitprec);
-  if (DEBUGLEVEL) pari_printf("K = %ld\n", K1);
-  T2PI = gdiv(T, Pi2n(1, prec)); a = gsqrt(T2PI, prec);
-  N = itos(gfloor(a)); p = gsubsg(1 + 2 * N, gmul2n(a, 1));
-  bvec = gpowers(ginv(gmul(gsqr(mppi(prec)), a)), K1);
-  VDPW = GetD(p, K1, bitprec+32); VD = gel(VDPW, 1); PW = gel(VDPW, 2);
-  D1 = Maked(K1, sig, prec);
-  S1 = parsum(gen_0, stoi(K1), strtoclosure("_DS_worker", 4, PW, D1, VD, bvec));
-  if (fl)
-  {
-    D2 = Maked(K2, gsubsg(1, sig), prec);
-    S2 = parsum(gen_0, stoi(K2), strtoclosure("_DS_worker", 4, PW, D2, VD, bvec));
-  }
-  TE = gsub(gmul(T2PI, gsubgs(glog(T2PI, prec), 1)), sstoQ(1, 8));
-  U = gexp(mkcomplex(gen_0, gneg(gmul(mppi(prec), TE))), prec);
-  S1 = gmul(gmul(S1, U), gpow(a, gneg(sig), prec));
-  if (fl) S2 = gmul(gmul(S2, U), gpow(a, gsubgs(sig, 1), prec));
-  if (!odd(N)) { S1 = gneg(S1); if (fl) S2 = gneg(S2); }
-  if (fl < 0) { GEN S3 = S1; S1 = S2; S2 = S3; }
-  if (!fl) S2 = S1;
-  return gprec_w(gadd(mkvec2(S1, S2), dirpowerssumfun(NULL, N, gneg(s), 1, 1, prec - 1)), nbits2prec(bitprec));
-}
-
-static GEN
-Getchis(GEN s, long bitprec)
-{
-  double T = gtodouble(imag_i(s));
-  long prec = nbits2prec(bitprec + (long)(log(T * (log(T) - 1)) / LOG2));
-  GEN S = gsub(glngamma(gmul2n(gsubsg(1, s), -1), prec), glngamma(gmul2n(s, -1), prec));
-  S = gadd(S, gmul(gsub(s, ghalf), glog(mppi(prec), prec)));
-  return gexp(S, prec);
-}
-
-static GEN
-zetaRS_i(GEN s, long bitprec)
-{
-  GEN chis, T = imag_i(s), z, z1, z2;
-  long prec;
-
-  bitprec += 32; prec = nbits2prec(bitprec);
-  if (gcmpgs(gabs(T, prec), 5 * bitprec) < 0)
-  {
-    if (DEBUGLEVEL)
-      pari_warn(warner, "Im(s) too small in zetaRS, using EM instead");
-    return lfunEM(NULL, s, bitprec);
-  }
-  chis = Getchis(s, bitprec);
-  z = RiemannSiegel(s, bitprec);
-  z1 = gel(z, 1); z2 = gel(z, 2);
-  return gadd(z1, gmul(chis, gconj(z2)));
-}
-
-GEN
-zetaRS(GEN s, long bitprec)
-{
-  pari_sp ltop = avma;
-  return gerepileupto(ltop, zetaRS_i(s, bitprec));
-}
-
 /********************************************************************/
 /*                  Same, directly from book                        */
 /********************************************************************/
@@ -807,7 +614,6 @@ ZetaRiemannSiegelnew(GEN s, long bitprec)
   if (flconj) z1 = gconj(z1);
   return gerepileupto(ltop, z1);
 }
-
 
 /********************************************************************/
 /*   Second algorithm: Riemann-Siegel for Dirichlet L-functions     */
@@ -1041,8 +847,7 @@ lfunRS_i(GEN C, GEN VCALL, GEN s, long bitprec)
   long m, e, prec = nbits2prec(bitprec), conj, swi = 0;
   GEN chis, sig, T, R, z1, z2, VC, ro;
 
-  if (!C) return gprec_w(ZetaRiemannSiegelnew(s, bitprec), prec);
-  if (gequal0(C)) return gprec_w(zetaRS_i(s, bitprec), prec);
+  if (!C||gequal0(C)) return gprec_w(ZetaRiemannSiegelnew(s, bitprec), prec);
   VC = get_chivec(VCALL); ro = get_rootno(VCALL);
   m = get_modulus(VC); e = get_signature(VCALL);
   sig = real_i(s); T = imag_i(s); conj = gsigne(T) < 0;

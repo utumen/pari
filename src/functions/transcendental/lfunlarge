@@ -97,20 +97,6 @@ Prototype: GGGG
 Help: _MVE_worker(gm, Z, s, vDprec): auxiliary.
 Doc: auxiliary
 
-Function: _DS_worker
-Section: transcendental
-C-Name: _DS_worker
-Prototype: GGGGG
-Help: _DS_worker(gk, PW, D, VD, bvec): auxiliary.
-Doc: auxiliary
-
-Function: _CV_worker
-Section: transcendental
-C-Name: _CV_worker
-Prototype: GGGGGG
-Help: _CV_worker(gn, V, VE, PW, c1, c2): auxiliary.
-Doc: auxiliary
-
 Function: _V2_worker
 Section: transcendental
 C-Name: _V2_worker
