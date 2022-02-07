@@ -455,7 +455,7 @@ zetafastnew(GEN C, GEN s, long bit)
 /*******************************************************************/
 
 /********************************************************************/
-/*                  Same, directly from book                        */
+/*           zeta(s) from A. de Reyna and Belabas-Cohen             */
 /********************************************************************/
 
 /* Solve a * x - x * log(x) = b; b > 0 and a >= 1 + log(b);
@@ -477,7 +477,7 @@ Solvemulneglog(GEN a, GEN b)
 }
 
 static long
-FindKnew(GEN sig, GEN T, long bitprec)
+FindK(GEN sig, GEN T, long bitprec)
 {
   long LD = LOWDEFAULTPREC;
   GEN E, A;
@@ -487,7 +487,7 @@ FindKnew(GEN sig, GEN T, long bitprec)
 }
 
 static GEN
-GetCnew(long K, GEN T, long bitprec)
+GetC(long K, GEN T, long bitprec)
 {
   GEN V, W, W1, W2, VE, E, C, c1, c2;
   long M, j, n, prec;
@@ -516,7 +516,7 @@ GetCnew(long K, GEN T, long bitprec)
 }
 
 static GEN
-GetDnew(long K, GEN sig, long prec)
+GetD(long K, GEN sig, long prec)
 {
   GEN D = cgetg(K + 2, t_VEC), A = cgetg((3 * K) / 2 + 1, t_VEC);
   GEN e = gsub(gmul2n(real_1(prec), 1), gmul2n(sig, 2));
@@ -561,17 +561,17 @@ _SRS_worker(GEN gk, GEN W, GEN D, GEN F, GEN b)
 }
 
 static GEN
-RiemannSiegelnew(GEN s, long bitprec)
+RiemannSiegel(GEN s, long bitprec)
 {
   GEN sig = real_i(s), T = imag_i(s), F, D, S, a, CW, C, W, p, v, b, P, U;
-  long K = FindKnew(sig, T, bitprec), N, prec, lv, n, j;
+  long K = FindK(sig, T, bitprec), N, prec, lv, n, j;
 
   if (DEBUGLEVEL) pari_printf("K = %ld\n", K);
   bitprec += 32; prec = nbits2prec(bitprec);
   T = gprec_w(T, prec);
   a = gsqrt(gdiv(T, Pi2n(1, prec)), prec); N = itos(gfloor(a));
   if (DEBUGLEVEL) gettime();
-  CW = GetCnew(K, T, bitprec); C = gel(CW, 1); W = gel(CW, 2);
+  CW = GetC(K, T, bitprec); C = gel(CW, 1); W = gel(CW, 2);
   if (DEBUGLEVEL) pari_printf("time CW = %ld\n", gettime());
   p = gsubsg(1, gmul2n(gsubgs(a, N), 1));
   v = gpowers(gsqr(p), lg(C) - 2); lv = lg(v);
@@ -586,7 +586,7 @@ RiemannSiegelnew(GEN s, long bitprec)
   }
   if (DEBUGLEVEL) pari_printf("time F = %ld\n", gettime());
   b = gpowers(ginv(gmul(gsqr(mppi(prec)), a)), K);
-  D = GetDnew(K, sig, prec);
+  D = GetD(K, sig, prec);
   if (DEBUGLEVEL) pari_printf("time D = %ld\n", gettime());
   S = parsum(gen_0, stoi(K), strtoclosure("_SRS_worker", 4, W, D, F, b));
   if (DEBUGLEVEL) pari_printf("time S = %ld\n", gettime());
@@ -597,7 +597,7 @@ RiemannSiegelnew(GEN s, long bitprec)
 }
 
 static GEN
-Getchisnew(GEN s, long bitprec)
+Getchis(GEN s, long bitprec)
 {
   GEN T = imag_i(s), G;
   long newbit = bitprec + gexpo(gmul(T, gsubgs(glog(T, LOWDEFAULTPREC), 1)));
@@ -608,19 +608,19 @@ Getchisnew(GEN s, long bitprec)
 }
 
 GEN
-ZetaRiemannSiegelnew(GEN s, long bitprec)
+ZetaRiemannSiegel(GEN s, long bitprec)
 {
   pari_sp ltop = avma;
   GEN X, z1, z2, T = imag_i(s), h = gsub(real_i(s), ghalf);
   long flconj = gsigne(T) < 0;
   s = gprec_w(s, nbits2prec(bitprec + 32));
   if (flconj) s = gconj(s);
-  X = Getchisnew(s, bitprec);
+  X = Getchis(s, bitprec);
   if (gsigne(h) < 0) s = gsubsg(1, gconj(s));
   if (gcmpgs(gabs(T, 3), 12 * bitprec) < 0)
     return lfunEM(NULL, s, bitprec);
-  z1 = RiemannSiegelnew(s, bitprec);
-  z2 = gsigne(h) ? RiemannSiegelnew(gsubsg(1, gconj(s)), bitprec) : z1;
+  z1 = RiemannSiegel(s, bitprec);
+  z2 = gsigne(h) ? RiemannSiegel(gsubsg(1, gconj(s)), bitprec) : z1;
   if (gsigne(h) < 0) { GEN z3 = z1; z1 = z2; z2 = z3; }
   z1 = gadd(z1, gmul(X, gconj(z2)));
   if (flconj) z1 = gconj(z1);
@@ -859,7 +859,7 @@ lfunRS_i(GEN C, GEN VCALL, GEN s, long abort, long bitprec)
   long m, e, prec = nbits2prec(bitprec), conj, swi = 0;
   GEN chis, sig, T, R, z1, z2, VC, ro;
 
-  if (!C||gequal0(C)) return gprec_w(ZetaRiemannSiegelnew(s, bitprec), prec);
+  if (!C||gequal0(C)) return gprec_w(ZetaRiemannSiegel(s, bitprec), prec);
   VC = get_chivec(VCALL); ro = get_rootno(VCALL);
   m = get_modulus(VC); e = get_signature(VCALL);
   sig = real_i(s); T = imag_i(s); conj = gsigne(T) < 0;
@@ -911,17 +911,9 @@ algotrans(const char *g)
   return 4;/*LCOV_EXCL_LINE*/
 }
 
-/* algo = 0: Euler--MacLaurin;
-   algo = 1: Zetafast;
-   algo = 2: Riemann--Siegel;
-   algo = 3: Zetafastnew.
-   -algo: same but abort if algo fails.
- */
-
-static GEN
-lfunlarge_i(GEN C, GEN VCALL, GEN s, GEN algo, long bitprec)
+static int
+algonum(GEN algo)
 {
-  long sgn;
   int num = 2;
   if(algo)
   {
@@ -932,7 +924,21 @@ lfunlarge_i(GEN C, GEN VCALL, GEN s, GEN algo, long bitprec)
       default: num = algotrans("NONE");
     }
   }
-  sgn = num < 0 ? 1 : 0;
+  return num;
+}
+
+/* algo = 0: Euler--MacLaurin;
+   algo = 1: Zetafast;
+   algo = 2: Riemann--Siegel;
+   algo = 3: Zetafastnew.
+   -algo: same but abort if algo fails.
+ */
+
+static GEN
+lfunlarge_i(GEN C, GEN VCALL, GEN s, GEN algo, long bitprec)
+{
+  int num = algonum(algo);
+  long sgn = num < 0 ? 1 : 0;
   num = labs(num);
   switch(num)
   {
@@ -962,15 +968,17 @@ lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec)
   pari_sp av = avma;
   GEN sig, tau, z, VCALL;
   long funeq = 0, prec, ts = typ(s);
-  long stau, flconj = 0, q;
+  long stau, flconj = 0, q, num = algonum(algo);
   if (!is_real_t(ts) && ts != t_COMPLEX)
     pari_err(e_MISC, "Incorrect type in lfunlarge");
   sig = real_i(s); tau = imag_i(s);
-  if (gexpo(tau) < 7 && (!algo || strcmp(GSTR(algo), "EM")))
+  if (gexpo(tau) < 7 && num)
   {
+    if (num < 0)
+      pari_err(e_MISC, "Im(s) too small for lfunlarge, use lfun instead");
     if (DEBUGLEVEL)
-      pari_warn(warner, "Im(s) too small for lfunlarge, using EM instead");
-    return lfunEM(CHI, s, bitprec);
+      pari_warn(warner, "Im(s) too small for lfunlarge, using lfun instead");
+    return lfun0(CHI, s, 0, bitprec);
   }
   stau = gsigne(tau); if (stau < 0) tau = gneg(tau);
   if (gcmp(sig, ghalf) < 0) { funeq = 1; sig = gsubsg(1, sig); }
@@ -1027,8 +1035,7 @@ lfunhardylarge(GEN CHI, GEN tau, GEN algo, long bitprec)
 {
   pari_sp ltop = avma;
   long prec, e;
-  GEN s, tmp0, tmp1, tmp2, E, pi;
-  GEN VCALL;
+  GEN s, tmp0, tmp1, tmp2, E, pi, L, VCALL;
   if (!gequal0(imag_i(tau)))
     pari_err_DOMAIN("lfunhardylarge", "Im(tau)", "!=", gen_0, tau);
   if (gsigne(tau) < 0)
@@ -1043,7 +1050,9 @@ lfunhardylarge(GEN CHI, GEN tau, GEN algo, long bitprec)
   tmp1 = gadd(tmp1, glngamma(gmul2n(gaddsg(e, s), -1), prec));
   tmp0 = gmul(gmul2n(tau, -1), gatan(gmul2n(tau, 1), prec));
   tmp0 = gexp(gsub(gadd(tmp0, real_i(tmp1)), gmul(E, glog(gnorm(s), prec))), prec);
-  tmp2 = real_i(gdiv(gmul(gexp(mkcomplex(gen_0, imag_i(tmp1)), prec), lfunlarge_i(CHI, VCALL, s, algo, bitprec)), gsqrt(get_rootno(VCALL), prec)));
+  L = lfunlarge_i(CHI, VCALL, s, algo, bitprec);
+  if (!L) pari_err(e_MISC, "lfunlarge fails");
+  tmp2 = real_i(gdiv(gmul(gexp(mkcomplex(gen_0, imag_i(tmp1)), prec), L), gsqrt(get_rootno(VCALL), prec)));
   if (e) tmp2 = gdiv(tmp2, gsqrt(mppi(prec), prec));
   return gerepileupto(ltop, gmul(tmp0, tmp2));
 }
