@@ -673,7 +673,8 @@ GetCnew(long K, GEN T, long bitprec)
   GEN V, W, W1, W2, VE, E, C, c1, c2;
   long M, j, n, prec;
 
-  M = 3 * K; prec = nbits2prec(bitprec + 5 * M);
+  M = ((2 * bitprec + 160) * K) / bitprec;
+  prec = nbits2prec(bitprec + 5 * M);
   c1 = mkcomplex(gen_0, gneg(ginv(gsqrt(gen_2, prec))));
   c2 = gdivgs(gexp(gmulsg(3, PiI2n(-3, prec)), prec), 2);
   V = cgetg(2 * M + 2, t_VEC);
@@ -1197,8 +1198,8 @@ GEN
 lfunhardylarge(GEN CHI, GEN tau, GEN algo, long bitprec)
 {
   pari_sp ltop = avma;
-  long prec = nbits2prec(bitprec), e;
-  GEN s, tmp0, tmp1, tmp2, E, pi = mppi(prec);
+  long prec, e;
+  GEN s, tmp0, tmp1, tmp2, E, pi;
   GEN VCALL;
   if (!gequal0(imag_i(tau)))
     pari_err_DOMAIN("lfunhardylarge", "Im(tau)", "!=", gen_0, tau);
@@ -1206,8 +1207,9 @@ lfunhardylarge(GEN CHI, GEN tau, GEN algo, long bitprec)
   { tau = gneg(tau); CHI = myzncharconj(CHI); }
   if (gcmpgs(tau, 10) <= 0)
     return lfunhardy(CHI ? CHI : gen_1, tau, bitprec);
+  prec = nbits2prec(bitprec + gexpo(tau) + 32); pi = mppi(prec);
   VCALL = mycharinit(CHI, prec);
-  s = gequal0(tau) ? ghalf : mkcomplex(ghalf, tau);
+  s = mkcomplex(ghalf, tau);
   e = get_signature(VCALL); E = gmul2n(gsubsg(e, ghalf), -2);
   tmp1 = gmul(gmul2n(s, -1), glog(gdivsg(get_modulusall(VCALL), pi), prec));
   tmp1 = gadd(tmp1, glngamma(gmul2n(gaddsg(e, s), -1), prec));
