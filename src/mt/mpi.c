@@ -24,11 +24,11 @@ enum PARI_COMM { PARI_COMM_WORLD, PARI_COMM_PARTIAL };
 
 static THREAD int pari_MPI_size, pari_MPI_rank;
 static THREAD long nbreq = 0;
-static THREAD long pari_MPI_delay = 0;
+static THREAD long pari_MPI_delay = 100000; /* default to 0.1 secondes = green computing ! */
 
 enum PMPI_cmd { PMPI_work, PMPI_worker_off };
 
-enum PMPI_bcast_cmd { PMPI_close, PMPI_worker, PMPI_split, PMPI_init,
+enum PMPI_bcast_cmd { PMPI_close, PMPI_worker, PMPI_ibcast, PMPI_split, PMPI_init, 
 		      PMPI_eval, PMPI_exportadd, PMPI_exportdel};
 
 struct mt_mstate
@@ -357,9 +357,14 @@ pari_MPI_child(void)
 	int r=recv_bcast_request(pari_MPI_comm);
 	switch (r)
 	  { /* waiting for work setup */
+	  case PMPI_ibcast:
+	    {	      
+	      pari_MPI_delay = recv_bcast_long(MPI_COMM_WORLD);
+	      break;
+	    }	    
 	  case PMPI_split:
 	    {
-	      int maxrank= recv_bcast_long(pari_MPI_comm);
+	      int maxrank= recv_bcast_long(MPI_COMM_WORLD);
 	      int new_group= (pari_MPI_rank<=maxrank)?0:1; /* 0: work, 1: idle */
 	      if (maxrank) 
 		{ /* a smaller communicator is needed for following bcasts */
@@ -506,10 +511,6 @@ pari_mt_init(void)
   {
     MPI_Comm_size(MPI_COMM_WORLD, &pari_MPI_size);
     MPI_Comm_rank(MPI_COMM_WORLD, &pari_MPI_rank);
-    if (os_getenv("PARI_MPI_DELAY")) {
-      pari_MPI_delay = atol(os_getenv("PARI_MPI_DELAY"));
-      if (!pari_MPI_rank) pari_warn(warner,"PARI_MPI_DELAY set to %d",pari_MPI_delay);
-    }
     if (pari_MPI_rank) pari_MPI_child();
 #ifdef _IOFBF
   /* HACK: most MPI implementation does not handle stdin well.
@@ -596,6 +597,19 @@ mt_queue_reset(void)
 void
 mt_queue_start_lim(struct pari_mt *pt, GEN worker, long lim)
 {
+  long new_pari_MPI_delay= pari_MPI_delay;
+  GEN delay= localvars_read_str("PARI_MPI_DELAY",NULL);
+  if (typ(delay)==t_INT) new_pari_MPI_delay = itos_or_0(delay);
+  else {
+    char *delay_str= os_getenv("PARI_MPI_DELAY");
+    if (delay_str) new_pari_MPI_delay= atol(delay_str);
+  }
+  if ((new_pari_MPI_delay>=0) && (new_pari_MPI_delay != pari_MPI_delay)) {
+    pari_warn(warner,"new PARI_MPI_DELAY set to %d\n", pari_MPI_delay);
+    send_bcast_request_long(PMPI_ibcast, new_pari_MPI_delay, MPI_COMM_WORLD);
+    pari_MPI_delay= new_pari_MPI_delay; /* must be set after bcast to keep previous behaviour */
+  }
+  
   if (lim==0) lim = pari_mt_nbthreads;
   else        lim = minss(pari_mt_nbthreads, lim);
   if (pari_MPI_rank)
