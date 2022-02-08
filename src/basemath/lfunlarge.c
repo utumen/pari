@@ -43,9 +43,13 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
        parameters and less parallelism, so much less memory.
        Slower than "ZF" for small conductor or Im(s), faster otherwise.
 
-   In addition, it provides the program zetahurwitzlarge(s, x) designed
-   to be used when |Im(s)| is large, and much faster than zetahurwitz
-   in that case.
+   For all programs except "EM", adding "AB" (for abort) such as "RSAB"
+   returns an error if the program does not work, otherwise the driver
+   program tries another program, usually lfun itself or "EM".
+
+   In addition, this file provides the program zetahurwitzlarge(s, x)
+   designed to be used when |Im(s)| is large, and much faster than
+   zetahurwitz in that case.
 */
 
 /*****************************************************************/
@@ -608,7 +612,7 @@ Getchis(GEN s, long bitprec)
 }
 
 GEN
-ZetaRiemannSiegel(GEN s, long bitprec)
+ZetaRiemannSiegel(GEN s, long abort, long bitprec)
 {
   pari_sp ltop = avma;
   GEN X, z1, z2, T = imag_i(s), h = gsub(real_i(s), ghalf);
@@ -617,8 +621,14 @@ ZetaRiemannSiegel(GEN s, long bitprec)
   if (flconj) s = gconj(s);
   X = Getchis(s, bitprec);
   if (gsigne(h) < 0) s = gsubsg(1, gconj(s));
-  if (gcmpgs(gabs(T, 3), 12 * bitprec) < 0)
+  if (gcmpgs(gabs(T, LOWDEFAULTPREC), 12 * bitprec) < 0)
+  {
+    if (abort)
+      pari_err(e_MISC, "Im(s) too small for RS, use EM instead");
+    if (DEBUGLEVEL)
+      pari_warn(warner, "Im(s) too small for RS, using EM instead");
     return lfunEM(NULL, s, bitprec);
+  }
   z1 = RiemannSiegel(s, bitprec);
   z2 = gsigne(h) ? RiemannSiegel(gsubsg(1, gconj(s)), bitprec) : z1;
   if (gsigne(h) < 0) { GEN z3 = z1; z1 = z2; z2 = z3; }
@@ -859,7 +869,8 @@ lfunRS_i(GEN C, GEN VCALL, GEN s, long abort, long bitprec)
   long m, e, prec = nbits2prec(bitprec), conj, swi = 0;
   GEN chis, sig, T, R, z1, z2, VC, ro;
 
-  if (!C||gequal0(C)) return gprec_w(ZetaRiemannSiegel(s, bitprec), prec);
+  if (!C||gequal0(C))
+    return gprec_w(ZetaRiemannSiegel(s, abort, bitprec), prec);
   VC = get_chivec(VCALL); ro = get_rootno(VCALL);
   m = get_modulus(VC); e = get_signature(VCALL);
   sig = real_i(s); T = imag_i(s); conj = gsigne(T) < 0;
@@ -978,6 +989,7 @@ lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec)
       pari_err(e_MISC, "Im(s) too small for lfunlarge, use lfun instead");
     if (DEBUGLEVEL)
       pari_warn(warner, "Im(s) too small for lfunlarge, using lfun instead");
+    if (!CHI||gequal0(CHI)) CHI = gen_1;
     return lfun0(CHI, s, 0, bitprec);
   }
   stau = gsigne(tau); if (stau < 0) tau = gneg(tau);
