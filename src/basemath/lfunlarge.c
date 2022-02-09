@@ -219,6 +219,14 @@ lfunEM_i(GEN C, GEN VCALL, GEN s, long bitprec)
 }
 
 GEN
+zetahurwitztest(GEN s, GEN x, long bitprec)
+{
+  pari_sp ltop = avma;
+  GEN Nkprec = zetahurwitzinit(s, bitprec + 32);
+  return gerepileupto(ltop, zetahurwitzS2(s, x, Nkprec));
+}
+
+GEN
 lfunEM(GEN C, GEN s, long bitprec)
 {
   pari_sp ltop = avma;
@@ -1229,6 +1237,43 @@ _EM_worker(GEN gm, GEN sn, GEN qaprec)
 }
 
 static GEN
+dirpsspec_i(GEN D, long N, GEN sn, long prec)
+{
+  return gel(dirpowerssumfun(D, N, sn, 0, 1, prec), 1);
+}
+
+static GEN
+dirpsspec(GEN gq, GEN ga, long N, GEN sn, long fl, long prec)
+{
+  GEN tmp1, tmp2, tmp3, R;
+  long q, a;
+  if (gcmpgs(gq, 4) > 0 || fl)
+    return parsum(gen_0, stoi(N - 1), strtoclosure("_EM_worker", 2, sn, mkvec3(gq, ga, stoi(prec))));
+  q = itos(gq); a = itos(ga);
+  switch(q)
+  {
+    case 1: R = dirpsspec_i(NULL, N, sn, prec); break;
+    case 2: tmp1 = dirpsspec_i(NULL, 2 * N, sn, prec);
+      tmp2 = dirpsspec_i(NULL, N, sn, prec);
+      R = gsub(tmp1, gmul(gpow(gen_2, sn, prec), tmp2)); break;
+    case 3: tmp1 = dirpsspec_i(NULL, 3 * N, sn, prec);
+      tmp2 = dirpsspec_i(NULL, N, sn, prec);
+      tmp1 = gsub(tmp1, gmul(gpow(stoi(3), sn, prec), tmp2));
+      tmp3 = dirpsspec_i(stoi(-3), 3 * N, sn, prec);
+      tmp3 = a == 1 ? gadd(tmp1, tmp3) : gsub(tmp1, tmp3);
+      R = gmul2n(tmp3, -1); break;
+    case 4: tmp1 = dirpsspec_i(NULL, 4 * N, sn, prec);
+      tmp2 = dirpsspec_i(NULL, 2 * N, sn, prec);
+      tmp1 = gsub(tmp1, gmul(gpow(gen_2, sn, prec), tmp2));
+      tmp3 = dirpsspec_i(stoi(-4), 4 * N, sn, prec);
+      tmp3 = a == 1 ? gadd(tmp1, tmp3) : gsub(tmp1, tmp3);
+      R = gmul2n(tmp3, -1); break;
+    default: R = NULL; /*LCOV_EXCL_LINE*/
+  }
+  return R;
+}
+  
+static GEN
 lfunEMhur_i(GEN qa, GEN s, long bitprec)
 {
   pari_sp ltop = avma;
@@ -1239,7 +1284,7 @@ lfunEMhur_i(GEN qa, GEN s, long bitprec)
   bitprec += 32;
   Nkprec = zetahurwitzinit(s, bitprec); prec = Nkprec[3];
   S2 = zetahurwitzS2(s, gdiv(a, q), Nkprec);
-  S1 = parsum(gen_0, stoi(Nkprec[1] - 1), strtoclosure("_EM_worker", 2, sn, mkvec3(q, a, stoi(prec))));
+  S1 = dirpsspec(q, a, Nkprec[1], sn, 0, prec);
   S1 = gmul(gpow(q, s, prec), S1);
   return gerepileupto(ltop, gsub(S1, S2));
 }
