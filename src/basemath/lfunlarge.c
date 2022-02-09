@@ -793,7 +793,6 @@ RiemannSiegelgen(GEN C, GEN VC, GEN s, long bitprec)
     prec = nbits2prec(NEWB);
     if (gprecision(VC)) VC = get_chivec(mycharinit(C, prec));
     s = bitprecision0(s, NEWB); sig = real_i(s); t = imag_i(s);
-    if (fl < 0) sig = gsubsg(1, sig);
     if (fl) { sigN = gsubsg(1, sig); sN = mkcomplex(sigN, t); }
     m2pi = mulsr(m, Pi2n(1, prec));
     a = gsqrt(gdiv(t, m2pi), prec); N = m * itos(ground(a));
@@ -854,7 +853,6 @@ RiemannSiegelgen(GEN C, GEN VC, GEN s, long bitprec)
       pari_warn(warner, "unable to apply Riemann-Siegel in lfunRS");
     return NULL;
   }
-  if (fl < 0) { GEN S3 = S1; S1 = S1N; S1N = S3; }
   return gadd(mkvec2(S1, S1N), dirpowerssumfun(C, N, gneg(s), 1, 1, precinit));
 }
 
@@ -870,7 +868,7 @@ Getchism(GEN s, long m, long e, long bitprec)
 }
 
 /* C = 0 corresponds to zetaRS. */
-
+/* Assume sig >= 1/2, T >= 0, done by calling program */
 static GEN
 lfunRS_i(GEN C, GEN VCALL, GEN s, long abort, long bitprec)
 {
@@ -891,7 +889,7 @@ lfunRS_i(GEN C, GEN VCALL, GEN s, long abort, long bitprec)
   }
   if (conj) { s = gconj(s); T = gneg(T); }
   chis = gmul(ro, Getchism(s, m, e, bitprec));
-  if (gcmp(sig, ghalf) < 0)
+  if (gcmp(sig, ghalf) < 0) 
   { s = gsubsg(1, gconj(s)); swi = 1; }
   R = RiemannSiegelgen(C, VC, s, bitprec);
   if (!R) return NULL;
@@ -1030,13 +1028,26 @@ lfunlarge_char(GEN CHI, GEN s, GEN algo, long bitprec)
 GEN
 lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec)
 {
-  long t;
-  if (!CHI) CHI = gen_1;
-  t = ldata_get_type(lfuncreate(CHI)); 
-  if (t == t_LFUN_CHIZ) return lfunlarge_char(CHI, s, algo, bitprec);
+  pari_sp ltop = avma;
+  GEN CHI2 = CHI ? CHI : gen_1;
+  long t, d;
+  t = ldata_get_type(lfuncreate(CHI2));
+  if (t == t_LFUN_ZETA || t == t_LFUN_KRONECKER|| t == t_LFUN_CHIZ)
+    return lfunlarge_char(CHI, s, algo, bitprec);
   if (typ(CHI) != t_POL) pari_err_IMPL("lfunlarge for general L-functions");
-  
-    
+  if (gequal0(CHI) || (d = poldegree(CHI, -1)) == 1)
+    return lfunlarge_char(gen_0, s, algo, bitprec);
+  if (d == 2)
+  {
+    GEN D = nfdisc(CHI), tmp1, tmp2;
+    tmp1 = lfunlarge_char(gen_0, s, algo, bitprec);
+    tmp2 = lfunlarge_char(D, s, algo, bitprec);
+    return gerepileupto(ltop, gmul(tmp1, tmp2));
+  }
+  pari_err_IMPL("lfunlarge for general L-functions");
+  return NULL; /*LCOV_EXCL_LINE*/
+}
+
 /********************************************************************/
 /*                         Utility Functions                        */
 /********************************************************************/
@@ -1282,7 +1293,7 @@ dirpsspec(GEN gq, GEN ga, long N, GEN sn, long fl, long prec)
   }
   return R;
 }
-  
+
 static GEN
 lfunEMhur_i(GEN qa, GEN s, long bitprec)
 {
