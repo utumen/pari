@@ -981,8 +981,8 @@ isnegint(GEN s, long bitprec)
   return e < bl;
 }
 
-GEN
-lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec)
+static GEN
+lfunlarge_char(GEN CHI, GEN s, GEN algo, long bitprec)
 {
   pari_sp av = avma;
   GEN sig, tau, z, VCALL;
@@ -1027,6 +1027,16 @@ lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec)
   return gerepilecopy(av, z);
 }
 
+GEN
+lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec)
+{
+  long t;
+  if (!CHI) CHI = gen_1;
+  t = ldata_get_type(lfuncreate(CHI)); 
+  if (t == t_LFUN_CHIZ) return lfunlarge_char(CHI, s, algo, bitprec);
+  if (typ(CHI) != t_POL) pari_err_IMPL("lfunlarge for general L-functions");
+  
+    
 /********************************************************************/
 /*                         Utility Functions                        */
 /********************************************************************/
