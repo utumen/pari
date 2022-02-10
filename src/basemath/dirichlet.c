@@ -557,7 +557,7 @@ smalldirpowerssumfun(GEN f, ulong N, GEN s, long fl, long prec)
 {
   GEN tmp = smalldirpowerssumfun_i(f, N, s, prec);
   if (fl)
-    return mkvec2(tmp, gconj(smalldirpowerssumfun_i(f, N, gsubgs(s, 1), prec)));
+    return mkvec2(tmp, gconj(smalldirpowerssumfun_i(f, N, gsubgs(gneg(s), 1), prec)));
   else return mkvec2(tmp, tmp);
 }
 
