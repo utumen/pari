@@ -92,7 +92,7 @@ static GEN
 myzncharconj(GEN CHI)
 {
   GEN chi, chiconj, G;
-  if (!CHI) return CHI;
+  if (!CHI || gequal0(CHI) || gequal1(CHI)) return CHI;
   chi = znchar(CHI); G = gel(chi, 1); chiconj = charconj(G, gel(chi, 2));
   return gmodulo(znconreyexp(G, chiconj), znstar_get_N(G));
 }
@@ -1039,7 +1039,7 @@ GEN
 lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN CHI2 = CHI ? CHI : gen_1;
+  GEN CHI2 = CHI && !gequal0(CHI) ? CHI : gen_1;
   long t, d;
   t = ldata_get_type(lfuncreate(CHI2));
   if (t == t_LFUN_ZETA || t == t_LFUN_KRONECKER|| t == t_LFUN_CHIZ)
