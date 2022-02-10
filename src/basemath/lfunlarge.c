@@ -572,14 +572,18 @@ _SRS_worker(GEN gk, GEN W, GEN D, GEN F, GEN b)
   return gmul(gel(b, k + 1), tmp);
 }
 
+/* s and 1 - conj(s) */
 static GEN
 RiemannSiegel(GEN s, long bitprec)
 {
-  GEN sig = real_i(s), T = imag_i(s), F, D, S, a, CW, C, W, p, v, b, P, U;
-  long K = FindK(sig, T, bitprec), N, prec, lv, n, j;
+  GEN sig = real_i(s), T = imag_i(s), F, D1, D2 = gen_0;
+  GEN S1, S2 = gen_0, a, CW, C, W, p, v, b, P, U;
+  long K = FindK(sig, T, bitprec), N, prec, lv, n, j, fl;
+  double ls = 2*M_LN2/log(gtodouble(T)/(2*M_PI));
+  long lim = maxss(3, 1 + (long)ceil(ls*bitprec));
 
   if (DEBUGLEVEL) pari_printf("K = %ld\n", K);
-  bitprec += 32; prec = nbits2prec(bitprec);
+  bitprec += 32 + (long)ceil(lim*log(lim)); prec = nbits2prec(bitprec);
   T = gprec_w(T, prec);
   a = gsqrt(gdiv(T, Pi2n(1, prec)), prec); N = itos(gfloor(a));
   if (DEBUGLEVEL) gettime();
@@ -598,14 +602,20 @@ RiemannSiegel(GEN s, long bitprec)
   }
   if (DEBUGLEVEL) pari_printf("time F = %ld\n", gettime());
   b = gpowers(ginv(gmul(gsqr(mppi(prec)), a)), K);
-  D = GetD(K, sig, prec);
+  fl = gequal(sig, ghalf) ? 0 : 1;
+  D1 = GetD(K, sig, prec); if (fl) D2 = GetD(K, gsubsg(1, sig), prec);
   if (DEBUGLEVEL) pari_printf("time D = %ld\n", gettime());
-  S = parsum(gen_0, stoi(K), strtoclosure("_SRS_worker", 4, W, D, F, b));
+  S1 = parsum(gen_0, stoi(K), strtoclosure("_SRS_worker", 4, W, D1, F, b));
+  if (fl)
+    S2 = parsum(gen_0, stoi(K), strtoclosure("_SRS_worker", 4, W, D2, F, b));
   if (DEBUGLEVEL) pari_printf("time S = %ld\n", gettime());
   U = mkcomplex(gen_0, gadd(gmul2n(T, -1), Pi2n(-3, prec)));
-  S = gmul(S, gexp(gsub(U, gmul(s, glog(a, prec))), prec));
-  if (!odd(N)) S = gneg(S);
-  return gadd(dirpowerssum(N, gneg(s), prec), S);
+  S1 = gmul(S1, gexp(gsub(U, gmul(s, glog(a, prec))), prec));
+  if (fl)
+    S2 = gmul(S2, gexp(gsub(U, gmul(gsubsg(1, gconj(s)), glog(a, prec))), prec));
+  if (!odd(N)) { S1 = gneg(S1); if(fl) S2 = gneg(S2); }
+  if (!fl) S2 = S1;
+  return gadd(dirpowerssumfun(NULL, N, gneg(s), 1, 1, prec), mkvec2(S1, S2));
 }
 
 static GEN
@@ -623,7 +633,7 @@ GEN
 ZetaRiemannSiegel(GEN s, long abort, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN X, z1, z2, T = imag_i(s), h = gsub(real_i(s), ghalf);
+  GEN X, z1, z2, T = imag_i(s), h = gsub(real_i(s), ghalf), z1z2;
   long flconj = gsigne(T) < 0;
   s = gprec_w(s, nbits2prec(bitprec + 32));
   if (flconj) s = gconj(s);
@@ -637,8 +647,8 @@ ZetaRiemannSiegel(GEN s, long abort, long bitprec)
       pari_warn(warner, "Im(s) too small for RS, using EM instead");
     return lfunEM(NULL, s, bitprec);
   }
-  z1 = RiemannSiegel(s, bitprec);
-  z2 = gsigne(h) ? RiemannSiegel(gsubsg(1, gconj(s)), bitprec) : z1;
+  z1z2 = RiemannSiegel(s, bitprec);
+  z1 = gel(z1z2, 1); z2 = gel(z1z2, 2);
   if (gsigne(h) < 0) { GEN z3 = z1; z1 = z2; z2 = z3; }
   z1 = gadd(z1, gmul(X, gconj(z2)));
   if (flconj) z1 = gconj(z1);
@@ -771,7 +781,7 @@ RiemannSiegelgen(GEN C, GEN VC, GEN s, long bitprec)
   long NEWB = bitprec, m = get_modulus(VC), N, lim, kinit, j, extmp, BDEN, ct;
   long prec, precinit = nbits2prec(bitprec + 32), fl = gcmp(sig, ghalf);
   long emin, eminnew, eminnew2;
-  double isq = gtodouble(imag_i(s))/(2*M_PI*m), ls = 2*log(2.)/log(isq);
+  double isq = gtodouble(imag_i(s))/(2*M_PI*m), ls = 2*M_LN2/log(isq);
   double dlim = 1 + ceil(ls*NEWB);
   lim = maxss(3, (long)ceil(dlim));
   if (m > 10)
@@ -889,7 +899,7 @@ lfunRS_i(GEN C, GEN VCALL, GEN s, long abort, long bitprec)
   }
   if (conj) { s = gconj(s); T = gneg(T); }
   chis = gmul(ro, Getchism(s, m, e, bitprec));
-  if (gcmp(sig, ghalf) < 0) 
+  if (gcmp(sig, ghalf) < 0)
   { s = gsubsg(1, gconj(s)); swi = 1; }
   R = RiemannSiegelgen(C, VC, s, bitprec);
   if (!R) return NULL;
