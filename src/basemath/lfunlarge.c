@@ -1042,7 +1042,7 @@ lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec)
   GEN CHI2 = CHI && !gequal0(CHI) ? CHI : gen_1;
   long t, d;
   t = ldata_get_type(lfuncreate(CHI2));
-  if (t == t_LFUN_ZETA || t == t_LFUN_KRONECKER|| t == t_LFUN_CHIZ)
+  if (t == t_LFUN_ZETA || t == t_LFUN_KRONECKER || t == t_LFUN_CHIZ || t == t_LFUN_CHIGEN)
     return lfunlarge_char(CHI, s, algo, bitprec);
   if (typ(CHI) != t_POL) pari_err_IMPL("lfunlarge for general L-functions");
   if (gequal0(CHI) || (d = poldegree(CHI, -1)) == 1)
