@@ -4,7 +4,7 @@ PolarBranchMat(L,den,b,m,x,y,t,a)=
   while(1,
     be = BranchExpand(b[1],p);
     Le = subst(subst(L,x,be[1]),y,be[2])*(1/subst(den,x,be[1]));
-    pe = vecmin(apply(l->serprec(l,t),Le));
+    pe = serprec(Le,t);
     if(pe>=m,break);
     p += m-pe;
   );
