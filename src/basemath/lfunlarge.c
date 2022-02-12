@@ -56,6 +56,12 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /*                      Character programs                       */
 /*****************************************************************/
 
+/* A character can be given in the following formats:
+   -- omitted or 0: special to zetaRS.
+   -- a t_INT: assumed to be a discriminant.
+   -- a t_INTMOD: a conrey character.
+   -- a pair [G,chi] or [bnr,chi]. */
+
 static long
 mymodulus(GEN C)
 { return (!C || gequal0(C)) ? 1 : itos(ldata_get_conductor(lfuncreate(C))); }
@@ -91,10 +97,21 @@ islongall(GEN VCALL) { return gmael(VCALL, 1, 1) == gen_0; }
 static GEN
 myzncharconj(GEN CHI)
 {
-  GEN chi, chiconj, G;
-  if (!CHI || gequal0(CHI) || gequal1(CHI)) return CHI;
-  chi = znchar(CHI); G = gel(chi, 1); chiconj = charconj(G, gel(chi, 2));
-  return gmodulo(znconreyexp(G, chiconj), znstar_get_N(G));
+  long tc = 0;
+  GEN chi, G;
+  if (!CHI) return CHI; else tc = typ(CHI);
+  switch(tc)
+  {
+    case t_INT: return CHI;
+    case t_INTMOD: return ginv(CHI);
+    case t_VEC: case t_COL:
+      if (lg(CHI) != 3) break;
+      G = gel(CHI, 1); chi = gel(CHI, 2);
+      return charconj(G, chi);
+    default: break;
+  }
+  pari_err_TYPE("myzncharconj", CHI);
+  return NULL; /*LCOV_EXCL_LINE*/
 }
 
 static GEN
@@ -1040,22 +1057,26 @@ lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec)
 {
   pari_sp ltop = avma;
   GEN CHI2 = CHI && !gequal0(CHI) ? CHI : gen_1;
-  long t, d;
+  GEN bnfy, condall, bnr, LC, S;
+  long t, d, i;
   t = ldata_get_type(lfuncreate(CHI2));
   if (t == t_LFUN_ZETA || t == t_LFUN_KRONECKER || t == t_LFUN_CHIZ || t == t_LFUN_CHIGEN)
     return lfunlarge_char(CHI, s, algo, bitprec);
   if (typ(CHI) != t_POL) pari_err_IMPL("lfunlarge for general L-functions");
   if (gequal0(CHI) || (d = poldegree(CHI, -1)) == 1)
     return lfunlarge_char(gen_0, s, algo, bitprec);
-  if (d == 2)
+  bnfy = Buchall(pol_x(1), 0, LOWDEFAULTPREC);
+  if (!rnfisabelian(bnfy, CHI))
+    pari_err_IMPL("lfunlarge for non-abelian number fields");
+  condall = rnfconductor(bnfy, CHI); bnr = gel(condall, 2);
+  LC = bnrchar(bnr, gel(condall, 3), NULL);
+  S = gen_1;
+  for (i = 1; i < lg(LC); i++)
   {
-    GEN D = nfdisc(CHI), tmp1, tmp2;
-    tmp1 = lfunlarge_char(gen_0, s, algo, bitprec);
-    tmp2 = lfunlarge_char(D, s, algo, bitprec);
-    return gerepileupto(ltop, gmul(tmp1, tmp2));
+    GEN chi = gel(LC, i), tmp = gequal0(chi) ? gen_0 : mkvec2(bnr, chi);
+    S = gmul(S, lfunlarge(tmp, s, algo, bitprec));
   }
-  pari_err_IMPL("lfunlarge for general L-functions");
-  return NULL; /*LCOV_EXCL_LINE*/
+  return gerepileupto(ltop, S);
 }
 
 /********************************************************************/
