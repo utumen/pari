@@ -28,7 +28,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
    tries to catch this. Similarly when |Re(s)| is large.
    As in lfun programs, chi is always converted to its primitive equivalent.
 
-   Currently, the file contains five different programs for L(chi, s):
+   Currently, in addition to the built-in lfun program, the file contains
+   five different programs for L(chi, s):
    (1) lfunlarge(C, s, "EM"): use Euler--MacLaurin summation.
    (2) lfunlarge(0, s, "RS") or lfunlarge(, s, "RS"): use Riemann--Siegel
        for zeta(s) based on the paper of Arias de Reyna, but using the
@@ -946,13 +947,14 @@ algotrans(const char *g)
   \"EM\", \"ZF\", \"ZFN\", or \"RS\"";
   if(!strcmp(g, "EM")) return 0;
   if(!strcmp(g, "ZF")) return 1;
-  if(!strcmp(g, "RS")) return 2;
+  if(!strcmp(g, "RS") || !strcmp(g, "")) return 2;
   if(!strcmp(g, "ZFN")) return 3;
+  if(!strcmp(g, "LF") || !strcmp(g, "LFAB")) return 4;
   if(!strcmp(g, "ZFAB")) return -1;
   if(!strcmp(g, "RSAB")) return -2;
   if(!strcmp(g, "ZFNAB")) return -3;
   pari_err(e_MISC, s, g);
-  return 4;/*LCOV_EXCL_LINE*/
+  return 5;/*LCOV_EXCL_LINE*/
 }
 
 static int
@@ -974,7 +976,8 @@ algonum(GEN algo)
 /* algo = 0: Euler--MacLaurin;
    algo = 1: Zetafast;
    algo = 2: Riemann--Siegel;
-   algo = 3: Zetafastnew.
+   algo = 3: Zetafastnew;
+   algo = 4: lfun.
    -algo: same but abort if algo fails.
  */
 
@@ -1007,6 +1010,15 @@ isnegint(GEN s, long bitprec)
 }
 
 static GEN
+lfun1(GEN CHI, GEN s, long lam, long bitprec)
+{
+  if (!CHI||gequal0(CHI)) CHI = gen_1;
+  if (lam == 0) return lfun0(CHI, s, 0, bitprec);
+  if (lam == 1) return lfunlambda0(CHI, s, 0, bitprec);
+  return lfunhardy(CHI, s, bitprec);
+}
+
+static GEN
 lfunlarge_char(GEN CHI, GEN s, GEN algo, long bitprec)
 {
   pari_sp av = avma;
@@ -1022,8 +1034,7 @@ lfunlarge_char(GEN CHI, GEN s, GEN algo, long bitprec)
       pari_err(e_MISC, "Im(s) too small for lfunlarge, use lfun instead");
     if (DEBUGLEVEL)
       pari_warn(warner, "Im(s) too small for lfunlarge, using lfun instead");
-    if (!CHI||gequal0(CHI)) CHI = gen_1;
-    return lfun0(CHI, s, 0, bitprec);
+    return lfun1(CHI, s, 0, bitprec);
   }
   stau = gsigne(tau); if (stau < 0) tau = gneg(tau);
   if (gcmp(sig, ghalf) < 0) { funeq = 1; sig = gsubsg(1, sig); }
@@ -1109,7 +1120,9 @@ lfungetgap(GEN CHI, long *ptd, long prec)
 GEN
 lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec)
 {
-  int t = lfungettype(CHI);
+  int t;
+  if (algonum(algo) == 4) return lfun1(CHI, s, 0, bitprec);
+  t = lfungettype(CHI);
   if (!t) return lfunlarge_char(CHI, s, algo, bitprec);
   else if (t == 1) return lfunlarge_pol(CHI, s, algo, bitprec);
   else pari_err_IMPL("lfunlarge for general L-functions");
@@ -1153,7 +1166,9 @@ lfunlambdalarge_pol(GEN pol, GEN s, GEN algo, long bitprec)
 GEN
 lfunlambdalarge(GEN CHI, GEN s, GEN algo, long bitprec)
 {
-  int t = lfungettype(CHI);
+  int t;
+  if (algonum(algo) == 4) return lfun1(CHI, s, 1, bitprec);
+  t = lfungettype(CHI);
   if (!t) return lfunlambdalarge_char(CHI, s, algo, bitprec);
   else if (t == 1) return lfunlambdalarge_pol(CHI, s, algo, bitprec);
   else pari_err_IMPL("lfunlambdalarge for general L-functions");
@@ -1201,7 +1216,9 @@ lfunhardylarge_pol(GEN pol, GEN s, GEN algo, long bitprec)
 GEN
 lfunhardylarge(GEN CHI, GEN s, GEN algo, long bitprec)
 {
-  int t = lfungettype(CHI);
+  int t;
+  if (algonum(algo) == 4) return lfun1(CHI, s, 2, bitprec);
+  t = lfungettype(CHI);
   if (!t) return lfunhardylarge_char(CHI, s, algo, bitprec);
   else if (t == 1) return lfunhardylarge_pol(CHI, s, algo, bitprec);
   else pari_err_IMPL("lfunhardylarge for general L-functions");
