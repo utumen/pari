@@ -979,7 +979,7 @@ algonum(GEN algo)
  */
 
 static GEN
-lfunlarge_i(GEN C, GEN VCALL, GEN s, GEN algo, long bitprec)
+lfunlarge_char_i(GEN C, GEN VCALL, GEN s, GEN algo, long bitprec)
 {
   int num = algonum(algo);
   long sgn = num < 0 ? 1 : 0;
@@ -1032,7 +1032,7 @@ lfunlarge_char(GEN CHI, GEN s, GEN algo, long bitprec)
   q = mymodulus(CHI); bitprec += gexpo(stoi(q));
   prec = nbits2prec(bitprec);
   VCALL = mycharinit(CHI, prec);
-  z = lfunlarge_i(CHI, VCALL, mkcomplex(sig, tau), algo, bitprec);
+  z = lfunlarge_char_i(CHI, VCALL, mkcomplex(sig, tau), algo, bitprec);
   if (!z) pari_err(e_MISC, "lfunlarge fails");
   if (flconj) z = gconj(z);
   if (funeq)
@@ -1052,39 +1052,76 @@ lfunlarge_char(GEN CHI, GEN s, GEN algo, long bitprec)
   return gerepilecopy(av, z);
 }
 
+static GEN
+lfungetchars(GEN pol)
+{
+  GEN LC0, LC;
+  GEN bnfy, condall, bnr;
+  long i, lc;
+  if (gequal0(pol) || poldegree(pol, -1) == 1) return mkvec(gen_0);
+  bnfy = Buchall(pol_x(1), 0, LOWDEFAULTPREC);
+  if (!rnfisabelian(bnfy, pol))
+    pari_err_IMPL("lfunlarge for non-abelian number fields");
+  condall = rnfconductor(bnfy, pol); bnr = gel(condall, 2);
+  LC0 = bnrchar(bnr, gel(condall, 3), NULL); lc = lg(LC0);
+  LC = cgetg(lc, t_VEC);
+  for (i = 1; i < lg(LC0); i++)
+  {
+    GEN chi = gel(LC0, i);
+    gel(LC, i) = gequal0(chi) ? gen_0 : mkvec2(bnr, chi);
+  }
+  return LC;
+}
+  
+static GEN
+lfunlarge_pol(GEN pol, GEN s, GEN algo, long bitprec)
+{
+  pari_sp ltop = avma;
+  GEN LC = lfungetchars(pol), S = gen_1;
+  long i;
+  for (i = 1; i < lg(LC); i++)
+    S = gmul(S, lfunlarge_char(gel(LC, i), s, algo, bitprec));
+  return gerepileupto(ltop, S);
+}
+
+/* 0: char, 1: pol, -1: else */
+static int
+lfungettype(GEN CHI)
+{
+  GEN CHI2 = CHI && !gequal0(CHI) ? CHI : gen_1;
+  long t = ldata_get_type(lfuncreate(CHI2));
+  if (t == t_LFUN_ZETA || t == t_LFUN_KRONECKER || t == t_LFUN_CHIZ || t == t_LFUN_CHIGEN) return 0;
+  return typ(CHI) == t_POL ? 1 : -1;
+}
+
+static GEN
+lfungetgap(GEN CHI, long *ptd, long prec)
+{
+  GEN CHI2 = CHI && !gequal0(CHI) ? CHI : gen_1;
+  GEN L = lfuncreate(CHI2), N = ldata_get_conductor(L), C;
+  long d = ldata_get_degree(L);
+  *ptd = d;
+  C = gmax(gen_1, gdiv(N, gpowgs(Pi2n(-1, prec), d)));
+  C = gaddsg(d, gmul2n(glog(C, prec), 1));
+  return C;
+}
+
 GEN
 lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec)
 {
-  pari_sp ltop = avma;
-  GEN CHI2 = CHI && !gequal0(CHI) ? CHI : gen_1;
-  GEN bnfy, condall, bnr, LC, S;
-  long t, d, i;
-  t = ldata_get_type(lfuncreate(CHI2));
-  if (t == t_LFUN_ZETA || t == t_LFUN_KRONECKER || t == t_LFUN_CHIZ || t == t_LFUN_CHIGEN)
-    return lfunlarge_char(CHI, s, algo, bitprec);
-  if (typ(CHI) != t_POL) pari_err_IMPL("lfunlarge for general L-functions");
-  if (gequal0(CHI) || (d = poldegree(CHI, -1)) == 1)
-    return lfunlarge_char(gen_0, s, algo, bitprec);
-  bnfy = Buchall(pol_x(1), 0, LOWDEFAULTPREC);
-  if (!rnfisabelian(bnfy, CHI))
-    pari_err_IMPL("lfunlarge for non-abelian number fields");
-  condall = rnfconductor(bnfy, CHI); bnr = gel(condall, 2);
-  LC = bnrchar(bnr, gel(condall, 3), NULL);
-  S = gen_1;
-  for (i = 1; i < lg(LC); i++)
-  {
-    GEN chi = gel(LC, i), tmp = gequal0(chi) ? gen_0 : mkvec2(bnr, chi);
-    S = gmul(S, lfunlarge(tmp, s, algo, bitprec));
-  }
-  return gerepileupto(ltop, S);
+  int t = lfungettype(CHI);
+  if (!t) return lfunlarge_char(CHI, s, algo, bitprec);
+  else if (t == 1) return lfunlarge_pol(CHI, s, algo, bitprec);
+  else pari_err_IMPL("lfunlarge for general L-functions");
+  return NULL; /*LCOV_EXCL_LINE*/
 }
 
 /********************************************************************/
 /*                         Utility Functions                        */
 /********************************************************************/
 
-GEN
-lfunlambdalarge(GEN CHI, GEN s, GEN algo, long bitprec)
+static GEN
+lfunlambdalarge_char(GEN CHI, GEN s, GEN algo, long bitprec)
 {
   pari_sp ltop = avma;
   GEN G, z, R;
@@ -1095,15 +1132,36 @@ lfunlambdalarge(GEN CHI, GEN s, GEN algo, long bitprec)
     CHI = znchar(CHI); G = gel(CHI, 1); odd = zncharisodd(G, gel(CHI, 2));
     q = itou(znstar_get_N(G));
   }
-  z = lfunlarge(CHI, s, algo, bitprec);
+  z = lfunlarge_char(CHI, s, algo, bitprec);
   s = gmul2n(gaddgs(s, odd), -1);
   R = gmul(gpow(gdivsg(q, mppi(prec)), s, prec), ggamma(s, prec));
   if (odd) R = gdiv(R, gsqrt(stoi(q), prec));
   return gerepileupto(ltop, gmul(R, z));
 }
 
+static GEN
+lfunlambdalarge_pol(GEN pol, GEN s, GEN algo, long bitprec)
+{
+  pari_sp ltop = avma;
+  GEN LC = lfungetchars(pol), S = gen_1;
+  long i;
+  for (i = 1; i < lg(LC); i++)
+    S = gmul(S, lfunlambdalarge_char(gel(LC, i), s, algo, bitprec));
+  return gerepileupto(ltop, S);
+}
+
 GEN
-lfunhardylarge(GEN CHI, GEN tau, GEN algo, long bitprec)
+lfunlambdalarge(GEN CHI, GEN s, GEN algo, long bitprec)
+{
+  int t = lfungettype(CHI);
+  if (!t) return lfunlambdalarge_char(CHI, s, algo, bitprec);
+  else if (t == 1) return lfunlambdalarge_pol(CHI, s, algo, bitprec);
+  else pari_err_IMPL("lfunlambdalarge for general L-functions");
+  return NULL; /*LCOV_EXCL_LINE*/
+}
+
+static GEN
+lfunhardylarge_char(GEN CHI, GEN tau, GEN algo, long bitprec)
 {
   pari_sp ltop = avma;
   long prec, e;
@@ -1113,7 +1171,7 @@ lfunhardylarge(GEN CHI, GEN tau, GEN algo, long bitprec)
   if (gsigne(tau) < 0)
   { tau = gneg(tau); CHI = myzncharconj(CHI); }
   if (gcmpgs(tau, 10) <= 0)
-    return lfunhardy(CHI ? CHI : gen_1, tau, bitprec);
+    return lfunhardy(CHI && !gequal0(CHI) ? CHI : gen_1, tau, bitprec);
   prec = nbits2prec(bitprec + gexpo(tau) + 32); pi = mppi(prec);
   VCALL = mycharinit(CHI, prec);
   s = mkcomplex(ghalf, tau);
@@ -1122,11 +1180,32 @@ lfunhardylarge(GEN CHI, GEN tau, GEN algo, long bitprec)
   tmp1 = gadd(tmp1, glngamma(gmul2n(gaddsg(e, s), -1), prec));
   tmp0 = gmul(gmul2n(tau, -1), gatan(gmul2n(tau, 1), prec));
   tmp0 = gexp(gsub(gadd(tmp0, real_i(tmp1)), gmul(E, glog(gnorm(s), prec))), prec);
-  L = lfunlarge_i(CHI, VCALL, s, algo, bitprec);
+  L = lfunlarge_char_i(CHI, VCALL, s, algo, bitprec);
   if (!L) pari_err(e_MISC, "lfunlarge fails");
   tmp2 = real_i(gdiv(gmul(gexp(mkcomplex(gen_0, imag_i(tmp1)), prec), L), gsqrt(get_rootno(VCALL), prec)));
   if (e) tmp2 = gdiv(tmp2, gsqrt(mppi(prec), prec));
   return gerepileupto(ltop, gmul(tmp0, tmp2));
+}
+
+static GEN
+lfunhardylarge_pol(GEN pol, GEN s, GEN algo, long bitprec)
+{
+  pari_sp ltop = avma;
+  GEN LC = lfungetchars(pol), S = gen_1;
+  long i;
+  for (i = 1; i < lg(LC); i++)
+    S = gmul(S, lfunhardylarge_char(gel(LC, i), s, algo, bitprec));
+  return gerepileupto(ltop, S);
+}
+
+GEN
+lfunhardylarge(GEN CHI, GEN s, GEN algo, long bitprec)
+{
+  int t = lfungettype(CHI);
+  if (!t) return lfunhardylarge_char(CHI, s, algo, bitprec);
+  else if (t == 1) return lfunhardylarge_pol(CHI, s, algo, bitprec);
+  else pari_err_IMPL("lfunhardylarge for general L-functions");
+  return NULL; /*LCOV_EXCL_LINE*/
 }
 
 static GEN
@@ -1139,8 +1218,8 @@ static GEN
 lfunzeroslarge_i(GEN CHI, GEN range, GEN algo, long divz, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN T, Tmax, T0, w, num;
-  long tr = typ(range), s, prec = nbits2prec(bitprec);
+  GEN T, Tmax, T0, w, num, C;
+  long tr = typ(range), s, d, prec = nbits2prec(bitprec);
   if (!CHI) CHI = gen_0;
   if (is_real_t(tr)) { T = gen_0; Tmax = range; }
   else
@@ -1157,9 +1236,11 @@ lfunzeroslarge_i(GEN CHI, GEN range, GEN algo, long divz, long bitprec)
   T0 = T;
   if (!divz) divz = 8;
   num = divrs(Pi2n(1, prec), divz);
+  C = lfungetgap(CHI, &d, prec);
   while (gcmp(T, Tmax) < 0)
   {
-    GEN gap = gdiv(num, glog(gmax(gabs(gdiv(T, Pi2n(1, prec)), prec), gen_2), prec));
+    GEN e = glog(gmax(gabs(gdiv(T, Pi2n(1, prec)), prec), gen_2), prec), gap;
+    gap = gdiv(num, gadd(C, gmulsg(d, e)));
     T = gmin(gadd(T, gap), Tmax);
     if (s == gsigne(lfunhardylarge(CHI, T, algo, bitprec))) continue;
     listput0(w, zbrent(mkvec3(CHI, algo, stoi(bitprec)), wrap_lfunhardy, T0, T, prec), 0);
