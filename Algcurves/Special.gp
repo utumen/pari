@@ -152,3 +152,65 @@ CrvEll(C,P)=
 	E = ellinit([K[5]/K[7],-K[4]/K[7],-K[3]*K[6]/K[7]^2,K[2]*K[6]/K[7]^2,-K[1]*K[6]^2/K[7]^3]);
 	[E,-K[6]/K[7]*[X,Y]];
 }
+
+CrvHyperell_sub(b,u,v,n,vars)=
+{
+	\\ TODO char 2
+	my(x,y,z,t,a,c,uB,vB,m,o,M,ui,uv,K,A,B,C,D,R,S);
+	[x,y,z,t,a] = vars;
+	d = poldegree(b[3],a);
+	b = b[1];
+	e = ceil(3*(n+1)/d)+1;
+	uB = BranchEval(u,b,2,x,y);
+	vB = BranchEval(v,b,2,x,y);
+	m = 0;
+	if((o = valuation(uB,t)) < 0,
+		m += (n+1)*o
+	);
+	if((o = valuation(vB,t)) < 0,
+    m += 2*o
+  );
+	e = ceil(3*(n+1)/d)+1-m;
+	uB = BranchEval(u,b,e,x,y);
+  vB = BranchEval(v,b,e,x,y);
+	M = matrix(d*e,3*n+3);
+	ui = 1;
+	for(i=0,n,
+		uv = ui;
+		for(k=0,e-1,c = liftpol(polcoef(uv,m+k-1,t));for(l=0,d-1,M[d*k+l+1,1+i]=polcoef(c,l,a)));
+		uv *= vB;
+		for(k=0,e-1,c = liftpol(polcoef(uv,m+k-1,t));for(l=0,d-1,M[d*k+l+1,n+2+i]=polcoef(c,l,a)));
+		uv *= vB;
+		for(k=0,e-1,c = liftpol(polcoef(uv,m+k-1,t));for(l=0,d-1,M[d*k+l+1,2*n+3+i]=polcoef(c,l,a)));
+		ui *= uB
+	);
+	K = matker(M)[,1];
+	C = Polrev(K[1..n+1],x);
+	B = Polrev(K[n+2..2*n+2],x);
+	A = Polrev(K[2*n+3..3*n+3],x);
+	if(A==0,return(0));
+	D = B^2-4*A*C;
+	if(D==0,return(0));
+	S = factor(D); \\ TODO sqfree
+	S[,2] = apply(x->x\2,S[,2]);
+	S = factorback(S);
+	R = D/S^2;
+	A = subst(A,x,u);
+	B = subst(B,x,u);
+	S = subst(S,x,u);
+	v = (2*A*v+B)/S;
+	[R,[u,v]];
+}
+
+CrvHyperell(C)=
+{
+	my(F,B,W,u,res);
+	\\ TODO test hyperell
+	F = C[1][1];
+	B = C[4][1][2][1]; \\ TODO choose branch
+	W = C[7][1];
+	u = W[2]/W[1]; \\ TODO filter by order
+	res = CrvHyperell_sub(B,u,x,poldegree(F,y),C[3]);
+	if(res,return(res));
+	CrvHyperell_sub(B,u,y,poldegree(F,x),C[3]);
+}
