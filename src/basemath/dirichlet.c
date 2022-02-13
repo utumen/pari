@@ -825,7 +825,7 @@ gmulvecsqlv(GEN Q, GEN V)
 {
   long lq = lg(Q), i;
   GEN W = cgetg(lq, t_VEC);
-  for (i = 1; i < lq; i++) gel(W, i) = gmul(gel(Q, i), V);
+  for (i = 1; i < lq; i++) gel(W, i) = gmulvec(gel(Q, i), V);
   return W;
 }
 
@@ -869,9 +869,9 @@ _parsumprimeWfunvecboth_worker(GEN gk, GEN s, GEN W1, GEN W2, GEN f, GEN Nsqprec
     else { if (zks) u = gpow(gp, s, prec0); }
     if (zks)
     {
-      S1 = gadd(S1, gmul(gel(W1, N / p), gmul(ks, u)));
+      S1 = gadd(S1, gmulvec(gel(W1, N / p), gmul(ks, u)));
       if (fl)
-        S2 = gadd(S2, gdiv(gmul(ksinv, gel(W2, N / p)), gmulsg(p, gconj(u))));
+        S2 = gadd(S2, gdiv(gmulvec(ksinv, gel(W2, N / p)), gmulsg(p, gconj(u))));
     }
     precp = p;
     if ((p & 0x1ff) == 1)

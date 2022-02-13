@@ -20,6 +20,13 @@ Prototype: GGGGGG
 Help: _parsumprimeWfunboth_worker(gk,s,W1,W2,f,Nsqprec): auxiliary
 Doc: auxiliary
 
+Function: _parsumprimeWfunvecboth_worker
+Section: number_theoretical
+C-Name: _parsumprimeWfunvecboth_worker
+Prototype: GGGGGG
+Help: _parsumprimeWfunvecboth_worker(gk,s,W1,W2,f,Nsqprec): auxiliary
+Doc: auxiliary
+
 Function: _parsqfboth_worker
 Section: number_theoretical
 C-Name: _parsqfboth_worker
