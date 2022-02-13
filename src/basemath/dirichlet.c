@@ -768,16 +768,28 @@ dirpowerssum(ulong N, GEN s, long prec)
 static GEN
 mycharvecinit(GEN f, long prec)
 {
-  GEN L;
+  GEN L, R;
   long tf, m, i;
   if (!f) return f;
   tf = typ(f); if (tf == t_CLOSURE) return f;
-  if (tf == t_VEC || (lf == lg(f)) > 1 && typ(gel(f, 1)) == t_INFINITY)
+  if (tf != t_VEC || (lf = lg(f)) <= 2 || typ(gel(f, 1)) != t_INFINITY)
+    pari_err_TYPE("mycharvecinit", f);
+  L = cgetg(lf - 1, t_VEC);
+  for (i = 1; i < lf - 1; i++)
+    gel(L, i) = lfuncreate(gel(f, i + 1));
+  m = 0;
+  for (i = 1; i < lf - 1; i++)
+    m = clcm(m, itos(ldata_get_conductor(gel(L, i))));
+  for (i = 1; i < lf - 1; i++)
+    gel(L, i) = lfunan(gel(L, i), m, prec);
+  R = cgetg(m + 1, t_VEC);
+  for (j = 1; j <= m; j++)
   {
-    L = cgetg(lf - 1, t_VEC);
-    for (i = 1; i < lf - 1; i++)
-  L = lfuncreate(f); m = itos(ldata_get_conductor(L));
-  return lfunan(L, m, prec);
+    GEN tmp = cgetg(lf - 1, t_VEC);
+    for (i = 1; i < lf - 1; i++) gel(tmp, i) = gmael(L, i, j);
+    gel(R, j) = tmp;
+  }
+  return R;
 }
 
 GEN
