@@ -263,6 +263,8 @@ FonOC(C,f)=
 	F * (DO/Df);
 }
 
+FnNormalise(f,F,x,t)=subst(lift(Mod(subst(f,x,t),subst(F,x,t))),t,x); \\ put in K(x)[y]
+
 FnDiv(C,f,aff)=
 {
 	my(p,x,y,z,t,a,SB,Of,Df,Nf,R,fa,D,U,BU,b,v,P,DNf);
@@ -270,7 +272,7 @@ FnDiv(C,f,aff)=
 	[x,y,z,t,a] = C[3];
 	SB = C[4];
 	nSB=#SB;
-	f = subst(lift(Mod(subst(f,x,t),subst(C[1][1],x,t))),t,x); \\ put in K(x)[y]
+	f = FnNormalise(f,C[1][1],x,t);
 	Of = FonOC(C,f);
 	Df = denominator(content(Of,x));
 	if(p, Df = Mod(Df,p));
