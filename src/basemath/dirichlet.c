@@ -769,7 +769,7 @@ static GEN
 mycharvecinit(GEN f, long prec)
 {
   GEN L, R;
-  long tf, m, i;
+  long tf, m, i, lf = 0, j;
   if (!f) return f;
   tf = typ(f); if (tf == t_CLOSURE) return f;
   if (tf != t_VEC || (lf = lg(f)) <= 2 || typ(gel(f, 1)) != t_INFINITY)
@@ -777,7 +777,7 @@ mycharvecinit(GEN f, long prec)
   L = cgetg(lf - 1, t_VEC);
   for (i = 1; i < lf - 1; i++)
     gel(L, i) = lfuncreate(gel(f, i + 1));
-  m = 0;
+  m = 1;
   for (i = 1; i < lf - 1; i++)
     m = clcm(m, itos(ldata_get_conductor(gel(L, i))));
   for (i = 1; i < lf - 1; i++)
@@ -790,6 +790,43 @@ mycharvecinit(GEN f, long prec)
     gel(R, j) = tmp;
   }
   return R;
+}
+
+static GEN
+ginvvec(GEN V)
+{
+  long lv = lg(V), i;
+  GEN W = cgetg(lv, t_VEC);
+  for (i = 1; i < lv; i++) gel(W, i) = ginv(gel(V, i));
+  return W;
+}
+
+static GEN
+gmulvec(GEN V1, GEN V2)
+{
+  long lv = lg(V1), i;
+  GEN W = cgetg(lv, t_VEC);
+  if (lg(V2) != lv) pari_err_TYPE("gmulvec", V2);
+  for (i = 1; i < lv; i++) gel(W, i) = gmul(gel(V1, i), gel(V2, i));
+  return W;
+}
+
+static GEN
+gsqrvec(GEN V)
+{
+  long lv = lg(V), i;
+  GEN W = cgetg(lv, t_VEC);
+  for (i = 1; i < lv; i++) gel(W, i) = gsqr(gel(V, i));
+  return W;
+}
+
+static GEN
+gmulvecsqlv(GEN Q, GEN V)
+{
+  long lq = lg(Q), i;
+  GEN W = cgetg(lq, t_VEC);
+  for (i = 1; i < lq; i++) gel(W, i) = gmul(gel(Q, i), V);
+  return W;
 }
 
 GEN
@@ -815,12 +852,7 @@ _parsumprimeWfunvecboth_worker(GEN gk, GEN s, GEN W1, GEN W2, GEN f, GEN Nsqprec
     GEN u = gen_0, ks = f ? mycall(f, p, prec1) : unvec, ksinv = gen_0;
     long zks = !gequal0(ks);
     gp[2] = p;
-    if (zks && fl)
-    {
-      long i;
-      ksinv = cgetg(lv + 1, t_VEC);
-      for (i = 1; i <= lv; i++) gel(ksinv, i) = ginv(gel(ks, i));
-    }
+    if (zks && fl) ksinv = ginvvec(ks);
     if (needlog)
     {
       if (!logp)
@@ -883,11 +915,17 @@ dirpowerssumfunvec(GEN f, ulong N, GEN s, long both, long par, long prec)
   GEN S1, S2, RES, Z1, Z2 = gen_0, logp;
   long gp[] = {evaltyp(t_INT)|_evallg(3), evalsigne(1)|evallgefint(3),0};
   ulong a, b, c, e, q, n, sq, fl;
-  long prec0, prec1, needlog;
-
-  f = mycharinit(f, prec);
+  long prec0, prec1, needlog, lv = 0;
+  GEN unvec = gen_0, re0 = gen_0, re1 = gen_0, tmp2;
+  
+  f = mycharvecinit(f, prec);
+  if (f)
+  {
+    tmp2 = mycall(f, 2, prec + EXTRAPRECWORD);
+    lv = lg(tmp2) - 1; unvec = const_vec(lv, gen_1);
+  }
+  if (N <= 0) return f ? zerovec(lv) : gen_0;
   fl = both && gcmp(real_i(s), gneg(ghalf));
-  if (!N) return gen_0;
   if (f && N < 49)
     return gerepilecopy(av, smalldirpowerssumfunvec(f, N, s, fl, prec));
   if (!f && N < 10000UL)
@@ -903,21 +941,21 @@ dirpowerssumfunvec(GEN f, ulong N, GEN s, long both, long par, long prec)
   s = gprec_w(s, prec0);
   needlog = get_needlog(s);
   if (needlog == 1) prec1 = powcx_prec(log2((double)N), s, prec);
-  gel(V1,1) = gel(W1,1) = gel(Q1,1) = gen_1;
-  if (fl) { gel(V2,1) = gel(W2,1) = gel(QN,1) = gen_1; }
+  gel(V1,1) = gel(W1,1) = gel(Q1,1) = unvec;
+  if (fl) { gel(V2,1) = gel(W2,1) = gel(QN,1) = unvec; }
   c2 = gpow(gen_2, s, prec0); c2N = ginv(gmul2n(gconj(c2), 1));
   if (f)
   {
-    GEN tmp = mycall(f, 2, prec);
-    c2 = gmul(c2, tmp); c2N = gmul(c2N, gconj(tmp));
+    c2 = gmul(c2, tmp2); c2N = gmul(c2N, gconj(tmp2));
+    re0 = real_0(prec0); re1 = real_1(prec0);
   }
   gel(V1,2) = c2; /* f(2) 2^s */
-  gel(W1,2) = Qtor(gaddgs(c2, 1), prec0);
-  gel(Q1,2) = Qtor(gaddgs(gsqr(c2), 1), prec0);
+  gel(W1,2) = gmul(re1, gadd(c2, unvec));
+  gel(Q1,2) = gmul(re1, gadd(gsqrvec(c2), unvec));
   if (fl)
   {
-    gel(V2,2) = c2N; gel(W2,2) = Qtor(gaddgs(c2N, 1), prec0);
-    gel(QN,2) = Qtor(gaddgs(gsqr(c2N), 1), prec0);
+    gel(V2,2) = c2N; gel(W2,2) = gmul(re1, gadd(c2N, unvec));
+    gel(QN,2) = gmul(re1, gadd(gsqrvec(c2N), unvec));
   }
   logp = NULL;
   for (n = 3; n <= sq; n++)
@@ -942,35 +980,35 @@ dirpowerssumfunvec(GEN f, ulong N, GEN s, long both, long par, long prec)
       else { if (zks) u1 = gpow(gp, s, prec0); }
       if (zks)
       {
-        if(fl) u2 = ginv(gmulsg(n, gmul(ks, gconj(u1))));
+        if(fl) u2 = gmul(ginvvec(ks), ginv(gmulsg(n, gconj(u1))));
         u1 = gmul(ks, u1); /* f(n) n^s */
       }
     }
     else
     {
-      u1 = gmul(c2, gel(V1, n >> 1));
-      if (fl) u2 = gmul(c2N, gel(V2, n >> 1));
+      u1 = gmulvec(c2, gel(V1, n >> 1));
+      if (fl) u2 = gmulvec(c2N, gel(V2, n >> 1));
     }
     gel(V1,n) = u1; /* f(n) n^s */
     gel(W1,n) = gadd(gel(W1,n-1), gel(V1,n));       /* = sum_{i<=n} f(i)i^s */
-    gel(Q1,n) = gadd(gel(Q1,n-1), gsqr(gel(V1,n))); /* = sum_{i<=n} f(i^2)i^2s */
+    gel(Q1,n) = gadd(gel(Q1,n-1), gsqrvec(gel(V1,n))); /* = sum_{i<=n} f(i^2)i^2s */
     if (fl)
     {
       gel(V2,n) = u2;
       gel(W2,n) = gadd(gel(W2,n-1), gel(V2,n));
-      gel(QN,n) = gadd(gel(QN,n-1), gsqr(gel(V2,n)));
+      gel(QN,n) = gadd(gel(QN,n-1), gsqrvec(gel(V2,n)));
     }
   }
-  Q2 = RgV_Rg_mul(Q1, gel(V1,2));
-  Q3 = RgV_Rg_mul(Q1, gel(V1,3));
-  Q6 = RgV_Rg_mul(Q1, gel(V1,6));
+  Q2 = gmulvecsqlv(Q1, gel(V1,2));
+  Q3 = gmulvecsqlv(Q1, gel(V1,3));
+  Q6 = gmulvecsqlv(Q1, gel(V1,6));
   if (fl)
   {
-    Q2N = RgV_Rg_mul(QN, gel(V2,2));
-    Q3N = RgV_Rg_mul(QN, gel(V2,3));
-    Q6N = RgV_Rg_mul(QN, gel(V2,6));
+    Q2N = gmulvecsqlv(QN, gel(V2,2));
+    Q3N = gmulvecsqlv(QN, gel(V2,3));
+    Q6N = gmulvecsqlv(QN, gel(V2,6));
   }
-  S1 = S2 = real_0(prec0); RES = mkvec2(S1, S2);
+  S1 = const_vec(lv, re0); S2 = const_vec(lv, re0); RES = mkvec2(S1, S2);
   {
     GEN fspec = f ? f : gen_0;
     long m = mt_nbthreads();
@@ -992,19 +1030,19 @@ dirpowerssumfunvec(GEN f, ulong N, GEN s, long both, long par, long prec)
   Z1 = cgetg(sq+1, t_VEC);
   /* a,b,c,e = sqrt(q), sqrt(q/2), sqrt(q/3), sqrt(q/6)
    * Z[q] = Q[a] + 2^s Q[b] + 3^s Q[c] + 6^s Q[e], with Q[0] = 0 */
-  gel(Z1, 1) = gen_1;
+  gel(Z1, 1) = unvec;
   gel(Z1, 2) = gel(W1, 2);
   gel(Z1, 3) = gel(W1, 3);
-  gel(Z1, 4) = gel(Z1, 5) = gel(W1,4);
-  gel(Z1, 6) = gel(Z1, 7) = gadd(gel(W1,4), gel(V1,6));
+  gel(Z1, 4) = gel(Z1, 5) = gel(W1, 4);
+  gel(Z1, 6) = gel(Z1, 7) = gadd(gel(W1, 4), gel(V1, 6));
   if (fl)
   {
     Z2 = cgetg(sq+1, t_VEC);
-    gel(Z2, 1) = gen_1;
+    gel(Z2, 1) = unvec;
     gel(Z2, 2) = gel(W2, 2);
     gel(Z2, 3) = gel(W2, 3);
-    gel(Z2, 4) = gel(Z2, 5) = gel(W2,4);
-    gel(Z2, 6) = gel(Z2, 7) = gadd(gel(W2,4), gel(V2,6));
+    gel(Z2, 4) = gel(Z2, 5) = gel(W2, 4);
+    gel(Z2, 6) = gel(Z2, 7) = gadd(gel(W2, 4), gel(V2, 6));
   }
   a = 2; b = c = e = 1;
   for (q = 8; q <= sq; q++)
@@ -1047,7 +1085,6 @@ dirpowerssumvec0(GEN N, GEN s, GEN f, long both, long par, long prec)
   pari_sp av = avma;
   GEN R;
   if (typ(N) != t_INT) pari_err_TYPE("dirpowerssum", N);
-  if (signe(N) <= 0) return both ? zerovec(2) : gen_0;
   R = dirpowerssumfunvec(f, itou(N), s, both, par, prec);
   return both ? R : gerepilecopy(av, gel(R, 1));
 }
