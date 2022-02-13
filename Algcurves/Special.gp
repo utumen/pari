@@ -1,3 +1,25 @@
+Pt2Branch(C,P)=
+{
+	my(f,F,p,x,y,z,t,a);
+	[f,F] = C[1];
+  p = C[2];
+  [x,y,z,t,a] = C[3];
+	if(type(P)=="t_VEC",
+    if(!PtIsOnCrv(F,P),
+      error("This point is not on this curve")
+    );
+    if(PtIsSing(F,P),
+      error("This point is singular, specify branch number instead")
+    );
+    if(#P==2,
+      P=[P[1],P[2],1]
+    );
+    BranchesAt(f,F,p,P,a,t)[1];
+  ,
+    C[5][P][3]
+  );
+}
+
 CrvRatAux(f,N,D,x,y,t)=
 {
 	my(n,g,L,u,m,R,L1,u1,R1,L2,u2,R2,L3,u3,R3,A,B,e,a,b);
@@ -79,11 +101,13 @@ FnsBranchMatRat(F,B,e,x,y)=
 	A = B[3];
 	a = variable(A);
 	d = poldegree(A);
-	F = substvec(F,[x,y],BranchExpand(B[1],e));
+	\\F = substvec(F,[x,y],BranchExpand(B[1],e));
+	F = BranchEval(F,B[1],e,x,y);
 	t = variable(F);
 	n = #F;
-	m = vecmin(apply(f->valuation(f,t),F));
-	M = vecmin(apply(f->serprec(f,t),F));
+	m = valuation(F,t);
+	M = serprec(F,t);
+	if(M==+oo,M=e+m);
 	S = matrix((M-m)*d,n);
 	for(j=1,n,
 		for(i=m,M-1,
@@ -98,12 +122,12 @@ FnsBranchMatRat(F,B,e,x,y)=
 
 FnsBranchMat(F,B,e,x,y)=
 {
-  my(A,t,n,m,M,S);
+  my(t,n,m,M,S);
   F = substvec(F,[x,y],BranchExpand(B[1],e));
   t = variable(F);
   n = #F;
-  m = vecmin(apply(f->valuation(f,t),F));
-  M = vecmin(apply(f->serprec(f,t),F));
+	m = valuation(F,t);
+  M = serprec(F,t);
   S = matrix((M-m),n);
   for(j=1,n,
     for(i=m,M-1,
@@ -113,30 +137,38 @@ FnsBranchMat(F,B,e,x,y)=
   S;
 }
 
+DiffsBranchMat(W,den,B,e,x,y)=
+{
+  my(k=1,b,D,t,n,m,M,S);
+	while(1,
+		b = BranchExpand(B[1],e);
+		D = substvec(den,[x,y],b);
+		if(D,break);
+		e += k;
+		k += 1;
+	);
+  W = substvec(W,[x,y],b)*deriv(b[1])/D;
+  t = variable(W);
+  n = #W;
+  m = valuation(W,t);
+  M = serprec(W,t);
+  S = matrix((M-m),n);
+  for(j=1,n,
+    for(i=m,M-1,
+       S[i-m+1,j] = polcoef(W[j],i)
+    )
+  );
+  S;
+}
 
 CrvEll(C,P)=
 {
-	my(f,F,p,x,y,z,t,a,B);
-	[f,F] = C[1];
-	p = C[2];
-	[x,y,z,t,a] = C[3];
+	my(x,y,B,L,LB,X,Y,e,K,E);
+	[x,y] = C[3][1..2];
 	if(C[6]!=1,
 			error("This curve does not have genus 1")
 	);
-	if(type(P)=="t_VEC",
-		if(!PtIsOnCrv(F,P),
-			error("This point is not on this curve")
-		);
-		if(PtIsSing(F,P),
-			error("This point is singular, specify branch number instead")
-		);
-		if(#P==2,
-			P=[P[1],P[2],1]
-		);
-		B = BranchesAt(f,F,p,P,a,t)[1];
-	,
-		B = C[5][P][3]
-	);
+	B = Pt2Branch(C,P);
 	L = RiemannRoch(C,[P,3]);
 	LB = substvec(L,[x,y],BranchExpand(B[1],2));
 	X = L[select(f->valuation(f,t)==-2,LB,1)[1]];
@@ -151,6 +183,36 @@ CrvEll(C,P)=
 	K = K[,1];
 	E = ellinit([K[5]/K[7],-K[4]/K[7],-K[3]*K[6]/K[7]^2,K[2]*K[6]/K[7]^2,-K[1]*K[6]^2/K[7]^3]);
 	[E,-K[6]/K[7]*[X,Y]];
+}
+
+FnsRel(L,F,B,vars)=
+{
+	my([x,y,z,t,a]=vars,n=#L,e,M,K,N,m);
+	e = n+2;
+	while(1,
+		M = FnsBranchMatRat(L,B,e,x,y);
+    K = matker(M);
+		N = FnNormalise(L*K,F,x,t);
+		m = #select(s->s,N);
+		if(m==0,return(K));
+		e += m+1;
+	);
+}
+
+CrvIsHyperell(C)=
+{
+	my(W=C[7][1],g,W2,g2,k=1,K);
+	g = C[6];
+	g2 = (g*(g+1))/2;
+	W2 = vector(g2);
+	for(i=1,g,
+		for(j=1,i,
+			W2[k] = W[i]*W[j];
+			k++
+		)
+	);
+	K = FnsRel(W2,C[1][1],C[4][1][2][1],C[3]);
+	g2-#K == 2*g-1;
 }
 
 CrvHyperell_sub(b,u,v,n,vars)=
@@ -202,14 +264,46 @@ CrvHyperell_sub(b,u,v,n,vars)=
 	[R,[u,v]];
 }
 
-CrvHyperell(C)=
+CrvHyperell(C,P=0)=
 {
-	my(F,B,W,u,res);
-	\\ TODO test hyperell
+	my(g=C[6],F=C[1][1],B,W=C[7],u,res,e,M,m,K2,K1);
+	if(g<=1,error("Genus too low:",g));
+	if(CrvIsHyperell(C)==0,return(0));
 	F = C[1][1];
-	B = C[4][1][2][1]; \\ TODO choose branch
-	W = C[7][1];
-	u = W[2]/W[1]; \\ TODO filter by order
+	B = if(P,Pt2Branch(C,P),C[4][1][2][1]);
+	if(g==2,
+		u = W[1][2]/W[1][1];
+	,
+	  if(poldegree(B[3])>1,
+		  error("Please supply a rational point")
+		);
+		e = 2*g;
+		while(1,
+			M = DiffsBranchMat(W[1],W[2],B,e,x,y);
+			m = #M~;
+			if(m>2*g-2,break);
+			e += 2*g-m;
+		);
+		e = g-2;
+		while(1,
+			K2 = matker(M[1..e,]);
+			m = #K2;
+			if(m==2,break);
+			e += m-2;
+		);
+		e++;
+		while(1,
+      K1 = matker(M[1..e,]);
+      m = #K1;
+      if(m==1,break);
+      e += m-1;
+    );
+		W = W[1];
+		K1 = K1[,1];
+		K = matconcat([K1,K2[,1]]);
+		u = if(matrank(K)==1,(W*K1)/(W*K2[,2]),(W*K1)/(W*K2[,1]));
+	breakpoint();
+	);
 	res = CrvHyperell_sub(B,u,x,poldegree(F,y),C[3]);
 	if(res,return(res));
 	CrvHyperell_sub(B,u,y,poldegree(F,x),C[3]);

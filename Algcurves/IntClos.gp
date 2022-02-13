@@ -5,8 +5,8 @@ PolarBranchMat(L,den,b,m,x,y,t,a)=
     be = BranchExpand(b[1],p);
     Le = subst(subst(L,x,be[1]),y,be[2])*(1/subst(den,x,be[1]));
     pe = serprec(Le,t);
-    if(pe>=m,break);
-    p += m-pe;
+    if(pe>m,break); \\ TODO should be pe>=m, BUG #2358
+    p += m-pe+1; \\ TODO should be m-pe (same bug)
   );
   Le = apply(s->s+O(t^m),Le); \\ In case some are exact, sercoef would fail
   p = vecmin(apply(l->valuation(l,t),Le)); \\ t^p + ... + O(t^m) -> m-p coeffs
