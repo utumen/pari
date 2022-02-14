@@ -773,10 +773,13 @@ mycharvecinit(GEN f, long prec)
   if (!f) return f;
   tf = typ(f); if (tf == t_CLOSURE) return f;
   if (tf != t_VEC || (lf = lg(f)) <= 2 || typ(gel(f, 1)) != t_INFINITY)
-    pari_err_TYPE("mycharvecinit", f);
-  L = cgetg(lf - 1, t_VEC);
-  for (i = 1; i < lf - 1; i++)
-    gel(L, i) = lfuncreate(gel(f, i + 1));
+  { L = mkvec(lfuncreate(f)); lf = 3; }
+  else
+  {
+    L = cgetg(lf - 1, t_VEC);
+    for (i = 1; i < lf - 1; i++)
+      gel(L, i) = lfuncreate(gel(f, i + 1));
+  }
   m = 1;
   for (i = 1; i < lf - 1; i++)
     m = clcm(m, itos(ldata_get_conductor(gel(L, i))));
@@ -795,8 +798,10 @@ mycharvecinit(GEN f, long prec)
 static GEN
 ginvvec(GEN V)
 {
-  long lv = lg(V), i;
-  GEN W = cgetg(lv, t_VEC);
+  long lv, i;
+  GEN W;
+  if (typ(V) != t_VEC) return ginv(V);
+  lv = lg(V); W = cgetg(lv, t_VEC);
   for (i = 1; i < lv; i++) gel(W, i) = ginv(gel(V, i));
   return W;
 }
@@ -804,9 +809,12 @@ ginvvec(GEN V)
 static GEN
 gmulvec(GEN V1, GEN V2)
 {
-  long lv = lg(V1), i;
-  GEN W = cgetg(lv, t_VEC);
+  long lv, i;
+  GEN W;
+  if (typ(V1) != t_VEC) return gmul(V1, V2);
+  lv = lg(V1);
   if (lg(V2) != lv) pari_err_TYPE("gmulvec", V2);
+  W = cgetg(lv, t_VEC);
   for (i = 1; i < lv; i++) gel(W, i) = gmul(gel(V1, i), gel(V2, i));
   return W;
 }
@@ -814,8 +822,10 @@ gmulvec(GEN V1, GEN V2)
 static GEN
 gsqrvec(GEN V)
 {
-  long lv = lg(V), i;
-  GEN W = cgetg(lv, t_VEC);
+  long lv, i;
+  GEN W;
+  if (typ(V) != t_VEC) return gsqr(V);
+  lv = lg(V); W = cgetg(lv, t_VEC);
   for (i = 1; i < lv; i++) gel(W, i) = gsqr(gel(V, i));
   return W;
 }
@@ -823,8 +833,10 @@ gsqrvec(GEN V)
 static GEN
 gmulvecsqlv(GEN Q, GEN V)
 {
-  long lq = lg(Q), i;
-  GEN W = cgetg(lq, t_VEC);
+  long lq, i;
+  GEN W;
+  if (typ(V) != t_VEC) return RgV_Rg_mul(Q, V);
+  lq = lg(Q); W = cgetg(lq, t_VEC);
   for (i = 1; i < lq; i++) gel(W, i) = gmulvec(gel(Q, i), V);
   return W;
 }
@@ -850,13 +862,15 @@ _parsqfvecboth_worker(GEN gk, GEN vZ, GEN vVQ, GEN vV, GEN P, GEN Nsqstep)
 {
   pari_sp av2 = avma;
   GEN Z1 = gel(vZ, 1), Z2 = gel(vZ, 2), V1 = gel(vV, 1), V2 = gel(vV, 2);
-  long lvv = lg(gel(V1, 1)) - 1;
-  GEN VQ1 = gel(vVQ, 1), VQN, v, S1 = zerovec(lvv), S2 = zerovec(lvv);
+  GEN VQ1 = gel(vVQ, 1), VQN, v, S1, S2;
   GEN Q1 = gel(VQ1, 1), Q2 = gel(VQ1, 2), Q3 = gel(VQ1, 3), Q6 = gel(VQ1, 4);
   GEN QN = gen_0, Q2N = gen_0, Q3N = gen_0, Q6N = gen_0;
   long k = itos(gk), N = Nsqstep[1], sq = Nsqstep[2], step = Nsqstep[3];
-  long x1 = 1 + step * k, x2, j, lv, fl = !gcmp0(V2);
+  long x1 = 1 + step * k, x2, j, lv, fl = !gcmp0(V2), lvv = 0;
   ulong a, b, c, e, q;
+  if (typ(gel(V1, 1)) == t_VEC)
+  { lvv = lg(gel(V1, 1)) - 1; S1 = zerovec(lvv); S2 = zerovec(lvv); }
+  else { S1 = gen_0; S2 = gen_0; }
   if (fl)
   { VQN = gel(vVQ, 2); QN = gel(VQN, 1); Q2N = gel(VQN, 2);
     Q3N = gel(VQN, 3); Q6N = gel(VQN, 4); }
@@ -896,7 +910,7 @@ GEN
 _parsumprimeWfunvecboth_worker(GEN gk, GEN s, GEN W1, GEN W2, GEN f, GEN Nsqprec)
 {
   pari_sp av2;
-  GEN S1, S2 = gen_0, logp, unvec;
+  GEN S1, S2 = gen_0, logp;
   forprime_t T;
   long k = itou(gk), N = Nsqprec[1], sq = Nsqprec[2], precp;
   long STEP = Nsqprec[3], prec0 = Nsqprec[4], prec1 = Nsqprec[5], p;
@@ -904,15 +918,15 @@ _parsumprimeWfunvecboth_worker(GEN gk, GEN s, GEN W1, GEN W2, GEN f, GEN Nsqprec
   long needlog = get_needlog(s), fl = !gequal0(W2), lv;
 
   if (f && gequal0(f)) f = NULL;
-  lv = f ? lg(mycall(f, 1, prec1)) - 1 : 1;
-  unvec = const_vec(lv, gen_1);
+  lv = f ? lg(mycall(f, 1, prec1)) - 1 : 0;
   precp = 0; logp = NULL;
-  S1 = const_vec(lv, real_0(prec1)); if (fl) S2 = const_vec(lv, real_0(prec1));
+  if (f) { S1 = const_vec(lv, real_0(prec1)); if (fl) S2 = const_vec(lv, real_0(prec1)); }
+  else { S1 = real_0(prec1); if (fl) S2 = real_0(prec1); }
   u_forprime_init(&T, k * STEP + sq + 1, minss(N, (k + 1) * STEP + sq));
   av2 = avma;
   while ((p = u_forprime_next(&T)))
   {
-    GEN u = gen_0, ks = f ? mycall(f, p, prec1) : unvec, ksinv = gen_0;
+    GEN u = gen_0, ks = f ? mycall(f, p, prec1) : gen_1, ksinv = gen_1;
     long zks = !gequal0(ks);
     gp[2] = p;
     if (zks && fl) ksinv = ginvvec(ks);
@@ -979,7 +993,7 @@ dirpowerssumfunvec(GEN f, ulong N, GEN s, long both, long par, long prec)
   long gp[] = {evaltyp(t_INT)|_evallg(3), evalsigne(1)|evallgefint(3),0};
   ulong a, b, c, e, q, n, sq, fl;
   long prec0, prec1, needlog, lv = 0;
-  GEN unvec = gen_0, zervec = gen_0, re0 = gen_0, re1 = gen_0, tmp2;
+  GEN unvec, zervec, re0, re1, tmp2;
 
   f = mycharvecinit(f, prec);
   if (f)
@@ -988,6 +1002,7 @@ dirpowerssumfunvec(GEN f, ulong N, GEN s, long both, long par, long prec)
     lv = lg(tmp2) - 1; unvec = const_vec(lv, gen_1);
     zervec = const_vec(lv, gen_0);
   }
+  else { tmp2 = gen_1; unvec = gen_1; zervec = gen_0; }
   if (N <= 0) return f ? zerovec(lv) : gen_0;
   fl = both && gcmp(real_i(s), gneg(ghalf));
   if (f && N < 49)
@@ -998,8 +1013,7 @@ dirpowerssumfunvec(GEN f, ulong N, GEN s, long both, long par, long prec)
   V1 = cgetg(sq+1, t_VEC); W1 = cgetg(sq+1, t_VEC); Q1 = cgetg(sq+1, t_VEC);
   if (fl)
   {
-    V2 = cgetg(sq+1, t_VEC); W2 = cgetg(sq+1, t_VEC);
-    QN = cgetg(sq+1, t_VEC);
+    V2 = cgetg(sq+1, t_VEC); W2 = cgetg(sq+1, t_VEC); QN = cgetg(sq+1, t_VEC);
   }
   prec1 = prec0 = prec + EXTRAPRECWORD;
   s = gprec_w(s, prec0);
@@ -1008,11 +1022,9 @@ dirpowerssumfunvec(GEN f, ulong N, GEN s, long both, long par, long prec)
   gel(V1,1) = gel(W1,1) = gel(Q1,1) = unvec;
   if (fl) { gel(V2,1) = gel(W2,1) = gel(QN,1) = unvec; }
   c2 = gpow(gen_2, s, prec0); c2N = ginv(gmul2n(gconj(c2), 1));
+  re0 = real_0(prec0); re1 = real_1(prec0);
   if (f)
-  {
-    c2 = gmul(c2, tmp2); c2N = gmul(c2N, gconj(tmp2));
-    re0 = real_0(prec0); re1 = real_1(prec0);
-  }
+  { c2 = gmul(c2, tmp2); c2N = gmul(c2N, gconj(tmp2)); }
   gel(V1,2) = c2; /* f(2) 2^s */
   gel(W1,2) = gmul(re1, gadd(c2, unvec));
   gel(Q1,2) = gmul(re1, gadd(gsqrvec(c2), unvec));
@@ -1072,7 +1084,9 @@ dirpowerssumfunvec(GEN f, ulong N, GEN s, long both, long par, long prec)
     Q3N = gmulvecsqlv(QN, gel(V2,3));
     Q6N = gmulvecsqlv(QN, gel(V2,6));
   }
-  S1 = const_vec(lv, re0); S2 = const_vec(lv, re0); RES = mkvec2(S1, S2);
+  if (f) { S1 = const_vec(lv, re0); S2 = const_vec(lv, re0); }
+  else { S1 = re0; S2 = re0; }
+  RES = mkvec2(S1, S2);
   {
     GEN fspec = f ? f : gen_0;
     long m = mt_nbthreads();
