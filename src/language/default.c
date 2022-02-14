@@ -651,6 +651,13 @@ sd_TeXstyle(const char *v, long flag)
 }
 
 GEN
+sd_mpi_delay(const char *v, long flag)
+{
+  mt_broadcast(snm_closure(is_entry("default"),
+			   mkvec2(strtoGENstr("mpi_delay"), strtoGENstr(v))));
+}
+
+GEN
 sd_nbthreads(const char *v, long flag)
 { return sd_ulong(v,flag,"nbthreads",&pari_mt_nbthreads, 1,LONG_MAX,NULL); }
 
