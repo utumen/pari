@@ -766,17 +766,17 @@ dirpowerssum(ulong N, GEN s, long prec)
 /* mycall(f,n) now gives vector of values */
 
 static GEN
-mycharvecinit(GEN f, long prec)
+mycharvecinit(GEN f, long *ptisscal, long prec)
 {
   GEN L, R;
   long tf, m, i, lf = 0, j;
-  if (!f) return f;
-  tf = typ(f); if (tf == t_CLOSURE) return f;
+  if (!f) { *ptisscal = 1; return f; }
+  tf = typ(f); if (tf == t_CLOSURE) { *ptisscal = -1; return f; }
   if (tf != t_VEC || (lf = lg(f)) <= 2 || typ(gel(f, 1)) != t_INFINITY)
-  { L = mkvec(lfuncreate(f)); lf = 3; }
+  { L = mkvec(lfuncreate(f)); lf = 3; *ptisscal = 1; }
   else
   {
-    L = cgetg(lf - 1, t_VEC);
+    *ptisscal = 0; L = cgetg(lf - 1, t_VEC);
     for (i = 1; i < lf - 1; i++)
       gel(L, i) = lfuncreate(gel(f, i + 1));
   }
@@ -982,6 +982,21 @@ smalldirpowerssumfunvec(GEN f, ulong N, GEN s, long fl, long prec)
   else return mkvec2(tmp, tmp);
 }
 
+static GEN
+getscal(GEN V, long isscal)
+{
+  long lv;
+  if (isscal != 1) return V;
+  lv = lg(V);
+  switch (lv)
+  {
+    case 2: return gel(V, 1);
+    case 3: return mkvec2(gmael(V, 1, 1), gmael(V, 2, 1));
+    default: pari_err_TYPE("getscal", V);
+  }
+  return NULL; /*LCOV_EXCL_LINE*/
+}
+
 GEN
 dirpowerssumfunvec(GEN f, ulong N, GEN s, long both, long par, long prec)
 {
@@ -992,10 +1007,10 @@ dirpowerssumfunvec(GEN f, ulong N, GEN s, long both, long par, long prec)
   GEN S1, S2, RES, Z1, Z2 = gen_0, logp;
   long gp[] = {evaltyp(t_INT)|_evallg(3), evalsigne(1)|evallgefint(3),0};
   ulong a, b, c, e, q, n, sq, fl;
-  long prec0, prec1, needlog, lv = 0;
+  long prec0, prec1, needlog, lv = 0, isscal;
   GEN unvec, zervec, re0, re1, tmp2;
 
-  f = mycharvecinit(f, prec);
+  f = mycharvecinit(f, &isscal, prec);
   if (f)
   {
     tmp2 = mycall(f, 2, prec + EXTRAPRECWORD);
@@ -1006,7 +1021,7 @@ dirpowerssumfunvec(GEN f, ulong N, GEN s, long both, long par, long prec)
   if (N <= 0) return f ? zerovec(lv) : gen_0;
   fl = both && gcmp(real_i(s), gneg(ghalf));
   if (f && N < 49)
-    return gerepilecopy(av, smalldirpowerssumfunvec(f, N, s, fl, prec));
+    return gerepilecopy(av, getscal(smalldirpowerssumfunvec(f, N, s, fl, prec), isscal));
   if (!f && N < 10000UL)
     return gerepilecopy(av, smalldirpowerssum(N, s, fl, prec));
   sq = usqrt(N);
@@ -1154,7 +1169,7 @@ dirpowerssumfunvec(GEN f, ulong N, GEN s, long both, long par, long prec)
     }
   }
   if (!fl) gel(RES, 2) = gel(RES, 1);
-  return gerepilecopy(av, RES);
+  return gerepilecopy(av, getscal(RES, isscal));
 }
 
 GEN
