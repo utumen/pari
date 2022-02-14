@@ -829,6 +829,69 @@ gmulvecsqlv(GEN Q, GEN V)
   return W;
 }
 
+/* P = prime divisors of (squarefree) n, V[i] = i^s for i <= sq.
+ * Return NULL if n is not sq-smooth, else f(n)n^s */
+static GEN
+smallfactvec(ulong n, GEN P, ulong sq, GEN V)
+{
+  long i, l;
+  ulong p, m, o;
+  GEN c;
+  if (n <= sq) return gel(V,n);
+  l = lg(P); m = p = uel(P, l-1); if (p > sq) return NULL;
+  for (i = l-2; i > 1; i--, m = o) { p = uel(P,i); o = m*p; if (o > sq) break; }
+  c = gel(V,m); n /= m; /* m <= sq, o = m * p > sq */
+  if (n > sq) { c = gmulvec(c, gel(V,p)); n /= p; }
+  return gmulvec(c, gel(V,n));
+}
+
+GEN
+_parsqfvecboth_worker(GEN gk, GEN vZ, GEN vVQ, GEN vV, GEN P, GEN Nsqstep)
+{
+  pari_sp av2 = avma;
+  GEN Z1 = gel(vZ, 1), Z2 = gel(vZ, 2), V1 = gel(vV, 1), V2 = gel(vV, 2);
+  long lvv = lg(gel(V1, 1)) - 1;
+  GEN VQ1 = gel(vVQ, 1), VQN, v, S1 = zerovec(lvv), S2 = zerovec(lvv);
+  GEN Q1 = gel(VQ1, 1), Q2 = gel(VQ1, 2), Q3 = gel(VQ1, 3), Q6 = gel(VQ1, 4);
+  GEN QN = gen_0, Q2N = gen_0, Q3N = gen_0, Q6N = gen_0;
+  long k = itos(gk), N = Nsqstep[1], sq = Nsqstep[2], step = Nsqstep[3];
+  long x1 = 1 + step * k, x2, j, lv, fl = !gcmp0(V2);
+  ulong a, b, c, e, q;
+  if (fl)
+  { VQN = gel(vVQ, 2); QN = gel(VQN, 1); Q2N = gel(VQN, 2);
+    Q3N = gel(VQN, 3); Q6N = gel(VQN, 4); }
+  /* beware overflow, fuse last two bins (avoid a tiny remainder) */
+  x2 = (N >= 2*step && N - 2*step >= x1)? x1 - 1 + step: N;
+  v = vecfactorsquarefreeu_coprime(x1, x2, P);
+  lv = lg(v);
+  for (j = 1; j < lv; j++)
+    if (gel(v,j))
+    {
+      ulong d = x1 - 1 + j; /* squarefree, coprime to 6 */
+      GEN t1 = smallfactvec(d, gel(v,j), sq, V1), t2 = gen_0, u1, u2 = gen_0;
+      /* = d^s */
+      if (!t1 || gequal0(t1)) continue;
+      if (fl) t2 = ginvvec(gmulsg(d, gconj(t1)));
+      /* S += d^s * Z[q] */
+      q = N / d;
+      if (q == 1)
+      {
+        S1 = gadd(S1, t1); if (fl) S2 = gadd(S2, t2);
+        continue;
+      }
+      if (q <= sq) { u1 = gel(Z1, q); if (fl) u2 = gel(Z2, q); }
+      else
+      {
+        a = usqrt(q); b = usqrt(q / 2); c = usqrt(q / 3); e = usqrt(q / 6);
+        u1 = gadd(gadd(gel(Q1,a), gel(Q2,b)), gadd(gel(Q3,c), gel(Q6,e)));
+        if (fl)
+          u2 = gadd(gadd(gel(QN,a), gel(Q2N,b)), gadd(gel(Q3N,c), gel(Q6N,e)));
+      }
+      S1 = gadd(S1, gmulvec(t1, u1)); if (fl) S2 = gadd(S2, gmulvec(t2, u2));
+    }
+  return gerepilecopy(av2, mkvec2(S1, S2));
+}
+
 GEN
 _parsumprimeWfunvecboth_worker(GEN gk, GEN s, GEN W1, GEN W2, GEN f, GEN Nsqprec)
 {
@@ -916,13 +979,14 @@ dirpowerssumfunvec(GEN f, ulong N, GEN s, long both, long par, long prec)
   long gp[] = {evaltyp(t_INT)|_evallg(3), evalsigne(1)|evallgefint(3),0};
   ulong a, b, c, e, q, n, sq, fl;
   long prec0, prec1, needlog, lv = 0;
-  GEN unvec = gen_0, re0 = gen_0, re1 = gen_0, tmp2;
-  
+  GEN unvec = gen_0, zervec = gen_0, re0 = gen_0, re1 = gen_0, tmp2;
+
   f = mycharvecinit(f, prec);
   if (f)
   {
     tmp2 = mycall(f, 2, prec + EXTRAPRECWORD);
     lv = lg(tmp2) - 1; unvec = const_vec(lv, gen_1);
+    zervec = const_vec(lv, gen_0);
   }
   if (N <= 0) return f ? zerovec(lv) : gen_0;
   fl = both && gcmp(real_i(s), gneg(ghalf));
@@ -960,7 +1024,7 @@ dirpowerssumfunvec(GEN f, ulong N, GEN s, long both, long par, long prec)
   logp = NULL;
   for (n = 3; n <= sq; n++)
   {
-    GEN u1 = gen_0, u2 = gen_0, ks = f ? mycall(f, n, prec) : gen_1;
+    GEN u1 = zervec, u2 = zervec, ks = f ? mycall(f, n, prec) : gen_1;
     long zks = !gequal0(ks);
     if (odd(n))
     {
@@ -1065,14 +1129,14 @@ dirpowerssumfunvec(GEN f, ulong N, GEN s, long both, long par, long prec)
     if (fl) vQ2 = mkvec4(QN, Q2N, Q3N, Q6N);
     if (par)
     {
-      GEN FUN = strtoclosure("_parsqfboth_worker", 5, mkvec2(Z1, Z2), mkvec2(vQ1, vQ2), mkvec2(V1, V2), P, mkvecsmall3(N, sq, step));
+      GEN FUN = strtoclosure("_parsqfvecboth_worker", 5, mkvec2(Z1, Z2), mkvec2(vQ1, vQ2), mkvec2(V1, V2), P, mkvecsmall3(N, sq, step));
       RES = gadd(RES, parsum(gen_0, utoipos(maxss(0, (N - 1) / step - 1)), FUN));
     }
     else
     {
       long iii;
       for (iii = 0; iii <= maxss(0, (N - 1) / step - 1); iii++)
-        RES = gadd(RES, _parsqfboth_worker(stoi(iii), mkvec2(Z1, Z2), mkvec2(vQ1, vQ2), mkvec2(V1, V2), P, mkvecsmall3(N, sq, step)));
+        RES = gadd(RES, _parsqfvecboth_worker(stoi(iii), mkvec2(Z1, Z2), mkvec2(vQ1, vQ2), mkvec2(V1, V2), P, mkvecsmall3(N, sq, step)));
     }
   }
   if (!fl) gel(RES, 2) = gel(RES, 1);

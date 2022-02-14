@@ -1083,7 +1083,7 @@ lfungetchars(GEN pol)
   }
   return LC;
 }
-  
+
 static GEN
 lfunlarge_pol(GEN pol, GEN s, GEN algo, long bitprec)
 {
