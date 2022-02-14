@@ -215,10 +215,10 @@ CrvIsHyperell(C)=
 	g2-#K == 2*g-1;
 }
 
-CrvHyperell_sub(b,u,v,n,vars)=
+CrvHyperell_sub(b,u,v,n,vars,p)=
 {
 	\\ TODO char 2
-	my(x,y,z,t,a,c,uB,vB,m,o,M,ui,uv,K,A,B,C,D,R,S);
+	my(x,y,z,t,a,d,e,nd,uB,vB,m,o,M,ui,uv,K,A,B,C,D,R,S,c);
 	[x,y,z,t,a] = vars;
 	d = poldegree(b[3],a);
 	b = b[1];
@@ -232,24 +232,26 @@ CrvHyperell_sub(b,u,v,n,vars)=
 	if((o = valuation(vB,t)) < 0,
     m += 2*o
   );
-	e = ceil(3*(n+1)/d)+1-m;
+	nd = ceil(n/d);
+	e = 4*(nd-m)+1;
 	uB = BranchEval(u,b,e,x,y);
   vB = BranchEval(v,b,e,x,y);
-	M = matrix(d*e,3*n+3);
+	M = matrix(d*(4*nd+-m+1),3*n+3);
 	ui = 1;
 	for(i=0,n,
 		uv = ui;
-		for(k=0,e-1,c = liftpol(polcoef(uv,m+k-1,t));for(l=0,d-1,M[d*k+l+1,1+i]=polcoef(c,l,a)));
+		for(k=0,4*nd-m,c = liftpol(polcoef(uv,m+k-1,t));for(l=0,d-1,M[d*k+l+1,1+i]=polcoef(c,l,a)));
 		uv *= vB;
-		for(k=0,e-1,c = liftpol(polcoef(uv,m+k-1,t));for(l=0,d-1,M[d*k+l+1,n+2+i]=polcoef(c,l,a)));
+		for(k=0,4*nd-m,c = liftpol(polcoef(uv,m+k-1,t));for(l=0,d-1,M[d*k+l+1,n+2+i]=polcoef(c,l,a)));
 		uv *= vB;
-		for(k=0,e-1,c = liftpol(polcoef(uv,m+k-1,t));for(l=0,d-1,M[d*k+l+1,2*n+3+i]=polcoef(c,l,a)));
+		for(k=0,4*nd-m,c = liftpol(polcoef(uv,m+k-1,t));for(l=0,d-1,M[d*k+l+1,2*n+3+i]=polcoef(c,l,a)));
 		ui *= uB
 	);
 	K = matker(M)[,1];
 	C = Polrev(K[1..n+1],x);
 	B = Polrev(K[n+2..2*n+2],x);
 	A = Polrev(K[2*n+3..3*n+3],x);
+	if(p==2,error("Characteristic 2 not implemented"));
 	if(A==0,return(0));
 	D = B^2-4*A*C;
 	if(D==0,return(0));
@@ -261,6 +263,17 @@ CrvHyperell_sub(b,u,v,n,vars)=
 	B = subst(B,x,u);
 	S = subst(S,x,u);
 	v = (2*A*v+B)/S;
+	if(p==0,
+		c = content(R);
+		n = numerator(c);
+		n /= core(n);
+		R /= n;
+		v /= sqrtint(n);
+		d = denominator(c);
+		d /= core(d);
+		R *= d;
+    v *= sqrtint(d)
+	);
 	[R,[u,v]];
 }
 
@@ -302,9 +315,8 @@ CrvHyperell(C,P=0)=
 		K1 = K1[,1];
 		K = matconcat([K1,K2[,1]]);
 		u = if(matrank(K)==1,(W*K1)/(W*K2[,2]),(W*K1)/(W*K2[,1]));
-	breakpoint();
 	);
-	res = CrvHyperell_sub(B,u,x,poldegree(F,y),C[3]);
+	res = CrvHyperell_sub(B,u,x,poldegree(F,y),C[3],C[2]);
 	if(res,return(res));
 	CrvHyperell_sub(B,u,y,poldegree(F,x),C[3]);
 }
