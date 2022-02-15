@@ -229,7 +229,7 @@ BranchValuation(f,b,x,y)=
 }
 
 BranchEval(f,b,e,x,y)=
-{ \\ TODO test (bug in pari?)
+{
   my(n=numerator(f),d=denominator(f),be,de,k=1);
 	while(1,
     be = BranchExpand(b,e);
