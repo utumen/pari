@@ -62,18 +62,17 @@ PtIsOnCrv(f,P)=
 
 PtIsSing(f,P)=
 {
-	my(v=variables(f),fx,fy);
-	if(#P==3 && #v==2,
-		f=APeqns(f)[2];
-		v=variables(f)
+  my(v=variables(f),fx,fy,fz);
+  if(#P==3,
+		if(#v==2,f=APeqns(f)[2];v=variables(f));
+  	if(substvec(deriv(f,v[1]),v,P),return(0));
+  	if(substvec(deriv(f,v[2]),v,P),return(0));
+  	substvec(deriv(f,v[3]),v,P)==0;
+	,
+		if(#v==3,f=APeqns(f)[1];v=v[1..2]);
+    if(substvec(deriv(f,v[1]),v,P),return(0));
+    substvec(deriv(f,v[2]),v,P)==0;
 	);
-	fx = deriv(f,v[1]);
-	if(PlaneEval(fx,P),return(0));
-	fy = deriv(f,v[2]);
-	if(PlaneEval(fy,P),return(0));
-	if(#P==2,return(1));
-	fz = deriv(f,v[3]);
-	PlaneEval(fz,P)==0;
 }
 
 \\ Deprecated
