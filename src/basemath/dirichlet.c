@@ -428,6 +428,14 @@ smalldirpowerssum(ulong N, GEN s, long fl, long prec)
   return mkvec2(S1, Qtor(RgV_sum(vg), prec));
 }
 
+static GEN
+mylfuncreate(GEN f)
+{
+  GEN L = lfuncreate(f), gv = ldata_get_gammavec(L);
+  if (lg(gv) != 2) pari_err_TYPE("mycharinit", f);
+  return L;
+}
+
 /* mycall(f,n) now gives vector of values */
 
 static GEN
@@ -438,18 +446,21 @@ mycharvecinit(GEN f, long *ptisscal, long prec)
   if (!f) { *ptisscal = 1; return f; }
   tf = typ(f); if (tf == t_CLOSURE) { *ptisscal = -1; return f; }
   if (tf != t_VEC || (lf = lg(f)) <= 2 || typ(gel(f, 1)) != t_INFINITY)
-  { L = mkvec(lfuncreate(f)); lf = 3; *ptisscal = 1; }
+  { L = mkvec(mylfuncreate(f)); lf = 3; *ptisscal = 1; }
   else
   {
     *ptisscal = 0; L = cgetg(lf - 1, t_VEC);
     for (i = 1; i < lf - 1; i++)
-      gel(L, i) = lfuncreate(gel(f, i + 1));
+    {
+      GEN tmp = gel(f, i + 1);
+      if (gequal0(tmp)) tmp = gen_1;
+      gel(L, i) = mylfuncreate(tmp);
+    }
   }
   m = 1;
   for (i = 1; i < lf - 1; i++)
     m = clcm(m, itos(ldata_get_conductor(gel(L, i))));
-  for (i = 1; i < lf - 1; i++)
-    gel(L, i) = lfunan(gel(L, i), m, prec);
+  for (i = 1; i < lf - 1; i++) gel(L, i) = lfunan(gel(L, i), m, prec);
   R = cgetg(m + 1, t_VEC);
   for (j = 1; j <= m; j++)
   {
