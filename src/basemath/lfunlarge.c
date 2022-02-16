@@ -103,46 +103,35 @@ mylfuncreate(GEN C, long prec)
   if (lg(gv) != 2) pari_err_TYPE("lfunlarge", C);
   gm = ldata_get_conductor(L); e = gel(gv, 1);
   if (typ(C) != t_INT) ro = gel(lfunrootres(L, prec2nbits(prec)), 3);
-  return mkvec4(L, e, ro, gm);
+  ga = gmul(ro, gsqrt(gm, prec)); if (!gequal0(e)) ga = mulcxI(ga);
+  return mkvec5(L, e, ro, gm, ga);
 }
-
-#if 0
-static GEN
-makeVC(GEN C, GEN L, GEN gm, long prec)
-{
-  if (gcmpgs(gm, 10000L) <= 0) return lfunan(L, itou(gm), prec);
-  else
-  {
-    GEN Gchi = znchar(C), G = gel(Gchi, 1), chi = gel(Gchi, 2);
-    GEN o = charorder0(G, chi), z = gexp(gdiv(PiI2(prec), o), prec);
-    return mkvec4(gen_0, G, chi, mkvec2(z, o));
-  }
-}
-#endif
 
 static GEN
 mycharvecinit(GEN C, long *ptisscal, long prec)
 {
-  GEN L, LVC, CR, LE, LRO;
+  GEN L, LVC, CR, LE, LRO, LGA;
   long m, i, j, lC;
   if (!C || gequal0(C)) return mkvec4(mkvec(gen_1), gen_0, gen_1, stoi(prec));
   if (typ(C) != t_VEC || (lC = lg(C)) <= 2 || typ(gel(C, 1)) != t_INFINITY)
   {
     CR = mylfuncreate(C, prec); lC = 3; *ptisscal = 1;
     L = mkvec(gel(CR, 1)); LE = mkvec(gel(CR, 2)); LRO = mkvec(gel(CR, 3));
-    m = itou(gel(CR, 4));
+    LGA = mkvec(gel(CR, 5)); m = itou(gel(CR, 4));
   }
   else
   {
-    *ptisscal = 0; L = cgetg(lC - 1, t_VEC); m = 1;
-    LE = cgetg(lC - 1, t_VEC); LRO = cgetg(lC - 1, t_VEC);
+    *ptisscal = 0; m = 1;
+    L = cgetg(lC - 1, t_VEC); LE = cgetg(lC - 1, t_VEC);
+    LRO = cgetg(lC - 1, t_VEC); LGA = cgetg(lC - 1, t_VEC);
     for (i = 1; i < lC - 1; i++)
     {
       GEN tmp = gel(C, i + 1);
       if (gequal0(tmp)) tmp = gen_1;
       CR = mylfuncreate(tmp, prec);
       gel(L, i) = gel(CR, 1); gel(LE, i) = gel(CR, 2);
-      gel(LRO, i) = gel(CR, 3); m = clcm(m, itou(gel(CR, 4)));
+      gel(LRO, i) = gel(CR, 3); gel(LGA, i) = gel(CR, 5);
+      m = clcm(m, itou(gel(CR, 4)));
     }
   }
   for (i = 1; i < lC - 1; i++) gel(L, i) = lfunan(gel(L, i), m, prec);
@@ -153,8 +142,8 @@ mycharvecinit(GEN C, long *ptisscal, long prec)
     for (i = 1; i < lC - 1; i++) gel(tmp, i) = gmael(L, i, j);
     gel(LVC, j) = tmp;
   }
-  return mkvec4(LVC, LE, LRO, stoi(prec));
-}      
+  return mkvec4(LVC, LE, LRO, stoi(prec), LGA);
+}
 
 static GEN
 myzncharconj(GEN CHI)
@@ -181,6 +170,9 @@ get_chivec(GEN VCALL) { return gel(VCALL, 1); }
 
 static GEN
 get_rootno(GEN VCALL) { return gel(VCALL, 3); }
+
+static GEN
+get_gaussvec(GEN VCALL) { return gel(VCALL, 5); }
 
 static long
 get_signature(GEN VCALL) { return itos(gel(VCALL, 2)); }
@@ -463,6 +455,70 @@ zetafastE1_i(GEN VCALL, GEN s, GEN data, long par, long bit)
 }
 
 static GEN
+gdivvec(GEN V1, GEN V2)
+{
+  long lv, i;
+  GEN W;
+  if (typ(V1) != t_VEC) return gdiv(V1, V2);
+  lv = lg(V1);
+  if (lg(V2) != lv) pari_err_TYPE("gdivvec", V2);
+  W = cgetg(lv, t_VEC);
+  for (i = 1; i < lv; i++) gel(W, i) = gdiv(gel(V1, i), gel(V2, i));
+  return W;
+}
+
+static GEN
+zetafastvecE1_i(GEN VCALL, GEN s, GEN data, long par, long bit)
+{
+  GEN VCE, S, MVE, Z, tmp, G, VC = get_chivec(VCALL);
+  long v = data[1], N = data[2], M0 = data[3], q = get_modulus(VC);
+  long prec = nbits2prec(bit), w;
+  Z = mulcxI(gdivsg(q, gmulsg(2 * N, mppi(prec))));
+  S = vecsumchi(dirpowers(M0, s, prec), VC);
+  if (par)
+  {
+    VCE = cgetg(v + 1, t_VEC); gel(VCE, 1) = gen_1; tmp = gen_1;
+    for (w = 0; w <= v - 2; w++)
+    {
+      tmp = gmul(tmp, gdivgs(gmul(Z, gsubgs(s, w)), -(w + 1)));
+      gel(VCE, w + 2) = tmp;
+    }
+    MVE = parvector(M0, strtoclosure("_MVE_worker", 3, Z, s, mkvecsmall3(v, q, prec)));
+    S = gsub(S, parsum(gen_0, stoi(v - 1), strtoclosure("_V2_worker", 4, VCE, MVE, VC, stoi(M0))));
+  }
+  else
+  {
+    GEN VZ = gpowers(gneg(Z), v - 1), C;
+    GEN VE = cgetg(M0 + 1, t_VEC), E = cgetg(M0 + 1, t_VEC);
+    long m;
+    for (m = 1; m <= M0; m++)
+    {
+      GEN ks = mycall(VC, m);
+      if (!ks) { gel(VE, m) = gen_0; gel(E, m) = gen_0; }
+      else
+      {
+        GEN zm = gaddsg(m, Z); gel(E, m) = ginv(zm);
+        gel(VE, m) = gmul(ks, gpow(zm, s, prec));
+      }
+    }
+    C = gen_1;
+    for (w = 0; w <= v - 1; w++)
+    {
+      S = gsub(S, gmul(gmul(C, gel(VZ, w + 1)), vecsum(VE)));
+      if (w < v - 1)
+      {
+        C = gmul(C, gdivgs(gsubgs(s, w), w + 1));
+        for (m = 1; m <= M0; m++)
+          if (cgcd(m, q) == 1) gmulz(gel(VE, m), gel(E, m), gel(VE, m));
+      }
+    }
+  }
+  G = gpow(gdivgs(Pi2n(1, prec), q), s, prec);
+  G = gmul(G, gmul(ggamma(gneg(s), prec), gexp(gmul(gneg(gen_I()), gmul(Pi2n(-1, prec), s)), prec)));
+  return gdivvec(gmul(G, S), get_gaussvec(VCALL));
+}
+
+static GEN
 poleval_u(GEN P, ulong u)
 {
   long i = lg(P) - 1;
@@ -471,13 +527,22 @@ poleval_u(GEN P, ulong u)
   return z;
 }
 
+static long
+len(GEN VC)
+{
+  GEN tmp = gel(VC, 1);
+  if (typ(tmp) == t_VEC) return lg(tmp);
+  return 0;
+}
+
 GEN
 _Q_worker(GEN gn, GEN VS, GEN VE, GEN P, GEN VC)
 {
   GEN R, c;
   long n = itou(gn);
   c = mycall(VC, n);
-  if (!c) return gen_0;
+  if (!c)
+  { long lv = len(VC); return lv ? zerovec(lv - 1) : gen_0; }
   R = gmul(gmul(gel(VS, n), gel(VE, n + 1)), poleval_u(P, n));
   return gmul(c, R);
 }
