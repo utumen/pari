@@ -599,6 +599,8 @@ zetafast_ii(GEN C, GEN VCALL, GEN s, long par, long abort, long bit)
   }
   bit += 32;
   s = bitprecision0(s, bit);
+  output(zetafastQ(VC, s, data, bit));
+  output(zetafastE1_i(VCCONJALL, gsubgs(s, 1), data, par, bit));
   S = gadd(zetafastQ(VC, s, data, bit), zetafastE1_i(VCCONJALL, gsubgs(s, 1), data, par, bit));
   if (q == 1) S = gsub(S, zetafastG(gsubsg(1, s), data, bit));
   return gprec_w(S, prec);
@@ -651,6 +653,8 @@ zetafastvec_ii(GEN C, GEN VCALL, GEN s, long par, long abort, long bit)
   }
   bit += 32;
   s = bitprecision0(s, bit);
+  output(zetafastQ(VC, s, data, bit));
+  output(zetafastvecE1_i(VCCONJALL, gsubgs(s, 1), data, par, bit));
   S = gadd(zetafastQ(VC, s, data, bit), zetafastvecE1_i(VCCONJALL, gsubgs(s, 1), data, par, bit));
   if (q == 1) S = gsub(S, zetafastG(gsubsg(1, s), data, bit));
   return gprec_w(S, prec);
