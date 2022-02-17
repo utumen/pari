@@ -3055,8 +3055,8 @@ GEN  strtime(long t);
 
 GEN     direuler(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN c);
 GEN     dirpowers(long n, GEN x, long prec);
-GEN     dirpowerssumfun(GEN f, ulong N, GEN s, long both, long par, long prec);
-GEN     dirpowerssum0(GEN N, GEN s, GEN f, long both, long par, long prec);
+GEN     dirpowerssumfun(GEN f, ulong N, GEN s, long both, long prec);
+GEN     dirpowerssum0(GEN N, GEN s, GEN f, long both, long prec);
 GEN     dirpowerssum(ulong N, GEN s, long prec);
 
 GEN     vecpowuu(long N, ulong B);
