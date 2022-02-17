@@ -1,8 +1,8 @@
 Function: dirpowerssum
 Section: number_theoretical
 C-Name: dirpowerssum0
-Prototype: GGDGD0,L,D1,L,p
-Help: dirpowerssum(N,x,{f},{both=0},{par=1}): return
+Prototype: GGDGD0,L,p
+Help: dirpowerssum(N,x,{f},{both=0}): return
  S(x)=f(1)1^x + f(2)2^x + ... + f(N)N^x, where f is a completely multiplicative
  function (= 1 if omitted), or [S(x),conj(S(x-1))] if both is set.
 Doc: for positive integer $N$ and complex number $x$, return the sum

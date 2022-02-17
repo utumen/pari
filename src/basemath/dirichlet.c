@@ -674,7 +674,7 @@ getscal(GEN V, long isscal)
 }
 
 GEN
-dirpowerssumfun(GEN f, ulong N, GEN s, long both, long par, long prec)
+dirpowerssumfun(GEN f, ulong N, GEN s, long both, long prec)
 {
   const ulong step = 2048;
   pari_sp av = avma;
@@ -787,17 +787,8 @@ dirpowerssumfun(GEN f, ulong N, GEN s, long both, long par, long prec)
     long m = mt_nbthreads();
     long STEP = maxss(N / (4 * m), 1);
     GEN VS = mkvecsmalln(5, N, sq, STEP, prec0, prec1);
-    if (par)
-    {
-      GEN FUN = strtoclosure("_parsumprimeWfunvecboth_worker", 5, s, W1, W2, fspec, VS);
-      RES = gadd(RES, parsum(gen_0, utoipos((N - 1) / STEP), FUN));
-    }
-    else
-    {
-      long iii;
-      for (iii = 0; iii <= (N - 1) / STEP; iii++)
-        RES = gadd(RES, _parsumprimeWfunvecboth_worker(stoi(iii), s, W1, W2, fspec, VS));
-    }
+    GEN FUN = strtoclosure("_parsumprimeWfunvecboth_worker", 5, s, W1, W2, fspec, VS);
+    RES = gadd(RES, parsum(gen_0, utoipos((N - 1) / STEP), FUN));
   }
   P = mkvecsmall2(2, 3);
   Z1 = cgetg(sq+1, t_VEC);
@@ -834,31 +825,22 @@ dirpowerssumfun(GEN f, ulong N, GEN s, long both, long par, long prec)
     gel(Z1,q) = z1; if (fl) gel(Z2,q) = z2;
   }
   {
-    GEN vQ1 = mkvec4(Q1, Q2, Q3, Q6), vQ2 = gen_0;
+    GEN vQ1 = mkvec4(Q1, Q2, Q3, Q6), vQ2 = gen_0, FUN;
     if (fl) vQ2 = mkvec4(QN, Q2N, Q3N, Q6N);
-    if (par)
-    {
-      GEN FUN = strtoclosure("_parsqfvecboth_worker", 5, mkvec2(Z1, Z2), mkvec2(vQ1, vQ2), mkvec2(V1, V2), P, mkvecsmall3(N, sq, step));
-      RES = gadd(RES, parsum(gen_0, utoipos(maxss(0, (N - 1) / step - 1)), FUN));
-    }
-    else
-    {
-      long iii;
-      for (iii = 0; iii <= maxss(0, (N - 1) / step - 1); iii++)
-        RES = gadd(RES, _parsqfvecboth_worker(stoi(iii), mkvec2(Z1, Z2), mkvec2(vQ1, vQ2), mkvec2(V1, V2), P, mkvecsmall3(N, sq, step)));
-    }
+    FUN = strtoclosure("_parsqfvecboth_worker", 5, mkvec2(Z1, Z2), mkvec2(vQ1, vQ2), mkvec2(V1, V2), P, mkvecsmall3(N, sq, step));
+    RES = gadd(RES, parsum(gen_0, utoipos(maxss(0, (N - 1) / step - 1)), FUN));
   }
   if (!fl) gel(RES, 2) = gel(RES, 1);
   return gerepilecopy(av, getscal(RES, isscal));
 }
 
 GEN
-dirpowerssum0(GEN N, GEN s, GEN f, long both, long par, long prec)
+dirpowerssum0(GEN N, GEN s, GEN f, long both, long prec)
 {
   pari_sp av = avma;
   GEN R;
   if (typ(N) != t_INT) pari_err_TYPE("dirpowerssum", N);
-  R = dirpowerssumfun(f, itou(N), s, both, par, prec);
+  R = dirpowerssumfun(f, itou(N), s, both, prec);
   return both ? R : gerepilecopy(av, gel(R, 1));
 }
 
@@ -866,5 +848,5 @@ GEN
 dirpowerssum(ulong N, GEN s, long prec)
 {
   pari_sp av = avma;
-  return gerepilecopy(av, gel(dirpowerssumfun(NULL, N, s, 0, 1, prec), 1));
+  return gerepilecopy(av, gel(dirpowerssumfun(NULL, N, s, 0, prec), 1));
 }

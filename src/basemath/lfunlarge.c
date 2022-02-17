@@ -79,7 +79,7 @@ mycharinit(GEN C, long prec)
   if (lg(gv) != 2) pari_err_TYPE("lfunlarge", C);
   gm = ldata_get_conductor(L); e = gel(gv, 1); m = itou(gm);
   if (typ(C) != t_INT) ro = gel(lfunrootres(L, prec2nbits(prec)), 3);
-  if (m <= 10000L) VC = lfunan(L, m, prec);
+  if (m <= 1000000L) VC = lfunan(L, m, prec);
   else
   {
     GEN Gchi = znchar(C), G = gel(Gchi, 1), chi = gel(Gchi, 2);
@@ -99,7 +99,7 @@ islongall(GEN VCALL) { return gmael(VCALL, 1, 1) == gen_0; }
 static GEN
 mylfuncreate(GEN C, long prec)
 {
-  GEN L = lfuncreate(C), gv = ldata_get_gammavec(L), gm, e, ro = gen_1;
+  GEN L = lfuncreate(C), gv = ldata_get_gammavec(L), ga, gm, e, ro = gen_1;
   if (lg(gv) != 2) pari_err_TYPE("lfunlarge", C);
   gm = ldata_get_conductor(L); e = gel(gv, 1);
   if (typ(C) != t_INT) ro = gel(lfunrootres(L, prec2nbits(prec)), 3);
@@ -112,7 +112,7 @@ mycharvecinit(GEN C, long *ptisscal, long prec)
 {
   GEN L, LVC, CR, LE, LRO, LGA;
   long m, i, j, lC;
-  if (!C || gequal0(C)) return mkvec4(mkvec(gen_1), gen_0, gen_1, stoi(prec));
+  if (!C || gequal0(C)) return mkvec5(mkvec(gen_1), gen_0, gen_1, stoi(prec), gen_1);
   if (typ(C) != t_VEC || (lC = lg(C)) <= 2 || typ(gel(C, 1)) != t_INFINITY)
   {
     CR = mylfuncreate(C, prec); lC = 3; *ptisscal = 1;
@@ -142,7 +142,7 @@ mycharvecinit(GEN C, long *ptisscal, long prec)
     for (i = 1; i < lC - 1; i++) gel(tmp, i) = gmael(L, i, j);
     gel(LVC, j) = tmp;
   }
-  return mkvec4(LVC, LE, LRO, stoi(prec), LGA);
+  return mkvec5(LVC, LE, LRO, stoi(prec), LGA);
 }
 
 static GEN
@@ -285,7 +285,7 @@ lfunEM_i(GEN C, GEN VCALL, GEN s, long bitprec)
   Nkprec = zetahurwitzinit(s, bitprec); prec = Nkprec[3];
   S2 = parsum(gen_1, gF, strtoclosure("_hurwitzS2_worker", 3, s, Nkprec, VC));
   if (C && gequal0(C)) C = NULL;
-  S1 = gel(dirpowerssumfun(C, F * Nkprec[1], a, 0, 1, prec), 1);
+  S1 = gel(dirpowerssumfun(C, F * Nkprec[1], a, 0, prec), 1);
   return gsub(S1, gmul(gpow(gF, a, prec), S2));
 }
 
@@ -315,7 +315,7 @@ lfunvecEM_i(GEN C, GEN VCALL, GEN s, long isscal, long bitprec)
   S2 = parsum(gen_1, gF, strtoclosure("_hurwitzS2_worker", 3, s, Nkprec, VC));
   if (isscal) S2 = gel(S2, 1);
   if (C && gequal0(C)) C = NULL;
-  S1 = gel(dirpowerssumfun(C, F * Nkprec[1], a, 0, 1, prec), 1);
+  S1 = gel(dirpowerssumfun(C, F * Nkprec[1], a, 0, prec), 1);
   return gsub(S1, gmul(gpow(gF, a, prec), S2));
 }
 
@@ -783,7 +783,7 @@ RiemannSiegel(GEN s, long bitprec)
     S2 = gmul(S2, gexp(gsub(U, gmul(gsubsg(1, gconj(s)), glog(a, prec))), prec));
   if (!odd(N)) { S1 = gneg(S1); if(fl) S2 = gneg(S2); }
   if (!fl) S2 = S1;
-  return gadd(dirpowerssumfun(NULL, N, gneg(s), 1, 1, prec), mkvec2(S1, S2));
+  return gadd(dirpowerssumfun(NULL, N, gneg(s), 1, prec), mkvec2(S1, S2));
 }
 
 static GEN
@@ -1031,7 +1031,7 @@ RiemannSiegelgen(GEN C, GEN VC, GEN s, long bitprec)
       pari_warn(warner, "unable to apply Riemann-Siegel in lfunRS");
     return NULL;
   }
-  return gadd(mkvec2(S1, S1N), dirpowerssumfun(C, N, gneg(s), 1, 1, precinit));
+  return gadd(mkvec2(S1, S1N), dirpowerssumfun(C, N, gneg(s), 1, precinit));
 }
 
 static GEN
@@ -1547,7 +1547,7 @@ _EM_worker(GEN gm, GEN sn, GEN qaprec)
 static GEN
 dirpsspec_i(GEN D, long N, GEN sn, long prec)
 {
-  return gel(dirpowerssumfun(D, N, sn, 0, 1, prec), 1);
+  return gel(dirpowerssumfun(D, N, sn, 0, prec), 1);
 }
 
 static GEN
