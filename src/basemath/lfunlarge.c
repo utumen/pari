@@ -67,13 +67,14 @@ static long
 mymodulus(GEN C)
 { return (!C || gequal0(C)) ? 1 : itos(ldata_get_conductor(lfuncreate(C))); }
 
-/* different fron the one in dirichlet.c */
+/* different fron the one in dirichlet.c.
+   for now 5th component placeholder, not used. */
 static GEN
 mycharinit(GEN C, long prec)
 {
   GEN L, gv, VC, gm, e, ro = gen_1;
   long m;
-  if (!C || gequal0(C)) return mkvec4(mkvec(gen_1), gen_0, gen_1, stoi(prec));
+  if (!C || gequal0(C)) return mkvec5(mkvec(gen_1), gen_0, gen_1, stoi(prec), gen_1);
   L = lfuncreate(C);
   gv = ldata_get_gammavec(L);
   if (lg(gv) != 2) pari_err_TYPE("lfunlarge", C);
@@ -86,7 +87,7 @@ mycharinit(GEN C, long prec)
     GEN o = charorder0(G, chi), z = gexp(gdiv(PiI2(prec), o), prec);
     VC = mkvec4(gen_0, G, chi, mkvec2(z, o));
   }
-  return mkvec4(VC, e, ro, stoi(prec));
+  return mkvec5(VC, e, ro, stoi(prec), gen_1);
 }
 
 
@@ -202,12 +203,13 @@ myinitconj(GEN VCALL)
   if (islongall(VCALL))
   {
     GEN VC = get_chivec(VCALL), G = gel(VC, 2), chi = gel(VC, 3);
-    CONJ = cgetg(5, t_VEC);
+    CONJ = cgetg(6, t_VEC);
     gel(CONJ, 1) = mkvec4(gen_0, G, charconj(G, chi), gel(VC, 4));
     gel(CONJ, 2) = gel(VCALL, 2); gel(CONJ, 4) = gel(VCALL, 4);
-    gel(CONJ, 3) = gconj(gel(VCALL, 3));
+    gel(CONJ, 3) = gconj(gel(VCALL, 3)); gel(CONJ, 5) = gconj(gel(VCALL, 5));
   }
   else CONJ = gconj(VCALL);
+  if (!gequal0(gel(CONJ, 2))) gel(CONJ, 5) = gneg(gel(CONJ, 5));
   return CONJ;
 }
 
@@ -626,6 +628,60 @@ zetafastnew(GEN C, GEN s, long bit)
   pari_sp ltop = avma;
   GEN VCALL = mycharinit(C, nbits2prec(bit)), R;
   R = zetafastnew_i(C, VCALL, s, 1, bit);
+  if (!R) pari_err(e_MISC, "zetafastnew fails");
+  return gerepilecopy(ltop, R);
+}
+
+
+static GEN
+zetafastvec_ii(GEN C, GEN VCALL, GEN s, long par, long abort, long bit)
+{
+  GEN data, T = imag_i(s), S, VC = get_chivec(VCALL);
+  GEN VCCONJALL = myinitconj(VCALL);
+  long v, prec, q = get_modulus(VC);
+  bit += gexpo(stoi(q)); prec = nbits2prec(bit);
+  data = zetafastdata(q, gmax(T, stoi(100)), bit);
+  v = data[1];
+  if (gcmpgs(T, 3*v) < 0)
+  {
+    if (abort) return NULL;
+    if (DEBUGLEVEL)
+      pari_warn(warner, "Im(s) too small for zetafast, using EM instead");
+    return lfunEM_i(C, VCALL, s, bit);
+  }
+  bit += 32;
+  s = bitprecision0(s, bit);
+  S = gadd(zetafastQ(VC, s, data, bit), zetafastvecE1_i(VCCONJALL, gsubgs(s, 1), data, par, bit));
+  if (q == 1) S = gsub(S, zetafastG(gsubsg(1, s), data, bit));
+  return gprec_w(S, prec);
+}
+
+static GEN
+zetafastvec_i(GEN C, GEN VCALL, GEN s, long abort, long bit)
+{ return zetafastvec_ii(C, VCALL, s, 1, abort, bit); }
+
+GEN
+zetafastvec(GEN C, GEN s, long bit)
+{
+  pari_sp ltop = avma;
+  long isscal;
+  GEN VCALL = mycharvecinit(C, &isscal, nbits2prec(bit)), R;
+  R = zetafastvec_i(C, VCALL, s, 1, bit);
+  if (!R) pari_err(e_MISC, "zetafast fails");
+  return gerepilecopy(ltop, R);
+}
+
+static GEN
+zetafastvecnew_i(GEN C, GEN VCALL, GEN s, long abort, long bit)
+{ return zetafastvec_ii(C, VCALL, s, 0, abort, bit); }
+
+GEN
+zetafastvecnew(GEN C, GEN s, long bit)
+{
+  pari_sp ltop = avma;
+  long isscal;
+  GEN VCALL = mycharvecinit(C, &isscal, nbits2prec(bit)), R;
+  R = zetafastvecnew_i(C, VCALL, s, 1, bit);
   if (!R) pari_err(e_MISC, "zetafastnew fails");
   return gerepilecopy(ltop, R);
 }
