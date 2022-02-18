@@ -197,6 +197,21 @@ get_gauss(GEN VCALL)
 }
 
 static GEN
+gnegvec(GEN V1, GEN V2)
+{
+  long lv, i;
+  GEN W;
+  if (typ(V1) != t_VEC) return gequal0(V1) ? V2 : gneg(V2);
+  lv = lg(V1);
+  if (lg(V2) != lv) pari_err_TYPE("gdivvec", V2);
+  W = cgetg(lv, t_VEC);
+  for (i = 1; i < lv; i++)
+    gel(W, i) = gequal0(gel(V1, i)) ? gel(V2, i) : gneg(gel(V2, i));
+  return W;
+}
+
+
+static GEN
 myinitconj(GEN VCALL)
 {
   GEN CONJ;
@@ -209,7 +224,7 @@ myinitconj(GEN VCALL)
     gel(CONJ, 3) = gconj(gel(VCALL, 3)); gel(CONJ, 5) = gconj(gel(VCALL, 5));
   }
   else CONJ = gconj(VCALL);
-  if (!gequal0(gel(CONJ, 2))) gel(CONJ, 5) = gneg(gel(CONJ, 5));
+  gel(CONJ, 5) = gnegvec(gel(CONJ, 2), gel(CONJ, 5));
   return CONJ;
 }
 
@@ -599,8 +614,6 @@ zetafast_ii(GEN C, GEN VCALL, GEN s, long par, long abort, long bit)
   }
   bit += 32;
   s = bitprecision0(s, bit);
-  output(zetafastQ(VC, s, data, bit));
-  output(zetafastE1_i(VCCONJALL, gsubgs(s, 1), data, par, bit));
   S = gadd(zetafastQ(VC, s, data, bit), zetafastE1_i(VCCONJALL, gsubgs(s, 1), data, par, bit));
   if (q == 1) S = gsub(S, zetafastG(gsubsg(1, s), data, bit));
   return gprec_w(S, prec);
@@ -653,8 +666,6 @@ zetafastvec_ii(GEN C, GEN VCALL, GEN s, long par, long abort, long bit)
   }
   bit += 32;
   s = bitprecision0(s, bit);
-  output(zetafastQ(VC, s, data, bit));
-  output(zetafastvecE1_i(VCCONJALL, gsubgs(s, 1), data, par, bit));
   S = gadd(zetafastQ(VC, s, data, bit), zetafastvecE1_i(VCCONJALL, gsubgs(s, 1), data, par, bit));
   if (q == 1) S = gsub(S, zetafastG(gsubsg(1, s), data, bit));
   return gprec_w(S, prec);
