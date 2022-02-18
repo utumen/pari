@@ -90,7 +90,6 @@ mycharinit(GEN C, long prec)
   return mkvec5(VC, e, ro, stoi(prec), gen_1);
 }
 
-
 static int
 islong(GEN VC) { return gel(VC, 1) == gen_0; }
 
@@ -177,6 +176,9 @@ get_gaussvec(GEN VCALL) { return gel(VCALL, 5); }
 
 static long
 get_signature(GEN VCALL) { return itos(gel(VCALL, 2)); }
+
+static GEN
+get_sigvec(GEN VCALL) { return gel(VCALL, 2); }
 
 static long
 get_modulus(GEN VC)
@@ -421,57 +423,6 @@ _V2_worker(GEN gw, GEN VCE, GEN MVE, GEN VC, GEN gM0)
 }
 
 static GEN
-zetafastE1_i(GEN VCALL, GEN s, GEN data, long par, long bit)
-{
-  GEN VCE, S, MVE, Z, tmp, G, VC = get_chivec(VCALL);
-  long v = data[1], N = data[2], M0 = data[3], q = get_modulus(VC);
-  long prec = nbits2prec(bit), w;
-  Z = mulcxI(gdivsg(q, gmulsg(2 * N, mppi(prec))));
-  S = vecsumchi(dirpowers(M0, s, prec), VC);
-  if (par)
-  {
-    VCE = cgetg(v + 1, t_VEC); gel(VCE, 1) = gen_1; tmp = gen_1;
-    for (w = 0; w <= v - 2; w++)
-    {
-      tmp = gmul(tmp, gdivgs(gmul(Z, gsubgs(s, w)), -(w + 1)));
-      gel(VCE, w + 2) = tmp;
-    }
-    MVE = parvector(M0, strtoclosure("_MVE_worker", 3, Z, s, mkvecsmall3(v, q, prec)));
-    S = gsub(S, parsum(gen_0, stoi(v - 1), strtoclosure("_V2_worker", 4, VCE, MVE, VC, stoi(M0))));
-  }
-  else
-  {
-    GEN VZ = gpowers(gneg(Z), v - 1), C;
-    GEN VE = cgetg(M0 + 1, t_VEC), E = cgetg(M0 + 1, t_VEC);
-    long m;
-    for (m = 1; m <= M0; m++)
-    {
-      GEN ks = mycall(VC, m);
-      if (!ks) { gel(VE, m) = gen_0; gel(E, m) = gen_0; }
-      else
-      {
-        GEN zm = gaddsg(m, Z); gel(E, m) = ginv(zm);
-        gel(VE, m) = gmul(ks, gpow(zm, s, prec));
-      }
-    }
-    C = gen_1;
-    for (w = 0; w <= v - 1; w++)
-    {
-      S = gsub(S, gmul(gmul(C, gel(VZ, w + 1)), vecsum(VE)));
-      if (w < v - 1)
-      {
-        C = gmul(C, gdivgs(gsubgs(s, w), w + 1));
-        for (m = 1; m <= M0; m++)
-          if (cgcd(m, q) == 1) gmulz(gel(VE, m), gel(E, m), gel(VE, m));
-      }
-    }
-  }
-  G = gpow(gdivgs(Pi2n(1, prec), q), s, prec);
-  G = gmul(G, gmul(ggamma(gneg(s), prec), gexp(gmul(gneg(gen_I()), gmul(Pi2n(-1, prec), s)), prec)));
-  return gdiv(gmul(G, S), get_gauss(VCALL));
-}
-
-static GEN
 gdivvec(GEN V1, GEN V2)
 {
   long lv, i;
@@ -485,7 +436,20 @@ gdivvec(GEN V1, GEN V2)
 }
 
 static GEN
-zetafastvecE1_i(GEN VCALL, GEN s, GEN data, long par, long bit)
+gmulvec(GEN V1, GEN V2)
+{
+  long lv, i;
+  GEN W;
+  if (typ(V1) != t_VEC) return gmul(V1, V2);
+  lv = lg(V1);
+  if (lg(V2) != lv) pari_err_TYPE("gmulvec", V2);
+  W = cgetg(lv, t_VEC);
+  for (i = 1; i < lv; i++) gel(W, i) = gmul(gel(V1, i), gel(V2, i));
+  return W;
+}
+
+static GEN
+zetafastE1_ii(GEN VCALL, GEN s, GEN data, long par, long vec, long bit)
 {
   GEN VCE, S, MVE, Z, tmp, G, VC = get_chivec(VCALL);
   long v = data[1], N = data[2], M0 = data[3], q = get_modulus(VC);
@@ -532,8 +496,17 @@ zetafastvecE1_i(GEN VCALL, GEN s, GEN data, long par, long bit)
   }
   G = gpow(gdivgs(Pi2n(1, prec), q), s, prec);
   G = gmul(G, gmul(ggamma(gneg(s), prec), gexp(gmul(gneg(gen_I()), gmul(Pi2n(-1, prec), s)), prec)));
-  return gdivvec(gmul(G, S), get_gaussvec(VCALL));
+  if (vec) return gdivvec(gmul(G, S), get_gaussvec(VCALL));
+  else return gdiv(gmul(G, S), get_gauss(VCALL));
 }
+
+static GEN
+zetafastE1_i(GEN VCALL, GEN s, GEN data, long par, long bit)
+{ return zetafastE1_ii(VCALL, s, data, par, 0, bit); }
+
+static GEN
+zetafastvecE1_i(GEN VCALL, GEN s, GEN data, long par, long bit)
+{ return zetafastE1_ii(VCALL, s, data, par, 1, bit); }
 
 static GEN
 poleval_u(GEN P, ulong u)
@@ -961,11 +934,22 @@ _T2_worker(GEN gj, GEN u, GEN vm, GEN VC, GEN KP)
   return gmul(g, cot4(tmp, k, m, prec));
 }
 
+static GEN
+mypolcoeff(GEN pol, long n)
+{
+  GEN R;
+  long lp, i;
+  if (typ(pol) != t_VEC) return polcoeff0(pol, n, -1);
+  lp = lg(pol); R = cgetg(lp, t_VEC);
+  for (i = 1; i < lp; i++) gel(R, i) = polcoeff0(gel(pol, i), n, -1);
+  return R;
+}
+
 GEN
 _hermite_worker(GEN gr, GEN vsq, GEN scal, GEN pol)
 {
   long r = itos(gr);
-  GEN tmp1 = gmul(gel(vsq,r),gmul(polcoeff0(pol,r-1,-1),mpfact(r-1)));
+  GEN tmp1 = gmul(gel(vsq,r),gmul(mypolcoeff(pol,r-1),mpfact(r-1)));
   GEN tmp2 = RgX_unscale(polhermite(r-1,2),scal);
   return gcopy(mkvec2(tmp1, tmp2));
 }
@@ -1010,7 +994,7 @@ finbou(GEN vecpk, GEN vsq, GEN veccoher, GEN veca, GEN F2, long lim, long *ptemi
 }
 
 static GEN
-RiemannSiegelgen(GEN C, GEN VC, GEN s, long bitprec)
+RiemannSiegelgen_i(GEN C, GEN VC, GEN s, long isscal, long bitprec)
 {
   GEN sig = real_i(s), t, a, u, m2pi, S1, T1, T2, F2, F3, pol;
   GEN G, vecpk, scal, veccoher, vsq, vm, zx;
@@ -1102,8 +1086,14 @@ RiemannSiegelgen(GEN C, GEN VC, GEN s, long bitprec)
       pari_warn(warner, "unable to apply Riemann-Siegel in lfunRS");
     return NULL;
   }
+  if (isscal)
+    if (typ(S1) == t_VEC) { S1 = gel(S1, 1); S1N = gel(S1N, 1); }
   return gadd(mkvec2(S1, S1N), dirpowerssumfun(C, N, gneg(s), 1, precinit));
 }
+
+static GEN
+RiemannSiegelgen(GEN C, GEN VC, GEN s, long bitprec)
+{ return RiemannSiegelgen_i(C, VC, s, 1, bitprec); }
 
 static GEN
 Getchism(GEN s, long m, long e, long bitprec)
@@ -1153,6 +1143,70 @@ lfunRS(GEN C, GEN s, long abort, long bitprec)
   pari_sp ltop = avma;
   GEN VCALL = mycharinit(C, nbits2prec(bitprec));
   GEN R = lfunRS_i(C, VCALL, s, abort, bitprec);
+  if (!R) pari_err(e_MISC, "Riemann-Siegel fails");
+  return gerepilecopy(ltop, R);
+}
+
+static GEN
+Getchismvec(GEN s, long m, GEN e, long bitprec)
+{
+  GEN G, c0 = gen_0, c1 = gen_0;;
+  long le, i;
+  if (typ(e) != t_VEC) return Getchism(s, m, itos(e), bitprec);
+  le = lg(e); G = cgetg(le, t_VEC);
+  for (i = 1; i < le; i++)
+  {
+    if (gequal0(gel(e, i)))
+    {
+      if (c0 == gen_0) c0 = Getchism(s, m, 0, bitprec);
+      gel(G, i) = c0;
+    }
+    else
+    {
+      if (c1 == gen_0) c1 = Getchism(s, m, 1, bitprec);
+      gel(G, i) = c1;
+    }
+  }
+  return G;
+}
+
+static GEN
+lfunvecRS_i(GEN C, GEN VCALL, GEN s, long abort, long isscal, long bitprec)
+{
+  long m, prec = nbits2prec(bitprec), conj, swi = 0;
+  GEN chis, sig, T, R, z1, z2, VC, e, ro;
+
+  if (!C||gequal0(C))
+    return gprec_w(ZetaRiemannSiegel(s, abort, bitprec), prec);
+  VC = get_chivec(VCALL); ro = get_rootno(VCALL);
+  m = get_modulus(VC); e = get_sigvec(VCALL);
+  sig = real_i(s); T = imag_i(s); conj = gsigne(T) < 0;
+  if (gcmpgs(gabs(T, prec), 12 * itos(sqrtint(stoi(m))) * bitprec) < 0)
+  {
+    if (abort) return NULL;
+    if (DEBUGLEVEL)
+      pari_warn(warner, "Im(s) too small in lfunRS, using EM instead");
+    return lfunvecEM(C, s, bitprec);
+  }
+  if (conj) { s = gconj(s); T = gneg(T); }
+  chis = gmulvec(ro, Getchismvec(s, m, e, bitprec));
+  if (isscal) chis = gel(chis, 1);
+  if (gcmp(sig, ghalf) < 0)
+  { s = gsubsg(1, gconj(s)); swi = 1; }
+  R = RiemannSiegelgen_i(C, VC, s, isscal, bitprec);
+  if (!R) return NULL;
+  if (swi) { z1 = gel(R, 2); z2 = gel(R, 1); }
+  else { z1 = gel(R, 1); z2 = gel(R, 2); }
+  return gadd(z1, gmulvec(chis, gconj(z2)));
+}
+
+GEN
+lfunvecRS(GEN C, GEN s, long abort, long bitprec)
+{
+  pari_sp ltop = avma;
+  long isscal;
+  GEN VCALL = mycharvecinit(C, &isscal, nbits2prec(bitprec));
+  GEN R = lfunvecRS_i(C, VCALL, s, abort, isscal, bitprec);
   if (!R) pari_err(e_MISC, "Riemann-Siegel fails");
   return gerepilecopy(ltop, R);
 }
@@ -1284,12 +1338,13 @@ lfunlarge_char(GEN CHI, GEN s, GEN algo, long bitprec)
   return gerepilecopy(av, z);
 }
 
+/* if sort set, sort according to finite part of conductor */
 static GEN
-lfungetchars(GEN pol)
+lfungetchars(GEN pol, long sort)
 {
-  GEN LC0, LC;
+  GEN LC0, LC, LCALL, LS;
   GEN bnfy, condall, bnr;
-  long i, lc;
+  long i, lc, ls;
   if (gequal0(pol) || poldegree(pol, -1) == 1) return mkvec(gen_0);
   bnfy = Buchall(pol_x(1), 0, LOWDEFAULTPREC);
   if (!rnfisabelian(bnfy, pol))
@@ -1297,19 +1352,38 @@ lfungetchars(GEN pol)
   condall = rnfconductor(bnfy, pol); bnr = gel(condall, 2);
   LC0 = bnrchar(bnr, gel(condall, 3), NULL); lc = lg(LC0);
   LC = cgetg(lc, t_VEC);
-  for (i = 1; i < lg(LC0); i++)
+  if (!sort)
   {
-    GEN chi = gel(LC0, i);
-    gel(LC, i) = gequal0(chi) ? gen_0 : mkvec2(bnr, chi);
+    for (i = 1; i < lc; i++)
+    {
+      GEN chi = gel(LC0, i);
+      gel(LC, i) = gequal0(chi) ? gen_0 : mkvec2(bnr, chi);
+    }
+    return LC;
   }
-  return LC;
+  for (i = 1; i < lc; i++)
+  {
+    GEN chi = gel(LC0, i), cond = bnrconductor(bnr, chi, 0);
+    gel(LC, i) = gcoeff(gel(cond, 1), 1, 1);
+  }
+  LS = gtoset(LC); ls = lg(LS); LCALL = cgetg(ls, t_VEC);
+  for (i = 1; i < ls; i++)
+  {
+    GEN gm = gel(LS, i), Vi = cgetg(lc, t_VEC);
+    long ct = 1, j;
+    for (j = 1; j < lc; j++)
+      if (gequal(gel(LC, j), gm))
+      { gel(Vi, ct++) = gequal1(gm) ? gen_0 : mkvec2(bnr, gel(LC0, j)); }
+    setlg(Vi, ct); gel(LCALL, i) = Vi;
+  }
+  return LCALL;
 }
 
 static GEN
 lfunlarge_pol(GEN pol, GEN s, GEN algo, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN LC = lfungetchars(pol), S = gen_1;
+  GEN LC = lfungetchars(pol, 0), S = gen_1;
   long i;
   for (i = 1; i < lg(LC); i++)
     S = gmul(S, lfunlarge_char(gel(LC, i), s, algo, bitprec));
@@ -1317,13 +1391,39 @@ lfunlarge_pol(GEN pol, GEN s, GEN algo, long bitprec)
 }
 
 GEN
-lfunpolEM(GEN pol, GEN s, long bitprec)
+lfunpolEM(GEN pol, GEN s, long bit)
 {
   pari_sp ltop = avma;
-  GEN LVC = concat(mkvec(mkoo()), lfungetchars(pol));
-  return gerepileupto(ltop, vecprod(lfunvecEM(LVC, s, bitprec)));
+  GEN LVC = concat(mkvec(mkoo()), lfungetchars(pol, 0));
+  return gerepileupto(ltop, vecprod(lfunvecEM(LVC, s, bit)));
 }
 
+static GEN
+lfunpolZF_i(GEN pol, GEN s, long par, long bit)
+{
+  pari_sp ltop = avma;
+  GEN LCALL = lfungetchars(pol, 1), S = gen_1;
+  long ls = lg(LCALL), i;
+  for (i = 1; i < ls; i++)
+  {
+    GEN Vi = gel(LCALL, i), tmp;
+    if (lg(Vi) == 2) Vi = gel(Vi, 1);
+    else Vi = concat(mkvec(mkoo()), Vi);
+    tmp = par ? zetafastvec(Vi, s, bit) : zetafastvecnew(Vi, s, bit);
+    if (lg(Vi) > 2) tmp = vecprod(tmp);
+    S = gmul(S, tmp);
+  }
+  return gerepileupto(ltop, S);
+}
+
+GEN
+lfunpolZF(GEN pol, GEN s, long bit)
+{ return lfunpolZF_i(pol, s, 1, bit); }
+
+GEN
+lfunpolZFN(GEN pol, GEN s, long bit)
+{ return lfunpolZF_i(pol, s, 0, bit); }
+  
 /* 0: char, 1: pol, -1: else */
 static int
 lfungettype(GEN CHI)
@@ -1385,7 +1485,7 @@ static GEN
 lfunlambdalarge_pol(GEN pol, GEN s, GEN algo, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN LC = lfungetchars(pol), S = gen_1;
+  GEN LC = lfungetchars(pol, 0), S = gen_1;
   long i;
   for (i = 1; i < lg(LC); i++)
     S = gmul(S, lfunlambdalarge_char(gel(LC, i), s, algo, bitprec));
@@ -1435,7 +1535,7 @@ static GEN
 lfunhardylarge_pol(GEN pol, GEN s, GEN algo, long bitprec)
 {
   pari_sp ltop = avma;
-  GEN LC = lfungetchars(pol), S = gen_1;
+  GEN LC = lfungetchars(pol, 0), S = gen_1;
   long i;
   for (i = 1; i < lg(LC); i++)
     S = gmul(S, lfunhardylarge_char(gel(LC, i), s, algo, bitprec));
