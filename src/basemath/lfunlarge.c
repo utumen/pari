@@ -338,15 +338,6 @@ lfunvecEM_i(GEN C, GEN VCALL, GEN s, long isscal, long bitprec)
   return gsub(S1, gmul(gpow(gF, a, prec), S2));
 }
 
-GEN
-lfunvecEM(GEN C, GEN s, long bitprec)
-{
-  pari_sp ltop = avma;
-  long isscal = 0;
-  GEN VCALL = mycharvecinit(C, &isscal, nbits2prec(bitprec + 32));
-  return gerepileupto(ltop, lfunvecEM_i(C, VCALL, s, isscal, bitprec));
-}
-
 /*****************************************************************/
 /*                      Zetafast for L(chi,s)                    */
 /*                   Algorithms of Kurt Fischer                  */
@@ -620,9 +611,8 @@ zetafastnew(GEN C, GEN s, long bit)
   return gerepilecopy(ltop, R);
 }
 
-
 static GEN
-zetafastvec_ii(GEN C, GEN VCALL, GEN s, long par, long abort, long bit)
+zetafastvec_ii(GEN C, GEN VCALL, GEN s, long par, long abort, long isscal, long bit)
 {
   GEN data, T = imag_i(s), S, VC = get_chivec(VCALL);
   GEN VCCONJALL = myinitconj(VCALL);
@@ -635,44 +625,23 @@ zetafastvec_ii(GEN C, GEN VCALL, GEN s, long par, long abort, long bit)
     if (abort) return NULL;
     if (DEBUGLEVEL)
       pari_warn(warner, "Im(s) too small for zetafast, using EM instead");
-    return lfunEM_i(C, VCALL, s, bit);
+    return lfunvecEM_i(C, VCALL, s, isscal, bit);
   }
   bit += 32;
   s = bitprecision0(s, bit);
   S = gadd(zetafastQ(VC, s, data, bit), zetafastvecE1_i(VCCONJALL, gsubgs(s, 1), data, par, bit));
+  if (isscal && typ(S) == t_VEC) S = gel(S, 1);
   if (q == 1) S = gsub(S, zetafastG(gsubsg(1, s), data, bit));
   return gprec_w(S, prec);
 }
 
 static GEN
-zetafastvec_i(GEN C, GEN VCALL, GEN s, long abort, long bit)
-{ return zetafastvec_ii(C, VCALL, s, 1, abort, bit); }
-
-GEN
-zetafastvec(GEN C, GEN s, long bit)
-{
-  pari_sp ltop = avma;
-  long isscal;
-  GEN VCALL = mycharvecinit(C, &isscal, nbits2prec(bit)), R;
-  R = zetafastvec_i(C, VCALL, s, 1, bit);
-  if (!R) pari_err(e_MISC, "zetafast fails");
-  return gerepilecopy(ltop, R);
-}
+zetafastvec_i(GEN C, GEN VCALL, GEN s, long abort, long isscal, long bit)
+{ return zetafastvec_ii(C, VCALL, s, 1, abort, isscal, bit); }
 
 static GEN
-zetafastvecnew_i(GEN C, GEN VCALL, GEN s, long abort, long bit)
-{ return zetafastvec_ii(C, VCALL, s, 0, abort, bit); }
-
-GEN
-zetafastvecnew(GEN C, GEN s, long bit)
-{
-  pari_sp ltop = avma;
-  long isscal;
-  GEN VCALL = mycharvecinit(C, &isscal, nbits2prec(bit)), R;
-  R = zetafastvecnew_i(C, VCALL, s, 1, bit);
-  if (!R) pari_err(e_MISC, "zetafastnew fails");
-  return gerepilecopy(ltop, R);
-}
+zetafastvecnew_i(GEN C, GEN VCALL, GEN s, long abort, long isscal, long bit)
+{ return zetafastvec_ii(C, VCALL, s, 0, abort, isscal, bit); }
 
 /*******************************************************************/
 /*          Algorithms based on Riemann--Siegel formulas           */
@@ -1170,6 +1139,20 @@ Getchismvec(GEN s, long m, GEN e, long bitprec)
   return G;
 }
 
+GEN lfunveclarge_char(GEN C, GEN s, GEN algo, long bitprec);
+GEN
+lfunvecEM(GEN C, GEN s, long bitprec)
+{ return lfunveclarge_char(C, s, gen_0, bitprec); }
+GEN
+zetafastvec(GEN C, GEN s, long abort, long bitprec)
+{ return lfunveclarge_char(C, s, abort ? gen_m1 : gen_1, bitprec); }
+GEN
+lfunvecRS(GEN C, GEN s, long abort, long bitprec)
+{ return lfunveclarge_char(C, s, abort ? stoi(-2) : gen_2, bitprec); }
+GEN
+zetafastvecnew(GEN C, GEN s, long abort, long bitprec)
+{ return lfunveclarge_char(C, s, abort ? stoi(-3) : stoi(3), bitprec); }
+
 static GEN
 lfunvecRS_i(GEN C, GEN VCALL, GEN s, long abort, long isscal, long bitprec)
 {
@@ -1198,17 +1181,6 @@ lfunvecRS_i(GEN C, GEN VCALL, GEN s, long abort, long isscal, long bitprec)
   if (swi) { z1 = gel(R, 2); z2 = gel(R, 1); }
   else { z1 = gel(R, 1); z2 = gel(R, 2); }
   return gadd(z1, gmulvec(chis, gconj(z2)));
-}
-
-GEN
-lfunvecRS(GEN C, GEN s, long abort, long bitprec)
-{
-  pari_sp ltop = avma;
-  long isscal;
-  GEN VCALL = mycharvecinit(C, &isscal, nbits2prec(bitprec));
-  GEN R = lfunvecRS_i(C, VCALL, s, abort, isscal, bitprec);
-  if (!R) pari_err(e_MISC, "Riemann-Siegel fails");
-  return gerepilecopy(ltop, R);
 }
 
 /********************************************************************/
@@ -1338,6 +1310,36 @@ lfunlarge_char(GEN CHI, GEN s, GEN algo, long bitprec)
   return gerepilecopy(av, z);
 }
 
+static GEN
+lfunveclarge_char_i(GEN C, GEN VCALL, GEN s, GEN algo, long isscal, long bitprec)
+{
+  int num = algonum(algo);
+  long sgn = num < 0 ? 1 : 0;
+  num = labs(num);
+  switch(num)
+  {
+    case 0: return lfunvecEM_i(C, VCALL, s, isscal, bitprec);
+    case 1: return zetafastvec_i(C, VCALL, s, sgn, isscal, bitprec);
+    case 2: return lfunvecRS_i(C, VCALL, s, sgn, isscal, bitprec);
+    case 3: return zetafastvecnew_i(C, VCALL, s, sgn, isscal, bitprec);
+    default: num = algotrans("NONE");
+      return NULL;/*LCOV_EXCL_LINE*/
+  }
+  return NULL;/*LCOV_EXCL_LINE*/
+}
+
+GEN
+lfunveclarge_char(GEN C, GEN s, GEN algo, long bitprec)
+{
+  pari_sp ltop = avma;
+  long isscal = 0;
+  GEN VCALL = mycharvecinit(C, &isscal, nbits2prec(bitprec));
+  GEN R = lfunveclarge_char_i(C, VCALL, s, algo, isscal, bitprec);
+  if (!R) pari_err(e_MISC, "lfunlarge algorithm fails");
+  if (isscal && typ(R) == t_VEC) R = gel(R, 1);
+  return gerepilecopy(ltop, R);
+}
+
 /* if sort set, sort according to finite part of conductor */
 static GEN
 lfungetchars(GEN pol, long sort)
@@ -1399,7 +1401,7 @@ lfunpolEM(GEN pol, GEN s, long bit)
 }
 
 static GEN
-lfunpolZF_i(GEN pol, GEN s, long par, long bit)
+lfunpolZFRS_i(GEN pol, GEN s, long par, long abort, long bit)
 {
   pari_sp ltop = avma;
   GEN LCALL = lfungetchars(pol, 1), S = gen_1;
@@ -1407,23 +1409,30 @@ lfunpolZF_i(GEN pol, GEN s, long par, long bit)
   for (i = 1; i < ls; i++)
   {
     GEN Vi = gel(LCALL, i), tmp;
-    if (lg(Vi) == 2) Vi = gel(Vi, 1);
+    long lvi = lg(Vi);
+    if (lvi == 2) Vi = gel(Vi, 1);
     else Vi = concat(mkvec(mkoo()), Vi);
-    tmp = par ? zetafastvec(Vi, s, bit) : zetafastvecnew(Vi, s, bit);
-    if (lg(Vi) > 2) tmp = vecprod(tmp);
+    if (par == 0) tmp = zetafastvecnew(Vi, s, abort, bit);
+    else if (par == 1) tmp = zetafastvec(Vi, s, abort, bit);
+    else tmp = lfunvecRS(Vi, s, abort, bit);
+    if (lvi > 2) tmp = vecprod(tmp);
     S = gmul(S, tmp);
   }
   return gerepileupto(ltop, S);
 }
 
 GEN
-lfunpolZF(GEN pol, GEN s, long bit)
-{ return lfunpolZF_i(pol, s, 1, bit); }
+lfunpolZF(GEN pol, GEN s, long abort, long bit)
+{ return lfunpolZFRS_i(pol, s, 1, abort, bit); }
 
 GEN
-lfunpolZFN(GEN pol, GEN s, long bit)
-{ return lfunpolZF_i(pol, s, 0, bit); }
-  
+lfunpolZFN(GEN pol, GEN s, long abort, long bit)
+{ return lfunpolZFRS_i(pol, s, 0, abort, bit); }
+
+GEN
+lfunpolRS(GEN pol, GEN s, long abort, long bit)
+{ return lfunpolZFRS_i(pol, s, -1, abort, bit); }
+
 /* 0: char, 1: pol, -1: else */
 static int
 lfungettype(GEN CHI)
