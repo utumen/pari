@@ -107,13 +107,20 @@ mylfuncreate(GEN C, long prec)
   return mkvec5(L, e, ro, gm, ga);
 }
 
+static long
+islistchars(GEN C)
+{
+  long lC;
+  return typ(C) == t_VEC && (lC = lg(C)) >= 3 && typ(gel(C, 1)) == t_INFINITY ? lC : 0;
+}
+
 static GEN
 mycharvecinit(GEN C, long *ptisscal, long prec)
 {
   GEN L, LVC, CR, LE, LRO, LGA;
   long m, i, j, lC;
   if (!C || gequal0(C)) return mkvec5(mkvec(gen_1), gen_0, gen_1, stoi(prec), gen_1);
-  if (typ(C) != t_VEC || (lC = lg(C)) <= 2 || typ(gel(C, 1)) != t_INFINITY)
+  if (!(lC = islistchars(C)))
   {
     CR = mylfuncreate(C, prec); lC = 3; *ptisscal = 1;
     L = mkvec(gel(CR, 1)); LE = mkvec(gel(CR, 2)); LRO = mkvec(gel(CR, 3));
@@ -148,9 +155,16 @@ mycharvecinit(GEN C, long *ptisscal, long prec)
 static GEN
 myzncharconj(GEN CHI)
 {
-  long tc = 0;
+  long tc = 0, LC;
   GEN chi, G;
   if (!CHI) return CHI; else tc = typ(CHI);
+  if (lC = islistchars(CHI))
+  {
+    GEN R = cgetg(lC - 1, t_VEC);
+    long i;
+    for (i = 1; i < lC - 1; i++) gel(R, i) = myzncharconj(gel(CHI, i));
+    return R;
+  }
   switch(tc)
   {
     case t_INT: return CHI;
@@ -1260,6 +1274,14 @@ static GEN
 lfun1(GEN CHI, GEN s, long lam, long bitprec)
 {
   if (!CHI||gequal0(CHI)) CHI = gen_1;
+  if (lC = islistchars(CHI))
+  {
+    GEN R = cgetg(lC - 1, t_VEC);
+    long i;
+    for (i = 1; i < lC - 1; i++)
+      gel(R, i) = lfun1(gel(CHI, i), s, lam, bitprec);
+    return R;
+  }
   if (lam == 0) return lfun0(CHI, s, 0, bitprec);
   if (lam == 1) return lfunlambda0(CHI, s, 0, bitprec);
   return lfunhardy(CHI, s, bitprec);
@@ -1326,6 +1348,54 @@ lfunveclarge_char_i(GEN C, GEN VCALL, GEN s, GEN algo, long isscal, long bitprec
       return NULL;/*LCOV_EXCL_LINE*/
   }
   return NULL;/*LCOV_EXCL_LINE*/
+}
+
+/* CHI is either a char or a vector of chars of same conductor,
+   beginning with oo. */
+static GEN
+lfunveclargefull_char(GEN CHI, GEN s, GEN algo, long bitprec)
+{
+  pari_sp av = avma;
+  GEN sig, tau, z, VCALL;
+  long funeq = 0, prec, ts = typ(s);
+  long stau, flconj = 0, q, num = algonum(algo);
+  if (!is_real_t(ts) && ts != t_COMPLEX)
+    pari_err(e_MISC, "Incorrect type in lfunlarge");
+  sig = real_i(s); tau = imag_i(s);
+  if (gexpo(tau) < 7 && num)
+  {
+    if (num < 0)
+      pari_err(e_MISC, "Im(s) too small for lfunlarge, use lfun instead");
+    if (DEBUGLEVEL)
+      pari_warn(warner, "Im(s) too small for lfunlarge, using lfun instead");
+    return lfun1(CHI, s, 0, bitprec);
+  }
+  stau = gsigne(tau); if (stau < 0) tau = gneg(tau);
+  if (gcmp(sig, ghalf) < 0) { funeq = 1; sig = gsubsg(1, sig); }
+  if ((!funeq && stau < 0) || (funeq && stau > 0))
+  { CHI = myzncharconj(CHI); flconj = 1; }
+  q = mymodulus(CHI); bitprec += gexpo(stoi(q));
+  prec = nbits2prec(bitprec);
+  VCALL = mycharvecinit(CHI, &isscal, prec);
+  z = lfunveclarge_char_i(CHI, VCALL, mkcomplex(sig, tau), algo, isscal, bitprec);
+  if (!z) pari_err(e_MISC, "lfunlarge fails");
+  if (isscal && typ(z) == t_VEC) z = gel(z, 1);
+  if (flconj) z = gconj(z);
+  if (funeq)
+  {
+    GEN odd = get_sigvec(VCALL); /* continue here */
+    GEN t, S = gmul(Pi2n(-1, prec), gsubgs(s, odd)), gau = get_gaussvec(VCALL);
+    if (flconj)
+    { gau = gdivsg(q, gau); if (odd) gau = gneg(gau); }
+    if (odd) gau = mulcxI(gneg(gau));
+    if (!isnegint(s, bitprec))
+      t = gmul2n(gmul(gcos(S, prec), ggamma(s, prec)), 1);
+    else
+      t = gdiv(mppi(prec), gmul(gsin(gneg(S), prec), ggamma(gsubsg(1, s), prec)));
+    t = gdiv(gpow(gdivgs(Pi2n(1, prec), q), s, prec), t);
+    z = gmul(gmul(gau, t), z);
+  }
+  return gerepilecopy(av, z);
 }
 
 GEN
