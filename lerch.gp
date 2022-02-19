@@ -3,7 +3,7 @@ lerch(z, s, a) =
   my (B = getlocalbitprec(), g, h, L, Is, J, rs);
   my (isreal, residue, left, right, top, c, w, tabg, tabi);
   if (exponent(z) < -B, return (a^(-s)));
-  if (exponent(z - 1) < -B, error("singularity"));
+  if (exponent(z - 1) < -B, return (zetahurwitz(s, a)));
   if (real(a) < 2, return (z * lerch(z, s, a + 1) + a^(-s)));
   if (abs(z) < 0.9, return (suminf(n = 0, z^n * (n + a)^(-s))));
   tabg = intnumgaussinit(); tabi = intnuminit(0, [oo, real(a)]);
@@ -34,7 +34,7 @@ lerch(z, s, a) =
   J = 0;
   if (isreal,
     J += 2 * I * imag(intnumgauss(t = right, right + top * I, g(t), tabg) / w);
-    J += 2 * I * imag(intnumgauss(t = right + top *I, -left + top * I, g(t), tabg) / w);
+    J += 2 * I * imag(intnumgauss(t = right + top * I, -left + top * I, g(t), tabg) / w);
     J += 2 * I * imag(intnumgauss(t = -left + top * I, -left, h(t), tabg));
     J += intnum(t = right, [oo, real(a)], g(t), tabi) * (w - 1 / w),
     J += intnumgauss(t = right, right + top * I, g(t), tabg) / w;
