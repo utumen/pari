@@ -162,7 +162,7 @@ myzncharconj(GEN CHI)
   {
     GEN R = cgetg(lC - 1, t_VEC);
     long i;
-    for (i = 1; i < lC - 1; i++) gel(R, i) = myzncharconj(gel(CHI, i));
+    for (i = 1; i < lC - 1; i++) gel(R, i) = myzncharconj(gel(CHI, i + 1));
     return R;
   }
   switch(tc)
@@ -1279,7 +1279,7 @@ lfun1(GEN CHI, GEN s, long lam, long bitprec)
     GEN R = cgetg(lC - 1, t_VEC);
     long i;
     for (i = 1; i < lC - 1; i++)
-      gel(R, i) = lfun1(gel(CHI, i), s, lam, bitprec);
+      gel(R, i) = lfun1(gel(CHI, i + 1), s, lam, bitprec);
     return R;
   }
   if (lam == 0) return lfun0(CHI, s, 0, bitprec);
