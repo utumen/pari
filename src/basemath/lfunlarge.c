@@ -1384,7 +1384,7 @@ lfunpolall(GEN pol, GEN s, long lam, GEN algo, long bit)
   long ls = lg(LCALL), i;
   if (num == 0)
   {
-    LCALL = concat(mkvec(mkoo()), LCALL); 
+    LCALL = concat(mkvec(mkoo()), LCALL);
     return gerepileupto(ltop, vecprod(lfuncharall(LCALL, s, lam, algo, bit)));
   }
   S = gen_1;
@@ -1400,7 +1400,7 @@ lfunpolall(GEN pol, GEN s, long lam, GEN algo, long bit)
   }
   return gerepileupto(ltop, S);
 }
-  
+
 GEN
 lfunlargeall(GEN CHI, GEN s, long lam, GEN algo, long bitprec)
 {
