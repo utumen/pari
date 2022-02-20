@@ -794,17 +794,19 @@ mygaussRS(GEN VC, long k, GEN vm, long prec)
 {
   GEN R = gen_0;
   long m = get_modulus(VC), m16 = m << 4, n;
-  if ((m & 7) == 4 && ((k & 3) == 0)) return gen_0;
+  long m8 = m & 7L, k4 = k & 3L;
+  if (m8 == 4 && k4 == 0) return gen_0;
+  if (m8 == 0 && k4 == 2) return gen_0;
   for (n = 1; n <= m; n++)
   {
     GEN g = mycall(VC, n);
     if (g)
     {
-      GEN tmp = gel(vm, smodss(n*(n-k)<<3, m16) + 1);
+      GEN tmp = gel(vm, smodss(n * (n-k) << 3, m16) + 1);
       R = gadd(R, gmul(g, tmp));
     }
   }
-  R = gmul(gel(vm, (k*k) % m16 + 1), R);
+  R = gmul(gel(vm, (k * k) % m16 + 1), R);
   return gexpo(R) < -30 ? gen_0 : R;
 }
 
