@@ -1203,7 +1203,14 @@ lfunveclarge_char(GEN CHI, GEN s, GEN algo, long bitprec)
   prec = nbits2prec(bitprec);
   VCALL = mycharvecinit(CHI, &isscal, prec);
   z = lfunveclarge_char_i(CHI, VCALL, mkcomplex(sig, tau), algo, isscal, bitprec);
-  if (!z) pari_err(e_MISC, "lfunlarge fails, try another algorithm");
+  if (!z)
+  {
+    if (num < 0)
+      pari_err(e_MISC, "lfunlarge fails, try another algorithm");
+    if (DEBUGLEVEL)
+      pari_warn(warner, "algorithm fails, trying EM instead");
+    z = lfunveclarge_char_i(CHI, VCALL, mkcomplex(sig, tau), strtoGENstr("EM"), isscal, bitprec);
+  } 
   if (flconj) z = gconj(z);
   if (funeq)
   {
