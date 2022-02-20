@@ -534,7 +534,7 @@ smallfactvec(ulong n, GEN P, ulong sq, GEN V)
 }
 
 GEN
-_parsqfvecboth_worker(GEN gk, GEN vZ, GEN vVQ, GEN vV, GEN P, GEN Nsqstep)
+_parsqfboth_worker(GEN gk, GEN vZ, GEN vVQ, GEN vV, GEN P, GEN Nsqstep)
 {
   pari_sp av2 = avma;
   GEN Z1 = gel(vZ, 1), Z2 = gel(vZ, 2), V1 = gel(vV, 1), V2 = gel(vV, 2);
@@ -583,7 +583,7 @@ _parsqfvecboth_worker(GEN gk, GEN vZ, GEN vVQ, GEN vV, GEN P, GEN Nsqstep)
 }
 
 GEN
-_parsumprimeWfunvecboth_worker(GEN gk, GEN s, GEN W1, GEN W2, GEN f, GEN Nsqprec)
+_parsumprimeWfunboth_worker(GEN gk, GEN s, GEN W1, GEN W2, GEN f, GEN Nsqprec)
 {
   pari_sp av2;
   GEN S1, S2 = gen_0, logp;
@@ -787,7 +787,7 @@ dirpowerssumfun(GEN f, ulong N, GEN s, long both, long prec)
     long m = mt_nbthreads();
     long STEP = maxss(N / (4 * m), 1);
     GEN VS = mkvecsmalln(5, N, sq, STEP, prec0, prec1);
-    GEN FUN = strtoclosure("_parsumprimeWfunvecboth_worker", 5, s, W1, W2, fspec, VS);
+    GEN FUN = strtoclosure("_parsumprimeWfunboth_worker", 5, s, W1, W2, fspec, VS);
     RES = gadd(RES, parsum(gen_0, utoipos((N - 1) / STEP), FUN));
   }
   P = mkvecsmall2(2, 3);
@@ -827,7 +827,7 @@ dirpowerssumfun(GEN f, ulong N, GEN s, long both, long prec)
   {
     GEN vQ1 = mkvec4(Q1, Q2, Q3, Q6), vQ2 = gen_0, FUN;
     if (fl) vQ2 = mkvec4(QN, Q2N, Q3N, Q6N);
-    FUN = strtoclosure("_parsqfvecboth_worker", 5, mkvec2(Z1, Z2), mkvec2(vQ1, vQ2), mkvec2(V1, V2), P, mkvecsmall3(N, sq, step));
+    FUN = strtoclosure("_parsqfboth_worker", 5, mkvec2(Z1, Z2), mkvec2(vQ1, vQ2), mkvec2(V1, V2), P, mkvecsmall3(N, sq, step));
     RES = gadd(RES, parsum(gen_0, utoipos(maxss(0, (N - 1) / step - 1)), FUN));
   }
   if (!fl) gel(RES, 2) = gel(RES, 1);
