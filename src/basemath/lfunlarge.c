@@ -107,10 +107,12 @@ mycharvecinit(GEN C, long *ptisscal, long prec)
 {
   GEN L, LVC, CR, LE, LRO, LGA;
   long m, i, j, lC;
-  if (!C || gequal0(C)) return mkvec5(mkvec(gen_1), gen_0, gen_1, stoi(prec), gen_1);
+  *ptisscal = 1;
+  if (!C || gequal0(C))
+    return mkvec5(mkvec(mkvec(gen_1)), mkvec(gen_0), mkvec(gen_1), stoi(prec), mkvec(gen_1));
   if (!(lC = islistchars(C)))
   {
-    CR = mylfuncreate(C, prec); lC = 3; *ptisscal = 1;
+    CR = mylfuncreate(C, prec); lC = 3;
     L = mkvec(gel(CR, 1)); LE = mkvec(gel(CR, 2)); LRO = mkvec(gel(CR, 3));
     LGA = mkvec(gel(CR, 5)); m = itou(gel(CR, 4));
   }
@@ -1210,7 +1212,7 @@ lfunveclarge_char(GEN CHI, GEN s, GEN algo, long bitprec)
     if (DEBUGLEVEL)
       pari_warn(warner, "algorithm fails, trying EM instead");
     z = lfunveclarge_char_i(CHI, VCALL, mkcomplex(sig, tau), strtoGENstr("EM"), isscal, bitprec);
-  } 
+  }
   if (flconj) z = gconj(z);
   if (funeq)
   {
