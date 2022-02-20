@@ -793,15 +793,8 @@ static GEN
 mygaussRS(GEN VC, long k, GEN vm, long prec)
 {
   GEN R = gen_0;
-  long m = get_modulus(VC), m16 = m << 4, n, m8 = m&7;
-  if (m8 == 4 && ((k & 3) == 0)) return gen_0;
-  if (m8 == 0)
-  {
-    long m32, k8;
-    if ((k & 3) == 2) return gen_0;
-    m32 = (m >> 3) & 3; k8 = k & 7;
-    if ((m32 == 3 && k8 == 0) || (m32 == 1 && k8 == 4)) return gen_0;
-  }
+  long m = get_modulus(VC), m16 = m << 4, n;
+  if ((m & 7) == 4 && ((k & 3) == 0)) return gen_0;
   for (n = 1; n <= m; n++)
   {
     GEN g = mycall(VC, n);
@@ -1283,7 +1276,6 @@ lfungetgap(GEN CHI, long *ptd, long prec)
   return C;
 }
 
-/* Problem with lfunlarge(-8,1/2+10^6*I,"RSAB") while with +8 it works. */
 /********************************************************************/
 /*                         Utility Functions                        */
 /********************************************************************/
