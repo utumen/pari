@@ -1352,7 +1352,7 @@ lfunhardylarge_char_i(GEN CHI, GEN tau, GEN z, long bitprec)
   tmp1 = gadd(tmp1, glngamma(gmul2n(gaddsg(e, s), -1), prec));
   tmp0 = gmul(gmul2n(tau, -1), gatan(gmul2n(tau, 1), prec));
   tmp0 = gexp(gsub(gadd(tmp0, real_i(tmp1)), gmul(E, glog(gnorm(s), prec))), prec);
-  tmp2 = real_i(gdiv(gmul(gexp(mkcomplex(gen_0, imag_i(tmp1)), prec), z), gsqrt(get_rootno(VCALL), prec)));
+  tmp2 = real_i(gdiv(gmul(gexp(mkcomplex(gen_0, imag_i(tmp1)), prec), z), gsqrt(gel(get_rootno(VCALL), 1), prec)));
   if (e) tmp2 = gdiv(tmp2, gsqrt(mppi(prec), prec));
   return gerepileupto(ltop, gmul(tmp0, tmp2));
 }
