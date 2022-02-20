@@ -67,6 +67,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
    -- a t_INTMOD: a conrey character,
    -- a pair [G,chi] or [bnr,chi],
    -- a vector [oo,C1,C2,...] where the Ci are characters as above.
+   This last format is reserved for implementation purposes, but should
+   not be used by a casual user.
 */
 
 static long
@@ -159,7 +161,7 @@ mycall(GEN VC, long n)
 {
   GEN tmp;
   long lC;
-  if ((lC = islistchars(VC)))
+  if ((lC = islistchars(VC)) && islong(gel(VC, 2)))
   {
     long i;
     tmp = cgetg(lC - 1, t_VEC);
@@ -324,11 +326,7 @@ lfunEM_i(GEN C, GEN VCALL, GEN s, long isscal, long bitprec)
   return gsub(S1, gmul(gpow(gF, a, prec), S2));
 }
 
-static GEN lfunlarge_char(GEN C, GEN s, GEN algo, long bitprec);
-
-static GEN
-lfunEM(GEN C, GEN s, long bitprec)
-{ return lfunlarge_char(C, s, gen_0, bitprec); }
+static GEN lfunEM(GEN C, GEN s, long bitprec);
 
 /*****************************************************************/
 /*                      Zetafast for L(chi,s)                    */
@@ -1214,6 +1212,10 @@ lfunlarge_char(GEN CHI, GEN s, GEN algo, long bitprec)
   if (isscal && typ(z) == t_VEC) z = gel(z, 1);
   return gerepilecopy(av, z);
 }
+
+static GEN
+lfunEM(GEN C, GEN s, long bitprec)
+{ return lfunlarge_char(C, s, gen_0, bitprec); }
 
 /* if sort set, sort according to finite part of conductor */
 static GEN
