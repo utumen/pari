@@ -107,34 +107,98 @@ LFANT, IMB, U.M.R. 5251 du C.N.R.S,\\
 
 \smallskip
 
-\section{$38$ D}
+\section{$\zeta(s)$}
+
+Explanation of the symbols used in the tables:
+``LF'' ({\tt lfun} program) ``EM'' Euler--MacLaurin, ``ZF'' zetafast
+with large memory use, ``ZFN'' zetafast with less memory use, ``RS''
+Riemann--Siegel.
+
+\noindent
+In the special case of $\zeta(s)$, ``Z'' is the {\tt zeta} program.
+
+\noindent
+Times are in seconds.
+
+\noindent
+$\otimes$: not applicable because $\Im(s)$ too small.
+
+\noindent
+$\infty$: time larger than 100 seconds.
+
+\noindent
+ST : need too large stack.
 
 \vfill\eject
+\subsection{$38D$}
+
+\vskip1truecm
+
 \centerline{
 \begin{tabular}{|c||c|c|c|c|c|c|}
 \hline
-$k$ & ``Z'' & ``LF'' & ``EM'' & ``ZF'' & ``ZFAB'' & ``RS'' \\
+$k$ & ``Z'' & ``LF'' & ``EM'' & ``ZF'' & ``ZFN'' & ``RS'' \\
 \hline\hline
-1 & 1 & 3 & 8 & $\otimes$ &
-2 & 2 & 3 & 3 & $\otimes$ &
-3 & 4 & 24 & 2 & 9 &
-4 & 88 & 8307 & 4 & 13 &
-5 & 2027 & $\infty$ & 16 & 24 &
-6 & 130846 & $\infty$ & 52 & 30 &
-7 & $\infty$ & $\infty$ & 199 & 62 &
-8 & $\infty$ & $\infty$ & 1290 & 187 &
-9 & $\infty$ & $\infty$ & 10905 & 688 &
-10 & $\infty$ & $\infty$ & 96211 & 2031 &
-11 & $\infty$ & $\infty$ & $\infty$ & 6230 &
-12 & $\infty$ & $\infty$ & $\infty$ & ST &
-13 & $\infty$ & $\infty$ & $\infty$ & ST &
-14 & $\infty$ & $\infty$ & $\infty$ & ST &
-15 & $\infty$ & $\infty$ & $\infty$ & ST &
-16 & $\infty$ & $\infty$ & $\infty$ & ST &
-17 & $\infty$ & $\infty$ & $\infty$ & ST &
-18 & $\infty$ & $\infty$ & $\infty$ & ST &
-19 & $\infty$ & $\infty$ & $\infty$ & ST &
+1 & {\bf 0.001} & 0.003 & 0.008 & $\otimes$ & $\otimes$ & $\otimes$ \\
+2 & {\bf 0.002} & 0.003 & 0.003 & $\otimes$ & $\otimes$ & $\otimes$ \\
+3 & 0.004 & 0.024 & {\bf 0.002} & 0.009 & 0.013 & $\otimes$ \\
+4 & 0.088 & 8.307 & {\bf 0.004} & 0.013 & 0.006 & 0.024 \\
+5 & 2.027 & $\infty$ & 0.016 & 0.024 & 0.013 & {\bf 0.003} \\
+6 & 130.8 & $\infty$ & 0.052 & 0.030 & 0.054 & {\bf 0.003} \\
+7 & $\infty$ & $\infty$ & 0.199 & 0.062 & 0.098 & {\bf 0.006} \\
+8 & $\infty$ & $\infty$ & 1.290 & 0.187 & 0.294 & {\bf 0.014} \\
+9 & $\infty$ & $\infty$ & 10.91 & 0.688 & 0.938 & {\bf 0.013} \\
+10 & $\infty$ & $\infty$ & 96.21 & 2.031 & 2.983 & {\bf 0.020} \\
+11 & $\infty$ & $\infty$ & $\infty$ & 6.230 & 9.461 & {\bf 0.041} \\
+12 & $\infty$ & $\infty$ & $\infty$ & ST & 30.80 & {\bf 0.074} \\
+13 & $\infty$ & $\infty$ & $\infty$ & ST & ST & {\bf 0.134} \\
+14 & $\infty$ & $\infty$ & $\infty$ & ST & ST & {\bf 0.364} \\
+15 & $\infty$ & $\infty$ & $\infty$ & ST & ST & {\bf 0.943} \\
+16 & $\infty$ & $\infty$ & $\infty$ & ST & ST & {\bf 2.701} \\ 
+17 & $\infty$ & $\infty$ & $\infty$ & ST & ST & {\bf 7.679} \\
+18 & $\infty$ & $\infty$ & $\infty$ & ST & ST & {\bf 20.64} \\
+19 & $\infty$ & $\infty$ & $\infty$ & ST & ST & {\bf 72.31} \\
 \hline\hline
 \end{tabular}}
+
+\bigskip
+
+\centerline{Timings for $38$ decimals}
+
+\vfill\eject
+\subsection{$115D$}
+
+\vskip1truecm
+
+\centerline{
+\begin{tabular}{|c||c|c|c|c|c|c|}
+\hline
+$k$ & ``Z'' & ``LF'' & ``EM'' & ``ZF'' & ``ZFN'' & ``RS'' \\
+\hline\hline
+1  & {\bf 0.003} & 0.008 & 0.080 & $\otimes$ & $\otimes$ & $\otimes$ \\
+2  & 0.004 & {\bf 0.002} & 0.006 & $\otimes$ & $\otimes$ & $\otimes$ \\
+3  & {\bf 0.003} & 0.022 & 0.006 & 0.014 & 0.012 & $\otimes$ \\
+4  & 0.027 & 8.385 & {\bf 0.008} & 0.024 & 0.024 & 0.124 \\
+5  & 0.083 &  $\infty$ & {\bf 0.014} & 0.054 & 0.069 & 0.021 \\
+6  & $\infty$ & $\infty$ & 0.056 & 0.109 & 0.102 & {\bf 0.011} \\
+7  & $\infty$ & $\infty$ & 0.318 & 0.184 & 0.299 & {\bf 0.010} \\
+8  & $\infty$ & $\infty$ & 2.236 & 0.629 & 0.920 & {\bf 0.013} \\
+9  & $\infty$ & $\infty$ & 18.64 & 1.922 & 2.885 & {\bf 0.012} \\
+10 & $\infty$ & $\infty$ & $\infty$ & 6.026 & 9.524 & {\bf 0.018} \\
+11 & $\infty$ & $\infty$ & $\infty$ & ST & 31.06 & {\bf 0.051} \\
+12 & $\infty$ & $\infty$ & $\infty$ & ST & 99.32 & {\bf 0.122} \\
+13 & $\infty$ & $\infty$ & $\infty$ & ST & ST & {\bf 0.294} \\
+14 & $\infty$ & $\infty$ & $\infty$ & ST & ST & {\bf 0.703} \\
+15 & $\infty$ & $\infty$ & $\infty$ & ST & ST & {\bf 1.921} \\
+16 & $\infty$ & $\infty$ & $\infty$ & ST & ST & {\bf 5.423} \\
+17 & $\infty$ & $\infty$ & $\infty$ & ST & ST & {\bf 15.61} \\
+18 & $\infty$ & $\infty$ & $\infty$ & ST & ST & {\bf 42.86} \\
+\hline\hline
+\end{tabular}}
+
+\bigskip
+
+\centerline{Timings for $115$ decimals}
+
 
 \end{document}
