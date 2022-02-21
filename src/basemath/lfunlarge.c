@@ -555,7 +555,8 @@ zetafast_ii(GEN C, GEN VCALL, GEN s, long par, long abort, long isscal, long bit
   v = data[1];
   if (gcmpgs(T, 3*v) < 0)
   {
-    if (abort) return NULL;
+    if (abort)
+      pari_err(e_MISC, "Im(s) too small for zetafast, use EM instead");
     if (DEBUGLEVEL)
       pari_warn(warner, "Im(s) too small for zetafast, using EM instead");
     return lfunEM_i(C, VCALL, s, isscal, bit);
@@ -1170,7 +1171,7 @@ lfunlarge_char(GEN CHI, GEN s, GEN algo, long bitprec)
   if (!is_real_t(ts) && ts != t_COMPLEX)
     pari_err(e_MISC, "Incorrect type in lfunlarge");
   sig = real_i(s); tau = imag_i(s);
-  if ((gexpo(tau) < 7 && num) || num == 4)
+  if ((gexpo(tau) < 1 && num) || num == 4)
   {
     if (num < 0)
       pari_err(e_MISC, "Im(s) too small for lfunlarge, use lfun instead");
