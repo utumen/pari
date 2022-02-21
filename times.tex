@@ -1,0 +1,140 @@
+\documentclass[10pt]{article}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{comment}
+\long\def\proof#1{\removelastskip\vskip\baselineskip\relax\noindent{\it
+Proof\if!#1!\else\ \ignorespaces#1\fi.\ }\ignorespaces}
+\newcommand{\sump}{\sideset{}{'}\sum}
+\newcommand{\nullset}{\varnothing}
+\newcommand{\lgs}[2]{\mbox{$\left(\frac{#1}{#2}\right)$}}
+\newcommand{\leg}[2]{\mbox{$\left(\dfrac{#1}{#2}\right)$}}
+\newcommand{\isom}{\simeq}
+%\newcommand{\ov}[1]{\overline{\vphantom{T}#1}}
+\newcommand{\ov}{\overline}
+\newcommand{\Q}{{\mathbb Q}}
+\newcommand{\Z}{{\mathbb Z}}
+\newcommand{\R}{{\mathbb R}}
+\newcommand{\F}{{\mathbb F}}
+\newcommand{\C}{{\mathbb C}}
+\renewcommand{\P}{{\mathbb P}}
+\newcommand{\z}{\zeta}
+\renewcommand{\th}{\theta}
+\newcommand{\la}{\lambda}
+\newcommand{\om}{\omega}
+\newcommand{\Om}{\Omega}
+\newcommand{\D}{\Delta}
+\newcommand{\G}{\Gamma}
+\renewcommand{\a}{{\mathfrak a}}
+\renewcommand{\b}{{\mathfrak b}}
+\renewcommand{\c}{{\mathfrak c}}
+\newcommand{\f}{{\mathfrak f}}
+\newcommand{\al}{\alpha}
+\newcommand{\be}{\beta}
+\newcommand{\ga}{\gamma}
+\newcommand{\de}{\delta}
+\newcommand{\p}{{\mathfrak p}}
+\newcommand{\q}{{\mathfrak q}}
+\newcommand{\gd}{{\mathfrak d}}
+\newcommand{\Gd}{{\mathfrak D}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\E}{\mathcal E}
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\NO}{{\mathcal N}}
+\DeclareMathOperator{\N}{{\NO\!}}
+\DeclareMathOperator{\sign}{sign}
+\DeclareMathOperator{\asin}{asin}
+\DeclareMathOperator{\cotan}{cotan}
+\DeclareMathOperator{\GL}{GL}
+\DeclareMathOperator{\SL}{SL}
+\DeclareMathOperator{\PGL}{PGL}
+\DeclareMathOperator{\PSL}{PSL}
+\DeclareMathOperator{\lcm}{lcm}
+\DeclareMathOperator{\Ker}{Ker}
+\newcommand{\psmm}[4]{\left(\begin{smallmatrix}{#1}&{#2}\\{#3}&{#4}\end{smallmatrix}\right)}
+\newcommand{\g}{{\mathfrak g}}
+\newcommand{\T}{{\mathcal T}}
+\newcommand{\myproof}[1]{{\it Proof #1. \/}}
+\newcommand{\Proof}{{\it Proof. \/}}
+\newcommand{\squareforqed}{\hbox{\rlap{$\sqcap$}$\sqcup$}}
+\newcommand{\qed}{\ifmmode\squareforqed\else{\unskip\nobreak\hfil
+\penalty50\hskip1em\null\nobreak\hfil\squareforqed
+\parfillskip=0pt\finalhyphendemerits=0\endgraf}\fi}
+\newcommand{\eqed}{\hfil\hbox{}\parfillskip=0pt\finalhyphendemerits=0\endgraf}
+\newcommand{\fp}{\qed\removelastskip\vskip\baselineskip\relax}
+\renewcommand{\labelenumi}{\rm (\theenumi)}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{defprop}[theorem]{Definition and Proposition}
+\newcommand{\litem}{\par\noindent\dimen0=\parindent%
+    \advance\dimen0 by-4pt
+               \hangindent=\dimen0\ltextindent}
+\newcommand{\llitem}{\par\noindent
+               \hangindent=\parindent\ltextindent}
+\newcommand{\lljtem}{\par\noindent
+               \hangindent=\parindent\ltextjndent}
+\newcommand{\litemitem}{\par\noindent
+               \hangindent=2\parindent\ltextindent}
+\newcommand{\ltextindent}[1]{\hbox to \hangindent{#1\hss}\ignorespaces}
+\newcommand{\ltextjndent}[1]{\hbox to \hangindent{#1\hss}\ignorespaces\kern-1ex}
+\newcommand{\nli}{\newline\indent}
+\renewcommand{\pmod}[1]{\allowbreak\ ({\rm{mod}}\,\,#1)}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{remarks}[theorem]{Remarks}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{examples}[theorem]{Examples}
+
+
+\font\mytt=cmtt9 at 9.25pt
+
+\begin{document}
+\pagestyle{plain}
+
+\title{Timings}
+\author{Henri Cohen,\\
+Universit\'e de Bordeaux,\\
+LFANT, IMB, U.M.R. 5251 du C.N.R.S,\\
+351 Cours de la Lib\'eration,\\
+33405 TALENCE Cedex, FRANCE}
+
+\maketitle
+\begin{abstract}
+\end{abstract}
+
+\smallskip
+
+\section{$38$ D}
+
+\vfill\eject
+\centerline{
+\begin{tabular}{|c||c|c|c|c|c|c|}
+\hline
+$k$ & ``Z'' & ``LF'' & ``EM'' & ``ZF'' & ``ZFAB'' & ``RS'' \\
+\hline\hline
+1 & 1 & 3 & 8 & $\otimes$ &
+2 & 2 & 3 & 3 & $\otimes$ &
+3 & 4 & 24 & 2 & 9 &
+4 & 88 & 8307 & 4 & 13 &
+5 & 2027 & $\infty$ & 16 & 24 &
+6 & 130846 & $\infty$ & 52 & 30 &
+7 & $\infty$ & $\infty$ & 199 & 62 &
+8 & $\infty$ & $\infty$ & 1290 & 187 &
+9 & $\infty$ & $\infty$ & 10905 & 688 &
+10 & $\infty$ & $\infty$ & 96211 & 2031 &
+11 & $\infty$ & $\infty$ & $\infty$ & 6230 &
+12 & $\infty$ & $\infty$ & $\infty$ & ST &
+13 & $\infty$ & $\infty$ & $\infty$ & ST &
+14 & $\infty$ & $\infty$ & $\infty$ & ST &
+15 & $\infty$ & $\infty$ & $\infty$ & ST &
+16 & $\infty$ & $\infty$ & $\infty$ & ST &
+17 & $\infty$ & $\infty$ & $\infty$ & ST &
+18 & $\infty$ & $\infty$ & $\infty$ & ST &
+19 & $\infty$ & $\infty$ & $\infty$ & ST &
+\hline\hline
+\end{tabular}}
+
+\end{document}
