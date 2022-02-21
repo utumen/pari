@@ -1,0 +1,390 @@
+   [logfile is "times2"]
+? do(algo,D,lim1,lim2)=my(r1,r2);for(k=lim1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^k,algo);r2=getwalltime();print(k,": ",r2-r1));
+? do("LF",-3,1,5)
+1: 2926
+  ***   at top-level: do("LF",-3,1,5)
+  ***                 ^---------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: user interrupt after 27,009 ms cpu time, 3,022 ms real time
+? \p38
+   realprecision = 38 significant digits
+? do("LF",-3,1,5)
+1: 3
+2: 2
+3: 22
+4: 11449
+  ***   at top-level: do("LF",-3,1,5)
+  ***                 ^---------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: user interrupt after 1min, 49,558 ms cpu time, 13,808 ms real time
+? do("EM",-3,1,12)
+1: 6
+2: 4
+3: 4
+4: 5
+5: 14
+6: 64
+7: 473
+8: 3898
+9: 36558
+  ***   at top-level: do("EM",-3,1,12)
+  ***                 ^----------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: user interrupt after 4min, 36,653 ms cpu time, 43,662 ms real time
+? do("ZFAB",-3,1,11)
+  ***   at top-level: do("ZFAB",-3,1,11)
+  ***                 ^------------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: Im(s) too small for lfunlarge, use lfun instead.
+? do("ZFAB",-3,2,11)
+  ***   at top-level: do("ZFAB",-3,2,11)
+  ***                 ^------------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: Im(s) too small for lfunlarge, use lfun instead.
+? do("ZFAB",-3,3,11)
+3: 7
+4: 7
+5: 13
+6: 38
+7: 110
+8: 348
+9: 1083
+  *** lfunlarge: Warning: increasing stack size to 2000000000.
+10: 3422
+  *** lfunlarge: Warning: increasing stack size to 4000000000.
+  *** lfunlarge: Warning: increasing stack size to 8000000000.
+11: 10834
+cpu time = 1min, 2,294 ms, real time = 15,863 ms.
+? do("ZFNAB",-3,3,12)
+3: 7
+4: 7
+5: 20
+6: 57
+7: 169
+8: 512
+9: 1604
+10: 5105
+  *** lfunlarge: Warning: increasing stack size to 2000000000.
+11: 16138
+  *** lfunlarge: Warning: increasing stack size to 4000000000.
+  *** lfunlarge: Warning: increasing stack size to 8000000000.
+12: 51696
+cpu time = 2min, 21,733 ms, real time = 1min, 15,314 ms.
+? do("RSAB",-3,3,19)
+  ***   at top-level: do("RSAB",-3,3,19)
+  ***                 ^------------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: lfunlarge fails, try another algorithm.
+? do("RSAB",-3,4,19)
+4: 18
+5: 8
+6: 6
+7: 6
+8: 6
+9: 11
+10: 22
+11: 48
+12: 132
+13: 327
+14: 622
+15: 1799
+16: 5224
+17: 15479
+18: 43232
+  ***   at top-level: do("RSAB",-3,4,19)
+  ***                 ^------------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: user interrupt after 7min, 41,334 ms cpu time, 1min, 12,430 ms real time
+? do("LF",101,1,5)
+1: 2
+2: 3
+3: 135
+4: 91515
+  ***   at top-level: do("LF",101,1,5)
+  ***                 ^----------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: user interrupt after 15min, 6,807 ms cpu time, 1min, 33,690 ms real time
+? do("EM",101,1,9)
+1: 79
+2: 79
+3: 80
+4: 101
+5: 257
+6: 1487
+7: 12443
+8: 117724
+  ***   at top-level: do("EM",101,1,9)
+  ***                 ^----------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: user interrupt after 14min, 46,724 ms cpu time, 2min, 14,782 ms real time
+? do("ZFAB",101,2,11)
+  ***   at top-level: do("ZFAB",101,2,11)
+  ***                 ^-------------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: Im(s) too small for lfunlarge, use lfun instead.
+? do("ZFAB",101,3,11)
+3: 15
+4: 28
+5: 80
+6: 259
+7: 811
+  *** lfunlarge: Warning: increasing stack size to 2000000000.
+8: 2479
+  *** lfunlarge: Warning: increasing stack size to 4000000000.
+  *** lfunlarge: Warning: increasing stack size to 8000000000.
+9: 8092
+  *** lfunlarge: Warning: increasing stack size to 12000002048.
+  ***   at top-level: do("ZFAB",101,3,11)
+  ***                 ^-------------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: the PARI stack overflows !
+  current stack size: 12000002048 (11444.094 Mbytes)
+  [hint] you can increase 'parisizemax' using default()
+
+? do("ZFNAB",101,3,11)
+3: 20
+4: 45
+5: 134
+6: 416
+7: 1274
+8: 4050
+  *** lfunlarge: Warning: increasing stack size to 2000000000.
+9: 12881
+  *** lfunlarge: Warning: increasing stack size to 4000000000.
+10: 41029
+  ***   at top-level: do("ZFNAB",101,3,11)
+  ***                 ^--------------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: user interrupt after 2min, 901 ms cpu time, 1min, 1,999 ms real time
+? do("RSAB",101,3,17)
+  ***   at top-level: do("RSAB",101,3,17)
+  ***                 ^-------------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: lfunlarge fails, try another algorithm.
+? do("RSAB",101,4,17)
+  ***   at top-level: do("RSAB",101,4,17)
+  ***                 ^-------------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: lfunlarge fails, try another algorithm.
+? do("RSAB",101,5,17)
+5: 117
+6: 51
+7: 34
+8: 35
+9: 39
+10: 68
+11: 147
+12: 390
+13: 1099
+14: 3155
+15: 9334
+16: 28252
+17: 87117
+cpu time = 14min, 3,451 ms, real time = 2min, 9,840 ms.
+? nextprime(1000)
+%17 = 1009
+? do("LF",1009,1,4)
+1: 3
+2: 9
+3: 390
+  ***   at top-level: do("LF",1009,1,4)
+  ***                 ^-----------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: user interrupt after 26min, 34,591 ms cpu time, 2min, 40,027 ms real time
+? do("EM",1009,1,7)
+1: 737
+2: 733
+3: 756
+4: 906
+5: 2176
+6: 13120
+7: 120152
+cpu time = 15min, 30,744 ms, real time = 2min, 18,582 ms.
+? do("ZFAB",1009,1,10)
+  ***   at top-level: do("ZFAB",1009,1,10)
+  ***                 ^--------------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: Im(s) too small for lfunlarge, use lfun instead.
+? do("ZFAB",1009,3,10)
+3: 33
+4: 83
+5: 269
+6: 824
+  *** lfunlarge: Warning: increasing stack size to 2000000000.
+7: 2568
+  *** lfunlarge: Warning: increasing stack size to 4000000000.
+  *** lfunlarge: Warning: increasing stack size to 8000000000.
+8: 8292
+  *** lfunlarge: Warning: increasing stack size to 12000002048.
+  ***   at top-level: do("ZFAB",1009,3,10)
+  ***                 ^--------------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: the PARI stack overflows !
+  current stack size: 12000002048 (11444.094 Mbytes)
+  [hint] you can increase 'parisizemax' using default()
+
+? do("ZFNAB",1009,3,10)
+3: 53
+4: 144
+5: 441
+6: 1352
+7: 4294
+  *** lfunlarge: Warning: increasing stack size to 2000000000.
+8: 13634
+  *** lfunlarge: Warning: increasing stack size to 4000000000.
+9: 43640
+  ***   at top-level: do("ZFNAB",1009,3,10)
+  ***                 ^---------------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: user interrupt after 2min, 8,310 ms cpu time, 1min, 5,855 ms real time
+? do("RSAB",1009,3,15)
+  ***   at top-level: do("RSAB",1009,3,15)
+  ***                 ^--------------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: lfunlarge fails, try another algorithm.
+? do("RSAB",1009,4,15)
+  ***   at top-level: do("RSAB",1009,4,15)
+  ***                 ^--------------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: lfunlarge fails, try another algorithm.
+? do("RSAB",1009,5,15)
+5: 26145
+  *** lfunlarge: Warning: increasing stack size to 2000000000.
+  *** lfunlarge: Warning: increasing stack size to 4000000000.
+  ***   at top-level: do("RSAB",1009,5,15)
+  ***                 ^--------------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: lfunlarge fails, try another algorithm.
+? do("RSAB",1009,7,15)
+7: 4353
+8: 3717
+9: 302
+10: 321
+11: 535
+12: 1221
+13: 3295
+14: 9546
+15: 28715
+cpu time = 5min, 55,987 ms, real time = 52,005 ms.
+? do("RSAB",1009,16,16)
+16: 88797
+cpu time = 9min, 47,200 ms, real time = 1min, 28,798 ms.
+? do("RSAB",-10007,6,15)
+  *** lfunlarge: Warning: increasing stack size to 2000000000.
+  *** lfunlarge: Warning: increasing stack size to 4000000000.
+  *** lfunlarge: Warning: increasing stack size to 8000000000.
+  ***   at top-level: do("RSAB",-10007,6,15)
+  ***                 ^----------------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: user interrupt after 2min, 42,561 ms cpu time, 16,831 ms real time
+? do("RSAB",-10007,7,15)
+  *** lfunlarge: Warning: increasing stack size to 2000000000.
+  *** lfunlarge: Warning: increasing stack size to 4000000000.
+  *** lfunlarge: Warning: increasing stack size to 8000000000.
+  ***   at top-level: do("RSAB",-10007,7,15)
+  ***                 ^----------------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: user interrupt after 20min, 13,687 ms cpu time, 2min, 2,928 ms real time
+? do("RSAB",-10007,8,15)
+  *** lfunlarge: Warning: increasing stack size to 2000000000.
+  *** lfunlarge: Warning: increasing stack size to 4000000000.
+  *** lfunlarge: Warning: increasing stack size to 8000000000.
+  ***   at top-level: do("RSAB",-10007,8,15)
+  ***                 ^----------------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: user interrupt after 17min, 43,696 ms cpu time, 1min, 50,206 ms real time
+? do("RSAB",-10007,9,15)
+  *** lfunlarge: Warning: increasing stack size to 2000000000.
+  *** lfunlarge: Warning: increasing stack size to 4000000000.
+  *** lfunlarge: Warning: increasing stack size to 8000000000.
+  ***   at top-level: do("RSAB",-10007,9,15)
+  ***                 ^----------------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: user interrupt after 10min, 56,026 ms cpu time, 1min, 7,391 ms real time
+? do("RSAB",-10007,10,15)
+  *** lfunlarge: Warning: increasing stack size to 2000000000.
+  *** lfunlarge: Warning: increasing stack size to 4000000000.
+10: 66503
+11: 46982
+12: 15469
+13: 22390
+14: 41077
+15: 102570
+cpu time = 40min, 23,459 ms, real time = 4min, 54,992 ms.
+? do("ZFNAB",-10007,3,8)
+3: 156
+4: 474
+5: 1475
+  ***   at top-level: do("ZFNAB",-10007,3,8)
+  ***                 ^----------------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: user interrupt after 4,195 ms cpu time, 2,250 ms real time
+? do("ZFNAB",-10007,2,8)
+  ***   at top-level: do("ZFNAB",-10007,2,8)
+  ***                 ^----------------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: Im(s) too small for lfunlarge, use lfun instead.
+? do("ZFNAB",-10007,3,8)
+3: 161
+4: 475
+5: 1513
+6: 4797
+  *** lfunlarge: Warning: increasing stack size to 2000000000.
+7: 15127
+  *** lfunlarge: Warning: increasing stack size to 4000000000.
+8: 47249
+cpu time = 2min, 15,986 ms, real time = 1min, 9,323 ms.
+? do("ZFAB",-10007,3,7)
+3: 92
+4: 277
+5: 867
+  *** lfunlarge: Warning: increasing stack size to 2000000000.
+6: 2730
+  *** lfunlarge: Warning: increasing stack size to 4000000000.
+  *** lfunlarge: Warning: increasing stack size to 8000000000.
+7: 8684
+cpu time = 58,589 ms, real time = 12,650 ms.
+? do("EM",-10007,1,7)
+1: 6854
+2: 6921
+3: 7365
+4: 8586
+5: 19709
+6: 128134
+  ***   at top-level: do("EM",-10007,1,7)
+  ***                 ^-------------------
+  ***   in function do: ...m1,lim2,r1=getwalltime();lfunlarge(D,1/2+I*10^
+  ***                                               ^---------------------
+  *** lfunlarge: user interrupt after 22min, 56,676 ms cpu time, 3min, 5,261 ms real time
+? do("LF",-10007,1,3)
+1: 9
+2: 24
+3: 1275
+cpu time = 12,856 ms, real time = 1,308 ms.
