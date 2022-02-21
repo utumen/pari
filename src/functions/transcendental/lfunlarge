@@ -14,8 +14,18 @@ Doc: Dirichlet $L$-function at $s$ of primitive character \kbd{CHI}, optimized
  "RS" (default, general Riemann--Siegel); for Riemann--Siegel using Arias de
  Reyna for $\zeta(s)$, use "RS" with \kbd{CHI = 0} or omitted.
 
- The "EM" algorithm depends in an essential way on the prestored table of
- Bernoulli numbers, so a second run of the same command may be much faster.
+ The "ZF" and "RS" algorithms may fail, in which case the program tries
+ to use another algorithm. To avoid this behavior and insist on having
+ the programs abort, use "ZFAB" and "RSAB".
+
+ The "ZF" program in particular may use a very large amount of memory,
+ the variant "ZFN" which is twice slower in general may be used with a
+ little less memory.
+
+ The ordinary {\tt lfun} program can be called using "LF".
+ 
+ The "EM" algorithm depends in an essential way on a prestored table of
+ Bernoulli numbers, so a second run of the same command may be faster.
  Its time is roughly proportional to $FT$, where $F$ is the conductor of
  \kbd{CHI} and $T=\Im(s)$, and notwithstanding the time for computing
  Bernoulli numbers, scales well with increasing accuracy.
