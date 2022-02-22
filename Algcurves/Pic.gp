@@ -82,7 +82,7 @@ LLLediv(C,d,p=10)=
 	D;
 }
 
-BDivSub(A,B)=
+BDivSub(A,B)= \\ DivSub on branches
 {
 	my(C);
 	C = List();
@@ -100,7 +100,7 @@ BDivSub(A,B)=
 	matconcat(C)~;
 }
 
-CrvPicRR(C)=
+CrvPicRR(C)= \\ RR spaces needed for picinit
 {
   my(f,x,d0,g,D0,E,D2,L,LL,L1,L2);
   f = C[1][1];
@@ -144,14 +144,50 @@ CrvPic(C,p,a,e)=
 	picinit(f,[],g,d0,L,bad,p,a,e,Lp);
 }
 
-CrvPicTorsGalRep(C,l,p,e,Chi)=
+CrvGalRep(f,l,P,D)=
 {
-  my(L,bad,d0,g,f,Cp,Lp,a);
+	my(Df,C,L,bad,d0,g,best,Cp,Lp,a,Chi,e,J);
+	\\ Init curve in char 0
+	Df = poldisc(f,variables(f)[2]);
+	C = CrvInit(f);
+	print("Genus ",C[6]);
+	\\ Divisors for Makdisi
   [L,bad,d0,g] = CrvPicRR(C);
-  f = C[1][1];
-  Cp = CrvInit(Mod(f,p));
-  Lp = CrvCharpoly(Cp);
-	a = rootorder(Lp,l)[2];
-  J = picinit(f,[],g,d0,L,bad,p,a,e,Lp);
-	pictorsgalrep(J,l,Chi);
+	\\ Choose p
+	if(type(P)=="t_INT", \\ max p
+		forprime(p=2,P,
+			if(p==l,next);
+			print("Trying p=",p);
+			if(Mod(Df,p)==0,
+				print("Non reduced");
+				next
+			);
+			Cp = CrvInit(Mod(f,p));
+			if(Cp==0,
+				print("Puiseux failure");
+				next;
+			);
+			gp = Cp[6];
+			if(gp!=g,
+				print("Bad reduction (genus ",gp,")");
+				next;
+			);
+			Lp = CrvCharpoly(Cp);
+  		a = rootorder(Lp,l)[2];
+			print("Requires residual degree ",a);
+			if(best==0 || a<best[2],
+				print("I like it");
+				best = [p,a,Lp];
+			)
+		);
+		[p,a,Lp] = best;
+		Chi = 0;
+	,
+		[p,Chi] = P; \\ imposed p
+    \\ TODO handle list of those
+	);
+  e = ceil((D*log(10)+log(2))/log(p));
+  print("Working mod ",p,"^",e," in deg ",a);
+	J = picinit(f,[],g,d0,L,bad,p,a,e,Lp);
+  pictorsgalrep(J,l,Chi);
 }

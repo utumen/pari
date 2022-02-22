@@ -5301,7 +5301,7 @@ PicTorsBasis(GEN J, GEN l, GEN Chi)
     for(i=1;i<lg(Phi);i++)
     {
       phi = polcyclo(Diva[i],0);
-      if(degree(FpX_gcd(phi,Chi?Chi:Lp,l)))
+      if(degree(FpX_gcd(phi,ChiT,l)))
         gel(Phi,++j) = phi;
     }
     nPhi = j;
