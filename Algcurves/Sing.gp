@@ -120,12 +120,20 @@ Branches0(f,t,A,flag)=
 	\\ Get Newton polygon
 	[x,y] = variables(f);
 	\\ f = sum_{i,j} a_{i,j} y^i x^j 
+	my(caract);
+	caract = polcoef(f,poldegree(f));
+	caract = polcoef(caract,poldegree(caract));
+	if(type(caract)=="t_POLMOD",caract=liftpol(caract);caract = polcoef(caract,poldegree(caract)));
+	print(caract);
+	caract = if(type(caract)=="t_INTMOD",caract.mod,0);
+	print(caract);
 	a = variable(A);
 	dy = poldegree(f,y);
 	P = NewtonPolygon(f);
 	for(iP=1,#P, \\ Loop over polygon
 		[p,q,r] = P[iP]; \\ Segment pi+qj=r
 		if(flag && p*q<=0, next);
+		\\if(caract && (Mod(q,caract)==0),print("Aie");breakpoint());
 		\\print("Branches0: segment ",[p,q,r]);
 		\\ f = sum_{pi+qj=r} a_{i,j} y^i x^j + sum_{pi+qj>r} ... = f0 + HOT
 		/*[u,v,] = gcdext(p,q); \\ pu+qv=1
@@ -147,10 +155,19 @@ Branches0(f,t,A,flag)=
 		g = vector(m+1,k,polcoef(polcoef(f,j0-p*k+p,x),i0+k*q-q,y));
 		g = polrecip(Pol(g)); \\ automatically drops extreme 0 terms
 		fag = factor(g);
-		\\print(fag);
+		print("q, fag:");
+		print(q);
+		print(fag);
 		\\print(liftall(g));
 		\\print([p,q]);
 		\\if(polcoef(g,poldegree(g)-1)==0 && abs(q)>1,print("A"));
+		if(caract && q>1,
+			m = poldegree(g);
+			if(m==1 && Mod(q,caract)==0,
+				print("Bad!");
+				breakpoint();
+			)
+		);
 		for(ig=1,#fag~, \\ Loop over factors
 			G = fag[ig,1];
 			[B,b,aB] = AlgExtend(A,G); \\ Now work mod B(t), b(t) root of G, a=aB(t)
@@ -180,7 +197,7 @@ Branches0(f,t,A,flag)=
 
 BranchesAbove(f,U,p,x,t,a)= \\ U(a), unless U=0
 {
-	my(fu,BU,u,U1);
+	my(fu,BU,u,U1,xB,AB);
 	\\print(U);
 	if(U==0,
 		fu = polrecip(f);
@@ -193,7 +210,10 @@ BranchesAbove(f,U,p,x,t,a)= \\ U(a), unless U=0
     fu = subst(f,x,x+u); \\ Shift x
     BU = Branches0(fu,t,U1,0); \\ All branches above U(x)=0
     for(i=1,#BU,
-      BU[i][1][1] += subst(liftpol(u),a,BU[i][4]); \\ Shift x
+      xB = subst(liftpol(u),a,BU[i][4])+BU[i][1][1]; \\ Shift x
+			AB = BU[i][3]; \\ Field of def of branch
+			if(poldegree(AB)>1, xB=Mod(xB,AB));
+			BU[i][1][1] = xB;
 		)
 	);
 	BU;
