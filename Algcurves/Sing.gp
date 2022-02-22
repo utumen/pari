@@ -219,8 +219,13 @@ BranchesAbove(f,U,p,x,t,a)= \\ U(a), unless U=0
 
 BranchExpand(B,e)=
 {
-	my([P,Q,f]=B,y,t,z,e1,df);
-	[y,t] = variables(f);
+	my([P,Q,f]=B,v,y,t,z,e1,df);
+	v = variables(f);
+	y = v[1];
+	if(#v==1,
+		return(subst([P,Q],y,0))
+	);
+	t = v[2];
 	df = deriv(f,y);
 	e1 = 1;
 	z = O(t);
