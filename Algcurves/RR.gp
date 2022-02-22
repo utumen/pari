@@ -139,6 +139,7 @@ RRrecord0(D0,U,nP,P,B0,f,p,x,t,a)=
     );
     if(BU==0, \\ No, so compute them
       BU = BranchesAbove(f,subst(U,x,a),p,x,t,a);
+	    if(BU==0,error("Unable to handle this characterisitic"));
     );
     mU = vector(#BU);
     D0 = concat(D0,[[U,aU,BU,mU]]);
@@ -357,7 +358,10 @@ FnDiv(C,f,aff)=
         break
       )
     );
-    if(BU==0, BU = BranchesAbove(C[1][1],subst(U,x,a),p,x,t,a));
+    if(BU==0,
+			BU = BranchesAbove(C[1][1],subst(U,x,a),p,x,t,a);
+			if(BU==0,error("Unable to handle this characterisitic"));
+		);
     for(j=1,#BU,
       b = BU[j];
       v = BranchValuation(f,b[1],x,y);
