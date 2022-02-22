@@ -654,6 +654,7 @@ GetD(long K, GEN sig, long prec)
   gel(D, 1) = mkvec(gen_1); gel(D, 2) = mkvec2(sstoQ(1, 12), gmul2n(e, -2));
   for (k = 2; k <= K; k++)
   {
+    pari_sp av2 = avma;
     long k3 = 3 * k, J = (k3 - 1) >> 1, j, c;
     GEN Ds = cgetg((k3 / 2) + 2, t_VEC), Dk = gel(D, k), tmp;
     GEN Dke = gmul(e, Dk);
@@ -672,7 +673,7 @@ GetD(long K, GEN sig, long prec)
         tmp = gadd(tmp, gmul(gel(A, J - j + 1), gel(Ds, j + 1)));
       gel(Ds, J + 2) = tmp;
     }
-    gel(D, k + 1) = Ds;
+    gel(D, k + 1) = gerepilecopy(av2, Ds);
   }
   return D;
 }
@@ -712,7 +713,7 @@ RiemannSiegel(GEN s, long bitprec)
   for (j = 1; j <= 3 * K + 1; j++)
   {
     if (j != 1)
-      for (n = 1; n < lv; n++) gel(v, n) = gmulsg(2 * n - j, gel(v, n));
+      for (n = 1; n < lv; n++) gmulsgz(2 * n - j, gel(v, n), gel(v, n));
     gel(F, j) = gmul(vecsum(v), gel(P, j));
   }
   if (DEBUGLEVEL) pari_printf("time F = %ld\n", gettime());

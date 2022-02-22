@@ -2723,6 +2723,8 @@ INLINE void gsubz(GEN x, GEN y, GEN z)
 { pari_sp av = avma; gaffect(gsub(x,y), z); set_avma(av); }
 INLINE void gmulz(GEN x, GEN y, GEN z)
 { pari_sp av = avma; gaffect(gmul(x,y), z); set_avma(av); }
+INLINE void gmulsgz(long x, GEN y, GEN z)
+{ pari_sp av = avma; gaffect(gmulsg(x,y), z); set_avma(av); }
 INLINE void gdivz(GEN x, GEN y, GEN z)
 { pari_sp av = avma; gaffect(gdiv(x,y), z); set_avma(av); }
 INLINE void gdiventz(GEN x, GEN y, GEN z)
