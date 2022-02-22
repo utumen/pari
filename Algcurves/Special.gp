@@ -1,6 +1,6 @@
 Pt2Branch(C,P)=
 {
-	my(f,F,p,x,y,z,t,a);
+	my(f,F,p,x,y,z,t,a,B);
 	[f,F] = C[1];
   p = C[2];
   [x,y,z,t,a] = C[3];
@@ -14,7 +14,9 @@ Pt2Branch(C,P)=
     if(#P==2,
       P=[P[1],P[2],1]
     );
-    BranchesAt(f,F,p,P,a,t)[1];
+    B = BranchesAt(f,F,p,P,a,t)[1];
+		if(B==0,error("Unable to compute branch in this characteristic"));
+		B;
   ,
     C[5][P][3]
   );

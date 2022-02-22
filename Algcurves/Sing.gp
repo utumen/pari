@@ -114,26 +114,18 @@ where z(0)=0 and F(t,z)=0 Newtonable
 Plus tard, drop aG -> [[P,Q,F],e,G]
 */
 
-Branches0(f,t,A,flag)=
+Branches0(f,t,A,caract,flag)=
 { \\ Branches at x=0. Work over Q[a]/A. flag: only y(0)==0.
-	my(branches=List(),b0,x,y,a,dy,P,p,q,r,u,v,i0,j0,m,g,fag,G,B,b,aB,fB,c,d,rec,X,B1,b1,e,P1,Q1,F1);
+	my(branches=List(),x,y,a,dy,P,p,q,r,u,v,i0,j0,m,g,fag,G,B,b,aB,fB,c,d,rec,X,B1,b1,e,P1,Q1,F1);
 	\\ Get Newton polygon
 	[x,y] = variables(f);
 	\\ f = sum_{i,j} a_{i,j} y^i x^j 
-	my(caract);
-	caract = polcoef(f,poldegree(f));
-	caract = polcoef(caract,poldegree(caract));
-	if(type(caract)=="t_POLMOD",caract=liftpol(caract);caract = polcoef(caract,poldegree(caract)));
-	print(caract);
-	caract = if(type(caract)=="t_INTMOD",caract.mod,0);
-	print(caract);
 	a = variable(A);
 	dy = poldegree(f,y);
 	P = NewtonPolygon(f);
 	for(iP=1,#P, \\ Loop over polygon
 		[p,q,r] = P[iP]; \\ Segment pi+qj=r
 		if(flag && p*q<=0, next);
-		\\if(caract && (Mod(q,caract)==0),print("Aie");breakpoint());
 		\\print("Branches0: segment ",[p,q,r]);
 		\\ f = sum_{pi+qj=r} a_{i,j} y^i x^j + sum_{pi+qj>r} ... = f0 + HOT
 		/*[u,v,] = gcdext(p,q); \\ pu+qv=1
@@ -154,10 +146,13 @@ Branches0(f,t,A,flag)=
 		\\ f(b^-u*t^q,b^v*t^p) = t^r sum_{pi+qj=r} a_{i,j} b^k + HOT
 		g = vector(m+1,k,polcoef(polcoef(f,j0-p*k+p,x),i0+k*q-q,y));
 		g = polrecip(Pol(g)); \\ automatically drops extreme 0 terms
+		if(caract && q>1,
+      m = poldegree(g);
+      if(m==1 && Mod(q,caract)==0,
+        return(0); \\ Exception : Puiseux may not converge (TODO sure?) 
+      )
+    );
 		fag = factor(g);
-		print("q, fag:");
-		print(q);
-		print(fag);
 		\\print(liftall(g));
 		\\print([p,q]);
 		\\if(polcoef(g,poldegree(g)-1)==0 && abs(q)>1,print("A"));
@@ -181,7 +176,8 @@ Branches0(f,t,A,flag)=
 			if(polcoef(polcoef(fB,0,x),1,y), \\ Nonsingular?
 				listput(branches,[[c*t^q,d*t^p*(1+y),subst(fB,x,t)],q,B,aB]);
 			,
-				rec = Branches0(fB,t,B,1);
+				rec = Branches0(fB,t,B,caract,1);
+				if(rec==0,return(0));
 				for(ir=1,#rec,
 					[X,e,B1,b1] = rec[ir];
 					[c,d,aB] = subst(liftpol([c,d,aB]),a,b1);
@@ -201,14 +197,16 @@ BranchesAbove(f,U,p,x,t,a)= \\ U(a), unless U=0
 	\\print(U);
 	if(U==0,
 		fu = polrecip(f);
-  	BU = Branches0(fu,t,if(p,Mod(a,p),a),0);
+  	BU = Branches0(fu,t,if(p,Mod(a,p),a),p,0);
+		if(BU==0,return(0));
   	for(i=1,#BU,
     	BU[i][1][1] = 1/BU[i][1][1]; \\ Invert x
 		)
 	,
   	[u,U1] = RootRed(U); \\ Nice model
     fu = subst(f,x,x+u); \\ Shift x
-    BU = Branches0(fu,t,U1,0); \\ All branches above U(x)=0
+    BU = Branches0(fu,t,U1,p,0); \\ All branches above U(x)=0
+		if(BU==0,return(0));
     for(i=1,#BU,
       xB = subst(liftpol(u),a,BU[i][4])+BU[i][1][1]; \\ Shift x
 			AB = BU[i][3]; \\ Field of def of branch
@@ -290,7 +288,8 @@ BranchesAt(f,F,p,P,a,t)=
     x1/=z1; \\ Affine coords
     y1/=z1;
     f1 = subst(subst(f,y,y+y1),x,x+x1); \\ Shift
-    B = Branches0(f1,t,A,1);
+    B = Branches0(f1,t,A,p,1);
+		if(B==0,return(0));
     for(i=1,#B,
       [bi,G,aG] = B[i]; \\ bi=[P,Q,Phi]
       \\ Must change alg model
@@ -305,7 +304,8 @@ BranchesAt(f,F,p,P,a,t)=
     f1 = subst(F,x,1); \\ Dehomogenise, vars y,z
     y1 /= x1; \\ Normalise: work at y=y1,z=0
     f1 = subst(subst(f1,y,y+y1),z,x); \\ Work at origin, in vars u=1/x,v=y/x-y1
-    B = Branches0(f1,t,A,1);
+    B = Branches0(f1,t,A,p,1);
+		if(B==0,return(0));
     for(i=1,#B,
       [bi,G,aG] = B[i]; \\ bi=[u=P,v=Q,Phi]
       \\ Must change alg model
@@ -318,7 +318,8 @@ BranchesAt(f,F,p,P,a,t)=
   );
   \\ Case [0:1:0] TODO that's the one forcing P(t,z) in branches
   f1 = subst(subst(F,y,1),z,y); \\ Dehomogenise, vars x,z meaning u=x/y, v=1/y. Work at origin
-  B = Branches0(f1,t,A,1);
+  B = Branches0(f1,t,A,p,1);
+	if(B==0,return(0));
   for(i=1,#B,
     [bi,G,aG] = B[i]; \\ bi=[u=P,v=Q,Phi]
     bi[2] = 1/bi[2]; \\ y=1/v
@@ -326,73 +327,4 @@ BranchesAt(f,F,p,P,a,t)=
     B[i] = [bi,G,[0,1,0]]; \\ Branch, base field, Org
   );
   B;
-}
-
-\\ TODO deprecated
-SingBranches(f,t='t)=
-{
-	my(p,B=[],x,y,z,F,S,nS,x1,y1,z1,A,a=0,f1,B1,n1,bi,G,aG,xA,yA);
-	[f,F] = APeqns(f);
-	p = PlaneEval(f,[0,0]);
-	p = if(type(p)=="t_INTMOD",p.mod,0);
-	[x,y,z] = variables(F);
-	S = Sings([f,F]);
-	nS = #S;
-	for(iS=1,nS,
-		[x1,y1,z1] = S[iS];
-		if(type(x1)=="t_POLMOD",
-			A = x1.mod; \\ y1 guaranteed to have same A
-			a = variable(A)
-		,
-			a = if(a,a,varlower("a",t));
-			A = if(p,Mod(a,p),a);
-		);
-		if(z1, \\ Finite case: shift
-			x1/=z1; \\ Affine coords
-			y1/=z1;
-			f1 = subst(subst(f,y,y+y1),x,x+x1); \\ Shift
-			B1 = Branches0(f1,t,A,1);
-			n1 = #B1;
-			for(i1=1,n1,
-				[bi,G,aG] = B1[i1]; \\ bi=[P,Q,Phi]
-				\\ Must change alg model
-				xA = if(A,subst(liftpol(x1),a,aG),x1);
-				yA = if(A,subst(liftpol(y1),a,aG),y1);
-				bi[1] += xA; bi[2] += yA; \\ Shift
-				B1[i1] = [bi,G]; \\ Branch, base field
-			);
-			B = concat(B,B1);
-			next;
-		);
-		if(x1, \\ Case [1:b:0]
-			f1 = subst(F,x,1); \\ Dehomogenise, vars y,z
-			y1 /= x1; \\ Normalise: work at y=y1,z=0
-			f1 = subst(subst(f1,y,y+y1),z,x); \\ Work at origin, in vars u=1/x,v=y/x-y1
-			B1 = Branches0(f1,t,A,1);
-      n1 = #B1;
-			print(n1," branches");
-      for(i1=1,n1,
-        [bi,G,aG] = B1[i1]; \\ bi=[u=P,v=Q,Phi]
-				\\ Must change alg model
-        yA = if(A,subst(liftpol(y1),a,aG),y1);
-        bi[1] = 1/bi[1]; \\ x=1/u
-        bi[2] = (bi[2]+yA)*bi[1]; \\ y = (v+y1)*x
-        B1[i1] = [bi,G]; \\ Branch, base field
-      );
-      B = concat(B,B1);
-			next;
-    );
-		\\ Case [0:1:0] TODO that's the one forcing P(t,z) in branches
-		f1 = subst(subst(F,y,1),z,y); \\ Dehomogenise, vars x,z meaning u=x/y, v=1/y. Work at origin
-		B1 = Branches0(f1,t,A,1);
-    n1 = #B1;
-    for(i1=1,n1,
-      [bi,G,aG] = B1[i1]; \\ bi=[u=P,v=Q,Phi]
-      bi[2] = 1/bi[2]; \\ y=1/v
-      bi[1] *= bi[2]; \\ x = u*y
-      B1[i1] = [bi,G]; \\ Branch, base field
-    );
-    B = concat(B,B1);
-	);
-	B;
 }

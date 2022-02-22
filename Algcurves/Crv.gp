@@ -103,14 +103,14 @@ PtsOO(F,a)=
 W1=[[w],d], where the w/d*dx form basis of holo diffs
 */
 
-\\export(Branches0);
-\\export(BranchesAt);
-
 CrvInit(f0,z=z,t=t,a=a)=
 {
 	my(f,F,lf,x,y,z,p,B,SB,D,faD,U,BU,P,g,W1,OC);
 	[f,F]=APeqns(f0,z); \\ Affine and proj eqns
 	[x,y,z] = variables(F);
+	D = poldisc(f,y);
+  if(D==0,error("Vanishing discriminant. Non-reduced curve?"));
+  D = gcd(D,deriv(D)); \\ Only keep repeated factors, TODO legitimate?
 	\\dx = poldegree(f,x);
 	\\dy = poldegree(f,y);
 	t = if(t,t,varlower("t",z));
@@ -121,6 +121,7 @@ CrvInit(f0,z=z,t=t,a=a)=
 	SB = List();
 	\\ Branches above x=oo
 	BU = BranchesAbove(f,0,p,x,t,a);
+	if(BU==0,return(0)); \\ Unable to Puiseux because char p
 	BU = apply(b->b[1..3],BU);
   for(i=1,#BU,
     P = BranchOrigin(BU[i][1]);
@@ -130,9 +131,6 @@ CrvInit(f0,z=z,t=t,a=a)=
   );
 	listput(B,[0,BU]); \\ Record branches
 	\\ Branches above D(x)=0 TODO only repeated factors?
-	D = poldisc(f,y);
-	D = gcd(D,deriv(D)); \\ Only keep repeated factors, TODO legitimate?
-	if(D==0,error("Vanishing discriminant. Non-reduced curve?"));
 	lf = polcoef(f,poldegree(f,y),y);
   if(poldegree(lf), \\ Non-monic,
     D = lcm(D,lf/gcd(lf,deriv(lf))) \\ Ensure we catch branch above [0:1:0]
@@ -141,6 +139,7 @@ CrvInit(f0,z=z,t=t,a=a)=
 	for(i=1,#faD~,
 		U = faD[i,1];
 		BU = BranchesAbove(f,subst(U,x,a),p,x,t,a);
+		if(BU==0,return(0)); \\ Unable to Puiseux because char p
 		BU = apply(b->b[1..3],BU);
 		for(i=1,#BU,
 			P = BranchOrigin(BU[i][1]);
