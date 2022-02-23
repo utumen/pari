@@ -47,6 +47,7 @@ minpoly(Mod(x,x^2))
 minpoly(Mod(1,x^2+x+1))
 minpoly(Mod(1,x^24+1))
 minpoly(Mod(1,x^2))
+minpoly(Mod(1/(x-(t+1))*Mod(1,2),(t+1)*x^2+t*x+1))
 
 test(p)=
 {
