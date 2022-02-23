@@ -698,6 +698,7 @@ RiemannSiegel(GEN s, long bitprec)
   double ls = 2*M_LN2/log(gtodouble(T)/(2*M_PI));
   long lim = maxss(3, 1 + (long)ceil(ls*bitprec));
 
+  /*  pari_printf("[K, lim] = [%ld, %ld]\n", K, lim); */
   if (DEBUGLEVEL) pari_printf("K = %ld\n", K);
   bitprec += 32 + (long)ceil(lim*log(lim)); prec = nbits2prec(bitprec);
   T = gprec_w(T, prec);
