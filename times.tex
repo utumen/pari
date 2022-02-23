@@ -112,22 +112,28 @@ LFANT, IMB, U.M.R. 5251 du C.N.R.S,\\
 Explanation of the symbols used in the tables:
 ``LF'' ({\tt lfun} program) ``EM'' Euler--MacLaurin, ``ZF'' zetafast
 with large memory use, ``ZFN'' zetafast with less memory use, ``RS''
-Riemann--Siegel.
+Riemann--Siegel, ``RS1'' Riemann--Siegel using generalization.
 
 \noindent
 In the special case of $\zeta(s)$, ``Z'' is the {\tt zeta} program.
 
 \noindent
-Times are in seconds.
+Times are in seconds, performed with a core i5 10500 at 2.4 Ghz with
+10 threads.
 
 \noindent
 $\otimes$: not applicable because $\Im(s)$ too small.
 
 \noindent
-$\infty$: time larger than 100 seconds.
+$\infty$: time larger than 100 seconds (although a few timings larger
+than 100 seconds are included).
 
 \noindent
-ST : need too large stack.
+ST : need too large a stack.
+
+\noindent
+``EM'': in large accuracies, the times are indicated \emph{after}
+Bernoulli initialization (in small accuracies this is negligible).
 
 \vfill\eject
 \subsection{$38D$}
@@ -175,7 +181,7 @@ $k$ & ``Z'' & ``LF'' & ``EM'' & ``ZF'' & ``ZFN'' & ``RS'' \\
 \hline
 $k$ & ``Z'' & ``LF'' & ``EM'' & ``ZF'' & ``ZFN'' & ``RS'' \\
 \hline\hline
-1  & {\bf 0.003} & 0.008 & 0.080 & $\otimes$ & $\otimes$ & $\otimes$ \\
+1  & {\bf 0.003} & 0.008 & 0.010 & $\otimes$ & $\otimes$ & $\otimes$ \\
 2  & 0.004 & {\bf 0.002} & 0.006 & $\otimes$ & $\otimes$ & $\otimes$ \\
 3  & {\bf 0.003} & 0.022 & 0.006 & 0.014 & 0.012 & $\otimes$ \\
 4  & 0.027 & 8.385 & {\bf 0.008} & 0.024 & 0.024 & 0.124 \\
@@ -210,7 +216,7 @@ $k$ & ``Z'' & ``LF'' & ``EM'' & ``ZF'' & ``ZFN'' & ``RS'' \\
 \hline
 $k$ & ``Z'' & ``LF'' & ``EM'' & ``ZF'' & ``ZFN'' & ``RS'' \\
 \hline\hline
-1  & 0.012 & {\bf 0.009} & 0.080 & $\otimes$ & $\otimes$ & $\otimes$ \\
+1  & 0.012 & {\bf 0.009} & 0.032 & $\otimes$ & $\otimes$ & $\otimes$ \\
 2  & {\bf 0.006} & 0.009 & 0.023 & $\otimes$ & $\otimes$ & $\otimes$ \\
 3  & 0.028 & 0.086 & {\bf 0.025} & $\otimes$ & $\otimes$ & $\otimes$ \\
 4  & 0.058 & 9.889 & {\bf 0.030} & 0.081 & 0.139 & $\otimes$ \\
@@ -235,7 +241,7 @@ $k$ & ``Z'' & ``LF'' & ``EM'' & ``ZF'' & ``ZFN'' & ``RS'' \\
 \centerline{Timings for $346$ decimals}
 
 \vfill\eject
-\subsection{$1041D$}
+\subsection{$1040D$}
 
 \vskip1truecm
 
@@ -244,11 +250,11 @@ $k$ & ``Z'' & ``LF'' & ``EM'' & ``ZF'' & ``ZFN'' & ``RS'' \\
 \hline
 $k$ & ``Z'' & ``LF'' & ``EM'' & ``ZF'' & ``ZFN'' & ``RS'' \\
 \hline\hline
-1  & {\bf 0.067} & 0.116 & 0.196 & $\otimes$ & $\otimes$ & $\otimes$ \\
+1  & {\bf 0.067} & 0.116 & 0.169 & $\otimes$ & $\otimes$ & $\otimes$ \\
 2  & {\bf 0.066} & 0.124 & 0.150 & $\otimes$ & $\otimes$ & $\otimes$ \\
 3  & {\bf 0.093} & 0.319 & 0.153 & $\otimes$ & $\otimes$ & $\otimes$ \\
 4  & 0.274 & 16.30 & {\bf 0.178} & 1.561 & 1.775 & $\otimes$ \\
-5  & 45.95 &  $\infty$ & {\bf 0.201} & 1.741 & 2.580 & ST \\
+5  & 45.95 &  $\infty$ & {\bf 0.201} & 1.741 & 2.580 & 37.37 \\
 6  & $\infty$ & $\infty$ & {\bf 0.702} & 4.350 & 10.88 & 8.312 \\
 7  & $\infty$ & $\infty$ & 4.244 & 14.18 & 26.92 & {\bf 3.726} \\
 8  & $\infty$ & $\infty$ & 33.86 & ST & 94.83 & {\bf 2.214} \\
@@ -265,7 +271,7 @@ $k$ & ``Z'' & ``LF'' & ``EM'' & ``ZF'' & ``ZFN'' & ``RS'' \\
 
 \bigskip
 
-\centerline{Timings for $1041$ decimals}
+\centerline{Timings for $1040$ decimals}
 
 
 \vfill\eject
@@ -278,19 +284,19 @@ $k$ & ``Z'' & ``LF'' & ``EM'' & ``ZF'' & ``ZFN'' & ``RS'' \\
 \hline
 $k$ & ``Z'' & ``LF'' & ``EM'' & ``ZF'' & ``ZFN'' & ``RS'' \\
 \hline\hline
-1  & {\bf 0.771} & 2.520 & 33.37 & $\otimes$ & $\otimes$ & $\otimes$ \\
+1  & {\bf 0.771} & 2.520 & 1.402 & $\otimes$ & $\otimes$ & $\otimes$ \\
 2  & {\bf 0.778} & 2.560 & 1.253 & $\otimes$ & $\otimes$ & $\otimes$ \\
 3  & {\bf 0.894} & 3.916 & 1.270 & $\otimes$ & $\otimes$ & $\otimes$ \\
 4  & 1.845 & 45.40 & {\bf 1.362} & $\otimes$ & $\otimes$ & $\otimes$ \\
 5  & 112.8 & $\infty$ & {\bf 1.245} & ST & ST & ST \\
 6  & $\infty$ & $\infty$ & {\bf 4.400} & ST & ST & ST \\
-7  & $\infty$ & $\infty$ & {\bf 29.47} & ST & ST & ST \\
-8  & $\infty$ & $\infty$ & $\infty$ & ST & ST & ST \\
-9  & $\infty$ & $\infty$ & $\infty$ & ST & ST & ST \\
-10 & $\infty$ & $\infty$ & $\infty$ & ST & ST & ST \\
-11 & $\infty$ & $\infty$ & $\infty$ & ST & ST & ST \\
-12 & $\infty$ & $\infty$ & $\infty$ & ST & ST & {\bf 28.97} \\
-13 & $\infty$ & $\infty$ & $\infty$ & ST & ST & {\bf 42.14} \\
+7  & $\infty$ & $\infty$ & {\bf 29.47} & ST & ST & 163.1 \\
+8  & $\infty$ & $\infty$ & 204.9 & ST & ST & {\bf 81.06} \\
+9  & $\infty$ & $\infty$ & $\infty$ & ST & ST & {\bf 52.78} \\
+10 & $\infty$ & $\infty$ & $\infty$ & ST & ST & {\bf 34.66} \\
+11 & $\infty$ & $\infty$ & $\infty$ & ST & ST & {\bf 27.01} \\
+12 & $\infty$ & $\infty$ & $\infty$ & ST & ST & {\bf 27.19} \\
+13 & $\infty$ & $\infty$ & $\infty$ & ST & ST & {\bf 42.00} \\
 14 & $\infty$ & $\infty$ & $\infty$ & ST & ST & {\bf 92.48} \\
 \hline\hline
 \end{tabular}}
