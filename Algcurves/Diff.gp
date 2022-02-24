@@ -49,7 +49,7 @@ ConvexHullEqn(Pts)=
 
 HolomorphicDifferentials(f,B,a,t)=
 {
-  my(x,y,dx,dy,S,H,L,nH,nB,fy,dxfy,mpdxfy,K,W,n,A,db,be,p,mp,Ki,Wi,Wix,b);
+  my(x,y,d,dx,dy,S,H,L,nH,nB,fy,dxfy,mpdxfy,K,W,n,A,db,be,p,mp,Ki,Wi,Wix,b);
   [x,y] = variables(f);
   d = TotalDegree(f);
   dx = poldegree(f,x);
