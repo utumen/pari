@@ -123,7 +123,7 @@ CrvZeta_loc(GEN f, GEN BadU, GEN T, ulong p, GEN u1, GEN s, ulong r, ulong l)
 { /* q-1 = (p-1)*r
      Fq* = Z/(q-1) ->> Z/(p-1), work in fibre u1*<s>, s=g^(p-1), u1 = g^l */
   // TODO f FlxX, BadU Flx
-  pari_sp av = avma;
+  pari_sp av = avma, av1;
   GEN u,fu,done;
   ulong n,m,i,i1;
   n = 0;
@@ -131,9 +131,11 @@ CrvZeta_loc(GEN f, GEN BadU, GEN T, ulong p, GEN u1, GEN s, ulong r, ulong l)
   done = cgetg(r+1,t_VECSMALL);
   for(i=1;i<=r;i++)
     done[i] = 0;
+	av1 = avma;
   for(i=1;i<=r;i++)
   {
     u = Flxq_mul(u,s,T,p);
+		if(gc_needed(av1,3)) u = gerepileupto(av1,u);
     if(done[i])
       continue;
     m = 0;
