@@ -703,10 +703,11 @@ RiemannSiegel(GEN s, long bitprec)
   bitprec += 32 + (long)ceil(lim*log(lim)); prec = nbits2prec(bitprec);
   T = gprec_w(T, prec);
   a = gsqrt(gdiv(T, Pi2n(1, prec)), prec); N = itos(gfloor(a));
+  p = gsubsg(1, gmul2n(gsubgs(a, N), 1));
+  K += maxss(0, (long)ceil(log(bitprec)*log(2.*fabs(rtodbl(p)))/(log(2.)*log(2.))));
   if (DEBUGLEVEL) gettime();
   CW = GetC(K, T, bitprec); C = gel(CW, 1); W = gel(CW, 2);
   if (DEBUGLEVEL) pari_printf("time CW = %ld\n", gettime());
-  p = gsubsg(1, gmul2n(gsubgs(a, N), 1));
   v = gpowers(gsqr(p), lg(C) - 2); lv = lg(v);
   for (n = 1; n < lv; n++) gel(v, n) = gmul(gel(v, n), gel(C, n));
   P = gpowers(ginv(p), 3 * K);
@@ -788,10 +789,11 @@ RiemannSiegeltest(GEN s, long newk, long bitprec)
   bitprec += 32 + (long)ceil(lim*log(lim)); prec = nbits2prec(bitprec);
   T = gprec_w(T, prec);
   a = gsqrt(gdiv(T, Pi2n(1, prec)), prec); N = itos(gfloor(a));
+  p = gsubsg(1, gmul2n(gsubgs(a, N), 1));
+  K += maxss(-K/2, (long)ceil(log(bitprec)*log(2.*fabs(rtodbl(p)))/(log(2.)*log(2.))));
   if (DEBUGLEVEL) gettime();
   CW = GetC(K, T, bitprec); C = gel(CW, 1); W = gel(CW, 2);
   if (DEBUGLEVEL) pari_printf("time CW = %ld\n", gettime());
-  p = gsubsg(1, gmul2n(gsubgs(a, N), 1));
   v = gpowers(gsqr(p), lg(C) - 2); lv = lg(v);
   for (n = 1; n < lv; n++) gel(v, n) = gmul(gel(v, n), gel(C, n));
   P = gpowers(ginv(p), 3 * K);
