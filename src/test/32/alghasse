@@ -175,4 +175,5 @@ degree bug
   ***                    ^-------------------------------------------
   *** alginit: sorry, nfgrunwaldwang for nonprime degree is not yet implemented.
 2 2 2 2 2 2 2 2 2 2 
-Total time spent: 1945
+infinite loop in GW
+Total time spent: 2756
