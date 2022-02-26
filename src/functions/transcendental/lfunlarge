@@ -23,7 +23,7 @@ Doc: Dirichlet $L$-function at $s$ of primitive character \kbd{CHI}, optimized
  little less memory.
 
  The ordinary {\tt lfun} program can be called using "LF".
- 
+
  The "EM" algorithm depends in an essential way on a prestored table of
  Bernoulli numbers, so a second run of the same command may be faster.
  Its time is roughly proportional to $FT$, where $F$ is the conductor of

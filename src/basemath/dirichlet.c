@@ -594,9 +594,14 @@ _parsumprimeWfunboth_worker(GEN gk, GEN s, GEN W1, GEN W2, GEN f, GEN Nsqprec)
   long needlog = get_needlog(s), fl = !gequal0(W2), lv;
 
   if (f && gequal0(f)) f = NULL;
-  lv = f ? lg(mycall(f, 1, prec1)) - 1 : 0;
+  if (!f) lv = 0;
+  else
+  {
+    GEN tmp = mycall(f, 1, prec1);
+    lv = typ(tmp) == t_VEC ? lg(tmp) - 1 : 0;
+  }
   precp = 0; logp = NULL;
-  if (f) { S1 = const_vec(lv, real_0(prec1)); if (fl) S2 = const_vec(lv, real_0(prec1)); }
+  if (lv) { S1 = const_vec(lv, real_0(prec1)); if (fl) S2 = const_vec(lv, real_0(prec1)); }
   else { S1 = real_0(prec1); if (fl) S2 = real_0(prec1); }
   u_forprime_init(&T, k * STEP + sq + 1, minss(N, (k + 1) * STEP + sq));
   av2 = avma;
@@ -639,8 +644,16 @@ _parsumprimeWfunboth_worker(GEN gk, GEN s, GEN W1, GEN W2, GEN f, GEN Nsqprec)
 static GEN
 smalldirpowerssumfunvec_i(GEN f, ulong N, GEN s, long prec)
 {
-  long n, lv = f ? lg(mycall(f, 1, prec)) - 1 : 1;
-  GEN S = const_vec(lv, real_0(prec));
+  long n, lv;
+  GEN S;
+  if (f && gequal0(f)) f = NULL;
+  if (!f) lv = 1;
+  else
+  {
+    GEN tmp = mycall(f, 1, prec);
+    lv = typ(tmp) == t_VEC ? lg(tmp) - 1 : 1;
+  }
+  S = const_vec(lv, real_0(prec));
   for (n = 1; n <= N; n++)
   {
     GEN ks = mycall(f, n, prec);
@@ -779,7 +792,8 @@ dirpowerssumfun(GEN f, ulong N, GEN s, long both, long prec)
     Q3N = gmulvecsqlv(QN, gel(V2,3));
     Q6N = gmulvecsqlv(QN, gel(V2,6));
   }
-  if (f) { S1 = const_vec(lv, re0); S2 = const_vec(lv, re0); }
+  if (typ(zervec) == t_VEC)
+  { S1 = const_vec(lv, re0); S2 = const_vec(lv, re0); }
   else { S1 = re0; S2 = re0; }
   RES = mkvec2(S1, S2);
   {
