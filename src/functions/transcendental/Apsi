@@ -1,0 +1,8 @@
+Function: Apsi
+Section: transcendental
+C-Name: Apsi
+Prototype: Gb
+Help: Apsi(x): psi or digamma of x, x being a complex number, using arb.
+
+Doc: $x$ being a complex number, compute $\psi(x)$ or (digamma of x)
+ using \kbd{arb}.

@@ -1,0 +1,7 @@
+Function: Asin
+Section: transcendental
+C-Name: Asin
+Prototype: Gb
+Help: Asin(x): sine of x, x being a complex number, using arb.
+
+Doc: $x$ being a complex number, compute $\sin(x)$ using \kbd{arb}.

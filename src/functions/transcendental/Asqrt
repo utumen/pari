@@ -1,0 +1,7 @@
+Function: Asqrt
+Section: transcendental
+C-Name: Asqrt
+Prototype: Gb
+Help: Asqrt(x): square root of x, x being a complex number, using arb.
+
+Doc: $x$ being a complex number, compute $\sqrt{x}$ using \kbd{arb}.

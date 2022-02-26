@@ -1,0 +1,7 @@
+Function: Amul
+Section: transcendental
+C-Name: Amul
+Prototype: GGb
+Help: Amul(x,y): x times y, x and y being complex numbers, using arb.
+
+Doc: $x$ and $y$ being complex numbers, compute $xy$ using \kbd{arb}.

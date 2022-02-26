@@ -1,0 +1,10 @@
+Function: Apowsum
+Section: transcendental
+C-Name: Apowsum
+Prototype: LGD0,L,b
+Help: Apowsum(n,s,{fl=0}): sum of j to the power s for j from 1 to n, s being
+ a complex number, using arb. If fl is set, assume n is too large to do the
+ computation by sieving.
+
+Doc: $\sum_{1\le j\le n}j^s$, $s$ being a complex number, using \kbd{arb}.
+  If \kbd{fl} is set, assume $n$ is too large to do the computation by sieving.

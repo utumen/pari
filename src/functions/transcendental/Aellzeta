@@ -1,0 +1,9 @@
+Function: Aellzeta
+Section: transcendental
+C-Name: Aellzeta
+Prototype: GGb
+Help: Aellzeta(tau,z): compute the Weierstrass zeta function at z
+ corresponding to the lattice tau using arb.
+
+Doc: Compute the Weierstrass $\zeta$-function at $z$ corresponding to the
+ lattice $\tau$ using \kbd{arb}.

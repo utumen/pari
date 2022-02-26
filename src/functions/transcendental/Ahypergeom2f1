@@ -1,0 +1,10 @@
+Function: Ahypergeom2f1
+Section: transcendental
+C-Name: Ahypergeom2f1
+Prototype: GGGGD0,L,b
+Help: Ahypergeom2f1(a,b,c,z,fl): compute the Gauss hypergeometric function
+ 2F1(a,b;c;z) using arb, set fl = 1 for regularized.
+
+Doc: compute the Gauss hypergeometric function $2F1(a,b;c;z)$ using arb, set
+ \kbd{fl = 1} for regularized.
+

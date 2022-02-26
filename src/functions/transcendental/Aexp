@@ -1,0 +1,7 @@
+Function: Aexp
+Section: transcendental
+C-Name: Aexp
+Prototype: Gb
+Help: Aexp(x): exponential of x, x being a complex number, using arb.
+
+Doc: $x$ being a complex number, compute $\exp(x)$ using \kbd{arb}.

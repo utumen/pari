@@ -1,0 +1,7 @@
+Function: Aatan
+Section: transcendental
+C-Name: Aatan
+Prototype: Gb
+Help: Aatan(x): inverse tangent of x, x being a complex number, using arb.
+
+Doc: $x$ being a complex number, compute $\tan^{-1}(x)$ using \kbd{arb}.

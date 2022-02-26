@@ -1,0 +1,7 @@
+Function: Asinh
+Section: transcendental
+C-Name: Asinh
+Prototype: Gb
+Help: Asinh(x): hyperbolic sine of x, x being a complex number, using arb.
+
+Doc: $x$ being a complex number, compute $\sinh(x)$ using \kbd{arb}.

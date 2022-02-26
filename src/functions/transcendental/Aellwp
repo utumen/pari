@@ -1,0 +1,9 @@
+Function: Aellwp
+Section: transcendental
+C-Name: Aellwp
+Prototype: GGb
+Help: Aellwp(tau,z): compute the Weierstrass P function at z corresponding to
+ the lattice tau using arb.
+
+Doc: Compute the Weierstrass $\wp$-function at $z$ corresponding to the
+ lattice $\tau$ using \kbd{arb}.

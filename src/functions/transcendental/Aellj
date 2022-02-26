@@ -1,0 +1,8 @@
+Function: Aellj
+Section: transcendental
+C-Name: Aellj
+Prototype: Gb
+Help: Aellj(x): elliptic j function of x, x being a complex number, using arb.
+
+Doc: $x$ being a complex number, compute $j(x)$ using \kbd{arb}, where
+  $j$ is the elliptic $j$-invariant function.

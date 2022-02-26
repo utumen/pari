@@ -1,0 +1,9 @@
+Function: Alambertw
+Section: transcendental
+C-Name: Alambertw
+Prototype: GD0,L,b
+Help: Alambertw(x,{k=0}): k-th branch of the Lambert W-function of x, x being
+ a complex number, using arb.
+
+Doc: $x$ being a complex number, compute the $k$-th branch of the Lambert
+ $W$-function of $x$, using \kbd{arb}.

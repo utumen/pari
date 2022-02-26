@@ -1,0 +1,7 @@
+Function: Alog
+Section: transcendental
+C-Name: Alog
+Prototype: Gb
+Help: Alog(x): logarithm of x, x being a complex number, using arb.
+
+Doc: $x$ being a complex number, compute $\log(x)$ using \kbd{arb}.

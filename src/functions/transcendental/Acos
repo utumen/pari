@@ -1,0 +1,7 @@
+Function: Acos
+Section: transcendental
+C-Name: Acos
+Prototype: Gb
+Help: Acos(x): cosine of x, x being a complex number, using arb.
+
+Doc: $x$ being a complex number, compute $\cos(x)$ using \kbd{arb}.

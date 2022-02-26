@@ -1,0 +1,7 @@
+Function: Azeta
+Section: transcendental
+C-Name: Azeta
+Prototype: Gb
+Help: Azeta(x): zeta(x), x being a complex number, using arb.
+
+Doc: $x$ being a complex number, compute $\zeta(x)$ using \kbd{arb}.

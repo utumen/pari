@@ -1,0 +1,7 @@
+Function: Acosh
+Section: transcendental
+C-Name: Acosh
+Prototype: Gb
+Help: Acosh(x): hyperbolic cosine of x, x being a complex number, using arb.
+
+Doc: $x$ being a complex number, compute $\cosh(x)$ using \kbd{arb}.
