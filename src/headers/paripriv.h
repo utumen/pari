@@ -71,7 +71,6 @@ GEN setloop(GEN a);
 #define EXPR_ARGBOOL __E, &gp_evalbool
 #define EXPR_ARGVOID __E, &gp_evalvoid
 
-GEN  dirpowerssum0(GEN N, GEN s, GEN f, long prec);
 GEN  iferrpari(GEN a, GEN b, GEN c);
 void forfactored(GEN a, GEN b, GEN code);
 void forpari(GEN a, GEN b, GEN node);
@@ -777,6 +776,8 @@ void random_curves_with_m_torsion(ulong *a4, ulong *a6, ulong *tx, ulong *ty, lo
 /* dirichlet.c */
 
 GEN direuler_factor(GEN s, long n);
+GEN _parsqfboth_worker(GEN gk, GEN vZ, GEN vVQ, GEN vV, GEN P, GEN Nsqstep);
+GEN _parsumprimeWfunboth_worker(GEN gk, GEN s, GEN W1, GEN W2, GEN f, GEN Nsqprec);
 
 /* ellanal.c */
 

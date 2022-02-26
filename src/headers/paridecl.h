@@ -3044,8 +3044,10 @@ GEN  strtime(long t);
 
 GEN     direuler(void *E, GEN (*eval)(void *, GEN), GEN a, GEN b, GEN c);
 GEN     dirpowers(long n, GEN x, long prec);
+GEN     dirpowerssumfun(GEN f, ulong N, GEN s, long both, long prec);
+GEN     dirpowerssum0(GEN N, GEN s, GEN f, long both, long prec);
 GEN     dirpowerssum(ulong N, GEN s, long prec);
-GEN     dirpowerssumfun(ulong N, GEN s, void *E, GEN (*f)(void *,ulong,long), long prec);
+
 GEN     vecpowuu(long N, ulong B);
 GEN     vecpowug(long N, GEN B, long prec);
 
@@ -4824,6 +4826,35 @@ GEN     subcyclopclgp(GEN fH, GEN p, long flag);
 GEN     subcycloiwasawa(GEN fH, GEN p, long n);
 GEN     subcyclohminus(GEN fH, GEN p);
 GEN     znsubgroupgenerators(GEN H, long flag);
+
+/* paritwine.c */
+
+GEN     Aadd(GEN x, GEN y, long bitprec);
+GEN     Asub(GEN x, GEN y, long bitprec);
+GEN     Amul(GEN x, GEN y, long bitprec);
+GEN     Adiv(GEN x, GEN y, long bitprec);
+GEN     Apow(GEN x, GEN y, long bitprec);
+GEN     Aneg(GEN x, long bitprec);
+GEN     Aconj(GEN x, long bitprec);
+GEN     Asqrt(GEN x, long bitprec);
+GEN     Aexp(GEN x, long bitprec);
+GEN     Alog(GEN x, long bitprec);
+GEN     Acos(GEN x, long bitprec);
+GEN     Asin(GEN x, long bitprec);
+GEN     Acosh(GEN x, long bitprec);
+GEN     Asinh(GEN x, long bitprec);
+GEN     Aatan(GEN x, long bitprec);
+GEN     Aellj(GEN x, long bitprec);
+GEN     Agamma(GEN x, long bitprec);
+GEN     Apsi(GEN x, long bitprec);
+GEN     Azeta(GEN x, long bitprec);
+GEN     Aellwp(GEN tau, GEN z, long bitprec);
+GEN     Aellzeta (GEN tau, GEN z, long bitprec);
+GEN     Aellsigma (GEN tau, GEN z, long bitprec);
+GEN     Aellinvwp (GEN tau, GEN z, long bitprec);
+GEN     Ahypergeom2f1(GEN a, GEN b, GEN c, GEN z, int fl, long bitprec);
+GEN     Alambertw(GEN a, long k, long bitprec);
+GEN     Apowsum(long n, GEN s, long large, long bitprec);
 
 /* plotport.c */
 
