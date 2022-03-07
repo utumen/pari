@@ -1,3 +1,13 @@
+FnIsConst(f)=
+{
+	my(t);
+	t = type(simplify(f));
+	if(t=="t_INT",return(1));
+	if(t=="t_FRAC",return(1));
+	if(t=="t_POLMOD",return(1));
+	0;
+}
+
 Pt2Branch(C,P)=
 {
 	my(f,F,p,x,y,z,t,a,B);
@@ -63,8 +73,12 @@ CrvRatAux(f,N,D,x,y,t)=
 
 CrvRat(C,P,Q)=
 {
-	my(F,L,T,N,D,f,X,Y,x,y,z,t,a);
-  F = C[1][2];
+	my(f,F,L,T,N,D,X,Y,x,y,z,t,a);
+  [f,F] = C[1];
+	[x,y,z,t,a] = C[3];
+	if(P==0,
+		error("Please specify a rational point or branch")
+	);
 	if(type(P)=="t_VEC",
 		if(!PtIsOnCrv(F,P),
     	error("This point is not on this curve")
@@ -87,11 +101,9 @@ CrvRat(C,P,Q)=
 		D = [P,1]
 	);
 	L = RiemannRoch(C,D);
-	T = select(f->poldegree(numerator(f)),L)[1];
+	T = select(f->!FnIsConst(f),L)[1];
 	D = denominator(T);
 	N = numerator(T);
-	f = C[1][1];
-	[x,y,z,t,a] = C[3];
 	X = CrvRatAux(f,N,D,y,x,t);
 	Y = CrvRatAux(f,N,D,x,y,t);
 	[X,Y];
