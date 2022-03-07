@@ -131,11 +131,11 @@ CrvZeta_loc(GEN f, GEN BadU, GEN T, ulong p, GEN u1, GEN s, ulong r, ulong l)
   done = cgetg(r+1,t_VECSMALL);
   for(i=1;i<=r;i++)
     done[i] = 0;
-	av1 = avma;
+  av1 = avma;
   for(i=1;i<=r;i++)
   {
     u = Flxq_mul(u,s,T,p);
-		if(gc_needed(av1,3)) u = gerepileupto(av1,u);
+    if(gc_needed(av1,3)) u = gerepileupto(av1,u);
     if(done[i])
       continue;
     m = 0;
