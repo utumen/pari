@@ -197,7 +197,7 @@ myzncharconj(GEN CHI)
     case t_VEC: case t_COL:
       if (lg(CHI) != 3) break;
       G = gel(CHI, 1); chi = gel(CHI, 2);
-      return charconj(G, chi);
+      return mkvec2(G, charconj(G, chi));
     default: break;
   }
   pari_err_TYPE("myzncharconj", CHI);
@@ -1311,7 +1311,7 @@ lfungetchars(GEN pol, long sort)
   GEN LC0, LC, LCALL, LS;
   GEN bnfy, condall, bnr;
   long i, lc, ls;
-  if (gequal0(pol) || poldegree(pol, -1) == 1) return mkvec(gen_0);
+  if (gequal0(pol) || poldegree(pol, -1) == 1) return mkvec(mkvec(gen_0));
   bnfy = Buchall(pol_x(1), 0, LOWDEFAULTPREC);
   if (!rnfisabelian(bnfy, pol))
     pari_err_IMPL("lfunlarge for non-abelian number fields");
