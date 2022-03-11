@@ -1461,9 +1461,10 @@ lfunpolall(GEN pol, GEN s, long lam, GEN algo, long bit)
 {
   pari_sp ltop = avma;
   int num = algonum(algo);
-  GEN LCALL = lfungetchars(pol, num ? 1 : 0), S;
+  long flag = num ? 1 : gcmp(real_i(s), ghalf) < 0;
+  GEN LCALL = lfungetchars(pol, flag), S;
   long ls = lg(LCALL), i;
-  if (num == 0)
+  if (!flag)
   {
     LCALL = concat(mkvec(mkoo()), LCALL);
     return gerepileupto(ltop, vecprod(lfuncharall(LCALL, s, lam, algo, bit)));
