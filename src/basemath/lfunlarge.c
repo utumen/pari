@@ -619,7 +619,8 @@ GetC(long K, GEN T, long bitprec)
   GEN V, W, W1, W2, VE, E, C, c1, c2;
   long M, j, n, prec;
 
-  M = ((2 * bitprec + 160) * K) / bitprec;
+  /*  M = ((2 * bitprec + 160) * K) / bitprec; */
+  M = 3 * K + 5;
   prec = nbits2prec(bitprec + 5 * M);
   c1 = mkcomplex(gen_0, gneg(ginv(gsqrt(gen_2, prec))));
   c2 = gdivgs(gexp(gmulsg(3, PiI2n(-3, prec)), prec), 2);
