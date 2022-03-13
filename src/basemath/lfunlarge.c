@@ -620,7 +620,7 @@ GetC(long K, GEN T, long bitprec)
   long M, j, n, prec;
 
   /*  M = ((2 * bitprec + 160) * K) / bitprec; */
-  M = 3 * K + 5;
+  M = 3 * K + 10;
   prec = nbits2prec(bitprec + 5 * M);
   c1 = mkcomplex(gen_0, gneg(ginv(gsqrt(gen_2, prec))));
   c2 = gdivgs(gexp(gmulsg(3, PiI2n(-3, prec)), prec), 2);
@@ -777,15 +777,44 @@ ZetaRiemannSiegel(GEN s, long abort, long bitprec)
 /*********************************************************************/
 
 static GEN
-RiemannSiegeltest(GEN s, long newk, long bitprec)
+GetCtest(long K, long newm, GEN T, long bitprec)
+{
+  GEN V, W, W1, W2, VE, E, C, c1, c2;
+  long M, j, n, prec;
+
+  if (newm) M = newm;
+  else { M = 3 * K + 5; pari_printf("[K, M] = [%ld, %ld]\n", K, M); }
+  prec = nbits2prec(bitprec + 5 * M);
+  c1 = mkcomplex(gen_0, gneg(ginv(gsqrt(gen_2, prec))));
+  c2 = gdivgs(gexp(gmulsg(3, PiI2n(-3, prec)), prec), 2);
+  V = cgetg(2 * M + 2, t_VEC);
+  gel(V, 2*M + 1) = ginv(mpfactr(2*M, prec));
+  for (j = 2 * M; j >= 1; j--) gel(V, j) = mulsr(j, gel(V, j + 1));
+  W = gpowers(PiI2n(-1, prec), 2 * M);
+  E = eulervec(M);
+  W1 = cgetg(M + 2, t_VEC);
+  for (n = 1; n <= M + 1; n++)
+    gel(W1, n) = gmul(gel(V, 2 * n - 1), gel(W, 2 * n - 1));
+  W2 = cgetg(M + 2, t_VEC);
+  for (n = 1; n <= M + 1; n++)
+    gel(W2, n) = gadd(gmul(c1, gel(W1, n)), gmul(c2, gmul(gel(V, n), gel(W, n))));
+  VE = cgetg(M + 2, t_VEC);
+  for (n = 1; n <= M + 1; n++)
+    gel(VE, n) = gmul2n(gmul(gel(E, n), gel(W1, n)), 2 * n - 2);
+  C = gtovec(gmul(Ser0(VE, -1, NULL, precdl), Ser0(W2, -1, NULL, precdl)));
+  for (n = 2; n < lg(W); n += 2) gel(W, n) = gneg(gel(W, n));
+  return mkvec2(C, W);
+}
+
+static GEN
+RiemannSiegeltest(GEN s, long newm, long bitprec)
 {
   GEN sig = real_i(s), T = imag_i(s), F, D1, D2 = gen_0;
   GEN S1, S2 = gen_0, a, CW, C, W, p, v, b, P, U;
-  long K = newk == 0 ? FindK(sig, T, bitprec) : newk, N, prec, lv, n, j, fl;
+  long K = FindK(sig, T, bitprec), N, prec, lv, n, j, fl;
   double ls = 2*M_LN2/log(gtodouble(T)/(2*M_PI));
   long lim = maxss(3, 1 + (long)ceil(ls*bitprec));
 
-  /*  pari_printf("[K, lim] = [%ld, %ld]\n", K, lim); */
   if (DEBUGLEVEL) pari_printf("K = %ld\n", K);
   bitprec += 32 + (long)ceil(lim*log(lim)); prec = nbits2prec(bitprec);
   T = gprec_w(T, prec);
@@ -793,7 +822,7 @@ RiemannSiegeltest(GEN s, long newk, long bitprec)
   p = gsubsg(1, gmul2n(gsubgs(a, N), 1));
   K += maxss(-K/2, (long)ceil(log(bitprec)*log(2.*fabs(rtodbl(p)))/(log(2.)*log(2.))));
   if (DEBUGLEVEL) gettime();
-  CW = GetC(K, T, bitprec); C = gel(CW, 1); W = gel(CW, 2);
+  CW = GetCtest(K, newm, T, bitprec); C = gel(CW, 1); W = gel(CW, 2);
   if (DEBUGLEVEL) pari_printf("time CW = %ld\n", gettime());
   v = gpowers(gsqr(p), lg(C) - 2); lv = lg(v);
   for (n = 1; n < lv; n++) gel(v, n) = gmul(gel(v, n), gel(C, n));
@@ -828,7 +857,7 @@ ZetaRiemannSiegeltest(GEN s, long bitprec)
 {
   pari_sp ltop = avma;
   GEN X, z1, z2, T = imag_i(s), h = gsub(real_i(s), ghalf), z1z2;
-  long flconj = gsigne(T) < 0, newk, nkk, ct;
+  long flconj = gsigne(T) < 0, newm, nkk, ct;
   GEN R = lfunlarge(gen_1, s, gen_2, bitprec);
   long K = FindK(real_i(s), T, bitprec);
   s = gprec_w(s, nbits2prec(bitprec + 32));
@@ -838,16 +867,17 @@ ZetaRiemannSiegeltest(GEN s, long bitprec)
   if (gcmpgs(gabs(T, LOWDEFAULTPREC), 12 * bitprec) < 0)
       pari_err(e_MISC, "Im(s) too small for RS, use EM instead");
   nkk = 0; ct = 0;
-  for (newk = 5; newk <= K + 20; newk++)
+  for (newm = 2 * K; newm <= 5 * K; newm++)
   {
-    z1z2 = RiemannSiegeltest(s, newk, bitprec);
+    z1z2 = RiemannSiegeltest(s, newm, bitprec);
     z1 = gel(z1z2, 1); z2 = gel(z1z2, 2);
     if (gsigne(h) < 0) { GEN z3 = z1; z1 = z2; z2 = z3; }
     z1 = gadd(z1, gmul(X, gconj(z2)));
     if (flconj) z1 = gconj(z1);
+    pari_printf("[%ld, %ld] ", newm, gexpo(gsub(z1,R))); fflush(stdout);
     if (gexpo(gsub(z1, R)) < 5 - bitprec)
     {
-      if (!nkk) nkk = newk;
+      if (!nkk) nkk = newm;
       ct++;
       if (ct >= 3) return gerepilecopy(ltop, mkvecsmall2(K, nkk));
     }
