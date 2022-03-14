@@ -610,7 +610,7 @@ FindK(GEN sig, GEN T, long bitprec)
   GEN E, A;
   E = gmul(gaddsg(bitprec, gmul(sstoQ(3, 2), sig)), glog(gen_2, LD));
   A = gsub(glog(T, LD), strtor("1.528", LD));
-  return 3 + itos(gceil(gmulsg(2, Solvemulneglog(A, gsub(E, gdivgs(gadd(A, ghalf), 2))))));
+  return 1 + itos(gceil(gmulsg(2, Solvemulneglog(A, gsub(E, gdivgs(gadd(A, ghalf), 2))))));
 }
 
 static GEN
@@ -620,7 +620,7 @@ GetC(long K, GEN T, long bitprec)
   long M, j, n, prec;
 
   /*  M = ((2 * bitprec + 160) * K) / bitprec; */
-  M = 3 * K + 10;
+  M = 3 * K + 5;
   prec = nbits2prec(bitprec + 5 * M);
   c1 = mkcomplex(gen_0, gneg(ginv(gsqrt(gen_2, prec))));
   c2 = gdivgs(gexp(gmulsg(3, PiI2n(-3, prec)), prec), 2);
