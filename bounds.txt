@@ -1,0 +1,41 @@
+|d_j^k|<=2^j(G(k+1/2)/(3k-2j)!)^(1/2)
+|F^(k)(p)|<=(2\pi)^(k-1)/2G((k+1)/2)
+|c_{2n}|<=\pi^n/(2^(n+1)n!)
+
+On veut erreur absolue sur \pi^(2k)*C_k(p) < E1=2^(-B)(T/2)^(k/2)*\pi^(3k/2)
+
+sum_j (\pi/2i)^jd_j^k*sum_n (2n)!/(2n-(3k-2j))!c_{2n}p^{2n-(3k-2j)}
+
+sum_n c_{2n}A_n
+
+A_n=sum_j (\pi/2i)^jd_j^k (2n)!/(2n-(3k-2j))!p^(2n-(3k-2j))
+   =sum_{J equiv k mod 2} (\pi/2i)^{(3k-J)/2}d_{(3k-J)/2}(2n)!/(2n-J)!p^{2n-J}
+   
+on veut |c_{2n}A_n|<E1 donc
+|A_n|<E2=E1*2^nn!/\pi^n
+
+Or
+<U_k,H_J>=(-1)^kd_{(3k-J)/2}^k 2^JJ!\sqrt{\pi}
+so
+d_{(3k-J)/2}=(-1)^k/\sqrt{\pi}<U_k,H_J>/(2^JJ!)
+
+A_n=(-1)^k(\pi/2i)^{3k/2-n}2^{-2n}/\sqrt{\pi}<U_k,S_n>
+S_n=\sum_{J\equiv k mod 2}(\pi/2i)^{n-J/2}p^{2n-J}2^{2n-J}(2n)!/((2n-J)!J!)
+
+Identity
+\sum_j y^{2n-j}H_j(x)\binom{2n}{j}=H_{2n}(x+y/2)
+
+
+y=p\sqrt{\pi}(1-i)
+S_n=(1/2)(H_{2n}(x+y/2)+(-1)^kH_{2n}(x-y/2))
+
+Must estimate
+<U_k(x),H_{2n}(x+y/2)>
+k even: <U_k,H_{2n}>=d_{(3k-2n)/2}^k2^{2n}(2n)!\sqrt{\pi}
+A_n close to (\pi/2)^{3k/2-n}(2n)!d_{(3k-2n)/2}
+want (\pi/2)^{3k/2}d_{(3k-2n)/2}<E1*n!/(2n)!=2^(-B)(T/2)^(k/2)*\pi^(3k/2)n!/(2n)!
+
+we want
+
+d_{(3k-2n)/2}<2^{k-B}T^{k/2}n!/(2n)!
+
