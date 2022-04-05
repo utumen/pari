@@ -638,6 +638,8 @@ GetC(long K, GEN T, long bitprec)
   VE = cgetg(M + 2, t_VEC);
   for (n = 1; n <= M + 1; n++)
     gel(VE, n) = gmul2n(gmul(gel(E, n), gel(W1, n)), 2 * n - 2);
+  /*  writebin("tmpser1", Ser0(VE, -1, NULL, precdl));
+      writebin("tmpser2", Ser0(W2, -1, NULL, precdl)); */
   C = gtovec(gmul(Ser0(VE, -1, NULL, precdl), Ser0(W2, -1, NULL, precdl)));
   for (n = 2; n < lg(W); n += 2) gel(W, n) = gneg(gel(W, n));
   return mkvec2(C, W);
