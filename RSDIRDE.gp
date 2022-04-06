@@ -120,7 +120,8 @@ RZchi(s,chi,al=1,num_of_poles=1)=
     my(md=#chi,a=(1-chi[md])/2,pre_fac_1,pre_fac_2,sum0,eX);
     my(zn=exp(2*Pi*I/md),pzn=powers(zn,md));
     pre_fac_1=(md/Pi)^((s+a)/2)*gamma((s+a)/2);
-    pre_fac_2=(md/Pi)^((1-s+a)/2)*gamma((1-s+a)/2);                                sum0=sum(k=0,md,chi[k%md+1]*pzn[k+1]);
+    pre_fac_2=(md/Pi)^((1-s+a)/2)*gamma((1-s+a)/2);
+    sum0=sum(k=0,md,chi[k%md+1]*pzn[k+1]);
     eX=sum0/I^a/sqrt(md);
     sel=init(1-s,conj(chi),al,num_of_poles);
     val=eX*pre_fac_2/pre_fac_1*dirichlet_ours(sel,1-s,conj(chi)));
