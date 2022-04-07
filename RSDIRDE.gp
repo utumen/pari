@@ -125,7 +125,7 @@ RZchi(s,chi,al=1,num_of_poles=1)=
     eX=sum0/I^a/sqrt(md);
     sel=init(1-s,conj(chi),al,num_of_poles);
     val=eX*pre_fac_2/pre_fac_1*dirichlet_ours(sel,1-s,conj(chi)));
-  return(val);
+  return(bitprecision(val,B));
 }
 
 setlin_grid(q,m)=

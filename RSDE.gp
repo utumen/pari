@@ -84,7 +84,7 @@ RZ(s,al=1,num_of_poles=1)=
     my(pre_fac=Pi^(-(1-s)/2)*gamma((1-s)/2)/(Pi^(-s/2)*gamma(s/2)));
     sel=init(1-s,al,num_of_poles);
     val=pre_fac*riemann_ours(sel,1-s));
-  return(val);
+  return(bitprecision(val,B));
 }
 
 setlin_grid(q,m)=
