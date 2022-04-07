@@ -334,3 +334,19 @@ CrvHyperell(C,P=0)=
 	if(res,return(res));
 	CrvHyperell_sub(B,u,y,poldegree(F,x),C[3]);
 }
+
+Crv3(C,P=0)=
+{
+	my(x,y,u,v,w,g=C[6],B,W=C[7],K,M,f);
+	if(g!=3,error("Genus is ",g," not 3"));
+	if(CrvIsHyperell(C),
+		return(CrvHyperell(C))
+	);
+	[x,y] = C[3][1..2];
+	B = if(P,Pt2Branch(C,P),C[4][1][2][1]);
+	[w,v,u] = W[1];
+	M = FnsBranchMatRat([u^4,u^3*v,u^3*w,u^2*v^2,u^2*v*w,u^2*w^2,u*v^3,u*v^2*w,u*v*w^2,u*w^3,v^4,v^3*w,v^2*w^2,v*w^3,w^4],B,17,x,y);
+	K = matker(M);
+	f = [x^4,x^3*y,x^3,x^2*y^2,x^2*y,x^2,x*y^3,x*y^2,x*y,x,y^4,y^3,y^2,y,1]*K[,1];
+	[f,[u/w,v/w]];
+}
