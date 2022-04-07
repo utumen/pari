@@ -137,10 +137,13 @@ lerch_ours(sel,s,a,lam)=
   my([selsm0,selsm1,selsm2,lin_grid,num_of_poles]=sel);  
   my(series_and_residues_h0=series_h0(selsm0.n0,s,a,lam)-series_residues_h0(num_of_poles,selsm0,s,a,lam));
   my(val_h0=integral_h0(lin_grid,selsm0,s,a,lam)+series_and_residues_h0);
+print("val_h0 = ",val_h0);
   my(series_and_residues_h1=series_h1(selsm1.n0,s,a,lam)-series_residues_h1(num_of_poles,selsm1,s,a,lam));
   my(val_h1=integral_h1(lin_grid,selsm1,s,a,lam)+series_and_residues_h1);
+print("val_h1 = ",val_h1);
   my(series_and_residues_h2=series_h2(selsm2.n0,s,a,lam)-series_residues_h2(num_of_poles,selsm2,s,a,lam));
   my(val_h2=integral_h2(lin_grid,selsm2,s,a,lam)+series_and_residues_h2);
+print("val_h2 = ",val_h2);
   return(val_h0+val_h1+val_h2);
 }
 
@@ -160,7 +163,7 @@ RZlerch(s,a,lam,al=1,num_of_poles=1)=
     val_1=lerch_ours(sel1,1-s,lam,1-a);
     val_2=lerch_ours(sel2,1-s,1-lam,a);
     val=pre_fac*(pre_fac_1*val_1+pre_fac_2*val_2));
-  return(val);
+  return(bitprecision(val,B));
 }
 
 setlin_grid(q,m)=
