@@ -9,7 +9,7 @@ build_n2_r2(s,a,lam)=
   [floor(real(r2)-imag(r2)+lam),r2]; }
 
 double_exp_residue_pos_h0(selsm0,a,lam,k)=
-{ my([n0,r0,al,eps]=selsm0,t=(n0+a+k-r0)/(al*eps));asinh(t);}
+{ my([n0,r0,al,eps]=selsm0,t=(n0+a+k-r0)/(al/eps));asinh(t);}
 double_exp_residue_pos_h1(selsm1,a,lam,k)=
 { my([n1,r1,al,eps]=selsm1,t=(-n1-lam+k-r1)/(al*eps));asinh(t);}
 double_exp_residue_pos_h2(selsm2,a,lam,k)=
@@ -50,7 +50,7 @@ series_residues_h1(num_of_poles,selsm1,s,a,lam)=
   return(pre_factor*val);
 }
 series_residues_h2(num_of_poles,selsm2,s,a,lam)=
-{ my(n2=selsm2.n0,val,pre_factor);
+{ my(n2=selsm2.n0,val=0.,pre_factor);
   for(k=-num_of_poles+1,num_of_poles,
     if(real(n2+k-lam)>0,val-=phi_hat_h2(selsm2,a,lam,k)*exp(2*Pi*I*a*(n2+k))*(n2+k-lam)^(s-1)));
   pre_factor=exp(-2*Pi*I*a*lam)*gamma(1-s)/(2*Pi)^(1-s)*exp(-Pi*I/2*(1-s));
@@ -93,6 +93,7 @@ set_q_value(selsm0,selsm1,selsm2,s,a,lam)=
   my(B=getlocalbitprec(),q_est,low_val,high_val,q_right,q_left);
   my(al=selsm0.al,q_h0,q_h1,q_h2);
   localbitprec(64);
+B=232.53496664211536435;
   q_est=asinh(sqrt(B/Pi/2*log(2))*al);
   low_val=log(abs(integrand_h0(selsm0,s,a,lam,0.8*q_est)))/log(2)+B;
   high_val=log(abs(integrand_h0(selsm0,s,a,lam,1.5*q_est)))/log(2)+B;
@@ -137,13 +138,10 @@ lerch_ours(sel,s,a,lam)=
   my([selsm0,selsm1,selsm2,lin_grid,num_of_poles]=sel);  
   my(series_and_residues_h0=series_h0(selsm0.n0,s,a,lam)-series_residues_h0(num_of_poles,selsm0,s,a,lam));
   my(val_h0=integral_h0(lin_grid,selsm0,s,a,lam)+series_and_residues_h0);
-print("val_h0 = ",val_h0);
   my(series_and_residues_h1=series_h1(selsm1.n0,s,a,lam)-series_residues_h1(num_of_poles,selsm1,s,a,lam));
   my(val_h1=integral_h1(lin_grid,selsm1,s,a,lam)+series_and_residues_h1);
-print("val_h1 = ",val_h1);
   my(series_and_residues_h2=series_h2(selsm2.n0,s,a,lam)-series_residues_h2(num_of_poles,selsm2,s,a,lam));
   my(val_h2=integral_h2(lin_grid,selsm2,s,a,lam)+series_and_residues_h2);
-print("val_h2 = ",val_h2);
   return(val_h0+val_h1+val_h2);
 }
 
