@@ -93,7 +93,6 @@ set_q_value(selsm0,selsm1,selsm2,s,a,lam)=
   my(B=getlocalbitprec(),q_est,low_val,high_val,q_right,q_left);
   my(al=selsm0.al,q_h0,q_h1,q_h2);
   localbitprec(64);
-B=232.53496664211536435;
   q_est=asinh(sqrt(B/Pi/2*log(2))*al);
   low_val=log(abs(integrand_h0(selsm0,s,a,lam,0.8*q_est)))/log(2)+B;
   high_val=log(abs(integrand_h0(selsm0,s,a,lam,1.5*q_est)))/log(2)+B;
@@ -136,11 +135,11 @@ B=232.53496664211536435;
 lerch_ours(sel,s,a,lam)=
 {
   my([selsm0,selsm1,selsm2,lin_grid,num_of_poles]=sel);  
-  my(series_and_residues_h0=series_h0(selsm0.n0,s,a,lam)-series_residues_h0(num_of_poles,selsm0,s,a,lam));
+  my(series_and_residues_h0=series_h0(selsm0.n0,s,a,lam)+series_residues_h0(num_of_poles,selsm0,s,a,lam));
   my(val_h0=integral_h0(lin_grid,selsm0,s,a,lam)+series_and_residues_h0);
-  my(series_and_residues_h1=series_h1(selsm1.n0,s,a,lam)-series_residues_h1(num_of_poles,selsm1,s,a,lam));
+  my(series_and_residues_h1=series_h1(selsm1.n0,s,a,lam)+series_residues_h1(num_of_poles,selsm1,s,a,lam));
   my(val_h1=integral_h1(lin_grid,selsm1,s,a,lam)+series_and_residues_h1);
-  my(series_and_residues_h2=series_h2(selsm2.n0,s,a,lam)-series_residues_h2(num_of_poles,selsm2,s,a,lam));
+  my(series_and_residues_h2=series_h2(selsm2.n0,s,a,lam)+series_residues_h2(num_of_poles,selsm2,s,a,lam));
   my(val_h2=integral_h2(lin_grid,selsm2,s,a,lam)+series_and_residues_h2);
   return(val_h0+val_h1+val_h2);
 }
@@ -175,14 +174,14 @@ set_m_and_h_values(q)=
   my(B=getlocalbitprec());
   my(h=Pi^2/(4*B*log(2)));
   my(m=2*floor(q/h)+1);
-  return([m,2.*q/(m-1)]);
+  return([m,2*q/(m-1)]);
 }
 
 init(s,a,lam,al=0,num_of_poles=1)=
 {
   my(eps=exp(I*Pi/4),[n0,r0]=build_n0_r0(s,a,lam));
   my([n1,r1]=build_n1_r1(s,a,lam),[n2,r2]=build_n2_r2(s,a,lam));
-  if(!al,al=if(abs(imag(s))<100,0.25,1));
+  if(!al,al=if(abs(imag(s))<100,1/4,1));
   my(q=set_q_value([n0,r0,al,eps],[n1,r1,al,eps],[n2,r2,al,eps],s,a,lam));
   my([m,h]=set_m_and_h_values(q),lin_grid=setlin_grid(q,m));
   return([[n0,r0,al,eps,h],[n1,r1,al,eps,h],[n2,r2,al,eps,h],lin_grid,num_of_poles]);
