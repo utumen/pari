@@ -1,20 +1,20 @@
 build_n0_r0(s,a,lam)=
 { my(c=(lam+a)/2,w0=c+sqrt(c*c-s/(2*Pi*I)),n0);
-/*   [floor(real(r0)+imag(r0)-a),r0]; } */
-  n0=floor(real(w0)+imag(w0)-a);[n0,(n0+a)+1/2]; }
+  [floor(real(r0)+imag(r0)-a),r0]; }
+/*  n0=floor(real(w0)+imag(w0)-a);[n0,(n0+a)+1/2]; } */
 build_n1_r1(s,a,lam)=
 { my(c=(lam+a)/2,w1=-c-sqrt(c*c+(1-s)/(2*Pi*I)),n1);
-/*  [-floor(real(r1)-imag(r1)+lam),r1]; } */
-  n1=-floor(real(w1)-imag(w1)+lam);[n1,min(-lam/2,-(n1+lam)+1/2)]; }
+  [-floor(real(r1)-imag(r1)+lam),r1]; }
+/*  n1=-floor(real(w1)-imag(w1)+lam);[n1,min(-lam/2,-(n1+lam)+1/2)]; } */
 build_n2_r2(s,a,lam)=
 { my(c=(lam+a)/2,w2=-c+sqrt(c*c+(1-s)/(2*Pi*I)),n2);
-/*  [floor(real(r2)-imag(r2)+lam),r2]; } */
-  n2=floor(real(w2)-imag(w2)+lam);[n2,max((1-lam)/2,(n2-lam)+1/2)]; }
+  [floor(real(r2)-imag(r2)+lam),r2]; }
+/*  n2=floor(real(w2)-imag(w2)+lam);[n2,max((1-lam)/2,(n2-lam)+1/2)]; } */
 
 double_exp_residue_pos_h0(selsm0,a,lam,k)=
 { my([n0,r0,al,eps]=selsm0,t=(n0+a+k-r0)/(al/eps));asinh(t);}
 double_exp_residue_pos_h1(selsm1,a,lam,k)=
-{ my([n1,r1,al,eps]=selsm1,t=(-n1-lam+k-r1)/(al*eps));asinh(t);}
+{ my([n1,r1,al,eps]=selsm1,t=(-n1-lam-k-r1)/(al*eps));asinh(t);}
 double_exp_residue_pos_h2(selsm2,a,lam,k)=
 { my([n2,r2,al,eps]=selsm2,t=(n2-lam+k-r2)/(al*eps));asinh(t);}
 phi_hat(h,x)=
@@ -27,7 +27,7 @@ phi_hat_h2(selsm2,a,lam,m)=
 { my(xp=double_exp_residue_pos_h2(selsm2,a,lam,m));phi_hat(selsm2.h,xp);}
 
 series_h0(n0,s,a,lam)=
-{ sum(k=floor(-real(a)):small+1,n0,exp(2*Pi*I*lam*k)*(k+a)^(-s)); }
+{ sum(k=floor(-real(a)):small+1,n0,exp(2*Pi*I*frac(lam*k))*(k+a)^(-s)); }
 series_h1(n1,s,a,lam)=
 { my(sum1,pre_factor);
   sum1=sum(k=floor(-real(lam)):small+1,n1-1,exp(-2*Pi*I*a*k)*(k+lam)^(s-1));
@@ -140,11 +140,11 @@ lerch_ours(sel,s,a,lam)=
   my([selsm0,selsm1,selsm2,lin_grid,num_of_poles]=sel);  
   my(series_and_residues_h0=series_h0(selsm0.n0,s,a,lam)+series_residues_h0(num_of_poles,selsm0,s,a,lam));
   my(val_h0=integral_h0(lin_grid,selsm0,s,a,lam)+series_and_residues_h0);
+print(series_h0(selsm0.n0,s,a,lam));
+/* print(series_residues_h0(num_of_poles,selsm0,s,a,lam));
+print(integral_h0(lin_grid,selsm0,s,a,lam)); */
   my(series_and_residues_h1=series_h1(selsm1.n0,s,a,lam)+series_residues_h1(num_of_poles,selsm1,s,a,lam));
   my(val_h1=integral_h1(lin_grid,selsm1,s,a,lam)+series_and_residues_h1);
-/*  print("ssh1 = ", series_h1(selsm1.n0,s,a,lam));
-  print("srh1 = ", series_residues_h1(num_of_poles,selsm1,s,a,lam));
-  print("ih1 = ", integral_h1(lin_grid,selsm1,s,a,lam)); */
   my(series_and_residues_h2=series_h2(selsm2.n0,s,a,lam)+series_residues_h2(num_of_poles,selsm2,s,a,lam));
   my(val_h2=integral_h2(lin_grid,selsm2,s,a,lam)+series_and_residues_h2);
   return(val_h0+val_h1+val_h2);
