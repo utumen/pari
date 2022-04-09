@@ -11,7 +11,7 @@ build_n2_r2(s,a,lam)=
 double_exp_residue_pos_h0(selsm0,k)=
 { my([n0,r0,ale,a,h]=selsm0,t=(n0+a+k-r0)/ale);asinh(t)/h; }
 double_exp_residue_pos_h1(selsm1,k)=
-{ my([n1,r1,ale,lam,h]=selsm1,t=(-n1-lam+k-r1)/ale);asinh(t)/h; }
+{ my([n1,r1,ale,lam,h]=selsm1,t=(-n1-lam-k-r1)/ale);asinh(t)/h; }
 double_exp_residue_pos_h2(selsm2,k)=
 { my([n2,r2,ale,lam,h]=selsm2,t=(n2-lam+k-r2)/ale);asinh(t)/h; }
 phi_hat(x)=
