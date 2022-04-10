@@ -1,15 +1,12 @@
 build_n0_r0(s,a,lam)=
 { my(c=(lam+a)/2,w0=c+sqrt(c*c-s/(2*Pi*I)),n0);
   [floor(real(w0)+imag(w0)-a),w0]; }
-/*  n0=floor(real(w0)+imag(w0)-a);[n0,(n0+a)+1/2]; } */
 build_n1_r1(s,a,lam)=
 { my(c=(lam+a)/2,w1=-c-sqrt(c*c+(1-s)/(2*Pi*I)),n1);
   [-floor(real(w1)-imag(w1)+lam),w1]; }
-/*  n1=-floor(real(w1)-imag(w1)+lam);[n1,min(-lam/2,-(n1+lam)+1/2)]; } */
 build_n2_r2(s,a,lam)=
 { my(c=(lam+a)/2,w2=-c+sqrt(c*c+(1-s)/(2*Pi*I)),n2);
   [floor(real(w2)-imag(w2)+lam),w2]; }
-/*  n2=floor(real(w2)-imag(w2)+lam);[n2,max((1-lam)/2,(n2-lam)+1/2)]; } */
 
 double_exp_residue_pos_h0(selsm0,k)=
 { my([n0,r0,ale,a,h]=selsm0,t=(n0+a+k-r0)/ale);asinh(t)/h; }
@@ -36,19 +33,28 @@ gaplus(s)=
   localbitprec(B+max(0,2+exponent(is)));
   bitprecision(exp(lngamma(s)+Pi*I/2*s),B);
 }
+
+mypow(x,n)=
+{ my(B=getlocalbitprec());
+  localbitprec(B+32);x=bitprecision(x,B+32);
+  bitprecision(powers(x,n),B); }
+
 series_h0(n0,s,a,lam)=
-{ parsum(k=0,n0,exp(2*Pi*I*lam*k)*(k+a)^(-s)); }
+{ my(V=mypow(exp(2*Pi*I*lam),n0));
+  parsum(k=0,n0,V[k+1]*(k+a)^(-s)); }
 series_h1(n1,s,a,lam)=
 { my(sum1,pre_factor);
   pre_factor=gaplus(1-s)*exp(-2*Pi*I*a*lam)/(2*Pi)^(1-s);
   if(!pre_factor,return(0));
-  sum1=parsum(k=if(!lam,1,0),n1-1,exp(-2*Pi*I*a*k)*(k+lam)^(s-1));
+  my(V=mypow(exp(-2*Pi*I*a),n1-1));
+  sum1=parsum(k=if(!lam,1,0),n1-1,V[k+1]*(k+lam)^(s-1));
   return(pre_factor*sum1);}
 series_h2(n2,s,a,lam)=
 { my(sum2,pre_factor);
   pre_factor=gaminus(1-s)*exp(-2*Pi*I*a*lam)/(2*Pi)^(1-s);
   if(!pre_factor,return(0));
-  sum2=parsum(k=1,n2,exp(2*Pi*I*a*k)*(k-lam)^(s-1));
+  my(V=mypow(exp(2*Pi*I*a),n2));
+  sum2=parsum(k=1,n2,V[k+1]*(k-lam)^(s-1));
   return(pre_factor*sum2);}
   
 series_residues_h0(num_of_poles,selsm0,s,a,lam)=
@@ -96,65 +102,66 @@ integrand_h2(selsm2,s,alam,x)=
 }
 
 integral_h0(lin_grid,selsm0,s,a,lam)=
-{ my(sum0=sum(j=1,#lin_grid,integrand_h0(selsm0,s,a+lam,lin_grid[j])));
+{ my(sum0=parsum(j=1,#lin_grid,integrand_h0(selsm0,s,a+lam,lin_grid[j])));
   selsm0.h*sum0*exp(-I*Pi*a*(1+a+2*lam));}
 integral_h1(lin_grid,selsm1,s,a,lam)=
 { my(ga=gaminus(1-s),sum1);
   if(!ga,return(0));
-  sum1=sum(j=1,#lin_grid,integrand_h1(selsm1,s,a+lam,lin_grid[j]));
+  sum1=parsum(j=1,#lin_grid,integrand_h1(selsm1,s,a+lam,lin_grid[j]));
   if(!sum1,return(0));
   selsm1.h*sum1*ga*exp(I*Pi*lam*(lam+1))/(2*Pi)^(1-s);}
 integral_h2(lin_grid,selsm2,s,a,lam)=
 { my(ga=gaminus(1-s),sum2);
   if(!ga,return(0));
-  sum2=sum(j=1,#lin_grid,integrand_h2(selsm2,s,a+lam,lin_grid[j]));
+  sum2=parsum(j=1,#lin_grid,integrand_h2(selsm2,s,a+lam,lin_grid[j]));
   -selsm2.h*sum2*ga*exp(I*Pi*lam*(lam+1))/(2*Pi)^(1-s);}
 
 set_q_value(selsm0,selsm1,selsm2,s,a,lam,al)=
 {
   my(B=getlocalbitprec(),q_est,low_val,high_val,q_right,q_left);
-  my(q_h0,q_h1,q_h2,alam=a+lam);
+  my(q_h0,q_h1,q_h2,alam=a+lam,e_low,e_hi);
   localbitprec(64);
   q_est=asinh(sqrt(B/Pi/2*log(2))*al);
-  low_val=log(abs(integrand_h0(selsm0,s,alam,0.8*q_est)))/log(2)+B;
-  high_val=log(abs(integrand_h0(selsm0,s,alam,1.5*q_est)))/log(2)+B;
+  e_low=exp(0.8*q_est);e_hi=exp(1.5*q_est);
+  low_val=log(abs(integrand_h0(selsm0,s,alam,e_low)))/log(2)+B;
+  high_val=log(abs(integrand_h0(selsm0,s,alam,e_hi)))/log(2)+B;
   if(low_val*high_val<0,
-    q_right=solve(q=0.8*q_est,1.5*q_est,log(abs(integrand_h0(selsm0,s,alam,q)))/log(2)+B),
+    q_right=solve(q=0.8*q_est,1.5*q_est,log(abs(integrand_h0(selsm0,s,alam,exp(q))))/log(2)+B),
     q_right=q_est);
-  low_val=log(abs(integrand_h0(selsm0,s,alam,-0.8*q_est)))/log(2)+B;
-  high_val=log(abs(integrand_h0(selsm0,s,alam,-1.5*q_est)))/log(2)+B;
+  low_val=log(abs(integrand_h0(selsm0,s,alam,1/e_low)))/log(2)+B;
+  high_val=log(abs(integrand_h0(selsm0,s,alam,1/e_hi)))/log(2)+B;
   if(low_val*high_val<0,
-    q_left=solve(q=0.8*q_est,1.5*q_est,log(abs(integrand_h0(selsm0,s,alam,-q)))/log(2)+B),
+    q_left=solve(q=0.8*q_est,1.5*q_est,log(abs(integrand_h0(selsm0,s,alam,exp(-q))))/log(2)+B),
     q_left=q_est);
   q_h0=bitprecision(max(q_right,q_left),B);
-  q_est=asinh(sqrt(B/Pi/2*log(2))/al);
-  low_val=log(abs(integrand_h1(selsm1,s,alam,0.8*q_est)))/log(2)+B;
-  high_val=log(abs(integrand_h1(selsm1,s,alam,1.5*q_est)))/log(2)+B;
+  if(al!=1,
+    q_est=asinh(sqrt(B/Pi/2*log(2))/al);
+    e_low=exp(0.8*q_est);e_hi=exp(1.5*q_est)
+  );
+  low_val=log(abs(integrand_h1(selsm1,s,alam,e_low)))/log(2)+B;
+  high_val=log(abs(integrand_h1(selsm1,s,alam,e_hi)))/log(2)+B;
   if(low_val*high_val<0,
-    q_right=solve(q=0.8*q_est,1.5*q_est,log(abs(integrand_h1(selsm1,s,alam,q)))/log(2)+B),
+    q_right=solve(q=0.8*q_est,1.5*q_est,log(abs(integrand_h1(selsm1,s,alam,exp(q))))/log(2)+B),
     q_right=q_est);
-  low_val=log(abs(integrand_h1(selsm1,s,alam,-0.8*q_est)))/log(2)+B;
-  high_val=log(abs(integrand_h1(selsm1,s,alam,-1.5*q_est)))/log(2)+B;
+  low_val=log(abs(integrand_h1(selsm1,s,alam,1/e_low)))/log(2)+B;
+  high_val=log(abs(integrand_h1(selsm1,s,alam,1/e_hi)))/log(2)+B;
   if(low_val*high_val<0,
-    q_left=solve(q=0.8*q_est,1.5*q_est,log(abs(integrand_h1(selsm1,s,alam,-q)))/log(2)+B),
+    q_left=solve(q=0.8*q_est,1.5*q_est,log(abs(integrand_h1(selsm1,s,alam,exp(-q))))/log(2)+B),
     q_left=q_est);
   q_h1=bitprecision(max(q_right,q_left),B);
-  q_est=asinh(sqrt(B/Pi/2*log(2))/al);
-  low_val=log(abs(integrand_h2(selsm2,s,alam,0.8*q_est)))/log(2)+B;
-  high_val=log(abs(integrand_h2(selsm2,s,alam,1.5*q_est)))/log(2)+B;
+  low_val=log(abs(integrand_h2(selsm2,s,alam,e_low)))/log(2)+B;
+  high_val=log(abs(integrand_h2(selsm2,s,alam,e_hi)))/log(2)+B;
   if(low_val*high_val<0,
-    q_right=solve(q=0.8*q_est,1.5*q_est,log(abs(integrand_h2(selsm2,s,alam,q)))/log(2)+B),
+    q_right=solve(q=0.8*q_est,1.5*q_est,log(abs(integrand_h2(selsm2,s,alam,exp(q))))/log(2)+B),
     q_right=q_est);
-  low_val=log(abs(integrand_h2(selsm2,s,alam,-0.8*q_est)))/log(2)+B;
-  high_val=log(abs(integrand_h2(selsm2,s,alam,-1.5*q_est)))/log(2)+B;
+  low_val=log(abs(integrand_h2(selsm2,s,alam,1/e_low)))/log(2)+B;
+  high_val=log(abs(integrand_h2(selsm2,s,alam,1/e_hi)))/log(2)+B;
   if(low_val*high_val<0,
-    q_left=solve(q=0.8*q_est,1.5*q_est,log(abs(integrand_h2(selsm2,s,alam,-q)))/log(2)+B),
+    q_left=solve(q=0.8*q_est,1.5*q_est,log(abs(integrand_h2(selsm2,s,alam,exp(-q))))/log(2)+B),
     q_left=q_est);
   q_h2=bitprecision(max(q_right,q_left),B);
   return(vecmax([q_h0,q_h1,q_h2]));
 }
-
-setlin_grid(q,m)=my(step=2*q/(m-1));vector(m,i,(i-1)*step-q);
 
 setlin_grid_exp(q,m)=
 { my(step=2*q/(m-1),vex=powers(exp(step),(m-1)\2),w=vector(m));
