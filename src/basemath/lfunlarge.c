@@ -1265,12 +1265,10 @@ lfunlarge_char_i(GEN C, GEN VCALL, GEN s, GEN algo, long isscal, long bitprec)
 }
 
 static GEN
-applyfuneq(GEN gau, GEN s, GEN z, long odd, long q, long flconj, long bitprec)
+applyfuneq(GEN gau, GEN s, GEN z, long odd, long q, long bitprec)
 {
   long prec = nbits2prec(bitprec);
   GEN t, S = gmul(Pi2n(-1, prec), gsubgs(s, odd));
-  if (flconj)
-  { gau = gdivsg(q, gau); if (odd) gau = gneg(gau); }
   if (odd) gau = mulcxI(gneg(gau));
   if (!isnegint(s, bitprec))
     t = gmul2n(gmul(gcos(S, prec), ggamma(s, prec)), 1);
@@ -1300,8 +1298,8 @@ lfunlarge_char(GEN CHI, GEN s, GEN algo, long bitprec)
   }
   stau = gsigne(tau); if (stau < 0) tau = gneg(tau);
   if (gcmp(sig, ghalf) < 0) { funeq = 1; sig = gsubsg(1, sig); }
-  if ((!funeq && stau < 0) || (funeq && stau > 0))
-  { CHI = myzncharconj(CHI); flconj = 1; }
+  if (stau < 0) CHI = myzncharconj(CHI);
+  if ((stau > 0 && funeq) || (stau < 0 && !funeq)) flconj = 1;
   q = mymodulus(CHI); bitprec += gexpo(stoi(q));
   prec = nbits2prec(bitprec);
   VCALL = mycharinit(CHI, &isscal, prec);
@@ -1324,10 +1322,10 @@ lfunlarge_char(GEN CHI, GEN s, GEN algo, long bitprec)
       if (typ(z) != t_VEC) z = mkvec(z);
       Vz = cgetg(lC, t_VEC);
       for (j = 1; j < lC; j++)
-        gel(Vz, j) = applyfuneq(gel(gau, j), s, gel(z, j), itos(gel(odd, j)), q, flconj, bitprec);
+        gel(Vz, j) = applyfuneq(gel(gau, j), s, gel(z, j), itos(gel(odd, j)), q, bitprec);
       z = Vz;
     }
-    else z = applyfuneq(gau, s, z, itos(odd), q, flconj, bitprec);
+    else z = applyfuneq(gau, s, z, itos(odd), q, bitprec);
   }
   if (isscal && typ(z) == t_VEC) z = gel(z, 1);
   return gerepilecopy(av, z);

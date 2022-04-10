@@ -73,21 +73,23 @@ integral_h0(lin_grid,selsm,s,chi)=
   selsm.h*sum(j=1,#lin_grid,integrand_h0(selsm,s,chi,lin_grid[j]));
 }
 
+mylog(x)=if(!x,-10^20,log(x));
+             
 set_q_value(selsm,s,chi)=
 {
   my(B=getlocalbitprec(),q_est,low_val,high_val,q_right,q_left);
   my(al=selsm.al,md=#chi);
   localbitprec(64);
   q_est=asinh(sqrt(B/Pi/2*md*log(2))/al);
-  low_val=log(abs(integrand_h0(selsm,s,chi,0.8*q_est)))/log(2)+B;
-  high_val=log(abs(integrand_h0(selsm,s,chi,1.5*q_est)))/log(2)+B;
+  low_val=mylog(abs(integrand_h0(selsm,s,chi,0.8*q_est)))/log(2)+B;
+  high_val=mylog(abs(integrand_h0(selsm,s,chi,1.5*q_est)))/log(2)+B;
   if(low_val*high_val<0,
-    q_right=solve(q=0.8*q_est,1.5*q_est,log(abs(integrand_h0(selsm,s,chi,q)))/log(2)+B),
+    q_right=solve(q=0.8*q_est,1.5*q_est,mylog(abs(integrand_h0(selsm,s,chi,q)))/log(2)+B),
     q_right=q_est);
-  low_val=log(abs(integrand_h0(selsm,s,chi,-0.8*q_est)))/log(2)+B;
-  high_val=log(abs(integrand_h0(selsm,s,chi,-1.5*q_est)))/log(2)+B;
+  low_val=mylog(abs(integrand_h0(selsm,s,chi,-0.8*q_est)))/log(2)+B;
+  high_val=mylog(abs(integrand_h0(selsm,s,chi,-1.5*q_est)))/log(2)+B;
   if(low_val*high_val<0,
-    q_left=solve(q=0.8*q_est,1.5*q_est,log(abs(integrand_h0(selsm,s,chi,-q)))/log(2)+B),
+    q_left=solve(q=0.8*q_est,1.5*q_est,mylog(abs(integrand_h0(selsm,s,chi,-q)))/log(2)+B),
     q_left=q_est);
   return(bitprecision(max(q_right,q_left),B));
 }
