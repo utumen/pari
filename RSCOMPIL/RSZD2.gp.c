@@ -186,14 +186,14 @@ solver(GEN fun, GEN a, GEN b, GEN B, long prec)
   GEN c, fa, fb, fc;
   long eps0 = 5 - prec2nbits(prec), N = 1;
   if (gcmp(a, b) > 0) {c = a; a = b; b = c; }
-  fa = gadd(mylog(gabs(closure_callgen1(fun, gexp(a, prec)), prec), prec), B);
-  fb = gadd(mylog(gabs(closure_callgen1(fun, gexp(b, prec)), prec), prec), B);
+  fa = gadd(mylog(gabs(closure_callgen1prec(fun, gexp(a, prec), prec), prec), prec), B);
+  fb = gadd(mylog(gabs(closure_callgen1prec(fun, gexp(b, prec), prec), prec), prec), B);
   if (gcmpgs(gmul(fa, fb), 0) > 0) pari_err(e_MISC, "same sign in solver");
   while (N <= 500)
   {
     c = gdivgs(gadd(a, b), 2);
-    fc = gadd(mylog(gabs(closure_callgen1(fun, gexp(c, prec)), prec), prec), B);
-    if (gexpo(fc) <= eps0 || gexpo(gsub(b, a)) <= eps0 - 1) return c;
+    fc = gadd(mylog(gabs(closure_callgen1prec(fun, gexp(c, prec), prec), prec), prec), B);
+    if (gexpo(fc) <= eps0 || gexpo(gsub(b, a)) <= eps0) return c;
     ++N;
     if (gsigne(fc) == gsigne(fa)) { a = c; fa = fc; }
     else { b = c; fb = fc; }
@@ -209,14 +209,14 @@ findq(GEN fun, GEN lq, long B, long prec)
   q_est = gasinh(lq, prec);
   q_low = gdivgs(gmulsg(4, q_est), 5); q_hi = gdivgs(gmulsg(3, q_est), 2);
   e_low = gexp(q_low, prec); e_hi = gexp(q_hi, prec);
-  low_val = gaddgs(mylog(gabs(closure_callgen1(fun, e_low), prec), prec), B);
-  high_val = gaddgs(mylog(gabs(closure_callgen1(fun, e_hi), prec), prec), B);
+  low_val = gaddgs(mylog(gabs(closure_callgen1prec(fun, e_low, prec), prec), prec), B);
+  high_val = gaddgs(mylog(gabs(closure_callgen1prec(fun, e_hi, prec), prec), prec), B);
   if (gcmpgs(gmul(low_val, high_val), 0) < 0)
     q_right = solver(fun, q_low, q_hi, stoi(B), prec);
   else
     q_right = q_est;
-  low_val = gaddgs(mylog(gabs(closure_callgen1(fun, ginv(e_low)), prec), prec), B);
-  high_val = gaddgs(mylog(gabs(closure_callgen1(fun, ginv(e_hi)), prec), prec), B);
+  low_val = gaddgs(mylog(gabs(closure_callgen1prec(fun, ginv(e_low), prec), prec), prec), B);
+  high_val = gaddgs(mylog(gabs(closure_callgen1prec(fun, ginv(e_hi), prec), prec), prec), B);
   if (gcmpgs(gmul(low_val, high_val), 0) < 0)
     q_left = gneg(solver(fun, gneg(q_low), gneg(q_hi), stoi(B), prec));
   else
@@ -280,6 +280,7 @@ init(GEN s, GEN chi, GEN al, GEN num_of_poles, long prec)	  /* vec */
     pari_err(e_MISC, "nonprimitive chi");
   p2 = mkvec4(n0, r0, al, eps);
   q = set_q_value(p2, s, chi, prec);
+  output(q);
   p3 = set_m_and_h_values(q, prec);
   m = gel(p3, 1); h = gel(p3, 2);
   lin_grid = setlin_grid_exp(q, itos(m), prec);
