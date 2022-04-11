@@ -48,11 +48,21 @@ integral_h0(sel,s,chi)=
 
 mylog(x)=if(!x,-10^20,log(x)/log(2));
 
+solver(fun,a,b,B)=
+{ my(eps0=5-getlocalbitprec(),c,fa,fb,fc,N=1);
+  if(a>b,c=a;a=b;b=c);
+  fa=mylog(abs(fun(exp(a))))+B;fb=mylog(abs(fun(exp(b))))+B;
+  if(fa*fb>0,error("same sign in solver"));
+  while(N<=500,
+    c=(a+b)/2;fc=mylog(abs(fun(exp(c))))+B;
+    if(exponent(fc)<=eps0||exponent((b-a)/2)<=eps0,return(c));
+    N++;if(sign(fc)==sign(fa),a=c;fa=fc,b=c;fb=fc));
+  error("solver fails"); }
+
 findq(fun,lq,B)=
 { my(q_est=asinh(lq),q_low=4*q_est/5,q_hi=3*q_est/2,q_right,q_left);
   my(e_low=exp(q_low),e_hi=exp(q_hi),low_val,high_val);
-  low_val=mylog(abs(fun(e_low)))+B;
-  high_val=mylog(abs(fun(e_hi)))+B;
+  low_val=mylog(abs(fun(e_low)))+B;high_val=mylog(abs(fun(e_hi)))+B;
   if(low_val*high_val<0,
     q_right=solve(q=q_low,q_hi,mylog(abs(fun(exp(q))))+B),q_right=q_est);
   low_val=mylog(abs(fun(1/e_low)))+B;
