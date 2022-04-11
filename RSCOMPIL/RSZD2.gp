@@ -54,7 +54,7 @@ solver(fun,a,b,B)=
   if(fa*fb>0,error("same sign in solver"));
   while(N<=500,
     c=(a+b)/2;fc=mylog(abs(fun(exp(c))))+B;
-    if(exponent(fc)<=eps0||exponent((b-a)/2)<=eps0,return(c));
+    if(exponent(fc)<=eps0||exponent(b-a)<=eps0,return(c));
     N++;if(sign(fc)==sign(fa),a=c;fa=fc,b=c;fb=fc));
   error("solver fails"); }
 
@@ -91,7 +91,7 @@ init(s,chi,al=0,num_of_poles=1)=
   if(!verify_character_is_primitive(chi),error("nonprimitive chi"));
   my(q=set_q_value([n0,r0,al,eps],s,chi));
   my([m,h]=set_m_and_h_values(q),lin_grid=setlin_grid_exp(q,m));
-  print([n0,r0,al,eps,h,lin_grid[1],num_of_poles]);
+/*  print([n0,r0,al,eps,h,lin_grid[1],num_of_poles]); */
   return([n0,r0,al,eps,h,lin_grid,num_of_poles]); }
 
 sel.n0=sel[1];
