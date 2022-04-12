@@ -87,11 +87,10 @@ set_m_and_h_values(q)=
 
 init(s,chi,al=0,num_of_poles=1)=
 { my(eps=exp(I*Pi/4),[n0,r0]=build_n0_r0(s,#chi));
-  if(!al,al=if(abs(imag(s))<100,0.25,1));
+  if(!al,al=if(abs(imag(s))<100,1/4,1));
   if(!verify_character_is_primitive(chi),error("nonprimitive chi"));
   my(q=set_q_value([n0,r0,al,eps],s,chi));
   my([m,h]=set_m_and_h_values(q),lin_grid=setlin_grid_exp(q,m));
-/*  print([n0,r0,al,eps,h,lin_grid[1],num_of_poles]); */
   return([n0,r0,al,eps,h,lin_grid,num_of_poles]); }
 
 sel.n0=sel[1];

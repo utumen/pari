@@ -2,7 +2,7 @@
 #include <pari/pari.h>
 /*
 GP;install("anon_0","D0,G,G","anon_0","./RSZD2.gp.so");
-GP;install("anon_1","D0,G,GGGGp","anon_1","./RSZD2.gp.so");
+GP;install("anon_1","D0,G,GGGGG","anon_1","./RSZD2.gp.so");
 GP;install("fun_fun0","GGGGp","fun_fun0","./RSZD2.gp.so");
 GP;install("RZchi","D0,G,D0,G,DGDGp","RZchi","./RSZD2.gp.so");
 */
@@ -17,8 +17,8 @@ GEN series_h0(long n0, GEN s, GEN chi, long prec);
 GEN anon_0(GEN k, GEN chi);
 GEN series_residues_h0(GEN sel, GEN s, GEN chi, long prec);
 GEN integrand_h0(GEN sel, GEN s, GEN chi, GEN x, long prec);
-GEN integral_h0(GEN sel, GEN s, GEN chi);
-GEN anon_1(GEN j, GEN sel, GEN s, GEN chi, GEN lin_grid, long prec);
+GEN integral_h0(GEN sel, GEN s, GEN chi, long prec);
+GEN anon_1(GEN j, GEN sel, GEN s, GEN chi, GEN lin_grid, GEN gprec);
 GEN mylog(GEN x, long prec);
 GEN solver(GEN fun, GEN a, GEN b, GEN B, long prec);
 GEN findq(GEN fun, GEN lq, long B, long prec);
@@ -151,7 +151,7 @@ integrand_h0(GEN sel, GEN s, GEN chi, GEN x, long prec)
   GEN r0 = gel(sel, 2), al = gel(sel, 3), eps = gel(sel, 4);
   GEN zn, p1, ix = ginv(x);
   zn = gadd(r0, gdivgs(gmul(gmul(al, eps), gsub(x, ix)), 2));
-  p1 = gexp(gdivgs(gmul(Pi2n(0, prec), gsqr(zn)), md), prec);
+  p1 = gexp(gdivgs(gmul(PiI2n(0, prec), gsqr(zn)), md), prec);
   p1 = gmul(p1, gmul(gpow(zn, gneg(s), prec), gmul(gmul(al, eps), gadd(x, ix))));
   if (md == 1)
     p1 = gdiv(gmul(p1, gen_I()), gmul2n(gsin(gmul(mppi(prec), zn), prec), 2));
@@ -161,16 +161,16 @@ integrand_h0(GEN sel, GEN s, GEN chi, GEN x, long prec)
 }
 
 GEN
-anon_1(GEN j, GEN sel, GEN s, GEN chi, GEN lin_grid, long prec)
+anon_1(GEN j, GEN sel, GEN s, GEN chi, GEN lin_grid, GEN gprec)
 {
-  return integrand_h0(sel, s, chi, gel(lin_grid, itos(j)), prec);
+  return integrand_h0(sel, s, chi, gel(lin_grid, itos(j)), itos(gprec));
 }
 
 GEN
-integral_h0(GEN sel, GEN s, GEN chi)
+integral_h0(GEN sel, GEN s, GEN chi, long prec)
 {
   GEN lin_grid = m_lin(sel);
-  return gmul(m_h(sel), parsum(gen_1, stoi(lg(lin_grid) - 1), strtoclosure("anon_1", 4, sel, s, chi, lin_grid)));
+  return gmul(m_h(sel), parsum(gen_1, stoi(lg(lin_grid) - 1), strtoclosure("anon_1", 5, sel, s, chi, lin_grid, stoi(prec))));
 }
 
 GEN
@@ -193,7 +193,7 @@ solver(GEN fun, GEN a, GEN b, GEN B, long prec)
   {
     c = gdivgs(gadd(a, b), 2);
     fc = gadd(mylog(gabs(closure_callgen1(fun, gexp(c, prec)), prec), prec), B);
-    if (gexpo(fc) <= eps0 || gexpo(gsub(b, a)) <= eps0 - 1) return c;
+    if (gexpo(fc) <= eps0 || gexpo(gsub(b, a)) <= eps0) return c;
     ++N;
     if (gsigne(fc) == gsigne(fa)) { a = c; fa = fc; }
     else { b = c; fb = fc; }
@@ -296,8 +296,8 @@ GEN
 total_value(GEN sel, GEN s, GEN chi, long prec)
 {
   GEN series_and_residues_h0, val_our;
-  series_and_residues_h0 = gsub(series_h0(gtos(m_n0(sel)), s, chi, prec), series_residues_h0(sel, s, chi, prec));
-  val_our = gadd(integral_h0(sel, s, chi), series_and_residues_h0);
+  series_and_residues_h0 = gsub(series_h0(itos(m_n0(sel)), s, chi, prec), series_residues_h0(sel, s, chi, prec));
+  val_our = gadd(integral_h0(sel, s, chi, prec), series_and_residues_h0);
   return val_our;
 }
 
