@@ -952,7 +952,9 @@ GEN _hermite_worker(GEN gr, GEN vsq, GEN scalz, GEN pol);
 GEN _Ck_worker(GEN gj, GEN vecpk, GEN vsq, GEN veccoher, GEN veca);
 GEN _EM_worker(GEN gm, GEN sn, GEN qaprec);
 GEN _SRS_worker(GEN gk, GEN W, GEN D, GEN F, GEN b);
-
+GEN _xchar_worker(GEN k, GEN chi);
+GEN _int_h0_worker(GEN j, GEN sel, GEN s, GEN chi, GEN lin_grid, GEN gprec);
+GEN _fun_q_worker(GEN x, GEN sel, GEN s, GEN chi, GEN gB);
 /* subcyclo.c */
 
 GEN     galoiscyclo(long n, long v);

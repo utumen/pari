@@ -155,3 +155,24 @@ C-Name: _SRS_worker
 Prototype: GGGGG
 Help: _SRS_worker(gk, W, D, F, b): auxiliary.
 Doc: auxiliary
+
+Function: _xchar_worker
+Section: transcendental
+C-Name: _xchar_worker
+Prototype: GG
+Help: _xchar_worker(k, chi): auxiliary.
+Doc: auxiliary
+
+Function: _int_h0_worker
+Section: transcendental
+C-Name: _int_h0_worker
+Prototype: GGGGGG
+Help: _int_h0_worker(j, sel, s, chi, lin, gprec): auxiliary.
+Doc: auxiliary
+
+Function: _fun_q_worker
+Section: transcendental
+C-Name: _fun_q_worker
+Prototype: GGGGG
+Help: _fun_q_worker(x, sel, s, chi, gB): auxiliary.
+Doc: auxiliary
