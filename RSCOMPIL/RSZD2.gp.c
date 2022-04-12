@@ -187,7 +187,7 @@ solver(GEN fun, GEN a, GEN b)
   long eps0 = -59, N = 1, LD = DEFAULTPREC;
   if (gcmp(a, b) > 0) {c = a; a = b; b = c; }
   fa = closure_callgen1(fun, gexp(a, LD)); fb = closure_callgen1(fun, gexp(b, LD));
-  if (gsigne(fa) * gsigne(fb)) > 0) pari_err(e_MISC, "same sign in solver");
+  if (gsigne(fa) * gsigne(fb) > 0) pari_err(e_MISC, "same sign in solver");
   while (N <= 500)
   {
     c = gdivgs(gadd(a, b), 2); fc = closure_callgen1(fun, gexp(c, LD));
