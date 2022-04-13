@@ -1,12 +1,6 @@
-build_n0_r0(s,a,lam)=
-{ my(c=(lam+a)/2,w0=c+sqrt(c*c-s/(2*Pi*I)));
-  [floor(real(w0)+imag(w0)-a),w0]; }
-build_n1_r1(s,a,lam)=
-{ my(c=(lam+a)/2,w1=-c-sqrt(c*c+(1-s)/(2*Pi*I)));
-  [-floor(real(w1)-imag(w1)+lam),w1]; }
-build_n2_r2(s,a,lam)=
-{ my(c=(lam+a)/2,w2=-c+sqrt(c*c+(1-s)/(2*Pi*I)));
-  [floor(real(w2)-imag(w2)+lam),w2]; }
+build_n0_r0(s,a,lam)=my(c=(lam+a)/2,w0=c+sqrt(c*c-s/(2*Pi*I)));[floor(real(w0)+imag(w0)-a),w0];
+build_n1_r1(s,a,lam)=my(c=(lam+a)/2,w1=-c-sqrt(c*c+(1-s)/(2*Pi*I)));[-floor(real(w1)-imag(w1)+lam),w1];
+build_n2_r2(s,a,lam)=my(c=(lam+a)/2,w2=-c+sqrt(c*c+(1-s)/(2*Pi*I)));[floor(real(w2)-imag(w2)+lam),w2];
 double_exp_residue_pos_h0(selsm0,k)=
 { my([n0,r0,ale,a,h]=selsm0,t=(n0+a+k-r0)/ale);asinh(t)/h; }
 double_exp_residue_pos_h1(selsm1,k)=
