@@ -176,3 +176,45 @@ C-Name: _fun_q_worker
 Prototype: GGGGG
 Help: _fun_q_worker(x, sel, s, chi, gB): auxiliary.
 Doc: auxiliary
+
+Function: _serh_worker
+Section: transcendental
+C-Name: _serh_worker
+Prototype: GGGGG
+Help: _serh_worker(gk, V, a, ns, gprec): auxiliary.
+Doc: auxiliary
+
+Function: _inth0_worker
+Section: transcendental
+C-Name: _inth0_worker
+Prototype: GGGGGG
+Help: _inth0_worker(j, selsm0, s, alam, lin_grid, gprec): auxiliary.
+Doc: auxiliary
+
+Function: _inth12_worker
+Section: transcendental
+C-Name: _inth12_worker
+Prototype: GGGGGG
+Help: _inth12_worker(j, selsm1, s, alam, lin_grid, gprec): auxiliary.
+Doc: auxiliary
+
+Function: _fun_q0_worker
+Section: transcendental
+C-Name: _fun_q0_worker
+Prototype: GGGGG
+Help: _fun_q0_worker(x, selsm0, s, alam, gB): auxiliary.
+Doc: auxiliary
+
+Function: _fun_q12_worker
+Section: transcendental
+C-Name: _fun_q12_worker
+Prototype: GGGGG
+Help: _fun_q12_worker(x, selsm1, s, alam, gB): auxiliary.
+Doc: auxiliary
+
+Function: RZlerch
+Section: transcendental
+C-Name: RZlerch
+Prototype: GGGDGDGp
+Help: RZlerch(s, a, lam, al, num_of_poles): main Lerch function.
+Doc: main Lerch function.
