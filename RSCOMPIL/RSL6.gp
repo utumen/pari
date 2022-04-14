@@ -1,6 +1,6 @@
-build_n0_r0(s,a,lam)=my(c=(lam+a)/2,w0=c+sqrt(c*c-s/(2*Pi*I)));[floor(real(w0)+imag(w0)-a),w0];
-build_n1_r1(s,a,lam)=my(c=(lam+a)/2,w1=-c-sqrt(c*c+(1-s)/(2*Pi*I)));[-floor(real(w1)-imag(w1)+lam),w1];
-build_n2_r2(s,a,lam)=my(c=(lam+a)/2,w2=-c+sqrt(c*c+(1-s)/(2*Pi*I)));[floor(real(w2)-imag(w2)+lam),w2];
+build_n0_r0(s,a,lam)=my(c=(lam+a)/2,w0=c+sqrt(c*c-s/(2*Pi*I)));[floor(real(w0)+imag(w0)-real(a)),w0];
+build_n1_r1(s,a,lam)=my(c=(lam+a)/2,w1=-c-sqrt(c*c+(1-s)/(2*Pi*I)));[-floor(real(w1)-imag(w1)+real(lam)),w1];
+build_n2_r2(s,a,lam)=my(c=(lam+a)/2,w2=-c+sqrt(c*c+(1-s)/(2*Pi*I)));[floor(real(w2)-imag(w2)+real(lam)),w2];
 double_exp_residue_pos_h0(selsm0,k)=
 { my([n0,r0,ale,a,h]=selsm0,t=(n0+a+k-r0)/ale);asinh(t)/h; }
 double_exp_residue_pos_h1(selsm1,k)=
@@ -80,7 +80,7 @@ integrand_h1(selsm1,s,alam,x)=
   if(arg(zn)>Pi/4,y*=exp(2*Pi*I*(1-s)));return(y); }
 integrand_h2(selsm2,s,alam,x)=
 { my([n2,r2,ale,lam]=selsm2,zn=r2+ale*(x-1/x)/2,y);
-  y=(ale*(x+1/x)/2)*exp(I*Pi*zn*zn+2*I*Pi*alam*zn)*zn^(s-1)/(exp(2*Pi*I*lam+I*Pi*zn)-exp(-I*Pi*zn));
+  y=ale*(x+1/x)/2*exp(I*Pi*zn*zn+2*I*Pi*alam*zn)*zn^(s-1)/(exp(2*Pi*I*lam+I*Pi*zn)-exp(-I*Pi*zn));
   if(arg(zn)>Pi/4,y*=exp(2*Pi*I*(1-s)));return(y); }
 
 integral_h0(lin_grid,selsm0,s,a,lam)=
@@ -160,14 +160,16 @@ lerch_ours(sel,s,a,lam)=
   my(val_h2=integral_h2(lin_grid,selsm2,s,a,lam)+series_and_residues_h2);
   return(val_h0+val_h1+val_h2); }
 
+myfrac(z)=frac(real(z))+I*imag(z);
+
 RZlerch(s,a,lam,al=0,num_of_poles=1)=
 { my(B=getlocalbitprec(),NB=B+64,val,sel);
 /*  if(imag(a)||imag(lam),error("a or lam nonreal not yet implemented")); */
   if(a<=0,return(exp(2*Pi*I*lam)*RZlerch(s,a+1,lam)+a^(-s)));
   if(a>1,return(exp(-2*Pi*I*lam)*(RZlerch(s,a-1,lam)-(a-1)^(-s))));
   if(imag(s)>0,
-    return(conj(RZlerch(conj(s),a,frac(-lam),al,num_of_poles))));
-  localbitprec(NB);a=bitprecision(a,NB);lam=bitprecision(frac(lam),NB);
+    return(conj(RZlerch(conj(s),a,myfrac(-lam),al,num_of_poles))));
+  localbitprec(NB);a=bitprecision(a,NB);lam=bitprecision(myfrac(lam),NB);
   s=bitprecision(s,NB);
   sel=init(s,a,lam,al,num_of_poles);val=lerch_ours(sel,s,a,lam);
   return(bitprecision(val,B)); }
@@ -175,6 +177,6 @@ RZlerch(s,a,lam,al=0,num_of_poles=1)=
 RZhurwitz(s,a)=RZlerch(s,a,0,1,1);
 
 RZdirichlet(s,chi)=
-{ my(m=#chi);m^(-s)*sum(k=1,m+1,chi[k%m+1]*RZhurwitz(s,k/m)); }
+{ my(m=#chi);m^(-s)*sum(k=1,m,chi[k%m+1]*RZhurwitz(s,k/m)); }
 
 RZzeta(s)=RZlerch(s,1,0,1,1);
