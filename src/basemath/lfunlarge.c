@@ -1557,7 +1557,8 @@ solver(GEN fun, GEN a, GEN b)
   GEN c, fa, fb, fc;
   long eps0 = -59, N = 1, LD = DEFAULTPREC;
   if (gcmp(a, b) > 0) {c = a; a = b; b = c; }
-  fa = closure_callgen1(fun, gexp(a, LD)); fb = closure_callgen1(fun, gexp(b, LD));
+  fa = closure_callgen1(fun, gexp(a, LD));
+  fb = closure_callgen1(fun, gexp(b, LD));
   if (gsigne(fa) * gsigne(fb) > 0) pari_err(e_MISC, "same sign in solver");
   while (N <= 500)
   {
@@ -1742,7 +1743,7 @@ build_n_r(GEN s, GEN a, GEN lam, long prec)
   n0 = gfloor(gsub(gadd(greal(w0), gimag(w0)), a));
   n1 = gneg(gfloor(gadd(gsub(greal(w1), gimag(w1)), lam)));
   n2 = gfloor(gadd(gsub(greal(w2), gimag(w2)), lam));
-  return mkvec6(n0, w0, n1, w1, n2, w2);
+  return mkvecn(6, n0, w0, n1, w1, n2, w2);
 }
 
 GEN
@@ -1750,7 +1751,7 @@ double_exp_residue_pos_h(GEN selsm, long k, long ind, long prec)
 {
   long nk = itos(gel(selsm, 1)) + k;
   GEN r = gel(selsm, 2), ale = gel(selsm, 3), aor = gel(selsm, 4);
-  GEN h = gel(selsm, 5), t;
+  GEN h = gel(selsm, 5), t = gen_0;
   switch(ind)
   {
     case 0: t = gaddsg(nk, aor); break;
@@ -1819,7 +1820,7 @@ series_h1(GEN n1, GEN s, GEN a, GEN lam, long prec)
   GEN ini = gequal0(lam) ? gen_1 : gen_0;
   pre_factor = gaplus(gneg(sn), prec);
   if (gequal0(pre_factor)) return gen_0;
-  pre_factor = gmul(gmul(pre_factor, gexp(gneg(gmul(PiI2(prec), gmul(a, lam))), prec)), gpow(Pi2n(1, prec),sn));
+  pre_factor = gmul(gmul(pre_factor, gexp(gneg(gmul(PiI2(prec), gmul(a, lam))), prec)), gpow(Pi2n(1, prec), sn, prec));
   V = mypow(gexp(gneg(gmul(PiI2(prec), a)), prec), itos(n1) - 1, prec);
   sum1 = parsum(ini, gsubgs(n1, 1), strtoclosure("_serh_worker", 4, V, lam, sn, stoi(prec)));
   return gmul(pre_factor, sum1);
@@ -1831,8 +1832,8 @@ series_h2(GEN n2, GEN s, GEN a, GEN lam, long prec)
   GEN sum2, pre_factor, V, sn = gsubgs(s, 1);
   pre_factor = gaminus(gneg(sn), prec);
   if (gequal0(pre_factor)) return gen_0;
-  pre_factor = gmul(gmul(pre_factor, gexp(gneg(gmul(PiI2(prec), gmul(a, lam))), prec)), gpow(Pi2n(1, prec),sn));
-  V = mypow(gexp(gmul(PiI2(prec), a), prec), itos(n2) - 1, prec);
+  pre_factor = gmul(gmul(pre_factor, gexp(gneg(gmul(PiI2(prec), gmul(a, lam))), prec)), gpow(Pi2n(1, prec), sn, prec));
+  V = mypow(gexp(gmul(PiI2(prec), a), prec), itos(n2), prec);
   sum2 = parsum(gen_1, n2, strtoclosure("_serh_worker", 4, V, gneg(lam), sn, stoi(prec)));
   return gmul(pre_factor, sum2);
 }
@@ -1857,7 +1858,7 @@ series_residues_h1(long num_of_poles, GEN selsm1, GEN s, GEN a, GEN lam, long pr
   long n1 = itos(m_n0(selsm1)), k;
   pre_factor = gaplus(gneg(sn), prec);
   if (gequal0(pre_factor)) return gen_0;
-  pre_factor = gmul(gmul(pre_factor, gexp(gneg(gmul(PiI2(prec), gmul(a, lam))), prec)), gpow(Pi2n(1, prec),sn));
+  pre_factor = gmul(gmul(pre_factor, gexp(gneg(gmul(PiI2(prec), gmul(a, lam))), prec)), gpow(Pi2n(1, prec), sn, prec));
   for (k = -num_of_poles; k <= num_of_poles - 1; k++)
   {
     if (gsigne(gaddsg(n1 + k, rlam)) > 0)
@@ -1873,7 +1874,7 @@ series_residues_h2(long num_of_poles, GEN selsm2, GEN s, GEN a, GEN lam, long pr
   long n2 = itos(m_n0(selsm2)), k;
   pre_factor = gaminus(gneg(sn), prec);
   if (gequal0(pre_factor)) return gen_0;
-  pre_factor = gmul(gmul(pre_factor, gexp(gneg(gmul(PiI2(prec), gmul(a, lam))), prec)), gpow(Pi2n(1, prec),sn));
+  pre_factor = gmul(gmul(pre_factor, gexp(gneg(gmul(PiI2(prec), gmul(a, lam))), prec)), gpow(Pi2n(1, prec), sn, prec));
   for (k = -num_of_poles + 1; k <= num_of_poles; k++)
   {
     if (gsigne(gsubsg(n2 + k, rlam)) > 0)
@@ -1912,14 +1913,14 @@ integrand_h12(GEN selsm1, GEN s, GEN alam, GEN x, long prec)
 GEN
 _inth0_worker(GEN j, GEN selsm0, GEN s, GEN alam, GEN lin_grid, GEN gprec)
 {
-  return integrand_h0(selsm0, s, alam, gel(lin_grid, itos(j)), itos(gprec));
+  return integrand_h0l(selsm0, s, alam, gel(lin_grid, itos(j)), itos(gprec));
 }
 
 GEN
 integral_h0l(GEN lin_grid, GEN selsm0, GEN s, GEN a, GEN lam, long prec)
 {
   GEN alam = gadd(a, lam), sum0;
-  sum0 = parsum(gen1, stoi(lg(lin_grid) - 1), strtoclosure("_inth0_worker", 5, selsm0, s, alam, lin_grid, stoi(prec)));
+  sum0 = parsum(gen_1, stoi(lg(lin_grid) - 1), strtoclosure("_inth0_worker", 5, selsm0, s, alam, lin_grid, stoi(prec)));
   return gmul(gmul(m_h(selsm0), sum0), gexp(gneg(gmul(PiI2n(0, prec), gmul(a, gaddsg(1, gadd(a, gmul2n(lam, 1)))))), prec));
 }
 
@@ -1935,16 +1936,9 @@ integral_h12(GEN lin_grid, GEN selsm1, GEN s, GEN a, GEN lam, long prec)
 {
   GEN alam = gadd(a, lam), sum1, ga = gaminus(gsubsg(1, s), prec);
   if (gequal0(ga)) return gen_0;
-  sum1 = parsum(gen1, stoi(lg(lin_grid) - 1), strtoclosure("_inth12_worker", 5, selsm0, s, alam, lin_grid, stoi(prec)));
+  sum1 = parsum(gen_1, stoi(lg(lin_grid) - 1), strtoclosure("_inth12_worker", 5, selsm1, s, alam, lin_grid, stoi(prec)));
   if(gequal0(sum1)) return gen_0;
-  return gmul(gmul(gmul(gmul(m_h(selsm1), sum1), ga), gexp(gmul(PiI2n(0, prec), gmul(lam, gaddgs(lam, 1))), prec)), gpow(Pi2n(1, prec), gsubgs(s, 1)));
-}
-
-GEN
-mylog(GEN x, long prec)
-{
-  if (gequal0(x), return gneg(powuu(10, 20)));
-  return gdiv(glog(gabs(x, prec), prec), glog(gen_2, prec));
+  return gmul(gmul(gmul(gmul(m_h(selsm1), sum1), ga), gexp(gmul(PiI2n(0, prec), gmul(lam, gaddgs(lam, 1))), prec)), gpow(Pi2n(1, prec), gsubgs(s, 1), prec));
 }
 
 GEN
@@ -1983,9 +1977,10 @@ RZLERinit(GEN s, GEN a, GEN lam, GEN al, GEN num_of_poles, long prec)
   GEN eps, n0, r0, n1, r1, n2, r2, q, h, m, nall;
   GEN selp0, selp1, selp2, mh, lin_grid;
   if (!al || gequal0(al))
-    al = gcmpgs(gimag(s), 100) < 0 ? ginv(stoi(4)) : gen_1;
+    al = gcmpgs(gabs(gimag(s), prec), 100) < 0 ? ginv(stoi(4)) : gen_1;
   if (!num_of_poles) num_of_poles = gen_1;
-  nall = build_n_r(s, a, lam);
+  eps = gexp(PiI2n(-2, prec), prec);
+  nall = build_n_r(s, a, lam, prec);
   n0 = gel(nall, 1); r0 = gel(nall, 2); n1 = gel(nall, 3);
   r1 = gel(nall, 4); n2 = gel(nall, 5); r2 = gel(nall, 6);
   selp0 = mkvec5(n0, r0, gdiv(al, eps), a, gen_0);
@@ -1997,7 +1992,7 @@ RZLERinit(GEN s, GEN a, GEN lam, GEN al, GEN num_of_poles, long prec)
   lin_grid = setlin_grid_exp(q, itos(m), prec);
   return mkvec5(selp0, selp1, selp2, lin_grid, num_of_poles);
 }
- 
+
 GEN
 lerch_ours(GEN sel, GEN s, GEN a, GEN lam, long prec)
 {
@@ -2009,7 +2004,7 @@ lerch_ours(GEN sel, GEN s, GEN a, GEN lam, long prec)
   val_h0 = gadd(integral_h0l(lin_grid, selsm0, s, a, lam, prec), serandres_h0);
   serandres_h1 = gadd(series_h1(m_n0(selsm1), s, a, lam, prec), series_residues_h1(num_of_poles, selsm1, s, a, lam, prec));
   val_h1 = gadd(integral_h12(lin_grid, selsm1, s, a, lam, prec), serandres_h1);  serandres_h2 = gadd(series_h2(m_n0(selsm2), s, a, lam, prec), series_residues_h2(num_of_poles, selsm2, s, a, lam, prec));
-  val_h2 = gadd(gneg(integral_h12(lin_grid, selsm2, s, a, lam, prec)), serandres_h1);
+  val_h2 = gadd(gneg(integral_h12(lin_grid, selsm2, s, a, lam, prec)), serandres_h2);
   return gadd(gadd(val_h0, val_h1), val_h2);
 }
 
@@ -2023,7 +2018,7 @@ RZlerch(GEN s, GEN a, GEN lam, GEN al, GEN num_of_poles, long prec)
     pari_err(e_MISC, "a or lam nonreal not yet implemented");
   if (gsigne(a) <= 0)
     return gerepileupto(ltop, gadd(gpow(a, gneg(s), prec), gmul(gexp(gmul(PiI2(prec), lam), prec), RZlerch(s, gaddgs(a, 1), lam, al, num_of_poles, prec))));
-  if (gcmpgs(a, 1) > 0)
+  if (gcmpgs(a, 2) > 0)
     return gerepileupto(ltop, gmul(gexp(gneg(gmul(PiI2(prec), lam)), prec), gsub(RZlerch(s, gsubgs(a, 1), lam, al, num_of_poles, prec), gpow(gsubgs(a, 1), gneg(s), prec))));
   if (gsigne(gimag(s)) > 0)
     return gerepileupto(ltop, gconj(RZlerch(gconj(s), a, gfrac(gneg(lam)), al, num_of_poles, prec)));
@@ -2053,7 +2048,7 @@ RZdirichlet(GEN s, GEN chi, long prec)
   {
     GEN ks = gel(chi, k%md + 1);
     if (!gequal0(ks))
-      S = gadd(S, gmul(ks, RZhurwitz(s, sstoQ(k, m), prec)));
+      S = gadd(S, gmul(ks, RZhurwitz(s, sstoQ(k, md), prec)));
   }
   return gerepileupto(ltop, S);
 }

@@ -982,6 +982,12 @@ GEN _SRS_worker(GEN gk, GEN W, GEN D, GEN F, GEN b);
 GEN _xchar_worker(GEN k, GEN chi);
 GEN _int_h0_worker(GEN j, GEN sel, GEN s, GEN chi, GEN lin_grid, GEN gprec);
 GEN _fun_q_worker(GEN x, GEN sel, GEN s, GEN chi, GEN gB);
+GEN _serh_worker(GEN gk, GEN V, GEN a, GEN ns, GEN gprec);
+GEN _inth0_worker(GEN j, GEN selsm0, GEN s, GEN alam, GEN lin_grid, GEN gprec);
+GEN _inth12_worker(GEN j, GEN selsm1, GEN s, GEN alam, GEN lin_grid, GEN gprec);
+GEN _fun_q0_worker(GEN x, GEN selsm0, GEN s, GEN alam, GEN gB);
+GEN _fun_q12_worker(GEN x, GEN selsm1, GEN s, GEN alam, GEN gB);
+
 /* subcyclo.c */
 
 GEN     galoiscyclo(long n, long v);

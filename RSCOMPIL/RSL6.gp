@@ -124,10 +124,10 @@ set_q_value(selsm0,selsm1,selsm2,s,a,lam,al)=
 { my(B=getlocalbitprec(),q_h0,q_h1,q_h2,alam=a+lam,lq,fun0,fun1,fun2);
   localbitprec(64);
   lq=sqrt(B/Pi/2*log(2))*al;
-  fun0=(x->mylog(integrand_h0(selsm0,s,alam,x)));q_h0=findq(fun0,lq,B);
+  fun0=(x->mylog(integrand_h0(selsm0,s,alam,x))+B);q_h0=findq(fun0,lq,B);
   if(al!=1,lq=sqrt(B/Pi/2*log(2))/al);
-  fun1=(x->mylog(integrand_h1(selsm1,s,alam,x)));q_h1=findq(fun1,lq,B);
-  fun2=(x->mylog(integrand_h2(selsm2,s,alam,x)));q_h2=findq(fun2,lq,B);
+  fun1=(x->mylog(integrand_h1(selsm1,s,alam,x))+B);q_h1=findq(fun1,lq,B);
+  fun2=(x->mylog(integrand_h2(selsm2,s,alam,x))+B);q_h2=findq(fun2,lq,B);
   return(vecmax([q_h0,q_h1,q_h2])); }
 
 setlin_grid_exp(q,m)=
@@ -166,7 +166,7 @@ RZlerch(s,a,lam,al=0,num_of_poles=1)=
 { my(B=getlocalbitprec(),NB=B+64,val,sel);
 /*  if(imag(a)||imag(lam),error("a or lam nonreal not yet implemented")); */
   if(a<=0,return(exp(2*Pi*I*lam)*RZlerch(s,a+1,lam)+a^(-s)));
-  if(a>1,return(exp(-2*Pi*I*lam)*(RZlerch(s,a-1,lam)-(a-1)^(-s))));
+  if(a>2,return(exp(-2*Pi*I*lam)*(RZlerch(s,a-1,lam)-(a-1)^(-s))));
   if(imag(s)>0,
     return(conj(RZlerch(conj(s),a,myfrac(-lam),al,num_of_poles))));
   localbitprec(NB);a=bitprecision(a,NB);lam=bitprecision(myfrac(lam),NB);
