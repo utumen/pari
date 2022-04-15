@@ -162,11 +162,25 @@ lerch_ours(sel,s,a,lam)=
 
 myfrac(z)=frac(real(z))+I*imag(z);
 
+RZlerch_easy(s,a,lam)=
+{ my(B=getlocalbitprec(),nlim,z,V,y);
+  if(imag(lam)<=0,error("RZlerch_easy not applicable"));
+  localbitprec(64);
+  nlim=ceil((B+5)*log(2)/(2*Pi*imag(lam)));
+  localbitprec(B+64);z=exp(2*Pi*I*lam);
+  if(nlim<10000000,
+    V=powers(z,nlim);y=parsum(k=0,nlim,V[k+1]*(k+a)^(-s)),
+    y=parsum(k=0,nlim,z^k*(k+a)^(-s)));
+  return(bitprecision(y,B));
+}
+
 RZlerch(s,a,lam,al=0,num_of_poles=1)=
-{ my(B=getlocalbitprec(),NB=B+64,val,sel);
-/*  if(imag(a)||imag(lam),error("a or lam nonreal not yet implemented")); */
-  if(a<=0,return(exp(2*Pi*I*lam)*RZlerch(s,a+1,lam)+a^(-s)));
-  if(a>2,return(exp(-2*Pi*I*lam)*(RZlerch(s,a-1,lam)-(a-1)^(-s))));
+{ my(B=getlocalbitprec(),NB=B+64,val,sel,sl=sign(imag(lam)));
+  if(sl<0,error("divergent lerch, imag(lam)<0"));
+  if(sl>0,return(RZlerch_easy(s,a,lam)));
+/*  if(imag(a),error("a nonreal not yet implemented")); */
+  if(a<1,return(exp(2*Pi*I*lam)*RZlerch(s,a+1,lam)+a^(-s)));
+  if(a>=2,return(exp(-2*Pi*I*lam)*(RZlerch(s,a-1,lam)-(a-1)^(-s))));
   if(imag(s)>0,
     return(conj(RZlerch(conj(s),a,myfrac(-lam),al,num_of_poles))));
   localbitprec(NB);a=bitprecision(a,NB);lam=bitprecision(myfrac(lam),NB);
