@@ -184,6 +184,13 @@ Prototype: GGGGG
 Help: _serh_worker(gk, V, a, ns, gprec): auxiliary.
 Doc: auxiliary
 
+Function: _serhlong_worker
+Section: transcendental
+C-Name: _serhlong_worker
+Prototype: GGGGG
+Help: _serhlong_worker(gk, z, a, ns, gprec): auxiliary.
+Doc: auxiliary
+
 Function: _inth0_worker
 Section: transcendental
 C-Name: _inth0_worker

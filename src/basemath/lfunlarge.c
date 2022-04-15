@@ -2009,16 +2009,47 @@ lerch_ours(GEN sel, GEN s, GEN a, GEN lam, long prec)
 }
 
 GEN
+_serhlong_worker(GEN gk, GEN z, GEN a, GEN ns, GEN gprec)
+{
+  long k = itos(gk);
+  return gmul(gpowgs(z, k), gpow(gaddsg(k, a), ns, itos(gprec)));
+}
+
+GEN
+RZlerch_easy(GEN s, GEN a, GEN lam, long prec)
+{
+  pari_sp ltop = avma;
+  GEN z, V, y, gnlim;
+  long B = prec2nbits(prec), nlim, LD = LOWDEFAULTPREC;
+  gnlim = gceil(gdiv(gmulsg(B + 5, glog(gen_2, LD)), gmul(Pi2n(1, prec), gimag(lam))));
+  if (gexpo(gnlim) > 40)
+    pari_err(e_MISC, "imag(lam) too small for RZlerch_easy");
+  nlim = itos(gnlim); prec++;
+  z = gexp(gmul(PiI2(prec), lam), prec);
+  if (nlim < 10000000)
+  {
+    V = gpowers(z, nlim);
+    y = parsum(gen_0, gnlim, strtoclosure("_serh_worker", 4, V, a, gneg(s), stoi(prec)));
+  }
+  else
+    y = parsum(gen_0, gnlim, strtoclosure("_serhlong_worker", 4, z, a, gneg(s), stoi(prec)));
+  return gerepileupto(ltop, bitprecision0(y, B));
+}
+  
+GEN
 RZlerch(GEN s, GEN a, GEN lam, GEN al, GEN num_of_poles, long prec)
 {
   pari_sp ltop = avma;
   GEN val, sel;
-  long B = prec2nbits(prec), NB = B + 64;
-  if (!gequal0(gimag(a)) || !gequal0(gimag(lam)))
-    pari_err(e_MISC, "a or lam nonreal not yet implemented");
-  if (gsigne(a) <= 0)
+  long B = prec2nbits(prec), NB = B + 64, sl = gsigne(gimag(lam));
+  if (sl < 0)
+    pari_err(e_MISC, "imag(lam) < 0, not yet implemented");
+  if (sl > 0) return RZlerch_easy(s, a, lam, prec);
+  /*  if (!gequal0(gimag(a)))
+      pari_err(e_MISC, "a or lam nonreal not yet implemented"); */
+  if (gcmpgs(a, 1) < 0)
     return gerepileupto(ltop, gadd(gpow(a, gneg(s), prec), gmul(gexp(gmul(PiI2(prec), lam), prec), RZlerch(s, gaddgs(a, 1), lam, al, num_of_poles, prec))));
-  if (gcmpgs(a, 2) > 0)
+  if (gcmpgs(a, 2) >= 0)
     return gerepileupto(ltop, gmul(gexp(gneg(gmul(PiI2(prec), lam)), prec), gsub(RZlerch(s, gsubgs(a, 1), lam, al, num_of_poles, prec), gpow(gsubgs(a, 1), gneg(s), prec))));
   if (gsigne(gimag(s)) > 0)
     return gerepileupto(ltop, gconj(RZlerch(gconj(s), a, gfrac(gneg(lam)), al, num_of_poles, prec)));
