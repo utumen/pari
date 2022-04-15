@@ -644,16 +644,14 @@ _parsumprimeWfunboth_worker(GEN gk, GEN s, GEN W1, GEN W2, GEN f, GEN Nsqprec)
 static GEN
 smalldirpowerssumfunvec_i(GEN f, ulong N, GEN s, long prec)
 {
-  long n, lv;
-  GEN S;
+  long n;
+  GEN S = real_0(prec);
   if (f && gequal0(f)) f = NULL;
-  if (!f) lv = 1;
-  else
+  if (f)
   {
     GEN tmp = mycall(f, 1, prec);
-    lv = typ(tmp) == t_VEC ? lg(tmp) - 1 : 1;
+    if (typ(tmp) == t_VEC) S = const_vec(lg(tmp) - 1, real_0(prec));
   }
-  S = const_vec(lv, real_0(prec));
   for (n = 1; n <= N; n++)
   {
     GEN ks = mycall(f, n, prec);
