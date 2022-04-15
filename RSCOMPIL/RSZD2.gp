@@ -120,9 +120,13 @@ dirichlet_ours(sel,s,chi)=
 
 /* chi=[chi(0),chi(1),...,chi(md-1)] */
 RZchi(s,chi,al=0,num_of_poles=1)=
-{ my(B=getlocalbitprec():small,val,sel);
-  if(imag(s)>0,
-    localbitprec(B+64);
+{ my(B=getlocalbitprec():small,val,sel,NB);
+  if(imag(s)>=0,
+    if(exponent(s-round(real(s)))<-B,
+      NB=2*B+32;s=bitprecision(s,NB)+2^(-B-1),
+      NB=B+64;s=bitprecision(s,NB));
+    localbitprec(NB);
+    chi=bitprecision(chi,NB);
     sel=init(s,chi,al,num_of_poles);
     val=bitprecision(dirichlet_ours(sel,s,chi),B),
     val=conj(RZchi(conj(s),conj(chi),al,num_of_poles)));

@@ -1702,9 +1702,13 @@ GEN
 RZchi(GEN s, GEN VC, long bitprec)
 {
   GEN val, sel, al = gen_0, num_of_poles = gen_1;
+  long prec, NB;
   if (gsigne(gimag(s)) > 0)
   {
-    long prec = nbits2prec(bitprec + 64);
+    if (gexpo(gsub(s, ground(greal(s)))) < -bitprec)
+    { NB = 2*bitprec + 32; s = gadd(bitprecision0(s, NB), gpowgs(gen_2, -bitprec-1)); }
+    else { NB = bitprec + 64; s = bitprecision0(s, NB); }
+    prec = nbits2prec(NB);
     sel = RZinit(s, VC, al, num_of_poles, prec);
     val = bitprecision0(dirichlet_ours(sel, s, VC, prec), bitprec);
   }
