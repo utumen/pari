@@ -88,10 +88,10 @@ mymodulus(GEN C)
 }
 
 static int
-islong(GEN VC) { return gel(VC, 1) == gen_0; }
+islong(GEN VC) { return gel(VC, 1) == gen_2; }
 
 static int
-islongall(GEN VCALL) { return gmael(VCALL, 1, 1) == gen_0; }
+islongall(GEN VCALL) { return gmael(VCALL, 1, 1) == gen_2; }
 
 static GEN
 mylfuncreate(GEN C, long prec)
@@ -150,7 +150,7 @@ mycharinit(GEN C, long *ptisscal, long prec)
     {
       GEN Gchi = znchar(gel(C, i)), G = gel(Gchi, 1), chi = gel(Gchi, 2);
       GEN o = charorder0(G, chi), z = gexp(gdiv(PiI2(prec), o), prec);
-      gel(LVC, i) = mkvec4(gen_0, G, chi, mkvec2(z, o));
+      gel(LVC, i) = mkvec4(gen_2, G, chi, mkvec2(z, o));
     }
   }
   return mkvec4(LVC, LE, LRO, LGA);
@@ -171,7 +171,7 @@ mycall(GEN VC, long n)
   {
     if (islong(VC))
       tmp = chareval(gel(VC, 2), gel(VC, 3), utoipos(n), gel(VC, 4));
-    else tmp = gel(VC, (n - 1) % (lg(VC) - 1) + 1);
+    else tmp = gel(VC, n ? (n - 1) % (lg(VC) - 1) + 1 : lg(VC) - 1);
   }
   return gequal0(tmp) ? NULL : tmp;
 }
@@ -248,7 +248,7 @@ myinitconj(GEN VCALL)
   {
     GEN VC = get_chivec(VCALL), G = gel(VC, 2), chi = gel(VC, 3);
     CONJ = cgetg(5, t_VEC);
-    gel(CONJ, 1) = mkvec4(gen_0, G, charconj(G, chi), gel(VC, 4));
+    gel(CONJ, 1) = mkvec4(gen_2, G, charconj(G, chi), gel(VC, 4));
     gel(CONJ, 2) = gel(VCALL, 2); gel(CONJ, 3) = gconj(gel(VCALL, 3));
     gel(CONJ, 4) = gconj(gel(VCALL, 4));
   }
@@ -1180,7 +1180,7 @@ static int
 algotrans(const char *g)
 {
   const char *s = "unsupported algorithm (%s): use one of\n\
-  \"EM\", \"ZF\", \"ZFN\", or \"RS\"";
+  \"EM\", \"ZF\", \"RS\", \"LF\", or \"RSST\"";
   if(!strcmp(g, "EM")) return 0;
   if(!strcmp(g, "ZF")) return 1;
   if(!strcmp(g, "RS") || !strcmp(g, "")) return 2;
@@ -1247,7 +1247,7 @@ lfun1(GEN CHI, GEN s, long lam, long bitprec)
   return lfunhardy(CHI, s, bitprec);
 }
 
-GEN RZchi1(GEN C, GEN VCALL, GEN s, long bitprec);
+GEN RZchi1(GEN C, GEN s, long bitprec);
 
 static GEN
 lfunlarge_char_i(GEN C, GEN VCALL, GEN s, GEN algo, long isscal, long bitprec)
@@ -1262,7 +1262,7 @@ lfunlarge_char_i(GEN C, GEN VCALL, GEN s, GEN algo, long isscal, long bitprec)
     case 2: return lfunRS_i(C, VCALL, s, sgn, isscal, bitprec);
     case 3: return zetafastnew_i(C, VCALL, s, sgn, isscal, bitprec);
     case 4: return lfun1(C, s, 0, bitprec);
-    case 5: return RZchi1(C, VCALL, s, bitprec);
+    case 5: return RZchi1(C, s, bitprec);
     default: num = algotrans("NONE");
       return NULL;/*LCOV_EXCL_LINE*/
   }
@@ -1447,7 +1447,7 @@ wd(GEN VC, GEN x, long prec)
   for (k = 1; k <= md; ++k)
   {
     GEN xc = mycall(VC, k);
-    if (!gequal0(xc))
+    if (xc && !gequal0(xc))
     {
       GEN p1 = gmul(xc, gexp(gdivgs(gmulgs(PiI2n(0, prec), -k * k), md), prec));
       GEN p2 = gdivgs(gmul(mppi(prec), gsubgs(x, k)), md);
@@ -1462,17 +1462,22 @@ long
 verify_character_is_primitive(GEN VC, long prec)
 {
   long md = get_modulus(VC), n, j;
-  GEN z, pz, cd = gen_0, abs_diff = gen_0;
+  GEN z, pz, xn, cd = gen_0, abs_diff = gen_0;
   if (md == 1) return 1;
   z = gexp(gdivgs(PiI2(prec), -md), prec); pz = gpowers(z, md - 1);
   for (n = 1; n <= md; ++n)
-    cd = gadd(cd, gmul(mycall(VC, n), gel(pz, n%md + 1)));
+  {
+    xn = mycall(VC, n); if (xn) cd = gadd(cd, gmul(xn, gel(pz, n%md + 1)));
+  }
   for (j = 1; j <= md + 1; ++j)
   {
-    GEN sum_val = gen_0, expected_val;
+    GEN xj = mycall(VC, j), sum_val = gen_0, expected_val = gen_0;
     for (n = 1; n <= md; ++n)
-      sum_val = gadd(sum_val, gmul(mycall(VC, n), gel(pz, (j*n)%md + 1)));
-    expected_val = gmul(cd, gconj(mycall(VC, j)));
+    {
+      xn = mycall(VC, n);
+      if (xn) sum_val = gadd(sum_val, gmul(xn, gel(pz, (j*n)%md + 1)));
+    }
+    if (xj) expected_val = gmul(cd, gconj(xj));
     abs_diff = gmax(gabs(gsub(sum_val, expected_val), prec), abs_diff);
   }
   if (!gequal0(abs_diff) && (gcmpgs(gaddsg(getlocalbitprec(prec2nbits(prec)) - 1, gdiv(glog(abs_diff, prec), glog(gen_2, prec))), 0) < 0))
@@ -1484,7 +1489,7 @@ verify_character_is_primitive(GEN VC, long prec)
 
 GEN
 _xchar_worker(GEN k, GEN VC)
-{ return mycall(VC, itos(k)); }
+{ GEN xk = mycall(VC, itos(k)); return xk ? xk : gen_0; }
 
 /* To be linked with pariRS */
 GEN
@@ -1510,7 +1515,11 @@ series_residues_h0(GEN sel, GEN s, GEN VC, long prec)
   for (k = -num_of_poles + 1; k <= num_of_poles + 1; ++k)
   {
     if (n0 + k > 0)
-      val = gadd(val, gmul(gmul(phi_hat_h0(sel, k, prec), mycall(VC, n0 + k)), gpow(stoi(n0 + k), gneg(s), prec)));
+    {
+      GEN nk = mycall(VC, n0 + k);
+      if (nk)
+        val = gadd(val, gmul(gmul(phi_hat_h0(sel, k, prec), nk), gpow(stoi(n0 + k), gneg(s), prec)));
+    }
   }
   return val;
 }
@@ -1676,7 +1685,10 @@ xpquo(GEN s, GEN VC, long prec)
     return gmul(gpow(mppi(prec), gsub(s, ghalf), prec), gexp(gsub(glngamma(gdivgs(gsubsg(1, s), 2), prec), glngamma(gdivgs(s, 2), prec)), prec));
   cd = gen_0;
   for (n = 0; n < md; n++)
-    cd = gadd(cd, gmul(mycall(VC, n), gel(pz, n + 1)));
+  {
+    GEN xn = mycall(VC, n);
+    if (xn) cd = gadd(cd, gmul(xn, gel(pz, n + 1)));
+  }
   a = gdivgs(gsubsg(1, gel(VC, md - 1)), 2);
   rho = gmul(gdiv(gpow(gen_I(), gdivgs(gneg(a), 2), prec), gsqrt(cd, prec)), gpow(stoi(md), ginv(stoi(4)), prec));
   cs = gsubsg(1, gconj(s));
@@ -1718,19 +1730,32 @@ RZchi(GEN s, GEN VC, long bitprec)
 }
 
 GEN
-RZchi1(GEN C, GEN VCALL, GEN s, long bitprec)
+RZchi1(GEN C, GEN s, long bitprec)
 {
-  long lC;
+  GEN VC;
+  long lC, lv, j, isscal;
   if (!C||gequal0(C)||gequal1(C)) return RZchi(s, mkvec(gen_1), bitprec);
   if ((lC = islistchars(C)))
   {
     GEN R = cgetg(lC - 1, t_VEC);
     long i;
     for (i = 1; i < lC - 1; i++)
-      gel(R, i) = RZchi1(gel(C, i + 1), gel(VCALL, i), s, bitprec);
+      gel(R, i) = RZchi1(gel(C, i + 1), s, bitprec);
     return R;
   }
-  return RZchi(s, get_chivec(VCALL), bitprec);
+  VC = get_chivec(mycharinit(C, &isscal, nbits2prec(bitprec)));
+  lv = lg(VC);
+  for (j = 1; j < lv; j++)
+  {
+    GEN tmp = gel(VC, j);
+    if (typ(tmp) == t_VEC) gel(VC, j) = gel(tmp, 1);
+  }
+  /*  if (lv > 2)
+  {
+    for (j = lv - 1; j >= 2; j--) gel(VC, j) = gel(VC, j - 1);
+    gel (VC, 1) = gen_0;
+    } */
+  return RZchi(s, VC, bitprec);
 }
 
 /********************************************************************/
