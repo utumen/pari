@@ -116,6 +116,7 @@ xpquo(s,chi)=
 dirichlet_ours(sel,s,chi)=
 { my(cs=1-conj(s),sum1=total_value(sel,s,chi),sum2,pre_fac=xpquo(s,chi));
   sum2=if(real(s)==1/2&&conj(chi)==chi,sum1,total_value(sel,cs,chi));
+  print([sum1,sum2,pre_fac]);
   return(sum1+pre_fac*conj(sum2)); }
 
 /* chi=[chi(0),chi(1),...,chi(md-1)] */
