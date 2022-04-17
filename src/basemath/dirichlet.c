@@ -607,10 +607,9 @@ _parsumprimeWfunboth_worker(GEN gk, GEN s, GEN W1, GEN W2, GEN f, GEN Nsqprec)
   av2 = avma;
   while ((p = u_forprime_next(&T)))
   {
-    GEN u = gen_0, ks = f ? mycall(f, p, prec1) : gen_1, ksinv = gen_1;
+    GEN u = gen_0, ks = f ? mycall(f, p, prec1) : gen_1;
     long zks = !gequal0(ks);
     gp[2] = p;
-    if (zks && fl) ksinv = ginvvec(ks);
     if (needlog)
     {
       if (!logp)
@@ -629,7 +628,7 @@ _parsumprimeWfunboth_worker(GEN gk, GEN s, GEN W1, GEN W2, GEN f, GEN Nsqprec)
     {
       S1 = gadd(S1, gmulvec(gel(W1, N / p), gmul(ks, u)));
       if (fl)
-        S2 = gadd(S2, gdiv(gmulvec(ksinv, gel(W2, N / p)), gmulsg(p, gconj(u))));
+        S2 = gadd(S2, gdiv(gmulvec(ks, gel(W2, N / p)), gmulsg(p, gconj(u))));
     }
     precp = p;
     if ((p & 0x1ff) == 1)
@@ -664,8 +663,7 @@ static GEN
 smalldirpowerssumfunvec(GEN f, ulong N, GEN s, long fl, long prec)
 {
   GEN tmp = smalldirpowerssumfunvec_i(f, N, s, prec);
-  if (fl)
-    return mkvec2(tmp, gconj(smalldirpowerssumfunvec_i(f, N, gsubgs(gneg(s), 1), prec)));
+  if (fl) return mkvec2(tmp, smalldirpowerssumfunvec_i(f, N, gsubgs(gneg(gconj(s)), 1), prec));
   else return mkvec2(tmp, tmp);
 }
 
@@ -730,7 +728,7 @@ dirpowerssumfun(GEN f, ulong N, GEN s, long both, long prec)
   c2 = gpow(gen_2, s, prec0); c2N = ginv(gmul2n(gconj(c2), 1));
   re0 = real_0(prec0); re1 = real_1(prec0);
   if (f)
-  { c2 = gmul(c2, tmp2); c2N = gmul(c2N, gconj(tmp2)); }
+  { c2 = gmul(c2, tmp2); c2N = gmul(c2N, tmp2); }
   gel(V1,2) = c2; /* f(2) 2^s */
   gel(W1,2) = gmul(re1, gadd(c2, unvec));
   gel(Q1,2) = gmul(re1, gadd(gsqrvec(c2), unvec));
@@ -762,7 +760,7 @@ dirpowerssumfun(GEN f, ulong N, GEN s, long both, long prec)
       else { if (zks) u1 = gpow(gp, s, prec0); }
       if (zks)
       {
-        if(fl) u2 = gmul(ginvvec(ks), ginv(gmulsg(n, gconj(u1))));
+        if(fl) u2 = gmul(ks, ginv(gmulsg(n, gconj(u1))));
         u1 = gmul(ks, u1); /* f(n) n^s */
       }
     }
