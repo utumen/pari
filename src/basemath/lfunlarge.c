@@ -1493,12 +1493,12 @@ _xchar_worker(GEN k, GEN VC)
 
 /* To be linked with pariRS */
 static GEN
-series_h0(long n0, GEN s, GEN C, GEN VC, long prec)
+series_h0(long n0, GEN s, GEN C, GEN VC, long fl, long prec)
 {
-  if (get_modulus(VC) == 1)
-    return dirpowerssum(n0, gneg(s), prec - 1);
-  else
-    return gel(dirpowerssumfun(C, n0, gneg(s), 0, prec - 1), 1);
+  GEN R;
+  if (get_modulus(VC) == 1) C = NULL;
+  R = dirpowerssumfun(C, n0, gneg(s), fl, prec - 1);
+  return fl ? R : gel(R, 1);
 }
 
 static GEN m_n0(GEN sel) { return gel(sel, 1); }
@@ -1665,11 +1665,20 @@ RZinit(GEN s, GEN VC, GEN al, GEN num_of_poles, long prec)
   return mkvecn(7, n0, r0, al, eps, h, lin_grid, num_of_poles);
 }
 
+/* fl = 0: compute only for s; fl = 1 compute for s and 1-conj(s)
+   and put second result in *ptaux; fl = -1 take *ptaux as serh0. */
 static GEN
-total_value(GEN sel, GEN s, GEN C, GEN VC, long prec)
+total_value(GEN sel, GEN s, GEN C, GEN VC, GEN *ptaux, long fl, long prec)
 {
-  GEN series_and_residues_h0, val_our;
-  series_and_residues_h0 = gsub(series_h0(itos(m_n0(sel)), s, C, VC, prec), series_residues_h0(sel, s, VC, prec));
+  GEN series_and_residues_h0, val_our, serh0, serh0aux;
+  if (fl == -1) serh0 = *ptaux;
+  else
+  {
+    serh0aux = series_h0(itos(m_n0(sel)), s, C, VC, fl, prec);
+    if (fl == 0) serh0 = serh0aux;
+    else { serh0 = gel(serh0aux, 1); *ptaux = gel(serh0aux, 2); }
+  }
+  series_and_residues_h0 = gsub(serh0, series_residues_h0(sel, s, VC, prec));
   val_our = gadd(integral_h0(sel, s, VC, prec), series_and_residues_h0);
   return val_our;
 }
@@ -1698,18 +1707,18 @@ xpquo(GEN s, GEN VC, long prec)
 static GEN
 dirichlet_ours(GEN sel, GEN s, GEN C, GEN VC, long prec)
 {
-  GEN cs, sum1, sum2, pre_fac;
-  cs = gsubsg(1, gconj(s));
-  sum1 = total_value(sel, s, C, VC, prec);
-  pre_fac = xpquo(s, VC, prec);
+  GEN cs, sum1, sum2, aux, pre_fac = xpquo(s, VC, prec);
   if (gequal(greal(s), ghalf) && gequal(gconj(VC), VC))
-    sum2 = sum1;
+  { sum1 = total_value(sel, s, C, VC, NULL, 0, prec); sum2 = sum1; }
   else
-    sum2 = total_value(sel, cs, C, VC, prec);
+  {
+    sum1 = total_value(sel, s, C, VC, &aux, 1, prec);
+    cs = gsubsg(1, gconj(s));
+    sum2 = total_value(sel, cs, C, VC, &aux, -1, prec);
+  }
   return gadd(sum1, gmul(pre_fac, gconj(sum2)));
 }
 
-/* chi=[chi(0),chi(1),...,chi(md-1)] */
 static GEN
 RZchi(GEN C, GEN VC, GEN s, long bitprec)
 {
@@ -1750,11 +1759,6 @@ RZchi1(GEN C, GEN s, long bitprec)
     GEN tmp = gel(VC, j);
     if (typ(tmp) == t_VEC) gel(VC, j) = gel(tmp, 1);
   }
-  /*  if (lv > 2)
-  {
-    for (j = lv - 1; j >= 2; j--) gel(VC, j) = gel(VC, j - 1);
-    gel (VC, 1) = gen_0;
-    } */
   return RZchi(C, VC, s, bitprec);
 }
 
@@ -2076,9 +2080,9 @@ lerchlarge(GEN s, GEN a, GEN lam, GEN al, GEN num_of_poles, long prec)
   if (sl > 0) return RZlerch_easy(s, a, lam, prec);
   /*  if (!gequal0(gimag(a)))
       pari_err(e_MISC, "a or lam nonreal not yet implemented"); */
-  if (gcmpgs(a, 1) < 0)
+  if (gcmpgs(greal(a), 1) < 0)
     return gerepileupto(ltop, gadd(gpow(a, gneg(s), prec), gmul(gexp(gmul(PiI2(prec), lam), prec), lerchlarge(s, gaddgs(a, 1), lam, al, num_of_poles, prec))));
-  if (gcmpgs(a, 2) >= 0)
+  if (gcmpgs(greal(a), 2) >= 0)
     return gerepileupto(ltop, gmul(gexp(gneg(gmul(PiI2(prec), lam)), prec), gsub(lerchlarge(s, gsubgs(a, 1), lam, al, num_of_poles, prec), gpow(gsubgs(a, 1), gneg(s), prec))));
   if (gsigne(gimag(s)) > 0)
     return gerepileupto(ltop, gconj(lerchlarge(gconj(s), a, gfrac(gneg(lam)), al, num_of_poles, prec)));
