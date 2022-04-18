@@ -1247,7 +1247,7 @@ lfun1(GEN CHI, GEN s, long lam, long bitprec)
   return lfunhardy(CHI, s, bitprec);
 }
 
-GEN RZchi1(GEN C, GEN s, long bitprec);
+static GEN RZchi1(GEN C, GEN s, long bitprec);
 
 static GEN
 lfunlarge_char_i(GEN C, GEN VCALL, GEN s, GEN algo, long isscal, long bitprec)
@@ -1407,14 +1407,14 @@ lfungetgap(GEN CHI, long *ptd, long prec)
 /*           NEW RS IMPLEMENTATIONS FROM SANDEEP TYAGI              */
 /********************************************************************/
 
-GEN
+static GEN
 build_n0_r0(GEN s, long md, long prec)
 {
   GEN r0 = gsqrt(gdiv(gmulgs(s, md), PiI2(prec)), prec);
   return mkvec2(gfloor(gsub(greal(r0), gimag(r0))), r0);
 }
 
-GEN
+static GEN
 double_exp_residue_pos_h0(GEN sel, long k, long prec)
 {
   GEN r0 = gel(sel, 2), al = gel(sel, 3), eps = gel(sel, 4);
@@ -1424,7 +1424,7 @@ double_exp_residue_pos_h0(GEN sel, long k, long prec)
   return gdiv(gasinh(t, prec), h);
 }
 
-GEN
+static GEN
 phi_hat(GEN x, long prec)
 {
   GEN y;
@@ -1435,11 +1435,11 @@ phi_hat(GEN x, long prec)
   return y;
 }
 
-GEN
+static GEN
 phi_hat_h0(GEN sel, long m, long prec)
 { return phi_hat(double_exp_residue_pos_h0(sel, m, prec), prec); }
 
-GEN
+static GEN
 wd(GEN VC, GEN x, long prec)
 {
   long md = get_modulus(VC), k;
@@ -1458,7 +1458,7 @@ wd(GEN VC, GEN x, long prec)
   return gdiv(y, gmulsg(2*md, gen_I()));
 }
 
-long
+static long
 verify_character_is_primitive(GEN VC, long prec)
 {
   long md = get_modulus(VC), n, j;
@@ -1492,22 +1492,22 @@ _xchar_worker(GEN k, GEN VC)
 { GEN xk = mycall(VC, itos(k)); return xk ? xk : gen_0; }
 
 /* To be linked with pariRS */
-GEN
-series_h0(long n0, GEN s, GEN VC, long prec)
+static GEN
+series_h0(long n0, GEN s, GEN C, GEN VC, long prec)
 {
   if (get_modulus(VC) == 1)
-    return dirpowerssum(n0, gneg(s), prec);
+    return dirpowerssum(n0, gneg(s), prec - 1);
   else
-    return dirpowerssum0(stoi(n0), gneg(s), strtoclosure("_xchar_worker", 1, VC), 0, prec);
+    return gel(dirpowerssumfun(C, n0, gneg(s), 0, prec - 1), 1);
 }
 
-GEN m_n0(GEN sel) { return gel(sel, 1); }
-GEN m_al(GEN sel) { return gel(sel, 3); }
-GEN m_h(GEN sel) { return gel(sel, 5); }
-GEN m_lin(GEN sel) { return gel(sel, 6); }
-GEN m_np(GEN sel) { return gel(sel, 7); }
+static GEN m_n0(GEN sel) { return gel(sel, 1); }
+static GEN m_al(GEN sel) { return gel(sel, 3); }
+static GEN m_h(GEN sel) { return gel(sel, 5); }
+static GEN m_lin(GEN sel) { return gel(sel, 6); }
+static GEN m_np(GEN sel) { return gel(sel, 7); }
 
-GEN
+static GEN
 series_residues_h0(GEN sel, GEN s, GEN VC, long prec)
 {
   long n0 = itos(m_n0(sel)), num_of_poles = itos(m_np(sel)), k;
@@ -1524,7 +1524,7 @@ series_residues_h0(GEN sel, GEN s, GEN VC, long prec)
   return val;
 }
 
-GEN
+static GEN
 integrand_h0(GEN sel, GEN s, GEN VC, GEN x, long prec)
 {
   long md = get_modulus(VC);
@@ -1546,21 +1546,21 @@ _int_h0_worker(GEN j, GEN sel, GEN s, GEN VC, GEN lin_grid, GEN gprec)
   return integrand_h0(sel, s, VC, gel(lin_grid, itos(j)), itos(gprec));
 }
 
-GEN
+static GEN
 integral_h0(GEN sel, GEN s, GEN VC, long prec)
 {
   GEN lin_grid = m_lin(sel);
   return gmul(m_h(sel), parsum(gen_1, stoi(lg(lin_grid) - 1), strtoclosure("_int_h0_worker", 5, sel, s, VC, lin_grid, stoi(prec))));
 }
 
-GEN
+static GEN
 mylog(GEN x, long prec)
 {
   return gequal0(x) ? gneg(powis(stoi(10), 20))
                     : gdiv(glog(x, prec), glog(gen_2, prec));
 }
 
-GEN
+static GEN
 solver(GEN fun, GEN a, GEN b)
 {
   GEN c, fa, fb, fc;
@@ -1581,7 +1581,7 @@ solver(GEN fun, GEN a, GEN b)
   return gen_0;
 }
 
-GEN
+static GEN
 findq(GEN fun, GEN lq, long B)
 {
   GEN q_est, q_low, q_hi, q_right, q_left, e_low, e_hi, low_val, high_val;
@@ -1609,7 +1609,7 @@ _fun_q_worker(GEN x, GEN sel, GEN s, GEN VC, GEN gB)
   return gadd(mylog(gabs(integrand_h0(sel, s, VC, x, LD), LD), LD), gB);
 }
 
-GEN
+static GEN
 set_q_value(GEN sel, GEN s, GEN VC, long prec)
 {
   GEN al = m_al(sel), lq, fun0;
@@ -1619,7 +1619,7 @@ set_q_value(GEN sel, GEN s, GEN VC, long prec)
   return findq(fun0, lq, B);
 }
 
-GEN
+static GEN
 setlin_grid_exp(GEN q, long m, long prec)
 {
   GEN step, vex, w;
@@ -1635,7 +1635,7 @@ setlin_grid_exp(GEN q, long m, long prec)
   return w;
 }
 
-GEN
+static GEN
 set_m_and_h_values(GEN q, long prec)
 {
   GEN h, m;
@@ -1645,7 +1645,7 @@ set_m_and_h_values(GEN q, long prec)
   return mkvec2(m, gdiv(gmulsg(2, q), gsubgs(m, 1)));
 }
 
-GEN
+static GEN
 RZinit(GEN s, GEN VC, GEN al, GEN num_of_poles, long prec)
 {
   GEN eps = gexp(PiI2n(-2, prec), prec), n0, r0, q, m, h, lin_grid, p1, p2, p3;
@@ -1665,16 +1665,16 @@ RZinit(GEN s, GEN VC, GEN al, GEN num_of_poles, long prec)
   return mkvecn(7, n0, r0, al, eps, h, lin_grid, num_of_poles);
 }
 
-GEN
-total_value(GEN sel, GEN s, GEN VC, long prec)
+static GEN
+total_value(GEN sel, GEN s, GEN C, GEN VC, long prec)
 {
   GEN series_and_residues_h0, val_our;
-  series_and_residues_h0 = gsub(series_h0(itos(m_n0(sel)), s, VC, prec), series_residues_h0(sel, s, VC, prec));
+  series_and_residues_h0 = gsub(series_h0(itos(m_n0(sel)), s, C, VC, prec), series_residues_h0(sel, s, VC, prec));
   val_our = gadd(integral_h0(sel, s, VC, prec), series_and_residues_h0);
   return val_our;
 }
 
-GEN
+static GEN
 xpquo(GEN s, GEN VC, long prec)
 {
   long md = get_modulus(VC), n;
@@ -1695,23 +1695,23 @@ xpquo(GEN s, GEN VC, long prec)
   return gmul(gdiv(gconj(gmul(rho, gpow(divsr(md, mppi(prec)), gdivgs(cs, 2), prec))), gmul(rho, gpow(divsr(md, mppi(prec)), gdivgs(s, 2), prec))), gexp(gsub(gconj(glngamma(gdivgs(gadd(cs, a), 2), prec)), glngamma(gdivgs(gadd(s, a), 2), prec)), prec));
 }
 
-GEN
-dirichlet_ours(GEN sel, GEN s, GEN VC, long prec)
+static GEN
+dirichlet_ours(GEN sel, GEN s, GEN C, GEN VC, long prec)
 {
   GEN cs, sum1, sum2, pre_fac;
   cs = gsubsg(1, gconj(s));
-  sum1 = total_value(sel, s, VC, prec);
+  sum1 = total_value(sel, s, C, VC, prec);
   pre_fac = xpquo(s, VC, prec);
   if (gequal(greal(s), ghalf) && gequal(gconj(VC), VC))
     sum2 = sum1;
   else
-    sum2 = total_value(sel, cs, VC, prec);
+    sum2 = total_value(sel, cs, C, VC, prec);
   return gadd(sum1, gmul(pre_fac, gconj(sum2)));
 }
 
 /* chi=[chi(0),chi(1),...,chi(md-1)] */
-GEN
-RZchi(GEN s, GEN VC, long bitprec)
+static GEN
+RZchi(GEN C, GEN VC, GEN s, long bitprec)
 {
   GEN val, sel, al = gen_0, num_of_poles = gen_1;
   long prec, NB;
@@ -1722,19 +1722,19 @@ RZchi(GEN s, GEN VC, long bitprec)
     else { NB = bitprec + 64; s = bitprecision0(s, NB); }
     prec = nbits2prec(NB);
     sel = RZinit(s, VC, al, num_of_poles, prec);
-    val = bitprecision0(dirichlet_ours(sel, s, VC, prec), bitprec);
+    val = bitprecision0(dirichlet_ours(sel, s, C, VC, prec), bitprec);
   }
   else
-    val = gconj(RZchi(gconj(s), gconj(VC), bitprec));
+    val = gconj(RZchi(myzncharconj(C), gconj(VC), gconj(s), bitprec));
   return val;
 }
 
-GEN
+static GEN
 RZchi1(GEN C, GEN s, long bitprec)
 {
   GEN VC;
   long lC, lv, j, isscal;
-  if (!C||gequal0(C)||gequal1(C)) return RZchi(s, mkvec(gen_1), bitprec);
+  if (!C||gequal0(C)||gequal1(C)) return RZchi(C, mkvec(gen_1), s, bitprec);
   if ((lC = islistchars(C)))
   {
     GEN R = cgetg(lC - 1, t_VEC);
@@ -1755,14 +1755,14 @@ RZchi1(GEN C, GEN s, long bitprec)
     for (j = lv - 1; j >= 2; j--) gel(VC, j) = gel(VC, j - 1);
     gel (VC, 1) = gen_0;
     } */
-  return RZchi(s, VC, bitprec);
+  return RZchi(C, VC, s, bitprec);
 }
 
 /********************************************************************/
 /*           LERCH RS IMPLEMENTATION FROM SANDEEP TYAGI             */
 /********************************************************************/
 
-GEN
+static GEN
 build_n_r(GEN s, GEN a, GEN lam, long prec)
 {
   GEN c = gmul2n(gadd(a, lam), -1), w0, w1, w2, n0, n1, n2;
@@ -1775,7 +1775,7 @@ build_n_r(GEN s, GEN a, GEN lam, long prec)
   return mkvecn(6, n0, w0, n1, w1, n2, w2);
 }
 
-GEN
+static GEN
 double_exp_residue_pos_h(GEN selsm, long k, long ind, long prec)
 {
   long nk = itos(gel(selsm, 1)) + k;
@@ -1790,15 +1790,15 @@ double_exp_residue_pos_h(GEN selsm, long k, long ind, long prec)
   return gdiv(gasinh(gdiv(gsub(t, r), ale), prec), h);
 }
 
-GEN
+static GEN
 phi_hat_h(GEN selsm, long m, long ind, long prec)
 { return phi_hat(double_exp_residue_pos_h(selsm, m, ind, prec), prec); }
 
-long
+static long
 myex(GEN is)
 { return gequal0(is) ? 0 : maxss(0, 2 + gexpo(is)); }
 
-GEN
+static GEN
 gaminus(GEN s, long prec)
 {
   GEN is = gimag(s), tmp;
@@ -1809,7 +1809,7 @@ gaminus(GEN s, long prec)
   return bitprecision0(tmp, B);
 }
 
-GEN
+static GEN
 gaplus(GEN s, long prec)
 {
   GEN is = gimag(s), tmp;
@@ -1820,7 +1820,7 @@ gaplus(GEN s, long prec)
   return bitprecision0(tmp, B);
 }
 
-GEN
+static GEN
 mypow(GEN x, long n, long prec)
 {
   long B = prec2nbits(prec);
@@ -1835,14 +1835,14 @@ _serh_worker(GEN gk, GEN V, GEN a, GEN ns, GEN gprec)
   return gmul(gel(V, k + 1), gpow(gaddsg(k, a), ns, itos(gprec)));
 }
 
-GEN
+static GEN
 series_h0l(GEN n0, GEN s, GEN a, GEN lam, long prec)
 {
   GEN V = mypow(gexp(gmul(PiI2(prec), lam), prec), itos(n0), prec);
   return parsum(gen_0, n0, strtoclosure("_serh_worker", 4, V, a, gneg(s), stoi(prec)));
 }
 
-GEN
+static GEN
 series_h1(GEN n1, GEN s, GEN a, GEN lam, long prec)
 {
   GEN sum1, pre_factor, V, sn = gsubgs(s, 1);
@@ -1855,7 +1855,7 @@ series_h1(GEN n1, GEN s, GEN a, GEN lam, long prec)
   return gmul(pre_factor, sum1);
 }
 
-GEN
+static GEN
 series_h2(GEN n2, GEN s, GEN a, GEN lam, long prec)
 {
   GEN sum2, pre_factor, V, sn = gsubgs(s, 1);
@@ -1867,7 +1867,7 @@ series_h2(GEN n2, GEN s, GEN a, GEN lam, long prec)
   return gmul(pre_factor, sum2);
 }
 
-GEN
+static GEN
 series_residues_h0l(long num_of_poles, GEN selsm0, GEN s, GEN a, GEN lam, long prec)
 {
   GEN val = gen_0, ra = greal(a);
@@ -1880,7 +1880,7 @@ series_residues_h0l(long num_of_poles, GEN selsm0, GEN s, GEN a, GEN lam, long p
   return val;
 }
 
-GEN
+static GEN
 series_residues_h1(long num_of_poles, GEN selsm1, GEN s, GEN a, GEN lam, long prec)
 {
   GEN val = gen_0, rlam = greal(lam), pre_factor, sn = gsubgs(s, 1);
@@ -1896,7 +1896,7 @@ series_residues_h1(long num_of_poles, GEN selsm1, GEN s, GEN a, GEN lam, long pr
   return gmul(pre_factor, val);
 }
 
-GEN
+static GEN
 series_residues_h2(long num_of_poles, GEN selsm2, GEN s, GEN a, GEN lam, long prec)
 {
   GEN val = gen_0, rlam = greal(lam), pre_factor, sn = gsubgs(s, 1);
@@ -1912,7 +1912,7 @@ series_residues_h2(long num_of_poles, GEN selsm2, GEN s, GEN a, GEN lam, long pr
   return gmul(pre_factor, val);
 }
 
-GEN
+static GEN
 integrand_h0l(GEN selsm0, GEN s, GEN alam, GEN x, long prec)
 {
   GEN r0 = gel(selsm0, 2), ale = gel(selsm0, 3), a = gel(selsm0, 4);
@@ -1924,7 +1924,7 @@ integrand_h0l(GEN selsm0, GEN s, GEN alam, GEN x, long prec)
   return gdiv(num, den);
 }
 
-GEN
+static GEN
 integrand_h12(GEN selsm1, GEN s, GEN alam, GEN x, long prec)
 {
   GEN r1 = gel(selsm1, 2), ale = gel(selsm1, 3), lam = gel(selsm1, 4);
@@ -1945,7 +1945,7 @@ _inth0_worker(GEN j, GEN selsm0, GEN s, GEN alam, GEN lin_grid, GEN gprec)
   return integrand_h0l(selsm0, s, alam, gel(lin_grid, itos(j)), itos(gprec));
 }
 
-GEN
+static GEN
 integral_h0l(GEN lin_grid, GEN selsm0, GEN s, GEN a, GEN lam, long prec)
 {
   GEN alam = gadd(a, lam), sum0;
@@ -1960,7 +1960,7 @@ _inth12_worker(GEN j, GEN selsm1, GEN s, GEN alam, GEN lin_grid, GEN gprec)
 }
 
 /* do not forget a minus sign for index 2 */
-GEN
+static GEN
 integral_h12(GEN lin_grid, GEN selsm1, GEN s, GEN a, GEN lam, long prec)
 {
   GEN alam = gadd(a, lam), sum1, ga = gaminus(gsubsg(1, s), prec);
@@ -1984,7 +1984,7 @@ _fun_q12_worker(GEN x, GEN selsm1, GEN s, GEN alam, GEN gB)
   return gadd(mylog(gabs(integrand_h12(selsm1, s, alam, x, LD), LD), LD), gB);
 }
 
-GEN
+static GEN
 set_q_valuel(GEN selsm0, GEN selsm1, GEN selsm2, GEN s, GEN a, GEN lam, GEN al, long prec)
 {
   GEN q_h0, q_h1, q_h2, alam = gadd(a, lam), lq, fun0, fun1, fun2;
@@ -2000,7 +2000,7 @@ set_q_valuel(GEN selsm0, GEN selsm1, GEN selsm2, GEN s, GEN a, GEN lam, GEN al, 
   return vecmax(mkvec3(q_h0, q_h1, q_h2));
 }
 
-GEN
+static GEN
 RZLERinit(GEN s, GEN a, GEN lam, GEN al, GEN num_of_poles, long prec)
 {
   GEN eps, n0, r0, n1, r1, n2, r2, q, h, m, nall;
@@ -2022,7 +2022,7 @@ RZLERinit(GEN s, GEN a, GEN lam, GEN al, GEN num_of_poles, long prec)
   return mkvec5(selp0, selp1, selp2, lin_grid, num_of_poles);
 }
 
-GEN
+static GEN
 lerch_ours(GEN sel, GEN s, GEN a, GEN lam, long prec)
 {
   GEN selsm0 = gel(sel, 1), selsm1 = gel(sel, 2), selsm2 = gel(sel, 3);
@@ -2044,7 +2044,7 @@ _serhlong_worker(GEN gk, GEN z, GEN a, GEN ns, GEN gprec)
   return gmul(gpowgs(z, k), gpow(gaddsg(k, a), ns, itos(gprec)));
 }
 
-GEN
+static GEN
 RZlerch_easy(GEN s, GEN a, GEN lam, long prec)
 {
   pari_sp ltop = avma;
@@ -2110,7 +2110,7 @@ dirichletlerchlarge(GEN s, GEN chi, long prec)
     if (!gequal0(ks))
       S = gadd(S, gmul(ks, zetahurwitzlerchlarge(s, sstoQ(k, md), prec)));
   }
-  return gerepileupto(ltop, S);
+  return gerepileupto(ltop, gmul(gpow(stoi(md), gneg(s), prec), S));
 }
 
 /********************************************************************/
