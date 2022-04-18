@@ -4367,10 +4367,10 @@ GEN lfunlambdalarge(GEN CHI, GEN s, GEN algo, long bitprec);
 GEN lfunhardylarge(GEN CHI, GEN tau, GEN algo, long bitprec);
 GEN lfunzeroslarge(GEN CHI, GEN range, GEN algo, long divz, long bitprec);
 GEN zetahurwitzlarge(GEN s, GEN x, long bitprec);
-GEN RZlerch(GEN s, GEN a, GEN lam, GEN al, GEN num_of_poles, long prec);
-GEN RZhurwitz(GEN s, GEN a, long prec);
-GEN RZzeta(GEN s, long prec);
-GEN RZdirichlet(GEN s, GEN chi, long prec);
+GEN lerchlarge(GEN s, GEN a, GEN lam, GEN al, GEN num_of_poles, long prec);
+GEN zetahurwitzlerchlarge(GEN s, GEN a, long prec);
+GEN zetalerchlarge(GEN s, long prec);
+GEN dirichletlerchlarge(GEN s, GEN chi, long prec);
 
 /* lll.c */
 

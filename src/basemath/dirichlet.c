@@ -408,6 +408,12 @@ Qtor(GEN x, long prec)
 /*                     parallel dirpowerssumfun                    */
 /*******************************************************************/
 
+/* Assume f is a totally multiplicative function of modulus 0 or 1
+   (essentially a Dirichlet character). Compute simultaneously
+   \sum_{1\le n\le N} f(n)n^s and \sum_{1\le n\le N} f(n)n^{-1-conj(s)}.
+   Warning: s is conjugated, but not f. Main application for RS, where
+   we need R(chi,s) and conj(R(chi,1-conj(s))). */
+
 static GEN
 mycall(GEN f, long n, long prec)
 {
@@ -559,10 +565,12 @@ _parsqfboth_worker(GEN gk, GEN vZ, GEN vVQ, GEN vV, GEN P, GEN Nsqstep)
     {
       ulong d = x1 - 1 + j; /* squarefree, coprime to 6 */
       GEN t1 = smallfactvec(d, gel(v,j), sq, V1), t2 = gen_0, u1, u2 = gen_0;
-      /* = d^s */
+      /* = f(d) d^s */
       if (!t1 || gequal0(t1)) continue;
       if (fl) t2 = ginvvec(gmulsg(d, gconj(t1)));
-      /* S += d^s * Z[q] */
+      /* warning: gives 1/conj(f(d)) d^(-1-conj(s)), equal to
+         f(d) d^(-1-conj(s)) only if |f(d)|=1. */
+      /* S += f(d) d^s * Z[q] */
       q = N / d;
       if (q == 1)
       {

@@ -218,10 +218,3 @@ C-Name: _fun_q12_worker
 Prototype: GGGGG
 Help: _fun_q12_worker(x, selsm1, s, alam, gB): auxiliary.
 Doc: auxiliary
-
-Function: RZlerch
-Section: transcendental
-C-Name: RZlerch
-Prototype: GGGDGDGp
-Help: RZlerch(s, a, lam, al, num_of_poles): main Lerch function.
-Doc: main Lerch function.
