@@ -1907,7 +1907,7 @@ series_residues_h2(long num_of_poles, GEN selsm2, GEN s, GEN a, GEN lam, long pr
   for (k = -num_of_poles + 1; k <= num_of_poles; k++)
   {
     if (gsigne(gsubsg(n2 + k, rlam)) > 0)
-      val = gsub(val, gmul(gmul(phi_hat_h(selsm2, k, 2, prec), gexp(gneg(gmul(PiI2(prec), gmulgs(a, n2 + k))), prec)), gpow(gsubsg(n2 + k, lam), sn, prec)));
+      val = gsub(val, gmul(gmul(phi_hat_h(selsm2, k, 2, prec), gexp(gmul(PiI2(prec), gmulgs(a, n2 + k)), prec)), gpow(gsubsg(n2 + k, lam), sn, prec)));
   }
   return gmul(pre_factor, val);
 }
@@ -2066,7 +2066,7 @@ RZlerch_easy(GEN s, GEN a, GEN lam, long prec)
 }
   
 GEN
-RZlerch(GEN s, GEN a, GEN lam, GEN al, GEN num_of_poles, long prec)
+lerchlarge(GEN s, GEN a, GEN lam, GEN al, GEN num_of_poles, long prec)
 {
   pari_sp ltop = avma;
   GEN val, sel;
@@ -2077,11 +2077,11 @@ RZlerch(GEN s, GEN a, GEN lam, GEN al, GEN num_of_poles, long prec)
   /*  if (!gequal0(gimag(a)))
       pari_err(e_MISC, "a or lam nonreal not yet implemented"); */
   if (gcmpgs(a, 1) < 0)
-    return gerepileupto(ltop, gadd(gpow(a, gneg(s), prec), gmul(gexp(gmul(PiI2(prec), lam), prec), RZlerch(s, gaddgs(a, 1), lam, al, num_of_poles, prec))));
+    return gerepileupto(ltop, gadd(gpow(a, gneg(s), prec), gmul(gexp(gmul(PiI2(prec), lam), prec), lerchlarge(s, gaddgs(a, 1), lam, al, num_of_poles, prec))));
   if (gcmpgs(a, 2) >= 0)
-    return gerepileupto(ltop, gmul(gexp(gneg(gmul(PiI2(prec), lam)), prec), gsub(RZlerch(s, gsubgs(a, 1), lam, al, num_of_poles, prec), gpow(gsubgs(a, 1), gneg(s), prec))));
+    return gerepileupto(ltop, gmul(gexp(gneg(gmul(PiI2(prec), lam)), prec), gsub(lerchlarge(s, gsubgs(a, 1), lam, al, num_of_poles, prec), gpow(gsubgs(a, 1), gneg(s), prec))));
   if (gsigne(gimag(s)) > 0)
-    return gerepileupto(ltop, gconj(RZlerch(gconj(s), a, gfrac(gneg(lam)), al, num_of_poles, prec)));
+    return gerepileupto(ltop, gconj(lerchlarge(gconj(s), a, gfrac(gneg(lam)), al, num_of_poles, prec)));
   a = bitprecision0(a, NB); lam = bitprecision0(lam, NB);
   s = bitprecision0(s, NB); prec = nbits2prec(NB);
   sel = RZLERinit(s, a, lam, al, num_of_poles, prec);
@@ -2090,16 +2090,16 @@ RZlerch(GEN s, GEN a, GEN lam, GEN al, GEN num_of_poles, long prec)
 }
 
 GEN
-RZhurwitz(GEN s, GEN a, long prec)
-{ return RZlerch(s, a, gen_0, gen_1, gen_1, prec); }
+zetahurwitzlerchlarge(GEN s, GEN a, long prec)
+{ return lerchlarge(s, a, gen_0, gen_1, gen_1, prec); }
 
 GEN
-RZzeta(GEN s, long prec)
-{ return RZlerch(s, gen_1, gen_0, gen_1, gen_1, prec); }
+zetalerchlarge(GEN s, long prec)
+{ return lerchlarge(s, gen_1, gen_0, gen_1, gen_1, prec); }
 
 /* Here chi in naive format chi(0),... */
 GEN
-RZdirichlet(GEN s, GEN chi, long prec)
+dirichletlerchlarge(GEN s, GEN chi, long prec)
 {
   pari_sp ltop = avma;
   GEN S = gen_0;
@@ -2108,7 +2108,7 @@ RZdirichlet(GEN s, GEN chi, long prec)
   {
     GEN ks = gel(chi, k%md + 1);
     if (!gequal0(ks))
-      S = gadd(S, gmul(ks, RZhurwitz(s, sstoQ(k, md), prec)));
+      S = gadd(S, gmul(ks, zetahurwitzlerchlarge(s, sstoQ(k, md), prec)));
   }
   return gerepileupto(ltop, S);
 }

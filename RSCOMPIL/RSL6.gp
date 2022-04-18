@@ -63,7 +63,7 @@ series_residues_h1(num_of_poles,selsm1,s,a,lam)=
   return(pre_factor*val);
 }
 series_residues_h2(num_of_poles,selsm2,s,a,lam)=
-{ my(n2=selsm2.n0,val=0.,pre_factor);
+{ my(n2=selsm2.n0,val=0,pre_factor);
   pre_factor=gaminus(1-s)*exp(-2*Pi*I*a*lam)/(2*Pi)^(1-s);
   if(!pre_factor,return(0));
   for(k=-num_of_poles+1,num_of_poles,
