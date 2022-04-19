@@ -1,102 +1,67 @@
+ingadapt(f,L)=
+{ my(tab=intnumgaussinit(),lt=2*#tab[1]);
+  my(B=getlocalbitprec(),Rold,Rnew,ct=0);
+  Rold=sum(i=1,#L-1,intnumgauss(t=L[i],L[i+1],f(t),tab));
+  while(ct<10,
+    ct++;lt*=2;tab=intnumgaussinit(lt);
+    Rnew=sum(i=1,#L-1,intnumgauss(t=L[i],L[i+1],f(t),tab));
+    if (exponent(Rnew-Rold)-exponent(Rnew)<5-B,return(Rnew));
+    Rold=Rnew);
+  error("ct >= 10 in ingadapt");  
+}
+
+innadapt(f,a,b)=
+{ my(tab=intnuminit(0,b),B=getlocalbitprec(),Rold,Rnew,m=0);
+  Rold=intnum(t=a,b,f(t),tab);
+  while(m<10,
+    m++;tab=intnuminit(0,b,m);Rnew=intnum(t=a,b,f(t),tab);
+    if (exponent(Rnew-Rold)-exponent(Rnew)<5-B,return(Rnew));
+    Rold=Rnew);
+  error("m >= 10 in innadapt");
+}
+
 lerch(z, s, a) =
 {
-  my (B = getlocalbitprec(), g, h, L, Is, J, rs);
-  my (isreal, residue, left, right, top, c, w, tabg, tabi);
-  if (exponent(z) < -B, return (a^(-s)));
-  if (exponent(z - 1) < -B, return (zetahurwitz(s, a)));
+  my (B = getlocalbitprec(), MB = 3 - B, NB, g, h, L, Is, J, rs);
+  my (isreal, residue, left, right, top, c, w);
+  if (exponent(z) < MB, return (a^(-s)));
+  if (exponent(z - 1) < MB, return (zetahurwitz(s, a)));
   if (real(a) < 2, return (z * lerch(z, s, a + 1) + a^(-s)));
   if (abs(z) < 0.9, return (suminf(n = 0, z^n * (n + a)^(-s))));
-  tabg = intnumgaussinit(); tabi = intnuminit(0, [oo, real(a)]);
+  NB = ceil(B + Pi*abs(imag(s))); localbitprec(NB);
+  z = bitprecision(z, NB); s = bitprecision(s, NB); a = bitprecision(a, NB);
   g = (t -> t^(s - 1) * exp(-a * t) / (1 - z * exp(-t)));
   h = (t -> (-t)^(s - 1) * exp(-a * t) / (1 - z * exp(-t)));
   L = log(z); rs = round(real(s));
-  if (exponent(s - rs) < -B && rs >= 1,
-     if (abs(imag(L)) < 0.25 && real(L) >= 0,
-        Is = if (imag(z) <= 0.0, I, -I);
-        J = intnumgauss(t = 0, Is, g(t), tabg) +
-            intnumgauss(t = Is, Is + abs(L) + 1, g(t), tabg) +
-            intnumgauss(t = Is + abs(L) + 1, abs(L) + 1, g(t), tabg) +
-            intnum(t = abs(L) + 1, [oo, real(a)], g(t), tabi),
-        J = intnum(t = 0, [oo, real(a)], g(t), tabi));
-     return (J * gamma(s));
+  if (exponent(s - rs) < MB && rs >= 1,
+     if (abs(imag(L)) < 1/4 && real(L) >= 0,
+        Is = if (imag(z) <= 0, I, -I);
+        J = ingadapt(g, [0, Is, Is + abs(L) + 1, abs(L) + 1]) +
+            innadapt(g, abs(L) + 1, [oo, real(a)]),
+        J = innadapt(g, 0, [oo, real(a)]));
+     return (J / gamma(s));
   );
-  if (real(L) < -0.5,
+  if (real(L) < -1/2,
      residue = 0; c = min(abs(real(L))/ 2, 1);
      left = right = top = c,
-     if (abs(imag(L)) > 0.5,
+     if (abs(imag(L)) > 1/2,
         residue = 0; c = min(abs(imag(L))/ 2, 1);
         left = right = top = c,
         residue = (-L)^s / L / z^a;
         left = max(0, -real(L)) + 1;
         top = abs(imag(L)) + 1; right = abs(L) + 1));
-  isreal = (exponent(imag(z)) < -B && real(z) < 1 && exponent(imag(s)) < -B && exponent(imag(a)) < -B && real(a) > 0);
-  w = (-1)^(s - 1);
+  isreal = (exponent(imag(z)) < MB && real(z) < 1 && exponent(imag(s)) < MB && exponent(imag(a)) < MB && real(a) > 0);
+  w = exp(Pi * I *(s - 1));
   J = 0;
   if (isreal,
-    J += 2 * I * imag(intnumgauss(t = right, right + top * I, g(t), tabg) / w);
-    J += 2 * I * imag(intnumgauss(t = right + top * I, -left + top * I, g(t), tabg) / w);
-    J += 2 * I * imag(intnumgauss(t = -left + top * I, -left, h(t), tabg));
-    J += intnum(t = right, [oo, real(a)], g(t), tabi) * (w - 1 / w),
-    J += intnumgauss(t = right, right + top * I, g(t), tabg) / w;
-    J += intnumgauss(t = right + top *I, -left + top * I, g(t), tabg) / w;
-    J += intnumgauss(t = -left + top * I, -left - top * I, h(t), tabg);
-    J += intnumgauss(t = -left - top * I, right - top * I, g(t), tabg) * w;
-    J += intnumgauss(t = right - top * I, right, g(t), tabg) * w;
-    J += intnum(t = right, [oo, real(a)], g(t), tabi) * (w - 1 / w));
-  J = J / (2 * Pi * I) + residue;
-  J = -gamma(1 - s) * J;
-  return (J);
+    J += 2 * I * imag(ingadapt(g, [right, right + top * I, -left + top * I]) / w);
+    J += 2 * I * imag(ingadapt(h, [-left + top * I, -left]));
+    J += innadapt(g, right, [oo, real(a)]) * (w - 1 / w),
+    J += ingadapt(g, [right, right + top * I, -left + top * I]) / w;
+    J += ingadapt(h, [-left + top * I, -left - top * I]);
+    J += ingadapt(g, [-left - top * I, right - top * I, right]) * w;
+    J += innadapt(g, right, [oo, real(a)]) * (w - 1 / w));
+  return (-gamma(1 - s) * (J / (2 * Pi * I) + residue));
 }
 
-           
-lerch2(z, s, a) =
-{
-  my (B = getlocalbitprec(), g, h, L, Is, J, rs);
-  my (isreal, residue, left, right, top, c, w, tabg, tabi);
-  if (exponent(z) < -B, return (a^(-s)));
-  if (exponent(z - 1) < -B, return (zetahurwitz(s, a)));
-  if (real(a) < 2, return (z * lerch2(z, s, a + 1) + a^(-s)));
-  if (abs(z) < 0.9, return (suminf(n = 0, z^n * (n + a)^(-s))));
-  tabg = intnuminit(0, 1); tabi = intnuminit(0, [oo, real(a)]);
-  g = (t -> t^(s - 1) * exp(-a * t) / (1 - z * exp(-t)));
-  h = (t -> (-t)^(s - 1) * exp(-a * t) / (1 - z * exp(-t)));
-  L = log(z); rs = round(real(s));
-  if (exponent(s - rs) < -B && rs >= 1,
-     if (abs(imag(L)) < 0.25 && real(L) >= 0,
-        Is = if (imag(z) <= 0.0, I, -I);
-        J = intnum(t = 0, Is, g(t), tabg) +
-            intnum(t = Is, Is + abs(L) + 1, g(t), tabg) +
-            intnum(t = Is + abs(L) + 1, abs(L) + 1, g(t), tabg) +
-            intnum(t = abs(L) + 1, [oo, real(a)], g(t), tabi),
-        J = intnum(t = 0, [oo, real(a)], g(t), tabi));
-     return (J * gamma(s));
-  );
-  if (real(L) < -0.5,
-     residue = 0; c = min(abs(real(L))/ 2, 1);
-     left = right = top = c,
-     if (abs(imag(L)) > 0.5,
-        residue = 0; c = min(abs(imag(L))/ 2, 1);
-        left = right = top = c,
-        residue = (-L)^s / L / z^a;
-        left = max(0, -real(L)) + 1;
-        top = abs(imag(L)) + 1; right = abs(L) + 1));
-  isreal = (exponent(imag(z)) < -B && real(z) < 1 && exponent(imag(s)) < -B && exponent(imag(a)) < -B && real(a) > 0);
-  w = (-1)^(s - 1);
-  J = 0;
-  if (isreal,
-    J += 2 * I * imag(intnum(t = right, right + top * I, g(t), tabg) / w);
-    J += 2 * I * imag(intnum(t = right + top * I, -left + top * I, g(t), tabg) / w);
-    J += 2 * I * imag(intnum(t = -left + top * I, -left, h(t), tabg));
-    J += intnum(t = right, [oo, real(a)], g(t), tabi) * (w - 1 / w),
-    J += intnum(t = right, right + top * I, g(t), tabg) / w;
-    J += intnum(t = right + top *I, -left + top * I, g(t), tabg) / w;
-    J += intnum(t = -left + top * I, -left - top * I, h(t), tabg);
-    J += intnum(t = -left - top * I, right - top * I, g(t), tabg) * w;
-    J += intnum(t = right - top * I, right, g(t), tabg) * w;
-    J += intnum(t = right, [oo, real(a)], g(t), tabi) * (w - 1 / w));
-  J = J / (2 * Pi * I) + residue;
-  J = -gamma(1 - s) * J;
-  return (J);
-}
-
-           
+lerchzeta(s, a, lam)=lerch(exp(2*Pi*I*lam), s, a);

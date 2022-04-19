@@ -1708,7 +1708,7 @@ static GEN
 dirichlet_ours(GEN sel, GEN s, GEN C, GEN VC, long prec)
 {
   GEN cs, sum1, sum2, aux, pre_fac = xpquo(s, VC, prec);
-  if (gequal(greal(s), ghalf) && gequal(gconj(VC), VC))
+  if (gequal(greal(s), ghalf))
   { sum1 = total_value(sel, s, C, VC, NULL, 0, prec); sum2 = sum1; }
   else
   {
