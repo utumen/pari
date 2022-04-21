@@ -1,22 +1,22 @@
-ingadapt(f,L)=
-{ my(tab=intnumgaussinit(),lt=2*#tab[1]);
-  my(B=getlocalbitprec(),Rold,Rnew,ct=0);
-  Rold=sum(i=1,#L-1,intnumgauss(t=L[i],L[i+1],f(t),tab));
-  while(ct<10,
-    ct++;lt*=2;tab=intnumgaussinit(lt);
-    Rnew=sum(i=1,#L-1,intnumgauss(t=L[i],L[i+1],f(t),tab));
-    if (exponent(Rnew-Rold)-exponent(Rnew)<5-B,return(Rnew));
-    Rold=Rnew);
+ingadapt(f, L) =
+{ my(tab = intnumgaussinit(), lt = 2 * #tab[1]);
+  my(B = getlocalbitprec(), Rold, Rnew, ct = 0);
+  Rold = sum(i = 1, #L - 1, intnumgauss(t = L[i], L[i + 1], f(t), tab));
+  while(ct < 10,
+    ct++; lt *= 2; tab = intnumgaussinit(lt);
+    Rnew = sum(i = 1, #L - 1, intnumgauss(t = L[i], L[i + 1], f(t), tab));
+    if (exponent(Rnew - Rold) - exponent(Rnew) < 10 - B, return(Rnew));
+    Rold = Rnew);
   error("ct >= 10 in ingadapt");  
 }
 
-innadapt(f,a,b)=
-{ my(tab=intnuminit(0,b),B=getlocalbitprec(),Rold,Rnew,m=0);
-  Rold=intnum(t=a,b,f(t),tab);
-  while(m<10,
-    m++;tab=intnuminit(0,b,m);Rnew=intnum(t=a,b,f(t),tab);
-    if (exponent(Rnew-Rold)-exponent(Rnew)<5-B,return(Rnew));
-    Rold=Rnew);
+innadapt(f, a, b) =
+{ my(tab = intnuminit(0, b), B=getlocalbitprec(), Rold, Rnew, m = 0);
+  Rold = intnum(t = a, b, f(t), tab);
+  while(m < 10,
+    m++; tab = intnuminit(0, b, m); Rnew = intnum(t = a, b, f(t), tab);
+    if (exponent(Rnew - Rold) - exponent(Rnew) < 10 - B, return(Rnew));
+    Rold = Rnew);
   error("m >= 10 in innadapt");
 }
 
@@ -26,8 +26,8 @@ lerch(z, s, a) =
   my (isreal, residue, left, right, top, c, w);
   if (exponent(z) < MB, return (a^(-s)));
   if (exponent(z - 1) < MB, return (zetahurwitz(s, a)));
-  if (real(a) < 2, return (z * lerch(z, s, a + 1) + a^(-s)));
   if (abs(z) < 0.9, return (suminf(n = 0, z^n * (n + a)^(-s))));
+  if (real(a) < 2, return (z * lerch(z, s, a + 1) + a^(-s)));
   NB = ceil(B + Pi*abs(imag(s))); localbitprec(NB);
   z = bitprecision(z, NB); s = bitprecision(s, NB); a = bitprecision(a, NB);
   g = (t -> t^(s - 1) * exp(-a * t) / (1 - z * exp(-t)));
@@ -65,3 +65,9 @@ lerch(z, s, a) =
 }
 
 lerchzeta(s, a, lam)=lerch(exp(2*Pi*I*lam), s, a);
+
+/*
+ lerch(z,-k,a)=
+ -1/(z-1)*sum(q=0,k,(z/(z-1))^q*sum(j=0,q,(-1)^j*(j+a)^k*binomial(q,j)))
+ zetahurwitz(-k,a)=-B(k+1,a)/(k+1)
+*/
