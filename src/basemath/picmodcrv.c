@@ -2529,9 +2529,9 @@ mfgalrep(GEN f, GEN l, GEN prange, ulong D, long UseTp, ulong nbE, ulong qprec)
         continue;
       }
       if(DEBUGLEVEL) timers_printf("mfgalrep","Tp eigenspace",&CPUT,&WT);
-      R = PicTorsGalRep_from_basis(J,J1,l,B);
+      R = PicTorsGalRep_from_basis(J,J1,l,B,0);
     }
-    else R = PicTorsGalRep(J,l,chi);
+    else R = PicTorsGalRep(J,l,chi,0);
     nwatch++;
   } while(R==NULL);
   return gerepileupto(av,R);

@@ -2475,20 +2475,22 @@ PicSetPrec(GEN J, long e2)
 }
 
 GEN
-PicEval(GEN J, GEN W)
+PicEval(GEN J, GEN W, long flag)
 {
   pari_sp av = avma, av1, av2;
   GEN T,p,pe,V,KV,U,U1,U2,res,resi1;
   long e;
   ulong n1,n2,i1,i2;
-  GEN S1,S2,I,M,s2,s2I,K;
-  ulong d0,g,nV,i;
+  GEN S1,S2,I,M,S1I,s2,s2I,K,vS1;
+  ulong d0,g,nV,i,j;
 
   U = JgetEvalData(J); /* L(2D0-Ei), deg Ei = d0-g (i=1,2), repeated for each embedding into Qq */
   if(gequal0(U))
     pari_err(e_MISC,"this Jacobian does not contain the data required to evaluate points");
   U1 = gel(U,1);
   n1 = lg(U1); /* Deg of E1 / Q */
+  if(flag) vS1 = cgetg(n1,t_VEC);
+  else vS1 = NULL;
   U2 = gel(U,2);
   n2 = lg(U2); /* Deg of E2 / Q */
   M = gel(U,3); /* Matrix to apply to the I-entries */
@@ -2508,11 +2510,21 @@ PicEval(GEN J, GEN W)
     av1 = avma;
     S1 = DivAdd(W,gel(U1,i1),2*d0+1,T,p,pe,0); /* L(4D0-D-E1) */
     S1 = DivSub(V,S1,KV,1,T,p,e,pe,2); /* L(2D0-D-E1), generically 1-dimensional */
-    S1 = gerepileupto(av1,gel(S1,1));
+    S1 = gerepileupto(av1,gel(S1,1)); /* (S1) = -2D0-D-E1-ED  => D-D0 ~ -(ED+E1-D0) */
     S1 = DivMul(S1,V,T,pe); /* L(4D0-D-E1-ED) */
     S1 = gerepileupto(av1,S1);
     S1 = DivSub(W,S1,KV,d0+1-g,T,p,e,pe,2); /* L(2D0-E1-ED) */
     S1 = gerepileupto(av1,S1);
+    if(flag)
+    { /* Identify S1 as subspace of V */
+      S1I = cgetg(d0+2-g,t_MAT);
+      for(j=1;j<=d0+1-g;j++)
+      {
+        gel(S1I,j) = cgetg(nV,t_COL);
+        for(i=1;i<nV;i++) gcoeff(S1I,i,j) = gcoeff(S1,I[i],j);
+      }
+      gel(vS1,i1) = FqM_mul(M,S1I,T,pe);
+    }
     resi1 = cgetg(n2,t_COL);
     for(i2=1;i2<n2;i2++)
     {
@@ -2529,15 +2541,19 @@ PicEval(GEN J, GEN W)
       K = FqM_FqC_mul(M,s2I,T,pe);
       gel(resi1,i2) = gerepileupto(av2,K);
     }
-    gel(res,i1) = gerepileupto(av1,resi1);
+    gel(res,i1) = resi1;
+  }
+  if(flag)
+  {
+    return gerepilecopy(av,mkvec2(res,vS1));
   }
   return gerepileupto(av,res);
 }
 
 GEN
-PicEval_worker(GEN W, GEN J)
+PicEval_worker(GEN W, GEN J, long flag)
 {
-  return PicEval(J,W);
+  return PicEval(J,W,flag);
 }
 
 /* Lift */
@@ -3205,8 +3221,8 @@ M2Flm(GEN A, ulong l, ulong m, ulong n)
 }
 
 GEN
-PicTorsSpaceFrobEval(GEN J, GEN gens, GEN cgens, ulong l, GEN matFrob, GEN matAuts)
-{
+PicTorsSpaceFrobEval(GEN J, GEN gens, GEN cgens, ulong l, GEN matFrob, GEN matAuts, long flag)
+{ // returns [ZmodF,ImodF] where ImodF is vec of pos of reps of Frob orbits and ZmodF = PicEval(.,flag) of these reps
   pari_sp av = avma;
   ulong d,ld,ndone,ngens,nmodF,newmodF,new,ntodo,i,j,k,m,n,ij,ik,xj,xk,x,nAuts,a;
   GEN vJ,vW,VmodF,ImodF,ZmodF,ImodF2,done,mfrob,mauts,c,todo,W,Wj,Wk;
@@ -3379,6 +3395,9 @@ PicTorsSpaceFrobEval(GEN J, GEN gens, GEN cgens, ulong l, GEN matFrob, GEN matAu
   if(DEBUGLEVEL) printf("TorsSpaceFrob: Evaluating %lu points\n",nmodF);
   vW = cgetg(2,t_VEC);
   ZmodF = cgetg(nmodF+1,t_VEC);
+  vJ = cgetg(3,t_VEC);
+  gel(vJ,1) = J;
+  gel(vJ,2) = stoi(flag);
   worker = snm_closure(is_entry("_PicEval_worker"),vJ);
   mt_queue_start_lim(&pt,worker,nmodF);
   for(n=1;n<=nmodF||pending;n++)
@@ -3422,7 +3441,6 @@ OnePol(GEN N, GEN D, GEN ImodF, GEN Jfrobmat, ulong l, GEN QqFrobMat, GEN T, GEN
   ulong d,ld,j,k,n,i1,i2,i;
   long n1,n2,n12;
   n = lg(N);
-  //pari_printf("N=%Ps\nD=%Ps\n",N,D);
   RgM_dimensions(gel(N,1),&n2,&n1);
   /* N, D vectors of length n-1 of n2*n1 matrices
    * N[i]*D[i] = value at pt indexed by ImodF[i]
@@ -4013,8 +4031,8 @@ ZetaFromPointCount(GEN N, ulong p, ulong g)
   pari_sp av = avma;
   GEN Z,L,Pi;
   ulong i;
-	if(g==0)
-		return pol_1(0);
+  if(g==0)
+    return pol_1(0);
   Z = cgetg(g+2,t_SER);
   Z[1] = 0;
   setsigne(Z,1);
@@ -5501,8 +5519,8 @@ FpX_root_order_bound(GEN f, GEN p)
 }
 
 GEN
-PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B)
-{
+PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B, long flag)
+{ // Flag: produce extra data to identify tors pts
   pari_sp av = avma;
   pari_timer WT,CPUT;
   GEN C,MFrob,MAuts,Z,AF,best,c,cbest;
@@ -5538,12 +5556,13 @@ PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B)
       timers_printf("pictorsgalrep","lift",&CPUT,&WT);
       printf("pictorsgalrep: Evaluating all points\n");
     }
-    Z = PicTorsSpaceFrobEval(J,B,C,ul,MFrob,MAuts);
+    Z = PicTorsSpaceFrobEval(J,B,C,ul,MFrob,MAuts,flag);
     if(DEBUGLEVEL)
     {
       timers_printf("pictorsgalrep","TorsSpaceEval",&CPUT,&WT);
       printf("pictorsgalrep: Getting polynomials\n");
     }
+    // TODO if flag, Z = [Z,S1] => extract Z
     AF = AllPols(J,Z,ul,MFrob);
     if(DEBUGLEVEL) timers_printf("pictorsgalrep","polynomials",&CPUT,&WT);
     if(lg(AF)>1) break; /* Success! */
@@ -5568,11 +5587,12 @@ PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B)
       sbest = s;
     }
   }
+  // TODO identify tors pt
   return gerepilecopy(av,mkvecn(7,gel(best,1),l,utoi(d),gel(best,2),JgetT(J),Jgetp(J),JgetE(J)));
 }
 
 GEN
-PicTorsGalRep(GEN J, GEN l, GEN chi)
+PicTorsGalRep(GEN J, GEN l, GEN chi, long flag)
 {
   pari_sp av = avma;
   pari_timer WT,CPUT;
@@ -5592,7 +5612,7 @@ PicTorsGalRep(GEN J, GEN l, GEN chi)
     return gen_0;
   }
   if(DEBUGLEVEL) timers_printf("pictorsgalrep","basis",&CPUT,&WT);
-  R = PicTorsGalRep_from_basis(J,J1,l,B);
+  R = PicTorsGalRep_from_basis(J,J1,l,B,flag);
   return gerepileupto(av,R);
 }
 
@@ -5693,7 +5713,7 @@ ProjGalRep(GEN R)
 }
 
 GEN
-HyperGalRep(GEN f, GEN l, GEN p, ulong e, GEN P, GEN chi, ulong force_a)
+HyperGalRep(GEN f, GEN l, GEN p, ulong e, GEN P, GEN chi, ulong force_a, long flag)
 {
   /* Computes the Galois representation afforded by
    the piece of l-torsion of the Jacobian
@@ -5718,13 +5738,13 @@ HyperGalRep(GEN f, GEN l, GEN p, ulong e, GEN P, GEN chi, ulong force_a)
   {
     avma = av1;
     J = PicInit(gel(RRdata,1),gel(RRdata,2),itou(gel(RRdata,3)),itou(gel(RRdata,4)),gel(RRdata,5),pol_x(1),p,utoi(a),e,Lp);
-    R = PicTorsGalRep(J,l,chi);
+    R = PicTorsGalRep(J,l,chi,flag);
   } while(R==NULL);
   return gerepileupto(av,R);
 }
 
 GEN
-SuperGalRep(GEN f, ulong m, GEN l, GEN p, ulong e, GEN P, GEN chi, ulong force_a)
+SuperGalRep(GEN f, ulong m, GEN l, GEN p, ulong e, GEN P, GEN chi, ulong force_a, long flag)
 {
   /* Computes the Galois representation afforded by
    the piece of l-torsion of the Jacobian
@@ -5749,13 +5769,13 @@ SuperGalRep(GEN f, ulong m, GEN l, GEN p, ulong e, GEN P, GEN chi, ulong force_a
   {
     avma = av1;
     J = PicInit(gel(RRdata,1),Auts,itou(gel(RRdata,2)),itou(gel(RRdata,3)),gel(RRdata,4),pol_x(1),p,T,e,Lp);
-    R = PicTorsGalRep(J,l,chi);
+    R = PicTorsGalRep(J,l,chi,flag);
   } while(R==NULL);
   return gerepileupto(av,R);
 }
 
 GEN
-SmoothGalRep(GEN f, GEN l, GEN p, ulong e, GEN P, GEN chi, ulong force_a)
+SmoothGalRep(GEN f, GEN l, GEN p, ulong e, GEN P, GEN chi, ulong force_a, long flag)
 {
   /* Computes the Galois representation afforded by
    the piece of l-torsion of the Jacobian
@@ -5780,7 +5800,7 @@ SmoothGalRep(GEN f, GEN l, GEN p, ulong e, GEN P, GEN chi, ulong force_a)
   {
     avma = av1;
     J = PicInit(gel(RRdata,1),gel(RRdata,2),itou(gel(RRdata,3)),itou(gel(RRdata,4)),gel(RRdata,5),gen_1,p,utoi(a),e,Lp);
-    R = PicTorsGalRep(J,l,chi);
+    R = PicTorsGalRep(J,l,chi,flag);
   } while(R==NULL);
   return gerepileupto(av,R);
 }

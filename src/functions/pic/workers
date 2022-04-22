@@ -19,7 +19,7 @@ Help:
 Function: _PicEval_worker
 Section: programming/internals
 C-Name: PicEval_worker
-Prototype: GG
+Prototype: GGL
 Help:
 
 Function: _PicLiftTors_Chart_worker
