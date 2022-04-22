@@ -3434,12 +3434,13 @@ PolExpID(GEN Z, GEN T, GEN pe) /* bestappr of prod(x-z), z in Z */
 }
 
 GEN
-OnePol(GEN N, GEN D, GEN ImodF, GEN Jfrobmat, ulong l, GEN QqFrobMat, GEN T, GEN pe)
+OnePol(GEN N, GEN D, GEN ImodF, GEN Jfrobmat, ulong l, GEN QqFrobMat, GEN T, GEN pe, GEN p)
 { /* Actually returns a vector of n1*n2 pols (all elem. symm. fns) */
   pari_sp av = avma, av1;
   GEN R,Z,Z1,F,Fi,z;
   ulong d,ld,j,k,n,i1,i2,i;
   long n1,n2,n12;
+  if(gequal0(p)) p = NULL;
   n = lg(N);
   RgM_dimensions(gel(N,1),&n2,&n1);
   /* N, D vectors of length n-1 of n2*n1 matrices
@@ -3466,6 +3467,8 @@ OnePol(GEN N, GEN D, GEN ImodF, GEN Jfrobmat, ulong l, GEN QqFrobMat, GEN T, GEN
   R = gerepileupto(av,R);
   F = cgetg(n12+1,t_VEC);
   Z = cgetg(ld,t_VEC);
+  Z1 = NULL;
+  if(p) Z1 = cgetg(ld,t_VEC);
   for(i=0;i<n12;i++)
   {
     av1 = avma;
@@ -3477,13 +3480,14 @@ OnePol(GEN N, GEN D, GEN ImodF, GEN Jfrobmat, ulong l, GEN QqFrobMat, GEN T, GEN
       for(;;)
       {
         gel(Z,j) = z;
+        if(p) gel(Z1,j) = FpX_red(z,p);
         j = ActOni(Jfrobmat,j,l);
         if(gel(Z,j)) break;
         z = Frob(z,QqFrobMat,T,pe);
       }
     }
     /* Multiple roots? */
-    Z1 = gen_indexsort_uniq(Z,(void*)&cmp_universal,&cmp_nodata);
+    Z1 = gen_indexsort_uniq(p?Z1:Z,(void*)&cmp_universal,&cmp_nodata);
     if(lg(Z1)<lg(Z))
     {
       avma = av1;
@@ -3585,13 +3589,14 @@ AllPols(GEN J, GEN Z, ulong l, GEN JFrobMat)
   pending = 0;
   nmult = nfail = 0;
   worker = strtofunction("_OnePol");
-  args = cgetg(9,t_VEC);
+  args = cgetg(10,t_VEC);
   gel(args,3) = ImodF;
   gel(args,4) = Jfrobmat;
   gel(args,5) = utoi(l);
   gel(args,6) = QqFrobMat;
   gel(args,7) = T;
   gel(args,8) = pe;
+  gel(args,9) = gen_0; // TODO p if want roots distinct mod p;
   npols *= (lF-2)*n12;
   pols = cgetg(npols+1,t_VEC);
   mt_queue_start_lim(&pt,worker,npols);
