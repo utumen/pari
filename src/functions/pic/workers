@@ -13,7 +13,7 @@ Help:
 Function: _OnePol
 Section: programming/internals
 C-Name: OnePol
-Prototype: GGGGUGGG
+Prototype: GGGGUGGGG
 Help:
 
 Function: _PicEval_worker

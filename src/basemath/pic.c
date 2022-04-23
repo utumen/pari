@@ -3434,6 +3434,26 @@ PolExpID(GEN Z, GEN T, GEN pe) /* bestappr of prod(x-z), z in Z */
 }
 
 GEN
+ZpXQ_interpol_init(GEN Z, GEN P, GEN T, GEN pe, GEN p, long e)
+{ /* P = prod_Z (x-z) --> the Pi such that Pi(zj) = 1_i=j */
+  pari_sp av;
+  GEN z,d,l,L;
+  ulong n,i;
+  n = degpol(P);
+  L = cgetg(n+1,t_VEC); /* Vector of the P'(z) */
+  for(i=1;i<=n;i++)
+  {
+    av = avma;
+    z = gel(Z,i);
+    l = FqX_div_by_X_x(P,z,T,pe,NULL);
+    d = FqX_eval(l,z,T,pe);
+    d = ZpXQ_inv(d,T,p,e);
+    gel(L,i) = gerepileupto(av,FqX_Fq_mul(l,d,T,pe));
+  }
+  return L;
+}
+
+GEN
 OnePol(GEN N, GEN D, GEN ImodF, GEN Jfrobmat, ulong l, GEN QqFrobMat, GEN T, GEN pe, GEN p)
 { /* Actually returns a vector of n1*n2 pols (all elem. symm. fns) */
   pari_sp av = avma, av1;
