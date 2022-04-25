@@ -1442,16 +1442,17 @@ phi_hat_h0(GEN sel, long m, long prec)
 static GEN
 wd(GEN VC, GEN x, long prec)
 {
-  long md = get_modulus(VC), k;
-  GEN y = gen_0;
-  for (k = 1; k <= md; ++k)
+  long md = get_modulus(VC), k, e = itos(mycall(VC, md - 1));
+  GEN y = gen_0, z = gexp(gdivgs(PiI2n(0, prec), -md), prec);
+  for (k = 1; k <= (md - 1) / 2; ++k)
   {
     GEN xc = mycall(VC, k);
     if (xc && !gequal0(xc))
     {
-      GEN p1 = gmul(xc, gexp(gdivgs(gmulgs(PiI2n(0, prec), -k * k), md), prec));
+      GEN p1 = gmul(xc, gpowgs(z, (k * k) % (2 * md)));
       GEN p2 = gdivgs(gmul(mppi(prec), gsubgs(x, k)), md);
-      p1 = odd(md) ? gdiv(p1, gsin(p2, prec)) : gmul(p1, gcotan(p2, prec));
+      GEN p3 = gdivgs(gmul(mppi(prec), gaddgs(x, k)), md);
+      p1 = odd(md) ? gmul(p1, gadd(ginv(gsin(p2, prec)), gmulsg(e, ginv(gsin(p3, prec))))) : gmul(p1, gadd(gcotan(p2, prec), gmulsg(e, gcotan(p3, prec))));
       y = gadd(y, p1);
     }
   }
