@@ -8,10 +8,10 @@ phi_hat_h0(sel,m:small)=phi_hat(double_exp_residue_pos_h0(sel,m));
 xchar(chi,n:small)=chi[n%(#chi)+1];
 
 wd(chi,x)=
-{ my(md:small=(#chi):small,y);
+{ my(md:small=(#chi):small,e=chi[md],z=exp(-Pi*I/md),y);
   if(md%2,
-    y=sum(k:small=1,md,xchar(chi,k)*exp(-Pi*I*k*k/md)/sin(Pi*(x-k)/md)),
-    y=sum(k:small=1,md,xchar(chi,k)*exp(-Pi*I*k*k/md)*cotan(Pi*(x-k)/md)));
+    y=sum(k:small=1,(md-1)/2,my(kx=xchar(chi,k));if(kx,kx*z^((k*k)%(2*md))*(1/sin(Pi*(x-k)/md)+e/sin(Pi*(x+k)/md)),0)),
+    y=sum(k0:small=0,md\4-1,my(k=2*k0+1,kx=xchar(chi,k));if(kx,kx*z^((k*k)%(2*md))*(cotan(Pi*(x-k)/md)+e*cotan(Pi*(x+k)/md)),0)));
   return(y/(2*md*I));
 }
 
@@ -116,7 +116,6 @@ xpquo(s,chi)=
 dirichlet_ours(sel,s,chi)=
 { my(cs=1-conj(s),sum1=total_value(sel,s,chi),sum2,pre_fac=xpquo(s,chi));
   sum2=if(real(s)==1/2&&conj(chi)==chi,sum1,total_value(sel,cs,chi));
-  print([sum1,sum2,pre_fac]);
   return(sum1+pre_fac*conj(sum2)); }
 
 /* chi=[chi(0),chi(1),...,chi(md-1)] */

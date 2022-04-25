@@ -6,7 +6,7 @@ ingadapt(f, L) =
     ct++; lt *= 2; tab = intnumgaussinit(lt);
     Rnew = sum(i = 1, #L - 1, intnumgauss(t = L[i], L[i + 1], f(t), tab));
     if (exponent(Rnew - Rold) - exponent(Rnew) < 10 - B, return(Rnew));
-    Rold = Rnew);
+    Rold = Rnew; print1(ct, " "));
   error("ct >= 10 in ingadapt");  
 }
 
@@ -16,7 +16,7 @@ innadapt(f, a, b) =
   while(m < 10,
     m++; tab = intnuminit(0, b, m); Rnew = intnum(t = a, b, f(t), tab);
     if (exponent(Rnew - Rold) - exponent(Rnew) < 10 - B, return(Rnew));
-    Rold = Rnew);
+    Rold = Rnew; print1(-m, " "));
   error("m >= 10 in innadapt");
 }
 
