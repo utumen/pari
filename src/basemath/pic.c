@@ -3424,24 +3424,33 @@ GEN
 PolExpID(GEN Z, GEN T, GEN pe) /* bestappr of prod(x-z), z in Z */
 {
   pari_sp av=avma;
-  GEN f;
-  f = FqV_roots_to_pol(Z,T,pe,0);
-  if(poldegree(f,varn(T))>0) pari_err(e_MISC,"Irrational coefficient: %Ps",f);
-  f = simplify_shallow(f);
-  f = gmodulo(f,pe);
+  GEN fe,f;
+  fe = FqV_roots_to_pol(Z,T,pe,0);
+  if(poldegree(fe,varn(T))>0) pari_err(e_MISC,"Irrational coefficient: %Ps",fe);
+  fe = simplify_shallow(fe);
+  f = gmodulo(fe,pe);
   f = bestappr(f,NULL);
-  return gerepileupto(av,f);
+  return gerepilecopy(av,mkvec2(f,fe));
 }
 
 GEN
 ZpXQ_interpol_init(GEN Z, GEN P, GEN T, GEN pe, GEN p, long e)
 { /* P = prod_Z (x-z) --> the Pi such that Pi(zj) = 1_i=j */
-  pari_sp av;
+  pari_sp av,av0 = avma;
   GEN z,d,l,L;
   ulong n,i;
-  n = degpol(P);
-  L = cgetg(n+1,t_VEC); /* Vector of the P'(z) */
-  for(i=1;i<=n;i++)
+  printf("Begin interpol init\n");
+  pari_printf("%Ps\n",P);
+  /*n = lg(P);
+  PT = cgetg(n,t_POL);
+  gel(PT,1) = gel(P,1);
+  for(i=2;i<n;i++)
+  {
+    gel(PT,i) = scalarpol(gel(P,i),varn(T));
+  }*/
+  n = lg(Z);
+  L = cgetg(n,t_VEC);
+  for(i=1;i<n;i++)
   {
     av = avma;
     z = gel(Z,i);
@@ -3450,7 +3459,104 @@ ZpXQ_interpol_init(GEN Z, GEN P, GEN T, GEN pe, GEN p, long e)
     d = ZpXQ_inv(d,T,p,e);
     gel(L,i) = gerepileupto(av,FqX_Fq_mul(l,d,T,pe));
   }
-  return L;
+  return gerepileupto(av0,L);
+}
+
+/*GEN
+FpXY_YlinEval(GEN F, GEN A, GEN p)
+{ // F = F(x,y) = sum_{i,j} f_{i,j} x^i y^j -> sum_i x^i sum_j f_{i,j} A_j
+  pari_sp av = avma;
+  GEN G,C,c;
+  ulong d,m,i,j;
+  d = degpol(F);
+  m = lg(A);
+  G = cgetg(d+3,t_POL);
+  G[1] = 0;
+  setsigne(G,1);
+  setvarn(G,varn(F));
+  for(i=0;i<=d;i++)
+  {
+    C = gel(F,i+2);
+    c = mulii(gel(C,2),gel(A,1));
+    for(j=2;j<m;j++)
+      c = addmulii_inplace(c,gel(C,j+1),gel(A,j));
+    gel(G,i+2) = modii(c,p);
+  }
+  G = normalizepol(G);
+  return gerepileupto(av,G);
+}*/
+
+ulong
+LengthFrobOrbit(ulong i, GEN mfrob, ulong l)
+{
+  ulong o,j;
+  j = i;
+  for(o=1;;o++)
+  {
+    j = ActOni(mfrob,j,l);
+    if(j==i) return o;
+  }
+}
+
+GEN
+ZpXQX_Frob(GEN F, GEN FrobMat, GEN T, GEN pe)
+{
+  ulong l,i;
+  GEN G;
+  l = lg(F);
+  G = cgetg(l,t_POL);
+  gel(G,1) = gel(F,1);
+  for(i=2;i<l;i++)
+    gel(G,i) = Frob(gel(F,i),FrobMat,T,pe);
+  return G;
+}
+
+GEN
+ZpXQM_interpol_modF_ID(GEN MZ, GEN Z, GEN P, GEN ImodF, GEN Jmfrob, ulong l, GEN QqMfrob, GEN T, GEN pe, GEN p, long e)
+{ // MZ vec of l Mat_{m*n}(ZpXQ), Z vec of l ZpXQ, P pol having the ZpXQ as roots
+  // -> M(x) in Mat_{m*n}(ZpX) such that M(Z[i]) = MZ[i] for all i<l
+  // TODO modF
+  // TODO ID
+  pari_sp av = avma;
+  GEN Fq0,L,M,a,b;
+  ulong z,i,j,k,o,f;
+  long m,n;
+
+  printf("In\n");
+  Fq0 = pol_0(varn(T));
+  z = lg(MZ);
+  printf("z=%lu\n",z-1);
+  L = ZpXQ_interpol_init(Z,P,T,pe,p,e); // Lagrange interpolents
+  printf("INterpol init OK\n");
+
+  RgM_dimensions(gel(MZ,1),&m,&n);
+  M = cgetg(n+1,t_MAT);
+  for(j=1;j<=n;j++)
+  {
+    gel(M,j) = cgetg(m+1,t_COL);
+    for(i=1;i<=m;i++)
+      gcoeff(M,i,j) = Fq0;
+  }
+  for(k=1;k<z;k++)
+  {
+    o = LengthFrobOrbit(ImodF[k],Jmfrob,l);
+    printf("Orbit %lu size %lu\n",k,o);
+    for(j=1;j<=n;j++)
+    {
+      for(i=1;i<=m;i++)
+      {
+        a = FqX_Fq_mul(gel(L,k),gcoeff(gel(MZ,k),i,j),T,pe);
+        b = a;
+        for(f=2;f<=o;f++)
+        {
+          a = ZpXQX_Frob(a,QqMfrob,T,pe);
+          b = FpXX_add(b,a,pe);
+        }
+        gcoeff(M,i,j) = FpXX_add(gcoeff(M,i,j),b,pe);
+      }
+    }
+  }
+  return gerepilecopy(av,M);
 }
 
 GEN
@@ -3516,8 +3622,8 @@ OnePol(GEN N, GEN D, GEN ImodF, GEN Jfrobmat, ulong l, GEN QqFrobMat, GEN T, GEN
     else
     {
       Fi = PolExpID(Z,T,pe);
-      if(typ(Fi)!=t_VEC)
-        Fi = gerepilecopy(av1,mkvec2(Fi,Z));
+      if(typ(gel(Fi,1))!=t_VEC)
+        Fi = gerepilecopy(av1,mkvec3(gel(Fi,1),Z,gel(Fi,2)));
       else
       { /* Bestappr failed */
         avma = av1;
@@ -5548,9 +5654,10 @@ PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B, long flag)
 { // Flag: produce extra data to identify tors pts
   pari_sp av = avma;
   pari_timer WT,CPUT;
-  GEN C,MFrob,MAuts,Z,AF,best,c,cbest;
+  GEN C,MFrob,mfrob,MAuts,Z,ImodF,S,IS,AF,best,c,cbest,ZmodF,SQ;
+  GEN T,p,pe2;
   long e1,e2; /* Prec before and after lift */
-  ulong ul,n,i,d;
+  ulong ul,n,i,d,nmodF;
   long sbest,s;
   int comp;
   if(DEBUGLEVEL)
@@ -5568,7 +5675,7 @@ PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B, long flag)
   B = gel(B,1);
   n = lg(B); /* Number of generators */
   e1 = 1;
-  e2 = Jgete(J);
+  JgetTpe(J,&T,&pe2,&p,&e2);
   for(;;)
   { /* Loop until accuracy high enough to get result */
     if(DEBUGLEVEL) pari_printf("pictorsgalrep: Hensel-lifting %lu %Ps-torsion points\n",n-1,l);
@@ -5582,12 +5689,34 @@ PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B, long flag)
       printf("pictorsgalrep: Evaluating all points\n");
     }
     Z = PicTorsSpaceFrobEval(J,B,C,ul,MFrob,MAuts,flag);
+    /* Z = [ZmodF,ImodF], ImodF = vec of pos of reps of Frob orbits, ZmodF = PicEval(.,flag) */
     if(DEBUGLEVEL)
     {
       timers_printf("pictorsgalrep","TorsSpaceEval",&CPUT,&WT);
       printf("pictorsgalrep: Getting polynomials\n");
     }
-    // TODO if flag, Z = [Z,S1] => extract Z
+    if(flag)
+    { // ZmodF = [Z,S1] => extract Z, store S1 for later use
+      ImodF = gel(Z,2);
+      nmodF = lg(ImodF);
+      printf("Flagcert\n");
+      S = cgetg(nmodF,t_VEC);
+      for(i=1;i<nmodF;i++)
+      {
+        gel(S,i) = gmael4(Z,1,i,2,1);
+        gmael(Z,1,i) = gmael3(Z,1,i,1);
+      }
+      IS = gel(FqM_indexrank(gel(S,3),T,p),1); // TODO 3
+      pari_printf("IS 1 = %Ps\n",IS);
+      // TODO parallel
+      printf("Ech forms\n");
+      for(i=1;i<nmodF;i++)
+      {
+        printf("%lu",i);
+        gel(S,i) = Subspace_normalize(gel(S,i),IS,T,pe2,p,e2,0);
+      }
+      printf(" Done ech\n");
+    }
     AF = AllPols(J,Z,ul,MFrob);
     if(DEBUGLEVEL) timers_printf("pictorsgalrep","polynomials",&CPUT,&WT);
     if(lg(AF)>1) break; /* Success! */
@@ -5612,7 +5741,19 @@ PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B, long flag)
       sbest = s;
     }
   }
-  // TODO identify tors pt
+  if(flag)
+  { // identify tors pt
+    printf("a");
+    ZmodF = cgetg(nmodF,t_VEC);
+    printf("b");
+    for(i=1;i<nmodF;i++)
+      gel(ZmodF,i) = gmael(best,2,ImodF[i]);
+    printf("c");
+    mfrob = M2Flm(MFrob,ul,d,d);
+    printf("d");
+    SQ = ZpXQM_interpol_modF_ID(S,ZmodF,gel(best,3),ImodF,mfrob,ul,JgetFrobMat(J),T,pe2,p,e2);
+    return gerepilecopy(av,mkvecn(10,gel(best,1),l,utoi(d),gel(best,2),JgetT(J),Jgetp(J),JgetE(J),SQ,ImodF,S));
+  }
   return gerepilecopy(av,mkvecn(7,gel(best,1),l,utoi(d),gel(best,2),JgetT(J),Jgetp(J),JgetE(J)));
 }
 
