@@ -747,7 +747,7 @@ Structure of a Jacobian:
 11: V = [V1,V2,V3,M,I] where Vn = H0(n*B) (Having a nice basis of V2 improves the evaluation map), vecsmall I of row indices, and matrix M translation the I-rows into coords on basis of V2
 12: KV = [KV1,KV2,KV3], where KVn = equation matrix for Vn
 13: W0 = f*V1 for some f in V1, subspace of V2 representing the origin
-14: EvalData [U1,U2,MU]: pair of subspaces Ui of the form V2(-E) with E effective of degree d0-g, used for construction of eval map, then matrix MU such that v in V should be taken to M*(v_I) for evaluation, where I is as in 11; if MU==gen_0, use M from 11 instead.
+14: EvalData [U1,U2,MU,{Uc}]: pair of subspaces Ui of the form V2(-E) with E effective of degree d0-g, used for construction of eval map, then matrix MU such that v in V should be taken to M*(v_I) for evaluation, where I is as in 11; if MU==gen_0, use M from 11 instead. Optional Uc = V2(-E) with deg E <~ d0-g, used to compress points befre we identify and certify them as tors points.
 15: If B=O_X(D0), vector Z of points at which the sections are evaluated; else []
 16: FrobCyc, permutation describing the action of Frob on Z
 17: Auts, vector of pairs [P,n], P permutation describing the action of Aut on Z, n nonzero if this Auts acts a [n] on J, n=0 else
@@ -2183,7 +2183,7 @@ GEN
 PicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, GEN AT, long e, GEN Lp)
 {
   pari_sp av = avma;
-  ulong a,nZ,nV2,nAuts,n,nOP,m,i,j;
+  ulong a,nZ,nV2,nAuts,n,nOP,m,i,j,nU;
   GEN vars,pe,T,FrobMat,Z,P,FrobCyc,AutData,OP,V1,V2,W0,V,M,I,KV,U,params,L12,J;
   struct pari_mt pt;
   GEN worker,done,E;
@@ -2272,6 +2272,8 @@ PicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, GEN AT, long 
   if(gequal0(L12)) U = gen_0;
   else
   {
+    pari_printf("L12=%Ps\n",L12);
+    nU = lg(L12);
     params = cgetg(8,t_VEC);
     gel(params,2) = vars;
     gel(params,3) = Z;
@@ -2279,12 +2281,12 @@ PicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, GEN AT, long 
     gel(params,5) = pe;
     gel(params,6) = p;
     gel(params,7) = E;
-    U = cgetg(4,t_VEC);
+    U = cgetg(nU+1,t_VEC);
     worker = strtofunction("_RRspace_eval");
     mt_queue_start_lim(&pt,worker,2);
-    for(i=1;i<=2||pending;i++)
+    for(i=1;i<nU||pending;i++)
     {
-      if(i<=2)
+      if(i<nU)
       {
         gel(params,1) = gel(L12,i);
         mt_queue_submit(&pt,i,params);
@@ -2294,6 +2296,8 @@ PicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, GEN AT, long 
       if(done) gel(U,workid) = done;
     }
     mt_queue_end(&pt);
+    if(nU==4)
+      gel(U,4) = gmael(U,3,1); /* Move L(2D0-E3) */
     gel(U,3) = gen_0;
   }
   if(Lp==NULL) Lp = gen_0;
@@ -2308,7 +2312,7 @@ JacLift(GEN J, ulong e2)
   GEN J2,T,p,pe2,f,vars,L,FrobCyc,FrobMat2;
   long g,d0;
   GEN Z,Z2,V,W0,KV,P,x,y,fx,U,V2,I,M,params;
-  ulong nZ,i,j,nV2;
+  ulong nZ,i,j,nV2,nU;
   struct pari_mt pt;
   GEN worker,done,E2;
   long pending,k,workid;
@@ -2402,24 +2406,27 @@ JacLift(GEN J, ulong e2)
   }
   else
   {
-    U = cgetg(4,t_VEC);
+    nU = lg(gel(L,3));
+    U = cgetg(nU+1,t_VEC);
     mt_queue_start_lim(&pt,worker,4);
-    for(k=1;k<=4||pending;k++)
+    for(k=1;k<2+nU||pending;k++)
     {
-      if(k<=4)
+      if(k<2+nU)
       {
-        gel(params,1) = k<=2 ? gmael(L,3,k) : gel(L,k-2);
+        gel(params,1) = k<=2 ? gel(L,k) : gmael(L,3,k-2);
         mt_queue_submit(&pt,k,params);
       }
       else mt_queue_submit(&pt,0,NULL);
       done = mt_queue_get(&pt,&workid,&pending);
       if(done)
       {
-        if(workid<=2) gel(U,workid) = done;
-        else gel(V,workid-2) = gel(done,1);
+        if(workid<=2) gel(V,workid) = gel(done,1);
+        else gel(U,workid-2) = done;
       }
     }
-     mt_queue_end(&pt);
+    mt_queue_end(&pt);
+    if(nU==4)
+      gel(U,4) = gmael(U,3,1); // Move U3
     gel(U,3) = gen_0;
   }
   I = gel(V,5) = gmael(J,11,5);
@@ -2478,27 +2485,40 @@ GEN
 PicEval(GEN J, GEN W, long flag)
 {
   pari_sp av = avma, av1, av2;
-  GEN T,p,pe,V,KV,U,U1,U2,res,resi1;
+  GEN T,p,pe,V,KV,U,U1,U2,U3,res,resi1;
   long e;
-  ulong n1,n2,i1,i2;
-  GEN S1,S2,I,M,S1I,s2,s2I,K,vS1;
+  ulong n1,n2,i1,i2,dU3,nS3;
+  GEN S1,S2,S3,I,M,S3I,s2,s2I,K,vS3;
   ulong d0,g,nV,i,j;
 
   U = JgetEvalData(J); /* L(2D0-Ei), deg Ei = d0-g (i=1,2), repeated for each embedding into Qq */
   if(gequal0(U))
     pari_err(e_MISC,"this Jacobian does not contain the data required to evaluate points");
-  U1 = gel(U,1);
-  n1 = lg(U1); /* Deg of E1 / Q */
-  if(flag) vS1 = cgetg(n1,t_VEC);
-  else vS1 = NULL;
-  U2 = gel(U,2);
-  n2 = lg(U2); /* Deg of E2 / Q */
-  M = gel(U,3); /* Matrix to apply to the I-entries */
   JgetTpe(J,&T,&pe,&p,&e);
   d0 = Jgetd0(J);
   g = Jgetg(J);
   V = JgetV_all(J);
   I = gel(V,5); /* Row indices to look at to ID an elt of V */
+  U1 = gel(U,1);
+  n1 = lg(U1); /* Deg of E1 / Q */
+  if(flag && n1!=2)
+    pari_err(e_MISC,"no rational rigidification in piceval when n1>1");
+  if(flag) vS3 = cgetg(n1,t_VEC);
+  else vS3 = NULL;
+  U2 = gel(U,2);
+  n2 = lg(U2); /* Deg of E2 / Q */
+  if(lg(U)==5)
+  {
+    U3 = gel(U,4);
+    dU3 = 2*d0+2-lg(U3)-g;
+    printf("lg(U3)=%ld, g=%lu\n",lg(U3),g);
+  }
+  else
+  {
+    U3 = NULL;
+    dU3 = 0;
+  }
+  M = gel(U,3); /* Matrix to apply to the I-entries */
   if(typ(M)==t_INT) M = gel(V,4);
   V = gel(V,2);
   nV = lg(V);
@@ -2516,14 +2536,26 @@ PicEval(GEN J, GEN W, long flag)
     S1 = DivSub(W,S1,KV,d0+1-g,T,p,e,pe,2); /* L(2D0-E1-ED) */
     S1 = gerepileupto(av1,S1);
     if(flag)
-    { /* Identify S1 as subspace of V */
-      S1I = cgetg(d0+2-g,t_MAT);
-      for(j=1;j<=d0+1-g;j++)
+    { /* Compress and identify S1 as subspace of V */
+      if(U3)
       {
-        gel(S1I,j) = cgetg(nV,t_COL);
-        for(i=1;i<nV;i++) gcoeff(S1I,i,j) = gcoeff(S1,I[i],j);
+        printf("U3 present (degree %lu), compressing S1\n",dU3);
+        S3 = DivAdd(S1,U3,3*d0-dU3+1-g,T,p,pe,0); /* L(4D0-E1-ED-E3) */
+        S3 = DivSub(V,S3,KV,d0-dU3+1-g,T,p,e,pe,2); /* L(2D0-E1-ED-E3) */
       }
-      gel(vS1,i1) = FqM_mul(M,S1I,T,pe);
+      else
+      {
+        printf("U3 absent, not compressing S1\n");
+        S3 = S1;
+      }
+      nS3 = lg(S3);
+      S3I = cgetg(nS3,t_MAT);
+      for(j=1;j<nS3;j++)
+      {
+        gel(S3I,j) = cgetg(nV,t_COL);
+        for(i=1;i<nV;i++) gcoeff(S3I,i,j) = gcoeff(S3,I[i],j);
+      }
+      gel(vS3,i1) = FqM_mul(M,S3I,T,pe);
     }
     resi1 = cgetg(n2,t_COL);
     for(i2=1;i2<n2;i2++)
@@ -2545,7 +2577,12 @@ PicEval(GEN J, GEN W, long flag)
   }
   if(flag)
   {
-    return gerepilecopy(av,mkvec2(res,vS1));
+    // TODO test
+    K = cgetg(2,t_MAT);
+    gel(K,1) = gmael(res,1,1);
+    gel(vS3,1)=K;
+    //end test
+    return gerepilecopy(av,mkvec2(res,vS3));
   }
   return gerepileupto(av,res);
 }
@@ -4873,17 +4910,17 @@ SmoothRRdata(GEN f, GEN p, GEN P)
   y = gel(vars,2);
   if(P) P = gel(res,2);
   g = ((d-1)*(d-2))/2;
-  d0 = (d-2)*d;
-  L = cgetg(4,t_VEC);
+  d0 = (d-2)*d; /* D0 = (d-2)OO, d0-g = (d+1)(d-2)/2 */
+  L = cgetg(4,t_VEC); /* [D0,2D0,[2D0-E1,2D0-E2,2D0-E3]] */
   gel(L,1) = SmoothRR(d-2,d,x,y);
   gel(L,2) = SmoothRR(2*(d-2),d,x,y);
   if(P)
   {
     vars = variables_vecsmall(f);
     lx = vars[1]; ly = vars[2];
-    gel(L,3) = cgetg(3,t_VEC);
+    gel(L,3) = cgetg(4,t_VEC); // TODO certif was 3
     if(d%2) m = (3*d-5)/2;
-    else m = 3*(d/2-1);
+    else m = 3*(d/2-1); /* k=(d/2-1); Ei = k*OO + sum_k P, deg k*d+k = k*(d+1) = d0-g */
     M = SmoothRR(m,d,x,y);
     for(i=1;i<=2;i++)
     {
@@ -4893,6 +4930,8 @@ SmoothRRdata(GEN f, GEN p, GEN P)
         gel(MP,j) = gsubst(gsubst(M,lx,gmael3(P,i,j,1)),ly,gmael3(P,i,j,2));
       gmael(L,3,i) = gmul(M,ker(matconcat(MP)));
     }
+    setlg(MP,n-1);
+    gmael(L,3,3) = n==2?M:gmul(M,ker(matconcat(MP)));
   }
   else gel(L,3) = gen_0;
   res = mkvecn(5,f,cgetg(1,t_VEC),utoi(g),utoi(d0),L);
