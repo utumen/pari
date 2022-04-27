@@ -2069,7 +2069,7 @@ RZlerch_easy(GEN s, GEN a, GEN lam, long prec)
     y = parsum(gen_0, gnlim, strtoclosure("_serhlong_worker", 4, z, a, gneg(s), stoi(prec)));
   return gerepileupto(ltop, bitprecision0(y, B));
 }
-  
+
 GEN
 lerchlarge(GEN s, GEN a, GEN lam, GEN al, GEN num_of_poles, long prec)
 {
@@ -2590,17 +2590,17 @@ refine(GEN L)
   gel(LN, 2 * ll - 1) = gel(L, ll);
   return LN;
 }
-    
+
 GEN
 intnumgaussadapt(void *E, GEN (*eval)(void*, GEN), GEN L, GEN tab, long prec)
 {
   GEN Rold = gen_0, Rnew;
-  long i, ct = 0, B = prec2nbits(prec), ll = lg(L) - 1;
+  long i, ct = 0, B = prec2nbits(prec);
   if(!tab) tab = intnumgaussinit((B >> 1) + 60, prec);
   while(ct < 10)
   {
     Rnew = gen_0;
-    for (i = 1; i < ll; i++)
+    for (i = 1; i < lg(L) - 1; i++)
       Rnew = gadd(Rnew, intnumgauss(E, eval, gel(L, i), gel(L, i + 1), tab, prec));
     if (ct && gexpo(gsub(Rnew, Rold)) - gexpo(Rnew) < 10 - B) return Rnew;
     ct++; Rold = Rnew; L = refine(L);
@@ -2621,7 +2621,7 @@ intnumadapt(void *E, GEN (*eval)(void*, GEN), GEN a, GEN b, GEN tab, long prec)
   if(!tab) tab = intnuminit(a, b, 0, prec);
   while(m < 10)
   {
-    Rnew = intnumgauss(E, eval, a, b, tab, prec);
+    Rnew = intnum(E, eval, a, b, tab, prec);
     if (m && gexpo(gsub(Rnew, Rold)) - gexpo(Rnew) < 10 - B) return Rnew;
     m++; Rold = Rnew; tab = intnuminit(a, b, m, prec);
   }
@@ -2678,7 +2678,7 @@ lerch(GEN z, GEN s, GEN a, long prec)
       J = gadd(J, intnumadapt(E1, fun, LT1, Linf, NULL, prec2));
     }
     else
-     J = intnumadapt(E1, fun, gen_0, Linf, NULL, prec2); 
+     J = intnumadapt(E1, fun, gen_0, Linf, NULL, prec2);
     return gerepileupto(ltop, gdiv(J, ggamma(s, prec2)));
   }
   if (gcmp(greal(L), gneg(ghalf)) < 0)
