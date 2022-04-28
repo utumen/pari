@@ -1,0 +1,41 @@
+Function: lerchlarge
+Section: transcendental
+C-Name: lerchlarge
+Prototype: GGGDGDGp
+Help: lerchlarge(s,a,lam,{al=0},{np=1}): Lerch zeta function equal to sum
+ for n>=0 of exp(2 pi i n lam)/(n+a)^s and analytic continuation,
+ using a Riemann-Siegel type formula due to S. Tyagi.
+Doc: Lerch zeta function $\sum_{n\ge0}e^{2\pi i n\lambda}(n+a)^{-s}$
+ and analytic continuation using a Riemann--Siegel type formula due to
+ S.~Tyagi.
+
+Function: zetahurwitzlerchlarge
+Section: transcendental
+C-Name: zetahurwitzlerchlarge
+Prototype: GGp
+Help: zetahurwitzlerchlarge(s,a): Hurwitz zeta function for large imag(s)
+ using a Riemann-Siegel type formula due to S. Tyagi.
+Doc: Hurwitz zeta function $\sum_{n\ge0}(n+a)^{-s}$ and analytic continuation
+ for large $\Im(s)$ using a Riemann--Siegel type formula due to
+ S.~Tyagi.
+
+Function: zetalerchlarge
+Section: transcendental
+C-Name: zetalerchlarge
+Prototype: Gp
+Help: zetalerchlarge(s,a): Riemann zeta function for large imag(s)
+ using a Riemann-Siegel type formula due to S. Tyagi.
+Doc: Riemann zeta function for large $\Im(s)$ using a Riemann--Siegel type
+ formula due to S.~Tyagi.
+
+Function: dirichletlerchlarge
+Section: transcendental
+C-Name: dirichletlerchlarge
+Prototype: Gp
+Help: dirichletlerchlarge(chi,s): Dirichlet L function for large imag(s)
+ using a Riemann-Siegel type formula due to S. Tyagi, for comparison
+ purposes but slower than lfunlarge(,"RSST"). chi must be in trivial format
+ [chi(0),chi(1),...].
+Doc: Dirichlet L-function for large $\Im(s)$ using a Riemann--Siegel type
+ formula due to S.~Tyagi for comparison purposes but slower than
+ lfunlarge(,"RSST"). \kbd{chi} must be in trivial format [chi(0),chi(1),...].

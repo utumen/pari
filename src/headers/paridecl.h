@@ -4487,7 +4487,7 @@ GEN zetahurwitzlarge(GEN s, GEN x, long bitprec);
 GEN lerchlarge(GEN s, GEN a, GEN lam, GEN al, GEN num_of_poles, long prec);
 GEN zetahurwitzlerchlarge(GEN s, GEN a, long prec);
 GEN zetalerchlarge(GEN s, long prec);
-GEN dirichletlerchlarge(GEN s, GEN chi, long prec);
+GEN dirichletlerchlarge(GEN chi, GEN s, long prec);
 
 /* lll.c */
 
