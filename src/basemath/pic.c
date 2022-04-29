@@ -2537,7 +2537,7 @@ PicEval(GEN J, GEN W, long flag)
     S1 = gerepileupto(av1,S1);
     if(flag)
     { /* Compress and identify S1 as subspace of V */
-      if(U3)
+      if(U3 && 0) // TODO test
       {
         printf("U3 present (degree %lu), compressing S1\n",dU3);
         S3 = DivAdd(S1,U3,3*d0-dU3+1-g,T,p,pe,0); /* L(4D0-E1-ED-E3) */
@@ -2577,11 +2577,11 @@ PicEval(GEN J, GEN W, long flag)
   }
   if(flag)
   {
-    // TODO test
+    /* TODO test: try result of eval instead of S3
     K = cgetg(2,t_MAT);
     gel(K,1) = gmael(res,1,1);
     gel(vS3,1)=K;
-    //end test
+    end test*/
     return gerepilecopy(av,mkvec2(res,vS3));
   }
   return gerepileupto(av,res);
@@ -3593,19 +3593,29 @@ ZpXQM_interpol_modF_ID(GEN MZ, GEN Z, GEN P, GEN ImodF, GEN Jmfrob, ulong l, GEN
       }
     }
   }
-  return gerepilecopy(av,M);
+  M = simplify_shallow(M);
+  pari_printf("M before bestappr:\n%Ps\n",M);
+  M = gmodulo(M,pe);
+  M = bestappr(M,NULL);
+  return gerepileupto(av,M);
 }
 
 GEN
-OnePol(GEN N, GEN D, GEN ImodF, GEN Jfrobmat, ulong l, GEN QqFrobMat, GEN T, GEN pe, GEN p)
-{ /* Actually returns a vector of n1*n2 pols (all elem. symm. fns) */
+OnePol(GEN N, GEN D, GEN ImodF, GEN S, GEN Jfrobmat, ulong l, GEN QqFrobMat, GEN T, GEN pe, GEN p, long e)
+{ /* Actually returns a vector of n1*n2 pols (all elem. symm. fns)
+Fail codes: 0 = mult roots, -1 = fail ID F, -2 = fail ID SQ */
   pari_sp av = avma, av1;
-  GEN R,Z,Z1,F,Fi,z;
-  ulong d,ld,j,k,n,i1,i2,i;
+  GEN R,Z,Z1,F,Fi,z,ZmodF,SQ;
+  ulong d,ld,j,k,n,i1,i2,i,nmodF;
   long n1,n2,n12;
   if(gequal0(p)) p = NULL;
+  if(gequal0(S)) S = NULL;
+  nmodF = lg(ImodF);
+  ZmodF = cgetg(nmodF,t_VEC);
   n = lg(N);
   RgM_dimensions(gel(N,1),&n2,&n1);
+  if(n1>1)
+    pari_err(e_IMPL,"TODO edit code to certif when n1>1");
   /* N, D vectors of length n-1 of n2*n1 matrices
    * N[i]*D[i] = value at pt indexed by ImodF[i]
    * Get the others by applying Frob */
@@ -3659,12 +3669,28 @@ OnePol(GEN N, GEN D, GEN ImodF, GEN Jfrobmat, ulong l, GEN QqFrobMat, GEN T, GEN
     else
     {
       Fi = PolExpID(Z,T,pe);
-      if(typ(gel(Fi,1))!=t_VEC)
-        Fi = gerepilecopy(av1,mkvec3(gel(Fi,1),Z,gel(Fi,2)));
-      else
-      { /* Bestappr failed */
+      if(typ(gel(Fi,1))==t_VEC)
+      { /* Bestappr F failed */
         avma = av1;
         Fi = gen_m1;
+      }
+      else
+      { /* Bestappr F success */
+        if(S)
+        {
+          for(j=1;j<nmodF;j++)
+            gel(ZmodF,j) = gel(Z,ImodF[j]);
+          SQ = ZpXQM_interpol_modF_ID(S,ZmodF,gel(Fi,2),ImodF,Jfrobmat,l,QqFrobMat,T,pe,p,e);
+          if(lg(SQ)==1)
+          { /*Bestappr SQ fail */
+            avma = av1;
+            Fi = gen_m2;
+          }
+          else
+            Fi = gerepilecopy(av1,mkvec3(gel(Fi,1),Z,SQ));
+        }
+        else
+          Fi = gerepilecopy(av1,mkvec2(gel(Fi,1),Z));
       }
     }
     gel(F,i+1) = Fi;
@@ -3673,12 +3699,12 @@ OnePol(GEN N, GEN D, GEN ImodF, GEN Jfrobmat, ulong l, GEN QqFrobMat, GEN T, GEN
 }
 
 GEN
-AllPols(GEN J, GEN Z, ulong l, GEN JFrobMat)
+AllPols(GEN J, GEN Z, GEN S, ulong l, GEN JFrobMat)
 {
   pari_sp av = avma, avj;
   GEN QqFrobMat,T,pe,p;
   GEN F,ImodF,Jfrobmat,Ft,F1,f,pols,args,res;
-  ulong d,nF,lF,npols,n,i,j,j0,i1,i2,m,k,nmult,nfail;
+  ulong d,nF,lF,npols,n,i,j,j0,i1,i2,m,k,nmult,nFfail,nSfail;
   long e;
   int All0;
   long n1,n2,n12;
@@ -3750,16 +3776,18 @@ AllPols(GEN J, GEN Z, ulong l, GEN JFrobMat)
     }
   }
   pending = 0;
-  nmult = nfail = 0;
+  nmult = nFfail = nSfail = 0;
   worker = strtofunction("_OnePol");
-  args = cgetg(10,t_VEC);
+  args = cgetg(12,t_VEC);
   gel(args,3) = ImodF;
-  gel(args,4) = Jfrobmat;
-  gel(args,5) = utoi(l);
-  gel(args,6) = QqFrobMat;
-  gel(args,7) = T;
-  gel(args,8) = pe;
-  gel(args,9) = gen_0; // TODO p if want roots distinct mod p;
+  gel(args,4) = S;
+  gel(args,5) = Jfrobmat;
+  gel(args,6) = utoi(l);
+  gel(args,7) = QqFrobMat;
+  gel(args,8) = T;
+  gel(args,9) = pe;
+  gel(args,10) = p; // TODO p if want roots distinct mod p, 0 else
+  gel(args,11) = stoi(e);
   npols *= (lF-2)*n12;
   pols = cgetg(npols+1,t_VEC);
   mt_queue_start_lim(&pt,worker,npols);
@@ -3785,14 +3813,11 @@ AllPols(GEN J, GEN Z, ulong l, GEN JFrobMat)
       for(k=1;k<=n12;k++)
       {
         res = gel(done,k);
-        if(gequal(res,gen_m1))
-        { /* Bestappr failed */
-          nfail++;
-          continue;
-        }
-        if(gequal0(res))
-        { /* Repeated roots */
-          nmult++;
+        if(typ(res)==t_INT)
+        { /* Something failed */
+          if(gequal0(res)) nmult++; /* Repeated roots */
+          if(gequal(res,gen_m1)) nFfail++; /* bestappr F failed */
+          if(gequal(res,gen_m2)) nSfail++; /* bestappr S failed */
           continue;
         }
         gel(pols,m++) = res;
@@ -3801,7 +3826,7 @@ AllPols(GEN J, GEN Z, ulong l, GEN JFrobMat)
   }
   mt_queue_end(&pt);
   if(DEBUGLEVEL)
-    printf("Out of %lu polynomials, %lu had repeated roots, %lu could not be identified, and %lu were identified.\n",npols,nmult,nfail,m-1);
+    printf("Out of %lu polynomials, %lu had repeated roots, %lu could not be identified, %lu could not identify cetif data, and %lu were all identified.\n",npols,nmult,nFfail,nSfail,m-1);
   if(nmult==npols)
     pari_err(e_MISC,"No squarefree polynomial, try again with another evaluation map");
   setlg(pols,m);
@@ -5693,7 +5718,7 @@ PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B, long flag)
 { // Flag: produce extra data to identify tors pts
   pari_sp av = avma;
   pari_timer WT,CPUT;
-  GEN C,MFrob,mfrob,MAuts,Z,ImodF,S,IS,AF,best,c,cbest,ZmodF,SQ;
+  GEN C,MFrob,MAuts,Z,ImodF,S,IS,AF,best,c,cbest;
   GEN T,p,pe2;
   long e1,e2; /* Prec before and after lift */
   ulong ul,n,i,d,nmodF;
@@ -5739,13 +5764,15 @@ PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B, long flag)
       ImodF = gel(Z,2);
       nmodF = lg(ImodF);
       printf("Flagcert\n");
+      printf("%lu Frob orbs\n",nmodF-1);
       S = cgetg(nmodF,t_VEC);
       for(i=1;i<nmodF;i++)
       {
+        printf("Collecting %lu\n",i);
         gel(S,i) = gmael4(Z,1,i,2,1);
         gmael(Z,1,i) = gmael3(Z,1,i,1);
       }
-      IS = gel(FqM_indexrank(gel(S,3),T,p),1); // TODO 3
+      IS = gel(FqM_indexrank(gel(S,1),T,p),1); // TODO find common IS, here just testing S[3]
       pari_printf("IS 1 = %Ps\n",IS);
       // TODO parallel
       printf("Ech forms\n");
@@ -5756,7 +5783,8 @@ PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B, long flag)
       }
       printf(" Done ech\n");
     }
-    AF = AllPols(J,Z,ul,MFrob);
+    else S = gen_0;
+    AF = AllPols(J,Z,S,ul,MFrob);
     if(DEBUGLEVEL) timers_printf("pictorsgalrep","polynomials",&CPUT,&WT);
     if(lg(AF)>1) break; /* Success! */
     if(DEBUGLEVEL) pari_printf("pictorsgalrep: unable to determine representation at accuracy O(%Ps^%ld); doubling accuracy and retrying\n",Jgetp(J),Jgete(J));
@@ -5765,6 +5793,7 @@ PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B, long flag)
     if(DEBUGLEVEL) timers_printf("pictorsgalrep","JacLift",&CPUT,&WT);
   }
   n = lg(AF);
+  /* TODO modify beauty criteria to include SQ */
   best = gel(AF,1);
   sbest = gsizebyte(gel(best,1));
   cbest = Q_denom(gel(best,1));
@@ -5781,18 +5810,7 @@ PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B, long flag)
     }
   }
   if(flag)
-  { // identify tors pt
-    printf("a");
-    ZmodF = cgetg(nmodF,t_VEC);
-    printf("b");
-    for(i=1;i<nmodF;i++)
-      gel(ZmodF,i) = gmael(best,2,ImodF[i]);
-    printf("c");
-    mfrob = M2Flm(MFrob,ul,d,d);
-    printf("d");
-    SQ = ZpXQM_interpol_modF_ID(S,ZmodF,gel(best,3),ImodF,mfrob,ul,JgetFrobMat(J),T,pe2,p,e2);
-    return gerepilecopy(av,mkvecn(10,gel(best,1),l,utoi(d),gel(best,2),JgetT(J),Jgetp(J),JgetE(J),SQ,ImodF,S));
-  }
+    return gerepilecopy(av,mkvecn(8,gel(best,1),l,utoi(d),gel(best,2),JgetT(J),Jgetp(J),JgetE(J),gel(best,3)));
   return gerepilecopy(av,mkvecn(7,gel(best,1),l,utoi(d),gel(best,2),JgetT(J),Jgetp(J),JgetE(J)));
 }
 
