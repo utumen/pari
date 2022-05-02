@@ -8,10 +8,10 @@ phi_hat_h0(sel,m:small)=phi_hat(double_exp_residue_pos_h0(sel,m));
 xchar(chi,n:small)=chi[n%(#chi)+1];
 
 wd(chi,x)=
-{ my(md:small=(#chi):small,e=chi[md],z=exp(-Pi*I/md),y);
+{ my(md:small=(#chi):small,e=chi[md],pmd=Pi/md,z=exp(-pmd*I),y);
   if(md%2,
-    y=sum(k:small=1,(md-1)/2,my(kx=xchar(chi,k));if(kx,kx*z^((k*k)%(2*md))*(1/sin(Pi*(x-k)/md)+e/sin(Pi*(x+k)/md)),0)),
-    y=sum(k0:small=0,md\4-1,my(k=2*k0+1,kx=xchar(chi,k));if(kx,kx*z^((k*k)%(2*md))*(cotan(Pi*(x-k)/md)+e*cotan(Pi*(x+k)/md)),0)));
+    y=sum(k:small=1,(md-1)/2,my(kx=xchar(chi,k));if(kx,kx*z^((k*k)%(2*md))*(1/sin(pmd*(x-k))+e/sin(pmd*(x+k))),0)),
+    y=sum(k0:small=0,md\4-1,my(k=2*k0+1,kx=xchar(chi,k));if(kx,kx*z^((k*k)%(2*md))*(cotan(pmd*(x-k))+e*cotan(pmd*(x+k))),0)));
   return(y/(2*md*I));
 }
 

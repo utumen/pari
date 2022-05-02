@@ -1495,7 +1495,6 @@ verify_character_is_primitive(GEN VC, long prec)
   return 0;
 }
 
-/* To be linked with pariRS */
 static GEN
 series_h0(long n0, GEN s, GEN C, GEN VC, long fl, long prec)
 {
