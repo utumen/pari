@@ -69,7 +69,7 @@ lerch(z, s, a) =
   return (-gamma(1 - s) * (J / (2 * Pi * I) + residue));
 }
 
-lerchzeta(s, a, lam)=lerch(exp(2*Pi*I*lam), s, a);
+lerchzeta2(s, a, lam)=lerch(exp(2*Pi*I*lam), s, a);
 
 /*
  lerch(z,-k,a)=
