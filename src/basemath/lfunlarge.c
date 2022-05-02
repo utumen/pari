@@ -1407,6 +1407,14 @@ lfungetgap(GEN CHI, long *ptd, long prec)
 /*           NEW RS IMPLEMENTATIONS FROM SANDEEP TYAGI              */
 /********************************************************************/
 
+static GEN m_n0(GEN sel) { return gel(sel, 1); }
+static GEN m_r0(GEN sel) { return gel(sel, 2); }
+static GEN m_al(GEN sel) { return gel(sel, 3); }
+static GEN m_aleps(GEN sel) { return gel(sel, 4); }
+static GEN m_h(GEN sel) { return gel(sel, 5); }
+static GEN m_lin(GEN sel) { return gel(sel, 6); }
+static GEN m_np(GEN sel) { return gel(sel, 7); }
+
 static GEN
 build_n0_r0(GEN s, long md, long prec)
 {
@@ -1417,10 +1425,9 @@ build_n0_r0(GEN s, long md, long prec)
 static GEN
 double_exp_residue_pos_h0(GEN sel, long k, long prec)
 {
-  GEN r0 = gel(sel, 2), al = gel(sel, 3), eps = gel(sel, 4);
-  GEN h = gel(sel, 5), t;
-  long n0 = itos(gel(sel, 1));
-  t = gdiv(gsubsg(n0 + k, r0), gmul(al, eps));
+  GEN r0 = m_r0(sel), aleps = m_aleps(sel), h = m_h(sel), t;
+  long n0 = itos(m_n0(sel));
+  t = gdiv(gsubsg(n0 + k, r0), aleps);
   return gdiv(gasinh(t, prec), h);
 }
 
@@ -1444,14 +1451,14 @@ wd(GEN VC, GEN x, long prec)
 {
   long md = get_modulus(VC), k, e = itos(mycall(VC, md - 1));
   GEN y = gen_0, z = gexp(gdivgs(PiI2n(0, prec), -md), prec);
+  GEN pmd = gdivgs(mppi(prec), md);
   for (k = 1; k <= (md - 1) / 2; ++k)
   {
     GEN xc = mycall(VC, k);
     if (xc && !gequal0(xc))
     {
       GEN p1 = gmul(xc, gpowgs(z, (k * k) % (2 * md)));
-      GEN p2 = gdivgs(gmul(mppi(prec), gsubgs(x, k)), md);
-      GEN p3 = gdivgs(gmul(mppi(prec), gaddgs(x, k)), md);
+      GEN p2 = gmul(pmd, gsubgs(x, k)), p3 = gmul(pmd, gaddgs(x, k));
       p1 = odd(md) ? gmul(p1, gadd(ginv(gsin(p2, prec)), gmulsg(e, ginv(gsin(p3, prec))))) : gmul(p1, gadd(gcotan(p2, prec), gmulsg(e, gcotan(p3, prec))));
       y = gadd(y, p1);
     }
@@ -1488,10 +1495,6 @@ verify_character_is_primitive(GEN VC, long prec)
   return 0;
 }
 
-GEN
-_xchar_worker(GEN k, GEN VC)
-{ GEN xk = mycall(VC, itos(k)); return xk ? xk : gen_0; }
-
 /* To be linked with pariRS */
 static GEN
 series_h0(long n0, GEN s, GEN C, GEN VC, long fl, long prec)
@@ -1501,12 +1504,6 @@ series_h0(long n0, GEN s, GEN C, GEN VC, long fl, long prec)
   R = dirpowerssumfun(C, n0, gneg(s), fl, prec - 1);
   return fl ? R : gel(R, 1);
 }
-
-static GEN m_n0(GEN sel) { return gel(sel, 1); }
-static GEN m_al(GEN sel) { return gel(sel, 3); }
-static GEN m_h(GEN sel) { return gel(sel, 5); }
-static GEN m_lin(GEN sel) { return gel(sel, 6); }
-static GEN m_np(GEN sel) { return gel(sel, 7); }
 
 static GEN
 series_residues_h0(GEN sel, GEN s, GEN VC, long prec)
@@ -1529,11 +1526,10 @@ static GEN
 integrand_h0(GEN sel, GEN s, GEN VC, GEN x, long prec)
 {
   long md = get_modulus(VC);
-  GEN r0 = gel(sel, 2), al = gel(sel, 3), eps = gel(sel, 4);
-  GEN zn, p1, ix = ginv(x);
-  zn = gadd(r0, gdivgs(gmul(gmul(al, eps), gsub(x, ix)), 2));
+  GEN r0 = m_r0(sel), aleps = m_aleps(sel), zn, p1, ix = ginv(x);
+  zn = gadd(r0, gdivgs(gmul(aleps, gsub(x, ix)), 2));
   p1 = gexp(gdivgs(gmul(PiI2n(0, prec), gsqr(zn)), md), prec);
-  p1 = gmul(p1, gmul(gpow(zn, gneg(s), prec), gmul(gmul(al, eps), gadd(x, ix))));
+  p1 = gmul(p1, gmul(gpow(zn, gneg(s), prec), gmul(aleps, gadd(x, ix))));
   if (md == 1)
     p1 = gdiv(gmul(p1, gen_I()), gmul2n(gsin(gmul(mppi(prec), zn), prec), 2));
   else
@@ -1649,21 +1645,21 @@ set_m_and_h_values(GEN q, long prec)
 static GEN
 RZinit(GEN s, GEN VC, GEN al, GEN num_of_poles, long prec)
 {
-  GEN eps = gexp(PiI2n(-2, prec), prec), n0, r0, q, m, h, lin_grid, p1, p2, p3;
-  if (!al) al = gen_0;
+  GEN aleps, n0, r0, q, m, h, lin_grid, p1, p2, p3;
+  if (!verify_character_is_primitive(VC, prec))
+    pari_err(e_MISC, "nonprimitive character");
   if (!num_of_poles) num_of_poles = gen_1;
   p1 = build_n0_r0(s, get_modulus(VC), prec);
   n0 = gel(p1, 1); r0 = gel(p1, 2);
-  if (gequal0(al))
+  if (!al || gequal0(al))
   { al = gcmpgs(gabs(gimag(s), prec), 100) < 0 ? ginv(stoi(4)) : gen_1; }
-  if (!verify_character_is_primitive(VC, prec))
-    pari_err(e_MISC, "nonprimitive character");
-  p2 = mkvec4(n0, r0, al, eps);
+  aleps = gmul(al, gexp(PiI2n(-2, prec), prec));
+  p2 = mkvec4(n0, r0, al, aleps);
   q = set_q_value(p2, s, VC, prec);
   p3 = set_m_and_h_values(q, prec);
   m = gel(p3, 1); h = gel(p3, 2);
   lin_grid = setlin_grid_exp(q, itos(m), prec);
-  return mkvecn(7, n0, r0, al, eps, h, lin_grid, num_of_poles);
+  return mkvecn(7, n0, r0, al, aleps, h, lin_grid, num_of_poles);
 }
 
 /* fl = 0: compute only for s; fl = 1 compute for s and 1-conj(s)
