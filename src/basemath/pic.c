@@ -737,7 +737,7 @@ Structure of a Jacobian:
 1: f, equation of curve (0 if not available)
 2: g, genus
 3: d0, degree of line bundle B
-4: If B=O_X(D0), basis of RR spaces L(D0), L(2D0), L(2D0-E1), L(2D0-E2) in terms of x and y (the latter 2 used for EvalData); else []
+4: If B=O_X(D0), [L1,L2,[LE1,LE2]] bases of RR spaces L(D0), L(2D0), L(2D0-E1), L(2D0-E2) in terms of x and y (the latter 2 used for EvalData); else []
 5: T, poly in Z[t] such that Qq = Qp[t]/T
 6: p
 7: e, such that we work in J(Zq/p^e)
@@ -2387,7 +2387,7 @@ JacLift(GEN J, ulong e2)
   gel(params,7) = E2;
   worker = strtofunction("_RRspace_eval");
   if(gequal0(gel(L,3)))
-  {
+  { /* No eval data, just do V1 and V2 */
     U = gen_0;
     mt_queue_start_lim(&pt,worker,2);
     for(k=1;k<=2||pending;k++)
@@ -2405,7 +2405,7 @@ JacLift(GEN J, ulong e2)
     mt_queue_end(&pt);
   }
   else
-  {
+  { /* Eval data present, do L1, L2, L31, L32, and L33 if present */
     nU = lg(gel(L,3));
     U = cgetg(nU+1,t_VEC);
     mt_queue_start_lim(&pt,worker,4);
@@ -2420,8 +2420,8 @@ JacLift(GEN J, ulong e2)
       done = mt_queue_get(&pt,&workid,&pending);
       if(done)
       {
-        if(workid<=2) gel(V,workid) = gel(done,1);
-        else gel(U,workid-2) = done;
+        if(workid<=2) {gel(V,workid) = gel(done,1); printf("Lifted V%ld\n",workid);}
+        else {gel(U,workid-2) = done; printf("Lifted L%ld\n",workid-2);}
       }
     }
     mt_queue_end(&pt);
@@ -3476,15 +3476,6 @@ ZpXQ_interpol_init(GEN Z, GEN P, GEN T, GEN pe, GEN p, long e)
   pari_sp av,av0 = avma;
   GEN z,d,l,L;
   ulong n,i;
-  printf("Begin interpol init\n");
-  pari_printf("%Ps\n",P);
-  /*n = lg(P);
-  PT = cgetg(n,t_POL);
-  gel(PT,1) = gel(P,1);
-  for(i=2;i<n;i++)
-  {
-    gel(PT,i) = scalarpol(gel(P,i),varn(T));
-  }*/
   n = lg(Z);
   L = cgetg(n,t_VEC);
   for(i=1;i<n;i++)
@@ -3498,30 +3489,6 @@ ZpXQ_interpol_init(GEN Z, GEN P, GEN T, GEN pe, GEN p, long e)
   }
   return gerepileupto(av0,L);
 }
-
-/*GEN
-FpXY_YlinEval(GEN F, GEN A, GEN p)
-{ // F = F(x,y) = sum_{i,j} f_{i,j} x^i y^j -> sum_i x^i sum_j f_{i,j} A_j
-  pari_sp av = avma;
-  GEN G,C,c;
-  ulong d,m,i,j;
-  d = degpol(F);
-  m = lg(A);
-  G = cgetg(d+3,t_POL);
-  G[1] = 0;
-  setsigne(G,1);
-  setvarn(G,varn(F));
-  for(i=0;i<=d;i++)
-  {
-    C = gel(F,i+2);
-    c = mulii(gel(C,2),gel(A,1));
-    for(j=2;j<m;j++)
-      c = addmulii_inplace(c,gel(C,j+1),gel(A,j));
-    gel(G,i+2) = modii(c,p);
-  }
-  G = normalizepol(G);
-  return gerepileupto(av,G);
-}*/
 
 ulong
 LengthFrobOrbit(ulong i, GEN mfrob, ulong l)
@@ -3549,22 +3516,17 @@ ZpXQX_Frob(GEN F, GEN FrobMat, GEN T, GEN pe)
 }
 
 GEN
-ZpXQM_interpol_modF_ID(GEN MZ, GEN Z, GEN P, GEN ImodF, GEN Jmfrob, ulong l, GEN QqMfrob, GEN T, GEN pe, GEN p, long e)
+ZpXQM_interpol_modF_ID(GEN MZ, GEN Z, GEN P, GEN K, GEN ImodF, GEN Jmfrob, ulong l, GEN QqMfrob, GEN T, GEN pe, GEN p, long e)
 { // MZ vec of l Mat_{m*n}(ZpXQ), Z vec of l ZpXQ, P pol having the ZpXQ as roots
   // -> M(x) in Mat_{m*n}(ZpX) such that M(Z[i]) = MZ[i] for all i<l
-  // TODO modF
-  // TODO ID
   pari_sp av = avma;
   GEN Fq0,L,M,a,b;
   ulong z,i,j,k,o,f;
   long m,n;
 
-  printf("In\n");
   Fq0 = pol_0(varn(T));
   z = lg(MZ);
-  printf("z=%lu\n",z-1);
   L = ZpXQ_interpol_init(Z,P,T,pe,p,e); // Lagrange interpolents
-  printf("INterpol init OK\n");
 
   RgM_dimensions(gel(MZ,1),&m,&n);
   M = cgetg(n+1,t_MAT);
@@ -3577,7 +3539,6 @@ ZpXQM_interpol_modF_ID(GEN MZ, GEN Z, GEN P, GEN ImodF, GEN Jmfrob, ulong l, GEN
   for(k=1;k<z;k++)
   {
     o = LengthFrobOrbit(ImodF[k],Jmfrob,l);
-    printf("Orbit %lu size %lu\n",k,o);
     for(j=1;j<=n;j++)
     {
       for(i=1;i<=m;i++)
@@ -3594,10 +3555,89 @@ ZpXQM_interpol_modF_ID(GEN MZ, GEN Z, GEN P, GEN ImodF, GEN Jmfrob, ulong l, GEN
     }
   }
   M = simplify_shallow(M);
-  pari_printf("M before bestappr:\n%Ps\n",M);
+  /* algtobasis, TODO reduces height? */
+  for(j=1;j<=n;j++)
+  {
+    for(i=1;i<=m;i++)
+      gcoeff(M,i,j) = algtobasis(K,gcoeff(M,i,j));
+  }
   M = gmodulo(M,pe);
   M = bestappr(M,NULL);
-  return gerepileupto(av,M);
+  if(lg(M)==1)
+  {
+    avma = av;
+    return NULL;
+  }
+  for(j=1;j<=n;j++)
+  {
+    for(i=1;i<=m;i++)
+      gcoeff(M,i,j) = basistoalg(K,gcoeff(M,i,j));
+  }
+  return gerepilecopy(av,M); // TODO no copy
+}
+
+GEN
+OnePol_nfbasis_interpol(GEN F, GEN S, GEN Z, GEN ImodF, ulong l, GEN Jfrobmat, GEN QqFrobMat, GEN T, GEN pe, GEN p, long e)
+{
+  pari_sp av = avma, av1;
+  GEN f,c,fe,faF,z,ZmodF_fa,ImodF_fa,S_fa,K,SQ,SQj;
+  ulong nmodF,nfaF,d,n,i,j;
+
+  faF = gel(QX_factor(F),1);
+  nfaF = lg(faF);
+  nmodF = lg(ImodF);
+  ZmodF_fa = cgetg(nmodF,t_VEC);
+  ImodF_fa = cgetg(nmodF,t_VECSMALL);
+  S_fa = cgetg(nmodF,t_VECSMALL);
+  SQ = cgetg(nfaF,t_VEC);
+  for(j=1;j<nfaF;j++)
+  {
+    av1 = avma;
+    f = gel(faF,j);
+    /* match roots to factor */
+    n = 1;
+    for(i=1;i<nmodF;i++)
+    {
+      z = gel(Z,ImodF[i]);
+      if(gequal0(FqX_eval(f,z,T,p)))
+      {
+        gel(ZmodF_fa,n) = z;
+        ImodF_fa[n] = ImodF[i];
+        gel(S_fa,n) = gel(S,i);
+        n++;
+      }
+    }
+    setlg(ZmodF_fa,n);
+    setlg(ImodF_fa,n);
+    setlg(S_fa,n);
+    d = degpol(f);
+    if(d==1)
+    {
+      SQj = bestappr(gmodulo(simplify_shallow(gel(S_fa,1)),pe),NULL);
+      if(lg(SQj)==1)
+      {
+        avma = av;
+        return NULL;
+      }
+      gel(SQ,j) = SQj;
+      continue;
+    }
+    c = gel(f,lg(f)-1); /* Leading coef */
+    K = nfinit(f,BIGDEFAULTPREC);
+    fe = RgX_to_FpX(ZX_Q_mul(f,gdiv(gen_1,c)),pe);
+    setlg(ZmodF_fa,n);
+    setlg(ImodF_fa,n);
+    setlg(S_fa,n);
+    /* TODO what if p|index? loss p-adic prec? */
+    SQj = ZpXQM_interpol_modF_ID(S_fa,ZmodF_fa,fe,K,ImodF_fa,Jfrobmat,l,QqFrobMat,T,pe,p,e);
+    if(SQj==NULL)
+    { /* Bestappr failed */
+      avma = av;
+      return NULL;
+    }
+    gel(SQ,j) = gerepileupto(av1,SQj);
+  } /* TODO return nfinits too? */
+  return gerepileupto(av,SQ);
 }
 
 GEN
@@ -3605,13 +3645,11 @@ OnePol(GEN N, GEN D, GEN ImodF, GEN S, GEN Jfrobmat, ulong l, GEN QqFrobMat, GEN
 { /* Actually returns a vector of n1*n2 pols (all elem. symm. fns)
 Fail codes: 0 = mult roots, -1 = fail ID F, -2 = fail ID SQ */
   pari_sp av = avma, av1;
-  GEN R,Z,Z1,F,Fi,z,ZmodF,SQ;
-  ulong d,ld,j,k,n,i1,i2,i,nmodF;
+  GEN R,Z,Z1,F,Fi,z,SQ;
+  ulong d,ld,j,k,n,i1,i2,i;
   long n1,n2,n12;
   if(gequal0(p)) p = NULL;
   if(gequal0(S)) S = NULL;
-  nmodF = lg(ImodF);
-  ZmodF = cgetg(nmodF,t_VEC);
   n = lg(N);
   RgM_dimensions(gel(N,1),&n2,&n1);
   if(n1>1)
@@ -3653,7 +3691,7 @@ Fail codes: 0 = mult roots, -1 = fail ID F, -2 = fail ID SQ */
       for(;;)
       {
         gel(Z,j) = z;
-        if(p) gel(Z1,j) = FpX_red(z,p);
+        if(p) gel(Z1,j) = Rg_to_FpXQ(z,T,p);
         j = ActOni(Jfrobmat,j,l);
         if(gel(Z,j)) break;
         z = Frob(z,QqFrobMat,T,pe);
@@ -3677,11 +3715,9 @@ Fail codes: 0 = mult roots, -1 = fail ID F, -2 = fail ID SQ */
       else
       { /* Bestappr F success */
         if(S)
-        {
-          for(j=1;j<nmodF;j++)
-            gel(ZmodF,j) = gel(Z,ImodF[j]);
-          SQ = ZpXQM_interpol_modF_ID(S,ZmodF,gel(Fi,2),ImodF,Jfrobmat,l,QqFrobMat,T,pe,p,e);
-          if(lg(SQ)==1)
+        { // TODO gel(Fi,2) = Fe unused?
+          SQ = OnePol_nfbasis_interpol(gel(Fi,1),S,Z,ImodF,l,Jfrobmat,QqFrobMat,T,pe,p,e);
+          if(SQ==NULL)
           { /*Bestappr SQ fail */
             avma = av1;
             Fi = gen_m2;
@@ -5790,6 +5826,7 @@ PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B, long flag)
     if(DEBUGLEVEL) pari_printf("pictorsgalrep: unable to determine representation at accuracy O(%Ps^%ld); doubling accuracy and retrying\n",Jgetp(J),Jgete(J));
     e2 *= 2;
     J = PicSetPrec(J,e2);
+    pe2 = Jgetpe(J);
     if(DEBUGLEVEL) timers_printf("pictorsgalrep","JacLift",&CPUT,&WT);
   }
   n = lg(AF);
