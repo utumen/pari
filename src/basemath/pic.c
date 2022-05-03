@@ -2420,8 +2420,8 @@ JacLift(GEN J, ulong e2)
       done = mt_queue_get(&pt,&workid,&pending);
       if(done)
       {
-        if(workid<=2) {gel(V,workid) = gel(done,1); printf("Lifted V%ld\n",workid);}
-        else {gel(U,workid-2) = done; printf("Lifted L%ld\n",workid-2);}
+        if(workid<=2) gel(V,workid) = gel(done,1);
+        else gel(U,workid-2) = done;
       }
     }
     mt_queue_end(&pt);
@@ -5754,7 +5754,7 @@ PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B, long flag)
 { // Flag: produce extra data to identify tors pts
   pari_sp av = avma;
   pari_timer WT,CPUT;
-  GEN C,MFrob,MAuts,Z,ImodF,S,IS,AF,best,c,cbest;
+  GEN C,MFrob,MAuts,Z,ImodF,S,IS,AF,best,c,cbest,LJ;
   GEN T,p,pe2;
   long e1,e2; /* Prec before and after lift */
   ulong ul,n,i,d,nmodF;
@@ -5847,7 +5847,11 @@ PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B, long flag)
     }
   }
   if(flag)
-    return gerepilecopy(av,mkvecn(8,gel(best,1),l,utoi(d),gel(best,2),JgetT(J),Jgetp(J),JgetE(J),gel(best,3)));
+  {
+    LJ = JgetL(J);
+    LJ = mkvec2(gel(LJ,1),gel(LJ,2));
+    return gerepilecopy(av,mkvecn(10,gel(best,1),l,utoi(d),gel(best,2),JgetT(J),Jgetp(J),JgetE(J),Jgetf(J),LJ,gel(best,3)));
+  }
   return gerepilecopy(av,mkvecn(7,gel(best,1),l,utoi(d),gel(best,2),JgetT(J),Jgetp(J),JgetE(J)));
 }
 
