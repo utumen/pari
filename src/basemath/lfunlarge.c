@@ -1414,6 +1414,7 @@ static GEN m_aleps(GEN sel) { return gel(sel, 4); }
 static GEN m_h(GEN sel) { return gel(sel, 5); }
 static GEN m_lin(GEN sel) { return gel(sel, 6); }
 static GEN m_np(GEN sel) { return gel(sel, 7); }
+static GEN m_pz(GEN sel) { return gel(sel, 8); }
 
 static GEN
 build_n0_r0(GEN s, long md, long prec)
@@ -1447,52 +1448,22 @@ phi_hat_h0(GEN sel, long m, long prec)
 { return phi_hat(double_exp_residue_pos_h0(sel, m, prec), prec); }
 
 static GEN
-wd(GEN VC, GEN x, long prec)
+wd(GEN VC, GEN x, GEN PZ, long prec)
 {
   long md = get_modulus(VC), k, e = itos(mycall(VC, md - 1));
-  GEN y = gen_0, z = gexp(gdivgs(PiI2n(0, prec), -md), prec);
-  GEN pmd = gdivgs(mppi(prec), md);
+  GEN y = gen_0, pmd = gdivgs(mppi(prec), md);
   for (k = 1; k <= (md - 1) / 2; ++k)
   {
     GEN xc = mycall(VC, k);
     if (xc && !gequal0(xc))
     {
-      GEN p1 = gmul(xc, gpowgs(z, (k * k) % (2 * md)));
+      GEN p1 = gmul(xc, gel(PZ, (k * k) % (2 * md) + 1));
       GEN p2 = gmul(pmd, gsubgs(x, k)), p3 = gmul(pmd, gaddgs(x, k));
       p1 = odd(md) ? gmul(p1, gadd(ginv(gsin(p2, prec)), gmulsg(e, ginv(gsin(p3, prec))))) : gmul(p1, gadd(gcotan(p2, prec), gmulsg(e, gcotan(p3, prec))));
       y = gadd(y, p1);
     }
   }
   return gdiv(y, gmulsg(2*md, gen_I()));
-}
-
-static long
-verify_character_is_primitive(GEN VC, long prec)
-{
-  long md = get_modulus(VC), n, j;
-  GEN z, pz, xn, cd = gen_0, abs_diff = gen_0;
-  if (md == 1) return 1;
-  z = gexp(gdivgs(PiI2(prec), -md), prec); pz = gpowers(z, md - 1);
-  for (n = 1; n <= md; ++n)
-  {
-    xn = mycall(VC, n); if (xn) cd = gadd(cd, gmul(xn, gel(pz, n%md + 1)));
-  }
-  for (j = 1; j <= md + 1; ++j)
-  {
-    GEN xj = mycall(VC, j), sum_val = gen_0, expected_val = gen_0;
-    for (n = 1; n <= md; ++n)
-    {
-      xn = mycall(VC, n);
-      if (xn) sum_val = gadd(sum_val, gmul(xn, gel(pz, (j*n)%md + 1)));
-    }
-    if (xj) expected_val = gmul(cd, gconj(xj));
-    abs_diff = gmax(gabs(gsub(sum_val, expected_val), prec), abs_diff);
-  }
-  if (!gequal0(abs_diff) && (gcmpgs(gaddsg(getlocalbitprec(prec2nbits(prec)) - 1, gdiv(glog(abs_diff, prec), glog(gen_2, prec))), 0) < 0))
-    return 0;
-  else
-    return 1;
-  return 0;
 }
 
 static GEN
@@ -1532,7 +1503,7 @@ integrand_h0(GEN sel, GEN s, GEN VC, GEN x, long prec)
   if (md == 1)
     p1 = gdiv(gmul(p1, gen_I()), gmul2n(gsin(gmul(mppi(prec), zn), prec), 2));
   else
-    p1 = gdivgs(gmul(p1, wd(VC, zn, prec)), -2);
+    p1 = gdivgs(gmul(p1, wd(VC, zn, m_pz(sel), prec)), -2);
   return p1;
 }
 
@@ -1644,21 +1615,21 @@ set_m_and_h_values(GEN q, long prec)
 static GEN
 RZinit(GEN s, GEN VC, GEN al, GEN num_of_poles, long prec)
 {
-  GEN aleps, n0, r0, q, m, h, lin_grid, p1, p2, p3;
-  if (!verify_character_is_primitive(VC, prec))
-    pari_err(e_MISC, "nonprimitive character");
+  GEN aleps, n0, r0, q, m, h, lin_grid, p1, p2, p3, PZ;
+  long md = get_modulus(VC);
   if (!num_of_poles) num_of_poles = gen_1;
-  p1 = build_n0_r0(s, get_modulus(VC), prec);
+  p1 = build_n0_r0(s, md, prec);
   n0 = gel(p1, 1); r0 = gel(p1, 2);
   if (!al || gequal0(al))
   { al = gcmpgs(gabs(gimag(s), prec), 100) < 0 ? ginv(stoi(4)) : gen_1; }
   aleps = gmul(al, gexp(PiI2n(-2, prec), prec));
-  p2 = mkvec4(n0, r0, al, aleps);
+  PZ = gpowers(gexp(gdivgs(PiI2n(0, prec), -md), prec), 2*md);
+  p2 = mkvecn(8, n0, r0, al, aleps, gen_0, gen_0, gen_0, PZ);
   q = set_q_value(p2, s, VC, prec);
   p3 = set_m_and_h_values(q, prec);
   m = gel(p3, 1); h = gel(p3, 2);
   lin_grid = setlin_grid_exp(q, itos(m), prec);
-  return mkvecn(7, n0, r0, al, aleps, h, lin_grid, num_of_poles);
+  return mkvecn(8, n0, r0, al, aleps, h, lin_grid, num_of_poles, PZ);
 }
 
 /* fl = 0: compute only for s; fl = 1 compute for s and 1-conj(s)
