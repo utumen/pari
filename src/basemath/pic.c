@@ -3461,13 +3461,13 @@ GEN
 PolExpID(GEN Z, GEN T, GEN pe) /* bestappr of prod(x-z), z in Z */
 {
   pari_sp av=avma;
-  GEN fe,f;
-  fe = FqV_roots_to_pol(Z,T,pe,0);
-  if(poldegree(fe,varn(T))>0) pari_err(e_MISC,"Irrational coefficient: %Ps",fe);
-  fe = simplify_shallow(fe);
-  f = gmodulo(fe,pe);
+  GEN f;
+  f = FqV_roots_to_pol(Z,T,pe,0);
+  if(poldegree(f,varn(T))>0) pari_err(e_MISC,"Irrational coefficient: %Ps",f);
+  f = simplify_shallow(f);
+  f = gmodulo(f,pe);
   f = bestappr(f,NULL);
-  return gerepilecopy(av,mkvec2(f,fe));
+  return gerepileupto(av,f);
 }
 
 GEN
@@ -3707,7 +3707,7 @@ Fail codes: 0 = mult roots, -1 = fail ID F, -2 = fail ID SQ */
     else
     {
       Fi = PolExpID(Z,T,pe);
-      if(typ(gel(Fi,1))==t_VEC)
+      if(typ(Fi)==t_VEC)
       { /* Bestappr F failed */
         avma = av1;
         Fi = gen_m1;
@@ -3715,18 +3715,18 @@ Fail codes: 0 = mult roots, -1 = fail ID F, -2 = fail ID SQ */
       else
       { /* Bestappr F success */
         if(S)
-        { // TODO gel(Fi,2) = Fe unused?
-          SQ = OnePol_nfbasis_interpol(gel(Fi,1),S,Z,ImodF,l,Jfrobmat,QqFrobMat,T,pe,p,e);
+        {
+          SQ = OnePol_nfbasis_interpol(Fi,S,Z,ImodF,l,Jfrobmat,QqFrobMat,T,pe,p,e);
           if(SQ==NULL)
           { /*Bestappr SQ fail */
             avma = av1;
             Fi = gen_m2;
           }
           else
-            Fi = gerepilecopy(av1,mkvec3(gel(Fi,1),Z,SQ));
+            Fi = gerepilecopy(av1,mkvec3(Fi,Z,SQ));
         }
         else
-          Fi = gerepilecopy(av1,mkvec2(gel(Fi,1),Z));
+          Fi = gerepilecopy(av1,mkvec2(Fi,Z));
       }
     }
     gel(F,i+1) = Fi;
@@ -3735,7 +3735,7 @@ Fail codes: 0 = mult roots, -1 = fail ID F, -2 = fail ID SQ */
 }
 
 GEN
-AllPols(GEN J, GEN Z, GEN S, ulong l, GEN JFrobMat)
+AllPols(GEN J, GEN Z, GEN S, ulong l, GEN JFrobMat, long distinct_mod_p)
 {
   pari_sp av = avma, avj;
   GEN QqFrobMat,T,pe,p;
@@ -3822,7 +3822,7 @@ AllPols(GEN J, GEN Z, GEN S, ulong l, GEN JFrobMat)
   gel(args,7) = QqFrobMat;
   gel(args,8) = T;
   gel(args,9) = pe;
-  gel(args,10) = p; // TODO p if want roots distinct mod p, 0 else
+  gel(args,10) = distinct_mod_p ? p : gen_0;
   gel(args,11) = stoi(e);
   npols *= (lF-2)*n12;
   pols = cgetg(npols+1,t_VEC);
@@ -5820,7 +5820,7 @@ PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B, long flag)
       printf(" Done ech\n");
     }
     else S = gen_0;
-    AF = AllPols(J,Z,S,ul,MFrob);
+    AF = AllPols(J,Z,S,ul,MFrob,flag);
     if(DEBUGLEVEL) timers_printf("pictorsgalrep","polynomials",&CPUT,&WT);
     if(lg(AF)>1) break; /* Success! */
     if(DEBUGLEVEL) pari_printf("pictorsgalrep: unable to determine representation at accuracy O(%Ps^%ld); doubling accuracy and retrying\n",Jgetp(J),Jgete(J));
