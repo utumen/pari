@@ -29,7 +29,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
    As in lfun programs, chi is always converted to its primitive equivalent.
 
    Currently, in addition to the built-in lfun program, the file contains
-   six different programs for L(chi, s):
+   seven different programs for L(chi, s):
    (0) lfunlarge(C, s, "LF"): use the preexisting lfun.
    (1) lfunlarge(C, s, "EM"): use Euler--MacLaurin summation.
    (2) lfunlarge(0, s, "RS") or lfunlarge(, s, "RS"): use Riemann--Siegel
@@ -44,17 +44,23 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
    (5) lfunlarge(C, s, "ZFN"): same, using slightly different
        parameters and less parallelism, so much less memory.
        Slower than "ZF" for small conductor or Im(s), faster otherwise.
+   (6) lfunlarge(C, s, "RSST"): use Sandeep Tyagi's implementation
+       of Riemann--Siegel, not always fastest but most robust.
 
-   For all programs except "EM", adding "AB" (for abort) such as "RSAB"
-   returns an error if the program does not work, otherwise the driver
-   program tries another program, usually "LF" or "EM".
+   For all programs except "EM", "LF", and "RSST", adding "AB" (for abort)
+   such as "RSAB" returns an error if the program does not work, otherwise the
+   driver program tries another program, usually "LF" or "EM".
 
    In addition, C can also be a polynomial defining an abelian
    extension of Q.
 
-   Finally this file provides the program zetahurwitzlarge(s, x)
+   This file also provides the program zetahurwitzlarge(s, x)
    designed to be used when |Im(s)| is large, and much faster than
    zetahurwitz in that case.
+
+   Finally, it also provides lerchlarge(s,a,lam), Riemann--Siegel
+   type implementation of the Lerch transcendent by S. Tyagi, for now
+   restricted to Im(lam) >= 0.
 */
 
 /*****************************************************************/
@@ -1183,10 +1189,10 @@ algotrans(const char *g)
   \"EM\", \"ZF\", \"RS\", \"LF\", or \"RSST\"";
   if(!strcmp(g, "EM")) return 0;
   if(!strcmp(g, "ZF")) return 1;
-  if(!strcmp(g, "RS") || !strcmp(g, "")) return 2;
+  if(!strcmp(g, "RS")) return 2;
   if(!strcmp(g, "ZFN")) return 3;
   if(!strcmp(g, "LF") || !strcmp(g, "LFAB")) return 4;
-  if(!strcmp(g, "RSST")) return 5;
+  if(!strcmp(g, "RSST") || !strcmp(g, "")) return 5;
   if(!strcmp(g, "ZFAB")) return -1;
   if(!strcmp(g, "RSAB")) return -2;
   if(!strcmp(g, "ZFNAB")) return -3;
@@ -1215,7 +1221,7 @@ algonum(GEN algo)
    algo = 2: Riemann--Siegel;
    algo = 3: Zetafastnew;
    algo = 4: lfun.
-   algo = 5: Riemann--Siegel using DE (Sandeep Tiyagi)
+   algo = 5: Riemann--Siegel using DE (Sandeep Tyagi)
    -algo: same but abort if algo fails.
  */
 
