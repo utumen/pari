@@ -1278,8 +1278,11 @@ lfunlarge_char_i(GEN C, GEN VCALL, GEN s, GEN algo, long isscal, long bitprec)
 static GEN
 applyfuneq(GEN gau, GEN s, GEN z, long odd, long q, long bitprec)
 {
-  long prec = nbits2prec(bitprec);
-  GEN t, S = gmul(Pi2n(-1, prec), gsubgs(s, odd));
+  long prec;
+  GEN t, S;
+  if (!gequal0(s)) bitprec += maxss(gexpo(s), 0);
+  prec = nbits2prec(bitprec);
+  S = gmul(Pi2n(-1, prec), gsubgs(s, odd));
   if (odd) gau = mulcxI(gneg(gau));
   if (!isnegint(s, bitprec))
     t = gmul2n(gmul(gcos(S, prec), ggamma(s, prec)), 1);
