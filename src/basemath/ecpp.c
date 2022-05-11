@@ -205,20 +205,27 @@ NDmqg_get_sqrt(GEN x) { return gel(x,6); }
 static int
 sort_disclist(void *data, GEN x, GEN y)
 {
+  GEN F1, F2;
   long d1, h1, g1, o1, pd1, hf1, wD1, d2, h2, g2, o2, pd2, hf2, wD2;
+  ulong maxpcdg = *(ulong*) data;
   (void)data;
   d1 = Dinfo_get_D(x); wD1 = D_get_wD(d1);
   d2 = Dinfo_get_D(y); wD2 = D_get_wD(d2);
-  /* higher number of units means more elliptic curves to try */
-  if (wD1 != wD2) return wD2 > wD1 ? 1 : -1;
-  /* lower polclass degree is better: faster computation of roots modulo N */
   pd1 = Dinfo_get_pd(x); /* degree of polclass */
   pd2 = Dinfo_get_pd(y);
+  /* higher number of units means more elliptic curves to try */
+  if (wD1 != wD2) return wD2 > wD1 ? 1 : -1;
+  F1 = Dinfo_get_Dfac(x);
+  F2 = Dinfo_get_Dfac(y);
+  g1 = lg(F1)-1; /* genus number */
+  g2 = lg(F2)-1;
+  if ( pd1 <= maxpcdg && pd2 > maxpcdg) return -1;
+  if ( pd2 <= maxpcdg && pd1 > maxpcdg) return 1;
+  if (F1[g1] != F2[g2]) return F1[g1] > F2[g2] ? 1 : -1;
+  /* lower polclass degree is better: faster computation of roots modulo N */
   if (pd1 != pd2) return pd1 > pd2 ? 1 : -1;
-  g1 = lg(Dinfo_get_Dfac(x))-1; /* genus number */
   h1 = Dinfo_get_h(x); /* class number */
   o1 = h1 >> (g1-1); /* odd class number */
-  g2 = lg(Dinfo_get_Dfac(y))-1;
   h2 = Dinfo_get_h(y);
   o2 = h2 >> (g2-1);
   if (o1 != o2) return g1 > g2 ? 1 : -1;
@@ -318,7 +325,7 @@ mkDinfo(GEN c, long D, long h)
 }
 
 static GEN
-ecpp_disclist_init(ulong maxdisc, GEN primelist)
+ecpp_disclist_init(ulong maxdisc, ulong maxpcdg, GEN primelist)
 {
   pari_sp av = avma;
   long t, ip, u, lp, lmerge;
@@ -408,7 +415,7 @@ ecpp_disclist_init(ulong maxdisc, GEN primelist)
     c = gel(ev,t); if (c) gel(merge, ++lmerge) = mkDinfo(c, -4*t, Harr[2*t]);
   }
   setlg(merge, lmerge);
-  gen_sort_inplace(merge, NULL, &sort_disclist, NULL);
+  gen_sort_inplace(merge, (void*) &maxpcdg , &sort_disclist, NULL);
   return gerepilecopy(av, merge);
 }
 
@@ -457,7 +464,7 @@ ecpp_param_set(GEN tune, GEN x)
   U = zv_abs(Plist);
   Utree = mkvec2(U, ZV_producttree(U));
   dbg_mode() err_printf("%ld",timer_delay(&ti));
-  Dlist = ecpp_disclist_init(maxdisc, Plist);
+  Dlist = ecpp_disclist_init(maxdisc, maxpcdg, Plist);
   dbg_mode() err_printf(", %ld",timer_delay(&ti));
   Olist = ecpp_primeord_init(Plist, Dlist);
   dbg_mode() err_printf(", %ld",timer_delay(&ti));
@@ -1139,7 +1146,7 @@ N_downrun(GEN N, GEN param, GEN worker, GEN *X0, long *depth, long persevere, lo
     {
       GEN Dinfo = gel(disclist, i);
       long n;
-      if (!persevere && Dinfo_get_pd(Dinfo) > maxpcdg) { FAIL = 1; break; }
+      if (!persevere && Dinfo_get_pd(Dinfo) > maxpcdg) { output(Dinfo);  err_printf("maxpcdg=%lu\n",maxpcdg); FAIL = 1; break; }
       n = D_collectcards(N,param, X0, Dinfo, sqrtlist, g, Dmbatch, kroP, &nbsqrt);
       if (n < 0) return gen_0;
       last_i = i++;
