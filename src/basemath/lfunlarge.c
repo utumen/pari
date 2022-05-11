@@ -1480,7 +1480,7 @@ series_h0(long n0, GEN s, GEN C, GEN VC, long fl, long prec)
 {
   GEN R;
   if (get_modulus(VC) == 1) C = NULL;
-  R = dirpowerssumfun(C, n0, gneg(s), fl, prec - 1);
+  R = dirpowerssumfun(C, n0, gneg(s), fl, prec);
   return fl ? R : gel(R, 1);
 }
 
@@ -1664,10 +1664,11 @@ xpquo(GEN s, GEN VC, long prec)
 {
   long md = get_modulus(VC), n;
   GEN cd, a, rho, z, pz, cs;
+  if (!gequal0(s)) prec = nbits2prec(prec2nbits(prec) + maxss(gexpo(s), 0));  
   z = gexp(gdivgs(PiI2(prec), -md), prec);
-  pz = gpowers(z, md - 1);
   if (md == 1)
     return gmul(gpow(mppi(prec), gsub(s, ghalf), prec), gexp(gsub(glngamma(gdivgs(gsubsg(1, s), 2), prec), glngamma(gdivgs(s, 2), prec)), prec));
+  pz = gpowers(z, md - 1);
   cd = gen_0;
   for (n = 0; n < md; n++)
   {
