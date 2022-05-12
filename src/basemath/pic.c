@@ -3555,11 +3555,11 @@ ZpXQM_interpol_modF_ID(GEN MZ, GEN Z, GEN P, GEN K, GEN ImodF, GEN Jmfrob, ulong
     }
   }
   M = simplify_shallow(M);
-  /* algtobasis, TODO reduces height? */
+  /* algtobasis, TODO reduces height? What about nfinit change of var? */
   for(j=1;j<=n;j++)
   {
     for(i=1;i<=m;i++)
-      gcoeff(M,i,j) = algtobasis(K,gcoeff(M,i,j));
+      gcoeff(M,i,j) = algtobasis(gel(K,1),poleval(gcoeff(M,i,j),gel(K,2)));
   }
   M = gmodulo(M,pe);
   M = bestappr(M,NULL);
@@ -3623,8 +3623,8 @@ OnePol_nfbasis_interpol(GEN F, GEN S, GEN Z, GEN ImodF, ulong l, GEN Jfrobmat, G
       continue;
     }
     c = gel(f,lg(f)-1); /* Leading coef */
-    K = nfinit(f,BIGDEFAULTPREC);
-    fe = RgX_to_FpX(ZX_Q_mul(f,gdiv(gen_1,c)),pe);
+    K = nfinitred2(f,BIGDEFAULTPREC);
+    fe = RgX_to_FpX(ZX_Q_mul(f,gdiv(gen_1,c)),pe); /* Make monic */
     setlg(ZmodF_fa,n);
     setlg(ImodF_fa,n);
     setlg(S_fa,n);
