@@ -1089,7 +1089,7 @@ N_downrun(GEN N, GEN param, GEN worker, GEN *X0, long *depth, long persevere, lo
   uprimelist = ecpp_param_get_uprimelist(param);
   disclist = ecpp_param_get_disclist(param);
   lgdisclist = lg(disclist);
-  t = tunevec_batchsize(expiN, param);
+  t = 1+(tunevec_batchsize(expiN, param)>>1);
 
   /* Precomputation for taking square roots, g needed for Fp_sqrt_i */
   g = Fp_2gener(N); if (!g) return gen_0; /* Composite if this happens. */
@@ -1146,7 +1146,11 @@ N_downrun(GEN N, GEN param, GEN worker, GEN *X0, long *depth, long persevere, lo
     {
       GEN Dinfo = gel(disclist, i);
       long n;
-      if (!persevere && Dinfo_get_pd(Dinfo) > maxpcdg) { output(Dinfo);  err_printf("maxpcdg=%lu\n",maxpcdg); FAIL = 1; break; }
+      if (!persevere && Dinfo_get_pd(Dinfo) > maxpcdg)
+      {
+         dbg_mode() err_printf(ANSI_BRIGHT_YELLOW "|" ANSI_RESET);
+         FAIL = 1; break;
+      }
       n = D_collectcards(N,param, X0, Dinfo, sqrtlist, g, Dmbatch, kroP, &nbsqrt);
       if (n < 0) return gen_0;
       last_i = i++;
