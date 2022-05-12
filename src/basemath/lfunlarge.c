@@ -305,7 +305,9 @@ zetahurwitzS2(GEN s, GEN x, GEN Nkprec)
   }
   S2 = gadd(ghalf, gdiv(gmul(S2, a), Nx));
   if (!gequal1(s)) S2 = gadd(S2, gdiv(Nx, gaddgs(a, 1)));
-  return gmul(gpow(Nx, a, prec), S2);
+  S2 = gmul(gpow(Nx, a, prec), S2);
+  if (gequal1(s)) S2 = gadd(S2, glog(Nx, prec));
+  return S2;
 }
 
 GEN
@@ -1226,12 +1228,12 @@ algonum(GEN algo)
  */
 
 static int
-isnegint(GEN s, long bitprec)
+isnegint(GEN s, GEN *ptN, long bitprec)
 {
   GEN rs = real_i(s), is = imag_i(s);
   long bl = -(9 * bitprec) / 10, e;
   if (gexpo(is) > bl) return 0;
-  (void)grndtoi(rs, &e);
+  *ptN = grndtoi(rs, &e);
   return e < bl;
 }
 
@@ -1279,16 +1281,20 @@ static GEN
 applyfuneq(GEN gau, GEN s, GEN z, long odd, long q, long bitprec)
 {
   long prec;
-  GEN t, S;
+  GEN t, S, N;
   if (!gequal0(s)) bitprec += maxss(gexpo(s), 0);
   prec = nbits2prec(bitprec);
   S = gmul(Pi2n(-1, prec), gsubgs(s, odd));
   if (odd) gau = mulcxI(gneg(gau));
-  if (!isnegint(s, bitprec))
-    t = gmul2n(gmul(gcos(S, prec), ggamma(s, prec)), 1);
+  if (!isnegint(s, &N, bitprec))
+    t = ginv(gmul2n(gmul(gcos(S, prec), ggamma(s, prec)), 1));
   else
-    t = gdiv(mppi(prec), gmul(gsin(gneg(S), prec), ggamma(gsubsg(1, s), prec)));
-  t = gdiv(gpow(gdivgs(Pi2n(1, prec), q), s, prec), t);
+  {
+    if(mpodd(N) == odd) return gen_0;
+    t = gdiv(ggamma(gsubsg(1, s), prec), mppi(prec));
+    if (mod4(gaddgs(N, odd - 1)) == 2) t = gneg(t);
+  }
+  t = gmul(gpow(gdivgs(Pi2n(1, prec), q), s, prec), t);
   return gmul(gmul(gau, t), z);
 }
 
@@ -1664,7 +1670,7 @@ xpquo(GEN s, GEN VC, long prec)
 {
   long md = get_modulus(VC), n;
   GEN cd, a, rho, z, pz, cs;
-  if (!gequal0(s)) prec = nbits2prec(prec2nbits(prec) + maxss(gexpo(s), 0));  
+  if (!gequal0(s)) prec = nbits2prec(prec2nbits(prec) + maxss(gexpo(s), 0));
   z = gexp(gdivgs(PiI2(prec), -md), prec);
   if (md == 1)
     return gmul(gpow(mppi(prec), gsub(s, ghalf), prec), gexp(gsub(glngamma(gdivgs(gsubsg(1, s), 2), prec), glngamma(gdivgs(s, 2), prec)), prec));
