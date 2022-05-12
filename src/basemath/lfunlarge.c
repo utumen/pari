@@ -1230,10 +1230,11 @@ algonum(GEN algo)
 static int
 isnegint(GEN s, GEN *ptN, long bitprec)
 {
-  GEN rs = real_i(s), is = imag_i(s);
+  GEN rs = real_i(s), is = imag_i(s), N;
   long bl = -(9 * bitprec) / 10, e;
   if (gexpo(is) > bl) return 0;
-  *ptN = grndtoi(rs, &e);
+  /*  *ptN = grndtoi(rs, &e); for now bug when rs a t_FRAC */
+  N = ground(rs); *ptN = N; e = gexpo(gsub(N, rs));
   return e < bl;
 }
 
