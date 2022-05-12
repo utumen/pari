@@ -1321,6 +1321,11 @@ lfunlarge_char(GEN CHI, GEN s, GEN algo, long bitprec)
   if (stau < 0) CHI = myzncharconj(CHI);
   if ((stau > 0 && funeq) || (stau < 0 && !funeq)) flconj = 1;
   q = mymodulus(CHI); bitprec += gexpo(stoi(q));
+  if (q == 1)
+  {
+    if (gequal0(s)) return gneg(ghalf);
+    if (gequal1(s)) return lfun1(CHI, s, 0, bitprec);
+  }
   prec = nbits2prec(bitprec);
   VCALL = mycharinit(CHI, &isscal, prec);
   z = lfunlarge_char_i(CHI, VCALL, mkcomplex(sig, tau), algo, isscal, bitprec);
