@@ -31,4 +31,5 @@ testall(ic,is,algs=[0,1,2,3,4,5])=
    for f = 0 or 1:
    |im(s)|<350: LF (200 at 38D, 450 at 346D);
    |im(s)|<4*10^5: EM (2*10^4 at 38D, 4*10^6 at 346D);
-   |im(s)|>4*10^5: RS for f = 0, RSST for f = 1. */
+   |im(s)|>4*10^5: RS for f = 0, RSST for f = 1.
+   for f = -4: */
