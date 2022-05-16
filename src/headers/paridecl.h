@@ -4479,6 +4479,7 @@ GEN lfunquadneg(long D, long k);
 
 /* lfunlarge.c */
 
+GEN lfunlargeinit(GEN C, GEN maxt, GEN algo, long prec);
 GEN lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec);
 GEN lfunlambdalarge(GEN CHI, GEN s, GEN algo, long bitprec);
 GEN lfunhardylarge(GEN CHI, GEN tau, GEN algo, long bitprec);
