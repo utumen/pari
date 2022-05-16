@@ -66,6 +66,14 @@ Doc: Dirichlet $L$-function at $s$ of primitive character \kbd{CHI}, optimized
  /* but zetafast is now the fastest */
  @eprog
 
+Function: lfunlargeinit
+Section: transcendental
+C-Name: lfunlargeinit
+Prototype: GDGDGp
+Help: lfunlargeinit(CHI, {maxt}, {algo}): Initialization for lfunlarge
+ functions.
+Doc: Initialization for lfunlarge functions.
+
 Function: lfunlambdalarge
 Section: transcendental
 C-Name: lfunlambdalarge
@@ -92,6 +100,8 @@ Help: lfunzeroslarge({CHI}, range, {algo="RS"}, {divz = 8}): Zeros in given
  range of L-function of primitive character CHI. See lfunlarge doc.
 Doc: Zeros in given range of $L$-function of primitive character \kbd{CHI}.
  See \kbd{lfunlarge} doc.
+
+
 
 Function: _hurwitzS2_worker
 Section: transcendental

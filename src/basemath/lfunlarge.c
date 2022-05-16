@@ -103,12 +103,16 @@ mylfuncreate(GEN C, long prec)
    with listvecan transposed so as to be callable directly,
    If maxt is set, no vecan longer than maxn = sqrt(m*maxt/(2*Pi)),
    maxt is assumed to be T+|sig|. */
+
+static GEN zetahurwitzinit(GEN s, long bitprec);
+static GEN zetafastdata(long q, GEN T, long bit);
+
 static GEN
-mycharinit(GEN C, GEN maxt, long prec)
+mycharinit(GEN C, GEN maxt, long num, long prec)
 {
   GEN L, LVC, CR, LE, LRO, LGA, LM;
-  long m, i, j, lC, lc, maxn = 0, mlim;
-  if (!C || gequal0(C)) return mkvecn(7, mkvec(mkvec(gen_1)), mkvec(gen_0), mkvec(gen_1), mkvec(gen_1), gen_0, maxt, stoi(prec));
+  long m, i, j, lC, lc, maxn = 0, mlim, bitprec = prec2nbits(prec);
+  if (!C || gequal0(C)) return mkvecn(8, mkvec(mkvec(gen_1)), mkvec(gen_0), mkvec(gen_1), mkvec(gen_1), gen_0, maxt, stoi(prec), stoi(num));
   if (!(lC = islistchars(C)))
   {
     CR = mylfuncreate(C, prec); lC = 3;
@@ -132,8 +136,18 @@ mycharinit(GEN C, GEN maxt, long prec)
   }
   if (maxt)
   {
-    long LD = LOWDEFAULTPREC;
-    maxn = itos(gceil(gsqrt(gdiv(gmulsg(m, maxt), Pi2n(1, LD)), LD))) + 2;
+    GEN Z;
+    long LD = LOWDEFAULTPREC, anum = labs(num);
+    switch(anum)
+    {
+      case 0: maxn = zetahurwitzinit(gmul(maxt, gen_I()), bitprec)[1]; break;
+      case 1: case 3: Z = zetafastdata(m, maxt, bitprec);
+        maxn = maxss(Z[3], Z[4]); break;
+      case 2: case 5: maxn = itos(gceil(gsqrt(gdiv(gmulsg(m, maxt), Pi2n(1, LD)), LD))); break;
+      case 4: pari_err(e_MISC, "no need to initialize character in lfun");
+      default: pari_err(e_MISC, "incorrect algorithm number");
+    }
+    maxn += 3;
   }
   mlim = maxn ? minss(m, maxn + 1) : m;
   for (i = 1; i < lC - 1; i++)
@@ -150,14 +164,14 @@ mycharinit(GEN C, GEN maxt, long prec)
     for (i = 1; i < lC - 1; i++) gel(tmp, i) = gmael(L, i, j);
     gel(LVC, j) = tmp;
   }
-  return mkvecn(7, LVC, LE, LRO, LGA, C, maxt, stoi(prec));
+  return mkvecn(8, LVC, LE, LRO, LGA, C, maxt, stoi(prec), stoi(num));
 }
 
 static int
 ischarinit(GEN VCALL)
 {
   long i;
-  if (typ(VCALL) != t_VEC || lg(VCALL) != 8) return 0;
+  if (typ(VCALL) != t_VEC || lg(VCALL) != 9) return 0;
   for (i = 1; i <= 4; i++) if (typ(gel(VCALL, i)) != t_VEC) return 0;
   return 1;
 }
@@ -204,6 +218,7 @@ static GEN get_gauss(GEN VCALL) { return gel(VCALL, 4); }
 static GEN get_char(GEN VCALL) { return gel(VCALL, 5); }
 static GEN get_maxt(GEN VCALL) { return gel(VCALL, 6); }
 static long get_prec(GEN VCALL) { return itos(gel(VCALL, 7)); }
+static long get_algo(GEN VCALL) { return itos(gel(VCALL, 8)); }
 
 static long
 get_modulus(GEN VC)
@@ -911,7 +926,7 @@ RiemannSiegelgen_i(GEN C, GEN VC, GEN s, long isscal, long bitprec)
       pari_err(e_MISC, "Riemann--Siegel too close to a singular value");
     NEWB -= lim * extmp; NEWB = (NEWB * bitprec) / BDEN;
     prec = nbits2prec(NEWB);
-    if (gprecision(VC)) VC = get_chivec(mycharinit(C, &junk, prec));
+    if (gprecision(VC)) VC = get_chivec(mycharinit(C, &junk, 2, prec));
     s = bitprecision0(s, NEWB); sig = real_i(s); t = imag_i(s);
     if (fl) { sigN = gsubsg(1, sig); sN = mkcomplex(sigN, t); }
     m2pi = mulsr(m, Pi2n(1, prec));
@@ -1168,7 +1183,8 @@ lfunlarge_char(GEN VCALL, GEN s, GEN algo, long bitprec)
   pari_sp av = avma;
   GEN sig, tau, z, CHI = get_char(VCALL);
   long funeq = 0, ts = typ(s);
-  long stau, flconj = 0, q, num = algonum(algo), isscal = 0;
+  long stau, flconj = 0, q, num = algonum(algo), isscal;
+  isscal = islistchars(CHI) ? 0 : 1;
   if (!is_real_t(ts) && ts != t_COMPLEX)
     pari_err(e_MISC, "Incorrect type in lfunlarge");
   sig = real_i(s); tau = imag_i(s);
@@ -1269,11 +1285,11 @@ lfungetchars(GEN pol, long sort)
 static int
 lfungettype(GEN CHI)
 {
-  GEN CHI2 = CHI && !gequal0(CHI) ? CHI : gen_1;
   long t;
+  if (!CHI || gequal0(CHI)) CHI = gen_1;
   if (ischarinit(CHI)) return 10;
-  if (islistchars(CHI2)) CHI2 = gel(CHI, 2);
-  t = ldata_get_type(lfuncreate(CHI2));
+  if (islistchars(CHI)) CHI = gel(CHI, 2);
+  t = ldata_get_type(lfuncreate(CHI));
   if (t == t_LFUN_ZETA || t == t_LFUN_KRONECKER || t == t_LFUN_CHIZ || t == t_LFUN_CHIGEN) return 0;
   return typ(CHI) == t_POL ? 1 : -1;
 }
@@ -2008,7 +2024,7 @@ lfunhardylarge_char_i(GEN CHI, GEN tau, GEN z, long bitprec)
   if (gsigne(tau) < 0)
   { tau = gneg(tau); CHI = myzncharconj(CHI); }
   prec = nbits2prec(bitprec + gexpo(tau) + 32); pi = mppi(prec);
-  VCALL = mycharinit(CHI, &junk, prec);
+  VCALL = mycharinit(CHI, &junk, 2, prec);
   s = mkcomplex(ghalf, tau);
   e = itos(gel(get_signat(VCALL), 1)); E = gmul2n(gsubsg(e, ghalf), -2);
   tmp1 = gmul(gmul2n(s, -1), glog(gdivsg(get_modulusall(VCALL), pi), prec));
@@ -2068,25 +2084,27 @@ lfunpolall(GEN pol, GEN s, long lam, GEN algo, long bit)
 /* Initialize chars for working up to height T. maxt = |T| + |sig|. */
 
 GEN
-lfunlargeinit(GEN C, GEN maxt, long prec)
+lfunlargeinit(GEN C, GEN maxt, GEN algo, long prec)
 {
+  pari_sp ltop = avma;
   GEN LCALL;
-  long ls, i;
+  long ls, i, num = algonum(algo);
   int t = lfungettype(C);
+  if (num == 4) return C;
   if (t < 0) pari_err(e_MISC, "incorrect argument in lfunlargeinit");
   if (t >= 10)
   {
     /* already an lfunlargeinit */
-    if (gcmp(get_maxt(C), maxt) >= 0 && get_prec(C) >= prec) return (C);
-    else return lfunlargeinit(get_char(C), maxt, prec);
+    if (gcmp(get_maxt(C), maxt) >= 0 && get_prec(C) >= prec && get_algo(C) == num) return (C);
+    else return lfunlargeinit(get_char(C), maxt, algo, prec);
     /* maxt or prec too small, need to redo init */
   }
-  if (!t) return mycharinit(C, maxt, prec);
+  if (!t) return gerepilecopy(ltop, mycharinit(C, maxt, num, prec + 1));
   /* Here t = 1, C is a pol */
   LCALL = lfungetchars(C, 1); ls = lg(LCALL);
   for (i = 1; i < ls; i++)
-    gel(LCALL, i) = mycharinit(gel(LCALL, i), maxt, prec);
-  return mkvecn(7, LCALL, mkvec(gen_0), mkvec(gen_0), mkvec(gen_0), C, maxt, stoi(prec));
+    gel(LCALL, i) = mycharinit(gel(LCALL, i), maxt, num, prec + 1);
+  return gerepilecopy(ltop, mkvecn(8, LCALL, mkvec(gen_0), mkvec(gen_0), mkvec(gen_0), C, maxt, stoi(prec), stoi(num)));
 }
 
 GEN
@@ -2098,7 +2116,7 @@ lfunlargeall(GEN CHI, GEN s, long lam, GEN algo, long bitprec)
   if (algonum(algo) == 4) return lfun1(CHI, s, lam, bitprec);
   prec = nbits2prec(bitprec);
   maxt = gadd(gabs(real_i(s), prec), gabs(imag_i(s), prec));
-  VCALL = lfunlargeinit(CHI, maxt, prec);
+  VCALL = lfunlargeinit(CHI, maxt, algo, prec);
   t = lfungettype(get_char(VCALL));
   if (!t) return lfuncharall(VCALL, s, lam, algo, bitprec);
   else if (t == 1) return lfunpolall(VCALL, s, lam, algo, bitprec);
