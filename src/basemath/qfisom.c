@@ -1155,18 +1155,27 @@ init_flags(struct qfcand *cand, GEN A, struct fingerprint *fp,
 }
 
 static GEN
-gen_group(struct group *G, GEN U)
+zm_neg(GEN x)
+{ pari_APPLY_same(zv_neg(gel(x,i))) }
+
+static GEN
+gen_group(struct group *G, GEN M, GEN U)
 {
-  GEN V, o = gen_1;
-  long i, j, n, dim = lg(G->ord)-1;
+  GEN M2 = vecvecsmall_sort_shallow(vecsmall_concat(M,zm_neg(M)));
+  GEN V, P, o = gen_1;
+  long i, j, m, n, dim = lg(G->ord)-1;
   for (i = 1; i <= dim; i++) o = muliu(o, G->ord[i]);
-  for (i = n = 1; i <= dim; i++) n += G->ng[i] - G->nsg[i];
-  V = cgetg(n, t_VEC);
+  for (i = m = 1; i <= dim; i++) m += G->ng[i] - G->nsg[i];
+  V = cgetg(m, t_VEC);
   for (i = n = 1; i <= dim; ++i)
     for (j=G->nsg[i]+1; j<=G->ng[i]; j++)
       gel(V,n++) = U ? zm_mul(gel(U,1), zm_mul(gmael(G->g,i,j), gel(U,2)))
                      : gmael(G->g,i,j);
-  return mkvec2(o, V);
+  P = cgetg(m, t_VEC);
+  for (i = n = 1; i <= dim; ++i)
+    for (j=G->nsg[i]+1; j<=G->ng[i]; j++)
+      gel(P,n++) = vecvecsmall_indexsort(zm_mul(gmael(G->g,i,j),M2));
+  return mkvec3(o, V, P);
 }
 
 static long
@@ -1270,7 +1279,7 @@ qfauto(GEN F, GEN flags)
   (void)init_qfisom(F, &fp, &cand, &qf, flags, &max, NULL);
   init_qfgroup(&G, &fp, &qf);
   autom(&G, &qf, &fp, &cand);
-  return gc_GEN(av, gen_group(&G, qf.U));
+  return gc_GEN(av, gen_group(&G, qf.V, qf.U));
 }
 
 static GEN
@@ -1296,7 +1305,7 @@ qfauto0(GEN x, GEN flags)
     if (!F) pari_err_TYPE("qfauto",x);
   }
   G = qfauto(F, flags);
-  return gc_GEN(av, mkvec2(gel(G,1), zmV_to_ZMV(gel(G,2))));
+  return gc_GEN(av, mkvec3(gel(G,1), zmV_to_ZMV(gel(G,2)), gel(G,3)));
 }
 /* computes the orbit of V.v[pt] under the generators G[0],...,G[nG-1] and
  * elements stabilizing V.v[pt], which are stored in H, returns the number of
@@ -1516,7 +1525,7 @@ qfautoexport(GEN G, long flag)
   pari_sp av = avma;
   long i, lgen,  c = 2;
   GEN gen, str, comma = strtoGENstr(", ");
-  if (typ(G)!=t_VEC || lg(G)!=3) pari_err_TYPE("qfautoexport", G);
+  if (typ(G)!=t_VEC || lg(G)!=4) pari_err_TYPE("qfautoexport", G);
   if (flag!=0 && flag!=1) pari_err_FLAG("qfautoexport");
   gen = gel(G,2); lgen = lg(gen)-1;
   str = cgetg(2+2*lgen,t_VEC);
