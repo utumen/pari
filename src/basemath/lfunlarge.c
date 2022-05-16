@@ -99,10 +99,10 @@ mylfuncreate(GEN C, long prec)
 }
 
 /* Given char or listchar C, give
-   [listvecan, listparities, listrootnos, listgaussums, C, maxt, prec],
-   with listvecan transposed so as to be callable directly,
-   If maxt is set, no vecan longer than maxn = sqrt(m*maxt/(2*Pi)),
-   maxt is assumed to be T+|sig|. */
+   [listvecan, listmoduli, listparities, listrootnos, listgaussums,
+   C, maxt, prec, algonum], with listvecan transposed so as to be callable
+   directly. If maxt is set, no vecan longer than maxn depending on the
+   algorithm used. maxt is assumed to be T+|sig|. */
 
 static GEN zetahurwitzinit(GEN s, long bitprec);
 static GEN zetafastdata(long q, GEN T, long bit);
@@ -112,7 +112,7 @@ mycharinit(GEN C, GEN maxt, long num, long prec)
 {
   GEN L, LVC, CR, LE, LRO, LGA, LM;
   long m, i, j, lC, lc, maxn = 0, mlim, bitprec = prec2nbits(prec);
-  if (!C || gequal0(C)) return mkvecn(8, mkvec(mkvec(gen_1)), mkvec(gen_0), mkvec(gen_1), mkvec(gen_1), gen_0, maxt, stoi(prec), stoi(num));
+  if (!C || gequal0(C)) return mkvecn(9, mkvec(gen_1), mkvec(gen_1), mkvec(gen_0), mkvec(gen_1), mkvec(gen_1), gen_0, maxt, stoi(prec), stoi(num));
   if (!(lC = islistchars(C)))
   {
     CR = mylfuncreate(C, prec); lC = 3;
@@ -157,22 +157,26 @@ mycharinit(GEN C, GEN maxt, long num, long prec)
       gel(tmp, mlim) = gequal1(gel(LM, i)) ? gen_1 : gen_0;
     gel(L, i) = tmp;
   }
-  LVC = cgetg(mlim + 1, t_VEC);
-  for (j = 1; j <= mlim; j++)
+  if (lC == 3) LVC = gel(L, 1);
+  else
   {
-    GEN tmp = cgetg(lC - 1, t_VEC);
-    for (i = 1; i < lC - 1; i++) gel(tmp, i) = gmael(L, i, j);
-    gel(LVC, j) = tmp;
+    LVC = cgetg(mlim + 1, t_VEC);
+    for (j = 1; j <= mlim; j++)
+    {
+      GEN tmp = cgetg(lC - 1, t_VEC);
+      for (i = 1; i < lC - 1; i++) gel(tmp, i) = gmael(L, i, j);
+      gel(LVC, j) = tmp;
+    }
   }
-  return mkvecn(8, LVC, LE, LRO, LGA, C, maxt, stoi(prec), stoi(num));
+  return mkvecn(9, LVC, LM, LE, LRO, LGA, C, maxt, stoi(prec), stoi(num));
 }
 
 static int
 ischarinit(GEN VCALL)
 {
   long i;
-  if (typ(VCALL) != t_VEC || lg(VCALL) != 9) return 0;
-  for (i = 1; i <= 4; i++) if (typ(gel(VCALL, i)) != t_VEC) return 0;
+  if (typ(VCALL) != t_VEC || lg(VCALL) != 10) return 0;
+  for (i = 1; i <= 5; i++) if (typ(gel(VCALL, i)) != t_VEC) return 0;
   return 1;
 }
 
@@ -223,12 +227,10 @@ static long get_algo(GEN VCALL) { return itos(gel(VCALL, 8)); }
 static long
 get_modulus(GEN VC)
 {
+  if (ischarinit(VC)) VC = get_char(VC);
   if (islistchars(VC)) VC = gel(VC, 2);
   return lg(VC) - 1;
 }
-
-static long
-get_modulusall(GEN VCALL) { return get_modulus(gel(VCALL, 1)); }
 
 static GEN
 gnegvec(GEN V1, GEN V2)
@@ -1243,7 +1245,7 @@ static GEN
 lfungetchars(GEN pol, long sort)
 {
   GEN LC0, LC, LCALL, LS;
-  GEN bnfy, condall, bnr, sentinel = mkvec(mkoo());
+  GEN bnfy, condall, bnr, sentinel = mkoo();
   long i, lc, ls;
   if (gequal0(pol) || poldegree(pol, -1) == 1) return mkvec(mkvec(gen_0));
   bnfy = Buchall(pol_x(1), 0, LOWDEFAULTPREC);
@@ -2027,7 +2029,7 @@ lfunhardylarge_char_i(GEN CHI, GEN tau, GEN z, long bitprec)
   VCALL = mycharinit(CHI, &junk, 2, prec);
   s = mkcomplex(ghalf, tau);
   e = itos(gel(get_signat(VCALL), 1)); E = gmul2n(gsubsg(e, ghalf), -2);
-  tmp1 = gmul(gmul2n(s, -1), glog(gdivsg(get_modulusall(VCALL), pi), prec));
+  tmp1 = gmul(gmul2n(s, -1), glog(gdivsg(get_modulus(VCALL), pi), prec));
   tmp1 = gadd(tmp1, glngamma(gmul2n(gaddsg(e, s), -1), prec));
   tmp0 = gmul(gmul2n(tau, -1), gatan(gmul2n(tau, 1), prec));
   tmp0 = gexp(gsub(gadd(tmp0, real_i(tmp1)), gmul(E, glog(gnorm(s), prec))), prec);
