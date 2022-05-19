@@ -106,8 +106,8 @@ Doc: Zeros in given range of $L$-function of primitive character \kbd{CHI}.
 Function: _hurwitzS2_worker
 Section: transcendental
 C-Name: _hurwitzS2_worker
-Prototype: GGGG
-Help: _hurwitzS2_worker(gr, s, Nkprec, VC): auxiliary.
+Prototype: GGGGG
+Help: _hurwitzS2_worker(gr, s, Nkprec, VC, gF): auxiliary.
 Doc: auxiliary
 
 Function: _MVE_worker
