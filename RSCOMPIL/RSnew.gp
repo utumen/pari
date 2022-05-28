@@ -1,0 +1,13 @@
+ph(t)=t-1-log(t);
+par(t)=my(B=getlocalbitprec());I*t+if(exponent(t)>-B/4,t*cotan(t),1-t^2/3-t^4/45);
+sq(s,t)=sqrt(Pi*s*t/(2*I));
+M(s)=floor(real(sqrt(s/(2*Pi*I))));
+f(s)=exp(s/2)*(2*Pi*I/s)^(s/2);
+igr(s,t)=exp(s/2*ph(t))/t*sq(s,t)/sin(sq(s,t));
+di(t)=my(B=getlocalbitprec(),c);I+if(exponent(t)>-B/3,c=cotan(t);c-t*(1+c*c),-2/3*t-4/45*t^3);
+igr2(s,t)=igr(s,par(t))*di(t);
+J(s)=intnum(t=-0.2,0,igr2(s,t),8)+intnum(t=0,0.2,igr2(s,t),8);
+q(s)=sum(n=1,M(s),n^(-s))-f(s)/(4*I*Pi)*J(s);
+g(s)=Pi^(-s/2)*gamma(s/2);
+ch(s)=g(1-s)/g(s);
+Z(s)=q(s)+ch(s)*conj(q(1-conj(s)));
