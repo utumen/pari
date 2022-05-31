@@ -4139,34 +4139,6 @@ PtIsOnSuperellCurve(GEN f, ulong m, GEN P)
 }
 
 long
-PtIsOnHyperellCurve(GEN F, GEN P)
-{
-  pari_sp av = avma;
-  GEN x,y,y2,f,h,fx;
-  long res;
-
-  x = gel(P,1);
-  y = gel(P,2);
-  if(typ(F)==t_VEC)
-  {
-    f = gel(F,1);
-    h = gel(F,2);
-    y2 = poleval(h,x);
-    y2 = gadd(y2,y);
-    y2 = gmul(y2,y);
-    fx = poleval(f,x);
-  }
-  else
-  {
-    y2 = gsqr(y);
-    fx = poleval(F,x);
-  }
-  res = gequal(y2,fx);
-  avma = av;
-  return res;
-}
-
-long
 PtIsOnPlaneCurve(GEN F, GEN P)
 {
   pari_sp av = avma;
@@ -4222,12 +4194,12 @@ HyperRRdata(GEN f, GEN P12)
   if(P12)
   {
     P1 = gel(P12,1);
-    if(PtIsOnHyperellCurve(f,P1)!=1)
+    if(hyperellisoncurve(f,P1)!=1)
       pari_err(e_MISC,"the point %Ps is not on the hyperelliptic curve defined by %Ps",P1,f);
     x1 = gel(P1,1);
     y1 = gel(P1,2);
     P2 = gel(P12,2);
-    if(PtIsOnHyperellCurve(f,P2)!=1)
+    if(hyperellisoncurve(f,P2)!=1)
       pari_err(e_MISC,"the point %Ps is not on the hyperelliptic curve defined by %Ps",P2,f);
     x2 = gel(P2,1);
     y2 = gel(P2,2);
