@@ -28,6 +28,7 @@ verify_character_is_primitive(chi)=
 }
 
 series_h0(n0:small,s,chi)=if(n0==0,return(0));if(#chi==1,dirpowerssum(n0,-s),dirpowerssum(n0,-s,k->xchar(chi,k)));
+
 series_residues_h0(sel,s,chi)=
 { my(n0:small=(sel.n0):small,num_of_poles:small=(sel.np):small,val=0.);
   for(k:small=-num_of_poles+1,num_of_poles+1,
@@ -54,7 +55,7 @@ setlin_grid_exp(step,m:small)=
 
 set_m_and_h_values(al,md)=
 { my(q=1.2*asinh(sqrt(getlocalbitprec()/Pi/2*md*log(2))/al));
-  my(B=getlocalbitprec():small,h=Pi^2/(4*B*log(2)),m=2*floor(q/h):small+1);
+  my(B=getlocalbitprec():small,h=Pi^2/(2*B*log(2)),m=2*floor(q/h):small+1);
   [m,2*q/(m-1)]; }
 
 init(s,chi,al=0,num_of_poles=1)=
