@@ -46,7 +46,7 @@ Doc: Factors $n$-th cyclotomic polynomial $\Phi_n(x)$ mod $p$,
  ? z1=lift(factormod(polcyclo(12345),11311));
  time = 32,498 ms.
  ? z2=factcyclo(12345,11311);
- time = 113 ms.
+ time = 47 ms.
  ? factorback(z1[,1])-factorback(z2)
  %4 = 0
  @eprog

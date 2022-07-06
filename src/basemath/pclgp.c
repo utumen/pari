@@ -665,9 +665,9 @@ static GEN
 FpX_one_cyclo(long n, GEN p)
 {
   if(lgefint(p)==3)
-      return Flx_to_ZX(gel(Flx_factcyclo(n, p[2], 1, 0), 1));
+      return Flx_to_ZX(gel(Flx_factcyclo(n, p[2], 1), 1));
   else
-      return gel(FpX_factcyclo(n, p, 1, 0), 1);
+      return gel(FpX_factcyclo(n, p, 1), 1);
 }
 
 static void
@@ -2347,7 +2347,7 @@ chk_el_real_factor(GEN K, long p, long d_pow, long el, long j0, long flag)
   coset = get_coset(H, h, f, el);
   if (DEBUGLEVEL >= 6)
   {timer_start(&ti);err_printf("factoring polyclo(d) (mod %ld)\n",f, el);}
-  pols = Flx_factcyclo(f, el, 0, 0);
+  pols = Flx_factcyclo(f, el, 0);
   if (DEBUGLEVEL >= 6) timer_printf(&ti,"Flx_factcyclo(%lu,%lu)",f,el);
   n_coset = lg(coset)-1;
   n_g = lg(pols)-1;
