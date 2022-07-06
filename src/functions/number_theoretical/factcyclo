@@ -1,8 +1,8 @@
 Function: factcyclo
 Section: number_theoretical
 C-Name: factcyclo
-Prototype: LGD0,L,DnD0,L,
-Help: factcyclo(n, p, {m=0}, {v='x}, {flag=0}): factor n-th cyclotomic polynomial mod p.
+Prototype: LGD0,L,Dn
+Help: factcyclo(n, p, {m=0}, {v='x}): factor n-th cyclotomic polynomial mod p.
 Doc: Factors $n$-th cyclotomic polynomial $\Phi_n(x)$ mod $p$,
  where $p$ is an odd prime number not dividng $n$.
  Faster than \kbd{factormod(polcyclo(n), p)}.
@@ -10,7 +10,6 @@ Doc: Factors $n$-th cyclotomic polynomial $\Phi_n(x)$ mod $p$,
  If $m\ne 1$, then gives all irreducible factors.
  Note that repeated calls of this function may return different results
  because it uses a function returning random values.
- \fl~is used by a developer and should be ignored by casual users.
  Algorithms used are as follows.
 
  Let $F=\Q(\zeta_n)$. Let $K$ be the splitting field of $p$ in $F$ and $e$ the
