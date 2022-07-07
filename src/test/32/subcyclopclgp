@@ -47,7 +47,7 @@
   ***                 ^-------------------------
   *** subcyclopclgp: elements not coprime in subcyclopclgp:
     7
-    0
+    7
   ***   at top-level: subcyclopclgp(2,7,[1])
   ***                 ^----------------------
   *** subcyclopclgp: domain error in subcyclopclgp: p = 2

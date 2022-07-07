@@ -250,9 +250,13 @@ gausspol(GEN T, GEN H, GEN N, GEN p, ulong d, ulong f, ulong g)
 {
   pari_sp av = avma;
   long n = N[1], el0 = N[2];
+  /*
   GEN F, G1, G2, M1, M2, G, d0, d1, dT = absi(RgX_disc(T)), Data;
+  */
+  GEN F, G1, G2, M1, M2, G, d0, d1, dT, Data;
   ulong el, n_el, start, second;
   pari_timer ti;
+  dT = absi(RgX_disc(T));
 
   if(Z_lval(dT, el0)&1)
   {
@@ -1110,7 +1114,7 @@ newton_general_new_pre3(GEN Data)
   long n = mael(Data, 5, 1), d = mael(Data, 5, 2), f = mael(Data, 5, 3);
   long pmodn = umodiu(p, n);
   long k, n_t, n_T, mitk, miTk, r, s = 0, u = 1;
-  GEN vT, kt, kT, H, i_t, T = NULL, d0d1, Data2, Data3, Rs, Rrs, kTdiv;
+  GEN vT, kt, kT, H, i_t, T, d0d1, Data2, Data3, Rs, Rrs, kTdiv;
   GEN pr, pu, prs;
   pari_timer ti;
 
@@ -1426,7 +1430,7 @@ FpX_factcyclo_newton_power(GEN N, GEN p, ulong m)
 {
   pari_sp av = avma;
   long n = N[1], el = N[2], phin = N[4], g = N[5];
-  GEN Rs, H, T = NULL, F = NULL, Data, pr, prs, pu;
+  GEN Rs, H, T, F, Data, pr, prs, pu;
   long pmodn = umodiu(p, n), pmodel = umodiu(p, el);
   long d = Fl_order(pmodel, el-1, el), nf = phin/d;
   long r, s = 0, u = 1;
@@ -1435,6 +1439,7 @@ FpX_factcyclo_newton_power(GEN N, GEN p, ulong m)
   if(m!=1) m = nf;
   for(pu=p;cmpiu(pu,d)<=0;u++) pu = mulii(pu,p);  /* d<p^u, pu=p^u */
   H = Fl_powers(pmodn, d, n);
+  T = galoissubcyclo(utoi(n), utoi(pmodn), 0, 0);
   F = gausspol(T, H, N, p, d, nf, g);
   r = RgX_den_pval(F, p);
   if (DEBUGLEVEL >= 6) timer_start(&ti);
@@ -1976,7 +1981,7 @@ Flx_factcyclo_newton_power(GEN N, ulong p, ulong m)
 {
   pari_sp av = avma;
   long n = N[1], el = N[2], phin = N[4], g = N[5];
-  GEN Rs, H, T = NULL, F = NULL, Data, pr, prs, pu, p0 = utoi(p);
+  GEN Rs, H, T, F, Data, pr, prs, pu, p0 = utoi(p);
   long pmodn = p%n, pmodel = p%el;
   long d = Fl_order(pmodel, el-1, el), nf = phin/d;
   long r, s = 0, u = 1;
@@ -1989,6 +1994,7 @@ Flx_factcyclo_newton_power(GEN N, ulong p, ulong m)
   if(m!=1) m = nf;
   for(pu=p0;cmpiu(pu,d)<=0;u++) pu = muliu(pu,p);  /* d<p^u, pu=p^u */
   H = Fl_powers(pmodn, d, n);
+  T = galoissubcyclo(utoi(n), utoi(pmodn), 0, 0);
   F = gausspol(T, H, N, p0, d, nf, g);
   r = RgX_den_pval(F, p0);
   if (DEBUGLEVEL >= 6) timer_start(&ti);
