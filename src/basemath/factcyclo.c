@@ -250,13 +250,9 @@ gausspol(GEN T, GEN H, GEN N, GEN p, ulong d, ulong f, ulong g)
 {
   pari_sp av = avma;
   long n = N[1], el0 = N[2];
-  /*
   GEN F, G1, G2, M1, M2, G, d0, d1, dT = absi(RgX_disc(T)), Data;
-  */
-  GEN F, G1, G2, M1, M2, G, d0, d1, dT, Data;
   ulong el, n_el, start, second;
   pari_timer ti;
-  dT = absi(RgX_disc(T));
 
   if(Z_lval(dT, el0)&1)
   {
