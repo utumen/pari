@@ -2545,9 +2545,28 @@ Flv_invVandermonde(GEN L, ulong den, ulong p)
 GEN
 Flxq_mul(GEN x,GEN y,GEN T,ulong p) { return Flx_rem(Flx_mul(x,y,p),T,p); }
 
+GEN
+Flxq_sqr_4(GEN P, GEN T, ulong p)
+{
+  ulong pi = get_Fl_red(p);
+  long d = degpol(P);
+  ulong t0 = uel(T,2), t1 = uel(T,3), t2 = uel(T,4), t3 = uel(T,5);
+  ulong t32 = Fl_sqr_pre(t3,p,pi), t33 = Fl_mul_pre(t3,t32,p,pi);
+  ulong p0 = d>=0 ? uel(P,2): 0, p1 = d>=1 ?uel(P,3): 0, p2 = d>=2 ? uel(P,4) :0, p3 = d>=3 ? uel(P,5): 0;
+  ulong p22 = Fl_sqr_pre(p2,p,pi), p2d = Fl_double(p2, p), p3d = Fl_double(p3, p);
+  ulong u6 = Fl_sqr_pre(p3, p,pi);
+  ulong u5 = Fl_mul_pre(p3d, p2, p,pi);
+  ulong u4 = Fl_add(Fl_mul_pre(p3d, p1, p, pi), p22, p);
+  ulong s3 = Fl_add(Fl_mul_pre(Fl_neg(u6, p), t1, p, pi), Fl_add(Fl_mul_pre(Fl_sub(Fl_mul_pre(Fl_double(u6, p), t3, p, pi), u5, p), t2, p,pi), Fl_add(Fl_sub(Fl_add(Fl_mul_pre(Fl_neg(u6, p), t33, p, pi), Fl_mul_pre(u5, t32, p, pi), p), Fl_mul_pre(u4, t3, p, pi), p), Fl_add(Fl_mul_pre(p3d, p0, p, pi), Fl_mul_pre(p2d, p1, p, pi), p), p), p), p);
+  ulong s2 = Fl_add(Fl_mul_pre(Fl_neg(u6, p), t0, p, pi), Fl_add(Fl_mul_pre(Fl_sub(Fl_mul_pre(u6, t3, p, pi), u5, p), t1, p, pi), Fl_add(Fl_add(Fl_mul_pre(u6, Fl_sqr_pre(t2, p, pi), p, pi), Fl_mul_pre(Fl_sub(Fl_add(Fl_mul_pre(Fl_neg(u6, p), t32, p, pi), Fl_mul_pre(u5, t3, p, pi), p), u4, p), t2, p, pi), p), Fl_add(Fl_mul_pre(p2d, p0, p, pi), Fl_sqr_pre(p1, p, pi), p), p), p), p);
+  ulong s1 = Fl_add(Fl_mul_pre(Fl_sub(Fl_mul_pre(u6, t3, p, pi), u5, p), t0, p, pi), Fl_add(Fl_mul_pre(Fl_add(Fl_mul_pre(u6, t2, p, pi), Fl_sub(Fl_add(Fl_mul_pre(Fl_neg(u6, p), t32, p, pi), Fl_mul_pre(u5, t3, p, pi), p), u4, p), p), t1, p, pi), Fl_mul_pre(Fl_double(p1, p), p0, p, pi), p), p);
+  ulong s0 = Fl_add(Fl_mul_pre(Fl_add(Fl_mul_pre(u6, t2, p, pi), Fl_sub(Fl_add(Fl_mul_pre(Fl_neg(u6, p), t32, p, pi), Fl_mul_pre(u5, t3, p, pi), p), u4, p), p), t0, p, pi), Fl_sqr_pre(p0, p, pi), p);
+  return Flx_renormalize(mkvecsmall5(T[1],s0,s1,s2,s3), 6);
+}
+
 /* Square of y in Z/pZ[X]/(T), as t_VECSMALL. */
 GEN
-Flxq_sqr(GEN x,GEN T,ulong p) { return Flx_rem(Flx_sqr(x,p),T,p); }
+Flxq_sqr(GEN x,GEN T,ulong p) { /*if (degpol(T)==4 && T[6]==1) return Flxq_sqr_4(x,T,p); */ return Flx_rem(Flx_sqr(x,p),T,p); }
 
 static GEN
 _Flxq_red(void *E, GEN x)
