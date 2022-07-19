@@ -16,7 +16,7 @@ GEN ZqXn_setprec(GEN A, ulong h2, long vT)
   setsigne(B,signe(A));
   setvarn(B,varn(A));
   for(i=0;i<h2;i++)
-    gel(B,i) = i<h1 ? gcopy(gel(A,i)) : pol_0(vT);
+    gel(B,i+2) = i<h1 ? gcopy(gel(A,i+2)) : pol_0(vT);
   return B;
 }
 
@@ -139,7 +139,7 @@ GEN ZqXnM_mul(GEN A, GEN B, GEN T, GEN pe)
   pari_sp av = avma;
   long m,n,r,s,i,j,k;
   GEN C,c;
-  
+
   RgM_dimensions(A,&m,&r);
   RgM_dimensions(B,&s,&n);
   if(r!=s) pari_err(e_DIM,"Inconsistent dimensions in ZqXnM_mul");
