@@ -5,6 +5,45 @@
 
 /* Arithmetic in Zq[t]/(p^e,t^h), Zq=Zp[a]/T(a) TODO optimise!!! */
 
+GEN ZqXn_0(ulong h, long vt, long va)
+{
+  GEN A,Fq0;
+  ulong i;
+  A = cgetg(h+2,t_POL);
+  A[1] = 0;
+  setsigne(A,0);
+  setvarn(A,vt);
+  Fq0 = pol_0(va);
+  for(i=0;i<h;i++)
+    gel(A,i+2) = Fq0;
+  return A;
+}
+
+GEN ZqXn_from_Zq(GEN x, ulong h, long vt, long va)
+{
+  GEN A,Fq0;
+  ulong i;
+  A = cgetg(h+2,t_POL);
+  A[1] = 0;
+  setsigne(A,0);
+  setvarn(A,vt);
+  gel(A,2) = gcopy(x);
+  Fq0 = pol_0(va);
+  for(i=1;i<h;i++)
+    gel(A,i+2) = Fq0;
+  return A;
+}
+
+GEN ZqXn_scalar(GEN x, ulong h, long vt, long va)
+{
+  return ZqXn_from_Zq(scalarpol(x,va),h,vt,va);
+}
+
+GEN ZqXn_1(ulong h, long vt, long va)
+{
+  return ZqXn_from_Zq(pol_1(va),h,vt,va);
+}
+
 GEN ZqXn_setprec(GEN A, ulong h2, long vT)
 {
   ulong m1,h1,i;
@@ -126,7 +165,7 @@ GEN ZqXn_inv(GEN A, GEN T, GEN pe, GEN p, long e)
   return gerepilecopy(av,B);
 }
 
-GEN ZpXn_div(GEN A, GEN B, GEN T, GEN pe, GEN p, long e)
+GEN ZqXn_div(GEN A, GEN B, GEN T, GEN pe, GEN p, long e)
 {
   // TODO can do better
   return ZqXn_mul(A,ZqXn_inv(B,T,pe,p,e),T,pe);
@@ -142,7 +181,7 @@ GEN ZqXnM_mul(GEN A, GEN B, GEN T, GEN pe)
 
   RgM_dimensions(A,&m,&r);
   RgM_dimensions(B,&s,&n);
-  if(r!=s) pari_err(e_DIM,"Inconsistent dimensions in ZqXnM_mul");
+  if(r!=s) pari_err(e_DIM,"ZqXnM_mul");
   C = cgetg(n+1,t_MAT);
   for(j=1;j<=n;j++)
   {
@@ -151,9 +190,11 @@ GEN ZqXnM_mul(GEN A, GEN B, GEN T, GEN pe)
     {
       c = ZqXn_mul(gcoeff(A,i,1),gcoeff(B,1,j),T,pe);
       for(k=2;k<=r;k++)
-        c = ZqXn_add(c,ZqXn_mul(gcoeff(A,i,k),gcoeff(B,k,i),T,pe));
+        c = ZqXn_add(c,ZqXn_mul(gcoeff(A,i,k),gcoeff(B,k,j),T,pe));
       s = lg(c);
-      for(k=2;k<s;k++) gel(c,k) = FpX_red(gel(c,k),pe);
+      for(k=2;k<s;k++)
+        gel(c,k) = FpX_red(gel(c,k),pe);
+      gcoeff(C,i,j) = c;
     }
   }
   return gerepilecopy(av,C);
