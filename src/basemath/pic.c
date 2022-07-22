@@ -363,7 +363,7 @@ VecSmallCompl(GEN v, ulong n)
 }
 
 GEN
-matkerpadic(GEN A, GEN T, GEN pe, GEN p, long e)
+ZqM_ker(GEN A, GEN T, GEN pe, GEN p, long e)
 { /* Assumes good red, i.e. the rank does not decrease mod p */
   pari_sp av = avma, av1;
   GEN IJ,I,J,J1,P,A1,A2,B,K;
@@ -410,7 +410,7 @@ matkerpadic(GEN A, GEN T, GEN pe, GEN p, long e)
 }
 
 GEN
-mateqnpadic(GEN A, GEN T, GEN pe, GEN p, long e)
+ZqM_eqn(GEN A, GEN T, GEN pe, GEN p, long e)
 { /* Assumes good red, i.e. the rank does not decrease mod p */
   pari_sp av = avma, av1;
   GEN IJ,I,J,I1,P,A1,A2,B,E;
@@ -971,7 +971,7 @@ DivSub(GEN WA, GEN WB, GEN KV, ulong d, GEN T, GEN p, long e, GEN pe, ulong nIGS
   GEN KB,K,s,res;
   nZ = lg(KV);
   nV = lg(gel(KV,1))-1;
-  KB = mateqnpadic(WB,T,pe,p,e);
+  KB = ZqM_eqn(WB,T,pe,p,e);
   nB = lg(gel(KB,1))-1;
   /* Prepare a mat K of size a v stack of KV + nIGS copies of KB */
   /* and copy KV at the top */
@@ -996,7 +996,7 @@ DivSub(GEN WA, GEN WB, GEN KV, ulong d, GEN T, GEN p, long e, GEN pe, ulong nIGS
           gcoeff(K,nV+(n-1)*nB+E,P) = Fq_mul(gel(s,P),gcoeff(KB,E,P),T,pe);
       }
     }
-    res = matkerpadic(K,T,pe,p,e);
+    res = ZqM_ker(K,T,pe,p,e);
     r = lg(res)-1;
     if(r==d) return gerepileupto(av,res);
     if(DEBUGLEVEL>=4) err_printf("divsub(%lu/%lu)",r,d);
@@ -1012,7 +1012,7 @@ DivSub_dimval(GEN WA, GEN WB, long dim, GEN KV, GEN T, GEN p, long e, GEN pe)
   GEN KB,K,L;
   nZ = lg(KV);
   nV = lg(gel(KV,1))-1;
-  KB = mateqnpadic(WB,T,pe,p,e);
+  KB = ZqM_eqn(WB,T,pe,p,e);
   nB = lg(gel(KB,1))-1;
   nA = lg(WA)-1;
 
@@ -1035,7 +1035,7 @@ DivSub_dimval(GEN WA, GEN WB, long dim, GEN KV, GEN T, GEN p, long e, GEN pe)
         gcoeff(K,nV+(n-1)*nB+E,P) = Fq_mul(gcoeff(WA,P,n),gcoeff(KB,E,P),T,pe);
     }
   }
-  L = matkerpadic(K,T,pe,p,e);
+  L = ZqM_ker(K,T,pe,p,e);
   /* Is L even of the right dim mop p ? */
   if(lg(L)-1 != dim)
   {
@@ -1170,7 +1170,7 @@ PicRand(GEN J, GEN randseed)
     for(i=1;i<=nS;i++)
       gcoeff(K,i,j) = gcoeff(V,S[i],j);
   }
-  K = matkerpadic(K,T,pe,p,e);
+  K = ZqM_ker(K,T,pe,p,e);
   K = FqM_mul(V,K,T,pe);
   return gerepileupto(av,K);
 }
@@ -1664,7 +1664,7 @@ PicChart(GEN J, GEN W, ulong P0, GEN P1) /* /!\ Not Galois-equivariant ! */
     for(P=1;P<=n1;P++) gel(col,P) = gcoeff(W,P+P0,j);
     gel(K,j) = col;
   }
-  K = matkerpadic(K,T,pe,p,e);
+  K = ZqM_ker(K,T,pe,p,e);
   if(lg(K)!=2)
   {
     pari_printf("Genericity 1 failed in PicChart\n");
@@ -2258,7 +2258,7 @@ PicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, GEN AT, long 
   if(DEBUGLEVEL>=2) printf("picinit: Computing equation matrices\n");
   KV = cgetg(4,t_VEC);
   E = stoi(e);
-  worker = strtofunction("_mateqnpadic");
+  worker = strtofunction("_ZqM_eqn");
   mt_queue_start_lim(&pt,worker,3);
   for(k=1;k<=3||pending;k++)
   {
@@ -2439,7 +2439,7 @@ JacLift(GEN J, ulong e2)
   gel(params,3) = pe2;
   gel(params,4) = p;
   gel(params,5) = E2;
-  worker = strtofunction("_mateqnpadic");
+  worker = strtofunction("_ZqM_eqn");
   mt_queue_start_lim(&pt,worker,3);
   for(k=1;k<=3||pending;k++)
   {
@@ -2832,7 +2832,7 @@ PicLiftTors(GEN J, GEN W, GEN l, long eini, long multiple_allowed)
   }
   efin2 = efin/2; /* Upper bound for e21 for all iterations */
   pefin2 = powis(p,efin2);
-  U0 = matkerpadic(Vs,T,pefin2,p,efin2); /* # = nV-nW = d0 */
+  U0 = ZqM_ker(Vs,T,pefin2,p,efin2); /* # = nV-nW = d0 */
   V0 = cgetg(d0+1,t_VEC);
   for(i=1;i<=d0;i++) gel(V0,i) = DivMul(FqM_FqC_mul(V,gel(U0,i),T,pefin2),V,T,pefin2); /* s*V for s in subspace of V whose rows in sW are 0 */
   /* TODO parallel? */
@@ -2911,7 +2911,7 @@ PicLiftTors(GEN J, GEN W, GEN l, long eini, long multiple_allowed)
     mt_queue_end(&pt);
     gel(K,nGW*d0+1) = mat2col(rho);
     /* Find a random solution to the inhomogeneous system */
-    KM = matkerpadic(K,T,pe21,p,e21);
+    KM = ZqM_ker(K,T,pe21,p,e21);
     KM = gerepileupto(avrho,KM);
     if(DEBUGLEVEL>=3||(lg(KM)==1)) printf("picliftors: dim ker lift: %ld\n",lg(KM)-1);
     if(cmpii(pe21,powiu(l,g+1))<=0)
@@ -3014,7 +3014,7 @@ PicLiftTors(GEN J, GEN W, GEN l, long eini, long multiple_allowed)
           av3 = av2;
           continue; /* Try again with this new chart */
         }
-        Ktors = matkerpadic(Clifts,T,pe21,p,e21); /* Find comb with coord = 0 */
+        Ktors = ZqM_ker(Clifts,T,pe21,p,e21); /* Find comb with coord = 0 */
         n = lg(Ktors)-1;
         if(n!=1)
         { /* l-tors is etale, so this can only happen if Chart is not diffeo - > change chart */
@@ -3722,7 +3722,7 @@ PicNorm(GEN J, GEN F1, GEN F2, GEN WE, ulong n)
       gcoeff(M,i,j) = Fq_mul(gcoeff(S,i,j),gel(F1,i),T,pe);
   }
   for(j=1;j<=nVn2;j++) gel(M,nS+j) = gel(SS,j);
-  M1 = detratio(matkerpadic(M,T,pe,p,e),T,p,e,pe);
+  M1 = detratio(ZqM_ker(M,T,pe,p,e),T,p,e,pe);
   if(ZX_is0mod(M1,p))
   {
     if(DEBUGLEVEL>=3) err_printf("PicNorm: F1 has zeros on D, giving up\n");
@@ -3735,7 +3735,7 @@ PicNorm(GEN J, GEN F1, GEN F2, GEN WE, ulong n)
     for(i=1;i<=nZ;i++)
       gcoeff(M,i,j) = Fq_mul(gcoeff(S,i,j),gel(F2,i),T,pe);
   }
-  M2 = detratio(matkerpadic(M,T,pe,p,e),T,p,e,pe);
+  M2 = detratio(ZqM_ker(M,T,pe,p,e),T,p,e,pe);
   if(ZX_is0mod(M2,p))
   {
     if(DEBUGLEVEL>=3) err_printf("PicNorm: F2 has zeros on D, giving up\n");

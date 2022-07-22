@@ -19,29 +19,31 @@ GEN ZqXn_0(ulong h, long vt, long va)
   return A;
 }
 
-GEN ZqXn_from_Zq(GEN x, ulong h, long vt, long va)
+GEN ZqXn_from_Zq(GEN x, ulong h, long vt)
 {
   GEN A,Fq0;
   ulong i;
+  long va = varn(x);
   A = cgetg(h+2,t_POL);
   A[1] = 0;
   setsigne(A,0);
   setvarn(A,vt);
   gel(A,2) = gcopy(x);
+  if(h==1) return A;
   Fq0 = pol_0(va);
   for(i=1;i<h;i++)
     gel(A,i+2) = Fq0;
   return A;
 }
 
-GEN ZqXn_scalar(GEN x, ulong h, long vt, long va)
+GEN ZqXn_from_Z(GEN x, ulong h, long vt, long va)
 {
-  return ZqXn_from_Zq(scalarpol(x,va),h,vt,va);
+  return ZqXn_from_Zq(scalarpol(x,va),h,vt);
 }
 
 GEN ZqXn_1(ulong h, long vt, long va)
 {
-  return ZqXn_from_Zq(pol_1(va),h,vt,va);
+  return ZqXn_from_Zq(pol_1(va),h,vt);
 }
 
 GEN ZqXn_setprec(GEN A, ulong h2, long vT)
@@ -61,11 +63,11 @@ GEN ZqXn_setprec(GEN A, ulong h2, long vT)
 
 GEN ZqXn_red_shallow(GEN A, GEN T, GEN pe)
 {
-	ulong m,i;
-	m = lg(A);
-	for(i=2;i<m;i++)
-		gel(A,i) = T ? Fq_red(gel(A,i),T,pe) : FpX_red(gel(A,i),pe);
-	return A;
+  ulong m,i;
+  m = lg(A);
+  for(i=2;i<m;i++)
+    gel(A,i) = T ? Fq_red(gel(A,i),T,pe) : FpX_red(gel(A,i),pe);
+  return A;
 }
 
 GEN ZqXn_red(GEN A, GEN T, GEN pe)
@@ -84,16 +86,16 @@ GEN ZqXn_red(GEN A, GEN T, GEN pe)
 
 GEN ZqXn_negred(GEN A, GEN pe)
 {
-	GEN B;
-	ulong m,i;
-	m = lg(A);
-	B = cgetg(m,t_POL);
+  GEN B;
+  ulong m,i;
+  m = lg(A);
+  B = cgetg(m,t_POL);
   B[1] = 0;
   setsigne(B,signe(A));
   setvarn(B,varn(A));
-	for(i=2;i<m;i++)
-		gel(B,i) = FpX_neg(gel(A,i),pe);
-	return B;
+  for(i=2;i<m;i++)
+    gel(B,i) = FpX_neg(gel(A,i),pe);
+  return B;
 }
 
 GEN ZqXn_add(GEN A, GEN B)
@@ -214,14 +216,14 @@ ZqXn_is0mod(GEN x, GEN p)
   pari_sp av = avma;
   GEN red;
   long res;
-	if(typ(x)==t_POL)
-	{
-		if(typ(gel(x,2))==t_POL)
-			x = gel(x,2); // COnstant coef of series
-		red = FpX_red(x,p);
-	}
-	else
-		red = Fp_red(x,p);
+  if(typ(x)==t_POL)
+  {
+    if(typ(gel(x,2))==t_POL)
+      x = gel(x,2); // COnstant coef of series
+    red = FpX_red(x,p);
+  }
+  else
+    red = Fp_red(x,p);
   res = gequal0(red);
   /* signe(red) */
   avma = av;
@@ -263,7 +265,7 @@ ZqXnM_inv(GEN A, GEN T, GEN pe, GEN p, long e)
 {
   pari_sp av = avma, avk;
   ulong n,i,j,k;
-	ulong h,vt,va;
+  ulong h,vt,va;
   GEN B,col,l,col2,C;
   GEN I;
   GEN R0,R1;
@@ -272,10 +274,10 @@ ZqXnM_inv(GEN A, GEN T, GEN pe, GEN p, long e)
   if(n==0) return cgetg(1,t_MAT);
   I = cgetg(n+1,t_VECSMALL); /* Vector of permutation of rows */
   for(i=1;i<=n;i++) I[i] = i;
-	B = gcoeff(A,1,1);
-	h = lg(B)-2;
-	vt = varn(B);
-	va = varn(gel(B,2));
+  B = gcoeff(A,1,1);
+  h = lg(B)-2;
+  vt = varn(B);
+  va = varn(gel(B,2));
   R0 = ZqXn_0(h,vt,va);
   R1 = ZqXn_1(h,vt,va);
   B = cgetg(n+1,t_MAT);
@@ -305,11 +307,11 @@ ZqXnM_inv(GEN A, GEN T, GEN pe, GEN p, long e)
         gel(col,i) = ZqXn_add(gel(col,i),ZqXn_mul(l,gcoeff(B,i,j),T,pe));
       col = gerepileupto(avk,col);
     }
-		for(i=1;i<=k;i++) gel(col,I[i]) = ZqXn_red(gel(col,I[i]),NULL,pe);
+    for(i=1;i<=k;i++) gel(col,I[i]) = ZqXn_red(gel(col,I[i]),NULL,pe);
     for(i=n+k+1;i<=2*n;i++) gel(col,i) = ZqXn_red_shallow(gel(col,i),NULL,pe);
     /* Now coefs k+1..n of col are 0 */
     /* Find pivot above k (hopefully k) */
-	  for(i=k;i;i--)
+    for(i=k;i;i--)
     {
       l = gel(col,I[i]);
       if(ZqXn_is0mod(l,p)==0) break;
@@ -331,7 +333,7 @@ ZqXnM_inv(GEN A, GEN T, GEN pe, GEN p, long e)
   /* Phase 2 : to 1 form */
   /* Upper B is UT1, imagine we reduce it to 1 but do not actually do it */
   /* Then the inverse is lower B with cols permuted by I */
-	C = cgetg(n+1,t_MAT);
+  C = cgetg(n+1,t_MAT);
   gel(C,I[1]) = cgetg(n+1,t_COL);
   for(i=1;i<=n;i++)
     gcoeff(C,i,I[1]) = gcoeff(B,i+n,1);
@@ -358,3 +360,75 @@ ZqXnM_inv(GEN A, GEN T, GEN pe, GEN p, long e)
   return gerepileupto(av,C);
 }
 
+GEN
+ZqXnM_ker(GEN A, GEN T, GEN pe, GEN p, long e)
+{ /* Assumes good red, i.e. the rank does not decrease mod p */
+  pari_sp av = avma, av1;
+  GEN Ared,IJ,I,J,J1,P,A1,A2,B,K;
+  ulong h,r,i,j;
+  long m,n,vt,va;
+  GEN R0,Rm1;
+  RgM_dimensions(A,&m,&n);
+  if(m*n==0)
+    pari_err(e_IMPL,"Size zero case");
+  vt = varn(gcoeff(A,1,1));
+  va = varn(T);
+  h = lg(gcoeff(A,1,1))-2;
+  Ared = cgetg(n+1,t_MAT); /* Mat of const coefs of series */
+  for(j=1;j<=n;j++)
+  {
+    gel(Ared,j) = cgetg(m+1,t_COL);
+    for(i=1;i<=m;i++)
+      gcoeff(Ared,i,j) = gmael3(A,j,i,2);
+  }
+  if(h==1) /* Constant series, call ZqM_ker */
+  {
+    Ared = ZqM_ker(Ared,T,pe,p,e);
+    /* Turn constants into constant series */
+    r = lg(Ared);
+    K = cgetg(r,t_MAT);
+    for(j=1;j<r;j++)
+    {
+      gel(K,j) = cgetg(n+1,t_COL);
+      for(i=1;i<=n;i++)
+        gcoeff(K,i,j) = ZqXn_from_Zq(gcoeff(Ared,i,j),1,vt);
+    }
+    return gerepileupto(av,K);
+  }
+  IJ = FqM_indexrank(Ared,T,p);
+  I = gel(IJ,1); /* Rows spanning the eqns, ignore others (good red) */
+  J = gel(IJ,2); /* Cols forming invertible block */
+  r = lg(J)-1;
+  J1 = VecSmallCompl(J,n); /* Other cols */
+  P = cgetg(n+1,t_VECSMALL);
+  for(j=1;j<=r;j++) P[j] = J[j];
+  for(j=1;j<=n-r;j++) P[r+j] = J1[j];
+  av1 = avma;
+  A1 = cgetg(r+1,t_MAT); /* Invertible block */
+  for(j=1;j<=r;j++)
+  {
+    gel(A1,j) = cgetg(r+1,t_COL);
+    for(i=1;i<=r;i++) gcoeff(A1,i,j) = gcoeff(A,I[i],P[j]);
+  }
+  B = gerepileupto(av1,ZqXnM_inv(A1,T,pe,p,e));
+  A2 = cgetg(n-r+1,t_MAT); /* Other block */
+  for(j=1;j<=n-r;j++)
+  {
+    gel(A2,j) = cgetg(r+1,t_COL);
+    for(i=1;i<=r;i++) gcoeff(A2,i,j) = gcoeff(A,I[i],P[j+r]);
+  }
+  /* K = vcat of A1^-1*A2, -Id_{n-r}, with perm P^-1 of rows */
+  B = gerepileupto(av1,ZqXnM_mul(B,A2,T,pe));
+  R0 = ZqXn_0(h,vt,va);
+  Rm1 = ZqXn_from_Z(gen_m1,h,vt,va);
+  K = cgetg(n-r+1,t_MAT);
+  for(j=1;j<=n-r;j++)
+  {
+    gel(K,j) = cgetg(n+1,t_COL);
+    for(i=1;i<=r;i++)
+      gcoeff(K,P[i],j) = gcoeff(B,i,j);
+    for(i=r+1;i<=n;i++)
+      gcoeff(K,P[i],j) = j+r==i?Rm1:R0;
+  }
+  return gerepilecopy(av,K);
+}

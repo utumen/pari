@@ -983,6 +983,7 @@ long next_surface_nbr(ulong *nJ, GEN phi, long L, long h, ulong J, const ulong *
 GEN enum_roots(ulong j, norm_eqn_t ne, GEN fdb, GEN G, GEN vshape);
 
 /* pic.c */
+GEN VecSmallCompl(GEN v, ulong n);
 GEN ZpXQMinv(GEN A, GEN T, GEN pe, GEN p, long e);
 GEN ZpXQ_FrobMat(GEN T, GEN p, long e, GEN pe);
 GEN JgetT(GEN J);
