@@ -241,7 +241,9 @@ GEN ZqXnM_mul(GEN A, GEN B, GEN T, GEN pe)
 
   RgM_dimensions(A,&m,&r);
   RgM_dimensions(B,&s,&n);
+  if(n==0) return cgetg(1,t_MAT);
   if(r!=s) pari_err(e_DIM,"ZqXnM_mul");
+  if(r==0) return gcopy(B);
   C = cgetg(n+1,t_MAT);
   for(j=1;j<=n;j++)
   {
@@ -429,6 +431,78 @@ ZqXnM_ker(GEN A, GEN T, GEN pe, GEN p, long e)
       gcoeff(K,P[i],j) = gcoeff(B,i,j);
     for(i=r+1;i<=n;i++)
       gcoeff(K,P[i],j) = j+r==i?Rm1:R0;
+  }
+  return gerepilecopy(av,K);
+}
+
+GEN
+ZqXnM_eqn(GEN A, GEN T, GEN pe, GEN p, long e)
+{ /* Assumes good red, i.e. the rank does not decrease mod p */
+  pari_sp av = avma, av1;
+  GEN Ared,IJ,I,J,I1,P,A1,A2,B,K;
+  ulong h,r,i,j;
+  long m,n,vt,va;
+  GEN R0,Rm1;
+  RgM_dimensions(A,&m,&n);
+  if(m*n==0)
+    pari_err(e_IMPL,"Size zero case");
+  vt = varn(gcoeff(A,1,1));
+  va = varn(T);
+  h = lg(gcoeff(A,1,1))-2;
+  Ared = cgetg(n+1,t_MAT); /* Mat of const coefs of series */
+  for(j=1;j<=n;j++)
+  {
+    gel(Ared,j) = cgetg(m+1,t_COL);
+    for(i=1;i<=m;i++)
+      gcoeff(Ared,i,j) = gmael3(A,j,i,2);
+  }
+  if(h==1) /* Constant series, call ZqM_eqn */
+  {
+    Ared = ZqM_eqn(Ared,T,pe,p,e);
+    /* Turn constants into constant series */
+     RgM_dimensions(Ared,&m,&n);
+    K = cgetg(n+1,t_MAT);
+    for(j=1;j<=n;j++)
+    {
+      gel(K,j) = cgetg(m+1,t_COL);
+      for(i=1;i<=m;i++)
+        gcoeff(K,i,j) = ZqXn_from_Zq(gcoeff(Ared,i,j),1,vt);
+    }
+    return gerepileupto(av,K);
+  }
+  IJ = FqM_indexrank(Ared,T,p);
+  I = gel(IJ,1); /* Rows forming invertible block */
+  J = gel(IJ,2); /* Columns spanning the space, ignore others (good red) */
+  r = lg(I)-1;
+  I1 = VecSmallCompl(I,m); /* Other rows */
+  P = cgetg(n+1,t_VECSMALL); /* First I then I1 */
+  for(i=1;i<=r;i++) P[i] = I[i];
+  for(i=1;i<=m-r;i++) P[r+i] = I1[i];
+  av1 = avma;
+  A1 = cgetg(r+1,t_MAT); /* Invertible block */
+  for(j=1;j<=r;j++)
+  {
+    gel(A1,j) = cgetg(r+1,t_COL);
+    for(i=1;i<=r;i++) gcoeff(A1,i,j) = gcoeff(A,P[i],J[j]);
+  }
+  B = gerepileupto(av1,ZqXnM_inv(A1,T,pe,p,e));
+  A2 = cgetg(r+1,t_MAT); /* Other block */
+  for(j=1;j<=r;j++)
+  {
+    gel(A2,j) = cgetg(m-r+1,t_COL);
+    for(i=1;i<=m-r;i++) gcoeff(A2,i,j) = gcoeff(A,P[i+r],J[j]);
+  }
+  /* E = hcat of A2*A1^-1, -Id_{n-r}, with perm P^-1 of cols*/
+  B = gerepileupto(av1,ZqXnM_mul(A2,B,T,pe));
+  R0 = ZqXn_0(h,vt,va);
+  Rm1 = ZqXn_from_Z(gen_m1,h,vt,va);
+  K = cgetg(m+1,t_MAT);
+  for(j=1;j<=r;j++)
+    gel(K,P[j]) = gel(B,j);
+  for(j=r+1;j<=m;j++)
+  {
+    gel(K,P[j]) = cgetg(m-r+1,t_COL);
+    for(i=1;i<=m-r;i++) gcoeff(K,i,P[j]) = i+r==j?Rm1:R0;
   }
   return gerepilecopy(av,K);
 }

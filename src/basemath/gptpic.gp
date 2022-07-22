@@ -20,6 +20,7 @@ install("ZqXn_div","GGGGGL");
 install("ZqXnM_mul","GGGG");
 install("ZqXnM_inv","GGGGL");
 install("ZqXnM_ker","GGGGL");
-A=matrix(3,5,i,j,RandZqXn());
+install("ZqXnM_eqn","GGGGL");
+A=matrix(5,3,i,j,RandZqXn());
 
 
