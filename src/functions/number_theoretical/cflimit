@@ -1,0 +1,10 @@
+Function: cflimit
+Section: number_theoretical
+C-Name: cflimit
+Prototype: GD0,L,p
+Help: cflimit(ab,{mul=10}): limiting value of continued fraction defined
+ by a and b, where a and b are either both rational functions, both closures,
+ or both closures giving [a(2n),a(2n+1)] and [b(2n),b(2n+1)].
+Doc: limiting value of continued fraction defined
+ by a and b, where a and b are either both rational functions, both closures,
+ or both closures giving $[a(2n),a(2n+1)]$ and $[b(2n),b(2n+1)]$.
