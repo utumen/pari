@@ -670,6 +670,18 @@ void RgMs_structelim_col(GEN M, long nbcol, long nbrow, GEN A, GEN *p_col, GEN *
 
 int     is_gener_Fp(GEN x, GEN p, GEN p_1, GEN L);
 int     is_gener_Fl(ulong x, ulong p, ulong p_1, GEN L);
+GEN     cfabdoub(GEN N, GEN ab, GEN F);
+GEN     cfabdoub2(GEN N, GEN ab, GEN F);
+GEN     cfvec(GEN gN, GEN ab, GEN al, GEN mulprec);
+GEN     cfqnvec(GEN gN, GEN ab, GEN FEDP, GEN mulprec);
+GEN     cfSmpnqnasympvec(GEN gN, GEN ab, GEN S, GEN FEDP, GEN mulprec);
+GEN     cfabser(GEN gn, GEN f, GEN g, GEN F);
+GEN     cfRC(GEN gn, GEN R, GEN RV);
+GEN     cfDC(GEN gn, GEN ab, GEN R);
+GEN     cfabn(GEN gn, GEN ab, GEN F, GEN R, GEN DC);
+GEN     cfabn2(GEN gn, GEN ab, GEN F, GEN R, GEN DC);
+GEN     cfabn3(GEN gn, GEN f, GEN a, GEN F);
+GEN     clossimp(GEN gn, GEN A, GEN VA);
 
 /* arith2.c */
 
