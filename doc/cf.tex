@@ -1,0 +1,145 @@
+\section{Infinite Continued Fractions}
+
+The functions whose name begin by \kbd{contfrac} (such as \kbd{contfrac}
+itself or \kbd{contfracpnqn}) deal essentially with the \emph{finite}
+continued fractions of real \emph{numbers}. In the present section we
+will explain how to deal with \emph{infinite} continued fractions,
+which can of course represent real numbers, but in general represent
+\emph{functions}. For notational simplicity, all the functions of this
+class begin with the simple prefix \kbd{cf}.
+
+\subsec{Basic Notation and Assumptions}
+
+We denote a general continued fraction by
+$$S=a(0)+b(0)/(a(1)+b(1)/(a(2)+b(2)/(a(3)+\cdots)))$$
+and we make the following assumptions, which may at first seem rather
+restrictive, but already covers a large number of standard continued
+fractions:
+$a(n)$ and $b(n)$ are real, and have an asymptotic expansion of the form
+$a(n)=n^{\alpha}a_0(1+a_1/n+a_2/n^2+\cdots$ and
+$b(n)=n^{\beta}b_0(1+b_1/n+b_2/n^2+\cdots$ (with $a_0b_0\ne0$), where
+$\alpha$ and $\beta$ are both \emph{integers}, and where $a_0>0$; this
+last assumption is not really restrictive since changing $a(n)$ into $-a(n)$
+simply changes $S$ into $-S$.
+
+The coefficients $a(n)$ and $b(n)$ can be given in three different ways.
+\begin{enumerate}\item As \kbd{closures}, for instance
+  \kbd{a=(n->if(n==0,2,3*n+1));}.
+\item As rational functions such as \kbd{a=n/(n+1);}
+\item In the very common case where $a(n)$ and/or $b(n)$ depend on the
+  parity of $n$, \emph{both} $a$ and $b$ should be closures giving
+  the two-component vectors $[a(2n),a(2n+1)]$ and $[b(2n),b(2n+1)]$,
+  for instance
+  \kbd{a=(n->if(n==0,[0,1],[12*n-1,12*n+1]));}
+\end{enumerate}
+
+\subsec{Type and Limits}
+
+According to the classification given in the book by K.~Belabas and
+H.~Cohen (AMS Math. Surveys {\bf 254}), in reasonable cases and generically,
+when it converges, the convergence of the continued fraction can be
+divided into eight \emph{types}, given by the function \kbd{cftype}.
+Denote by $S$ its limit. The denominators $q_n$ (and of course
+also the numerators $p_n$) will be asymptotic to an \emph{FEDPC expression},
+meaning $q_n\sim C_q\cdot n!^fe^n\exp((dn)^{1/2})n^p$, and
+$S-p_n/q_n\sim C_S/(n!^fe^n\exp((dn)^{1/2})n^p)$. The types depend only on
+the asymptotic of $S-p_n/q_n$ and are as follows, where non-specified
+parameters mean that they can be arbitrary and are given between parentheses:
+
+(1). $f\ge2$, $d=0$ (FEP), extremely fast convergence.
+
+(2). $f=1$, $d=0$ (FEP), extremely fast convergence.
+
+(3). $f=0$, $e=-1$, $p=0$ (D), alternating sub-exponential convergence.
+
+(4). $f=0$, $e=-1$, $d=0$ (P), alternating polynomial convergence.
+
+(5). $f=0$, $e=1$, $d=0$ (P), divergent but even/odd terms converge, see
+below
+
+(6). $f=0$, $d=0$ (EP), exponential convergence.
+
+(7). $f=0$, $e=1$, $p=0$ (D), sub-exponential convergence.
+
+(8). $f=0$, $e=1$, $d=0$ (P), polynomial convergence.
+
+In the special non-convergent case (5), applying \kbd{cfcontract}
+gives the $p_{2n}/q_{2n}$ which \emph{will} converge as case (8).
+
+\subsec{Functions linked to asymptotic behavior}
+
+Three utility functions are available: \kbd{cfdoubletosingle} which
+transforms two closures $a$ and $b$ giving two-component vectors
+expressing the even and odd coefficients of the continued fraction
+into two scalar-valued closures giving the contracted continued
+fraction, and has no effect if $a$ and $b$ are already scalar-valued.
+Slightly different is \kbd{cfcontract} which does the same if $a$
+and $b$ give two-component vectors, but also gives the contracted
+continued fraction $p_{2n}/q_{2n}$ even if $a$ and $b$ are scalar-valued
+(note that by shifting by $1$ $a$ and $b$ it is trivial to obtain the
+continued fraction giving $p_{2n+1}/q_{2n+1}$ if desired.
+
+Finally \kbd{cfhalf} is used on the FEDP results of functions to which
+\kbd{cfdoubletosingle} has been applied to two-component vector-valued
+closures. Note that most of the built-in
+functions described below perform the \kbd{cfdoubletosingle} followed
+by \kbd{cfhalf} automatically.
+
+An auxiliary function is \kbd{cfpnqn} which gives the first $N$
+pairs $(p_n,q_n)$ for $1\le n\le N$ of the continued fraction (if $N$
+is given as a real, the computation is done in floating point).
+Note that you must first apply \kbd{cfdoubletosingle} first if necessary.
+
+The main functions are \kbd{cflimit}, which as its name implies,
+computes the limit of the continued fraction, and \kbd{cfasymp}, which
+computes the asymptotic behavior of $q_n$ (hence of $p_n$ simply
+by multiplying by $S$) and of $S-p_n/q_n$.
+
+\subsec{Functions linked to acceleration}
+
+In view of the work of R.~Apery, we provide functions linked to continued
+fraction acceleration.
+
+First, two utility functions: \kbd{clostopol} which, given a closure which
+is a polynomial for $n\ge m$ (default $m=3$) returns that polynomial (of
+course this has nothing to do with continued fractions); and \kbd{cffromser}
+which has several instantiations: if given two closures $f$ and $g$, it
+returns the naive continued fraction for the series
+$\sum_{j\ge1}g!(j-1)/f!(j)$; if given a closure $f$ and an object $g$, it
+returns the naive continued fraction for the series $\sum_{j\ge0}f(j)g^j$.
+See below when $f$ is a formal power series or compatible.
+
+The main acceleration function is \kbd{cfbauer} which gives an accelerated
+continued fraction for types $4$ and $8$ (plus if desired some technical
+information), using Bauer--Muir acceleration.
+
+Doing several Bauer--Muir accelerations using \kbd{cfbauer} would result
+in complicated and costly closures for the resulting continued fraction.
+Thus the utility function \kbd{cfsimplify} tries to simplify these
+closures, assuming that they are given by polynomials for $n$ sufficiently
+large; by default this function is applied to the \kbd{cfbauer} result.
+
+\subsec{Conversion from and to formal power series}
+
+The main function is again \kbd{cffromser}, except that now the first
+argument is assumed to be a formal power series (or an object which can
+be transformed into one using the function \kbd{Ser}). The algorithm used
+depends on the second argument: if $0$ it uses a slightly modified version
+of the fast quotient-difference algorithm, but assumes that all the
+exponents (see below) are equal to $1$, so outputs a single vector of $c_i$.
+If the second argument is $1$ it uses a much slower algorithm and outputs two
+vectors, the vector of exponents and the $c_i$.
+
+If both arguments are formal power series (or transformable into one),
+the output is a single vector giving the coefficients of the Viskovatov
+continued fraction.
+
+The converse function \kbd{cftoser} gives back the formal power series
+given the output of \kbd{cffromser}.
+
+\subsec{Printing}
+
+A useful utility function is \kbd{cfprint}, which given either closures
+$a$ and $b$ defining a continued fraction, or the output of \kbd{cffromser},
+outputs a string describing in a human-readable way the continued fraction.
+
