@@ -1026,7 +1026,7 @@ Fp_mk_v_t_p3(GEN Data, long i)
   GEN div = gel(Data, 12);
   long r = mael(Data, 11, 2), mitk = mael(Data, 11, 5);
   long k, ld = lg(div);
-  GEN v_t_p = const_vec(mitk, NULL);
+  GEN v_t_p = const_vec(mitk, gen_0);
 
   gel(v_t_p, 1) = Fp_red(gel(Rs, i), pu); /* mod p^u, guaranteed u<=s */
   Fp_next_gen3(1, 1, v_t_p, gel(Rrs, i), Data);
