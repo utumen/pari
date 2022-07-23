@@ -4143,6 +4143,20 @@ cfabdoub2(GEN N, GEN ab, GEN F)
   return gneg(gdiv(gmul(gmul(cc1(a, N22), cc1(b, N2)), cc1(b, N2m1)), cc1(a, N2)));
 }
 
+GEN
+cfabdoub3(GEN N, GEN ab, GEN F)
+{
+  GEN N2 = gmul2n(N, 1), N2m1 = gsubgs(N2, 1);
+  GEN N2p1 = gaddgs(N2, 1), N2p3 = gaddgs(N2, 3);
+  GEN a = gel(ab, 1), b = gel(ab, 2);
+  long f = gequal0(F);
+  if (gequal0(N))
+    return f ? gdiv(gadd(cc1(b, N2), gmul(cc1(a, N2), cc1(a, N2p1))), cc1(a, N2p1)) : gneg(gdiv(gmul(gmul(cc1(b, N2), cc1(b, N2p1)), cc1(a, N2p3)), cc1(a, N2p1)));
+  if (gequal1(N))
+    return f ? gadd(gmul(cc1(a, N2m1), gadd(cc1(b, N2), gmul(cc1(a, N2), cc1(a, N2p1)))), gmul(cc1(b, N2m1), cc1(a, N2p1))) : gneg(gdiv(gmul(gmul(gmul(cc1(b, N2), cc1(b, N2p1)), cc1(a, N2m1)), cc1(a, N2p3)), cc1(a, N2p1)));
+  return f ? gadd(gadd(cc1(b, N2), gmul(cc1(a, N2), cc1(a, N2p1))), gdiv(gmul(cc1(b, N2m1), cc1(a, N2p1)), cc1(a, N2m1))) : gneg(gdiv(gmul(gmul(cc1(b, N2), cc1(b, N2p1)), cc1(a, N2p3)), cc1(a, N2p1)));
+}
+
 static int
 cfisdouble(GEN ab)
 {
@@ -4167,11 +4181,15 @@ cfdoubletosingle(GEN ab)
 }
 
 GEN
-cfcontract(GEN ab)
+cfcontract(GEN ab, long odd)
 {
   pari_sp ltop = avma;
-  if (cfisdouble(ab)) return cfdoubletosingle(ab);
-  return gerepilecopy(ltop, mkvec2(strtoclosure("cfabdoub2", 2, ab, gen_0), strtoclosure("cfabdoub2", 2, ab, gen_1)));
+  if (cfisdouble(ab))
+  {
+    if (odd) pari_err(e_MISC, "cfcontract odd for non-scalar valued");
+    return cfdoubletosingle(ab);
+  }
+  return odd ? gerepilecopy(ltop, mkvec2(strtoclosure("cfabdoub3", 2, ab, gen_0), strtoclosure("cfabdoub3", 2, ab, gen_1))) : gerepilecopy(ltop, mkvec2(strtoclosure("cfabdoub2", 2, ab, gen_0), strtoclosure("cfabdoub2", 2, ab, gen_1)));
 }
 
 GEN

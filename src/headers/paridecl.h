@@ -2234,7 +2234,7 @@ GEN     znprimroot(GEN m);
 GEN     znstar(GEN x);
 GEN     znstar0(GEN N, long flag);
 GEN     cfdoubletosingle(GEN ab);
-GEN     cfcontract(GEN ab);
+GEN     cfcontract(GEN ab, long odd);
 GEN     cftype(GEN ab, long prec);
 GEN     cfpnqn(GEN ab, GEN gN, long prec);
 GEN     cflimit(GEN ab, long mul, long prec);
