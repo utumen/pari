@@ -1003,7 +1003,7 @@ Fp_next_gen3(long x, long i, GEN v_t_p, GEN t, GEN Data)
       {
         long y = Fl_mul(x, div[k], n), ity = i_t[y];
         GEN v;
-        if(ity>mitk || gel(v_t_p, ity)!=NULL) continue;
+        if(ity>mitk || gel(v_t_p, ity)!=gen_0) continue;
         v = FpX_eval(gel(vT, i_t[div[k]]), t, prs); /* mod p^(r+s) */
         if(r) v = diviiexact(v, pr); /* mod p^s */
         gel(v_t_p, ity) = Fp_red(v, pu);
