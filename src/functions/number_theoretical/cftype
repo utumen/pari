@@ -1,0 +1,78 @@
+Function: cftype
+Section: number_theoretical
+C-Name: cftype
+Prototype: Gp
+Help: cftype(ab): Convergence type of the continued fraction defined by a()
+ and b(), which can be closures or rational functions. The result is a
+ 3-component vector [FEDP_q, FEDP_S, num], where FEDP=[f,e,d,p] codes for
+ behavior in n!^f*e^n*exp((dn)^(1/2))*n^p, as numerator for qn,
+ denominator for S-pn/qn, and 1<=num<=8 is a convergence type as explained
+ in the book by KB-HC. Return 0 if the continued fraction diverges or its
+ type cannot be determined.
+ In case a() and b() depend on the parity of n, they should both be
+ closures, and a(n) should give [a(2n), a(2n+1)], similarly for b(n),
+ and before applying any of the cf functions, apply cfdoubletosingle(ab).
+Doc: Let \kbd{a} and \kbd{b} be either rational functions in the same
+ variable, or closures, and \kbd{ab=[a,b]}. This function outputs the
+ convergence type of the continued fraction defined by \kbd{a} and \kbd{b},
+ i.e.,
+ $$S=a(0)+b(0)/(a(1)+b(1)/(a(2)+b(2)/(a(3)+\cdots)))$$
+ as a 3-component vector $[FEDP_q, FEDP_S, num]$, with the following
+ meaning: $FEDP=[f,e,d,p]$ codes for a behavior in
+ $FEDP(n)=n!^f*e^n*\exp((dn)^{1/2})*n^p$,
+ so that $q_n\sim C_q*FEDP_q(n)$ and $S-p_n/q_n\sim C_S/FEDP_S(n)$ for
+ some nonzero constants $C_q$ and $C_S$ which
+ can be determined by the function \kbd{cfasymp}, and
+ and $1\le num\le 8$ is a convergence type as explained
+ in the book by Belabas--Cohen. Return $0$ if the continued fraction diverges
+ (with the exception of type 5 where the odd and even partial quotients
+ both converge), or its type cannot be determined.
+ In case a() and b() depend on the parity of n, they should both be
+ closures, and a(n) should give [a(2n), a(2n+1)], similarly for b(n),
+ and before applying the \kbd{cfpnqnxxx} functions, apply
+ \kbd{cfdoubletosingle(ab)} (this is done automatically for \kbd{cflimit}
+ and \kbd{cfasymp}).
+
+ The types depend only on the asymptotic of $S-p_n/q_n$ and a brief
+ description follows, where non-specified parameters mean that they can be
+ arbitrary and are given between parentheses:
+
+ (1). $f\ge2$, $d=0$ (FEP), extremely fast convergence.
+
+ (2). $f=1$, $d=0$ (FEP), extremely fast convergence.
+
+ (3). $f=0$, $e=-1$, $p=0$ (D), alternating sub-exponential convergence.
+
+ (4). $f=0$, $e=-1$, $d=0$ (P), alternating polynomial convergence.
+
+ (5). $f=0$, $e=1$, $d=0$ (P), divergent but even/odd terms converge, see
+ below.
+
+ (6). $f=0$, $d=0$ (EP), exponential convergence.
+
+ (7). $f=0$, $e=1$, $p=0$ (D), sub-exponential convergence.
+
+ (8). $f=0$, $e=1$, $d=0$ (P), polynomial convergence.
+
+ In the special non-convergent case (5), applying \kbd{cfcontract}
+ gives the $p_{2n}/q_{2n}$ which \emph{will} converge as case (8).
+
+ \bprog
+ ? ab=cffromser(n->n^2,n->n^2);cftype(ab)
+ % = [[2, 1, 0, 0], [0, 1, 0, 1], 8]
+ ? ab=cffromser(n->n^2,n->-n^2);cftype(ab)
+ % = [[2, 1, 0, 0], [0, -1, 0, 2], 4]
+ ? ab=cffromser(n->1/(n+1),1/5);cftype(ab)
+ % = [[0, 1, 0, 0], [0, 5, 0, 1], 6]
+ ? a=(n->if(n==0,1,if(n==1,1,4*n-2)));b=(n->if(n==0,2,1));cftype([a,b])
+ % = [[1, 4, 0, -1/2], [2, -16, 0, 0], 1]
+ ? a=(n->n);b=(n->if(n==0,1,(n+1/2)/2));cftype([a,b])
+ % = [[1, 1, 0, 1/2], [1, -2, 0, -3/2], 2]
+ ? a=(n->if(n==0,0,2*n-1/2));b=(n->if(n==0,1,-n*(n-1/2)));cftype([a,b])
+ % = [[1, 1, 4, -1/2], [0, 1, 16, 0], 7]
+ ? a=(n->1);b=(n->4*n+2);cftype([a,b])
+ % = [[1/2, 2, 1/4, 0], [0, -1, 1, 0], 3]
+ ? a=(n->1);b=(n->n^3+1);cftype([a,b])
+ % = [[3/2, 1, 0, -3/4], [0, 1, 0, 1/2], 5]
+ /* Divergent but even and odd partial quotients converge. */
+ @eprog

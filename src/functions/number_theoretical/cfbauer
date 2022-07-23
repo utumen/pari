@@ -1,0 +1,65 @@
+Function: cfbauer
+Section: number_theoretical
+C-Name: cfbauer
+Prototype: GDGD2,L,p
+Help: cfbauer(ab,{R},{flag=2}): Bauer-Muir acceleration of the continued
+ fraction defined by a and b. Returns [an,bn,r,d], where [an,bn] are the
+ new closures giving the accelerated continued fraction, and [r,d] are
+ the closures corresponding to the Bauer-Muir formulas. If R is given,
+ it can be either a vector giving the first few values of r, or r itself.
+ flag determines which formula is used, and if cfsimplify is applied..
+Doc: Bauer-Muir acceleration of the continued fraction defined by \kbd{a}
+ and \kbd{b}. Returns \kbd{[an,bn,r,d]}, where \kbd{[an,bn]} are the new
+ closures giving the accelerated continued fraction, and \kbd{[r,d]} are
+ the closures corresponding to the Bauer--Muir formulas, i.e., \kbd{r} is the
+ acceleration closure, and \kbd{d(n)=r(n)(a(n+1)+r(n+1))-b(n)}. If $R$ is
+ given, it can be either a vector giving the first few values of $r$, or
+ $r$ itself. Bit $0$ of \kbd{flag} determines which formula is used: if
+ $0$ (default), use $bn(n)=b(n)d(n+1)/d(n)$ otherwise use
+ $bn(n)=b(n-1)d(n)/d(n-1)$, as well as corresponding other formulas.
+ Bit $1$ of \kbd{flag} determines if \kbd{cfsimplify} is applied
+ to the result or not (default set).
+
+Function: cfsimplify
+Section: number_theoretical
+C-Name: cfsimplify
+Prototype: GD0,L,
+Help: cfsimplify(ab,{lim}): simplify if possible the closures a and b
+ output by cfbauer.
+Doc: simplify if possible the closures \kbd{a} and \kbd{b} output by
+ \kbd{cfbauer}.
+
+Function: cfRC
+Section: number_theoretical
+C-Name: cfRC
+Prototype: GGG
+Help: cfRC(N,R,RV): auxiliary
+Doc: auxiliary
+
+Function: cfDC
+Section: number_theoretical
+C-Name: cfDC
+Prototype: GGG
+Help: cfDC(N,ab,R): auxiliary
+Doc: auxiliary
+
+Function: cfabn
+Section: number_theoretical
+C-Name: cfabn
+Prototype: GGGGG
+Help: cfabn(N,ab,F,R,DC): auxiliary
+Doc: auxiliary
+
+Function: cfabn2
+Section: number_theoretical
+C-Name: cfabn2
+Prototype: GGGGG
+Help: cfabn2(N,ab,F,R,DC): auxiliary
+Doc: auxiliary
+
+Function: clossimp
+Section: number_theoretical
+C-Name: clossimp
+Prototype: GGG
+Help: clossimp(gN,A,VA): auxiliary
+Doc: auxiliary

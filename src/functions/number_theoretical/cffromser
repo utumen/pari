@@ -1,0 +1,101 @@
+Function: cffromser
+Section: number_theoretical
+C-Name: cffromser
+Prototype: GDGP
+Help: cffromser(f,g): Transformation of a series into a continued fraction.
+ The transformation depends on the types of f and g. If f is a closure,
+ then if g is also a closure, return Euler's transformation of series, i.e.,
+ the pair of vectors [a,b] such that
+ sum_{j>=1}g!(j-1)/f!(j)=a(0)+b(0)/(a(1)+b(1)/(a(2)+...)).
+ Otherwise, return the trivial transformation of sum_{j>=0}f(j)g^j into
+ a continued fraction, where g=1 if omitted.
+ Otherwise assume f is a series or compatible, and return
+ [Vecsmall(e, d), c] such that
+ f(z) = c[1]z^e / (1 + c[2]z^d / (1 + c[3]z^d / (1 + ... c[N]z^d))) with
+ d = 1 or 2, using the quotient-difference algorithm if g=0, or if g=1,
+ return instead [[e[1],...,e[N]],[c[1],...c[N]]] such that
+ f(z) = c[1]z^e[1]/(1+c[2]z^e[2]/(1+... c[N]z^e[N])).
+ If g is not 0 or 1, reserved for future use.
+Doc: Transformation of a series into a continued fraction.
+ The transformation depends on the types of $f$ and $g$. If $f$ is a closure,
+ then if $g$ is also a closure, return Euler's transformation of series, i.e.,
+ the pair of vectors \kbd{[a,b]} such that
+ $$\sum_{j\ge1}g!(j-1)/f!(j)=a(0)+b(0)/(a(1)+b(1)/(a(2)+\cdots))\;.$$
+ Otherwise, return the trivial transformation of $\sum_{j\ge0}f(j)g^j$ into
+ a continued fraction, where $g=1$ if omitted.
+ Otherwise assume that $f$ is a series or compatible, and return
+ \kbd{[Vecsmall(e, d), c]} such that
+ $$f(z) = c[1]z^e / (1 + c[2]z^d / (1 + c[3]z^d / (1 + ... c[N]z^d)))$$ with
+ $d=1$ or $2$, using the quotient-difference algorithm if $g=0$ (note that the
+ algorithm fails if $f(z)$ is not of that type, in which case one should
+ use $g=1$ instead), or if $g=1$ return instead
+ \kbd{[Vecsmall([e[1],...,e[N]]),[c[1],...c[N]]]} such that
+ $$f(z) = c[1]z^e[1]/(1+c[2]z^e[2]/(1+... c[N]z^e[N]))\;.$$
+ The case $g\ne0,1$ is not implemented and reserved for future use.
+ \bprog
+ ? ab=cffromser(n->n^2,n->n^2);
+ ? cflimit(ab)-Pi^2/6
+ % = 0.E-38
+ ? cfprint(ab)
+ % = "0+1/(1-1/(5-16/(13-81/(25-256/(41-625/61)))))"
+ ? ab=cffromser(n->1/(n+1)^2);
+ ? cflimit(ab)-Pi^2/6
+ % = 0.E-38
+ ? cfprint(ab)
+ % = "1+1/4/(1-4/9/(13/9-9/16/(25/16-16/25/(41/25-25/36/(61/36-36/49/85/49)))))"
+ ? ab=cffromser(n->(-1)^n/(n+1));
+ ? cflimit(ab)
+  ***   at top-level: cflimit(a,b)
+  ***                 ^------------
+  *** cflimit: incorrect type in degree (t_SER).
+  /* (-1)^x is annoying!; write instead: */
+ ? ab=cffromser(n->1/(n+1),-1);
+ ? cflimit(ab)-log(2)
+ % = 0.E-38
+ ? cfprint(ab)
+ % = "1-1/2/(1+2/3/(1/3+3/4/(1/4+4/5/(1/5+5/6/(1/6+6/7/1/7)))))"
+ ? cffromser(exp(x^2)+O(x^11))
+ % = [Vecsmall([0, 2]), [1, -1, 1/2, -1/6, 1/6, -1/10]]
+ ? cffromser(exp(x^2)+O(x^11),1)
+ % = [Vecsmall([0, 2, 2, 2, 2, 2]), [1, -1, 1/2, -1/6, 1/6, -1/10]]
+ ? cffromser(exp(x^3))
+  ***   at top-level: cffromser(exp(x^3))
+  ***                 ^-------------------
+  *** cffromser: impossible inverse in dvmdii: 0.
+ /* Must use g=1 */
+ ? cffromser(exp(x^3),1)
+ % = [Vecsmall([0, 3, 3, 3, 3, 3, 3]), [1, -1, 1/2, -1/6, 1/6, -1/10, 1/10]]
+ @eprog
+
+Function: cftoser
+Section: number_theoretical
+C-Name: cftoser
+Prototype: GDnDP
+Help: cftoser(V,{v}): V being a formal continued fraction as output by
+ cffromser, return the corresponding power series in the variable v.
+Doc: \kbd{V} being a formal continued fraction as output by
+ \kbd{cffromser}, return the corresponding power series in the variable
+ \kbd{v}.
+
+Function: clostopol
+Section: number_theoretical
+C-Name: clostopol
+Prototype: GD0,L,D0,L,
+Help: clostopol(a,{lim1},{lim2}): a being a closure representing a polynomial P
+ of degree <= lim2 (default 10) for n > lim1 (default 3), return P.
+Doc: \kbd{a} being a closure representing a polynomial $P$ of degree
+ \kbd{<=lim2} (default $10$) for \kbd{n>lim1} (default 3), return $P$.
+
+Function: cfabser
+Section: number_theoretical
+C-Name: cfabser
+Prototype: GGGG
+Help: cfabser(N,f,g,F): auxiliary
+Doc: auxiliary
+
+Function: cfabn3
+Section: number_theoretical
+C-Name: cfabn3
+Prototype: GGDGG
+Help: cfabn3(N,f,a,F): auxiliary
+Doc: auxiliary
