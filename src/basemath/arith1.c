@@ -4495,7 +4495,7 @@ cfgettail(GEN ab, GEN R, long N)
 }
 
 GEN
-cflimit(GEN ab, long mul, long tail, long prec)
+cflimit(GEN ab, long tail, long mul, long prec)
 {
   pari_sp ltop = avma;
   GEN T, FEDP, R;
@@ -4569,7 +4569,7 @@ cfSmpnqnasympvec(GEN gN, GEN ab, GEN S, GEN FEDP, GEN mulprec)
   GEN V, W = cgetg(N + 1, t_VEC), s;
   prec = nbits2prec(B);
   V = cfpnqnfloat(ab, mul * N, prec);
-  s = typ(S) == t_VEC ? cflimit(ab, mul, 0, prec) : myeval0(S, prec);
+  s = typ(S) == t_VEC ? cflimit(ab, 0, mul, prec) : myeval0(S, prec);
   for (n = 1; n <= N; n++)
   {
     GEN pq = gel(V, mul * n);
@@ -4615,7 +4615,7 @@ cfasymp(GEN ab, long code, long mul, long prec)
     pari_err(e_MISC, "incorrect flag in cfasymp");
   if (code == 0 || code == 1) FEDPCq = cfqnasymp(ab, mul, prec);
   if (code == 0 || code == 2) FEDPCS = cfSmpnqnasymp(ab, NULL, mul, prec);
-  if (code == 0) S = cflimit(ab, mul, 0, prec);
+  if (code == 0) S = cflimit(ab, 0, mul, prec);
   switch (code)
   {
     case 1: R = FEDPCq; break;
