@@ -1,0 +1,8 @@
+Function: guderman
+Section: transcendental
+C-Name: guderman
+Prototype: GD0,L,p
+Help: guderman(x,{inv=0}): Guderman function of x, or inverse Guderman if
+ inv is set, where gd(x) is the integral from 0 to x of 1/cosh(t)
+Doc: Guderman function of $x$, or inverse Guderman if \kbd{inv} is set,
+ where $gd(x)=\int_0^x dt/\cosh(t)$.

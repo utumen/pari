@@ -2,72 +2,123 @@ Function: cfdoubletosingle
 Section: number_theoretical
 C-Name: cfdoubletosingle
 Prototype: G
-Help: cfdoubletosingle(ab): given two closures a and b returning
- two-component vectors implicitly understood as [a(2n),a(2n+1)] and
- [b(2n),b(2n+1)], return the closures [A,B] corresponding to the contracted
- continued fraction. If a, b are scalar-valued, simply return ab
- unchanged (use cfcontract instead if you want the contracted CF in that
- case).
-Doc: given two closures a and b returning two-component vectors implicitly
- understood as $[a(2n),a(2n+1)]$ and $[b(2n),b(2n+1)]$, return the closures
+Help: cfdoubletosingle(ab): given a continued fraction ab=[a,b] such that
+ either a or b returns two-component vectors implicitly understood as
+ [a(2n),a(2n+1)] or [b(2n),b(2n+1)], return the closures [A,B] corresponding
+ to the contracted continued fraction. If a and b are scalar-valued, simply
+ return ab unchanged (use cfcontract instead if you want the contracted CF in
+ that case).
+Doc: given a continued fraction \kbd{ab=[a,b]} such that either \kbd{a} or
+ \kbd{b} returns two-component vectors implicitly understood as
+ $[a(2n),a(2n+1)]$ or $[b(2n),b(2n+1)]$, return the closures
  $[A,B]$ corresponding to the contracted continued fraction.
- If a, b are scalar-valued, simply return \kbd{ab} unchanged (use
- \kbd{cfcontract} instead if you want the contracted CF in that case).
+ If \kbd{a} and \kbd{b} are scalar-valued, simply return \kbd{ab} unchanged
+ (use \kbd{cfcontract} instead if you want the contracted CF in that case).
+ \bprog
+ ? ab=[(n->[1,2]),(n->[1,1])];cftochar(ab)
+ % = "1+1/(2+1/(1+1/(2+1/(1+1/(2+1/1)))))"
+ ? algdep(cflimit(ab),2)
+ % = 2*x^2 - 2*x - 1
+ ? ab2=cfdoubletosingle(ab);cftochar(ab2)
+ % = "1+1/(3-1/(4-1/(4-1/(4-1/(4-1/4)))))"
+ ? algdep(cflimit(ab2),2)
+ % = 2*x^2 - 2*x - 1
+ @eprog
 
 Function: cfhalf
 Section: number_theoretical
 C-Name: cfhalf
-Prototype: GD1,L,p
-Help: cfhalf(FEDP,{withc=1}): given a FEDP=[F,E,D,P] corresponding to a cftype
- applied to a cfdoubletosingle(ab), returns the 5-component vector
+Prototype: GDGD1,L,p
+Help: cfhalf(FEDP,{sig},{withc=1}): given a FEDP=[F,E,D,P] corresponding to a
+ cftype applied to a cfdoubletosingle(ab), returns the 5-component vector
  [F',E',D',P',C], where [F',E',D',P'] is the FEDP for the
  non-contracted continued fraction, and C is a constant by which one
  must either multiply the result of cfqnasymp, or divide that of cfasymp,
  although these functions do this automatically.
- If withc=0, omit C from the result.
+ If withc=0, omit C from the result. sig is an optional parameter allowing
+ internally to change the sign of E.
 Doc: given a \kbd{FEDP=[F,E,D,P]} corresponding to a cftype
  applied to a \kbd{cfdoubletosingle(ab)}, returns the 5-component vector
  \kbd{[F',E',D',P',C]}, where \kbd{[F',E',D',P']} is the \kbd{FEDP} for the
  non-contracted continued fraction, and \kbd{C} is a constant by which one
  must either multiply the result of \kbd{cfqnasymp}, or divide that of
  \kbd{cfasymp}, although these functions do this automatically.
- If \kbd{withc=0}, omit \kbd{C} from the result.
+ If \kbd{withc=0}, omit \kbd{C} from the result. \kbd{sig} is an optional
+ parameter allowing internally to change the sign of \kbd{E}.
+ \bprog
+ ? ab=[(n->[1,2]),(n->[1,1])];cftype(ab)[2]
+ % = [0, 3.732..., 0, 0]
+ ? ab2 = cfdoubletosingle(ab);cftype(ab2)[2]
+ % = [0, 13.928..., 0, 0]
+ ? cfhalf(%)
+ % = [0, 3.732..., 0, 0, 1]
+ @eprog
 
 Function: cfcontract
 Section: number_theoretical
 C-Name: cfcontract
 Prototype: GD0,L,
-Help: cfcontract(ab,{odd}): given two closures a and b either returning
- two-component vectors implicitly understood as [a(2n),a(2n+1)] and
- [b(2n),b(2n+1)], or scalar-valued, return the closures [A,B] corresponding
- to the even (or odd if odd is set) contracted continued fraction. This is
- different from cfdoubletosingle which returns ab unchanged in the latter case.
-Doc: given two closures a and b either returning two-component vectors
- implicitly understood as $[a(2n),a(2n+1)]$ and $[b(2n),b(2n+1)]$, or
- scalar-valued, return the closures $[A,B]$ corresponding to the even
+Help: cfcontract(ab,{odd}): given a continued fraction ab of period 1 or 2,
+ return the closures [A,B] corresponding to the even (or odd if odd is set)
+ contracted continued fraction. This is different from cfdoubletosingle which
+ returns ab unchanged in the latter case.
+Doc: given a continued fraction \kbd{ab} of period $1$ or $2$,
+ return the closures $[A,B]$ corresponding to the even
  contracted continued fraction. This is different from \kbd{cfdoubletosingle}
  which returns \kbd{ab} unchanged in the latter case. If \kbd{odd} is set,
  return instead the odd contracted continued fraction, in which case
  the closures \kbd{a} and \kbd{b} must be scalar-valued.
+ \bprog
+ ? ab=[(n->1),(n->1)];cftochar(ab)
+ % = "1+1/(1+1/(1+1/(1+1/(1+1/(1+1/1)))))"
+ ? for(i=1,3,ab=cfcontract(ab));cftochar(ab)
+ % = "1+21/(34-1/(47-1/(47-1/(47-1/(47-1/47)))))"
+ @eprog
 
-Function: cfabdoub
+Function: cftodouble
 Section: number_theoretical
-C-Name: cfabdoub
-Prototype: GGG
-Help: cfabdoub(N,ab,F): auxiliary.
+C-Name: cftodouble
+Prototype: G
+Help: cftodouble(ab): given a continued fraction ab,
+ create the vector-valued closures returning [a(2n),a(2n+1)] and
+ [b(2n),b(2n+1)].
+Doc: given a continued fraction \kbd{ab}, create
+ the vector-valued closures returning $[a(2n),a(2n+1)]$ and $[b(2n),b(2n+1)]$.
+
+Function: cftoone
+Section: number_theoretical
+C-Name: cftoone
+Prototype: G
+Help: cftoone(ab): given a continued fraction ab, reduce a and b to period 1
+ without contraction, if possible.
+Doc: given a continued fraction \kbd{ab}, reduce \kbd{a} and \kbd{b} to
+ period 1 without contraction, if possible.
+
+Function: _cfclostodoubi
+Section: programming/internals
+C-Name: _cfclostodoubi
+Prototype: GG
+Help: _cfclostodoubi(N,a): auxiliary.
 Doc: auxiliary.
 
-Function: cfabdoub2
-Section: number_theoretical
-C-Name: cfabdoub2
-Prototype: GGG
-Help: cfabdoub2(N,ab,F): auxiliary.
+Function: _cfabdoub
+Section: programming/internals
+C-Name: _cfabdoub
+Prototype: GGGG
+Help: _cfabdoub(N,ab,gfl,F): auxiliary.
 Doc: auxiliary.
 
-Function: cfabdoub3
-Section: number_theoretical
-C-Name: cfabdoub3
+Function: _cfabdoub2
+Section: programming/internals
+C-Name: _cfabdoub2
 Prototype: GGG
-Help: cfabdoub3(N,ab,F): auxiliary.
+Help: _cfabdoub2(N,ab,F): auxiliary.
+Doc: auxiliary.
+
+Function: _cfabdoub3
+Section: programming/internals
+C-Name: _cfabdoub3
+Prototype: GGG
+Help: _cfabdoub3(N,ab,F): auxiliary.
 Doc: auxiliary.
 

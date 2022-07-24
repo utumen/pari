@@ -307,7 +307,6 @@ doe134lim()=my(ab=E134());cflimit(ab)-lfun(-3,2);
 doe134type()=my(ab=E134());cftype(ab);
 doe134asymp(code)=my(ab=E134());cfasymp(ab,code);
 
-
 /* \Pi^3\sqrt{3}, CB: E, case 6 */
 E135()=
 { my(a,b);
@@ -328,7 +327,6 @@ doe136lim()=my(ab=E136());cflimit(ab)-zeta(3);
 doe136type()=my(ab=E136());cftype(ab);
 doe136asymp(code)=my(ab=E136());cfasymp(ab,code);
 
-
 /* zeta(3), CB: E, case 6 */
 E136()=
 { my(a,b);
@@ -348,7 +346,6 @@ E137()=
 doe137lim()=my(ab=E137());cflimit(ab)-zeta(2);
 doe137type()=my(ab=E137());cftype(ab);
 doe137asymp(code)=my(ab=E137());cfasymp(ab,code);
-
 
 doalllim(B)=localbitprec(B);[doe1lim(),doe2lim(),doe21lim(),doe31lim(),doe32lim(),doe33lim(),doe4lim(),doe41lim(),doe42lim(),doe5lim(),doe61lim(),doe62lim(),doe65lim(),doe66lim(),doe67lim(),doe71lim(),doe72lim(),doe8lim(),doe81lim(),doe91lim(),doe92lim(),doe10lim(),doe11lim(),doe122lim(),doe123lim(),doe124lim()];
 doalltype()=[doe1type(),doe2type(),doe21type(),doe31type(),doe32type(),doe33type(),doe4type(),doe41type(),doe42type(),doe5type(),doe61type(),doe62type(),doe65type(),doe66type(),doe67type(),doe71type(),doe72type(),doe8type(),doe81type(),doe91type(),doe92type(),doe10type(),doe11type(),doe122type(),doe123type(),doe124type()];
@@ -374,3 +371,53 @@ DA22=doall2asymp(128,2)
 mynorml2(doall2asymp(256,0)-DA20)
 mynorml2(doall2asymp(256,1)-DA21)
 mynorml2(doall2asymp(256,2)-DA22)
+
+a=(n->1);b=(n->n^3+1);ab=[a,b];cftype(ab)
+ab0=cfcontract(ab,0);cftype(ab0)
+ab1=cfcontract(ab,1);cftype(ab1)
+cflimit(ab0)
+cflimit(ab1)
+ab = cffromser(exp(x));cftoser(ab,6)
+a=(n->1);b=(n->z);S=cftoser([a,b])
+seralgdep(S,2,1)
+ab=cffromser(n->1/(n+1)^2);cftopol(ab)
+ab=cffromser(n->n^2,n->n^2);cftopol(ab)
+for(i=1,4,ab=cfbauer(ab));
+cflimit(ab)-zeta(2)
+ab=cfsimplify(ab);cfasymp(ab)
+v0=cffromser(n->n^3,n->n^3);
+ab=v0;V=[];for(i=1,8,R=cfbauer(ab,1);V=concat(V,[cftopol(R,'n)]);ab=R[1..2]);
+subst(polinterpolate(V),'x,l)
+ab=[(n->[1,2]),(n->[1,1])];cftochar(ab);
+ab2=cfdoubletosingle(ab);cftochar(ab2);
+[algdep(cflimit(ab),2),algdep(cflimit(ab2),2)]
+cftype(ab)[2]
+T=cftype(ab2)[2]
+cfhalf(T,-1)
+ab=[(n->1),(n->1)];for(i=1,3,ab=cfcontract(ab));cftochar(ab)
+q=Mod(x,6*x^2-19*x+11);cffromquad(q,,0)
+ab=cffromquad(q);algdep(cflimit(ab),2)
+ab=cffromser(n->n^2,n->n^2);cftochar(ab)
+ab=cffromser(n->1/(n+1)^2);cftochar(ab)
+ab=cffromser(n->1/(n+1),-1);cflimit(ab)-log(2)
+cffromser(exp(x^2)+O(x^11))
+cffromser(exp(x^2)+O(x^11),1)
+cffromser(exp(x^3),1)
+ab=[(n->n),(n->1)];cfpnqn(ab,5)
+cflimit(ab)-besseli(1,2)/besseli(0,2)
+ab=[(n->if(n==0,1,if(n==1,2-z,4*n-2))),b=(n->if(n==0,2*z,z^2))];
+log(cflimit(cfsubst(ab,z,1)))
+ab=cffromser(x/(exp(x)-1)+x/2);cftochar(ab)
+ab
+z=Mod(x,6*x^2-19*x+11);cffromquad(z,-1,0)
+ab=cffromquad(z,-1);cfasymp(ab)
+P0=(x->10*x^2+16*x+13/2);P1=(x->10*x^2+4*x+1/2);
+Q0=(x->-16*(x+1)^4);Q1=(x->(2*x+1)^4/4);
+a=(n->if(n==0,[1,7],[P1(n),P0(n)]));
+b=(n->if(n==0,[-1/2,Q0(0)],[Q1(n),Q0(n)]));
+ab=[a,b];cflimit(ab)-Catalan
+cfasymp(ab)
+
+/* Errors */
+ab=cffromser(n->(-1)^n/(n+1));
+cffromser(exp(x^3))

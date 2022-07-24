@@ -11,21 +11,13 @@ class begin with the simple prefix \kbd{cf}.
 \subsec{Basic Notation and Assumptions}
 
 We denote a general continued fraction by
-$$S=a(0)+b(0)/(a(1)+b(1)/(a(2)+b(2)/(a(3)+\cdots)))$$
-and we make the following assumptions, which may at first seem rather
-restrictive, but already covers a large number of standard continued
-fractions:
-$a(n)$ and $b(n)$ are real, and have an asymptotic expansion of the form
-$a(n)=n^{\alpha}a_0(1+a_1/n+a_2/n^2+\cdots$ and
-$b(n)=n^{\beta}b_0(1+b_1/n+b_2/n^2+\cdots$ (with $a_0b_0\ne0$), where
-$\alpha$ and $\beta$ are both \emph{integers}, and where $a_0>0$; this
-last assumption is not really restrictive since changing $a(n)$ into $-a(n)$
-simply changes $S$ into $-S$.
-
+$$S=a(0)+b(0)/(a(1)+b(1)/(a(2)+b(2)/(a(3)+\cdots)))\;.$$
 The coefficients $a(n)$ and $b(n)$ can be given in three different ways.
 \begin{enumerate}\item As \kbd{closures}, for instance
-  \kbd{a=(n->if(n==0,2,3*n+1));}.
-\item As rational functions such as \kbd{a=n/(n+1);}
+  \kbd{a=(n->if(n==0,2,3*n+1));}. Some closures, such as those output by
+  \kbd{cffromquad}, can be more complicated.
+\item As rational functions such as \kbd{a=n/(n+1);}. This is allowed as
+  a convenience, but is discouraged.
 \item In the very common case where $a(n)$ and/or $b(n)$ depend on the
   parity of $n$, \emph{both} $a$ and $b$ should be closures giving
   the two-component vectors $[a(2n),a(2n+1)]$ and $[b(2n),b(2n+1)]$,
@@ -33,7 +25,29 @@ The coefficients $a(n)$ and $b(n)$ can be given in three different ways.
   \kbd{a=(n->if(n==0,[0,1],[12*n-1,12*n+1]));}
 \end{enumerate}
 
+\smallskip
+
+When the closures (or rational functions) $a$ and $b$ depend on a variable
+(or several), say $x$, the \kbd{cf} functions which involve limits will not
+work. Thus, it is useful to substitute for $x$ specific values: the built-in
+GP function \kbd{subst} does not work, so there exists the specific function
+\kbd{cfsubst} which does exactly this. Warning: the variable {\tt n} is
+strictly reserved, so cannot be used as a free variable in the closures.
+
 \subsec{Type and Limits}
+
+For most continued fractions, we make the following assumptions, which may at
+first seem rather restrictive, but already covers a large number of standard
+continued fractions:
+$a(n)$ and $b(n)$ are real, and have an asymptotic expansion of the form
+$a(n)=n^{\alpha}a_0(1+a_1/n+a_2/n^2+\cdots$ and
+$b(n)=n^{\beta}b_0(1+b_1/n+b_2/n^2+\cdots$ (with $a_0b_0\ne0$), where
+$\alpha$ and $\beta$ are both \emph{integers}.
+
+For now, the unique exception to these assumptions is the output of the
+function \kbd{cffromquad}, which outputs a pair of closures corresponding to
+the regular or negative ultimately periodic continued fraction expansion of a
+quadratic irrational real number.
 
 According to the classification given in the book by K.~Belabas and
 H.~Cohen (AMS Math. Surveys {\bf 254}), in reasonable cases and generically,
@@ -63,8 +77,21 @@ below
 
 (8). $f=0$, $e=1$, $d=0$ (P), polynomial convergence.
 
+(9). $f=0$, $e=1$, $d=0$, $P=0$ (L), logarithmic convergence.
+
+Note that case 9 was omitted from the above book, and although exceedingly
+rare, does occur.
+
 In the special non-convergent case (5), applying \kbd{cfcontract}
-gives the $p_{2n}/q_{2n}$ which \emph{will} converge as case (8).
+gives the $p_{2n}/q_{2n}$ or $p_{2n-1}/q_{2n-1}$, which \emph{will} both
+converge as case (8), but in general to different values.
+
+Note that \kbd{cftype} (and also \kbd{cfpnqn} below) is one of the only
+functions that is very permissible about the entries \kbd{a} and \kbd{b}:
+as mentioned, they can be rational functions, and more importantly they
+can depend on auxiliary variables ($x$, $z$, etc...), but in that case
+the exact type (from 1 to 9 above) may depend on the values of these
+variables, see the function \kbd{cfsubst} already mentioned.
 
 \subsec{Functions linked to asymptotic behavior}
 
@@ -75,15 +102,13 @@ into two scalar-valued closures giving the contracted continued
 fraction, and has no effect if $a$ and $b$ are already scalar-valued.
 Slightly different is \kbd{cfcontract} which does the same if $a$
 and $b$ give two-component vectors, but also gives the contracted
-continued fraction $p_{2n}/q_{2n}$ even if $a$ and $b$ are scalar-valued
-(note that by shifting by $1$ $a$ and $b$ it is trivial to obtain the
-continued fraction giving $p_{2n+1}/q_{2n+1}$ if desired.
+continued fraction $p_{2n}/q_{2n}$ even if $a$ and $b$ are scalar-valued,
+as well as $p_{2n-1}/q_{2n-1}$ if desired.
 
 Finally \kbd{cfhalf} is used on the FEDP results of functions to which
 \kbd{cfdoubletosingle} has been applied to two-component vector-valued
-closures. Note that most of the built-in
-functions described below perform the \kbd{cfdoubletosingle} followed
-by \kbd{cfhalf} automatically.
+closures. Note that most of the built-in functions described below perform
+the \kbd{cfdoubletosingle} followed by \kbd{cfhalf} automatically.
 
 An auxiliary function is \kbd{cfpnqn} which gives the first $N$
 pairs $(p_n,q_n)$ for $1\le n\le N$ of the continued fraction (if $N$
@@ -93,31 +118,55 @@ Note that you must first apply \kbd{cfdoubletosingle} first if necessary.
 The main functions are \kbd{cflimit}, which as its name implies,
 computes the limit of the continued fraction, and \kbd{cfasymp}, which
 computes the asymptotic behavior of $q_n$ (hence of $p_n$ simply
-by multiplying by $S$) and of $S-p_n/q_n$.
+by multiplying by $S$) and of $S-p_n/q_n$. These functions are based
+on reasonable heuristic principles, and work in general very well.
 
 \subsec{Functions linked to acceleration}
 
 In view of the work of R.~Apery, we provide functions linked to continued
 fraction acceleration.
 
-First, two utility functions: \kbd{clostopol} which, given a closure which
-is a polynomial for $n\ge m$ (default $m=3$) returns that polynomial (of
-course this has nothing to do with continued fractions); and \kbd{cffromser}
-which has several instantiations: if given two closures $f$ and $g$, it
-returns the naive continued fraction for the series
-$\sum_{j\ge1}g!(j-1)/f!(j)$; if given a closure $f$ and an object $g$, it
-returns the naive continued fraction for the series $\sum_{j\ge0}f(j)g^j$.
-See below when $f$ is a formal power series or compatible.
+First, three utility functions: first \kbd{cftopol} which, given one or
+several closures which are polynomials or rational functions for $n\ge m$
+(default $m=4$) returns these polynomials or rational functions (of course
+this has nothing to do with continued fractions); second
+\kbd{cfclossimplify}, which given complicated closures (in particular as output
+by the \kbd{cfbauer} function below) tries to simplify them by using
+\kbd{cftopol}; finally \kbd{cffromser} which has several instantiations:
+if given two closures $f$ and $g$, it returns the naive continued fraction for
+the series $\sum_{j\ge1}g!(j-1)/f!(j)$; if given a closure $f$ and an object
+$g$, it returns the naive continued fraction for the series
+$\sum_{j\ge0}f(j)g^j$. See below when $f$ is a formal power series or
+compatible.
 
 The main acceleration function is \kbd{cfbauer} which gives an accelerated
 continued fraction for types $4$ and $8$ (plus if desired some technical
-information), using Bauer--Muir acceleration.
+information), using Bauer--Muir acceleration (for the other types, the
+continued fraction is unchanged).
 
 Doing several Bauer--Muir accelerations using \kbd{cfbauer} would result
-in complicated and costly closures for the resulting continued fraction.
-Thus the utility function \kbd{cfsimplify} tries to simplify these
+in complicated and costly closures for the resulting continued fraction,
+so as mentioned, by default \kbd{cfclossimplify} will try to simplify these
 closures, assuming that they are given by polynomials for $n$ sufficiently
-large; by default this function is applied to the \kbd{cfbauer} result.
+large.
+
+\subsec{Additional Simplification Functions}
+
+Recall that two continued fractions $(a,b)$ and $(c,d)$ are said to be
+equivalent if their partial quotients $p(n)/q(n)$ are identical, which
+is equivalent to the existence of an everywhere nonzero arithmetic function
+$r(n)$ such that $c(n)=r(n)a(n)$ and $d(n)=r(n)r(n+1)b(n)$. The function
+{\tt cfmul} does exactly this transformation of $(a,b)$ into $(c,d)$,
+and is especially useful either to remove denominators from the expressions
+giving $a$ and $b$, or to simplify $(a,b)$ by dividing by suitable functions.
+
+The function {\tt cfsimplify} (not to be confused with {\tt cfclossimplify})
+does this automatically, and in addition transforms a continued fraction
+of period 2 into one of period 1.
+
+The most sophisticated function is {\tt cfapery}, which uses {\tt cfbauer}
+recursively plus a diagonal process to obtain (if possible) an exponentially
+convergent continued fraction starting from a polynomially convergent one.
 
 \subsec{Conversion from and to formal power series}
 
@@ -134,12 +183,41 @@ If both arguments are formal power series (or transformable into one),
 the output is a single vector giving the coefficients of the Viskovatov
 continued fraction.
 
+\smallskip
+
 The converse function \kbd{cftoser} gives back the formal power series
-given the output of \kbd{cffromser}.
+given the output of \kbd{cffromser}. However, another use of \kbd{cftoser}
+is to convert a continued fraction of the form \kbd{[a,b]} with two closures
+\kbd{a} and \kbd{b} to a power series in one of the variables of
+the output of \kbd{[a,b]}.
 
-\subsec{Printing}
+\subsec{Miscellanous}
 
-A useful utility function is \kbd{cfprint}, which given either closures
+A useful utility function is \kbd{cftochar}, which given either closures
 $a$ and $b$ defining a continued fraction, or the output of \kbd{cffromser},
 outputs a string describing in a human-readable way the continued fraction.
+This string can then be printed, or evaluated using the \kbd{eval} function,
+and the result will then essentially be equivalent to the use of \kbd{cfpnqn}.
+A very similar function is \kbd{cftotex} which outputs a \TeX string
+corresponding to \kbd{cftochar}.
 
+\smallskip
+
+Note the existence of the function \kbd{cffromquad} which computes the
+preperiod and period of the ordinary continued fraction expansion of a
+quadratic irrational, and outputs the result either as a pair of vectors,
+or a pair of closures.
+
+\smallskip
+
+The function \kbd{cftogen} is similar, but not the same as \kbd{cftoser}.
+First, it does not take two closures but two vectors as input. Second, the
+result is either a rational function (essentially the same as
+\kbd{bestapprPade} on a series), or a POLMOD when the input comes from
+\kbd{cffromquad}.
+
+\smallskip
+
+The function \kbd{cfisequiv} tests whether two continued fractions have
+the same partial quotients (which is much stronger than testing whether
+they have the same limit).

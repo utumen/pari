@@ -2300,19 +2300,6 @@ GEN     znorder(GEN x, GEN o);
 GEN     znprimroot(GEN m);
 GEN     znstar(GEN x);
 GEN     znstar0(GEN N, long flag);
-GEN     cfdoubletosingle(GEN ab);
-GEN     cfcontract(GEN ab, long odd);
-GEN     cftype(GEN ab, long prec);
-GEN     cfpnqn(GEN ab, GEN gN, long prec);
-GEN     cflimit(GEN ab, long mul, long prec);
-GEN     cfhalf(GEN FEDP, long withc, long prec);
-GEN     cfasymp(GEN ab, long code, long mul, long prec);
-GEN     cfbauer(GEN ab, GEN RC, long flag, long prec);
-GEN     clostopol(GEN a, long lim1, long lim2);
-GEN     cffromser(GEN f, GEN g, long precdl);
-GEN     cftoser(GEN V, long t);
-GEN     cfprint(GEN ab, long N);
-GEN     cfsimplify(GEN ab, long lim);
 
 /* arith2.c */
 
@@ -3204,6 +3191,40 @@ GEN     shallowconcat(GEN x, GEN y);
 GEN     shallowconcat1(GEN x);
 GEN     shallowmatconcat(GEN v);
 GEN     vconcat(GEN A, GEN B);
+
+/* contfrac.c */
+
+GEN     cfdoubletosingle(GEN ab);
+GEN     cfcontract(GEN ab, long odd);
+GEN     cftoone(GEN ab);
+GEN     cftype(GEN ab, long prec);
+GEN     cftypeall(GEN ab, long lim, long prec);
+GEN     cftypetoquad(GEN V, GEN D, long prec);
+GEN     cfpnqn(GEN ab, GEN gN, long fl, long prec);
+GEN     cflimit(GEN ab, long tail, long mul, long prec);
+GEN     cfhalf(GEN FEDP, GEN sig, long withc, long prec);
+GEN     cfasymp(GEN ab, long code, long mul, long prec);
+GEN     cfbauer(GEN ab, long fl, long prec);
+GEN     cftopol(GEN a, long t, long lim1, long lim2);
+GEN     cffromser(GEN f, GEN g, long precdl);
+GEN     cftoser(GEN V, long t, long N);
+GEN     cftochar(GEN ab, long N);
+GEN     cftotex(GEN ab, long N);
+GEN     cfclossimplify(GEN ab, long lim);
+GEN     cfsimplify(GEN ab);
+GEN     cfsubst(GEN ab, long v, GEN z);
+GEN     cffromquad(GEN z, long e, long clos);
+GEN     cftogen(GEN V, long t);
+long    cfisequiv(GEN ab, GEN cd, long N);
+GEN     cfmul(GEN ab, GEN r);
+GEN     cftodouble(GEN ab);
+GEN     cfvectoclos(GEN V);
+GEN     cfclostovec(GEN ab, long lim);
+GEN     fracdep(GEN C, GEN r, long prec);
+GEN     cfapery(GEN ab, long fl, long prec);
+GEN     cfaperydual(GEN ab, long m, long prec);
+GEN     cfaperytemplate(GEN abrttf);
+GEN     eulermaclaurin(GEN F, long lim, long e);
 
 /* default.c */
 enum { d_SILENT = 0, d_ACKNOWLEDGE, d_INITRC, d_RETURN };
@@ -5898,6 +5919,14 @@ GEN     szeta(long x, long prec);
 GEN     veceint1(GEN nmax, GEN C, long prec);
 GEN     veczeta(GEN a, GEN b, long N, long prec);
 GEN     ybessel(GEN n, GEN z, long prec);
+GEN     ellnome(GEN k, long prec);
+GEN     ellnomeinv(GEN q, long prec);
+GEN     elltheta(long num, GEN z, GEN q, long prec);
+GEN     ellthetaprime(long num, GEN z, GEN q, long prec);
+GEN     elljacobiall(GEN GP, GEN z, GEN k, long prec);
+GEN     elljacobitoweierstrass(GEN k, long prec);
+GEN     ellweierstrass(GEN z, GEN tau, long prec);
+GEN     guderman(GEN z, long inv, long prec);
 
 /* modsym.c */
 GEN     SL2_inv_shallow(GEN M);

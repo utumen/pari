@@ -596,19 +596,6 @@ void    RgMs_structelim_col(GEN M, long nbcol, long nbrow, GEN A, GEN *p_col, GE
 
 int     is_gener_Fp(GEN x, GEN p, GEN p_1, GEN L);
 int     is_gener_Fl(ulong x, ulong p, ulong p_1, GEN L);
-GEN     cfabdoub(GEN N, GEN ab, GEN F);
-GEN     cfabdoub2(GEN N, GEN ab, GEN F);
-GEN     cfabdoub3(GEN N, GEN ab, GEN F);
-GEN     cfvec(GEN gN, GEN ab, GEN al, GEN mulprec);
-GEN     cfqnvec(GEN gN, GEN ab, GEN FEDP, GEN mulprec);
-GEN     cfSmpnqnasympvec(GEN gN, GEN ab, GEN S, GEN FEDP, GEN mulprec);
-GEN     cfabser(GEN gn, GEN f, GEN g, GEN F);
-GEN     cfRC(GEN gn, GEN R, GEN RV);
-GEN     cfDC(GEN gn, GEN ab, GEN R);
-GEN     cfabn(GEN gn, GEN ab, GEN F, GEN R, GEN DC);
-GEN     cfabn2(GEN gn, GEN ab, GEN F, GEN R, GEN DC);
-GEN     cfabn3(GEN gn, GEN f, GEN a, GEN F);
-GEN     clossimp(GEN gn, GEN A, GEN VA);
 
 /* arith2.c */
 
@@ -687,6 +674,33 @@ GEN     red_mod_units(GEN col, GEN z);
 GEN     minkowski_bound(GEN D, long N, long r2, long prec);
 int     subgroup_conductor_ok(GEN H, GEN L);
 GEN     subgrouplist_cond_sub(GEN bnr, GEN C, GEN bound);
+
+/* contfrac.c */
+
+GEN     _cfabdoub(GEN N, GEN ab, GEN gfl, GEN F);
+GEN     _cfabdoub2(GEN N, GEN ab, GEN F);
+GEN     _cfabdoub3(GEN N, GEN ab, GEN F);
+GEN     _cfvec(GEN gN, GEN ab, GEN al, GEN mulprec);
+GEN     _cfqnvec(GEN gN, GEN ab, GEN FEDP, GEN mulprec);
+GEN     _cfSmpnqnasympvec(GEN gN, GEN ab, GEN S, GEN FEDP, GEN mulprec);
+GEN     _cfabser(GEN gn, GEN f, GEN g, GEN F);
+GEN     _cfRC(GEN gn, GEN R, GEN grv, GEN RV);
+GEN     _cfDC(GEN gn, GEN ab, GEN R);
+GEN     _cfabn2(GEN gn, GEN ab, GEN F, GEN R, GEN DC);
+GEN     _cfabn3(GEN gn, GEN f, GEN a, GEN F);
+GEN     _cfclossimp(GEN gn, GEN VA);
+GEN     _cfmycfs(GEN gn, GEN a, GEN gv, GEN z);
+GEN     _cftriv(GEN gn, GEN ge);
+GEN     _cfquad(GEN gn, GEN V1, GEN V2);
+GEN     _cfmula(GEN gN, GEN a, GEN r);
+GEN     _cfmulb(GEN gN, GEN b, GEN r);
+GEN     _cfclostodoubi(GEN gN, GEN a);
+GEN     _cftoclos(GEN m, GEN la, GEN A, GEN funs);
+GEN     _cfaperyA(GEN gN, GEN V, GEN v0, GEN tntl);
+GEN     _cfaperyB(GEN gN, GEN V, GEN v0, GEN tntl);
+GEN     _cfsimp(GEN gN, GEN D);
+GEN     _cfsimpinv(GEN gN, GEN D);
+GEN     _cfscaltoclos(GEN gN, GEN r);
 
 /* crvwtors.c */
 

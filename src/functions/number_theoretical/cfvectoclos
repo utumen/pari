@@ -1,0 +1,26 @@
+Function: cfvectoclos
+Section: number_theoretical
+C-Name: cfvectoclos
+Prototype: G
+Help: cfvectoclos(V): V being a 2- or 3-component vector in dictionary format,
+ convert it into [a,b], where a and b are the closures defining the continued
+ fraction giving f = V[1].
+Doc: \kbd{V} being a 2- or 3-component vector in dictionary format,
+ convert it into \kbd{[a,b]}, where \kbd{a} and \kbd{b} are the closures
+ defining the continued fraction giving \kbd{f = V[1]}.
+
+Function: cfclostovec
+Section: number_theoretical
+C-Name: cfclostovec
+Prototype: GD0,L,
+Help: cfclostovec(ab,{lim=4}): ab being a pair of closures, return the
+ pair [a,b] such that cfvectoclos([a,b]) = ab.
+Doc: \kbd{ab} being a pair of closures, return the pair \kbd{[a,b]} such
+ that \kbd{cfvectoclos([a,b])=ab}.
+
+Function: _cftoclos
+Section: programming/internals
+C-Name: _cftoclos
+Prototype: GGGG
+Help: _cftoclos(m,la,A,funs): auxiliary.
+Doc: auxiliary.
