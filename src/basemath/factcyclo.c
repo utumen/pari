@@ -804,9 +804,9 @@ use_newton_general(long d, long f, long max_deg)
   else if(f<=70) return 1;
   else if(max_deg<50) return 0;
   else if(f<=80) return 1;
-  else if(d>200) return 0;
+  else if(d<200) return 0;
   else if(f<=100) return 1;
-  else if(d>300) return 0;
+  else if(d<300) return 0;
   else if(f<=120) return 1;
   else if(6*max_deg < f*f) return 0;
   else return 1;
@@ -2136,7 +2136,6 @@ static void
 checkp(long n, GEN p, const char *fun)
 {
   if (!BPSW_psp(p)) pari_err_PRIME(fun, p);
-  if (equaliu(p, 2)) pari_err_DOMAIN(fun,"p","=", gen_2, p);
   if (dvdui(n, p)) pari_err(e_MISC,"n=%lu is divisible by p=%Ps",n,p);
 }
 

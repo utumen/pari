@@ -4,7 +4,7 @@ C-Name: factcyclo
 Prototype: LGD0,L,Dn
 Help: factcyclo(n, p, {m=0}, {v='x}): factor n-th cyclotomic polynomial mod p.
 Doc: Factors $n$-th cyclotomic polynomial $\Phi_n(x)$ mod $p$,
- where $p$ is an odd prime number not dividng $n$.
+ where $p$ is a prime number not dividng $n$.
  Faster than \kbd{factormod(polcyclo(n), p)}.
  If $m=1$, then gives just one irreducible factor.
  If $m\ne 1$, then gives all irreducible factors.
