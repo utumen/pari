@@ -4044,12 +4044,22 @@ bestapprPade0(GEN x, long p, long q)
 
 /* Utility functions */
 
+static int
+isreal(GEN z)
+{
+  long tz = typ(z);
+  return tz == t_INT || tz == t_FRAC || tz == t_REAL;
+}
+
 static GEN
 mysqrt(GEN x, long prec)
 {
   GEN a;
   long r = issquareall(x, &a);
-  return r ? a : gsqrt(x, prec);
+  if (r) return a;
+  if (isreal(x)) return gsqrt(x, prec);
+  a = pol_x(1);
+  return gmodulo(a, gsub(gsqr(a), x));
 }
 
 static GEN
@@ -4214,9 +4224,10 @@ cftype_i(GEN f, long N)
 {
   GEN a0, P, n, V;
   long al, v, d, i;
-  if (typ(f) == t_CLOSURE) f = cc1(f, pol_x(fetch_user_var("n")));
-  v = gvar(f); n = pol_x(v); al = poldegree(f, v);
-  d = maxss(al, 2); if (N) d = maxss(d, N);
+  if (typ(f) == t_CLOSURE)
+  { v = fetch_user_var("n"); n = pol_x(v); f = cc1(f, n); }
+  else { v = gvar(f); n = pol_x(v); }
+  al = poldegree(f, v); d = maxss(al, 2); if (N) d = maxss(d, N);
   V = cgetg(d + 3, t_VEC); gel(V, 1) = stoi(al);
   P = gadd(gsubst(gdiv(f, gpowgs(n, al)), v, ginv(n)), zeroser(v, d + 1));
   a0 = polcoef(P, 0, v); gel(V, 2) = a0;
@@ -4231,6 +4242,13 @@ cftypeshort(GEN f, long N)
   return gerepilecopy(ltop, cftype_i(f, N));
 }
 
+static long
+mygsigne(GEN z)
+{
+  if (gequal0(z)) return 0;
+  return isreal(z) ? gsigne(z) : 1;
+}
+
 static GEN
 cftype_work(GEN ab, long prec)
 {
@@ -4241,8 +4259,8 @@ cftype_work(GEN ab, long prec)
   al = itos(gel(VA, 1)); a0 = gel(VA, 2); a1 = gel(VA, 3); a2 = gel(VA, 4);
   be = itos(gel(VB, 1)); b0 = gel(VB, 2); b1 = gel(VB, 3); b2 = gel(VB, 4);
   r1 = 2*al - be;
-  if (gsigne(b0) <= 0 && r1 <= -1) return cferr();
-  if (gsigne(a0) < 0) a0 = gneg(a0);
+  if ((isreal(b0) && gsigne(b0) <= 0) && r1 <= -1) return cferr();
+  if (isreal(a0) && gsigne(a0) < 0) a0 = gneg(a0);
   t0 = gdiv(gsqr(a0), b0);
   if (r1)
   {
@@ -4262,7 +4280,7 @@ cftype_work(GEN ab, long prec)
     return R;
   }
   /* Here r1 = 0, in other words be = 2*al */
-  D = gadd(gsqr(a0), gmul2n(b0, 2)); sD = gsigne(D);
+  D = gadd(gsqr(a0), gmul2n(b0, 2)); sD = mygsigne(D);
   if (sD < 0) return cferr();
   if (sD > 0)
   {
@@ -4272,7 +4290,7 @@ cftype_work(GEN ab, long prec)
     return R;
   }
   /* Here be = 2*al and a0^2 + 4*b0 = 0 */
-  D2 = gaddgs(gsub(gmul2n(a1, 1), b1), al); sD = gsigne(D2);
+  D2 = gaddgs(gsub(gmul2n(a1, 1), b1), al); sD = mygsigne(D2);
   if (sD < 0) return cferr();
   if (sD > 0)
   {
@@ -4280,11 +4298,29 @@ cftype_work(GEN ab, long prec)
     return R;
   }
   /* Here be = 2*al and a0^2 + 4*b0 = 0, and 2*a1 - b1 + al = 0 */
-  D3 = gsub(gsqr(gaddgs(b1, al - 1)), gaddsg(be * (al - 1), gmul2n(gsub(b2, gmul2n(a2, 1)), 2))); sD = gsigne(D3);
+  D3 = gsub(gsqr(gaddgs(b1, al - 1)), gaddsg(be * (al - 1), gmul2n(gsub(b2, gmul2n(a2, 1)), 2))); sD = mygsigne(D3);
   if (sD <= 0) return cferr();
   s3 = mysqrt(D3, prec);
   R = mkvec3(mkvec4(stoi(al), gmul2n(a0, -1), gen_0, gadd(a1, gmul2n(gaddsg(1, s3), -1))), mkvec4(gen_0, gen_1, gen_0, s3), stoi(8));
   return R;
+}
+
+static GEN
+cleanmod(GEN T)
+{
+  GEN A = gel(T, 1), B = gel(T, 2), V, tmp;
+  long i;
+  V = cgetg(4, t_VEC); gel(V, 3) = gel(T, 3);
+  for (i = 1; i <= 4; i++)
+  {
+    tmp = lift(gel(A, i));
+    if (poldegree(tmp, 1) <= 0)
+      gel(A, i) = typ(tmp) == t_POL ? polcoef(tmp, 0, 1) : tmp;
+    tmp = lift(gel(B, i));
+    if (poldegree(tmp, 1) <= 0)
+      gel(B, i) = typ(tmp) == t_POL ? polcoef(tmp, 0, 1) : tmp;
+  }
+  gel(V, 1) = A; gel(V, 2) = B; return V;
 }
 
 GEN
@@ -4302,7 +4338,7 @@ cftype(GEN ab, long prec)
     GEN F2 = cfhalf(gel(T, 2), 0, prec);
     T = mkvec3(F1, F2, gel(T, 3));
   }
-  return gerepilecopy(ltop, T);
+  return gerepilecopy(ltop, cleanmod(T));
 }
 
 /* Let [F,E,D,P] code an asymptotic expansion of type
@@ -4348,13 +4384,17 @@ cfpnqn_i(GEN ab, GEN al, long N, long prec)
 {
   GEN V = cgetg(N + 1, t_VEC), a = gel(ab, 1), b = gel(ab, 2), r1;
   long n;
+  if (!N) return V;
   if (cfisdouble(ab))
     pari_err(e_MISC, "apply cfdoubletosingle first in cfpnqn");
   r1 = gequal(al, gen_m1) ? gen_1 : real_1(newacc(al, prec));
   gel(V, 1) = mkvec2(gadd(gmul(myeval(a, 0), myeval(a, 1)), gmul(r1, myeval(b, 0))), gmul(r1, myeval(a, 1)));
-  gel(V, 2) = gadd(gmul(myeval(a, 2), gel(V, 1)), gmul(myeval(b, 1), mkvec2(myeval(a, 0), gen_1)));
-  for (n = 2; n <= N - 1; n++)
-    gel(V, n + 1) = gadd(gmul(myeval(a, n + 1), gel(V, n)), gmul(myeval(b, n), gel(V, n - 1)));
+  if (N > 1)
+  {
+    gel(V, 2) = gadd(gmul(myeval(a, 2), gel(V, 1)), gmul(myeval(b, 1), mkvec2(myeval(a, 0), gen_1)));
+    for (n = 2; n <= N - 1; n++)
+      gel(V, n + 1) = gadd(gmul(myeval(a, n + 1), gel(V, n)), gmul(myeval(b, n), gel(V, n - 1)));
+  }
   return V;
 }
 
@@ -4444,8 +4484,18 @@ cflim4(GEN ab, GEN P, long mul, long prec)
   return limitnum0(VU, al, prec);
 }
 
+static GEN
+cfgettail(GEN ab, GEN R, long N)
+{
+  GEN V = concat(mkvec2(mkvec2(gen_1, gen_0), mkvec2(myeval(gel(ab, 1), 0), gen_1)), cfpnqn_i(ab, gen_m1, N - 1, 0));
+  GEN bnm1 = myeval(gel(ab, 2), N - 1);
+  GEN num = gsub(gmul(bnm1, gmael(V, N, 1)), gmul(gmul(bnm1, gmael(V, N, 2)), R));
+  GEN den = gsub(gmul(gmael(V, N + 1, 2), R), gmael(V, N + 1, 1));
+  return gdiv(num, den);
+}
+
 GEN
-cflimit(GEN ab, long mul, long prec)
+cflimit(GEN ab, long mul, long tail, long prec)
 {
   pari_sp ltop = avma;
   GEN T, FEDP, R;
@@ -4464,6 +4514,7 @@ cflimit(GEN ab, long mul, long prec)
     case 8: R = cflim4(ab, gel(FEDP, 4), mul, prec); break;
     default: avma = ltop; return gen_0;
   }
+  if (tail) R = cfgettail(ab, R, tail);
   return gerepilecopy(ltop, R);
 }
 
@@ -4518,7 +4569,7 @@ cfSmpnqnasympvec(GEN gN, GEN ab, GEN S, GEN FEDP, GEN mulprec)
   GEN V, W = cgetg(N + 1, t_VEC), s;
   prec = nbits2prec(B);
   V = cfpnqnfloat(ab, mul * N, prec);
-  s = typ(S) == t_VEC ? cflimit(ab, mul, prec) : myeval0(S, prec);
+  s = typ(S) == t_VEC ? cflimit(ab, mul, 0, prec) : myeval0(S, prec);
   for (n = 1; n <= N; n++)
   {
     GEN pq = gel(V, mul * n);
@@ -4564,7 +4615,7 @@ cfasymp(GEN ab, long code, long mul, long prec)
     pari_err(e_MISC, "incorrect flag in cfasymp");
   if (code == 0 || code == 1) FEDPCq = cfqnasymp(ab, mul, prec);
   if (code == 0 || code == 2) FEDPCS = cfSmpnqnasymp(ab, NULL, mul, prec);
-  if (code == 0) S = cflimit(ab, mul, prec);
+  if (code == 0) S = cflimit(ab, mul, 0, prec);
   switch (code)
   {
     case 1: R = FEDPCq; break;
