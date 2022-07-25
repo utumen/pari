@@ -4843,7 +4843,7 @@ cfbauer(GEN ab, GEN RC, long flag, long prec)
 }
 
 GEN
-cfprint(GEN ab, long N)
+cftochar(GEN ab, long N)
 {
   GEN R = strtoGENstr(""), pl = strtoGENstr("+"), mi = strtoGENstr("-");
   GEN sl = strtoGENstr("/"), op = strtoGENstr("("), cp = strtoGENstr(")");
@@ -4880,7 +4880,7 @@ cfprint(GEN ab, long N)
     }
     else if (tb != t_CLOSURE) er = 1;
   }
-  if (er) pari_err_TYPE("cfprint", ab);
+  if (er) pari_err_TYPE("cftochar", ab);
   if (!N) N = 6;
   for (n = 0; n < N; n++)
   {
