@@ -55,7 +55,8 @@ Doc: Let \kbd{a} and \kbd{b} be either rational functions in the same
  (8). $f=0$, $e=1$, $d=0$ (P), polynomial convergence.
 
  In the special non-convergent case (5), applying \kbd{cfcontract}
- gives the $p_{2n}/q_{2n}$ which \emph{will} converge as case (8).
+ gives $p_{2n}/q_{2n}$ or $p_{2n-1}/q_{2n-1}$, both of which \emph{will}
+ converge as case (8) but to different limits.
 
  \bprog
  ? ab=cffromser(n->n^2,n->n^2);cftype(ab)
@@ -74,5 +75,13 @@ Doc: Let \kbd{a} and \kbd{b} be either rational functions in the same
  % = [[1/2, 2, 1/4, 0], [0, -1, 1, 0], 3]
  ? a=(n->1);b=(n->n^3+1);cftype([a,b])
  % = [[3/2, 1, 0, -3/4], [0, 1, 0, 1/2], 5]
- /* Divergent but even and odd partial quotients converge. */
+ /* Divergent but even and odd partial quotients converge: */
+ ? ab0=cfcontract([a,b],0);cftype(ab0)
+ % = [[3, 8, 0, -3/2], [0, 1, 0, 1/2], 8]
+ ? ab1=cfcontract([a,b],1);cftype(ab1)
+ % = [[3, 8, 0, 0], [0, 1, 0, 1/2], 8]
+ ? cflimit(ab0)
+ % = 1.510769...
+ ? cflimit(ab1)
+ % = 1.670713...
  @eprog
