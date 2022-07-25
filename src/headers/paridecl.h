@@ -2244,6 +2244,7 @@ GEN     cfbauer(GEN ab, GEN RC, long flag, long prec);
 GEN     clostopol(GEN a, long lim1, long lim2);
 GEN     cffromser(GEN f, GEN g, long precdl);
 GEN     cftoser(GEN V, long t);
+GEN     cftoser2(GEN ab, long N);
 GEN     cftochar(GEN ab, long N);
 GEN     cfsimplify(GEN ab, long lim);
 
