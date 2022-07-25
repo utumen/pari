@@ -77,6 +77,22 @@ Doc: \kbd{V} being a formal continued fraction as output by
  \kbd{cffromser}, return the corresponding power series in the variable
  \kbd{v}.
 
+Function: cftoser2
+Section: number_theoretical
+C-Name: cftoser2
+Prototype: GD0,L,
+Help: cftoser2(ab,{N}): ab being a continued fraction involving at least
+ one variable, return the corresponding power series to order N (6 if N is
+ omitted).
+Doc: \kbd{ab} being a continued fraction involving at least one variable,
+ return the corresponding power series to order $N$ ($6$ if $N$ is omitted).
+ \bprog
+ ? a=(n->1);b=(n->z);cftoser2([a,b])
+ % = 1 + z - z^2 + 2*z^3 - 5*z^4 + 14*z^5 - 42*z^6 + O(z^7)
+ ? seralgdep(%,2,1)
+ % = x^2 - x - z
+ @eprog
+
 Function: clostopol
 Section: number_theoretical
 C-Name: clostopol
