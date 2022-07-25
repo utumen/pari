@@ -4969,6 +4969,24 @@ cffromserformal(GEN S, long flag, long precdl)
   return gerepilecopy(ltop, RES);
 }
 
+static GEN
+cftoser2(GEN ab, long N)
+{
+  pari_sp ltop = avma;
+  GEN a = gel(ab, 1), b = gel(ab, 2), V, vnm1, vnm2, A, B, R;
+  long v, d1, d2;
+  if (N <= 0) return gen_0;
+  V = concat(mkvec2(mkvec2(gen_1, gen_0), mkvec2(myeval(a, 0), gen_1)), cfpnqn_i(ab, gen_m1, N - 1, 0));
+  A = myeval(a, N); B = myeval(b, N - 1);
+  vnm1 = gel(V, N + 1); vnm2 = gel(V, N);
+  v = maxss(maxss(gvar(V), gvar(A)), gvar(B));
+  R = gadd(gmul(A, vnm1), gmul(B, vnm2));
+  R = gdiv(gel(R, 1), gel(R, 2));
+  d1 = poldegree(numer(R), v); if (d1 < 0) d1 = 0;
+  d2 = poldegree(denom(R), v); if (d2 < 0) d2 = 0;
+  return gerepileupto(ltop, gadd(R, zeroser(v, d1 + d2 + 1)));
+}
+
 GEN
 cftoser(GEN V, long t)
 {
