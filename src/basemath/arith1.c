@@ -4167,6 +4167,21 @@ cfabdoub3(GEN N, GEN ab, GEN F)
   return f ? gadd(gadd(cc1(b, N2), gmul(cc1(a, N2), cc1(a, N2p1))), gdiv(gmul(cc1(b, N2m1), cc1(a, N2p1)), cc1(a, N2m1))) : gneg(gdiv(gmul(gmul(cc1(b, N2), cc1(b, N2p1)), cc1(a, N2p3)), cc1(a, N2p1)));
 }
 
+static void
+cfcheck(GEN ab)
+{
+  if (typ(ab) != t_VEC || lg(ab) != 3 || typ(gel(ab, 1)) != t_CLOSURE || typ(gel(ab, 2)) != t_CLOSURE)
+    pari_err_TYPE("cf type error", ab);
+  return;
+}
+
+static void
+cfcheckweak(GEN ab)
+{
+  if (typ(ab) != t_VEC || lg(ab) != 3) pari_err_TYPE("cf type error", ab);
+  return;
+}
+
 static int
 cfisdouble(GEN ab)
 {
@@ -4186,6 +4201,7 @@ GEN
 cfdoubletosingle(GEN ab)
 {
   pari_sp ltop = avma;
+  cfcheck(ab);
   if (!cfisdouble(ab)) return ab;
   return gerepilecopy(ltop, mkvec2(strtoclosure("cfabdoub", 2, ab, gen_0), strtoclosure("cfabdoub", 2, ab, gen_1)));
 }
@@ -4194,6 +4210,7 @@ GEN
 cfcontract(GEN ab, long odd)
 {
   pari_sp ltop = avma;
+  cfcheck(ab);
   if (cfisdouble(ab))
   {
     if (odd) pari_err(e_MISC, "cfcontract odd for non-scalar valued");
@@ -4212,10 +4229,8 @@ cfhalf(GEN FEDP, long withc, long prec)
   E = gmul2n(gmulsg(s, E), -itos(F));
   if ((typ(E) != t_INT && typ(E) != t_FRAC) || !issquareall(E, &sE))
     sE = gsqrt(E, prec);
-  if (withc)
-    return gerepilecopy(ltop, mkvec5(gmul2n(F, -1), sE, gmul2n(D, -1), gadd(P, gmul2n(F, -2)), gdiv(gpow(Pi2n(1, prec), gmul2n(F, -2), prec), gpow(gen_2, P, prec))));
-  else
-    return gerepilecopy(ltop, mkvec4(gmul2n(F, -1), sE, gmul2n(D, -1), gadd(P, gmul2n(F, -2))));
+  if (withc) return gerepilecopy(ltop, mkvec5(gmul2n(F, -1), sE, gmul2n(D, -1), gadd(P, gmul2n(F, -2)), gdiv(gpow(Pi2n(1, prec), gmul2n(F, -2), prec), gpow(gen_2, P, prec))));
+  else return gerepilecopy(ltop, mkvec4(gmul2n(F, -1), sE, gmul2n(D, -1), gadd(P, gmul2n(F, -2))));
 }
 
 /* Type */
@@ -4328,7 +4343,9 @@ cftype(GEN ab, long prec)
 {
   pari_sp ltop = avma;
   GEN T;
-  int fldouble = cfisdouble(ab);
+  int fldouble;
+  cfcheckweak(ab);
+  fldouble = cfisdouble(ab);
   if (fldouble) ab = cfdoubletosingle(ab);
   T = cftype_work(ab, prec);
   if (gequal0(T)) return T;
@@ -4382,8 +4399,9 @@ newacc(GEN al, long prec)
 static GEN
 cfpnqn_i(GEN ab, GEN al, long N, long prec)
 {
-  GEN V = cgetg(N + 1, t_VEC), a = gel(ab, 1), b = gel(ab, 2), r1;
+  GEN V = cgetg(N + 1, t_VEC), a, b, r1;
   long n;
+  cfcheckweak(ab); a = gel(ab, 1); b = gel(ab, 2);
   if (!N) return V;
   if (cfisdouble(ab))
     pari_err(e_MISC, "apply cfdoubletosingle first in cfpnqn");
@@ -4440,7 +4458,7 @@ static GEN
 cfcalc(GEN ab, GEN al, long N, long prec)
 {
   GEN pq = gel(cfpnqn_i(ab, al, N, prec), N);
-  return gdiv(gel(pq, 1), gel(pq, 2));
+  return gprec_wtrunc(gdiv(gel(pq, 1), gel(pq, 2)), prec);
 }
 
 /* Convergence in 1/n!^f */
@@ -4500,6 +4518,7 @@ cflimit(GEN ab, long tail, long mul, long prec)
   pari_sp ltop = avma;
   GEN T, FEDP, R;
   long t;
+  cfcheckweak(ab);
   if (cfisdouble(ab)) ab = cfdoubletosingle(ab);
   T = cftype(ab, prec);
   if (gequal0(T)) { avma = ltop; return T; }
@@ -4816,6 +4835,7 @@ cfbauer(GEN ab, GEN RC, long flag, long prec)
   pari_sp ltop = avma;
   GEN T, RES;
   long num, trc;
+  cfcheckweak(ab);
   if (!RC) RC = zerovec(2);
   trc = typ(RC);
   if (trc == t_VEC)
@@ -4847,8 +4867,10 @@ cftochar(GEN ab, long N)
 {
   GEN R = strtoGENstr(""), pl = strtoGENstr("+"), mi = strtoGENstr("-");
   GEN sl = strtoGENstr("/"), op = strtoGENstr("("), cp = strtoGENstr(")");
-  GEN X, a = gel(ab, 1), b = gel(ab, 2);
-  long n, i, ta = typ(a), tb = typ(b), er = 0, la = lg(a), lb = lg(b);
+  GEN X, a, b;
+  long n, i, ta, tb, er = 0, la, lb;
+  cfcheckweak(ab); a = gel(ab, 1); b = gel(ab, 2);
+  ta = typ(a); tb = typ(b); la = lg(a); lb = lg(b);
   if (tb != t_VEC && tb != t_CLOSURE)
   {
     if (ta != t_VEC) er = 1;
@@ -4973,8 +4995,9 @@ GEN
 cftoser2(GEN ab, long N)
 {
   pari_sp ltop = avma;
-  GEN a = gel(ab, 1), b = gel(ab, 2), V, vnm1, vnm2, A, B, R;
+  GEN a, b, V, vnm1, vnm2, A, B, R;
   long v, d1, d2;
+  cfcheckweak(ab); a = gel(ab, 1); b = gel(ab, 2);
   if (!N) N = 6;
   V = concat(mkvec2(mkvec2(gen_1, gen_0), mkvec2(myeval(a, 0), gen_1)), cfpnqn_i(ab, gen_m1, N - 1, 0));
   A = myeval(a, N); B = myeval(b, N - 1);
@@ -5102,10 +5125,9 @@ GEN
 cfsimplify(GEN ab, long lim)
 {
   pari_sp ltop = avma;
-  GEN A, B, VA, VB, gi, a = gel(ab, 1), b = gel(ab, 2);
+  GEN A, B, VA, VB, gi, a, b;
   long i;
-  if (typ(a) != t_CLOSURE || typ(b) != t_CLOSURE)
-    pari_err_TYPE("cfsimplify", ab);
+  cfcheck(ab); a = gel(ab, 1); b = gel(ab, 2);
   if (!lim) lim = 3;
   A = clostopol(a, lim, 0); B = clostopol(b, lim, 0);
   if (!gequal0(A) && !gequal0(B))
@@ -5124,4 +5146,21 @@ cfsimplify(GEN ab, long lim)
     b = strtoclosure("clossimp", 2, B, VB);
   }
   return gerepilecopy(ltop, mkvec2(a, b));
+}
+
+GEN
+mycfs(GEN gN, GEN a, GEN gv, GEN z)
+{
+  return gsubst(cc1(a, gN), itos(gv), z);
+}
+
+GEN
+cfsubst(GEN ab, long v, GEN z)
+{
+  pari_sp ltop = avma;
+  GEN a, b, gv = stoi(v), a0, b0;
+  cfcheck(ab); a = gel(ab, 1); b = gel(ab, 2);
+  a0 = strtoclosure("mycfs", 3, a, gv, z);
+  b0 = strtoclosure("mycfs", 3, b, gv, z);
+  return gerepilecopy(ltop, mkvec2(a0, b0));
 }

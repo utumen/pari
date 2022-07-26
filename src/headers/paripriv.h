@@ -683,6 +683,7 @@ GEN     cfabn(GEN gn, GEN ab, GEN F, GEN R, GEN DC);
 GEN     cfabn2(GEN gn, GEN ab, GEN F, GEN R, GEN DC);
 GEN     cfabn3(GEN gn, GEN f, GEN a, GEN F);
 GEN     clossimp(GEN gn, GEN A, GEN VA);
+GEN     mycfs(GEN gn, GEN a, GEN gv, GEN z);
 
 /* arith2.c */
 

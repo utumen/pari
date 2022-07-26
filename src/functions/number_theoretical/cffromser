@@ -102,6 +102,27 @@ Help: clostopol(a,{lim1},{lim2}): a being a closure representing a polynomial P
 Doc: \kbd{a} being a closure representing a polynomial $P$ of degree
  \kbd{<=lim2} (default $10$) for \kbd{n>lim1} (default 3), return $P$.
 
+Function: cfsubst
+Section: number_theoretical
+C-Name: cfsubst
+Prototype: GnG
+Help: cfsubst(ab,y,z): replace the simple variable y by z in the continued
+ fraction ab.
+Doc: replace the simple variable $y$ by $z$ in the continued fraction
+ \kbd{ab}.
+ \bprog
+ ? ab=[(n->if(n==0,1,if(n==1,2-z,4*n-2))),b=(n->if(n==0,2*z,z^2))];
+ ? cflimit(cfsubst(ab,z,1))
+ % = 2.71828...
+ @eprog
+
+Function: mycfs
+Section: number_theoretical
+C-Name: mycfs
+Prototype: GGGG
+Help: mycfs(gN,a,gv,z): auxiliary
+Doc: auxiliary
+
 Function: cfabser
 Section: number_theoretical
 C-Name: cfabser
