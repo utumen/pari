@@ -4867,7 +4867,7 @@ cftochar(GEN ab, long N)
 {
   GEN R = strtoGENstr(""), pl = strtoGENstr("+"), mi = strtoGENstr("-");
   GEN sl = strtoGENstr("/"), op = strtoGENstr("("), cp = strtoGENstr(")");
-  GEN X, a, b;
+  GEN sp = strtoGENstr(" "), X, a, b, V;
   long n, i, ta, tb, er = 0, la, lb;
   cfcheckweak(ab); a = gel(ab, 1); b = gel(ab, 2);
   ta = typ(a); tb = typ(b); la = lg(a); lb = lg(b);
@@ -4919,7 +4919,14 @@ cftochar(GEN ab, long N)
   }
   R = gconcat(R, mycc1(a, stoi(N)));
   for (n = 1; n < N; n++) R = gconcat(R, cp);
-  return R;
+  R = strsplit(R, NULL);
+  V = strtoGENstr("");
+  for (i = 1; i < lg(R); i++)
+  {
+    GEN c = gel(R, i);
+    if (!gequal(c, sp)) V = gconcat(V, c);
+  }
+  return V;
 }
 
 static GEN
