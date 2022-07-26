@@ -33,6 +33,14 @@ The coefficients $a(n)$ and $b(n)$ can be given in three different ways.
   \kbd{a=(n->if(n==0,[0,1],[12*n-1,12*n+1]));}
 \end{enumerate}
 
+\smallskip
+
+When the closures (or rational functions) $a$ and $b$ depend on a variable
+(or several), say $x$, the \kbd{cf} functions which involve limits will not
+work. Thus, it is useful to substitute for $x$ specific values: the built-in
+GP function \kbd{subst} does not work, so there exists the specific function
+\kbd{cfsubst} which does exactly this.
+
 \subsec{Type and Limits}
 
 According to the classification given in the book by K.~Belabas and
@@ -71,7 +79,7 @@ functions that is very permissible about the entries \kbd{a} and \kbd{b}:
 as mentioned, they can be rational functions, and more importantly they
 can depend on auxiliary variables ($x$, $z$, etc...), but in that case
 the exact type (from 1 to 8 above) may depend on the values of these
-variables.
+variables, see the function \kbd{cfsubst} already mentioned.
 
 \subsec{Functions linked to asymptotic behavior}
 
@@ -82,9 +90,8 @@ into two scalar-valued closures giving the contracted continued
 fraction, and has no effect if $a$ and $b$ are already scalar-valued.
 Slightly different is \kbd{cfcontract} which does the same if $a$
 and $b$ give two-component vectors, but also gives the contracted
-continued fraction $p_{2n}/q_{2n}$ even if $a$ and $b$ are scalar-valued
-(note that by shifting by $1$ $a$ and $b$ it is trivial to obtain the
-continued fraction giving $p_{2n+1}/q_{2n+1}$ if desired.
+continued fraction $p_{2n}/q_{2n}$ even if $a$ and $b$ are scalar-valued,
+as well as $p_{2n-1}/q_{2n-1}$ if desired.
 
 Finally \kbd{cfhalf} is used on the FEDP results of functions to which
 \kbd{cfdoubletosingle} has been applied to two-component vector-valued
@@ -141,8 +148,12 @@ If both arguments are formal power series (or transformable into one),
 the output is a single vector giving the coefficients of the Viskovatov
 continued fraction.
 
+\smallskip
+
 The converse function \kbd{cftoser} gives back the formal power series
 given the output of \kbd{cffromser}.
+
+\smallskip
 
 A different function is \kbd{cftoser2} (the name needs to be changed),
 which takes a continued fraction in the form \kbd{[a,b]} with two closures
@@ -151,7 +162,8 @@ the output of \kbd{[a,b]}.
 
 \subsec{Printing}
 
-A useful utility function is \kbd{cfprint}, which given either closures
+A useful utility function is \kbd{cftochar}, which given either closures
 $a$ and $b$ defining a continued fraction, or the output of \kbd{cffromser},
 outputs a string describing in a human-readable way the continued fraction.
-
+This string can then be printed, or evaluated using the \kbd{eval} function,
+and the result will then essentially be equivalent to the use of \kbd{cfpnqn}.

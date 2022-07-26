@@ -6,10 +6,16 @@ Help: cftochar(ab,{N}): output a string corresponding to the first N
  coefficients (6 if N is omitted) of the continued fraction defined by a and b.
 Doc: output a string corresponding to the first $N$ coefficients ($6$ if
  $N$ is omitted) of the continued fraction defined by \kbd{a} and \kbd{b}.
- All outputs from \kbd{cffromser} are also accepted.
+ All outputs from \kbd{cffromser} are also accepted. Note that you can
+ next apply the \kbd{eval} function and get essentially the same result
+ as \kbd{cfpnqn}.
  \bprog
  ? ab=cffromser(x/(exp(x)-1)+x/2);cftochar(ab)
  % = "0+1/(1-1/12*x^2/(1+1/10*x^2/(1+1/840*x^2/(1+5/504*x^2/(1+1/990*x^2/1)))))"
  ? ab=cffromser(n->n^2,n->n^2);cftochar(ab)
  % = "0+1/(1-1/(5-16/(13-81/(25-256/(41-625/61)))))"
+ ? eval(%)
+ % = 5369/3600
+ ? [p,q]=cfpnqn(ab,6)[6];p/q
+ % = 5369/3600
  @eprog
