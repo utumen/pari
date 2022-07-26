@@ -983,12 +983,28 @@ long next_surface_nbr(ulong *nJ, GEN phi, long L, long h, ulong J, const ulong *
 GEN enum_roots(ulong j, norm_eqn_t ne, GEN fdb, GEN G, GEN vshape);
 
 /* pic.c */
+GEN AddFlipChain(GEN n, long signmatters);
+GEN rand_subset(ulong n, ulong r);
 GEN VecSmallCompl(GEN v, ulong n);
+GEN mat2col(GEN A);
+GEN RgM_drop_rows(GEN A, GEN I);
+GEN ZpXQ_FrobMat(GEN T, GEN p, long e, GEN pe);
+GEN ZpXQ_Frob(GEN x, GEN FrobMat, GEN T, GEN pe);
 GEN ZpXQMinv(GEN A, GEN T, GEN pe, GEN p, long e);
 GEN ZpXQ_FrobMat(GEN T, GEN p, long e, GEN pe);
 GEN JgetT(GEN J);
 GEN Jgetp(GEN J);
+GEN Jgetpe(GEN J);
+GEN JgetFrobMat(GEN J);
+GEN JgetFrobCyc(GEN J);
 GEN JgetLp(GEN J);
+GEN JgetEvalData(GEN J);
+void JgetTpe(GEN J, GEN* T, GEN* pe, GEN* p, long* e);
+long Jgetg(GEN J);
+long Jgetd0(GEN J);
+GEN JgetW0(GEN J);
+GEN JgetV(GEN J, ulong n);
+GEN JgetKV(GEN J, ulong n);
 GEN DivMul(GEN f, GEN W, GEN T, GEN p);
 GEN DivAdd1(GEN WA, GEN WB, ulong d, GEN T, GEN pe, GEN p, ulong excess, long flag);
 GEN PicRefreshPairings(GEN J, GEN FRparams, GEN T, GEN Pairings, GEN UsedNames, GEN Want, GEN WantNames);

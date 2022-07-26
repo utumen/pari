@@ -1036,7 +1036,7 @@ DivSub_dimval(GEN WA, GEN WB, long dim, GEN KV, GEN T, GEN p, long e, GEN pe)
     }
   }
   L = ZqM_ker(K,T,pe,p,e);
-  /* Is L even of the right dim mop p ? */
+  /* Is L even of the right dim mod p ? */
   if(lg(L)-1 != dim)
   {
     avma = av;
@@ -1069,7 +1069,7 @@ PicNeg(GEN J, GEN W, long flag)
   g = Jgetg(J);
   d0 = Jgetd0(J);
 
-  /* (s) = -2_0-D-N */
+  /* (s) = -2D_0-D-N */
   if(flag & 1) s = RandVec_padic(W,T,p,pe);
   else s = gel(W,1);
   sV = DivMul(s,V,T,pe); /* L(4D_0-D-N) */
@@ -1475,7 +1475,7 @@ ZpXQ_FrobMat(GEN T, GEN p, long e, GEN pe)
 }
 
 GEN
-Frob(GEN x, GEN FrobMat, GEN T, GEN pe)
+ZpXQ_Frob(GEN x, GEN FrobMat, GEN T, GEN pe)
 {
   pari_sp av = avma;
   GEN cx,cy,y;
@@ -1510,7 +1510,7 @@ PicFrob(GEN J, GEN W)
   {
     gel(W2,j) = cgetg(nZ,t_COL);
     for(i=1;i<nZ;i++)
-      gcoeff(W2,FrobCyc[i],j) = Frob(gcoeff(W,i,j),FrobMat,T,pe);
+      gcoeff(W2,FrobCyc[i],j) = ZpXQ_Frob(gcoeff(W,i,j),FrobMat,T,pe);
   }
   return W2;
 }
@@ -1534,7 +1534,7 @@ PicFrobInv(GEN J, GEN W)
   {
     gel(W2,j) = cgetg(nZ,t_COL);
     for(i=1;i<nZ;i++)
-      gcoeff(W2,i,j) = Frob(gcoeff(W,FrobCyc[i],j),FrobMatInv,T,pe);
+      gcoeff(W2,i,j) = ZpXQ_Frob(gcoeff(W,FrobCyc[i],j),FrobMatInv,T,pe);
   }
   return gerepileupto(av,W2);
 }
@@ -1563,7 +1563,7 @@ PicFrobPow(GEN J, GEN W, long n)
   {
     gel(W2,j) = cgetg(nZ,t_COL);
     for(i=1;i<nZ;i++)
-      gcoeff(W2,cyc[i],j) = Frob(gcoeff(W,i,j),M,T,pe);
+      gcoeff(W2,cyc[i],j) = ZpXQ_Frob(gcoeff(W,i,j),M,T,pe);
   }
   return gerepileupto(av,W2);
 }
@@ -2052,8 +2052,8 @@ CurveApplyFrob(GEN P, GEN FrobMat, GEN T, GEN pe)
   pari_sp av = avma;
   GEN Q;
   Q = cgetg(3,t_VEC);
-  gel(Q,1) = Frob(gel(P,1),FrobMat,T,pe);
-  gel(Q,2) = Frob(gel(P,2),FrobMat,T,pe);
+  gel(Q,1) = ZpXQ_Frob(gel(P,1),FrobMat,T,pe);
+  gel(Q,2) = ZpXQ_Frob(gel(P,2),FrobMat,T,pe);
   return gerepileupto(av,Q);
 }
 
@@ -2367,8 +2367,8 @@ JacLift(GEN J, ulong e2)
       gel(Z2,j) = mkvec2(x,y);
       j = FrobCyc[j];
       if(j==i) break; /* End of orbit */
-      x = Frob(x,FrobMat2,T,pe2);
-      y = Frob(y,FrobMat2,T,pe2);
+      x = ZpXQ_Frob(x,FrobMat2,T,pe2);
+      y = ZpXQ_Frob(y,FrobMat2,T,pe2);
     }
   }
   Z2 = gerepilecopy(avZ,Z2);
@@ -3461,7 +3461,7 @@ OnePol(GEN N, GEN D, GEN ImodF, GEN Jfrobmat, ulong l, GEN QqFrobMat, GEN T, GEN
         gel(Z,j) = z;
         j = ActOni(Jfrobmat,j,l);
         if(gel(Z,j)) break;
-        z = Frob(z,QqFrobMat,T,pe);
+        z = ZpXQ_Frob(z,QqFrobMat,T,pe);
       }
     }
     /* Multiple roots? */
