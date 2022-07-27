@@ -70,24 +70,19 @@ Doc: Transformation of a series into a continued fraction.
 Function: cftoser
 Section: number_theoretical
 C-Name: cftoser
-Prototype: GDnDP
-Help: cftoser(V,{v}): V being a formal continued fraction as output by
- cffromser, return the corresponding power series in the variable v.
-Doc: \kbd{V} being a formal continued fraction as output by
- \kbd{cffromser}, return the corresponding power series in the variable
- \kbd{v}.
-
-Function: cftoser2
-Section: number_theoretical
-C-Name: cftoser2
-Prototype: GD0,L,
-Help: cftoser2(ab,{N}): ab being a continued fraction involving at least
- one variable, return the corresponding power series to order N (6 if N is
- omitted).
-Doc: \kbd{ab} being a continued fraction involving at least one variable,
- return the corresponding power series to order $N$ ($6$ if $N$ is omitted).
+Prototype: GD0,L,Dn
+Help: cftoser(V,{N},{v}): V being either a formal continued fraction as
+ output by cffromser or a pair of closures ab, return the corresponding
+ power series in the variable v, limited to N terms if N is given (in
+ the latter case, 6 by default).
+Doc: \kbd{V} being either a formal continued fraction as output by
+ \kbd{cffromser} or a pair of closures \kbd{ab}, return the corresponding
+ power series in the variable \kbd{v}, limited to $N$ terms if $N$ is
+ given (in the latter case, 6 by default).
  \bprog
- ? a=(n->1);b=(n->z);cftoser2([a,b])
+ ? ab = cffromser(exp(x));cftoser(ab,6);
+ % = 1 + x + 1/2*x^2 + 1/6*x^3 + 1/24*x^4 + 1/120*x^5 + O(x^6)
+ ? a=(n->1);b=(n->z);cftoser([a,b])
  % = 1 + z - z^2 + 2*z^3 - 5*z^4 + 14*z^5 - 42*z^6 + O(z^7)
  ? seralgdep(%,2,1)
  % = x^2 - x - z
