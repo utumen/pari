@@ -4998,18 +4998,18 @@ cffromserformal(GEN S, long flag, long precdl)
   return gerepilecopy(ltop, RES);
 }
 
-GEN
-cftoser2(GEN ab, long N)
+static GEN
+cftoser2(GEN ab, long N, long t)
 {
   pari_sp ltop = avma;
   GEN a, b, V, vnm1, vnm2, A, B, R;
   long v, d1, d2;
-  cfcheckweak(ab); a = gel(ab, 1); b = gel(ab, 2);
+  a = gel(ab, 1); b = gel(ab, 2);
   if (!N) N = 6;
   V = concat(mkvec2(mkvec2(gen_1, gen_0), mkvec2(myeval(a, 0), gen_1)), cfpnqn_i(ab, gen_m1, N - 1, 0));
   A = myeval(a, N); B = myeval(b, N - 1);
   vnm1 = gel(V, N + 1); vnm2 = gel(V, N);
-  v = maxss(maxss(gvar(V), gvar(A)), gvar(B));
+  v = t < 0 ? maxss(maxss(gvar(V), gvar(A)), gvar(B)) : t;
   R = gadd(gmul(A, vnm1), gmul(B, vnm2));
   R = gdiv(gel(R, 1), gel(R, 2));
   d1 = poldegree(numer(R), v); if (d1 < 0) d1 = 0;
@@ -5018,13 +5018,13 @@ cftoser2(GEN ab, long N)
 }
 
 GEN
-cftoser(GEN V, long t)
+cftoser(GEN V, long N, long t)
 {
   pari_sp ltop = avma;
   GEN S, VE, VC, X;
-  long lv = lg(V), lve, lvc, i, fl, ex = 1;
-  if (typ(V) != t_VEC || lv != 3 || typ(gel(V, 1)) != t_VECSMALL)
-    pari_err_TYPE("cftoser", V);
+  long lve, lvc, i, fl, ex = 1;
+  cfcheckweak(V);
+  if (typ(gel(V, 1)) != t_VECSMALL) return cftoser2(V, N, t);
   VE = gel(V, 1); VC = gel(V, 2);
   if (t < 0) t = 0; X = pol_x(t);
   lve = lg(VE); lvc = lg(VC); fl = 0;
@@ -5044,6 +5044,7 @@ cftoser(GEN V, long t)
   {
     if (lve != lvc)
       pari_err(e_MISC, "length error in cftoser");
+    if (N) lve = minss(lve, N + 1);
     S = zeroser(t, ex);
     for (i = lve - 1; i >= 1; i--)
       S = gdiv(gmul(gel(VC, i), gpowgs(X, VE[i])), gaddsg(1, S));
