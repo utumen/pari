@@ -1,18 +1,19 @@
 Function: cffromquad
 Section: number_theoretical
 C-Name: cffromquad
-Prototype: GD0,L,
-Help: cffromquad(z,{clos=0}): z being a real quadratic number represented
+Prototype: GD1,L,D0,L,
+Help: cffromquad(z,{e=1},{clos=0}): z being a real quadratic number represented
  either as a t_QUAD or as a t_POLMOD, return its simple continued fraction
  as follows: if clos=0 (default), return a pair [V1,V2], where V1 is the
  preperiod and V2 is the period. If clos is set, return the corresponding
- continued fraction as a pair of closures ab.
+ continued fraction as a pair of closures ab. If e=-1, return instead the
+ negative continued fraction.
 Doc: $z$ being a real quadratic number represented
  either as a \kbd{t\_QUAD} or as a \kbd{t\_POLMOD}, return its simple continued
  fraction as follows: if \kbd{clos=0} (default), return a pair \kbd{[V1,V2]},
  where \kbd{V1} is the preperiod and \kbd{V2} is the period. If \kbd{clos}
  is set, return the corresponding continued fraction as a pair of closures
- \kbd{ab=[a,b]}.
+ \kbd{ab=[a,b]}. If $e=-1$, return instead the negative continued fraction.
  \bprog
  ? z=Mod(x,6*x^2-19*x+11);cffromquad(z)
  % = [[2], [2, 2, 9, 2, 2, 1, 4, 4, 1]]
@@ -23,8 +24,8 @@ Doc: $z$ being a real quadratic number represented
 Function: triv
 Section: number_theoretical
 C-Name: triv
-Prototype: G
-Help: triv(gN): auxiliary
+Prototype: GG
+Help: triv(gN,ge): auxiliary
 Doc: auxiliary
 
 Function: cfquad
