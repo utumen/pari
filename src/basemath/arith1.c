@@ -5172,3 +5172,81 @@ cfsubst(GEN ab, long v, GEN z)
   b0 = strtoclosure("mycfs", 3, b, gv, z);
   return gerepilecopy(ltop, mkvec2(a0, b0));
 }
+
+static
+GEN mygdiv(GEN a, GEN b)
+{ return gfloor(gdiv(a,b)); } 
+/* which one is it ? */
+
+static GEN
+cffromquad_i(GEN z)
+{
+  GEN P, D, A, B, V, u, LD, V1, V2, sqD;
+  long tz = typ(z), ct, i, j, period, preperiod, col, si;
+  if (tz != t_QUAD && tz != t_POLMOD) pari_err_TYPE("cffromquad", z);
+  P = charpoly(z, 0); P = gdiv(P, content(P)); D = poldisc0(P, 0);
+  if (poldegree(P, 0) != 2 || gsigne(D) <= 0 || issquare(D))
+    pari_err_TYPE("cffromquad", z);
+  si = gsigne(tz == t_QUAD ? compo(z, 3) : polcoef(compo(z, 2), 1, -1));
+  if (!si) pari_err_TYPE("cffromquad", z);
+  sqD = sqrtint(D); if (si == -1) sqD = gneg(sqD);
+  A = gmul2n(polcoef(P, 2, 0), 1); B = gneg(polcoef(P, 1, 0));
+  /* (B + sqrt(D)) / A */
+  u = gdiv(A, ggcd(A, gsub(gsqr(B), D)));
+  if (!gequal1(u))
+  { A = gmul(u, A); B = gmul(u, B); D = gmul(gsqr(u), D); }
+  /* A | B^2 - D */
+  V = cgetg(1000000, t_VEC); ct = 0;
+  while (ct <= 999997)
+  {
+    GEN Q = mygdiv(gadd(B, sqD), A); ct++;
+    gel(V, ct) = mkvec3(A, B, Q);
+    B = gsub(gmul(A, Q), B); A = gdiv(gsub(D, gsqr(B)), A);
+    Q = mygdiv(gadd(B, sqD), A); ct++;
+    gel(V, ct) = mkvec3(A, B, Q);
+    B = gsub(gmul(A, Q), B); A = gdiv(gsub(D, gsqr(B)), A);
+    if (gequal(gel(V, ct), gel(V, ct >> 1))) break;
+  }
+  if (ct > 999997) pari_err(e_MISC, "not enough storage in cffromquad");
+  col = ct >> 1;
+  LD = divisorsu(col); period = col;
+  for (i = 1; i < lg(LD); i++)
+    if (gequal(gel(V, col), gel(V, col + LD[i]))) { period = LD[i]; break; }
+  for (j = col - 1; j >= 1; j--)
+    if (!gequal(gel(V, j), gel(V, j + period))) break;
+  preperiod = j;
+  V1 = cgetg(preperiod + 1, t_VEC);
+  for (j = 1; j <= preperiod; j++) gel(V1, j) = gmael(V, j, 3);
+  V2 = cgetg(period + 1, t_VEC);
+  for (j = 1; j <= period; j++) gel(V2, j) = gmael(V, j + preperiod, 3);
+  return mkvec2(V1, V2);
+}
+
+GEN
+triv(GEN gN)
+{ return gen_1; }
+
+GEN
+cfquad(GEN gN, GEN V1, GEN V2)
+{
+  long N, lv1 = lg(V1) - 1, lv2 = lg(V2) - 1;
+  if (typ(gN) != t_INT) return gen_1;
+  if (gcmpgs(gaddgs(gN, 1), lv1) <= 0) return gel(V1, itos(gN) + 1);
+  N = smodis(gsubgs(gN, lv1), lv2);
+  return gel(V2, N + 1);
+}
+  
+GEN
+cffromquad(GEN z, long clos)
+{
+  pari_sp ltop = avma;
+  GEN V12 = cffromquad_i(z);
+  if (clos)
+  {
+    GEN V1 = gel(V12, 1), V2 = gel(V12, 2);
+    GEN a = strtoclosure("cfquad", 2, V1, V2);
+    GEN b = strtoclosure("triv", 0);
+    V12 = mkvec2(a, b);
+  }
+  return gerepilecopy(ltop, V12);
+}

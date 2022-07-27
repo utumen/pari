@@ -67,57 +67,6 @@ Doc: Transformation of a series into a continued fraction.
  % = [Vecsmall([0, 3, 3, 3, 3, 3, 3]), [1, -1, 1/2, -1/6, 1/6, -1/10, 1/10]]
  @eprog
 
-Function: cftoser
-Section: number_theoretical
-C-Name: cftoser
-Prototype: GD0,L,Dn
-Help: cftoser(V,{N},{v}): V being either a formal continued fraction as
- output by cffromser or a pair of closures ab, return the corresponding
- power series in the variable v, limited to N terms if N is given (in
- the latter case, 6 by default).
-Doc: \kbd{V} being either a formal continued fraction as output by
- \kbd{cffromser} or a pair of closures \kbd{ab}, return the corresponding
- power series in the variable \kbd{v}, limited to $N$ terms if $N$ is
- given (in the latter case, 6 by default).
- \bprog
- ? ab = cffromser(exp(x));cftoser(ab,6);
- % = 1 + x + 1/2*x^2 + 1/6*x^3 + 1/24*x^4 + 1/120*x^5 + O(x^6)
- ? a=(n->1);b=(n->z);cftoser([a,b])
- % = 1 + z - z^2 + 2*z^3 - 5*z^4 + 14*z^5 - 42*z^6 + O(z^7)
- ? seralgdep(%,2,1)
- % = x^2 - x - z
- @eprog
-
-Function: clostopol
-Section: number_theoretical
-C-Name: clostopol
-Prototype: GD0,L,D0,L,
-Help: clostopol(a,{lim1},{lim2}): a being a closure representing a polynomial P
- of degree <= lim2 (default 10) for n > lim1 (default 3), return P.
-Doc: \kbd{a} being a closure representing a polynomial $P$ of degree
- \kbd{<=lim2} (default $10$) for \kbd{n>lim1} (default 3), return $P$.
-
-Function: cfsubst
-Section: number_theoretical
-C-Name: cfsubst
-Prototype: GnG
-Help: cfsubst(ab,y,z): replace the simple variable y by z in the continued
- fraction ab.
-Doc: replace the simple variable $y$ by $z$ in the continued fraction
- \kbd{ab}.
- \bprog
- ? ab=[(n->if(n==0,1,if(n==1,2-z,4*n-2))),b=(n->if(n==0,2*z,z^2))];
- ? cflimit(cfsubst(ab,z,1))
- % = 2.71828...
- @eprog
-
-Function: mycfs
-Section: number_theoretical
-C-Name: mycfs
-Prototype: GGGG
-Help: mycfs(gN,a,gv,z): auxiliary
-Doc: auxiliary
-
 Function: cfabser
 Section: number_theoretical
 C-Name: cfabser

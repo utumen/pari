@@ -2247,6 +2247,7 @@ GEN     cftoser(GEN V, long t, long N);
 GEN     cftochar(GEN ab, long N);
 GEN     cfsimplify(GEN ab, long lim);
 GEN     cfsubst(GEN ab, long v, GEN z);
+GEN     cffromquad(GEN z, long clos);
 
 /* arith2.c */
 

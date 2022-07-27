@@ -156,10 +156,17 @@ is to convert a continued fraction of the form \kbd{[a,b]} with two closures
 \kbd{a} and \kbd{b} to a power series in the main variable of
 the output of \kbd{[a,b]}.
 
-\subsec{Printing}
+\subsec{Miscellanous}
 
 A useful utility function is \kbd{cftochar}, which given either closures
 $a$ and $b$ defining a continued fraction, or the output of \kbd{cffromser},
 outputs a string describing in a human-readable way the continued fraction.
 This string can then be printed, or evaluated using the \kbd{eval} function,
 and the result will then essentially be equivalent to the use of \kbd{cfpnqn}.
+
+\smallskip
+
+Note the existence of the function \kbd{cffromquad} which computes the
+preperiod and period of the ordinary continued fraction expansion of a
+quadratic irrational, and outputs the result either as a pair of vectors,
+or a pair of closures.
