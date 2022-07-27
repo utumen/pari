@@ -5174,12 +5174,12 @@ cfsubst(GEN ab, long v, GEN z)
 }
 
 static
-GEN mygdiv(GEN a, GEN b)
-{ return gfloor(gdiv(a,b)); } 
-/* which one is it ? */
+GEN mygdiv(GEN a, GEN b, long e)
+{ return e == 1 ? gfloor(gdiv(a, b)) : gceil(gdiv(a, b)); }
 
+/* e = 1 for ordinary CF, e = -1 for negative CF */
 static GEN
-cffromquad_i(GEN z)
+cffromquad_i(GEN z, long e)
 {
   GEN P, D, A, B, V, u, LD, V1, V2, sqD;
   long tz = typ(z), ct, i, j, period, preperiod, col, si;
@@ -5199,12 +5199,14 @@ cffromquad_i(GEN z)
   V = cgetg(1000000, t_VEC); ct = 0;
   while (ct <= 999997)
   {
-    GEN Q = mygdiv(gadd(B, sqD), A); ct++;
+    GEN Q = mygdiv(gadd(B, sqD), A, e); ct++;
     gel(V, ct) = mkvec3(A, B, Q);
     B = gsub(gmul(A, Q), B); A = gdiv(gsub(D, gsqr(B)), A);
-    Q = mygdiv(gadd(B, sqD), A); ct++;
+    if (e == -1) A = gneg(A);
+    Q = mygdiv(gadd(B, sqD), A, e); ct++;
     gel(V, ct) = mkvec3(A, B, Q);
     B = gsub(gmul(A, Q), B); A = gdiv(gsub(D, gsqr(B)), A);
+    if (e == -1) A = gneg(A);
     if (gequal(gel(V, ct), gel(V, ct >> 1))) break;
   }
   if (ct > 999997) pari_err(e_MISC, "not enough storage in cffromquad");
@@ -5223,8 +5225,8 @@ cffromquad_i(GEN z)
 }
 
 GEN
-triv(GEN gN)
-{ return gen_1; }
+triv(GEN gN, GEN ge)
+{ return ge; }
 
 GEN
 cfquad(GEN gN, GEN V1, GEN V2)
@@ -5235,17 +5237,17 @@ cfquad(GEN gN, GEN V1, GEN V2)
   N = smodis(gsubgs(gN, lv1), lv2);
   return gel(V2, N + 1);
 }
-  
+
 GEN
-cffromquad(GEN z, long clos)
+cffromquad(GEN z, long e, long clos)
 {
   pari_sp ltop = avma;
-  GEN V12 = cffromquad_i(z);
+  GEN V12 = cffromquad_i(z, e);
   if (clos)
   {
     GEN V1 = gel(V12, 1), V2 = gel(V12, 2);
     GEN a = strtoclosure("cfquad", 2, V1, V2);
-    GEN b = strtoclosure("triv", 0);
+    GEN b = strtoclosure("triv", 1, stoi(e));
     V12 = mkvec2(a, b);
   }
   return gerepilecopy(ltop, V12);
