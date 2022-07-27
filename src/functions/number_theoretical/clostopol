@@ -1,0 +1,8 @@
+Function: clostopol
+Section: number_theoretical
+C-Name: clostopol
+Prototype: GD0,L,D0,L,
+Help: clostopol(a,{lim1},{lim2}): a being a closure representing a polynomial P
+ of degree <= lim2 (default 10) for n > lim1 (default 3), return P.
+Doc: \kbd{a} being a closure representing a polynomial $P$ of degree
+ \kbd{<=lim2} (default $10$) for \kbd{n>lim1} (default 3), return $P$.
