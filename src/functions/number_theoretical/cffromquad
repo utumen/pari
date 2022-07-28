@@ -20,6 +20,10 @@ Doc: $z$ being a real quadratic number represented
  ? ab=cffromquad(z,1);algdep(cflimit(ab),2)
  ? 6*x^2 - 19*x + 11
  @eprog
+ Note that sometimes, as above, the \kbd{cflimit} program will work with the
+ output of \kbd{cffromquad(z,1)}, but most often than not it will not work.
+ In any case, this is not the purpose of this function since computing the
+ root of a quadratic equation is trivial.
 
 Function: triv
 Section: number_theoretical

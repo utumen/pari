@@ -7,7 +7,8 @@ Help: cfbauer(ab,{R},{flag=2}): Bauer-Muir acceleration of the continued
  new closures giving the accelerated continued fraction, and [r,d] are
  the closures corresponding to the Bauer-Muir formulas. If R is given,
  it can be either a vector giving the first few values of r, or r itself.
- flag determines which formula is used, and if cfsimplify is applied..
+ flag determines which formula is used, and if cfsimplify is applied. If
+ flag<4, return only [an,bn].
 Doc: Bauer-Muir acceleration of the continued fraction defined by \kbd{a}
  and \kbd{b}. Returns \kbd{[an,bn,r,d]}, where \kbd{[an,bn]} are the new
  closures giving the accelerated continued fraction, and \kbd{[r,d]} are
@@ -18,16 +19,8 @@ Doc: Bauer-Muir acceleration of the continued fraction defined by \kbd{a}
  $0$ (default), use $bn(n)=b(n)d(n+1)/d(n)$ otherwise use
  $bn(n)=b(n-1)d(n)/d(n-1)$, as well as corresponding other formulas.
  Bit $1$ of \kbd{flag} determines if \kbd{cfsimplify} is applied
- to the result or not (default set).
-
-Function: cfsimplify
-Section: number_theoretical
-C-Name: cfsimplify
-Prototype: GD0,L,
-Help: cfsimplify(ab,{lim}): simplify if possible the closures a and b
- output by cfbauer.
-Doc: simplify if possible the closures \kbd{a} and \kbd{b} output by
- \kbd{cfbauer}.
+ to the result or not (default set). If bit $2$ is zero (default), return
+ only \kbd{[an,bn]}.
 
 Function: cfRC
 Section: number_theoretical

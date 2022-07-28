@@ -72,7 +72,8 @@ below
 (8). $f=0$, $e=1$, $d=0$ (P), polynomial convergence.
 
 In the special non-convergent case (5), applying \kbd{cfcontract}
-gives the $p_{2n}/q_{2n}$ which \emph{will} converge as case (8).
+gives the $p_{2n}/q_{2n}$ or $p_{2n-1}/q_{2n-1}$, which \emph{will} both
+converge as case (8), but in general to different values.
 
 Note that \kbd{cftype} (and also \kbd{cfpnqn} below) is one of the only
 functions that is very permissible about the entries \kbd{a} and \kbd{b}:
@@ -95,9 +96,8 @@ as well as $p_{2n-1}/q_{2n-1}$ if desired.
 
 Finally \kbd{cfhalf} is used on the FEDP results of functions to which
 \kbd{cfdoubletosingle} has been applied to two-component vector-valued
-closures. Note that most of the built-in
-functions described below perform the \kbd{cfdoubletosingle} followed
-by \kbd{cfhalf} automatically.
+closures. Note that most of the built-in functions described below perform
+the \kbd{cfdoubletosingle} followed by \kbd{cfhalf} automatically.
 
 An auxiliary function is \kbd{cfpnqn} which gives the first $N$
 pairs $(p_n,q_n)$ for $1\le n\le N$ of the continued fraction (if $N$
@@ -107,31 +107,35 @@ Note that you must first apply \kbd{cfdoubletosingle} first if necessary.
 The main functions are \kbd{cflimit}, which as its name implies,
 computes the limit of the continued fraction, and \kbd{cfasymp}, which
 computes the asymptotic behavior of $q_n$ (hence of $p_n$ simply
-by multiplying by $S$) and of $S-p_n/q_n$.
+by multiplying by $S$) and of $S-p_n/q_n$. These functions are based
+on reasonable heuristic principles, and work in general very well.
 
 \subsec{Functions linked to acceleration}
 
 In view of the work of R.~Apery, we provide functions linked to continued
 fraction acceleration.
 
-First, two utility functions: \kbd{clostopol} which, given a closure which
-is a polynomial for $n\ge m$ (default $m=3$) returns that polynomial (of
-course this has nothing to do with continued fractions); and \kbd{cffromser}
-which has several instantiations: if given two closures $f$ and $g$, it
-returns the naive continued fraction for the series
-$\sum_{j\ge1}g!(j-1)/f!(j)$; if given a closure $f$ and an object $g$, it
-returns the naive continued fraction for the series $\sum_{j\ge0}f(j)g^j$.
-See below when $f$ is a formal power series or compatible.
+First, three utility functions: first \kbd{clostopol} which, given a closure
+which is a polynomial for $n\ge m$ (default $m=3$) returns that polynomial (of
+course this has nothing to do with continued fractions); second
+\kbd{cfsimplify}, which given complicated closures (in particular as output
+by the \kbd{cfbauer} function below) tries to simplify them by using
+\kbd{clostopol}; finally \kbd{cffromser} which has several instantiations:
+if given two closures $f$ and $g$, it returns the naive continued fraction for
+the series $\sum_{j\ge1}g!(j-1)/f!(j)$; if given a closure $f$ and an object
+$g$, it returns the naive continued fraction for the series
+$\sum_{j\ge0}f(j)g^j$. See below when $f$ is a formal power series or
+compatible.
 
 The main acceleration function is \kbd{cfbauer} which gives an accelerated
 continued fraction for types $4$ and $8$ (plus if desired some technical
 information), using Bauer--Muir acceleration.
 
 Doing several Bauer--Muir accelerations using \kbd{cfbauer} would result
-in complicated and costly closures for the resulting continued fraction.
-Thus the utility function \kbd{cfsimplify} tries to simplify these
+in complicated and costly closures for the resulting continued fraction,
+so as mentioned, by default \kbd{cfsimplify} will try to simplify these
 closures, assuming that they are given by polynomials for $n$ sufficiently
-large; by default this function is applied to the \kbd{cfbauer} result.
+large.
 
 \subsec{Conversion from and to formal power series}
 

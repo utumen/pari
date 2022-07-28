@@ -4859,16 +4859,45 @@ cfbauer(GEN ab, GEN RC, long flag, long prec)
     GEN tmp = cfsimplify(mkvec2(gel(RES, 1), gel(RES, 2)), 0);
     gel(RES, 1) = gel(tmp, 1); gel(RES, 2) = gel(tmp, 2);
   }
+  if (!(flag & 4L)) RES = gcopy(mkvec2(gel(RES, 1), gel(RES, 2)));
   return gerepilecopy(ltop, RES);
+}
+
+static int
+isterm(GEN bn)
+{
+  GEN V = strsplit(concat(strtoGENstr(""), bn), NULL);
+  GEN pl = strtoGENstr("+"), mi = strtoGENstr("-");
+  long i;
+  for (i = 1; i < lg(V); i++)
+    if (gequal(gel(V, i), pl) || gequal(gel(V, i), mi)) return 1;
+  return 0;
+}
+
+static GEN
+tocharstep(GEN an, GEN bn, GEN R)
+{
+  GEN pl = strtoGENstr("+"), mi = strtoGENstr("-");
+  GEN sl = strtoGENstr("/"), op = strtoGENstr("("), cp = strtoGENstr(")");
+  long tn = typ(bn), s = 1;
+  if (tn == t_INT || tn == t_FRAC || tn == t_REAL) s = gsigne(bn);
+  if (tn == t_POL) s = gsigne(pollead(bn, -1));
+  if (tn == t_RFRAC) s = gsigne(pollead(numer(bn), -1));
+  if (s == -1) bn = gneg(bn);
+  R = gconcat(R, an);
+  R = gconcat(R, s == 1 ? pl : mi);
+  if (isterm(bn))
+  { R = gconcat(R, op); R = gconcat(R, bn); R = gconcat(R, cp); }
+  else R = gconcat(R, bn);
+  return gconcat(R, sl);
 }
 
 GEN
 cftochar(GEN ab, long N)
 {
-  GEN R = strtoGENstr(""), pl = strtoGENstr("+"), mi = strtoGENstr("-");
-  GEN sl = strtoGENstr("/"), op = strtoGENstr("("), cp = strtoGENstr(")");
-  GEN sp = strtoGENstr(" "), X, a, b, V;
-  long n, i, ta, tb, er = 0, la, lb;
+  GEN R = strtoGENstr(""), op = strtoGENstr("("), cp = strtoGENstr(")");
+  GEN sp = strtoGENstr(" "), X, a, b, V, an;
+  long n, i, ta, tb, er = 0, la, lb, fl;
   cfcheckweak(ab); a = gel(ab, 1); b = gel(ab, 2);
   ta = typ(a); tb = typ(b); la = lg(a); lb = lg(b);
   if (tb != t_VEC && tb != t_CLOSURE)
@@ -4904,20 +4933,20 @@ cftochar(GEN ab, long N)
   }
   if (er) pari_err_TYPE("cftochar", ab);
   if (!N) N = 6;
+  fl = cfisdouble(ab); if (fl) N = (N + 1) >> 1;
   for (n = 0; n < N; n++)
   {
-    GEN gn = stoi(n), bn = mycc1(b, gn);
-    long tn = typ(bn), s = 1;
-    if (tn == t_INT || tn == t_FRAC || tn == t_REAL) s = gsigne(bn);
-    if (tn == t_POL) s = gsigne(pollead(bn, -1));
-    if (tn == t_RFRAC) s = gsigne(pollead(numer(bn), -1));
-    if (s == -1) bn = gneg(bn);
-    R = gconcat(R, mycc1(a, gn));
-    R = gconcat(R, s == 1 ? pl : mi);
-    R = gconcat(R, bn); R = gconcat(R, sl);
+    GEN gn = stoi(n), an = mycc1(a, gn), bn = mycc1(b, gn);
+    if (!fl) R = tocharstep(an, bn, R);
+    else
+    {
+      R = tocharstep(gel(an, 1), gel(bn, 1), R); R = gconcat(R, op);
+      R = tocharstep(gel(an, 2), gel(bn, 2), R);
+    }
     if (n < N - 1) R = gconcat(R, op);
   }
-  R = gconcat(R, mycc1(a, stoi(N)));
+  an = mycc1(a, stoi(N)); R = gconcat(R, fl ? gel(an, 1) : an);
+  if (fl) N = 2 * N;
   for (n = 1; n < N; n++) R = gconcat(R, cp);
   R = strsplit(R, NULL);
   V = strtoGENstr("");
