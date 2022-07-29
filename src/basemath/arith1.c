@@ -4186,7 +4186,9 @@ static int
 cfisdouble(GEN ab)
 {
   pari_sp av = avma;
-  GEN a = gel(ab, 1), b = gel(ab, 2), an = myeval(a, 0), bn = myeval(b, 0);
+  GEN a = gel(ab, 1), b = gel(ab, 2), an, bn;
+  if (typ(a) != t_CLOSURE || typ(b) != t_CLOSURE) return 0;
+  an = myeval(a, 0); bn = myeval(b, 0);
   if (typ(an) != t_VEC)
   {
     if (typ(bn) == t_VEC) pari_err_TYPE("cfdouble", ab);
@@ -4654,7 +4656,7 @@ clostopol(GEN a, long lim1, long lim2)
   GEN V, R;
   long n;
   if (!lim2) lim2 = 10;
-  if (!lim1) lim1 = 3;
+  if (!lim1) lim1 = 4;
   V = cgetg(lim2 + 1, t_VEC);
   for (n = 1; n <= lim2; n++) gel(V, n) = myeval(a, n + lim1);
   R = polint(V, NULL, NULL, NULL);
@@ -5165,7 +5167,7 @@ cfsimplify(GEN ab, long lim)
   GEN A, B, VA, VB, gi, a, b;
   long i;
   cfcheck(ab); a = gel(ab, 1); b = gel(ab, 2);
-  if (!lim) lim = 3;
+  if (!lim) lim = 4;
   A = clostopol(a, lim, 0); B = clostopol(b, lim, 0);
   if (!gequal0(A) && !gequal0(B))
   {

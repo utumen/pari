@@ -11,6 +11,7 @@ Doc: replace the simple variable $y$ by $z$ in the continued fraction
  ? cflimit(cfsubst(ab,z,1))
  % = 2.71828...
  @eprog
+
 Function: mycfs
 Section: number_theoretical
 C-Name: mycfs

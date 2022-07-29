@@ -10,3 +10,17 @@ Doc: limiting value of continued fraction defined
  by a and b, where a and b are either both rational functions, both closures,
  or both closures giving $[a(2n),a(2n+1)]$ and $[b(2n),b(2n+1)]$.
  If \kbd{tail} is set, limit beginning at \kbd{a(N)+...}, with \kbd{N = tail}.
+ \kbd{mul} is a technical factor to help compute the limit in case of
+ slow convergence.
+ \bprog
+ ? a=(n->if(n==0,0,3*(2*n-1)*(45*n^4-90*n^3+72*n^2-27*n+4)));
+ ? b=(n->if(n==0,13,3*(9*n^2-1)*n^8));
+ ? cflimit([a,b])-zeta(4)
+ % = 0.E-38
+ ? z=cflimit([a,b],2);13*z/(12*z+24)-zeta(4)
+ % = -5.877... E-39
+ ? a=(n->if(n==0,0,(2*n-1)*(13*n^2-13*n+4)));
+ ? b=(n->if(n==0,7,3*(9*n^2-1)*n^4));
+ ? cflimit([a,b])-zeta(2)
+ % = 5.877... E-39
+ @eprog
