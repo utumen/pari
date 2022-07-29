@@ -5283,3 +5283,65 @@ cffromquad(GEN z, long e, long clos)
   }
   return gerepilecopy(ltop, V12);
 }
+
+/* Assume V12=[V1,V2]=[preperiod,period] */
+static GEN
+cflimitsquad_i(GEN V12, long prec)
+{
+  GEN V1 = gel(V12, 1), V2 = gel(V12, 2);
+  GEN M1 = contfracpnqn(V1, -1), M2 = contfracpnqn(V2, -1);
+  GEN a = gcoeff(M2, 2, 1), b = gsub(gcoeff(M2, 2, 2), gcoeff(M2, 1, 1));
+  GEN c = gneg(gcoeff(M2, 1, 2)), al, num, den, L1, L2, rho;
+  long k;
+  al = gdiv(gsub(gsqrt(gsub(gsqr(b), gmul2n(gmul(a, c), 2)), prec), b), gmul2n(a, 1));
+  num = gadd(gmul(al, gcoeff(M1, 1, 1)), gcoeff(M1, 1, 2));
+  den = gadd(gmul(al, gcoeff(M1, 2, 1)), gcoeff(M1, 2, 2));
+  L1 = gdiv(num, den);
+  k = lg(V2) - 1;
+  b = gneg(gadd(gcoeff(M2, 1, 1), gcoeff(M2, 2, 2)));
+  c = k&1L ? gen_m1 : gen_1;
+  rho = gmul2n(gsub(gsqrt(gsub(gsqr(b), gmul2n(c, 2)), prec), b), -1);
+  L2 = gpow(rho, ginv(stoi(k)), prec);
+  return mkvec2(L1, L2);
+}
+
+static void
+checkcfquad(GEN V12)
+{
+  if (typ(V12) != t_VEC || lg(V12) != 3 || typ(gel(V12, 1)) != t_VEC || typ(gel(V12, 2)) != t_VEC)
+    pari_err_TYPE("cfquad function", V12);
+  return;
+}
+
+static GEN
+cftypequad(GEN V12, long prec)
+{
+  pari_sp ltop = avma;
+  GEN L12;
+  checkcfquad(V12);
+  L12 = cflimitsquad_i(V12, prec);
+  return gerepilecopy(ltop, mkvec3(mkvec4(gen_0, gel(L12, 2), gen_0, gen_0), mkvec4(gen_0, gsqr(gel(L12, 2)), gen_0, gen_0), stoi(6)));
+}
+
+static GEN
+cflimitquad(GEN V12, long prec)
+{
+  pari_sp ltop = avma;
+  checkcfquad(V12);
+  return gerepilecopy(ltop, gel(cflimitsquad_i(V12, prec), 1));
+}
+
+GEN
+cfasympquad(GEN V12, long prec)
+{
+  pari_sp ltop = avma;
+  GEN L12;
+  checkcfquad(V12);
+  L12 = cflimitsquad_i(V12, prec);
+  return gerepilecopy(ltop, mkvec4(gel(L12, 1), mkvec5(gen_0, gel(L12, 2), gen_0, gen_0, gen_0), mkvec5(gen_0, gsqr(gel(L12, 2)), gen_0, gen_0, gen_0), stoi(6)));
+}
+
+/* V=cffromquad(z,,1);V[2]=(v1)->triv(v1,1);
+   W=V[1];component(V,5)=cfquad;component(V,6)=[V1,V2];
+   cfnqn(V,N)=[[p1,q1],...,[pN,qN]] */
+
