@@ -20,7 +20,8 @@ Doc: compute asymptotic data corresponding to the continued fraction defined
  $1\le num\le 8$ is a convergence type as explained in the book by KB-HC.
  Return $0$ if the continued fraction diverges or its type cannot be
  determined. If \kbd{flag=1} (resp., \kbd{flag=2}), return only
- $FEDPC_q$ (resp., $FEDPC_S$).
+ $FEDPC_q$ (resp., $FEDPC_S$). \kbd{mul} is a technical factor to help
+ compute limits in case of slow convergence.
  \bprog
  ? a=(n->if(n==0,0,n^3+(n-1)^3));b=(n->if(n==0,1,-n^6));cfasymp(ab)
  % = [1.20205... (=zeta(3)), [3, 1, 0, 0, 1.00000...], [0, 1, 0, 2, 0.50000...], 8]

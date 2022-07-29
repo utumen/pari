@@ -17,7 +17,7 @@ Doc: $z$ being a real quadratic number represented
  \bprog
  ? z=Mod(x,6*x^2-19*x+11);cffromquad(z)
  % = [[2], [2, 2, 9, 2, 2, 1, 4, 4, 1]]
- ? ab=cffromquad(z,1);algdep(cflimit(ab),2)
+ ? ab=cffromquad(z,,1);algdep(cflimit(ab),2)
  ? 6*x^2 - 19*x + 11
  @eprog
  Note that sometimes, as above, the \kbd{cflimit} program will work with the

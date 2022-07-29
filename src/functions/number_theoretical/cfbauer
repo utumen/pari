@@ -21,6 +21,21 @@ Doc: Bauer-Muir acceleration of the continued fraction defined by \kbd{a}
  Bit $1$ of \kbd{flag} determines if \kbd{cfsimplify} is applied
  to the result or not (default set). If bit $2$ is zero (default), return
  only \kbd{[an,bn]}.
+ \bprog
+ ? ab=cffromser(n->n^3,n->n^3);cfasymp(ab)
+ % = [1.202..., [3, 1, 0, 0, 1.000...], [0, 1, 0, 2, 0.500...], 8]
+  /* zeta(3), convergence in 1/(2n^2) */
+ ? for(i=1,5,ab=cfbauer(ab));cfasymp(ab)
+ % = [1.202..., [3, 1, 0, 10, 0.053...], [0, 1, 0, 22, 148.423...], 8]
+ ? bestappr(%[3][5],10^10)
+ % = 80000/539
+  /* convergence in (80000/539)/n^22 */
+ ? ab[1]
+ % (v1)->clossimp(v1,2*x^3-3*x^2+123*x-61,[85163/70848,7625/41,273])
+ ? ab[2]
+ % (v2)->clossimp(v1,-x^6,[1/1681,-15625,-64])
+  /* after the first 3 terms, still polynomial */
+ @eprog
 
 Function: cfRC
 Section: number_theoretical
