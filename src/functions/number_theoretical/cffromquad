@@ -1,29 +1,27 @@
 Function: cffromquad
 Section: number_theoretical
 C-Name: cffromquad
-Prototype: GD1,L,D0,L,
-Help: cffromquad(z,{e=1},{clos=0}): z being a real quadratic number represented
+Prototype: GD1,L,D1,L,
+Help: cffromquad(z,{e=1},{clos=1}): z being a real quadratic number represented
  either as a t_QUAD or as a t_POLMOD, return its simple continued fraction
- as follows: if clos=0 (default), return a pair [V1,V2], where V1 is the
- preperiod and V2 is the period. If clos is set, return the corresponding
- continued fraction as a pair of closures ab. If e=-1, return instead the
- negative continued fraction.
+ as follows: if clos=0, return a pair [V1,V2], where V1 is the
+ preperiod and V2 is the period. If clos is set (default), return the
+ corresponding continued fraction as a pair of closures ab. If e=-1, return
+ instead the negative continued fraction.
 Doc: $z$ being a real quadratic number represented
  either as a \kbd{t\_QUAD} or as a \kbd{t\_POLMOD}, return its simple continued
- fraction as follows: if \kbd{clos=0} (default), return a pair \kbd{[V1,V2]},
+ fraction as follows: if \kbd{clos=0}, return a pair \kbd{[V1,V2]},
  where \kbd{V1} is the preperiod and \kbd{V2} is the period. If \kbd{clos}
- is set, return the corresponding continued fraction as a pair of closures
- \kbd{ab=[a,b]}. If $e=-1$, return instead the negative continued fraction.
+ is set (default), return the corresponding continued fraction as a pair of
+ closures \kbd{ab=[a,b]}. If $e=-1$, return instead the negative continued
+ fraction.
  \bprog
- ? z=Mod(x,6*x^2-19*x+11);cffromquad(z)
+ ? z=Mod(x,6*x^2-19*x+11);cffromquad(z,,0)
  % = [[2], [2, 2, 9, 2, 2, 1, 4, 4, 1]]
- ? ab=cffromquad(z,,1);algdep(cflimit(ab),2)
+ ? ab=cffromquad(z);algdep(cflimit(ab),2)
  ? 6*x^2 - 19*x + 11
+ ? z=Mo
  @eprog
- Note that sometimes, as above, the \kbd{cflimit} program will work with the
- output of \kbd{cffromquad(z,1)}, but most often than not it will not work.
- In any case, this is not the purpose of this function since computing the
- root of a quadratic equation is trivial.
 
 Function: triv
 Section: number_theoretical
