@@ -4,11 +4,19 @@ C-Name: cfpnqn
 Prototype: GGp
 Help: cfpnqn(ab,N): returns [[p1,q1],[p2,q2],...,[pN,qN]], computations
  being done exactly if N is an integer, in floating point if N is real.
+ If N < 0, return instead the 2x2 matrix [pM,p(M-1);qM,q(M-1)] with M = -N.
 Doc: returns $[[p_1,q_1],[p_2,q_2],...,[p_N,q_N]]$, computations
  being done exactly if $N$ is an integer, in floating point if $N$ is real.
+ If $N<0$, return instead the $2\times2$ matrix $[p_M,p_{M-1};q_M,q_{M-1}]$
+ with $M=-N$.
  \bprog
- ? ab=[(n->n),(n->1)];cfpnqn(ab,5)
+ ? ab=[n->n,n->1];cfpnqn(ab,5)
  % = [[1, 1], [2, 3], [7, 10], [30, 43], [157, 225]]
+ ? cfpnqn(ab, -5)
+ % =
+ [157 30]
+
+ [225 43]
  ? cflimit(ab)-besseli(1,2)/besseli(0,2)
  % = 0.E-38
  @eprog

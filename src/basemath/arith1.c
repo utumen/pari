@@ -4340,13 +4340,27 @@ cleanmod(GEN T)
   gel(V, 1) = A; gel(V, 2) = B; return V;
 }
 
+static GEN
+isfromquad(GEN ab)
+{
+  GEN a = gel(ab, 1), b = gel(ab, 2), V12, e;
+  if (typ(a) != t_CLOSURE || typ(b) != t_CLOSURE) return NULL;
+  if (!gequal(compo(a, 5), strtoGENstr("cfquad")) || !gequal(compo(b, 5), strtoGENstr("triv"))) return NULL;
+  V12 = compo(a, 6); e = gel(compo(b, 6), 1);
+  return mkvec2(V12, e);
+}
+
+static GEN cftypequad(GEN V12, long e, long prec);
+
 GEN
 cftype(GEN ab, long prec)
 {
   pari_sp ltop = avma;
-  GEN T;
+  GEN T, R;
   int fldouble;
   cfcheckweak(ab);
+  R = isfromquad(ab);
+  if (R) return cftypequad(gel(R, 1), itos(gel(R, 2)), prec);
   fldouble = cfisdouble(ab);
   if (fldouble) ab = cfdoubletosingle(ab);
   T = cftype_work(ab, prec);
@@ -4401,12 +4415,14 @@ newacc(GEN al, long prec)
 static GEN
 cfpnqn_i(GEN ab, GEN al, long N, long prec)
 {
-  GEN V = cgetg(N + 1, t_VEC), a, b, r1;
-  long n;
+  GEN V, a, b, r1, M, C1, C2;
+  long n, fl = 0;
   cfcheckweak(ab); a = gel(ab, 1); b = gel(ab, 2);
-  if (!N) return V;
   if (cfisdouble(ab))
     pari_err(e_MISC, "apply cfdoubletosingle first in cfpnqn");
+  if (!N) return cgetg(1, t_VEC);
+  if (N < 0) { fl = 1; N = -N; }
+  V = cgetg(N + 1, t_VEC);
   r1 = gequal(al, gen_m1) ? gen_1 : real_1(newacc(al, prec));
   gel(V, 1) = mkvec2(gadd(gmul(myeval(a, 0), myeval(a, 1)), gmul(r1, myeval(b, 0))), gmul(r1, myeval(a, 1)));
   if (N > 1)
@@ -4415,7 +4431,14 @@ cfpnqn_i(GEN ab, GEN al, long N, long prec)
     for (n = 2; n <= N - 1; n++)
       gel(V, n + 1) = gadd(gmul(myeval(a, n + 1), gel(V, n)), gmul(myeval(b, n), gel(V, n - 1)));
   }
-  return V;
+  if (!fl) return V;
+  M = cgetg(3, t_MAT); C1 = cgetg(3, t_COL); C2 = cgetg(3, t_COL);
+  gel(M, 1) = C1; gel(M, 2) = C2;
+  gel(C1, 1) = gmael(V, N, 1); gel(C1, 2) = gmael(V, N, 2);
+  if (N > 1)
+  { gel(C2, 1) = gmael(V, N - 1, 1); gel(C2, 2) = gmael(V, N - 1, 2); }
+  else { gel(C2, 1) = gen_1; gel(C2, 2) = gen_0; }
+  return M;
 }
 
 GEN
@@ -4514,6 +4537,8 @@ cfgettail(GEN ab, GEN R, long N)
   return gdiv(num, den);
 }
 
+static GEN cflimitquad(GEN V12, long e, long prec);
+
 GEN
 cflimit(GEN ab, long tail, long mul, long prec)
 {
@@ -4521,19 +4546,24 @@ cflimit(GEN ab, long tail, long mul, long prec)
   GEN T, FEDP, R;
   long t;
   cfcheckweak(ab);
-  if (cfisdouble(ab)) ab = cfdoubletosingle(ab);
-  T = cftype(ab, prec);
-  if (gequal0(T)) { avma = ltop; return T; }
-  FEDP = gel(T, 2); t = itos(gel(T, 3));
-  switch (t)
+  R = isfromquad(ab);
+  if (R) R = cflimitquad(gel(R, 1), itos(gel(R, 2)), prec);
+  else
   {
-    case 1: R = cflim1(ab, itos(gel(FEDP, 1)), gel(FEDP, 2), prec); break;
-    case 2: R = cflim1(ab, 1, gel(FEDP, 2), prec); break;
-    case 6: R = cflim6(ab, gel(FEDP, 2), prec); break;
-    case 3: case 7: R = cflim3(ab, gel(FEDP, 3), prec); break;
-    case 4: if (odd(mul)) mul++; /* fall through */
-    case 8: R = cflim4(ab, gel(FEDP, 4), mul, prec); break;
-    default: avma = ltop; return gen_0;
+    if (cfisdouble(ab)) ab = cfdoubletosingle(ab);
+    T = cftype(ab, prec);
+    if (gequal0(T)) { avma = ltop; return T; }
+    FEDP = gel(T, 2); t = itos(gel(T, 3));
+    switch (t)
+    {
+      case 1: R = cflim1(ab, itos(gel(FEDP, 1)), gel(FEDP, 2), prec); break;
+      case 2: R = cflim1(ab, 1, gel(FEDP, 2), prec); break;
+      case 6: R = cflim6(ab, gel(FEDP, 2), prec); break;
+      case 3: case 7: R = cflim3(ab, gel(FEDP, 3), prec); break;
+      case 4: if (odd(mul)) mul++; /* fall through */
+      case 8: R = cflim4(ab, gel(FEDP, 4), mul, prec); break;
+      default: avma = ltop; return gen_0;
+    }
   }
   if (tail) R = cfgettail(ab, R, tail);
   return gerepilecopy(ltop, R);
@@ -4624,16 +4654,26 @@ cfSmpnqnasymp(GEN ab, GEN S, long mul, long prec)
   return T;
 }
 
+static GEN cfasympquad(GEN V12, long e, long prec);
+
 /* code = 0: all, code = 1: qn, code = 2: S - pn/qn */
 GEN
 cfasymp(GEN ab, long code, long mul, long prec)
 {
   pari_sp ltop = avma;
-  GEN T = cftype(ab, prec), S = gen_0;
-  GEN FEDPCq = gen_0, FEDPCS = gen_0, R = gen_0;
-  if (gequal0(T)) { avma = ltop; return gen_0; }
+  GEN T, S = gen_0;
+  GEN FEDPCq = gen_0, FEDPCS = gen_0, R;
   if (code < 0 || code > 2)
     pari_err(e_MISC, "incorrect flag in cfasymp");
+  R = isfromquad(ab);
+  if (R)
+  {
+    R = cfasympquad(gel(R, 1), itos(gel(R, 2)), prec);
+    if (code == 0) return R;
+    S = code == 1 ? gel(R, 2) : gel(R, 3);
+    return gerepilecopy(ltop, S);
+  }
+  T = cftype(ab, prec); if (gequal0(T)) { avma = ltop; return gen_0; }
   if (code == 0 || code == 1) FEDPCq = cfqnasymp(ab, mul, prec);
   if (code == 0 || code == 2) FEDPCS = cfSmpnqnasymp(ab, NULL, mul, prec);
   if (code == 0) S = cflimit(ab, 0, mul, prec);
@@ -5215,12 +5255,14 @@ cffromquad_i(GEN z, long e)
   GEN P, D, A, B, V, u, LD, V1, V2, sqD;
   long tz = typ(z), ct, i, j, period, preperiod, col, si;
   if (tz != t_QUAD && tz != t_POLMOD) pari_err_TYPE("cffromquad", z);
+  if (e != 1 && e != -1) pari_err_TYPE("cffromquad", stoi(e));
   P = charpoly(z, 0); P = gdiv(P, content(P)); D = poldisc0(P, 0);
   if (poldegree(P, 0) != 2 || gsigne(D) <= 0 || issquare(D))
-    pari_err_TYPE("cffromquad", z);
+    pari_err(e_MISC, "not a real quadratic irrational in cffromquad");
   si = gsigne(tz == t_QUAD ? compo(z, 3) : polcoef(compo(z, 2), 1, -1));
   if (!si) pari_err_TYPE("cffromquad", z);
-  sqD = sqrtint(D); if (si == -1) sqD = gneg(sqD);
+  sqD = sqrtint(D); if (e == -1) sqD = gaddgs(sqD, 1);
+  if (si == -1) sqD = gneg(sqD);
   A = gmul2n(polcoef(P, 2, 0), 1); B = gneg(polcoef(P, 1, 0));
   /* (B + sqrt(D)) / A */
   u = gdiv(A, ggcd(A, gsub(gsqr(B), D)));
@@ -5284,15 +5326,33 @@ cffromquad(GEN z, long e, long clos)
   return gerepilecopy(ltop, V12);
 }
 
+static GEN
+treatm(GEN V)
+{
+  GEN M = cgetg(3, t_MAT), C;
+  long lv = lg(V) - 1;
+  if (lv <= 1) { M = pnqn(V); gel(M, 2) = gneg(gel(M, 2)); return M; }
+  C = gconcat(gen_1, const_vec(lv - 1, gen_m1)); settyp(C, t_COL);
+  gel(M, 1) = C; gel(M, 2) = gtrans(V);
+  M = pnqn(gtrans(M)); gel(M, 2) = gneg(gel(M, 2));
+  return M;
+}
+
 /* Assume V12=[V1,V2]=[preperiod,period] */
 static GEN
-cflimitsquad_i(GEN V12, long prec)
+cflimitsquad_i(GEN V12, long e, long prec)
 {
   GEN V1 = gel(V12, 1), V2 = gel(V12, 2);
-  GEN M1 = contfracpnqn(V1, -1), M2 = contfracpnqn(V2, -1);
-  GEN a = gcoeff(M2, 2, 1), b = gsub(gcoeff(M2, 2, 2), gcoeff(M2, 1, 1));
-  GEN c = gneg(gcoeff(M2, 1, 2)), al, num, den, L1, L2, rho;
+  GEN M1, M2, a, b, c, al, num, den, L1, L2, rho;
   long k;
+  if (e == 1) { M1 = pnqn(V1); M2 = pnqn(V2); }
+  else
+  {
+    if (e != -1) pari_err_TYPE("cflimitsquad", stoi(e));
+    M1 = treatm(V1); M2 = treatm(V2);
+  }
+  a = gcoeff(M2, 2, 1); b = gsub(gcoeff(M2, 2, 2), gcoeff(M2, 1, 1));
+  c = gneg(gcoeff(M2, 1, 2));
   al = gdiv(gsub(gsqrt(gsub(gsqr(b), gmul2n(gmul(a, c), 2)), prec), b), gmul2n(a, 1));
   num = gadd(gmul(al, gcoeff(M1, 1, 1)), gcoeff(M1, 1, 2));
   den = gadd(gmul(al, gcoeff(M1, 2, 1)), gcoeff(M1, 2, 2));
@@ -5314,34 +5374,36 @@ checkcfquad(GEN V12)
 }
 
 static GEN
-cftypequad(GEN V12, long prec)
+cftypequad(GEN V12, long e, long prec)
 {
   pari_sp ltop = avma;
-  GEN L12;
+  GEN L12, tmp;
   checkcfquad(V12);
-  L12 = cflimitsquad_i(V12, prec);
-  return gerepilecopy(ltop, mkvec3(mkvec4(gen_0, gel(L12, 2), gen_0, gen_0), mkvec4(gen_0, gsqr(gel(L12, 2)), gen_0, gen_0), stoi(6)));
+  L12 = cflimitsquad_i(V12, e, prec);
+  tmp = gsqr(gel(L12, 2)); if (e == 1) tmp = gneg(tmp);
+  return gerepilecopy(ltop, mkvec3(mkvec4(gen_0, gel(L12, 2), gen_0, gen_0), mkvec4(gen_0, tmp, gen_0, gen_0), stoi(6)));
 }
 
 static GEN
-cflimitquad(GEN V12, long prec)
+cflimitquad(GEN V12, long e, long prec)
 {
   pari_sp ltop = avma;
   checkcfquad(V12);
-  return gerepilecopy(ltop, gel(cflimitsquad_i(V12, prec), 1));
+  return gerepilecopy(ltop, gel(cflimitsquad_i(V12, e, prec), 1));
 }
 
-GEN
-cfasympquad(GEN V12, long prec)
+static GEN
+cfasympquad(GEN V12, long e, long prec)
 {
   pari_sp ltop = avma;
-  GEN L12;
+  GEN L12, tmp;
   checkcfquad(V12);
-  L12 = cflimitsquad_i(V12, prec);
-  return gerepilecopy(ltop, mkvec4(gel(L12, 1), mkvec5(gen_0, gel(L12, 2), gen_0, gen_0, gen_0), mkvec5(gen_0, gsqr(gel(L12, 2)), gen_0, gen_0, gen_0), stoi(6)));
+  L12 = cflimitsquad_i(V12, e, prec);
+  tmp = gsqr(gel(L12, 2)); if (e == 1) tmp = gneg(tmp);
+  return gerepilecopy(ltop, mkvec4(gel(L12, 1), mkvec5(gen_0, gel(L12, 2), gen_0, gen_0, gen_0), mkvec5(gen_0, tmp, gen_0, gen_0, gen_0), stoi(6)));
 }
 
 /* V=cffromquad(z,,1);V[2]=(v1)->triv(v1,1);
-   W=V[1];component(V,5)=cfquad;component(V,6)=[V1,V2];
-   cfnqn(V,N)=[[p1,q1],...,[pN,qN]] */
+   W=V[1];component(V,5)="cfquad";component(V,6)=[V1,V2];
+   cfpnqn(V,N)=[[p1,q1],...,[pN,qN]] */
 
