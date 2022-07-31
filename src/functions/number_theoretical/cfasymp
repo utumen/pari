@@ -38,7 +38,7 @@ Doc: compute asymptotic data corresponding to the continued fraction defined
  /* 1.20205...=zeta(3), 33.970...=(1+sqrt(2))^4,
     0.2200...=(1+sqrt(2))^2*pi^(-3/2)*2^(-9/4), 1153.99...=(1+sqrt(2))^8,
     3.650...=4*pi^3*(1+sqrt(2))^(-4). */
- ? z=Mod(x,2*x^2-2*x-1);ab=cffromquad(z,,1);cfasymp(ab)
+ ? z=Mod(x,2*x^2-2*x-1);ab=cffromquad(z);cfasymp(ab)
  % = [1.366..., [0, 1.931..., 0, 0, 0], [0, -3.73..., 0, 0, 0], 6]
  @eprog
 
