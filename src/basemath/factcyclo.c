@@ -303,13 +303,13 @@ mk_v_t_el(GEN vT, GEN Data, ulong el)
   pari_sp av = avma;
   GEN H = gel(Data, 1), GH = gel(Data,2), i_t = gel(Data, 3), N=gel(Data, 6);
   GEN vz_n;
-  ulong n = N[1], d = N[2], f = N[3];
+  ulong n = N[1], d = N[2], f = N[3], mitk = N[5];
   ulong z_n = rootsof1_Fl(n, el);
   long i, k;
   GEN v_t_el = const_vecsmall(n-1, 0);
 
   vz_n = Fl_powers(z_n, n-1, el)+1;
-  for(k=1;k<=d;k++)
+  for(k=1;k<=mitk;k++)
   {
     if(k>1 && gel(vT, k)!=NULL) continue; /* k=1 is always handled */
     for(i=1;i<=f;i++)
@@ -857,14 +857,17 @@ set_action(GEN fa, GEN p, long d, long f)
   if (DEBUGLEVEL == 4) err_printf("(d0,f0)=(%ld,%ld)\n",d0,f0);
   max_deg = action[MAX_DEG];
   if(max_deg == 1) return action;
-  if(use_newton_general(d, f, max_deg))  /* does not decompose n */
+  if((p[2] != 2 && use_newton_general(d, f, max_deg)) ||
+     (p[2] == 2 && f <= 40))  /* does not decompose n */
   {
     if(20 < d) action[NEWTON_GENERAL_NEW] = 1;
     else action[NEWTON_GENERAL] = 1;
     return action;
   }
 
-  if(d <= 50) action[GENERAL] = 1;
+  if(d <= 20) action[GENERAL] = 1;
+  else if(p[2] == 2) action[GENERAL] = 0;
+  else if(d <= 50) action[GENERAL] = 1;
   if(max_deg <= 3*d) action[GENERAL] = 0;
   else if(d <= 200) action[GENERAL] = 1;
   else if(max_deg <= 10*d) action[GENERAL] = 0;
