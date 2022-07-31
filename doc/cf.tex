@@ -11,21 +11,13 @@ class begin with the simple prefix \kbd{cf}.
 \subsec{Basic Notation and Assumptions}
 
 We denote a general continued fraction by
-$$S=a(0)+b(0)/(a(1)+b(1)/(a(2)+b(2)/(a(3)+\cdots)))$$
-and we make the following assumptions, which may at first seem rather
-restrictive, but already covers a large number of standard continued
-fractions:
-$a(n)$ and $b(n)$ are real, and have an asymptotic expansion of the form
-$a(n)=n^{\alpha}a_0(1+a_1/n+a_2/n^2+\cdots$ and
-$b(n)=n^{\beta}b_0(1+b_1/n+b_2/n^2+\cdots$ (with $a_0b_0\ne0$), where
-$\alpha$ and $\beta$ are both \emph{integers}, and where $a_0>0$; this
-last assumption is not really restrictive since changing $a(n)$ into $-a(n)$
-simply changes $S$ into $-S$.
-
+$$S=a(0)+b(0)/(a(1)+b(1)/(a(2)+b(2)/(a(3)+\cdots)))\;.$$
 The coefficients $a(n)$ and $b(n)$ can be given in three different ways.
 \begin{enumerate}\item As \kbd{closures}, for instance
-  \kbd{a=(n->if(n==0,2,3*n+1));}.
-\item As rational functions such as \kbd{a=n/(n+1);}
+  \kbd{a=(n->if(n==0,2,3*n+1));}. Some closures, such as those output by
+  \kbd{cffromquad}, can be more complicated.
+\item As rational functions such as \kbd{a=n/(n+1);}. This is allowed as
+  a convenience, but is discouraged.
 \item In the very common case where $a(n)$ and/or $b(n)$ depend on the
   parity of $n$, \emph{both} $a$ and $b$ should be closures giving
   the two-component vectors $[a(2n),a(2n+1)]$ and $[b(2n),b(2n+1)]$,
@@ -42,6 +34,21 @@ GP function \kbd{subst} does not work, so there exists the specific function
 \kbd{cfsubst} which does exactly this.
 
 \subsec{Type and Limits}
+
+For most continued fractions, we make the following assumptions, which may at
+first seem rather restrictive, but already covers a large number of standard
+continued fractions:
+$a(n)$ and $b(n)$ are real, and have an asymptotic expansion of the form
+$a(n)=n^{\alpha}a_0(1+a_1/n+a_2/n^2+\cdots$ and
+$b(n)=n^{\beta}b_0(1+b_1/n+b_2/n^2+\cdots$ (with $a_0b_0\ne0$), where
+$\alpha$ and $\beta$ are both \emph{integers}, and where $a_0>0$; this
+last assumption is not really restrictive since changing $a(n)$ into $-a(n)$
+simply changes $S$ into $-S$.
+
+For now, the unique exception to these assumptions is the output of the
+function \kbd{cffromquad}, which outputs a pair of closures corresponding to
+the regular or negative ultimately periodic continued fraction expansion of a
+quadratic irrational real number.
 
 According to the classification given in the book by K.~Belabas and
 H.~Cohen (AMS Math. Surveys {\bf 254}), in reasonable cases and generically,
@@ -129,7 +136,8 @@ compatible.
 
 The main acceleration function is \kbd{cfbauer} which gives an accelerated
 continued fraction for types $4$ and $8$ (plus if desired some technical
-information), using Bauer--Muir acceleration.
+information), using Bauer--Muir acceleration (for the other types, the
+continued fraction is unchanged).
 
 Doing several Bauer--Muir accelerations using \kbd{cfbauer} would result
 in complicated and costly closures for the resulting continued fraction,
@@ -157,7 +165,7 @@ continued fraction.
 The converse function \kbd{cftoser} gives back the formal power series
 given the output of \kbd{cffromser}. However, another use of \kbd{cftoser}
 is to convert a continued fraction of the form \kbd{[a,b]} with two closures
-\kbd{a} and \kbd{b} to a power series in the main variable of
+\kbd{a} and \kbd{b} to a power series in one of the variables of
 the output of \kbd{[a,b]}.
 
 \subsec{Miscellanous}

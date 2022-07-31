@@ -5292,6 +5292,7 @@ cffromquad_i(GEN z, long e)
   preperiod = j;
   V1 = cgetg(preperiod + 1, t_VEC);
   for (j = 1; j <= preperiod; j++) gel(V1, j) = gmael(V, j, 3);
+  if (e == -1) V1 = gconcat(mkvec(const_vec(1, gen_m1)), V1);
   V2 = cgetg(period + 1, t_VEC);
   for (j = 1; j <= period; j++) gel(V2, j) = gmael(V, j + preperiod, 3);
   return mkvec2(V1, V2);
@@ -5318,9 +5319,11 @@ cffromquad(GEN z, long e, long clos)
   GEN V12 = cffromquad_i(z, e);
   if (clos)
   {
-    GEN V1 = gel(V12, 1), V2 = gel(V12, 2);
-    GEN a = strtoclosure("cfquad", 2, V1, V2);
-    GEN b = strtoclosure("triv", 1, stoi(e));
+    GEN V1 = gel(V12, 1), V2 = gel(V12, 2), a, b;
+    if (lg(V1) > 1 && typ(gel(V1, 1)) == t_VEC) /* iff e == -1 */
+      V1 = vecslice(V1, 2, lg(V1) - 1);
+    a = strtoclosure("cfquad", 2, V1, V2);
+    b = strtoclosure("triv", 1, stoi(e));
     V12 = mkvec2(a, b);
   }
   return gerepilecopy(ltop, V12);
@@ -5408,3 +5411,31 @@ cfasympquad(GEN V12, long e, long prec)
    W=V[1];component(V,5)="cfquad";component(V,6)=[V1,V2];
    cfpnqn(V,N)=[[p1,q1],...,[pN,qN]] */
 
+GEN
+cftogen(GEN V, long t)
+{
+  pari_sp ltop = avma;
+  GEN X = pol_x(t), V1, V2, R;
+  long t1, t2, l1, l2, i;
+  cfcheckweak(V); V1 = gel(V, 1); V2 = gel(V, 2);
+  t1 = typ(V1); t2 = typ(V2);
+  if (t2 != t_VEC || (t1 != t_VEC && t1 != t_VECSMALL))
+    pari_err_TYPE("cftogen", V);
+  l1 = lg(V1); l2 = lg(V2);
+  if (t1 == t_VECSMALL)
+  {
+    if (l1 != 3 && l1 != l2) pari_err_TYPE("cftogen", V);
+    if (l1 < l2)
+    {
+      GEN tmp = cgetg(l2, t_VECSMALL);
+      tmp[1] = V1[1]; for (i = 2; i < l2; i++) tmp[i] = V1[2];
+      V1 = tmp;
+    }
+    R = gen_1;
+    for (i = l2 - 1; i >= 2; i--)
+      R = gaddsg(1, gdiv(gmul(gel(V2, i), gpowgs(X, V1[i])), R));
+    R = gdiv(gmul(gel(V2, 1), gpowgs(X, V1[1])), R);
+    return gerepileupto(ltop, R);
+  }
+  return gen_0;
+}
