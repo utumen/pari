@@ -5331,7 +5331,8 @@ treatm(GEN V)
 {
   GEN M = cgetg(3, t_MAT), C;
   long lv = lg(V) - 1;
-  if (lv <= 1) { M = pnqn(V); gel(M, 2) = gneg(gel(M, 2)); return M; }
+  if (lv <= 1)
+  { M = pnqn(V); if (lv) gel(M, 2) = gneg(gel(M, 2)); return M; }
   C = gconcat(gen_1, const_vec(lv - 1, gen_m1)); settyp(C, t_COL);
   gel(M, 1) = C; gel(M, 2) = gtrans(V);
   M = pnqn(gtrans(M)); gel(M, 2) = gneg(gel(M, 2));

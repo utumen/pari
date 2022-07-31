@@ -84,4 +84,6 @@ Doc: Let \kbd{a} and \kbd{b} be either rational functions in the same
  % = 1.510769...
  ? cflimit(ab1)
  % = 1.670713...
+ ? z=Mod(x,x^2-5);ab=cffromquad(z);cftype(ab)
+ % = [[0, 4.236..., 0, 0], [0, -17.944.., 0, 0], 6]
  @eprog

@@ -408,6 +408,8 @@ cflimit(ab)-besseli(1,2)/besseli(0,2)
 ab=[(n->if(n==0,1,if(n==1,2-z,4*n-2))),b=(n->if(n==0,2*z,z^2))];
 log(cflimit(cfsubst(ab,z,1)))
 ab=cffromser(x/(exp(x)-1)+x/2);cftochar(ab)
+z=Mod(x,6*x^2-19*x+11);cffromquad(z,-1,0)
+ab=cffromquad(z,-1);cfasymp(ab)
 
 /* Errors */
 ab=cffromser(n->(-1)^n/(n+1));cflimit(ab)
