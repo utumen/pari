@@ -182,3 +182,17 @@ Note the existence of the function \kbd{cffromquad} which computes the
 preperiod and period of the ordinary continued fraction expansion of a
 quadratic irrational, and outputs the result either as a pair of vectors,
 or a pair of closures.
+
+\smallskip
+
+The function \kbd{cftogen} is similar, but not the same as \kbd{cftoser}.
+First, it does not take two closures but two vectors as input. Second, the
+result is either a rational function (essentially the same as
+\kbd{bestapprPade} on a series), or a POLMOD when the input comes from
+\kbd{cffromquad}.
+
+\smallskip
+
+The function \kbd{cfisequiv} tests whether two continued fractions have
+the same partial quotients (which is much stronger than testing whether
+they have the same limit).
