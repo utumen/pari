@@ -4113,8 +4113,7 @@ myeval(GEN f, long n)
   else return gsubst(f, gvar(f), stoi(n));
 }
 
-/* In branch CF4, continued fractions are given as a single object ab,
-   with ab = [a, b]. */
+/* Continued fractions are given as a single object ab, with ab = [a, b]. */
 /* For now, assume both a and b give scalars, or both 2-component vectors,
    and a, b closures. F = 0 or 1 determines if we want a or b. */
 GEN
@@ -4517,6 +4516,7 @@ cflim6(GEN ab, GEN E, long prec)
   return cfcalc(ab, gen_1, N, prec);
 }
 
+/* Convergence in 1/n^P */
 static GEN
 cflim4(GEN ab, GEN P, long mul, long prec)
 {
@@ -4785,6 +4785,7 @@ endfb2loop(GEN ab, GEN RC)
   return mkvec4(strtoclosure("cfabn2", 4, ab, gen_0, RC, DC), strtoclosure("cfabn2", 4, ab, gen_1, RC, DC), RC, DC);
 }
 
+/* Bauer-Muir acceleration for case 4 */
 static GEN
 cfb4(GEN ab, GEN TA, GEN TB, GEN RV, long flag, long prec)
 {
@@ -4820,6 +4821,7 @@ cfb4(GEN ab, GEN TA, GEN TB, GEN RV, long flag, long prec)
   return RES;
 }
 
+/* Bauer-Muir acceleration for case 8 */
 static GEN
 cfb8(GEN ab, GEN TA, GEN TB, GEN RV, long flag, long prec)
 {
@@ -5415,9 +5417,10 @@ GEN
 cftogen(GEN V, long t)
 {
   pari_sp ltop = avma;
-  GEN X = pol_x(t), V1, V2, R;
-  long t1, t2, l1, l2, i;
+  GEN X, V1, V2, R, a, b, c, D, al, num, den, M1, M2, df;
+  long t1, t2, l1, l2, i, e = 1;
   cfcheckweak(V); V1 = gel(V, 1); V2 = gel(V, 2);
+  if (t < 0) t = 0; X = pol_x(t);
   t1 = typ(V1); t2 = typ(V2);
   if (t2 != t_VEC || (t1 != t_VEC && t1 != t_VECSMALL))
     pari_err_TYPE("cftogen", V);
@@ -5437,5 +5440,35 @@ cftogen(GEN V, long t)
     R = gdiv(gmul(gel(V2, 1), gpowgs(X, V1[1])), R);
     return gerepileupto(ltop, R);
   }
-  return gen_0;
+  if (l1 > 1 && typ(gel(V1, 1)) == t_VEC)
+  { e = -1; V1 = vecslice(V1, 2, l1 - 1); }
+  if (e == 1) { M1 = pnqn(V1); M2 = pnqn(V2); }
+  else { M1 = treatm(V1); M2 = treatm(V2); }
+  a = gcoeff(M2, 2, 1); b = gsub(gcoeff(M2, 2, 2), gcoeff(M2, 1, 1));
+  c = gneg(gcoeff(M2, 1, 2)); D = gsub(gsqr(b), gmul2n(gmul(a, c), 2));
+  df = core2(D);
+  al = gdiv(gmodulo(gsub(gmul(gel(df, 2), X), b), gsub(gsqr(X), gel(df, 1))), gmul2n(a, 1));
+  num = gadd(gmul(al, gcoeff(M1, 1, 1)), gcoeff(M1, 1, 2));
+  den = gadd(gmul(al, gcoeff(M1, 2, 1)), gcoeff(M1, 2, 2));
+  return gerepileupto(ltop, gdiv(num, den));
+}
+
+long
+cfisequiv(GEN ab, GEN cd, long N)
+{
+  GEN a, b, c, d, r;
+  long m;
+  cfcheck(ab); cfcheck(cd);
+  a = gel(ab, 1); b = gel(ab, 2); c = gel(cd, 1); d = gel(cd, 2);
+  if (!gequal(myeval(a, 0), myeval(c, 0))) return 0;
+  if (!N) N = 10;
+  r = gen_1;
+  for (m = 1; m <= N; m++)
+  {
+    GEN rn = gdiv(myeval(c, m), myeval(a, m));
+    if (!gequal(gmul(gmul(r, rn), myeval(b, m - 1)), myeval(d, m - 1)))
+      return 0;
+    r = rn;
+  }
+  return 1;
 }
