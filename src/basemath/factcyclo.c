@@ -868,7 +868,7 @@ set_action(GEN fa, GEN p, long d, long f)
   if(d <= 20) action[GENERAL] = 1;
   else if(p[2] == 2) action[GENERAL] = 0;
   else if(d <= 50) action[GENERAL] = 1;
-  if(max_deg <= 3*d) action[GENERAL] = 0;
+  else if(max_deg <= 3*d) action[GENERAL] = 0;
   else if(d <= 200) action[GENERAL] = 1;
   else if(max_deg <= 10*d) action[GENERAL] = 0;
   else if(d <= 500) action[GENERAL] = 1;
@@ -1487,7 +1487,7 @@ FpX_factcyclo_prime_power(long el, long e, GEN p, long m)
     GEN N = mkvecsmall5(n, el, e0, phin, g);
     long x = use_newton(d,f);
     v = x ? FpX_factcyclo_newton_power(N, p, m) :
-	    FpX_factcyclo_gen(NULL, n, p, m);
+            FpX_factcyclo_gen(NULL, n, p, m);
   }
   if(e1)
   {
@@ -2051,7 +2051,7 @@ Flx_factcyclo_prime_power(long el, long e, long p, long m)
     GEN N = mkvecsmall5(n, el, e0, phin, g);
     long x = use_newton(d, f);
     v = x ? Flx_factcyclo_newton_power(N, p, m) :
-	    Flx_factcyclo_gen(NULL, n, p, m);
+            Flx_factcyclo_gen(NULL, n, p, m);
   }
   if(e1)
   {
