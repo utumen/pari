@@ -835,6 +835,8 @@ set_action(GEN fa, GEN p, long d, long f)
   else if(f <= 20) action[NEWTON_GENERAL] = 1;
   else if(d <= 30) action[GENERAL] = 1;
   else if(f <= 30) action[NEWTON_GENERAL] = 1;
+  else if(d <= 40) action[GENERAL] = 1;
+  else if(f <= 40) action[NEWTON_GENERAL] = 1;
   if(action[NEWTON_GENERAL] && 20<d)
   {
     action[NEWTON_GENERAL] = 0;action[NEWTON_GENERAL_NEW] = 1;
