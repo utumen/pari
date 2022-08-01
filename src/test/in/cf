@@ -380,6 +380,7 @@ cflimit(ab1)
 ab = cffromser(exp(x));cftoser(ab,6)
 a=(n->1);b=(n->z);S=cftoser([a,b])
 seralgdep(S,2,1)
+ab=cffromser(n->1/(n+1)^2);cftopol(ab)
 ab=cffromser(n->n^2,n->n^2);cftopol(ab)
 for(i=1,4,ab=cfbauer(ab,,0));
 cflimit(ab)-zeta(2)
