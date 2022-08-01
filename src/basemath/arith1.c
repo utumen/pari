@@ -4704,7 +4704,7 @@ GEN
 ratint(GEN V, long t)
 {
   pari_sp ltop = avma;
-  GEN A, B, M, a0, X, Xm, num, den;
+  GEN A, B, M, a0, X, R, Xm, num, den;
   long d, m;
   d = (lg(V) - 2) >> 1;
   M = cgetg(2 * d + 1, t_MAT);
@@ -4732,7 +4732,9 @@ ratint(GEN V, long t)
     num = gadd(num, gmul(gel(A, d + m), Xm));
     den = gadd(den, gmul(gel(A, m), Xm));
   }
-  return gerepileupto(ltop, gdiv(num, den));
+  R = gdiv(num, den);
+  R = gsubst(R, t, gsubgs(X, 1)); /* when interpolation starts at 1 */
+  return gerepileupto(ltop, R);
 }
 
 /* Assume a polynomial of degree <= lim2 for n > lim1. */
@@ -4748,7 +4750,11 @@ clostopol(GEN a, long lim1, long lim2)
   for (n = 1; n <= lim2; n++) gel(V, n) = myeval(a, n + lim1);
   R = polint(V, NULL, NULL, NULL);
   if (!gequal(myeval(a, lim1 + lim2 + 1), gsubst(R, 0, stoi(lim2 + 1))))
-    return gen_0;
+  {
+    R = ratint(V, 0);
+    if (!gequal(myeval(a, lim1 + lim2 + 1), gsubst(R, 0, stoi(lim2 + 1))))    
+      return gen_0;
+  }
   return gsubst(R, 0, gsubgs(pol_x(0), lim1));
 }
 
@@ -4923,8 +4929,9 @@ cfb8(GEN ab, GEN TA, GEN TB, GEN RV, long flag, long prec)
     if (!RES) gel(RR, j) = gen_0;
     else
     {
-      GEN an = gel(RES, 1), bn = gel(RES, 2);
-      if (gcmp(gmael(cftype(mkvec2(an, bn), prec), 2, 4), P) <= 0) gel(RR, j) = gen_0;
+      GEN an = gel(RES, 1), bn = gel(RES, 2), T;
+      T = cftype(mkvec2(an, bn), prec);
+      if (gequal0(T) || gcmp(gmael(T, 2, 4), P) <= 0) gel(RR, j) = gen_0;
       else { ct++; jk = j; gel(RR, j) = RES; }
     }
   }
