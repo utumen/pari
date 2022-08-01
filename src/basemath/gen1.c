@@ -978,7 +978,7 @@ Fl_mul3(ulong a, ulong b, ulong p, ulong pi) { return Fl_mul_pre(a, b, p, pi); }
 ulong
 Fl_mul4(ulong a, ulong b, ulong p) { return Fl_mul(a, b, p); }
 ulong
-Fl_sqr1(ulong a, ulong b, ulong p) { return (a * a) % p; }
+Fl_sqr1(ulong a, ulong p) { return (a * a) % p; }
 ulong
 Fl_sqr2(ulong a, ulong p, ulong pi)
 {
