@@ -6,12 +6,8 @@ install(Fl_mul4,uUUUU)
 install(Fl_sqr1,uUUU)
 install(Fl_sqr2,uUUU)
 install(Fl_sqr3,uUUU)
-<<<<<<< HEAD
 install(Fl_sqr4,uUUU)
-=======
-install(Fl_sqr4,uUU)
 Blim = if (sizebyte(0)==16, 32, 16);
->>>>>>> handle 32/64 bits
 
 handle(B, v) =
 { my(w = vecsort(v,,1), [a,b,c] = w);
