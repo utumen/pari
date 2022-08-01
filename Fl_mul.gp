@@ -17,8 +17,8 @@ domul(B) =
 {
   p=randomprime([2^(B-1),2^B]);
   pi=get_Fl_red(p);
-  a=random(p);
-  b=random(p); t = oo;
+  a=random([p\2,p-1]);
+  b=random([p\2,p-1]); t = oo;
   gettime();
   if (B < 32,
     for(i=1,10^7,Fl_mul1(a,b,p));
@@ -35,8 +35,8 @@ dosqr(B) =
 {
   p=randomprime([2^(B-1),2^B]);
   pi=get_Fl_red(p);
-  a=random(p);
-  b=random(p); t = oo;
+  a=random([p\2,p-1]);
+  b=random([p\2,p-1]); t = oo;
   gettime();
   if (B < 32,
     for(i=1,10^7,Fl_sqr1(a,p));
