@@ -4699,12 +4699,49 @@ cfasymp(GEN ab, long code, long mul, long prec)
 
 /* CF Acceleleration */
 
+/* Rational interpolation. Export ? */
+GEN
+ratint(GEN V, long t)
+{
+  pari_sp ltop = avma;
+  GEN A, B, M, a0, X, Xm, num, den;
+  long d, m;
+  d = (lg(V) - 2) >> 1;
+  M = cgetg(2 * d + 1, t_MAT);
+  for (m = 1; m <= 2 * d; m++)
+  {
+    GEN C = cgetg(2 * d + 1, t_COL), mj = gen_1;
+    long j;
+    for (j = 1; j <= d; j++)
+    {
+      mj = mulsi(m, mj);
+      gel(C, j) = gmul(gel(V, m + 1), mj);
+      gel(C, d + j) = negi(mj);
+    }
+    gel(M, m) = C;
+  }
+  M = gtrans(M);
+  B = cgetg(2 * d + 1, t_COL); a0 = gel(V, 1);
+  for (m = 1; m <= 2 * d; m++) gel(B, m) = gsub(a0, gel(V, m + 1));
+  A = inverseimage(M, B); if (lg(A) == 1) { avma = ltop; return gen_0; }
+  if (t < 0) t = 0; X = pol_x(t);
+  num = a0; den = gen_1; Xm = gen_1;
+  for (m = 1; m <= d; m++)
+  {
+    Xm = gmul(X, Xm);
+    num = gadd(num, gmul(gel(A, d + m), Xm));
+    den = gadd(den, gmul(gel(A, m), Xm));
+  }
+  return gerepileupto(ltop, gdiv(num, den));
+}
+
 /* Assume a polynomial of degree <= lim2 for n > lim1. */
 static GEN
 clostopol(GEN a, long lim1, long lim2)
 {
   GEN V, R;
   long n;
+  if (typ(a) != t_CLOSURE) pari_err_TYPE("cftopol", a);
   if (!lim2) lim2 = 10;
   if (!lim1) lim1 = 4;
   V = cgetg(lim2 + 1, t_VEC);
@@ -4720,12 +4757,11 @@ cftopol(GEN ab, long lim1, long lim2)
 {
   pari_sp ltop = avma;
   GEN AB;
-  long ta = typ(ab);
+  long ta = typ(ab), la, i;
   if (ta == t_CLOSURE) return clostopol(ab, lim1, lim2);
-  cfcheck(ab);
-  AB = cgetg(3, t_VEC);
-  gel(AB, 1) = clostopol(gel(ab, 1), lim1, lim2);
-  gel(AB, 2) = clostopol(gel(ab, 2), lim1, lim2);
+  if (ta != t_VEC) pari_err_TYPE("cftopol", ab);
+  la = lg(ab); AB = cgetg(la, t_VEC);
+  for (i = 1; i < la; i++) gel(AB, i) = clostopol(gel(ab, i), lim1, lim2);
   return gerepilecopy(ltop, AB);
 }
 
