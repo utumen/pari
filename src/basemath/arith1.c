@@ -4700,10 +4700,9 @@ cfasymp(GEN ab, long code, long mul, long prec)
 /* CF Acceleleration */
 
 /* Assume a polynomial of degree <= lim2 for n > lim1. */
-GEN
+static GEN
 clostopol(GEN a, long lim1, long lim2)
 {
-  pari_sp ltop = avma;
   GEN V, R;
   long n;
   if (!lim2) lim2 = 10;
@@ -4712,8 +4711,22 @@ clostopol(GEN a, long lim1, long lim2)
   for (n = 1; n <= lim2; n++) gel(V, n) = myeval(a, n + lim1);
   R = polint(V, NULL, NULL, NULL);
   if (!gequal(myeval(a, lim1 + lim2 + 1), gsubst(R, 0, stoi(lim2 + 1))))
-  { avma = ltop; return gen_0; }
-  return gerepileupto(ltop, gsubst(R, 0, gsubgs(pol_x(0), lim1)));
+    return gen_0;
+  return gsubst(R, 0, gsubgs(pol_x(0), lim1));
+}
+
+GEN
+cftopol(GEN ab, long lim1, long lim2)
+{
+  pari_sp ltop = avma;
+  GEN AB;
+  long ta = typ(ab);
+  if (ta == t_CLOSURE) return clostopol(ab, lim1, lim2);
+  cfcheck(ab);
+  AB = cgetg(3, t_VEC);
+  gel(AB, 1) = clostopol(gel(ab, 1), lim1, lim2);
+  gel(AB, 2) = clostopol(gel(ab, 2), lim1, lim2);
+  return gerepilecopy(ltop, AB);
 }
 
 GEN
@@ -4951,7 +4964,7 @@ GEN
 cftochar(GEN ab, long N)
 {
   GEN R = strtoGENstr(""), op = strtoGENstr("("), cp = strtoGENstr(")");
-  GEN sp = strtoGENstr(" "), X, a, b, V, an;
+  GEN sp = strtoGENstr(" "), X, a, b, V, an, bk;
   long n, i, ta, tb, er = 0, la, lb, fl;
   cfcheckweak(ab); a = gel(ab, 1); b = gel(ab, 2);
   ta = typ(a); tb = typ(b); la = lg(a); lb = lg(b);
@@ -4978,10 +4991,10 @@ cftochar(GEN ab, long N)
           a = tmp;
         }
         else if (la != lb) er = 1;
-        X = pol_x(0);
+        X = pol_x(0); bk = cgetg(lb, t_VEC);
         for (i = 1; i < lb; i++)
-          gel(b, i) = gmul(gel(b, i), gpowgs(X, a[i]));
-        a = const_vec(lb - 1, gen_1); gel(a, 1) = gen_0;
+          gel(bk, i) = gmul(gel(b, i), gpowgs(X, a[i]));
+        b = bk; a = const_vec(lb - 1, gen_1); gel(a, 1) = gen_0;
       }
     }
     else if (tb != t_CLOSURE) er = 1;
@@ -4996,7 +5009,7 @@ cftochar(GEN ab, long N)
     { an = mycc1(a, gn); bn = mycc1(b, gn); R = tocharstep(an, bn, R); }
     else
     {
-      an = mycc2(a, gn, fl & 1L); bn = mycc2(b, gn, fl & 2L);      
+      an = mycc2(a, gn, fl & 1L); bn = mycc2(b, gn, fl & 2L);
       R = tocharstep(gel(an, 1), gel(bn, 1), R); R = gconcat(R, op);
       R = tocharstep(gel(an, 2), gel(bn, 2), R);
     }
@@ -5220,11 +5233,11 @@ GEN
 cfsimplify(GEN ab, long lim)
 {
   pari_sp ltop = avma;
-  GEN A, B, VA, VB, gi, a, b;
+  GEN AB, A, B, VA, VB, gi, a, b;
   long i;
   cfcheck(ab); a = gel(ab, 1); b = gel(ab, 2);
   if (!lim) lim = 4;
-  A = clostopol(a, lim, 0); B = clostopol(b, lim, 0);
+  AB = cftopol(ab, lim, 0); A = gel(AB, 1); B = gel(AB, 2);
   if (!gequal0(A) && !gequal0(B))
   {
     long lim0 = lim + 1;

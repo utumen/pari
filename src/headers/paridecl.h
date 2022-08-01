@@ -2241,7 +2241,7 @@ GEN     cflimit(GEN ab, long tail, long mul, long prec);
 GEN     cfhalf(GEN FEDP, long withc, long prec);
 GEN     cfasymp(GEN ab, long code, long mul, long prec);
 GEN     cfbauer(GEN ab, GEN RC, long flag, long prec);
-GEN     clostopol(GEN a, long lim1, long lim2);
+GEN     cftopol(GEN a, long lim1, long lim2);
 GEN     cffromser(GEN f, GEN g, long precdl);
 GEN     cftoser(GEN V, long t, long N);
 GEN     cftochar(GEN ab, long N);

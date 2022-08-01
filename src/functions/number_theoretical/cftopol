@@ -1,13 +1,15 @@
-Function: clostopol
+Function: cftopol
 Section: number_theoretical
-C-Name: clostopol
+C-Name: cftopol
 Prototype: GD0,L,D0,L,
-Help: clostopol(a,{lim1},{lim2}): a being a closure representing a polynomial P
- of degree <= lim2 (default 10) for n > lim1 (default 4), return P.
-Doc: \kbd{a} being a closure representing a polynomial $P$ of degree
- \kbd{<=lim2} (default $10$) for \kbd{n>lim1} (default 4), return $P$.
+Help: cftopol(ab,{lim1},{lim2}): a being a closure or a pair of closures
+ representing polynomials of degree <= lim2 (default 10) for n > lim1
+ (default 4), or a pair of such closures, return these polynomials.
+Doc: \kbd{a} being a closure or a pair of closures representing polynomials
+ of degree \kbd{<=lim2} (default $10$) for \kbd{n>lim1} (default 4), return
+ these polynomials.
  \bprog
- ? ab=cffromser(n->n^2,n->n^2);apply(clostopol,ab)
+ ? ab=cffromser(n->n^2,n->n^2);cftopol(ab)
  % = [2*x^2 - 2*x + 1, -x^4]
  @eprog
 
@@ -16,8 +18,8 @@ Section: number_theoretical
 C-Name: cfsimplify
 Prototype: GD0,L,
 Help: cfsimplify(ab,{lim1}): try to simplify the closures in ab using
- clostopol.
-Doc: try to simplify the closures in \kbd{ab} using \kbd{clostopol}.
+ cftopol.
+Doc: try to simplify the closures in \kbd{ab} using \kbd{cftopol}.
  \bprog
  ? ab=cffromser(n->n^2,n->n^2)
  % = [(v1)->cfabser....] /* short output */
