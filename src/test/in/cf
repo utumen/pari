@@ -307,7 +307,6 @@ doe134lim()=my(ab=E134());cflimit(ab)-lfun(-3,2);
 doe134type()=my(ab=E134());cftype(ab);
 doe134asymp(code)=my(ab=E134());cfasymp(ab,code);
 
-
 /* \Pi^3\sqrt{3}, CB: E, case 6 */
 E135()=
 { my(a,b);
@@ -328,7 +327,6 @@ doe136lim()=my(ab=E136());cflimit(ab)-zeta(3);
 doe136type()=my(ab=E136());cftype(ab);
 doe136asymp(code)=my(ab=E136());cfasymp(ab,code);
 
-
 /* zeta(3), CB: E, case 6 */
 E136()=
 { my(a,b);
@@ -348,7 +346,6 @@ E137()=
 doe137lim()=my(ab=E137());cflimit(ab)-zeta(2);
 doe137type()=my(ab=E137());cftype(ab);
 doe137asymp(code)=my(ab=E137());cfasymp(ab,code);
-
 
 doalllim(B)=localbitprec(B);[doe1lim(),doe2lim(),doe21lim(),doe31lim(),doe32lim(),doe33lim(),doe4lim(),doe41lim(),doe42lim(),doe5lim(),doe61lim(),doe62lim(),doe65lim(),doe66lim(),doe67lim(),doe71lim(),doe72lim(),doe8lim(),doe81lim(),doe91lim(),doe92lim(),doe10lim(),doe11lim(),doe122lim(),doe123lim(),doe124lim()];
 doalltype()=[doe1type(),doe2type(),doe21type(),doe31type(),doe32type(),doe33type(),doe4type(),doe41type(),doe42type(),doe5type(),doe61type(),doe62type(),doe65type(),doe66type(),doe67type(),doe71type(),doe72type(),doe8type(),doe81type(),doe91type(),doe92type(),doe10type(),doe11type(),doe122type(),doe123type(),doe124type()];
@@ -414,6 +411,3 @@ ab=cffromquad(z,-1);cfasymp(ab)
 /* Errors */
 ab=cffromser(n->(-1)^n/(n+1));cflimit(ab)
 cffromser(exp(x^3))
-
-
-

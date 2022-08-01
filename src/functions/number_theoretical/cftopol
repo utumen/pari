@@ -2,10 +2,10 @@ Function: cftopol
 Section: number_theoretical
 C-Name: cftopol
 Prototype: GD0,L,D0,L,
-Help: cftopol(ab,{lim1},{lim2}): a being a closure or a pair of closures
+Help: cftopol(ab,{lim1},{lim2}): ab being a closure or a vector of closures
  representing polynomials of degree <= lim2 (default 10) for n > lim1
- (default 4), or a pair of such closures, return these polynomials.
-Doc: \kbd{a} being a closure or a pair of closures representing polynomials
+ (default 4), return these polynomials.
+Doc: \kbd{a} being a closure or a vector of closures representing polynomials
  of degree \kbd{<=lim2} (default $10$) for \kbd{n>lim1} (default 4), return
  these polynomials.
  \bprog
