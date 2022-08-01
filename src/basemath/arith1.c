@@ -4116,22 +4116,36 @@ myeval(GEN f, long n)
 /* Continued fractions are given as a single object ab, with ab = [a, b]. */
 /* For now, assume both a and b give scalars, or both 2-component vectors,
    and a, b closures. F = 0 or 1 determines if we want a or b. */
+static GEN
+cc2(GEN a, GEN gN, long fl)
+{
+  if (fl) return cc1(a, gN);
+  gN = gmul2n(gN, 1);
+  return mkvec2(cc1(a, gN), cc1(a, gaddgs(gN, 1)));
+}
+
+static GEN
+mycc2(GEN a, GEN gn, long fl)
+{
+  return typ(a) == t_CLOSURE ? cc2(a, gn, fl) : gel(a, itos(gn) + 1);
+}
+
 GEN
-cfabdoub(GEN N, GEN ab, GEN F)
+cfabdoub(GEN N, GEN ab, GEN gfl, GEN F)
 {
   GEN A, Nm = gsubgs(N, 1), Np = gaddgs(N, 1);
   GEN a = gel(ab, 1), b = gel(ab, 2);
-  long f = gequal0(F);
+  long f = gequal0(F), fl = itos(gfl), fla = fl & 1L, flb = fl & 2L;
   if (gequal0(N))
-    return f ? gel(cc1(a, N), 1) : gmul(gel(cc1(a, Np), 1), gel(cc1(b, N), 1));
+    return f ? gel(cc2(a, N, fla), 1) : gmul(gel(cc2(a, Np, fla), 1), gel(cc2(b, N, flb), 1));
   if (f)
   {
-    A = gadd(gmul(gel(cc1(a, N), 1), gel(cc1(a, Nm), 2)), gel(cc1(b, Nm), 2));
+    A = gadd(gmul(gel(cc2(a, N, fla), 1), gel(cc2(a, Nm,fla), 2)), gel(cc2(b, Nm, flb), 2));
     if (typ(N) != t_INT || gcmpgs(N, 2) >= 0)
-      A = gadd(A, gdiv(gmul(gel(cc1(a, N), 1), gel(cc1(b, Nm), 1)), gel(cc1(a, Nm), 1)));
+      A = gadd(A, gdiv(gmul(gel(cc2(a, N, fla), 1), gel(cc2(b, Nm, flb), 1)), gel(cc2(a, Nm, fla), 1)));
     return A;
   }
-  return gneg(gdiv(gmul(gmul(gel(cc1(a, Np), 1), gel(cc1(b, N), 1)), gel(cc1(b, Nm), 2)), gel(cc1(a, N), 1)));
+  return gneg(gdiv(gmul(gmul(gel(cc2(a, Np, fla), 1), gel(cc2(b, N, flb), 1)), gel(cc2(b, Nm, flb), 2)), gel(cc2(a, N, fla), 1)));
 }
 
 GEN
@@ -4186,25 +4200,22 @@ cfisdouble(GEN ab)
 {
   pari_sp av = avma;
   GEN a = gel(ab, 1), b = gel(ab, 2), an, bn;
+  long fl = 0;
   if (typ(a) != t_CLOSURE || typ(b) != t_CLOSURE) return 0;
   an = myeval(a, 0); bn = myeval(b, 0);
-  if (typ(an) != t_VEC)
-  {
-    if (typ(bn) == t_VEC) pari_err_TYPE("cfdouble", ab);
-    { avma = av; return 0; }
-  }
-  if (lg(an) != 3 || typ(bn) != t_VEC || lg(bn) != 3)
-    pari_err_TYPE("cfdouble", ab);
-  avma = av; return 1;
+  if (typ(an) == t_VEC) fl += 1;
+  if (typ(bn) == t_VEC) fl += 2;
+  avma = av; return fl;
 }
 
 GEN
 cfdoubletosingle(GEN ab)
 {
   pari_sp ltop = avma;
+  long fl;
   cfcheck(ab);
-  if (!cfisdouble(ab)) return ab;
-  return gerepilecopy(ltop, mkvec2(strtoclosure("cfabdoub", 2, ab, gen_0), strtoclosure("cfabdoub", 2, ab, gen_1)));
+  fl = cfisdouble(ab); if (!fl) return ab;
+  return gerepilecopy(ltop, mkvec2(strtoclosure("cfabdoub", 3, ab, stoi(fl), gen_0), strtoclosure("cfabdoub", 3, ab, stoi(fl), gen_1)));
 }
 
 GEN
@@ -4980,16 +4991,19 @@ cftochar(GEN ab, long N)
   fl = cfisdouble(ab); if (fl) N = (N + 1) >> 1;
   for (n = 0; n < N; n++)
   {
-    GEN gn = stoi(n), an = mycc1(a, gn), bn = mycc1(b, gn);
-    if (!fl) R = tocharstep(an, bn, R);
+    GEN gn = stoi(n), an, bn;
+    if (!fl)
+    { an = mycc1(a, gn); bn = mycc1(b, gn); R = tocharstep(an, bn, R); }
     else
     {
+      an = mycc2(a, gn, fl & 1L); bn = mycc2(b, gn, fl & 2L);      
       R = tocharstep(gel(an, 1), gel(bn, 1), R); R = gconcat(R, op);
       R = tocharstep(gel(an, 2), gel(bn, 2), R);
     }
     if (n < N - 1) R = gconcat(R, op);
   }
-  an = mycc1(a, stoi(N)); R = gconcat(R, fl ? gel(an, 1) : an);
+  an = fl ? mycc2(a, stoi(N), fl & 1L) : mycc1(a, stoi(N));
+  R = gconcat(R, fl ? gel(an, 1) : an);
   if (fl) N = 2 * N;
   for (n = 1; n < N; n++) R = gconcat(R, cp);
   R = strsplit(R, NULL);

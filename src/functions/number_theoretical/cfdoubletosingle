@@ -77,8 +77,8 @@ Doc: given two closures a and b either returning two-component vectors
 Function: cfabdoub
 Section: number_theoretical
 C-Name: cfabdoub
-Prototype: GGG
-Help: cfabdoub(N,ab,F): auxiliary.
+Prototype: GGGG
+Help: cfabdoub(N,ab,gfl,F): auxiliary.
 Doc: auxiliary.
 
 Function: cfabdoub2
