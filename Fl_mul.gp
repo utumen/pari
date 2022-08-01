@@ -10,7 +10,7 @@ Blim = if (sizebyte(0)==16, 32, 16);
 handle(B, v) =
 { my(w = vecsort(v,,1), [a,b,c] = w);
   printf("%Ps: %Ps: %Ps: %.2f, %.2f\n", B, v, Vec(w),
-         v[b]/v[a]*1., v[c]/v[a]*1.);
+         v[b]/v[a]*1., if(v[c]==oo,0.,v[c]/v[a]*1.));
 }
 domul(B) = 
 {
