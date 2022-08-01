@@ -20,16 +20,18 @@ domul(B) =
   a=random([p\2,p-1]);
   b=random([p\2,p-1]); t = oo;
   gettime();
+  for (i=1,10^7,);
+  t0 = gettime();
   if (B < 32,
     for(i=1,10^7,Fl_mul1(a,b,p));
-    t=gettime();
+    t=gettime()-t0;
   );
   for(i=1,10^7,Fl_mul2(a,b,p,pi));
-  t2=gettime();
+  t2=gettime()-t0;
   for(i=1,10^7,Fl_mul3(a,b,p,pi));
-  t3=gettime();
+  t3=gettime()-t0;
   for(i=1,10^7,Fl_mul4(a,b,p));
-  t4=gettime(); handle(B, [t,t2,t3,t4]);
+  t4=gettime()-t0; handle(B, [t,t2,t3,t4]);
 }
 dosqr(B) = 
 {
@@ -38,16 +40,18 @@ dosqr(B) =
   a=random([p\2,p-1]);
   b=random([p\2,p-1]); t = oo;
   gettime();
+  for (i=1,10^7,);
+  t0 = gettime();
   if (B < 32,
     for(i=1,10^7,Fl_sqr1(a,p));
-    t=gettime();
+    t=gettime()-t0;
   );
   for(i=1,10^7,Fl_sqr2(a,p,pi));
-  t2=gettime();
+  t2=gettime()-t0;
   for(i=1,10^7,Fl_sqr3(a,p,pi));
-  t3=gettime();
+  t3=gettime()-t0;
   for(i=1,10^7,Fl_sqr4(a,p));
-  t4=gettime(); handle(B, [t,t2,t3,t4]);
+  t4=gettime()-t0; handle(B, [t,t2,t3,t4]);
 }
 default(timer,0);
 for (i=4, 64, domul(i));
