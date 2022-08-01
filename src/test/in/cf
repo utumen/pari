@@ -383,8 +383,7 @@ cflimit(ab1)
 ab = cffromser(exp(x));cftoser(ab,6)
 a=(n->1);b=(n->z);S=cftoser([a,b])
 seralgdep(S,2,1)
-ab=cffromser(n->n^2,n->n^2);
-apply(clostopol,ab)
+ab=cffromser(n->n^2,n->n^2);cftopol(ab)
 for(i=1,4,ab=cfbauer(ab,,0));
 cflimit(ab)-zeta(2)
 ab=cfsimplify(ab);cfasymp(ab)
@@ -408,6 +407,7 @@ cflimit(ab)-besseli(1,2)/besseli(0,2)
 ab=[(n->if(n==0,1,if(n==1,2-z,4*n-2))),b=(n->if(n==0,2*z,z^2))];
 log(cflimit(cfsubst(ab,z,1)))
 ab=cffromser(x/(exp(x)-1)+x/2);cftochar(ab)
+ab
 z=Mod(x,6*x^2-19*x+11);cffromquad(z,-1,0)
 ab=cffromquad(z,-1);cfasymp(ab)
 
