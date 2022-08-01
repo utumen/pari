@@ -408,6 +408,12 @@ ab=cffromser(x/(exp(x)-1)+x/2);cftochar(ab)
 ab
 z=Mod(x,6*x^2-19*x+11);cffromquad(z,-1,0)
 ab=cffromquad(z,-1);cfasymp(ab)
+P0=(x->10*x^2+16*x+13/2);P1=(x->10*x^2+4*x+1/2);
+Q0=(x->-16*(x+1)^4);Q1=(x->(2*x+1)^4/4);
+a=(n->if(n==0,[1,7],[P1(n),P0(n)]));
+b=(n->if(n==0,[-1/2,Q0(0)],[Q1(n),Q0(n)]));
+ab=[a,b];cflimit(ab)-Catalan
+cfasymp(ab)
 
 /* Errors */
 ab=cffromser(n->(-1)^n/(n+1));cflimit(ab)

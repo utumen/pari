@@ -4752,7 +4752,7 @@ clostopol(GEN a, long lim1, long lim2)
   if (!gequal(myeval(a, lim1 + lim2 + 1), gsubst(R, 0, stoi(lim2 + 1))))
   {
     R = ratint(V, 0);
-    if (!gequal(myeval(a, lim1 + lim2 + 1), gsubst(R, 0, stoi(lim2 + 1))))    
+    if (!gequal(myeval(a, lim1 + lim2 + 1), gsubst(R, 0, stoi(lim2 + 1))))
       return gen_0;
   }
   return gsubst(R, 0, gsubgs(pol_x(0), lim1));
