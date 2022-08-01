@@ -2,11 +2,9 @@ install(get_Fl_red,uU)
 install(Fl_mul1,uUUUU)
 install(Fl_mul2,uUUUU)
 install(Fl_mul3,uUUUU)
-install(Fl_mul4,uUUUU)
 install(Fl_sqr1,uUUU)
 install(Fl_sqr2,uUUU)
 install(Fl_sqr3,uUUU)
-install(Fl_sqr4,uUUU)
 Blim = if (sizebyte(0)==16, 32, 16);
 
 handle(B, v) =
@@ -31,8 +29,7 @@ domul(B) =
   t2=gettime()-t0;
   for(i=1,10^7,Fl_mul3(a,b,p,pi));
   t3=gettime()-t0;
-  for(i=1,10^7,Fl_mul4(a,b,p,pi));
-  t4=gettime()-t0; handle(B, [t,t2,t3,t4]);
+  handle(B, [t,t2,t3]);
 }
 dosqr(B) = 
 {
@@ -51,8 +48,7 @@ dosqr(B) =
   t2=gettime()-t0;
   for(i=1,10^7,Fl_sqr3(a,p,pi));
   t3=gettime()-t0;
-  for(i=1,10^7,Fl_sqr4(a,p,pi));
-  t4=gettime()-t0; handle(B, [t,t2,t3,t4]);
+  handle(B, [t,t2,t3]);
 }
 default(timer,0);
 for (i=4, 2*Blim, domul(i));
