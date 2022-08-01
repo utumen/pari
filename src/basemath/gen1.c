@@ -960,7 +960,7 @@ add_rfrac(GEN x, GEN y)
 }
 
 ulong
-Fl_mul1(ulong a, ulong b, ulong p) { return (a * b) % p; }
+Fl_mul1(ulong a, ulong b, ulong p, ulong pi) { return (a * b) % p; }
 ulong
 Fl_mul2(ulong a, ulong b, ulong p, ulong pi)
 {
@@ -976,9 +976,9 @@ Fl_mul2(ulong a, ulong b, ulong p, ulong pi)
 ulong
 Fl_mul3(ulong a, ulong b, ulong p, ulong pi) { return Fl_mul_pre(a, b, p, pi); }
 ulong
-Fl_mul4(ulong a, ulong b, ulong p) { return Fl_mul(a, b, p); }
+Fl_mul4(ulong a, ulong b, ulong p, ulong pi) { return Fl_mul(a, b, p); }
 ulong
-Fl_sqr1(ulong a, ulong p) { return (a * a) % p; }
+Fl_sqr1(ulong a, ulong p, ulong pi) { return (a * a) % p; }
 ulong
 Fl_sqr2(ulong a, ulong p, ulong pi)
 {
@@ -994,7 +994,7 @@ Fl_sqr2(ulong a, ulong p, ulong pi)
 ulong
 Fl_sqr3(ulong a, ulong p, ulong pi) { return Fl_sqr_pre(a, p, pi); }
 ulong
-Fl_sqr4(ulong a, ulong p) { return Fl_sqr(a, p); }
+Fl_sqr4(ulong a, ulong p, ulong pi) { return Fl_sqr(a, p); }
 
 GEN
 gadd(GEN x, GEN y)

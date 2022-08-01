@@ -1,12 +1,12 @@
 install(get_Fl_red,uU)
-install(Fl_mul1,uUUU)
+install(Fl_mul1,uUUUU)
 install(Fl_mul2,uUUUU)
 install(Fl_mul3,uUUUU)
-install(Fl_mul4,uUUU)
-install(Fl_sqr1,uUU)
+install(Fl_mul4,uUUUU)
+install(Fl_sqr1,uUUU)
 install(Fl_sqr2,uUUU)
 install(Fl_sqr3,uUUU)
-install(Fl_sqr4,uUU)
+install(Fl_sqr4,uUUU)
 
 handle(B, v) =
 { my(w = vecsort(v,,1), [a,b,c] = w);
@@ -23,14 +23,14 @@ domul(B) =
   for (i=1,10^7,);
   t0 = gettime();
   if (B < 32,
-    for(i=1,10^7,Fl_mul1(a,b,p));
+    for(i=1,10^7,Fl_mul1(a,b,p,pi));
     t=gettime()-t0;
   );
   for(i=1,10^7,Fl_mul2(a,b,p,pi));
   t2=gettime()-t0;
   for(i=1,10^7,Fl_mul3(a,b,p,pi));
   t3=gettime()-t0;
-  for(i=1,10^7,Fl_mul4(a,b,p));
+  for(i=1,10^7,Fl_mul4(a,b,p,pi));
   t4=gettime()-t0; handle(B, [t,t2,t3,t4]);
 }
 dosqr(B) = 
@@ -43,14 +43,14 @@ dosqr(B) =
   for (i=1,10^7,);
   t0 = gettime();
   if (B < 32,
-    for(i=1,10^7,Fl_sqr1(a,p));
+    for(i=1,10^7,Fl_sqr1(a,p,pi));
     t=gettime()-t0;
   );
   for(i=1,10^7,Fl_sqr2(a,p,pi));
   t2=gettime()-t0;
   for(i=1,10^7,Fl_sqr3(a,p,pi));
   t3=gettime()-t0;
-  for(i=1,10^7,Fl_sqr4(a,p));
+  for(i=1,10^7,Fl_sqr4(a,p,pi));
   t4=gettime()-t0; handle(B, [t,t2,t3,t4]);
 }
 default(timer,0);
