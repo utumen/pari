@@ -9,8 +9,9 @@ install(Fl_sqr3,uUUU)
 install(Fl_sqr4,uUUU)
 
 handle(B, v) =
-{ my(w = vecsort(v,,1), [a,b] = w);
-  printf("%Ps: %Ps: %Ps: %.2f\n", B, v, Vec(w), v[b]/v[a]*1.);
+{ my(w = vecsort(v,,1), [a,b,c] = w);
+  printf("%Ps: %Ps: %Ps: %.2f, %.2f\n", B, v, Vec(w),
+         v[b]/v[a]*1., v[c]/v[a]*1.);
 }
 domul(B) = 
 {
