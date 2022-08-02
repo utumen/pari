@@ -1,0 +1,33 @@
+Function: cftogen
+Section: number_theoretical
+C-Name: cftogen
+Prototype: GDn
+Help: cftogen(V,{v}): V being either a formal continued fraction as
+ output by cffromser or the output of cffromquad(,,0), in the first case
+ return the corresponding rational function, in the second case the
+ corresponding polmod.
+Doc: \kbd{V} being either a formal continued fraction as output by
+ \kbd{cffromser} or the output of \kbd{cffromquad(,,0)}, in the first
+ case return the corresponding rational function, in the second case the
+ corresponding POLMOD.
+ \bprog
+ ? S=cffromser(exp(x)+O(x^7))
+ % = [Vecsmall([0, 1]), [1, -1, 1/2, -1/6, 1/6, -1/10, 1/10]]
+ ? cftogen(S)
+ % = (x^3 + 12*x^2 + 60*x + 120)/(-x^3 + 12*x^2 - 60*x + 120)
+ /* Note: identical to bestapprPade(S) */
+ ? S=cffromser((x^2-3*x+1)/(x^3-5))
+ % = [Vecsmall([0, 1, 1, 1, 1, 1]), [-1/5, 3, -8/3, 1/15, 3/5, -1]]
+ cftogen(S)
+ % = (-x^2 + 3*x - 1)/(-x^3 + 5)
+ ? z=Mod(x,6*x^2-19*x+11);S=cffromquad(z,,0)
+ % = [[2], [2, 2, 9, 2, 2, 1, 4, 4, 1]]
+ ? cftogen(S)
+ % = Mod(1/12*x + 19/12, x^2 - 97)
+ ? charpoly(%)
+ % = x^2 - 19/6*x + 11/6
+ ? S = cffromquad(z, -1, 0)
+ % = [[[-1]], [3, 2, 4, ..., 2, 2, 2]]
+ ? cftogen(S)
+ % = Mod(1/12*x + 19/12, x^2 - 97)
+ @eprog
