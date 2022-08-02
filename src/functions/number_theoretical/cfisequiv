@@ -1,0 +1,8 @@
+Function: cfisequiv
+Section: number_theoretical
+C-Name: cfisequiv
+Prototype: lGGD0,L,
+Help: cfisequiv(ab,cd,{N}): are the continued fractions defined by the
+ pairs of closures ab and cd equal up to N terms (10 by default) ?
+Doc: are the continued fractions defined by the pairs of closures \kbd{ab}
+ and \kbd{cd} equal up to $N$ terms (10 by default) ?
