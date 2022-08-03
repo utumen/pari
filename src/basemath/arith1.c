@@ -4113,6 +4113,10 @@ myeval(GEN f, long n)
   else return gsubst(f, gvar(f), stoi(n));
 }
 
+static GEN
+myevalp(GEN f, long n, long prec)
+{ GEN R = myeval(f, n); return prec ? gprec_w(R, prec) : R; }
+
 /* Continued fractions are given as a single object ab, with ab = [a, b]. */
 /* For now, assume both a and b give scalars, or both 2-component vectors,
    and a, b closures. F = 0 or 1 determines if we want a or b. */
@@ -4426,20 +4430,21 @@ static GEN
 cfpnqn_i(GEN ab, GEN al, long N, long prec)
 {
   GEN V, a, b, r1, M, C1, C2;
-  long n, fl = 0;
+  long n, fl = 0, P;
   cfcheckweak(ab); a = gel(ab, 1); b = gel(ab, 2);
   if (cfisdouble(ab))
     pari_err(e_MISC, "apply cfdoubletosingle first in cfpnqn");
   if (!N) return cgetg(1, t_VEC);
   if (N < 0) { fl = 1; N = -N; }
   V = cgetg(N + 1, t_VEC);
-  r1 = gequal(al, gen_m1) ? gen_1 : real_1(newacc(al, prec));
-  gel(V, 1) = mkvec2(gadd(gmul(myeval(a, 0), myeval(a, 1)), gmul(r1, myeval(b, 0))), gmul(r1, myeval(a, 1)));
+  if (gequal(al, gen_m1)) { P = 0; r1 = gen_1; }
+  else { P = newacc(al, prec); r1 = real_1(P); }
+  gel(V, 1) = mkvec2(gadd(gmul(myevalp(a, 0, P), myevalp(a, 1, P)), gmul(r1, myevalp(b, 0, P))), gmul(r1, myevalp(a, 1, P)));
   if (N > 1)
   {
-    gel(V, 2) = gadd(gmul(myeval(a, 2), gel(V, 1)), gmul(myeval(b, 1), mkvec2(myeval(a, 0), gen_1)));
+    gel(V, 2) = gadd(gmul(myevalp(a, 2, P), gel(V, 1)), gmul(myevalp(b, 1, P), mkvec2(myevalp(a, 0, P), gen_1)));
     for (n = 2; n <= N - 1; n++)
-      gel(V, n + 1) = gadd(gmul(myeval(a, n + 1), gel(V, n)), gmul(myeval(b, n), gel(V, n - 1)));
+      gel(V, n + 1) = gadd(gmul(myevalp(a, n + 1, P), gel(V, n)), gmul(myevalp(b, n, P), gel(V, n - 1)));
   }
   if (!fl) return V;
   M = cgetg(3, t_MAT); C1 = cgetg(3, t_COL); C2 = cgetg(3, t_COL);
