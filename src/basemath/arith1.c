@@ -4256,7 +4256,7 @@ cftype_i(GEN f, long N)
   else { v = gvar(f); n = pol_x(v); }
   al = poldegree(f, v); d = maxss(al, 2); if (N) d = maxss(d, N);
   V = cgetg(d + 3, t_VEC); gel(V, 1) = stoi(al);
-  P = gadd(gsubst(gdiv(f, gpowgs(n, al)), v, ginv(n)), zeroser(v, d + 1));
+  P = gmul(gsubst(gdiv(f, gpowgs(n, al)), v, ginv(n)), gaddsg(1, zeroser(v, d + 1)));
   a0 = polcoef(P, 0, v); gel(V, 2) = a0;
   for (i = 1; i <= d; i++) gel(V, i + 2) = gdiv(polcoef(P, i, v), a0);
   return V;
