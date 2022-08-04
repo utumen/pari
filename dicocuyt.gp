@@ -56,6 +56,9 @@ p(m)=20*m^2-8*m+1;q(m)=3520*m^6+5632*m^5+2064*m^4-384*m^3-156*m^2+16*m+7;
 [psi''(z)+1/z^2+1/z^3,[0,[z^2,1]],[-1/(2*z^2),[m^2*(m+1)/(2*(2*m+1)),m*(m+1)^2/(2*(2*m+1))]]]
 [psi''(z),[n],1/(z*(z-1))*[-1,[m^4,m^4]]]
 [psi''(z)+1/z,[0,1],[1/z*[1,(m^2-2*m+2)/(2*m-1),(m^2+1)/(2*m-1),m^3/(2*(m^2+1)),-m^3/(2*(m^2+1))]]]
+[psi'(z),[0,z-1/2],[1,n^4/(4*(4*n^2-1))]]
+[psi'(z)-1/z-1/(2*z^2),[0,(2*n+1)*z],[1/(2*z^2),1/4*n*(n+1)^2*(n+2)]]
+[psi''(z)+1/z^2+1/z^3,[0,z],[-1/(2*z^3),m^2*(m+1)/(4*m+2),m*(m+1)^2/(4*m+2)]]
 [incgam(a,z)/(z^a*exp(-z)),[0,[z,1]],[1,[m-a,m]]]
 [incgam(a,z)/(z^a*exp(-z)),[0,1],[1/z,(1/z)*[m-a,m]]]
 [incgam(a,z)/(z^a*exp(-z))+sum(k=0,l-1,z^k/poch(a,k+1)),[0,1],[z^l/poch(a,l),(1/z)*[m-a-l,m]]]
@@ -99,4 +102,38 @@ G(a,b,c,d,e)=hypergeom([a,b,c],[d,e],1);
 [G(a,b,c,d,e)/G(a+1,b,c,d+1,e),[1,e-a-1],[[-(d-a+m)*(b+m)*(c+m)/((d+2*m)*(d+2*m+1)),(a+m)*(d-b+m)*(d-c+m)/((d+2*m+1)*(d+2*m+2))]]]
 /* a=0,b=c=d=1,e=2: G(1,1,1,2,2)=zeta(2) */
 [G(a,b,c,d,e)/G(a,b+1,c+1,d+1,e+1),[(e-a)/e,[1,(e-a)*(e+m)]],[[(a+m)*(d-b+m)*(d-c+m)/((e+m)*(d+2*m)*(d+2*m+1)),-(d-a+m)*(b+m)*(c+m)/((e+m)*(d+2*m-1)*(d+2*m))]]]
-
+F(a,b,z)=hypergeom(a,b,z);
+[F(a,b,z)/F(a+1,b+1,z),[1],[z*[-(b-a+m)/((b+2*m)*(b+2*m+1)),(a+m)/((b+2*m-1)*(b+2*m))]]]
+[z*F(1,b+1,z),[0,1],[z,z*[-(b+m-1)/((b+2*m-2)*(b+2*m-1)),m/((b+2*m-1)*(b+2*m))]]]
+[(exp(z)-1)/z,[0,1],[z,z*[1/(2*(2*m+1)),-1/(2*(2*m+1))]]]
+[b*F(a,b,z)/F(a+1,b+1,z),[b+n-z],[(a+n)*z]]
+[-z*hypergeom([a,a-b+1],-1/z)/hypergeom([a+1,a-b+1],-1/z),[b+n-z],[(a+n)*z]]
+[F(1,b+1,z),[0,b-1+n-z],[b,n*z]]
+U(a,b,z)=hyperu(a,b,z);
+[-U(a,b,z)/U(a+1,b,z),[b-2*a-2-z-2*n],[(a+n+1)*(b-a-n-2)]]
+[-z*U'(a,b,z)/U(a,b,z)-a,[b-2*a-z-2*n],[(a+n)*(b-a-n-1)]]
+F(a,b,z)=hypergeom([a,b],z);
+[F(a,b,z)/F(a,b+1,z),[1],[-a*z,-z*[b+m,a+m]]]
+[F(a,b,1/z)/F(a+1,b+1,1/z),[1-(a+b+2*n+1)/z],[-(a+n+1)*(b+n+1)/z^2]]
+F(b,z)=hypergeom([],b,z);
+[F(b,z)/F(b+1,z),[1],[z/((b+n)*(b+n+1))]]
+[2*b*F(b,z^2)/F(b+1,z^2),[2*(b+z),(2*b+n)+4*z],[-2*(2*b+2*n+1)*z]]
+/* U(a,x)/U(a-1,x) Whittaker */
+[besselj(nu+1,z)/besselj(nu,z),[0,1],[z/(2*nu+2),-z^2/(4*(nu+n)*(nu+n+1))]]
+/* spherical Bessel j_{n+1}/j_n */
+[besselj(nu+1,z)/besselj(nu,z),[0,2*(nu+n)/z],[1,-1]]
+[besselh1(nu+1,z)/besselh1(nu,z),[0,1],[-1,[I/(2*z)*[2m-3-2*nu,2*m+1+2*nu]]]]
+[besselh2(nu+1,z)/besselh2(nu,z),[0,1],[1,[-I/(2*z)*[2m-3-2*nu,2*m+1+2*nu]]]]
+[besselj(nu+1,z)/besselj(nu,z),[0,2*nu+2-I*z,2*nu+n+1-2*I*z],[z,(2*nu+2*n+1)*I*z]]
+/* spherical Bessel j_{n+1}/j_n */
+[-z*besselh1(nu+1,z)/besselh1(nu,z),[I*z-nu-1/2,2*(I*z-n)],[n^2-(2*n+1)^2/4]]
+[z*besselh2(nu+1,z)/besselh2(nu,z),[I*z+nu+1/2,2*(I*z+n)],[n^2-(2*n+1)^2/4]]
+[besseli(nu+1,z)/besseli(nu,z),[0,1],[z/(2*nu+2),z^2/(4*(nu+m)*(nu+m+1))]]
+/* modified spherical i_{n+1}/i_n */
+[besseli(1,2)/besseli(0,2),[n],[1]]
+[besselk(nu+1,z)/besselk(nu,z),[0,1],[1,-(1+2*nu)/(2*z),(1/(2*z))*[(2*m-1)/2-nu,(2*m+1)/2+nu]]]
+[besseli(nu+1,z)/besseli(nu,z),[0,2*nu+2+z,2*nu+n+1+2*z],[z,-(2*nu+2*n+1)*z]]
+/* modified spherical i_{n+1}/i_n */
+[z*besselk(nu+1,z)/besselk(nu,z),[z+nu+1/2,2*(z+n)],[n^2-(2*n+1)^2/4]]
+/* Probability Functions */
+/* Basic HGM */
