@@ -4055,7 +4055,8 @@ static GEN
 mysqrt(GEN x, long prec)
 {
   GEN a;
-  long r = issquareall(x, &a);
+  long r;
+  x = simplify(x); r = issquareall(x, &a);
   if (r) return a;
   if (isreal(x)) return gsqrt(x, prec);
   a = pol_x(1);
@@ -4235,16 +4236,17 @@ cfcontract(GEN ab, long odd)
   return odd ? gerepilecopy(ltop, mkvec2(strtoclosure("cfabdoub3", 2, ab, gen_0), strtoclosure("cfabdoub3", 2, ab, gen_1))) : gerepilecopy(ltop, mkvec2(strtoclosure("cfabdoub2", 2, ab, gen_0), strtoclosure("cfabdoub2", 2, ab, gen_1)));
 }
 
+static long mygsigne2(GEN x);
+
 GEN
 cfhalf(GEN FEDP, long withc, long prec)
 {
   pari_sp ltop = avma;
   GEN F = gel(FEDP, 1), E = gel(FEDP, 2), D = gel(FEDP, 3), P = gel(FEDP, 4);
   GEN sE = gen_0;
-  long s = gsigne(E);
+  long s = mygsigne2(E);
   E = gmul2n(gmulsg(s, E), -itos(F));
-  if ((typ(E) != t_INT && typ(E) != t_FRAC) || !issquareall(E, &sE))
-    sE = gsqrt(E, prec);
+  sE = mysqrt(E, prec);
   if (withc) return gerepilecopy(ltop, mkvec5(gmul2n(F, -1), sE, gmul2n(D, -1), gadd(P, gmul2n(F, -2)), gdiv(gpow(Pi2n(1, prec), gmul2n(F, -2), prec), gpow(gen_2, P, prec))));
   else return gerepilecopy(ltop, mkvec4(gmul2n(F, -1), sE, gmul2n(D, -1), gadd(P, gmul2n(F, -2))));
 }
@@ -4253,17 +4255,17 @@ cfhalf(GEN FEDP, long withc, long prec)
 static GEN
 cftype_i(GEN f, long N)
 {
-  GEN a0, P, n, V;
+  GEN a0, P, V, X = pol_x(0);
   long al, v, d, i;
-  if (typ(f) == t_CLOSURE)
-  { v = fetch_user_var("n"); n = pol_x(v); f = cc1(f, n); }
-  else { v = gvar(f); n = pol_x(v); }
-  al = poldegree(f, v); d = maxss(al, 2); if (N) d = maxss(d, N);
+  if (typ(f) == t_CLOSURE) { v = fetch_user_var("n"); f = simplify(cc1(f, pol_x(v))); }
+  else v = gvar(f);
+  f = gsubst(gsubst(f, 0, pol_x(32767)), v, pol_x(0));
+  al = poldegree(f, 0); d = maxss(al, 2); if (N) d = maxss(d, N);
   V = cgetg(d + 3, t_VEC); gel(V, 1) = stoi(al);
-  P = gmul(gsubst(gdiv(f, gpowgs(n, al)), v, ginv(n)), gaddsg(1, zeroser(v, d + 1)));
-  a0 = polcoef(P, 0, v); gel(V, 2) = a0;
-  for (i = 1; i <= d; i++) gel(V, i + 2) = gdiv(polcoef(P, i, v), a0);
-  return V;
+  P = gmul(gsubst(gdiv(f, gpowgs(X, al)), 0, ginv(X)), gaddsg(1, zeroser(0, d + 1)));
+  a0 = polcoef(P, 0, 0); gel(V, 2) = a0;
+  for (i = 1; i <= d; i++) gel(V, i + 2) = gdiv(polcoef(P, i, 0), a0);
+  return gsubst(V, 32767, X);
 }
 
 GEN
@@ -4417,8 +4419,7 @@ newacc(GEN al, long prec)
     case 1: c = 1.612; break;
     case 2: c = 2.645; break;
     case 3: c = 4.79; break;
-    case 4: c = 11.61; break;
-    default: pari_err(e_MISC, "unknown alpha in newacc");
+    default: c = 11.61; break;
   }
   return nbits2prec((long)ceil(c * prec2nbits(prec)));
 }
@@ -4813,7 +4814,7 @@ cfabn(GEN gn, GEN ab, GEN F, GEN RC, GEN DC)
   GEN a = gel(ab, 1), b = gel(ab, 2);
   GEN A = gadd(cc1(a, gn), cc1(RC, gn)), gn1, gn2;
   long f = gequal0(F);
-  if (gequal0(gn)) f ? A : gneg(cc1(DC, gen_0));
+  if (gequal0(gn)) return f ? A : gneg(cc1(DC, gen_0));
   gn1 = gsubgs(gn, 1);
   if (f)
   {
@@ -4936,8 +4937,13 @@ cfb8(GEN ab, GEN TA, GEN TB, GEN RV, long flag, long prec)
     {
       GEN an = gel(RES, 1), bn = gel(RES, 2), T;
       T = cftype(mkvec2(an, bn), prec);
-      if (gequal0(T) || gcmp(gmael(T, 2, 4), P) <= 0) gel(RR, j) = gen_0;
-      else { ct++; jk = j; gel(RR, j) = RES; }
+      if (gequal0(T)) gel(RR, j) = gen_0;
+      else
+      {
+        GEN tmp = simplify(gsub(gmael(T, 2, 4), P));
+        if (isreal(tmp) && gsigne(tmp) <= 0) gel(RR, j) = gen_0; 
+        else { ct++; jk = j; gel(RR, j) = RES; }
+      }
     }
   }
   if (!ct) pari_err(e_MISC, "no Bauer acceleration found in case 8 ?");
@@ -4990,15 +4996,23 @@ isterm(GEN bn)
   return 0;
 }
 
+static long
+mygsigne2(GEN x)
+{
+  long tn = typ(x);
+  if (tn == t_INT || tn == t_FRAC || tn == t_REAL) return gsigne(x);
+  if (tn == t_POL) return mygsigne2(pollead(x, -1));
+  if (tn == t_RFRAC) return mygsigne2(pollead(numer(x), -1));
+  if (tn == t_POLMOD) return mygsigne2(gel(x, 2));
+  return 1;
+}
+
 static GEN
 tocharstep(GEN an, GEN bn, GEN R)
 {
   GEN pl = strtoGENstr("+"), mi = strtoGENstr("-");
   GEN sl = strtoGENstr("/"), op = strtoGENstr("("), cp = strtoGENstr(")");
-  long tn = typ(bn), s = 1;
-  if (tn == t_INT || tn == t_FRAC || tn == t_REAL) s = gsigne(bn);
-  if (tn == t_POL) s = gsigne(pollead(bn, -1));
-  if (tn == t_RFRAC) s = gsigne(pollead(numer(bn), -1));
+  long s = mygsigne2(bn);
   if (s == -1) bn = gneg(bn);
   R = gconcat(R, an);
   R = gconcat(R, s == 1 ? pl : mi);
