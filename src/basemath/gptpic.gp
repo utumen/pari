@@ -11,6 +11,7 @@ RandZqXn()=Pol(vector(h,i,random(pe*T)),t);
 install("ZqXn_0","ULL");
 install("ZqXn_1","ULL");
 install("ZqXn_from_Z","GULL");
+install("ZqXn_from_ZQ","GLL");
 install("ZqXn_setprec","GUL");
 install("ZqXn_add","GG");
 install("ZqXn_sub","GG");
@@ -22,5 +23,6 @@ install("ZqXnM_inv","GGGGL");
 install("ZqXnM_ker","GGGGL");
 install("ZqXnM_eqn","GGGGL");
 A=matrix(5,3,i,j,RandZqXn());
+install("tFnEvalAt","GGGGGGLU");
 
 

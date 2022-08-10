@@ -26,7 +26,7 @@ GEN ZqXn_from_Zq(GEN x, ulong h, long vt)
   long va = varn(x);
   A = cgetg(h+2,t_POL);
   A[1] = 0;
-  setsigne(A,0);
+  setsigne(A,1);
   setvarn(A,vt);
   gel(A,2) = gcopy(x);
   if(h==1) return A;
@@ -1175,6 +1175,64 @@ tPicChart(GEN J, GEN W, ulong P0, GEN P1) /* /!\ Not Galois-equivariant ! */
   }
   if(P1)
     U = ZqXn_Subspace_normalize(U,P1,T,pe,p,e,1);
-  return gerepilecopy(av,mat2col(U));
+  return gerepilecopy(av,mat2col0(U));
 }
 
+
+/* Construction of Jacobian */
+
+GEN tFnEvalAt(GEN F, GEN P, GEN vars, GEN T, GEN pe, GEN p, long e, ulong h)
+{
+  pari_sp av;
+  GEN N,D,u;
+  long i,n,v,a;
+  switch(typ(F))
+  {
+    case t_INT:
+    case t_FRAC:
+      return ZqXn_from_Z(Rg_to_Fp(F,pe),h,vars[3],varn(T));
+    case t_RFRAC:
+      av = avma;
+      N = tFnEvalAt(gel(F,1),P,vars,T,pe,p,e,h);
+      D = tFnEvalAt(gel(F,2),P,vars,T,pe,p,e,h);
+      return gerepileupto(av,ZqXn_div(N,D,T,pe,p,e));
+    case t_POL:
+      n = degpol(F);
+      if(n<0) return ZqXn_0(h,vars[3],varn(T));
+      v = varn(F);
+      if(v==vars[3]) /* Rg[t] */
+      {
+        a = varn(T);
+        N = cgetg(h+2,t_POL);
+        N[1] = 0;
+        setsigne(N,1);
+        setvarn(N,v);
+        n = degpol(F);
+        for(i=0;i<h;i++)
+          gel(N,i+2) = i<=n ? scalarpol(Rg_to_Fp(gel(F,i+2),pe),a) : pol_0(a);
+        return N;
+      }
+      av = avma;
+      if(v==vars[2])
+      {
+        u = ZqXn_from_Zq(gel(P,2),h,vars[3]);
+      }
+      else
+      {
+        if(v!=vars[1])
+          pari_err(e_MISC,"Incorrect variable in tFnEvalAt");
+        u = ZqXn_from_Zq(gel(P,1),h,vars[3]);
+      }
+      N = tFnEvalAt(gel(F,n+2),P,vars,T,pe,p,e,h);
+      for(i=n-1;i>=0;i--)
+      {
+        N = ZqXn_mul(N,u,T,pe);
+        N = ZqXn_addred(N,tFnEvalAt(gel(F,i+2),P,vars,T,pe,p,e,h),pe); // TODO do not red until end
+      }
+      return gerepileupto(av,N);
+    default:
+      pari_err(e_MISC,"Incorrect type in tFnEvalAt");
+      return NULL;
+  }
+  return NULL;
+}
