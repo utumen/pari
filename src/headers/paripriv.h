@@ -686,6 +686,8 @@ GEN     clossimp(GEN gn, GEN A, GEN VA);
 GEN     mycfs(GEN gn, GEN a, GEN gv, GEN z);
 GEN     triv(GEN gn, GEN ge);
 GEN     cfquad(GEN gn, GEN V1, GEN V2);
+GEN     cfmula(GEN gN, GEN a, GEN r);
+GEN     cfmulb(GEN gN, GEN b, GEN r);
 
 /* arith2.c */
 
