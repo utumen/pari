@@ -21,3 +21,27 @@ Doc: are the partial quotients of the continued fractions defined by the pairs
  ? cflimit(ab)-cflimit(cd)
  % = 0.E-38
  @eprog
+
+Function: cfmul
+Section: number_theoretical
+C-Name: cfmul
+Prototype: GG
+Help: cfmul(ab,r): multiply continued fraction ab by r, keeping it as an
+ equivalent continued fraction.
+Doc: multiply continued fraction \kbd{ab} by \kbd{r}, keeping it as an
+ equivalent continued fraction. Note that \kbd{r(0)} is ignored and always
+ set to $1$.
+
+Function: cfmula
+Section: number_theoretical
+C-Name: cfmula
+Prototype: GGG
+Help: cfmula(gN,a,r): auxiliary
+Doc: auxiliary
+
+Function: cfmulb
+Section: number_theoretical
+C-Name: cfmulb
+Prototype: GGG
+Help: cfmulb(gN,b,r): auxiliary
+Doc: auxiliary
