@@ -186,6 +186,7 @@ GEN ZqXn_inv(GEN A, GEN T, GEN pe, GEN p, long e)
   GEN Fq0,B,AB,C,c;
   ulong m,h,k,k2,i,j;
 
+  //printf("Into inv\n");
   Fq0 = pol_0(varn(T));
   m = lg(A);
   h = m-2;
@@ -200,8 +201,9 @@ GEN ZqXn_inv(GEN A, GEN T, GEN pe, GEN p, long e)
   while(k<h)
   {
     k2 = k*2;
-    // -A*B mod t^k
     if(k2>h) k2=h;
+    //printf("k=%lu, k2=%lu\n",k,k2);
+    // -A*B mod t^k
     AB = cgetg(k2+2,t_POL);
     AB[1] = 0;
     setsigne(AB,1);
@@ -217,7 +219,7 @@ GEN ZqXn_inv(GEN A, GEN T, GEN pe, GEN p, long e)
     // 2-A*B
     gmael(AB,2,2) = addii(gmael(AB,2,2),gen_2);
     // B*(2-A*B)
-    C = cgetg(k+2,t_POL);
+    C = cgetg(k2+2,t_POL);
     C[1] = 0;
     setsigne(C,1);
     setvarn(C,varn(A));
@@ -231,6 +233,9 @@ GEN ZqXn_inv(GEN A, GEN T, GEN pe, GEN p, long e)
     for(j=0;j<k2;j++) gel(B,j+2) = gel(C,j+2);
     k = k2;
   }
+  //B = gerepilecopy(av,B);
+  //printf("Done inv\n");
+  //return B;
   return gerepilecopy(av,B);
 }
 
@@ -1186,11 +1191,16 @@ GEN tFnEvalAt(GEN F, GEN P, GEN vars, GEN T, GEN pe, GEN p, long e, ulong h)
   pari_sp av;
   GEN N,D,u;
   long i,n,v,a;
+  //pari_printf("Eval %Ps at %Ps mod %Ps, %Ps^%ld=%Ps, t^%lu\n",F,P,T,p,e,pe,h);
   switch(typ(F))
   {
     case t_INT:
     case t_FRAC:
-      return ZqXn_from_Z(Rg_to_Fp(F,pe),h,vars[3],varn(T));
+      av = avma;
+      //printf("type constant\n");
+      N = Rg_to_Fp(F,pe);
+      N = ZqXn_from_Z(N,h,vars[3],varn(T));
+      return gerepileupto(av,N);
     case t_RFRAC:
       av = avma;
       N = tFnEvalAt(gel(F,1),P,vars,T,pe,p,e,h);
@@ -1198,6 +1208,8 @@ GEN tFnEvalAt(GEN F, GEN P, GEN vars, GEN T, GEN pe, GEN p, long e, ulong h)
       return gerepileupto(av,ZqXn_div(N,D,T,pe,p,e));
     case t_POL:
       n = degpol(F);
+      //v = varn(F); // TODO debug
+      //printf("Type pol, deg %ld, var %ld\n",n,v);
       if(n<0) return ZqXn_0(h,vars[3],varn(T));
       v = varn(F);
       if(v==vars[3]) /* Rg[t] */
@@ -1215,14 +1227,15 @@ GEN tFnEvalAt(GEN F, GEN P, GEN vars, GEN T, GEN pe, GEN p, long e, ulong h)
       av = avma;
       if(v==vars[2])
       {
-        u = ZqXn_from_Zq(gel(P,2),h,vars[3]);
+        u = gel(P,2);
       }
       else
       {
         if(v!=vars[1])
           pari_err(e_MISC,"Incorrect variable in tFnEvalAt");
-        u = ZqXn_from_Zq(gel(P,1),h,vars[3]);
+        u = gel(P,1);
       }
+      if(varn(u) != vars[3]) u = ZqXn_from_Zq(u,h,vars[3]); /* In case u is just a Zq */
       N = tFnEvalAt(gel(F,n+2),P,vars,T,pe,p,e,h);
       for(i=n-1;i>=0;i--)
       {
@@ -1235,4 +1248,55 @@ GEN tFnEvalAt(GEN F, GEN P, GEN vars, GEN T, GEN pe, GEN p, long e, ulong h)
       return NULL;
   }
   return NULL;
+}
+
+GEN tCrvLiftPt(GEN F, GEN x0, GEN y0, GEN T, GEN pe, GEN p, long e, ulong h)
+{
+  pari_sp av;
+  GEN vars,y,F0,dF,dF0,z,dz,P,pm;
+  ulong m;
+  P = cgetg(3,t_VEC);
+  gel(P,1) = x0;
+  av = avma;
+  vars = variables_vecsmall(F);
+  dF = deriv(F,vars[2]);
+  F0 = gsubst(F,vars[3],gen_0);
+  F0 = gsubst(F0,vars[1],x0);
+  F0 = FqX_red(F0,T,pe);
+  //pari_printf("F0=%Ps\n",F0);
+  dF0 = deriv(F0,vars[2]);
+  //pari_printf("dF0=%Ps\n",dF0);
+  y = y0;
+  m = 1;
+  while(m<e) // TODO
+  {
+    m *= 2;
+    if(m>e) m=e;
+    //pari_printf("O(%Ps^%lu)\n",p,m);
+    pm = powis(p,m);
+    y = ZX_sub(y,Fq_div(FqX_eval(F0,y,T,pm),FqX_eval(dF0,y,T,pm),T,pm));
+    //pari_printf("%Ps\n",y);
+  }
+  y = scalarpol(FpX_red(y,pe),vars[3]);
+  m = 1;
+  while(m<h) // TODO
+  {
+    m *= 2;
+    if(m>h) m=h;
+    //pari_printf("O(t^%lu)\n",m);
+    y = ZqXn_setprec(y,m,varn(T));
+    gel(P,2) = y;
+    z = tFnEvalAt(F,P,vars,T,pe,p,e,m);
+    //pari_printf("z=%Ps\n",z);
+    dz = tFnEvalAt(dF,P,vars,T,pe,p,e,m);
+    //pari_printf("dz=%Ps\n",dz);
+    dz = ZqXn_div(z,dz,T,pe,p,e);
+    //pari_printf("dy=%Ps\n",dz);
+    y = ZqXn_sub(y,dz);
+    //pari_printf("%Ps\n",y);
+  }
+  y = ZqXn_red(y,NULL,pe);
+  gel(P,2) = gerepileupto(av,y);
+  gel(P,1) = ZqXn_from_Zq(x0,h,vars[3]);
+  return P;
 }
