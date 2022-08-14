@@ -2,6 +2,7 @@
 #include "paripriv.h"
 
 #define DEBUGLEVEL DEBUGLEVEL_pic
+#define lgtJ 18
 
 /* Arithmetic in Zq[t]/(p^e,t^h), Zq=Zp[a]/T(a) TODO optimise!!! */
 
@@ -358,6 +359,22 @@ ZqXn_RandVec(GEN A, GEN T, GEN p, GEN pe)
   }
   return v;
 }
+
+GEN ZqXnM_to_FqM_shallow(GEN A)
+{
+  long m,n,i,j;
+  GEN a;
+  RgM_dimensions(A,&m,&n);
+  a = cgetg(n+1,t_MAT);
+  for(j=1;j<=n;j++)
+  {
+    gel(a,j) = cgetg(m+1,t_COL);
+    for(i=1;i<=m;i++)
+      gcoeff(a,i,j) = gmael3(A,j,i,2);
+  }
+  return a;
+}
+
 
 GEN ZqXnM_mul(GEN A, GEN B, GEN T, GEN pe)
 { // TODO Strassen?
@@ -1187,7 +1204,7 @@ tPicChart(GEN J, GEN W, ulong P0, GEN P1) /* /!\ Not Galois-equivariant ! */
 /* Construction of Jacobian */
 
 GEN tFnEvalAt(GEN F, GEN P, GEN vars, GEN T, GEN pe, GEN p, long e, ulong h)
-{
+{ /* Coords of P can be (independently) Zq or ZqXn */
   pari_sp av;
   GEN N,D,u;
   long i,n,v,a;
@@ -1250,17 +1267,33 @@ GEN tFnEvalAt(GEN F, GEN P, GEN vars, GEN T, GEN pe, GEN p, long e, ulong h)
   return NULL;
 }
 
-GEN tCrvLiftPt(GEN F, GEN x0, GEN y0, GEN T, GEN pe, GEN p, long e, ulong h)
+GEN
+tFnsEvalAt(GEN Fns, GEN Z, GEN vars, GEN T, GEN pe, GEN p, long e, ulong h)
 {
-  pari_sp av;
-  GEN vars,y,F0,dF,dF0,z,dz,P,pm;
+  GEN A;
+  ulong nF,nZ;
+  ulong i,j;
+  nF = lg(Fns);
+  nZ = lg(Z);
+  A = cgetg(nF,t_MAT);
+  for(j=1;j<nF;j++)
+  {
+    gel(A,j) = cgetg(nZ,t_COL);
+    for(i=1;i<nZ;i++)
+    {
+      gcoeff(A,i,j) = tFnEvalAt(gel(Fns,j),gel(Z,i),vars,T,pe,p,e,h);
+    }
+  }
+  return A;
+}
+
+GEN tCrvLiftPty(GEN F, GEN dF, GEN F0, GEN vars, GEN x0, GEN y0, GEN T, GEN pe, GEN p, long e, ulong h)
+{
+  pari_sp av=avma;
+  GEN y,dF0,z,dz,P,pm;
   ulong m;
   P = cgetg(3,t_VEC);
   gel(P,1) = x0;
-  av = avma;
-  vars = variables_vecsmall(F);
-  dF = deriv(F,vars[2]);
-  F0 = gsubst(F,vars[3],gen_0);
   F0 = gsubst(F0,vars[1],x0);
   F0 = FqX_red(F0,T,pe);
   //pari_printf("F0=%Ps\n",F0);
@@ -1274,7 +1307,8 @@ GEN tCrvLiftPt(GEN F, GEN x0, GEN y0, GEN T, GEN pe, GEN p, long e, ulong h)
     if(m>e) m=e;
     //pari_printf("O(%Ps^%lu)\n",p,m);
     pm = powis(p,m);
-    y = ZX_sub(y,Fq_div(FqX_eval(F0,y,T,pm),FqX_eval(dF0,y,T,pm),T,pm));
+    //pari_printf("y=%Ps, dF0(y)=%Ps\n",y,FqX_eval(dF0,y,T,pm));
+    y = ZX_sub(y,ZpXQ_div(FqX_eval(F0,y,T,pm),FqX_eval(dF0,y,T,pm),T,pm,p,m));
     //pari_printf("%Ps\n",y);
   }
   y = scalarpol(FpX_red(y,pe),vars[3]);
@@ -1295,8 +1329,299 @@ GEN tCrvLiftPt(GEN F, GEN x0, GEN y0, GEN T, GEN pe, GEN p, long e, ulong h)
     y = ZqXn_sub(y,dz);
     //pari_printf("%Ps\n",y);
   }
-  y = ZqXn_red(y,NULL,pe);
-  gel(P,2) = gerepileupto(av,y);
-  gel(P,1) = ZqXn_from_Zq(x0,h,vars[3]);
-  return P;
+  return gerepileupto(av,ZqXn_red(y,NULL,pe));
 }
+
+long BadVecSearch(GEN V, GEN X)
+{ // TODO
+  long n,i;
+  n = lg(V);
+  for(i=1;i<n;i++)
+    if(gequal(gel(V,i),X)) return i;
+  return 0;
+}
+
+GEN tCurveNewRandPt(GEN f, GEN df, GEN f0, GEN vars, GEN Z0, GEN bad, GEN T, GEN pe, GEN p, long e, ulong h)
+{
+  pari_sp av = avma, av1;
+  long vT,dT;
+  GEN x,fx,y,badpt,P,P0;
+  vT = varn(T);
+  dT = degree(T);
+  pari_printf("Looking for new pt, f0=%Ps, T=%Ps, dT=%ld, vT=%ld\n",f0,T,dT,vT);
+  av1 = avma;
+  for(;;)
+  {
+    avma = av1;
+    x = random_FpX(dT,vT,p);
+    pari_printf("Trying x=%Ps\n",x);
+    fx = gsubst(f0,vars[1],x);
+    fx = FqX_red(fx,T,p);
+    pari_printf("fx=%Ps\n",fx);
+    y = FqX_roots(fx,T,p);
+    if(lg(y)==1) continue; /* No roots */
+    y = gel(y,itos(genrand(stoi(lg(y)-1)))+1);
+    P0 = mkvec2(x,y);
+    pari_printf("Considering P0=%Ps\n",P0);
+    if(BadVecSearch(Z0,P0)) continue; /* Already got this point */
+    badpt = FnEvalAt(bad,P0,vars,T,p,1,p);
+    badpt = Fq_red(badpt,T,p);
+    if(gequal0(badpt)) continue; /* Forbidden locus */
+    y = tCrvLiftPty(f,df,f0,vars,x,y,T,pe,p,e,h);
+    x = ZqXn_from_Zq(x,h,vars[3]);
+    P = mkvec2(mkvec2(x,y),P0);
+    return gerepilecopy(av,P);
+  }
+}
+
+GEN
+tCurveApplyAut(GEN aut, GEN P, GEN vars, GEN T, GEN pe, GEN p, long e, ulong h)
+{ /* aut = [X,Y,Z] function of x,y. Return [X/Z,Y/Z]. */
+  pari_sp av = avma;
+  GEN a,b,c,Q;
+  a = tFnEvalAt(gel(aut,1),P,vars,T,pe,p,e,h);
+  b = tFnEvalAt(gel(aut,2),P,vars,T,pe,p,e,h);
+  c = tFnEvalAt(gel(aut,3),P,vars,T,pe,p,e,h);
+  c = ZqXn_inv(c,T,pe,p,e);
+  Q = cgetg(3,t_VEC);
+  gel(Q,1) = ZqXn_mul(a,c,T,pe);
+  gel(Q,2) = ZqXn_mul(b,c,T,pe);
+  return gerepileupto(av,Q);
+}
+
+GEN
+tCurveApplyFrob(GEN P, GEN FrobMat, GEN T, GEN pe)
+{
+  pari_sp av = avma;
+  GEN Q;
+  Q = cgetg(3,t_VEC);
+  gel(Q,1) = ZqXn_relFrob(gel(P,1),FrobMat,T,pe);
+  gel(Q,2) = ZqXn_relFrob(gel(P,2),FrobMat,T,pe);
+  return gerepileupto(av,Q);
+}
+
+GEN
+tCurveAutFrobClosure(GEN P, GEN P0, GEN Auts, GEN vars, GEN FrobMat, GEN T, GEN pe, GEN p, long e, ulong h)
+{ /* Orbit of point P under Frob and Auts, and induced permutations */
+  pari_sp av = avma;
+  GEN OP,OP0,sFrob,sAuts,res;
+  ulong nAuts,nO,nmax;
+  ulong i,j,k,m,n;
+
+  printf("Into Orb closure\n");
+  pari_printf("With P0=%Ps\n",P0);
+  OP = cgetg(2,t_VEC); /* Orbit of P, will grow as needed */
+  OP0 = cgetg(2,t_VEC); /* Same mod M */
+  gel(OP,1) = P;
+  gel(OP0,1) = P0;
+  nO = 1; /* Size of orbit */
+  sFrob = cgetg(2,t_VECSMALL); /* Perm induced by Frob, will grow as needed */
+  sFrob[1] = 0;
+  nAuts = lg(Auts);
+  sAuts = cgetg(nAuts,t_VEC); /* Perms induced by Auts, will grow as needed */
+  for(i=1;i<nAuts;i++)
+  {
+    gel(sAuts,i) = cgetg(2,t_VECSMALL);
+    gel(sAuts,i)[1] = 0;
+  }
+  /* A 0 in a permutation means we do not know yet the image by the permutation */
+  nmax = 2; /* Current size of vectors. If size nO of orbit reaches this, the vectors must grow! */
+
+  for(n=1;n<=nO;n++)
+  {
+    /* Do we know what happens to OP[n] for all auts? */
+    for(i=0;i<nAuts;i++) /* i=0: Frob. i>0: Auts[i] */
+    {
+      if(gel(i?gel(sAuts,i):sFrob,n)==0)
+      { /* We do not know, let's find out. */
+        m = n; /* Index of the point we are following */
+        P = gel(OP,m);
+        for(;;)
+        {
+          /* Apply aut to P */
+          if(i)
+          {
+            P = tCurveApplyAut(gmael(Auts,i,1),P,vars,T,pe,p,e,h);
+            P0 = CurveApplyAut(gmael(Auts,i,1),P0,vars,T,p,p,1);
+          }
+          else
+          {
+            P = tCurveApplyFrob(P,FrobMat,T,pe);
+            pari_printf("Frobbing %Ps ",P0);
+            P0 = mkvec2(Fq_pow(gel(P0,1),p,T,p),Fq_pow(gel(P0,2),p,T,p));
+            pari_printf("yields %Ps\n",P0);
+          }
+          /* Is the result a point we already know? */
+          k = BadVecSearch(OP0,P0);
+          if(k)
+          { /* We're back to a pt we know, stop search */
+            printf("Found in pos %lu\n",k);
+            (i?gel(sAuts,i):sFrob)[m] = k;
+            break;
+          }
+          /* This is a new pt. Add it to orbit and create placeholders for its transfos */
+          nO++;
+          printf("Not found\n");
+          (i?gel(sAuts,i):sFrob)[m] = nO;
+          if(nO==nmax) /* Must extend all vectors */
+          {
+            nmax*=2;
+            OP = VecExtend(OP);
+            OP0 = VecExtend(OP0);
+            sFrob = VecSmallExtend(sFrob);
+            for(j=1;j<nAuts;j++) gel(sAuts,j) = VecSmallExtend(gel(sAuts,j));
+          }
+          gel(OP,nO)=P;
+          gel(OP0,nO)=P0;
+          setlg(OP,nO+1);
+          setlg(OP0,nO+1);
+          m = nO;
+          sFrob[nO]=0;
+          setlg(sFrob,nO+1);
+          for(j=1;j<nAuts;j++)
+          {
+            gel(sAuts,j)[nO]=0;
+            setlg(gel(nAuts,j),nO+1);
+          }
+        }
+      }
+    }
+  }
+  printf("End of orbit, size %lu",nO);
+  res = mkvecn(4,OP,OP0,sFrob,sAuts);
+  return gerepilecopy(av,res);
+}
+
+
+GEN
+tPicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, GEN AT, long e, ulong h, GEN Lp)
+{
+  pari_sp av = avma;
+  ulong a,nZ,nV2,nAuts,n,nOP,m,i,j;
+  GEN f0,df,vars,pe,T,FrobMat,Z,Z0,P,P0,FrobCyc,AutData,OP,V1,V2,V20,W0,V,M,I,KV,U,params,L12,J;
+  struct pari_mt pt;
+  GEN worker,done,E,H;
+  long workid,pending,k;
+
+  vars = variables_vecsmall(f);
+  nZ = 5*d0+1; /* min required #pts */
+
+  Get_ff_aT(AT,p,&a,&T);
+  pari_printf("vars=%Ps, a=%lu, T=%Ps\n",vars,a,T);
+  pe = powis(p,e);
+  FrobMat = ZpXQ_FrobMat(T,p,e,pe);
+
+  if(DEBUGLEVEL>=2) printf("picinit: Finding points\n");
+  n = 0; /* current #pts */
+  Z = cgetg(1,t_VEC); /* list of pts */
+  Z0 = cgetg(1,t_VEC); /* same mod p,t */
+  /* Initialise empty cycles */
+  FrobCyc = cgetg(1,t_VECSMALL);
+  nAuts = lg(Auts);
+  AutData = cgetg(nAuts,t_VEC);
+  for(i=1;i<nAuts;i++)
+  {
+    gel(AutData,i) = cgetg(3,t_VEC);
+    gmael(AutData,i,1) = cgetg(1,t_VECSMALL);
+    gmael(AutData,i,2) = gmael(Auts,i,2);
+  }
+  f0 = gsubst(f,vars[3],gen_0);
+  df = deriv(f,vars[2]);
+  /* Loop until we have enough pts */
+  while(n<nZ)
+  {
+    P = tCurveNewRandPt(f,df,f0,vars,Z0,bad,T,pe,p,e,h);
+    P0 = gel(P,2);
+    P = gel(P,1);
+    pari_printf("New point: %Ps, residue %Ps\n",P,P0);
+    /* Compute closure under Frob and Auts */
+    OP = tCurveAutFrobClosure(P,P0,Auts,vars,FrobMat,T,pe,p,e,h);
+    nOP = lg(gel(OP,1))-1; /* # new pts */
+    if(DEBUGLEVEL>=3) printf("picinit: Got closure of size %lu\n",nOP);
+    /* Add new pts */
+    Z = gconcat(Z,gel(OP,1));
+    Z0 = gconcat(Z0,gel(OP,2));
+    /* Shift permutation describing Frob and Auts */
+    for(m=1;m<=nOP;m++)
+    {
+      gel(OP,3)[m] += n;
+      for(i=1;i<nAuts;i++)
+        gmael(OP,4,i)[m] += n;
+    }
+    /* Add these permutaton data */
+    FrobCyc = gconcat(FrobCyc,gel(OP,3));
+    for(i=1;i<nAuts;i++)
+      gmael(AutData,i,1) = gconcat(gmael(AutData,i,1),gmael(OP,4,i));
+    /* Update # pts */
+    n += nOP;
+  }
+
+  if(DEBUGLEVEL>=2) printf("picinit: Evaluating rational functions\n");
+  V = cgetg(6,t_VEC);
+  gel(V,1) = V1 = tFnsEvalAt(gel(L,1),Z,vars,T,pe,p,e,h);
+  gel(V,2) = V2 = tFnsEvalAt(gel(L,2),Z,vars,T,pe,p,e,h);
+  gel(V,3) = tDivAdd(V1,V2,3*d0+1-g,T,p,pe,0);
+  V20 = ZqXnM_to_FqM_shallow(V2);
+  gel(V,5) = I = gel(FqM_indexrank(V20,T,p),1); /* Rows of V2 forming invertible block */
+  /* That invertible block */
+  nV2 = ((d0+1)<<1)-g;
+  M = cgetg(nV2,t_MAT);
+  for(j=1;j<nV2;j++)
+  {
+    gel(M,j) = cgetg(nV2,t_COL);
+    for(i=1;i<nV2;i++)
+      gcoeff(M,i,j) = gcoeff(V2,I[i],j);
+  }
+  gel(V,4) = ZqXnM_inv(M,T,pe,p,e);
+  W0 = V1;
+  if(DEBUGLEVEL>=2) printf("picinit: Computing equation matrices\n");
+  KV = cgetg(4,t_VEC);
+  /*E = stoi(e);
+  worker = strtofunction("_ZqXnM_eqn");
+  mt_queue_start_lim(&pt,worker,3);
+  for(k=1;k<=3||pending;k++)
+  {
+    mt_queue_submit(&pt,k,k<=3?mkvecn(5,gel(V,k),T,pe,p,E):NULL);
+    done = mt_queue_get(&pt,&workid,&pending);
+    if(done) gel(KV,workid) = done;
+  }
+  mt_queue_end(&pt);*/
+  for(k=1;k<=3;k++)
+    gel(KV,k) = ZqXnM_eqn(gel(V,k),T,pe,p,e);
+  if(DEBUGLEVEL>=2) printf("picinit: Constructing evaluation maps\n");
+  L12 = gel(L,3);
+  if(gequal0(L12)) U = gen_0;
+  else
+  {
+    /*params = cgetg(8,t_VEC);
+    gel(params,2) = vars;
+    gel(params,3) = Z;
+    gel(params,4) = T;
+    gel(params,5) = pe;
+    gel(params,6) = p;
+    gel(params,7) = E;
+    U = cgetg(4,t_VEC);
+    worker = strtofunction("_tRRspace_eval");
+    mt_queue_start_lim(&pt,worker,2);
+    for(i=1;i<=2||pending;i++)
+    {
+      if(i<=2)
+      {
+        gel(params,1) = gel(L12,i);
+        mt_queue_submit(&pt,i,params);
+      }
+      else mt_queue_submit(&pt,0,NULL);
+      done = mt_queue_get(&pt,&workid,&pending);
+      if(done) gel(U,workid) = done;
+    }
+    mt_queue_end(&pt);*/
+    U = cgetg(4,t_VEC);
+    for(k=1;k<=2;k++)
+      gel(U,k) = tFnsEvalAt(gel(L12,k),Z,vars,T,pe,p,e,h);
+    gel(U,3) = gen_0;
+  }
+  if(Lp==NULL) Lp = gen_0;
+  J = mkvecn(lgtJ,f,stoi(g),stoi(d0),L,T,p,stoi(e),pe,FrobMat,Lp,V,KV,W0,U,Z,FrobCyc,AutData,utoi(h));
+  return gerepilecopy(av,J);
+}
+

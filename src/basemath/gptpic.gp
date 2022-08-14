@@ -24,6 +24,15 @@ install("ZqXnM_inv","GGGGL");
 install("ZqXnM_ker","GGGGL");
 install("ZqXnM_eqn","GGGGL");
 install("tFnEvalAt","GGGGGGLU");
-install("tCrvLiftPt","GGGGGGLU");
+install("tCrvLiftPty","GGGGGGGGGLU");
+install("tPicInit","GGUUGGGGLUG");
+install("tPicRand","GG");
+install("tPicChord","GGGL");
+install("tPicMul","GGGL");
+setdebug("pic",5);
+L = [1,x,x^2,x^3,y];
+LL = [1,x,x^2,x^3,x^4,x^5,x^6,y,x*y,x^2*y,x^3*y];
+L = [L,LL,0];
+J = tPicInit(y^2-x^6-1+t,[],2,6,L,y,p,4,e,h,0);
 
 
