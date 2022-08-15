@@ -360,7 +360,7 @@ ZqXn_RandVec(GEN A, GEN T, GEN p, GEN pe)
   return v;
 }
 
-GEN ZqXnM_to_FqM_shallow(GEN A)
+GEN ZqXnM_to_ZqM_shallow(GEN A)
 {
   long m,n,i,j;
   GEN a;
@@ -375,6 +375,20 @@ GEN ZqXnM_to_FqM_shallow(GEN A)
   return a;
 }
 
+GEN ZqXnM_to_ZqM(GEN A)
+{
+  long m,n,i,j;
+  GEN B;
+  RgM_dimensions(A,&m,&n);
+  B = cgetg(n+1,t_MAT);
+  for(j=1;j<=n;j++)
+  {
+    gel(B,j) = cgetg(m+1,t_COL);
+    for(i=1;i<=m;i++)
+      gcoeff(B,i,j) = gcopy(gmael3(A,j,i,2));
+  }
+  return B;
+}
 
 GEN ZqXnM_mul(GEN A, GEN B, GEN T, GEN pe)
 { // TODO Strassen?
@@ -529,42 +543,12 @@ ZqXnM_inv(GEN A, GEN T, GEN pe, GEN p, long e)
   return gerepileupto(av,C);
 }
 
-GEN ZqXnM_red_ZqM(GEN A)
-{
-  long m,n,i,j;
-  GEN B;
-  RgM_dimensions(A,&m,&n);
-  B = cgetg(n+1,t_MAT);
-  for(j=1;j<=n;j++)
-  {
-    gel(B,j) = cgetg(m+1,t_COL);
-    for(i=1;i<=m;i++)
-      gcoeff(B,i,j) = gcopy(gmael3(A,j,i,2));
-  }
-  return B;
-}
-
-GEN ZqXnM_shallowred_ZqM(GEN A)
-{
-  long m,n,i,j;
-  GEN B;
-  RgM_dimensions(A,&m,&n);
-  B = cgetg(n+1,t_MAT);
-  for(j=1;j<=n;j++)
-  {
-    gel(B,j) = cgetg(m+1,t_COL);
-    for(i=1;i<=m;i++)
-      gcoeff(B,i,j) = gmael3(A,j,i,2);
-  }
-  return B;
-}
-
 GEN ZqXnM_image(GEN A, GEN T, GEN p)
 {
   pari_sp av = avma;
   GEN Ared,I,B;
   ulong r,i;
-  Ared = ZqXnM_shallowred_ZqM(A);
+  Ared = ZqXnM_to_ZqM(A);
   I = gel(FqM_indexrank(Ared,T,p),2);
   r = lg(I);
   B = cgetg(r,t_MAT);
@@ -1481,7 +1465,7 @@ tCurveAutFrobClosure(GEN P, GEN P0, GEN Auts, GEN vars, GEN FrobMat, GEN T, GEN 
           for(j=1;j<nAuts;j++)
           {
             gel(sAuts,j)[nO]=0;
-            setlg(gel(nAuts,j),nO+1);
+            setlg(gel(sAuts,j),nO+1);
           }
         }
       }
@@ -1561,7 +1545,7 @@ tPicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, GEN AT, long
   gel(V,1) = V1 = tFnsEvalAt(gel(L,1),Z,vars,T,pe,p,e,h);
   gel(V,2) = V2 = tFnsEvalAt(gel(L,2),Z,vars,T,pe,p,e,h);
   gel(V,3) = tDivAdd(V1,V2,3*d0+1-g,T,p,pe,0);
-  V20 = ZqXnM_to_FqM_shallow(V2);
+  V20 = ZqXnM_to_ZqM_shallow(V2);
   gel(V,5) = I = gel(FqM_indexrank(V20,T,p),1); /* Rows of V2 forming invertible block */
   /* That invertible block */
   nV2 = ((d0+1)<<1)-g;
@@ -1617,7 +1601,7 @@ tPicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, GEN AT, long
     mt_queue_end(&pt);*/
     U = cgetg(4,t_VEC);
     for(k=1;k<=2;k++)
-      gel(U,k) = tFnsEvalAt(gel(L12,k),Z,vars,T,pe,p,e,h);
+      gel(U,k) = mkvec(tFnsEvalAt(gel(L12,k),Z,vars,T,pe,p,e,h));
     gel(U,3) = gen_0;
   }
   if(Lp==NULL) Lp = gen_0;
@@ -1625,3 +1609,43 @@ tPicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, GEN AT, long
   return gerepilecopy(av,J);
 }
 
+GEN tPicTruncate(GEN J)
+{
+  GEN J0;
+  ulong nZ,m,i,j;
+  J0 = cgetg(18,t_VEC);
+  for(i=1;i<=10;i++) /* From f to Lp */
+    gel(J0,i) = gcopy(gel(J,i));
+
+  gel(J0,11) = cgetg(6,t_VEC);
+  for(i=1;i<=4;i++) /* V */
+    gmael(J0,11,i) = ZqXnM_to_ZqM(gmael(J,11,i));
+  gmael(J0,11,5) = gcopy(gmael(J,11,5));
+  gel(J0,12) = cgetg(4,t_VEC);
+  for(i=1;i<=3;i++) /* KV */
+    gmael(J0,12,i) = ZqXnM_to_ZqM(gmael(J,12,i));
+  gel(J0,13) = ZqXnM_to_ZqM(gel(J,13)); /* W0 */
+  if(!gequal0(gel(J,14))) /* EvalData */
+  {
+    gel(J0,14) = cgetg(4,t_VEC);
+    for(i=1;i<=2;i++)
+    {
+      m = lg(gmael(J,14,i));
+      gmael(J0,14,i) = cgetg(m,t_VEC);
+      for(j=1;j<m;j++)
+        gmael3(J0,14,i,j) = ZqXnM_to_ZqM(gmael3(J,14,i,j));
+    }
+    gmael(J0,14,3) = gequal0(gmael(J,14,3)) ? gcopy(gen_0) : ZqXnM_to_ZqM(gmael(J,14,3));
+  }
+  nZ = lg(gel(J,15));
+  gel(J0,15) = cgetg(nZ,t_VEC);
+  for(i=1;i<nZ;i++)
+  {
+    gmael(J0,15,i) = cgetg(3,t_VEC);
+    gmael3(J0,15,i,1) = gcopy(gmael4(J,15,i,1,2));
+    gmael3(J0,15,i,2) = gcopy(gmael4(J,15,i,2,2));
+  }
+  gel(J0,16) = gcopy(gel(J,16)); /* FrobCyc */
+  gel(J0,17) = gcopy(gel(J,17)); /* AutData */
+  return J0;
+}
