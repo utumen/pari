@@ -74,6 +74,23 @@ Doc: given two closures a and b either returning two-component vectors
  % = "1+21/(34-1/(47-1/(47-1/(47-1/(47-1/47)))))"
  @eprog
 
+Function: cftodouble
+Section: number_theoretical
+C-Name: cftodouble
+Prototype: G
+Help: cftodouble(ab): given a continued fraction by two closures a and b,
+ create the vector-valued closures returning [a(2n),a(2n+1)] and
+ [b(2n),b(2n+1)].
+Doc: given a continued fraction by two closures \kbd{a} and \kbd{b}, create
+ the vector-valued closures returning $[a(2n),a(2n+1)]$ and $[b(2n),b(2n+1)]$.
+
+Function: clostodoubi
+Section: number_theoretical
+C-Name: clostodoubi
+Prototype: GG
+Help: clostodoubi(N,a): auxiliary.
+Doc: auxiliary.
+
 Function: cfabdoub
 Section: number_theoretical
 C-Name: cfabdoub
