@@ -4207,17 +4207,21 @@ cfcheckweak(GEN ab)
   return;
 }
 
+/* a already known to be closure */
+static int
+closisdouble(GEN a)
+{
+  pari_sp ltop = avma;
+  int fl = typ(myeval(a, 0)) == t_VEC;
+  avma = ltop; return fl;
+}
+
 static int
 cfisdouble(GEN ab)
 {
-  pari_sp av = avma;
-  GEN a = gel(ab, 1), b = gel(ab, 2), an, bn;
-  long fl = 0;
+  GEN a = gel(ab, 1), b = gel(ab, 2);
   if (typ(a) != t_CLOSURE || typ(b) != t_CLOSURE) return 0;
-  an = myeval(a, 0); bn = myeval(b, 0);
-  if (typ(an) == t_VEC) fl += 1;
-  if (typ(bn) == t_VEC) fl += 2;
-  avma = av; return fl;
+  return closisdouble(a) + 2 * closisdouble(b);
 }
 
 GEN
@@ -4256,6 +4260,30 @@ cfhalf(GEN FEDP, long withc, long prec)
   sE = mysqrt(E, prec);
   if (withc) return gerepilecopy(ltop, mkvec5(gmul2n(F, -1), sE, gmul2n(D, -1), gadd(P, gmul2n(F, -2)), gdiv(gpow(Pi2n(1, prec), gmul2n(F, -2), prec), gpow(gen_2, P, prec))));
   else return gerepilecopy(ltop, mkvec4(gmul2n(F, -1), sE, gmul2n(D, -1), gadd(P, gmul2n(F, -2))));
+}
+
+GEN
+clostodoubi(GEN gN, GEN a)
+{
+  GEN N2 = gmul2n(gN, 1);
+  return mkvec2(closure_callgen1(a, N2), closure_callgen1(a, gaddgs(N2, 1)));
+}
+
+/* a known to be a closure */
+static GEN
+clostodouble(GEN a)
+{
+  if (closisdouble(a)) return a;
+  return strtoclosure("clostodoubi", 1, a);
+}
+
+GEN
+cftodouble(GEN ab)
+{
+  pari_sp ltop = avma;
+  GEN a, b;
+  cfcheck(ab); a = gel(ab, 1); b = gel(ab, 2);
+  return gerepilecopy(ltop, mkvec2(clostodouble(a), clostodouble(b)));
 }
 
 /* Type */
@@ -4764,25 +4792,40 @@ ratint(GEN V, long t)
   return gerepileupto(ltop, R);
 }
 
+static GEN
+myevaldoub(GEN a, long n, long fl)
+{
+  GEN tmp = myeval(a, n);
+  return fl ? gel(tmp, fl) : tmp;
+}
+
+static GEN
+clostopol_i(GEN a, long lim1, long lim2, long fl)
+{
+  GEN V = cgetg(lim2 + 1, t_VEC), R;
+  long n;
+  for (n = 1; n <= lim2; n++) gel(V, n) = myevaldoub(a, n + lim1, fl);
+  R = polint(V, NULL, NULL, NULL);
+  if (!gequal(myevaldoub(a, lim1 + lim2 + 1, fl), gsubst(R, 0, stoi(lim2 + 1))))
+  {
+    R = ratint(V, 0);
+    if (!gequal(myevaldoub(a, lim1 + lim2 + 1, fl), gsubst(R, 0, stoi(lim2 + 1))))
+      return gen_0;
+  }
+  return gsubst(R, 0, gsubgs(pol_x(0), lim1));
+}
+
 /* Assume a polynomial of degree <= lim2 for n > lim1. */
 static GEN
 clostopol(GEN a, long lim1, long lim2)
 {
-  GEN V, R;
-  long n;
+  GEN R1, R2;
   if (typ(a) != t_CLOSURE) pari_err_TYPE("cftopol", a);
   if (!lim2) lim2 = 10;
   if (!lim1) lim1 = 4;
-  V = cgetg(lim2 + 1, t_VEC);
-  for (n = 1; n <= lim2; n++) gel(V, n) = myeval(a, n + lim1);
-  R = polint(V, NULL, NULL, NULL);
-  if (!gequal(myeval(a, lim1 + lim2 + 1), gsubst(R, 0, stoi(lim2 + 1))))
-  {
-    R = ratint(V, 0);
-    if (!gequal(myeval(a, lim1 + lim2 + 1), gsubst(R, 0, stoi(lim2 + 1))))
-      return gen_0;
-  }
-  return gsubst(R, 0, gsubgs(pol_x(0), lim1));
+  if (!closisdouble(a)) return clostopol_i(a, lim1, lim2, 0);
+  R1 = clostopol_i(a, lim1, lim2, 1); R2 = clostopol_i(a, lim1, lim2, 2);
+  return mkvec2(R1, R2);
 }
 
 GEN
@@ -4791,7 +4834,7 @@ cftopol(GEN ab, long lim1, long lim2)
   pari_sp ltop = avma;
   GEN AB;
   long ta = typ(ab), la, i;
-  if (ta == t_CLOSURE) return clostopol(ab, lim1, lim2);
+  if (ta == t_CLOSURE) return gerepilecopy(ltop, clostopol(ab, lim1, lim2));
   if (ta != t_VEC) pari_err_TYPE("cftopol", ab);
   la = lg(ab); AB = cgetg(la, t_VEC);
   for (i = 1; i < la; i++) gel(AB, i) = clostopol(gel(ab, i), lim1, lim2);
@@ -5661,18 +5704,35 @@ cfisequiv(GEN ab, GEN cd, long N)
 GEN
 cfmula(GEN gN, GEN a, GEN r)
 {
-  GEN R;
-  if (gequal0(gN)) return myeval(a, 0);
-  R = myevalgen(r, gN);
-  if(gequal0(R)) pari_err(e_MISC, "zero multiplier in cfmul");
-  return gmul(myevalgen(a, gN), R);
+  GEN an, rn;
+  if (!closisdouble(a) && !closisdouble(r))
+  {
+    if (gequal0(gN)) return myeval(a, 0);
+    rn = myevalgen(r, gN);
+    if(gequal0(rn)) pari_err(e_MISC, "zero multiplier in cfmul");
+    return gmul(myevalgen(a, gN), rn);
+  }
+  a = clostodouble(a); r = clostodouble(r);
+  an = myevalgen(a, gN); rn = myevalgen(r, gN);
+  if (gequal0(gel(rn, 1)) || gequal0(gel(rn, 2)))
+    pari_err(e_MISC, "zero multiplier in cfmul");
+  if (gequal0(gN)) return mkvec2(gel(an, 1), gmul(gel(an, 2), gel(rn, 2)));
+  return mkvec2(gmul(gel(an, 1), gel(rn, 1)), gmul(gel(an, 2), gel(rn, 2)));
 }
 
 GEN
 cfmulb(GEN gN, GEN b, GEN r)
 {
-  if (gequal0(gN)) return gmul(myevalgen(b, gen_0), myevalgen(r, gen_1));
-  return gmul(myevalgen(b, gN), gmul(myevalgen(r, gN), myevalgen(r, gaddgs(gN, 1))));
+  GEN bn, rn, rn2;
+  if (!closisdouble(b) && !closisdouble(r))
+  {
+    if (gequal0(gN)) return gmul(myevalgen(b, gen_0), myevalgen(r, gen_1));
+    return gmul(myevalgen(b, gN), gmul(myevalgen(r, gN), myevalgen(r, gaddgs(gN, 1))));
+  }
+  bn = myevalgen(b, gN); rn = myevalgen(r, gN);
+  rn2 = myevalgen(r, gaddgs(gN, 1));
+  if (gequal0(gN)) return mkvec2(gmul(gel(bn, 1), gel(rn, 2)), gmul(gmul(gel(bn, 2), gel(rn, 2)), gel(rn2, 1)));
+  return mkvec2(gmul(gmul(gel(bn, 1), gel(rn, 1)), gel(rn, 2)), gmul(gmul(gel(bn, 2), gel(rn, 2)), gel(rn2, 1)));
 }
 
 GEN

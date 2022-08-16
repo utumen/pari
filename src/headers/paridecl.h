@@ -2251,6 +2251,7 @@ GEN     cffromquad(GEN z, long e, long clos);
 GEN     cftogen(GEN V, long t);
 long    cfisequiv(GEN ab, GEN cd, long N);
 GEN     cfmul(GEN ab, GEN r);
+GEN     cftodouble(GEN ab);
 
 /* arith2.c */
 
