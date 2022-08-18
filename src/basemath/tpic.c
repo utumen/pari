@@ -390,6 +390,21 @@ GEN ZqXnM_to_ZqM(GEN A)
   return B;
 }
 
+GEN ZqXnM_setprec(GEN A, ulong h, long vT)
+{
+  long m,n,i,j;
+  GEN B;
+  RgM_dimensions(A,&m,&n);
+  B = cgetg(n+1,t_MAT);
+  for(j=1;j<=n;j++)
+  {
+    gel(B,j) = cgetg(m+1,t_COL);
+    for(i=1;i<=m;i++)
+      gcoeff(B,i,j) = ZqXn_setprec(gcoeff(A,i,j),h,vT);
+  }
+  return B;
+}
+
 GEN ZqXnM_mul(GEN A, GEN B, GEN T, GEN pe)
 { // TODO Strassen?
   pari_sp av = avma;
@@ -1649,3 +1664,58 @@ GEN tPicTruncate(GEN J)
   gel(J0,17) = gcopy(gel(J,17)); /* AutData */
   return J0;
 }
+
+ulong Jgeth(GEN J) { return itou(gel(J,18));}
+
+GEN tPicSetprec(GEN J, ulong h)
+{
+  GEN J0,T;
+  ulong nZ,m,i,j,h0;
+  long vT;
+  if(h==0)
+    return tPicTruncate(J);
+  h0 = Jgeth(J);
+  if(h>h0)
+    pari_err(e_IMPL,"Unable to perform this reduction for now");
+  T = JgetT(J);
+  vT = varn(T);
+  J0 = cgetg(lgtJ,t_VEC);
+  for(i=1;i<=10;i++) /* From f to Lp */
+    gel(J0,i) = gcopy(gel(J,i));
+printf("a");
+  gel(J0,11) = cgetg(6,t_VEC);
+  for(i=1;i<=4;i++) /* V */
+    gmael(J0,11,i) = ZqXnM_setprec(gmael(J,11,i),h,vT);
+  gmael(J0,11,5) = gcopy(gmael(J,11,5));
+  printf("b");
+  gel(J0,12) = cgetg(4,t_VEC);
+  for(i=1;i<=3;i++) /* KV */
+    gmael(J0,12,i) = ZqXnM_setprec(gmael(J,12,i),h,vT);
+  gel(J0,13) = ZqXnM_setprec(gel(J,13),h,vT); /* W0 */
+  if(!gequal0(gel(J,14))) /* EvalData */
+  {
+    gel(J0,14) = cgetg(4,t_VEC);
+    for(i=1;i<=2;i++)
+    {
+      m = lg(gmael(J,14,i));
+      gmael(J0,14,i) = cgetg(m,t_VEC);
+      for(j=1;j<m;j++)
+        gmael3(J0,14,i,j) = ZqXnM_setprec(gmael3(J,14,i,j),h,vT);
+    }
+    gmael(J0,14,3) = gequal0(gmael(J,14,3)) ? gcopy(gen_0) : ZqXnM_setprec(gmael(J,14,3),h,vT);
+  }
+  nZ = lg(gel(J,15));
+  gel(J0,15) = cgetg(nZ,t_VEC);
+  for(i=1;i<nZ;i++)
+  {
+    gmael(J0,15,i) = cgetg(3,t_VEC);
+    gmael3(J0,15,i,1) = ZqXn_setprec(gmael4(J,15,i,1,2),h,vT);
+    gmael3(J0,15,i,2) = ZqXn_setprec(gmael4(J,15,i,2,2),h,vT);
+  }
+  gel(J0,16) = gcopy(gel(J,16)); /* FrobCyc */
+  gel(J0,17) = gcopy(gel(J,17)); /* AutData */
+  gel(J0,18) = utoi(h);
+  printf("f");
+  return J0;
+}
+
