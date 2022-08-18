@@ -1435,13 +1435,16 @@ tCurveAutFrobClosure(GEN P, GEN P0, GEN Auts, GEN vars, GEN FrobMat, GEN T, GEN 
       { /* We do not know, let's find out. */
         m = n; /* Index of the point we are following */
         P = gel(OP,m);
+        P0 = gel(OP0,m);
         for(;;)
         {
           /* Apply aut to P */
           if(i)
           {
             P = tCurveApplyAut(gmael(Auts,i,1),P,vars,T,pe,p,e,h);
+            pari_printf("Applying aut %Ps to %Ps ",gmael(Auts,i,1),P0);
             P0 = CurveApplyAut(gmael(Auts,i,1),P0,vars,T,p,p,1);
+            pari_printf("yields %Ps\n",P0);
           }
           else
           {
@@ -1456,11 +1459,13 @@ tCurveAutFrobClosure(GEN P, GEN P0, GEN Auts, GEN vars, GEN FrobMat, GEN T, GEN 
           { /* We're back to a pt we know, stop search */
             printf("Found in pos %lu\n",k);
             (i?gel(sAuts,i):sFrob)[m] = k;
+                      pari_printf("Frob: %Ps\n",sFrob);
+          pari_printf("Aut 1: %Ps\n",gel(sAuts,1));
             break;
           }
           /* This is a new pt. Add it to orbit and create placeholders for its transfos */
           nO++;
-          printf("Not found\n");
+          printf("Not found, new point %lu\n",nO);
           (i?gel(sAuts,i):sFrob)[m] = nO;
           if(nO==nmax) /* Must extend all vectors */
           {
@@ -1482,8 +1487,11 @@ tCurveAutFrobClosure(GEN P, GEN P0, GEN Auts, GEN vars, GEN FrobMat, GEN T, GEN 
             gel(sAuts,j)[nO]=0;
             setlg(gel(sAuts,j),nO+1);
           }
+          pari_printf("Frob: %Ps\n",sFrob);
+          pari_printf("Aut 1: %Ps\n",gel(sAuts,1));
         }
       }
+      printf("End of %lu-orbit\n",i);
     }
   }
   printf("End of orbit, size %lu",nO);
@@ -1554,6 +1562,8 @@ tPicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, GEN AT, long
     /* Update # pts */
     n += nOP;
   }
+  pari_printf("Frob: %Ps\n",FrobCyc);
+  pari_printf("Aut 1: %Ps\n",gmael(AutData,1,1));
 
   if(DEBUGLEVEL>=2) printf("picinit: Evaluating rational functions\n");
   V = cgetg(6,t_VEC);
@@ -1627,10 +1637,16 @@ tPicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, GEN AT, long
 GEN tPicTruncate(GEN J)
 {
   GEN J0;
-  ulong nZ,m,i,j;
+  ulong nZ,m,i,j,vt;
+  vt = variables_vecsmall(gel(J,1))[3];
   J0 = cgetg(18,t_VEC);
-  for(i=1;i<=10;i++) /* From f to Lp */
+  gel(J0,1) = gsubst(gel(J,1),vt,gen_0);
+  gel(J0,4) = gsubst(gel(J,4),vt,gen_0);
+  for(i=2;i<=10;i++) /* From g to Lp, except L */
+  {
+    if(i==4) continue;
     gel(J0,i) = gcopy(gel(J,i));
+  }
 
   gel(J0,11) = cgetg(6,t_VEC);
   for(i=1;i<=4;i++) /* V */
@@ -1682,12 +1698,10 @@ GEN tPicSetprec(GEN J, ulong h)
   J0 = cgetg(lgtJ,t_VEC);
   for(i=1;i<=10;i++) /* From f to Lp */
     gel(J0,i) = gcopy(gel(J,i));
-printf("a");
   gel(J0,11) = cgetg(6,t_VEC);
   for(i=1;i<=4;i++) /* V */
     gmael(J0,11,i) = ZqXnM_setprec(gmael(J,11,i),h,vT);
   gmael(J0,11,5) = gcopy(gmael(J,11,5));
-  printf("b");
   gel(J0,12) = cgetg(4,t_VEC);
   for(i=1;i<=3;i++) /* KV */
     gmael(J0,12,i) = ZqXnM_setprec(gmael(J,12,i),h,vT);
@@ -1715,7 +1729,6 @@ printf("a");
   gel(J0,16) = gcopy(gel(J,16)); /* FrobCyc */
   gel(J0,17) = gcopy(gel(J,17)); /* AutData */
   gel(J0,18) = utoi(h);
-  printf("f");
   return J0;
 }
 
