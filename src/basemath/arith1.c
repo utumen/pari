@@ -4433,8 +4433,9 @@ cftype(GEN ab, long prec)
   if (fldouble)
   {
     GEN F1 = cfhalf(gel(T, 1), 0, prec);
-    GEN F2 = cfhalf(gel(T, 2), 0, prec);
-    T = mkvec3(F1, F2, gel(T, 3));
+    GEN F2 = cfhalf(gel(T, 2), 0, prec), tmp;
+    tmp = gequal1(gel(F2, 1)) ? gen_2: gel(T, 3);
+    T = mkvec3(F1, F2, tmp);
   }
   return gerepilecopy(ltop, cleanmod(T));
 }
@@ -5716,8 +5717,8 @@ cfmula(GEN gN, GEN a, GEN r)
   an = myevalgen(a, gN); rn = myevalgen(r, gN);
   if (gequal0(gel(rn, 1)) || gequal0(gel(rn, 2)))
     pari_err(e_MISC, "zero multiplier in cfmul");
-  if (gequal0(gN)) return mkvec2(gel(an, 1), gmul(gel(an, 2), gel(rn, 2)));
-  return mkvec2(gmul(gel(an, 1), gel(rn, 1)), gmul(gel(an, 2), gel(rn, 2)));
+  if (gequal0(gN)) return gcopy(mkvec2(gel(an, 1), gmul(gel(an, 2), gel(rn, 2))));
+  return gcopy(mkvec2(gmul(gel(an, 1), gel(rn, 1)), gmul(gel(an, 2), gel(rn, 2))));
 }
 
 GEN
@@ -5731,8 +5732,8 @@ cfmulb(GEN gN, GEN b, GEN r)
   }
   bn = myevalgen(b, gN); rn = myevalgen(r, gN);
   rn2 = myevalgen(r, gaddgs(gN, 1));
-  if (gequal0(gN)) return mkvec2(gmul(gel(bn, 1), gel(rn, 2)), gmul(gmul(gel(bn, 2), gel(rn, 2)), gel(rn2, 1)));
-  return mkvec2(gmul(gmul(gel(bn, 1), gel(rn, 1)), gel(rn, 2)), gmul(gmul(gel(bn, 2), gel(rn, 2)), gel(rn2, 1)));
+  if (gequal0(gN)) return gcopy(mkvec2(gmul(gel(bn, 1), gel(rn, 2)), gmul(gmul(gel(bn, 2), gel(rn, 2)), gel(rn2, 1))));
+  return gcopy(mkvec2(gmul(gmul(gel(bn, 1), gel(rn, 1)), gel(rn, 2)), gmul(gmul(gel(bn, 2), gel(rn, 2)), gel(rn2, 1))));
 }
 
 GEN
