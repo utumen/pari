@@ -232,8 +232,10 @@ F(b,z)=hypergeom([],b,z);
 /* spherical Bessel j_{n+1}/j_n */
 [besselj(nu+1,z)/besselj(nu,z),[0,2*(nu+n)/z],[1,-1]]
 /* [2, 4/z^2, 0, 2*nu+1], type 1 */
-[besselh1(nu+1,z)/besselh1(nu,z),[0,1],[-1,[I/(2*z)*[2m-3-2*nu,2*m+1+2*nu]]]]
-[besselh2(nu+1,z)/besselh2(nu,z),[0,1],[1,[-I/(2*z)*[2m-3-2*nu,2*m+1+2*nu]]]]
+[besselh1(nu+1,z)/besselh1(nu,z),[0,1],[[-1,I/(2*z)*(-1-2*nu)],I/(2*z)*[2*n+1+2*nu,2*n-1-2*nu]]]
+/* [0, 1, -8*I*z, 0], type 7 */ /* could not check correctness */
+[besselh2(nu+1,z)/besselh2(nu,z),[0,1],[[1,I/(2*z)*(1+2*nu)],-I/(2*z)*[2*n+1+2*nu,2*n-1-2*nu]]]
+/* [0, 1, 8*I*z, 0], type 7 */   /* could not check correctness */
 [besselj(nu+1,z)/besselj(nu,z),[0,2*nu+2-I*z,2*nu+n+1-2*I*z],[z,(2*nu+2*n+1)*I*z]]
 /* [1, I/(2*z), 0, 3*nu+5/2], type 2 */
 /* spherical Bessel j_{n+1}/j_n */
@@ -246,7 +248,8 @@ F(b,z)=hypergeom([],b,z);
 /* modified spherical i_{n+1}/i_n */
 [besseli(1,2)/besseli(0,2),[n],[1]]
 /* [2, -1, 0, 1], type 1 */
-[besselk(nu+1,z)/besselk(nu,z),[0,1],[1,-(1+2*nu)/(2*z),(1/(2*z))*[(2*m-1)/2-nu,(2*m+1)/2+nu]]]
+[besselk(nu+1,z)/besselk(nu,z),[0,1],[[1,-(1+2*nu)/(2*z)],(1/(2*z))*[(2*n+1)/2+nu,(2*n-1)/2-nu]]]
+/* [0, 1, 16*z, 0], type 7 */
 [besseli(nu+1,z)/besseli(nu,z),[0,2*nu+2+z,2*nu+n+1+2*z],[z,-(2*nu+2*n+1)*z]]
 /* [1, 1/(2*z), 0, 3*u+5/2], type 2 */
 /* modified spherical i_{n+1}/i_n */

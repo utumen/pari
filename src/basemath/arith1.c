@@ -4558,7 +4558,7 @@ cflim1(GEN ab, long f, GEN E, long prec)
 {
   long B = prec2nbits(prec), N;
   double bb = B * M_LN2 / f;
-  double aa = 1 - log(fabs(gtodouble(E))) / f;
+  double aa = 1 - log(gtodouble(gabs(E, prec))) / f;
   N = (long)ceil(solvemullog(aa, bb)) + 1;
   return cfcalc(ab, gen_1, N, prec);
 }
@@ -4569,7 +4569,8 @@ cflim3(GEN ab, GEN D, long prec)
 {
   long B = prec2nbits(prec), N;
   double u = B * M_LN2;
-  N = (long)ceil(u * u / fabs(gtodouble(D))) + 1;
+  double v = 0.5 * fabs(gtodouble(gadd(greal(D), gabs(D, prec))));
+  N = (long)ceil(u * u / v) + 1;
   return cfcalc(ab, ghalf, N, prec);
 }
 
@@ -4579,7 +4580,7 @@ cflim6(GEN ab, GEN E, long prec)
 {
   long B = prec2nbits(prec), N;
   double u = B * M_LN2;
-  N = (long)ceil(u / log(fabs(gtodouble(E)))) + 1;
+  N = (long)ceil(u / log(gtodouble(gabs(E, prec)))) + 1;
   return cfcalc(ab, gen_1, N, prec);
 }
 
@@ -4589,6 +4590,7 @@ cflim4(GEN ab, GEN P, long mul, long prec)
 {
   GEN VU, al;
   if (!mul) mul = 10;
+  P = greal(P);
   al = ginv(Q_denom(P));
   VU = strtoclosure("cfvec", 3, ab, al, mkvecsmall2(mul, prec));
   return limitnum0(VU, al, prec);
