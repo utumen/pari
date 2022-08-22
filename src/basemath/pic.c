@@ -457,7 +457,7 @@ ZqM_eqn(GEN A, GEN T, GEN pe, GEN p, long e)
 }
 
 GEN
-mat2col(GEN A)
+mat2col0(GEN A)
 { /* shallowconcat1? */
   ulong n,m,i,j=1;
   GEN C;
@@ -1682,7 +1682,7 @@ PicChart(GEN J, GEN W, ulong P0, GEN P1) /* /!\ Not Galois-equivariant ! */
   }
   if(P1)
     U = Subspace_normalize(U,P1,T,pe,p,e,1);
-  return gerepilecopy(av,mat2col(U));
+  return gerepilecopy(av,mat2col0(U));
 }
 
 GEN
@@ -2163,7 +2163,7 @@ Get_ff_aT(GEN AT, GEN p, ulong* pa, GEN* pT)
     {
       av = avma;
       t = fetch_var();
-      name_var(t,"t");
+      name_var(t,"a");
       T = liftint(ffinit(p,a,t));
       *pT = gerepileupto(av,T);
     }
@@ -2659,7 +2659,7 @@ PicLift_worker(GEN V0j, ulong shift, GEN uv, GEN AinvB, GEN CAinv, GEN T, GEN pe
   drho = FqM_mul(CAinv,drho,T,pe21); /* CA^-1aA^-1B - CA^-1b */
   drho = ZXM_add(gel(abcd,4),drho); /* d + CA^-1aA^-1B - CA^-1b */
   drho = ZXM_sub(drho,FqM_mul(gel(abcd,3),AinvB,T,pe21)); /* d + CA^-1aA^-1B - CA^-1b - cA^-1B */
-  drho = mat2col(drho);
+  drho = mat2col0(drho);
   return gerepilecopy(av,drho);
 }
 
@@ -2909,7 +2909,7 @@ PicLiftTors(GEN J, GEN W, GEN l, long eini, long multiple_allowed)
       if(done) gel(K,workid) = done;
     }
     mt_queue_end(&pt);
-    gel(K,nGW*d0+1) = mat2col(rho);
+    gel(K,nGW*d0+1) = mat2col0(rho);
     /* Find a random solution to the inhomogeneous system */
     KM = ZqM_ker(K,T,pe21,p,e21);
     KM = gerepileupto(avrho,KM);
@@ -2957,7 +2957,7 @@ PicLiftTors(GEN J, GEN W, GEN l, long eini, long multiple_allowed)
           P1 = FqM_indexrank(c0,T,p);
           P1 = gel(P1,1);
           c0 = Subspace_normalize(c0,P1,T,pefin,p,efin,1);
-          c0 = mat2col(c0);
+          c0 = mat2col0(c0);
           gerepileall(av2,2,&c0,&P1);
           av3 = avma;
         }

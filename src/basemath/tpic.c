@@ -405,6 +405,21 @@ GEN ZqXnM_setprec(GEN A, ulong h, long vT)
   return B;
 }
 
+GEN ZqXnM_from_ZqM(GEN A, ulong h, long vT)
+{
+  long m,n,i,j;
+  GEN B;
+  RgM_dimensions(A,&m,&n);
+  B = cgetg(n+1,t_MAT);
+  for(j=1;j<=n;j++)
+  {
+    gel(B,j) = cgetg(m+1,t_COL);
+    for(i=1;i<=m;i++)
+      gcoeff(B,i,j) = ZqXn_from_Zq(gcoeff(A,i,j),h,vT);
+  }
+  return B;
+}
+
 GEN ZqXnM_mul(GEN A, GEN B, GEN T, GEN pe)
 { // TODO Strassen?
   pari_sp av = avma;
