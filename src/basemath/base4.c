@@ -2322,28 +2322,34 @@ idealpows(GEN nf, GEN ideal, long e)
   affsi(e,court); return idealpow(nf,ideal,court);
 }
 
+struct _powred_t { GEN nf, base; };
 static GEN
-_idealmulred(GEN nf, GEN x, GEN y)
-{ return idealred(nf,idealmul(nf,x,y)); }
+_msqr(void *data, GEN x)
+{
+  struct _powred_t *S = (struct _powred_t*)data;
+  return idealred(S->nf, idealmul(S->nf, idealsqr(S->nf, x), S->base));
+}
 static GEN
-_idealsqrred(GEN nf, GEN x)
-{ return idealred(nf,idealsqr(nf,x)); }
-static GEN
-_mul(void *data, GEN x, GEN y) { return _idealmulred((GEN)data,x,y); }
-static GEN
-_sqr(void *data, GEN x) { return _idealsqrred((GEN)data, x); }
+_sqr(void *data, GEN x)
+{
+  struct _powred_t *S = (struct _powred_t*)data;
+  return idealred(S->nf, idealsqr(S->nf,x));
+}
 
-/* compute x^n (x ideal, n integer), reducing along the way */
+/* Compute x^n (x ideal, n integer), reducing along the way.
+ * For efficiency, x should be already reduced */
 GEN
 idealpowred(GEN nf, GEN x, GEN n)
 {
   pari_sp av = avma, av2;
   long s;
   GEN y;
+  struct _powred_t S;
 
   if (typ(n) != t_INT) pari_err_TYPE("idealpowred",n);
   s = signe(n); if (s == 0) return idealpow(nf,x,n);
-  y = gen_pow_i(x, n, (void*)nf, &_sqr, &_mul);
+  S.nf = nf; S.base = x;
+  y = gen_pow_fold_i(x, n, (void*)&S, &_sqr, &_msqr);
   av2 = avma;
   if (s < 0) y = idealinv(nf,y);
   if (s < 0 || is_pm1(n)) y = idealred(nf,y);
@@ -2354,7 +2360,7 @@ GEN
 idealmulred(GEN nf, GEN x, GEN y)
 {
   pari_sp av = avma;
-  return gerepileupto(av, _idealmulred(nf,x,y));
+  return gerepileupto(av, idealred(nf, idealmul(nf,x,y)));
 }
 
 long
