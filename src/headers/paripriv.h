@@ -689,6 +689,7 @@ GEN     cfquad(GEN gn, GEN V1, GEN V2);
 GEN     cfmula(GEN gN, GEN a, GEN r);
 GEN     cfmulb(GEN gN, GEN b, GEN r);
 GEN     clostodoubi(GEN gN, GEN a);
+GEN     cftoclos(GEN m, GEN la, GEN A, GEN funs);
 
 /* arith2.c */
 

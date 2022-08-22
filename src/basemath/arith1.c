@@ -4803,6 +4803,13 @@ myevaldoub(GEN a, long n, long fl)
 }
 
 static GEN
+myevalgendoub(GEN a, GEN gn, long fl)
+{
+  GEN tmp = myevalgen(a, gn);
+  return fl ? gel(tmp, fl) : tmp;
+}
+
+static GEN
 clostopol_i(GEN a, long lim1, long lim2, long fl)
 {
   GEN V = cgetg(lim2 + 1, t_VEC), R;
@@ -4813,7 +4820,7 @@ clostopol_i(GEN a, long lim1, long lim2, long fl)
   {
     R = ratint(V, 0);
     if (!gequal(myevaldoub(a, lim1 + lim2 + 1, fl), gsubst(R, 0, stoi(lim2 + 1))))
-      return gen_0;
+      return myevalgendoub(a, pol_x(0), fl);
   }
   return gsubst(R, 0, gsubgs(pol_x(0), lim1));
 }
@@ -5747,4 +5754,46 @@ cfmul(GEN ab, GEN r)
   c = strtoclosure("cfmula", 2, gel(ab, 1), r);
   d = strtoclosure("cfmulb", 2, gel(ab, 2), r);
   return gerepilecopy(ltop, mkvec2(c, d));
+}
+
+GEN
+cftoclos(GEN m, GEN la, GEN A, GEN funs)
+{
+  if ((typ(m) == t_INT) && (gcmp(m, gsubgs(la, 1)) < 0))
+    return gel(A, itos(gaddgs(m, 1)));
+  else return gsubst(funs, fetch_user_var("n"), m);
+}
+
+/* Convert Dico to Closure */
+
+static GEN
+vectoclos(GEN A)
+{
+  long la = lg(A) - 1, i;
+  GEN funs = gel(A, la);
+  funs = gel(A, la);
+  if (typ(funs) != t_VEC)
+    return strtoclosure("cftoclos", 3, stoi(la), A, funs);
+  if (lg(funs) != 3) pari_err(e_MISC, "period > 2 not yet implemented");
+  for (i = 1; i <= la - 1; i++)
+  {
+    GEN guns = gel(A, i);
+    if ((typ(guns) != t_VEC) || lg(guns) != 3)
+        pari_err(e_MISC, "incorrect guns");
+  }
+  return strtoclosure("cftoclos", 3, la, A, funs);
+}
+
+GEN
+cfconvert(GEN V)
+{
+  pari_sp ltop = avma;
+  GEN A, B, a, b;
+  if ((typ(V) != t_VEC) || lg(V) != 4)
+    pari_err(e_MISC, "type 1 error in cfconvert");
+  A = gel(V, 2); B = gel(V, 3);
+  if ((typ(A) != t_VEC) || (typ(B) != t_VEC))
+    pari_err(e_MISC, "type 2 error in cfconvert");
+  a = vectoclos(A); b = vectoclos(B);
+  return gerepilecopy(ltop, mkvec3(gel(V, 1), a, b));
 }
