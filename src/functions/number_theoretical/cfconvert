@@ -1,0 +1,18 @@
+Function: cfconvert
+Section: number_theoretical
+C-Name: cfconvert
+Prototype: G
+Help: cfconvert(V): V being a 3-component vector in dictionary format,
+ convert it into [f,a,b], where f=V[1] is the function, and a and b are
+ the closures defining the continued fraction giving f.
+Doc: \kbd{V} being a 3-component vector in dictionary format,
+ convert it into \kbd{[f,a,b]}, where \kbd{f=V[1]} is the function, and
+ \kbd{a} and \kbd{b} are the closures defining the continued fraction giving
+ \kbd{f}.
+
+Function: cftoclos
+Section: number_theoretical
+C-Name: cftoclos
+Prototype: GG
+Help: cftoclos(m,la,A,funs): auxiliary.
+Doc: auxiliary.
