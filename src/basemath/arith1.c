@@ -5781,7 +5781,7 @@ vectoclos(GEN A)
     if ((typ(guns) != t_VEC) || lg(guns) != 3)
         pari_err(e_MISC, "incorrect guns");
   }
-  return strtoclosure("cftoclos", 3, la, A, funs);
+  return strtoclosure("cftoclos", 3, stoi(la), A, funs);
 }
 
 GEN
@@ -5795,5 +5795,5 @@ cfconvert(GEN V)
   if ((typ(A) != t_VEC) || (typ(B) != t_VEC))
     pari_err(e_MISC, "type 2 error in cfconvert");
   a = vectoclos(A); b = vectoclos(B);
-  return gerepilecopy(ltop, mkvec3(gel(V, 1), a, b));
+  return gerepilecopy(ltop, mkvec2(a, b));
 }
