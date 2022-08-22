@@ -2278,6 +2278,7 @@ GEN     cftogen(GEN V, long t);
 long    cfisequiv(GEN ab, GEN cd, long N);
 GEN     cfmul(GEN ab, GEN r);
 GEN     cftodouble(GEN ab);
+GEN     cfconvert(GEN V);
 
 /* arith2.c */
 
