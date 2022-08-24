@@ -4125,6 +4125,15 @@ static GEN
 myevalp(GEN f, long n, long prec)
 { GEN R = myeval(f, n); return prec ? gprec_w(R, prec) : R; }
 
+static GEN
+myevalp2(GEN f, long fl, long n, long prec)
+{
+  GEN R;
+  if (!fl) return myevalp(f, n, prec);
+  R = myevalp(f, n >> 1, prec);
+  return n & 1L ? gel(R, 2) : gel(R, 1);
+}
+
 /* Continued fractions are given as a single object ab, with ab = [a, b]. */
 /* For now, assume both a and b give scalars, or both 2-component vectors,
    and a, b closures. F = 0 or 1 determines if we want a or b. */
@@ -4417,6 +4426,14 @@ isfromquad(GEN ab)
 
 static GEN cftypequad(GEN V12, long e, long prec);
 
+#if 0
+/* ab=[a,b] closures giving 2-component vectors */
+static GEN
+cfgetsigns(GEN ab)
+{
+  GEN a = gel(ab, 1), b = gel(ab, 2);
+#endif
+
 GEN
 cftype(GEN ab, long prec)
 {
@@ -4481,21 +4498,20 @@ static GEN
 cfpnqn_i(GEN ab, GEN al, long N, long prec)
 {
   GEN V, a, b, r1, M, C1, C2;
-  long n, fl = 0, P;
+  long n, fl = 0, flab, fla, flb, P;
   cfcheckweak(ab); a = gel(ab, 1); b = gel(ab, 2);
-  if (cfisdouble(ab))
-    pari_err(e_MISC, "apply cfdoubletosingle first in cfpnqn");
+  flab = cfisdouble(ab); fla = flab & 1L; flb = flab & 2L;
   if (!N) return cgetg(1, t_VEC);
   if (N < 0) { fl = 1; N = -N; }
   V = cgetg(N + 1, t_VEC);
   if (gequal(al, gen_m1)) { P = 0; r1 = gen_1; }
   else { P = newacc(al, prec); r1 = real_1(P); }
-  gel(V, 1) = mkvec2(gadd(gmul(myevalp(a, 0, P), myevalp(a, 1, P)), gmul(r1, myevalp(b, 0, P))), gmul(r1, myevalp(a, 1, P)));
+  gel(V, 1) = mkvec2(gadd(gmul(myevalp2(a, fla, 0, P), myevalp2(a, fla, 1, P)), gmul(r1, myevalp2(b, flb, 0, P))), gmul(r1, myevalp2(a, fla, 1, P)));
   if (N > 1)
   {
-    gel(V, 2) = gadd(gmul(myevalp(a, 2, P), gel(V, 1)), gmul(myevalp(b, 1, P), mkvec2(myevalp(a, 0, P), gen_1)));
+    gel(V, 2) = gadd(gmul(myevalp2(a, fla, 2, P), gel(V, 1)), gmul(myevalp2(b, flb, 1, P), mkvec2(myevalp2(a, fla, 0, P), gen_1)));
     for (n = 2; n <= N - 1; n++)
-      gel(V, n + 1) = gadd(gmul(myevalp(a, n + 1, P), gel(V, n)), gmul(myevalp(b, n, P), gel(V, n - 1)));
+      gel(V, n + 1) = gadd(gmul(myevalp2(a, fla, n + 1, P), gel(V, n)), gmul(myevalp2(b, flb, n, P), gel(V, n - 1)));
   }
   if (!fl) return V;
   M = cgetg(3, t_MAT); C1 = cgetg(3, t_COL); C2 = cgetg(3, t_COL);
@@ -5082,18 +5098,22 @@ mygsigne2(GEN x)
 }
 
 static GEN
-tocharstep(GEN an, GEN bn, GEN R)
+tocharstep(GEN an, GEN bn, GEN R, long flsl)
 {
   GEN pl = strtoGENstr("+"), mi = strtoGENstr("-");
   GEN sl = strtoGENstr("/"), op = strtoGENstr("("), cp = strtoGENstr(")");
   long s = mygsigne2(bn);
   if (s == -1) bn = gneg(bn);
   R = gconcat(R, an);
-  R = gconcat(R, s == 1 ? pl : mi);
-  if (isterm(bn))
-  { R = gconcat(R, op); R = gconcat(R, bn); R = gconcat(R, cp); }
-  else R = gconcat(R, bn);
-  return gconcat(R, sl);
+  if (flsl)
+  {
+    R = gconcat(R, s == 1 ? pl : mi);
+    if (isterm(bn))
+    { R = gconcat(R, op); R = gconcat(R, bn); R = gconcat(R, cp); }
+    else R = gconcat(R, bn);
+    R = gconcat(R, sl);
+  }
+  return R;
 }
 
 GEN
@@ -5102,7 +5122,7 @@ cftochar(GEN ab, long N)
   pari_sp ltop = avma;
   GEN R = strtoGENstr(""), op = strtoGENstr("("), cp = strtoGENstr(")");
   GEN sp = strtoGENstr(" "), X, a, b, V, an, bk;
-  long n, i, ta, tb, er = 0, la, lb, fl;
+  long n, i, ta, tb, er = 0, la, lb, fl, Nkeep;
   cfcheckweak(ab); a = gel(ab, 1); b = gel(ab, 2);
   ta = typ(a); tb = typ(b); la = lg(a); lb = lg(b);
   if (ta == t_VEC && tb == t_VEC)
@@ -5140,24 +5160,28 @@ cftochar(GEN ab, long N)
   }
   if (er) pari_err_TYPE("cftochar", ab);
   if (!N) N = 6;
-  fl = cfisdouble(ab); if (fl) N = (N + 1) >> 1;
+  Nkeep = N; fl = cfisdouble(ab); if (fl) N = (N + 1) >> 1;
   for (n = 0; n < N; n++)
   {
     GEN gn = stoi(n), an, bn;
     if (!fl)
-    { an = mycc1(a, gn); bn = mycc1(b, gn); R = tocharstep(an, bn, R); }
+    { an = mycc1(a, gn); bn = mycc1(b, gn); R = tocharstep(an, bn, R, 1); }
     else
     {
+      long flsl = 0;
       an = mycc2(a, gn, fl & 1L); bn = mycc2(b, gn, fl & 2L);
-      R = tocharstep(gel(an, 1), gel(bn, 1), R); R = gconcat(R, op);
-      R = tocharstep(gel(an, 2), gel(bn, 2), R);
+      R = tocharstep(gel(an, 1), gel(bn, 1), R, 1); R = gconcat(R, op);
+      if (n < N - 1 || !(Nkeep & 1L)) flsl = 1;
+      R = tocharstep(gel(an, 2), gel(bn, 2), R, flsl);
     }
-    if (n < N - 1) R = gconcat(R, op);
+    if (n < N - 1 || !fl || !(Nkeep & 1L)) R = gconcat(R, op);
   }
-  an = fl ? mycc2(a, stoi(N), fl & 1L) : mycc1(a, stoi(N));
-  R = gconcat(R, fl ? gel(an, 1) : an);
-  if (fl) N = 2 * N;
-  for (n = 1; n < N; n++) R = gconcat(R, cp);
+  if (!fl || !(Nkeep & 1L))
+  {
+    an = fl ? mycc2(a, stoi(N), fl & 1L) : mycc1(a, stoi(N));
+    R = gconcat(R, fl ? gel(an, 1) : an);
+  }
+  for (n = 1; n <= Nkeep; n++) R = gconcat(R, cp);
   R = strsplit(R, NULL);
   V = strtoGENstr("");
   for (i = 1; i < lg(R); i++)
