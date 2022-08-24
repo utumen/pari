@@ -2233,26 +2233,6 @@ GEN     znorder(GEN x, GEN o);
 GEN     znprimroot(GEN m);
 GEN     znstar(GEN x);
 GEN     znstar0(GEN N, long flag);
-GEN     cfdoubletosingle(GEN ab);
-GEN     cfcontract(GEN ab, long odd);
-GEN     cftype(GEN ab, long prec);
-GEN     cfpnqn(GEN ab, GEN gN, long prec);
-GEN     cflimit(GEN ab, long tail, long mul, long prec);
-GEN     cfhalf(GEN FEDP, long withc, long prec);
-GEN     cfasymp(GEN ab, long code, long mul, long prec);
-GEN     cfbauer(GEN ab, GEN RC, long flag, long prec);
-GEN     cftopol(GEN a, long lim1, long lim2);
-GEN     cffromser(GEN f, GEN g, long precdl);
-GEN     cftoser(GEN V, long t, long N);
-GEN     cftochar(GEN ab, long N);
-GEN     cfsimplify(GEN ab, long lim);
-GEN     cfsubst(GEN ab, long v, GEN z);
-GEN     cffromquad(GEN z, long e, long clos);
-GEN     cftogen(GEN V, long t);
-long    cfisequiv(GEN ab, GEN cd, long N);
-GEN     cfmul(GEN ab, GEN r);
-GEN     cftodouble(GEN ab);
-GEN     cfconvert(GEN V);
 
 /* arith2.c */
 
@@ -3135,6 +3115,29 @@ GEN     shallowconcat(GEN x, GEN y);
 GEN     shallowconcat1(GEN x);
 GEN     shallowmatconcat(GEN v);
 GEN     vconcat(GEN A, GEN B);
+
+/* contfrac.c */
+
+GEN     cfdoubletosingle(GEN ab);
+GEN     cfcontract(GEN ab, long odd);
+GEN     cftype(GEN ab, long prec);
+GEN     cfpnqn(GEN ab, GEN gN, long prec);
+GEN     cflimit(GEN ab, long tail, long mul, long prec);
+GEN     cfhalf(GEN FEDP, long withc, long prec);
+GEN     cfasymp(GEN ab, long code, long mul, long prec);
+GEN     cfbauer(GEN ab, GEN RC, long flag, long prec);
+GEN     cftopol(GEN a, long lim1, long lim2);
+GEN     cffromser(GEN f, GEN g, long precdl);
+GEN     cftoser(GEN V, long t, long N);
+GEN     cftochar(GEN ab, long N);
+GEN     cfsimplify(GEN ab, long lim);
+GEN     cfsubst(GEN ab, long v, GEN z);
+GEN     cffromquad(GEN z, long e, long clos);
+GEN     cftogen(GEN V, long t);
+long    cfisequiv(GEN ab, GEN cd, long N);
+GEN     cfmul(GEN ab, GEN r);
+GEN     cftodouble(GEN ab);
+GEN     cfconvert(GEN V);
 
 /* default.c */
 enum { d_SILENT = 0, d_ACKNOWLEDGE, d_INITRC, d_RETURN };
