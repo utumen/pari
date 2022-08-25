@@ -27,21 +27,23 @@ Doc: given two closures a and b returning two-component vectors implicitly
 Function: cfhalf
 Section: number_theoretical
 C-Name: cfhalf
-Prototype: GD1,L,p
-Help: cfhalf(FEDP,{withc=1}): given a FEDP=[F,E,D,P] corresponding to a cftype
- applied to a cfdoubletosingle(ab), returns the 5-component vector
+Prototype: GDGD1,L,p
+Help: cfhalf(FEDP,{sig},{withc=1}): given a FEDP=[F,E,D,P] corresponding to a
+ cftype applied to a cfdoubletosingle(ab), returns the 5-component vector
  [F',E',D',P',C], where [F',E',D',P'] is the FEDP for the
  non-contracted continued fraction, and C is a constant by which one
  must either multiply the result of cfqnasymp, or divide that of cfasymp,
  although these functions do this automatically.
- If withc=0, omit C from the result.
+ If withc=0, omit C from the result. sig is an optional parameter allowing
+ internally to change the sign of E.
 Doc: given a \kbd{FEDP=[F,E,D,P]} corresponding to a cftype
  applied to a \kbd{cfdoubletosingle(ab)}, returns the 5-component vector
  \kbd{[F',E',D',P',C]}, where \kbd{[F',E',D',P']} is the \kbd{FEDP} for the
  non-contracted continued fraction, and \kbd{C} is a constant by which one
  must either multiply the result of \kbd{cfqnasymp}, or divide that of
  \kbd{cfasymp}, although these functions do this automatically.
- If \kbd{withc=0}, omit \kbd{C} from the result.
+ If \kbd{withc=0}, omit \kbd{C} from the result. \kbd{sig} is an optional
+ parameter allowing internally to change the sign of \kbd{E}.
  \bprog
  ? ab=[(n->[1,2]),(n->[1,1])];cftype(ab)[2]
  % = [0, 3.732..., 0, 0]

@@ -29,12 +29,36 @@ isreal(GEN z)
   return tz == t_INT || tz == t_FRAC || tz == t_REAL;
 }
 
+static long
+issquarepolmodall(GEN x, GEN *pt)
+{
+  GEN P, A, a, b, c, D, d, u, v, q;
+  long r;
+  if (typ(x) != t_POLMOD) pari_err_TYPE("issquarepolmod", x);
+  P = compo(x, 1); A = compo(x, 2);
+  if (gvar(P) != 1 || poldegree(P, 1) != 2 || !gequal1(polcoef(P, 2, 1)) || !gequal0(polcoef(P, 1, 1)) || poldegree(A, 1) > 1)
+    pari_err_TYPE("issquarepolmmod", x);
+  a = polcoef(A, 1, 1); b = polcoef(A, 0, 1); c = gneg(polcoef(P, 0, 1));
+  D = gsub(gsqr(b), gmul(c, gsqr(a)));
+  r = issquareall(D, &d); if (!r) return 0;
+  q = gmul2n(gadd(b, d), -1); r = issquareall(q, &v);
+  if (!r) { q = gmul2n(gsub(b, d), -1); r = issquareall(q, &v); }
+  if (!r) return 0;
+  if (pt)
+  {
+    u = gdiv(a, gmul2n(v, 1));
+    *pt = gmodulo(gadd(gmul(u, pol_x(1)), v), P);
+  }
+  return 1;
+}
+
 static GEN
 mysqrt(GEN x, long prec)
 {
   GEN a;
   long r;
-  x = simplify(x); r = issquareall(x, &a);
+  x = simplify(x);
+  r = typ(x) == t_POLMOD ? issquarepolmodall(x, &a) : issquareall(x, &a);
   if (r) return a;
   if (isreal(x)) return gsqrt(x, prec);
   a = pol_x(1);
@@ -234,17 +258,28 @@ cfcontract(GEN ab, long odd)
   return odd ? gerepilecopy(ltop, mkvec2(strtoclosure("cfabdoub3", 2, ab, gen_0), strtoclosure("cfabdoub3", 2, ab, gen_1))) : gerepilecopy(ltop, mkvec2(strtoclosure("cfabdoub2", 2, ab, gen_0), strtoclosure("cfabdoub2", 2, ab, gen_1)));
 }
 
-static long mygsigne2(GEN x);
+static long
+mygsigne2(GEN x)
+{
+  long tn = typ(x);
+  if (tn == t_INT || tn == t_FRAC || tn == t_REAL) return gsigne(x);
+  if (tn == t_POL) return mygsigne2(pollead(x, -1));
+  if (tn == t_RFRAC) return mygsigne2(pollead(numer(x), -1));
+  if (tn == t_POLMOD) return mygsigne2(gel(x, 2));
+  return 1;
+}
 
+/* sig = 1, -1, or I */
 GEN
-cfhalf(GEN FEDP, long withc, long prec)
+cfhalf(GEN FEDP, GEN sig, long withc, long prec)
 {
   pari_sp ltop = avma;
   GEN F = gel(FEDP, 1), E = gel(FEDP, 2), D = gel(FEDP, 3), P = gel(FEDP, 4);
   GEN sE = gen_0;
-  long s = mygsigne2(E);
-  E = gmul2n(gmulsg(s, E), -itos(F));
-  sE = mysqrt(E, prec);
+  if (typ(E) != t_POLMOD) E = gmulsg(mygsigne2(E), E);
+  E = gmul2n(E, -itos(F)); sE = mysqrt(E, prec);
+  if (!sig || gequal0(sig)) sig = gen_1;
+  if (typ(sig) == t_INT || typ(sE) != t_POLMOD) sE= gmul(sig, sE);
   if (withc) return gerepilecopy(ltop, mkvec5(gmul2n(F, -1), sE, gmul2n(D, -1), gadd(P, gmul2n(F, -2)), gdiv(gpow(Pi2n(1, prec), gmul2n(F, -2), prec), gpow(gen_2, P, prec))));
   else return gerepilecopy(ltop, mkvec4(gmul2n(F, -1), sE, gmul2n(D, -1), gadd(P, gmul2n(F, -2))));
 }
@@ -298,10 +333,10 @@ cftypeshort(GEN f, long N)
 }
 
 static long
-mygsigne(GEN z)
+mygsigne(GEN x)
 {
-  if (gequal0(z)) return 0;
-  return isreal(z) ? gsigne(z) : 1;
+  if (gequal0(x)) return 0;
+  return isreal(x) ? gsigne(x) : 1;
 }
 
 static GEN
@@ -404,17 +439,18 @@ isfromquad(GEN ab)
 
 static GEN cftypequad(GEN V12, long e, long prec);
 
-#if 0
 /* ab=[a,b] closures giving 2-component vectors */
 static GEN
 cfgetsigns(GEN ab, long prec)
 {
-  GEN V = cfpnqn(ab, stoi(10), prec), V9 = gel(V, 9), V10 = gel(V, 10);
-  long sig1, sig2;
-  sig1 = gsigne(gel(V9, 2)) != gsigne(gel(V10, 2)) ? -1 : 1;
-  
-                                      
-#endif
+  GEN V = cfpnqn(ab, stoi(10), prec);
+  long s8 = mygsigne2(gmael(V, 8, 2)), s9 = mygsigne2(gmael(V, 9, 2));
+  long s10 = mygsigne2(gmael(V, 10, 2)), sig1, sig2;
+  if (s8 != s10) return mkvec2(gen_I(), gen_I());
+  sig1 = s9 != s10 ? -1 : 1;
+  sig2 = -mygsigne2(closure_callgen1(gel(ab, 2), stoi(9)));
+  return mkvec2(stoi(sig1), stoi(sig2));
+}
 
 GEN
 cftype(GEN ab, long prec)
@@ -431,8 +467,8 @@ cftype(GEN ab, long prec)
   if (gequal0(T)) return T;
   if (fldouble)
   {
-    GEN F1, F2, tmp, sigs = cfgetsigs(ab, prec);
-    long sig1 = sigs[1], sig2 = sigs[2];
+    GEN F1, F2, tmp, sigs = cfgetsigns(abk, prec);
+    GEN sig1 = gel(sigs, 1), sig2 = gel(sigs, 2);
     F1 = cfhalf(gel(T, 1), sig1, 0, prec); F2 = cfhalf(gel(T, 2), sig2, 0, prec);
     tmp = gequal1(gel(F2, 1)) ? gen_2: gel(T, 3);
     T = mkvec3(F1, F2, tmp);
@@ -654,7 +690,7 @@ cfqnvec(GEN gN, GEN ab, GEN FEDP, GEN mulprec)
 static GEN
 cfqnasymp(GEN ab, long mul, long prec)
 {
-  GEN T, FEDP, VU, R, al = ghalf;
+  GEN T, FEDP, VU, R, al = ghalf, abk = ab;
   long precnew;
   int fldouble = cfisdouble(ab);
   if (fldouble) ab = cfdoubletosingle(ab);
@@ -668,7 +704,7 @@ cfqnasymp(GEN ab, long mul, long prec)
   R = limitnum0(VU, al, prec);
   if (fldouble)
   {
-    T = cfhalf(gel(T, 1), 1, precnew);
+    T = cfhalf(gel(T, 1), gel(cfgetsigns(abk, prec), 1), 1, precnew);
     gel(T, 5) = gmul(R, gel(T, 5));
   }
   else T = concat(FEDP, R);
@@ -700,7 +736,7 @@ cfSmpnqnasympvec(GEN gN, GEN ab, GEN S, GEN FEDP, GEN mulprec)
 static GEN
 cfSmpnqnasymp(GEN ab, GEN S, long mul, long prec)
 {
-  GEN T, FEDP, VU, R, al = ghalf;
+  GEN T, FEDP, VU, R, al = ghalf, abk = ab;
   long precnew;
   int fldouble = cfisdouble(ab);
   if (fldouble) ab = cfdoubletosingle(ab);
@@ -715,7 +751,7 @@ cfSmpnqnasymp(GEN ab, GEN S, long mul, long prec)
   R = limitnum0(VU, al, prec);
   if (fldouble)
   {
-    T = cfhalf(gel(T, 2), 1, precnew);
+    T = cfhalf(gel(T, 2), gel(cfgetsigns(abk, prec), 2), 1, precnew);
     gel(T, 5) = gdiv(R, gel(T, 5));
   }
   else T = concat(FEDP, R);
@@ -1067,17 +1103,6 @@ isterm(GEN bn)
   for (i = 1; i < lg(V); i++)
     if (gequal(gel(V, i), pl) || gequal(gel(V, i), mi)) return 1;
   return 0;
-}
-
-static long
-mygsigne2(GEN x)
-{
-  long tn = typ(x);
-  if (tn == t_INT || tn == t_FRAC || tn == t_REAL) return gsigne(x);
-  if (tn == t_POL) return mygsigne2(pollead(x, -1));
-  if (tn == t_RFRAC) return mygsigne2(pollead(numer(x), -1));
-  if (tn == t_POLMOD) return mygsigne2(gel(x, 2));
-  return 1;
 }
 
 static GEN
@@ -1781,7 +1806,9 @@ vectoclos(GEN A)
   funs = gel(A, la);
   if (typ(funs) != t_VEC)
     return strtoclosure("cftoclos", 3, stoi(la), A, funs);
-  if (lg(funs) != 3) pari_err(e_MISC, "period > 2 not yet implemented");
+  if (lg(funs) != 3)
+    /* pari_err(e_MISC, "period > 2 not yet implemented"); */
+    return gen_0;
   for (i = 1; i <= la - 1; i++)
   {
     GEN guns = gel(A, i);

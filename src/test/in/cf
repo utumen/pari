@@ -390,7 +390,7 @@ ab2=cfdoubletosingle(ab);cftochar(ab2);
 [algdep(cflimit(ab),2),algdep(cflimit(ab2),2)]
 cftype(ab)[2]
 T=cftype(ab2)[2]
-cfhalf(T)
+cfhalf(T,-1)
 ab=[(n->1),(n->1)];for(i=1,3,ab=cfcontract(ab));cftochar(ab)
 q=Mod(x,6*x^2-19*x+11);cffromquad(q,,0)
 ab=cffromquad(q);algdep(cflimit(ab),2)
