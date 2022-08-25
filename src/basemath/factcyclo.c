@@ -1006,7 +1006,7 @@ Fp_next_gen3(long x, long i, GEN v_t_p, GEN t, GEN Data)
       if(itx<=mitk) gel(v_t_p, itx) = Fp_red(t, pu); /* mod p^u */
       for(k=1;k<ld;k++)
       {
-        long y = Fl_mul(x, div[k], n), ity = i_t[y];
+        ulong y = Fl_mul(x, div[k], n), ity = i_t[y];
         GEN v;
         if(ity>mitk || gel(v_t_p, ity)!=gen_0) continue;
         v = FpX_eval(gel(vT, i_t[div[k]]), t, prs); /* mod p^(r+s) */
@@ -1053,7 +1053,7 @@ Fl_next_gen3(long x, long i, GEN v_t_p, ulong t, GEN Data)
 {
   GEN vT = gel(Data, 1), gGH = gel(Data, 2), Rs = gel(Data, 3);
   GEN Rrs = gel(Data, 4), i_t = gel(Data, 5);
-  long pu = mael(Data, 8, 2), pr = mael(Data, 9, 2), prs = mael(Data, 10, 2);
+  ulong pu = mael(Data, 8, 2), pr = mael(Data, 9, 2), prs = mael(Data, 10, 2);
   GEN EL = gel(gGH, 1), E = gel(gGH, 2), div = gel(Data, 12);
   long n = mael(Data, 11, 1), mitk = mael(Data, 11, 5);
   long r = mael(Data, 11, 2);
@@ -1068,7 +1068,7 @@ Fl_next_gen3(long x, long i, GEN v_t_p, ulong t, GEN Data)
       if(itx<=mitk) v_t_p[itx] = t%pu; /* mod p^u */
       for(k=1;k<ld;k++)
       {
-        long y = Fl_mul(x, div[k], n), ity = i_t[y], v;
+        ulong y = Fl_mul(x, div[k], n), ity = i_t[y], v;
         if(ity>mitk || v_t_p[ity]) continue;
         v = Flx_eval(gel(vT, i_t[div[k]]), t, prs); /* mod p^(r+s) */
         if(r) v /= pr; /* mod p^s */
@@ -1651,7 +1651,7 @@ Flx_factcyclo_newton_general(GEN Data)
 {
   pari_sp av = avma;
   GEN GH = gel(Data, 2), fn = gel(Data, 3), p = gel(Data, 4);
-  long up = p[2], n = mael(Data, 5, 1), pmodn = up%n;
+  ulong up = p[2], n = mael(Data, 5, 1), pmodn = up%n;
   long d = mael(Data, 5, 2), f = mael(Data, 5, 3), m = mael(Data, 5, 4);
   long i, k, n_T, mitk, r, s = 0, u = 1;
   GEN vT, kT, H, i_t, T, d0d1, Data2, Data3, R, Rs, pr, pu, pru, pols;
