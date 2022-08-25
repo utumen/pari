@@ -407,28 +407,33 @@ static GEN cftypequad(GEN V12, long e, long prec);
 #if 0
 /* ab=[a,b] closures giving 2-component vectors */
 static GEN
-cfgetsigns(GEN ab)
+cfgetsigns(GEN ab, long prec)
 {
-  GEN a = gel(ab, 1), b = gel(ab, 2);
+  GEN V = cfpnqn(ab, stoi(10), prec), V9 = gel(V, 9), V10 = gel(V, 10);
+  long sig1, sig2;
+  sig1 = gsigne(gel(V9, 2)) != gsigne(gel(V10, 2)) ? -1 : 1;
+  
+                                      
 #endif
 
 GEN
 cftype(GEN ab, long prec)
 {
   pari_sp ltop = avma;
-  GEN T, R;
+  GEN T, R, abk;
   int fldouble;
   cfcheckweak(ab);
   R = isfromquad(ab);
   if (R) return cftypequad(gel(R, 1), itos(gel(R, 2)), prec);
   fldouble = cfisdouble(ab);
-  if (fldouble) ab = cfdoubletosingle(ab);
+  abk = ab; if (fldouble) ab = cfdoubletosingle(ab);
   T = cftype_work(ab, prec);
   if (gequal0(T)) return T;
   if (fldouble)
   {
-    GEN F1 = cfhalf(gel(T, 1), 0, prec);
-    GEN F2 = cfhalf(gel(T, 2), 0, prec), tmp;
+    GEN F1, F2, tmp, sigs = cfgetsigs(ab, prec);
+    long sig1 = sigs[1], sig2 = sigs[2];
+    F1 = cfhalf(gel(T, 1), sig1, 0, prec); F2 = cfhalf(gel(T, 2), sig2, 0, prec);
     tmp = gequal1(gel(F2, 1)) ? gen_2: gel(T, 3);
     T = mkvec3(F1, F2, tmp);
   }
