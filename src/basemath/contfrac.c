@@ -280,7 +280,7 @@ cfhalf(GEN FEDP, GEN sig, long withc, long prec)
   E = gmul2n(E, -itos(F)); sE = mysqrt(E, prec);
   if (!sig || gequal0(sig)) sig = gen_1;
   if (typ(sig) == t_INT || typ(sE) != t_POLMOD) sE= gmul(sig, sE);
-  if (withc) return gerepilecopy(ltop, mkvec5(gmul2n(F, -1), sE, gmul2n(D, -1), gadd(P, gmul2n(F, -2)), gdiv(gpow(Pi2n(1, prec), gmul2n(F, -2), prec), gpow(gen_2, P, prec))));
+  if (withc) return gerepilecopy(ltop, mkvec5(gmul2n(F, -1), sE, gmul2n(D, -1), gadd(P, gmul2n(F, -2)), gdiv(gpow(Pi2n(-1, prec), gmul2n(F, -2), prec), gpow(gen_2, P, prec))));
   else return gerepilecopy(ltop, mkvec4(gmul2n(F, -1), sE, gmul2n(D, -1), gadd(P, gmul2n(F, -2))));
 }
 
