@@ -10,4 +10,5 @@ test4(w,v0='a,v1='b,v2='c,v3='z)=my(r=cflimit(cfsubst(cfsubst(cfsubst(cfsubst(w[
 test4big(w,v0='a,v1='b,v2='c,v3='z)=my(r=cflimit(cfsubst(cfsubst(cfsubst(cfsubst(w[2],v0,1/7),v1,1/6),v2,1/5),v3,8/3)),s=w[1](1/7,1/6,1/5,8/3));[r-s,cftype(w[2])];
 test4small(w,v0='a,v1='b,v2='c,v3='z)=my(r=cflimit(cfsubst(cfsubst(cfsubst(cfsubst(w[2],v0,1/7),v1,1/6),v2,1/5),v3,-2/3)),s=w[1](1/7,1/6,1/5,-2/3));[r-s,cftype(w[2])];
 test5(w,v0='a,v1='b,v2='c,v3='d,v4='e)=my(r=cflimit(cfsubst(cfsubst(cfsubst(cfsubst(cfsubst(w[2],v0,1/7),v1,1/6),v2,1/5),v3,17/4),v4,743/1680)),s=w[1](1/7,1/6,1/5,17/4,743/1680));[r-s,cftype(w[2])];
-\l dicores.gp
+simple(v)=w=concat(v[1],[cfconvert(v)]);r=cflimit(w[2]);s=w[1]();[r-s,cftype(w[2])];
+\l dicoresnew.gp

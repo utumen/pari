@@ -626,7 +626,7 @@ cflim4(GEN ab, GEN P, long mul, long prec)
   GEN VU, al;
   if (!mul) mul = 10;
   P = greal(P);
-  al = ginv(Q_denom(P));
+  al = typ(P) == t_REAL ? gen_1 : ginv(Q_denom(P));
   VU = strtoclosure("cfvec", 3, ab, al, mkvecsmall2(mul, prec));
   return limitnum0(VU, al, prec);
 }
