@@ -3130,6 +3130,7 @@ GEN     cftopol(GEN a, long lim1, long lim2);
 GEN     cffromser(GEN f, GEN g, long precdl);
 GEN     cftoser(GEN V, long t, long N);
 GEN     cftochar(GEN ab, long N);
+GEN     cftotex(GEN ab, long N);
 GEN     cfsimplify(GEN ab, long lim);
 GEN     cfsubst(GEN ab, long v, GEN z);
 GEN     cffromquad(GEN z, long e, long clos);
