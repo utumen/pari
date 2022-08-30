@@ -1124,24 +1124,23 @@ tocharstep(GEN an, GEN bn, GEN R, long flsl)
   return R;
 }
 
-GEN
-cftochar(GEN ab, long N)
+static GEN
+cftopre(GEN ab, long* ptN)
 {
-  pari_sp ltop = avma;
-  GEN R = strtoGENstr(""), op = strtoGENstr("("), cp = strtoGENstr(")");
-  GEN sp = strtoGENstr(" "), X, a, b, V, an, bk;
-  long n, i, ta, tb, er = 0, la, lb, fl, Nkeep;
-  cfcheckweak(ab); a = gel(ab, 1); b = gel(ab, 2);
+  GEN a, b, X, bk;
+  long ta, tb, la, lb, er = 0, i;
+  cfcheckweak(ab);
+  if (typ(gel(ab, 1)) == t_VEC && typ(gel(ab, 2)) == t_VEC)
+    ab = cfquadtoclos(ab);
+  *ptN = -1; a = gel(ab, 1); b = gel(ab, 2);
   ta = typ(a); tb = typ(b); la = lg(a); lb = lg(b);
-  if (ta == t_VEC && tb == t_VEC)
-    return gerepileupto(ltop, cftochar(cfquadtoclos(ab), N));
   if (tb != t_VEC && tb != t_CLOSURE)
   {
     if (ta != t_VEC) er = 1;
     else
     {
       b = vecslice(a, 2, la - 1); a = concat(gen_0, vecslice(a, 1, la - 2));
-      N = la - 2;
+      *ptN = la - 2;
     }
   }
   else
@@ -1167,6 +1166,19 @@ cftochar(GEN ab, long N)
     else if (tb != t_CLOSURE) er = 1;
   }
   if (er) pari_err_TYPE("cftochar", ab);
+  return mkvec2(a, b);
+}
+
+GEN
+cftochar(GEN ab, long N)
+{
+  pari_sp ltop = avma;
+  GEN R = strtoGENstr(""), op = strtoGENstr("("), cp = strtoGENstr(")");
+  GEN sp = strtoGENstr(" "), a, b, V, an, abnew;
+  long n, i, fl, Nkeep, M;
+  abnew = cftopre(ab, &M);
+  a = gel(abnew, 1); b = gel(abnew, 2);
+  if (M >= 0) N = M;
   if (!N) N = 6;
   Nkeep = N; fl = cfisdouble(ab); if (fl) N = (N + 1) >> 1;
   for (n = 0; n < N; n++)
@@ -1189,6 +1201,65 @@ cftochar(GEN ab, long N)
     an = fl ? mycc2(a, stoi(N), fl & 1L) : mycc1(a, stoi(N));
     R = gconcat(R, fl ? gel(an, 1) : an);
   }
+  for (n = 1; n <= Nkeep; n++) R = gconcat(R, cp);
+  R = strsplit(R, NULL);
+  V = strtoGENstr("");
+  for (i = 1; i < lg(R); i++)
+  {
+    GEN c = gel(R, i);
+    if (!gequal(c, sp)) V = gconcat(V, c);
+  }
+  return gerepilecopy(ltop, V);
+}
+
+static GEN
+totexstep(GEN an, GEN bn, GEN R, long flsl)
+{
+  GEN pl = strtoGENstr("+"), mi = strtoGENstr("-"), cp = strtoGENstr("}{");
+  GEN dfrac = strtoGENstr("\\dfrac{");
+  long s = mygsigne2(bn);
+  if (s == -1) bn = gneg(bn);
+  R = gconcat(R, an);
+  if (flsl)
+  {
+    R = gconcat(R, s == 1 ? pl : mi);
+    R = gconcat(R, dfrac); R = gconcat(R, bn); R = gconcat(R, cp);
+  }
+  return R;
+}
+
+GEN
+cftotex(GEN ab, long N)
+{
+  pari_sp ltop = avma;
+  GEN R = strtoGENstr(""), cp = strtoGENstr("}");
+  GEN sp = strtoGENstr(" "), a, b, V, an, abnew;
+  long n, i, fl, Nkeep, M;
+  abnew = cftopre(ab, &M);
+  a = gel(abnew, 1); b = gel(abnew, 2);
+  if (M >= 0) N = M;
+  if (!N) N = 6;
+  Nkeep = N; fl = cfisdouble(ab); if (fl) N = (N + 1) >> 1;
+  for (n = 0; n < N; n++)
+  {
+    GEN gn = stoi(n), an, bn;
+    if (!fl)
+    { an = mycc1(a, gn); bn = mycc1(b, gn); R = totexstep(an, bn, R, 1); }
+    else
+    {
+      long flsl = 0;
+      an = mycc2(a, gn, fl & 1L); bn = mycc2(b, gn, fl & 2L);
+      R = totexstep(gel(an, 1), gel(bn, 1), R, 1);
+      if (n < N - 1 || !(Nkeep & 1L)) flsl = 1;
+      R = totexstep(gel(an, 2), gel(bn, 2), R, flsl);
+    }
+  }
+  if (!fl || !(Nkeep & 1L))
+  {
+    an = fl ? mycc2(a, stoi(N), fl & 1L) : mycc1(a, stoi(N));
+    R = gconcat(R, fl ? gel(an, 1) : an);
+  }
+  R = concat(R, strtoGENstr("+\\ddots"));
   for (n = 1; n <= Nkeep; n++) R = gconcat(R, cp);
   R = strsplit(R, NULL);
   V = strtoGENstr("");
