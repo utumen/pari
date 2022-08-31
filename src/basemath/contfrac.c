@@ -505,7 +505,8 @@ newacc(GEN al, long prec)
     case 1: c = 1.612; break;
     case 2: c = 2.645; break;
     case 3: c = 4.79; break;
-    default: c = 11.61; break;
+      /*    default: c = 11.61; break; */
+    default: c = 5; break;
   }
   return nbits2prec((long)ceil(c * prec2nbits(prec)));
 }
