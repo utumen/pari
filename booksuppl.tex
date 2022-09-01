@@ -1,0 +1,43 @@
+End of Case 3, after ``Note that this is again nonalternating,'' replace and
+add:
+
+so if $b_2<1/4$ we have $S-S(n)=[0,1,0,-\sqrt{1-4b_2}]$.
+
+(4) Finally, assume that $\be=0$, $b_0=-1/4$, $b_1=0$, and $b_2=1/4$.
+To treat this case, we make our Ansatz more precise, and assume that
+$v(n)=n^{\ga}c_0(1+c_1/n^{1/2}+c_2/n+h(n)$, with $nh(n)\to0$ as $n\to\infty$.
+We still have $\ga=0$, $c_0=1/2$, $c_1=0$, and now $c_2=1/2$, so
+$v(n)=(1/2)(1+1/(2n)+h(n))$.
+
+v(n)=(1/2)(1+1/2n+e1/nLn+e2/nLn^2+...+f0/n^2+f1/n^2Ln+f2/n^2Ln^2+...)
+v(n+1)-1=(1/2)(-1+1/2n-1/2n^2+e1/nLn-e1/n^2Ln-e1/n^2Ln^2+e2/nLn^2-e2/n^2Ln^2+..
++f0/n^2+f1/n^2Ln+f2/n^2Ln^2)
+1/v(n)=2(1-1/2n-e1/nLn-e2/nLn^2-...-f0/n^2-f1/n^2Ln-f2/n^2Ln^2+1/(4n^2)+e1^2/n^2Ln^2+e1/n^2Ln+e2/n^2Ln^2)
+b(n)/v(n)=(-1/2)(1-1/2n-e1/nLn-e2/nLn^2-..+(1/4-f0)/n^2-f1/n^2Ln-f2/n^2Ln^2+1/(4n^2)+e1^2/n^2Ln^2+e1/n^2Ln+e2/n^2Ln^2)
+=(1/2)(-1+1/2n+e1/nLn+e2/nLn^2+..+(-1/2+f0)/n^2+f1/n^2Ln+f2/n^2Ln^2-e1^2/n^2Ln^2-e1/n^2Ln-e2/n^2Ln^2)
+
+v(n)=(1/2)(1+1/(2n)+O(1/n^2)) or
+v(n)=(1/2)(1+1/(2n)+1/(nLn))
+
+log v(n)=-log(2)+1/(2n)+K/n^2-1/(8n^2) or
+log v(n)=-log(2)+1/(2n)+1/(nLn)+O(1/n^2)
+
+sum =-nlog(2)+1/2*log(n)+log(log(n))+C+O(1/n)
+2^(-n)*n^(1/2)*log(n)^k*C, k=0 or 1.
+(-1)^nprod b(j)/qq=(1/4)^n/(2^(-2n))*n*log(n)^(2k)=1/n*log(n)^(2k)
+S(n+1)-S(n)=C/(n) or C/(n*log(n)^2)
+S-S(n)\sim C\log(n) or C/log(n)
+
+
+
+v(n)=(1/2)(1+1/(2n)+e/nLn^k)
+v(n+1)=(1/2)(1+...+e/(nLn^k)-e/n^2L^k-ek/n^2L^(k+1)
+1/v(n)=2(...-e/nLn^k+e^2/n^2Ln^(2k)
+
+v(n)=(1/2)(1+1/(2n)+e/(nLn)+f/n^2+...)
+v(n+1)-1=(1/2)(-1+1/(2n)-1/(2n^2)+f/n^2+e(1/nLn-1/n^2Ln-1/n^2Ln^2)
+1/v(n)=2(1-1/(2n)-e/(nLn)-f/n^2+1/(4n^2)+e/n^2Ln+e^2/n^2Ln^2)
+=2(1-1/(2n)-e/(nLn)+(1/4-f)/n^2+e/(n^2Ln)+e^2/(n^2Ln^2))
+b(n)=-1/4(1+1/(4n^2))
+b(n)/v(n)=-1/2(1-1/(2n)-e/(nLn)+(1/2-f)/n^2+e/(n^2Ln)+e^2/(n^2Ln^2)
+=1/2(-1+1/2n+e/(nLn)+(f-1/2)/n^2-e/n^2Ln-e^2/n^2Ln^2)

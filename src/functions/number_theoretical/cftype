@@ -6,9 +6,9 @@ Help: cftype(ab): Convergence type of the continued fraction defined by a()
  and b(), which can be closures or rational functions. The result is a
  3-component vector [FEDP_q, FEDP_S, num], where FEDP=[f,e,d,p] codes for
  behavior in n!^f*e^n*exp((dn)^(1/2))*n^p, as numerator for qn,
- denominator for S-pn/qn, and 1<=num<=8 is a convergence type as explained
- in the book by KB-HC. Return 0 if the continued fraction diverges or its
- type cannot be determined.
+ denominator for S-pn/qn, and 1<=num<=9 is a convergence type as explained
+ in the book by KB-HC, type 9 explained below. Return 0 if the continued
+ fraction diverges or its type cannot be determined.
  In case a() and b() depend on the parity of n, they should both be
  closures, and a(n) should give [a(2n), a(2n+1)], similarly for b(n),
  and before applying any of the cf functions, apply cfdoubletosingle(ab).
@@ -23,8 +23,9 @@ Doc: Let \kbd{a} and \kbd{b} be either rational functions in the same
  so that $q_n\sim C_q*FEDP_q(n)$ and $S-p_n/q_n\sim C_S/FEDP_S(n)$ for
  some nonzero constants $C_q$ and $C_S$ which
  can be determined by the function \kbd{cfasymp}, and
- and $1\le num\le 8$ is a convergence type as explained
- in the book by Belabas--Cohen. Return $0$ if the continued fraction diverges
+ and $1\le num\le 9$ is a convergence type as explained
+ in the book by Belabas--Cohen, case 9 explained below.
+ Return $0$ if the continued fraction diverges
  (with the exception of type 5 where the odd and even partial quotients
  both converge), or its type cannot be determined.
  In case a() and b() depend on the parity of n, they should both be
@@ -33,6 +34,9 @@ Doc: Let \kbd{a} and \kbd{b} be either rational functions in the same
  \kbd{cfdoubletosingle(ab)} (this is done automatically for \kbd{cflimit}
  and \kbd{cfasymp}).
 
+ Case 9 was omitted from the book, but not much can be done in that case
+ since convergence is too slow.
+ 
  The types depend only on the asymptotic of $S-p_n/q_n$ and a brief
  description follows, where non-specified parameters mean that they can be
  arbitrary and are given between parentheses:
@@ -54,6 +58,9 @@ Doc: Let \kbd{a} and \kbd{b} be either rational functions in the same
 
  (8). $f=0$, $e=1$, $d=0$ (P), polynomial convergence.
 
+ (9). $f=0$, $e=1$, $d=0$, $p=0$ (L), logarithmic convergence:
+ $S-p(n)/q(n)\sim C/\log(n)$.
+
  In the special non-convergent case (5), applying \kbd{cfcontract}
  gives $p_{2n}/q_{2n}$ or $p_{2n-1}/q_{2n-1}$, both of which \emph{will}
  converge as case (8) but to different limits.
@@ -73,6 +80,9 @@ Doc: Let \kbd{a} and \kbd{b} be either rational functions in the same
  % = [[1, 1, 4, -1/2], [0, 1, 16, 0], 7]
  ? a=(n->1);b=(n->4*n+2);cftype([a,b])
  % = [[1/2, 2, 1/4, 0], [0, -1, 1, 0], 3]
+ ? a=(n->2*n+3);b=(n->-(n+2)^2);cftype([a,b])
+ % = [[1, 1, 0, 2], [0, 1, 0, 0], 9]
+ /* Convergence in C/log(n) */
  ? a=(n->1);b=(n->n^3+1);cftype([a,b])
  % = [[3/2, 1, 0, -3/4], [0, 1, 0, 1/2], 5]
  /* Divergent but even and odd partial quotients converge: */
