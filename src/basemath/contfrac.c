@@ -389,9 +389,15 @@ cftype_work(GEN ab, long prec)
   }
   /* Here be = 2*al and a0^2 + 4*b0 = 0, and 2*a1 - b1 + al = 0 */
   D3 = gsub(gsqr(gaddgs(b1, al - 1)), gaddsg(be * (al - 1), gmul2n(gsub(b2, gmul2n(a2, 1)), 2))); sD = mygsigne(D3);
-  if (sD <= 0) return cferr();
-  s3 = mysqrt(D3, prec);
-  R = mkvec3(mkvec4(stoi(al), gmul2n(a0, -1), gen_0, gadd(a1, gmul2n(gaddsg(1, s3), -1))), mkvec4(gen_0, gen_1, gen_0, s3), stoi(8));
+  if (sD < 0) return cferr();
+  if (sD > 0)
+  {
+    s3 = mysqrt(D3, prec);
+    R = mkvec3(mkvec4(stoi(al), gmul2n(a0, -1), gen_0, gadd(a1, gmul2n(gaddsg(1, s3), -1))), mkvec4(gen_0, gen_1, gen_0, s3), stoi(8));
+    return R;
+  }
+  /* special case D3=0, may diverge, assume not */
+  R = mkvec3(mkvec4(stoi(al), gmul2n(a0, -1), gen_0, gadd(a1, ghalf)), mkvec4(gen_0, gen_1, gen_0, gen_0), stoi(9));
   return R;
 }
 
@@ -579,7 +585,9 @@ cfvec(GEN gN, GEN ab, GEN al, GEN mulprec)
 /* Compute limit. */
 /* Case 1: 1/n!^F, case 2: 1/n!, case 3: exp(-(Dn)^(1/2)),
    case 4: (-1)^n/n^P, case 5: 0, case 6: 1/E^n,
-   case 7: exp(-(Dn)^(1/2)), case 8: 1/n^P. */
+   case 7: exp(-(Dn)^(1/2)), case 8: 1/n^P,
+   case 9: 1/log(n). */
+
 
 static GEN
 cfcalc(GEN ab, GEN al, long N, long prec)
@@ -667,6 +675,7 @@ cflimit(GEN ab, long tail, long mul, long prec)
       case 3: case 7: R = cflim3(ab, gel(FEDP, 3), prec); break;
       case 4: if (odd(mul)) mul++; /* fall through */
       case 8: R = cflim4(ab, gel(FEDP, 4), mul, prec); break;
+      case 9: pari_warn(warner, "logarithmic convergence, cannot determine limit");
       default: avma = ltop; return gen_0;
     }
   }
@@ -779,6 +788,11 @@ cfasymp(GEN ab, long code, long mul, long prec)
     return gerepilecopy(ltop, S);
   }
   T = cftype(ab, prec); if (gequal0(T)) { avma = ltop; return gen_0; }
+  if (gequalgs(gel(T, 3), 9))
+  {
+    pari_warn(warner, "logarithmic convergence, cannot determine asymptotics");
+    avma = ltop; return gen_0;
+  }
   if (code == 0 || code == 1) FEDPCq = cfqnasymp(ab, mul, prec);
   if (code == 0 || code == 2) FEDPCS = cfSmpnqnasymp(ab, NULL, mul, prec);
   if (code == 0) S = cflimit(ab, 0, mul, prec);
