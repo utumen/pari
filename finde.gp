@@ -18,14 +18,62 @@ exam(k,si)=
   finde(r);
 }
 
-exam2(lim=10)=
+exam2(lim=20)=
 {
   my(a,b,r);
   for(b1=0,lim,
-    for(b2=0,lim^2,
+    for(b2=-lim,lim,
       b=(n->-(4*(n+1)^2+b1*(n+1)+b2));
-      for(a1=0,4*lim,
-        parfor(a2=0,4*lim*lim,
+      for(a1=0,lim,
+        parfor(a2=0,lim,
+          a=(n->4*n^2+a1*n+a2);
+/*          if(a1==0&&a2==2&&b1==0&&b2==1,print([a,b,cflimit([a,b])])); */
+          r=cflimit([a,b]);
+          if(r,
+            my([F,e]=finde(r));
+            if(e<-50,print([a1,a2,b1,b2,F,e])))))));
+}
+
+exam21(lim=20)=
+{
+  my(a,b,r);
+  for(b1=0,lim,
+    for(b2=0,0,
+      b=(n->-((n+1)^3+b1*(n+1)^2));
+      for(a1=0,lim,
+        parfor(a2=0,lim,
+          a=(n->n^2+a1*n+a2);
+/*          if(a1==0&&a2==2&&b1==0&&b2==1,print([a,b,cflimit([a,b])])); */
+          r=cflimit([a,b]);
+          if(r,
+            my([F,e]=finde(r));
+            if(e<-50,print([a1,a2,b1,b2,F,e])))))));
+}
+
+exam21(lim=20)=
+{
+  my(a,b,r);
+  for(b1=0,lim,
+    for(b2=0,0,
+      b=(n->-((n+1)^3+b1*(n+1)^2));
+      for(a1=0,lim,
+        parfor(a2=0,lim,
+          a=(n->n^2+a1*n+a2);
+/*          if(a1==0&&a2==2&&b1==0&&b2==1,print([a,b,cflimit([a,b])])); */
+          r=cflimit([a,b]);
+          if(r,
+            my([F,e]=finde(r));
+            if(e<-50,print([a1,a2,b1,b2,F,e])))))));
+}
+
+exam2test(lim=10)=
+{
+  my(a,b,r);
+  for(b1=0,lim,
+    for(b2=-lim,lim,
+      b=(n->-(4*(n+1)^2+b1*(n+1)+b2));
+      for(a1=-lim,lim,
+        parfor(a2=0,lim*lim,
           a=(n->4*n^2+a1*n+a2);
 /*          if(a1==0&&a2==2&&b1==0&&b2==1,print([a,b,cflimit([a,b])])); */
           r=cflimit([a,b]);
@@ -52,28 +100,28 @@ exam2new(lim=10)=
             if(e<-50,print([a1,a2,b1,b2,F,e])))))));
 }
 
-exam3(lim=10)=
+exam3(b1,lim=40)=
 {
-  my(b=(n->-(n+4)*(n+1)^2));
-  for(a1=0,4*lim,
-    parfor(a2=0,4*lim*lim,
+  my(b=(n->-(n+b1)*(n+1)^2));
+  for(a1=-lim,lim,
+    parfor(a2=-lim,lim,
       my(a=(n->n^2+a1*n+a2));
       my(r=cflimit([a,b]));
       if(r,
         my([F,e]=finde(r));
-        if(e<-50,print([a1,a2,F,e])))));
+        if(F&&e<-50,print([a1,a2,F,e])))));
 }
 
-exam4(lim=10)=
+exam4(b1,lim=40)=
 {
-  my(b=(n->(n+4)*(n+1)^2));
-  for(a1=0,4*lim,
-    parfor(a2=0,4*lim*lim,
+  my(b=(n->(n+b1)*(n+1)^2));
+  for(a1=-lim,lim,
+    parfor(a2=-lim,lim,
       my(a=(n->n^2+a1*n+a2));
       my(r=cflimit([a,b]));
       if(r,
         my([F,e]=finde(r));
-        if(e<-50,print([a1,a2,F,e])))));
+        if(F&&e<-50,print([a1,a2,F,e])))));
 }
 
             
