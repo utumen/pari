@@ -1,5 +1,5 @@
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
-Done for version 2.14.0 (released ??/??/2020):
+Done for version 2.15.0 (released 19/09/2022):
   Fixed
      1- slowdown in zeta (e.g. zeta(Pi) at \p500)
      2- GC error in idealinv [#2258]
