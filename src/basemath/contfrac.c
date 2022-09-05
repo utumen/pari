@@ -1857,6 +1857,7 @@ cfmulb(GEN gN, GEN b, GEN r)
     if (gequal0(gN)) return gmul(myevalgen(b, gen_0), myevalgen(r, gen_1));
     return gmul(myevalgen(b, gN), gmul(myevalgen(r, gN), myevalgen(r, gaddgs(gN, 1))));
   }
+  b = clostodouble(b); r = clostodouble(r);
   bn = myevalgen(b, gN); rn = myevalgen(r, gN);
   rn2 = myevalgen(r, gaddgs(gN, 1));
   if (gequal0(gN)) return gcopy(mkvec2(gmul(gel(bn, 1), gel(rn, 2)), gmul(gmul(gel(bn, 2), gel(rn, 2)), gel(rn2, 1))));
