@@ -288,7 +288,7 @@ GEN
 clostodoubi(GEN gN, GEN a)
 {
   GEN N2 = gmul2n(gN, 1);
-  return mkvec2(closure_callgen1(a, N2), closure_callgen1(a, gaddgs(N2, 1)));
+  return gcopy(mkvec2(closure_callgen1(a, N2), closure_callgen1(a, gaddgs(N2, 1))));
 }
 
 /* a known to be a closure */
