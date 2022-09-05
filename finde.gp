@@ -34,36 +34,31 @@ exam2(lim=20)=
             if(e<-50,print([a1,a2,b1,b2,F,e])))))));
 }
 
-exam21(lim=20)=
+OK(a1,a2,b1,b2)=
 {
-  my(a,b,r);
-  for(b1=0,lim,
-    for(b2=0,0,
-      b=(n->-((n+1)^3+b1*(n+1)^2));
-      for(a1=0,lim,
-        parfor(a2=0,lim,
-          a=(n->n^2+a1*n+a2);
-/*          if(a1==0&&a2==2&&b1==0&&b2==1,print([a,b,cflimit([a,b])])); */
-          r=cflimit([a,b]);
-          if(r,
-            my([F,e]=finde(r));
-            if(e<-50,print([a1,a2,b1,b2,F,e])))))));
+  my(d,r=issquare(a1^2-4*a2,&d),lap,lam,Qp,Qm,P);
+  if(!r,return(1));
+  lap=(-a1+d)/2;lam=(-a1-d)/2;
+  Qp=('x-lap)*('x+1-lap);Qm=('x-lam)*('x+1-lam);
+  P=('x+1)*(('x+1)^2+b1*('x+1)+b2);
+  if(P%Qp==0||P%Qm==0,return(0));
+  return(1);
 }
-
+  
 exam21(lim=20)=
 {
-  my(a,b,r);
+  my(a,b,r,d,la);
   for(b1=0,lim,
-    for(b2=0,0,
-      b=(n->-((n+1)^3+b1*(n+1)^2));
+    for(b2=0,lim,
+      b=(n->-((n+1)^3+b1*(n+1)^2+b2*(n+1)));
       for(a1=0,lim,
         parfor(a2=0,lim,
           a=(n->n^2+a1*n+a2);
-/*          if(a1==0&&a2==2&&b1==0&&b2==1,print([a,b,cflimit([a,b])])); */
-          r=cflimit([a,b]);
-          if(r,
-            my([F,e]=finde(r));
-            if(e<-50,print([a1,a2,b1,b2,F,e])))))));
+          if(OK(a1,a2,b1,b2),
+            r=cflimit([a,b]);
+            if(r,
+              my([F,e]=finde(r));
+              if(e<-50,print([a1,a2,b1,b2,F,e]))))))));
 }
 
 exam2test(lim=10)=
