@@ -91,7 +91,7 @@ for testdata in $testlist; do
        | $RUNTEST $gp -q --test  > $file_test 2>&1
       if test -n "$crlf"; then
         # when building on windows, remove extra cr so diff's will match
-        cat $file_test | tr -d '\r' | diff -c $file_out - > $file_diff
+        grep -v "wine client" $file_test | tr -d '\r' | diff -c $file_out - > $file_diff
       else
         diff -c $file_out $file_test > $file_diff
       fi
