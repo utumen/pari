@@ -396,7 +396,6 @@ cftype_work(GEN ab, long prec)
     R = mkvec3(mkvec4(stoi(al), gmul2n(a0, -1), gen_0, gadd(a1, gmul2n(gaddsg(1, s3), -1))), mkvec4(gen_0, gen_1, gen_0, s3), stoi(8));
     return R;
   }
-  /* special case D3=0, may diverge, assume not */
   R = mkvec3(mkvec4(stoi(al), gmul2n(a0, -1), gen_0, gadd(a1, ghalf)), mkvec4(gen_0, gen_1, gen_0, gen_0), stoi(9));
   return R;
 }
