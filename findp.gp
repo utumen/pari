@@ -71,15 +71,18 @@ exampi2(lim=20)=
   my(a,a1,a2,a3,b,b1,r,C=Pi^2);
   for(b1=-lim,lim,
     if(!b1,next());
-     b=(n->b1*(n+1)^4);
+    for(b0=-lim,lim,
+     if(b0%b1==0&&b0*b1<0,next());
+     b=(n->(n+1)^3*(b1*n+b0));
      for(a0=1,lim,
+       if(a0^2+4*b1<=0,next());
        for(a1=-lim,lim,
          parfor(a2=-lim,lim,
           a=(n->a0*n^2+a1*n+a2);
           r=cflimit([a,b]);
           if(r,
             my([F,e]=findgen(C,r),T);
-            if(e<-50,T=cftype([a,b]);if(T[3]==6,print([a0,a1,a2,b1,F,T[2][2],e]))))))));
+            if(e<-50,T=cftype([a,b]);if(T[3]==6,print([a0,a1,a2,b0,b1,F,T[2][2],e])))))))));
 }
 
 exampigen(C,lim=20)=
@@ -100,11 +103,12 @@ exampigen(C,lim=20)=
 
 exampi3(lim=20)=
 {
-  my(a,b,r,C=Pi^3*sqrt(3));
+  my(a,b,r,C=Pi^3);
   for(b1=-lim,lim,
     if(!b1,next());
      b=(n->b1*(n+1)^6);
      for(a0=1,lim,
+       if(a0^2+4*b1<=0,next());
        for(a1=-lim,lim,
          for(a2=-lim,lim,
           parfor(a3=-lim,lim,
