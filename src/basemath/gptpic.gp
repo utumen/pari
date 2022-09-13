@@ -33,6 +33,7 @@ install("tPicChord","GGGL");
 install("tPicMul","GGGL");
 install("tPicTruncate","G");
 install("tPicSetprec","GU");
+install("tPicEval","GG");
 setdebug("pic",5);
 install("HyperRRdata","GG");
 install("FpX_root_order_bound","GG");
