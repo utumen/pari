@@ -443,12 +443,13 @@ isfromquad(GEN ab)
 }
 
 static GEN cftypequad(GEN V12, long e, long prec);
+static GEN cfpnqn_work(GEN ab, GEN gN, long prec);
 
 /* ab=[a,b] closures giving 2-component vectors */
 static GEN
 cfgetsigns(GEN ab, long prec)
 {
-  GEN V = cfpnqn(ab, stoi(10), prec);
+  GEN V = cfpnqn_work(ab, stoi(10), prec);
   long s8 = mygsigne2(gmael(V, 8, 2)), s9 = mygsigne2(gmael(V, 9, 2));
   long s10 = mygsigne2(gmael(V, 10, 2)), sig1, sig2;
   if (s8 != s10) return mkvec2(gen_I(), gen_I());
@@ -548,8 +549,8 @@ cfpnqn_i(GEN ab, GEN al, long N, long prec)
   return M;
 }
 
-GEN
-cfpnqn(GEN ab, GEN gN, long prec)
+static GEN
+cfpnqn_work(GEN ab, GEN gN, long prec)
 {
   pari_sp ltop = avma;
   GEN al = gen_m1;
@@ -565,7 +566,31 @@ cfpnqn(GEN ab, GEN gN, long prec)
 
 static GEN
 cfpnqnfloat(GEN ab, long N, long prec)
-{ return cfpnqn(ab, gmulsg(N, real_1(prec)), prec); }
+{ return cfpnqn_work(ab, gmulsg(N, real_1(prec)), prec); }
+
+GEN
+cfpnqn(GEN ab, GEN gN, long fl, long prec)
+{
+  pari_sp ltop = avma;
+  GEN M, M1, M2, qm, qm1;
+  if (!isreal(gN)) pari_err_TYPE("cfpnqn", gN);
+  if (gsigne(gN) < 0) gN = gen_0;
+  if (!fl) return cfpnqn_work(ab, gN, prec);
+  gN = gequal0(gN) ? gen_m1 : gneg(gN);
+  M = cfpnqn_work(ab, gN, prec);
+  switch(fl)
+  {
+    case 1: return gerepileupto(ltop, M);
+    case 2: M1 = gel(M, 1);
+      return gerepileupto(ltop, gdiv(gel(M1, 1), gel(M1, 2)));
+    case 3: M1 = gel(M, 1), M2 = gel(M, 2);
+      qm = gel(M1, 2); qm1 = gel(M2, 2);
+      return gerepileupto(ltop, gdiv(gsub(gmul(gel(M1, 1), qm1), gmul(gel(M2, 1), qm)), gmul(qm, qm1)));
+    default: pari_err_TYPE("cfpnqn", stoi(fl));
+  }
+  return gen_0; /*LCOV_EXCL_LINE*/
+}
+    
 
 GEN
 cfvec(GEN gN, GEN ab, GEN al, GEN mulprec)

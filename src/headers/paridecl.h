@@ -3121,7 +3121,7 @@ GEN     vconcat(GEN A, GEN B);
 GEN     cfdoubletosingle(GEN ab);
 GEN     cfcontract(GEN ab, long odd);
 GEN     cftype(GEN ab, long prec);
-GEN     cfpnqn(GEN ab, GEN gN, long prec);
+GEN     cfpnqn(GEN ab, GEN gN, long fl, long prec);
 GEN     cflimit(GEN ab, long tail, long mul, long prec);
 GEN     cfhalf(GEN FEDP, GEN sig, long withc, long prec);
 GEN     cfasymp(GEN ab, long code, long mul, long prec);
