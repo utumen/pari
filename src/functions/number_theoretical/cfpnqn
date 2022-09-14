@@ -1,18 +1,20 @@
 Function: cfpnqn
 Section: number_theoretical
 C-Name: cfpnqn
-Prototype: GGp
-Help: cfpnqn(ab,N): returns [[p1,q1],[p2,q2],...,[pN,qN]], computations
+Prototype: GGD0,L,p
+Help: cfpnqn(ab,N,{fl=0}): returns [[p1,q1],[p2,q2],...,[pN,qN]], computations
  being done exactly if N is an integer, in floating point if N is real.
- If N < 0, return instead the 2x2 matrix [pM,p(M-1);qM,q(M-1)] with M = -N.
-Doc: returns $[[p_1,q_1],[p_2,q_2],...,[p_N,q_N]]$, computations
- being done exactly if $N$ is an integer, in floating point if $N$ is real.
- If $N<0$, return instead the $2\times2$ matrix $[p_M,p_{M-1};q_M,q_{M-1}]$
- with $M=-N$.
+ If fl = 1, return instead the 2x2 matrix [pN,p(N-1);qN,q(N-1)], if fl = 2
+ return pN/qN, and if fl = 3 return pN/qN-p(N-1)/q(N-1).
+Doc: If \kbd{fl=0} (default), return $[[p_1,q_1],[p_2,q_2],...,[p_N,q_N]]$,
+ computations being done exactly if $N$ is an integer, in floating point if
+ $N$ is real. If \kbd{fl=1}, return instead the $2\times2$ matrix
+ $[p_N,p_{N-1};q_N,q_{N-1}]$, if \kbd{fl=2} return $p_N/q_N$, and if
+ \kbd{fl=3} return $p_N/q_N-p_{N-1}/q_{N-1}$.
  \bprog
  ? ab=[n->n,n->1];cfpnqn(ab,5)
  % = [[1, 1], [2, 3], [7, 10], [30, 43], [157, 225]]
- ? cfpnqn(ab, -5)
+ ? cfpnqn(ab, 5, 1)
  % =
  [157 30]
 
