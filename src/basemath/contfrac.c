@@ -1272,7 +1272,7 @@ cftotex(GEN ab, long N)
 {
   pari_sp ltop = avma;
   GEN R = strtoGENstr(""), cp = strtoGENstr("}");
-  GEN sp = strtoGENstr(" "), a, b, V, an, abnew;
+  GEN sp = strtoGENstr(" "), st = strtoGENstr("*"), a, b, V, an, abnew;
   long n, i, fl, Nkeep, M;
   abnew = cftopre(ab, &M);
   a = gel(abnew, 1); b = gel(abnew, 2);
@@ -1305,7 +1305,7 @@ cftotex(GEN ab, long N)
   for (i = 1; i < lg(R); i++)
   {
     GEN c = gel(R, i);
-    if (!gequal(c, sp)) V = gconcat(V, c);
+    if (!gequal(c, sp) && !gequal(c, st)) V = gconcat(V, c);
   }
   return gerepilecopy(ltop, V);
 }
