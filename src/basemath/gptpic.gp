@@ -39,6 +39,13 @@ install("HyperRRdata","GG");
 install("FpX_root_order_bound","GG");
 install("PicTorsBasis","GGG");
 install("PicTors_FrobGen","GGGG");
+install("ZqXn_Subspace_normalize","GGGGGLU")
+install("FqM_indexrank","GGG")
+install("tPicInflate_U","GGG")
+install("tPicDeflate_U","GGU")
+install("tPicMember_val","GG");
+install("tPicEq_val","GGG");
+install("tPicIsZero_val","GG");
 f = x^6-x^4+(t-1)*(x+1)*x;
 f0 = subst(f,t,0);
 P1 = [-1,0];
@@ -51,7 +58,10 @@ Chi = 0;
 a = FpX_root_order_bound(Lp,l)[2];
 J = tPicInit(f,Auts,g,d0,L,y,p,a,e,h,Lp);
 J0 = tPicTruncate(J);
-WT0 = picrandtors(J0,l);
+\\WT0 = picrandtors(J0,l);
+W = tPicRand(J,23);
+U = tPicDeflate_U(J,W,2);
+IW = FqM_indexrank(ZqXnM_to_ZqM(W),T,p)[1];
 /*J00 = picsetprec(J0,1);
 [B,MFrob,MAuts] = PicTorsBasis(J00,l,Chi);
 [G,C] = PicTors_FrobGen(J00,l,B,MFrob);
