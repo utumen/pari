@@ -62,6 +62,33 @@ GEN ZqXn_setprec(GEN A, ulong h2, long vT)
   return B;
 }
 
+GEN ZqXn_redprec(GEN A, ulong h)
+{ /* Same as above, but only for h < h_current */
+  ulong i;
+  GEN B;
+  B = cgetg(h+2,t_POL);
+  B[1] = 0;
+  setsigne(B,signe(A));
+  setvarn(B,varn(A));
+  for(i=0;i<h;i++)
+    gel(B,i+2) = gcopy(gel(A,i+2));
+  return B;
+}
+
+GEN ZqXn_dropdiv(GEN A, ulong k)
+{
+  long m,i;
+  GEN B;
+  m = lg(A)-k;
+  B = cgetg(m,t_POL);
+  B[1] = 0;
+  setsigne(B,signe(A));
+  setvarn(B,varn(A));
+  for(i=2;i<m;i++)
+    gel(B,i) = gcopy(gel(A,i+k));
+  return B;
+}
+
 GEN ZqXn_red_shallow(GEN A, GEN T, GEN pe)
 {
   ulong m,i;
@@ -318,6 +345,18 @@ ZqXnC_Zq_mul(GEN C, GEN s, GEN T, GEN pe)
 }
 
 GEN
+ZqXn_ZqXnC_mul(GEN s, GEN C, GEN T, GEN pe)
+{
+  GEN D;
+  ulong n,i;
+  n = lg(C);
+  D = cgetg(n,t_COL);
+  for(i=1;i<n;i++)
+    gel(D,i) = ZqXn_mul(s,gel(C,i),T,pe);
+  return D;
+}
+
+GEN
 ZqXn_RandVec_1(GEN A, GEN pe)
 {
   pari_sp av = avma;
@@ -413,6 +452,21 @@ GEN ZqXnM_setprec(GEN A, ulong h, long vT)
     gel(B,j) = cgetg(m+1,t_COL);
     for(i=1;i<=m;i++)
       gcoeff(B,i,j) = ZqXn_setprec(gcoeff(A,i,j),h,vT);
+  }
+  return B;
+}
+
+GEN ZqXnM_redprec(GEN A, ulong h)
+{ /* Same as above, but only for h< h_current */
+  long m,n,i,j;
+  GEN B;
+  RgM_dimensions(A,&m,&n);
+  B = cgetg(n+1,t_MAT);
+  for(j=1;j<=n;j++)
+  {
+    gel(B,j) = cgetg(m+1,t_COL);
+    for(i=1;i<=m;i++)
+      gcoeff(B,i,j) = ZqXn_redprec(gcoeff(A,i,j),h);
   }
   return B;
 }
@@ -1743,7 +1797,7 @@ GEN tPicTruncate(GEN J)
 
 ulong Jgeth(GEN J) { return itou(gel(J,18));}
 
-GEN tPicSetprec(GEN J, ulong h)
+GEN tPicSetPrec(GEN J, ulong h)
 {
   GEN J0,T;
   ulong nZ,m,i,j,h0;
@@ -1970,15 +2024,61 @@ tPicInflate_U(GEN J, GEN U, GEN I) /* Takes IGS given by coords // V */
 }
 
 GEN
-tPicLift_worker(GEN V0j, ulong shift, GEN uv, GEN AinvB, GEN CAinv, GEN T, GEN pe21)
+tM2ABCD_1block(GEN M, ulong top, ulong left, GEN uv)
+/* Same as above, but all zeros except for block M starting at top+1,left+1 */
+/* /!\ Not suitable for gerepile */
+{
+  GEN u,v,res,A,col,zero;
+  long h,vt,va;
+  long m,n;
+  ulong bot,right,i,j,p,q,ui,vj;
+  A = gcoeff(M,1,1);
+  h = lg(A)-2;
+  vt = varn(A);
+  va = varn(gel(A,2));
+  zero = ZqXn_0(h,vt,va);
+  res = cgetg(5,t_VEC);
+  RgM_dimensions(M,&m,&n);
+  bot = top+m;
+  right = left+n;
+  for(p=1;p<=2;p++)
+  {
+    u = gmael(uv,1,p);
+    m = lg(u);
+    for(q=1;q<=2;q++)
+    {
+      v = gmael(uv,2,q);
+      n = lg(v);
+      A = cgetg(n,t_MAT);
+      for(j=1;j<n;j++)
+      {
+        col = cgetg(m,t_COL);
+        vj = v[j];
+        for(i=1;i<m;i++)
+        {
+          ui = u[i];
+          if(vj>left && vj<=right && ui>top && ui<=bot) gel(col,i) = gcoeff(M,ui-top,vj-left);
+          else gel(col,i) = zero;
+        }
+        gel(A,j) = col;
+      }
+      gel(res,q+2*(p-1)) = A;
+    }
+  }
+  return res;
+}
+
+
+GEN
+tPicLift_worker(GEN V0j, ulong shift, GEN uv, GEN AinvB, GEN CAinv, GEN T, GEN pe)
 {
   pari_sp av = avma; /* TODO save mem? */
   GEN abcd,drho;
-  abcd = M2ABCD_1block(V0j,0,shift,uv); /* Split */
-  drho = ZqXnM_sub(ZqXnM_mul(gel(abcd,1),AinvB,T,pe21),gel(abcd,2)); /* aA^-1B-b */
-  drho = ZqXnM_mul(CAinv,drho,T,pe21); /* CA^-1aA^-1B - CA^-1b */
+  abcd = tM2ABCD_1block(V0j,0,shift,uv); /* Split */
+  drho = ZqXnM_sub(ZqXnM_mul(gel(abcd,1),AinvB,T,pe),gel(abcd,2)); /* aA^-1B-b */
+  drho = ZqXnM_mul(CAinv,drho,T,pe); /* CA^-1aA^-1B - CA^-1b */
   drho = ZqXnM_add(gel(abcd,4),drho); /* d + CA^-1aA^-1B - CA^-1b */
-  drho = ZqXnM_sub(drho,ZqXnM_mul(gel(abcd,3),AinvB,T,pe21)); /* d + CA^-1aA^-1B - CA^-1b - cA^-1B */
+  drho = ZqXnM_sub(drho,ZqXnM_mul(gel(abcd,3),AinvB,T,pe)); /* d + CA^-1aA^-1B - CA^-1b - cA^-1B */
   drho = mat2col0(drho);
   return gerepilecopy(av,drho);
 }
@@ -1986,13 +2086,13 @@ tPicLift_worker(GEN V0j, ulong shift, GEN uv, GEN AinvB, GEN CAinv, GEN T, GEN p
 /* TODO!!! Not tested below */
 
 GEN
-tPicLift_RandLift_U(GEN U, GEN U0, GEN KM, GEN T, GEN p, GEN pe1, GEN pe21, long e21)
-{
+tPicLift_RandLift_U(GEN U, GEN U0, GEN KM, GEN T, GEN p, GEN pe, long e, ulong h1, ulong h2)
+{ /* U prec h2, U0 h12, KM h12 */
   pari_sp av;
 
-  GEN K,red,newU;
+  GEN K,red,newU,c;
   ulong nU,nU0,nV;
-  ulong i,j,k,m;
+  ulong i,j,k,m,s;
 
   nU = lg(U);
   nU0 = lg(U0);
@@ -2002,13 +2102,13 @@ tPicLift_RandLift_U(GEN U, GEN U0, GEN KM, GEN T, GEN p, GEN pe1, GEN pe21, long
   do
   { /* Get random vector in KM with nonzero last entry */
     avma=av;
-    K = ZqXn_RandVec_1(KM,pe21);
+    K = ZqXn_RandVec_1(KM,pe);
     red = gel(K,lg(K)-1);
   } while(ZqXn_is0mod(red,p));
   /* Divide by last entry */
-  red = ZqXnM_inv(red,T,pe21,p,e21);
+  red = ZqXn_inv(red,T,pe,p,e);
   setlg(K,lg(K)-1);
-  K = ZqXnC_Zq_mul(K,red,T,pe21);
+  K = ZqXn_ZqXnC_mul(red,K,T,pe);
   newU = gcopy(U);
   k = 1;
   for(i=1;i<nU;i++)
@@ -2016,9 +2116,16 @@ tPicLift_RandLift_U(GEN U, GEN U0, GEN KM, GEN T, GEN p, GEN pe1, GEN pe21, long
     /* Correct U[i] */
     for(j=1;j<nU0;j++)
     { /* Add the proper multiple of U0[j] to it */
-      /*for(m=1;m<nV;m++)
-        gmael(newU,i,m) =  TODO what's that???? 
+      for(m=1;m<nV;m++)
+      {
+        c = ZqXn_mul(gel(K,k),gcoeff(U0,m,j),T,pe);
+        for(s=h1;s<h2;s++)
+        {
+          gmael3(newU,i,m,s+2) = ZX_add(gmael3(newU,i,m,s+2),gel(c,s+2-h1));
+        }
+        /*gmael(newU,i,m) =
           ZqXn_add(gmael(newU,i,m),ZqXn_Z_mul(ZqXn_mul(gel(K,k),gcoeff(U0,m,j),T,pe21),pe1)); */
+      }
       k++;
     }
   }
@@ -2039,7 +2146,7 @@ tPicLiftTors_Chart_worker(GEN randseed, GEN J, GEN l, GEN U, GEN U0, GEN I, GEN 
 
   res = cgetg(3,t_VEC);
   /* Get a random lift */
-  gel(res,1) = U = tPicLift_RandLift_U(U,U0,KM,T,p,pe1,pe21,e21);
+  //gel(res,1) = U = tPicLift_RandLift_U(U,U0,KM,T,p,pe1,pe21,e21);
   avU = avma;
   W = tPicInflate_U(J,U,I);
   W = tPicMul(J,W,l,0);
@@ -2060,3 +2167,117 @@ tPicLiftTors_Chart_worker(GEN randseed, GEN J, GEN l, GEN U, GEN U0, GEN I, GEN 
 
 /* End TODO!!! */
 
+GEN
+tPicLiftTors(GEN J, GEN W, GEN l, long hini)
+{
+  pari_sp av=avma;
+  GEN T,p,pe,V;
+  long va,vt,e,hfin,h1,h2,h12,mask;
+  ulong g,d0,nV,nW,nZ,nGW=2;
+  ulong r,i,j,k;
+  GEN Wq,Jq,Uq,sW,Vs,U0,V0,U,GWV,wV,uv,ABCD,Ainv,CAinv,AinvB,rho,K,KM;
+  GEN J2,Vh2,AinvB12,CAinv12,V0j12,U012;
+
+  JgetTpe(J,&T,&pe,&p,&e);
+  hfin = Jgeth(J);
+  if(hini >= hfin) return gcopy(W);
+  mask = quadratic_prec_mask(hfin); /* Best scheme to reach prec efin */
+  /* TODO determine where to start */
+  g = Jgetg(J);
+  d0 = Jgetd0(J);
+  V = JgetV(J,2);
+  nV = lg(V)-1;
+  nZ = lg(gel(V,1))-1;
+  nW = lg(W)-1;
+  vt = varn(gcoeff(V,1,1));
+  va = varn(T);
+
+  if(hini!=-1) /* Is W a ZqM or already a ZqXnM? */
+    pari_err(e_IMPL,"W already ZqXnM");
+    
+  Wq = W;
+  Jq = tPicTruncate(J);
+  Uq = PicDeflate_U(Jq,Wq,nGW);
+  U = ZqXnM_from_ZqM(Uq,2,vt);
+  
+  sW = gel(FqM_indexrank(Wq,T,p),1); /* rows s.t. this block is invertible, # = nW, we won't change them */
+  Vs = cgetg(nV+1,t_MAT); /* V with only the rows in sW */
+  for(j=1;j<=nV;j++)
+  {
+    gel(Vs,j) = cgetg(nW+1,t_COL);
+    for(i=1;i<=nW;i++) gcoeff(Vs,i,j) = gcoeff(V,sW[i],j);
+  }
+  U0 = ZqXnM_ker(Vs,T,pe,p,e); /* # = nV-nW = d0 */
+  V0 = cgetg(d0+1,t_VEC);
+  for(i=1;i<=d0;i++)
+    gel(V0,i) = tDivMul(ZqXnM_ZqXnC_mul(V,gel(U0,i),T,pe),V,T,pe); /* s*V for s in subspace of V whose rows in sW are 0 */
+  /* TODO parallel? */
+
+  r = 3*d0+1-g; /* Wanted rank of GWV */
+  /* Main loop */
+  for(h1=1,h2=2;;)
+  {
+    if(DEBUGLEVEL) pari_printf("tpiclifttors: Lifting %Ps-torsion point from prec O(t^%lu) to O(t^%lu)\n",l,h1,h2);
+    h12 = h2-h1;
+    J2 = h2 < hfin ? tPicSetPrec(J,h2) : J;
+    GWV = cgetg(nGW*nV+1,t_MAT); /* w*V for w in GW */
+    /* We need it to have rk r, it is already the case mod t^h1 */
+    Vh2 = ZqXnM_redprec(V,h2);
+    U = ZqXnM_setprec(U,h2,va); // TODO necessary?
+    k = 1;
+    for(i=1;i<=nGW;i++)
+    {
+      wV = tDivMul(ZqXnM_ZqXnC_mul(Vh2,gel(U,i),T,pe),V,T,pe); // Prec h2
+      for(j=1;j<=nV;j++)
+      {
+        gel(GWV,k) = gel(wV,j);
+        k++;
+      }
+    }
+
+    uv = FqM_MinorCompl(ZqXnM_to_ZqM(GWV),T,p); /* How to split GWV TODO constant? */
+    ABCD = M2ABCD(GWV,uv); /* Splitting */
+    Ainv = ZqXnM_inv(gel(ABCD,1),T,pe,p,e); // All prec h2
+    CAinv = ZqXnM_mul(gel(ABCD,3),Ainv,T,pe);
+    AinvB = ZqXnM_mul(Ainv,gel(ABCD,2),T,pe);
+    rho = ZqXnM_mul(CAinv,gel(ABCD,2),T,pe);
+    rho = ZqXnM_sub(gel(ABCD,4),rho); /* Prec h2; size nZ-r,nGW*nV-r(=dW if nGW-2); tests if rk = r */
+    for(i=1;i<=nZ-r;i++)
+    {
+      for(j=1;j<=nGW*nV-r;j++)
+        gcoeff(rho,i,j) = ZqXn_dropdiv(gcoeff(rho,i,j),h1); /* Divide by t^h1 -> prec h12 */
+    }
+
+    /* Now deform the w in GW by t^e1*V0. Actually we deform U1 by t^e1*U0. */
+    /* TODO do not deform U1[1]? */
+    /* TODO parallel */
+    AinvB12 = ZqXnM_redprec(AinvB,h12);
+    CAinv12 = ZqXnM_redprec(CAinv,h12);
+    K = cgetg(nGW*d0+2,t_MAT); /* Lin sys to solve in prec h12 */
+    for(j=1;j<=d0;j++)
+    {
+      V0j12 = ZqXnM_redprec(gel(V0,j),h12);
+      for(i=1;i<=nGW;i++)
+      {
+        gel(K,j+d0*(i-1)) = tPicLift_worker(V0j12,(i-1)*nV,uv,AinvB12,CAinv12,T,pe);
+      }
+    }
+    gel(K,nGW*d0+1) = mat2col0(rho);
+    /* Find a random solution to the inhomogeneous system */
+    KM = ZqXnM_ker(K,T,pe,p,e); /* Prec h12 */
+    /* TODO gerepile */
+    if(DEBUGLEVEL>=3||(lg(KM)==1)) printf("picliftors: dim ker lift: %ld\n",lg(KM)-1);
+    U012 = ZqXnM_redprec(U0,h12);
+    U = tPicLift_RandLift_U(U,U012,KM,T,p,pe,e,h1,h2); // U prec h2, U0 oo, KM h12 */
+    /* TODO get more copies and make l-torsion */
+
+    /* END LIFTING */
+    if(h2==hfin) break;
+    h1 = h2;
+    h2<<=1;
+    if(mask&1) h2--;
+    mask>>=1;
+  }
+  W = tPicInflate_U(J,U,NULL);
+  return gerepileupto(av,W);
+}

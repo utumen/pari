@@ -987,6 +987,7 @@ GEN AddFlipChain(GEN n, long signmatters);
 GEN rand_subset(ulong n, ulong r);
 GEN VecSmallCompl(GEN v, ulong n);
 GEN mat2col0(GEN A);
+GEN M2ABCD(GEN M, GEN IJ);
 GEN RgM_drop_rows(GEN A, GEN I);
 GEN ZpXQ_FrobMat(GEN T, GEN p, long e, GEN pe);
 GEN ZpXQ_Frob(GEN x, GEN FrobMat, GEN T, GEN pe);
@@ -1017,6 +1018,8 @@ GEN DivAdd1(GEN WA, GEN WB, ulong d, GEN T, GEN pe, GEN p, ulong excess, long fl
 GEN PicRefreshPairings(GEN J, GEN FRparams, GEN T, GEN Pairings, GEN UsedNames, GEN Want, GEN WantNames);
 GEN PicTors_UpdatePairings(GEN J, GEN FRparams, GEN BT, GEN R, GEN Tnew, GEN TnewPairings, int* replace);
 GEN VecExtend1_shallow(GEN V, GEN X);
+GEN FqM_MinorCompl(GEN M, GEN T, GEN p);
+GEN PicDeflate_U(GEN J, GEN W, ulong nIGS);
 GEN PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B);
 
 ENDEXTERN
