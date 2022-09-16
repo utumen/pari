@@ -40,8 +40,8 @@ Doc: Bauer-Muir acceleration of the continued fraction defined by \kbd{a}
 Function: cfRC
 Section: number_theoretical
 C-Name: cfRC
-Prototype: GGG
-Help: cfRC(N,R,RV): auxiliary
+Prototype: GGGG
+Help: cfRC(N,R,grv,RV): auxiliary
 Doc: auxiliary
 
 Function: cfDC

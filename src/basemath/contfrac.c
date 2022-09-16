@@ -942,11 +942,11 @@ cffromsernum(GEN f, GEN g)
 }
 
 GEN
-cfRC(GEN gn, GEN R, GEN RV)
+cfRC(GEN gn, GEN R, GEN gvr, GEN RV)
 {
   if (typ(gn) == t_INT && gcmpgs(gn, lg(RV) - 1) < 0)
     return gel(RV, itos(gn) + 1);
-  else return gsubst(R, gvar(R), gn);
+  else return gsubst(R, itos(gvr), gn);
 }
 
 GEN
@@ -1035,7 +1035,7 @@ cfb4(GEN ab, GEN TA, GEN TB, GEN RV, long flag, long prec)
   }
   R = gmul(gmul(R, mysqrt(b0, prec)), gpowgs(Xn, al + 1));
   if (si < 0) R = gneg(R);
-  RC = strtoclosure("cfRC", 2, R, RV);
+  RC = strtoclosure("cfRC", 3, R, stoi(vn), RV);
   RES = flag & 1L ? endfbloop(ab, RC) : endfb2loop(ab, RC);
   if (!RES) pari_err(e_MISC, "no acceleration found in case 4");
   return RES;
@@ -1078,7 +1078,7 @@ cfb8(GEN ab, GEN TA, GEN TB, GEN RV, long flag, long prec)
       Z0 = gsubst(Z0, vm, c); R = gadd(R, gdiv(c, gpowgs(Xn, m)));
     }
     R = gmul(gmul(R, gneg(gmul2n(a0, -1))), gpowgs(Xn, al));
-    RC = strtoclosure("cfRC", 2, R, RV);
+    RC = strtoclosure("cfRC", 3, R, stoi(vn), RV);
     RES = flag & 1L ? endfbloop(ab, RC) : endfb2loop(ab, RC);
     if (!RES) gel(RR, j) = gen_0;
     else
