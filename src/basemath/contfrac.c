@@ -1095,7 +1095,7 @@ cfb8(GEN ab, GEN TA, GEN TB, GEN RV, long flag, long prec)
     }
   }
   if (!ct) pari_err(e_MISC, "no Bauer acceleration found in case 8 ?");
-  if (ct > 1) pari_err(e_MISC, "two Bauer accelerations found in case 8 ?");
+  /*  if (ct > 1) pari_err(e_MISC, "two Bauer accelerations found in case 8 ?"); */
   return gel(RR, jk);
 }
 
@@ -1106,6 +1106,8 @@ cfbauer(GEN ab, GEN RC, long flag, long prec)
   GEN T, RES;
   long num, trc;
   cfcheckweak(ab);
+  if (cfisdouble(ab))
+    pari_err(e_MISC, "cfbauer for double not yet implemented");
   if (!RC) RC = zerovec(2);
   trc = typ(RC);
   if (trc == t_VEC)
