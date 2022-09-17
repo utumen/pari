@@ -160,7 +160,7 @@ cfabdoub(GEN N, GEN ab, GEN gfl, GEN F)
   GEN a = gel(ab, 1), b = gel(ab, 2);
   long f = gequal0(F), fl = itos(gfl), fla = fl & 1L, flb = fl & 2L;
   if (gequal0(N))
-    return f ? gel(cc2(a, N, fla), 1) : gmul(gel(cc2(a, Np, fla), 1), gel(cc2(b, N, flb), 1));
+    return f ? gcopy(gel(cc2(a, N, fla), 1)) : gmul(gel(cc2(a, Np, fla), 1), gel(cc2(b, N, flb), 1));
   if (f)
   {
     A = gadd(gmul(gel(cc2(a, N, fla), 1), gel(cc2(a, Nm,fla), 2)), gel(cc2(b, Nm, flb), 2));
@@ -1013,7 +1013,7 @@ cfb4(GEN ab, GEN TA, GEN TB, GEN RV, long flag, long prec)
   GEN ab0 = gdiv(a0, mysqrt(b0, prec));
   GEN A, B, R, RC, Z, VR, X = pol_x(0), Xn, RES;
   GEN X1 = gdiv(X, gaddsg(1, X));
-  long al = itos(gel(TA, 1)), m, vn, si = gsigne(a0);
+  long al = itos(gel(TA, 1)), m, vn, si = mygsigne(a0);
   if (si < 0) ab0 = gneg(ab0);
   A = gtoser(gconcat(gen_1, vecslice(TA, 3, lg(TA) - 1)), 0, prec);
   B = gtoser(gconcat(gen_1, vecslice(TB, 3, lg(TB) - 1)), 0, prec);
