@@ -1,0 +1,6 @@
+Function: algfdom
+Section: algebras
+C-Name: algfdom
+Prototype: GDGD0,L,D0,G,p
+Help: algfdom(al, {ord}, {dispprogress=0}, {constants=0}). TODO
+Doc: TODO

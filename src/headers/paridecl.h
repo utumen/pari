@@ -3678,6 +3678,13 @@ GEN     Flx_factcyclo(ulong n, ulong p, ulong m);
 GEN     FpX_factcyclo(ulong n, GEN p, ulong m);
 GEN     factormodcyclo(long n, GEN p, long m, long v);
 
+/* fuchsian.c */
+
+GEN     algfdom(GEN A, GEN O, int dispprogress, GEN constants, long prec);
+GEN     algfdompresentation(GEN U, long prec);
+GEN     algfdomword(GEN g, GEN P, GEN U, long prec);
+GEN     algmulvec(GEN A, GEN G, GEN L); //TODO should go to algebras.c Name?
+
 /* galconj.c */
 
 GEN     checkgal(GEN gal);
