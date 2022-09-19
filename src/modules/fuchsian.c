@@ -206,6 +206,11 @@ vecsmalllist_append(GEN v, long *vind, long *vlen, long x){
 
 //The old version of gen_search, with the flag.
 static long
+/*
+ * TODO delete and replace by gen_search
+ * flag=0 -> want to find, now positive values
+ * flag=1 -> want to insert, now negative values
+ */
 gen_search_old(GEN T, GEN x, long flag, void *data, int (*cmp)(void*, GEN, GEN))
 {
   long u = lg(T)-1, i, l, s;
@@ -2291,7 +2296,7 @@ algmoreprec(GEN A, long increment, long prec) //TODO rewrite -> algnewprec, usin
 
 //Returns G[L[1]]*G[L[2]]*...*G[L[n]], where L is a vecsmall or vec
 GEN
-algmulvec(GEN A, GEN G, GEN L)
+algmulvec(GEN A, GEN G, GEN L) //TODO put this somewhere else? and also other words and presentation manipulations?
 {
   pari_sp top=avma;
   long n=lg(L);
