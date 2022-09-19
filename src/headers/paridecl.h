@@ -3681,6 +3681,7 @@ GEN     factormodcyclo(long n, GEN p, long m, long v);
 /* fuchsian.c */
 
 GEN     algfdom(GEN A, GEN O, int dispprogress, GEN constants, long prec);
+GEN     algfdomarea(GEN A, GEN O, int lessprec, long prec);
 GEN     algfdompresentation(GEN U, long prec);
 GEN     algfdomword(GEN g, GEN P, GEN U, long prec);
 GEN     algmulvec(GEN A, GEN G, GEN L); //TODO should go to algebras.c Name?

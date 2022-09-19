@@ -38,54 +38,26 @@ static GEN divoo(GEN a, GEN b);
 //1: LISTS
 static long gen_search_old(GEN T, GEN x, long flag, void *data, int (*cmp)(void*, GEN, GEN));
 
-GEN veclist_append(GEN v, long *vind, long *vlen, GEN x);
-GEN vecsmalllist_append(GEN v, long *vind, long *vlen, long x);
-
 //1: SHORT VECTORS IN LATTICES
 static GEN quadraticintegernf(GEN nf, GEN A, GEN B, GEN C, long prec);
 static GEN smallvectors_cholesky(GEN Q, GEN C, long maxelts, GEN condition, long prec);
 static GEN smallvectors_nfcondition(GEN A, GEN C, long maxelts, GEN condition, long prec);
 
-GEN mat_nfcholesky(GEN nf, GEN A);
-
 //2: BASIC LINE, CIRCLE, AND POINT OPERATIONS
-static GEN arc_init(GEN c, GEN p1, GEN p2, int dir, long prec);
-static GEN arc_midpoint(GEN c, GEN p1, GEN p2, GEN tol, long prec);
 static GEN circle_angle(GEN c1, GEN c2, GEN p, GEN tol, long prec);
-static GEN circle_fromcp(GEN cent, GEN p, long prec);
-static GEN circle_fromppp(GEN p1, GEN p2, GEN p3, GEN tol, long prec);
 static GEN circle_tangentslope(GEN c, GEN p, long prec);
-static GEN line_fromsp(GEN s, GEN p);
-static GEN line_frompp(GEN p1, GEN p2, GEN tol, long prec);
-static GEN midpoint(GEN p1, GEN p2);
-static GEN mobius(GEN M, GEN c, GEN tol, long prec);
-static GEN mobius_arcseg(GEN M, GEN c, int isarc, GEN tol, long prec);
-static GEN mobius_circle(GEN M, GEN c, GEN tol, long prec);
-static GEN mobius_line(GEN M, GEN l, GEN tol, long prec);
-static GEN perpbis(GEN p1, GEN p2, GEN tol, long prec);
 static GEN radialangle(GEN c, GEN p, GEN tol, long prec);
-static GEN slope(GEN p1, GEN p2, GEN tol, long prec);
-
-GEN mat_eval(GEN M, GEN x);
-GEN mobius_gp(GEN M, GEN c, long prec);
 
 //2: INTERSECTION OF LINES/CIRCLES
 static GEN arc_int(GEN c1, GEN c2, GEN tol, long prec);
 static GEN arcseg_int(GEN c, GEN l, GEN tol, long prec);
 static GEN circle_int(GEN c1, GEN c2, GEN tol, long prec);
 static GEN circleline_int(GEN c, GEN l, GEN tol, long prec);
-static GEN line_int(GEN l1, GEN l2, GEN tol, long prec);
 static int onarc(GEN c, GEN p, GEN tol, long prec);
 static int onseg(GEN l, GEN p, GEN tol, long prec);
 
 //2: DISTANCES
-static GEN hdist_ud(GEN z1, GEN z2, long prec);
 static GEN hpolygon_area(GEN circles, GEN vertices, GEN tol, long prec);
-
-GEN hdiscradius(GEN area, long prec);
-GEN hdiscrandom(GEN R, long prec);
-GEN hdiscrandom_arc(GEN R, GEN ang1, GEN ang2, long prec);
-GEN hdist(GEN z1, GEN z2, long flag, long prec);
 
 //2: FUNDAMENTAL DOMAIN COMPUTATION
 static GEN edgepairing(GEN U, GEN tol, int rboth, long prec);
@@ -96,37 +68,15 @@ static GEN normalizedboundary_append(GEN Ubase, GEN G, GEN mats, GEN id, GEN tol
 static GEN normalizedboundary_givenU(GEN Ubase, GEN G, GEN mats, GEN id, GEN data, GEN (*gamtopsl)(GEN, GEN, long), GEN tol, long prec);
 static GEN normalizedboundary_givencircles(GEN G, GEN mats, GEN id, GEN tol, long prec);
 static long normalizedboundary_outside(GEN U, GEN z, GEN tol, long prec);
-static GEN normalizedboundary_sideint(GEN U, GEN c, int start, GEN tol, long prec);
-static GEN psl_roots(GEN M, GEN tol, long prec);
 static GEN psltopsu_mats(GEN g, GEN M);
 static GEN psltopsu_transmats(GEN p);
 static GEN reduceelt_givennormbound(GEN U, GEN g, GEN z, GEN data, GEN (*gamtopsl)(GEN, GEN, long), GEN (*eltmul)(GEN, GEN, GEN), GEN (*eltinv)(GEN, GEN), GEN tol, long prec);
-static GEN rootgeodesic_uhp(GEN M, GEN tol, long prec);
-
-GEN isometriccircle_mats(GEN g, GEN mats, GEN data, GEN (*gamtopsl)(GEN, GEN, long), GEN tol, long prec);
-GEN isometriccircle_psu(GEN g, GEN tol, long prec);
-GEN normalizedbasis(GEN G, GEN U, GEN mats, GEN gamid, GEN data, GEN (*gamtopsl)(GEN, GEN, long), GEN (*eltmul)(GEN, GEN, GEN), GEN (*eltinv)(GEN, GEN), int (*istriv)(GEN, GEN), GEN tol, long prec);
-GEN normalizedboundary(GEN G, GEN mats, GEN id, GEN data, GEN (*gamtopsl)(GEN, GEN, long), GEN tol, long prec);
-GEN psltopsu(GEN g, GEN p);
-GEN psltopsu_mats(GEN g, GEN M);
-GEN psltopsu_transmats(GEN p);
-GEN reduceelt_givennormbound(GEN U, GEN g, GEN z, GEN data, GEN (*gamtopsl)(GEN, GEN, long), GEN (*eltmul)(GEN, GEN, GEN), GEN (*eltinv)(GEN, GEN), GEN tol, long prec);
-GEN reducepoint(GEN U, GEN z, GEN gamid, GEN data, GEN (*gamtopsl)(GEN, GEN, long), GEN (*eltmul)(GEN, GEN, GEN), GEN tol, long prec);
-GEN rootgeodesic_ud(GEN M, GEN mats, GEN tol, long prec);
-GEN rootgeodesic_uhp(GEN M, GEN tol, long prec);
 
 //2: FUNDAMENTAL DOMAIN OTHER COMPUTATIONS
 static GEN minimalcycles(GEN pair);
 static void presentation_updatewords(GEN words, long ind, GEN repl);
 static GEN word_collapse(GEN word);
 static GEN word_substitute(GEN word, long ind, GEN repl, GEN invrepl);
-
-GEN minimalcycles_bytype(GEN U, GEN gamid, GEN data, GEN (*eltmul)(GEN, GEN, GEN), GEN (*elttrace)(GEN, GEN), int (*istriv)(GEN, GEN));
-GEN normalizedboundary_oosides(GEN U);
-GEN rootgeodesic_fd(GEN U, GEN g, GEN gamid, GEN data, GEN (*gamtopsl)(GEN, GEN, long), GEN (*eltmul)(GEN, GEN, GEN), GEN (*eltinv)(GEN, GEN), GEN tol, long prec);
-GEN presentation(GEN U, GEN gamid, GEN data, GEN (*eltmul)(GEN, GEN, GEN), GEN (*elttrace)(GEN, GEN), int (*istriv)(GEN, GEN));
-GEN signature(GEN U, GEN gamid, GEN data, GEN (*eltmul)(GEN, GEN, GEN), GEN (*elttrace)(GEN, GEN), int (*istriv)(GEN, GEN));
-GEN word(GEN U, GEN P, GEN g, GEN data, GEN (*gamtopsl)(GEN, GEN, long), GEN (*eltmul)(GEN, GEN, GEN), GEN (*eltinv)(GEN, GEN), int (*istriv)(GEN, GEN), GEN tol, long prec);
 
 //2: GEOMETRIC HELPER METHODS
 static GEN anglediff(GEN ang, GEN bot, GEN tol, long prec);
@@ -135,7 +85,6 @@ static GEN deftol(long prec);
 INLINE GEN gc_0vec(pari_sp av){set_avma(av);return cgetg(1, t_VEC);}
 //Resets avma and returns the vector [] TODO move elsewhere?
 static int gcmp_strict(void *data, GEN x, GEN y);
-static int geom_check(GEN c);
 static GEN shiftangle(GEN ang, GEN bot, GEN tol, long prec);
 static int tolcmp(GEN x, GEN y, GEN tol, long prec);
 static int tolcmp_sort(void *data, GEN x, GEN y);
@@ -147,35 +96,6 @@ static GEN algd(GEN A, GEN a);
 static GEN algramifiedplacesf(GEN A);
 static GEN algreduceddisc(GEN A);
 static GEN voidalgmul(void *A, GEN x, GEN y);
-
-int algelttype(GEN A, GEN g);
-int algisorder(GEN A, GEN O);
-GEN algmoreprec(GEN A, long increment, long prec);
-GEN algmulvec(GEN A, GEN G, GEN L);
-GEN algnormdisc(GEN A);
-GEN algorderdisc(GEN A, GEN O, int reduced, int factored);
-GEN algorderlevel(GEN A, GEN O, int factored);
-GEN algramifiedplacesf(GEN A);
-GEN algreduceddisc(GEN A);
-
-//3: QUATERNION METHODS
-GEN algabsrednorm(GEN A, GEN p, GEN z1, GEN z2, long prec);
-GEN algfdom(GEN A, GEN O, int dispprogress, GEN constants, long prec);
-GEN algfdomarea(GEN A, GEN O, int lessprec, long prec);
-GEN algfdom_bestC(GEN A, GEN O, long prec);
-GEN algfdomminimalcycles(GEN U, long prec);
-GEN algfdompresentation(GEN U, long prec);
-GEN algfdomreduce(GEN g, GEN U, GEN z, long prec);
-GEN algfdomrootgeodesic(GEN g, GEN U, long prec);
-GEN algfdomsignature(GEN U, long prec);
-GEN algfdomword(GEN g, GEN P, GEN U, long prec);
-GEN algnormalizedbasis(GEN A, GEN O, GEN G, GEN p, long prec);
-GEN algnormalizedboundary(GEN A, GEN O, GEN G, GEN p, long prec);
-GEN algsmallnorm1elts(GEN A, GEN O, GEN p, GEN C, GEN z1, GEN z2, int type, long prec);
-
-//3: FUNDAMENTAL DOMAIN RETRIEVAL METHODS
-GEN algfdomalg(GEN U);
-GEN algfdomorder(GEN U);
 
 //3: FUNDAMENTAL DOMAIN COMPUTATION
 static GEN qalg_fdom(GEN Q, GEN p, int dispprogress, GEN C, GEN R, GEN passes, int type, long prec);
@@ -192,15 +112,6 @@ static GEN qalg_normform_givenbasis(GEN Q, GEN basis);
 static GEN qalg_smallnorm1elts_qfminim(GEN Q, GEN p, GEN C, GEN z1, GEN z2, long maxelts, GEN nfdecomp, GEN nformpart, long prec);
 static GEN qalg_smallnorm1elts_condition(GEN Q, GEN p, GEN C, GEN z1, GEN z2, long maxelts, GEN nform, GEN nformpart, long prec);
 
-GEN algnorm_chol(GEN nf, GEN decomp, GEN x);
-GEN qalg_absrednormqf(GEN Q, GEN mats, GEN z1, GEN z2, GEN normformpart, long prec);
-GEN qalg_fdomarea(GEN Q, long computeprec, long prec);
-GEN qalg_fdombestC(GEN Q, long prec);
-GEN qalg_fdominitialize(GEN A, GEN O, long prec);
-GEN qalg_normform(GEN Q);
-GEN qalg_smallnorm1elts_qfminim(GEN Q, GEN p, GEN C, GEN z1, GEN z2, long maxelts, GEN nfdecomp, GEN nformpart, long prec);
-GEN qalg_smallnorm1elts_condition(GEN Q, GEN p, GEN C, GEN z1, GEN z2, long maxelts, GEN nform, GEN nformpart, long prec);
-
 //3: BASIC OPERATIONS FOR NORMALIZED BASIS ET AL
 static GEN qalg_fdominv(GEN data, GEN x);
 static GEN qalg_fdomm2rembed(GEN data, GEN x, long prec);
@@ -208,13 +119,7 @@ static GEN qalg_fdommul(GEN data, GEN x, GEN y);
 static GEN qalg_fdomtrace(GEN data, GEN x);
 static int qalg_istriv(GEN data, GEN x);
 
-GEN qalg_fdominv(GEN data, GEN x);
-GEN qalg_fdomm2rembed(GEN data, GEN x, long prec);
-GEN qalg_fdommul(GEN data, GEN x, GEN y);
-GEN qalg_fdomtrace(GEN data, GEN x);
-int qalg_istriv(GEN data, GEN x);
-
-//3: INLINE SHALLOW RETRIEVAL METHODS
+//3: INLINE SHALLOW RETRIEVAL METHODS TODO move somewhere else
 //Shallow method to return the algebra
 INLINE GEN
 qalg_get_alg(GEN Q){return gel(Q, 1);}
@@ -276,7 +181,7 @@ divoo(GEN a, GEN b)
 
 
 //Appends x to v, returning v, and updating vind to vind++. If vind++>vlen, then we double the length of v as well. If this happens, the resulting vector is not suitable for gerepileupto; this must be done at the end (necessary anyway since it's likely we have to call vec_shorten at some point).
-GEN
+static GEN
 veclist_append(GEN v, long *vind, long *vlen, GEN x){
   if(*vind==*vlen){//Need to lengthen!
     *vlen=2**vlen;
@@ -288,7 +193,7 @@ veclist_append(GEN v, long *vind, long *vlen, GEN x){
 }
 
 //Appends x to v, returning v, and updating vind to vind++. If vind++>vlen, then we double the length of v as well. Don't forget to call vec_shorten at the end, since some positions are uninitialized.
-GEN
+static GEN
 vecsmalllist_append(GEN v, long *vind, long *vlen, long x){
   if(*vind==*vlen){//Need to lengthen!
     *vlen=2**vlen;
@@ -324,7 +229,7 @@ gen_search_old(GEN T, GEN x, long flag, void *data, int (*cmp)(void*, GEN, GEN))
 
 
 //Computes the Cholesky decomposition of A (nxn symmetric matrix) whose coefficients are in nf. Returns the nxn matrix B so that x^TAx is expressible as sum(i=1..n)b_ii(x_i+sum(j=i+1..n)b_ijxj)^2. Note that A does not need to be positive definite, but it CANNOT represent 0 (as then we cannot write the quadratic form as a sum/difference of squares). The result in this case will be meaningless.
-GEN
+static GEN
 mat_nfcholesky(GEN nf, GEN A)
 {
   pari_sp top=avma;
@@ -584,39 +489,6 @@ smallvectors_cholesky(GEN Q, GEN C, long maxelts, GEN condition, long prec)
 
 
 
-//Creates the arc on circle c going from p1 to p2 counterclockwise. if dir=1, the arc is oriented counterclockwise, else it is clockwise (i.e. clockwise from p2 to p1). If dir=0, we take it to be unoriented
-static GEN
-arc_init(GEN c, GEN p1, GEN p2, int dir, long prec)
-{
-  pari_sp top=avma;
-  GEN ang2=radialangle(c, p2, gen_0, prec);//No tolerance need
-  GEN arc=cgetg(ARCLEN, t_VEC);
-  gel(arc, 1)=gcopy(gel(c, 1));
-  gel(arc, 2)=gcopy(gel(c, 2));
-  gel(arc, 3)=gcopy(p1);
-  gel(arc, 4)=gcopy(p2);
-  gel(arc, 5)=radialangle(c, p1, gen_0, prec);//start angle
-  gel(arc, 6)=shiftangle(ang2, gel(arc, 5), gen_0, prec);//end angle; no need for tolerance.
-  if(dir==1) gel(arc, 7)=gen_1;
-  else if(dir==0) gel(arc, 7)=gen_0;
-  else gel(arc, 7)=gen_m1;
-  gel(arc, 8)=gen_0;
-  return gerepileupto(top, arc);
-}
-
-//Returns the midpoint of the arc between p1 and p2 (counterclockwise) on c.
-static GEN
-arc_midpoint(GEN c, GEN p1, GEN p2, GEN tol, long prec)
-{
-  pari_sp top=avma;
-  GEN pts=circleline_int(c, perpbis(p1, p2, tol, prec), tol, prec);
-  GEN a1=radialangle(c, p1, gen_0, prec);
-  GEN a2=shiftangle(radialangle(c, p2, gen_0, prec), a1, gen_0, prec);//No tolerance concerns
-  GEN angint1=shiftangle(radialangle(c, gel(pts, 1), gen_0, prec), a1, gen_0, prec);//the angle formed by pts[1] to c with base a1. Again, no tolerance need.
-  if(gcmp(a2, angint1)>0) return gerepilecopy(top, gel(pts, 1));//No need for tolerance, as if this is an issue our points p1 and p2 would be equal up to tolerance.
-  return gerepilecopy(top, gel(pts, 2));
-}
-
 //Returns the angle of intersection between circles c1 and c2 which intersect at p, with the angle formed by rotating the tangent to c1 at p counterclockwise to the tangent to c2 at p.
 static GEN
 circle_angle(GEN c1, GEN c2, GEN p, GEN tol, long prec)
@@ -631,29 +503,6 @@ circle_angle(GEN c1, GEN c2, GEN p, GEN tol, long prec)
   return gerepileupto(top, gsub(ang, pi));//Subtract off pi
 }
 
-//Circle with centre cent passing through p
-static GEN
-circle_fromcp(GEN cent, GEN p, long prec)
-{
-  pari_sp top=avma;
-  GEN abspmcent=gabs(gsub(p, cent), prec);
-  return gerepilecopy(top, mkvec3(cent, abspmcent, gen_0));
-}
-
-//Circle through 3 points (with one allowed to be oo, making a line instead)
-static GEN
-circle_fromppp(GEN p1, GEN p2, GEN p3, GEN tol, long prec)
-{
-  if(typ(p1)==t_INFINITY) return line_frompp(p2, p3, tol, prec);
-  if(typ(p2)==t_INFINITY) return line_frompp(p1, p3, tol, prec);
-  if(typ(p3)==t_INFINITY) return line_frompp(p1, p2, tol, prec);//Lines
-  pari_sp top=avma;
-  GEN l1=perpbis(p1, p2, tol, prec), l2=perpbis(p1, p3, tol, prec);
-  GEN centre=line_int(l1, l2, tol, prec);//centre is intersection of perp bisectors.
-  if(typ(centre)==t_INFINITY) return gerepileupto(top, line_frompp(p1, p2, tol, prec));//p1, p2, p3 collinear
-  return gerepileupto(top, circle_fromcp(centre, p1, prec));//The circle!
-}
-
 //Returns the slope of the tangent to c at p
 static GEN
 circle_tangentslope(GEN c, GEN p, long prec)
@@ -665,178 +514,13 @@ circle_tangentslope(GEN c, GEN p, long prec)
   return gerepileupto(top, divoo(c1mpr, gneg(c1mpi)));//divoo(real(c[1])-real(p),imag(p)-imag(c[1])));
 }
 
-//The line through p with slope s
-static GEN
-line_fromsp(GEN s, GEN p)
-{
-  if(typ(s)==t_INFINITY) retmkvec3(mkoo(), greal(p), gen_1);//oo slope
-  pari_sp top=avma;
-  GEN strealp=gmul(s, real_i(p));
-  return gerepilecopy(top, mkvec3(s, gsub(imag_i(p), strealp), gen_1));
-}
-
-//Line through two points
-static GEN
-line_frompp(GEN p1, GEN p2, GEN tol, long prec)
-{
-  pari_sp top=avma;
-  return gerepileupto(top, line_fromsp(slope(p1, p2, tol, prec), p1));
-}
-
 //Mx, where M is a 2x2 matrix and x is complex or infinite.
-GEN
+static GEN
 mat_eval(GEN M, GEN x)
 {
   pari_sp top = avma;
   if(typ(x)==t_INFINITY) return gerepileupto(top, divoo(gcoeff(M, 1, 1), gcoeff(M, 2, 1)));
   return gerepileupto(top, divoo(gadd(gmul(gcoeff(M, 1, 1), x), gcoeff(M, 1, 2)), gadd(gmul(gcoeff(M, 2, 1), x), gcoeff(M, 2, 2))));
-}
-
-//Midpoint of p1 and p2
-static GEN
-midpoint(GEN p1, GEN p2)
-{
-  pari_sp top=avma;
-  return gerepileupto(top, gdivgs(gadd(p1, p2), 2));
-}
-
-//Mobius transform accessible in GP
-GEN
-mobius_gp(GEN M, GEN c, long prec)
-{
-  pari_sp top=avma;
-  if(typ(M)!=t_MAT || lg(M)!=3 || lg(gel(M, 1))!=3) pari_err_TYPE("M needs to be a 2x2 matrix", M);
-  GEN tol=deftol(prec);
-  return gerepileupto(top, mobius(M, c, tol, prec));
-}
-
-//Returns M(c), for c a circle/line/arc/segment
-static GEN
-mobius(GEN M, GEN c, GEN tol, long prec)
-{
-  int i=geom_check(c);
-  switch(i){
-    case 0: return mobius_circle(M, c, tol, prec);
-    case 1: return mobius_line(M, c, tol, prec);
-    case 2: return mobius_arcseg(M, c, 1, tol, prec);
-    case 3: return mobius_arcseg(M, c, 0, tol, prec);
-  }
-  pari_err_TYPE("Please input a circle/line/arc/segment", c);
-  return gen_0;//Never reach this far
-}
-
-//Mobius map acting on an arc or segment
-static GEN
-mobius_arcseg(GEN M, GEN c, int isarc, GEN tol, long prec)
-{
-  pari_sp top=avma;//We start by finding the new circle/line(ignoring the arc/segment bits)
-  GEN endpt1, endpt2, extpt;//Endpoints and an extra point (used to have 3 points to translate)
-  endpt1=mat_eval(M, gel(c, 3));
-  endpt2=mat_eval(M, gel(c, 4));
-  //Now we must find an extra point extpt
-  if(isarc==1) extpt=mat_eval(M, arc_midpoint(c, gel(c, 3), gel(c, 4), tol, prec));//arc
-  else{//segment
-    if(typ(gel(c, 3))==t_INFINITY){//Start point infinity
-      GEN u;
-      if(gequal1(gel(c, 6))) u=gen_m2;//segment goes vertically up or right
-      else u=gen_2;//segment goes vertically down or left
-      if(typ(gel(c, 1))==t_INFINITY) extpt=mat_eval(M, gadd(gel(c, 4), mulcxI(u)));//Vertical line, M(c[4]+U*I)
-      else extpt=mat_eval(M, gadd(gel(c, 4), gmul(u, gaddsg(1, mulcxI(gel(c, 1))))));//non-vertical line, M(c[4]+u+u*c[1]*I)
-    }
-    else if(typ(gel(c, 4))==t_INFINITY){//End point infinity
-      GEN u;
-      if(gequal1(gel(c, 6))) u=gen_2;//segment goes vertically up or right
-      else u=gen_m2;//segment goes vertically down or left
-      if(typ(gel(c, 1))==t_INFINITY) extpt=mat_eval(M, gadd(gel(c, 3), mulcxI(u)));//Vertical line, M(c[3]+U*I)
-      else extpt=mat_eval(M, gadd(gel(c, 3), gmul(u, gaddsg(1, mulcxI(gel(c, 1))))));//non-vertical line, M(c[3]+u+u*c[1]*I)
-    }
-    else{//Start/end points in the plane
-      if(gequal1(gel(c, 7))) extpt=mat_eval(M, midpoint(gel(c, 3), gel(c, 4)));//Does not go through oo, can take midpoint
-      else extpt=mat_eval(M, mkoo());//Use oo, since the line goes through there
-    }
-  }
-  //Now we have the 3 new points used to define the new arc/segment. Let's finish the process.
-  GEN ret=cgetg(ARCLEN, t_VEC);//The returned arc/segment
-  GEN newcirc=circle_fromppp(endpt1, endpt2, extpt, tol, prec);//The new circle/line
-  gel(ret, 1)=gel(newcirc, 1);//Slope/centre
-  gel(ret, 2)=gel(newcirc, 2);//x or y intercept/radius
-  gel(ret, 3)=endpt1;//Start point
-  gel(ret, 4)=endpt2;//end point. These may be in the wrong order, so will fix later if so.
-  if(gequal0(gel(newcirc, 3))){//Circle
-    gel(ret, 8)=gen_0;//arc
-    gel(ret, 5)=radialangle(newcirc, endpt1, tol, prec);//angle 1
-    gel(ret, 6)=shiftangle(radialangle(newcirc, endpt2, tol, prec), gel(ret, 5), tol, prec);//angle 2
-    if(isarc) gel(ret, 7)=gel(c, 7);//Temporary; match the old to the new direction
-    else gel(ret, 7)=gen_1;//Temporary; since for segments we have a bona fide start and end, we start with the direction being 1.
-    if(!onarc(ret, extpt, tol, prec)){//Must swap start/endpoints, angles and the direction
-      gel(ret, 3)=endpt2;
-      gel(ret, 4)=endpt1;
-      GEN tempang=gel(ret, 5);//angle to endpt1
-      gel(ret, 5)=shiftangle(gel(ret, 6), gen_0, tol, prec);//The angle to endpt2 shifted to [0, 2*Pi)
-      gel(ret, 6)=shiftangle(tempang, gel(ret, 5), tol, prec);//Angle to endpt1 shifted with a base of the angle to endpt2
-      gel(ret, 7)=gneg(gel(ret, 7));//We now run backwards
-    }
-  }
-  else{//Line
-    if(isarc==1 && gequalm1(gel(c, 7))){//We need to reverse the order of the points, because the arc ran backwards.
-      gel(ret, 3)=endpt2;
-      gel(ret, 4)=endpt1;
-    }
-    gel(ret, 8)=gen_1; //segment
-    gel(ret, 5)=gen_0;//Unused
-    if(typ(endpt1)==t_INFINITY || typ(endpt2)==t_INFINITY){//oo endpoint
-      gel(ret, 6)=gen_1;//Temporary, assume we go up/right
-      gel(ret, 7)=gen_0;//Not used
-      if(!onseg(ret, extpt, tol, prec)) gel(ret, 6)=gen_m1;//We were wrong, and go down/left.
-    }
-    else{//Both endpoints finite
-      gel(ret, 6)=gen_0;
-      gel(ret, 7)=gen_1;//Temporary, assume we go through the plane only
-      if(!onseg(ret, extpt, tol, prec)) gel(ret, 7)=gen_m1;//We were wrong, and go through oo.
-    }
-  }
-  return gerepilecopy(top, ret);
-}
-
-//Mobius map acting on circle
-static GEN
-mobius_circle(GEN M, GEN c, GEN tol, long prec)
-{
-  pari_sp top=avma;
-  GEN p1=mat_eval(M, gadd(gel(c, 1), gel(c, 2)));//M(c[1]+c[2])
-  GEN p2=mat_eval(M, gadd(gel(c, 1), mulcxI(gel(c, 2))));//M(c[1]+c[2]*I)
-  GEN p3=mat_eval(M, gsub(gel(c, 1), gel(c, 2)));//M(c[1]-c[2])
-  return gerepileupto(top, circle_fromppp(p1, p2, p3, tol, prec));
-}
-
-//Mobius map acting on line
-static GEN
-mobius_line(GEN M, GEN l, GEN tol, long prec)
-{
-  pari_sp top=avma;
-  GEN p1, p2, p3;
-  if(typ(gel(l, 1))==t_INFINITY){//Vertical line
-    GEN I=gen_I();
-    p1=mat_eval(M, gel(l, 2));//M(x-intercept)
-    p2=mat_eval(M, gadd(gel(l, 2), I));//M(x-intercept+I)
-    p3=mat_eval(M, gsub(gel(l, 2), I));//M(x-intercept-I)
-  }
-  else{//Non-vertical line
-    GEN slopeIp1=mkcomplex(gen_1, gel(l, 1));//gaddgs(mulcxI(gel(l, 1)), 1);//1+Slope*I
-    GEN p1base=mulcxI(gel(l, 2));//y-intercept
-    GEN p2base=gadd(p1base, slopeIp1);//y-intercept+1+slope*I
-    GEN p3base=gadd(p2base, slopeIp1);//y-intercept+2+2*slope*I
-    p1=mat_eval(M, p1base);p2=mat_eval(M, p2base);p3=mat_eval(M, p3base);
-  }
-  return gerepileupto(top, circle_fromppp(p1, p2, p3, tol, prec));
-}
-
-//Perpendicular bisector of distinct points
-static GEN
-perpbis(GEN p1, GEN p2, GEN tol, long prec)
-{
-  pari_sp top=avma;
-  return gerepileupto(top, line_fromsp(divoo(gen_m1, slope(p1, p2, tol, prec)), midpoint(p1, p2)));
 }
 
 //Angle between p and the centre of c, in the range [0, 2*Pi)
@@ -845,19 +529,6 @@ radialangle(GEN c, GEN p, GEN tol, long prec)
 {
   pari_sp top=avma;
   return gerepileupto(top, shiftangle(garg(gsub(p, gel(c, 1)), prec), gen_0, tol, prec));
-}
-
-//The slope of the line through p1, p2
-static GEN
-slope(GEN p1, GEN p2, GEN tol, long prec)
-{
-  pari_sp top=avma;
-  GEN p2mp1=gsub(p2, p1);
-  GEN ftop=imag_i(p2mp1);
-  GEN fbot=real_i(p2mp1);
-  if(toleq0(fbot, tol, prec)) fbot=gen_0;
-  if(toleq0(ftop, tol, prec)) ftop=gen_0;
-  return gerepileupto(top, divoo(ftop, fbot));
 }
 
 
@@ -1014,26 +685,6 @@ circleline_int(GEN c, GEN l, GEN tol, long prec)
   return gerepilecopy(top, mkvec2(mkcomplex(x1, y1), mkcomplex(x2, y2)));
 }
 
-//The intersection of two lines
-static GEN
-line_int(GEN l1, GEN l2, GEN tol, long prec)
-{
-  GEN s1=gel(l1, 1), s2=gel(l2, 1);//Slopes
-  if(toleq(s1, s2, tol, prec)) return mkoo();//Parallel or equal
-  pari_sp top=avma;
-  if(typ(s1)==t_INFINITY){//l1 vertical
-    GEN ypart=gmul(s2, gel(l1, 2));//s2*l1[2]
-    return gerepilecopy(top, mkcomplex(gel(l1, 2), gadd(ypart, gel(l2, 2))));//y=s2*l1[2]+l2[2]
-  }
-  if(typ(s2)==t_INFINITY){//l2 vertical
-    GEN ypart=gmul(s1, gel(l2, 2));//s1*l2[2]
-    return gerepilecopy(top, mkcomplex(gel(l2, 2), gadd(ypart, gel(l1, 2))));//y=s1*l2[2]+l1[2]
-  }
-  GEN x=gdiv(gsub(gel(l2, 2), gel(l1, 2)), gsub(s1, s2));//(l2[2]-l1[2])/(s1-s2)
-  GEN ypart=gmul(s1, x);//s1*x
-  return gerepilecopy(top, mkcomplex(x, gadd(ypart, gel(l1, 2))));//y=s1*x+l1[2]
-}
-
 //p is assumed to be on the circle defined by c; this checks if it is actually on the arc (running counterclockwise from c[3] to c[4]).
 static int
 onarc(GEN c, GEN p, GEN tol, long prec)
@@ -1129,7 +780,7 @@ onseg(GEN l, GEN p, GEN tol, long prec)
 
 
 //Given the area of a hyperbolic disc, this returns the radius. The formula is area=4*Pi*sinh(R/2)^2, or R=2arcsinh(sqrt(area/4Pi))
-GEN
+static GEN
 hdiscradius(GEN area, long prec)
 {
   pari_sp top=avma;
@@ -1137,7 +788,7 @@ hdiscradius(GEN area, long prec)
 }
 
 //Returns a random point z in the unit disc, uniform inside the ball of radius R. See page 19 of Page (before section 2.5).
-GEN
+static GEN
 hdiscrandom(GEN R, long prec)
 {
   pari_sp top=avma;
@@ -1151,7 +802,7 @@ hdiscrandom(GEN R, long prec)
 }
 
 //Returns a random point z in the unit disc, uniform inside the ball of radius R, with argument uniform in [ang1, ang2]. See page 19 of Page (before section 2.5).
-GEN
+static GEN
 hdiscrandom_arc(GEN R, GEN ang1, GEN ang2, long prec)
 {
   pari_sp top=avma;
@@ -1165,7 +816,8 @@ hdiscrandom_arc(GEN R, GEN ang1, GEN ang2, long prec)
 }
 
 //z1 and z2 are complex numbers, this computes the hyperbolic distance between them. If flag=0, assumes upper half plane model; if flag=1, assumes unit disc model.
-GEN
+/* TODO install
+static GEN
 hdist(GEN z1, GEN z2, long flag, long prec)
 {
   pari_sp top=avma;
@@ -1193,6 +845,7 @@ hdist_ud(GEN z1, GEN z2, long prec)
   }
   return gerepileupto(top, glog(gdiv(num, denom), prec));//log((a+b)/(a-b))
 }
+*/
 
 //Given the isometric circles (in order) and the vertices (so that circles[i] intersect circles[i+1] is vertices[i]), returns the area of the convex hyperbolic polygon. If one of the sides is oo (an entry of circles is 0), the answer will be oo. If there are n vertices with angles a1,...,an, then the area is is (n-2)Pi-sum(ai)
 static GEN
@@ -1284,7 +937,7 @@ edgepairing(GEN U, GEN tol, int rboth, long prec)
 }
 
 //Computes the isometric circle for g, returning [g, image in PSU(1, 1), circle]. Must pass in mats (psltopsu_transmats(p)), and a method that translates g to an element of PSL(2, R).
-GEN
+static GEN
 isometriccircle_mats(GEN g, GEN mats, GEN data, GEN (*gamtopsl)(GEN, GEN, long), GEN tol, long prec)
 {
   pari_sp top=avma;
@@ -1326,7 +979,7 @@ isometriccircle_psu(GEN g, GEN tol, long prec)
 }
 
 //Returns the normalized basis of G. Follows Algorithm 4.7 of Voight. Can pass in Ubase as a normalized boundary to append to, or Ubase=0 means we just start with G.
-GEN
+static GEN
 normalizedbasis(GEN G, GEN Ubase, GEN mats, GEN gamid, GEN data, GEN (*gamtopsl)(GEN, GEN, long), GEN (*eltmul)(GEN, GEN, GEN), GEN (*eltinv)(GEN, GEN), int (*istriv)(GEN, GEN), GEN tol, long prec)
 {
   pari_sp top=avma, mid;
@@ -1977,72 +1630,6 @@ normalizedboundary(GEN G, GEN mats, GEN id, GEN data, GEN (*gamtopsl)(GEN, GEN, 
   return gerepileupto(top, normalizedboundary_givencircles(Gnew, mats, id, tol, prec));
 }
 
-//This returns [v, vecsmall(ind)], where the first side of U that c intersects has index ind, and the point of intersection is v. If start=1, we are searching near the start point of c, else we seach near the end point of c (c is either an arc or a segment with start/end points on the unit circle. If we intersect an oo side, returns [v, vecsmall(-1)] instead.
-static GEN
-normalizedboundary_sideint(GEN U, GEN c, int start, GEN tol, long prec)
-{
-  pari_sp top=avma;
-  GEN v, inter, d1, d2;
-  long ind;
-  if(gequal1(gel(c, 8))){//Line segment; the index found from normalizedboundary_outside is correct guarenteed.
-    if(start==1) v=gel(c, 3);
-    else v=gel(c, 4);
-    ind=normalizedboundary_outside(U, v, tol, prec);//This is the index
-    if(ind==-1) return gerepilecopy(top, mkvec2(v, mkvecsmall(-1)));//Infinite side
-    inter=arcseg_int(gmael(U, 2, ind), c, tol, prec);
-    if(lg(inter)==2) v=gel(inter, 1);//1 intersection point, the most common
-    else if(lg(inter)==3){
-      d1=gabs(gsub(gel(inter, 1), v), prec);
-      d2=gabs(gsub(gel(inter, 2), v), prec);
-      if(gcmp(d1, d2)<0) v=gel(inter, 1);//Finding which intersection is closer to v. Tolerance not required.
-      else v=gel(inter, 2);
-    }
-    else pari_err_TYPE("Should have been intersections, but there were none", inter);//This should never happen, but here in case.
-    return gerepilecopy(top, mkvec2(v, mkvecsmall(ind)));
-  }
-  GEN v2;//The other point
-  if(start==1){
-    if(gequalm1(gel(c, 7))){v=gel(c, 4);v2=gel(c, 3);}//If directed backwards, need the terminal point as the start
-    else{v=gel(c, 3);v2=gel(c, 4);}//If undirected or directed forwards, the initial point is the start
-  }
-  else{
-    if(gequalm1(gel(c, 7))){v=gel(c, 3);v2=gel(c, 4);}//If directed backwards, need the initial point.
-    else{v=gel(c, 4);v2=gel(c, 3);}//Undirected/forwards, the terminal point is the start.
-  }
-  ind=normalizedboundary_outside(U, v, tol, prec);
-  long lU=lg(gel(U, 1));//This is the index
-  if(ind==-1) return gerepilecopy(top, mkvec2(v, mkvecsmall(-1)));//Infinite side
-  //Circle arc (which should be the much more common case).
-  GEN vang, ang, pi=mppi(prec);//Base angle+Pi
-  int where, ind2;
-  for(;;){//We intersect, see if it is on the sement or left or right of it. If left go to next index, if right go to previous
-    inter=arc_int(gmael(U, 2, ind), c, tol, prec);
-    if(lg(inter)==2) v=gel(inter, 1);//Only 1 intersection point, the most common case
-    else if(lg(inter)==3){//Two intersection points
-      d1=gabs(gsub(gel(inter, 1), v), prec);
-      d2=gabs(gsub(gel(inter, 1), v2), prec);
-      if(gcmp(d1, d2)<0) v=gel(inter, 1);//Intersection[1] is closer to v than v2, so this is right.
-      else v=gel(inter, 2);
-    }
-    else pari_err_TYPE("Should have been intersections, but there were none", inter);//This should never happen, but here in case.
-    vang=garg(v, prec);//Angle to v
-    ang=anglediff(gmael(U, 4, ind), vang, tol, prec);//Angle to the vertex from v.
-    where=tolcmp(ang, pi, tol, prec);
-    if(where==1){//Left of the vertex, continue
-      ind++;
-      if(ind==lU) ind=1;
-      continue;
-    }
-    if(ind==1) ind2=lU-1;
-    else ind2=ind-1;
-    ang=anglediff(vang, gmael(U, 4, ind2), tol, prec);//Angle to v with reference to vertex 2
-    where=tolcmp(pi, ang, tol, prec);//No need for cases this time
-    if(where>=0) break;//Correct side!
-    ind=ind2;//We must go backwards to the side ind2
-  }
-  return gerepilecopy(top, mkvec2(v, mkvecsmall(ind)));
-}
-
 //Returns -1 if z is in the interior of the normalized boundary or on the edge, and ind if in the exterior (i.e. between the boundary and the unit circle), where ind is the index of the side it is on (projecting from the origin to z). Does not behave well if z is a vertex of U that is on the unit disc.
 static long
 normalizedboundary_outside(GEN U, GEN z, GEN tol, long prec)
@@ -2065,17 +1652,8 @@ normalizedboundary_outside(GEN U, GEN z, GEN tol, long prec)
 
 //We need to transfer from the upper half plane to the unit disc. The following 4 methods help accomplish this. In general, we compute m1 and m2 such that g in PSL(2, R) -> m1*g*m2 in PSU(1, 1)/. We also store the point p.
 
-//Given g in PSL(2, R) and p in the upper half plane, this returns the image of g in PSU(1, 1) via phi(z)=(z-p)/(z-conj(p)).
-GEN
-psltopsu(GEN g, GEN p)
-{
-  pari_sp top=avma;
-  GEN M=psltopsu_transmats(p);
-  return gerepileupto(top, psltopsu_mats(g, M));
-}
-
 //Given g in PSL(2, R), M=[m1, m2, p] with m1=1/(p-conj(p))[1,-p;1,-conj(p)], m2=[conj(p), -p;1, -1], this returns m1*g*m2.
-GEN
+static GEN
 psltopsu_mats(GEN g, GEN M)
 {
   pari_sp top=avma;
@@ -2083,7 +1661,7 @@ psltopsu_mats(GEN g, GEN M)
 }
 
 //Returns [m1, m2, p]: matrices so that if g is in PSL(2, R), then the image of g in PSU(1, 1) corresponding to phi(z)=(z-p)/(z-conj(p)) is m1*g*m2.
-GEN
+static GEN
 psltopsu_transmats(GEN p)
 {
   pari_sp top=avma;
@@ -2091,41 +1669,6 @@ psltopsu_transmats(GEN p)
   GEN m1=gdiv(mkmat22(gen_1, pneg, gen_1, gneg(pconj)), gsub(p, pconj));//m1=1/(p-conj(p))[1,-p;1,-conj(p)]
   GEN m2=mkmat22(pconj, pneg, gen_1, gen_m1);//m2=[conj(p), -p;1, -1]
   return gerepilecopy(top, mkvec3(m1, m2, p));
-}
-
-//Returns the roots of the hyperbolic matrix M in PSL(2, R) in order.
-static GEN
-psl_roots(GEN M, GEN tol, long prec)
-{
-  pari_sp top = avma;
-  GEN trace=gadd(gcoeff(M, 1, 1), gcoeff(M, 2, 2));
-  int sgn=tolcmp(trace, gen_0, tol, prec);
-  if(sgn==0) pari_err_TYPE("Please enter a hyperbolic matrix", M);//Same fixed point, necessarily elliptic
-  GEN a, b, c;
-  if(sgn==1){//Positive trace, correct order
-    a=gcoeff(M, 2, 1);
-    b=gsub(gcoeff(M, 2, 2), gcoeff(M, 1, 1));
-    c=gneg(gcoeff(M, 1, 2));
-  }
-  else{
-    a=gneg(gcoeff(M, 2, 1));
-    b=gsub(gcoeff(M, 1, 1), gcoeff(M, 2, 2));
-    c=gcoeff(M, 1, 2);
-  }//[a',b';c',d'] -> c'x^2+(d'-a')x-b'=0, but for the roots to be in proper order, we need the trace to be positive.
-  if(toleq0(a, tol, prec)){//a=0, roots are oo and -c/b (b!=0 else M=[+/-1, x;0;+/-1]), not hyperbolic.
-    GEN rnum=gneg(c);
-    int bsgn=tolcmp(b, gen_0, tol, prec);
-    if(bsgn==1) return gerepilecopy(top, mkvec2(gdiv(rnum, b), mkoo()));//b>0, first root is finite
-    else if(bsgn==-1) return gerepilecopy(top, mkvec2(mkoo(), gdiv(rnum, b)));//b<0, first root is oo
-    pari_err_TYPE("Please enter a hyperbolic matrix", M);
-  }
-  //Now both roots are finite.
-  GEN twoa=gmulsg(2, a);//2a
-  GEN rtD=gsqrt(gsub(gsqr(b), gmulsg(2, gmul(twoa, c))), prec);//b^2-4ac
-  GEN mb=gneg(b);
-  GEN r1num=gadd(mb, rtD);//first root is (-b+sqrt(D))/2a
-  GEN r2num=gsub(mb, rtD);//Second root is (-b-sqrt(D))/2a
-  return gerepilecopy(top, mkvec2(gdiv(r1num, twoa), gdiv(r2num, twoa)));
 }
 
 //Reduces g with respect to z as in reduceelt_givenpsu, but does so much more efficiently using the normalized boundary provided.
@@ -2157,6 +1700,7 @@ reduceelt_givennormbound(GEN U, GEN g, GEN z, GEN data, GEN (*gamtopsl)(GEN, GEN
 }
 
 //Reduces z to the interior of U (Almost identical to reduceelt_givennormbound). Returns [g, z'], where g is the transition element and z' is the new point.
+/* TODO install
 GEN
 reducepoint(GEN U, GEN z, GEN gamid, GEN data, GEN (*gamtopsl)(GEN, GEN, long), GEN (*eltmul)(GEN, GEN, GEN), GEN tol, long prec)
 {
@@ -2175,61 +1719,7 @@ reducepoint(GEN U, GEN z, GEN gamid, GEN data, GEN (*gamtopsl)(GEN, GEN, long), 
   }
   return gerepilecopy(top, mkvec2(g, z));
 }
-
-//Returns the root geodesic in the unit disc corresponding to M in PSL(2, R) and p the reference point to mapping the upper half plane to the unit disc (mats=[m1, m2, p]=output of psltopsu_transmats, with m1 being the mapping).
-GEN
-rootgeodesic_ud(GEN M, GEN mats, GEN tol, long prec)
-{
-  pari_sp top=avma;
-  GEN geod=rootgeodesic_uhp(M, tol, prec);
-  return gerepileupto(top, mobius(gel(mats, 1), geod, tol, prec));
-}
-
-//Returns the upper half plane root geodesic of the hyperbolic element M in PSL(2, R)
-GEN
-rootgeodesic_uhp(GEN M, GEN tol, long prec)
-{
-  pari_sp top=avma;
-  GEN rts=psl_roots(M, tol, prec), arc;
-  if(typ(gel(rts, 1))==t_INFINITY){//First root infinite; we have a vertical segment from rts[2] to oo
-    arc=cgetg(ARCLEN, t_VEC);
-    gel(arc, 1)=mkoo();
-    gel(arc, 2)=gcopy(gel(rts, 2));
-    gel(arc, 3)=gcopy(gel(rts, 2));//Starts at finite (second) root
-    gel(arc, 4)=mkoo();//Ends at oo
-    gel(arc, 5)=gen_0;
-    gel(arc, 6)=gen_1;//Vertically up
-    gel(arc, 7)=gen_0;//No dir since endpt is oo
-    gel(arc, 8)=gen_1;//Segment
-    return gerepileupto(top, arc);
-  }
-  else if(typ(gel(rts, 2))==t_INFINITY){//Second root infinite; we have a vertical segment fr
-    arc=cgetg(ARCLEN, t_VEC);
-    gel(arc, 1)=mkoo();
-    gel(arc, 2)=gcopy(gel(rts, 1));
-    gel(arc, 3)=mkoo();//Starts at oo
-    gel(arc, 4)=gcopy(gel(rts, 1));//Ends at finite (second) root
-    gel(arc, 5)=gen_0;
-    gel(arc, 6)=gen_m1;//Vertically down
-    gel(arc, 7)=gen_0;//No dir since endpt is oo
-    gel(arc, 8)=gen_1;//Segment
-    return gerepileupto(top, arc);
-  }
-  //Now both roots are finite, so we have a nice circle.
-  GEN centre=gdivgs(gadd(gel(rts, 1), gel(rts, 2)), 2);
-  int firstbigger=gcmp(gel(rts, 1), gel(rts, 2));//=1 if the first root is bigger, and -1 if not (no tolerance needed).
-  if(firstbigger==1){
-    GEN radius=gsub(gel(rts, 1), centre);
-    GEN c=mkvec3(centre, radius, gen_0);//The full circle
-    arc=arc_init(c, gel(rts, 1), gel(rts, 2), -1, prec);//Arc points from second to first root.
-  }
-  else{
-    GEN radius=gabs(gsub(gel(rts, 2), centre), prec);
-    GEN c=mkvec3(centre, radius, gen_0);//The full circle
-    arc=arc_init(c, gel(rts, 2), gel(rts, 1), 1, prec);//Arc points from second to first root.
-  }
-  return gerepileupto(top, arc);
-}
+*/
 
 
 
@@ -2275,7 +1765,7 @@ minimalcycles(GEN pair)
 }
 
 //Returns [cycles, types], where cycles[i] has type types[i]. Type 0=parabolic, 1=accidental, m>=2=elliptic of order m. It is returned with the types sorted, i.e. parabolic cycles first, then accidental, then elliptic.
-GEN
+static GEN
 minimalcycles_bytype(GEN U, GEN gamid, GEN data, GEN (*eltmul)(GEN, GEN, GEN), GEN (*elttrace)(GEN, GEN), int (*istriv)(GEN, GEN))
 {
   pari_sp top=avma;
@@ -2307,7 +1797,7 @@ minimalcycles_bytype(GEN U, GEN gamid, GEN data, GEN (*eltmul)(GEN, GEN, GEN), G
 }
 
 //Returns the vecsmall of indices of the infinite sides of U.
-GEN
+static GEN
 normalizedboundary_oosides(GEN U)
 {
   long n=lg(gel(U, 1));
@@ -2317,7 +1807,7 @@ normalizedboundary_oosides(GEN U)
 }
 
 //Returns the group presentation of the fundamental domain U. The return is a vector V, where the V[1] is the list of generators (a subset of U[1]). V[2] is the vector of relations. Finally the V[3] is a vector whose ith entry is the representation of the word U[1][i] in terms of V[1]. Each term in V[2] and V[3] is formatted as [i1, i2, ..., ir], which corresponds to g_{|i1|}^(sign(i1))*...*g_{|ir|}^sign(ir). Thus, one of the generators is given the entry [ind], and its inverse is given [-ind].
-GEN
+static GEN
 presentation(GEN U, GEN gamid, GEN data, GEN (*eltmul)(GEN, GEN, GEN), GEN (*elttrace)(GEN, GEN), int (*istriv)(GEN, GEN))
 {
   pari_sp top=avma;
@@ -2556,67 +2046,9 @@ static GEN word_substitute(GEN word, long ind, GEN repl, GEN invrepl){
   return gerepileupto(top, word_collapse(newword));//Collapse the finalword.
 }
 
-//Finds the image of the root geodesic of g in the fundamental domain specified by U.
-GEN
-rootgeodesic_fd(GEN U, GEN g, GEN gamid, GEN data, GEN (*gamtopsl)(GEN, GEN, long), GEN (*eltmul)(GEN, GEN, GEN), GEN (*eltinv)(GEN, GEN), GEN tol, long prec)
-{
-  pari_sp top=avma;
-  GEN gpsl=gamtopsl(data, g, prec), mats=gel(U, 8);//The image in PSL
-  GEN geod=rootgeodesic_ud(gpsl, mats, tol, prec);
-  GEN z;
-  if(gequal0(gel(geod, 8))) z=arc_midpoint(geod, gel(geod, 3), gel(geod, 4), tol, prec);//First move the midpoint to the fundamental domain;
-  else z=gdivgs(gadd(gel(geod, 3), gel(geod, 4)), 2);//When geod is a line segment, do this instead (Q ram at 11, 13 and g=[11/2, 3/2, 0, 0] e.g.)
-  GEN red=reducepoint(U, z, gamid, data, gamtopsl, eltmul, tol, prec);
-  g=eltmul(data, eltmul(data, gel(red, 1), g), eltinv(data, gel(red, 1)));//Conjugating g by gel(red, 1);
-  gpsl=gamtopsl(data, g, prec);//The image in PSL of the new g
-  geod=rootgeodesic_ud(gpsl, mats, tol, prec);//The new geodesic, which necessarily goes through z, and hence the interior.
-  //Now we need to find the start vertex, and run along.
-  GEN vbaseinfo=normalizedboundary_sideint(U, geod, 1, tol, prec);//Find the vertex nearest the start of the geodesic.
-  GEN vbase=gel(vbaseinfo, 1);
-  GEN vstart=vbase, vend, startcentre=gel(geod, 1), starttype=gel(geod, 8);
-  
-  long Gsind=0, Gslen=6;
-  GEN Gs=cgetg(Gslen+1, t_VEC);//Tracking the g's corresponding to the arcs
-  long circsind=0, circslen=6;
-  GEN circs=cgetg(circslen+1, t_VEC);//Tracking the circle arcs.
-  long sidesind=0, sideslen=6;
-  GEN sides=cgetg(sideslen+1, t_VECSMALL);//Tracking the sides hit.
-  long othersidesind=0, othersideslen=6;
-  GEN othersides=cgetg(othersideslen+1, t_VECSMALL);//Tracking the sides we are leaving from.
-  
-  othersides=vecsmalllist_append(othersides, &othersidesind, &othersideslen, gel(vbaseinfo, 2)[1]);
-  for(;;){
-    vend=normalizedboundary_sideint(U, geod, 0, tol, prec);
-    Gs=veclist_append(Gs, &Gsind, &Gslen, g);//Put g in our list.
-    if(gequal0(gel(geod, 8))){//Arc
-      if(gequalm1(gel(geod, 7))) circs=veclist_append(circs, &circsind, &circslen, arc_init(geod, gel(vend, 1), vstart, -1, prec));//geod travelling backwards
-      else circs=veclist_append(circs, &circsind, &circslen, arc_init(geod, vstart, gel(vend, 1), 1, prec));//geod travelling normally
-    }
-    else{//Segment
-      gel(geod, 3)=vstart;//Start
-      gel(geod, 4)=gel(vend, 1);//End
-      circs=veclist_append(circs, &circsind, &circslen, geod);
-    }
-    sides=vecsmalllist_append(sides, &sidesind, &sideslen, gel(vend, 2)[1]);//Adding the side hit.
-    vstart=mat_eval(gmael(U, 5, gel(vend, 2)[1]), gel(vend, 1));//The new start vertex
-    g=eltmul(data, eltmul(data, gmael(U, 1, gel(vend, 2)[1]), g), eltinv(data, gmael(U, 1, gel(vend, 2)[1])));//Conjugating g by the side hit
-    gpsl=gamtopsl(data, g, prec);//The image in PSL of the new g
-    geod=rootgeodesic_ud(gpsl, mats, tol, prec);//The new geodesic
-    if(toleq(vbase, vstart, tol, prec)){
-      if(gequal(starttype, gel(geod, 8)) && toleq(startcentre, gel(geod, 1), tol, prec)) break;//Done! We need this second check since an embedding CAN have a self-intersection on the boundary (e.g. [Q, order]=qa_init_2primes(2, 3), p=I/2, g=[3674890, -1623699, 463914, -1391742]). This is sufficient because the two arcs/segments share a point AND the centre/slope => unique.
-    }
-    othersides=vecsmalllist_append(othersides, &othersidesind, &othersideslen, gel(U, 7)[gel(vend, 2)[1]]);//Hit it with the side pairing.
-  }
-  GEN ret=cgetg(5, t_VEC);
-  gel(ret, 1)=vec_shorten(Gs, Gsind);
-  gel(ret, 2)=vec_shorten(circs, circsind);
-  gel(ret, 3)=vecsmall_shorten(sides, sidesind);
-  gel(ret, 4)=vecsmall_shorten(othersides, sidesind);
-  return gerepilecopy(top, ret);
-}
-
 //Computes the signature of the fundamental domain U. The return in [g, V, s], where g is the genus, V=[m1,m2,...,mt] (vecsmall) are the orders of the elliptic cycles (all >=2), and s is the number of parabolic cycles. The signature is normally written as (g;m1,m2,...,mt;s).
-GEN
+/* TODO uncomment when algdomsignature is installed
+static GEN
 signature(GEN U, GEN gamid, GEN data, GEN (*eltmul)(GEN, GEN, GEN), GEN (*elttrace)(GEN, GEN), int (*istriv)(GEN, GEN))
 {
   pari_sp top=avma;
@@ -2644,9 +2076,10 @@ signature(GEN U, GEN gamid, GEN data, GEN (*eltmul)(GEN, GEN, GEN), GEN (*elttra
   gel(rvec, 3)=stoi(s);
   return gerepileupto(top, rvec);
 }
+*/
 
 //Writes g as a word in terms of the presentation.
-GEN
+static GEN
 word(GEN P, GEN U, GEN g, GEN data, GEN (*gamtopsl)(GEN, GEN, long), GEN (*eltmul)(GEN, GEN, GEN), GEN (*eltinv)(GEN, GEN), int (*istriv)(GEN, GEN), GEN tol, long prec)
 {
   pari_sp top=avma;
@@ -2698,25 +2131,6 @@ gcmp_strict(void *data, GEN x, GEN y)
   int c=gcmp(x, y);
   if(c==0) c=-1;
   return c;
-}
-
-//Returns 0 if c is a circle, 1 if c is a line, 2 if c is a circle arc, 3 if c is line segment, and -1 if none of the above
-static int
-geom_check(GEN c)
-{
-  if(typ(c)!=t_VEC) return -1;
-  int len=lg(c);
-  if(len==CIRCLEN){//Circle or line
-    if(gequal0(gel(c, 3))) return 0;//Circle
-    if(gequal1(gel(c, 3))) return 1;//Line
-    return -1;//Neither
-  }
-  else if(len==ARCLEN){
-    if(gequal0(gel(c, 8))) return 2;//Circle arc
-    if(gequal1(gel(c, 8))) return 3;//Line segment
-    return -1;//Neither
-  }
-  return -1;//Not a circle/line
 }
 
 //Returns the default tolerance given the precision. This may need to be updated to check for 32/64 bit systems? Not sure. TODO check
@@ -2807,6 +2221,7 @@ algd(GEN A, GEN a)
 }
 
 //Returns -1 if g is  elliptic, 0 if g is parabolic, and 1 if g is hyperbolic. Assumes g has reduced norm 1, but does not check this.
+/* TODO install
 int
 algelttype(GEN A, GEN g){
   pari_sp top=avma;
@@ -2823,9 +2238,11 @@ algelttype(GEN A, GEN g){
   if(gcmp(greal, gen_2)<0 && gcmp(greal, gen_m2)>0) return gc_int(top, -1);//Elliptic. No need for tolerance here, will not equal 2 unless exactly.
   return gc_int(top, 1);//Hyperbolic
 }
+*/
 
 //Given a supposed order O, this returns 1 if it is indeed an order. O is input as a Z-matrix, i.e. as a suborder of the given maximal order.
-int
+/* TODO move to algebras.c
+static int
 algisorder(GEN A, GEN O){
   pari_sp top=avma;
   GEN Oinv=QM_inv(O);
@@ -2838,10 +2255,11 @@ algisorder(GEN A, GEN O){
   }
   return gc_int(top, 1);
 }
+*/
 
 //Returns the same quaternion algebra, just with more precision. Assumes it currently has prec precision, then adds increment to the precision (or 1 if increment<0. We allow 0 for the purposes of testing).
-GEN
-algmoreprec(GEN A, long increment, long prec)
+static GEN
+algmoreprec(GEN A, long increment, long prec) //TODO rewrite -> algnewprec, using nfnewprec
 {/* TODO When alg_hilbert is updated to allow for denominators, this method can be simplified. */
   pari_sp top=avma;
   if(increment<0) increment=1;
@@ -2898,8 +2316,8 @@ algmulvec(GEN A, GEN G, GEN L)
 }
 
 //Returns the norm to Q of the discriminant of A
-GEN
-algnormdisc(GEN A)
+static GEN
+algnormdisc(GEN A) //TODO include in algdisc
 {
   pari_sp top=avma;
   GEN nf=alg_get_center(A);//Field
@@ -2910,8 +2328,8 @@ algnormdisc(GEN A)
 }
 
 //Given an order O in A, returns the discriminant of the order, which is disc(algebra)*level
-GEN
-algorderdisc(GEN A, GEN O, int reduced, int factored)
+static GEN
+algorderdisc(GEN A, GEN O, int reduced, int factored) //TODO include in algdisc
 {
   pari_sp top=avma;
   GEN F=alg_get_center(A);//The centre
@@ -2941,8 +2359,8 @@ algorderdisc(GEN A, GEN O, int reduced, int factored)
 }
 
 //Returns the level of the order O.
-GEN
-algorderlevel(GEN A, GEN O, int factored)
+static GEN
+algorderlevel(GEN A, GEN O, int factored) //TODO more general version, move to algebras.c
 {
   pari_sp top=avma;
   GEN F=alg_get_center(A);
@@ -2993,16 +2411,6 @@ voidalgmul(void *A, GEN x, GEN y){return algmul(*((GEN*)A), x, y);}
 
 
 
-//Returns the absolute reduced norm with respect to z1 and z2, i.e. the quadratic from Q_{z_1, z_2}(g) for g in the algebra. If the output is q, then g (written in basis form) has value g~*q*g.
-GEN
-algabsrednorm(GEN A, GEN p, GEN z1, GEN z2, long prec)
-{
-  pari_sp top=avma;
-  GEN Q=qalg_fdominitialize(A, NULL, prec);
-  GEN mats=psltopsu_transmats(p);
-  return gerepileupto(top, qalg_absrednormqf(Q, mats, z1, z2, gen_0, prec));
-}
-
 //Initializes and checks the inputs, and computes the fundamental domain. Can supply constants as 0 or [p, C, R, passes, type]. Any entry that is 0 is auto-set. To use the maximal order in A, pass O as NULL; else pass as a Z-basis of the order.
 GEN
 algfdom(GEN A, GEN O, int dispprogress, GEN constants, long prec)
@@ -3044,27 +2452,6 @@ algfdomarea(GEN A, GEN O, int lessprec, long prec)
   return gerepileupto(top, qalg_fdomarea(Q, lp, prec));
 }
 
-//Generate the optimal C value
-GEN
-algfdom_bestC(GEN A, GEN O, long prec)
-{
-  pari_sp top=avma;
-  GEN Q;
-  if(O) Q=qalg_fdominitialize(A, O, prec);
-  else Q=qalg_fdominitialize(A, NULL, prec);
-  return gerepileupto(top, qalg_fdombestC(Q, prec));
-}
-
-//Returns the minimal cycles in the fundamental domain U of the algebra A.
-GEN
-algfdomminimalcycles(GEN U, long prec)
-{
-  GEN Q=algfdom_get_qalg(U);
-  GEN A=qalg_get_alg(Q);
-  GEN id=gel(alg_get_basis(A), 1);//The identity
-  return minimalcycles_bytype(U, id, Q, &qalg_fdommul, &qalg_fdomtrace, &qalg_istriv);//No garbage, all pointers
-}
-
 //Returns the presentation of the algebra A, obtained from the fundamental domain U.
 GEN
 algfdompresentation(GEN U, long prec)
@@ -3076,6 +2463,7 @@ algfdompresentation(GEN U, long prec)
 }
 
 //Reduces the norm 1 element g with respect to the normalized boundary U and the point z (default z=0)
+/* TODO install
 GEN
 algfdomreduce(GEN g, GEN U, GEN z, long prec)
 {
@@ -3083,19 +2471,10 @@ algfdomreduce(GEN g, GEN U, GEN z, long prec)
   GEN tol=qalg_get_tol(Q);
   return reduceelt_givennormbound(U, g, z, Q, &qalg_fdomm2rembed, &qalg_fdommul, &qalg_fdominv, tol, prec);
 }
-
-//Returns the root geodesic of g translated to the fundamental domain U. Output is [elements, arcs, vecsmall of sides hit, vecsmall of sides left from].
-GEN
-algfdomrootgeodesic(GEN g, GEN U, long prec)
-{
-  GEN Q=algfdom_get_qalg(U);
-  GEN tol=qalg_get_tol(Q);
-  GEN A=qalg_get_alg(Q);
-  GEN id=gel(alg_get_basis(A), 1);//The identity
-  return rootgeodesic_fd(U, g, id, Q, &qalg_fdomm2rembed, &qalg_fdommul, &qalg_fdominv, tol, prec);//No garbage, all above methods are shallow
-}
+*/
 
 //Returns the signature of the quaternion algebra A with fundamental domain U.
+/* TODO install
 GEN
 algfdomsignature(GEN U, long prec)
 {
@@ -3104,6 +2483,7 @@ algfdomsignature(GEN U, long prec)
   GEN id=gel(alg_get_basis(A), 1);//The identity
   return signature(U, id, Q, &qalg_fdommul, &qalg_fdomtrace, &qalg_istriv);//No garbage, all pointers
 }
+*/
 
 //Writes g as a word in the presentation P.
 GEN
@@ -3112,82 +2492,6 @@ algfdomword(GEN g, GEN P, GEN U, long prec){
   GEN tol=qalg_get_tol(Q);
   return word(P, U, g, Q, &qalg_fdomm2rembed, &qalg_fdommul, &qalg_fdominv, &qalg_istriv, tol, prec);
 }
-
-//Returns the normalized basis of the set of elements G
-GEN
-algnormalizedbasis(GEN A, GEN O, GEN G, GEN p, long prec)
-{
-  pari_sp top=avma;
-  GEN mats=psltopsu_transmats(p);//Transition matrices
-  GEN Q, id=gel(alg_get_basis(A), 1);//The identity
-  if(!O) Q=qalg_fdominitialize(A, NULL, prec);//Maximal order in A
-  else Q=qalg_fdominitialize(A, O, prec);//Supplied Eichler order
-  GEN tol=qalg_get_tol(Q);
-  return gerepileupto(top, normalizedbasis(G, gen_0, mats, id, Q, &qalg_fdomm2rembed, &qalg_fdommul, &qalg_fdominv, &qalg_istriv, tol, prec));
-}
-
-//Returns the normalized boundary of the set of elements G
-GEN
-algnormalizedboundary(GEN A, GEN O, GEN G, GEN p, long prec)
-{
-  pari_sp top=avma;
-  GEN mats=psltopsu_transmats(p);//Transition matrices
-  GEN Q, id=gel(alg_get_basis(A), 1);//The identity
-  if(!O) Q=qalg_fdominitialize(A, NULL, prec);//Maximal order in A
-  else Q=qalg_fdominitialize(A, O, prec);//Supplied Eichler order
-  GEN tol=qalg_get_tol(Q);
-  GEN nbound=normalizedboundary(G, mats, id, Q, &qalg_fdomm2rembed, tol, prec);
-  if(!nbound) pari_err_PREC("Not enough precision; please increase it and re-run");
-  return gerepileupto(top, nbound);//It worked!
-}
-
-//Returns small norm 1 elements (Q_{z1,z2}(x)<=C) of the order O
-GEN
-algsmallnorm1elts(GEN A, GEN O, GEN p, GEN C, GEN z1, GEN z2, int type, long prec)
-{
-  pari_sp top=avma;
-  GEN Q;
-  if(!O) Q=qalg_fdominitialize(A, NULL, prec);//Maximal order in A
-  else Q=qalg_fdominitialize(A, O, prec);//Supplied Eichler order
-  GEN nf=alg_get_center(A);
-  long nfdeg=nf_get_degree(nf), fourn=4*nfdeg;
-  GEN nformpart=qalg_normform(Q);
-  GEN nfdecomp, nform;//nfdecomp used if type=1, nform if type=2
-  if(type==1 || (type==0 && nfdeg>=2)){//qfminim
-    type=1;//Setting in case type=0
-    nfdecomp=mat_nfcholesky(nf, nformpart);
-  }
-  else{//type=2 or type=0 and nfdeg=1, i.e. nf=Q. condition
-    type=2;//Setting in case type=0
-    nform=gcopy(nformpart);
-  }
-  for(long i=1;i<=fourn;i++){
-    for(long j=1;j<=fourn;j++){
-      gcoeff(nformpart, i, j)=nftrace(nf, gcoeff(nformpart, i, j));//Taking the trace to Q
-    }
-  }//Tr_{nf/Q}(nrd(elt));
-  if(type==1){
-    GEN result=qalg_smallnorm1elts_qfminim(Q, p, C, z1, z2, 0, nfdecomp, nformpart, prec);
-    if(result) return gerepileupto(top, result);//Non-null
-    pari_warn(warner, "Precision too low. Please increase the precision and try again");
-    return gc_const(top, gen_0);
-  }
-  return gerepileupto(top, qalg_smallnorm1elts_condition(Q, p, C, z1, z2, 0, nform, nformpart, prec)); 
-}
-
-
-
-//FUNDAMENTAL DOMAIN RETRIEVAL METHODS
-
-
-
-//Returns the algebra of the fundamental domain
-GEN
-algfdomalg(GEN U){pari_sp top=avma;return gerepilecopy(top, algfdom_get_alg(U));}
-
-//Returns the order of the fundamental domain
-GEN
-algfdomorder(GEN U){pari_sp top=avma;return gerepilecopy(top, algfdom_get_order(U));}
 
 
 
@@ -3302,7 +2606,7 @@ qalg_fdom(GEN Q, GEN p, int dispprogress, GEN C, GEN R, GEN passes, int type, lo
 
 
 //If A is an algebra over nf, let decomp be the Cholesky decomposition of the norm form. This returns the norm of x given the decomposition (this is ~10x faster than algnorm).
-GEN
+static GEN
 algnorm_chol(GEN nf, GEN decomp, GEN x)
 {
   pari_sp top=avma;
@@ -3334,7 +2638,7 @@ algsplitoo(GEN A)
 }
 
 //Returns the qf absrednorm as a matrix. If order has basis v1, ..., vn, then this is absrednorm_{z1, z2}(e1*v1+...+en*vn), defined in the Enumeration section of my paper. This is the combination of the Definition on page 478 of Voight, as well as Page's definition for Kleinian groups. It satisfies Q_{z1, z2}(g)=cosh(d(gz1, z2))+n-1 if g has norm 1 in the order. Thus, this allows us to see if z_1 and z_2 are "close". on the quotient.
-GEN
+static GEN
 qalg_absrednormqf(GEN Q, GEN mats, GEN z1, GEN z2, GEN normformpart, long prec)
 {
   pari_sp top=avma;
