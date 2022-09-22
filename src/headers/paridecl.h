@@ -6710,3 +6710,5 @@ GEN ZqXnM_eqn(GEN A, GEN T, GEN pe, GEN p, long e);
 GEN tFnsEvalAt(GEN Fns, GEN Z, GEN vars, GEN T, GEN pe, GEN p, long e, ulong h);
 GEN tPicLift_worker(GEN V0j, ulong shift, GEN uv, GEN AinvB, GEN CAinv, GEN T, GEN pe);
 GEN tPicLiftTors_Chart_worker(GEN randseed, GEN J, GEN l, GEN U, GEN U0, GEN I, GEN KM, ulong h1, ulong h2, GEN c0, ulong P0, GEN P1);
+GEN tPicEval_worker(GEN W, GEN J);
+GEN tTorsSpaceFrob_worker(GEN W1, GEN X1, GEN W2, GEN X2, GEN J);
