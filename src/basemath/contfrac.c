@@ -913,16 +913,20 @@ clostopol(GEN a, long lim1, long lim2)
 }
 
 GEN
-cftopol(GEN ab, long lim1, long lim2)
+cftopol(GEN ab, long t, long lim1, long lim2)
 {
   pari_sp ltop = avma;
   GEN AB;
   long ta = typ(ab), la, i;
-  if (ta == t_CLOSURE) return gerepilecopy(ltop, clostopol(ab, lim1, lim2));
-  if (ta != t_VEC) pari_err_TYPE("cftopol", ab);
-  la = lg(ab); AB = cgetg(la, t_VEC);
-  for (i = 1; i < la; i++) gel(AB, i) = clostopol(gel(ab, i), lim1, lim2);
-  return gerepilecopy(ltop, AB);
+  if (t < 0) t = 0;
+  if (ta == t_CLOSURE) AB = clostopol(ab, lim1, lim2);
+  else
+  {
+    if (ta != t_VEC) pari_err_TYPE("cftopol", ab);
+    la = lg(ab); AB = cgetg(la, t_VEC);
+    for (i = 1; i < la; i++) gel(AB, i) = clostopol(gel(ab, i), lim1, lim2);
+  }
+  return gerepileupto(ltop, gsubst(AB, 0, pol_x(t)));
 }
 
 GEN
@@ -956,6 +960,7 @@ cfDC(GEN gn, GEN ab, GEN RC)
   return gsub(gmul(cc1(RC, gn), gadd(cc1(a, gn1), cc1(RC, gn1))), cc1(b, gn));
 }
 
+#if 0
 GEN
 cfabn(GEN gn, GEN ab, GEN F, GEN RC, GEN DC)
 {
@@ -971,6 +976,15 @@ cfabn(GEN gn, GEN ab, GEN F, GEN RC, GEN DC)
   }
   return gdiv(gmul(cc1(b, gn1), cc1(DC, gn)), cc1(DC, gn1));
 }
+
+static GEN
+endfbloop(GEN ab, GEN RC)
+{
+  GEN DC = strtoclosure("cfDC", 2, ab, RC);
+  if (gequal0(cc1(DC, stoi(3)))) return NULL;
+  return mkvec4(strtoclosure("cfabn", 4, ab, gen_0, RC, DC), strtoclosure("cfabn", 4, ab, gen_1, RC, DC), RC, DC);
+}
+#endif
 
 GEN
 cfabn2(GEN gn, GEN ab, GEN F, GEN RC, GEN DC)
@@ -990,14 +1004,6 @@ cfabn2(GEN gn, GEN ab, GEN F, GEN RC, GEN DC)
 }
 
 static GEN
-endfbloop(GEN ab, GEN RC)
-{
-  GEN DC = strtoclosure("cfDC", 2, ab, RC);
-  if (gequal0(cc1(DC, stoi(3)))) return NULL;
-  return mkvec4(strtoclosure("cfabn", 4, ab, gen_0, RC, DC), strtoclosure("cfabn", 4, ab, gen_1, RC, DC), RC, DC);
-}
-
-static GEN
 endfb2loop(GEN ab, GEN RC)
 {
   GEN DC = strtoclosure("cfDC", 2, ab, RC);
@@ -1007,7 +1013,7 @@ endfb2loop(GEN ab, GEN RC)
 
 /* Bauer-Muir acceleration for case 4 */
 static GEN
-cfb4(GEN ab, GEN TA, GEN TB, GEN RV, long flag, long prec)
+cfb4(GEN ab, GEN TA, GEN TB, GEN RV, long prec)
 {
   GEN a0 = gel(TA, 2), b0 = gel(TB, 2);
   GEN ab0 = gdiv(a0, mysqrt(b0, prec));
@@ -1036,14 +1042,14 @@ cfb4(GEN ab, GEN TA, GEN TB, GEN RV, long flag, long prec)
   R = gmul(gmul(R, mysqrt(b0, prec)), gpowgs(Xn, al + 1));
   if (si < 0) R = gneg(R);
   RC = strtoclosure("cfRC", 3, R, stoi(vn), RV);
-  RES = flag & 1L ? endfbloop(ab, RC) : endfb2loop(ab, RC);
+  RES = endfb2loop(ab, RC);
   if (!RES) pari_err(e_MISC, "no acceleration found in case 4");
   return RES;
 }
 
 /* Bauer-Muir acceleration for case 8 */
 static GEN
-cfb8(GEN ab, GEN TA, GEN TB, GEN RV, long flag, long prec)
+cfb8(GEN ab, GEN TA, GEN TB, GEN RV, long prec)
 {
   GEN a0 = gel(TA, 2), A, B, R, RC, Z, z, RES;
   GEN LR, RR, VR, X = pol_x(0), Xn, P, X1 = gdiv(X, gaddsg(1, X));
@@ -1079,7 +1085,7 @@ cfb8(GEN ab, GEN TA, GEN TB, GEN RV, long flag, long prec)
     }
     R = gmul(gmul(R, gneg(gmul2n(a0, -1))), gpowgs(Xn, al));
     RC = strtoclosure("cfRC", 3, R, stoi(vn), RV);
-    RES = flag & 1L ? endfbloop(ab, RC) : endfb2loop(ab, RC);
+    RES = endfb2loop(ab, RC);
     if (!RES) gel(RR, j) = gen_0;
     else
     {
@@ -1100,10 +1106,10 @@ cfb8(GEN ab, GEN TA, GEN TB, GEN RV, long flag, long prec)
 }
 
 GEN
-cfbauer(GEN ab, GEN RC, long flag, long prec)
+cfbauer(GEN ab, GEN RC, long prec)
 {
   pari_sp ltop = avma;
-  GEN T, RES;
+  GEN T, RES, tmp;
   long num, trc;
   cfcheckweak(ab);
   if (cfisdouble(ab))
@@ -1118,20 +1124,16 @@ cfbauer(GEN ab, GEN RC, long flag, long prec)
     else
     {
       GEN TA = cftypeshort(gel(ab, 1), 0), TB = cftypeshort(gel(ab, 2), 0);
-      RES = num == 4 ? cfb4(ab, TA, TB, RC, flag, prec) : cfb8(ab, TA, TB, RC, flag, prec);
+      RES = num == 4 ? cfb4(ab, TA, TB, RC, prec) : cfb8(ab, TA, TB, RC, prec);
     }
   }
   else
   {
     if (trc != t_CLOSURE) pari_err_TYPE("cfbauer", RC);
-    RES = endfbloop(ab, RC);
+    RES = endfb2loop(ab, RC);
   }
-  if (flag & 2L)
-  {
-    GEN tmp = cfsimplify(mkvec2(gel(RES, 1), gel(RES, 2)), 0);
-    gel(RES, 1) = gel(tmp, 1); gel(RES, 2) = gel(tmp, 2);
-  }
-  if (!(flag & 4L)) RES = gcopy(mkvec2(gel(RES, 1), gel(RES, 2)));
+  tmp = cfsimplify(mkvec2(gel(RES, 1), gel(RES, 2)), 0);
+  gel(RES, 1) = gel(tmp, 1); gel(RES, 2) = gel(tmp, 2);
   return gerepilecopy(ltop, RES);
 }
 
@@ -1520,7 +1522,7 @@ cfsimplify(GEN ab, long lim)
   long i;
   cfcheck(ab); a = gel(ab, 1); b = gel(ab, 2);
   if (!lim) lim = 4;
-  AB = cftopol(ab, lim, 0); A = gel(AB, 1); B = gel(AB, 2);
+  AB = cftopol(ab, 0, lim, 0); A = gel(AB, 1); B = gel(AB, 2);
   if (!gequal0(A) && !gequal0(B))
   {
     long lim0 = lim + 1;
@@ -1943,4 +1945,19 @@ cfconvert(GEN V)
     pari_err(e_MISC, "type 2 error in cfconvert");
   a = vectoclos(A); b = vectoclos(B);
   return gerepilecopy(ltop, mkvec2(a, b));
+}
+
+GEN
+fracdep(GEN C, GEN r, long prec)
+{
+  pari_sp ltop = avma;
+  GEN V = lindep0(mkvec5(mpeuler(prec), gmul(C, r), r, C, gen_1), 0);
+  GEN a, b, c, d, X, N, D;
+  if (!gequal0(gel(V, 1))) { avma = ltop; return gen_0; }
+  a = gel(V, 2); b = gel(V, 3); c = gel(V, 4); d = gel(V, 5);
+  if (gequal0(a) || gequal0(c) || gequal(gmul(a, d), gmul(b, c)))
+  { avma = ltop; return gen_0; }
+  X = pol_x(0); N = gadd(gmul(c, X), d); D = gadd(gmul(a, X), b);
+  if (gsigne(a) < 0) D = gneg(D); else N = gneg(N);
+  return gerepileupto(ltop, gdiv(N, D));
 }

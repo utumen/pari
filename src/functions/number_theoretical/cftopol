@@ -1,18 +1,19 @@
 Function: cftopol
 Section: number_theoretical
 C-Name: cftopol
-Prototype: GD0,L,D0,L,
-Help: cftopol(ab,{lim1=4},{lim2=10}): ab being a closure or a
+Prototype: GDnD0,L,D0,L,
+Help: cftopol(ab,{v},{lim1=4},{lim2=10}): ab being a closure or a
  vector of closures representing polynomials of degree <= lim2 (default 10)
  or rational functions of degree numerator and denominator <= lim2/2
- for n > lim1 (default 4), return these polynomials or rational functions.
+ for n > lim1 (default 4), return these polynomials or rational functions
+ in the variable v.
 Doc: \kbd{a} being a closure or a vector of closures representing polynomials
  of degree \kbd{<=lim2} (default $10$) or rational functions of degree
  numerator and denominator \kbd{<=lim2/2} for \kbd{n>lim1} (default 4), return
- these polynomials or rational functions.
+ these polynomials or rational functions in the variable \kbd{v}.
  \bprog
- ? ab=cffromser(n->n^2,n->n^2);cftopol(ab)
- % = [2*x^2 - 2*x + 1, -x^4]
+ ? ab=cffromser(n->n^2,n->n^2);cftopol(ab,n)
+ % = [2*n^2 - 2*n + 1, -n^4]
  ? ab=cffromser(n->1/(n+1)^2);cftopol(ab)
  % = [(2*x^2 + 2*x + 1)/(x^2 + 2*x + 1), (-x^2 - 2*x - 1)/(x^2 + 4*x + 4)]
  @eprog
