@@ -3125,8 +3125,8 @@ GEN     cfpnqn(GEN ab, GEN gN, long fl, long prec);
 GEN     cflimit(GEN ab, long tail, long mul, long prec);
 GEN     cfhalf(GEN FEDP, GEN sig, long withc, long prec);
 GEN     cfasymp(GEN ab, long code, long mul, long prec);
-GEN     cfbauer(GEN ab, GEN RC, long flag, long prec);
-GEN     cftopol(GEN a, long lim1, long lim2);
+GEN     cfbauer(GEN ab, GEN RC, long prec);
+GEN     cftopol(GEN a, long t, long lim1, long lim2);
 GEN     cffromser(GEN f, GEN g, long precdl);
 GEN     cftoser(GEN V, long t, long N);
 GEN     cftochar(GEN ab, long N);
@@ -3139,6 +3139,7 @@ long    cfisequiv(GEN ab, GEN cd, long N);
 GEN     cfmul(GEN ab, GEN r);
 GEN     cftodouble(GEN ab);
 GEN     cfconvert(GEN V);
+GEN     fracdep(GEN C, GEN r, long prec);
 
 /* default.c */
 enum { d_SILENT = 0, d_ACKNOWLEDGE, d_INITRC, d_RETURN };

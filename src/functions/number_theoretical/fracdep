@@ -1,0 +1,8 @@
+Function: fracdep
+Section: number_theoretical
+C-Name: fracdep
+Prototype: GG
+Help: fracdep(z,r): look whether r is a reasonably simple expression of
+ the form (az+b)/(cz+d), return 0 otherwise.
+Doc: look whether $r=(az+b)/(cz+d)$ for reasonable $(a,b,c,d)$, return $0$
+ otherwise.

@@ -762,7 +762,6 @@ GEN     cfSmpnqnasympvec(GEN gN, GEN ab, GEN S, GEN FEDP, GEN mulprec);
 GEN     cfabser(GEN gn, GEN f, GEN g, GEN F);
 GEN     cfRC(GEN gn, GEN R, GEN grv, GEN RV);
 GEN     cfDC(GEN gn, GEN ab, GEN R);
-GEN     cfabn(GEN gn, GEN ab, GEN F, GEN R, GEN DC);
 GEN     cfabn2(GEN gn, GEN ab, GEN F, GEN R, GEN DC);
 GEN     cfabn3(GEN gn, GEN f, GEN a, GEN F);
 GEN     clossimp(GEN gn, GEN A, GEN VA);
