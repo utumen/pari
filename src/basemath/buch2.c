@@ -3565,6 +3565,32 @@ add_cyclotomic_units(GEN nf, GEN zu, RELCACHE_t *cache, FB_t *F)
 }
 
 static GEN
+nfsimplestunits(GEN nf)
+{
+  GEN P = nf_get_pol(nf);
+  GEN Sp1 = gel(ZX_factor(ZX_Z_sub(P,gen_1)),1);
+  GEN Sm1 = gel(ZX_factor(ZX_Z_add(P,gen_1)),1);
+  setlg(Sp1,lg(Sp1)-1);
+  setlg(Sm1,lg(Sm1)-1);
+  return matalgtobasis(nf, shallowconcat(Sp1,Sm1));
+}
+
+static void
+add_simplest_units(GEN nf, RELCACHE_t *cache, FB_t *F)
+{
+  pari_sp av = avma;
+  GEN L = nfsimplestunits(nf);
+  long i, l = lg(L);
+  if (l > 1)
+  {
+    if (DEBUGLEVEL) err_printf("Found simplest units %Ps\n",L);
+    GEN R = zero_Flv(F->KC);
+    for(i = 1; i < l; i++) add_rel(cache, F, R, F->KC+1, gel(L,i), 0);
+  }
+  set_avma(av);
+}
+
+static GEN
 trim_list(FB_t *F)
 {
   pari_sp av = avma;
@@ -3813,6 +3839,7 @@ START:
   av2 = avma;
   init_rel(&cache, &F, RELSUP + RU-1);
   old_need = need = cache.end - cache.last;
+  add_simplest_units(nf, &cache, &F);
   add_cyclotomic_units(nf, zu, &cache, &F);
   if (DEBUGLEVEL) err_printf("\n");
   cache.end = cache.last + need;
