@@ -1,0 +1,34 @@
+Function: cfapery
+Section: number_theoretical
+C-Name: cfapery
+Prototype: Gp
+Help: cfapery(ab): if possible, returns the continued fraction [A,B]
+ obtained by Apery acceleration of the continued fraction ab.
+Doc: if possible, returns the continued fraction \kbd{[A,B]} obtained
+ by Apery acceleration of the continued fraction \kbd{ab}.
+ \bprog
+ ? ab = cffromser(n->n^3,n->n^3); AB = cfapery(ab);
+ ? cflimit(AB) - zeta(3)
+ % = 0.E-38
+ ? cd = cfdoubletosingle(AB); cftopol(cd)
+ % = [34*x^6 - 51*x^5 + 27*x^4 - 5*x^3, -x^12 - 3*x^11 - 3*x^10 - x^9]
+ ? ef = cfmul(cd, if(n==0, 1, 1/n^3)); cftopol(ef)
+ % = [34*x^3 - 51*x^2 + 27*x - 5, -x^6]
+ ? cftochar(ef)
+ % = "6/(5-1/(117-64/(535-729/(1463-4096/(3105-15625/(5665))))))"
+ /* Apery's continued fraction */
+ @eprog
+
+Function: aperyA
+Section: number_theoretical
+C-Name: aperyA
+Prototype: GGGG
+Help: aperyA(gN,V,v0,tntl): auxiliary
+Doc: auxiliary
+
+Function: aperyB
+Section: number_theoretical
+C-Name: aperyB
+Prototype: GGGG
+Help: aperyB(gN,V,v0,tntl): auxiliary
+Doc: auxiliary

@@ -1994,12 +1994,41 @@ fracdep(GEN C, GEN r, long prec)
   return gerepileupto(ltop, fracdep_i(C, R, 2*prec - 2));
 }
 
+/* Warning: V[3] contains r(n,l-1), V[4] contains d(n,l-1) */
+GEN
+aperyA(GEN gN, GEN V, GEN v0, GEN tntl)
+{
+  GEN a = gel(V, 1), r = gel(V, 3), np1 = gaddsg(1, gN);
+  long tn = tntl[1], tl = tntl[2];
+  GEN R = gadd(a, gsubst(r, tl, gaddsg(1, pol_x(tl))));
+  GEN R0 = gsubst(gsubst(R, tn, np1), tl, gN), R1;
+  if (gequal0(gN))
+  {
+    GEN a0 = cc1(gel(v0, 1), gN);
+    GEN r0 = gsubst(gsubst(r, tn, gen_0), tl, gen_0);
+    return gcopy(mkvec2(a0, gadd(r0, R0)));
+  }
+  R1 = gsubst(gsubst(R, tn, np1), tl, gsubgs(gN, 1));
+  return gcopy(mkvec2(R1, R0));
+}
+
+GEN
+aperyB(GEN gN, GEN V, GEN v0, GEN tntl)
+{
+  GEN b = gel(V, 2), d = gel(V, 4), np1 = gaddsg(1, gN);
+  long tn = tntl[1], tl = tntl[2];
+  GEN dn = gsubst(gsubst(d, tn, np1), tl, np1), bn;
+  if (gequal0(gN)) bn = cc1(gel(v0, 2), gN);
+  else bn = gsubst(gsubst(b, tn, gN), tl, gN);
+  return gcopy(mkvec2(bn, gneg(dn)));
+}
+    
 GEN
 cfapery(GEN ab, long prec)
 {
   pari_sp ltop = avma;
-  GEN P, V, v0, L = pol_x(fetch_user_var("l"));
-  long i;
+  GEN P, V, v0, A, B, tntl, tmp;
+  long i, tn, tl;
   cfcheckweak(ab);
   if (cfisdouble(ab))
     pari_err(e_MISC, "cfapery for double not yet implemented");
@@ -2007,19 +2036,26 @@ cfapery(GEN ab, long prec)
   P = cftopol(ab, 0, 0, 0);
   if (typ(gel(P, 1)) == t_RFRAC || typ(gel(P, 2)) == t_RFRAC)
     pari_err(e_MISC, "cfapery only for polynomials");
-  P = cftopol(cfbauer(ab, NULL, prec), 0, 0, 0);
+  tmp = cfbauer(ab, NULL, prec);
+  if (gequal0(tmp) || gequal0(gel(tmp, 3)))
+  { avma = ltop; return gen_0; } /* Apery not applicable */
+  P = cftopol(tmp, 0, 0, 0);
   if (typ(gel(P, 1)) == t_RFRAC || typ(gel(P, 2)) == t_RFRAC)
   { avma = ltop; return gen_0; } /* Apery not applicable */
+  tn = fetch_user_var("n"); tl = fetch_user_var("l");
   v0 = ab; V = cgetg(9, t_VEC);
   for (i = 1; i <= 8; i++)
   {
     GEN R = cfbauer(ab, NULL, prec);
-    P = cftopol(R, fetch_user_var("n"), 0, 0);
+    P = cftopol(R, tn, 0, 0);
     if (typ(gel(P, 1)) == t_RFRAC || typ(gel(P, 2)) == t_RFRAC)
     { avma = ltop; return gen_0; } /* Apery not applicable */
     gel(V, i) = P;
     ab = mkvec2(gel(R, 1), gel(R, 2));
   }
-  V = gsubst(polint(V, NULL, NULL, NULL), 0, L);
-  return gerepileupto(ltop, V);
+  V = gsubst(polint(V, NULL, NULL, NULL), 0, pol_x(tl));
+  tntl = mkvecsmall2(tn, tl);
+  A = strtoclosure("aperyA", 3, V, v0, tntl);
+  B = strtoclosure("aperyB", 3, V, v0, tntl);
+  return gerepilecopy(ltop, mkvec2(A, B));
 }
