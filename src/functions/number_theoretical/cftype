@@ -36,7 +36,7 @@ Doc: Let \kbd{a} and \kbd{b} be either rational functions in the same
 
  Case 9 was omitted from the book, but not much can be done in that case
  since convergence is too slow.
- 
+
  The types depend only on the asymptotic of $S-p_n/q_n$ and a brief
  description follows, where non-specified parameters mean that they can be
  arbitrary and are given between parentheses:
