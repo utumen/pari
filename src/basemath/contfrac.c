@@ -29,6 +29,13 @@ isreal(GEN z)
   return tz == t_INT || tz == t_FRAC || tz == t_REAL;
 }
 
+static int
+iscmpx(GEN z)
+{
+  long tz = typ(z);
+  return tz == t_INT || tz == t_FRAC || tz == t_REAL || tz == t_COMPLEX;
+}
+
 static long
 issquarepolmodall(GEN x, GEN *pt)
 {
@@ -1218,6 +1225,7 @@ cftochar(GEN ab, long N)
   pari_sp ltop = avma;
   GEN R = strtoGENstr(""), op = strtoGENstr("("), cp = strtoGENstr(")");
   GEN sp = strtoGENstr(" "), a, b, V, an, abnew;
+  GEN ze = strtoGENstr("0"), pl = strtoGENstr("+");
   long n, i, fl, Nkeep, M;
   abnew = cftopre(ab, &M);
   a = gel(abnew, 1); b = gel(abnew, 2);
@@ -1250,18 +1258,20 @@ cftochar(GEN ab, long N)
   for (i = 1; i < lg(R); i++)
   {
     GEN c = gel(R, i);
+    if (i == 1 && gequal(c, ze)) continue;
+    if (i == 2 && gequal(gel(R, 1), ze) && gequal(c, pl)) continue;
     if (!gequal(c, sp)) V = gconcat(V, c);
   }
   return gerepilecopy(ltop, V);
 }
 
 static GEN
-totexstep(GEN an, GEN bn, GEN R, long flsl)
+totexstep(GEN an, GEN bn, GEN R, long* pts, long flsl)
 {
   GEN pl = strtoGENstr("+"), mi = strtoGENstr("-"), cp = strtoGENstr("}{");
   GEN dfrac = strtoGENstr("\\dfrac{");
   long s = mygsigne2(bn);
-  if (s == -1) bn = gneg(bn);
+  *pts = s; if (s == -1) bn = gneg(bn);
   R = gconcat(R, an);
   if (flsl)
   {
@@ -1277,7 +1287,9 @@ cftotex(GEN ab, long N)
   pari_sp ltop = avma;
   GEN R = strtoGENstr(""), cp = strtoGENstr("}");
   GEN sp = strtoGENstr(" "), st = strtoGENstr("*"), a, b, V, an, abnew;
-  long n, i, fl, Nkeep, M;
+  GEN ze = strtoGENstr("0"), pl = strtoGENstr("+");
+  GEN vs = cgetg(10000, t_VECSMALL);
+  long n, i, fl, Nkeep, M, s, ct = 0;
   abnew = cftopre(ab, &M);
   a = gel(abnew, 1); b = gel(abnew, 2);
   if (M >= 0) N = M;
@@ -1287,14 +1299,18 @@ cftotex(GEN ab, long N)
   {
     GEN gn = stoi(n), an, bn;
     if (!fl)
-    { an = mycc1(a, gn); bn = mycc1(b, gn); R = totexstep(an, bn, R, 1); }
+    {
+      an = mycc1(a, gn); bn = mycc1(b, gn);
+      R = totexstep(an, bn, R, &s, 1); ct++; vs[ct] = s;
+    }
     else
     {
       long flsl = 0;
       an = mycc2(a, gn, fl & 1L); bn = mycc2(b, gn, fl & 2L);
-      R = totexstep(gel(an, 1), gel(bn, 1), R, 1);
+      R = totexstep(gel(an, 1), gel(bn, 1), R, &s, 1); ct++; vs[ct] = s;
       if (n < N - 1 || !(Nkeep & 1L)) flsl = 1;
-      R = totexstep(gel(an, 2), gel(bn, 2), R, flsl);
+      R = totexstep(gel(an, 2), gel(bn, 2), R, &s, flsl);
+      if (flsl) { ct++; vs[ct] = s; }
     }
   }
   if (!fl || !(Nkeep & 1L))
@@ -1302,13 +1318,17 @@ cftotex(GEN ab, long N)
     an = fl ? mycc2(a, stoi(N), fl & 1L) : mycc1(a, stoi(N));
     R = gconcat(R, fl ? gel(an, 1) : an);
   }
-  R = concat(R, strtoGENstr("+\\ddots"));
+  setlg(vs, ct+1);
+  if (ct >= 2 && vs[ct - 1] == -1) R = concat(R, strtoGENstr("-\\ddots"));
+  else R = concat(R, strtoGENstr("+\\ddots"));
   for (n = 1; n <= Nkeep; n++) R = gconcat(R, cp);
   R = strsplit(R, NULL);
   V = strtoGENstr("");
   for (i = 1; i < lg(R); i++)
   {
     GEN c = gel(R, i);
+    if (i == 1 && gequal(c, ze)) continue;
+    if (i == 2 && gequal(gel(R, 1), ze) && gequal(c, pl)) continue;
     if (!gequal(c, sp) && !gequal(c, st)) V = gconcat(V, c);
   }
   return gerepilecopy(ltop, V);
@@ -1947,17 +1967,60 @@ cfconvert(GEN V)
   return gerepilecopy(ltop, mkvec2(a, b));
 }
 
+static GEN
+fracdep_i(GEN C, GEN r, long prec)
+{
+  GEN V = lindep0(mkvec5(mpeuler(prec), gmul(C, r), r, C, gen_1), 0);
+  GEN a, b, c, d, X, N, D;
+  if (!gequal0(gel(V, 1))) return gen_0;
+  a = gel(V, 2); b = gel(V, 3); c = gel(V, 4); d = gel(V, 5);
+  if (gequal0(a) || gequal0(c) || gequal(gmul(a, d), gmul(b, c)))
+  return gen_0;
+  X = pol_x(0); N = gadd(gmul(c, X), d); D = gadd(gmul(a, X), b);
+  if (gsigne(a) < 0) D = gneg(D); else N = gneg(N);
+  return gdiv(N, D);
+}
+
 GEN
 fracdep(GEN C, GEN r, long prec)
 {
   pari_sp ltop = avma;
-  GEN V = lindep0(mkvec5(mpeuler(prec), gmul(C, r), r, C, gen_1), 0);
-  GEN a, b, c, d, X, N, D;
-  if (!gequal0(gel(V, 1))) { avma = ltop; return gen_0; }
-  a = gel(V, 2); b = gel(V, 3); c = gel(V, 4); d = gel(V, 5);
-  if (gequal0(a) || gequal0(c) || gequal(gmul(a, d), gmul(b, c)))
-  { avma = ltop; return gen_0; }
-  X = pol_x(0); N = gadd(gmul(c, X), d); D = gadd(gmul(a, X), b);
-  if (gsigne(a) < 0) D = gneg(D); else N = gneg(N);
-  return gerepileupto(ltop, gdiv(N, D));
+  GEN R, F;
+  if (iscmpx(r)) return gerepileupto(ltop, fracdep_i(C, r, prec));
+  cfcheck(r);
+  R = cflimit(r, 0, 10, prec);
+  if (gequal0(R)) { avma = ltop; return gen_0; }
+  F = fracdep_i(C, R, prec);
+  if (gequal0(F)) { avma = ltop; return gen_0; }
+  return gerepileupto(ltop, fracdep_i(C, R, 2*prec - 2));
+}
+
+GEN
+cfapery(GEN ab, long prec)
+{
+  pari_sp ltop = avma;
+  GEN P, V, v0, L = pol_x(fetch_user_var("l"));
+  long i;
+  cfcheckweak(ab);
+  if (cfisdouble(ab))
+    pari_err(e_MISC, "cfapery for double not yet implemented");
+  cfcheck(ab);
+  P = cftopol(ab, 0, 0, 0);
+  if (typ(gel(P, 1)) == t_RFRAC || typ(gel(P, 2)) == t_RFRAC)
+    pari_err(e_MISC, "cfapery only for polynomials");
+  P = cftopol(cfbauer(ab, NULL, prec), 0, 0, 0);
+  if (typ(gel(P, 1)) == t_RFRAC || typ(gel(P, 2)) == t_RFRAC)
+  { avma = ltop; return gen_0; } /* Apery not applicable */
+  v0 = ab; V = cgetg(9, t_VEC);
+  for (i = 1; i <= 8; i++)
+  {
+    GEN R = cfbauer(ab, NULL, prec);
+    P = cftopol(R, fetch_user_var("n"), 0, 0);
+    if (typ(gel(P, 1)) == t_RFRAC || typ(gel(P, 2)) == t_RFRAC)
+    { avma = ltop; return gen_0; } /* Apery not applicable */
+    gel(V, i) = P;
+    ab = mkvec2(gel(R, 1), gel(R, 2));
+  }
+  V = gsubst(polint(V, NULL, NULL, NULL), 0, L);
+  return gerepileupto(ltop, V);
 }
