@@ -772,6 +772,8 @@ GEN     cfmula(GEN gN, GEN a, GEN r);
 GEN     cfmulb(GEN gN, GEN b, GEN r);
 GEN     clostodoubi(GEN gN, GEN a);
 GEN     cftoclos(GEN m, GEN la, GEN A, GEN funs);
+GEN     aperyA(GEN gN, GEN V, GEN v0, GEN tntl);
+GEN     aperyB(GEN gN, GEN V, GEN v0, GEN tntl);
 
 /* crvwtors.c */
 
