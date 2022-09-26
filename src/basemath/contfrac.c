@@ -597,7 +597,6 @@ cfpnqn(GEN ab, GEN gN, long fl, long prec)
   }
   return gen_0; /*LCOV_EXCL_LINE*/
 }
-    
 
 GEN
 cfvec(GEN gN, GEN ab, GEN al, GEN mulprec)
@@ -1974,7 +1973,7 @@ fracdep_i(GEN C, GEN r, long prec)
   GEN a, b, c, d, X, N, D;
   if (!gequal0(gel(V, 1))) return gen_0;
   a = gel(V, 2); b = gel(V, 3); c = gel(V, 4); d = gel(V, 5);
-  if (gequal0(a) || gequal0(c) || gequal(gmul(a, d), gmul(b, c)))
+  if ((gequal0(a) && gequal0(c)) || gequal(gmul(a, d), gmul(b, c)))
   return gen_0;
   X = pol_x(0); N = gadd(gmul(c, X), d); D = gadd(gmul(a, X), b);
   if (gsigne(a) < 0) D = gneg(D); else N = gneg(N);
