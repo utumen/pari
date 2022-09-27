@@ -1,0 +1,35 @@
+Function: cfsimplify
+Section: number_theoretical
+C-Name: cfsimplify
+Prototype: G
+Help: cfsimplify(ab): simplify as much as possible the continued fraction
+ ab, transforming double to single, removing denominators, and removing
+ common factors to a and b. Not to be confused with cfclossimplify, which
+ only simplifies the access to the closures, not the formulas themselves.
+Doc: simplify as much as possible the continued fraction \kbd{ab},
+ transforming double to single, removing denominators, and removing
+ common factors to \kbd{a} and \kbd{b}. Not to be confused with
+ \kbd{cfclossimplify}, which only simplifies the access to the closures,
+ not the formulas themselves.
+ \bprog
+ ? a=(n->if(n==0,0,1));b=(n->if(n==0,z/(2*nu+2),z^2/(4*(nu+n)*(nu+n+1))));
+ /* As given in Cuyt et al for I_{nu+1}(z)/I_{nu}(z) */
+ ? cd=cfsimplify([a,b]);cftopol(cd,'n)
+ % = [n + nu, 1/4*z^2]
+ ? cd2=cfmul(cd,n->2);cftopol(cd2,'n)
+ % = [2*n + 2*nu, z^2]  /* slightly simpler */
+ @eprog
+
+Function: cfsimp
+Section: number_theoretical
+C-Name: cfsimp
+Prototype: GG
+Help: cfsimp(gN,D): auxiliary
+Doc: auxiliary
+
+Function: cfsimpinv
+Section: number_theoretical
+C-Name: cfsimpinv
+Prototype: GG
+Help: cfsimpinv(gN,D): auxiliary
+Doc: auxiliary

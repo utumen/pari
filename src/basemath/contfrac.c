@@ -1138,7 +1138,7 @@ cfbauer(GEN ab, GEN RC, long prec)
     if (trc != t_CLOSURE) pari_err_TYPE("cfbauer", RC);
     RES = endfb2loop(ab, RC);
   }
-  tmp = cfsimplify(mkvec2(gel(RES, 1), gel(RES, 2)), 0);
+  tmp = cfclossimplify(mkvec2(gel(RES, 1), gel(RES, 2)), 0);
   gel(RES, 1) = gel(tmp, 1); gel(RES, 2) = gel(tmp, 2);
   return gerepilecopy(ltop, RES);
 }
@@ -1534,7 +1534,7 @@ clossimp(GEN gN, GEN A, GEN VA)
 }
 
 GEN
-cfsimplify(GEN ab, long lim)
+cfclossimplify(GEN ab, long lim)
 {
   pari_sp ltop = avma;
   GEN AB, A, B, VA, VB, gi, a, b;
@@ -2022,7 +2022,14 @@ aperyB(GEN gN, GEN V, GEN v0, GEN tntl)
   else bn = gsubst(gsubst(b, tn, gN), tl, gN);
   return gcopy(mkvec2(bn, gneg(dn)));
 }
-    
+
+static int
+isnotfrac(GEN V)
+{
+  if (typ(gel(V, 1)) == t_RFRAC || typ(gel(V, 2)) == t_RFRAC) return 0;
+  return 1;
+}
+
 GEN
 cfapery(GEN ab, long prec)
 {
@@ -2034,22 +2041,19 @@ cfapery(GEN ab, long prec)
     pari_err(e_MISC, "cfapery for double not yet implemented");
   cfcheck(ab);
   P = cftopol(ab, 0, 0, 0);
-  if (typ(gel(P, 1)) == t_RFRAC || typ(gel(P, 2)) == t_RFRAC)
-    pari_err(e_MISC, "cfapery only for polynomials");
+  if (!isnotfrac(P)) pari_err(e_MISC, "cfapery only for polynomials");
   tmp = cfbauer(ab, NULL, prec);
   if (gequal0(tmp) || gequal0(gel(tmp, 3)))
   { avma = ltop; return gen_0; } /* Apery not applicable */
   P = cftopol(tmp, 0, 0, 0);
-  if (typ(gel(P, 1)) == t_RFRAC || typ(gel(P, 2)) == t_RFRAC)
-  { avma = ltop; return gen_0; } /* Apery not applicable */
+  if (!isnotfrac(P)) { avma = ltop; return gen_0; } /* Apery not applicable */
   tn = fetch_user_var("n"); tl = fetch_user_var("l");
   v0 = ab; V = cgetg(9, t_VEC);
   for (i = 1; i <= 8; i++)
   {
     GEN R = cfbauer(ab, NULL, prec);
     P = cftopol(R, tn, 0, 0);
-    if (typ(gel(P, 1)) == t_RFRAC || typ(gel(P, 2)) == t_RFRAC)
-    { avma = ltop; return gen_0; } /* Apery not applicable */
+    if (!isnotfrac(P)) { avma = ltop; return gen_0; } /* Apery not applicable */
     gel(V, i) = P;
     ab = mkvec2(gel(R, 1), gel(R, 2));
   }
@@ -2058,4 +2062,54 @@ cfapery(GEN ab, long prec)
   A = strtoclosure("aperyA", 3, V, v0, tntl);
   B = strtoclosure("aperyB", 3, V, v0, tntl);
   return gerepilecopy(ltop, mkvec2(A, B));
+}
+
+static int
+isrfrac(GEN P) { return poldegree(denom(P), 0) > 0; }
+
+GEN
+cfsimp(GEN gN, GEN D) { return gsubst(D, 0, gN); }
+
+GEN
+cfsimpinv(GEN gN, GEN D)
+{
+  GEN t = gsubst(D, 0, gN);
+  return gequal0(t) ? gen_1 : ginv(t);
+}
+
+GEN
+cfsimplify(GEN ab)
+{
+  pari_sp ltop = avma;
+  GEN PQ, P, Q, D, fa, lipr, liex;
+  long i;
+  cfcheck(ab);
+  if (cfisdouble(ab)) ab = cfdoubletosingle(ab);
+  PQ = cftopol(ab, 0, 0, 0); P = gel(PQ, 1); Q = gel(PQ, 2);
+  if (isrfrac(P))
+  {
+    D = denom(P);
+    ab = cfclossimplify(cfmul(ab, strtoclosure("cfsimp", 1, D)), 0);
+    PQ = cftopol(ab, 0, 0, 0); P = gel(PQ, 1); Q = gel(PQ, 2);
+  }
+  while(isrfrac(Q))
+  {
+    D = gcoeff(factor(denom(Q)), 1, 1);
+    ab = cfclossimplify(cfmul(ab, strtoclosure("cfsimp", 1, D)), 0);
+    PQ = cftopol(ab, 0, 0, 0); P = gel(PQ, 1); Q = gel(PQ, 2);
+  }
+  fa = factor(P); lipr = gel(fa, 1); liex = gel(fa, 2);
+  for (i = 1; i < lg(lipr); i++)
+  {
+    GEN PS = gel(lipr, i);
+    long ex = itos(gel(liex, i)), j;
+    for (j = 1; j <= ex; j++)
+    {
+      if (!gequal0(gmod(Q, gmul(PS, gsubst(PS, 0, gaddgs(pol_x(0), 1))))))
+        break;
+      else
+        ab = cfclossimplify(cfmul(ab, strtoclosure("cfsimpinv", 1, PS)), 0);
+    }
+  }
+  return gerepilecopy(ltop, ab);
 }

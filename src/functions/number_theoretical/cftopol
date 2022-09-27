@@ -18,30 +18,12 @@ Doc: \kbd{a} being a closure or a vector of closures representing polynomials
  % = [(2*x^2 + 2*x + 1)/(x^2 + 2*x + 1), (-x^2 - 2*x - 1)/(x^2 + 4*x + 4)]
  @eprog
 
-Function: cfsimplify
+Function: cfclossimplify
 Section: number_theoretical
-C-Name: cfsimplify
+C-Name: cfclossimplify
 Prototype: GD0,L,
-Help: cfsimplify(ab,{lim1}): try to simplify the closures in ab using
- cftopol.
-Doc: try to simplify the closures in \kbd{ab} using \kbd{cftopol}.
- \bprog
- ? ab=cffromser(n->n^2,n->n^2)
- % = [(v1)->cfabser....] /* short output */
- ? cfasymp(ab,2)
- % = [0, 1, 0, 1, 1.000] /* very slow convergence, in 1/n */
- ? for(i=1,4,ab=cfbauer(ab,,0));ab /* ,0 to suppress automatic simplify */
- % = [(v1)->cfabn2....] /* 10 pages of output */
- ? cflimit(ab)-zeta(2)
- time = 545 ms. /* very slow */
- % = 5.877... E-39
- ? ab=cfsimplify(ab)
- % = [(v1)->clossimp...] /* short output */
- ? cflimit(ab)-zeta(2)
- time = 2 ms. /* instantaneous */
- % = 5.877... E-39 /* nothing is lost */
- ? cfasymp(ab,2)
- % = [0, 1, 0, 9, 0.0130...]
- ? bestappr(%[5],10^10)
- % = 16/1225 /* much faster convergence, in (16/1225)/n^9 */
- @eprog
+Help: cfclossimplify(ab,{lim1}): try to simplify the access to the closures
+ in ab using cftopol. Not to be confused with cfsimplify which also changes
+ the formulas used.
+Doc: try to simplify the closures in \kbd{ab} using \kbd{cftopol}. Not to be
+ confused with \kbd{cfsimplify} which also changes the formulas used.
