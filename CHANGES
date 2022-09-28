@@ -5,6 +5,7 @@ Done for version 2.15.0 (released ??/11/2022):
 BA   1- ploth long help was misformatted                                    [F1]
      2- polredbest(y^4 - y^3 - 1/4, 1) -> Error [#2414]                     [F2]
      3- mathnf over polynomial rings: wrong when rank not maximal [#2415]   [F3]
+BA   4- seralgdep(Ser([0,1,0,u]*Mod(1,(u^2+u+1)*Mod(1,2)),y),2,2) -> SEGV   [F4]
 
 Done for version 2.15.0 (released 19/09/2022):
   Fixed
