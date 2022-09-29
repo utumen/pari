@@ -32,16 +32,16 @@ Doc: multiply continued fraction \kbd{ab} by \kbd{r}, keeping it as an
  equivalent continued fraction. Note that \kbd{r(0)} is ignored and always
  set to $1$.
 
-Function: cfmula
+Function: _cfmula
 Section: number_theoretical
-C-Name: cfmula
+C-Name: _cfmula
 Prototype: GGG
-Help: cfmula(gN,a,r): auxiliary
+Help: _cfmula(gN,a,r): auxiliary
 Doc: auxiliary
 
-Function: cfmulb
+Function: _cfmulb
 Section: number_theoretical
-C-Name: cfmulb
+C-Name: _cfmulb
 Prototype: GGG
-Help: cfmulb(gN,b,r): auxiliary
+Help: _cfmulb(gN,b,r): auxiliary
 Doc: auxiliary

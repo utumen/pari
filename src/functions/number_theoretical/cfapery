@@ -19,16 +19,16 @@ Doc: if possible, returns the continued fraction \kbd{[A,B]} obtained
  /* Apery's continued fraction */
  @eprog
 
-Function: aperyA
+Function: _aperyA
 Section: number_theoretical
-C-Name: aperyA
+C-Name: _aperyA
 Prototype: GGGG
-Help: aperyA(gN,V,v0,tntl): auxiliary
+Help: _aperyA(gN,V,v0,tntl): auxiliary
 Doc: auxiliary
 
-Function: aperyB
+Function: _aperyB
 Section: number_theoretical
-C-Name: aperyB
+C-Name: _aperyB
 Prototype: GGGG
-Help: aperyB(gN,V,v0,tntl): auxiliary
+Help: _aperyB(gN,V,v0,tntl): auxiliary
 Doc: auxiliary

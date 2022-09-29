@@ -753,29 +753,29 @@ GEN     subgrouplist_cond_sub(GEN bnr, GEN C, GEN bound);
 
 /* contfrac.c */
 
-GEN     cfabdoub(GEN N, GEN ab, GEN gfl, GEN F);
-GEN     cfabdoub2(GEN N, GEN ab, GEN F);
-GEN     cfabdoub3(GEN N, GEN ab, GEN F);
-GEN     cfvec(GEN gN, GEN ab, GEN al, GEN mulprec);
-GEN     cfqnvec(GEN gN, GEN ab, GEN FEDP, GEN mulprec);
-GEN     cfSmpnqnasympvec(GEN gN, GEN ab, GEN S, GEN FEDP, GEN mulprec);
-GEN     cfabser(GEN gn, GEN f, GEN g, GEN F);
-GEN     cfRC(GEN gn, GEN R, GEN grv, GEN RV);
-GEN     cfDC(GEN gn, GEN ab, GEN R);
-GEN     cfabn2(GEN gn, GEN ab, GEN F, GEN R, GEN DC);
-GEN     cfabn3(GEN gn, GEN f, GEN a, GEN F);
-GEN     clossimp(GEN gn, GEN A, GEN VA);
-GEN     mycfs(GEN gn, GEN a, GEN gv, GEN z);
-GEN     triv(GEN gn, GEN ge);
-GEN     cfquad(GEN gn, GEN V1, GEN V2);
-GEN     cfmula(GEN gN, GEN a, GEN r);
-GEN     cfmulb(GEN gN, GEN b, GEN r);
-GEN     clostodoubi(GEN gN, GEN a);
-GEN     cftoclos(GEN m, GEN la, GEN A, GEN funs);
-GEN     aperyA(GEN gN, GEN V, GEN v0, GEN tntl);
-GEN     aperyB(GEN gN, GEN V, GEN v0, GEN tntl);
-GEN     cfsimp(GEN gN, GEN D);
-GEN     cfsimpinv(GEN gN, GEN D);
+GEN     _cfabdoub(GEN N, GEN ab, GEN gfl, GEN F);
+GEN     _cfabdoub2(GEN N, GEN ab, GEN F);
+GEN     _cfabdoub3(GEN N, GEN ab, GEN F);
+GEN     _cfvec(GEN gN, GEN ab, GEN al, GEN mulprec);
+GEN     _cfqnvec(GEN gN, GEN ab, GEN FEDP, GEN mulprec);
+GEN     _cfSmpnqnasympvec(GEN gN, GEN ab, GEN S, GEN FEDP, GEN mulprec);
+GEN     _cfabser(GEN gn, GEN f, GEN g, GEN F);
+GEN     _cfRC(GEN gn, GEN R, GEN grv, GEN RV);
+GEN     _cfDC(GEN gn, GEN ab, GEN R);
+GEN     _cfabn2(GEN gn, GEN ab, GEN F, GEN R, GEN DC);
+GEN     _cfabn3(GEN gn, GEN f, GEN a, GEN F);
+GEN     _clossimp(GEN gn, GEN A, GEN VA);
+GEN     _mycfs(GEN gn, GEN a, GEN gv, GEN z);
+GEN     _triv(GEN gn, GEN ge);
+GEN     _cfquad(GEN gn, GEN V1, GEN V2);
+GEN     _cfmula(GEN gN, GEN a, GEN r);
+GEN     _cfmulb(GEN gN, GEN b, GEN r);
+GEN     _clostodoubi(GEN gN, GEN a);
+GEN     _cftoclos(GEN m, GEN la, GEN A, GEN funs);
+GEN     _aperyA(GEN gN, GEN V, GEN v0, GEN tntl);
+GEN     _aperyB(GEN gN, GEN V, GEN v0, GEN tntl);
+GEN     _cfsimp(GEN gN, GEN D);
+GEN     _cfsimpinv(GEN gN, GEN D);
 
 /* crvwtors.c */
 

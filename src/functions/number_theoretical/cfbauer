@@ -29,30 +29,30 @@ Doc: Bauer-Muir acceleration of the continued fraction defined by \kbd{a}
   /* This implies irrationality of zeta(3) */
  @eprog
 
-Function: cfRC
+Function: _cfRC
 Section: number_theoretical
-C-Name: cfRC
+C-Name: _cfRC
 Prototype: GGGG
-Help: cfRC(N,R,grv,RV): auxiliary
+Help: _cfRC(N,R,grv,RV): auxiliary
 Doc: auxiliary
 
-Function: cfDC
+Function: _cfDC
 Section: number_theoretical
-C-Name: cfDC
+C-Name: _cfDC
 Prototype: GGG
-Help: cfDC(N,ab,R): auxiliary
+Help: _cfDC(N,ab,R): auxiliary
 Doc: auxiliary
 
-Function: cfabn2
+Function: _cfabn2
 Section: number_theoretical
-C-Name: cfabn2
+C-Name: _cfabn2
 Prototype: GGGGG
-Help: cfabn2(N,ab,F,R,DC): auxiliary
+Help: _cfabn2(N,ab,F,R,DC): auxiliary
 Doc: auxiliary
 
-Function: clossimp
+Function: _clossimp
 Section: number_theoretical
-C-Name: clossimp
+C-Name: _clossimp
 Prototype: GGG
-Help: clossimp(gN,A,VA): auxiliary
+Help: _clossimp(gN,A,VA): auxiliary
 Doc: auxiliary
