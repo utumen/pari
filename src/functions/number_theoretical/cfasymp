@@ -42,23 +42,23 @@ Doc: compute asymptotic data corresponding to the continued fraction defined
  % = [1.366..., [0, 1.931..., 0, 0, 0], [0, -3.73..., 0, 0, 0], 6]
  @eprog
 
-Function: cfvec
+Function: _cfvec
 Section: number_theoretical
-C-Name: cfvec
+C-Name: _cfvec
 Prototype: GGGG
-Help: cfvec(N,ab,al,mulprec): auxiliary
+Help: _cfvec(N,ab,al,mulprec): auxiliary
 Doc: auxiliary
 
-Function: cfqnvec
+Function: _cfqnvec
 Section: number_theoretical
-C-Name: cfqnvec
+C-Name: _cfqnvec
 Prototype: GGGG
-Help: cfqnvec(N,ab,FEDP,mulprec): auxiliary
+Help: _cfqnvec(N,ab,FEDP,mulprec): auxiliary
 Doc: auxiliary
 
-Function: cfSmpnqnasympvec
+Function: _cfSmpnqnasympvec
 Section: number_theoretical
-C-Name: cfSmpnqnasympvec
+C-Name: _cfSmpnqnasympvec
 Prototype: GGGGG
-Help: cfSmpnqnasympvec(N,ab,S,FEDP,mulprec): auxiliary
+Help: _cfSmpnqnasympvec(N,ab,S,FEDP,mulprec): auxiliary
 Doc: auxiliary

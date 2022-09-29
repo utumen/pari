@@ -20,16 +20,16 @@ Doc: simplify as much as possible the continued fraction \kbd{ab},
  % = [2*n + 2*nu, z^2]  /* slightly simpler */
  @eprog
 
-Function: cfsimp
+Function: _cfsimp
 Section: number_theoretical
-C-Name: cfsimp
+C-Name: _cfsimp
 Prototype: GG
-Help: cfsimp(gN,D): auxiliary
+Help: _cfsimp(gN,D): auxiliary
 Doc: auxiliary
 
-Function: cfsimpinv
+Function: _cfsimpinv
 Section: number_theoretical
-C-Name: cfsimpinv
+C-Name: _cfsimpinv
 Prototype: GG
-Help: cfsimpinv(gN,D): auxiliary
+Help: _cfsimpinv(gN,D): auxiliary
 Doc: auxiliary

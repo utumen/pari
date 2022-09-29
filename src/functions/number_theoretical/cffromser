@@ -67,16 +67,16 @@ Doc: Transformation of a series into a continued fraction.
  % = [Vecsmall([0, 3, 3, 3, 3, 3, 3]), [1, -1, 1/2, -1/6, 1/6, -1/10, 1/10]]
  @eprog
 
-Function: cfabser
+Function: _cfabser
 Section: number_theoretical
-C-Name: cfabser
+C-Name: _cfabser
 Prototype: GGGG
-Help: cfabser(N,f,g,F): auxiliary
+Help: _cfabser(N,f,g,F): auxiliary
 Doc: auxiliary
 
-Function: cfabn3
+Function: _cfabn3
 Section: number_theoretical
-C-Name: cfabn3
+C-Name: _cfabn3
 Prototype: GGDGG
-Help: cfabn3(N,f,a,F): auxiliary
+Help: _cfabn3(N,f,a,F): auxiliary
 Doc: auxiliary

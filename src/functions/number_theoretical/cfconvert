@@ -9,9 +9,9 @@ Doc: \kbd{V} being a 3-component vector in dictionary format,
  convert it into \kbd{[a,b]}, where \kbd{a} and \kbd{b} are the closures
  defining the continued fraction giving \kbd{f = V[1]}.
 
-Function: cftoclos
+Function: _cftoclos
 Section: number_theoretical
-C-Name: cftoclos
+C-Name: _cftoclos
 Prototype: GGGG
-Help: cftoclos(m,la,A,funs): auxiliary.
+Help: _cftoclos(m,la,A,funs): auxiliary.
 Doc: auxiliary.

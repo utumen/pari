@@ -34,16 +34,16 @@ Doc: $z$ being a real quadratic number represented
  % = [0, 10.908..., 0, 0, 0] /* Faster convergence in ((11+3*sqrt(13))/2)^(-n) */
  @eprog
 
-Function: triv
+Function: _triv
 Section: number_theoretical
-C-Name: triv
+C-Name: _triv
 Prototype: GG
-Help: triv(gN,ge): auxiliary
+Help: _triv(gN,ge): auxiliary
 Doc: auxiliary
 
-Function: cfquad
+Function: _cfquad
 Section: number_theoretical
-C-Name: cfquad
+C-Name: _cfquad
 Prototype: GGG
-Help: cfquad(gN,V1,V2): auxiliary
+Help: _cfquad(gN,V1,V2): auxiliary
 Doc: auxiliary

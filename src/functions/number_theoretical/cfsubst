@@ -12,9 +12,9 @@ Doc: replace the simple variable $y$ by $z$ in the continued fraction
  % = 2.71828...
  @eprog
 
-Function: mycfs
+Function: _mycfs
 Section: number_theoretical
-C-Name: mycfs
+C-Name: _mycfs
 Prototype: GGGG
-Help: mycfs(gN,a,gv,z): auxiliary
+Help: _mycfs(gN,a,gv,z): auxiliary
 Doc: auxiliary
