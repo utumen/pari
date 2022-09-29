@@ -50,9 +50,9 @@ Prototype: GGGGG
 Help: _cfabn2(N,ab,F,R,DC): auxiliary
 Doc: auxiliary
 
-Function: _clossimp
+Function: _cfclossimp
 Section: number_theoretical
-C-Name: _clossimp
+C-Name: _cfclossimp
 Prototype: GGG
-Help: _clossimp(gN,A,VA): auxiliary
+Help: _cfclossimp(gN,A,VA): auxiliary
 Doc: auxiliary
