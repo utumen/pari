@@ -2108,7 +2108,10 @@ cfsimplify(GEN ab)
       if (!gequal0(gmod(Q, gmul(PS, gsubst(PS, 0, gaddgs(pol_x(0), 1))))))
         break;
       else
+      {
         ab = cfclossimplify(cfmul(ab, strtoclosure("cfsimpinv", 1, PS)), 0);
+        PQ = cftopol(ab, 0, 0, 0); P = gel(PQ, 1); Q = gel(PQ, 2);
+      }
     }
   }
   return gerepilecopy(ltop, ab);
