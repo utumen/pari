@@ -86,11 +86,11 @@ Help: cftodouble(ab): given a continued fraction by two closures a and b,
 Doc: given a continued fraction by two closures \kbd{a} and \kbd{b}, create
  the vector-valued closures returning $[a(2n),a(2n+1)]$ and $[b(2n),b(2n+1)]$.
 
-Function: _clostodoubi
+Function: _cfclostodoubi
 Section: number_theoretical
-C-Name: _clostodoubi
+C-Name: _cfclostodoubi
 Prototype: GG
-Help: _clostodoubi(N,a): auxiliary.
+Help: _cfclostodoubi(N,a): auxiliary.
 Doc: auxiliary.
 
 Function: _cfabdoub
