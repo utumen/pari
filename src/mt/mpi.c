@@ -280,14 +280,6 @@ recv_bcast_GEN(MPI_Comm comm)
   return gel(res,1);
 }
 
-static void
-recv_bcast_vlong(long *a, long n, MPI_Comm comm)
-{
-  BLOCK_SIGINT_START
-  MPI_Bcast(a, n, MPI_LONG, 0, comm);
-  BLOCK_SIGINT_END
-}
-
 static GEN
 recvany_GEN(int *source)
 {
@@ -597,7 +589,7 @@ mt_queue_reset(void)
 void
 mt_queue_start_lim(struct pari_mt *pt, GEN worker, long lim)
 {
-  if (0)
+  if (1)
     {
       long new_pari_MPI_delay= pari_MPI_delay;
       GEN delay= localvars_read_str("mpi_delay",NULL);
@@ -607,7 +599,8 @@ mt_queue_start_lim(struct pari_mt *pt, GEN worker, long lim)
 	if (delay_str) new_pari_MPI_delay= atol(delay_str);
       }
       if ((new_pari_MPI_delay>=0) && (new_pari_MPI_delay != pari_MPI_delay)) {
-	pari_warn(warner,"new PARI_MPI_DELAY set to %d\n", pari_MPI_delay);
+	pari_warn(warner,"new PARI_MPI_DELAY set to %d (was %d)\n", 
+		  new_pari_MPI_delay, pari_MPI_delay);
 	send_bcast_request_long(PMPI_ibcast, new_pari_MPI_delay, MPI_COMM_WORLD);
 	pari_MPI_delay= new_pari_MPI_delay; /* must be set after bcast to keep previous behaviour */
       }
