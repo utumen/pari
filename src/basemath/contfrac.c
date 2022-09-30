@@ -1980,18 +1980,40 @@ fracdep_i(GEN C, GEN r, long prec)
   return gdiv(N, D);
 }
 
-GEN
-fracdep(GEN C, GEN r, long prec)
+static GEN
+fracdep_scal(GEN C, GEN r, long prec)
 {
-  pari_sp ltop = avma;
   GEN R, F;
-  if (iscmpx(r)) return gerepileupto(ltop, fracdep_i(C, r, prec));
+  if (iscmpx(r)) return fracdep_i(C, r, prec);
   cfcheck(r);
   R = cflimit(r, 0, 10, prec);
-  if (gequal0(R)) { avma = ltop; return gen_0; }
+  if (gequal0(R)) return gen_0;
   F = fracdep_i(C, R, prec);
-  if (gequal0(F)) { avma = ltop; return gen_0; }
-  return gerepileupto(ltop, fracdep_i(C, R, 2*prec - 2));
+  if (gequal0(F)) return gen_0;
+  return fracdep_i(C, R, 2*prec - 2);
+}
+
+GEN
+fracdep(GEN VC, GEN Vr, long prec)
+{
+  pari_sp ltop = avma;
+  GEN vres;
+  long lv, i;
+  if (typ(VC) == t_VEC)
+  {
+    lv = lg(VC); vres = cgetg(lv, t_VEC);
+    for (i = 1; i < lv; i++) gel(vres, i) = fracdep(gel(VC, i), Vr, prec);
+  }
+  else
+  {
+    if (typ(Vr) == t_VEC)
+    {
+      lv = lg(Vr); vres = cgetg(lv, t_VEC);
+      for (i = 1; i < lv; i++) gel(vres, i) = fracdep(VC, gel(Vr, i), prec);
+    }
+    else vres = fracdep_scal(VC, Vr, prec);
+  }
+  return gerepilecopy(ltop, vres);
 }
 
 /* Warning: V[3] contains r(n,l-1), V[4] contains d(n,l-1) */
