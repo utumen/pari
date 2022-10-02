@@ -31,7 +31,8 @@ When the closures (or rational functions) $a$ and $b$ depend on a variable
 (or several), say $x$, the \kbd{cf} functions which involve limits will not
 work. Thus, it is useful to substitute for $x$ specific values: the built-in
 GP function \kbd{subst} does not work, so there exists the specific function
-\kbd{cfsubst} which does exactly this.
+\kbd{cfsubst} which does exactly this. Warning: the variable {\tt n} is
+strictly reserved, so cannot be used as a free variable in the closures.
 
 \subsec{Type and Limits}
 
@@ -41,9 +42,7 @@ continued fractions:
 $a(n)$ and $b(n)$ are real, and have an asymptotic expansion of the form
 $a(n)=n^{\alpha}a_0(1+a_1/n+a_2/n^2+\cdots$ and
 $b(n)=n^{\beta}b_0(1+b_1/n+b_2/n^2+\cdots$ (with $a_0b_0\ne0$), where
-$\alpha$ and $\beta$ are both \emph{integers}, and where $a_0>0$; this
-last assumption is not really restrictive since changing $a(n)$ into $-a(n)$
-simply changes $S$ into $-S$.
+$\alpha$ and $\beta$ are both \emph{integers}.
 
 For now, the unique exception to these assumptions is the output of the
 function \kbd{cffromquad}, which outputs a pair of closures corresponding to
@@ -78,6 +77,11 @@ below
 
 (8). $f=0$, $e=1$, $d=0$ (P), polynomial convergence.
 
+(9). $f=0$, $e=1$, $d=0$, $P=0$ (L), logarithmic convergence.
+
+Note that case 9 was omitted from the above book, and although exceedingly
+rare, does occur.
+
 In the special non-convergent case (5), applying \kbd{cfcontract}
 gives the $p_{2n}/q_{2n}$ or $p_{2n-1}/q_{2n-1}$, which \emph{will} both
 converge as case (8), but in general to different values.
@@ -86,7 +90,7 @@ Note that \kbd{cftype} (and also \kbd{cfpnqn} below) is one of the only
 functions that is very permissible about the entries \kbd{a} and \kbd{b}:
 as mentioned, they can be rational functions, and more importantly they
 can depend on auxiliary variables ($x$, $z$, etc...), but in that case
-the exact type (from 1 to 8 above) may depend on the values of these
+the exact type (from 1 to 9 above) may depend on the values of these
 variables, see the function \kbd{cfsubst} already mentioned.
 
 \subsec{Functions linked to asymptotic behavior}
@@ -126,7 +130,7 @@ First, three utility functions: first \kbd{cftopol} which, given one or
 several closures which are polynomials or rational functions for $n\ge m$
 (default $m=4$) returns these polynomials or rational functions (of course
 this has nothing to do with continued fractions); second
-\kbd{cfsimplify}, which given complicated closures (in particular as output
+\kbd{cfclossimplify}, which given complicated closures (in particular as output
 by the \kbd{cfbauer} function below) tries to simplify them by using
 \kbd{cftopol}; finally \kbd{cffromser} which has several instantiations:
 if given two closures $f$ and $g$, it returns the naive continued fraction for
@@ -142,9 +146,27 @@ continued fraction is unchanged).
 
 Doing several Bauer--Muir accelerations using \kbd{cfbauer} would result
 in complicated and costly closures for the resulting continued fraction,
-so as mentioned, by default \kbd{cfsimplify} will try to simplify these
+so as mentioned, by default \kbd{cfclossimplify} will try to simplify these
 closures, assuming that they are given by polynomials for $n$ sufficiently
 large.
+
+\subsec{Additional Simplification Functions}
+
+Recall that two continued fractions $(a,b)$ and $(c,d)$ are said to be
+equivalent if their partial quotients $p(n)/q(n)$ are identical, which
+is equivalent to the existence of an everywhere nonzero arithmetic function
+$r(n)$ such that $c(n)=r(n)a(n)$ and $d(n)=r(n)r(n+1)b(n)$. The function
+{\tt cfmul} does exactly this transformation of $(a,b)$ into $(c,d)$,
+and is especially useful either to remove denominators from the expressions
+giving $a$ and $b$, or to simplify $(a,b)$ by dividing by suitable functions.
+
+The function {\tt cfsimplify} (not to be confused with {\tt cfclossimplify})
+does this automatically, and in addition transforms a continued fraction
+of period 2 into one of period 1.
+
+The most sophisticated function is {\tt cfapery}, which uses {\tt cfbauer}
+recursively plus a diagonal process to obtain (if possible) an exponentially
+convergent continued fraction starting from a polynomially convergent one.
 
 \subsec{Conversion from and to formal power series}
 
@@ -176,6 +198,8 @@ $a$ and $b$ defining a continued fraction, or the output of \kbd{cffromser},
 outputs a string describing in a human-readable way the continued fraction.
 This string can then be printed, or evaluated using the \kbd{eval} function,
 and the result will then essentially be equivalent to the use of \kbd{cfpnqn}.
+A very similar function is \kbd{cftotex} which outputs a \TeX string
+corresponding to \kbd{cftochar}.
 
 \smallskip
 
