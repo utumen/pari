@@ -1202,7 +1202,6 @@ cfbauer(GEN ab, GEN RC, long prec)
     switch (num)
     {
       case 4:  RES = cfb4(ab, TA, TB, RC, prec); break;
-      case 7: /* fall through */
       case 8:  RES = cfb8(ab, TA, TB, RC, prec); break;
       case 14: /* fall through */
       case 18: RES = cfb18(ab, TA, TB, RC, prec); break;
@@ -1960,13 +1959,10 @@ _cfmula(GEN gN, GEN a, GEN r)
   {
     if (gequal0(gN)) return myeval(a, 0);
     rn = myevalgen(r, gN);
-    if(gequal0(rn)) pari_err(e_MISC, "zero multiplier in cfmul");
     return gmul(myevalgen(a, gN), rn);
   }
   a = clostodouble(a); r = clostodouble(r);
   an = myevalgen(a, gN); rn = myevalgen(r, gN);
-  if (gequal0(gel(rn, 1)) || gequal0(gel(rn, 2)))
-    pari_err(e_MISC, "zero multiplier in cfmul");
   if (gequal0(gN)) return gcopy(mkvec2(gel(an, 1), gmul(gel(an, 2), gel(rn, 2))));
   return gcopy(mkvec2(gmul(gel(an, 1), gel(rn, 1)), gmul(gel(an, 2), gel(rn, 2))));
 }
