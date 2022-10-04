@@ -7,6 +7,7 @@ BA   1- ploth long help was misformatted                                    [F1]
      3- mathnf over polynomial rings: wrong when rank not maximal [#2415]   [F3]
 BA   4- seralgdep(Ser([0,1,0,u]*Mod(1,(u^2+u+1)*Mod(1,2)),y),2,2) -> SEGV   [F4]
      5- polroots(4*x^3+4*x^2+28*x+144) -> overflow [#2418]                  [F5]
+     6- conversion to float of t_QUAD with t_FRAC components [#2419]        [F6]
 
 Done for version 2.15.0 (released 19/09/2022):
   Fixed
