@@ -1984,11 +1984,21 @@ _cfmulb(GEN gN, GEN b, GEN r)
 }
 
 GEN
+_cfscaltoclos(GEN gN, GEN r)
+{
+  long tr = typ(r), tn = fetch_user_var("n");
+  if ((tr == t_POL || tr == t_RFRAC) && gvar(r) == tn)
+    return gsubst(r, tn, gN);
+  return r;
+}
+
+GEN
 cfmul(GEN ab, GEN r)
 {
   pari_sp ltop = avma;
   GEN c, d;
   cfcheck(ab);
+  if (typ(r) != t_CLOSURE) r = strtoclosure("_cfscaltoclos", 1, r);
   c = strtoclosure("_cfmula", 2, gel(ab, 1), r);
   d = strtoclosure("_cfmulb", 2, gel(ab, 2), r);
   return gerepilecopy(ltop, mkvec2(c, d));

@@ -45,3 +45,10 @@ C-Name: _cfmulb
 Prototype: GGG
 Help: _cfmulb(gN,b,r): auxiliary
 Doc: auxiliary
+
+Function: _cfscaltoclos
+Section: number_theoretical
+C-Name: _cfscaltoclos
+Prototype: GG
+Help: _cfscaltoclos(gN,r): auxiliary
+Doc: auxiliary
