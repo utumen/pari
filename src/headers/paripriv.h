@@ -776,6 +776,7 @@ GEN     _cfaperyA(GEN gN, GEN V, GEN v0, GEN tntl);
 GEN     _cfaperyB(GEN gN, GEN V, GEN v0, GEN tntl);
 GEN     _cfsimp(GEN gN, GEN D);
 GEN     _cfsimpinv(GEN gN, GEN D);
+GEN     _cfscaltoclos(GEN gN, GEN r);
 
 /* crvwtors.c */
 
