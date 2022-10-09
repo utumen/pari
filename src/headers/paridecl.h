@@ -3141,7 +3141,7 @@ GEN     cfmul(GEN ab, GEN r);
 GEN     cftodouble(GEN ab);
 GEN     cfconvert(GEN V);
 GEN     fracdep(GEN C, GEN r, long prec);
-GEN     cfapery(GEN ab, long prec);
+GEN     cfapery(GEN ab, long fl, long prec);
 
 /* default.c */
 enum { d_SILENT = 0, d_ACKNOWLEDGE, d_INITRC, d_RETURN };
