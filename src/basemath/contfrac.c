@@ -837,8 +837,7 @@ cfasymp(GEN ab, long code, long mul, long prec)
 
 /* CF Acceleleration */
 
-/* Rational interpolation. Export ? */
-GEN
+static GEN
 ratint(GEN V, long t)
 {
   pari_sp ltop = avma;
@@ -889,6 +888,93 @@ myevalgendoub(GEN a, GEN gn, long fl)
   return fl ? gel(tmp, fl) : tmp;
 }
 
+static GEN polratint_i(GEN V);
+
+static GEN
+treatpol(GEN V, long vn)
+{
+  long maxdeg = 0, lv = lg(V), i, j;
+  for (i = 1; i < lv; i++)
+  {
+    GEN Vi = gel(V, i);
+    if (gequal0(Vi) || isreal(Vi)) continue;
+    if (typ(Vi) != t_POL) pari_err_TYPE("polratint", V);
+    maxdeg = maxss(maxdeg, poldegree(Vi, vn));
+  }
+  if (maxdeg)
+  {
+    GEN R = gen_0, N = pol_x(vn);
+    for (i = 0; i <= maxdeg; i++)
+    {
+      GEN T = cgetg(lv, t_VEC);
+      for (j = 1; j < lv; j++) gel(T, j) = polcoef(gel(V, j), i, vn);
+      R = gadd(R, gmul(polratint_i(T), gpowgs(N, i)));
+    }
+    return R;
+  }
+  return NULL;
+}
+  
+static GEN
+polratint_i(GEN V)
+{
+  GEN W, C, R, T, Vi, LV;
+  long lv = lg(V), tv, i, j;
+  if (typ(V) != t_VEC) pari_err_TYPE("polratint", V);
+  if (lv == 1) return gen_0;
+  tv = typ(gel(V, 1));
+  if (tv == t_VEC)
+  {
+    long lw = lg(gel(V, 1));
+    for (i = 2; i < lv; i++)
+    {
+      Vi = gel(V, i);
+      if (typ(Vi) != t_VEC || lg(Vi) != lw) pari_err_TYPE("polratint", V);
+    }
+    R = cgetg(lw, t_VEC);
+    for (i = 1; i < lw; i++)
+    {
+      T = cgetg(lv, t_VEC);
+      for (j = 1; j < lv; j++) gel(T, j) = gmael(V, j, i);
+      gel(R, i) = polratint_i(T);
+    }
+    return R;
+  }
+  R = treatpol(V, fetch_user_var("n"));
+  if (R) return R;
+  LV = variables_vecsmall(V);
+  if (lg(LV) > 1)
+  { R = treatpol(V, LV[1]); if (R) return R; }
+  W = vecslice(V, 1, lv - 2); C = gel(V, lv - 1);
+  R = polint(W, NULL, NULL, NULL);
+  if (!gequal(C, gsubst(R, 0, stoi(lv - 1))))
+  {
+    R = ratint(W, 0);
+    if (!gequal(C, gsubst(R, 0, stoi(lv - 1)))) return gen_0;
+  }
+  return R;
+}
+
+/* Rational interpolation. Export ? */
+GEN
+polratint(GEN V)
+{
+  pari_sp ltop = avma;
+  return gerepilecopy(ltop, polratint_i(V));
+}
+
+static GEN
+clostopol_i(GEN a, long lim1, long lim2, long fl)
+{
+  GEN V = cgetg(lim2 + 2, t_VEC), R;
+  long n;
+  for (n = 1; n <= lim2 + 1; n++) gel(V, n) = myevaldoub(a, n + lim1, fl);
+  R = polratint_i(V);
+  if (!R || gequal0(R)) return myevalgendoub(a, pol_x(0), fl);
+  return gsubst(R, 0, gsubgs(pol_x(0), lim1));
+}
+
+#if 0
 static GEN
 clostopol_i(GEN a, long lim1, long lim2, long fl)
 {
@@ -904,6 +990,7 @@ clostopol_i(GEN a, long lim1, long lim2, long fl)
   }
   return gsubst(R, 0, gsubgs(pol_x(0), lim1));
 }
+#endif
 
 /* Assume a polynomial of degree <= lim2 for n > lim1. */
 static GEN
@@ -2135,10 +2222,10 @@ isnotfrac(GEN V)
 }
 
 GEN
-cfapery(GEN ab, long prec)
+cfapery(GEN ab, long fl, long prec)
 {
   pari_sp ltop = avma;
-  GEN P, V, v0, A, B, tntl, tmp;
+  GEN P, V, v0, A, B, AB, tntl, tmp;
   long i, tn, tl;
   cfcheckweak(ab);
   if (cfisdouble(ab))
@@ -2161,11 +2248,13 @@ cfapery(GEN ab, long prec)
     gel(V, i) = P;
     ab = mkvec2(gel(R, 1), gel(R, 2));
   }
-  V = gsubst(polint(V, NULL, NULL, NULL), 0, pol_x(tl));
+  /*  V = gsubst(polint(V, NULL, NULL, NULL), 0, pol_x(tl)); */
+  V = gsubst(polratint(V), 0, pol_x(tl));
   tntl = mkvecsmall2(tn, tl);
   A = strtoclosure("_cfaperyA", 3, V, v0, tntl);
   B = strtoclosure("_cfaperyB", 3, V, v0, tntl);
-  return gerepilecopy(ltop, mkvec2(A, B));
+  AB = fl ? mkvec3(A, B, V) : mkvec2(A, B);
+  return gerepilecopy(ltop, AB);
 }
 
 static int

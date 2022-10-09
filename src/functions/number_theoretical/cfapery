@@ -1,11 +1,13 @@
 Function: cfapery
 Section: number_theoretical
 C-Name: cfapery
-Prototype: Gp
-Help: cfapery(ab): if possible, returns the continued fraction [A,B]
- obtained by Apery acceleration of the continued fraction ab.
+Prototype: GD0,L,p
+Help: cfapery(ab,{fl=0}): if possible, returns the continued fraction [A,B]
+ obtained by Apery acceleration of the continued fraction ab. If fl is set,
+ give also [a(n,l),b(n,l),r(n,l),d(n,l)].
 Doc: if possible, returns the continued fraction \kbd{[A,B]} obtained
- by Apery acceleration of the continued fraction \kbd{ab}.
+ by Apery acceleration of the continued fraction \kbd{ab}. If \kbd{fl} is
+ set, give also $[a(n,l),b(n,l),r(n,l),d(n,l)]$.
  \bprog
  ? ab = cffromser(n->n^3,n->n^3); AB = cfapery(ab);
  ? cflimit(AB) - zeta(3)
