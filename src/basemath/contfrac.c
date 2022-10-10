@@ -898,7 +898,7 @@ treatpol(GEN V, long vn)
   {
     GEN Vi = gel(V, i);
     if (gequal0(Vi) || isreal(Vi)) continue;
-    if (typ(Vi) != t_POL) pari_err_TYPE("polratint", V);
+    if (typ(Vi) != t_POL) return NULL;
     maxdeg = maxss(maxdeg, poldegree(Vi, vn));
   }
   if (maxdeg)
@@ -929,7 +929,7 @@ polratint_i(GEN V)
     for (i = 2; i < lv; i++)
     {
       Vi = gel(V, i);
-      if (typ(Vi) != t_VEC || lg(Vi) != lw) pari_err_TYPE("polratint", V);
+      if (typ(Vi) != t_VEC || lg(Vi) != lw) return gen_0;
     }
     R = cgetg(lw, t_VEC);
     for (i = 1; i < lw; i++)
@@ -963,6 +963,7 @@ polratint(GEN V)
   return gerepilecopy(ltop, polratint_i(V));
 }
 
+#if 0
 static GEN
 clostopol_i(GEN a, long lim1, long lim2, long fl)
 {
@@ -973,24 +974,23 @@ clostopol_i(GEN a, long lim1, long lim2, long fl)
   if (!R || gequal0(R)) return myevalgendoub(a, pol_x(0), fl);
   return gsubst(R, 0, gsubgs(pol_x(0), lim1));
 }
+#endif
 
-#if 0
 static GEN
 clostopol_i(GEN a, long lim1, long lim2, long fl)
 {
-  GEN V = cgetg(lim2 + 1, t_VEC), R;
+  GEN V = cgetg(lim2 + 1, t_VEC), C, R, L = stoi(lim2 + 1);
   long n;
   for (n = 1; n <= lim2; n++) gel(V, n) = myevaldoub(a, n + lim1, fl);
+  C = myevaldoub(a, n + lim1 + lim2 + 1, fl);
   R = polint(V, NULL, NULL, NULL);
-  if (!gequal(myevaldoub(a, lim1 + lim2 + 1, fl), gsubst(R, 0, stoi(lim2 + 1))))
+  if (!gequal(C, gsubst(R, 0, L)))
   {
     R = ratint(V, 0);
-    if (!gequal(myevaldoub(a, lim1 + lim2 + 1, fl), gsubst(R, 0, stoi(lim2 + 1))))
-      return myevalgendoub(a, pol_x(0), fl);
+    if (!gequal(C, gsubst(R, 0, L))) return myevalgendoub(a, pol_x(0), fl);
   }
   return gsubst(R, 0, gsubgs(pol_x(0), lim1));
 }
-#endif
 
 /* Assume a polynomial of degree <= lim2 for n > lim1. */
 static GEN
@@ -1235,10 +1235,10 @@ cfb18(GEN ab, GEN TA, GEN TB, GEN RV, long prec)
     {
       GEN tmp = gel(LR, j), Z0 = gsubst(Z, gvar(gel(VR, 1)), tmp);
       R = gaddsg(1, gdiv(tmp, Xn));
-      for (m = 1; m <= al; m++)
+      for (m = 2; m <= al; m++)
       {
         long vm = gvar(gel(VR, m));
-        GEN z = gsubst(polcoef(Z0, m + 1, 0), vm, X), c = polcoef(z, 1, 0);
+        GEN z = gsubst(polcoef(Z0, m, 0), vm, X), c = polcoef(z, 1, 0);
         if (gequal0(c)) break;
         c = gneg(gdiv(polcoef(z, 0, 0), c));
         Z0 = gsubst(Z0, vm, c); R = gadd(R, gdiv(c, gpowgs(Xn, m)));
