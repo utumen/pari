@@ -2261,13 +2261,25 @@ static int
 isrfrac(GEN P) { return poldegree(denom(P), 0) > 0; }
 
 GEN
-_cfsimp(GEN gN, GEN D) { return gsubst(D, 0, gN); }
+_cfsimp(GEN gN, GEN D)
+{
+  GEN t = gsubst(D, 0, gN);
+  return gequal0(t) ? gen_1 : t;
+}
 
 GEN
 _cfsimpinv(GEN gN, GEN D)
 {
   GEN t = gsubst(D, 0, gN);
   return gequal0(t) ? gen_1 : ginv(t);
+}
+
+static GEN
+mydenom(GEN P)
+{
+  GEN D = denom(P);
+  if (typ(D) == t_POL && gsigne(pollead(D, -1)) < 0) D = gneg(D);
+  return D;
 }
 
 GEN
@@ -2281,13 +2293,13 @@ cfsimplify(GEN ab)
   PQ = cftopol(ab, 0, 0, 0); P = gel(PQ, 1); Q = gel(PQ, 2);
   if (isrfrac(P))
   {
-    D = denom(P);
+    D = mydenom(P);
     ab = cfclossimplify(cfmul(ab, strtoclosure("_cfsimp", 1, D)), 0);
     PQ = cftopol(ab, 0, 0, 0); P = gel(PQ, 1); Q = gel(PQ, 2);
   }
   while(isrfrac(Q))
   {
-    D = gcoeff(factor(denom(Q)), 1, 1);
+    D = gcoeff(factor(mydenom(Q)), 1, 1);
     ab = cfclossimplify(cfmul(ab, strtoclosure("_cfsimp", 1, D)), 0);
     PQ = cftopol(ab, 0, 0, 0); P = gel(PQ, 1); Q = gel(PQ, 2);
   }
