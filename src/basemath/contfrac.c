@@ -1699,17 +1699,19 @@ GEN
 cfclossimplify(GEN ab, long lim)
 {
   pari_sp ltop = avma;
-  GEN AB, A, B, VA, VB, gi, a, b;
+  GEN AB, A, B, DA, DB, VA, VB, gi, a, b;
   long i;
   cfcheck(ab); a = gel(ab, 1); b = gel(ab, 2);
   if (!lim) lim = 4;
   AB = cftopol(ab, 0, lim, 0); A = gel(AB, 1); B = gel(AB, 2);
+  DA = denom(A); DB = denom(B);
   if (!gequal0(A) && !gequal0(B))
   {
     long lim0 = lim + 1;
     for (i = lim + 1; i >= 1; i--)
     {
       GEN gi = stoi(i);
+      if (gequal0(gsubst(DA, 0, gi)) || gequal0(gsubst(DB, 0, gi))) break;
       if (gequal(gsubst(A, 0, gi), cc1(a, gi)) && gequal(gsubst(B, 0, gi), cc1(b, gi))) lim0--;
       else break;
     }
