@@ -170,7 +170,7 @@ _cfabdoub(GEN N, GEN ab, GEN gfl, GEN F)
     return f ? gcopy(gel(cc2(a, N, fla), 1)) : gmul(gel(cc2(a, Np, fla), 1), gel(cc2(b, N, flb), 1));
   if (f)
   {
-    A = gadd(gmul(gel(cc2(a, N, fla), 1), gel(cc2(a, Nm,fla), 2)), gel(cc2(b, Nm, flb), 2));
+    A = gadd(gmul(gel(cc2(a, N, fla), 1), gel(cc2(a, Nm, fla), 2)), gel(cc2(b, Nm, flb), 2));
     if (typ(N) != t_INT || gcmpgs(N, 2) >= 0)
       A = gadd(A, gdiv(gmul(gel(cc2(a, N, fla), 1), gel(cc2(b, Nm, flb), 1)), gel(cc2(a, Nm, fla), 1)));
     return A;
