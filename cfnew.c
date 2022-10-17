@@ -138,7 +138,7 @@ cfcheckone(GEN a)
       if (!T) T = li;
     }
   }
-  return T;
+  return T ? 1 : 0;
 }
 
 static void
@@ -152,7 +152,7 @@ static int
 cfisdouble(GEN ab)
 {
   cfcheckweak(ab);
-  cfcheckone(gel(ab, 1)) + 2 * cfcheckone(gel(ab, 2));
+  return cfcheckone(gel(ab, 1)) + 2 * cfcheckone(gel(ab, 2));
 }
 
 static GEN
@@ -196,12 +196,12 @@ GEN
 cfdoubletosingle(GEN ab)
 {
   pari_sp ltop = avma;
-  GEN a, b, A, B;
-  long fl = cfisdouble(ab), fla, flb;
+  GEN a, b, A, B, Xn = pol_x(fetch_user_var("n"));
+  GEN Xnm1 = gsubgs(Xn, 1), Xnp1 = gaddgs(Xn, 1), tmp;
+  long fl = cfisdouble(ab), fla, flb, n;
   if (!fl) return ab;
   a = gel(ab, 1); b = gel(ab, 2);
-  B = cgetg((lg(b) << 1) - 1, t_VEC);
-  fla = fl & 1L; flb = fl & 1L; cta = 0; ctb = 0;
+  fla = fl & 1L; flb = fl & 2L;
   if (!fla) A = a;
   else
   {
@@ -209,25 +209,40 @@ cfdoubletosingle(GEN ab)
     A = cgetg(la + 1, t_VEC);
     for (n = 0; n <= la - 2; n++)
     {
-      GEN tmp;
       if (n == 0) gel(A, 1) = gel(cc2s(a, 0, fla), 1);
       else
       {
-        tmp = gadd(gmul(gel(cc2s(a, n, fla), 1), gel(cc2(a, n - 1, fla), 2)), gel(cc2(b, n - 1, flb), 2));
+        tmp = gadd(gmul(gel(cc2s(a, n, fla), 1), gel(cc2s(a, n - 1, fla), 2)), gel(cc2s(b, n - 1, flb), 2));
         if (n >= 2)
-          tmp = gadd(tmp, gdiv(gmul(gel(cc2(a, n, fla), 1), gel(cc2(b, n - 1, flb), 1)), gel(cc2(a, n - 1, fla), 1)));
+          tmp = gadd(tmp, gdiv(gmul(gel(cc2s(a, n, fla), 1), gel(cc2s(b, n - 1, flb), 1)), gel(cc2s(a, n - 1, fla), 1)));
         gel(A, n + 1) = tmp;
       }
     }
-    
+    if (la == 1) gel(A, 1) = gel(cc2(a, Xn, fla), 1);
+    else
+    {
+      tmp = gadd(gmul(gel(cc2(a, Xn, fla), 1), gel(cc2(a, Xnm1, fla), 2)), gel(cc2(b, Xnm1, flb), 2));
+      if (la >= 3)
+        tmp = gadd(tmp, gdiv(gmul(gel(cc2(a, Xn, fla), 1), gel(cc2(b, Xnm1, flb), 1)), gel(cc2(a, Xnm1, fla), 1)));
+      gel(A, la) = tmp;
+    }
   }
-    
-
-    gel(B, 1) = gmul(gel(cc2(a, gen_1, fla), 1), gel(cc2(b, gen_0, flb), 1)); ctb++;
-
-      gel(B, n + 1) = gneg(gdiv(gmul(gmul(gel(cc2(a, Np1, fla), 1), gel(cc2(b, N, flb), 1)), gel(cc2(b, Nm1, flb), 2)), gel(cc2(a, N, fla), 1)));
-
-  return gerepilecopy(ltop, mkvec2(strtoclosure("_cfabdoub", 3, ab, stoi(fl), gen_0), strtoclosure("_cfabdoub", 3, ab, stoi(fl), gen_1)));
+  if (!flb) B = b;
+  else
+  {
+    long lb = lg(b) - 1;
+    B = cgetg(lb + 1, t_VEC);
+    for (n = 0; n <= lb - 2; n++)
+    {
+      if (n == 0) gel(B, 1) = gmul(gel(cc2s(a, 1, fla), 1), gel(cc2s(b, 0, flb), 1));
+      else
+        gel(B, n + 1) = gneg(gdiv(gmul(gmul(gel(cc2s(a, n + 1, fla), 1), gel(cc2s(b, n, flb), 1)), gel(cc2s(b, n - 1, flb), 2)), gel(cc2s(a, n, fla), 1)));
+    }
+    if (lb == 1) gel(B, 1) = gmul(gel(cc2(a, Xnp1, fla), 1), gel(cc2(b, Xn, flb), 1));
+    else
+      gel(B, lb) = gneg(gdiv(gmul(gmul(gel(cc2(a, Xnp1, fla), 1), gel(cc2(b, N, flb), 1)), gel(cc2(b, Xnm1, flb), 2)), gel(cc2(a, Xn, fla), 1)));
+  }
+  return gerepilecopy(ltop, mkvec2(A, B));
 }
 
 GEN
