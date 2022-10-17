@@ -3140,6 +3140,7 @@ long    cfisequiv(GEN ab, GEN cd, long N);
 GEN     cfmul(GEN ab, GEN r);
 GEN     cftodouble(GEN ab);
 GEN     cfconvert(GEN V);
+GEN     cfrestore(GEN ab, long lim);
 GEN     fracdep(GEN C, GEN r, long prec);
 GEN     cfapery(GEN ab, long fl, long prec);
 

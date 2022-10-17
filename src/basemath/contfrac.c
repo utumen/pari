@@ -1684,13 +1684,52 @@ cffromser(GEN f, GEN g, long precdl)
 
 /* Given closures a and b, try to simplify them if they are polynomials for
    n > lim */
-GEN
-_cfclossimp(GEN gN, GEN A, GEN VA)
+
+/* inverse function of cfconvert */
+
+static GEN
+cfrestoreone(GEN a, long lim, long fln)
 {
+  GEN A, DA, VA;
+  long i, lim0;
+  if (!lim) lim = 4;
+  A = clostopol(a, lim, 0); DA = denom(A);
+  if (gequal0(A)) return NULL;
+  lim0 = lim + 1;
+  for (i = lim + 1; i >= 1; i--)
+  {
+    GEN gi = stoi(i);
+    if (gequal0(gsubst(DA, 0, gi))) break;
+    if (gequal(gsubst(A, 0, gi), cc1(a, gi))) lim0--;
+    else break;
+  }
+  lim0++; VA = cgetg(lim0 + 2, t_VEC);
+  for (i = 1; i <= lim0; i++) gel(VA, i) = cc1(a, stoi(i - 1));
+  gel(VA, lim0 + 1) = A;
+  return fln ? gsubst(VA, 0, pol_x(fetch_user_var("n"))) : VA;
+}
+
+GEN
+cfrestore(GEN ab, long lim)
+{
+  pari_sp ltop = avma;
+  GEN VA, VB;
+  cfcheck(ab);
+  VA = cfrestoreone(gel(ab, 1), lim, 1);
+  VB = cfrestoreone(gel(ab, 2), lim, 1);
+  if (!VA || !VB) pari_err(e_MISC, "cannot restore");
+  return gerepilecopy(ltop, mkvec2(VA, VB));
+}
+
+GEN
+_cfclossimp(GEN gN, GEN VA)
+{
+  long lv = lg(VA) - 1;
+  GEN A = gel(VA, lv);
   if (typ(gN) == t_INT)
   {
     long N = itos(gN);
-    return N >= lg(VA) - 1 ? gsubst(A, 0, gN) : gel(VA, N + 1);
+    return N >= lv - 1 ? gsubst(A, 0, gN) : gel(VA, N + 1);
   }
   return gsubst(A, 0, gN);
 }
@@ -1699,28 +1738,13 @@ GEN
 cfclossimplify(GEN ab, long lim)
 {
   pari_sp ltop = avma;
-  GEN AB, A, B, DA, DB, VA, VB, gi, a, b;
-  long i;
-  cfcheck(ab); a = gel(ab, 1); b = gel(ab, 2);
-  if (!lim) lim = 4;
-  AB = cftopol(ab, 0, lim, 0); A = gel(AB, 1); B = gel(AB, 2);
-  DA = denom(A); DB = denom(B);
-  if (!gequal0(A) && !gequal0(B))
-  {
-    long lim0 = lim + 1;
-    for (i = lim + 1; i >= 1; i--)
-    {
-      GEN gi = stoi(i);
-      if (gequal0(gsubst(DA, 0, gi)) || gequal0(gsubst(DB, 0, gi))) break;
-      if (gequal(gsubst(A, 0, gi), cc1(a, gi)) && gequal(gsubst(B, 0, gi), cc1(b, gi))) lim0--;
-      else break;
-    }
-    VA = cgetg(lim0 + 2, t_VEC); VB = cgetg(lim0 + 2, t_VEC);
-    for (i = 1; i <= lim0 + 1; i++)
-    { gi = stoi(i - 1); gel(VA, i) = cc1(a, gi); gel(VB, i) = cc1(b, gi); }
-    a = strtoclosure("_cfclossimp", 2, A, VA);
-    b = strtoclosure("_cfclossimp", 2, B, VB);
-  }
+  GEN VA, VB, a, b;
+  cfcheck(ab);
+  VA = cfrestoreone(gel(ab, 1), lim, 0);
+  VB = cfrestoreone(gel(ab, 2), lim, 0);
+  if (!VA || !VB) { avma = ltop; return ab; }
+  a = strtoclosure("_cfclossimp", 1, VA);
+  b = strtoclosure("_cfclossimp", 1, VB);
   return gerepilecopy(ltop, mkvec2(a, b));
 }
 
@@ -2128,9 +2152,10 @@ cfconvert(GEN V)
 {
   pari_sp ltop = avma;
   GEN A, B, a, b;
-  if ((typ(V) != t_VEC) || lg(V) != 4)
+  long lv = lg(V);
+  if ((typ(V) != t_VEC) || (lv != 3 && lv != 4))
     pari_err(e_MISC, "type 1 error in cfconvert");
-  A = gel(V, 2); B = gel(V, 3);
+  A = gel(V, lv - 2); B = gel(V, lv - 1);
   if ((typ(A) != t_VEC) || (typ(B) != t_VEC))
     pari_err(e_MISC, "type 2 error in cfconvert");
   a = vectoclos(A); b = vectoclos(B);

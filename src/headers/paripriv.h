@@ -764,7 +764,7 @@ GEN     _cfRC(GEN gn, GEN R, GEN grv, GEN RV);
 GEN     _cfDC(GEN gn, GEN ab, GEN R);
 GEN     _cfabn2(GEN gn, GEN ab, GEN F, GEN R, GEN DC);
 GEN     _cfabn3(GEN gn, GEN f, GEN a, GEN F);
-GEN     _cfclossimp(GEN gn, GEN A, GEN VA);
+GEN     _cfclossimp(GEN gn, GEN VA);
 GEN     _cfmycfs(GEN gn, GEN a, GEN gv, GEN z);
 GEN     _cftriv(GEN gn, GEN ge);
 GEN     _cfquad(GEN gn, GEN V1, GEN V2);

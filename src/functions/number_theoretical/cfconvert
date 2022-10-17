@@ -2,12 +2,21 @@ Function: cfconvert
 Section: number_theoretical
 C-Name: cfconvert
 Prototype: G
-Help: cfconvert(V): V being a 3-component vector in dictionary format,
+Help: cfconvert(V): V being a 2- or 3-component vector in dictionary format,
  convert it into [a,b], where a and b are the closures defining the continued
  fraction giving f = V[1].
-Doc: \kbd{V} being a 3-component vector in dictionary format,
+Doc: \kbd{V} being a 2- or 3-component vector in dictionary format,
  convert it into \kbd{[a,b]}, where \kbd{a} and \kbd{b} are the closures
  defining the continued fraction giving \kbd{f = V[1]}.
+
+Function: cfrestore
+Section: number_theoretical
+C-Name: cfrestore
+Prototype: GD0,L,
+Help: cfrestore(ab,{lim=4}): ab being a pair of closures, return the
+ pair [a,b] such that cfconvert([a,b]) = ab.
+Doc: \kbd{ab} being a pair of closures, return the pair \kbd{[a,b]} such
+ that \kbd{cfconvert([a,b])=ab}.
 
 Function: _cftoclos
 Section: number_theoretical

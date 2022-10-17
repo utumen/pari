@@ -53,6 +53,6 @@ Doc: auxiliary
 Function: _cfclossimp
 Section: number_theoretical
 C-Name: _cfclossimp
-Prototype: GGG
-Help: _cfclossimp(gN,A,VA): auxiliary
+Prototype: GG
+Help: _cfclossimp(gN,VA): auxiliary
 Doc: auxiliary
