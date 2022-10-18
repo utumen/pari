@@ -210,12 +210,22 @@ _cfabdoub3(GEN N, GEN ab, GEN F)
   return f ? gadd(gadd(cc1(b, N2), gmul(cc1(a, N2), cc1(a, N2p1))), gdiv(gmul(cc1(b, N2m1), cc1(a, N2p1)), cc1(a, N2m1))) : gneg(gdiv(gmul(gmul(cc1(b, N2), cc1(b, N2p1)), cc1(a, N2p3)), cc1(a, N2p1)));
 }
 
-static void
+static int
 cfcheck(GEN ab)
 {
-  if (typ(ab) != t_VEC || lg(ab) != 3 || typ(gel(ab, 1)) != t_CLOSURE || typ(gel(ab, 2)) != t_CLOSURE)
+  long fl = 0, lv = lg(ab), ta, tb;
+  if (typ(ab) != t_VEC || (lv != 3 && lv != 4))
     pari_err_TYPE("cf type error", ab);
-  return;
+  if (lv == 4)
+  {
+    if (typ(gel(ab, 1)) != t_CLOSURE) pari_err_TYPE("cf type error", ab);
+    else ab = mkvec2(gel(ab, 2), gel(ab, 3));
+  }
+  ta = typ(gel(ab, 1)); tb = typ(gel(ab, 2));
+  if (ta == t_CLOSURE && tb == t_CLOSURE) return 0;
+  if (ta != t_VEC || tb != t_VEC || lg(gel(ab, 1)) == 1 || lg(gel(ab, 2)) == 1)
+    pari_err_TYPE("cf type error", ab);
+  return 1;
 }
 
 static void
