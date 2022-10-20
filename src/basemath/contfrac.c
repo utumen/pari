@@ -1523,7 +1523,8 @@ cftotex(GEN ab, long N)
   GEN sp = strtoGENstr(" "), st = strtoGENstr("*"), a, b, V, an, abnew;
   GEN ze = strtoGENstr("0"), pl = strtoGENstr("+");
   GEN vs = cgetg(10000, t_VECSMALL);
-  long n, i, fl, Nkeep, M, s, ct = 0;
+  long n, i, fl, Nkeep, M, s, ct = 0, ck = cfcheck(ab);
+  if (ck == 1 || ck == 2) ab = cfconvert(ab);
   abnew = cftopre(ab, &M);
   a = gel(abnew, 1); b = gel(abnew, 2);
   if (M >= 0) N = M;
