@@ -3,21 +3,23 @@ Section: number_theoretical
 C-Name: cfasymp
 Prototype: GD0,L,D0,L,p
 Help: cfasymp(ab,{flag=0},{mul=10}): compute asymptotic data corresponding
- to the continued fraction defined by a and b. If flag=0 (default), returns
+ to the continued fraction defined by ab. If flag=0 (default), returns
  the 4-component vector [S,FEDPC_q,FEDPC_S,num], where S is the limit,
  FEDPC_q=[f,e,d,p,c] is such that qn is asymptotic to
  c*n!^f*e^n*exp((dn)^(1/2))*n^p, FEDPC_S=[f,e,d,p,c] is such that S-pn/qn is
- asymptotic to c/(n!^f*e^n*exp((dn)^(1/2))*n^p), and 1<=num<=8 is a
- convergence type as explained in the book by KB-HC. Return 0 if diverges or
+ asymptotic to c/(n!^f*e^n*exp((dn)^(1/2))*n^p), and 1<=num<=9 is a
+ convergence type as explained in the book by KB-HC, except for 9 which is
+ logarithmic convergence. Return 0 if diverges or
  type cannot be determined. If flag=1 (resp., flag=2), return only
  FEDPC_q (resp., FEDPC_S).
 Doc: compute asymptotic data corresponding to the continued fraction defined
- by a and b. If \kbd{flag=0} (default), return the 4-component
+ by \kbd{ab}. If \kbd{flag=0} (default), return the 4-component
  vector $[S,FEDPC_q,FEDPC_S,num]$, where $S$ is the limit,
  $FEDPC_q=[f,e,d,p,c]$ is such that $q_n$ is asymptotic to
  $c*n!^f*e^n*\exp((dn)^{1/2})*n^p$, $FEDPC_S=[f,e,d,p,c]$ is such that
  $S-p_n/q_n$ is asymptotic to $c/(n!^f*e^n*\exp((dn)^{1/2})*n^p)$, and
- $1\le num\le 8$ is a convergence type as explained in the book by KB-HC.
+ $1\le num\le 9$ is a convergence type as explained in the book by KB-HC
+ except for $9$ which is logarithmic convergence.
  Return $0$ if the continued fraction diverges or its type cannot be
  determined. If \kbd{flag=1} (resp., \kbd{flag=2}), return only
  $FEDPC_q$ (resp., $FEDPC_S$).

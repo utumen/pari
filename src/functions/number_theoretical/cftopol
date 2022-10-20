@@ -7,7 +7,7 @@ Help: cftopol(ab,{v},{lim1=4},{lim2=10}): ab being a closure or a
  or rational functions of degree numerator and denominator <= lim2/2
  for n > lim1 (default 4), return these polynomials or rational functions
  in the variable v.
-Doc: \kbd{a} being a closure or a vector of closures representing polynomials
+Doc: \kbd{ab} being a closure or a vector of closures representing polynomials
  of degree \kbd{<=lim2} (default $10$) or rational functions of degree
  numerator and denominator \kbd{<=lim2/2} for \kbd{n>lim1} (default 4), return
  these polynomials or rational functions in the variable \kbd{v}.
