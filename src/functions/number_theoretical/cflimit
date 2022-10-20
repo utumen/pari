@@ -3,12 +3,8 @@ Section: number_theoretical
 C-Name: cflimit
 Prototype: GD0,L,D0,L,p
 Help: cflimit(ab,{tail=0},{mul=10}): limiting value of continued fraction
- defined by a and b, where a and b are either both rational functions, both
- closures, or both closures giving [a(2n),a(2n+1)] and [b(2n),b(2n+1)].
- If tail is set, limit beginning at a(N)+..., with N = tail.
-Doc: limiting value of continued fraction defined
- by a and b, where a and b are either both rational functions, both closures,
- or both closures giving $[a(2n),a(2n+1)]$ and $[b(2n),b(2n+1)]$.
+ ab. If tail is set, limit beginning at a(N)+..., with N = tail.
+Doc: limiting value of continued fraction \kbd{ab}.
  If \kbd{tail} is set, limit beginning at \kbd{a(N)+...}, with \kbd{N = tail}.
  \kbd{mul} is a technical factor to help compute the limit in case of
  slow convergence.

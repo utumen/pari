@@ -3,10 +3,9 @@ Section: number_theoretical
 C-Name: cfisequiv
 Prototype: lGGD0,L,
 Help: cfisequiv(ab,cd,{N}): are the partial quotients of the continued
- fractions defined by the pairs of closures ab and cd equal up to N terms
- (10 by default) ?
-Doc: are the partial quotients of the continued fractions defined by the pairs
- of closures \kbd{ab} and \kbd{cd} equal up to $N$ terms (10 by default) ?
+ fractions defined by ab and cd equal up to N terms (10 by default) ?
+Doc: are the partial quotients of the continued fractions defined by
+ \kbd{ab} and \kbd{cd} equal up to $N$ terms (10 by default) ?
  (this is of course not the same as having the same limit).
  \bprog
  ? ab=[n->if(n==0,0,z),n->1];cd=[n->if(n==0,0,1),n->if(n==0,1/z,1/z^2)];

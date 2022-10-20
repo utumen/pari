@@ -3,12 +3,12 @@ Section: number_theoretical
 C-Name: cfbauer
 Prototype: GDGp
 Help: cfbauer(ab,{R}): Bauer-Muir acceleration of the continued
- fraction defined by a and b. Returns [an,bn,r,d], where [an,bn] are the
+ fraction defined by ab. Returns [an,bn,r,d], where [an,bn] are the
  new closures giving the accelerated continued fraction, and [r,d] are
  the closures corresponding to the Bauer-Muir formulas. If R is given,
  it can be either a vector giving the first few values of r, or r itself.
-Doc: Bauer-Muir acceleration of the continued fraction defined by \kbd{a}
- and \kbd{b}. Returns \kbd{[an,bn,r,d]}, where \kbd{[an,bn]} are the new
+Doc: Bauer-Muir acceleration of the continued fraction defined by \kbd{ab}.
+ Returns \kbd{[an,bn,r,d]}, where \kbd{[an,bn]} are the new
  closures giving the accelerated continued fraction, and \kbd{[r,d]} are
  the closures corresponding to the Bauer--Muir formulas, i.e., \kbd{r} is the
  acceleration closure, and \kbd{d(n)=r(n)(a(n+1)+r(n+1))-b(n)}. If $R$ is

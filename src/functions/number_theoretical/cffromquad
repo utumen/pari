@@ -4,15 +4,16 @@ C-Name: cffromquad
 Prototype: GD1,L,D1,L,
 Help: cffromquad(z,{e=1},{clos=1}): z being a real quadratic number represented
  either as a t_QUAD or as a t_POLMOD, return its simple continued fraction
- as follows: if clos=0, return a pair [V1,V2], where V1 is the
- preperiod and V2 is the period. If clos is set (default), return the
- corresponding continued fraction as a pair of closures ab. If e=-1, return
- instead the negative continued fraction. If e is arbitrary and the
- result is apparently not periodic, return 0.
+ as follows: if clos=0, return [V1,V2,Q], where V1 is the
+ preperiod, V2 is the period and Q is an artificial place-holder. If clos is
+ set (default), return the corresponding continued fraction as a pair of
+ closures ab. If e=-1, return instead the negative continued fraction. If e
+ is arbitrary and the result is apparently not periodic, return 0.
 Doc: $z$ being a real quadratic number represented
  either as a \kbd{t\_QUAD} or as a \kbd{t\_POLMOD}, return its simple continued
- fraction as follows: if \kbd{clos=0}, return a pair \kbd{[V1,V2]},
- where \kbd{V1} is the preperiod and \kbd{V2} is the period. If \kbd{clos}
+ fraction as follows: if \kbd{clos=0}, return \kbd{[V1,V2,Q]},
+ where \kbd{V1} is the preperiod, \kbd{V2} is the period, and \kbd{Q}
+ is an artificial place-holder which should be ignored. If \kbd{clos}
  is set (default), return the corresponding continued fraction as a pair of
  closures \kbd{ab=[a,b]}. If $e=-1$, return instead the negative continued
  fraction. If $e$ is arbitrary and the result is apparently not periodic,
