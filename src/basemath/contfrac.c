@@ -143,9 +143,27 @@ myevalp2(GEN f, long fl, long n, long prec)
   return n & 1L ? gel(R, 2) : gel(R, 1);
 }
 
-/* Continued fractions are given as a single object ab, with ab = [a, b]. */
-/* For now, assume both a and b give scalars, or both 2-component vectors,
-   and a, b closures. F = 0 or 1 determines if we want a or b. */
+/* Continued fractions can have the following formats:
+1) A two-component vector [a,b] with a and b closures giving either scalars
+   or 2-component vectors, corresponding to period 1 and 2.
+2) A two-component vector [a,b] with a and b vectors in dictionary format,
+   for now only with period 1 and 2.
+3) and 4) : same as 1) and 2) but 3-components [v,a,b] where v is always
+   a closure, in principle giving the limit of the CF. This is only to be
+   compatible with the dictionary.
+   In caae 1) and 3), for functions returning a CF, return a pair of closures.
+   In case 2) and 4), for functions returning a CF, return a pair of vectors
+   in dictionary format.
+5) Output of cffromquad: [a,b] where a and b are vectors representing the
+   preperiod and the period. Since there will be a notational clash with
+   2), the output of cffromquad will be [a,b,Q], where Q is a polynomial.
+6) Output of cffromser: [a,b] where a is a Vecsmall of length 2 and b
+   a vector.
+7) Output of cffromser: [a,b] where a is a Vecsmall of same length as the
+   vector b.
+*/
+
+/* F = 0 or 1 determines if we want a or b. */
 static GEN
 cc2(GEN a, GEN gN, long fl)
 {
@@ -210,22 +228,37 @@ _cfabdoub3(GEN N, GEN ab, GEN F)
   return f ? gadd(gadd(cc1(b, N2), gmul(cc1(a, N2), cc1(a, N2p1))), gdiv(gmul(cc1(b, N2m1), cc1(a, N2p1)), cc1(a, N2m1))) : gneg(gdiv(gmul(gmul(cc1(b, N2), cc1(b, N2p1)), cc1(a, N2p3)), cc1(a, N2p1)));
 }
 
+/* return type 1 to 7 as explained above. */
 static int
 cfcheck(GEN ab)
 {
+  GEN v1, v2;
   long fl = 0, lv = lg(ab), ta, tb;
   if (typ(ab) != t_VEC || (lv != 3 && lv != 4))
     pari_err_TYPE("cf type error", ab);
+  v1 = gel(ab, 1); v2 = gel(ab, 2); ta = typ(v1); tb = typ(v2);
   if (lv == 4)
   {
+    GEN v3 = gel(ab, 3);
+    if (typ(v3) == t_POL)
+    {
+      if (ta == t_VEC && tb == t_VEC) return 5;
+      else pari_err_TYPE("cf type error", ab);
+    }
     if (typ(gel(ab, 1)) != t_CLOSURE) pari_err_TYPE("cf type error", ab);
     else ab = mkvec2(gel(ab, 2), gel(ab, 3));
   }
   ta = typ(gel(ab, 1)); tb = typ(gel(ab, 2));
-  if (ta == t_CLOSURE && tb == t_CLOSURE) return 0;
+  if (ta == t_VECSMALL && tb == t_VEC)
+  {
+    if (lg(v1) == lg(v2)) return 7;
+    if (lg(v1) == 3) return 6;
+    pari_err_TYPE("cf type error", ab);
+  }
+  if (ta == t_CLOSURE && tb == t_CLOSURE) return lv == 3 ? 1 : 3;
   if (ta != t_VEC || tb != t_VEC || lg(gel(ab, 1)) == 1 || lg(gel(ab, 2)) == 1)
     pari_err_TYPE("cf type error", ab);
-  return 1;
+  return lv == 3 ? 2 : 4;
 }
 
 static void
