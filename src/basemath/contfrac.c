@@ -271,7 +271,7 @@ static GEN
 cfdoconvert(GEN ab, long *ptck)
 {
   long ck = cfcheck(ab);
-  if (*ptck) *ptck = ck;
+  if (ptck) *ptck = ck;
   if (ck == 0) return ab;
   if (ck == 1 || ck == 2) return cfconvert(ab);
   pari_err_TYPE("cfconvert", ab);
@@ -1088,7 +1088,10 @@ cftopol(GEN ab, long t, long lim1, long lim2)
   else
   {
     if (ta != t_VEC) pari_err_TYPE("cftopol", ab);
-    la = lg(ab); AB = cgetg(la, t_VEC);
+    la = lg(ab);
+    if ((la == 3 || la == 4) && typ(gel(ab, la - 2)) == t_VEC && typ(gel(ab, la - 1)) == t_VEC)
+    { ab = cfconvert(ab); la = lg(ab); }
+    AB = cgetg(la, t_VEC);
     for (i = 1; i < la; i++) gel(AB, i) = clostopol(gel(ab, i), lim1, lim2);
   }
   return gerepileupto(ltop, gsubst(AB, 0, pol_x(t)));
@@ -1336,6 +1339,8 @@ cfb18(GEN ab, GEN TA, GEN TB, GEN RV, long prec)
   return gel(RR0, 1);
 }
 
+static GEN cfrestoreone(GEN a, long lim, long fln);
+
 GEN
 cfbauer(GEN ab, GEN RC, long prec)
 {
@@ -1374,7 +1379,18 @@ cfbauer(GEN ab, GEN RC, long prec)
   }
   tmp = cfclossimplify(mkvec2(gel(RES, 1), gel(RES, 2)), 0);
   gel(RES, 1) = gel(tmp, 1); gel(RES, 2) = gel(tmp, 2);
-  if (ck) RES = cfrestore(RES, 0);
+  if (ck)
+  {
+    long lr = lg(RES), i;
+    GEN tmp2 = cgetg(lr, t_VEC);
+    for (i = 1; i < lr; i++)
+    {
+      GEN tmp3 = cfrestoreone(gel(RES, i), 0, 1);
+      if (!tmp3) pari_err(e_MISC, "cannot restore in bauer");
+      gel(tmp2, i) = tmp3;
+    }
+    RES = tmp2;
+  }
   return gerepilecopy(ltop, RES);
 }
 
