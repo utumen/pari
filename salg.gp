@@ -26,7 +26,7 @@ mycheck(v)=
   r=cflimit(v);return(polredabs(myalgdep(r,3)));
 }
 
-do(lim)=my(v,s);for(a1=1,lim,parfor(a0=-lim,lim,for(b2=-lim,lim,if(b2&&a1^2+4*b2>0,for(b1=-lim,lim,for(b0=-lim,lim,my(V=mypolroots(b2*x^2+b1*x+b0));v=[n->a1*n+a0,n->if(isinvec(V,n),1,b2*n^2+b1*n+b0)];s=mycheck(v);if(s,print([a1*'n+a0,b2*'n^2+b1*'n+b0],": ",s))))))));
+do(lim)=my(v,s);for(a1=1,lim,for(a0=-lim,lim,parfor(b2=-lim,lim,if(b2&&a1^2+4*b2>0,for(b1=-lim,lim,for(b0=-lim,lim,if(issquare(b1^2-4*b0*b2),my(V=mypolroots(b2*x^2+b1*x+b0));v=[n->a1*n+a0,n->if(isinvec(V,n),1,b2*n^2+b1*n+b0)];s=mycheck(v);if(s,print([a1*'n+a0,b2*'n^2+b1*'n+b0],": ",s)))))))));
 
 exportall()
 
