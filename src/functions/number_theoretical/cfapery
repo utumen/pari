@@ -12,7 +12,7 @@ Doc: if possible, returns the continued fraction \kbd{[A,B]} obtained
  ? ab = cffromser(n->n^3,n->n^3); AB = cfapery(ab);
  ? cflimit(AB) - zeta(3)
  % = 0.E-38
- ? cd = cfsimplify(AN); cftopol(cd)
+ ? cd = cfsimplify(AB); cftopol(cd)
  % = [34*x^3 - 51*x^2 + 27*x - 5, -x^6]
  ? cftochar(cd)
  % = "6/(5-1/(117-64/(535-729/(1463-4096/(3105-15625/(5665))))))"
