@@ -1114,11 +1114,11 @@ cffromsernum(GEN f, GEN g)
 }
 
 GEN
-_cfRC(GEN gn, GEN R, GEN gvr, GEN RV)
+_cfRC(GEN gn, GEN R, GEN gvr, GEN a1)
 {
-  if (typ(gn) == t_INT && gcmpgs(gn, lg(RV) - 1) < 0)
-    return gel(RV, itos(gn) + 1);
-  else return gsubst(R, itos(gvr), gn);
+  GEN Rn = gsubst(R, itos(gvr), gn);
+  if (gequal1(gn) && gequal0(gadd(Rn, a1))) Rn = gaddgs(Rn, 1);
+  return Rn;
 }
 
 GEN
@@ -1181,7 +1181,7 @@ endfb2loop(GEN ab, GEN RC)
 
 /* Bauer-Muir acceleration for case 4 */
 static GEN
-cfb4(GEN ab, GEN TA, GEN TB, GEN RV, long prec)
+cfb4(GEN ab, GEN TA, GEN TB, GEN a1, long prec)
 {
   GEN a0 = gel(TA, 2), b0 = gel(TB, 2);
   GEN ab0 = gdiv(a0, mysqrt(b0, prec));
@@ -1209,7 +1209,7 @@ cfb4(GEN ab, GEN TA, GEN TB, GEN RV, long prec)
   }
   R = gmul(gmul(R, mysqrt(b0, prec)), gpowgs(Xn, al + 1));
   if (si < 0) R = gneg(R);
-  RC = strtoclosure("_cfRC", 3, R, stoi(vn), RV);
+  RC = strtoclosure("_cfRC", 3, R, stoi(vn), a1);
   RES = endfb2loop(ab, RC);
   if (!RES) pari_err(e_MISC, "no acceleration found in case 4");
   return RES;
@@ -1217,7 +1217,7 @@ cfb4(GEN ab, GEN TA, GEN TB, GEN RV, long prec)
 
 /* Bauer-Muir acceleration for case 8 */
 static GEN
-cfb8(GEN ab, GEN TA, GEN TB, GEN RV, long prec)
+cfb8(GEN ab, GEN TA, GEN TB, GEN a1, long prec)
 {
   GEN a0 = gel(TA, 2), A, B, R, RC, Z, z, RES;
   GEN LR, RR, VR, X = pol_x(0), Xn, P, X1 = gdiv(X, gaddsg(1, X));
@@ -1252,7 +1252,7 @@ cfb8(GEN ab, GEN TA, GEN TB, GEN RV, long prec)
       Z0 = gsubst(Z0, vm, c); R = gadd(R, gdiv(c, gpowgs(Xn, m)));
     }
     R = gmul(gmul(R, gneg(gmul2n(a0, -1))), gpowgs(Xn, al));
-    RC = strtoclosure("_cfRC", 3, R, stoi(vn), RV);
+    RC = strtoclosure("_cfRC", 3, R, stoi(vn), a1);
     RES = endfb2loop(ab, RC);
     if (!RES) gel(RR, j) = gen_0;
     else
@@ -1275,7 +1275,7 @@ cfb8(GEN ab, GEN TA, GEN TB, GEN RV, long prec)
 
 /* Bauer-Muir acceleration for case 6 with E integral */
 static GEN
-cfb18(GEN ab, GEN TA, GEN TB, GEN RV, long prec)
+cfb18(GEN ab, GEN TA, GEN TB, GEN a1, long prec)
 {
   GEN a0 = gel(TA, 2), b0 = gel(TB, 2), A, B, R, RC, Z, z, RES;
   GEN LR, VR, X = pol_x(0), Xn, P, X1 = gdiv(X, gaddsg(1, X));
@@ -1292,7 +1292,7 @@ cfb18(GEN ab, GEN TA, GEN TB, GEN RV, long prec)
   }
   D = gadd(gsqr(a0), gmul2n(b0, 2));
   if (!issquareall(D, &d)) pari_err(e_MISC, "bug 189");
-  r0 = gmul2n(gsub(d, a0), -1); RR0 = zerovec(4);; ct = 0;
+  r0 = gmul2n(gsub(d, a0), -1); RR0 = zerovec(4); ct = 0;
   Rkeep = R;
   for (k = 0; k <= 1; k++)
   {
@@ -1319,7 +1319,7 @@ cfb18(GEN ab, GEN TA, GEN TB, GEN RV, long prec)
         Z0 = gsubst(Z0, vm, c); R = gadd(R, gdiv(c, gpowgs(Xn, m)));
       }
       R = gmul(gmul(R, r0), gpowgs(Xn, al));
-      RC = strtoclosure("_cfRC", 3, R, stoi(vn), RV);
+      RC = strtoclosure("_cfRC", 3, R, stoi(vn), a1);
       RES = endfb2loop(ab, RC);
       if (RES)
       {
@@ -1346,14 +1346,13 @@ cfbauer(GEN ab, GEN RC, long prec)
 {
   pari_sp ltop = avma;
   GEN T, RES, tmp;
-  long num, trc, ck = cfcheck(ab);
+  long num, ck = cfcheck(ab);
   if (ck >= 3) pari_err_TYPE("cfbauer", ab);
   if (ck) ab = cfconvert(ab);
   if (cfisdouble(ab))
     pari_err(e_MISC, "cfbauer for double not yet implemented");
-  if (!RC) RC = zerovec(2);
-  trc = typ(RC);
-  if (trc == t_VEC)
+  if (!RC) RC = cc1(gel(ab, 1), gen_1);
+  if (typ(RC) != t_CLOSURE)
   {
     GEN TA, TB;
     T = cftype(ab, prec); num = itos(gel(T, 3));
@@ -1372,11 +1371,7 @@ cfbauer(GEN ab, GEN RC, long prec)
       default: RES = mkvec4(gel(ab, 1), gel(ab, 2), gen_0, gen_0);
     }
   }
-  else
-  {
-    if (trc != t_CLOSURE) pari_err_TYPE("cfbauer", RC);
-    RES = endfb2loop(ab, RC);
-  }
+  else RES = endfb2loop(ab, RC);
   tmp = cfclossimplify(mkvec2(gel(RES, 1), gel(RES, 2)), 0);
   gel(RES, 1) = gel(tmp, 1); gel(RES, 2) = gel(tmp, 2);
   if (ck)
@@ -2317,6 +2312,49 @@ fracdep(GEN VC, GEN Vr, long prec)
   }
   return gerepilecopy(ltop, vres);
 }
+
+#if 0
+GEN
+cfmobius(GEN ab, GEN P)
+{
+  GEN N, D;
+  GEN A, B;
+  long dn, dd, fla, flb;
+  long ck = cfcheck(ab);
+  if (ck >= 3) pari_err_TYPE("cfmobius", ab);
+  if (ck == 0) ab = cfrestore(ab);
+  if (typ(P) == t_POL) { N = P; dd = 0; }
+  if (typ(P) == t_RFRAC)
+  {
+    N = gel(P, 1), D = gel(P, 2);
+    dd = poldegree(D, -1);
+    if (dd == 0) N = gdiv(N, polcoef(D, 0, -1));
+  }
+  dn = poldegree(N, -1);
+  if (gequal0(P) || dn > 1 || dd > 1 || dd + dn == 0)
+    pari_err_TYPE("cfmobius", P);
+  A = gel(ab, 1); B = gel(ab, 2);
+  fla = typ(A) == t_VEC ? 1 : 0;
+  flb = typ(B) == t_VEC ? 1 : 0;
+  if (dd == 0)
+  {
+    GEN a = polcoef(N, 1, -1), b = polcoef(N, 1, 0);
+    if (fla)
+    {
+      GEN a0a1 = gel(A, 1), a0 = gel(a0a1, 1), a1 = gel(a0a1, 2);
+      gel(A, 1) = mkvec2(gadd(gmul(a, a0), b), a1);
+    }
+    else gel(A, 1) = gadd(gmul(a, gel(A, 1)), b);
+    if (flb)
+    {
+      GEN b0b1 = gel(B, 1), b0 = gel(b0b1, 1), b1 = gel(b0b1, 2);
+      gel(B, 1) = mkvec2(gmul(a, b0), b1);
+    }
+    else gel(B, 1) = gmul(a, gel(B, 1));
+  }
+  else
+  {
+#endif
 
 /* Warning: V[3] contains r(n,l-1), V[4] contains d(n,l-1) */
 GEN
