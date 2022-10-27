@@ -60,13 +60,25 @@ issquarepolmodall(GEN x, GEN *pt)
 }
 
 static GEN
+mypollead(GEN P)
+{
+  GEN T = P;
+  while(typ(T) == t_POL) T = pollead(T, -1);
+  return T;
+}
+
+static GEN
 mysqrt(GEN x, long prec)
 {
   GEN a;
-  long r;
-  x = simplify(x);
-  r = typ(x) == t_POLMOD ? issquarepolmodall(x, &a) : issquareall(x, &a);
-  if (r) return a;
+  long r, tx;
+  x = simplify(x); tx = typ(x);
+  r = tx == t_POLMOD ? issquarepolmodall(x, &a) : issquareall(x, &a);
+  if (r)
+  {
+    if (tx == t_POL && gsigne(mypollead(a)) < 0) a = gneg(a);
+    return a;
+  }
   if (isreal(x)) return gsqrt(x, prec);
   a = pol_x(1);
   return gmodulo(a, gsub(gsqr(a), x));
@@ -2425,7 +2437,14 @@ cfapery(GEN ab, long fl, long prec)
   A = strtoclosure("_cfaperyA", 3, V, v0, tntl);
   B = strtoclosure("_cfaperyB", 3, V, v0, tntl);
   AB = mkvec2(A, B); if (ck) AB = cfrestore(AB, 0);
-  if (fl) AB = concat(AB, mkvec(V));
+  if (fl)
+  {
+    GEN W = cgetg(5, t_VEC), L1 = gaddsg(1, pol_x(tl));
+    gel(W, 1) = gel(V, 1); gel(W, 2) = gel(V, 2);
+    gel(W, 3) = gsubst(gel(V, 3), tl, L1);
+    gel(W, 4) = gsubst(gel(V, 4), tl, L1);
+    AB = concat(AB, mkvec(W));
+  }
   return gerepilecopy(ltop, AB);
 }
 
