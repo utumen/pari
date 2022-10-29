@@ -93,7 +93,7 @@ mypolroots(GEN P, long prec)
   {
     GEN Q = gel(lpr, i);
     if (poldegree(Q, v) == 1)
-      V = gconcat(V, gneg(gdiv(polcoef(Q, 0, v), polcoef(Q, 1, v))));
+      V = gconcat(V, simplify(gneg(gdiv(polcoef(Q, 0, v), polcoef(Q, 1, v)))));
     else V = gconcat(V, realroots(Q, NULL, prec));
   }
   return V;
@@ -1191,7 +1191,6 @@ endfb2loop(GEN ab, GEN RC)
   return mkvec4(strtoclosure("_cfabn2", 4, ab, gen_0, RC, DC), strtoclosure("_cfabn2", 4, ab, gen_1, RC, DC), RC, DC);
 }
 
-/* Bauer-Muir acceleration for case 4 */
 static GEN
 cfb4(GEN ab, GEN TA, GEN TB, GEN a1, long prec)
 {
@@ -1201,8 +1200,8 @@ cfb4(GEN ab, GEN TA, GEN TB, GEN a1, long prec)
   GEN X1 = gdiv(X, gaddsg(1, X));
   long al = itos(gel(TA, 1)), m, vn, si = mygsigne(a0);
   if (si < 0) ab0 = gneg(ab0);
-  A = gtoser(gconcat(gen_1, vecslice(TA, 3, lg(TA) - 1)), 0, prec);
-  B = gtoser(gconcat(gen_1, vecslice(TB, 3, lg(TB) - 1)), 0, prec);
+  A = gtoser(gconcat(gen_1, vecslice(TA, 3, al + 2)), 0, prec);
+  B = gtoser(gconcat(gen_1, vecslice(TB, 3, al + 3)), 0, prec);
   VR = cgetg(al + 2, t_VEC); R = gadd(gen_1, zeroser(0, al + 2));
   for (m = 1; m <= al + 1; m++)
   {
@@ -1215,7 +1214,7 @@ cfb4(GEN ab, GEN TA, GEN TB, GEN a1, long prec)
   {
     long vm = gvar(gel(VR, m));
     GEN z = gsubst(polcoef(Z, m, 0), vm, X), c = polcoef(z, 1, 0);
-    if (gequal0(c)) break;
+    if (gequal0(c)) pari_err(e_MISC, "bug in cfb4");
     c = gneg(gdiv(polcoef(z, 0, 0), c));
     Z = gsubst(Z, vm, c); R = gadd(R, gdiv(c, gpowgs(Xn, m)));
   }
@@ -1227,7 +1226,6 @@ cfb4(GEN ab, GEN TA, GEN TB, GEN a1, long prec)
   return RES;
 }
 
-/* Bauer-Muir acceleration for case 8 */
 static GEN
 cfb8(GEN ab, GEN TA, GEN TB, GEN a1, long prec)
 {
@@ -1235,10 +1233,10 @@ cfb8(GEN ab, GEN TA, GEN TB, GEN a1, long prec)
   GEN LR, RR, VR, X = pol_x(0), Xn, P, X1 = gdiv(X, gaddsg(1, X));
   long al = itos(gel(TA, 1)), m, vn, llR, j, ct, jk;
   P = gmael(cftype(ab, prec), 2, 4);
-  A = gtoser(gconcat(gen_1, gconcat(vecslice(TA, 3, lg(TA) - 1), mkvec2(gen_0, gen_0))), 0, prec);
-  B = gtoser(gconcat(gen_1, vecslice(TB, 3, lg(TB) - 1)), 0, prec);
-  VR = cgetg(al + 3, t_VEC); R = gadd(gen_1, zeroser(0, al + 3));
-  for (m = 1; m <= al + 2; m++)
+  A = gtoser(gconcat(gen_1, gconcat(vecslice(TA, 3, al + 2), mkvec(gen_0))), 0, prec);
+  B = gtoser(gconcat(gen_1, vecslice(TB, 3, al + 3)), 0, prec);
+  VR = cgetg(al + 2, t_VEC); R = gadd(gen_1, zeroser(0, al + 2));
+  for (m = 1; m <= al + 1; m++)
   {
     gel(VR, m) = geval(Str(mkvec2(strtoGENstr("r"), stoi(m))));
     R = gadd(R, gmul(gel(VR, m), gpowgs(X, m)));
@@ -1250,6 +1248,8 @@ cfb8(GEN ab, GEN TA, GEN TB, GEN a1, long prec)
   z = gsubst(polcoef(Z, 2, 0), gvar(gel(VR, 1)), X);
   if (poldegree(z, 0) != 2) pari_err(e_MISC, "bug 82");
   LR = mypolroots(z, prec); llR = lg(LR); ct = 0; jk = 0;
+  if (llR == 3 && typ(P) == t_INT)
+  { LR = mkvec(gmin(gel(LR, 1), gel(LR, 2))); llR = 2; }
   RR = cgetg(llR, t_VEC);
   for (j = 1; j < llR; j++)
   {
@@ -1259,7 +1259,7 @@ cfb8(GEN ab, GEN TA, GEN TB, GEN a1, long prec)
     {
       long vm = gvar(gel(VR, m));
       GEN z = gsubst(polcoef(Z0, m + 1, 0), vm, X), c = polcoef(z, 1, 0);
-      if (gequal0(c)) break;
+      if (gequal0(c)) pari_err(e_MISC, "bug in cfb8");
       c = gneg(gdiv(polcoef(z, 0, 0), c));
       Z0 = gsubst(Z0, vm, c); R = gadd(R, gdiv(c, gpowgs(Xn, m)));
     }
@@ -1285,72 +1285,67 @@ cfb8(GEN ab, GEN TA, GEN TB, GEN a1, long prec)
   return gel(RR, jk);
 }
 
-/* Bauer-Muir acceleration for case 6 with E integral */
 static GEN
 cfb18(GEN ab, GEN TA, GEN TB, GEN a1, long prec)
 {
-  GEN a0 = gel(TA, 2), b0 = gel(TB, 2), A, B, R, RC, Z, z, RES;
-  GEN LR, VR, X = pol_x(0), Xn, P, X1 = gdiv(X, gaddsg(1, X));
-  GEN r0, D, d, RR0, Rkeep;
-  long al = itos(gel(TA, 1)), m, vn, llR, j, ct, k;
-  P = gmael(cftype(ab, prec), 2, 4);
-  A = gtoser(gconcat(gen_1, gconcat(vecslice(TA, 3, lg(TA) - 1), mkvec2(gen_0, gen_0))), 0, prec);
-  B = gtoser(gconcat(gen_1, vecslice(TB, 3, lg(TB) - 1)), 0, prec);
-  VR = cgetg(al + 3, t_VEC); R = gadd(gen_1, zeroser(0, al + 3));
-  for (m = 1; m <= al + 2; m++)
+  GEN a0 = gel(TA, 2), b0 = gel(TB, 2), A, B, R, R1, R2, RC, Z, RES;
+  GEN VR, X = pol_x(0), Xn, X1 = gdiv(X, gaddsg(1, X));
+  GEN r0, D, d;
+  long al = itos(gel(TA, 1)), m, vn;
+  A = gtoser(gconcat(gen_1, vecslice(TA, 3, al + 2)), 0, prec);
+  B = gtoser(gconcat(gen_1, vecslice(TB, 3, al + 2)), 0, prec);
+  VR = cgetg(al + 1, t_VEC); R = gadd(gen_1, zeroser(0, al + 1));
+  for (m = 1; m <= al; m++)
   {
     gel(VR, m) = geval(Str(mkvec2(strtoGENstr("r"), stoi(m))));
     R = gadd(R, gmul(gel(VR, m), gpowgs(X, m)));
   }
   D = gadd(gsqr(a0), gmul2n(b0, 2));
   if (!issquareall(D, &d)) pari_err(e_MISC, "bug 189");
-  r0 = gmul2n(gsub(d, a0), -1); RR0 = zerovec(4); ct = 0;
-  Rkeep = R;
-  for (k = 0; k <= 1; k++)
+  r0 = gsigne(a0) < 0 ? gneg(gadd(a0, d)) : gsub(d, a0);
+  r0 = gmul2n(r0, -1);
+  R1 = gmul(r0, R); R2 = gadd(gmul(a0, A), R1);
+  Z = gsub(gmul(R1, gsubst(R2, 0, X1)), gdiv(gmul(b0, B), gpowgs(gaddsg(1, X), al)));
+  if (!gequal0(polcoef(Z, 0, 0))) pari_err(e_MISC, "bug 180");
+  vn = fetch_user_var("n"); Xn = pol_x(vn);
+  R = gen_1;
+  for (m = 1; m <= al; m++)
   {
-    GEN R1, R2;
-    R = Rkeep;
-    if (k) r0 = gsub(r0, d);
-    R1 = gmul(r0, R); R2 = gadd(gmul(a0, A), R1);
-    Z = gsub(gmul(R1, gsubst(R2, 0, X1)), gdiv(gmul(b0, B), gpowgs(gaddsg(1, X), al)));
-    if (!gequal0(polcoef(Z, 0, 0))) pari_err(e_MISC, "bug 180");
-    vn = fetch_user_var("n"); Xn = pol_x(vn);
-    z = gsubst(polcoef(Z, 1, 0), gvar(gel(VR, 1)), X);
+    long vm = gvar(gel(VR, m));
+    GEN z = gsubst(polcoef(Z, m, 0), vm, X), c;
     if (poldegree(z, 0) != 1) pari_err(e_MISC, "bug 182");
-    LR = mypolroots(z, prec); llR = lg(LR);
-    for (j = 1; j < llR; j++)
-    {
-      GEN tmp = gel(LR, j), Z0 = gsubst(Z, gvar(gel(VR, 1)), tmp);
-      R = gaddsg(1, gdiv(tmp, Xn));
-      for (m = 2; m <= al; m++)
-      {
-        long vm = gvar(gel(VR, m));
-        GEN z = gsubst(polcoef(Z0, m, 0), vm, X), c = polcoef(z, 1, 0);
-        if (gequal0(c)) break;
-        c = gneg(gdiv(polcoef(z, 0, 0), c));
-        Z0 = gsubst(Z0, vm, c); R = gadd(R, gdiv(c, gpowgs(Xn, m)));
-      }
-      R = gmul(gmul(R, r0), gpowgs(Xn, al));
-      RC = strtoclosure("_cfRC", 3, R, stoi(vn), a1);
-      RES = endfb2loop(ab, RC);
-      if (RES)
-      {
-        GEN an = gel(RES, 1), bn = gel(RES, 2), T;
-        T = cftype(mkvec2(an, bn), prec);
-        if (!gequal0(T))
-        {
-          GEN tmp = simplify(gsub(gmael(T, 2, 4), P));
-          if (!isreal(tmp) || gsigne(tmp) > 0)
-          { ct++; gel(RR0, ct) = RES; }
-        }
-      }
-    }
+    c = gneg(gdiv(polcoef(z, 0, 0), polcoef(z, 1, 0)));
+    Z = gsubst(Z, vm, c); R = gadd(R, gdiv(c, gpowgs(Xn, m)));
   }
-  if (!ct) pari_err(e_MISC, "no Bauer acceleration found in case 18 ?");
-  if (ct > 1) pari_err(e_MISC, "several Bauer accelerations found in case 18 ?");
-  return gel(RR0, 1);
+  R = gmul(gmul(R, r0), gpowgs(Xn, al));
+  RC = strtoclosure("_cfRC", 3, R, stoi(vn), a1);
+  RES = endfb2loop(ab, RC);
+  if (!RES) pari_err(e_MISC, "no Bauer acceleration found in case 18 ?");
+  return RES;
 }
 
+/* Bauer-Muir modification for case D^+ */
+static GEN
+cfb7(GEN ab, GEN TA, GEN TB, GEN a1, long prec)
+{
+  GEN fa, P, R, RC, RES, Xn;
+  long vn = fetch_user_var("n"), fl = 0, al = itos(gel(TA, 1));
+  if (al != 1) fl = 1;
+  else
+  {
+    fa = gel(factor(clostopol(gel(ab, 2), 0, 0)), 1);
+    P = gel(fa, 1); P = gdiv(P, pollead(P, -1));
+    if (poldegree(gel(fa, 1), -1) != 1) fl = 1;
+  }
+  Xn = pol_x(vn);
+  R = fl ? gpowgs(Xn, al) : gsubst(P, 0, Xn);
+  R = gmul(gdivgs(gel(TA, 2), -2), R);
+  RC = strtoclosure("_cfRC", 3, R, stoi(vn), a1);
+  RES = endfb2loop(ab, RC);
+  if (!RES) return gen_0;
+  return RES;
+}
+  
 static GEN cfrestoreone(GEN a, long lim, long fln);
 
 GEN
@@ -1376,14 +1371,16 @@ cfbauer(GEN ab, GEN RC, long prec)
     TA = cftypeshort(gel(ab, 1), 0); TB = cftypeshort(gel(ab, 2), 0);
     switch (num)
     {
-      case 4:  RES = cfb4(ab, TA, TB, RC, prec); break;
-      case 8:  RES = cfb8(ab, TA, TB, RC, prec); break;
+      case 4:  RES = cfb4(ab, TA, TB, RC, prec); break; /* Case P^- */
+      case 7:  RES = cfb7(ab, TA, TB, RC, prec); break; /* Case D^+ */
+      case 8:  RES = cfb8(ab, TA, TB, RC, prec); break; /* Case P^+ */
       case 14: /* fall through */
-      case 18: RES = cfb18(ab, TA, TB, RC, prec); break;
-      default: RES = mkvec4(gel(ab, 1), gel(ab, 2), gen_0, gen_0);
+      case 18: RES = cfb18(ab, TA, TB, RC, prec); break; /* Cases E */
+      default: RES = gen_0;
     }
   }
   else RES = endfb2loop(ab, RC);
+  if (gequal0(RES)) { avma = ltop; return gen_0; }
   tmp = cfclossimplify(mkvec2(gel(RES, 1), gel(RES, 2)), 0);
   gel(RES, 1) = gel(tmp, 1); gel(RES, 2) = gel(tmp, 2);
   if (ck)
@@ -2243,8 +2240,10 @@ _cftoclos(GEN m, GEN la, GEN A, GEN funs)
 static GEN
 vectoclos(GEN A)
 {
-  long la = lg(A) - 1, i;
+  long la = lg(A) - 1, i, ta = typ(A);
   GEN funs = gel(A, la);
+  if (ta == t_CLOSURE) return A;
+  if (ta != t_VEC) pari_err_TYPE("vectoclos", A);
   funs = gel(A, la);
   if (typ(funs) != t_VEC)
     return strtoclosure("_cftoclos", 3, stoi(la), A, funs);
@@ -2267,10 +2266,8 @@ cfconvert(GEN V)
   GEN A, B, a, b;
   long lv = lg(V);
   if ((typ(V) != t_VEC) || (lv != 3 && lv != 4))
-    pari_err(e_MISC, "type 1 error in cfconvert");
+    pari_err_TYPE("cfconvert", V);
   A = gel(V, lv - 2); B = gel(V, lv - 1);
-  if ((typ(A) != t_VEC) || (typ(B) != t_VEC))
-    pari_err(e_MISC, "type 2 error in cfconvert");
   a = vectoclos(A); b = vectoclos(B);
   return gerepilecopy(ltop, mkvec2(a, b));
 }
