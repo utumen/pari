@@ -1,24 +1,23 @@
 Function: cfbauer
 Section: number_theoretical
 C-Name: cfbauer
-Prototype: GDGp
-Help: cfbauer(ab,{R}): Bauer-Muir acceleration of the continued
+Prototype: GD0,L,p
+Help: cfbauer(ab,{fl=0}): Bauer-Muir acceleration of the continued
  fraction defined by ab. Returns [an,bn,r,d], where [an,bn] are the
  new closures giving the accelerated continued fraction, and [r,d] are
- the closures corresponding to the Bauer-Muir formulas. If R is given,
- it can be either a vector giving the first few values of r, or r itself.
+ the closures corresponding to the Bauer-Muir formulas. If fl=0 (default),
+ give only [an,bn].
 Doc: Bauer-Muir acceleration of the continued fraction defined by \kbd{ab}.
  Returns \kbd{[an,bn,r,d]}, where \kbd{[an,bn]} are the new
  closures giving the accelerated continued fraction, and \kbd{[r,d]} are
  the closures corresponding to the Bauer--Muir formulas, i.e., \kbd{r} is the
- acceleration closure, and \kbd{d(n)=r(n)(a(n+1)+r(n+1))-b(n)}. If $R$ is
- given, it can be either a vector giving the first few values of $r$, or
- $r$ itself.
+ acceleration closure, and \kbd{d(n)=r(n)(a(n+1)+r(n+1))-b(n)}. If \kbd{fl=0}
+ (default), give only \kbd{[an,bn]}.
  \bprog
  ? v0=cffromser(n->n^3,n->n^3);cfasymp(v0)
  % = [1.202..., [3, 1, 0, 0, 1.000...], [0, 1, 0, 2, 0.500...], 8]
   /* zeta(3), convergence in 1/(2n^2) */
- ? ab=v0;for(i=1,5,ab=cfbauer(ab)[1..2]);cfasymp(ab)
+ ? ab=v0;for(i=1,5,ab=cfbauer(ab));cfasymp(ab)
  % = [1.202..., [3, 1, 0, 10, 0.0175], [0, 1, 0, 22, 148.423...], 8]
  ? bestappr(%[3][5],10^10)
  % = 80000/539
