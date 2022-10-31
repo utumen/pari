@@ -1102,6 +1102,17 @@ cftopol(GEN ab, long t, long lim1, long lim2)
   {
     if (ta != t_VEC) pari_err_TYPE("cftopol", ab);
     la = lg(ab);
+    if (la == 5 && typ(gel(ab, 1)) == t_VEC)
+    {
+      AB = cgetg(la, t_VEC);
+      for (i = 1; i < la; i++)
+      {
+        GEN tmp = gel(ab, i);
+        if (typ(tmp) != t_VEC || lg(tmp) == 1) pari_err_TYPE("cftopol", ab);
+        gel(AB, i) = gel(tmp, lg(tmp) - 1);
+      }
+      return gerepilecopy(ltop, gsubst(AB, gvar(AB), pol_x(t)));
+    }
     if ((la == 3 || la == 4) && typ(gel(ab, la - 2)) == t_VEC && typ(gel(ab, la - 1)) == t_VEC)
     { ab = cfvectoclos(ab); la = lg(ab); }
     AB = cgetg(la, t_VEC);
@@ -2402,7 +2413,7 @@ cfapery(GEN ab, long fl, long prec)
 {
   pari_sp ltop = avma;
   GEN P, V, v0, A, B, AB, tntl, tmp;
-  long i, tn, tl, ck = cfcheck(ab);
+  long i, tn, tl, ck = cfcheck(ab), maxdeg;
   if (ck >= 3) pari_err_TYPE("cfapery", ab);
   if (ck) ab = cfvectoclos(ab);
   if (cfisdouble(ab))
@@ -2415,8 +2426,11 @@ cfapery(GEN ab, long fl, long prec)
   P = cftopol(tmp, 0, 0, 0);
   if (!isnotfrac(P)) { avma = ltop; return gen_0; } /* Apery not applicable */
   tn = fetch_user_var("n"); tl = fetch_user_var("l");
-  v0 = ab; V = cgetg(9, t_VEC);
-  for (i = 1; i <= 8; i++)
+  maxdeg = 6;
+  for (i = 1; i <= 4; i++)
+    maxdeg = maxss(maxdeg, poldegree(gel(P, i), 0));
+  v0 = ab; V = cgetg(maxdeg + 3, t_VEC);
+  for (i = 1; i <= maxdeg + 2; i++)
   {
     GEN R = cfbauer(ab, 1, prec);
     P = cftopol(R, tn, 0, 0);
