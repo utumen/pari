@@ -11,6 +11,7 @@ BA   4- seralgdep(Ser([0,1,0,u]*Mod(1,(u^2+u+1)*Mod(1,2)),y),2,2) -> SEGV   [F4]
      7- bnfinit(x^3-810693844986180*x-30702939461011257135364,1).fu
         -> wrong result or SEGV [#2420]                                     [F7]
      8- [1,2]*[3,4] -> strange error message about qfbcomp                  [F8]
+     9- obscure oo loop in solve when solution ~ 0 [#2412]                  [F9]
 
 Done for version 2.15.0 (released 19/09/2022):
   Fixed
