@@ -100,6 +100,23 @@ mypolroots(GEN P, long prec)
 }
 
 static GEN
+myposintroots(GEN P)
+{
+  GEN lpr = gel(factor(P), 1), V = cgetg(1, t_VEC);
+  long i, v = fetch_user_var("n");
+  for (i = 1; i < lg(lpr); i++)
+  {
+    GEN Q = gel(lpr, i);
+    if (poldegree(Q, v) == 1 && gequal1(polcoef(Q, 1, v)))
+    {
+      GEN tmp = gneg(simplify(polcoef(Q, 0, v)));
+      if (typ(tmp) == t_INT && gsigne(tmp) >= 0) V = gconcat(V, tmp);
+    }
+  }
+  return V;
+}
+
+static GEN
 cferr()
 {
   /*  pari_err(e_MISC, "cannot conclude, probably diverges"); */
@@ -455,6 +472,8 @@ cftype_work(GEN ab, long prec)
   if (sD > 0)
   {
     GEN s = mysqrt(D, prec);
+    /*    if (mygsigne2(b0) < 0) s = gneg(s); */
+    if (mygsigne2(a0) < 0) a0 = gneg(a0);
     c0 = gmul2n(gadd(a0, s), -1);
     R = mkvec3(mkvec4(stoi(al), c0, gen_0, gadd(a1, gmul(gsub(gmul2n(b1, -1), gadd(a1, sstoQ(al, 2))), gsubsg(1, gdiv(a0, s))))), mkvec4(gen_0, gneg(gdiv(gsqr(c0), b0)), gen_0, gdiv(gmul(gaddgs(gsub(gmul2n(a1, 1), b1), al), a0), s)), stoi(6));
     return R;
@@ -2408,6 +2427,47 @@ isnotfrac(GEN V)
   return 1;
 }
 
+/* Given suitable ab apery accelerated to AB, simplify AB as much 
+   as possible. Several things to be done:
+   1) If some A(n)=0, compress.
+   2) If some B(n)=0, change to 1.
+   3) Test if changing A(1) gives correct limit.
+   4) If A=[Ae,Ao] and Ao=Ae(n+1/2), simplify to single. Same for B.
+ */
+/* A single vector of 2-component vectors */
+static GEN
+cfsimpeval(GEN A, long m)
+{
+  long la = lg(A) - 1;
+  if (m <= 2 * la - 3) return gmael(A, 1 + (m >> 1), 1 + (m & 1L));
+  return gsubst(gmael(A, la, 1 + (m & 1L)), fetch_user_var("n"), stoi(m >> 1));
+}
+
+#if 0
+static GEN
+cfapsimplify(GEN ab, GEN AB, long prec)
+{
+  GEN A, B, L, tmp;
+  long m, i;
+  AB = cfclostovec(AB); A = gel(AB, 1); B = gel(AB, 2);
+  la = lg(A) - 1; lb = lg(B) - 1;
+  for (m = 0; m <= 2 * lb - 3; m++)
+  {
+    if (gequal0(cfsimpeval(B, m)))
+    {
+      C = gcopy(B);
+      gmael(C, 1 + (m >> 1), 1 + (m & 1L)) = gen_1;
+      return cfapsimplify(cfvectoclos(mkvec2(A, C)));
+    }
+  }
+  tmp = gel(B, lb); V = myposintroots(gel(tmp, 1));
+  Vpre = vecslice(B, 1, lb - 1);
+  for (i = 1; i < lg(V); i++)
+  {
+    GEN r = gel(V, i);
+    if (r <= 2 * lb - 3) continue;
+#endif
+  
 GEN
 cfapery(GEN ab, long fl, long prec)
 {
@@ -2440,6 +2500,12 @@ cfapery(GEN ab, long fl, long prec)
   }
   /*  V = gsubst(polint(V, NULL, NULL, NULL), 0, pol_x(tl)); */
   V = gsubst(polratint(V), 0, pol_x(tl));
+  if (gequal0(gel(V, 4)))
+  {
+    GEN lm1 = gsubgs(pol_x(tl), 1);
+    GEN am1 = gsubst(gel(V, 1), tl, lm1), bm1 = gsubst(gel(V, 2), tl, lm1);
+    gel(V, 4) = gsub(gmul(gel(V, 3), gsubst(gadd(am1, gel(V, 3)), tn, gaddsg(1, pol_x(tn)))), bm1);
+  }
   tntl = mkvecsmall2(tn, tl);
   A = strtoclosure("_cfaperyA", 3, V, v0, tntl);
   B = strtoclosure("_cfaperyB", 3, V, v0, tntl);
