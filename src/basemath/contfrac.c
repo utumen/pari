@@ -1333,7 +1333,7 @@ cfb18(GEN ab, GEN TA, GEN TB, GEN a1, long prec)
   }
   D = gadd(gsqr(a0), gmul2n(b0, 2));
   if (!issquareall(D, &d)) pari_err(e_MISC, "bug 189");
-  r0 = gsigne(a0) < 0 ? gneg(gadd(a0, d)) : gsub(d, a0);
+  r0 = mygsigne2(a0) < 0 ? gneg(gadd(a0, d)) : gsub(d, a0);
   r0 = gmul2n(r0, -1);
   R1 = gmul(r0, R); R2 = gadd(gmul(a0, A), R1);
   Z = gsub(gmul(R1, gsubst(R2, 0, X1)), gdiv(gmul(b0, B), gpowgs(gaddsg(1, X), al)));
@@ -1395,6 +1395,7 @@ cfbauer(GEN ab, long fl, long prec)
   {
     GEN E = simplify(gmael(T, 2, 2));
     if (typ(E) == t_INT || typ(E) == t_FRAC) num = signe(E) > 0 ? 18 : 14;
+    if (typ(E) == t_POL || typ(E) == t_RFRAC) num = 18;
   }
   TA = cftypeshort(gel(ab, 1), 0); TB = cftypeshort(gel(ab, 2), 0);
   switch (num)
