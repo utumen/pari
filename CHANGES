@@ -1,5 +1,8 @@
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 
+Done for version 2.15.2 (released ??/02/2023):
+  Fixed
+
 Done for version 2.15.1 (released 02/11/2022):
   Fixed
 BA   1- ploth long help was misformatted                                    [F1]
