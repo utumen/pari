@@ -1691,6 +1691,7 @@ cftoser2(GEN ab, long N, long t)
   pari_sp ltop = avma;
   GEN a, b, V, vnm1, vnm2, A, B, R;
   long v, d1, d2;
+  if (cfisdouble(ab)) ab = cfdoubletosingle(ab);
   a = gel(ab, 1); b = gel(ab, 2);
   if (!N) N = 6;
   V = concat(mkvec2(mkvec2(gen_1, gen_0), mkvec2(myeval(a, 0), gen_1)), cfpnqn_i(ab, gen_m1, N - 1, 0));

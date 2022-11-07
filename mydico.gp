@@ -23,6 +23,7 @@ F11(a,b,z)=hypergeom(a,b,z);
 U(a,b,z)=hyperu(a,b,z);
 F20(a,b,z)=hypergeom([a,b],[],z);
 F01(b,z)=hypergeom([],b,z);
+tanfrac(k)=2^(k+1)*(2^(k+1)-1)*bernfrac(k+1)/(k+1);
 
 DICO={
 [[z->2^(1/3),[1/2,7*n-5],[1,-4*n*(3*n-2)]],
@@ -254,6 +255,11 @@ DICO={
 [z->psi''(z),[[0,z^3],[(2*n+z-1)*(3*n^2+3*(z-1)*n+(z-1)^2),(2*n+z)*(3*n^2+3*z*n+z^2)]],[[-2,-z^6],[-n^6,-(n+z)^6]]],
 [z->sumnum(n=1,1/(n^3+z*n)),[[0,z+1],[2*n*(z+3*n^2),(2*n+1)*(z+3*n^2+3*n+1)]],[[1,-(z+1)^2],[-(n^3+z*n)^2,-(n+1)^2*(z+(n+1)^2)^2]]],
 [z->psi'''(z),[0,(2*n-1)*(2*z^4-4*z^3+(2*n^2-2*n+4)*z^2-(2*n^2-2*n+2)*z-n*(n-1)*(n^2-n+1))],[4*z-2,n^8*((2*z-1)^2-n^2)]],
+[z->sum(k=0,oo,bernfrac(k)*z^k),[0,(2*n-1)*(z+2)],[2,n^4*z^2]],
+[z->sum(k=0,oo,bernfrac(k)*z^k),[1-z/2,4*n+2],z^2*[1,n*(n+1)^2*(n+2)]],
+[z->sum(k=0,oo,-(1-1/2^(k-1))*bernfrac(k)*z^k),[1,4*n-2],z^2*[2,n^4]],
+[z->sum(k=0,oo,eulerfrac(k)*z^k),[0,1],[1,n^2*z^2]],
+[z->sum(k=0,oo,tanfrac(k)*z^k),[-1,1],[z,n*(n+1)*z^2]],
 [(a,z)->incgam(a,z)/(z^a*exp(-z)),[0,z-a+2*n-1],[1,-n*(n-a)]],
 [(a,z)->incgam(a,z)/(z^(a-1)*exp(-z)),[1,z-a+2*n],[a-1,-n*(n+1-a)]],
 [(a,l,z)->incgam(a,z)/(z^a*exp(-z))+sum(k=0,l-1,z^k/poch(a,k+1)),[0,2*n+z-a-l-1],n->if(n==0,z^(l-1)/poch(a,l),-n*(n-a-l))],
