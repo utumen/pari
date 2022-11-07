@@ -1,5 +1,5 @@
 Function: _ZXY_disc_worker
-Section: polynomials
+Section: programming/internals
 C-Name: ZXY_disc_1
-Prototype: GGU
+Prototype: GG
 Help:
