@@ -942,6 +942,7 @@ ulong   ZX_ZXY_ResBound(GEN A, GEN B, GEN dB);
 GEN     ffinit_Artin_Schreier(ulong p, long l);
 GEN     ffinit_rand(GEN p, long n);
 GEN     nf_direct_compositum(GEN nf, GEN A, GEN B);
+GEN     ZXY_disc_1(GEN a, GEN F);
 
 /* nflist.c */
 
