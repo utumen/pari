@@ -2544,7 +2544,7 @@ static GEN
 mydenom(GEN P)
 {
   GEN D = denom(P);
-  if (typ(D) == t_POL && gsigne(pollead(D, -1)) < 0) D = gneg(D);
+  if (typ(D) == t_POL && mygsigne2(D) < 0) D = gneg(D);
   return D;
 }
 
