@@ -1381,7 +1381,7 @@ cfb7(GEN ab, GEN TA, GEN TB, GEN a1, long prec)
   if (!RES) return gen_0;
   return RES;
 }
-  
+
 static GEN cfclostovecone(GEN a, long lim, long fln);
 
 GEN
@@ -2434,7 +2434,7 @@ isnotfrac(GEN V)
   return 1;
 }
 
-/* Given suitable ab apery accelerated to AB, simplify AB as much 
+/* Given suitable ab apery accelerated to AB, simplify AB as much
    as possible. Several things to be done:
    1) If some A(n)=0, compress.
    2) If some B(n)=0, change to 1.
@@ -2474,7 +2474,7 @@ cfapsimplify(GEN ab, GEN AB, long prec)
     GEN r = gel(V, i);
     if (r <= 2 * lb - 3) continue;
 #endif
-  
+
 GEN
 cfapery(GEN ab, long fl, long prec)
 {
