@@ -1280,7 +1280,12 @@ cfb8(GEN ab, GEN TA, GEN TB, GEN a1, long prec)
   if (poldegree(z, 0) != 2) pari_err(e_MISC, "bug 82");
   LR = mypolroots(z, prec); llR = lg(LR); ct = 0; jk = 0;
   if (llR == 3 && typ(P) == t_INT)
-  { LR = mkvec(gmin(gel(LR, 1), gel(LR, 2))); llR = 2; }
+  {
+    if (typ(gel(LR, 1)) != t_POL && typ(gel(LR, 2)) != t_POL)
+      LR = mkvec(gmin(gel(LR, 1), gel(LR, 2)));
+    else LR = mkvec(gel(LR, 2));
+    llR = 2;
+  }
   RR = cgetg(llR, t_VEC);
   for (j = 1; j < llR; j++)
   {
