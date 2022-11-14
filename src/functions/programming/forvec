@@ -60,7 +60,7 @@ Doc:
  components.
 
  This helps iterating over elements of abelian groups using their
- \kdb{.cyc} vector.
+ \kbd{.cyc} vector.
 
  \bprog
  ? forvec (X=[2,3], print(X));
