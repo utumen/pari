@@ -601,50 +601,42 @@ _next_lt(forvec_t *d)
 }
 
 /* on Z^n /(cyc Z^n) [over integers]
-   torsion (cyc>0) and free (cyc=0) components may be interleaved */
-static GEN
-negloop(GEN a)
-{
-    togglesign(a); return a;
-}
+ * torsion (cyc>0) and free (cyc=0) components may be interleaved */
 static GEN
 _next_mod_cyc(forvec_t *d)
-{
-  /* keep free components indices t1,t2,t3
-     t1 < t2 last nonzero < t3 */
-  long t, t1=0, t2=0, t3=0;
+{ /* keep free components indices t1 < t2 last nonzero < t3 */
+  long t, t1 = 0, t2 = 0, t3 = 0;
   if (d->first) { d->first = 0; return (GEN)d->a; }
   for (t = d->n; t > 0; t--)
   {
     if (signe(d->M[t]) > 0)
     { /* torsion component */
       d->a[t] = incloop(d->a[t]);
-      if(cmpii(d->a[t], d->M[t]) >= 0)
-        d->a[t] = resetloop(d->a[t], gen_0);
-      else
-        return (GEN)d->a;
+      if (cmpii(d->a[t], d->M[t]) < 0) return (GEN)d->a;
+      d->a[t] = resetloop(d->a[t], gen_0);
     }
     else
     { /* set or update t1,t2,t3 */
-      if (t2 && !t1) t1=t;
-      if (!t2 && signe(d->a[t])) t2=t;
-      if (!t2) t3=t;
+      if (t2 && !t1) t1 = t;
+      if (!t2 && signe(d->a[t])) t2 = t;
+      if (!t2) t3 = t;
     }
   }
   if (!t3 && !t2) return NULL; /* no free component, stop */
   if (!t2) d->a[t3] = resetloop(d->a[t3], gen_m1);
-  else if (!t3 && signe(d->a[t2]) < 0) d->a[t2] = negloop(d->a[t2]);
-  else if (signe(d->a[t2]) < 0) {
+  else if (!t3 && signe(d->a[t2]) < 0) togglesign(d->a[t2]);
+  else if (signe(d->a[t2]) < 0)
+  {
     d->a[t2] = incloop(d->a[t2]);
     d->a[t3] = resetloop(d->a[t3], gen_m1);
-    }
-  else if (!t1) d->a[t2] = negloop(incloop(d->a[t2]));
+  }
+  else if (!t1) { d->a[t2] = incloop(d->a[t2]); togglesign(d->a[t2]); }
   else
   {
     if (signe(d->a[t1]) < 0)
-      d->a[t2] = negloop(incloop(d->a[t2]));
+    { d->a[t2] = incloop(d->a[t2]); togglesign(d->a[t2]); }
     else
-      d->a[t2] = incloop(negloop(d->a[t2]));
+    { togglesign(d->a[t2]); d->a[t2] = incloop(d->a[t2]); }
     d->a[t1] = incloop(d->a[t1]);
   }
   return (GEN)d->a;
@@ -664,13 +656,11 @@ RgV_is_ZV_nonneg(GEN x)
     if (typ(gel(x,i)) != t_INT || signe(gel(x, i)) < 0) return 0;
   return 1;
 }
-int
+/* x assumed to be cyc vector, l>1 */
+static int
 forvec_mod_cyc_init(forvec_t *d, GEN x)
 {
   long i, tx = typ(x), l = lg(x);
-  /* x assumed to be cyc vector, l>1 */
-  if(!RgV_is_ZV_nonneg(x))
-      pari_err_TYPE("[forvec] expected positive cyc vector", x);
   d->a = (GEN*)cgetg(l,tx); /* current */
   d->M = (GEN*)cgetg(l,tx); /* cyc */
   for (i = 1; i < l; i++)
