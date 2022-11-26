@@ -4,6 +4,7 @@ Done for version 2.15.2 (released ??/02/2023):
   Fixed
     1- polredbest: rare error "inconsistent concatenation" [#2423]         [F12]
     2- hypergeom([0,0],[1],2) -> SEGV [#2425]                              [F13]
+    3- powers(t_INT, ...) was very slow                                    [F15]
 
 Done for version 2.15.1 (released 02/11/2022):
   Fixed
