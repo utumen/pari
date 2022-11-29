@@ -40,12 +40,12 @@ bestappr(log(abs(gchareval(gc,c2,pr)))/log(11))
 
 print("gcharalgebraic");
 gc = gcharinit(polcyclo(5),25);
-gcharalgebraic(gc)
+gcharalgebraic(gc)[1..6,]
 gcharalgebraic(gc,[[2,3],[0,0]])
-gcharalgebraic(gc,[[-2,3],[1,0]])
+gcharduallog(gc,gcharalgebraic(gc,[[-2,3],[1,0]])[1])[3..-1]
 gcharisalgebraic(gc,[0,0,1,0,0,0]~)
 gcharisalgebraic(gc,[0,0,1,0,1,0,-3/2]~,&pq)
-pq
+gcharalgebraic(gc,pq)
 gc = gcharinit(x^2+1,1);
 [chi]=gcharalgebraic(gc,[[4,0]])
 gcharisalgebraic(gc,chi,&pq)
@@ -213,8 +213,9 @@ gcharisalgebraic(gc,[0,1,0,1/3]~)
 print("gcharduallog");
 bnf = bnfinit(polcompositum(x^2+1,x^2-2,2),1);
 gc = gcharinit(bnf,1);
-round(10^20*gcharduallog(gc,[1,1,0]~))
-round(10^20*gcharduallog(gc,[-1,0,1]~))
+chi = gcharalgebraic(gc,[[-3,3],[-1,1]])[1];
+gcharduallog(gc,chi)
+round(10^20*gcharduallog(gc,[0,0,1]~)[1..2])
 chi = [1,2,3,-2+I]~;
 pr = idealprimedec(bnf,2)[1];
 logchi = gcharduallog(gc,chi);
@@ -362,7 +363,7 @@ round(gc.cyc)
 chi1 = [0,0,1]~;
 gcharisalgebraic(gc,chi1)
 gcharlocal(gc,chi1,1)
-chi2 = [1,0,0,-3]~;
+chi2 = [-1,1,0,-3]~;
 gcharisalgebraic(gc,chi2,&typ)
 typ
 gcharlocal(gc,chi2,1)

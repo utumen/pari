@@ -2980,7 +2980,9 @@ gchar_get_Ui(GEN gc)     { return  gmael(gc, 10, 3); }
 INLINE GEN
 gchar_get_m0(GEN gc)     { return gel(gc, 11); }
 INLINE GEN
-gchar_get_u0(GEN gc)     { return gel(gc, 12); }
+gchar_get_u0(GEN gc)     { return gmael(gc, 12, 1); }
+INLINE GEN
+gchar_get_u1(GEN gc)     { return gmael(gc, 12, 2); }
 INLINE long
 gchar_get_r1(GEN gc)     { return nf_get_r1(gchar_get_nf(gc)); }
 INLINE long
@@ -3034,7 +3036,9 @@ gchar_set_HUUi(GEN gc, GEN hnf, GEN U, GEN Ui) { gel(gc, 10) = mkvec3(hnf, U, Ui
 INLINE void
 gchar_set_m0(GEN gc, GEN m0)     { gel(gc, 11) = m0; }
 INLINE void
-gchar_set_u0(GEN gc, GEN u0)     { gel(gc, 12) = u0; }
+gchar_set_u0(GEN gc, GEN u0)     { gmael(gc, 12, 1) = u0; }
+INLINE void
+gchar_set_u1(GEN gc, GEN u1)     { gmael(gc, 12, 2) = u1; }
 
 INLINE GEN
 bid_get_mod(GEN bid) { return gel(bid,1); }
