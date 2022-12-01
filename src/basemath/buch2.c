@@ -2400,6 +2400,76 @@ struct stat
 };
 
 INLINE long
+dummy_Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M, GEN I,
+    GEN NI, FACT *fact, long Nrelid, FP_t *fp, RNDREL_t *rr, long prec,
+    long *Nsmall, long *Nfact, struct FP_param *tp, GEN V)
+{
+  pari_sp av;
+  const long N = nf_get_degree(nf), R1 = nf_get_r1(nf);
+  GEN G = nf_get_G(nf), G0 = nf_get_roundG(nf), r, u, gx, ideal;
+  long j, k, rel = 1;
+  u = ZM_lll(ZM_mul(G0, I), 0.99, LLL_IM);
+  ideal = ZM_mul(I,u); /* approximate T2-LLL reduction */
+  r = gaussred_from_QR(RgM_mul(G, ideal), prec); /* Cholesky for T2 | ideal */
+  if (!r) pari_err_BUG("small_norm (precision too low)");
+
+  for (k=1; k<=N; k++)
+  {
+    if (!gisdouble(gcoeff(r,k,k),&(fp->v[k]))) return 0;
+    for (j=1; j<k; j++) if (!gisdouble(gcoeff(r,j,k),&(fp->q[j][k]))) return 0;
+    if (DEBUGLEVEL>3) err_printf("v[%ld]=%.4g ",k,fp->v[k]);
+  }
+  for (av = avma, k=2; k<=N; set_avma(av), k++)
+  {
+    GEN R;
+    long nz;
+    /* element complete */
+    gx = gel(ideal,k);
+    if (ZV_isscalar(gx)) continue;
+
+    if (!Nrelid)
+    {
+      if (!factorgen(F,nf,I,NI,gx,fact)) continue;
+      return 1;
+    }
+    else if (rr)
+    {
+      if (!factorgen(F,nf,I,NI,gx,fact)) continue;
+      add_to_fact(rr->jid, 1, fact);
+    }
+    else
+    {
+      GEN Nx, xembed = RgM_RgC_mul(M, gx);
+      long e;
+      if (Nsmall) (*Nsmall)++;
+      Nx = grndtoi(embed_norm(xembed, R1), &e);
+      if (e >= 0) {
+        if (DEBUGLEVEL > 1) err_printf("+");
+        continue;
+      }
+      if (!can_factor(F, nf, NULL, gx, Nx, fact)) continue;
+    }
+
+    /* smooth element */
+    R = set_fact(F, fact, rr ? rr->ex : NULL, &nz);
+    /* make sure we get maximal rank first, then allow all relations */
+    if (cache && add_rel(cache, F, R, nz, gx, rr ? 1 : 0) <= 0)
+    { /* probably Q-dependent from previous ones: forget it */
+      if (DEBUGLEVEL>1) err_printf("*");
+      continue;
+    } else if (V)
+    {
+      gel(V,rel++) = gerepilecopy(av, mkvec3(R, stoi(nz), gx));
+      av = avma;
+    }
+    if (DEBUGLEVEL && Nfact) (*Nfact)++;
+    if (cache && cache->last >= cache->end) return 1; /* we have enough */
+    else if (V && rel==lg(V)) return 1;
+  }
+  return 0;
+}
+
+INLINE long
 Fincke_Pohst_ideal_stat(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M, GEN I,
     GEN NI, FACT *fact, long Nrelid, FP_t *fp, RNDREL_t *rr, long prec,
     long *Nsmall, long *Nfact, struct FP_param *tp, GEN V, struct stat *s)
@@ -2589,7 +2659,7 @@ bnfinit_worker(GEN INI, GEN PF, GEN TP, GEN nf, GEN M, long Nrelpid, long prec)
   unpack_TP(&tp, TP);
   minim_alloc(lg(M), &fp.q, &fp.x, &fp.y, &fp.z, &fp.v);
   fact = (FACT*)stack_malloc((F.KC+1)*sizeof(FACT));
-  res = Fincke_Pohst_ideal(NULL, &F, nf, M, I,
+  res = dummy_Fincke_Pohst_ideal(NULL, &F, nf, M, I,
     NI, fact, lg(vec)-1, &fp, NULL, prec, &Nsmall, &Nfact, &tp, vec);
   return gerepilecopy(av, mkvec2(vec, mkvecsmall3(res, Nsmall, Nfact)));
 }
@@ -2600,7 +2670,7 @@ small_norm(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, GEN M,
 {
   const long prec = nf_get_prec(nf);
   GEN L_jid = F->L_jid, Np0;
-  long Nsmall, Nfact, n = lg(L_jid)-1;
+  long Nsmall, Nfact, n , lL = lg(L_jid);
   pari_timer T;
   long nt = mt_nbthreads();
   GEN worker, vec = cgetg(nt+1, t_VEC);
@@ -2616,11 +2686,11 @@ small_norm(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, GEN M,
   worker = snm_closure(is_entry("_bnfinit_worker"),
              mkcol6(pack_FB(F), pack_TP(tp), nf, M, stoi(Nrelid), stoi(prec)));
   Np0 = p0? pr_norm(p0): NULL;
-  while (n)
+  for (n = 1; n <lL;)
   {
     GEN VB;
-    long k, m = minss(n, nt);
-    for (k = 1; k <= m; k++, n--)
+    long k, m = minss(lL-n, nt);
+    for (k = 1; k <= m; k++, n++)
     {
       long j = L_jid[n];
       GEN id = gel(F->LP, j), Nid;
@@ -2645,7 +2715,7 @@ small_norm(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, GEN M,
         if (cache->last < cache->end)
           add_rel(cache, F, R, nz, gx, 0);
       }
-      if (cache->last >= cache->end) { n = 0; break; }
+      if (cache->last >= cache->end) { n = lL; break; }
     }
   }
   if (DEBUGLEVEL && Nsmall)
@@ -3896,6 +3966,7 @@ START:
   if (F.LP) delete_FB(&F);
   if (LIMC2 < LIMC) LIMC2 = LIMC;
   if (DEBUGLEVEL) { err_printf("LIMC = %ld, LIMC2 = %ld\n",LIMC,LIMC2); }
+  tp.maxtry_FACT= LIMC;
 
   FBgen(&F, nf, N, LIMC, LIMC2, &GRHcheck);
   if (!F.KC) goto START;
