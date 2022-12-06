@@ -1757,12 +1757,12 @@ lfun(GEN lmisc, GEN s, long bitprec)
 {
   pari_sp av = avma;
   GEN linit, dom, z;
-  long der;
+  long der, prec = nbits2prec(bitprec);
   s = get_domain(s, &dom, &der);
-  if (!der && typ(s) == t_INT && !is_bigint(s))
+  if (!der)
   { /* special value ? */
     GEN ldata;
-    long t, ss = itos(s);
+    long t;
     if (is_linit(lmisc))
       ldata = linit_get_ldata(lmisc);
     else
@@ -1770,21 +1770,29 @@ lfun(GEN lmisc, GEN s, long bitprec)
     t = ldata_get_type(ldata);
     if (t == t_LFUN_KRONECKER || t == t_LFUN_ZETA)
     {
-      long D = itos_or_0(gel(ldata_get_an(ldata), 2));
-      if (D)
+      if (typ(s) == t_INT && !is_bigint(s))
       {
-        if (ss <= 0) return lfunquadneg(D, ss);
-        /* ss > 0 */
-        if ((!odd(ss) && D > 0) || (odd(ss) && D < 0))
+        long ss = itos(s);
+        long D = itos_or_0(gel(ldata_get_an(ldata), 2));
+        if (D)
         {
-          long prec = nbits2prec(bitprec), q = labs(D);
-          ss = 1 - ss; /* <= 0 */
-          z = powrs(divrs(mppi(prec + EXTRAPRECWORD), q), 1-ss);
-          z = mulrr(shiftr(z, -ss), sqrtr_abs(utor(q, prec)));
-          z = gdiv(z, mpfactr(-ss, prec));
-          if (smodss(ss, 4) > 1) togglesign(z);
-          return gmul(z, lfunquadneg(D, ss));
+          if (ss <= 0) return lfunquadneg(D, ss);
+          /* ss > 0 */
+          if ((!odd(ss) && D > 0) || (odd(ss) && D < 0))
+          {
+            long prec = nbits2prec(bitprec), q = labs(D);
+            ss = 1 - ss; /* <= 0 */
+            z = powrs(divrs(mppi(prec + EXTRAPRECWORD), q), 1-ss);
+            z = mulrr(shiftr(z, -ss), sqrtr_abs(utor(q, prec)));
+            z = gdiv(z, mpfactr(-ss, prec));
+            if (smodss(ss, 4) > 1) togglesign(z);
+            return gmul(z, lfunquadneg(D, ss));
+          }
         }
+      }
+      else if (gequal(real_i(s),ghalf) && gcmpgs(gabs(imag_i(s), prec),100) > 0)
+      {
+        return gen_0;
       }
     }
   }
