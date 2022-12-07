@@ -1770,10 +1770,10 @@ lfun(GEN lmisc, GEN s, long bitprec)
     t = ldata_get_type(ldata);
     if (t == t_LFUN_KRONECKER || t == t_LFUN_ZETA)
     {
+      long D = itos_or_0(gel(ldata_get_an(ldata), 2));
       if (typ(s) == t_INT && !is_bigint(s))
       {
         long ss = itos(s);
-        long D = itos_or_0(gel(ldata_get_an(ldata), 2));
         if (D)
         {
           if (ss <= 0) return lfunquadneg(D, ss);
@@ -1790,9 +1790,9 @@ lfun(GEN lmisc, GEN s, long bitprec)
           }
         }
       }
-      else if (gequal(real_i(s),ghalf) && gcmpgs(gabs(imag_i(s), prec),100) > 0)
+      else if (gcmpgs(gsqr(gsub(real_i(s),ghalf)), 4) < 0 && gcmpgs(gabs(imag_i(s), prec),100) > 0)
       {
-        return gen_0;
+        return lfunlarge(stoi(D), s, stoi(5), bitprec);
       }
     }
   }

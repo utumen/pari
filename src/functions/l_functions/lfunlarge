@@ -1,0 +1,237 @@
+Function: lfunlarge
+Section: transcendental
+C-Name: lfunlarge
+Prototype: DGGDGb
+Help: lfunlarge({CHI}, s, {algo="RS"}): Dirichlet L-function at s of primitive
+ character CHI, optimized for s in the critical strip with large imaginary
+ part. The flag algo chooses which algorithm to use: "EM" (Euler--MacLaurin),
+ "ZF" (Zetafast), or "RS" (default, general Riemann--Siegel); for
+ Riemann--Siegel using Arias de Reyna for zeta(s), use "RS" with CHI omitted
+ or set to 0.
+Doc: Dirichlet $L$-function at $s$ of primitive character \kbd{CHI}, optimized
+ for $s$ in the critical strip with large imaginary part. The flag \kbd{algo}
+ chooses which algorithm to use: "EM" (Euler--MacLaurin), "ZF" (Zetafast), or
+ "RS" (default, general Riemann--Siegel); for Riemann--Siegel using Arias de
+ Reyna for $\zeta(s)$, use "RS" with \kbd{CHI = 0} or omitted.
+
+ The "ZF" and "RS" algorithms may fail, in which case the program tries
+ to use another algorithm. To avoid this behavior and insist on having
+ the programs abort, use "ZFAB" and "RSAB".
+
+ The "ZF" program in particular may use a very large amount of memory,
+ the variant "ZFN" which is twice slower in general may be used with a
+ little less memory.
+
+ The ordinary {\tt lfun} program can be called using "LF".
+
+ The "EM" algorithm depends in an essential way on a prestored table of
+ Bernoulli numbers, so a second run of the same command may be faster.
+ Its time is roughly proportional to $FT$, where $F$ is the conductor of
+ \kbd{CHI} and $T=\Im(s)$, and notwithstanding the time for computing
+ Bernoulli numbers, scales well with increasing accuracy.
+
+ The "ZF" algorithm takes time exactly proportional to $(FT)^{1/2}$,
+ and scales well with increasing accuracy.
+
+ The "RS" algorithms take time roughly proportional to $F^3+(FT)^{1/2}$,
+ but scale badly with increasing accuracy. When $F$ is small, they are much
+ faster than "ZF".
+
+ \bprog
+ ? \p 38
+ ? lfunlarge(101,1/2+2*10^4*I,"RS");
+ cpu time = 1,637 ms, real time = 268 ms
+ ? lfunlarge(101,1/2+2*10^4*I,"EM");
+ cpu time = 767 ms, real time = 91 ms
+ /* T is small, EM algorithm much faster than RS */
+ ? lfunlarge(101,1/2+2*10^4*I,"ZF");
+ cpu time = 196 ms, real time = 43 ms
+ /* But zetafast even faster */
+ ? lfunlarge(101,1/2+2*10^6*I,"RS");
+ cpu time = 290 ms, real time = 44 ms
+ ? lfunlarge(101,1/2+2*10^6*I,"EM");
+ cpu time = 19,709 ms, real time = 2,193 ms
+ /* T is larger, EM algorithm feasible but orders of magnitude slower */
+ ? lfunlarge(101,1/2+2*10^6*I,"ZF");
+ cpu time = 1,568 ms, real time = 391 ms
+ /* zetafast reasonable but much slower than RS */
+ ? \p 308
+ ? lfunlarge(101,1/2+2*10^6*I,"RS");
+ cpu time = 1min, 39,719 ms, real time = 13,452 ms
+ ? lfunlarge(101,1/2+2*10^6*I,"EM");
+ cpu time = 1min, 50,101 ms, real time = 12,805 ms
+ /* In much larger accuracies, EM becomes faster than RS */
+ ? lfunlarge(101,1/2+2*10^6*I,"ZF");
+ cpu time = 26,368 ms, real time = 4,586 ms
+ /* but zetafast is now the fastest */
+ @eprog
+
+Function: _parsumprimeWfunboth_worker
+Section: number_theoretical
+C-Name: _parsumprimeWfunboth_worker
+Prototype: GGGGGG
+Help: _parsumprimeWfunboth_worker(gk,s,W1,W2,f,Nsqprec): auxiliary
+Doc: auxiliary
+
+Function: _parsqfboth_worker
+Section: number_theoretical
+C-Name: _parsqfboth_worker
+Prototype: GGGGGG
+Help: _parsqfboth_worker(gk, vZ, vVQ, vV, P, Nsqstep): auxiliary.
+Doc: auxiliary
+
+Function: lfunlargeinit
+Section: transcendental
+C-Name: lfunlargeinit
+Prototype: GDGDGp
+Help: lfunlargeinit(CHI, {maxt}, {algo}): Initialization for lfunlarge
+ functions.
+Doc: Initialization for lfunlarge functions.
+
+Function: lfunlambdalarge
+Section: transcendental
+C-Name: lfunlambdalarge
+Prototype: DGGDGb
+Help: lfunlambdalarge({CHI}, s, {algo="RS"}): Dirichlet Lambda-function at s of
+ primitive character CHI. See lfunlarge doc.
+Doc: Dirichlet $L$-function at $s$ of primitive character \kbd{CHI}.
+ See \kbd{lfunlarge} doc.
+
+Function: lfunhardylarge
+Section: transcendental
+C-Name: lfunhardylarge
+Prototype: DGGDGb
+Help: lfunhardylarge({CHI}, T, {algo="RS"}): Hardy Z-function at T of
+ primitive character CHI. See lfunlarge doc.
+Doc: Hardy $Z$-function at $T$ of primitive character \kbd{CHI}.
+ See \kbd{lfunlarge} doc.
+
+Function: lfunzeroslarge
+Section: transcendental
+C-Name: lfunzeroslarge
+Prototype: DGGDGD8,L,b
+Help: lfunzeroslarge({CHI}, range, {algo="RS"}, {divz = 8}): Zeros in given
+ range of L-function of primitive character CHI. See lfunlarge doc.
+Doc: Zeros in given range of $L$-function of primitive character \kbd{CHI}.
+ See \kbd{lfunlarge} doc.
+
+
+
+Function: _hurwitzS2_worker
+Section: transcendental
+C-Name: _hurwitzS2_worker
+Prototype: GGGGG
+Help: _hurwitzS2_worker(gr, s, Nkprec, VC, gF): auxiliary.
+Doc: auxiliary
+
+Function: _MVE_worker
+Section: transcendental
+C-Name: _MVE_worker
+Prototype: GGGG
+Help: _MVE_worker(gm, Z, s, vDprec): auxiliary.
+Doc: auxiliary
+
+Function: _V2_worker
+Section: transcendental
+C-Name: _V2_worker
+Prototype: GGGGG
+Help: _V2_worker(gw, VCE, MVE, VC, gM0): auxiliary.
+Doc: auxiliary
+
+Function: _Q_worker
+Section: transcendental
+C-Name: _Q_worker
+Prototype: GGGGG
+Help: _Q_worker(gn, VS, VE, P, VC): auxiliary.
+Doc: auxiliary
+
+Function: _T1_worker
+Section: transcendental
+C-Name: _T1_worker
+Prototype: GGGG
+Help: _T1_worker(gn, u, vchi, DNP): auxiliary.
+Doc: auxiliary
+
+Function: _T2_worker
+Section: transcendental
+C-Name: _T2_worker
+Prototype: GGGGG
+Help: _T2_worker(gj, u, vm, vchi, DKP): auxiliary.
+Doc: auxiliary
+
+Function: _hermite_worker
+Section: transcendental
+C-Name: _hermite_worker
+Prototype: GGGG
+Help: _hermite_worker(gr, vsq, scalz, pol): auxiliary.
+Doc: auxiliary
+
+Function: _Ck_worker
+Section: transcendental
+C-Name: _Ck_worker
+Prototype: GGGGG
+Help: _Ck_worker(gj, vecpk, vsq, veccoher, veca): auxiliary.
+Doc: auxiliary
+
+Function: _SRS_worker
+Section: transcendental
+C-Name: _SRS_worker
+Prototype: GGGGG
+Help: _SRS_worker(gk, W, D, F, b): auxiliary.
+Doc: auxiliary
+
+Function: _int_h0_worker
+Section: transcendental
+C-Name: _int_h0_worker
+Prototype: GGGGGG
+Help: _int_h0_worker(j, sel, s, chi, lin, gprec): auxiliary.
+Doc: auxiliary
+
+Function: _fun_q_worker
+Section: transcendental
+C-Name: _fun_q_worker
+Prototype: GGGGG
+Help: _fun_q_worker(x, sel, s, chi, gB): auxiliary.
+Doc: auxiliary
+
+Function: _serh_worker
+Section: transcendental
+C-Name: _serh_worker
+Prototype: GGGGG
+Help: _serh_worker(gk, V, a, ns, gprec): auxiliary.
+Doc: auxiliary
+
+Function: _serhlong_worker
+Section: transcendental
+C-Name: _serhlong_worker
+Prototype: GGGGG
+Help: _serhlong_worker(gk, z, a, ns, gprec): auxiliary.
+Doc: auxiliary
+
+Function: _inth0_worker
+Section: transcendental
+C-Name: _inth0_worker
+Prototype: GGGGGG
+Help: _inth0_worker(j, selsm0, s, alam, lin_grid, gprec): auxiliary.
+Doc: auxiliary
+
+Function: _inth12_worker
+Section: transcendental
+C-Name: _inth12_worker
+Prototype: GGGGGG
+Help: _inth12_worker(j, selsm1, s, alam, lin_grid, gprec): auxiliary.
+Doc: auxiliary
+
+Function: _fun_q0_worker
+Section: transcendental
+C-Name: _fun_q0_worker
+Prototype: GGGGG
+Help: _fun_q0_worker(x, selsm0, s, alam, gB): auxiliary.
+Doc: auxiliary
+
+Function: _fun_q12_worker
+Section: transcendental
+C-Name: _fun_q12_worker
+Prototype: GGGGG
+Help: _fun_q12_worker(x, selsm1, s, alam, gB): auxiliary.
+Doc: auxiliary

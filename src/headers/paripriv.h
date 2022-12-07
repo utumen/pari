@@ -856,6 +856,29 @@ ulong snextpr(ulong p, byteptr *d, long *rcn, long *q, int (*ispsp)(ulong));
 
 GEN     contfraceval_inv(GEN CF, GEN tinv, long nlim);
 
+/* lfunlarge.c */
+
+GEN _parsqfboth_worker(GEN gk, GEN vZ, GEN vVQ, GEN vV, GEN P, GEN Nsqstep);
+GEN _parsumprimeWfunboth_worker(GEN gk, GEN s, GEN W1, GEN W2, GEN f, GEN Nsqprec);
+GEN _hurwitzS2_worker(GEN gr, GEN s, GEN Nkprec, GEN VC, GEN gF);
+GEN _MVE_worker(GEN gm, GEN Z, GEN s, GEN vDprec);
+GEN _V2_worker(GEN gw, GEN VCE, GEN MVE, GEN VC, GEN gM0);
+GEN _Q_worker(GEN gn, GEN VS, GEN VE, GEN P, GEN VC);
+GEN _T1_worker(GEN gn, GEN u, GEN C, GEN NP);
+GEN _T2_worker(GEN gj, GEN u, GEN vm, GEN C, GEN KP);
+GEN _hermite_worker(GEN gr, GEN vsq, GEN scalz, GEN pol);
+GEN _Ck_worker(GEN gj, GEN vecpk, GEN vsq, GEN veccoher, GEN veca);
+GEN _EM_worker(GEN gm, GEN sn, GEN qaprec);
+GEN _SRS_worker(GEN gk, GEN W, GEN D, GEN F, GEN b);
+GEN _int_h0_worker(GEN j, GEN sel, GEN s, GEN chi, GEN lin_grid, GEN gprec);
+GEN _fun_q_worker(GEN x, GEN sel, GEN s, GEN chi, GEN gB);
+GEN _serh_worker(GEN gk, GEN V, GEN a, GEN ns, GEN gprec);
+GEN _serhlong_worker(GEN gk, GEN z, GEN a, GEN ns, GEN gprec);
+GEN _inth0_worker(GEN j, GEN selsm0, GEN s, GEN alam, GEN lin_grid, GEN gprec);
+GEN _inth12_worker(GEN j, GEN selsm1, GEN s, GEN alam, GEN lin_grid, GEN gprec);
+GEN _fun_q0_worker(GEN x, GEN selsm0, GEN s, GEN alam, GEN gB);
+GEN _fun_q12_worker(GEN x, GEN selsm1, GEN s, GEN alam, GEN gB);
+
 /* mftrace.c */
 
 void pari_close_mf(void);
