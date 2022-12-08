@@ -1685,7 +1685,7 @@ iscritic(GEN s)
   long ts = typ(s);
   if (ts != t_INT && ts != t_REAL && ts != t_FRAC && ts != t_COMPLEX)
     return 0;
-  return (gcmpgs(gsqr(gsub(real_i(s),ghalf)), 4) < 0 && gcmpgs(gsqr(imag_i(s)), 10000) > 0);
+  return gcmpgs(gsqr(imag_i(s)), 10000) > 0;
 }
         
 long
