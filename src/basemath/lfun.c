@@ -1673,6 +1673,40 @@ lfunlambda_OK(GEN linit, GEN s, GEN sdom, long bitprec)
   if (S0) S = gadd(S,S0);
   return gprec_w(gmul(S,h), nbits2prec(bitprec));
 }
+
+/* Check special cases: set
+   lstuff = ldata if kro/zeta and s small int and return 1,
+   lstuff = ldata if kro/zeta/chiz and im(s) large and return 2,
+   lstuff = lmisc and return 0 otherwise */
+
+static long
+iscritic(GEN s)
+{
+  long ts = typ(s);
+  if (ts != t_INT && ts != t_REAL && ts != t_FRAC && ts != t_COMPLEX)
+    return 0;
+  return (gcmpgs(gsqr(gsub(real_i(s),ghalf)), 4) < 0 && gcmpgs(gsqr(imag_i(s)), 10000) > 0);
+}
+        
+long
+lfunspec_OK(GEN lmisc, GEN s, GEN *ptlstuff)
+{
+  GEN ldata;
+  long t;
+  if (is_linit(lmisc))
+    ldata = linit_get_ldata(lmisc);
+  else
+    lmisc = ldata = lfunmisc_to_ldata_shallow(lmisc);
+  t = ldata_get_type(ldata);
+  if (t == t_LFUN_KRONECKER || t == t_LFUN_ZETA)
+  {
+    if (typ(s) == t_INT && !is_bigint(s)) { *ptlstuff = ldata; return 1; }
+    if (iscritic(s)) { *ptlstuff = ldata; return 2; }
+  }
+  if (t == t_LFUN_CHIZ && iscritic(s)) { *ptlstuff = ldata; return 2; }
+  *ptlstuff = lmisc; return 0;
+}
+
 GEN
 lfunlambda(GEN lmisc, GEN s, long bitprec)
 {
@@ -1680,6 +1714,13 @@ lfunlambda(GEN lmisc, GEN s, long bitprec)
   GEN linit, dom, z;
   long der;
   s = get_domain(s, &dom, &der);
+  if (!der)
+  { /* special value ? */
+    GEN lstuff;
+    long t = lfunspec_OK(lmisc, s, &lstuff);
+    /*    if (t == 1) : TO BE DONE */
+    if (t == 2) return lfunlambdalarge(lstuff, s, stoi(5), bitprec);
+  }
   linit = lfuninit(lmisc, dom, der, bitprec);
   z = lfunlambda_OK(linit,s, dom, bitprec);
   return gerepilecopy(av, z);
@@ -1757,44 +1798,33 @@ lfun(GEN lmisc, GEN s, long bitprec)
 {
   pari_sp av = avma;
   GEN linit, dom, z;
-  long der, prec = nbits2prec(bitprec);
+  long der;
   s = get_domain(s, &dom, &der);
   if (!der)
   { /* special value ? */
-    GEN ldata;
-    long t;
-    if (is_linit(lmisc))
-      ldata = linit_get_ldata(lmisc);
-    else
-      lmisc = ldata = lfunmisc_to_ldata_shallow(lmisc);
-    t = ldata_get_type(ldata);
-    if (t == t_LFUN_KRONECKER || t == t_LFUN_ZETA)
+    GEN lstuff;
+    long t = lfunspec_OK(lmisc, s, &lstuff);
+    if (t == 1)
     {
-      long D = itos_or_0(gel(ldata_get_an(ldata), 2));
-      if (typ(s) == t_INT && !is_bigint(s))
+      long D = itos_or_0(gel(ldata_get_an(lstuff), 2)), ss = itos(s);
+      if (D)
       {
-        long ss = itos(s);
-        if (D)
+        if (ss <= 0) return lfunquadneg(D, ss);
+        /* ss > 0 */
+        if ((!odd(ss) && D > 0) || (odd(ss) && D < 0))
         {
-          if (ss <= 0) return lfunquadneg(D, ss);
-          /* ss > 0 */
-          if ((!odd(ss) && D > 0) || (odd(ss) && D < 0))
-          {
-            long prec = nbits2prec(bitprec), q = labs(D);
-            ss = 1 - ss; /* <= 0 */
-            z = powrs(divrs(mppi(prec + EXTRAPRECWORD), q), 1-ss);
-            z = mulrr(shiftr(z, -ss), sqrtr_abs(utor(q, prec)));
-            z = gdiv(z, mpfactr(-ss, prec));
-            if (smodss(ss, 4) > 1) togglesign(z);
-            return gmul(z, lfunquadneg(D, ss));
-          }
+          long prec = nbits2prec(bitprec), q = labs(D);
+          ss = 1 - ss; /* <= 0 */
+          z = powrs(divrs(mppi(prec + EXTRAPRECWORD), q), 1-ss);
+          z = mulrr(shiftr(z, -ss), sqrtr_abs(utor(q, prec)));
+          z = gdiv(z, mpfactr(-ss, prec));
+          if (smodss(ss, 4) > 1) togglesign(z);
+          return gmul(z, lfunquadneg(D, ss));
         }
       }
-      else if (gcmpgs(gsqr(gsub(real_i(s),ghalf)), 4) < 0 && gcmpgs(gabs(imag_i(s), prec),100) > 0)
-      {
-        return lfunlarge(stoi(D), s, stoi(5), bitprec);
-      }
     }
+    if (t == 2) return lfunlarge(lstuff, s, stoi(5), bitprec);
+    lmisc = lstuff;
   }
   linit = lfuninit(lmisc, dom, der, bitprec);
   z = lfun_OK(linit, s, dom, bitprec);
@@ -1921,7 +1951,11 @@ lfunhardy(GEN lmisc, GEN t, long bitprec)
     case t_INT: case t_FRAC: case t_REAL: break;
     default: pari_err_TYPE("lfunhardy",t);
   }
-
+  {
+    GEN lstuff;
+    long u = lfunspec_OK(lmisc, mkcomplex(ghalf, t), &lstuff);
+    if (u == 2) return lfunhardylarge(lstuff, t, stoi(5), bitprec);
+  }
   ldata = lfunmisc_to_ldata_shallow(lmisc);
   if (!is_linit(lmisc)) lmisc = ldata;
   k = ldata_get_k(ldata);
@@ -2401,6 +2435,11 @@ lfunzeros(GEN ldata, GEN lim, long divz, long bitprec)
     h1 = gen_0;
     h2 = lim;
     maxt = gtodouble(h2);
+  }
+  {
+    GEN lstuff, s = mkcomplex(ghalf, dbltor(maxt));
+    long t = lfunspec_OK(ldata, s, &lstuff);
+    if (t == 2) return lfunzeroslarge(lstuff, lim, stoi(5), divz, bitprec);
   }
   S.linit = linit = lfuncenterinit(ldata, maxt, -1, bitprec);
   S.bitprec = bitprec;
