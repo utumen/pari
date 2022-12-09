@@ -2436,11 +2436,11 @@ lfunzeros(GEN ldata, GEN lim, long divz, long bitprec)
     h2 = lim;
     maxt = gtodouble(h2);
   }
-  {
+  /*  {
     GEN lstuff, s = mkcomplex(ghalf, dbltor(maxt));
     long t = lfunspec_OK(ldata, s, &lstuff);
     if (t == 2) return lfunzeroslarge(lstuff, lim, stoi(5), divz, bitprec);
-  }
+    } */
   S.linit = linit = lfuncenterinit(ldata, maxt, -1, bitprec);
   S.bitprec = bitprec;
   S.prec = prec0;

@@ -4452,19 +4452,6 @@ GEN     theta_get_isqrtN(GEN tdata);
 int     Vgaeasytheta(GEN Vga);
 GEN     znchargauss(GEN G, GEN chi, GEN a, long bitprec);
 
-/* lfunlarge.c */
-
-GEN lfunlargeinit(GEN C, GEN maxt, GEN algo, long prec);
-GEN lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec);
-GEN lfunlambdalarge(GEN CHI, GEN s, GEN algo, long bitprec);
-GEN lfunhardylarge(GEN CHI, GEN tau, GEN algo, long bitprec);
-GEN lfunzeroslarge(GEN CHI, GEN range, GEN algo, long divz, long bitprec);
-GEN zetahurwitzlarge(GEN s, GEN x, long bitprec);
-GEN lerchlarge(GEN s, GEN a, GEN lam, GEN al, GEN num_of_poles, long prec);
-GEN zetahurwitzlerchlarge(GEN s, GEN a, long prec);
-GEN zetalerchlarge(GEN s, long prec);
-GEN dirichletlerchlarge(GEN chi, GEN s, long prec);
-
 /* lfunutils.c */
 
 GEN     dirzetak(GEN nf, GEN b);

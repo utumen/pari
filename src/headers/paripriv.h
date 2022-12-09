@@ -879,6 +879,20 @@ GEN _inth12_worker(GEN j, GEN selsm1, GEN s, GEN alam, GEN lin_grid, GEN gprec);
 GEN _fun_q0_worker(GEN x, GEN selsm0, GEN s, GEN alam, GEN gB);
 GEN _fun_q12_worker(GEN x, GEN selsm1, GEN s, GEN alam, GEN gB);
 
+/* available functions for install */
+
+GEN lfunlargeinit(GEN C, GEN maxt, GEN algo, long prec);
+GEN lfunlarge(GEN CHI, GEN s, GEN algo, long bitprec);
+GEN lfunlambdalarge(GEN CHI, GEN s, GEN algo, long bitprec);
+GEN lfunhardylarge(GEN CHI, GEN tau, GEN algo, long bitprec);
+GEN lfunzeroslarge(GEN CHI, GEN range, GEN algo, long divz, long bitprec);
+GEN zetahurwitzlarge(GEN s, GEN x, long bitprec);
+GEN lerchlarge(GEN s, GEN a, GEN lam, GEN al, GEN num_of_poles, long prec);
+GEN zetahurwitzlerchlarge(GEN s, GEN a, long prec);
+GEN zetalerchlarge(GEN s, long prec);
+GEN dirichletlerchlarge(GEN chi, GEN s, long prec);
+
+
 /* mftrace.c */
 
 void pari_close_mf(void);
