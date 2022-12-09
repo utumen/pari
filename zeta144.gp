@@ -14,3 +14,40 @@ d(n,l)=-25*(l+1)^5*(2*n-l);
 t(n,l)=(2*n-2-l)/(2*n-l);
 tf(n,l)=-l/(2*n-l);
 
+F(n,l)=prod(i=1,l,2*n+3*i-l-2);
+
+anew(n,l)=a(n,l)*prod(i=1,l,(2*n+(-l+3*i-2))/(2*n+(-l+3*i-4)));
+rnew(n,l)=r(n,l)*prod(i=1,l,(2*n+(-l+3*i-2))/(2*n+(-l+3*i-4)));
+Rnew(n,l)=R(n,l)*prod(i=1,l,(2*n+(-l+3*i-2))/(2*n+(-l+3*i-4)));
+bnew(n,l)=b(n,l)*prod(i=1,l,(2*n+(-l+3*i))/(2*n+(-l+3*i-4)));
+dnew(n,l)=d(n,l)*prod(i=1,l,(2*n+(-l+3*i))/(2*n+(-l+3*i-4)));
+
+anew(n,l)=a(n,l)*F(n,l)/F(n-1,l);
+rnew(n,l)=r(n,l)*F(n,l)/F(n-1,l);
+Rnew(n,l)=R(n,l)*F(n,l)/F(n-1,l);
+bnew(n,l)=b(n,l)*F(n+1,l)/F(n-1,l);
+dnew(n,l)=d(n,l)*F(n+1,l)/F(n-1,l);
+
+/*
+F(n,l)=prod(i=1,l,2*n+3*i-l-2);
+F(n+1,n-1)=prod(i=1,n-1,n+3*i+1);
+F(n,n-1)=prod(i=1,n-1,n+3*i-1)
+F(n+1,n)=prod(i=1,n,n+3*i);
+F(n,n)=prod(i=1,n,n+3*i-2); */
+
+/* Rnew(n+1,n-1)=R(n+1,n-1)*F(n+1,n-1)/F(n,n-1);
+Rnew(n+1,n)=R(n+1,n)*F(n+1,n)/F(n,n);
+bnew(n,n)=b(n,n)*F(n+1,n)/F(n-1,n);
+-dnew(n+1,n)=-d(n+1,n)*F(n+2,n)/F(n,n); */
+
+Ae(n)=R(n+1,n-1)*F(n+1,n-1)/F(n,n-1);
+Ao(n)=R(n+1,n)*F(n+1,n)/F(n,n);
+Be(n)=b(n,n)*F(n+1,n)/F(n-1,n);
+Bo(n)=-d(n+1,n)*F(n+2,n)/F(n,n);
+
+/* m(n)=F(n,n-1)/F(n+1,n-1) for n even, F(n,n)/F(n+1,n) for n odd */
+/* F(n+1,n)/F(n-1,n)*F(n,n-1)/F(n+1,n-1)*F(n+1,n+1)/F(n+2,n+1) */
+CF=[n->if(n==0,[0,1],[Ae(n),Ao(n)]),n->if(n==0,[1,1],if(n==1,[1,1],[Be(n),Bo(n)]))];
+
+
+
