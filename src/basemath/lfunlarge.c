@@ -629,7 +629,8 @@ mycharinit(GEN C, GEN maxt, long num, long prec)
       case 0: maxn = zetahurwitzinit(gmul(maxt, gen_I()), bitprec + 64)[1]; break;
       case 1: case 3: Z = zetafastdata(F, maxt, bitprec + 64);
         maxn = maxss(Z[3], Z[4]); break;
-      case 2: case 5: maxn = itos(gceil(gsqrt(gdiv(gmulsg(F, maxt), Pi2n(1, LD)), LD))); break;
+      case 2: maxn = itos(gceil(gsqrt(gdiv(gmulsg(F, maxt), Pi2n(1, LD)), LD))); break;
+      case 5: maxn = F; break;
       case 4: pari_err(e_MISC, "no need to initialize character in lfun");
       default: pari_err(e_MISC, "incorrect algorithm number");
     }
