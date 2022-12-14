@@ -1691,8 +1691,8 @@ iscritic(GEN s)
 long
 lfunspec_OK(GEN lmisc, GEN s, GEN *ptlstuff)
 {
-  GEN ldata;
-  long t;
+  GEN ldata, is;
+  long t, u = 0, N, lims;
   if (is_linit(lmisc))
     ldata = linit_get_ldata(lmisc);
   else
@@ -1701,9 +1701,18 @@ lfunspec_OK(GEN lmisc, GEN s, GEN *ptlstuff)
   if (t == t_LFUN_KRONECKER || t == t_LFUN_ZETA)
   {
     if (typ(s) == t_INT && !is_bigint(s)) { *ptlstuff = ldata; return 1; }
-    if (iscritic(s)) { *ptlstuff = ldata; return 2; }
+    if (iscritic(s)) u = 2;
   }
-  if (t == t_LFUN_CHIZ && iscritic(s)) { *ptlstuff = ldata; return 2; }
+  if (t == t_LFUN_CHIZ && iscritic(s)) u = 2;
+  if (u == 2)
+  {
+    is = gabs(imag_i(s), LOWDEFAULTPREC);
+    N = itos(ldata_get_conductor(ldata)); lims = 2500;
+    if (N > 1000) lims = 7000;
+    else if (N > 100) lims = 5000;
+    else if (N > 15) lims = 3000;
+    if (gcmpgs(is, lims) > 0) { *ptlstuff = ldata; return 2; }
+  }
   *ptlstuff = lmisc; return 0;
 }
 
