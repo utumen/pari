@@ -7,6 +7,7 @@ Done for version 2.15.2 (released ??/02/2023):
     3- powers(t_INT, ...) was very slow                                    [F15]
     4- factor(prod(i=1,20,nextprime(2^i)), 131) would include 131          [F16]
     5- sumeulerrat(x^2/(1+x),2) -> FPE [#2433]                             [F17]
+    6- lambertw(10^1000) -> overflow [#2429]                               [F18]
 
 Done for version 2.15.1 (released 02/11/2022):
   Fixed
