@@ -1,0 +1,17 @@
+Function: setlength
+Section: linear_algebra
+C-Name: setlength
+Prototype: lG
+Help: setlength(x): returns the length of Set(x).
+Doc:
+ returns the length of \kbd{Set(x)}, i.e., the number of distinct entries
+ in the vector $x$.
+ \bprog
+ ? setlength([3, 1, 1, 2]);
+ %1 = 3
+ ? setlength(Vecsmall([-1, 3, -1, 1, 2]));
+ %2 = 4
+ ? setlength(List([x, x, y]))
+ %2 = 2
+ @eprog\noindent By convention, the length is $1$ if $x$ is not a vector
+ type, since \kbd{Set}$(x)$ returns $[x]$ in this case.

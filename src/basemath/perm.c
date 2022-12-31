@@ -175,6 +175,17 @@ vecsmall_uniq_sorted(GEN V)
   stackdummy((pari_sp)(W + l), (pari_sp)(W + j));
   setlg(W, j); return W;
 }
+/* assume V sorted */
+long
+vecsmall_uniq_sorted_length(GEN V)
+{
+  long i, x, c, l = lg(V);
+  if (l == 1) return 0;
+  x = V[1]; c = 1;
+  for(i = 2; i < l; i++)
+    if (V[i] != x) { c++; x = V[i]; }
+  return c;
+}
 
 GEN
 vecsmall_uniq(GEN V)

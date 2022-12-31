@@ -2204,6 +2204,32 @@ gtoset(GEN x)
   settyp(x, t_VEC); /* it may be t_COL */
   return x;
 }
+static long
+setlength_i(GEN x)
+{
+  pari_sp av;
+  long lx;
+  if (!x) return 0;
+  switch(typ(x))
+  {
+    case t_LIST:
+      if (list_typ(x)==t_LIST_MAP) { x = mapdomain_shallow(x); break; }
+      x = list_data(x); if (!x) return 0;
+    case t_VEC:
+    case t_COL:
+      lx = lg(x); if (lx==1) return 0;
+      x = gen_sortspec_uniq(x,lx-1,(void*)&cmp_universal,cmp_nodata);
+      break;
+    case t_VECSMALL:
+      av = avma; x = zv_copy(x); vecsmall_sort(x);
+      return gc_long(av, vecsmall_uniq_sorted_length(x));
+    default: return 1;
+  }
+  return lg(x) - 1;
+}
+long
+setlength(GEN x)
+{ pari_sp av = avma; return gc_long(av, setlength_i(x)); }
 
 long
 setisset(GEN x)
