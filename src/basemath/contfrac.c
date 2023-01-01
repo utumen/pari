@@ -62,10 +62,15 @@ issquarepolmodall(GEN x, GEN *pt)
 static GEN
 mypollead(GEN P)
 {
-  GEN T = P;
+  GEN T;
+  if (typ(P) == t_RFRAC)
+    return gdiv(mypollead(gel(P, 1)), mypollead(gel(P, 2)));
+  T = P;
   while(typ(T) == t_POL) T = pollead(T, -1);
   return T;
 }
+
+static long mygsigne2(GEN x);
 
 static GEN
 mysqrt(GEN x, long prec)
@@ -76,7 +81,7 @@ mysqrt(GEN x, long prec)
   r = tx == t_POLMOD ? issquarepolmodall(x, &a) : issquareall(x, &a);
   if (r)
   {
-    if (tx == t_POL && gsigne(mypollead(a)) < 0) a = gneg(a);
+    if (tx == t_POL && mygsigne2(a) < 0) a = gneg(a);
     return a;
   }
   if (isreal(x)) return gsqrt(x, prec);
@@ -358,8 +363,7 @@ mygsigne2(GEN x)
 {
   long tn = typ(x);
   if (tn == t_INT || tn == t_FRAC || tn == t_REAL) return gsigne(x);
-  if (tn == t_POL) return mygsigne2(pollead(x, -1));
-  if (tn == t_RFRAC) return mygsigne2(pollead(numer(x), -1));
+  if (tn == t_POL || tn == t_RFRAC) return mygsigne2(mypollead(x));
   if (tn == t_POLMOD) return mygsigne2(gel(x, 2));
   return 1;
 }
