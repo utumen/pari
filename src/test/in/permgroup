@@ -1,3 +1,4 @@
+default(parisize,"16M");
 testgr(name)=
 {
   my(G=eval(name));
@@ -8,6 +9,9 @@ testgr(name)=
   my(q=vectorsmall(m,i,m+1-i));
   print("p:",groupisin(S,p));
   print("q:",groupisin(S,q));
+  my(dS=groupderived(S));
+  print("dS:",grouporder(dS));
+  print("isincl:",groupisincl(S,dS));
 }
 
 J2=
