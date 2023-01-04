@@ -4,6 +4,7 @@ Done for version 2.15.3 (released ??/??/2023):
 
     1- rare infinite loop in idealtwoelt [#2437]                           [F19]
     2- nfisisom(16*x^4+1,16*x^4+1) -> error [#2432]                        [F20]
+    3- forprimestep(p=a,b,q,) overflow when a > primelimit         [#2439] [F21]
 
 Done for version 2.15.2 (released 24/12/2022):
   Fixed
@@ -31,7 +32,8 @@ Done for version 2.15.0 (released 19/09/2022):
   Fixed
      1- slowdown in zeta (e.g. zeta(Pi) at \p500)
      2- GC error in idealinv [#2258]
-     3- qfminim inefficiency (initial bound from non-LLL-reduced matrix) 4- mfshimura in weight 3/2 => oo loop
+     3- qfminim inefficiency (initial bound from non-LLL-reduced matrix)
+     4- mfshimura in weight 3/2 => oo loop
      5- zetahurwitz(s, huge x) => overflow or very slow
      6- matsolve([1,1,1/2; 1,0,1/2; 2,1,0], [-1;1;-1]) -> SEGV [#2261]
      7- qfminim(Mat(1),,,2) -> precision error [#2262]
