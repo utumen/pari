@@ -373,6 +373,46 @@ perm_mul_inplace2(GEN s, GEN t)
 }
 
 GEN
+vecperm_extendschreier_v(GEN C, GEN v, long n)
+{
+  pari_sp av = avma;
+  long mj, lv = lg(v), m = 1, mtested = 1;
+  GEN bit = const_vecsmall(n, 0);
+  GEN cy = cgetg(n+1, t_VECSMALL);
+  GEN sh = const_vec(n, gen_0);
+  for(mj=1; mj<=n; mj++)
+  {
+    if (isintzero(gel(C,mj))) continue;
+    gel(sh,mj) = gcopy(gel(C,mj));
+    if (bit[mj]) continue;
+    cy[m++] = mj;
+    bit[mj] = 1;
+    for(;;)
+    {
+      long o, mold = m;
+      for (o = 1; o < lv; o++)
+      {
+        GEN vo = gel(v,o);
+        long p;
+        for (p = mtested; p < mold; p++) /* m increases! */
+        {
+          long j = vo[ cy[p] ];
+          if (!bit[j])
+          {
+            gel(sh,j) = vecsmall_prepend(gel(sh, cy[p]), o);
+            cy[m++] = j;
+          }
+          bit[j] = 1;
+        }
+      }
+      mtested = mold;
+      if (m == mold) break;
+    }
+  }
+  return gerepileupto(av, sh);
+}
+
+GEN
 vecperm_extendschreier(GEN C, GEN v, long n)
 {
   pari_sp av = avma;
