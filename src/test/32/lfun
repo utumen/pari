@@ -386,4 +386,7 @@ O(x^2)
   ***   at top-level: lfuneuler(x^2+1,Pi)
   ***                 ^-------------------
   *** lfuneuler: incorrect type in lfuneuler (t_REAL).
-Total time spent: 3836
+  ***   at top-level: lfunthetacost(polcyclo(43))
+  ***                 ^---------------------------
+  *** lfunthetacost: overflow in lfunthetacost.
+Total time spent: 5361
