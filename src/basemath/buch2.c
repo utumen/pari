@@ -45,7 +45,7 @@ static const long maxtry_HONEST = 50;
 
 struct FP_param
 {
-  long maxtry_ELEMENT, maxtry_FACT;
+  long maxtry_ELEMENT, maxtry_FACT, maxrank;
 };
 
 
@@ -2496,7 +2496,7 @@ Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M, GEN I,
     /* smooth element */
     R = set_fact(F, fact, rr ? rr->ex : NULL, &nz);
     /* make sure we get maximal rank first, then allow all relations */
-    if (add_rel(cache, F, R, nz, gx, rr ? 1 : 0) <= 0)
+    if (add_rel(cache, F, R, nz, gx, tp->maxrank) <= 0)
     { /* probably Q-dependent from previous ones: forget it */
       if (DEBUGLEVEL>1) err_printf("*");
       continue;
@@ -3679,7 +3679,7 @@ Buchall_param(GEN P, double cbach, double cbach2, long Nrelid, long flag, long p
   FB_t F;
   GRHcheck_t GRHcheck;
   FACT *fact;
-  struct FP_param tp = { 1000*1000, 500};
+  struct FP_param tp = { 1000*1000, 500, 0};
 
   if (DEBUGLEVEL) timer_start(&T);
   P = get_nfpol(P, &nf);
@@ -3889,7 +3889,7 @@ START:
         if (lg(F.L_jid) > 1)
           small_norm(&cache, &F, nf, Nrelid, M_sn, fact, p0, &tp);
         F.L_jid = F.perm; set_avma(av3);
-        if (!A && cache.last != last) small_fail = 0; else small_fail++;
+        if (!A && cache.last != last) small_fail = 0; else small_fail=fail_limit+1;
         if (LIE)
         { /* restore add_rel subsystem: undo above lie */
           long n = lg(W) - 1;
@@ -3898,10 +3898,12 @@ START:
         }
         cache.end = cache.last;
         done_small++;
+        if (done_small ==  F.KC+2) tp.maxrank = 1;
         need = F.sfb_chg = 0;
       }
       if (need > 0)
       { /* Random relations */
+        REL_t *last = cache.last;
         if (++nreldep > F.MAXDEPSIZESFB) {
           if (++sfb_trials > SFB_MAX && LIMC < LIMCMAX/6) goto START;
           F.sfb_chg = sfb_INCREASE;
@@ -3911,6 +3913,7 @@ START:
           F.sfb_chg = sfb_CHANGE;
         if (F.sfb_chg && !subFB_change(&F)) goto START;
         rnd_rel(&cache, &F, nf, fact, &tp);
+        small_fail = last == cache.last ? 0: fail_limit+1;
         F.L_jid = F.perm;
       }
       if (DEBUGLEVEL) timer_start(&T);
