@@ -7,6 +7,7 @@ Done for version 2.15.3 (released ??/??/2023):
     3- forprimestep(p=a,b,q,) overflow when a > primelimit         [#2439] [F21]
 BA  4- lfun([bnrinit(bnfinit(y^2+1),12),[[2,0],[6,0]]],2) -> error         [F22]
     5- lfunthetacost(polcyclo(43)): silent overflow                        [F23]
+BA  6- ellcard(ellinit([1,1]*ffgen([41,16])))-> impossible inverse [#2441] [F24]
 
 Done for version 2.15.2 (released 24/12/2022):
   Fixed

@@ -46,6 +46,7 @@ test(1013,7);
 test(1009,11,'x);
 test(17);
 test(41);
+test(41,13);
 test(1073741827);
 test(nextprime(2^65),2);
 
@@ -176,3 +177,4 @@ checkext(5)
 checkext(3)
 checkext(2)
 
+z = ffgen(41^16); E=ellinit([z,z]); ellcard(E)
