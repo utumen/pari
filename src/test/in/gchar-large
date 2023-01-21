@@ -1,4 +1,4 @@
-default(parisize,"54M"); \\ overflows 52M
+default(parisize,"58M"); \\ overflows 56M
 default(realprecision,38);
 
 print("precision SEGV");

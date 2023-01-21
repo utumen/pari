@@ -1,4 +1,4 @@
-default(parisize,"24M"); \\ overflows 20M [GMP], 22M [portable]
+default(parisize,"26M"); \\ overflows 20M [GMP], 22M [portable]
 mwrank(E,e=0) = setrand(1); ellrank(E,e);
 
 {
