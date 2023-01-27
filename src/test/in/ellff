@@ -178,3 +178,4 @@ checkext(3)
 checkext(2)
 
 z = ffgen(41^16); E=ellinit([z,z]); ellcard(E)
+z = ffgen([41,13]); E = ellinit([z^28]);ellcard(E)
