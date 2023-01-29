@@ -192,3 +192,5 @@ hgminit([],[])
 p=if(sizebyte(0)==16, 2^32+15, 2^16+1);
 H=hgminit([2,2,2,2,2,2,2,2,2,2]); hgmeulerfactor(H,1,p)
 hgmeulerfactor(HCAN,1,p)
+hgmalpha(Pi)
+hgmgamma(Pi)
