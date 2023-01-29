@@ -15,6 +15,7 @@ BA  10- nfrootsof1(x^0) -> oo-loop                                         [F28]
 BA  11- hgmalpha did not check its input                                   [F29]
 BA  12- hyperellchangecurve([],[]) -> SEGV                                 [F30]
 BA  13- hyperellchangecurve(x^0,[1,matid(2),0]) -> SEGV                    [F31]
+BA  14- rnfeltnorm(x,x) -> SEGV                                            [F32]
 
 Done for version 2.15.2 (released 24/12/2022):
   Fixed

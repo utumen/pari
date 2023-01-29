@@ -870,6 +870,12 @@ error("inconsistent dimensions in idealtwoelt.")
   ***   at top-level: rnfpseudobasis(nf,x^2)
   ***                 ^----------------------
   *** rnfpseudobasis: domain error in rnfpseudobasis: issquarefree(pol) = 0
+  ***   at top-level: rnfeltnorm(x,x)
+  ***                 ^---------------
+  *** rnfeltnorm: incorrect type in checkrnf (t_POL).
+  ***   at top-level: rnfelttrace(x,x)
+  ***                 ^----------------
+  *** rnfelttrace: incorrect type in checkrnf (t_POL).
   ***   at top-level: rnfislocalcyclo(rnfinit(K,x^6-y+1))
   ***                 ^-----------------------------------
   *** rnfislocalcyclo: sorry, rnfislocalcyclo for non-l-extensions is not yet implemented.
