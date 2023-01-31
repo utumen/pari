@@ -1,5 +1,7 @@
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 
+Done for version 2.15.3 (released ??/??/2023):
+
 Done for version 2.15.2 (released 24/12/2022):
   Fixed
     1- polredbest: rare error "inconsistent concatenation" [#2423]         [F12]
