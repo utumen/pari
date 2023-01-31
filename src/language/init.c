@@ -1147,6 +1147,9 @@ pari_thread_set_global(struct pari_global_state *gs)
   pari_set_primetab(gs->primetab);
   pari_set_seadata(gs->seadata);
   pari_set_varstate(gs->varpriority, &gs->varstate);
+  gs->zetazone = zetazone;
+  gs->eulerzone = eulerzone;
+  gs->bernzone = bernzone;
 }
 
 static void
@@ -1157,6 +1160,9 @@ pari_thread_get_global(struct pari_global_state *gs)
   gs->seadata = pari_get_seadata();
   varstate_save(&gs->varstate);
   gs->varpriority = varpriority;
+  zetazone  = gs->zetazone;
+  eulerzone = gs->eulerzone;
+  bernzone  = gs->bernzone;
 }
 
 void

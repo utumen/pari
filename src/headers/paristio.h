@@ -214,6 +214,7 @@ struct pari_global_state
   long bitprec;
   GEN primetab;
   GEN seadata;
+  GEN bernzone, zetazone, eulerzone;
   long *varpriority;
   struct pari_varstate varstate;
 };
