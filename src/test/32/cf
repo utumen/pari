@@ -241,10 +241,10 @@ n^2 - 2*l^2*n + l^3, l^6]
 5218248890, 0, 1, 1.4590097268058494613362102550815448484], [0, -11.09016994
 3749474241022934171828190589, 0, 0, -0.1050433654987108920000607249991150519
 3], 6]
-  ***   at top-level: ...fromser(n->(-1)^n/(n+1));cflimit(ab)
-  ***                                             ^-----------
-  *** cflimit: incorrect type in degree (t_SER).
+  ***   at top-level: ab=cffromser(n->(-1)^n/(n+1))
+  ***                    ^--------------------------
+  *** cffromser: forbidden substitution t_SER , t_INT.
   ***   at top-level: cffromser(exp(x^3))
   ***                 ^-------------------
   *** cffromser: impossible inverse in dvmdii: 0.
-Total time spent: 6931
+Total time spent: 6962

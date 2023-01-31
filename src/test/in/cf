@@ -419,5 +419,5 @@ ab=[a,b];cflimit(ab)-Catalan
 cfasymp(ab)
 
 /* Errors */
-ab=cffromser(n->(-1)^n/(n+1));cflimit(ab)
+ab=cffromser(n->(-1)^n/(n+1));
 cffromser(exp(x^3))
