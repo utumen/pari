@@ -1797,8 +1797,8 @@ cffromservisk(GEN f, GEN g, long precdl)
    g!(j-1)=a^(j-1)c!(j)h!(j-1)
    f!(j)=c!(j-1)h!(j-1) so sum a^(j-1)c(j) */
 
-GEN
-cffromser(GEN f, GEN g, long precdl)
+static GEN
+cffromser_clos(GEN f, GEN g, long precdl)
 {
   if (!g) g = gen_0;
   if (typ(f) == t_CLOSURE)
@@ -1814,6 +1814,15 @@ cffromser(GEN f, GEN g, long precdl)
   return cffromservisk(f, g, precdl);
 }
 
+GEN
+cffromser(GEN f, GEN g, long precdl)
+{
+  pari_sp ltop = avma;
+  GEN tmp = cffromser_clos(f, g, precdl);
+  if (typ(tmp) == t_VEC && lg(tmp) == 3 && typ(gel(tmp, 1)) == t_CLOSURE && typ(gel(tmp, 2)) == t_CLOSURE) return gerepileupto(ltop, cfclostovec(tmp, 0));
+  return tmp;
+}
+  
 /* Given closures a and b, try to simplify them if they are polynomials for
    n > lim */
 
