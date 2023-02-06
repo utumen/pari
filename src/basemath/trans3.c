@@ -3273,3 +3273,50 @@ cxEk(GEN tau, long k, long prec)
   }
   return gadd(gen_1, gmul(y, gdiv(gen_2, szeta(1-k, prec))));
 }
+
+/***********************************************************************/
+/*        Primitive Implementation of Jacobian Elliptic Functions      */
+/***********************************************************************/
+
+GEN
+ellKp(GEN k, long prec)
+{
+  pari_sp ltop = avma;
+  GEN tmp = gsqrt(gsubsg(1, gsqr(k)), prec);
+  return gerepileupto(ltop, ellK(tmp, prec));
+}
+
+GEN
+ellnome(GEN k, long prec)
+{
+  pari_sp ltop = avma;
+  GEN N = gneg(gmul(mppi(prec), ellKp(k, prec)));
+  return gerepileupto(ltop, gexp(gdiv(N, ellK(k, prec)), prec));
+}
+
+static GEN
+clearim(GEN x, long prec)
+{
+  return gexpo(imag_i(x)) < 20 - prec2nbits(prec) ? real_i(x) : x;
+}
+
+theta1(GEN q, GEN z, long prec)
+{
+  pari_sp ltop = avma;
+  GEN S = gen_1, tau = gdiv(glog(q, prec), PiI2n(0, prec)), tmp;
+  while (gexpo(imag_i(tau)) < -1)
+  {
+    GEN r = gfloor(gadd(ghalf, real_i(tau))), taup = gneg(ginv(tau));
+    GEN I = gen_I(), In = gneg(I);
+    z = gsub(z, r); S = gmul(S, gexp(gmul(r, PiI2n(-2, prec)), prec));
+    tmp = gdiv(gmul(I, gmul(taup, gsqr(z))), Pi);
+    tmp = gdiv(gexp(tmp, prec), gsqrt(gmul(In, tau), prec));
+    S = gmul(S, gmul(In, tmp));
+    z = gmul(z, taup); tau = taup;
+  }
+  tmp = theta(gexp(gmul(PiI2n(0, prec), tau), prec), z, prec);
+  return gerepilecopy(ltop, clearim(gmul(S, tmp)));
+}
+
+
+  
