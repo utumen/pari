@@ -3339,6 +3339,13 @@ elltheta4(GEN z, GEN q, long prec)
 GEN
 elltheta(long num, GEN z, GEN q, long prec)
 {
+  if (num < 0)
+  {
+    /* Here q is in fact a tau */
+    pari_sp ltop = avma;
+    q = gexp(gmul(PiI2n(0, prec), q), prec);
+    return gerepileupto(ltop, elltheta(-num, z, q, prec));
+  }
   switch(num)
   {
     case 1: return elltheta1(z, q, prec);
