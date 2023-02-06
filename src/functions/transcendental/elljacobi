@@ -1,0 +1,11 @@
+Function: elljacobi
+Section: transcendental
+C-Name: elljacobi
+Prototype: DGGGp
+Help: elljacobi({fun},z,q): Jacobi elliptic functions, where fun is either
+ omitted or "", return [sn,cn,dn], or one of the twelve functions
+ "sn", "ns", "cn", "nc", "dn", "nd", "sd", "ds", "cd", "dc", "sc", or "cs".
+Doc: Jacobi elliptic functions, where \kbd{fun} is either omitted or "",
+ return \kbd{[sn,cn,dn]}, or  one of the twelve functions
+ "sn", "ns", "cn", "nc", "dn", "nd", "sd", "ds", "cd", "dc", "sc", or "cs",
+ where we recall that \kbd{qp=1/pq}, and \kbd{pq=pn/qn}.

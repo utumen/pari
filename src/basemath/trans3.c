@@ -3279,18 +3279,11 @@ cxEk(GEN tau, long k, long prec)
 /***********************************************************************/
 
 GEN
-ellKp(GEN k, long prec)
-{
-  pari_sp ltop = avma;
-  GEN tmp = gsqrt(gsubsg(1, gsqr(k)), prec);
-  return gerepileupto(ltop, ellK(tmp, prec));
-}
-
-GEN
 ellnome(GEN k, long prec)
 {
   pari_sp ltop = avma;
-  GEN N = gneg(gmul(mppi(prec), ellKp(k, prec)));
+  GEN kp = gsqrt(gsubsg(1, gsqr(k)), prec);
+  GEN N = gneg(gmul(mppi(prec), ellK(kp, prec)));
   return gerepileupto(ltop, gexp(gdiv(N, ellK(k, prec)), prec));
 }
 
@@ -3300,7 +3293,8 @@ clearim(GEN x, long prec)
   return gexpo(imag_i(x)) < 20 - prec2nbits(prec) ? real_i(x) : x;
 }
 
-theta1(GEN q, GEN z, long prec)
+static GEN
+elltheta1(GEN z, GEN q, long prec)
 {
   pari_sp ltop = avma;
   GEN S = gen_1, tau = gdiv(glog(q, prec), PiI2n(0, prec)), tmp;
@@ -3309,14 +3303,108 @@ theta1(GEN q, GEN z, long prec)
     GEN r = gfloor(gadd(ghalf, real_i(tau))), taup = gneg(ginv(tau));
     GEN I = gen_I(), In = gneg(I);
     z = gsub(z, r); S = gmul(S, gexp(gmul(r, PiI2n(-2, prec)), prec));
-    tmp = gdiv(gmul(I, gmul(taup, gsqr(z))), Pi);
+    tmp = gdiv(gmul(I, gmul(taup, gsqr(z))), mppi(prec));
     tmp = gdiv(gexp(tmp, prec), gsqrt(gmul(In, tau), prec));
     S = gmul(S, gmul(In, tmp));
     z = gmul(z, taup); tau = taup;
   }
   tmp = theta(gexp(gmul(PiI2n(0, prec), tau), prec), z, prec);
-  return gerepilecopy(ltop, clearim(gmul(S, tmp)));
+  return gerepilecopy(ltop, clearim(gmul(S, tmp), prec));
 }
 
+static GEN
+elltheta2(GEN z, GEN q, long prec)
+{
+  pari_sp ltop = avma;
+  return gerepileupto(ltop, elltheta1(gadd(z, Pi2n(-1, prec)), q, prec));
+}
 
-  
+static GEN
+elltheta3(GEN z, GEN q, long prec)
+{
+  pari_sp ltop = avma;
+  GEN tau = gdiv(glog(q, prec), PiI2n(0, prec));
+  GEN tmp = elltheta2(gadd(z, gmul(Pi2n(-1, prec), tau)), q, prec);
+  GEN tmp2 = gexp(gmul(gen_I(), gadd(z, gmul(Pi2n(-2, prec), tau))), prec);
+  return gerepilecopy(ltop, clearim(gmul(tmp, tmp2), prec));
+}
+
+static GEN
+elltheta4(GEN z, GEN q, long prec)
+{
+  pari_sp ltop = avma;
+  return gerepileupto(ltop, elltheta3(gadd(z, Pi2n(-1, prec)), q, prec));
+}
+
+GEN
+elltheta(long num, GEN z, GEN q, long prec)
+{
+  switch(num)
+  {
+    case 1: return elltheta1(z, q, prec);
+    case 2: return elltheta2(z, q, prec);
+    case 3: return elltheta3(z, q, prec);
+    case 4: return elltheta4(z, q, prec);
+    default: pari_err(e_MISC, "incorrect elltheta index");
+  }
+  return gen_0; /*LCOV_EXCL_LINE*/
+}
+
+static GEN
+elljacobi_i(GEN z, GEN k, long prec)
+{
+  GEN zet = gdiv(gmul(Pi2n(-1, prec), z), ellK(k, prec)), q = ellnome(k, prec);
+  GEN T1 = elltheta1(zet, q, prec), T2 = elltheta2(zet, q, prec);
+  GEN T3 = elltheta3(zet, q, prec), T4 = elltheta4(zet, q, prec);
+  GEN Z2 = elltheta2(gen_0, q, prec), Z3 = elltheta3(gen_0, q, prec);
+  GEN Z4 = elltheta4(gen_0, q, prec), SN, CN, DN;
+  SN = gdiv(gmul(Z3, T1), gmul(Z2, T4));
+  CN = gdiv(gmul(Z4, T2), gmul(Z2, T4));
+  DN = gdiv(gmul(Z4, T3), gmul(Z3, T4));
+  return mkvec3(SN, CN, DN);
+}
+
+static long
+jactranslate(const char *g)
+{
+  if (!strcmp(g, "sn")) return 1;
+  if (!strcmp(g, "ns")) return 2;
+  if (!strcmp(g, "cn")) return 3;
+  if (!strcmp(g, "nc")) return 4;
+  if (!strcmp(g, "dn")) return 5;
+  if (!strcmp(g, "nd")) return 6;
+  if (!strcmp(g, "sd")) return 7;
+  if (!strcmp(g, "ds")) return 8;
+  if (!strcmp(g, "cd")) return 9;
+  if (!strcmp(g, "dc")) return 10;
+  if (!strcmp(g, "sc")) return 11;
+  if (!strcmp(g, "cs")) return 12;
+  return 0;
+}
+
+GEN
+elljacobi(GEN GP, GEN z, GEN k, long prec)
+{
+  pari_sp ltop = avma;
+  GEN J, R = gen_0;
+  if (GP && typ(GP) != t_STR) pari_err_TYPE("elljacobi", GP);
+  J = elljacobi_i(z, k, prec);
+  if (!GP || !strcmp(GSTR(GP), "")) return gerepilecopy(ltop, J);
+  switch (jactranslate(GSTR(GP)))
+  {
+    case 1: R = gcopy(gel(J, 1)); break;
+    case 2: R = ginv(gel(J, 1)); break;
+    case 3: R = gcopy(gel(J, 2)); break;
+    case 4: R = ginv(gel(J, 2)); break;
+    case 5: R = gcopy(gel(J, 3)); break;
+    case 6: R = ginv(gel(J, 3)); break;
+    case 7: R = gdiv(gel(J, 1), gel(J, 3)); break;
+    case 8: R = gdiv(gel(J, 3), gel(J, 1)); break;
+    case 9: R = gdiv(gel(J, 2), gel(J, 3)); break;
+    case 10: R = gdiv(gel(J, 3), gel(J, 2)); break;
+    case 11: R = gdiv(gel(J, 1), gel(J, 2)); break;
+    case 12: R = gdiv(gel(J, 2), gel(J, 1)); break;
+    default: pari_err_TYPE("elljacobi", GP);
+  }
+  return gerepileupto(ltop, R);
+}

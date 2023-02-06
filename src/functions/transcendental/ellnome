@@ -1,0 +1,8 @@
+Function: ellnome
+Section: transcendental
+C-Name: ellnome
+Prototype: Gp
+Help: ellnome(k): nome q corresponding to k, for use in Jacobian elliptic
+ functions.
+Doc: nome \kbd{q} corresponding to \kbd{k}, for use in Jacobian elliptic
+ functions.

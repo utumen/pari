@@ -1,0 +1,10 @@
+Function: elltheta
+Section: transcendental
+C-Name: elltheta
+Prototype: LGGp
+Help: elltheta(num,z,q): Jacobi theta-functions for num = 1, 2, 3, or 4.
+Doc: Jacobi theta-functions for \kbd{num = } 1, 2, 3, or 4.
+ $$\theta(1, z, q) = 2q^{1/4} \sum_{n\geq 0} (-1)^n q^{n(n+1)} \sin((2n+1)z).$$
+ $$\theta(2, z, q) = 2q^{1/4} \sum_{n\geq 0} q^{n(n+1)} \cos((2n+1)z).$$
+ $$\theta(3, z, q) = 1 + 2 \sum_{n\geq 0} q^{n^2} \cos(2nz).$$
+ $$\theta(4, z, q) = 1 + 2 \sum_{n\geq 0} (-1)^n q^{n^2} \cos(2nz).$$
