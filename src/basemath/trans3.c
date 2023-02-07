@@ -3371,9 +3371,51 @@ elljacobi_i(GEN z, GEN k, long prec)
   return mkvec3(SN, CN, DN);
 }
 
+static GEN
+dn(GEN z, GEN k, long prec)
+{
+  return gel(elljacobi_i(z, k, prec), 3);
+}
+
+static GEN
+wrap_dn(void * _cargs, GEN t)
+{
+  GEN _args = (GEN) _cargs;
+  return dn(t, gel(_args, 1), itos(gel(_args, 2)));
+}
+
+static GEN
+wrap_dn2(void * _cargs, GEN t)
+{
+  GEN _args = (GEN) _cargs;
+  return gsqr(dn(t, gel(_args, 1), itos(gel(_args, 2))));
+}
+
+static GEN
+ellam(GEN z, GEN k, long prec)
+{
+  GEN L = intnumgaussinit(0, prec);
+  return intnumgauss(mkvec2(k, stoi(prec)), wrap_dn, gen_0, z, L, prec);
+}
+
+static GEN
+ellcoam(GEN z, GEN k, long prec)
+{
+  GEN K = ellK(k, prec);
+  return ellam(gsub(K, z), k, prec);
+}
+
+static GEN
+elleps(GEN z, GEN k, long prec)
+{
+  GEN L = intnumgaussinit(0, prec);
+  return intnumgauss(mkvec2(k, stoi(prec)), wrap_dn2, gen_0, z, L, prec);
+}
+
 static long
 jactranslate(const char *g)
 {
+  if (!strcmp(g, "")) return 123;
   if (!strcmp(g, "sn")) return 1;
   if (!strcmp(g, "ns")) return 2;
   if (!strcmp(g, "cn")) return 3;
@@ -3386,6 +3428,9 @@ jactranslate(const char *g)
   if (!strcmp(g, "dc")) return 10;
   if (!strcmp(g, "sc")) return 11;
   if (!strcmp(g, "cs")) return 12;
+  if (!strcmp(g, "am")) return 20;
+  if (!strcmp(g, "eps")) return 21;
+  if (!strcmp(g, "coam")) return 22;
   return 0;
 }
 
@@ -3394,11 +3439,13 @@ elljacobi(GEN GP, GEN z, GEN k, long prec)
 {
   pari_sp ltop = avma;
   GEN J, R = gen_0;
+  long num;
   if (GP && typ(GP) != t_STR) pari_err_TYPE("elljacobi", GP);
-  J = elljacobi_i(z, k, prec);
-  if (!GP || !strcmp(GSTR(GP), "")) return gerepilecopy(ltop, J);
-  switch (jactranslate(GSTR(GP)))
+  num = GP ? jactranslate(GSTR(GP)) : 123;
+  if (num && num != 20 && num != 21 && num != 22) J = elljacobi_i(z, k, prec);
+  switch (num)
   {
+    case 123: R = gcopy(J); break;
     case 1: R = gcopy(gel(J, 1)); break;
     case 2: R = ginv(gel(J, 1)); break;
     case 3: R = gcopy(gel(J, 2)); break;
@@ -3411,6 +3458,9 @@ elljacobi(GEN GP, GEN z, GEN k, long prec)
     case 10: R = gdiv(gel(J, 3), gel(J, 2)); break;
     case 11: R = gdiv(gel(J, 1), gel(J, 2)); break;
     case 12: R = gdiv(gel(J, 2), gel(J, 1)); break;
+    case 20: R = ellam(z, k, prec); break;
+    case 21: R = elleps(z, k, prec); break;
+    case 22: R = ellcoam(z, k, prec); break;
     default: pari_err_TYPE("elljacobi", GP);
   }
   return gerepileupto(ltop, R);
