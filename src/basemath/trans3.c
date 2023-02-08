@@ -3391,11 +3391,23 @@ wrap_dn2(void * _cargs, GEN t)
   return gsqr(dn(t, gel(_args, 1), itos(gel(_args, 2))));
 }
 
+#if 0
 static GEN
-ellam(GEN z, GEN k, long prec)
+ellam1(GEN z, GEN k, long prec)
 {
   GEN L = intnumgaussinit(0, prec);
   return intnumgauss(mkvec2(k, stoi(prec)), wrap_dn, gen_0, z, L, prec);
+}
+#endif
+
+static GEN
+ellam(GEN z, GEN k, long prec)
+{
+  GEN K = ellK(k, prec), K2 = gmul2n(K, 1), zr = real_i(z), r, tmp, R;
+  r = gfloor(gdiv(gadd(K, zr), K2));
+  tmp = elljacobi_i(gsub(z, gmul(r, K2)), k, prec);
+  R = garg(gadd(gel(tmp, 2), gmul(gen_I(), gel(tmp, 1))), prec);
+  return gadd(R, gmul(r, mppi(prec)));
 }
 
 static GEN
@@ -3431,6 +3443,7 @@ jactranslate(const char *g)
   if (!strcmp(g, "am")) return 20;
   if (!strcmp(g, "eps")) return 21;
   if (!strcmp(g, "coam")) return 22;
+  if (!strcmp(g, "am1")) return 23;
   return 0;
 }
 
@@ -3442,7 +3455,7 @@ elljacobi(GEN GP, GEN z, GEN k, long prec)
   long num;
   if (GP && typ(GP) != t_STR) pari_err_TYPE("elljacobi", GP);
   num = GP ? jactranslate(GSTR(GP)) : 123;
-  if (num && num != 20 && num != 21 && num != 22) J = elljacobi_i(z, k, prec);
+  if (num && (num < 20 || num > 30)) J = elljacobi_i(z, k, prec);
   switch (num)
   {
     case 123: R = gcopy(J); break;
