@@ -1,0 +1,9 @@
+Function: elljacobitoweierstrass
+Section: transcendental
+C-Name: elljacobitoweierstrass
+Prototype: Gp
+Help: elljacobitoweierstrass(k): Given Jacobi parameter k, returns
+ [[e1,e2,e3],[g2,g3],[om1,om3]], the corresponding Weierstrass parameters.
+Doc: Given Jacobi parameter $k$, returns
+ \kbd{[[e1,e2,e3],[g2,g3],[om1,om3]]}, the
+ corresponding Weierstrass parameters.

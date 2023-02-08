@@ -3357,6 +3357,30 @@ elltheta(long num, GEN z, GEN q, long prec)
   return gen_0; /*LCOV_EXCL_LINE*/
 }
 
+GEN
+ellthetaprime(long num, GEN z, GEN q, long prec)
+{
+  pari_sp ltop = avma;
+  long B = prec2nbits(prec), prec2 = nbits2prec(3*B/2);
+  GEN eps = gpowgs(gen_2, -B/2);
+  GEN TP = elltheta(num, gadd(z, eps), q, prec2);
+  GEN TM = elltheta(num, gsub(z, eps), q, prec2);
+  GEN R = gdiv(gsub(TP, TM), gmul2n(eps, 1));
+  return gerepilecopy(ltop, gprec_w(R, prec));
+}
+
+static GEN
+elleps(GEN z, GEN k, long prec)
+{
+  long prec2 = nbits2prec(3*prec2nbits(prec)/2);
+  GEN q, EK, Z32, ksi, T4, T4D;
+  z = gprec_w(z, prec2); k = gprec_w(k, prec2);
+  q = ellnome(k, prec2); EK = gdiv(ellE(k, prec), ellK(k, prec));
+  Z32 = gsqr(elltheta3(gen_0, q, prec2)); ksi = gdiv(z, Z32);
+  T4 = elltheta4(ksi, q, prec); T4D = ellthetaprime(4, ksi, q, prec);
+  return gadd(gdiv(T4D, gmul(Z32, T4)), gmul(EK, z));
+}
+
 static GEN
 elljacobi_i(GEN z, GEN k, long prec)
 {
@@ -3370,35 +3394,6 @@ elljacobi_i(GEN z, GEN k, long prec)
   DN = gdiv(gmul(Z4, T3), gmul(Z3, T4));
   return mkvec3(SN, CN, DN);
 }
-
-static GEN
-dn(GEN z, GEN k, long prec)
-{
-  return gel(elljacobi_i(z, k, prec), 3);
-}
-
-static GEN
-wrap_dn(void * _cargs, GEN t)
-{
-  GEN _args = (GEN) _cargs;
-  return dn(t, gel(_args, 1), itos(gel(_args, 2)));
-}
-
-static GEN
-wrap_dn2(void * _cargs, GEN t)
-{
-  GEN _args = (GEN) _cargs;
-  return gsqr(dn(t, gel(_args, 1), itos(gel(_args, 2))));
-}
-
-#if 0
-static GEN
-ellam1(GEN z, GEN k, long prec)
-{
-  GEN L = intnumgaussinit(0, prec);
-  return intnumgauss(mkvec2(k, stoi(prec)), wrap_dn, gen_0, z, L, prec);
-}
-#endif
 
 static GEN
 ellam(GEN z, GEN k, long prec)
@@ -3415,13 +3410,6 @@ ellcoam(GEN z, GEN k, long prec)
 {
   GEN K = ellK(k, prec);
   return ellam(gsub(K, z), k, prec);
-}
-
-static GEN
-elleps(GEN z, GEN k, long prec)
-{
-  GEN L = intnumgaussinit(0, prec);
-  return intnumgauss(mkvec2(k, stoi(prec)), wrap_dn2, gen_0, z, L, prec);
 }
 
 static long
@@ -3443,7 +3431,6 @@ jactranslate(const char *g)
   if (!strcmp(g, "am")) return 20;
   if (!strcmp(g, "eps")) return 21;
   if (!strcmp(g, "coam")) return 22;
-  if (!strcmp(g, "am1")) return 23;
   return 0;
 }
 
@@ -3477,4 +3464,19 @@ elljacobi(GEN GP, GEN z, GEN k, long prec)
     default: pari_err_TYPE("elljacobi", GP);
   }
   return gerepileupto(ltop, R);
+}
+
+GEN
+elljacobitoweierstrass(GEN k, long prec)
+{
+  pari_sp ltop = avma;
+  GEN m = gsqr(k), e1 = gdivgs(gsubsg(2, m), 3);
+  GEN e2 = gdivgs(gsubgs(gmulsg(2, m), 1), 3);
+  GEN e3 = gdivgs(gaddgs(m, 1), -3);
+  GEN e12 = gmul(e1, e2), tmp = gmul(e3, gadd(e1, e2));
+  GEN g2 = gmulgs(gadd(e12, tmp), -4), g3 = gmul2n(gmul(e12, e3), 2);
+  GEN sq = gsqrt(gsub(e1, e3), prec), om1 = gdiv(ellK(k, prec), sq);
+  GEN kp = gsqrt(gsubsg(1, gsqr(k)), prec);
+  GEN om3 = gmul(gen_I(), gdiv(ellK(kp, prec), sq));
+  return gerepilecopy(ltop, mkvec3(mkvec3(e1, e2, e3), mkvec2(g2, g3), mkvec2(om1, om3)));
 }

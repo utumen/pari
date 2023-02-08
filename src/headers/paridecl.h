@@ -5678,7 +5678,9 @@ GEN     weberf2(GEN x, long prec);
 GEN     ybessel(GEN n, GEN z, long prec);
 GEN     ellnome(GEN k, long prec);
 GEN     elltheta(long num, GEN z, GEN q, long prec);
+GEN     ellthetaprime(long num, GEN z, GEN q, long prec);
 GEN     elljacobi(GEN GP, GEN z, GEN k, long prec);
+GEN     elljacobitoweierstrass(GEN k, long prec);
 
 /* modsym.c */
 GEN     SL2_inv_shallow(GEN M);
