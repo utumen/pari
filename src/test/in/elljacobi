@@ -19,3 +19,11 @@ elljacobi("cd",1/2,1/3)
 elljacobi("dc",1/2,1/3)
 elljacobi("sc",1/2,1/3)
 elljacobi("cs",1/2,1/3)
+
+elljacobi("am",1/2,1/3)
+elljacobi("coam",1/2,1/3)
+A=elljacobi("eps",1/2,1/3)
+K=ellK(1/3);
+elljacobi("eps",1/2+2*K,1/3)-A-2*ellE(1/3)
+
+elljacobitoweierstrass(1/3)

@@ -3362,22 +3362,20 @@ ellthetaprime(long num, GEN z, GEN q, long prec)
 {
   pari_sp ltop = avma;
   long B = prec2nbits(prec), prec2 = nbits2prec(3*B/2);
-  GEN eps = gpowgs(gen_2, -B/2);
-  GEN TP = elltheta(num, gadd(z, eps), q, prec2);
-  GEN TM = elltheta(num, gsub(z, eps), q, prec2);
-  GEN R = gdiv(gsub(TP, TM), gmul2n(eps, 1));
+  GEN eps = gpowgs(gen_2, -B/2), TP, TM, R;
+  z = gprec_w(z, prec2); q = gprec_w(q, prec2);
+  TP = elltheta(num, gadd(z, eps), q, prec2);
+  TM = elltheta(num, gsub(z, eps), q, prec2);
+  R = gdiv(gsub(TP, TM), gmul2n(eps, 1));
   return gerepilecopy(ltop, gprec_w(R, prec));
 }
 
 static GEN
 elleps(GEN z, GEN k, long prec)
 {
-  long prec2 = nbits2prec(3*prec2nbits(prec)/2);
-  GEN q, EK, Z32, ksi, T4, T4D;
-  z = gprec_w(z, prec2); k = gprec_w(k, prec2);
-  q = ellnome(k, prec2); EK = gdiv(ellE(k, prec), ellK(k, prec));
-  Z32 = gsqr(elltheta3(gen_0, q, prec2)); ksi = gdiv(z, Z32);
-  T4 = elltheta4(ksi, q, prec); T4D = ellthetaprime(4, ksi, q, prec);
+  GEN q = ellnome(k, prec), EK = gdiv(ellE(k, prec), ellK(k, prec));
+  GEN Z32 = gsqr(elltheta3(gen_0, q, prec)), ksi = gdiv(z, Z32);
+  GEN T4 = elltheta4(ksi, q, prec), T4D = ellthetaprime(4, ksi, q, prec);
   return gadd(gdiv(T4D, gmul(Z32, T4)), gmul(EK, z));
 }
 
