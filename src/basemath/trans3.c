@@ -3370,6 +3370,19 @@ ellthetaprime(long num, GEN z, GEN q, long prec)
   return gerepilecopy(ltop, gprec_w(R, prec));
 }
 
+GEN
+ellweierstrass(GEN z, GEN tau, long prec)
+{
+  pari_sp ltop = avma;
+  GEN q = gexp(gmul(PiI2n(0, prec), tau), prec);
+  GEN Z2 = gsqr(elltheta2(gen_0, q, prec));
+  GEN Z3 = gsqr(elltheta3(gen_0, q, prec));
+  GEN T1 = gsqr(elltheta1(z, q, prec)), T4 = gsqr(elltheta4(z, q, prec));
+  GEN tmp = gmul(gmul(Z2, Z3), gdiv(T4, T1));
+  tmp = gsub(tmp, gdivgs(gadd(gsqr(Z2), gsqr(Z3)), 3));
+  return gerepileupto(ltop, gmul(gsqr(mppi(prec)), tmp));
+}
+                                                     
 static GEN
 elleps(GEN z, GEN k, long prec)
 {
@@ -3478,3 +3491,23 @@ elljacobitoweierstrass(GEN k, long prec)
   GEN om3 = gmul(gen_I(), gdiv(ellK(kp, prec), sq));
   return gerepilecopy(ltop, mkvec3(mkvec3(e1, e2, e3), mkvec2(g2, g3), mkvec2(om1, om3)));
 }
+
+static GEN
+guderman_i(GEN z, long prec)
+{
+  pari_sp ltop = avma;
+  GEN u = gtanh(gmul2n(z, -1), prec);
+  return gerepileupto(ltop, gmul2n(gatan(u, prec), 1));
+}
+
+static GEN
+guderman_inv(GEN z, long prec)
+{
+  pari_sp ltop = avma;
+  GEN u = gtan(gmul2n(z, -1), prec);
+  return gerepileupto(ltop, gmul2n(gatanh(u, prec), 1));
+}
+    
+GEN
+guderman(GEN z, long inv, long prec)
+{ return inv ? guderman_inv(z, prec) : guderman_i(z, prec); }
