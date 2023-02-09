@@ -3382,14 +3382,16 @@ ellweierstrass(GEN z, GEN tau, long prec)
   tmp = gsub(tmp, gdivgs(gadd(gsqr(Z2), gsqr(Z3)), 3));
   return gerepileupto(ltop, gmul(gsqr(mppi(prec)), tmp));
 }
-                                                     
+
+/* flag = 1: eps, flag = 0: Z */
 static GEN
-elleps(GEN z, GEN k, long prec)
+elleps_i(GEN z, GEN k, long flag, long prec)
 {
-  GEN q = ellnome(k, prec), EK = gdiv(ellE(k, prec), ellK(k, prec));
+  GEN q = ellnome(k, prec);
   GEN Z32 = gsqr(elltheta3(gen_0, q, prec)), ksi = gdiv(z, Z32);
   GEN T4 = elltheta4(ksi, q, prec), T4D = ellthetaprime(4, ksi, q, prec);
-  return gadd(gdiv(T4D, gmul(Z32, T4)), gmul(EK, z));
+  GEN ZJ = gdiv(T4D, gmul(Z32, T4));
+  return flag ? gadd(ZJ, gmul(z, gdiv(ellE(k, prec), ellK(k, prec)))) : ZJ;
 }
 
 static GEN
@@ -3457,10 +3459,11 @@ jactranslate(const char *g)
   if (!strcmp(g, "cs")) return 12;
   if (!strcmp(g, "am")) return 20;
   if (!strcmp(g, "eps")) return 21;
-  if (!strcmp(g, "coam")) return 22;
-  if (!strcmp(g, "sm")) return 23;
-  if (!strcmp(g, "cm")) return 24;
-  if (!strcmp(g, "smcm")) return 25;
+  if (!strcmp(g, "zeta")) return 22;
+  if (!strcmp(g, "coam")) return 23;
+  if (!strcmp(g, "sm")) return 24;
+  if (!strcmp(g, "cm")) return 25;
+  if (!strcmp(g, "smcm")) return 26;
   return 0;
 }
 
@@ -3489,11 +3492,12 @@ elljacobi(GEN GP, GEN z, GEN k, long prec)
     case 11: R = gdiv(gel(J, 1), gel(J, 2)); break;
     case 12: R = gdiv(gel(J, 2), gel(J, 1)); break;
     case 20: R = ellam(z, k, prec); break;
-    case 21: R = elleps(z, k, prec); break;
-    case 22: R = ellcoam(z, k, prec); break;
-    case 23: R = gcopy(gel(elldixon(z, prec), 1)); break;
-    case 24: R = gcopy(gel(elldixon(z, prec), 2)); break;
-    case 25: R = elldixon(z, prec); break;
+    case 21: R = elleps_i(z, k, 1, prec); break;
+    case 22: R = elleps_i(z, k, 0, prec); break;
+    case 23: R = ellcoam(z, k, prec); break;
+    case 24: R = gcopy(gel(elldixon(z, prec), 1)); break;
+    case 25: R = gcopy(gel(elldixon(z, prec), 2)); break;
+    case 26: R = elldixon(z, prec); break;
     default: pari_err_TYPE("elljacobi", GP);
   }
   return gerepileupto(ltop, R);
