@@ -3462,7 +3462,7 @@ elljacobi_all(GEN z, GEN k, long prec)
     case t_INT: case t_REAL: case t_FRAC: case t_COMPLEX:
       return elljacobi_cmpx(z, k, prec);
     case t_POL: case t_SER: case t_RFRAC:
-      return gsubst(elljacobi_pol(precdl, k), 0, z);
+      return gsubst(elljacobi_pol((precdl + 3) >> 1, k), 0, z);
     default: pari_err_TYPE("elljacobi", z);
   }
   return gen_0; /* LCOV_EXCL_LINE */
@@ -3536,7 +3536,7 @@ elldixon_all(GEN z, long prec)
     case t_INT: case t_REAL: case t_FRAC: case t_COMPLEX:
       return elldixon_cmpx(z, prec);
     case t_POL: case t_SER: case t_RFRAC:
-      return gsubst(elldixon_pol(precdl), 0, z);
+      return gsubst(elldixon_pol((precdl + 5) / 3), 0, z);
     default: pari_err_TYPE("elldixon", z);
   }
   return gen_0; /* LCOV_EXCL_LINE */
