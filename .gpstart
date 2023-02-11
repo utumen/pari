@@ -1,0 +1,52 @@
+default(breakloop,0);
+default(primelimit,10^8);
+default(lines,20);
+
+elkants(cubic,LIM=10000,fl=0)=
+{
+  if (length(cubic)!=10,error("incorrect cubic in elkants"));
+  cubic=concat(cubic,LIM);
+  extern(concat(concat("elkants ",Set([Str(cubic)])[1]),concat(" ",Str(fl))));
+}
+
+elkantsspec(cubic,LIM=10000,fl=0)=
+{
+  if (length(cubic)==3,cubic=concat(cubic,0));
+  if (length(cubic)!=4,error("incorrect cubic in elkantsspec"));
+  cubic=concat(cubic,LIM);
+  extern(concat(concat("elkantsspec ",Set([Str(cubic)])[1]),concat(" ",Str(fl))));
+}
+
+draw(lxy)=plothraw(lxy[1],lxy[2],1);
+
+sn(z,k)=elljacobi("sn",z,k);
+ns(z,k)=elljacobi("ns",z,k);
+cn(z,k)=elljacobi("cn",z,k);
+nc(z,k)=elljacobi("nc",z,k);
+dn(z,k)=elljacobi("dn",z,k);
+nd(z,k)=elljacobi("nd",z,k);
+sd(z,k)=elljacobi("sd",z,k);
+ds(z,k)=elljacobi("ds",z,k);
+cd(z,k)=elljacobi("cd",z,k);
+dc(z,k)=elljacobi("dc",z,k);
+sc(z,k)=elljacobi("sc",z,k);
+cs(z,k)=elljacobi("cs",z,k);
+am(z,k)=elljacobi("am",z,k);
+coam(z,k)=elljacobi("coam",z,k);
+eps(z,k)=elljacobi("eps",z,k);
+jzeta(z,k)=elljacobi("zeta",z,k);
+sm(z)=elljacobi("sm",z);
+cm(z)=elljacobi("cm",z);
+smcm(z)=elljacobi("smcm",z);
+pi3()=elljacobi("pi3");
+sl(z)=elljacobi("sl",z);
+cl(z)=elljacobi("cl",z);
+slt(z)=elljacobi("slt",z);
+clt(z)=elljacobi("clt",z);
+slcl(z)=elljacobi("slcl",z);
+pi4()=elljacobi("pi4");
+slh(z)=elljacobi("slh");
+clh(z)=elljacobi("clh");
+
+gd(z)=guderman(z);
+gdinv(z)=guderman(z,1);

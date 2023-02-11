@@ -3371,6 +3371,14 @@ ellthetaprime(long num, GEN z, GEN q, long prec)
 }
 
 GEN
+ellnomeinv(GEN q, long prec)
+{
+  pari_sp ltop = avma;
+  GEN R = gdiv(elltheta2(gen_0, q, prec), elltheta3(gen_0, q, prec));
+  return gerepileupto(ltop, gsqr(R));
+}
+
+GEN
 ellweierstrass(GEN z, GEN tau, long prec)
 {
   pari_sp ltop = avma;
@@ -3498,7 +3506,78 @@ elldixon_cmpx(GEN z, long prec)
   GEN T = gmul(ts, gmul(gel(scd, 2), gel(scd, 3)));
   GEN sm = gdiv(gsubgs(T, 1), gaddgs(T, 1));
   GEN cm = gdiv(gmul(pow23, gaddgs(gsqr(ts), 1)), gaddgs(T, 1));
-  return gerepilecopy(ltop, mkvec2(sm, cm));
+  return gerepilecopy(ltop, mkvec3(sm, cm, pi3));
+}
+
+static GEN
+elllemn_cmpx(GEN z, long prec)
+{
+  GEN sq2 = gsqrt(gen_2, prec), isq2 = gmul2n(sq2, -1);
+  GEN tmp = gsqr(ggamma(ginv(stoi(4)), prec));
+  GEN om = gdiv(tmp, gsqrt(Pi2n(3, prec), prec));
+  GEN z2 = gmul(sq2, z);
+  GEN SCD = elljacobi_cmpx(z2, isq2, prec);
+  GEN sl = gmul(isq2, gdiv(gel(SCD, 1), gel(SCD, 3)));
+  GEN cl = gel(SCD, 2);
+  GEN slt = gmul(gmul(isq2, gel(SCD, 2)), gel(SCD, 1));
+  GEN clt = gmul(gel(SCD, 2), gel(SCD, 3));
+  GEN slh = gdiv(gmul(gel(SCD, 1), gel(SCD, 3)), gel(SCD, 2));
+  GEN clh = ginv(slh);
+  return mkvecn(7, sl, cl, slt, clt, om, slh, clh);
+}
+
+static GEN
+elllemn_pol(long N)
+{
+  GEN V = cgetg(N + 1, t_VEC), X = pol_x(0), X4 = gpowgs(X, 4), q = X, P = X;
+  GEN CL, SL, TL, CLT, SLT, SCD, SLH, CLH, Y;
+  long n, j, k;
+  gel(V, 1) = gen_1;
+  if (N > 1)
+  {
+    gel(V, 2) = gen_0;
+    for (n = 0; n < N - 2; n++)
+    {
+      GEN S = gen_0;
+      for (j = 0; j <= n; j++)
+      {
+        GEN T = gen_0;
+        for (k = 0; k <= j; k++)
+          T = gadd(T, gmul(binomialuu(2*j+1, 2*k+1), gmul(gel(V, k + 1), gel(V, j - k + 1))));
+        S = gadd(S, gmul(binomialuu(2*n+2, 2*j+2), gmul(gel(V, n - j + 1), T)));
+      }
+      gel(V, n + 3) = gmulgs(S, -12);
+    }
+  }
+  for (n = 1; n <= (N - 1) / 2; n++)
+  {
+    q = gdivgs(gdivgs(gmul(q, X4), (4*n+1)*(4*n)), (4*n-1)*(4*n-2));
+    P = gadd(P, gmul(q, gel(V, 2*n+1)));
+  }
+  SL = gadd(P, zeroser(0, 2*N + 3)); TL = gaddsg(1, gsqr(SL));
+  CL = gdiv(deriv(SL, 0), TL); CLT = gdiv(CL, gsqrt(TL, 3));
+  SLT = gmul(CLT, SL); Y = pol_x(1);
+  SCD = gsubstpol(elljacobi_pol(N, Y), gsqr(Y), ghalf);
+  SLH = gdiv(gmul(gel(SCD, 1), gel(SCD, 3)), gel(SCD, 2));
+  CLH = ginv(SLH);
+  return mkvecn(7, SL, CL, SLT, CLT, gen_1, SLH, CLH);
+}
+
+static GEN
+elllemn_all(GEN z, long prec)
+{
+  pari_sp ltop = avma;
+  long tz = typ(z);
+  switch (tz)
+  {
+    case t_QUAD: z = gtofp(z, prec); /* fall through */
+    case t_INT: case t_REAL: case t_FRAC: case t_COMPLEX:
+      return elllemn_cmpx(z, prec);
+    case t_POL: case t_SER: case t_RFRAC:
+      return gerepileupto(ltop, gsubst(elllemn_pol((precdl + 3) / 2), 0, z));
+    default: pari_err_TYPE("elllemn", z);
+  }
+  return gen_0; /* LCOV_EXCL_LINE */
 }
 
 static GEN
@@ -3529,6 +3608,7 @@ elldixon_pol(long N)
 static GEN
 elldixon_all(GEN z, long prec)
 {
+  pari_sp ltop = avma;
   long tz = typ(z);
   switch (tz)
   {
@@ -3536,7 +3616,7 @@ elldixon_all(GEN z, long prec)
     case t_INT: case t_REAL: case t_FRAC: case t_COMPLEX:
       return elldixon_cmpx(z, prec);
     case t_POL: case t_SER: case t_RFRAC:
-      return gsubst(elldixon_pol((precdl + 5) / 3), 0, z);
+      return gerepileupto(ltop, gsubst(elldixon_pol((precdl + 5) / 3), 0, z));
     default: pari_err_TYPE("elldixon", z);
   }
   return gen_0; /* LCOV_EXCL_LINE */
@@ -3562,9 +3642,18 @@ jactranslate(const char *g)
   if (!strcmp(g, "eps")) return 21;
   if (!strcmp(g, "zeta")) return 22;
   if (!strcmp(g, "coam")) return 23;
-  if (!strcmp(g, "sm")) return 24;
-  if (!strcmp(g, "cm")) return 25;
-  if (!strcmp(g, "smcm")) return 26;
+  if (!strcmp(g, "sm")) return 30;
+  if (!strcmp(g, "cm")) return 31;
+  if (!strcmp(g, "smcm")) return 32;
+  if (!strcmp(g, "pi3")) return 33;
+  if (!strcmp(g, "sl")) return 40;
+  if (!strcmp(g, "cl")) return 41;
+  if (!strcmp(g, "slt")) return 42;
+  if (!strcmp(g, "clt")) return 43;
+  if (!strcmp(g, "slcl")) return 44;
+  if (!strcmp(g, "pi4")) return 45;
+  if (!strcmp(g, "slh")) return 46;
+  if (!strcmp(g, "clh")) return 47;
   return 0;
 }
 
@@ -3576,7 +3665,7 @@ elljacobi(GEN GP, GEN z, GEN k, long prec)
   long num;
   if (GP && typ(GP) != t_STR) pari_err_TYPE("elljacobi", GP);
   num = GP ? jactranslate(GSTR(GP)) : 123;
-  if (num && (num < 20 || num > 30)) J = elljacobi_all(z, k, prec);
+  if (num && (num < 20 || num > 100)) J = elljacobi_all(z, k, prec);
   switch (num)
   {
     case 123: R = gcopy(J); break;
@@ -3596,9 +3685,17 @@ elljacobi(GEN GP, GEN z, GEN k, long prec)
     case 21: R = elleps_i(z, k, 1, prec); break;
     case 22: R = elleps_i(z, k, 0, prec); break;
     case 23: R = ellcoam(z, k, prec); break;
-    case 24: R = gcopy(gel(elldixon_all(z, prec), 1)); break;
-    case 25: R = gcopy(gel(elldixon_all(z, prec), 2)); break;
-    case 26: R = gcopy(elldixon_all(z, prec)); break;
+    case 30: R = gcopy(gel(elldixon_all(z, prec), 1)); break;
+    case 31: R = gcopy(gel(elldixon_all(z, prec), 2)); break;
+    case 32: R = gcopy(elldixon_all(z, prec)); break;
+    case 33: R = gdiv(gmul(gpowgs(ggamma(ginv(stoi(3)), prec), 3), gsqrt(stoi(3), prec)), Pi2n(1, prec)); break;
+    case 40: R = gcopy(gel(elllemn_all(z, prec), 1)); break;
+    case 41: R = gcopy(gel(elllemn_all(z, prec), 2)); break;
+    case 42: R = gcopy(gel(elllemn_all(z, prec), 3)); break;
+    case 43: R = gcopy(gel(elllemn_all(z, prec), 4)); break;
+    case 44: R = gcopy(elllemn_all(z, prec)); break;
+    case 45: R = gdiv(gsqr(ggamma(ginv(stoi(4)), prec)), gsqrt(Pi2n(3, prec), prec)); break;
+    case 46: 
     default: pari_err_TYPE("elljacobi", GP);
   }
   return gerepileupto(ltop, R);
@@ -3638,4 +3735,3 @@ guderman_inv(GEN z, long prec)
 GEN
 guderman(GEN z, long inv, long prec)
 { return inv ? guderman_inv(z, prec) : guderman_i(z, prec); }
-

@@ -6,3 +6,12 @@ Help: ellnome(k): nome q corresponding to k, for use in Jacobian elliptic
  functions.
 Doc: nome \kbd{q} corresponding to \kbd{k}, for use in Jacobian elliptic
  functions.
+
+Function: ellnomeinv
+Section: transcendental
+C-Name: ellnomeinv
+Prototype: Gp
+Help: ellnomeinv(q): parameter k corresponding to nome q, for use in Jacobian
+ elliptic functions.
+Doc: parameter \kbd{k} corresponding to nome \kbd{q}, for use in Jacobian
+ elliptic functions.

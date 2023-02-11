@@ -1,0 +1,8 @@
+Function: ellweierstrass
+Section: transcendental
+C-Name: ellweierstrass
+Prototype: GGp
+Help: ellweierstrass(z, tau): Weierstrass P function at z with parameter tau
+ in the upper half-plane.
+Doc:  Weierstrass $\wp$ function at $z$ with parameter \kbd{tau}
+ in the upper half-plane.

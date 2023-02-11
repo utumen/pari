@@ -1,13 +1,22 @@
 Function: elljacobi
 Section: transcendental
 C-Name: elljacobi
-Prototype: DGGGp
-Help: elljacobi({fun},z,q): Jacobi elliptic functions, where fun is either
- omitted or "", return [sn,cn,dn], or one of the fourteen functions
+Prototype: DGDGDGp
+Help: elljacobi({fun},z,k): Jacobi elliptic functions, where fun is either
+ omitted or "", return [sn,cn,dn], or one of the functions
  "sn", "ns", "cn", "nc", "dn", "nd", "sd", "ds", "cd", "dc", "sc", "cs",
- "am", "coam", or "eps".
+ "am", "coam", "eps", or "zeta" and by extension also the Dixon functions
+ (with k ignored) "sm", "cm", "smcm", and "pi3" (the Dixon constant, with
+ z also ignored), and the lemniscatic and hyperbolic lemniscatic functions
+ (with k ignored) "sl", "cl", "slt", "clt", "slcl", "clh", "slh", and "pi4"
+ (the lemniscatic constant, with z also ignored).
 Doc: Jacobi elliptic functions, where \kbd{fun} is either omitted or "",
- return \kbd{[sn,cn,dn]}, or one of the fourteen functions
+ return \kbd{[sn,cn,dn]}, or one of the functions
  "sn", "ns", "cn", "nc", "dn", "nd", "sd", "ds", "cd", "dc", "sc", "cs",
  where we recall that \kbd{qp=1/pq}, and \kbd{pq=pn/qn}, or "am" and "coam",
- the Jacobi amplitude and coamplitude, or "eps", the Jacobi epsilon function.
+ the Jacobi amplitude and coamplitude, or "eps" and "zeta", the Jacobi
+ epsilon and zeta functions, and by extension also the Dixon functions
+ (with $k$ ignored) "sm", "cm", "smcm", and "pi3" (the Dixon constant, with
+ $z$ also ignored), and the lemniscatic and hyperbolic lemniscatic functions
+ (with $k$ ignored) "sl", "cl", "slt", "clt", "slcl", "clh", "slh",
+ and "pi4" (the lemniscatic constant, with $z$ also ignored).

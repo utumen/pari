@@ -25,5 +25,6 @@ elljacobi("coam",1/2,1/3)
 A=elljacobi("eps",1/2,1/3)
 K=ellK(1/3);
 elljacobi("eps",1/2+2*K,1/3)-A-2*ellE(1/3)
-
+elljacobi("zeta",1/2,1/3)
 elljacobitoweierstrass(1/3)
+ellweierstrass(1/2,I)
