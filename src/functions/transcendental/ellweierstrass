@@ -2,7 +2,11 @@ Function: ellweierstrass
 Section: transcendental
 C-Name: ellweierstrass
 Prototype: GGp
-Help: ellweierstrass(z, tau): Weierstrass P function at z with parameter tau
- in the upper half-plane.
-Doc:  Weierstrass $\wp$ function at $z$ with parameter \kbd{tau}
- in the upper half-plane.
+Help: ellweierstrass(z, tau): Returns [P,E,S,[e1,e2,e3],[eta1,eta3]],
+ where P, E, and S are the Weierstrass P, eta and sigma functions at z with
+ parameter tau in the upper half-plane, e1, e2, e3 the three roots,
+ and eta1, eta3 the quasi-periods of E.
+Doc:  Returns $[P,E,S,[e_1,e_2,e_3],[\eta_1,\eta_3]]$, where $P$, $E$, and $S$
+ are the Weiertrass $\wp$, $\eta$ and $\sigma$ functions at $z$ with parameter
+ \kbd{tau} in the upper half-plane, $e_1$, $e_2$, $e_3$ the three roots,
+ and $\eta_1$, $\eta_3$ the quasi-periods of $E$.
