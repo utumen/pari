@@ -3394,19 +3394,22 @@ ellweierstrass(GEN z, GEN tau, long prec)
   GEN Z2 = gsqr(elltheta2(gen_0, q, prec)), Z24 = gsqr(Z2);
   GEN Z3 = gsqr(elltheta3(gen_0, q, prec)), Z34 = gsqr(Z3), T1, T12, T42;
   GEN Pi = mppi(prec), Pi2 = gsqr(Pi), Pi2s3 = gdivgs(Pi2, 3);
-  GEN P, E, S, eta1, eta3, zp;
+  GEN P, Pp, E, S, eta1, eta3, zp;
   GEN e1 = gmul(Pi2s3, gsub(gmul2n(Z34, 1), Z24));
   GEN e2 = gmul(Pi2s3, gsub(gmul2n(Z24, 1), Z34));
   GEN e3 = gneg(gmul(Pi2s3, gadd(Z24, Z34)));
   GEN Z1p = ellthetaprime_i(1, gen_0, q, 1, prec);
+  GEN e12 = gmul(e1, e2), tmp = gmul(e3, gadd(e1, e2));
+  GEN g2 = gmulgs(gadd(e12, tmp), -4), g3 = gmul2n(gmul(e12, e3), 2);
   zp = gmul(z, Pi); T1 = elltheta1(zp, q, prec); T12 = gsqr(T1);
   T42 = gsqr(elltheta4(zp, q, prec));
   P = gadd(e3, gmul(Pi2, gmul(gmul(Z2, Z3), gdiv(T42, T12))));
+  Pp = gneg(gdiv(gmul(gmul(Pi, Pi2), gmul(elltheta1(gmul2n(zp, 1), q, prec), gpowgs(Z1p, 3))), gsqr(T12)));
   eta1 = gdivgs(gmul(Pi2, gdiv(ellthetaprime_i(1, gen_0, q, 3, prec), Z1p)), -6);
   eta3 = gsub(gmul(tau, eta1), PiI2n(0, prec));
   E = gadd(gmul(z, gmul2n(eta1, 1)), gmul(Pi, gdiv(ellthetaprime_i(1, zp, q, 1, prec), T1)));
   S = gdiv(gmul(gexp(gmul(eta1, gsqr(z)), prec), T1), gmul(Pi, Z1p));
-  return gerepilecopy(ltop, mkvec5(P, E, S, mkvec3(e1, e2, e3), mkvec2(eta1, eta3)));
+  return gerepilecopy(ltop, mkvecn(7, P, Pp, E, S, mkvec2(g2, g3), mkvec3(e1, e2, e3), mkvec2(eta1, eta3)));
 }
 
 /* flag = 1: eps, flag = 0: Z */
