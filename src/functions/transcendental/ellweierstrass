@@ -11,3 +11,7 @@ Doc:  Returns $[P,Pp,E,S,[g_2,g_3],[e_1,e_2,e_3],[\eta_1,\eta_3]]$, where $P$,
  functions at $z$ with parameter \kbd{tau} in the upper half-plane,
  $g_2$, $g_3$ the usual parameters, $e_1$, $e_2$, $e_3$ the three roots,
  and $\eta_1$, $\eta_3$ the quasi-periods of $E$.
+
+ Note that the $P$ component is also given by {\tt ellwp([1,tau],z)},
+ the $E$ component by {\tt ellzeta([1,tau],z)}, and the $S$ component by
+ {\tt ellsigma([1,tau],z)}.
