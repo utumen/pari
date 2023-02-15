@@ -19,6 +19,7 @@ BA  14- rnfeltnorm(x,x) -> SEGV                                            [F32]
 BA  15- polylogmult(1,[],-1) -> SEGV                                       [F33]
     16- ellheight(non-integral E) -> crash [#2448]                         [F34]
     17- content(1,y) -> pol_1(y) instead of t_INT 1                        [F35]
+    18- s=taylor(1/((x-1)*(y-1)),x); taylor(s,y) -> invalid object [#2452] [F36]
 
 Done for version 2.15.2 (released 24/12/2022):
   Fixed
