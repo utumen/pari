@@ -1,0 +1,16 @@
+poleulerold(n,fl=0)=
+{ my(V);
+  if(n<0,error("n<0 in poleuler"));
+  if(n==0,if(fl,return([1]),return(1)));
+  V=vector(n+1);V[1]=1;
+  for(j=1,n,
+   my(P=V[j]);
+   V[j+1]='x*(1-'x)*P'+(1+(j-1)*'x)*P
+  );
+  if (fl,return(V),return(V[n+1]));
+}
+
+poleuler(n)=truncate(Polrev(dirpowers(n,n))*(1-'x)^(n+1)+O(x^n));
+
+
+ 
