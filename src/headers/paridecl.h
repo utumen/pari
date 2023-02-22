@@ -2879,6 +2879,8 @@ GEN     polchebyshev(long n, long kind, long v);
 GEN     polchebyshev_eval(long n, long kind, GEN x);
 GEN     polchebyshev1(long n, long v);
 GEN     polchebyshev2(long n, long v);
+GEN     poleuler(long n, long v);
+GEN     poleuler_eval(long n, GEN x);
 GEN     polrecip(GEN x);
 GEN     setbinop(GEN f, GEN x, GEN y);
 GEN     setdelta(GEN x, GEN y);

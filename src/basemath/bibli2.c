@@ -569,6 +569,28 @@ polcyclo_eval(long n, GEN x)
   }
   return gerepileupto(av, ypos);
 }
+
+GEN
+poleuler(long n, long v)
+{
+  pari_sp ltop = avma;
+  if (n < 0) pari_err(e_MISC, "n < 0 in poleuler");
+  if (n == 0) return gen_1;
+  return gerepileupto(ltop, gtrunc(gadd(gmul(gtopolyrev(dirpowers(n, stoi(n), 4), -1), gpowgs(gsubsg(1, pol_x(v)), n + 1)), zeroser(v, n))));
+}
+
+GEN
+poleuler_eval(long n, GEN x)
+{
+  pari_sp ltop = avma;
+  GEN E;
+  if (n < 0) pari_err(e_MISC, "n < 0 in poleuler");
+  if (n == 0) return gen_1;
+  if (!x || gequalX(x)) return poleuler(n, x? varn(x): 0);
+  E = poleuler(n, 0);
+  return gerepileupto(ltop, gsubst(E, 0, x));
+}
+
 /********************************************************************/
 /**                                                                **/
 /**                  HILBERT & PASCAL MATRICES                     **/

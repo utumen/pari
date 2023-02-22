@@ -3724,7 +3724,7 @@ elljacobi(GEN GP, GEN z, GEN k, long prec)
     case 44: R = gcopy(elllemn_all(z, prec)); break;
     case 45: R = gdiv(gsqr(ggamma(ginv(stoi(4)), prec)), gsqrt(Pi2n(3, prec), prec)); break;
     case 46: R = gcopy(gel(elllemn_all(z, prec), 6)); break;
-    case 47: R = gcopy(gel(elllemn_all(z, prec), 7)); break;      
+    case 47: R = gcopy(gel(elllemn_all(z, prec), 7)); break;
     default: pari_err_TYPE("elljacobi", GP);
   }
   return gerepileupto(ltop, R);

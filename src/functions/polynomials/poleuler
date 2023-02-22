@@ -1,0 +1,14 @@
+Function: poleuler
+Section: polynomials
+C-Name: poleuler_eval
+Prototype: LDG
+Help: poleuler(n,{a='x}): eulerian polynomial E_n of degree n-1 evaluated
+ at a.
+Description:
+  (small,?var):gen    poleuler($1,$2)
+  (small,gen):gen     poleuler_eval($1,$2)
+Doc: $n^{\text{th}}$ \idx{eulerian polynomial} $E_n$ of degree $n-1$
+ evaluated at $a$ (\kbd{'x} by default).
+Variant: To obtain the $n$-th eulerian polynomial $E_n$ in variable $v$,
+ use \fun{GEN}{poleuler}{long n, long v}. To obtain $E_n(a)$,
+ use \fun{GEN}{poleuler_eval}{long n, GEN a}.
