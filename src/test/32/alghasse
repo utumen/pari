@@ -178,4 +178,19 @@ degree bug
 infinite loop in GW
 inefficiency in backtrackfacto
 bug: alg_complete at ramified primes
-Total time spent: 1990
+Hasse invariants at oo for CSA
+1
+Vecsmall([1])
+1/2
+Vecsmall([])
+0
+Vecsmall([0])
+0
+Vecsmall([0])
+0
+1
+1/2
+[-1, 1]
+Vecsmall([1, 0])
+1/2
+0

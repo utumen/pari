@@ -297,3 +297,46 @@ nf = nfinit(y^4 + 7*y^2 + 49);
 pr1 = idealprimedec(nf,3)[1];
 pr2 = idealprimedec(nf,5)[1];
 al = alginit(nf,[3,[[pr1,pr2],[1/3,2/3]],[]],,0);
+
+\\assumes nf uses 'y and rnf uses 'x
+cyclic2csa(al) =
+{
+  my(B,mt,n,d,bij);
+  d = algdegree(al);
+  n = algdim(al,1)/d^2;
+  B = [('x)^i*v | v <- Vec(matid(d)); i <- [0..d-1]];
+  mt = vector(d^2,i,
+    Mat(vector(d^2,j,
+      bij = liftall(algmul(al,B[i],B[j]));
+      concat(apply(P -> Vecrev(P,d),bij))~
+    ))
+  );
+  alginit(algcenter(al),mt)
+};
+print("Hasse invariants at oo for CSA");
+algisassociative(algmultable(cyclic2csa(alginit(nfinit(y^2+2),[2*y+7,y]))))
+al = alginit(nfinit(y),[-1,-1]);
+al2 = cyclic2csa(al);
+alghassei(al2)
+alghasse(al2,1)
+al2 = alginit(nfinit(y^2+1),algmultable(al));
+alghassei(al2)
+alghasse(al2,1)
+al = alginit(nfinit(y),2);
+al2 = cyclic2csa(al);
+alghassei(al2)
+alghasse(al2,1)
+al = alginit(nfinit(y),3);
+al2 = cyclic2csa(al);
+alghassei(al2)
+alghasse(al2,1)
+al = alginit(rnfinit(nfinit(y),polcyclo(5)),[x^2,-1]);
+al2 = cyclic2csa(al);
+alghassei(al) == alghassei(al2)
+alghasse(al2,1)
+al = alginit(nfinit(y^2-2), [-1,1+y]);
+nfeltsign(algcenter(al),algb(al))
+al2 = cyclic2csa(al);
+alghassei(al2)
+alghasse(al2,1)
+alghasse(al2,2)

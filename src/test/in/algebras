@@ -1059,9 +1059,9 @@ print(al[3][3]*algmul(al, al[3][2][,1], algpow(al,al[3][1],i)) == [Mod(x^i,polab
 print(al[3][3]*algmul(al, al[3][2][,2], algpow(al,al[3][1],i)) == [0,Mod(x,polabs)^i]~)\
 );
 print("hasse invariants:");
-do("hassei csa", () -> alghassei(al) == 0);
-do("hassef cas", () -> alghassef(al) == 0);
-do("hasse csa", () -> alghasse(al,1) == 0);
+do("hassei csa", () -> alghassei(al) == Vecsmall([1]));
+do("hassef csa", () -> alghassef(al) == 0);
+do("hasse csa", () -> alghasse(al,1) == 1/2);
 print("csa splitting pol: ", poldegree(al[1][12][1].pol) == 6);
 print("csa basis: ", matsize(algbasis(al)) == [12,12]);
 print("csa invbasis: ", matsize(alginvbasis(al)) == [12,12]);

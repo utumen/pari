@@ -294,7 +294,6 @@ alg_get_hasse_i(GEN al)
   long ta = alg_type(al);
   if (ta != al_CYCLIC && ta != al_CSA && ta != al_REAL)
     pari_err_TYPE("alg_get_hasse_i [use alginit]",al);
-  if (ta == al_CSA) pari_err_IMPL("computation of Hasse invariants over table CSA");
   return gel(al,4);
 }
 GEN
@@ -306,7 +305,8 @@ alg_get_hasse_f(GEN al)
   GEN hf;
   if (ta != al_CYCLIC && ta != al_CSA)
     pari_err_TYPE("alg_get_hasse_f [use alginit]",al);
-  if (ta == al_CSA) pari_err_IMPL("computation of Hasse invariants over table CSA");
+  if (ta == al_CSA)
+    pari_err_IMPL("computation of finite Hasse invariants over table CSA");
   hf = gel(al,5);
   if (typ(hf) == t_INT) /* could be computed on the fly */
     pari_err(e_MISC, "Hasse invariants were not computed for this algebra");
@@ -1663,11 +1663,12 @@ alghasse_0(GEN al, GEN pl)
   GEN pr, nf;
   ta = alg_type(al);
   if (ta == al_REAL) return algreal_dim(al)!=1;
-  if (!pl)
-    pari_err(e_MISC, "must provide a place pl");
-  if (ta == al_CSA)
-    pari_err_IMPL("computation of Hasse invariants over table CSA");
-  if ((pr = get_prid(pl))) return alghasse_pr(al, pr);
+  if (!pl) pari_err(e_MISC, "must provide a place pl");
+  if ((pr = get_prid(pl)))
+  {
+    if (ta != al_CSA) return alghasse_pr(al, pr);
+    pari_err_IMPL("computation of finite Hasse invariants over table CSA");
+  }
   nf = alg_get_center(al);
   return alghasse_emb(al, is_place_emb(nf, pl));
 }
@@ -4806,7 +4807,7 @@ static int normfact_is_partial(GEN nf, GEN x, GEN fax)
 }
 /* no garbage collection */
 static void
-algcomputehasse(GEN al, long flag)
+algcomputehasse_cyclic(GEN al, long flag)
 {
   int partialfact;
   long r1, k, n, m, m1, m2, m3, i, m23, m123;
@@ -4956,7 +4957,7 @@ alg_cyclic(GEN rnf, GEN aut, GEN b, long flag)
   gel(al,9) = algnatmultable(al,D);
   gel(al,11)= algtracebasis(al);
 
-  algcomputehasse(al, flag);
+  algcomputehasse_cyclic(al, flag);
 
   if (flag & al_MAXORD) {
     GEN hf = alg_get_hasse_f(al), pr = gel(hf,1);
@@ -4966,6 +4967,42 @@ alg_cyclic(GEN rnf, GEN aut, GEN b, long flag)
     al = alg_maximal_primes(al, pr);
   }
   return gerepilecopy(av, al);
+}
+
+static void algcomputehasse_csa(GEN al)
+{
+  long r1, d, i, j, sigram, sig;
+  GEN rnf, nf, hi, mt, traces, G, s;
+
+  rnf = alg_get_splittingfield(al);
+  nf = rnf_get_nf(rnf);
+  r1 = nf_get_r1(nf);
+  d = rnf_get_degree(rnf);
+  mt = alg_get_relmultable(al);
+
+  gel(al,5) = gen_0; /* TODO Hasse invariants at finite places */
+
+  /* infinite Hasse invariants */
+  if (odd(d) || r1==0) hi = const_vecsmall(r1, 0);
+  else
+  {
+    traces = cgetg(lg(mt), t_VEC);
+    for (i=1; i<lg(mt); i++) gel(traces,i) = gtrace(gel(mt,i));
+    G = cgetg(lg(mt),t_MAT);
+    for (i=1; i<lg(G); i++) gel(G,i) = RgV_RgM_mul(traces, gel(mt,i));
+    G = qfgaussred(G);
+    s = cgetg(lg(mt),t_VEC);
+    for (i=1; i<lg(mt); i++) gel(s,i) = nfsign(nf,gcoeff(G,i,i));
+    sigram = (d*(d+1))/2;
+    hi = cgetg(r1+1, t_VECSMALL);
+    for (i=1; i<lg(hi); i++)
+    {
+      sig = 0;
+      for (j=1; j<lg(mt); j++) sig += gel(s,j)[i];
+      hi[i] = sig==sigram ? d/2 : 0;
+    }
+  }
+  gel(al,4) = hi;
 }
 
 static int
@@ -5085,12 +5122,13 @@ alg_csa_table(GEN nf, GEN mt0, long v, long flag)
   gel(al,2) = mt;
   gel(al,3) = gen_0; /* placeholder */
   gel(al,4) = gel(al,5) = gen_0; /* TODO Hasse invariants if flag&al_FACTOR */
-  gel(al,5) = gel(al,6) = gen_0; /* placeholder */
+  gel(al,6) = gen_0; /* placeholder */
   gel(al,7) = matid(D);
   gel(al,8) = matid(D);
   gel(al,9) = algnatmultable(al,D);
   gel(al,11)= algtracebasis(al);
   if (flag & al_MAXORD) al = alg_maximal(al);
+  algcomputehasse_csa(al);
   computesplitting(al, d, v, flag);
   return gerepilecopy(av, al);
 }
