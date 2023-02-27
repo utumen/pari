@@ -85,6 +85,15 @@ Help: cftodouble(ab): given a continued fraction ab,
 Doc: given a continued fraction \kbd{ab}, create
  the vector-valued closures returning $[a(2n),a(2n+1)]$ and $[b(2n),b(2n+1)]$.
 
+Function: cftoone
+Section: number_theoretical
+C-Name: cftoone
+Prototype: G
+Help: cftoone(ab): given a continued fraction ab, reduce a and b to period 1
+ without contraction, if possible.
+Doc: given a continued fraction \kbd{ab}, reduce \kbd{a} and \kbd{b} to
+ period 1 without contraction, if possible.
+
 Function: _cfclostodoubi
 Section: number_theoretical
 C-Name: _cfclostodoubi

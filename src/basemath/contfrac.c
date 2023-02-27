@@ -2409,6 +2409,9 @@ cfmobius(GEN ab, GEN P)
   }
   else
   {
+  }
+}
+
 #endif
 
 /* Warning: V[3] contains r(n,l-1), V[4] contains d(n,l-1) */
@@ -2486,7 +2489,55 @@ cfapsimplify(GEN ab, GEN AB, long prec)
   {
     GEN r = gel(V, i);
     if (r <= 2 * lb - 3) continue;
+  }
+}
+
 #endif
+
+    /* export ? */
+GEN
+mycore(GEN n, long fl)
+{
+  pari_sp ltop = avma;
+  GEN D, N, N1fn, D1fd, D1;
+  long tn = typ(n);
+  if (tn == t_INT) return core0(n, fl);
+  if (tn != t_FRAC) pari_err_TYPE("mycore", n);
+  D = Q_denom(n); N = gmul(D, n);
+  if (!fl) return gerepileupto(ltop, mulii(core(N), core(D)));
+  N1fn = core2(N); D1fd = core2(D); D1 = gel(D1fd, 1);
+  return gerepilecopy(ltop, mkvec2(mulii(gel(N1fn, 1), D1), gdiv(gel(N1fn, 2), mulii(D1, gel(D1fd, 2)))));
+}
+
+GEN
+mycoredisc(GEN n, long fl)
+{
+  pari_sp ltop = avma;
+  GEN tmp = mycore(n, fl), f = gen_0;
+  GEN D = fl ? gel(tmp, 1) : tmp;
+  if (smodis(D, 4) != 1)
+  {
+    D = gmul2n(D, 2);
+    if (fl) f = gmul2n(gel(tmp, 2), -1);
+    tmp = fl ? mkvec2(D, f) : D;
+  }
+  return gerepilecopy(ltop, tmp);
+}
+
+static GEN
+cfcontent(GEN ab)
+{
+  cfcheck(ab);
+  GEN PQ = cftopol(ab, 0, 0, 0);
+  return ggcd(content0(gel(PQ, 1), gen_1), gel(mycore(content0(gel(PQ, 2), gen_1), 1), 2));
+}
+
+static GEN
+cftoprimitive(GEN ab)
+{
+  GEN C = cfcontent(ab);
+  return gequal1(C) ? ab : cfmul(ab, ginv(C));
+}
 
 GEN
 cfapery(GEN ab, long fl, long prec)
@@ -2538,7 +2589,7 @@ cfapery(GEN ab, long fl, long prec)
     gel(W, 4) = gsubst(gel(V, 4), tl, L1);
     AB = concat(AB, mkvec(W));
   }
-  return gerepilecopy(ltop, AB);
+  return gerepilecopy(ltop, cftoprimitive(cftoone(AB)));
 }
 
 static int
@@ -2564,6 +2615,40 @@ mydenom(GEN P)
   GEN D = denom(P);
   if (typ(D) == t_POL && mygsigne2(D) < 0) D = gneg(D);
   return D;
+}
+
+static GEN
+cfonevectoone(GEN A)
+{
+  GEN V, V1, V2, W;
+  long la = lg(A) - 1, tn, i;
+  if (typ(A) != t_VEC) pari_err_TYPE("cfvectoone", A);
+  if (!la || lg(gel(A, la)) != 3) return A;
+  V = gel(A, la); V1 = gel(V, 1); V2 = gel(V, 2);
+  tn = fetch_user_var("n");
+  if (!gequal(gsubst(V1, tn, gadd(ghalf, pol_x(tn))), V2)) return A;
+  W = cgetg(2*la, t_VEC);
+  for (i = 1; i < la; i++)
+  {
+    GEN tmp = gel(A, i);
+    gel(W, 2*i - 1) = gel(tmp, 1); gel(W, 2*i) = gel(tmp, 2);
+  }
+  gel(W, 2*la - 1) = gsubst(V1, tn, gmul2n(pol_x(tn), -1));
+  return W;
+}
+
+GEN
+cftoone(GEN AB)
+{
+  pari_sp ltop = avma;
+  GEN AB1;
+  long ck = cfcheck(AB);
+  if (ck >= 2) pari_err_TYPE("cftoone", AB);
+  AB1 = ck ? AB : cfclostovec(AB, 0);
+  AB1 = mkvec2(cfonevectoone(gel(AB1, 1)), cfonevectoone(gel(AB1, 2)));
+  AB1 = cftoprimitive(AB1);
+  if (!ck) return gerepileupto(ltop, cfvectoclos(AB1));
+  else return gerepilecopy(ltop, AB1);
 }
 
 GEN
@@ -2604,5 +2689,6 @@ cfsimplify(GEN ab)
       }
     }
   }
+  ab = cftoprimitive(ab);
   return ck ? gerepileupto(ltop, cfclostovec(ab, 0)) : gerepilecopy(ltop, ab);
 }
