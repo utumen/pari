@@ -715,7 +715,7 @@ dirpowerssumfun(GEN f, ulong N, GEN s, long both, long prec)
     else { unvec = gen_1; zervec = gen_0; }
   }
   else { tmp2 = gen_1; unvec = gen_1; zervec = gen_0; }
-  if (N <= 0) return f ? zerovec(lv) : gen_0;
+  if (N <= 0) return f ? const_vec(lv, mkvec2(gen_0, gen_0)) : mkvec2(gen_0, gen_0);
   fl = both && gcmp(real_i(s), gneg(ghalf));
   if (f && N < 49)
     return gerepilecopy(av, getscal(smalldirpowerssumfunvec(f, N, s, fl, prec), isscal));
