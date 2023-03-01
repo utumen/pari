@@ -2432,6 +2432,22 @@ algbasismultable_Flm(GEN mt, GEN x, ulong m)
   return gerepileupto(av, z);
 }
 static GEN
+elementabsmultable_Rg(GEN mt, GEN x)
+{
+  long i, l = lg(x);
+  GEN z = NULL;
+  for (i = 1; i < l; i++)
+  {
+    GEN c = gel(x,i);
+    if (!gequal0(c))
+    {
+      GEN M = RgM_Rg_mul(gel(mt,i),c);
+      z = z? RgM_add(z, M): M;
+    }
+  }
+  return z;
+}
+static GEN
 elementabsmultable_Z(GEN mt, GEN x)
 {
   long i, l = lg(x);
@@ -2464,7 +2480,10 @@ algbasismultable(GEN al, GEN x)
 {
   pari_sp av = avma;
   GEN z, p = alg_get_char(al), mt = alg_get_multable(al);
-  z = signe(p)? elementabsmultable_Fp(mt, x, p): elementabsmultable(mt, x);
+  if (typ(p) != t_INT)  z = elementabsmultable_Rg(mt, x);
+  else if (signe(p))    z = elementabsmultable_Fp(mt, x, p);
+  else                  z = elementabsmultable(mt, x);
+  //z = signe(p)? elementabsmultable_Fp(mt, x, p): elementabsmultable(mt, x);
   if (!z)
   {
     long D = lg(mt)-1;
@@ -4781,6 +4800,194 @@ alginit(GEN A, GEN B, long v, long flag)
   return NULL;/*LCOV_EXCL_LINE*/
 }
 
+static GEN
+algtableinit_RC(GEN mt, int real)
+{
+  GEN alt = cgetg(12, t_VEC);
+  long i, N;
+  N = lg(mt)-1;
+  for (i=1; i<=6; i++) gel(alt,i) = gen_0;
+  gel(alt,7) = matid(N);
+  gel(alt,8) = matid(N);
+  gel(alt,9) = mt;
+  gel(alt,10) = real? stor(1,3): mkcomplex(gen_0,stor(1,3));
+  gel(alt,11) = algtracebasis(alt); //TODO Rg
+  return alt;
+}
+static GEN
+alg_table_embed(GEN relmt, GEN nf, long ind, int real, long mtprec)
+{
+  GEN mt, m, rm, gind = stoi(ind);
+  long N = lg(relmt)-1, i, j, k;
+
+  mt = cgetg(N+1,t_VEC);
+  gel(mt,1) = matid(N);
+  for (k=2; k<=N; k++)
+  {
+    rm = gel(relmt,k);
+    m = zeromatcopy(N,N);
+    for (i=1; i<=N; i++) for (j=1; j<=N; j++)
+      gcoeff(m,i,j) = nfeltembed(nf, gcoeff(rm,i,j), gind, mtprec);
+    /* TODO use nfeltembed_i to increase precision of nf */
+    gel(mt,k) = m;
+  }
+
+  pari_printf("embedded mult table:\n");
+  for (k=1; k<lg(mt); k++) outmat(gel(mt,k));
+
+  return algtableinit_RC(mt, real);
+}
+
+static GEN
+algR_facto(GEN al, GEN x, long d, int real, long mtprec)
+{
+  GEN P;
+  P = algbasischarpoly(al,x,0);
+  //remove approx 0 terms up to the valuation
+  //if valuation not divisible by d, fail
+  //extract leading power of x
+  //if constant coeff is close to 0, fail
+  //constant coef should be a d-th power
+  //divide by constant coef -> exact 1
+  //take d-th root as power series, truncate to degree d
+  //if discriminant close to 0, fail
+  //compute roots (cleanroots)
+  //find a real root or a pair of complex roots far from all other roots
+  //[complex case: a root]
+  //if not found, fail
+  //construct idempotent
+
+  return NULL;
+}
+
+/* return NULL if precision was insufficient */
+/* set rk to the rank of the idempotent found */
+static GEN
+algR_idempotent(GEN al, int real, long mtprec, long* rk)
+{
+  long N, d, i;
+  GEN x, e;
+
+  pari_printf("ta == al_TABLE? %d\n", alg_type(al)==al_TABLE);
+  N = alg_get_absdim(al);
+  d = usqrt(N);
+  pari_printf("N=%d d=%d\n", N, d);
+  x = col_ei(N,2);
+  pari_printf("mul: %Ps\n", algmul(al,x,x));
+  pari_printf("model == al_BASIS? %d\n", alg_model(al,x) == al_BASIS);
+  pari_printf("multable:\n");
+  outmat(algtomatrix(al,x,1));
+  pari_printf("charpoly: %Ps\n", algcharpoly(al,x,0,1));
+  pari_printf("roots: %Ps\n", cleanroots(algcharpoly(al,x,0,1), mtprec));
+  //compute orthonormal basis of the algebra
+  //R_from_QR takes basis (of full rank) as input, not Gram matrix
+  //try random elements
+  for (i=0; i<10; i++)
+  {
+    e = algR_facto(al, x, d, real, mtprec);
+    if (e) return e;
+  }
+  return NULL;
+}
+
+/* return NULL if precision is insufficient */
+static GEN
+alg_splitoo_data(GEN relmt, GEN nf, long i, int real)
+{
+  long mtprec, rk;
+  GEN e, alt;
+
+  mtprec = nf_get_prec(nf);
+
+  while (1)
+  {
+    //compute completion of algebra
+    alt = alg_table_embed(relmt, nf, i, real, mtprec);
+
+    //compute an idempotent e of rank 1 or 2
+    e = algR_idempotent(alt, real, mtprec, &rk);
+    if (!e) { mtprec = precdbl(mtprec); continue; }
+
+    //if not rank 1:
+    //compute subalgebra B = eAe
+    //compute orthogonal basis of qf tr(a)*tr(b)-tr(a*b)
+    //if nonsplit, gives isomorphism B ~ H -> compute structure of H-vector space
+    //if split, gives rank 1 idempotent f in B -> replace e with f
+
+    //for D=R,C or H, compute J = Ae as (right) D-vector space
+
+    //get matrix images from left action on J
+
+    //if fail, incease mtprec
+    break;
+  }
+
+  return gen_0;
+}
+
+static void
+alg_splitoo(GEN al)
+{
+  GEN nf, data, relmt = NULL, B, m, bi, bibj, C;
+  long r1, r2, i, j, k, d, N, v;
+  pari_printf("splitting at oo\n");
+
+  nf = alg_get_center(al);
+  nf_get_sign(nf,&r1,&r2);
+
+  switch (alg_type(al))
+  {
+    case al_CSA: relmt = alg_get_relmultable(al); break;
+    case al_CYCLIC:
+      /* could be more efficient by directly writing the table */
+      /* could wrap this in a function -> algrelmultable TODO */
+      /* TODO: check if relmultable is necessary later to increase precision ->
+       * store even in the cyclic case? */
+      d = alg_get_degree(al);
+      N = d*d;
+      v = varn(rnf_get_pol(alg_get_splittingfield(al)));
+      B = cgetg(N+1, t_VEC);
+      k = 1;
+      for (i=1; i<=d; i++)
+        for (j=0; j<d; j++)
+        {
+          gel(B,k) = Rg_col_ei(pol_xn(j, v), d, i);
+          k++;
+        }
+      relmt = cgetg(N+1, t_VEC);
+      gel(relmt,1) = matid(N);
+      for (i=2; i<=N; i++)
+      {
+        bi = gel(B,i);
+        m = cgetg(N+1, t_MAT);
+        for (j=1; j<=N; j++)
+        {
+          if (j==1) bibj = bi;
+          else      bibj = algmul(al, bi, gel(B,j));
+          bibj = liftall_shallow(bibj);
+          C = cgetg(N+1, t_COL);
+          for (k=1; k<=N; k++)
+            gel(C,k) = polcoef_i(gel(bibj, (k-1)/d + 1), (k-1)%d, v);
+          gel(m,j) = C;
+        }
+        gel(relmt,i) = m;
+      }
+      break;
+    default: pari_err_TYPE("alg_splitoo [not a central simple algebra]", al);
+  }
+
+  pari_printf("mult table:\n");
+  for (k=1; k<lg(relmt); k++) outmat(gel(relmt,k));
+
+  for (i=1; i<=r1+r2; i++)
+  {
+    data = alg_splitoo_data(relmt, nf, i, i<=r1);
+    //set splitting data
+  }
+
+  return;
+}
+
 /* assumes al CSA or CYCLIC */
 static GEN
 algnatmultable(GEN al, long D)
@@ -4958,6 +5165,7 @@ alg_cyclic(GEN rnf, GEN aut, GEN b, long flag)
   gel(al,11)= algtracebasis(al);
 
   algcomputehasse_cyclic(al, flag);
+  alg_splitoo(al);
 
   if (flag & al_MAXORD) {
     GEN hf = alg_get_hasse_f(al), pr = gel(hf,1);
@@ -4966,10 +5174,11 @@ alg_cyclic(GEN rnf, GEN aut, GEN b, long flag)
     else pr = prV_primes(pr);
     al = alg_maximal_primes(al, pr);
   }
+
   return gerepilecopy(av, al);
 }
 
-static void algcomputehasse_csa(GEN al)
+static void algcomputehassei_csa(GEN al)
 {
   long r1, d, i, j, sigram, sig;
   GEN rnf, nf, hi, mt, traces, G, s;
@@ -4979,8 +5188,6 @@ static void algcomputehasse_csa(GEN al)
   r1 = nf_get_r1(nf);
   d = rnf_get_degree(rnf);
   mt = alg_get_relmultable(al);
-
-  gel(al,5) = gen_0; /* TODO Hasse invariants at finite places */
 
   /* infinite Hasse invariants */
   if (odd(d) || r1==0) hi = const_vecsmall(r1, 0);
@@ -5127,8 +5334,10 @@ alg_csa_table(GEN nf, GEN mt0, long v, long flag)
   gel(al,8) = matid(D);
   gel(al,9) = algnatmultable(al,D);
   gel(al,11)= algtracebasis(al);
+  algcomputehassei_csa(al);
+  alg_splitoo(al);
   if (flag & al_MAXORD) al = alg_maximal(al);
-  algcomputehasse_csa(al);
+  /* TODO Hasse invariants at finite places */
   computesplitting(al, d, v, flag);
   return gerepilecopy(av, al);
 }
