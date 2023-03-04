@@ -3,6 +3,7 @@ Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 [last column crossreferences current development release 2.16.1]
 Done for version 2.15.4 (released ??/??/2023):
   Fixed
+BA  1- lfunan(lfunetaquo([12,1;13*12,1]),1) -> stack overflow [#2457]      [F1]
 
 [last column crossreferences current development release 2.16.0]
 Done for version 2.15.3 (released 15/03/2023):
