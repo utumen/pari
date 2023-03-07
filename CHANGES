@@ -5,6 +5,7 @@ Done for version 2.15.4 (released ??/??/2023):
   Fixed
 BA  1- lfunan(lfunetaquo([12,1;13*12,1]),1) -> stack overflow [#2457]      [F1]
 BA  2- FpM_intersect could return a Flm [#2459]                            [F2]
+    3- ifac_isprime could be called on input with tiny divisors            [F3]
 
 [last column crossreferences current development release 2.16.0]
 Done for version 2.15.3 (released 15/03/2023):
