@@ -4810,8 +4810,8 @@ algtableinit_RC(GEN mt, int real)
   gel(alt,7) = matid(N);
   gel(alt,8) = matid(N);
   gel(alt,9) = mt;
-  gel(alt,10) = real? stor(1,3): mkcomplex(gen_0,stor(1,3));
-  gel(alt,11) = algtracebasis(alt); //TODO Rg
+  gel(alt,10) = real? stor(0,3): mkcomplex(gen_0,stor(0,3));
+  gel(alt,11) = gen_0; //algtracebasis(alt); //TODO Rg
   return alt;
 }
 static GEN
@@ -4839,25 +4839,78 @@ alg_table_embed(GEN relmt, GEN nf, long ind, int real, long mtprec)
 }
 
 static GEN
-algR_facto(GEN al, GEN x, long d, int real, long mtprec)
+algR_facto(GEN al, GEN x, long d, int real, long mtprec, long* rk)
 {
-  GEN P;
+  GEN P, Q, R, c, D, ro, bestr = NULL, r, mt;
+  long v = 0, b, ezero, esmall, bestdist = -LONG_MAX, i, j, mindist, dist;
+  b = prec2nbits(mtprec);
+  ezero = -b+5;
+  esmall = -(b/2);
+  pari_printf("x = %Ps\n", x);
   P = algbasischarpoly(al,x,0);
-  //remove approx 0 terms up to the valuation
-  //if valuation not divisible by d, fail
-  //extract leading power of x
-  //if constant coeff is close to 0, fail
-  //constant coef should be a d-th power
-  //divide by constant coef -> exact 1
-  //take d-th root as power series, truncate to degree d
-  //if discriminant close to 0, fail
-  //compute roots (cleanroots)
-  //find a real root or a pair of complex roots far from all other roots
-  //[complex case: a root]
-  //if not found, fail
-  //construct idempotent
+  pari_printf("charpoly = %Ps\n", P);
+  while (gexpo(RgX_coeff(P,v)) < ezero) v++;
+  pari_printf("apparent valuation: %d\n", v);
+  c = RgX_coeff(P,v);
+  pari_printf("leading coef: %Ps\n", c);
+  if (v%d || gexpo(c) < esmall) return NULL;
+  /* leading coeff should be a d-th power*/
+  if (real && d%2==0 && signe(c)<0) return NULL;
+  P = RgX_shift_shallow(P, -v);
+  v /= d; /* multiplicity of 0 */
+  P = RgX_Rg_div(P,c);
+  gel(P,2) = gen_1; //TODO better way to modify coef of poly?
+  pari_printf("normalised charpoly = %Ps\n", P);
+  P = RgXn_sqrtnu(P, d, d+1);
+  pari_printf("sqrtn = %Ps\n", P);
+  D = RgX_disc(P);
+  pari_printf("disc = %Ps\n", D);
+  //P can have large coefs due to division, so need to check size of
+  //discriminant taking this into account
+  if (gexpo(D) < esmall) return NULL;
+  ro = cleanroots(P, mtprec);
+  if (v>0) ro = vec_append(ro, gen_0);
+  pari_printf("roots = %Ps\n", ro);
+  for (i=1; i<(v<2 ? lg(ro) : lg(ro)-1); i++)
+  {
+    r = gel(ro,i);
+    mindist = LONG_MAX;
+    for (j=1; j<lg(ro); j++)
+      if (i!=j)
+      {
+        dist = gexpo(gsub(r,gel(ro,j)));
+        if (dist < mindist) mindist = dist;
+      }
+    if (!bestr || mindist > bestdist)
+    {
+      bestr = r;
+      bestdist = mindist;
+    }
+  }
+  if (bestdist < esmall) return NULL;
 
-  return NULL;
+  P = RgX_shift(P,v);
+  if (real && typ(bestr) == t_COMPLEX)
+  {
+    *rk = 2;
+    R = mkpoln(3, gen_1, shiftr(real_i(bestr),1), cxnorm(bestr));
+    Q = RgX_div(P, R);
+    Q = RgX_mul(Q, RgXQ_inv(Q,R));
+  }
+  else
+  {
+    *rk = 1;
+    Q = RgX_div_by_X_x(P, bestr, NULL);
+    Q = RgX_Rg_div(Q, poleval(Q, bestr));
+  }
+  pari_printf("rk = %d\n", *rk);
+  pari_printf("Q = %Ps\n", Q);
+  mt = algbasismultable(al,x);
+  GEN e = algpoleval(al, Q, mkvec2(x,mt));
+  pari_printf("e: %Ps\n", e);
+  pari_printf("e^2: %Ps\n", algbasismul(al,e,e));
+  pari_printf("e^2-e: %Ps\n", algpoleval(al, mkpoln(3,gen_1,gen_m1,gen_0), mkvec2(e,algbasismultable(al,e))));
+  return algpoleval(al, Q, mkvec2(x,mt));
 }
 
 /* return NULL if precision was insufficient */
@@ -4868,6 +4921,7 @@ algR_idempotent(GEN al, int real, long mtprec, long* rk)
   long N, d, i;
   GEN x, e;
 
+  pari_printf("algR_idempotent\n");
   pari_printf("ta == al_TABLE? %d\n", alg_type(al)==al_TABLE);
   N = alg_get_absdim(al);
   d = usqrt(N);
@@ -4875,16 +4929,12 @@ algR_idempotent(GEN al, int real, long mtprec, long* rk)
   x = col_ei(N,2);
   pari_printf("mul: %Ps\n", algmul(al,x,x));
   pari_printf("model == al_BASIS? %d\n", alg_model(al,x) == al_BASIS);
-  pari_printf("multable:\n");
-  outmat(algtomatrix(al,x,1));
-  pari_printf("charpoly: %Ps\n", algcharpoly(al,x,0,1));
-  pari_printf("roots: %Ps\n", cleanroots(algcharpoly(al,x,0,1), mtprec));
   //compute orthonormal basis of the algebra
   //R_from_QR takes basis (of full rank) as input, not Gram matrix
   //try random elements
-  for (i=0; i<10; i++)
+  for (i=0; i<1; i++) //TODO decide how many to try
   {
-    e = algR_facto(al, x, d, real, mtprec);
+    e = algR_facto(al, x, d, real, mtprec, rk);
     if (e) return e;
   }
   return NULL;
@@ -4906,7 +4956,7 @@ alg_splitoo_data(GEN relmt, GEN nf, long i, int real)
 
     //compute an idempotent e of rank 1 or 2
     e = algR_idempotent(alt, real, mtprec, &rk);
-    if (!e) { mtprec = precdbl(mtprec); continue; }
+    if (!e) { pari_printf("incr prec!\n"); mtprec = precdbl(mtprec); continue; }
 
     //if not rank 1:
     //compute subalgebra B = eAe

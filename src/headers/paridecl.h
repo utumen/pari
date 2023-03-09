@@ -1445,6 +1445,7 @@ GEN     RgXn_red_shallow(GEN a, long n);
 GEN     RgXn_reverse(GEN f, long e);
 GEN     RgXn_sqr(GEN f, long n);
 GEN     RgXn_sqrt(GEN f, long n);
+GEN     RgXn_sqrtnu(GEN h, long f, long e);
 GEN     RgXnV_red_shallow(GEN P, long n);
 GEN     RgXn_powu(GEN x, ulong m, long n);
 GEN     RgXn_powu_i(GEN x, ulong m, long n);

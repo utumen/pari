@@ -1130,7 +1130,7 @@ hgmeulerfactor(GEN hgm, GEN t, long p, GEN* pE)
 /*                        Tame Euler factors                           */
 /***********************************************************************/
 /* FIXME: implement properly like RgXn_sqrt */
-static GEN
+GEN
 RgXn_sqrtnu(GEN h, long f, long e)
 {
   if (f == 1) return h;
