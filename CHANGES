@@ -1,6 +1,7 @@
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 
-Done for version 2.15.3 (released ??/??/2023):
+[last column crossreferences current development release 2.16.0]
+Done for version 2.15.3 (released 15/03/2023):
 
     1- rare infinite loop in idealtwoelt [#2437]                           [F19]
     2- nfisisom(16*x^4+1,16*x^4+1) -> error [#2432]                        [F20]
@@ -22,6 +23,7 @@ BA  15- polylogmult(1,[],-1) -> SEGV                                       [F33]
     18- s=taylor(1/((x-1)*(y-1)),x); taylor(s,y) -> invalid object [#2452] [F36]
     19- avoid crashing when sumnumsidi diverges (0 bits of accuracy)[#2454][F37]
 
+[last column crossreferences current development release 2.16.0]
 Done for version 2.15.2 (released 24/12/2022):
   Fixed
     1- polredbest: rare error "inconsistent concatenation" [#2423]         [F12]
@@ -31,6 +33,7 @@ Done for version 2.15.2 (released 24/12/2022):
     5- sumeulerrat(x^2/(1+x),2) -> FPE [#2433]                             [F17]
     6- lambertw(10^1000) -> overflow [#2429]                               [F18]
 
+[last column crossreferences current development release 2.16.0]
 Done for version 2.15.1 (released 02/11/2022):
   Fixed
 BA   1- ploth long help was misformatted                                    [F1]
