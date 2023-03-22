@@ -10,6 +10,7 @@ BA  4- nfcompositum could return non-monic polynomials [#2461]             [F4]
 BA  5- gammamellininvinit(vector(9,i,1)) -> SEGV                           [F5]
     6- incorrect sanity check in rnfeltdown ("not in base field") [#2464]  [F6]
 HC  7- precision loss in gammamellininv [#2462]                            [F7]
+BA  8- [pthread] parselect could crash                                     [F8]
 
 [last column crossreferences current development release 2.16.0]
 Done for version 2.15.3 (released 15/03/2023):
