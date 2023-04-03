@@ -12,6 +12,7 @@ BA  5- gammamellininvinit(vector(9,i,1)) -> SEGV                           [F5]
 HC  7- precision loss in gammamellininv [#2462]                            [F7]
 BA  8- [pthread] parselect could crash                                     [F8]
 BA  9- rare infinite loop in ellsaturation                                 [F9]
+BA 10- quadunitindex(8461,2)->1 instead of 3 [#2466]                      [F10]
 
 [last column crossreferences current development release 2.16.0]
 Done for version 2.15.3 (released 15/03/2023):
