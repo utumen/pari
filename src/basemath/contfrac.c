@@ -627,7 +627,7 @@ newacc(GEN al, long prec)
 static GEN
 cfpnqn_i(GEN ab, GEN al, long N, long prec)
 {
-  GEN V, a, b, r1, M, C1, C2;
+  GEN V, a, b, r1, M, C1, C2, a0;
   long n, fl = 0, flab, fla, flb, P, ck = cfcheck(ab);
   if (ck >= 5) pari_err_TYPE("cfpnqn", ab);
   if (ck == 1 || ck == 2) ab = cfvectoclos(ab);
@@ -639,7 +639,8 @@ cfpnqn_i(GEN ab, GEN al, long N, long prec)
   V = cgetg(N + 1, t_VEC);
   if (gequal(al, gen_m1)) { P = 0; r1 = gen_1; }
   else { P = newacc(al, prec); r1 = real_1(P); }
-  gel(V, 1) = mkvec2(gadd(gmul(myevalp2(a, fla, 0, P), myevalp2(a, fla, 1, P)), gmul(r1, myevalp2(b, flb, 0, P))), gmul(r1, myevalp2(a, fla, 1, P)));
+  a0 = myevalp2(a, fla, 0, P);
+  gel(V, 1) = mkvec2(gadd(gmul(a0, myevalp2(a, fla, 1, P)), gmul(r1, myevalp2(b, flb, 0, P))), gmul(r1, myevalp2(a, fla, 1, P)));
   if (N > 1)
   {
     gel(V, 2) = gadd(gmul(myevalp2(a, fla, 2, P), gel(V, 1)), gmul(myevalp2(b, flb, 1, P), mkvec2(myevalp2(a, fla, 0, P), gen_1)));
@@ -652,7 +653,7 @@ cfpnqn_i(GEN ab, GEN al, long N, long prec)
   gel(C1, 1) = gmael(V, N, 1); gel(C1, 2) = gmael(V, N, 2);
   if (N > 1)
   { gel(C2, 1) = gmael(V, N - 1, 1); gel(C2, 2) = gmael(V, N - 1, 2); }
-  else { gel(C2, 1) = gen_1; gel(C2, 2) = gen_0; }
+  else { gel(C2, 1) = a0; gel(C2, 2) = gen_1; }
   return M;
 }
 
@@ -681,11 +682,22 @@ cfpnqn(GEN ab, GEN gN, long fl, long prec)
 {
   pari_sp ltop = avma;
   GEN M, M1, M2, qm, qm1;
-  if (!isreal(gN)) pari_err_TYPE("cfpnqn", gN);
-  if (gsigne(gN) < 0) gN = gen_0;
+  long flz = gequal0(gN);
+  if (!isreal(gN) || gsigne(gN) < 0) pari_err_TYPE("cfpnqn", gN);
   if (!fl) return cfpnqn_work(ab, gN, prec);
-  gN = gequal0(gN) ? gen_m1 : gneg(gN);
+  gN = flz ? gen_m1 : gneg(gN);
   M = cfpnqn_work(ab, gN, prec);
+  if (flz)
+  {
+    switch(fl)
+    {
+      case 1: M[1] = M[2]; M[2] = mkcol2(gen_1, gen_0);
+        return gerepilecopy(ltop, M);
+      case 2: case 3: M1 = gel(M, 2);
+        return gerepileupto(ltop, gdiv(gel(M1, 1), gel(M1, 2)));
+      default: pari_err_TYPE("cfpnqn", stoi(fl));
+    }
+  }
   switch(fl)
   {
     case 1: return gerepileupto(ltop, M);
