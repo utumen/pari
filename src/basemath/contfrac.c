@@ -691,7 +691,7 @@ cfpnqn(GEN ab, GEN gN, long fl, long prec)
   {
     switch(fl)
     {
-      case 1: M[1] = M[2]; M[2] = mkcol2(gen_1, gen_0);
+      case 1: M[1] = M[2]; gel(M, 2) = mkcol2(gen_1, gen_0);
         return gerepilecopy(ltop, M);
       case 2: case 3: M1 = gel(M, 2);
         return gerepileupto(ltop, gdiv(gel(M1, 1), gel(M1, 2)));
