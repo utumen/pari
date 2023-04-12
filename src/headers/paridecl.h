@@ -4313,6 +4313,7 @@ GEN     nfhyperellpadicfrobenius(GEN H, GEN T, ulong p, long n);
 
 /* hyperellperiods.c */
 
+GEN     hyperellperiods(GEN pol, long flag, long prec);
 GEN     symplectic_reduction(GEN m, long g, GEN * d);
 
 /* hypergeom.c */

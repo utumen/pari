@@ -622,7 +622,7 @@ GEN symplectic_homology_basis(GEN mat, long g) {
 
 /*********************************************************************/
 /*                                                                   */
-/*                   Hyperelliptic curve object                      */
+/*      Complex Hyperelliptic curve y^2 = pol(x)                     */
 /*                                                                   */
 /*********************************************************************/
 
@@ -801,13 +801,18 @@ hyperellperiods(GEN hc, long flag, long prec)
     {
         return flag ? hc_big_periods(hc) : hc_small_periods(hc);
     }
-    else if (typ(hc) == t_POL)
+    if (typ(hc) == t_VEC && lg(hc) == 3
+            && typ(gel(hc, 1)) == t_POL && typ(gel(hc, 2)) == t_POL)
+    {
+        /* y^2 + Q y = P -> (y+Q/2)^2 = P - Q^2/4 */
+        hc = gsub(gel(hc, 1), gdivgs(gsqr(gel(hc, 2)), 4));
+    }
+    if (typ(hc) == t_POL)
     {
         pari_sp av = avma;
         hc = hcinit(hc, prec);
         return gerepilecopy(av, hyperellperiods(hc,flag,prec));
     }
-    pari_printf("\ngot invalid %Ps\n",hc);
     pari_err_TYPE("hyperellperiods",hc);
     return NULL;
 }
@@ -993,8 +998,8 @@ minkowski_reduce(GEN m)
          }
          else
          {
-   	      m = congr(m,n2);
-   	      u = gmul(n2,u);
+           m = congr(m,n2);
+           u = gmul(n2,u);
          }
      }
      t = gneg(ground(gdiv(gcoeff(m,1,2),gcoeff(m,1,1))));
