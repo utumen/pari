@@ -97,6 +97,7 @@ mypolroots(GEN P, long prec)
   for (i = 1; i < lg(lpr); i++)
   {
     GEN Q = gel(lpr, i);
+    if (poldegree(Q, v) == 0) continue;
     if (poldegree(Q, v) == 1)
       V = gconcat(V, simplify(gneg(gdiv(polcoef(Q, 0, v), polcoef(Q, 1, v)))));
     else V = gconcat(V, realroots(Q, NULL, prec));
