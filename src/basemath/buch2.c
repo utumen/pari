@@ -2626,10 +2626,10 @@ Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M, GEN I,
 }
 
 static GEN
-pack_FB(FB_t *F)
+pack_FB(FB_t *F, long s)
 {
-  return mkvecn(7, F->FB, F->LP, F->LV, F->iLP, F->idealperm, F->prodZ,
-           mkvecsmall3(F->KC,F->KCZ,F->KCZ2));
+  return mkvecn(s ? 8: 7, F->FB, F->LP, F->LV, F->iLP, F->idealperm, F->prodZ,
+           mkvecsmall3(F->KC,F->KCZ,F->KCZ2), F->subFB);
 }
 
 void
@@ -2644,24 +2644,28 @@ unpack_FB(FB_t *F, GEN P)
   F->KC = mael(P,7,1);
   F->KCZ = mael(P,7,2);
   F->KCZ2 = mael(P,7,3);
+  if (lg(P) > 8)
+    F->subFB = gel(P,8);
 }
 
 GEN
-bnfinit_worker(GEN INI, GEN PF, GEN nf, GEN M, long Nrelpid, long prec)
+bnfinit_worker(GEN INI, GEN PF, GEN nf, GEN M, GEN RR, long Nrelpid, long prec)
 {
   pari_sp av = avma;
   FB_t F;
   FP_t fp;
   FACT * fact;
+  RNDREL_t rr;
   GEN I = gel(INI,1), NI = gel(INI,2);
   long Nsmall = 0, Nfact = 0, res;
   GEN vec = zerovec(Nrelpid);
+  if (!isintzero(RR)) { rr.ex = RR; rr.jid = itou(gel(INI,3)); }
   unpack_FB(&F, PF);
   F.ballvol = ballvol(nf_get_degree(nf));
   minim_alloc(lg(M), &fp.q, &fp.x, &fp.y, &fp.z, &fp.v);
   fact = (FACT*)stack_malloc((F.KC+1)*sizeof(FACT));
   res = Fincke_Pohst_ideal(NULL, &F, nf, M, I,
-    NI, fact, lg(vec)-1, &fp, NULL, prec, &Nsmall, &Nfact, vec);
+    NI, fact, lg(vec)-1, &fp, isintzero(RR) ? NULL: &rr, prec, &Nsmall, &Nfact, vec);
   return gerepilecopy(av, mkvec2(vec, mkvecsmall3(res, Nsmall, Nfact)));
 }
 
@@ -2694,7 +2698,7 @@ small_norm(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, GEN M,
     Np0 = powiu(n,e);
   }
   worker = snm_closure(is_entry("_bnfinit_worker"),
-             mkcol5(pack_FB(F), nf, M, stoi(Nrelid), stoi(prec)));
+             mkcol6(pack_FB(F,0), nf, M, gen_0, stoi(Nrelid), stoi(prec)));
   while (n)
   {
     GEN VB;
@@ -2759,29 +2763,42 @@ static void
 rnd_rel(RELCACHE_t *cache, FB_t *F, GEN nf, FACT *fact)
 {
   pari_timer T;
-  GEN L_jid = F->L_jid, M = nf_get_M(nf), R, NR;
-  long i, l = lg(L_jid), prec = nf_get_prec(nf), Nfact = 0;
-  RNDREL_t rr;
-  FP_t fp;
-  pari_sp av;
+  GEN L_jid = F->L_jid, M = nf_get_M(nf), R, NR, ex;
+  long k, l = lg(L_jid), prec = nf_get_prec(nf), Nfact = 0, Nsmall = 0;
+  GEN worker, vec, VB;
 
   if (DEBUGLEVEL) {
     timer_start(&T);
     err_printf("#### Look for %ld relations in %ld ideals (rnd_rel)\n",
                cache->end - cache->last, l-1);
   }
-  rr.ex = cgetg(lg(F->subFB), t_VECSMALL);
-  R = get_random_ideal(F, nf, rr.ex); /* random product from subFB */
+  ex = cgetg(lg(F->subFB), t_VECSMALL);
+  R = get_random_ideal(F, nf, ex); /* random product from subFB */
   NR = ZM_det_triangular(R);
-  minim_alloc(lg(M), &fp.q, &fp.x, &fp.y, &fp.z, &fp.v);
-  for (av = avma, i = 1; i < l; i++, set_avma(av))
+  worker = snm_closure(is_entry("_bnfinit_worker"),
+             mkcol6(pack_FB(F,1), nf, M, ex, stoi(RND_REL_RELPID), stoi(prec)));
+  vec = cgetg(l, t_VEC);
+  for (k = 1; k < l; k++)
   { /* try P[j] * base */
-    long j = L_jid[i];
+    long j = L_jid[k];
     GEN P = gel(F->LP, j), Nid = mulii(NR, pr_norm(P));
-    if (DEBUGLEVEL>1) err_printf("\n*** Ideal %ld: %Ps\n", j, vecslice(P,1,4));
-    rr.jid = j;
-    if (Fincke_Pohst_ideal(cache, F, nf, M, idealHNF_mul(nf, R, P), Nid, fact,
-                           RND_REL_RELPID, &fp, &rr, prec, NULL, &Nfact, NULL)) break;
+    gel(vec, k) = mkvec3(idealHNF_mul(nf, R, P), Nid, utoi(j));
+  }
+  VB = gen_parapply(worker,vec);
+  for (k = 1; k < l; k++)
+  {
+    GEN B = gel(VB,k);
+    GEN B1 = gel(B,1), B2 = gel(B,2);
+    long i, lB = lg(B1);
+    Nsmall += B2[2]; Nfact += B2[3];
+    for (i = 1; i<lB && !isintzero(gel(B1,i)); i++)
+    {
+      GEN Bi = gel(B1,i), R = gel(Bi,1), gx = gel(Bi,3);
+      long nz = itos(gel(Bi,2));
+      if (cache->last < cache->end)
+        add_rel(cache, F, R, nz, gx, 1);
+    }
+    if (cache->last >= cache->end) break;
   }
   if (DEBUGLEVEL)
   {

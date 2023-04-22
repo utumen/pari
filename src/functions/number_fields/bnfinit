@@ -128,6 +128,6 @@ Variant:
 
 Function: _bnfinit_worker
 C-Name: bnfinit_worker
-Prototype: GGGGLL
+Prototype: GGGGGLL
 Section: programming/internals
 Help: worker for bnfinit
