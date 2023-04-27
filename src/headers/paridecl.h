@@ -5678,6 +5678,9 @@ GEN     weberf(GEN x, long prec);
 GEN     weberf1(GEN x, long prec);
 GEN     weberf2(GEN x, long prec);
 GEN     ybessel(GEN n, GEN z, long prec);
+
+/* elljacobi.c */
+
 GEN     ellnome(GEN k, long prec);
 GEN     ellnomeinv(GEN q, long prec);
 GEN     elltheta(long num, GEN z, GEN q, long prec);
@@ -5688,6 +5691,7 @@ GEN     ellweierstrass(GEN z, GEN tau, long prec);
 GEN     guderman(GEN z, long inv, long prec);
 
 /* modsym.c */
+
 GEN     SL2_inv_shallow(GEN M);
 GEN     Qevproj_apply(GEN T, GEN pro);
 GEN     Qevproj_apply_vecei(GEN T, GEN pro, long k);
@@ -5736,6 +5740,7 @@ GEN     mssplit(GEN W, GEN H, long deglim);
 GEN     mstooms(GEN W, GEN phi);
 
 /* mscosets.c */
+
 GEN mscosets0(GEN V, GEN code);
 GEN mscosets(GEN V, void *E, long (*in)(void *, GEN));
 GEN msfarey(GEN F, void *E, long (*in)(void *, GEN), GEN *pCM);
