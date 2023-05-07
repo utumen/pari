@@ -359,6 +359,32 @@ cfcontract(GEN ab, long odd)
   return gerepileupto(ltop, cfsimplify(tmp));
 }
 
+/* For now special case: a = [0,1], b = [[b0,b1,b2,b3],[b4n,...,b(4n+3)]] */
+
+GEN
+cffourtotwo(GEN b)
+{
+  pari_sp ltop = avma;
+  long tn = fetch_user_var("n");
+  GEN n = pol_x(tn), nm1 = gsubgs(n, 1), b0, b1;
+  GEN A0, A1, A2, A3, A4, A5, B0, B1, B2, B3, B4, B5;
+  if (typ(b) != t_VEC || lg(b) != 3) pari_err_TYPE("cffourtotwo", b);
+  b0 = gel(b, 1); b1 = gel(b, 2);
+  if (lg(b0) != 5 || lg(b1) != 5) pari_err_TYPE("cffourtotwo", b);
+  A0 = gen_0; A1 = gaddsg(1, gel(b0, 2));
+  A2 = gaddsg(1, gadd(gel(b0, 3), gel(b0, 4)));
+  A3 = gaddsg(1, gadd(gsubst(gel(b1, 2), tn, gen_1), gsubst(gel(b1, 1), tn, gen_1)));
+  
+  A4 = gaddsg(1, gadd(gsubst(gel(b1, 4), tn, nm1), gsubst(gel(b1, 3), tn, nm1)));
+  A5 = gaddsg(1, gadd(gel(b1, 2), gel(b1, 1)));
+  B0 = gel(b0, 1); B1 = gneg(gmul(gel(b0, 2), gel(b0, 3)));
+  B2 = gneg(gmul(gsubst(gel(b1, 1), tn, gen_1), gel(b0, 4)));
+  B3 = gneg(gmul(gsubst(gel(b1, 3), tn, gen_1), gsubst(gel(b1, 2), tn, gen_1)));
+  B4 = gneg(gmul(gel(b1, 1), gsubst(gel(b1, 4), tn, nm1)));
+  B5 = gneg(gmul(gel(b1, 3), gel(b1, 2)));
+  return gerepilecopy(ltop, mkvec2(mkvec3(mkvec2(A0, A1), mkvec2(A2, A3), mkvec2(A4, A5)), mkvec3(mkvec2(B0, B1), mkvec2(B2, B3), mkvec2(B4, B5))));
+}
+
 static long
 mygsigne2(GEN x)
 {
