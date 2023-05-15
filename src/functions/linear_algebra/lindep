@@ -2,13 +2,12 @@ Function: lindep
 Section: linear_algebra
 C-Name: lindep0
 Prototype: GD0,L,
-Help: lindep(v,{flag=0}): integral linear dependencies between components of v.
- flag is optional, and can be 0: default, guess a suitable
+Help: lindep(v,{flag=0}): small integral linear combination between components
+ of v. flag is optional, and can be 0: default, guess a suitable
  accuracy, or positive: accuracy to use for the computation, in decimal
  digits.
 Doc: \sidx{linear dependence} finds a small nontrivial integral linear
- combination between components of $v$. If none can be found return an empty
- vector.
+ combination between components of $v$.
 
  If $v$ is a vector with real/complex entries we use a floating point
  (variable precision) LLL algorithm. If $\fl = 0$ the accuracy is chosen
@@ -18,8 +17,12 @@ Doc: \sidx{linear dependence} finds a small nontrivial integral linear
  decimal digits in the input.
 
  \bprog
+ ? lindep([1, Pi])
+ %1 = [-428224593349304, 136308121570117]~
+ ? lindep([1, I])
+ %2 = [1, 0]~
  ? lindep([sqrt(2), sqrt(3), sqrt(2)+sqrt(3)])
- %1 = [-1, -1, 1]~
+ %3 = [-1, -1, 1]~
  @eprog
 
  If $v$ is $p$-adic, $\fl$ is ignored and the algorithm LLL-reduces a

@@ -693,34 +693,20 @@ zncoppersmith(GEN P, GEN N, GEN X, GEN B)
 /**                   LINEAR & ALGEBRAIC DEPENDENCE                **/
 /**                                                                **/
 /********************************************************************/
-
-static int
-real_indep(GEN re, GEN im, long bit)
-{
-  GEN d = gsub(gmul(gel(re,1),gel(im,2)), gmul(gel(re,2),gel(im,1)));
-  return (!gequal0(d) && gexpo(d) > - bit);
-}
-
 GEN
 lindepfull_bit(GEN x, long bit)
 {
   long lx = lg(x), ly, i, j;
   GEN re, im, M;
 
-  if (! is_vec_t(typ(x))) pari_err_TYPE("lindep2",x);
-  if (lx <= 2)
-  {
-    if (lx == 2 && gequal0(x)) return matid(1);
-    return NULL;
-  }
+  if (lx == 1) return cgetg(1, t_MAT);
+  if (lx == 2) return matid(1);
   re = real_i(x);
   im = imag_i(x);
-  /* independent over R ? */
-  if (lx == 3 && real_indep(re,im,bit)) return NULL;
   if (gequal0(im)) im = NULL;
   ly = im? lx+2: lx+1;
   M = cgetg(lx,t_MAT);
-  for (i=1; i<lx; i++)
+  for (i = 1; i < lx; i++)
   {
     GEN c = cgetg(ly,t_COL); gel(M,i) = c;
     for (j=1; j<lx; j++) gel(c,j) = gen_0;
@@ -734,9 +720,10 @@ GEN
 lindep_bit(GEN x, long bit)
 {
   pari_sp av = avma;
-  GEN v, M = lindepfull_bit(x,bit);
-  if (!M) { set_avma(av); return cgetg(1, t_COL); }
-  v = gel(M,1); setlg(v, lg(M));
+  GEN v, M;
+  if (!is_vec_t(typ(x))) pari_err_TYPE("lindep2",x);
+  if (lg(x) == 1) return cgetg(1, t_COL);
+  M = lindepfull_bit(x,bit); v = gel(M,1); setlg(v, lg(M));
   return gerepilecopy(av, v);
 }
 /* deprecated */
@@ -997,13 +984,11 @@ lindepcx(GEN V, long bit)
 static GEN
 cx_bestapprnf(GEN c, GEN T, GEN V, long bit)
 {
-  GEN M, a, v = NULL;
+  GEN M, a = NULL, v = NULL;
   long i, l;
-  gel(V,1) = gneg(c); M = lindepcx(V, bit);
-  if (!M) pari_err(e_MISC, "cannot rationalize coeff in bestapprnf");
-  l = lg(M); a = NULL;
+  gel(V,1) = gneg(c); M = lindepcx(V, bit); l = lg(M);
   for (i = 1; i < l; i ++) { v = gel(M,i); a = gel(v,1); if (signe(a)) break; }
-  v = RgC_Rg_div(vecslice(v, 2, lg(M)-1), a);
+  v = RgC_Rg_div(vecslice(v, 2, l-1), a);
   if (!T) return gel(v,1);
   v = RgV_to_RgX(v, varn(T)); l = lg(v);
   if (l == 2) return gen_0;
