@@ -165,6 +165,17 @@ elleps_i(GEN z, GEN k, long flag, long prec)
   return flag ? gadd(ZJ, gmul(z, gdiv(ellE(k, prec), ellK(k, prec)))) : ZJ;
 }
 
+static GEN elljacobi_all(GEN z, GEN k, long prec);
+
+static GEN
+elleps_all(GEN z, GEN k, long flag, long prec)
+{
+  long tz = typ(z);
+  if (flag && (tz == t_POL || tz == t_RFRAC || tz == t_SER))
+    return integ(gsqr(gel(elljacobi_all(z, k, prec), 3)), -1);
+  return elleps_i(z, k, flag, prec);
+}
+
 static GEN
 elljacobi_cmpx(GEN z, GEN k, long prec)
 {
@@ -452,7 +463,7 @@ elljacobi(GEN GP, GEN z, GEN k, long prec)
     case 11: R = gdiv(gel(J, 1), gel(J, 2)); break;
     case 12: R = gdiv(gel(J, 2), gel(J, 1)); break;
     case 20: R = ellam(z, k, prec); break;
-    case 21: R = elleps_i(z, k, 1, prec); break;
+    case 21: R = elleps_all(z, k, 1, prec); break;
     case 22: R = elleps_i(z, k, 0, prec); break;
     case 23: R = ellcoam(z, k, prec); break;
     case 30: R = gcopy(gel(elldixon_all(z, prec), 1)); break;
