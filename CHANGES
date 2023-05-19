@@ -17,7 +17,7 @@ BA 11- chinese(Mod(1,3)*(x^2+x+2),Mod(1,5)*(x-1))->incorrect leading term [F11]
 BA 12- lindep([0,x]) -> SEGV                                              [F12]
 BA 13- [libpari] RgX_div_by_X_x: wrong variable number                    [F13]
 MS 14- hyperellratpoints(2*x^3+x^2-x,1000) -> wrong result [#2475]        [F15]
-BA  15- ellisogeny over a nf -> inconsistent variables error              [F16]
+BA 15- ellisogeny over a nf -> inconsistent variables error               [F16]
 
 [last column crossreferences current development release 2.16.0]
 Done for version 2.15.3 (released 15/03/2023):
