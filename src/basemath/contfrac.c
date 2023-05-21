@@ -1827,6 +1827,60 @@ cffromservisk(GEN f, GEN g, long precdl)
   return gerepilecopy(ltop, R);
 }
 
+#if 0
+static GEN
+cftwoandfour(GEN S)
+{
+  pari_sp ltop = avma;
+  GEN VD, VN, Z;
+  long va, v;
+  if (typ(S) != t_SER) return gen_0;
+  va = gvar(S); Z = pol_x(va);
+  v = gvaluation(S, Z);
+  VD = cgetg(1, t_VEC); VN = mkvec(gpowgs(Z, 1 - v));
+  S = gdiv(gpowgs(Z, v), S);
+  while (glength(S) >= 3)
+  {
+    GEN a0 = polcoef(S, 0, va), a1 = polcoef(S, 1, va), a2 = polcoef(S, 2, va);
+    GEN C = gadd(a2, gmul(Z, gadd(a1, gmul(Z, a0))));
+    GEN D = gadd(a0, gmul(Z, gadd(a1, gmul(Z, a2)))), b;
+    VD = gconcat(VD, C); S = gsub(S, D);
+    if (gequal0(S)) break;
+    if (gvaluation(S, Z) != 4) { avma = ltop; return gen_0; }
+    S = gdiv(S, gpowgs(Z, 4));
+    b = polcoef(S, 0, va); VN = gconcat(VN, b);
+    S = gdiv(b, S);
+  }
+  return gerepilecopy(ltop, mkvec2(VD, VN));
+}
+#endif
+
+static GEN
+cftwoandfourgen(GEN S, long m)
+{
+  pari_sp ltop = avma;
+  GEN VD, VN, Z;
+  long va, v;
+  if (typ(S) != t_SER) return gen_0;
+  va = gvar(S); Z = pol_x(va);
+  v = gvaluation(S, Z);
+  VD = cgetg(1, t_VEC); VN = mkvec(gpowgs(Z, v));
+  S = gdiv(gpowgs(Z, v), S);
+  while (glength(S) >= m + 1)
+  {
+    GEN a = gen_0, b, Zw;
+    long j, w;
+    for (j = 0; j <= m; j++)
+      a = gadd(a, gmul(polcoef(S, j, va), gpowgs(Z, j)));
+    VD = gconcat(VD, a); S = gsub(S, a);
+    if (gequal0(S)) break;
+    w = gvaluation(S, Z); Zw = gpowgs(Z, w); S = gdiv(S, Zw);
+    b = polcoef(S, 0, va); VN = gconcat(VN, gmul(b, Zw));
+    S = gdiv(b, S);
+  }
+  return gerepilecopy(ltop, mkvec2(VD, VN));
+}
+
 /* Series to continued fraction; implement the following possibilities:
 (1) \sum_{j\ge1}g!(j-1)/f!(j) : f, g closures.
 (2) \sum_{j\ge0}c(j)a^j : f closure, a constant
@@ -1847,9 +1901,12 @@ cffromser_clos(GEN f, GEN g, long precdl)
     if (gequal0(g)) g = gen_1;
     return gerepilecopy(ltop, mkvec2(strtoclosure("_cfabn3", 3, f, g, gen_0), strtoclosure("_cfabn3", 3, f, g, gen_1)));
   }
-  if (typ(g) == t_INT && (gequal0(g) || gequal1(g)))
-    return cffromserformal(f, itos(g), precdl);
-  /* Here f not closure, g not 0 or 1 */
+  if (typ(g) == t_INT)
+  {
+    if (gequal0(g) || gequal1(g)) return cffromserformal(f, itos(g), precdl);
+    if (signe(g) > 0) return cftwoandfourgen(f, itos(g) - 2);
+  }
+  /* Here f not closure, g not nonnegative integer */
   return cffromservisk(f, g, precdl);
 }
 
@@ -1861,7 +1918,7 @@ cffromser(GEN f, GEN g, long precdl)
   if (typ(tmp) == t_VEC && lg(tmp) == 3 && typ(gel(tmp, 1)) == t_CLOSURE && typ(gel(tmp, 2)) == t_CLOSURE) return gerepileupto(ltop, cfclostovec(tmp, 0));
   return tmp;
 }
-  
+
 /* Given closures a and b, try to simplify them if they are polynomials for
    n > lim */
 
