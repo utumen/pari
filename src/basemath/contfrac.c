@@ -692,7 +692,9 @@ cfpnqn_work(GEN ab, GEN gN, long prec)
   long tn = typ(gN);
   if (tn == t_REAL)
   {
-    al = gequal0(gmael(cftype(ab, prec), 1, 3)) ? gen_1 : ghalf;
+    GEN T = cftype(ab, prec);
+    if (gequal0(T)) al = ghalf;
+    else al = gequal0(gmael(T, 1, 3)) ? gen_1 : ghalf;
     gN = ground(gN);
   }
   else if (tn != t_INT) pari_err_TYPE("cfpnqn", gN);
