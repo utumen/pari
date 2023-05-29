@@ -849,9 +849,12 @@ cflimit(GEN ab, long tail, long mul, long prec)
       case 2: R = cflim1(ab, 1, gel(FEDP, 2), prec); break;
       case 6: R = cflim6(ab, gel(FEDP, 2), prec); break;
       case 3: case 7: R = cflim3(ab, gel(FEDP, 3), prec); break;
+      case 9: ab = cfbauer(ab, 0, prec);
+        if (gequal0(ab))
+          pari_warn(warner, "logarithmic convergence, cannot determine limit");
+        /* fall through */
       case 4: if (odd(mul)) mul++; /* fall through */
       case 8: R = cflim4(ab, gel(FEDP, 4), mul, prec); break;
-      case 9: pari_warn(warner, "logarithmic convergence, cannot determine limit");
       default: avma = ltop; return gen_0;
     }
   }
@@ -1452,7 +1455,7 @@ cfbauer(GEN ab, long fl, long prec)
   {
     case 4:  RES = cfb4(ab, TA, TB, RC, prec); break; /* Case P^- */
     case 7:  RES = cfb7(ab, TA, TB, RC, prec); break; /* Case D^+ */
-    case 8:  RES = cfb8(ab, TA, TB, RC, prec); break; /* Case P^+ */
+    case 8:  case 9: RES = cfb8(ab, TA, TB, RC, prec); break; /* Cases P^+ and L*/
     case 14: /* fall through */
     case 18: RES = cfb18(ab, TA, TB, RC, prec); break; /* Cases E */
     default: RES = gen_0;
