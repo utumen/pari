@@ -851,7 +851,10 @@ cflimit(GEN ab, long tail, long mul, long prec)
       case 3: case 7: R = cflim3(ab, gel(FEDP, 3), prec); break;
       case 9: ab = cfbauer(ab, 0, prec);
         if (gequal0(ab))
+        {
           pari_warn(warner, "logarithmic convergence, cannot determine limit");
+          return gen_0;
+        }
         /* fall through */
       case 4: if (odd(mul)) mul++; /* fall through */
       case 8: R = cflim4(ab, gel(FEDP, 4), mul, prec); break;
@@ -1364,7 +1367,11 @@ cfb8(GEN ab, GEN TA, GEN TB, GEN a1, long prec)
       }
     }
   }
-  if (!ct) pari_err(e_MISC, "no Bauer acceleration found in case 8 ?");
+  if (!ct)
+  {
+    if (gequal(gel(cftype(ab, prec), 3), stoi(9))) return gen_0;
+    pari_err(e_MISC, "no Bauer acceleration found in case 8 ?");
+  }
   /*  if (ct > 1) pari_err(e_MISC, "two Bauer accelerations found in case 8 ?"); */
   return gel(RR, jk);
 }
