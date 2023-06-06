@@ -1360,17 +1360,18 @@ padic_gcd(GEN x, GEN y)
 static GEN
 gauss_gcd(GEN x, GEN y)
 {
-  pari_sp av = avma;
+  pari_sp av = avma, av2;
   GEN dx, dy;
   dx = denom_i(x); x = gmul(x, dx);
   dy = denom_i(y); y = gmul(y, dy);
+  av2 = avma;
   while (!gequal0(y))
   {
     GEN z = gsub(x, gmul(ground(gdiv(x,y)), y));
     x = y; y = z;
     if (gc_needed(av,1)) {
       if(DEBUGMEM>1) pari_warn(warnmem,"RgX_gcd_simple");
-      gerepileall(av,2, &x,&y);
+      gerepileall(av2,2, &x,&y);
     }
   }
   x = gauss_normal(x);
