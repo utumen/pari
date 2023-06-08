@@ -2820,7 +2820,7 @@ doloop_i(GEN R, GEN v, long ind)
   long lR = lg(R) - 1, i;
   for (i = ind; i <= lR; i++)
   {
-    GEN c = gel(R, i);
+    GEN c = simplify(gel(R, i));
     if (!gequal0(c))
     {
       GEN wa;
