@@ -1,9 +1,9 @@
 Function: cftype
 Section: number_theoretical
-C-Name: cftype
-Prototype: Gp
-Help: cftype(ab): Convergence type of the continued fraction defined by a()
- and b(), which can be closures or rational functions. The result is a
+C-Name: cftypeall
+Prototype: GD0,L,p
+Help: cftype(ab,{lim=0}): Convergence type of the continued fraction defined
+ by a() and b(), which can be closures or rational functions. The result is a
  3-component vector [FEDP_q, FEDP_S, num], where FEDP=[f,e,d,p] codes for
  behavior in n!^f*e^n*exp((dn)^(1/2))*n^p, as numerator for qn,
  denominator for S-pn/qn, and 1<=num<=9 is a convergence type as explained
@@ -12,6 +12,9 @@ Help: cftype(ab): Convergence type of the continued fraction defined by a()
  In case a() and b() depend on the parity of n, they should both be
  closures, and a(n) should give [a(2n), a(2n+1)], similarly for b(n),
  and before applying any of the cf functions, apply cfdoubletosingle(ab).
+
+ If lim > 0, FEDP = [f, e, d, p, a], where a is an asymptotic expansion
+ to lim terms in the variable x = 1/n.
 Doc: Let \kbd{a} and \kbd{b} be either rational functions in the same
  variable, or closures, and \kbd{ab=[a,b]}. This function outputs the
  convergence type of the continued fraction defined by \kbd{a} and \kbd{b},
@@ -33,6 +36,9 @@ Doc: Let \kbd{a} and \kbd{b} be either rational functions in the same
  and before applying the \kbd{cfpnqnxxx} functions, apply
  \kbd{cfdoubletosingle(ab)} (this is done automatically for \kbd{cflimit}
  and \kbd{cfasymp}).
+
+ If \kbd{lim} > 0, \kbd{FEDP = [f, e, d, p, a]}, where \kbd{a} is an
+ asymptotic expansion to \kbd{lim} terms in the variable $x=1/n$.
 
  Case 9 was omitted from the book, but not much can be done in that case
  since convergence is too slow.
