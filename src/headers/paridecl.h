@@ -3123,6 +3123,7 @@ GEN     cfcontract(GEN ab, long odd);
 GEN     cftoone(GEN ab);
 GEN     cftype(GEN ab, long prec);
 GEN     cftypeall(GEN ab, long lim, long prec);
+GEN     cftypetoquad(GEN V, GEN D, long prec);
 GEN     cfpnqn(GEN ab, GEN gN, long fl, long prec);
 GEN     cflimit(GEN ab, long tail, long mul, long prec);
 GEN     cfhalf(GEN FEDP, GEN sig, long withc, long prec);

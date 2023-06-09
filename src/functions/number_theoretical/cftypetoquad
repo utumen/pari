@@ -1,0 +1,14 @@
+Function: cftypetoquad
+Section: number_theoretical
+C-Name: cftypetoquad
+Prototype: GDGp
+Help: cftypetoquad(V,{D}): Given V usually output by cftype, but can be
+ almost arbitrary, and a nonsquare positive integer D, try to convert
+ all components and coefficients of V to elements of Q(sqrt(D))
+ written in the form a + by. D can be omitted and is then obtained using the
+ first nonrational coefficient of V.
+Doc: Given $V$ usually output by \kbd{cftype}, but can be
+ almost arbitrary, and a nonsquare positive integer $D$, try to convert
+ all components and coefficients of $V$ to elements of ${\Bbb Q}(\sqrt{D})$
+ written in the form $a+by$. $D$ can be omitted and is then obtained using the
+ first nonrational coefficient of $V$.
