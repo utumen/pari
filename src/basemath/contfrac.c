@@ -2947,6 +2947,7 @@ prodq(GEN V)
   GEN E, X = pol_x(0);
   long lim, m;
   V = glog(cfto1(V), 3);
+  if (gequal0(V)) return gaddsg(1, V);
   lim = serl(V) - 1; E = zeroser(0, lim + 1);
   for (m = 1; m <= lim; m++)
   {
