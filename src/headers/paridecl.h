@@ -3146,6 +3146,7 @@ GEN     cfvectoclos(GEN V);
 GEN     cfclostovec(GEN ab, long lim);
 GEN     fracdep(GEN C, GEN r, long prec);
 GEN     cfapery(GEN ab, long fl, long prec);
+GEN     eulermaclaurin(GEN F, long lim, long e);
 
 /* default.c */
 enum { d_SILENT = 0, d_ACKNOWLEDGE, d_INITRC, d_RETURN };

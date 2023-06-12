@@ -3098,7 +3098,35 @@ cftypetoquad(GEN V, GEN D, long prec)
       r = findcoef(V, D, prec);
       W = gequal0(r) ? r : gadd(gel(r, 1), gmul(gel(r, 2), pol_x(1))); break;
     default:
-      pari_err_TYPE("cftypetoquad", V);
+      W = gen_0; pari_err_TYPE("cftypetoquad", V);
   }
   return gerepilecopy(ltop, W);
+}
+
+GEN
+eulermaclaurin(GEN F, long lim, long e)
+{
+  pari_sp ltop = avma;
+  GEN S, X = pol_x(0);
+  long va = gvar(F), L;
+  if (e < 0)
+  {
+    GEN T;
+    S = eulermaclaurin(F, lim, 1);
+    T = gmul2n(eulermaclaurin(gsubst(F, va, gmul2n(pol_x(va), 1)), lim, 1), 1);
+    return gerepileupto(ltop, gsub(S, gsubst(T, 0, gmul2n(X, 1))));
+  }
+  if (!lim) lim = 12;
+  if (typ(F) != t_RFRAC) return gen_0;
+  F = gadd(gsubst(F, va, ginv(X)), zeroser(0, lim + 2));
+  S = zeroser(0, lim + 1);
+  for (L = 1; L <= lim; L++)
+  {
+    GEN T = gdivgs(gmul(polcoef(F, 1, 0), bernfrac(L)), L);
+    long k;
+    for (k = 2; k <= L + 1; k++)
+      T = gadd(T, gdivgs(gmul(gmul(polcoef(F, k, 0), binomialuu(L - 1, k - 2)), bernfrac(L + 1 - k)), k - 1));
+    S = gsub(S, gmul(T, gpowgs(X, L)));
+  }
+  return gerepileupto(ltop, S);
 }

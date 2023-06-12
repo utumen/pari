@@ -1,0 +1,11 @@
+Function: eulermaclaurin
+Section: number_theoretical
+C-Name: eulermaclaurin
+Prototype: GD0,L,D1,L,
+Help: eulermaclaurin(F,{lim=12},{e=1}): Given a rational function F, give the
+ Euler--MacLaurin expansion of sum_(n<=N)F(n) to lim terms without the terms
+ not tending to 0, when e>=0. If e<0, give instead sum_(n<=N)(-1)^(n-1)F(n).
+Doc:  Given a rational function $F$ in a single variable, give the
+ Euler--MacLaurin expansion of $\sum_{n\le N}F(n)$ to \kbd{lim}
+ terms without the terms not tending to $0$, when $e\ge0$. If $e<0$,
+ give instead $\sum_{n\le N}(-1)^{n-1}F(n)$.
