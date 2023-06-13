@@ -2909,7 +2909,7 @@ cfAF_i(GEN AB, long lim, long prec)
   for (i = 0; i <= lim; i++) v = gadd(v, gmul(gel(V, i + 1), gpowgs(X, i)));
   v = gmul(v, gpowgs(X, -ga));
   R = gtovec(gsub(gmul(v, gsubgs(gsubst(v, 0, gdiv(X, gaddsg(1, X))), 1)), b));
-  if (be == -1 || be == -2) return doloop(R, v, gel(V, 1), gen_1); /* Case F */
+  if (be < 0) return doloop(R, v, gel(V, 1), gen_1); /* Case F */
   b0 = simplify(polcoef(b, -be, 0));
   if (be == 2) return doloop(R, v, gel(V, 1), mysqrt2(b0, prec)); /* Case P^- */
   /* Now be = 0 */
