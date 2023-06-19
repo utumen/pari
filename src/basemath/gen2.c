@@ -2715,6 +2715,7 @@ gexpo_safe(GEN x)
       lx = lg(x); f = -(long)HIGHEXPOBIT;
       for (i=2; i<lx; i++) { e=gexpo(gel(x,i)); if (e>f) f=e; }
       return f;
+    case t_RFRAC: return gexpo(gel(x, 1)) - gexpo(gel(x, 2));
     case t_VEC: case t_COL: case t_MAT:
       lx = lg(x); f = -(long)HIGHEXPOBIT;
       for (i=1; i<lx; i++) { e=gexpo(gel(x,i)); if (e>f) f=e; }
