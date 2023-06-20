@@ -21,6 +21,7 @@ BA 15- ellisogeny over a nf -> inconsistent variables error               [F16]
 BA 16- w=3;quadgen(5) -> print x instead of w [#2477]                     [F17]
 BA 17- FpX_convol: wrong result for mixed degree                          [F18]
    18- mateigen(,1): eigenvalues were given as t_VEC or t_COL. Use t_COL. [F20]
+BA 19- ellcard over small finite field: potential oo-loop [#2483]         [F21]
 
 [last column crossreferences current development release 2.16.0]
 Done for version 2.15.3 (released 15/03/2023):
