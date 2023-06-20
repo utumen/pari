@@ -3124,7 +3124,7 @@ GEN
 cfAG(GEN AB, long lim, long prec)
 {
   pari_sp ltop = avma;
-  GEN V = cfAF(AB, lim, prec), EV = prodq(V), T = gel(cftype(AB, prec), 1);
+  GEN V = cfAF(AB, lim, prec), EV = prodq(V), T = simplify(gel(cftype(AB, prec), 1));
   GEN pb = prodb(AB, lim), EV1, Y, Y2, YS, d, cq, tmp, ex;
   long va = gvar(EV);
   ex = gsub(gadd(gel(T, 1), gel(T, 4)), gel(pb, 2));
@@ -3149,7 +3149,7 @@ GEN
 cfAH(GEN AB, long lim, long prec)
 {
   pari_sp ltop = avma;
-  GEN f = gel(cfAG(AB, lim + 1, prec), 1), FEDP = gel(cftype(AB, prec), 2);
+  GEN f = gel(cfAG(AB, lim + 1, prec), 1), FEDP = simplify(gel(cftype(AB, prec), 2));
   return gerepilecopy(ltop, sums(f, FEDP));
 }
 
@@ -3157,7 +3157,7 @@ GEN
 cftypeall(GEN ab, long lim, long prec)
 {
   pari_sp ltop = avma;
-  GEN T = cftype(ab, prec), fq, Q, S;
+  GEN T = simplify(cftype(ab, prec)), fq, Q, S;
   if (lim <= 0 || gequal0(T)) return T;
   fq = cfAG(ab, lim + 1, prec);
   Q = gconcat(gel(T, 1), gel(fq, 2));
