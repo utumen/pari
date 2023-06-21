@@ -3003,7 +3003,7 @@ cfAF(GEN AB, long lim, long prec)
 
 static long
 serl(GEN V)
-{ return poldegree(gtrunc(V), gvar(V)); }
+{ return lg(gtovec(V)) - 1; }
 
 static GEN
 prodq2(GEN V)
