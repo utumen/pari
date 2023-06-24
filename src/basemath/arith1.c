@@ -2349,11 +2349,8 @@ GEN
 Fp_pow(GEN A, GEN K, GEN N)
 {
   pari_sp av;
-  long s, lN = lgefint(N), sA, sy;
-  int base_is_2, use_montgomery;
+  long s, lN = lgefint(N);
   GEN y;
-  muldata D;
-  void *E;
 
   s = signe(K);
   if (!s) return dvdii(A,N)? gen_0: gen_1;
@@ -2373,8 +2370,15 @@ Fp_pow(GEN A, GEN K, GEN N)
     if (!signe(y)) { set_avma(av); return gen_0; }
   }
   if (lgefint(K) == 3) return gerepileuptoint(av, Fp_powu(y, K[2], N));
-
+#ifdef PARI_KERNEL_GMP
+  return gerepileuptoint(av, Fp_pow_level1(y, K, N));
+#else
+{
+  int base_is_2, use_montgomery;
+  muldata D;
+  void *E;
   base_is_2 = 0;
+  long sy, sA;
   sy = abscmpii(y, shifti(N,-1)) > 0;
   if (sy) y = subii(N,y);
   sA = sy && mod2(K);
@@ -2397,6 +2401,8 @@ Fp_pow(GEN A, GEN K, GEN N)
   }
   if (sA) y = subii(N, y);
   return gerepileuptoint(av,y);
+}
+#endif
 }
 
 static GEN

@@ -1050,6 +1050,14 @@ GEN2mpz(mpz_t X, GEN x)
   X->_mp_d = LIMBS(x);
 }
 static void
+GEN2mpz_abs(mpz_t X, GEN x)
+{
+  long l = lgefint(x)-2;
+  X->_mp_alloc = l;
+  X->_mp_size = l;
+  X->_mp_d = LIMBS(x);
+}
+static void
 mpz2GEN(GEN z, mpz_t Z)
 {
   long l = Z->_mp_size;
@@ -1057,22 +1065,19 @@ mpz2GEN(GEN z, mpz_t Z)
 }
 
 GEN
-gmppow(GEN x, GEN n, GEN m)
+Fp_pow_level1(GEN x, GEN n, GEN m)
 {
-  if (!signe(x)) return gen_0;
-  {
-    long l = lgefint(m)+2;
-    mpz_t X, N, M, Z;
-    GEN z = cgeti(l);
-    GEN2mpz(X, x);
-    GEN2mpz(N, n);
-    GEN2mpz(M, m);
-    Z->_mp_alloc = l-2;
-    Z->_mp_size  = l-2;
-    Z->_mp_d = LIMBS(z);
-    mpz_powm(Z, X, N, M);
-    mpz2GEN(z, Z); return z;
-  }
+  long l = lgefint(m)+2;
+  mpz_t X, N, M, Z;
+  GEN z = cgeti(l);
+  GEN2mpz(X, x);
+  GEN2mpz_abs(N, n);
+  GEN2mpz(M, m);
+  Z->_mp_alloc = l-2;
+  Z->_mp_size  = l-2;
+  Z->_mp_d = LIMBS(z);
+  mpz_powm(Z, X, N, M);
+  mpz2GEN(z, Z); return z;
 }
 
 #ifdef mpn_divexact_1

@@ -868,6 +868,10 @@ GEN mfrhopol(long n);
 GEN mfrhopol_u_eval(GEN Q, ulong t2);
 GEN mfrhopol_eval(GEN Q, GEN t2);
 
+/* mp.c */
+
+GEN Fp_pow_level1(GEN a, GEN n, GEN p);
+
 /* prime.c */
 
 long    BPSW_psp_nosmalldiv(GEN N);

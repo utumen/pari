@@ -1058,6 +1058,48 @@ red_montgomery(GEN T, GEN N, ulong inv)
   return gc_const((pari_sp)Td, Td);
 }
 
+
+/* Dummy implementation to satisfy ABI requirement.
+   Do not use.
+*/
+GEN
+Fp_pow_level1(GEN x, GEN N, GEN p)
+{
+  long ln = lgefint(N);
+  GEN nd = int_MSW(N), y = x;
+  ulong n = *nd;
+  long i;
+  int j;
+  pari_sp av = avma;
+
+  if (n == 1)
+    j = 0;
+  else
+  {
+    j = 1+bfffo(n); /* < BIL */
+    /* normalize, i.e set highest bit to 1 (we know n != 0) */
+    n <<= j; j = BITS_IN_LONG - j;
+  }
+  /* first bit is now implicit */
+  for (i=ln-2;;)
+  {
+    for (; j; n<<=1,j--)
+    {
+      if (n & HIGHBIT) /* first bit set: multiply by base */
+        y = modii(mulii(x,modii(sqri(y), p)), p);
+      else y = modii(sqri(y),p);
+      if (gc_needed(av,1))
+      {
+        if (DEBUGMEM>1) pari_warn(warnmem,"Fp_pow (%ld,%d)", i,j);
+        y = gerepileuptoint(av, y);
+      }
+    }
+    if (--i == 0) return gerepileuptoint(av, y);
+    nd = int_precW(nd);
+    n = *nd; j = BITS_IN_LONG;
+  }
+}
+
 /* EXACT INTEGER DIVISION */
 
 /* assume xy>0, the division is exact and y is odd. Destroy x */
