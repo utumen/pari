@@ -4,6 +4,7 @@ Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 Done for version 2.15.5 (released ??/??/2023):
   Fixed
 BA  1- ellisomat/nf could miss isogenies of degree dividing the conductor [F22]
+    2- mfcoef(mftwist(f,D), ...) wrong result [#2484]                     [F23]
 
 [last column crossreferences current development release 2.16.1]
 Done for version 2.15.4 (released 10/07/2023):
