@@ -3151,6 +3151,8 @@ GEN     cfcontract(GEN ab, long odd);
 GEN     cftoone(GEN ab);
 GEN     cftype(GEN ab, long prec);
 GEN     cfpnqn(GEN ab, GEN gN, long fl, long prec);
+GEN     cftypeall(GEN ab, long lim, long prec);
+GEN     cftypetoquad(GEN V, GEN D, long prec);
 GEN     cflimit(GEN ab, long tail, long mul, long prec);
 GEN     cfhalf(GEN FEDP, GEN sig, long withc, long prec);
 GEN     cfasymp(GEN ab, long code, long mul, long prec);
@@ -3172,6 +3174,7 @@ GEN     cfvectoclos(GEN V);
 GEN     cfclostovec(GEN ab, long lim);
 GEN     fracdep(GEN C, GEN r, long prec);
 GEN     cfapery(GEN ab, long fl, long prec);
+GEN     eulermaclaurin(GEN F, long lim, long e);
 
 /* default.c */
 enum { d_SILENT = 0, d_ACKNOWLEDGE, d_INITRC, d_RETURN };
