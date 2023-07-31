@@ -35,7 +35,7 @@ static const long maxtry_FACT = 2500;
 static const long RND_REL_RELPID = 1;
 /* random relations */
 static const long MINSFB = 3;
-static const long SFB_MAX = 3;
+static const long SFB_MAX = 12;
 static const long DEPSIZESFBMULT = 16;
 static const long DEPSFBDIV = 10;
 /* add_rel_i */
@@ -3855,7 +3855,7 @@ Buchall_param(GEN P, double cbach, double cbach2, long Nrelid, long flag, long p
   pari_sp av0 = avma, av, av2;
   long PREC, N, R1, R2, RU, low, high, LIMC0, LIMC, LIMC2, LIMCMAX, zc, i;
   long LIMres, bit = 0, flag_nfinit = 0;
-  long nreldep, sfb_trials, need, old_need, precdouble = 0, TRIES = 0;
+  long nreldep, sfb_trials, need, old_need, precdouble = 0, TRIES = 0, TRIES_RK=0;
   long nfisclone = 0;
   long done_small, small_fail, fail_limit, squash_index, small_norm_prec;
   double LOGD, LOGD2, lim;
@@ -4242,6 +4242,10 @@ START:
     if (TRIES < 3 && LIMC < LIMCMAX / 8 &&
                      cache.last - cache.base > 10 * F.KC) goto START;
 #endif
+    if (need != old_need) TRIES_RK = 0;
+    if (need == old_need && TRIES_RK%5==4) need = 0;
+    TRIES_RK++;
+    if (DEBUGLEVEL) err_printf("TRIES_RK: %ld\n",TRIES_RK);
     old_need = need;
     if (!lambda)
     { precpb = "bestappr"; PREC = myprecdbl(PREC, flag? C: NULL); continue; }
