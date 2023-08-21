@@ -1136,7 +1136,7 @@ clostopol_i(GEN a, long lim1, long lim2, long fl)
   GEN V = cgetg(lim2 + 1, t_VEC), C, R, L = stoi(lim2 + 1);
   long n;
   for (n = 1; n <= lim2; n++) gel(V, n) = myevaldoub(a, n + lim1, fl);
-  C = myevaldoub(a, n + lim1 + lim2 + 1, fl);
+  C = myevaldoub(a, lim1 + lim2 + 1, fl);
   R = polint(V, NULL, NULL, NULL);
   if (!gequal(C, gsubst(R, 0, L)))
   {
