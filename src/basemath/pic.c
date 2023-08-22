@@ -2582,6 +2582,69 @@ PicEval(GEN J, GEN W)
 }
 
 GEN
+PicEval2(GEN J, GEN W) // Experimental code, only valid for 2-torsion
+{
+  pari_sp av = avma, av1, av2;
+  GEN T,p,pe,V,KV,U,U1,U2,res,resi1;
+  long e;
+  ulong n1,n2,i1,i2;
+  GEN S1,S2,I,M,s2,s2I,K;
+  ulong d0,g,nV,i;
+
+  U = JgetEvalData(J); /* L(2D0-Ei), deg Ei = d0-g (i=1,2), repeated for each embedding into Qq */
+  if(gequal0(U))
+    pari_err(e_MISC,"this Jacobian does not contain the data required to evaluate points");
+  U1 = gel(U,1);
+  n1 = lg(U1); /* Deg of E1 / Q */
+  U2 = gel(U,2);
+  n2 = 2; /* Ignore E2 */
+  M = gel(U,3); /* Matrix to apply to the I-entries */
+  JgetTpe(J,&T,&pe,&p,&e);
+  d0 = Jgetd0(J);
+  g = Jgetg(J);
+  V = JgetV_all(J);
+  I = gel(V,5); /* Row indices to look at to ID an elt of V */
+  if(typ(M)==t_INT) M = gel(V,4);
+  V = gel(V,2);
+  nV = lg(V);
+  KV = JgetKV(J,2);
+	printf("Into Eval2\n");
+
+  res = cgetg(n1,t_MAT);
+  for(i1=1;i1<n1;i1++)
+  {
+    av1 = avma;
+    S1 = DivAdd(W,gel(U1,i1),2*d0+1,T,pe,p,0,0); /* L(4D0-D-E1) */
+    S1 = DivSub(V,S1,KV,1,T,p,e,pe,2); /* L(2D0-D-E1), generically 1-dimensional */
+    S1 = gerepileupto(av1,gel(S1,1));
+    S1 = DivMul(S1,V,T,pe); /* L(4D0-D-E1-ED) */
+    S1 = gerepileupto(av1,S1);
+    S1 = DivSub(W,S1,KV,d0+1-g,T,p,e,pe,2); /* L(2D0-E1-ED) */
+    S1 = gerepileupto(av1,S1);
+    resi1 = cgetg(n2,t_COL);
+    for(i2=1;i2<n2;i2++)
+    {
+      av2 = avma;
+      S2 = DivAdd(S1,S1,2*d0+1-g,T,pe,p,0,0); /* L(4D0-2E1-2ED) */
+      S2 = gerepileupto(av2,S2);
+      S2 = DivSub(V,S2,KV,1,T,p,e,pe,2); /* L(2D0-2E1-2ED), 1-dimensional iff 2-tors */
+			if(lg(S2)!=2) pari_err(e_MISC,"Not 2-tors in Eval2!");
+			else printf("OK 2-tors in Eval2\n");
+      s2 = gel(S2,1); /* Generator */
+      s2 = gerepileupto(av2,s2);
+      /* get coords of s2 w.r.t. V */
+      s2I = cgetg(nV,t_COL);
+      for(i=1;i<nV;i++)
+        gel(s2I,i) = gel(s2,I[i]);
+      K = FqM_FqC_mul(M,s2I,T,pe);
+      gel(resi1,i2) = gerepileupto(av2,K);
+    }
+    gel(res,i1) = gerepileupto(av1,resi1);
+  }
+  return gerepileupto(av,res);
+}
+
+GEN
 PicEval_worker(GEN W, GEN J)
 {
   return PicEval(J,W);
