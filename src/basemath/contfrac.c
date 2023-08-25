@@ -2689,6 +2689,7 @@ cfapery(GEN ab, long fl, long prec)
   A = strtoclosure("_cfaperyA", 3, V, v0, tntl);
   B = strtoclosure("_cfaperyB", 3, V, v0, tntl);
   AB = mkvec2(A, B); if (ck) AB = cfclostovec(AB, 0);
+  AB = cftoprimitive(cftoone(AB));
   if (fl)
   {
     GEN W = cgetg(5, t_VEC), L1 = gaddsg(1, pol_x(tl));
@@ -2697,7 +2698,7 @@ cfapery(GEN ab, long fl, long prec)
     gel(W, 4) = gsubst(gel(V, 4), tl, L1);
     AB = concat(AB, mkvec(W));
   }
-  return gerepilecopy(ltop, cftoprimitive(cftoone(AB)));
+  return gerepilecopy(ltop, AB);
 }
 
 static int
