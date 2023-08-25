@@ -2701,6 +2701,21 @@ cfapery(GEN ab, long fl, long prec)
   return gerepilecopy(ltop, AB);
 }
 
+GEN
+cfaperydual(GEN ab, long m, long prec)
+{
+  pari_sp ltop = avma;
+  GEN APE = cfapery(ab, 1, prec), A, R, D, XNm1, XNm2, av, bv;
+  long tn, tl;
+  if (gequal0(APE)) { avma = ltop; return gen_0; }
+  tn = fetch_user_var("n"); tl = fetch_user_var("l");
+  XNm1 = gsubgs(pol_x(tn), 1); XNm2 = gsubgs(XNm1, 1);
+  APE = gel(APE, 3); A = gel(APE, 1); R = gel(APE, 3); D = gel(APE, 4);
+  av = gadd(gsubst(gsubst(gadd(A, R), tn, stoi(m + 2)), tl, XNm2), gsubst(gsubst(R, tn, stoi(m + 1)), tl, XNm1));
+  bv = gneg(gsubst(gsubst(D, tn, stoi(m + 1)), tl, XNm1));
+  return gerepilecopy(ltop, mkvec2(mkvec2(gen_0, av), mkvec2(gen_1, bv)));
+}
+
 static int
 isrfrac(GEN P) { return poldegree(denom(P), 0) > 0; }
 
