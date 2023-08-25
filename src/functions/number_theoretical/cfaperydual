@@ -1,0 +1,8 @@
+Function: cfaperydual
+Section: number_theoretical
+C-Name: cfaperydual
+Prototype: GD0,L,p
+Help: cfaperydual(ab,{m=0}): if Apery acceleration is possible, returns the
+ dual of the continued fraction [A,B] at column m.
+Doc:  if Apery acceleration is possible, returns the
+ dual of the continued fraction \kbd{[A,B]} at column \kbd{m}.
