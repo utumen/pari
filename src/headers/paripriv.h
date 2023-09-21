@@ -166,6 +166,7 @@ void mt_init_stack(size_t s);
 int  mt_is_thread(void);
 void mt_thread_init(void);
 
+GEN  Zf_sqr_worker(GEN a, GEN M);
 GEN  eisker_worker(GEN Ei, GEN M, GEN D, GEN co, GEN CD);
 GEN  pareval_worker(GEN code);
 void parfor0(GEN a, GEN b, GEN code, GEN code2);

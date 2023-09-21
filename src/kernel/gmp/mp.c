@@ -1408,3 +1408,369 @@ convi(GEN x, long *l)
   *l = lz;
   return z;
 }
+
+/*
+ Compute parameters for FFT:
+   len: result length
+   k: FFT depth.
+   n: number of blocks (2^k)
+   bs: block size
+   mod: Modulus is M=2^(BIL*mod)+1
+   ord: order of 2 in Z/MZ.
+ We must have:
+   bs*n >= l
+   2^(BIL*mod) > nb*2^(2*BIL*bs)
+   2^k | 2*BIL*mod
+*/
+static void
+mulliifft_params(long len, long *k, long *mod, long *bs, long *n, ulong *ord)
+{
+  long r;
+  *k = expu((3*len)>>2)-3;
+  do {
+    (*k)--;
+    r  = *k-(TWOPOTBITS_IN_LONG+2);
+    *n = 1L<<*k;
+    *bs = (len+*n-1)>>*k;
+    *mod= 2**bs+1;
+    if (r>0)
+      *mod=((*mod+(1L<<r)-1)>>r)<<r;
+  } while(*mod>=3**bs);
+  *ord= 4**mod*BITS_IN_LONG;
+}
+
+static void
+mulliifft_params2(long len, long *k, long *mod, long *bs, long *n, ulong *ord)
+{
+  long r;
+  (*k)++;
+  do {
+    (*k)--;
+    r  = *k-(TWOPOTBITS_IN_LONG+2);
+    *n = 1L<<*k;
+    *bs = (len+*n-1)>>*k;
+    *mod= 2**bs+1;
+    if (r>0)
+      *mod=((*mod+(1L<<r)-1)>>r)<<r;
+  } while(*mod>=3**bs);
+  *ord= 4**mod*BITS_IN_LONG;
+}
+
+
+static GEN
+Zf_add(GEN a, GEN b, GEN M)
+{
+  GEN y, z = addii(a,b);
+  long mod = lgefint(M)-3;
+  long l = NLIMBS(z);
+  if (l<=mod) return z;
+  y = subiu(z, 1);
+  if (NLIMBS(y)<=mod) return z;
+  return int_normalize(y,1);
+}
+
+static GEN
+Zf_sub(GEN a, GEN b, GEN M)
+{
+  GEN z = subii(a,b);
+  return signe(z)>=0? z: addii(M,z);
+}
+
+static GEN
+Zf_red(GEN z, GEN M)
+{
+  long mod = NLIMBS(M)-1, v = mod;
+  long l = NLIMBS(z);
+  if (l<=mod) return z;
+  while(z[1+v]==0) v--;
+  if (v==0)
+    return subiispec(M+2, z+2+mod, mod+1, l-mod);
+  if (cmpiispec(z+2, z+2+mod,v , l-mod) >= 0)
+    return subiispec(z+2, z+2+mod, v, l-mod);
+  z = subiispec(z+2+mod, z+2, l-mod, v);
+  return subii(M, z);
+}
+
+static GEN
+Zf_negred(GEN z, GEN M)
+{
+  long mod = NLIMBS(M)-1, v = mod;
+  long l = NLIMBS(z);
+  if (l<=mod) return z;
+  while(z[1+v]==0) v--;
+  if (v==0)
+    return icopyspec(z+2+mod, l-mod);
+  if (cmpiispec(z+2, z+2+mod,v , l-mod) <= 0)
+    return subiispec(z+2+mod, z+2, l-mod, v);
+  z = subiispec(z+2, z+2+mod, v, l-mod);
+  return subii(M, z);
+}
+
+static GEN
+Zf_shift(GEN z, ulong s, GEN M)
+{
+  return Zf_red(shifti(z,s),M);
+}
+
+static GEN
+Zf_negshift(GEN z, ulong s, GEN M)
+{
+  return Zf_negred(shifti(z,s),M);
+}
+
+
+/*
+ Multiply by sqrt(2)^s
+ We use the formula sqrt(2)=z_8*(1-z_4)) && z_8=2^(ord/16) [2^(ord/4)+1]
+*/
+
+static GEN
+Zf_mulsqrt2(GEN a, ulong s, ulong ord, GEN M)
+{
+  ulong hord = ord>>1;
+  if (!signe(a)) return gen_0;
+  if (odd(s)) /* Multiply by 2^(s/2) */
+  {
+    GEN az8  = Zf_shift(a,   ord>>4, M);
+    GEN az83 = Zf_shift(az8, ord>>3, M);
+    a = Zf_sub(az8, az83, M);
+    s--;
+  }
+  if (s < hord)
+    return Zf_shift(a, s>>1, M);
+  else
+    return subii(M,Zf_shift(a, (s-hord)>>1, M));
+}
+
+INLINE GEN
+Zf_sqr(GEN a, GEN M) { return Zf_red(sqri(a), M); }
+
+INLINE GEN
+Zf_mul(GEN a, GEN b, GEN M) { return Zf_red(mulii(a,b), M); }
+
+/* In place, bit reversing FFT */
+static void
+muliifft_dit(ulong o, ulong ord, GEN M, GEN FFT, long d, long step)
+{
+  pari_sp av = avma;
+  long i;
+  ulong j, no = (o<<1)%ord;
+  long hstep=step>>1;
+  for (i = d+1, j = 0; i <= d+hstep; ++i, j =(j+o)%ord)
+  {
+    GEN a = Zf_add(gel(FFT,i), gel(FFT,i+hstep), M);
+    GEN b = Zf_mulsqrt2(Zf_sub(gel(FFT,i), gel(FFT,i+hstep), M), j, ord, M);
+    affii(a,gel(FFT,i));
+    affii(b,gel(FFT,i+hstep));
+    set_avma(av);
+  }
+  if (hstep>1)
+  {
+    muliifft_dit(no, ord, M, FFT, d, hstep);
+    muliifft_dit(no, ord, M, FFT, d+hstep, hstep);
+  }
+}
+
+/* In place, bit reversed FFT, inverse of muliifft_dit */
+static void
+muliifft_dis(ulong o, ulong ord, GEN M, GEN FFT, long d, long step)
+{
+  pari_sp av = avma;
+  long i;
+  ulong j, no = (o<<1)%ord;
+  long hstep=step>>1;
+  if (hstep>1)
+  {
+    muliifft_dis(no, ord, M, FFT, d, hstep);
+    muliifft_dis(no, ord, M, FFT, d+hstep, hstep);
+  }
+  for (i = d+1, j = 0; i <= d+hstep; ++i, j =(j+o)%ord)
+  {
+    GEN z = Zf_mulsqrt2(gel(FFT,i+hstep), j, ord, M);
+    GEN a = Zf_add(gel(FFT,i), z, M);
+    GEN b = Zf_sub(gel(FFT,i), z, M);
+    affii(a,gel(FFT,i));
+    affii(b,gel(FFT,i+hstep));
+    set_avma(av);
+  }
+}
+
+static GEN
+muliifft_spliti(GEN a, long na, long bs, long n, long mod)
+{
+  GEN ap = a;
+  GEN c  = cgetg(n+1, t_VEC);
+  long i,j;
+  for (i = 1; i <= n; i++)
+  {
+    GEN z = cgeti(mod+3);
+    if (na)
+    {
+      long m = minss(bs, na), v=0;
+      GEN zp;
+      zp = int_LSW(z);
+      for (j=0; j < m; j++)
+        *zp++ = *ap++;
+      na -= m;
+      while (z[m+1]==0) m--;
+      z[1] = evalsigne(m!=v) | evallgefint(m+2);
+    } else
+      z[1] = evalsigne(0) | evallgefint(2);
+    gel(c, i) = z;
+  }
+  return c;
+}
+
+static GEN
+muliifft_unspliti(GEN V, long bs, long len)
+{
+  long s, i, j, l = lg(V);
+  GEN a = cgeti(len);
+  a[1] = evalsigne(1)|evallgefint(len);
+  for(i=2;i<len;i++)
+    a[i] = 0;
+  for(i=1, s=0; i<l; i++, s+=bs)
+  {
+    GEN  u = gel(V,i);
+    if (signe(u))
+    {
+      GEN ap = int_W(a,s);
+      GEN up = int_LSW(u);
+      long lu = NLIMBS(u);
+      LOCAL_OVERFLOW;
+      *ap = addll(*ap, *up++); ap++;
+      for (j=1; j<lu; j++)
+       { *ap = addllx(*ap, *up++); ap++; }
+      while (overflow)
+       { *ap = addll(*ap, 1); ap++; }
+    }
+  }
+  return int_normalize(a,0);
+}
+
+GEN
+sqrispec_fft(GEN a, long na)
+{
+  pari_sp av, ltop = avma;
+  long len = 2*na;
+  long k, mod, bs, n;
+  GEN  FFT, M;
+  long i;
+  ulong o, ord;
+
+  mulliifft_params(len,&k,&mod,&bs,&n,&ord);
+  o = ord>>k;
+  M = int2n(mod*BITS_IN_LONG);
+  M[2] = 1;
+  FFT = muliifft_spliti(a, na, bs, n, mod);
+  muliifft_dit(o, ord, M, FFT, 0, n);
+  av = avma;
+  for(i=1; i<=n; i++)
+  {
+    affii(Zf_sqr(gel(FFT,i), M), gel(FFT,i));
+    set_avma(av);
+  }
+  muliifft_dis(ord-o, ord, M, FFT, 0, n);
+  for(i=1; i<=n; i++)
+  {
+    affii(Zf_shift(gel(FFT,i), (ord>>1)-k, M), gel(FFT,i));
+    set_avma(av);
+  }
+  return gerepileuptoint(ltop, muliifft_unspliti(FFT,bs,2+len));
+}
+
+GEN
+Zf_sqr_worker(GEN a, GEN M) { return Zf_red(sqri(a), M); }
+
+GEN
+sqri_fft(GEN a, long k)
+{
+  pari_sp av, ltop = avma;
+  long na = lgefint(a)-2;
+  long len = 2*na;
+  long mod, bs, n;
+  GEN  W, M, FFT;
+  long i;
+  ulong o, ord;
+  pari_timer ti;
+  long pending = 0;
+  struct pari_mt pt;
+  GEN worker;
+  mulliifft_params2(len,&k,&mod,&bs,&n,&ord);
+  o = ord>>k;
+  M = int2n(mod*BITS_IN_LONG);
+  M[2] = 1;
+  timer_start(&ti);
+  FFT = muliifft_spliti(a+2, na, bs, n, mod);
+  timer_printf(&ti,"fft_split");
+  muliifft_dit(o, ord, M, FFT, 0, n);
+  timer_printf(&ti,"fft_dit");
+  W = cgetg(2, t_VEC);
+  worker = snm_closure(is_entry("_Zf_sqr_worker"), mkvec(M));
+  av = avma;
+  mt_queue_start_lim(&pt, worker, n);
+  for (i = 1; i <= n || pending; i++)
+  {
+    long workid;
+    GEN done;
+    if (i <= n) gel(W,1) = gel(FFT,i);
+    mt_queue_submit(&pt, i, i<=n? W: NULL);
+    done = mt_queue_get(&pt, &workid, &pending);
+    if (done)
+    {
+      affii(done, gel(FFT,workid));
+      set_avma(av);
+    }
+  }
+  mt_queue_end(&pt);
+  timer_printf(&ti,"fft_sqr");
+  muliifft_dis(ord-o, ord, M, FFT, 0, n);
+  timer_printf(&ti,"fft_dis");
+  for(i=1; i<=n; i++)
+  {
+    if (signe(gel(FFT,i)))
+      affii(Zf_negshift(gel(FFT,i),(ord>>2)-k,M), gel(FFT,i));
+    set_avma(av);
+  }
+  timer_printf(&ti,"fft_div");
+  a = gerepileuptoint(ltop, muliifft_unspliti(FFT,bs,2+len));
+  timer_printf(&ti,"fft_unsplit");
+  return a;
+}
+
+GEN
+muliispec_fft(GEN a, GEN b, long na, long nb)
+{
+  pari_sp av, av2, ltop = avma;
+  long len = na+nb;
+  long k, mod, bs, n;
+  GEN FFT, FFTb, M;
+  long i;
+  ulong o, ord;
+
+  mulliifft_params(len,&k,&mod,&bs,&n,&ord);
+  o = ord>>k;
+  M = int2n(mod*BITS_IN_LONG);
+  M[2] = 1;
+  FFT = muliifft_spliti(a, na, bs, n, mod);
+  av=avma;
+  muliifft_dit(o, ord, M, FFT, 0, n);
+  FFTb = muliifft_spliti(b, nb, bs, n, mod);
+  av2 = avma;
+  muliifft_dit(o, ord, M, FFTb, 0, n);
+  for(i=1; i<=n; i++)
+  {
+    affii(Zf_mul(gel(FFT,i), gel(FFTb,i), M), gel(FFT,i));
+    set_avma(av2);
+  }
+  set_avma(av);
+  muliifft_dis(ord-o, ord, M, FFT, 0, n);
+  for(i=1; i<=n; i++)
+  {
+    affii(Zf_shift(gel(FFT,i),(ord>>1)-k,M), gel(FFT,i));
+    set_avma(av);
+  }
+  return gerepileuptoint(ltop, muliifft_unspliti(FFT,bs,2+len));
+}
+
+
