@@ -10,6 +10,7 @@ BA  1- ellisomat/nf could miss isogenies of degree dividing the conductor [F22]
     5- snfrank(vector of polynomials, 0) -> error                         [F27]
     6- strjoin([1]) -> memory corruption                                  [F29]
     7- qfbclassno(684) -> oo loop [#2491]                                 [F30]
+    8- gcd(x-1,(x-1)/x) -> 1/x                                            [F31]
 
 [last column crossreferences current development release 2.16.1]
 Done for version 2.15.4 (released 10/07/2023):
