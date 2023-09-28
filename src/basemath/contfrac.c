@@ -1287,7 +1287,7 @@ cfb4(GEN ab, GEN TA, GEN TB, GEN a1, long prec)
   VR = cgetg(al + 2, t_VEC); R = gadd(gen_1, zeroser(0, al + 2));
   for (m = 1; m <= al + 1; m++)
   {
-    gel(VR, m) = geval(Str(mkvec2(strtoGENstr("r"), stoi(m))));
+    gel(VR, m) = geval(Str(mkvec2(strtoGENstr("'r"), stoi(m))));
     R = gadd(R, gmul(gel(VR, m), gpowgs(X, m)));
   }
   Z = gsub(gmul(R, gadd(gmul(gmul(ab0, X), gsubst(A, 0, X1)), gmul(gaddsg(1, X), gsubst(R, 0, X1)))), gdiv(B, gpowgs(gaddsg(1, X), al)));
@@ -1320,7 +1320,7 @@ cfb8(GEN ab, GEN TA, GEN TB, GEN a1, long prec)
   VR = cgetg(al + 2, t_VEC); R = gadd(gen_1, zeroser(0, al + 2));
   for (m = 1; m <= al + 1; m++)
   {
-    gel(VR, m) = geval(Str(mkvec2(strtoGENstr("r"), stoi(m))));
+    gel(VR, m) = geval(Str(mkvec2(strtoGENstr("'r"), stoi(m))));
     R = gadd(R, gmul(gel(VR, m), gpowgs(X, m)));
   }
   Z = gadd(gmul(R, gsubst(gsub(R, gmul2n(A, 1)), 0, X1)), gdiv(B, gpowgs(gaddsg(1, X), al)));
@@ -1388,7 +1388,7 @@ cfb18(GEN ab, GEN TA, GEN TB, GEN a1, long prec)
   VR = cgetg(al + 1, t_VEC); R = gadd(gen_1, zeroser(0, al + 1));
   for (m = 1; m <= al; m++)
   {
-    gel(VR, m) = geval(Str(mkvec2(strtoGENstr("r"), stoi(m))));
+    gel(VR, m) = geval(Str(mkvec2(strtoGENstr("'r"), stoi(m))));
     R = gadd(R, gmul(gel(VR, m), gpowgs(X, m)));
   }
   D = gadd(gsqr(a0), gmul2n(b0, 2));
