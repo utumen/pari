@@ -15,7 +15,8 @@
 
 #define DEBUGLEVEL DEBUGLEVEL_gchar
 
-static GEN gchari_eval(GEN gc, GEN chi, GEN x, long flag, GEN logchi, GEN s0, long prec);
+static GEN gchari_eval(GEN gc, GEN chi, GEN x, long flag, GEN logchi,
+    long bitpreclc, GEN s0, long prec);
 
 /*********************************************************************/
 /**                                                                 **/
@@ -410,9 +411,8 @@ gcharinit(GEN bnf, GEN mod, long prec)
      - evalprec = precision requested for evaluation
 
      - prec = precision available
-            = (relative) precision of parameters = m_inv
-            = (relative) precision of evaluation of small chars
-              if no cancellation
+            = (absolute) precision of parameters = m_inv
+            ~ (absolute) precision of evaluation of small chars
 
      - nfprec = internal nf precision used for
        the embedding matrix m
@@ -713,7 +713,7 @@ mextraprec(GEN m_inv, GEN m, GEN gc)
 }
 
 /* c) transpose inverse + clean rationals.
- * prec = target prec for m^-1,
+ * prec = target absolute prec for m^-1,
  * mprec = prec of m */
 static void
 gcharmat_tinverse(GEN gc, GEN m, long prec)
@@ -786,7 +786,7 @@ gcharmat_tinverse(GEN gc, GEN m, long prec)
         gcoeff(m_inv, ns+nc+j, ns+nc+i) = gen_0;
       }
   }
-  if (DEBUGLEVEL>1) err_printf("cyc/cm cleaned: %Ps", shallowtrans(m_inv));
+  if (DEBUGLEVEL>1) err_printf("cyc/cm cleaned: %Ps\n", shallowtrans(m_inv));
   /* normalize characters, parameters mod Z */
   for (k = 1; k <= ns+nc; k++) gel(m_inv, k) = gfrac(gel(m_inv, k));
   /* increase relative prec of real values */
@@ -859,7 +859,7 @@ static void _check_gchar_group(GEN gc, long flag);
 static void
 check_gchar_group(GEN gc) { _check_gchar_group(gc, 0); }
 
-/* increase prec if needed. newprec: requested precision for m_inv */
+/* increase prec if needed. newprec: requested absolute precision for m_inv */
 static GEN
 gcharnewprec_i(GEN gc, long newprec)
 {
@@ -1194,6 +1194,11 @@ gchari_duallog(GEN gc, GEN chi)
   chi = RgV_RgM_mul(chi, gchar_get_basis(gc)); /* take exponents mod Z */
   return RgV_frac_inplace(chi, gchar_get_ns(gc) + gchar_get_nc(gc));
 }
+static long
+gchari_duallog_bitprec(GEN gc, GEN chi)
+{
+  return prec2nbits(gchar_get_prec(gc)) - gexpo(chi) - expu(lg(chi));
+}
 
 /* chip has ncp = #zm[1][i].cyc components */
 static GEN
@@ -1339,10 +1344,12 @@ gcharlocal(GEN gc, GEN chi, GEN v, long prec, GEN* pbid)
 {
   pari_sp av = avma;
   GEN nf = gchar_get_nf(gc), s, chiv, logchi;
+  long bitpreclc;
 
   check_gchar_group(gc);
   chi = gchar_internal(gc, chi, &s);
   logchi = gchari_duallog(gc, chi);
+  bitpreclc = gchari_duallog_bitprec(gc, chi);
   if (typ(v) == t_INT) /* v infinite */
   {
     long i, r1, r2, tau = itos(v), n0 = gchar_get_ns(gc) + gchar_get_nc(gc);
@@ -1376,7 +1383,7 @@ gcharlocal(GEN gc, GEN chi, GEN v, long prec, GEN* pbid)
     long iv;
     checkprid(v);
     iv = gen_search(P, v, (void*)cmp_prime_ideal, cmp_nodata);
-    chiv = gchari_eval(gc, NULL, v, 0, logchi, s, prec);
+    chiv = gchari_eval(gc, NULL, v, 0, logchi, bitpreclc, s, prec);
     if (iv <= 0) chiv = mkvec(chiv);
     else
     {
@@ -1477,12 +1484,13 @@ static GEN
 gcharlog_eval_raw(GEN logchi, GEN logx)
 { GEN v = RgV_dotproduct(logchi, logx); return gsub(v, ground(v)); }
 
-/* if flag = 1 -> value in C, flag = 0 -> value in R/Z
+/* if flag = 1 -> value in C*, flag = 0 -> value in R/Z
  * chi in chari format without norm component (given in s)
- * if logchi is provided, assume it has enough precision
+ * bitpreclc = absolute bit precision of logchi (ignored if logchi==NULL)
  * TODO check that logchi argument is indeed used correctly by callers */
 static GEN
-gchari_eval(GEN gc, GEN chi, GEN x, long flag, GEN logchi, GEN s, long prec)
+gchari_eval(GEN gc, GEN chi, GEN x, long flag, GEN logchi, long bitpreclc,
+    GEN s, long prec)
 {
   GEN z, norm, logx;
   if (!logchi)
@@ -1495,8 +1503,22 @@ gchari_eval(GEN gc, GEN chi, GEN x, long flag, GEN logchi, GEN s, long prec)
       gc = gcharnewprec(gc, precgc);
       logchi = gchari_duallog(gc, chi);
     }
+    if (DEBUGLEVEL>4)
+    {
+      GEN gc2 = gcharnewprec(gc, precdbl(maxss(prec0,precgc))), logchi2;
+      logchi2 = gchari_duallog(gc2, chi);
+      err_printf("  logchi precision: %d predicted: %d size: %d\n",
+        gexpo(gsub(logchi,logchi2)), -gchari_duallog_bitprec(gc, chi),
+        gexpo(logchi2));
+    }
   }
   logx = gchar_log(gc, x, logchi, prec);
+  if (DEBUGLEVEL>4)
+  {
+    GEN logx2 = gchar_log(gc, x, logchi, precdbl(prec));
+    err_printf("  logx precision: %d size: %d\n", gexpo(gsub(logx,logx2)),
+      gexpo(logx2));
+  }
   norm = gequal0(s)? NULL: idealnorm(gchar_get_nf(gc), x);
   z = gcharlog_eval_raw(logchi, logx);
   if (flag)
@@ -1507,6 +1529,16 @@ gchari_eval(GEN gc, GEN chi, GEN x, long flag, GEN logchi, GEN s, long prec)
   else if (norm)
     z = gadd(z, mulcxI(gdiv(gmul(s, glog(norm,prec)), Pi2n(1,prec))));
   if (DEBUGLEVEL>1) err_printf("char value %Ps\n", z);
+  if (DEBUGLEVEL>4)
+  {
+    GEN z2;
+    long lastDL = DEBUGLEVEL;
+    DEBUGLEVEL = 0;
+    z2 = gchari_eval(gc, chi, x, flag, NULL, 0, s, precdbl(prec));
+    DEBUGLEVEL = lastDL;
+    err_printf("  gchari_eval precision: %d, %d\n", prec2nbits(precision(z)),
+      gexpo(gsub(z,z2)));
+  }
   return z;
 }
 
@@ -1519,7 +1551,7 @@ gchareval(GEN gc, GEN chi, GEN x, long flag)
   check_gchar_group(gc);
   prec = gchar_get_evalprec(gc);
   chi = gchar_internal(gc, chi, &s);
-  return gerepileupto(av, gchari_eval(gc, chi, x, flag, NULL, s, prec));
+  return gerepileupto(av, gchari_eval(gc, chi, x, flag, NULL, 0, s, prec));
 }
 
 /*******************************************************************/
@@ -1763,16 +1795,20 @@ GEN
 vecan_gchar(GEN an, long n, long prec)
 {
   forprime_t iter;
+  /* chi in internal (gchari) format */
   GEN gc = gel(an,1), chi = gel(an,2), P = gel(an,3), PZ = gel(an,4);
   GEN BOUND = stoi(n), v = vec_ei(n, 1);
   GEN gp = cgetipos(3), nf, chilog, s;
   ulong p;
+  long bitpreclc, precgc;
 
   /* prec increase: 1/n*log(N(pmax)) < log(pmax) */
   if (DEBUGLEVEL > 1)
     err_printf("vecan_gchar: need extra prec %ld\n", nbits2extraprec(expu(n)));
-  gc = gcharnewprec(gc, prec + nbits2extraprec(expu(n)));
+  precgc = prec + nbits2extraprec(expu(n));
+  gc = gcharnewprec(gc, precgc);
   chilog = gchari_duallog(gc, check_gchari(gc, chi, &s));
+  bitpreclc = gchari_duallog_bitprec(gc, chi);
 
   nf = gchar_get_nf(gc);
   /* FIXME: when many log of many primes are computed:
@@ -1800,7 +1836,7 @@ vecan_gchar(GEN an, long n, long prec)
         continue;
       /* TODO: extract code and use precom sprk? */
       av = avma;
-      ch = gchari_eval(gc, chi, pr, 1, chilog, gen_0, prec);
+      ch = gchari_eval(gc, chi, pr, 1, chilog, bitpreclc, gen_0, prec);
       ch = gerepileupto(av, ch);
       q = upr_norm(pr);
       gel(v, q) = gadd(gel(v, q), ch);
@@ -1822,16 +1858,19 @@ vecan_gchar(GEN an, long n, long prec)
 GEN
 eulerf_gchar(GEN an, GEN p, long prec)
 {
+  /* chi in internal (gchari) format */
   GEN gc = gel(an,1), chi = gel(an,2), P = gel(an,3), PZ = gel(an,4);
   GEN f, L, nf, chilog, s;
   int check;
-  long j, l;
+  long j, l, bitpreclc, precgc;
 
   /* prec increase: 1/n*log(N(pmax)) < log(pmax) */
   if (DEBUGLEVEL > 1)
     err_printf("vecan_gchar: need extra prec %ld\n", nbits2extraprec(expi(p)));
-  gc = gcharnewprec(gc, prec + nbits2extraprec(expi(p)));
+  precgc = prec + nbits2extraprec(expi(p));
+  gc = gcharnewprec(gc, precgc);
   chilog = gchari_duallog(gc, check_gchari(gc, chi, &s));
+  bitpreclc = gchari_duallog_bitprec(gc, chi);
 
   nf = gchar_get_nf(gc);
   f = pol_1(0);
@@ -1842,7 +1881,7 @@ eulerf_gchar(GEN an, GEN p, long prec)
     GEN pr = gel(L, j), ch;
     if (check && gen_search(P, pr, (void*)cmp_prime_ideal, cmp_nodata) > 0)
       continue;
-    ch =  gchari_eval(gc, chi, pr, 1, chilog, s, prec);
+    ch =  gchari_eval(gc, chi, pr, 1, chilog, bitpreclc, s, prec);
     f = gmul(f, gsub(gen_1, monomial(ch, pr_get_f(pr), 0)));
   }
   return mkrfrac(gen_1,f);

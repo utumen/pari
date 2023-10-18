@@ -33,3 +33,14 @@ bnf = bnfinit(pol,1);
 gc = gcharinit(bnf,1);
 round(gc.cyc)
 
+print("precision of gchareval");
+bnf = bnfinit(x^2 - 1208925819614629174706189, 1);
+pr = idealprimedec(bnf,5)[1];
+gc = gcharinit(bnf,1);
+localbitprec(256); gc2 = gcharnewprec(gc);
+chi = [1]~;
+v1 = gchareval(gc,chi,pr,0);
+bitprecision(v1) >= 128
+v2 = gchareval(gc2,chi,pr,0);
+exponent(v1-v2) <= -128
+

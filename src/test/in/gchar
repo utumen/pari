@@ -540,6 +540,7 @@ chi = [0,0,0,1]~;
 gcharlocal(gc,chi,1)
 L = lfuncreate([gc,chi]);
 
+
 print("bad inputs");
 gcharinit([],1)
 gcharinit(bnfinit(x),[])
