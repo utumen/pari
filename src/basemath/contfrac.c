@@ -1332,7 +1332,8 @@ cfb8(GEN ab, GEN TA, GEN TB, GEN a1, long prec)
   LR = mypolroots(z, prec); llR = lg(LR); ct = 0; jk = 0;
   if (llR == 3 && typ(P) == t_INT)
   {
-    if (typ(gel(LR, 1)) != t_POL && typ(gel(LR, 2)) != t_POL)
+    long t1 = typ(gel(LR, 1)), t2 = typ(gel(LR, 2));
+    if (t1 != t_POL && t1 != t_RFRAC && t2 != t_POL && t2 != t_RFRAC)
       LR = mkvec(gmin(gel(LR, 1), gel(LR, 2)));
     else LR = mkvec(gel(LR, 2));
     llR = 2;
