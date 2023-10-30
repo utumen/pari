@@ -14,6 +14,7 @@ BA  1- ellisomat/nf could miss isogenies of degree dividing the conductor [F22]
 PMo 9- mftonew was wrong on oldspace -> remove mfbd layer                 [F32]
 BA 10- rnf.p did not work                                                 [F33]
    11- expm1(tiny negative t_REAL) -> stack overflow                      [F34]
+   12- expm1(huge t_REAL) -> junk [#2494]                                 [F35]
 
 [last column crossreferences current development release 2.16.1]
 Done for version 2.15.4 (released 10/07/2023):
