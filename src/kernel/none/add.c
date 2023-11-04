@@ -181,9 +181,8 @@ GEN
 addrr_sign(GEN x, long sx, GEN y, long sy)
 {
   long lx, ex = expo(x);
-  long ly, ey = expo(y), e = ey - ex;
-  long i, j, lz, ez, m;
-  int extend, f2;
+  long ly, ey = expo(y), e = ey - ex, i, j, lz, ez, m;
+  int extend;
   GEN z;
   LOCAL_OVERFLOW;
 
@@ -209,27 +208,33 @@ addrr_sign(GEN x, long sx, GEN y, long sy)
     setsigne(z,sy); return z;
   }
 
-  if (e < 0) { swap(x,y); lswap(sx,sy); ey=ex; e=-e; }
+  if (e < 0) { swap(x,y); lswap(sx,sy); ey = ex; e = -e; }
   /* now ey >= ex */
   lx = lg(x);
   ly = lg(y);
-  /* If exponents differ, need to shift one argument, here x. If
-   * extend = 1: extension of x,z by m < BIL bits (round to 1 word) */
-  /* in this case, lz = lx + d + 1, otherwise lx + d */
   extend = 0;
   if (e)
   {
-    long d = dvmdsBIL(e, &m), l = ly-d;
+    /* Exponents differ, need to shift one argument, here x by d words.
+     * If ly > lx + d, extension of x,z by m < 64 bits (round to 64bit word)
+     * then lz = lx + d + EXTRAPREC64. Otherwise no extension, lz = lx + d */
+    long d = dvmdsBIL(e, &m), l = ly - d;
     if (l <= 2) return rcopy_sign(y, sy);
-    if (l > lx) { lz = lx + d + 1; extend = 1; }
+    if (l > lx) { lz = lx + d + (m? EXTRAPREC64: 0); extend = m; }
     else        { lz = ly; lx = l; }
     if (m)
     { /* shift x right m bits */
       const pari_sp av = avma;
       const ulong sh = BITS_IN_LONG-m;
-      GEN p1 = x; x = new_chunk(lx + lz + 1);
+      GEN p1 = x; x = new_chunk(lx + lz + EXTRAPREC64);
       shift_right(x,p1,2,lx, 0,m);
-      if (extend) uel(x,lx) = uel(p1,lx-1) << sh;
+      if (extend)
+      {
+        uel(x,lx) = uel(p1,lx-1) << sh;
+#ifndef LONG_IS_64BIT
+        uel(x,++lx) = 0;
+#endif
+      }
       set_avma(av); /* HACK: cgetr(lz) will not overwrite x */
     }
   }
@@ -240,26 +245,38 @@ addrr_sign(GEN x, long sx, GEN y, long sy)
     lz = lx;
   }
 
+  overflow = 0;
   if (sx == sy)
   { /* addition */
     i = lz-1;
     j = lx-1;
-    if (extend) {
-      ulong garde = addll(x[lx], y[i]);
-      if (m < 4) /* don't extend for few correct bits */
-        z = cgetr(--lz);
+    if (extend)
+    { /* ly >= lx */
+      if (m < 4)
+      { /* don't extend for few correct bits */
+        lz -= EXTRAPREC64;
+        i  -= EXTRAPREC64;
+#ifndef LONG_IS_64BIT
+        lx--; j--;
+#endif
+        z = cgetr(lz);
+      }
       else
       {
+#ifdef LONG_IS_64BIT
+        ulong garde = addll(x[lx], y[i]);
+#else
+        ulong garde = i < ly? y[i]: 0;
+#endif
         z = cgetr(lz);
-        z[i] = garde;
+        z[i] = garde; i--;
       }
     }
     else
     {
       z = cgetr(lz);
-      z[i] = addll(x[j], y[i]); j--;
+      z[i] = addll(x[j], y[i]); j--; i--;
     }
-    i--;
     for (; j>=2; i--,j--) z[i] = addllx(x[j],y[i]);
     if (overflow)
     {
@@ -276,17 +293,16 @@ addrr_sign(GEN x, long sx, GEN y, long sy)
   }
 
   /* subtraction */
-  if (e) f2 = 1;
-  else
-  {
+  /* z extended by d*BIL + 64 bits; should be e bits = d words + m bits */
+  if (!e)
+  { /* extend = 0 */
     i = 2; while (i < lx && x[i] == y[i]) i++;
     if (i==lx) return real_0_bit(ey+1 - prec2nbits(lx));
-    f2 = (uel(y,i) > uel(x,i));
+    e = (uel(y,i) > uel(x,i));
   }
-  /* result is nonzero. f2 = (y > x) */
   i = lz-1; z = cgetr(lz);
-  if (f2)
-  {
+  if (e)
+  { /* y > x */
     j = lx-1;
     if (extend) z[i] = subll(y[i], x[lx]);
     else        z[i] = subll(y[i], x[j--]);
@@ -297,7 +313,7 @@ addrr_sign(GEN x, long sx, GEN y, long sy)
     sx = sy;
   }
   else
-  {
+  { /* y < x */
     if (extend) z[i] = subll(x[lx], y[i]);
     else        z[i] = subll(x[i],  y[i]);
     for (i--; i>=2; i--) z[i] = subllx(x[i], y[i]);
@@ -308,21 +324,20 @@ addrr_sign(GEN x, long sx, GEN y, long sy)
   j = bfffo(z[2]); /* need to shift left by j bits to normalize mantissa */
   ez = ey - (j | (i * BITS_IN_LONG));
   if (extend)
-  { /* z was extended by d+1 words [should be e bits = d words + m bits] */
-    /* not worth keeping extra word if less than 5 significant bits in there */
-    if (m - j < 5 && lz > 3)
+  { /* z extended by d*BIL + 64bits; not worth keeping extra 64bits
+     * if less than 5 significant bits in there */
+    if (m - j < 5 && lz > DEFAULTPREC)
     { /* shorten z */
-      ulong last = (ulong)z[--lz]; /* cancelled word */
+      ulong last = (ulong)z[lz -= EXTRAPREC64]; /* cancelled word */
 
       /* if we need to shift anyway, shorten from left
-       * If not, shorten from right, neutralizing last word of z */
+       * If not, shorten from right, neutralizing last 64 bits of z */
       if (j == 0)
-        /* stackdummy((pari_sp)(z + lz+1), (pari_sp)(z + lz)); */
-        z[lz] = evaltyp(t_VECSMALL) | _evallg(1);
+        z[lz] = evaltyp(t_VECSMALL) | _evallg(EXTRAPREC64); /*stackdummy*/
       else
       {
         GEN t = z;
-        z++; shift_left(z,t,2,lz-1, last,j);
+        z += EXTRAPREC64; shift_left(z,t,2,lz-1, last,j);
       }
       if ((last<<j) & HIGHBIT)
       { /* round up */
@@ -330,10 +345,10 @@ addrr_sign(GEN x, long sx, GEN y, long sy)
         while (++((ulong*)z)[i] == 0 && i > 1) i--;
         if (i == 1) { ez++; z[2] = (long)HIGHBIT; }
       }
+      j = 0;
     }
-    else if (j) shift_left(z,z,2,lz-1, 0,j);
   }
-  else if (j) shift_left(z,z,2,lz-1, 0,j);
+  if (j) shift_left(z,z,2,lz-1, 0,j);
   z[1] = evalsigne(sx) | evalexpo(ez);
   z[0] = evaltyp(t_REAL) | evallg(lz);
   set_avma((pari_sp)z); return z;
