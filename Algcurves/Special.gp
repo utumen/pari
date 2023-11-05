@@ -327,13 +327,15 @@ CrvIsHyperell(C)=
 }
 
 CrvHyperell_sub(b,u,v,n,vars,p)=
-{ \\ deg u = 2; not guaranteed that K(u,v) = K(C)
+{ \\ deg u = 2, deg v = n; not guaranteed that K(u,v) = K(C)
 	\\ TODO char 2
 	my(x,y,z,t,a,d,e,nd,uB,vB,m,o,M,ui,uv,K,A,B,C,D,R,S,c,num,g1,U,M1,H);
 	[x,y,z,t,a] = vars;
+	\\ Find eqn relating u and v. Deg <= 2 in v, deg <= n in u
+	\\ E = A(u)*v^2 + B(u)*v + C(u), deg A,B,C <= n, has deg <= 4n
 	d = poldegree(b[2],a); \\ Degree of branch
+	\\ -> if v_b(E) > 4*n/d, then E=0.
 	b = b[1];
-	e = ceil(3*(n+1)/d)+1;
 	uB = BranchEval(u,b,2,x,y);
 	vB = BranchEval(v,b,2,x,y);
 	m = 0;
@@ -344,18 +346,18 @@ CrvHyperell_sub(b,u,v,n,vars,p)=
     m += 2*o
   );
 	nd = ceil(n/d);
-	e = 4*(nd-m)+1;
+	e = 4*(nd-m)+1; \\ Enough to get E up to t^(4*nd)
 	uB = BranchEval(u,b,e,x,y);
   vB = BranchEval(v,b,e,x,y);
-	M = matrix(d*(4*nd+-m+1),3*n+3);
+	M = matrix(d*(4*(nd-m)+2),3*n+3);
 	ui = 1;
 	for(i=0,n,
 		uv = ui;
-		for(k=0,4*nd-m,c = liftpol(polcoef(uv,m+k-1,t));for(l=0,d-1,M[d*k+l+1,1+i]=polcoef(c,l,a)));
+		for(k=0,4*nd-m+1,c = liftpol(polcoef(uv,m+k-1,t));for(l=0,d-1,M[d*k+l+1,1+i]=polcoef(c,l,a)));
 		uv *= vB;
-		for(k=0,4*nd-m,c = liftpol(polcoef(uv,m+k-1,t));for(l=0,d-1,M[d*k+l+1,n+2+i]=polcoef(c,l,a)));
+		for(k=0,4*nd-m+1,c = liftpol(polcoef(uv,m+k-1,t));for(l=0,d-1,M[d*k+l+1,n+2+i]=polcoef(c,l,a)));
 		uv *= vB;
-		for(k=0,4*nd-m,c = liftpol(polcoef(uv,m+k-1,t));for(l=0,d-1,M[d*k+l+1,2*n+3+i]=polcoef(c,l,a)));
+		for(k=0,4*nd-m+1,c = liftpol(polcoef(uv,m+k-1,t));for(l=0,d-1,M[d*k+l+1,2*n+3+i]=polcoef(c,l,a)));
 		ui *= uB
 	);
 	K = matker(M)[,1];
