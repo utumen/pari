@@ -140,6 +140,7 @@ PicStruct(C)=
 		extra++;
 	);
 	G = Vec(G);
+	print("Final result: SNF: ",D1,", h = ",N," = ",factor(N));
 	[D1,G,S,dS,U[1..#G,]];
 }
 
