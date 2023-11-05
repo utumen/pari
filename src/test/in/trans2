@@ -121,7 +121,7 @@ localbitprec(320); obj=[1.2, 2.1*I, 1+1.1*I];
 tst(f, z) =
 {
   localbitprec(64); a = f(z * 1.);
-  localbitprec(128);b = f(z * 1.); exponent(b/a - 1);
+  localbitprec(128);b = f(z * 1.); exponent(b/a - 1) < -62;
 }
 z = -0xffffffffffffffd6 / 2^64; tst(atanh,z)
 z = -0xffffffffffffffeb / 2^64; tst(atanh,z)

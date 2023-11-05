@@ -421,7 +421,7 @@ mpsinh(GEN x)
   if (expo(x) + BITS_IN_LONG < 1)
   { /* y = e^x-1; e^x - e^(-x) = y(1 + 1/(y+1)) */
     GEN y = mpexpm1(x);
-    lx += EXTRAPRECWORD;
+    lx += EXTRAPREC64;
     z = addrs(y, 1); if (realprec(z) > lx) z = rtor(z,lx); /* e^x */
     z = mulrr(y, addsr(1, invr(z)));
   }
@@ -452,7 +452,7 @@ mpsinhcosh(GEN x, GEN *s, GEN *c)
   if (expo(x) + BITS_IN_LONG < 1)
   { /* y = e^x-1; e^x - e^(-x) = y(1 + 1/(y+1)) */
     GEN y = mpexpm1(x);
-    lx += EXTRAPRECWORD;
+    lx += EXTRAPREC64;
     z = addrs(y,1); if (realprec(z) > lx) z = rtor(z, lx); /* e^x */
     zi = invr(z); /* z = exp(x), zi = exp(-x) */
     S = mulrr(y, addsr(1,zi));
@@ -762,8 +762,8 @@ mpatanh(GEN x)
   z = s > 0? subsr(1,x): addsr(1,x); e = expo(z);
   if (e < -5)
   {
-    x = rtor(x, realprec(x) + nbits2extraprec(-e)-EXTRAPRECWORD);
-    z = s > 0? subsr(1,x): addsr(1,x); e = expo(z);
+    x = rtor(x, realprec(x) + nbits2extraprec(-e));
+    z = s > 0? subsr(1,x): addsr(1,x);
   }
   z = invr(z); shiftr_inplace(z, 1); /* 2/(1-|x|) */
   z = logr_abs( addrs(z,-1) ); if (s < 0) togglesign(z);

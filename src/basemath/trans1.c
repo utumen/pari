@@ -1143,7 +1143,7 @@ modlog2(GEN x, long *sh)
   q = d < 0 ? - (long) qd: (long) qd;
   *sh = q;
   if (q) {
-    long l = realprec(x) + EXTRAPRECWORD;
+    long l = realprec(x) + EXTRAPREC64;
     x = subrr(rtor(x,l), mulsr(q, mplog2(l)));
     if (!signe(x)) return NULL;
   }
@@ -3005,7 +3005,7 @@ logr_abs(GEN X)
   }
   if (k == l) return EX? mulsr(EX, mplog2(l)): real_0(l);
   a = prec2nbits(k) + bfffo(u); /* ~ -log2 |1-x| */
-  L = l+EXTRAPRECWORD;
+  L = l+EXTRAPREC64;
   b = prec2nbits(L - (k-2)); /* take loss of accuracy into account */
   if (l > LOGAGM_LIMIT && b > 24*a*log2(L-2)) return logagmr_abs(X);
 
@@ -3037,7 +3037,7 @@ logr_abs(GEN X)
   y = divrr(subrs(x,1), addrs(x,1)); /* = (x-1) / (x+1), close to 0 */
   y = logr_aux(y); /* log(1+y) - log(1-y) = log(x) */
   shiftr_inplace(y, m + 1);
-  if (EX) y = addrr(y, mulsr(EX, mplog2(l+EXTRAPRECWORD)));
+  if (EX) y = addrr(y, mulsr(EX, mplog2(l+EXTRAPREC64)));
   affrr_fixlg(y, z); return gc_const((pari_sp)z, z);
 }
 

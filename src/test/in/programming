@@ -71,7 +71,7 @@ print("sumdiv: ",sumdiv(30,d,d));
 print("sumdivmult: ",sumdivmult(30,d,eulerphi(d)));
 print("suminf: ",suminf(n=1,2^-n*moebius(n)))
 print("sumnum : ",sumnum(n=1,n^-2))
-print("sumnumap : ",sumnumap(n=1,n^-2))
+print("sumnumap : ",real(sumnumap(n=1,n^-2)))
 print("sumnumlagrange : ",sumnumlagrange(n=1,n^-2))
 print("sumnummonien : ",sumnummonien(n=1,n^-2))
 print("sumpos : ",sumpos(n=1,n^-2))

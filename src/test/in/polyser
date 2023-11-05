@@ -1,4 +1,4 @@
-HEAP=[61, if(sizebyte(0)==16,4887,4938)];
+HEAP=[61, if(sizebyte(0)==16,4887,4939)];
 \e
 apol=y^3+5*y+1
 deriv((x+y)^5,y)
