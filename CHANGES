@@ -16,6 +16,7 @@ BA 10- rnf.p did not work                                                 [F33]
    11- expm1(tiny negative t_REAL) -> stack overflow                      [F34]
    12- expm1(huge t_REAL) -> junk [#2494]                                 [F35]
 BA 13- hyperellratpoints(9*x^2,3) -> SEGV                                 [F36]
+   14- lambertw for 2-adics (also fix documentation)                      [F37]
 
 [last column crossreferences current development release 2.16.1]
 Done for version 2.15.4 (released 10/07/2023):
