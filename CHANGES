@@ -18,6 +18,7 @@ BA 10- rnf.p did not work                                                 [F33]
 BA 13- hyperellratpoints(9*x^2,3) -> SEGV                                 [F36]
    14- lambertw for 2-adics (also fix documentation)                      [F37]
 BA 15- plotbox, plotrbox did not clip properly                            [F38]
+BA 16- ellheight for non-minimal curve over a number field ->wrong result [F39]
 
 [last column crossreferences current development release 2.16.1]
 Done for version 2.15.4 (released 10/07/2023):
