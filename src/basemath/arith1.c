@@ -2917,7 +2917,7 @@ Fp_log_find_ind(GEN a, GEN K, long prmax, GEN C, GEN p, GEN m)
   }
 }
 
-static GEN
+GEN
 Fp_log_index(GEN a, GEN b, GEN m, GEN p)
 {
   pari_sp av = avma, av2;
@@ -2983,14 +2983,31 @@ Fp_log_index(GEN a, GEN b, GEN m, GEN p)
   r.rel = gerepilecopy(av2, r.rel);
   K = check_kernel(nbi+nbrow-r.prmax, nbrow, r.prmax, C, r.rel, p, m);
   if (DEBUGLEVEL) timer_start(&ti);
-  Ao = Fp_log_find_ind(a, K, r.prmax, C, p, m);
-  if (DEBUGLEVEL) timer_printf(&ti," log element");
   Bo = Fp_log_find_ind(b, K, r.prmax, C, p, m);
   if (DEBUGLEVEL) timer_printf(&ti," log generator");
-  d = gcdii(Ao,Bo);
-  l = Fp_div(diviiexact(Ao, d) ,diviiexact(Bo, d), m);
-  if (!equalii(a,Fp_pow(b,l,p))) pari_err_BUG("Fp_log_index");
-  return gerepileuptoint(av, l);
+  if (typ(a)!=t_INT)
+  {
+    long la = lg(a);
+    l = cgetg(la, t_VEC);
+    for (i = 1; i < la; i++)
+    {
+      GEN Ao = Fp_log_find_ind(gel(a,i), K, r.prmax, C, p, m);
+      if (DEBUGLEVEL) timer_printf(&ti," log element");
+      d = gcdii(Ao,Bo);
+      gel(l, i) = Fp_div(diviiexact(Ao, d) ,diviiexact(Bo, d), m);
+    }
+    return gerepilecopy(av, l);
+  } else
+  {
+    Ao = Fp_log_find_ind(a, K, r.prmax, C, p, m);
+    if (DEBUGLEVEL) timer_printf(&ti," log element");
+    Bo = Fp_log_find_ind(b, K, r.prmax, C, p, m);
+    if (DEBUGLEVEL) timer_printf(&ti," log generator");
+    d = gcdii(Ao,Bo);
+    l = Fp_div(diviiexact(Ao, d) ,diviiexact(Bo, d), m);
+    if (!equalii(a,Fp_pow(b,l,p))) pari_err_BUG("Fp_log_index");
+    return gerepileuptoint(av, l);
+  }
 }
 
 static int
