@@ -22,6 +22,7 @@ BA 16- ellheight for non-minimal curve over a number field ->wrong result [F39]
    17- hypergeom(t_POL parameters, z) -> type error [#2515]               [F41]
    18- polrootsreal(0E10*x + 0E10) -> SEGV [#2516]                        [F42]
 BA 19- memory leak when using member functions and ~ arguments. [#2513]   [F43]
+   20- idealstar(nf,id,,MOD).cyc was not reduced modulo MOD               [F44]
 
 [last column crossreferences current development release 2.16.1]
 Done for version 2.15.4 (released 10/07/2023):
