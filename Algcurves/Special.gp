@@ -684,7 +684,7 @@ ConicLegendre(a,b)=
 	P = ConicLegendre(a,b1); \\ Think in terms of b and bb1 being norms in Q(sqrta)
 	if(P==[],return([]));
 	P=[P[3]-r*P[1],b1*P[2],r*P[3]-a*P[1]];
-	apply(abs,P)/content(P);
+	P/content(P);
 }
 
 Crv0RatPt(C,E,uv)=
