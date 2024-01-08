@@ -125,7 +125,7 @@ HolomorphicDifferentials(f,B,a,t)=
     );
     \\K[i] = Ki;
 		\\print("Linalg");
-    W = W*matker(Ki);
+    W = apply(w->w/content(w,1),W*matker(Ki));
     n = #W;
     print("g drops to ",n);
   );
