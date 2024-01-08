@@ -369,7 +369,7 @@ kbessel1(GEN nu, GEN gx, long prec)
   shiftr_inplace(nu2,2); togglesign(nu2); /* nu2 = -4nu^2 */
   n = (long) (prec2nbits_mul(l,M_LN2) + M_PI*fabs(rtodbl(nu))) / 2;
   bit = prec2nbits(l) - 1;
-  l += EXTRAPRECWORD;
+  l += EXTRAPREC64;
   pi = mppi(l); n2 = n<<1; r = gmul2n(x,1);
   if (cmprs(x, n) < 0)
   {
@@ -440,7 +440,7 @@ static GEN
 _kbessel(long n, GEN x, long m, long prec)
 {
   GEN p1, p2, s, H;
-  long k, M = m + n, exact = (M <= bit_accuracy(prec));
+  long k, M = m + n, exact = (M <= prec2nbits(prec));
   pari_sp av;
 
   H = cgetg(M+2,t_VEC); gel(H,1) = gen_0;
@@ -1473,6 +1473,17 @@ cxerfc_r1(GEN x, long prec)
   return gerepileupto(av,res);
 }
 
+static GEN
+sererfc(GEN x, long prec)
+{
+  GEN u, z = invr(sqrtr_abs(Pi2n(-2,prec)));
+  setsigne(z, -1); /* -2/sqrt(Pi) */
+  z = gmul(z, integser(gmul(derivser(x), gexp(gneg(gsqr(x)), prec))));
+  u = polcoef_i(x, 0, varn(x));
+  if (!gcmp0(u)) z = gadd(z, gerfc(u, prec));
+  return z;
+}
+
 GEN
 gerfc(GEN x, long prec)
 {
@@ -1480,6 +1491,16 @@ gerfc(GEN x, long prec)
   long s;
   pari_sp av;
 
+  switch(typ(x))
+  {
+    case t_INT: case t_REAL: case t_FRAC: case t_COMPLEX:
+      break;
+    default:
+      av = avma;
+      if ((z = toser_i(x))) return gerepileupto(av, sererfc(z,prec));
+      return trans_eval("erfc",gerfc,x,prec);
+  }
+  /* x a complex scalar */
   x = trans_fix_arg(&prec,&x,&xr,&xi, &av,&res);
   s = signe(xr);
   if (s > 0 || (s == 0 && signe(xi) >= 0)) {
@@ -1745,7 +1766,7 @@ szeta(long k, long prec)
       B = bernfrac(k);
     }
     /* B = B_k */
-    z = gmul(powru(Pi2n(1, prec + EXTRAPRECWORD), k), B);
+    z = gmul(powru(Pi2n(1, prec + EXTRAPREC64), k), B);
     z = divrr(z, mpfactr(k,prec));
     setsigne(z, 1); shiftr_inplace(z, -1);
   }
@@ -1815,7 +1836,7 @@ czeta(GEN s0, long prec)
   }
   else
   {
-    Ns = dirpowerssum(nn, ms, prec);
+    Ns = dirpowerssum(nn, ms, 0, prec);
     incrprec(prec); /* one extra word of precision */
     ns = gpow(utor(nn, prec), ms, prec);
     y = gsub(Ns, gmul2n(ns, -1));
@@ -2026,7 +2047,7 @@ polylog(long m, GEN x, long prec)
   l = precision(x);
   if (!l) l = prec; else prec = l;
   res = cgetc(l); av = avma;
-  x = gtofp(x, l+EXTRAPRECWORD);
+  x = gtofp(x, l+EXTRAPREC64);
   e = gexpo(gnorm(x));
   if (!e || e == -1) {
     y = cxpolylog(m,x,prec);
@@ -2819,8 +2840,8 @@ jell(GEN x, long prec)
 }
 
 static GEN
-to_form(GEN a, GEN w, GEN C)
-{ return mkvec3(a, w, diviiexact(C, a)); }
+to_form(GEN a, GEN w, GEN C, GEN D)
+{ return mkqfb(a, w, diviiexact(C, a), D); }
 static GEN
 form_to_quad(GEN f, GEN sqrtD)
 {
@@ -2844,11 +2865,11 @@ double_eta_quotient(GEN a, GEN w, GEN D, long p, long q, GEN pq, GEN sqrtD)
   GEN d, t, z, zp, zq, zpq, s_t, s_tp, s_tpq, s, sp, spq;
   long prec = realprec(sqrtD);
 
-  z = eta_form(to_form(a, w, C), sqrtD, &s_t, prec);
+  z = eta_form(to_form(a, w, C, D), sqrtD, &s_t, prec);
   s = gel(s_t, 1);
-  zp = eta_form(to_form(mului(p, a), w, C), sqrtD, &s_tp, prec);
+  zp = eta_form(to_form(mului(p, a), w, C, D), sqrtD, &s_tp, prec);
   sp = gel(s_tp, 1);
-  zpq = eta_form(to_form(mulii(pq, a), w, C), sqrtD, &s_tpq, prec);
+  zpq = eta_form(to_form(mulii(pq, a), w, C, D), sqrtD, &s_tpq, prec);
   spq = gel(s_tpq, 1);
   if (p == q) {
     z = gdiv(gsqr(zp), gmul(z, zpq));
@@ -2857,7 +2878,7 @@ double_eta_quotient(GEN a, GEN w, GEN D, long p, long q, GEN pq, GEN sqrtD)
     if (sp != gen_1) z = gmul(z, sp);
   } else {
     GEN s_tq, sq;
-    zq = eta_form(to_form(mului(q, a), w, C), sqrtD, &s_tq, prec);
+    zq = eta_form(to_form(mului(q, a), w, C, D), sqrtD, &s_tq, prec);
     sq = gel(s_tq, 1);
     z = gdiv(gmul(zp, zq), gmul(z, zpq));
     t = gsub(gadd(gel(s_tp,2), gel(s_tq,2)),
@@ -3216,7 +3237,7 @@ cxEk(GEN tau, long k, long prec)
   long n, b, l = precision(tau);
 
   if (l) prec = l;
-  b = bit_accuracy(prec);
+  b = prec2nbits(prec);
   /* sum n^(k-1) x^n <= x(1 + (k!-1)x) / (1-x)^k (cf Eulerian polynomials)
    * S = \sum_{n > 0} n^(k-1) |q^n/(1-q^n)| <= x(1+(k!-1)x) / (1-x)^(k+1),
    * where x = |q| = exp(-2Pi Im(tau)) < 1. Neglegt 2/zeta(1-k) * S if

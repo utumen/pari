@@ -898,7 +898,7 @@ algo52(GEN W, GEN c, long *pt_lambda)
     /* 2 */
     if (2*mQ <= mP) { lambda = 2*mQ; break; }
     /* 3 */
-    if (mP%2 == 1) { lambda = mP; break; }
+    if (odd(mP)) { lambda = mP; break; }
     /* 4 */
     RgX_even_odd(FpX_red(ZX_shifti(Pc, -mP),gen_2),&H, &H1);
     if (signe(H1)) { lambda = mP; break; }
@@ -920,7 +920,7 @@ algo541(GEN F, GEN p, long ep, long g)
 static long
 test53(long lambda, long ep, long g)
 {
-  return (lambda <= g+1) || (g%2 && lambda<g+3 && ep==1);
+  return (lambda <= g+1) || (odd(g) && lambda<g+3 && ep==1);
 }
 
 static long
@@ -1155,6 +1155,8 @@ hyperellminimalmodel(GEN W, GEN *pM, GEN pr)
   GEN Wr, F, WM2, F2, W2, M2, Modd, Wf, ef, Mf, Hf;
   long d, g, v;
   check_hyperell_Q("hyperellminimalmodel",&W, &F);
+  if (pr && (!is_vec_t(typ(pr)) || !RgV_is_ZV(pr)))
+    pari_err_TYPE("hyperellminimalmodel",pr);
   d = degpol(F); g = ((d+1)>>1)-1; v = varn(F);
   Wr = hyperell_redQ(W);
   if (!pr || RgV_isin(pr, gen_2))
@@ -1192,7 +1194,7 @@ redqfbsplit(GEN a, GEN b, GEN c, GEN d)
 
   if (!equali1(w)) { p = diviiexact(p, w); q = diviiexact(q, w); }
   U = mkmat22(p, negi(v), q, u);
-  Q = qfb_apply_ZM(mkvec3(a,b,c), U);
+  Q = qfb_ZM_apply(mkvec3(a,b,c), U);
   b = gel(Q, 2); c = gel(Q,3);
   if (signe(b) < 0) gel(U,2) = mkcol2(v, negi(u));
   gel(U,2) = ZC_lincomb(gen_1, truedivii(negi(c), d), gel(U,2), gel(U,1));

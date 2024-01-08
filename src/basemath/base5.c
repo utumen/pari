@@ -413,14 +413,13 @@ fail(const char *f, GEN x)
 static GEN
 eltdown(GEN rnf, GEN x, long flag)
 {
-  GEN z,y, d, proj = obj_check(rnf,rnf_MAPS);
-  GEN M= gel(proj,1), iM=gel(proj,2), diM=gel(proj,3), perm=gel(proj,4);
+  GEN y, d, proj = obj_check(rnf,rnf_MAPS);
+  GEN M = gel(proj,1), iM = gel(proj,2), diM = gel(proj,3), perm = gel(proj,4);
   x = Q_remove_denom(x,&d);
   if (!RgV_is_ZV(x)) pari_err_TYPE("rnfeltdown", x);
   y = ZM_ZC_mul(iM, vecpermute(x, perm));
-  z = ZM_ZC_mul(M,y);
-  if (!isint1(diM)) z = ZC_Z_mul(z,diM);
-  if (!ZV_equal(z,x)) fail("rnfeltdown",x);
+  if (!ZV_equal(ZM_ZC_mul(M,y),
+                isint1(diM)? x: ZC_Z_mul(x,diM))) fail("rnfeltdown",x);
 
   d = mul_denom(d, diM);
   if (d) y = gdiv(y,d);
@@ -1517,8 +1516,8 @@ nfhnf0(GEN nf, GEN x, long flag)
     }
   }
   n -= def;
-  A += def; A[0] = evaltyp(t_MAT)|evallg(n+1);
-  I += def; I[0] = evaltyp(t_VEC)|evallg(n+1);
+  A += def; A[0] = evaltyp(t_MAT)|_evallg(n+1);
+  I += def; I[0] = evaltyp(t_VEC)|_evallg(n+1);
   idV_simplify(I);
   x = mkvec2(A,I);
   if (U) x = mkvec2(x,U);
@@ -1859,8 +1858,8 @@ nfhnfmod(GEN nf, GEN x, GEN D)
     }
   }
   def--; d0 = D;
-  A += def; A[0] = evaltyp(t_MAT)|evallg(li);
-  I += def; I[0] = evaltyp(t_VEC)|evallg(li);
+  A += def; A[0] = evaltyp(t_MAT)|_evallg(li);
+  I += def; I[0] = evaltyp(t_VEC)|_evallg(li);
   J = cgetg(li,t_VEC);
   for (i=li-1; i>=1; i--)
   {

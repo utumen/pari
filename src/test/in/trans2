@@ -1,5 +1,4 @@
 OVERFLOW_EXPONENT=if(sizebyte(0)==16, 2^50, 2^20);
-default(realprecision,38);
 exp(quadgen(5))
 exp(Mod(x,x^2+1))
 iferr(exp(""),E,E)
@@ -55,14 +54,21 @@ erfc(1/2+I)
 erfc(-1/2+I)
 erfc(-I)
 erfc(I)
+erfc(1+x+O(x^3))
 expm1(3+O(3^2))
 expm1(x)
 expm1(O(x))
 expm1(1e-20+x+O(x^2))
 expm1(3/4)
 expm1(1)
-forstep(x=1, 1+2*Pi, Pi/2, if(abs(expm1(I*x)-exp(I*x)+1) > 1e-38,print(x)))
+expm1(-26534495976095.469977)
+if(sizebyte(0)==16 && exponent(expm1(26534495976095.469977))!=38281185757201\
+ ,error("expm1(26534495976095.469977)"));
+expm1(-4.7866697272721544799724285830597925865 E-10998741)
+expm1(4.7866697272721544799724285830597925865 E-10998741)
+forstep(x=1, 1+2*Pi, Pi/2, if(exponent(expm1(I*x)-exp(I*x)+1) > -127,print(x)))
 
+\\ #2494
 log1p(x + O(x^5))
 log1p(1e-10 + x + O(x^5))
 log1p(O(x))
@@ -125,3 +131,4 @@ z = 0x33bc6d3d39ebfccc8 / 2^56; tst(tan,z)
 \\ ERRORS keep at end of file
 sinc(2+O(3^2))
 sinc(1/x)
+atanh(1-2^(-if(sizebyte(0)==16,63,31)))

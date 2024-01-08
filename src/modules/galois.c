@@ -225,7 +225,7 @@ galmodp(long EVEN, GEN pol, GEN dpol, GEN TYP, long *gr, long **GR)
 
     p1 = gel(Flx_degfact(ZX_to_Flx(pol,p),p),1);
     l = lg(p1);
-    dtyp[0] = evaltyp(t_VECSMALL)|evallg(l);
+    dtyp[0] = evaltyp(t_VECSMALL)|_evallg(l);
     for (i=1; i<l; i++) dtyp[i] = p1[l-i]; /* decreasing order */
     n = RgV_isin(TYP, dtyp);
     if (!n) return 1; /* only for N=11 */
@@ -2181,8 +2181,7 @@ closure11(long EVEN, buildroot *BR)
   }
   else
   {
-    GEN h = BR->p, r = compositum(h, h);
-    r = gel(r,lg(r)-1);
+    GEN h = BR->p, r = veclast(compositum(h, h));
     if (degpol(r) == 22) return 2; /* D11 */
     h = leafcopy(h); setvarn(h, fetch_var());
     setvarn(r, 0); r = nffactor(h, r);
@@ -2570,7 +2569,7 @@ polgalois(GEN x, long prec)
           }
           if (!f) { set_avma(av); return galois_res(n,20,-1,3); }
 
-          pr = - (prec2nbits(prec) >> 1);
+          pr = - (prec >> 1);
           for (l=1; l<=6; l++)
             if (ee[l] <= pr && gequal0(poleval(p5,gel(w,l)))) break;
           if (l>6) pari_err_BUG("galois (bug4)");

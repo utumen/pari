@@ -226,17 +226,20 @@ RgXY_squff(GEN f)
 static int
 RgX_cmbf(GEN p, long i, GEN BLOC, GEN Lmod, GEN Lfac, GEN *F)
 {
+  pari_sp av;
   GEN q;
   if (i == lg(Lmod)) return 0;
   if (RgX_cmbf(p, i+1, BLOC, Lmod, Lfac, F) && p) return 1;
   if (!gel(Lmod,i)) return 0;
   p = p? RgX_mul(p, gel(Lmod,i)): gel(Lmod,i);
+  av = avma;
   q = RgV_to_RgX(RgX_digits(p, BLOC), varn(*F));
   if (degpol(q))
   {
     GEN R, Q = RgX_divrem(*F, q, &R);
     if (signe(R)==0) { vectrunc_append(Lfac, q); *F = Q; return 1; }
   }
+  set_avma(av);
   if (RgX_cmbf(p, i+1, BLOC, Lmod, Lfac, F)) { gel(Lmod,i) = NULL; return 1; }
   return 0;
 }
@@ -714,14 +717,14 @@ roots_from_deg1(GEN x)
 }
 
 static GEN
-gauss_factor_p(GEN p)
+Qi_factor_p(GEN p)
 {
   GEN a, b; (void)cornacchia(gen_1, p, &a,&b);
   return mkcomplex(a, b);
 }
 
 static GEN
-gauss_primpart(GEN x, GEN *c)
+Qi_primpart(GEN x, GEN *c)
 {
   GEN a = real_i(x), b = imag_i(x), n = gcdii(a, b);
   *c = n; if (n == gen_1) return x;
@@ -729,7 +732,7 @@ gauss_primpart(GEN x, GEN *c)
 }
 
 static GEN
-gauss_primpart_try(GEN x, GEN c)
+Qi_primpart_try(GEN x, GEN c)
 {
   GEN r, y;
   if (typ(x) == t_INT)
@@ -746,7 +749,7 @@ gauss_primpart_try(GEN x, GEN c)
 }
 
 static int
-gauss_cmp(GEN x, GEN y)
+Qi_cmp(GEN x, GEN y)
 {
   int v;
   if (typ(x) != t_COMPLEX)
@@ -759,16 +762,16 @@ gauss_cmp(GEN x, GEN y)
 
 /* 0 or canonical representative in Z[i]^* / <i> (impose imag(x) >= 0) */
 static GEN
-gauss_normal(GEN x)
+Qi_normal(GEN x)
 {
-  if (typ(x) != t_COMPLEX) return (signe(x) < 0)? absi(x): x;
+  if (typ(x) != t_COMPLEX) return absi_shallow(x);
   if (signe(gel(x,1)) < 0) x = gneg(x);
   if (signe(gel(x,2)) < 0) x = mulcxI(x);
   return x;
 }
 
 static GEN
-gauss_factor(GEN x)
+Qi_factor(GEN x)
 {
   pari_sp av = avma;
   GEN a = real_i(x), b = imag_i(x), d = gen_1, n, y, fa, P, E, P2, E2;
@@ -784,7 +787,7 @@ gauss_factor(GEN x)
     b = imag_i(y); t2 = typ(b);
   }
   if (t1 != t_INT || t2 != t_INT) return NULL;
-  y = gauss_primpart(y, &n);
+  y = Qi_primpart(y, &n);
   fa = factor(cxnorm(y));
   P = gel(fa,1);
   E = gel(fa,2); l = lg(P);
@@ -795,16 +798,16 @@ gauss_factor(GEN x)
     GEN p = gel(P,i), w, w2, t, we, pe;
     long v, e = itos(gel(E,i));
     int is2 = absequaliu(p, 2);
-    w = is2? mkcomplex(gen_1,gen_1): gauss_factor_p(p);
-    w2 = gauss_normal( conj_i(w) );
+    w = is2? mkcomplex(gen_1,gen_1): Qi_factor_p(p);
+    w2 = Qi_normal( conj_i(w) );
     /* w * w2 * I^3 = p, w2 = conj(w) * I */
     pe = powiu(p, e);
     we = gpowgs(w, e);
-    t = gauss_primpart_try( gmul(y, conj_i(we)), pe );
+    t = Qi_primpart_try( gmul(y, conj_i(we)), pe );
     if (t) y = t; /* y /= w^e */
     else {
       /* y /= conj(w)^e, should be y /= w2^e */
-      y = gauss_primpart_try( gmul(y, we), pe );
+      y = Qi_primpart_try( gmul(y, we), pe );
       swap(w, w2); exp -= e; /* += 3*e mod 4 */
     }
     gel(P,i) = w;
@@ -863,13 +866,13 @@ gauss_factor(GEN x)
         default:is2 = 0; break;
       }
       e = itos(gel(E,i));
-      w = is2? mkcomplex(gen_1,gen_1): gauss_factor_p(p);
+      w = is2? mkcomplex(gen_1,gen_1): Qi_factor_p(p);
       gel(P,i) = w;
       if (is2)
         gel(E,i) = stoi(2*e);
       else
       {
-        P = vec_append(P, gauss_normal( conj_i(w) ));
+        P = vec_append(P, Qi_normal( conj_i(w) ));
         E = vec_append(E, gel(E,i));
       }
       exp -= e; /* += 3*e mod 4 */
@@ -879,7 +882,7 @@ gauss_factor(GEN x)
     gel(Fa,2) = E;
     fa = famat_mul_shallow(fa, Fa);
   }
-  fa = sort_factor(fa, (void*)&gauss_cmp, &cmp_nodata);
+  fa = sort_factor(fa, (void*)&Qi_cmp, &cmp_nodata);
 
   y = gmul(y, powIs(exp));
   if (!gequal1(y)) {
@@ -897,7 +900,7 @@ Q_factor_limit(GEN x, ulong lim)
   if (typ(x) == t_INT) return Z_factor_limit(x, lim);
   a = Z_factor_limit(gel(x,1), lim);
   b = Z_factor_limit(gel(x,2), lim); gel(b,2) = ZC_neg(gel(b,2));
-  return gerepilecopy(av, merge_factor(a,b,(void*)&cmpii,cmp_nodata));
+  return gerepilecopy(av, ZM_merge_factor(a,b));
 }
 GEN
 Q_factor(GEN x)
@@ -907,7 +910,7 @@ Q_factor(GEN x)
   if (typ(x) == t_INT) return Z_factor(x);
   a = Z_factor(gel(x,1));
   b = Z_factor(gel(x,2)); gel(b,2) = ZC_neg(gel(b,2));
-  return gerepilecopy(av, merge_factor(a,b,(void*)&cmpii,cmp_nodata));
+  return gerepilecopy(av, ZM_merge_factor(a,b));
 }
 /* replace t_QUAD/t_COMPLEX coeffs by t_POLMOD in T */
 static GEN
@@ -1033,9 +1036,7 @@ factor_domain(GEN x, GEN dom)
     case t_FRAC: if (tdom==0 || tdom==t_INT) return Q_factor(x);
     case t_COMPLEX: /* fall through */
       if (tdom==0 || tdom==t_COMPLEX)
-      {
-        GEN y = gauss_factor(x); if (y) return y;
-      }
+      { GEN y = Qi_factor(x); if (y) return y; }
       /* fall through */
   }
   pari_err_TYPE("factor",x);
@@ -1071,6 +1072,47 @@ normalized_to_RgX(GEN L)
   gel(z,i) = gen_1; return z;
 }
 
+static GEN
+roots_to_pol_FpV(GEN x, long v, GEN p)
+{
+  pari_sp av = avma;
+  GEN r;
+  if (lgefint(p) == 3)
+  {
+    ulong pp = uel(p, 2);
+    r = Flx_to_ZX_inplace(Flv_roots_to_pol(RgV_to_Flv(x, pp), pp, v<<VARNSHIFT));
+  }
+  else
+    r = FpV_roots_to_pol(RgV_to_FpV(x, p), p, v);
+  return gerepileupto(av, FpX_to_mod(r, p));
+}
+
+static GEN
+roots_to_pol_FqV(GEN x, long v, GEN pol, GEN p)
+{
+  pari_sp av = avma;
+  GEN r, T = RgX_to_FpX(pol, p);
+  if (signe(T)==0) pari_err_OP("/", x, pol);
+  r = FqV_roots_to_pol(RgC_to_FqC(x, T, p), T, p, v);
+  return gerepileupto(av, FpXQX_to_mod(r, T, p));
+}
+
+static GEN
+roots_to_pol_fast(GEN x, long v)
+{
+  GEN p, pol;
+  long pa;
+  long t = RgV_type(x, &p,&pol,&pa);
+  switch(t)
+  {
+    case t_INTMOD: return roots_to_pol_FpV(x, v, p);
+    case t_FFELT:  return FFV_roots_to_pol(x, pol, v);
+    case code(t_POLMOD, t_INTMOD):
+                   return roots_to_pol_FqV(x, v, pol, p);
+    default:       return NULL;
+  }
+}
+
 /* compute prod (x - a[i]) */
 GEN
 roots_to_pol(GEN a, long v)
@@ -1079,6 +1121,8 @@ roots_to_pol(GEN a, long v)
   long i, k, lx = lg(a);
   GEN L;
   if (lx == 1) return pol_1(v);
+  L = roots_to_pol_fast(a, v);
+  if (L) return L;
   L = cgetg(lx, t_VEC);
   for (k=1,i=1; i<lx-1; i+=2)
   {
@@ -1120,6 +1164,16 @@ roots_to_pol_r1(GEN a, long v, long r1)
   }
   setlg(L, k); L = gen_product(L, NULL, normalized_mul);
   return gerepileupto(av, normalized_to_RgX(L));
+}
+
+GEN
+polfromroots(GEN a, long v)
+{
+  if (!is_vec_t(typ(a)))
+    pari_err_TYPE("polfromroots",a);
+  if (v < 0) v = 0;
+  if (varncmp(gvar(a), v) <= 0) pari_err_PRIORITY("polfromroots",a,"<=",v);
+  return roots_to_pol(a, v);
 }
 
 /*******************************************************************/
@@ -1353,26 +1407,55 @@ padic_gcd(GEN x, GEN y)
   return powis(p, v);
 }
 
-/* x,y in Z[i], at least one of which is t_COMPLEX */
-static GEN
-gauss_gcd(GEN x, GEN y)
+static void
+Zi_mul3(GEN xr, GEN xi, GEN yr, GEN yi, GEN *zr, GEN *zi)
 {
-  pari_sp av = avma;
+  GEN p3 = addii(xr,xi);
+  GEN p4 = addii(yr,yi);
+  GEN p1 = mulii(xr,yr);
+  GEN p2 = mulii(xi,yi);
+  p3 = mulii(p3,p4);
+  p4 = addii(p2,p1);
+  *zr = subii(p1,p2); *zi = subii(p3,p4);
+}
+
+static GEN
+Zi_rem(GEN x, GEN y)
+{
+  GEN xr = real_i(x), xi = imag_i(x);
+  GEN yr = real_i(y), yi = imag_i(y);
+  GEN n = addii(sqri(yr), sqri(yi));
+  GEN ur, ui, zr, zi;
+  Zi_mul3(xr, xi, yr, negi(yi), &ur, &ui);
+  Zi_mul3(yr, yi, diviiround(ur, n), diviiround(ui, n), &zr, &zi);
+  return mkcomplex(subii(xr,zr), subii(xi,zi));
+}
+
+static GEN
+Qi_gcd(GEN x, GEN y)
+{
+  pari_sp av = avma, btop;
   GEN dx, dy;
-  dx = denom_i(x); x = gmul(x, dx);
-  dy = denom_i(y); y = gmul(y, dy);
+  x = Q_remove_denom(x, &dx);
+  y = Q_remove_denom(y, &dy);
+  btop = avma;
   while (!gequal0(y))
   {
-    GEN z = gsub(x, gmul(ground(gdiv(x,y)), y));
+    GEN z = Zi_rem(x,y);
     x = y; y = z;
+    if (gc_needed(btop,1)) {
+      if(DEBUGMEM>1) pari_warn(warnmem,"Qi_gcd");
+      gerepileall(btop,2, &x,&y);
+    }
   }
-  x = gauss_normal(x);
+  x = Qi_normal(x);
   if (typ(x) == t_COMPLEX)
   {
     if      (gequal0(gel(x,2))) x = gel(x,1);
     else if (gequal0(gel(x,1))) x = gel(x,2);
   }
-  return gerepileupto(av, gdiv(x, lcmii(dx, dy)));
+  if (!dx && !dy) return gerepilecopy(av, x);
+  return gerepileupto(av, gdiv(x, dx? (dy? lcmii(dx, dy): dx): dy));
 }
 
 static int
@@ -1386,7 +1469,7 @@ c_zero_gcd(GEN c)
   if (tx == t_REAL || ty == t_REAL) return gen_1;
   if (tx == t_PADIC || tx == t_INTMOD
    || ty == t_PADIC || ty == t_INTMOD) return ggcd(x, y);
-  return gauss_gcd(c, gen_0);
+  return Qi_gcd(c, gen_0);
 }
 
 /* gcd(x, 0) */
@@ -1549,7 +1632,7 @@ ggcd(GEN x, GEN y)
         return FF_equal0(x) && FF_equal0(y)? FF_zero(y): FF_1(y);
 
       case t_COMPLEX:
-        if (c_is_rational(x) && c_is_rational(y)) return gauss_gcd(x,y);
+        if (c_is_rational(x) && c_is_rational(y)) return Qi_gcd(x,y);
         return triv_cont_gcd(y,x);
 
       case t_PADIC:
@@ -1593,7 +1676,7 @@ ggcd(GEN x, GEN y)
             return gcdiq(x,y);
 
           case t_COMPLEX:
-            if (c_is_rational(y)) return gauss_gcd(x,y);
+            if (c_is_rational(y)) return Qi_gcd(x,y);
             return triv_cont_gcd(y,x);
 
           case t_FFELT:
@@ -1647,7 +1730,7 @@ ggcd(GEN x, GEN y)
         switch(ty)
         {
           case t_COMPLEX:
-            if (c_is_rational(y)) return gauss_gcd(x,y);
+            if (c_is_rational(y)) return Qi_gcd(x,y);
           case t_QUAD:
             return triv_cont_gcd(y,x);
           case t_FFELT:
@@ -1753,7 +1836,9 @@ ggcd(GEN x, GEN y)
         case t_SER:
           z = ggcd(content(x), content(y));
           return monomialcopy(z, minss(valser(y),gval(x,vx)), vx);
-        case t_RFRAC: return cont_gcd_rfrac(y, x);
+        case t_RFRAC:
+          av = avma; z = gred_rfrac_simple(ggcd(gel(y,1), x), gel(y,2));
+          return gerepileupto(av, z);
       }
       break;
 
@@ -1885,7 +1970,12 @@ ghalfgcd(GEN x, GEN y)
 {
   long tx = typ(x), ty = typ(y);
   if (tx==t_INT && ty==t_INT) return halfgcdii(x, y);
-  if (tx==t_POL && ty==t_POL && varn(x)==varn(y)) return RgX_halfgcd(x, y);
+  if (tx==t_POL && ty==t_POL && varn(x)==varn(y))
+  {
+    pari_sp av = avma;
+    GEN a, b, M = RgX_halfgcd_all(x, y, &a, &b);
+    return gerepilecopy(av, mkvec2(M, mkcol2(a,b)));
+  }
   pari_err_OP("halfgcd", x, y);
   return NULL; /* LCOV_EXCL_LINE */
 }
@@ -2748,11 +2838,11 @@ RgX_extgcd(GEN x, GEN y, GEN *U, GEN *V)
 }
 
 static GEN
-RgX_halfgcd_i(GEN a, GEN b)
+RgX_halfgcd_all_i(GEN a, GEN b, GEN *pa, GEN *pb)
 {
   pari_sp av=avma;
   long m = degpol(a), va = varn(a);
-  GEN u,u1,v,v1;
+  GEN R, u,u1,v,v1;
   u1 = v = pol_0(va);
   u = v1 = pol_1(va);
   if (degpol(a)<degpol(b))
@@ -2777,87 +2867,73 @@ RgX_halfgcd_i(GEN a, GEN b)
       gerepileall(av,6, &a,&b,&u1,&v1,&u,&v);
     }
   }
-  return gerepilecopy(av, mkvec2(mkmat22(u,u1,v,v1), mkcol2(a, b)));
+  if (pa) *pa = a;
+  if (pb) *pb = b;
+  R = mkmat22(u,u1,v,v1);
+  return !pa && pb ? gc_all(av, 2, &R, pb): gc_all(av, 1+!!pa+!!pb, &R, pa, pb);
 }
 
 static GEN
-RgX_halfgcd_FFX(GEN x, GEN y, GEN fa)
+RgX_halfgcd_all_FpX(GEN x, GEN y, GEN p, GEN *a, GEN *b)
 {
   pari_sp av = avma;
-  GEN M = FFX_halfgcd(x, y, fa);
-  GEN a = FFX_add(FFX_mul(gcoeff(M,1,1), x, fa),
-                  FFX_mul(gcoeff(M,1,2), y, fa), fa);
-  GEN b = FFX_add(FFX_mul(gcoeff(M,2,1), x, fa),
-                  FFX_mul(gcoeff(M,2,2), y, fa), fa);
-  return gerepilecopy(av, mkvec2(M, mkcol2(a, b)));
-}
-
-static GEN
-RgX_halfgcd_FpX(GEN x, GEN y, GEN p)
-{
-  pari_sp av = avma;
-  GEN M, V, a, b;
+  GEN M;
   if (lgefint(p) == 3)
   {
-    ulong pp = uel(p, 2), pi = SMALL_ULONG(pp)? 0: get_Fl_red(pp);
+    ulong pp = uel(p, 2);
     GEN xp = RgX_to_Flx(x, pp), yp = RgX_to_Flx(y, pp);
-    M = Flx_halfgcd_pre(xp, yp, pp, pi);
-    a = Flx_add(Flx_mul_pre(gcoeff(M,1,1), xp, pp, pi),
-                Flx_mul_pre(gcoeff(M,1,2), yp, pp, pi), pp);
-    b = Flx_add(Flx_mul_pre(gcoeff(M,2,1), xp, pp, pi),
-                Flx_mul_pre(gcoeff(M,2,2), yp, pp, pi), pp);
-    M = FlxM_to_ZXM(M); a = Flx_to_ZX(a); b = Flx_to_ZX(b);
+    M = Flx_halfgcd_all(xp, yp, pp, a, b);
+    M = FlxM_to_ZXM(M); *a = Flx_to_ZX(*a); *b = Flx_to_ZX(*b);
   }
   else
   {
     x = RgX_to_FpX(x, p); y = RgX_to_FpX(y, p);
-    M = FpX_halfgcd(x, y, p);
-    a = FpX_add(FpX_mul(gcoeff(M,1,1), x, p),
-                FpX_mul(gcoeff(M,1,2), y, p), p);
-    b = FpX_add(FpX_mul(gcoeff(M,2,1), x, p),
-                FpX_mul(gcoeff(M,2,2), y, p), p);
+    M = FpX_halfgcd_all(x, y, p, a, b);
   }
-  V = mkcol2(a, b);
-  return gerepilecopy(av, mkvec2(FpXM_to_mod(M, p), FpXC_to_mod(V, p)));
+  return !a && b ? gc_all(av, 2, &M, b): gc_all(av, 1+!!a+!!b, &M, a, b);
 }
 
 static GEN
-RgX_halfgcd_FpXQX(GEN x, GEN y, GEN pol, GEN p)
+RgX_halfgcd_all_FpXQX(GEN x, GEN y, GEN pol, GEN p, GEN *a, GEN *b)
 {
   pari_sp av = avma;
-  GEN M, V, a, b, T = RgX_to_FpX(pol, p);
+  GEN M, T = RgX_to_FpX(pol, p);
   if (signe(T)==0) pari_err_OP("halfgcd", x, y);
   x = RgX_to_FpXQX(x, T, p); y = RgX_to_FpXQX(y, T, p);
-  M = FpXQX_halfgcd(x, y, T, p);
-  a = FpXX_add(FpXQX_mul(gcoeff(M,1,1), x, T, p), FpXQX_mul(gcoeff(M,1,2), y, T, p), p);
-  b = FpXX_add(FpXQX_mul(gcoeff(M,2,1), x, T, p), FpXQX_mul(gcoeff(M,2,2), y, T, p), p);
-  V = mkcol2(a, b);
-  return gerepilecopy(av, mkvec2(FqXM_to_mod(M, T, p), FqXC_to_mod(V, T, p)));
+  M = FpXQX_halfgcd_all(x, y, T, p, a, b);
+  if (a) *a = FqX_to_mod(*a, T, p);
+  if (b) *b = FqX_to_mod(*b, T, p);
+  M = FqXM_to_mod(M, T, p);
+  return !a && b ? gc_all(av, 2, &M, b): gc_all(av, 1+!!a+!!b, &M, a, b);
 }
 
 static GEN
-RgX_halfgcd_fast(GEN x, GEN y)
+RgX_halfgcd_all_fast(GEN x, GEN y, GEN *a, GEN *b)
 {
   GEN p, pol;
   long pa;
   long t = RgX_type2(x,y, &p,&pol,&pa);
   switch(t)
   {
-    case t_FFELT:  return RgX_halfgcd_FFX(x, y, pol);
-    case t_INTMOD: return RgX_halfgcd_FpX(x, y, p);
+    case t_FFELT:  return FFX_halfgcd_all(x, y, pol, a, b);
+    case t_INTMOD: return RgX_halfgcd_all_FpX(x, y, p, a, b);
     case code(t_POLMOD, t_INTMOD):
-                   return RgX_halfgcd_FpXQX(x, y, pol, p);
+                   return RgX_halfgcd_all_FpXQX(x, y, pol, p, a, b);
     default:       return NULL;
   }
 }
 
 GEN
-RgX_halfgcd(GEN a, GEN b)
+RgX_halfgcd_all(GEN x, GEN y, GEN *a, GEN *b)
 {
-  GEN z = RgX_halfgcd_fast(a,b);
+  GEN z = RgX_halfgcd_all_fast(x, y, a, b);
   if (z) return z;
-  return RgX_halfgcd_i(a, b);
+  return RgX_halfgcd_all_i(x, y, a, b);
 }
+
+GEN
+RgX_halfgcd(GEN x, GEN y)
+{ return  RgX_halfgcd_all(x, y, NULL, NULL); }
 
 int
 RgXQ_ratlift(GEN x, GEN T, long amax, long bmax, GEN *P, GEN *Q)
@@ -3258,10 +3334,35 @@ polresultant0(GEN x, GEN y, long v, long flag)
   if (v >= 0) (void)delete_var();
   return gerepileupto(av,x);
 }
+
+static GEN
+RgX_extresultant_FpX(GEN x, GEN y, GEN p, GEN *u, GEN *v)
+{
+  pari_sp av = avma;
+  GEN r = FpX_extresultant(RgX_to_FpX(x, p), RgX_to_FpX(y, p), p, u, v);
+  if (signe(r) == 0) { *u = gen_0; *v = gen_0; return gc_const(av, gen_0); }
+  if (u) *u = FpX_to_mod(*u, p);
+  if (v) *v = FpX_to_mod(*v, p);
+  return gc_gcdext(av, Fp_to_mod(r, p), u, v);
+}
+
+static GEN
+RgX_extresultant_fast(GEN x, GEN y, GEN *U, GEN *V)
+{
+  GEN p, pol;
+  long pa;
+  long t = RgX_type2(x, y, &p,&pol,&pa);
+  switch(t)
+  {
+    case t_INTMOD: return RgX_extresultant_FpX(x, y, p, U, V);
+    default:       return NULL;
+  }
+}
+
 GEN
 polresultantext0(GEN x, GEN y, long v)
 {
-  GEN R, U, V;
+  GEN R = NULL, U, V;
   pari_sp av = avma;
 
   if (v >= 0)
@@ -3270,7 +3371,10 @@ polresultantext0(GEN x, GEN y, long v)
     x = fix_pol(x,v, v0);
     y = fix_pol(y,v, v0);
   }
-  R = subresext_i(x,y, &U,&V);
+  if (typ(x)==t_POL && typ(y)==t_POL)
+    R = RgX_extresultant_fast(x, y, &U, &V);
+  if (!R)
+    R = subresext_i(x,y, &U,&V);
   if (v >= 0)
   {
     (void)delete_var();
@@ -3288,25 +3392,47 @@ polresultantext(GEN x, GEN y) { return polresultantext0(x,y,-1); }
 /*                                                                 */
 /*******************************************************************/
 
+static GEN
+RgXQ_charpoly_FpXQ(GEN x, GEN T, GEN p, long v)
+{
+  pari_sp av = avma;
+  GEN r;
+  if (lgefint(p)==3)
+  {
+    ulong pp = p[2];
+    r = Flx_to_ZX(Flxq_charpoly(RgX_to_Flx(x, pp), RgX_to_Flx(T, pp), pp));
+  }
+  else
+    r = FpXQ_charpoly(RgX_to_FpX(x, p), RgX_to_FpX(T, p), p);
+  r = FpX_to_mod(r, p); setvarn(r, v);
+  return gerepileupto(av, r);
+}
+
+static GEN
+RgXQ_charpoly_fast(GEN x, GEN T, long v)
+{
+  GEN p, pol;
+  long pa, t = RgX_type2(x,T, &p,&pol,&pa);
+  switch(t)
+  {
+    case t_INT:    return ZXQ_charpoly(x, T, v);
+    case t_FRAC:   return QXQ_charpoly(x, T, v);
+    case t_INTMOD: return RgXQ_charpoly_FpXQ(x, T, p, v);
+    default:       return NULL;
+  }
+}
+
 /* (v - x)^d */
 static GEN
 caract_const(pari_sp av, GEN x, long v, long d)
 { return gerepileupto(av, gpowgs(deg1pol_shallow(gen_1, gneg_i(x), v), d)); }
 
-/* return caract(Mod(x,T)) in variable v */
 GEN
-RgXQ_charpoly(GEN x, GEN T, long v)
+RgXQ_charpoly_i(GEN x, GEN T, long v)
 {
   pari_sp av = avma;
-  long d = degpol(T), dx, vx, vp, v0;
+  long d = degpol(T), dx = degpol(x), v0;
   GEN ch, L;
-
-  if (typ(x) != t_POL) return caract_const(av, x, v, d);
-  vx = varn(x);
-  vp = varn(T);
-  if (varncmp(vx, vp) > 0) return caract_const(av, x, v, d);
-  if (varncmp(vx, vp) < 0) pari_err_PRIORITY("RgXQ_charpoly", x, "<", vp);
-  dx = degpol(x);
   if (dx >= degpol(T)) { x = RgX_rem(x, T); dx = degpol(x); }
   if (dx <= 0) return dx? pol_xn(d, v): caract_const(av, gel(x,2), v, d);
 
@@ -3323,6 +3449,15 @@ RgXQ_charpoly(GEN x, GEN T, long v)
   L = leading_coeff(ch);
   if (!gequal1(L)) ch = RgX_Rg_div(ch, L);
   return gerepileupto(av, ch);
+}
+
+/* return caract(Mod(x,T)) in variable v */
+GEN
+RgXQ_charpoly(GEN x, GEN T, long v)
+{
+  GEN ch = RgXQ_charpoly_fast(x, T, v);
+  if (ch) return ch;
+  return RgXQ_charpoly_i(x, T, v);
 }
 
 /* characteristic polynomial (in v) of x over nf, where x is an element of the

@@ -1,4 +1,3 @@
-default(realprecision,38);
 f(t)=4*besselk(0,2*Pi*t);
 G = gammamellininvinit([0,0]);
 g(t)=gammamellininv(G,t);
@@ -57,7 +56,7 @@ f(z) = exponent(a(z) - gammamellininv(G,z));
 f(I)
 f(2+I)
 
-chk(f)= my(a = f()); localbitprec(getlocalbitprec()+32); exponent(a - f());
+chk(f)= my(a = f()); localbitprec(getlocalbitprec()+64); exponent(a - f());
 chk(()->gammamellininv([0,10^-38],3/10))
 chk(()->gammamellininv([0,1+10^-38],3/10))
 chk(()->gammamellininv([1/2,1/2+10^-38],3/10))
@@ -72,6 +71,11 @@ gammamellininv(1,1)
 gammamellininv(gammamellininvinit(1),1)
 
 localprec(100); gammamellininvinit([1/3*I,-1/3*I]); \\#2283
+
+localbitprec(220); gammamellininvinit(concat(vector(5,i,[0,1])));
+gammamellininvinit(vector(9,i,1));
+
+localbitprec(180);gammamellininvinit([-2,-2,-1,-1,0,0,1]); \\#2502
 
 \\ERRORS
 gammamellininvasymp([])

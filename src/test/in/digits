@@ -19,12 +19,10 @@ sumdigits(0)
 sumdigits(129)
 sumdigits(123456789123456789123456789)
 sumdigits(100000!)
-default(realprecision,38);
 binary(0.)
 binary(0.005)
 binary(1.1)
 binary([0,1])
-binary(I)
 vector(10, i, sumdigits(123456789, i+1))
 digits(2^128+3, 2^64)
 digits(999999999999999,4294967295)
@@ -32,11 +30,30 @@ sumdigits(2^128+3, 2^64)
 sumdigits(-3,3)
 sumdigits(-3,10)
 sumdigits(-3,2)
+digits(5,-2)
+sumdigits(5,-2)
+digits(-5,-2)
+sumdigits(-5,-2)
 
 digits(O(2^4))
 digits(O(3^4))
 digits(1+O(3^4))
 digits(1234+O(3^4))
+
+test(B)=
+{
+  for(n=-1000,1000,
+    my(D=digits(n,B));
+    if((#D && (vecmax(D)>=abs(B) || vecmin(D)<0)) || fromdigits(D,B)!=if(B<0,n,abs(n)), error("digits:",[n,B,D])));
+}
+test(2);
+test(3);
+test(4);
+test(7);
+test(-2);
+test(-3);
+test(-4);
+test(-7);
 
 0x12345
 0x1234567890ABCDEF987654321
@@ -48,4 +65,7 @@ x->x+0x1234
 x->x+0b1011
 
 \\ Errors
+binary(I)
 digits(2+O(3),2)
+digits(10,-1)
+digits(10,1)

@@ -673,7 +673,7 @@ gprec(GEN x, long d)
   return gerepilecopy(av, gprec_w(x, ndec2prec(d)));
 }
 
-/* not GC-safe; precision given in word length (including codewords) */
+/* not GC-safe */
 GEN
 gprec_w(GEN x, long pr)
 {
@@ -685,8 +685,7 @@ gprec_w(GEN x, long pr)
     case t_REAL:
       if (signe(x)) return realprec(x) != pr? rtor(x,pr): x;
       i = -prec2nbits(pr);
-      if (i < expo(x)) return real_0_bit(i);
-      y = cgetr(2); y[1] = x[1]; return y;
+      return real_0_bit(minss(i,expo(x)));
     case t_COMPLEX:
       y = cgetg(3, t_COMPLEX);
       gel(y,1) = gprec_w(gel(x,1),pr);
@@ -702,7 +701,7 @@ gprec_w(GEN x, long pr)
   }
   return y;
 }
-/* not GC-safe; precision given in word length (including codewords) */
+/* not GC-safe */
 GEN
 gprec_wensure(GEN x, long pr)
 {
@@ -714,8 +713,7 @@ gprec_wensure(GEN x, long pr)
     case t_REAL:
       if (signe(x)) return realprec(x) < pr? rtor(x,pr): x;
       i = -prec2nbits(pr);
-      if (i < expo(x)) return real_0_bit(i);
-      y = cgetr(2); y[1] = x[1]; return y;
+      return real_0_bit(minss(i,expo(x)));
     case t_COMPLEX:
       y = cgetg(3, t_COMPLEX);
       gel(y,1) = gprec_wensure(gel(x,1),pr);
@@ -732,8 +730,7 @@ gprec_wensure(GEN x, long pr)
   return y;
 }
 
-/* not GC-safe; precision given in word length (including codewords),
- * truncate mantissa to precision 'pr' but never increase it */
+/* not GC-safe; truncate mantissa to precision 'pr' but never increase it */
 GEN
 gprec_wtrunc(GEN x, long pr)
 {
@@ -2105,6 +2102,13 @@ merge_factor(GEN fx, GEN fy, void *data, int (*cmp)(void *,GEN,GEN))
   setlg(M, m);
   setlg(E, m); return mkmat2(M, E);
 }
+
+GEN
+ZM_merge_factor(GEN A, GEN B)
+{
+  return merge_factor(A, B, (void*)&cmpii, cmp_nodata);
+}
+
 /* merge two sorted vectors, removing duplicates. Shallow */
 GEN
 merge_sort_uniq(GEN x, GEN y, void *data, int (*cmp)(void *,GEN,GEN))

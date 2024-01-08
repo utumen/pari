@@ -122,12 +122,12 @@ pgener_Fp_local(GEN p, GEN L0)
     if (p[2] == 2) return gen_1;
     if (L0) L0 = ZV_to_nv(L0);
     z = pgener_Fl_local(uel(p,2), L0);
-    set_avma(av0); return utoipos(z);
+    return gc_utoipos(av0, z);
   }
   p_1 = subiu(p,1); L = is_gener_expo(p, L0);
   x = utoipos(2);
   for (;; x[2]++) { if (is_gener_Fp(x, p, p_1, L)) break; }
-  set_avma(av0); return utoipos(uel(x,2));
+  return gc_utoipos(av0, uel(x,2));
 }
 
 GEN
@@ -168,7 +168,7 @@ pgener_Zp(GEN p)
     GEN x = utoipos(2);
     for (;; x[2]++)
       if (is_gener_Fp(x,p,p_1,L) && !equali1(Fp_pow(x,p_1,p2))) break;
-    set_avma(av); return utoipos(uel(x,2));
+    return gc_utoipos(av, uel(x,2));
   }
 }
 
@@ -535,7 +535,7 @@ kroui(ulong x, GEN y)
     if (odd(r) && ome(x)) s = -s;
     y = shifti(y,-r);
   }
-  return gc_long(av,  krouodd(x, y, s));
+  return gc_long(av, krouodd(x, y, s));
 }
 
 long
@@ -744,6 +744,15 @@ Fl_2gener_pre(ulong p, ulong pi)
   long e = vals(p1);
   if (e == 1) return p1;
   return Fl_powu_pre(nonsquare1_Fl(p), p1 >> e, p, pi);
+}
+
+ulong
+Fl_2gener_pre_i(ulong  ns, ulong p, ulong pi)
+{
+  ulong p1 = p-1;
+  long e = vals(p1);
+  if (e == 1) return p1;
+  return Fl_powu_pre(ns, p1 >> e, p, pi);
 }
 
 static ulong
@@ -1014,7 +1023,7 @@ static GEN
 sqrt_Cipolla(GEN a, GEN p)
 {
   pari_sp av;
-  GEN u, v, n, y, pov2;
+  GEN u, n, y, pov2;
   ulong t;
 
   if (kronecker(a, p) < 0) return NULL;
@@ -1037,104 +1046,194 @@ sqrt_Cipolla(GEN a, GEN p)
    *   sqrt(a) = (u+vt)t - v*a
    *   0       = (u+vt)
    * Thus a square root is v*a */
-
-  v = Fp_mul(gel(y, 2), a, p);
-  if (cmpii(v,pov2) > 0) v = subii(p,v);
-  return v;
+  return Fp_mul(gel(y,2), a, p);
 }
 
-/* Return NULL if p is found to be composite */
+/* Return NULL if p is found to be composite.
+ * p odd, q = (p-1)/2^oo is odd */
 static GEN
-Fp_2gener_all(long e, GEN p)
+Fp_2gener_all(GEN q, GEN p)
 {
-  GEN y, m;
   long k;
-  GEN q = shifti(subiu(p,1), -e); /* q = (p-1)/2^oo is odd */
-  if (e==0 && !equaliu(p,2)) return NULL;
-  for (k=2; ; k++)
+  for (k = 2;; k++)
   {
-    long i = krosi(k, p);
-    if (i >= 0)
-    {
-      if (i) continue;
-      return NULL;
-    }
-    y = m = Fp_pow(utoi(k), q, p);
-    for (i=1; i<e; i++)
-      if (equali1(m = Fp_sqr(m, p))) break;
-    if (i == e) break; /* success */
+    long i = kroui(k, p);
+    if (i < 0) return Fp_pow(utoipos(k), q, p);
+    if (i == 0) return NULL;
   }
-  return y;
 }
 
 /* Return NULL if p is found to be composite */
 GEN
 Fp_2gener(GEN p)
-{ return Fp_2gener_all(vali(subis(p,1)),p); }
-
-/* smallest square root */
-static GEN
-choose_sqrt(GEN v, GEN p)
 {
-  pari_sp av = avma;
-  GEN q = subii(p,v);
-  if (cmpii(v,q) > 0) v = q; else set_avma(av);
-  return v;
+  GEN q = subiu(p, 1);
+  long e = Z_lvalrem(q, 2, &q);
+  if (e == 0 && !equaliu(p,2)) return NULL;
+  return Fp_2gener_all(q, p);
 }
-/* Tonelli-Shanks. Assume p is prime and return NULL if (a,p) = -1. */
+
 GEN
-Fp_sqrt_i(GEN a, GEN y, GEN p)
+Fp_2gener_i(GEN ns, GEN p)
+{
+  GEN q = subiu(p,1);
+  long e = vali(q);
+  if (e == 1) return q;
+  return Fp_pow(ns, shifti(q,-e), p);
+}
+
+static GEN
+nonsquare_Fp(GEN p)
+{
+  forprime_t T;
+  ulong a;
+  if (mod4(p)==3) return gen_m1;
+  if (mod8(p)==5) return gen_2;
+  u_forprime_init(&T, 3, ULONG_MAX);
+  while((a = u_forprime_next(&T)))
+    if (kroui(a,p) < 0) return utoi(a);
+  pari_err_PRIME("Fp_sqrt [modulus]",p);
+  return NULL; /* LCOV_EXCL_LINE */
+}
+
+static GEN
+Fp_rootsof1(ulong l, GEN p)
+{
+  GEN z, pl = diviuexact(subis(p,1),l);
+  ulong a;
+  forprime_t T;
+  u_forprime_init(&T, 3, ULONG_MAX);
+  while((a = u_forprime_next(&T)))
+  {
+    z = Fp_pow(utoi(a), pl, p);
+    if (!equali1(z)) return z;
+  }
+  pari_err_PRIME("Fp_sqrt [modulus]",p);
+  return NULL; /* LCOV_EXCL_LINE */
+}
+
+static GEN
+Fp_gausssum(long D, GEN p)
+{
+  long i, l = labs(D);
+  GEN z = Fp_rootsof1(l, p);
+  GEN s = z, x = z;
+  for(i = 2; i < l; i++)
+  {
+    long k = kross(i,l);
+    x = mulii(x, z);
+    if (k==1) s = addii(s, x);
+    else if (k==-1) s = subii(s, x);
+  }
+  return s;
+}
+
+static GEN
+Fp_sqrts(long a, GEN p)
+{
+  long v = vals(a)>>1;
+  GEN r = gen_0;
+  a >>= v << 1;
+  switch(a)
+  {
+    case 1:
+      r = gen_1;
+      break;
+    case -1:
+      if (mod4(p)==1)
+        r = Fp_pow(nonsquare_Fp(p), shifti(p,-2),p);
+      else
+        r = NULL;
+      break;
+    case 2:
+      if (mod8(p)==1)
+      {
+        GEN z = Fp_pow(nonsquare_Fp(p), shifti(p,-3),p);
+        r = Fp_mul(z,Fp_sub(gen_1,Fp_sqr(z,p),p),p);
+      } else if (mod8(p)==7)
+        r = Fp_pow(gen_2, shifti(addiu(p,1),-2),p);
+      else
+        return NULL;
+      break;
+    case -2:
+      if (mod8(p)==1)
+      {
+        GEN z = Fp_pow(nonsquare_Fp(p), shifti(p,-3),p);
+        r = Fp_mul(z,Fp_add(gen_1,Fp_sqr(z,p),p),p);
+      } else if (mod8(p)==3)
+        r = Fp_pow(gen_m2, shifti(addiu(p,1),-2),p);
+      else
+        return NULL;
+      break;
+    case -3:
+      if (umodiu(p,3)==1)
+      {
+        GEN z = Fp_rootsof1(3, p);
+        r = Fp_sub(z,Fp_sqr(z,p),p);
+      }
+      else
+        return NULL;
+      break;
+    case 5: case 13: case 17: case 21: case 29: case 33:
+    case -7: case -11: case -15: case -19: case -23:
+      if (umodiu(p,labs(a))==1)
+        r = Fp_gausssum(a,p);
+      else
+        return gen_0;
+      break;
+    default:
+      return gen_0;
+  }
+  return remii(shifti(r, v), p);
+}
+
+static GEN
+Fp_sqrt_ii(GEN a, GEN y, GEN p)
 {
   pari_sp av = avma;
-  long i, k, e;
-  GEN p1, q, v, w;
+  GEN  q, v, w, p1 = subiu(p,1);
+  long i, k, e = vali(p1), as;
 
-  if (lgefint(p) == 3)
+  /* direct formulas more efficient */
+  if (e == 0) pari_err_PRIME("Fp_sqrt [modulus]",p); /* p != 2 */
+  if (e == 1)
   {
-    ulong pp = uel(p,2), u = umodiu(a, pp);
-    if (!u) return gen_0;
-    u = Fl_sqrt(u, pp);
-    return (u == ~0UL)? NULL: utoipos(u);
-  }
-
-  a = modii(a, p); if (!signe(a)) return gc_const(av, gen_0);
-  p1 = subiu(p,1); e = vali(p1);
-  if (e <= 2)
-  { /* direct formulas more efficient */
-    pari_sp av2;
-    if (e == 0) pari_err_PRIME("Fp_sqrt [modulus]",p); /* p != 2 */
-    if (e == 1)
-    {
-      q = addiu(shifti(p1,-2),1); /* (p+1) / 4 */
-      v = Fp_pow(a, q, p);
-    }
-    else
-    { /* Atkin's formula */
-      GEN i, a2 = shifti(a,1);
-      if (cmpii(a2,p) >= 0) a2 = subii(a2,p);
-      q = shifti(p1, -3); /* (p-5)/8 */
-      v = Fp_pow(a2, q, p);
-      i = Fp_mul(a2, Fp_sqr(v,p), p); /* i^2 = -1 */
-      v = Fp_mul(a, Fp_mul(v, subiu(i,1), p), p);
-    }
-    av2 = avma;
+    q = addiu(shifti(p1,-2),1); /* (p+1) / 4 */
+    v = Fp_pow(a, q, p);
     /* must check equality in case (a/p) = -1 or p not prime */
-    e = equalii(Fp_sqr(v,p), a); set_avma(av2);
-    return e? gerepileuptoint(av,choose_sqrt(v,p)): NULL;
+    av = avma; e = equalii(Fp_sqr(v,p), a); set_avma(av);
+    return e? v: NULL;
+  }
+  as = itos_or_0(a);
+  if (!as) as = itos_or_0(subii(a,p));
+  if (as)
+  {
+    GEN res = Fp_sqrts(as, p);
+    if (!res) return gc_NULL(av);
+    if (signe(res)) return gerepileupto(av, res);
+  }
+  if (e == 2)
+  { /* Atkin's formula */
+    GEN I, a2 = shifti(a,1);
+    if (cmpii(a2,p) >= 0) a2 = subii(a2,p);
+    q = shifti(p1, -3); /* (p-5)/8 */
+    v = Fp_pow(a2, q, p);
+    I = Fp_mul(a2, Fp_sqr(v,p), p); /* I^2 = -1 */
+    v = Fp_mul(a, Fp_mul(v, subiu(I,1), p), p);
+    /* must check equality in case (a/p) = -1 or p not prime */
+    av = avma; e = equalii(Fp_sqr(v,p), a); set_avma(av);
+    return e? v: NULL;
   }
   /* On average, Cipolla is better than Tonelli/Shanks if and only if
    * e(e-1) > 8*log2(n)+20, see LNCS 2286 pp 430 [GTL] */
-  if (e*(e-1) > 20 + 8 * expi(p))
-  {
-    v = sqrt_Cipolla(a,p); if (!v) return gc_NULL(av);
-    return gerepileuptoint(av,v);
-  }
+  if (e*(e-1) > 20 + 8 * expi(p)) return sqrt_Cipolla(a,p);
+  /* Tonelli-Shanks */
+  av = avma; q = shifti(p1,-e); /* q = (p-1)/2^oo is odd */
   if (!y)
   {
-    y = Fp_2gener_all(e, p);
+    y = Fp_2gener_all(q, p);
     if (!y) pari_err_PRIME("Fp_sqrt [modulus]",p);
   }
-  q = shifti(p1,-e); /* q = (p-1)/2^oo is odd */
   p1 = Fp_pow(a, shifti(q,-1), p); /* a ^ (q-1)/2 */
   v = Fp_mul(a, p1, p);
   w = Fp_mul(v, p1, p);
@@ -1143,7 +1242,7 @@ Fp_sqrt_i(GEN a, GEN y, GEN p)
        a square --> w even power of y, hence w^(2^(e-1)) = 1 */
     p1 = Fp_sqr(w,p);
     for (k=1; !equali1(p1) && k < e; k++) p1 = Fp_sqr(p1,p);
-    if (k == e) return gc_NULL(av); /* p composite or (a/p) != 1 */
+    if (k == e) return NULL; /* p composite or (a/p) != 1 */
     /* w ^ (2^k) = 1 --> w = y ^ (u * 2^(e-k)), u odd */
     p1 = y;
     for (i=1; i < e-k; i++) p1 = Fp_sqr(p1,p);
@@ -1156,12 +1255,33 @@ Fp_sqrt_i(GEN a, GEN y, GEN p)
       gerepileall(av,3, &y,&w,&v);
     }
   }
-  return gerepileuptoint(av, choose_sqrt(v,p));
+  return v;
 }
 
+/* Assume p is prime and return NULL if (a,p) = -1; y = NULL or generator
+ * of Fp^* 2-Sylow */
 GEN
-Fp_sqrt(GEN a, GEN p)
-{ return Fp_sqrt_i(a, NULL, p); }
+Fp_sqrt_i(GEN a, GEN y, GEN p)
+{
+  pari_sp av = avma, av2;
+  GEN q;
+
+  if (lgefint(p) == 3)
+  {
+    ulong pp = uel(p,2), u = umodiu(a, pp);
+    if (!u) return gen_0;
+    u = Fl_sqrt(u, pp);
+    return (u == ~0UL)? NULL: utoipos(u);
+  }
+  a = modii(a, p); if (!signe(a)) return gen_0;
+  a = Fp_sqrt_ii(a, y, p); if (!a) return gc_NULL(av);
+  /* smallest square root */
+  av2 = avma; q = subii(p, a);
+  if (cmpii(a, q) > 0) a = q; else set_avma(av2);
+  return gerepileuptoint(av, a);
+}
+GEN
+Fp_sqrt(GEN a, GEN p) { return Fp_sqrt_i(a, NULL, p); }
 
 /*********************************************************************/
 /**                        GCD & BEZOUT                             **/
@@ -1289,10 +1409,13 @@ chinese(GEN x, GEN y)
       if (lx < ly) { swap(x,y); lswap(lx,ly); }
       z = cgetg(lx, t_POL); z[1] = x[1];
       for (i=2; i<ly; i++) gel(z,i) = chinese(gel(x,i),gel(y,i));
-      for (   ; i<lx; i++) gel(z,i) = gcopy(gel(x,i));
+      if (i < lx)
+      {
+        GEN _0 = Rg_get_0(y);
+        for (   ; i<lx; i++) gel(z,i) = chinese(gel(x,i),_0);
+      }
       return z;
     }
-
     case t_VEC: case t_COL: case t_MAT:
     {
       long i, lx;
@@ -2108,14 +2231,6 @@ Fl_powers(ulong x, long n, ulong p)
 /**********************************************************************
  **                    Powering  over (Z/NZ)^*, large N              **
  **********************************************************************/
-
-static GEN
-Fp_dblsqr(GEN x, GEN N)
-{
-  GEN z = shifti(Fp_sqr(x, N), 1);
-  return cmpii(z, N) >= 0? subii(z, N): z;
-}
-
 typedef struct muldata {
   GEN (*sqr)(void * E, GEN x);
   GEN (*mul)(void * E, GEN x, GEN y);
@@ -2199,7 +2314,7 @@ _mul_remii(void* N, GEN x, GEN y)
 
 static GEN
 _mul2_remii(void* N, GEN x)
-{ return Fp_dblsqr(x, (GEN) N); }
+{ return Fp_double(_sqr_remii(N, x), (GEN)N); }
 
 struct redbarrett
 {
@@ -2225,7 +2340,7 @@ static GEN
 _mul2_remiibar(void *E, GEN x)
 {
   struct redbarrett * D = (struct redbarrett *) E;
-  return Fp_dblsqr(x, D->N);
+  return Fp_double(_sqr_remiibar(E, x), D->N);
 }
 
 static long
@@ -3068,7 +3183,7 @@ znlog(GEN h, GEN g, GEN o)
         if (k % v) return cgetg(1,t_VEC);
         k /= v;
         if (!gequal(h, gpowgs(g,k))) { set_avma(av); return cgetg(1,t_VEC); }
-        set_avma(av); return stoi(k);
+        return gc_stoi(av, k);
       }
       N = gel(g,3);
       g = Rg_to_Fp(g, N);
@@ -3211,6 +3326,23 @@ muls_interval(long a, long b)
   if (l == k) gel(x,lx++) = stoi(k);
   setlg(x, lx);
   return gerepileuptoint(av, ZV_prod(x));
+}
+
+GEN
+mpprimorial(long n)
+{
+  pari_sp av = avma;
+  if (n <= 12) switch(n)
+  {
+    case 0: case 1: return gen_1;
+    case 2: return gen_2;
+    case 3: case 4: return utoipos(6);
+    case 5: case 6: return utoipos(30);
+    case 7: case 8: case 9: case 10: return utoipos(210);
+    case 11: case 12: return utoipos(2310);
+    default: pari_err_DOMAIN("primorial", "argument","<",gen_0,stoi(n));
+  }
+  return gerepileuptoint(av, zv_prod_Z(primes_upto_zv(n)));
 }
 
 GEN
@@ -3699,7 +3831,7 @@ bestappr_real(GEN x, GEN k)
       break;
     }
     d = nbits2prec(expo(x) + 1);
-    if (d > lg(x)) { p1 = p0; q1 = q0; break; } /* original x was ~ 0 */
+    if (d > realprec(x)) { p1 = p0; q1 = q0; break; } /* original x was ~ 0 */
 
     a = truncr(x); /* truncr(x) will NOT raise e_PREC */
     p = addii(mulii(a,p0), p1); p1=p0; p0=p;

@@ -1409,9 +1409,9 @@ find_points_work(ratpoints_args *args,
    *         trailing coefficient is zero, |coeff. of x| = 1 */
   if (!(args->flags & RATPOINTS_NO_REVERSE))
   {
-    if (!odd(degree))
+    if (!odd(degree) && degree>0)
     {
-      if (signe(pel(c,0)) == 0)
+      if (signe(pel(c,0)) == 0 && signe(pel(c,1))!=0)
       { /* case 1 */
         long n;
         args->flags |= RATPOINTS_REVERSED;
@@ -1433,7 +1433,7 @@ find_points_work(ratpoints_args *args,
       {
         long n;
         args->flags |= RATPOINTS_REVERSED;
-        for (n = 1; n < degree>>1; n++) swap(pel(c,n),pel(c,degree+1-n));
+        for (n = 1; n <= degree>>1; n++) swap(pel(c,n),pel(c,degree+1-n));
       }
     }
   }
@@ -1795,15 +1795,14 @@ QX_hyperellratpoints(GEN P, GEN h, long flag, GEN *den)
 }
 
 static GEN
-QX_homogenous_evalpow(GEN P, GEN A, GEN B)
+ZX_homogenous_evalpow(GEN Q, GEN A, GEN B)
 {
   pari_sp av = avma;
-  GEN den, Q = Q_remove_denom(P, &den);
   long i, d = degpol(Q);
   GEN s = gel(Q, d+2);
   for (i = d-1; i >= 0; i--)
     s = addii(mulii(s, A), mulii(gel(B,d+1-i), gel(Q,i+2)));
-  return gerepileupto(av, den ? gdiv(s,den): s);
+  return d? gerepileupto(av, s): s;
 }
 
 static GEN
@@ -1833,7 +1832,7 @@ GEN
 hyperellratpoints(GEN PQ, GEN h, long flag)
 {
   pari_sp av = avma;
-  GEN P, Q, H, L, den;
+  GEN P, Q, H, L, den, denQ;
   long i, l, dy, dQ;
 
   if (flag<0 || flag>1) pari_err_FLAG("ellratpoints");
@@ -1855,13 +1854,14 @@ hyperellratpoints(GEN PQ, GEN h, long flag)
   H = RgX_add(RgX_muls(P,4), RgX_sqr(Q));
   dy = (degpol(H)+1)>>1; dQ = degpol(Q);
   L = QX_hyperellratpoints(H, h, flag|2L, &den);
+  Q = Q_remove_denom(Q, &denQ);
   l = lg(L);
   for (i = 1; i < l; i++)
   {
     GEN Li = gel(L,i), x = gel(Li,1), y = gel(Li,2), z = gel(Li,3);
-    GEN B = gpowers(z, dQ);
-    GEN Qx = gdiv(QX_homogenous_evalpow(Q, x, B), gel(B, dQ+1));
-    GEN zdy = powiu(z, dy);
+    GEN Qx, B = gpowers(z, dQ), zdy = powiu(z, dy), dQx = gel(B, dQ+1);
+    if (denQ) dQx = mulii(dQx, denQ);
+    Qx = gdiv(ZX_homogenous_evalpow(Q, x, B), dQx);
     if (den) zdy = mulii(zdy, den);
     gel(L,i) = mkvec2(gdiv(x,z), gmul2n(gsub(gdiv(y,zdy),Qx),-1));
   }
@@ -1879,7 +1879,7 @@ ellratpoints(GEN E, GEN h, long flag)
   if (!RgV_is_QV(vecslice(E,1,5))) pari_err_TYPE("ellratpoints",E);
   a1 = ell_get_a1(E);
   a3 = ell_get_a3(E);
-  L = QX_hyperellratpoints(ec_bmodel(E), h, flag|2L, &den);
+  L = QX_hyperellratpoints(ec_bmodel(E,0), h, flag|2L, &den);
   l = lg(L);
   for (i = 1; i < l; i++)
   {

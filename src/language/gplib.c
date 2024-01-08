@@ -338,6 +338,7 @@ slash_commands(void)
 \\t      : print the list of PARI types\n\
 \\u      : print the list of user-defined functions\n\
 \\um     : print the list of user-defined member functions\n\
+\\uv     : print the list of user-defined variables, excluding closures\n\
 \\v      : print current version of GP\n\
 \\w {nf} : write to a file\n\
 \\x {n}  : print complete inner structure of result\n\
@@ -355,8 +356,8 @@ a1-a6, b2-b8, c4-c6 : coeff. of the curve.         ell\n\
 area : area                                        ell\n\
 bid  : big ideal                     bid,                     bnr\n\
 bnf  : big number field                                   bnf,bnr\n\
-clgp : class group                   bid,                 bnf,bnr\n\
-cyc  : cyclic decomposition (SNF)    bid,     clgp,ell,   bnf,bnr\n\
+clgp : class group              quad,bid,                 bnf,bnr\n\
+cyc  : cyclic decomposition     quad,bid,     clgp,ell,   bnf,bnr\n\
 diff, codiff: different and codifferent                nf,bnf,bnr\n\
 disc : discriminant                                ell,nf,bnf,bnr,rnf\n\
 e, f : inertia/residue  degree           prid\n\
@@ -369,13 +370,14 @@ j    : j-invariant                                 ell\n");
   pari_puts("\
 mod  : modulus                       bid,                     bnr,    gal\n\
 nf   : number field                                    nf,bnf,bnr,rnf\n\
-no   : number of elements            bid,     clgp,ell,   bnf,bnr\n\
+no   : number of elements       quad,bid,     clgp,ell,   bnf,bnr\n\
+normfu:                         quad\n\
 omega, eta: [w1,w2] and [eta1, eta2]               ell\n\
 orders: relative orders of generators                                 gal\n\
 p    : rational prime                    prid,     ell,nf,bnf,bnr,rnf,gal\n\
 pol  : defining polynomial                             nf,bnf,bnr,    gal\n\
 polabs: defining polynomial over Q                                rnf\n\
-reg  : regulator                                          bnf\n\
+reg  : regulator                quad,                     bnf\n\
 roots: roots                                       ell,nf,bnf,bnr,    gal\n\
 sign,r1,r2 : signature                                 nf,bnf,bnr\n\
 t2   : t2 matrix                                       nf,bnf,bnr\n\
@@ -431,7 +433,7 @@ nl_read(char *s) { size_t l = strlen(s); return s[l-1] == '\n'; }
 
 /* query external help program for s. num < 0 [keyword] or chapter number */
 static void
-external_help(const char *s, int num)
+external_help(const char *s, long num)
 {
   long nbli = term_height()-3, li = 0;
   char buf[256], *str;
@@ -439,9 +441,7 @@ external_help(const char *s, int num)
   char *t, *help = GP_DATA->help;
   pariFILE *z;
   FILE *f;
-#ifdef __EMSCRIPTEN__
-  pari_emscripten_help(s);
-#endif
+  if (cb_pari_long_help) { cb_pari_long_help(s, num); return; }
 
   if (!has_ext_help()) pari_err(e_MISC,"no external help program");
   t = filter_quotes(s);
@@ -601,7 +601,7 @@ help(const char *s0, int flag)
     }
     if (!strncmp(s, "refcard-", 8)) t += 8;
     else if (!strncmp(s, "tutorial-", 9)) t += 9;
-    cut_trailing_garbage(t);
+    if (strncmp(s, "se:", 3)) cut_trailing_garbage(t);
   }
 
   if (long_help && (n = ok_external_help(&s))) { external_help(s,n); return; }
@@ -1740,6 +1740,8 @@ cmp_epname(void *E, GEN e, GEN f)
   (void)E;
   return strcmp(((entree*)e)->name, ((entree*)f)->name);
 }
+/* if fun is set print only closures, else only non-closures
+ * if member is set print only member functions, else only non-members */
 static void
 print_all_user_obj(int fun, int member)
 {
@@ -1909,12 +1911,21 @@ escape(const char *tch, int ismain)
     case 's': dbg_pari_heap(); break;
     case 't': gentypes(); break;
     case 'u':
-      if (*s == 'v')
-        print_all_user_obj(0, 0);
-      else
-        print_all_user_obj(1, *s == 'm');
-      break;
-    case 'v': pari_print_version(); break;
+      switch(*s)
+      {
+        case 'v':
+          if (*++s) break;
+          print_all_user_obj(0, 0); return;
+        case 'm':
+          if (*++s) break;
+          print_all_user_obj(1, 1); return;
+        case '\0':
+          print_all_user_obj(1, 0); return;
+      }
+      pari_err(e_SYNTAX,"unexpected character", s,tch-1); break;
+    case 'v':
+      if (*s) pari_err(e_SYNTAX,"unexpected character", s,tch-1);
+      pari_print_version(); break;
     case 'y':
       s = get_sep(s);
       if (!*s) s = (GP_DATA->simplify)? "0": "1";

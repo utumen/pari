@@ -359,6 +359,9 @@ gp_embedded_init(long rsize, long vsize)
 {
   pari_init(rsize, 500000);
   paristack_setsize(rsize, vsize);
+#ifdef __EMSCRIPTEN__
+  cb_pari_long_help = &pari_emscripten_help;
+#endif
 }
 
 char *
@@ -820,7 +823,7 @@ absrtostr(GEN x, int sp, char FORMAT, long wanted_dec)
     long w = ndec2prec(wanted_dec); /* digits -> pari precision in words */
     if (lx > w) lx = w; /* truncature with guard, no rounding */
   }
-  beta = ex10(prec2nbits(lx) - ex);
+  beta = ex10(lx - ex);
   if (beta)
   { /* z = |x| 10^beta, 10^b = 5^b * 2^b, 2^b goes into exponent */
     if (beta > 0)
@@ -4385,7 +4388,7 @@ readbin(const char *name, FILE *f, int *vector)
   if (!check_magic(name,f)) return NULL;
   pari_stack_init(&s_obj, sizeof(GEN), (void**)&obj);
   /* HACK: push codeword so as to be able to treat s_obj.data as a t_VEC */
-  pari_stack_pushp(&s_obj, (void*) (evaltyp(t_VEC)|evallg(1)));
+  pari_stack_pushp(&s_obj, (void*) (evaltyp(t_VEC)|_evallg(1)));
   x = gnil;
   while ((y = readobj(f, &cy, H)))
   {
@@ -4423,20 +4426,9 @@ readbin(const char *name, FILE *f, int *vector)
 /*******************************************************************/
 /* print a vector of GENs, in output context 'out', using 'sep' as a
  * separator between sucessive entries [ NULL = no separator ]*/
-void
-out_print0(PariOUT *out, const char *sep, GEN g, long flag)
-{
-  pari_sp av = avma;
-  OUT_FUN f = get_fun(flag);
-  long i, l = lg(g);
-  for (i = 1; i < l; i++, set_avma(av))
-  {
-    out_puts(out, stack_GENtostr_fun_unquoted(gel(g,i), GP_DATA->fmt, f));
-    if (sep && i+1 < l) out_puts(out, sep);
-  }
-}
+
 static void
-str_print0(pari_str *S, GEN g, long flag)
+str_print0(pari_str *S, const char *sep, GEN g, long flag)
 {
   pari_sp av = avma;
   OUT_FUN f = get_fun(flag);
@@ -4445,9 +4437,33 @@ str_print0(pari_str *S, GEN g, long flag)
   {
     GEN x = gel(g,i);
     if (typ(x) == t_STR) str_puts(S, GSTR(x)); else f(x, GP_DATA->fmt, S);
+    if (sep && i+1 < l) str_puts(S, sep);
     if (!S->use_stack) set_avma(av);
   }
   *(S->cur) = 0;
+}
+
+void
+out_print0(PariOUT *out, const char *sep, GEN g, long flag)
+{
+  pari_sp av = avma;
+  pari_str S;
+  str_init(&S,1);
+  str_print0(&S, sep, g, flag);
+  str_putc(&S,'\n'); *(S.cur) = 0;
+  out_puts(out, S.string);
+  set_avma(av);
+}
+
+void
+out_print1(PariOUT *out, const char *sep, GEN g, long flag)
+{
+  pari_sp av = avma;
+  pari_str S;
+  str_init(&S,1);
+  str_print0(&S, sep, g, flag);
+  out_puts(out, S.string);
+  set_avma(av);
 }
 
 /* see print0(). Returns pari_malloc()ed string */
@@ -4455,7 +4471,7 @@ char *
 RgV_to_str(GEN g, long flag)
 {
   pari_str S; str_init(&S,0);
-  str_print0(&S, g, flag);
+  str_print0(&S, NULL, g, flag);
   return S.string;
 }
 
@@ -4480,7 +4496,7 @@ pari_sprint0(const char *s, GEN g, long flag)
 {
   pari_str S; str_init(&S, 0);
   str_puts(&S, s);
-  str_print0(&S, g, flag);
+  str_print0(&S, NULL, g, flag);
   return S.string;
 }
 
@@ -4489,19 +4505,21 @@ print0_file(FILE *out, GEN g, long flag)
 {
   pari_sp av = avma;
   pari_str S; str_init(&S, 1);
-  str_print0(&S, g, flag);
+  str_print0(&S, NULL, g, flag);
   fputs(S.string, out);
   set_avma(av);
 }
 
-void
-print0(GEN g, long flag) { out_print0(pariOut, NULL, g, flag); }
+static void
+printfl_0(GEN g, long flag) { out_print0(pariOut, NULL, g, flag); }
+static void
+printfl_1(GEN g, long flag) { out_print1(pariOut, NULL, g, flag); }
 void
 printsep(const char *s, GEN g)
-{ out_print0(pariOut, s, g, f_RAW); pari_putc('\n'); pari_flush(); }
+{ out_print0(pariOut, s, g, f_RAW); pari_flush(); }
 void
 printsep1(const char *s, GEN g)
-{ out_print0(pariOut, s, g, f_RAW); pari_flush(); }
+{ out_print1(pariOut, s, g, f_RAW); pari_flush(); }
 
 static char *
 sm_dopr(const char *fmt, GEN arg_vector, va_list args)
@@ -4627,10 +4645,10 @@ pari_fprintf(FILE *file, const char *fmt, ...)
   pari_vfprintf(file, fmt, ap); va_end(ap);
 }
 
-void print   (GEN g) { print0(g, f_RAW);       pari_putc('\n'); pari_flush(); }
-void printp  (GEN g) { print0(g, f_PRETTYMAT); pari_putc('\n'); pari_flush(); }
-void printtex(GEN g) { print0(g, f_TEX);       pari_putc('\n'); pari_flush(); }
-void print1  (GEN g) { print0(g, f_RAW);       pari_flush(); }
+void print   (GEN g) { printfl_0(g, f_RAW); pari_flush(); }
+void printp  (GEN g) { printfl_0(g, f_PRETTYMAT); pari_flush(); }
+void printtex(GEN g) { printfl_0(g, f_TEX); pari_flush(); }
+void print1  (GEN g) { printfl_1(g, f_RAW); pari_flush(); }
 
 void
 error0(GEN g)

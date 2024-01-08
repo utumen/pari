@@ -41,7 +41,7 @@ A function with that name existed in GP-1.39.15. Please update your script.
 
 New syntax: algdep2(x,n,dec) ===> algdep(x,n,dec)
 
-algdep(z,k,{flag=0}): algebraic relations up to degree n of z, using 
+algdep(z,k,{flag=0}): algebraic relations up to degree k of z, using 
 lindep([1,z,...,z^(k-1)], flag).
 
 
@@ -64,7 +64,7 @@ A function with that name existed in GP-1.39.15. Please update your script.
 New syntax: anell(e,n) ===> ellan(e,n)
 
 ellan(E,n): computes the first n Fourier coefficients of the L-function of the 
-elliptic curve E defined over a number field (n<2^24 on a 32-bit machine).
+elliptic curve E defined over a number field.
 
 
   ***   at top-level: apell()
@@ -1725,12 +1725,11 @@ A function with that name existed in GP-1.39.15. Please update your script.
 
 New syntax: indsort(x) ===> vecsort(x,,1)
 
-vecsort(x,{cmpf},{flag=0}): sorts the vector of vectors (or matrix) x in 
-ascending order, according to the comparison function cmpf, if not omitted. (If 
-cmpf is an integer k, sort according to the value of the k-th component of each 
-entry.) Binary digits of flag (if present) mean: 1: indirect sorting, return 
-the permutation instead of the permuted vector, 4: use descending instead of 
-ascending order, 8: remove duplicate entries.
+vecsort(x,{cmpf},{flag=0}): sorts the vector x in ascending order, according to 
+the comparison function cmpf, if not omitted. Binary digits of flag (if 
+present) mean: 1: indirect sorting, return the permutation instead of the 
+permuted vector, 4: use descending instead of ascending order, 8: remove 
+duplicate entries.
 
 
   ***   at top-level: initalg()
@@ -2274,12 +2273,11 @@ A function with that name existed in GP-1.39.15. Please update your script.
 
 New syntax: lexsort(x) ===> vecsort(x,,2)
 
-vecsort(x,{cmpf},{flag=0}): sorts the vector of vectors (or matrix) x in 
-ascending order, according to the comparison function cmpf, if not omitted. (If 
-cmpf is an integer k, sort according to the value of the k-th component of each 
-entry.) Binary digits of flag (if present) mean: 1: indirect sorting, return 
-the permutation instead of the permuted vector, 4: use descending instead of 
-ascending order, 8: remove duplicate entries.
+vecsort(x,{cmpf},{flag=0}): sorts the vector x in ascending order, according to 
+the comparison function cmpf, if not omitted. Binary digits of flag (if 
+present) mean: 1: indirect sorting, return the permutation instead of the 
+permuted vector, 4: use descending instead of ascending order, 8: remove 
+duplicate entries.
 
 
   ***   at top-level: lindep2()
@@ -2304,10 +2302,10 @@ New syntax: lll(x) ===> qflll(x)
 qflll(x,{flag=0}): LLL reduction of the vectors forming the matrix x (gives the 
 unimodular transformation matrix T such that x*T is LLL-reduced). flag is 
 optional, and can be 0: default, 1: assumes x is integral, 2: assumes x is 
-integral, returns a partially reduced basis, 4: assumes x is integral, returns 
-[K,T] where K is the integer kernel of x and T the LLL reduced image, 5: same 
-as 4 but x may have polynomial coefficients, 8: same as 0 but x may have 
-polynomial coefficients.
+integral, returns a partially reduced basis, 3: assumes x is integral, in place 
+(return x*T), 4: assumes x is integral, returns [K,T] where K is the integer 
+kernel of x and T the LLL reduced image, 5: same as 4 but x may have polynomial 
+coefficients, 8: same as 0 but x may have polynomial coefficients.
 
 
   ***   at top-level: lll1()
@@ -2328,10 +2326,10 @@ New syntax: lllgen(x) ===> qflll(x,8)
 qflll(x,{flag=0}): LLL reduction of the vectors forming the matrix x (gives the 
 unimodular transformation matrix T such that x*T is LLL-reduced). flag is 
 optional, and can be 0: default, 1: assumes x is integral, 2: assumes x is 
-integral, returns a partially reduced basis, 4: assumes x is integral, returns 
-[K,T] where K is the integer kernel of x and T the LLL reduced image, 5: same 
-as 4 but x may have polynomial coefficients, 8: same as 0 but x may have 
-polynomial coefficients.
+integral, returns a partially reduced basis, 3: assumes x is integral, in place 
+(return x*T), 4: assumes x is integral, returns [K,T] where K is the integer 
+kernel of x and T the LLL reduced image, 5: same as 4 but x may have polynomial 
+coefficients, 8: same as 0 but x may have polynomial coefficients.
 
 
   ***   at top-level: lllgram()
@@ -2427,10 +2425,10 @@ New syntax: lllint(x) ===> qflll(x,1)
 qflll(x,{flag=0}): LLL reduction of the vectors forming the matrix x (gives the 
 unimodular transformation matrix T such that x*T is LLL-reduced). flag is 
 optional, and can be 0: default, 1: assumes x is integral, 2: assumes x is 
-integral, returns a partially reduced basis, 4: assumes x is integral, returns 
-[K,T] where K is the integer kernel of x and T the LLL reduced image, 5: same 
-as 4 but x may have polynomial coefficients, 8: same as 0 but x may have 
-polynomial coefficients.
+integral, returns a partially reduced basis, 3: assumes x is integral, in place 
+(return x*T), 4: assumes x is integral, returns [K,T] where K is the integer 
+kernel of x and T the LLL reduced image, 5: same as 4 but x may have polynomial 
+coefficients, 8: same as 0 but x may have polynomial coefficients.
 
 
   ***   at top-level: lllintpartial()
@@ -2443,10 +2441,10 @@ New syntax: lllintpartial(x) ===> qflll(x,2)
 qflll(x,{flag=0}): LLL reduction of the vectors forming the matrix x (gives the 
 unimodular transformation matrix T such that x*T is LLL-reduced). flag is 
 optional, and can be 0: default, 1: assumes x is integral, 2: assumes x is 
-integral, returns a partially reduced basis, 4: assumes x is integral, returns 
-[K,T] where K is the integer kernel of x and T the LLL reduced image, 5: same 
-as 4 but x may have polynomial coefficients, 8: same as 0 but x may have 
-polynomial coefficients.
+integral, returns a partially reduced basis, 3: assumes x is integral, in place 
+(return x*T), 4: assumes x is integral, returns [K,T] where K is the integer 
+kernel of x and T the LLL reduced image, 5: same as 4 but x may have polynomial 
+coefficients, 8: same as 0 but x may have polynomial coefficients.
 
 
   ***   at top-level: lllkerim()
@@ -2459,10 +2457,10 @@ New syntax: lllkerim(x) ===> qflll(x,4)
 qflll(x,{flag=0}): LLL reduction of the vectors forming the matrix x (gives the 
 unimodular transformation matrix T such that x*T is LLL-reduced). flag is 
 optional, and can be 0: default, 1: assumes x is integral, 2: assumes x is 
-integral, returns a partially reduced basis, 4: assumes x is integral, returns 
-[K,T] where K is the integer kernel of x and T the LLL reduced image, 5: same 
-as 4 but x may have polynomial coefficients, 8: same as 0 but x may have 
-polynomial coefficients.
+integral, returns a partially reduced basis, 3: assumes x is integral, in place 
+(return x*T), 4: assumes x is integral, returns [K,T] where K is the integer 
+kernel of x and T the LLL reduced image, 5: same as 4 but x may have polynomial 
+coefficients, 8: same as 0 but x may have polynomial coefficients.
 
 
   ***   at top-level: lllkerimgen()
@@ -2475,10 +2473,10 @@ New syntax: lllkerimgen(x) ===> qflll(x,5)
 qflll(x,{flag=0}): LLL reduction of the vectors forming the matrix x (gives the 
 unimodular transformation matrix T such that x*T is LLL-reduced). flag is 
 optional, and can be 0: default, 1: assumes x is integral, 2: assumes x is 
-integral, returns a partially reduced basis, 4: assumes x is integral, returns 
-[K,T] where K is the integer kernel of x and T the LLL reduced image, 5: same 
-as 4 but x may have polynomial coefficients, 8: same as 0 but x may have 
-polynomial coefficients.
+integral, returns a partially reduced basis, 3: assumes x is integral, in place 
+(return x*T), 4: assumes x is integral, returns [K,T] where K is the integer 
+kernel of x and T the LLL reduced image, 5: same as 4 but x may have polynomial 
+coefficients, 8: same as 0 but x may have polynomial coefficients.
 
 
   ***   at top-level: lllrat()
@@ -3315,8 +3313,8 @@ New syntax: redimag(x) ===> qfbred(x)
 qfbred(x,{flag=0},{isd},{sd}): reduction of the binary quadratic form x. All 
 other args. are optional. The argument isd and sd, if present, supply the 
 values of floor(sqrt(d)) and sqrt(d) respectively, where d is the discriminant. 
-If d<0, its value is not used and all references to Shanks's distance hereafter 
-are meaningless. flag can be any of 0: default; 1: do a single reduction step;
+If d<0, its value is not used. flag can be any of 0: default; 1: do a single 
+reduction step;
 
 
   ***   at top-level: redreal()
@@ -3329,8 +3327,8 @@ New syntax: redreal(x) ===> qfbred(x)
 qfbred(x,{flag=0},{isd},{sd}): reduction of the binary quadratic form x. All 
 other args. are optional. The argument isd and sd, if present, supply the 
 values of floor(sqrt(d)) and sqrt(d) respectively, where d is the discriminant. 
-If d<0, its value is not used and all references to Shanks's distance hereafter 
-are meaningless. flag can be any of 0: default; 1: do a single reduction step;
+If d<0, its value is not used. flag can be any of 0: default; 1: do a single 
+reduction step;
 
 
   ***   at top-level: redrealnod()
@@ -3343,8 +3341,8 @@ New syntax: redrealnod(x,d) ===> qfbred(x,2,,d)
 qfbred(x,{flag=0},{isd},{sd}): reduction of the binary quadratic form x. All 
 other args. are optional. The argument isd and sd, if present, supply the 
 values of floor(sqrt(d)) and sqrt(d) respectively, where d is the discriminant. 
-If d<0, its value is not used and all references to Shanks's distance hereafter 
-are meaningless. flag can be any of 0: default; 1: do a single reduction step;
+If d<0, its value is not used. flag can be any of 0: default; 1: do a single 
+reduction step;
 
 
   ***   at top-level: reduceddisc()
@@ -3426,8 +3424,8 @@ New syntax: rhoreal(x) ===> qfbred(x,1)
 qfbred(x,{flag=0},{isd},{sd}): reduction of the binary quadratic form x. All 
 other args. are optional. The argument isd and sd, if present, supply the 
 values of floor(sqrt(d)) and sqrt(d) respectively, where d is the discriminant. 
-If d<0, its value is not used and all references to Shanks's distance hereafter 
-are meaningless. flag can be any of 0: default; 1: do a single reduction step;
+If d<0, its value is not used. flag can be any of 0: default; 1: do a single 
+reduction step;
 
 
   ***   at top-level: rhorealnod()
@@ -3440,8 +3438,8 @@ New syntax: rhorealnod(x,d) ===> qfbred(x,3,,d)
 qfbred(x,{flag=0},{isd},{sd}): reduction of the binary quadratic form x. All 
 other args. are optional. The argument isd and sd, if present, supply the 
 values of floor(sqrt(d)) and sqrt(d) respectively, where d is the discriminant. 
-If d<0, its value is not used and all references to Shanks's distance hereafter 
-are meaningless. flag can be any of 0: default; 1: do a single reduction step;
+If d<0, its value is not used. flag can be any of 0: default; 1: do a single 
+reduction step;
 
 
   ***   at top-level: rndtoi()
@@ -3784,12 +3782,11 @@ A function with that name existed in GP-1.39.15. Please update your script.
 
 New syntax: sort(x) ===> vecsort(x)
 
-vecsort(x,{cmpf},{flag=0}): sorts the vector of vectors (or matrix) x in 
-ascending order, according to the comparison function cmpf, if not omitted. (If 
-cmpf is an integer k, sort according to the value of the k-th component of each 
-entry.) Binary digits of flag (if present) mean: 1: indirect sorting, return 
-the permutation instead of the permuted vector, 4: use descending instead of 
-ascending order, 8: remove duplicate entries.
+vecsort(x,{cmpf},{flag=0}): sorts the vector x in ascending order, according to 
+the comparison function cmpf, if not omitted. Binary digits of flag (if 
+present) mean: 1: indirect sorting, return the permutation instead of the 
+permuted vector, 4: use descending instead of ascending order, 8: remove 
+duplicate entries.
 
 
   ***   at top-level: sqred()
@@ -3799,9 +3796,10 @@ A function with that name existed in GP-1.39.15. Please update your script.
 
 New syntax: sqred(x) ===> qfgaussred(x)
 
-qfgaussred(q): square reduction of the (symmetric) matrix q (returns a square 
-matrix whose i-th diagonal term is the coefficient of the i-th square in which 
-the coefficient of the i-th variable is 1).
+qfgaussred(q,{flag=0}): square reduction of the symmetric matrix q. flag=0: 
+returns a square matrix A such that q(x) = sum_i A[i,i] (x[i] + sum_{j != i} 
+A[i,j] x[j])^2; flag=1 return [U,V] where U is a square matrix and V a vector 
+such that q = U~ * matdiagonal(V) * U
 
 
   ***   at top-level: srgcd()
@@ -4035,12 +4033,11 @@ A function with that name existed in GP-1.39.15. Please update your script.
 
 New syntax: vecindexsort(x) ===> vecsort(x,,1)
 
-vecsort(x,{cmpf},{flag=0}): sorts the vector of vectors (or matrix) x in 
-ascending order, according to the comparison function cmpf, if not omitted. (If 
-cmpf is an integer k, sort according to the value of the k-th component of each 
-entry.) Binary digits of flag (if present) mean: 1: indirect sorting, return 
-the permutation instead of the permuted vector, 4: use descending instead of 
-ascending order, 8: remove duplicate entries.
+vecsort(x,{cmpf},{flag=0}): sorts the vector x in ascending order, according to 
+the comparison function cmpf, if not omitted. Binary digits of flag (if 
+present) mean: 1: indirect sorting, return the permutation instead of the 
+permuted vector, 4: use descending instead of ascending order, 8: remove 
+duplicate entries.
 
 
   ***   at top-level: veclexsort()
@@ -4050,12 +4047,11 @@ A function with that name existed in GP-1.39.15. Please update your script.
 
 New syntax: veclexsort(x) ===> vecsort(x,,2)
 
-vecsort(x,{cmpf},{flag=0}): sorts the vector of vectors (or matrix) x in 
-ascending order, according to the comparison function cmpf, if not omitted. (If 
-cmpf is an integer k, sort according to the value of the k-th component of each 
-entry.) Binary digits of flag (if present) mean: 1: indirect sorting, return 
-the permutation instead of the permuted vector, 4: use descending instead of 
-ascending order, 8: remove duplicate entries.
+vecsort(x,{cmpf},{flag=0}): sorts the vector x in ascending order, according to 
+the comparison function cmpf, if not omitted. Binary digits of flag (if 
+present) mean: 1: indirect sorting, return the permutation instead of the 
+permuted vector, 4: use descending instead of ascending order, 8: remove 
+duplicate entries.
 
 
   ***   at top-level: vvector()
@@ -4090,8 +4086,7 @@ New syntax: wf(x) ===> weber(x)
 
 weber(x,{flag=0}): one of Weber's f function of x. flag is optional, and can be 
 0: default, function f(x)=exp(-i*Pi/24)*eta((x+1)/2)/eta(x), 1: function 
-f1(x)=eta(x/2)/eta(x) 2: function f2(x)=sqrt(2)*eta(2*x)/eta(x). Note that j = 
-(f^24-16)^3/f^24 = (f1^24+16)^3/f1^24 = (f2^24+16)^3/f2^24.
+f1(x)=eta(x/2)/eta(x) 2: function f2(x)=sqrt(2)*eta(2*x)/eta(x).
 
 
   ***   at top-level: wf2()
@@ -4103,8 +4098,7 @@ New syntax: wf2(x) ===> weber(x,2)
 
 weber(x,{flag=0}): one of Weber's f function of x. flag is optional, and can be 
 0: default, function f(x)=exp(-i*Pi/24)*eta((x+1)/2)/eta(x), 1: function 
-f1(x)=eta(x/2)/eta(x) 2: function f2(x)=sqrt(2)*eta(2*x)/eta(x). Note that j = 
-(f^24-16)^3/f^24 = (f1^24+16)^3/f1^24 = (f2^24+16)^3/f2^24.
+f1(x)=eta(x/2)/eta(x) 2: function f2(x)=sqrt(2)*eta(2*x)/eta(x).
 
 
   ***   at top-level: zell()
@@ -4505,4 +4499,4 @@ New syntax: texprint(x) ===> printtex(x)
 printtex({str}*): outputs its string arguments in TeX format.
 
 
-Total time spent: 2
+Total time spent: 7

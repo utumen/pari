@@ -2180,7 +2180,7 @@ polsolve(GEN P, long bitprec)
   {
     GEN pows = gen_powers(rb, rt, 1, NULL, _mp_sqr, _mp_mul, _gen_one);
     Pc = splitpoleval(Pp, Pm, pows, D, bitaddprec);
-    if (!Pc) { cprec += EXTRAPRECWORD; rb = rtor(rb, cprec); continue; }
+    if (!Pc) { cprec += EXTRAPREC64; rb = rtor(rb, cprec); continue; }
     if (signe(Pc) != s0) break;
     shiftr_inplace(rb,1);
   }
@@ -2197,7 +2197,7 @@ polsolve(GEN P, long bitprec)
       GEN pows = gen_powers(rc, rt, 1, NULL, _mp_sqr, _mp_mul, _gen_one);
       Pc = splitpoleval(Pp, Pm, pows, D, bitaddprec+2);
       if (Pc) break;
-      cprec += EXTRAPRECWORD;
+      cprec += EXTRAPREC64;
       rc = rtor(rc, cprec);
     }
     if (signe(Pc) == s0)
@@ -2228,7 +2228,7 @@ polsolve(GEN P, long bitprec)
     if (!Ppc || !Pc)
     {
       if (cprec >= PREC)
-        cprec += EXTRAPRECWORD;
+        cprec += EXTRAPREC64;
       else
         cprec = minss(2*cprec, PREC);
       rc = rtor(rc, cprec); continue; /* backtrack one step */
@@ -2587,12 +2587,12 @@ realroots(GEN P, GEN ab, long prec)
 
   ab = check_ab(ab);
   if (typ(P) != t_POL) return rootsdeg0(P);
+  if (!RgX_is_ZX(P)) P = RgX_rescale_to_int(P);
   switch(degpol(P))
   {
     case -1: return rootsdeg0(gen_0);
     case 0: return rootsdeg0(gel(P,2));
   }
-  if (!RgX_is_ZX(P)) P = RgX_rescale_to_int(P);
   v = ZX_valrem(Q_primpart(P), &P);
   fa = ZX_squff(P, &ex); l = lg(fa); sol = cgetg(l + 1, t_VEC);
   for (i = 1; i < l; i++)

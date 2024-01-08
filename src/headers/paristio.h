@@ -211,6 +211,7 @@ extern THREAD struct pari_mainstack *pari_mainstack;
 
 struct pari_global_state
 {
+  long debugvar;
   long bitprec;
   GEN primetab;
   GEN seadata;
@@ -252,6 +253,14 @@ typedef struct
   GEN a, b;
   struct parfor_iter iter;
 } parfor_t;
+
+typedef struct
+{
+  GEN a, b, s;
+  long i;
+  int (*cmp)(GEN,GEN);
+  struct parfor_iter iter;
+} parforstep_t;
 
 typedef struct
 {

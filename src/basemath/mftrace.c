@@ -1376,11 +1376,27 @@ static GEN
 c_twist(long n, long d, GEN F, GEN D)
 {
   pari_sp av = avma;
-  GEN V = mfcoefs_i(F, n, d), res = cgetg(n+2, t_VEC);
+  GEN v = mfcoefs_i(F, n, d), z = cgetg(n+2, t_VEC);
   long i;
   for (i = 0; i <= n; i++)
-    gel(res, i + 1) = gmulsg(krois(D, i), gel(V, i+1));
-  return gerepileupto(av, res);
+  {
+    long s;
+    GEN a = gel(v, i+1);
+    if (d == 1) s = krois(D, i);
+    else
+    {
+      pari_sp av2 = avma;
+      s = kronecker(D, muluu(i, d)); set_avma(av2);
+    }
+    switch(s)
+    {
+      case 1: a = gcopy(a); break;
+      case -1: a = gneg(a); break;
+      default: a = gen_0; break;
+    }
+    gel(z, i+1) = a;
+  }
+  return gerepileupto(av, z);
 }
 
 /* form F given by closure, compute T(n)(F) as closure */
@@ -4399,9 +4415,21 @@ mftonew_i(GEN mf, GEN L, long *plevel)
       GEN f = gcoeff(Aclos,i,j), C, NK;
       long d;
       if (lg(f) == 1) continue;
-      NK = mf_get_NK(gel(f,1));
       d = D[j];
       C = gcoeff(Acoef,i,j);
+      NK = mf_get_NK(gel(f, 1));
+      if (d > 1)
+      {
+          if (lg(f) > 2) pari_err_BUG("should be only one form");
+          f = gel(f, 1);
+          if (mf_get_type(f) == t_MF_BD)
+          {
+            if (!equaliu(gel(f,3), d))
+              pari_err_BUG("inconsistent multiplier");
+            f = gel(f, 2);
+          }
+          f = mkvec(f);
+      }
       level = ulcm(level, M*d);
       gel(res,t++) = mkvec3(gM, utoipos(d), mflinear_i(NK,f,C));
     }
@@ -6163,7 +6191,7 @@ mfgaloistype0(long N, GEN CHI, GEN F, GEN DIH, long lim)
   pari_sp av = avma;
   GEN vF = mftocol(F, lim, 1);
   long t = mfisdihedral(vF, DIH), bound;
-  if (t) { set_avma(av); return stoi(t); }
+  if (t) return gc_stoi(av,t);
   bound = maxss(200, 5*expu(N)*expu(N));
   for(;;)
   {
@@ -6490,11 +6518,12 @@ get_bnrconreyN(GEN bnr, GEN znN)
 }
 /* con = NULL if D > 0 or if D < 0 and id != idcon. */
 static GEN
-mfdihedralcommon(GEN bnf, GEN id, GEN znN, GEN kroconreyN, long N, long D, GEN con)
+mfdihedralcommon(GEN bnf, GEN id, GEN znN, GEN kroconreyN, long vt,
+                 long N, long D, GEN con)
 {
   GEN bnr = dihan_bnr(bnf, id), cyc = ZV_to_zv( bnr_get_cyc(bnr) );
   GEN bnrconreyN, cycn, cycN, Lvchi, res, P, vT;
-  long j, ordmax, l, lc, deghecke, vt;
+  long j, ordmax, l, lc, deghecke;
 
   lc = lg(cyc); if (lc == 1) return NULL;
   cycn = cyc_normalize_zv(cyc);
@@ -6506,7 +6535,6 @@ mfdihedralcommon(GEN bnf, GEN id, GEN znN, GEN kroconreyN, long N, long D, GEN c
   cycN = ZV_to_zv(znstar_get_cyc(znN));
   ordmax = cyc[1];
   vT = const_vec(odd(ordmax)? ordmax << 1: ordmax, NULL);
-  vt = fetch_user_var("t");
   P = polcyclo(ordmax, vt);
   gel(vT,ordmax) = Qab_trace_init(ordmax, ordmax, P, P);
   deghecke = myeulerphiu(ordmax);
@@ -6542,7 +6570,7 @@ is_cond(long D, long n)
 /* Append to v all dihedral weight 1 forms coming from D, if fundamental.
  * level in [l1, l2] */
 static void
-append_dihedral(GEN v, long D, long l1, long l2)
+append_dihedral(GEN v, long D, long l1, long l2, long vt)
 {
   long Da = labs(D), no, i, numi, ct, min, max;
   GEN bnf, con, vI, resall, arch1, arch2;
@@ -6593,18 +6621,18 @@ append_dihedral(GEN v, long D, long l1, long l2)
       if (D < 0)
       {
         GEN conk = i == j ? con : NULL;
-        z = mfdihedralcommon(bnf, id, znN, kroconreyN, N, D, conk);
+        z = mfdihedralcommon(bnf, id, znN, kroconreyN, vt, N, D, conk);
         if (z) gel(resall, ct++) = z;
       }
       else
       {
         GEN ide;
         ide = mkvec2(id, arch1);
-        z = mfdihedralcommon(bnf, ide, znN, kroconreyN, N, D, NULL);
+        z = mfdihedralcommon(bnf, ide, znN, kroconreyN, vt, N, D, NULL);
         if (z) gel(resall, ct++) = z;
         if (gequal(idcon,id)) continue;
         ide = mkvec2(id, arch2);
-        z = mfdihedralcommon(bnf, ide, znN, kroconreyN, N, D, NULL);
+        z = mfdihedralcommon(bnf, ide, znN, kroconreyN, vt, N, D, NULL);
         if (z) gel(resall, ct++) = z;
       }
     }
@@ -6623,13 +6651,13 @@ static GEN
 mfdihedral(long N)
 {
   GEN D = mydivisorsu(N), res = vectrunc_init(2*N);
-  long j, l = lg(D);
+  long j, l = lg(D), vt = fetch_user_var("t");
   for (j = 2; j < l; j++)
   { /* skip d = 1 */
     long d = D[j];
     if (d == 2) continue;
-    append_dihedral(res, -d, N,N);
-    if (d >= 5 && D[l-j] >= 3) append_dihedral(res, d, N,N); /* Nf >= 3 */
+    append_dihedral(res, -d, N,N, vt);
+    if (d >= 5 && D[l-j] >= 3) append_dihedral(res, d, N,N, vt);/* Nf >= 3 */
   }
   if (lg(res) > 1) res = shallowconcat1(res);
   return res;
@@ -6639,11 +6667,11 @@ static GEN
 mfdihedralall(long N)
 {
   GEN res = vectrunc_init(2*N), z;
-  long D, ct, i;
+  long D, ct, i, vt = fetch_user_var("t");
 
-  for (D = -3; D >= -N; D--) append_dihedral(res, D, 1,N);
+  for (D = -3; D >= -N; D--) append_dihedral(res, D, 1,N, vt);
   /* Nf >= 3 (GTM 193, prop 3.3.18) */
-  for (D = N / 3; D >= 5; D--) append_dihedral(res, D, 1,N);
+  for (D = N / 3; D >= 5; D--) append_dihedral(res, D, 1,N, vt);
   ct = lg(res);
   if (ct > 1)
   { /* sort wrt N */
@@ -7259,7 +7287,7 @@ van_embedall(GEN van, GEN vE, GEN gN, GEN gk)
 {
   GEN a0 = gel(van,1), vL;
   long i, lE = lg(vE), l = lg(van);
-  van++; van[0] = evaltyp(t_VEC) | evallg(l-1); /* remove a0 */
+  van++; van[0] = evaltyp(t_VEC) | _evallg(l-1); /* remove a0 */
   vL = cgetg(lE, t_VEC);
   for (i = 1; i < lE; i++)
   {
@@ -7591,7 +7619,7 @@ START:
       }
       if (m > LIM) { LIM <<= 1; goto START; }
       C = mulcxpowIs(gdiv(v,conj_i(v)), 2*m - k);
-      C0 = grndtoi(C, &e); if (e < 5-bit_accuracy(precision(C))) C = C0;
+      C0 = grndtoi(C, &e); if (e < 5-prec2nbits(precision(C))) C = C0;
       gel(z,j) = C;
     }
   }
@@ -8640,7 +8668,7 @@ mfdim(GEN NK, long space)
       {
         d = mf1dimsum(N, space);
         if (space0 == mf_FULL) d += mfkdimsum(N,k,dk,mf_EISEN);/*add it back*/
-        set_avma(av); return utoi(d);
+        return gc_utoi(av, d);
       }
       /* must initialize explicitly: trivial spaces for E_k/S_k differ */
       if (space0 == mf_FULL)
@@ -8657,7 +8685,7 @@ mfdim(GEN NK, long space)
     }
     else
     {
-      if (joker==2) { d = mfkdimsum(N,k,dk,space); set_avma(av); return utoi(d); }
+      if (joker==2) { d = mfkdimsum(N,k,dk,space); return gc_utoi(av,d); }
       D = mfkdims(N, k, dk, CHI, space);
     }
     if (!CHI) return gerepileupto(av, vecsort(D, mkvecsmall(1)));
@@ -10513,7 +10541,7 @@ mfisCM(GEN F)
         if (kross(D[i], p) == -1) { D = vecsplice(D, i); lD--; }
   }
   if (lD == 1) return gc_const(av, gen_0);
-  if (lD == 2) { set_avma(av); return stoi(D[1]); }
+  if (lD == 2) return gc_stoi(av, D[1]);
   if (k > 1) pari_err_BUG("mfisCM");
   return gerepileupto(av, zv_to_ZV(D));
 }
@@ -11678,7 +11706,7 @@ intAoo(GEN van, long nlim, GEN al, long w, GEN P, GEN A, long k, long prec)
 static GEN
 get_P(long k, long v, long prec)
 {
-  GEN a, S = cgetg(k + 1, t_POL), u = invr(Pi2n(1, prec+EXTRAPRECWORD));
+  GEN a, S = cgetg(k + 1, t_POL), u = invr(Pi2n(1, prec+EXTRAPREC64));
   long j, K = k-2;
   S[1] = evalsigne(1)|evalvarn(0); a = u;
   gel(S,K+2) = monomial(mulcxpowIs(a,3), 1, v); /* j = K */
@@ -12170,7 +12198,7 @@ mfperiodpol(GEN mf0, GEN F, long flag, long bit)
   {
     GEN mfpols = fs_get_pols(F);
     if (!mfs_checkmf(F, mf)) pari_err_TYPE("mfperiodpol [different mf]",F);
-    pol = gel(mfpols, lg(mfpols)-1); /* trivial coset is last */
+    pol = veclast(mfpols); /* trivial coset is last */
   }
   else
   {

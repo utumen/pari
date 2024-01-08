@@ -73,6 +73,7 @@ $\bullet$ All domains:
 \li{change curve $E$ using $v$}{ellchangecurve$(E,v)$}
 \li{change point $P$ using $v$}{ellchangepoint$(P,v)$}
 \li{change point $P$ using inverse of $v$}{ellchangepointinv$(P,v)$}
+\li{is $E$ isomorphic to $F$?}{ellisisom$(E,F)$}
 
 \subsec{Twists and isogenies}
 \li{quadratic twist}{elltwist$(E,d)$}
@@ -96,6 +97,7 @@ $\bullet$ All domains:
 \li{$\#E(\FF_q)$ with almost prime order}{ellsea$(E, \{\var{tors}\})$}
 \li{structure $\ZZ/d_1\ZZ\times \ZZ/d_2\ZZ$ of $E(\FF_q)$}{ellgroup$(E)$}
 \li{is $E$ supersingular?}{ellissupersingular$(E)$}
+\li{random supersingular $j$-invariant over $\F_p^2$}{ellsupersingularj$(p)$}
 \li{Weil pairing of $m$-torsion pts $P,Q$}{ellweilpairing$(E,P,Q, m)$}
 \li{Tate pairing of $P,Q$; $P$ $m$-torsion}{elltatepairing$(E,P,Q, m)$}
 \li{Discrete log, find $n$ s.t. $P=[n]Q$}{elllog$(E,P,Q,\{ord\})$}
@@ -168,6 +170,7 @@ $\bullet$ All domains:
 \li{minimal discriminant of $E/K$}{ellminimaldisc$(E)$}
 \li{cond, min mod, Tamagawa num \kbd{[}$N,v,c$\kbd{]}}{ellglobalred$(E)$}
 \li{global Tamagawa number}{elltamagawa$(E)$}
+\li{test if $E$ has CM}{elliscm$(E)$}
 \li{$P\in E(K)$ $n$-divisible? $[n]Q=P$}{ellisdivisible$(E,P,n,\{\&Q\})$}
 \subsec{$L$-function}
 A domain $D = [c,w,h]$ in initialization mean we restrict $s\in \CC$
@@ -191,7 +194,7 @@ squarefree) or a single squarefree polynomial $P$ ($y^2 = P$).\hfil\break
 \li{Igusa invariants for $C$ of genus $2$}{genus2igusa$(C)$}
 \li{affine rational points of height $\leq h$}{hyperellratpoints$(C, h)$}
 \li{find a rational point on a conic, $^t x G x = 0$}{qfsolve$(G)$}
-\li{$[H,U]$ such that $H = cU^t GU$ has minimat det}{qfminimize$(G)$}
+\li{$[H,U]$ such that $H = c{}^tU GU$ has minimat det}{qfminimize$(G)$}
 \li{quadratic Hilbert symbol (at $p$)}{hilbert$(x,y,\{p\})$}
 \li{all solutions in $\QQ^3$ of ternary form}{qfparam$(G,x)$}
 \li{$P,Q\in\FF_q[X]$; char. poly. of Frobenius}{hyperellcharpoly$(Q)$}

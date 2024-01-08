@@ -1349,16 +1349,15 @@ dirzetak0(GEN nf, ulong N)
 static GEN
 eulerf_zetak(GEN nf, GEN p)
 {
-  GEN vect, T = nf_get_pol(nf), index = nf_get_index(nf), f = pol_1(0);
+  GEN v, f = pol_1(0);
   long i, l;
-  if (dvdii(index, p)) /* p does not divide index */
-    vect = idealprimedec_degrees(nf,p);
+  if (dvdii(nf_get_index(nf), p)) /* p does not divide index */
+    v = idealprimedec_degrees(nf,p);
   else
-    vect = gel(FpX_degfact(T,p),1);
-  l = lg(vect);
-  for (i = 1; i < l; i++)
-    f = gmul(f, gsub(gen_1, monomial(gen_1, vect[i], 0)));
-  return gcopy(mkrfrac(gen_1, f));
+    v = gel(FpX_degfact(nf_get_pol(nf), p), 1);
+  l = lg(v);
+  for (i = 1; i < l; i++) f = ZX_sub(f, RgX_shift_shallow(f, v[i]));
+  retmkrfrac(gen_1, ZX_copy(f));
 }
 
 GEN
@@ -2210,8 +2209,9 @@ ellfromeqncharpoly(GEN P, GEN Q, GEN p)
   return mkpoln(3, gen_1, negi(t), p);
 }
 
+/* Assume P has semistable reduction at p */
 static GEN
-genus2_eulerfact(GEN P, GEN p)
+genus2_eulerfact_semistable(GEN P, GEN p)
 {
   GEN Pp = FpX_red(P, p);
   GEN GU = genus2_redmodel(Pp, p);
@@ -2252,6 +2252,77 @@ genus2_eulerfact(GEN P, GEN p)
   }
   tor = RgX_div(ZX_mul(oneminusxd(1), kq), ZX_mul(ki, kp));
   return ginv( ZX_mul(abe, tor) );
+}
+
+/* See algo57. if inf=0, ignore point at infinity */
+static GEN
+algo57bis(GEN F, long g, GEN p, long inf)
+{
+  pari_sp av = avma;
+  GEN vl = cgetg(3,t_VEC);
+  long nl = 1;
+  long ep = ZX_pval(F,p);
+  GEN Fe = FpX_red(ep ? ZX_Z_divexact(F,p): F, p);
+  if (inf && degpol(Fe) <= g+1+ep)
+  {
+    GEN Fi = ZX_unscale(RgXn_recip_shallow(F,2*g+3), p);
+    long lambda = ZX_pval(Fi,p);
+    if (lambda > g)
+    {
+      GEN ppr = powiu(p,lambda>>1);
+      gel(vl,nl++) = ZX_Z_divexact(Fi,sqri(ppr));
+    }
+  }
+  {
+    GEN R = FpX_roots_mult(Fe, g+1, p);
+    long j, lR = lg(R);
+    for (j = 1; j<lR; j++)
+    {
+      GEN c = gel(R,j);
+      GEN Fi = ZX_affine(F,p,c);
+      long lambda = ZX_pval(Fi,p);
+      if (lambda > g)
+      {
+        GEN ppr = powiu(p,lambda>>1);
+        gel(vl,nl++) = ZX_Z_divexact(Fi,sqri(ppr));
+      }
+    }
+  }
+  setlg(vl, nl);
+  return gerepilecopy(av,vl);
+}
+
+static GEN
+list_minimalmodels(GEN F, long g, GEN p)
+{
+  GEN R, W = algo57bis(F, g, p, 1);
+  long i, l = lg(W);
+  if (l==1) return mkvec(F);
+  R = cgetg(3, t_VEC);
+  gel(R,2) = F;
+  for(i = 1; i<l; i++)
+  {
+    GEN G = gel(W,i);
+    while(1)
+    {
+      GEN Wi = algo57bis(G, g, p, 0);
+      if (lg(Wi)==1) break;
+      G = gel(Wi,1);
+    }
+    gel(R,i) = G;
+  }
+  return R;
+}
+
+static GEN
+genus2_eulerfact(GEN P, GEN p)
+{
+  GEN W;
+  if (ZX_pval(P, p) > 0) return genus2_eulerfact_semistable(P,p);
+  W = list_minimalmodels(P, 2, p);
+  if (lg(W) < 3) return genus2_eulerfact_semistable(P,p);
+  return gmul(genus2_eulerfact_semistable(gel(W,1),p),
+              genus2_eulerfact_semistable(gel(W,2),p));
 }
 
 static GEN
@@ -2458,7 +2529,9 @@ static GEN
 vecan_eta(GEN an, long L)
 {
   long v = itos(gel(an, 3));
-  GEN t = eta_product_ZXn(an, L - v);
+  GEN t;
+  if (v > L) return zerovec(L);
+  t = eta_product_ZXn(an, L - v);
   if (v) t = RgX_shift_shallow(t, v);
   return RgX_to_RgV(t, L);
 }
@@ -3116,7 +3189,7 @@ ldata_vecan(GEN van, long L, long prec)
     {
       GEN F = gel(an,1), E = gel(an,2), c = gel(an,3);
       an = mfcoefs(F,L,1) + 1; /* skip a_0 */
-      an[0] = evaltyp(t_VEC)|evallg(L+1);
+      an[0] = evaltyp(t_VEC)|_evallg(L+1);
       an = mfvecembed(E, an);
       if (!isint1(c)) an = RgV_Rg_mul(an,c);
       break;

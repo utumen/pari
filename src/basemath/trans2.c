@@ -33,13 +33,13 @@ trans_fix_arg(long *prec, GEN *s0, GEN *sig, GEN *tau, pari_sp *av, GEN *res)
   *res = cgetc(l); *av = avma;
   if (typ(s) == t_COMPLEX)
   { /* s = sig + i t */
-    s = cxtofp(s, l+EXTRAPRECWORD);
+    s = cxtofp(s, l+EXTRAPREC64);
     *sig = gel(s,1);
     *tau = gel(s,2);
   }
   else /* real number */
   {
-    *sig = s = gtofp(s, l+EXTRAPRECWORD);
+    *sig = s = gtofp(s, l+EXTRAPREC64);
     *tau = gen_0;
     p1 = trunc2nr(s, 0);
     if (!signe(subri(s,p1))) *s0 = p1;
@@ -68,7 +68,7 @@ mpatan(GEN x)
   if (!sx) return real_0_bit(expo(x));
   l = lp = realprec(x);
   if (absrnz_equal1(x)) { /* |x| = 1 */
-    y = Pi2n(-2, l+EXTRAPRECWORD); if (sx < 0) setsigne(y,-1);
+    y = Pi2n(-2, l+EXTRAPREC64); if (sx < 0) setsigne(y,-1);
     return y;
   }
   if (l > AGM_ATAN_LIMIT)
@@ -78,7 +78,7 @@ mpatan(GEN x)
   if (e > 0) lp += nbits2extraprec(e);
 
   y = cgetr(lp); av0 = avma;
-  p1 = rtor(x, l+EXTRAPRECWORD); setabssign(p1); /* p1 = |x| */
+  p1 = rtor(x, l+EXTRAPREC64); setabssign(p1); /* p1 = |x| */
   if (inv) p1 = invr(p1);
   e = expo(p1);
   if (e < -100)
@@ -111,7 +111,7 @@ mpatan(GEN x)
     p5 = addsr(1, sqrtr_abs(p5)); setprec(p5,l2);
     affrr(divrr(p2,p5), p2); set_avma(av);
   }
-  p3 = sqrr(p2); l1 = minss(LOWDEFAULTPREC+EXTRAPRECWORD, l2); /* l1 increases to l2 */;
+  p3 = sqrr(p2); l1 = minss(LOWDEFAULTPREC+EXTRAPREC64, l2); /* l1 increases to l2 */;
   unr = real_1(l2); setprec(unr,l1);
   p4 = cgetr(l2); setprec(p4,l1);
   affrr(divru(unr,2*n+1), p4);
@@ -119,7 +119,8 @@ mpatan(GEN x)
   for (i = n; i > 1; i--) /* n >= 1. i = 1 done outside for efficiency */
   {
     setprec(p3,l1); p5 = mulrr(p4,p3);
-    l1 += dvmdsBIL(s - e, &s); if (l1 > l2) l1 = l2;
+    l1 += nbits2extraprec(dvmdsBIL(s - e, &s)<<TWOPOTBITS_IN_LONG);
+    if (l1 > l2) l1 = l2;
     setprec(unr,l1); p5 = subrr(divru(unr,2*i-1), p5);
     setprec(p4,l1); affrr(p5,p4); set_avma(av);
   }
@@ -413,16 +414,17 @@ static GEN
 mpsinh(GEN x)
 {
   pari_sp av;
-  long ex = expo(x), lx;
+  long lx;
   GEN z, res;
 
-  if (!signe(x)) return mpsinh0(ex);
+  if (!signe(x)) return mpsinh0(expo(x));
   lx = realprec(x); res = cgetr(lx); av = avma;
-  if (ex < 1 - BITS_IN_LONG)
+  if (expo(x) + BITS_IN_LONG < 1)
   { /* y = e^x-1; e^x - e^(-x) = y(1 + 1/(y+1)) */
     GEN y = mpexpm1(x);
-    z = addrs(y,1); if (realprec(z) > lx+1) z = rtor(z,lx+1); /* e^x */
-    z = mulrr(y, addsr(1,invr(z)));
+    lx += EXTRAPRECWORD;
+    z = addrs(y, 1); if (realprec(z) > lx) z = rtor(z,lx); /* e^x */
+    z = mulrr(y, addsr(1, invr(z)));
   }
   else
   {
@@ -437,20 +439,22 @@ void
 mpsinhcosh(GEN x, GEN *s, GEN *c)
 {
   pari_sp av;
-  long lx, ex = expo(x);
+  long lx, ex;
   GEN z, zi, S, C;
   if (!signe(x))
   {
+    ex = expo(x);
     *c = mpcosh0(ex);
     *s = mpsinh0(ex); return;
   }
   lx = realprec(x);
   *c = cgetr(lx);
   *s = cgetr(lx); av = avma;
-  if (ex < 1 - BITS_IN_LONG)
+  if (expo(x) + BITS_IN_LONG < 1)
   { /* y = e^x-1; e^x - e^(-x) = y(1 + 1/(y+1)) */
     GEN y = mpexpm1(x);
-    z = addrs(y,1); if (realprec(z) > lx+1) z = rtor(z,lx+1); /* e^x */
+    lx += EXTRAPRECWORD;
+    z = addrs(y,1); if (realprec(z) > lx) z = rtor(z, lx); /* e^x */
     zi = invr(z); /* z = exp(x), zi = exp(-x) */
     S = mulrr(y, addsr(1,zi));
   }
@@ -506,9 +510,9 @@ mptanh(GEN x)
     y = real_1(lx);
   } else {
     pari_sp av = avma;
-    long ex = expo(x);
+    long e = expo(x) + BITS_IN_LONG;
     GEN t;
-    if (ex < 1 - BITS_IN_LONG) x = rtor(x, lx + nbits2extraprec(-ex)-1);
+    if (e < 0) x = rtor(x, lx + nbits2extraprec(-e));
     t = exp1r_abs(gmul2n(x,1)); /* exp(|2x|) - 1 */
     y = gerepileuptoleaf(av, divrr(t, addsr(2,t)));
   }
@@ -556,9 +560,9 @@ mpcotanh(GEN x)
     y = real_1(lx);
   } else {
     pari_sp av = avma;
-    long ex = expo(x);
+    long e = expo(x) + BITS_IN_LONG;
     GEN t;
-    if (ex < 1 - BITS_IN_LONG) x = rtor(x, lx + nbits2extraprec(-ex)-1);
+    if (e < 0) x = rtor(x, lx + nbits2extraprec(-e));
     t = exp1r_abs(gmul2n(x,1)); /* exp(|2x|) - 1 */
     y = gerepileuptoleaf(av, divrr(addsr(2,t), t));
   }
@@ -601,10 +605,10 @@ gcotanh(GEN x, long prec)
 static GEN
 mpasinh(GEN x)
 {
-  long lx = realprec(x), ex = expo(x);
+  long lx = realprec(x), e = expo(x) + BITS_IN_LONG;
   GEN z, res = cgetr(lx);
   pari_sp av = avma;
-  if (ex < 1 - BITS_IN_LONG) x = rtor(x, lx + nbits2extraprec(-ex)-1);
+  if (e < 0) x = rtor(x, lx + nbits2extraprec(-e));
   z = logr_abs( addrr_sign(x,1, sqrtr_abs( addrs(sqrr(x), 1) ), 1) );
   if (signe(x) < 0) togglesign(z);
   affrr(z, res); return gc_const(av, res);
@@ -759,7 +763,7 @@ mpatanh(GEN x)
   z = s > 0? subsr(1,x): addsr(1,x); e = expo(z);
   if (e < -5)
   {
-    x = rtor(x, realprec(x) + nbits2extraprec(-e)-1);
+    x = rtor(x, realprec(x) + nbits2extraprec(-e)-EXTRAPRECWORD);
     z = s > 0? subsr(1,x): addsr(1,x); e = expo(z);
   }
   z = invr(z); shiftr_inplace(z, 1); /* 2/(1-|x|) */
@@ -767,18 +771,28 @@ mpatanh(GEN x)
   shiftr_inplace(z, -1); return gerepileuptoleaf(av, z);
 }
 
+static long
+get_nmax(double u, double v, long prec)
+{
+  double d = 2 * log2(((double)v) / u); /* can be 0 due to rounding */
+  long nmax = -1;
+  if (d)
+  {
+    d = ceil(prec2nbits(prec) / d);
+    if (dblexpo(d) < BITS_IN_LONG) nmax = (long)d;
+  }
+  return nmax;
+}
 /* atanh(u/v) using binary splitting, 0 < u < v */
 GEN
 atanhuu(ulong u, ulong v, long prec)
 {
-  long i, nmax;
   GEN u2 = sqru(u), v2 = sqru(v);
-  double d = ((double)v) / u;
+  long i, nmax = get_nmax((double)u, (double)v, prec);
   struct abpq_res R;
   struct abpq A;
-  /* satisfies (2n+1) (v/u)^2n > 2^bitprec */
-  nmax = (long)ceil(prec2nbits(prec) / (2*log2(d)));
-  abpq_init(&A, nmax);
+  if (nmax < 0) pari_err_OVERFLOW("atanhuu");
+  abpq_init(&A, nmax); /* nmax satisfies (2n+1) (v/u)^2n > 2^bitprec */
   A.a[0] = A.b[0] = gen_1;
   A.p[0] = utoipos(u);
   A.q[0] = utoipos(v);
@@ -796,13 +810,11 @@ atanhuu(ulong u, ulong v, long prec)
 GEN
 atanhui(ulong u, GEN v, long prec)
 {
-  long i, nmax;
   GEN u2 = sqru(u), v2 = sqri(v);
-  double d = gtodouble(v) / u;
+  long i, nmax = get_nmax((double)u, gtodouble(v), prec);
   struct abpq_res R;
   struct abpq A;
-  /* satisfies (2n+1) (v/u)^2n > 2^bitprec */
-  nmax = (long)ceil(prec2nbits(prec) / (2*log2(d)));
+  if (nmax < 0) pari_err_OVERFLOW("atanhui");
   abpq_init(&A, nmax);
   A.a[0] = A.b[0] = gen_1;
   A.p[0] = utoipos(u);
@@ -847,13 +859,15 @@ gatanh(GEN x, long prec)
       return z;
     case t_FRAC:
     {
-      long ly, lz;
+      long ly, lz, e;
 
       y = gel(x,1); ly = lgefint(y);
       z = gel(x,2); lz = lgefint(z); if (ly > 3 && lz > 3) break;
       if (abscmpii(y, z) > 0) /* |y| > z; lz = 3 */
       {
         ulong u = z[2];
+        av = avma; e = expi((signe(y) < 0)? addii(y, z): subii(y, z));
+        set_avma(av); if (e < - prec2nbits(prec)) break;
         z = cgetg(3, t_COMPLEX); av = avma;
         a = ly == 3? atanhuu(u, y[2], prec): atanhui(u, y, prec);
         gel(z,1) = gerepileuptoleaf(av, a);
@@ -862,7 +876,8 @@ gatanh(GEN x, long prec)
       }
       else
       { /* |y| < z; ly = 3 */
-        av = avma;
+        av = avma; e = expi((signe(y) < 0)? addii(y, z): subii(y, z));
+        set_avma(av); if (e < - prec2nbits(prec)) break;
         a = lz == 3? atanhuu(y[2], z[2], prec): atanhui(y[2], z, prec);
         z = gerepileuptoleaf(av, a);
         if (signe(y) < 0) togglesign(z);
@@ -934,8 +949,8 @@ _mul(void *data, GEN x, GEN y)
 {
   long prec = (long)data;
   /* switch to t_REAL ? */
-  if (typ(x) == t_INT && lgefint(x) > prec) x = itor(x, prec);
-  if (typ(y) == t_INT && lgefint(y) > prec) y = itor(y, prec);
+  if (typ(x) == t_INT && lg2prec(lgefint(x)) > prec) x = itor(x, prec);
+  if (typ(y) == t_INT && lg2prec(lgefint(y)) > prec) y = itor(y, prec);
   return mpmul(x, y);
 }
 static GEN
@@ -999,7 +1014,7 @@ static GEN
 lngamma1(GEN z, long prec)
 { /* sum_{i > l} |z|^(i-1) = |z|^l / (1-|z|) < 2^-B
    * for l > (B+1) / |log2(|z|)| */
-  long i, l = ceil((bit_accuracy(prec) + 1) / - dbllog2(z));
+  long i, l = ceil((prec2nbits(prec) + 1) / - dbllog2(z));
   GEN s, vz;
 
   if (l <= 1) return gmul(negeuler(prec), z);
@@ -1104,7 +1119,7 @@ gamma_use_1(double s, double t, long prec, long *plim, long *pN)
   if (d < 1e-16) return 1;
   gamma_optim(s, t, prec, plim, pN);
   if (d >= 0.5) return 0;
-  k = bit_accuracy(prec) / -log2(dnorm(a, t)); /* 2k = lngamma1 bound */
+  k = prec2nbits(prec) / -log2(dnorm(a, t)); /* 2k = lngamma1 bound */
   return (t ? k: 1.5*k) < *plim + *pN;
 }
 static GEN
@@ -1313,7 +1328,7 @@ cxgamma(GEN s0, int dolog, long prec)
 static long
 gamma2_n(long prec)
 {
-  long b = bit_accuracy(prec);
+  long b = prec2nbits(prec);
   if (b <=  64) return 1450;
   if (b <= 128) return 1930;
   if (b <= 192) return 2750;
@@ -1341,7 +1356,7 @@ gammahs(long m, long prec)
   z = sqrtr( mppi(prec) );
   if (m)
   {
-    GEN t = mulu_interval_step_prec(1, ma-1, 2, prec + EXTRAPRECWORD);
+    GEN t = mulu_interval_step_prec(1, ma-1, 2, prec + EXTRAPREC64);
     if (m >= 0) z = mpmul(z,t);
     else
     {
@@ -1722,12 +1737,12 @@ gammafrac24(GEN a, GEN b, long prec)
       m = A / B;
       x = A % B; /* = A - m*B */
       if (x < 0) { x += B; m--; } /* now 0 < x < B, A/B = x/B + m */
-      bit = bit_accuracy(prec);
+      bit = prec2nbits(prec);
       /* Depending on B and prec, we must experimentally replace the 0.5
        * by 0.4 to 2.0 for optimal value. Play safe. */
       if (labs(m) > 0.5 * bit * sqrt(bit) / log(bit)) return NULL;
       z0 = cgetr(prec); av = avma;
-      prec += EXTRAPRECWORD;
+      prec += EXTRAPREC64;
       z = gammafrac24_s(x, B, prec);
       if (m)
       {
@@ -1772,7 +1787,7 @@ ggamma(GEN x, long prec)
          * Gamma(x) = Pi / (sin(Pi z) * Gamma(z)) */
         GEN z = mkfrac(negi(c), b), q = ground(z), r = gsub(z,q);
         GEN pi = mppi(prec); /* |r| <= 1/2 */
-        z = fractor(z, prec+EXTRAPRECWORD);
+        z = fractor(z, prec+EXTRAPREC64);
         y = divrr(pi, mulrr(mpsin(gmul(pi, r)), cxgamma(z, 0, prec)));
         if (mpodd(q)) togglesign(y);
         return gerepileupto(av, y);
@@ -1781,7 +1796,7 @@ ggamma(GEN x, long prec)
       { /* 0 < x < 1/2 gamma would use funeq: adding 1 is cheaper. */
         if (expi(a) - expi(b) < -3) /* close to 0 */
         {
-          if (lgefint(b) >= prec) x = fractor(x,prec);
+          if (lg2prec(lgefint(b)) >= prec) x = fractor(x,prec);
           y = mpexp(lngamma1(x, prec));
         }
         else
@@ -1791,7 +1806,7 @@ ggamma(GEN x, long prec)
       if (expi(c) - expi(b) < -3)
       { /* x = 1 + c/b is close to 1 */
         x = mkfrac(c,b);
-        if (lgefint(b) >= prec) x = fractor(x,prec);
+        if (lg2prec(lgefint(b)) >= prec) x = fractor(x,prec);
         y = mpexp(lngamma1(x, prec));
       }
       else
@@ -1811,7 +1826,7 @@ static GEN
 mpfactr_basecase(long n, long prec)
 {
   GEN v = cgetg(expu(n) + 2, t_VEC);
-  long k, prec2 = prec + EXTRAPRECWORD;
+  long k, prec2 = prec + EXTRAPREC64;
   GEN a;
   for (k = 1;; k++)
   {
@@ -1833,7 +1848,7 @@ mpfactr_basecase(long n, long prec)
 static long
 mpfactr_n(long prec)
 {
-  long b = bit_accuracy(prec);
+  long b = prec2nbits(prec);
   if (b <=  64) return 1930;
   if (b <= 128) return 2650;
   if (b <= 192) return 3300;
@@ -1873,7 +1888,7 @@ mpfactr(long n, long prec)
 static ulong
 lngamma_n(long prec)
 {
-  long b = bit_accuracy(prec);
+  long b = prec2nbits(prec);
   double N;
   if (b <=  64) return 1450UL;
   if (b <= 128) return 2010UL;
@@ -1914,7 +1929,7 @@ glngamma(GEN x, long prec)
          * lngamma(x) = log |Pi / (sin(Pi z) * Gamma(z))| + I*Pi * floor(x) */
         GEN z = mkfrac(negi(c), b), q = ground(z), r = gsub(z,q);
         GEN pi = mppi(prec); /* |r| <= 1/2 */
-        z = fractor(z, prec+EXTRAPRECWORD);
+        z = fractor(z, prec+EXTRAPREC64);
         y = subrr(logr_abs(divrr(pi, mpsin(gmul(pi,r)))), cxgamma(z, 1, prec));
         y = gadd(y, mkcomplex(gen_0, mulri(pi, gfloor(x))));
         return gerepileupto(av, y);
@@ -1923,7 +1938,7 @@ glngamma(GEN x, long prec)
       { /* 0 < x < 1/2 gamma would use funeq: adding 1 is cheaper. */
         if (expi(a) - expi(b) < -3) /* close to 0 */
         {
-          if (lgefint(b) >= prec) x = fractor(x,prec);
+          if (lg2prec(lgefint(b)) >= prec) x = fractor(x,prec);
           y = lngamma1(x, prec);
         }
         else
@@ -1933,12 +1948,13 @@ glngamma(GEN x, long prec)
       if (e > 3)
       {
         x = mkfrac(c,b);
-        if (lgefint(b) >= prec) x = fractor(x,prec + nbits2nlong(e));
+        if (lg2prec(lgefint(b)) >= prec)
+          x = fractor(x, prec + nbits2extraprec(e));
         y = lngamma1(x, prec);
       }
       else
       {
-        x = fractor(x, e > 1? prec+EXTRAPRECWORD: prec);
+        x = fractor(x, e > 1? prec+EXTRAPREC64: prec);
         y = cxgamma(x, 1, prec);
       }
       return gerepileupto(av, y);
@@ -2079,7 +2095,7 @@ serpsiz0(GEN z0, long L, long v, long prec)
   GEN A,A1,A2, B,B1,B2, Q;
   long n;
   n = gprecision(z0); if (n) prec = n;
-  z0 = gtofp(z0, prec + EXTRAPRECWORD);
+  z0 = gtofp(z0, prec + EXTRAPREC64);
   /* Start from n = 3; in Luke's notation, A2 := A_{n-2}, A1 := A_{n-1},
    * A := A_n. Same for B */
   av = avma;
@@ -2139,7 +2155,7 @@ Hseries(long m, long L, long v, long prec)
   pari_sp av = avma;
   GEN H = cgetg(l, t_SER);
   H[1] = evalsigne(1)|evalvarn(v)|evalvalser(0);
-  prec++;
+  prec += EXTRAPREC64;
   bit = -prec2nbits(prec);
   for(k = 2; k < l; k++) gel(H,k) = gen_1; /* i=1 */
   for (i = 2; i < M; i++)

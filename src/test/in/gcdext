@@ -67,8 +67,8 @@ gcd(1,Mod(2,13)/(13*y+1))
 gcd(4*x,2*x^0)
 gcd(4*x,2*x+1)
 gcd((4*x+2)*(x+1),4*x*(x+1))
+gcd(x-1,(x-1)/x)
 
-default(realprecision,38);
 gcd(Pol(0.),x)
 (k+1.)/k - (2*k+1.)/k
 gcd(1/(2^64*y),Mod(x^2,2^64*x^3))
@@ -83,11 +83,32 @@ V=factorback(primes([2^63,2^63+1000]))
 gcd((x+1+V)*(x^3+3*x+1),(x+1)*(x^3+x+1))
 gcd((x+1)*(x^3+3*x+1),(x+1)*(x^3+x+1)+V)
 
+chkgcdext(a,b,p)=
+{
+  my(P=random(Mod(1,p)*x^a),Q=random(Mod(1,p)*x^b));
+  my([u,v,d]=gcdext(P,Q));
+  if(u*P+v*Q!=d,error([P,Q,p]));
+  my([u,v,d]=polresultantext(P,Q));
+  if(u*P+v*Q!=d,error([P,Q,p]));
+}
+
+chkgcdext(200,200,17)
+chkgcdext(200,200,nextprime(2^31))
+chkgcdext(200,200,nextprime(2^63))
+chkgcdext(200,200,nextprime(2^95))
+chkgcdext(300,100,17)
+chkgcdext(300,100,nextprime(2^31))
+chkgcdext(300,100,nextprime(2^63))
+chkgcdext(300,100,nextprime(2^95))
+chkgcdext(200,300,nextprime(2^31))
+chkgcdext(200,300,nextprime(2^63))
+chkgcdext(200,300,nextprime(2^95))
+
 chkhalfgcd(a,b)=
 {
   my([M,V]=halfgcd(a,b));
   if (M*[a,b]~!=V, error([a,b]));
-  [M,V];
+  M*[a,b]~-V;
 }
 
 chkhalfgcd(858824,528747)
@@ -96,9 +117,15 @@ chkhalfgcd(-858824,528747)
 chkhalfgcd(-858824,-528747)
 chkhalfgcd(4*x^5+4*x^4+4*x^3+4*x^2+2*x+3,3*x^4+x^3+2)
 chkhalfgcd((4*x^5+4*x^4+4*x^3+4*x^2+2*x+3)*Mod(1,5),(3*x^4+x^3+2)*Mod(1,5))
+chkhalfgcd(random(Mod(1,5)*x^1000),random(Mod(1,5)*x^1000))
 a=ffgen([5,5],'a);
+chkhalfgcd(4*x^5+4*a*x^4+4*x^3+4*(a+1)*x^2+2*x+3,3*a*x^4+x^3+2*(a+1))
+a=ffgen([2,100],'a);
+chkhalfgcd(4*x^5+4*a*x^4+4*x^3+4*(a+1)*x^2+2*x+3,3*a*x^4+x^3+2*(a+1))
+a=ffgen([nextprime(2^128),3],'a);
 chkhalfgcd(4*x^5+4*a*x^4+4*x^3+4*(a+1)*x^2+2*x+3,3*a*x^4+x^3+2*(a+1))
 b=Mod(a.pol,a.mod);
 chkhalfgcd(4*x^5+4*b*x^4+4*x^3+4*(b+1)*x^2+2*x+3,3*b*x^4+x^3+2*(b+1))
 p=nextprime(2^128);
 chkhalfgcd((4*x^5+4*x^4+4*x^3+4*x^2+2*x+2^64+1)*Mod(1,p),(3*x^4+x^3+2^96)*Mod(1,p))
+chkhalfgcd(random(Mod(1,p)*x^1000),random(Mod(1,p)*x^1000))

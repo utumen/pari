@@ -1733,8 +1733,14 @@ zk_embed(GEN M, GEN x, long k)
  * [0/+, 1/- and -1 for FAIL] */
 static long
 eval_sign_embed(GEN z)
-{ /* dubious, fail */
-  if (typ(z) == t_REAL && realprec(z) <= LOWDEFAULTPREC) return -1;
+{
+  if (typ(z) == t_REAL)
+  {
+    long l = realprec(z);
+    if (l <= LOWDEFAULTPREC
+      || (l == LOWDEFAULTPREC + 1 && !z[l-1])) return -1; /* dubious, fail */
+    if (expo(z) < 16 - l) return -1; /* same */
+  }
   return (signe(z) < 1)? 1: 0;
 }
 /* return v such that (-1)^v = sign(sigma_k(x)), x primitive ZC */
@@ -2159,7 +2165,7 @@ vecsmall01_to_indices(GEN v)
   GEN p = new_chunk(l) + l;
   for (k=1, i=l-1; i; i--)
     if (v[i]) { *--p = i; k++; }
-  *--p = evallg(k) | evaltyp(t_VECSMALL);
+  *--p = _evallg(k) | evaltyp(t_VECSMALL);
   set_avma((pari_sp)p); return p;
 }
 GEN
@@ -2178,7 +2184,7 @@ vec01_to_indices(GEN v)
   p = new_chunk(l) + l;
   for (k=1, i=l-1; i; i--)
     if (signe(gel(v,i))) { *--p = i; k++; }
-  *--p = evallg(k) | evaltyp(t_VECSMALL);
+  *--p = _evallg(k) | evaltyp(t_VECSMALL);
   set_avma((pari_sp)p); return p;
 }
 GEN
@@ -2390,7 +2396,7 @@ nfpolsturm(GEN nf, GEN f, GEN ind0)
     if (!dr) break;
     u = v; v = r;
   }
-  if (single) { set_avma(av); return stoi(vr1[1]); }
+  if (single) return gc_stoi(av,vr1[1]);
   return gerepileupto(av, zv_to_ZV(vr1));
 }
 
@@ -2784,8 +2790,8 @@ sprkinit(GEN nf, GEN pr, long k, GEN x, GEN MOD)
   modpr = nf_to_Fq_init(nf, &pr,&T,&p);
   if (MOD)
   {
-    GEN A = subiu(powiu(p,f), 1), d = gcdii(A, MOD), fa = Z_factor(d);
-    ord0 = mkvec2(A, fa); /* true order, factorization of order in G/G^MOD */
+    GEN o = subiu(powiu(p,f), 1), d = gcdii(o, MOD), fa = Z_factor(d);
+    ord0 = mkvec2(o, fa); /* true order, factorization of order in G/G^MOD */
     Ld = gel(fa,1);
     if (lg(Ld) > 1 && equaliu(gel(Ld,1),2)) Ld = vecslice(Ld,2,lg(Ld)-1);
   }
@@ -3198,11 +3204,7 @@ sprk_log_prk1(GEN nf, GEN a, GEN sprk)
 /* Log on bid.gen of generator of P_{1,f} / P_{1,f v[index]}
  * v = vector of r1 real places */
 GEN
-log_gen_arch(zlog_S *S, long index)
-{
-  GEN U = gel(S->U, lg(S->U)-1);
-  return gel(U, index);
-}
+log_gen_arch(zlog_S *S, long index) { return gel(veclast(S->U), index); }
 
 /* compute bid.clgp: [h,cyc] or [h,cyc,gen] */
 static GEN
@@ -3379,6 +3381,7 @@ Idealstarmod_i(GEN nf, GEN ideal, long flag, GEN MOD)
     U = matid(lg(cyc)-1);
     if (flag & nf_GEN) u1 = U;
   }
+  if (MOD) cyc = ZV_snf_gcd(cyc, MOD);
   y = bid_grp(nf, u1, cyc, gen, x, sarch);
   if (!(flag & nf_INIT)) return y;
   U = split_U(U, sprk);
@@ -3498,7 +3501,6 @@ ideallog_units0(GEN bnf, GEN bid, GEN MOD)
   init_zlog_mod(&S, bid, MOD);
   if (!S.hU) return zeromat(0,lU);
   cyc = bid_get_cyc(bid);
-  if (MOD) cyc = ZV_snf_gcd(cyc, MOD);
   D = nfsign_fu(bnf, bid_get_archp(bid));
   y = cgetg(lU, t_MAT);
   if ((C = bnf_build_cheapfu(bnf)))

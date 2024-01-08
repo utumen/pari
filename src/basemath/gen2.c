@@ -112,6 +112,21 @@ glength(GEN x)
   return lg(x) - lontyp[tx];
 }
 
+long
+gtranslength(GEN x)
+{
+  switch(typ(x))
+  {
+    case t_VEC: case t_COL:
+      return lg(x)-1;
+    case t_MAT:
+      return lg(x)==1 ? 0: nbrows(x);
+    default:
+      pari_err_TYPE("trans",x);
+      return 0; /* LCOV_EXCL_LINE */
+  }
+}
+
 GEN
 matsize(GEN x)
 {
@@ -2704,7 +2719,7 @@ normalizeser(GEN x)
 
   i -= 2; y = x + i; lx -= i;
   y[1] = evalsigne(1) | evalvalser(vp+i) | evalvarn(vx);
-  y[0] = evaltyp(t_SER) | evallg(lx);
+  y[0] = evaltyp(t_SER) | _evallg(lx);
 
   stackdummy((pari_sp)y, (pari_sp)x);
   for (i = 2; i < lx; i++)
@@ -2734,7 +2749,7 @@ normalizepol_lg(GEN x, long lx)
     if (! gequal0(z) ) {
       if (!LX) LX = i+1;
       stackdummy((pari_sp)(x + lg(x)), (pari_sp)(x + LX));
-      x[0] = evaltyp(t_POL) | evallg(LX);
+      x[0] = evaltyp(t_POL) | _evallg(LX);
       setsigne(x,1); return x;
     } else if (!isexactzero(z)) {
       if (!LX) LX = i+1; /* to be kept as leading coeff */
@@ -2749,7 +2764,7 @@ normalizepol_lg(GEN x, long lx)
       LX = 2; /* Pol(0) */
   }
   stackdummy((pari_sp)(x + lg(x)), (pari_sp)(x + LX));
-  x[0] = evaltyp(t_POL) | evallg(LX);
+  x[0] = evaltyp(t_POL) | _evallg(LX);
   setsigne(x,0); return x;
 }
 
@@ -2904,7 +2919,8 @@ listput0(GEN L, GEN x, long index)
 {
   if (typ(L) != t_LIST || list_typ(L) != t_LIST_RAW)
     pari_err_TYPE("listput",L);
-  return listput(L, x, index);
+  (void) listput(L, x, index);
+  return x;
 }
 
 GEN
@@ -2913,8 +2929,6 @@ listinsert(GEN L, GEN x, long index)
   long l, i;
   GEN z;
 
-  if (typ(L) != t_LIST || list_typ(L) != t_LIST_RAW)
-    pari_err_TYPE("listinsert",L);
   z = list_data(L); l = z? lg(z): 1;
   if (index <= 0) pari_err_COMPONENT("listinsert", "<=", gen_0, stoi(index));
   if (index > l) index = l;
@@ -2926,6 +2940,15 @@ listinsert(GEN L, GEN x, long index)
   gel(z,index) = gclone(x);
   BLOCK_SIGINT_END
   return gel(z,index);
+}
+
+GEN
+listinsert0(GEN L, GEN x, long index)
+{
+  if (typ(L) != t_LIST || list_typ(L) != t_LIST_RAW)
+    pari_err_TYPE("listinsert",L);
+  (void) listinsert(L, x, index);
+  return x;
 }
 
 void
@@ -2942,7 +2965,7 @@ listpop(GEN L, long index)
   if (!index || index > l) index = l;
   BLOCK_SIGINT_START
   gunclone_deep( gel(z, index) );
-  z[0] = evaltyp(t_VEC) | evallg(l);
+  z[0] = evaltyp(t_VEC) | _evallg(l);
   for (i=index; i < l; i++) z[i] = z[i+1];
   BLOCK_SIGINT_END
 }

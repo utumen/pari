@@ -183,7 +183,7 @@ rombint(void *E, GEN (*eval)(void*, GEN), GEN a, GEN b, long bit)
 }
 
 GEN
-intnumromb_bitprec(void *E, GEN (*f)(void *, GEN), GEN a,GEN b, long fl, long B)
+intnumromb(void *E, GEN (*f)(void *, GEN), GEN a,GEN b, long fl, long B)
 {
   pari_sp av = avma;
   GEN z;
@@ -198,11 +198,8 @@ intnumromb_bitprec(void *E, GEN (*f)(void *, GEN), GEN a,GEN b, long fl, long B)
   return gerepileupto(av, z);
 }
 GEN
-intnumromb(void *E, GEN (*f)(void *, GEN), GEN a, GEN b, long flag, long prec)
-{ return intnumromb_bitprec(E,f,a,b,flag,prec2nbits(prec));}
-GEN
-intnumromb0_bitprec(GEN a, GEN b, GEN code, long flag, long bit)
-{ EXPR_WRAP(code, intnumromb_bitprec(EXPR_ARG, a, b, flag, bit)); }
+intnumromb0(GEN a, GEN b, GEN code, long flag, long bit)
+{ EXPR_WRAP(code, intnumromb(EXPR_ARG, a, b, flag, bit)); }
 
 /********************************************************************/
 /**             NUMERICAL INTEGRATION (Gauss-Legendre)             **/
@@ -255,7 +252,7 @@ GEN
 intnumgaussinit(long N, long prec)
 {
   pari_sp av;
-  long N2, j, k, l, bit;
+  long N2, j, k, l, lV, bit;
   GEN res, V, W, F, S;
   double d;
 
@@ -263,21 +260,26 @@ intnumgaussinit(long N, long prec)
   bit = prec2nbits(prec);
   if (N <= 0) { N = bit >> 2; if (odd(N)) N++; }
   if (N == 1) retmkvec2(mkvec(gen_0), mkvec(gen_2));
+  l = prec2lg(prec);
   res = cgetg(3, t_VEC);
   if (N == 2)
   {
-    GEN z = cgetr(prec);
+    GEN z = cgetg(l, t_REAL);
     gel(res,1) = mkvec(z);
     gel(res,2) = mkvec(gen_1);
     av = avma; affrr(divru(sqrtr(utor(3,prec)), 3), z);
     return gc_const(av, res);
   }
-  N2 = N >> 1; l = (N+3)>> 1;
-  gel(res,1) = V = cgetg(l, t_VEC);
-  gel(res,2) = W = cgetg(l, t_VEC);
-  gel(V,1) = odd(N)? gen_0: cgetr(prec);
-  gel(W,1) = cgetr(prec);
-  for (k = 2; k < l; k++) { gel(V,k) = cgetr(prec); gel(W,k) = cgetr(prec); }
+  N2 = N >> 1; lV = (N+3)>> 1;
+  gel(res,1) = V = cgetg(lV, t_VEC);
+  gel(res,2) = W = cgetg(lV, t_VEC);
+  gel(V,1) = odd(N)? gen_0: cgetg(l, t_REAL);
+  gel(W,1) = cgetg(l, t_REAL);
+  for (k = 2; k < lV; k++)
+  {
+    gel(V,k) = cgetg(l, t_REAL);
+    gel(W,k) = cgetg(l, t_REAL);
+  }
   av = avma; S = vecpowuu(N, 2); F = sqrr(mpfactr(N-1, prec));
   if (!odd(N)) k = 1;
   else
@@ -465,7 +467,7 @@ static GEN
 inittanhsinh(long m, long prec)
 {
   GEN e, ei, ek, eik, pi = mppi(prec);
-  long k, nt = -1;
+  long k, l, nt = -1;
   intdata D;
 
   intinit_start(&D, m, 1.86, prec);
@@ -473,12 +475,13 @@ inittanhsinh(long m, long prec)
   D.tabw0 = Pi2n(-1,prec);
   e = mpexp(D.h); ek = mulrr(pi, e);
   ei = invr(e); eik = mulrr(pi, ei);
+  l = prec2lg(prec);
   for (k = 1; k < D.l; k++)
   {
     GEN xp, wp, ct, st, z;
     pari_sp av;
-    gel(D.tabxp,k) = cgetr(prec);
-    gel(D.tabwp,k) = cgetr(prec); av = avma;
+    gel(D.tabxp,k) = cgetg(l, t_REAL);
+    gel(D.tabwp,k) = cgetg(l, t_REAL); av = avma;
     ct = divr2_ip(addrr(ek, eik)); /* Pi ch(kh) */
     st = subrr(ek, ct); /* Pi sh(kh) */
     z = invr( addrs(mpexp(st), 1) );
@@ -498,18 +501,19 @@ initsinhsinh(long m, long prec)
 {
   pari_sp av;
   GEN et, ct, st, ex;
-  long k, nt = -1;
+  long k, l, nt = -1;
   intdata D;
 
   intinit_start(&D, m, 0.666, prec);
   D.tabx0 = real_0(prec);
   D.tabw0 = real_1(prec);
   et = ex = mpexp(D.h);
+  l = prec2lg(prec);
   for (k = 1; k < D.l; k++)
   {
     GEN xp, wp, ext, exu;
-    gel(D.tabxp,k) = cgetr(prec);
-    gel(D.tabwp,k) = cgetr(prec); av = avma;
+    gel(D.tabxp,k) = cgetg(l, t_REAL);
+    gel(D.tabwp,k) = cgetg(l, t_REAL); av = avma;
     ct = divr2_ip(addrr(et, invr(et)));
     st = subrr(et, ct);
     ext = mpexp(st);
@@ -529,17 +533,18 @@ initsinh(long m, long prec)
 {
   pari_sp av;
   GEN et, ex, eti, xp, wp;
-  long k, nt = -1;
+  long k, l, nt = -1;
   intdata D;
 
   intinit_start(&D, m, 1.0, prec);
   D.tabx0 = real_0(prec);
   D.tabw0 = real2n(1, prec);
   et = ex = mpexp(D.h);
+  l = prec2lg(prec);
   for (k = 1; k < D.l; k++)
   {
-    gel(D.tabxp,k) = cgetr(prec);
-    gel(D.tabwp,k) = cgetr(prec); av = avma;
+    gel(D.tabxp,k) = cgetg(l, t_REAL);
+    gel(D.tabwp,k) = cgetg(l, t_REAL); av = avma;
     eti = invr(et);
     xp = subrr(et, eti);
     wp = addrr(et, eti);
@@ -584,20 +589,21 @@ initexpexp(long m, long prec)
 {
   pari_sp av;
   GEN et, ex;
-  long k, nt = -1;
+  long k, l, nt = -1;
   intdata D;
 
   intinit_start(&D, m, 1.76, prec);
   D.tabx0 = mpexp(real_m1(prec));
   D.tabw0 = gmul2n(D.tabx0, 1);
   et = ex = mpexp(negr(D.h));
+  l = prec2lg(prec);
   for (k = 1; k < D.l; k++)
   {
     GEN xp, xm, wp, wm, eti, kh;
-    gel(D.tabxp,k) = cgetr(prec);
-    gel(D.tabwp,k) = cgetr(prec);
-    gel(D.tabxm,k) = cgetr(prec);
-    gel(D.tabwm,k) = cgetr(prec); av = avma;
+    gel(D.tabxp,k) = cgetg(l, t_REAL);
+    gel(D.tabwp,k) = cgetg(l, t_REAL);
+    gel(D.tabxm,k) = cgetg(l, t_REAL);
+    gel(D.tabwm,k) = cgetg(l, t_REAL); av = avma;
     eti = invr(et); kh = mulur(k,D.h);
     xp = mpexp(subrr(kh, et));
     xm = mpexp(negr(addrr(kh, eti)));
@@ -618,7 +624,7 @@ initnumsine(long m, long prec)
 {
   pari_sp av;
   GEN invh, et, eti, ex, pi = mppi(prec);
-  long exh, k, nt = -1;
+  long exh, k, l, nt = -1;
   intdata D;
 
   intinit_start(&D, m, 0.666, prec);
@@ -627,13 +633,14 @@ initnumsine(long m, long prec)
   D.tabw0 = gmul2n(D.tabx0,-1);
   exh = expo(invh); /*  expo(1/h) */
   et = ex = mpexp(D.h);
+  l = prec2lg(prec);
   for (k = 1; k < D.l; k++)
   {
     GEN xp,xm, wp,wm, ct,st, extp,extp1,extp2, extm,extm1,extm2, kct, kpi;
-    gel(D.tabxp,k) = cgetr(prec);
-    gel(D.tabwp,k) = cgetr(prec);
-    gel(D.tabxm,k) = cgetr(prec);
-    gel(D.tabwm,k) = cgetr(prec); av = avma;
+    gel(D.tabxp,k) = cgetg(l, t_REAL);
+    gel(D.tabwp,k) = cgetg(l, t_REAL);
+    gel(D.tabxm,k) = cgetg(l, t_REAL);
+    gel(D.tabwm,k) = cgetg(l, t_REAL); av = avma;
     eti = invr(et); /* exp(-kh) */
     ct = divr2_ip(addrr(et, eti)); /* ch(kh) */
     st = divr2_ip(subrr(et, eti)); /* sh(kh) */
@@ -1470,13 +1477,21 @@ QD(GEN M, long lim)
   e = zerovec(lim);
   c = zerovec(lim+1); gel(c, 1) = gel(M, 1);
   q = cgetg(lim+1, t_VEC);
-  for (k = 1; k <= lim; ++k) gel(q, k) = gdiv(gel(M, k+1), gel(M, k));
+  for (k = 1; k <= lim; ++k)
+  {
+    if (gequal0(gel(M, k))) return gc_NULL(av);
+    gel(q, k) = gdiv(gel(M, k+1), gel(M, k));
+  }
   for (j = 1; j <= lim2; ++j)
   {
     long l = lim - 2*j;
     gel(c, 2*j) = gneg(gel(q, 1));
     for (k = 0; k <= l; ++k)
-      gel(e, k+1) = gsub(gadd(gel(e, k+2), gel(q, k+2)), gel(q, k+1));
+    {
+      GEN E = gsub(gadd(gel(e, k+2), gel(q, k+2)), gel(q, k+1));
+      if (gequal0(E)) return gc_NULL(av);
+      gel(e, k+1) = E;
+    }
     for (k = 0; k < l; ++k)
       gel(q, k+1) = gdiv(gmul(gel(q, k+2), gel(e, k+2)), gel(e, k+1));
     gel(c, 2*j+1) = gneg(gel(e, 1));
@@ -1516,15 +1531,26 @@ GEN
 quodif(GEN M, long n)
 {
   pari_sp av = avma;
-  return gerepilecopy(av, quodif_i(M, n));
+  GEN C = quodif_i(M, n);
+  if (!C) pari_err(e_MISC, "0 divisor in QD algorithm");
+  return gerepilecopy(av, C);
 }
 GEN
 contfracinit(GEN M, long n)
 {
   pari_sp av = avma;
   GEN C = quodif_i(M, n);
+  if (!C) pari_err(e_MISC, "0 divisor in QD algorithm");
   if (lg(C) < 3) { set_avma(av); retmkvec2(cgetg(1,t_VEC), cgetg(1,t_VEC)); }
   return gerepilecopy(av, contfrac_Euler(C));
+}
+GEN
+contfracinit_i(GEN M, long n)
+{
+  GEN C = quodif_i(M, n);
+  if (!C) return NULL;
+  if (lg(C) < 3) return mkvec2(cgetg(1,t_VEC), cgetg(1,t_VEC));
+  return contfrac_Euler(C);
 }
 
 /* Evaluate at 1/tinv the nlim first terms of the continued fraction output by
@@ -1622,6 +1648,7 @@ Pade(GEN M, GEN *pP, GEN *pQ)
   pari_sp av = avma;
   long n = lg(M)-2, i;
   GEN v = QD(M, n), P = pol_0(0), Q = pol_1(0);
+  if (!v) pari_err(e_MISC, "0 divisor in QD algorithm");
   /* evaluate continued fraction => Pade approximants */
   for (i = n-1; i >= 1; i--)
   { /* S = P/Q: S -> v[i]*x / (1+S) */
@@ -2111,6 +2138,9 @@ sercoeff(GEN x, long n)
   long N = n - valser(x);
   return (N < 0)? gen_0: gel(x,N+2);
 }
+static GEN
+rfrac_gtofp(GEN F, long prec)
+{ return mkrfrac(gel(F,1), RgX_gtofp(gel(F,2), prec)); }
 
 /* Compute the integral from N to infinity of a rational function F, deg(F) < -1
  * We must have N > 2 * r, r = max(1, |poles F|). */
@@ -2122,8 +2152,8 @@ intnumainfrat(GEN F, long N, double r, long prec)
   pari_sp av = avma;
 
   lim = (long)ceil(B/log2(N/r));
-  ser = gmul(F, real_1(prec + EXTRAPREC64));
-  ser = rfracrecip_to_ser_absolute(ser, lim+2);
+  F = rfrac_gtofp(F, prec + EXTRAPREC64);
+  ser = rfracrecip_to_ser_absolute(F, lim+2);
   v = valser(ser);
   S = gdivgu(sercoeff(ser,lim+1), lim*N);
   /* goes down to 2, but coeffs are 0 in degree < v */
@@ -2287,7 +2317,7 @@ prodnumrat(GEN F, long a, long prec)
   G = gdiv(deriv(F, vx), F);
   intf = intnumainfrat(gmul(pol_x(vx),G), N, r, prec);
   intf = gneg(gadd(intf, gmulsg(N, glog(gsubst(F, vx, stoi(N)), prec))));
-  S = gmul(real_1(prec), gsubst(G, vx, gaddgs(pol_x(vx), N)));
+  S = rfrac_gtofp(gsubst(G, vx, gaddgs(pol_x(vx), N)), prec);
   S = rfrac_to_ser_i(S, k + 2);
   S1 = gsqrt(gsubst(F, vx, utoipos(N)), prec);
   for (m = 0; m < N; m++) S1 = gmul(S1, gsubst(F, vx, utoi(m)));
@@ -2307,18 +2337,27 @@ sdmob(GEN s, long n, GEN fan)
     S = gadd(S, gdivgs(sercoeff(s, n/labs(D[i])), D[i]));
   return S;
 }
+
+/* z * (1 - p^-s); ms = -s or NULL (in which case s is a t_INT) */
+static GEN
+auxeuler(GEN z, GEN p, GEN s, GEN ms, long prec)
+{ return ms? gsub(z, gmul(z, gpow(p, ms, prec)))
+           : gsub(z, gdiv(z, powii(p, s))); }
+
 /* log (zeta(s) * prod_i (1 - P[i]^-s) */
 static GEN
 logzetan(GEN s, GEN P, long N, long prec)
 {
-  pari_sp av = avma;
-  GEN Z = gzeta(s, prec);
+  GEN Z, ms = NULL;
+  pari_sp av;
+  if (typ(s) != t_INT) ms = gneg(s);
+  av = avma; Z = gzeta(s, prec);
   if (P)
   {
     long i, l = lg(P);
     for (i = 1; i < l; i++)
     {
-      Z = gsub(Z, gdiv(Z, gpow(gel(P,i), s, prec)));
+      Z = auxeuler(Z, gel(P,i), s, ms, prec);
       if (gc_needed(av,2)) Z = gerepileupto(av, Z);
     }
   }
@@ -2329,7 +2368,7 @@ logzetan(GEN s, GEN P, long N, long prec)
     forprime_init(&T, gen_2, utoi(N)); av = avma;
     while ((p = forprime_next(&T)))
     {
-      Z = gsub(Z, gdiv(Z, gpow(p, s, prec)));
+      Z = auxeuler(Z, p, s, ms, prec);
       if (gc_needed(av,2)) Z = gerepileupto(av, Z);
     }
   }
@@ -2363,8 +2402,8 @@ rfrac_evalfp(GEN F, GEN x, long prec)
   GEN N = gel(F,1), D = gel(F,2), a, b = poleval(D, x);
   a = (typ(N) == t_POL && varn(N) == varn(D))? poleval(N, x): N;
   if (typ(a) != t_INT || typ(b) != t_INT ||
-      (lgefint(a) <= prec && lgefint(b) <= prec)) return gdiv(a, b);
-  return rdivii(a, b, prec + EXTRAPRECWORD);
+      (lg2prec(lgefint(a)) <= prec && lg2prec(lgefint(b)) <= prec)) return gdiv(a, b);
+  return rdivii(a, b, prec + EXTRAPREC64);
 }
 
 /* op_p F(p^s): p in P, p >= a, F t_RFRAC */
@@ -2431,13 +2470,15 @@ sumeulerrat(GEN F, GEN s, long a, long prec)
   vF = -poldegree(F, -1);
   if (vF <= 0) pari_err(e_MISC, "sum diverges in sumeulerrat");
   r = polmax(gel(F,2));
-  N = maxss(30, a); lN = log2((double)N);
+  N = a; /* >= 2 */
+  /* if s not integral, computing p^-s at increased accuracy is too expensive */
+  if (typ(s) == t_INT) N = maxss(30, N);
+  lN = log2((double)N);
   RS = maxdd(1./vF, log2(r) / lN);
   if (rs <= RS)
     pari_err_DOMAIN("sumeulerrat", "real(s)", "<=",  dbltor(RS), dbltor(rs));
   lim = (long)ceil(B / (rs*lN - log2(r)));
-  ser = gmul(real_1(prec2), F);
-  ser = rfracrecip_to_ser_absolute(ser, lim+1);
+  ser = rfracrecip_to_ser_absolute(rfrac_gtofp(F, prec2), lim+1);
   P = N < 1000000? primes_interval(gen_2, utoipos(N)): NULL;
   z = sumlogzeta(ser, s, P, N, rs, lN, vF, lim, prec);
   z = gadd(z, opFps(&gadd, P, N, a, F, s, prec));
@@ -2481,7 +2522,9 @@ prodeulerrat(GEN F, GEN s, long a, long prec)
   vF = - rfracm1_degree(NF, DF);
   if (rs * vF <= 1) pari_err(e_MISC, "product diverges in prodeulerrat");
   r = ratpolemax2(F);
-  N = maxss(maxss(30, a), (long)ceil(2*r)); lN = log2((double)N);
+  N = maxss(a, (long)ceil(2*r));
+  if (typ(s) == t_INT) N = maxss(N, 30);
+  lN = log2((double)N);
   RS = maxdd(1./vF, log2(r) / lN);
   if (rs <= RS)
     pari_err_DOMAIN("prodeulerrat", "real(s)", "<=",  dbltor(RS), dbltor(rs));

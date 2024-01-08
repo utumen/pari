@@ -1,5 +1,4 @@
 default(parisize,"10M"); \\ 8M overflows
-default(realprecision,38);
 
 gcharinit(bnfinit('y),1);
 
@@ -16,7 +15,7 @@ print("non trivial cm subfield");
 pol = rnfequation(polcyclo(5,'y),'x^2-'y-1);
 bnf = bnfinit(pol,1);
 gc = gcharinit(bnf,1);
-gcharalgebraic(gc)
+mathnf(gcharalgebraic(gc))
 /* TODO: better check for values */
 pr = idealprimedec(bnf,11)[1];
 \\c1 = [1,0,0,0,0,0,0,-8]~;
@@ -40,14 +39,20 @@ bestappr(log(abs(gchareval(gc,c2,pr)))/log(11))
 
 print("gcharalgebraic");
 gc = gcharinit(polcyclo(5),25);
-gcharalgebraic(gc)
+alg = gcharalgebraic(gc);
+matrank(alg)
+denominator(alg)
+alg[6,]==0
+matdet(mathnf(2*alg)[1..5,1..5]/2)==2
 gcharalgebraic(gc,[[2,3],[0,0]])
-gcharalgebraic(gc,[[-2,3],[1,0]])
+[chi] = gcharalgebraic(gc,[[-2,3],[1,0]]);
+chi[#chi] == -1/2
 gcharisalgebraic(gc,[0,0,1,0,0,0]~)
-gcharisalgebraic(gc,[0,0,1,0,1,0,-3/2]~,&pq)
+chi = gcharidentify(gc,[1,2],[[-1,0],[1,0]]);
+gcharisalgebraic(gc,concat(chi,-3/2),&pq)
 pq
 gc = gcharinit(x^2+1,1);
-[chi]=gcharalgebraic(gc,[[4,0]])
+[chi]=gcharalgebraic(gc,[[4,0]]); abs(chi)
 gcharisalgebraic(gc,chi,&pq)
 pq
 print("gcharisalgebraic r1>0");
@@ -96,7 +101,6 @@ gc = gcharinit(bnf,1);
 gc = gcharinit(bnf,3^4*117*1009);
 
 print("r2 = 8, clno = 16");
-\\ WARNING.... LONG
 pol = x^20 - 4*x^19 + 2*x^18 + 12*x^17 - 248*x^16 + 577*x^15 - 2210*x^14 + 4900*x^13 - 1187*x^12 + 7487*x^11 + 23396*x^10 - 53786*x^9 - 64916*x^8 - 97158*x^7 - 267387*x^6 + 221033*x^5 + 460138*x^4 + 9786*x^3 + 481572*x^2 + 115934*x - 511901;
 bnf = bnfinit(pol);
 {p5 = idealadd(bnf, 5,
@@ -129,8 +133,10 @@ gc = gcharinit(bnf,[[p5,1;p101,3],[0,1,0,1]]);
 print("gcharidentify");
 gc = gcharinit(x^2-5,1); om = Pi/log((1+sqrt(5))/2);
 lchiv = [[0,om-I],[0,-om-I]];
-gcharidentify(gc,[1,2],lchiv)
-gcharidentify(gc,[1,2],lchiv) \\ lchiv was altered, see 8c67726
+chi = gcharidentify(gc,[1,2],lchiv);
+abs(chi[1])
+chi[2]
+chi == gcharidentify(gc,[1,2],lchiv) \\ lchiv was altered, see 8c67726
 bnf = bnfinit(x^4 - x^3 + 3*x^2 + 2*x + 1, 1);
 gc = gcharinit(bnf, 1);
 round(gc.cyc)
@@ -153,12 +159,15 @@ gcharidentify(gc,[1],[[0,0]])
 
 /* bigger units, cm, etc. */
 gc = gcharinit(x^2 + 4625968752,1);
-gcharalgebraic(gc)
+mathnf(matconcat([gcharalgebraic(gc),matdiagonal(round(gc.cyc))]))
 pol = x^6 + 2854*x^4 + 2036329*x^2 + 513996528;
 gc = gcharinit(pol,7*13);
 round(gc.cyc)
-gcharalgebraic(gc)
-/* TODO better check of correctness */
+alg = gcharalgebraic(gc);
+matrank(alg)
+denominator(alg)
+alg[7..10,] == 0
+denominator(round([concat(vector(3,v,gcharlocal(gc,chi,v))) | chi <- Vec(alg)]*10^10)/10^10)
 
 /* big class number, precision */
 print("prec increase");
@@ -170,22 +179,23 @@ localbitprec(64);bitprecision(gcharnewprec(gc)[1])>=64
 localbitprec(764);bitprecision(gcharnewprec(gc)[1])>=764
 /* evaluate */
 p=idealprimedec(gc.nf,13)[1];
-localbitprec(64); v1 = gchareval(gc,[137,7,1,0,-1283,1233]~,p,0);
-localbitprec(2048); v2 = gchareval(gc,[137,7,1,0,-1283,1233]~,p,0);
-exponent(v1-v2) < -100
+chi = [137,7,1,0,-1283,1233]~;
+localbitprec(64); v1 = gchareval(gcharnewprec(gc),chi,p,0);
+localbitprec(128); v2 = gchareval(gcharnewprec(gc),chi,p,0);
+exponent(v1-v2) <= -64
 p=idealprimedec(gc.nf,nextprime(1<<32))[1];
 \\gcharlog(gc,p);
-localbitprec(132); v1 = gchareval(gc,[137,7,1,0,-1283,1233]~,p,0);
-localbitprec(2048); v2 = gchareval(gc,[137,7,1,0,-1283,1233]~,p,0);
-exponent(v1-v2) < -132
+localbitprec(132); v1 = gchareval(gcharnewprec(gc),chi,p,0);
+localbitprec(256); v2 = gchareval(gcharnewprec(gc),chi,p,0);
+exponent(v1-v2) <= -132
 
 print("limit cases");
 bnf = bnfinit(x^2-5,1);
 gc = gcharinit(bnf,1);
-gcharalgebraic(gc)
+abs(gcharalgebraic(gc))
 bnf = bnfinit(x^2+1,1);
 gc = gcharinit(bnf,1);
-gcharalgebraic(gc)
+mathnf(gcharalgebraic(gc))
 gcharalgebraic(gc,[[2,0]])
 gc = gcharinit(x^4+x^2+x+1,1);
 gcharalgebraic(gc)
@@ -195,7 +205,7 @@ gcharalgebraic(gc,[[1,1],[1,1]])
 bnf = bnfinit(x^2-15,1);
 gc = gcharinit(bnf,1);
 gcharalgebraic(gc,[[0,0],[0,0]])
-gcharalgebraic(gc,[[1,0],[0,1]])
+gcharalgebraic(gc,[[1,0],[0,1]])[1][2..3]
 bnf = bnfinit(x^3-x-1,1);
 gc = gcharinit(bnf,1);
 gcharalgebraic(gc,[[1,0],[1,1]])
@@ -213,8 +223,11 @@ gcharisalgebraic(gc,[0,1,0,1/3]~)
 print("gcharduallog");
 bnf = bnfinit(polcompositum(x^2+1,x^2-2,2),1);
 gc = gcharinit(bnf,1);
-round(10^20*gcharduallog(gc,[1,1,0]~))
-round(10^20*gcharduallog(gc,[-1,0,1]~))
+chi1 = gcharidentify(gc, [1,2], [[-2,0],[2,0]]);
+chi2 = gcharidentify(gc, [1,2], [[8,0],[0,0]]);
+chi3 = gcharidentify(gc, [1,2], [[-5,0.9],[1,-0.9]]);
+round(10^20*gcharduallog(gc,chi1+chi2))
+round(10^20*gcharduallog(gc,-chi1+chi3))
 chi = [1,2,3,-2+I]~;
 pr = idealprimedec(bnf,2)[1];
 logchi = gcharduallog(gc,chi);
@@ -222,22 +235,21 @@ logpr = gcharlog(gc,pr);
 ev1 = gchareval(gc,chi,pr,0);
 ev2 = logchi*logpr;
 ev2 -= round(real(ev2));
-exponent(ev1-ev2) < -100
+exponent(ev1-ev2) <= -128
 
 print("gchareval");
 bnf = bnfinit(x^2-5,1);
 gc = gcharinit(bnf,1);
 {pr =
 idealprimedec(bnf,4868320566074468416097809002841831981658439271775190047920287334713696332088188270302203142585474506572031649428572390977423717630750557541900820118557642144443115103994166347876446053933456365372443159385038281515406885479747287229391251928691579336473986380517198489368653247235220470411135182771495870761970425831248490802339741145177367606504253702366044757540837091578313318381751990985274838858471553879603486279186618215547339963941317895448200405735601843412836041079417187853293418139422395939702479069851901004480187793116104550625410950517848593134330788344046026982177143293369431992447318613826461691545456669249262035189314826400325163760162186599556491881653572410925778376382784596006650973201534577780715605881753754637909365503082172360234118525438866377677143768516149987111093650011641611864293773011677933805015609245095155892783139734857107226208996763683785018645448619606720812034222383494488841874984727092271722163949359822795927735020861595850675165350830336905890838102021)[1]};
-v1 = gchareval(gc,[16876547436542378657653465325489780897097678654765346543]~,pr,0);
-default(realbitprecision,1024)
-gc = gcharnewprec(gc);
-v2 = gchareval(gc,[16876547436542378657653465325489780897097678654765346543]~,pr,0);
-exponent(v1-v2) < -120
-default(realbitprecision,128)
+chi = [16876547436542378657653465325489780897097678654765346543]~;
+v1 = gchareval(gc,chi,pr,0);
+localbitprec(256); v2 = gchareval(gcharnewprec(gc),chi,pr,0);
+exponent(v1-v2) <= -128
 pr2 = idealprimedec(bnf,13)[1];
-round(exp(2*I*Pi*(gchareval(gc,[1,-1]~,pr2,0) - gchareval(gc,[1]~,pr2,0))))
-round(exp(2*Pi*(gchareval(gc,[1,-I]~,pr2,0) - gchareval(gc,[1]~,pr2,0))))
+chi = [1]~;
+round(exp(2*I*Pi*(gchareval(gc,[1,-1]~,pr2,0) - gchareval(gc,chi,pr2,0))))
+round(exp(2*Pi*(gchareval(gc,[1,-I]~,pr2,0) - gchareval(gc,chi,pr2,0))))
 
 print("gcharidentify 2");
 bnf = bnfinit(x^2-2,1);
@@ -246,7 +258,7 @@ pr = idealprimedec(bnf,7)[1];
 th = gchareval(gc,[5]~,pr,0);
 gcharidentify(gc,[pr],[th])
 chiw = gcharidentify(gc,[pr],[th+I*5/7]);
-exponent(gchareval(gc,chiw,pr,0)-th-I*5/7) < -100
+exponent(gchareval(gc,chiw,pr,0)-th-I*5/7) < -125
 
 print("gcharlocal");
 bnf = bnfinit(x^2-5,1);
@@ -309,10 +321,16 @@ gc = gcharinit(bnf,1);
 pr = idealprimedec(bnf,11)[1];
 chi = gcharidentify(gc,[pr],[0.184760]);
 abs(chi[1]) > 1000
-localprec(10); chi = gcharidentify(gc,[pr],[0.184760])
+localprec(10); chi = gcharidentify(gc,[pr],[0.184760]);
+abs(chi[1]) < 1000
 bnf = bnfinit(x^2-2,1);
 gc = gcharinit(bnf,1); round(gc.cyc)
-gcharidentify(gc,[1,2],[[0,3.5-1/3*I],[0,-3.5-1/3*I]])
+loc1 = [0,3.5-1/3*I];
+loc2 = [0,-3.5-1/3*I];
+chi = gcharidentify(gc,[1,2],[loc1,loc2]);
+chi[#chi] == 1/3
+exponent(gcharlocal(gc,chi,1)-loc1) < 0
+exponent(gcharlocal(gc,chi,2)-loc2) < 0
 gc = gcharinit(x^5-7*x+1,5); chi = [1,2,-3,0,-1,3]~;
 Lv = [1,3,idealprimedec(gc.nf,13)[1],idealprimedec(gc.nf,23)[1],4];
 chi == gcharidentify(gc,Lv,[gcharlocal(gc,chi,v)|v<-Lv])
@@ -322,22 +340,35 @@ bnf = bnfinit(polcyclo(5),1);
 pr = idealprimedec(bnf,5)[1];
 gc = gcharinit(bnf,idealpow(bnf,pr,2));
 round(gc.cyc)
-chi = [1,1,-1,0]~;
+chi1 = gcharidentify(gc, [1,2], [[-1,0],[1,0]]);
+chi2 = gcharidentify(gc, [1,2], [[1,0],[1,0]]);
+chi3 = gcharidentify(gc, [1,2], [[1,-0.82],[0,0.82]]);
+chi = chi1 + chi2 - chi3;
 gcharconductor(gc,chi)[1]
 
 print("doc gcharalgebraic");
 bnf = bnfinit(x^4-2*x^3+23*x^2-22*x+6,1);
 gc = gcharinit(bnf,1);
 round(gc.cyc)
-gcharalgebraic(gc)
+alg = gcharalgebraic(gc);
+matrank(alg)
+denominator(alg)
+alg[4,] == 0
 gcharalgebraic(gc,[[1,1],[0,1]])
-gcharalgebraic(gc,[[1,1],[0,2]])
+[chi] = gcharalgebraic(gc,[[1,1],[0,2]]);
+chi[#chi]
 
 print("doc gcharconductor");
 bnf = bnfinit(x^2-5,1);
 gc = gcharinit(bnf,[(13*19)^2,[1,1]]);
 round(gc.cyc)
-chi = [0,0,1,1]~;
+pr1 = idealprimedec(bnf,149)[1];
+pr2 = idealprimedec(bnf,109)[1];
+pr3 = idealprimedec(bnf,29)[1];
+{chi = gcharidentify(gc,
+  [1,2,pr1,pr2,pr3],[[1,-0.000105],[0,0.000105],
+  0.2486947292,-0.1108103,0.34497])};
+\\chi = [0,0,1,1]~;
 gcharconductor(gc,chi)
 gcharconductor(gc,13*chi)
 gcharconductor(gc,13*19*chi)
@@ -348,12 +379,13 @@ bnf = bnfinit(x^3+4*x-1,1);
 gc = gcharinit(bnf,[1,[1]]);
 round(gc.cyc)
 chi = [0,1,0]~;
-f = gcharduallog(gc,chi)
+f = gcharduallog(gc,chi);
+type(f)
 pr = idealprimedec(bnf,2)[1];
 v = gcharlog(gc,pr);
 val1 = exp(2*I*Pi*f*v);
 val2 = gchareval(gc,chi,pr);
-exponent(val1-val2) < -100
+exponent(val1-val2) < -125
 
 print("doc gcharisalgebraic");
 bnf = bnfinit(x^4+1,1);
@@ -362,10 +394,14 @@ round(gc.cyc)
 chi1 = [0,0,1]~;
 gcharisalgebraic(gc,chi1)
 gcharlocal(gc,chi1,1)
-chi2 = [1,0,0,-3]~;
+chi_e1 = gcharidentify(gc, [1,2], [[-6,0],[2,0]]);
+chi2 = concat(chi_e1,-3);
+\\chi2 = [1,0,0,-3]~
 gcharisalgebraic(gc,chi2,&typ)
 typ
 gcharlocal(gc,chi2,1)
+
+print("doc gcharalgebraic part 2");
 bnf = bnfinit(x^4+15*x^2+45,1);
 gc = gcharinit(bnf,1);
 gc.cyc[1..-2]
@@ -415,7 +451,8 @@ print("doc gcharlocal");
 bnf = bnfinit(x^3-x-1);
 gc = gcharinit(bnf,1);
 round(gc.cyc)
-chi = [0,1,1/3]~;
+chi = concat(gcharidentify(gc,[1,2],[[0,-4.88],[6,2.44]]), 1/3);
+\\chi = [0,1,1/3]~;
 pr = idealprimedec(bnf,5)[1];
 gcharlocal(gc,chi,1)
 gcharlocal(gc,chi,2)
@@ -445,18 +482,21 @@ round(gc.cyc)
 chi = [1,1,0,-1]~;
 f = gcharduallog(gc,chi);
 pr = idealprimedec(bnf,5)[1];
-v = gcharlog(gc,pr)
-exp(2*I*Pi*f*v)
-gchareval(gc,chi,pr)
+v = gcharlog(gc,pr);
+type(v)
+exponent(exp(2*I*Pi*f*v) - gchareval(gc,chi,pr)) < -100
 
 print("doc gchareval");
 bnf = bnfinit(x^2-5);
 gc = gcharinit(bnf,1);
 chi = [1]~;
 pr = idealprimedec(bnf,11)[1];
-a = gchareval(gc,chi,pr); round(10^10*a)
-b = gchareval(gc,chi,pr,0); round(10^10*b)
-exponent(a - exp(2*Pi*I*b)) < -100
+s = -sign(gchareval(gc,chi,pr,0));
+a = gchareval(gc,chi,pr);
+if(s<0, a=conj(a));
+round(10^10*a)
+b = s*gchareval(gc,chi,pr,0); round(10^10*b)
+exponent(a - exp(2*Pi*I*b)) < -125
 
 
 print("prime sort bug");
@@ -479,7 +519,7 @@ vB = gchareval(gc,chi,B,0);
 vAB = gchareval(gc,chi,AB,0);
 v = vAB - vA - vB;
 v -= round(v);
-exponent(v) < -100
+exponent(v) < -125
 
 print("bestS fix");
 bnf = bnfinit(x^2+5,1);
@@ -507,7 +547,7 @@ gchareval(gc,chi,pr)
 round(10^6 * exp(2*Pi*I * (logchi * logx)))
 gcharlocal(gc,chi,1)
 round(10^6*gcharlocal(gc,chi,pr))
-gcharalgebraic(gc)
+abs(gcharalgebraic(gc))
 gcharalgebraic(gc,[[1,1]])
 gcharconductor(gc,chi)
 gcharisalgebraic(gc,chi,&pq)
@@ -523,7 +563,7 @@ gcharlocal(gc,chi,1)
 round(10^6*gcharlocal(gc,chi,pr))
 pr2 = idealprimedec(bnf,2)[1];
 round(10^6*gcharlocal(gc,chi,pr2))
-gcharalgebraic(gc)
+abs(gcharalgebraic(gc))
 gcharalgebraic(gc,[[1,0]])
 gcharconductor(gc,chi)
 gcharisalgebraic(gc,chi,&pq)

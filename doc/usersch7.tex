@@ -373,10 +373,11 @@ format.
 \fun{GEN}{ellbasechar}{GEN E} returns the characteristic of the base ring over
 which $E$ is defined.
 
-\fun{GEN}{ec_bmodel}{GEN E} returns the polynomial $4x^3 + b_2x^2 + 2b_4x +
-b_6$.
+\fun{GEN}{ec_bmodel}{GEN E, long v} returns the polynomial $4x^3 + b_2x^2 +
+2b_4x + b_6$ in the variable \kbd{v}.
 
-\fun{GEN}{ec_phi2}{GEN E} returns the polynomial $x^4 - b_4x^2 - 2b_6*X - b_8$.
+\fun{GEN}{ec_phi2}{GEN E, long v} returns the polynomial $x^4 - b_4x^2 - 2b_6\*X
+- b_8$ in the variable \kbd{v}.
 
 \fun{GEN}{ec_f_evalx}{GEN E, GEN x} returns $f(x)$.
 
@@ -394,6 +395,9 @@ where $Q = [x,y]$.
 \fun{GEN}{ec_2divpol_evalx}{GEN E, GEN x} returns
 $4x^3 + b_2\*x^2 + 2\*b_4x + b_6$. This function supports inputs
 in \kbd{nfalgtobasis} format.
+
+\fun{GEN}{ec_half_deriv_2divpol}{GEN E, long v} returns
+$6\*x^2 + b_2\*x + b_4$ as a \typ{POL} in the variable \kbd{v}.
 
 \fun{GEN}{ec_half_deriv_2divpol_evalx}{GEN E, GEN x} returns
 $6\*x^2 + b_2\*x + b_4$.
@@ -477,6 +481,10 @@ parameters $a_4$ and $a_6$ are given as \typ{INT}s when required.
 \fun{GEN}{Fp_ellj}{GEN a4, GEN a6, GEN p}
 returns the $j$-invariant of the curve $E$.
 
+\fun{void}{Fp_ellj_to_a4a6}{GEN j, GEN p, GEN *pa4, GEN *pa6}
+sets \kbd{*pa4} to $a_4$ and \kbd{*pa6} to $a_6$ where $a_4$ and $a_6$
+define a fixed elliptic curve with $j$-invariant $j$.
+
 \fun{int}{Fp_elljissupersingular}{GEN j, GEN p} returns $1$ if $j$ is the
 $j$-invariant of a supersingular curve over $\F_p$, $0$ otherwise.
 
@@ -513,7 +521,7 @@ polynomial of the elliptic curve $E$.
 
 \fun{void}{Fp_elltwist}{GEN a4, GEN a6, GEN p, GEN *pA4, GEN *pA6}
 sets \kbd{*pA4} and \kbd{*pA6} to the corresponding parameters for the
-quadratic twist of $E$.
+quadratic twist of $E$. Assume $p$ is an odd prime.
 
 \subsec{\kbd{FpE}}
 
@@ -826,7 +834,7 @@ assume \kbd{SMALL\_ULONG}$(p)$.
 \fun{GEN}{RgE_to_FlxqE}{GEN P, GEN T, ulong p} returns the \kbd{FlxqE}
 obtained by applying \kbd{Rg\_to\_Flxq} coefficientwise.
 
-\fun{GEN}{FlxqE_elldivpolmod}{GEN a4,GEN a6, long n, GEN h, GEN T, ulong p}
+\fun{GEN}{Flxq_elldivpolmod}{GEN a4,GEN a6, long n, GEN h, GEN T, ulong p}
 returns the $n$-division polynomial of the elliptic curve $E$ modulo the
 polynomial $h$.
 
@@ -842,8 +850,23 @@ returns the $j$-invariant of the curve $E$.
 \fun{int}{FpXQ_elljissupersingular}{GEN j, GEN T, GEN p} returns $1$ if $j$ is
 the $j$-invariant of a supersingular curve over $\F_p[X]/(T)$, $0$ otherwise.
 
+\fun{int}{Fq_elljissupersingular}{GEN j, GEN T, GEN p}
+as \kbd{FpXQ\_elljissupersingular} but \kbd{j} can be a \typ{INT}.
+
+\fun{GEN}{ellsupersingularj_FpXQ}{GEN T, GEN p}
+$T$ being a \kbd{ZX} of degree $2$, return a random supersingular $j$-invariant
+in $\F_p[X]/T$.
+
 \fun{GEN}{FpXQ_ellcard}{GEN a4, GEN a6, GEN T, GEN p}
 returns the order of $E(\F_p[X]/(T))$.
+
+\fun{GEN}{FpXQ_ellcard_supersingular}{GEN a4, GEN a6, GEN T, GEN p}
+This function returns $\#E(\F_p[X]/(T))$, assuming the curve is
+supersingular, see \kbd{FpXQ\_elljissupersingular}.
+
+\fun{GEN}{Fq_ellcard_supersingular}{GEN a4, GEN a6, GEN T, GEN p}
+This function is identical to
+\kbd{FpXQ\_ellcard\_supersingular}, except that it allows \kbd{T} to be {NULL}.
 
 \fun{GEN}{Fq_ellcard_SEA}{GEN a4, GEN a6, GEN q, GEN T, GEN p, long s}
 This function returns $\#E(\F_p[X]/(T))$, using the Schoof-Elkies-Atkin

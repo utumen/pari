@@ -71,7 +71,7 @@ GEN setloop(GEN a);
 #define EXPR_ARGBOOL __E, &gp_evalbool
 #define EXPR_ARGVOID __E, &gp_evalvoid
 
-GEN  dirpowerssum0(GEN N, GEN s, GEN f, long prec);
+GEN  dirpowerssum0(GEN N, GEN s, GEN f, long both, long prec);
 GEN  iferrpari(GEN a, GEN b, GEN c);
 void forfactored(GEN a, GEN b, GEN code);
 void forpari(GEN a, GEN b, GEN node);
@@ -122,7 +122,7 @@ GEN  intfuncinit0(GEN a, GEN b, GEN code, long m, long prec);
 GEN  intnum0(GEN a, GEN b, GEN code, GEN tab, long prec);
 GEN  intnumgauss0(GEN a, GEN b, GEN code, GEN tab, long prec);
 GEN  intnumosc0(GEN a, GEN H, GEN code, long flag, GEN tab, long prec);
-GEN  intnumromb0_bitprec(GEN a, GEN b, GEN code, long flag, long bit);
+GEN  intnumromb0(GEN a, GEN b, GEN code, long flag, long bit);
 GEN  laurentseries0(GEN f, long M, long v, long prec);
 GEN  limitnum0(GEN u, GEN alpha, long prec);
 GEN  matrice(GEN nlig, GEN ncol, GEN code);
@@ -134,7 +134,7 @@ GEN  somme(GEN a, GEN b, GEN code, GEN x);
 GEN  sumalt0(GEN a, GEN code,long flag, long prec);
 GEN  sumdivexpr(GEN num, GEN code);
 GEN  sumdivmultexpr0(GEN num, GEN code);
-GEN  suminf0_bitprec(GEN a, GEN code, long bit);
+GEN  suminf0(GEN a, GEN code, long bit);
 GEN  sumnum0(GEN a, GEN code, GEN tab, long prec);
 GEN  sumnumap0(GEN a, GEN code, GEN tab, long prec);
 GEN  sumnumlagrange0(GEN a, GEN code, GEN tab, long prec);
@@ -159,6 +159,7 @@ GEN  listcreate_gp(long n);
 /* mt */
 void mt_sigint(void);
 void mt_err_recover(long er);
+void mt_break_recover(void);
 void mt_export_add(const char *str, GEN val);
 void mt_export_del(const char *str);
 void mt_init_stack(size_t s);
@@ -167,8 +168,8 @@ void mt_thread_init(void);
 
 GEN  eisker_worker(GEN Ei, GEN M, GEN D, GEN co, GEN CD);
 GEN  pareval_worker(GEN code);
-GEN  parselect_worker(GEN d, GEN code);
 void parfor0(GEN a, GEN b, GEN code, GEN code2);
+void parforstep0(GEN a, GEN b, GEN s, GEN code, GEN code2);
 GEN  parfor_worker(GEN i, GEN C);
 void parforeach0(GEN x, GEN code, GEN code2);
 void parforprime0(GEN a, GEN b, GEN code, GEN code2);
@@ -190,17 +191,19 @@ GEN  Fp_log_sieve_worker(long a, long prmax, GEN C, GEN c, GEN Ci, GEN ci, GEN p
 GEN  QM_charpoly_ZX_worker(GEN P, GEN M, GEN dM);
 GEN  QXQ_div_worker(GEN P, GEN A, GEN B, GEN C);
 GEN  QXQ_inv_worker(GEN P, GEN A, GEN B);
+GEN  RgM_ZM_mul_worker(GEN y, GEN x);
 GEN  ZX_resultant_worker(GEN P, GEN A, GEN B, GEN dB);
 GEN  ZXQX_resultant_worker(GEN P, GEN A, GEN B, GEN T, GEN dB);
 GEN  ZX_ZXY_resultant_worker(GEN P, GEN A, GEN B, GEN dB, GEN v);
-GEN  ZX_direct_compositum_worker(GEN P, GEN A, GEN B);
-GEN  ZXQX_direct_compositum_worker(GEN P, GEN A, GEN B, GEN C);
+GEN  ZX_composedsum_worker(GEN P, GEN A, GEN B);
+GEN  ZXQX_composedsum_worker(GEN P, GEN A, GEN B, GEN C);
 GEN  ZX_gcd_worker(GEN P, GEN A, GEN B, GEN g);
 GEN  ZXQ_minpoly_worker(GEN P, GEN A, GEN B, long d);
 GEN  ZM_det_worker(GEN P, GEN A);
 GEN  ZM_inv_worker(GEN P, GEN A);
 GEN  ZM_ker_worker(GEN P, GEN A);
 GEN  ZM_mul_worker(GEN P, GEN A, GEN B);
+GEN  ZM_gauss_worker(GEN P, GEN A, GEN B);
 GEN  ZabM_inv_worker(GEN P, GEN A, GEN Q);
 GEN  aprcl_step4_worker(ulong q, GEN pC, GEN N, GEN v);
 GEN  aprcl_step6_worker(GEN r, long t, GEN N, GEN N1, GEN et);
@@ -232,6 +235,7 @@ GEN  FpM_ratlift_worker(GEN A, GEN mod, GEN B);
 GEN  ellQ_factorback_worker(GEN P, GEN E, GEN A, GEN L, ulong l);
 GEN  chinese_unit_worker(GEN P, GEN A, GEN U, GEN B, GEN D, GEN C);
 GEN  partmap_reverse_frac_worker(GEN t, GEN a, GEN b, GEN la, GEN lb, long v);
+GEN  parsum_slice_worker(GEN a, GEN b, GEN m, GEN worker);
 
 /* Relative number fields */
 enum { rnf_NFABS = 1, rnf_MAPS };
@@ -313,7 +317,6 @@ INLINE ulong Flx_deg1_root(GEN f, ulong p) {
 long   getdebugvar(void);
 void   setdebugvar(long n);
 void   debug_stack(void);
-void   fill_stack(void);
 void   minim_alloc(long n, double ***q, GEN *x, double **y,  double **z, double **v);
 int    pop_entree_block(entree *ep, long loc);
 int    pop_val_if_newer(entree *ep, long loc);
@@ -334,7 +337,6 @@ void gen_relink(GEN x, hashtable *table);
 entree* do_alias(entree *ep);
 char* get_sep(const char *t);
 long get_int(const char *s, long dflt);
-ulong get_uint(const char *s);
 void gp_initrc(pari_stack *p_A);
 
 void pari_sigint(const char *s);
@@ -481,8 +483,8 @@ typedef struct {
 
 /* Code which wants to use readline needs to do the following:
 
-#include <readline.h>
-#include <paripriv.h>
+#include <readline/readline.h>
+#include <pari/paripriv.h>
 pari_rl_interface pari_rl;
 pari_use_readline(pari_rl);
 
@@ -569,6 +571,7 @@ GEN FqM_mul_Kronecker(GEN x, GEN y, GEN T, GEN p);
 GEN chk_factors_get(GEN lt, GEN famod, GEN c, GEN T, GEN N);
 long cmbf_maxK(long nb);
 GEN ZX_DDF(GEN x);
+GEN ZX_DDF_max(GEN x, long dmax);
 GEN initgaloisborne(GEN T, GEN dn, long prec, GEN *pL, GEN *pprep, GEN *pdis);
 
 /* number fields */
@@ -722,7 +725,7 @@ GEN sort_factor_pol(GEN y, int (*cmp)(GEN,GEN));
 
 /* buch1.c */
 
-long   bnf_increase_LIMC(long LIMC, long LIMCMAX);
+ulong   bnf_increase_LIMC(ulong LIMC, ulong LIMCMAX);
 
 /* buch2.c */
 
@@ -855,6 +858,7 @@ ulong snextpr(ulong p, byteptr *d, long *rcn, long *q, int (*ispsp)(ulong));
 /* intnum.c */
 
 GEN     contfraceval_inv(GEN CF, GEN tinv, long nlim);
+GEN     contfracinit_i(GEN M, long n);
 
 /* mftrace.c */
 
@@ -911,15 +915,11 @@ ulong   Flj_order_ufact(GEN P, ulong n, GEN F, ulong a4, ulong p, ulong pi);
 
 GEN     Flm_Frobenius_pow(GEN M, long d, GEN T, ulong p);
 GEN     FpM_Frobenius_pow(GEN M, long d, GEN T, GEN p);
-GEN     Flx_direct_compositum(GEN A, GEN B, ulong p);
-GEN     FlxV_direct_compositum(GEN V, ulong p);
-GEN     FlxqX_direct_compositum(GEN P, GEN Q, GEN T, ulong p);
-GEN     FpX_direct_compositum(GEN A, GEN B, GEN p);
-GEN     FpXV_direct_compositum(GEN V, GEN p);
-GEN     nf_direct_compositum(GEN nf, GEN A, GEN B);
+GEN     RgXQ_charpoly_i(GEN x, GEN T, long v);
 ulong   ZX_ZXY_ResBound(GEN A, GEN B, GEN dB);
 GEN     ffinit_Artin_Schreier(ulong p, long l);
 GEN     ffinit_rand(GEN p, long n);
+GEN     nf_direct_compositum(GEN nf, GEN A, GEN B);
 
 /* nflist.c */
 

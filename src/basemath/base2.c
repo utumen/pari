@@ -116,7 +116,7 @@ poldiscfactors_i(GEN T, GEN dT, long flag)
   Z = mkcol(gel(U,1)); P = gel(fa,1); Tp = NULL;
   while (lg(Z) != 1)
   { /* pop and handle last element of Z */
-    GEN p = gel(Z, lg(Z)-1), r;
+    GEN p = veclast(Z), r;
     setlg(Z, lg(Z)-1);
     if (!Tp) /* first time: p is composite and not a power */
       Tp = ZX_deriv(T);
@@ -829,7 +829,7 @@ ZpX_reduced_resultant(GEN x, GEN y, GEN p, GEN pm)
     if (lg(z) > 1)
     {
       ulong c = ucoeff(z,1,1);
-      if (c) { set_avma(av); return utoipos(c); }
+      if (c) return gc_utoipos(av, c);
     }
   }
   else
@@ -1949,7 +1949,7 @@ init_norm(norm_S *S, GEN nf, GEN p)
   long N = degpol(T), ex = gexpo(M) + gexpo(mului(8 * N, p));
 
   S->r1 = nf_get_r1(nf);
-  if (N * ex <= prec2nbits(gprecision(M)) - 20)
+  if (N * ex <= gprecision(M) - 20)
   { /* enough prec to use embed_norm */
     S->M = M;
     S->D = NULL;
@@ -3482,7 +3482,7 @@ rnfallbase(GEN nf, GEN pol, GEN lim, GEN rnf, GEN *pD, GEN *pf, GEN *pDKP)
   if (lim)
   {
     GEN rnfeq, zknf, dzknf, U, vU, dA, A, MB, dB, BdB, vj, B, Tabs;
-    GEN D = idealhnf_shallow(nf, disc);
+    GEN D = idealhnf_shallow(nf, disc), extendP = NULL;
     long rU, m = nf_get_degree(nf), n = degpol(pol), N = n*m;
     nfmaxord_t S;
 
@@ -3512,6 +3512,24 @@ rnfallbase(GEN nf, GEN pol, GEN lim, GEN rnf, GEN *pD, GEN *pf, GEN *pDKP)
     }
     dzknf = gel(zknf,1);
     if (gequal1(dzknf)) dzknf = NULL;
+RESTART:
+    if (extendP)
+    {
+      GEN oldP = P;
+      if (typ(extendP)==t_POL)
+      {
+        long l = lg(extendP);
+        for (i = 2; i < l; i++)
+        {
+          GEN q = gel(extendP,i);
+          if (typ(q) == t_FRAC) P = ZV_cba_extend(P, gel(q,2));
+        }
+      } else /*t_FRAC*/
+        P = ZV_cba_extend(P, gel(extendP,2));
+      if (ZV_equal(P, oldP))
+        pari_err(e_MISC, "rnfpseudobasis fails, try increasing B");
+      extendP = NULL;
+    }
     Tabs = gel(rnfeq,1);
     nfmaxord(&S, mkvec2(Tabs,P), 0);
     B = RgXV_unscale(S.basis, S.unscale);
@@ -3523,10 +3541,15 @@ rnfallbase(GEN nf, GEN pol, GEN lim, GEN rnf, GEN *pD, GEN *pf, GEN *pDKP)
     gel(vU,1) = U = cgetg(m+1, t_MAT);
     gel(U,1) = col_ei(N, 1);
     A = dB? (dzknf? gdiv(dB,dzknf): dB): NULL;
-    if (A && gequal1(A)) A = NULL;
+    if (A)
+    {
+      if (typ(A) != t_INT) { extendP = A; goto RESTART; }
+      if (equali1(A)) A = NULL;
+    }
     for (j = 2; j <= m; j++)
     {
       GEN t = gel(zknf,j);
+      if (!RgX_is_ZX(t)) { extendP = t; goto RESTART; }
       if (A) t = ZX_Z_mul(t, A);
       gel(U,j) = hnf_solve(MB, RgX_to_RgC(t, N));
     }
@@ -3538,7 +3561,11 @@ rnfallbase(GEN nf, GEN pol, GEN lim, GEN rnf, GEN *pD, GEN *pf, GEN *pDKP)
       for (j = 2; j <= m; j++)
       {
         GEN t = ZX_rem(ZX_mul(b, gel(zknf,j)), Tabs);
-        if (dzknf) t = gdiv(t, dzknf);
+        if (dzknf)
+        {
+          t = RgX_Rg_div(t, dzknf);
+          if (!RgX_is_ZX(t)) { extendP = t; goto RESTART; }
+        }
         gel(U,j) = hnf_solve(MB, RgX_to_RgC(t, N));
       }
     }
@@ -3958,7 +3985,7 @@ nfcompositum_lambda(GEN nf, GEN A, GEN B, long lambda)
     if (DEBUGLEVEL>4) err_printf("Trying lambda = %ld\n", lambda);
     a = ZXX_to_FlxX(RgX_rescale(A, stoi(-lambda)), p, vT);
     Tp = ZX_to_Flx(T, p);
-    Hp = FlxqX_direct_compositum(a, ZXX_to_FlxX(B, p, vT), Tp, p);
+    Hp = FlxqX_composedsum(a, ZXX_to_FlxX(B, p, vT), Tp, p);
     if (!FlxqX_is_squarefree(Hp, Tp, p))
       { lambda = next_lambda(lambda); continue; }
     if (DEBUGLEVEL>4) err_printf("Final lambda = %ld\n", lambda);
@@ -4019,6 +4046,7 @@ nfcompositum(GEN nf, GEN A, GEN B, long flag)
       C = nf_direct_compositum(nf, RgX_rescale(A,stoi(-k)), B);
       setvarn(C, v); C = QXQX_to_mod_shallow(C, T);
     }
+    C = RgX_normalize(C);
   }
   else
   {
@@ -4035,7 +4063,7 @@ nfcompositum(GEN nf, GEN A, GEN B, long flag)
     if (same)
     {
       D = RgX_rescale(A, stoi(1 - k));
-      if (nf) D = QXQX_to_mod_shallow(D, nf_get_pol(nf));
+      if (nf) D = RgX_normalize(QXQX_to_mod_shallow(D, nf_get_pol(nf)));
       C = RgX_div(C, D);
       if (degpol(C) <= 0)
         C = mkvec(D);

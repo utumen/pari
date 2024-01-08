@@ -30,7 +30,7 @@ static const long FAIL_DIVISOR = 32;
 static const long MINFAIL = 10;
 /* small_norm */
 static const long BNF_RELPID = 4;
-static const long BMULT = 8;
+static const long maxtry_FACT = 500;
 /* rnd_rel */
 static const long RND_REL_RELPID = 1;
 /* random relations */
@@ -42,12 +42,6 @@ static const long DEPSFBDIV = 10;
 static const ulong mod_p = 27449UL;
 /* be_honest */
 static const long maxtry_HONEST = 50;
-
-struct FP_param
-{
-  long maxtry_ELEMENT, maxtry_FACT;
-};
-
 
 typedef struct FACT {
     long pr, ex;
@@ -67,7 +61,7 @@ typedef struct subFB_t {
 
 typedef struct FB_t {
   GEN FB; /* FB[i] = i-th rational prime used in factor base */
-  GEN LP; /* vector of all prime ideals in FB */
+  GEN LP; /* vector of all prime ideals in FB, by increasing norm */
   GEN LV; /* LV[p] = vector of P|p, NP <= n2
             * isclone() is set for LV[p] iff all P|p are in FB
             * LV[i], i not prime or i > n2, is undefined! */
@@ -85,6 +79,7 @@ typedef struct FB_t {
   GEN embperm; /* permutations of the complex embeddings */
   long MAXDEPSIZESFB; /* # trials before increasing subFB */
   long MAXDEPSFB; /* MAXDEPSIZESFB / DEPSFBDIV, # trials befor rotating subFB */
+  double ballvol;
 } FB_t;
 
 enum { sfb_CHANGE = 1, sfb_INCREASE = 2 };
@@ -650,6 +645,15 @@ nthideal(GRHcheck_t *S, GEN nf, long n)
   return gc_long(av, vecN[n]);
 }
 
+/* volume of unit ball in R^n: \pi^{n/2} / \Gamma(n/2 + 1) */
+static double
+ballvol(long n)
+{
+  double v = odd(n)? 2: 1;
+  for (; n > 1; n -= 2) v *= (2 * M_PI) / n;
+  return v;
+}
+
 /* Compute FB, LV, iLP + KC*. Reset perm
  * C2: bound for norm of tested prime ideals (includes be_honest())
  * C1: bound for p, such that P|p (NP <= C2) used to build relations */
@@ -719,6 +723,7 @@ FBgen(FB_t *F, GEN nf, long N, ulong C1, ulong C2, GRHcheck_t *S)
     }
   }
   F->perm = NULL; F->L_jid = NULL;
+  F->ballvol = ballvol(nf_get_degree(nf));
 }
 
 static int
@@ -884,14 +889,14 @@ factorgen(FB_t *F, GEN nf, GEN I, GEN NI, GEN m, FACT *fact)
 
 /*  FUNDAMENTAL UNITS */
 
-/* a, m real. Return  (Re(x) + a) + I * (Im(x) % m) */
+/* a, y real. Return  (Re(x) + a) + I * (Im(x) % y) */
 static GEN
-addRe_modIm(GEN x, GEN a, GEN m)
+addRe_modIm(GEN x, GEN a, GEN y, GEN iy)
 {
   GEN z;
   if (typ(x) == t_COMPLEX)
   {
-    GEN re, im = modRr_safe(gel(x,2), m);
+    GEN re, im = modRr_i(gel(x,2), y, iy);
     if (!im) return NULL;
     re = gadd(gel(x,1), a);
     z = gequal0(im)? re: mkcomplex(re, im);
@@ -900,29 +905,49 @@ addRe_modIm(GEN x, GEN a, GEN m)
     z = gadd(x, a);
   return z;
 }
-
-/* clean archimedean components */
 static GEN
-cleanarch(GEN x, long N, long prec)
+modIm(GEN x, GEN y, GEN iy)
+{
+  if (typ(x) == t_COMPLEX)
+  {
+    GEN im = modRr_i(gel(x,2), y, iy);
+    if (!im) return NULL;
+    x = gequal0(im)? gel(x,1): mkcomplex(gel(x,1), im);
+  }
+  return x;
+}
+
+/* clean archimedean components. ipi = 2^n / pi (n arbitrary); its
+ * exponent may be modified */
+static GEN
+cleanarch(GEN x, long N, GEN ipi, long prec)
 {
   long i, l, R1, RU;
-  GEN s, pi2, y = cgetg_copy(x, &l);
+  GEN s, y = cgetg_copy(x, &l);
 
+  if (!ipi) ipi = invr(mppi(prec));
   if (typ(x) == t_MAT)
   {
     for (i = 1; i < l; i++)
-      if (!(gel(y,i) = cleanarch(gel(x,i), N, prec))) return NULL;
+      if (!(gel(y,i) = cleanarch(gel(x,i), N, ipi, prec))) return NULL;
     return y;
   }
-  RU = l-1; R1 = (RU<<1) - N; pi2 = Pi2n(1, prec);
+  RU = l-1; R1 = (RU<<1) - N;
   s = gdivgs(RgV_sum(real_i(x)), -N); /* -log |norm(x)| / N */
-  for (i = 1; i <= R1; i++)
-    if (!(gel(y,i) = addRe_modIm(gel(x,i), s, pi2))) return NULL;
+  i = 1;
+  if (R1)
+  {
+    GEN pi2 = Pi2n(1, prec);
+    setexpo(ipi, -3); /* 1/(2pi) */
+    for (; i <= R1; i++)
+      if (!(gel(y,i) = addRe_modIm(gel(x,i), s, pi2, ipi))) return NULL;
+  }
   if (i <= RU)
   {
     GEN pi4 = Pi2n(2, prec), s2 = gmul2n(s, 1);
-    for (   ; i <= RU; i++)
-      if (!(gel(y,i) = addRe_modIm(gel(x,i), s2, pi4))) return NULL;
+    setexpo(ipi, -4); /* 1/(4pi) */
+    for (; i <= RU; i++)
+      if (!(gel(y,i) = addRe_modIm(gel(x,i), s2, pi4, ipi))) return NULL;
   }
   return y;
 }
@@ -930,7 +955,42 @@ GEN
 nf_cxlog_normalize(GEN nf, GEN x, long prec)
 {
   long N = nf_get_degree(nf);
-  return cleanarch(x, N, prec);
+  return cleanarch(x, N, NULL, prec);
+}
+
+/* clean unit archimedean components. ipi = 2^n / pi (n arbitrary); its
+ * exponent may be modified */
+static GEN
+cleanarchunit(GEN x, long N, GEN ipi, long prec)
+{
+  long i, l, R1, RU;
+  GEN y = cgetg_copy(x, &l);
+
+  if (!ipi) ipi = invr(mppi(prec));
+  if (typ(x) == t_MAT)
+  {
+    for (i = 1; i < l; i++)
+      if (!(gel(y,i) = cleanarchunit(gel(x,i), N, ipi, prec))) return NULL;
+    return y;
+  }
+  if (gexpo(RgV_sum(real_i(x))) > -10) return NULL;
+  RU = l-1; R1 = (RU<<1) - N;
+  i = 1;
+  if (R1)
+  {
+    GEN pi2 = Pi2n(1, prec);
+    setexpo(ipi, -3); /* 1/(2pi) */
+    for (; i <= R1; i++)
+      if (!(gel(y,i) = modIm(gel(x,i), pi2, ipi))) return NULL;
+  }
+  if (i <= RU)
+  {
+    GEN pi4 = Pi2n(2, prec);
+    setexpo(ipi, -4); /* 1/(4pi) */
+    for (; i <= RU; i++)
+      if (!(gel(y,i) = modIm(gel(x,i), pi4, ipi))) return NULL;
+  }
+  return y;
 }
 
 static GEN
@@ -1643,7 +1703,7 @@ needed_bitprec(GEN x)
   for (i = 1; i < l; i++)
   {
     GEN c = gel(x,i);
-    long f = gexpo(c) - prec2nbits(gprecision(c));
+    long f = gexpo(c) - gprecision(c);
     if (f > e) e = f;
   }
   return e;
@@ -1661,13 +1721,13 @@ isprincipalarch(GEN bnf, GEN col, GEN kNx, GEN e, GEN dx, long *pe)
   *pe = 128;
   logfu = bnf_get_logfu(bnf);
   N = nf_get_degree(nf);
-  if (!(col = cleanarch(col,N,prec))) return NULL;
+  if (!(col = cleanarch(col,N,NULL,prec))) return NULL;
   if (lg(col) > 2)
   { /* reduce mod units */
     GEN u, z = init_red_mod_units(bnf,prec);
     if (!(u = red_mod_units(col,z))) return NULL;
     col = RgC_add(col, RgM_RgC_mul(logfu, u));
-    if (!(col = cleanarch(col,N,prec))) return NULL;
+    if (!(col = cleanarch(col,N,NULL,prec))) return NULL;
   }
   s = divru(mulir(e, glog(kNx,prec)), N);
   col = fixarch(col, s, nf_get_r1(nf));
@@ -1780,7 +1840,7 @@ isprincipalall(GEN bnf, GEN x, long *pprec, long flag)
   col = NULL;
   SUnits = bnf_get_sunits(bnf);
   if (lg(R) == 1
-      || abscmpiu(gel(R,vecindexmax(R)), 4 * bit_accuracy(*pprec)) < 0)
+      || abscmpiu(gel(R,vecindexmax(R)), 4 * (*pprec)) < 0)
   { /* q = N (x / prod gj^ej) = N(alpha), denom(alpha) | d */
     GEN d, q = gdiv(ZM_det_triangular(x), get_norm_fact(gen, R, &d));
     col = xar? nf_cxlog(nf, xar, *pprec): NULL;
@@ -2084,7 +2144,7 @@ isprincipalfact_or_fail(GEN bnf, GEN C, GEN P, GEN e)
   }
   prec = prec_arch(bnf);
   y = isprincipalall(bnf, C, &prec, flag);
-  if (!y) { set_avma(av); return utoipos(prec); }
+  if (!y) return gc_utoipos(av, prec);
   u = gel(y,2);
   if (lg(u) != 1) gel(y,2) = add_principal_part(nf, u, Cext, flag);
   return gerepilecopy(av, y);
@@ -2384,16 +2444,33 @@ step(GEN x, double *y, GEN inc, long k)
   }
 }
 
+static double
+Fincke_Pohst_bound(double T, GEN r)
+{
+  pari_sp av = avma;
+  GEN zT = dbltor(T * T), p = gmael(r,1,1), B = real_1(DEFAULTPREC);
+  long i, n = lg(r)-1;
+  double g;
+  for (i = 2; i <= n; i++)
+  {
+    p = gmul(p, gmael(r,i,i));
+    B = sqrtnr(gmul(zT,p), i);
+    if (i == n || cmprr(B, gmael(r,i+1,i+1)) < 0) break;
+  }
+  if (!gisdouble(B,&g)) return gc_double(av, 0.);
+  return gc_double(av, rtodbl(B));
+}
+
 INLINE long
 Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M, GEN I,
     GEN NI, FACT *fact, long Nrelid, FP_t *fp, RNDREL_t *rr, long prec,
-    long *Nsmall, long *Nfact, struct FP_param *tp)
+    long *Nsmall, long *Nfact)
 {
   pari_sp av;
   const long N = nf_get_degree(nf), R1 = nf_get_r1(nf);
   GEN G = nf_get_G(nf), G0 = nf_get_roundG(nf), r, u, gx, inc, ideal;
   double BOUND, B1, B2;
-  long j, k, skipfirst, relid=0, try_elt=0, try_factor=0;
+  long j, k, skipfirst, relid=0, try_factor=0;
 
   inc = const_vecsmall(N, 1);
   u = ZM_lll(ZM_mul(G0, I), 0.99, LLL_IM);
@@ -2409,23 +2486,14 @@ Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M, GEN I,
   }
   B1 = fp->v[1]; /* T2(ideal[1]) */
   B2 = fp->v[2] + B1 * fp->q[1][2] * fp->q[1][2]; /* T2(ideal[2]) */
-  if (ZV_isscalar(gel(ideal,1))) /* probable */
-  {
-    skipfirst = 1;
-    BOUND = maxdd(BMULT * B1, 2 * B2);
-  }
-  else
-  {
-    skipfirst = 0;
-    BOUND = mindd(BMULT * B1, 2 * B2);
-  }
-  /* BOUND at most BMULT fp->x smallest known vector */
+  skipfirst = ZV_isscalar(gel(ideal,1));
+  BOUND = maxdd(2*B2, Fincke_Pohst_bound(4 * maxtry_FACT / F->ballvol, r));
   if (DEBUGLEVEL>1)
   {
     if (DEBUGLEVEL>3) err_printf("\n");
     err_printf("BOUND = %.4g\n",BOUND);
   }
-  BOUND *= 1 + 1e-6;
+
   k = N; fp->y[N] = fp->z[N] = 0; fp->x[N] = 0;
   for (av = avma;; set_avma(av), step(fp->x,fp->y,inc,k))
   {
@@ -2450,7 +2518,6 @@ Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M, GEN I,
       {
         if (!fl)
         {
-          if (++try_elt > tp->maxtry_ELEMENT) return 0;
           p = (double)fp->x[k] + fp->z[k];
           if (fp->y[k] + p*p*fp->v[k] <= BOUND) break;
 
@@ -2460,7 +2527,7 @@ Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M, GEN I,
           if (fp->y[k] + p*p*fp->v[k] <= BOUND) break;
         }
         fl = 0; inc[k] = 1;
-        if (++k > N) return 0;
+        if (++k > N) goto END_Fincke_Pohst_ideal;
       }
     } while (k > 1);
 
@@ -2468,7 +2535,7 @@ Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M, GEN I,
     if (zv_content(fp->x) !=1) continue; /* not primitive */
     gx = ZM_zc_mul(ideal,fp->x);
     if (ZV_isscalar(gx)) continue;
-    if (++try_factor > tp->maxtry_FACT) return 0;
+    if (++try_factor > maxtry_FACT) break;
 
     if (!Nrelid)
     {
@@ -2506,17 +2573,18 @@ Fincke_Pohst_ideal(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M, GEN I,
     if (cache->last >= cache->end) return 1; /* we have enough */
     if (++relid == Nrelid) break;
   }
+  END_Fincke_Pohst_ideal:
   return 0;
 }
 
 static void
 small_norm(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, GEN M,
-           FACT *fact, GEN p0, struct FP_param *tp)
+           FACT *fact, GEN p0)
 {
   const long prec = nf_get_prec(nf);
   FP_t fp;
   pari_sp av;
-  GEN L_jid = F->L_jid, Np0;
+  GEN L_jid = F->L_jid, Np0 = NULL;
   long Nsmall, Nfact, n = lg(L_jid);
   pari_timer T;
 
@@ -2529,7 +2597,13 @@ small_norm(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, GEN M,
   }
   Nsmall = Nfact = 0;
   minim_alloc(lg(M), &fp.q, &fp.x, &fp.y, &fp.z, &fp.v);
-  Np0 = p0? pr_norm(p0): NULL;
+  if (p0)
+  {
+    GEN n = pr_norm(p0);
+    ulong e = maxuu(1,logint0(sqri(pr_norm(veclast(F->LP))), n, NULL));
+    p0 = idealpow(nf, p0, utoi(e));
+    Np0 = powiu(n,e);
+  }
   for (av = avma; --n; set_avma(av))
   {
     long j = L_jid[n];
@@ -2541,7 +2615,7 @@ small_norm(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, GEN M,
     else
     { Nid = pr_norm(id); id = pr_hnf(nf, id);}
     if (Fincke_Pohst_ideal(cache, F, nf, M, id, Nid, fact, Nrelid, &fp,
-                           NULL, prec, &Nsmall, &Nfact, tp)) break;
+                           NULL, prec, &Nsmall, &Nfact)) break;
   }
   if (DEBUGLEVEL && Nsmall)
   {
@@ -2572,7 +2646,7 @@ get_random_ideal(FB_t *F, GEN nf, GEN ex)
 }
 
 static void
-rnd_rel(RELCACHE_t *cache, FB_t *F, GEN nf, FACT *fact, struct FP_param *tp)
+rnd_rel(RELCACHE_t *cache, FB_t *F, GEN nf, FACT *fact)
 {
   pari_timer T;
   GEN L_jid = F->L_jid, M = nf_get_M(nf), R, NR;
@@ -2597,7 +2671,7 @@ rnd_rel(RELCACHE_t *cache, FB_t *F, GEN nf, FACT *fact, struct FP_param *tp)
     if (DEBUGLEVEL>1) err_printf("\n*** Ideal %ld: %Ps\n", j, vecslice(P,1,4));
     rr.jid = j;
     if (Fincke_Pohst_ideal(cache, F, nf, M, idealHNF_mul(nf, R, P), Nid, fact,
-                           RND_REL_RELPID, &fp, &rr, prec, NULL, &Nfact, tp)) break;
+                           RND_REL_RELPID, &fp, &rr, prec, NULL, &Nfact)) break;
   }
   if (DEBUGLEVEL)
   {
@@ -2727,7 +2801,7 @@ pr_orbit_fill(GEN orbit, GEN auts, GEN vP, long j)
 }
 /* remark: F->KCZ changes if be_honest() fails */
 static int
-be_honest(FB_t *F, GEN nf, GEN auts, FACT *fact, struct FP_param *tp)
+be_honest(FB_t *F, GEN nf, GEN auts, FACT *fact)
 {
   long i, iz, nbtest;
   long lgsub = lg(F->subFB), KCZ0 = F->KCZ;
@@ -2768,7 +2842,7 @@ be_honest(FB_t *F, GEN nf, GEN auts, FACT *fact, struct FP_param *tp)
       for (nbtest=0;;)
       {
         if (Fincke_Pohst_ideal(NULL, F, nf, M, id, Nid, fact, 0, &fp,
-                               NULL, prec, NULL, NULL, tp)) break;
+                               NULL, prec, NULL, NULL)) break;
         if (++nbtest > maxtry_HONEST)
         {
           if (DEBUGLEVEL)
@@ -2803,7 +2877,7 @@ bnftestprimes(GEN bnf, GEN BOUND)
   ulong count = 0;
   GEN auts, p, nf = bnf_get_nf(bnf), Vbase = bnf_get_vbase(bnf);
   GEN fb = gen_sort_shallow(Vbase, (void*)&cmp_prime_ideal, cmp_nodata);
-  ulong pmax = pr_get_smallp(gel(fb, lg(fb)-1)); /*largest p in factorbase*/
+  ulong pmax = pr_get_smallp(veclast(fb)); /*largest p in factorbase*/
   forprime_t S;
   FACT *fact;
   FB_t F;
@@ -2997,7 +3071,6 @@ compute_R(GEN lambda, GEN z, GEN *ptL, GEN *ptkR)
   GEN L, H, D, den, R, c;
 
   *ptL = NULL;
-  if (DEBUGLEVEL) err_printf("\n#### Computing check\n");
   if (RU == 1) { *ptkR = gen_1; *ptL = lambda; return bad_check(z); }
   D = gmul2n(mpmul(*ptkR,z), 1); /* bound for denom(lambda) */
   if (expo(D) < 0 && rtodbl(D) < 0.95) return fupb_PRECI;
@@ -3278,7 +3351,7 @@ get_archclean(GEN nf, GEN x, long prec, int units)
   {
     pari_sp av = avma;
     GEN c = nf_cxlog(nf, gel(x,k), prec);
-    if (!c || (!units && !(c = cleanarch(c, N, prec)))) return NULL;
+    if (!c || (!units && !(c = cleanarch(c, N, NULL,prec)))) return NULL;
     gel(M,k) = gerepilecopy(av, c);
   }
   return M;
@@ -3286,14 +3359,15 @@ get_archclean(GEN nf, GEN x, long prec, int units)
 static void
 Sunits_archclean(GEN nf, GEN Sunits, GEN *pmun, GEN *pC, long prec)
 {
-  GEN M, X = gel(Sunits,1), U = gel(Sunits,2), G = gel(Sunits,3);
+  GEN ipi, M, X = gel(Sunits,1), U = gel(Sunits,2), G = gel(Sunits,3);
   long k, N = nf_get_degree(nf), l = lg(X);
 
   M = cgetg(l, t_MAT);
   for (k = 1; k < l; k++)
     if (!(gel(M,k) = nf_cxlog(nf, gel(X,k), prec))) return;
-  *pmun = cleanarch(RgM_ZM_mul(M, U), N, prec);
-  if (*pmun) *pC = cleanarch(RgM_ZM_mul(M, G), N, prec);
+  ipi = invr(mppi(prec));
+  *pmun = cleanarch(RgM_ZM_mul(M, U), N, ipi, prec); /* not cleanarchunit ! */
+  if (*pmun) *pC = cleanarch(RgM_ZM_mul(M, G), N, ipi, prec);
 }
 
 GEN
@@ -3399,7 +3473,7 @@ GEN
 bnfinit0(GEN P, long flag, GEN data, long prec)
 {
   double c1 = 0., c2 = 0.;
-  long fl, relpid = BNF_RELPID;
+  long fl, relpid = degpol(P)==2 ? 0: BNF_RELPID;
 
   if (data)
   {
@@ -3645,7 +3719,7 @@ matbotid(RELCACHE_t *cache)
 static long
 myprecdbl(long prec, GEN C)
 {
-  long p = prec2nbits(prec) < 1280? precdbl(prec): (long)(prec * 1.5);
+  long p = prec < 1280? precdbl(prec): (long)(prec * 1.5);
   if (C) p = maxss(p, minss(3*p, prec + nbits2extraprec(gexpo(C))));
   return p;
 }
@@ -3675,12 +3749,12 @@ Buchall_param(GEN P, double cbach, double cbach2, long Nrelid, long flag, long p
   GEN small_multiplier, auts, cyclic, embs, SUnits;
   GEN res, L, invhr, B, C, lambda, dep, clg1, clg2, Vbase;
   const char *precpb = NULL;
+  REL_t *old_cache = NULL;
   nfmaxord_t nfT;
   RELCACHE_t cache;
   FB_t F;
   GRHcheck_t GRHcheck;
   FACT *fact;
-  struct FP_param tp = { 1000*1000, 500};
 
   if (DEBUGLEVEL) timer_start(&T);
   P = get_nfpol(P, &nf);
@@ -3706,7 +3780,7 @@ Buchall_param(GEN P, double cbach, double cbach2, long Nrelid, long flag, long p
   D = absi_shallow(D);
   LOGD = dbllog2(D) * M_LN2;
   LOGD2 = LOGD*LOGD;
-  LIMCMAX = (long)(12.*LOGD2);
+  LIMCMAX = (long)(4.*LOGD2);
   /* In small_norm, LLL reduction produces v0 in I such that
    *     T2(v0) <= (4/3)^((n-1)/2) NI^(2/n) disc(K)^(1/n)
    * We consider v with T2(v) <= BMULT * T2(v0)
@@ -3716,7 +3790,7 @@ Buchall_param(GEN P, double cbach, double cbach2, long Nrelid, long flag, long p
   PREC = maxss(PREC, nbits2prec((long)(LOGD2 * 0.02) + N*N));
   if (DEBUGLEVEL) err_printf("PREC = %ld\n", PREC);
   small_norm_prec = nbits2prec( BITS_IN_LONG +
-    (N/2. * ((N-1)/2.*log(4./3) + log(BMULT/(double)N))
+    (N/2. * ((N-1)/2.*log(4./3) + log(8/(double)N))
      + 2*log((double) LIMCMAX) + LOGD/2) / M_LN2 ); /*enough to compute norms*/
   if (small_norm_prec > PREC) PREC = small_norm_prec;
   if (!nf)
@@ -3888,7 +3962,7 @@ START:
           }
         }
         if (lg(F.L_jid) > 1)
-          small_norm(&cache, &F, nf, Nrelid, M_sn, fact, p0, &tp);
+          small_norm(&cache, &F, nf, Nrelid, M_sn, fact, p0);
         F.L_jid = F.perm; set_avma(av3);
         if (!A && cache.last != last) small_fail = 0; else small_fail++;
         if (LIE)
@@ -3904,14 +3978,14 @@ START:
       if (need > 0)
       { /* Random relations */
         if (++nreldep > F.MAXDEPSIZESFB) {
-          if (++sfb_trials > SFB_MAX && LIMC < LIMCMAX/6) goto START;
+          if (++sfb_trials > SFB_MAX && LIMC < LIMCMAX/2) goto START;
           F.sfb_chg = sfb_INCREASE;
           nreldep = 0;
         }
         else if (!(nreldep % F.MAXDEPSFB))
           F.sfb_chg = sfb_CHANGE;
         if (F.sfb_chg && !subFB_change(&F)) goto START;
-        rnd_rel(&cache, &F, nf, fact, &tp);
+        rnd_rel(&cache, &F, nf, fact);
         F.L_jid = F.perm;
       }
       if (DEBUGLEVEL) timer_start(&T);
@@ -4051,7 +4125,7 @@ START:
     if (need < old_need) small_fail = 0;
 #if 0 /* A good idea if we are indeed stuck but needs tuning */
     /* we have computed way more relations than should be necessary */
-    if (TRIES < 3 && LIMC < LIMCMAX / 24 &&
+    if (TRIES < 3 && LIMC < LIMCMAX / 8 &&
                      cache.last - cache.base > 10 * F.KC) goto START;
 #endif
     old_need = need;
@@ -4063,6 +4137,8 @@ START:
       { precpb = "regulator"; PREC = myprecdbl(PREC, flag? C: NULL); }
       continue;
     }
+    if (cache.last==old_cache) { need=1; continue; }
+    old_cache = cache.last;
     h = ZM_det_triangular(W);
     if (DEBUGLEVEL) err_printf("\n#### Tentative class number: %Ps\n", h);
     i = compute_R(lambda, mulir(h,invhr), &L, &R);
@@ -4077,7 +4153,7 @@ START:
         need = 1; /* not enough relations */
         continue;
       case fupb_PRECI: /* prec problem unless we cheat on Bach constant */
-        if ((precdouble&7) == 7 && LIMC<=LIMCMAX/6) goto START;
+        if ((precdouble&7) == 7 && LIMC <= LIMCMAX/2) goto START;
         precpb = "compute_R"; PREC = myprecdbl(PREC, flag? C: NULL);
         continue;
     }
@@ -4086,7 +4162,7 @@ START:
     if (F.KCZ2 > F.KCZ)
     {
       if (F.sfb_chg && !subFB_change(&F)) goto START;
-      if (!be_honest(&F, nf, auts, fact, &tp)) goto START;
+      if (!be_honest(&F, nf, auts, fact)) goto START;
       if (DEBUGLEVEL) timer_printf(&T, "to be honest");
     }
     F.KCZ2 = 0; /* be honest only once */
@@ -4099,14 +4175,15 @@ START:
       /* arch. components of fund. units */
       U = ZM_lll(L, 0.99, LLL_IM);
       U = ZM_mul(U, lll(RgM_ZM_mul(real_i(A), U)));
+      if (DEBUGLEVEL) timer_printf(&T, "units LLL");
       AU = RgM_ZM_mul(A, U);
-      A = cleanarch(AU, N, PREC);
-      if (DEBUGLEVEL) timer_printf(&T, "units LLL + cleanarch");
+      A = cleanarchunit(AU, N, NULL, PREC);
       if (!A || lg(A) < RU || expo(gsub(get_regulator(A), R)) > -1)
       {
         long add = nbits2extraprec( gexpo(AU) + 64 ) - gprecision(AU);
         long t = maxss((PREC-2) * 0.15, add);
-        precpb = "cleanarch"; PREC += maxss(t, EXTRAPRECWORD); continue;
+        if (!A && DEBUGLEVEL) err_printf("### Incorrect units lognorm");
+        precpb = "cleanarch"; PREC += maxss(t, EXTRAPREC64); continue;
       }
       if (flag)
       {
@@ -4131,7 +4208,7 @@ START:
     }
     /* class group generators */
     if (flag) Ce = rowslice(Ce, 1, RU);
-    C0 = Ce; Ce = cleanarch(Ce, N, PREC);
+    C0 = Ce; Ce = cleanarch(Ce, N, NULL, PREC);
     if (!Ce) {
       long add = nbits2extraprec( gexpo(C0) + 64 ) - gprecision(C0);
       precpb = "cleanarch"; PREC += maxss(add, 1);

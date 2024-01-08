@@ -330,7 +330,7 @@ typedef struct gp_pointer
 static void
 change_compo(matcomp *c, GEN res)
 {
-  GEN p = c->parent, *pt = c->ptcell;
+  GEN p = c->parent, *pt = c->ptcell, po;
   long i, t;
 
   if (typ(p) == t_VECSMALL)
@@ -358,9 +358,9 @@ change_compo(matcomp *c, GEN res)
     if (lg(res) != lg(*pt)) pari_err_DIM("matrix col assignment");
   }
 
-  res = gclone(res);
-  gunclone_deep(*pt);
-  *pt = res;
+  po = *pt; /* Protect against SIGINT */
+  *pt = gclone(res);
+  gunclone_deep(po);
 }
 
 /***************************************************************************
@@ -441,7 +441,7 @@ restore_vars(long nbmvar, long nblvar, long nblock)
   long j;
   for(j=1; j<=nbmvar; j++) freelex();
   for(j=1; j<=nblvar; j++) { s_lvars.n--; pop_val(lvars[s_lvars.n]); }
-  for(j=1; j<=nblock; j++) { s_locks.n--; gunclone(locks[s_locks.n]); }
+  for(j=1; j<=nblock; j++) { s_locks.n--; gunclone_deep(locks[s_locks.n]); }
 }
 
 INLINE void
@@ -562,7 +562,7 @@ push_localbitprec(long p)
   precs[n] = p;
 }
 void
-push_localprec(long p) { push_localbitprec(prec2nbits(p)); }
+push_localprec(long p) { push_localbitprec(p); }
 
 void
 pop_localprec(void) { s_prec.n--; }
@@ -620,7 +620,7 @@ static GEN
 _bitprecision0(GEN x)
 {
   long a = gprecision(x);
-  return a? utoi(prec2nbits(a)): mkoo();
+  return a? utoi(a): mkoo();
 }
 GEN
 bitprecision0(GEN x, long n)
@@ -1094,6 +1094,14 @@ closure_eval(GEN C)
         nblock++;
         ++bl_refc(v);
       }
+      break;
+    }
+    case OCevalmnem:
+    {
+      entree *ep = (entree*) operand;
+      const char *flags = ep->code;
+      flags = strchr(flags, '\n'); /* Skip to the following '\n' */
+      st[sp-1] = eval_mnemonic(gel(st,sp-1), flags+1);
       break;
     }
     case OCstoi:
@@ -1778,49 +1786,59 @@ parvector(long n, GEN code)
   return V;
 }
 
-/* B <- {a + k * m : k = 0, ..., (b-a)/m)} */
-static void
-arithprogset(GEN B, GEN a, GEN b, long m)
+/* suitable for gerepileupto */
+GEN
+parsum_slice_worker(GEN a, GEN b, GEN m, GEN worker)
 {
-  long k;
-  for (k = 1; cmpii(a, b) <= 0; a = addui(m,a), k++) gel(B, k) = a;
-  setlg(B, k);
+  pari_sp av = avma;
+  GEN s = gen_0;
+  while (gcmp(a,b)<=0)
+  {
+    s = gadd(s, closure_callgen1(worker, a));
+    a = addii(a, m);
+    if (gc_needed(av,1))
+    {
+      if (DEBUGMEM>1) pari_warn(warnmem,"parsum_slice");
+      gerepileall(av,2,&a,&s);
+    }
+  }
+  return gerepileupto(av,s);
 }
-static GEN
-vecsum_i(GEN v)
-{
-  long i, l = lg(v);
-  GEN s;
-  if (l == 1) return gen_0;
-  s = gel(v,1); for (i = 2; i < l; i++) s = gadd(s, gel(v,i));
-  return s;
-}
+
 GEN
 parsum(GEN a, GEN b, GEN code)
 {
   pari_sp av = avma;
-  GEN worker, L, v, s, N;
+  GEN worker, mG, v, s, N;
   long r, m, pending;
   struct pari_mt pt;
   pari_sp av2;
 
   if (typ(a) != t_INT) pari_err_TYPE("parsum",a);
   if (gcmp(b,a) < 0) return gen_0;
-  worker = snm_closure(is_entry("_parapply_slice_worker"), mkvec(code));
   b = gfloor(b);
   N = addiu(subii(b, a), 1);
-  m = itou(sqrti(N));
+  mG = sqrti(N);
+  m = itou(mG);
+  worker = snm_closure(is_entry("_parsum_slice_worker"), mkvec3(b,mG,code));
   mt_queue_start_lim(&pt, worker, m);
-  L = cgetg(m + 2, t_VEC); v = mkvec(L);
-  s = gen_0; a = setloop(a); pending = 0; av2 = avma;
+  s = gen_0; a = setloop(a); v = mkvec(a); pending = 0; av2 = avma;
   for (r = 1; r <= m || pending; r++)
   {
     long workid;
     GEN done;
-    if (r <= m) { arithprogset(L, icopy(a), b, m); a = incloop(a); }
     mt_queue_submit(&pt, 0, r <= m? v: NULL);
     done = mt_queue_get(&pt, &workid, &pending);
-    if (done) s = gerepileupto(av2, gadd(s, vecsum_i(done)));
+    if (done)
+    {
+      s = gadd(s, done);
+      if (gc_needed(av2,1))
+      {
+        if (DEBUGMEM>1) pari_warn(warnmem,"parsum");
+        s = gerepileupto(av2,s);
+      }
+    }
+    a = incloop(a);
   }
   mt_queue_end(&pt); return gerepileupto(av, s);
 }
@@ -1938,6 +1956,129 @@ parfor0(GEN a, GEN b, GEN code, GEN code2)
 {
   parfor(a, b, code, (void*)code2, code2 ? gp_evalvoid2: NULL);
 }
+
+static int negcmp(GEN x, GEN y) { return gcmp(y,x); }
+
+void
+parforstep(GEN a, GEN b, GEN s, GEN code, void *E, long call(void*, GEN, GEN))
+{
+  pari_sp av = avma;
+  long running, pending = 0;
+  long status = br_NONE;
+  GEN worker = snm_closure(is_entry("_parfor_worker"), mkvec(code));
+  GEN done, stop = NULL;
+  struct pari_mt pt;
+  long i, ss;
+  GEN v = NULL, lim;
+  int (*cmp)(GEN,GEN);
+
+  b = gcopy(b);
+  s = gcopy(s); av = avma;
+  switch(typ(s))
+  {
+    case t_VEC: case t_COL:
+    {
+      GEN vs = vecsum(s);
+      ss = gsigne(vs); v = s;
+      lim = gdiv(gmulgs(gadd(gsub(b,a),vs),lg(vs)-1),vs);
+      break;
+    }
+    case t_INTMOD:
+      if (typ(a) != t_INT) a = gceil(a);
+      a = addii(a, modii(subii(gel(s,2),a), gel(s,1)));
+      s = gel(s,1); /* FALL THROUGH */
+    default:
+      ss = gsigne(s);
+      lim = gdiv(gadd(gsub(b,a),s),s);
+  }
+  lim = ceil_safe(lim);
+  if (!ss || typ(lim)!=t_INT) pari_err_DOMAIN("parforstep","step","=",gen_0,s);
+  if (signe(lim)<=0) { set_avma(av); return; }
+  cmp = (ss > 0)? &gcmp: &negcmp;
+  i = 0;
+  a = mkvec(a);
+  mt_queue_start_lim(&pt, worker, itou_or_0(lim));
+  while ((running = (!stop && (!b || cmp(gel(a,1),b) <= 0))) || pending)
+  {
+    mt_queue_submit(&pt, 0, running ? a: NULL);
+    done = mt_queue_get(&pt, NULL, &pending);
+    if (call && done && (!stop || cmp(gel(done,1),stop) < 0))
+      if (call(E, gel(done,1), gel(done,2)))
+      {
+        status = br_status;
+        br_status = br_NONE;
+        stop = gel(done,1);
+      }
+    if (running)
+    {
+      if (v)
+      {
+        if (++i >= lg(v)) i = 1;
+        s = gel(v,i);
+      }
+      gel(a,1) = gadd(gel(a,1),s);
+    }
+  }
+  mt_queue_end(&pt);
+  br_status = status;
+  set_avma(av);
+}
+
+void
+parforstep0(GEN a, GEN b, GEN s, GEN code, GEN code2)
+{
+  parforstep(a, b, s, code, (void*)code2, code2 ? gp_evalvoid2: NULL);
+}
+
+void
+parforstep_init(parforstep_t *T, GEN a, GEN b, GEN s, GEN code)
+{
+  long ss;
+  if (typ(a) != t_INT) pari_err_TYPE("parfor",a);
+  switch(typ(s))
+  {
+    case t_VEC: case t_COL:
+      ss = gsigne(vecsum(s));
+      break;
+    case t_INTMOD:
+      if (typ(a) != t_INT) a = gceil(a);
+      a = addii(a, modii(subii(gel(s,2),a), gel(s,1)));
+      s = gel(s,1);
+    default: /* FALL THROUGH */
+      ss = gsigne(s);
+  }
+  T->cmp = (ss > 0)? &gcmp: &negcmp;
+  T->s = s;
+  T->i = 0;
+  T->b = b;
+  T->a = mkvec(a);
+  parforiter_init(&T->iter, code);
+}
+
+GEN
+parforstep_next(parforstep_t *T)
+{
+  long running;
+  while ((running=((!T->b || T->cmp(gel(T->a,1),T->b) <= 0))) || T->iter.pending)
+  {
+    GEN done = parforiter_next(&T->iter, running ? T->a: NULL);
+    if (running)
+    {
+      if (is_vec_t(typ(T->s)))
+      {
+        if (++(T->i) >= lg(T->s)) T->i = 1;
+        gel(T->a,1) = gadd(gel(T->a,1), gel(T->s,T->i));
+      }
+      else gel(T->a,1) = gadd(gel(T->a,1), T->s);
+    }
+    if (done) return done;
+  }
+  mt_queue_end(&T->iter.pt);
+  return NULL;
+}
+
+void
+parforstep_stop(parforstep_t *T) { parforiter_stop(&T->iter); }
 
 void
 parforprimestep_init(parforprime_t *T, GEN a, GEN b, GEN q, GEN code)
@@ -2658,6 +2799,12 @@ closure_disassemble(GEN C)
     case OClock:
       pari_printf("lock\t\t%ld\n",operand);
       break;
+    case OCevalmnem:
+      {
+        entree *ep = (entree *)operand;
+        pari_printf("evalmnem\t%s\n",ep->name);
+        break;
+      }
     }
   }
 }
@@ -2737,6 +2884,7 @@ opcode_need_relink(op_code opcode)
   case OCcallint:
   case OCcallvoid:
   case OCcowvardyn:
+  case OCevalmnem:
     return 1;
   }
   return 0;

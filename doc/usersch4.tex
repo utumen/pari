@@ -786,10 +786,10 @@ use \kbd{cgetg} to create space to hold them.
 
 \fun{GEN}{cgeti}{long length}
 
-\fun{GEN}{cgetr}{long length}
+\fun{GEN}{cgetr}{long prec}
 
 \noindent should be used instead of \kbd{cgetg(length, t\_INT)} and
-\kbd{cgetg(length, t\_REAL)} respectively. Finally
+\kbd{cgetg(prec2lg(prec), t\_REAL)} respectively. Finally
 
 \fun{GEN}{cgetc}{long prec}
 
@@ -1726,8 +1726,8 @@ string:
 \fun{GEN}{gp_read_str_prec}{const char *s, long prec}
 As \kbd{gp\_read\_str}, but set the precision to \kbd{prec} words while evaluating $s$.
 
-\fun{GEN}{gp_read_str_bitprec}{const char *s, long bitprec}
-As \kbd{gp\_read\_str}, but set the precision to \kbd{bitprec} bits while evaluating $s$.
+\fun{GEN}{gp_read_str_bitprec}{const char *s, long bitprec} DEPRECATED, use
+\kbd{gp\_read\_str\_prec}.
 
 \misctitle{Note} The obsolete form
 
@@ -1950,7 +1950,7 @@ own functions, especially if you \tet{install} the latter under \kbd{gp}.
 Note that \kbd{DEBUGLEVEL} is redefined in each code module, attaching it to
 a particular debug domain (see \kbd{setdebug}).
 
-\fun{void}{setalldebug}{long L} sels all \kbd{DEBUGLEVEL} incarnations (all
+\fun{void}{setalldebug}{long L} sets all \kbd{DEBUGLEVEL} incarnations (all
 debug domains) to $L$.
 
 \fun{void}{dbg_pari_heap}{void} print debugging statements about the PARI
@@ -2258,6 +2258,24 @@ must not be called anymore with the same initialization.
 
 \fun{void}{parforeach_stop}{parforeach_t *T} needs to be called when leaving
 the iterator before \kbd{parforeach\_next} returned \kbd{NULL}.
+
+\item \tet{parforstep}. To initialize the analog of
+\kbd{parforstep(i = a, b, s, ...)}, call
+
+\fun{void}{parforstep_init}{parforstep_t *T, GEN a, GEN b, GEN s, GEN code}
+
+initialize an iterator over the evaluation of \kbd{code} between $a$ and $b$,
+with steps $s$ (see \kbd{forstep} documentation for the possibilities for $s$).
+
+\fun{GEN}{parforstep_next}{parforstep_t *T}
+
+returns a \typ{VEC} \kbd{[x,code(x)]} where $x$ is one of the evaluation
+points and \kbd{code(x)} is the evaluation, \kbd{NULL} when all data have
+been exhausted. Once it happens, \kbd{parforstep\_next} must not be called
+anymore with the same initialization.
+
+\fun{void}{parforstep_stop}{parforstep_t *T} needs to be called when leaving
+the iterator before \kbd{parforstep\_next} returned \kbd{NULL}.
 
 \item \tet{parforprime}. To initialize the analog of
 \kbd{parforprime(p = a, b, ...)}, call

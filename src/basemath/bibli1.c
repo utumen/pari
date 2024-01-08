@@ -28,8 +28,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 static int
 no_prec_pb(GEN x)
 {
-  return (typ(x) != t_REAL || realprec(x) > LOWDEFAULTPREC
-                           || expo(x) < BITS_IN_LONG/2);
+  return (typ(x) != t_REAL || realprec(x) > DEFAULTPREC
+                           || expo(x) < DEFAULTPREC>>1);
 }
 /* Find a Householder transformation which, applied to x[k..#x], zeroes
  * x[k+1..#x]; fill L = (mu_{i,j}). Return 0 if precision problem [obtained
@@ -805,6 +805,7 @@ lindep_Xadic(GEN x)
 
   if (lx == 1) return cgetg(1,t_COL);
   vx = gvar(x);
+  if (gequal0(x)) return col_ei(lx-1,1);
   v = gvaluation(x, pol_x(vx));
   if (!v)         x = shallowcopy(x);
   else if (v > 0) x = gdiv(x, pol_xn(v, vx));
@@ -1145,7 +1146,7 @@ minim_lll(GEN a, GEN *u)
 {
   *u = lllgramint(a);
   if (lg(*u) != lg(a)) err_minim(a);
-  return qf_apply_ZM(a,*u);
+  return qf_ZM_apply(a,*u);
 }
 
 static void
@@ -1178,7 +1179,7 @@ static void
 forqfvec_i(void *E, long (*fun)(void *, GEN, GEN, double), struct qfvec *qv, GEN BORNE)
 {
   GEN x, a = qv->a, r = qv->r, u = qv->u;
-  long n = lg(a), i, j, k;
+  long n = lg(a)-1, i, j, k;
   double p,BOUND,*v,*y,*z,**q;
   const double eps = 1e-10;
   if (!BORNE) BORNE = gen_0;
@@ -1188,9 +1189,8 @@ forqfvec_i(void *E, long (*fun)(void *, GEN, GEN, double), struct qfvec *qv, GEN
     if (typ(BORNE) != t_INT) pari_err_TYPE("minim0",BORNE);
     if (signe(BORNE) <= 0) return;
   }
-  if (n == 1) return;
-  minim_alloc(n, &q, &x, &y, &z, &v);
-  n--;
+  if (n == 0) return;
+  minim_alloc(n+1, &q, &x, &y, &z, &v);
   for (j=1; j<=n; j++)
   {
     v[j] = rtodbl(gcoeff(r,j,j));
@@ -1207,7 +1207,8 @@ forqfvec_i(void *E, long (*fun)(void *, GEN, GEN, double), struct qfvec *qv, GEN
   else
     p = gtodouble(BORNE);
   BOUND = p * (1 + eps);
-  if ((ulong)BOUND != (ulong)p) pari_err_PREC("forqfvec");
+  if (BOUND > (double)ULONG_MAX || (ulong)BOUND != (ulong)p)
+    pari_err_PREC("forqfvec");
 
   k = n; y[n] = z[n] = 0;
   x[n] = (long)sqrt(BOUND/v[n]);
@@ -1299,7 +1300,7 @@ static GEN
 minim0_dolll(GEN a, GEN BORNE, GEN STOCKMAX, long flag, long dolll)
 {
   GEN x, u, r, L, gnorme;
-  long n = lg(a), i, j, k, s, maxrank, sBORNE;
+  long n = lg(a)-1, i, j, k, s, maxrank, sBORNE;
   pari_sp av = avma, av1;
   double p,maxnorm,BOUND,*v,*y,*z,**q;
   const double eps = 1e-10;
@@ -1337,27 +1338,26 @@ minim0_dolll(GEN a, GEN BORNE, GEN STOCKMAX, long flag, long dolll)
       if (sBORNE <= 0) return cgetg(1, t_VECSMALL);
       L = zero_zv(sBORNE);
       if (flag == min_VECSMALL2) sBORNE <<= 1;
-      if (n == 1) return L;
+      if (n == 0) return L;
       break;
     case min_FIRST:
-      if (n == 1 || (!sBORNE && BORNE)) return cgetg(1,t_VEC);
+      if (n == 0 || (!sBORNE && BORNE)) return cgetg(1,t_VEC);
       L = NULL; /* gcc -Wall */
       break;
     case min_ALL:
-      if (n == 1 || (!sBORNE && BORNE))
+      if (n == 0 || (!sBORNE && BORNE))
         retmkvec3(gen_0, gen_0, cgetg(1, t_MAT));
       L = new_chunk(1+maxrank);
       break;
     default:
       return NULL;
   }
-  minim_alloc(n, &q, &x, &y, &z, &v);
+  minim_alloc(n+1, &q, &x, &y, &z, &v);
 
   forqfvec_init_dolll(&qv, &a, dolll);
   av1 = avma;
   r = qv.r;
   u = qv.u;
-  n--;
   for (j=1; j<=n; j++)
   {
     v[j] = rtodbl(gcoeff(r,j,j));
@@ -1819,7 +1819,7 @@ qfperfection(GEN a)
     }
     s = ZM_rank(M);
   }
- set_avma(av); return utoipos(s);
+  return gc_utoipos(av, s);
 }
 
 static GEN
@@ -2179,7 +2179,7 @@ fincke_pohst(GEN a, GEN B0, long stockmax, long PREC, FP_chk_fun *CHECK)
     }
     u = lllfp(a, 0.75, LLL_GRAM | LLL_IM);
     if (lg(u) != lg(a)) return gc_NULL(av);
-    r = qf_apply_RgM(a,u);
+    r = qf_RgM_apply(a,u);
     i = gprecision(r);
     if (i)
       prec = i;

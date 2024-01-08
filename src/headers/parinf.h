@@ -50,6 +50,12 @@ enum {
   al_MATRIX
 };
 
+/* flags for alginit */
+enum {
+  al_MAXORD = 1,
+  al_FACTOR = 2
+};
+
 /* models for elements of M_n(Hamilton quaternions) */
 enum {
   H_INVALID = 0,
@@ -113,7 +119,9 @@ enum {
   LLL_GRAM       = 0x100,
   LLL_KEEP_FIRST = 0x200,
   LLL_INPLACE    = 0x400,
-  LLL_COMPATIBLE = 0x800 /* attempt same behavior on 32/64bit kernels */
+  LLL_COMPATIBLE = 0x800,  /* attempt same behavior on 32/64bit kernels */
+  LLL_UPPER      = 0x1000, /* upper triangular matrix */
+  LLL_NOCERTIFY  = 0x2000  /* allow to return not fully LLL-reduced basis */
 };
 
 /* HNF */

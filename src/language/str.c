@@ -192,9 +192,15 @@ strjoin(GEN v, GEN p)
   long i, l;
   GEN w;
   if (!is_vec_t(typ(v))) pari_err_TYPE("strjoin",v);
+  if (p && typ(p) != t_STR) pari_err_TYPE("strjoin",p);
+  l = lg(v);
+  if (l == 1) return strtoGENstr("");
+  if (l == 2)
+  {
+    char *s = GENtostr_unquoted(gel(v,1));
+    return gerepileuptoleaf(av, strtoGENstr(s));
+  }
   if (!p) p = strtoGENstr("");
-  if (typ(p) != t_STR) pari_err_TYPE("strjoin",p);
-  l = lg(v); if (l == 1) return strtoGENstr("");
   w = cgetg(2*l - 2, t_VEC);
   gel(w, 1) = gel(v, 1);
   for (i = 2; i < l; i++)
@@ -203,4 +209,25 @@ strjoin(GEN v, GEN p)
     gel(w, 2*i-1) = gel(v, i);
   }
   return gerepileuptoleaf(av, shallowconcat1(w));
+}
+
+GEN
+pari_base64(const char *s)
+{
+  static const char *base64 =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  long i, j, ls = strlen(s), lt = ((ls+2)/3)*4;
+  long n = nchar2nlong(lt+1);
+  GEN g = cgetg(1+n, t_STR);
+  char *t = GSTR(g);
+  g[n] = 0L;
+  for(i=j=0; i < ls; i+=3, j+=4)
+  {
+    char s0 = s[i], s1 = i+1<ls ? s[i+1]: 0, s2 = i+2<ls ? s[i+2]: 0;
+    t[j] = base64[(s0 & 0xfc) >> 2];
+    t[j+1] = base64[((s0 & 0x3) << 4) + ((s1 & 0xf0) >> 4)];
+    t[j+2] = i+1<ls ? base64[((s1 & 0xf) << 2) + ((s2 & 0xc0) >> 6)]: '=';
+    t[j+3] = i+2<ls ? base64[s2 & 0x3f]: '=';
+  }
+  return g;
 }

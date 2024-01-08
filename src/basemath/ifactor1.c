@@ -181,8 +181,7 @@ precprime(GEN n)
   if (lgefint(n) <= 3)
   {
     ulong k = uel(n,2);
-    set_avma(av);
-    return utoi(uprecprime(k));
+    return gc_utoi(av, uprecprime(k));
   }
   if (!mod2(n)) n = subiu(n,1);
   rc = rc0 = umodiu(n, 210);
@@ -667,7 +666,7 @@ ECM_alloc(struct ECM *E, long lN)
   const long bstpmax = 1024; /* max number of baby step table entries */
   long spc = (13 + 48) * E->nbc2 + bstpmax * 4;
   long len = spc + 385 + spc*lN;
-  long i, tw = evallg(lN) | evaltyp(t_INT);
+  long i, tw = _evallg(lN) | evaltyp(t_INT);
   GEN w, *X = (GEN*)new_chunk(len);
   /* hack for X[i] = cgeti(lN). X = current point in B1 phase */
   w = (GEN)(X + spc + 385);
@@ -1612,7 +1611,7 @@ squfof(GEN n)
           /* chase the inverse root form back along the ambiguous cycle */
           q = squfof_ambig(a, b1, dd1, D1);
           if (nm4 == 3 && q % 3 == 0) q /= 3;
-          if (q > 1) { set_avma(av); return utoipos(q); } /* SUCCESS! */
+          if (q > 1) return gc_utoipos(av, q); /* SUCCESS! */
         }
         else if (DEBUGLEVEL >= 4) /* blacklisted */
           err_printf("SQUFOF: ...but the root form seems to be on the "
@@ -1654,7 +1653,7 @@ squfof(GEN n)
           /* chase the inverse root form along the ambiguous cycle */
           q = squfof_ambig(a, b2, dd2, D2);
           if (nm4 == 1 && q % 5 == 0) q /= 5;
-          if (q > 1) { set_avma(av); return utoipos(q); } /* SUCCESS! */
+          if (q > 1) return gc_utoipos(av, q); /* SUCCESS! */
         }
         else if (DEBUGLEVEL >= 4)        /* blacklisted */
           err_printf("SQUFOF: ...but the root form seems to be on the "
@@ -3540,8 +3539,8 @@ Z_issmooth_fact(GEN m, ulong lim)
   long i = 1, l = expi(m)+1;
   forprime_t S;
   P = cgetg(l, t_VECSMALL);
-  E = cgetg(l, t_VECSMALL);
-  F = mkmat2(P,E);
+  E = cgetg(l, t_VECSMALL); F = mkmat2(P,E);
+  if (l == 1) return F; /* m == 1 */
   u_forprime_init(&S, 2, lim);
   while ((p = u_forprime_next_fast(&S)))
   {
@@ -3779,14 +3778,15 @@ ifactor_sign(GEN n, ulong all, long hint, long sn, GEN *pU)
     GEN x;
     long k;
     av = avma;
-    k = isanypower_nosmalldiv(n, &x);
+    k = isanypower_nosmalldiv(n, &x); /* may miss a power if all < 2^14 */
     if (k > 1) { affii(x, n); nb0 = -1; }
     if (pU)
     {
       GEN F;
       if (abscmpiu(n, lim) <= 0
           || cmpii(n, sqru(lim)) <= 0
-          || (nb > nb0 && bit_accuracy(lgefint(n)) < 2048 && ifac_isprime(n)))
+          || (all >= (1<<14)
+              && (nb>nb0 && bit_accuracy(lgefint(n))<2048 && ifac_isprime(n))))
       { set_avma(av); STOREi(&nb, n, k); return aux_end(M,n, nb); }
       set_avma(av); F = aux_end(M, NULL, nb); /* don't destroy n */
       *pU = mkvec2(icopy(n), utoipos(k)); /* composite cofactor */

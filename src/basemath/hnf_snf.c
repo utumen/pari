@@ -110,7 +110,7 @@ hnffinal(GEN matgen,GEN perm,GEN* ptdep,GEN* ptB,GEN* ptC)
   lig = nlze + lnz;
   /* H: lnz x lnz [disregarding initial 0 cols], U: col x col */
   H = ZM_hnflll(matgen, &U, 0);
-  H += (lg(H)-1 - lnz); H[0] = evaltyp(t_MAT) | evallg(lnz+1);
+  H += lg(H)-1 - lnz; H[0] = evaltyp(t_MAT) | _evallg(lnz+1);
   /* Only keep the part above the H (above the 0s is 0 since the dep rows
    * are dependent from the ones in matgen) */
   zc = col - lnz; /* # of 0 columns, correspond to units */
@@ -926,7 +926,7 @@ remove_0cols(long r, GEN *pA, GEN *pB, long remove)
 {
   GEN A = *pA, B = *pB;
   long l = lg(A);
-  A += r; A[0] = evaltyp(t_MAT) | evallg(l-r);
+  A += r; A[0] = evaltyp(t_MAT) | _evallg(l-r);
   if (B && remove == 2) { B += r; B[0] = A[0]; }
   *pA = A; *pB = B;
 }
@@ -1072,7 +1072,7 @@ ZpM_echelon(GEN x, long early_abort, GEN p, GEN pm)
   if (co > li)
   {
     x += co - li;
-    x[0] = evaltyp(t_MAT) | evallg(li);
+    x[0] = evaltyp(t_MAT) | _evallg(li);
   }
   return gerepilecopy(av0, x);
 }
@@ -1133,7 +1133,7 @@ zlm_echelon(GEN x, long early_abort, ulong p, ulong pm)
   if (co > li)
   {
     x += co - li;
-    x[0] = evaltyp(t_MAT) | evallg(li);
+    x[0] = evaltyp(t_MAT) | _evallg(li);
   }
   return gerepilecopy(av0, x);
 }
@@ -1291,7 +1291,7 @@ ZM_hnfmodall_i(GEN x, GEN D, long flag)
   else
   {
     x += co - li;
-    x[0] = evaltyp(t_MAT) | evallg(li); /* kill 0 columns */
+    x[0] = evaltyp(t_MAT) | _evallg(li); /* kill 0 columns */
     if (moddiag) x = shallowconcat(x, zerocol(nli));
   }
   if (moddiag)
@@ -1331,7 +1331,7 @@ ZM_hnfmodall_i(GEN x, GEN D, long flag)
     }
     D = optimal_D(x,D);
   }
-  x[0] = evaltyp(t_MAT) | evallg(li); /* kill 0 columns / discard accumulator */
+  x[0] = evaltyp(t_MAT) | _evallg(li); /* kill 0 columns, discard accumulator */
   if (flag & hnf_PART) return x;
 
   for (i = nli; i > 0; i--)
@@ -1424,7 +1424,7 @@ FpM_echelon(GEN x, GEN *pP, GEN p)
   /* rank = iP - 1 */
   setlg(P, iP); vecsmall_sort(P);
   if (co > iP) x += co - iP;
-  x[0] = evaltyp(t_MAT) | evallg(iP);
+  x[0] = evaltyp(t_MAT) | _evallg(iP);
   return x;
 }
 /* given x square of maximal rank with 1 or p on diagonal from hnfmodid
@@ -2612,7 +2612,7 @@ gsnf_no_divide(GEN x, long i, long vx)
       if (!is_RgX(z,vx)) z = scalarpol(z, vx);
       r = RgX_rem(z, b);
       if (signe(r) && (! isinexactreal(r) ||
-             gexpo(r) > 16 + gexpo(b) - prec2nbits(gprecision(r)))
+             gexpo(r) > 16 + gexpo(b) - gprecision(r))
          ) return k;
     }
   return 0;
@@ -2910,6 +2910,7 @@ long
 ZV_snf_rank_u(GEN D, ulong p)
 {
   long i, l = lg(D);
+  while (l > 1 && D[l-1] == 1) l--;
   if (!p) return l - 1;
   if (p == 2)
   {
@@ -2932,13 +2933,10 @@ ZV_snf_rank_u(GEN D, ulong p)
 long
 ZV_snf_rank(GEN D, GEN p)
 {
-  long i, l;
-  switch(lgefint(p))
-  {
-    case 2: return lg(D) - 1;
-    case 3: return ZV_snf_rank_u(D, p[2]);
-  }
-  l = lg(D);
+  long i, l = lg(D);
+  if (lgefint(p) == 3) return ZV_snf_rank_u(D, p[2]);
+  while (l > 1 && equali1(gel(D, l-1))) l--;
+  if (!signe(p)) return l - 1;
   for (i = 1; i < l; i++)
     if (!dvdii(gel(D,i), p)) break;
   return i - 1;
@@ -2948,6 +2946,7 @@ snfrank(GEN D, GEN p)
 {
   long i, l;
   if (typ(D) != t_VEC) pari_err_TYPE("snfrank", D);
+  if (!p) p = gen_0;
   l = lg(D);
   if (l == 4 && typ(gel(D,3)) == t_MAT)
   { /* from matsnf(,1) */
@@ -2965,11 +2964,14 @@ snfrank(GEN D, GEN p)
   switch(typ(p))
   {
     case t_INT:
-      if (!RgV_is_ZV(D)) pari_err_TYPE("snfrank", D);
-      return ZV_snf_rank(D, p);
+      if (RgV_is_ZV(D)) return ZV_snf_rank(D, p);
+      if (!signe(p)) break; /* allow p = 0 */
+      pari_err_TYPE("snfrank", D);
     case t_POL: break;
     default: pari_err_TYPE("snfrank", p);
   }
+  while (l > 1 && gequal1(gel(D, l-1))) l--;
+  if (gequal0(p)) return l - 1;
   for (i = 1; i < l; i++)
     if (!gdvd(gel(D,i), p)) break;
   return i - 1;

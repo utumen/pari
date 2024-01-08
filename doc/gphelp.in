@@ -55,7 +55,7 @@ $tex = $ENV{GPTEX} || "tex";
 $refcard = (@ARGV and $ARGV[-1] =~ /refcard/i);
 
 $dumb_pod=1, $ARGV[0] = '-to_pod' if @ARGV && $ARGV[0] eq '-to_dumb_pod';
-&to_pod() if @ARGV == 2 && $ARGV[0] eq '-to_pod';
+&to_pod() if @ARGV[0] eq '-to_pod';
 
 &options(); &init();
 if ($#ARGV < 0) { &treat(""); cleanexit(); }
@@ -108,6 +108,8 @@ sub options {
       { $cb = &color(shift(@ARGV)); }
     elsif ($_ eq "-color_underline" || $_ eq "-cu")
       { $cu = &color(shift(@ARGV)); }
+    elsif ($_ =~ /^-pari-version=(.*)/)
+      { $version = $1; }
     else
       { &help(); }
   }
@@ -302,7 +304,7 @@ sub treat {
 
   my ($first);
   my ($pat) = $help;
-  if ($pat =~ /[a-zA-Z0-9]$/) { $pat .= '\b'; } else { $pat .= '}'; }
+  if ($pat =~ /[a-zA-Z0-9]$/) { $pat .= '\b'; } else { $pat .= '\}'; }
   while (<DOC>)
   {
     if (/\\(subsubsec[a-z]*|subsec[a-z]*|section|chapter|label)\{$pat/
@@ -329,23 +331,18 @@ sub treat {
 #
 
 sub apropos_print_list {
-  $current = "";
-  @_ = sort(@_);
-  for (@_)
+  my ($raw, $L) = @_;
+  my ($pre) = ($raw? "": ($fromgp? "  ?? ": "  "));
+  my ($current) = "";
+  for (sort @{$L})
   {
     next if ($_ eq $current);
     $current = $_;
     if (/ /)
-    { print "$indent\"$_\"\n"; }
+    { print "$pre\"$_\"\n"; }
     else
-    { print "$indent$_\n"; }
+    { print "$pre$_\n"; }
   }
-}
-
-sub apropos_raw_print {
-  $indent = "";
-  &apropos_print_list(@sentence_list);
-  &apropos_print_list(@list);
 }
 
 sub apropos_final_print {
@@ -353,11 +350,14 @@ sub apropos_final_print {
   my($i,$nbcol,$current);
   my($cols) = ($ENV{'COLUMNS'} || 80) - 1;
 
-  if ($raw) { &apropos_raw_print(); return; }
+  if ($raw) {
+    &apropos_print_list(1, \@sentence_list);
+    &apropos_print_list(1, \@list); return;
+  }
   @list = sort(@list);
   for (@list)
   {
-    $i= length($_);
+    $i = length($_);
     $maxlen = $i if ($i > $maxlen);
   }
   $maxlen++; $nbcol = $cols / $maxlen;
@@ -370,19 +370,16 @@ sub apropos_final_print {
   {
     next if ($_ eq $current);
     $current = $_; print($_); $i++;
-    if ($i >= $nbcol)
-    {
-      $i=0; print "\n"; next;
-    }
+    if ($i >= $nbcol) { $i = 0; print "\n"; next; }
     print " " x ($maxlen - length($_));
   }
   print "\n" if ($i);
-  if ($#sentence_list > 0)
-  {
-    print "\nSee also:\n" if ($#list > 0);
-    $indent = "  ";
-    apropos_print_list(@sentence_list);
-  }
+  return if (!$#sentence_list);
+  if ($fromgp)
+  { print "\nAlso inspect the output of:\n" }
+  else
+  { print "\nSee also:\n" if ($#list > 0); }
+  apropos_print_list(0, \@sentence_list);
 }
 
 sub apropos_check {
@@ -557,6 +554,7 @@ sub nl { push(@f_text, shift); }
 
 sub split_words { my ($txt) = @_;
   $txt =~ s/^ +//;
+  $txt =~ s/([_\^])\{ *([^\-\^\{\}]+) *\}/$1$2/g;
   for ( split(/\s+/, $txt) )
   {
     s/\Q$tr{nbrk}/ /g;
@@ -765,7 +763,7 @@ sub basic_subst {
   s(\\footnote\s*\{?\*+\}?\s*\{\s*((?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*)\})
     {$tr{startbold}FOOTNOTE$tr{endbold}$tr{lt}$tr{lt}$tr{lt} $1 $tr{gt}$tr{gt}$tr{gt}}g;
   s/(\{[\w\s]+)\{\}([\s\w]+\})/$1$2/g;	# {nf{}init}
-  s(\\op(?![a-zA-Z])\s*)({\\it op\\/})g;	# {nf{}init}
+  s(\\op(?![a-zA-Z])\s*)(\{\\it op\\/})g;	# {nf{}init}
   s/\\emacs\b//;
   s/\\unix\b//;
   s/\\(leavevmode|strut)(?![a-zA-Z])\s*//g;
@@ -813,8 +811,8 @@ sub basic_subst {
   s/ *\\circ\b */ o /g;
   s/\\d?frac\{\s*((?:[^{}]|\{[^{}]*\})*)\}\{\s*((?:[^{}]|\{[^{}]*\})*)\}/($1)\/($2)/g;
   s(\\d?frac\s*(\d)\s*(\d))(($1/$2))g;
-  s[{\s*(\w)\s*\\over(?![a-zA-Z])\s*(\w)\s*}]{($1/$2)}g;
-  s[{\s*((?:[^{}]|\{[^{}]*\})*)\\over(?![a-zA-Z])\s*((?:[^{}]|\{[^{}]*\})*)}][($1)/($2)]g;
+  s[\{\s*(\w)\s*\\over(?![a-zA-Z])\s*(\w)\s*}]{($1/$2)}g;
+  s[\{\s*((?:[^{}]|\{[^{}]*\})*)\\over(?![a-zA-Z])\s*((?:[^{}]|\{[^{}]*\})*)}][($1)/($2)]g;
 
   # \def\synt#1#2{\syn{#1}{\tt #2}}
   # \def\syn#1#2{\synx{#1}{#2}{#1}}
@@ -850,7 +848,6 @@ sub basic_subst {
     | Id | det | Hom | deg | expr | seq | args 
     | min | max )
     (?![a-zA-Z])/$tr{startlword}$1$tr{endlword}/xg;
-#  s/\\pi(?![a-zA-Z])/$tr{startword}Pi$tr{endword}/g;
 
   # math symbols with HTML entities equivalents
   s/\\(Alpha | Beta | Chi | Delta | Epsilon | Phi | Gamma | Eta | Iota
@@ -896,7 +893,6 @@ sub basic_subst {
   s/ *<  *([=<]) */ <$1 /g;
   s/ *>  *([=>]) */ >$1 /g;
   s/ *([*+-\/^&=|:]) += */ $1= /g;
-  s/ *! *= */ != /g;
   # now fix spacing
   s/ == = / === /g;
   s/< *([-a-zA-Z]*) *>/<$1>/g;
@@ -905,7 +901,6 @@ sub basic_subst {
   s/\\rangle(?![a-zA-Z])\s*/$tr{startcode}$tr{gt}$tr{endcode}/g;
   s/\\langle(?![a-zA-Z])\s*/$tr{startcode}$tr{lt}$tr{endcode}/g;
   s/\\rightarrow(?![a-zA-Z])\s*/$tr{startcode}--$tr{gt}$tr{endcode}/g;
-  s/\\longleftrightarrow(?![a-zA-Z])\s*/$tr{startcode}$tr{lt}-----$tr{gt}$tr{endcode}/g;
   s/\\mapsto(?![a-zA-Z])\s*/$tr{startcode}:---$tr{gt}$tr{endcode}/g;
   s/ *\\geq?(?![a-zA-Z]) *([^ ])/ $tr{startcode}$tr{gt}=$tr{endcode} $1/g;
   s/ *\\leq?(?![a-zA-Z]) *([^ ])/ $tr{startcode}$tr{lt}=$tr{endcode} $1/g;
@@ -926,7 +921,7 @@ sub basic_subst {
   s/\\bullet/\\item/g;
   s/^ *\\item/\@3$tr{startbold}*$tr{endbold}/g;
   s/\\item/$tr{startbold}*$tr{endbold}/g;
-  s/^ *\\misctitle\{([^\}]*)\}/\@3$tr{startbold}$1.$tr{endbold}/g;
+  s/^ *\\misctitle\{((?:[^{}]|\{[^{}]*\})*)\}/\@3$tr{startbold}$1.$tr{endbold}/g;
   s/\\subsubsec\{([^\}]*)\}/\@3$tr{startbold}$1.$tr{endbold}/g unless $to_pod;
   s/\\subsec\{([^\}]*)\}/\@3$tr{startbold}$1.$tr{endbold}/g unless $to_pod;
   s/\\\$/$tr{ldollar}/g;
@@ -1251,8 +1246,10 @@ sub TeXprint {
 }
 
 sub to_pod {
-  $to_pod = $ARGV[1];
-  inittr();
+  shift @ARGV;
+  &options();
+  $to_pod = shift @ARGV;
+  &inittr();
   $parifile = $to_pod;
   %compress = ('.gz', 'gzip -cd',
 	       '.z', 'gzip -cd',

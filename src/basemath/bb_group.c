@@ -119,7 +119,7 @@ sliding_window_pow(GEN x, GEN n, long e, void *E, GEN (*sqr)(void*,GEN),
 /* assume n != 0, t_INT. Compute x^|n| using leftright binary powering */
 static GEN
 leftright_binary_powu(GEN x, ulong n, void *E, GEN (*sqr)(void*,GEN),
-                                              GEN (*mul)(void*,GEN,GEN))
+                                               GEN (*mul)(void*,GEN,GEN))
 {
   pari_sp av = avma;
   GEN  y;
@@ -147,13 +147,11 @@ GEN
 gen_powu_i(GEN x, ulong n, void *E, GEN (*sqr)(void*,GEN),
                                     GEN (*mul)(void*,GEN,GEN))
 {
-  long l;
   if (n == 1) return x;
-  l = expu(n);
-  if (l<=8)
+  if (n < 512)
     return leftright_binary_powu(x, n, E, sqr, mul);
   else
-    return sliding_window_powu(x, n, l<=24? 2: 3, E, sqr, mul);
+    return sliding_window_powu(x, n, n < (1UL<<25)? 2: 3, E, sqr, mul);
 }
 
 GEN
@@ -506,7 +504,7 @@ gen_Shanks_log(GEN x, GEN g, GEN q, void *E, const struct bb_group *grp)
   av1 = avma;
   for (p1=x, i=1;;i++)
   {
-    if (grp->equal1(p1)) { set_avma(av); return stoi(i-1); }
+    if (grp->equal1(p1)) return gc_stoi(av, i-1);
     table[i] = grp->hash(p1); if (i==lbaby) break;
     p1 = grp->mul(E,p1,ginv);
     if (gc_needed(av1,2))

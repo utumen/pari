@@ -662,7 +662,7 @@ prec_fix(long prec)
 {
 #ifndef LONG_IS_64BIT
   /* make sure that default accuracy is the same on 32/64bit */
-  if (odd(prec)) prec += EXTRAPRECWORD;
+  if (odd(prec)) prec += EXTRAPREC64;
 #endif
   return prec;
 }
@@ -683,7 +683,7 @@ lfunthetainit0(GEN ldata, GEN tdom, GEN an2, long m,
     get_cone_fuzz(tdom, &r, &a);
     tdom = mkvec2(dbltor(r), a? dbltor(a): gen_0);
   }
-  prec += maxss(EXTRAPRECWORD, nbits2extraprec(extrabit));
+  prec += maxss(EXTRAPREC64, nbits2extraprec(extrabit));
   tech = mkvecn(7, an2,K,R, stoi(bitprec), stoi(m), tdom,
                    gsqrt(ginv(N), prec_fix(prec)));
   return mkvec3(mkvecsmall(t_LDESC_THETA), ldata, tech);
@@ -1777,7 +1777,7 @@ lfun(GEN lmisc, GEN s, long bitprec)
         {
           long prec = nbits2prec(bitprec), q = labs(D);
           ss = 1 - ss; /* <= 0 */
-          z = powrs(divrs(mppi(prec + EXTRAPRECWORD), q), 1-ss);
+          z = powrs(divrs(mppi(prec + EXTRAPREC64), q), 1-ss);
           z = mulrr(shiftr(z, -ss), sqrtr_abs(utor(q, prec)));
           z = gdiv(z, mpfactr(-ss, prec));
           if (smodss(ss, 4) > 1) togglesign(z);
@@ -2050,7 +2050,7 @@ ropm1(GEN w, long prec)
   GEN r;
   if (typ(w) == t_INT) return w;
   r = grndtoi(w, &e);
-  return (e < -prec2nbits(prec)/2)? r: w;
+  return (e < -prec/2)? r: w;
 }
 
 /* theta for t=1/sqrt(2) and t2==2t simultaneously, saving 25% of the work.
@@ -2413,7 +2413,7 @@ lfunzeros(GEN ldata, GEN lim, long divz, long bitprec)
     if (!r || gequal0(r))
     {
       ct = lfunorderzero(linit, -1, bitprec);
-      if (ct) T = real2n(-prec2nbits(prec) / (2*ct), prec);
+      if (ct) T = real2n(-prec / (2*ct), prec);
     }
   }
   if (s1 <= 0)
@@ -2583,7 +2583,7 @@ lfunconductor(GEN data, GEN maxcond, long flag, long bitprec)
   if (eval) bitprec += bitprec/2;
   prec = nbits2prec(bitprec);
   ld = shallowcopy(ldata);
-  gel(ld, 5) = eval? M: gel(M,lg(M)-1);
+  gel(ld, 5) = eval? M: veclast(M);
   theta = lfunthetainit_i(ld, tdom, 0, bitprec);
   thetad = theta_dual(theta, ldata_get_dual(ldata));
   gel(theta,3) = shallowcopy(linit_get_tech(theta));

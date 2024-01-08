@@ -221,7 +221,12 @@ and
 assuming that $L$ is a \typ{LIST\_RAW}.
 
 \fun{GEN}{listput}{GEN list, GEN object, long index} as \kbd{listput0},
-assuming that $L$ is a \typ{LIST\_RAW}.
+assuming that $L$ is a \typ{LIST\_RAW}. Return the element as inserted
+in the list (a clone of \kbd{object}).
+
+\fun{GEN}{listinsert}{GEN list, GEN object, long index} as \kbd{listinsert0},
+assuming that $L$ is a \typ{LIST\_RAW}. Return the element as inserted
+in the list (a clone of \kbd{object}).
 
 \fun{GEN}{mapdomain}{GEN T} vector of keys of the map $T$.
 
@@ -296,6 +301,8 @@ Below \kbd{pi} denotes the pseudo inverse of \kbd{p}, see \kbd{Fl\_mul\_pre}
 \fun{GEN}{Fl2_pow_pre}{GEN x, GEN n, ulong D, ulong p, ulong pi} return
 $x^n$.
 
+\fun{GEN}{Fl2_sqrt_pre}{GEN a, ulong D, ulong p, ulong pi}, as \kbd{Flxq\_sqrt}.
+
 \fun{GEN}{Fl2_sqrtn_pre}{GEN a, GEN n, ulong D, ulong p, ulong pi, GEN *zeta}
 $n$-th root, as \kbd{Flxq\_sqrtn}.
 
@@ -348,48 +355,19 @@ generating \kbd{listinit} calls at appropriate places.
 
 \subsec{Output}
 
-\fun{void}{print0}{GEN g, long flag} internal function underlying the
+\fun{void}{out_print1}{PariOUT *out, const char *sep, GEN g, long flag}
+internal function underlying the
 \kbd{print} GP function. Prints the entries of the \typ{VEC} $g$, one by one,
 without any separator; entries of type \typ{STR} are printed without enclosing
 quotes. \fl is one of \tet{f_RAW}, \tet{f_PRETTYMAT} or \tet{f_TEX}, using the
-current default output context.
-
-\fun{void}{out_print0}{PariOUT *out, const char *sep, GEN g, long flag} as
-\tet{print0}, using output context \kbd{out} and separator \kbd{sep} between
+output context \kbd{out} and separator \kbd{sep} between
 successive entries (no separator if \kbd{NULL}).
 
-\fun{void}{printsep}{const char *s, GEN g, long flag} \tet{out_print0} on
-\tet{pariOut} followed by a newline.
-
-\fun{void}{printsep1}{const char *s, GEN g, long flag} \tet{out_print0} on
-\tet{pariOut}.
+\fun{void}{out_print0}{PariOUT *out, const char *sep, GEN g, long flag} as
+\tet{out_print1}, but also output a terminating newline.
 
 \fun{char*}{pari_sprint0}{const char *s, GEN g, long flag} displays $s$,
 then \kbd{print0(g, flag)}.
-
-\fun{void}{print}{GEN g} equivalent to \kbd{print0(g, f\_RAW)}, followed
-by a \kbd{\bs n} then an \kbd{fflush}.
-
-\fun{void}{printp}{GEN g} equivalent to \kbd{print0(g, f\_PRETTYMAT)},
-followed by a \kbd{\bs n} then an \kbd{fflush}.
-
-\fun{void}{print1}{GEN g} as above, without the \kbd{\bs n}. Use
-\tet{pari_printf} or \tet{output} instead.
-
-\fun{void}{printtex}{GEN g} equivalent to \kbd{print0(g, t\_TEX)}, followed
-by a \kbd{\bs n} then an \kbd{fflush}. Use \tet{GENtoTeXstr} and
-\tet{pari_printf} instead.
-
-\fun{void}{write0}{const char *s, GEN g}
-
-\fun{void}{write1}{const char *s, GEN g} use \kbd{fprintf}
-
-\fun{void}{writetex}{const char *s, GEN g} use \tet{GENtoTeXstr} and
-\kbd{fprintf}.
-
-\fun{void}{printf0}{GEN fmt, GEN args} use \tet{pari_printf}.
-
-\fun{GEN}{strprintf}{GEN fmt, GEN args} use \tet{pari_sprintf}.
 
 \subsec{Input}
 
@@ -411,10 +389,6 @@ off using \tet{gp_read_file}.
 \kbd{continue(2)} is invalid in C, either rework your code or use \kbd{goto}.
 
 \fun{GEN}{return0}{GEN x}. Use \kbd{return}!
-
-\fun{void}{error0}{GEN g}. Use \kbd{pari\_err(e\_USER,)}
-
-\fun{void}{warning0}{GEN g}. Use \kbd{pari\_warn(e\_USER,)}
 
 \subsec{Accessors}
 
@@ -646,9 +620,10 @@ regressions are easier to debug; e.g. include \kbd{setrand(1)} statement before
 a randomized computation. The expected output may be different on 32-bit and
 64-bit machines but should otherwise be platform-independent. If possible, the
 output shouldn't even depend on \kbd{sizeof(long)}; using a \kbd{realprecision}
-that exists on both 32-bit and 64-bit architectures, e.g. \kbd{\bs p 38} is a
-good first step. You can use \kbd{sizebyte(0)==16} to detect a 64-bit
-architecture and \kbd{sizebyte(0)==8} for 32-bit.
+that exists on both 32-bit and 64-bit architectures, e.g. the
+default~\kbd{\bs p 38} is a good first step. You can use
+\kbd{sizebyte(0)==16} to detect a 64-bit architecture and
+\kbd{sizebyte(0)==8} for 32-bit.
 
 \item Dump your script into \kbd{src/test/in/} and run \kbd{Configure}.
 
@@ -710,6 +685,232 @@ included as \kbd{fun} or \kbd{fun\_$n$}, where $n$ is an integer $\leq 1000$;
 the latter means that the timing is weighted by a factor $n/1000$. (This was
 introduced a long time ago, when the \kbd{nfields} bench was so much slower
 than the others that it hid slowdowns elsewhere.)
+
+\newpage
+\chapter{Tips and tricks to edit and debug the PARI sources}
+
+First, fetch the pari sources from our \kbd{git} repository:
+\bprog
+  git clone http://pari.math.u-bordeaux.fr/git/pari.git
+@eprog\noindent
+The following sections assume you defined an environment variable
+\kbd{PARIDIR}, pointing to the toplevel where you install the pari sources,
+e.g. in \kbd{.bashrc},
+\bprog
+  export PARIDIR=$HOME/pari
+@eprog
+
+\section{Tags}
+To allow seamless navigation in PARI sources, we will use a
+\kbd{ctags} program. For instance, on Debian/Ubuntu systems,
+\bprog
+  sudo apt-get install exuberant-ctags
+@eprog
+
+\subsec{For \kbd{vim}}
+Type \kbd{make ctags} in PARI's toplevel, then add to your \kbd{.vimrc}
+\bprog
+  set tags=./tags,$PARIDIR/src/tags
+@eprog\noindent Now you can navigate the PARI sources in the usual \kbd{vim}
+way. Try \kbd{vi -t gadd}, then move the cursor to an identifier in the
+neighborhood, \kbd{typ} say, then type \kbd{Ctrl-]}  (and \kbd{Ctrl-t} to come
+back).
+
+\subsec{For \kbd{emacs}}
+Type \kbd{make etags} in PARI's toplevel, then add to your \kbd{.emacs}
+\bprog
+  (setq tags-table-list '("$PARIDIR/src"))
+@eprog
+
+\section{Editor customization}
+
+You can define special-purpose editor options to help you edit PARI code. We
+restrict to the \kbd{vim} editor; \kbd{emacs} and other programmer's editors
+give you analogous possibilities.
+
+\subsec{Create and customize \kbd{\$HOME/.vim/ftplugin/c.vim}}
+
+There you change \kbd{vim} settings whenever you're editing a C file.
+(Cleaner would be to call this \kbd{pari.vim} and load it conditionally from
+\kbd{c.vim} but this goes beyond the scope of these notes.) For instance
+
+\bprog
+  setlocal path+=$PARIDIR/src/headers
+  setlocal path+=$PARIDIR/Olinux-x86_64
+@eprog\noindent This allows the editor to find and process our include files;
+for instance typing \kbd{gf} on \kbd{\#include "paripriv.h"} will open that
+file!
+
+By the way, you can define more complex macros there, such as
+\bprog
+map <buffer> <Esc>r i  return NULL; /*LCOV_EXCL_LINE*/<Esc>
+@eprog\noindent When typing \kbd{<M-i>}, this inserts at the cursor the string
+\bprog
+  return NULL; /*LCOV_EXCL_LINE*/
+@eprog\noindent which is used in \kbd{libpari} code to mark unreachable
+lines, inserted to avoid warnings from the compiler, for instance after an
+error which we know will not return, when the function has a non \kbd{void}
+return type. The \kbd{LCOV\_EXCL\_LINE} comment instructs our coverage tool
+not to report that line as not reached by our testing suite. See
+\kbd{https://pari.math.u-bordeaux.fr/lcov-report/}.
+
+\bprog
+map <buffer> <Esc>a :if expand("%:t") == 'paridecl.h'\
+  <Bar> edit #\
+  <Bar> else\
+  <Bar> edit $PARIDIR/src/headers/paridecl.h\
+  <Bar> endif<C-M>
+@eprog\noindent This opens \kbd{paridecl.h} when hitting \kbd{<M-a>}
+from a PARI source file. Typing \kbd{<M-a>} once again moves back to where
+you where. That allows to edit a function, declare it or fix its declaration,
+and come back working. The same can be done for \kbd{paripriv.h}, obviously.
+
+\subsec{Create and customize \kbd{\$HOME/.vim/after/syntax/c.vim}}
+
+This allows to colorize in an appropriate way PARI-specific types and
+constants. For instance
+\bprog
+  syntax keyword cType GEN pari_sp ulong uchar hashentry hashtable
+  syntax keyword cNumber avma
+  syntax keyword cNumber gen_0 gen_1 gen_m1 gen_2 gen_m2 ghalf
+@eprog\noindent
+We also like to flag spaces at the end of a line as an error:
+\bprog
+  syntax match cError " \+$"
+@eprog
+
+\section{GDB configuration}
+Edit \kbd{\$HOME/.gdbinit} to teach \kbd{gdb} a number of useful macros.
+Here are some of the ones we use. Elaborate according to your needs.
+
+\subsec{Printing GENs}
+
+\bprog
+define o
+  call output((GEN)$arg0)
+end
+document o
+  Print the GEN value the same way as gp's print().
+  For instance o x prints the GEN x, o gadd(gen_1, gen_2) prints '3', etc.
+end
+@eprog
+
+\bprog
+define om
+  call outmat((GEN)$arg0)
+end
+document om
+  Pretty-print the GEN value, very suitable for matrices. For instance
+  'o matid(2)' prints [1,0;0,1] but 'om matid(2)' prints
+    [1 0]
+
+    [0 1]
+end
+@eprog
+
+\bprog
+define v
+  if $argc > 1
+    call dbgGEN((GEN)$arg0, $arg1)
+  else
+    call dbgGEN((GEN)$arg0, 2)
+  end
+end
+document v
+  Emit the GEN value the same way as gp's \x would. By default,
+  truncates the leaves at 2 words. This is changed by the 2nd optional
+  argument; special case -1 = no truncation.
+end
+@eprog
+
+The following GDB macros apply some preprocessing before printing so write and
+leave intermediate results (e.g., \kbd{liftall} result) on the PARI stack.
+\bprog
+define olm
+  call outmat(liftall((GEN)$arg0))
+end
+document olm
+  Pretty-print the GEN value lifting whenever possible.
+end
+@eprog
+
+\bprog
+define osm # prec_w: shallow copy with precision decreased
+  call outmat(gprec_w((GEN)$arg0,3))
+end
+document osm
+  Pretty-print the GEN value, printing floats with minimal precision,
+  suitable for large matrices or polynomials with floating point
+  entries of huge accuracy.
+end
+@eprog
+
+\subsec{Advanced use}
+
+\bprog
+define be
+  break pari_err
+end
+document be
+  Set a breakpoint in the PARI error handler.
+end
+
+define db
+  call setalldebug($argv0)
+end
+document db
+  Set 'DEBUGLEVEL' variables in all modules to the value given as argument
+  (between 0 and 10). Emulates gp's \g n.
+end
+
+define fs
+  call dbg_fill_stack()
+end
+document fs
+  Overwrite the unused portion of PARI's stack by junk. Allows to diagnose
+  garbage collection mistakes.
+end
+@eprog
+
+The final one is particularly useful.
+\bprog
+define w1
+  shell rm -f /var/tmp/gp.tmp1
+  call gpwritebin("/var/tmp/gp.tmp1",$arg0)
+end
+document w1
+  Write GEN argument to temp file in binary PARI format
+end
+@eprog\noindent The following GP function can now work its magic:
+\bprog
+  rtmp({n = 1}) = read( Str("/var/tmp/gp.tmp", n) );
+@eprog\noindent In particular, in any GP shell, \kbd{rtmp()} will read in
+the argument that was saved under \kbd{gdb} by \kbd{w1}, allowing to test and
+inspect it with GP functions and start again on error. This is in sharp
+contrast to the same inspection under GDB, which is error prone and
+unforgiving: an error when manipulation C functions is likely to crash the
+process, hitting a garbage collection point might destroy the object, etc.
+This is particularly useful when the saved value takes a non-negligible time
+to compute.
+
+Another possibility is to compare the behavior of a newly modified \kbd{gp}
+with a reference version. One can find and save internal values from the two
+different \kbd{gp} binaries from \kbd{gdb} and compare or test them in either
+one.
+
+One can obviously duplicate the definition to have \kbd{w2} write to
+\kbd{gp.tmp2}, etc. Here is a more generic solution:
+\bprog
+define W
+  set $tmp=stack_sprintf("/var/tmp/gp.tmp%d", $arg1)
+  eval "shell rm -f %s", $tmp
+  call gpwritebin($tmp, $arg0)
+end
+document W
+  'W x 7' writes the GEN x to /var/tmp/gp.tmp7. Note that 'rtmp(7)'
+  in a GP session would then recover the value of 'x'
+end
+@eprog
 
 \newpage
 \chapter{Parallelism}
@@ -795,7 +996,7 @@ nodes. This can be used to change the state of all MPI child nodes, e.g.,
 in \tet{gpinstall} run in the main thread, which allows all nodes to use the
 new function.
 
-\fun{void}{pari_mt_init}{void} \label{pari_mt_init}
+\fun{void}{pari_mt_init}{void}
 when using MPI, it is often necessary to run initialization code on the child
 nodes after PARI is initialized. This is done by calling successively:
 
@@ -809,7 +1010,7 @@ Note that under MPI, this function returns on the master node but enters
 slave mode on the child nodes. Thus it is no longer possible to run
 initialization code on the child nodes.
 
-\fun{void}{pari_mt_close}{void} \label{pari_mt_close}
+\fun{void}{pari_mt_close}{void}
 when using MPI, calling \tet{pari_close} terminates the MPI execution
 environment and it will not be possible to restart it. If this is
 undesirable, call \tet{pari_close_opts} with the flag \tet{INIT_noIMTm}
@@ -870,5 +1071,45 @@ Note also that
   gel(out, taskid) = mt_queue_get(&mt, &taskid, &pending);
 @eprog \noindent instead of our use of a temporary \kbd{done} would have
 undefined behaviour (\kbd{taskid} may be uninitialized in the left hand side).
+
+\chapter{Cross-compiling PARI for Windows from Linux}
+
+We use \kbd{mingw}. Please use the kit at
+
+\kbd{http://pari.math.u-bordeaux.fr/pub/pari/windows/paricrossmingwkit.tgz}
+
+\noindent This kit provides helper scripts and support binary to
+cross-compile PARI/GP for \kbd{mingw} and \kbd{mingw64} with \kbd{readline},
+\kbd{gmp} and \kbd{perl} support. To start:
+
+\item Install the cross-compiling environment. On Debian and Ubuntu this can
+be achieved by using the scripts \kbd{install32} and \kbd{install64}.
+
+\item In this directory, type
+\bprog
+. ./setup
+@eprog
+to set the environment variables, especially \kbd{PARIKIT}. This assumes a
+\kbd{bash} (or \kbd{zsh}) shell.
+
+\item The following commands can then be executed \emph{from the toplevel of
+a pari source tree}:
+
+\bprog
+mkwine32    : build the installer package (32-bit)
+mkwine64    : build the installer package (64-bit)
+mkwinebin32 : built the stand-alone GP binary (32-bit)
+mkwinebin64 : built the stand-alone GP binary (64-bit)
+@eprog
+
+\noindent For convenience, the following variants are available for the
+standalone binaries (both \kbd{mkwinebin32} and \kbd{mkwinebin64}), the
+default is \kbd{rl}:
+\bprog
+mkwinebin64 norl : disable readline
+mkwinebin64 rl   : only build readline
+mkwinebin64 all  : build both readline and noreadline version
+@eprog
+
 \vfill\eject
 \input index\end

@@ -170,7 +170,7 @@ pi_ramanujan(long prec)
     S.p[n] = mulis(muluu(6*n-5, 2*n-1), 1-6*n);
     S.q[n] = mulii(sqru(n), muliu(D,n));
   }
-  abpq_sum(&R, 0, nmax, &S); prec2 = prec+EXTRAPRECWORD;
+  abpq_sum(&R, 0, nmax, &S); prec2 = prec+EXTRAPREC64;
   u = itor(muliu(R.Q,C/12), prec2);
   return rtor(mulrr(divri(u, R.T), sqrtr_abs(utor(C,prec2))), prec);
 }
@@ -259,7 +259,7 @@ consteuler(long prec)
 
   incrprec(prec);
 
-  l = prec+EXTRAPRECWORD; x = (long) (1 + prec2nbits_mul(l, M_LN2/4));
+  l = prec+EXTRAPREC64; x = (long) (1 + prec2nbits_mul(l, M_LN2/4));
   a = utor(x,l); u=logr_abs(a); setsigne(u,-1); affrr(u,a);
   b = real_1(l);
   v = real_1(l);
@@ -370,7 +370,7 @@ GEN
 trans_eval(const char *fun, GEN (*f)(GEN,long), GEN x, long prec)
 {
   pari_sp av = avma;
-  if (prec < 3) pari_err_BUG("trans_eval [prec < 3]");
+  if (prec < LOWDEFAULTPREC) pari_err_BUG("trans_eval [prec < 3]");
   switch(typ(x))
   {
     case t_INT:    x = f(itor(x,prec),prec); break;
@@ -391,7 +391,7 @@ trans_evalgen(const char *fun, void *E, GEN (*f)(void*,GEN,long),
               GEN x, long prec)
 {
   pari_sp av = avma;
-  if (prec < 3) pari_err_BUG("trans_eval [prec < 3]");
+  if (prec < LOWDEFAULTPREC) pari_err_BUG("trans_eval [prec < 3]");
   switch(typ(x))
   {
     case t_INT:    x = f(E, itor(x,prec),prec); break;
@@ -711,7 +711,7 @@ static GEN
 _rpowuu_sqr(void *data, GEN x)
 {
   sr_muldata *D = (sr_muldata *)data;
-  if (typ(x) == t_INT && lgefint(x) >= D->prec)
+  if (typ(x) == t_INT && lg2prec(lgefint(x)) >= D->prec)
   { /* switch to t_REAL */
     D->sqr   = &sqrr;
     D->mulug = &mulur; x = itor(x, D->prec);
@@ -1143,7 +1143,7 @@ modlog2(GEN x, long *sh)
   q = d < 0 ? - (long) qd: (long) qd;
   *sh = q;
   if (q) {
-    long l = realprec(x) + 1;
+    long l = realprec(x) + EXTRAPRECWORD;
     x = subrr(rtor(x,l), mulsr(q, mplog2(l)));
     if (!signe(x)) return NULL;
   }
@@ -1162,13 +1162,27 @@ powfrac(GEN x, GEN n, long prec)
     if (!equali1(a)) y = gmul(y, powgi(x, shifti(subiu(a,1), -1)));
     return y;
   }
-  if (D && (is_real_t(typ(x)) && gsigne(x) > 0))
-  {
-    GEN z;
-    prec += nbits2extraprec(expi(a));
-    if (typ(x) != t_REAL) x = gtofp(x, prec);
-    z = sqrtnr(x, D);
-    if (!equali1(a)) z = powgi(z, a);
+  if (D && is_real_t(typ(x)) && gsigne(x) > 0)
+  { /* x^n = x^q * x^(r/D) */
+    GEN z, r, q = truedvmdis(a, D, &r);
+    if (typ(x) == t_REAL)
+    {
+      z = sqrtnr(x, D);
+      if (!equali1(r)) z = powgi(z, r);
+      if (signe(q)) z = gmul(z, powgi(x, q));
+    }
+    else
+    {
+      GEN X = x;
+      x = gtofp(x, prec + nbits2extraprec(expi(r)));
+      z = sqrtnr(x, D);
+      if (!equali1(r)) z = powgi(z, r);
+      if (signe(q))
+      {
+        long e = typ(X)==t_INT? expi(X): maxuu(expi(gel(X,1)), expi(gel(X,2)));
+        z = gmul(z, powgi(cmpiu(muliu(q,e), realprec(x)) > 0? x: X, q));
+      }
+    }
     return z;
   }
   return NULL;
@@ -1199,7 +1213,7 @@ powcx(GEN x, GEN logx, GEN n, long prec)
       if (!xa) xa = real2n(sh, prec);
       else
       {
-        if (signe(xa) && realprec(xa) > prec) setlg(xa, prec);
+        if (signe(xa) && realprec(xa) > prec) setprec(xa, prec);
         xa = mpexp(xa); shiftr_inplace(xa, sh);
       }
   }
@@ -1218,7 +1232,7 @@ powcx(GEN x, GEN logx, GEN n, long prec)
     if (q) xb = subrr(xb, mulsr(q, Pi2n(-1,p))); /* x mod Pi/2  */
     sh = q & 3;
   }
-  if (signe(xb) && realprec(xb) > prec) setlg(xb, prec);
+  if (signe(xb) && realprec(xb) > prec) setprec(xb, prec);
   mpsincos(xb, &sxb, &cxb);
   return gmul(xa, mulcxpowIs(mkcomplex(cxb, sxb), sh));
 }
@@ -2189,7 +2203,6 @@ exp1r_abs(GEN x)
   B = b/3 + BITS_IN_LONG + (BITS_IN_LONG*BITS_IN_LONG)/ b;
   d = a/2.; m = (long)(d + sqrt(d*d + B)); /* >= 0 */
   if (m < (-a) * 0.1) m = 0; /* not worth it */
-  L = l + nbits2extraprec(m);
  /* Multiplication is quadratic in this range (l is small, otherwise we
   * use logAGM + Newton). Set Y = 2^(-e-a) x, compute truncated series
   * sum_{k <= n} Y^k/k!: this costs roughly
@@ -2207,11 +2220,13 @@ exp1r_abs(GEN x)
   *   log n! ~ (n + 1/2) log(n+1) - (n+1) + log(2Pi)/2,
   * error bounded by 1/6(n+1) <= 1/12. Finally, we want
   * n (-1/log(2) -log_2 |Y| + log_2(n+1)) >= b  */
-  b += m;
   d = m-dbllog2(x)-1/M_LN2; /* ~ -log_2 Y - 1/log(2) */
-  n = (long)(b / d);
-  if (n > 1)
-    n = (long)(b / (d + log2((double)n+1))); /* log~constant in small ranges */
+  while (d <= 0) { d++; m++; } /* d < 0 can occur from expm1 */
+  L = l + nbits2extraprec(m);
+  b += m;
+  n = (long)(b / d); /* > 0 */
+  if (n == 1)
+    n = (long)(b / (d + log2((double)n+1))); /* log ~ const in small ranges */
   while (n*(d+log2((double)n+1)) < b) n++; /* expect few corrections */
 
   X = rtor(x,L); shiftr_inplace(X, -m); setsigne(X, 1);
@@ -2227,17 +2242,22 @@ exp1r_abs(GEN x)
     { /* compute X^(n-1)/n! + ... + X/2 + 1 */
       GEN p1, p3;
       setprec(X,l1); p3 = divru(X,i);
-      l1 += dvmdsBIL(s - expo(p3), &s); if (l1>L) l1=L;
+      l1 += nbits2extraprec(dvmdsBIL(s - expo(p3), &s)<<TWOPOTBITS_IN_LONG);
+      if (l1>L) l1=L;
       setprec(unr,l1); p1 = addrr_sign(unr,1, i == n? p3: mulrr(p3,p2),1);
       setprec(p2,l1); affrr(p1,p2); /* p2 <- 1 + (X/i)*p2 */
     }
     setprec(X,L); p2 = mulrr(X,p2);
   }
 
-  for (i=1; i<=m; i++)
+  B = prec2nbits(L);
+  for (i = 1; i <= m; i++)
   {
     if (realprec(p2) > L) setprec(p2,L);
-    p2 = mulrr(p2, addsr(2,p2));
+    if (expo(p2) < -B)
+      shiftr_inplace(p2, 1); /* 2 + p2 ~ 2 and may blow up accuracy */
+    else
+      p2 = mulrr(p2, addsr(2,p2));
   }
   affrr_fixlg(p2,y); return gc_const(av,y);
 }
@@ -2246,22 +2266,25 @@ GEN
 mpexpm1(GEN x)
 {
   const long s = 6;
-  long l, sx = signe(x);
+  long B, l, sx = signe(x);
   GEN y, z;
   pari_sp av;
   if (!sx) return real_0_bit(expo(x));
   l = realprec(x);
-  if (l > maxss(EXPNEWTON_LIMIT, (1L<<s) + 2))
+  if (l > maxss(EXPNEWTON_LIMIT, BITS_IN_LONG<<s))
   {
     long e = expo(x);
     if (e < 0) x = rtor(x, l + nbits2extraprec(-e));
     return subrs(mpexp(x), 1);
   }
   if (sx > 0) return exp1r_abs(x);
+  B = prec2nbits(l);
+  if (cmpsr(-B, x) > 0) return real_m1(l);
   /* compute exp(x) * (1 - exp(-x)) */
-  av = avma; y = exp1r_abs(x);
-  z = addsr(1, y); setsigne(z, -1);
-  return gerepileupto(av, divrr(y, z));
+  av = avma; y = exp1r_abs(x); /* > 0 */
+  if (expo(y) >= -B) { z = addsr(1, y); y = divrr(y, z); }
+  setsigne(y, -1);
+  return gerepileuptoleaf(av, y);
 }
 
 static GEN serexp(GEN x, long prec);
@@ -2333,7 +2356,7 @@ mpexp(GEN x)
   GEN a, t, z;
   ulong mask;
 
-  if (l <= maxss(EXPNEWTON_LIMIT, (1L<<s) + 2))
+  if (l <= maxss(EXPNEWTON_LIMIT, (BITS_IN_LONG<<s) + 2))
   {
     if (!signe(x)) return mpexp0(x);
     return mpexp_basecase(x);
@@ -2346,8 +2369,8 @@ mpexp(GEN x)
   for(i=0, p=1; i<s+TWOPOTBITS_IN_LONG; i++) { p <<= 1; if (mask & 1) p-=1; mask >>= 1; }
   a = mpexp_basecase(rtor(x, nbits2prec(p)));
   x = addrs(x,1);
-  if (realprec(x) < l+EXTRAPRECWORD) x = rtor(x, l+EXTRAPRECWORD);
-  a = rtor(a, l+EXTRAPRECWORD); /*append 0s */
+  if (realprec(x) < l+EXTRAPREC64) x = rtor(x, l+EXTRAPREC64);
+  a = rtor(a, l+EXTRAPREC64); /*append 0s */
   t = NULL;
   for(;;)
   {
@@ -2568,7 +2591,7 @@ expQ(GEN x, long prec)
     e = ep - eq;
     if (e < -3) prec += nbits2extraprec(-e); /* see addrr 'extend' rule */
   }
-  if (e > 2) { z0 = cgetr(prec); prec += EXTRAPRECWORD; b += BITS_IN_LONG; }
+  if (e > 2) { z0 = cgetr(prec); prec += EXTRAPREC64; b += BITS_IN_LONG; }
   z = cgetr(prec); av = avma;
   if (e > 0)
   { /* simplify x/2^e = p / (q * 2^e) */
@@ -2909,7 +2932,7 @@ constlog2(long prec)
 
   tmp = cgetr_block(prec);
   av = avma;
-  affrr(log2_split(prec+EXTRAPRECWORD), tmp);
+  affrr(log2_split(prec+EXTRAPREC64), tmp);
   swap_clone(&glog2,tmp);
   return gc_const(av,glog2);
 }
@@ -2962,7 +2985,8 @@ logr_aux(GEN y)
       setprec(y2, l1); T = mulrr(S,y2);
       if (k == 1) break;
 
-      l1 += dvmdsBIL(s + incs, &s); if (l1>L) l1=L;
+      l1 += nbits2extraprec(dvmdsBIL(s + incs, &s)<<TWOPOTBITS_IN_LONG);
+      if (l1>L) l1=L;
       setprec(S, l1);
       setprec(unr,l1);
       affrr(addrr(divru(unr, k), T), S); set_avma(av);
@@ -2976,7 +3000,7 @@ logr_aux(GEN y)
 GEN
 logr_abs(GEN X)
 {
-  long EX, L, m, k, a, b, l = realprec(X);
+  long EX, L, m, k, a, b, l = lg(X), p = realprec(X);
   GEN z, x, y;
   ulong u;
   double d;
@@ -2995,14 +3019,13 @@ logr_abs(GEN X)
     u &= ~HIGHBIT; /* u - HIGHBIT, assuming HIGHBIT set */
     while (!u && ++k < l) u = uel(X,k);
   }
-  if (k == l) return EX? mulsr(EX, mplog2(l)): real_0(l);
-  a = prec2nbits(k) + bfffo(u); /* ~ -log2 |1-x| */
-  L = l+1;
-  b = prec2nbits(L - (k-2)); /* take loss of accuracy into account */
-  if (b > 24*a*log2(L) &&
-      prec2nbits(l) > prec2nbits(LOGAGM_LIMIT)) return logagmr_abs(X);
+  if (k == l) return EX? mulsr(EX, mplog2(p)): real_0(p);
+  a = bit_accuracy(k) + bfffo(u); /* ~ -log2 |1-x| */
+  L = p+EXTRAPRECWORD;
+  b = prec2nbits(L - (bit_accuracy(k))); /* take loss of accuracy into account */
+  if (b > 24*a*log2(prec2lg(L)) && p > LOGAGM_LIMIT) return logagmr_abs(X);
 
-  z = cgetr(EX? l: l - (k-2));
+  z = cgetr(EX? p: p - bit_accuracy(k));
 
  /* Multiplication is quadratic in this range (l is small, otherwise we
   * use AGM). Set Y = x^(1/2^m), y = (Y - 1) / (Y + 1) and compute truncated
@@ -3030,7 +3053,7 @@ logr_abs(GEN X)
   y = divrr(subrs(x,1), addrs(x,1)); /* = (x-1) / (x+1), close to 0 */
   y = logr_aux(y); /* log(1+y) - log(1-y) = log(x) */
   shiftr_inplace(y, m + 1);
-  if (EX) y = addrr(y, mulsr(EX, mplog2(l+1)));
+  if (EX) y = addrr(y, mulsr(EX, mplog2(p+EXTRAPRECWORD)));
   affrr_fixlg(y, z); return gc_const((pari_sp)z, z);
 }
 
@@ -3225,7 +3248,7 @@ glog(GEN x, long prec)
       a = gel(x,1);
       b = gel(x,2);
       e1 = expi(subii(a,b)); e2 = expi(b);
-      if (e2 > e1) prec += nbits2nlong(e2 - e1);
+      if (e2 > e1) prec += nbits2extraprec(e2 - e1);
       x = fractor(x, prec);
       return gerepileupto(av, glog(x, prec));
     }
@@ -3266,7 +3289,7 @@ mplog1p(GEN x)
   ex = expo(x); if (ex >= -3) return glog(addrs(x,1), 0);
   a = -ex;
   b = realprec(x); L = b+1;
-  if (b > a*log2(L) && prec2nbits(b) > prec2nbits(LOGAGM_LIMIT))
+  if (b > a*log2(L) && b > LOGAGM_LIMIT)
   {
     x = addrs(x,1); l = b + nbits2extraprec(a);
     if (realprec(x) < l) x = rtor(x,l);
@@ -3355,7 +3378,7 @@ mpcosm1(GEN x, long *ptmod8)
       if (expo(z) >= bit_prec(z) + 3) pari_err_PREC("mpcosm1");
       shiftr_inplace(P, 1);
       q = floorr(divrr(z, P)); /* round ( x / (Pi/2) ) */
-      p = l+EXTRAPRECWORD; x = rtor(x,p);
+      p = l+EXTRAPREC64; x = rtor(x,p);
     } else {
       q = stoi((long)floor(rtodbl(x) / (M_PI/2) + 0.5));
       p = l;
@@ -3430,7 +3453,8 @@ mpcosm1(GEN x, long *ptmod8)
     {
       GEN t;
       setprec(x2,l1); t = divrunextu(x2, 2*i-1);
-      l1 += dvmdsBIL(s - expo(t), &s); if (l1 > L) l1 = L;
+      l1 += nbits2extraprec(dvmdsBIL(s - expo(t), &s)<<TWOPOTBITS_IN_LONG);
+      if (l1 > L) l1 = L;
       if (i != n) t = mulrr(t,u);
       setprec(un,l1); t = addrr_sign(un,1, t,-signe(t));
       setprec(u,l1); affrr(t,u); set_avma(av);
@@ -3910,7 +3934,7 @@ tan_huge_im(GEN ix, long prec)
 {
   long b, p = precision(ix);
   if (!p) p = prec;
-  b = bit_accuracy(p);
+  b = prec2nbits(p);
   return (gexpo(ix) > b || fabs(gtodouble(ix)) > (M_LN2 / 2) * b);
 }
 /* \pm I */

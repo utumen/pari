@@ -35,9 +35,9 @@ rawchecknf(GEN v) { return typ(v)==t_VEC && lg(v)==10; }
 /* v a t_VEC, lg(v) = 11, sanity check for true bnf */
 static int
 v11checkbnf(GEN v) { return rawchecknf(bnf_get_nf(v)); }
-/* v a t_VEC, lg(v) = 12, sanity check for true bnf */
+/* v a t_VEC, lg(v) = 13, sanity check for true nf and true bnf */
 static int
-v13checkgchar(GEN v) { return rawcheckbnf(gchar_get_bnf(v)); }
+v13checkgchar(GEN v) { return rawchecknf(gchar_get_nf(v)) && rawcheckbnf(gchar_get_bnf(v)); }
 /* v a t_VEC, lg(v) = 10, sanity check for true nf */
 static int
 v10checknf(GEN v) { return typ(gel(v,1))==t_POL; }
@@ -185,6 +185,7 @@ typv6(GEN x)
     }
   }
   if (typ(gel(x,2)) == t_COL && typ(gel(x,3)) == t_INT) return typ_PRID;
+  if (typ(gel(x,1)) == t_INT && typ(gel(x,2)) == t_VEC) return typ_QUA;
   return typ_NULL;
 }
 
@@ -1216,7 +1217,7 @@ nfisisom(GEN a, GEN b)
     if (la != gen_1) t = RgX_Rg_div(t, la);
     gel(y,i) = sw? RgXQ_reverse(t, b): t;
   }
-  return gerepilecopy(av,y);
+  settyp(y, t_VEC); return gerepilecopy(av,y);
 }
 
 static GEN
@@ -1335,9 +1336,6 @@ GEN
 nfisincl(GEN fa, GEN fb) { return nfisincl0(fa, fb, 0); }
 
 static GEN
-lastel(GEN x) { return gel(x, lg(x)-1); }
-
-static GEN
 RgF_to_Flxq(GEN F, GEN T, ulong p)
 {
   GEN N, D, iD;
@@ -1407,7 +1405,7 @@ nfsplitting_composite(GEN P)
   {
     GEN Fi = gel(F, i);
     if (degpol(Fi) == 1) continue;
-    Q = Q ? lastel(compositum(Q, Fi)): Fi;
+    Q = Q ? veclast(compositum(Q, Fi)): Fi;
   }
   return Q ? Q: pol_x(varn(P));
 }
@@ -1447,7 +1445,7 @@ nfsplitting0(GEN T0, GEN D, long flag)
   T = leafcopy(T); setvarn(T, fetch_var_higher());
   for(F = T;;)
   {
-    GEN P = gel(nffactor(K, F), 1), Q = gel(P,lg(P)-1);
+    GEN P = gel(nffactor(K, F), 1), Q = veclast(P);
     if (degpol(gel(P,1)) == degpol(Q))
     {
       if (!flag) break;
@@ -1506,7 +1504,7 @@ get_roots(GEN x, long r1, long prec)
     ru = (n+r1)>>1;
   }
   for (i=r1+1; i<=ru; i++) gel(z,i) = gel(z, (i<<1)-r1);
-  z[0]=evaltyp(t_VEC)|evallg(ru+1); return z;
+  z[0]=evaltyp(t_VEC)|_evallg(ru+1); return z;
 }
 
 GEN
@@ -1713,7 +1711,7 @@ prec_fix(long prec)
 {
 #ifndef LONG_IS_64BIT
   /* make sure that default accuracy is the same on 32/64bit */
-  if (odd(prec)) prec += EXTRAPRECWORD;
+  if (odd(prec2lg(prec))) prec+=EXTRAPRECWORD;
 #endif
   return prec;
 }

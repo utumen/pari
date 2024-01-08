@@ -60,10 +60,7 @@ member_p(GEN x)
 {
   long t; GEN y = get_nf(x,&t);
   if (y)
-  {
-    if (t == typ_RNF) return rnf_get_ramified_primes(x);
     return nf_get_ramified_primes(y);
-  }
   switch(t)
   {
     case typ_GAL: return gal_get_p(x);
@@ -76,6 +73,7 @@ member_p(GEN x)
     }
     case typ_MODPR: x = get_prid(x);
     case typ_PRID: return pr_get_p(x);
+    case typ_RNF: return rnf_get_ramified_primes(x);
   }
   switch(typ(x)) {
     case t_PADIC: return gel(x,2);
@@ -232,6 +230,14 @@ GEN
 member_r1(GEN x) { return gel(member_sign(x), 1); }
 GEN
 member_r2(GEN x) { return gel(member_sign(x), 2); }
+
+GEN
+member_normfu(GEN x) /* norm of fundamental unit */
+{
+  if (lg(x)!=6 || typ(gel(x,1))!=t_INT || typ(gel(x,2))!=t_VEC)
+    member_err("normfu",x);
+  return gel(x,5);
+}
 
 GEN
 member_index(GEN x)

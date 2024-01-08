@@ -29,7 +29,7 @@ static int
 isnegint2(GEN a, long *pa)
 {
   GEN b;
-  if (!gequal0(imag_i(a))) return 0;
+  if (!is_scalar_t(typ(a)) || !gequal0(imag_i(a))) return 0;
   a = real_i(a); if (gsigne(a) > 0) return 0;
   b = ground(a); if (!gequal(a, b)) return 0;
   if (pa) *pa = -itos(b);
@@ -79,7 +79,7 @@ airy_i(GEN x, long prec)
     A = invr(mulrr(s4, ggamma(uutoQ(2,3), prec)));
     B = mulrr(A, s3); return mkvec2(A, B);
   }
-  prec2 = prec + EXTRAPRECWORD;
+  prec2 = prec + EXTRAPREC64;
   x = gprec_wensure(x, prec2);
   z = gsqrt(gpowgs(x,3), prec2); z2 = gdivgu(gmul2n(z,1),3);
   if (is_real_t(tx) && gsigne(x) > 0)
@@ -176,7 +176,7 @@ hyperu_i(GEN a, GEN b, GEN x, long prec)
     return hyperu_F11(a, b, x, l, l);
   }
   bit = prec2nbits(l)-1;
-  l += EXTRAPRECWORD;
+  l += EXTRAPREC64;
   T = gadd(gadd(P, gmulsg(n-1, S)), sqru(n-1));
   x = gtofp(x, l);
   if (!bigx)
@@ -357,14 +357,6 @@ vpoch(GEN a, long n)
   for (j = 1; j < n; j++) gel(v,j+1) = gmul(gel(v,j), gaddsg(j, a));
   return v;
 }
-static GEN
-RgV_vpoch(GEN N, long n)
-{
-  long i, l;
-  GEN v = cgetg_copy(N, &l);
-  for (i = 1; i < l; i++) gel(v,i) = vpoch(gel(N,i), n);
-  return v;
-}
 
 static GEN
 Npoch(GEN a, long n) { return gnorm(poch(a, n, LOWDEFAULTPREC)); }
@@ -399,6 +391,7 @@ vnormpol2(GEN v)
   return P;
 }
 
+/* return an 'extraprec' */
 static long
 precFtaylor(GEN N, GEN D, GEN z, long *pmi)
 {
@@ -437,7 +430,7 @@ precFtaylor(GEN N, GEN D, GEN z, long *pmi)
   }
   /* make up for exponential decrease in exp() */
   if (gsigne(real_i(z)) < 0) wma -= gtodouble(real_i(z)) / M_LN2;
-  *pmi = mi; return ceil(wma/BITS_IN_LONG) + 1;
+  *pmi = mi; return nbits2extraprec(wma+BITS_IN_LONG);
 }
 
 static GEN
@@ -829,7 +822,7 @@ F21finitelim(GEN N, long m, GEN z, long prec)
   if (!m) return gen_0;
   a = gel(N,1);
   b = gel(N,2);
-  S = C = real_1(prec + EXTRAPRECWORD);
+  S = C = real_1(prec + EXTRAPREC64);
   for (j = 1; j < m; j++)
   {
     GEN v1 = gaddsg(j-1, a), v2 = gaddsg(j-1, b);
@@ -1100,11 +1093,51 @@ hypergeom_arg(GEN x)
   return (typ(x) == t_VEC)? x: mkvec(x);
 }
 
+/* [x[i]+k, i=1..#v] */
+static GEN
+RgV_z_add(GEN x, long k)
+{
+  if (!k) return x;
+  pari_APPLY_same(gaddgs(gel(x,i), k));
+}
+static GEN
+vp(GEN a, GEN p, GEN dft)
+{
+  long v = gvaluation(a, p);
+  return v < 0? stoi(v): dft;
+}
+static GEN
+Qp_hypergeom(GEN N, GEN D, GEN z)
+{
+  pari_sp av = avma;
+  GEN r, S = gen_1, R = gen_1, p = gel(z, 2), dft = ginv(subis(p, 1));
+  long l, i, prec = precp(z) + valp(z) + 1;
+
+  r = gsub(stoi(valp(z)), dft);
+  l = lg(N); for (i = 1; i < l; i++) r = gadd(r, vp(gel(N,i), p, dft));
+  l = lg(D); for (i = 1; i < l; i++) r = gsub(r, vp(gel(D,i), p, dft));
+  if (gsigne(r) <= 0) pari_err(e_MISC, "divergent p-adic hypergeometric sum");
+  l = itou(gceil(gdivsg(prec, r)));
+  for (i = 1; i <= l; i++)
+  {
+    GEN u = vecprod(RgV_z_add(N, i-1)), v = vecprod(RgV_z_add(D, i-1));
+    R = gmul(R, gmul(z, gdiv(u, gmulsg(i, v))));
+    S = gadd(S, R);
+    if (gc_needed(av,1))
+    {
+      if (DEBUGMEM>1) pari_warn(warnmem,"hypergeom, i = %ld / %ld", i,l);
+      gerepileall(av, 2, &R, &S);
+    }
+  }
+  return S;
+}
+
+/* assume is_scalar_t(typ(z)) */
 static GEN
 hypergeom_i(GEN N, GEN D, GEN z, long prec)
 {
   long nN, nD;
-  if (!is_scalar_t(typ(z))) pari_err_TYPE("hypergeom",z);
+  if (typ(z) == t_PADIC) return Qp_hypergeom(N, D, z);
   if (gequal0(z)) return gen_1;
   nN = lg(N) - 1;
   nD = lg(D) - 1;
@@ -1138,56 +1171,35 @@ hypergeom_i(GEN N, GEN D, GEN z, long prec)
   return NULL; /*LCOV_EXCL_LINE*/
 }
 
-/* [v[i]+k, i=1..#v]; no need to optimize for k = 0 */
-static GEN
-RgV_z_add(GEN v, long k)
-{
-  long i, l;
-  GEN w = cgetg_copy(v, &l);
-  for (i = 1; i < l; i++) gel(w,i) = gaddgs(gel(v,i), k);
-  return w;
-}
-static GEN
-vpoch_mul(GEN v, long k)
-{
-  long i, l = lg(v);
-  GEN p;
-  if (l == 1) return gen_1;
-  p = gmael(v, 1, k);
-  for (i = 2; i < l; i++) p = gmul(p, gmael(v, i, k));
-  return p;
-}
-
 static GEN
 serhypergeom(GEN N, GEN D, GEN y, long prec)
 {
-  pari_sp av;
-  GEN S, pn, vN, vD, y0 = NULL;
+  GEN Di, Ni, S = gen_1, R = gen_1, y0 = NULL;
   long v, l, i;
+  pari_sp av;
   if (!signe(y)) return gadd(gen_1, y);
-  v = valser(y);
+  v = valser(y); l = lg(y);
   if (v < 0) pari_err_DOMAIN("hypergeom","valuation", "<", gen_0, y);
-  l = lg(y);
-  if (v) S = gen_1;
-  else
+  if (!v)
   {
     y0 = gel(y, 2);
-    y = serchop0(y);
-    l = 3 + (l - 3) / valser(y);
+    if (!is_scalar_t(typ(y0))) pari_err_TYPE("hypergeom",y);
+    y = serchop0(y); l = 3 + (l - 3) / valser(y);
     S = hypergeom(N, D, y0, prec);
   }
-  vN = RgV_vpoch(N, l-1);
-  vD = RgV_vpoch(D, l-1); av = avma;
-  pn = y;
+  av = avma; Ni = N; Di = D;
   for (i = 1; i < l; i++)
   {
-    GEN H = gdiv(vpoch_mul(vN, i), vpoch_mul(vD, i));
-    if (y0) H = gmul(H, hypergeom_i(RgV_z_add(N,i), RgV_z_add(D,i), y0,prec));
-    S = gadd(S, gmul(pn, H)); if (i + 1 < l) pn = gdivgu(gmul(pn, y), i + 1);
+    R = gmul(R, gmul(y, gdiv(vecprod(Ni), gmulsg(i, vecprod(Di)))));
+    /* have to offset by 1 when y0 != NULL; keep Ni,Di to avoid recomputing
+     * in next loop */
+    Ni = RgV_z_add(N, i);
+    Di = RgV_z_add(D, i);
+    S = gadd(S, y0? gmul(R, hypergeom_i(Ni, Di, y0, prec)): R);
     if (gc_needed(av,1))
     {
       if (DEBUGMEM>1) pari_warn(warnmem,"hypergeom, i = %ld / %ld", i,l-1);
-      gerepileall(av, 2, &S, &pn);
+      gerepileall(av, 4, &S, &R, &Ni, &Di);
     }
   }
   return S;

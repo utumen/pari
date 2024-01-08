@@ -117,6 +117,11 @@ charpoly0(GEN x, long v, long flag)
   return NULL; /* LCOV_EXCL_LINE */
 }
 
+/* (v - x)^d */
+static GEN
+caract_const(pari_sp av, GEN x, long v, long d)
+{ return gerepileupto(av, gpowgs(deg1pol_shallow(gen_1, gneg_i(x), v), d)); }
+
 /* characteristic pol. Easy cases. Return NULL in case it's not so easy. */
 static GEN
 easychar(GEN x, long v)
@@ -150,10 +155,13 @@ easychar(GEN x, long v)
     case t_POLMOD:
     {
       GEN A = gel(x,2), T = gel(x,1);
-      if (typ(A)==t_POL && RgX_is_QX(A) && RgX_is_ZX(T))
-        return QXQ_charpoly(A, T, v);
-      else
-        return RgXQ_charpoly(A, T, v);
+      long vx, vp;
+      if (typ(A) != t_POL) return caract_const(avma, x, v, degpol(T));
+      vx = varn(A);
+      vp = varn(T);
+      if (varncmp(vx, vp) > 0) return caract_const(avma, x, v, degpol(T));
+      if (varncmp(vx, vp) < 0) pari_err_PRIORITY("charpoly", x, "<", vp);
+      return RgXQ_charpoly(A, T, v);
     }
     case t_MAT:
       lx=lg(x);
@@ -827,7 +835,7 @@ static GEN
 RgM_hess(GEN x0, long prec)
 {
   pari_sp av = avma;
-  long lx = lg(x0), bit = prec? 8 - bit_accuracy(prec): 0, m, i, j;
+  long lx = lg(x0), bit = prec? 8 - prec2nbits(prec): 0, m, i, j;
   GEN x = bit? RgM_shallowcopy(x0): x0;
 
   for (m=2; m<lx-1; m++)
@@ -1567,6 +1575,23 @@ qfgaussred_positive(GEN a)
   return gerepilecopy(av,b);
 }
 
+GEN
+RgM_Cholesky(GEN M, long prec)
+{
+  pari_sp av = avma;
+  long i, j, lM = lg(M);
+  GEN R, L = qfgaussred_positive(M);
+  if (!L) return gc_NULL(av);
+  R = cgetg(lM, t_MAT); for (j = 1; j < lM; j++) gel(R,j) = cgetg(lM, t_COL);
+  for (i = 1; i < lM; i++)
+  {
+    GEN r = gsqrt(gcoeff(L,i,i), prec);
+    for (j = 1; j < lM; j++)
+      gcoeff(R, i, j) = (i == j) ? r: gmul(r, gcoeff(L, i, j));
+  }
+  return gerepileupto(av, R);
+}
+
 /* Maximal pivot strategy: x is a suitable pivot if it is non zero and either
  * - an exact type, or
  * - it is maximal among remaining nonzero (t_REAL) pivots */
@@ -1691,6 +1716,33 @@ gaussred(GEN a, long signature)
 
 GEN
 qfgaussred(GEN a) { return gaussred(a,0); }
+
+GEN
+qfgaussred2(GEN a)
+{
+  pari_sp av = avma;
+  GEN M = qfgaussred(a);
+  long i, l = lg(M);
+  GEN D = cgetg(l, t_VEC);
+  for (i = 1; i < l; i++)
+  {
+    gel(D,i) = gcoeff(M,i,i);
+    gcoeff(M,i,i) = gen_1;
+  }
+  return gerepilecopy(av, mkvec2(M,D));
+}
+
+GEN
+qfgaussred0(GEN a, long flag)
+{
+  switch (flag)
+  {
+    case 0: return qfgaussred(a);
+    case 1: return qfgaussred2(a);
+    default: pari_err_FLAG("qfgaussred");
+  }
+  return NULL; /* LCOV_EXCL_LINE */
+}
 
 GEN
 qfsign(GEN a) { return gaussred(a,1); }

@@ -31,8 +31,8 @@ Doc: high precision plot of the function $y=f(x)$ represented by the expression
 
  If no $\fl$ is given, \var{expr} is either a scalar expression $f(X)$, in which
  case the plane curve $y=f(X)$ will be drawn, or a vector
- $[f_1(X),\dots,f_k(X)]$, and then all the curves $y=f_i(X)$ will be drawn in
- the same window.
+ $[f_{1}(X),\dots,f_{k}(X)]$, and then all the curves $y=f_{i}(X)$ will be
+ drawn in the same window.
 
  \noindent The binary digits of $\fl$ mean:
 
@@ -115,6 +115,7 @@ Doc: high precision plot of the function $y=f(x)$ represented by the expression
  @eprog\noindent will draw respectively a circle and a circle cut by the line
  $y=x$.
 
- \item $8192 = \kbd{no_MinMax}$: do not print the boundary numbers (in both directions).
+ \item $8192 = \kbd{no\_MinMax}$: do not print the boundary numbers (in both
+ directions).
 
  \synt{ploth}{void *E, GEN (*eval)(void*, GEN), GEN a, GEN b, long flag, long n, long prec},
