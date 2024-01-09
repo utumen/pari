@@ -2793,7 +2793,7 @@ GEN     minim_raw(GEN a, GEN borne, GEN stockmax);
 GEN     minim_zm(GEN a, GEN borne, GEN stockmax);
 GEN     minim2(GEN a, GEN borne, GEN stockmax);
 GEN     qfminim0(GEN a, GEN borne, GEN stockmax,long flag, long prec);
-GEN     qfcvp0(GEN a, GEN target, GEN borne, GEN stockmax,long flag, long prec);
+GEN     qfcvp0(GEN a, GEN target, GEN borne, GEN stockmax,long flag);
 GEN     qfperfection(GEN a);
 GEN     qfrep0(GEN a, GEN borne, long flag);
 GEN     seralgdep(GEN s, long p, long r);
