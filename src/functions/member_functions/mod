@@ -1,5 +1,6 @@
 Function: _.mod
 Help: _.mod underlying modulus: applies to INTMOD, POLMOD, FFELT, and bid.
+  For galois group, returns the padic precision p^e of gal.roots.
 Section: member_functions
 C-Name: member_mod
 Prototype: mG

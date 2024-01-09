@@ -1,5 +1,5 @@
 Function: _.p
-Help: _.p underlying rational prime: returns the characteristic for FFELT and prid, and the vector of ramified primes for number fields.
+Help: _.p underlying rational prime: returns the characteristic for FFELT and prid, and the vector of ramified primes for number fields. For galois group, return the underlying split prime chosen.
 Section: member_functions
 C-Name: member_p
 Prototype: mG

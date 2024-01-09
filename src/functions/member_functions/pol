@@ -1,5 +1,15 @@
 Function: _.pol
-Help: _.pol defining polynomial: applies to POLMOD, FFELT, number fields, galois group.
+Help: _.pol defining polynomial: applies to POLMOD, FFELT, number fields, galois or gchar groups.
+Doc:
+ Navigate between ffelt and polmod
+ \bprog
+ ? z = ffprimroot(ffgen([5,3],'a))
+ %1 = 4*a^2 + 3*a + 2 \\ this one is a t_FFELT
+ ? z.pol
+ %2 = 4*a^2 + 3*a + 2 \\ and this one a t_POL in variable a
+ ? [ liftint((x^31).pol) | x <- powers(z,5) ] \\ recover integer
+ %3 = [1, 2, 4, 3, 1, 2]
+ @eprog
 Section: member_functions
 C-Name: member_pol
 Prototype: mG
