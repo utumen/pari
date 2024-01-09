@@ -301,7 +301,8 @@ menu_commands(void)
   pari_puts("Also:\n\
   ? functionname (short on-line help)\n\
   ?\\             (keyboard shortcuts)\n\
-  ?.             (member functions)\n");
+  ?.             (all member functions)\n\
+  ?_.name        (member function name)\n");
   if (has_ext_help()) pari_puts("\
 Extended help (if available):\n\
   ??             (opens the full user's manual in a dvi previewer)\n\
@@ -352,6 +353,7 @@ member_commands(void)
 {
   pari_puts("\
 Member functions, followed by relevant objects\n\n\
+(type ?_.gen to access specific help for .gen member)\n\n\
 a1-a6, b2-b8, c4-c6 : coeff. of the curve.         ell\n\
 area : area                                        ell\n\
 bid  : big ideal                     bid,                     bnr\n\
@@ -368,7 +370,7 @@ index: index                                           nf,bnf,bnr\n\
 j    : j-invariant                                 ell\n");
 /* split: some compilers can't handle long constant strings */
   pari_puts("\
-mod  : modulus                       bid,                     bnr,    gal\n\
+mod  : modulus   intmod,polmod,ffelt,bid,                     bnr,    gal\n\
 nf   : number field                                    nf,bnf,bnr,rnf\n\
 no   : number of elements       quad,bid,     clgp,ell,   bnf,bnr\n\
 normfu:                         quad\n\

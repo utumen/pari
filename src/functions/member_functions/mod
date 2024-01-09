@@ -1,5 +1,5 @@
 Function: _.mod
-Help: _.mod
+Help: _.mod underlying modulus: applies to INTMOD, POLMOD, FFELT, and bid.
 Section: member_functions
 C-Name: member_mod
 Prototype: mG
