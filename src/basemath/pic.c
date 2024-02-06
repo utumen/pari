@@ -782,6 +782,8 @@ GEN
 JgetV_all(GEN J) {return gel(J,11);}
 GEN
 JgetKV(GEN J, ulong n) {return gmael(J,12,n);}
+long
+JgetnZ(GEN J, ulong n) {return lg(gmael(J,12,1));}
 GEN
 JgetKV_all(GEN J) {return gel(J,12);}
 GEN
@@ -812,6 +814,28 @@ JgetTpe(GEN J, GEN* T, GEN* pe, GEN* p, long* e)
   *p = gel(J,6);
   *e = itos(gel(J,7));
   *pe = gel(J,8);
+}
+
+void
+JgetTp(GEN J, GEN* T, GEN* p)
+{
+  *T = gel(J,5);
+  *p = gel(J,6);
+}
+
+void
+Jgetgd0(GEN J, long* g, long* d0)
+{
+  *g = itos(gel(J,2));
+  *d0 = itos(gel(J,3));
+}
+
+void
+Jgetgd0nZ(GEN J, long* g, long* d0, long* nZ)
+{
+	*g = itos(gel(J,2));
+	*d0 = itos(gel(J,3));
+	*nZ = lg(gmael(J,12,1));
 }
 
 GEN
@@ -5737,4 +5761,46 @@ SmoothGalRep(GEN f, GEN l, GEN p, ulong e, GEN P, GEN chi, ulong force_a)
     R = PicTorsGalRep(J,l,chi);
   } while(R==NULL);
   return gerepileupto(av,R);
+}
+
+
+/* Disjointness */
+
+int
+PicSpaceDisjoint(GEN J, GEN S1, ulong w1, GEN S2, ulong w2)
+{ /* Si = V_wi(-Di), check if Di disjoint mod p */
+	if(w1>w2) return PicSpaceDisjoint(J,S2,w2,S1,w1); /* Now w1<=w2 */
+	if(w2>5) pari_err(e_MISC,"excessive weight");
+	pari_sp av = avma;
+	long w12,n1,n2,i,n,d1,d2;
+	GEN pe,p,T,S;
+	long e,g,d0,d,r;
+	w12 = w2-w1;
+	if(w12>3) pari_err(e_MISC,"excessive weight difference");
+	JgetTpe(J,&T,&pe,&p,&e);
+	Jgetgd0(J,&g,&d0);
+	d = d0*w2+1-g;
+	d1 = w1*d0+2-lg(S1)-g;
+	d2 = w2*d0+2-lg(S2)-g;
+	printf("Degrees %ld %ld/n",d1,d2);
+	/* Find e such that L^{w2+e}(-D1-D2) base-point free */
+	for(e=0;(w2+e)*d0-d1-d2<=2*g;e++){}
+	printf("e=%ld\n",e);
+	if(w12+e>3) pari_err(e_MISC,"excessive divisor degree");
+	/* Raise weight to w2+e */
+	if(e)
+		S2 = DivAdd(S2,JgetV(J,e),(w2+e)*d0-d2+1-g,T,p,p,0,0);
+	if(w12+e)
+		S1 = DivAdd(S1,JgetV(J,w12+e),(w2+e)*d0-d2+1-g,T,p,p,0,0);
+	d = d0*(w2+2)+1-g;
+	/* Check if span all of L^{w2+e} */
+	n1 = lg(S1)-1;
+	n2 = lg(S2)-1;
+	n = n1+n2+1;
+	S = cgetg(n,t_MAT);
+	for(i=1;i<=n1;i++) gel(S,i) = gel(S1,i);
+	for(i=1;i<=n2;i++) gel(S,n1+i) = gel(S2,i);
+	r = FqM_rank(S,T,p);
+	printf("r=%ld, d=%ld\n",r,d);
+	return gc_int(av,(int)(r==d));
 }
