@@ -1063,12 +1063,14 @@ DivSub(GEN WA, GEN WB, GEN KV, ulong d, GEN T, GEN p, long e, GEN pe, ulong nIGS
   }
 }
 
-ulong
-DivSub_dimval(GEN WA, GEN WB, long dim, GEN KV, GEN T, GEN p, long e, GEN pe)
-{ /* Finds the highest p-adic accuracy at which DivSub(WA,WB) has dimension dim */
-  pari_sp av = avma;
+GEN
+DivSub_safe(GEN WA, GEN WB, GEN KV, GEN T, GEN p, long e, GEN pe, long flag)
+{ /* Same as above, but without IGS.
+		 Useful when dim result unknown.
+		 If flag is set, also returns equation matrix. */
+	pari_sp av = avma;
   ulong nZ,P,nE,E,nV,nA,nB,n;
-  GEN KB,K,L;
+  GEN KB,K,L,res;
   nZ = lg(KV);
   nV = lg(gel(KV,1))-1;
   KB = mateqnpadic(WB,T,pe,p,e);
@@ -1078,6 +1080,7 @@ DivSub_dimval(GEN WA, GEN WB, long dim, GEN KV, GEN T, GEN p, long e, GEN pe)
   /* Prepare a mat K of size a v stack of KV + nA copies of KB */
   /* and copy KV at the top */
   nE = nV + nA*nB;
+	if(flag) res = cgetg(3,t_VEC);
   K = cgetg(nZ,t_MAT);
   for(P=1;P<nZ;P++)
   {
@@ -1095,6 +1098,23 @@ DivSub_dimval(GEN WA, GEN WB, long dim, GEN KV, GEN T, GEN p, long e, GEN pe)
     }
   }
   L = matkerpadic(K,T,pe,p,e);
+	if(flag)
+	{
+		gel(res,1) = L;
+		gel(res,2) = K;
+	}
+	else res = L;
+	return gerepileupto(av,res);
+}
+
+ulong
+DivSub_dimval(GEN WA, GEN WB, long dim, GEN KV, GEN T, GEN p, long e, GEN pe)
+{ /* Finds the highest p-adic accuracy at which DivSub(WA,WB) has dimension dim */
+  pari_sp av = avma;
+  GEN res,K,L;
+	res = DivSub_safe(WA,WB,KV,T,p,e,pe,1);
+	L = gel(res,1);
+	K = gel(res,2);
   /* Is L even of the right dim mop p ? */
   if(lg(L)-1 != dim)
     return gc_ulong(av,0);
@@ -1227,7 +1247,7 @@ PicRand(GEN J, GEN randseed)
 }
 
 GEN PicRand1(GEN J, GEN randseed)
-{
+{ /* Safe PicChord of two picrands */
 	pari_sp av=avma;
 	GEN W1,W2,W;
 	W1 = PicRand(J,randseed);
@@ -1268,6 +1288,33 @@ PicMember(GEN J, GEN W)
   return 0;
 }
 
+GEN
+PicEq_fn(GEN J, GEN WA, GEN WB)
+{ /* If A~B, returns a pair u,v of weight 2
+		 such that A+(u) = B+(v).
+		 Otherwise (incl. if A~B mod p but not mod p^e), returns NULL. */
+  pari_sp av = avma;
+  long e;
+  GEN s,sWB,KV,T,p,pe,LK,L,K;
+
+  JgetTpe(J,&T,&pe,&p,&e);
+  KV = JgetKV(J,2);
+
+  /* Take s in WA: (s) = -2D0+A+A1 */
+  s = gel(WA,1);
+  /* Compute s*WB = L(4D0-A-B-A1) */
+  sWB = DivMul(s,WB,T,pe);
+  /* Find { v in V | v*WA c s*WB } = L(2D0-B-A1) */
+  /* This space is nontrivial iff. A~B */
+  LK = DivSub_safe(WA,sWB,KV,T,p,e,pe,1);
+	L = gel(LK,1);
+	K = gel(LK,2);
+	if(lg(L)<2) return gc_NULL(av); /* Not even A~B mod p */
+	K = FqM_mul(K,L,T,pe);
+	if(!gequal0(K)) return gc_NULL(av);
+  return gerepilecopy(av,mkvec2(gel(L,1),s));
+}
+
 ulong
 PicEq_val(GEN J, GEN WA, GEN WB)
 {
@@ -1299,6 +1346,8 @@ PicEq(GEN J, GEN WA, GEN WB)
   if(v==e) return 1;
   return 0;
 }
+
+/*TODO implement PicIsZero_fn */
 
 ulong
 PicIsZero_val(GEN J, GEN W)
@@ -5838,6 +5887,32 @@ Picm0n0(GEN J, ulong w)
 		gel(res,4) = N0 = DivMul(n0,V,T,pe);
 	} while(PicSpaceDisjoint(J,M0,w+1,N0,w+1)==0);
 	return res;
+}
+
+GEN PoincareEq(GEN J, GEN MN0, GEN WD1, GEN WE1, GEN t1, GEN WD2, GEN WE2, GEN t2)
+{ /* If D1~D2 and E1~E2, returns scalar t : (D2,E2,t2) = t * (D1,E1,t1).
+		 Otherwise, returns 0. */
+	pari_sp av = avma;
+	GEN T,pe,p;
+	long e;
+	GEN fnD,fnE,d1,d2,e1,e2,WD0,WE0,t;
+	JgetTpe(J,&T,&pe,&p,&e);
+
+	fnD = PicEq_fn(J,WD1,WD2);
+	if(fnD==NULL) return gen_0;
+	fnE = PicEq_fn(J,WE1,WE2);
+	if(fnE==NULL) return gc_const(av,gen_0);
+	d1 = gel(fnD,1); d2 = gel(fnD,2); e1= gel(fnE,1); e2 = gel(fnE,2);
+	/* D1+(d1)=D2+(d2), E1+(e1)=E2+(e2) */
+
+	/* s(D2,E2) = (e2/e1)(D0-D2) (d2/d1)(E0-E1) s(D1,E1) */
+	WD0 = gel(MN0,3); WE0 = gel(MN0,4);
+	t = ZpXQ_div(t2,t1,T,pe,p,e);
+	t = Fq_mul(t,PicNorm(J,e2,e1,WD0,2),T,pe);
+	t = Fq_mul(t,PicNorm(J,e1,e2,WD2,2),T,pe);
+	t = Fq_mul(t,PicNorm(J,d2,d1,WE0,2),T,pe);
+	t = Fq_mul(t,PicNorm(J,d1,d2,WE1,2),T,pe);
+	return gerepileupto(av,t);
 }
 
 GEN
