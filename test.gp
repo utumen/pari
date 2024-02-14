@@ -2,6 +2,7 @@ install("PicSpaceDisjoint","iGGUGU");
 install("Picm0n0","GU");
 install("PoincareEq","GGGGGGGG");
 install("PoincareLAdd","GGGGGGG");
+install("PoincareRAdd","GGGGGGG");
 install("PicRand1","GD&");
 install("JgetV","GU");
 install("DivMul","GGGG"); \\ f,V,T,pe
@@ -9,9 +10,8 @@ install("RandVec_1","GG"); \\ A,pe
 install("RandVec_padic","GGGG"); \\ A,T,p,pe
 install("PicEq_fn","GGG");
 
-N=22;
-p=7;
-a=10;
+/*N=22;p=7;a=10;*/
+N=26;p=29;a=3;
 J=modpicinit(N,1,p,a);
 g=J[2];
 d0=J[3];
@@ -20,6 +20,10 @@ T=J[5];
 WD1=PicRand1(J);
 WD2=PicRand1(J);
 WD3=PicRand1(J);
+WD=PicRand1(J);
+WE1=PicRand1(J);
+WE2=PicRand1(J);
+WE3=PicRand1(J);
 WE=PicRand1(J);
 /*W3=picadd(J,W1,W2);
 W4=picsub(J,W1,W2);
@@ -65,5 +69,32 @@ TestLAssoc()=
 	[WDb,tb] = PoincareLAdd(J,MN0,WD1,WD23,WE,one,t23);
   PoincareEq(J,MN0,WDa,WE,ta,WDb,WE,tb);
 }
+
+TestREq()=
+{
+  my(WEa,ta,WEb,tb);
+  [WEa,ta] = PoincareRAdd(J,MN0,WD,WE1,WE2,one,one);
+  [WEb,tb] = PoincareRAdd(J,MN0,WD,WE1,WE2,one,one);
+  PoincareEq(J,MN0,WD,WEa,ta,WD,WEb,tb);
+}
+
+TestRAbelian()=
+{
+  my(WEa,ta,WEb,tb);
+  [WEa,ta] = PoincareRAdd(J,MN0,WD,WE1,WE2,one,one);
+  [WEb,tb] = PoincareRAdd(J,MN0,WD,WE2,WE1,one,one);
+  PoincareEq(J,MN0,WD,WEa,ta,WD,WEb,tb);
+}
+
+TestRAssoc()=
+{
+  my(WE12,t12,WEa,ta,WE23,t23,WEb,tb);
+  [WE12,t12] = PoincareRAdd(J,MN0,WD,WE1,WE2,one,one);
+  [WEa,ta] = PoincareRAdd(J,MN0,WD,WE12,WE3,t12,one);
+  [WE23,t23] = PoincareRAdd(J,MN0,WD,WE2,WE3,one,one);
+  [WEb,tb] = PoincareRAdd(J,MN0,WD,WE1,WE23,one,t23);
+  PoincareEq(J,MN0,WD,WEa,ta,WD,WEb,tb);
+}
+
 
 

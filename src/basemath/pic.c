@@ -5836,17 +5836,17 @@ PicSpaceDisjoint(GEN J, GEN S1, ulong w1, GEN S2, ulong w2)
 	long e,g,d0,d,r;
 	w12 = w2-w1;
 	if(w12>3) pari_err(e_MISC,"excessive weight difference");
-	printf("Weights %lu %lu\n",w1,w2);
+	//printf("Weights %lu %lu\n",w1,w2);
 	JgetTpe(J,&T,&pe,&p,&e);
 	Jgetgd0(J,&g,&d0);
-	printf("g=%ld, d0=%ld\n",g,d0);
+	//printf("g=%ld, d0=%ld\n",g,d0);
 	d = d0*w2+1-g;
 	d1 = w1*d0+2-lg(S1)-g;
 	d2 = w2*d0+2-lg(S2)-g;
-	printf("Degrees %ld %ld\n",d1,d2);
+	//printf("Degrees %ld %ld\n",d1,d2);
 	/* Find e such that L^{w2+e}(-D1-D2) base-point free */
 	for(e=0;(w2+e)*d0-d1-d2<=2*g;e++){}
-	printf("e=%ld\n",e);
+	//printf("e=%ld\n",e);
 	if(w12+e>3) pari_err(e_MISC,"excessive divisor degree");
 	/* Raise weight to w2+e */
 	if(e)
@@ -5862,7 +5862,7 @@ PicSpaceDisjoint(GEN J, GEN S1, ulong w1, GEN S2, ulong w2)
 	for(i=1;i<=n1;i++) gel(S,i) = gel(S1,i);
 	for(i=1;i<=n2;i++) gel(S,n1+i) = gel(S2,i);
 	r = FqM_rank(S,T,p);
-	printf("r=%ld, d=%ld\n",r,d);
+	printf("%ld/%ld\n",r,d);
 	return gc_int(av,(int)(r==d));
 }
 
@@ -5870,6 +5870,7 @@ GEN
 Picm0n0(GEN J, ulong w)
 { /* Find sections m0,n0 of weight w whose divisors do not intersect mod p.
 		 Return m0,n0,m0*V1,n0*V1. */
+	/* TODO rename PoincareInit ? */
 	pari_sp avr;
 	GEN T,pe,V,m0,n0,M0,N0,res;
 	if(w>4) pari_err(e_MISC,"excessive weight");
@@ -5969,3 +5970,59 @@ PoincareLAdd(GEN J, GEN MN0, GEN WD1, GEN WD2, GEN WE, GEN t1, GEN t2)
 	t = Fq_mul(t,vm0uE0,T,pe);
 	return gerepilecopy(av,mkvec2(WD4,t));
 }
+
+GEN
+PoincareRAdd(GEN J, GEN MN0, GEN WD, GEN WE1, GEN WE2, GEN t1, GEN t2)
+{
+  pari_sp av = avma;
+  ulong nZ,P;
+  GEN T,pe,n0,WD0,X,WE3,u,WE4,v,vn0,t,uvn0D,vn0uD0;
+
+  T = JgetT(J);
+  pe = Jgetpe(J);
+  n0 = gel(MN0,2);
+  WD0 = gel(MN0,3);
+  nZ = lg(n0);
+
+  printf("Tests input\n");
+  if(PicSpaceDisjoint(J,WE1,2,WD,2)==0) pari_err(e_MISC,"D intersects E1");
+  if(PicSpaceDisjoint(J,WE2,2,WD,2)==0) pari_err(e_MISC,"D intersects E2");
+  if(PicSpaceDisjoint(J,WE1,2,WD0,2)==0) pari_err(e_MISC,"E1 intersects D0");
+  if(PicSpaceDisjoint(J,WE2,2,WD0,2)==0) pari_err(e_MISC,"E2 intersects D0");
+
+  printf("E3\n");
+  while(1)
+  {
+    X = PicChord(J,WE1,WE2,3);
+    WE3 = gel(X,1);
+    if(PicSpaceDisjoint(J,WE3,2,WD,2) && PicSpaceDisjoint(J,WE3,2,WD0,2)) break;
+    printf("E3 intersects D or D0, retrying\n");
+  }
+  u = gel(X,2);
+
+  printf("E4\n");
+  while(1)
+  {
+    X = PicNeg(J,WE3,3);
+    WE4 = gel(X,1);
+    if(PicSpaceDisjoint(J,WE4,2,WD,2) && PicSpaceDisjoint(J,WE4,2,WD0,2)) break;
+    printf("E4 intersects D or D0, retrying\n");
+  }
+  v = gel(X,2);
+
+  printf("mul\n");
+  vn0 = cgetg(nZ,t_COL);
+  for(P=1;P<nZ;P++) gel(vn0,P) = Fq_mul(gel(v,P),gel(n0,P),T,pe);
+
+  t = Fq_mul(t1,t2,T,pe);
+
+  printf("Norms\n");
+  uvn0D = PicNorm(J,u,vn0,WD,3);
+  vn0uD0 = PicNorm(J,vn0,u,WD0,3);
+
+  printf("Final\n");
+  t = Fq_mul(t,uvn0D,T,pe);
+  t = Fq_mul(t,vn0uD0,T,pe);
+  return gerepilecopy(av,mkvec2(WE4,t));
+}
+
