@@ -1,3 +1,5 @@
+install("ZpXQM_det","GGGGL");
+install("Fq_red","GGG");
 install("PicSpaceDisjoint","iGGUGU");
 install("Picm0n0","GU");
 install("PoincareEq","GGGGGGGG");
@@ -9,10 +11,16 @@ install("DivMul","GGGG"); \\ f,V,T,pe
 install("RandVec_1","GG"); \\ A,pe
 install("RandVec_padic","GGGG"); \\ A,T,p,pe
 install("PicEq_fn","GGG");
+ZpXQ_rand()=Fq_red(random(p^e*T),T,pe);
+Mrand(n)=matrix(n,n,i,j,ZpXQ_rand());
 
-/*N=22;p=7;a=10;*/
-N=26;p=29;a=3;
-J=modpicinit(N,1,p,a);
+
+e=1;
+/*N=22;Gamma=1;p=7;a=10;*/
+/*N=26;Gamma=1;p=29;a=3;*/
+N=22;Gamma=0;p=43;a=2;
+pe = p^e;
+J=modpicinit(N,Gamma,p,a,e);
 g=J[2];
 d0=J[3];
 T=J[5];
