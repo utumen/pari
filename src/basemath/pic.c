@@ -247,6 +247,77 @@ RandVec_padic(GEN A, GEN T, GEN p, GEN pe)
 }
 
 GEN
+ZpXQM_det(GEN A, GEN T, GEN pe, GEN p, long e)
+{
+	pari_sp av = avma;
+	long v,vc,w,i,j,k,i1,n;
+	int s;
+	GEN B,C,c,pw,d,l;
+	s = 0;
+	v = 0; /* True det is (-1)^s * p^v * d */
+	d = NULL; /* Prevent compiler from freaking out */
+	n = lg(A)-1;
+	if(n==0) return pol_1(varn(T));
+	B = gcopy(A); // TODO
+	for(k=n;k;k--)
+	{
+		/* B[k+1..n,k+1..n] is LT, B[1..k,k+1,n]=0 */
+		/* Find pivot in col k */
+		C = gel(B,k);
+		setlg(C,k+1);
+		if(ZX_is0mod(gel(C,k),p))
+		{ /* B[k,k] not unit */
+			i1 = w = -1;
+			for(i=k;i;i--)
+			{ /* Find B[i,k] of minimal valuation */
+				c = gel(C,i);
+				if(gequal0(c)) continue;
+				vc = gvaluation(c,p);
+				if((w==-1) || (vc<w))
+				{ /* First nonzero or new lowest val */
+					i1 = i; w = vc;
+				}
+			}
+			if(w==-1) return gerepileupto(av,pol_0(varn(T))); /* Whole col is 0 */
+			if(w)
+			{ /* p^w || C, so simplify by p^w. */
+				e -= w; /* Lower p-adic accuracy */
+				pe = powis(p,e);
+				v += w;
+				pw = powis(p,w);
+				for(i=1;i<=k;i++) gel(C,i) = ZX_Z_divexact(gel(C,i),pw);
+			}
+		}
+		else i1 = k;
+		/* Now C[i1] is a unit. If i1<k, swap. */
+		if(i1<k)
+		{
+			for(j=1;j<=k;j++)
+			{
+				c = gcoeff(B,k,j);
+				gcoeff(B,k,j) = gcoeff(B,i1,j);
+				gcoeff(B,i1,j) = c;
+			}
+			s++;
+		}
+		/* Now B[k,k] is a unit. Update d and reduce rows 1..k-1. */
+		c = gcoeff(B,k,k);
+		d = k==n ? c : Fq_mul(d,c,T,pe);
+		if(k>1) c = ZX_neg(ZpXQ_inv(c,T,p,e)); /* if k==1 nothing to do */
+		for(i=1;i<k;i++)
+		{
+			l = Fq_mul(gcoeff(B,i,k),c,T,pe);
+			/* Ri <- Ri + l*Rk */
+			for(j=1;j<k;j++)
+				gcoeff(B,i,j) = FpX_add(gcoeff(B,i,j),Fq_mul(l,gcoeff(B,k,j),T,pe),pe);
+		}
+	}
+	if(s%2) d = FpX_neg(d,pe);
+	if(v) d = ZX_Z_mul(d,powis(p,v));
+	return gerepilecopy(av,d);
+}
+
+GEN
 ZpXQMinv(GEN A, GEN T, GEN pe, GEN p, long e)
 {
   pari_sp av = avma, avk;
@@ -3803,10 +3874,7 @@ detratio(GEN K, GEN T, GEN p, long e, GEN pe)
   }
   if(e==1)
     return gerepileupto(av,Fq_div(FqM_det(K2,T,p),FqM_det(K1,T,p),T,p));
-  /* TODO? */
-  pari_err(e_IMPL,"case e>1");
-  /* return gerepileupto(av,Fq_mul(ZpXQM_det(K2,T,p,e),ZpXQ_inv(ZpXQM_det(K1,T,p,e),T,p,e),T,pe));*/
-  return NULL;
+  return gerepileupto(av,ZpXQ_div(ZpXQM_det(K2,T,pe,p,e),ZpXQM_det(K1,T,pe,p,e),T,pe,p,e));
 }
 
 GEN
@@ -5968,6 +6036,7 @@ PoincareLAdd(GEN J, GEN MN0, GEN WD1, GEN WD2, GEN WE, GEN t1, GEN t2)
 	printf("Final\n");
 	t = Fq_mul(t,uvm0E,T,pe);
 	t = Fq_mul(t,vm0uE0,T,pe);
+	printf("End\n");
 	return gerepilecopy(av,mkvec2(WD4,t));
 }
 
