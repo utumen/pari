@@ -1360,10 +1360,11 @@ PicMember(GEN J, GEN W)
 }
 
 GEN
-PicEq_fn(GEN J, GEN WA, GEN WB)
+PicEq_fn(GEN J, GEN WA, GEN WB, long flag)
 { /* If A~B, returns a pair u,v of weight 2
 		 such that A+(u) = B+(v).
-		 Otherwise (incl. if A~B mod p but not mod p^e), returns NULL. */
+		 Otherwise (incl. if A~B mod p but not mod p^e), returns NULL.
+		 u,v randomised if flag=1. */
   pari_sp av = avma;
   long e;
   GEN s,sWB,KV,T,p,pe,LK,L,K;
@@ -1372,7 +1373,7 @@ PicEq_fn(GEN J, GEN WA, GEN WB)
   KV = JgetKV(J,2);
 
   /* Take s in WA: (s) = -2D0+A+A1 */
-  s = gel(WA,1);
+  s = flag ? RandVec_1(WA,pe) : gel(WA,1);
   /* Compute s*WB = L(4D0-A-B-A1) */
   sWB = DivMul(s,WB,T,pe);
   /* Find { v in V | v*WA c s*WB } = L(2D0-B-A1) */
@@ -3914,7 +3915,7 @@ PicNorm(GEN J, GEN F1, GEN F2, GEN WE, ulong n)
   if(ZX_is0mod(M1,p))
   {
     if(DEBUGLEVEL>=3) err_printf("PicNorm: F1 has zeros on D, giving up\n");
-    return gc_NULL(av);
+		return gc_NULL(av);
   }
 
   for(j=1;j<=nS;j++)
@@ -5964,23 +5965,47 @@ GEN PoincareEq(GEN J, GEN MN0, GEN WD1, GEN WE1, GEN t1, GEN WD2, GEN WE2, GEN t
 	pari_sp av = avma;
 	GEN T,pe,p;
 	long e;
-	GEN fnD,fnE,d1,d2,e1,e2,WD0,WE0,t;
+	GEN fnD,fnE,d1,d2,e1,e2,WD0,WE0,t,x,y;
 	JgetTpe(J,&T,&pe,&p,&e);
 
-	fnD = PicEq_fn(J,WD1,WD2);
+	fnD = PicEq_fn(J,WD1,WD2,0);
 	if(fnD==NULL) return gen_0;
-	fnE = PicEq_fn(J,WE1,WE2);
+	fnE = PicEq_fn(J,WE1,WE2,0);
 	if(fnE==NULL) return gc_const(av,gen_0);
 	d1 = gel(fnD,1); d2 = gel(fnD,2); e1= gel(fnE,1); e2 = gel(fnE,2);
 	/* D1+(d1)=D2+(d2), E1+(e1)=E2+(e2) */
 
 	/* s(D2,E2) = (e2/e1)(D0-D2) (d2/d1)(E0-E1) s(D1,E1) */
+	/* May not be well-defined -> changed d1,d2,e1,e2. */
 	WD0 = gel(MN0,3); WE0 = gel(MN0,4);
 	t = ZpXQ_div(t2,t1,T,pe,p,e);
-	t = Fq_mul(t,PicNorm(J,e2,e1,WD0,2),T,pe);
+	while(1)
+  {
+    x = PicNorm(J,e2,e1,WD0,2);
+    y = PicNorm(J,e1,e2,WD2,2);
+    if(x && y) break;
+    printf("PoincareEq: changing e1 and e2\n");
+    fnE = PicEq_fn(J,WE1,WE2,1);
+    e1 = gel(fnE,1); e2 = gel(fnE,2);
+  }
+	t = Fq_mul(t,x,T,pe);
+	t = Fq_mul(t,y,T,pe);
+	while(1)
+	{
+		x = PicNorm(J,d2,d1,WE0,2);
+		y = PicNorm(J,d1,d2,WE1,2);
+		if(x && y) break;
+		printf("PoincareEq: changing d1 and d2\n");
+		fnD = PicEq_fn(J,WD1,WD2,1);
+		d1 = gel(fnD,1); d2 = gel(fnD,2);
+	}
+	t = Fq_mul(t,x,T,pe);
+	t = Fq_mul(t,y,T,pe);
+
+	/*t = Fq_mul(t,PicNorm(J,e2,e1,WD0,2),T,pe);
 	t = Fq_mul(t,PicNorm(J,e1,e2,WD2,2),T,pe);
 	t = Fq_mul(t,PicNorm(J,d2,d1,WE0,2),T,pe);
-	t = Fq_mul(t,PicNorm(J,d1,d2,WE1,2),T,pe);
+	t = Fq_mul(t,PicNorm(J,d1,d2,WE1,2),T,pe);*/
 	return gerepileupto(av,t);
 }
 
@@ -6036,7 +6061,6 @@ PoincareLAdd(GEN J, GEN MN0, GEN WD1, GEN WD2, GEN WE, GEN t1, GEN t2)
 	printf("Final\n");
 	t = Fq_mul(t,uvm0E,T,pe);
 	t = Fq_mul(t,vm0uE0,T,pe);
-	printf("End\n");
 	return gerepilecopy(av,mkvec2(WD4,t));
 }
 
