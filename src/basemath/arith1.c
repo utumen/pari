@@ -736,16 +736,14 @@ quarticsymbol_log(GEN z1, GEN z2)
 {
   pari_sp av = avma;
   GEN tmp;
-  long s = 0;
+  long s = 0, ct;
   if (gequal1(gnorm(z2))) return s;
   z1 = gsub(z1, gmul(ground(gdiv(z1, z2)), z2));
-  z2 = toprimaryq(z2);
+  z2 = toprimaryq(z2); ct = 0;
   while (Mod2(real_i(z1)) == Mod2(imag_i(z1)))
-  {
-    z1 = gdiv(z1, mkcomplex(gen_1, gen_1));
-    tmp = subii(real_i(z2), addsi(1, mulii(imag_i(z2), addsi(1, imag_i(z2)))));
-    s += itos(gmul2n(tmp, -2));
-  }
+  { ct++; z1 = gdiv(z1, mkcomplex(gen_1, gen_1)); }
+  tmp = subii(real_i(z2), addsi(1, mulii(imag_i(z2), addsi(1, imag_i(z2)))));
+  s = ct*itos(gmul2n(tmp, -2));
   if (gequal1(gnorm(z1)))
   {
     tmp = addii(real_i(z1), mulii(imag_i(z1), subsi(1, imag_i(z1))));
@@ -753,7 +751,7 @@ quarticsymbol_log(GEN z1, GEN z2)
   }
   else
   {
-    long ct = 0;
+    ct = 0;
     while (!isprimaryq(z1))
     { ct++; z1 = mkcomplex(imag_i(z1), negi(real_i(z1))); }
     if (ct) s += ct*itos(gmul2n(subis(gnorm(z2), 1), -2));
