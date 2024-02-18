@@ -1,4 +1,4 @@
-Function: cubicsymvol
+Function: cubicsymbol
 Section: number_theoretical
 C-Name: cubicsymbol
 Prototype: GG
@@ -8,3 +8,16 @@ Doc: Cubic residue symbol for Eisenstein integers, where \kbd{y} must
  be coprime to $3$. One should use \kbd{w=quadgen(-3)} before use.
  Note that the result is either 0 or a power of $\zeta_3=w-1$, so
  $1$, $w-1$, or $-w$.
+ \bprog
+ ? w = quadgen(-3);
+ ? bnf = bnfinit(x^2-x+1);
+ ? getpi(p)=[1,w]*bnfisprincipal(bnf,idealprimedec(bnf,p)[1])[2];
+ ? forprime(p=7,50,if(p%3==1,print(p,": ",cubicsymbol(2,getpi(p)))));
+  7: -w
+ 13: -1 + w
+ 19: -1 + w
+ 31: 1
+ 37: -w
+ 43: 1
+ @eprog
+ $2$ is a cubic residue modulo $31$ and $43$, and not for the others.

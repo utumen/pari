@@ -1,0 +1,30 @@
+7: -w, 1, 1, -w
+13: -1 + w, -w, -1 + w, 1
+19: -1 + w, 1, -w, -1 + w
+31: 1, -1 + w, 1, -w
+37: -w, 1, -w, -1 + w
+43: 1, -1 + w, -w, -1 + w
+61: -w, -1 + w, -1 + w, 1
+67: -w, -w, -w, -1 + w
+73: -w, 1, 1, -w
+79: -1 + w, 1, 1, -w
+97: -1 + w, 1, 1, -w
+0
+13: 1, I, -I, I
+17: -I, -1, 1, -1
+29: I, I, -I, I
+37: -1, -1, I, -I
+41: I, 1, -1, 1
+53: -I, -I, I, -I
+61: -1, -1, -I, I
+73: -1, 1, -1, 1
+89: I, 1, -1, 1
+97: -1, -1, 1, -1
+0
+  ***   at top-level: cubicsymbol(2,2-w)
+  ***                 ^------------------
+  *** cubicsymbol: denominator not coprime to 3 in cubicsymbol.
+  ***   at top-level: quarticsymbol(3,1+I)
+  ***                 ^--------------------
+  *** quarticsymbol: denominator not coprime to 2 in quarticsymbol.
+Total time spent: 5

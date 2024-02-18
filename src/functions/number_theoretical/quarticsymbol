@@ -1,4 +1,4 @@
-Function: quarticsymvol
+Function: quarticsymbol
 Section: number_theoretical
 C-Name: quarticsymbol
 Prototype: GG

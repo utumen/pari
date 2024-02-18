@@ -1,0 +1,17 @@
+w=quadgen(-3);
+bnf3=bnfinit(x^2-x+1);
+getpi3(p)=[1,w]*bnfisprincipal(bnf3,idealprimedec(bnf3,p)[1])[2];
+forprime(p=7,100,if(p%3==1,r=getpi3(p);print(p,": ",cubicsymbol(2,r),", ",cubicsymbol(conj(r),r),", ",cubicsymbol(2-w,r),", ",cubicsymbol(2-w,2*r))));
+
+cubicsymbol(-1+5*w,1+2*w)
+
+bnf4=bnfinit(x^2+1);
+getpi4(p)=[1,I]*bnfisprincipal(bnf4,idealprimedec(bnf4,p)[1])[2];
+forprime(p=7,100,if(p%4==1,r=getpi4(p);print(p,": ",quarticsymbol(3,r),", ",quarticsymbol(conj(r),r),", ",quarticsymbol(I,r),", ",quarticsymbol(I,3*r))));
+
+quarticsymbol(-1+3*I,1+2*I)
+
+/* errors */
+
+cubicsymbol(2,2-w);
+quarticsymbol(3,1+I);
