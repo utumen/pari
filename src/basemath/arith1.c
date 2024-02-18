@@ -702,6 +702,204 @@ hilbert(GEN x, GEN y, GEN p)
   return gc_long(av, hilbertii(x,y,p));
 }
 
+/* Quartic symbol implementation by A. Robatino. */
+
+static int
+isgauss(GEN z)
+{
+  switch (typ(z))
+  {
+    case t_INT: return 1;
+    case t_COMPLEX:
+      return typ(real_i(z)) == t_INT && typ(imag_i(z)) == t_INT;
+    default: return 0;
+  }
+}
+
+static int
+isprimaryq(GEN z)
+{
+  GEN r = real_i(z), i = imag_i(z);
+  long d4 = Mod4(r) - Mod4(i);
+  return Mod2(i) == 0 && (d4 == 1 || d4 == -3);
+}
+
+static GEN
+toprimaryq(GEN z)
+{
+  while(!isprimaryq(z)) z = mkcomplex(negi(imag_i(z)), real_i(z));
+  return z;
+}
+
+static long
+quarticsymbol_log(GEN z1, GEN z2)
+{
+  pari_sp av = avma;
+  GEN tmp;
+  long s = 0;
+  if (gequal1(gnorm(z2))) return s;
+  z1 = gsub(z1, gmul(ground(gdiv(z1, z2)), z2));
+  z2 = toprimaryq(z2);
+  while (Mod2(real_i(z1)) == Mod2(imag_i(z1)))
+  {
+    z1 = gdiv(z1, mkcomplex(gen_1, gen_1));
+    tmp = subii(real_i(z2), addsi(1, mulii(imag_i(z2), addsi(1, imag_i(z2)))));
+    s += itos(gmul2n(tmp, -2));
+  }
+  if (gequal1(gnorm(z1)))
+  {
+    tmp = addii(real_i(z1), mulii(imag_i(z1), subsi(1, imag_i(z1))));
+    s += itos(gmul2n(mulii(subsi(1, tmp), subis(gnorm(z2), 1)), -2));
+  }
+  else
+  {
+    long ct = 0;
+    while (!isprimaryq(z1))
+    { ct++; z1 = mkcomplex(imag_i(z1), negi(real_i(z1))); }
+    if (ct) s += ct*itos(gmul2n(subis(gnorm(z2), 1), -2));
+    tmp = gmul2n(mulii(subis(real_i(z1), 1), subis(real_i(z2), 1)), -1);
+    s += itos(tmp) + quarticsymbol_log(z2, z1);
+  }
+  set_avma(av); return s;
+}
+
+GEN
+quarticsymbol(GEN z1, GEN z2)
+{
+  long s;
+  if (!isgauss(z1) || !isgauss(z2))
+    pari_err_TYPE2("quarticsymbol", z1, z2);
+  if (Mod2(gnorm(z2)) == 0)
+    pari_err(e_MISC, "denominator not coprime to 2 in quarticsymbol");
+  if (!gequal1(ggcd(z1, z2))) return gen_0;
+  s = quarticsymbol_log(z1, z2);
+  return gpowgs(gen_I(), s);
+}
+
+/* Cubic symbol implementation. */
+
+static int
+iseisen(GEN z)
+{
+  switch (typ(z))
+  {
+    case t_INT: return 1;
+    case t_QUAD:
+      if (!gequal(poldisc0(gel(z, 1), -1), stoi(-3))) return(0);
+      return typ(real_i(z)) == t_INT && typ(imag_i(z)) == t_INT;
+    default: return 0;
+  }
+}
+
+static GEN
+norc(GEN z)
+{
+  GEN r = real_i(z), i = imag_i(z);
+  return addii(addii(sqri(r), sqri(i)), mulii(r, i));
+}
+
+static int
+isprimaryc(GEN z)
+{ return smodis(imag_i(z), 3) == 0 && smodis(real_i(z), 3) == 1; }
+
+static long
+quadvar(GEN z) { return gvar(gel(z, 1)); }
+
+static GEN
+toprimaryc(GEN z)
+{
+  GEN w = quadgen0(stoi(-3), quadvar(z));
+  long i, j;
+  if (gequal0(z)) return mkvec2(gen_0, mkvecsmall2(0, 0));
+  j = Z_pval(norc(z), stoi(3));
+  z = gdiv(z, gpowgs(gsubsg(2, w), j));
+  i = 0;
+  while(!isprimaryc(z)) { i++; z = gdiv(z, gsubsg(1, w)); }
+  return mkvec2(z, mkvecsmall2(i, j));
+}
+
+static GEN
+getmnc(GEN z)
+{
+  GEN a = real_i(z), b = imag_i(z);
+  return gdiv(mkvec2(subis(addii(a, b), 1), b), stoi(3));
+}
+
+static GEN
+myrnd(GEN z)
+{
+  if (typ(z) == t_INT) return z;
+  return mkquad(gel(z, 1), ground(gel(z, 2)), ground(gel(z, 3)));
+}
+
+static GEN
+gtoquad(GEN z1, GEN z2)
+{
+  GEN polva;
+  long tz1 = typ(z1), tz2 = typ(z2), va;
+  if (tz1 == t_QUAD)
+  {
+    va = quadvar(z1); polva = gel(z1, 1);
+    if (tz2 == t_QUAD)
+    {
+      if (quadvar(z2) != va || !gequal(gel(z2, 1), polva))
+        pari_err(e_MISC, "different variables in cubicsymbol");
+    }
+    else
+    {
+      if (tz2 != t_INT) pari_err_TYPE("cubicsymbol", z2);
+      z2 = mkquad(polva, z2, gen_0);
+    }
+  }
+  else
+  {
+    if (tz1 != t_INT) pari_err_TYPE("cubicsymbol", z1);
+    if (tz2 == t_QUAD)
+    {
+      va = quadvar(z2); polva = gel(z2, 1);
+      z1 = mkquad(polva, z1, gen_0);
+    }
+    else
+    {
+      GEN X;
+      if (tz2 != t_INT) pari_err_TYPE("cubicsymbol", z2);
+      va = fetch_user_var("w"); X = pol_x(va);
+      polva = gaddgs(gmul(X, gsubgs(X, 1)), 1);
+      z1 = mkquad(polva, z1, gen_0); z2 = mkquad(polva, z2, gen_0);
+    }
+  }
+  return mkvec2(z1, z2);
+}
+
+GEN
+cubicsymbol(GEN z1, GEN z2)
+{
+  pari_sp av = avma;
+  GEN tmp1, tmp2, vp1, vp2, mn, m, n, z12;
+  long s;
+  z12 = gtoquad(z1, z2); z1 = gel(z12, 1); z2 = gel(z12, 2);
+  if (!iseisen(z1) || !iseisen(z2)) pari_err_TYPE2("cubicsymbol", z1, z2);
+  if (gequal1(norc(z2))) return gen_1;
+  if (gequal0(z1)) return gen_0;
+  tmp1 = toprimaryc(z1); tmp2 = toprimaryc(z2);
+  z1 = gel(tmp1, 1); vp1 = gel(tmp1, 2);
+  z2 = gel(tmp2, 1); vp2 = gel(tmp2, 2);
+  if(vp2[2] > 0)
+    pari_err(e_MISC, "denominator not coprime to 3 in cubicsymbol");
+  mn = getmnc(z2); m = gel(mn, 1); n = gel(mn, 2);
+  s = smodis(subii(mulsi(vp1[2], m), mulsi(vp1[1], addii(m, n))), 3);
+  while(!gequal0(z1))
+  {
+    if(cmpii(norc(z1), norc(z2)) < 0) { tmp1 = z2; z2 = z1; z1 = tmp1; }
+    tmp1 = toprimaryc(gsub(z1, gmul(z2, myrnd(gdiv(z1, z2)))));
+    z1 = gel(tmp1, 1); vp1 = gel(tmp1, 2);
+    mn = getmnc(z2); m = gel(mn, 1); n = gel(mn, 2);
+    s += smodis(subii(mulsi(vp1[2], m), mulsi(vp1[1], addii(m, n))), 3);
+  }
+  if (!gequal1(norc(z2))) { set_avma(av); return gen_0; }
+  return gerepileupto(av, gpowgs(gsubgs(quadgen0(stoi(-3), quadvar(z2)), 1), s));
+}
+
 /*******************************************************************/
 /*                       SQUARE ROOT MODULO p                      */
 /*******************************************************************/

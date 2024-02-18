@@ -1,0 +1,10 @@
+Function: cubicsymvol
+Section: number_theoretical
+C-Name: cubicsymbol
+Prototype: GG
+Help: cubicsymbol(x,y): Cubic residue symbol for Eisenstein integers,
+ where y must be coprime to 3. One should use w=quadgen(-3) before use.
+Doc: Cubic residue symbol for Eisenstein integers, where \kbd{y} must
+ be coprime to $3$. One should use \kbd{w=quadgen(-3)} before use.
+ Note that the result is either 0 or a power of $\zeta_3=w-1$, so
+ $1$, $w-1$, or $-w$.

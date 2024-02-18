@@ -1,0 +1,8 @@
+Function: quarticsymvol
+Section: number_theoretical
+C-Name: quarticsymbol
+Prototype: GG
+Help: quarticsymbol(x,y): Quartic residue symbol for Gaussian integers,
+ where y must be coprime to 2.
+Doc: Quartic residue symbol for Gaussian integers, where \kbd{y} must
+ be coprime to $2$. The result is $0$, $\pm 1$, or $\pm i$.
