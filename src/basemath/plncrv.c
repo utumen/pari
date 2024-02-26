@@ -160,6 +160,9 @@ CrvZeta_loc(GEN f, GEN BadU, GEN T, ulong p, GEN u1, GEN s, ulong r, ulong l)
   return gc_ulong(av,n);
 }
 
+#define MAXREDABS 8
+#define MAXRED 42
+
 /* Geometry in Z^2 with t_VECSMALLs */
 
 GEN
@@ -226,6 +229,125 @@ ConvexHullEqn(GEN Pts)
 	return gerepileupto(av,H);
 }
 
+/* Algebraic extensions */
+
+GEN
+ExtApply(GEN X, long a, GEN aB)
+{ /* X = Mod(F(a),A(a)) -> F(aB) */
+	pari_sp av = avma;
+	X = lift0(X,a);
+	X = gsubst(X,a,aB);
+	return gerepileupto(av,X);
+}
+
+/* K ground field coded by vector [p,data] where
+ * p = characteristic
+ * data = nfinit() if K number field
+ * data = a t_FFELT if K=Fq
+ * data = 0 if K = Q or Fp
+ * TODO support other fields? */
+
+/* f(x) in L[x], L = K(a)/A(a)
+     factors as prod f_i^e_i, f_i(x) irred in L[x]
+		 ignore multiplicities e_i
+     -> M_i = L[x]/f_i(x) ~ K[b]/B_i(b),
+     r_i = x in M_i = root of f(x)
+     returns vector_i of
+     [B_i(a), r_i, a in M_i] */
+
+GEN
+AlgFactor_Q(GEN A, long a, GEN f)
+{
+	pari_sp av = avma;
+	GEN fa,eq,B,aB,k,r,red,res;
+	ulong n,i,d;
+	if(A)
+  	fa = nffactor(A,f);
+	else
+		fa = factor(f);
+  fa = gel(fa,1);
+  n = lg(fa);
+	res = cgetg(n,t_VEC);
+	/* TODO case A=NULL */
+	for(i=1;i<n;i++)
+	{
+		if(A)
+		{	
+			eq = rnfequation2(A,gel(fa,i));
+			B = gel(eq,1);
+			aB = gel(eq,2);
+			k = gel(eq,3);
+			setvarn(B,a);
+			setvarn(gel(aB,2),a); gel(aB,1) = B;
+		}
+		else
+			B = gel(fa,i);
+		setvarn(B,a);
+		d = poldegree(B,a);
+		if(d<=MAXRED)
+		{
+			if(d<=MAXREDABS)
+			{
+				red = polredabs0(B,nf_ORIG|nf_PARTIALFACT);
+			}
+			else
+				red = polredbest(B,1);
+			B = gel(red,1);
+			r = gel(red,2);
+			aB = gsubst(gel(aB,2),a,r);
+		}
+		else
+		{
+			printf("Skipping polred over Q: degree %ld\n",d);
+			r = gmodulo(pol_x(a),B);
+		}
+		if(A)
+			r = gsub(r,gmul(k,aB));
+		else
+			aB = gen_0;
+		gel(res,i) = mkvec3(B,r,aB);
+	}
+	return gerepilecopy(av,res);
+}
+
+GEN
+AlgFactor_K(GEN K, GEN A, long a, GEN f)
+{
+	return NULL;
+}
+
+GEN
+AlgFactor_Fp(GEN p, GEN A, long a, GEN f)
+{
+  return NULL;
+}
+
+GEN
+AlgFactor_Fq(GEN Fqelt, GEN A, long a, GEN f)
+{
+  return NULL;
+}
+
+GEN AlgFactor(GEN K, GEN A, long a, GEN f)
+{ // TODO deg 1 case
+	GEN p,Kdata;
+	p = gel(K,1); /* characteristic */
+	Kdata = gel(K,2);
+	if(gequal0(p))
+	{ /* Char 0 */
+		if(gequal0(Kdata))
+			return AlgFactor_Q(A,a,f);
+		else
+			return AlgFactor_K(Kdata,A,a,f);
+	}
+	else
+	{ /* Char p */
+		if(gequal0(Kdata))
+			return AlgFactor_Fp(p,A,a,f);
+		else
+			return AlgFactor_Fq(Kdata,A,a,f);
+	}
+}
 
 /* Puiseux */
 
@@ -265,3 +387,101 @@ RgXX_NewtonPolygon(GEN f)
 	setlg(P,nP);
 	return gerepilecopy(av,P);
 }
+
+GEN
+Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
+{ /* Branches above x=0 in K[a]/A(a) (=K if A=NULL). If flag, only y=0. */
+	pari_sp av = avma;
+	GEN vars,P,branches,L,g,extg,ext,B,b,aB,c,d,x1,y1,fB,rec,X,X1,P1,Q1,aB1,xt,yt;
+	long x,y,p,q,r,u,v;
+	ulong dy,nP,iP,nB,ng,ig,nrec,ir,charact;
+	long i0,j0,m,k;
+	charact = itou(gel(K,1));
+	vars = variables_vecsmall(f);
+	x = vars[1]; y = vars[2]; /* f = sum a_i,j y^i x^j */
+	dy = poldegree(f,y);
+	if(A) a = varn(A);
+	P = RgXX_NewtonPolygon(f);
+	nP = lg(P);
+	branches = cgetg(dy+1,t_VEC);
+	nB = 1;
+	for(iP=1;iP<nP;iP++) /* Loop over Newton polygon */
+	{
+		L = gel(P,iP);
+		p = L[1]; q = L[2]; r = L[3];
+		if(flag && p*q<=0) continue; /* Ignore roots of nonpositive valuation */
+		cbezout(p,q,&u,&v); /* pu+qv=1 */
+		i0 = p ? Fl_div(r,p,q) : 0; /* Smallest i>=0 on pi+qj=r */
+		j0 = (r-p*i0)/q;
+		m = (dy-i0)/q; /* pi+qj=r, i,j>=0 <-> 0<=k<=m */
+		/* f(b^-u*t^q,b^v*t^p) = t^r sum_{pi+qj=r} a_{i,j} b^k + HOT */
+		g = cgetg(m+1,t_VEC);
+		for(k=0;k<=m;k++)
+			gel(g,k) = polcoef(polcoef(f,j0-p*k,x),i0+k*q,y);
+		g = polrecip(gtopoly(g,x)); /* Drop extreme 0 coefs */
+		if(charact && q>1) /* Puiseux fail? */
+		{
+			if(poldegree(g,x)==1 && q%charact==0)
+				return gc_const(av,gen_0); /* TODO */
+		}
+		extg = AlgFactor(K,A,a,g);
+		ng = lg(extg);
+		for(ig=1;ig<ng;ig++)
+		{
+			ext = gel(extg,ig);
+			B = gel(ext,1); b = gel(ext,2); aB = gel(ext,3);
+			/* New model: K[t]/B(t), b root of irred factor of g, aB = img of a in this new model */
+			fB = f;
+			if(A) fB = ExtApply(f,a,aB); /* Push f to new model */
+			c = gpowgs(b,-u); /* TODO have Mod? */
+			d = gpowgs(b,v);
+			/* Change x=c*x^q, y=d*x^p*(1+y) */
+			x1 = RgX_Rg_mul(pol_xn(q,1),c); /* c*x^q */
+			y1 = deg1pol(gen_1,gen_1,t);
+			y1 = RgX_Rg_mul(y1,d);
+			y1 = RgX_Rg_mul(pol_xn(p,x),y1); /* d*(1+y)*x^p */
+			fB = gsubstvec(fB,vars,mkvec2(x1,y1));
+			fB = RgX_shift_shallow(fB,-r); /* Divide by x^r */
+			if(poldegree(fB,x)==0)
+				fB = scalarpol(pol_x(y),x); /* y*x^0 */
+			if(gequal0(polcoef(polcoef(fB,0,x),1,y)))
+			{ /* Still singular -> recurse */
+				rec = Branches0(fB,t,K,B,a,1);
+				if(gequal0(rec))
+					return gc_const(av,gen_0); /* TODO */
+				nrec = lg(rec);
+				for(ir=1;ir<nrec;ir++)
+				{
+					X = gel(rec,ir); /* [Branch,e,B of model, a in this model] */
+					/* Update ramif index */
+					gel(X,2) = mulis(gel(X,2),q);
+					/* Change model */
+					aB1 = gel(X,4);
+					c = ExtApply(c,a,aB1);
+					d = ExtApply(d,a,aB1);
+					gel(X,4) = ExtApply(aB,a,aB1);
+					/* Change vars */
+					X1 = gel(X,1); /* [xt, yt, fB] */
+					P1 = gel(X1,1); Q1 = gel(X1,2);
+					Q1 = gadd(Q1,gen_1); /* 1+Q1 */
+					Q1 = gmul(Q1,d); /* d*(1+Q1) */
+					Q1 = gmul(Q1,gpowgs(P1,p)); /* d*P1^p*(1+Q1) */
+					P1 = gmul(c,gpowgs(P1,q)); /* c*P1^q */
+					gel(X1,1) = P1; gel(X1,2) = Q1;
+          gel(branches,nB++) = X;
+				}
+			}
+			else
+			{ /* Nonsingular -> finished */
+        fB = poleval(f,pol_x(t)); /* fB(t,y) */
+        xt = RgX_Rg_mul(pol_xn(q,t),c); /* c*t^q */
+        yt = deg1pol(gen_1,gen_1,t);
+        yt = RgX_Rg_mul(yt,RgX_Rg_mul(pol_xn(p,t),d)); /* d*t^p*(1+y) */
+        gel(branches,nB++) = mkvec4(mkvec3(xt,yt,fB),stoi(q),B,aB);
+      }
+		}
+	}
+	setlg(branches,nB);
+	return gerepilecopy(av,branches);
+}
+
