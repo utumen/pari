@@ -324,13 +324,143 @@ AlgFactor_Fp(GEN p, GEN A, long a, GEN f)
 }
 
 GEN
-AlgFactor_Fq(GEN Fqelt, GEN A, long a, GEN f)
-{
-  return NULL;
+FFT_to_FpXQX_i(GEN X)
+{ /* X(a) where a is a FF -> X('a) */
+	long t;
+	ulong n,i;
+	t = typ(X);
+	if(t==t_FFELT)
+		return FF_to_FpXQ_i(X);
+	if(t==t_INT)
+		return X;
+	if(t!=t_POL)
+		pari_err_IMPL("other types");
+	n = lg(X);
+	for(i=2;i<n;i++)
+		gel(X,i) = FFT_to_FpXQX_i(gel(X,i));
+	return X;
+}
+
+GEN
+AlgExt_Fq(GEN Fqelt, GEN B, GEN F, long t)
+{ /* Fq=Fp(a) where A(a)=0
+     L = Fq(b) where B(b,a)=0
+     F(x,a,b) in L[x] irreducible
+     -> M=L[x]/F(x)=Fq(c) where C(c)=0.
+     Return [C,x(c),b(c)]. */
+	pari_sp av = avma,av1,av2;
+	long a,b,X;
+	ulong i,nfa;
+	GEN p,A,T,at,Bt,bt,Ft,xt,faT,T1,xt1,bt1,res,ev;
+	p = FF_p(Fqelt); A = FF_mod(Fqelt);
+	a = varn(A); b = varn(B); X = varn(F);
+	T = init_Fq(p,degpol(A)*degpol(B)*degpol(F),t); /* M ~ Fp[t]/T(t) */
+	at = gel(FqX_roots(A,T,p),1); /* a(t) */
+	Bt = gcopy(B);
+	setvarn(Bt,X);
+	Bt = gsubst(FFT_to_FpXQX_i(Bt),a,at);
+	bt = gel(FqX_roots(Bt,T,p),1); /* b(t) */
+	Ft = gsubst(F,b,bt);
+	Ft = gsubst(FFT_to_FpXQX_i(Ft),a,at);
+	xt = gel(FqX_roots(Ft,T,p),1); /* x(t) */
+	setvarn(T,b);
+	setvarn(xt,b);
+	setvarn(bt,b);
+	faT = gel(FFX_factor(T,Fqelt),1);
+	nfa = lg(faT);
+	res = cgetg(4,t_VEC);
+	av1 = avma;
+	for(i=1;i<nfa;i++)
+	{
+		gel(res,1) = T1 = gcopy(gel(faT,i));
+		gel(res,2) = xt1 = gmodulo(xt,T1);
+		gel(res,3) = bt1 = gmodulo(bt,T1);
+		av2 = avma;
+		ev = gsubst(F,b,bt1);
+		ev = gsubst(ev,X,xt1);
+		if(gequal0(ev))
+		{
+			set_avma(av2);
+			return gerepileupto(av,res);
+		}
+		set_avma(av1);
+	}
+	pari_err_BUG("AlgExt_Fq");
+	return NULL;
+}
+
+GEN
+AlgFactor_Fq(GEN Fqelt, GEN B, long b, GEN F)
+{ /* K=Fq=Fp(a) where A(a)=0
+     L=Fq(b) where B(b,a)=0
+     F(x,a,b) in L[x]
+     Factor F=prod Fi^ei over L, and for each Fi,
+     let Mi=L[x]/Fi(x)=Fq(c) where C(c)=0.
+     Return vector_i of [C,x(c),b(c)] */
+  pari_sp av = avma;
+	GEN p,A,T,at,bt,M,ati,u,C,tab,tabj,Ft,fat,res;
+	long a,x,X;
+	ulong m,n,mn,i,j,k,nfa;
+	C = NULL;
+	p = FF_p_i(Fqelt);
+	A = FF_mod(Fqelt);
+	a = varn(A);
+	x = varn(F);
+	X = fetch_var_higher();
+	m = FF_f(Fqelt); /* [K:Fp] */
+	n = poldegree(B,b); /* [L:K] */
+	mn = m*n; /* [L:Fp] */
+	T = init_Fq(p,m*n,x); /* phi : L ~ Fp[t]/T(t) */
+	at = gel(FpXQX_roots(A,T,p),1); /* a(t) = phi(a) */
+	bt = gel(FpXQX_roots(gsubst(B,a,at),T,p),1); /* b(t) = phi(b) */
+	M = cgetg(m*n+1,t_MAT); /* Matrix of phi over Fp */
+	ati = pol_1(x); /* TODO perf */
+	for(i=0;i<m;i++)
+	{
+		u = ati; /* TODO perf */
+		for(j=0;j<n;j++)
+		{
+			C = gel(M,1+i+m*j) = cgetg(mn+1,t_COL);
+			for(k=0;k<mn;k++)
+				gel(C,k+1) = polcoef(u,k,x);
+			u = Fq_mul(u,bt,T,p);
+		}
+		ati = Fq_mul(ati,at,T,p);
+	}
+	/* Find phi^-1(t) */
+	gel(C,1) = pol_0(x); gel(C,2) = pol_1(x);
+	for(k=3;k<=mn;k++) gel(C,k) = gel(C,1);
+	C = FqM_FqC_gauss(M,C,T,p);
+	tab = cgetg(n+2,t_POL); /* t(a,b) = phi^-1(t) */
+	tab[1] = 0;
+	setvarn(tab,b);
+	for(j=0;j<n;j++)
+	{
+		tabj = gel(tab,j+2) = cgetg(m+2,t_POL);
+		tabj[1] = 0;
+		setvarn(tabj,a);
+		for(i=0;i<m;i++)
+			gel(tabj,i+2) = gel(C,1+i+m*j);
+	}
+	Ft = gcopy(F);
+	setvarn(Ft,X);
+	Ft = gsubst(Ft,a,at); Ft = gsubst(Ft,b,bt); /* F^phi(X) */
+	fat = gel(FpXQX_factor(Ft,T,p),1); /* Facto of F over Fp[t]/T(t) */
+	nfa = lg(fat);
+	res = cgetg(nfa,t_VEC);
+	for(i=1;i<nfa;i++)
+	{
+		/* Apply phi^-1 to transfer factor to L */
+		gel(fat,i) = gsubst(gel(fat,i),x,tab);
+		gel(res,i) = AlgExt_Fq(Fqelt,B,F,x);
+	}
+	delete_var();
+	return gerepilecopy(av,res);
 }
 
 GEN AlgFactor(GEN K, GEN A, long a, GEN f)
 { // TODO deg 1 case
+	// TODO A=NULL case
 	GEN p,Kdata;
 	p = gel(K,1); /* characteristic */
 	Kdata = gel(K,2);
