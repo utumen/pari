@@ -1429,3 +1429,789 @@ ellmoddegree(GEN E)
     b = maxss(s, b+e) + 16;
   }
 }
+
+/*******************************************************************/
+/*                            MONSKY                               */
+/*******************************************************************/
+
+GEN
+triples(long D)
+{
+  GEN L = mklist();
+  long B = itos(sqrtint(stoi((-D)/3))), a, b;
+  for (b = 0; b <= B/2; b++)
+  {
+    long q = b*b - (D >> 2), sq = itos(sqrtint(stoi(q)));
+    for (a = maxss(1, 2*b); a <= sq; a++)
+    {
+      if (q%a == 0)
+      {
+        long c = q/a;
+        if (cgcd(cgcd(a, b), c) == 1) listput0(L, mkvecsmall3(a, b, c), 0);
+      }
+    }
+  }
+  return gtovec(L);
+}
+
+static GEN
+mod8matrix(GEN triple)
+{
+  GEN M;
+  long l = triple[1]&7, m = triple[2]&7, n = triple[3]&7;
+  long swaplandn = (l&1) == 0, lt = swaplandn ? n : l;
+  long r = -1, test = 0, discr = l*n - m*m, tmp, p;
+  while(!test)
+  {
+    r++; tmp = (lt - discr*r*r)&7;
+    if (tmp == 0 || tmp == 1 || tmp == 4) test = 1;
+  }
+  p = itos(centerlift(ginv(gmodulss(lt, 8))));
+  p = ((itos(sqrtint(stoi(tmp))) - m*r)*p)&7;
+  if (swaplandn) { tmp = p; p = r; r = tmp; }
+  M = cgetg(3, t_MAT);
+  gel(M, 1) = cgetg(3, t_COL); gel(M, 2) = cgetg(3, t_COL);
+  gcoeff(M, 1, 1) = stoi(p&7);
+  gcoeff(M, 1, 2) = stoi((-(m*p + n*r))&7);
+  gcoeff(M, 2, 1) = stoi(r&7);
+  gcoeff(M, 2, 2) = stoi((l*p + m*r)&7);
+  return M;
+}
+
+static GEN
+liftmatrix(GEN Mm, long n)
+{
+  long LD = LOWDEFAULTPREC;
+  GEN g1 = matid(2), g2 = matid(2), M = gcopy(Mm), a, b, c, d, tmp, tmp2;
+  while (!gequal0(c = gcoeff(M, 2, 1)))
+  {
+    a = gcoeff(M, 1, 1);
+    if (gequal0(a) || gcmpgs(gabs(gdiv(c, a), LD), 1) < 0)
+    {
+      tmp = mkmat22(gen_0, gen_1, gen_m1, gen_0);
+      M = gmul(tmp, M); g1 = gmul(tmp, g1);
+    }
+    tmp = mkmat22(gen_1, gen_0, gneg(ground(gdiv(gcoeff(M, 2, 1), gcoeff(M, 1, 1)))), gen_1);
+    M = gmul(tmp, M); g1 = gmul(tmp, g1);
+  }
+  while (!gequal0(b = gcoeff(M, 1, 2)))
+  {
+    a = gcoeff(M, 1, 1);
+    if (gequal0(a) || gcmpgs(gabs(gdiv(b, a), LD), 1) < 0)
+    {
+      tmp = mkmat22(gen_0, gen_1, gen_m1, gen_0);
+      M = gmul(M, tmp); g2 = gmul(g2, tmp);
+    }
+    tmp = mkmat22(gen_1, gneg(ground(gdiv(gcoeff(M, 1, 2), gcoeff(M, 1, 1)))), gen_0, gen_1);
+    M = gmul(M, tmp); g2 = gmul(g2, tmp);    
+  }
+  tmp = mkmat22(gen_1, gen_0, gneg(ground(gdiv(gcoeff(M, 2, 1), gcoeff(M, 1, 1)))), gen_1);
+  M = gmul(tmp, M); g1 = gmul(tmp, g1);
+  a = gcoeff(M, 1, 1); d = gcoeff(M, 2, 2);
+  tmp2 = gmul(gsubgs(gmul(a, d), 1), gcdext0(d, stoi(-n)));
+  tmp = mkmat22(gsub(a, gel(tmp2, 1)), gneg(gel(tmp2, 2)), stoi(n), d);
+  return gmul(gmul(ginv(g1), tmp), ginv(g2));
+}
+
+static GEN
+fcubedandf1cubedandf2cubed(GEN z, long prec)
+{
+  GEN e = gpowgs(eta0(z, 1, prec), 3);
+  GEN f = gmul(gexp(gmul2n(gmul(negr(mppi(prec)), gen_I()), -3), prec), gpowgs(eta0(gdivgs(gaddgs(z, 1), 2), 1, prec), 3));
+  GEN f1 = gpowgs(eta0(gmul2n(z, -1), 1, prec), 3);
+  return mkvec3(gdiv(f, e), gdiv(f1, e), gmul(gsqrt(stoi(8), prec), gdiv(gsqr(e), gmul(f, f1))));
+}
+
+static GEN
+etatwed(GEN a, long prec)
+{
+  return gpowgs(eta0(a, 1, prec), 12);
+}
+
+static GEN
+getylow(GEN a, GEN b, long D)
+{
+  GEN z, f, f1, e, fsq, f1sq, esq;
+  long prec = nbits2prec(64);
+  z = gdiv(gadd(gneg(b), gmul(gen_I(), gsqrt(stoi(2*D), prec))), a);
+  f = etatwed(gmul2n(gaddgs(z, 1), -1), prec);
+  f1 = etatwed(gmul2n(z, -1), prec); e = etatwed(z, prec);
+  fsq = gsqr(f); f1sq = gsqr(f1); esq = gsqr(e);
+  return gdiv(gmul(gneg(gsqrt(gen_2, prec)), gadd(gmul2n(gmul(f1sq, gsqr(fsq)), -4), gmul2n(gpowgs(esq, 3), 8))), gmul(gmul(gmul(fsq, f1), e), gadd(f1sq, gmul2n(esq, 4))));
+}
+
+static GEN
+f1sixed(GEN z, long prec)
+{
+  GEN q0, q, y = gen_1, y2 = gen_1, qn = gen_1, ps = gen_1, tmp;
+  long sig = 1, fl = 1, l, n;
+  q0 = gexp(gdivgs(gmul(gmul(mppi(prec), gen_I()), z), 4), prec);
+  q = gpowgs(q0, 4); l =  -itos(bitprecision00(q, NULL));
+  for (n = 1; ; n++)
+  {
+    qn = gmul(qn, q); ps = gmul(ps, qn); sig = -sig;
+    tmp = gmulsg(2*n + 1, ps); y = sig > 0 ? gadd(y, tmp) : gsub(y, tmp);
+    if (fl)
+    {
+      tmp = gmulsg(2*n + 1, gsqr(ps));
+      y2 = sig > 0 ? gadd(y2, tmp) : gsub(y2, tmp);
+    }
+    if (fl && (2*gexpo(ps) - gexpo(y2) < l)) fl = 0;
+    if (gexpo(ps) - gexpo(y) < l)
+      return gdiv(gsqr(gdiv(y, y2)), q0);
+  }
+  return NULL; /* LCOV_EXCL_LINE */
+}
+
+static GEN
+twoisogeny(GEN b, GEN p)
+{
+  GEN x = gel(p, 1), y = gel(p, 2);
+  return mkvec2(gsqr(gdiv(y, x)), gmul(y, gsubsg(1, gdiv(b, gsqr(x)))));
+}
+
+static GEN
+goodform(GEN triple, long D)
+{
+  GEN tmp;
+  long l = triple[1], m = triple[2], n = triple[3];
+  long p, q, r, s, a, b, c, atmp, alpha;
+  tmp = liftmatrix(mod8matrix(triple), 8);
+  p = itos(gcoeff(tmp, 1, 1)); q = itos(gcoeff(tmp, 1, 2));
+  r = itos(gcoeff(tmp, 2, 1)); s = itos(gcoeff(tmp, 2, 2));
+  atmp = l*p*p + 2*m*p*r + n*r*r;
+  b = l*p*q + m*(p*s + q*r) + n*r*s;
+  c = l*q*q + 2*m*q*s + n*s*s;
+  alpha = 0;
+  while(cgcd((a = atmp + 16*alpha*(b + 4*alpha*c)), D) != 1) alpha++;
+  b += 8*alpha*c;
+  if((b&15) == 8) { b += 8*a; c += 64*a*a + 16*b; }
+  return mkvecsmall3(a, b, c);
+}
+
+static GEN
+rationalize(GEN p0, GEN n, long sq, long bitprec)
+{
+  GEN x, y, x0, tmp, E;
+  long B = bitprec, prec = nbits2prec(B);
+  if (lg(p0) == 2) return gen_0;
+  E = shifti(gen_1, maxss(itos(bitprecision00(p0, NULL)), B) >> 1);
+  x0 = real_i(gel(p0, 1));
+  if (gexpo(imag_i(gel(p0, 1))) > 34) return gen_0;
+  if (gexpo(x0) > B) return mkvec2(gen_0, gen_1);
+  if (gsigne(gmulsg(sq, x0)) < 0) return gen_0;
+  x = bestappr(sq == 0 ? x0 : gsqrt(gdivgs(x0, sq), prec), E);
+  if (lg(x) == 1) return gen_0;
+  if (sq) x = gmulsg(sq, gsqr(x));
+  if (issquare(denominator(x, NULL)))
+  {
+    tmp = gmul(x, gadd(gsqr(x), n));
+    if (issquareall(tmp, &y))
+      return mkvec2(x, gmulsg(gsigne(real_i(gel(p0, 2))), y));
+    else return gen_0;
+  }
+  else return gen_0;
+}
+
+static GEN
+rationalfull(GEN fun, long D, long N, GEN n, long sq, long prec)
+{
+  GEN p = gen_0, p3 = mkvec2(gen_0, gen_1), FAL;
+  long B = prec2nbits(prec);
+  while (gequal0(p) || gequal(p, p3))
+  {
+    FAL = closure_callgen1prec(fun, mkvecsmall2(D, N), nbits2prec(B));
+    if (lg(FAL) == 2 || B > 80000) return mkvec2(mkvec(gen_0), gen_0);
+    p = rationalize(FAL, n, sq, B); B <<= 1;
+  }
+  return gequal(p, p3) ? mkvec2(mkvec(gen_0), gen_0) : mkvec2(p, stoi(B >> 1));
+}
+
+static GEN
+myelladd(GEN e, GEN P1, GEN P2)
+{
+  GEN x1, y1, x2, y2;
+  if (lg(P1) == 2) return P2;
+  if (lg(P2) == 2) return P1;
+  x1 = gel(P1, 1); y1 = gel(P1, 2); x2 = gel(P2, 1); y2 = gel(P2, 2);
+  if (gexpo(gsub(P1, P2)) < -16)
+  {
+    GEN x3 = gadd(x1, x2);
+    GEN m = gdiv(gadd(gadd(gsqr(x2), gmul(x1, x3)), gel(e, 4)), gadd(y1, y2));
+    x3 = gsub(gsqr(m), x3);
+    return mkvec2(x3, gsub(gmul(m, gsub(x1, x3)), y1));
+  }
+  else return elladd(e, P1, P2);
+}
+
+static GEN
+myellsub(GEN e, GEN P1, GEN P2)
+{
+  GEN x1, y1, x2, y2;
+  if (lg(P1) == 2) return ellneg(e, P2);
+  if (lg(P2) == 2) return P1;
+  x1 = gel(P1, 1); y1 = gel(P1, 2); x2 = gel(P2, 1); y2 = gel(P2, 2);
+  if (gexpo(gsub(P1, mkvec2(x2, gneg(y2)))) < -16)
+  {
+    GEN x3 = gadd(x1, x2);
+    GEN m = gdiv(gadd(gadd(gsqr(x2), gmul(x1, x3)), gel(e, 4)), gsub(y1, y2));
+    x3 = gsub(gsqr(m), x3);
+    return mkvec2(x3, gsub(gmul(m, gsub(x1, x3)), y1));
+  }
+  else return ellsub(e, P1, P2);
+}
+
+static GEN
+divideout(GEN p0, GEN n, long prec)
+{
+  GEN e = ellinit(mkvec2(n, gen_0), NULL, prec);
+  GEN Q = gel(ellsaturation(e, mkvec(p0), 128, prec), 1);
+  GEN Q2 = myelladd(e, Q, mkvec2(gen_0, gen_0));
+  GEN H, M, T, r;
+  if (gcmp(Q_denom(gel(Q2, 1)), Q_denom(gel(Q, 1))) < 0) Q = Q2;
+  if (gsigne(gel(Q, 2)) < 0) Q = mkvec2(gel(Q, 1), gneg(gel(Q, 2)));
+  H = ellheight0(e, p0, NULL, prec);
+  r = sqrtint(ground(gdiv(H, ellheight0(e, Q, NULL, prec))));
+  M = ellmul(e, Q, r); T = myellsub(e, p0, M);
+  if (!gequal0(ellheight0(e, T, NULL, prec))) T = myelladd(e, p0, M);
+  if (!gequal0(ellheight0(e, T, NULL, prec)))
+    pari_err(e_MISC, "cannot find torsion point in divideout");
+  return mkvec3(r, Q, T);
+}
+
+static GEN
+ctoe1(GEN pt)
+{
+  GEN a = gel(pt, 1), b = gel(pt, 2);
+  GEN X = gdiv(gadd(gaddsg(1, gsqr(a)), gmul2n(b, 1)), gsqr(gsubgs(a, 1)));
+  GEN Y = gmul(gaddsg(1, a), gadd(gadd(gsubsg(1, a), gsqr(a)), b));
+  Y = gdiv(gmul2n(Y, 1), gpowgs(gsubgs(a, 1), 3));
+  return mkvec2(X, Y);
+}
+
+static GEN
+ctoe3(GEN pt)
+{
+  GEN a = gel(pt, 1), b = gel(pt, 2), a2 = gsqr(a), a4 = gsqr(a2);
+  return mkvec2(gdiv(gaddsg(1, a4), a2), gdiv(gmul(b, gsubgs(a4, 1)), gmul(a2, a)));
+}
+
+/***************** Mockheegner (Y^2 = X^3 - m^2 X) ************************/
+/*                    VERSION without 2-cover                             */
+/**************************************************************************/
+
+static GEN
+psubfmockheeg(GEN triple, long D, long prec)
+{
+  GEN y0, z0, z, yq, f1, x, y;
+  long a = triple[1], b = triple[2], c = triple[3], akeep, ep, em;
+  if ((a&1) == 0) { a = c; b = -b; }
+  b *= 1 - a*a;  y0 = getylow(stoi(a), stoi(b), D);
+  akeep = a; a = triple[1]; b = triple[2]; c = triple[3];
+  z0 = gdivgs(gaddsg(-b, gmul(gen_I(), gsqrt(stoi(2*D), prec))), a);
+  if (a&1) { z = gaddgs(z0, a*b); f1 = f1sixed(z, prec); }
+  else
+  { z = gadd(z0, sstoQ(b*c, 2)); f1 = gdivsg(8, f1sixed(gmul2n(z, 1), prec)); }
+  x = gdiv(f1, gsqrt(stoi(8), prec));
+  y = gsqrt(gmul2n(gaddgs(gpowgs(x, 4), 1), -1), prec);
+  yq = gdiv(y, y0);
+  ep = gexpo(gsubgs(yq, 1)); em = gexpo(gaddgs(yq, 1));
+  if (ep > em) y = gneg(y);
+  if (minss(ep, em) > -32) pari_warn(e_MISC, "result may be incorrect");
+  return mkvec3(x, y, stoi(akeep));
+}
+
+static GEN
+psubcorrect(GEN xya, GEN D)
+{
+  GEN x = gel(xya, 1), y = gel(xya, 2);
+  long a = itos(gel(xya, 3));
+  if (Mod4(D) == 1)
+  { long k = kross(2, a); x = gmulsg(k, x); y = gmulsg(k, y); }
+  else
+  { x = gmul(gmulsg(kross(2, a), gen_I()), x); y = gmulsg(kross(-2, a), y); }
+  return ctoe1(mkvec2(x, y));
+}
+
+static GEN
+doadd(GEN e, GEN s, GEN tmp, GEN triple, long D, long N)
+{
+  long a = triple[1], b = triple[2], c = triple[3], tmp2, alpha = 0, nrm;
+  if ((a&1) == 0) { tmp2 = a; a = c; c = tmp2; b = -b; }
+  while (cgcd((nrm = a + 4*alpha*(b + alpha*c)), N) != 1) alpha++;
+  if ((D&3) == 1) { if (kross(N, nrm) == 1) s = myelladd(e, s, tmp); }
+  else
+  {
+    s = kross(-N, nrm) == 1 ? myelladd(e, s, tmp) : myellsub(e, s, tmp);
+  }
+  return s;
+}
+
+static GEN
+negtriple(GEN tr) { return mkvecsmall3(tr[1], -tr[2], tr[3]); }
+
+GEN
+_monsky_heeg(GEN j, GEN trips, GEN D, GEN gprec)
+{
+  GEN triple = gel(trips, itos(j));
+  GEN tmp = psubfmockheeg(triple, itos(D), itos(gprec));
+  return gcopy(mkvec3(triple, psubcorrect(tmp, D), psubcorrect(gconj(tmp), D)));
+}
+
+static GEN
+mockheegner(long D, long N, GEN trips, long prec)
+{
+  parfor_t iter;
+  GEN s, e, sqN, p3;
+  long Nstar, N8, Ns8, D4/*, j*/;
+  if (D <= 0 || (D&1) == 0 || !issquarefree(stoi(D)) || N <= 0 || (2*D)%N)
+    pari_err(e_MISC, "incorrect D or N in mockheegner");
+  Nstar = 2*D/N; N8 = N&7; Ns8 = Nstar&7; D4 = D&3;
+  if (D4 == 1 && ((N8 != 5 && N8 != 6) || (Ns8 != 2 && Ns8 != 3)))
+    pari_err(e_MISC, "incorrect D or N mod 8 in mockheegner");
+  if (D4 == 3 && ((N8 != 6 && N8 != 7) || (Ns8 != 1 && Ns8 != 2)))
+    pari_err(e_MISC, "incorrect D or N mod 8 in mockheegner");
+  e = ellinit(mkvec2(gen_m1, gen_0), NULL, prec); s = mkvec(gen_0);
+  parfor_init(&iter, gen_1, stoi(lg(trips) - 1), strtoclosure("_monsky_heeg", 3, trips, stoi(D), stoi(prec)));
+  while ((p3 = parfor_next(&iter)))
+  {
+    GEN r = gel(p3, 2);
+    s = doadd(e, s, gel(r, 2), gel(r, 1), D, N);
+    if (gel(r, 1)[2]) s = doadd(e, s, gel(r, 3), negtriple(gel(r, 1)), D, N);
+  }
+  /*  for (j = 1; j < lg(trips); j++)
+  {
+    GEN triple = gel(trips, j), tmp = psubfmockheeg(triple, D, prec);
+    s = doadd(e, s, psubcorrect(tmp, stoi(D)), triple, D, N);
+    if (triple[2]) s = doadd(e, s, psubcorrect(gconj(tmp), stoi(D)), negtriple(triple), D, N); } */
+  sqN = gsqrt(stoi(N), prec);
+  if ((D&3) == 1)
+  {
+    s = elladd(e, s, s);
+    return gmulsg(N, mkvec2(gel(s, 1), gmul(sqN, gel(s, 2))));
+  }
+  else
+    return gmulsg(-N, mkvec2(gel(s, 1), gmul(gmul(gen_I(), sqN), gel(s, 2))));
+}
+
+GEN
+automockheegner(long D, long N, long prec)
+{
+  pari_sp ltop = avma;
+  GEN p = gen_0, trips, gD = stoi(D), R, M;
+  long sq, bprec = prec2nbits(prec);
+  if (gequal0(gisprime(gD, 0))) sq = 1;
+  else
+  { if ((D&3) == 1) sq = 1; else sq = (D&7) == 3 ? -2 : -D; }
+  trips = triples(-8*D);
+  while (gequal0(p))
+  {
+    prec = nbits2prec(bprec);
+    M = mockheegner(D, N, trips, prec);
+    p = rationalize(M, stoi(-N*N), sq, bprec);
+    if (gequal0(p)) bprec <<= 1;
+  }
+  R = gequal(p, mkvec2(gen_0, gen_1)) ? mkvec(gen_0) : divideout(p, stoi(-N*N), prec);
+  return gerepilecopy(ltop, R);
+}
+
+/************************* First construction ****************************/
+
+static GEN
+psubf1(GEN e, long a, long b, long D, long prec)
+{
+  GEN f, f1, f2, t, v, w, tmp, c = gsqrt(stoi(8), prec);
+  GEN z = gsubgs(gmulsg(D, gen_I()), b);
+  tmp = fcubedandf1cubedandf2cubed(gdivgs(z, a), prec);
+  f = gel(tmp, 1); f1 = gel(tmp, 2); f2 = gel(tmp, 3);
+  w = gdiv(f, gsqrt(c, prec)); t = gsqr(w);
+  v = gdiv(gmul(t, gsub(gpowgs(f1, 4), gpowgs(f2, 4))), gmul(c, gaddsg(2, gmul2n(gsqr(t), 2))));
+  w = gmul(quarticsymbol(gen_2, ggcd(stoi(a), z)), w);
+  tmp = mkvec2(t, gmul(gmul2n(c, -1), gmul(v, w)));
+  return myelladd(e, tmp, mkvec2(stoi(kross(2, D)), gen_0));
+}
+
+GEN
+_monsky_first(GEN j, GEN trips, GEN e, GEN Dnnprec)
+{
+  pari_sp av = avma;
+  GEN tr = gel(trips, itos(j)), ab, tmp2, P1, P2;
+  long D = Dnnprec[1], nn = Dnnprec[2], prec = Dnnprec[3], cond, a, b;
+  P1 = mkvec(gen_0); P2 = mkvec(gen_0);
+  cond = (tr[2] > 0 && tr[1] != tr[3] && tr[1] != 2*tr[2]);
+  ab = goodform(tr, D); a = ab[1]; b = ab[2];
+  tmp2 = quarticsymbol(stoi(nn), ggcd(stoi(a), gsubgs(gmulsg(D, gen_I()), b)));
+  if (gequal1(gsqr(tmp2)))
+  { P1 = psubf1(e, a, b, D, prec); gel(P1, 2) = gmul(tmp2, gel(P1, 2)); }
+  if (cond && lg(P1) > 2) P2 = gconj(P1);
+  if (cond) P1 = myelladd(e, P1, P2);
+  return gerepilecopy(av, P1);
+}
+  
+GEN
+firstconst(long D, long N, long prec)
+{
+  parfor_t iter;
+  GEN s, tmp, trips, e, x, y, p5, r;
+  long j0, nn, N16 = N&15, D4 = D&3;
+  if (D <= 0 || ((D&1) == 0) || N <= 0)
+    pari_err(e_MISC, "incorrect D or N in firstconst");
+  if (D4 == 1 && N16 != 5 && N16 != 11)
+    pari_err(e_MISC, "incorrect D or N mod 16 in firstconst");
+  if (D4 == 3 && N16 != 3 && N16 != 13)
+    pari_err(e_MISC, "incorrect D or N mod 16 in firstconst");
+  tmp = gel(Z_factor(stoi(N)), 1);
+  for (j0 = 1; j0 < lg(tmp); j0++)
+  { if (D%itos(gel(tmp, j0))) pari_err(e_MISC, "N must divide a power of D"); }
+  trips = triples(-4*D*D);
+  e = ellinit(mkvec2(gen_m1, gen_0), NULL, prec);
+  nn = (N&3) == 1 ? N : 4*N;
+  s = mkvec(gen_0);
+  parfor_init(&iter, gen_1, stoi(lg(trips) - 1), strtoclosure("_monsky_first", 3, trips, e, mkvecsmall3(D, nn, prec)));
+  while((p5 = parfor_next(&iter)))
+  { r = gel(p5, 2); if (lg(r) > 2) s = myelladd(e, s, r); }
+  if (lg(s) == 2 || gexpo(s) > 8000) return mkvec(gen_0);
+  if (D4 == 1) nn *= 4; tmp = gsqrt(stoi(nn), prec);
+  x = gmul(tmp, gel(s, 1)); y = gmul(gdivsg(nn, gsqrt(tmp, prec)), gel(s, 2));
+  if ((N&3) == 3 && D4 == 1) { x = gmul2n(x, -2); y = gmul2n(y, -3); }
+  return mkvec2(x, y);
+}
+
+GEN
+_w_firstconst(GEN DN, long prec)
+{
+  pari_sp av = avma;
+  return gerepilecopy(av, firstconst(DN[1], DN[2], prec)); }
+
+GEN
+autofirstconst(long D, long N, long prec)
+{
+  GEN p, pb;
+  long nn, n2, signN, sq, bprec, D4 = D&3, N4 = N&3, N16 = N&15;
+  nn = N4 == 1 ? N : 4*N;
+  n2 = D4 == 3 ? nn : (N4 == 1 ? 4*nn : N);
+  if (!gequal0(gisprime(stoi(D), 0)))
+    sq = D4 == 1 ? -1 : -2;
+  else sq = 1;
+  pb = rationalfull(strtofunction("_w_firstconst"), D, N, stoi(-n2), sq, prec);
+  p = gel(pb, 1); bprec = itos(gel(pb, 2));
+  if (lg(p) < 3) return p;
+  signN = (N16 == 3 || N16 == 5) ? 1 : -1;
+  if (signN == 1)
+  {
+    p = twoisogeny(stoi(-4*N), p);
+    gel(p, 1) = gmul2n(gel(p, 1), -2); gel(p, 2) = gmul2n(gel(p, 2), -3);
+  }
+  return divideout(p, stoi(signN*N), bprec);
+}
+
+/************************* Second construction ****************************/
+
+static GEN
+psubf2(GEN e, long a, long b, long D, long prec)
+{
+  GEN f, f1, f2, t, u, v, tmp, c = gsqrt(stoi(8), prec);
+  GEN z = gsubgs(gmulsg(D, gen_I()), b);
+  tmp = fcubedandf1cubedandf2cubed(gdivgs(z, a), prec);
+  f = gsqr(gel(tmp, 1)); f1 = gsqr(gel(tmp, 2)); f2 = gsqr(gel(tmp, 3));
+  t = gdiv(f, c); u = gsqr(f1); v = gcopy(u);
+  tmp = gsqr(f2); u = gadd(u, tmp); v = gsub(v, tmp);
+  tmp = gmul2n(f, -3); u = gmul(u, tmp); v = gmul(v, tmp);
+  tmp = gmul2n(gsqr(t), 2);
+  u = gdiv(u, gsubgs(tmp, 2)); v = gdiv(v, gaddgs(tmp, 2));
+  tmp = gsubgs(t, 1);
+  tmp = mkvec2(gdiv(gaddgs(t, 1), tmp), gdiv(gmul(c, gmul(u, v)), gsqr(tmp)));
+  if (kross(2, D) != 1) tmp = myelladd(e, tmp, mkvec2(gen_0, gen_0));
+  return tmp;
+}
+
+GEN
+_monsky_second(GEN j, GEN trips, GEN e, GEN Dnnprec)
+{
+  pari_sp av = avma;
+  GEN tr = gel(trips, itos(j)), ab, tmp2, P1, P2;
+  long D = Dnnprec[1], nn = Dnnprec[2], prec = Dnnprec[3], cond, a, b;
+  P1 = mkvec(gen_0); P2 = mkvec(gen_0);
+  cond = (tr[2] > 0 && tr[1] != tr[3] && tr[1] != 2*tr[2]);
+  ab = goodform(tr, D); a = ab[1]; b = ab[2];
+  tmp2 = quarticsymbol(stoi(nn), ggcd(stoi(a), gsubgs(gmulsg(D, gen_I()), b)));
+  if (gequal1(gsqr(tmp2)))
+  { P1 = psubf2(e, a, b, D, prec); gel(P1, 2) = gmul(tmp2, gel(P1, 2)); }
+  if (cond && lg(P1) > 2) P2 = gconj(P1);
+  if (cond) P1 = myelladd(e, P1, P2);
+  return gerepilecopy(av, P1);
+}
+  
+GEN
+secondconst(long D, long N, long prec)
+{
+  parfor_t iter;
+  GEN s, tmp, trips, e, x, y, p5, r;
+  long j0, nn, N16 = N&15, D4 = D&3;
+  if (D <= 0 || ((D&1) == 0) || N <= 0)
+    pari_err(e_MISC, "incorrect D or N in secondconst");
+  if (D4 == 1 && N16 != 5 && N16 != 11)
+    pari_err(e_MISC, "incorrect D or N mod 16 in secondconst");
+  if (D4 == 3 && N16 != 3 && N16 != 13)
+    pari_err(e_MISC, "incorrect D or N mod 16 in secondconst");
+  tmp = gel(Z_factor(stoi(N)), 1);
+  for (j0 = 1; j0 < lg(tmp); j0++)
+  { if (D%itos(gel(tmp, j0))) pari_err(e_MISC, "N must divide a power of D"); }
+  trips = triples(-4*D*D);
+  e = ellinit(mkvec2(gen_1, gen_0), NULL, prec);
+  nn = (N&3) == 1 ? N : 4*N;
+  s = mkvec(gen_0);
+  parfor_init(&iter, gen_1, stoi(lg(trips) - 1), strtoclosure("_monsky_second", 3, trips, e, mkvecsmall3(D, nn, prec)));
+  while((p5 = parfor_next(&iter)))
+  { r = gel(p5, 2); if (lg(r) > 2) s = myelladd(e, s, r); }
+  if (lg(s) == 2 || gexpo(s) > 8000) return mkvec(gen_0);
+  nn *= 4; tmp = gsqrt(stoi(nn), prec);
+  x = gmul(tmp, gel(s, 1)); y = gmul(gdivsg(nn, gsqrt(tmp, prec)), gel(s, 2));
+  if ((N&3) == 3) { x = gmul2n(x, -2); y = gmul2n(y, -3); }
+  return mkvec2(x, y);
+}
+
+GEN
+_w_secondconst(GEN DN, long prec)
+{
+  pari_sp av = avma;
+  return gerepilecopy(av, secondconst(DN[1], DN[2], prec)); }
+
+GEN
+autosecondconst(long D, long N, long prec)
+{
+  GEN p, pb;
+  long n2, signN, bprec;
+  n2 = (N&3) == 3 ? N : 4*N;
+  pb = rationalfull(strtofunction("_w_secondconst"), D, N, stoi(n2), 1, prec);
+  p = gel(pb, 1); bprec = itos(gel(pb, 2));
+  if (lg(p) < 3) return p;
+  signN = ((N&7) == 3) ? 1 : -1;
+  if (signN == -1)
+  {
+    p = twoisogeny(stoi(4*N), p);
+    gel(p, 1) = gmul2n(gel(p, 1), -2); gel(p, 2) = gmul2n(gel(p, 2), -3);
+  }
+  return divideout(p, stoi(signN*N), bprec);
+}
+
+/************************* Third construction ****************************/
+
+static GEN
+psubf3(long a, long b, long D, long prec)
+{
+  GEN f, f1, f2, t, u, w, tmp, c = gsqrt(stoi(8), prec);
+  GEN z = gsubgs(gmulsg(D, gen_I()), b);
+  tmp = fcubedandf1cubedandf2cubed(gdivgs(z, a), prec);
+  f = gel(tmp, 1); f1 = gel(tmp, 2); f2 = gel(tmp, 3);
+  w = gdiv(f, gsqrt(c, prec)); t = gsqr(w);
+  u = gdiv(gmul(t, gadd(gpowgs(f1, 4), gpowgs(f2, 4))), gmul(c, gsubgs(gmul2n(gsqr(t), 2), 2)));
+  w = gmul(quarticsymbol(gen_2, ggcd(stoi(a), z)), w);
+  return ((D&3) == 1) ? ctoe1(mkvec2(w, u))
+                      : ctoe3(mkvec2(w, gmul(gmul2n(c, -1), u)));
+}
+
+GEN
+_monsky_third(GEN j, GEN trips, GEN e, GEN Dnnprec)
+{
+  pari_sp av = avma;
+  GEN tr = gel(trips, itos(j)), ab, qs, ps3, P1, P2;
+  long D = Dnnprec[1], nn = Dnnprec[2], prec = Dnnprec[3], cond, a, b;
+  P1 = mkvec(gen_0); P2 = mkvec(gen_0);
+  cond = (tr[2] > 0 && tr[1] != tr[3] && tr[1] != 2*tr[2]);
+  ab = goodform(tr, D); a = ab[1]; b = ab[2];
+  qs = quarticsymbol(stoi(nn), ggcd(stoi(a), gsubgs(gmulsg(D, gen_I()), b)));
+  ps3 = psubf3(a, b, D, prec);
+  if (gequal1(qs)) P1 = ps3;
+  if (gequal(qs, gneg(gen_I())))
+  {
+    P1 = ps3;
+    if (lg(P1) == 3) { P1 = gneg(P1); gel(P1, 2) = gmul(gen_I(), gel(P1, 2)); }
+  }
+  if (cond)
+  {
+    ps3 = gconj(ps3);
+    if (gequal1(qs)) P2 = ps3;
+    if (gequal(qs, gen_I()))
+    {
+      P2 = ps3;
+      if (lg(P2) == 3) { P2 = gneg(P2); gel(P2, 2) = gmul(gen_I(), gel(P2, 2)); }
+    }
+    P1 = myelladd(e, P1, P2);
+  }
+  return gerepilecopy(av, P1);
+}
+  
+GEN
+thirdconst(long D, long N, long prec)
+{
+  parfor_t iter;
+  GEN s, tmp, trips, e, x, y, p5, r, en;
+  long j0, nn, N16 = N&15, D8 = D&7;
+  if (D <= 0 || ((D&1) == 0) || N <= 0)
+    pari_err(e_MISC, "incorrect D or N in thirdconst");
+  if (N16 != 7 && N16 != 9)
+    pari_err(e_MISC, "incorrect N mod 16 in thirdconst");
+  tmp = gel(Z_factor(stoi(N)), 1);
+  for (j0 = 1; j0 < lg(tmp); j0++)
+  { if (D%itos(gel(tmp, j0))) pari_err(e_MISC, "N must divide a power of D"); }
+  trips = triples(-4*D*D);
+  en = ((D&3) == 1) ? gen_m1 : stoi(-4);
+  e = ellinit(mkvec2(en, gen_0), NULL, prec);
+  nn = ((N&3) == 1) ? N : 4*N;
+  s = mkvec(gen_0);
+  parfor_init(&iter, gen_1, stoi(lg(trips) - 1), strtoclosure("_monsky_third", 3, trips, e, mkvecsmall3(D, nn, prec)));
+  while((p5 = parfor_next(&iter)))
+  { r = gel(p5, 2); if (lg(r) > 2) s = myelladd(e, s, r); }
+  if (lg(s) == 2 || gexpo(s) > 8000) return mkvec(gen_0);
+  tmp = gsqrt(stoi(nn), prec);
+  x = gmul(tmp, gel(s, 1)); y = gmul(gdivsg(nn, gsqrt(tmp, prec)), gel(s, 2));
+  if (D8 == 1) return mkvec2(x, y);
+  if (D8 == 5)
+  {
+    s = myelladd(e, s, s);
+    x = gmul(tmp, gel(s, 1)); y = gmul(gdivsg(nn, gsqrt(tmp, prec)), gel(s, 2));
+  }
+  if ((N&3) == 3 && ((D&3) == 3)) { x = gmul2n(x, -2); y = gmul2n(y, -3); }
+  return mkvec2(x, y);
+}
+
+GEN
+_w_thirdconst(GEN DN, long prec)
+{
+  pari_sp av = avma;
+  return gerepilecopy(av, thirdconst(DN[1], DN[2], prec)); }
+
+GEN
+autothirdconst(long D, long N, long prec)
+{
+  GEN p, pb;
+  long n2, signN, sq, bprec, D8 = D&7, DN4 = (D - N)&3;
+  n2 = DN4 ? 4*N : N;
+  if (D8 == 1) sq = 0;
+  else
+  {
+    if (gequal0(gisprime(stoi(D), 0)) || D8 == 5) sq = 1;
+    else sq = (D8 == 3) ? D : -D;
+  }
+  pb = rationalfull(strtofunction("_w_thirdconst"), D, N, stoi(-n2), sq, prec);
+  p = gel(pb, 1); bprec = itos(gel(pb, 2));
+  if (lg(p) < 3) return p;
+  signN = DN4 == 0 ? -1 : 1;
+  if (signN == 1)
+  {
+    p = twoisogeny(stoi(-4*N), p);
+    gel(p, 1) = gmul2n(gel(p, 1), -2); gel(p, 2) = gmul2n(gel(p, 2), -3);
+  }
+  return divideout(p, stoi(signN*N), bprec);
+}
+
+/************************ Driver Program ***************************/
+
+static GEN
+findD(long N0)
+{
+  GEN L = cgetg(1, t_VEC), gD;
+  long N = labs(N0), N16 = N&15, D, DN4;
+  gD = vecprod(gel(Z_factor(stoi(N)), 1)); D = itos(gD);
+  DN4 = (D - N)&3;
+  if (N16 == 1 || N16 == 15) return gen_0;
+  if (N16 == 7 || N16 == 9)
+  {
+    if ((DN4 && N0 > 0) || ((DN4 == 0) && N0 < 0))
+      return mkvec2(mkvecsmall(3), gD);
+    else return gen_0;
+  }
+  if (N16 == 3)
+  {
+    if (N0 > 0)
+      return mkvec2(DN4 ? mkvecsmall(2) : mkvecsmall2(1, 2), gD);
+    else return gen_0;
+  }
+  if (N16 == 5)
+  {
+    if (DN4 == 0 && N0 > 0) L = mkvecsmall(1);
+    if (N0 < 0) L = mkvecsmall(2);
+    return lg(L) == 1 ? gen_0 : mkvec2(L, gD);
+  }
+  if (N16 == 11)
+  {
+    if (DN4 && N0 < 0) L = mkvecsmall(1);
+    if (N0 > 0) L = mkvecsmall(2);
+    return lg(L) == 1 ? gen_0 : mkvec2(L, gD);
+  }
+  if (N16 == 13)
+  {
+    if (N0 < 0)
+      return mkvec2(DN4 == 0 ? mkvecsmall(2) : mkvecsmall2(1, 2), gD);
+    else return gen_0;
+  }
+  return NULL; /* LCOV_EXCL_LINE */
+}
+
+/* all for debugging only */
+
+GEN
+ellmonsky_i(long N0, long all, long prec)
+{
+  pari_sp av = avma;
+  GEN fa, lipr, liex, M, R, L, LC;
+  long N = labs(N0), D, i;
+  fa = Z_factor(stoi(N)); lipr = gel(fa, 1); liex = gel(fa, 2);
+  if (gcmpgs(vecmax(liex), 4) >= 0)
+  {
+    long sq4 = 1;
+    for (i = 1; i < lg(lipr); i++)
+    { sq4 *= upowuu(itou(gel(lipr, i)), itou(gel(liex, i))/4); }
+    R = ellmonsky_i(N0/(sq4*sq4*sq4*sq4), all, prec);
+    if (gequal0(R) || gequal(R, mkvec(gen_0))) { set_avma(av); return gen_0; }
+    if (all == -1) return gerepilecopy(av, R);
+    if (typ(gel(R, 1)) != t_VEC)
+    {
+      R = mkvec2(gmulsg(sq4*sq4, gel(R, 1)), gmulsg(sq4*sq4*sq4, gel(R, 2)));
+    }
+    else
+    {
+      long lR = lg(R);
+      GEN R2 = cgetg(lR, t_VEC);
+      for (i = 1; i < lR; i++)
+      {
+        GEN r = gel(R, i);
+        gel(R2, i) = mkvec2(gmulsg(sq4*sq4, gel(r, 1)), gmulsg(sq4*sq4*sq4, gel(r, 2)));
+      }
+      R = R2;
+    }
+    return gerepilecopy(av, R);
+  }
+  if (N0 < 0 && issquareall(stoi(-N0), &M))
+  {
+    long m = itos(M), sf2 = (m&1) ? m : m/2;
+    return gerepilecopy(av, gel(automockheegner(sf2, m, prec), 2));
+  }
+  L = findD(N0);
+  if (gequal0(L)) { set_avma(av); return gen_0; }
+  if (all == -1) return gerepilecopy(av, L);
+  LC = gel(L, 1); D = itos(gel(L, 2)); R = cgetg(1, t_VEC);
+  for (i = 1; i < lg(LC); i++)
+  {
+    GEN R0 = gen_0;
+    long cons = LC[i];
+    if (cons == 1) R0 = autofirstconst(D, N, prec);
+    if (cons == 2) R0 = autosecondconst(D, N, prec);
+    if (cons == 3) R0 = autothirdconst(D, N, prec);
+    if (gequal0(R0) || gequal(R0, mkvec(gen_0))) continue;
+    else R0 = gel(R0, 2);
+    if (lg(R) == 1)
+    { R = R0; if (all == 0) return gerepilecopy(av, R); }
+    else
+    {
+      if (!gequal(gel(R0, 1), gel(R, 1))) R = mkvec2(gcopy(R), R0);
+    }
+  }
+  if (lg(R) == 1) { set_avma(av); return gen_0; }
+  return gerepilecopy(av, R);
+}
+
+GEN
+ellmonsky(long N0)
+{ return ellmonsky_i(N0, 0, MEDDEFAULTPREC); }

@@ -764,6 +764,13 @@ GEN parsumprimeWfunboth_worker(GEN gk, GEN s, GEN W1, GEN W2, GEN f, GEN Nsqprec
 /* ellanal.c */
 
 GEN hnaive_max(GEN ell, GEN ht);
+GEN _monsky_heeg(GEN j, GEN trips, GEN D, GEN gprec);
+GEN _monsky_first(GEN j, GEN trips, GEN e, GEN Dnnprec);
+GEN _monsky_second(GEN j, GEN trips, GEN e, GEN Dnnprec);
+GEN _monsky_third(GEN j, GEN trips, GEN e, GEN Dnnprec);
+GEN _w_firstconst(GEN DN, long prec);
+GEN _w_secondconst(GEN DN, long prec);
+GEN _w_thirdconst(GEN DN, long prec);
 
 /* elliptic.c */
 

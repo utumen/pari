@@ -3238,6 +3238,7 @@ GEN     ellanalyticrank(GEN e, GEN eps, long prec);
 GEN     ellanal_globalred_all(GEN e, GEN *N, GEN *cb, GEN *tam);
 GEN     ellheegner(GEN e);
 GEN     ellL1(GEN E, long r, long prec);
+GEN     ellmonsky(long N0);
 
 /* elldata.c */
 

@@ -1,0 +1,73 @@
+Function: ellmonsky
+Section: elliptic_curves
+C-Name: ellmonsky
+Prototype: L
+Help: ellmonsky(N): return a rational nontorsion point on the elliptic curve
+ with equation y^2 = x^3 + Nx if it can use one of four Monsky constructions,
+ including the congruent curve case where N = -d^2, always assuming the
+ curve to be of rank 1.
+Doc: Let $E$ be the elliptic curve over the rationals with equation
+ $y^2=x^3+Nx$, assumed to be of (analytic) rank $1$. This returns a nontorsion
+ rational point on the curve whenever one of the four Monsky constructions
+ is applicable, using an implementation due to Robatino, put in modern GP
+ by R. Rathburn, and considerably improved by the Pari group.
+
+ The zeroth Monsky construction is for $N=-d^2$, the congruent number curve.
+ The program should work almost always, and is orders of magnitude faster
+ than \kbd{ellheegner}.
+
+ All the other constructions assume $N$ odd, and more precisely $N$
+ not congruent to $1$, $13$, or $15$ modulo $16$.
+
+ The first and second construction require in addition $N\not\equiv\pm5$
+ modulo $16$ plus some other conditions, and the third requires
+ $N\equiv\pm7$ modulo $16$.
+
+Function: _monsky_heeg
+Section: elliptic_curves
+C-Name: _monsky_heeg
+Prototype: GGGG
+Help: _monsky_heeg(j,trips,D,gprec): auxiliary
+Doc: auxiliary
+
+Function: _monsky_first
+Section: elliptic_curves
+C-Name: _monsky_first
+Prototype: GGGG
+Help: _monsky_first(j, trips, e, Dnnprec): auxiliary
+Doc: auxiliary
+
+Function: _monsky_second
+Section: elliptic_curves
+C-Name: _monsky_second
+Prototype: GGGG
+Help: _monsky_second(j, trips, e, Dnnprec): auxiliary
+Doc: auxiliary
+
+Function: _monsky_third
+Section: elliptic_curves
+C-Name: _monsky_third
+Prototype: GGGG
+Help: _monsky_third(j, trips, e, Dnnprec): auxiliary
+Doc: auxiliary
+
+Function: _w_firstconst
+Section: elliptic_curves
+C-Name: _w_firstconst
+Prototype: Gp
+Help: _w_firstconst(DN): auxiliary
+Doc: auxiliary
+
+Function: _w_secondconst
+Section: elliptic_curves
+C-Name: _w_secondconst
+Prototype: Gp
+Help: _w_secondconst(DN): auxiliary
+Doc: auxiliary
+
+Function: _w_thirdconst
+Section: elliptic_curves
+C-Name: _w_thirdconst
+Prototype: Gp
+Help: _w_thirdconst(DN): auxiliary
+Doc: auxiliary
