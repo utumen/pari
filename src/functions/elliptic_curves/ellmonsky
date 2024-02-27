@@ -9,8 +9,8 @@ Help: ellmonsky(N): return a rational nontorsion point on the elliptic curve
 Doc: Let $E$ be the elliptic curve over the rationals with equation
  $y^2=x^3+Nx$, assumed to be of (analytic) rank $1$. This returns a nontorsion
  rational point on the curve whenever one of the four Monsky constructions
- is applicable, using an implementation due to Robatino, put in modern GP
- by R. Rathburn, and considerably improved by the Pari group.
+ is applicable, using an implementation due to A. E. Robatino in 1996, put in
+ modern GP by R. Rathburn, and considerably improved by the Pari group.
 
  The zeroth Monsky construction is for $N=-d^2$, the congruent number curve.
  The program should work almost always, and is orders of magnitude faster
@@ -22,6 +22,30 @@ Doc: Let $E$ be the elliptic curve over the rationals with equation
  The first and second construction require in addition $N\not\equiv\pm5$
  modulo $16$ plus some other conditions, and the third requires
  $N\equiv\pm7$ modulo $16$.
+
+ \bprog
+ ? f(N) = ellheegner(e = ellinit([N, 0]));
+ ? P = f(-389^2)
+ time = 3,081 ms.
+ % = [3269..., 1865...]
+ ? Q = ellmonsky(-389^2) /* zeroth construction */
+ time = 5 ms.
+ % = [-5237..., 6070...]
+ ? ellsub(e, P, Q)
+ % = [0, 0]
+ ? f(357);
+ time = 2,603 ms.
+ ? ellmonsky(357); /* first construction */
+ time = 901 ms.
+ ? f(603);
+ time = 506 ms.
+ ? ellmonsky(603); /* second construction */
+ time = 35 ms.
+ ? f(873);
+ time = 1,088 ms
+ ? ellmonsky(873); /* third construction */
+ time = 80 ms.
+ @eprog
 
 Function: _monsky_heeg
 Section: elliptic_curves
