@@ -350,11 +350,21 @@ AlgExt_Fq(GEN Fqelt, GEN B, GEN F, long t)
      Return [C,x(c),b(c)]. */
 	pari_sp av = avma,av1,av2;
 	long a,b,X;
-	ulong i,nfa;
+	ulong d,i,nfa;
 	GEN p,A,T,at,Bt,bt,Ft,xt,faT,T1,xt1,bt1,res,ev;
+	d = degpol(F);
+	if(d==1)
+	{
+		xt = gdiv(gneg(gel(F,2)),gmodulo(gel(F,3),B));
+		res = cgetg(4,t_VEC);
+		gel(res,1) = gcopy(B);
+		gel(res,2) = gcopy(xt);
+		gel(res,3) = gmodulo(pol_x(varn(B)),B);
+		return gerepileupto(av,res);
+	}
 	p = FF_p(Fqelt); A = FF_mod(Fqelt);
 	a = varn(A); b = varn(B); X = varn(F);
-	T = init_Fq(p,degpol(A)*degpol(B)*degpol(F),t); /* M ~ Fp[t]/T(t) */
+	T = init_Fq(p,degpol(A)*degpol(B)*d,t); /* M ~ Fp[t]/T(t) */
 	at = gel(FqX_roots(A,T,p),1); /* a(t) */
 	Bt = gcopy(B);
 	setvarn(Bt,X);
@@ -398,10 +408,35 @@ AlgFactor_Fq(GEN Fqelt, GEN B, long b, GEN F)
      let Mi=L[x]/Fi(x)=Fq(c) where C(c)=0.
      Return vector_i of [C,x(c),b(c)] */
   pari_sp av = avma;
-	GEN p,A,T,at,Bt,bt,M,ati,u,C,tab,tabj,Ft,fat,fa,res;
+	GEN p,A,T,at,Bt,bt,M,ati,u,C=NULL,tab,tabj,Ft,fat,fa,res;
 	long a,x,X;
 	ulong m,n,mn,i,j,k,nfa;
-	C = NULL;
+	if(B==NULL || gequal0(B))
+	{
+		fa = gel(FFX_factor(F,Fqelt),1);
+		nfa = lg(fa);
+		bt = pol_x(b);
+		res = cgetg(nfa,t_VEC);
+		for(i=1;i<nfa;i++)
+		{
+			F = gel(fa,i);
+			n = degpol(F);
+			gel(res,i) = cgetg(4,t_VEC);
+			gmael(res,i,3) = gen_0;
+			if(n==1)
+			{
+				gmael(res,i,1) = gen_0;
+				gmael(res,i,2) = gneg(gdiv(gel(F,2),gel(F,3))); /* Root in deg 1 */
+			}
+			else
+			{
+				setvarn(F,b);
+				gmael(res,i,1) = F;
+				gmael(res,i,2) = gmodulo(bt,F);
+			}
+		}
+		return gerepilecopy(av,res);
+	}
 	p = FF_p_i(Fqelt);
 	A = FF_mod(Fqelt);
 	a = varn(A);
@@ -417,18 +452,14 @@ AlgFactor_Fq(GEN Fqelt, GEN B, long b, GEN F)
 	Bt = gsubst(FFT_to_FpXQXT_i(Bt),a,at);
 	bt = gel(FpXQX_roots(Bt,T,p),1); /* b(t) = phi(b) */
 	M = cgetg(m*n+1,t_MAT); /* Matrix of phi over Fp */
-	ati = pol_1(x); /* TODO perf */
-	for(i=0;i<m;i++)
+	for(i=0,ati=pol_1(x); i<m ; i++, ati=Fq_mul(ati,at,T,p))
 	{
-		u = ati; /* TODO perf */
-		for(j=0;j<n;j++)
+		for(j=0,u=ati; j<n ; j++,u=Fq_mul(u,bt,T,p))
 		{
 			C = gel(M,1+i+m*j) = cgetg(mn+1,t_COL);
 			for(k=0;k<mn;k++)
 				gel(C,k+1) = polcoef(u,k,x);
-			u = Fq_mul(u,bt,T,p);
 		}
-		ati = Fq_mul(ati,at,T,p);
 	}
 	/* Find phi^-1(t) */
 	C = cgetg(mn+1,t_COL);
@@ -447,7 +478,6 @@ AlgFactor_Fq(GEN Fqelt, GEN B, long b, GEN F)
 			gel(tabj,i+2) = gel(C,1+i+m*j);
 		gel(tab,j+2) = Fq_to_FF(tabj,Fqelt);
 	}
-	pari_printf("tab=%Ps\n",tab);
 	Ft = gcopy(F);
 	setvarn(Ft,X);
 	Ft = gsubst(Ft,b,bt);
@@ -457,11 +487,9 @@ AlgFactor_Fq(GEN Fqelt, GEN B, long b, GEN F)
 	res = cgetg(nfa,t_VEC);
 	for(i=1;i<nfa;i++)
 	{
-	  pari_printf("factor %Ps",gel(fat,i));
 		/* Apply phi^-1 to transfer factor to L */
 		fa = gel(fat,i);
 		fa = gsubst(fa,x,tab);
-		pari_printf(" becomes %Ps\n",fa);
 		gel(res,i) = AlgExt_Fq(Fqelt,B,fa,x);
 	}
 	delete_var();
