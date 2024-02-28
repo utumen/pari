@@ -19,8 +19,8 @@ Doc: Let $E$ be the elliptic curve over the rationals with equation
  All the other constructions assume $N$ odd, and more precisely $N$
  not congruent to $1$, $13$, or $15$ modulo $16$.
 
- The first and second construction require in addition $N\not\equiv\pm5$
- modulo $16$ plus some other conditions, and the third requires
+ The first and second construction require some additional congruence
+ conditions on factors of $N$ modulo $16$, and the third requires
  $N\equiv\pm7$ modulo $16$.
 
  \bprog
