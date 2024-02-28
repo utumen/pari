@@ -1503,7 +1503,7 @@ liftmatrix(GEN Mm, long n)
       M = gmul(M, tmp); g2 = gmul(g2, tmp);
     }
     tmp = mkmat22(gen_1, gneg(ground(gdiv(gcoeff(M, 1, 2), gcoeff(M, 1, 1)))), gen_0, gen_1);
-    M = gmul(M, tmp); g2 = gmul(g2, tmp);    
+    M = gmul(M, tmp); g2 = gmul(g2, tmp);
   }
   tmp = mkmat22(gen_1, gen_0, gneg(ground(gdiv(gcoeff(M, 2, 1), gcoeff(M, 1, 1)))), gen_1);
   M = gmul(tmp, M); g1 = gmul(tmp, g1);
@@ -1842,12 +1842,15 @@ _monsky_first(GEN j, GEN trips, GEN e, GEN Dnnprec)
   ab = goodform(tr, D); a = ab[1]; b = ab[2];
   tmp2 = quarticsymbol(stoi(nn), ggcd(stoi(a), gsubgs(gmulsg(D, gen_I()), b)));
   if (gequal1(gsqr(tmp2)))
-  { P1 = psubf1(e, a, b, D, prec); gel(P1, 2) = gmul(tmp2, gel(P1, 2)); }
-  if (cond && lg(P1) > 2) P2 = gconj(P1);
-  if (cond) P1 = myelladd(e, P1, P2);
+  {
+    P1 = psubf1(e, a, b, D, prec); gel(P1, 2) = gmul(tmp2, gel(P1, 2));
+    if (!cond) P1 = greal(P1);
+    if (cond && lg(P1) > 2) P2 = gconj(P1);
+    if (cond) P1 = greal(myelladd(e, P1, P2));
+  }
   return gerepilecopy(av, P1);
 }
-  
+
 GEN
 firstconst(long D, long N, long prec)
 {
@@ -1936,12 +1939,15 @@ _monsky_second(GEN j, GEN trips, GEN e, GEN Dnnprec)
   ab = goodform(tr, D); a = ab[1]; b = ab[2];
   tmp2 = quarticsymbol(stoi(nn), ggcd(stoi(a), gsubgs(gmulsg(D, gen_I()), b)));
   if (gequal1(gsqr(tmp2)))
-  { P1 = psubf2(e, a, b, D, prec); gel(P1, 2) = gmul(tmp2, gel(P1, 2)); }
-  if (cond && lg(P1) > 2) P2 = gconj(P1);
-  if (cond) P1 = myelladd(e, P1, P2);
+  {
+    P1 = psubf2(e, a, b, D, prec); gel(P1, 2) = gmul(tmp2, gel(P1, 2));
+    if (!cond) P1 = greal(P1);
+    if (cond && lg(P1) > 2) P2 = gconj(P1);
+    if (cond) P1 = greal(myelladd(e, P1, P2));
+  }
   return gerepilecopy(av, P1);
 }
-  
+
 GEN
 secondconst(long D, long N, long prec)
 {
@@ -2021,7 +2027,7 @@ _monsky_third(GEN j, GEN trips, GEN e, GEN Dnnprec)
   cond = (tr[2] > 0 && tr[1] != tr[3] && tr[1] != 2*tr[2]);
   ab = goodform(tr, D); a = ab[1]; b = ab[2];
   qs = quarticsymbol(stoi(nn), ggcd(stoi(a), gsubgs(gmulsg(D, gen_I()), b)));
-  ps3 = psubf3(a, b, D, prec);
+  ps3 = psubf3(a, b, D, prec); if(!cond) ps3 = greal(ps3);
   if (gequal1(qs)) P1 = ps3;
   if (gequal(qs, gneg(gen_I())))
   {
@@ -2030,6 +2036,7 @@ _monsky_third(GEN j, GEN trips, GEN e, GEN Dnnprec)
   }
   if (cond)
   {
+    GEN P3;
     ps3 = gconj(ps3);
     if (gequal1(qs)) P2 = ps3;
     if (gequal(qs, gen_I()))
@@ -2037,11 +2044,12 @@ _monsky_third(GEN j, GEN trips, GEN e, GEN Dnnprec)
       P2 = ps3;
       if (lg(P2) == 3) { P2 = gneg(P2); gel(P2, 2) = gmul(gen_I(), gel(P2, 2)); }
     }
-    P1 = myelladd(e, P1, P2);
+    P3 = myelladd(e, P1, P2);
+    P1 = gequal(P2, gconj(P1)) ? greal(P3) : P3;
   }
   return gerepilecopy(av, P1);
 }
-  
+
 GEN
 thirdconst(long D, long N, long prec)
 {

@@ -4,5 +4,9 @@ dopos(lim1=1,lim2=400)=if(lim1%2==0,lim1++);forstep(N=lim1,lim2,2,my(N16=N%16);i
 
 dopos()
 doneg()
+ellmonsky(-389^2)
+ellmonsky(357)
+ellmonsky(603)
+ellmonsky(873)
 ellmonsky(-157^2)
 ellmonsky(-9127^2)
