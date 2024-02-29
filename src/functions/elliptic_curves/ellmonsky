@@ -11,13 +11,14 @@ Doc: Let $E$ be the elliptic curve over the rationals with equation
  rational point on the curve whenever one of the four Monsky constructions
  is applicable, using an implementation due to A. E. Robatino in 1996, put in
  modern GP by R. Rathburn, and considerably improved by the Pari group.
-
+ When applicable (otherwise the program returns $0$), it is usually orders of
+ magnitude faster than \kbd{ellheegner}.
+ 
  The zeroth Monsky construction is for $N=-d^2$, the congruent number curve.
- The program should work almost always, and is orders of magnitude faster
- than \kbd{ellheegner}.
 
  All the other constructions assume $N$ odd, and more precisely $N$
- not congruent to $1$, $13$, or $15$ modulo $16$.
+ not congruent to $1$, $13$, or $15$ modulo $16$, and are also orders of
+ mag
 
  The first and second construction require some additional congruence
  conditions on factors of $N$ modulo $16$, and the third requires

@@ -1636,12 +1636,15 @@ myelladd(GEN e, GEN P1, GEN P2)
   x1 = gel(P1, 1); y1 = gel(P1, 2); x2 = gel(P2, 1); y2 = gel(P2, 2);
   if (gexpo(gsub(P1, P2)) < -16)
   {
-    GEN x3 = gadd(x1, x2);
-    GEN m = gdiv(gadd(gadd(gsqr(x2), gmul(x1, x3)), gel(e, 4)), gadd(y1, y2));
-    x3 = gsub(gsqr(m), x3);
-    return mkvec2(x3, gsub(gmul(m, gsub(x1, x3)), y1));
+    GEN x3 = gadd(x1, x2), y3 = gadd(y1, y2), m;
+    if (!gequal0(y3))
+    {
+      m = gdiv(gadd(gadd(gsqr(x2), gmul(x1, x3)), gel(e, 4)), y3);
+      x3 = gsub(gsqr(m), x3);
+      return mkvec2(x3, gsub(gmul(m, gsub(x1, x3)), y1));
+    }
   }
-  else return elladd(e, P1, P2);
+  return elladd(e, P1, P2);
 }
 
 static GEN
@@ -1653,12 +1656,15 @@ myellsub(GEN e, GEN P1, GEN P2)
   x1 = gel(P1, 1); y1 = gel(P1, 2); x2 = gel(P2, 1); y2 = gel(P2, 2);
   if (gexpo(gsub(P1, mkvec2(x2, gneg(y2)))) < -16)
   {
-    GEN x3 = gadd(x1, x2);
-    GEN m = gdiv(gadd(gadd(gsqr(x2), gmul(x1, x3)), gel(e, 4)), gsub(y1, y2));
-    x3 = gsub(gsqr(m), x3);
-    return mkvec2(x3, gsub(gmul(m, gsub(x1, x3)), y1));
+    GEN x3 = gadd(x1, x2), y3 = gsub(y1, y2), m;
+    if (!gequal0(y3))
+    {
+      m = gdiv(gadd(gadd(gsqr(x2), gmul(x1, x3)), gel(e, 4)), y3);
+      x3 = gsub(gsqr(m), x3);
+      return mkvec2(x3, gsub(gmul(m, gsub(x1, x3)), y1));
+    }
   }
-  else return ellsub(e, P1, P2);
+  return ellsub(e, P1, P2);
 }
 
 static GEN
@@ -2117,7 +2123,7 @@ autothirdconst(long D, long N, long prec)
 /************************ Driver Program ***************************/
 
 static GEN
-findD(long N0)
+findD_i(long N0)
 {
   GEN L = cgetg(1, t_VEC), gD;
   long N = labs(N0), N16 = N&15, D, DN4;
@@ -2154,7 +2160,45 @@ findD(long N0)
       return mkvec2(DN4 == 0 ? mkvecsmall(2) : mkvecsmall2(1, 2), gD);
     else return gen_0;
   }
-  return NULL; /* LCOV_EXCL_LINE */
+  return gen_0;
+}
+
+static GEN
+findD(long N0)
+{
+  GEN L = findD_i(N0), LC, LCN = cgetg(1, t_VEC);
+  long N = labs(N0), N16 = N&15, D, D4, i;
+  if (gequal0(L)) return L;
+  LC = gel(L, 1); D = itos(gel(L, 2)); D4 = D&3;
+  for (i = 1; i < lg(LC); i++)
+  {
+    long c = LC[i];
+    if (c == 1 || c == 2)
+    {
+      if (D4 == 1 && (N16 == 5 || N16 == 11)) LCN = gconcat(LCN, stoi(c));
+      if (D4 == 3 && (N16 == 3 || N16 == 13)) LCN = gconcat(LCN, stoi(c));
+    }
+    if (c == 3 && (N16 == 7 || N16 == 9)) LCN = mkvec(stoi(3));
+  }
+  return lg(LCN) > 1 ? mkvec2(gtovecsmall(LCN), stoi(D)) : gen_0;
+}
+
+static int
+heegcheck(long D, long N)
+{
+  long Nst = ((2*D)/N)&7, N8 = N&7;
+  if ((D&1) == 0) return 0;
+  if ((D&3) == 1)
+  {
+    if (N8 != 5 && N8 != 6) return 0;
+    if (Nst != 2 && Nst != 3) return 0;
+  }
+  else
+  {
+    if (N8 != 6 && N8 != 7) return 0;
+    if (Nst != 1 && Nst != 2) return 0;
+  }
+  return 1;
 }
 
 /* all for debugging only */
@@ -2165,6 +2209,7 @@ ellmonsky_i(long N0, long all, long prec)
   pari_sp av = avma;
   GEN fa, lipr, liex, M, R, L, LC;
   long N = labs(N0), D, i;
+  if (N <= 2) return gen_0;
   fa = Z_factor(stoi(N)); lipr = gel(fa, 1); liex = gel(fa, 2);
   if (gcmpgs(vecmax(liex), 4) >= 0)
   {
@@ -2194,6 +2239,7 @@ ellmonsky_i(long N0, long all, long prec)
   if (N0 < 0 && issquareall(stoi(-N0), &M))
   {
     long m = itos(M), sf2 = (m&1) ? m : m/2;
+    if (!heegcheck(sf2, m)) { set_avma(av); return gen_0; }
     return gerepilecopy(av, gel(automockheegner(sf2, m, prec), 2));
   }
   L = findD(N0);
