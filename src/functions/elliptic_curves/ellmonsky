@@ -17,8 +17,7 @@ Doc: Let $E$ be the elliptic curve over the rationals with equation
  The zeroth Monsky construction is for $N=-d^2$, the congruent number curve.
 
  All the other constructions assume $N$ odd, and more precisely $N$
- not congruent to $1$, $13$, or $15$ modulo $16$, and are also orders of
- mag
+ not congruent to $1$, $13$, or $15$ modulo $16$.
 
  The first and second construction require some additional congruence
  conditions on factors of $N$ modulo $16$, and the third requires
@@ -34,10 +33,10 @@ Doc: Let $E$ be the elliptic curve over the rationals with equation
  % = [-5237..., 6070...]
  ? ellsub(e, P, Q)
  % = [0, 0]
- ? f(357);
- time = 2,603 ms.
+ ? f(421);
+ time = 3,665 ms.
  ? ellmonsky(357); /* first construction */
- time = 901 ms.
+ time = 99 ms.
  ? f(603);
  time = 506 ms.
  ? ellmonsky(603); /* second construction */

@@ -2256,7 +2256,7 @@ findD(long N0)
   long N = labs(N0), N16 = N&15, D, D4, i;
   if (gequal0(L)) return L;
   LC = gel(L, 1); D = itos(gel(L, 2)); D4 = D&3;
-  for (i = 1; i < lg(LC); i++)
+  for (i = lg(LC) - 1; i >= 1; i--)
   {
     long c = LC[i];
     if (c == 1 || c == 2)
