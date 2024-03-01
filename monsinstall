@@ -14,3 +14,7 @@ dopos(lim1=1,lim2=400)=if(lim1%2==0,lim1++);forstep(N=lim1,lim2,2,my(N16=N%16);i
 
 docomppos(lim1=1,lim2=400)=if(lim1%2==0,lim1++);forstep(N=lim1,lim2,2,my(N16=N%16);if(N16!=1&&N16!=15&&N16!=13,my(e=ellinit([0,0,0,N,0]));if(ellanalyticrank(e)[1]==1,comptime(N))));
 
+donegnop(lim1=1,lim2=400)=if(lim1%2==0,lim1++);forstep(NP=lim1,lim2,2,my(N16=NP%16,N=-NP);if(N16!=1&&N16!=15&&N16!=3,my(e=ellinit([0,0,0,N,0]));if(ellanalyticrank(e)[1]==1,if(ellmonsky(N)==0,print1(N," ")))));
+
+doposnop(lim1=1,lim2=400)=if(lim1%2==0,lim1++);forstep(N=lim1,lim2,2,my(N16=N%16);if(N16!=1&&N16!=15&&N16!=13,my(e=ellinit([0,0,0,N,0]));if(ellanalyticrank(e)[1]==1,if(ellmonsky(N)==0,print1(N," ")))));
+

@@ -13,7 +13,7 @@ Doc: Let $E$ be the elliptic curve over the rationals with equation
  modern GP by R. Rathburn, and considerably improved by the Pari group.
  When applicable (otherwise the program returns $0$), it is usually orders of
  magnitude faster than \kbd{ellheegner}.
- 
+
  The zeroth Monsky construction is for $N=-d^2$, the congruent number curve.
 
  All the other constructions assume $N$ odd, and more precisely $N$

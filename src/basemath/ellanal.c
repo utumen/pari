@@ -1703,7 +1703,7 @@ ctoe3(GEN pt)
 }
 
 /***************** Mockheegner (Y^2 = X^3 - m^2 X) ************************/
-/*                    VERSION without 2-cover                             */
+/*                                                                        */
 /**************************************************************************/
 
 static GEN
@@ -1781,9 +1781,11 @@ mockheegner(long D, long N, GEN trips, long prec)
   parfor_init(&iter, gen_1, stoi(lg(trips) - 1), strtoclosure("_monsky_heeg", 3, trips, stoi(D), stoi(prec)));
   while ((p3 = parfor_next(&iter)))
   {
-    GEN r = gel(p3, 2);
+    GEN r = gel(p3, 2), tr = gel(r, 1);
+    long a = tr[1], b = tr[2], c = tr[3];
     s = doadd(e, s, gel(r, 2), gel(r, 1), D, N);
-    if (gel(r, 1)[2]) s = doadd(e, s, gel(r, 3), negtriple(gel(r, 1)), D, N);
+    if (b && a != 2*b && a != c)
+      s = doadd(e, s, gel(r, 3), negtriple(tr), D, N);
   }
   /*  for (j = 1; j < lg(trips); j++)
   {
@@ -1794,11 +1796,13 @@ mockheegner(long D, long N, GEN trips, long prec)
   if ((D&3) == 1)
   {
     s = elladd(e, s, s);
-    return gmulsg(N, mkvec2(gel(s, 1), gmul(sqN, gel(s, 2))));
+    return lg(s) < 3 ? s : gmulsg(N, mkvec2(gel(s, 1), gmul(sqN, gel(s, 2))));
   }
   else
     return gmulsg(-N, mkvec2(gel(s, 1), gmul(gmul(gen_I(), sqN), gel(s, 2))));
 }
+
+/*                    VERSION without 2-cover                             */
 
 GEN
 automockheegner(long D, long N, long prec)
@@ -1819,6 +1823,88 @@ automockheegner(long D, long N, long prec)
   }
   R = gequal(p, mkvec2(gen_0, gen_1)) ? mkvec(gen_0) : divideout(p, stoi(-N*N), prec);
   return gerepilecopy(ltop, R);
+}
+
+/*                   VERSION with 2-cover (Bill Allombert)               */
+
+static GEN
+covertoell(GEN C, GEN P)
+{
+  GEN /* Q = gel(C, 1), */ F = gel(C, 2);
+  if (lg(P) == 3) return gsubstvec(F, mkvec2(pol_x(0), pol_x(1)), P);
+  pari_err(e_MISC, "never occurs ???");
+  return NULL;
+}
+
+static GEN
+ellRtocover(GEN C, GEN P, long prec)
+{
+  GEN Q = gel(C, 1), F = gel(C, 2), R, S, V;
+  long i, lS;
+  F = gsubst(F, 1, gen_1);
+  R = gsub(gel(F, 1), gmul(Q, gel(P, 1)));
+  if (poldegree(R, -1) <= 0) return cgetg(1, t_VEC);
+  if (poldegree(ggcd(R, Q), -1) > 0)
+  {
+    GEN YN = pollead(polcoef(R, 0, -1), -1);
+    GEN YD = pollead(polcoef(R, 1, -1), -1);
+    return mkvec3(gen_1, gneg(gdiv(YN, YD)), gen_0);
+  }
+  if (gequal0(gel(P, 2))) return cgetg(1, t_VEC);
+  S = realroots(R, NULL, prec); lS = lg(S);
+  V = zerocol(lS - 1);
+  for (i = 1; i < lS; i++)
+  {
+    GEN si = gel(S, i), den = gsubst(Q, 0, si), tmp;
+    if (gequal0(den)) return cgetg(1, t_VEC);
+    tmp = gdiv(gsubst(gel(F, 2), 0, si), gmul(gel(P, 2), den));
+    gel(V, i) = mkvec2(si, tmp);
+  }
+  return V;
+}
+
+static GEN
+automockheegner_desc(long D, long N, long prec)
+{
+  GEN trips, gN = stoi(N), E, C, T;
+  long lt, lc, it, ic, ir, bprec = prec2nbits(prec);
+  trips = triples(-8*D);
+  E = ellinit(mkvec2(stoi(-N*N), gen_0), NULL, prec);
+  C = ell2cover(E, prec);
+  if (gisprime(gN, 0))
+  {
+    lc = lg(C);
+    if (lc <= 3) C = cgetg(1, t_VEC);
+    else C = const_vec(lc - 3, gel(C, 3));
+    T = mkvec(mkvec(gen_0));
+  }
+  else T = mkvec4(mkvec(gen_0), mkvec2(gen_0, gN), mkvec2(gen_0, stoi(-N)), mkvec2(gen_0, gen_0));
+  lt = lg(T); lc = lg(C);
+  while(1)
+  {
+    prec = nbits2prec(bprec);
+    GEN Qr = greal(mockheegner(D, N, trips, prec));
+    if (lg(Qr) != 2)
+    {
+      for (it = 1; it < lt; it++)
+      {
+        GEN Q = myelladd(E, Qr, gel(T, it));
+        for (ic = 1; ic < lc; ic++)
+        {
+          GEN c = gel(C, ic), R = ellRtocover(c, Q, prec);
+          for (ir = 1; ir < lg(R); ir++)
+          {
+            GEN r = gel(R, ir), x, y;
+            x = bestappr(gel(r, 1), shifti(gen_1, bprec >> 1));
+            if (lg(x) > 1 && issquareall(gsubst(gel(c, 1), 0, x), &y))
+              return divideout(covertoell(c, mkvec2(x, y)), stoi(-N*N), prec);
+          }
+        }
+      }
+    }
+    bprec <<= 1;
+  }
+  return gcopy(mkvec(gen_0));
 }
 
 /************************* First construction ****************************/
@@ -2238,9 +2324,22 @@ ellmonsky_i(long N0, long all, long prec)
   }
   if (N0 < 0 && issquareall(stoi(-N0), &M))
   {
-    long m = itos(M), sf2 = (m&1) ? m : m/2;
-    if (!heegcheck(sf2, m)) { set_avma(av); return gen_0; }
-    return gerepilecopy(av, gel(automockheegner(sf2, m, prec), 2));
+    GEN sfsq = core2(M), p;
+    long sf = itos(gel(sfsq, 1)), sq = itos(gel(sfsq, 2)), sf2;
+    sf2 = (sf&1) ? sf : sf/2;
+    if (!heegcheck(sf2, sf)) { set_avma(av); return gen_0; }
+    if (gequal0(gisprime(stoi(sf), 0)))
+      p = gel(automockheegner(sf2, sf, prec), 2);
+    /* Change if Bill corrects nonprime inputs */
+    else
+      p = gel(automockheegner_desc(sf2, sf, prec), 2);
+    if (lg(p) > 2)
+    {
+      if (gsigne(gel(p, 2)) < 0) gel(p, 2) = gneg(gel(p, 2));
+      gel(p, 1) = gmulsg(sq*sq, gel(p, 1));
+      gel(p, 2) = gmulsg(sq*sq*sq, gel(p, 2));
+    }
+    return gerepilecopy(av, p);
   }
   L = findD(N0);
   if (gequal0(L)) { set_avma(av); return gen_0; }
