@@ -318,9 +318,72 @@ AlgFactor_K(GEN K, GEN A, long a, GEN f)
 }
 
 GEN
-AlgFactor_Fp(GEN p, GEN A, long a, GEN f)
+AlgFactor_Fp(GEN p, GEN A, long a, GEN F)
 {
-  return NULL;
+	pari_sp av = avma;
+	GEN fa,res,fi,T,Tp,Ap,Ax,a1,Fx;
+	ulong n,i,d,e;
+	long x;
+	F = liftall(F);
+  if(A==NULL || gequal0(A))
+	{ /* Over Fp */
+		setvarn(F,a);
+		fa = gel(FpX_factor(F,p),1);
+		n = lg(fa);
+		res = cgetg(n,t_VEC);
+		for(i=1;i<n;i++)
+		{
+			gel(res,i) = cgetg(4,t_VEC);
+			gmael(res,i,3) = gmodulo(gen_0,p);
+			fi = gel(fa,i);
+			if(degpol(fi)==1)
+			{
+				gmael(res,i,1) = gen_0;
+				gmael(res,i,2) = Fp_div(Fp_neg(gel(fi,2),p),gel(fi,3),p);
+			}
+			else
+			{
+				gmael(res,i,1) = fi;
+				gmael(res,i,2) = gmodulo(pol_x(a),fi);
+			}
+		}
+		return gerepilecopy(av,res);
+	}
+	else
+	{ /* Over Fq = Fp(a), A(a)=0 */
+		x = varn(F);
+		e = degpol(A);
+		A = liftint(A);
+		Ap = gmodulo(A,p);
+		Ax = gcopy(A);
+		setvarn(Ax,x);
+		fa = gel(FpXQX_factor(F,A,p),1);
+		n = lg(fa);
+		res = cgetg(n,t_VEC);
+		for(i=1;i<n;i++)
+		{
+			gel(res,i) = cgetg(4,t_VEC);
+			fi = gel(fa,i);
+			d = degpol(fi);
+			if(d==1)
+			{
+				gmael(res,i,1) = Ap;
+				gmael(res,i,2) = gmodulo(Fq_div(FpX_neg(gel(fi,2),p),gel(fi,3),A,p),Ap);
+				gmael(res,i,3) = gmodulo(pol_x(a),Ap);
+			}
+			else
+			{
+				T = init_Fq(p,d*e,a);
+				gmael(res,i,1) = Tp = gmodulo(T,p);
+				a1 = gel(FqX_roots(Ax,T,p),1);
+				gmael(res,i,3) = gmodulo(a1,Tp);
+				Fx = gsubst(F,a,a1);
+				gmael(res,i,2) = gmodulo(gel(FqX_roots(Fx,T,p),1),Tp);
+			}
+		}
+		return gerepilecopy(av,res);
+	}
+	return NULL;
 }
 
 GEN
