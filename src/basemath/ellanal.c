@@ -1431,7 +1431,11 @@ ellmoddegree(GEN E)
 }
 
 /*******************************************************************/
-/*                            MONSKY                               */
+/*                     MONSKY CONSTRUCTIONS                        */
+/*                                                                 */
+/*          Initial 1996 GP script by A. E. Robatino,              */
+/*        Translated into modern Pari/GP by R. Rathburn,           */
+/*        Improved and modified by B. Allombert and H. Cohen       */
 /*******************************************************************/
 
 GEN
@@ -1621,7 +1625,7 @@ rationalfull(GEN fun, long D, long N, GEN n, long sq, long prec)
   while (gequal0(p) || gequal(p, p3))
   {
     FAL = closure_callgen1prec(fun, mkvecsmall2(D, N), nbits2prec(B));
-    if (lg(FAL) == 2 || B > 80000) return mkvec2(mkvec(gen_0), gen_0);
+    if (lg(FAL) == 2 || B > 320000) return mkvec2(mkvec(gen_0), gen_0);
     p = rationalize(FAL, n, sq, B); B <<= 1;
   }
   return gequal(p, p3) ? mkvec2(mkvec(gen_0), gen_0) : mkvec2(p, stoi(B >> 1));
