@@ -2371,4 +2371,18 @@ ellmonsky_i(long N0, long all, long prec)
 
 GEN
 ellmonsky(long N0)
-{ return ellmonsky_i(N0, 0, MEDDEFAULTPREC); }
+{
+  pari_sp av = avma;
+  long prec = MEDDEFAULTPREC;
+  if ((N0&7) == 4)
+  {
+    long N1 = (-N0) >> 2;
+    GEN R = ellmonsky(N1), x, y, X, Y, Q;
+    if (gequal0(R)) { set_avma(av); return gen_0; }
+    x = gel(R, 1); y = gel(R, 2);
+    X = gadd(x, gdivsg(N1, x)); Y = gmul(y, gsubsg(1, gdivsg(N1, gsqr(x))));
+    Q = gel(divideout(mkvec2(X, Y), stoi(N0), prec), 2);
+    return gerepilecopy(av, Q);
+  }
+  else return ellmonsky_i(N0, 0, prec);
+}
