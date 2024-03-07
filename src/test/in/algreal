@@ -1,0 +1,9 @@
+mttriv = [Mat(1)];
+R = algtableinit(mttriv,0.);
+C = algtableinit(mttriv,I);
+
+
+\\ TODO sanity checks / R and C: first = id, lengths, types.
+
+\\bad inputs
+algtableinit([Mat(2)],0.);

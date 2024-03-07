@@ -1499,6 +1499,17 @@ check_mt(GEN mt, GEN p)
     if (ZC_is_ei(gmael(MT,i,1)) != i) return NULL;
   return MT;
 }
+static GEN
+check_mt_RC(GEN mt, int real)
+{
+  long i;
+  GEN MT;
+  MT = check_mt_noid(mt, NULL);
+  if (!MT || !RgM_isidentity(gel(MT,1))) return NULL;
+  for (i=2; i<lg(MT); i++)
+    if (RgC_is_ei(gmael(MT,i,1)) != i) return NULL;
+  return MT;
+}
 
 static GEN
 check_relmt(GEN nf, GEN mt)
@@ -4801,10 +4812,11 @@ alginit(GEN A, GEN B, long v, long flag)
 }
 
 static GEN
-algtableinit_RC(GEN mt, int real)
+algtableinit_RC_i(GEN mt, int real)
 {
   GEN alt = cgetg(12, t_VEC);
   long i, N;
+
   N = lg(mt)-1;
   for (i=1; i<=6; i++) gel(alt,i) = gen_0;
   gel(alt,7) = matid(N);
@@ -4813,6 +4825,15 @@ algtableinit_RC(GEN mt, int real)
   gel(alt,10) = real? stor(0,3): mkcomplex(gen_0,stor(0,3));
   gel(alt,11) = gen_0; //algtracebasis(alt); //TODO Rg
   return alt;
+}
+static GEN
+algtableinit_RC(GEN mt0, int real)
+{
+  pari_sp av = avma;
+  GEN mt;
+
+  mt = check_mt_RC(mt0,p);
+  return algtableinit_RC_i(mt, real);
 }
 static GEN
 alg_table_embed(GEN relmt, GEN nf, long ind, int real, long mtprec)
@@ -4835,7 +4856,7 @@ alg_table_embed(GEN relmt, GEN nf, long ind, int real, long mtprec)
   pari_printf("embedded mult table:\n");
   for (k=1; k<lg(mt); k++) outmat(gel(mt,k));
 
-  return algtableinit_RC(mt, real);
+  return algtableinit_RC_i(mt, real);
 }
 
 static GEN
@@ -5215,7 +5236,7 @@ alg_cyclic(GEN rnf, GEN aut, GEN b, long flag)
   gel(al,11)= algtracebasis(al);
 
   algcomputehasse_cyclic(al, flag);
-  alg_splitoo(al);
+  //alg_splitoo(al); /* TODO finish */
 
   if (flag & al_MAXORD) {
     GEN hf = alg_get_hasse_f(al), pr = gel(hf,1);
@@ -5385,7 +5406,7 @@ alg_csa_table(GEN nf, GEN mt0, long v, long flag)
   gel(al,9) = algnatmultable(al,D);
   gel(al,11)= algtracebasis(al);
   algcomputehassei_csa(al);
-  alg_splitoo(al);
+  //alg_splitoo(al); /* TODO finish */
   if (flag & al_MAXORD) al = alg_maximal(al);
   /* TODO Hasse invariants at finite places */
   computesplitting(al, d, v, flag);
@@ -5417,9 +5438,16 @@ GEN
 algtableinit(GEN mt0, GEN p)
 {
   pari_sp av = avma;
+  long t;
   if (p)
   {
-    if (typ(p) != t_INT) pari_err_TYPE("algtableinit",p);
+    t = typ(p);
+    if (t != t_INT)
+    {
+      if (t==t_REAL || t==t_COMPLEX)
+        return algtableinit_RC(mt0, t==t_REAL);
+      pari_err_TYPE("algtableinit",p);
+    }
     if (signe(p) && !BPSW_psp(p)) pari_err_PRIME("algtableinit",p);
   }
   return gerepilecopy(av, algtableinit_i(mt0, p));
