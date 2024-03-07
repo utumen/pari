@@ -1533,7 +1533,7 @@ etatwed(GEN a, long prec)
 }
 
 static GEN
-getylow(GEN a, GEN b, long D)
+getylowheeg(GEN a, GEN b, long D)
 {
   GEN z, f, f1, e, fsq, f1sq, esq;
   long prec = nbits2prec(64);
@@ -1544,7 +1544,7 @@ getylow(GEN a, GEN b, long D)
   return gdiv(gmul(gneg(gsqrt(gen_2, prec)), gadd(gmul2n(gmul(f1sq, gsqr(fsq)), -4), gmul2n(gpowgs(esq, 3), 8))), gmul(gmul(gmul(fsq, f1), e), gadd(f1sq, gmul2n(esq, 4))));
 }
 
-static GEN
+GEN
 f1sixed(GEN z, long prec)
 {
   GEN q0, q, y = gen_1, y2 = gen_1, qn = gen_1, ps = gen_1, tmp;
@@ -1716,7 +1716,7 @@ psubfmockheeg(GEN triple, long D, long prec)
   GEN y0, z0, z, yq, f1, x, y;
   long a = triple[1], b = triple[2], c = triple[3], akeep, ep, em;
   if ((a&1) == 0) { a = c; b = -b; }
-  b *= 1 - a*a;  y0 = getylow(stoi(a), stoi(b), D);
+  b *= 1 - a*a;  y0 = getylowheeg(stoi(a), stoi(b), D);
   akeep = a; a = triple[1]; b = triple[2]; c = triple[3];
   z0 = gdivgs(gaddsg(-b, gmul(gen_I(), gsqrt(stoi(2*D), prec))), a);
   if (a&1) { z = gaddgs(z0, a*b); f1 = f1sixed(z, prec); }
@@ -2123,7 +2123,8 @@ _monsky_third(GEN j, GEN trips, GEN e, GEN Dnnprec)
   cond = (tr[2] > 0 && tr[1] != tr[3] && tr[1] != 2*tr[2]);
   ab = goodform(tr, D); a = ab[1]; b = ab[2];
   qs = quarticsymbol(stoi(nn), ggcd(stoi(a), gsubgs(gmulsg(D, gen_I()), b)));
-  ps3 = psubf3(a, b, D, prec); if(!cond) ps3 = greal(ps3);
+  ps3 = gequalm1(qs) ? gen_0 : psubf3(a, b, D, prec);
+  if(!cond) ps3 = greal(ps3);
   if (gequal1(qs)) P1 = ps3;
   if (gequal(qs, gneg(gen_I())))
   {
