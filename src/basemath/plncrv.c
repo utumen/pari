@@ -259,8 +259,10 @@ GEN
 AlgFactor_Q(GEN A, long a, GEN f)
 {
 	pari_sp av = avma;
-	GEN fa,eq,B,aB,k,r,red,res;
+	GEN fa,fi,eq,B,aB,k,r,red,res;
 	ulong n,i,d;
+	long x = varn(f);
+	if(gequal0(A)) A = NULL;
 	if(A)
   	fa = nffactor(A,f);
 	else
@@ -271,50 +273,171 @@ AlgFactor_Q(GEN A, long a, GEN f)
 	/* TODO case A=NULL */
 	for(i=1;i<n;i++)
 	{
-		if(A)
-		{	
-			eq = rnfequation2(A,gel(fa,i));
-			B = gel(eq,1);
-			aB = gel(eq,2);
-			k = gel(eq,3);
-			setvarn(B,a);
-			setvarn(gel(aB,2),a); gel(aB,1) = B;
+		fi = gel(fa,i);
+		d = poldegree(fi,x);
+		if(d==1)
+		{
+			r = gdiv(gneg(gel(fi,2)),gel(fi,3));
+			if(A)
+			{
+				r = gmodulo(r,A);
+				aB = gmodulo(pol_x(a),A);
+				B = A;
+			}
+			else B = aB = gen_0;
 		}
 		else
-			B = gel(fa,i);
-		setvarn(B,a);
-		d = poldegree(B,a);
-		if(d<=MAXRED)
 		{
-			if(d<=MAXREDABS)
-			{
-				red = polredabs0(B,nf_ORIG|nf_PARTIALFACT);
+			if(A)
+			{	
+				eq = rnfequation2(A,fi);
+				B = gel(eq,1);
+				aB = gel(eq,2);
+				k = gel(eq,3);
+				setvarn(B,a);
+				setvarn(gel(aB,2),a); gel(aB,1) = B;
 			}
 			else
-				red = polredbest(B,1);
-			B = gel(red,1);
-			r = gel(red,2);
+				B = fi;
+			setvarn(B,a);
+			d = poldegree(B,a);
+			if(d<=MAXRED)
+			{
+				if(d<=MAXREDABS)
+				{
+					red = polredabs0(B,nf_ORIG|nf_PARTIALFACT);
+				}
+				else
+					red = polredbest(B,1);
+				B = gel(red,1);
+				r = gel(red,2);
+				if(A)
+					aB = gsubst(gel(aB,2),a,r);
+			}
+			else
+			{
+				printf("Skipping polred over Q: degree %ld\n",d);
+				r = gmodulo(pol_x(a),B);
+			}
 			if(A)
-				aB = gsubst(gel(aB,2),a,r);
+				r = gsub(r,gmul(k,aB));
+			else
+				aB = gen_0;
 		}
-		else
-		{
-			printf("Skipping polred over Q: degree %ld\n",d);
-			r = gmodulo(pol_x(a),B);
-		}
-		if(A)
-			r = gsub(r,gmul(k,aB));
-		else
-			aB = gen_0;
 		gel(res,i) = mkvec3(B,r,aB);
 	}
 	return gerepilecopy(av,res);
 }
 
 GEN
-AlgFactor_K(GEN K, GEN A, long a, GEN f)
+AlgFactor_nf(GEN K, GEN A, long a, GEN F)
 {
-	return NULL;
+	pari_sp av = avma;
+	ulong n,i,d,dK,dA;
+	long k,x,z;
+	GEN fa,Fi,res,ki,DF,F1,s,R,Rk,DRk,g,U,V,a1;
+	x = varn(F);
+	dK = nf_get_degree(checknf(K));
+	if(A==NULL || gequal0(A))
+	{
+		fa = gel(nffactor(K,F),1);
+		n = lg(fa);
+		res = cgetg(n,t_VEC);
+		for(i=1;i<n;i++)
+		{
+			gel(res,i) = cgetg(4,t_VEC);
+			gmael(res,i,3) = gen_0;
+			Fi = gel(fa,i);
+			d = poldegree(Fi,x);
+			if(d==1)
+			{
+				gmael(res,i,1) = gen_0;
+				gmael(res,i,2) = gdiv(gneg(gel(Fi,2)),gel(Fi,3));
+			}
+			else
+			{
+				setvarn(Fi,a);
+				if(d*dK <= MAXRED)
+				{
+					Fi = rnfpolredbest(K,Fi,1);
+					gmael(res,i,1) = gel(Fi,1);
+					gmael(res,i,2) = gel(Fi,2);
+				}
+				else
+				{
+					printf("Skipping rnfpolredbest: total degree %lu\n",d*dK);
+					gmael(res,i,1) = Fi;
+					gmael(res,i,2) = gmodulo(pol_x(a),Fi);
+				}
+			}
+		}
+	}
+	else
+	{
+		dA = poldegree(A,a);
+		F = gmodulo(F,A);
+		DF = deriv(F,x);
+		DF = RgX_gcd(F,DF);
+		F = gdiv(F,DF); /* Drop multiplicities */
+		z = fetch_var();
+		s = gmul(pol_x(a),pol_x(z));
+		s = gsub(pol_x(x),s);
+		F1 = gsubst(F,x,s);
+		F1 = lift0(F1,a); /* F(x-z*a,a) */
+		R = polresultant0(F1,A,a,0); /* R(x,z) = Res_a(above,A(a)) */
+		for(k=0;;k=k>0?-k:1-k)
+		{
+		  ki = stoi(k);
+			Rk = gsubst(R,z,ki);
+			DRk = deriv(Rk,x);
+			g = RgX_extgcd(DRk,Rk,&U,&V);
+			if(degpol(g)==0) break;
+		}
+		//printf("k=%ld\n",k);
+		U = gdiv(U,g);
+		U = gmul(gneg(U),gsubst(deriv(R,z),z,ki));
+		setvarn(U,a);
+		/* Prepare s = x+k*a to handle linear factors below */
+		if(k) s = gadd(pol_x(x),gmul(ki,pol_x(a)));
+		fa = gel(nffactor(K,Rk),1);
+		n = lg(fa);
+		res = cgetg(n,t_VEC);
+		for(i=1;i<n;i++)
+		{
+			gel(res,i) = cgetg(4,t_VEC);
+			Fi = gel(fa,i);
+			d = degpol(Fi);
+			if(d==dA)
+			{ /* Linear factor -> don't change model */
+				if(k) Fi = gsubst(F,x,s);
+				Fi = RgX_gcd(Fi,F);
+				gmael(res,i,1) = A;
+				gmael(res,i,2) = gdiv(gneg(gel(Fi,2)),gel(Fi,3));
+				gmael(res,i,3) = gmodulo(pol_x(a),A);
+			}
+			else
+			{
+				setvarn(Fi,a);
+				if(d*dA<=MAXRED)
+				{
+					a1 = RgX_rem(U,Fi); /* a1(a) */
+					Fi = rnfpolredbest(K,Fi,1);
+					gmael(res,i,1) = gel(Fi,1);
+					gmael(res,i,3) = a1 = gmodulo(gsubst(a1,a,gel(Fi,2));
+					gmael(res,i,2) = gsub(gel(Fi,2),gmul(ki,a1));
+				}
+				else
+				{
+					printf("Skipping rnfpolredbest: total degree %lu\n",d*dK);
+					gmael(res,i,1) = Fi;
+					gmael(res,i,3) = a1 = gmodulo(U,Fi);
+					gmael(res,i,2) = gsub(pol_x(a),gmul(ki,a1));
+				}
+			}
+		}
+		delete_var();
+	}
+	return gerepilecopy(av,res);
 }
 
 GEN
@@ -347,7 +470,6 @@ AlgFactor_Fp(GEN p, GEN A, long a, GEN F)
 				gmael(res,i,2) = gmodulo(pol_x(a),fi);
 			}
 		}
-		return gerepilecopy(av,res);
 	}
 	else
 	{ /* Over Fq = Fp(a), A(a)=0 */
@@ -381,9 +503,8 @@ AlgFactor_Fp(GEN p, GEN A, long a, GEN F)
 				gmael(res,i,2) = gmodulo(gel(FqX_roots(Fx,T,p),1),Tp);
 			}
 		}
-		return gerepilecopy(av,res);
 	}
-	return NULL;
+	return gerepilecopy(av,res);
 }
 
 GEN
@@ -570,7 +691,7 @@ GEN AlgFactor(GEN K, GEN A, long a, GEN f)
 		if(gequal0(Kdata))
 			return AlgFactor_Q(A,a,f);
 		else
-			return AlgFactor_K(Kdata,A,a,f);
+			return AlgFactor_nf(Kdata,A,a,f);
 	}
 	else
 	{ /* Char p */
