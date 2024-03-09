@@ -393,7 +393,7 @@ AlgFactor_nf(GEN K, GEN A, long a, GEN F)
 			g = RgX_extgcd(DRk,Rk,&U,&V);
 			if(degpol(g)==0) break;
 		}
-		//printf("k=%ld\n",k);
+		printf("k=%ld\n",k);
 		U = gdiv(U,g);
 		U = gmul(gneg(U),gsubst(deriv(R,z),z,ki));
 		setvarn(U,a);
@@ -409,8 +409,10 @@ AlgFactor_nf(GEN K, GEN A, long a, GEN F)
 			d = degpol(Fi);
 			if(d==dA)
 			{ /* Linear factor -> don't change model */
-				if(k) Fi = gsubst(F,x,s);
+				if(k) Fi = gsubst(Fi,x,s);
+				pari_printf("F=%Ps\nFi=%Ps\n",F,Fi);
 				Fi = RgX_gcd(Fi,F);
+				pari_printf("gcd=%Ps\n",Fi);
 				gmael(res,i,1) = A;
 				gmael(res,i,2) = gdiv(gneg(gel(Fi,2)),gel(Fi,3));
 				gmael(res,i,3) = gmodulo(pol_x(a),A);
@@ -423,7 +425,7 @@ AlgFactor_nf(GEN K, GEN A, long a, GEN F)
 					a1 = RgX_rem(U,Fi); /* a1(a) */
 					Fi = rnfpolredbest(K,Fi,1);
 					gmael(res,i,1) = gel(Fi,1);
-					gmael(res,i,3) = a1 = gmodulo(gsubst(a1,a,gel(Fi,2));
+					gmael(res,i,3) = a1 = gsubst(a1,a,gel(Fi,2));
 					gmael(res,i,2) = gsub(gel(Fi,2),gmul(ki,a1));
 				}
 				else
