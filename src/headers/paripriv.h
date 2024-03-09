@@ -933,5 +933,6 @@ GEN PicRefreshPairings(GEN J, GEN FRparams, GEN T, GEN Pairings, GEN UsedNames, 
 GEN PicTors_UpdatePairings(GEN J, GEN FRparams, GEN BT, GEN R, GEN Tnew, GEN TnewPairings, int* replace);
 GEN VecExtend1_shallow(GEN V, GEN X);
 GEN PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B);
+GEN ZXY_disc_1(GEN A, GEN F, ulong var);
 
 ENDEXTERN
