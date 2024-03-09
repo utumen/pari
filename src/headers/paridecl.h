@@ -4062,6 +4062,7 @@ GEN     zetahurwitz(GEN s, GEN x, long der, long bitprec);
 
 /* Ser.c */
 
+GEN     RgX_to_ser_i(GEN x, long l, long v, int copy);
 GEN     RgX_to_ser(GEN x, long l);
 GEN     RgX_to_ser_inexact(GEN x, long l);
 GEN     gtoser(GEN x, long v, long d);
