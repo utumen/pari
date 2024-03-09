@@ -166,20 +166,22 @@ CrvZeta_loc(GEN f, GEN BadU, GEN T, ulong p, GEN u1, GEN s, ulong r, ulong l)
 /* Geometry in Z^2 with t_VECSMALLs */
 
 GEN
-sEqnLineJoin(GEN P, GEN Q)
+sEqnLineJoin(GEN P, GEN Q, int s)
 {
 	/* P, Q Vecsmalls of size 2
-     Finds ax+by=c through P and Q */
+     Finds ax+by=c through P and Q
+		 if s, set b >= 0;
+		 otherwise a,b have sign of -dx,dy. */
 	long xP,xQ,yP,yQ,a,b,c,g;
 	xP=P[1]; yP=P[2]; xQ=Q[1]; yQ=Q[2];
 	a = yP-yQ;
 	b = xQ-xP;
-	c = xP*yQ-yP*xQ;
+	c = xQ*yP-yQ*xP;
 	g = cgcd(a,b);
 	if(g==0) pari_err(e_MISC,"Non-distinct points");
 	g = cgcd(g,c);
 	a/=g; b/=g; c/=g;
-	if(b<0) { a=-a; b=-b; c=-c; }
+	if(s && b<0) { a=-a; b=-b; c=-c; }
 	return mkvecsmall3(a,b,c);
 }
 
@@ -225,7 +227,7 @@ ConvexHullEqn(GEN Pts)
   for(i=1;i<nL;i++) gel(V,i) = gel(L,i);
   for(i=1;i<=nU;i++) gel(V,i+nL-1) = gel(U,i);
 	H = cgetg(h-1,t_VEC); /* Whole hull, as line equations */
-	for(i=1;i<h-1;i++) gel(H,i) = sEqnLineJoin(gel(V,i),gel(V,i+1));
+	for(i=1;i<h-1;i++) gel(H,i) = sEqnLineJoin(gel(V,i),gel(V,i+1),0);
 	return gerepileupto(av,H);
 }
 
@@ -235,6 +237,7 @@ GEN
 ExtApply(GEN X, long a, GEN aB)
 { /* X = Mod(F(a),A(a)) -> F(aB) */
 	pari_sp av = avma;
+	//printf("ExtApply\n");
 	X = lift0(X,a);
 	X = gsubst(X,a,aB);
 	return gerepileupto(av,X);
@@ -393,7 +396,7 @@ AlgFactor_nf(GEN K, GEN A, long a, GEN F)
 			g = RgX_extgcd(DRk,Rk,&U,&V);
 			if(degpol(g)==0) break;
 		}
-		printf("k=%ld\n",k);
+		//printf("k=%ld\n",k);
 		U = gdiv(U,g);
 		U = gmul(gneg(U),gsubst(deriv(R,z),z,ki));
 		setvarn(U,a);
@@ -410,9 +413,7 @@ AlgFactor_nf(GEN K, GEN A, long a, GEN F)
 			if(d==dA)
 			{ /* Linear factor -> don't change model */
 				if(k) Fi = gsubst(Fi,x,s);
-				pari_printf("F=%Ps\nFi=%Ps\n",F,Fi);
 				Fi = RgX_gcd(Fi,F);
-				pari_printf("gcd=%Ps\n",Fi);
 				gmael(res,i,1) = A;
 				gmael(res,i,2) = gdiv(gneg(gel(Fi,2)),gel(Fi,3));
 				gmael(res,i,3) = gmodulo(pol_x(a),A);
@@ -464,7 +465,7 @@ AlgFactor_Fp(GEN p, GEN A, long a, GEN F)
 			if(degpol(fi)==1)
 			{
 				gmael(res,i,1) = gen_0;
-				gmael(res,i,2) = Fp_div(Fp_neg(gel(fi,2),p),gel(fi,3),p);
+				gmael(res,i,2) = gmodulo(Fp_div(Fp_neg(gel(fi,2),p),gel(fi,3),p),p);
 			}
 			else
 			{
@@ -683,9 +684,10 @@ AlgFactor_Fq(GEN Fqelt, GEN B, long b, GEN F)
 }
 
 GEN AlgFactor(GEN K, GEN A, long a, GEN f)
-{ // TODO deg 1 case
-	// TODO A=NULL case
+{
 	GEN p,Kdata;
+	//printf("Into ");
+	//pari_printf("AlgFactor K=%Ps A=%Ps a=%Ps f=%Ps\n",K,A,pol_x(a),f);
 	p = gel(K,1); /* characteristic */
 	Kdata = gel(K,2);
 	if(gequal0(p))
@@ -711,8 +713,8 @@ RgXX_NewtonPolygon(GEN f)
 { /* Lower Newton poly of f(x,y), x hz, y vert */
 	pari_sp av = avma;
 	GEN V,c,P,D;
-	long y,d,nV,nP,i,istart,iend;
-	y = variables_vecsmall(f)[2];
+	long x,y,d,nV,nP,i,istart,iend;
+	V = variables_vecsmall(f); x = V[1]; y = V[2];
 	d = poldegree(f,y);
 	V = cgetg(d+2,t_VEC); /* Vertices */
 	nV = 0;
@@ -720,20 +722,20 @@ RgXX_NewtonPolygon(GEN f)
 	{
 		c = polcoef(f,i,y);
 		if(gequal0(c)) continue;
-		gel(V,++nV) = mkvecsmall2(i,gvaluation(c,NULL));
+		gel(V,++nV) = mkvecsmall2(i,gval(c,x));
 	}
 	P = cgetg(nV,t_VEC);
 	nP = 1;
 	istart = 1; iend = nV;
 	while(istart<iend)
 	{
-		D = sEqnLineJoin(gel(V,istart),gel(V,iend));
+		D = sEqnLineJoin(gel(V,istart),gel(V,iend),1);
 		for(i=iend-1;i>istart;i--)
 		{
 			if(sEqnLineEval(D,gel(V,i))<0)
 			{
 				iend = i;
-				D = sEqnLineJoin(gel(V,istart),gel(V,iend));
+				D = sEqnLineJoin(gel(V,istart),gel(V,iend),1);
 			}
 		}
 		gel(P,nP++) = D;
@@ -745,62 +747,75 @@ RgXX_NewtonPolygon(GEN f)
 
 GEN
 Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
-{ /* Branches above x=0 in K[a]/A(a) (=K if A=NULL). If flag, only y=0. */
+{ /* Branches above x=0 in K[a]/A(a) (=K if A=NULL or 0). If flag, only y=0. */
 	pari_sp av = avma;
 	GEN vars,P,branches,L,g,extg,ext,B,b,aB,c,d,x1,y1,fB,rec,X,X1,P1,Q1,aB1,xt,yt;
 	long x,y,p,q,r,u,v;
 	ulong dy,nP,iP,nB,ng,ig,nrec,ir,charact;
 	long i0,j0,m,k;
+	//if(A && gequal0(A)) A = NULL;
 	charact = itou(gel(K,1));
 	vars = variables_vecsmall(f);
 	x = vars[1]; y = vars[2]; /* f = sum a_i,j y^i x^j */
 	dy = poldegree(f,y);
-	if(A) a = varn(A);
+	//if(A) a = varn(A);
 	P = RgXX_NewtonPolygon(f);
+	//pari_printf("Polygon %Ps\n",P);
 	nP = lg(P);
 	branches = cgetg(dy+1,t_VEC);
 	nB = 1;
 	for(iP=1;iP<nP;iP++) /* Loop over Newton polygon */
 	{
 		L = gel(P,iP);
+		//pari_printf("Segment %Ps\n",L);
 		p = L[1]; q = L[2]; r = L[3];
 		if(flag && p*q<=0) continue; /* Ignore roots of nonpositive valuation */
 		cbezout(p,q,&u,&v); /* pu+qv=1 */
+		//printf("u=%ld v=%ld\n",u,v);
 		i0 = p ? Fl_div(r,p,q) : 0; /* Smallest i>=0 on pi+qj=r */
 		j0 = (r-p*i0)/q;
 		m = (dy-i0)/q; /* pi+qj=r, i,j>=0 <-> 0<=k<=m */
-		/* f(b^-u*t^q,b^v*t^p) = t^r sum_{pi+qj=r} a_{i,j} b^k + HOT */
-		g = cgetg(m+1,t_VEC);
+		/* f(b^-u*t^q,b^v*t^p) = t^r sum_{pi+qj=r} a_{i,j} b^k + H.O.T. */
+		g = cgetg(m+2,t_VEC);
 		for(k=0;k<=m;k++)
-			gel(g,k) = polcoef(polcoef(f,j0-p*k,x),i0+k*q,y);
+			gel(g,k+1) = polcoef(polcoef(f,j0-p*k,x),i0+k*q,y);
+		//pari_printf("g = %Ps ",g);
 		g = polrecip(gtopoly(g,x)); /* Drop extreme 0 coefs */
+		//pari_printf("-> %Ps\n",g);
 		if(charact && q>1) /* Puiseux fail? */
 		{
 			if(poldegree(g,x)==1 && q%charact==0)
 				return gc_const(av,gen_0); /* TODO */
 		}
 		extg = AlgFactor(K,A,a,g);
+		//pari_printf("AlgFactor: %Ps\n",extg);
 		ng = lg(extg);
 		for(ig=1;ig<ng;ig++)
 		{
 			ext = gel(extg,ig);
 			B = gel(ext,1); b = gel(ext,2); aB = gel(ext,3);
 			/* New model: K[t]/B(t), b root of irred factor of g, aB = img of a in this new model */
-			fB = f;
-			if(A) fB = ExtApply(f,a,aB); /* Push f to new model */
+			//pari_printf("f=%Ps\n",f);
+			fB = (A && !gequal0(A)) ? ExtApply(f,a,aB) : f; /* Push f to new model */
+			//pari_printf("fB=%Ps",fB);
 			c = gpowgs(b,-u); /* TODO have Mod? */
 			d = gpowgs(b,v);
 			/* Change x=c*x^q, y=d*x^p*(1+y) */
-			x1 = RgX_Rg_mul(pol_xn(q,1),c); /* c*x^q */
-			y1 = deg1pol(gen_1,gen_1,t);
+			x1 = RgX_Rg_mul(pol_xn(q,x),c); /* c*x^q */
+			fB = gsubst(fB,x,x1);
+			y1 = deg1pol(gen_1,gen_1,y);
 			y1 = RgX_Rg_mul(y1,d);
 			y1 = RgX_Rg_mul(pol_xn(p,x),y1); /* d*(1+y)*x^p */
-			fB = gsubstvec(fB,vars,mkvec2(x1,y1));
+			fB = gsubst(fB,y,y1);
+			//pari_printf(" -> %Ps",fB);
 			fB = RgX_shift_shallow(fB,-r); /* Divide by x^r */
+			//pari_printf(" -> %Ps \n",fB);
 			if(poldegree(fB,x)==0)
 				fB = scalarpol(pol_x(y),x); /* y*x^0 */
+			//pari_printf("fB=%Ps\n",fB);
 			if(gequal0(polcoef(polcoef(fB,0,x),1,y)))
 			{ /* Still singular -> recurse */
+				//printf("Recurse\n");
 				rec = Branches0(fB,t,K,B,a,1);
 				if(gequal0(rec))
 					return gc_const(av,gen_0); /* TODO */
@@ -828,9 +843,10 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
 			}
 			else
 			{ /* Nonsingular -> finished */
-        fB = poleval(f,pol_x(t)); /* fB(t,y) */
+				//printf("Finished\n");
+        fB = poleval(fB,pol_x(t)); /* fB(t,y) */
         xt = RgX_Rg_mul(pol_xn(q,t),c); /* c*t^q */
-        yt = deg1pol(gen_1,gen_1,t);
+        yt = deg1pol(gen_1,gen_1,y);
         yt = RgX_Rg_mul(yt,RgX_Rg_mul(pol_xn(p,t),d)); /* d*t^p*(1+y) */
         gel(branches,nB++) = mkvec4(mkvec3(xt,yt,fB),stoi(q),B,aB);
       }
@@ -838,6 +854,28 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
 	}
 	setlg(branches,nB);
 	return gerepilecopy(av,branches);
+}
+
+GEN
+BranchExpand(GEN B, ulong e)
+{
+  pari_sp av = avma;
+  GEN P,Q,f,v,PQ,df;
+  long y,t;
+  P = gel(B,1); Q = gel(B,2); f = gel(B,3);
+  v = variables_vecsmall(f);
+  y = v[1];
+  if(lg(v)==1)
+  {
+    set_avma(av);
+    PQ = cgetg(3,t_VEC);
+    gel(PQ,1) = gsubst(P,y,0);
+    gel(PQ,2) = gsubst(Q,y,0);
+    return PQ;
+  }
+  t = v[2];
+  df = deriv(f,y);
+  return NULL; /* TODO */
 }
 
 /* Polynomials */
@@ -1061,6 +1099,7 @@ ZXY_disc(GEN F, ulong var) /* var should be 1 or 2, indicates which var we consi
     if(done) gel(Y,workid+1) = done;
   }
   mt_queue_end(&pt);
+	//pari_printf("Y=%Ps\n",Y);
   vars = variables_vecsmall(F);
   D = ZX_inivals_interpol(Y,lg(vars)==3?vars[3-var]:0);
   if(s) D = ZX_translate(D,stoi(-s));
