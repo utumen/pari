@@ -1520,8 +1520,9 @@ liftmatrix(GEN Mm, long n)
 static GEN
 fcubedandf1cubedandf2cubed(GEN z, long prec)
 {
+  GEN c = gsqrt(gmul(gmul2n(gsqrt(gen_2, prec), -1), mkcomplex(gen_1, gen_m1)), prec);
   GEN e = gpowgs(eta0(z, 1, prec), 3);
-  GEN f = gmul(gexp(gmul2n(gmul(negr(mppi(prec)), gen_I()), -3), prec), gpowgs(eta0(gdivgs(gaddgs(z, 1), 2), 1, prec), 3));
+  GEN f = gmul(c, gpowgs(eta0(gdivgs(gaddgs(z, 1), 2), 1, prec), 3));
   GEN f1 = gpowgs(eta0(gmul2n(z, -1), 1, prec), 3);
   return mkvec3(gdiv(f, e), gdiv(f1, e), gmul(gsqrt(stoi(8), prec), gdiv(gsqr(e), gmul(f, f1))));
 }
