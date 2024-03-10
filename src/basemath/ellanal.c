@@ -1710,11 +1710,22 @@ ctoe3(GEN pt)
 /*                                                                        */
 /**************************************************************************/
 
+static int
+approxy(GEN y0, GEN y)
+{
+  GEN yq = gdiv(y, y0);
+  long ep = gexpo(gsubgs(yq, 1)), em = gexpo(gaddgs(yq, 1));
+  int res = 0;
+  if (ep > em) { res = 1; ep = em; }
+  if (ep > -32) pari_warn(e_MISC, "incorrect result in psubfxxx");
+  return res;
+}
+
 static GEN
 psubfmockheeg(GEN triple, long D, long prec)
 {
-  GEN y0, z0, z, yq, f1, x, y;
-  long a = triple[1], b = triple[2], c = triple[3], akeep, ep, em;
+  GEN y0, z0, z, f1, x, y;
+  long a = triple[1], b = triple[2], c = triple[3], akeep;
   if ((a&1) == 0) { a = c; b = -b; }
   b *= 1 - a*a;  y0 = getylowheeg(stoi(a), stoi(b), D);
   akeep = a; a = triple[1]; b = triple[2]; c = triple[3];
@@ -1724,10 +1735,7 @@ psubfmockheeg(GEN triple, long D, long prec)
   { z = gadd(z0, sstoQ(b*c, 2)); f1 = gdivsg(8, f1sixed(gmul2n(z, 1), prec)); }
   x = gdiv(f1, gsqrt(stoi(8), prec));
   y = gsqrt(gmul2n(gaddgs(gpowgs(x, 4), 1), -1), prec);
-  yq = gdiv(y, y0);
-  ep = gexpo(gsubgs(yq, 1)); em = gexpo(gaddgs(yq, 1));
-  if (ep > em) y = gneg(y);
-  if (minss(ep, em) > -32) pari_warn(e_MISC, "result may be incorrect");
+  if (approxy(y0, y)) y = gneg(y);
   return mkvec3(x, y, stoi(akeep));
 }
 
@@ -1914,20 +1922,6 @@ automockheegner_desc(long D, long N, long prec)
 /************************* First construction ****************************/
 
 static GEN
-psubf1old(GEN e, long a, long b, long D, long prec)
-{
-  GEN f, f1, f2, t, v, w, tmp, c = gsqrt(stoi(8), prec);
-  GEN z = gsubgs(gmulsg(D, gen_I()), b);
-  tmp = fcubedandf1cubedandf2cubed(gdivgs(z, a), prec);
-  f = gel(tmp, 1); f1 = gel(tmp, 2); f2 = gel(tmp, 3);
-  w = gdiv(f, gsqrt(c, prec)); t = gsqr(w);
-  v = gdiv(gmul(t, gsub(gpowgs(f1, 4), gpowgs(f2, 4))), gmul(c, gaddsg(2, gmul2n(gsqr(t), 2))));
-  w = gmul(quarticsymbol(gen_2, ggcd(stoi(a), z)), w);
-  tmp = mkvec2(t, gmul(gmul2n(c, -1), gmul(v, w)));
-  return myelladd(e, tmp, mkvec2(stoi(kross(2, D)), gen_0));
-}
-
-static GEN
 getylow1(long a, long b, long D)
 {
   long prec = DEFAULTPREC;
@@ -1945,10 +1939,8 @@ psubf1(GEN e, long a, long b, long D, long prec)
 {
   GEN y0 = getylow1(a, b, D), z = gsubgs(gmulsg(D, gen_I()), b);
   GEN x = gdiv(gpowgs(weberf(gdivgs(z, a), prec), 6), gsqrt(stoi(8), prec));
-  GEN y = gsqrt(gmul(x, gsubgs(gsqr(x), 1)), prec), yq = gdiv(y, y0);
-  long ep = gexpo(gsubgs(yq, 1)), em = gexpo(gaddgs(yq, 1));
-  if (ep > em) { ep = em; y = gneg(y); }
-  if (ep > -32) pari_err(e_MISC, "probably incorrect result in psubf1");
+  GEN y = gsqrt(gmul(x, gsubgs(gsqr(x), 1)), prec);
+  if (approxy(y0, y)) y = gneg(y);
   y = gmul(quarticsymbol(gen_2, ggcd(stoi(a), z)), y);
   return myelladd(e, mkvec2(x, y), mkvec2(stoi(kross(2, D)), gen_0));
 }
@@ -2033,24 +2025,6 @@ autofirstconst(long D, long N, long prec)
 /************************* Second construction ****************************/
 
 static GEN
-psubf2old(GEN e, long a, long b, long D, long prec)
-{
-  GEN f, f1, f2, t, u, v, tmp, c = gsqrt(stoi(8), prec);
-  GEN z = gsubgs(gmulsg(D, gen_I()), b);
-  tmp = fcubedandf1cubedandf2cubed(gdivgs(z, a), prec);
-  f = gsqr(gel(tmp, 1)); f1 = gsqr(gel(tmp, 2)); f2 = gsqr(gel(tmp, 3));
-  t = gdiv(f, c); u = gsqr(f1); v = gcopy(u);
-  tmp = gsqr(f2); u = gadd(u, tmp); v = gsub(v, tmp);
-  tmp = gmul2n(f, -3); u = gmul(u, tmp); v = gmul(v, tmp);
-  tmp = gmul2n(gsqr(t), 2);
-  u = gdiv(u, gsubgs(tmp, 2)); v = gdiv(v, gaddgs(tmp, 2));
-  tmp = gsubgs(t, 1);
-  tmp = mkvec2(gdiv(gaddgs(t, 1), tmp), gdiv(gmul(c, gmul(u, v)), gsqr(tmp)));
-  if (kross(2, D) != 1) tmp = myelladd(e, tmp, mkvec2(gen_0, gen_0));
-  return tmp;
-}
-
-static GEN
 getylow2(long a, long b, long D)
 {
   long prec = DEFAULTPREC;
@@ -2067,13 +2041,10 @@ psubf2(GEN e, long a, long b, long D, long prec)
 {
   GEN y0 = getylow2(a, b, D), z = gsubgs(gmulsg(D, gen_I()), b);
   GEN x = gdiv(gpowgs(weberf(gdivgs(z, a), prec), 6), gsqrt(stoi(8), prec));
-  GEN y, yq, tmp;
-  long ep, em;
+  GEN y, tmp;
   x = gdiv(gaddgs(x, 1), gsubgs(x, 1));
-  y = gsqrt(gmul(x, gaddgs(gsqr(x), 1)), prec); yq = gdiv(y, y0);
-  ep = gexpo(gsubgs(yq, 1)); em = gexpo(gaddgs(yq, 1));
-  if (ep > em) { ep = em; y = gneg(y); }
-  if (ep > -32) pari_err(e_MISC, "probably incorrect result in psubf2");
+  y = gsqrt(gmul(x, gaddgs(gsqr(x), 1)), prec);
+  if (approxy(y0, y)) y = gneg(y);
   tmp = mkvec2(x, y);
   if (kross(2, D) != 1) tmp = myelladd(e, tmp, mkvec2(gen_0, gen_0));
   return tmp;
@@ -2155,20 +2126,6 @@ autosecondconst(long D, long N, long prec)
 /************************* Third construction ****************************/
 
 static GEN
-psubf3old(long a, long b, long D, long prec)
-{
-  GEN f, f1, f2, t, u, w, tmp, c = gsqrt(stoi(8), prec);
-  GEN z = gsubgs(gmulsg(D, gen_I()), b);
-  tmp = fcubedandf1cubedandf2cubed(gdivgs(z, a), prec);
-  f = gel(tmp, 1); f1 = gel(tmp, 2); f2 = gel(tmp, 3);
-  w = gdiv(f, gsqrt(c, prec)); t = gsqr(w);
-  u = gdiv(gmul(t, gadd(gpowgs(f1, 4), gpowgs(f2, 4))), gmul(c, gsubgs(gmul2n(gsqr(t), 2), 2)));
-  w = gmul(quarticsymbol(gen_2, ggcd(stoi(a), z)), w);
-  return ((D&3) == 1) ? ctoe1(mkvec2(w, u))
-                      : ctoe3(mkvec2(w, gmul(gmul2n(c, -1), u)));
-}
-
-static GEN
 getylow3(long a, long b, long D)
 {
   long prec = DEFAULTPREC;
@@ -2186,10 +2143,8 @@ psubf3(long a, long b, long D, long prec)
   GEN y0 = getylow3(a, b, D), z = gsubgs(gmulsg(D, gen_I()), b);
   GEN x = gdiv(gpowgs(weberf(gdivgs(z, a), prec), 3), gpow(stoi(8), sstoQ(1, 4), prec));
   GEN y = gsqrt(gmul2n(gaddgs(gpowgs(x, 4), 1), -1), prec);
-  GEN yq = gdiv(y, y0), c = gsqrt(gen_2, prec);
-  long ep = gexpo(gsubgs(yq, 1)), em = gexpo(gaddgs(yq, 1));
-  if (ep > em) { ep = em; y = gneg(y); }
-  if (ep > -32) pari_err(e_MISC, "probably incorrect result in psubf3");
+  GEN c = gsqrt(gen_2, prec);
+  if (approxy(y0, y)) y = gneg(y);
   x = gmul(quarticsymbol(gen_2, ggcd(stoi(a), z)), x);
   return ((D&3) == 1) ? ctoe1(mkvec2(x, y)) : ctoe3(mkvec2(x, gmul(c, y)));
 }
