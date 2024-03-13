@@ -2430,7 +2430,6 @@ bnrstarkunit(GEN bnr, GEN subgrp, long prec)
   CR    = InitChar(bnr, AllChars(bnr, QD, 1), 0, DEFAULTPREC);
   data  = mkvec4(bnr, D, subgroup_classes(Cm), CR);
   CplxModulus(data, &newprec);
-  CharNewPrec(data, newprec);
   return gerepileupto(av, AllStark(data, 2, newprec)); 
 }
 
