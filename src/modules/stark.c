@@ -2399,23 +2399,25 @@ bnrstark(GEN bnr, GEN subgrp, long prec)
 GEN
 bnrstarkunit(GEN bnr, GEN subgrp, long prec)
 {
-  long newprec;
+  long newprec, c, i;
   pari_sp av = avma;
-  GEN nf, data, dtQ, bnf, f, bnrf, Cm, candD, D, QD, CR; 
+  GEN nf, data, dtQ, bnf, f, arch, bnrf, Cm, candD, D, QD, CR; 
 
-  /* check the bnr */
+  /* check the input */
   checkbnr(bnr); nf = bnr_get_nf(bnr);
   if (!nf_get_varn(nf))
     pari_err_PRIORITY("bnrstarkunit", nf_get_pol(nf), "=", 0);
   if (nf_get_degree(nf) == 1) pari_err_IMPL("bnrstarkunit for basefield Q");
-
   if (nf_get_r2(nf)) pari_err_DOMAIN("bnrstarkunit", "r2", "!=", gen_0, nf);
-
-  /* compute bnr(conductor) */
   bnr_subgroup_sanitize(&bnr, &subgrp);
+  arch = gel(bnr_get_mod(bnr), 2);
+  c = 0;
+  for (i = 1; i < lg(arch); i++) { if (gcmp0(gel(arch, i))) c++; }
+  if (c != 1)
+    pari_err_DOMAIN("bnrstarkunit", "number of unramified place", "!=", gen_1, bnr);
 
   /* initialize the data for AllStark */
-  bnf  = bnr_get_bnf(bnr);
+  bnf = bnr_get_bnf(bnr);
   f    = gel(bnr_get_mod(bnr), 1);
   bnrf = Buchray(bnf, f, nf_INIT);
   subgrp = abmap_subgroup_image(bnrsurjection(bnr, bnrf), subgrp);
