@@ -2401,7 +2401,7 @@ bnrstarkunit(GEN bnr, GEN subgrp, long prec)
 {
   long newprec, c, i;
   pari_sp av = avma;
-  GEN nf, data, dtQ, bnf, f, arch, bnrf, Cm, candD, D, QD, CR; 
+  GEN nf, data, dtQ, bnf, f, arch, bnfc, bnrf, Cm, candD, D, QD, CR; 
 
   /* check the input */
   checkbnr(bnr); nf = bnr_get_nf(bnr);
@@ -2417,7 +2417,10 @@ bnrstarkunit(GEN bnr, GEN subgrp, long prec)
     pari_err_DOMAIN("bnrstarkunit", "number of unramified place", "!=", gen_1, bnr);
 
   /* initialize the data for AllStark */
-  bnf = bnr_get_bnf(bnr);
+  bnr = shallowcopy(bnr);
+  gel(bnr,1) = shallowcopy(gel(bnr,1));
+  gmael(bnr,1,7) = shallowcopy(gmael(bnr,1,7));
+  bnf  = bnr_get_bnf(bnr);
   f    = gel(bnr_get_mod(bnr), 1);
   bnrf = Buchray(bnf, f, nf_INIT);
   subgrp = abmap_subgroup_image(bnrsurjection(bnr, bnrf), subgrp);
