@@ -160,8 +160,12 @@ CrvZeta_loc(GEN f, GEN BadU, GEN T, ulong p, GEN u1, GEN s, ulong r, ulong l)
   return gc_ulong(av,n);
 }
 
-#define MAXREDABS 8
-#define MAXRED 42
+#define PLNCRV_MAXREDABS 8
+#define PLNCRV_MAXREDBEST 42
+
+/* TODO remove (for test purposes) */
+
+long myvarn(GEN G) { return varn(G); }
 
 /* Geometry in Z^2 with t_VECSMALLs */
 
@@ -250,6 +254,97 @@ ExtApply(GEN X, long a, GEN aB)
  * data = 0 if K = Q or Fp
  * TODO support other fields? */
 
+int
+IsPolOver(GEN F, GEN K)
+{
+	pari_sp av = avma;
+	long vF;
+	GEN vK;
+	ulong nvK,i;
+	if(typ(F) != t_POL)
+		return 0;
+	vF = varn(F);
+	vK = variables_vecsmall(K);
+	nvK = lg(vK);
+	for(i=1;i<nvK;i++)
+		if(vK[i]==vF) return gc_int(av,0);
+	return gc_int(av,1);
+}
+
+int
+IsSomeSortOfNF(GEN K)
+{
+	long t = nftyp(K);
+	return t==typ_NF||t==typ_BNF||t==typ_BNR;
+}
+
+GEN
+RootRed(GEN F, GEN K)
+{
+	pari_sp av = avma;
+	GEN p,Kdata,nf,T,z;
+	long d;
+	if(IsPolOver(F,K)==0)
+	{ /* Constant */
+		z = cgetg(3,t_VEC);
+		gel(z,1) = gen_0;
+		gel(z,2) = gcopy(F);
+		return z;
+	}
+	d = degpol(F);
+	if(d==1)
+	{ /* Deg 1 */
+		z = cgetg(3,t_VEC);
+		gel(z,1) = gen_0;
+		if(gequal1(gel(F,3)))
+			gel(z,2) = gneg(gel(F,2));
+		else
+			gel(z,2) = gdiv(gneg(gel(F,2)),gel(F,3));
+		return z;
+	}
+	p = gel(K,1); /* Charact */
+	z = NULL;
+	if(gequal0(p))
+	{ /* Charact 0 -> maybe polred */
+		Kdata = gel(K,2);
+		if(gequal0(Kdata))
+		{ /* Over Q */
+			if(d<=PLNCRV_MAXREDBEST)
+      {
+        if(d<=PLNCRV_MAXREDABS)
+        {
+          z = polredabs0(F,nf_ORIG|nf_PARTIALFACT);
+        }
+        else
+          z = polredbest(F,1);
+			}
+		}
+		else
+		{
+			T = get_nfpol(Kdata,&nf);
+			if(nf)
+			{ /* Over nf */
+				if(d*degpol(T)<=PLNCRV_MAXREDBEST)
+					z = rnfpolredbest(nf,F,1);
+			}
+		}
+		if(z==NULL) /* Other cases */
+		{
+			z = cgetg(3,t_VEC);
+			gel(z,1) = gcopy(F);
+			gel(z,2) = gmodulo(pol_x(varn(F)),F);
+		}
+	}
+	else /* Charact p */
+	{
+		z = cgetg(3,t_VEC);
+    gel(z,1) = gcopy(F);
+    gel(z,2) = gmodulo(gmodulo(pol_x(varn(F)),p),F);
+	}
+	return gerepileupto(av,z);
+}
+
+
 /* f(x) in L[x], L = K(a)/A(a)
      factors as prod f_i^e_i, f_i(x) irred in L[x]
 		 ignore multiplicities e_i
@@ -265,7 +360,7 @@ AlgFactor_Q(GEN A, long a, GEN f)
 	GEN fa,fi,eq,B,aB,k,r,red,res;
 	ulong n,i,d;
 	long x = varn(f);
-	if(gequal0(A)) A = NULL;
+	if(A && gequal0(A)) A = NULL;
 	if(A)
   	fa = nffactor(A,f);
 	else
@@ -304,9 +399,9 @@ AlgFactor_Q(GEN A, long a, GEN f)
 				B = fi;
 			setvarn(B,a);
 			d = poldegree(B,a);
-			if(d<=MAXRED)
+			if(d<=PLNCRV_MAXREDBEST)
 			{
-				if(d<=MAXREDABS)
+				if(d<=PLNCRV_MAXREDABS)
 				{
 					red = polredabs0(B,nf_ORIG|nf_PARTIALFACT);
 				}
@@ -360,7 +455,7 @@ AlgFactor_nf(GEN K, GEN A, long a, GEN F)
 			else
 			{
 				setvarn(Fi,a);
-				if(d*dK <= MAXRED)
+				if(d*dK <= PLNCRV_MAXREDBEST)
 				{
 					Fi = rnfpolredbest(K,Fi,1);
 					gmael(res,i,1) = gel(Fi,1);
@@ -421,7 +516,7 @@ AlgFactor_nf(GEN K, GEN A, long a, GEN F)
 			else
 			{
 				setvarn(Fi,a);
-				if(d*dA<=MAXRED)
+				if(d*dA<=PLNCRV_MAXREDBEST)
 				{
 					a1 = RgX_rem(U,Fi); /* a1(a) */
 					Fi = rnfpolredbest(K,Fi,1);
@@ -754,11 +849,11 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
 	ulong dy,nP,iP,nB,ng,ig,nrec,ir,charact;
 	long i0,j0,m,k;
 	//if(A && gequal0(A)) A = NULL;
+	//pari_printf("Into Branches0, f=%Ps\n",f);
 	charact = itou(gel(K,1));
 	vars = variables_vecsmall(f);
 	x = vars[1]; y = vars[2]; /* f = sum a_i,j y^i x^j */
 	dy = poldegree(f,y);
-	//if(A) a = varn(A);
 	P = RgXX_NewtonPolygon(f);
 	//pari_printf("Polygon %Ps\n",P);
 	nP = lg(P);
@@ -784,6 +879,7 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
 		//pari_printf("-> %Ps\n",g);
 		if(charact && q>1) /* Puiseux fail? */
 		{
+			//printf("char %lu 	q=%ld q mod char=%lu\n",charact,q,q%charact);
 			if(poldegree(g,x)==1 && q%charact==0)
 				return gc_const(av,gen_0); /* TODO */
 		}
@@ -805,7 +901,7 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
 			fB = gsubst(fB,x,x1);
 			y1 = deg1pol(gen_1,gen_1,y);
 			y1 = RgX_Rg_mul(y1,d);
-			y1 = RgX_Rg_mul(pol_xn(p,x),y1); /* d*(1+y)*x^p */
+			y1 = gmul(y1,pol_xnall(p,x)); /* d*(1+y)*x^p */
 			fB = gsubst(fB,y,y1);
 			//pari_printf(" -> %Ps",fB);
 			fB = RgX_shift_shallow(fB,-r); /* Divide by x^r */
@@ -833,9 +929,13 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
 					/* Change vars */
 					X1 = gel(X,1); /* [xt, yt, fB] */
 					P1 = gel(X1,1); Q1 = gel(X1,2);
+					pari_printf("a %Ps\n",Q1);
 					Q1 = gadd(Q1,gen_1); /* 1+Q1 */
+					pari_printf("b %Ps\n",Q1);
 					Q1 = gmul(Q1,d); /* d*(1+Q1) */
+					pari_printf("c %Ps\n",Q1);
 					Q1 = gmul(Q1,gpowgs(P1,p)); /* d*P1^p*(1+Q1) */
+					pari_printf("d %Ps\n",Q1);
 					P1 = gmul(c,gpowgs(P1,q)); /* c*P1^q */
 					gel(X1,1) = P1; gel(X1,2) = Q1;
           gel(branches,nB++) = X;
@@ -847,7 +947,7 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
         fB = poleval(fB,pol_x(t)); /* fB(t,y) */
         xt = RgX_Rg_mul(pol_xn(q,t),c); /* c*t^q */
         yt = deg1pol(gen_1,gen_1,y);
-        yt = RgX_Rg_mul(yt,RgX_Rg_mul(pol_xn(p,t),d)); /* d*t^p*(1+y) */
+        yt = gmul(yt,gmul(pol_xnall(p,t),d)); /* d*t^p*(1+y) */
         gel(branches,nB++) = mkvec4(mkvec3(xt,yt,fB),stoi(q),B,aB);
       }
 		}
@@ -924,6 +1024,36 @@ BranchExpand(GEN B, ulong e)
 	gel(PQ,1) = gsubst(P,y,s);
 	gel(PQ,2) = gsubst(Q,y,s);
   return gerepileupto(av,PQ);
+}
+
+GEN
+BranchesAbove(GEN f, GEN U, GEN K, long t, long a)
+{
+	pari_sp av = avma;
+	GEN fU,BU,x0,A;
+	ulong n,i;
+	if(U==NULL || typ(U)==t_INFINITY)
+	{ /* x = oo */
+		fU = RgX_recip_shallow(f);
+		BU = Branches0(fU,t,K,NULL,a,0);
+		if(gequal0(BU)) return gc_const(av,gen_0);
+		n = lg(BU);
+		for(i=1;i<n;i++)
+			gmael3(BU,i,1,1) = ginv(gmael3(BU,i,1,1));
+	}
+	else
+	{
+		x0 = RootRed(U,K);
+		A = gel(x0,1);
+		x0 = gel(x0,2);
+		fU = RgX_translate(f,x0);
+		BU = Branches0(fU,t,K,A,a,0);
+		if(gequal0(BU)) return gc_const(av,gen_0);
+		n = lg(BU);
+		for(i=1;i<n;i++)
+			gmael3(BU,i,1,1) = gadd(gmael3(BU,i,1,1),ExtApply(x0,a,gmael(BU,i,4)));
+	}
+	return gerepilecopy(av,BU); /* TODO drop useless bits? */
 }
 
 /* Polynomials */
