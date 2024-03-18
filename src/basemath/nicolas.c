@@ -74,6 +74,7 @@ ConvexHullEqn(GEN Pts)
 }
 
 GEN
+<<<<<<< HEAD
 RgXY_Support(GEN f)
 {
   pari_sp av = avma;
