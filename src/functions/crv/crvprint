@@ -1,0 +1,6 @@
+Function: crvprint
+Section: modular_forms
+C-Name: CrvPrint
+Prototype: vGD1,L,
+Help: crvprint(C,{prec=1}): Displays information about the curve C, with singular branches expanded at precision prec.
+Doc: TODO

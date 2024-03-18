@@ -1,0 +1,6 @@
+Function: picretractinit
+Section: modular_forms
+C-Name: PicGetRetractU
+Prototype: GGG
+Help: picretractinit(J1,J2,emb): Precomputes data used to speed-up later calls of picretract().
+Doc: TODO

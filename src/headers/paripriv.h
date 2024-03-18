@@ -864,6 +864,7 @@ ulong   ZX_ZXY_ResBound(GEN A, GEN B, GEN dB);
 GEN     ffinit_Artin_Schreier(ulong p, long l);
 GEN     ffinit_rand(GEN p, long n);
 GEN     nf_direct_compositum(GEN nf, GEN A, GEN B);
+GEN     ZXY_disc_1(GEN a, GEN F, ulong var);
 
 /* nflist.c */
 
@@ -921,4 +922,57 @@ ulong   descend_volcano(GEN phi, ulong j, ulong p, ulong pi, long level, long L,
 long    next_surface_nbr(ulong *nJ, GEN phi, long L, long h, ulong J, const ulong *pJ, ulong p, ulong pi);
 GEN     enum_roots(ulong j, norm_eqn_t ne, GEN fdb, GEN G, GEN vshape);
 
+/* pic.c */
+int ZX_is0mod(GEN x, GEN p);
+int ZXV_is0mod(GEN x, GEN p);
+GEN FpXC_sub(GEN C1, GEN C2, GEN p);
+GEN FqV_FqC_mul(GEN V, GEN C, GEN T, GEN p);
+GEN FqV_FqM_mul(GEN V, GEN M, GEN T, GEN p);
+GEN RgM1_to_RgV_shallow(GEN M);
+GEN RandVec_padic(GEN M, GEN T, GEN p, GEN pe);
+GEN ZqLinForm_ker(GEN L, GEN T, GEN pe, GEN p, long e);
+GEN ZqLinForm_randsol(GEN L, GEN T, GEN pe, GEN p, long e);
+GEN ZpXQMinv(GEN A, GEN T, GEN pe, GEN p, long e);
+GEN ZpXQM_lsect_data(GEN A, GEN T, GEN pe, GEN p, long e);
+GEN FqM_lsect_apply(GEN S, GEN M, GEN T, GEN p);
+GEN FqC_lsect_apply(GEN S, GEN C, GEN T, GEN p);
+GEN ZpXQ_FrobMat(GEN T, GEN p, long e, GEN pe);
+void Get_ff_aTzN(GEN AT, GEN p, ulong* pa, GEN* pT, GEN* pzN);
+GEN JgetT(GEN J);
+GEN Jgetp(GEN J);
+GEN Jgetpe(GEN J);
+GEN JgetLp(GEN J);
+void JgetTpe(GEN J, GEN* T, GEN* pe, GEN* p, long* e);
+void Jgetgd0(GEN J, ulong* pg, ulong* pd0);
+void JgetTp(GEN J, GEN* T, GEN* p);
+GEN JgetZ(GEN J);
+ulong Jgetg(GEN J);
+ulong Jgetd0(GEN J);
+ulong JgetnZ(GEN J);
+GEN JgetV(GEN J, ulong n);
+GEN JgetKV(GEN J, ulong n);
+GEN JgetSV(GEN J, ulong n);
+GEN JgetV_all(GEN J);
+GEN JgetLp(GEN J);
+GEN JgetModData(GEN J);
+GEN PicSubspaceVanishAt(GEN V, GEN S, GEN T, GEN pe, GEN p, long e);
+GEN FnsEvalAt_Rescale(GEN F, GEN Z, GEN vars, GEN T, GEN p, long e, GEN pe, GEN embed);
+GEN PicFnMul(GEN a, GEN b, GEN T, GEN pe);
+GEN DivSub(GEN WA, GEN WB, GEN KV, ulong d, GEN T, GEN p, long e, GEN pe, ulong nIGS);
+GEN DivMul(GEN f, GEN W, GEN T, GEN p);
+GEN DivAdd1(GEN WA, GEN WB, ulong d, GEN T, GEN pe, GEN p, ulong excess, ulong maxtattempts, long flag); /* No coefs */
+GEN DivAdd(GEN WA, GEN WB, ulong d, GEN T, GEN pe, GEN p, ulong excess, ulong maxtattempts); /* Coefs +-1 */
+GEN DivAdd0(GEN WA, GEN WB, ulong d, GEN T, GEN pe, GEN p, ulong excess, ulong maxtattempts); /* Rand coefs */
+GEN PicRefreshPairings(GEN J, GEN FRparams, GEN T, GEN Pairings, GEN UsedNames, GEN Want, GEN WantNames);
+GEN PicTors_UpdatePairings(GEN J, GEN FRparams, GEN BT, GEN R, GEN Tnew, GEN TnewPairings, int* replace);
+GEN rand_subset(ulong n, ulong k);
+GEN PicNorm(GEN J, GEN F1, GEN F2, GEN WD, ulong n);
+GEN PicNorm2(GEN J, GEN F1, GEN F2, GEN WA, GEN WB, ulong n);
+GEN VecExtend1_shallow(GEN V, GEN X);
+GEN PicTorsGalRep_from_basis(GEN J, GEN J1, GEN emb, GEN l, GEN B);
+GEN ZXY_disc_1(GEN A, GEN F, ulong var);
+GEN CrvIntClosure1(GEN y1, long n, GEN U, GEN BU, long x, long y, long t, long a);
+ulong CrvPtCount_worker(GEN f, GEN BadU, GEN T, ulong p, ulong q, GEN u1, GEN s, ulong r, ulong l, long Fq);
+GEN denominator_v(GEN x, long v);
+GEN CrvGenPlaces_worker(GEN f, ulong dy, GEN BadU, GEN T, ulong p, GEN TT, ulong q, GEN u1, GEN s, ulong r, ulong l, long va, long Fq);
 ENDEXTERN

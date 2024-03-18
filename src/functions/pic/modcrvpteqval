@@ -1,0 +1,6 @@
+Function: modcrvpteqval
+Section: modular_forms
+C-Name: ModCrvPtEqVal
+Prototype: lGGG
+Help: modcrvpteqval(J,P,Q): Largest integer e such that the points P and Q agree mod p^e on the p-adic modular curve whose Jacobian is J.
+Doc: TODO

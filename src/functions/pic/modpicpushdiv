@@ -1,0 +1,6 @@
+Function: modpicpushdiv
+Section: modular_forms
+C-Name: ModPicPushDiv
+Prototype: GG
+Help: modpicpushdiv(J,D): Push the divisor D to the Makdisk model of the modular Jacobian J. D must be a 2-column matrix, the left column being points and the right column being mulitplicities (which must sum to 0). Each point must be of the form [minpoly_j, a4 mod p, a6 mod p, P, Q] where (P,Q) is a torsion basis of y^2=x^3+a4*x+a6 with the same Weil pairing as the one used for J.
+Doc: TODO

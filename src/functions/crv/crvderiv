@@ -1,0 +1,6 @@
+Function: crvderiv
+Section: modular_forms
+C-Name: Fn_deriv_x
+Prototype: GG
+Help: crvderiv(C,f): Derivative of the rational function f on C with respect to the first variable.
+Doc: TODO

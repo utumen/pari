@@ -1,0 +1,6 @@
+Function: crvfneval
+Section: modular_forms
+C-Name: CrvFnEval
+Prototype: GGG
+Help: crvfneval(C,f,P): Value at point P of the rational function f on the curve C.
+Doc: TODO

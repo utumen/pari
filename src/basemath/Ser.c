@@ -19,7 +19,7 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 /*                     Conversion --> t_SER                        */
 /*                                                                 */
 /*******************************************************************/
-static GEN
+GEN
 RgX_to_ser_i(GEN x, long l, long v, int copy)
 {
   long i = 2, lx = lg(x), vx = varn(x);

@@ -1,0 +1,6 @@
+Function: crvdivisppal
+Section: modular_forms
+C-Name: DivIsPpal
+Prototype: GG
+Help: crvdivisppal(C,D): If the divisor D is principal on the curve C, returns f in K(C) such that D=(f); otherwise, returns 0.
+Doc: TODO

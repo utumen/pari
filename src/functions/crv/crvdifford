@@ -1,0 +1,6 @@
+Function: crvdifford
+Section: modular_forms
+C-Name: DiffVal
+Prototype: lGGG
+Help: crvdifford(C,f,P): Order at point P of the meromorphic differential f*dx on the curve C.
+Doc: TODO

@@ -1,0 +1,6 @@
+Function: crvptcount
+Section: modular_forms
+C-Name: CrvPtCount
+Prototype: GDG
+Help: crvptcount(C,{degs}): C being a curve of genus g defined over a finite field of size q, returns the vector of #C(F_q^i). By default, i ranges from 1 to g; if degs is an integer d, then i ranges from i to 1 to d; if degs is a vector [a,b], then i ranges from a to b.
+Doc: TODO
