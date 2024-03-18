@@ -6732,3 +6732,11 @@ INLINE void    pari_err_TYPE(const char *f, GEN x);
 INLINE void    pari_err_TYPE2(const char *f, GEN x, GEN y);
 INLINE void    pari_err_VAR(const char *f, GEN x, GEN y);
 INLINE void    pari_err_ROOTS0(const char *f);
+
+
+/* Nicolas lo functions */
+GEN sEqnLineJoin(GEN P, GEN Q, int s);
+long sEqnLineEval(GEN L, GEN P);
+long sCrossProd2(GEN A, GEN B, GEN C);
+GEN ConvexHullEqn(GEN Pts);
+GEN RgXY_NewtonPolygon(GEN f);
