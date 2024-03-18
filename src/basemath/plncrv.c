@@ -1043,7 +1043,7 @@ BranchesAbove(GEN f, GEN U, GEN K, long t, long a)
 	}
 	else
 	{
-		x0 = RootRed(U,K);
+		x0 = typ(U)==t_VEC ? U : RootRed(U,K);
 		A = gel(x0,1);
 		x0 = gel(x0,2);
 		fU = RgX_translate(f,x0);
@@ -1360,3 +1360,41 @@ CrvZeta_loc(GEN f, GEN BadU, GEN T, ulong p, GEN u1, GEN s, ulong r, ulong l)
   return gc_ulong(av,n);
 }
 
+/* CrvInit */
+
+GEN
+CrvInit(GEN f, GEN K, long t, long a)
+{ /* TODO: detect K from f; have defaults for t and a */
+	pari_sp av = avma;
+	long x,y;
+	GEN vf,D,BD,faD,vC,C,BS,OC,WC;
+	ulong nD,i;
+	vf = variables_vecsmall(f);
+	if(lg(vf)<3)
+		pari_err(e_MISC,"Too few variables");
+	x = vf[1]; y = vf[2];
+	if(gequal0(K))
+		D = ZXY_disc(f,2);
+	else
+		D = poldisc0(f,y);
+	D = RgX_gcd(D,RgX_deriv(D));
+	faD = AlgFactor(K,NULL,a,D);
+	nD = lg(faD);
+	BD = cgetg(nD+1,t_VEC);
+	for(i=1;i<nD;i++)
+	{
+		gel(BD,i) = BranchesAbove(f,gel(faD,i),K,t,a);
+	}
+	gel(BD,nD) = BranchesAbove(f,NULL,K,t,a); /* Branches above x=oo */
+	C = cgetg(8,t_VEC);
+	vC = cgetg(5,t_VECSMALL);
+	gel(C,1) = f;
+	gel(C,2) = K;
+	gel(C,3) = vC;
+	vC[1] = x; vC[2] = y; vC[3] = t; vC[4] = a;
+	gel(C,4) = BD;
+	gel(C,5) = BS = gen_0;
+	gel(C,6) = OC = gen_0;
+	gel(C,7) = WC = gen_0;
+	return gerepilecopy(av,C);
+}
