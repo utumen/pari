@@ -6740,3 +6740,5 @@ long sEqnLineEval(GEN L, GEN P);
 long sCrossProd2(GEN A, GEN B, GEN C);
 GEN ConvexHullEqn(GEN Pts);
 GEN RgXY_NewtonPolygon(GEN f);
+GEN RgXYn_eval(GEN f, GEN a, long x, long y, ulong n);
+GEN RgXYn_root0(GEN f, long x, long y, ulong n);

@@ -110,3 +110,45 @@ RgXY_NewtonPolygon(GEN f)
   return gerepilecopy(av,P);
 }
 
+/* Newton on power series */
+
+GEN
+RgXYn_eval(GEN f, GEN a, long x, long y, ulong n)
+{ /* f(x)(y) in R[x][y], a in R[y] -> f(a,y) mod y^n, using Horner */
+  pari_sp av = avma;
+  long d,i;
+  GEN res,c;
+  d = degpol(f);
+  if(d==-1) return pol_0(y);
+  res = gel(f,d+2);
+  if(typ(res) != t_POL) res = scalarpol(res,y);
+  for(i=d+1;i>=2;i--)
+  {
+    res = RgXn_mul(res,a,n);
+    c = gel(f,i);
+    if(gequal0(c)) continue;
+    if(typ(c) != t_POL) c = scalarpol(c,y);
+    res = RgX_add(res,c);
+  }
+  return gerepileupto(av,res);
+}
+
+GEN
+RgXYn_root0(GEN f, long x, long y, ulong n)
+{ /* f(x,y) such that f(0,0)=0 and fx(0,0) invertible
+     -> unique s(y) mod y^n such that f(s(y),y) = 0 mod y^n. */
+  pari_sp av = avma;
+  GEN df,s,z,dz;
+  ulong mask,l;
+  df = deriv(f,x);
+  mask = quadratic_prec_mask(n);
+  s = pol_0(y);
+  for(l=1;mask>1;mask>>=1)
+  {
+    l<<=1; if(mask&1) l--;
+    z = RgXYn_eval(f,s,x,y,l);
+    dz = RgXYn_eval(df,s,x,y,l);
+    s = RgX_sub(s,RgXn_div(z,dz,l));
+  }
+  return gerepileupto(av,s);
+}
