@@ -1,0 +1,31 @@
+Function: crvRR
+Section: modular_forms
+C-Name: crvRR
+Prototype: GG
+Help: crvRR(C,D): Riemann-Roch space of divisor D on the curve C.
+Doc: Basis of the Riemann-Roch space ${\cal L}(D)$ attached to the divisor $D$
+ on the curve $C$.
+ \bprog
+ C = crvinit(x^4+x*y+y^4,t,a);
+ B = crvbranchesabove(C,[0,0]);
+ D = [B[1],7;B[2],-1;[Mod(a,a^4+1),1,0],-1];
+ crvdivprint(C,D);
+ Divisor of degree 2:
+ 7 * Singular branch #1 over [0, 0] given by x = t, y = -t^3 + O(t^4)
+ -1 * Singular branch #2 over [0, 0] given by x = -t^3, y = t + O(t^2)
+ -1 * [a, 1, 0], where a^4 + 1 = 0
+
+ ? L = crvRR(C,D)
+ % = [(y*x^6 - y^2*x^3 + x + y^3)/x^8, (-y^2*x^3 + x + y^3)/x^6]
+ \\@com{Verification:}
+ ? crvfndiv(C,L[1],1);
+ Divisor of degree 0:
+ 3 * Singular branch #2 over [0, 0] given by x = -t^3, y = t + O(t^2)
+ 1 * [a^3, 1, 0], where a^4 + 1 = 0
+ -7 * Singular branch #1 over [0, 0] given by x = t, y = -t^3 + O(t^4)
+ ? crvfndiv(C,L[2],1);
+ Divisor of degree 0:
+ 1 * Singular branch #2 over [0, 0] given by x = -t^3, y = t + O(t^2)
+ 1 * [a^3, 1, 0], where a^4 + 1 = 0
+ -5 * Singular branch #1 over [0, 0] given by x = t, y = -t^3 + O(t^4)
+ @eprog

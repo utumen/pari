@@ -1,0 +1,18 @@
+Function: crvcheckpt
+Section: modular_forms
+C-Name: crvcheckpt
+Prototype: lGG
+Help: crvcheckpt(C,P): 0 if P is not on C, 1 if P is on C and is regular,
+ -1 if P is on C and is singular.
+Doc: Returns $0$ if $P$ is not on $C$, $1$ if $P$ is on $C$ and is regular, and
+ $-1$ if $P$ is on $C$ and is singular.
+ \bprog
+ ? C = crvinit(y^2-x^3+x^2,t,a);
+ ? crvhaspt(C,[1,1])
+ % = 0
+ ? crvhaspt(C,[0,0])
+ % = -1
+ ? crvhaspt(C,[0,1,0])
+ % = 1
+ @eprog
+

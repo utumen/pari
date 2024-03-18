@@ -1,0 +1,6 @@
+Function: crvfndeg
+Section: modular_forms
+C-Name: crvfndeg
+Prototype: uGG
+Help: crvfndeg(C,f): Degree of the rational function f on the curve C.
+Doc: Degree of the rational function $f$ on the curve $C$.

@@ -1,0 +1,6 @@
+Function: poincareladd
+Section: modular_forms
+C-Name: PoincareLAdd
+Prototype: GGGGGG
+Help: poincareladd(PJ,x1,x2,y,t1,t2): Left partial group law (x1,y,t1)*(x2,y,t2) in the Poincare torsor PJ.
+Doc: TODO

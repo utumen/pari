@@ -1,0 +1,27 @@
+Function: crvfndiv
+Section: modular_forms
+C-Name: crvfndiv
+Prototype: GGD0,L,
+Help: crvfndiv(C,f,{prec=0}): Divisor of the rational function f on the curve C.
+Doc: Returns the divisor of the rational function $f$ on the curve $C$.
+ If $prec$ is nonzero, also displays this divisor in a user-friendly way, with
+ singular branch series expanded at precision $prec$.
+ \bprog
+ ? C = crvinit(y^7-x^3*(x-1)^2,t,a);
+ ? crvfndiv(C,y+x)
+ % =
+ [[[t^7, t^3*y + t^3, y^7 + 7*y^6 + 21*y^5 + 35*y^4 + 35*y^3 + 21*y^2 + 7*y +
+
+ (-t^14 + 2*t^7)], 7, 0, 0, x, [0, 0]] 3]
+
+ [[Mod(a, a^4 + a^2 - 2*a + 1), Mod(-a, a^4 + a^2 - 2*a + 1)] 1]
+
+ [[[1/t^7, 1/t^5*y + 1/t^5, y^7 + 7*y^6 + 21*y^5 + 35*y^4 + 35*y^3 + 21*y^2 +
+ 7*y + (-t^14 + 2*t^7)], 7, 0, +oo, 0, [1, 0, 0]] -7]
+
+ ? crvfndiv(C,y+x,1);
+ Divisor of degree 0:
+ 3 * Singular branch #2 over [0, 0] given by x = t^7, y = t^3 + O(t^4)
+ 1 * [a, -a], where a^4 + a^2 - 2*a + 1 = 0
+ -7 * Singular branch #3 over [1, 0, 0] given by x = 1/t^7, y = t^-5 + O(t^-4)
+ @eprog

@@ -1,0 +1,6 @@
+Function: piclootorsionorder
+Section: modular_forms
+C-Name: gpPicTorsOrd_lpow
+Prototype: GGG
+Help: piclootorsionorder(J,W,l): Given that l is prime and that the order of W in J is a power l^v of l, returns [W1,v], where W1 = l^{v-1}*W has order exactly l (or is zero if W is zero).
+Doc: TODO

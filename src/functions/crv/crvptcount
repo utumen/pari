@@ -1,0 +1,24 @@
+Function: crvptcount
+Section: modular_forms
+C-Name: crvptcount
+Prototype: GDG
+Help: crvptcount(C,{degs}): Point count of curve C over a finite field.
+Doc: $C$ being a curve of genus $g$ defined over a finite field $\F_q$,
+ returns the vector of point counts $\#C(\F_{q^d})$.
+
+ By default, $d$ ranges from $1$ to $g$.
+
+ If \kbd{degs} is an integer $n$, then $d$ ranges from $1$ to $n$.
+
+ If \kbd{degs} is a vector $[a,b]$, then $d$ ranges from $a$ to $b$ (both included).
+ \bprog
+ ? C = crvinit(x^4+x*y+y^4,Mod(1,7)); \\@com{Over $\F_7$}
+ ? crvgenus(C)
+ % = 2
+ ? crvptcount(C)
+ % = [8, 78]
+ ? crvptcount(C,5)
+ % = [8, 78, 344, 2206, 16808]
+ ? crvptcount(C,[2,4])
+ % = [78, 344, 2206]
+ @eprog

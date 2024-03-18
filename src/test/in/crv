@@ -1,0 +1,74 @@
+
+\\doc crvinit
+crvinit(y^7-x^3*(x-1)^2,t,a);
+crvinit(y^7-x^3*(x-1)^2,t,a,Mod(1,11));
+
+testcrv(C) =
+{
+  my(eq,eq2,C2,C3);
+  if(type(C) != "t_VEC" || C == 0, return(0));
+  print("genus ",crvgenus(C));
+  eq = C[1];
+  if(type(eq)!="t_POL" || #variables(eq)<2, return(0));
+  eq2 = substvec(eq,[x,y],[x+2*y,x-y]);
+  C2 = crvinit(eq2,t,a);
+  if(crvgenus(C)!=crvgenus(C2), return(0));
+  C3 = crvinit(subst(eq,x,x+y^3),t,a);
+  if(crvgenus(C)!=crvgenus(C3), return(0));
+  1
+};
+
+testnocrv(C) =
+{
+  type(C) == "t_INT"
+  && C == 0
+};
+
+print("f over Q");
+f = y^7-x^3*(x-1)^2;
+Cf = crvinit(f,t,a);
+testcrv(Cf)
+crvprint(Cf);
+
+print("g over Q");
+g = x*y^3 - y*(x-1)^2 + 2;
+Cg = crvinit(g,t,a);
+testcrv(Cg)
+
+print("h over Q(sqrt(2))");
+h = x^2 - y^3 - Mod(u,u^2-2);
+Ch = crvinit(h,t,a);
+testcrv(Ch)
+crvprint(Ch);
+
+print("g over F13");
+Cg13 = crvinit(g,t,a,Mod(1,13));
+testcrv(Cg13)
+crvprint(Cg13, 10);
+
+print("one variable");
+Cy = crvinit(y+0*x,t,a);
+testnocrv(Cy)
+Cx = crvinit(x+0*y,t,a);
+testnocrv(Cx)
+
+print("line");
+d = x+y;
+Cd = crvinit(d,t,a);
+testcrv(Cd)
+
+print("wild ramification");
+Cfail = crvinit(y^4-x^2-2,t,a,Mod(1,2));
+testnocrv(Cfail)
+
+print("\n\nbad inputs");
+crvinit(y^3-x^2-1,a,t);
+crvinit(a^3-b^2-1,x,t);
+crvinit(y^3-x^2-1,t,a,[]);
+crvinit(y^3-x^2-1,t,a,"foo"); \\FIXME improve error message
+\\crvinit(y^3-x^2-z,t,a,Mod(1,11)); \\FIXME (Bus error)
+crvinit(y,t,a);
+crvprint([]); \\FIXME ajouter "please apply crvinit"
+\\crvprint(Cf,-10); \\FIXME infinite loop
+crvprint(Cf,'z);
+

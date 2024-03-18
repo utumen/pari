@@ -1,0 +1,95 @@
+Function: _mateqnpadic
+Section: programming/internals
+C-Name: mateqnpadic
+Prototype: GGGGL
+Help:
+
+Function: _PicTorsOrd_worker
+Section: programming/internals
+C-Name: PicTorsOrd_worker
+Prototype: lGGGGL
+Help:
+
+Function: _RRspace_eval
+Section: programming/internals
+C-Name: RRspaceEval
+Prototype: GGGGGGL
+Help:
+
+Function: _OnePol
+Section: programming/internals
+C-Name: OnePol
+Prototype: GGGGUGGG
+Help:
+
+Function: _PicEval_worker
+Section: programming/internals
+C-Name: PicEval_worker
+Prototype: GG
+Help:
+
+Function: _PicLiftTors_Chart_worker
+Section: programming/internals
+C-Name: PicLiftTors_Chart_worker
+Prototype: GGGGGGGGGLGUGL
+Help:
+
+Function: _PicLift_worker
+Section: programming/internals
+C-Name: PicLift_worker
+Prototype: GUGGGGG
+Help:
+
+Function: _PicTorsBasis_worker
+Section: programming/internals
+C-Name: PicTorsBasis_worker
+Prototype: GGGGGGGG
+Help:
+
+Function: _PicTorsPairing
+Section: programming/internals
+C-Name: PicTorsPairing
+Prototype: GGGG
+Help:
+
+Function: _TorsSpaceFrob_worker
+Section: programming/internals
+C-Name: TorsSpaceFrob_worker
+Prototype: GGGGG
+Help:
+
+Function: _LMod_worker
+Section: programming/internals
+C-Name: LMod_worker
+Prototype: GGGLGGG
+Help:
+
+Function: _Ell_FillTors_worker
+Section: programming/internals
+C-Name: Ell_FillTors_worker
+Prototype: GGUGGGL
+Help:
+
+Function: _Ell_l1_worker
+Section: programming/internals
+C-Name: Ell_l1_worker
+Prototype: GGUGGGL
+Help:
+
+Function: _M2_worker
+Section: programming/internals
+C-Name: M2_worker
+Prototype: GGGGGG
+Help:
+
+Function: _TrE2qexp
+Section: programming/internals
+C-Name: TrE2qexp
+Prototype: GUGGUGUGGGL
+Help:
+
+Function: _M4qexp_worker
+Section: programming/internals
+C-Name: M4qexp_worker
+Prototype: GGGGG
+Help:
