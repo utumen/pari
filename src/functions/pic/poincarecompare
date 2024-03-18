@@ -1,0 +1,6 @@
+Function: poincarecompare
+Section: modular_forms
+C-Name: PoincareEq
+Prototype: GGGGGGG
+Help: poincarecompare(PJ,x1,y1,t1,x2,y2,t2): PJ being the Poincare torsor of J as output by poincareinit(), x1,y1,x2,y2 being points on J, and t1,t2 being scalars,returns scalar t such that (x2,y2,t2) = (x1,y1,t*t1) in PJ if x1=x2 and y1=y2; otherwise returns 0.
+Doc: TODO

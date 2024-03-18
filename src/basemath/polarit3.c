@@ -3793,3 +3793,147 @@ ffcompomap(GEN m, GEN n)
   }
   return gc_GEN(av, mkvec2(g,r));
 }
+
+/* Discriminant over Z[y] */
+
+GEN
+ZX_inivals_interpol(GEN Y, long var)
+{ /* Y=[f(0),f(1),...,f(n)] in Z^{n+1} -> f(x) in Z[x] of deg <= n. */
+  pari_sp av = avma,av1;
+  ulong n,i,j;
+  GEN c,C,D,F;
+  n = lg(Y);
+  if(n==1) return pol_0(var);
+  if(n==2) return scalarpol(gel(Y,1),var);
+  Y = gcopy(Y);
+  for(i=n-1;i>=2;i--)
+  {
+    /* Apply operator D : f(x) |-> f(x+1)-f(x). Store f(0) separately. */
+    c = gel(Y,1);
+    for(j=1;j<i;j++)
+      gel(Y,j) = subii(gel(Y,j+1),gel(Y,j));
+    gel(Y,i) = c;
+    if(gc_needed(av,1))
+      Y = gerepilecopy(av,Y);
+  }
+  /* Now Y contains the D^k(f)(0) for k from n down to 0 */
+  /* Reconstruct f, using that D b_n = b_{n-1} where b_n(x) = binom(x,n) */
+  av1 = avma;
+  C = cgetg(2,t_VEC);
+  gel(C,1) = gel(Y,1);
+  for(i=2;i<n;i++)
+  {
+    D = cgetg(i+1,t_VEC);
+    gel(D,i) = diviuexact(gel(C,i-1),n-i);
+    for(j=i-1;j>1;j--)
+      gel(D,j) = diviuexact(subii(gel(C,j-1),muliu(gel(C,j),n-1-i)),n-i);
+    gel(D,1) = subii(gel(Y,i),muliu(diviuexact(gel(C,1),n-i),n-1-i));
+    C = D;
+    if(gc_needed(av1,1))
+      C = gerepilecopy(av1,C);
+  }
+  F = cgetg(n+1,t_POL);
+  F[1] = 0;
+  setvarn(F,var);
+  for(i=1;i<n;i++)
+    gel(F,i+1) = gel(C,i);
+  F = normalizepol(F);
+  return gerepilecopy(av,F);
+}
+
+GEN
+ZXY_disc_1(GEN A, GEN F, ulong var)
+{ /* f(x,y) -> disc f(x,A) if var=1, disc f(A,y) if var = 2 */
+  pari_sp av = avma;
+  GEN FA,D;
+  ulong n,i;
+  //pari_printf("%Ps %lu %Ps\n",F,var,A);
+  if(var==1)
+  {
+    n = lg(F);
+    FA = cgetg(n,t_POL);
+    gel(FA,1) = gel(F,1);
+    for(i=2;i<n;i++)
+      gel(FA,i) = poleval(gel(F,i),A);
+  }
+  else FA = poleval(F,A);
+  FA = normalizepol(FA);
+  D = ZX_disc(FA);
+  return gerepileupto(av,D);
+}
+
+GEN
+ZXY_disc(GEN F, ulong var) /* var should be 1 or 2, indicates which var we consider for disc */
+{
+  pari_sp av = avma;
+  GEN Y,vars,D,Fi,lc;
+  GEN vF,vi,worker,done;
+  struct pari_mt pt;
+  ulong n,m,d,i;
+  long s,k,workid,pending;
+  if(var==0 || var>=3) pari_err(e_MISC,"variable");
+  n = lg(F);
+  if(var==1 && n<=3) return gcopy(gen_0);
+  m = 3;
+  for(i=2;i<n;i++)
+  {
+    d = lg(gel(F,i));
+    if(d>m) m = d;
+  }
+  if(var==2 && m<=3) return gcopy(gen_0);
+  n -= 3; /* deg // x */
+  m -= 3; /* deg // y */
+  if((var==1 && m==0) || (var==2 && n==0))
+    return ZXY_disc_1(gen_0,F,var);
+  d = 1 + (var == 1 ? (2*n-1)*m : (2*m-1)*n);
+  if(DEBUGLEVEL>=1) printf("ZXY_disc: n=%lu m=%lu -> d=%lu\n",n,m,d);
+  // Get lead coef
+  if(var==1)
+  {
+    lc = gel(F,n+2);
+  }
+  else
+  {
+    lc = cgetg(n+3,t_POL);
+    lc[1] = 0;
+    setvarn(lc,varn(F));
+    for(i=0;i<=n;i++)
+    {
+      Fi = gel(F,i+2);
+      gel(lc,i+2) = lg(Fi)==(m+3)?gel(Fi,m+2):gen_0;
+    }
+    lc = normalizepol(lc);
+  }
+  //pari_printf("lc=%Ps\n",lc);
+  // Find s such that lc does not vanish on [s,oo)
+  if(lg(lc)>3)
+  {
+    s = 1<<(long)(ceil(fujiwara_bound_real(lc,1)));
+    s++;
+  }
+  else s = 0;
+  //printf("s=%ld\n",s);
+  Y = cgetg(d+1,t_VEC);
+  vF = cgetg(3,t_VEC);
+  gel(vF,1) = F;
+  gel(vF,2) = utoi(var);
+  vi = cgetg(2,t_VEC);
+  worker = snm_closure(is_entry("_ZXY_disc_worker"),vF);
+  mt_queue_start_lim(&pt,worker,d);
+  for(k=d-1;k>=0||pending;k--)
+  {
+    if(k>=0)
+    {
+      gel(vi,1) = stoi(k+s);
+      mt_queue_submit(&pt,k,vi);
+    }
+    else mt_queue_submit(&pt,k,NULL);
+    done = mt_queue_get(&pt,&workid,&pending);
+    if(done) gel(Y,workid+1) = done;
+  }
+  mt_queue_end(&pt);
+  vars = variables_vecsmall(F);
+  D = ZX_inivals_interpol(Y,lg(vars)==3?vars[3-var]:0);
+  if(s) D = ZX_translate(D,stoi(-s));
+  return gerepileupto(av,D);
+}

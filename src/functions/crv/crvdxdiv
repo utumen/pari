@@ -1,0 +1,25 @@
+Function: crvdxdiv
+Section: modular_forms
+C-Name: crvdxdiv
+Prototype: GD1,L,
+Help: crvdxdiv(C,{prec=0}): Divisor of the meromorphic differential dx on
+ the curve C.
+Doc: Divisor of the meromorphic differential $d x$ on the curve $C$,
+ where $x$ is the main variable of the equation defining $C$.
+ If $prec$ is nonzero, also displays this divisor in a user-friendly way,
+ with singular branch series expanded at precision $prec$.
+ \bprog
+ ? C = crvinit(x^4+x*y+y^4,t,a);
+ ? crvdxdiv(C)
+ Divisor of degree 2:
+ -2 * [a^3, 1, 0], where a^4 + 1 = 0
+ 2 * Singular branch #2 over [0, 0] given by x = -t^3, y = t + O(t^2)
+ 1 * [1/2*a^3, -1/2*a], where a^8 - 3 = 0
+
+ % =
+ [                                             [Mod(a^3, a^4 + 1), 1, 0] -2]
+
+ [[[-t^3, t*y + t, y^4 + 4*y^3 + 6*y^2 + 3*y + t^8], 3, 0, 0, x, [0, 0]]  2]
+
+ [                         [Mod(1/2*a^3, a^8 - 3), Mod(-1/2*a, a^8 - 3)]  1]
+ @eprog

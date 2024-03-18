@@ -1,0 +1,32 @@
+Function: crvdivisppal
+Section: modular_forms
+C-Name: crvdivisprincipal
+Prototype: GG
+Help: crvdivisppal(C,D): Checks whether the divisor D is principal on
+ the curve C.
+Doc: If the divisor $D$ is principal on the curve $C$, returns a rational
+ function $f$ on $C$ whose divisor is $D$; otherwise, returns $0$.
+ \bprog
+ C = crvinit(x^4-y^4+1,t,a);
+ ? D=[[1,0],1;[0,1],-1];
+ ? crvdivprint(C,D)
+ Divisor of degree 0:
+ 1 * [1, 0]
+ -1 * [0, 1]
+
+ ? crvdivisppal(C,D)
+ % = 0
+ ? D=[[1,0],4;[0,1],-4];
+ ? crvdivprint(C,D)
+ Divisor of degree 0:
+ 4 * [1, 0]
+ -4 * [0, 1]
+
+ ? f = crvdivisppal(C,D)
+ % = ((y^3 + y^2 + y + 1)*x + (-y^3 - y^2 - y - 1))/x^4
+ ? crvfndiv(C,f,1)
+ Divisor of degree 0:
+ 4 * [1, 0]
+ -4 * [0, 1]
+ @eprog
+

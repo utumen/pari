@@ -1,0 +1,6 @@
+Function: crvell
+Section: modular_forms
+C-Name: crvell
+Prototype: GG
+Help: crvell(C,P): C being a curve of genus 1 and P a rational point or branch on C, returns an elliptic curve isomorphic to C, and the change of variable from C to this elliptic curve.
+Doc: TODO

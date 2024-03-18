@@ -1,0 +1,30 @@
+Function: crvhyperell
+Section: modular_forms
+C-Name: crvhyperell
+Prototype: GDG
+Help: crvhyperell(C,{P}): Finds a Weierstrass model for C if C is hyperelliptic.
+Doc: Let $C$ be a curve of genus $g>1$ defined over a field $K$ whose
+ characteristic is not $2$. Returns
+
+ \item $0$, is $C$ is not hyperelliptic,
+
+ \item $-1$, if $C$ is a double cover of a pointless conic,
+
+ \item a pair consisiting of a Weierstrass model of $C$ and the change of variables from $C$ to this hyperelliptic model, if $C$ is isomorphic to a double cover
+ of the projective line.
+
+ In the latter case, if $K=\Q$, the Weierstrass model is guaranteed to be
+ minimal, and can consist either of a polynomial $P$ (meaning $y^2=P(x)$) or of
+ a pair $[P,Q]$ of polynomials (meaning $y^2+Q(x)y=P(x)$). Otherwise, the
+ Weierstrass model is a polynomial $P(x)$ (meaning $y^2=P(x)$), witohout any
+ minimality claim.
+
+ If present, $P$ must be a $k$-rational point or branch of $C$. The presence of
+ $P$ is actually required if $g>2$ and $K$ is neither a finite field nor a
+ number field.
+ \bprog
+ ? C=crvinit(y^9+3*x^2*y^6+3*x^4*y^3+x^6+y^2,t,a);
+ ? crvhyperell(C)
+ % = [x^7 - 1, [(y^2*x^4 + 2*y^5*x^2 + (y^8 + y))/x^2, (2*y^2*x^4 + 3*y^5*x^2
+ + (y^8 + y))/x^3]]
+ @eprog

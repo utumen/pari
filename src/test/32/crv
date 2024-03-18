@@ -1,0 +1,77 @@
+f over Q
+genus 3
+1
+Plane curve of degree 7 defined by -x^5 + 2*x^4 - x^3 + y^7 = 0 over Q
+
+Genus 3
+
+No regular points at infinity
+
+Singular branches:
+1: Branch over [
+1, 0] given by x = t^7 + 1, y = t^2 + O(t^3)
+2: Branch over [0, 0] given by x = t^7, y = t^3 + O(t^4)
+3: Branch over [1, 0, 0] given by x = 1/t^7, y = t^-5 + O(t^-4)
+g over Q
+genus 2
+1
+h over Q(sqrt(2))
+genus 1
+1
+Plane curve of degree 3 defined by x^2 + (-y^3 - u) = 0 over Q(u), where u^2
+ - 2 = 0
+
+Genus 1
+
+Regular points at infinity:
+[1, 0, 0]
+
+No singularities
+
+g over F13
+genus 2
+1
+Plane curve of degree 4 defined by 12*y*x^2 + (y^3 + 2*y)*x + (12*y + 2) = 0
+ over F13
+
+Genus 2
+
+Regular points at infinity:
+[0, 1, 0] (above x = 0)
+
+Singular branches:
+1: Branch over [1, 0, 0] given by x = 1/t, y = 
+2*t^2 + 4*t^3 + 6*t^4 + 8*t^5 + 10*t^6 + 7*t^7 + 5*t^9 + 3*t^10 + 8*t^11 + O
+(t^12)
+2: Branch over [1, 0, 0] given by x = 1/t^2, y = t^-1 + 12*t + 12*t^4 + 11*t^6 
++ 10*t^8 + O(t^9)
+one variable
+1
+1
+line
+genus 0
+1
+wild ramification
+1
+
+
+bad inputs
+  ***   at top-level: crvinit(y^3-x^2-1,a,t)
+  ***                 ^----------------------
+  *** crvinit: incorrect priority in crvinit: variable t <= a
+  ***   at top-level: crvinit(a^3-b^2-1,x,t)
+  ***                 ^----------------------
+  *** crvinit: incorrect priority in crvinit: variable x <= b
+  ***   at top-level: crvinit(y^3-x^2-1,t,a,[])
+  ***                 ^-------------------------
+  *** crvinit: incorrect type in checknf [please apply nfinit()] (t_VEC).
+  ***   at top-level: crvinit(y^3-x^2-1,t,a,"foo")
+  ***                 ^----------------------------
+  *** crvinit: Ground field not understood.
+  ***   at top-level: crvinit(y,t,a)
+  ***                 ^--------------
+  *** crvinit: Too few variables.
+Undefined curve
+  ***   this should be a small integer: crvprint(Cf,'z);
+  ***                                               ^----
+Total time spent: 16

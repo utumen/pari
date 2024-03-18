@@ -3621,7 +3621,7 @@ denompol(GEN x, long v)
 GEN
 denom(GEN x) { pari_sp av = avma; return gc_GEN(av, denom_i(x)); }
 
-static GEN
+GEN
 denominator_v(GEN x, long v)
 {
   long v0 = gvar(x);

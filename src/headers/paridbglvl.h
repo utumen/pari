@@ -19,7 +19,7 @@ BEGINEXTERN
 #define PARI_DBG_LIST(ID) \
   ID(alg), ID(arith), \
   ID(bern), ID(bnf), ID(bnr), ID(bnrclassfield), ID(bb_group), \
-  ID(compiler), \
+  ID(compiler), ID(crv), \
   ID(ell), ID(ellanal), ID(ellcard), ID(ellisogeny), ID(ellrank), \
   ID(ellsea), ID(factcyclo),\
   ID(factor), ID(factorff), ID(factorint), ID(factormod), ID(fflog), \
@@ -29,7 +29,7 @@ BEGINEXTERN
   ID(lfun), \
   ID(mat), ID(mathnf), ID(mf), ID(mod), ID(mpqs), ID(ms), ID(mt),\
   ID(nf), ID(nffactor), ID(nflist), ID(nfsubfields), \
-  ID(padicfields), \
+  ID(padicfields), ID(pic),\
   ID(pol), ID(polclass), ID(polgalois), ID(polmodular), ID(polroots),\
   ID(qf), ID(qflll), ID(qfsolve), ID(qfisom), ID(quadclassunit),\
   ID(rnf), \

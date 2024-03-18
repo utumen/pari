@@ -1,0 +1,6 @@
+Function: poincareinit
+Section: modular_forms
+C-Name: PoincareInit
+Prototype: G
+Help: poincareinit(J): Initialises data required to compute in the poincare torsor of the Jacobian J.
+Doc: TODO
