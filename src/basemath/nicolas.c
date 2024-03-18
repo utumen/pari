@@ -73,3 +73,40 @@ ConvexHullEqn(GEN Pts)
   return gerepileupto(av,H);
 }
 
+GEN
+RgXY_NewtonPolygon(GEN f)
+{ /* Lower Newton poly of f(x,y), x hz, y vert */
+  pari_sp av = avma;
+  GEN V,c,P,D;
+  long x,y,d,nV,nP,i,istart,iend;
+  V = variables_vecsmall(f); x = V[1]; y = V[2];
+  d = poldegree(f,y);
+  V = cgetg(d+2,t_VEC); /* Vertices */
+  nV = 0;
+  for(i=0;i<=d;i++)
+  {
+    c = polcoef(f,i,y);
+    if(gequal0(c)) continue;
+    gel(V,++nV) = mkvecsmall2(i,gval(c,x));
+  }
+  P = cgetg(nV,t_VEC);
+  nP = 1;
+  istart = 1; iend = nV;
+  while(istart<iend)
+  {
+    D = sEqnLineJoin(gel(V,istart),gel(V,iend),1);
+    for(i=iend-1;i>istart;i--)
+    {
+      if(sEqnLineEval(D,gel(V,i))<0)
+      {
+        iend = i;
+        D = sEqnLineJoin(gel(V,istart),gel(V,iend),1);
+      }
+    }
+    gel(P,nP++) = D;
+    istart = iend; iend = nV;
+  }
+  setlg(P,nP);
+  return gerepilecopy(av,P);
+}
+
