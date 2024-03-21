@@ -648,17 +648,18 @@ dbg_all(pari_timer *T, const char *phase, long s, long n)
 
 /* Imaginary Quadratic fields */
 
-GEN mpqsquadrel(mpqs_handle_t *H, long nb);
+GEN mpqsquadrel(mpqs_handle_t *H, long nb, GEN missing_primes);
 
 static void
-mpqs_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat, mpqs_handle_t *H)
+mpqs_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat, mpqs_handle_t *H, GEN missing_primes)
 {
   pari_timer T;
   long nbtest = 0, s = 0;
   long i, fpc;
   pari_sp av;
   if (DEBUGLEVEL>2) timer_start(&T);
-  GEN V = mpqsquadrel(H, need);
+  GEN V = mpqsquadrel(H, need, missing_primes);
+  if (!V) return;
   long iV = 1, lV = lg(V);
   av = avma;
   for(;;)
@@ -1041,8 +1042,8 @@ Buchquad_i(GEN D, double cbach, double cbach2, long prec)
 {
   const long MAXRELSUP = 7, SFB_MAX = 3;
   pari_timer T;
-  pari_sp av0 = avma, av;
-  const long RELSUP = 5;
+  pari_sp av;
+  const long RELSUP = 5, NOSELFINIT = 100;
   long i, s, current, triv, sfb_trials, nrelsup, nreldep, need, oldneed, ntry = 0, nsubFB, minSFB;
   ulong low, high, LIMC0, LIMC, LIMC2, LIMCMAX, cp;
   GEN W, cyc, gen, dep, mat, C, extraC, B, R, invhr, h = NULL; /*-Wall*/
@@ -1050,8 +1051,9 @@ Buchquad_i(GEN D, double cbach, double cbach2, long prec)
   GRHcheck_t GRHcheck;
   struct qfr_data q;
   struct buch_quad BQ;
-  int FIRST = 1;
+  int FIRST = 1, twosplit = smodis(D,8)==1;
   mpqs_handle_t H;
+  GEN missing_primes;
 
   check_quaddisc(D, &s, /*junk*/&i, "Buchquad");
   R = NULL; /* -Wall */
@@ -1117,6 +1119,7 @@ Buchquad_i(GEN D, double cbach, double cbach2, long prec)
 
 /* LIMC = Max(cbach*(log D)^2, exp(sqrt(log D loglog D) / 8)) */
 START:
+  missing_primes = NULL;
   do
   {
     if (!FIRST) LIMC = bnf_increase_LIMC(LIMC,LIMCMAX);
@@ -1151,7 +1154,7 @@ START:
   W = NULL;
   sfb_trials = nreldep = nrelsup = 0;
   s = nsubFB + RELSUP;
-  mpqsquadinit(&H, D, lg(BQ.FB)-1, D);
+  mpqsquadinit(&H, D, lg(BQ.FB) - (twosplit ? 1 : 0), D);
   do
   {
     if ((nreldep & 3) == 1 || (nrelsup & 7) == 1) {
@@ -1184,13 +1187,13 @@ START:
         gel(mat,i) = zero_zv(BQ.KC);
         gel(extraC,i) = gen_0;
       }
-      if (need<oldneed) {ntry=0;
-      err_printf("need=%ld oldneed=%ld\n",need, oldneed);}
+      if (need<oldneed) ntry=0;
       if (need==oldneed) {ntry++; err_printf("."); }
 
       if (need < oldneed || ntry<1000)
         { nreldep--;
-        mpqs_relations(&BQ, need - triv, &current, LIMC,mat + triv, &H);
+        mpqs_relations(&BQ, need - triv, &current, LIMC,mat + triv, &H,
+            missing_primes);
         }
       else
       {
@@ -1198,6 +1201,7 @@ START:
         imag_relations(&BQ, need - triv, &current, LIMC,mat + triv);
       }
     }
+    if (DEBUGLEVEL>2) timer_start(&T);
     if (!W)
       W = hnfspec_i(mat,BQ.vperm,&dep,&B,&C,nsubFB);
     else
@@ -1205,6 +1209,7 @@ START:
     if (DEBUGLEVEL>2) timer_printf(&T, "hnfadd");
     oldneed = need;
     need = BQ.KC - (lg(W)-1) - (lg(B)-1);
+    if (need <= NOSELFINIT) missing_primes = vecslice(BQ.vperm,1,need);
     if (need)
     {
       if (++nreldep > 15 && cbach < 1) goto START;
