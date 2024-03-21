@@ -385,6 +385,11 @@ mpqs_create_FB(mpqs_handle_t *h, ulong *f, GEN bad)
   h->index1_FB = i;
   /* with our parameters this will never fall off the end of the FB */
   if (f) *f = 0;
+
+  /*pari_printf("FB of mpqs (from 1 to size+2):\n");
+  for (i=1; i<=size+2; i++) pari_printf("%d ", FB[i].fbe_p);
+  pari_printf("\n");*/
+
   return FB;
 }
 
@@ -771,8 +776,10 @@ mpqs_self_init(mpqs_handle_t *h)
     for (i = 0; i < h->omega_A; i++)
     {
       ulong p = MPQS_AP(i);
+      //pari_printf("%u ", p);
       a = a? muliu(a, p): utoipos(p);
     }
+    //pari_printf("\na=%Ps expo=%d\n", a, gexpo(a));
     affii(a, A);
     /* Compute H[i], 0 <= i < omega_A.  Also compute the initial
      * B = sum(v_i*H[i]), by taking all v_i = +1
@@ -1932,12 +1939,151 @@ mpqsquadinit(mpqs_handle_t *H, GEN N, long L, GEN bad)
   H->index_j = (mpqs_uint32_t)-1;  /* increment below will have it start at 0 */
 }
 
+INLINE long
+mpqs_random_prime(ulong size_of_FB, mpqs_int32_t index0_FB)
+{
+  return random_Fl(size_of_FB - (ulong)index0_FB + 2) + (ulong)index0_FB;
+}
+
+static void
+mpqs_target_choose_primes(mpqs_handle_t *h, GEN missing_primes, int twosplit)
+{
+  const ulong size_of_FB = h->size_of_FB;
+  ulong size;
+  mpqs_FB_entry_t *FB = h->FB;
+  mpqs_per_A_prime_t *per_A_pr = h->per_A_pr;
+  mpqs_int32_t omega_A = h->omega_A, index0_FB = h->index0_FB;
+  int i, j;
+
+  for (i = 0; i < omega_A; i++) MPQS_FLG(i) = MPQS_FBE_CLEAR;
+
+  for (i = 0; i < omega_A; i++)
+  {
+    if (i < omega_A/2) size = size_of_FB;
+    else size = minss(size_of_FB, 5 + 2*omega_A + index0_FB);
+    if (i == 0 && lg(missing_primes)>1)
+    {
+      j = missing_primes[1+random_Fl(lg(missing_primes)-1)];
+      j += index0_FB-1;
+      if (twosplit) j--;
+    }
+    else
+    {
+      do { j = mpqs_random_prime(size, index0_FB); }
+      while (FB[j].fbe_flags & MPQS_FBE_DIVIDES_A);
+    }
+    MPQS_I(i) = j;
+    MPQS_FLG(i) |= MPQS_FBE_DIVIDES_A;
+  }
+}
+
+static void
+mpqs_target_init(mpqs_handle_t *h, GEN missing_primes, int twosplit)
+{
+  const ulong size_of_FB = h->size_of_FB + 1;
+  mpqs_FB_entry_t *FB = h->FB;
+  mpqs_inv_A_H_t *inv_A_H = h->inv_A_H;
+  const pari_sp av = avma;
+  GEN p1, A = h->A, B = h->B;
+  mpqs_per_A_prime_t *per_A_pr = h->per_A_pr;
+  long i, j;
+
+  GEN a, b, A2;
+  mpqs_target_choose_primes(h, missing_primes, twosplit);
+
+  /* compute A = product of omega_A primes given by bin_index */
+  a = b = NULL;
+  for (i = 0; i < h->omega_A; i++)
+  {
+    ulong p = MPQS_AP(i);
+    pari_printf("%u ", p);
+    a = a? muliu(a, p): utoipos(p);
+  }
+  pari_printf("\na=%Ps expo=%d\n", a, gexpo(a));
+  affii(a, A);
+  /* Compute H[i], 0 <= i < omega_A.  Also compute the initial
+   * B = sum(v_i*H[i]), by taking all v_i = +1
+   * TODO: following needs to be changed later for segmented FB and sieve
+   * interval, where we'll want to precompute several B's. */
+  for (i = 0; i < h->omega_A; i++)
+  {
+    ulong p = MPQS_AP(i);
+    GEN t = divis(A, (long)p);
+    t = remii(mulii(t, muluu(Fl_inv(umodiu(t, p), p), MPQS_SQRT(i))), A);
+    affii(t, MPQS_H(i));
+    b = b? addii(b, t): t;
+  }
+  affii(b, B); set_avma(av);
+
+  /* ensure B = 1 mod 4 */
+  if (mod2(B) == 0)
+    affii(addii(B, mului(mod4(A), A)), B); /* B += (A % 4) * A; */
+
+  A2 = shifti(A, 1);
+  /* compute the roots z1, z2, of the polynomial Q(x) mod p_j and
+   * initialize start1[i] with the first value p_i | Q(z1 + i p_j)
+   * initialize start2[i] with the first value p_i | Q(z2 + i p_j)
+   * The following loop does The Right Thing for primes dividing k (where
+   * sqrt_kN is 0 mod p). Primes dividing A are skipped here, and are handled
+   * further down in the common part of SI. */
+  for (j = 3; (ulong)j <= size_of_FB; j++)
+  {
+    ulong s, mb, t, m, p, iA2, iA;
+    if (FB[j].fbe_flags & MPQS_FBE_DIVIDES_A) continue;
+    p = (ulong)FB[j].fbe_p;
+    m = h->M % p;
+    iA2 = Fl_inv(umodiu(A2, p), p); /* = 1/(2*A) mod p_j */
+    iA = iA2 << 1; if (iA > p) iA -= p;
+    mb = umodiu(B, p); if (mb) mb = p - mb; /* mb = -B mod p */
+    s = FB[j].fbe_sqrt_kN;
+    t = Fl_add(m, Fl_mul(Fl_sub(mb, s, p), iA2, p), p);
+    FB[j].fbe_start1 = (mpqs_int32_t)t;
+    FB[j].fbe_start2 = (mpqs_int32_t)Fl_add(t, Fl_mul(s, iA, p), p);
+    for (i = 0; i < h->omega_A - 1; i++)
+    {
+      ulong h = umodiu(MPQS_H(i), p);
+      MPQS_INV_A_H(i,j) = Fl_mul(h, iA, p); /* 1/A * H[i] mod p_j */
+    }
+  }
+
+  /* p=2 is a special case.  start1[2], start2[2] are never looked at,
+   * so don't bother setting them. */
+
+  /* compute zeros of polynomials that have only one zero mod p since p | A */
+  p1 = diviiexact(subii(h->kN, sqri(B)), shifti(A, 2)); /* coefficient -C */
+  for (i = 0; i < h->omega_A; i++)
+  {
+    ulong p = MPQS_AP(i), s = h->M + Fl_div(umodiu(p1, p), umodiu(B, p), p);
+    //pari_printf("%d ", p);
+    FB[MPQS_I(i)].fbe_start1 = FB[MPQS_I(i)].fbe_start2 = (mpqs_int32_t)(s % p);
+  }
+  //pari_printf("\n");
+#ifdef MPQS_DEBUG
+  for (j = 3; j <= size_of_FB; j++)
+  {
+    check_root(h, p1, FB[j].fbe_p, FB[j].fbe_start1);
+    check_root(h, p1, FB[j].fbe_p, FB[j].fbe_start2);
+  }
+#endif
+  if (MPQS_DEBUGLEVEL >= 6)
+    err_printf("MPQS: chose Q_%ld(x) = %Ps x^2 %c %Ps x + C\n",
+               (long) h->index_j, h->A,
+               signe(h->B) < 0? '-': '+', absi_shallow(h->B));
+  set_avma(av);
+#ifdef MPQS_DEBUG
+  err_printf("MPQS DEBUG: leave self init, avma = 0x%lX\n", (ulong)avma);
+#endif
+}
+
 GEN
-mpqsquadrel(mpqs_handle_t *H, long nb)
+mpqsquadrel(mpqs_handle_t *H, long nb, GEN missing_primes, int twosplit)
 {
   pari_timer T;
   double dbg_target;
   hashtable lprel, frel;
+  pari_printf("nb requested rels: %d\n", nb);
+  nb += nb/10 + 20;
+  pari_printf("increased to: %d\n", nb);
   H->target_rels = nb;
   if (DEBUGLEVEL >= 4)
   {
@@ -1953,11 +2099,22 @@ mpqsquadrel(mpqs_handle_t *H, long nb)
   {
     long tc;
     /* self initialization: compute polynomial and its zeros */
-    if (!mpqs_self_init(H))
-    { /* have run out of primes for A; give up */
-      if (DEBUGLEVEL >= 2)
-        err_printf("MPQS: Ran out of primes for A, giving up.\n");
-      return NULL;
+    if (!missing_primes)
+    {
+      //pari_printf("using self-init.\n");
+      if (!mpqs_self_init(H))
+      { /* have run out of primes for A; give up */
+        if (DEBUGLEVEL >= 2)
+          err_printf("MPQS: Ran out of primes for A, giving up.\n");
+        pari_printf("crible epuise!\n");
+        return NULL;
+      }
+    }
+    else
+    {
+      //pari_printf("using target init.\n");
+      mpqs_target_init(H, missing_primes, twosplit);
+      //pari_err_IMPL("stop here!");
     }
     mpqs_sieve(H);
     tc = mpqs_eval_sieve(H);
@@ -1975,5 +2132,6 @@ mpqsquadrel(mpqs_handle_t *H, long nb)
     break;
   }
   if (DEBUGLEVEL >= 4) err_printf("\n");
+  pari_printf("MPQS found %u relations\n", frel.nb);
   return rels_to_quad(hash_keys(&frel), H->N);
 }

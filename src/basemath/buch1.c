@@ -185,12 +185,12 @@ qfi_random(struct buch_quad *B,GEN ex) { return random_form(B, ex, &QFI_comp); }
 ulong
 bnf_increase_LIMC(ulong LIMC, ulong D)
 {
-  if (LIMC >= D) pari_err_BUG("Buchmann's algorithm");
+  //if (LIMC >= D) pari_err_BUG("Buchmann's algorithm");
   if (LIMC <= D / 13.333)
     LIMC *= 2; /* tiny c <= 0.3 : double it */
   else
     LIMC += maxuu(1, D / 20); /* large c, add 0.2 to it */
-  if (LIMC > D) LIMC = D;
+  //if (LIMC > D) LIMC = D;
   return LIMC;
 }
 
@@ -449,7 +449,7 @@ FBquad(struct buch_quad *B, ulong C2, ulong C1, GRHcheck_t *S)
     {
       case -1: break; /* inert */
       case  0: /* ramified */
-        if (is_bad(D, p)) { B->badprim = muliu(B->badprim, p); break; }
+        if (1 || is_bad(D, p)) { B->badprim = muliu(B->badprim, p); break; }
         /* fall through */
       default:  /* split */
         i++; B->numFB[p] = i; B->FB[i] = p; break;
@@ -468,6 +468,11 @@ FBquad(struct buch_quad *B, ulong C2, ulong C1, GRHcheck_t *S)
   {
     B->badprim = NULL; set_avma(av);
   }
+
+  /*pari_printf("FB of quadclassunit:\n");
+  for (i=1; i<lg(B->FB); i++) pari_printf("%u ", B->FB[i]);
+  pari_printf("\n");*/
+
   B->prodFB = zv_prod_Z(B->FB);
 }
 
@@ -648,17 +653,25 @@ dbg_all(pari_timer *T, const char *phase, long s, long n)
 
 /* Imaginary Quadratic fields */
 
-GEN mpqsquadrel(mpqs_handle_t *H, long nb);
+GEN mpqsquadrel(mpqs_handle_t *H, long nb, GEN missing_primes, int twosplit);
 
 static void
-mpqs_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat, mpqs_handle_t *H)
+mpqs_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat, mpqs_handle_t *H, GEN missing_primes, int twosplit)
 {
   pari_timer T;
   long nbtest = 0, s = 0;
   long i, fpc;
   pari_sp av;
   if (DEBUGLEVEL>2) timer_start(&T);
-  GEN V = mpqsquadrel(H, need);
+  if (missing_primes)
+  {
+    pari_printf("perm = %Ps\n", missing_primes);
+    for (i=1; i<lg(missing_primes); i++)
+      pari_printf("%u ", B->FB[missing_primes[i]]);
+    pari_printf("\n");
+  }
+  GEN V = mpqsquadrel(H, need, missing_primes, twosplit);
+  if (!V) return;
   long iV = 1, lV = lg(V);
   av = avma;
   for(;;)
@@ -1018,6 +1031,7 @@ get_R(struct buch_quad *B, GEN C, long sreg, GEN z, GEN *ptR)
     if (DEBUGLEVEL>2) err_printf("#### Tentative regulator: %Ps\n",R);
   }
   c = gtodouble(gmul(z, real_i(R)));
+  pari_printf("check: %f\n", c);
   if (c < 0.8 || c > 1.3) return fupb_RELAT;
   *ptR = R; return fupb_NONE;
 }
@@ -1042,7 +1056,7 @@ Buchquad_i(GEN D, double cbach, double cbach2, long prec)
   const long MAXRELSUP = 7, SFB_MAX = 3;
   pari_timer T;
   pari_sp av0 = avma, av;
-  const long RELSUP = 5;
+  const long RELSUP = 5, NOSELFINIT = 7;
   long i, s, current, triv, sfb_trials, nrelsup, nreldep, need, oldneed, ntry = 0, nsubFB, minSFB;
   ulong low, high, LIMC0, LIMC, LIMC2, LIMCMAX, cp;
   GEN W, cyc, gen, dep, mat, C, extraC, B, R, invhr, h = NULL; /*-Wall*/
@@ -1050,8 +1064,9 @@ Buchquad_i(GEN D, double cbach, double cbach2, long prec)
   GRHcheck_t GRHcheck;
   struct qfr_data q;
   struct buch_quad BQ;
-  int FIRST = 1;
+  int FIRST = 1, twosplit = smodis(D,8)==1;
   mpqs_handle_t H;
+  GEN missing_primes;
 
   check_quaddisc(D, &s, /*junk*/&i, "Buchquad");
   R = NULL; /* -Wall */
@@ -1117,11 +1132,13 @@ Buchquad_i(GEN D, double cbach, double cbach2, long prec)
 
 /* LIMC = Max(cbach*(log D)^2, exp(sqrt(log D loglog D) / 8)) */
 START:
+  missing_primes = NULL;
   do
   {
     if (!FIRST) LIMC = bnf_increase_LIMC(LIMC,LIMCMAX);
     if (DEBUGLEVEL>2 && LIMC > LIMC0)
       err_printf("%s*** Bach constant: %f\n", FIRST?"":"\n", LIMC/LOGD2);
+    pari_printf("\n\n>>>>>>>>>>>   LIMC = %d\n\n", LIMC);
     FIRST = 0; set_avma(av);
     guncloneNULL(BQ.subFB);
     guncloneNULL(BQ.powsubFB);
@@ -1151,7 +1168,7 @@ START:
   W = NULL;
   sfb_trials = nreldep = nrelsup = 0;
   s = nsubFB + RELSUP;
-  mpqsquadinit(&H, D, lg(BQ.FB)-1, D);
+  mpqsquadinit(&H, D, lg(BQ.FB) - (twosplit ? 1 : 0), D);
   do
   {
     if ((nreldep & 3) == 1 || (nrelsup & 7) == 1) {
@@ -1190,7 +1207,8 @@ START:
 
       if (need < oldneed || ntry<1000)
         { nreldep--;
-        mpqs_relations(&BQ, need - triv, &current, LIMC,mat + triv, &H);
+        mpqs_relations(&BQ, need - triv, &current, LIMC,mat + triv, &H,
+            missing_primes, twosplit);
         }
       else
       {
@@ -1205,6 +1223,7 @@ START:
     if (DEBUGLEVEL>2) timer_printf(&T, "hnfadd");
     oldneed = need;
     need = BQ.KC - (lg(W)-1) - (lg(B)-1);
+    if (need <= NOSELFINIT) missing_primes = vecslice(BQ.vperm,1,need);
     if (need)
     {
       if (++nreldep > 15 && cbach < 1) goto START;
@@ -1212,6 +1231,7 @@ START:
     }
 
     h = ZM_det_triangular(W);
+    pari_printf("\n#### Tentative class number: %Ps\n", h);
     if (DEBUGLEVEL>2) err_printf("\n#### Tentative class number: %Ps\n", h);
 
     switch(get_R(&BQ, C, (lg(C)-1) - (lg(B)-1) - (lg(W)-1), mulir(h,invhr), &R))
