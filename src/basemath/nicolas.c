@@ -3,7 +3,7 @@
 
 /* Geometry in Z^2 with t_VECSMALLs */
 
-GEN
+static GEN
 sEqnLineJoin(GEN P, GEN Q, int s)
 {
   /* P, Q Vecsmalls of size 2
@@ -24,13 +24,13 @@ sEqnLineJoin(GEN P, GEN Q, int s)
   return mkvecsmall3(a,b,c);
 }
 
-long
+static long
 sEqnLineEval(GEN L, GEN P)
 { /* Vecsmalls [a,b,c],[x,y] -> ax+by-c */
   return L[1]*P[1]+L[2]*P[2]-L[3];
 }
 
-long
+static long
 sCrossProd2(GEN A, GEN B, GEN C)
 {
   return (B[1]-A[1])*(C[2]-A[2])-(B[2]-A[2])*(C[1]-A[1]);
@@ -156,7 +156,7 @@ RgXYn_root0(GEN f, long x, long y, ulong n)
 /* Polynomials */
 
 long
-TotalDegree(GEN F)
+RgX_totaldegree(GEN F)
 {
   GEN Fi;
   long D,d,di,i;
@@ -168,14 +168,14 @@ TotalDegree(GEN F)
   {
     Fi = gel(F,i+2);
     if(gequal0(Fi)) continue;
-    di = i+TotalDegree(Fi);
+    di = i+RgX_totaldegree(Fi);
     if(di>D) D = di;
   }
   return D;
 }
 
 GEN
-PolHomogenise(GEN f, GEN z, long D)
+RgX_homogenise(GEN f, GEN z, long D)
 {
   pari_sp av = avma;
   GEN F;
@@ -189,10 +189,10 @@ PolHomogenise(GEN f, GEN z, long D)
   }
   F = gcopy(f);
   d = degree(f);
-  if(D==-1) D = TotalDegree(F);
+  if(D==-1) D = RgX_totaldegree(F);
   for(i=0;i<=d;i++)
   {
-    gel(F,i+2) = PolHomogenise(gel(f,i+2),z,D-i);
+    gel(F,i+2) = RgX_homogenise(gel(f,i+2),z,D-i);
   }
   return gerepilecopy(av,F);
 }

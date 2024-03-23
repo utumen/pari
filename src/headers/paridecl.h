@@ -6735,15 +6735,12 @@ INLINE void    pari_err_ROOTS0(const char *f);
 
 
 /* Nicolas lo functions */
-GEN sEqnLineJoin(GEN P, GEN Q, int s);
-long sEqnLineEval(GEN L, GEN P);
-long sCrossProd2(GEN A, GEN B, GEN C);
 GEN ConvexHullEqn(GEN Pts);
 GEN RgXY_NewtonPolygon(GEN f);
 GEN RgXYn_eval(GEN f, GEN a, long x, long y, ulong n);
 GEN RgXYn_root0(GEN f, long x, long y, ulong n);
-long TotalDegree(GEN F);
-GEN PolHomogenise(GEN f, GEN z, long D);
+long RgX_totaldegree(GEN F);
+GEN RgX_homogenise(GEN f, GEN z, long D);
 GEN RgXY_RgX_div(GEN N, GEN D, ulong dy);
 GEN ZX_inivals_interpol(GEN Y, long var);
 GEN ZXY_disc_1(GEN A, GEN F, ulong var);
