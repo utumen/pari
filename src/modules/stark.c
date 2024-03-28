@@ -2088,6 +2088,8 @@ GetST0(GEN bnr, GEN *pS, GEN *pT, GEN CR, long prec)
 
     cScT.c1 = gel(C,jc);
     init_cScT(&cScT, gel(dataCR, LChar[1]), N, prec2);
+    for (n = 1; n <= N; n++)
+      get_cS_cT(&cScT, n);
     av2 = avma;
     for (k = 1; k <= nChar; k++)
     {
@@ -2103,7 +2105,6 @@ GetST0(GEN bnr, GEN *pS, GEN *pT, GEN CR, long prec)
       for (n = 1, c = 0; n <= N; n++)
         if ((an = EvalCoeff(z, matan[n], d)))
         {
-          get_cS_cT(&cScT, n);
           s = gadd(s, gmul(an, gel(cScT.cS,n)));
           t = gadd(t, gmul(an, gel(cScT.cT,n)));
           if (++c == 256) { gerepileall(av2,2, &s,&t); c = 0; }
