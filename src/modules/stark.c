@@ -2067,7 +2067,7 @@ vec_to_LISTray(LISTray *list, GEN v)
 GEN
 bnrstarkunit_worker(GEN dtcr, GEN Lray, long N, GEN ST)
 {
-  pari_sp av2 = avma;
+  pari_sp av = avma, av2;
   long d, c, n;
   GEN z, s, t, an;
   int **matan;
@@ -2076,6 +2076,7 @@ bnrstarkunit_worker(GEN dtcr, GEN Lray, long N, GEN ST)
   z = gel(ch_CHI(dtcr), 2);
   d = ch_phideg(dtcr); s = t = gen_0;
   matan = ComputeCoeff(dtcr, &LIST, N, d);
+  av2 = avma;
   for (n = 1, c = 0; n <= N; n++)
     if ((an = EvalCoeff(z, matan[n], d)))
     {
@@ -2083,17 +2084,17 @@ bnrstarkunit_worker(GEN dtcr, GEN Lray, long N, GEN ST)
       t = gadd(t, gmul(an, gmael(ST,2,n)));
       if (++c == 256) { gerepileall(av2,2, &s,&t); c = 0; }
     }
-  FreeMat(matan, N); set_avma(av2);
-  return mkvec2(s, conj_i(t));
+  FreeMat(matan, N);
+  return gerepilecopy(av, mkvec2(s, conj_i(t)));
 }
 
 static void
 GetST0(GEN bnr, GEN *pS, GEN *pT, GEN CR, long prec)
 {
-  pari_sp av, av1, av2;
+  pari_sp av, av1;
   long n, j, k, jc, n0, prec2, i0, r1, r2, ncond;
   GEN nf = bnr_get_nf(bnr);
-  GEN vChar = gel(CR,1), dataCR = gel(CR,2), N0, C, an, limx, S, T;
+  GEN vChar = gel(CR,1), dataCR = gel(CR,2), N0, C, limx, S, T;
   LISTray LIST;
   ST_t cScT;
 
@@ -2125,7 +2126,9 @@ GetST0(GEN bnr, GEN *pS, GEN *pT, GEN CR, long prec)
   for (jc = 1; jc <= ncond; jc++)
   {
     GEN LChar = gel(vChar,jc), ST, Lray;
-    long nChar = lg(LChar)-1, N = N0[jc];
+    long nChar = lg(LChar)-1, N = N0[jc], pending = 0;
+    GEN worker;
+    struct pari_mt pt;
 
     /* Can discard completely a conductor if all chars satisfy L(0,chi) = 0
      * Not sure whether this is possible. */
@@ -2136,20 +2139,31 @@ GetST0(GEN bnr, GEN *pS, GEN *pT, GEN CR, long prec)
     init_cScT(&cScT, gel(dataCR, LChar[1]), N, prec2);
     for (n = 1; n <= N; n++)
       get_cS_cT(&cScT, n);
-    av2 = avma;
     ST = mkvec2(cScT.cS, cScT.cT);
     Lray = LISTray_to_vec(&LIST);
-    for (k = 1; k <= nChar; k++)
+    worker = snm_closure(is_entry("_bnrstarkunit_worker"),  mkvec3(Lray, stoi(N), ST));
+    mt_queue_start_lim(&pt, worker, nChar);
+    for (k = 1; k <= nChar || pending; k++)
     {
-      long u = LChar[k];
-      GEN dtcr = gel(dataCR, u);
-
-      if (!ch_comp(dtcr)) continue;
-      if (DEBUGLEVEL>1) err_printf("\tchar no: %ld (%ld/%ld)\n", u,k,nChar);
-      GEN st = bnrstarkunit_worker(dtcr, Lray, N, ST);
-      gaffect(gel(st,1), gel(S,u));
-      gaffect(gel(st,2), gel(T,u));
+      long workid;
+      GEN done;
+      if (k <= nChar)
+      {
+        long u = LChar[k];
+        GEN dtcr = gel(dataCR, u);
+        if (!ch_comp(dtcr)) continue;
+        if (DEBUGLEVEL>1) err_printf("\tchar no: %ld (%ld/%ld)\n", u,k,nChar);
+        mt_queue_submit(&pt, u, mkvec(dtcr));
+      }
+      else mt_queue_submit(&pt, 0, NULL);
+      done = mt_queue_get(&pt, &workid, &pending);
+      if (done)
+      {
+        gaffect(gel(done,1), gel(S,workid));
+        gaffect(gel(done,2), gel(T,workid));
+      }
     }
+    mt_queue_end(&pt);
     if (DEBUGLEVEL>1) err_printf("\n");
     set_avma(av1);
   }
