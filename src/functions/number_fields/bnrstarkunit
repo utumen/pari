@@ -27,3 +27,9 @@ Section: programming/internals
 C-Name: bnrstarkunit_worker
 Prototype: GGLG
 Help: worker for bnrstarkunit
+
+Function: _quadstarkunit_worker
+Section: programming/internals
+C-Name: quadstarkunit_worker
+Prototype: GGLG
+Help: worker for bnrstarkunit

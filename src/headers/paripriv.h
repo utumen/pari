@@ -166,6 +166,7 @@ void mt_init_stack(size_t s);
 int  mt_is_thread(void);
 void mt_thread_init(void);
 
+GEN  quadstarkunit_worker(GEN dtcr, GEN Lray, long N, GEN ST);
 GEN  bnrstarkunit_worker(GEN dtcr, GEN Lray, long N, GEN ST);
 GEN  eisker_worker(GEN Ei, GEN M, GEN D, GEN co, GEN CD);
 GEN  pareval_worker(GEN code);

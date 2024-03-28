@@ -1759,6 +1759,52 @@ ST_alloc(GEN *pS, GEN *pT, long l, long prec)
   }
 }
 
+static GEN
+LISTray_to_vec(LISTray *list)
+{
+  return mkvec3(mkvec4(list->L0, list->L1, list->L11, list->L2),
+                mkvec3(list->L1ray, list->L11ray,list->rayZ),
+                mkvecsmall(list->condZ));
+}
+
+static void
+vec_to_LISTray(LISTray *list, GEN v)
+{
+  GEN L = gel(v,1), R = gel(v,2);
+  list->L0 = gel(L,1);
+  list->L1 = gel(L,2);
+  list->L11= gel(L,3);
+  list->L2 = gel(L,4);
+  list->L1ray = gel(R,1);
+  list->L11ray = gel(R,2);
+  list->rayZ = gel(R,3);
+  list->condZ = mael(v,3,1);
+}
+
+GEN
+quadstarkunit_worker(GEN dtcr, GEN Lray, long N, GEN ST)
+{
+  pari_sp av = avma, av2;
+  long d, c, n;
+  GEN z, s, t, an;
+  int **matan;
+  LISTray LIST;
+  vec_to_LISTray(&LIST, Lray);
+  z = gel(ch_CHI(dtcr), 2);
+  d = ch_phideg(dtcr); s = t = gen_0;
+  matan = computean(dtcr, &LIST, N, d);
+  av2 = avma;
+  for (n = 1, c = 0; n <= N; n++)
+    if ((an = EvalCoeff(z, matan[n], d)))
+    {
+      s = gadd(s, gmul(an, gmael(ST,1,n)));
+      t = gadd(t, gmul(an, gmael(ST,2,n)));
+      if (++c == 256) { gerepileall(av2,2, &s,&t); c = 0; }
+    }
+  FreeMat(matan, N);
+  return gerepilecopy(av, mkvec2(s, conj_i(t)));
+}
+
 /* compute S and T for the quadratic case. The following cases are:
  * 1) bnr complex;
  * 2) bnr real and no infinite place divide cond_chi (TODO);
@@ -1767,9 +1813,9 @@ ST_alloc(GEN *pS, GEN *pT, long l, long prec)
 static void
 QuadGetST(GEN bnr, GEN *pS, GEN *pT, GEN CR, long prec)
 {
-  pari_sp av, av1, av2;
-  long ncond, n, j, k, n0;
-  GEN vChar = gel(CR,1), dataCR = gel(CR,2), S, T, an, cs, N0, C;
+  pari_sp av, av1;
+  long ncond, j, k, n0, pending;
+  GEN vChar = gel(CR,1), dataCR = gel(CR,2), S, T, cs, N0, C;
   LISTray LIST;
 
   /* initializations */
@@ -1816,6 +1862,8 @@ QuadGetST(GEN bnr, GEN *pS, GEN *pT, GEN CR, long prec)
     GEN ec1 = mpexp(c1), ec2 = mpexp(c2), LChar = gel(vChar,j);
     GEN vf0, vf1, cf0, cf1;
     const long nChar = lg(LChar)-1, NN = N0[j];
+    GEN worker, ST, Lray;
+    struct pari_mt pt;
 
     if (DEBUGLEVEL>1)
       err_printf("* conductor no %ld/%ld (N = %ld)\n\tInit: ", j,ncond,NN);
@@ -1840,28 +1888,31 @@ QuadGetST(GEN bnr, GEN *pS, GEN *pT, GEN CR, long prec)
       cf0 = cf1 = NULL; /* FIXME: not implemented */
       vf0 = vf1 = NULL;
     }
-    for (k = 1; k <= nChar; k++)
+    ST = mkvec2(vf0, vf1);
+    Lray = LISTray_to_vec(&LIST);
+    worker = snm_closure(is_entry("_quadstarkunit_worker"),  mkvec3(Lray, stoi(NN), ST));
+    mt_queue_start_lim(&pt, worker, nChar);
+    for (k = 1; k <= nChar || pending; k++)
     {
-      long u = LChar[k], d, c;
-      GEN dtcr = gel(dataCR, u), z, s, t;
-      int **matan;
-
-      if (!ch_comp(dtcr)) continue;
-      if (DEBUGLEVEL>1) err_printf("\tchar no: %ld (%ld/%ld)\n", u,k,nChar);
-      d = ch_phideg(dtcr);
-      z = gel(ch_CHI(dtcr), 2); s = t = gen_0; av2 = avma;
-      matan = computean(gel(dataCR,u), &LIST, NN, d);
-      for (n = 1, c = 0; n <= NN; n++)
-        if ((an = EvalCoeff(z, matan[n], d)))
-        {
-          s = gadd(s, gmul(an, gel(vf0,n)));
-          t = gadd(t, gmul(an, gel(vf1,n)));
-          if (++c == 256) { gerepileall(av2,2, &s,&t); c = 0; }
-        }
-      gaffect(gmul(cf0, s), gel(S,u));
-      gaffect(gmul(cf1, conj_i(t)), gel(T,u));
-      FreeMat(matan,NN); set_avma(av2);
+      long workid;
+      GEN done;
+      if (k <= nChar)
+      {
+        long u = LChar[k];
+        GEN dtcr = gel(dataCR, u);
+        if (!ch_comp(dtcr)) continue;
+        if (DEBUGLEVEL>1) err_printf("\tchar no: %ld (%ld/%ld)\n", u,k,nChar);
+        mt_queue_submit(&pt, u, mkvec(dtcr));
+      }
+      else mt_queue_submit(&pt, 0, NULL);
+      done = mt_queue_get(&pt, &workid, &pending);
+      if (done)
+      {
+        gaffect(gmul(cf0, gel(done,1)), gel(S,workid));
+        gaffect(gmul(cf1, gel(done,2)), gel(T,workid));
+      }
     }
+    mt_queue_end(&pt);
     if (DEBUGLEVEL>1) err_printf("\n");
     set_avma(av1);
   }
@@ -2039,29 +2090,6 @@ zeta_get_i0(long r1, long r2, long bit, GEN limx)
   GEN B = gmul(sqrtr( divrr(powrs(mppi(DEFAULTPREC), r2-3), limx) ),
                gmul2n(powuu(5, r1), bit + r2));
   return gc_long(av, get_i0(r1, r2, B, limx));
-}
-
-
-static GEN
-LISTray_to_vec(LISTray *list)
-{
-  return mkvec3(mkvec4(list->L0, list->L1, list->L11, list->L2),
-                mkvec3(list->L1ray, list->L11ray,list->rayZ),
-                mkvecsmall(list->condZ));
-}
-
-static void
-vec_to_LISTray(LISTray *list, GEN v)
-{
-  GEN L = gel(v,1), R = gel(v,2);
-  list->L0 = gel(L,1);
-  list->L1 = gel(L,2);
-  list->L11= gel(L,3);
-  list->L2 = gel(L,4);
-  list->L1ray = gel(R,1);
-  list->L11ray = gel(R,2);
-  list->rayZ = gel(R,3);
-  list->condZ = mael(v,3,1);
 }
 
 GEN
