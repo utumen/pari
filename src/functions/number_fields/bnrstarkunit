@@ -21,3 +21,9 @@ Doc: \var{bnr} being as output by \kbd{bnrinit}, returns the characteristic poly
  bnr = bnrinit(bnf, [15, [1,0]]);
  bnrstarkunit(bnr)
  @eprog\noindent
+
+Function: _bnrstarkunit_worker
+Section: programming/internals
+C-Name: bnrstarkunit_worker
+Prototype: GGLG
+Help: worker for bnrstarkunit

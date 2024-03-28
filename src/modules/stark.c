@@ -2041,6 +2041,52 @@ zeta_get_i0(long r1, long r2, long bit, GEN limx)
   return gc_long(av, get_i0(r1, r2, B, limx));
 }
 
+
+static GEN
+LISTray_to_vec(LISTray *list)
+{
+  return mkvec3(mkvec4(list->L0, list->L1, list->L11, list->L2),
+                mkvec3(list->L1ray, list->L11ray,list->rayZ),
+                mkvecsmall(list->condZ));
+}
+
+static void
+vec_to_LISTray(LISTray *list, GEN v)
+{
+  GEN L = gel(v,1), R = gel(v,2);
+  list->L0 = gel(L,1);
+  list->L1 = gel(L,2);
+  list->L11= gel(L,3);
+  list->L2 = gel(L,4);
+  list->L1ray = gel(R,1);
+  list->L11ray = gel(R,2);
+  list->rayZ = gel(R,3);
+  list->condZ = mael(v,3,1);
+}
+
+GEN
+bnrstarkunit_worker(GEN dtcr, GEN Lray, long N, GEN ST)
+{
+  pari_sp av2 = avma;
+  long d, c, n;
+  GEN z, s, t, an;
+  int **matan;
+  LISTray LIST;
+  vec_to_LISTray(&LIST, Lray);
+  z = gel(ch_CHI(dtcr), 2);
+  d = ch_phideg(dtcr); s = t = gen_0;
+  matan = ComputeCoeff(dtcr, &LIST, N, d);
+  for (n = 1, c = 0; n <= N; n++)
+    if ((an = EvalCoeff(z, matan[n], d)))
+    {
+      s = gadd(s, gmul(an, gmael(ST,1,n)));
+      t = gadd(t, gmul(an, gmael(ST,2,n)));
+      if (++c == 256) { gerepileall(av2,2, &s,&t); c = 0; }
+    }
+  FreeMat(matan, N); set_avma(av2);
+  return mkvec2(s, conj_i(t));
+}
+
 static void
 GetST0(GEN bnr, GEN *pS, GEN *pT, GEN CR, long prec)
 {
@@ -2078,7 +2124,7 @@ GetST0(GEN bnr, GEN *pS, GEN *pT, GEN CR, long prec)
   av1 = avma;
   for (jc = 1; jc <= ncond; jc++)
   {
-    GEN LChar = gel(vChar,jc);
+    GEN LChar = gel(vChar,jc), ST, Lray;
     long nChar = lg(LChar)-1, N = N0[jc];
 
     /* Can discard completely a conductor if all chars satisfy L(0,chi) = 0
@@ -2091,27 +2137,18 @@ GetST0(GEN bnr, GEN *pS, GEN *pT, GEN CR, long prec)
     for (n = 1; n <= N; n++)
       get_cS_cT(&cScT, n);
     av2 = avma;
+    ST = mkvec2(cScT.cS, cScT.cT);
+    Lray = LISTray_to_vec(&LIST);
     for (k = 1; k <= nChar; k++)
     {
-      long d, c, u = LChar[k];
-      GEN dtcr = gel(dataCR, u), z, s, t;
-      int **matan;
+      long u = LChar[k];
+      GEN dtcr = gel(dataCR, u);
 
       if (!ch_comp(dtcr)) continue;
       if (DEBUGLEVEL>1) err_printf("\tchar no: %ld (%ld/%ld)\n", u,k,nChar);
-      z = gel(ch_CHI(dtcr), 2);
-      d = ch_phideg(dtcr); s = t = gen_0;
-      matan = ComputeCoeff(dtcr, &LIST, N, d);
-      for (n = 1, c = 0; n <= N; n++)
-        if ((an = EvalCoeff(z, matan[n], d)))
-        {
-          s = gadd(s, gmul(an, gel(cScT.cS,n)));
-          t = gadd(t, gmul(an, gel(cScT.cT,n)));
-          if (++c == 256) { gerepileall(av2,2, &s,&t); c = 0; }
-        }
-      gaffect(s,         gel(S,u));
-      gaffect(conj_i(t), gel(T,u));
-      FreeMat(matan, N); set_avma(av2);
+      GEN st = bnrstarkunit_worker(dtcr, Lray, N, ST);
+      gaffect(gel(st,1), gel(S,u));
+      gaffect(gel(st,2), gel(T,u));
     }
     if (DEBUGLEVEL>1) err_printf("\n");
     set_avma(av1);
