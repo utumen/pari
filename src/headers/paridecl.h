@@ -6736,6 +6736,7 @@ INLINE void    pari_err_ROOTS0(const char *f);
 
 /* Nicolas lo functions */
 GEN ConvexHullEqn(GEN Pts);
+GEN RgXY_Support(GEN f);
 GEN RgXY_NewtonPolygon(GEN f);
 GEN RgXYn_eval(GEN f, GEN a, long x, long y, ulong n);
 GEN RgXYn_root0(GEN f, long x, long y, ulong n);
