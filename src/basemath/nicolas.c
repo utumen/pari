@@ -74,6 +74,30 @@ ConvexHullEqn(GEN Pts)
 }
 
 GEN
+RgXY_Support(GEN f)
+{
+  pari_sp av = avma;
+  GEN V,S,fi;
+  long x,y,dx,dy,n,i,j;
+  V = variables_vecsmall(f); x = V[1]; y = V[2];
+  dx = degpol(f); dy = poldegree(f,y);
+  S = cgetg((dx+1)*(dy+1)+1,t_VEC);
+  n = 1;
+  for(i=0;i<=dx;i++)
+  {
+    fi = polcoef(f,i,x);
+    dy = poldegree(fi,y);
+    for(j=0;j<=dy;j++)
+    {
+      if(!gequal0(polcoef(fi,j,y)))
+        gel(S,n++) = mkvecsmall2(i,j);
+    }
+  }
+  setlg(S,n);
+  return gerepilecopy(av,S);
+}
+
+GEN
 RgXY_NewtonPolygon(GEN f)
 { /* Lower Newton poly of f(x,y), x hz, y vert */
   pari_sp av = avma;
