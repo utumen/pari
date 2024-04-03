@@ -870,8 +870,13 @@ BranchExpand(GEN B, ulong e)
   }
   t = v[2];
 	s = RgXYn_root0(f,y,t,e);
-	w = RgX_val(s);
-	s = RgX_to_ser_i(s,e-w+2,w,0);
+	if(gequal0(s))
+		s = zeroser(t,e);
+	else
+	{	
+		w = RgX_val(s);
+		s = RgX_to_ser_i(s,e-w+2,w,0);
+	}
 	PQ = cgetg(3,t_VEC);
 	gel(PQ,1) = gsubst(P,y,s);
 	gel(PQ,2) = gsubst(Q,y,s);
@@ -1024,9 +1029,67 @@ CrvInit(GEN f, GEN K, long t, long a)
 }
 
 GEN
-Branch_PolarMat_diff(GEN B, GEN D, GEN den, long a, long t)
+Branch_PolarMat_diff(GEN B, GEN D, GEN den, long x, long y, long a, long t)
 {
-	return NULL; /* TODO */
+	pari_sp av = avma;
+	GEN A,Bx,Dx,denx,denx1,M,c;
+	long d,n,prec,v,e,vd,i,j,k;
+	A = gel(B,3);
+	d = gequal0(A) ? 1 : degpol(A);
+	n = lg(D);
+	if(n==1) return cgetg(1,t_MAT);
+	Dx = cgetg(n,t_VEC);
+	prec = 2; v = -1;
+	for(prec=2;v<0;prec-=v)
+	{
+		printf("Expand at prec %ld\n",prec);
+		Bx = BranchExpand(gel(B,1),prec);
+		denx = gsubst(gsubst(den,x,gel(Bx,1)),y,gel(Bx,2));
+		if(gequal0(denx))
+		{
+			prec += 10;
+			continue;
+		}
+		printf("den is nonzero\n");
+		for(i=1;i<n;i++)
+			gel(Dx,i) = gsubst(gsubst(gel(D,i),x,gel(Bx,1)),y,gel(Bx,2));
+		pari_printf("Dx=%Ps\n",Dx);
+		v = serprec(Dx,t);
+		vd = gval(denx,t);
+		printf("vd=%ld\n",vd);
+		e = poldegree(gel(Bx,1),t);
+		printf("e=%ld\n",e);
+		v += e-1-vd;
+		if(v<0) continue;
+		denx1 = ginv(denx);
+		for(i=1;i<n;i++)
+			gel(Dx,i) = gmul(gel(Dx,i),denx1);
+		v = serprec(Dx,t);
+		v += e-1;
+	}
+	v = -gval(Dx,t)-e+1; /* Need v coefs: from t^(-v-e+1) to t^-e */
+	if(v<0) v=0;
+	printf("%ld rows",v);
+	M = cgetg(n,t_MAT);
+	for(j=1;j<n;j++)
+	{
+		gel(M,j) = cgetg(1+d*v,t_COL);
+		pari_printf("j=%ld s=%Ps\n",j,gel(Dx,j));
+		for(i=e;i<v+e;i++)
+		{
+			printf("i=%ld ",i);
+			c = polcoef_i(gel(Dx,j),-i,t);
+			pari_printf("c=%Ps\n",c);
+			if(d>1)
+			{
+				c = lift0(c,a);
+				for(k=0;k<d;k++)
+					gcoeff(M,d*(i-e)+k+1,j) = polcoef(c,k,a);
+			}
+			else gcoeff(M,i-e+1,j) = c;
+		}
+	}
+	return gerepilecopy(av,M);
 }
 
 GEN
@@ -1040,7 +1103,7 @@ Crv_RegularDifferentials(GEN f, GEN fy, GEN SB, long a, long t)
 	v = variables_vecsmall(f);
 	x = v[1]; y = v[2];
 	dx = degpol(f); dy = poldegree(f,y);
-	H = RgXY_ConvexHull(f);
+	H = ConvexHullEqn(RgXY_Support(f));
 	nH = lg(H);
 	W = cgetg((dx-1)*(dy-1)+1,t_VEC); /* {x^(i-1)*y^(j-1) | (i,j) strict inside H} */
 	nW = 1;
@@ -1067,7 +1130,7 @@ Crv_RegularDifferentials(GEN f, GEN fy, GEN SB, long a, long t)
 	nB = lg(SB);
 	for(i=1;i<nB;i++)
 	{
-		P = Branch_PolarMat_diff(gel(SB,i),W,fy,a,t);
+		P = Branch_PolarMat_diff(gel(SB,i),W,fy,x,y,a,t);
 		P = ker(P);
 		nW = lg(P);
 		printf("Branche %lu: g drops to %lu\n",i,nW-1);
