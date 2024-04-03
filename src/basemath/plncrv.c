@@ -1022,3 +1022,57 @@ CrvInit(GEN f, GEN K, long t, long a)
 	gel(C,7) = WC = gen_0;
 	return gerepilecopy(av,C);
 }
+
+GEN
+Branch_PolarMat_diff(GEN B, GEN D, GEN den, long a, long t)
+{
+	return NULL; /* TODO */
+}
+
+GEN
+Crv_RegularDifferentials(GEN f, GEN fy, GEN SB, long a, long t)
+{
+	pari_sp av = avma;
+	GEN v,H,W,L,P;
+	long x,y;
+	ulong i,j,k,dx,dy,nB,nW,nH;
+	int in;
+	v = variables_vecsmall(f);
+	x = v[1]; y = v[2];
+	dx = degpol(f); dy = poldegree(f,y);
+	H = RgXY_ConvexHull(f);
+	nH = lg(H);
+	W = cgetg((dx-1)*(dy-1)+1,t_VEC); /* {x^(i-1)*y^(j-1) | (i,j) strict inside H} */
+	nW = 1;
+	for(i=1;i<dx;i++)
+	{
+		for(j=1;j<dy;j++)
+		{
+			in = 1;
+			for(k=1;k<nH;k++)
+			{
+				L = gel(H,k);
+				if(L[1]*i+L[2]*j<=L[3])
+				{
+					in = 0;
+					break;
+				}
+			}
+			if(in)
+				gel(W,nW++) = gmul(pol_xn(i-1,x),pol_xn(j-1,y));
+		}
+	}
+	printf("%lu differentials strictly in convex hull of support\n",nW-1);
+	setlg(W,nW);
+	nB = lg(SB);
+	for(i=1;i<nB;i++)
+	{
+		P = Branch_PolarMat_diff(gel(SB,i),W,fy,a,t);
+		P = ker(P);
+		nW = lg(P);
+		printf("Branche %lu: g drops to %lu\n",i,nW-1);
+		W = RgM_mul(W,P);
+		if(nW==1) break;
+	}
+	return gerepileupto(av,W);
+}
