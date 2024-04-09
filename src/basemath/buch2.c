@@ -29,7 +29,7 @@ static const long RELSUP = 5;
 static const long FAIL_DIVISOR = 32;
 static const long MINFAIL = 10;
 /* small_norm */
-static const long BNF_RELPID = 8;
+static const long BNF_RELPID = 256;
 static const long maxtry_FACT = 2500;
 /* rnd_rel */
 static const long RND_REL_RELPID = 1;
