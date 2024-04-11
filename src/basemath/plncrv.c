@@ -161,7 +161,7 @@ CrvZeta_loc(GEN f, GEN BadU, GEN T, ulong p, GEN u1, GEN s, ulong r, ulong l)
 }
 
 #define PLNCRV_MAXREDABS 8
-#define PLNCRV_MAXREDBEST 42
+#define PLNCRV_MAXREDBEST 48
 
 /* TODO remove (for test purposes) */
 
@@ -448,7 +448,7 @@ AlgFactor_nf(GEN K, GEN A, long a, GEN F)
 			else
 			{
 				setvarn(Fi,a);
-				if(d*dA<=PLNCRV_MAXREDBEST)
+				if(d*dK<=PLNCRV_MAXREDBEST)
 				{
 					a1 = RgX_rem(U,Fi); /* a1(a) */
 					Fi = rnfpolredbest(K,Fi,1);
@@ -850,9 +850,10 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
 		if(flag && p*q<=0) continue; /* Ignore roots of nonpositive valuation */
 		cbezout(p,q,&u,&v); /* pu+qv=1 */
 		//printf("u=%ld v=%ld\n",u,v);
-		i0 = p ? Fl_div(r,p,q) : 0; /* Smallest i>=0 on pi+qj=r */
+		i0 = p ? smodss(r*u,q) : 0; /* Smallest i>=0 on pi+qj=r */
 		j0 = (r-p*i0)/q;
 		m = (dy-i0)/q; /* pi+qj=r, i,j>=0 <-> 0<=k<=m */
+		//printf("i0=%ld j0=%ld m=%ld\n",i0,j0,m);
 		/* f(b^-u*t^q,b^v*t^p) = t^r sum_{pi+qj=r} a_{i,j} b^k + H.O.T. */
 		g = cgetg(m+2,t_VEC);
 		for(k=0;k<=m;k++)
@@ -887,7 +888,8 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
 			y1 = gmul(y1,pol_xnall(p,x)); /* d*(1+y)*x^p */
 			fB = gsubst(fB,y,y1);
 			//pari_printf(" -> %Ps",fB);
-			fB = RgX_shift_shallow(fB,-r); /* Divide by x^r */
+			//fB = RgX_shift_shallow(fB,-r); TODO /* Divide by x^r */
+			fB = gmul(fB,pol_xnall(-r,x));
 			//pari_printf(" -> %Ps \n",fB);
 			if(poldegree(fB,x)==0)
 				fB = scalarpol(pol_x(y),x); /* y*x^0 */
@@ -912,13 +914,13 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
 					/* Change vars */
 					X1 = gel(X,1); /* [xt, yt, fB] */
 					P1 = gel(X1,1); Q1 = gel(X1,2);
-					pari_printf("a %Ps\n",Q1);
+					//pari_printf("a %Ps\n",Q1);
 					Q1 = gadd(Q1,gen_1); /* 1+Q1 */
-					pari_printf("b %Ps\n",Q1);
+					//pari_printf("b %Ps\n",Q1);
 					Q1 = gmul(Q1,d); /* d*(1+Q1) */
-					pari_printf("c %Ps\n",Q1);
+					//pari_printf("c %Ps\n",Q1);
 					Q1 = gmul(Q1,gpowgs(P1,p)); /* d*P1^p*(1+Q1) */
-					pari_printf("d %Ps\n",Q1);
+					//pari_printf("d %Ps\n",Q1);
 					P1 = gmul(c,gpowgs(P1,q)); /* c*P1^q */
 					gel(X1,1) = P1; gel(X1,2) = Q1;
           gel(branches,nB++) = X;
@@ -1034,6 +1036,24 @@ BranchesAbove(GEN f, GEN U, GEN K, long t, long a)
 	return gerepilecopy(av,BU); /* TODO drop useless bits? */
 }
 
+GEN BranchesSortByDegree_shallow(GEN B)
+{ /* Not memory-clean */
+	ulong n,i;
+	GEN A,D,B1;
+	n = lg(B);
+	D = cgetg(n,t_VEC); /* Degrees */
+	for(i=1;i<n;i++)
+	{
+		A = gmael(B,i,3);
+		gel(D,i) = gequal0(A) ? gen_1 : stoi(degpol(A));
+	}
+	D = indexsort(D);
+	B1 = cgetg(n,t_VEC);
+	for(i=1;i<n;i++)
+		gel(B1,i) = gel(B,D[i]);
+	return B1;
+}
+
 /* Zeta functions */
 
 GEN
@@ -1110,6 +1130,126 @@ CrvZeta_loc(GEN f, GEN BadU, GEN T, ulong p, GEN u1, GEN s, ulong r, ulong l)
   return gc_ulong(av,n);
 }
 
+/* Integral closure */
+
+GEN
+Branch_PolarMat(GEN B, GEN F, GEN den, long m, long x, long y, long a, long t)
+{ /* Matrix of coefs up to O(t^m) of the f/den(B) for f in F */
+  pari_sp av = avma;
+  GEN A,Bx,Fx,denx,denx1,M,c;
+  long d,n,prec,v,i,j,k;
+  A = gel(B,3);
+  d = gequal0(A) ? 1 : degpol(A);
+  n = lg(F);
+  if(n==1) return cgetg(1,t_MAT);
+  Fx = cgetg(n,t_VEC);
+  prec = 2; v = -1;
+  for(prec=2;v<m;prec+=m-v)
+  {
+    Bx = BranchExpand(gel(B,1),prec);
+    denx = gsubst(gsubst(den,x,gel(Bx,1)),y,gel(Bx,2));
+		if(typ(denx)!=t_SER)
+			denx = RgX_to_ser(denx,prec+1);
+    if(gequal0(denx))
+    {
+      v = m-10;
+      continue;
+    }
+    for(i=1;i<n;i++)
+      gel(Fx,i) = gsubst(gsubst(gel(F,i),x,gel(Bx,1)),y,gel(Bx,2));
+    v = serprec(Fx,t);
+		if(v<LONG_MAX)
+		{
+    	v -= gval(denx,t);
+    	if(v<m) continue;
+		}
+    denx1 = ginv(denx);
+    for(i=1;i<n;i++)
+      gel(Fx,i) = gmul(gel(Fx,i),denx1);
+    v = serprec(Fx,t);
+  }
+  v = gval(Fx,t); /* Need m-v coefs: from t^v to t^(m-1) */
+  M = cgetg(n,t_MAT);
+  for(j=1;j<n;j++)
+  {
+    gel(M,j) = cgetg(1+d*(m-v),t_COL);
+    for(i=v;i<m;i++)
+    {
+      c = polcoef_i(gel(Fx,j),i,t);
+      if(d>1)
+      {
+        c = lift0(c,a);
+        for(k=0;k<d;k++)
+          gcoeff(M,d*(i-v)+k+1,j) = polcoef(c,k,a);
+      }
+      else gcoeff(M,i-v+1,j) = c;
+    }
+  }
+  return gerepilecopy(av,M);
+}
+
+GEN
+CrvIntClosure1(GEN y1, long n, GEN U, GEN BU, long x, long y, long t, long a)
+{
+	pari_sp av = avma;
+	ulong d,i,j,k,nB,r,m,mk;
+	GEN L,Lr,MB,M,Mk,X,K,den,den1;
+	d = degpol(U);
+	L = cgetg(n+1,t_VEC);
+	Lr = cgetg(d*(n-1)+2,t_VEC);
+	X = d>1 ? gpowers(pol_x(x),d-1) : NULL;
+	nB = lg(BU);
+	MB = cgetg(nB,t_VEC);
+	gel(L,1) = den = den1 = gen_1;
+	for(r=1;r<n;r++)
+	{
+		gel(L,r+1) = gmul(y1,gel(L,r));
+		for(;;)
+		{
+			for(j=1;j<=r;j++)
+			{
+				gel(Lr,j) = gel(L,j);
+				for(i=1;i<d;i++)
+					gel(Lr,i*r+j) = gmul(gel(L,j),gel(X,i+1));
+			}
+			gel(Lr,d*r+1) = gel(L,r+1);
+			setlg(Lr,d*r+2);
+			den1 = gmul(den,U);
+			m = 1;
+			for(k=1;k<nB;k++)
+			{
+				gel(MB,k) = Mk = Branch_PolarMat(gel(BU,k),Lr,den1,0,x,y,a,t);
+				m += lg(gel(Mk,1))-1;
+			}
+			/* vconcat */
+			M = cgetg(d*r+2,t_MAT);
+			for(j=1;j<d*r+2;j++)
+				gel(M,j) = cgetg(m,t_COL);
+			m = 0;
+			for(k=1;k<nB;k++)
+			{
+				Mk = gel(MB,k);
+				mk = lg(gel(Mk,1))-1;
+				for(j=1;j<d*r+2;j++)
+				{
+					for(i=1;i<=mk;i++)
+						gcoeff(M,m+i,j) = gcoeff(Mk,i,j);
+				}
+				m += mk;
+			}
+			K = ker(M);
+			if(lg(K)==1) break;
+			K = gel(K,1);
+			gel(L,r+1) = RgV_RgC_mul(Lr,K);
+			for(j=1;j<=r;j++)
+				gel(L,j) = gmul(gel(L,j),U);
+			den = den1;
+		}
+	}
+	L = mkvec2(L,den);
+	return gerepilecopy(av,L);
+}
+
 /* Differentials */
 
 GEN
@@ -1127,23 +1267,27 @@ Branch_PolarMat_diff(GEN B, GEN D, GEN den, long x, long y, long a, long t)
 	for(prec=2;v<0;prec-=v)
 	{
 		Bx = BranchExpand(gel(B,1),prec);
+		e = poldegree(gel(Bx,1),t);
 		denx = gsubst(gsubst(den,x,gel(Bx,1)),y,gel(Bx,2));
 		if(gequal0(denx))
 		{
-			prec += 10;
+			v = -10;
 			continue;
 		}
 		for(i=1;i<n;i++)
 			gel(Dx,i) = gsubst(gsubst(gel(D,i),x,gel(Bx,1)),y,gel(Bx,2));
 		v = serprec(Dx,t);
-		vd = gval(denx,t);
-		e = poldegree(gel(Bx,1),t);
-		v += e-1-vd;
-		if(v<0) continue;
+		if(v<LONG_MAX)
+		{
+			vd = gval(denx,t);
+			v += e-1-vd;
+			if(v<0) continue;
+		}
 		denx1 = ginv(denx);
 		for(i=1;i<n;i++)
 			gel(Dx,i) = gmul(gel(Dx,i),denx1);
 		v = serprec(Dx,t);
+		if(v==LONG_MAX) break;
 		v += e-1;
 	}
 	v = -gval(Dx,t)-e+1; /* Need v coefs: from t^(-v-e+1) to t^-e */
@@ -1258,6 +1402,7 @@ CrvInit(GEN f, GEN K, long t, long a)
     }
   }
   setlg(BS,nS);
+	BS = BranchesSortByDegree_shallow(BS);
 	printf("Diffs\n");
   fy = deriv(f,y);
   WC = Crv_RegularDifferentials(f,fy,BS,x,y,a,t);
