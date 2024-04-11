@@ -625,6 +625,14 @@ AlgFactor_Fq(GEN Fqelt, GEN B, long b, GEN F)
 	GEN p,A,T,at,Bt,bt,M,ati,u,C=NULL,tab,tabj,Ft,fat,fa,res;
 	long a,x,X;
 	ulong m,n,mn,i,j,k,nfa;
+	/*pari_printf("Fqelt=%Ps, ",Fqelt);
+	if(B)
+		pari_printf("B=%Ps",B);
+	else
+		printf("B=NULL");
+	pari_printf(", b=%Ps, ",pol_x(b));
+	pari_printf("F=%Ps\n",F);*/
+	F = lift(F,b);
 	if(B==NULL || gequal0(B))
 	{
 		fa = gel(FFX_factor(F,Fqelt),1);
