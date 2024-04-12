@@ -29,8 +29,8 @@ static const long RELSUP = 5;
 static const long FAIL_DIVISOR = 32;
 static const long MINFAIL = 10;
 /* small_norm */
-static const long BNF_RELPID = 256;
-static const long maxtry_FACT = 2500;
+static const long BNF_RELPID = 1024;
+static const long maxtry_FACT = 20000;
 /* rnd_rel */
 static const long RND_REL_RELPID = 1;
 /* random relations */
@@ -2527,6 +2527,8 @@ Fincke_Pohst_ideal_stat(RELCACHE_t *cache, FB_t *F, GEN nf, GEN M, GEN I,
       }
       for(;; step(fp->x,fp->y,inc,k))
       {
+        s->try_elt++;
+        if (s->try_elt==400000000) goto END_Fincke_Pohst_ideal;
         if (!fl)
         {
           p = (double)fp->x[k] + fp->z[k];
@@ -2694,7 +2696,7 @@ small_norm(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, GEN M,
   if (p0)
   {
     GEN n = pr_norm(p0);
-    ulong e = 6;// maxuu(1,logint0(sqri(pr_norm(veclast(F->LP))), n, NULL));
+    ulong e = 7;//maxuu(1,logint0(sqri(pr_norm(veclast(F->LP))), n, NULL));
     p0 = idealpow(nf, p0, utoi(e));
   }
   worker = snm_closure(is_entry("_bnfinit_worker"),
@@ -4243,7 +4245,7 @@ START:
                      cache.last - cache.base > 10 * F.KC) goto START;
 #endif
     if (need != old_need) TRIES_RK = 0;
-    if (need == old_need && TRIES_RK%5==4) need = 0;
+   // if (need == old_need && TRIES_RK%25==24) need = 0;
     TRIES_RK++;
     if (DEBUGLEVEL) err_printf("TRIES_RK: %ld\n",TRIES_RK);
     old_need = need;
