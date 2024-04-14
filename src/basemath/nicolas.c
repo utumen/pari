@@ -77,19 +77,19 @@ GEN
 RgXY_Support(GEN f)
 {
   pari_sp av = avma;
-  GEN V,S,fi;
+  GEN V,S,fj;
   long x,y,dx,dy,n,i,j;
   V = variables_vecsmall(f); x = V[1]; y = V[2];
   dx = degpol(f); dy = poldegree(f,y);
   S = cgetg((dx+1)*(dy+1)+1,t_VEC);
   n = 1;
-  for(i=0;i<=dx;i++)
+  for(j=0;j<=dx;j++)
   {
-    fi = polcoef(f,i,x);
-    dy = poldegree(fi,y);
-    for(j=0;j<=dy;j++)
+    fj = polcoef(f,j,x);
+    dy = poldegree(fj,y);
+    for(i=0;i<=dy;i++)
     {
-      if(!gequal0(polcoef(fi,j,y)))
+      if(!gequal0(polcoef(fj,i,y)))
         gel(S,n++) = mkvecsmall2(i,j);
     }
   }
