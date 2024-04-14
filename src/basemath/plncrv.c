@@ -1295,6 +1295,13 @@ CrvIntClosure(GEN f, GEN B, long x, long y, long t, long a)
 		y1 = gmul(lf,y1);
 	nB = lg(B)-1;
 	pari_printf("dy=%ld, y1=%Ps, %ld values of x\n",dy,y1,nB-1);
+	if(nB==1)
+  {
+    OC = cgetg(3,t_VEC);
+    gel(OC,1) = gpowers(y1,dy-1);
+    gel(OC,2) = gcopy(gen_1);
+    return gerepileupto(av,OC);
+  }
 	args = cgetg(9,t_VEC);
 	gel(args,1) = y1;
 	gel(args,2) = stoi(dy);
@@ -1333,11 +1340,10 @@ CrvIntClosure(GEN f, GEN B, long x, long y, long t, long a)
 	setlg(OCloc,nB);
 	if(nB==1)
 	{
-		set_avma(av);
 		OC = cgetg(3,t_VEC);
 		gel(OC,1) = gpowers(y1,dy-1);
 		gel(OC,2) = gcopy(gen_1);
-		return OC;
+		return gerepileupto(av,OC);
 	}
 	if(nB==2)
 		return gerepilecopy(av,gel(OCloc,1));
@@ -1442,16 +1448,16 @@ Crv_RegularDifferentials(GEN f, GEN fy, GEN SB, long x, long y, long a, long t)
 {
 	pari_sp av = avma;
 	GEN H,W,L,P;
-	ulong i,j,k,dx,dy,nB,nW,nH;
+	long i,j,k,dx,dy,nB,nW,nH;
 	int in;
 	dx = degpol(f); dy = poldegree(f,y);
 	H = ConvexHullEqn(RgXY_Support(f));
 	nH = lg(H);
 	W = cgetg((dx-1)*(dy-1)+1,t_VEC); /* {x^(i-1)*y^(j-1) | (i,j) strict inside H} */
 	nW = 1;
-	for(i=1;i<dx;i++)
+	for(j=1;j<dx;j++)
 	{
-		for(j=1;j<dy;j++)
+		for(i=1;i<dy;i++)
 		{
 			in = 1;
 			for(k=1;k<nH;k++)
@@ -1464,7 +1470,7 @@ Crv_RegularDifferentials(GEN f, GEN fy, GEN SB, long x, long y, long a, long t)
 				}
 			}
 			if(in)
-				gel(W,nW++) = gmul(pol_xn(i-1,x),pol_xn(j-1,y));
+				gel(W,nW++) = gmul(pol_xn(j-1,x),pol_xn(i-1,y));
 		}
 	}
 	printf("%lu differentials strictly in convex hull of support\n",nW-1);
@@ -1505,13 +1511,12 @@ CrvInit(GEN f, GEN K, long t, long a)
   //faD = AlgFactor(K,NULL,a,D);
   faD = Kfactor(K,D);
   nD = lg(gel(faD,1));
+	pari_printf("faD=%Ps\n%lu factors\n",faD,nD-1);
 	printf("BD\n");
   BD = cgetg(nD+1,t_VEC);
   n = 0;
   for(i=1;i<nD;i++)
   {
-		if(itos(gcoeff(faD,i,2))<2)
-			continue;
 		faDi = gcoeff(faD,i,1);
 		pari_printf("%Ps\n",faDi);
     gel(BD,i) = cgetg(3,t_VEC);
