@@ -276,6 +276,27 @@ RootRed(GEN F, GEN K)
 	return gerepileupto(av,z);
 }
 
+GEN
+Kfactor(GEN K, GEN f)
+{
+	GEN p,Kdata;
+	p = gel(K,1);
+	Kdata = gel(K,2);
+	if(gequal0(p))
+	{
+		if(gequal0(Kdata))
+			return factor(f);
+		else
+			return nffactor(Kdata,f);
+	}
+	else
+	{
+		if(gequal0(Kdata))
+			return factormod0(f,p,0);
+		else
+			return factormod0(f,Kdata,0);
+	}
+}
 
 /* f(x) in L[x], L = K(a)/A(a)
      factors as prod f_i^e_i, f_i(x) irred in L[x]
@@ -632,7 +653,7 @@ AlgFactor_Fq(GEN Fqelt, GEN B, long b, GEN F)
 		printf("B=NULL");
 	pari_printf(", b=%Ps, ",pol_x(b));
 	pari_printf("F=%Ps\n",F);*/
-	F = lift(F,b);
+	F = lift0(F,b);
 	if(B==NULL || gequal0(B))
 	{
 		fa = gel(FFX_factor(F,Fqelt),1);
@@ -1258,6 +1279,103 @@ CrvIntClosure1(GEN y1, long n, GEN U, GEN BU, long x, long y, long t, long a)
 	return gerepilecopy(av,L);
 }
 
+GEN
+CrvIntClosure(GEN f, GEN B, long x, long y, long t, long a)
+{
+	pari_sp av = avma;
+	GEN lf,y1,args,OCloc,OC,M,col,c,dens,dens1;
+	long dy,nB,i,j,k,drop;
+	GEN worker,done;
+	long workid,pending;
+	struct pari_mt pt;
+	dy = poldegree(f,y);
+	lf = polcoef(f,dy,y);
+	y1 = pol_x(y);
+	if(poldegree(lf,x))
+		y1 = gmul(lf,y1);
+	nB = lg(B)-1;
+	pari_printf("dy=%ld, y1=%Ps, %ld values of x\n",dy,y1,nB-1);
+	args = cgetg(9,t_VEC);
+	gel(args,1) = y1;
+	gel(args,2) = stoi(dy);
+	gel(args,5) = stoi(x);
+	gel(args,6) = stoi(y);
+	gel(args,7) = stoi(t);
+	gel(args,8) = stoi(a);
+	worker = strtofunction("_CrvIntClosure_worker");
+	OCloc = cgetg(nB,t_VEC);
+  mt_queue_start_lim(&pt,worker,nB-1);
+  for(k=1;k<nB||pending;k++)
+  {
+		if(k<nB)
+		{
+			gel(args,3) = gmael(B,k,1);
+			gel(args,4) = gmael(B,k,2);
+    	mt_queue_submit(&pt,k,args);
+		}
+		else
+			mt_queue_submit(&pt,k,NULL);
+    done = mt_queue_get(&pt,&workid,&pending);
+    if(done) gel(OCloc,workid) = done;
+  }
+  mt_queue_end(&pt);
+	printf("Got OCloc\n");
+	/* Drop trivial local OC */
+	drop = 0;
+	for(k=1;k<nB;k++)
+	{
+		if(gequal1(gmael(OCloc,k,2)))
+			drop++;
+		else
+			gel(OCloc,k-drop) = gel(OCloc,k);
+	}
+	nB -= drop;
+	setlg(OCloc,nB);
+	if(nB==1)
+	{
+		set_avma(av);
+		OC = cgetg(3,t_VEC);
+		gel(OC,1) = gpowers(y1,dy-1);
+		gel(OC,2) = gcopy(gen_1);
+		return OC;
+	}
+	if(nB==2)
+		return gerepilecopy(av,gel(OCloc,1));
+	/* HNF */
+	dens = cgetg(nB,t_VEC);
+	for(k=1;k<nB;k++)
+		gel(dens,k) = gmael(OCloc,k,2);
+	dens1 = cgetg(nB,t_VEC);
+	for(k=1;k<nB;k++)
+		gel(dens1,k) = gen_1;
+	for(k=1;k<nB;k++)
+	{
+		for(j=1;j<nB;j++)
+		{
+			if(j==k) continue;
+			gel(dens1,j) = gmul(gel(dens1,j),gel(dens,k));
+		}
+	}
+	M = cgetg((nB-1)*dy+1,t_MAT);
+	for(k=1;k<nB;k++)
+	{
+		for(j=1;j<=dy;j++)
+		{
+			c = gmael3(OCloc,k,1,j);
+			col = gel(M,j+(k-1)*dy) = cgetg(dy+1,t_COL);
+			for(i=1;i<=dy;i++)
+				gel(col,i) = gmul(polcoef(c,i-1,y),gel(dens1,k));
+		}
+	}
+	M = hnf(M);
+	M = RgV_RgM_mul(pol_x_powers(dy,y),M);
+	for(j=1;j<=dy;j++) /* Drop Q-content */
+		gel(M,j) = Q_primpart(gel(M,j));
+	dens = gmul(gel(dens1,1),gel(dens,1)); /* Total denom */
+	OC = mkvec2(M,dens);
+	return gerepilecopy(av,OC);
+}
+
 /* Differentials */
 
 GEN
@@ -1371,7 +1489,7 @@ CrvInit(GEN f, GEN K, long t, long a)
 { /* TODO: detect K from f; have defaults for t and a */
   pari_sp av = avma;
   long x,y;
-  GEN vf,fy,D,B,BD,faD,vC,C,BS,OC,WC;
+  GEN vf,fy,D,B,BD,faD,faDi,vC,C,BS,WC;
   ulong nD,nS,n,i,j;
 	printf("Checks\n");
   vf = variables_vecsmall(f);
@@ -1384,27 +1502,36 @@ CrvInit(GEN f, GEN K, long t, long a)
   else
     D = poldisc0(f,y);
   D = RgX_gcd(D,RgX_deriv(D));
-  faD = AlgFactor(K,NULL,a,D);
-  nD = lg(faD);
+  //faD = AlgFactor(K,NULL,a,D);
+  faD = Kfactor(K,D);
+  nD = lg(gel(faD,1));
 	printf("BD\n");
   BD = cgetg(nD+1,t_VEC);
   n = 0;
   for(i=1;i<nD;i++)
   {
-		pari_printf("%Ps\n",gel(faD,i));
-    gel(BD,i) = BranchesAbove(f,gel(faD,i),K,t,a);
-    n += lg(gel(BD,i))-1;
+		if(itos(gcoeff(faD,i,2))<2)
+			continue;
+		faDi = gcoeff(faD,i,1);
+		pari_printf("%Ps\n",faDi);
+    gel(BD,i) = cgetg(3,t_VEC);
+		gmael(BD,i,1) = gcopy(faDi);
+		setvarn(faDi,a);
+		gmael(BD,i,2) = B = BranchesAbove(f,faDi,K,t,a);
+    n += lg(B)-1;
   }
-  gel(BD,nD) = BranchesAbove(f,NULL,K,t,a); /* Branches above x=oo */
+  gel(BD,nD) = cgetg(3,t_VEC);
+	gmael(BD,nD,1) = gen_0;
+	gmael(BD,nD,2) = BranchesAbove(f,NULL,K,t,a); /* Branches above x=oo */
 	printf("BS\n");
   n += lg(gel(BD,nD));
   BS = cgetg(n,t_VEC);
   nS = 1;
   for(i=1;i<=nD;i++)
   {
-    for(j=1;j<lg(gel(BD,i));j++)
+    for(j=1;j<lg(gmael(BD,i,2));j++)
     {
-      B = gmael(BD,i,j);
+      B = gmael3(BD,i,2,j);
       if(PtIsSing(f,BranchOrigin(gel(B,1))))
         gel(BS,nS++) = B;
     }
@@ -1422,7 +1549,8 @@ CrvInit(GEN f, GEN K, long t, long a)
   vC[1] = x; vC[2] = y; vC[3] = t; vC[4] = a;
   gel(C,4) = BD;
   gel(C,5) = BS;
-  gel(C,6) = OC = gen_0;
+	printf("Int closure\n");
+  gel(C,6) = CrvIntClosure(f,BD,x,y,t,a);
   gel(C,7) = mkvec2(WC,fy);
   return gerepilecopy(av,C);
 }
