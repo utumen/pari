@@ -1559,3 +1559,148 @@ CrvInit(GEN f, GEN K, long t, long a)
   gel(C,7) = mkvec2(WC,fy);
   return gerepilecopy(av,C);
 }
+
+/* Riemann-Roch */
+
+static GEN
+AlgLagrange(GEN a, ulong d, GEN b, long x)
+{ /* a,b in K[t]/T, [K(a):K]=d | n = deg T. Attempts to express b as poly(a). */
+	pari_sp av = avma;
+	GEN T,M,col,aj;
+	long v;
+	ulong i,j,n;
+	//pari_printf("a=%Ps b=%Ps d=%lu\n",a,b,d);
+	T = gel(a,1);
+	n = degpol(T);
+	v = varn(T);
+	/* Find lin dep between b and powers of a */
+	M = cgetg(d+2,t_MAT);
+	col = gel(M,1) = cgetg(n+1,t_COL);
+	gel(col,1) = gen_1;
+	for(i=2;i<=n;i++)
+		gel(col,i) = gen_0;
+	aj = gen_1;
+	for(j=2;j<=d;j++)
+	{
+		aj = gel(gmul(aj,a),2);
+		col = gel(M,j) = cgetg(n+1,t_COL);
+		for(i=0;i<n;i++)
+			gel(col,i+1) = polcoef(aj,i,v);
+	}
+	b = gel(b,2);
+	col = gel(M,d+1) = cgetg(n+1,t_COL);
+	for(i=0;i<n;i++)
+		gel(col,i+1) = polcoef(b,i,v);
+	//pari_printf("%Ps\n",M);
+	M = ker(M);
+	if(lg(M)==1)
+		return NULL;
+	M = gel(M,1);
+	setlg(M,d+1);
+	M = gdiv(M,gneg(gel(M,d+1)));
+	M = RgV_to_RgX(M,x);
+	return gerepilecopy(av,M);
+}
+
+static int
+IsAlgExt(GEN x, long a)
+{
+	return typ(x)==t_POLMOD && varn(gel(x,1))==a;
+}
+
+int
+PtEq(GEN P, GEN Q, GEN q, long a)
+{ /* q=0 in char 0, else over Fq */
+	pari_sp av = avma;
+	GEN xP,yP,zP,zQ,m,L;
+	ulong d,k;
+	long v;
+	int res;
+	if(gequal(P,Q))
+		return 1;
+	if(lg(P)==4)
+	{ /* P homog */
+		if(lg(Q)==4) /* P,Q homog */
+		{
+			if(gequal0(gel(P,3)))
+			{ /* P,Q homog, P at oo */
+				if(gequal0(gel(Q,3)))
+				{ /* P,Q both at oo */
+					if(gequal0(gel(P,2)))
+						return gequal0(gel(Q,2));
+					/* P,Q both of the form [x:1:0] */
+					zP = gdiv(gel(P,1),gel(P,2));
+					zQ = gdiv(gel(Q,1),gel(Q,2));
+					if(IsAlgExt(zP,a))
+					{
+						v = fetch_var_higher();
+						//pari_printf("zP=%Ps, zQ=%Ps\n",zP,zQ);
+						zP = minpoly(zP,v);
+						res = gequal0(gsubst(zP,v,zQ));
+						//pari_printf("minpoly %Ps varn %ld -> %Ps\n",zP,varn(zP),gsubst(zP,v,zQ));
+						delete_var();
+						return gc_int(av,res);
+					}
+					else
+						return gc_int(av,gequal(zP,zQ));
+				}
+				else
+					return 0;
+			}
+			else
+			{ /* P,Q homog, P not at oo */
+				if(gequal0(gel(Q,3)))
+					return 0;
+				else
+				{
+					zP = ginv(gel(P,3));
+					P = mkvec2(gmul(gel(P,1),zP),gmul(gel(P,2),zP));
+					zQ = ginv(gel(Q,3));
+					Q = mkvec2(gmul(gel(Q,1),zQ),gmul(gel(Q,2),zQ));
+				}
+			}
+		}
+		else
+		{ /* P homog, Q affine */
+			if(gequal0(gel(P,3)))
+				return 0;
+			zP = ginv(gel(P,3));
+      P = mkvec2(gmul(gel(P,1),zP),gmul(gel(P,2),zP));
+		}
+	} /* Now P,Q affine */
+	if(gequal(P,Q))
+		return gc_int(av,1);
+	if(IsAlgExt(gel(P,1),a) && IsAlgExt(gel(Q,1),a))
+	{
+			if(gequal0(q))
+			{
+				v = fetch_var_higher();
+				for(k=0;;k++)
+				{
+					zP = k ? gadd(gel(P,1),gmulgs(gel(P,2),k)) : gel(P,1);
+					m = minpoly(zP,v);
+					L = AlgLagrange(zP,degpol(m),gel(P,2),v);
+					if(L) break;
+				}
+				zQ = k ? gadd(gel(Q,1),gmulgs(gel(Q,2),k)) : gel(Q,1);
+				//pari_printf("k=%lu P=%Ps Q=%Ps zP=%Ps zQ=%Ps m=%Ps L=%Ps\n",k,P,Q,zP,zQ,m,L);
+				res = gequal0(gsubst(m,v,zQ)) && gequal(gsubst(L,v,zQ),gel(Q,2));
+				delete_var();
+				return gc_int(av,res);
+			}
+			else
+			{
+				d = degpol(gmael(P,1,1)); /* [K:Fq] */
+				xP = gel(P,1); yP = gel(P,2);
+				for(k=1;k<d;k++)
+				{
+					xP = powgi(xP,q);
+					yP = powgi(yP,q);
+					if(gequal(xP,gel(Q,1)) && gequal(yP,gel(Q,2)))
+						return gc_int(av,1);
+				}
+				return gc_int(av,0);
+			}
+	}
+	return gc_int(av,0);
+}
