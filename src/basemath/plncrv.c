@@ -1002,6 +1002,31 @@ BranchExpand(GEN B, ulong e)
   return gerepileupto(av,PQ);
 }
 
+static GEN
+PtSimplify_shallow(GEN P)
+{
+	GEN t;
+	if(lg(P)==3) return P; /* Affine */
+	t = gel(P,3);
+	if(gequal0(t))
+	{
+		t = gel(P,2);
+		if(gequal0(t))
+			gel(P,1) = gen_1;
+		else
+		{
+			gel(P,1) = gdiv(gel(P,1),t);
+			gel(P,2) = gen_1;
+		}
+	}
+	else
+	{
+		setlg(P,3);
+		P = gdiv(P,t);
+	}
+	return P;
+}
+
 GEN
 BranchOrigin(GEN B)
 {
@@ -1032,23 +1057,32 @@ BranchOrigin(GEN B)
 		gel(org,2) = polcoef_i(gel(Be,2),v,t);
 		gel(org,3) = gen_0;
 	}
-	return gerepilecopy(av,org);
+	return gerepilecopy(av,PtSimplify_shallow(org));
 }
 
 GEN
 BranchesAbove(GEN f, GEN U, GEN K, long t, long a)
 {
+	/* Format branch: SerData, ramif index, pol describing field of def, root of U in field of def, origin */
 	pari_sp av = avma;
-	GEN fU,BU,x0,A;
-	ulong n,i;
+	GEN fU,BU,x0,A,b,xB;
+	ulong n,i,j;
 	if(U==NULL || typ(U)==t_INFINITY)
 	{ /* x = oo */
+		xB = mkoo();
 		fU = RgX_recip_shallow(f);
 		BU = Branches0(fU,t,K,NULL,a,0);
 		if(gequal0(BU)) return gc_const(av,gen_0);
 		n = lg(BU);
 		for(i=1;i<n;i++)
-			gmael3(BU,i,1,1) = ginv(gmael3(BU,i,1,1));
+		{
+			b = cgetg(6,t_VEC);
+			for(j=1;j<=3;j++) gel(b,j) = gmael(BU,i,j);
+			gmael(b,1,1) = ginv(gmael(b,1,1));
+			gel(b,4) = xB;
+			gel(b,5) = BranchOrigin(gel(b,1));
+			gel(BU,i) = b;
+		}
 	}
 	else
 	{
@@ -1060,27 +1094,36 @@ BranchesAbove(GEN f, GEN U, GEN K, long t, long a)
 		if(gequal0(BU)) return gc_const(av,gen_0);
 		n = lg(BU);
 		for(i=1;i<n;i++)
-			gmael3(BU,i,1,1) = gadd(gmael3(BU,i,1,1),ExtApply(x0,a,gmael(BU,i,4)));
+		{
+			b = cgetg(6,t_VEC);
+			for(j=1;j<=3;j++) gel(b,j) = gmael(BU,i,j);
+			xB = gel(b,4) = ExtApply(x0,a,gmael(BU,i,4));
+			gmael(b,1,1) = gadd(gmael(b,1,1),xB);
+			gel(b,5) = BranchOrigin(gel(b,1));
+			gel(BU,i) = b;
+		}
 	}
 	return gerepilecopy(av,BU); /* TODO drop useless bits? */
 }
 
-GEN BranchesSortByDegree_shallow(GEN B)
+GEN
+IndexBranchesSortByDegree_shallow(GEN I, GEN B)
 { /* Not memory-clean */
 	ulong n,i;
-	GEN A,D,B1;
-	n = lg(B);
+	GEN ij,A,D,I1;
+	n = lg(I);
 	D = cgetg(n,t_VEC); /* Degrees */
 	for(i=1;i<n;i++)
 	{
-		A = gmael(B,i,3);
+		ij = gel(I,i);
+		A = gmael4(B,ij[1],2,ij[2],3);
 		gel(D,i) = gequal0(A) ? gen_1 : stoi(degpol(A));
 	}
 	D = indexsort(D);
-	B1 = cgetg(n,t_VEC);
+	I1 = cgetg(n,t_VEC);
 	for(i=1;i<n;i++)
-		gel(B1,i) = gel(B,D[i]);
-	return B1;
+		gel(I1,i) = gel(I,D[i]);
+	return I1;
 }
 
 /* Zeta functions */
@@ -1495,13 +1538,19 @@ CrvInit(GEN f, GEN K, long t, long a)
 { /* TODO: detect K from f; have defaults for t and a */
   pari_sp av = avma;
   long x,y;
-  GEN vf,fy,D,B,BD,faD,faDi,vC,C,BS,WC;
+  GEN vf,fy,D,B,BD,faD,faDi,vC,C,BS,BSB,ij,WC;
   ulong nD,nS,n,i,j;
 	printf("Checks\n");
   vf = variables_vecsmall(f);
   if(lg(vf)<3)
     pari_err(e_MISC,"Too few variables");
   x = vf[1]; y = vf[2];
+	C = cgetg(8,t_VEC);
+  vC = cgetg(5,t_VECSMALL);
+	gel(C,1) = f;
+  gel(C,2) = K;
+  gel(C,3) = vC;
+  vC[1] = x; vC[2] = y; vC[3] = t; vC[4] = a;
 	printf("Disc\n");
   if(gequal0(K))
     D = ZXY_disc(f,2);
@@ -1509,11 +1558,12 @@ CrvInit(GEN f, GEN K, long t, long a)
     D = poldisc0(f,y);
   D = RgX_gcd(D,RgX_deriv(D));
   //faD = AlgFactor(K,NULL,a,D);
-  faD = Kfactor(K,D);
-  nD = lg(gel(faD,1));
+  faD = Kfactor(K,D); /* Factor disc_y f(x,y) */
+  nD = lg(gel(faD,1)); /* # factors */
 	pari_printf("faD=%Ps\n%lu factors\n",faD,nD-1);
 	printf("BD\n");
-  BD = cgetg(nD+1,t_VEC);
+  gel(C,4) = BD = cgetg(nD+1,t_VEC); /* vector of [U,BU] where U=irr factor of disc and BU=branches above U(x)=0 */
+	/* Format of branch: [SerData, ramif index, field of def, root of U in field of def, origin] */
   n = 0;
   for(i=1;i<nD;i++)
   {
@@ -1525,37 +1575,34 @@ CrvInit(GEN f, GEN K, long t, long a)
 		gmael(BD,i,2) = B = BranchesAbove(f,faDi,K,t,a);
     n += lg(B)-1;
   }
-  gel(BD,nD) = cgetg(3,t_VEC);
+  gel(BD,nD) = cgetg(3,t_VEC); /* Final entry in BD: [0,Branches above x=oo] */
 	gmael(BD,nD,1) = gen_0;
 	gmael(BD,nD,2) = BranchesAbove(f,NULL,K,t,a); /* Branches above x=oo */
-	printf("BS\n");
   n += lg(gel(BD,nD));
-  BS = cgetg(n,t_VEC);
+	printf("Int closure\n");
+  gel(C,6) = CrvIntClosure(f,BD,x,y,t,a);
+	printf("BS\n"); /* Vec of [i,j] such that branch BD[i][j] is singular */
+  gel(C,5) = BS = cgetg(n,t_VEC);
   nS = 1;
   for(i=1;i<=nD;i++)
   {
     for(j=1;j<lg(gmael(BD,i,2));j++)
     {
-      B = gmael3(BD,i,2,j);
-      if(PtIsSing(f,BranchOrigin(gel(B,1))))
-        gel(BS,nS++) = B;
+      if(PtIsSing(f,gmael4(BD,i,2,j,5)))
+				gel(BS,nS++) = mkvecsmall2(i,j);
     }
   }
   setlg(BS,nS);
-	BS = BranchesSortByDegree_shallow(BS);
+	BS = IndexBranchesSortByDegree_shallow(BS,BD);
 	printf("Diffs\n");
+	BSB = cgetg(nS,t_VEC); /* Same as BS, but with actual branches instead of indices (needed to get holo diffs, eventually discarded) */
+	for(i=1;i<nS;i++)
+	{
+		ij = gel(BS,i);
+		gel(BSB,i) = gmael3(BD,ij[1],2,ij[2]);
+	}
   fy = deriv(f,y);
-  WC = Crv_RegularDifferentials(f,fy,BS,x,y,a,t);
-  C = cgetg(8,t_VEC);
-  vC = cgetg(5,t_VECSMALL);
-  gel(C,1) = f;
-  gel(C,2) = K;
-  gel(C,3) = vC;
-  vC[1] = x; vC[2] = y; vC[3] = t; vC[4] = a;
-  gel(C,4) = BD;
-  gel(C,5) = BS;
-	printf("Int closure\n");
-  gel(C,6) = CrvIntClosure(f,BD,x,y,t,a);
+  WC = Crv_RegularDifferentials(f,fy,BSB,x,y,a,t);
   gel(C,7) = mkvec2(WC,fy);
   return gerepilecopy(av,C);
 }
@@ -1606,6 +1653,23 @@ static int
 IsAlgExt(GEN x, long a)
 {
 	return typ(x)==t_POLMOD && varn(gel(x,1))==a;
+}
+
+static GEN
+RelMinPoly(GEN x, long a)
+{
+	pari_sp av;
+	GEN U;
+	if(x==NULL || typ(x)==t_INFINITY)
+		return gen_0;
+	if(IsAlgExt(x,a))
+		return minpoly(x,a);
+	else
+	{
+		av = avma;
+		U = deg1pol(gen_1,gneg(x),a);
+		return gerepileupto(av,U);
+	}
 }
 
 int
@@ -1704,3 +1768,99 @@ PtEq(GEN P, GEN Q, GEN q, long a)
 	}
 	return gc_int(av,0);
 }
+
+static ulong
+FindBranchOfOrigin(GEN B, GEN P, GEN q, long a)
+{
+	ulong n,i;
+	n = lg(B);
+	for(i=1;i<n;i++)
+	{ /* TODO: branches should remember their origin */
+		if(PtEq(P,BranchOrigin(gel(B,i)),q,a))
+			return i;
+	}
+	return 0;
+}
+
+static ulong
+RR_D0_FindU(GEN D0, ulong* n0, GEN U, GEN B, GEN C)
+{ /* Finds U component in D0.
+		 If it does not exist, append it
+		 (if B given, assume that it is B; otherwise look for it in C[4],
+		 if still not found, compute it).
+		 Returns index of U component. */
+	GEN DU,BC;
+	ulong i,nC;
+	/* First, look if it is already in D0 */
+	for(i=1;i<*n0;i++)
+	{
+		if(gequal(gmael(D0,i,1),U))
+			return i; /* Found */
+	}
+	/* It was not already in D0, so we append it. */
+	DU = gel(D0,*n0++) = cgetg(4,t_VEC);
+	gel(DU,1) = U;
+	if(B)
+		gel(DU,2) = B; /* Given to us */
+	else
+	{
+		gel(DU,2) = NULL; /* Mark not found */
+		BC = gel(C,5);
+		nC = lg(BC);
+		for(i=1;i<nC;i++)
+		{
+			if(gequal(gmael(BC,i,1),U))
+			{
+				gel(DU,2) = gmael(BC,i,2);
+				break;
+			}
+		}
+		if(gel(DU,2)==NULL)
+		{ /* Still not found -> compute it */
+			gel(DU,2) = BranchesAbove(gel(C,1),U,gel(C,2),gel(C,3)[3],gel(C,3)[4]);
+			/* TODO catch Branch failure */
+		}
+	}
+	gel(DU,3) = const_vecsmall(lg(gel(DU,2))-1,0);
+	return *n0-1;
+}
+
+/*static GEN
+RR_DivParse(GEN C, GEN D)
+{
+	pari_sp av = avma;
+	GEN BC,Boo,BS,B0,P,xP,UP;
+	ulong nD,nS,n0,d,u;
+	long m,b;
+	nD = lg(D);
+	BS = gel(C,5);
+	nS = lg(BS);
+	BC = gel(C,4);
+	nBC = lg(BC)-1;
+	B0 = cgetg(nD,t_VEC); // Format: [U, Branches above U=0, mults D]
+	n0 = 1;
+	Boo = gel(BC,nBC);
+	for(d=1;d<nD;d++)
+	{
+		P = gcoeff(D,d,1);
+		m = itos(gcoeff(D,d,2));
+		if(m==0) continue;
+		if(typ(P)==t_INT)
+		{
+			b = itos(P);
+			if(b<=0 || b>=nS)
+				pari_err(TODO);
+			B = gel(BS,b);
+			ij = gel(B,4);
+			u = RR_D0_FindU(D0,&n0,U,gmael(BC,ij[1]),C);
+			gmael(D0,u,3)[ij[2]] = m;
+		}
+		xP = PtX(P);
+		if(xP==NULL || typ(xP)==t_INFINITY) // TODO
+		{ // Find P in Boo
+			NULL; // TODO
+		}
+		UP = RelMinPoly(xP,a);
+	}
+	return D0;
+}*/
