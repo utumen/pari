@@ -970,11 +970,17 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
 	return gerepilecopy(av,branches);
 }
 
+GEN
+BranchGetDefpol(GEN B)
+{
+	return gel(B,3);
+}
+
 ulong
 BranchGetDeg(GEN B)
 {
 	GEN A;
-	A = gel(B,3);
+	A = BranchGetDefpol(B);
 	return gequal0(A) ? 1 : degpol(A);
 }
 
@@ -2177,4 +2183,116 @@ BranchVal(GEN f, GEN B, long x, long y, long t)
 
 /* Print */
 
+void
+PointPrint(GEN P, long a)
+{
+	pari_sp av = avma;
+	GEN A;
+	ulong n,i;
+	P = PtSimplify_shallow(gcopy(P));
+	n = lg(P);
+	A = NULL;
+	for(i=1;i<n;i++)
+	{
+		if(IsAlgExt(gel(P,i),a))
+		{
+			A = gmael(P,i,1);
+			P = liftall(P);
+			break;
+		}
+	}
+	if(A && degpol(A)>1)
+		pari_printf("%Ps, where %Ps = 0\n",P,liftall(A));
+	else
+		pari_printf("%Ps\n",P);
+	set_avma(av);
+}
 
+void
+BranchPrint(GEN B, long a, long e)
+{
+	pari_sp av = avma;
+	GEN Bx,P,A;
+	Bx = liftall(BranchExpand(gel(B,1),e));
+	P = liftall(BranchGetOrg(B));
+	A = liftall(BranchGetDefpol(B));
+	if(degree(A)>1)
+		pari_printf("Branch over %Ps given by x = %Ps, y = %Ps, where %Ps = 0\n",P,gel(Bx,1),gel(Bx,2),A);
+	else
+		pari_printf("Branch over %Ps given by x = %Ps, y = %Ps\n",P,gel(Bx,1),gel(Bx,2));
+	set_avma(av);
+}
+
+void
+DivPrint(GEN D, long a, long e)
+{
+	GEN P;
+	ulong n,i;
+	n = lg(gel(D,1));
+	for(i=1;i<n;i++)
+	{
+		pari_printf("%Ps * ",gcoeff(D,i,2));
+		P = gcoeff(D,i,1);
+		if(typ(P)==t_INT)
+		{
+			pari_printf("Singular branch #%Ps\n",P);
+			continue;
+		}
+		if(typ(gel(P,1))==t_VEC)
+			BranchPrint(P,e,a);
+		else
+			PointPrint(P,a);
+	}
+}
+
+void
+CrvPrint(GEN C, long e)
+{
+	pari_sp av = avma;
+	GEN f,K,p,Kdata,S,B,ij,nf;
+	ulong nS,g,i;
+	long a;
+	f = gel(C,1);
+	K = gel(C,2);
+	p = gel(K,1);
+	Kdata = gel(K,2);
+	a = gel(C,3)[4];
+	g = lg(gmael(C,7,1))-1;
+	S = gel(C,5);
+	B = gel(C,4);
+	nS = lg(S);
+	if(gequal0(p))
+	{
+		if(gequal0(Kdata))
+			pari_printf("Plane curve of equation %Ps = 0 over Q\n",f);
+		else
+		{
+			Kdata = get_nfpol(Kdata,&nf);
+			pari_printf("Plane curve of equation %Ps = 0 over Q(%Ps), where %Ps = 0\n",f,pol_x(varn(Kdata)),Kdata);
+		}
+	}
+	else
+	{
+		if(gequal0(Kdata))
+			pari_printf("Plane curve of equation %Ps = 0 over F%Ps\n",liftint(f),p);
+		else
+		{
+			Kdata = FF_mod(Kdata);
+			pari_printf("Plane curve of equation %Ps = 0 over F%Ps(%Ps), where %Ps = 0\n",liftint(f),p,pol_x(varn(Kdata)),Kdata);
+		}
+	}
+	printf("Genus %lu\n",g);
+	if(nS>1)
+	{
+		printf("Singular branches:\n");
+		for(i=1;i<nS;i++)
+		{
+			printf("%lu: ",i);
+			ij = gel(S,i);
+			BranchPrint(gmael3(B,ij[1],2,ij[2]),a,e);
+		}
+	}
+	else
+		printf("No singularities\n");
+	set_avma(av);
+}
