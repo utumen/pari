@@ -970,6 +970,20 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
 	return gerepilecopy(av,branches);
 }
 
+ulong
+BranchGetDeg(GEN B)
+{
+	GEN A;
+	A = gel(B,3);
+	return gequal0(A) ? 1 : degpol(A);
+}
+
+ulong
+BranchGetRamif(GEN B)
+{
+	return itou(gel(B,2));
+}
+
 GEN
 BranchExpand(GEN B, ulong e)
 {
@@ -1058,6 +1072,13 @@ BranchOrigin(GEN B)
 		gel(org,3) = gen_0;
 	}
 	return gerepilecopy(av,PtSimplify_shallow(org));
+}
+
+GEN
+BranchGetOrg(GEN B)
+{
+  if(lg(B)==6) return gel(B,5);
+  return BranchOrigin(gel(B,1));
 }
 
 GEN
@@ -1208,20 +1229,19 @@ GEN
 Branch_PolarMat(GEN B, GEN F, GEN den, long m, long x, long y, long a, long t)
 { /* Matrix of coefs up to O(t^m) of the f/den(B) for f in F */
   pari_sp av = avma;
-  GEN A,Bx,Fx,denx,denx1,M,c;
+  GEN Bx,Fx,denx,denx1,M,c;
   long d,n,prec,v,i,j,k;
-  A = gel(B,3);
-  d = gequal0(A) ? 1 : degpol(A);
+  d = BranchGetDeg(B);
   n = lg(F);
   if(n==1) return cgetg(1,t_MAT);
   Fx = cgetg(n,t_VEC);
-  prec = 2; v = -1;
+  prec = 2; v = m-1;
   for(prec=2;v<m;prec+=m-v)
   {
     Bx = BranchExpand(gel(B,1),prec);
     denx = gsubst(gsubst(den,x,gel(Bx,1)),y,gel(Bx,2));
 		if(typ(denx)!=t_SER)
-			denx = RgX_to_ser(denx,prec+1);
+			denx = gtoser_prec(denx,t,prec+1);
     if(gequal0(denx))
     {
       v = m-10;
@@ -1337,12 +1357,11 @@ CrvIntClosure(GEN f, GEN B, long x, long y, long t, long a)
 	if(poldegree(lf,x))
 		y1 = gmul(lf,y1);
 	nB = lg(B)-1;
-	pari_printf("dy=%ld, y1=%Ps, %ld values of x\n",dy,y1,nB-1);
 	if(nB==1)
   {
     OC = cgetg(3,t_VEC);
     gel(OC,1) = gpowers(y1,dy-1);
-    gel(OC,2) = gcopy(gen_1);
+    gel(OC,2) = pol_1(x);
     return gerepileupto(av,OC);
   }
 	args = cgetg(9,t_VEC);
@@ -1607,6 +1626,19 @@ CrvInit(GEN f, GEN K, long t, long a)
   return gerepilecopy(av,C);
 }
 
+GEN
+CrvGetq(GEN C)
+{
+	GEN p,a;
+	p = gmael(C,2,1);
+	if(gequal0(p))
+		return gen_0;
+	a = gmael(C,2,2);
+	if(gequal0(a))
+		return p;
+	return FF_q(a);
+}
+
 /* Riemann-Roch */
 
 static GEN
@@ -1656,20 +1688,61 @@ IsAlgExt(GEN x, long a)
 }
 
 static GEN
-RelMinPoly(GEN x, long a)
+RelMinPoly(GEN X, long x, long a)
 {
 	pari_sp av;
 	GEN U;
-	if(x==NULL || typ(x)==t_INFINITY)
-		return gen_0;
-	if(IsAlgExt(x,a))
-		return minpoly(x,a);
+	if(X==NULL || typ(X)==t_INFINITY)
+		return pol_0(x);
+	if(IsAlgExt(X,a))
+		return minpoly(X,x);
 	else
 	{
 		av = avma;
-		U = deg1pol(gen_1,gneg(x),a);
+		U = deg1pol(gen_1,gneg(X),x);
 		return gerepileupto(av,U);
 	}
+}
+
+GEN
+Crv_x010(GEN f)
+{ /* Assumes P=[0:1:0] is on f=0 and smooth, returns x(P) */
+	pari_sp av = avma;
+	long d,x,y;
+	GEN v,a0,a1;
+	d = RgX_totaldegree(f);
+	v = variables_vecsmall(f);
+	x = v[1]; y = v[2];
+	a1 = polcoef(polcoef(f,1,x),d-1,y);
+	if(gequal0(a1))
+	{
+		set_avma(av);
+		return mkoo();
+	}
+	a0 = polcoef(polcoef(f,0,x),d-1,y);
+	return gerepileupto(av,gdiv(gneg(a0),a1));
+}
+
+GEN
+PtUx(GEN f, GEN P, long x, long a)
+{
+	pari_sp av = avma;
+	GEN xP;
+	if(lg(P)==4)
+	{
+		if(gequal0(gel(P,3)))
+		{
+			if(gequal0(gel(P,1)))
+				xP = Crv_x010(f);
+			else
+				return gen_0;
+		}
+		else
+			xP = gdiv(gel(P,1),gel(P,3));
+	}
+	else
+		xP = gel(P,1);
+	return gerepileupto(av,RelMinPoly(xP,x,a));
 }
 
 int
@@ -1773,13 +1846,37 @@ static ulong
 FindBranchOfOrigin(GEN B, GEN P, GEN q, long a)
 {
 	ulong n,i;
+	printf("Into FindBchOrg\n");
 	n = lg(B);
 	for(i=1;i<n;i++)
-	{ /* TODO: branches should remember their origin */
-		if(PtEq(P,BranchOrigin(gel(B,i)),q,a))
+	{
+		if(PtEq(P,gmael(B,i,5),q,a))
 			return i;
 	}
+	pari_err_BUG("Riemann-Roch");
 	return 0;
+}
+
+static void
+FindRawBranch(GEN B, GEN BC, ulong* i, ulong* j)
+{
+  GEN Bk;
+  ulong nC,nk,k,l;
+  nC = lg(BC);
+  for(k=1;k<nC;k++)
+  {
+    Bk = gmael(B,k,2);
+    nk = lg(Bk);
+    for(l=1;l<nk;l++);
+    {
+      if(gequal(B,gel(Bk,l)))
+      {
+        *i = k; *j = l;
+        return;
+      }
+    }
+  }
+  pari_err_BUG("Riemann-Roch");
 }
 
 static ulong
@@ -1791,21 +1888,24 @@ RR_D0_FindU(GEN D0, ulong* n0, GEN U, GEN B, GEN C)
 		 Returns index of U component. */
 	GEN DU,BC;
 	ulong i,nC;
+	long a,t;
 	/* First, look if it is already in D0 */
 	for(i=1;i<*n0;i++)
 	{
 		if(gequal(gmael(D0,i,1),U))
+		{
 			return i; /* Found */
+		}
 	}
 	/* It was not already in D0, so we append it. */
-	DU = gel(D0,*n0++) = cgetg(4,t_VEC);
+	DU = gel(D0,(*n0)++) = cgetg(4,t_VEC);
 	gel(DU,1) = U;
 	if(B)
 		gel(DU,2) = B; /* Given to us */
 	else
 	{
 		gel(DU,2) = NULL; /* Mark not found */
-		BC = gel(C,5);
+		BC = gel(C,4);
 		nC = lg(BC);
 		for(i=1;i<nC;i++)
 		{
@@ -1817,7 +1917,11 @@ RR_D0_FindU(GEN D0, ulong* n0, GEN U, GEN B, GEN C)
 		}
 		if(gel(DU,2)==NULL)
 		{ /* Still not found -> compute it */
-			gel(DU,2) = BranchesAbove(gel(C,1),U,gel(C,2),gel(C,3)[3],gel(C,3)[4]);
+			U = gcopy(U);
+			a = gel(C,3)[4];
+			t = gel(C,3)[3];
+			setvarn(U,a);
+			gel(DU,2) = BranchesAbove(gel(C,1),U,gel(C,2),t,a);
 			/* TODO catch Branch failure */
 		}
 	}
@@ -1825,42 +1929,252 @@ RR_D0_FindU(GEN D0, ulong* n0, GEN U, GEN B, GEN C)
 	return *n0-1;
 }
 
-/*static GEN
-RR_DivParse(GEN C, GEN D)
+static void
+RR_DivParse(GEN C, GEN D, GEN* D0, GEN* Doo)
 {
-	pari_sp av = avma;
-	GEN BC,Boo,BS,B0,P,xP,UP;
-	ulong nD,nS,n0,d,u;
-	long m,b;
-	nD = lg(D);
-	BS = gel(C,5);
-	nS = lg(BS);
+	GEN f,q,BC,BS,P,U,ij;
+	ulong nD,nBC,nS,n0,d,u,i,j,lP;
+	long m,b,a,x;
+	i=j=0; /* Prevent compiler freakout (FindRawBranch) */
+	nD = lg(gel(D,1));
+	f = gel(C,1);
+	x = varn(f);
+	a = gel(C,3)[4];
+	q = CrvGetq(C);
 	BC = gel(C,4);
 	nBC = lg(BC)-1;
-	B0 = cgetg(nD,t_VEC); // Format: [U, Branches above U=0, mults D]
+	BS = gel(C,5);
+	nS = lg(BS);
+	*D0 = cgetg(nD,t_VEC); // Format: [U, Branches above U=0, mults D]
 	n0 = 1;
-	Boo = gel(BC,nBC);
+	*Doo = gmael(BC,nBC,2);
+	*Doo = mkvec2(*Doo,const_vecsmall(lg(*Doo)-1,0));
 	for(d=1;d<nD;d++)
 	{
 		P = gcoeff(D,d,1);
 		m = itos(gcoeff(D,d,2));
 		if(m==0) continue;
 		if(typ(P)==t_INT)
-		{
+		{ /* Singular branch number. We already know this branch. */
 			b = itos(P);
 			if(b<=0 || b>=nS)
-				pari_err(TODO);
-			B = gel(BS,b);
-			ij = gel(B,4);
-			u = RR_D0_FindU(D0,&n0,U,gmael(BC,ij[1]),C);
-			gmael(D0,u,3)[ij[2]] = m;
+				pari_err_DOMAIN("Riemann-Roch","singular branch index","",NULL,P);
+			ij = gel(BS,b); i=ij[1]; j=ij[2];
+			u = RR_D0_FindU(*D0,&n0,gmael(BC,i,1),gmael(BC,i,2),C);
+			gmael(*D0,u,3)[j] = m;
+			continue;
 		}
-		xP = PtX(P);
-		if(xP==NULL || typ(xP)==t_INFINITY) // TODO
+		lP = lg(P);
+		if(lP<=2 || lP==5 || lP>6)
+			pari_err_TYPE("Riemann-Roch",P);
+		if(lP==6)
+		{ /* Raw branch. We already know it. */
+			FindRawBranch(P,BC,&i,&j);
+			if(i==nBC)
+			{ /* Branch above x=oo */
+				gel(*Doo,2)[j] = m;
+			}
+			else
+			{
+				U = gmael(BC,i,1);
+				u = RR_D0_FindU(*D0,&n0,U,gmael(BC,i,2),C);
+				gmael(*D0,u,3)[j] = m;
+			}
+			continue;
+		}
+		/* Now P is an actual point */
+		if(!PtIsOnCrv(f,P))
+			pari_err(e_MISC,"The point %Ps is not on this curve");
+		if(PtIsSing(f,P))
+			pari_err(e_MISC,"The point %Ps is singular; specify a singular branch number instead"); /* TODO be nice if there is only one possibility? */
+		U = PtUx(f,P,x,a);
+		if(gequal0(U))
 		{ // Find P in Boo
-			NULL; // TODO
+			j = FindBranchOfOrigin(gel(*Doo,1),P,q,a);
+			gel(*Doo,2)[j] = m;
 		}
-		UP = RelMinPoly(xP,a);
+		else
+		{
+			u = RR_D0_FindU(*D0,&n0,U,NULL,C);
+			j = FindBranchOfOrigin(gmael(*D0,u,2),P,q,a);
+			gmael(*D0,u,3)[j] = m;
+		}
 	}
-	return D0;
-}*/
+	setlg(*D0,n0);
+}
+
+static GEN
+RR_Initial_L(GEN OC, GEN X, ulong m)
+{
+	GEN L;
+	ulong dy,i,j,k;
+	dy = lg(OC)-1;
+	L = cgetg(1+m*dy,t_VEC);
+  k = 1;
+  for(i=1;i<=dy;i++)
+  {
+    gel(L,k++) = gel(OC,i);
+    for(j=1;j<m;j++,k++)
+      gel(L,k) = gmul(gel(L,k-1),X);
+  }
+	return L;
+}
+
+void printdiv1(GEN P, GEN V)
+{
+	ulong n,i;
+	n = lg(P);
+	for(i=1;i<n;i++)
+	{
+		pari_printf("%ld*%Ps, ",V[i],BranchGetOrg(gel(P,i)));
+	}
+	printf("\n");
+}
+
+GEN
+CrvRR(GEN C, GEN D)
+{
+	pari_sp av = avma;
+	GEN D0,Doo,vC,OC,OCden,den,B,X,L,M,L1;
+	ulong n0,noo,dy,ni,w,w1,e,degden,dim,extra,nL;
+	ulong i,j,m,m0;
+	long v,g,g2,d;
+	long x,y,t,a;
+	D0=Doo=NULL;
+	RR_DivParse(C,D,&D0,&Doo);
+	printf("--- D parsed ---\n");
+	n0 = lg(D0);
+	noo = lg(gel(Doo,1));
+	for(i=1;i<n0;i++)
+		printdiv1(gmael(D0,i,2),gmael(D0,i,3));
+	printdiv1(gel(Doo,1),gel(Doo,2));
+	vC = gel(C,3);
+	x=vC[1]; y=vC[2]; t=vC[3]; a=vC[4];
+	OC = gel(C,6);
+	OCden = gel(OC,2);
+	OC = gel(OC,1);
+	dy = lg(OC)-1;
+	/* Find common denom */
+	den = pol_1(x);
+	for(i=1;i<n0;i++)
+	{
+		printf("D0: %lu/%lu\n",i,n0-1);
+		w = 0;
+		ni = lg(gmael(D0,i,2));
+		for(j=1;j<ni;j++)
+		{
+			e = itou(gmael4(D0,i,2,j,2));
+			v = gmael(D0,i,3)[j];
+			printf("e=%lu v=%ld   ",e,v);
+			if(v<0) continue;
+			w1 = ceildivuu((ulong)v,e);
+			if(w1>w) w = w1;
+		}
+		printf(" --> w = %lu\n",w);
+		if(w)
+		{
+			pari_printf("den <- %Ps ^ %lu, ",gmael(D0,i,1),w);
+			den = RgX_mul(den,gpowgs(gmael(D0,i,1),w));
+			for(j=1;j<ni;j++)
+				gmael(D0,i,3)[j] -= w * itou(gmael4(D0,i,2,j,2));
+			pari_printf("the multiplicities become %Ps\n",gmael(D0,i,3));
+		}
+	}
+	/* Update Doo and compute degree */
+	degden = degpol(den);
+	printf("degden = %lu\n",degden);
+	d = 0;
+	for(i=1;i<noo;i++)
+	{
+		printf("Doo: %lu / %lu\n",i,noo-1);
+		B = gmael(Doo,1,i);
+		e = BranchGetRamif(B);
+		printf("e=%lu\n",e);
+		gel(Doo,2)[i] += degden * e;
+		d += gel(Doo,2)[i] * BranchGetDeg(B);
+	}
+	printf("Update after den:\n");
+	for(i=1;i<n0;i++)
+    printdiv1(gmael(D0,i,2),gmael(D0,i,3));
+  printdiv1(gel(Doo,1),gel(Doo,2));
+	printf("deg oo: %ld\n",d);
+	/* Is deg(Doo) >= 2g-1 ? If not, increase it */
+	g = lg(gmael(C,7,1))-1;
+	printf("g=%lu\n",g);
+	g2 = 2*g-1;
+	extra = 0;
+	if(d<g2)
+	{
+		extra = ceildivuu(g2-1,dy);
+		d += dy * extra;
+	}
+	printf("extra=%lu\n",extra);
+	dim = d+1-g;
+	m0 = ceildivuu(dim,dy);
+	X = pol_x(x);
+	for(m=m0;;m++)
+	{
+		printf("m=%lu\n",m);
+		L = RR_Initial_L(OC,X,m);
+		pari_printf("Initial L: %Ps\n",L);
+		for(i=1;i<noo;i++)
+		{
+			B = gmael(Doo,1,i);
+			M = Branch_PolarMat(B,L,OCden,-gel(Doo,2)[i]-extra*BranchGetRamif(B),x,y,a,t);
+			L = RgV_RgM_mul(L,ker(M));
+		}
+		printf("Got dim %ld out of %ld\n",lg(L)-1,dim);
+		if(lg(L)==1+dim)
+			break;
+	}
+	if(extra)
+	{ /* Now back to initial Doo */
+    for(i=1;i<noo;i++)
+    {
+      M = Branch_PolarMat(gmael(Doo,1,i),L,OCden,-gel(Doo,2)[i],x,y,a,t);
+      L = RgV_RgM_mul(L,ker(M));
+    }
+	}
+	pari_printf("Conditions at oo: %Ps\n",L);
+	/* Now impose conditions from D0 */
+	for(i=1;i<n0;i++)
+	{
+		ni = lg(gmael(D0,i,2));
+		for(j=1;j<ni;j++)
+		{
+			if(lg(L)==1) break;
+      M = Branch_PolarMat(gmael3(D0,i,2,j),L,OCden,-gmael(D0,i,3)[j],x,y,a,t);
+      L = RgV_RgM_mul(L,ker(M));
+		}
+	}
+	pari_printf("Finite conditions: %Ps\n",L);
+	/* Finally, remove content and divide by denominators */
+	if(gequal0(gmael(C,2,1)))
+		L = vec_Q_primpart(L);
+	den = RgX_mul(den,OCden);
+	nL = lg(L);
+	L1 = cgetg(nL,t_VEC);
+	for(i=1;i<nL;i++)
+		gel(L1,i) = RgXY_RgX_div(gel(L,i),den,dy);
+	return gerepileupto(av,L1);
+}
+
+long
+BranchVal(GEN f, GEN B, long x, long y, long t)
+{
+	GEN Bx,fx;
+	ulong m;
+	for(m=2;;m<<=1)
+	{
+		Bx = BranchExpand(gel(B,1),m);
+		fx = gsubst(gsubst(f,x,gel(Bx,1)),y,gel(Bx,2));
+		/*if(typ(fx)!=t_SER)
+			fx = gtoser_prec(f,m,t);*/
+		if(!gequal0(fx))
+			return gval(fx,t);
+	}
+}
+
+/* Print */
+
+
