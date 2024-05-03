@@ -1408,45 +1408,60 @@ CrvIntClosure(GEN f, GEN B, long x, long y, long t, long a)
 	setlg(OCloc,nB);
 	if(nB==1)
 	{
-		OC = cgetg(3,t_VEC);
+		OC = cgetg(4,t_VEC);
 		gel(OC,1) = gpowers(y1,dy-1);
 		gel(OC,2) = gcopy(gen_1);
+		gel(OC,3) = matid(dy);
 		return gerepileupto(av,OC);
 	}
 	if(nB==2)
-		return gerepilecopy(av,gel(OCloc,1));
-	/* HNF */
-	dens = cgetg(nB,t_VEC);
-	for(k=1;k<nB;k++)
-		gel(dens,k) = gmael(OCloc,k,2);
-	dens1 = cgetg(nB,t_VEC);
-	for(k=1;k<nB;k++)
-		gel(dens1,k) = gen_1;
-	for(k=1;k<nB;k++)
 	{
-		for(j=1;j<nB;j++)
-		{
-			if(j==k) continue;
-			gel(dens1,j) = gmul(gel(dens1,j),gel(dens,k));
-		}
+		OC = gmael(OCloc,1,1);
+		dens = gmael(OCloc,1,2);
 	}
-	M = cgetg((nB-1)*dy+1,t_MAT);
-	for(k=1;k<nB;k++)
+	else
 	{
-		for(j=1;j<=dy;j++)
+		/* HNF */
+		dens = cgetg(nB,t_VEC);
+		for(k=1;k<nB;k++)
+			gel(dens,k) = gmael(OCloc,k,2);
+		dens1 = cgetg(nB,t_VEC);
+		for(k=1;k<nB;k++)
+			gel(dens1,k) = gen_1;
+		for(k=1;k<nB;k++)
 		{
-			c = gmael3(OCloc,k,1,j);
-			col = gel(M,j+(k-1)*dy) = cgetg(dy+1,t_COL);
-			for(i=1;i<=dy;i++)
-				gel(col,i) = gmul(polcoef(c,i-1,y),gel(dens1,k));
+			for(j=1;j<nB;j++)
+			{
+				if(j==k) continue;
+				gel(dens1,j) = gmul(gel(dens1,j),gel(dens,k));
+			}
 		}
+		M = cgetg((nB-1)*dy+1,t_MAT);
+		for(k=1;k<nB;k++)
+		{
+			for(j=1;j<=dy;j++)
+			{
+				c = gmael3(OCloc,k,1,j);
+				col = gel(M,j+(k-1)*dy) = cgetg(dy+1,t_COL);
+				for(i=1;i<=dy;i++)
+					gel(col,i) = gmul(polcoef(c,i-1,y),gel(dens1,k));
+			}
+		}
+		M = hnf(M);
+		OC = RgV_RgM_mul(pol_x_powers(dy,y),M);
+		dens = gmul(gel(dens1,1),gel(dens,1)); /* Total denom */
 	}
-	M = hnf(M);
-	M = RgV_RgM_mul(pol_x_powers(dy,y),M);
 	for(j=1;j<=dy;j++) /* Drop Q-content */
-		gel(M,j) = Q_primpart(gel(M,j));
-	dens = gmul(gel(dens1,1),gel(dens,1)); /* Total denom */
-	OC = mkvec2(M,dens);
+		gel(OC,j) = Q_primpart(gel(OC,j));
+	M = cgetg(dy+1,t_MAT); /* Transition matrix power_basis(y) -> OC */
+	for(j=1;j<=dy;j++)
+	{
+		gel(M,j) = col = cgetg(dy+1,t_COL);
+		for(i=0;i<dy;i++)
+			gel(col,i+1) = polcoef(gel(OC,j),i,y);
+	}
+	M = ginv(M);
+	OC = mkvec3(OC,dens,M);
 	return gerepilecopy(av,OC);
 }
 
@@ -1571,10 +1586,9 @@ CrvInit(GEN f, GEN K, long t, long a)
     pari_err(e_MISC,"Too few variables");
   x = vf[1]; y = vf[2];
 	C = cgetg(8,t_VEC);
-  vC = cgetg(5,t_VECSMALL);
 	gel(C,1) = f;
   gel(C,2) = K;
-  gel(C,3) = vC;
+  gel(C,3) = vC = cgetg(5,t_VECSMALL);
   vC[1] = x; vC[2] = y; vC[3] = t; vC[4] = a;
 	printf("Disc\n");
   if(gequal0(K))
@@ -2026,6 +2040,7 @@ RR_Initial_L(GEN OC, GEN X, ulong m)
 	return L;
 }
 
+/* TODO remove */
 void printdiv1(GEN P, GEN V)
 {
 	ulong n,i;
@@ -2179,6 +2194,55 @@ BranchVal(GEN f, GEN B, long x, long y, long t)
 		if(!gequal0(fx))
 			return gval(fx,t);
 	}
+}
+
+GEN /* TODO static */
+FnNormalise(GEN C, GEN f)
+{
+	pari_sp av = avma;
+	GEN vC,f1,eqn,T;
+	long x,y,t;
+	vC = gel(C,3);
+	x = vC[1]; y = vC[2]; t = vC[3];
+	T = pol_x(t);
+	f1 = gsubst(f,x,T);
+	if(gvar(f1)!=y)
+	{
+		set_avma(av);
+		return f;
+	}
+	eqn = gsubst(gel(C,1),x,T);
+	f1 = gmodulo(f1,eqn);
+	f1 = gsubst(gel(f1,2),t,pol_x(x));
+	return gerepileupto(av,f1);
+}
+
+GEN
+FnOnOC(GEN C, GEN f)
+{
+	pari_sp av = avma;
+	GEN vC,OCM,fden,F;
+	long x,y;
+	ulong d,i;
+	vC = gel(C,3);
+  x = vC[1]; y = vC[2];
+	d = poldegree(gel(C,1),y);
+	OCM = gmael(C,6,3);
+	f = FnNormalise(C,f); /* Now f = N(x,y)/D(x) */
+	if(typ(f)==t_RFRAC && gvar(f)==x)
+	{
+		fden = gel(f,2); /* D(x) */
+		f = gel(f,1); /* N(x,y) in K[x,y], deg < d */
+	}
+	else
+		fden = NULL;
+	F = cgetg(d+1,t_COL);
+	for(i=1;i<=d;i++)
+		gel(F,i) = polcoef(f,i-1,y);
+	F = RgM_RgC_mul(OCM,F);
+	if(fden)
+		F = gdiv(F,fden);
+	return gerepileupto(av,F);
 }
 
 /* Print */
