@@ -2097,9 +2097,6 @@ mpqsquadrel(mpqs_handle_t *H, long nb, GEN missing_primes)
   double dbg_target;
   hashtable lprel, frel;
   int twosplit = Mod8(H->N)==1;
-  pari_printf("nb requested rels: %ld\n", nb);
-  nb += nb/10 + 20;
-  pari_printf("increased to: %ld\n", nb);
   H->target_rels = nb;
   if (DEBUGLEVEL >= 4)
   {
@@ -2111,7 +2108,7 @@ mpqsquadrel(mpqs_handle_t *H, long nb, GEN missing_primes)
   hash_init_ulong(&lprel,H->target_rels, 1);
   if (DEBUGLEVEL >= 4)
     timer_start(&T);
-  if (missing_primes)
+  if (DEBUGLEVEL >= 3 && missing_primes)
       err_printf("MPQS: %ld remaining primes\n",lg(missing_primes)-1);
   for (;;)
   {
