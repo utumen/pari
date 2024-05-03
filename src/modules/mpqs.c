@@ -1932,11 +1932,44 @@ mpqsquadinit(mpqs_handle_t *H, GEN N, long L, GEN bad)
   H->index_j = (mpqs_uint32_t)-1;  /* increment below will have it start at 0 */
 }
 
+static int
+mpqs_target_locate_A_range(mpqs_handle_t *h, float logp)
+{
+  /* i will be counted up to the desirable index2_FB + 1, and omega_A is never
+   * less than 3, and we want
+   *   index2_FB - (omega_A - 1) + 1 >= index0_FB + omega_A - 3,
+   * so: */
+  long i = h->index0_FB + 2*(h->omega_A) - 4;
+  double l2_target_pA;
+  mpqs_FB_entry_t *FB = h->FB;
+
+  h->l2_target_A = (h->l2sqrtkN - logp - MPQS_A_FUDGE);
+  l2_target_pA = h->l2_target_A / (h->omega_A-1);
+
+  /* find the sweet spot, normally shouldn't take long */
+  while (FB[i].fbe_p && FB[i].fbe_flogp <= l2_target_pA) i++;
+
+  /* check whether this hasn't walked off the top end... */
+  /* The following should actually NEVER happen. */
+  if (i > h->size_of_FB - 3)
+  { /* this isn't going to work at all. */
+    pari_warn(warner,
+        "MPQS: sizing out of tune, FB too small or\n\tway too few primes in A");
+    return 0;
+  }
+  h->index2_FB = i - 1; return 1;
+  /* assert: index0_FB + (omega_A - 3) [the lowest FB subscript used in primes
+   * for A]  + (omega_A - 2) <= index2_FB  [the subscript from which the choice
+   * of primes for A starts, putting omega_A - 1 of them at or below index2_FB,
+   * and the last and largest one above, cf. mpqs_si_choose_primes]. Moreover,
+   * index2_FB indicates the last prime below the ideal size, unless (when kN
+   * is tiny) the ideal size was too small to use. */
+}
+
+
 static void
 mpqs_target_choose_primes(mpqs_handle_t *h, GEN missing_primes, int twosplit)
 {
-  const ulong size_of_FB = h->size_of_FB;
-  ulong size;
   mpqs_FB_entry_t *FB = h->FB;
   mpqs_per_A_prime_t *per_A_pr = h->per_A_pr;
   mpqs_int32_t omega_A = h->omega_A, index0_FB = h->index0_FB;
@@ -1946,13 +1979,12 @@ mpqs_target_choose_primes(mpqs_handle_t *h, GEN missing_primes, int twosplit)
 
   for (i = 0; i < omega_A; i++)
   {
-    if (i < omega_A/2) size = size_of_FB;
-    else size = minss(size_of_FB, 5 + 2*omega_A + index0_FB);
     if (i == 0 && lm>1)
     {
       j = missing_primes[1+random_Fl(lm-1)];
       j += index0_FB-1;
       if (twosplit) j--;
+      mpqs_target_locate_A_range(h,FB[j].fbe_flogp);
     }
     else
     {
