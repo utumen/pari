@@ -1607,7 +1607,7 @@ CrvInit(GEN f, GEN K, long t, long a)
 	printf("Int closure\n");
   gel(C,6) = CrvIntClosure(f,BD,x,y,t,a);
 	printf("BS\n"); /* Vec of [i,j] such that branch BD[i][j] is singular */
-  gel(C,5) = BS = cgetg(n,t_VEC);
+  BS = cgetg(n,t_VEC);
   nS = 1;
   for(i=1;i<=nD;i++)
   {
@@ -1618,7 +1618,7 @@ CrvInit(GEN f, GEN K, long t, long a)
     }
   }
   setlg(BS,nS);
-	BS = IndexBranchesSortByDegree_shallow(BS,BD);
+	gel(C,5) = BS = IndexBranchesSortByDegree_shallow(BS,BD);
 	printf("Diffs\n");
 	BSB = cgetg(nS,t_VEC); /* Same as BS, but with actual branches instead of indices (needed to get holo diffs, eventually discarded) */
 	for(i=1;i<nS;i++)
