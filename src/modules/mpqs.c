@@ -1932,12 +1932,6 @@ mpqsquadinit(mpqs_handle_t *H, GEN N, long L, GEN bad)
   H->index_j = (mpqs_uint32_t)-1;  /* increment below will have it start at 0 */
 }
 
-INLINE long
-mpqs_random_prime(ulong size_of_FB, mpqs_int32_t index0_FB)
-{
-  return random_Fl(size_of_FB - (ulong)index0_FB + 2) + (ulong)index0_FB;
-}
-
 static void
 mpqs_target_choose_primes(mpqs_handle_t *h, GEN missing_primes, int twosplit)
 {
@@ -1946,7 +1940,7 @@ mpqs_target_choose_primes(mpqs_handle_t *h, GEN missing_primes, int twosplit)
   mpqs_FB_entry_t *FB = h->FB;
   mpqs_per_A_prime_t *per_A_pr = h->per_A_pr;
   mpqs_int32_t omega_A = h->omega_A, index0_FB = h->index0_FB;
-  int i, j;
+  long i, j, lm = lg(missing_primes);
 
   for (i = 0; i < omega_A; i++) MPQS_FLG(i) = MPQS_FBE_CLEAR;
 
@@ -1954,15 +1948,15 @@ mpqs_target_choose_primes(mpqs_handle_t *h, GEN missing_primes, int twosplit)
   {
     if (i < omega_A/2) size = size_of_FB;
     else size = minss(size_of_FB, 5 + 2*omega_A + index0_FB);
-    if (i == 0 && lg(missing_primes)>1)
+    if (i == 0 && lm>1)
     {
-      j = missing_primes[1+random_Fl(lg(missing_primes)-1)];
+      j = missing_primes[1+random_Fl(lm-1)];
       j += index0_FB-1;
       if (twosplit) j--;
     }
     else
     {
-      do { j = mpqs_random_prime(size, index0_FB); }
+      do { j = random_Fl((ulong)h->index2_FB-h->index0_FB)+h->index0_FB; }
       while (FB[j].fbe_flags & MPQS_FBE_DIVIDES_A);
     }
     MPQS_I(i) = j;
