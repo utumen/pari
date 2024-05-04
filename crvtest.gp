@@ -16,13 +16,23 @@ install("Branches0","GLGGLI")
 install("BranchExpand","GU")
 install("BranchOrigin","G")
 install("BranchesAbove","GGGLL")
+install("Branch_PolarMat","GGGLLLLL")
 install("Branch_PolarMat_diff","GGGLLLL")
 install("CrvInit","GGLL")
 install("PtEq","iGGGL")
-B0=BranchesAbove(F1,0,[0,0],10,12);
-Boo=BranchesAbove(F1,oo,[0,0],10,12);
+install("CrvRR","GG")
+install("BranchVal","lGGLLL")
+install("PointPrint","vGD2,L,")
+install("BranchPrint","vGLD2,L,")
+install("DivPrint","vGLD2,L,")
+install("CrvPrint","vGD2,L,")
+install("FnDiv","GGD1,L,");
 
-
+B0=BranchesAbove(F1,0,[0,0],vt,va);
+B1=BranchesAbove(F1,-1,[0,0],vt,va);
+Boo=BranchesAbove(F1,oo,[0,0],vt,va);
+C=CrvInit(F1,[0,0],vt,va);
+D=[[-1,1],-2;2,7;1,-2;[-1,0],-1];
 
 
 
