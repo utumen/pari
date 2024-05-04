@@ -19,7 +19,7 @@ BEGINEXTERN
 #define PARI_DBG_LIST(ID) \
   ID(alg), ID(arith), \
   ID(bern), ID(bnf), ID(bnr), ID(bnrclassfield), ID(bb_group), \
-  ID(compiler), \
+  ID(compiler), ID(crv), \
   ID(ell), ID(ellanal), ID(ellcard), ID(ellisogeny), ID(ellrank), \
   ID(ellsea), ID(factcyclo),\
   ID(factor), ID(factorff), ID(factorint), ID(factormod), ID(fflog), \
