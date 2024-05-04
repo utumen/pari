@@ -229,7 +229,10 @@ RgXY_RgX_div(GEN N, GEN D, ulong dy)
   ulong vx,vy,dx,i,dG;
   V = variables_vecsmall(N);
   if(lg(V)<3 || lg(variables_vecsmall(D))==1)
+	{
+		set_avma(av);
     return gdiv(N,D);
+	}
   vx = V[1];
   vy = V[2];
   dx = degpol(N);
