@@ -350,13 +350,13 @@ mpqs_create_FB(mpqs_handle_t *h, ulong *f, GEN bad)
       long kr = krouu(kNp, p);
       if (kr >= 0)
       {
+        FB[i].fbe_flags = MPQS_FBE_CLEAR;
         if (kr == 0)
         {
           if (f) { *f = p; return FB; }
-          if (bad && dvdiu(bad, p)) { size--; h->size_of_FB--; continue; }
+          FB[i].fbe_flags = MPQS_FBE_DIVIDES_N;
         }
         FB[i].fbe_p = (mpqs_uint32_t) p;
-        FB[i].fbe_flags = MPQS_FBE_CLEAR;
         /* dyadic logarithm of p; single precision suffices */
         FB[i].fbe_flogp = (float)log2((double)p);
         /* cannot yet fill in fbe_logval because the scaling multiplier
@@ -635,7 +635,7 @@ mpqs_si_choose_primes(mpqs_handle_t *h)
   }
   else
   { /* clear out old flags */
-    for (i = 0; i < omega_A; i++) MPQS_FLG(i) = MPQS_FBE_CLEAR;
+    for (i = 0; i < omega_A; i++) MPQS_FLG(i) &= ~MPQS_FBE_DIVIDES_A;
     prev_last_p_idx = MPQS_I(omega_A-1);
 
     if (room > 30) room = 30;
@@ -689,7 +689,8 @@ mpqs_si_choose_primes(mpqs_handle_t *h)
   }
   /* Choose the larger prime.  Note we keep index2_FB <= size_of_FB - 3 */
   for (j = h->index2_FB + 1; (p = FB[j].fbe_p); j++)
-    if (FB[j].fbe_flogp > l2_last_p) break;
+    if (!(FB[j].fbe_flags & MPQS_FBE_DIVIDES_N) && FB[j].fbe_flogp > l2_last_p)
+      break;
   /* The following trick avoids generating a large proportion of duplicate
    * relations when the last prime falls into an area where there are large
    * gaps from one FB prime to the next, and would otherwise often be repeated
@@ -707,6 +708,18 @@ mpqs_si_choose_primes(mpqs_handle_t *h)
       err_printf(" FB[%ld]=%ld%s", (long)MPQS_I(i), (long)MPQS_AP(i),
                  i < omega_A - 1 ? "," : "\n");
   }
+  return 1;
+}
+
+static int
+mpqs_check_self(mpqs_handle_t *h)
+{
+  long i;
+  mpqs_FB_entry_t *FB = h->FB;
+  mpqs_per_A_prime_t *per_A_pr = h->per_A_pr;
+  for (i = 0; i < h->omega_A; i++)
+    if ((MPQS_FLG(i) & MPQS_FBE_DIVIDES_N))
+      return 0;
   return 1;
 }
 
@@ -759,11 +772,13 @@ mpqs_self_init(mpqs_handle_t *h)
   if (h->index_j == 0)
   { /* compute first polynomial with new A */
     GEN a, b, A2;
-    if (!mpqs_si_choose_primes(h))
-    { /* Ran out of room towards small primes, and index2_FB was raised. */
-      if (size_of_FB - h->index2_FB < 4) return 0; /* Fail */
-      (void)mpqs_si_choose_primes(h); /* now guaranteed to succeed */
-    }
+    do
+      if (!mpqs_si_choose_primes(h))
+      { /* Ran out of room towards small primes, and index2_FB was raised. */
+        if (size_of_FB - h->index2_FB < 4) return 0; /* Fail */
+        (void)mpqs_si_choose_primes(h); /* now guaranteed to succeed */
+      }
+    while (!mpqs_check_self(h));
     /* bin_index and per_A_pr now populated with consistent values */
 
     /* compute A = product of omega_A primes given by bin_index */
@@ -1989,7 +2004,7 @@ mpqs_target_choose_primes(mpqs_handle_t *h, GEN missing_primes, int twosplit)
     else
     {
       do { j = random_Fl((ulong)h->index2_FB-h->index0_FB)+h->index0_FB; }
-      while (FB[j].fbe_flags & MPQS_FBE_DIVIDES_A);
+      while ((FB[j].fbe_flags & MPQS_FBE_DIVIDES_A) || (FB[j].fbe_flags & MPQS_FBE_DIVIDES_N));
     }
     MPQS_I(i) = j;
     MPQS_FLG(i) |= MPQS_FBE_DIVIDES_A;

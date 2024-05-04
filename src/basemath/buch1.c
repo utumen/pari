@@ -684,7 +684,7 @@ mpqs_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat, mp
       }
       add_fact(B, col, form);
       chk_fact(B, col);
-    } else pari_err_BUG("mpqs_relations");
+    }
   }
   if (DEBUGLEVEL>2) dbg_all(&T, "sieve", s, nbtest);
   *pc = 1;

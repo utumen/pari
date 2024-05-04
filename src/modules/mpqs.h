@@ -83,6 +83,7 @@ typedef union mpqs_FB_entry {
  * those of k.  Must occupy the rightmost bit because we also use it as a
  * shift count after extracting it from the byte. */
 #define MPQS_FBE_DIVIDES_A   0x1ul /* and Q(x) mod p only has degree 1 */
+#define MPQS_FBE_DIVIDES_N   0x2ul
 
 /* TODO (tentative): one bit to mark normal FB primes,
  * one to mark the factors of k,
