@@ -1154,7 +1154,7 @@ START:
   W = NULL;
   sfb_trials = nreldep = nrelsup = 0;
   s = nsubFB + RELSUP;
-  mpqsquadinit(&H, D, lg(BQ.FB) - (twosplit ? 1 : 0), D);
+  mpqsquadinit(&H, D, BQ.KC + 1 - (twosplit ? 1 : 0), D);
   do
   {
     if ((nreldep & 3) == 1 || (nrelsup & 7) == 1) {
