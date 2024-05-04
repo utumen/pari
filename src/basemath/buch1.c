@@ -683,7 +683,7 @@ mpqs_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat, mp
         col[B->numFB[p]] = umodiu(b, p<<1) > p ? -1 :1;
       }
       add_fact(B, col, form);
-  //    chk_fact(B, col);
+      chk_fact(B, col);
     } else pari_err_BUG("mpqs_relations");
   }
   if (DEBUGLEVEL>2) dbg_all(&T, "sieve", s, nbtest);
@@ -707,11 +707,11 @@ imag_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat)
     if (s >= need) break;
     set_avma(av);
     form = qfi_random(B,ex);
-    form = qfbcomp(form, qfi_pf(B->q->D, B->FB[current]));
+    form = qfbcomp_i(form, qfi_pf(B->q->D, B->FB[current]));
     nbtest++; fpc = factorquad(B,form,B->KC,LIMC);
     if (!fpc)
     {
-      if (DEBUGLEVEL>4) err_printf(".");
+      if (DEBUGLEVEL>3) err_printf(".");
       if ((nbtest & 0xff) == 0 && ++current > B->KC) current = 1;
       continue;
     }
@@ -722,7 +722,7 @@ imag_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat)
       GEN form2;
       if (!fpd)
       {
-        if (DEBUGLEVEL>4) err_printf(".");
+        if (DEBUGLEVEL>3) err_printf(".");
         continue;
       }
       form2 = qfbcomp_i(qfi_factorback(B,fpd), qfi_pf(B->q->D, B->FB[fpd[-2]]));
@@ -754,7 +754,6 @@ imag_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat)
       if (DEBUGLEVEL>2) err_printf(" %ld",s);
     }
     col[current]--;
-    chk_fact(B, col);
     if (++current > B->KC) current = 1;
   }
   if (DEBUGLEVEL>2) dbg_all(&T, "random", s, nbtest);
@@ -1043,8 +1042,8 @@ Buchquad_i(GEN D, double cbach, double cbach2, long prec)
   const long MAXRELSUP = 7, SFB_MAX = 3;
   pari_timer T;
   pari_sp av;
-  const long RELSUP = 5, NOSELFINIT = 100;
-  long i, s, current, triv, sfb_trials, nrelsup, nreldep, need, oldneed, ntry = 0, nsubFB, minSFB;
+  const long RELSUP = 5;
+  long i, s, current, triv, sfb_trials, nrelsup, nreldep, need, nsubFB, minSFB;
   ulong low, high, LIMC0, LIMC, LIMC2, LIMCMAX, cp;
   GEN W, cyc, gen, dep, mat, C, extraC, B, R, invhr, h = NULL; /*-Wall*/
   double drc, sdrc, lim, LOGD, LOGD2;
@@ -1149,7 +1148,6 @@ START:
   BQ.limhash = (LIMC & HIGHMASK)? (HIGHBIT>>1): LIMC*LIMC;
 
   need = BQ.KC + RELSUP - 2;
-  oldneed = need + 1;
   current = 0;
   W = NULL;
   sfb_trials = nreldep = nrelsup = 0;
@@ -1187,19 +1185,7 @@ START:
         gel(mat,i) = zero_zv(BQ.KC);
         gel(extraC,i) = gen_0;
       }
-      if (need<oldneed) ntry=0;
-      if (need==oldneed) {ntry++; err_printf("."); }
-
-      if (need < oldneed || ntry<1000)
-        { nreldep--;
-        mpqs_relations(&BQ, need - triv, &current, LIMC,mat + triv, &H,
-            missing_primes);
-        }
-      else
-      {
-        err_printf("IMAG need=%ld oldneed=%ld\n",need, oldneed); ntry=0;
-        imag_relations(&BQ, need - triv, &current, LIMC,mat + triv);
-      }
+      mpqs_relations(&BQ, need - triv, &current, LIMC,mat + triv, &H, missing_primes);
     }
     if (DEBUGLEVEL>2) timer_start(&T);
     if (!W)
@@ -1207,9 +1193,8 @@ START:
     else
       W = hnfadd_i(W,BQ.vperm,&dep,&B,&C, mat,extraC);
     if (DEBUGLEVEL>2) timer_printf(&T, "hnfadd");
-    oldneed = need;
     need = BQ.KC - (lg(W)-1) - (lg(B)-1);
-    if (need <= NOSELFINIT) missing_primes = vecslice(BQ.vperm,1,need);
+    missing_primes = vecslice(BQ.vperm,1,need);
     if (need)
     {
       if (++nreldep > 15 && cbach < 1) goto START;

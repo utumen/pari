@@ -2108,7 +2108,7 @@ mpqsquadrel(mpqs_handle_t *H, long nb, GEN missing_primes)
   hash_init_ulong(&lprel,H->target_rels, 1);
   if (DEBUGLEVEL >= 4)
     timer_start(&T);
-  if (DEBUGLEVEL >= 3 && missing_primes)
+  if (DEBUGLEVEL >= 3 && missing_primes && lg(missing_primes)>1)
       err_printf("MPQS: %ld remaining primes\n",lg(missing_primes)-1);
   for (;;)
   {
