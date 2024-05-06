@@ -580,7 +580,9 @@ chk_fact(struct buch_quad *B, GEN col)
   GEN Q = qfi_pf(B->q->D, 1);
   for (i=1; i< l; i++)
   {
-    ulong p = B->FB[i], k = col[i];
+    ulong p = B->FB[i];
+    long k = col[i];
+   // if(k) err_printf("%lu^%ld ",p,k);
     Q = qfbcomp(qfbpowraw(qfi_pf(B->q->D, p),k),Q);
   }
   if (!gequal1(gel(Q,1))) pari_err_BUG("chk_fact");
@@ -662,7 +664,7 @@ mpqs_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat, mp
   if (!V) return;
   long iV = 1, lV = lg(V);
   av = avma;
-  for(;;)
+  for (;;)
   {
     GEN formA, form, factA, col;
     if (s >= need) break;
@@ -671,18 +673,56 @@ mpqs_relations(struct buch_quad *B, long need, long *pc, ulong LIMC, GEN mat, mp
     formA = gel(V,iV++);
     form = gel(formA,1);
     factA = gel(formA,2);
-    nbtest++; fpc = factorquad(B,form,B->KC,LIMC);
-    if (fpc)
+    if (typ(form)==t_QFB)
     {
-      GEN b = gel(form,2);
-      long lA = lg(factA);
-      col = gel(mat,++s);
-      for (i=1; i<lA; i++)
+      nbtest++; fpc = factorquad(B,form,B->KC,LIMC);
+      if (fpc)
       {
-        ulong p = factA[i];
-        col[B->numFB[p]] = umodiu(b, p<<1) > p ? -1 :1;
+        GEN b = gel(form,2);
+        long lA = lg(factA);
+        col = gel(mat,++s);
+        for (i=1; i<lA; i++)
+        {
+          ulong p = factA[i];
+          col[B->numFB[p]] = umodiu(b, p<<1) > p ? -1 :1;
+        }
+        add_fact(B, col, form);
+ //       chk_fact(B, col);
       }
-      add_fact(B, col, form);
+    } else
+    {
+      ulong q = itou(gel(factA,3));
+      GEN form1 = gel(form, 1),  form2 = gel(form, 2);
+      GEN fact1 = gel(factA, 1), fact2 = gel(factA, 2);
+      GEN b1 = gel(form1,2), b2 = gel(form2,2);
+      long l1 = lg(fact1), l2 = lg(fact2);
+      col = gel(mat,++s);
+      for (i=1; i<l1; i++)
+      {
+        ulong p = fact1[i];
+        col[B->numFB[p]] = umodiu(b1, p<<1) > p ? -1 :1;
+      }
+      (void)factorquad(B,form1,B->KC,LIMC);
+      add_fact(B,col, form1);
+      (void)factorquad(B,form2,B->KC,LIMC);
+      if (umodiu(b1,q)==umodiu(b2,q))
+      {
+        for (i=1; i<l2; i++)
+        {
+          ulong p = fact2[i];
+          col[B->numFB[p]] -= umodiu(b2, p<<1) > p ? -1 :1;
+        }
+        sub_fact(B, col, form2);
+      }
+      else
+      {
+        for (i=1; i<l2; i++)
+        {
+          ulong p = fact2[i];
+          col[B->numFB[p]] += umodiu(b2, p<<1) > p ? -1 :1;
+      }
+        add_fact(B, col, form2);
+      }
       chk_fact(B, col);
     }
   }
