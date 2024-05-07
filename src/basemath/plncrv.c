@@ -160,14 +160,56 @@ CrvZeta_loc(GEN f, GEN BadU, GEN T, ulong p, GEN u1, GEN s, ulong r, ulong l)
   return gc_ulong(av,n);
 }
 
+#define DEBUGLEVEL DEBUGLEVEL_crv
 #define PLNCRV_MAXREDABS 8
 #define PLNCRV_MAXREDBEST 48
 
-/* TODO remove (for test purposes) */
-
-long myvarn(GEN G) { return varn(G); }
-
 /* Algebraic extensions */
+
+GEN
+AlgContent(GEN a, long e)
+{ /* Let a in Q or Q(t)/T.
+		 Let c=n/d=prod p^v with n min and d max s.t. c*a in Zbar;
+     returns prod p^-round(v/e). */
+	pari_sp av = avma;
+	GEN E,X,d,n,fa,pfa,vfa,p,Xj;
+	ulong m,l,v,w,i,j;
+	if(typ(a)==t_POLMOD)
+	{
+		X = charpoly(a,0);
+		m = degpol(X);
+		d = Q_denom(X);
+		X = RgX_rescale(X,d);
+		setlg(X,m+2); /* drop leading term x^m */
+		n = Q_content(X);
+		fa = factor(n);
+		pfa = gel(fa,1);
+		l = lg(pfa);
+		for(i=1;i<l;i++)
+		{
+			p = gel(pfa,i);
+			v = gvaluation(gel(X,2),p)/m;
+			for(j=1;j<m;j++)
+			{
+				Xj = gel(X,2+j);
+				if(gequal0(Xj))
+					continue;
+				w = gvaluation(Xj,p)/(m-j);
+				v = v <= w ? v : w;
+			}
+			gcoeff(fa,i,2) = stoi(v);
+		}
+		fa = famat_reduce(famat_div_shallow(fa,factor(d)));
+	}
+	else
+		fa = factor(a);
+	vfa = gel(fa,2);
+	E = stoi(-e);
+  l = lg(vfa);
+  for(i=1;i<l;i++)
+    gel(vfa,i) = ground(gdiv(gel(vfa,i),E));
+	return gerepileupto(av,factorback(fa));
+}
 
 static int
 IsAlgExt(GEN x, long a)
@@ -196,7 +238,6 @@ GEN
 ExtApply(GEN X, long a, GEN aB)
 { /* X = Mod(F(a),A(a)) -> F(aB) */
 	pari_sp av = avma;
-	//printf("ExtApply\n");
 	X = lift0(X,a);
 	X = gsubst(X,a,aB);
 	return gerepileupto(av,X);
@@ -390,7 +431,7 @@ AlgFactor_Q(GEN A, long a, GEN f)
 			}
 			else
 			{
-				printf("Skipping polred over Q: degree %ld\n",d);
+				if(DEBUGLEVEL) printf("Skipping polred over Q: degree %ld\n",d);
 				r = gmodulo(pol_x(a),B);
 			}
 			if(A)
@@ -439,7 +480,7 @@ AlgFactor_nf(GEN K, GEN A, long a, GEN F)
 				}
 				else
 				{
-					printf("Skipping rnfpolredbest: total degree %lu\n",d*dK);
+					if(DEBUGLEVEL) printf("Skipping rnfpolredbest: total degree %lu\n",d*dK);
 					gmael(res,i,1) = Fi;
 					gmael(res,i,2) = gmodulo(pol_x(a),Fi);
 				}
@@ -467,7 +508,6 @@ AlgFactor_nf(GEN K, GEN A, long a, GEN F)
 			g = RgX_extgcd(DRk,Rk,&U,&V);
 			if(degpol(g)==0) break;
 		}
-		//printf("k=%ld\n",k);
 		U = gdiv(U,g);
 		U = gmul(gneg(U),gsubst(deriv(R,z),z,ki));
 		setvarn(U,a);
@@ -502,7 +542,7 @@ AlgFactor_nf(GEN K, GEN A, long a, GEN F)
 				}
 				else
 				{
-					printf("Skipping rnfpolredbest: total degree %lu\n",d*dK);
+					if(DEBUGLEVEL) printf("Skipping rnfpolredbest: total degree %lu\n",d*dK);
 					gmael(res,i,1) = Fi;
 					gmael(res,i,3) = a1 = gmodulo(U,Fi);
 					gmael(res,i,2) = gsub(pol_x(a),gmul(ki,a1));
@@ -669,13 +709,6 @@ AlgFactor_Fq(GEN Fqelt, GEN B, long b, GEN F)
 	GEN p,A,T,at,Bt,bt,M,ati,u,C=NULL,tab,tabj,Ft,fat,fa,res;
 	long a,x,X;
 	ulong m,n,mn,i,j,k,nfa;
-	/*pari_printf("Fqelt=%Ps, ",Fqelt);
-	if(B)
-		pari_printf("B=%Ps",B);
-	else
-		printf("B=NULL");
-	pari_printf(", b=%Ps, ",pol_x(b));
-	pari_printf("F=%Ps\n",F);*/
 	F = lift0(F,b);
 	if(B==NULL || gequal0(B))
 	{
@@ -765,8 +798,6 @@ AlgFactor_Fq(GEN Fqelt, GEN B, long b, GEN F)
 GEN AlgFactor(GEN K, GEN A, long a, GEN f)
 {
 	GEN p,Kdata;
-	//printf("Into ");
-	//pari_printf("AlgFactor K=%Ps A=%Ps a=%Ps f=%Ps\n",K,A,pol_x(a),f);
 	p = gel(K,1); /* characteristic */
 	Kdata = gel(K,2);
 	if(gequal0(p))
@@ -883,53 +914,41 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
 	long x,y,p,q,r,u,v;
 	ulong dy,nP,iP,nB,ng,ig,nrec,ir,charact;
 	long i0,j0,m,k;
-	//if(A && gequal0(A)) A = NULL;
-	//pari_printf("Into Branches0, f=%Ps\n",f);
 	charact = itou(gel(K,1));
 	vars = variables_vecsmall(f);
 	x = vars[1]; y = vars[2]; /* f = sum a_i,j y^i x^j */
 	dy = poldegree(f,y);
 	P = RgXY_NewtonPolygon(f);
-	//pari_printf("Polygon %Ps\n",P);
 	nP = lg(P);
 	branches = cgetg(dy+1,t_VEC);
 	nB = 1;
 	for(iP=1;iP<nP;iP++) /* Loop over Newton polygon */
 	{
 		L = gel(P,iP);
-		//pari_printf("Segment %Ps\n",L);
 		p = L[1]; q = L[2]; r = L[3];
 		if(flag && p*q<=0) continue; /* Ignore roots of nonpositive valuation */
 		cbezout(p,q,&u,&v); /* pu+qv=1 */
-		//printf("u=%ld v=%ld\n",u,v);
 		i0 = p ? smodss(r*u,q) : 0; /* Smallest i>=0 on pi+qj=r */
 		j0 = (r-p*i0)/q;
 		m = (dy-i0)/q; /* pi+qj=r, i,j>=0 <-> 0<=k<=m */
-		//printf("i0=%ld j0=%ld m=%ld\n",i0,j0,m);
 		/* f(b^-u*t^q,b^v*t^p) = t^r sum_{pi+qj=r} a_{i,j} b^k + H.O.T. */
 		g = cgetg(m+2,t_VEC);
 		for(k=0;k<=m;k++)
 			gel(g,k+1) = polcoef(polcoef(f,j0-p*k,x),i0+k*q,y);
-		//pari_printf("g = %Ps ",g);
 		g = polrecip(gtopoly(g,x)); /* Drop extreme 0 coefs */
-		//pari_printf("-> %Ps\n",g);
 		if(charact && q>1) /* Puiseux fail? */
 		{
-			//printf("char %lu 	q=%ld q mod char=%lu\n",charact,q,q%charact);
 			if(poldegree(g,x)==1 && q%charact==0)
 				return gc_const(av,gen_0); /* TODO */
 		}
 		extg = AlgFactor(K,A,a,g);
-		//pari_printf("AlgFactor: %Ps\n",extg);
 		ng = lg(extg);
 		for(ig=1;ig<ng;ig++)
 		{
 			ext = gel(extg,ig);
 			B = gel(ext,1); b = gel(ext,2); aB = gel(ext,3);
 			/* New model: K[t]/B(t), b root of irred factor of g, aB = img of a in this new model */
-			//pari_printf("f=%Ps\n",f);
 			fB = (A && !gequal0(A)) ? ExtApply(f,a,aB) : f; /* Push f to new model */
-			//pari_printf("fB=%Ps",fB);
 			c = gpowgs(b,-u); /* TODO have Mod? */
 			d = gpowgs(b,v);
 			/* Change x=c*x^q, y=d*x^p*(1+y) */
@@ -939,16 +958,11 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
 			y1 = RgX_Rg_mul(y1,d);
 			y1 = gmul(y1,pol_xnall(p,x)); /* d*(1+y)*x^p */
 			fB = gsubst(fB,y,y1);
-			//pari_printf(" -> %Ps",fB);
-			//fB = RgX_shift_shallow(fB,-r); TODO /* Divide by x^r */
 			fB = gmul(fB,pol_xnall(-r,x));
-			//pari_printf(" -> %Ps \n",fB);
 			if(poldegree(fB,x)==0)
 				fB = scalarpol(pol_x(y),x); /* y*x^0 */
-			//pari_printf("fB=%Ps\n",fB);
 			if(gequal0(polcoef(polcoef(fB,0,x),1,y)))
 			{ /* Still singular -> recurse */
-				//printf("Recurse\n");
 				rec = Branches0(fB,t,K,B,a,1);
 				if(gequal0(rec))
 					return gc_const(av,gen_0); /* TODO */
@@ -966,13 +980,9 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
 					/* Change vars */
 					X1 = gel(X,1); /* [xt, yt, fB] */
 					P1 = gel(X1,1); Q1 = gel(X1,2);
-					//pari_printf("a %Ps\n",Q1);
 					Q1 = gadd(Q1,gen_1); /* 1+Q1 */
-					//pari_printf("b %Ps\n",Q1);
 					Q1 = gmul(Q1,d); /* d*(1+Q1) */
-					//pari_printf("c %Ps\n",Q1);
 					Q1 = gmul(Q1,gpowgs(P1,p)); /* d*P1^p*(1+Q1) */
-					//pari_printf("d %Ps\n",Q1);
 					P1 = gmul(c,gpowgs(P1,q)); /* c*P1^q */
 					gel(X1,1) = P1; gel(X1,2) = Q1;
           gel(branches,nB++) = X;
@@ -980,7 +990,6 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
 			}
 			else
 			{ /* Nonsingular -> finished */
-				//printf("Finished\n");
         fB = poleval(fB,pol_x(t)); /* fB(t,y) */
         xt = RgX_Rg_mul(pol_xn(q,t),c); /* c*t^q */
         yt = deg1pol(gen_1,gen_1,y);
@@ -991,6 +1000,24 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
 	}
 	setlg(branches,nB);
 	return gerepilecopy(av,branches);
+}
+
+static void
+BranchSimplify(GEN B, GEN K, long t)
+{ /* Shallow, not mem-clean */
+	GEN c;
+	long e;
+	if(!gequal0(gel(K,1)))
+		return; /* Positive charact */
+	if(gequal0(gel(K,2)) || gequal0(gel(B,3)))
+	{ /* Coefs in Q or Q(a)/A */
+		c = gmael(B,1,1); /* c*t^n */
+		e = poldegree(c,t);
+		c = polcoef(c,e,t);
+		c = AlgContent(c,e);
+		gel(B,1) = gsubst(gel(B,1),t,deg1pol(c,gen_0,t));
+		gmael(B,1,3) = Q_primpart(gmael(B,1,3));
+	}
 }
 
 GEN
@@ -1115,7 +1142,7 @@ BranchesAbove(GEN f, GEN U, GEN K, long t, long a)
 {
 	/* Format branch: SerData, ramif index, pol describing field of def, root of U in field of def, origin */
 	pari_sp av = avma;
-	GEN fU,BU,x0,A,b,xB;
+	GEN fU,BU,x0,A,b,xB,B;
 	ulong n,i,j;
 	if(U==NULL || typ(U)==t_INFINITY)
 	{ /* x = oo */
@@ -1126,8 +1153,10 @@ BranchesAbove(GEN f, GEN U, GEN K, long t, long a)
 		n = lg(BU);
 		for(i=1;i<n;i++)
 		{
+			B = gel(BU,i);
+			BranchSimplify(B,K,t);
 			b = cgetg(6,t_VEC);
-			for(j=1;j<=3;j++) gel(b,j) = gmael(BU,i,j);
+			for(j=1;j<=3;j++) gel(b,j) = gel(B,j);
 			gmael(b,1,1) = ginv(gmael(b,1,1));
 			gel(b,4) = xB;
 			gel(b,5) = BranchOrigin(gel(b,1));
@@ -1145,9 +1174,11 @@ BranchesAbove(GEN f, GEN U, GEN K, long t, long a)
 		n = lg(BU);
 		for(i=1;i<n;i++)
 		{
+			B = gel(BU,i);
+			BranchSimplify(B,K,t);
 			b = cgetg(6,t_VEC);
-			for(j=1;j<=3;j++) gel(b,j) = gmael(BU,i,j);
-			xB = gel(b,4) = ExtApply(x0,a,gmael(BU,i,4));
+			for(j=1;j<=3;j++) gel(b,j) = gel(B,j);
+			xB = gel(b,4) = ExtApply(x0,a,gel(B,4));
 			gmael(b,1,1) = gadd(gmael(b,1,1),xB);
 			gel(b,5) = BranchOrigin(gel(b,1));
 			gel(BU,i) = b;
@@ -1233,12 +1264,10 @@ CrvZeta_loc(GEN f, GEN BadU, GEN T, ulong p, GEN u1, GEN s, ulong r, ulong l)
     m = 0;
     if(lgpol(Flx_Flxq_eval(BadU,u,T,p))==0)
     {
-      //pari_printf("u=%Ps is a root of BadU=%Ps\n",Flx_to_ZX(u),Flx_to_ZX(BadU));
       continue;
     }
     fu = FlxY_Flxq_evalx(f,u,T,p);
     m = FlxqX_nbroots(fu,T,p);
-    //pari_printf("At x=%Ps, fu=%Ps -> %lu\n",Flx_to_ZX(u),FlxX_to_ZXX(fu),m);
     i1 = i;
     while(done[i1]==0)
     {
@@ -1248,7 +1277,6 @@ CrvZeta_loc(GEN f, GEN BadU, GEN T, ulong p, GEN u1, GEN s, ulong r, ulong l)
       if(i1==0) i1=r;
     }
   }
-  //pari_printf("Done: %Ps\n",done);
   return gc_ulong(av,n);
 }
 
@@ -1267,7 +1295,7 @@ Branch_PolarMat(GEN B, GEN F, GEN den, long m, long x, long y, long a, long t)
   prec = 2; v = m-1;
   for(prec=2;v<m;prec+=m-v)
   {
-		//printf("Branch_PolarMat: exp prec %lu\n",prec);
+		if(DEBUGLEVEL>2) printf("Branch_PolarMat: exp prec %lu\n",prec);
     Bx = BranchExpand(gel(B,1),prec);
     denx = gsubst(gsubst(den,x,gel(Bx,1)),y,gel(Bx,2));
 		if(typ(denx)!=t_SER)
@@ -1292,7 +1320,6 @@ Branch_PolarMat(GEN B, GEN F, GEN den, long m, long x, long y, long a, long t)
   }
   v = gval(Fx,t);
 	if(v>m) v=m; /* Need m-v coefs: from t^v to t^(m-1) */
-	//printf("Want coefs %ld to %ld\n",v,m-1);
   M = cgetg(n,t_MAT);
   for(j=1;j<n;j++)
   {
@@ -1424,7 +1451,7 @@ CrvIntClosure(GEN f, GEN B, long x, long y, long t, long a)
     if(done) gel(OCloc,workid) = done;
   }
   mt_queue_end(&pt);
-	printf("Got OCloc\n");
+	if(DEBUGLEVEL>1) printf("CrvIntegralClosure: Got local integral closures\n");
 	/* Drop trivial local OC */
 	drop = 0;
 	for(k=1;k<nB;k++)
@@ -1452,6 +1479,7 @@ CrvIntClosure(GEN f, GEN B, long x, long y, long t, long a)
 	else
 	{
 		/* HNF */
+		if(DEBUGLEVEL>1) printf("CrvIntegralClosure: HNF\n");
 		dens = cgetg(nB,t_VEC);
 		for(k=1;k<nB;k++)
 			gel(dens,k) = gmael(OCloc,k,2);
@@ -1586,7 +1614,7 @@ Crv_RegularDifferentials(GEN f, GEN fy, GEN SB, long x, long y, long a, long t)
 				gel(W,nW++) = gmul(pol_xn(j-1,x),pol_xn(i-1,y));
 		}
 	}
-	printf("%lu differentials strictly in convex hull of support\n",nW-1);
+	if(DEBUGLEVEL>1) printf("RegularDifferentials: %lu differentials strictly in convex hull of support\n",nW-1);
 	setlg(W,nW);
 	nB = lg(SB);
 	for(i=1;i<nB;i++)
@@ -1594,7 +1622,7 @@ Crv_RegularDifferentials(GEN f, GEN fy, GEN SB, long x, long y, long a, long t)
 		P = Branch_PolarMat_diff(gel(SB,i),W,fy,x,y,a,t);
 		P = ker(P);
 		nW = lg(P);
-		printf("Branch %lu: g drops to %lu\n",i,nW-1);
+		if(DEBUGLEVEL>1) printf("RegularDifferentials: Branch %lu -> g drops to %lu\n",i,nW-1);
 		W = RgV_RgM_mul(W,P);
 		if(nW==1) break;
 	}
@@ -1610,7 +1638,7 @@ CrvInit(GEN f, GEN K, long t, long a)
   long x,y;
   GEN vf,fy,D,B,BD,faD,faDi,vC,C,BS,BSB,ij,WC;
   ulong nD,nS,n,i,j;
-	printf("Checks\n");
+	if(DEBUGLEVEL>2) printf("CrvInit: Checks\n");
   vf = variables_vecsmall(f);
   if(lg(vf)<3)
     pari_err(e_MISC,"Too few variables");
@@ -1620,24 +1648,23 @@ CrvInit(GEN f, GEN K, long t, long a)
   gel(C,2) = K;
   gel(C,3) = vC = cgetg(5,t_VECSMALL);
   vC[1] = x; vC[2] = y; vC[3] = t; vC[4] = a;
-	printf("Disc\n");
+	if(DEBUGLEVEL>2) printf("CrvInit: Disc\n");
   if(gequal0(K))
     D = ZXY_disc(f,2);
   else
     D = poldisc0(f,y);
   D = RgX_gcd(D,RgX_deriv(D));
-  //faD = AlgFactor(K,NULL,a,D);
   faD = Kfactor(K,D); /* Factor disc_y f(x,y) */
   nD = lg(gel(faD,1)); /* # factors */
-	pari_printf("faD=%Ps\n%lu factors\n",faD,nD-1);
-	printf("BD\n");
+	if(DEBUGLEVEL>3) pari_printf("CrvInit: faD=%Ps\n%lu factors\n",faD,nD-1);
+	if(DEBUGLEVEL>2) printf("CrvInit: Branches above interesting values of x\n");
   gel(C,4) = BD = cgetg(nD+1,t_VEC); /* vector of [U,BU] where U=irr factor of disc and BU=branches above U(x)=0 */
 	/* Format of branch: [SerData, ramif index, field of def, root of U in field of def, origin] */
   n = 0;
   for(i=1;i<nD;i++)
   {
 		faDi = gcoeff(faD,i,1);
-		pari_printf("%Ps\n",faDi);
+		if(DEBUGLEVEL>3) pari_printf("CrvInit: Branches above %Ps = 0\n",faDi);
     gel(BD,i) = cgetg(3,t_VEC);
 		gmael(BD,i,1) = gcopy(faDi);
 		setvarn(faDi,a);
@@ -1648,10 +1675,10 @@ CrvInit(GEN f, GEN K, long t, long a)
 	gmael(BD,nD,1) = gen_0;
 	gmael(BD,nD,2) = BranchesAbove(f,NULL,K,t,a); /* Branches above x=oo */
   n += lg(gel(BD,nD));
-	printf("Int closure\n");
+	if(DEBUGLEVEL>2) printf("CrvInit: Integral closure\n");
   gel(C,6) = CrvIntClosure(f,BD,x,y,t,a);
-	printf("BS\n"); /* Vec of [i,j] such that branch BD[i][j] is singular */
-  BS = cgetg(n,t_VEC);
+	if(DEBUGLEVEL>2) printf("CrvInit: Singular branches\n");
+  BS = cgetg(n,t_VEC); /* Vec of [i,j] such that branch BD[i][j] is singular */
   nS = 1;
   for(i=1;i<=nD;i++)
   {
@@ -1663,7 +1690,7 @@ CrvInit(GEN f, GEN K, long t, long a)
   }
   setlg(BS,nS);
 	gel(C,5) = BS = IndexBranchesSortByDegree_shallow(BS,BD);
-	printf("Diffs\n");
+	if(DEBUGLEVEL>2) printf("CrvInit: Regular differentials\n");
 	BSB = cgetg(nS,t_VEC); /* Same as BS, but with actual branches instead of indices (needed to get holo diffs, eventually discarded) */
 	for(i=1;i<nS;i++)
 	{
@@ -1835,12 +1862,12 @@ CrvPrint(GEN C, long e)
 
 static GEN
 AlgLagrange(GEN a, ulong d, GEN b, long x)
+/* TODO no longer needed? */
 { /* a,b in K[t]/T, [K(a):K]=d | n = deg T. Attempts to express b as poly(a). */
 	pari_sp av = avma;
 	GEN T,M,col,aj;
 	long v;
 	ulong i,j,n;
-	//pari_printf("a=%Ps b=%Ps d=%lu\n",a,b,d);
 	T = gel(a,1);
 	n = degpol(T);
 	v = varn(T);
@@ -1862,7 +1889,6 @@ AlgLagrange(GEN a, ulong d, GEN b, long x)
 	col = gel(M,d+1) = cgetg(n+1,t_COL);
 	for(i=0;i<n;i++)
 		gel(col,i+1) = polcoef(b,i,v);
-	//pari_printf("%Ps\n",M);
 	M = ker(M);
 	if(lg(M)==1)
 		return NULL;
@@ -1916,7 +1942,7 @@ PtUx(GEN f, GEN P, long x, long a)
 
 int
 PtEq(GEN P, GEN Q, GEN q, long a)
-/* TOD mipoly(x/K), minpoly(y/K(x)) */
+/* TODO mipoly(x/K), minpoly(y/K(x)) */
 { /* q=0 in char 0, else over Fq */
 	pari_sp av = avma;
 	GEN xP,yP,zP,zQ,m,L;
@@ -1941,10 +1967,8 @@ PtEq(GEN P, GEN Q, GEN q, long a)
 					if(IsAlgExt(zP,a))
 					{
 						v = fetch_var_higher();
-						//pari_printf("zP=%Ps, zQ=%Ps\n",zP,zQ);
 						zP = minpoly(zP,v);
 						res = gequal0(gsubst(zP,v,zQ));
-						//pari_printf("minpoly %Ps varn %ld -> %Ps\n",zP,varn(zP),gsubst(zP,v,zQ));
 						delete_var();
 						return gc_int(av,res);
 					}
@@ -1990,7 +2014,6 @@ PtEq(GEN P, GEN Q, GEN q, long a)
 					if(L) break;
 				}
 				zQ = k ? gadd(gel(Q,1),gmulgs(gel(Q,2),k)) : gel(Q,1);
-				//pari_printf("k=%lu P=%Ps Q=%Ps zP=%Ps zQ=%Ps m=%Ps L=%Ps\n",k,P,Q,zP,zQ,m,L);
 				res = gequal0(gsubst(m,v,zQ)) && gequal(gsubst(L,v,zQ),gel(Q,2));
 				delete_var();
 				return gc_int(av,res);
@@ -2016,7 +2039,6 @@ static ulong
 FindBranchOfOrigin(GEN B, GEN P, GEN q, long a)
 {
 	ulong n,i;
-	printf("Into FindBchOrg\n");
 	n = lg(B);
 	for(i=1;i<n;i++)
 	{
@@ -2146,9 +2168,9 @@ RR_DivParse(GEN C, GEN D, GEN* D0, GEN* Doo)
 			pari_err_TYPE("Riemann-Roch",P);
 		if(lP==6)
 		{ /* Raw branch. We already know it. */
-			printf("Raw ");
+			if(DEBUGLEVEL>4) printf("Raw branch ");
 			FindRawBranch(P,BC,&i,&j);
-			printf("found %lu %lu\n",i,j);
+			if(DEBUGLEVEL>4) printf("found %lu %lu\n",i,j);
 			if(i==nBC)
 			{ /* Branch above x=oo */
 				gel(*Doo,2)[j] = m;
@@ -2223,7 +2245,7 @@ CrvRR(GEN C, GEN D)
 	CrvGetVars(C,&x,&y,&t,&a);
 	D0=Doo=NULL;
 	RR_DivParse(C,D,&D0,&Doo);
-	printf("--- D parsed ---\n");
+	if(DEBUGLEVEL) printf("Riemann-Roch: D parsed\n");
 	n0 = lg(D0);
 	noo = lg(gel(Doo,1));
 	for(i=1;i<n0;i++)
@@ -2237,49 +2259,44 @@ CrvRR(GEN C, GEN D)
 	den = pol_1(x);
 	for(i=1;i<n0;i++)
 	{
-		printf("D0: %lu/%lu\n",i,n0-1);
 		w = 0;
 		ni = lg(gmael(D0,i,2));
 		for(j=1;j<ni;j++)
 		{
 			e = itou(gmael4(D0,i,2,j,2));
 			v = gmael(D0,i,3)[j];
-			printf("e=%lu v=%ld   ",e,v);
+			if(DEBUGLEVEL>2) printf("Riemann-Roch: e=%lu v=%ld   ",e,v);
 			if(v<0) continue;
 			w1 = ceildivuu((ulong)v,e);
 			if(w1>w) w = w1;
 		}
-		printf(" --> w = %lu\n",w);
+		if(DEBUGLEVEL>2) printf(" --> w = %lu\n",w);
 		if(w)
 		{
-			pari_printf("den <- %Ps ^ %lu, ",gmael(D0,i,1),w);
 			den = RgX_mul(den,gpowgs(gmael(D0,i,1),w));
 			for(j=1;j<ni;j++)
 				gmael(D0,i,3)[j] -= w * itou(gmael4(D0,i,2,j,2));
-			pari_printf("the multiplicities become %Ps\n",gmael(D0,i,3));
+			if(DEBUGLEVEL>2) pari_printf("Riemann-Roch: Multiplicities become %Ps\n",gmael(D0,i,3));
 		}
 	}
 	/* Update Doo and compute degree */
 	degden = degpol(den);
-	printf("degden = %lu\n",degden);
+	if(DEBUGLEVEL>1) printf("Riemann-Roch: Denominator of degree %lu\n",degden);
 	d = 0;
 	for(i=1;i<noo;i++)
 	{
-		printf("Doo: %lu / %lu\n",i,noo-1);
 		B = gmael(Doo,1,i);
 		e = BranchGetRamif(B);
-		printf("e=%lu\n",e);
 		gel(Doo,2)[i] += degden * e;
 		d += gel(Doo,2)[i] * BranchGetDeg(B);
 	}
-	printf("Update after den:\n");
+	/*printf("Update after den:\n");
 	for(i=1;i<n0;i++)
     printdiv1(gmael(D0,i,2),gmael(D0,i,3));
   printdiv1(gel(Doo,1),gel(Doo,2));
-	printf("deg oo: %ld\n",d);
+	printf("deg oo: %ld\n",d);*/
 	/* Is deg(Doo) >= 2g-1 ? If not, increase it */
 	g = lg(gmael(C,7,1))-1;
-	printf("g=%lu\n",g);
 	g2 = 2*g-1;
 	extra = 0;
 	if(d<g2)
@@ -2287,22 +2304,21 @@ CrvRR(GEN C, GEN D)
 		extra = ceildivuu(g2-1,dy);
 		d += dy * extra;
 	}
-	printf("extra=%lu\n",extra);
+	if(DEBUGLEVEL>1) printf("Riemann-Roch: extra = %lu\n",extra);
 	dim = d+1-g;
 	m0 = ceildivuu(dim,dy);
 	X = pol_x(x);
 	for(m=m0;;m++)
 	{
-		printf("m=%lu\n",m);
+		if(DEBUGLEVEL>2) printf("Riemann-Rcoh: m = %lu\n",m);
 		L = RR_Initial_L(OC,X,m);
-		pari_printf("Initial L: %Ps\n",L);
 		for(i=1;i<noo;i++)
 		{
 			B = gmael(Doo,1,i);
 			M = Branch_PolarMat(B,L,OCden,-gel(Doo,2)[i]-extra*BranchGetRamif(B),x,y,a,t);
 			L = RgV_RgM_mul(L,ker(M));
 		}
-		printf("Got dim %ld out of %ld\n",lg(L)-1,dim);
+		if(DEBUGLEVEL>2) printf("Riemann-Roch: Got dim %ld out of %ld\n",lg(L)-1,dim);
 		if(lg(L)==1+dim)
 			break;
 	}
@@ -2314,7 +2330,7 @@ CrvRR(GEN C, GEN D)
       L = RgV_RgM_mul(L,ker(M));
     }
 	}
-	pari_printf("Conditions at oo: %Ps\n",L);
+	if(DEBUGLEVEL>3) pari_printf("Riemann-Roch: Conditions at oo -> %Ps\n",L);
 	/* Now impose conditions from D0 */
 	for(i=1;i<n0;i++)
 	{
@@ -2326,7 +2342,7 @@ CrvRR(GEN C, GEN D)
 			L = RgV_RgM_mul(L,ker(M));
 		}
 	}
-	pari_printf("Finite conditions: %Ps\n",L);
+	if(DEBUGLEVEL>3) pari_printf("Riemann-Roch: Finite conditions -> %Ps\n",L);
 	/* Finally, remove content and divide by denominators */
 	if(gequal0(gmael(C,2,1)))
 		L = vec_Q_primpart(L);

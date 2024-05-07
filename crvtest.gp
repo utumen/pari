@@ -7,8 +7,8 @@ F2=y^3-x^7+2*x^3*y;
 F3=y^9+3*x^2*y^6+3*x^4*y^3+x^6+y^2;
 F4=x^5 - 6*x^3 + 6*x^2 + y*x + (y^5 - 3*y^2);
 F5=y^2*x^7 - 4*y*x^5 + 4*x^3 - y;
-install("myvarn","lG")
-vt=myvarn(t);vb=myvarn(b);va=myvarn(a);
+install("gvar","lG")
+vt=gvar(t);vb=gvar(b);va=gvar(a);
 install("PtIsOnCrv","iGG")
 install("PtIsSing","iGG")
 install("RgXY_NewtonPolygon","G")
