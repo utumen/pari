@@ -1296,7 +1296,7 @@ CrvZeta_loc(GEN f, GEN BadU, GEN T, ulong p, GEN u1, GEN s, ulong r, ulong l)
 /* Integral closure */
 
 static GEN
-FnsBranchMat(GEN B, GEN F, GEN den, long e, long* pprec, long x, long y, long a, long t)
+FnsBranchMat(GEN B, GEN F, GEN den, long e, long* pprec, long x, long y, long t, long a)
 { /* Matrix of coefs of the f/den (or f, if den=NULL) along B for f in F.
 		 Initially, B expanded at prec O(t^e).
 		 If pprec is set, increase e if needed and returns coefs exactly up to O(t^pprec).
@@ -1330,7 +1330,7 @@ FnsBranchMat(GEN B, GEN F, GEN den, long e, long* pprec, long x, long y, long a,
 				fx = gmul(fx,denx);
 			if(typ(fx)!=t_SER)
 			{
-				if(*pprec)
+				if(pprec)
 				{
 					prec = *pprec - gval(fx,t);
 					if(prec<0) prec = 0;
@@ -1404,7 +1404,7 @@ CrvIntClosure1(GEN y1, long n, GEN U, GEN BU, long x, long y, long t, long a)
 			m = 1;
 			for(k=1;k<nB;k++)
 			{
-				gel(MB,k) = Mk = FnsBranchMat(gel(BU,k),Lr,den1,2,&prec,x,y,a,t);
+				gel(MB,k) = Mk = FnsBranchMat(gel(BU,k),Lr,den1,2,&prec,x,y,t,a);
 				m += lg(gel(Mk,1))-1;
 			}
 			/* vconcat */
@@ -1558,7 +1558,7 @@ CrvIntClosure(GEN f, GEN B, long x, long y, long t, long a)
 /* Differentials */
 
 GEN
-Branch_PolarMat_diff(GEN B, GEN D, GEN den, long x, long y, long a, long t)
+Branch_PolarMat_diff(GEN B, GEN D, GEN den, long x, long y, long t, long a)
 {
 	pari_sp av = avma;
 	GEN A,Bx,Dx,denx,denx1,M,c;
@@ -1617,7 +1617,7 @@ Branch_PolarMat_diff(GEN B, GEN D, GEN den, long x, long y, long a, long t)
 }
 
 GEN
-Crv_RegularDifferentials(GEN f, GEN fy, GEN SB, long x, long y, long a, long t)
+Crv_RegularDifferentials(GEN f, GEN fy, GEN SB, long x, long y, long t, long a)
 {
 	pari_sp av = avma;
 	GEN H,W,L,P;
@@ -1651,7 +1651,7 @@ Crv_RegularDifferentials(GEN f, GEN fy, GEN SB, long x, long y, long a, long t)
 	nB = lg(SB);
 	for(i=1;i<nB;i++)
 	{
-		P = Branch_PolarMat_diff(gel(SB,i),W,fy,x,y,a,t);
+		P = Branch_PolarMat_diff(gel(SB,i),W,fy,x,y,t,a);
 		P = ker(P);
 		nW = lg(P);
 		if(DEBUGLEVEL>1) printf("RegularDifferentials: Branch %lu -> g drops to %lu\n",i,nW-1);
@@ -1713,7 +1713,7 @@ CrvInit(GEN f, GEN K, long t, long a)
   gel(BD,nD) = cgetg(3,t_VEC); /* Final entry in BD: [0,Branches above x=oo] */
 	gmael(BD,nD,1) = gen_0;
 	gmael(BD,nD,2) = BranchesAbove(f,NULL,K,t,a); /* Branches above x=oo */
-  n += lg(gel(BD,nD));
+  n += lg(gmael(BD,nD,2));
 	if(DEBUGLEVEL>2) printf("CrvInit: Integral closure\n");
   gel(C,6) = CrvIntClosure(f,BD,x,y,t,a);
 	if(DEBUGLEVEL>2) printf("CrvInit: Singular branches\n");
@@ -1737,7 +1737,7 @@ CrvInit(GEN f, GEN K, long t, long a)
 		gel(BSB,i) = gmael3(BD,ij[1],2,ij[2]);
 	}
   fy = deriv(f,y);
-  WC = Crv_RegularDifferentials(f,fy,BSB,x,y,a,t);
+  WC = Crv_RegularDifferentials(f,fy,BSB,x,y,t,a);
   gel(C,7) = mkvec2(WC,fy);
   return gerepilecopy(av,C);
 }
@@ -2357,7 +2357,7 @@ CrvRR(GEN C, GEN D)
 		{
 			B = gmael(Doo,1,i);
 			prec = -gel(Doo,2)[i]-extra*BranchGetRamif(B);
-			M = FnsBranchMat(B,L,OCden,2,&prec,x,y,a,t);
+			M = FnsBranchMat(B,L,OCden,2,&prec,x,y,t,a);
 			L = RgV_RgM_mul(L,ker(M));
 		}
 		if(DEBUGLEVEL>2) printf("Riemann-Roch: Got dim %ld out of %ld\n",lg(L)-1,dim);
@@ -2369,7 +2369,7 @@ CrvRR(GEN C, GEN D)
     for(i=1;i<noo;i++)
     {
 			prec = -gel(Doo,2)[i];
-      M = FnsBranchMat(gmael(Doo,1,i),L,OCden,2,&prec,x,y,a,t);
+      M = FnsBranchMat(gmael(Doo,1,i),L,OCden,2,&prec,x,y,t,a);
       L = RgV_RgM_mul(L,ker(M));
     }
 	}
@@ -2382,7 +2382,7 @@ CrvRR(GEN C, GEN D)
 		{
 			if(lg(L)==1) break;
 			prec = -gmael(D0,i,3)[j];
-      M = FnsBranchMat(gmael3(D0,i,2,j),L,OCden,2,&prec,x,y,a,t);
+      M = FnsBranchMat(gmael3(D0,i,2,j),L,OCden,2,&prec,x,y,t,a);
 			L = RgV_RgM_mul(L,ker(M));
 		}
 	}
@@ -2561,3 +2561,118 @@ FnDiv(GEN C, GEN f, long print)
 	return gerepilecopy(av,D);
 }
 
+/* Special forms */
+
+/*static */GEN
+Pt2Branch(GEN C, GEN P)
+{
+	/* Not mem-clean */
+	GEN v,BS,ij,F,U,B;
+	ulong b;
+	long x,a;
+	if(typ(P)==t_INT)
+	{ /* Singular branch index */
+		b = itos(P);
+		BS = gel(C,5);
+    if(b<=0 || b>=lg(BS))
+      pari_err_DOMAIN("","singular branch index","",NULL,P);
+		ij = gel(BS,b);
+		return gmael4(C,4,ij[1],2,ij[2]);
+	}
+	if(typ(gel(P,1))==t_VEC)
+		return P; /* Already a branch */
+	F = gel(C,1);
+	if(!PtIsOnCrv(F,P))
+		pari_err(e_MISC,"This point is not on this curve");
+	if(PtIsSing(F,P))
+		pari_err(e_MISC,"This point is singular; please specify a singular branch index instead");
+	v = gel(C,3); x = v[1]; a = v[4];
+	U = PtUx(F,P,x,a);
+	B = CrvGetBranchesAbove(C,U);
+	b = FindBranchOfOrigin(B,P,CrvGetq(C),a);
+	return gel(B,b);
+}
+
+static GEN
+Fns1Rel(GEN F, GEN B, GEN vars)
+{
+	pari_sp av = avma;
+	ulong n,d,e;
+	GEN M,K;
+	n = lg(F);
+	d = BranchGetDeg(B);
+	for(e=(2*n+d)/(2*d);;)
+	{
+		M = FnsBranchMat(B,F,NULL,e,NULL,vars[1],vars[2],vars[3],vars[4]);
+		K = ker(M);
+		if(lg(K)==2)
+			return gerepilecopy(av,gel(K,1));
+		e += lg(K);
+	}
+	return NULL;
+}
+
+GEN
+CrvEll(GEN C, GEN P)
+{
+	pari_sp av = avma;
+	GEN v,B,D,L,M,K,X,Y,XY,E,U,ID;
+	long prec;
+	ulong i;
+	if(lg(gmael(C,7,1))!=2)
+		pari_err(e_MISC,"This curve does not have genus 1");
+	v = gel(C,3);
+	/* TODO if(P==NULL) find P */
+	B = Pt2Branch(C,P);
+	if(BranchGetDeg(B)!=1)
+		pari_err(e_MISC,"Please provide a rational point or branch");
+	D = mkmat2(mkcol(P),mkcol(utoi(3))); /* 3*P */
+	L = CrvRR(C,D);
+	prec = -1;
+	M = FnsBranchMat(B,L,NULL,2,&prec,v[1],v[2],v[3],v[4]);
+	for(Y=NULL,i=1;i<=3;i++) /* Find fn Y of val -3 */
+	{
+		if(!gequal0(gcoeff(M,1,i)))
+		{
+			Y = gel(L,i);
+			break;
+		}
+	}
+	/* Find fn X of val -2 */
+	for(i=1;i<=3;i++) setlg(gel(M,i),2);
+	K = ker(M);
+	L = RgV_RgM_mul(L,K);
+	for(i=1;i<=3;i++) setlg(gel(M,i),3);
+	M = RgM_mul(M,K);
+	X = gequal0(gcoeff(M,2,1)) ? gel(L,2) : gel(L,1);
+	/* Make [1,X,Y,X^2,X*Y,X^3,Y^2] */
+	L = cgetg(8,t_VEC);
+	gel(L,1) = gen_1; gel(L,2) = X; gel(L,3) = Y;
+	for(i=2;i<=4;i++)
+		gel(L,i+2) = gmul(gel(L,i),X);
+	gel(L,7) = gsqr(Y);
+	K = Fns1Rel(L,B,v);
+	K = gdiv(K,gel(K,7));
+	XY = gmul(mkvec2(X,Y),gneg(gel(K,6)));
+	E = cgetg(6,t_VEC); /* Long Wei coefs */
+	gel(E,1) = gel(K,5);
+	gel(E,2) = gneg(gel(K,4));
+	gel(E,3) = gneg(gmul(gel(K,3),gel(K,6)));
+	gel(E,4) = gmul(gel(K,2),gel(K,6));
+	gel(E,5) = gmul(gneg(gel(K,1)),gsqr(gel(K,6)));
+	E = ellinit(E,NULL,0);
+	if(gequal0(gel(C,2)))
+	{ /* We are over the rationals -> minimise */
+		E = ellminimalmodel(E,&U);
+		XY = ellchangepoint(XY,U);
+		for(i=1;i<=2;i++) gel(XY,i) = FnNormalise(C,gel(XY,i));
+		ID = ellidentify(E);
+		if(lg(ID)>1)
+		{ /* Identified */
+			ID = gmael(ID,1,1);
+			/* TODO pull-back basis of E(Q) */
+		}
+	}
+	else ID = gen_0;
+	return gerepilecopy(av,mkvec3(E,ID,XY));
+}
