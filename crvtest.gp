@@ -16,7 +16,6 @@ install("Branches0","GLGGLI")
 install("BranchExpand","GU")
 install("BranchOrigin","G")
 install("BranchesAbove","GGGLL")
-install("Branch_PolarMat","GGGLLLLL")
 install("Branch_PolarMat_diff","GGGLLLL")
 install("CrvInit","GGLL")
 install("PtEq","iGGGL")
@@ -39,4 +38,5 @@ D=[[-1,1],-2;2,7;1,-2;[-1,0],-1];
 
 /* TODO bugs
 [t, 0, y] BranchExpand
-*/
+substpol(F3,x^2,x) -> g=6?? 
+ */

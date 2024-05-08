@@ -864,13 +864,13 @@ PtIsSing(GEN f, GEN P)
       d = RgX_totaldegree(f);
 			if(gequal0(gel(P,2)))
 			{ /* [1:0:0] */
-				s = polcoef(polcoef(f,x,d-1),y,0);
+				s = polcoef(polcoef(f,d-1,x),0,y);
 				return gc_int(av,gequal0(s));
 			}
 			else
 			{ /* [u:1:0] */
 				u = gdiv(gel(P,1),gel(P,2));
-				s = polcoef(polcoef(f,x,d-1),y,0);
+				s = polcoef(polcoef(f,d-1,x),0,y);
 				for(i=d-2;i>=0;i--)
 				{
 					s = gmul(s,u);
@@ -1282,49 +1282,67 @@ CrvZeta_loc(GEN f, GEN BadU, GEN T, ulong p, GEN u1, GEN s, ulong r, ulong l)
 
 /* Integral closure */
 
-GEN
-Branch_PolarMat(GEN B, GEN F, GEN den, long m, long x, long y, long a, long t)
-{ /* Matrix of coefs up to O(t^m) of the f/den(B) for f in F */
+static GEN
+FnsBranchMat(GEN B, GEN F, GEN den, long e, long* pprec, long x, long y, long a, long t)
+{ /* Matrix of coefs of the f/den (or f, if den=NULL) along B for f in F.
+		 Initially, B expanded at prec O(t^e).
+		 If pprec is set, increase e if needed and returns coefs exactly up to O(t^pprec).
+		 Otherwise, directly return coefs (but then prec is less predictable). */
   pari_sp av = avma;
-  GEN Bx,Fx,denx,denx1,M,c;
+  GEN Bx,Fx,denx,fx,M,c;
   long d,n,prec,v,i,j,k;
+	denx = NULL;
   d = BranchGetDeg(B);
   n = lg(F);
   if(n==1) return cgetg(1,t_MAT);
   Fx = cgetg(n,t_VEC);
-  prec = 2; v = m-1;
-  for(prec=2;v<m;prec+=m-v)
+  for(;;)
   {
-		if(DEBUGLEVEL>2) printf("Branch_PolarMat: exp prec %lu\n",prec);
-    Bx = BranchExpand(gel(B,1),prec);
-    denx = gsubst(gsubst(den,x,gel(Bx,1)),y,gel(Bx,2));
-		if(typ(denx)!=t_SER)
-			denx = gtoser_prec(denx,t,prec+1);
-    if(gequal0(denx))
-    {
-      v = m-10;
-      continue;
-    }
-    for(i=1;i<n;i++)
-      gel(Fx,i) = gsubst(gsubst(gel(F,i),x,gel(Bx,1)),y,gel(Bx,2));
-    v = serprec(Fx,t);
-		if(v<LONG_MAX)
-		{
-    	v -= gval(denx,t);
-    	if(v<m) continue;
+		if(DEBUGLEVEL>2) printf("FnsBranchMat: exp prec %lu\n",e);
+    Bx = BranchExpand(gel(B,1),e);
+		if(den)
+		{ /* Eval den; if 0, increase e and restart */
+    	denx = gsubst(gsubst(den,x,gel(Bx,1)),y,gel(Bx,2));
+    	if(gequal0(denx))
+    	{
+      	e <<= 1;
+      	continue;
+    	}
+			denx = ginv(denx);
 		}
-    denx1 = ginv(denx);
-    for(i=1;i<n;i++)
-      gel(Fx,i) = gmul(gel(Fx,i),denx1);
-    v = serprec(Fx,t);
-  }
-  v = gval(Fx,t);
-	if(v>m) v=m; /* Need m-v coefs: from t^v to t^(m-1) */
-  M = cgetg(n,t_MAT);
+    for(i=1;i<n;i++) /* Eval F */
+		{
+      fx = gsubst(gsubst(gel(F,i),x,gel(Bx,1)),y,gel(Bx,2));
+			if(den)
+				fx = gmul(fx,denx);
+			if(typ(fx)!=t_SER)
+			{
+				if(*pprec)
+				{
+					prec = *pprec - gval(fx,t);
+					if(prec<0) prec = 0;
+				}
+				else prec = e;
+				fx = gtoser_prec(fx,t,prec);
+			}
+			gel(Fx,i) = fx;
+		}
+    prec = serprec(Fx,t);
+    if(pprec && prec<*pprec) /* Do we have a precision target, and have we missed it? */
+			e += *pprec - prec;
+		else
+			break;
+	}
+  v = gval(Fx,t); /* Coefs start at t^v and known to O(t^prec) */
+	if(pprec)
+		prec = *pprec; /* If precision target, truncate */
+	/* Need prec-v coefs: from t^v to t^(prec-1) */
+  if(v>prec) v=prec; /* Don't create t_COLs of negative size below */
+	M = cgetg(n,t_MAT);
   for(j=1;j<n;j++)
   {
-    gel(M,j) = cgetg(1+d*(m-v),t_COL);
-    for(i=v;i<m;i++)
+    gel(M,j) = cgetg(1+d*(prec-v),t_COL);
+    for(i=v;i<prec;i++)
     {
       c = polcoef_i(gel(Fx,j),i,t);
       if(d>1)
@@ -1348,6 +1366,7 @@ CrvIntClosure1(GEN y1, long n, GEN U, GEN BU, long x, long y, long t, long a)
 	pari_sp av = avma;
 	ulong d,i,j,k,nB,r,m,mk;
 	GEN L,Lr,MB,M,Mk,X,K,den,den1;
+	long prec = 0;
 	d = degpol(U);
 	L = cgetg(n+1,t_VEC);
 	Lr = cgetg(d*(n-1)+2,t_VEC);
@@ -1372,7 +1391,7 @@ CrvIntClosure1(GEN y1, long n, GEN U, GEN BU, long x, long y, long t, long a)
 			m = 1;
 			for(k=1;k<nB;k++)
 			{
-				gel(MB,k) = Mk = Branch_PolarMat(gel(BU,k),Lr,den1,0,x,y,a,t);
+				gel(MB,k) = Mk = FnsBranchMat(gel(BU,k),Lr,den1,2,&prec,x,y,a,t);
 				m += lg(gel(Mk,1))-1;
 			}
 			/* vconcat */
@@ -2240,7 +2259,7 @@ CrvRR(GEN C, GEN D)
 	GEN D0,Doo,OC,OCden,den,B,X,L,M,L1;
 	ulong n0,noo,dy,ni,w,w1,e,degden,dim,extra,nL;
 	ulong i,j,m,m0;
-	long v,g,g2,d;
+	long v,g,g2,d,prec;
 	long x,y,t,a;
 	CrvGetVars(C,&x,&y,&t,&a);
 	D0=Doo=NULL;
@@ -2248,9 +2267,11 @@ CrvRR(GEN C, GEN D)
 	if(DEBUGLEVEL) printf("Riemann-Roch: D parsed\n");
 	n0 = lg(D0);
 	noo = lg(gel(Doo,1));
-	for(i=1;i<n0;i++)
-		printdiv1(gmael(D0,i,2),gmael(D0,i,3));
-	printdiv1(gel(Doo,1),gel(Doo,2));
+	if(DEBUGLEVEL>3)
+	{
+		for(i=1;i<n0;i++) printdiv1(gmael(D0,i,2),gmael(D0,i,3));
+		printdiv1(gel(Doo,1),gel(Doo,2));
+	}
 	OC = gel(C,6);
 	OCden = gel(OC,2);
 	OC = gel(OC,1);
@@ -2310,12 +2331,13 @@ CrvRR(GEN C, GEN D)
 	X = pol_x(x);
 	for(m=m0;;m++)
 	{
-		if(DEBUGLEVEL>2) printf("Riemann-Rcoh: m = %lu\n",m);
+		if(DEBUGLEVEL>2) printf("Riemann-Roch: m = %lu\n",m);
 		L = RR_Initial_L(OC,X,m);
 		for(i=1;i<noo;i++)
 		{
 			B = gmael(Doo,1,i);
-			M = Branch_PolarMat(B,L,OCden,-gel(Doo,2)[i]-extra*BranchGetRamif(B),x,y,a,t);
+			prec = -gel(Doo,2)[i]-extra*BranchGetRamif(B);
+			M = FnsBranchMat(B,L,OCden,2,&prec,x,y,a,t);
 			L = RgV_RgM_mul(L,ker(M));
 		}
 		if(DEBUGLEVEL>2) printf("Riemann-Roch: Got dim %ld out of %ld\n",lg(L)-1,dim);
@@ -2326,7 +2348,8 @@ CrvRR(GEN C, GEN D)
 	{ /* Now back to initial Doo */
     for(i=1;i<noo;i++)
     {
-      M = Branch_PolarMat(gmael(Doo,1,i),L,OCden,-gel(Doo,2)[i],x,y,a,t);
+			prec = -gel(Doo,2)[i];
+      M = FnsBranchMat(gmael(Doo,1,i),L,OCden,2,&prec,x,y,a,t);
       L = RgV_RgM_mul(L,ker(M));
     }
 	}
@@ -2338,7 +2361,8 @@ CrvRR(GEN C, GEN D)
 		for(j=1;j<ni;j++)
 		{
 			if(lg(L)==1) break;
-      M = Branch_PolarMat(gmael3(D0,i,2,j),L,OCden,-gmael(D0,i,3)[j],x,y,a,t);
+			prec = -gmael(D0,i,3)[j];
+      M = FnsBranchMat(gmael3(D0,i,2,j),L,OCden,2,&prec,x,y,a,t);
 			L = RgV_RgM_mul(L,ker(M));
 		}
 	}
