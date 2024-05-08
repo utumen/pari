@@ -914,6 +914,7 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
 	long x,y,p,q,r,u,v;
 	ulong dy,nP,iP,nB,ng,ig,nrec,ir,charact;
 	long i0,j0,m,k;
+	if(DEBUGLEVEL>2) printf("Branches0: Newton polygon\n");
 	charact = itou(gel(K,1));
 	vars = variables_vecsmall(f);
 	x = vars[1]; y = vars[2]; /* f = sum a_i,j y^i x^j */
@@ -924,6 +925,7 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
 	nB = 1;
 	for(iP=1;iP<nP;iP++) /* Loop over Newton polygon */
 	{
+		if(DEBUGLEVEL>2) printf("Branches0: segment %lu/%lu\n",iP,nP-1);
 		L = gel(P,iP);
 		p = L[1]; q = L[2]; r = L[3];
 		if(flag && p*q<=0) continue; /* Ignore roots of nonpositive valuation */
@@ -941,10 +943,19 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
 			if(poldegree(g,x)==1 && q%charact==0)
 				return gc_const(av,gen_0); /* TODO */
 		}
+		if(DEBUGLEVEL==3) printf("Branches0: factoring\n");
+		if(DEBUGLEVEL>3)
+		{
+			if(A && !gequal0(A))
+				pari_printf("Branches0: factoring %Ps mod %Ps\n",g,A);
+			else
+				pari_printf("Branches0: factoring %Ps\n",g);
+		}
 		extg = AlgFactor(K,A,a,g);
 		ng = lg(extg);
 		for(ig=1;ig<ng;ig++)
 		{
+			if(DEBUGLEVEL>2) printf("Branches0: factor %lu/%lu\n",ig,ng-1);
 			ext = gel(extg,ig);
 			B = gel(ext,1); b = gel(ext,2); aB = gel(ext,3);
 			/* New model: K[t]/B(t), b root of irred factor of g, aB = img of a in this new model */
@@ -963,6 +974,7 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
 				fB = scalarpol(pol_x(y),x); /* y*x^0 */
 			if(gequal0(polcoef(polcoef(fB,0,x),1,y)))
 			{ /* Still singular -> recurse */
+				if(DEBUGLEVEL>2) printf("Branches0: recursing\n");
 				rec = Branches0(fB,t,K,B,a,1);
 				if(gequal0(rec))
 					return gc_const(av,gen_0); /* TODO */
@@ -990,6 +1002,7 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
 			}
 			else
 			{ /* Nonsingular -> finished */
+				if(DEBUGLEVEL>2) printf("Branches0: finished\n");
         fB = poleval(fB,pol_x(t)); /* fB(t,y) */
         xt = RgX_Rg_mul(pol_xn(q,t),c); /* c*t^q */
         yt = deg1pol(gen_1,gen_1,y);
@@ -1298,7 +1311,7 @@ FnsBranchMat(GEN B, GEN F, GEN den, long e, long* pprec, long x, long y, long a,
   Fx = cgetg(n,t_VEC);
   for(;;)
   {
-		if(DEBUGLEVEL>2) printf("FnsBranchMat: exp prec %lu\n",e);
+		if(DEBUGLEVEL>3) printf("FnsBranchMat: exp prec %lu\n",e);
     Bx = BranchExpand(gel(B,1),e);
 		if(den)
 		{ /* Eval den; if 0, increase e and restart */
@@ -2286,12 +2299,12 @@ CrvRR(GEN C, GEN D)
 		{
 			e = itou(gmael4(D0,i,2,j,2));
 			v = gmael(D0,i,3)[j];
-			if(DEBUGLEVEL>2) printf("Riemann-Roch: e=%lu v=%ld   ",e,v);
+			if(DEBUGLEVEL>3) printf("e=%lu v=%ld   ",e,v);
 			if(v<0) continue;
 			w1 = ceildivuu((ulong)v,e);
 			if(w1>w) w = w1;
 		}
-		if(DEBUGLEVEL>2) printf(" --> w = %lu\n",w);
+		if(DEBUGLEVEL>3) printf(" --> w = %lu\n",w);
 		if(w)
 		{
 			den = RgX_mul(den,gpowgs(gmael(D0,i,1),w));
@@ -2385,12 +2398,10 @@ BranchVal(GEN f, GEN B, long x, long y, long t)
 {
 	GEN Bx,fx;
 	ulong m;
-	for(m=2;;m<<=1)
+	for(m=1;;m<<=1)
 	{
 		Bx = BranchExpand(gel(B,1),m);
 		fx = gsubst(gsubst(f,x,gel(Bx,1)),y,gel(Bx,2));
-		/*if(typ(fx)!=t_SER)
-			fx = gtoser_prec(f,m,t);*/
 		if(!gequal0(fx))
 			return gval(fx,t);
 	}
@@ -2456,6 +2467,7 @@ FnDiv(GEN C, GEN f, long print)
 	K = gel(C,2);
 	CrvGetVars(C,&x,&y,&t,&a);
 	dy = poldegree(eqnC,y);
+	if(DEBUGLEVEL>3) printf("FnDiv: Expressing f on OC\n");
 	f = FnNormalise(C,f);
 	fO = FnOnOC(C,f);
 	denf = content(fO);
@@ -2469,7 +2481,9 @@ FnDiv(GEN C, GEN f, long print)
 		denf = NULL;
 		numf = f;
 	}
+	if(DEBUGLEVEL>2) printf("FnDiv: Evaluating resultant\n");
 	R = polresultant0(eqnC,numf,y,0); /* Interesting values of x (also oo) */
+	if(DEBUGLEVEL>2) printf("FnDiv: Factoring resultant\n");
 	fa = Kfactor(K,R);
 	if(denf)
 		fa = famat_reduce(famat_mul(fa,Kfactor(K,denf)));
@@ -2481,10 +2495,12 @@ FnDiv(GEN C, GEN f, long print)
 	for(i=0;i<nfa;i++)
 	{
 		U = i ? gel(fa,i) : gen_0;
+		if(DEBUGLEVEL>2) pari_printf("FnDiv: Factor %lu/%lu (U=%Ps), getting branches\n",i,nfa-1,U);
 		BU = CrvGetBranchesAbove(C,U);
 		if(gequal0(BU))
 			pari_err(e_IMPL,"handling this curve in this characteristic");
 		nBU = lg(BU);
+		if(DEBUGLEVEL>2) pari_printf("FnDiv: %lu branches above U=%Ps, getting valuations\n",nBU-1,U);
 		for(j=1;j<nBU;j++)
 		{
 			B = gel(BU,j);
