@@ -1668,7 +1668,7 @@ CrvInit(GEN f, GEN K, long t, long a)
 { /* TODO: detect K from f; have defaults for t and a */
   pari_sp av = avma;
   long x,y;
-  GEN vf,fy,D,B,BD,faD,faDi,vC,C,BS,BSB,ij,WC;
+  GEN vf,fy,D,B,BD,faD,lf,falf,faDi,vC,C,BS,BSB,ij,WC;
   ulong nD,nS,n,i,j;
 	if(DEBUGLEVEL>2) printf("CrvInit: Checks\n");
   vf = variables_vecsmall(f);
@@ -1687,6 +1687,13 @@ CrvInit(GEN f, GEN K, long t, long a)
     D = poldisc0(f,y);
   D = RgX_gcd(D,RgX_deriv(D));
   faD = Kfactor(K,D); /* Factor disc_y f(x,y) */
+	/* Tale lc_y(f) into account */
+	lf = polcoef(f,poldegree(f,y),y);
+	if(poldegree(lf,x)>0)
+	{
+		falf = Kfactor(K,lf);
+		faD = famat_reduce(famat_mul(faD,falf));
+	}
   nD = lg(gel(faD,1)); /* # factors */
 	if(DEBUGLEVEL>3) pari_printf("CrvInit: faD=%Ps\n%lu factors\n",faD,nD-1);
 	if(DEBUGLEVEL>2) printf("CrvInit: Branches above interesting values of x\n");
