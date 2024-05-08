@@ -2393,66 +2393,81 @@ CrvRR(GEN C, GEN D)
 
 /* Divisors of functions and of forms */
 
-long
-BranchVal(GEN f, GEN B, long x, long y, long t)
-{
-	GEN Bx,fx;
-	ulong m;
-	for(m=1;;m<<=1)
-	{
-		Bx = BranchExpand(gel(B,1),m);
-		fx = gsubst(gsubst(f,x,gel(Bx,1)),y,gel(Bx,2));
-		if(!gequal0(fx))
-			return gval(fx,t);
-	}
-}
-
 static GEN
 FnNormalise(GEN C, GEN f)
 {
-	pari_sp av = avma;
-	GEN vC,f1,eqn,T;
-	long x,y,t;
-	vC = gel(C,3);
-	x = vC[1]; y = vC[2]; t = vC[3];
-	T = pol_x(t);
-	f1 = gsubst(f,x,T);
-	if(gvar(f1)!=y)
-	{
-		set_avma(av);
-		return f;
-	}
-	eqn = gsubst(gel(C,1),x,T);
-	f1 = gmodulo(f1,eqn);
-	f1 = gsubst(gel(f1,2),t,pol_x(x));
-	return gerepileupto(av,f1);
+  pari_sp av = avma;
+  GEN vC,f1,eqn,T;
+  long x,y,t;
+  vC = gel(C,3);
+  x = vC[1]; y = vC[2]; t = vC[3];
+  T = pol_x(t);
+  f1 = gsubst(f,x,T);
+  if(gvar(f1)!=y)
+  {
+    set_avma(av);
+    return f;
+  }
+  eqn = gsubst(gel(C,1),x,T);
+  f1 = gmodulo(f1,eqn);
+  f1 = gsubst(gel(f1,2),t,pol_x(x));
+  return gerepileupto(av,f1);
 }
 
 static GEN
 FnOnOC(GEN C, GEN f)
 { /* Assumes f = N(x,y)/D(x) normalised */
-	pari_sp av = avma;
-	GEN vC,OCM,fden,F;
-	long x,y;
-	ulong d,i;
-	vC = gel(C,3);
+  pari_sp av = avma;
+  GEN vC,OCM,fden,F;
+  long x,y;
+  ulong d,i;
+  vC = gel(C,3);
   x = vC[1]; y = vC[2];
-	d = poldegree(gel(C,1),y);
-	OCM = gmael(C,6,3);
-	if(typ(f)==t_RFRAC && gvar(f)==x)
-	{
-		fden = gel(f,2); /* D(x) */
-		f = gel(f,1); /* N(x,y) in K[x,y], deg < d */
+  d = poldegree(gel(C,1),y);
+  OCM = gmael(C,6,3);
+  if(typ(f)==t_RFRAC && gvar(f)==x)
+  {
+    fden = gel(f,2); /* D(x) */
+    f = gel(f,1); /* N(x,y) in K[x,y], deg < d */
+  }
+  else
+    fden = NULL;
+  F = cgetg(d+1,t_COL);
+  for(i=1;i<=d;i++)
+    gel(F,i) = polcoef(f,i-1,y);
+  F = RgM_RgC_mul(OCM,F);
+  if(fden)
+    F = gdiv(F,fden);
+  return gerepileupto(av,F);
+}
+
+long
+BranchVal(GEN numf, GEN denf, GEN B, GEN U, long x, long y, long t)
+{ /* Not mem-clean */
+	GEN BO,Bx,fx;
+	ulong m;
+	long v = 0; /* v(denf) */
+	int vdone = 0; /* Marks whether v has been computed */
+	BO = BranchGetOrg(B);
+  if(U && lg(BO)==3)
+	{ /* U known & affine pt -> can do easy check */
+		if(denf)
+			v = gvaluation(denf,U) * BranchGetRamif(B);
+		vdone = 1;
+  	if(!gequal0(gsubst(gsubst(numf,x,gel(BO,1)),y,gel(BO,2))))
+			return -v;
 	}
-	else
-		fden = NULL;
-	F = cgetg(d+1,t_COL);
-	for(i=1;i<=d;i++)
-		gel(F,i) = polcoef(f,i-1,y);
-	F = RgM_RgC_mul(OCM,F);
-	if(fden)
-		F = gdiv(F,fden);
-	return gerepileupto(av,F);
+	for(m=1;;m<<=1)
+	{
+		Bx = BranchExpand(gel(B,1),m);
+		fx = gsubst(gsubst(numf,x,gel(Bx,1)),y,gel(Bx,2));
+		if(!gequal0(fx))
+		{ /* Done, but don't forget den */
+			if(denf && vdone==0)
+				v = gval(gsubst(denf,x,gel(Bx,1)),t);
+			return gval(fx,t)-v;
+		}
+	}
 }
 
 GEN
@@ -2489,6 +2504,14 @@ FnDiv(GEN C, GEN f, long print)
 		fa = famat_reduce(famat_mul(fa,Kfactor(K,denf)));
 	fa = gel(fa,1);
 	nfa = lg(fa);
+	if(typ(f)==t_RFRAC)
+  {
+      denf = gel(f,2); numf = gel(f,1);
+  }
+	else
+	{
+		denf = NULL; numf = f;
+	}
 	DP = cgetg(nfa*dy+1,t_VEC);
 	Dv = cgetg(nfa*dy+1,t_VEC);
 	nD = 1;
@@ -2504,7 +2527,7 @@ FnDiv(GEN C, GEN f, long print)
 		for(j=1;j<nBU;j++)
 		{
 			B = gel(BU,j);
-			v = BranchVal(f,B,x,y,t);
+			v = BranchVal(numf,denf,B,U,x,y,t);
 			if(v==0) continue;
 			P = BranchGetOrg(B);
 			gel(DP,nD) = PtIsSing(eqnC,P) ? B : P;
