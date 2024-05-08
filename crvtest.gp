@@ -20,18 +20,19 @@ install("Branch_PolarMat_diff","GGGLLLL")
 install("CrvInit","GGLL")
 install("PtEq","iGGGL")
 install("CrvRR","GG")
-install("BranchVal","lGGLLL")
 install("PointPrint","vGD2,L,")
 install("BranchPrint","vGLD2,L,")
 install("DivPrint","vGLD2,L,")
 install("CrvPrint","vGD2,L,")
 install("FnDiv","GGD1,L,");
+install("CrvEll","GG");
 
 B0=BranchesAbove(F1,0,[0,0],vt,va);
 B1=BranchesAbove(F1,-1,[0,0],vt,va);
 Boo=BranchesAbove(F1,oo,[0,0],vt,va);
 C=CrvInit(F1,[0,0],vt,va);
 D=[[-1,1],-2;2,7;1,-2;[-1,0],-1];
+E=CrvInit(y^6-x^4*(x-1)^3,[0,0],vt,vb);
 
 
 
