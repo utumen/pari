@@ -1295,6 +1295,67 @@ CrvZeta_loc(GEN f, GEN BadU, GEN T, ulong p, GEN u1, GEN s, ulong r, ulong l)
 
 /* Integral closure */
 
+static void
+FnsMultideg(GEN F, GEN den, long x, long y, long* px, long* py)
+{
+	GEN f;
+	ulong n,i;
+	long dx,dy,d;
+	if(den)
+	{
+		dx = poldegree(den,x);
+		dy = poldegree(den,y);
+	}
+	else dx = dy = 0;
+	n = lg(F);
+	for(i=1;i<n;i++)
+	{
+		f = gel(F,i);
+		d = poldegree(f,x); dx = d>dx?d:dx;
+		d = poldegree(f,y); dy = d>dy?d:dy;
+	}
+	*px = dx; *py = dy;
+}
+
+static GEN
+EvalMatInit(GEN X, GEN Y, long dx, long dy)
+{
+	GEN M;
+	long i;
+	M = cgetg(dx+2,t_VEC);
+	gel(M,1) = gpowers(Y,dy);
+	for(i=1;i<=dx;i++)
+		gel(M,i+1) = gmul(X,gel(M,i));
+	return M;
+}
+
+static GEN
+RgXY_RgM_eval(GEN f, GEN M, long x, long y, GEN X, GEN Y)
+{
+	pari_sp av = avma;
+	GEN c,ev;
+	long dx,dy,Mx,My,i,j;
+	Mx = lg(M)-2;
+	My = lg(gel(M,1))-2;
+	dx = poldegree(f,x);
+	dy = poldegree(f,y);
+	if(dx>Mx || dy>My)
+	{
+		printf("Out of M\n");
+		ev = gsubst(gsubst(f,y,Y),x,X);
+		return gerepileupto(av,ev);
+	}
+	ev = gen_0;
+	for(i=0;i<=dx;i++)
+	{
+		c = polcoef(f,i,x);
+		dy = poldegree(c,y);
+		for(j=0;j<=dy;j++)
+			ev = gadd(ev,gmul(polcoef(c,j,y),gmael(M,i+1,j+1)));
+	}
+	return gerepileupto(av,ev);
+}
+
 static GEN
 FnsBranchMat(GEN B, GEN F, GEN den, long e, long* pprec, long x, long y, long t, long a)
 { /* Matrix of coefs of the f/den (or f, if den=NULL) along B for f in F.
@@ -1302,20 +1363,22 @@ FnsBranchMat(GEN B, GEN F, GEN den, long e, long* pprec, long x, long y, long t,
 		 If pprec is set, increase e if needed and returns coefs exactly up to O(t^pprec).
 		 Otherwise, directly return coefs (but then prec is less predictable). */
   pari_sp av = avma;
-  GEN Bx,Fx,denx,fx,M,c;
-  long d,n,prec,v,i,j,k;
+  GEN Bx,Mx,Fx,denx,fx,M,c;
+  long dx,dy,d,n,prec,v,i,j,k;
 	denx = NULL;
   d = BranchGetDeg(B);
   n = lg(F);
   if(n==1) return cgetg(1,t_MAT);
   Fx = cgetg(n,t_VEC);
+	FnsMultideg(F,den,x,y,&dx,&dy);
   for(;;)
   {
 		if(DEBUGLEVEL>3) printf("FnsBranchMat: exp prec %lu\n",e);
     Bx = BranchExpand(gel(B,1),e);
+		Mx = EvalMatInit(gel(Bx,1),gel(Bx,2),dx,dy);
 		if(den)
 		{ /* Eval den; if 0, increase e and restart */
-    	denx = gsubst(gsubst(den,x,gel(Bx,1)),y,gel(Bx,2));
+    	denx = RgXY_RgM_eval(den,Mx,x,y,gel(Bx,1),gel(Bx,2));
     	if(gequal0(denx))
     	{
       	e <<= 1;
@@ -1325,7 +1388,7 @@ FnsBranchMat(GEN B, GEN F, GEN den, long e, long* pprec, long x, long y, long t,
 		}
     for(i=1;i<n;i++) /* Eval F */
 		{
-      fx = gsubst(gsubst(gel(F,i),x,gel(Bx,1)),y,gel(Bx,2));
+			fx = RgXY_RgM_eval(gel(F,i),Mx,x,y,gel(Bx,1),gel(Bx,2));
 			if(den)
 				fx = gmul(fx,denx);
 			if(typ(fx)!=t_SER)
@@ -1559,28 +1622,29 @@ CrvIntClosure(GEN f, GEN B, long x, long y, long t, long a)
 
 GEN
 Branch_PolarMat_diff(GEN B, GEN D, GEN den, long x, long y, long t, long a)
-{
+{ /* TODO simplify */
 	pari_sp av = avma;
-	GEN A,Bx,Dx,denx,denx1,M,c;
-	long d,n,prec,v,e,vd,i,j,k;
-	A = gel(B,3);
-	d = gequal0(A) ? 1 : degpol(A);
+	GEN Bx,Mx,Dx,denx,denx1,M,c;
+	long n,d,dx,dy,prec,v,e,vd,i,j,k;
 	n = lg(D);
 	if(n==1) return cgetg(1,t_MAT);
+	d = BranchGetDeg(B);
+	FnsMultideg(D,den,x,y,&dx,&dy);
 	Dx = cgetg(n,t_VEC);
 	prec = 2; v = -1;
 	for(prec=2;v<0;prec-=v)
 	{
 		Bx = BranchExpand(gel(B,1),prec);
 		e = poldegree(gel(Bx,1),t);
-		denx = gsubst(gsubst(den,x,gel(Bx,1)),y,gel(Bx,2));
+    Mx = EvalMatInit(gel(Bx,1),gel(Bx,2),dx,dy);
+    denx = RgXY_RgM_eval(den,Mx,x,y,gel(Bx,1),gel(Bx,2));
 		if(gequal0(denx))
 		{
 			v = -10;
 			continue;
 		}
-		for(i=1;i<n;i++)
-			gel(Dx,i) = gsubst(gsubst(gel(D,i),x,gel(Bx,1)),y,gel(Bx,2));
+		for(k=1;k<n;k++)
+      gel(Dx,k) = RgXY_RgM_eval(gel(D,k),Mx,x,y,gel(Bx,1),gel(Bx,2));
 		v = serprec(Dx,t);
 		if(v<LONG_MAX)
 		{
@@ -2595,7 +2659,7 @@ Pt2Branch(GEN C, GEN P)
 
 static GEN
 Fns1Rel(GEN F, GEN B, GEN vars)
-{
+{ /* We know there is exactly one lindep on F, find it */
 	pari_sp av = avma;
 	ulong n,d,e;
 	GEN M,K;
@@ -2610,6 +2674,27 @@ Fns1Rel(GEN F, GEN B, GEN vars)
 		e += lg(K);
 	}
 	return NULL;
+}
+
+static GEN
+FnsRels(GEN C, GEN F, GEN B, GEN vars)
+{ /* Find all lindeps on F */
+	pari_sp av = avma;
+	ulong n,d,e,m,i;
+	GEN M,K,FK;
+	n = lg(F);
+	d = BranchGetDeg(B);
+	m = 1;
+	for(e=(2*n+3*d)/(2*d);m;e+=m+1)
+	{
+		M = FnsBranchMat(B,F,NULL,e,NULL,vars[1],vars[2],vars[3],vars[4]);
+    K = ker(M);
+		FK = RgV_RgM_mul(F,K);
+		n = lg(FK);
+		for(m=0,i=1;i<n;i++) /* Count fake relations */
+			if(!gequal0(FnNormalise(C,gel(FK,i)))) m++;
+	}
+	return gerepilecopy(av,K);
 }
 
 GEN
@@ -2675,4 +2760,22 @@ CrvEll(GEN C, GEN P)
 	}
 	else ID = gen_0;
 	return gerepilecopy(av,mkvec3(E,ID,XY));
+}
+
+int CrvIsHyperell(GEN C)
+{
+	pari_sp av = avma;
+	GEN W,W2,K;
+	long g,g2,i,j,k;
+	W = gmael(C,7,1);
+	g = lg(W)-1;
+	g2 = (g*(g+1))/2;
+	W2 = cgetg(g2+1,t_VEC);
+	for(i=k=1;i<=g;i++)
+	{
+		for(j=1;j<=i;j++)
+			gel(W2,k++) = gmul(gel(W,i),gel(W,j));
+	}
+	K = FnsRels(C,W2,gmael4(C,4,1,2,1),gel(C,3));
+	return gc_int(av,g2-lg(K)==2*g-2?1:0);
 }

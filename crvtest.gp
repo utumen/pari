@@ -26,6 +26,7 @@ install("DivPrint","vGLD2,L,")
 install("CrvPrint","vGD2,L,")
 install("FnDiv","GGD1,L,");
 install("CrvEll","GG");
+install("CrvIsHyperell","iG");
 
 B0=BranchesAbove(F1,0,[0,0],vt,va);
 B1=BranchesAbove(F1,-1,[0,0],vt,va);
