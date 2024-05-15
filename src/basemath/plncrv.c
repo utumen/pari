@@ -1144,16 +1144,9 @@ BranchOrigin(GEN B)
 }
 
 GEN
-BranchGetOrg(GEN B)
-{
-  if(lg(B)==6) return gel(B,5);
-  return BranchOrigin(gel(B,1));
-}
-
-GEN
 BranchesAbove(GEN f, GEN U, GEN K, long t, long a)
 {
-	/* Format branch: SerData, ramif index, pol describing field of def, root of U in field of def, origin */
+	/* Format branch: SerData, ramif index, pol describing field of def, root of U in field of def, U, origin */
 	pari_sp av = avma;
 	GEN fU,BU,x0,A,b,xB,B;
 	ulong n,i,j;
@@ -1168,36 +1161,66 @@ BranchesAbove(GEN f, GEN U, GEN K, long t, long a)
 		{
 			B = gel(BU,i);
 			BranchSimplify(B,K,t);
-			b = cgetg(6,t_VEC);
+			b = cgetg(7,t_VEC);
 			for(j=1;j<=3;j++) gel(b,j) = gel(B,j);
 			gmael(b,1,1) = ginv(gmael(b,1,1));
 			gel(b,4) = xB;
-			gel(b,5) = BranchOrigin(gel(b,1));
+			gel(b,5) = gen_0;
+			gel(b,6) = BranchOrigin(gel(b,1));
 			gel(BU,i) = b;
 		}
 	}
 	else
 	{
-		x0 = typ(U)==t_VEC ? U : RootRed(U,K);
-		A = gel(x0,1);
-		x0 = gel(x0,2);
+		if(typ(U)==t_VEC)
+		{
+			A = gel(U,1);
+			x0 = gel(U,2);
+			U = charpoly(x0,gvar(f));
+		}
+		else
+		{
+			x0 = RootRed(U,K);
+			A = gel(x0,1);
+			x0 = gel(x0,2);
+			if(gequal0(A))
+				U = deg1pol(gen_1,gneg(x0),gvar(f));
+			else
+			{
+				U = gcopy(U);
+				setvarn(U,gvar(f));
+			}
+		}
 		fU = RgX_translate(f,x0);
 		BU = Branches0(fU,t,K,A,a,0);
-		if(gequal0(BU)) return gc_const(av,gen_0);
 		n = lg(BU);
 		for(i=1;i<n;i++)
 		{
 			B = gel(BU,i);
 			BranchSimplify(B,K,t);
-			b = cgetg(6,t_VEC);
+			b = cgetg(7,t_VEC);
 			for(j=1;j<=3;j++) gel(b,j) = gel(B,j);
 			xB = gel(b,4) = ExtApply(x0,a,gel(B,4));
 			gmael(b,1,1) = gadd(gmael(b,1,1),xB);
-			gel(b,5) = BranchOrigin(gel(b,1));
+			gel(b,5) = U;
+			gel(b,6) = BranchOrigin(gel(b,1));
 			gel(BU,i) = b;
 		}
 	}
-	return gerepilecopy(av,BU); /* TODO drop useless bits? */
+	return gerepilecopy(av,BU);
+}
+
+GEN
+BranchGetU(GEN B)
+{ /* Minpoly of x(B), 0 if oo */
+	return gel(B,5);
+}
+
+GEN
+BranchGetOrg(GEN B)
+{
+  if(lg(B)==7) return gel(B,6);
+  return BranchOrigin(gel(B,1));
 }
 
 GEN
@@ -1762,7 +1785,7 @@ CrvInit(GEN f, GEN K, long t, long a)
 	if(DEBUGLEVEL>3) pari_printf("CrvInit: faD=%Ps\n%lu factors\n",faD,nD-1);
 	if(DEBUGLEVEL>2) printf("CrvInit: Branches above interesting values of x\n");
   gel(C,4) = BD = cgetg(nD+1,t_VEC); /* vector of [U,BU] where U=irr factor of disc and BU=branches above U(x)=0 */
-	/* Format of branch: [SerData, ramif index, field of def, root of U in field of def, origin] */
+	/* Format of branch: [SerData, ramif index, field of def, root of U in field of def, U, origin] */
   n = 0;
   for(i=1;i<nD;i++)
   {
@@ -1787,7 +1810,7 @@ CrvInit(GEN f, GEN K, long t, long a)
   {
     for(j=1;j<lg(gmael(BD,i,2));j++)
     {
-      if(PtIsSing(f,gmael4(BD,i,2,j,5)))
+      if(PtIsSing(f,gmael4(BD,i,2,j,6)))
 				gel(BS,nS++) = mkvecsmall2(i,j);
     }
   }
@@ -1804,6 +1827,12 @@ CrvInit(GEN f, GEN K, long t, long a)
   WC = Crv_RegularDifferentials(f,fy,BSB,x,y,t,a);
   gel(C,7) = mkvec2(WC,fy);
   return gerepilecopy(av,C);
+}
+
+long
+CrvGetg(GEN C)
+{
+	return lg(gmael(C,7,1))-1;
 }
 
 static void
@@ -1921,7 +1950,7 @@ CrvPrint(GEN C, long e)
   p = gel(K,1);
   Kdata = gel(K,2);
   a = gel(C,3)[4];
-  g = lg(gmael(C,7,1))-1;
+  g = CrvGetg(C);
   S = gel(C,5);
   B = gel(C,4);
   nS = lg(S);
@@ -2054,6 +2083,8 @@ PtEq(GEN P, GEN Q, GEN q, long a)
 	int res;
 	if(gequal(P,Q))
 		return 1;
+	if(typ(P)==t_INT || lg(P)>4)
+		return 0;
 	if(lg(P)==4)
 	{ /* P homog */
 		if(lg(Q)==4) /* P,Q homog */
@@ -2401,7 +2432,7 @@ CrvRR(GEN C, GEN D)
   printdiv1(gel(Doo,1),gel(Doo,2));
 	printf("deg oo: %ld\n",d);*/
 	/* Is deg(Doo) >= 2g-1 ? If not, increase it */
-	g = lg(gmael(C,7,1))-1;
+	g = CrvGetg(C);
 	g2 = 2*g-1;
 	extra = 0;
 	if(d<g2)
@@ -2513,15 +2544,16 @@ FnOnOC(GEN C, GEN f)
 }
 
 long
-BranchVal(GEN numf, GEN denf, GEN B, GEN U, long x, long y, long t)
+BranchVal(GEN numf, GEN denf, GEN B, long x, long y, long t)
 { /* Not mem-clean */
-	GEN BO,Bx,fx;
+	GEN U,BO,Bx,fx;
 	ulong m;
 	long v = 0; /* v(denf) */
 	int vdone = 0; /* Marks whether v has been computed */
+	U = BranchGetU(B);
 	BO = BranchGetOrg(B);
-  if(U && lg(BO)==3)
-	{ /* U known & affine pt -> can do easy check */
+  if(lg(BO)==3)
+	{ /* Affine pt -> can do easy check */
 		if(denf)
 			v = gvaluation(denf,U) * BranchGetRamif(B);
 		vdone = 1;
@@ -2539,6 +2571,24 @@ BranchVal(GEN numf, GEN denf, GEN B, GEN U, long x, long y, long t)
 			return gval(fx,t)-v;
 		}
 	}
+}
+
+long
+BranchVal1(GEN C, GEN f, GEN B)
+{
+	pari_sp av = avma;
+	GEN n,d,vars;
+	f = FnNormalise(C,f);
+	if(typ(f)==t_RFRAC)
+	{
+		n = gel(f,1); d = gel(f,2);
+	}
+	else
+	{
+		n = f; d = NULL;
+	}
+	vars = gel(C,3);
+	return gc_long(av,BranchVal(n,d,B,vars[1],vars[2],vars[3]));
 }
 
 GEN
@@ -2598,7 +2648,7 @@ FnDiv(GEN C, GEN f, long print)
 		for(j=1;j<nBU;j++)
 		{
 			B = gel(BU,j);
-			v = BranchVal(numf,denf,B,U,x,y,t);
+			v = BranchVal(numf,denf,B,x,y,t);
 			if(v==0) continue;
 			P = BranchGetOrg(B);
 			gel(DP,nD) = PtIsSing(eqnC,P) ? B : P;
@@ -2618,11 +2668,139 @@ FnDiv(GEN C, GEN f, long print)
 		gcoeff(D,i,2) = gel(Dv,j);
 	}
 	if(print)
-	{
 		DivPrint(D,a,print);
-		return gc_const(av,gen_0);
-	}
 	return gerepilecopy(av,D);
+}
+
+GEN
+dxDiv(GEN C, long print)
+{
+	pari_sp av = avma;
+	GEN f,K,D,fa,B,P;
+	ulong dy,nfa,nB,n,i,j;
+	long y,e;
+	f = gel(C,1);
+	y = gel(C,3)[2];
+	dy = poldegree(f,y);
+	K = gel(C,2);
+  if(gequal0(K))
+    D = ZXY_disc(f,2);
+  else
+    D = poldisc0(f,y);
+	fa = gel(Kfactor(K,D),1);
+	nfa = lg(fa);
+	D = cgetg(3,t_MAT);
+	for(j=1;j<=2;j++)
+		gel(D,j) = cgetg(nfa*dy+1,t_COL);
+	n = 1;
+	for(i=0;i<nfa;i++)
+	{
+		B = CrvGetBranchesAbove(C,i?gel(fa,i):gen_0);
+		nB = lg(B);
+		for(j=1;j<nB;j++)
+		{
+			e = BranchGetRamif(gel(B,j));
+			e = i ? e-1 : -e-1;
+			if(e)
+			{
+				gcoeff(D,n,2) = stoi(e);
+				P = BranchGetOrg(gel(B,j));
+				gcoeff(D,n++,1) = PtIsSing(f,P) ? gel(B,j) : P;
+			}
+		}
+	}
+	for(j=1;j<=2;j++)
+		setlg(gel(D,j),n);
+	if(print)
+		DivPrint(D,gel(C,3)[4],print);
+	return gerepilecopy(av,D);
+}
+
+static ulong
+famatD_insert(GEN D, GEN P, GEN v, ulong n, GEN q, long a)
+{
+	ulong i;
+	pari_printf("Inserting %Ps\n",P);
+	printf("n=%lu\n",n);
+	for(i=1;i<n;i++)
+	{
+		printf("%lu: ",i);
+		printf(" %d  ",PtEq(gcoeff(D,i,1),P,q,a));
+		if(PtEq(gcoeff(D,i,1),P,q,a))
+		{
+			printf("Found %lu\n",i);
+			gcoeff(D,i,2) = gadd(gcoeff(D,i,2),v);
+			return n;
+		}
+	}
+	printf("--> %lu\n",n);
+	gcoeff(D,n,1) = P;
+	gcoeff(D,n,2) = v;
+	return n+1;
+}
+
+static void
+famatD_remove0(GEN D, ulong n)
+{
+	ulong s,i;
+	s = 0;
+	for(i=1;i<n;i++)
+	{
+		if(gequal0(gcoeff(D,i,2)))
+			s++;
+		else
+		{
+			gcoeff(D,i-s,1) = gcoeff(D,i,1);
+			gcoeff(D,i-s,2) = gcoeff(D,i,2);
+		}
+	}
+	for(i=1;i<=2;i++)
+		setlg(gel(D,i),n-s);
+}
+
+GEN famatD_add(GEN C, GEN D1, GEN D2)
+{
+	pari_sp av = avma;
+	GEN D,q;
+	ulong n1,n2,n,i;
+	long a;
+	a = gel(C,3)[4];
+	n1 = lg(gel(D1,1));
+	n2 = lg(gel(D2,1));
+	printf("n1=%lu n2=%lu\n",n1,n2);
+	q = CrvGetq(C);
+	D = cgetg(3,t_MAT);
+	for(i=1;i<=2;i++)
+		gel(D,i) = cgetg(n1+n2,t_COL);
+	n = 1;
+	for(i=1;i<n1;i++)
+		n = famatD_insert(D,gcoeff(D1,i,1),gcoeff(D1,i,2),n,q,a);
+	for(i=1;i<n2;i++)
+		n = famatD_insert(D,gcoeff(D2,i,1),gcoeff(D2,i,2),n,q,a);
+	printf("Rem0..");
+	famatD_remove0(D,n);
+	printf("Done\n");
+	return gerepilecopy(av,D);
+}
+
+GEN DiffDiv(GEN C, GEN w, long print, GEN dxdiv)
+{
+	pari_sp av = avma;
+	GEN D;
+	printf("a\n");
+	D = FnDiv(C,w,0);
+	printf("b\n");
+	if(dxdiv==NULL)
+	{
+		printf("Computing (dx)\n");
+		dxdiv = dxDiv(C,0);
+	}
+	printf("Adding\n");
+	D = famatD_add(C,D,dxdiv);
+	printf("Added\n");
+	if(print)
+		DivPrint(D,gel(C,3)[4],print);
+	return gerepileupto(av,D);
 }
 
 /* Special forms */
@@ -2698,13 +2876,78 @@ FnsRels(GEN C, GEN F, GEN B, GEN vars)
 }
 
 GEN
+CrvCan(GEN C, GEN uvw)
+{ /* Projection of canonical image onto proj plane [omega_u:omega_v:omega_w] */
+	pari_sp av = avma;
+	GEN vars,B,F,T,U,V,W,X,Y,L,E,res,M;
+	long dB,g,d,d2,u,v,w,i,j,k,m,e;
+	vars = gel(C,3);
+	B = gmael4(C,4,1,2,1);
+	dB = BranchGetDeg(B);
+	W = gmael(C,7,1);
+	g = lg(W)-1;
+	if(g<3)
+    pari_err(e_MISC,"Genus too low");
+	d = 2*g-2;
+  d2 = ((d+2)*(d+1))/2;
+	if(g<3)
+		pari_err(e_MISC,"Genus too low");
+	if(uvw)
+	{
+		u = itos(gel(uvw,1));
+		v = itos(gel(uvw,2));
+		w = itos(gel(uvw,3));
+		if(u<1||v<1||w<1||u>g||v>g||w>g)
+			pari_err(e_MISC,"Differential index out of range");
+	}
+	else
+	{
+		u=3; v=2; w=1;
+	}
+	T = pol_x(vars[3]);
+	F = gsubst(gel(C,1),vars[1],T);
+	U = gpowers(gmodulo(gsubst(gel(W,u),vars[1],T),F),d);
+	V = gpowers(gmodulo(gsubst(gel(W,v),vars[1],T),F),d);
+	W = gpowers(gmodulo(gsubst(gel(W,w),vars[1],T),F),d);
+	X = pol_x_powers(d+1,vars[1]);
+	Y = pol_x_powers(d+1,vars[2]);
+	L = cgetg(d2+1,t_VEC);
+	E = cgetg(d2+1,t_VEC);
+	for(k=1,i=0;i<=d;i++)
+	{
+		for(j=0;i+j<=d;j++)
+		{
+			gel(E,k) = gmul(gel(X,i+1),gel(Y,j+1));
+			gel(L,k++) = gmul(gmul(gel(U,i+1),gel(V,j+1)),gel(W,d-i-j+1));
+		}
+	}
+	X = pol_x(vars[1]);
+	L = gsubst(lift0(L,vars[2]),vars[3],X);
+	for(m=0,e=(2*d*d+3*dB)/(2*dB);m<=d*d;e+=(d*d-m)/dB+1)
+	{
+		M = FnsBranchMat(B,L,NULL,e,NULL,vars[1],vars[2],vars[3],vars[4]);
+		m = lg(gel(M,1))-1;
+		if(m>d*d)
+			break;
+	}
+	L = ker(M);
+	W = gmael(C,7,1);
+	res = cgetg(3,t_VEC);
+	gel(res,1) = RgV_RgC_mul(E,gel(L,1));
+	gel(res,2) = cgetg(3,t_VEC);
+	gmael(res,2,1) = FnNormalise(C,gdiv(gel(W,u),gel(W,w)));
+	gmael(res,2,2) = FnNormalise(C,gdiv(gel(W,v),gel(W,w)));
+	return gerepileupto(av,res);
+}
+
+GEN
 CrvEll(GEN C, GEN P)
 {
 	pari_sp av = avma;
 	GEN v,B,D,L,M,K,X,Y,XY,E,U,ID;
 	long prec;
 	ulong i;
-	if(lg(gmael(C,7,1))!=2)
+	if(CrvGetg(C)!=1)
 		pari_err(e_MISC,"This curve does not have genus 1");
 	v = gel(C,3);
 	/* TODO if(P==NULL) find P */
@@ -2778,4 +3021,21 @@ int CrvIsHyperell(GEN C)
 	}
 	K = FnsRels(C,W2,gmael4(C,4,1,2,1),gel(C,3));
 	return gc_int(av,g2-lg(K)==2*g-2?1:0);
+}
+
+static GEN
+CrvHyperell_aux(GEN C, GEN B, GEN u, GEN v, long n, GEN K)
+{
+	long d,m,o,nd,e;
+	d = BranchGetDeg(B);
+	/* Find equation relating u,v, deg_u<=2, deg_v<=n */
+	m = 0;
+	o = BranchVal1(C,u,B);
+	if(o<0) m = (n+1)*o;
+	o = BranchVal1(C,v,B);
+	if(o<0)
+		m += 2*o;
+	nd = (n+d-1)/d; /* ceil(n/d) */
+	e = 4*(nd-m)+1; /* Enough to get E up to O(t^4nd) */
+	return NULL;
 }
