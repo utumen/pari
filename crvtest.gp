@@ -20,11 +20,15 @@ install("Branch_PolarMat_diff","GGGLLLL")
 install("CrvInit","GGLL")
 install("PtEq","iGGGL")
 install("CrvRR","GG")
-install("PointPrint","vGD2,L,")
-install("BranchPrint","vGLD2,L,")
-install("DivPrint","vGLD2,L,")
-install("CrvPrint","vGD2,L,")
+install("PointPrint","vGD1,L,")
+install("BranchPrint","vGLD1,L,")
+install("DivPrint","vGLD1,L,")
+install("CrvPrint","vGD1,L,")
+install("BranchVal1","lGGG");
 install("FnDiv","GGD1,L,");
+install("dxDiv","GD1,L,");
+install("DiffDiv","GGD1,L,DG");
+install("CrvCan","GDG");
 install("CrvEll","GG");
 install("CrvIsHyperell","iG");
 
