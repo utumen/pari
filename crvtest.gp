@@ -9,6 +9,10 @@ F4=x^5 - 6*x^3 + 6*x^2 + y*x + (y^5 - 3*y^2);
 F5=y^2*x^7 - 4*y*x^5 + 4*x^3 - y;
 install("gvar","lG")
 vt=gvar(t);vb=gvar(b);va=gvar(a);
+install("AlgFactor_Q","GG")
+install("AlgFactor_nf","GGG")
+install("AlgFactor_Fp","GGG")
+install("AlgFactor_Fq","GGG")
 install("PtIsOnCrv","iGG")
 install("PtIsSing","iGG")
 install("RgXY_NewtonPolygon","G")
