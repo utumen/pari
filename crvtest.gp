@@ -26,7 +26,7 @@ install("PtEq","iGGGL")
 install("CrvRR","GG")
 install("PointPrint","vGD1,L,")
 install("BranchPrint","vGLD1,L,")
-install("DivPrint","vGLD1,L,")
+install("DivPrint","vGGD1,L,")
 install("CrvPrint","vGD1,L,")
 install("BranchVal1","lGGG");
 install("FnDiv","GGD1,L,");

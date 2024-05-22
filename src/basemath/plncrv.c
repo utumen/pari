@@ -1929,52 +1929,203 @@ CrvInit(GEN f, GEN K, long t, long a)
   return gerepilecopy(av,C);
 }
 
-long
-CrvGetg(GEN C)
+GEN
+CrvGetEqn(GEN C)
 {
-	return lg(gmael(C,7,1))-1;
+	return gel(C,1);
+}
+
+GEN
+CrvGetK(GEN C)
+{
+	return gel(C,2);
+}
+
+static long
+CrvGetVary(GEN C)
+{
+  return gel(C,3)[2];
+}
+
+static long
+CrvGetVara(GEN C)
+{
+	return gel(C,3)[4];
+}
+
+GEN
+CrvGetVars(GEN C)
+{
+	return gel(C,3);
 }
 
 static void
-CrvGetVars(GEN C, long* x, long* y, long* t, long* a)
+CrvGetVarsxyta(GEN C, long* x, long* y, long* t, long* a)
 {
 	GEN v = gel(C,3);
 	*x = v[1]; *y = v[2]; *t = v[3]; *a = v[4];
 }
 
+static void
+CrvGetVarsxy(GEN C, long* x, long* y)
+{
+  GEN v = gel(C,3);
+  *x = v[1]; *y = v[2];
+}
+
+static void
+CrvGetVarsxyt(GEN C, long* x, long* y, long* t)
+{
+  GEN v = gel(C,3);
+  *x = v[1]; *y = v[2]; *t = v[3];
+}
+
+static void
+CrvGetVarsxa(GEN C, long* x, long* a)
+{
+  GEN v = gel(C,3);
+  *x = v[1]; *a = v[4];
+}
+
+static void
+CrvGetVarsta(GEN C, long* t, long* a)
+{
+  GEN v = gel(C,3);
+  *t = v[3]; *a = v[4];
+}
+
 GEN
-CrvGetq(GEN C)
-{ /* TODO no longer needed? */
-	GEN p,a;
-	p = gmael(C,2,1);
-	if(gequal0(p))
-		return gen_0;
-	a = gmael(C,2,2);
-	if(gequal0(a))
-		return p;
-	return FF_q(a);
+CrvGetKnownBranches(GEN C)
+{
+  return gel(C,4);
+}
+
+GEN
+CrvGetSingBranches(GEN C)
+{
+  return gel(C,5);
+}
+
+GEN
+CrvGetSingBranch(GEN C, GEN N)
+{
+	GEN BS,ij;
+	long b;
+	b = itos(N);
+	BS = gel(C,5);
+	if(b<=0 || b>=lg(BS))
+      pari_err_DOMAIN("","singular branch index","",NULL,N);
+  ij = gel(BS,b);
+  return gmael4(C,4,ij[1],2,ij[2]);
+}
+
+static GEN
+CrvGetAnyBranch(GEN C)
+{
+	return gmael4(C,4,1,2,1);
+}
+
+GEN
+CrvGetO(GEN C)
+{
+	return gel(C,6);
+}
+
+long
+CrvGetg(GEN C)
+{
+  return lg(gmael(C,7,1))-1;
 }
 
 static GEN
 CrvGetBranchesAbove(GEN C, GEN U)
 { /* Shallow, and not memory-clean */
-	GEN BC,vC;
+	GEN BC;
 	ulong nBC,i;
 	long t,a;
-	BC = gel(C,4);
+	BC = CrvGetKnownBranches(C);
 	nBC = lg(BC);
 	for(i=1;i<nBC;i++)
 	{
 		if(gequal(gmael(BC,i,1),U))
 			return gmael(BC,i,2);
 	}
-	vC = gel(C,3); t = vC[3]; a = vC[4];
-	U = gcopy(U);
-	setvarn(U,a);
-	return BranchesAbove(gel(C,1),U,gel(C,2),t,a);
+	CrvGetVarsta(C,&t,&a);
+	U = gcopy(U); setvarn(U,a);
+	return BranchesAbove(CrvGetEqn(C),U,CrvGetK(C),t,a);
 }
 
 /* Print */
+
+long BranchDeg(GEN B)
+{
+	GEN A;
+	A = gel(B,3);
+	return gequal0(A) ? 1 : degpol(A);
+}
+
+long PtDeg(GEN P, GEN K, long a)
+{
+	pari_sp av = avma;
+	GEN x,y,u,Mx,My,fa;
+	ulong nfa,i;
+	long v;
+	if(lg(P)==4)
+	{
+		if(gequal0(gel(P,3)))
+		{
+			y = gen_0;
+			x = gequal0(gel(P,2)) ? gen_0 : gdiv(gel(P,1),gel(P,2));
+		}
+		else
+		{
+			u = gel(P,3);
+			if(gequal(u,gen_1))
+			{
+				x = gel(P,1); y = gel(P,2);
+			}
+			else
+			{
+				u = ginv(u);
+				x = gmul(gel(P,1),u); y = gmul(gel(P,2),u);
+			}
+		}
+	}
+	else
+	{
+		x = gel(P,1); y = gel(P,2);
+	}
+	if(IsAlgExt(x,a))
+  {
+    Mx = minpoly(x,a);
+    if(IsAlgExt(y,a))
+    {
+      v = fetch_var_higher();
+      //My = charpoly(y,v); TODO bug?
+			My = deg1pol(gen_1,gneg(gel(y,2)),v);
+			My = polresultant0(My,gel(y,1),a,0);
+      fa = AlgFactor(K,Mx,My); /* Find minpoly of y over K(x) */
+      nfa = lg(fa);
+      for(i=1;i<nfa;i++)
+      {
+        My = gel(fa,i);
+        if(gequal0(gsubst(My,v,y)))
+          break;
+      }
+      My = ExtApply(My,a,x);
+			delete_var();
+			return gc_long(av,degpol(Mx)*degpol(My));
+		}
+		return gc_long(av,degpol(Mx));
+	}
+	return gc_long(av,1);
+}
+
+long
+PtOrBranchDeg(GEN X, GEN K, long a)
+{
+	return lg(X)<=4 ? PtDeg(X,K,a) : BranchDeg(X);
+}
 
 void
 PointPrint(GEN P, long a)
@@ -2017,11 +2168,21 @@ BranchPrint(GEN B, long a, long e)
 }
 
 void
-DivPrint(GEN D, long a, long e)
+DivPrint(GEN C, GEN D, long e)
 {
-  GEN P;
+  GEN K,P;
   ulong n,i;
+	long a,d,d1;
+	K = CrvGetK(C);
+	a = CrvGetVara(C);
   n = lg(gel(D,1));
+	for(d=0,i=1;i<n;i++)
+	{
+    P = gcoeff(D,i,1);
+		d1 = typ(P)==t_INT ? BranchDeg(CrvGetSingBranch(C,P)) : PtOrBranchDeg(P,K,a);
+		d += d1 * itos(gcoeff(D,i,2));
+	}
+	printf("Divisor of degree %ld:\n",d);
   for(i=1;i<n;i++)
   {
     pari_printf("%Ps * ",gcoeff(D,i,2));
@@ -2045,14 +2206,14 @@ CrvPrint(GEN C, long e)
   GEN f,K,p,Kdata,S,B,ij,nf;
   ulong nS,g,i;
   long a;
-  f = gel(C,1);
-  K = gel(C,2);
+  f = CrvGetEqn(C);
+  K = CrvGetK(C);
   p = gel(K,1);
   Kdata = gel(K,2);
-  a = gel(C,3)[4];
+  a = CrvGetVara(C);
   g = CrvGetg(C);
-  S = gel(C,5);
-  B = gel(C,4);
+  S = CrvGetSingBranches(C);
+  B = CrvGetKnownBranches(C);
   nS = lg(S);
   if(gequal0(p))
   {
@@ -2135,8 +2296,7 @@ PtUx(GEN f, GEN P, long x, long a)
 
 int
 PtEq(GEN P, GEN Q, GEN K, long a)
-/* TODO mipoly(x/K), minpoly(y/K(x)) */
-{ /* q=0 in char 0, else over Fq */
+{
 	pari_sp av = avma;
 	GEN xP,yP,zP,xQ,yQ,zQ,MxP,fa,MyP;
 	ulong nfa,i;
@@ -2203,7 +2363,9 @@ PtEq(GEN P, GEN Q, GEN K, long a)
 		if(IsAlgExt(yP,a))
 		{
 			v = fetch_var_higher();
-			MyP = charpoly(yP,v);
+			//My = charpoly(yP,v); TODO bug?
+      MyP = deg1pol(gen_1,gneg(gel(yP,2)),v);
+      MyP = polresultant0(MyP,gel(yP,1),a,0);
 			fa = AlgFactor(K,MxP,MyP); /* Find mipoly of yP over K(a) */
 			nfa = lg(fa);
 			for(i=1;i<nfa;i++)
@@ -2235,13 +2397,13 @@ PtEq(GEN P, GEN Q, GEN K, long a)
 }
 
 static ulong
-FindBranchOfOrigin(GEN B, GEN P, GEN q, long a)
+FindBranchOfOrigin(GEN B, GEN P, GEN K, long a)
 {
 	ulong n,i;
 	n = lg(B);
 	for(i=1;i<n;i++)
 	{
-		if(PtEq(P,gmael(B,i,5),q,a))
+		if(PtEq(P,BranchGetOrg(gel(B,i)),K,a))
 			return i;
 	}
 	pari_err_BUG("Riemann-Roch");
@@ -2296,7 +2458,7 @@ RR_D0_FindU(GEN D0, ulong* n0, GEN U, GEN B, GEN C)
 	else
 	{
 		gel(DU,2) = NULL; /* Mark not found */
-		BC = gel(C,4);
+		BC = CrvGetKnownBranches(C);
 		nC = lg(BC);
 		for(i=1;i<nC;i++)
 		{
@@ -2308,12 +2470,11 @@ RR_D0_FindU(GEN D0, ulong* n0, GEN U, GEN B, GEN C)
 		}
 		if(gel(DU,2)==NULL)
 		{ /* Still not found -> compute it */
-			U = gcopy(U);
-			a = gel(C,3)[4];
-			t = gel(C,3)[3];
-			setvarn(U,a);
-			gel(DU,2) = BranchesAbove(gel(C,1),U,gel(C,2),t,a);
+			CrvGetVarsta(C,&t,&a);
+			U = gcopy(U); setvarn(U,a);
+			gel(DU,2) = BranchesAbove(CrvGetEqn(C),U,CrvGetK(C),t,a);
 			/* TODO catch Branch failure */
+			/* TODO use CrvGetBranchesAbove? */
 		}
 	}
 	gel(DU,3) = const_vecsmall(lg(gel(DU,2))-1,0);
@@ -2323,18 +2484,18 @@ RR_D0_FindU(GEN D0, ulong* n0, GEN U, GEN B, GEN C)
 static void
 RR_DivParse(GEN C, GEN D, GEN* D0, GEN* Doo)
 {
-	GEN f,q,BC,BS,P,U,ij;
+	GEN f,K,BC,BS,P,U,ij;
 	ulong nD,nBC,nS,n0,d,u,i,j,lP;
 	long m,b,a,x;
 	i=j=0; /* Prevent compiler freakout (FindRawBranch) */
 	nD = lg(gel(D,1));
-	f = gel(C,1);
+	f = CrvGetEqn(C);
+	K = CrvGetK(C);
 	x = varn(f);
-	a = gel(C,3)[4];
-	q = CrvGetq(C);
-	BC = gel(C,4);
+	a = CrvGetVara(C);
+	BC = CrvGetKnownBranches(C);
 	nBC = lg(BC)-1;
-	BS = gel(C,5);
+	BS = CrvGetSingBranches(C);
 	nS = lg(BS);
 	*D0 = cgetg(nD,t_VEC); // Format: [U, Branches above U=0, mults D]
 	n0 = 1;
@@ -2350,7 +2511,7 @@ RR_DivParse(GEN C, GEN D, GEN* D0, GEN* Doo)
 			b = itos(P);
 			if(b<=0 || b>=nS)
 				pari_err_DOMAIN("Riemann-Roch","singular branch index","",NULL,P);
-			ij = gel(BS,b); i=ij[1]; j=ij[2];
+			ij = gel(BS,b); i=ij[1]; j=ij[2]; /* TODO re-use other code to simplify */
 			if(i==nBC)
       { /* Branch above x=oo */
         gel(*Doo,2)[j] = m;
@@ -2383,6 +2544,7 @@ RR_DivParse(GEN C, GEN D, GEN* D0, GEN* Doo)
 			continue;
 		}
 		/* Now P is an actual point */
+		printf("Pt\n");
 		if(!PtIsOnCrv(f,P))
 			pari_err(e_MISC,"The point %Ps is not on this curve");
 		if(PtIsSing(f,P))
@@ -2390,13 +2552,13 @@ RR_DivParse(GEN C, GEN D, GEN* D0, GEN* Doo)
 		U = PtUx(f,P,x,a);
 		if(gequal0(U))
 		{ // Find P in Boo
-			j = FindBranchOfOrigin(gel(*Doo,1),P,q,a);
+			j = FindBranchOfOrigin(gel(*Doo,1),P,K,a);
 			gel(*Doo,2)[j] = m;
 		}
 		else
 		{
 			u = RR_D0_FindU(*D0,&n0,U,NULL,C);
-			j = FindBranchOfOrigin(gmael(*D0,u,2),P,q,a);
+			j = FindBranchOfOrigin(gmael(*D0,u,2),P,K,a);
 			gmael(*D0,u,3)[j] = m;
 		}
 	}
@@ -2441,7 +2603,7 @@ CrvRR(GEN C, GEN D)
 	ulong i,j,m,m0;
 	long v,g,g2,d,prec;
 	long x,y,t,a;
-	CrvGetVars(C,&x,&y,&t,&a);
+	CrvGetVarsxyta(C,&x,&y,&t,&a);
 	D0=Doo=NULL;
 	RR_DivParse(C,D,&D0,&Doo);
 	if(DEBUGLEVEL) printf("Riemann-Roch: D parsed\n");
@@ -2452,7 +2614,7 @@ CrvRR(GEN C, GEN D)
 		for(i=1;i<n0;i++) printdiv1(gmael(D0,i,2),gmael(D0,i,3));
 		printdiv1(gel(Doo,1),gel(Doo,2));
 	}
-	OC = gel(C,6);
+	OC = CrvGetO(C);
 	OCden = gel(OC,2);
 	OC = gel(OC,1);
 	dy = lg(OC)-1;
@@ -2564,10 +2726,9 @@ static GEN
 FnNormalise(GEN C, GEN f)
 {
   pari_sp av = avma;
-  GEN vC,f1,eqn,T;
+  GEN f1,eqn,T;
   long x,y,t;
-  vC = gel(C,3);
-  x = vC[1]; y = vC[2]; t = vC[3];
+  CrvGetVarsxyt(C,&x,&y,&t);
   T = pol_x(t);
   f1 = gsubst(f,x,T);
   if(gvar(f1)!=y)
@@ -2575,7 +2736,7 @@ FnNormalise(GEN C, GEN f)
     set_avma(av);
     return f;
   }
-  eqn = gsubst(gel(C,1),x,T);
+  eqn = gsubst(CrvGetEqn(C),x,T);
   f1 = gmodulo(f1,eqn);
   f1 = gsubst(gel(f1,2),t,pol_x(x));
   return gerepileupto(av,f1);
@@ -2585,12 +2746,11 @@ static GEN
 FnOnOC(GEN C, GEN f)
 { /* Assumes f = N(x,y)/D(x) normalised */
   pari_sp av = avma;
-  GEN vC,OCM,fden,F;
+  GEN OCM,fden,F;
   long x,y;
   ulong d,i;
-  vC = gel(C,3);
-  x = vC[1]; y = vC[2];
-  d = poldegree(gel(C,1),y);
+	CrvGetVarsxy(C,&x,&y);
+  d = poldegree(CrvGetEqn(C),y);
   OCM = gmael(C,6,3);
   if(typ(f)==t_RFRAC && gvar(f)==x)
   {
@@ -2642,7 +2802,8 @@ long
 BranchVal1(GEN C, GEN f, GEN B)
 {
 	pari_sp av = avma;
-	GEN n,d,vars;
+	GEN n,d;
+	long x,y,t;
 	f = FnNormalise(C,f);
 	if(typ(f)==t_RFRAC)
 	{
@@ -2652,8 +2813,8 @@ BranchVal1(GEN C, GEN f, GEN B)
 	{
 		n = f; d = NULL;
 	}
-	vars = gel(C,3);
-	return gc_long(av,BranchVal(n,d,B,vars[1],vars[2],vars[3]));
+	CrvGetVarsxyt(C,&x,&y,&t);
+	return gc_long(av,BranchVal(n,d,B,x,y,t));
 }
 
 GEN
@@ -2664,9 +2825,9 @@ FnDiv(GEN C, GEN f, long print)
 	ulong dy,nfa,nD,nBU,i,j;
 	long v;
 	long x,y,t,a;
-	eqnC = gel(C,1);
-	K = gel(C,2);
-	CrvGetVars(C,&x,&y,&t,&a);
+	eqnC = CrvGetEqn(C);
+	K = CrvGetK(C);
+	CrvGetVarsxyta(C,&x,&y,&t,&a);
 	dy = poldegree(eqnC,y);
 	if(DEBUGLEVEL>3) printf("FnDiv: Expressing f on OC\n");
 	f = FnNormalise(C,f);
@@ -2733,7 +2894,7 @@ FnDiv(GEN C, GEN f, long print)
 		gcoeff(D,i,2) = gel(Dv,j);
 	}
 	if(print)
-		DivPrint(D,a,print);
+		DivPrint(C,D,print);
 	return gerepilecopy(av,D);
 }
 
@@ -2744,10 +2905,10 @@ dxDiv(GEN C, long print)
 	GEN f,K,D,fa,B,P;
 	ulong dy,nfa,nB,n,i,j;
 	long y,e;
-	f = gel(C,1);
-	y = gel(C,3)[2];
+	f = CrvGetEqn(C);
+	y = CrvGetVary(C);
 	dy = poldegree(f,y);
-	K = gel(C,2);
+	K = CrvGetK(C);
   if(gequal0(K))
     D = ZXY_disc(f,2);
   else
@@ -2777,28 +2938,22 @@ dxDiv(GEN C, long print)
 	for(j=1;j<=2;j++)
 		setlg(gel(D,j),n);
 	if(print)
-		DivPrint(D,gel(C,3)[4],print);
+		DivPrint(C,D,print);
 	return gerepilecopy(av,D);
 }
 
 static ulong
-famatD_insert(GEN D, GEN P, GEN v, ulong n, GEN q, long a)
+famatD_insert(GEN D, GEN P, GEN v, ulong n, GEN K, long a)
 {
 	ulong i;
-	pari_printf("Inserting %Ps\n",P);
-	printf("n=%lu\n",n);
 	for(i=1;i<n;i++)
 	{
-		printf("%lu: ",i);
-		printf(" %d  ",PtEq(gcoeff(D,i,1),P,q,a));
-		if(PtEq(gcoeff(D,i,1),P,q,a))
+		if(PtEq(gcoeff(D,i,1),P,K,a))
 		{
-			printf("Found %lu\n",i);
 			gcoeff(D,i,2) = gadd(gcoeff(D,i,2),v);
 			return n;
 		}
 	}
-	printf("--> %lu\n",n);
 	gcoeff(D,n,1) = P;
 	gcoeff(D,n,2) = v;
 	return n+1;
@@ -2826,61 +2981,76 @@ famatD_remove0(GEN D, ulong n)
 GEN famatD_add(GEN C, GEN D1, GEN D2)
 {
 	pari_sp av = avma;
-	GEN D,q;
+	GEN D,K;
 	ulong n1,n2,n,i;
 	long a;
-	a = gel(C,3)[4];
+	a = CrvGetVara(C);
 	n1 = lg(gel(D1,1));
 	n2 = lg(gel(D2,1));
-	printf("n1=%lu n2=%lu\n",n1,n2);
-	q = CrvGetq(C);
+	K = CrvGetK(C);
 	D = cgetg(3,t_MAT);
 	for(i=1;i<=2;i++)
 		gel(D,i) = cgetg(n1+n2,t_COL);
 	n = 1;
 	for(i=1;i<n1;i++)
-		n = famatD_insert(D,gcoeff(D1,i,1),gcoeff(D1,i,2),n,q,a);
+		n = famatD_insert(D,gcoeff(D1,i,1),gcoeff(D1,i,2),n,K,a);
 	for(i=1;i<n2;i++)
-		n = famatD_insert(D,gcoeff(D2,i,1),gcoeff(D2,i,2),n,q,a);
-	printf("Rem0..");
+		n = famatD_insert(D,gcoeff(D2,i,1),gcoeff(D2,i,2),n,K,a);
 	famatD_remove0(D,n);
-	printf("Done\n");
 	return gerepilecopy(av,D);
+}
+
+GEN famatD_sub(GEN C, GEN D1, GEN D2)
+{
+  pari_sp av = avma;
+  GEN D,K;
+  ulong n1,n2,n,i;
+  long a;
+  a = CrvGetVara(C);
+  n1 = lg(gel(D1,1));
+  n2 = lg(gel(D2,1));
+  K = CrvGetK(C);
+  D = cgetg(3,t_MAT);
+  for(i=1;i<=2;i++)
+    gel(D,i) = cgetg(n1+n2,t_COL);
+  n = 1;
+  for(i=1;i<n1;i++)
+    n = famatD_insert(D,gcoeff(D1,i,1),gcoeff(D1,i,2),n,K,a);
+  for(i=1;i<n2;i++)
+    n = famatD_insert(D,gcoeff(D2,i,1),gneg(gcoeff(D2,i,2)),n,K,a);
+  famatD_remove0(D,n);
+  return gerepilecopy(av,D);
 }
 
 GEN DiffDiv(GEN C, GEN w, long print, GEN dxdiv)
 {
 	pari_sp av = avma;
 	GEN D;
-	printf("a\n");
 	D = FnDiv(C,w,0);
-	printf("b\n");
 	if(dxdiv==NULL)
 	{
-		printf("Computing (dx)\n");
+		if(DEBUGLEVEL) printf("DiffDiv: Computing (dx)\n");
 		dxdiv = dxDiv(C,0);
 	}
-	printf("Adding\n");
 	D = famatD_add(C,D,dxdiv);
-	printf("Added\n");
 	if(print)
-		DivPrint(D,gel(C,3)[4],print);
+		DivPrint(C,D,print);
 	return gerepileupto(av,D);
 }
 
 /* Special forms */
 
-/*static */GEN
+GEN
 Pt2Branch(GEN C, GEN P)
 {
 	/* Not mem-clean */
-	GEN v,BS,ij,F,U,B;
+	GEN BS,ij,F,U,B;
 	ulong b;
 	long x,a;
 	if(typ(P)==t_INT)
 	{ /* Singular branch index */
 		b = itos(P);
-		BS = gel(C,5);
+		BS = CrvGetSingBranches(C);
     if(b<=0 || b>=lg(BS))
       pari_err_DOMAIN("","singular branch index","",NULL,P);
 		ij = gel(BS,b);
@@ -2888,15 +3058,15 @@ Pt2Branch(GEN C, GEN P)
 	}
 	if(typ(gel(P,1))==t_VEC)
 		return P; /* Already a branch */
-	F = gel(C,1);
+	F = CrvGetEqn(C);
 	if(!PtIsOnCrv(F,P))
 		pari_err(e_MISC,"This point is not on this curve");
 	if(PtIsSing(F,P))
 		pari_err(e_MISC,"This point is singular; please specify a singular branch index instead");
-	v = gel(C,3); x = v[1]; a = v[4];
+	CrvGetVarsxa(C,&x,&a);
 	U = PtUx(F,P,x,a);
 	B = CrvGetBranchesAbove(C,U);
-	b = FindBranchOfOrigin(B,P,CrvGetq(C),a);
+	b = FindBranchOfOrigin(B,P,CrvGetK(C),a);
 	return gel(B,b);
 }
 
@@ -2944,9 +3114,9 @@ GEN
 CrvCan(GEN C, GEN uvw)
 { /* Projection of canonical image onto proj plane [omega_u:omega_v:omega_w] */
 	pari_sp av = avma;
-	GEN vars,B,F,T,U,V,W,X,Y,L,E,res,M;
-	long dB,g,d,d2,u,v,w,i,j,k,m,e;
-	vars = gel(C,3);
+	GEN B,F,T,U,V,W,X,Y,L,E,res,M;
+	long x,y,t,a,dB,g,d,d2,u,v,w,i,j,k,m,e;
+	CrvGetVarsxyta(C,&x,&y,&t,&a);
 	B = gmael4(C,4,1,2,1);
 	dB = BranchGetDeg(B);
 	W = gmael(C,7,1);
@@ -2969,13 +3139,13 @@ CrvCan(GEN C, GEN uvw)
 	{
 		u=3; v=2; w=1;
 	}
-	T = pol_x(vars[3]);
-	F = gsubst(gel(C,1),vars[1],T);
-	U = gpowers(gmodulo(gsubst(gel(W,u),vars[1],T),F),d);
-	V = gpowers(gmodulo(gsubst(gel(W,v),vars[1],T),F),d);
-	W = gpowers(gmodulo(gsubst(gel(W,w),vars[1],T),F),d);
-	X = pol_x_powers(d+1,vars[1]);
-	Y = pol_x_powers(d+1,vars[2]);
+	T = pol_x(t);
+	F = gsubst(CrvGetEqn(C),x,T);
+	U = gpowers(gmodulo(gsubst(gel(W,u),x,T),F),d);
+	V = gpowers(gmodulo(gsubst(gel(W,v),x,T),F),d);
+	W = gpowers(gmodulo(gsubst(gel(W,w),x,T),F),d);
+	X = pol_x_powers(d+1,x);
+	Y = pol_x_powers(d+1,y);
 	L = cgetg(d2+1,t_VEC);
 	E = cgetg(d2+1,t_VEC);
 	for(k=1,i=0;i<=d;i++)
@@ -2986,11 +3156,11 @@ CrvCan(GEN C, GEN uvw)
 			gel(L,k++) = gmul(gmul(gel(U,i+1),gel(V,j+1)),gel(W,d-i-j+1));
 		}
 	}
-	X = pol_x(vars[1]);
-	L = gsubst(lift0(L,vars[2]),vars[3],X);
+	X = pol_x(x);
+	L = gsubst(lift0(L,y),t,X);
 	for(m=0,e=(2*d*d+3*dB)/(2*dB);m<=d*d;e+=(d*d-m)/dB+1)
 	{
-		M = FnsBranchMat(B,L,NULL,e,NULL,vars[1],vars[2],vars[3],vars[4]);
+		M = FnsBranchMat(B,L,NULL,e,NULL,x,y,t,a);
 		m = lg(gel(M,1))-1;
 		if(m>d*d)
 			break;
@@ -3009,12 +3179,12 @@ GEN
 CrvEll(GEN C, GEN P)
 {
 	pari_sp av = avma;
-	GEN v,B,D,L,M,K,X,Y,XY,E,U,ID;
-	long prec;
+	GEN B,D,L,M,K,X,Y,XY,E,U,ID;
+	long x,y,t,a,prec;
 	ulong i;
 	if(CrvGetg(C)!=1)
 		pari_err(e_MISC,"This curve does not have genus 1");
-	v = gel(C,3);
+	CrvGetVarsxyta(C,&x,&y,&t,&a);
 	/* TODO if(P==NULL) find P */
 	B = Pt2Branch(C,P);
 	if(BranchGetDeg(B)!=1)
@@ -3022,7 +3192,7 @@ CrvEll(GEN C, GEN P)
 	D = mkmat2(mkcol(P),mkcol(utoi(3))); /* 3*P */
 	L = CrvRR(C,D);
 	prec = -1;
-	M = FnsBranchMat(B,L,NULL,2,&prec,v[1],v[2],v[3],v[4]);
+	M = FnsBranchMat(B,L,NULL,2,&prec,x,y,t,a);
 	for(Y=NULL,i=1;i<=3;i++) /* Find fn Y of val -3 */
 	{
 		if(!gequal0(gcoeff(M,1,i)))
@@ -3044,7 +3214,7 @@ CrvEll(GEN C, GEN P)
 	for(i=2;i<=4;i++)
 		gel(L,i+2) = gmul(gel(L,i),X);
 	gel(L,7) = gsqr(Y);
-	K = Fns1Rel(L,B,v);
+	K = Fns1Rel(L,B,CrvGetVars(C));
 	K = gdiv(K,gel(K,7));
 	XY = gmul(mkvec2(X,Y),gneg(gel(K,6)));
 	E = cgetg(6,t_VEC); /* Long Wei coefs */
@@ -3054,7 +3224,7 @@ CrvEll(GEN C, GEN P)
 	gel(E,4) = gmul(gel(K,2),gel(K,6));
 	gel(E,5) = gmul(gneg(gel(K,1)),gsqr(gel(K,6)));
 	E = ellinit(E,NULL,0);
-	if(gequal0(gel(C,2)))
+	if(gequal0(CrvGetK(C)))
 	{ /* We are over the rationals -> minimise */
 		E = ellminimalmodel(E,&U);
 		XY = ellchangepoint(XY,U);
@@ -3084,7 +3254,7 @@ int CrvIsHyperell(GEN C)
 		for(j=1;j<=i;j++)
 			gel(W2,k++) = gmul(gel(W,i),gel(W,j));
 	}
-	K = FnsRels(C,W2,gmael4(C,4,1,2,1),gel(C,3));
+	K = FnsRels(C,W2,CrvGetAnyBranch(C),CrvGetVars(C));
 	return gc_int(av,g2-lg(K)==2*g-2?1:0);
 }
 
