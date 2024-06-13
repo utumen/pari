@@ -3149,7 +3149,7 @@ CrvPtCount_Fp(GEN f, GEN f0, ulong p, ulong dmin, ulong dmax, GEN BadU, GEN DB)
     }
     else
     {
-      gel(args,3) = T = flinit(p,d);
+      gel(args,3) = T = init_Flxq(p,d,0);
       g = gener_Flxq(T,p,NULL);
       gel(args,6) = s = Flxq_powu(g,p-1,T,p);
       pd = upowuu(p,d);
@@ -3269,7 +3269,7 @@ CrvPtCount_Fq(GEN f, GEN f0, ulong p, GEN K, ulong dmin, ulong dmax, GEN BadU, G
         N[d-dmin+1] += f0[i];
     }
 		/* Prepare Fq^d */
-    gel(args,3) = T = flinit(p,d*dK);
+    gel(args,3) = T = init_Flxq(p,d*dK,0);
     g = gener_Flxq(T,p,NULL);
     gel(args,7) = Flxq_powu(g,q-1,T,p);
     qd = upowuu(q,d);
@@ -3280,7 +3280,6 @@ CrvPtCount_Fq(GEN f, GEN f0, ulong p, GEN K, ulong dmin, ulong dmax, GEN BadU, G
     gel(args,1) = fd = FFT_to_FlxqT_i(gcopy(f)); /* Lift f -> f(a)(x)(y) */
     for(i=2;i<lgf;i++)
       gel(fd,i) = FlxY_Flxq_evalx(gel(fd,i),ad,T,p); /* eval ad->a */
-		gel(args,1) = fd;
     if(BadU)
 		{
 			BadUd = FFT_to_FlxqT_i(gcopy(BadU));
