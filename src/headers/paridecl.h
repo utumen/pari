@@ -6746,3 +6746,4 @@ GEN RgXY_RgX_div(GEN N, GEN D, ulong dy);
 GEN ZX_inivals_interpol(GEN Y, long var);
 GEN ZXY_disc_1(GEN A, GEN F, ulong var);
 GEN ZXY_disc(GEN F, ulong var);
+GEN FlxqX_eval(GEN x, GEN y, GEN T, ulong p);
