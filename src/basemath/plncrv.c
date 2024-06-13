@@ -3050,33 +3050,8 @@ ZetaFromPointCount(GEN N, ulong q)
   return gerepilecopy(av,L);
 }
 
-GEN
-FlxqX_eval(GEN x, GEN y, GEN T, ulong p)
-{
-  pari_sp av;
-  GEN p1, r;
-  long j, i=lg(x)-1;
-  if (i<=2)
-    return (i==2)? gcopy(gel(x,2)): mkvecsmall(0);
-  av=avma; p1=gel(x,i);
-  /* specific attention to sparse polynomials (see poleval)*/
-  /*You've guessed it! It's a copy-paste(tm)*/
-  for (i--; i>=2; i=j-1)
-  {
-    for (j=i; lg(gel(x,j))==1; j--)
-      if (j==2)
-      {
-        if (i!=j) y = Flxq_powu(y, i-j+1, T, p);
-        return gerepileupto(av, Flxq_mul(p1,y, T, p));
-      }
-    r = (i==j)? y: Flxq_powu(y, i-j+1, T, p);
-    p1 = Flx_add(Flxq_mul(p1,r,T,p), gel(x,j), p);
-  }
-  return gerepileupto(av, p1);
-}
-
 ulong
-CrvPtCount_worker(GEN f, GEN BadU, GEN T, ulong p, ulong q, GEN u1, GEN s, ulong r, ulong l)
+CrvPtCount_Fp_worker(GEN f, GEN BadU, GEN T, ulong p, GEN u1, GEN s, ulong r, ulong l)
 { /* q-1 = (p-1)*r
      Fq* = Z/(q-1) ->> Z/(p-1), work in fibre u1*<s>, s=g^(p-1), u1 = g^l */
   pari_sp av = avma, av1;
@@ -3113,8 +3088,96 @@ CrvPtCount_worker(GEN f, GEN BadU, GEN T, ulong p, ulong q, GEN u1, GEN s, ulong
   return gc_ulong(av,n);
 }
 
+static GEN
+CrvPtCount_Fp(GEN f, GEN f0, ulong p, ulong dmin, ulong dmax, GEN BadU, GEN DB)
+{
+  pari_sp av;
+  GEN N,T,g,s;
+  ulong nf0,nDB,d,i,r,pd,db;
+  GEN worker,done,args;
+  long workid,pending;
+  struct pari_mt pt;
+
+  N = cgetg(dmax-dmin+2,t_VECSMALL);
+  av = avma;
+
+  if(BadU==NULL || !gequal0(gel(BadU,2))) /* BadU(x=0) != 0 */
+  { /* BadU(x=0) != 0 -> treat x=0 separately */
+    f0 = gel(Flx_degfact(RgX_to_Flx(f0,p),p),1);
+    nf0 = lg(f0);
+  }
+  else
+  {
+    f0 = NULL;
+    nf0 = 0;
+  }
+
+  nDB = lg(DB);
+  worker = strtofunction("_CrvPtCount_Fp_worker");
+  args = cgetg(9,t_VEC);
+  gel(args,1) = f = ZXX_to_FlxX(liftint(f),p,0);
+  if(BadU)
+    gel(args,2) = BadU = ZX_to_Flx(liftint(BadU),p);
+  else
+    gel(args,2) = gen_0;
+  gel(args,4) = utoi(p);
+
+  for(d=dmin;d<=dmax;d++)
+  {
+    N[d-dmin+1] = 0;
+    /* Include branches */
+    for(i=1;i<nDB;i++)
+    {
+      db = DB[i];
+      if(d%db==0)
+        N[d-dmin+1] += db;
+    }
+    /* Include x=0 */
+    for(i=1;i<nf0;i++)
+    {
+      if(d%f0[i]==0)
+        N[d-dmin+1] += f0[i];
+    }
+    if(d==1)
+    {
+      for(i=1;i<p;i++)
+      {
+        if(Flx_eval(BadU,i,p)==0)
+          continue;
+        N[1] += Flx_nbroots(FlxY_evalx(f,i,p),p);
+      }
+    }
+    else
+    {
+      gel(args,3) = T = flinit(p,d);
+      g = gener_Flxq(T,p,NULL);
+      gel(args,6) = s = Flxq_powu(g,p-1,T,p);
+      pd = upowuu(p,d);
+      r = (pd-1)/(p-1);
+      gel(args,7) = utoi(r);
+      mt_queue_start_lim(&pt,worker,p-1);
+      for(i=0;i<p-1||pending;i++)
+      {
+        if(i<p-1)
+        {
+          gel(args,5) = Flxq_powu(g,i,T,p);
+          gel(args,8) = utoi(i);
+          mt_queue_submit(&pt,i,args);
+        }
+        else
+          mt_queue_submit(&pt,i,NULL);
+        done = mt_queue_get(&pt,&workid,&pending);
+        if(done) N[d-dmin+1] += itou(done);
+      }
+      mt_queue_end(&pt);
+    }
+  }
+  set_avma(av);
+  return N;
+}
+
 ulong
-CrvPtCount_worker2(GEN f, GEN BadU, GEN T, ulong p, ulong q, GEN u1, GEN s, ulong r, ulong l)
+CrvPtCount_Fq_worker(GEN f, GEN BadU, GEN T, ulong p, ulong q, GEN u1, GEN s, ulong r, ulong l)
 {
   pari_sp av = avma, av1;
   GEN u,fu,done;
@@ -3149,88 +3212,19 @@ CrvPtCount_worker2(GEN f, GEN BadU, GEN T, ulong p, ulong q, GEN u1, GEN s, ulon
       if(i1==0) i1=r;
     }
   }
-  //pari_printf("Done: %Ps\n",done);
   return gc_ulong(av,n);
-}
-
-static GEN
-CrvPtCount_Fp(GEN f, GEN f0, ulong p, ulong dmin, ulong dmax, GEN BadU, GEN DB)
-{
-	pari_sp av;
-	GEN N,T,g,s,gi;
-	ulong nf0,nDB,d,i,r,pd,db;
-	N = cgetg(dmax-dmin+2,t_VECSMALL);
-	av = avma;
-
-	if(BadU==NULL || !gequal0(gel(BadU,2))) /* BadU(x=0) != 0 */
-  { /* BadU(x=0) != 0 -> treat x=0 separately */
-    f0 = gel(Flx_degfact(RgX_to_Flx(f0,p),p),1);
-    nf0 = lg(f0);
-	}
-	else
-	{
-		f0 = NULL;
-		nf0 = 0;
-	}
-
-	nDB = lg(DB);
-	f = ZXX_to_FlxX(liftint(f),p,0);
-	BadU = ZX_to_Flx(liftint(BadU),p);
-
-	for(d=dmin;d<=dmax;d++)
-  {
-    N[d-dmin+1] = 0;
-    /* Include branches */
-    for(i=1;i<nDB;i++)
-    {
-      db = DB[i];
-      if(d%db==0)
-        N[d-dmin+1] += db;
-    }
-    /* Include x=0 */
-    for(i=1;i<nf0;i++)
-    {
-      if(d%f0[i]==0)
-        N[d-dmin+1] += f0[i];
-    }
-		if(d==1)
-		{
-			for(i=1;i<p;i++)
-			{
-				if(Flx_eval(BadU,i,p)==0)
-      		continue;
-    		N[1] += Flx_nbroots(FlxY_evalx(f,i,p),p);
-			}
-		}
-		else
-		{
-    	T = flinit(p,d); // TODO special d=1
-    	g = gener_Flxq(T,p,NULL);
-    	s = Flxq_powu(g,p-1,T,p);
-    	pd = upowuu(p,d);
-    	r = (pd-1)/(p-1);
-			if(BadU==NULL) BadU = gen_0;
-    	/* TODO parallel */
-    	//gi = Rg_to_Flxq(gen_1,T,p);
-    	for(i=0;i<p-1;i++)
-    	{
-      	gi = Flxq_powu(g,i,T,p);
-      	N[d-dmin+1] += CrvPtCount_worker(f,BadU,T,p,p,gi,s,r,i); // TODO
-      	pari_printf("gi=%Ps -> %lu\n",gi,N[d-dmin+1]);
-      	gi = Flxq_mul(gi,g,T,p);
-			}
-    }
-  }
-	set_avma(av);
-	return N;
 }
 
 static GEN
 CrvPtCount_Fq(GEN f, GEN f0, ulong p, GEN K, ulong dmin, ulong dmax, GEN BadU, GEN DB)
 {
 	pari_sp av;
-  GEN N,T,TK,g,s,gi,ad,fd,BadUd;
+  GEN N,T,TK,g,ad,fd,BadUd;
   ulong nf0,nDB,d,i,r,q,dK,qd,db,lgf;
+	GEN worker,done,args;
+  long workid,pending;
+  struct pari_mt pt;
+
   N = cgetg(dmax-dmin+2,t_VECSMALL);
   av = avma;
 
@@ -3253,6 +3247,10 @@ CrvPtCount_Fq(GEN f, GEN f0, ulong p, GEN K, ulong dmin, ulong dmax, GEN BadU, G
 
   nDB = lg(DB);
 	lgf = lg(f);
+	worker = strtofunction("_CrvPtCount_Fq_worker");
+  args = cgetg(10,t_VEC);
+  gel(args,4) = utoi(p);
+  gel(args,5) = FF_q(K);
 
   for(d=dmin;d<=dmax;d++)
   {
@@ -3270,30 +3268,46 @@ CrvPtCount_Fq(GEN f, GEN f0, ulong p, GEN K, ulong dmin, ulong dmax, GEN BadU, G
       if(d%f0[i]==0)
         N[d-dmin+1] += f0[i];
     }
-    T = flinit(p,d*dK);
+		/* Prepare Fq^d */
+    gel(args,3) = T = flinit(p,d*dK);
     g = gener_Flxq(T,p,NULL);
-    s = Flxq_powu(g,q-1,T,p);
+    gel(args,7) = Flxq_powu(g,q-1,T,p);
     qd = upowuu(q,d);
     r = (qd-1)/(q-1);
+		gel(args,8) = utoi(r);
     /* Embed f, BadU into Fq^d */
     ad = gel(FlxqX_roots(TK,T,p),1);
-    fd = FFT_to_FlxqT_i(gcopy(f)); /* Lift f -> f(a)(x)(y) */
+    gel(args,1) = fd = FFT_to_FlxqT_i(gcopy(f)); /* Lift f -> f(a)(x)(y) */
     for(i=2;i<lgf;i++)
       gel(fd,i) = FlxY_Flxq_evalx(gel(fd,i),ad,T,p); /* eval ad->a */
+		gel(args,1) = fd;
     if(BadU)
 		{
 			BadUd = FFT_to_FlxqT_i(gcopy(BadU));
-    	BadUd = FlxY_Flxq_evalx(BadUd,ad,T,p);
+    	gel(args,2) = FlxY_Flxq_evalx(BadUd,ad,T,p);
 		}
-		else BadUd = gen_0;
+		else
+			BadUd = gel(args,2) = gen_0;
 
-    /* TODO parallel */
-    for(i=0;i<q-1;i++)
+    mt_queue_start_lim(&pt,worker,q-1);
+    for(i=0;i<q-1||pending;i++)
     {
-      gi = Flxq_powu(g,i,T,p);
-      N[d-dmin+1] += CrvPtCount_worker2(fd,BadUd,T,p,q,gi,s,r,i); // TODO
-      gi = Flxq_mul(gi,g,T,p);
-    }
+      if(i<q-1)
+      {
+        gel(args,6) = Flxq_powu(g,i,T,p);
+        gel(args,9) = utoi(i);
+        mt_queue_submit(&pt,i,args);
+      }
+      else
+        mt_queue_submit(&pt,i,NULL);
+      done = mt_queue_get(&pt,&workid,&pending);
+      if(done) N[d-dmin+1] += itou(done);
+		}
+    mt_queue_end(&pt);
+    /*for(i=0;i<q-1;i++)
+    {
+      N[d-dmin+1] += CrvPtCount_Fq_worker(fd,BadUd,T,p,q,Flxq_powu(g,i,T,p),s,r,i); // TODO
+    }*/
   }
   set_avma(av);
   return N;
@@ -3304,11 +3318,11 @@ CrvPtCount(GEN C, GEN deg)
 {
   pari_sp av = avma;
   GEN f,Kdata,K,B,Bi,Ui,BadU,DB,f0;
-  long x,y,a;
+  long y;
   ulong p,dy,nB,g,dmin,dmax,nBi,nDB,i,j;
   f = CrvGetEqn(C);
 	f0 = gel(f,2); /* f(x=0,y) */
-	CrvGetVarsxya(C,&x,&y,&a);
+	y = CrvGetVary(C);
   dy = poldegree(f,y);
   f = RgXY_swap(f,dy,y);
   Kdata = CrvGetK(C);
