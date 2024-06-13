@@ -32,6 +32,8 @@ install("BranchVal1","lGGG");
 install("FnDiv","GGD1,L,");
 install("dxDiv","GD1,L,");
 install("DiffDiv","GGD1,L,DG");
+install("CrvPtCount","GDG");
+install("CrvZeta","GD0,L,");
 install("CrvCan","GDG");
 install("CrvEll","GG");
 install("CrvIsHyperell","iG");
@@ -42,6 +44,9 @@ Boo=BranchesAbove(F1,oo,[0,0],vt,va);
 C=CrvInit(F1,[0,0],vt,va);
 D=[[-1,1],-2;2,7;1,-2;[-1,0],-1];
 E=CrvInit(y^6-x^4*(x-1)^3,[0,0],vt,vb);
+A=ffgen(9,'a);
+C1=CrvInit(Mod(F1,7),[7,0],vt,va);
+C2=CrvInit(y^2-x^3+x^2+A,[3,A],vt,vb);
 
 
 

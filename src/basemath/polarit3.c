@@ -3106,7 +3106,7 @@ flinit_check(ulong p, long n, long l)
   return ugcd((n-1)/Fl_order(q, n-1, n), l) == 1;
 }
 
-static GEN
+GEN
 flinit(ulong p, long l)
 {
   ulong n = 1+l;
