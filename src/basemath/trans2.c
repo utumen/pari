@@ -2247,8 +2247,23 @@ Qp_psi(GEN x)
   long e = valp(x) + precp(x);
   if (valp(x) < 0) pari_err_DOMAIN("psi","v_p(x)", "<", gen_0, x);
   x = cvtop(x, p, precp(x) + 1);
-  z = Qp_zetahurwitz(cvtop(gen_1, p, e + sdivsi(e,p1)), x);
+  z = Qp_zetahurwitz(cvtop(gen_1, p, e + sdivsi(e,p1)), x, 0);
   return gerepileupto(av, gsub(mkfrac(p1,p), z));
+}
+
+GEN
+Qp_psik(GEN x, long k)
+{
+  pari_sp av = avma;
+  GEN p = gel(x,2), p1 = subis(p,1), z;
+  long e = valp(x) + precp(x);
+  if (valp(x) < 0) pari_err_DOMAIN("psik","v_p(x)", "<", gen_0, x);
+  if (k < 0) pari_err_DOMAIN("psik","k", "<", gen_0, stoi(k));
+  x = cvtop(x, p, precp(x) + 1);
+  z = gmul(mpfact(k), Qp_zetahurwitz(cvtop(stoi(k + 1), p, e + sdivsi(e,p1)), x, -k));
+  if (!odd(k)) z = gneg(z);
+  if (!k) z = gadd(mkfrac(p1,p), z);
+  return gerepileupto(av, z);
 }
 
 GEN
