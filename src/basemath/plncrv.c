@@ -217,6 +217,12 @@ IsAlgExt(GEN x, long a)
   return typ(x)==t_POLMOD && varn(gel(x,1))==a;
 }
 
+static int
+IsReallyAlgExt(GEN x, long a)
+{
+  return typ(x)==t_POLMOD && varn(gel(x,1))==a && poldegree(gel(x,2),a);
+}
+
 static GEN
 RelMinPoly(GEN X, long x, long a)
 {
@@ -2092,7 +2098,7 @@ long PtDeg(GEN P, GEN K, long a)
 	if(IsAlgExt(x,a))
   {
     Mx = minpoly(x,a);
-    if(IsAlgExt(y,a))
+    if(IsReallyAlgExt(y,a))
     {
       v = fetch_var_higher();
       //My = charpoly(y,v); TODO bug?
@@ -2313,7 +2319,7 @@ PtEq(GEN P, GEN Q, GEN K, long a)
 					/* P,Q both of the form [x:1:0] */
 					zP = gdiv(gel(P,1),gel(P,2));
 					zQ = gdiv(gel(Q,1),gel(Q,2));
-					if(IsAlgExt(zP,a))
+					if(IsReallyAlgExt(zP,a))
 					{
 						v = fetch_var_higher();
 						zP = minpoly(zP,v);
@@ -2354,7 +2360,7 @@ PtEq(GEN P, GEN Q, GEN K, long a)
 		MxP = minpoly(xP,a);
 		if(!gequal0(gsubst(MxP,a,xQ)))
 			return gc_int(av,0); /* xP and xQ are not K-conjugate */
-		if(IsAlgExt(yP,a))
+		if(IsReallyAlgExt(yP,a))
 		{
 			v = fetch_var_higher();
 			//My = charpoly(yP,v); TODO bug?
@@ -2380,7 +2386,7 @@ PtEq(GEN P, GEN Q, GEN K, long a)
 	{
 		if(!gequal(xP,xQ))
 			return gc_int(av,0);
-		if(IsAlgExt(yP,a))
+		if(IsReallyAlgExt(yP,a))
 		{
 			MyP = minpoly(yP,a);
 			return gc_int(av,gequal0(gsubst(MyP,a,yQ)));
