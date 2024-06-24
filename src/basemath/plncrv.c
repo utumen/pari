@@ -761,11 +761,11 @@ AlgExtend_Fp(GEN p, GEN A, long a, GEN F)
 		{
 			gel(res,i) = cgetg(4,t_VEC);
 			gmael(res,i,3) = gmodulo(gen_0,p);
-			fi = gel(fa,i);
+			fi = gmodulo(gel(fa,i),p);
 			if(degpol(fi)==1)
 			{
 				gmael(res,i,1) = gen_0;
-				gmael(res,i,2) = gmodulo(Fp_div(Fp_neg(gel(fi,2),p),gel(fi,3),p),p);
+				gmael(res,i,2) = gdiv(gneg(gel(fi,2)),gel(fi,3));
 			}
 			else
 			{
@@ -776,7 +776,7 @@ AlgExtend_Fp(GEN p, GEN A, long a, GEN F)
 	}
 	else
 	{ /* Over Fq = Fp(a), A(a)=0 */
-		x = varn(F);
+		x = gvar(F);
 		e = degpol(A);
 		A = liftint(A);
 		Ap = gmodulo(A,p);
@@ -793,7 +793,7 @@ AlgExtend_Fp(GEN p, GEN A, long a, GEN F)
 			if(d==1)
 			{
 				gmael(res,i,1) = Ap;
-				gmael(res,i,2) = gmodulo(Fq_div(FpX_neg(gel(fi,2),p),gel(fi,3),A,p),Ap);
+				gmael(res,i,2) = gdiv(gneg(gel(fi,2)),gmodulo(gel(fi,3),Ap));
 				gmael(res,i,3) = gmodulo(pol_x(a),Ap);
 			}
 			else
@@ -1465,6 +1465,11 @@ FnsBranchMat(GEN B, GEN F, GEN den, long e, long* pprec, long x, long y, long t,
 				fx = gmul(fx,denx);
 			if(typ(fx)!=t_SER)
 			{
+				if(gequal0(fx))
+      	{
+        	gel(Fx,i) = zeroser(t,pprec?*pprec:e);
+        	continue;
+      	}
 				if(pprec)
 				{
 					prec = *pprec - gval(fx,t);
@@ -1506,6 +1511,11 @@ FnsBranchMat(GEN B, GEN F, GEN den, long e, long* pprec, long x, long y, long t,
     }
   }
   return gerepilecopy(av,M);
+}
+
+GEN DBGFnsBranchMat(GEN B, GEN F, GEN den, long e, long x, long y, long t, long a)
+{
+	return FnsBranchMat(B,F,den,e,&e,x,y,t,a);
 }
 
 GEN
@@ -1618,6 +1628,13 @@ CrvIntClosure(GEN f, GEN B, long x, long y, long t, long a)
     if(done) gel(OCloc,workid) = done;
   }
   mt_queue_end(&pt);
+	/*for(k=1;k<nB;k++)
+	{
+		printf("k=%lu\n",k);
+		pari_printf("3 %Ps\n",gmael(B,k,1));
+		//pari_printf("4 %Ps\n",gmael(B,k,2));
+		gel(OCloc,k) = CrvIntClosure1(y1,dy,gmael(B,k,1),gmael(B,k,2),x,y,t,a);
+	}*/
 	if(DEBUGLEVEL>1) printf("CrvIntegralClosure: Got local integral closures\n");
 	/* Drop trivial local OC */
 	drop = 0;
