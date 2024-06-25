@@ -2153,7 +2153,7 @@ PointPrint(GEN P, long a)
 }
 
 void
-BranchPrint(GEN B, long a, long e)
+BranchPrint(GEN B, GEN x, GEN y, long a, long e)
 {
   pari_sp av = avma;
   GEN Bx,P,A;
@@ -2161,20 +2161,22 @@ BranchPrint(GEN B, long a, long e)
   P = liftall(BranchGetOrg(B));
   A = liftall(BranchGetDefpol(B));
   if(degree(A)>1)
-    pari_printf("Branch over %Ps given by x = %Ps, y = %Ps, where %Ps = 0\n",P,gel(Bx,1),gel(Bx,2),A);
+    pari_printf("Branch over %Ps given by %Ps = %Ps, %Ps = %Ps, where %Ps = 0\n",P,x,gel(Bx,1),y,gel(Bx,2),A);
   else
-    pari_printf("Branch over %Ps given by x = %Ps, y = %Ps\n",P,gel(Bx,1),gel(Bx,2));
+    pari_printf("Branch over %Ps given by %Ps = %Ps, %Ps = %Ps\n",P,x,gel(Bx,1),y,gel(Bx,2));
   set_avma(av);
 }
 
 void
 DivPrint(GEN C, GEN D, long e)
 {
-  GEN K,P;
+	pari_sp av = avma;
+  GEN K,P,x,y;
   ulong n,i;
-	long a,d,d1;
+	long vx,vy,a,d,d1;
 	K = CrvGetK(C);
-	a = CrvGetVara(C);
+	CrvGetVarsxya(C,&vx,&vy,&a);
+	x = pol_x(vx); y = pol_x(vy);
   n = lg(gel(D,1));
 	for(d=0,i=1;i<n;i++)
 	{
@@ -2193,24 +2195,26 @@ DivPrint(GEN C, GEN D, long e)
       continue;
     }
     if(typ(gel(P,1))==t_VEC)
-      BranchPrint(P,a,e);
+      BranchPrint(P,x,y,a,e);
     else
       PointPrint(P,a);
   }
+	set_avma(av);
 }
 
 void
 CrvPrint(GEN C, long e)
 {
   pari_sp av = avma;
-  GEN f,K,p,Kdata,S,B,ij,nf;
+  GEN f,K,p,Kdata,S,B,ij,nf,x,y;
   ulong nS,g,i;
-  long a;
+  long vx,vy,a;
   f = CrvGetEqn(C);
   K = CrvGetK(C);
   p = gel(K,1);
   Kdata = gel(K,2);
-  a = CrvGetVara(C);
+  CrvGetVarsxya(C,&vx,&vy,&a);
+	x = pol_x(vx); y = pol_x(vy);
   g = CrvGetg(C);
   S = CrvGetSingBranches(C);
   B = CrvGetKnownBranches(C);
@@ -2243,7 +2247,7 @@ CrvPrint(GEN C, long e)
     {
       printf("%lu: ",i);
       ij = gel(S,i);
-      BranchPrint(gmael3(B,ij[1],2,ij[2]),a,e);
+      BranchPrint(gmael3(B,ij[1],2,ij[2]),x,y,a,e);
     }
   }
   else
