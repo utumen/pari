@@ -2608,6 +2608,8 @@ CrvRR(GEN C, GEN D)
 	long x,y,t,a;
 	CrvGetVarsxyta(C,&x,&y,&t,&a);
 	D0=Doo=NULL;
+	if(typ(D)==t_VEC)
+		D = gtomat(D);
 	RR_DivParse(C,D,&D0,&Doo);
 	if(DEBUGLEVEL) printf("Riemann-Roch: D parsed\n");
 	n0 = lg(D0);
