@@ -1190,12 +1190,12 @@ BranchExpand(GEN B, ulong e)
   P = gel(B,1); Q = gel(B,2); f = gel(B,3);
   v = variables_vecsmall(f);
   y = v[1];
-  if(lg(v)==1)
+  if(lg(v)==2)
   {
     set_avma(av);
     PQ = cgetg(3,t_VEC);
-    gel(PQ,1) = gsubst(P,y,0);
-    gel(PQ,2) = gsubst(Q,y,0);
+    gel(PQ,1) = gsubst(P,y,gen_0);
+    gel(PQ,2) = gsubst(Q,y,gen_0);
     return PQ;
   }
   t = v[2];
@@ -2544,7 +2544,6 @@ RR_DivParse(GEN C, GEN D, GEN* D0, GEN* Doo)
 			continue;
 		}
 		/* Now P is an actual point */
-		printf("Pt\n");
 		if(!PtIsOnCrv(f,P))
 			pari_err(e_MISC,"The point %Ps is not on this curve");
 		if(PtIsSing(f,P))
