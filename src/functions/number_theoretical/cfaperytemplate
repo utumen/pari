@@ -1,0 +1,14 @@
+Function: cfaperytemplate
+Section: number_theoretical
+C-Name: cfaperytemplate
+Prototype: G
+Help: cfaperytemplate(abrttf): Given abrttf=[a,b,r,t,tf] as a vector of
+ polynomials in n and l, check whether it is indeed an Apery acceleration
+ array, and if yes return [VERT,DIAG], polynomials in x such that
+ subst(VERT,x,m) gives the m-th vertical walk, and subst(DIAG,x,m) the
+ m-th diagonal staircase.
+Doc: Given \kbd{abrttf=[a,b,r,t,tf]} as a vector of
+ polynomials in \kbd{n} and \kbd{l}, check whether it is indeed an Apery
+ acceleration array, and if yes return \kbd{[VERT,DIAG]}, polynomials in
+ \kbd{x} such that \kbd{subst(VERT,'x,m)} gives the \kbd{m}-th vertical walk,
+ and \kbd{subst(DIAG,'x,m)} the \kbd{m}-th diagonal staircase.

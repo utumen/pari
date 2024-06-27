@@ -3147,6 +3147,7 @@ GEN     cfclostovec(GEN ab, long lim);
 GEN     fracdep(GEN C, GEN r, long prec);
 GEN     cfapery(GEN ab, long fl, long prec);
 GEN     cfaperydual(GEN ab, long m, long prec);
+GEN     cfaperytemplate(GEN abrttf);
 GEN     eulermaclaurin(GEN F, long lim, long e);
 
 /* default.c */

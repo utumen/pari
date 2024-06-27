@@ -1181,14 +1181,14 @@ cftopol(GEN ab, long t, long lim1, long lim2)
         if (typ(tmp) != t_VEC || lg(tmp) == 1) pari_err_TYPE("cftopol", ab);
         gel(AB, i) = gel(tmp, lg(tmp) - 1);
       }
-      return gerepilecopy(ltop, gsubst(AB, gvar(AB), pol_x(t)));
+      return gerepilecopy(ltop, simplify(gsubst(AB, gvar(AB), pol_x(t))));
     }
     if ((la == 3 || la == 4) && typ(gel(ab, la - 2)) == t_VEC && typ(gel(ab, la - 1)) == t_VEC)
     { ab = cfvectoclos(ab); la = lg(ab); }
     AB = cgetg(la, t_VEC);
     for (i = 1; i < la; i++) gel(AB, i) = clostopol(gel(ab, i), lim1, lim2);
   }
-  return gerepileupto(ltop, gsubst(AB, 0, pol_x(t)));
+  return gerepileupto(ltop, simplify(gsubst(AB, 0, pol_x(t))));
 }
 
 GEN
@@ -1440,6 +1440,79 @@ cfb7(GEN ab, GEN TA, GEN TB, GEN a1, long prec)
 
 static GEN cfclostovecone(GEN a, long lim, long fln);
 
+static GEN
+tocf(GEN ab)
+{
+  return mkvec2(mkvec2(gen_0, gel(ab, 1)), mkvec2(gen_1, gel(ab, 2)));
+}
+
+static GEN
+iter(GEN ab, GEN rinit, GEN r0)
+{
+  GEN r = gadd(rinit, r0), a = gel(ab, 1), b = gel(ab, 2), R;
+  GEN N, Nm1, Np1, d, a1, b1;
+  long t = fetch_user_var("n");
+  N = pol_x(t); Np1 = gaddsg(1, N); Nm1 = gsubgs(N, 1);
+  R = gadd(gsubst(a, t, Np1), gsubst(r, t, Np1));
+  d = gsub(gmul(r, R), b);
+  a1 = gsub(R, gmul(gsubst(r, t, Nm1), gdiv(d, gsubst(d, t, Nm1))));
+  b1 = gmul(b, gdiv(gsubst(d, t, Np1), d));
+  return mkvec2(a1, b1);
+}
+
+static GEN
+res(GEN A, long t)
+{
+  return polresultant0(numer(A), denom(A), t, 0);
+}
+
+static GEN
+iter2(GEN ab, GEN rinit)
+{
+  GEN a1b1 = iter(ab, rinit, pol_x(fetch_user_var("r0")));
+  long t = fetch_user_var("n");
+  return nfrootsQ(ggcd(res(gel(a1b1, 1), t), res(gel(a1b1, 2), t)));
+}
+
+static GEN
+iter2z(GEN ab, GEN rinit)
+{
+  long tr0 = fetch_user_var("r0");
+  GEN a1b1 = iter(ab, rinit, pol_x(tr0));
+  long t = fetch_user_var("n"), i;
+  GEN fa = gel(factor(ggcd(res(gel(a1b1, 1), t), res(gel(a1b1, 2), t))), 1);
+  GEN lr = cgetg(1, t_VEC);
+  for (i = 1; i < lg(fa); i++)
+  {
+    GEN v = gel(fa, i);
+    if (poldegree(v, tr0) == 1)
+    {
+      GEN ro = gneg(gdiv(polcoef(v, 0, tr0), polcoef(v, 1, tr0)));
+      lr = gconcat(lr, ro);
+    }
+  }
+  return lr;
+}
+
+static GEN
+apslow(GEN ab, long ifz, long prec)
+{
+  GEN abpol, r, rinit, lr0, V, W;
+  long t = fetch_user_var("n"), lv, i;
+  abpol = cftopol(ab, t, 0, 0);
+  r = gel(cfbauer(ab, 1, prec), 3);
+  r = gel(r, lg(r) - 1);
+  rinit = gsub(r, polcoef(r, 0, t));
+  lr0 = ifz ? iter2z(abpol, rinit) : iter2(abpol, rinit);
+  lv = lg(lr0); V = cgetg(lv, t_VEC); W = cgetg(lv, t_VEC);
+  for (i = 1; i < lv; i++)
+  {
+    gel(W, i) = gadd(rinit, gel(lr0, i));
+    gel(V, i) = tocf(iter(abpol, rinit, gel(lr0, i)));
+  }
+  return mkvec2(W, V);
+}
+
 GEN
 cfbauer(GEN ab, long fl, long prec)
 {
@@ -1447,6 +1520,11 @@ cfbauer(GEN ab, long fl, long prec)
   GEN T, RES, tmp, RC, TA, TB;
   long num, ck = cfcheck(ab);
   if (ck >= 3) pari_err_TYPE("cfbauer", ab);
+  if (fl < 0)
+  {
+    if (ck != 1) ab = cfclostovec(ab, 0);
+    return gerepilecopy(ltop, apslow(ab, fl != -1, prec));
+  }
   if (ck) ab = cfvectoclos(ab);
   if (cfisdouble(ab))
     pari_err(e_MISC, "cfbauer for double not yet implemented");
@@ -3282,4 +3360,44 @@ eulermaclaurin(GEN F, long lim, long e)
     S = gsub(S, gmul(T, gpowgs(X, L)));
   }
   return gerepileupto(ltop, S);
+}
+
+GEN
+cfaperytemplate(GEN abrttf)
+{
+  pari_sp ltop = avma;
+  GEN a = gel(abrttf, 1), b = gel(abrttf, 2), r = gel(abrttf, 3);
+  GEN t, tf;
+  long tn = fetch_user_var("n"), tl = fetch_user_var("l"), lab = lg(abrttf);
+  GEN N = pol_x(tn), L = pol_x(tl), X = pol_x(0);
+  GEN Nm1 = gsubgs(N, 1), Np1 = gaddgs(N, 1), Lp1 = gaddgs(L, 1);
+  GEN NM = gadd(N, X), Xp1 = gaddgs(X, 1), R, d;
+  GEN ver1, ver2, ver3, ver4, V;
+  GEN AV, BV, VERT, A1, A2, B1, B2, DIAG;
+  if (typ(a) != t_POL || typ(b) != t_POL || typ(r) != t_POL)
+    pari_err_TYPE("cfaperytemplate", abrttf);
+  if (lab == 4) { t = gen_1; tf = gen_1; }
+  else
+  {
+    if (lab != 6) pari_err_TYPE("cfaperytemplate", abrttf);
+    t = gel(abrttf, 4); tf = gel(abrttf, 5);
+  }
+  R = gsubst(gadd(a, r), tn, Np1);
+  d = gsub(gmul(r, R), b);
+  ver1 = gsub(gmul(t, gsub(R, gmul(gsubst(r, tn, Nm1), gdiv(d, gsubst(d, tn, Nm1))))), gsubst(a, tl, Lp1));
+  ver2 = gsub(gmul(gmul(gmul(t, gsubst(t, tn, Np1)), b), gdiv(gsubst(d, tn, Np1), d)), gsubst(b, tl, Lp1));
+  ver3 = gsubgs(gsubst(tf, tn, gen_0), 1);
+  ver4 = gsub(gdiv(tf, gsubst(tf, tn, Nm1)), t);
+  V = mkvec4(ver1, ver2, ver3, ver4);
+  if (!gequal0(V))
+  { output(V); pari_err(e_MISC, "incorrect a, b, r, t, tf"); }
+  AV = gadd(gsubst(gsubst(gmul(t, R), tn, Xp1), tl, gsubgs(N, 2)), gsubst(gsubst(r, tn, Xp1), tl, Nm1));
+  BV = gneg(gsubst(gsubst(gmul(t, d), tn, Xp1), tl, Nm1));
+  VERT = mkvec2(mkvec2(gen_0, AV), mkvec2(gen_1, BV));
+  A1 = mkvec2(gen_0, gen_1);
+  A2 = mkvec2(gsubst(gsubst(gmul(t, R), tn, NM), tl, Nm1), gsubst(gsubst(gmul(tf, R), tn, NM), tl, N));
+  B1 = mkvec2(gen_1, gen_1);
+  B2 = mkvec2(gsubst(gsubst(gmul(tf, b), tn, NM), tl, N), gneg(gsubst(gsubst(gmul(tf, d), tn, gaddgs(NM, 1)), tl, N)));
+  DIAG = mkvec2(mkvec2(A1, A2), mkvec2(B1, B2));
+  return gerepilecopy(ltop, mkvec2(VERT, DIAG));
 }
