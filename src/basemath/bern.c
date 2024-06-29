@@ -437,6 +437,48 @@ harmonic0(ulong n, GEN k)
   return gc_upto(av, hreck(1, n+1, r));
 }
 
+static GEN
+harmkp(GEN n, GEN p, long k, long m)
+{
+  GEN psi1, s = gen_0, pp = gen_1, pk = gpowgs(p, k);
+  m += k*(logint(n, p) + 1);
+  psi1 = Qp_psi(cvtop(gen_1, p, m), k - 1);
+  while (signe(n))
+  {
+    s = gadd(s, gdiv(gsub(Qp_psi(cvtop(gaddgs(n, 1), p, m), k - 1), psi1), pp));
+    n = truedivii(n, p); pp = gmul(pp, pk);
+  }
+  s = gdiv(s, mpfact(k - 1));
+  return odd(k) ? s : gneg(s);
+}
+
+GEN
+harmonic1(GEN n, GEN k, long prec)
+{
+  pari_sp av = avma;
+  GEN R;
+  long tn = typ(n), sk;
+  if (gequal0(n)) return gen_0;
+  if (tn == t_INT)
+  {
+    if (signe(n) < 0) pari_err_DOMAIN("harmonic1","index","<",gen_0,n);
+    return harmonic0(itos(n), k);
+  }
+  if (!k) k = gen_1;
+  if (gequal0(k)) return n;
+  if (typ(k) != t_INT) pari_err_TYPE("harmonic", k);
+  sk = itos(k);
+  if (sk < 0)
+  {
+    GEN H = poleval(faulhaber(-sk, 0), n);
+    return gerepileupto(av, H);
+  }
+  if (tn == t_PADIC)
+    return gerepilecopy(av, harmkp(padic_to_Q(n), gel(n, 2), sk, precp(n)));
+  R = gpsi_der(gaddgs(n, 1), sk - 1, prec);
+  R = gdiv(R, mpfact(sk - 1)); if(!odd(sk)) R = gneg(R);
+  return gerepileupto(av, gadd(R, sk == 1 ? mpeuler(prec) : gzeta(k, prec)));
+}
 
 /**************************************************************/
 /*                      Euler numbers                         */
