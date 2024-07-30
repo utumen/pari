@@ -499,6 +499,85 @@ ZM_mul(GEN x, GEN y)
   return ZM_mul_i(x, y, lgcols(x), lx, ly);
 }
 
+static GEN ZM_sqr_i(GEN x, long l);
+
+static GEN
+ZM_sqr_sw(GEN A, long m)
+{
+  pari_sp av = avma;
+  long m1 = (m + 1)/2, m2 = m/2;
+  GEN A11, A12, A21,
+    S1, S2, S3, S4,
+    P1, P2, P3, P4, P5, P6, P7,
+    U1, U2, U3, C11, C12, C21, C22, C;
+  S1 = add_slices(m1, m1, A, m1, m2, m1, m2, A, 0, m1, m1, m2);
+  P1 = ZM_sqr_i(S1, m1+1);
+  if (gc_needed(av, 1))
+    gerepileall(av, 1, &P1);  /* destroy S1 */
+  S2 = subtract_slices(m1, m1, A, m1, m2, m1, m2, A, m1, m2, 0, m1);
+  P2 = ZM_sqr_i(S2, m1+1);
+  S3 = add_slices(m1, m1, S2, 0, m1, 0, m1, A, 0, m1, m1, m2);
+  if (gc_needed(av, 1))
+    gerepileall(av, 3, &P1, &P2, &S3);  /* destroy S2 */
+  P3 = ZM_sqr_i(S3, m1+1);
+  S4 = subtract_slices(m1, m1, S3, 0, m1, 0, m1, A, 0, m1, 0, m1);
+  if (gc_needed(av, 1))
+    gerepileall(av, 4, &P1, &P2, &P3, &S4);  /* destroy S3 */
+  A11 = matslice(A, 1, m1, 1, m1);
+  P4 = ZM_sqr_i(A11, m1+1);
+  if (gc_needed(av, 1))
+    gerepileall(av, 5, &P1, &P2, &P3, &P4, &S4);  /* destroy A11 */
+  A12 = matslice(A, 1, m1, m1+1, m);
+  A21 = matslice(A, m1+1, m, 1, m1);
+  P5 = ZM_mul_i(A12, A21, m1+1, m2+1, m1+1);
+  P6 = ZM_mul_i(S4, A12, m1+1, m1+1, m2+1);
+  P7 = ZM_mul_i(A21, S4, m2+1, m1+1, m1+1);
+  if (gc_needed(av, 1))
+    gerepileall(av, 7, &P1, &P2, &P3, &P4, &P5, &P6, &P7);  /* destroy A12, A21, S4 */
+  U1 = add_slices(m1, m1, P3, 0, m1, 0, m1, P5, 0, m1, 0, m1);
+  U2 = subtract_slices(m2, m1, P1, 0, m2, 0, m1, U1, 0, m2, 0, m1);
+  U3 = subtract_slices(m1, m2, U1, 0, m1, 0, m2, P2, 0, m1, 0, m2);
+  if (gc_needed(av, 1))
+    gerepileall(av, 7, &P2, &P4, &P5, &P6, &P7, &U2, &U3);  /* destroy P1, P3, U1 */
+  C11 = add_slices(m1, m1, P4, 0, m1, 0, m1, P5, 0, m1, 0, m1);
+  if (gc_needed(av, 1))
+    gerepileall(av, 6, &P2, &P6, &P7, &U2, &U3, &C11);  /* destroy P4, P5 */
+  C12 = subtract_slices(m1, m2, U3, 0, m1, 0, m2, P6, 0, m1, 0, m2);
+  if (gc_needed(av, 1))
+    gerepileall(av, 5, &P2, &P7, &U2, &C11, &C12);  /* destroy P6, U3 */
+  C21 = subtract_slices(m2, m1, U2, 0, m2, 0, m1, P7, 0, m2, 0, m1);
+  if (gc_needed(av, 1))
+    gerepileall(av, 5, &P2, &U2, &C11, &C12, &C21);  /* destroy P7 */
+  C22 = add_slices(m2, m2, P2, 0, m2, 0, m2, U2, 0, m2, 0, m2);
+  if (gc_needed(av, 1))
+    gerepileall(av, 4, &C11, &C12, &C21, &C22);  /* destroy P2, U2 */
+  C = shallowconcat(vconcat(C11, C21), vconcat(C12, C22));
+  return gerepilecopy(av, C);
+}
+
+/* assume l > 1; x is (l-1) x (l-1), return x^2 */
+static GEN
+ZM_sqr_i(GEN x, long l)
+{
+  long s;
+  if (l == 2) { retmkmat(mkcol(sqri(gcoeff(x,1,1)))); }
+  if (l == 3) return ZM2_sqr(x);
+  s = ZM_max_lg_i(x, l, l);
+  if (l > 70) return ZM_mul_fast(x, x, l, l, s, s);
+  if (l <= sw_bound(s))
+    return ZM_mul_classical(x, x, l, l, l);
+  else
+    return ZM_sqr_sw(x, l - 1);
+}
+
+GEN
+ZM_sqr(GEN x)
+{
+  long lx=lg(x);
+  if (lx==1) return cgetg(1,t_MAT);
+  return ZM_sqr_i(x, lx);
+}
+
 GEN
 QM_mul(GEN x, GEN y)
 {
@@ -645,30 +724,6 @@ ZM_transmul(GEN x, GEN y)
   return M;
 }
 
-/* assume l > 1; x is (l-1) x (l-1), return x^2.
- * FIXME: we ultimately rely on Strassen-Winograd which uses 7M + 15A.
- * Should use Bodrato's variant of Winograd, using 3M + 4S + 11A */
-static GEN
-ZM_sqr_i(GEN x, long l)
-{
-  long s;
-  if (l == 2) { retmkmat(mkcol(sqri(gcoeff(x,1,1)))); }
-  if (l == 3) return ZM2_sqr(x);
-  s = ZM_max_lg_i(x, l, l);
-  if (l > 70) return ZM_mul_fast(x, x, l, l, s, s);
-  if (l <= sw_bound(s))
-    return ZM_mul_classical(x, x, l, l, l);
-  else
-    return ZM_mul_sw(x, x, l - 1, l - 1, l - 1);
-}
-
-GEN
-ZM_sqr(GEN x)
-{
-  long lx=lg(x);
-  if (lx==1) return cgetg(1,t_MAT);
-  return ZM_sqr_i(x, lx);
-}
 GEN
 ZM_ZC_mul(GEN x, GEN y)
 {
