@@ -3036,8 +3036,13 @@ PicLiftTors_premul(GEN W, GEN J1, GEN l, ulong g, GEN p, long e1, long e2, long 
 }
 
 GEN
-PicLiftTors(GEN J, GEN W, GEN l, long eini, long multiple_allowed)
-{
+PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed)
+{ /* Lifts W in J mod p^eini to the prec of J.
+		 If eini==0, starts lift with largest eini such that W on J.
+		 If l<>0, W must be l-torsion mod p^eini,
+		 and we return an l-torsion lift of W if multiple_allowed=0.
+		 If multiple_allowed=1, we return a lift of m*W, where gcd(m,l)=1 but m is hard to predict (faster).
+		 If l==0, multiple_allowed is ignored. */
   pari_sp av=avma,av1,av2,av3;
   GEN T,p,V;
   long efin,e1,e2,e21,efin2,mask;
@@ -3056,12 +3061,16 @@ PicLiftTors(GEN J, GEN W, GEN l, long eini, long multiple_allowed)
   long pending,workid;
   ulong r,i,j,n;
 
+	if(l && gequal0(l))
+		l = NULL;
+
   J1 = NULL;
   if(eini==0)
   { /* eini unknown, determine it */
     eini = PicMember_val(J,W);
     J1 = JacRed(J,eini);
-    eini = PicIsTors_val(J1,W,l);
+		if(l)
+    	eini = PicIsTors_val(J1,W,l);
   }
   JgetTpe(J,&T,&pefin,&p,&efin);
   if(eini >= efin) return gcopy(W);
@@ -3085,7 +3094,7 @@ PicLiftTors(GEN J, GEN W, GEN l, long eini, long multiple_allowed)
   nZ = lg(gel(V,1))-1;
   nW = lg(W)-1;
 
-  if(multiple_allowed==0)
+  if(l && multiple_allowed==0)
   {
 		J1 = J1 ? J1 : JacRed(J,e1);
 		W = PicLiftTors_premul(W,J1,l,g,p,e1,e2,efin,mask);
@@ -3119,177 +3128,196 @@ PicLiftTors(GEN J, GEN W, GEN l, long eini, long multiple_allowed)
   {
     e21 = e2-e1;
     pe21 = e21==e1 ? pe1 : powiu(p,e21);
-    if(DEBUGLEVEL) pari_printf("piclifttors: Lifting %Ps-torsion point from prec O(%Ps^%lu) to O(%Ps^%lu)\n",l,p,e1,p,e2);
+    if(DEBUGLEVEL)
+		{
+			if(l)
+				pari_printf("piclifttors: Lifting %Ps-torsion point from prec O(%Ps^%lu) to O(%Ps^%lu)\n",l,p,e1,p,e2);
+			else
+				pari_printf("piclifttors: Lifting point from prec O(%Ps^%lu) to O(%Ps^%lu)\n",p,e1,p,e2);
+		}
     J2 = e2<efin ? JacRed(J,e2) : J;
     pe2 = Jgetpe(J2);
     /* START LIFTING */
 		KM = PicLift_Ulift_linsys(V,V0,U,T,p,pe1,pe2,e2,pe21,e21,nV,d0,nZ,nGW,r);
     if(DEBUGLEVEL>=3||(lg(KM)==1)) printf("picliftors: dim ker lift: %ld\n",lg(KM)-1);
-    if(cmpii(pe21,powiu(l,g+1))<=0)
-    {
-      av2 = avma;
-      if(DEBUGLEVEL>=2) printf("piclifttors by mul\n");
-      U = PicLift_RandLift_U(U,U0,KM,T,p,pe1,pe21,e21);
-      W = PicInflate_U(J2,U,NULL);
-      W = gerepileupto(av2,W);
-      W = PicMul(J2,W,pe21,0); /* Make it l-tors */
-      if(e2==efin) /* Already done ? */
-        return gerepileupto(av,W);
-      W = gerepileupto(av2,W);
-      U = PicDeflate_U(J2,W,nGW); /* Update U -> ready for new iteration */
-    }
-    else
-    {
-      if(DEBUGLEVEL>=2) printf("piclifttors by chart\n");
-      Clifts = cgetg(g+2,t_MAT);
-      Ulifts = cgetg(g+2,t_VEC);
-      vFixedParams = cgetg(13,t_VEC);
-      randseed = cgetg(2,t_VEC);
-      av2 = av3 = avma;
-      while(1)
-      {
-        set_avma(av3);
-        if(c0==NULL) /* Compute coords of 0 if not already done */
-        {
-          /* Find coords of 0 */
-          for(;;)
-          {
-            if(DEBUGLEVEL>=2) printf("piclifttors: Computing coords of 0, P0=%lu\n",P0);
-            c0 = PicChart(J,JgetW0(J),P0,NULL);
-            if(c0) break;
-            P0++;
-            if(P0>nZ+g-d0)
-              pari_err(e_MISC,"piclifttors: Run out of charts while computing coords of 0");
-          }
-          c0 = gerepileupto(av3,c0);
-          nc = lg(c0)-1;
-          /* Find indep set of rows to normalize */
-          c0 = col2mat(c0,nc/nW,nW);
-          P1 = FqM_indexrank(c0,T,p);
-          P1 = gel(P1,1);
-          c0 = Subspace_normalize(c0,P1,T,pefin,p,efin,1);
-          c0 = mat2col(c0);
-          gerepileall(av2,2,&c0,&P1);
-          av3 = avma;
-        }
-        /* Find g+1 lifts in parallel */
-        gel(vFixedParams,1) = J2;
-        gel(vFixedParams,2) = l;
-        gel(vFixedParams,3) = U;
-        gel(vFixedParams,4) = U0;
-        gel(vFixedParams,5) = sW;
-        gel(vFixedParams,6) = KM;
-        gel(vFixedParams,7) = pe1;
-        gel(vFixedParams,8) = pe21;
-        gel(vFixedParams,9) = stoi(e21);
-        gel(vFixedParams,10) = c0;
-        gel(vFixedParams,11) = utoi(P0);
-        gel(vFixedParams,12) = P1;
-        worker = snm_closure(is_entry("_PicLiftTors_Chart_worker"),vFixedParams);
-        pending = 0;
-        liftsOK = 1;
-        mt_queue_start_lim(&pt,worker,g+1);
-        for(i=1;i<=g+1||pending;i++)
-        {
-          if(i<=g+1)
-          {
-            gel(randseed,1) = utoi(pari_rand());
-            mt_queue_submit(&pt,i,randseed);
-          }
-          else mt_queue_submit(&pt,i,NULL);
-          done = mt_queue_get(&pt,&workid,&pending);
-          if(done)
-          {
-            if(done==gen_0)
-            {
-              if(DEBUGLEVEL>=3) printf("piclifttors: Lift %ld had a chart issue\n",workid);
-              liftsOK = 0;
-            }
-            else
-            {
-              gel(Ulifts,workid) = gel(done,1);
-              gel(Clifts,workid) = gel(done,2);
-            }
-          }
-        }
-        mt_queue_end(&pt);
-        if(liftsOK==0)
-        { /* This chart does not work. Take the next one, reset data, and restart */
-           if(DEBUGLEVEL>=3) printf("piclifttors: Changing chart\n");
-          P0++; /* New chart */
-          printf("P0=%lu\n",P0);
-          if(P0>nZ+g-d0)
-            pari_err(e_MISC,"piclifttors: run out of charts while computing coords of 0");
-          P0_tested = 0;
-          c0 = NULL; /* Coords of 0 must be recomputed */
-          av3 = av2;
-          continue; /* Try again with this new chart */
-        }
-        Ktors = matkerpadic(Clifts,T,pe21,p,e21); /* Find comb with coord = 0 */
-        n = lg(Ktors)-1;
-        if(n!=1)
-        { /* l-tors is etale, so this can only happen if Chart is not diffeo - > change chart */
-          P0++; /* New chart */
-          if(DEBUGLEVEL>=3)
-          {
-            printf("piclifttors: Dim ker tors = %ld (expected 1), changing charts\n",n);
-            if(DEBUGLEVEL>=5)
-              printf("nZ=%lu, g=%lu, d0=%lu\nP0=%lu\n",nZ,g,d0,P0);
-          }
-          P0++; /* New chart */
-          if(P0>nZ+g-d0)
-            pari_err(e_MISC,"piclifttors: run out of charts while computing coords of 0");
-          P0_tested = 0;
-          c0 = NULL; /* Coords of 0 must be recomputed */
-          av3 = av2;
-          continue; /* Try again with this new chart */
-        }
-        Ktors = gel(Ktors,1);
-        red = gel(Ktors,1);
-        for(i=2;i<=g+1;i++)
-        {
-          red = ZX_add(red,gel(Ktors,i));
-        }
-        if(ZX_is0mod(red,p)) /* TODO can this happen ? why, or why not ? */
-        {
-          if(DEBUGLEVEL>=3) printf("piclifttors: Sum of Ktors is zero!\n");
-          continue;
-        }
-        Ktors = FqC_Fq_mul(Ktors,ZpXQ_inv(red,T,p,e2),T,pe2); /* Normalise so that sum = 1 */
-        W = NULL; /* If done, return updated W; else update U. */
-        for(i=1;i<=g+1;i++) gel(Ulifts,i) = FqM_Fq_mul(gel(Ulifts,i),gel(Ktors,i),T,pe2);
-        U2 = gel(Ulifts,1);
-        for(i=2;i<=g+1;i++) U2 = FpXM_add(U2,gel(Ulifts,i),pe2);
-        U2 = gerepileupto(av3,U2);
+    if(l==NULL)
+		{
+			U = PicLift_RandLift_U(U,U0,KM,T,p,pe1,pe21,e21);
+			if(e2==efin) /* Already done ? */
+			{
+				W = PicInflate_U(J,U,NULL);
+				return gerepileupto(av,W);
+			}
+		}
+		else
+		{
+			/* Need to make lift l-tors */
+			if(cmpii(pe21,powiu(l,g+1))<=0)
+    	{
+      	av2 = avma;
+      	if(DEBUGLEVEL>=2) printf("piclifttors by mul\n");
+      	U = PicLift_RandLift_U(U,U0,KM,T,p,pe1,pe21,e21);
+      	W = PicInflate_U(J2,U,NULL);
+      	W = gerepileupto(av2,W);
+      	W = PicMul(J2,W,pe21,0); /* Make it l-tors */
+      	if(e2==efin) /* Already done ? */
+        	return gerepileupto(av,W);
+      	W = gerepileupto(av2,W);
+      	U = PicDeflate_U(J2,W,nGW); /* Update U -> ready for new iteration */
+    	}
+    	else
+    	{
+      	if(DEBUGLEVEL>=2) printf("piclifttors by chart\n");
+      	Clifts = cgetg(g+2,t_MAT);
+      	Ulifts = cgetg(g+2,t_VEC);
+      	vFixedParams = cgetg(13,t_VEC);
+      	randseed = cgetg(2,t_VEC);
+      	av2 = av3 = avma;
+      	while(1)
+      	{
+        	set_avma(av3);
+        	if(c0==NULL) /* Compute coords of 0 if not already done */
+        	{
+          	/* Find coords of 0 */
+          	for(;;)
+          	{
+            	if(DEBUGLEVEL>=2) printf("piclifttors: Computing coords of 0, P0=%lu\n",P0);
+            	c0 = PicChart(J,JgetW0(J),P0,NULL);
+            	if(c0) break;
+            	P0++;
+            	if(P0>nZ+g-d0)
+              	pari_err(e_MISC,"piclifttors: Run out of charts while computing coords of 0");
+          	}
+          	c0 = gerepileupto(av3,c0);
+          	nc = lg(c0)-1;
+          	/* Find indep set of rows to normalize */
+          	c0 = col2mat(c0,nc/nW,nW);
+          	P1 = FqM_indexrank(c0,T,p);
+          	P1 = gel(P1,1);
+          	c0 = Subspace_normalize(c0,P1,T,pefin,p,efin,1);
+          	c0 = mat2col(c0);
+          	gerepileall(av2,2,&c0,&P1);
+          	av3 = avma;
+        	}
+        	/* Find g+1 lifts in parallel */
+        	gel(vFixedParams,1) = J2;
+        	gel(vFixedParams,2) = l;
+        	gel(vFixedParams,3) = U;
+        	gel(vFixedParams,4) = U0;
+        	gel(vFixedParams,5) = sW;
+        	gel(vFixedParams,6) = KM;
+        	gel(vFixedParams,7) = pe1;
+        	gel(vFixedParams,8) = pe21;
+        	gel(vFixedParams,9) = stoi(e21);
+        	gel(vFixedParams,10) = c0;
+        	gel(vFixedParams,11) = utoi(P0);
+        	gel(vFixedParams,12) = P1;
+        	worker = snm_closure(is_entry("_PicLiftTors_Chart_worker"),vFixedParams);
+        	pending = 0;
+        	liftsOK = 1;
+        	mt_queue_start_lim(&pt,worker,g+1);
+        	for(i=1;i<=g+1||pending;i++)
+        	{
+          	if(i<=g+1)
+          	{
+            	gel(randseed,1) = utoi(pari_rand());
+            	mt_queue_submit(&pt,i,randseed);
+          	}
+          	else mt_queue_submit(&pt,i,NULL);
+          	done = mt_queue_get(&pt,&workid,&pending);
+          	if(done)
+          	{
+            	if(done==gen_0)
+            	{
+              	if(DEBUGLEVEL>=3) printf("piclifttors: Lift %ld had a chart issue\n",workid);
+              	liftsOK = 0;
+            	}
+            	else
+            	{
+              	gel(Ulifts,workid) = gel(done,1);
+              	gel(Clifts,workid) = gel(done,2);
+            	}
+          	}
+        	}
+        	mt_queue_end(&pt);
+        	if(liftsOK==0)
+        	{ /* This chart does not work. Take the next one, reset data, and restart */
+          	if(DEBUGLEVEL>=3) printf("piclifttors: Changing chart\n");
+          	P0++; /* New chart */
+          	printf("P0=%lu\n",P0);
+          	if(P0>nZ+g-d0)
+            	pari_err(e_MISC,"piclifttors: run out of charts while computing coords of 0");
+          	P0_tested = 0;
+          	c0 = NULL; /* Coords of 0 must be recomputed */
+          	av3 = av2;
+          	continue; /* Try again with this new chart */
+        	}
+        	Ktors = matkerpadic(Clifts,T,pe21,p,e21); /* Find comb with coord = 0 */
+        	n = lg(Ktors)-1;
+        	if(n!=1)
+        	{ /* l-tors is etale, so this can only happen if Chart is not diffeo - > change chart */
+          	P0++; /* New chart */
+          	if(DEBUGLEVEL>=3)
+          	{
+            	printf("piclifttors: Dim ker tors = %ld (expected 1), changing charts\n",n);
+            	if(DEBUGLEVEL>=5)
+              	printf("nZ=%lu, g=%lu, d0=%lu\nP0=%lu\n",nZ,g,d0,P0);
+          	}
+          	P0++; /* New chart */
+          	if(P0>nZ+g-d0)
+            	pari_err(e_MISC,"piclifttors: run out of charts while computing coords of 0");
+          	P0_tested = 0;
+          	c0 = NULL; /* Coords of 0 must be recomputed */
+          	av3 = av2;
+          	continue; /* Try again with this new chart */
+        	}
+        	Ktors = gel(Ktors,1);
+        	red = gel(Ktors,1);
+        	for(i=2;i<=g+1;i++)
+        	{
+          	red = ZX_add(red,gel(Ktors,i));
+        	}
+        	if(ZX_is0mod(red,p)) /* TODO can this happen ? why, or why not ? */
+        	{
+          	if(DEBUGLEVEL>=3) printf("piclifttors: Sum of Ktors is zero!\n");
+          	continue;
+        	}
+        	Ktors = FqC_Fq_mul(Ktors,ZpXQ_inv(red,T,p,e2),T,pe2); /* Normalise so that sum = 1 */
+        	W = NULL; /* If done, return updated W; else update U. */
+        	for(i=1;i<=g+1;i++) gel(Ulifts,i) = FqM_Fq_mul(gel(Ulifts,i),gel(Ktors,i),T,pe2);
+        	U2 = gel(Ulifts,1);
+        	for(i=2;i<=g+1;i++) U2 = FpXM_add(U2,gel(Ulifts,i),pe2);
+        	U2 = gerepileupto(av3,U2);
         /* But first check if really l-tors, as the chart might not be injective ! */
-        if(P0_tested == 0)
-        {
-          if(DEBUGLEVEL>=3) pari_printf("piclifttors: Checking %Ps-tors\n",l);
-          W = PicInflate_U(J2,U2,NULL);
-          if(!PicIsTors(J2,W,l))
-          {
-            if(DEBUGLEVEL>=3) printf("Not actually l-torsion!!! Changing charts\n");
-            P0++;
-            c0 = NULL;
-            av3 = av2;
-            continue;
-          }
-          P0_tested = 1;
-        }
-        if(e2 == efin)
-        { /* Already done ? */
-          if(W == NULL) /* Update W, if not already done, and return it */
-            W = PicInflate_U(J2,U2,NULL);
-          return gerepileupto(av,W);
-        }
-        else
-        {
+        	if(P0_tested == 0)
+        	{
+          	if(DEBUGLEVEL>=3) pari_printf("piclifttors: Checking %Ps-tors\n",l);
+          	W = PicInflate_U(J2,U2,NULL);
+          	if(!PicIsTors(J2,W,l))
+          	{
+            	if(DEBUGLEVEL>=3) printf("Not actually l-torsion!!! Changing charts\n");
+            	P0++;
+            	c0 = NULL;
+            	av3 = av2;
+            	continue;
+          	}
+          	P0_tested = 1;
+        	}
+        	if(e2 == efin)
+        	{ /* Already done ? */
+          	if(W == NULL) /* Update W, if not already done, and return it */
+            	W = PicInflate_U(J2,U2,NULL);
+          	return gerepileupto(av,W);
+        	}
+        	else
+        	{
           /* Update U -> ready for next iteration */
-          U = U2;
-          break;
-        }
-      }
-    }
+          	U = U2;
+          	break;
+        	}
+      	}
+    	}
+		}
     /* END LIFTING */
     e1 = e2;
     pe1 = pe2;
@@ -4894,7 +4922,7 @@ PicRandTors(GEN J, GEN l, GEN Chi, GEN Phi, GEN seed, long returnlpow)
   {
     J1 = JacRed(J,1);
     while(gequal0((T = PicRandTors(J1,l,Chi,Phi,seed,0)))) {}
-    T = PicLiftTors(J,T,l,1,1);
+    T = PicLift(J,T,1,l,1);
     return gerepileupto(av,T);
   }
   Lp = JgetLp(J);
@@ -5442,7 +5470,7 @@ PicTorsBasis(GEN J, GEN l, GEN Chi)
     n = lg(G)-1; /* Number of generators */
     for(i=1;i<=n;i++) /* TODO parallel? */
     {
-      gel(G,i) = PicLiftTors(J,gel(G,i),l,1,1);
+      gel(G,i) = PicLift(J,gel(G,i),1,l,1);
       c = cgetg(d+1,t_COL);
       for(j=1;j<=d;j++)
         gel(c,j) = modsi(gel(C,i)[j],l);
@@ -5641,7 +5669,7 @@ PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B)
     if(DEBUGLEVEL) pari_printf("pictorsgalrep: Hensel-lifting %lu %Ps-torsion points\n",n-1,l);
     /* TODO parallel version */
     for(i=1;i<n;i++)
-      gel(B,i) = PicLiftTors(J,gel(B,i),l,e1,1);
+      gel(B,i) = PicLift(J,gel(B,i),e1,l,1);
     e1 = e2;
     if(DEBUGLEVEL)
     {
