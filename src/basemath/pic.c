@@ -2866,6 +2866,77 @@ PicLift_worker(GEN V0j, ulong shift, GEN uv, GEN AinvB, GEN CAinv, GEN T, GEN pe
 }
 
 GEN
+PicLift_Ulift_linsys(GEN V, GEN V0, GEN U, GEN T, GEN p, GEN pe1, GEN pe2, long e2, GEN pe21, long e21, ulong nV, ulong d0, ulong nZ, ulong nGW, ulong r)
+{
+	pari_sp av = avma;
+	GEN GWV,wV,uv,ABCD,Ainv,CAinv,AinvB,rho,K,vFixedParams,args;
+	ulong i,j,k;
+	struct pari_mt pt;
+	GEN worker,done;
+	long pending,workid;
+	GWV = cgetg(nGW*nV+1,t_MAT); /* w*V for w in GW */
+  /* We need it to have rk r, it is already the case mod pe1 */
+  k = 1;
+  for(i=1;i<=nGW;i++)
+  {
+    wV = DivMul(FqM_FqC_mul(V,gel(U,i),T,pe2),V,T,pe2);
+    for(j=1;j<=nV;j++)
+    {
+      gel(GWV,k) = gel(wV,j);
+      k++;
+    }
+  }
+
+  uv = FqM_MinorCompl(GWV,T,p); /* How to split GWV */
+  ABCD = M2ABCD(GWV,uv); /* Splitting */
+  Ainv = ZpXQMinv(gel(ABCD,1),T,pe2,p,e2);
+  CAinv = FqM_mul(gel(ABCD,3),Ainv,T,pe2);
+  AinvB = FqM_mul(Ainv,gel(ABCD,2),T,pe2);
+  rho = FqM_mul(CAinv,gel(ABCD,2),T,pe2);
+  rho = FpXM_sub(gel(ABCD,4),rho,pe2); /* size nZ-r,nGW*nV-r(=dW if nGW-2); tests if rk = r */
+  for(i=1;i<=nZ-r;i++)
+  {
+    for(j=1;j<=nGW*nV-r;j++)
+			gcoeff(rho,i,j) = ZX_Z_divexact(gcoeff(rho,i,j),pe1);
+  }
+
+  /* Now deform the w in GW by p^e1*V0. Actually we deform U1 by p^e1*U0. */
+  /* TODO do not deform U1[1]? */
+  K = cgetg(nGW*d0+2,t_MAT);
+  vFixedParams = cgetg(6,t_VEC);
+  gel(vFixedParams,1) = uv;
+  gel(vFixedParams,2) = AinvB;
+  gel(vFixedParams,3) = CAinv;
+  gel(vFixedParams,4) = T;
+  gel(vFixedParams,5) = pe21;
+  args = cgetg(3,t_VEC);
+  worker = snm_closure(is_entry("_PicLift_worker"),vFixedParams);
+  pending = 0;
+  i = 1;
+  j = 1;
+	mt_queue_start_lim(&pt,worker,nGW*d0);
+  for(k=1;k<=nGW*d0||pending;k++)
+  {
+    if(k<=nGW*d0)
+    { /* GW[i] shifts by p^e1*V0[j] */
+      gel(args,1) = gel(V0,j);
+      gel(args,2) = utoi((i-1)*nV);
+      mt_queue_submit(&pt,k,args);
+      j++;
+      if(j>d0) {j=1;i++;}
+    }
+    else mt_queue_submit(&pt,k,NULL);
+    done = mt_queue_get(&pt,&workid,&pending);
+    if(done) gel(K,workid) = done;
+  }
+  mt_queue_end(&pt);
+  gel(K,nGW*d0+1) = mat2col(rho);
+
+  K = matkerpadic(K,T,pe21,p,e21);
+	return gerepileupto(av,K);
+}
+
+GEN
 PicLift_RandLift_U(GEN U, GEN U0, GEN KM, GEN T, GEN p, GEN pe1, GEN pe21, long e21)
 {
   pari_sp av;
@@ -2907,7 +2978,7 @@ PicLift_RandLift_U(GEN U, GEN U0, GEN KM, GEN T, GEN p, GEN pe1, GEN pe21, long 
 
 GEN
 PicLiftTors_Chart_worker(GEN randseed, GEN J, GEN l, GEN U, GEN U0, GEN I, GEN KM, GEN pe1, GEN pe21, long e21, GEN c0, ulong P0, GEN P1)
-{
+{ /* Not stack-clean */
   pari_sp av=avma,avU;
   GEN T,p,pe2;
   long e2;
@@ -2936,19 +3007,44 @@ PicLiftTors_Chart_worker(GEN randseed, GEN J, GEN l, GEN U, GEN U0, GEN I, GEN K
 }
 
 GEN
+PicLiftTors_premul(GEN W, GEN J1, GEN l, ulong g, GEN p, long e1, long e2, long efin, long mask)
+{
+	GEN lg1,pe,pe21,C;
+	long e21;
+	int s;
+	lg1 = powiu(l,g+1);
+  pe = gen_1;
+  s = 1;
+  while(e2<=efin) /* Simulate main loop, to see what power of p needs to be compensated */
+  {
+    e21 = e2-e1;
+    pe21 = powis(p,e21);
+    if(cmpii(pe21,lg1)>0) break;
+    C = AddFlipChain(pe21,0);
+    if(signe(gmael(C,lg(C)-1,1))<0) s = -s;
+    pe = Fp_mul(pe,pe21,l);
+    e1 = e2;
+    e2<<=1;
+    if(mask&1) e2--;
+    mask>>=1;
+  }
+	/* Return suitable multiple of W */
+  if(s==-1) pe = negi(pe);
+  pe = Fp_inv(pe,l);
+  pe = centermodii(pe,l,shifti(l,-1));
+  return PicMul(J1,W,pe,2);
+}
+
+GEN
 PicLiftTors(GEN J, GEN W, GEN l, long eini, long multiple_allowed)
 {
-  pari_sp av=avma,av1,av2,av3,avrho;
+  pari_sp av=avma,av1,av2,av3;
   GEN T,p,V;
-  long efin,e1,e2,e21,e2ini,efin2,mask,mask2;
-  GEN pefin,pe1,pe21,pe2,pefin2,pe,lg1;
+  long efin,e1,e2,e21,efin2,mask;
+  GEN pefin,pe1,pe21,pe2,pefin2;
   GEN J1,J2;
-  int s;
-  GEN C;
   GEN sW,Vs,U0,V0;
-  GEN K,U,U2;
-  GEN GWV,wV;
-  GEN ABCD,uv,Ainv,CAinv,AinvB,rho;
+  GEN U,U2;
   GEN KM,red;
   ulong g,nZ,nW;
   ulong nGW=2,nV,d0,nc,P0=0;
@@ -2956,13 +3052,13 @@ PicLiftTors(GEN J, GEN W, GEN l, long eini, long multiple_allowed)
   int P0_tested=0,liftsOK=0;
   GEN Clifts,Ulifts,Ktors;
   struct pari_mt pt;
-  GEN randseed,vFixedParams,args,worker,done;
+  GEN randseed,vFixedParams,worker,done;
   long pending,workid;
-  ulong r,i,j,k,n;
+  ulong r,i,j,n;
 
   J1 = NULL;
   if(eini==0)
-  {
+  { /* eini unknown, determine it */
     eini = PicMember_val(J,W);
     J1 = JacRed(J,eini);
     eini = PicIsTors_val(J1,W,l);
@@ -2991,33 +3087,9 @@ PicLiftTors(GEN J, GEN W, GEN l, long eini, long multiple_allowed)
 
   if(multiple_allowed==0)
   {
-    lg1 = powiu(l,g+1);
-    mask2 = mask;
-    e2ini = e2;
-    pe = gen_1;
-    s = 1;
-    while(e2<=efin) /* Simulate main loop, to see what power of p needs to be compensated */
-    {
-      e21 = e2-e1;
-      pe21 = powis(p,e21);
-      if(cmpii(pe21,lg1)>0) break;
-      C = AddFlipChain(pe21,0);
-      if(signe(gmael(C,lg(C)-1,1))<0) s = -s;
-      pe = Fp_mul(pe,pe21,l);
-      e1 = e2;
-      e2<<=1;
-      if(mask&1) e2--;
-      mask>>=1;
-    }
-    if(s==-1) pe = negi(pe);
-    pe = Fp_inv(pe,l);
-    pe = centermodii(pe,l,shifti(l,-1));
-    if(J1==NULL) J1 = JacRed(J,eini);
-    W = PicMul(J1,W,pe,2);
-    e1 = eini;
-    e2 = e2ini;
-    mask = mask2;
-    W = gerepileupto(av,W);
+		J1 = J1 ? J1 : JacRed(J,e1);
+		W = PicLiftTors_premul(W,J1,l,g,p,e1,e2,efin,mask);
+		W = gerepileupto(av,W);
   }
   else set_avma(av);
 
@@ -3051,66 +3123,7 @@ PicLiftTors(GEN J, GEN W, GEN l, long eini, long multiple_allowed)
     J2 = e2<efin ? JacRed(J,e2) : J;
     pe2 = Jgetpe(J2);
     /* START LIFTING */
-    GWV = cgetg(nGW*nV+1,t_MAT); /* w*V for w in GW */
-    /* We need it to have rk r, it is already the case mod pe1 */
-    k = 1;
-    for(i=1;i<=nGW;i++)
-    {
-      wV = DivMul(FqM_FqC_mul(V,gel(U,i),T,pe2),V,T,pe2);
-      for(j=1;j<=nV;j++)
-      {
-        gel(GWV,k) = gel(wV,j);
-        k++;
-      }
-    }
-
-    avrho = avma;
-    uv = FqM_MinorCompl(GWV,T,p); /* How to split GWV */
-    ABCD = M2ABCD(GWV,uv); /* Splitting */
-    Ainv = ZpXQMinv(gel(ABCD,1),T,pe2,p,e2);
-    CAinv = FqM_mul(gel(ABCD,3),Ainv,T,pe2);
-    AinvB = FqM_mul(Ainv,gel(ABCD,2),T,pe2);
-    rho = FqM_mul(CAinv,gel(ABCD,2),T,pe2);
-    rho = FpXM_sub(gel(ABCD,4),rho,pe2); /* size nZ-r,nGW*nV-r(=dW if nGW-2); tests if rk = r */
-    for(i=1;i<=nZ-r;i++)
-    {
-      for(j=1;j<=nGW*nV-r;j++) gcoeff(rho,i,j) = ZX_Z_divexact(gcoeff(rho,i,j),pe1);
-    }
-
-    /* Now deform the w in GW by p^e1*V0. Actually we deform U1 by p^e1*U0. */
-    /* TODO do not deform U1[1]? */
-    K = cgetg(nGW*d0+2,t_MAT);
-    vFixedParams = cgetg(6,t_VEC);
-    gel(vFixedParams,1) = uv;
-    gel(vFixedParams,2) = AinvB;
-    gel(vFixedParams,3) = CAinv;
-    gel(vFixedParams,4) = T;
-    gel(vFixedParams,5) = pe21;
-    args = cgetg(3,t_VEC);
-    worker = snm_closure(is_entry("_PicLift_worker"),vFixedParams);
-    pending = 0;
-    i = 1;
-    j = 1;
-    mt_queue_start_lim(&pt,worker,nGW*d0);
-    for(k=1;k<=nGW*d0||pending;k++)
-    {
-      if(k<=nGW*d0)
-      { /* GW[i] shifts by p^e1*V0[j] */
-        gel(args,1) = gel(V0,j);
-        gel(args,2) = utoi((i-1)*nV);
-        mt_queue_submit(&pt,k,args);
-        j++;
-        if(j>d0) {j=1;i++;}
-      }
-      else mt_queue_submit(&pt,k,NULL);
-      done = mt_queue_get(&pt,&workid,&pending);
-      if(done) gel(K,workid) = done;
-    }
-    mt_queue_end(&pt);
-    gel(K,nGW*d0+1) = mat2col(rho);
-    /* Find a random solution to the inhomogeneous system */
-    KM = matkerpadic(K,T,pe21,p,e21);
-    KM = gerepileupto(avrho,KM);
+		KM = PicLift_Ulift_linsys(V,V0,U,T,p,pe1,pe2,e2,pe21,e21,nV,d0,nZ,nGW,r);
     if(DEBUGLEVEL>=3||(lg(KM)==1)) printf("picliftors: dim ker lift: %ld\n",lg(KM)-1);
     if(cmpii(pe21,powiu(l,g+1))<=0)
     {
