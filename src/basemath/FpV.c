@@ -744,6 +744,86 @@ Flm_mul(GEN x, GEN y, ulong p)
   return Flm_mul_i(x, y, lgcols(x), lx, ly, p, get_Fl_red(p));
 }
 
+static GEN Flm_sqr_i(GEN x, long l, ulong p, ulong pi);
+
+static GEN
+Flm_sqr_sw(GEN A, long m, ulong l, ulong li)
+{
+  pari_sp av = avma;
+  long m1 = (m + 1)/2, m2 = m/2;
+  GEN A11, A12, A21,
+    S1, S2, S3, S4,
+    P1, P2, P3, P4, P5, P6, P7,
+    U1, U2, U3, C11, C12, C21, C22, C;
+  S1 = add_slices(m1, m1, A, m1, m2, m1, m2, A, 0, m1, m1, m2, l);
+  P1 = Flm_sqr_i(S1, m1+1, l, li);
+  if (gc_needed(av, 1))
+    gerepileall(av, 1, &P1);  /* destroy S1 */
+  S2 = subtract_slices(m1, m1, A, m1, m2, m1, m2, A, m1, m2, 0, m1, l);
+  P2 = Flm_sqr_i(S2, m1+1, l, li);
+  S3 = add_slices(m1, m1, S2, 0, m1, 0, m1, A, 0, m1, m1, m2, l);
+  if (gc_needed(av, 1))
+    gerepileall(av, 3, &P1, &P2, &S3);  /* destroy S2 */
+  P3 = Flm_sqr_i(S3, m1+1, l, li);
+  S4 = subtract_slices(m1, m1, S3, 0, m1, 0, m1, A, 0, m1, 0, m1, l);
+  if (gc_needed(av, 1))
+    gerepileall(av, 4, &P1, &P2, &P3, &S4);  /* destroy S3 */
+  A11 = matslice(A, 1, m1, 1, m1);
+  P4 = Flm_sqr_i(A11, m1+1, l, li);
+  if (gc_needed(av, 1))
+    gerepileall(av, 5, &P1, &P2, &P3, &P4, &S4);  /* destroy A11 */
+  A12 = matslice(A, 1, m1, m1+1, m);
+  A21 = matslice(A, m1+1, m, 1, m1);
+  P5 = Flm_mul_i(A12, A21, m1+1, m2+1, m1+1, l, li);
+  P6 = Flm_mul_i(S4, A12, m1+1, m1+1, m2+1, l, li);
+  P7 = Flm_mul_i(A21, S4, m2+1, m1+1, m1+1, l, li);
+  if (gc_needed(av, 1))
+    gerepileall(av, 7, &P1, &P2, &P3, &P4, &P5, &P6, &P7);  /* destroy A12, A21, S4 */
+  U1 = add_slices(m1, m1, P3, 0, m1, 0, m1, P5, 0, m1, 0, m1, l);
+  U2 = subtract_slices(m2, m1, P1, 0, m2, 0, m1, U1, 0, m2, 0, m1, l);
+  U3 = subtract_slices(m1, m2, U1, 0, m1, 0, m2, P2, 0, m1, 0, m2, l);
+  if (gc_needed(av, 1))
+    gerepileall(av, 7, &P2, &P4, &P5, &P6, &P7, &U2, &U3);  /* destroy P1, P3, U1 */
+  C11 = add_slices(m1, m1, P4, 0, m1, 0, m1, P5, 0, m1, 0, m1, l);
+  if (gc_needed(av, 1))
+    gerepileall(av, 6, &P2, &P6, &P7, &U2, &U3, &C11);  /* destroy P4, P5 */
+  C12 = subtract_slices(m1, m2, U3, 0, m1, 0, m2, P6, 0, m1, 0, m2, l);
+  if (gc_needed(av, 1))
+    gerepileall(av, 5, &P2, &P7, &U2, &C11, &C12);  /* destroy P6, U3 */
+  C21 = subtract_slices(m2, m1, U2, 0, m2, 0, m1, P7, 0, m2, 0, m1, l);
+  if (gc_needed(av, 1))
+    gerepileall(av, 5, &P2, &U2, &C11, &C12, &C21);  /* destroy P7 */
+  C22 = add_slices(m2, m2, P2, 0, m2, 0, m2, U2, 0, m2, 0, m2, l);
+  if (gc_needed(av, 1))
+    gerepileall(av, 4, &C11, &C12, &C21, &C22);  /* destroy P2, U2 */
+  C = shallowconcat(vconcat(C11, C21), vconcat(C12, C22));
+  return gerepilecopy(av, C);
+}
+
+/* Strassen-Winograd used for dim >= ZM_sw_bound */
+static GEN
+Flm_sqr_i(GEN x, long l, ulong p, ulong pi)
+{
+  ulong e = expu(p);
+#ifdef LONG_IS_64BIT /* Beware to update ZM_mul_i if this changes */
+  long Flm_sw_bound = e <= 29 ? 140: e <=62 ? 40: 70;
+#else
+  long Flm_sw_bound = e <= 12 ? 230: e <=14 ? 170 : e <=17 ? 110: 120;
+#endif
+  if (l <= Flm_sw_bound)
+    return Flm_mul_classical(x, x, l, l, l, p, pi);
+  else
+    return Flm_sqr_sw(x, l - 1, p, pi);
+}
+
+GEN
+Flm_sqr(GEN x, ulong p)
+{
+  long l = lg(x);
+  if (l==1) return cgetg(1,t_MAT);
+  return Flm_sqr_i(x, l, p, get_Fl_red(p));
+}
+
 struct _Flm
 {
   ulong p;
