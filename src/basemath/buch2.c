@@ -30,7 +30,7 @@ static const long FAIL_DIVISOR = 32;
 static const long MINFAIL = 10;
 /* small_norm */
 static const long BNF_RELPID = 1024;
-static const long maxtry_FACT = 20000;
+static const long maxtry_FACT = 30000;
 /* rnd_rel */
 static const long RND_REL_RELPID = 1;
 /* random relations */
@@ -2696,7 +2696,7 @@ small_norm(RELCACHE_t *cache, FB_t *F, GEN nf, long Nrelid, GEN M,
   if (p0)
   {
     GEN n = pr_norm(p0);
-    ulong e = 7;//maxuu(1,logint0(sqri(pr_norm(veclast(F->LP))), n, NULL));
+    ulong e = 1; //maxuu(1,logint0(sqri(pr_norm(veclast(F->LP))), n, NULL));
     p0 = idealpow(nf, p0, utoi(e));
   }
   worker = snm_closure(is_entry("_bnfinit_worker"),
