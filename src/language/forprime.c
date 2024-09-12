@@ -335,20 +335,40 @@ set_optimize(long what, GEN g)
   return ret;
 }
 
+#if 1
+#define rem_half(a,b) \
+__extension__ ({ ulong __arg1 = (a); unsigned int __value, __hiremainder, __arg2 = (b); \
+   __asm__ ("divl %k4" \
+        : "=a" /* %eax */ (__value), "=d" /* %edx */ (__hiremainder) \
+        : "ka" /* %eax */ (__arg1), "kd" /* %edx */ (__arg1>>32), "kmr" (__arg2)); \
+   __hiremainder; \
+}) /* call only if the return must fit into 32 bits!!! */
+#  define HAVE_rem_half
+#endif /* !( 1 ) */
+
 /* s is odd; prime (starting from 3 = known_primes[2]), terminated by a 0 byte.
  * Checks n odd numbers starting at 'start', setting bytes to 0 (composite)
  * or 1 (prime), starting at data */
 static void
 sieve_chunk(pari_prime *known_primes, ulong s, byteptr data, ulong n)
 {
-  ulong p, cnt = n-1, start = s;
+  ulong p, cnt = n-1, start = s, swtch;
   pari_prime *q;
 
   memset(data, 0, n);
   start >>= 1;  /* (start - 1)/2 */
   start += n; /* Corresponds to the end */
   /* data corresponds to start, q runs over primediffs */
+#ifdef HAVE_rem_half
+//  printf("   \tst=%lu\tn=%lu\n", start, n);   fflush(stdout);
+  swtch = (2*start)/((((unsigned long)1)<<33)-1); /* For p less than swtch, the operation %
+                                                   * taken below has quotient <2^32. */
+//  printf("sw=%lu\tst=%lu\tn=%lu\n", swtch, start, n);   fflush(stdout);
+
+  for (q = known_primes + 1, p = 3; p && p < swtch; p = *++q)
+#else
   for (q = known_primes + 1, p = 3; p; p = *++q)
+#endif
   { /* first odd number >= start > p and divisible by p
        = last odd number <= start + 2p - 2 and 0 (mod p)
        = p + last number <= start + p - 2 and 0 (mod 2p)
@@ -357,6 +377,15 @@ sieve_chunk(pari_prime *known_primes, ulong s, byteptr data, ulong n)
     long off = cnt - ((start+(p>>1)) % p);
     while (off >= 0) { data[off] = 1; off -= p; }
   }
+#ifdef HAVE_rem_half
+//  printf("   \tp=%lu\n", p);   fflush(stdout);
+  for (; p; p = *++q)
+  {
+    long off = cnt - rem_half((start+(p>>1)), p);
+    while (off >= 0) { data[off] = 1; off -= p; }
+  }
+//  printf("   \tp=%lu\n", p);   fflush(stdout);
+#endif
 }
 
 static void
@@ -410,6 +439,8 @@ initprimes0(ulong maxnum, long *lenp, pari_prime *p1)
    * thus we do not include it in fixed_to_cache */
   asize = good_arena_size((ulong)(rootnum * slow2_in_roots), remains+1, 0,
                           &cache_model) - 1;
+//  printf("...Arena size=%lu", asize);
+
   /* enough room on the stack ? */
   alloced = (((byteptr)avma) <= ((byteptr)bot) + asize);
   p = (byteptr)(alloced? pari_malloc(asize+1): stack_malloc(asize+1));
@@ -502,8 +533,7 @@ optimize_chunk(ulong a, ulong b)
 {
   /* TODO: Optimize size (surely < 512k to stay in L2 cache, but not so large
    * as to force recalculating too often). */
-  /* bigarena is in bytes, we use bits, and only odds */
-  ulong chunk = (cache_model.bigarena ? cache_model.bigarena : 0x80000UL)<<4;
+  ulong chunk = (cache_model.bigarena ? cache_model.bigarena : 0x80000UL)<<4; /* bigarena is in bytes, we use bits, and only odds */
   ulong tmp = (b - a) / chunk + 1;
 
   if (tmp == 1)
@@ -734,6 +764,11 @@ static void
 sieve_block(ulong a, ulong b, ulong maxpos, unsigned char* sieve)
 {
   ulong i, lim = usqrt(b), sz = (b-a) >> 1;
+#ifdef HAVE_rem_half
+  ulong swtch = a>>32; /* If p > swtch, then a/p < 2^32 */
+//  printf("  a=%lu\tb=%lu\tsw=%lu\n", a, b, swtch);
+#endif /* defined HAVE_rem_half */
+
   (void)memset(sieve, 0, maxpos+1);
   for (i = 2;; i++)
   { /* p is odd */
@@ -741,6 +776,11 @@ sieve_block(ulong a, ulong b, ulong maxpos, unsigned char* sieve)
     if (p > lim) break;
 
     /* solve a + 2k = 0 (mod p) */
+#ifdef HAVE_rem_half
+    if (p > swtch)
+      r = rem_half(a, p);
+    else
+#endif /* defined HAVE_rem_half */
     r = a % p;
     if (r == 0)
       k = 0;
