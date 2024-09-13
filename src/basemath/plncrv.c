@@ -1436,17 +1436,26 @@ RgXY_RgM_eval(GEN f, GEN M, long x, long y, GEN X, GEN Y)
 
 static GEN
 FnsBranchMat(GEN B, GEN F, GEN den, long e, long* pprec, long x, long y, long t, long a)
-{ /* Matrix of coefs of the f/den (or f, if den=NULL) along B for f in F.
+{ /* Assumes F is a vector of K(x)[y] and den in K[x,y].
+		 Returns matrix of coefs of the f/den (or f, if den=NULL) along B for f in F.
 		 Initially, B expanded at prec O(t^e).
 		 If pprec is set, increase e if needed and returns coefs exactly up to O(t^pprec).
 		 Otherwise, directly return coefs (but then prec is less predictable). */
   pari_sp av = avma;
-  GEN Bx,Mx,Fx,denx,fx,M,c;
+  GEN dF,Bx,Mx,Fx,denx,fx,M,c;
   long dx,dy,d,n,prec,v,i,j,k;
 	denx = NULL;
   d = BranchGetDeg(B);
   n = lg(F);
   if(n==1) return cgetg(1,t_MAT);
+	dF = denominator_v(F,x);
+	if(!gequal1(dF))
+	{
+		if(DEBUGLEVEL>3) pari_printf("FnsBranchMat: detected denom %Ps\n",dF);
+		F = gmul(F,dF); /* Clear denom */
+		den = den ? gmul(den,dF) : dF;
+	}
+	/* Now F has entries in K[x,y]. */
   Fx = cgetg(n,t_VEC);
 	FnsMultideg(F,den,x,y,&dx,&dy);
   for(;;)
