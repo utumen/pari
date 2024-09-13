@@ -1110,7 +1110,7 @@ zv_is_even(GEN V)
 }
 
 static GEN
-combine_large_primes2(mpqs_handle_t *h, GEN rel1, GEN rel2, GEN Qx)
+combine_large_primes2(mpqs_handle_t *h, GEN rel1, GEN rel2)
 {
   GEN F1 = rel_Y(rel1), F2 = rel_Y(rel2);
   long l, lei = h->size_of_FB + 1, nb = 0;
@@ -1125,7 +1125,7 @@ combine_large_primes2(mpqs_handle_t *h, GEN rel1, GEN rel2, GEN Qx)
   for (l = 2; l <= lei; l++)
     if (ei[l]) mpqs_add_factor(relp, &nb, ei[l],l);
   setlg(relp, nb+1);
-  return mkvec3(mkvec2(F1, F2), relp, mkvec3(gel(rel1,3), gel(rel2,3), Qx));
+  return mkvec3(mkvec2(F1, F2), relp, mkvec2(gel(rel1,3), gel(rel2,3)));
 }
 
 static GEN
@@ -1332,7 +1332,7 @@ mpqs_eval_cand2(mpqs_handle_t *h, long nc, hashtable *frel, hashtable *lprel)
 #endif
       frel_add(frel, rel);
     }
-    else if (cmpiu(Qx, h->lp_bound) <= 0)
+    else if (0 && cmpiu(Qx, h->lp_bound) <= 0)
     {
       ulong q = itou(Qx);
       GEN form = mkqfb(C, absi_shallow(Y), A, h->kN);
@@ -1343,7 +1343,7 @@ mpqs_eval_cand2(mpqs_handle_t *h, long nc, hashtable *frel, hashtable *lprel)
 #endif
       if (!col) /* relation up to large prime */
         hash_insert(lprel, (void*)q, (void*)gerepilecopy(btop,rel));
-      else if ((rel = combine_large_primes2(h, rel, col, Qx)))
+      else if ((rel = combine_large_primes2(h, rel, col)))
       {
 #ifdef MPQS_DEBUG
         mpqs_check_rel(h, rel);
