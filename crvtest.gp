@@ -20,8 +20,9 @@ install("Branches0","GLGGLI")
 install("BranchExpand","GU")
 install("BranchOrigin","G")
 install("BranchesAbove","GGGLL")
+install("Pt2Branch","GG");
 install("Branch_PolarMat_diff","GGGLLLL")
-install("CrvInit","GGLL")
+install("CrvInit","GnnDG")
 install("PtEq","iGGGL")
 install("CrvRR","GG")
 install("PointPrint","vGD1,L,")
@@ -37,17 +38,26 @@ install("CrvZeta","GD0,L,");
 install("CrvCan","GDG");
 install("CrvEll","GG");
 install("CrvIsHyperell","iG");
+install("CrvHyperell_aux","GGGGL");
+install("CrvHyperell","GDG");
 
 B0=BranchesAbove(F1,0,[0,0],vt,va);
 B1=BranchesAbove(F1,-1,[0,0],vt,va);
 Boo=BranchesAbove(F1,oo,[0,0],vt,va);
-C=CrvInit(F1,[0,0],vt,va);
+C=CrvInit(F1,t,a);
+B=C[4][1][2][1];
 D=[[-1,1],-2;2,7;1,-2;[-1,0],-1];
-E=CrvInit(y^6-x^4*(x-1)^3,[0,0],vt,vb);
+E=CrvInit(y^6-x^4*(x-1)^3,t,b);
 A=ffgen(9,'a);
-C1=CrvInit(Mod(F1,7),[7,0],vt,va);
-C2=CrvInit(y^2-x^3+x^2+A,[3,A],vt,vb);
+C1=CrvInit(Mod(F1,7),t,a);
+\\print("a");CrvPrint(C1);
+C2=CrvInit(y^2-x^3+x^2+A,t,b);
+\\print("b");CrvPrint(C1);
+C3=CrvInit(F3,t,b);
+\\print("c");CrvPrint(C1);
 
+K=nfinit(a^3+a+1);A=Mod(a,K.pol);C=CrvInit(y^7-x^2*(x-A)^3,t,b,K);
+\\print("d");CrvPrint(C1);
 
 
 
