@@ -1822,18 +1822,135 @@ Crv_RegularDifferentials(GEN f, GEN fy, GEN SB, long x, long y, long t, long a)
 
 /* CrvInit */
 
-GEN
-CrvInit(GEN f, GEN K, long t, long a)
-{ /* TODO: detect K from f; have defaults for t and a */
-  pari_sp av = avma;
-  long x,y;
-  GEN vf,fy,D,B,BD,faD,lf,falf,faDi,vC,C,BS,BSB,ij,WC;
-  ulong nD,nS,n,i,j;
-	if(DEBUGLEVEL>2) printf("CrvInit: Checks\n");
-  vf = variables_vecsmall(f);
+static GEN
+CrvInit_K(GEN f, GEN K, long* px, long* py)
+{
+	GEN vf,fi,c,p,Kdata,Kpol,pc;
+	long x,y;
+	long m,n,i,j;
+	if(typ(f)!=t_POL)
+		pari_err_TYPE("curve equation",f);
+	vf = variables_vecsmall(f);
   if(lg(vf)<3)
     pari_err(e_MISC,"Too few variables");
-  x = vf[1]; y = vf[2];
+  *px = x = vf[1]; *py = y = vf[2];
+	p = Kdata = Kpol = NULL;
+	if(K)
+	{
+		switch(typ(K))
+		{
+		case t_INT:
+		case t_FRAC:
+			p = Kdata = gen_0; /* Q */
+			break;
+		case t_POLMOD:
+			p = gen_0; /* number field */
+			Kpol = gel(K,1);
+			Kdata = nfinit(Kpol,DEFAULTPREC);
+			break;
+		case t_INTMOD:
+			p = gel(K,1); Kdata = gen_0; /* Fp */
+			break;
+		case t_FFELT:
+			Kdata = K; p = FF_p(K); /* Fq */
+			break;
+		case t_VEC:
+			p = gen_0;
+      Kpol = get_nfpol(K,&Kdata); /* nfinit struct */
+      if(Kpol) break;
+		default:
+      pari_err(e_MISC,"Ground field not understood");
+		};
+	}
+	/* First pass: get p and Kdata and check consistency */
+	m = lg(f);
+	for(i=2;i<m;i++)
+	{
+		fi = gel(f,i);
+		n = poldegree(fi,y);
+		for(j=0;j<=n;j++)
+		{
+			c = polcoef(fi,j,y);
+			switch(typ(c))
+			{
+			case t_INT:
+				break;
+			case t_FRAC:
+				if(p && !gequal1(gcdii(p,gel(c,2))))
+					pari_err(e_MISC,"Rational coefficient incompatible with modulus");
+				break;
+			case t_POLMOD:
+				if(p && !gequal0(p))
+					pari_err(e_MISC,"Inconsistent coefficients a");
+				if(Kpol && !gequal(Kpol,gel(c,1)))
+					pari_err(e_MISC,"Inconsistent coefficients b");
+				if(Kpol==NULL)
+				{
+					Kpol = gel(c,1);
+					Kdata = nfinit(Kpol,DEFAULTPREC);
+				}
+				break;
+			case t_POL:
+				if(Kpol && varn(Kpol)!=varn(c))
+					pari_err(e_MISC,"Inconsistent coefficients c");
+				break;
+			case t_INTMOD:
+				pc = gel(c,1);
+				if(p)
+				{
+					if(!gequal(p,pc))
+						pari_err(e_MISC,"Inconsistent moduli d");
+				}
+				else p = pc;
+				break;
+			case t_FFELT:
+				pc = FF_p(c);
+				if(p)
+				{
+					if(!gequal(p,pc))
+						pari_err(e_MISC,"Inconsistent moduli e");
+				}
+				else p = pc;
+				if(Kdata)
+				{
+					if(!FF_samefield(Kdata,c))
+						pari_err(e_MISC,"Inconsistent coefficients f");
+				}
+				else Kdata = c;
+				break;
+			default:
+				pari_err(e_MISC,"Coefficient not understood g");
+			};
+		}
+	}
+	if(p==NULL) p = gen_0;
+	if(Kdata==NULL) Kdata = gen_0;
+	/* Second pass: p,Kdata known, harmonise coefs */
+	if(!gequal0(p))
+		f = gmodulo(f,p);
+	if(Kpol)
+		f = gmodulo(f,Kpol);
+	return mkvec2(f,mkvec2(p,Kdata));
+}
+
+GEN
+CrvInit(GEN f, long t, long a, GEN K)
+{ /* TODO: have defaults for t and a? */
+  pari_sp av = avma;
+  long x,y,vK;
+  GEN fy,D,B,BD,faD,lf,falf,faDi,vC,C,BS,BSB,ij,WC;
+  ulong nD,nS,n,i,j;
+	if(DEBUGLEVEL>2) printf("CrvInit: Checks\n");
+	f = CrvInit_K(f,K,&x,&y);
+	K = gel(f,2); f = gel(f,1);
+	if(DEBUGLEVEL) pari_printf("CrvInit: detected x=%Ps,y=%Ps, K=%Ps, new f=%Ps\n",pol_x(x),pol_x(y),K,f);
+	if(varncmp(y,t)>=0) pari_err_PRIORITY("crvinit",pol_x(t),"<=",y);
+	if(varncmp(t,a)>=0) pari_err_PRIORITY("crvinit",pol_x(a),"<=",t);
+	if(!gequal0(gel(K,2)))
+	{
+		vK = gequal0(gel(K,1))?gvar(gel(K,2)):FF_var(gel(K,2));
+		if(varncmp(a,vK)>=0) pari_err_PRIORITY("crvinit",pol_x(vK),"<=",a);
+	}
 	C = cgetg(8,t_VEC);
 	gel(C,1) = f;
   gel(C,2) = K;
