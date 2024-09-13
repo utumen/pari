@@ -1050,7 +1050,7 @@ Buchquad_i(GEN D, double cbach, double cbach2, long prec)
   GRHcheck_t GRHcheck;
   struct qfr_data q;
   struct buch_quad BQ;
-  int FIRST = 1, twosplit = smodis(D,8)==1;
+  int FIRST = 1, twoinert = smodis(D,8)==5;
   mpqs_handle_t H;
   GEN missing_primes;
 
@@ -1152,7 +1152,7 @@ START:
   W = NULL;
   sfb_trials = nreldep = nrelsup = 0;
   s = nsubFB + RELSUP;
-  mpqsquadinit(&H, D, BQ.KC + 1 - (twosplit ? 1 : 0), D);
+  mpqsquadinit(&H, D, BQ.KC + 1 - (twoinert ? 0 : 1), D);
   do
   {
     if ((nreldep & 3) == 1 || (nrelsup & 7) == 1) {

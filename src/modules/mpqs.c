@@ -327,6 +327,7 @@ mpqs_create_FB(mpqs_handle_t *h, ulong *f, GEN bad)
   forprime_t S;
 
   h->largest_FB_p = 0; /* -Wall */
+  FB[1].fbe_p = -1;
   FB[2].fbe_p = 2;
   /* the fbe_logval and the fbe_sqrt_kN for 2 are never used */
   FB[2].fbe_flags = MPQS_FBE_CLEAR;
@@ -1983,7 +1984,7 @@ mpqs_target_locate_A_range(mpqs_handle_t *h, float logp)
 
 
 static void
-mpqs_target_choose_primes(mpqs_handle_t *h, GEN missing_primes, int twosplit)
+mpqs_target_choose_primes(mpqs_handle_t *h, GEN missing_primes, int twoinert)
 {
   mpqs_FB_entry_t *FB = h->FB;
   mpqs_per_A_prime_t *per_A_pr = h->per_A_pr;
@@ -1998,7 +1999,7 @@ mpqs_target_choose_primes(mpqs_handle_t *h, GEN missing_primes, int twosplit)
     {
       j = missing_primes[1+random_Fl(lm-1)];
       j += index0_FB-1;
-      if (twosplit) j--;
+      if (!twoinert) j--;
       mpqs_target_locate_A_range(h,FB[j].fbe_flogp);
     }
     else
@@ -2012,7 +2013,7 @@ mpqs_target_choose_primes(mpqs_handle_t *h, GEN missing_primes, int twosplit)
 }
 
 static void
-mpqs_target_init(mpqs_handle_t *h, GEN missing_primes, int twosplit)
+mpqs_target_init(mpqs_handle_t *h, GEN missing_primes, int twoinert)
 {
   const ulong size_of_FB = h->size_of_FB + 1;
   mpqs_FB_entry_t *FB = h->FB;
@@ -2023,13 +2024,14 @@ mpqs_target_init(mpqs_handle_t *h, GEN missing_primes, int twosplit)
   long i, j;
 
   GEN a, b, A2;
-  mpqs_target_choose_primes(h, missing_primes, twosplit);
+  mpqs_target_choose_primes(h, missing_primes, twoinert);
 
   /* compute A = product of omega_A primes given by bin_index */
   a = b = NULL;
   for (i = 0; i < h->omega_A; i++)
   {
     ulong p = MPQS_AP(i);
+    if (p==0) pari_err_BUG("mpqs_target_init");
     a = a? muliu(a, p): utoipos(p);
   }
   affii(a, A);
@@ -2111,7 +2113,7 @@ mpqsquadrel(mpqs_handle_t *H, long nb, GEN missing_primes)
   pari_timer T;
   double dbg_target;
   hashtable lprel, frel;
-  int twosplit = Mod8(H->N)==1;
+  int twoinert = Mod8(H->N) == 5;
   H->target_rels = nb;
   if (DEBUGLEVEL >= 4)
   {
@@ -2141,7 +2143,7 @@ mpqsquadrel(mpqs_handle_t *H, long nb, GEN missing_primes)
     }
     else
     {
-      mpqs_target_init(H, missing_primes, twosplit);
+      mpqs_target_init(H, missing_primes, twoinert);
     }
     mpqs_sieve(H);
     tc = mpqs_eval_sieve(H);
