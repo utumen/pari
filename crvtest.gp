@@ -40,6 +40,7 @@ install("CrvEll","GG");
 install("CrvIsHyperell","iG");
 install("CrvHyperell_aux","GGGGL");
 install("CrvHyperell","GDG");
+install("Crv0Rat","GDGDG");
 
 B0=BranchesAbove(F1,0,[0,0],vt,va);
 B1=BranchesAbove(F1,-1,[0,0],vt,va);

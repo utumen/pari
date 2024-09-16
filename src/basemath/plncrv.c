@@ -2181,6 +2181,40 @@ CrvGetBranchesAbove(GEN C, GEN U)
 	return BranchesAbove(CrvGetEqn(C),U,CrvGetK(C),t,a);
 }
 
+static void
+CheckRegRatPt(GEN C, GEN P)
+{
+	pari_sp av = avma;
+	GEN f;
+  long l,i,a;
+  l = lg(P);
+  if(l<3||l>4)
+    pari_err(e_MISC,"Point format not understood");
+	if(l==4)
+	{ /* Dehomogenize */
+		for(i=1;i<4;i++)
+		{
+			if(!gequal0(gel(P,i)))
+			{
+				P = gdiv(P,gel(P,i));
+				break;
+			}
+		}
+	}
+  a = CrvGetVara(C);
+	for(i=1;i<l;i++)
+	{
+  	if(IsReallyAlgExt(gel(P,i),a))
+    	pari_err(e_MISC,"This point is not rational");
+	}
+	f = CrvGetEqn(C);
+  if(!PtIsOnCrv(f,P))
+    pari_err(e_MISC,"This point is not on this curve");
+  if(PtIsSing(f,P))
+    pari_err(e_MISC,"This point is singular, please specify a branch number");
+	set_avma(av);
+}
+
 /* Print */
 
 long BranchDeg(GEN B)
@@ -3616,6 +3650,80 @@ FnsRels(GEN C, GEN F, GEN B, GEN vars)
 			if(!gequal0(FnNormalise(C,gel(FK,i)))) m++;
 	}
 	return gerepilecopy(av,K);
+}
+
+GEN
+Crv0_parameter(GEN C, GEN P, GEN Q)
+{
+	pari_sp av = avma;
+	GEN D,L,t;
+	long x,y,v;
+	if(CrvGetg(C))
+		pari_err(e_MISC,"This curve has nonzero genus");
+	if(P==NULL)
+		pari_err(e_MISC,"Please provide a rational point or branch");
+	if(typ(P)==t_VEC)
+		CheckRegRatPt(C,P);
+	D = cgetg(3,t_MAT);
+	if(Q)
+	{
+		if(typ(Q)==t_VEC)
+			CheckRegRatPt(C,Q);
+		gel(D,1) = cgetg(3,t_COL);
+		gel(D,2) = cgetg(3,t_COL);
+		gcoeff(D,2,1) = Q;
+		gcoeff(D,2,2) = gen_m1;
+	}
+	else
+	{
+		gel(D,1) = cgetg(2,t_COL);
+		gel(D,2) = cgetg(2,t_COL);
+	}
+	gcoeff(D,1,1) = P;
+  gcoeff(D,1,2) = gen_1;
+	L = CrvRR(C,D);
+	CrvGetVarsxy(C,&x,&y);
+	t = simplify(gel(L,1));
+	v = gvar(t);
+	if(v!=x && v!=y) /* Constant? */
+		t = gel(L,2);
+	return gerepilecopy(av,t);
+}
+
+static GEN
+Crv0_parametrisation(GEN C, GEN txy)
+{ /* txy=t(x,y) in K(x)[y] parameter of C -> x(t), y(t) */
+	pari_sp av = avma;
+	GEN f,X,t,x,y,xy;
+	long x0,vx,vy,vt;
+	f = CrvGetEqn(C);
+	CrvGetVarsxyt(C,&vx,&vy,&vt);
+	x0 = fetch_var_higher();
+	X = pol_x(x0);
+	t = pol_x(vt);
+	x = polresultant0(f,gsub(X,txy),vy,0); /* c(x)*(b(X)x-a(X)), where x(t) = a(t)/b(t) and c(x) in K(x) */
+	x = primpart(x); /* b(X)*x-a(X) */
+	x = gsubst(x,x0,t);
+	txy = lift0(gmodulo(txy,f),vx); /* t in K(y)[x] */
+	y = polresultant0(f,gsub(X,txy),vx,0); /* c(y)*(b(X)y-a(X)), where y(t) = a(t)/b(t) and c(y) in K(y) */
+  y = primpart(y); /* b(X)*y-a(X) */
+	y = gsubst(y,x0,t);
+	xy = cgetg(3,t_VEC);
+	gel(xy,1) = gdiv(gneg(gel(x,2)),gel(x,3));
+	gel(xy,2) = gdiv(gneg(gel(y,2)),gel(y,3));
+	(void)delete_var();
+	return gerepileupto(av,xy);
+}
+
+GEN
+Crv0Rat(GEN C, GEN P, GEN Q)
+{
+	GEN res,t;
+	/* TODO find rat pt if not provided */
+	res = cgetg(3,t_VEC);
+	gel(res,1) = t = Crv0_parameter(C,P,Q);
+	gel(res,2) = Crv0_parametrisation(C,t);
+	return res;
 }
 
 GEN
