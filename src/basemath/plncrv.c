@@ -3814,7 +3814,7 @@ GEN
 Conic_FindRatPt(GEN C, GEN K, long vx)
 {
 	pari_sp av = avma;
-	GEN MC,KC,BD,B,D,P,d,n,pK,Kdata,den,den2,T,fa,L,N,x,x2,Y,q,q1,md,g,l,L1,a,b,ab,o;
+	GEN MC,KC,BD,B,D,P,d,n,pK,Kdata,den,den2,T,fa,L,N,x,x2,Y,g;
 	ulong y;
 	if(lg(C)==7)
 	{ /* Long form, diagonalise */
@@ -3899,53 +3899,32 @@ Conic_FindRatPt(GEN C, GEN K, long vx)
 	{ /* Fp */
 		printf("Fp\n");
 		d = liftint(d); n = liftint(n);
-		x = NULL;
-		P = cgetg(4,t_VEC);
-		gel(P,3) = gen_1;
-		for(y=0;x==NULL;y++)
+		for(x=NULL,y=0;x==NULL;y++)
 		{
 			Y = utoi(y);
 			x2 = Fp_sub(n,Fp_mul(d,Fp_sqr(Y,pK),pK),pK);
 			x = Fp_sqrt(x2,pK);
 		}
+		P = cgetg(4,t_VEC);
 		gel(P,1) = x;
 		gel(P,2) = Y;
+		gel(P,3) = gcopy(gen_1);
 		P = gmodulo(P,pK);
 		return gerepileupto(av,P);
 	}
 	/* Fq */
-	md = gneg(d);
-	if(FF_issquare(md))
-	{ /* -d is a square in Fq */
-		printf("Fq s\n");
-		P = cgetg(4,t_VEC);
-		gel(P,1) = FF_sqrt(md);
-		gel(P,2) = gel(P,3) = gcopy(gen_1);
-		return gerepileupto(av,P);
-	}
-	/* Norm equation in Fq(t), t^2=-d */
-	q = FF_q(Kdata);
-	q1 = subii(q,gen_1);
-	g = FF_primroot(Kdata,&o);
-	l = FF_log(n,g,o); /* n = g^l */
-	for(a=b=L1=NULL;L1==NULL;)
+	g = FF_primroot(Kdata,NULL);
+	for(Y=g;;Y=FF_mul(Y,g))
 	{
-		a = genrand(Kdata);
-		b = genrand(Kdata);
-		N = FF_add(FF_sqr(a),gmul(d,FF_sqr(b))); /* N(a+bt), is it a prim root? */
-		L = FF_log(N,g,o);
-		L1 = Fp_invsafe(L,q1);
-	} /* N(a+bt) = g^{L} is another prim root, L1 = L^-1 */
-	/* -> (a+bt)^{l*L1} has norm m */
-	T = mkpoln(3,gen_1,gen_0,d,vx);
-	ab = gmodulo(deg1pol(b,a,vx),T);
-	ab = powgi(ab,Fp_mul(l,L1,q1));
-	ab = lift0(ab,vx);
+		x2 = FF_sub(n,FF_mul(d,FF_sqr(Y)));
+		if(FF_issquare(x2))
+			break;
+	}
 	P = cgetg(4,t_VEC);
-	gel(P,1) = polcoef(ab,0,vx);
-	gel(P,2) = polcoef(ab,1,vx);
-	gel(P,3) = gcopy(gen_1);
-	return gerepileupto(av,P);
+  gel(P,1) = FF_sqrt(x2);
+  gel(P,2) = Y;
+  gel(P,3) = gen_1;
+	return gerepilecopy(av,P);
 }
 
 GEN
