@@ -41,6 +41,8 @@ install("CrvIsHyperell","iG");
 install("CrvHyperell_aux","GGGGL");
 install("CrvHyperell","GDG");
 install("Crv0Rat","GDGDG");
+install("Crv0_conic","G");
+install("Conic_FindRatPt","GGL");
 
 B0=BranchesAbove(F1,0,[0,0],vt,va);
 B1=BranchesAbove(F1,-1,[0,0],vt,va);
@@ -57,9 +59,11 @@ C2=CrvInit(y^2-x^3+x^2+A,t,b);
 C3=CrvInit(F3,t,b);
 \\print("c");CrvPrint(C1);
 
-K=nfinit(a^3+a+1);A=Mod(a,K.pol);C=CrvInit(y^7-x^2*(x-A)^3,t,b,K);
+K=nfinit(a^3+a+1);aa=Mod(a,K.pol);C=CrvInit(y^7-x^2*(x-aa)^3,t,b,K);
 \\print("d");CrvPrint(C1);
+C0=CrvInit(y^8-x^3*(x-1)^5,t,a);
 
+A=ffgen([5,4],'a);
 
 
 /* TODO bugs

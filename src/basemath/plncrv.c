@@ -1435,19 +1435,18 @@ RgXY_RgM_eval(GEN f, GEN M, long x, long y, GEN X, GEN Y)
 }
 
 static GEN
-FnsBranchMat(GEN B, GEN F, GEN den, long e, long* pprec, long x, long y, long t, long a)
+FnsBranchSers(GEN B, GEN F, GEN den, long e, long* pprec, long x, long y, long t)
 { /* Assumes F is a vector of K(x)[y] and den in K[x,y].
-		 Returns matrix of coefs of the f/den (or f, if den=NULL) along B for f in F.
+		 Returns series of the f/den (or f, if den=NULL) along B for f in F.
 		 Initially, B expanded at prec O(t^e).
-		 If pprec is set, increase e if needed and returns coefs exactly up to O(t^pprec).
-		 Otherwise, directly return coefs (but then prec is less predictable). */
+		 If pprec is set, increase e if needed and returns series up to O(t^pprec).
+		 Otherwise, directly return series (but then prec is less predictable). */
   pari_sp av = avma;
-  GEN dF,Bx,Mx,Fx,denx,fx,M,c;
-  long dx,dy,d,n,prec,v,i,j,k;
+  GEN dF,Bx,Mx,Fx,denx,fx;
+  long dx,dy,n,i,prec;
 	denx = NULL;
-  d = BranchGetDeg(B);
   n = lg(F);
-  if(n==1) return cgetg(1,t_MAT);
+  if(n==1) return cgetg(1,t_VEC);
 	dF = denominator_v(F,x);
 	if(!gequal1(dF))
 	{
@@ -1460,7 +1459,7 @@ FnsBranchMat(GEN B, GEN F, GEN den, long e, long* pprec, long x, long y, long t,
 	FnsMultideg(F,den,x,y,&dx,&dy);
   for(;;)
   {
-		if(DEBUGLEVEL>3) printf("FnsBranchMat: exp prec %lu\n",e);
+		if(DEBUGLEVEL>3) printf("FnsBranchSers: exp prec %lu\n",e);
     Bx = BranchExpand(gel(B,1),e);
 		Mx = EvalMatInit(gel(Bx,1),gel(Bx,2),dx,dy);
 		if(den)
@@ -1501,18 +1500,27 @@ FnsBranchMat(GEN B, GEN F, GEN den, long e, long* pprec, long x, long y, long t,
 		else
 			break;
 	}
-  v = gval(Fx,t); /* Coefs start at t^v and known to O(t^prec) */
-	if(pprec)
-		prec = *pprec; /* If precision target, truncate */
+	return gerepilecopy(av,Fx);
+}
+
+static GEN
+Sers2Mat(GEN F, long v, long prec, ulong d, long t, long a)
+{ /* Not mem clean */
+	long i,j,k,n;
+	GEN M,c;
+	n = lg(F);
+	if(n==1)
+		return cgetg(1,t_MAT);
+	v = gval(F,t); /* Coefs start at t^v and known to O(t^prec) */
+	if(v>prec) v=prec; /* Don't create t_COLs of negative size below */
 	/* Need prec-v coefs: from t^v to t^(prec-1) */
-  if(v>prec) v=prec; /* Don't create t_COLs of negative size below */
-	M = cgetg(n,t_MAT);
+  M = cgetg(n,t_MAT);
   for(j=1;j<n;j++)
   {
     gel(M,j) = cgetg(1+d*(prec-v),t_COL);
     for(i=v;i<prec;i++)
     {
-      c = polcoef_i(gel(Fx,j),i,t);
+      c = polcoef_i(gel(F,j),i,t);
       if(d>1)
       {
         c = lift0(c,a);
@@ -1520,12 +1528,31 @@ FnsBranchMat(GEN B, GEN F, GEN den, long e, long* pprec, long x, long y, long t,
           gcoeff(M,d*(i-v)+k+1,j) = polcoef(c,k,a);
       }
       else
-			{
-				gcoeff(M,i-v+1,j) = c;
-			}
+      {
+        gcoeff(M,i-v+1,j) = c;
+      }
     }
   }
-  return gerepilecopy(av,M);
+  return M;
+}
+
+static GEN
+FnsBranchMat(GEN B, GEN F, GEN den, long e, long* pprec, long x, long y, long t, long a)
+{ /* Assumes F is a vector of K(x)[y] and den in K[x,y].
+     Returns matrix of coefs of the f/den (or f, if den=NULL) along B for f in F.
+     Initially, B expanded at prec O(t^e).
+     If pprec is set, increase e if needed and returns coefs exactly up to O(t^pprec).
+     Otherwise, directly return coefs (but then prec is less predictable). */
+	pari_sp av = avma;
+	long v,prec;
+	if(lg(F)==1)
+		return cgetg(1,t_MAT);
+	F = FnsBranchSers(B,F,den,e,pprec,x,y,t);
+	prec = serprec(F,t);
+	if(pprec)
+		prec = *pprec; /* If precision target, truncate */
+	v = gval(F,t); /* Coefs start at t^v and known to O(t^prec) */
+	return gerepilecopy(av,Sers2Mat(F,v,prec,BranchGetDeg(B),t,a));
 }
 
 GEN DBGFnsBranchMat(GEN B, GEN F, GEN den, long e, long x, long y, long t, long a)
@@ -1765,6 +1792,7 @@ Branch_PolarMat_diff(GEN B, GEN D, GEN den, long x, long y, long t, long a)
 	}
 	v = -gval(Dx,t)-e+1; /* Need v coefs: from t^(-v-e+1) to t^-e */
 	if(v<0) v=0;
+	//TODO M = Sers2Mat(Dx,-v-e+1,-e,d,t,a);
 	M = cgetg(n,t_MAT);
 	for(j=1;j<n;j++)
 	{
@@ -1784,7 +1812,7 @@ Branch_PolarMat_diff(GEN B, GEN D, GEN den, long x, long y, long t, long a)
 	return gerepilecopy(av,M);
 }
 
-GEN
+static GEN
 Crv_RegularDifferentials(GEN f, GEN fy, GEN SB, long x, long y, long t, long a)
 {
 	pari_sp av = avma;
@@ -2106,12 +2134,13 @@ CrvGetVarsxa(GEN C, long* x, long* a)
   *x = v[1]; *a = v[4];
 }
 
+/* unused
 static void
 CrvGetVarsya(GEN C, long* y, long* a)
 {
   GEN v = gel(C,3);
   *y = v[2]; *a = v[4];
-}
+}*/
 
 static void
 CrvGetVarsta(GEN C, long* t, long* a)
@@ -2277,6 +2306,14 @@ long PtDeg(GEN P, GEN K, long a)
 			return gc_long(av,degpol(Mx)*degpol(My));
 		}
 		return gc_long(av,degpol(Mx));
+	}
+	else
+	{
+		if(IsReallyAlgExt(y,a))
+		{
+			My = minpoly(y,a);
+			return gc_long(av,degpol(My));
+		}
 	}
 	return gc_long(av,1);
 }
@@ -2688,9 +2725,9 @@ RR_DivParse(GEN C, GEN D, GEN* D0, GEN* Doo)
 			continue;
 		}
 		lP = lg(P);
-		if(lP<=2 || lP==5 || lP>6)
+		if(lP<=2 || lP==5 || lP==6 || lP>7)
 			pari_err_TYPE("Riemann-Roch",P);
-		if(lP==6)
+		if(lP==7)
 		{ /* Raw branch. We already know it. */
 			if(DEBUGLEVEL>4) printf("Raw branch ");
 			FindRawBranch(P,BC,&i,&j);
@@ -3653,6 +3690,265 @@ FnsRels(GEN C, GEN F, GEN B, GEN vars)
 }
 
 GEN
+Crv0_conic(GEN C)
+{
+	pari_sp av = avma;
+	GEN D,L,r,s,B,F1,F1B,F2,M;
+	long dB,e,etg,emiss,v1,v2,v,p1,p2,p;
+	long x,y,t,a;
+	CrvGetVarsxyta(C,&x,&y,&t,&a);
+	D = dxDiv(C,0);
+	gel(D,2) = gneg(gel(D,2)); /* Anticanonical divisor */
+	L = CrvRR(C,D);
+	pari_printf("L=%Ps\n",L);
+	F1 = cgetg(3,t_VEC);
+	gel(F1,1) = gdiv(gel(L,2),gel(L,1));
+	gel(F1,2) = gdiv(gel(L,3),gel(L,1));
+	B = gmael3(CrvGetKnownBranches(C),1,2,1);
+	pari_printf("B=%Ps\n",B);
+	dB = BranchGetDeg(B);
+	pari_printf("dB=%lu\n",dB);
+	etg = (3+dB)/dB; /* Want O(t^etg) along B */
+	r = s = NULL; /* Prevent compiler freakout */
+	for(e=6,emiss=1;emiss>0;e+=emiss)
+	{
+		printf("e=%ld\n",e);
+		F1B = FnsBranchSers(B,F1,NULL,e,NULL,x,y,t);
+		r = gel(F1B,1);
+		s = gel(F1B,2);
+		pari_printf("r = %Ps, s = %Ps\n",r,s);
+		v1 = gval(r,t);
+		v2 = gval(s,t);
+		p1 = serprec(r,t) - v1;
+		p2 = serprec(s,t) - v2;
+		p = minss(p1,p2);
+		v = minss(v1,v2);
+		printf("v=%ld, p=%ld\n",v,p);
+		emiss = etg-(2*v+p);
+	}
+	F2 = cgetg(7,t_VEC);
+	gel(F2,1) = gsqr(r);
+	gel(F2,2) = gmul(r,s);
+	gel(F2,3) = gsqr(s);
+	gel(F2,4) = r;
+	gel(F2,5) = s;
+	gel(F2,6) = gen_1;
+	pari_printf("F2=%Ps\n",F2);
+	M = Sers2Mat(F2,2*v,etg,dB,t,a);
+	M = gel(ker(M),1);
+	return gerepilecopy(av,mkvec2(M,F1));
+}
+
+/*TODO static*/ GEN
+Conic2Mat(GEN C)
+{
+	GEN M;
+	ulong i;
+	M = cgetg(4,t_MAT);
+	for(i=1;i<4;i++)
+		gel(M,i) = cgetg(4,t_COL);
+	gcoeff(M,1,1) = gel(C,1);
+	gcoeff(M,2,2) = gel(C,3);
+	gcoeff(M,3,3) = gel(C,6);
+	gcoeff(M,1,2) = gcoeff(M,2,1) = gdiv(gel(C,2),gen_2);
+	gcoeff(M,1,3) = gcoeff(M,3,1) = gdiv(gel(C,4),gen_2);
+	gcoeff(M,2,3) = gcoeff(M,3,2) = gdiv(gel(C,5),gen_2);
+	return M;
+}
+
+/*TODO static*/ GEN
+QfDiag(GEN M)
+{ /* M nonsing symm mat => [orthogonal basis ei, qf(ei)] */
+	pari_sp av = avma;
+	GEN B,D,res,B1,D1,res1,v,c,vM,vMv,vPerp,M1;
+	ulong n,i,j;
+	n = lg(M)-1;
+	pari_printf("Diag %Ps, n=%lu\n",M,n);
+	res = cgetg(3,t_VEC);
+	B = gel(res,1) = cgetg(n+1,t_MAT);
+	D = gel(res,2) = cgetg(n+1,t_VEC);
+	if(n==0)
+		return res;
+	if(n==1)
+	{
+		gel(B,1) = mkcol(gen_1);
+		gel(D,1) = gcoeff(M,1,1);
+		return res;
+	}
+	v = cgetg(n+1,t_VEC);
+	c = cgetg(n+1,t_COL); /* v~ */
+	for(;;)
+	{
+		/* Take random vec with all entries 0s except for at most two 1s */
+		for(i=1;i<=n;i++)
+			gel(c,i) = gel(v,i) = gen_0;
+		for(i=1;i<=2;i++)
+		{
+			j = 1+random_Fl(n); /* Random in 1..n */
+			gel(c,j) = gel(v,j) = gen_1;
+		}
+		pari_printf("v=%Ps\n",v);
+		vM = RgV_RgM_mul(v,M);
+		vMv = RgV_RgC_mul(vM,c);
+		pari_printf("vMv=%Ps\n",vMv);
+		if(!gequal0(vMv))
+			break; /* Found anisotropic v */
+	}
+	vPerp = ker(RgV_to_RgM(vM,1));
+		pari_printf("vPerp=%Ps\n",vPerp);
+	M1 = RgM_mul(RgM_mul(shallowtrans(vPerp),M),vPerp); /* Induced QF */
+	res1 = QfDiag(M1); /* Recurse -> orthog basis of vPerp */
+	B1 = gel(res1,1);
+	D1 = gel(res1,2);
+	gel(B,n) = c;
+	gel(D,n) = vMv;
+	for(i=1;i<n;i++)
+	{
+		gel(B,i) = RgM_RgC_mul(vPerp,gel(B1,i));
+		gel(D,i) = gel(D1,i);
+	}
+	return gerepilecopy(av,res);
+}
+
+GEN
+Conic_FindRatPt(GEN C, GEN K, long vx)
+{
+	pari_sp av = avma;
+	GEN MC,KC,BD,B,D,P,d,n,pK,Kdata,den,den2,T,fa,L,N,x,x2,Y,q,q1,md,g,l,L1,a,b,ab,o;
+	ulong y;
+	if(lg(C)==7)
+	{ /* Long form, diagonalise */
+		MC = Conic2Mat(C);
+		KC = ker(MC);
+		if(lg(KC)>1)
+		{
+			printf("Singular conic\n");
+			return gerepilecopy(av,gel(KC,1));
+		}
+		BD = QfDiag(MC);
+		B = gel(BD,1);
+		D = gel(BD,2);
+		P = Conic_FindRatPt(D,K,vx);
+		if(P==NULL)
+		{
+			set_avma(av);
+			return NULL;
+		}
+		P = RgM_RgC_mul(B,P);
+		return gerepileupto(av,P);
+	}
+	/* Now C = [a,b,c] meaning ax^2+by^2+cz^2=0 */
+	if(gequal0(gel(C,1)))
+		return mkvec3(gen_1,gen_0,gen_0);
+	if(gequal0(gel(C,2)))
+    return mkvec3(gen_0,gen_1,gen_0);
+	if(gequal0(gel(C,3)))
+    return mkvec3(gen_0,gen_0,gen_1);
+	/* Now a,b,c all nonzero */
+	d = gdiv(gel(C,2),gel(C,1));
+	n = gneg(gdiv(gel(C,3),gel(C,1)));
+	/* x^2+dy^2=n: Norm equation */
+	pK = gel(K,1);
+	Kdata = gel(K,2);
+	if(gequal0(pK))
+	{
+		den = denominator(d,gen_1);
+		den2 = sqri(den);
+		d = gmul(d,den2);
+		n = gmul(n,den2);
+		T = mkpoln(3,gen_1,gen_0,d);
+		fa = AlgFactor(K,NULL,T); /* Check square */
+		if(lg(fa)==3)
+		{ /* -d is a square in K */
+			fa = gel(fa,1);
+			P = cgetg(4,t_VEC);
+			gel(P,1) = gdiv(gel(fa,2),gmul(gel(fa,3),den)); /* sqrt -d */
+			gel(P,2) = gen_1;
+			gel(P,3) = gen_0;
+			return gerepileupto(av,P);
+		}
+		/* -d is not a square -> norm eqn over K(sqrt -d) */
+		if(gequal0(Kdata))
+		{ /* Q */
+			L = bnfinit0(T,1,NULL,DEFAULTPREC);
+			N = bnfisnorm(L,n,0);
+		}
+		else
+		{ /* Number field */
+			if(nftyp(Kdata)==typ_NF)
+				Kdata = bnfinit0(Kdata,1,NULL,nf_get_prec(Kdata));
+			L = rnfisnorminit(Kdata,T,1);
+			N = rnfisnorm(L,n,0);
+		}
+		if(gequal1(gel(N,2)))
+    { /* Found */
+      N = lift0(gel(N,1),vx);
+      P = cgetg(4,t_VEC);
+      gel(P,1) = gdiv(polcoef(N,0,vx),den);
+      gel(P,2) = polcoef(N,1,vx);
+      gel(P,3) = gcopy(gen_1);
+      return gerepileupto(av,P);
+    }
+    else
+    {
+      set_avma(av);
+      return NULL;
+    }
+	}
+	if(gequal0(Kdata))
+	{ /* Fp */
+		printf("Fp\n");
+		d = liftint(d); n = liftint(n);
+		x = NULL;
+		P = cgetg(4,t_VEC);
+		gel(P,3) = gen_1;
+		for(y=0;x==NULL;y++)
+		{
+			Y = utoi(y);
+			x2 = Fp_sub(n,Fp_mul(d,Fp_sqr(Y,pK),pK),pK);
+			x = Fp_sqrt(x2,pK);
+		}
+		gel(P,1) = x;
+		gel(P,2) = Y;
+		P = gmodulo(P,pK);
+		return gerepileupto(av,P);
+	}
+	/* Fq */
+	md = gneg(d);
+	if(FF_issquare(md))
+	{ /* -d is a square in Fq */
+		printf("Fq s\n");
+		P = cgetg(4,t_VEC);
+		gel(P,1) = FF_sqrt(md);
+		gel(P,2) = gel(P,3) = gcopy(gen_1);
+		return gerepileupto(av,P);
+	}
+	/* Norm equation in Fq(t), t^2=-d */
+	q = FF_q(Kdata);
+	q1 = subii(q,gen_1);
+	g = FF_primroot(Kdata,&o);
+	l = FF_log(n,g,o); /* n = g^l */
+	for(a=b=L1=NULL;L1==NULL;)
+	{
+		a = genrand(Kdata);
+		b = genrand(Kdata);
+		N = FF_add(FF_sqr(a),gmul(d,FF_sqr(b))); /* N(a+bt), is it a prim root? */
+		L = FF_log(N,g,o);
+		L1 = Fp_invsafe(L,q1);
+	} /* N(a+bt) = g^{L} is another prim root, L1 = L^-1 */
+	/* -> (a+bt)^{l*L1} has norm m */
+	T = mkpoln(3,gen_1,gen_0,d,vx);
+	ab = gmodulo(deg1pol(b,a,vx),T);
+	ab = powgi(ab,Fp_mul(l,L1,q1));
+	ab = lift0(ab,vx);
+	P = cgetg(4,t_VEC);
+	gel(P,1) = polcoef(ab,0,vx);
+	gel(P,2) = polcoef(ab,1,vx);
+	gel(P,3) = gcopy(gen_1);
+	return gerepileupto(av,P);
+}
+
+GEN
 Crv0_parameter(GEN C, GEN P, GEN Q)
 {
 	pari_sp av = avma;
@@ -3718,8 +4014,11 @@ Crv0_parametrisation(GEN C, GEN txy)
 GEN
 Crv0Rat(GEN C, GEN P, GEN Q)
 {
+	pari_sp av = avma;
 	GEN res,t;
-	/* TODO find rat pt if not provided */
+	if(P==NULL)
+	{ /* TODO */
+	}
 	res = cgetg(3,t_VEC);
 	gel(res,1) = t = Crv0_parameter(C,P,Q);
 	gel(res,2) = Crv0_parametrisation(C,t);
