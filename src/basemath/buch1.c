@@ -1153,6 +1153,7 @@ START:
   sfb_trials = nreldep = nrelsup = 0;
   s = nsubFB + RELSUP;
   mpqsquadinit(&H, D, BQ.KC + 1 - (twoinert ? 0 : 1), D);
+  write0("BASIS", mkvec(BQ.FB));
   do
   {
     if ((nreldep & 3) == 1 || (nrelsup & 7) == 1) {
@@ -1188,6 +1189,7 @@ START:
       mpqs_relations(&BQ, need - triv, &current, LIMC,mat + triv, &H, missing_primes);
     }
     if (DEBUGLEVEL>2) timer_start(&T);
+    write0("REL", mkvec(mat));
     if (!W)
       W = hnfspec_i(mat,BQ.vperm,&dep,&B,&C,nsubFB);
     else
