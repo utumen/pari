@@ -1684,6 +1684,7 @@ num_positive(GEN nf, GEN x)
   GEN T = nf_get_pol(nf), B, charx;
   long dnf, vnf, N;
   x = nf_to_scalar_or_alg(nf, x); /* not a scalar */
+  if (typ(x) == t_INT) return signe(x) < 0 ? 0 : degpol(T);
   charx = ZXQ_charpoly(x, T, 0);
   charx = ZX_radical(charx);
   N = degpol(T) / degpol(charx);
@@ -1700,7 +1701,7 @@ num_positive(GEN nf, GEN x)
     y = RgXQ_mul(x, y, T);
     charx = ZXQ_charpoly(y, T, 0);
     if (ZX_is_squarefree(charx))
-      return ZX_sturmpart(charx, mkvec2(gen_0,mkoo())) * N;
+      return ZX_sturmpart(charx, mkvec2(gen_0,mkoo()));
   }
 }
 
@@ -2205,8 +2206,8 @@ indices_to_vec01(GEN p, long r)
 GEN
 nfsign_arch(GEN nf, GEN x, GEN arch)
 {
-  GEN sarch, M, V, archp = vec01_to_indices(arch);
-  long i, s, np, bigx, n = lg(archp)-1;
+  GEN sarch, V, archp = vec01_to_indices(arch);
+  long i, s, np, n = lg(archp)-1;
   pari_sp av;
 
   if (!n) return cgetg(1,t_VECSMALL);
@@ -2232,30 +2233,25 @@ nfsign_arch(GEN nf, GEN x, GEN arch)
       s = signe(gel(x,1));
       set_avma(av); return const_vecsmall(n, (s < 0)? 1: 0);
   }
-  x = Q_primpart(x); M = nf_get_M(nf); sarch = NULL;
-  np = -1; bigx = gexpo(x) >= nf_get_prec(nf);
+  x = Q_primpart(x); sarch = NULL;
+  np = -1;
   for (i = 1; i <= n; i++)
   {
-    long s = bigx ? -1: eval_sign(M, x, archp[i]);
-    if (s < 0) /* failure */
+    long ni, r1 = nf_get_r1(nf);
+    GEN xi;
+    if (np < 0)
     {
-      long ni, r1 = nf_get_r1(nf);
-      GEN xi;
-      if (np < 0)
-      {
-        np = num_positive(nf, x);
-        if (np == 0) { set_avma(av); return const_vecsmall(n, 1); }
-        if (np == r1){ set_avma(av); return const_vecsmall(n, 0); }
-        sarch = nfarchstar(nf, NULL, identity_perm(r1));
-      }
-      xi = set_sign_mod_divisor(nf, vecsmall_ei(r1, archp[i]), gen_1, sarch);
-      xi = Q_primpart(xi);
-      ni = num_positive(nf, nfmuli(nf,x,xi));
-      if (ni == 0) { set_avma(av); V = const_vecsmall(n, 1); V[i] = 0; return V; }
-      if (ni == r1){ set_avma(av); V = const_vecsmall(n, 0); V[i] = 1; return V; }
-      s = ni < np? 0: 1;
+      np = num_positive(nf, x);
+      if (np == 0) { set_avma(av); return const_vecsmall(n, 1); }
+      if (np == r1){ set_avma(av); return const_vecsmall(n, 0); }
+      sarch = nfarchstar(nf, NULL, identity_perm(r1));
     }
-    V[i] = s;
+    xi = set_sign_mod_divisor(nf, vecsmall_ei(r1, archp[i]), gen_1, sarch);
+    xi = Q_primpart(xi);
+    ni = num_positive(nf, nfmuli(nf,x,xi));
+    if (ni == 0) { set_avma(av); V = const_vecsmall(n, 1); V[i] = 0; return V; }
+    if (ni == r1){ set_avma(av); V = const_vecsmall(n, 0); V[i] = 1; return V; }
+    V[i] = ni < np? 0: 1;
   }
   set_avma((pari_sp)V); return V;
 }
