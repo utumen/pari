@@ -3695,47 +3695,61 @@ FnsRels(GEN C, GEN F, GEN B, GEN vars)
 	return gerepilecopy(av,K);
 }
 
+static GEN
+Fns1RelQuad(GEN F, ulong deg, GEN B, long x, long y, long t, long a)
+{ /* Find the only quad dep on F, #F=2 */
+	pari_sp av = avma;
+	GEN F1B,F2,r,s,M;
+	ulong dB;
+	long etg,e,emiss;
+	long v1,v2,v,p1,p2,p;
+	dB = BranchGetDeg(B);
+  etg = (2*deg+dB)/dB; /* Want O(t^etg) along B */
+  r = s = NULL; /* Prevent compiler freakout */
+  for(e=6,emiss=1;emiss>0;e+=emiss)
+  {
+    F1B = FnsBranchSers(B,F,NULL,e,NULL,x,y,t);
+    r = gel(F1B,1);
+    s = gel(F1B,2);
+    v1 = gval(r,t);
+    v2 = gval(s,t);
+    p1 = serprec(r,t) - v1;
+    p2 = serprec(s,t) - v2;
+    p = minss(p1,p2);
+    v = minss(v1,v2);
+    emiss = etg-(2*v+p);
+  }
+  F2 = cgetg(7,t_VEC);
+  gel(F2,1) = gsqr(r);
+  gel(F2,2) = gmul(r,s);
+  gel(F2,3) = gsqr(s);
+  gel(F2,4) = r;
+  gel(F2,5) = s;
+  gel(F2,6) = gen_1;
+  M = Sers2Mat(F2,2*v,etg,dB,t,a);
+  M = gel(ker(M),1);
+	return gerepilecopy(av,M);
+}
+
 GEN
 Crv0_conic(GEN C)
 {
-	pari_sp av = avma;
-	GEN D,L,r,s,B,F1,F1B,F2,M;
-	long dB,e,etg,emiss,v1,v2,v,p1,p2,p;
+	pari_sp av;
+	GEN res,D,L,B,F;
 	long x,y,t,a;
+	res = cgetg(3,t_VEC);
+	av = avma;
 	CrvGetVarsxyta(C,&x,&y,&t,&a);
 	D = dxDiv(C,0);
 	gel(D,2) = gneg(gel(D,2)); /* Anticanonical divisor */
 	L = CrvRR(C,D);
-	F1 = cgetg(3,t_VEC);
-	gel(F1,1) = gdiv(gel(L,2),gel(L,1));
-	gel(F1,2) = gdiv(gel(L,3),gel(L,1));
+	F = cgetg(3,t_VEC);
+	gel(F,1) = gdiv(gel(L,2),gel(L,1));
+	gel(F,2) = gdiv(gel(L,3),gel(L,1));
+	gel(res,2) = F = gerepileupto(av,F);
 	B = gmael3(CrvGetKnownBranches(C),1,2,1);
-	dB = BranchGetDeg(B);
-	etg = (4+dB)/dB; /* Want O(t^etg) along B */
-	r = s = NULL; /* Prevent compiler freakout */
-	for(e=6,emiss=1;emiss>0;e+=emiss)
-	{
-		F1B = FnsBranchSers(B,F1,NULL,e,NULL,x,y,t);
-		r = gel(F1B,1);
-		s = gel(F1B,2);
-		v1 = gval(r,t);
-		v2 = gval(s,t);
-		p1 = serprec(r,t) - v1;
-		p2 = serprec(s,t) - v2;
-		p = minss(p1,p2);
-		v = minss(v1,v2);
-		emiss = etg-(2*v+p);
-	}
-	F2 = cgetg(7,t_VEC);
-	gel(F2,1) = gsqr(r);
-	gel(F2,2) = gmul(r,s);
-	gel(F2,3) = gsqr(s);
-	gel(F2,4) = r;
-	gel(F2,5) = s;
-	gel(F2,6) = gen_1;
-	M = Sers2Mat(F2,2*v,etg,dB,t,a);
-	M = gel(ker(M),1);
-	return gerepilecopy(av,mkvec2(M,F1));
+	gel(res,1) = Fns1RelQuad(F,2,B,x,y,t,a);
+	return res;
 }
 
 static GEN
@@ -3823,10 +3837,8 @@ QfDiag(GEN M)
 	for(i=k;i<n;i++)
 		gel(S,i-k+1) = gel(S,i);
 	setlg(S,n-k+1);
-	pari_printf("ker=%Ps S=%Ps\n",KM,S);
 	MS = RgM_mul(shallowtrans(S),RgM_mul(M,S));
 	res = QfDiag1(MS);
-	pari_printf("SMS=%Ps -> %Ps\n",MS,res);
 	B1 = gel(res,1);
   D1 = gel(res,2);
 	gel(res,1) = B = cgetg(n,t_MAT);
@@ -3931,7 +3943,6 @@ Conic_FindRatPt(GEN C, GEN K, long vx)
 	}
 	if(gequal0(Kdata))
 	{ /* Fp */
-		printf("Fp\n");
 		d = liftint(d); n = liftint(n);
 		for(x=NULL,y=0;x==NULL;y++)
 		{
@@ -3977,7 +3988,7 @@ Crv0_parameter(GEN C, GEN P, GEN Q)
 		P = Conic_FindRatPt(Con,CrvGetK(C),CrvGetVarx(C)); /* Check if rat pt exists */
 		if(P==NULL)
 			return Conrs; /* No rat pt -> return conic form */
-		pari_printf("P=%Ps\n",P);
+		//pari_printf("P=%Ps\n",P);
 		r = gel(rs,1); s = gel(rs,2);
 		if(gequal0(gel(P,3)))
 			t = gsub(gmul(gel(P,2),r),gmul(gel(P,1),s)); /* Pt at oo -> parallel pencil */
