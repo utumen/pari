@@ -3797,6 +3797,7 @@ Fns2PolyRel(GEN C, GEN rs, long degr, long degs, int normalise)
 	//printf("PolyRel: degs %ld %ld on %ld -> etg = %ld\n",degr,degs,dB,etg);
  	F1 = normalise ? mkvec2(FnNormalise(C,gel(rs,1)),FnNormalise(C,gel(rs,2))) : rs;
   rB = sB = NULL; /* Prevent compiler freakout */
+	//printf("dr=%ld ds=%ld dB=%ld -> etg = %ld\n",degr,degs,dB,etg);
   for(e=m,emiss=1;emiss>0;e+=emiss)
   {
     F1B = FnsBranchSers(B,F1,NULL,e,NULL,x,y,t);
@@ -3804,12 +3805,13 @@ Fns2PolyRel(GEN C, GEN rs, long degr, long degs, int normalise)
     sB = gel(F1B,2);
     vr = gval(rB,t);
     vs = gval(sB,t);
-		v = degs*vr+degr*vs;
+		v = degs*minss(vr,0)+degr*minss(vs,0);
     pr = serprec(rB,t) - vr;
     ps = serprec(sB,t) - vs;
     p = minss(pr,ps);
-    emiss = etg-(minss(v,0)+p);
+    emiss = etg-(v+p);
   }
+	//printf("e=%ld: r val=%ld prec=%ld, s val=%ld prec=%ld\n",e,vr,vr+pr,vs,vs+ps);
   //pari_printf("F1B=%Ps\n",F1B);
 	R = gpowers(rB,degs);
 	S = gpowers(sB,degr);
@@ -3828,10 +3830,11 @@ Fns2PolyRel(GEN C, GEN rs, long degr, long degs, int normalise)
 			}
 		}
 	}
+	//printf("F2: val %ld (v=%ld), prec %ld (etg=%ld)\n",gval(F2,t),v,serprec(F2,t),etg);
 	//printf("PolyRel: prec F2 = %ld\n",serprec(F2,t));
   M = Sers2Mat(F2,v,etg,dB,t,a);
   M = ker(M);
-  printf("PolyRel: dim ker = %ld\n",lg(M)-1);
+  //printf("PolyRel: dim ker = %ld\n",lg(M)-1);
   M = gel(M,1);
   return gerepileupto(av,RgV_RgC_mul(T,M));
 }
