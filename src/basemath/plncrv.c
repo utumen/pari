@@ -2565,6 +2565,9 @@ PtEq(GEN P, GEN Q, GEN K, long a)
 				{ /* P,Q both at oo */
 					if(gequal0(gel(P,2)))
 						return gequal0(gel(Q,2));
+					/* P of the form [x:1:0], Q at oo */
+					if(gequal0(gel(Q,2)))
+						return 0; /* P=[x:1:0], Q=[1:0:0] */
 					/* P,Q both of the form [x:1:0] */
 					zP = gdiv(gel(P,1),gel(P,2));
 					zQ = gdiv(gel(Q,1),gel(Q,2));
@@ -3850,7 +3853,10 @@ Crv0_conic(GEN C)
 	CrvGetVarsxyta(C,&x,&y,&t,&a);
 	D = dxDiv(C,0);
 	gel(D,2) = gneg(gel(D,2)); /* Anticanonical divisor */
+	//printf("Crv0_conic: anticanonical divisor:\n");
+	//DivPrint(C,D,1);
 	L = CrvRR(C,D);
+	//pari_printf("Crv0_conic: L = %Ps\n",L);
 	F = cgetg(3,t_VEC);
 	gel(F,1) = gdiv(gel(L,2),gel(L,1));
 	gel(F,2) = gdiv(gel(L,3),gel(L,1));
@@ -4155,6 +4161,7 @@ Crv0_parameter(GEN C, GEN P, GEN Q)
 	if(P==NULL)
 	{ /* No rat pt provided. We check if one exists. */
 		Conrs = Crv0_conic(C);
+		//pari_printf("Crv0_parameter: Conic %Ps\n",Conrs);
 		rs = gel(Conrs,2); /* Morphism C -> Conic */
 		Con = gel(Conrs,1); /* Conic coefs */
 		P = Conic_FindRatPt(Con,CrvGetK(C),CrvGetVarx(C)); /* Check if rat pt exists */
@@ -4225,7 +4232,7 @@ Crv0Rat(GEN C, GEN P, GEN Q)
 	GEN res,t;
 	res = cgetg(3,t_VEC);
 	gel(res,1) = t = Crv0_parameter(C,P,Q);
-	//pari_printf("t = %Ps\n",t);
+	//pari_printf("Crv0Rat: t = %Ps\n",t);
 	if(typ(t)==t_VEC)
 		return gerepileupto(av,t); /* Pointless conic */
 	gel(res,2) = Crv0_parametrisation(C,t);
