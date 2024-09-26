@@ -1034,17 +1034,15 @@ PtIsSing(GEN f, GEN P)
 				{
 					s = gmul(s,u);
 					s = gadd(s,polcoef(polcoef(f,i,x),d-1-i,y));
-				}
+				} /* sum_{i=0}^{d-1} a_{i,d-1-i} u^i = df/dz */
 				if(!gequal0(s))
 					return gc_int(av,0);
-				if(gequal0(u))
-					return gc_int(av,1);
-				s = gmulgs(polcoef(polcoef(f,x,d),y,0),d);
+				s = gmulgs(polcoef(polcoef(f,d,x),0,y),d);
 				for(i=d-1;i>0;i--)
 				{
 					s = gmul(s,u);
 					s = gadd(s,gmulgs(polcoef(polcoef(f,i,x),d-i,y),i));
-				}
+				} /* sum_{i=1}^{d} i a_{i,d-i} u^{i-1} = df/dx */
 				return gc_int(av,gequal0(s));
 			}
     }
@@ -3833,7 +3831,7 @@ Fns2PolyRel(GEN C, GEN rs, long degr, long degs, int normalise)
 	//printf("PolyRel: prec F2 = %ld\n",serprec(F2,t));
   M = Sers2Mat(F2,v,etg,dB,t,a);
   M = ker(M);
-  //printf("PolyRel: dim ker = %ld\n",lg(M)-1);
+  printf("PolyRel: dim ker = %ld\n",lg(M)-1);
   M = gel(M,1);
   return gerepileupto(av,RgV_RgC_mul(T,M));
 }
@@ -3963,13 +3961,67 @@ QfDiag(GEN M)
 }
 
 GEN
+Conic_eval(GEN C, GEN X, GEN Y, GEN Z)
+{
+	GEN D;
+	D = cgetg(7,t_VEC);
+	gel(D,1) = gsqr(X);
+	gel(D,2) = gmul(X,Y);
+	gel(D,3) = gsqr(Y);
+	gel(D,4) = gmul(X,Z);
+	gel(D,5) = gmul(Y,Z);
+	gel(D,6) = gsqr(Z);
+	return RgV_RgC_mul(D,C);
+}
+
+static GEN
+Conic_easy(GEN Con, long m)
+{
+	long a,b,c;
+	GEN A,B,C;
+	if(gequal0(gel(Con,1)))
+    return mkvec3(gen_1,gen_0,gen_0);
+  if(gequal0(gel(Con,3)))
+    return mkvec3(gen_0,gen_1,gen_0);
+  if(gequal0(gel(Con,6)))
+    return mkvec3(gen_0,gen_0,gen_1);
+  for(a=0;a<=m;a++)
+  {
+    A = stoi(a);
+    for(b=0;b<=m;b=b>0?-b:1-b)
+    {
+      B = stoi(b);
+      for(c=0;c<=m;c=c>0?-c:1-c)
+      {
+				if(a==0&&b==0&&c==0)
+					continue;
+        C = stoi(c);
+				if(gequal0(Conic_eval(Con,C,B,A)))
+				{
+					printf("%ld %ld %ld\n",c,b,a);
+					return mkvec3(C,B,A);
+				}
+			}
+		}
+	}
+	return NULL;
+}
+
+GEN
 Conic_FindRatPt(GEN C, GEN K, long vx)
 {
 	pari_sp av = avma;
-	GEN MC,KC,BD,B,D,P,d,n,pK,Kdata,den,den2,T,fa,L,N,x,x2,Y,g;
+	GEN MC,KC,BD,D,B,P,d,n,pK,Kdata,den,den2,T,fa,L,N,x,x2,Y,g;
 	ulong y;
+	pari_printf("Looking for rat pt on conic %Ps\n",C);
 	if(lg(C)==7)
 	{ /* Long form, diagonalise */
+		if(gequal0(K))
+		{
+			P = Conic_easy(C,10);
+			if(P) return gerepilecopy(av,P);
+		}
+		set_avma(av);
 		MC = Conic2Mat(C);
 		KC = ker(MC);
 		if(lg(KC)>1)
@@ -4356,7 +4408,7 @@ CrvHyperell_Quot(GEN C, long rand)
 	rs = mkvec2(gdiv(w2,w1),gdiv(w3,w1));
 	//pari_printf("Quot: rs %Ps\n",rs);
 	f = Fns2PolyRel(C,rs,g2,g2,1);
-	//pari_printf("Quot: f = %Ps\n",f);
+	pari_printf("Quot: f = %Ps\n",f);
 	CrvGetVarsxyta(C,&x,&y,&t,&a);
 	if(poldegree(f,x)==1)
 		return gerepilecopy(av,gel(rs,2));
