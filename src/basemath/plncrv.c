@@ -164,6 +164,22 @@ CrvZeta_loc(GEN f, GEN BadU, GEN T, ulong p, GEN u1, GEN s, ulong r, ulong l)
 #define PLNCRV_MAXREDABS 8
 #define PLNCRV_MAXREDBEST 48
 
+/*TODO static*/ GEN
+RgX_without(GEN A, GEN B)
+{
+	GEN G;
+	if(B==NULL)
+		return A;
+	for(;;)
+	{
+		G = RgX_gcd(A,B);
+		if(degpol(G))
+			A = RgX_div(A,G);
+		else
+			return A;
+	}
+}
+
 /* Algebraic extensions */
 
 GEN
@@ -2155,6 +2171,14 @@ CrvGetVarsxy(GEN C, long* x, long* y)
   *x = v[1]; *y = v[2];
 }
 
+static GEN
+CrvGetXY(GEN C)
+{
+  long x,y;
+  CrvGetVarsxy(C,&x,&y);
+  return mkvec2(pol_x(x),pol_x(y));
+}
+
 static void
 CrvGetVarsxyt(GEN C, long* x, long* y, long* t)
 {
@@ -2975,7 +2999,7 @@ CrvRR(GEN C, GEN D)
 
 /* Divisors of functions and of forms */
 
-static GEN
+GEN
 FnNormalise(GEN C, GEN f)
 {
   pari_sp av = avma;
@@ -3068,6 +3092,166 @@ BranchVal1(GEN C, GEN f, GEN B)
 	}
 	CrvGetVarsxyt(C,&x,&y,&t);
 	return gc_long(av,BranchVal(n,d,B,x,y,t));
+}
+
+ulong
+FnDeg(GEN C, GEN f, long normalise)
+{
+	pari_sp av = avma;
+  GEN K,denf,numf,fa,U,BU,B;
+  ulong nfa,nBU,i,j;
+  long v,d;
+  long x,y,t,a;
+	d = 0;
+  K = CrvGetK(C);
+  CrvGetVarsxyta(C,&x,&y,&t,&a);
+	if(normalise)
+		f = FnNormalise(C,f);
+	if(typ(f)==t_RFRAC)
+  {
+      denf = gel(f,2); numf = gel(f,1);
+			fa = gel(Kfactor(K,denf),1); nfa = lg(fa);
+  }
+  else
+  {
+    denf = NULL; numf = f; nfa = 1;
+  }
+	for(i=0;i<nfa;i++)
+  {
+    U = i ? gel(fa,i) : gen_0;
+    if(DEBUGLEVEL>2) pari_printf("FnDeg: Factor %lu/%lu (U=%Ps), getting branches\n",i,nfa-1,U);
+    BU = CrvGetBranchesAbove(C,U);
+    if(gequal0(BU))
+      pari_err(e_IMPL,"handling this curve in this characteristic");
+    nBU = lg(BU);
+    if(DEBUGLEVEL>2) pari_printf("FnDeg: %lu branches above U=%Ps, getting valuations\n",nBU-1,U);
+    for(j=1;j<nBU;j++)
+    {
+      B = gel(BU,j);
+      v = BranchVal(numf,denf,B,x,y,t);
+			if(v<0)
+				d += (-v)*BranchDeg(B);
+    }
+  }
+	return gc_ulong(av,(ulong)d);
+}
+
+static GEN
+FnDiv_along(GEN C, GEN numf, GEN denf, GEN R, ulong dy, GEN eqnC, GEN K, long x, long y, long t, long a)
+{ /* f = numf(x,y)/den(x), check vals of f along R(x)=0 */
+	GEN fa,D,DP,Dv,U,BU,B,P;
+	ulong nfa,nD,i,nBU,j;
+	long v;
+	if(R)
+	{
+		fa = gel(Kfactor(K,denf),1); nfa = lg(fa);
+	}
+	else
+	{
+		fa = mkvec(gen_0); nfa = 2;
+	}
+	if(R) pari_printf("R = %Ps\n",R);
+	D = cgetg(3,t_VEC);
+  gel(D,1) = DP = cgetg(nfa*dy+1,t_COL);
+  gel(D,2) = Dv = cgetg(nfa*dy+1,t_COL);
+  nD = 1;
+  for(i=1;i<nfa;i++)
+  {
+    U = gel(fa,i);
+    if(DEBUGLEVEL>2) pari_printf("FnDiv: Factor %lu/%lu (U=%Ps), getting branches\n",i,nfa-1,U);
+    BU = CrvGetBranchesAbove(C,U);
+    if(gequal0(BU))
+      pari_err(e_IMPL,"handling this curve in this characteristic");
+    nBU = lg(BU);
+    if(DEBUGLEVEL>2) pari_printf("FnDiv: %lu branches above U=%Ps, getting valuations\n",nBU-1,U);
+    for(j=1;j<nBU;j++)
+    {
+      B = gel(BU,j);
+      v = BranchVal(numf,denf,B,x,y,t);
+      if(v==0) continue;
+      P = BranchGetOrg(B);
+      gel(DP,nD) = PtIsSing(eqnC,P) ? B : P;
+      gel(Dv,nD++) = stoi(v);
+    }
+  }
+  setlg(DP,nD); setlg(Dv,nD);
+	return D;
+}
+
+GEN
+FnDiv2(GEN C, GEN f, long print)
+{
+	pari_sp av = avma;
+	GEN f1,f2,num,den,D,DP,Dv,lc,skip,I;
+	GEN eqnC,K;
+	ulong dy,dlc,nD;
+	ulong i,j;
+	long x,y,t,a;
+	eqnC = CrvGetEqn(C);
+	K = CrvGetK(C);
+	CrvGetVarsxyta(C,&x,&y,&t,&a);
+	dy = poldegree(eqnC,y);
+	f1 = FnNormalise(C,f);
+  if(typ(f1)==t_RFRAC)
+  {
+    num = gel(f1,1); den = gel(f1,2);
+	}
+	else
+	{
+		num = f1; den = NULL;
+	}
+	/* Above x=oo */
+	printf("Div2: oo\n");
+	D = FnDiv_along(C,num,den,NULL,dy,eqnC,K,x,y,t,a);
+  DP = gel(D,1);
+  Dv = gel(D,2);
+	/* Above lc(x) = 0 */
+	lc = polcoef(eqnC,dy,y);
+	dlc = poldegree(lc,x);
+	if(dlc)
+	{
+	printf("Div2: lc\n");
+		D = FnDiv_along(C,num,den,lc,dy,eqnC,K,x,y,t,a);
+		skip = lc;
+		DP = gconcat(DP,gel(D,1));
+		Dv = gconcat(Dv,gel(D,2));
+	}
+	else skip = NULL;
+	/* Other poles of f */
+	if(den)
+	{
+	printf("Div2: poles\n");
+		D = FnDiv_along(C,num,den,RgX_without(den,skip),dy,eqnC,K,x,y,t,a);
+		skip = skip ? gmul(skip,den) : den;
+    DP = gconcat(DP,gel(D,1));
+    Dv = gconcat(Dv,gel(D,2));
+	}
+	/* Other zeroes of f */
+	f2 = FnNormalise(C,ginv(f));
+  if(typ(f2)==t_RFRAC)
+  {
+	printf("Div2: zeros\n");
+    num = gel(f2,1); den = gel(f2,2);
+		D = FnDiv_along(C,num,den,RgX_without(den,skip),dy,eqnC,K,x,y,t,a);
+    DP = gconcat(DP,gel(D,1));
+    Dv = gconcat(Dv,gneg(gel(D,2)));
+  }
+	printf("Sort\n");
+	/* Sort and display */
+	I = indexsort(Dv);
+	nD = lg(I);
+  D = cgetg(3,t_MAT);
+  gel(D,1) = cgetg(nD,t_COL);
+  gel(D,2) = cgetg(nD,t_COL);
+  for(i=1;i<nD;i++)
+  {
+    j = I[nD-i];
+    gcoeff(D,i,1) = gel(DP,j);
+    gcoeff(D,i,2) = gel(Dv,j);
+  }
+  if(print)
+    DivPrint(C,D,print);
+  return gerepilecopy(av,D);
 }
 
 GEN
@@ -3797,10 +3981,9 @@ Fns2PolyRel(GEN C, GEN rs, long degr, long degs, int normalise)
   dB = BranchGetDeg(B);
 	m = (degr+1)*(degs+1); /* # terms */
   etg = (2*degr*degs+dB)/dB; /* Want O(t^etg) along B */
-	//printf("PolyRel: degs %ld %ld on %ld -> etg = %ld\n",degr,degs,dB,etg);
+	if(DEBUGLEVEL>=3) printf("PolyRel: degs %ld %ld on %ld -> etg = %ld\n",degr,degs,dB,etg);
  	F1 = normalise ? mkvec2(FnNormalise(C,gel(rs,1)),FnNormalise(C,gel(rs,2))) : rs;
   rB = sB = NULL; /* Prevent compiler freakout */
-	//printf("dr=%ld ds=%ld dB=%ld -> etg = %ld\n",degr,degs,dB,etg);
   for(e=m,emiss=1;emiss>0;e+=emiss)
   {
     F1B = FnsBranchSers(B,F1,NULL,e,NULL,x,y,t);
@@ -3814,8 +3997,7 @@ Fns2PolyRel(GEN C, GEN rs, long degr, long degs, int normalise)
     p = minss(pr,ps);
     emiss = etg-(v+p);
   }
-	//printf("e=%ld: r val=%ld prec=%ld, s val=%ld prec=%ld\n",e,vr,vr+pr,vs,vs+ps);
-  //pari_printf("F1B=%Ps\n",F1B);
+	if(DEBUGLEVEL>=3) printf("PolyRels e=%ld: r val=%ld prec=%ld, s val=%ld prec=%ld\n",e,vr,vr+pr,vs,vs+ps);
 	R = gpowers(rB,degs);
 	S = gpowers(sB,degr);
 	X = gpowers(pol_x(x),degs);
@@ -3833,11 +4015,9 @@ Fns2PolyRel(GEN C, GEN rs, long degr, long degs, int normalise)
 			}
 		}
 	}
-	//printf("F2: val %ld (v=%ld), prec %ld (etg=%ld)\n",gval(F2,t),v,serprec(F2,t),etg);
-	//printf("PolyRel: prec F2 = %ld\n",serprec(F2,t));
+	if(DEBUGLEVEL>=3) printf("PolyRels F2: val %ld (v=%ld), prec %ld (etg=%ld)\n",gval(F2,t),v,serprec(F2,t),etg);
   M = Sers2Mat(F2,v,etg,dB,t,a);
   M = ker(M);
-  //printf("PolyRel: dim ker = %ld\n",lg(M)-1);
   M = gel(M,1);
   return gerepileupto(av,RgV_RgC_mul(T,M));
 }
@@ -4022,7 +4202,7 @@ Conic_FindRatPt(GEN C, GEN K, long vx)
 	pari_sp av = avma;
 	GEN MC,KC,BD,D,B,P,d,n,pK,Kdata,den,den2,T,fa,L,N,x,x2,Y,g;
 	ulong y;
-	pari_printf("Looking for rat pt on conic %Ps\n",C);
+	if(DEBUGLEVEL) pari_printf("Looking for rat pt on conic %Ps\n",C);
 	if(lg(C)==7)
 	{ /* Long form, diagonalise */
 		if(gequal0(K))
@@ -4388,58 +4568,74 @@ int CrvIsHyperell(GEN C)
 	return gc_int(av,g2-lg(K)==2*g-2?1:0);
 }
 
+static GEN
+Eqn0_parameter(GEN f, GEN K, GEN v)
+{
+	GEN D,u;
+	long x,y,t,a;
+	x=v[1]; y=v[2]; t=v[3]; a=v[4];
+	if(poldegree(f,x)==1)
+    return pol_x(y);
+  if(poldegree(f,y)==1)
+    return pol_x(x);
+  D = CrvInit(f,t,a,K);
+  if(gequal0(D))
+    pari_err(e_MISC,"Unable to handle this characteristic");
+  u = Crv0_parameter(D,NULL,NULL);
+  if(typ(u)==t_VEC) /* Pointless conic */
+    return NULL;
+	return u;
+}
+
 GEN
-CrvHyperell_Quot(GEN C, long rand)
+CrvHyperell_Quot(GEN C)
 { /* Tries to find param for quot by hyperell invol */
 	pari_sp av = avma;
-	GEN W,w1,w2,w3,K,rs,f,D,u;
-	ulong g,g2;
-	long x,y,t,a;
+	GEN W,w1,w2,w3,K,rs,f,u;
+	long g,g2;
+	ulong i,j,k;
+	long rand;
 	K = CrvGetK(C);
 	W = gel(CrvGetDiffs(C),1);
 	g = lg(W)-1;
 	if(g==2)
 		return gdiv(gel(W,1),gel(W,2));
-	if(rand)
-	{
-		for(;;)
-		{
-			w1 = randK_vec(W,K,rand);
-			if(!gequal0(w1)) break;
-		}
-		w2 = randK_vec(W,K,rand);
-		w3 = randK_vec(W,K,rand);
-	}
-	else
-	{
-		w1 = gel(W,1); w2 = gel(W,2); w3 = gel(W,3);
-	}
 	g2 = 2*g-2;
-	rs = mkvec2(gdiv(w2,w1),gdiv(w3,w1));
-	//pari_printf("Quot: rs %Ps\n",rs);
-	f = Fns2PolyRel(C,rs,g2,g2,1);
-	pari_printf("Quot: f = %Ps\n",f);
-	CrvGetVarsxyta(C,&x,&y,&t,&a);
-	if(poldegree(f,x)==1)
-		return gerepilecopy(av,gel(rs,2));
-	if(poldegree(f,y)==1)
-    return gerepilecopy(av,gel(rs,1));
-	D = CrvInit(f,t,a,K);
-	if(gequal0(D))
-		pari_err(e_MISC,"Unable to handle this characteristic");
-	u = Crv0_parameter(D,NULL,NULL);
-	//pari_printf("uD = %Ps\n",u);
-	if(typ(u)==t_VEC) /* Pointless conic */
-		return gc_NULL(av);
-	u = gsubstvec(u,mkvec2(pol_x(x),pol_x(y)),rs);
-	//pari_printf("Nonnormal u = %Ps\n",u);
-	/*pari_printf("Quot: conic %Ps\n",Con);
-	P = Conic_FindRatPt(Con,CrvGetK(C),CrvGetVarx(C));
-	if(P==NULL)
-		return gc_NULL(av);
-	pari_printf("Quot: Found rat pt %Ps\n",P);
-	t = Conic_param(F,P);*/
-  return gerepileupto(av,FnNormalise(C,u));
+	for(rand=-g*g;;rand++)
+	{
+		if(rand>0)
+		{
+			for(;;)
+			{
+				w1 = randK_vec(W,K,rand);
+				w2 = randK_vec(W,K,rand);
+				w3 = randK_vec(W,K,rand);
+				if(!gequal0(w1)&&!gequal0(w2)&&!gequal0(w3)) break;
+			}
+			if(DEBUGLEVEL) pari_printf("w1 = %Ps\nw2 = %Ps\nw3= %Ps\n",w1,w2,w3);
+		}
+		else
+		{
+			for(i=j=k=0;i==j||j==k||k==i;)
+			{
+				i = random_Fl(g)+1;
+				j = random_Fl(g)+1;
+				k = random_Fl(g)+1;
+			}
+			w1 = gel(W,i); w2 = gel(W,j); w3 = gel(W,k);
+		}
+		rs = mkvec2(gdiv(w2,w1),gdiv(w3,w1));
+		f = Fns2PolyRel(C,rs,g2,g2,1);
+		if(DEBUGLEVEL) pari_printf("Quot: f = %Ps\n",f);
+		u = Eqn0_parameter(f,K,CrvGetVars(C));
+		if(u==NULL)
+			return gc_const(av,gen_m1); /* Hyperell over pointless conic */
+		u = gsubstvec(u,CrvGetXY(C),rs);
+		u = FnNormalise(C,u);
+		if(FnDeg(C,u,0)==2)
+  		return gerepileupto(av,u);
+		//printf(">>>>>WRONG DEGREE!!!!<<<<<\n");
+	}
 }
 
 static void
@@ -4483,6 +4679,7 @@ CrvHyperell_aux(GEN C, GEN B, GEN u, GEN v, long n)
 	m = 0;
 	emin = (4*n+d)/d; /* ceil((4n+1)/d). If Phi(u,v) = O(t^emin) then Phi=0. */
 	//printf("emin=%ld\n",emin);
+	/* TODO use PolyRel */
 	for(e=emin,i=1;;i++)
 	{
 		//printf("e=%ld\n",e);
@@ -4556,7 +4753,9 @@ CrvHyperell_aux(GEN C, GEN B, GEN u, GEN v, long n)
     }
 	}
 	//pari_printf("M=%Ps\n",M);
-	KM = gel(ker(M),1);
+	KM = ker(M);
+	if(lg(KM)==1) return NULL;
+	KM = gel(KM,1);
 	c = cgetg(n+2,t_VEC);
 	for(i=1;i<=n+1;i++) gel(c,i) = gel(KM,i);
 	C = gtopolyrev(c,vx);
@@ -4583,7 +4782,7 @@ CrvHyperell_aux(GEN C, GEN B, GEN u, GEN v, long n)
 	return gerepilecopy(av,mkvec2(R,mkvec2(u,v)));
 }
 
-/*static GEN
+static GEN
 CrvHyperell_hidiffs(GEN W, GEN B, ulong g, GEN vars)
 {
 	GEN M,M2,K,K1,K2;
@@ -4620,12 +4819,12 @@ CrvHyperell_hidiffs(GEN W, GEN B, ulong g, GEN vars)
 	K2 = rank(K)==1 ? gel(K2,1) : gel(K2,2);
 	//pari_printf("Hidiffs: K1=%Ps, K2=%Ps\n",K1,K2);
 	return gdiv(RgV_RgC_mul(W,K1),RgV_RgC_mul(W,K2));
-}*/
+}
 
 static GEN
 CrvHyperell_min_Q(GEN H, ulong g)
 {
-	GEN R,u,v,c,d,n,n2,cd,d12,e,M;
+	GEN R,u,v,c,d,n,n2,cd,d12,e,M,M1;
 	R = gel(H,1); u = gmael(H,2,1); v = gmael(H,2,2);
 	c = Q_content(R);
 	if(typ(c)==t_FRAC)
@@ -4656,8 +4855,9 @@ CrvHyperell_min_Q(GEN H, ulong g)
 	R = hyperellminimalmodel(R,&M,NULL);
 	e = gel(M,1);
 	H = gel(M,3);
-	M = RgM_inv(gel(M,2));
-	u = gdiv(gadd(gmul(gcoeff(M,1,1),u),gcoeff(M,1,2)),gadd(gmul(gcoeff(M,2,1),u),gcoeff(M,2,2)));
+	M = gel(M,2);
+	M1 = RgM_inv(M);
+	u = gdiv(gadd(gmul(gcoeff(M1,1,1),u),gcoeff(M1,1,2)),gadd(gmul(gcoeff(M1,2,1),u),gcoeff(M1,2,2)));
 	v = gdiv(gsub(gmul(v,gpowgs(gadd(gmul(gcoeff(M,2,1),u),gcoeff(M,2,2)),g+1)),poleval(H,u)),e);
 	return mkvec2(R,mkvec2(u,v));
 }
@@ -4686,9 +4886,7 @@ CrvHyperell_simplify(GEN H)
     	f = gel(fa,i);
     	if(degpol(f)==1 && gequal1(gel(f,3)))
     	{
-				pari_printf("Factor %Ps\n",f);
       	f = gneg(gel(f,2));
-				pari_printf("Root %Ps\n",f);
       	R = RgX_translate(R,f);
       	u = gsub(u,f);
       	R = RgX_recip_shallow(R);
@@ -4711,11 +4909,10 @@ CrvHyperell_simplify(GEN H)
 }
 
 GEN
-CrvHyperell(GEN C)
+CrvHyperell(GEN C, GEN P)
 {
 	pari_sp av = avma;
 	ulong g;
-	long i;
 	GEN B,u,F,H;
 	long vx,vy;
 	if(CrvIsHyperell(C)==0)
@@ -4725,26 +4922,33 @@ CrvHyperell(GEN C)
 		return gen_0;
 	F = CrvGetEqn(C);
 	CrvGetVarsxy(C,&vx,&vy);
-	B = CrvGetAnyBranch(C);
-	for(i=1;;i++)
+	/* Get fn u of deg 2 */
+	if(P)
 	{
-		/* Find u: deg(u)=2 */
-		u = CrvHyperell_Quot(C,i);
-		if(u==NULL)
-			return gen_m1; /* Potentially hyperell */
-		if(DEBUGLEVEL||1/*TODO*/) pari_printf("CrvHyperell: trying u=%Ps\n",u);
-		/* K(C) = K(u,x) or K(u,y); try both */
-		H = CrvHyperell_aux(C,B,u,pol_x(vx),poldegree(F,vy));
-		if(H==NULL)
-			H = CrvHyperell_aux(C,B,u,pol_x(vy),poldegree(F,vx));
-		if(H)
-			break;
+		B = Pt2Branch(C,P);
+		if(BranchDeg(B)>1)
+			pari_err(e_MISC,"This point or branch is not rational");
+		u = CrvHyperell_hidiffs(CrvGetDiffs(C),B,g,CrvGetVars(C));
 	}
+	else
+	{
+		B = CrvGetAnyBranch(C);
+		u = CrvHyperell_Quot(C);
+		if(gequal(u,gen_m1))
+			return gc_const(av,gen_m1);
+	}
+	H = CrvHyperell_aux(C,B,u,pol_x(vx),poldegree(F,vy));
+  if(H==NULL)
+    H = CrvHyperell_aux(C,B,u,pol_x(vy),poldegree(F,vx));
+	//Be = BranchExpand(gel(B,1),100);
+	//pari_printf("Check 1: %Ps\n",gsubstvec(gsub(gsqr(gmael(H,2,2)),gsubst(gel(H,1),vx,gmael(H,2,1))),CrvGetXY(C),Be));
 	if(gequal0(CrvGetK(C))) /* Over Q, minimise */
 		H = CrvHyperell_min_Q(H,g);
+	//pari_printf("Check 2: %Ps\n",gsubstvec(gsub(gsqr(gmael(H,2,2)),gadd(gmul(gmael(H,2,2),gsubst(gmael(H,1,2),vx,gmael(H,2,1))),gsubst(gmael(H,1,1),vx,gmael(H,2,1)))),CrvGetXY(C),Be));
 	H = CrvHyperell_simplify(H);
-	/*printf("Normalising\n");
+	//pari_printf("Check 3: %Ps\n",gsubstvec(gsub(gsqr(gmael(H,2,2)),gsubst(gel(H,1),vx,gmael(H,2,1))),CrvGetXY(C),Be));
 	gmael(H,2,1) = FnNormalise(C,gmael(H,2,1));
-	gmael(H,2,2) = FnNormalise(C,gmael(H,2,2));*/
+	gmael(H,2,2) = FnNormalise(C,gmael(H,2,2));
+	//pari_printf("Check 4: %Ps\n",gsubstvec(gsub(gsqr(gmael(H,2,2)),gsubst(gel(H,1),vx,gmael(H,2,1))),CrvGetXY(C),Be));
 	return gerepilecopy(av,H);
 }
