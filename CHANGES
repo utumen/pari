@@ -2,6 +2,9 @@ Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 Done for version 2.17.1 (released ??/11/2024):
   Fixed
 
+  Added
+BA   1- [loongarch64] add loongarch64 assembly kernel
+
 Done for version 2.17.0 (released 30/09/2024):
   Fixed
      1- rare SEGV in sumnumrat [#2566]
