@@ -6755,6 +6755,7 @@ GEN TorsSpaceFrob_worker(GEN W1, GEN X1, GEN W2, GEN X2, GEN J);
 GEN PicEval_worker(GEN W, GEN J);
 GEN PicTorsPairingInit(GEN J, GEN l);
 GEN PicTorsPairing_Modl(GEN J, GEN FRparams, GEN W, GEN X);
+GEN PicWeilPairing(GEN J, GEN l, GEN W1, GEN W2);
 GEN PicTorsPairing(GEN J, GEN FRparams, GEN W, GEN X);
 GEN PicLC(GEN J, GEN C, GEN W);
 GEN PlaneZeta(GEN f, ulong p);

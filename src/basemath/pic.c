@@ -3975,6 +3975,19 @@ PicNorm(GEN J, GEN F1, GEN F2, GEN WE, ulong n)
 }
 
 GEN
+PicNorm2(GEN J, GEN F1, GEN F2, GEN WA, GEN WB, ulong n)
+{ /* (F1/F2)(A-B) */
+	pari_sp av = avma;
+	GEN u,v;
+	u = PicNorm(J,F1,F2,WA,n);
+	if(u==NULL) return NULL;
+	v = PicNorm(J,F2,F1,WB,n);
+	if(v==NULL) return NULL;
+	u = Fq_mul(u,v,JgetT(J),Jgetpe(J));
+	return gerepileupto(av,u);
+}
+
+GEN
 PicFreyRuckMulti1(GEN J, GEN Wtors, GEN l, GEN Wtest, GEN W0, GEN F1, GEN F2, GEN F3, GEN C)
 /* Pair the l-tors pt Wtors against the pts in Wtest */
 {
@@ -3993,12 +4006,15 @@ PicFreyRuckMulti1(GEN J, GEN Wtors, GEN l, GEN Wtest, GEN W0, GEN F1, GEN F2, GE
   KV1 = JgetKV(J,1);
   nC = lg(C);
   ntest = lg(Wtest);
-  WtorsM = cgetg(nC,t_VEC);
+  WtorsM = cgetg(nC,t_VEC); /* Multiples along addflip chain */
   gel(WtorsM,1) = Wtors;
-  H = zeromatcopy(ntest-1,nC-1);
+  H = zeromatcopy(ntest-1,nC-1); /* H[s] = h_s(Dtest-D0') */
+	/* Where C= ... [ms,is,js] ...
+	 * h_s = 1/(h_is h_js f_s)
+	 * (f_s) = -3D0 + tors_is + tors_js + tors_s */
   gel(H,1) = cgetg(ntest,t_COL);
-  for(d=1;d<ntest;d++) gcoeff(H,d,1) = Fq1;
-  for(c=2;c<nC;c++)
+  for(d=1;d<ntest;d++) gcoeff(H,d,1) = Fq1; /* h_1 = 1 */
+  for(c=2;c<nC;c++) /* Follow addflip chain */
   {
     i = gmael(C,c,2)[1];
     j = gmael(C,c,2)[2];
@@ -4026,7 +4042,7 @@ PicFreyRuckMulti1(GEN J, GEN Wtors, GEN l, GEN Wtest, GEN W0, GEN F1, GEN F2, GE
       res = PicNeg(J,WB,3);
       n = 2;
       Fn = F2;
-    }
+    } /* WA = Wis, WB = Wjs, res = [Ws,fs] */
     gel(WtorsM,c) = gel(res,1);
     s = gel(res,2); /* in Vn, n=2 or 3 as above */
     col = cgetg(ntest,t_COL);
@@ -4088,33 +4104,29 @@ PicFreyRuckMulti(GEN J, GEN Wtors, GEN l, GEN Wtest, GEN W0, GEN C)
   Wtest1 = cgetg(ntest,t_VEC);
   F1 = gel(V1,1);
   nZ = lg(F1);
-  F2 = cgetg(nZ,t_COL);
-  F3 = cgetg(nZ,t_COL);
+  F2 = cgetg(nZ,t_COL); /* f1^2 */
+  F3 = cgetg(nZ,t_COL); /* f1^3 */
   av1 = avma;
   for(i=1;i<ntest;i++)
     gel(Wtest1,i) = gel(Wtest,i);
-  for(i=1;i<nZ;i++)
-  {
-    gel(F2,i) = Fq_mul(gel(F1,i),gel(F1,i),T,pe);
-    gel(F3,i) = Fq_mul(gel(F2,i),gel(F1,i),T,pe);
-  }
 
-  for(;;)
+  for(;;) /* Keep trying until success */
   {
+		for(i=1;i<nZ;i++)
+  	{
+    	gel(F2,i) = Fq_mul(gel(F1,i),gel(F1,i),T,pe);
+    	gel(F3,i) = Fq_mul(gel(F2,i),gel(F1,i),T,pe);
+  	}
     res = PicFreyRuckMulti1(J,Wtors1,l,Wtest1,W01,F1,F2,F3,C);
     if(res) return gerepileupto(av,res);
-    if(DEBUGLEVEL>=3) err_printf("Error in Frey-Ruck, retrying\n");
+    if(DEBUGLEVEL>=3) err_printf("Frey-Ruck failed, retrying\n");
     set_avma(av1);
+		/* Negate all to move randomly */
     Wtors1 = PicNeg(J,Wtors,1);
     W01 = PicNeg(J,W0,1);
     for(i=1;i<ntest;i++)
       gel(Wtest1,i) = PicNeg(J,gel(Wtest,i),1);
     F1 = RandVec_1(V1,pe);
-    for(i=1;i<nZ;i++)
-    {
-      gel(F2,i) = Fq_mul(gel(F1,i),gel(F1,i),T,pe);
-      gel(F3,i) = Fq_mul(gel(F2,i),gel(F1,i),T,pe);
-    }
   }
 }
 
@@ -4153,7 +4165,7 @@ Fq_mu_l_log(GEN x, GEN z, GEN T, GEN p, GEN l)
 
 GEN
 PicTorsPairingInit(GEN J, GEN l)
-{
+{ /* [l,zeta_l,AddFlipChain,W01] */
   pari_sp av;
   GEN J1,res,T,p,W0;
   if(Jgete(J)>1)
@@ -4231,6 +4243,53 @@ PicTorsPairing_Modl(GEN J, GEN FRparams, GEN W, GEN LinTests)
   l = gel(FRparams,1);
   res = PicTorsPairing(J,FRparams,W,LinTests);
   return gerepilecopy(av,gmodulo(res,l));
+}
+
+GEN
+PicWeilPairing(GEN J, GEN l, GEN WA, GEN WB)
+{
+	pari_sp av = avma;
+  GEN C,V1,T,p,pe;
+	GEN gA,WA0,gB,WB0;
+	GEN v,v2,v3;
+	GEN a,b,c,d;
+  ulong i,nZ;
+	long e;
+	JgetTpe(J,&T,&pe,&p,&e); /* TODO case e>1 */
+	C = AddFlipChain(l,1);
+  V1 = JgetV(J,1);
+  nZ = lg(gel(V1,1));
+  v2 = cgetg(nZ,t_COL); /* v^2 */
+  v3 = cgetg(nZ,t_COL); /* v^3 */
+
+	for(;;) /* Keep trying until success */
+  {
+    v = RandVec_padic(V1,T,p,pe);
+    for(i=1;i<nZ;i++)
+    {
+      gel(v2,i) = Fq_mul(gel(v,i),gel(v,i),T,pe);
+      gel(v3,i) = Fq_mul(gel(v2,i),gel(v,i),T,pe);
+    }
+		/* (gD) = -D0+0D, same for E */
+		gA = RandVec_padic(V1,T,p,pe); WA0 = DivMul(gA,V1,T,pe);
+		gB = RandVec_padic(V1,T,p,pe); WB0 = DivMul(gB,V1,T,pe);
+    a = PicFreyRuckMulti1(J,WA,l,mkvec(WB),WB0,v,v2,v3,C);
+   	b = a ? PicFreyRuckMulti1(J,WB,l,mkvec(WA),WA0,v,v2,v3,C) : NULL;
+		c = b ? PicNorm2(J,gA,v,WB,WB0,1) : NULL;
+		d = c ? PicNorm2(J,gB,v,WA,WA0,1) : NULL;
+		if(d)
+		{
+			a = gel(a,1); b = gel(b,1);
+			c = Fq_pow(c,l,T,pe); d = Fq_pow(d,l,T,pe);
+			a = Fq_mul(a,d,T,pe); b = Fq_mul(b,c,T,pe);
+			return gerepileupto(av,ZpXQ_div(a,b,T,pe,p,e));
+		}
+    if(DEBUGLEVEL>=3) err_printf("Weil failed, retrying\n");
+    //set_avma(av1);
+    /* Negate all to move randomly */
+    WA = PicNeg(J,WA,1);
+    WB = PicNeg(J,WB,1);
+  }
 }
 
 // Zeta functions
