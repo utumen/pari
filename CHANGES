@@ -1,6 +1,9 @@
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
+
+ [last column crossreferences current development release 2.18.0]
 Done for version 2.17.1 (released ??/11/2024):
   Fixed
+BA   1- incorrect GP proto for ellpadicfrobenius, mftocoset, qfcvp [#2575] [F1]
 
   Added
 BA   1- [loongarch64] add loongarch64 assembly kernel
