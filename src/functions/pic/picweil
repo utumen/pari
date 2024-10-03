@@ -1,0 +1,6 @@
+Function: picweil
+Section: modular_forms
+C-Name: PicWeilPairing
+Prototype: GGGG
+Help: pictorspairing(J,l,W1,W2): Weil pairing of the l-torsion points W1, W2 on J, expressed as an l-th root of unity in the field of definition of J.
+Doc: TODO
