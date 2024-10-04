@@ -2505,7 +2505,8 @@ mfgalrep(GEN f, GEN l, GEN prange, ulong D, long UseTp, ulong nbE, ulong qprec)
     logp = logr_abs(itor(p,DEFAULTPREC));
     e = itos(gceil(divrr(addrr(log2,mulur(2*D,log10)),logp)));
     if(DEBUGLEVEL) pari_printf("mfgalrep: Constructing J_H(%lu) (H=%Ps, genus %ld) over Q_%Ps^%lu with accuracy O(%Ps^%ld)\n",N,H,degpol(Lp)/2,p,a,p,e);
-    J = ModPicInit(N,H,p,a,e,Lp,UseTp,nbE,qprec);
+    printf("nbE=%lu qprec=%lu\n",nbE,qprec);
+		J = ModPicInit(N,H,p,a,e,Lp,UseTp,nbE,qprec);
     if(J==NULL)
     {
       nwatch = 0;
@@ -2525,7 +2526,7 @@ mfgalrep(GEN f, GEN l, GEN prange, ulong D, long UseTp, ulong nbE, ulong qprec)
       if(DEBUGLEVEL) timers_printf("mfgalrep","Tp eigenspace",&CPUT,&WT);
       R = PicTorsGalRep_from_basis(J,J1,l,B);
     }
-    else R = PicTorsGalRep(J,l,chi);
+    else R = PicTorsGalRep(J,l,chi,0);
     nwatch++;
   } while(R==NULL);
   return gerepileupto(av,R);
