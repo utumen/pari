@@ -3976,7 +3976,7 @@ PicNorm(GEN J, GEN F1, GEN F2, GEN WE, ulong n)
 
 GEN
 PicNorm2(GEN J, GEN F1, GEN F2, GEN WA, GEN WB, ulong n)
-{ /* (F1/F2)(A-B) */
+{ /* (F1/F2)(A-B), where F1,F2 in V_n */
 	pari_sp av = avma;
 	GEN u,v;
 	u = PicNorm(J,F1,F2,WA,n);
@@ -3989,8 +3989,9 @@ PicNorm2(GEN J, GEN F1, GEN F2, GEN WA, GEN WB, ulong n)
 
 GEN
 PicFreyRuckMulti1(GEN J, GEN Wtors, GEN l, GEN Wtest, GEN W0, GEN F1, GEN F2, GEN F3, GEN C)
-/* Pair the l-tors pt Wtors against the pts in Wtest */
-{
+{/* [(h/F1^l)(t-O) | H0(2D0-t) in Wtest],
+  * where W0=H0(2D0-O), Wtors = H0(2D0-tors),
+  * and (h) = l*(tors-D0). */
   pari_sp av = avma;
   GEN WtorsM,Fq1,H,col,WA,WB,res,s,N;
   GEN T,p,pe,V1,KV1;
@@ -4255,7 +4256,14 @@ PicWeilPairing(GEN J, GEN l, GEN WA, GEN WB)
 	GEN a,b,c,d;
   ulong i,nZ;
 	long e;
-	JgetTpe(J,&T,&pe,&p,&e); /* TODO case e>1 */
+	JgetTpe(J,&T,&pe,&p,&e);
+	if(e>1)
+	{ /* Don't be silly */
+		a = PicWeilPairing(JacRed(J,1),l,WA,WB);
+		a = ZpXQ_sqrtnlift(pol_1(gvar(T)),l,a,T,p,e);
+		return gerepileupto(av,a);
+	}
+
 	C = AddFlipChain(l,1);
   V1 = JgetV(J,1);
   nZ = lg(gel(V1,1));
@@ -4264,28 +4272,31 @@ PicWeilPairing(GEN J, GEN l, GEN WA, GEN WB)
 
 	for(;;) /* Keep trying until success */
   {
-    v = RandVec_padic(V1,T,p,pe);
+    v = RandVec_padic(V1,T,p,p); /* Random in V1 */
     for(i=1;i<nZ;i++)
     {
       gel(v2,i) = Fq_mul(gel(v,i),gel(v,i),T,pe);
       gel(v3,i) = Fq_mul(gel(v2,i),gel(v,i),T,pe);
     }
-		/* (gD) = -D0+0D, same for E */
+		/* (gA) = -D0+A0, same for B */
 		gA = RandVec_padic(V1,T,p,pe); WA0 = DivMul(gA,V1,T,pe);
 		gB = RandVec_padic(V1,T,p,pe); WB0 = DivMul(gB,V1,T,pe);
+		/* (fA/v^l)(B-B0), where (fA) = l*(A-D0) */
     a = PicFreyRuckMulti1(J,WA,l,mkvec(WB),WB0,v,v2,v3,C);
+		/* (fB/v^l)(A-A0), where (fB) = l*(B-D0) */
    	b = a ? PicFreyRuckMulti1(J,WB,l,mkvec(WA),WA0,v,v2,v3,C) : NULL;
+		/* (gA/v)(B-B0) */
 		c = b ? PicNorm2(J,gA,v,WB,WB0,1) : NULL;
+		/* (gB/v)(A-A0) */
 		d = c ? PicNorm2(J,gB,v,WA,WA0,1) : NULL;
 		if(d)
-		{
+		{ /* return (a/b^l)/(c/d^l) */
 			a = gel(a,1); b = gel(b,1);
-			c = Fq_pow(c,l,T,pe); d = Fq_pow(d,l,T,pe);
-			a = Fq_mul(a,d,T,pe); b = Fq_mul(b,c,T,pe);
-			return gerepileupto(av,ZpXQ_div(a,b,T,pe,p,e));
+			c = Fq_pow(c,l,T,p); d = Fq_pow(d,l,T,p);
+			a = Fq_mul(a,d,T,p); b = Fq_mul(b,c,T,p);
+			return gerepileupto(av,Fq_div(a,b,T,p));
 		}
     if(DEBUGLEVEL>=3) err_printf("Weil failed, retrying\n");
-    //set_avma(av1);
     /* Negate all to move randomly */
     WA = PicNeg(J,WA,1);
     WB = PicNeg(J,WB,1);
@@ -5485,14 +5496,15 @@ PicTorsBasis_UsePt(GEN J, GEN Pt, GEN Chi, ulong d, ulong* pr, GEN* pBW, GEN* pB
 }
 
 GEN
-PicTorsBasis(GEN J, GEN l, GEN Chi)
+PicTorsBasis(GEN J, GEN l, GEN Chi, long Weil)
 {
   /* Computes a basis B of the subspace T of J[l] on which Frob acts with charpoly Chi
      If Chi==NULL or Chi==0, then we take T=J[l]
      Also computes the matrix M of Frob and list of matrices MA of Auts w.r.t B, and returns the vector [B,M,MA] */
-  /* TODO use auts that are not known to be scalars */
+  /* If Weil!=0, also computes the basis MW of the Weil pairing w.r.t, and returns [B,M,MA,MW]. */
+	/* TODO use auts that are not known to be scalars */
   pari_sp av = avma;
-  GEN Lp,Diva,Phi,phi,ChiT,BW,Bo,BT,matFrob,FRparams,LinTests,LinTestsNames,matPairings,Batch,Pt,res;
+  GEN Lp,Diva,Phi,phi,ChiT,BW,Bo,BT,matFrob,FRparams,LinTests,LinTestsNames,matPairings,Batch,Pt,res,MW,w,Fq1,T,p;
   GEN J1,A,A1,B,C,c,G,I,W;
   ulong n,a,r,rold,d,i,j,nPhi,iPhi,nBatch,iBatch,NewTestName,nwatch;
   struct pari_mt pt;
@@ -5517,9 +5529,13 @@ PicTorsBasis(GEN J, GEN l, GEN Chi)
 
   if((e=Jgete(J))>1)
   {
+		if(Weil)
+		{ /* TODO */
+			pari_err_IMPL("Weil pairings in high p-adic accuracy");
+		}
     /* Get basis mod p^1 */
     J1 = JacRed(J,1);
-    res = PicTorsBasis(J1,l,Chi);
+    res = PicTorsBasis(J1,l,Chi,Weil);
     matFrob = gel(res,2);
     B = gel(res,1);
     G = PicTors_FrobGen(J1,l,B,matFrob);
@@ -5657,10 +5673,29 @@ PicTorsBasis(GEN J, GEN l, GEN Chi)
     if(nwatch>2*nPhi)
      return gc_const(av,gen_0);
   }
-  res = cgetg(4,t_VEC);
+  res = cgetg(Weil?5:4,t_VEC);
   gel(res,1) = BT;
   gel(res,2) = matFrob;
   gel(res,3) = PicTorsGetAutMats(J,BT,FRparams,LinTests,matPairings);
+	if(Weil)
+	{
+		if(DEBUGLEVEL)
+      printf("PicTorsBasis: Computing Weil pairings\n");
+		gel(res,4) = MW = cgetg(d+1,t_MAT);
+		for(j=1;j<=d;j++)
+			gel(MW,j) = cgetg(d+1,t_COL);
+		T = JgetT(J); p = Jgetp(J);
+		Fq1 = scalarpol(gen_1,gvar(T));
+		for(i=1;i<=d;i++)
+		{
+			gcoeff(MW,i,i) = Fq1;
+			for(j=1;j<i;j++) /* TODO parallel? */
+			{
+				gcoeff(MW,i,j) = w = PicWeilPairing(J,l,gel(BT,i),gel(BT,j));
+				gcoeff(MW,j,i) = Fq_inv(w,T,p);
+			}
+		}
+	}
   return gerepilecopy(av,res);
 }
 
@@ -5702,7 +5737,7 @@ PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B)
 {
   pari_sp av = avma;
   pari_timer WT,CPUT;
-  GEN C,MFrob,MAuts,Z,AF,best,c,cbest;
+  GEN C,MFrob,MAuts,Z,AF,best,c,cbest,MWeil,res;
   long e1,e2; /* Prec before and after lift */
   ulong ul,n,i,d;
   long sbest,s;
@@ -5715,6 +5750,10 @@ PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B)
   ul = itou(l);
   MFrob = gel(B,2);
   MAuts = gel(B,3);
+	if(lg(B)==5)
+		MWeil = gel(B,4);
+	else
+		MWeil = NULL;
   B = gel(B,1);
   d = lg(B)-1; /* dim */
   B = PicTors_FrobGen(J1,l,B,MFrob);
@@ -5765,11 +5804,18 @@ PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B)
       sbest = s;
     }
   }
-  return gerepilecopy(av,mkvecn(7,gel(best,1),l,utoi(d),gel(best,2),JgetT(J),Jgetp(J),JgetE(J)));
+	res = cgetg(MWeil?9:8,t_VEC);
+	gel(res,1) = gel(best,1); /* F(x) */
+	gel(res,2) = l; gel(res,3) = utoi(d);
+	gel(res,4) = gel(best,2); /* Roots */
+	gel(res,5) = JgetT(J); gel(res,6) = Jgetp(J); gel(res,7) = JgetE(J);
+	if(MWeil)
+		gel(res,8) = MWeil;
+	return gerepilecopy(av,res);
 }
 
 GEN
-PicTorsGalRep(GEN J, GEN l, GEN chi)
+PicTorsGalRep(GEN J, GEN l, GEN chi, long Weil)
 {
   pari_sp av = avma;
   pari_timer WT,CPUT;
@@ -5781,7 +5827,7 @@ PicTorsGalRep(GEN J, GEN l, GEN chi)
     pari_printf("pictorsgalrep: Getting basis of rep space over F_%Ps^%lu\n",Jgetp(J),degpol(JgetT(J)));
   }
   J1 = PicSetPrec(J,1);
-  B = PicTorsBasis(J1,l,chi);
+  B = PicTorsBasis(J1,l,chi,Weil);
 	if(B==NULL) /* Got stuck with pairings? */
   {
     av = avma;
@@ -5896,7 +5942,7 @@ ProjGalRep(GEN R)
 }
 
 GEN
-HyperGalRep(GEN f, GEN l, GEN p, ulong e, GEN P, GEN chi, ulong force_a)
+HyperGalRep(GEN f, GEN l, GEN p, ulong e, GEN P, GEN chi, long Weil, ulong force_a)
 {
   /* Computes the Galois representation afforded by
    the piece of l-torsion of the Jacobian
@@ -5922,13 +5968,13 @@ HyperGalRep(GEN f, GEN l, GEN p, ulong e, GEN P, GEN chi, ulong force_a)
   {
     set_avma(av1);
     J = PicInit(gel(RRdata,1),gel(RRdata,2),itou(gel(RRdata,3)),itou(gel(RRdata,4)),gel(RRdata,5),pol_x(1),p,utoi(a),e,Lp);
-    R = PicTorsGalRep(J,l,chi);
+    R = PicTorsGalRep(J,l,chi,Weil);
   } while(R==NULL);
   return gerepileupto(av,R);
 }
 
 GEN
-SuperGalRep(GEN f, ulong m, GEN l, GEN p, ulong e, GEN P, GEN chi, ulong force_a)
+SuperGalRep(GEN f, ulong m, GEN l, GEN p, ulong e, GEN P, GEN chi, long Weil, ulong force_a)
 {
   /* Computes the Galois representation afforded by
    the piece of l-torsion of the Jacobian
@@ -5954,13 +6000,13 @@ SuperGalRep(GEN f, ulong m, GEN l, GEN p, ulong e, GEN P, GEN chi, ulong force_a
   {
     set_avma(av1);
     J = PicInit(gel(RRdata,1),Auts,itou(gel(RRdata,2)),itou(gel(RRdata,3)),gel(RRdata,4),pol_x(1),p,T,e,Lp);
-    R = PicTorsGalRep(J,l,chi);
+    R = PicTorsGalRep(J,l,chi,Weil);
   } while(R==NULL);
   return gerepileupto(av,R);
 }
 
 GEN
-SmoothGalRep(GEN f, GEN l, GEN p, ulong e, GEN P, GEN chi, ulong force_a)
+SmoothGalRep(GEN f, GEN l, GEN p, ulong e, GEN P, GEN chi, long Weil, ulong force_a)
 {
   /* Computes the Galois representation afforded by
    the piece of l-torsion of the Jacobian
@@ -5986,7 +6032,7 @@ SmoothGalRep(GEN f, GEN l, GEN p, ulong e, GEN P, GEN chi, ulong force_a)
   {
     set_avma(av1);
     J = PicInit(gel(RRdata,1),gel(RRdata,2),itou(gel(RRdata,3)),itou(gel(RRdata,4)),gel(RRdata,5),gen_1,p,utoi(a),e,Lp);
-    R = PicTorsGalRep(J,l,chi);
+    R = PicTorsGalRep(J,l,chi,Weil);
   } while(R==NULL);
   return gerepileupto(av,R);
 }
