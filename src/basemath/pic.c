@@ -5498,11 +5498,11 @@ PicTorsBasis(GEN J, GEN l, GEN Chi, long Weil)
   /* If Weil!=0, also computes the basis MW of the Weil pairing w.r.t, and returns [B,M,MA,MW]. */
 	/* TODO use auts that are not known to be scalars */
   pari_sp av = avma;
-  GEN Lp,Diva,Phi,phi,ChiT,BW,Bo,BT,matFrob,FRparams,LinTests,LinTestsNames,matPairings,Batch,Pt,res,MW,w,Fq1,T,p;
+  GEN Lp,Diva,Phi,phi,ChiT,BW,Bo,BT,matFrob,FRparams,LinTests,LinTestsNames,matPairings,Batch,Pt,res,MW,Fq1,T,p;
   GEN J1,A,A1,B,C,c,G,I,W;
-  ulong n,a,r,rold,d,i,j,nPhi,iPhi,nBatch,iBatch,NewTestName,nwatch;
+  ulong n,a,r,rold,d,i,j,i1,j1,nPhi,iPhi,nBatch,iBatch,NewTestName,nwatch;
   struct pari_mt pt;
-  GEN worker,done;
+  GEN worker,args,done;
   long pending,workid,e;
 
   Lp = JgetLp(J);
@@ -5523,10 +5523,6 @@ PicTorsBasis(GEN J, GEN l, GEN Chi, long Weil)
 
   if((e=Jgete(J))>1)
   {
-		if(Weil)
-		{ /* TODO */
-			pari_err_IMPL("Weil pairings in high p-adic accuracy");
-		}
     /* Get basis mod p^1 */
     J1 = JacRed(J,1);
     res = PicTorsBasis(J1,l,Chi,Weil);
@@ -5575,6 +5571,7 @@ PicTorsBasis(GEN J, GEN l, GEN Chi, long Weil)
     n = lg(gel(res,3));
     for(i=1;i<n;i++)
       gmael(res,3,i) = FpM_mul(A1,FpM_mul(gmael(res,3,i),A,l),l);
+		/* TODO lift Weil? */
     return gerepilecopy(av,res);
   }
 
@@ -5680,15 +5677,36 @@ PicTorsBasis(GEN J, GEN l, GEN Chi, long Weil)
 			gel(MW,j) = cgetg(d+1,t_COL);
 		T = JgetT(J); p = Jgetp(J);
 		Fq1 = scalarpol(gen_1,gvar(T));
-		for(i=1;i<=d;i++)
+		worker = strtofunction("picweil");
+		args = cgetg(5,t_VEC);
+  	mt_queue_start_lim(&pt,worker,(d*(d-1))/2);
+		gel(args,1) = J;
+		gel(args,2) = l;
+		for(i=1;i<=d||pending;i++)
 		{
-			gcoeff(MW,i,i) = Fq1;
-			for(j=1;j<i;j++) /* TODO parallel? */
+			if(i<=d)
+				gcoeff(MW,i,i) = Fq1;
+			for(j=1;j<i;j++)
 			{
-				gcoeff(MW,i,j) = w = PicWeilPairing(J,l,gel(BT,i),gel(BT,j));
-				gcoeff(MW,j,i) = Fq_inv(w,T,p);
+				if(i<=d)
+				{
+					gel(args,3) = gel(BT,i);
+					gel(args,4) = gel(BT,j);
+					mt_queue_submit(&pt,d*(i-1)+(j-1),args);
+				}
+				else mt_queue_submit(&pt,0,NULL);
+    		done = mt_queue_get(&pt,&workid,&pending);
+				if(done)
+				{
+					j1 = 1 + smodss(workid,d);
+					i1 = 1 + workid/d;
+					gcoeff(MW,i1,j1) = done;
+					gcoeff(MW,j1,i1) = Fq_inv(done,T,p);
+				}
+				if(i>d) break;
 			}
 		}
+		mt_queue_end(&pt);
 	}
   return gerepilecopy(av,res);
 }
