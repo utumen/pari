@@ -865,7 +865,6 @@ GEN     ffinit_Artin_Schreier(ulong p, long l);
 GEN     ffinit_rand(GEN p, long n);
 GEN     nf_direct_compositum(GEN nf, GEN A, GEN B);
 GEN     ZXY_disc_1(GEN a, GEN F, ulong var);
-GEN			flinit(ulong l, long n);
 
 /* nflist.c */
 
@@ -927,11 +926,6 @@ ulong ascend_volcano(GEN phi, ulong j, ulong p, ulong pi, long level, long L, lo
 ulong descend_volcano(GEN phi, ulong j, ulong p, ulong pi, long level, long L, long depth, long steps);
 long next_surface_nbr(ulong *nJ, GEN phi, long L, long h, ulong J, const ulong *pJ, ulong p, ulong pi);
 GEN enum_roots(ulong j, norm_eqn_t ne, GEN fdb, GEN G, GEN vshape);
-
-/* plncrv.c */
-long TotalDegree(GEN F);
-GEN PolHomogenise(GEN f, GEN z, long D);
-GEN ZetaFromPointCount(GEN N, ulong p, ulong g);
 
 /* pic.c */
 GEN ZpXQMinv(GEN A, GEN T, GEN pe, GEN p, long e);

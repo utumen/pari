@@ -4401,7 +4401,7 @@ PlaneZeta(GEN f, ulong p)
     n += lg(polrootsmod(f00,mkvec2(T,P)))-1;
     N[a] = n;
   }
-  L = ZetaFromPointCount(N,p,g);
+  L = ZetaFromPointCount(N,p);
   return gerepileupto(av,L);
 }
 
@@ -4462,7 +4462,7 @@ SuperZeta(GEN f, ulong m, ulong p) /* y^m = f(x), assumes f sqfree and gcd(deg(f
     }
     N[a] = n;
   }
-  L = ZetaFromPointCount(N,p,g);
+  L = ZetaFromPointCount(N,p);
   return gerepileupto(av,L);
 }
 
@@ -4514,7 +4514,7 @@ PtIsOnPlaneCurve(GEN F, GEN P)
   vars = variables_vecsmall(F);
   nvars = lg(vars);
   if(lg(P) > nvars)
-    F = PolHomogenise(F,gel(P,nvars),-1);
+    F = RgX_homogenise(F,gel(P,nvars),-1);
   val = gsubst(F,vars[1],gel(P,1));
   val = gsubst(val,vars[2],gel(P,2));
   if(nvars==4)
@@ -4949,7 +4949,7 @@ SmoothRRdata(GEN f, GEN p, GEN P)
   long lx,ly;
   GEN res,vars,x,y,L,M,MP;
 
-  d = TotalDegree(f);
+  d = RgX_totaldegree(f);
   if(d<=2)
     pari_err(e_MISC,"This curve has genus zero");
   if(P)

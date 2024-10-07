@@ -230,14 +230,10 @@ RgXY_RgX_div(GEN N, GEN D, ulong dy)
   ulong vx,vy,dx,i,dG;
   V = variables_vecsmall(N);
   if(lg(V)<3 || lg(variables_vecsmall(D))==1)
-<<<<<<< HEAD
 	{
 		set_avma(av);
     return gdiv(N,D);
 	}
-=======
-    return gdiv(N,D);
->>>>>>> 424769fb56 (Homogeneous polynomials, multivariable discriminant)
   vx = V[1];
   vy = V[2];
   dx = degpol(N);
@@ -269,6 +265,7 @@ RgXY_RgX_div(GEN N, GEN D, ulong dy)
   gel(R,2) = D1;
   return gerepilecopy(av,R);
 }
+<<<<<<< HEAD
 
 GEN
 ZX_inivals_interpol(GEN Y, long var)
@@ -408,7 +405,6 @@ ZXY_disc(GEN F, ulong var) /* var should be 1 or 2, indicates which var we consi
   if(s) D = ZX_translate(D,stoi(-s));
   return gerepileupto(av,D);
 }
-<<<<<<< HEAD
 
 long
 FFX_nbroots(GEN F, GEN a)
@@ -419,5 +415,3 @@ FFX_nbroots(GEN F, GEN a)
 	F = RgX_to_FqX(F,T,p);
 	return FqX_nbroots(F,T,p);
 }
-=======
->>>>>>> 424769fb56 (Homogeneous polynomials, multivariable discriminant)
