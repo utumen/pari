@@ -1613,12 +1613,12 @@ PicLC(GEN J, GEN C, GEN W)
 }
 
 GEN
-PicTorsOrd(GEN J, GEN W, GEN l, long flag)
+PicTorsOrd_lpow(GEN J, GEN W, GEN l, long flag)
 {
 /*Given that W is an l-power torsion point of J,
 finds v s.t. the order of W is l^v,
-and returns [+-l^(v-1)W, v]*/
-  // TODO deal with sign in a better way
+and returns [+-l^(v-1)W, v].
+If flag = 2, make sure +- above is +. */
   pari_sp av = avma;
   GEN lW;
   ulong e,v;
@@ -1632,6 +1632,54 @@ and returns [+-l^(v-1)W, v]*/
   }
   W = mkvec2(W,utoi(v));
   return gerepilecopy(av,W);
+}
+
+GEN
+PicTorsOrd_worker(GEN J, GEN W, GEN N, GEN l, GEN v)
+{
+	pari_sp av = avma;
+	GEN M,w;
+	M = divii(N,powii(l,v));
+	w = PicMul(J,W,M,0);
+  w = PicTorsOrd_lpow(J,w,l,0);
+	return gerepilecopy(av,gel(w,2));
+}
+
+GEN
+PicTorsOrd(GEN J, GEN W, GEN N)
+{ /* TODO case e>1: be faster */
+	pari_sp av = avma;
+	GEN fa;
+	long nfa,i;
+	struct pari_mt pt;
+  GEN worker,args,done;
+  long workid,pending;
+	if(N==NULL)
+		N = PicCard(J);
+	fa = Z_factor(N); /* TODO: pseudoprimes */
+	nfa = lg(gel(fa,1))-1;
+	args = cgetg(6,t_VEC);
+	gel(args,1) = J;
+	gel(args,2) = W;
+	gel(args,3) = N;
+	worker = strtofunction("_PicTorsOrd_worker");
+	mt_queue_start_lim(&pt,worker,nfa);
+	for(i=nfa;i>0||pending;i--)
+	{
+		if(i>0)
+		{
+			gel(args,4) = gcoeff(fa,i,1);
+			gel(args,5) = gcoeff(fa,i,2);
+			mt_queue_submit(&pt,i,args);
+		}
+		else mt_queue_submit(&pt,i,NULL);
+    done = mt_queue_get(&pt,&workid,&pending);
+		if(done)
+			gcoeff(fa,workid,2) = done;
+	}
+	mt_queue_end(&pt);
+	fa = famat_reduce(fa);
+	return gerepilecopy(av,fa);
 }
 
 GEN
@@ -5035,7 +5083,7 @@ PicRandTors(GEN J, GEN l, GEN Chi, GEN Phi, GEN seed, long returnlpow)
   }
   if(v>1)
   {
-    res = PicTorsOrd(J,W,l,2); /*[T,o], W of order l^o, T=[l^(o-1)]W */
+    res = PicTorsOrd_lpow(J,W,l,2); /*[T,o], W of order l^o, T=[l^(o-1)]W */
     T = gel(res,1);
     o = gel(res,2);
   }
@@ -5481,7 +5529,7 @@ PicTorsBasis_UsePt(GEN J, GEN Pt, GEN Chi, ulong d, ulong* pr, GEN* pBW, GEN* pB
   }
   gel(rel,1+*pr) = mulii(gel(rel,1+*pr),powis(l,o-m));
   W = PicLC(J,rel,VecExtend1_shallow(*pBW,W));
-  T = PicTorsOrd(J,W,l,2);
+  T = PicTorsOrd_lpow(J,W,l,2);
   if(DEBUGLEVEL) pari_printf("Division of the relation yields point of order %Ps^%Ps\n",l,gel(T,2));
   if(gequal0(gel(T,2))) return;
   Tpairings = PicTorsPairing(J,FRparams,gel(T,1),*pLinTests);
