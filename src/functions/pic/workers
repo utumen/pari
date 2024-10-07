@@ -4,6 +4,12 @@ C-Name: mateqnpadic
 Prototype: GGGGL
 Help:
 
+Function: _PicTorsOrd_worker
+Section: programming/internals
+C-Name: PicTorsOrd_worker
+Prototype: GGGGG
+Help:
+
 Function: _RRspace_eval
 Section: programming/internals
 C-Name: RRspaceEval
