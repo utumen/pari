@@ -1,6 +1,6 @@
 Function: pictorsionorder
 Section: modular_forms
 C-Name: PicTorsOrd
-Prototype: GGG
-Help: pictorsionorder(J,W,F): Given a prime number l and an l-power-torsion point W on the Jacobian J, finds v such that the order of W is exactly l^v, and returns [+-l^(v-1)W, v].
+Prototype: GGDG
+Help: pictorsionorder(J,W,{B}): Order of the point W on the Jacobian J, in factored form. If provided, B must be an integer which is known to be a multiple of this order.
 Doc: TODO
