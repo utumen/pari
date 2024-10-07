@@ -6890,8 +6890,6 @@ GEN PicTorsPairing(GEN J, GEN FRparams, GEN W, GEN X);
 GEN PicLC(GEN J, GEN C, GEN W);
 GEN PlaneZeta(GEN f, ulong p);
 GEN SuperZeta(GEN f, ulong m, ulong p);
-long TotalDegree(GEN F);
-GEN PolHomogenise(GEN f, GEN z, long D);
 long PtIsOnPlaneCurve(GEN F, GEN P);
 long PtIsOnSuperellCurve(GEN f, ulong m, GEN P);
 long PtIsOnHyperellCurve(GEN F, GEN P);
@@ -6915,6 +6913,9 @@ GEN TrE2qexp(GEN vw, ulong N, GEN H, GEN M, ulong w, GEN zpows, ulong B, GEN T, 
 GEN M4qexp_worker(GEN pageV1, GEN V2gens, GEN U0, GEN T, GEN pe);
 GEN ModPicInit_gp(ulong N, GEN H, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong nbE, ulong qprec);
 GEN mfgalrep(GEN f, GEN l, GEN prange, ulong D, long UseTp, ulong nbE, ulong qprec);
+
+/* plncrv */
+GEN ZetaFromPointCount(GEN N, ulong q);
 
 /* Nicolas lo functions */
 GEN ConvexHullEqn(GEN Pts);
