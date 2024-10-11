@@ -29,6 +29,8 @@ install("PtEq","iGGGL")
 install("CrvRR","GG")
 install("PointPrint","vGD1,L,")
 install("BranchPrint","vGLD1,L,")
+install("DivZerosPoles","G");
+install("DivDeg","lGG")
 install("DivPrint","vGGD1,L,")
 install("CrvPrint","vGD1,L,")
 install("BranchVal1","lGGG");
@@ -46,6 +48,10 @@ install("CrvHyperell","GDG");
 install("Crv0Rat","GDGDG");
 install("Crv0_conic","G");
 install("Conic_FindRatPt","GGL");
+install("CrvRed","GG");
+install("CrvPic","GGGLGDG");
+install("DivPushMakInit","GG");
+install("DivPushMak","GGGG");
 
 B0=BranchesAbove(F1,0,[0,0],vt,va);
 B1=BranchesAbove(F1,-1,[0,0],vt,va);
@@ -69,7 +75,15 @@ C0=CrvInit(y^8-x^3*(x-1)^5,t,a);
 A=ffgen([5,4],'a);
 
 
+C=CrvInit(y^3-x^4-x^2,'t,'a);CrvPrint(C);
+D0=Mat([1,6]);
+J=CrvPic(C,11,2,1,D0);
+PJ=DivPushMakInit(J,D0);
+D=[1,1;[0,1,0],-1];
+
+
 /* TODO bugs
 [t, 0, y] BranchExpand
-substpol(F3,x^2,x) -> g=6?? 
+substpol(F3,x^2,x) -> g=6??
+f=y*x^3 - x^2 - x + (y^3 + y^2) -> [1,0,0] NOT singular
  */

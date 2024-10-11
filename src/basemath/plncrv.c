@@ -1207,6 +1207,7 @@ BranchesAbove(GEN f, GEN U, GEN K, long t, long a)
 		}
 		fU = RgX_translate(f,x0);
 		BU = Branches0(fU,t,K,A,a,0);
+		if(gequal0(BU)) return gc_const(av,gen_0);
 		n = lg(BU);
 		for(i=1;i<n;i++)
 		{
@@ -1914,12 +1915,14 @@ CrvInit(GEN f, long t, long a, GEN K)
 		gmael(BD,i,1) = gcopy(faDi);
 		setvarn(faDi,a);
 		gmael(BD,i,2) = B = BranchesAbove(f,faDi,K,t,a);
+		if(gequal0(B)) return gc_const(av,gen_0);
     n += lg(B)-1;
   }
   gel(BD,nD) = cgetg(3,t_VEC); /* Final entry in BD: [0,Branches above x=oo] */
 	gmael(BD,nD,1) = gen_0;
-	gmael(BD,nD,2) = BranchesAbove(f,NULL,K,t,a); /* Branches above x=oo */
-  n += lg(gmael(BD,nD,2));
+	gmael(BD,nD,2) = B = BranchesAbove(f,NULL,K,t,a); /* Branches above x=oo */
+	if(gequal0(B)) return gc_const(av,gen_0);
+  n += lg(B);
 	if(DEBUGLEVEL>2) printf("CrvInit: Integral closure\n");
   gel(C,6) = CrvIntClosure(f,BD,x,y,t,a);
 	if(DEBUGLEVEL>2) printf("CrvInit: Singular branches\n");
@@ -2166,12 +2169,19 @@ long BranchDeg(GEN B)
 	return gequal0(A) ? 1 : degpol(A);
 }
 
-long PtDeg(GEN P, GEN K, long a)
+long PtDeg(GEN C, GEN P)
 {
 	pari_sp av = avma;
-	GEN x,y,u,Mx,My,fa;
+	GEN K,x,y,u,Mx,My,fa;
 	ulong nfa,i;
-	long v;
+	long a,v;
+	if(typ(P)==t_INT) /* Sing branch number */
+		P = CrvGetSingBranch(C,P);
+	if(lg(P)==7) /* Sing branch */
+		return BranchDeg(P);
+	/* Actual point */
+	K = CrvGetK(C);
+	a = CrvGetVara(C);
 	if(lg(P)==4)
 	{
 		if(gequal0(gel(P,3)))
@@ -2231,11 +2241,11 @@ long PtDeg(GEN P, GEN K, long a)
 	return gc_long(av,1);
 }
 
-long
+/*long
 PtOrBranchDeg(GEN X, GEN K, long a)
 {
 	return lg(X)<=4 ? PtDeg(X,K,a) : BranchDeg(X);
-}
+}*/
 
 void
 PointPrint(GEN P, long a)
@@ -2277,24 +2287,33 @@ BranchPrint(GEN B, GEN x, GEN y, long a, long e)
   set_avma(av);
 }
 
+long
+DivDeg(GEN C, GEN D)
+{
+	long n,i,d1,d;
+	GEN P;
+	n = lg(gel(D,1));
+  for(d=0,i=1;i<n;i++)
+  {
+    P = gcoeff(D,i,1);
+    //d1 = typ(P)==t_INT ? BranchDeg(CrvGetSingBranch(C,P)) : PtOrBranchDeg(P,K,a);
+    d1 = PtDeg(C,P);
+		d += d1 * itos(gcoeff(D,i,2));
+  }
+	return d;
+}
+
 void
 DivPrint(GEN C, GEN D, long e)
 {
 	pari_sp av = avma;
-  GEN K,P,x,y;
+  GEN P,x,y;
   ulong n,i;
-	long vx,vy,a,d,d1;
-	K = CrvGetK(C);
+	long vx,vy,a;
 	CrvGetVarsxya(C,&vx,&vy,&a);
 	x = pol_x(vx); y = pol_x(vy);
   n = lg(gel(D,1));
-	for(d=0,i=1;i<n;i++)
-	{
-    P = gcoeff(D,i,1);
-		d1 = typ(P)==t_INT ? BranchDeg(CrvGetSingBranch(C,P)) : PtOrBranchDeg(P,K,a);
-		d += d1 * itos(gcoeff(D,i,2));
-	}
-	printf("Divisor of degree %ld:\n",d);
+	printf("Divisor of degree %ld:\n",DivDeg(C,D));
   for(i=1;i<n;i++)
   {
     pari_printf("%Ps * ",gcoeff(D,i,2));
@@ -2366,6 +2385,69 @@ CrvPrint(GEN C, long e)
 }
 
 /* Riemann-Roch */
+
+static GEN
+Div2Mat(GEN D)
+{ /* /!\ Not stack clean, shallow. */
+  return typ(D)==t_VEC ? gtomat(D) : D;
+}
+
+static GEN
+Div2MatCopy(GEN D)
+{
+  return typ(D)==t_VEC ? gtomat(D) : gcopy(D);
+}
+
+static GEN
+Pt2Div(GEN P)
+{ /* /!\ Not stack clean, shallow. */
+  GEN D,c;
+  D = cgetg(3,t_MAT);
+  c = gel(D,1) = cgetg(2,t_COL);
+  gel(c,1) = P;
+  c = gel(D,2) = cgetg(2,t_COL);
+  gel(c,1) = gen_1;
+  return D;
+}
+
+GEN
+DivZerosPoles(GEN D)
+{
+  pari_sp av = avma;
+  GEN P,v,vi,D1,D2;
+  ulong n,i,i1,i2;
+  D = Div2Mat(D);
+  P = gel(D,1);
+  v = gel(D,2);
+  n = lg(P);
+  D1 = cgetg(3,t_MAT);
+  D2 = cgetg(3,t_MAT);
+  gel(D1,1) = cgetg(n,t_COL);
+  gel(D1,2) = cgetg(n,t_COL);
+  gel(D2,1) = cgetg(n,t_COL);
+  gel(D2,2) = cgetg(n,t_COL);
+  for(i=i1=i2=1;i<n;i++)
+  {
+    vi = gel(v,i);
+    if(signe(vi)>0)
+    {
+      gcoeff(D1,i1,1) = gcoeff(D,i,1);
+      gcoeff(D1,i1,2) = vi;
+      i1++;
+    }
+    else
+    {
+      gcoeff(D2,i2,1) = gcoeff(D,i,1);
+      gcoeff(D2,i2,2) = gneg(vi);
+      i2++;
+    }
+  }
+  setlg(gel(D1,1),i1);
+  setlg(gel(D1,2),i1);
+  setlg(gel(D2,1),i2);
+  setlg(gel(D2,2),i2);
+  return gerepilecopy(av,mkvec2(D1,D2));
+}
 
 GEN
 Crv_x010(GEN f)
@@ -2721,8 +2803,7 @@ CrvRR(GEN C, GEN D)
 	long x,y,t,a;
 	CrvGetVarsxyta(C,&x,&y,&t,&a);
 	D0=Doo=NULL;
-	if(typ(D)==t_VEC)
-		D = gtomat(D);
+	D = Div2Mat(D);
 	RR_DivParse(C,D,&D0,&Doo);
 	if(DEBUGLEVEL) printf("Riemann-Roch: D parsed\n");
 	n0 = lg(D0);
@@ -3220,6 +3301,8 @@ dxDiv(GEN C, long print)
 	return gerepilecopy(av,D);
 }
 
+/* Elementary divisors arithmetic */
+
 static ulong
 famatD_insert(GEN D, GEN P, GEN v, ulong n, GEN K, long a)
 {
@@ -3314,6 +3397,29 @@ GEN DiffDiv(GEN C, GEN w, long print, GEN dxdiv)
 	if(print)
 		DivPrint(C,D,print);
 	return gerepileupto(av,D);
+}
+
+int
+DivIsEffective(GEN D)
+{
+	long n,i;
+	D = gel(D,2);
+	n = lg(D);
+	for(i=1;i<n;i++)
+	{
+		if(signe(gel(D,i))<0)
+			return 0;
+	}
+	return 1;
+}
+
+void
+CheckDivIsEffectiveDeg(GEN C, GEN D, long d)
+{
+	if(DivIsEffective(D)==0)
+		pari_err(e_MISC,"Non-effective divisor");
+	if(DivDeg(C,D)!=d)
+		pari_err(e_MISC,"Incorrect divisor degree");
 }
 
 /* Zeta functions */
@@ -3679,7 +3785,7 @@ CrvPtCount(GEN C, GEN deg)
 
 GEN
 CrvZeta(GEN C, long frac)
-{
+{ /* If frac=1, Lp^rev/(1-t)(1-qt). If frac=0, just Lp. */
 	pari_sp av = avma;
 	GEN N,Z,q,D;
 	q = CrvGetq(C);
@@ -4793,3 +4899,206 @@ CrvHyperell(GEN C, GEN P)
 	//pari_printf("Check 4: %Ps\n",gsubstvec(gsub(gsqr(gmael(H,2,2)),gsubst(gel(H,1),vx,gmael(H,2,1))),CrvGetXY(C),Be));
 	return gerepilecopy(av,H);
 }
+
+/* crv -> pic */
+
+GEN
+CrvRed(GEN C, GEN p)
+{
+	pari_sp av = avma;
+	GEN f,Cp;
+	long t,a;
+	if(!gequal0(CrvGetK(C)))
+    pari_err_IMPL("Ground fields other than Q");
+	f = CrvGetEqn(C);
+	CrvGetVarsta(C,&t,&a);
+	Cp = CrvInit(f,t,a,mkvec2(p,gen_0));
+  if(gequal0(Cp))
+    pari_err(e_MISC,"Unable to handle this prime");
+	return gerepileupto(av,Cp);
+}
+
+GEN
+CrvPic(GEN C, GEN p, GEN a, long e, GEN D0, GEN E12)
+{
+	pari_sp av = avma;
+	GEN Cp,L,L1,L3,bad,E,Lp,J;
+	long g,d0;
+	if(!gequal0(CrvGetK(C)))
+		pari_err_IMPL("Ground fields other than Q");
+	g = CrvGetg(C);
+	d0 = DivDeg(C,D0);
+	if(d0<=2*g)
+		pari_err(e_MISC,"deg(D0) too low");
+	Cp = CrvRed(C,p);
+	if(CrvGetg(Cp)<g)
+		pari_err(e_MISC,"Bad reduction at this prime");
+	L = cgetg(4,t_VEC);
+	gel(L,1) = L1 = CrvRR(C,D0);
+	pari_printf("L1=%Ps\n",L1);
+	bad = denominator_v(L1,CrvGetVarx(C));
+	pari_printf("bad=%Ps\n",bad);
+	D0 = gcopy(D0);
+	gel(D0,2) = gmul(gel(D0,2),gen_2);
+	gel(L,2) = CrvRR(C,D0);
+	if(E12)
+	{
+		gel(L,3) = L3 = cgetg(3,t_VEC);
+		E = gel(E12,1);
+		CheckDivIsEffectiveDeg(C,E,d0-g);
+		gel(L3,1) = CrvRR(C,famatD_sub(C,D0,E));
+		E = gel(E12,2);
+    CheckDivIsEffectiveDeg(C,E,d0-g);
+		gel(L3,2) = CrvRR(C,famatD_sub(C,D0,E));
+	}
+	else gel(L,3) = gen_0;
+	Lp = CrvZeta(Cp,0);
+	pari_printf("Lp=%Ps\n",Lp);
+	J = PicInit(CrvGetEqn(C),cgetg(1,t_VEC),g,d0,L,bad,p,a,e,Lp);
+	return gerepileupto(av,J);
+}
+
+/*static GEN
+EffDivPushMak(GEN C, GEN D, GEN J, GEN D02, long sign)
+{
+	pari_sp av = avma;
+	GEN P,v,W,Pi,Di,Li,I,VI,LI;
+	ulong nZ,g,d0,di,vi;
+	ulong n,m,i,j,k,w;
+	GEN K,T,pe,p,Z,V2,KV2,vars;
+	long e;
+	long x,y,a;
+  P = gel(D,1);
+  v = gel(D,2);
+  n = lg(P);
+  m = 1;
+	K = CrvGetK(C);
+	CrvGetVarsxya(C,&x,&y,&a);
+	vars = mkvecsmall2(x,y);
+	JgetTpe(J,&T,&pe,&p,&e);
+	g = Jgetg(J);
+  d0 = Jgetd0(J);
+	Z = JgetZ(J);
+  nZ = lg(Z);
+	V2 = JgetV(J,2);
+	KV2 = JgetKV(J,2);
+  W = cgetg(1+itos(vecsum(v)),t_VEC);
+  for(i=j=1;i<n;i++)
+  {
+    Pi = gel(P,i);
+    di = PtDeg(Pi,K,a);
+    pari_printf("Pi = %Ps deg %lu\n",Pi,di);
+    if(di>d0)
+      pari_err(e_MISC,"Point degree too high");
+		Di = famatD_sub(C,D02,Pt2Div(Pi)); // 2D0-Pi
+    pari_printf("2D0-D:\n%Ps\n",Di);
+    Li = CrvRR(C,Di);
+    pari_printf("L=%Ps\n",Li);
+    Li = FnsEvalAt_Rescale(Li,Z,vars,T,p,e,pe);
+		vi = itou(gel(v,i));
+    I = cgetg(d0-di+1,t_VECSMALL);
+		for(w=1;w<=vi;w++,j++)
+		{
+			for(k=1;k<=d0-di;k++)
+   	 	{
+      	I[k] = m++;
+      	if(m==nZ) m = 1;
+    	}
+    pari_printf("I=%Ps\n",I);
+			VI = PicSubspaceVanishAt(V2,I,T,pe,p,e);
+printf("dim Li = %ld, dim VI = %ld\n",lg(Li)-1,lg(VI)-1);
+			LI = DivAdd(Li,VI,3*d0+1-g,T,pe,p,0,0);
+			printf("Add done\n");
+			gel(W,j) = DivSub(V2,LI,KV2,d0+1-g,T,p,e,pe,2);
+			printf("Sub done\n");
+		}
+  }
+	return gerepileupto(av,PicSum(J,W,sign));
+}*/
+
+GEN
+DivPushMakInit(GEN J, GEN D0)
+{
+	pari_sp av;
+	GEN D02,VP,VP1,VPn,V2,KV2,T,pe,p,PJ;
+	ulong d0,g,n;
+	long e;
+	JgetTpe(J,&T,&pe,&p,&e);
+	d0 = Jgetd0(J); g = Jgetg(J);
+	V2 = JgetV(J,2); KV2 = JgetKV(J,2);
+	PJ = cgetg(3,t_VEC);
+	av = avma;
+	D02 = Div2MatCopy(D0);
+  gel(D02,2) = gmul(gel(D02,2),gen_2);
+	gel(PJ,1) = gerepilecopy(av,D02);
+	gel(PJ,2) = VP = cgetg(d0+1,t_VEC);
+	VP1 = PicSubspaceVanishAt(V2,mkvecsmall(1),T,pe,p,e);
+	gel(VP,1) = VP1;
+	d0 = Jgetd0(J); g = Jgetg(J);
+	for(n=2;n<=d0;n++)
+	{
+		av = avma;
+		VPn = DivAdd(gel(VP,n-1),VP1,4*d0+1-g-n,T,pe,p,0,0);
+		VPn = DivSub(V2,VPn,KV2,2*d0+1-g-n,T,p,e,pe,2);
+		gel(VP,n) = gerepileupto(av,VPn);
+	}
+	return PJ;
+}
+
+GEN
+DivPushMak(GEN C, GEN D, GEN J, GEN PJ)
+{
+	pari_sp av = avma;
+	GEN P,v,vars,T,pe,p,Z,V2,KV2,W,Pi,Di,Li,D02,VP;
+	ulong n,i,g,d0,di;
+	long x,y,e;
+	D = Div2Mat(D);
+	P = gel(D,1);
+  v = gel(D,2);
+  n = lg(P);
+  CrvGetVarsxy(C,&x,&y);
+  vars = mkvecsmall2(x,y); // TODO
+  JgetTpe(J,&T,&pe,&p,&e);
+  g = Jgetg(J);
+  d0 = Jgetd0(J);
+  V2 = JgetV(J,2);
+  KV2 = JgetKV(J,2);
+	Z = JgetZ(J);
+	D02 = gel(PJ,1);
+	VP = gel(PJ,2);
+  W = cgetg(n,t_VEC);
+	printf("a");
+  for(i=1;i<n;i++)
+  {
+    Pi = gel(P,i);
+    di = PtDeg(C,Pi);
+    pari_printf("Pi = %Ps deg %lu\n",Pi,di);
+    if(di>d0)
+      pari_err(e_MISC,"Point degree too high");
+    Di = famatD_sub(C,D02,Pt2Div(Pi)); /* 2D0-Pi */
+    pari_printf("2D0-D:\n%Ps\n",Di);
+    Li = CrvRR(C,Di);
+    pari_printf("L=%Ps\n",Li);
+    Li = FnsEvalAt_Rescale(Li,Z,vars,T,p,e,pe);
+		/* TODO di==d0 */
+		Li = DivAdd(Li,gel(VP,d0-di),3*d0+1-g,T,pe,p,0,0);
+		gel(W,i) = DivSub(V2,Li,KV2,d0+1-g,T,p,e,pe,2);
+	}
+	W = PicLC(J,gneg(v),W);
+	W = PicChord(J,W,PicMul(J,gel(VP,d0),vecsum(v),2),0);
+	return gerepileupto(av,W);
+}
+
+
+/*GEN
+DivPushMak(GEN C, GEN D, GEN J, GEN D0)
+{
+	pari_sp av = avma;
+	GEN D02,W1,W2;
+	D = DivZerosPoles(D);
+	D02 = gcopy(D0);
+	gel(D02,2) = gmul(gel(D02,2),gen_2);
+	W1 = EffDivPushMak(C,gel(D,1),J,D02,-1);
+	W2 = EffDivPushMak(C,gel(D,2),J,D02,1);
+	return gerepileupto(av,PicChord(J,W1,W2,0));
+}*/
