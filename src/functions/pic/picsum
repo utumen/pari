@@ -1,0 +1,6 @@
+Function: picsum
+Section: modular_forms
+C-Name: PicSum
+Prototype: GGD1,L,
+Help: picsum(J,W,{sign=+1}): Given a vector W of points on the Jacobian J, returns the sum of these points in J (or the negative of this sum, if sign=-1).
+Doc: TODO

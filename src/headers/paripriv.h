@@ -933,6 +933,15 @@ GEN ZpXQ_FrobMat(GEN T, GEN p, long e, GEN pe);
 GEN JgetT(GEN J);
 GEN Jgetp(GEN J);
 GEN JgetLp(GEN J);
+void JgetTpe(GEN J, GEN* T, GEN* pe, GEN* p, long* e);
+GEN JgetZ(GEN J);
+long Jgetg(GEN J);
+long Jgetd0(GEN J);
+GEN JgetV(GEN J, ulong n);
+GEN JgetKV(GEN J, ulong n);
+GEN PicSubspaceVanishAt(GEN V, GEN S, GEN T, GEN pe, GEN p, long e);
+GEN FnsEvalAt_Rescale(GEN F, GEN Z, GEN vars, GEN T, GEN p, long e, GEN pe);
+GEN DivSub(GEN WA, GEN WB, GEN KV, ulong d, GEN T, GEN p, long e, GEN pe, ulong nIGS);
 GEN DivMul(GEN f, GEN W, GEN T, GEN p);
 GEN DivAdd1(GEN WA, GEN WB, ulong d, GEN T, GEN pe, GEN p, ulong excess, ulong maxtattempts, long flag); /* No coefs */
 GEN DivAdd(GEN WA, GEN WB, ulong d, GEN T, GEN pe, GEN p, ulong excess, ulong maxtattempts); /* Coefs +-1 */

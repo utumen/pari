@@ -1277,14 +1277,33 @@ rand_subset(ulong n, ulong r)
 }
 
 GEN
+PicSubspaceVanishAt(GEN V, GEN S, GEN T, GEN pe, GEN p, long e)
+{
+	pari_sp av = avma;
+	GEN K;
+	ulong nV,nS,i,j;
+	nV = lg(V);
+	nS = lg(S);
+	K = cgetg(nV,t_MAT);
+	for(j=1;j<nV;j++)
+  {
+    gel(K,j) = cgetg(nS,t_COL);
+    for(i=1;i<nS;i++)
+      gcoeff(K,i,j) = gcoeff(V,S[i],j);
+  }
+  K = matkerpadic(K,T,pe,p,e);
+  K = FqM_mul(V,K,T,pe);
+  return gerepileupto(av,K);
+}
+
+GEN
 PicRand(GEN J, GEN randseed)
 {
   pari_sp av = avma;
-  ulong nS,nZ,nV;
-  ulong i,j;
+  ulong nS,nZ;
   long e;
   GEN T,p,pe,U,V;
-  GEN S,K;
+  GEN S;
 
   if(randseed && !gequal0(randseed))
     setrand(randseed);
@@ -1300,21 +1319,10 @@ PicRand(GEN J, GEN randseed)
     V = JgetV(J,2);
     nS = Jgetd0(J);
   }
-  JgetTpe(J,&T,&pe,&p,&e);
-  nV = lg(V);
   nZ = lg(gel(V,1));
-
-  K = cgetg(nV,t_MAT);
   S = rand_subset(nZ-1,nS);
-  for(j=1;j<nV;j++)
-  {
-    gel(K,j) = cgetg(nS+1,t_COL);
-    for(i=1;i<=nS;i++)
-      gcoeff(K,i,j) = gcoeff(V,S[i],j);
-  }
-  K = matkerpadic(K,T,pe,p,e);
-  K = FqM_mul(V,K,T,pe);
-  return gerepileupto(av,K);
+	JgetTpe(J,&T,&pe,&p,&e);
+  return gerepileupto(av,PicSubspaceVanishAt(V,S,T,pe,p,e));
 }
 
 GEN PicRand1(GEN J, GEN randseed)
@@ -1569,6 +1577,40 @@ PicMul(GEN J, GEN W, GEN n, long flag)
     /* Does not respect flag if a==b==0 but this is not supposed to happen */
   }
   return gerepileupto(av,gel(Wlist,nC-1));
+}
+
+GEN
+PicSum(GEN J, GEN W, long signe)
+{
+	pari_sp av = avma;
+	GEN W2,Wn;
+	ulong n,n2,i;
+	n = lg(W)-1;
+	if(n==0)
+		return gcopy(JgetW0(J));
+	if(n==1)
+	{
+		W = gel(W,1);
+		return signe>0 ? gcopy(W) : PicNeg(J,W,0);
+	}
+	n2 = n/2;
+	W2 = cgetg(n2+1,t_VEC);
+	for(i=1;i<=n2;i++)
+		gel(W2,i) = PicChord(J,gel(W,2*i-1),gel(W,2*i),0);
+	if((n&1)==0)
+		return gerepileupto(av,PicSum(J,W2,-signe));
+	Wn = gel(W,n);
+	if(signe<0)
+	{	/* Want sum W2 - WN */
+		W2 = PicSum(J,W2,-1);
+		W = PicChord(J,W2,Wn,0);
+	}
+	else
+	{ /* Want -sum W2 + WN */
+		W2 = PicSum(J,W2,-1);
+		W = PicAdd(J,W2,Wn);
+	}
+	return gerepileupto(av,W);
 }
 
 GEN

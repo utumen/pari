@@ -6894,6 +6894,7 @@ GEN PicTorsPairingInit(GEN J, GEN l);
 GEN PicTorsPairing_Modl(GEN J, GEN FRparams, GEN W, GEN X);
 GEN PicWeilPairing(GEN J, GEN l, GEN W1, GEN W2);
 GEN PicTorsPairing(GEN J, GEN FRparams, GEN W, GEN X);
+GEN PicSum(GEN J, GEN W, long signe);
 GEN PicLC(GEN J, GEN C, GEN W);
 GEN PlaneZeta(GEN f, ulong p);
 GEN SuperZeta(GEN f, ulong m, ulong p);
