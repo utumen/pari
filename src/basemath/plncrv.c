@@ -2797,8 +2797,8 @@ CrvRR(GEN C, GEN D)
 	D = Div2Mat(D);
 	RR_DivParse(C,D,&D0,&Doo);
 	if(DEBUGLEVEL) printf("Riemann-Roch: D parsed\n");
-	n0 = lg(D0);
-	noo = lg(gel(Doo,1));
+	n0 = lg(D0); /* Part above finite x */
+	noo = lg(gel(Doo,1)); /* Part above x=oo */
 	if(DEBUGLEVEL>3)
 	{
 		for(i=1;i<n0;i++) printdiv1(gmael(D0,i,2),gmael(D0,i,3));
@@ -2849,7 +2849,7 @@ CrvRR(GEN C, GEN D)
 	extra = 0;
 	if(d<g2)
 	{
-		extra = ceildivuu(g2-1,dy);
+		extra = ceildivuu(g2-d,dy);
 		d += dy * extra;
 	}
 	if(DEBUGLEVEL>1) printf("Riemann-Roch: extra = %lu\n",extra);
