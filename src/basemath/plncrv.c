@@ -1889,8 +1889,10 @@ CrvInit(GEN f, long t, long a, GEN K)
   else
     D = poldisc0(f,y);
   D = RgX_gcd(D,RgX_deriv(D));
+	if(gequal0(D))
+		return gc_const(av,gen_0);
   faD = Kfactor(K,D); /* Factor disc_y f(x,y) */
-	/* Tale lc_y(f) into account */
+	/* Take lc_y(f) into account */
 	lf = polcoef(f,poldegree(f,y),y);
 	if(poldegree(lf,x)>0)
 	{
@@ -2310,10 +2312,7 @@ DivPrint(GEN C, GEN D, long e)
     pari_printf("%Ps * ",gcoeff(D,i,2));
     P = gcoeff(D,i,1);
     if(typ(P)==t_INT)
-    {
-      pari_printf("Singular branch #%Ps\n",P);
-      continue;
-    }
+			P = CrvGetSingBranch(C,P);
     if(typ(gel(P,1))==t_VEC)
       BranchPrint(P,x,y,a,e);
     else
@@ -2375,70 +2374,7 @@ CrvPrint(GEN C, long e)
   set_avma(av);
 }
 
-/* Riemann-Roch */
-
-static GEN
-Div2Mat(GEN D)
-{ /* /!\ Not stack clean, shallow. */
-  return typ(D)==t_VEC ? gtomat(D) : D;
-}
-
-static GEN
-Div2MatCopy(GEN D)
-{
-  return typ(D)==t_VEC ? gtomat(D) : gcopy(D);
-}
-
-static GEN
-Pt2Div(GEN P)
-{ /* /!\ Not stack clean, shallow. */
-  GEN D,c;
-  D = cgetg(3,t_MAT);
-  c = gel(D,1) = cgetg(2,t_COL);
-  gel(c,1) = P;
-  c = gel(D,2) = cgetg(2,t_COL);
-  gel(c,1) = gen_1;
-  return D;
-}
-
-GEN
-DivZerosPoles(GEN D)
-{
-  pari_sp av = avma;
-  GEN P,v,vi,D1,D2;
-  ulong n,i,i1,i2;
-  D = Div2Mat(D);
-  P = gel(D,1);
-  v = gel(D,2);
-  n = lg(P);
-  D1 = cgetg(3,t_MAT);
-  D2 = cgetg(3,t_MAT);
-  gel(D1,1) = cgetg(n,t_COL);
-  gel(D1,2) = cgetg(n,t_COL);
-  gel(D2,1) = cgetg(n,t_COL);
-  gel(D2,2) = cgetg(n,t_COL);
-  for(i=i1=i2=1;i<n;i++)
-  {
-    vi = gel(v,i);
-    if(signe(vi)>0)
-    {
-      gcoeff(D1,i1,1) = gcoeff(D,i,1);
-      gcoeff(D1,i1,2) = vi;
-      i1++;
-    }
-    else
-    {
-      gcoeff(D2,i2,1) = gcoeff(D,i,1);
-      gcoeff(D2,i2,2) = gneg(vi);
-      i2++;
-    }
-  }
-  setlg(gel(D1,1),i1);
-  setlg(gel(D1,2),i1);
-  setlg(gel(D2,1),i2);
-  setlg(gel(D2,2),i2);
-  return gerepilecopy(av,mkvec2(D1,D2));
-}
+/* Equality of pts and branches (under various forms) */
 
 GEN
 Crv_x010(GEN f)
@@ -2482,17 +2418,23 @@ PtUx(GEN f, GEN P, long x, long a)
 }
 
 int
-PtEq(GEN P, GEN Q, GEN K, long a)
+PtEq(GEN C, GEN P, GEN Q)
 {
 	pari_sp av = avma;
-	GEN xP,yP,zP,xQ,yQ,zQ,MxP,fa,MyP;
+	GEN K,xP,yP,zP,xQ,yQ,zQ,MxP,fa,MyP;
 	ulong nfa,i;
-	long v;
+	long a,v;
 	int res;
+	if(typ(P)==t_INT)
+		P = CrvGetSingBranch(C,P);
+	if(typ(Q)==t_INT)
+		Q = CrvGetSingBranch(C,Q);
 	if(gequal(P,Q))
 		return 1;
-	if(typ(P)==t_INT || lg(P)>4)
+	if(lg(P)>4 || lg(Q)>4)
 		return 0;
+	K = CrvGetK(C);
+	a = CrvGetVara(C);
 	if(lg(P)==4)
 	{ /* P homog */
 		if(lg(Q)==4) /* P,Q homog */
@@ -2586,14 +2528,184 @@ PtEq(GEN P, GEN Q, GEN K, long a)
 	}
 }
 
+static long
+FindPt(GEN C, GEN V, GEN P, long nmax)
+{ /* if P=V[i] for some i<nmax, returns i; otherwise, returns 0 */
+	long i;
+	nmax = nmax ? nmax : lg(V);
+	for(i=1;i<nmax;i++)
+	{
+		if(PtEq(C,gel(V,i),P))
+			return i;
+	}
+	return 0;
+}
+
+/* Elementary divisor arithmetic */
+
+static GEN
+Div2Mat(GEN D)
+{ /* /!\ Not stack clean, shallow. */
+  return typ(D)==t_VEC ? gtomat(D) : D;
+}
+
+static GEN
+Div2MatCopy(GEN D)
+{
+  return typ(D)==t_VEC ? gtomat(D) : gcopy(D);
+}
+
+static GEN
+Pt2Div(GEN P)
+{ /* /!\ Not stack clean, shallow. */
+  GEN D,c;
+  D = cgetg(3,t_MAT);
+  c = gel(D,1) = cgetg(2,t_COL);
+  gel(c,1) = P;
+  c = gel(D,2) = cgetg(2,t_COL);
+  gel(c,1) = gen_1;
+  return D;
+}
+
+GEN
+DivZerosPoles(GEN D)
+{ /* Expresses D as E1-E2, Ei effective */
+  pari_sp av = avma;
+  GEN P,v,vi,D1,D2;
+  ulong n,i,i1,i2;
+  D = Div2Mat(D);
+  P = gel(D,1);
+  v = gel(D,2);
+  n = lg(P);
+  D1 = cgetg(3,t_MAT);
+  D2 = cgetg(3,t_MAT);
+  gel(D1,1) = cgetg(n,t_COL);
+  gel(D1,2) = cgetg(n,t_COL);
+  gel(D2,1) = cgetg(n,t_COL);
+  gel(D2,2) = cgetg(n,t_COL);
+  for(i=i1=i2=1;i<n;i++)
+  {
+    vi = gel(v,i);
+    if(signe(vi)>0)
+    {
+      gcoeff(D1,i1,1) = gcoeff(D,i,1);
+      gcoeff(D1,i1,2) = vi;
+      i1++;
+    }
+    else
+    {
+      gcoeff(D2,i2,1) = gcoeff(D,i,1);
+      gcoeff(D2,i2,2) = gneg(vi);
+      i2++;
+    }
+  }
+  setlg(gel(D1,1),i1);
+  setlg(gel(D1,2),i1);
+  setlg(gel(D2,1),i2);
+  setlg(gel(D2,2),i2);
+  return gerepilecopy(av,mkvec2(D1,D2));
+}
+
+static void
+famatD_remove0(GEN D, ulong n)
+{
+  ulong s,i;
+  s = 0;
+  for(i=1;i<n;i++)
+  {
+    if(gequal0(gcoeff(D,i,2)))
+      s++;
+    else
+    {
+      gcoeff(D,i-s,1) = gcoeff(D,i,1);
+      gcoeff(D,i-s,2) = gcoeff(D,i,2);
+    }
+  }
+  for(i=1;i<=2;i++)
+    setlg(gel(D,i),n-s);
+}
+
+GEN
+famatD_reduce(GEN C, GEN D)
+{
+	pari_sp av = avma;
+	GEN P,v,R,Q,w;
+	long n,i,j,m;
+  D = Div2Mat(D);
+  P = gel(D,1); v = gel(D,2);
+  n = lg(P);
+  R = cgetg(3,t_MAT);
+  Q = gel(R,1) = cgetg(n,t_COL);
+  w = gel(R,2) = cgetg(n,t_COL);
+  for(m=i=1;i<n;i++)
+  {
+		j = FindPt(C,Q,gel(P,i),m);
+		if(j)
+			gel(w,j) = addii(gel(w,j),gel(v,i));
+		else
+		{
+			gel(Q,m) = gcopy(gel(P,i));
+			gel(w,m) = gcopy(gel(v,i));
+			m++;
+		}
+  }
+	famatD_remove0(R,m);
+	return gerepilecopy(av,R);
+}
+
+GEN
+famatD_add(GEN C, GEN D1, GEN D2)
+{
+	pari_sp av = avma;
+	GEN D;
+	D = vconcat(Div2Mat(D1),Div2Mat(D2));
+	return gerepileupto(av,famatD_reduce(C,D));
+}
+
+GEN
+famatD_sub(GEN C, GEN D1, GEN D2)
+{
+  pari_sp av = avma;
+  GEN D;
+	D = Div2MatCopy(D2);
+	gel(D,2) = gneg(gel(D,2));
+  D = vconcat(Div2Mat(D1),D);
+  return gerepileupto(av,famatD_reduce(C,D));
+}
+
+int
+DivIsEffective(GEN D)
+{
+  long n,i;
+  D = gel(D,2);
+  n = lg(D);
+  for(i=1;i<n;i++)
+  {
+    if(signe(gel(D,i))<0)
+      return 0;
+  }
+  return 1;
+}
+
+void
+CheckDivIsEffectiveDeg(GEN C, GEN D, long d)
+{
+  if(DivIsEffective(D)==0)
+    pari_err(e_MISC,"Non-effective divisor");
+  if(DivDeg(C,D)!=d)
+    pari_err(e_MISC,"Incorrect divisor degree");
+}
+
+/* Riemann-Roch */
+
 static ulong
-FindBranchOfOrigin(GEN B, GEN P, GEN K, long a)
+FindBranchOfOrigin(GEN C, GEN B, GEN P)
 {
 	ulong n,i;
 	n = lg(B);
 	for(i=1;i<n;i++)
 	{
-		if(PtEq(P,BranchGetOrg(gel(B,i)),K,a))
+		if(PtEq(C,P,BranchGetOrg(gel(B,i))))
 			return i;
 	}
 	pari_err_BUG("Riemann-Roch");
@@ -2674,13 +2786,12 @@ RR_D0_FindU(GEN D0, ulong* n0, GEN U, GEN B, GEN C)
 static void
 RR_DivParse(GEN C, GEN D, GEN* D0, GEN* Doo)
 {
-	GEN f,K,BC,BS,P,U,ij;
+	GEN f,BC,BS,P,U,ij;
 	ulong nD,nBC,nS,n0,d,u,i,j,lP;
 	long m,b,a,x;
 	i=j=0; /* Prevent compiler freakout (FindRawBranch) */
 	nD = lg(gel(D,1));
 	f = CrvGetEqn(C);
-	K = CrvGetK(C);
 	x = varn(f);
 	a = CrvGetVara(C);
 	BC = CrvGetKnownBranches(C);
@@ -2735,19 +2846,19 @@ RR_DivParse(GEN C, GEN D, GEN* D0, GEN* Doo)
 		}
 		/* Now P is an actual point */
 		if(!PtIsOnCrv(f,P))
-			pari_err(e_MISC,"The point %Ps is not on this curve");
+			pari_err(e_MISC,"The point %Ps is not on this curve",P);
 		if(PtIsSing(f,P))
-			pari_err(e_MISC,"The point %Ps is singular; specify a singular branch number instead"); /* TODO be nice if there is only one possibility? */
+			pari_err(e_MISC,"The point %Ps is singular; specify a singular branch number instead",P); /* TODO be nice if there is only one possibility? */
 		U = PtUx(f,P,x,a);
 		if(gequal0(U))
 		{ // Find P in Boo
-			j = FindBranchOfOrigin(gel(*Doo,1),P,K,a);
+			j = FindBranchOfOrigin(C,gel(*Doo,1),P);
 			gel(*Doo,2)[j] = m;
 		}
 		else
 		{
 			u = RR_D0_FindU(*D0,&n0,U,NULL,C);
-			j = FindBranchOfOrigin(gmael(*D0,u,2),P,K,a);
+			j = FindBranchOfOrigin(C,gmael(*D0,u,2),P);
 			gmael(*D0,u,3)[j] = m;
 		}
 	}
@@ -2794,7 +2905,7 @@ CrvRR(GEN C, GEN D)
 	long x,y,t,a;
 	CrvGetVarsxyta(C,&x,&y,&t,&a);
 	D0=Doo=NULL;
-	D = Div2Mat(D);
+	D = famatD_reduce(C,D);
 	RR_DivParse(C,D,&D0,&Doo);
 	if(DEBUGLEVEL) printf("Riemann-Roch: D parsed\n");
 	n0 = lg(D0); /* Part above finite x */
@@ -2854,7 +2965,6 @@ CrvRR(GEN C, GEN D)
 	}
 	if(DEBUGLEVEL>1) printf("Riemann-Roch: extra = %lu\n",extra);
 	dim = d+1-g;
-	printf("d=%ld g=%ld -> dim=%ld\n",d,g,dim);
 	m0 = ceildivuu(dim,dy);
 	X = pol_x(x);
 	for(m=m0;;m++)
@@ -3288,88 +3398,6 @@ dxDiv(GEN C, long print)
 	return gerepilecopy(av,D);
 }
 
-/* Elementary divisors arithmetic */
-
-static ulong
-famatD_insert(GEN D, GEN P, GEN v, ulong n, GEN K, long a)
-{
-	ulong i;
-	for(i=1;i<n;i++)
-	{
-		if(PtEq(gcoeff(D,i,1),P,K,a))
-		{
-			gcoeff(D,i,2) = gadd(gcoeff(D,i,2),v);
-			return n;
-		}
-	}
-	gcoeff(D,n,1) = P;
-	gcoeff(D,n,2) = v;
-	return n+1;
-}
-
-static void
-famatD_remove0(GEN D, ulong n)
-{
-	ulong s,i;
-	s = 0;
-	for(i=1;i<n;i++)
-	{
-		if(gequal0(gcoeff(D,i,2)))
-			s++;
-		else
-		{
-			gcoeff(D,i-s,1) = gcoeff(D,i,1);
-			gcoeff(D,i-s,2) = gcoeff(D,i,2);
-		}
-	}
-	for(i=1;i<=2;i++)
-		setlg(gel(D,i),n-s);
-}
-
-GEN famatD_add(GEN C, GEN D1, GEN D2)
-{
-	pari_sp av = avma;
-	GEN D,K;
-	ulong n1,n2,n,i;
-	long a;
-	a = CrvGetVara(C);
-	n1 = lg(gel(D1,1));
-	n2 = lg(gel(D2,1));
-	K = CrvGetK(C);
-	D = cgetg(3,t_MAT);
-	for(i=1;i<=2;i++)
-		gel(D,i) = cgetg(n1+n2,t_COL);
-	n = 1;
-	for(i=1;i<n1;i++)
-		n = famatD_insert(D,gcoeff(D1,i,1),gcoeff(D1,i,2),n,K,a);
-	for(i=1;i<n2;i++)
-		n = famatD_insert(D,gcoeff(D2,i,1),gcoeff(D2,i,2),n,K,a);
-	famatD_remove0(D,n);
-	return gerepilecopy(av,D);
-}
-
-GEN famatD_sub(GEN C, GEN D1, GEN D2)
-{
-  pari_sp av = avma;
-  GEN D,K;
-  ulong n1,n2,n,i;
-  long a;
-  a = CrvGetVara(C);
-  n1 = lg(gel(D1,1));
-  n2 = lg(gel(D2,1));
-  K = CrvGetK(C);
-  D = cgetg(3,t_MAT);
-  for(i=1;i<=2;i++)
-    gel(D,i) = cgetg(n1+n2,t_COL);
-  n = 1;
-  for(i=1;i<n1;i++)
-    n = famatD_insert(D,gcoeff(D1,i,1),gcoeff(D1,i,2),n,K,a);
-  for(i=1;i<n2;i++)
-    n = famatD_insert(D,gcoeff(D2,i,1),gneg(gcoeff(D2,i,2)),n,K,a);
-  famatD_remove0(D,n);
-  return gerepilecopy(av,D);
-}
-
 GEN DiffDiv(GEN C, GEN w, long print, GEN dxdiv)
 {
 	pari_sp av = avma;
@@ -3386,34 +3414,11 @@ GEN DiffDiv(GEN C, GEN w, long print, GEN dxdiv)
 	return gerepileupto(av,D);
 }
 
-int
-DivIsEffective(GEN D)
-{
-	long n,i;
-	D = gel(D,2);
-	n = lg(D);
-	for(i=1;i<n;i++)
-	{
-		if(signe(gel(D,i))<0)
-			return 0;
-	}
-	return 1;
-}
-
-void
-CheckDivIsEffectiveDeg(GEN C, GEN D, long d)
-{
-	if(DivIsEffective(D)==0)
-		pari_err(e_MISC,"Non-effective divisor");
-	if(DivDeg(C,D)!=d)
-		pari_err(e_MISC,"Incorrect divisor degree");
-}
-
 /* Zeta functions */
 
 GEN
 ZetaFromPointCount(GEN N, ulong q)
-{
+{ // TODO make q t_INT?
   pari_sp av = avma;
   GEN Z,L,Qi;
   ulong g,i;
@@ -3810,7 +3815,7 @@ Pt2Branch(GEN C, GEN P)
 	CrvGetVarsxa(C,&x,&a);
 	U = PtUx(F,P,x,a);
 	B = CrvGetBranchesAbove(C,U);
-	b = FindBranchOfOrigin(B,P,CrvGetK(C),a);
+	b = FindBranchOfOrigin(C,B,P);
 	return gel(B,b);
 }
 
@@ -4829,8 +4834,8 @@ CrvRed(GEN C, GEN p)
 	f = CrvGetEqn(C);
 	CrvGetVarsta(C,&t,&a);
 	Cp = CrvInit(f,t,a,mkvec2(p,gen_0));
-  if(gequal0(Cp))
-    pari_err(e_MISC,"Unable to handle this prime");
+  /*if(gequal0(Cp))
+    pari_err(e_MISC,"Unable to handle this prime");*/
 	return gerepileupto(av,Cp);
 }
 
@@ -4946,7 +4951,32 @@ DivPushMak(GEN C, GEN D, GEN J, GEN PJ)
 	return gerepileupto(av,W);
 }
 
-/*static*/ int
+long
+CrvFF_minext_nbpts(GEN Lp, GEN q, GEN mini)
+{ /* smallest a : #C(Fq^a) >= mini */
+	pari_sp av = avma;
+	GEN D,Z,S;
+	long n,i;
+  D = gmul(deg1pol_shallow(gen_1,gen_m1,0),deg1pol_shallow(q,gen_m1,0));
+  Z = gdiv(polrecip(Lp),D);
+	n = degpol(Lp);
+	S = rfrac_to_ser(Z,n+2);
+	S = glog(S,0);
+	for(i=1;;i++)
+	{
+		if(i>=n)
+		{
+			n <<= 1;
+			S = rfrac_to_ser(Z,n+2);
+			S = glog(S,0);
+		}
+		if(cmpii(gmulgs(polcoef(S,i,0),i),mini)>=0)
+			return gc_long(av,i);
+	}
+	return -1;
+}
+
+static int
 Z_is_power_of(GEN n, GEN p)
 {
 	pari_sp av = avma;
@@ -4960,40 +4990,84 @@ Z_is_power_of(GEN n, GEN p)
 GEN
 DivIsTorsion(GEN C, GEN D)
 {
-	pari_sp av = avma;
-	ulong g,dP;
-	GEN P,D0,a,p1,p2,J,PJ,WD,n1,n2,n,L;
-	D = Div2Mat(D);
-	if(lg(gel(D,1))==1)
-		return mkvec2(gen_1,gen_1);
-	if(DivDeg(C,D))
-		return gc_const(av,gen_0);
-	g = CrvGetg(C);
-	P = gcoeff(D,1,1); // TODO
-	dP = PtDeg(C,P);
-	D0 = gtomat(mkvec2(P,utoi((2*g)/dP+1)));
-	p1 = utoi(29); p2 = utoi(31); a = gen_2; // TODO
-	J = CrvPic(C,p1,a,1,D0,NULL);
-	PJ = DivPushMakInit(J,D0);
-	WD = DivPushMak(C,D,J,PJ);
-	n1 = PicTorsOrd(J,WD,NULL);
-	n1 = factorback(n1);
-	pari_printf("Order %Ps mod %Ps\n",n1,p1);
-	J = CrvPic(C,p2,a,1,D0,NULL);
-  PJ = DivPushMakInit(J,D0);
-  WD = DivPushMak(C,D,J,PJ);
-  n2 = PicTorsOrd(J,WD,NULL); // TODO
-	n2 = factorback(n2); // TODO
-	pari_printf("Order %Ps mod %Ps\n",n2,p2);
-	n = lcmii(n1,n2);
-	if(!Z_is_power_of(diviiexact(n,n1),p1))
-		return gc_const(av,gen_0);
-	if(!Z_is_power_of(diviiexact(n,n2),p2))
-		return gc_const(av,gen_0);
-	D = Div2MatCopy(D);
-	gel(D,2) = gmul(gel(D,2),negi(n));
-	L = CrvRR(C,D);
-	if(lg(L)==1)
-		return gc_const(av,gen_0);
-	return gerepilecopy(av,mkvec2(n,gel(L,1)));
+  pari_sp av = avma;
+  ulong g,dP,d0,a;
+  GEN nmin,P,D0,D02,Dn,p1,p2,J,PJ,WD,n1,n2,n,L,L1,bad,Auts,p,Cp,Lp,LD;
+	forprime_t iterp;
+  D = famatD_reduce(C,D);
+  if(lg(gel(D,1))==1)
+    return mkvec2(gen_1,gen_1);
+  if(DivDeg(C,D))
+    return gc_const(av,gen_0);
+	Dn = gcopy(D);
+  g = CrvGetg(C);
+  P = gcoeff(D,1,1); // TODO
+  dP = PtDeg(C,P);
+	d0 = (2*g)/dP + 1;
+  D0 = gtomat(mkvec2(P,utoi(d0)));
+	d0 *= dP;
+	nmin = utoi(10 * d0);
+	L = cgetg(4,t_VEC);
+  gel(L,1) = L1 = CrvRR(C,D0);
+  bad = denominator_v(L1,CrvGetVarx(C));
+  D02 = gcopy(D0);
+  gel(D02,2) = gmul(gel(D0,2),gen_2);
+	gel(L,2) = CrvRR(C,D02);
+	gel(L,3) = gen_0;
+	Auts = cgetg(1,t_VEC);
+
+	forprime_init(&iterp,gen_2,NULL);
+	for(p1=p2=n1=n2=NULL;;)
+	{
+		p = forprime_next(&iterp);
+		pari_printf("DivIsTorsion: trying p = %Ps\n",p);
+		Cp = CrvRed(C,p);
+		if(gequal0(Cp))
+		{
+			pari_printf("Unable to reduce mod %Ps\n",p);
+			continue;
+		}
+  	if(CrvGetg(Cp)<g)
+		{
+      pari_printf("Bad reduction mod %Ps\n",p);
+      continue;
+    }
+		Lp = CrvZeta(Cp,0);
+		a = CrvFF_minext_nbpts(Lp,p,nmin);
+  	J = PicInit(CrvGetEqn(C),Auts,g,d0,L,bad,p,utoi(a),1,Lp);
+  	PJ = DivPushMakInit(J,D0);
+  	WD = DivPushMak(C,D,J,PJ);
+		if(p1)
+		{
+			p2 = p;
+			n2 = PicTorsOrd(J,WD,gsubst(Lp,0,gen_1));
+			n2 = factorback(n2);
+  		pari_printf("Order %Ps mod %Ps\n",n2,p2);
+			break;
+		}
+		p1 = p;
+		n1 = PicTorsOrd(J,WD,gsubst(Lp,0,gen_1));
+		n1 = factorback(n1); // TODO
+  	pari_printf("Order %Ps mod %Ps\n",n1,p1);
+		if(3*logint(n1,gen_2)<logint(PicCard(J),gen_2))
+		{ /* n1 << |J| -> suspicious */
+			printf("This is suspiciously low, checking for torsion\n");
+			gel(Dn,2) = gmul(gel(D,2),negi(n1));
+			LD = CrvRR(C,Dn);
+  		if(lg(LD)==2)
+  			return gerepilecopy(av,mkvec2(n1,gel(LD,1)));
+		}
+	}
+
+  n = lcmii(n1,n2);
+  if(!Z_is_power_of(diviiexact(n,n1),p1))
+    return gc_const(av,gen_0);
+  if(!Z_is_power_of(diviiexact(n,n2),p2))
+    return gc_const(av,gen_0);
+  D = Div2MatCopy(D);
+  gel(Dn,2) = gmul(gel(D,2),negi(n));
+  LD = CrvRR(C,Dn);
+  if(lg(LD)==1)
+    return gc_const(av,gen_0);
+  return gerepilecopy(av,mkvec2(n,gel(LD,1)));
 }

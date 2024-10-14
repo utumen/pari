@@ -25,7 +25,7 @@ install("BranchesAbove","GGGLL")
 install("Pt2Branch","GG");
 install("Branch_PolarMat_diff","GGGLLLL")
 install("CrvInit","GnnDG")
-install("PtEq","iGGGL")
+install("PtEq","iGGG")
 install("CrvRR","GG")
 install("PointPrint","vGD1,L,")
 install("BranchPrint","vGLD1,L,")
@@ -52,6 +52,7 @@ install("CrvRed","GG");
 install("CrvPic","GGGLGDG");
 install("DivPushMakInit","GG");
 install("DivPushMak","GGGG");
+install("DivIsTorsion","GG");
 
 B0=BranchesAbove(F1,0,[0,0],vt,va);
 B1=BranchesAbove(F1,-1,[0,0],vt,va);
@@ -75,15 +76,14 @@ C0=CrvInit(y^8-x^3*(x-1)^5,t,a);
 A=ffgen([5,4],'a);
 
 
-C=CrvInit(y^3-x^4-x^2,'t,'a);CrvPrint(C);
+/*C=CrvInit(y^3-x^4-x^2,'t,'a);CrvPrint(C);
 D0=Mat([1,6]);
 J=CrvPic(C,11,2,1,D0);
 PJ=DivPushMakInit(J,D0);
-D=[1,1;[0,1,0],-1];
+D=[1,1;[0,1,0],-1];*/
 
 
 /* TODO bugs
 [t, 0, y] BranchExpand
 substpol(F3,x^2,x) -> g=6??
-f=y*x^3 - x^2 - x + (y^3 + y^2) -> [1,0,0] NOT singular
  */
