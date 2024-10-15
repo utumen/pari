@@ -992,9 +992,7 @@ DivAdd(GEN WA, GEN WB, ulong d, GEN T, GEN pe, GEN p, ulong excess, ulong maxatt
       t = RandVec_1(WB,pe); /* random fn in WB */
       st = cgetg(nZ,t_COL); /* Product */
       for(P=1;P<nZ;P++)
-      {
         gel(st,P) = Fq_mul(gel(s,P),gel(t,P),T,pe);
-      }
       gel(WAB,j) = st;
     }
     WAB = FqM_image(WAB,T,p);
@@ -1026,9 +1024,7 @@ DivAdd0(GEN WA, GEN WB, ulong d, GEN T, GEN pe, GEN p, ulong excess, ulong maxat
       t = RandVec_padic(WB,T,p,pe); /* random fn in WB */
       st = cgetg(nZ,t_COL); /* Product */
       for(P=1;P<nZ;P++)
-      {
         gel(st,P) = Fq_mul(gel(s,P),gel(t,P),T,pe);
-      }
       gel(WAB,j) = st;
     }
     WAB = FqM_image(WAB,T,p);
@@ -2072,7 +2068,7 @@ FnsEvalAt_Rescale(GEN Fns, GEN Z, GEN vars, GEN T, GEN p, long e, GEN pe)
   F = gcopy(Fns);
   nF = lg(F);
   S = FnsEvalAt(F,Z,vars,T,p,e,pe);
-  while(1)
+  for(;;)
   {
     K = FqM_ker(S,T,p);
     nK = lg(K);
@@ -2520,9 +2516,11 @@ PicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, GEN AT, long 
     }
     if(V5)
     {
-      if(DEBUGLEVEL>=2) printf("picinit: nZ=%lu instead of %lu+\n",n,nZ);
+      if(DEBUGLEVEL>=2) printf("picinit: Early stop, nZ=%lu instead of %lu+\n",n,nZ);
       break;
     }
+		else
+			V1 = V2 = V3 = NULL;
   }
 
   V = cgetg(6,t_VEC);

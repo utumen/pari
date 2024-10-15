@@ -2089,6 +2089,23 @@ CrvGetSingBranch(GEN C, GEN N)
   return gmael4(C,4,ij[1],2,ij[2]);
 }
 
+long
+CrvFindSingBranch(GEN C, GEN B)
+{
+	GEN S,I,R;
+	long n,i;
+	S = CrvGetSingBranches(C);
+	R = CrvGetKnownBranches(C);
+	n = lg(S);
+	for(i=1;i<n;i++)
+	{
+		I = gel(S,i);
+		if(gequal(gmael3(R,I[1],2,I[2]),B))
+			return i;
+	}
+	return 0;
+}
+
 static GEN
 CrvGetAnyBranch(GEN C)
 {
@@ -2139,7 +2156,7 @@ CheckRegRatPt(GEN C, GEN P)
   long l,i,a;
   l = lg(P);
   if(l<3||l>4)
-    pari_err(e_MISC,"Point format not understood");
+    pari_err(e_MISC,"Point format %Ps not understood",P);
 	if(l==4)
 	{ /* Dehomogenize */
 		for(i=1;i<4;i++)
@@ -2155,13 +2172,13 @@ CheckRegRatPt(GEN C, GEN P)
 	for(i=1;i<l;i++)
 	{
   	if(IsReallyAlgExt(gel(P,i),a))
-    	pari_err(e_MISC,"This point is not rational");
+    	pari_err(e_MISC,"The point %Ps is not rational",P);
 	}
 	f = CrvGetEqn(C);
   if(!PtIsOnCrv(f,P))
-    pari_err(e_MISC,"This point is not on this curve");
+    pari_err(e_MISC,"The point %Ps is not on this curve",P);
   if(PtIsSing(f,P))
-    pari_err(e_MISC,"This point is singular, please specify a branch number");
+    pari_err(e_MISC,"The point %Ps is singular, please specify a branch number",P);
 	set_avma(av);
 }
 
@@ -2272,18 +2289,28 @@ PointPrint(GEN P, long a)
 }
 
 void
-BranchPrint(GEN B, GEN x, GEN y, long a, long e)
+BranchPrint(GEN B, long n, GEN x, GEN y, long a, long e)
 {
   pari_sp av = avma;
   GEN Bx,P,A;
   Bx = liftall(BranchExpand(gel(B,1),e));
   P = liftall(BranchGetOrg(B));
   A = liftall(BranchGetDefpol(B));
-  if(degree(A)>1)
-    pari_printf("Branch over %Ps given by %Ps = %Ps, %Ps = %Ps, where %Ps = 0\n",P,x,gel(Bx,1),y,gel(Bx,2),A);
-  else
-    pari_printf("Branch over %Ps given by %Ps = %Ps, %Ps = %Ps\n",P,x,gel(Bx,1),y,gel(Bx,2));
-  set_avma(av);
+	if(n)
+	{
+    if(degree(A)>1)
+      pari_printf("Singular branch #%ld over %Ps given by %Ps = %Ps, %Ps = %Ps, where %Ps = 0\n",n,P,x,gel(Bx,1),y,gel(Bx,2),A);
+    else
+      pari_printf("Singular branch #%ld over %Ps given by %Ps = %Ps, %Ps = %Ps\n",n,P,x,gel(Bx,1),y,gel(Bx,2));
+  }
+	else
+	{
+  	if(degree(A)>1)
+    	pari_printf("Branch over %Ps given by %Ps = %Ps, %Ps = %Ps, where %Ps = 0\n",P,x,gel(Bx,1),y,gel(Bx,2),A);
+  	else
+    	pari_printf("Branch over %Ps given by %Ps = %Ps, %Ps = %Ps\n",P,x,gel(Bx,1),y,gel(Bx,2));
+	}
+	set_avma(av);
 }
 
 long
@@ -2300,8 +2327,8 @@ void
 DivPrint(GEN C, GEN D, long e)
 {
 	pari_sp av = avma;
-  GEN P,x,y;
-  ulong n,i;
+  GEN P,B,x,y;
+  ulong n,i,j;
 	long vx,vy,a;
 	CrvGetVarsxya(C,&vx,&vy,&a);
 	x = pol_x(vx); y = pol_x(vy);
@@ -2312,11 +2339,19 @@ DivPrint(GEN C, GEN D, long e)
     pari_printf("%Ps * ",gcoeff(D,i,2));
     P = gcoeff(D,i,1);
     if(typ(P)==t_INT)
-			P = CrvGetSingBranch(C,P);
+		{
+			B = CrvGetSingBranch(C,P);
+    	BranchPrint(B,itos(P),x,y,a,e);
+			continue;
+		}
     if(typ(gel(P,1))==t_VEC)
-      BranchPrint(P,x,y,a,e);
-    else
-      PointPrint(P,a);
+		{
+			B = P;
+			j = CrvFindSingBranch(C,B);
+    	BranchPrint(B,j,x,y,a,e);
+			continue;
+		}
+    PointPrint(P,a);
   }
 	set_avma(av);
 }
@@ -2366,7 +2401,7 @@ CrvPrint(GEN C, long e)
     {
       printf("%lu: ",i);
       ij = gel(S,i);
-      BranchPrint(gmael3(B,ij[1],2,ij[2]),x,y,a,e);
+      BranchPrint(gmael3(B,ij[1],2,ij[2]),0,x,y,a,e);
     }
   }
   else
@@ -4992,7 +5027,7 @@ DivIsTorsion(GEN C, GEN D)
 {
   pari_sp av = avma;
   ulong g,dP,d0,a;
-  GEN nmin,P,D0,D02,Dn,p1,p2,J,PJ,WD,n1,n2,n,L,L1,bad,Auts,p,Cp,Lp,LD;
+  GEN nmin,P,D0,D02,Dn,p1,p2,b1,b2,J,PJ,WD,n1,n2,n,L,L1,bad,Auts,p,Cp,Lp,LD;
 	forprime_t iterp;
   D = famatD_reduce(C,D);
   if(lg(gel(D,1))==1)
@@ -5017,7 +5052,7 @@ DivIsTorsion(GEN C, GEN D)
 	Auts = cgetg(1,t_VEC);
 
 	forprime_init(&iterp,gen_2,NULL);
-	for(p1=p2=n1=n2=NULL;;)
+	for(p1=p2=NULL;;)
 	{
 		p = forprime_next(&iterp);
 		pari_printf("DivIsTorsion: trying p = %Ps\n",p);
@@ -5035,21 +5070,23 @@ DivIsTorsion(GEN C, GEN D)
 		Lp = CrvZeta(Cp,0);
 		a = CrvFF_minext_nbpts(Lp,p,nmin);
   	J = PicInit(CrvGetEqn(C),Auts,g,d0,L,bad,p,utoi(a),1,Lp);
-  	PJ = DivPushMakInit(J,D0);
+		PJ = DivPushMakInit(J,D0);
   	WD = DivPushMak(C,D,J,PJ);
 		if(p1)
 		{
 			p2 = p;
-			n2 = PicTorsOrd(J,WD,gsubst(Lp,0,gen_1));
+			b2 = gsubst(Lp,0,gen_1);
+			n2 = PicTorsOrd(J,WD,b2);
 			n2 = factorback(n2);
   		pari_printf("Order %Ps mod %Ps\n",n2,p2);
 			break;
 		}
 		p1 = p;
-		n1 = PicTorsOrd(J,WD,gsubst(Lp,0,gen_1));
+		b1 = gsubst(Lp,0,gen_1);
+		n1 = PicTorsOrd(J,WD,b1);
 		n1 = factorback(n1); // TODO
   	pari_printf("Order %Ps mod %Ps\n",n1,p1);
-		if(3*logint(n1,gen_2)<logint(PicCard(J),gen_2))
+		if(2*logint(n1,gen_2)<logint(b1,gen_2))
 		{ /* n1 << |J| -> suspicious */
 			printf("This is suspiciously low, checking for torsion\n");
 			gel(Dn,2) = gmul(gel(D,2),negi(n1));
