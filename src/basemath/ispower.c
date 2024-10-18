@@ -701,6 +701,14 @@ Zn_issquare(GEN d, GEN fn)
   return 1;
 }
 
+long
+znissquare(GEN x, GEN fn)
+{
+  if (typ(x)!=t_INTMOD) pari_err_TYPE("znissquare",x);
+  fn = fn ? check_arith_all(fn,"znissquare"): gel(x,1);
+  return Zn_issquare(gel(x,2), fn);
+}
+
 static long
 Qp_ispower(GEN x, GEN K, GEN *pt)
 {

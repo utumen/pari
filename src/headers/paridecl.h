@@ -4559,6 +4559,7 @@ long    uisprimepower(ulong n, ulong *p);
 long    uissquare(ulong A);
 long    uissquareall(ulong A, ulong *sqrtA);
 long    ulogintall(ulong B, ulong y, ulong *ptq);
+long    znissquare(GEN x, GEN fn);
 
 /* krasner.c */
 

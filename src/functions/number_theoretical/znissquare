@@ -1,0 +1,8 @@
+Function: znissquare
+Section: number_theoretical
+C-Name: znissquare
+Prototype: lGDG
+Help: znissquare(x,{fn}): x being an integer mod n, return true(1) if x is a square, false(0) if not.
+ Optional fn represents the factorization matrix of n
+Doc: $x$ being an integer mod $n$, return true (1) if $x$ is a square, false (0) if not.
+ Optional \var{fn }represents the factorization matrix of $n$.
