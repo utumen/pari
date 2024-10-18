@@ -3169,6 +3169,8 @@ FnDeg(GEN C, GEN f, long normalise)
   else
   {
     denf = NULL; numf = f; nfa = 1;
+		if(poldegree(f,x)==0 && poldegree(f,y)==0)
+			return gc_long(av,0);
   }
 	for(i=0;i<nfa;i++)
   {
@@ -3189,6 +3191,13 @@ FnDeg(GEN C, GEN f, long normalise)
   }
 	return gc_ulong(av,(ulong)d);
 }
+
+ulong
+gpFnDeg(GEN C, GEN f)
+{
+	return FnDeg(C,f,1);
+}
+
 
 static GEN
 FnDiv_along(GEN C, GEN numf, GEN denf, GEN R, ulong dy, GEN eqnC, GEN K, long x, long y, long t, long a)
@@ -4856,23 +4865,81 @@ CrvHyperell(GEN C, GEN P)
 	return gerepilecopy(av,H);
 }
 
-/* crv -> pic */
+/* CrvRed */
+
+static GEN
+nfmodpr_rec_sub(GEN K, GEN x, GEN pr, int deg1)
+{ /* Shallow, not stack clean */
+	long n,i;
+	switch(typ(x))
+	{
+		case t_POL:
+			n = lg(x);
+  		for(i=2;i<n;i++)
+    		gel(x,i) = nfmodpr_rec_sub(K,gel(x,i),pr,deg1);
+			return x;
+		case t_COL:
+		case t_VEC:
+		case t_MAT:
+			n = lg(x);
+      for(i=1;i<n;i++)
+        gel(x,i) = nfmodpr_rec_sub(K,gel(x,i),pr,deg1);
+      return x;
+		case t_RFRAC:
+			for(i=1;i<=2;i++)
+        gel(x,i) = nfmodpr_rec_sub(K,gel(x,i),pr,deg1);
+      return x;
+		default:
+			x = nfmodpr(K,x,pr);
+			if(deg1)
+			{
+				x = FF_to_FpXQ(x);
+				x = poleval(x,gen_0);
+			}
+			return x;
+	}
+}
 
 GEN
-CrvRed(GEN C, GEN p)
+nfmodpr_rec(GEN K, GEN x, GEN P)
 {
 	pari_sp av = avma;
-	GEN f,Cp;
+	GEN pr;
+	pr = nfmodprinit(K,P);
+	x = gcopy(x);
+	return gerepilecopy(av,nfmodpr_rec_sub(K,x,pr,pr_get_f(P)==1));
+}
+
+GEN
+CrvRed(GEN C, GEN P)
+{
+	pari_sp av = avma;
+	GEN f,K,p,Fq,Cp;
 	long t,a;
-	if(!gequal0(CrvGetK(C)))
-    pari_err_IMPL("Ground fields other than Q");
+	K = CrvGetK(C);
+	if(!gequal0(gel(K,1)))
+    pari_err_IMPL("Ground field other than number fields");
 	f = CrvGetEqn(C);
+	K = gel(K,2);
+	if(gequal0(K))
+	{
+		p = P;
+		Fq = mkvec2(p,gen_0);
+	}
+	else
+	{
+		f = nfmodpr_rec(K,f,P);
+		p = pr_get_p(P);
+		Fq = pr_get_f(P)==1 ? mkvec2(p,gen_0) : NULL;
+	}
 	CrvGetVarsta(C,&t,&a);
-	Cp = CrvInit(f,t,a,mkvec2(p,gen_0));
+	Cp = CrvInit(f,t,a,Fq);
   /*if(gequal0(Cp))
     pari_err(e_MISC,"Unable to handle this prime");*/
 	return gerepileupto(av,Cp);
 }
+
+/* crv -> pic */
 
 GEN
 CrvPic(GEN C, GEN p, GEN a, long e, GEN D0, GEN E12)
