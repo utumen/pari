@@ -1,0 +1,6 @@
+Function: crvrat
+Section: modular_forms
+C-Name: Crv0Rat
+Prototype: GDGDG
+Help: crvrat(C,{P},{Q}): C being a curve of genus 0, returns the coefficients of a pointless conic isomorphic to C if one exists; otherwise, returns [t(x,y),[x(t),y(t)]] where [x(t),y(t)] is a rational parametrisation of C and t(x,y) expresses the parameter t as a rational function on C. If P and Q are present, they must be rational points or branches on C, and the parametrisation is adjusted so that P corresponds to t=oo and Q to t=0.
+Doc: TODO

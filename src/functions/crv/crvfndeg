@@ -1,0 +1,6 @@
+Function: crvfndeg
+Section: modular_forms
+C-Name: gpFnDeg
+Prototype: lGG
+Help: crvfndeg(C,f): Degree of the rational function f on the curve C.
+Doc: TODO

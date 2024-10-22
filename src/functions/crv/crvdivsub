@@ -1,0 +1,6 @@
+Function: crvdivsub
+Section: modular_forms
+C-Name: famatD_sub
+Prototype: GGG
+Help: crvdivadd(C,D1,D2): Subtraction D1 - D2 of divisors on the curve C.
+Doc: TODO

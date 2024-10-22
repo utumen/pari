@@ -5,9 +5,9 @@
 #define PLNCRV_MAXREDABS 8
 #define PLNCRV_MAXREDBEST 48
 
-/*TODO static*/ GEN
+static GEN
 RgX_without(GEN A, GEN B)
-{
+{ /* Largest divisor of A that is corpime to B */
 	GEN G;
 	if(B==NULL)
 		return A;
@@ -18,6 +18,92 @@ RgX_without(GEN A, GEN B)
 			A = RgX_div(A,G);
 		else
 			return A;
+	}
+}
+
+/* Algebraic extensions */
+
+/* K ground field coded by vector [p,data] where
+ * p = characteristic
+ * data = nfinit() if K number field
+ * data = a t_FFELT if K=Fq
+ * data = 0 if K = Q or Fp
+ * TODO support other fields? */
+
+enum GroundFieldType {FIELD_Q,FIELD_NF,FIELD_Fp,FIELD_Fq,FIELD_OTHER};
+
+static int
+CrvK_GetType(GEN K, GEN* data)
+{
+	GEN K1 = gel(K,1), K2 = gel(K,2);
+	if(gequal0(gel(K,1)))
+	{
+		if(typ(K2)==t_INT) return FIELD_Q;
+		if(data) *data = K2;
+		return FIELD_NF;
+	}
+	if(typ(K2)==t_INT)
+	{
+		if(data) *data = K1;
+		return FIELD_Fp;
+	}
+	if(data) *data = K2;
+	return FIELD_Fq;
+}
+
+static GEN
+CrvK_charact(GEN K)
+{
+	return gcopy(gel(K,1));
+}
+
+static int
+CrvK_charact_positive(GEN K)
+{
+	return !gequal0(gel(K,1));
+}
+
+static int
+CrvK_is_Q(GEN K)
+{
+	return CrvK_GetType(K,NULL) == FIELD_Q;
+}
+
+static int
+CrvK_is_Q_or_NF(GEN K)
+{
+	int t = CrvK_GetType(K,NULL);
+  return t == FIELD_Q || t == FIELD_NF;
+}
+
+
+static GEN
+CrvK_get_q(GEN K)
+{
+	GEN Kdata;
+	switch(CrvK_GetType(K,&Kdata))
+	{
+		case FIELD_Fp:
+			return gcopy(Kdata);
+		case FIELD_Fq:
+			return FF_q(Kdata);
+		default:
+			return gcopy(gen_0);
+	}
+}
+
+static long
+CrvK_ext_var(GEN K)
+{
+	GEN Kdata;
+  switch(CrvK_GetType(K,&Kdata))
+  {
+    case FIELD_Fq:
+      return FF_var(Kdata);
+		case FIELD_NF:
+			return gvar(Kdata);
+		default:
+			return -1;
 	}
 }
 
@@ -106,13 +192,6 @@ ExtApply(GEN X, long a, GEN aB)
 	return gerepileupto(av,X);
 }
 
-/* K ground field coded by vector [p,data] where
- * p = characteristic
- * data = nfinit() if K number field
- * data = a t_FFELT if K=Fq
- * data = 0 if K = Q or Fp
- * TODO support other fields? */
-
 int
 IsPolOver(GEN F, GEN K)
 {
@@ -161,46 +240,36 @@ RootRed(GEN F, GEN K)
 			gel(z,2) = gdiv(gneg(gel(F,2)),gel(F,3));
 		return z;
 	}
-	p = gel(K,1); /* Charact */
-	z = NULL;
-	if(gequal0(p))
-	{ /* Charact 0 -> maybe polred */
-		Kdata = gel(K,2);
-		if(gequal0(Kdata))
-		{ /* Over Q */
+	p = NULL;
+	switch(CrvK_GetType(K,&Kdata))
+	{
+		case FIELD_Fq:
+			p = FF_p(Kdata);
+		case FIELD_Fp:
+			p = p ? p : Kdata;
+			z = cgetg(3,t_VEC);
+    	gel(z,1) = gcopy(F);
+    	gel(z,2) = gmodulo(gmodulo(pol_x(varn(F)),p),F);
+			return gerepileupto(av,z);
+		case FIELD_Q:
 			if(d<=PLNCRV_MAXREDBEST)
       {
-        if(d<=PLNCRV_MAXREDABS)
-        {
-          z = polredabs0(F,nf_ORIG|nf_PARTIALFACT);
-        }
-        else
-          z = polredbest(F,1);
+        z = d<=PLNCRV_MAXREDABS ? polredabs0(F,nf_ORIG|nf_PARTIALFACT) : polredbest(F,1);
+				return gerepileupto(av,z);
 			}
-		}
-		else
-		{
+			break;
+		case FIELD_NF:
 			T = get_nfpol(Kdata,&nf);
-			if(nf)
-			{ /* Over nf */
-				if(d*degpol(T)<=PLNCRV_MAXREDBEST)
-					z = rnfpolredbest(nf,F,1);
-			}
-		}
-		if(z==NULL) /* Other cases */
-		{
+			if(d*degpol(T)<=PLNCRV_MAXREDBEST)
+				return gerepileupto(av,rnfpolredbest(nf,F,1));
+			break;
+		default:
 			z = cgetg(3,t_VEC);
 			gel(z,1) = gcopy(F);
 			gel(z,2) = gmodulo(pol_x(varn(F)),F);
-		}
+			return gerepileupto(av,z);
 	}
-	else /* Charact p */
-	{
-		z = cgetg(3,t_VEC);
-    gel(z,1) = gcopy(F);
-    gel(z,2) = gmodulo(gmodulo(pol_x(varn(F)),p),F);
-	}
-	return gerepileupto(av,z);
+	return NULL;
 }
 
 /* Factorisation */
@@ -208,22 +277,19 @@ RootRed(GEN F, GEN K)
 GEN
 Kfactor(GEN K, GEN f)
 {
-	GEN p,Kdata;
-	p = gel(K,1);
-	Kdata = gel(K,2);
-	if(gequal0(p))
+	GEN Kdata;
+	switch(CrvK_GetType(K,&Kdata))
 	{
-		if(gequal0(Kdata))
+		case FIELD_Q:
 			return factor(f);
-		else
+		case FIELD_NF:
 			return nffactor(Kdata,f);
-	}
-	else
-	{
-		if(gequal0(Kdata))
-			return factormod0(f,p,0);
-		else
+		case FIELD_Fp:
+		case FIELD_Fq:
 			return factormod0(f,Kdata,0);
+		default:
+			pari_err_IMPL("General ground fields");
+			return NULL;
 	}
 }
 
@@ -415,22 +481,20 @@ AlgFactor_Fq(GEN Fqelt, GEN B, GEN F)
 GEN
 AlgFactor(GEN K, GEN A, GEN F)
 {
-	GEN p,Kdata;
-  p = gel(K,1); /* characteristic */
-  Kdata = gel(K,2);
-  if(gequal0(p))
-  { /* Char 0 */
-    if(gequal0(Kdata))
+	GEN Kdata;
+	switch(CrvK_GetType(K,&Kdata))
+	{
+		case FIELD_Q:
       return AlgFactor_Q(A,F);
-    else
+		case FIELD_NF:
       return AlgFactor_nf(Kdata,A,F);
-  }
-  else
-  { /* Char p */
-    if(gequal0(Kdata))
-      return AlgFactor_Fp(p,A,F);
-    else
+		case FIELD_Fp:
+      return AlgFactor_Fp(Kdata,A,F);
+		case FIELD_Fq:
       return AlgFactor_Fq(Kdata,A,F);
+		default:
+			pari_err_IMPL("General ground fields");
+			return NULL;
   }
 }
 
@@ -782,22 +846,20 @@ AlgExtend_Fq(GEN Fqelt, GEN B, long b, GEN F)
 
 GEN AlgExtend(GEN K, GEN A, long a, GEN f)
 {
-	GEN p,Kdata;
-	p = gel(K,1); /* characteristic */
-	Kdata = gel(K,2);
-	if(gequal0(p))
-	{ /* Char 0 */
-		if(gequal0(Kdata))
+	GEN Kdata;
+  switch(CrvK_GetType(K,&Kdata))
+	{
+		case FIELD_Q:
 			return AlgExtend_Q(A,a,f);
-		else
+		case FIELD_NF:
 			return AlgExtend_nf(Kdata,A,a,f);
-	}
-	else
-	{ /* Char p */
-		if(gequal0(Kdata))
-			return AlgExtend_Fp(p,A,a,f);
-		else
+		case FIELD_Fp:
+			return AlgExtend_Fp(Kdata,A,a,f);
+		case FIELD_Fq:
 			return AlgExtend_Fq(Kdata,A,a,f);
+		default:
+			pari_err_IMPL("General ground fields");
+			return NULL;
 	}
 }
 
@@ -806,16 +868,16 @@ GEN AlgExtend(GEN K, GEN A, long a, GEN f)
 static GEN
 randK(GEN K, long rand)
 {
-	GEN p,Kdata;
-	p = gel(K,1);
-	Kdata = gel(K,2);
-	if(gequal0(p))
-	{ /* TODO number field case */
-		return stoi(random_Fl(2*rand+1)-rand);
+	GEN Kdata;
+  switch(CrvK_GetType(K,&Kdata))
+	{
+		case FIELD_Fp:
+			return randomi(Kdata);
+		case FIELD_Fq:
+			return ffrandom(Kdata);
+		default:
+			return stoi(random_Fl(2*rand+1)-rand);
 	}
-	if(gequal0(Kdata))
-		return randomi(p);
-	return ffrandom(Kdata);
 }
 
 static GEN
@@ -932,7 +994,7 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
 	ulong dy,nP,iP,nB,ng,ig,nrec,ir,charact;
 	long i0,j0,m,k;
 	if(DEBUGLEVEL>2) printf("Branches0: Newton polygon\n");
-	charact = itou(gel(K,1));
+	charact = itou(CrvK_charact(K));
 	vars = variables_vecsmall(f);
 	x = vars[1]; y = vars[2]; /* f = sum a_i,j y^i x^j */
 	dy = poldegree(f,y);
@@ -1037,9 +1099,9 @@ BranchSimplify(GEN B, GEN K, long t)
 { /* Shallow, not mem-clean */
 	GEN c;
 	long e;
-	if(!gequal0(gel(K,1)))
+	if(CrvK_charact_positive(K))
 		return; /* Positive charact */
-	if(gequal0(gel(K,2)) || gequal0(gel(B,3)))
+	if(CrvK_is_Q(K) || gequal0(gel(B,3)))
 	{ /* Coefs in Q or Q(a)/A */
 		c = gmael(B,1,1); /* c*t^n */
 		e = poldegree(c,t);
@@ -1873,18 +1935,15 @@ CrvInit(GEN f, long t, long a, GEN K)
 	if(DEBUGLEVEL) pari_printf("CrvInit: detected x=%Ps,y=%Ps, K=%Ps, new f=%Ps\n",pol_x(x),pol_x(y),K,f);
 	if(varncmp(y,t)>=0) pari_err_PRIORITY("crvinit",pol_x(t),"<=",y);
 	if(varncmp(t,a)>=0) pari_err_PRIORITY("crvinit",pol_x(a),"<=",t);
-	if(!gequal0(gel(K,2)))
-	{
-		vK = gequal0(gel(K,1))?gvar(gel(K,2)):FF_var(gel(K,2));
-		if(varncmp(a,vK)>=0) pari_err_PRIORITY("crvinit",pol_x(vK),"<=",a);
-	}
+	vK = CrvK_ext_var(K);
+	if(vK!=-1 && varncmp(a,vK)>=0) pari_err_PRIORITY("crvinit",pol_x(vK),"<=",a);
 	C = cgetg(8,t_VEC);
 	gel(C,1) = f;
   gel(C,2) = K;
   gel(C,3) = vC = cgetg(5,t_VECSMALL);
   vC[1] = x; vC[2] = y; vC[3] = t; vC[4] = a;
 	if(DEBUGLEVEL>2) printf("CrvInit: Disc\n");
-  if(gequal0(K))
+  if(CrvK_is_Q(K))
     D = ZXY_disc(f,2);
   else
     D = poldisc0(f,y);
@@ -1964,15 +2023,7 @@ CrvGetK(GEN C)
 GEN
 CrvGetq(GEN C)
 {
-	GEN K,p;
-	K = CrvGetK(C);
-	p = gel(K,1);
-	if(gequal0(p))
-		return gen_0;
-	K = gel(K,2);
-	if(gequal0(K))
-		return p;
-	return FF_q(K);
+	return CrvK_get_q(CrvGetK(C));
 }
 
 static long
@@ -2365,33 +2416,31 @@ CrvPrint(GEN C, long e)
   long vx,vy,a;
   f = liftall(CrvGetEqn(C));
   K = CrvGetK(C);
-  p = gel(K,1);
-  Kdata = gel(K,2);
   CrvGetVarsxya(C,&vx,&vy,&a);
 	x = pol_x(vx); y = pol_x(vy);
   g = CrvGetg(C);
   S = CrvGetSingBranches(C);
   B = CrvGetKnownBranches(C);
   nS = lg(S);
-  if(gequal0(p))
-  {
-    if(gequal0(Kdata))
+	switch(CrvK_GetType(K,&Kdata))
+	{
+		case FIELD_Q:
       pari_printf("Plane curve of equation %Ps = 0 over Q\n",f);
-    else
-    {
-      Kdata = get_nfpol(Kdata,&nf);
+			break;
+    case FIELD_NF:
+			Kdata = get_nfpol(Kdata,&nf);
       pari_printf("Plane curve of equation %Ps = 0 over Q(%Ps), where %Ps = 0\n",f,pol_x(varn(Kdata)),Kdata);
-    }
-  }
-  else
-  {
-    if(gequal0(Kdata))
-      pari_printf("Plane curve of equation %Ps = 0 over F%Ps\n",f,p);
-    else
-    {
+			break;
+		case FIELD_Fp:
+      pari_printf("Plane curve of equation %Ps = 0 over F%Ps\n",f,Kdata);
+			break;
+		case FIELD_Fq:
+			p = FF_p(Kdata);
       Kdata = FF_mod(Kdata);
       pari_printf("Plane curve of equation %Ps = 0 over F%Ps(%Ps), where %Ps = 0\n",f,p,pol_x(varn(Kdata)),Kdata);
-    }
+			break;
+		default:
+      pari_printf("Plane curve of equation %Ps = 0\n",f);
   }
   printf("Genus %lu\n",g);
   if(nS>1)
@@ -3041,7 +3090,7 @@ CrvRR(GEN C, GEN D)
 	}
 	if(DEBUGLEVEL>3) pari_printf("Riemann-Roch: Finite conditions -> %Ps\n",L);
 	/* Finally, remove content and divide by denominators */
-	if(gequal0(gmael(C,2,1)))
+	if(!CrvK_charact_positive(CrvGetK(C)))
 		L = vec_Q_primpart(L);
 	den = RgX_mul(den,OCden);
 	nL = lg(L);
@@ -3409,7 +3458,7 @@ dxDiv(GEN C, long print)
 	y = CrvGetVary(C);
 	dy = poldegree(f,y);
 	K = CrvGetK(C);
-  if(gequal0(K))
+  if(CrvK_GetType(K,NULL)==FIELD_Q)
     D = ZXY_disc(f,2);
   else
     D = poldisc0(f,y);
@@ -3659,11 +3708,11 @@ CrvPtCount_Fq_worker(GEN f, GEN BadU, GEN T, ulong p, ulong q, GEN u1, GEN s, ul
 }
 
 static GEN
-CrvPtCount_Fq(GEN f, GEN f0, ulong p, GEN K, ulong dmin, ulong dmax, GEN BadU, GEN DB)
+CrvPtCount_Fq(GEN f, GEN f0, GEN K, ulong dmin, ulong dmax, GEN BadU, GEN DB)
 {
 	pari_sp av;
   GEN N,T,TK,g,ad,fd,BadUd;
-  ulong nf0,nDB,d,i,r,q,dK,qd,db,lgf;
+  ulong p,nf0,nDB,d,i,r,q,dK,qd,db,lgf;
 	GEN worker,done,args;
   long workid,pending;
   struct pari_mt pt;
@@ -3671,6 +3720,7 @@ CrvPtCount_Fq(GEN f, GEN f0, ulong p, GEN K, ulong dmin, ulong dmax, GEN BadU, G
   N = cgetg(dmax-dmin+2,t_VECSMALL);
   av = avma;
 
+	p = itou(FF_p_i(K));
 	q = itou(FF_q(K));
 	TK = FF_mod(K);
 	dK = FF_f(K);
@@ -3752,21 +3802,17 @@ CrvPtCount_Fq(GEN f, GEN f0, ulong p, GEN K, ulong dmin, ulong dmax, GEN BadU, G
 }
 
 GEN
-CrvPtCount(GEN C, GEN deg)
+CrvPtCount(GEN C, GEN deg) /* TODO return VEC instead of VECSMALL? */
 {
   pari_sp av = avma;
-  GEN f,Kdata,K,B,Bi,Ui,BadU,DB,f0;
+  GEN f,Kdata,B,Bi,Ui,BadU,DB,f0;
   long y;
-  ulong p,dy,nB,g,dmin,dmax,nBi,nDB,i,j;
+  ulong dy,nB,g,dmin,dmax,nBi,nDB,i,j;
   f = CrvGetEqn(C);
 	f0 = gel(f,2); /* f(x=0,y) */
 	y = CrvGetVary(C);
   dy = poldegree(f,y);
   f = RgXY_swap(f,dy,y);
-  Kdata = CrvGetK(C);
-  p = itou(gel(Kdata,1));
-  if(p==0)
-    pari_err(e_MISC,"need positive characteristic");
   B = CrvGetKnownBranches(C);
   nB = lg(B);
   g = CrvGetg(C);
@@ -3794,6 +3840,7 @@ CrvPtCount(GEN C, GEN deg)
     dmax = g;
   if(dmin>dmax)
     return cgetg(1,t_VEC);
+	/* TODO if dmax>g use Zeta */
   BadU = NULL; /* x-locus of B */
   DB = cgetg(nB*dy+1,t_VECSMALL); /* degs of branches */
   nDB = 1;
@@ -3810,9 +3857,16 @@ CrvPtCount(GEN C, GEN deg)
       DB[nDB++] = BranchGetDeg(gel(Bi,j));
   }
   setlg(DB,nDB);
-
-	K = gel(Kdata,2);
-	return gerepileupto(av,gequal0(K)?CrvPtCount_Fp(f,f0,p,dmin,dmax,BadU,DB):CrvPtCount_Fq(f,f0,p,K,dmin,dmax,BadU,DB));
+	switch(CrvK_GetType(CrvGetK(C),&Kdata))
+	{
+		case FIELD_Fp:
+			return gerepileupto(av,CrvPtCount_Fp(f,f0,itou(Kdata),dmin,dmax,BadU,DB));
+		case FIELD_Fq:
+			return gerepileupto(av,CrvPtCount_Fq(f,f0,Kdata,dmin,dmax,BadU,DB));
+		default:
+			pari_err(e_MISC,"Ground field must be finite");
+			return NULL;
+	}
 }
 
 GEN
@@ -4174,12 +4228,13 @@ GEN
 Conic_FindRatPt(GEN C, GEN K, long vx)
 {
 	pari_sp av = avma;
-	GEN MC,KC,BD,D,B,P,d,n,pK,Kdata,den,den2,T,fa,L,N,x,x2,Y,g;
+	GEN MC,KC,BD,D,B,P,d,n,Kdata,den,den2,T,fa,L,N,x,x2,Y,g;
 	ulong y;
+	int tK;
 	if(DEBUGLEVEL) pari_printf("Looking for rat pt on conic %Ps\n",C);
 	if(lg(C)==7)
 	{ /* Long form, diagonalise */
-		if(gequal0(K))
+		if(CrvK_is_Q(K))
 		{
 			P = Conic_easy(C,10);
 			if(P) return gerepilecopy(av,P);
@@ -4215,82 +4270,83 @@ Conic_FindRatPt(GEN C, GEN K, long vx)
 	d = gdiv(gel(C,2),gel(C,1));
 	n = gneg(gdiv(gel(C,3),gel(C,1)));
 	/* x^2+dy^2=n: Norm equation */
-	pK = gel(K,1);
-	Kdata = gel(K,2);
-	if(gequal0(pK))
+	switch(tK=CrvK_GetType(K,&Kdata))
 	{
-		den = denominator(d,gen_1);
-		den2 = sqri(den);
-		d = gmul(d,den2);
-		n = gmul(n,den2);
-		T = mkpoln(3,gen_1,gen_0,d);
-		fa = AlgFactor(K,NULL,T); /* Check square */
-		if(lg(fa)==3)
-		{ /* -d is a square in K */
-			fa = gel(fa,1);
+		case FIELD_Q:
+		case FIELD_NF:
+			den = denominator(d,gen_1);
+			den2 = sqri(den);
+			d = gmul(d,den2);
+			n = gmul(n,den2);
+			T = mkpoln(3,gen_1,gen_0,d);
+			fa = AlgFactor(K,NULL,T); /* Check square */
+			if(lg(fa)==3)
+			{ /* -d is a square in K */
+				fa = gel(fa,1);
+				P = cgetg(4,t_VEC);
+				gel(P,1) = gdiv(gel(fa,2),gmul(gel(fa,3),den)); /* sqrt -d */
+				gel(P,2) = gen_1;
+				gel(P,3) = gen_0;
+				return gerepileupto(av,P);
+			}
+			/* -d is not a square -> norm eqn over K(sqrt -d) */
+			if(tK==FIELD_Q)
+			{ /* Q */
+				L = bnfinit0(T,1,NULL,DEFAULTPREC);
+				N = bnfisnorm(L,n,0);
+			}
+			else
+			{ /* Number field */
+				if(nftyp(Kdata)==typ_NF)
+					Kdata = bnfinit0(Kdata,1,NULL,nf_get_prec(Kdata));
+				L = rnfisnorminit(Kdata,T,1);
+				N = rnfisnorm(L,n,0);
+			}
+			if(gequal1(gel(N,2)))
+    	{ /* Found */
+      	N = lift0(gel(N,1),vx);
+      	P = cgetg(4,t_VEC);
+      	gel(P,1) = gdiv(polcoef(N,0,vx),den);
+      	gel(P,2) = polcoef(N,1,vx);
+      	gel(P,3) = gcopy(gen_1);
+      	return gerepileupto(av,P);
+    	}
+    	else
+    	{
+      	set_avma(av);
+      	return NULL;
+    	}
+		case FIELD_Fp:
+			d = liftint(d); n = liftint(n);
+			for(x=NULL,y=0;x==NULL;y++)
+			{
+				Y = utoi(y);
+				x2 = Fp_sub(n,Fp_mul(d,Fp_sqr(Y,Kdata),Kdata),Kdata);
+				x = Fp_sqrt(x2,Kdata);
+			}
 			P = cgetg(4,t_VEC);
-			gel(P,1) = gdiv(gel(fa,2),gmul(gel(fa,3),den)); /* sqrt -d */
-			gel(P,2) = gen_1;
-			gel(P,3) = gen_0;
+			gel(P,1) = x;
+			gel(P,2) = Y;
+			gel(P,3) = gcopy(gen_1);
+			P = gmodulo(P,Kdata);
 			return gerepileupto(av,P);
-		}
-		/* -d is not a square -> norm eqn over K(sqrt -d) */
-		if(gequal0(Kdata))
-		{ /* Q */
-			L = bnfinit0(T,1,NULL,DEFAULTPREC);
-			N = bnfisnorm(L,n,0);
-		}
-		else
-		{ /* Number field */
-			if(nftyp(Kdata)==typ_NF)
-				Kdata = bnfinit0(Kdata,1,NULL,nf_get_prec(Kdata));
-			L = rnfisnorminit(Kdata,T,1);
-			N = rnfisnorm(L,n,0);
-		}
-		if(gequal1(gel(N,2)))
-    { /* Found */
-      N = lift0(gel(N,1),vx);
-      P = cgetg(4,t_VEC);
-      gel(P,1) = gdiv(polcoef(N,0,vx),den);
-      gel(P,2) = polcoef(N,1,vx);
-      gel(P,3) = gcopy(gen_1);
-      return gerepileupto(av,P);
-    }
-    else
-    {
-      set_avma(av);
-      return NULL;
-    }
+		case FIELD_Fq:
+			g = FF_primroot(Kdata,NULL);
+			for(Y=g;;Y=FF_mul(Y,g))
+			{
+				x2 = FF_sub(n,FF_mul(d,FF_sqr(Y)));
+				if(FF_issquare(x2))
+					break;
+			}
+			P = cgetg(4,t_VEC);
+  		gel(P,1) = FF_sqrt(x2);
+  		gel(P,2) = Y;
+  		gel(P,3) = gen_1;
+			return gerepilecopy(av,P);
+		default:
+			pari_err_IMPL("General ground fields");
+			return NULL;
 	}
-	if(gequal0(Kdata))
-	{ /* Fp */
-		d = liftint(d); n = liftint(n);
-		for(x=NULL,y=0;x==NULL;y++)
-		{
-			Y = utoi(y);
-			x2 = Fp_sub(n,Fp_mul(d,Fp_sqr(Y,pK),pK),pK);
-			x = Fp_sqrt(x2,pK);
-		}
-		P = cgetg(4,t_VEC);
-		gel(P,1) = x;
-		gel(P,2) = Y;
-		gel(P,3) = gcopy(gen_1);
-		P = gmodulo(P,pK);
-		return gerepileupto(av,P);
-	}
-	/* Fq */
-	g = FF_primroot(Kdata,NULL);
-	for(Y=g;;Y=FF_mul(Y,g))
-	{
-		x2 = FF_sub(n,FF_mul(d,FF_sqr(Y)));
-		if(FF_issquare(x2))
-			break;
-	}
-	P = cgetg(4,t_VEC);
-  gel(P,1) = FF_sqrt(x2);
-  gel(P,2) = Y;
-  gel(P,3) = gen_1;
-	return gerepilecopy(av,P);
 }
 
 static GEN
@@ -4471,7 +4527,7 @@ CrvEll(GEN C, GEN P)
 	gel(E,4) = gmul(gel(K,2),gel(K,6));
 	gel(E,5) = gmul(gneg(gel(K,1)),gsqr(gel(K,6)));
 	E = ellinit(E,NULL,0);
-	if(gequal0(CrvGetK(C)))
+	if(CrvK_is_Q(K))
 	{ /* We are over the rationals -> minimise */
 		E = ellminimalmodel(E,&U);
 		XY = ellchangepoint(XY,U);
@@ -4601,12 +4657,10 @@ CrvHyperell_aux(GEN C, GEN B, GEN u, GEN v, long n)
 	long d,m,o,e,emin,eu,ev;
 	long vx,vy,vt,va;
 	long i,k,l,kmax,nrows;
-	GEN K,p,Be,uv,uB,vB,ui,M,KM,col,c,A,D,R,S,f,u1;
+	GEN Be,uv,uB,vB,ui,M,KM,col,c,A,D,R,S,f,u1;
 	f = CrvGetEqn(C);
 	CrvGetVarsxyta(C,&vx,&vy,&vt,&va);
-	K = CrvGetK(C);
-	p = gel(K,1); K = gel(K,2);
-	if(gequal(p,gen_2))
+	if(gequal(CrvK_charact(CrvGetK(C)),gen_2))
 		pari_err(e_IMPL,"Hyperelliptic curves in characteristic 2");
 	d = BranchGetDeg(B);
 	/* Find equation relating u,v, deg_u<=2, deg_v<=n, using branch B */
@@ -4857,7 +4911,7 @@ CrvHyperell(GEN C, GEN P)
 	H = CrvHyperell_aux(C,B,u,pol_x(vx),poldegree(F,vy));
   if(H==NULL)
     H = CrvHyperell_aux(C,B,u,pol_x(vy),poldegree(F,vx));
-	if(gequal0(CrvGetK(C))) /* Over Q, minimise */
+	if(CrvK_is_Q(CrvGetK(C))) /* Over Q, minimise */
 		H = CrvHyperell_min_Q(H,g);
 	H = CrvHyperell_simplify(H);
 	gmael(H,2,1) = FnNormalise(C,gmael(H,2,1));
@@ -4914,28 +4968,25 @@ GEN
 CrvRed(GEN C, GEN P)
 {
 	pari_sp av = avma;
-	GEN f,K,p,Fq,Cp;
+	GEN f,K,Fq,Cp;
 	long t,a;
-	K = CrvGetK(C);
-	if(!gequal0(gel(K,1)))
-    pari_err_IMPL("Ground field other than number fields");
 	f = CrvGetEqn(C);
-	K = gel(K,2);
-	if(gequal0(K))
-	{
-		p = P;
-		Fq = mkvec2(p,gen_0);
-	}
-	else
-	{
-		f = nfmodpr_rec(K,f,P);
-		p = pr_get_p(P);
-		Fq = pr_get_f(P)==1 ? mkvec2(p,gen_0) : NULL;
-	}
 	CrvGetVarsta(C,&t,&a);
+	switch(CrvK_GetType(CrvGetK(C),&K))
+	{
+		case FIELD_Q:
+			Fq = mkvec2(P,gen_0);
+			break;
+		case FIELD_NF:
+			f = nfmodpr_rec(K,f,P);
+			/* Now f / FF_ELT, or / INT if fP==1 */
+			Fq = pr_get_f(P)==1 ? mkvec2(pr_get_p(P),gen_0) : NULL;
+			break;
+		default:
+    	pari_err_IMPL("Ground field other than number fields");
+			return NULL;
+	}
 	Cp = CrvInit(f,t,a,Fq);
-  /*if(gequal0(Cp))
-    pari_err(e_MISC,"Unable to handle this prime");*/
 	return gerepileupto(av,Cp);
 }
 
@@ -4948,7 +4999,7 @@ CrvPic(GEN C, GEN p, GEN a, long e, GEN D0, GEN E12)
 	GEN Cp,L,L1,L3,bad,E,Lp,J;
 	long g,d0;
 	D0 = Div2Mat(D0);
-	if(!gequal0(CrvGetK(C)))
+	if(!CrvK_is_Q_or_NF(CrvGetK(C)))
 		pari_err_IMPL("Ground fields other than Q");
 	g = CrvGetg(C);
 	d0 = DivDeg(C,D0);
@@ -5089,19 +5140,154 @@ Z_is_power_of(GEN n, GEN p)
 	return gc_int(av,gequal(n,powis(p,v)));
 }
 
+static GEN
+DivIsTorsion_sub_end(GEN C, GEN D, GEN n1, GEN p1, GEN n2, GEN p2)
+{ /* D has order ni mod a prime above pi, i=1,2 */
+	GEN n,Dn,L;
+	n = lcmii(n1,n2);
+  if(!Z_is_power_of(diviiexact(n,n1),p1))
+    return gen_0;
+  if(!Z_is_power_of(diviiexact(n,n2),p2))
+    return gen_0;
+  Dn = Div2MatCopy(D);
+  gel(Dn,2) = gmul(gel(D,2),negi(n));
+  L = CrvRR(C,Dn);
+  if(lg(L)==1)
+    return gen_0;
+  return mkvec2(n,gel(L,1));
+}
+
+static GEN
+DivIsTorsion_sub_Q(GEN C, ulong g, GEN D, GEN D0, ulong d0, GEN Auts, GEN L, GEN bad, GEN nmin)
+{
+	ulong a;
+  GEN Dn,LD,p1,p2,b1,b2,J,PJ,WD,n1,n2,p,Cp,Lp;
+  forprime_t iterp;
+	forprime_init(&iterp,gen_2,NULL);
+  for(p1=p2=NULL;;)
+  {
+    p = forprime_next(&iterp);
+    pari_printf("DivIsTorsion: trying p = %Ps\n",p);
+    Cp = CrvRed(C,p);
+    if(gequal0(Cp))
+    {
+      pari_printf("Unable to reduce mod %Ps\n",p);
+      continue;
+    }
+    if(CrvGetg(Cp)<g)
+    {
+      pari_printf("Bad reduction mod %Ps\n",p);
+      continue;
+    }
+    Lp = CrvZeta(Cp,0);
+    a = CrvFF_minext_nbpts(Lp,p,nmin);
+    J = PicInit(CrvGetEqn(C),Auts,g,d0,L,bad,p,utoi(a),1,Lp);
+    PJ = DivPushMakInit(J,D0);
+    WD = DivPushMak(C,D,J,PJ);
+    if(p1)
+    {
+      p2 = p;
+      b2 = gsubst(Lp,0,gen_1);
+      n2 = PicTorsOrd(J,WD,b2);
+      n2 = factorback(n2);
+      pari_printf("Order %Ps mod %Ps\n",n2,p2);
+      break;
+    }
+    p1 = p;
+    b1 = gsubst(Lp,0,gen_1);
+    n1 = PicTorsOrd(J,WD,b1);
+    n1 = factorback(n1);
+    pari_printf("Order %Ps mod %Ps\n",n1,p1);
+    if(2*logint(n1,gen_2)<logint(b1,gen_2))
+    { /* n1 << |J| -> suspicious */
+      printf("This is suspiciously low, checking for torsion\n");
+      Dn = gcopy(D0);
+			gel(Dn,2) = gmul(gel(D,2),negi(n1));
+      LD = CrvRR(C,Dn);
+      if(lg(LD)==2)
+        return mkvec2(n1,gel(LD,1));
+    }
+  }
+	return DivIsTorsion_sub_end(C,D,n1,p1,n2,p2);
+}
+
+static GEN
+DivIsTorsion_sub_nf(GEN K, GEN C, ulong g, GEN D, GEN D0, ulong d0, GEN Auts, GEN L, GEN bad, GEN nmin)
+{
+  ulong NP,p,gp,fP,i,a;
+  GEN Dn,ip,dec,P,p1,p2,b1,b2,J,PJ,WD,n1,n2,CP,LP,LD;
+	for(NP=2;;NP++)
+  {
+		if(uisprimepower(NP,&p))
+		{
+    	printf("DivIsTorsion: looking for primes of norm %lu\n",NP);
+			ip = utoi(p);
+			dec = idealprimedec(K,ip);
+			gp = lg(dec);
+			for(i=1;i<gp;i++)
+			{
+				P = gel(dec,i);
+				fP = pr_get_f(P);
+				if(upowuu(p,fP)!=NP)
+					continue;
+    		pari_printf("DivIsTorsion: trying prime P = %Ps\n",P);
+				CP = CrvRed(C,P);
+    		if(gequal0(CP))
+    		{
+      		pari_printf("Unable to reduce mod %Ps\n",P);
+      		continue;
+    		}
+    		if(CrvGetg(CP)<g)
+    		{
+      		pari_printf("Bad reduction mod %Ps\n",P);
+      		continue;
+    		}
+    		LP = CrvZeta(CP,0);
+    		a = CrvFF_minext_nbpts(LP,utoi(NP),nmin);
+			}
+		}
+	}
+				/*if(fP==1)
+    			J = PicInit(CrvGetEqn(Cp),Auts,g,d0,L,bad,ip,utoi(a),1,Lp);
+    		PJ = DivPushMakInit(J,D0);
+    		WD = DivPushMak(C,D,J,PJ);
+    if(p1)
+    {
+      p2 = p;
+      b2 = gsubst(Lp,0,gen_1);
+      n2 = PicTorsOrd(J,WD,b2);
+      n2 = factorback(n2);
+      pari_printf("Order %Ps mod %Ps\n",n2,p2);
+      break;
+    }
+    p1 = p;
+    b1 = gsubst(Lp,0,gen_1);
+    n1 = PicTorsOrd(J,WD,b1);
+    n1 = factorback(n1);
+    pari_printf("Order %Ps mod %Ps\n",n1,p1);
+    if(2*logint(n1,gen_2)<logint(b1,gen_2))
+    { // n1 << |J| -> suspicious /
+      printf("This is suspiciously low, checking for torsion\n");
+      gel(Dn,2) = gmul(gel(D,2),negi(n1));
+      LD = CrvRR(C,Dn);
+      if(lg(LD)==2)
+        return mkvec2(n1,gel(LD,1));
+    }
+  }*/
+	return DivIsTorsion_sub_end(C,D,n1,p1,n2,p2);
+}
+
 GEN
 DivIsTorsion(GEN C, GEN D)
 {
   pari_sp av = avma;
-  ulong g,dP,d0,a;
-  GEN nmin,P,D0,D02,Dn,p1,p2,b1,b2,J,PJ,WD,n1,n2,n,L,L1,bad,Auts,p,Cp,Lp,LD;
-	forprime_t iterp;
+  ulong g,dP,d0;
+  GEN Kdata,nmin,P,D0,D02,L,L1,bad,Auts,res;
   D = famatD_reduce(C,D);
   if(lg(gel(D,1))==1)
     return mkvec2(gen_1,gen_1);
   if(DivDeg(C,D))
     return gc_const(av,gen_0);
-	Dn = gcopy(D);
   g = CrvGetg(C);
   P = gcoeff(D,1,1); // TODO
   dP = PtDeg(C,P);
@@ -5117,61 +5303,14 @@ DivIsTorsion(GEN C, GEN D)
 	gel(L,2) = CrvRR(C,D02);
 	gel(L,3) = gen_0;
 	Auts = cgetg(1,t_VEC);
-
-	forprime_init(&iterp,gen_2,NULL);
-	for(p1=p2=NULL;;)
+	switch(CrvK_GetType(CrvGetK(C),&Kdata))
 	{
-		p = forprime_next(&iterp);
-		pari_printf("DivIsTorsion: trying p = %Ps\n",p);
-		Cp = CrvRed(C,p);
-		if(gequal0(Cp))
-		{
-			pari_printf("Unable to reduce mod %Ps\n",p);
-			continue;
-		}
-  	if(CrvGetg(Cp)<g)
-		{
-      pari_printf("Bad reduction mod %Ps\n",p);
-      continue;
-    }
-		Lp = CrvZeta(Cp,0);
-		a = CrvFF_minext_nbpts(Lp,p,nmin);
-  	J = PicInit(CrvGetEqn(C),Auts,g,d0,L,bad,p,utoi(a),1,Lp);
-		PJ = DivPushMakInit(J,D0);
-  	WD = DivPushMak(C,D,J,PJ);
-		if(p1)
-		{
-			p2 = p;
-			b2 = gsubst(Lp,0,gen_1);
-			n2 = PicTorsOrd(J,WD,b2);
-			n2 = factorback(n2);
-  		pari_printf("Order %Ps mod %Ps\n",n2,p2);
-			break;
-		}
-		p1 = p;
-		b1 = gsubst(Lp,0,gen_1);
-		n1 = PicTorsOrd(J,WD,b1);
-		n1 = factorback(n1); // TODO
-  	pari_printf("Order %Ps mod %Ps\n",n1,p1);
-		if(2*logint(n1,gen_2)<logint(b1,gen_2))
-		{ /* n1 << |J| -> suspicious */
-			printf("This is suspiciously low, checking for torsion\n");
-			gel(Dn,2) = gmul(gel(D,2),negi(n1));
-			LD = CrvRR(C,Dn);
-  		if(lg(LD)==2)
-  			return gerepilecopy(av,mkvec2(n1,gel(LD,1)));
-		}
+		case FIELD_Q:
+			return gerepilecopy(av,DivIsTorsion_sub_Q(C,g,D,D0,d0,Auts,L,bad,nmin));
+		case FIELD_NF:
+		 return gerepilecopy(av,DivIsTorsion_sub_nf(Kdata,C,g,D,D0,d0,Auts,L,bad,nmin));
+		default:
+			pari_err_IMPL("Ground fields other than number fields");
+		return NULL;
 	}
-
-  n = lcmii(n1,n2);
-  if(!Z_is_power_of(diviiexact(n,n1),p1))
-    return gc_const(av,gen_0);
-  if(!Z_is_power_of(diviiexact(n,n2),p2))
-    return gc_const(av,gen_0);
-  D = Div2MatCopy(D);
-  gel(Dn,2) = gmul(gel(D,2),negi(n));
-  LD = CrvRR(C,Dn);
-  if(lg(LD)==1)
-    return gc_const(av,gen_0);
-  return gerepilecopy(av,mkvec2(n,gel(LD,1)));
 }

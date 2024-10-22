@@ -1,0 +1,6 @@
+Function: crvdivprint
+Section: modular_forms
+C-Name: DivPrint
+Prototype: vGGD1,L,
+Help: crvdivprint(C,D,{prec=1}): Displays information about the divisor D on the curve C, with singular branches expanded at precision prec.
+Doc: TODO
