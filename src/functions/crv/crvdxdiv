@@ -1,0 +1,6 @@
+Function: crvdxdiv
+Section: modular_forms
+C-Name: dxDiv
+Prototype: GD1,L,
+Help: crvdxdiv(C,{prec=0}): Returns the divisor of the meromorphic differential dx on the curve C, where x is the first variable of the equation defining C. If prec is nonzero, also displays this divisor in a user-friendly way, with singular branch series expanded at precision prec.
+Doc: TODO

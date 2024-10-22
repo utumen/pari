@@ -1,0 +1,6 @@
+Function: crvinit
+Section: modular_forms
+C-Name: CrvInit
+Prototype: GnnDG
+Help: crvinit(f,t,a,{K}): f being a polynomial in two variables, returns a structure representing the projective normalisation of the curve f=0. t must be a variable of lower priority than the variables of f, and a must be a variable of lower priority than t. K can be used to describe the field over which the curve is meant to be defined.
+Doc: TODO

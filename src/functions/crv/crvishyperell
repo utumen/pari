@@ -1,0 +1,6 @@
+Function: crvishyperell
+Section: modular_forms
+C-Name: CrvIsHyperell
+Prototype: iG
+Help: crvishyperell(C): C being a curve of genus at least 2, determines whether C is a double cover of a conic.
+Doc: TODO

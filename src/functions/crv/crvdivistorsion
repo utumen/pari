@@ -1,0 +1,6 @@
+Function: crvdivistorsion
+Section: modular_forms
+C-Name: DivIsTorsion
+Prototype: GG
+Help: crvinit(C,D): C being a curve defined a number field, checks if the divisor D on C has finite order in Pic(C). If not, returns 0; otherwise, returns [n,f], where n is the order of D in Pic(C) and f is a rational function on C of divisor n*D.
+Doc: TODO

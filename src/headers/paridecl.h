@@ -6924,6 +6924,25 @@ GEN mfgalrep(GEN f, GEN l, GEN prange, ulong D, long UseTp, ulong nbE, ulong qpr
 
 /* plncrv */
 GEN ZetaFromPointCount(GEN N, ulong q);
+GEN CrvInit(GEN F, long a, long t, GEN K);
+void CrvPrint(GEN C, long prec);
+void DivPrint(GEN C, GEN D, long prec);
+ulong gpFnDeg(GEN C, GEN f);
+GEN FnDiv(GEN C, GEN f, long prec);
+GEN dxDiv(GEN C, long prec);
+GEN DiffDiv(GEN C, GEN w, long prec, GEN Ddx);
+long DivDeg(GEN C, GEN D);
+GEN CrvZeta(GEN C, long flag);
+GEN DivIsTorsion(GEN C, GEN D);
+GEN Crv0Rat(GEN C, GEN P, GEN Q);
+GEN CrvEll(GEN C, GEN P);
+GEN CrvHyperell(GEN C, GEN P);
+int CrvIsHyperell(GEN C);
+GEN CrvRR(GEN C, GEN D);
+GEN famatD_add(GEN C, GEN D1, GEN D2);
+GEN famatD_sub(GEN C, GEN D1, GEN D2);
+GEN CrvRed(GEN C, GEN P);
+GEN CrvPtCount(GEN C, GEN degs);
 
 /* Nicolas lo functions */
 GEN ConvexHullEqn(GEN Pts);

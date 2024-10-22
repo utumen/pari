@@ -1,0 +1,6 @@
+Function: crvhyperell
+Section: modular_forms
+C-Name: CrvHyperell
+Prototype: GDG
+Help: crvhyperell(C,{P}): C being a curve of genus at least 2, returns 0 is C is not hyperelliptic, -1 if C is a double cover of a pointless conic, and a pair consisiting of a hyperelliptic model of C and the change of variables from C to this hyperelliptic model if C is isomorphic to a double cover of the projective line. In the latter case, the hyperelliptic model is guaranteed to be minimal if the ground field is QQ. If present, P must be a rational point or branch on C.
+Doc: TODO

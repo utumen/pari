@@ -1,0 +1,6 @@
+Function: crvdivadd
+Section: modular_forms
+C-Name: famatD_add
+Prototype: GGG
+Help: crvdivadd(C,D1,D2): Add the divisors D1 and D2 on the curve C.
+Doc: TODO
