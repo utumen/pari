@@ -1874,7 +1874,7 @@ PicAutPoly(GEN J, GEN W, GEN F, ulong nAut)
 }
 
 GEN
-PicChart(GEN J, GEN W, ulong P0, GEN P1) /* /!\ Not Galois-equivariant ! */
+PicChart(GEN J, GEN W, ulong P0, GEN P1, long c) /* /!\ Not Galois-equivariant ! */
 {
   pari_sp av = avma;
   ulong d0,g,n1,nZ,nW;
@@ -1916,7 +1916,9 @@ PicChart(GEN J, GEN W, ulong P0, GEN P1) /* /!\ Not Galois-equivariant ! */
   }
   if(P1)
     U = Subspace_normalize(U,P1,T,pe,p,e,1);
-  return gerepilecopy(av,mat2col(U));
+	if(c)
+		U = mat2col(U);
+  return gerepilecopy(av,U);
 }
 
 GEN
@@ -3044,7 +3046,7 @@ PicLiftTors_Chart_worker(GEN randseed, GEN J, GEN l, GEN U, GEN U0, GEN I, GEN K
   W = PicMul(J,W,l,0);
   W = gerepileupto(avU,W);
   /* Mul by l, get coordinates, and compare them to those of W0 */
-  c = PicChart(J,W,P0,P1);
+  c = PicChart(J,W,P0,P1,1);
   if(c==NULL)
     return gc_const(av,gen_0);
   c = gerepileupto(avU,c);
@@ -3230,16 +3232,14 @@ PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed)
           	for(;;)
           	{
             	if(DEBUGLEVEL>=2) printf("piclifttors: Computing coords of 0, P0=%lu\n",P0);
-            	c0 = PicChart(J,JgetW0(J),P0,NULL);
+            	c0 = PicChart(J,JgetW0(J),P0,NULL,0);
             	if(c0) break;
             	P0++;
             	if(P0>nZ+g-d0)
               	pari_err(e_MISC,"piclifttors: Run out of charts while computing coords of 0");
           	}
           	c0 = gerepileupto(av3,c0);
-          	nc = lg(c0)-1;
           	/* Find indep set of rows to normalize */
-          	c0 = col2mat(c0,nc/nW,nW);
           	P1 = FqM_indexrank(c0,T,p);
           	P1 = gel(P1,1);
           	c0 = Subspace_normalize(c0,P1,T,pefin,p,efin,1);
@@ -6325,3 +6325,232 @@ PoincareRAdd(GEN J, GEN MN0, GEN WD, GEN WE1, GEN WE2, GEN t1, GEN t2)
   return gerepilecopy(av,mkvec2(WE4,t));
 }
 
+GEN
+FqV_res_scalars(GEN V, GEN T)
+{ /* Shallow */
+	long n,d,t,i,j;
+	GEN W,Vi;
+	n = lg(V)-1;
+	d = degpol(T);
+	t = gvar(T);
+	W = cgetg(n*d+1,typ(V));
+	for(i=1;i<=n;i++)
+	{
+		Vi = gel(V,i);
+		for(j=0;j<d;j++)
+			gel(W,(i-1)*d+j+1) = polcoef(Vi,j,t);
+	}
+	return W;
+}
+
+GEN
+ZpM_inv(GEN A, GEN p, long e)
+{
+	pari_sp av = avma;
+	GEN B;
+	B = FpM_inv(A,p);
+	B = ZpM_invlift(A,B,p,e);
+	return gerepileupto(av,B);
+}
+
+/*GEN
+PicLC_res(GEN J, GEN L, GEN W)
+{
+	pari_sp av = avma;
+	L = FqV_res_scalars(L,JgetT(J));
+	W = PicLC(J,L,W);
+	return gerepileupto(av,W);
+}*/
+
+GEN
+PicTangent_init(GEN J)
+{
+	pari_sp av = avma;
+	GEN T,pe,p,W0,c0,P1,TJgens,C,ci,rC,P2,I,TJB,Jprecs,res;
+	ulong g,d0,d,n,m,nZ,i;
+	long e;
+	JgetTpe(J,&T,&pe,&p,&e);
+	d = degpol(T);
+	g = Jgetg(J);
+	d0 = Jgetd0(J);
+	nZ = JgetnZ(J);
+	W0 = JgetW0(J);
+	for(n=0;n<nZ+g-d0;n++)
+	{
+		set_avma(av);
+		/* Get coords of 0, and how to turn it to col */
+		printf("Getting coords of 0\n");
+		c0 = PicChart(J,W0,n+1,NULL,0);
+		if(c0==NULL)
+			continue;
+		P1 = gel(FqM_indexrank(c0,T,p),1);
+    c0 = Subspace_normalize(c0,P1,T,pe,p,e,1);
+		c0 = mat2col(c0);
+		c0 = FqV_res_scalars(c0,T);
+		/* Find candidates generators of TJ */
+		printf("Getting generators\n");
+		m = d*g+n;
+		TJgens = cgetg(m+1,t_VEC);
+		for(i=1;i<=m;i++) /* TODO faster! */
+			gel(TJgens,i) = PicLift(J,W0,1,0,0);
+		/* Check coordinates */
+		printf("Getting coords of gens\n");
+		C = cgetg(m+1,t_MAT);
+		for(i=1;i<=m;i++)
+		{
+			ci = PicChart(J,gel(TJgens,i),n+1,P1,1);
+			ci = FqV_res_scalars(ci,T);
+			ci = ZC_sub(ci,c0);
+			gel(C,i) = ZC_Z_div(ci,p);
+		}
+		rC = FpM_indexrank(C,p);
+		P2 = gel(rC,1);
+		printf("Rank: %lu out of %lu\n",lg(P2)-1,d*g);
+		if(lg(P2)==d*g+1)
+		{ /* Won! */
+			I = gel(rC,2);
+			m = d*g+1;
+			TJB = cgetg(m,t_VEC);
+			for(i=1;i<m;i++)
+				gel(TJB,i) = gel(TJgens,I[i]);
+			c0 = shallowextract(c0,P2);
+			/*C = shallowmatextract(C,P2,I);
+			C = ZpM_invlift(C,FpM_inv(C,p),p,e);*/
+
+			/*Jprecs = cgetg(e,t_VEC);
+			gel(Jprecs,1) = J;
+  		for(i=2;e>2;i++)
+  		{
+				if(e&1) e++;
+				e >>=1;
+				J = JacRed(J,e);
+				gel(Jprecs,i) = J;
+			}
+			setlg(Jprecs,i);*/
+			res = mkvecn(6,J,TJB,c0,utoi(n+1),P1,P2);
+			return gerepilecopy(av,res);
+		}
+	}
+	pari_err(e_MISC,"Failed to find local chart and tangent space generators");
+	return NULL;
+}
+
+GEN
+PicTangentA(GEN TJ, GEN c)
+{
+	GEN J,p,pe,c1;
+	J = gel(TJ,1);
+	return PicLC(J,c,gel(TJ,2));
+}
+
+GEN PicTangentB0(GEN J, GEN W, ulong P0, GEN P1, GEN P2, GEN c0, GEN T)
+{
+	GEN c;
+	c = PicChart(J,W,P0,P1,1);
+  c = FqV_res_scalars(c,T);
+	c = shallowextract(c,P2);
+  c = ZC_sub(c,c0);
+	return c;
+}
+
+GEN PicTangentB(GEN TJ, GEN W)
+{
+	pari_sp av = avma;
+  GEN J,B,M,c0,P1,P2,Jh,T,p,pe,c,c1,cj,cW,ph1,ph,W1;
+  ulong P0,dB,j;
+	long e,h;
+	J = gel(TJ,1);
+  B = gel(TJ,2);
+  c0 = gel(TJ,3);
+  P0 = itou(gel(TJ,4));
+  P1 = gel(TJ,5);
+  P2 = gel(TJ,6);
+  JgetTpe(J,&T,&pe,&p,&e);
+	cW = PicTangentB0(J,W,P0,P1,P2,c0,T);
+	dB = lg(B);
+	M = cgetg(dB,t_MAT);
+	Jh = JacRed(J,2);
+	for(j=1;j<dB;j++)
+		gel(M,j) = PicTangentB0(Jh,gel(B,j),P0,P1,P2,c0,T);
+	M = ZM_Z_div(M,p);
+	c = FpM_FpC_gauss(M,ZC_Z_div(cW,p),p);
+	pari_printf("Solution mod p: %Ps\n",c);
+
+	for(h=2;h<e;)
+	{ /* TODO prec mask */
+		/* A(c) = W mod p^h */
+		/* -> try A(c+p^h-1*u)= W mod p^2h */
+		ph1 = powis(p,h-1);
+		ph = mulii(ph1,p);
+		Jh = JacRed(J,2*h);
+		W1 = PicTangentA(TJ,c); // TODO prec
+		c1 = PicTangentB0(Jh,W1,P0,P1,P2,c0,T);
+		for(j=1;j<dB;j++)
+		{
+			cj = gcopy(c);
+			gel(cj,j) = gadd(gel(cj,j),ph1); /* c+ph1*ej */
+    	cj = PicTangentB0(Jh,PicTangentA(TJ,cj),P0,P1,P2,c0,T);
+			gel(M,j) = ZC_sub(cj,c1); /* chart(A(c+ph1*ej)) = chart(A(c)) + Mj */
+		}
+		M = ZM_Z_div(M,ph);
+		pari_printf("Inverting %Ps\n",M);
+		c1 = ZM_ZC_mul(ZpM_inv(M,p,h),ZC_sub(cW,c1));
+		c1 = ZC_Z_div(c1,p); // TODO?
+		pari_printf("Shfting c by %Ps\n",c1);
+		c = ZC_add(c,c1); /* TODO *p ? */
+		pari_printf("Now c = %Ps is the sol mod p^%lu\n",c,2*h-1);
+		h *= 2;
+	}
+	return gerepileupto(av,c);
+}
+
+/*GEN
+PicTangentA(GEN TJ, GEN c)
+{
+	return PicLC(gmael(TJ,1,1),c,gel(TJ,2));
+}
+
+GEN PicTangentB_aux(GEN Jprecs, ulong nprecs, GEN B, GEN M, GEN c0, ulong P0, GEN P1, GEN P2, GEN T, GEN p, ulong i, GEN W)
+{
+	GEN J,c,d;
+	ulong n,j;
+	//TODO J = gel(Jprecs,nprecs-i);
+	J = gel(Jprecs,1);
+	if(i==0)
+	{
+		c = PicChart(J,W,P0,P1,1);
+		c = FqV_res_scalars(c,T);
+		c = ZC_sub(c,c0);
+		c = ZC_Z_div(c,p);
+		n = lg(P2);
+		d = cgetg(t_COL,n);
+		for(j=1;j<n;j++)
+			gel(d,j) = gel(c,P2[j]);
+		return ZM_ZC_mul(M,d); // TODO prec
+	}
+	c = PicTangentB_aux(Jprecs,nprecs,B,M,c0,P0,P1,P2,T,p,i-1,W);
+	d = PicLC(J,c,B);
+	d = PicTangentB_aux(Jprecs,nprecs,B,M,c0,P0,P1,P2,T,p,i-1,W);
+	c = ZC_sub(ZC_Z_mul(c,gen_2),d);
+	return c;
+}
+
+GEN PicTangentB(GEN TJ, GEN W)
+{
+	pari_sp av = avma;
+	GEN Jprecs,B,M,c0,P1,P2,J,T,p,c;
+	ulong nprecs,P0;
+	Jprecs = gel(TJ,1);
+	nprecs = lg(Jprecs)-1;
+	B = gel(TJ,2);
+	M = gel(TJ,3);
+	c0 = gel(TJ,4);
+	P0 = itou(gel(TJ,5));
+	P1 = gel(TJ,6);
+	P2 = gel(TJ,7);
+	J = gel(Jprecs,1);
+	T = JgetT(J);
+	p = Jgetp(J);
+	c = PicTangentB_aux(Jprecs,nprecs,B,M,c0,P0,P1,P2,T,p,nprecs-1,W);
+	return gerepileupto(av,c);
+}*/
