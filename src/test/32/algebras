@@ -3180,4 +3180,9 @@ maxord flag
   *** nfinit: Warning: nonmonic polynomial. Result of the form [nf,c].
 segfault in algsubalg for invalid input
 3
-Total time spent: 1686
+integral coefficients in alginit
+1
+1
+1
+1
+Total time spent: 1668
