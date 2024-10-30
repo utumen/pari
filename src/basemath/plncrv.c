@@ -1932,7 +1932,7 @@ CrvInit(GEN f, long t, long a, GEN K)
   ulong nD,nS,n,i,j;
 	if(DEBUGLEVEL>2) printf("CrvInit: Checks\n");
 	f = CrvInit_K(f,&K,&x,&y);
-	if(DEBUGLEVEL) pari_printf("CrvInit: detected x=%Ps,y=%Ps, K=%Ps, new f=%Ps\n",pol_x(x),pol_x(y),K,f);
+	if(DEBUGLEVEL>3) pari_printf("CrvInit: detected x=%Ps,y=%Ps, K=%Ps, new f=%Ps\n",pol_x(x),pol_x(y),K,f);
 	if(varncmp(y,t)>=0) pari_err_PRIORITY("crvinit",pol_x(t),"<=",y);
 	if(varncmp(t,a)>=0) pari_err_PRIORITY("crvinit",pol_x(a),"<=",t);
 	vK = CrvK_ext_var(K);
@@ -3051,7 +3051,7 @@ CrvRR(GEN C, GEN D)
 	dim = d+1-g;
 	m0 = ceildivuu(dim,dy);
 	X = pol_x(x);
-	for(m=m0;;m++)
+	for(m=m0;;m=m?m<<1:1)
 	{
 		if(DEBUGLEVEL>2) printf("Riemann-Roch: m = %lu\n",m);
 		L = RR_Initial_L(OC,X,m);
@@ -5129,7 +5129,203 @@ CrvFF_minext_nbpts(GEN Lp, GEN q, GEN mini)
 	return -1;
 }
 
-static int
+/* Torsion in Jac(C) */
+
+static GEN
+Z_prime_to_part(GEN N, GEN p)
+{
+	return diviiexact(N,powis(p,gvaluation(N,p)));
+}
+
+static GEN
+DivIsTorsion_combine(GEN x1, GEN x2)
+{ /* x1=[p1,M1], x2=[p2,M2]
+		 -> facto of M = p1(M2)*p2(M1)*gcd(M1 perp p1,M2 perp p2)
+		 If a tors pt has order M1 mod p1 and M2 mod p2 then its order divides M */
+	GEN p1,p2,M1,M2,fa,fa2;
+	ulong n,i;
+	long v;
+	p1 = gel(x1,1); M1 = gel(x1,2);
+	p2 = gel(x2,1); M2 = gel(x2,2);
+	M1 = Z_prime_to_part(M1,p1);
+	M2 = Z_prime_to_part(M2,p2);
+	fa = factorint(gcdii(M1,M2),0);
+	n = lg(gel(fa,1));
+	fa2 = cgetg(3,t_MAT);
+	gel(fa2,1) = cgetg(n+2,t_COL);
+	gel(fa2,2) = cgetg(n+2,t_COL);
+	for(i=1;i<n;i++)
+	{
+		gcoeff(fa2,i,1) = gcoeff(fa,i,1);
+		gcoeff(fa2,i,2) = gcoeff(fa,i,2);
+	}
+	v = gvaluation(M2,p1);
+	if(v)
+	{
+		gcoeff(fa2,n,1) = p1;
+		gcoeff(fa2,n,2) = stoi(v);
+		n++;
+	}
+	v = gvaluation(M1,p2);
+  if(v)
+  {
+    gcoeff(fa2,n,1) = p2;
+    gcoeff(fa2,n,2) = stoi(v);
+    n++;
+  }
+	setlg(gel(fa2,1),n);
+	setlg(gel(fa2,2),n);
+	return fa2;
+}
+
+static GEN
+CrvTorsBound_Q(GEN C)
+{
+	GEN p,Cp,Lp,X,X1;
+	forprime_t iterp;
+	ulong g;
+	g = CrvGetg(C);
+  forprime_init(&iterp,gen_2,NULL);
+  for(X1=NULL;;)
+  {
+    p = forprime_next(&iterp);
+    if(DEBUGLEVEL) pari_printf("CrvTorsBound: trying p = %Ps\n",p);
+    Cp = CrvRed(C,p);
+    if(gequal0(Cp))
+    {
+      if(DEBUGLEVEL>1) pari_printf("Unable to reduce mod %Ps\n",p);
+      continue;
+    }
+    if(CrvGetg(Cp)<g)
+    {
+      if(DEBUGLEVEL>1) pari_printf("Bad reduction mod %Ps\n",p);
+      continue;
+    }
+    Lp = CrvZeta(Cp,0);
+		X = mkvec2(p,poleval(Lp,gen_1));
+		if(X1)
+			return DivIsTorsion_combine(X1,X);
+		X1 = X;
+	}
+}
+
+static GEN
+CrvTorsBound_NF(GEN C, GEN K)
+{
+	GEN dec,P,ip,CP,LP,X,X1,N;
+	ulong g,NP,p,fP,gp,i;
+	g = CrvGetg(C);
+	for(X1=NULL,NP=2;;NP++)
+  {
+    if(uisprimepower(NP,&p))
+    {
+			if(X1 && p==itou(gel(X1,1)))
+				continue;
+      if(DEBUGLEVEL) printf("CrvTorsBound_NF: looking for primes of norm %lu\n",NP);
+      ip = utoi(p);
+      dec = idealprimedec(K,ip);
+      gp = lg(dec);
+      for(i=1;i<gp;i++)
+      {
+        P = gel(dec,i);
+        fP = pr_get_f(P);
+        if(upowuu(p,fP)!=NP)
+          continue;
+        if(DEBUGLEVEL>1) pari_printf("CrvTorsBound_NF: trying prime P = %Ps\n",P);
+        CP = CrvRed(C,P);
+        if(gequal0(CP))
+        {
+          if(DEBUGLEVEL>1) pari_printf("Unable to reduce mod %Ps\n",P);
+          continue;
+        }
+        if(CrvGetg(CP)<g)
+        {
+          if(DEBUGLEVEL>1) pari_printf("Bad reduction mod %Ps\n",P);
+          continue;
+        }
+        LP = CrvZeta(CP,0);
+				N = poleval(LP,gen_1);
+				if(DEBUGLEVEL) pari_printf("#J(FP)=%Ps (NP=%lu^%lu)\n",N,p,fP);
+				X = mkvec2(ip,N);
+				if(X1)
+      		return DivIsTorsion_combine(X1,X);
+    		X1 = X;
+				break;
+			}
+		}
+	}
+}
+
+GEN
+CrvTorsBound(GEN C)
+{
+	pari_sp av = avma;
+	GEN Kdata,res;
+	switch(CrvK_GetType(CrvGetK(C),&Kdata))
+  {
+    case FIELD_Q:
+      res = CrvTorsBound_Q(C);
+			break;
+    case FIELD_NF:
+      res = CrvTorsBound_NF(C,Kdata);
+			break;
+    default:
+      pari_err_IMPL("Ground fields other than number fields");
+			res = NULL;
+  }
+	return gerepilecopy(av,res);
+}
+
+GEN
+DivIsTorsion_bound(GEN C, GEN D, GEN B)
+{
+	pari_sp av = avma;
+	GEN Dn,V,L,f;
+	ulong v,m,i;
+	Dn = cgetg(3,t_VEC);
+	gel(Dn,1) = gel(D,1);
+	V = gel(D,2);
+	/* First test: really tors? */
+	gel(Dn,2) = gmul(V,negi(factorback(B)));
+	L = CrvRR(C,Dn);
+	if(lg(L)==1)
+		return gc_const(av,gen_0);
+	f = gel(L,1); /* Torsion certif */
+	B = gcopy(B);
+	m = lg(gel(B,1));
+	for(i=1;i<m;i++)
+	{
+		for(v=itou(gcoeff(B,i,2));v;v--)
+		{
+			gcoeff(B,i,2) = stoi(v-1);
+			gel(Dn,2) = gmul(V,negi(factorback(B)));
+			L = CrvRR(C,Dn);
+			if(lg(L)==1)
+			{ /* v is the exact exponent */
+				gcoeff(B,i,2) = stoi(v);
+				break;
+			}
+  		f = gel(L,1); /* Torsion certif */
+		}
+	}
+	return gerepilecopy(av,mkvec2(factorback(B),f));
+}
+
+GEN
+DivIsTorsion(GEN C, GEN D, GEN B)
+{
+  pari_sp av = avma;
+  D = famatD_reduce(C,D);
+  if(lg(gel(D,1))==1)
+    return mkvec2(gen_1,gen_1);
+  if(DivDeg(C,D))
+    return gc_const(av,gen_0);
+	/* No multiple of order given ? Find one by reducing mod primes */
+	if(B==NULL) B = CrvTorsBound(C);
+	return gerepileupto(av,DivIsTorsion_bound(C,D,B));
+}
+
+/*static int
 Z_is_power_of(GEN n, GEN p)
 {
 	pari_sp av = avma;
@@ -5142,7 +5338,7 @@ Z_is_power_of(GEN n, GEN p)
 
 static GEN
 DivIsTorsion_sub_end(GEN C, GEN D, GEN n1, GEN p1, GEN n2, GEN p2)
-{ /* D has order ni mod a prime above pi, i=1,2 */
+{ // D has order ni mod a prime above pi, i=1,2
 	GEN n,Dn,L;
 	n = lcmii(n1,n2);
   if(!Z_is_power_of(diviiexact(n,n1),p1))
@@ -5199,7 +5395,7 @@ DivIsTorsion_sub_Q(GEN C, ulong g, GEN D, GEN D0, ulong d0, GEN Auts, GEN L, GEN
     n1 = factorback(n1);
     pari_printf("Order %Ps mod %Ps\n",n1,p1);
     if(2*logint(n1,gen_2)<logint(b1,gen_2))
-    { /* n1 << |J| -> suspicious */
+    { // n1 << |J| -> suspicious
       printf("This is suspiciously low, checking for torsion\n");
       Dn = gcopy(D0);
 			gel(Dn,2) = gmul(gel(D,2),negi(n1));
@@ -5209,9 +5405,9 @@ DivIsTorsion_sub_Q(GEN C, ulong g, GEN D, GEN D0, ulong d0, GEN Auts, GEN L, GEN
     }
   }
 	return DivIsTorsion_sub_end(C,D,n1,p1,n2,p2);
-}
+}*/
 
-static GEN
+/*static GEN
 DivIsTorsion_sub_nf(GEN K, GEN C, ulong g, GEN D, GEN D0, ulong d0, GEN Auts, GEN L, GEN bad, GEN nmin)
 {
   ulong NP,p,gp,fP,i,a;
@@ -5246,7 +5442,7 @@ DivIsTorsion_sub_nf(GEN K, GEN C, ulong g, GEN D, GEN D0, ulong d0, GEN Auts, GE
     		a = CrvFF_minext_nbpts(LP,utoi(NP),nmin);
 			}
 		}
-	}
+	}*/
 				/*if(fP==1)
     			J = PicInit(CrvGetEqn(Cp),Auts,g,d0,L,bad,ip,utoi(a),1,Lp);
     		PJ = DivPushMakInit(J,D0);
@@ -5274,7 +5470,7 @@ DivIsTorsion_sub_nf(GEN K, GEN C, ulong g, GEN D, GEN D0, ulong d0, GEN Auts, GE
         return mkvec2(n1,gel(LD,1));
     }
   }*/
-	return DivIsTorsion_sub_end(C,D,n1,p1,n2,p2);
+/*	return DivIsTorsion_sub_end(C,D,n1,p1,n2,p2);
 }
 
 GEN
@@ -5313,4 +5509,4 @@ DivIsTorsion(GEN C, GEN D)
 			pari_err_IMPL("Ground fields other than number fields");
 		return NULL;
 	}
-}
+}*/
