@@ -1,6 +1,6 @@
 Function: crvRR
 Section: modular_forms
-C-Name: CrvInit
+C-Name: CrvRR
 Prototype: GG
 Help: crvRR(C,D): Basis of the Riemann-Roch space attached to the divisor D on the curve C.
 Doc: TODO
