@@ -3490,6 +3490,15 @@ ActOni(GEN m, ulong i, ulong l)
   return gc_ulong(av,i);
 }
 
+ulong ZM_ActOni(GEN M, ulong i, ulong l)
+{
+	pari_sp av = avma;
+	GEN m;
+	m = RgM_to_Flm(M,l);
+	i = ActOni(m,i,l);
+	return gc_ulong(av,i);
+}
+
 GEN
 TorsSpaceFrob_worker(GEN W1, GEN X1, GEN W2, GEN X2, GEN J)
 {
@@ -5904,13 +5913,15 @@ PicTorsGalRep_from_basis(GEN J, GEN J1, GEN l, GEN B)
       sbest = s;
     }
   }
-	res = cgetg(MWeil?9:8,t_VEC);
+	res = cgetg(MWeil?11:10,t_VEC);
 	gel(res,1) = gel(best,1); /* F(x) */
 	gel(res,2) = l; gel(res,3) = utoi(d);
 	gel(res,4) = gel(best,2); /* Roots */
 	gel(res,5) = JgetT(J); gel(res,6) = Jgetp(J); gel(res,7) = JgetE(J);
+	gel(res,8) = MFrob;
+	gel(res,9) = MAuts;
 	if(MWeil)
-		gel(res,8) = MWeil;
+		gel(res,10) = MWeil;
 	return gerepilecopy(av,res);
 }
 
