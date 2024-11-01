@@ -1537,7 +1537,11 @@ testing simplify: degree 1 cyclic over Q
 1
 1
 1
+1
+1
 testing simplify: degree 1 cyclic over Q(i)
+1
+1
 1
 1
 1
@@ -1597,7 +1601,11 @@ testing simplify: degree 1 csa over Q
 1
 1
 1
+1
+1
 testing simplify: degree 1 csa over Q(i)
+1
+1
 1
 1
 1
@@ -1657,7 +1665,11 @@ testing simplify: quatalg over Q(s5)
 1
 1
 1
+1
+1
 testing simplify: quatalg csa over Q
+1
+1
 1
 1
 1
@@ -1706,6 +1718,9 @@ algpoleval relative poly in basis form
 doc algpoleval
 1
 1
+1
+1
+splitting field bug for CSA
 1
 1
   ***   at top-level: algsplittingfield(almt)
@@ -3165,4 +3180,4 @@ maxord flag
   *** nfinit: Warning: nonmonic polynomial. Result of the form [nf,c].
 segfault in algsubalg for invalid input
 3
-Total time spent: 1662
+Total time spent: 1686

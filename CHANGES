@@ -11,6 +11,8 @@ BA   5- ellrank could try many more curves than requested by effort [#2577][F5]
      6- wrong result in issquare(Mod(a, composite)) [#2578]                [F6]
      7- gener_FpXQ_local(t_POL of degre 1) -> oo loop [#2581]              [F7]
      8- GC error when squaring integer 2x2 matrices [#2582]                [F8]
+AP   9- algebras: fix splitting field for CSA, algtomatrix / algcharpoly
+        were sometimes wrong by an automorphism of the center              [F9]
 
   Added
 BA   1- [loongarch64] add loongarch64 assembly kernel
