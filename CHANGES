@@ -14,7 +14,8 @@ BA   5- ellrank could try many more curves than requested by effort [#2577][F5]
 AP   9- algebras: fix splitting field for CSA, algtomatrix / algcharpoly
         were sometimes wrong by an automorphism of the center              [F9]
 BA  10- paridecl.h could conflict with complex.h [#2583]                  [F10]
-    11- forprime(p=524288,1048576,1) -> crash [#2584]                     [F11]
+    11- forprime(p=524288,1048576,1) -> crash [#2584]
+        forprime(p=1048607,1048617,1) -> oo loop                          [F11]
 
   Added
 BA   1- [loongarch64] add loongarch64 assembly kernel
