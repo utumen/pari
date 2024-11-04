@@ -16,6 +16,7 @@ AP   9- algebras: fix splitting field for CSA, algtomatrix / algcharpoly
 BA  10- paridecl.h could conflict with complex.h [#2583]                  [F10]
     11- forprime(p=524288,1048576,1) -> crash [#2584]
         forprime(p=1048607,1048617,1) -> oo loop                          [F11]
+    12- printf("%10.6f", tiny rational) -> undefined result [#2576]       [F12]
 
   Added
 BA   1- [loongarch64] add loongarch64 assembly kernel
