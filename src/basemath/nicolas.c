@@ -143,16 +143,16 @@ RgXYn_eval(GEN f, GEN a, long x, long y, ulong n)
   pari_sp av = avma;
   long d,i;
   GEN res,c;
-  d = degpol(f);
-  if(d==-1) return pol_0(y);
-  res = gel(f,d+2);
-  if(typ(res) != t_POL) res = scalarpol(res,y);
-  for(i=d+1;i>=2;i--)
+  d = poldegree(f,x);
+  if(d==0) return pol_0(y);
+  res = polcoef(f,d,x);
+  if(typ(res)!=t_POL || gvar(res)!=y) res = scalarpol(res,y);
+  for(i=d-1;i>=0;i--)
   {
     res = RgXn_mul(res,a,n);
-    c = gel(f,i);
+    c = polcoef(f,i,x);
     if(gequal0(c)) continue;
-    if(typ(c) != t_POL) c = scalarpol(c,y);
+    if(typ(c)!=t_POL || gvar(c)!=y) c = scalarpol(c,y);
     res = RgX_add(res,c);
   }
   return gerepileupto(av,res);
@@ -173,7 +173,8 @@ RgXYn_root0(GEN f, long x, long y, ulong n)
     l<<=1; if(mask&1) l--;
     z = RgXYn_eval(f,s,x,y,l);
     dz = RgXYn_eval(df,s,x,y,l);
-    s = RgX_sub(s,RgXn_div(z,dz,l));
+		dz = gvar(dz)==y ? RgXn_div(z,dz,l) : gdiv(z,dz);
+    s = gsub(s,dz);
   }
   return gerepileupto(av,s);
 }
@@ -194,6 +195,31 @@ RgX_totaldegree(GEN F)
     Fi = gel(F,i+2);
     if(gequal0(Fi)) continue;
     di = i+RgX_totaldegree(Fi);
+    if(di>D) D = di;
+  }
+  return D;
+}
+
+long
+RgX_totaldegree_vars(GEN F, GEN vars)
+{
+  GEN Fi;
+  long D,d,di,i,v,nv,j;
+  if(gequal0(F)) return -1;
+  if(typ(F)!=t_POL) return 0;
+	nv = lg(vars);
+	v = gvar(F);
+	for(j=1;j<nv;j++)
+	{
+		if(v==vars[j]) break;
+	}
+  d = degree(F);
+  D = -1;
+  for(i=0;i<=d;i++)
+  {
+    Fi = gel(F,i+2);
+    if(gequal0(Fi)) continue;
+    di = (j==nv?0:i)+RgX_totaldegree_vars(Fi,vars);
     if(di>D) D = di;
   }
   return D;
