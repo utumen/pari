@@ -1,6 +1,6 @@
 Function: crvdiffdiv
 Section: modular_forms
 C-Name: DiffDiv
-Prototype: GnnDG
+Prototype: GGD0,L,DG
 Help: crvdiffdiv(C,w,{prec=0},{Ddx}): Returns the divisor of the meromorphic differential w*dx on the curve C, where x is the main variable of the equation defining C. If prec is nonzero, also displays this divisor in a user-friendly way, with singular branch series expanded at precision prec. If Ddx is present, it must be the divisor returned by crvdxdiv(C), and the computation is sped up.
 Doc: TODO

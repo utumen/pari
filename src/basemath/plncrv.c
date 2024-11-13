@@ -28,7 +28,8 @@ RgX_without(GEN A, GEN B)
  * data = nfinit() if K number field
  * data = a t_FFELT if K=Fq
  * data = 0 if K = Q or Fp
- * TODO support other fields? */
+ * data = -1 for other fields
+ * other fields assume char=0 and factor() will work */
 
 enum GroundFieldType {FIELD_Q,FIELD_NF,FIELD_Fp,FIELD_Fq,FIELD_OTHER};
 
@@ -38,7 +39,8 @@ CrvK_GetType(GEN K, GEN* data)
 	GEN K1 = gel(K,1), K2 = gel(K,2);
 	if(gequal0(gel(K,1)))
 	{
-		if(typ(K2)==t_INT) return FIELD_Q;
+		if(typ(K2)==t_INT)
+			return gequal0(K2) ? FIELD_Q : FIELD_OTHER;
 		if(data) *data = K2;
 		return FIELD_NF;
 	}
@@ -92,6 +94,7 @@ CrvK_get_q(GEN K)
 	}
 }
 
+/*unused
 static long
 CrvK_ext_var(GEN K)
 {
@@ -105,7 +108,7 @@ CrvK_ext_var(GEN K)
 		default:
 			return -1;
 	}
-}
+}*/
 
 /* Algebraic extensions */
 
@@ -274,8 +277,32 @@ RootRed(GEN F, GEN K)
 
 /* Factorisation */
 
+/* TODO static */GEN
+factor_other(GEN f, long x)
+{ /* Drop factors whose variable is not x (constants => units) */
+  pari_sp av = avma;
+  ulong i,j,n;
+  GEN fa,fi;
+  if(gvar(f)!=x)
+    return cgetg(1,t_COL);
+  fa = factor(f);
+  n = lg(gel(fa,1));
+  for(i=j=1;i<n;i++)
+  {
+    fi = gcoeff(fa,i,1);
+    if(gvar(fi)==x)
+		{
+      gcoeff(fa,j,1) = fi;
+			gcoeff(fa,j++,2) = gcoeff(fa,i,2);
+		}
+  }
+  setlg(gel(fa,1),j);
+  setlg(gel(fa,2),j);
+  return gerepilecopy(av,fa);
+}
+
 GEN
-Kfactor(GEN K, GEN f)
+Kfactor(GEN K, GEN f, long vx)
 {
 	GEN Kdata;
 	switch(CrvK_GetType(K,&Kdata))
@@ -288,8 +315,7 @@ Kfactor(GEN K, GEN f)
 		case FIELD_Fq:
 			return factormod0(f,Kdata,0);
 		default:
-			pari_err_IMPL("General ground fields");
-			return NULL;
+			return factor_other(f,vx);
 	}
 }
 
@@ -340,12 +366,12 @@ AlgFactor_nf_aux(GEN K, GEN A, long a, GEN F, long x, GEN* pk, GEN* pU)
 		*pU = U;
 	}
 	delete_var();
-	fa = gel(nffactor(K,Rk),1);
-	return fa;
+	fa = K ? nffactor(K,Rk) : factor_other(Rk,x);
+	return gel(fa,1);
 }
 
 GEN
-AlgFactor_nf(GEN K, GEN A, GEN F)
+AlgFactor_nf(GEN K, GEN A, GEN F, long vx)
 {
 	pari_sp av = avma;
 	GEN fa,k,s,f;
@@ -354,7 +380,7 @@ AlgFactor_nf(GEN K, GEN A, GEN F)
 	if(A)
 	{
 		a = gvar(A);
-		fa = AlgFactor_nf_aux(K,A,a,F,gvar(F),&k,NULL);
+		fa = AlgFactor_nf_aux(K,A,a,F,vx,&k,NULL);
 		n = lg(fa);
 		s = gmul(k,gmodulo(pol_x(a),A));
 		for(i=1;i<n;i++)
@@ -368,7 +394,16 @@ AlgFactor_nf(GEN K, GEN A, GEN F)
 		return gerepilecopy(av,fa);
 	}
 	else
-		return gerepilecopy(av,gel(nffactor(K,F),1));
+	{
+		fa = K ? nffactor(K,F) : factor_other(F,vx);
+		return gerepilecopy(av,gel(fa,1));
+	}
+}
+
+GEN
+AlgFactor_other(GEN A, GEN F, long vx)
+{
+	return AlgFactor_nf(NULL,A,F,vx);
 }
 
 static GEN
@@ -479,22 +514,23 @@ AlgFactor_Fq(GEN Fqelt, GEN B, GEN F)
 }
 
 GEN
-AlgFactor(GEN K, GEN A, GEN F)
+AlgFactor(GEN K, GEN A, GEN F, long vx)
 {
 	GEN Kdata;
+	if(gvar(F)!=vx)
+		return cgetg(1,t_COL); /* Constant poly */
 	switch(CrvK_GetType(K,&Kdata))
 	{
 		case FIELD_Q:
       return AlgFactor_Q(A,F);
 		case FIELD_NF:
-      return AlgFactor_nf(Kdata,A,F);
+      return AlgFactor_nf(Kdata,A,F,vx);
 		case FIELD_Fp:
       return AlgFactor_Fp(Kdata,A,F);
 		case FIELD_Fq:
       return AlgFactor_Fq(Kdata,A,F);
 		default:
-			pari_err_IMPL("General ground fields");
-			return NULL;
+			return AlgFactor_other(A,F,vx);
   }
 }
 
@@ -582,17 +618,18 @@ AlgExtend_Q(GEN A, long a, GEN f)
 }
 
 GEN
-AlgExtend_nf(GEN K, GEN A, long a, GEN F)
+AlgExtend_nf(GEN K, GEN A, long a, GEN F, long vx)
 {
 	pari_sp av = avma;
 	ulong n,i,d,dK,dA;
 	long x;
 	GEN fa,Fi,res,k,s,U,a1;
 	x = varn(F);
-	dK = nf_get_degree(checknf(K));
+	dK = K ? nf_get_degree(checknf(K)) : 0;
 	if(A==NULL || gequal0(A))
 	{
-		fa = gel(nffactor(K,F),1);
+		fa = K ? nffactor(K,F) : factor_other(F,vx);
+		fa = gel(fa,1);
 		n = lg(fa);
 		res = cgetg(n,t_VEC);
 		for(i=1;i<n;i++)
@@ -609,7 +646,7 @@ AlgExtend_nf(GEN K, GEN A, long a, GEN F)
 			else
 			{
 				setvarn(Fi,a);
-				if(d*dK <= PLNCRV_MAXREDBEST)
+				if(K && d*dK <= PLNCRV_MAXREDBEST)
 				{
 					Fi = rnfpolredbest(K,Fi,1);
 					gmael(res,i,1) = gel(Fi,1);
@@ -617,7 +654,7 @@ AlgExtend_nf(GEN K, GEN A, long a, GEN F)
 				}
 				else
 				{
-					if(DEBUGLEVEL) printf("Skipping rnfpolredbest: total degree %lu\n",d*dK);
+					if(K && DEBUGLEVEL) printf("Skipping rnfpolredbest: total degree %lu\n",d*dK);
 					gmael(res,i,1) = Fi;
 					gmael(res,i,2) = gmodulo(pol_x(a),Fi);
 				}
@@ -627,7 +664,7 @@ AlgExtend_nf(GEN K, GEN A, long a, GEN F)
 	else
 	{
 		dA = poldegree(A,a);
-		fa = AlgFactor_nf_aux(K,A,a,F,x,&k,&U);
+		fa = AlgFactor_nf_aux(K,A,a,F,vx,&k,&U);
 		s = NULL;
 		if(!gequal0(k)) s = gmul(k,pol_x(a));
 		n = lg(fa);
@@ -648,7 +685,7 @@ AlgExtend_nf(GEN K, GEN A, long a, GEN F)
 			else
 			{
 				setvarn(Fi,a);
-				if(d*dK<=PLNCRV_MAXREDBEST)
+				if(K && d*dK<=PLNCRV_MAXREDBEST)
 				{
 					a1 = RgX_rem(U,Fi); /* a1(a) */
 					Fi = rnfpolredbest(K,Fi,1);
@@ -658,7 +695,7 @@ AlgExtend_nf(GEN K, GEN A, long a, GEN F)
 				}
 				else
 				{
-					if(DEBUGLEVEL) printf("Skipping rnfpolredbest: total degree %lu\n",d*dK);
+					if(K && DEBUGLEVEL) printf("Skipping rnfpolredbest: total degree %lu\n",d*dK);
 					gmael(res,i,1) = Fi;
 					gmael(res,i,3) = a1 = gmodulo(U,Fi);
 					gmael(res,i,2) = gsub(pol_x(a),gmul(k,a1));
@@ -668,6 +705,12 @@ AlgExtend_nf(GEN K, GEN A, long a, GEN F)
 		delete_var();
 	}
 	return gerepilecopy(av,res);
+}
+
+GEN
+AlgExtend_other(GEN A, long a, GEN F, long vx)
+{
+	return AlgExtend_nf(NULL,A,a,F,vx);
 }
 
 GEN
@@ -844,22 +887,23 @@ AlgExtend_Fq(GEN Fqelt, GEN B, long b, GEN F)
 	return gerepileupto(av,res);
 }
 
-GEN AlgExtend(GEN K, GEN A, long a, GEN f)
+GEN AlgExtend(GEN K, GEN A, long a, GEN f, long vx)
 {
 	GEN Kdata;
+	if(gvar(f)!=vx)
+		return cgetg(1,t_VEC);
   switch(CrvK_GetType(K,&Kdata))
 	{
 		case FIELD_Q:
 			return AlgExtend_Q(A,a,f);
 		case FIELD_NF:
-			return AlgExtend_nf(Kdata,A,a,f);
+			return AlgExtend_nf(Kdata,A,a,f,vx);
 		case FIELD_Fp:
 			return AlgExtend_Fp(Kdata,A,a,f);
 		case FIELD_Fq:
 			return AlgExtend_Fq(Kdata,A,a,f);
 		default:
-			pari_err_IMPL("General ground fields");
-			return NULL;
+			return AlgExtend_other(A,a,f,vx);
 	}
 }
 
@@ -907,7 +951,8 @@ PtIsOnCrv(GEN f, GEN P)
 		if(gequal0(gel(P,3)))
 		{
 			v = variables_vecsmall(f); x = v[1]; y = v[2];
-			d = RgX_totaldegree(f);
+			setlg(v,3);
+			d = RgX_totaldegree_vars(f,v);
 			px = gpowers(gel(P,1),d);
 			py = gpowers(gel(P,2),d);
 			s = gmul(polcoef(polcoef(f,d,x),0,y),gel(px,d+1));
@@ -935,11 +980,12 @@ PtIsSing(GEN f, GEN P)
 	GEN v,u,s,Q;
 	long d,i,x,y;
   v = variables_vecsmall(f); x = v[1]; y = v[2];
+	setlg(v,3);
 	if(lg(P)==4)
 	{
 		if(gequal0(gel(P,3)))
     {
-      d = RgX_totaldegree(f);
+      d = RgX_totaldegree_vars(f,v);
 			if(gequal0(gel(P,2)))
 			{ /* [1:0:0] */
 				s = polcoef(polcoef(f,d-1,x),0,y);
@@ -1030,7 +1076,7 @@ Branches0(GEN f, long t, GEN K, GEN A, long a, int flag)
 			else
 				pari_printf("Branches0: factoring %Ps\n",g);
 		}
-		extg = AlgExtend(K,A,a,g);
+		extg = AlgExtend(K,A,a,g,x);
 		ng = lg(extg);
 		for(ig=1;ig<ng;ig++)
 		{
@@ -1099,9 +1145,9 @@ BranchSimplify(GEN B, GEN K, long t)
 { /* Shallow, not mem-clean */
 	GEN c;
 	long e;
-	if(CrvK_charact_positive(K))
-		return; /* Positive charact */
-	if(CrvK_is_Q(K) || gequal0(gel(B,3)))
+	int tK;
+	tK = CrvK_GetType(K,NULL);
+	if(tK==FIELD_Q || (tK==FIELD_NF && gequal0(gel(B,3))))
 	{ /* Coefs in Q or Q(a)/A */
 		c = gmael(B,1,1); /* c*t^n */
 		e = poldegree(c,t);
@@ -1805,18 +1851,22 @@ Crv_RegularDifferentials(GEN f, GEN fy, GEN SB, long x, long y, long t, long a)
 /* CrvInit */
 
 static GEN
-CrvInit_K(GEN f, GEN* pK, long* px, long* py)
+CrvInit_K(GEN f, GEN* pK, long* px, long* py, GEN* pVars_other)
 {
-	GEN vf,fi,c,K,p,Kdata,Kpol,pc;
+	GEN vf,fi,c,cmod,K,p,Kdata,Kpol,pc,reason_other;
 	long x,y;
-	long m,n,i,j;
+	long m,n,i,j,nvf;
 	if(typ(f)!=t_POL)
 		pari_err_TYPE("curve equation",f);
 	vf = variables_vecsmall(f);
-  if(lg(vf)<3)
+	nvf = lg(vf);
+  if(nvf<3)
     pari_err(e_MISC,"Too few variables");
   *px = x = vf[1]; *py = y = vf[2];
-	p = Kdata = Kpol = NULL;
+	*pVars_other = cgetg(nvf-2,t_VECSMALL);
+	for(i=3;i<nvf;i++)
+		(*pVars_other)[i-2] = vf[i];
+	p = Kdata = Kpol = reason_other = NULL;
 	K = *pK;
 	if(K)
 	{
@@ -1871,17 +1921,34 @@ CrvInit_K(GEN f, GEN* pK, long* px, long* py)
 			case t_POLMOD:
 				if(p && !gequal0(p))
 					pari_err(e_MISC,"Inconsistent coefficients a");
-				if(Kpol && !gequal(Kpol,gel(c,1)))
+				cmod = gel(c,1);
+				if(Kpol && !gequal(Kpol,cmod))
 					pari_err(e_MISC,"Inconsistent coefficients b");
-				if(Kpol==NULL)
+				if(lg(variables_vecsmall(gel(c,2)))>2)
+        {
+          Kdata = gen_m1; // Other
+          reason_other = NULL; // Sure other -> no justification
+          break;
+        }
+				if(Kpol==NULL || (reason_other && gvar(reason_other) == gvar(cmod)))
 				{
-					Kpol = gel(c,1);
-					Kdata = nfinit(Kpol,DEFAULTPREC);
+					Kpol = cmod;
+					Kdata = nfinit(cmod,DEFAULTPREC);
+					reason_other = NULL;
 				}
 				break;
 			case t_POL:
-				if(Kpol && varn(Kpol)!=varn(c))
-					pari_err(e_MISC,"Inconsistent coefficients c");
+				if(lg(variables_vecsmall(c))>2)
+				{
+					Kdata = gen_m1; // Other
+					reason_other = NULL; // Sure other -> no justification
+					break;
+				}
+				if(!Kpol || gvar(Kpol)!=gvar(c))
+				{
+					Kdata = gen_m1; // Other
+					reason_other = c;
+				}
 				break;
 			case t_INTMOD:
 				pc = gel(c,1);
@@ -1927,16 +1994,19 @@ GEN
 CrvInit(GEN f, long t, long a, GEN K)
 { /* TODO: have defaults for t and a? */
   pari_sp av = avma;
-  long x,y,vK;
-  GEN fy,D,B,BD,faD,lf,falf,faDi,vC,C,BS,BSB,ij,WC;
+  long x,y;
+  GEN fy,D,B,BD,faD,lf,falf,faDi,vC,C,BS,BSB,ij,WC,vars_other;
   ulong nD,nS,n,i,j;
 	if(DEBUGLEVEL>2) printf("CrvInit: Checks\n");
-	f = CrvInit_K(f,&K,&x,&y);
-	if(DEBUGLEVEL>3) pari_printf("CrvInit: detected x=%Ps,y=%Ps, K=%Ps, new f=%Ps\n",pol_x(x),pol_x(y),K,f);
+	f = CrvInit_K(f,&K,&x,&y,&vars_other);
+	if(DEBUGLEVEL>2) pari_printf("CrvInit: detected x=%Ps,y=%Ps, K=%Ps, new f=%Ps\n",pol_x(x),pol_x(y),K,f);
 	if(varncmp(y,t)>=0) pari_err_PRIORITY("crvinit",pol_x(t),"<=",y);
 	if(varncmp(t,a)>=0) pari_err_PRIORITY("crvinit",pol_x(a),"<=",t);
-	vK = CrvK_ext_var(K);
-	if(vK!=-1 && varncmp(a,vK)>=0) pari_err_PRIORITY("crvinit",pol_x(vK),"<=",a);
+	n = lg(vars_other);
+	for(i=1;i<n;i++)
+	{
+		if(varncmp(a,vars_other[i])>=0) pari_err_PRIORITY("crvinit",pol_x(vars_other[i]),"<=",a);
+	}
 	C = cgetg(8,t_VEC);
 	gel(C,1) = f;
   gel(C,2) = K;
@@ -1950,12 +2020,12 @@ CrvInit(GEN f, long t, long a, GEN K)
   D = RgX_gcd(D,RgX_deriv(D));
 	if(gequal0(D))
 		return gc_const(av,gen_0);
-  faD = Kfactor(K,D); /* Factor disc_y f(x,y) */
+	faD = Kfactor(K,D,x); /* Factor disc_y f(x,y) */
 	/* Take lc_y(f) into account */
 	lf = polcoef(f,poldegree(f,y),y);
 	if(poldegree(lf,x)>0)
 	{
-		falf = Kfactor(K,lf);
+		falf = Kfactor(K,lf,x);
 		faD = famat_reduce(famat_mul(faD,falf));
 	}
   nD = lg(gel(faD,1)); /* # factors */
@@ -2289,7 +2359,7 @@ long PtDeg(GEN C, GEN P)
       //My = charpoly(y,v); TODO bug?
 			My = deg1pol(gen_1,gneg(gel(y,2)),v);
 			My = polresultant0(My,gel(y,1),a,0);
-      fa = AlgFactor(K,Mx,My); /* Find minpoly of y over K(x) */
+      fa = AlgFactor(K,Mx,My,v); /* Find minpoly of y over K(x) */
       nfa = lg(fa);
       for(i=1;i<nfa;i++)
       {
@@ -2466,8 +2536,10 @@ Crv_x010(GEN f)
 	pari_sp av = avma;
 	long d,x,y;
 	GEN v,a0,a1;
-	d = RgX_totaldegree(f);
 	v = variables_vecsmall(f);
+	x = v[1]; y = v[2];
+	setlg(v,3); /* First two vars */
+	d = RgX_totaldegree_vars(f,v);
 	x = v[1]; y = v[2];
 	a1 = polcoef(polcoef(f,1,x),d-1,y);
 	if(gequal0(a1))
@@ -2582,7 +2654,7 @@ PtEq(GEN C, GEN P, GEN Q)
 			//My = charpoly(yP,v); TODO bug?
       MyP = deg1pol(gen_1,gneg(gel(yP,2)),v);
       MyP = polresultant0(MyP,gel(yP,1),a,0);
-			fa = AlgFactor(K,MxP,MyP); /* Find mipoly of yP over K(a) */
+			fa = AlgFactor(K,MxP,MyP,v); /* Find mipoly of yP over K(a) */
 			nfa = lg(fa);
 			for(i=1;i<nfa;i++)
 			{
@@ -3213,14 +3285,14 @@ FnDeg(GEN C, GEN f, long normalise)
 	if(typ(f)==t_RFRAC)
   {
       denf = gel(f,2); numf = gel(f,1);
-			fa = gel(Kfactor(K,denf),1); nfa = lg(fa);
+			fa = gel(Kfactor(K,denf,x),1); nfa = lg(fa);
   }
   else
   {
     denf = NULL; numf = f; nfa = 1;
-		if(poldegree(f,x)==0 && poldegree(f,y)==0)
-			return gc_long(av,0);
-  }
+	}
+	if(poldegree(f,x)==0 && poldegree(f,y)==0)
+		return gc_long(av,0);
 	for(i=0;i<nfa;i++)
   {
     U = i ? gel(fa,i) : gen_0;
@@ -3256,7 +3328,7 @@ FnDiv_along(GEN C, GEN numf, GEN denf, GEN R, ulong dy, GEN eqnC, GEN K, long x,
 	long v;
 	if(R)
 	{
-		fa = gel(Kfactor(K,denf),1); nfa = lg(fa);
+		fa = gel(Kfactor(K,denf,x),1); nfa = lg(fa);
 	}
 	else
 	{
@@ -3395,9 +3467,9 @@ FnDiv(GEN C, GEN f, long print)
 	if(DEBUGLEVEL>2) printf("FnDiv: Evaluating resultant\n");
 	R = polresultant0(eqnC,numf,y,0); /* Interesting values of x (also oo) */
 	if(DEBUGLEVEL>2) printf("FnDiv: Factoring resultant\n");
-	fa = Kfactor(K,R);
+	fa = Kfactor(K,R,x);
 	if(denf)
-		fa = famat_reduce(famat_mul(fa,Kfactor(K,denf)));
+		fa = famat_reduce(famat_mul(fa,Kfactor(K,denf,x)));
 	fa = gel(fa,1);
 	nfa = lg(fa);
 	if(typ(f)==t_RFRAC)
@@ -3453,16 +3525,16 @@ dxDiv(GEN C, long print)
 	pari_sp av = avma;
 	GEN f,K,D,fa,B,P;
 	ulong dy,nfa,nB,n,i,j;
-	long y,e;
+	long x,y,e;
 	f = CrvGetEqn(C);
-	y = CrvGetVary(C);
+	CrvGetVarsxy(C,&x,&y);
 	dy = poldegree(f,y);
 	K = CrvGetK(C);
   if(CrvK_GetType(K,NULL)==FIELD_Q)
     D = ZXY_disc(f,2);
   else
     D = poldisc0(f,y);
-	fa = gel(Kfactor(K,D),1);
+	fa = gel(Kfactor(K,D,x),1);
 	nfa = lg(fa);
 	D = cgetg(3,t_MAT);
 	for(j=1;j<=2;j++)
@@ -4279,7 +4351,7 @@ Conic_FindRatPt(GEN C, GEN K, long vx)
 			d = gmul(d,den2);
 			n = gmul(n,den2);
 			T = mkpoln(3,gen_1,gen_0,d);
-			fa = AlgFactor(K,NULL,T); /* Check square */
+			fa = AlgFactor(K,NULL,T,0); /* Check square */
 			if(lg(fa)==3)
 			{ /* -d is a square in K */
 				fa = gel(fa,1);

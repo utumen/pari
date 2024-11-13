@@ -6945,6 +6945,7 @@ GEN RgXY_NewtonPolygon(GEN f);
 GEN RgXYn_eval(GEN f, GEN a, long x, long y, ulong n);
 GEN RgXYn_root0(GEN f, long x, long y, ulong n);
 long RgX_totaldegree(GEN F);
+long RgX_totaldegree_vars(GEN F, GEN vars);
 GEN RgX_homogenise(GEN f, GEN z, long D);
 GEN RgXY_RgX_div(GEN N, GEN D, ulong dy);
 GEN ZX_inivals_interpol(GEN Y, long var);
