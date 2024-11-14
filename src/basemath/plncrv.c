@@ -277,7 +277,7 @@ RootRed(GEN F, GEN K)
 
 /* Factorisation */
 
-/* TODO static */GEN
+static GEN
 factor_other(GEN f, long x)
 { /* Drop factors whose variable is not x (constants => units) */
   pari_sp av = avma;
@@ -1851,21 +1851,18 @@ Crv_RegularDifferentials(GEN f, GEN fy, GEN SB, long x, long y, long t, long a)
 /* CrvInit */
 
 static GEN
-CrvInit_K(GEN f, GEN* pK, long* px, long* py, GEN* pVars_other)
+CrvInit_K(GEN f, GEN* pK, long* px, long* py, GEN* pVars)
 {
 	GEN vf,fi,c,cmod,K,p,Kdata,Kpol,pc,reason_other;
 	long x,y;
 	long m,n,i,j,nvf;
 	if(typ(f)!=t_POL)
 		pari_err_TYPE("curve equation",f);
-	vf = variables_vecsmall(f);
+	*pVars = vf = variables_vecsmall(f);
 	nvf = lg(vf);
   if(nvf<3)
     pari_err(e_MISC,"Too few variables");
   *px = x = vf[1]; *py = y = vf[2];
-	*pVars_other = cgetg(nvf-2,t_VECSMALL);
-	for(i=3;i<nvf;i++)
-		(*pVars_other)[i-2] = vf[i];
 	p = Kdata = Kpol = reason_other = NULL;
 	K = *pK;
 	if(K)
@@ -1990,24 +1987,57 @@ CrvInit_K(GEN f, GEN* pK, long* px, long* py, GEN* pVars_other)
 	return f;
 }
 
+static GEN
+Crv_oo_reg(GEN f, GEN K, ulong d, long x, long y, long a)
+{
+	pari_sp av = avma;
+	GEN res,f0,fa,P;
+	ulong i,nfa,m;
+	res = cgetg(d+1,t_VEC);
+	f0 = cgetg(d+2,t_VEC);
+	for(i=0;i<=d;i++)
+		gel(f0,i+1) = polcoef(polcoef(f,i,x),d-i,y);
+	f0 = gtopoly(f0,y);
+	fa = poldegree(f0,y) ? AlgExtend(K,NULL,a,f0,y) : cgetg(1,t_VEC);
+	nfa = lg(fa);
+	for(i=m=1;i<nfa;i++)
+	{
+		P = mkvec3(gen_1,gmael(fa,i,2),gen_0);
+		if(!PtIsSing(f,P))
+      gel(res,m++) = P;
+	}
+	if(gequal0(polcoef(polcoef(f,0,x),d,y)))
+	{
+		P = mkvec3(gen_0,gen_1,gen_0);
+		if(!PtIsSing(f,P))
+			gel(res,m++) = P;
+	}
+	setlg(res,m);
+	return gerepilecopy(av,res);
+}
+
+/* Format Crv: [f,K,[x,y,t,a],Branches,indices_sing_branches,OC,W1,deg,reg_oo] */
+
+/* TODO check geom integral */
+
 GEN
 CrvInit(GEN f, long t, long a, GEN K)
 { /* TODO: have defaults for t and a? */
   pari_sp av = avma;
   long x,y;
-  GEN fy,D,B,BD,faD,lf,falf,faDi,vC,C,BS,BSB,ij,WC,vars_other;
-  ulong nD,nS,n,i,j;
+  GEN vars,fy,D,B,BD,faD,lf,falf,faDi,vC,C,BS,BSB,ij,WC;
+  ulong nD,nS,n,i,j,d;
 	if(DEBUGLEVEL>2) printf("CrvInit: Checks\n");
-	f = CrvInit_K(f,&K,&x,&y,&vars_other);
+	f = CrvInit_K(f,&K,&x,&y,&vars);
 	if(DEBUGLEVEL>2) pari_printf("CrvInit: detected x=%Ps,y=%Ps, K=%Ps, new f=%Ps\n",pol_x(x),pol_x(y),K,f);
 	if(varncmp(y,t)>=0) pari_err_PRIORITY("crvinit",pol_x(t),"<=",y);
 	if(varncmp(t,a)>=0) pari_err_PRIORITY("crvinit",pol_x(a),"<=",t);
-	n = lg(vars_other);
-	for(i=1;i<n;i++)
+	n = lg(vars);
+	for(i=3;i<n;i++)
 	{
-		if(varncmp(a,vars_other[i])>=0) pari_err_PRIORITY("crvinit",pol_x(vars_other[i]),"<=",a);
+		if(varncmp(a,vars[i])>=0) pari_err_PRIORITY("crvinit",pol_x(vars[i]),"<=",a);
 	}
-	C = cgetg(8,t_VEC);
+	C = cgetg(10,t_VEC);
 	gel(C,1) = f;
   gel(C,2) = K;
   gel(C,3) = vC = cgetg(5,t_VECSMALL);
@@ -2075,6 +2105,12 @@ CrvInit(GEN f, long t, long a, GEN K)
   fy = deriv(f,y);
   WC = Crv_RegularDifferentials(f,fy,BSB,x,y,t,a);
   gel(C,7) = mkvec2(WC,fy);
+	if(DEBUGLEVEL>2) printf("CrvInit: Regular points at oo\n");
+	setlg(vars,3);
+	d = RgX_totaldegree_vars(f,vars);
+	gel(C,8) = utoi(d);
+	if(DEBUGLEVEL>3) printf("CrvInit: Degree %lu\n",d);
+	gel(C,9) = Crv_oo_reg(f,K,d,x,y,a);
   return gerepilecopy(av,C);
 }
 
@@ -2251,6 +2287,18 @@ CrvGetg(GEN C)
   return lg(gmael(C,7,1))-1;
 }
 
+ulong
+CrvGetdeg(GEN C)
+{
+	return itou(gel(C,8));
+}
+
+static GEN
+CrvGetRegOO(GEN C)
+{
+	return gel(C,9);
+}
+
 static GEN
 CrvGetBranchesAbove(GEN C, GEN U)
 { /* Shallow, and not memory-clean */
@@ -2398,14 +2446,14 @@ PointPrint(GEN P, long a)
     if(IsAlgExt(gel(P,i),a))
     {
       A = gmael(P,i,1);
-      P = liftall(P);
       break;
     }
   }
+  P = liftall(P);
   if(A && degpol(A)>1)
-    pari_printf("%Ps, where %Ps = 0\n",P,liftall(A));
+    pari_printf("%Ps, where %Ps = 0",P,liftall(A));
   else
-    pari_printf("%Ps\n",P);
+    pari_printf("%Ps",P);
   set_avma(av);
 }
 
@@ -2473,46 +2521,86 @@ DivPrint(GEN C, GEN D, long e)
 			continue;
 		}
     PointPrint(P,a);
+		printf("/n");
   }
 	set_avma(av);
+}
+
+GEN
+Crv_x010(GEN f)
+{ /* Assumes P=[0:1:0] is on f=0 and smooth, returns x(P) */
+  pari_sp av = avma;
+  long d,x,y;
+  GEN v,a0,a1;
+  v = variables_vecsmall(f);
+  x = v[1]; y = v[2];
+  setlg(v,3); /* First two vars */
+  d = RgX_totaldegree_vars(f,v);
+  x = v[1]; y = v[2];
+  a1 = polcoef(polcoef(f,1,x),d-1,y);
+  if(gequal0(a1))
+  {
+    set_avma(av);
+    return mkoo();
+  }
+  a0 = polcoef(polcoef(f,0,x),d-1,y);
+  return gerepileupto(av,gdiv(gneg(a0),a1));
 }
 
 void
 CrvPrint(GEN C, long e)
 {
   pari_sp av = avma;
-  GEN f,K,p,Kdata,S,B,ij,nf,x,y;
-  ulong nS,g,i;
+  GEN f,K,p,Kdata,S,B,ij,nf,x,y,regoo,P;
+  ulong nS,nregoo,g,d,i;
   long vx,vy,a;
   f = liftall(CrvGetEqn(C));
   K = CrvGetK(C);
   CrvGetVarsxya(C,&vx,&vy,&a);
 	x = pol_x(vx); y = pol_x(vy);
+	d = CrvGetdeg(C);
   g = CrvGetg(C);
   S = CrvGetSingBranches(C);
   B = CrvGetKnownBranches(C);
+	regoo = CrvGetRegOO(C);
   nS = lg(S);
+	nregoo = lg(regoo);
+	pari_printf("Plane curve of degree %lu defined by %Ps = 0",d,f);
 	switch(CrvK_GetType(K,&Kdata))
 	{
 		case FIELD_Q:
-      pari_printf("Plane curve of equation %Ps = 0 over Q\n",f);
+      printf(" over Q");
 			break;
     case FIELD_NF:
 			Kdata = get_nfpol(Kdata,&nf);
-      pari_printf("Plane curve of equation %Ps = 0 over Q(%Ps), where %Ps = 0\n",f,pol_x(varn(Kdata)),Kdata);
+      pari_printf(" over Q(%Ps), where %Ps = 0",pol_x(varn(Kdata)),Kdata);
 			break;
 		case FIELD_Fp:
-      pari_printf("Plane curve of equation %Ps = 0 over F%Ps\n",f,Kdata);
+      pari_printf(" over F%Ps",Kdata);
 			break;
 		case FIELD_Fq:
 			p = FF_p(Kdata);
       Kdata = FF_mod(Kdata);
-      pari_printf("Plane curve of equation %Ps = 0 over F%Ps(%Ps), where %Ps = 0\n",f,p,pol_x(varn(Kdata)),Kdata);
+      pari_printf(" over F%Ps(%Ps), where %Ps = 0",p,pol_x(varn(Kdata)),Kdata);
 			break;
 		default:
-      pari_printf("Plane curve of equation %Ps = 0\n",f);
   }
-  printf("Genus %lu\n",g);
+  printf("\n\nGenus %lu\n\n",g);
+	if(nregoo>1)
+	{
+		printf("Regular points at infinity:\n");
+		for(i=1;i<nregoo;i++)
+		{
+			P = gel(regoo,i);
+			PointPrint(P,a);
+			if(gequal0(gel(P,1))) /* (0:1:0) */
+				pari_printf(" (above x = %Ps)",Crv_x010(f));
+			printf("\n");
+		}
+	}
+	else
+		printf("No regular points at infinity\n");
+	printf("\n");
   if(nS>1)
   {
     printf("Singular branches:\n");
@@ -2529,27 +2617,6 @@ CrvPrint(GEN C, long e)
 }
 
 /* Equality of pts and branches (under various forms) */
-
-GEN
-Crv_x010(GEN f)
-{ /* Assumes P=[0:1:0] is on f=0 and smooth, returns x(P) */
-	pari_sp av = avma;
-	long d,x,y;
-	GEN v,a0,a1;
-	v = variables_vecsmall(f);
-	x = v[1]; y = v[2];
-	setlg(v,3); /* First two vars */
-	d = RgX_totaldegree_vars(f,v);
-	x = v[1]; y = v[2];
-	a1 = polcoef(polcoef(f,1,x),d-1,y);
-	if(gequal0(a1))
-	{
-		set_avma(av);
-		return mkoo();
-	}
-	a0 = polcoef(polcoef(f,0,x),d-1,y);
-	return gerepileupto(av,gdiv(gneg(a0),a1));
-}
 
 GEN
 PtUx(GEN f, GEN P, long x, long a)
