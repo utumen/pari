@@ -20,6 +20,8 @@ BA  10- paridecl.h could conflict with complex.h [#2583]                  [F10]
 AP  13- alginit(nf,[a,b]) was only allowing a,b integral over the power basis
         instead of arbitrary algebraic integers.                          [F13]
 HC  14- zeta not continous around 1/2+3000*I [#2585]                      [F14]
+    15- missing type checks for change of variables in ellchangecurve,    [F15]
+        ellchangepoint, ellchangepointinv
 
   Added
 BA   1- [loongarch64] add loongarch64 assembly kernel
