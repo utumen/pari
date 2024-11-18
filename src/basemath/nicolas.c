@@ -144,7 +144,7 @@ RgXYn_eval(GEN f, GEN a, long x, long y, ulong n)
   long d,i;
   GEN res,c;
   d = poldegree(f,x);
-  if(d==0) return pol_0(y);
+  if(d<0) return pol_0(y);
   res = polcoef(f,d,x);
   if(typ(res)!=t_POL || gvar(res)!=y) res = scalarpol(res,y);
   for(i=d-1;i>=0;i--)
