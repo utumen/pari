@@ -2075,6 +2075,7 @@ CrvInit(GEN f, long t, long a, GEN K)
 		if(gequal0(B)) return gc_const(av,gen_0);
     n += lg(B)-1;
   }
+	if(DEBUGLEVEL>3) printf("CrvInit: Branches above oo\n");
   gel(BD,nD) = cgetg(3,t_VEC); /* Final entry in BD: [0,Branches above x=oo] */
 	gmael(BD,nD,1) = gen_0;
 	gmael(BD,nD,2) = B = BranchesAbove(f,NULL,K,t,a); /* Branches above x=oo */
@@ -2521,7 +2522,7 @@ DivPrint(GEN C, GEN D, long e)
 			continue;
 		}
     PointPrint(P,a);
-		printf("/n");
+		printf("\n");
   }
 	set_avma(av);
 }
