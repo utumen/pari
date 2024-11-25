@@ -2207,13 +2207,12 @@ CrvGetVarsxa(GEN C, long* x, long* a)
   *x = v[1]; *a = v[4];
 }
 
-/* unused
 static void
 CrvGetVarsya(GEN C, long* y, long* a)
 {
   GEN v = gel(C,3);
   *y = v[2]; *a = v[4];
-}*/
+}
 
 static void
 CrvGetVarsta(GEN C, long* t, long* a)
@@ -2226,6 +2225,33 @@ GEN
 CrvGetKnownBranches(GEN C)
 {
   return gel(C,4);
+}
+
+static GEN
+CrvGetKnownBranches_vec(GEN C, GEN* pU)
+{
+	GEN B,VB,Ui,Bi;
+	ulong nB,i,m,nBi,j;
+	if(pU)
+		*pU = NULL;
+	B = CrvGetKnownBranches(C);
+	nB = lg(B);
+	for(i=m=1;i<nB;i++)
+		m += lg(gmael(B,i,2))-1;
+	VB = cgetg(m,t_VEC);
+	for(i=m=1;i<nB;i++)
+  {
+    if(i<nB-1 && pU)
+    {
+      Ui = gmael(B,i,1);
+      *pU = *pU ? gmul(*pU,Ui) : Ui;
+    }
+    Bi = gmael(B,i,2);
+    nBi = lg(Bi);
+    for(j=1;j<nBi;j++)
+      gel(VB,m++) = gel(Bi,j);
+  }
+	return VB;
 }
 
 GEN
@@ -3847,6 +3873,54 @@ CrvPtCount_Fq_worker(GEN f, GEN BadU, GEN T, ulong p, ulong q, GEN u1, GEN s, ul
   return gc_ulong(av,n);
 }
 
+GEN
+CrvPlaces_Fq_worker(GEN f, GEN BadU, GEN T, ulong p, ulong q, GEN u1, GEN s, ulong r, ulong l)
+{
+  pari_sp av = avma;
+  GEN u,fu,done,Y,P;
+  ulong m,i,i1,j;
+  u = u1;
+  done = cgetg(r+1,t_VEC);
+  for(i=1;i<=r;i++)
+		gel(done,i) = NULL;
+  if(gequal0(BadU))
+    BadU = NULL;
+  for(i=1;i<=r;i++)
+  {
+    u = Flxq_mul(u,s,T,p);
+    if(gel(done,i))
+      continue;
+    if(BadU && lgpol(FlxqX_eval(BadU,u,T,p))==0)
+		{
+			gel(done,i) = gen_0;
+      continue;
+		}
+    fu = gcopy(f);
+    for(j=2;j<lg(f);j++)
+      gel(fu,j) = FlxqX_eval(gel(fu,j),u,T,p);
+    Y = FlxqX_roots(fu,T,p);
+		 m = lg(Y);
+    for(i1=i;;)
+    {
+      gel(done,i1) = cgetg(m,t_VEC);
+      for(j=1;j<m;j++)
+      {
+        gmael(done,i1,j) = P = cgetg(3,t_VEC);
+        gel(P,1) = u;
+        gel(P,2) = gel(Y,j);
+      }
+      i1 = (i1*p+l)%r;
+      if(i1==0) i1=r;
+      if(gel(done,i1))
+        break;
+      u = Flxq_powu(u,q,T,p); // TODO Frobenius?
+      for(j=1;j<m;j++)
+        gel(Y,j) = Flxq_powu(u,q,T,p);
+    }
+  }
+  return gerepilecopy(av,done);
+}
+
 static GEN
 CrvPtCount_Fq(GEN f, GEN f0, GEN K, ulong dmin, ulong dmax, GEN BadU, GEN DB)
 {
@@ -3945,16 +4019,19 @@ GEN
 CrvPtCount(GEN C, GEN deg) /* TODO return VEC instead of VECSMALL? */
 {
   pari_sp av = avma;
-  GEN f,Kdata,B,Bi,Ui,BadU,DB,f0;
+  GEN f,Kdata,B,BadU,DB,f0;
   long y;
-  ulong dy,nB,g,dmin,dmax,nBi,nDB,i,j;
+  ulong dy,nB,g,dmin,dmax,i;
   f = CrvGetEqn(C);
 	f0 = gel(f,2); /* f(x=0,y) */
 	y = CrvGetVary(C);
   dy = poldegree(f,y);
   f = RgXY_swap(f,dy,y);
-  B = CrvGetKnownBranches(C);
-  nB = lg(B);
+  B = CrvGetKnownBranches_vec(C,&BadU);
+	nB = lg(B);
+	DB = cgetg(nB,t_VECSMALL); /* degs of branches */
+  for(i=1;i<nB;i++)
+    DB[i] = BranchGetDeg(gel(B,i));
   g = CrvGetg(C);
   dmin = dmax = 1;
   if(deg)
@@ -3981,22 +4058,6 @@ CrvPtCount(GEN C, GEN deg) /* TODO return VEC instead of VECSMALL? */
   if(dmin>dmax)
     return cgetg(1,t_VEC);
 	/* TODO if dmax>g use Zeta */
-  BadU = NULL; /* x-locus of B */
-  DB = cgetg(nB*dy+1,t_VECSMALL); /* degs of branches */
-  nDB = 1;
-  for(i=1;i<nB;i++)
-  {
-    if(i<nB-1)
-		{
-			Ui = gmael(B,i,1);
-      BadU = BadU ? gmul(BadU,Ui) : Ui;
-		}
-    Bi = gmael(B,i,2);
-    nBi = lg(Bi);
-    for(j=1;j<nBi;j++)
-      DB[nDB++] = BranchGetDeg(gel(Bi,j));
-  }
-  setlg(DB,nDB);
 	switch(CrvK_GetType(CrvGetK(C),&Kdata))
 	{
 		case FIELD_Fp:
@@ -4012,17 +4073,255 @@ CrvPtCount(GEN C, GEN deg) /* TODO return VEC instead of VECSMALL? */
 GEN
 CrvZeta(GEN C, long frac)
 { /* If frac=1, Lp^rev/(1-t)(1-qt). If frac=0, just Lp. */
+  pari_sp av = avma;
+  GEN N,Z,q,D;
+  q = CrvGetq(C);
+  N = CrvPtCount(C,NULL);
+  Z = ZetaFromPointCount(N,itou(q));
+  if(frac)
+  {
+    D = gmul(deg1pol_shallow(gen_1,gen_m1,0),deg1pol_shallow(q,gen_m1,0));
+    Z = gdiv(polrecip(Z),D);
+  }
+  return gerepileupto(av,Z);
+}
+
+/* Generators of Pic(C) */
+
+GEN
+CrvGenPlaces_Fp_worker(GEN f, ulong dy, GEN BadU, GEN T, ulong p, GEN u1, GEN s, ulong r, ulong l, long va)
+{ /* q-1 = (p-1)*r
+     Fq* = Z/(q-1) ->> Z/(p-1), work in fibre u1*<s>, s=g^(p-1), u1 = g^l */
+  pari_sp av;
+  GEN res,P,TT,u,xdone,Y,ydone,Pts,xP,yP,yQ,fu,pdegu;
+  ulong i,i1,m,j,n,degu,nY;
+	res = cgetg(3,t_VEC);
+	av = avma;
+	TT = Flx_to_ZX(T);
+	setvarn(TT,va);
+  u = u1;
+  xdone = cgetg(r+1,t_VECSMALL);
+  ydone = cgetg(dy+1,t_VECSMALL);
+  Pts = cgetg(r*dy+1,t_VEC);
+  for(i=1;i<=r;i++)
+    xdone[i] = 0;
+  if(gequal0(BadU))
+    BadU = NULL;
+  m = 1; n = 0;
+  for(i=1;i<=r;i++)
+  {
+    u = Flxq_mul(u,s,T,p);
+    if(xdone[i])
+		{
+      continue;
+		}
+    if(BadU && lgpol(Flx_Flxq_eval(BadU,u,T,p))==0)
+      continue;
+    /* Mark Frob orbit of x as done
+     * -> get degu = [Fp(u):Fp]*/
+    for(i1=i,degu=0;xdone[i1]==0;degu++)
+    {
+      xdone[i1] = 1;
+      i1 = (i1*p+l)%r;
+      if(i1==0) i1=r;
+    }
+    /* Get pts at x=u */
+    fu = FlxY_Flxq_evalx(f,u,T,p);
+    Y = FlxqX_roots(fu,T,p);
+    nY = lg(Y);
+    if(nY==1)
+      continue; /* No pts with x=u */
+    pdegu = powuu(p,degu);
+    xP = Flx_to_ZX(u); setvarn(xP,va); xP = gmodulo(xP,TT);
+    for(j=1;j<nY;j++)
+      ydone[j] = 0;
+    for(j=1;j<nY;j++)
+    {
+      if(ydone[j])
+        continue;
+      yP = yQ = gel(Y,j);
+      /* Go through Frob orbit of P
+       * don't catch P twice if same x but conj y! */
+      for(;;)
+      { /* Do degu Frobenius steps so as to come back to initial x */
+        n+=degu;
+        yQ = Flxq_pow(yQ,pdegu,T,p);
+        if(gequal(yQ,yP))
+          break; /* Back to initial y as well */
+        for(i1=j+1;i1<nY;i1++) /* Same x but new y, mark this y */
+        {
+          if(gequal(yQ,gel(Y,i1)))
+          {
+            ydone[i1] = 1;
+            break;
+          }
+        }
+      }
+      /* Record pt
+       * TODO simplify pt (smaller field)? */
+      yP = Flx_to_ZX(yP); setvarn(yP,va);
+      gel(Pts,m++) = P = cgetg(3,t_VEC);
+			gel(P,1) = xP;
+			gel(P,2) = gmodulo(yP,TT);
+    }
+  }
+  setlg(Pts,m);
+	gel(res,1) = gerepilecopy(av,Pts);
+	gel(res,2) = utoi(n);
+	return res;
+  /* TODO avoid long copy */
+}
+
+static GEN
+CrvPicGenPlaces_Fp(GEN f, GEN f0, ulong dy, GEN p, GEN B, GEN BadU, ulong g, long va)
+{
+  pari_sp av = avma;
+  GEN Places,fi,P,Y,Bi,T,gp,s;
+  ulong up,pd,r,nf0,d,nmax,m,n,i,nB,di,j,l;
+  GEN worker,done,args;
+  long workid,pending;
+  struct pari_mt pt;
+
+  up = itou(p);
+	nB = lg(B);
+  if(BadU==NULL || !gequal0(gel(BadU,2))) /* BadU(x=0) != 0 */
+  { /* BadU(x=0) != 0 -> treat x=0 separately */
+		f0 = liftint(f0);
+    f0 = gel(FpX_factor(f0,p),1);
+    nf0 = lg(f0);
+  }
+  else
+  {
+    f0 = NULL;
+    nf0 = 1;
+  }
+
+  worker = strtofunction("_CrvGenPlaces_Fp_worker");
+  args = cgetg(11,t_VEC);
+  gel(args,1) = f = ZXX_to_FlxX(liftint(f),up,0);
+  gel(args,2) = utoi(dy);
+    if(BadU)
+    gel(args,3) = BadU = ZX_to_Flx(liftint(BadU),up);
+  else
+    gel(args,3) = gen_0;
+  gel(args,5) = p;
+  gel(args,10) = stoi(va);
+
+  for(d=1;;d++)
+  { /* Loop until Nd > (2g-2)p^(d/2) */
+		printf("d=%lu\n",d);
+    pd = upowuu(up,d);
+    nmax = pd+1+usqrt(4*g*g*pd);
+    Places = cgetg(nmax+1,t_VEC);
+    m = 1; n = 0;
+    /* Include branches */
+    for(i=1;i<nB;i++)
+    {
+      Bi = gel(B,i);
+      di = BranchDeg(Bi);
+      if(d%di==0)
+      {
+        gel(Places,m++) = Bi;
+        n += di;
+      }
+    }
+    /* Include x=0 */
+    for(i=1;i<nf0;i++)
+    {
+      fi = gel(f0,i);
+      di = degpol(fi);
+      if(d%di==0)
+      {
+        P = cgetg(3,t_VEC);
+        gel(P,1) = gen_0;
+        gel(P,2) = di==1?Fp_neg(gel(fi,2),p):gmodulo(pol_x(va),fi);
+        gel(Places,m++) = P;
+        n += di;
+      }
+    }
+    if(d==1)
+    {
+      for(i=1;i<up;i++)
+      {
+        if(BadU && Flx_eval(BadU,i,up)==0)
+          continue;
+        Y = Flx_roots(FlxY_evalx(f,i,up),up);
+        l = lg(Y);
+        for(j=1;j<l;j++)
+        {
+          P = cgetg(3,t_VEC);
+          gel(P,1) = utoi(i);
+          gel(P,2) = utoi(Y[j]);
+          gel(Places,m++) = P;
+          n++;
+        }
+      }
+    }
+    else
+    {
+      gel(args,4) = T = init_Flxq(up,d,0);
+      gp = gener_Flxq(T,up,NULL);
+      gel(args,7) = s = Flxq_powu(gp,up-1,T,up);
+      r = (pd-1)/(up-1);
+      gel(args,8) = utoi(r);
+      mt_queue_start_lim(&pt,worker,up-1);
+      for(i=0;i<up-1||pending;i++)
+      {
+        if(i<up-1)
+        {
+
+          gel(args,6) = Flxq_powu(gp,i,T,up);
+          gel(args,9) = utoi(i);
+          mt_queue_submit(&pt,i,args);
+        }
+        else
+          mt_queue_submit(&pt,i,NULL);
+        done = mt_queue_get(&pt,&workid,&pending);
+        if(done)
+        {
+          n += itou(gel(done,2));
+          done = gel(done,1);
+          l = lg(done);
+          for(j=1;j<l;j++)
+            gel(Places,m++) = gel(done,j);
+        }
+      }
+      mt_queue_end(&pt);
+    }
+		printf("Got %lu pts in deg %lu\n",n,d);
+    if(cmpii(sqru(n),muliu(sqru(2*(g-1)),pd))>0)
+    {
+			printf("Done, m=%lu, n=%lu\n",m,n);
+      setlg(Places,m);
+      return gerepilecopy(av,Places);
+    }
+  }
+}
+
+GEN
+CrvPicGenPlaces(GEN C)
+{
 	pari_sp av = avma;
-	GEN N,Z,q,D;
-	q = CrvGetq(C);
-	N = CrvPtCount(C,NULL);
-	Z = ZetaFromPointCount(N,itou(q));
-	if(frac)
-	{
-		D = gmul(deg1pol_shallow(gen_1,gen_m1,0),deg1pol_shallow(q,gen_m1,0));
-		Z = gdiv(polrecip(Z),D);
-	}
-	return gerepileupto(av,Z);
+  GEN f,Kdata,B,BadU,f0;
+  long y,a;
+  ulong dy,g;
+  f = CrvGetEqn(C);
+  f0 = gel(f,2); /* f(x=0,y) */
+  CrvGetVarsya(C,&y,&a);
+  dy = poldegree(f,y);
+  f = RgXY_swap(f,dy,y);
+  B = CrvGetKnownBranches_vec(C,&BadU);
+  g = CrvGetg(C);
+	switch(CrvK_GetType(CrvGetK(C),&Kdata))
+  {
+    case FIELD_Fp:
+      return gerepileupto(av,CrvPicGenPlaces_Fp(f,f0,dy,Kdata,B,BadU,g,a));
+    case FIELD_Fq:
+      return NULL;// gerepileupto(av,TODO);
+    default:
+      pari_err(e_MISC,"Ground field must be finite");
+      return NULL;
+  }
 }
 
 /* Special forms */
