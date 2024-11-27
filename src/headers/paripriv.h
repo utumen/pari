@@ -955,5 +955,5 @@ GEN CrvIntClosure1(GEN y1, long n, GEN U, GEN BU, long x, long y, long t, long a
 ulong CrvPtCount_Fp_worker(GEN f, GEN BadU, GEN T, ulong p, GEN u1, GEN s, ulong r, ulong l);
 ulong CrvPtCount_Fq_worker(GEN f, GEN BadU, GEN T, ulong p, ulong q, GEN u1, GEN s, ulong r, ulong l);
 GEN denominator_v(GEN x, long v);
-
+GEN CrvGenPlaces_worker(GEN f, ulong dy, GEN BadU, GEN T, ulong p, GEN TT, ulong q, GEN u1, GEN s, ulong r, ulong l, long va, long Fq);
 ENDEXTERN

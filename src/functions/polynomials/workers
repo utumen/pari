@@ -3,23 +3,3 @@ Section: programming/internals
 C-Name: ZXY_disc_1
 Prototype: GGU
 Help:
-
-Function: _CrvIntClosure_worker
-Section: polynomials
-C-Name: CrvIntClosure1
-Prototype: GLGGLLLL
-Help:
-
-Function: _CrvPtCount_Fp_worker
-Section: polynomials
-C-Name: CrvPtCount_Fp_worker
-Prototype: uGGGUGGUU
-Help:
-
-Function: _CrvPtCount_Fq_worker
-Section: polynomials
-C-Name: CrvPtCount_Fq_worker
-Prototype: uGGGUUGGUU
-Help:
-
-

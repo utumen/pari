@@ -1,0 +1,23 @@
+Function: _CrvIntClosure_worker
+Section: modular_forms
+C-Name: CrvIntClosure1
+Prototype: GLGGLLLL
+Help:
+
+Function: _CrvPtCount_Fp_worker
+Section: modular_forms
+C-Name: CrvPtCount_Fp_worker
+Prototype: uGGGUGGUU
+Help:
+
+Function: _CrvPtCount_Fq_worker
+Section: modular_forms
+C-Name: CrvPtCount_Fq_worker
+Prototype: uGGGUUGGUU
+Help:
+
+Function: _CrvGenPlaces_worker
+Section: modular_forms
+C-Name: CrvGenPlaces_worker
+Prototype: GUGGUGUGGUULL
+Help:
