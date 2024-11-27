@@ -3689,7 +3689,7 @@ ZetaFromPointCount(GEN N, ulong q)
   setsigne(Z,1);
   setvarn(Z,0);
   setvalp(Z,1);
-  for(i=1;i<=g;i++) gel(Z,i+1) = gdiv(utoi(N[i]),utoi(i));
+  for(i=1;i<=g;i++) gel(Z,i+1) = Qdiviu(gel(N,i),i);
   Z = gexp(Z,0);
   Z = gmul(Z,deg1pol_shallow(gen_1,gen_m1,0));
   Z = gmul(Z,deg1pol_shallow(utoi(q),gen_m1,0));
@@ -3759,12 +3759,12 @@ CrvPtCount_worker(GEN f, GEN BadU, GEN T, ulong q, ulong p, GEN u1, GEN s, ulong
 }
 
 GEN
-CrvPtCount(GEN C, GEN deg) /* TODO return VEC instead of VECSMALL? */
+CrvPtCount(GEN C, GEN deg)
 {
-  pari_sp av = avma;
-  GEN N,f,Kdata,B,BadU,DB,f0,Fq,TK,T,gT,u,ad,fd,BadUd;
+  pari_sp av = avma, avd;
+  GEN N,Z,Nd,f,Kdata,B,BadU,DB,f0,Fq,TK,T,gT,u,ad,fd,BadUd;
   long y;
-  ulong p,q,dy,nB,g,dmin,dmax,dK,nf0,nDB,lgf,db,qd,r;
+  ulong p,q,dy,nB,g,dmin,dmax,dK,nf0,nDB,lgf,db,qd,r,n;
 	ulong d,i;
 	GEN worker,done,args;
   long workid,pending;
@@ -3792,7 +3792,16 @@ CrvPtCount(GEN C, GEN deg) /* TODO return VEC instead of VECSMALL? */
   }
   if(dmin>dmax)
     return cgetg(1,t_VEC);
-	/* TODO if dmax>g use Zeta */
+	N = cgetg(dmax-dmin+2,t_VEC);
+	if(dmax>g)
+	{ /* Use Zeta function */
+		Z = CrvZeta(C,1);
+		Z = gtoser_prec(Z,0,dmax+1);
+		Z = glog(Z,0);
+		for(d=dmin;d<=dmax;d++)
+			gel(N,d-dmin+1) = gmul(polcoef(Z,d,0),utoi(d));
+		return gerepilecopy(av,N);
+	}
 	f = CrvGetEqn(C);
   f0 = gel(f,2); /* f(x=0,y) */
   y = CrvGetVary(C);
@@ -3803,7 +3812,6 @@ CrvPtCount(GEN C, GEN deg) /* TODO return VEC instead of VECSMALL? */
   DB = cgetg(nB,t_VECSMALL); /* degs of branches */
   for(i=1;i<nB;i++)
     DB[i] = BranchGetDeg(gel(B,i));
-	N = cgetg(dmax-dmin+2,t_VECSMALL);
 	switch(CrvK_GetType(CrvGetK(C),&Kdata))
 	{
 		case FIELD_Fp:
@@ -3853,20 +3861,23 @@ CrvPtCount(GEN C, GEN deg) /* TODO return VEC instead of VECSMALL? */
 
 	for(d=dmin;d<=dmax;d++)
   {
-    N[d-dmin+1] = 0;
+		avd = avma;
+    Nd = gel(N,d-dmin+1);
+		n = 0;
     /* Include branches */
     for(i=1;i<nDB;i++)
     {
       db = DB[i];
       if(d%db==0)
-        N[d-dmin+1] += db;
+        n += db;
     }
     /* Include x=0 */
     for(i=1;i<nf0;i++)
     {
       if(d%f0[i]==0)
-        N[d-dmin+1] += f0[i];
+        n += f0[i];
     }
+		Nd = utoi(n);
 		if(d==1)
 		{ /* Special case, no nedd for alg ext */
 			if(Fq)
@@ -3876,7 +3887,7 @@ CrvPtCount(GEN C, GEN deg) /* TODO return VEC instead of VECSMALL? */
 				{
 					if(BadU && gequal0(poleval(BadU,u)))
             continue;
-          N[1] += lg(FFX_roots(gsubst(f,y,u),Fq))-1;
+          Nd = addiu(Nd,lg(FFX_roots(gsubst(f,y,u),Fq))-1);
 				}
 			}
 			else
@@ -3885,9 +3896,10 @@ CrvPtCount(GEN C, GEN deg) /* TODO return VEC instead of VECSMALL? */
       	{
         	if(BadU && Flx_eval(BadU,i,p)==0)
           	continue;
-        	N[1] += Flx_nbroots(FlxY_evalx(f,i,p),p);
+        	Nd = addiu(Nd,Flx_nbroots(FlxY_evalx(f,i,p),p));
       	}
 			}
+			gel(N,1) = gerepileupto(avd,Nd);
 			continue;
 		}
     /* Prepare Fq^d */
@@ -3922,11 +3934,13 @@ CrvPtCount(GEN C, GEN deg) /* TODO return VEC instead of VECSMALL? */
       else
         mt_queue_submit(&pt,i,NULL);
       done = mt_queue_get(&pt,&workid,&pending);
-      if(done) N[d-dmin+1] += itou(done);
+      if(done)
+				Nd = addii(Nd,done);
     }
     mt_queue_end(&pt);
+		gel(N,d-dmin+1) = gerepileupto(avd,Nd);
   }
-  return gerepilecopy(av,N); //TODO
+  return gerepilecopy(av,N);
 }
 
 GEN
