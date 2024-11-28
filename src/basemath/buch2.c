@@ -4203,3 +4203,17 @@ START:
   free_GRHcheck(&GRHcheck);
   return res;
 }
+
+GEN
+mkbnfinit(GEN nf, GEN W, GEN B, GEN A, GEN Ce, GEN Vbase, long PREC)
+{
+  pari_sp av = avma;
+  long N = nf_get_degree(nf);
+  GEN zu = nfrootsof1(nf), R=gen_1, SUnits=gen_1, fu = cgetg(1, t_MAT);
+  GEN res, clg1, clg2;
+  clg1 = class_group_gen(nf,W,Ce,Vbase,PREC, &clg2);
+  Ce = cleanarch(Ce, N, NULL, PREC);
+  res = mkvec5(clg1, R, SUnits, zu, fu);
+  res = buchall_end(nf,res,clg2,W,B,A,Ce,Vbase);
+  return gerepilecopy(av, res);
+}

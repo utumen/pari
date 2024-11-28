@@ -1027,7 +1027,7 @@ quad_be_honest(struct buch_quad *B)
 }
 
 static GEN
-Buchquad_i(GEN D, double cbach, double cbach2, long prec)
+Buchquad_i(GEN D, double cbach, double cbach2, long flag, long prec)
 {
   const long MAXRELSUP = 20, SFB_MAX = 3, MPQS_THRESHOLD = 60;
   pari_timer T;
@@ -1229,16 +1229,25 @@ START:
   gen = get_clgp(&BQ,W,&cyc);
   gunclone(BQ.subFB);
   gunclone(BQ.powsubFB);
+  if (flag)
+    return mkvec3(W, B, vecsmallpermute(BQ.FB,BQ.vperm));
   if (BQ.PRECREG)
     return mkvec5(h, cyc, gen, real_i(R), mpodd(imag_i(R)) ? gen_m1:gen_1);
   else
     return mkvec4(h, cyc, gen, real_i(R));
 }
+
+GEN
+bnfquad(GEN D, long prec)
+{
+  return Buchquad_i(D, 0., 0., 1, prec);
+}
+
 GEN
 Buchquad(GEN D, double c, double c2, long prec)
 {
   pari_sp av = avma;
-  GEN z = Buchquad_i(D, c, c2, prec);
+  GEN z = Buchquad_i(D, c, c2, 0, prec);
   return gerepilecopy(av, z);
 }
 
@@ -1278,13 +1287,13 @@ GEN
 quadclassno(GEN D)
 {
   pari_sp av = avma;
-  GEN h = abgrp_get_no(Buchquad_i(D, 0, 0, 0));
+  GEN h = abgrp_get_no(Buchquad_i(D, 0, 0, 0, 0));
   return icopy_avma(h, av);
 }
 long
 quadclassnos(long D)
 {
   pari_sp av = avma;
-  long h = itos(abgrp_get_no(Buchquad_i(stoi(D), 0, 0, 0)));
+  long h = itos(abgrp_get_no(Buchquad_i(stoi(D), 0, 0, 0, 0)));
   return gc_long(av, h);
 }
