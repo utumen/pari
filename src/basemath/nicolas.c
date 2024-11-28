@@ -403,3 +403,13 @@ ZXY_disc(GEN F, ulong var) /* var should be 1 or 2, indicates which var we consi
   if(s) D = ZX_translate(D,stoi(-s));
   return gerepileupto(av,D);
 }
+
+long
+FFX_nbroots(GEN F, GEN a)
+{
+	GEN p,T;
+	p = FF_p_i(a);
+	T = FF_mod(a);
+	F = RgX_to_FqX(F,T,p);
+	return FqX_nbroots(F,T,p);
+}
