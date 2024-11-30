@@ -1196,7 +1196,7 @@ gen_factorback(GEN L, GEN e, void *data, GEN (*_mul)(void*,GEN,GEN),
                GEN (*_pow)(void*,GEN,GEN), GEN (*_one)(void*))
 {
   pari_sp av = avma;
-  long k, l, lx;
+  long k, l, lx, t;
   GEN p,x;
 
   if (e) /* supplied vector of exponents */
@@ -1218,6 +1218,8 @@ gen_factorback(GEN L, GEN e, void *data, GEN (*_mul)(void*,GEN,GEN),
     p = gel(L,1);
     e = gel(L,2);
   }
+  t = typ(p);
+  if (!is_vec_t(t) && t!=t_MAT) pari_err_TYPE("factorback [not a vector]", p);
   /* p = elts, e = expo */
   lx = lg(p);
   /* check whether e is an integral vector of correct length */

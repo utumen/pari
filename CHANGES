@@ -25,6 +25,7 @@ HC  14- zeta not continous around 1/2+3000*I [#2585]                      [F14]
 BA  16- control-C could lead to segfault later [#2496]                    [F16]
     17- [libpari] missing normalization in FpX_mulu (when p is not prime) [F18]
 HC  18- mfsymboleval could return wrong sign [#2586]                      [F19]
+    19- missing type checks in factorback [#2590]                         [F20]
 
   Added
 BA   1- [loongarch64] add loongarch64 assembly kernel
