@@ -772,8 +772,9 @@ AlgExtend_Fp(GEN p, GEN A, long a, GEN F)
 				T = init_Fq(p,d*e,a);
 				gmael(res,i,1) = Tp = gmodulo(T,p);
 				a1 = gel(FqX_roots(Ax,T,p),1);
-				gmael(res,i,3) = gmodulo(a1,Tp);
-				Fx = gsubst(F,a,a1);
+				a1 = gmodulo(a1,Tp);
+				gmael(res,i,3) = a1;
+				Fx = liftall(gsubst(fi,a,a1));
 				gmael(res,i,2) = gmodulo(gel(FqX_roots(Fx,T,p),1),Tp);
 			}
 		}
@@ -788,10 +789,10 @@ AlgExtend_Fq_1(GEN Fqelt, GEN B, GEN F, long t, long X)
      F(x,a,b) in L[x] irreducible
      -> M=L[x]/F(x)=Fq(c) where C(c)=0.
      Return [C,x(c),b(c)]. */
-	pari_sp av = avma,av1,av2;
+	pari_sp av = avma,av1;
 	long a,b;
 	ulong d,i,nfa;
-	GEN p,A,T,at,Bt,bt,Ft,xt,faT,T1,xt1,bt1,res,ev;
+	GEN p,A,T,at,Bt,bt,Ft,xt,faT,T1,xt1,bt1,res,Fqa;
 	d = degpol(F);
 	if(d==1)
 	{
@@ -817,24 +818,23 @@ AlgExtend_Fq_1(GEN Fqelt, GEN B, GEN F, long t, long X)
 	setvarn(T,b);
 	setvarn(xt,b);
 	setvarn(bt,b);
+	setvarn(at,b);
 	faT = gel(FFX_factor(T,Fqelt),1);
 	nfa = lg(faT);
 	res = cgetg(4,t_VEC);
 	av1 = avma;
+	Fqa = FF_gen(Fqelt);
 	for(i=1;i<nfa;i++)
 	{
-		gel(res,1) = T1 = gcopy(gel(faT,i));
-		gel(res,2) = xt1 = gmodulo(xt,T1);
-		gel(res,3) = bt1 = gmodulo(bt,T1);
-		av2 = avma;
-		ev = gsubst(F,b,bt1);
-		ev = gsubst(ev,X,xt1);
-		if(gequal0(ev))
-		{
-			set_avma(av2);
+		T1 = gel(faT,i);
+		if(gequal(gmodulo(at,T1),Fqa))
+		{ /* Found embedding of Fq into M such that a->a */
+			set_avma(av1);
+			gel(res,1) = T1 = gcopy(gel(faT,i));
+			gel(res,2) = xt1 = gmodulo(xt,T1);
+			gel(res,3) = bt1 = gmodulo(bt,T1);
 			return gerepileupto(av,res);
 		}
-		set_avma(av1);
 	}
 	pari_err_BUG("AlgExt_Fq");
 	return NULL;
@@ -1977,11 +1977,15 @@ CrvInit_K(GEN f, GEN* pK, long* px, long* py, GEN* pVars)
 			};
 		}
 	}
-	if(p==NULL) p = gen_0;
-	if(Kdata==NULL) Kdata = gen_0;
 	/* Second pass: p,Kdata known, harmonise coefs */
+	if(p==NULL) p = gen_0;
 	if(!gequal0(p))
+	{
 		f = gmodulo(f,p);
+		if(Kdata)
+			Kdata = FF_primroot(Kdata,NULL); /* Ensure primroot */
+	}
+	if(Kdata==NULL) Kdata = gen_0;
 	if(Kpol)
 		f = gmodulo(f,Kpol);
 	*pK = mkvec2(p,Kdata);
@@ -2031,12 +2035,15 @@ CrvInit(GEN f, long t, long a, GEN K)
 	if(DEBUGLEVEL>2) printf("CrvInit: Checks\n");
 	f = CrvInit_K(f,&K,&x,&y,&vars);
 	if(DEBUGLEVEL>2) pari_printf("CrvInit: detected x=%Ps,y=%Ps, K=%Ps, new f=%Ps\n",pol_x(x),pol_x(y),K,f);
-	if(varncmp(y,t)>=0) pari_err_PRIORITY("crvinit",pol_x(t),"<=",y);
-	if(varncmp(t,a)>=0) pari_err_PRIORITY("crvinit",pol_x(a),"<=",t);
+	if(varncmp(y,t)>=0)
+		pari_err_PRIORITY("crvinit",pol_x(t),"<=",y);
+	if(varncmp(t,a)>=0)
+		pari_err_PRIORITY("crvinit",pol_x(a),"<=",t);
 	n = lg(vars);
 	for(i=3;i<n;i++)
 	{
-		if(varncmp(a,vars[i])>=0) pari_err_PRIORITY("crvinit",pol_x(vars[i]),"<=",a);
+		if(varncmp(a,vars[i])>=0)
+			pari_err_PRIORITY("crvinit",pol_x(vars[i]),"<=",a);
 	}
 	C = cgetg(10,t_VEC);
 	gel(C,1) = f;
@@ -4077,9 +4084,16 @@ CrvPicGenPlaces(GEN C)
 		gel(res,1) = gel(res,2) = cgetg(1,t_VEC);
 		return res;
 	}
+  CrvGetVarsya(C,&y,&a);
   f = CrvGetEqn(C);
   f0 = gel(f,2); /* f(x=0,y) */
-  CrvGetVarsya(C,&y,&a);
+	if(gvar(f0)!=y)
+		f0 = NULL;
+	else
+	{
+		f0 = gcopy(f0);
+		setvarn(f0,a);
+	}
   dy = poldegree(f,y);
   f = RgXY_swap(f,dy,y);
 	lgf = lg(f);
@@ -4106,7 +4120,7 @@ CrvPicGenPlaces(GEN C)
   up = itou(p);
   uq = itou(q);
 
-	if(BadU==NULL || !gequal0(gel(BadU,2))) /* BadU(x=0) != 0 */
+	if(f0 && (BadU==NULL || !gequal0(gel(BadU,2)))) /* BadU(x=0) != 0 */
   { /* BadU(x=0) != 0 -> treat x=0 separately */
     f0 = gel(Fq?FFX_factor(f0,Fq):FpX_factor(liftint(f0),p),1);
     nf0 = lg(f0);
@@ -4144,7 +4158,7 @@ CrvPicGenPlaces(GEN C)
     printf("CrvPicGenPlaces: degree %lu\n",d);
     qd = upowuu(uq,d);
     nmax = qd+1+usqrt(4*g*g*qd);
-    Places = cgetg(nmax+1,t_VEC);
+    Places = cgetg(nmax+1,t_COL);
     m = 1; n = 0;
     /* Include branches */
     for(i=1;i<nB;i++)
@@ -4290,7 +4304,7 @@ CrvPicGenPlaces(GEN C)
   }
 }
 
-/*static*/ GEN
+static GEN
 CrvSunit_DivOnS(GEN C, GEN f, GEN S, ulong nS, ulong dS)
 {
 	/* /!\ Not mem-clean
@@ -4303,6 +4317,8 @@ CrvSunit_DivOnS(GEN C, GEN f, GEN S, ulong nS, ulong dS)
 	ulong n,i,j,di;
 	//pari_printf("f=%Ps\n",f);
 	Df = FnDiv(C,f,0);
+	if(DivDeg(C,Df)!=0) //TODO
+		pari_printf("Deg error: %Ps\n",f);
 	Pf = gel(Df,1); nf = gel(Df,2);
 	n = lg(Pf);
 	for(i=1;i<n;i++)
@@ -4310,7 +4326,7 @@ CrvSunit_DivOnS(GEN C, GEN f, GEN S, ulong nS, ulong dS)
 		di = PtDeg(C,gel(Pf,i));
 		if(dS%di)
 		{
-			printf("Reject: %lu\n",di);
+			//printf("Reject: %lu\n",di);
 			return gc_NULL(av);
 		}
 	}
@@ -4347,7 +4363,7 @@ CrvGetSunits(GEN C, GEN S, ulong dS, ulong t)
 	D = cgetg(3,t_MAT);
 	gel(D,1) = DP = cgetg(g+2,t_COL);
 	gel(D,2) = Dn = cgetg(g+2,t_COL);
-	for(i=1,degD=0;degD<=g;i++)
+	for(i=1,degD=0;degD<g;i++)
 	{
 		gel(DP,i) = P = gel(S,random_Fl(nS)+1);
 		dP = PtDeg(C,P);
@@ -4355,17 +4371,21 @@ CrvGetSunits(GEN C, GEN S, ulong dS, ulong t)
 		gel(Dn,i) = utoi(nP);
 		degD += nP*dP;
 	}
-	setlg(DP,i);
-	setlg(Dn,i);
+	gel(DP,i) = gel(S,/*1*/random_Fl(nS)+1);
+	gel(Dn,i) = negi(utoi((degD-g)/PtDeg(C,gel(DP,i))));
+	setlg(DP,i+1);
+	setlg(Dn,i+1);
 	//printf("Sunit D:");
 	//DivPrint(C,D,1);
 	L = CrvRR(C,D);
 	nL = lg(L);
 	//printf("Sunit: dim L = %lu\n",nL-1);
-	SU = cgetg(nL-1,t_VEC);
-	for(i=2,m=1;i<nL;i++) /* Skip i=1 as L[1]=1 */
+	SU = cgetg(nL,t_VEC);
+	for(i=1,m=1;i<nL;i++)
 	{
 		f = gel(L,i);
+		if(gequal1(f))
+			continue;
 		Df = CrvSunit_DivOnS(C,f,S,nS,dS);
 		if(Df)
 		{
@@ -4381,8 +4401,8 @@ GEN
 CrvPicStruct(GEN C)
 {
 	pari_sp av = avma;
-	GEN Pts,NC,q,Dh,h1,R,R1,SU,SNF,U,D,D1,N,di,log22;
-	ulong uq,uqd,g,d,dPts,dh,nPts,nR,i,nSU,tgnR,extra;
+	GEN Pts,NC,q,Dh,h1,R,R1,SU,SNF,U,D,D1,N,di,log22,G,gi,res;
+	ulong uq,uqd,g,d,dPts,dh,nPts,nR,i,nSU,tgnR,extra,n,t;
 	g = CrvGetg(C);
 	// TODO case g=0
 	log22 = gmul(ghalf,mplog2(DEFAULTPREC));
@@ -4412,17 +4432,20 @@ CrvPicStruct(GEN C)
 	R = NULL;
 	D1 = cgetg(nPts,t_VEC);
 	tgnR = nPts; // TODO
-	for(nR=0,extra=1;;tgnR+=extra++)
+	for(nR=0,extra=1,t=2;;tgnR+=extra++)
 	{
 		for(;nR<tgnR;)
 		{
-			SU = CrvGetSunits(C,Pts,dPts,2); //TODO t=2?
+			SU = CrvGetSunits(C,Pts,dPts,t); //TODO t
 			nSU = lg(SU);
 			if(nSU==1)
 				continue;
 			R1 = cgetg(nSU,t_MAT);
 			for(i=1;i<nSU;i++)
+			{
+				//pari_printf("New relation: %Ps\n",gel(SU,i));
 				gel(R1,i) = gmael(SU,i,1);
+			}
 			R = R ? gconcat(R,R1) : R1;
 			nR += nSU-1;
 			printf("%lu%% ",itou(roundr(divru(itor(utoi(100*nR),DEFAULTPREC),tgnR))));
@@ -4448,13 +4471,32 @@ CrvPicStruct(GEN C)
 					extra++;
 			}
 		}
+		if(random_Fl(t)==0)
+			t++;
 		pari_printf("SNF: %Ps -> tentative h: %Ps\n",D1,N);
 		if(gequal0(N))
 			continue;
 		if(cmprr(mpabs(glog(gdiv(h1,N),DEFAULTPREC)),log22)<0)
 		{
-			//U = RgM_inv(gel(SNF,1));
-			return gerepilecopy(av,D1);
+			res = cgetg(6,t_VEC);
+      gel(res,1) = D1;
+			U = RgM_inv(gel(SNF,1));
+			n = i;
+			gel(res,2) = G = cgetg(n,t_VEC);
+			for(i=1;i<n;i++)
+			{
+				gi = cgetg(3,t_MAT);
+				gel(gi,1) = Pts;
+				gel(gi,2) = gel(U,i);
+				gel(G,i) = famatD_reduce(C,gi);
+			}
+			gel(res,3) = Pts;
+			gel(res,4) = utoi(dPts);
+			U = gel(SNF,1);
+			for(i=1;i<nPts;i++)
+				setlg(gel(U,i),n);
+			gel(res,5) = U;
+			return gerepilecopy(av,res);
 		}
 	}
 }
