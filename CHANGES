@@ -18,7 +18,8 @@ BA  10- paridecl.h could conflict with complex.h [#2583]                  [F10]
         forprime(p=1048607,1048617,1) -> oo loop                          [F11]
     12- printf("%10.6f", tiny rational) -> undefined result [#2576]       [F12]
 AP  13- alginit(nf,[a,b]) was only allowing a,b integral over the power basis
-        instead of arbitrary algebraic integers.                          [F14]
+        instead of arbitrary algebraic integers.                          [F13]
+HC  14- zeta not continous around 1/2+3000*I [#2585]                      [F14]
 
   Added
 BA   1- [loongarch64] add loongarch64 assembly kernel
