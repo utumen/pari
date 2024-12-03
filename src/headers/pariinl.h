@@ -645,6 +645,15 @@ vec_lengthen(GEN v, long n)
 }
 /* shallow*/
 INLINE GEN
+col_lengthen(GEN v, long n)
+{
+  GEN V = cgetg(n+1, t_COL);
+  long i, l = lg(v);
+  for(i = 1; i < l; i++) gel(V,i) = gel(v,i);
+  return V;
+}
+/* shallow*/
+INLINE GEN
 vec_append(GEN V, GEN s)
 {
   long i, l2 = lg(V);
