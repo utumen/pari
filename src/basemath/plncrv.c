@@ -320,10 +320,28 @@ Kfactor(GEN K, GEN f, long vx)
 }
 
 GEN
+nffactor_denom(GEN A, GEN F)
+{ /* Factor F(x) over Q[a]/A(a), where A need not be monic. Drops multiplicities */
+	pari_sp av = avma;
+	GEN c,B,fa;
+	long a;
+	c = gel(A,lg(A)-1);
+	if(gequal1(c))
+		return gerepileupto(av,nffactor(A,F));
+	a = gvar(A);
+	B = RgX_rescale(A,c);
+	B = gdiv(B,c);
+	fa = gel(nffactor(B,F),1);
+	fa = gsubst(lift0(fa,a),a,gmodulo(deg1pol(c,gen_0,a),A));
+	return gerepileupto(av,fa);
+}
+
+GEN
 AlgFactor_Q(GEN A, GEN F)
 {
 	pari_sp av = avma;
-	return gerepilecopy(av,gel(A?nffactor(A,F):factor(F),1));
+	if(A) return nffactor_denom(A,F);
+	return gerepileupto(av,gel(factor(F),1));
 }
 
 GEN
@@ -553,7 +571,7 @@ AlgExtend_Q(GEN A, long a, GEN f)
 	long x = varn(f);
 	if(A && gequal0(A)) A = NULL;
 	if(A)
-  	fa = nffactor(A,f);
+  	fa = nffactor_denom(A,f);
 	else
 		fa = factor(f);
   fa = gel(fa,1);
@@ -1510,7 +1528,7 @@ Sers2Mat(GEN F, long v, long prec, ulong d, long t, long a)
 	n = lg(F);
 	if(n==1)
 		return cgetg(1,t_MAT);
-	v = gval(F,t); /* Coefs start at t^v and known to O(t^prec) */
+	/* Coefs start at t^v and known to O(t^prec) */
 	if(v>prec) v=prec; /* Don't create t_COLs of negative size below */
 	/* Need prec-v coefs: from t^v to t^(prec-1) */
   M = cgetg(n,t_MAT);
@@ -1547,10 +1565,8 @@ FnsBranchMat(GEN B, GEN F, GEN den, long e, long* pprec, long x, long y, long t,
 	if(lg(F)==1)
 		return cgetg(1,t_MAT);
 	F = FnsBranchSers(B,F,den,e,pprec,x,y,t);
-	prec = serprec(F,t);
-	if(pprec)
-		prec = *pprec; /* If precision target, truncate */
-	v = gval(F,t); /* Coefs start at t^v and known to O(t^prec) */
+	v = gval(F,t);
+	prec = pprec ? *pprec : serprec(F,t); /* If precision target, truncate */
 	return gerepilecopy(av,Sers2Mat(F,v,prec,BranchGetDeg(B),t,a));
 }
 
@@ -1744,63 +1760,68 @@ CrvIntClosure(GEN f, GEN B, long x, long y, long t, long a)
 /* Differentials */
 
 GEN
-Branch_PolarMat_diff(GEN B, GEN D, GEN den, long x, long y, long t, long a)
+Branch_PolarMat_diff(GEN B, GEN D, GEN den, long m, long x, long y, long t, long a)
 { /* TODO simplify */
 	pari_sp av = avma;
-	GEN Bx,Mx,Dx,denx,denx1,M,c;
-	long n,d,dx,dy,prec,v,e,vd,i,j,k;
+	GEN Bx,Mx,Dx,denx,M;
+	long n,d,dx,dy,prec,v,e,me,vd,k;
 	n = lg(D);
 	if(n==1) return cgetg(1,t_MAT);
 	d = BranchGetDeg(B);
 	FnsMultideg(D,den,x,y,&dx,&dy);
 	Dx = cgetg(n,t_VEC);
-	prec = 2; v = -1;
-	for(prec=2;v<0;prec-=v)
+	for(prec=2;;)
 	{
 		Bx = BranchExpand(gel(B,1),prec);
 		e = poldegree(gel(Bx,1),t);
+		me = m+1-e;
     Mx = EvalMatInit(gel(Bx,1),gel(Bx,2),dx,dy);
     denx = RgXY_RgM_eval(den,Mx,x,y,gel(Bx,1),gel(Bx,2));
 		if(gequal0(denx))
 		{
-			v = -10;
+			prec += 10;
 			continue;
 		}
 		for(k=1;k<n;k++)
       gel(Dx,k) = RgXY_RgM_eval(gel(D,k),Mx,x,y,gel(Bx,1),gel(Bx,2));
-		v = serprec(Dx,t);
+		v = serprec(Dx,t); // Prec numerator
 		if(v<LONG_MAX)
 		{
 			vd = gval(denx,t);
-			v += e-1-vd;
-			if(v<0) continue;
+			v = minss(serprec(denx,t),v+vd)-vd;
+			v += e-1-vd; // Total prec
 		}
-		denx1 = ginv(denx);
-		for(i=1;i<n;i++)
-			gel(Dx,i) = gmul(gel(Dx,i),denx1);
+		if(v<me)
+		{
+			prec += me-v;
+			continue;
+		}
+		Dx = gmul(Dx,ginv(denx));
 		v = serprec(Dx,t);
-		if(v==LONG_MAX) break;
-		v += e-1;
+		if(v>=me)
+			break;
+		prec += me-v;
 	}
-	v = -gval(Dx,t)-e+1; /* Need v coefs: from t^(-v-e+1) to t^-e */
+	v = gval(Dx,t);
+	M = Sers2Mat(Dx,v,me,d,t,a);
+	/*v = -gval(Dx,t)-e+m+1; // Need v coefs: from t^(-v-e+1) to t^-e+m
 	if(v<0) v=0;
-	//TODO M = Sers2Mat(Dx,-v-e+1,-e,d,t,a);
 	M = cgetg(n,t_MAT);
 	for(j=1;j<n;j++)
 	{
 		gel(M,j) = cgetg(1+d*v,t_COL);
-		for(i=e;i<v+e;i++)
+		for(i=1;i<=v;i++)
 		{
-			c = polcoef_i(gel(Dx,j),-i,t);
+			c = polcoef_i(gel(Dx,j),-v-e+i,t);
 			if(d>1)
 			{
 				c = lift0(c,a);
 				for(k=0;k<d;k++)
-					gcoeff(M,d*(i-e)+k+1,j) = polcoef(c,k,a);
+					gcoeff(M,d*(i-1)+k+1,j) = polcoef(c,k,a);
 			}
-			else gcoeff(M,i-e+1,j) = c;
+			else gcoeff(M,i,j) = c;
 		}
-	}
+	}*/
 	return gerepilecopy(av,M);
 }
 
@@ -1839,7 +1860,7 @@ Crv_RegularDifferentials(GEN f, GEN fy, GEN SB, long x, long y, long t, long a)
 	nB = lg(SB);
 	for(i=1;i<nB;i++)
 	{
-		P = Branch_PolarMat_diff(gel(SB,i),W,fy,x,y,t,a);
+		P = Branch_PolarMat_diff(gel(SB,i),W,fy,0,x,y,t,a);
 		P = ker(P);
 		nW = lg(P);
 		if(DEBUGLEVEL>1) printf("RegularDifferentials: Branch %lu -> g drops to %lu\n",i,nW-1);
@@ -1982,7 +2003,7 @@ CrvInit_K(GEN f, GEN* pK, long* px, long* py, GEN* pVars)
 	if(!gequal0(p))
 	{
 		f = gmodulo(f,p);
-		if(Kdata)
+		if(Kdata && Kdata != gen_0)
 			Kdata = FF_primroot(Kdata,NULL); /* Ensure primroot */
 	}
 	if(Kdata==NULL) Kdata = gen_0;
@@ -2430,9 +2451,7 @@ long PtDeg(GEN C, GEN P)
 		}
 	}
 	else
-	{
 		x = gel(P,1); y = gel(P,2);
-	}
 	if(IsAlgExt(x,a))
   {
     Mx = minpoly(x,a);
@@ -2442,10 +2461,12 @@ long PtDeg(GEN C, GEN P)
       //My = charpoly(y,v); TODO bug?
 			My = deg1pol(gen_1,gneg(gel(y,2)),v);
 			My = polresultant0(My,gel(y,1),a,0);
-			fa = AlgFactor(K,Mx,My,v); /* Find mipoly of yP over K(a) */
+			fa = AlgFactor(K,Mx,My,v); /* Find minpoly of yP over K(a) */
       nfa = lg(fa);
-      for(i=1;i<nfa;i++)
+      for(i=1;i<=nfa;i++)
       {
+				if(i==nfa)
+					pari_err_BUG("PtDeg");
         My = lift0(gel(fa,i),a);
         if(gequal0(gsubst(gsubst(My,a,x),v,y)))
           break;
@@ -3671,7 +3692,8 @@ dxDiv(GEN C, long print)
 	return gerepilecopy(av,D);
 }
 
-GEN DiffDiv(GEN C, GEN w, long print, GEN dxdiv)
+GEN
+DiffDiv(GEN C, GEN w, long print, GEN dxdiv)
 {
 	pari_sp av = avma;
 	GEN D;
@@ -6167,4 +6189,94 @@ DivIsTorsion(GEN C, GEN D)
 			pari_err_IMPL("Ground fields other than number fields");
 		return NULL;
 	}
-}*/
+}
+*/
+
+GEN
+Diffto3(GEN C, GEN w)
+{ /* Find f in K(C) : w-df only has simple poles.
+		 Returns [f,w-df], or [] if no such f exists. */
+	pari_sp av = avma;
+	GEN D,DP,Dn,L,F,B,M,L1,den,Lden,f,c;
+	ulong n,m,i,j;
+	long x,y,t,a;
+	printf("Divisor of w:\n");
+	D = DiffDiv(C,w,0,NULL); // TODO pass (dx)?
+	DivPrint(C,D,1);
+	DP = gel(D,1); Dn = gel(D,2); n = lg(Dn);
+	for(m=i=1;i<n;i++)
+	{
+		if(cmpii(gel(Dn,i),gen_m1)<0)
+		{
+			gel(DP,m) = gel(DP,i);
+			gel(Dn,m++) = gsub(gen_m1,gel(Dn,i));
+		}
+	}
+	if(m==1)
+	{
+		set_avma(av);
+		f = cgetg(3,t_VEC);
+		gel(f,1) = gen_0;
+		gel(f,2) = gcopy(w);
+		return f;
+	}
+	setlg(DP,m); setlg(Dn,m);
+	printf("Reduction:\n");
+	DivPrint(C,D,1);
+	L = CrvRR(C,D);
+	pari_printf("L = %Ps\n",L);
+	n = lg(L);
+	if(n==1)
+	{
+		set_avma(av);
+		return cgetg(1,t_VEC);
+	}
+	F = CrvGetEqn(C);
+	CrvGetVarsxyta(C,&x,&y,&t,&a);
+	F = gdiv(deriv(F,x),deriv(F,y)); /* dy = -F*dx -> df = (fx-F*fy)dx */
+	L1 = cgetg(n+1,t_VEC); /* df | f in L, and then w */
+	for(i=1;i<n;i++)
+	{
+		f = gel(L,i);
+		gel(L1,i) = FnNormalise(C,gsub(deriv(f,x),gmul(F,deriv(f,y))));
+	}
+	w = FnNormalise(C,w);
+	gel(L1,n) = w;
+	pari_printf("L1 = %Ps\n",L1);
+	den = content(L1);
+	den = denominator_v(den,x);
+	pari_printf("den = %Ps\n",den);
+	Lden = gmul(L1,den);
+	M = cgetg(m,t_COL);
+	for(j=1;j<m;j++)
+	{
+		pari_printf("Point %lu: %Ps\n",j,gel(DP,j));
+		B = Pt2Branch(C,gel(DP,j));
+		pari_printf("Branch: %Ps\n",BranchExpand(gel(B,1),10));
+		gel(M,j) = Branch_PolarMat_diff(Pt2Branch(C,gel(DP,j)),Lden,den,-1,x,y,t,a);
+		pari_printf("Mat:\n%Ps\n",gel(M,j));
+	}
+	M = matconcat(M);
+		pari_printf("Total Mat:\n%Ps\n",M);
+	M = ker(M);
+		pari_printf("Ker:\n%Ps\n",M);
+	m = lg(M);
+	printf("dim ker: %lu\n",m-1);
+	for(j=1;j<m;j++)
+	{
+		if(!gequal0(gcoeff(M,n,j)))
+		{
+			M = gel(M,j);
+			f = gen_0;
+			for(i=1;i<n;i++)
+			{
+				c = gdiv(gel(M,i),gel(M,n));
+				f = gsub(f,gmul(c,gel(L,i)));
+				w = gadd(w,gmul(c,gel(L1,i)));
+			}
+			return gerepilecopy(av,mkvec2(f,w));
+		}
+	}
+	set_avma(av);
+	return cgetg(1,t_VEC);
+}
