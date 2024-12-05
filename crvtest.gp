@@ -21,12 +21,13 @@ install("RgXY_NewtonPolygon","G")
 install("Branches0","GLGGLI")
 install("BranchExpand","GU")
 install("BranchOrigin","G")
-install("BranchesAbove","GGGLL")
+install("BranchesAbove","GGGnn")
 install("Pt2Branch","GG");
-install("Branch_PolarMat_diff","GGGLLLL")
+install("Branch_PolarMat_diff","GGGLnnnn")
 install("CrvInit","GnnDG")
 install("PtEq","iGGG")
 install("CrvRR","GG")
+install("PtDeg","lGG");
 install("PointPrint","vGD1,L,")
 install("BranchPrint","vGLD1,L,")
 install("DivZerosPoles","G");
@@ -54,9 +55,9 @@ install("DivPushMakInit","GG");
 install("DivPushMak","GGGG");
 install("DivIsTorsion","GG");
 
-B0=BranchesAbove(F1,0,[0,0],vt,va);
-B1=BranchesAbove(F1,-1,[0,0],vt,va);
-Boo=BranchesAbove(F1,oo,[0,0],vt,va);
+B0=BranchesAbove(F1,0,[0,0],t,a);
+B1=BranchesAbove(F1,-1,[0,0],t,a);
+Boo=BranchesAbove(F1,oo,[0,0],t,a);
 C=CrvInit(F1,t,a);
 B=C[4][1][2][1];
 D=[[-1,1],-2;2,7;1,-2;[-1,0],-1];
