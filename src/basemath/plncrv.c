@@ -2826,6 +2826,50 @@ FindPt(GEN C, GEN V, GEN P, long nmax)
 	return 0;
 }
 
+static ulong
+FindBranchOfOrigin(GEN C, GEN B, GEN P)
+{
+  ulong n,i;
+  n = lg(B);
+  for(i=1;i<n;i++)
+  {
+    if(PtEq(C,P,BranchGetOrg(gel(B,i))))
+      return i;
+  }
+  pari_err_BUG("FindBranchOfOrigin");
+  return 0;
+}
+
+GEN
+Pt2Branch(GEN C, GEN P)
+{
+  /* Not mem-clean */
+  GEN BS,ij,F,U,B;
+  ulong b;
+  long x,a;
+  if(typ(P)==t_INT)
+  { /* Singular branch index */
+    b = itos(P);
+    BS = CrvGetSingBranches(C);
+    if(b<=0 || b>=lg(BS))
+      pari_err_DOMAIN("","singular branch index","",NULL,P);
+    ij = gel(BS,b);
+    return gmael4(C,4,ij[1],2,ij[2]);
+  }
+  if(typ(gel(P,1))==t_VEC)
+    return P; /* Already a branch */
+  F = CrvGetEqn(C);
+  if(!PtIsOnCrv(F,P))
+    pari_err(e_MISC,"This point is not on this curve");
+  if(PtIsSing(F,P))
+    pari_err(e_MISC,"This point is singular; please specify a singular branch index instead");
+  CrvGetVarsxa(C,&x,&a);
+  U = PtUx(F,P,x,a);
+  B = CrvGetBranchesAbove(C,U);
+  b = FindBranchOfOrigin(C,B,P);
+  return gel(B,b);
+}
+
 /* Elementary divisor arithmetic */
 
 static GEN
@@ -2982,20 +3026,6 @@ CheckDivIsEffectiveDeg(GEN C, GEN D, long d)
 }
 
 /* Riemann-Roch */
-
-static ulong
-FindBranchOfOrigin(GEN C, GEN B, GEN P)
-{
-	ulong n,i;
-	n = lg(B);
-	for(i=1;i<n;i++)
-	{
-		if(PtEq(C,P,BranchGetOrg(gel(B,i))))
-			return i;
-	}
-	pari_err_BUG("FindBranchOfOrigin");
-	return 0;
-}
 
 static void
 FindRawBranch(GEN B, GEN BC, ulong* i, ulong* j)
@@ -3707,6 +3737,74 @@ DiffDiv(GEN C, GEN w, long print, GEN dxdiv)
 	if(print)
 		DivPrint(C,D,print);
 	return gerepileupto(av,D);
+}
+
+GEN
+DiffResidue(GEN C, GEN w, GEN P, long normalised)
+{
+	pari_sp av = avma;
+	GEN den,B,Be,dene,we;
+	long e,p;
+	long x,y,t;
+	CrvGetVarsxyt(C,&x,&y,&t);
+	if(normalised==0)
+    w = FnNormalise(C,w);
+	den = NULL;
+	if(typ(w)==t_RFRAC)
+	{
+		den = gel(w,2);
+		if(gvar(den)==x)
+			w = gel(w,1);
+		else
+			den = NULL;
+	}
+	B = Pt2Branch(C,P);
+	for(e=2;;)
+	{
+		Be = BranchExpand(gel(B,1),e);
+		if(den)
+		{
+			dene = gsubst(gsubst(den,y,gel(Be,2)),x,gel(Be,1));
+			if(gequal0(dene))
+			{
+				e<<=1;
+				continue;
+			}
+		}
+		we = gsubst(gsubst(w,y,gel(Be,2)),x,gel(Be,1));
+		if(den)
+			we = gdiv(we,dene);
+		p = serprec(we,t);
+		if(p>=0)
+			return gerepilecopy(av,polcoef(we,-1,t));
+		e -= p;
+	}
+}
+
+GEN
+DiffResidueDiv(GEN C, GEN w, GEN dxdiv, long normalised)
+{
+	pari_sp av = avma;
+	GEN D,DP,Dn,DR,R;
+	ulong n,i;
+	if(normalised==0)
+		w = FnNormalise(C,w);
+	D = DiffDiv(C,w,0,dxdiv);
+	DP = gel(D,1); Dn = gel(D,2);
+	n = lg(DP);
+	R = cgetg(4,t_MAT);
+	gel(R,1) = gcopy(DP); gel(R,2) = gcopy(Dn);
+	gel(R,3) = DR = cgetg(n,t_VEC);
+	for(i=1;i<n;i++)
+	{
+		if(gsigne(gel(Dn,i))>0)
+		{
+			gel(DR,i) = gen_0;
+			continue;
+		}
+		gel(DR,i) = DiffResidue(C,w,gel(DP,i),1);
+	}
+	return gerepileupto(av,R);
 }
 
 /* Zeta functions */
@@ -4566,36 +4664,6 @@ CrvPicWord(GEN C, GEN J, GEN X)
 }
 
 /* Special forms */
-
-GEN
-Pt2Branch(GEN C, GEN P)
-{
-	/* Not mem-clean */
-	GEN BS,ij,F,U,B;
-	ulong b;
-	long x,a;
-	if(typ(P)==t_INT)
-	{ /* Singular branch index */
-		b = itos(P);
-		BS = CrvGetSingBranches(C);
-    if(b<=0 || b>=lg(BS))
-      pari_err_DOMAIN("","singular branch index","",NULL,P);
-		ij = gel(BS,b);
-		return gmael4(C,4,ij[1],2,ij[2]);
-	}
-	if(typ(gel(P,1))==t_VEC)
-		return P; /* Already a branch */
-	F = CrvGetEqn(C);
-	if(!PtIsOnCrv(F,P))
-		pari_err(e_MISC,"This point is not on this curve");
-	if(PtIsSing(F,P))
-		pari_err(e_MISC,"This point is singular; please specify a singular branch index instead");
-	CrvGetVarsxa(C,&x,&a);
-	U = PtUx(F,P,x,a);
-	B = CrvGetBranchesAbove(C,U);
-	b = FindBranchOfOrigin(C,B,P);
-	return gel(B,b);
-}
 
 static GEN
 Fns1Rel(GEN F, GEN B, GEN vars)
