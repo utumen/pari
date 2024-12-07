@@ -327,7 +327,7 @@ nffactor_denom(GEN A, GEN F)
 	long a;
 	c = gel(A,lg(A)-1);
 	if(gequal1(c))
-		return gerepileupto(av,nffactor(A,F));
+		return gerepilecopy(av,gel(nffactor(A,F),1));
 	a = gvar(A);
 	B = RgX_rescale(A,c);
 	B = gdiv(B,c);
@@ -341,7 +341,7 @@ AlgFactor_Q(GEN A, GEN F)
 {
 	pari_sp av = avma;
 	if(A) return nffactor_denom(A,F);
-	return gerepileupto(av,gel(factor(F),1));
+	return gerepilecopy(av,gel(factor(F),1));
 }
 
 GEN
@@ -573,8 +573,7 @@ AlgExtend_Q(GEN A, long a, GEN f)
 	if(A)
   	fa = nffactor_denom(A,f);
 	else
-		fa = factor(f);
-  fa = gel(fa,1);
+		fa = gel(factor(f),1);
   n = lg(fa);
 	res = cgetg(n,t_VEC);
 	/* TODO case A=NULL */
@@ -2770,8 +2769,19 @@ PtEq(GEN C, GEN P, GEN Q)
 			zP = ginv(gel(P,3));
       P = mkvec2(gmul(gel(P,1),zP),gmul(gel(P,2),zP));
 		}
-	} /* Now P,Q affine */
-	xP = gel(P,1); yP = gel(P,2); xQ = gel(Q,1); yQ = gel(Q,2);
+	} /* Now P affine */
+	xP = gel(P,1); yP = gel(P,2);
+	if(lg(Q)==4)
+	{
+		if(gequal0(gel(Q,3)))
+			return 0; /* Q at oo */
+		xQ = gdiv(gel(Q,1),gel(Q,3)); yQ = gdiv(gel(Q,2),gel(Q,3));
+	}
+	else
+	{
+		xQ = gel(Q,1); yQ = gel(Q,2);
+	}
+	/* Now P,Q affine */
 	if(IsAlgExt(xP,a))
 	{
 		MxP = minpoly(xP,a);
@@ -3315,7 +3325,9 @@ CrvRR(GEN C, GEN D)
 		{
 			if(lg(L)==1) break;
 			prec = -gmael(D0,i,3)[j];
+			//printf("BranchMat\n");
       M = FnsBranchMat(gmael3(D0,i,2,j),L,OCden,2,&prec,x,y,t,a);
+			//printf("Size M: %lu * %lu\n",lg(gel(M,1))-1,lg(M)-1);
 			L = RgV_RgM_mul(L,ker(M));
 		}
 	}
@@ -3772,6 +3784,7 @@ DiffResidue(GEN C, GEN w, GEN P, long normalised)
 			}
 		}
 		we = gsubst(gsubst(w,y,gel(Be,2)),x,gel(Be,1));
+		we = gmul(we,deriv(gel(Be,1),t));
 		if(den)
 			we = gdiv(we,dene);
 		p = serprec(we,t);
@@ -6292,7 +6305,6 @@ Diffto3(GEN C, GEN w)
 	printf("Reduction:\n");
 	DivPrint(C,D,1);
 	L = CrvRR(C,D);
-	pari_printf("L = %Ps\n",L);
 	n = lg(L);
 	if(n==1)
 	{
@@ -6310,24 +6322,17 @@ Diffto3(GEN C, GEN w)
 	}
 	w = FnNormalise(C,w);
 	gel(L1,n) = w;
-	pari_printf("L1 = %Ps\n",L1);
 	den = content(L1);
 	den = denominator_v(den,x);
-	pari_printf("den = %Ps\n",den);
 	Lden = gmul(L1,den);
 	M = cgetg(m,t_COL);
 	for(j=1;j<m;j++)
 	{
-		pari_printf("Point %lu: %Ps\n",j,gel(DP,j));
 		B = Pt2Branch(C,gel(DP,j));
-		pari_printf("Branch: %Ps\n",BranchExpand(gel(B,1),10));
-		gel(M,j) = Branch_PolarMat_diff(Pt2Branch(C,gel(DP,j)),Lden,den,-1,x,y,t,a);
-		pari_printf("Mat:\n%Ps\n",gel(M,j));
+		gel(M,j) = Branch_PolarMat_diff(B,Lden,den,-1,x,y,t,a);
 	}
 	M = matconcat(M);
-		pari_printf("Total Mat:\n%Ps\n",M);
 	M = ker(M);
-		pari_printf("Ker:\n%Ps\n",M);
 	m = lg(M);
 	printf("dim ker: %lu\n",m-1);
 	for(j=1;j<m;j++)
