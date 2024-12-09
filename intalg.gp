@@ -23,7 +23,7 @@ IntAlg0(w,C)=
 	);
 	[f1,w1] = w1;
 	print("w1=",w1);
-	if(w1==0,return(f1));
+	if(w1==0,return([f1,[],'a]));
 	R = DiffResidueDiv(C,w1);
 	m = apply(r->minpoly(r,'a),R[,3]);
 	if(#m==0,
@@ -78,7 +78,7 @@ IntAlg0(w,C)=
 	w = w1-sum(i=1,r,F[i][1]*FnLogDiff(C,F[i][2]));
 	w = FnNormalise(CK,w);
 	if(w==0,
-		return([f1,F]);
+		return([f1,F,A]);
 	,
 		print("Not elementary 3");
 		return(w);
@@ -87,7 +87,7 @@ IntAlg0(w,C)=
 
 IntAlg(w,f)=
 {
-	my(C,res,r2,file);
+	my(C,res,r2,A,file);
 	C = crvinit(f,t,b);
 	file = texinit();
   write(file,"Let $");
@@ -98,7 +98,7 @@ IntAlg(w,f)=
   write(file,"\\d x$ \\\\");
 	res = IntAlg0(w,C);
 	if(type(res)=="t_VEC" && #res,
-		write(file,"$=");
+		write(file,"$\\displaystyle =");
 		writetex(file,res[1]);
 		r2 = lift(res[2]);
 		for(i=1,#r2,
@@ -108,7 +108,13 @@ IntAlg(w,f)=
 			writetex(file,r2[i][2]);
 			write(file,"\\right)");
 		);
-		write(file,"$");
+		write(file,"$\\\\");
+		A = res[3];
+		if(poldegree(A)>1,
+			write(file,"where $");
+			writetex(file,A);
+			write(file,"=0$.")
+		);
 	,
 		write(file,"is not elementary.")
 	);
