@@ -6048,35 +6048,40 @@ GEN
 DivIsTorsion_bound(GEN C, GEN D, GEN B)
 {
 	pari_sp av = avma;
-	GEN Dn,V,L,f;
-	ulong v,m,i;
+	GEN Dn,V,L,f,N;
+	ulong v,m,i,vi;
 	Dn = cgetg(3,t_VEC);
 	gel(Dn,1) = gel(D,1);
 	V = gel(D,2);
-	/* First test: really tors? */
-	gel(Dn,2) = gmul(V,negi(factorback(B)));
-	L = CrvRR(C,Dn);
-	if(lg(L)==1)
-		return gc_const(av,gen_0);
-	f = gel(L,1); /* Torsion certif */
+	f = NULL; /* Torsion certif */
 	B = gcopy(B);
 	m = lg(gel(B,1));
-	for(i=1;i<m;i++)
+	for(i=m-1;i;i--)
 	{
-		for(v=itou(gcoeff(B,i,2));v;v--)
+		vi = itou(gcoeff(B,i,2));
+		for(v=0;v<vi;v++)
 		{
-			gcoeff(B,i,2) = stoi(v-1);
+			gcoeff(B,i,2) = stoi(v);
 			gel(Dn,2) = gmul(V,negi(factorback(B)));
 			L = CrvRR(C,Dn);
-			if(lg(L)==1)
+			if(lg(L)>1)
 			{ /* v is the exact exponent */
 				gcoeff(B,i,2) = stoi(v);
+				f = gel(L,1);
 				break;
 			}
-  		f = gel(L,1); /* Torsion certif */
+			if(v==vi)
+				gcoeff(B,i,2) = stoi(vi); /* vi was the best exponent */
 		}
 	}
-	return gerepilecopy(av,mkvec2(factorback(B),f));
+	if(f)
+		return gerepilecopy(av,mkvec2(factorback(B),f));
+	N = factorback(B);
+	gel(Dn,2) = gmul(V,negi(N));
+	L = CrvRR(C,Dn);
+	if(lg(L)>1)
+		return gerepilecopy(av,mkvec2(N,gel(L,1)));
+	return gc_const(av,gen_0);
 }
 
 GEN
