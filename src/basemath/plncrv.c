@@ -246,7 +246,7 @@ RootRed(GEN F, GEN K)
 	p = NULL;
 	switch(CrvK_GetType(K,&Kdata))
 	{
-		case FIELD_Fq:
+		case FIELD_Fq: // TODO handled by default case?
 			p = FF_p(Kdata);
 		case FIELD_Fp:
 			p = p ? p : Kdata;
@@ -260,19 +260,15 @@ RootRed(GEN F, GEN K)
         z = d<=PLNCRV_MAXREDABS ? polredabs0(F,nf_ORIG|nf_PARTIALFACT) : polredbest(F,1);
 				return gerepileupto(av,z);
 			}
-			break;
 		case FIELD_NF:
 			T = get_nfpol(Kdata,&nf);
 			if(d*degpol(T)<=PLNCRV_MAXREDBEST)
 				return gerepileupto(av,rnfpolredbest(nf,F,1));
-			break;
-		default:
-			z = cgetg(3,t_VEC);
-			gel(z,1) = gcopy(F);
-			gel(z,2) = gmodulo(pol_x(varn(F)),F);
-			return gerepileupto(av,z);
 	}
-	return NULL;
+	z = cgetg(3,t_VEC);
+	gel(z,1) = gcopy(F);
+	gel(z,2) = gmodulo(pol_x(varn(F)),F);
+	return gerepileupto(av,z);
 }
 
 /* Factorisation */
