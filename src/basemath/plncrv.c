@@ -1182,6 +1182,12 @@ BranchGetDefpol(GEN B)
 	return gel(B,3);
 }
 
+GEN
+BranchGetU(GEN B)
+{ /* Minpoly of x(B), 0 if oo */
+  return gel(B,5);
+}
+
 ulong
 BranchGetDeg(GEN B)
 {
@@ -1194,6 +1200,16 @@ ulong
 BranchGetRamif(GEN B)
 {
 	return itou(gel(B,2));
+}
+
+long
+BranchGete(GEN B)
+{
+	long e;
+	e = itos(gel(B,2));
+	if(gequal0(BranchGetU(B)))
+		e = -e;
+	return e;
 }
 
 GEN
@@ -1355,12 +1371,6 @@ BranchesAbove(GEN f, GEN U, GEN K, long t, long a)
 }
 
 GEN
-BranchGetU(GEN B)
-{ /* Minpoly of x(B), 0 if oo */
-	return gel(B,5);
-}
-
-GEN
 BranchGetOrg(GEN B)
 {
   if(lg(B)==7) return gel(B,6);
@@ -1451,14 +1461,15 @@ RgXY_RgM_eval(GEN f, GEN M, long x, long y, GEN X, GEN Y)
 }
 
 static GEN
-FnsBranchSers(GEN B, GEN F, GEN den, long e, long* pprec, long x, long y, long t)
+FnsBranchSers(GEN B, GEN F, GEN den, long e, long* pprec, int diff, long x, long y, long t)
 { /* Assumes F is a vector of K(x)[y] and den in K[x,y].
 		 Returns series of the f/den (or f, if den=NULL) along B for f in F.
+		 If diff, mutliplies by dx.
 		 Initially, B expanded at prec O(t^e).
 		 If pprec is set, increase e if needed and returns series up to O(t^pprec).
 		 Otherwise, directly return series (but then prec is less predictable). */
   pari_sp av = avma;
-  GEN dF,Bx,Mx,Fx,denx,fx;
+  GEN dF,Bx,Mx,Fx,denx,fx,Dx;
   long dx,dy,n,i,prec;
 	denx = NULL;
   n = lg(F);
@@ -1488,11 +1499,15 @@ FnsBranchSers(GEN B, GEN F, GEN den, long e, long* pprec, long x, long y, long t
     	}
 			denx = ginv(denx);
 		}
+		if(diff)
+			Dx = deriv(gel(Bx,1),t);
     for(i=1;i<n;i++) /* Eval F */
 		{
 			fx = RgXY_RgM_eval(gel(F,i),Mx,x,y,gel(Bx,1),gel(Bx,2));
 			if(den)
 				fx = gmul(fx,denx);
+			if(diff)
+				fx = gmul(fx,Dx);
 			if(typ(fx)!=t_SER)
 			{
 				if(gequal0(fx))
@@ -1553,7 +1568,7 @@ Sers2Mat(GEN F, long v, long prec, ulong d, long t, long a)
 }
 
 static GEN
-FnsBranchMat(GEN B, GEN F, GEN den, long e, long* pprec, long x, long y, long t, long a)
+FnsBranchMat(GEN B, GEN F, GEN den, long e, long* pprec, int diff, long x, long y, long t, long a)
 { /* Assumes F is a vector of K(x)[y] and den in K[x,y].
      Returns matrix of coefs of the f/den (or f, if den=NULL) along B for f in F.
      Initially, B expanded at prec O(t^e).
@@ -1563,15 +1578,10 @@ FnsBranchMat(GEN B, GEN F, GEN den, long e, long* pprec, long x, long y, long t,
 	long v,prec;
 	if(lg(F)==1)
 		return cgetg(1,t_MAT);
-	F = FnsBranchSers(B,F,den,e,pprec,x,y,t);
+	F = FnsBranchSers(B,F,den,e,pprec,diff,x,y,t);
 	v = gval(F,t);
 	prec = pprec ? *pprec : serprec(F,t); /* If precision target, truncate */
 	return gerepilecopy(av,Sers2Mat(F,v,prec,BranchGetDeg(B),t,a));
-}
-
-GEN DBGFnsBranchMat(GEN B, GEN F, GEN den, long e, long x, long y, long t, long a)
-{
-	return FnsBranchMat(B,F,den,e,&e,x,y,t,a);
 }
 
 GEN
@@ -1605,7 +1615,7 @@ CrvIntClosure1(GEN y1, long n, GEN U, GEN BU, long x, long y, long t, long a)
 			m = 1;
 			for(k=1;k<nB;k++)
 			{
-				gel(MB,k) = Mk = FnsBranchMat(gel(BU,k),Lr,den1,2,&prec,x,y,t,a);
+				gel(MB,k) = Mk = FnsBranchMat(gel(BU,k),Lr,den1,2,&prec,0,x,y,t,a);
 				m += lg(gel(Mk,1))-1;
 			}
 			/* vconcat */
@@ -1758,8 +1768,28 @@ CrvIntClosure(GEN f, GEN B, long x, long y, long t, long a)
 
 /* Differentials */
 
+/*GEN
+Branch_PolarMat_diff_new(GEN B, GEN D, GEN den, long m, long x, long y, long t, long a)
+{
+	pari_sp av = avma;
+	ulong n,i;
+	long e,me,v;
+	GEN Be,dx;
+	n = lg(D);
+	if(n==1)
+    return cgetg(1,t_MAT);
+	e = BranchGete(B);
+	me = m+e-1;
+  D = FnsBranchSers(B,D,den,2,&me,x,y,t,&Be);
+	dx = deriv(gel(Be,1),t);
+	for(i=1;i<n;i++)
+		gel(D,i) = gmul(gel(D,i),dx);
+	v = gval(D,t);
+  return gerepilecopy(av,Sers2Mat(D,v,m,BranchGetDeg(B),t,a));
+}*/
+
 GEN
-Branch_PolarMat_diff(GEN B, GEN D, GEN den, long m, long x, long y, long t, long a)
+Branch_PolarMat_diff_old(GEN B, GEN D, GEN den, long m, long x, long y, long t, long a)
 { /* TODO simplify */
 	pari_sp av = avma;
 	GEN Bx,Mx,Dx,denx,M;
@@ -1803,24 +1833,6 @@ Branch_PolarMat_diff(GEN B, GEN D, GEN den, long m, long x, long y, long t, long
 	}
 	v = gval(Dx,t);
 	M = Sers2Mat(Dx,v,me,d,t,a);
-	/*v = -gval(Dx,t)-e+m+1; // Need v coefs: from t^(-v-e+1) to t^-e+m
-	if(v<0) v=0;
-	M = cgetg(n,t_MAT);
-	for(j=1;j<n;j++)
-	{
-		gel(M,j) = cgetg(1+d*v,t_COL);
-		for(i=1;i<=v;i++)
-		{
-			c = polcoef_i(gel(Dx,j),-v-e+i,t);
-			if(d>1)
-			{
-				c = lift0(c,a);
-				for(k=0;k<d;k++)
-					gcoeff(M,d*(i-1)+k+1,j) = polcoef(c,k,a);
-			}
-			else gcoeff(M,i,j) = c;
-		}
-	}*/
 	return gerepilecopy(av,M);
 }
 
@@ -1829,7 +1841,7 @@ Crv_RegularDifferentials(GEN f, GEN fy, GEN SB, long x, long y, long t, long a)
 {
 	pari_sp av = avma;
 	GEN H,W,L,P;
-	long i,j,k,dx,dy,nB,nW,nH;
+	long i,j,k,dx,dy,nB,nW,nH,prec0=0;
 	int in;
 	dx = degpol(f); dy = poldegree(f,y);
 	H = ConvexHullEqn(RgXY_Support(f));
@@ -1859,7 +1871,8 @@ Crv_RegularDifferentials(GEN f, GEN fy, GEN SB, long x, long y, long t, long a)
 	nB = lg(SB);
 	for(i=1;i<nB;i++)
 	{
-		P = Branch_PolarMat_diff(gel(SB,i),W,fy,0,x,y,t,a);
+		P = FnsBranchMat(gel(SB,i),W,fy,2,&prec0,1,x,y,t,a);
+		//P = Branch_PolarMat_diff(gel(SB,i),W,fy,0,x,y,t,a);
 		P = ker(P);
 		nW = lg(P);
 		if(DEBUGLEVEL>1) printf("RegularDifferentials: Branch %lu -> g drops to %lu\n",i,nW-1);
@@ -3300,7 +3313,7 @@ CrvRR(GEN C, GEN D)
 		{
 			B = gmael(Doo,1,i);
 			prec = -gel(Doo,2)[i]-extra*BranchGetRamif(B);
-			M = FnsBranchMat(B,L,OCden,2,&prec,x,y,t,a);
+			M = FnsBranchMat(B,L,OCden,2,&prec,0,x,y,t,a);
 			L = RgV_RgM_mul(L,ker(M));
 		}
 		if(DEBUGLEVEL>2) printf("Riemann-Roch: Got dim %ld out of %ld\n",lg(L)-1,dim);
@@ -3312,7 +3325,7 @@ CrvRR(GEN C, GEN D)
     for(i=1;i<noo;i++)
     {
 			prec = -gel(Doo,2)[i];
-      M = FnsBranchMat(gmael(Doo,1,i),L,OCden,2,&prec,x,y,t,a);
+      M = FnsBranchMat(gmael(Doo,1,i),L,OCden,2,&prec,0,x,y,t,a);
       L = RgV_RgM_mul(L,ker(M));
     }
 	}
@@ -3326,7 +3339,7 @@ CrvRR(GEN C, GEN D)
 			if(lg(L)==1) break;
 			prec = -gmael(D0,i,3)[j];
 			//printf("BranchMat\n");
-      M = FnsBranchMat(gmael3(D0,i,2,j),L,OCden,2,&prec,x,y,t,a);
+      M = FnsBranchMat(gmael3(D0,i,2,j),L,OCden,2,&prec,0,x,y,t,a);
 			//printf("Size M: %lu * %lu\n",lg(gel(M,1))-1,lg(M)-1);
 			M = ker(M);
 			//printf("Got ker\n");
@@ -4695,7 +4708,7 @@ Fns1Rel(GEN F, GEN B, GEN vars)
 	d = BranchGetDeg(B);
 	for(e=(2*n+d)/(2*d);;)
 	{
-		M = FnsBranchMat(B,F,NULL,e,NULL,vars[1],vars[2],vars[3],vars[4]);
+		M = FnsBranchMat(B,F,NULL,e,NULL,0,vars[1],vars[2],vars[3],vars[4]);
 		K = ker(M);
 		if(lg(K)==2)
 			return gerepilecopy(av,gel(K,1));
@@ -4715,7 +4728,7 @@ FnsRels(GEN C, GEN F, GEN B, GEN vars)
 	m = 1;
 	for(e=(2*n+3*d)/(2*d);m;e+=m+1)
 	{
-		M = FnsBranchMat(B,F,NULL,e,NULL,vars[1],vars[2],vars[3],vars[4]);
+		M = FnsBranchMat(B,F,NULL,e,NULL,0,vars[1],vars[2],vars[3],vars[4]);
     K = ker(M);
 		FK = RgV_RgM_mul(F,K);
 		n = lg(FK);
@@ -4742,7 +4755,7 @@ Fns2QuadRel(GEN C, GEN F, ulong deg, int normalise)
   r = s = NULL; /* Prevent compiler freakout */
   for(e=6,emiss=1;emiss>0;e+=emiss)
   {
-    F1B = FnsBranchSers(B,F1,NULL,e,NULL,x,y,t);
+    F1B = FnsBranchSers(B,F1,NULL,e,NULL,0,x,y,t);
     r = gel(F1B,1);
     s = gel(F1B,2);
     v1 = gval(r,t);
@@ -4785,7 +4798,7 @@ Fns2PolyRel(GEN C, GEN rs, long degr, long degs, int normalise)
   rB = sB = NULL; /* Prevent compiler freakout */
   for(e=m,emiss=1;emiss>0;e+=emiss)
   {
-    F1B = FnsBranchSers(B,F1,NULL,e,NULL,x,y,t);
+    F1B = FnsBranchSers(B,F1,NULL,e,NULL,0,x,y,t);
     rB = gel(F1B,1);
     sB = gel(F1B,2);
     vr = gval(rB,t);
@@ -5263,7 +5276,7 @@ CrvEll(GEN C, GEN P)
 	D = mkmat2(mkcol(P),mkcol(utoi(3))); /* 3*P */
 	L = CrvRR(C,D);
 	prec = -1;
-	M = FnsBranchMat(B,L,NULL,2,&prec,x,y,t,a);
+	M = FnsBranchMat(B,L,NULL,2,&prec,0,x,y,t,a);
 	for(Y=NULL,i=1;i<=3;i++) /* Find fn Y of val -3 */
 	{
 		if(!gequal0(gcoeff(M,1,i)))
@@ -5536,7 +5549,7 @@ CrvHyperell_hidiffs(GEN W, GEN B, ulong g, GEN vars)
 	// Find e : w=O(t^e) <=> w/den*dx = O(t^2g-2)
 	e = 2*g-1 - poldegree(gmael(B,1,1),vt) + BranchVal(gel(W,2),NULL,B,vx,vy,vt);
 	W = gel(W,1);
-	M = FnsBranchMat(B,W,NULL,e<1?1:e,&e,vx,vy,vt,va);
+	M = FnsBranchMat(B,W,NULL,e<1?1:e,&e,0,vx,vy,vt,va);
 	n = lg(gel(M,1));
 	for(m=0,e=g-2;m!=2;e+=m-2)
 	{
@@ -6292,9 +6305,10 @@ Diffto3(GEN C, GEN w)
 	GEN D,DP,Dn,L,F,B,M,L1,den,Lden,f,c;
 	ulong n,m,i,j;
 	long x,y,t,a;
-	printf("Divisor of w:\n");
+	long precm1 = -1;
+	//printf("Divisor of w:\n");
 	D = DiffDiv(C,w,0,NULL); // TODO pass (dx)?
-	DivPrint(C,D,1);
+	//DivPrint(C,D,1);
 	DP = gel(D,1); Dn = gel(D,2); n = lg(Dn);
 	for(m=i=1;i<n;i++)
 	{
@@ -6313,7 +6327,7 @@ Diffto3(GEN C, GEN w)
 		return f;
 	}
 	setlg(DP,m); setlg(Dn,m);
-	printf("Reduction:\n");
+	//printf("Reduction:\n");
 	DivPrint(C,D,1);
 	L = CrvRR(C,D);
 	n = lg(L);
@@ -6335,17 +6349,23 @@ Diffto3(GEN C, GEN w)
 	gel(L1,n) = w;
 	den = content(L1);
 	den = denominator_v(den,x);
-	Lden = gmul(L1,den);
+	if(gequal1(den))
+	{
+		den = NULL; Lden = L1;
+	}
+	else
+		Lden = gmul(L1,den);
 	M = cgetg(m,t_COL);
 	for(j=1;j<m;j++)
 	{
 		B = Pt2Branch(C,gel(DP,j));
-		gel(M,j) = Branch_PolarMat_diff(B,Lden,den,-1,x,y,t,a);
+		gel(M,j) = FnsBranchMat(B,Lden,den,2,&precm1,1,x,y,t,a);
+		//gel(M,j) = Branch_PolarMat_diff(B,Lden,den,-1,x,y,t,a);
 	}
 	M = matconcat(M);
 	M = ker(M);
 	m = lg(M);
-	printf("dim ker: %lu\n",m-1);
+	//printf("dim ker: %lu\n",m-1);
 	for(j=1;j<m;j++)
 	{
 		if(!gequal0(gcoeff(M,n,j)))
