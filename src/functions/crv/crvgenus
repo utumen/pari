@@ -1,0 +1,6 @@
+Function: crvgenus
+Section: modular_forms
+C-Name: CrvGetg
+Prototype: lG
+Help: crvgenus(C): Genus of the curve C.
+Doc: TODO

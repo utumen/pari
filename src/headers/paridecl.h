@@ -6945,6 +6945,7 @@ GEN famatD_sub(GEN C, GEN D1, GEN D2);
 GEN CrvRed(GEN C, GEN P);
 GEN CrvPtCount(GEN C, GEN degs);
 GEN CrvPic(GEN C, GEN p, GEN a, long e, GEN D0, GEN E12);
+long CrvGetg(GEN C);
 
 /* Nicolas lo functions */
 GEN ConvexHullEqn(GEN Pts);
