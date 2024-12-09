@@ -6066,13 +6066,12 @@ DivIsTorsion_bound(GEN C, GEN D, GEN B)
 			L = CrvRR(C,Dn);
 			if(lg(L)>1)
 			{ /* v is the exact exponent */
-				gcoeff(B,i,2) = stoi(v);
 				f = gel(L,1);
 				break;
 			}
-			if(v==vi)
-				gcoeff(B,i,2) = stoi(vi); /* vi was the best exponent */
 		}
+		if(v==vi)
+			gcoeff(B,i,2) = stoi(vi); /* vi was the best exponent */
 	}
 	if(f)
 		return gerepilecopy(av,mkvec2(factorback(B),f));
