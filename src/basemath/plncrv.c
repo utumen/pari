@@ -2075,9 +2075,9 @@ CrvInit(GEN f, long t, long a, GEN K)
     D = ZXY_disc(f,2);
   else
     D = poldisc0(f,y);
-  D = RgX_gcd(D,RgX_deriv(D));
 	if(gequal0(D))
 		return gc_const(av,gen_0);
+  D = RgX_gcd(D,RgX_deriv(D));
 	faD = Kfactor(K,D,x); /* Factor disc_y f(x,y) */
 	/* Take lc_y(f) into account */
 	lf = polcoef(f,poldegree(f,y),y);
@@ -3328,7 +3328,10 @@ CrvRR(GEN C, GEN D)
 			//printf("BranchMat\n");
       M = FnsBranchMat(gmael3(D0,i,2,j),L,OCden,2,&prec,x,y,t,a);
 			//printf("Size M: %lu * %lu\n",lg(gel(M,1))-1,lg(M)-1);
-			L = RgV_RgM_mul(L,ker(M));
+			M = ker(M);
+			//printf("Got ker\n");
+			L = RgV_RgM_mul(L,M);
+			//printf("Done\n");
 		}
 	}
 	if(DEBUGLEVEL>3) pari_printf("Riemann-Roch: Finite conditions -> %Ps\n",L);
@@ -3637,6 +3640,10 @@ FnDiv(GEN C, GEN f, long print)
 	}
 	if(DEBUGLEVEL>2) printf("FnDiv: Evaluating resultant\n");
 	R = polresultant0(eqnC,numf,y,1 /*TODO bug should be 0*/); /* Interesting values of x (also oo) */
+	if(!gequal(R,polresultant0(eqnC,numf,y,0)))
+	{
+		pariprintf("\n\n\nBUUUG!!!\n\n\n%Ps\n\n\n%Ps\n\n\n\n",eqnC,numf);
+	}
 	if(DEBUGLEVEL>2) printf("FnDiv: Factoring resultant\n");
 	fa = Kfactor(K,R,x);
 	if(denf)
