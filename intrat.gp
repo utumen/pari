@@ -1,3 +1,5 @@
+PolRoot1(F)=-polcoef(F,0)/polcoef(F,1);
+
 log_atan_tex(A,B,a1,b1,x)=
 {
   my(F=List(),G,C,D);
