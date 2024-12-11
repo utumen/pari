@@ -3836,6 +3836,75 @@ DiffResidueDiv(GEN C, GEN w, GEN dxdiv, long normalised)
 	return gerepileupto(av,R);
 }
 
+static GEN
+nfmodpr_rec_sub(GEN K, GEN x, GEN pr, int deg1)
+{ /* Shallow, not stack clean */
+  long n,i;
+  switch(typ(x))
+  {
+    case t_POL:
+      n = lg(x);
+      for(i=2;i<n;i++)
+        gel(x,i) = nfmodpr_rec_sub(K,gel(x,i),pr,deg1);
+      return x;
+    case t_COL:
+    case t_VEC:
+    case t_MAT:
+      n = lg(x);
+      for(i=1;i<n;i++)
+        gel(x,i) = nfmodpr_rec_sub(K,gel(x,i),pr,deg1);
+      return x;
+    case t_RFRAC:
+      for(i=1;i<=2;i++)
+        gel(x,i) = nfmodpr_rec_sub(K,gel(x,i),pr,deg1);
+      return x;
+    default:
+      x = nfmodpr(K,x,pr);
+      if(deg1)
+      {
+        x = FF_to_FpXQ(x);
+        x = poleval(x,gen_0);
+      }
+      return x;
+  }
+}
+
+GEN
+nfmodpr_rec(GEN K, GEN x, GEN P)
+{
+  pari_sp av = avma;
+  GEN pr;
+  pr = nfmodprinit(K,P);
+  x = gcopy(x);
+  return gerepilecopy(av,nfmodpr_rec_sub(K,x,pr,pr_get_f(P)==1));
+}
+
+GEN
+CrvRed(GEN C, GEN P)
+{
+  pari_sp av = avma;
+  GEN f,K,Fq,Cp;
+  long t,a;
+  f = CrvGetEqn(C);
+  CrvGetVarsta(C,&t,&a);
+  switch(CrvK_GetType(CrvGetK(C),&K))
+  {
+    case FIELD_Q:
+      Fq = mkvec2(P,gen_0);
+      break;
+    case FIELD_NF:
+      f = nfmodpr_rec(K,f,P);
+      /* Now f / FF_ELT, or / INT if fP==1 */
+      Fq = pr_get_f(P)==1 ? mkvec2(pr_get_p(P),gen_0) : NULL;
+      break;
+    default:
+      pari_err_IMPL("Ground field other than number fields");
+      return NULL;
+  }
+  Cp = CrvInit(f,t,a,Fq);
+  return gerepileupto(av,Cp);
+}
+
 /* Zeta functions */
 
 GEN
@@ -3958,7 +4027,7 @@ CrvPtCount(GEN C, GEN deg)
 	N = cgetg(dmax-dmin+2,t_VEC);
 	if(dmax>g)
 	{ /* Use Zeta function */
-		Z = CrvZeta(C,1);
+		Z = CrvZeta(C,NULL,1);
 		Z = gtoser_prec(Z,0,dmax+1);
 		Z = glog(Z,0);
 		for(d=dmin;d<=dmax;d++)
@@ -4107,10 +4176,18 @@ CrvPtCount(GEN C, GEN deg)
 }
 
 GEN
-CrvZeta(GEN C, long frac)
+CrvZeta(GEN C, GEN p, long frac)
 { /* If frac=1, Lp^rev/(1-t)(1-qt). If frac=0, just Lp. */
   pari_sp av = avma;
   GEN N,Z,q,D;
+	ulong g;
+	if(p)
+	{
+		g = CrvGetg(C);
+		C = CrvRed(C,p);
+		if(gequal0(C) || CrvGetg(C)!=g)
+			return gc_const(av,gen_0);
+	}
   q = CrvGetq(C);
   N = CrvPtCount(C,NULL);
   Z = ZetaFromPointCount(N,itou(q));
@@ -4120,6 +4197,16 @@ CrvZeta(GEN C, long frac)
     Z = gdiv(polrecip(Z),D);
   }
   return gerepileupto(av,Z);
+}
+
+GEN
+Crvh(GEN C, GEN p)
+{
+	pari_sp av = avma;
+	GEN L,h;
+	L = CrvZeta(C,p,0);
+	h = poleval(L,gen_1);
+	return gerepileupto(av,h);
 }
 
 /* Generators of Pic(C) */
@@ -5320,7 +5407,8 @@ CrvEll(GEN C, GEN P)
 	return gerepilecopy(av,mkvec3(E,ID,XY));
 }
 
-int CrvIsHyperell(GEN C)
+int
+CrvIsHyperell(GEN C)
 {
 	pari_sp av = avma;
 	GEN W,W2,K;
@@ -5696,77 +5784,6 @@ CrvHyperell(GEN C, GEN P)
 	return gerepilecopy(av,H);
 }
 
-/* CrvRed */
-
-static GEN
-nfmodpr_rec_sub(GEN K, GEN x, GEN pr, int deg1)
-{ /* Shallow, not stack clean */
-	long n,i;
-	switch(typ(x))
-	{
-		case t_POL:
-			n = lg(x);
-  		for(i=2;i<n;i++)
-    		gel(x,i) = nfmodpr_rec_sub(K,gel(x,i),pr,deg1);
-			return x;
-		case t_COL:
-		case t_VEC:
-		case t_MAT:
-			n = lg(x);
-      for(i=1;i<n;i++)
-        gel(x,i) = nfmodpr_rec_sub(K,gel(x,i),pr,deg1);
-      return x;
-		case t_RFRAC:
-			for(i=1;i<=2;i++)
-        gel(x,i) = nfmodpr_rec_sub(K,gel(x,i),pr,deg1);
-      return x;
-		default:
-			x = nfmodpr(K,x,pr);
-			if(deg1)
-			{
-				x = FF_to_FpXQ(x);
-				x = poleval(x,gen_0);
-			}
-			return x;
-	}
-}
-
-GEN
-nfmodpr_rec(GEN K, GEN x, GEN P)
-{
-	pari_sp av = avma;
-	GEN pr;
-	pr = nfmodprinit(K,P);
-	x = gcopy(x);
-	return gerepilecopy(av,nfmodpr_rec_sub(K,x,pr,pr_get_f(P)==1));
-}
-
-GEN
-CrvRed(GEN C, GEN P)
-{
-	pari_sp av = avma;
-	GEN f,K,Fq,Cp;
-	long t,a;
-	f = CrvGetEqn(C);
-	CrvGetVarsta(C,&t,&a);
-	switch(CrvK_GetType(CrvGetK(C),&K))
-	{
-		case FIELD_Q:
-			Fq = mkvec2(P,gen_0);
-			break;
-		case FIELD_NF:
-			f = nfmodpr_rec(K,f,P);
-			/* Now f / FF_ELT, or / INT if fP==1 */
-			Fq = pr_get_f(P)==1 ? mkvec2(pr_get_p(P),gen_0) : NULL;
-			break;
-		default:
-    	pari_err_IMPL("Ground field other than number fields");
-			return NULL;
-	}
-	Cp = CrvInit(f,t,a,Fq);
-	return gerepileupto(av,Cp);
-}
-
 /* crv -> pic */
 
 GEN
@@ -5804,7 +5821,7 @@ CrvPic(GEN C, GEN p, GEN a, long e, GEN D0, GEN E12)
 		gel(L3,2) = CrvRR(C,famatD_sub(C,D0,E));
 	}
 	else gel(L,3) = gen_0;
-	Lp = CrvZeta(Cp,0);
+	Lp = CrvZeta(Cp,NULL,0);
 	pari_printf("Lp=%Ps\n",Lp);
 	J = PicInit(CrvGetEqn(C),cgetg(1,t_VEC),g,d0,L,bad,p,a,e,Lp);
 	return gerepileupto(av,J);
@@ -5915,7 +5932,7 @@ Z_prime_to_part(GEN N, GEN p)
 }
 
 static GEN
-DivIsTorsion_combine(GEN x1, GEN x2)
+TorsBound_combine(GEN x1, GEN x2)
 { /* x1=[p1,M1], x2=[p2,M2]
 		 -> facto of M = p1(M2)*p2(M1)*gcd(M1 perp p1,M2 perp p2)
 		 If a tors pt has order M1 mod p1 and M2 mod p2 then its order divides M */
@@ -5956,95 +5973,114 @@ DivIsTorsion_combine(GEN x1, GEN x2)
 }
 
 static GEN
-CrvTorsBound_Q(GEN C)
+CrvTorsBound_Q(GEN C, long effort)
 {
-	GEN p,Cp,Lp,X,X1;
+	GEN p,B,Bp;
 	forprime_t iterp;
-	ulong g;
-	g = CrvGetg(C);
+	ulong np;
+	B = NULL;
   forprime_init(&iterp,gen_2,NULL);
-  for(X1=NULL;;)
+  for(np=0;effort>0||np<2;)
   {
     p = forprime_next(&iterp);
     if(DEBUGLEVEL) pari_printf("CrvTorsBound: trying p = %Ps\n",p);
-    Cp = CrvRed(C,p);
-    if(gequal0(Cp))
-    {
-      if(DEBUGLEVEL>1) pari_printf("Unable to reduce mod %Ps\n",p);
-      continue;
-    }
-    if(CrvGetg(Cp)<g)
+		Bp = Crvh(C,p);
+    if(gequal0(Bp))
     {
       if(DEBUGLEVEL>1) pari_printf("Bad reduction mod %Ps\n",p);
       continue;
     }
-    Lp = CrvZeta(Cp,0);
-		X = mkvec2(p,poleval(Lp,gen_1));
-		if(X1)
-			return DivIsTorsion_combine(X1,X);
-		X1 = X;
+		np++;
+		if(np<=2)
+		{
+			Bp = mkvec2(p,Bp);
+			B = np==1? Bp : TorsBound_combine(B,Bp);
+			continue;
+		}
+		Bp = famat_Z_gcd(B,Bp);
+		if(gequal(B,Bp))
+			effort--;
+		B = Bp;
 	}
+	return B;
 }
 
 static GEN
-CrvTorsBound_NF(GEN C, GEN K)
+CrvTorsBound_NF(GEN C, GEN K, long effort, long skipconjs)
 {
-	GEN dec,P,ip,CP,LP,X,X1,N;
-	ulong g,NP,p,fP,gp,i;
-	g = CrvGetg(C);
-	for(X1=NULL,NP=2;;NP++)
+	GEN dec,P,ip,B,Bp,N;
+	ulong NP,p,fP,gp,np,i;
+	for(NP=2,np=0,B=NULL;np<2||effort>0;NP++)
   {
     if(uisprimepower(NP,&p))
     {
-			if(X1 && p==itou(gel(X1,1)))
-				continue;
       if(DEBUGLEVEL) printf("CrvTorsBound_NF: looking for primes of norm %lu\n",NP);
       ip = utoi(p);
       dec = idealprimedec(K,ip);
       gp = lg(dec);
-      for(i=1;i<gp;i++)
+      for(Bp=NULL,i=1;i<gp;i++)
       {
         P = gel(dec,i);
         fP = pr_get_f(P);
         if(upowuu(p,fP)!=NP)
           continue;
-        if(DEBUGLEVEL>1) pari_printf("CrvTorsBound_NF: trying prime P = %Ps\n",P);
-        CP = CrvRed(C,P);
-        if(gequal0(CP))
+        if(DEBUGLEVEL) pari_printf("CrvTorsBound_NF: trying prime P = %Ps\n",P);
+				N = Crvh(C,P);
+        if(gequal0(N))
         {
-          if(DEBUGLEVEL>1) pari_printf("Unable to reduce mod %Ps\n",P);
+          if(DEBUGLEVEL) pari_printf("Bad reduction mod %Ps\n",P);
           continue;
         }
-        if(CrvGetg(CP)<g)
-        {
-          if(DEBUGLEVEL>1) pari_printf("Bad reduction mod %Ps\n",P);
-          continue;
-        }
-        LP = CrvZeta(CP,0);
-				N = poleval(LP,gen_1);
 				if(DEBUGLEVEL) pari_printf("#J(FP)=%Ps (NP=%lu^%lu)\n",N,p,fP);
-				X = mkvec2(ip,N);
-				if(X1)
-      		return DivIsTorsion_combine(X1,X);
-    		X1 = X;
-				break;
+				if(Bp==NULL)
+				{
+					Bp = N;
+					if(skipconjs)
+						break;
+				}
+				else
+					Bp = gcdii(Bp,N);
 			}
+			if(Bp==NULL)
+				continue;
+			np++;
+			if(np<=2)
+			{
+				if(np==2)
+				{
+					if(gequal(ip,gel(B,1)))
+					{
+						np = 1;
+						gel(B,2) = gcdii(gel(B,2),Bp);
+					}
+					else
+						B = TorsBound_combine(B,mkvec2(ip,Bp));
+				}
+				else
+					B = mkvec2(ip,Bp);
+				continue;
+			}
+			Bp = famat_Z_gcd(B,Bp);
+			if(gequal(B,Bp))
+				effort--;
+			B = Bp;
 		}
 	}
+	return B;
 }
 
 GEN
-CrvTorsBound(GEN C)
+CrvTorsBound(GEN C, long effort, long skipconjs)
 {
 	pari_sp av = avma;
 	GEN Kdata,res;
 	switch(CrvK_GetType(CrvGetK(C),&Kdata))
   {
     case FIELD_Q:
-      res = CrvTorsBound_Q(C);
+      res = CrvTorsBound_Q(C,effort);
 			break;
     case FIELD_NF:
-      res = CrvTorsBound_NF(C,Kdata);
+      res = CrvTorsBound_NF(C,Kdata,effort,skipconjs);
 			break;
     default:
       pari_err_IMPL("Ground fields other than number fields");
@@ -6102,7 +6138,7 @@ DivIsTorsion(GEN C, GEN D, GEN B)
   if(DivDeg(C,D))
     return gc_const(av,gen_0);
 	/* No multiple of order given ? Find one by reducing mod primes */
-	if(B==NULL) B = CrvTorsBound(C);
+	if(B==NULL) B = CrvTorsBound(C,0,1);
 	return gerepileupto(av,DivIsTorsion_bound(C,D,B));
 }
 

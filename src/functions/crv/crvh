@@ -1,0 +1,6 @@
+Function: crvh
+Section: modular_forms
+C-Name: Crvh
+Prototype: GDG
+Help: crvh(C,{P}): Order of Pic^0(C) if C is defined over a finite field, or of Pic^0(C mod P) if P is provided. 
+Doc: TODO

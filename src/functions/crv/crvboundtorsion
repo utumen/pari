@@ -1,6 +1,6 @@
 Function: crvboundtorsion
 Section: modular_forms
 C-Name: CrvTorsBound
-Prototype: G
-Help: crvinit(C): C being a curve defined a number field, returns the factorisation matrix of an integer B such that any torsion element of Pic^0(C) has order dividing B. B need not be sharp.
+Prototype: GD0,L,D0,L,
+Help: crvboundtorsion(C,effort,skipconjs): C being a curve defined a number field, returns the factorisation matrix of an integer B such that any torsion element of Pic^0(C) has order dividing B. B need not be sharp.
 Doc: TODO
