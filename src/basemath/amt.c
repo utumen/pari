@@ -30,8 +30,8 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
  * A KzMs (complex of sparse matrices) is a t_VEC with two components:
  * - a t_VECSMALL of dimensions d_0,...,d_n
  * - a t_VEC of zMs D_1,...,D_n representing differentials
- *   D_i : Z^{d_{n-1}} <- R^{d_n}
- *   s.t. D_{i+1}*D_i = 0 for all 1<=i<n.
+ *   D_i : Z^{d_{i-1}} <- Z^{d_i}
+ *   s.t. D_i*D_{i+1} = 0 for all 1<=i<n.
  */
 
 static int
@@ -253,7 +253,7 @@ KzMs_simplify(GEN C)
           u2++;
           Z = zigzag(u,Mprec,diffk);
           C = gel(Z,1);
-          for (i = 1; i < lg(C); i++) C[i] = newindprec[C[i]]; 
+          for (i = 1; i < lg(C); i++) C[i] = newindprec[C[i]];
           gel(D,u2) = Z;
         }
       gel(diffs2,k-1) = D;
