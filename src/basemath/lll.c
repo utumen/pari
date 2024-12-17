@@ -338,24 +338,66 @@ ZM_flatter(GEN M, long flag)
   return  gerepilecopy(ltop, inplace ? M: T);
 }
 
+static int
+kernel_found(GEN M, long kerdim, GEN* pt_perm)
+{
+  long i;
+  GEN V = cgetg(lg(M),t_VEC);
+  for (i=1; i<lg(M); i++) gel(V,i) = gnorml2(gel(M,i));
+  *pt_perm = indexsort(V);
+  for (i=1; i<=kerdim; i++) if (!gequal0(gel(M,(*pt_perm)[i]))) return 0;
+  return 1;
+}
+
 static GEN
 ZM_flatter_rank(GEN M, long rank, long flag)
 {
   pari_timer ti;
   pari_sp ltop = avma;
-  GEN T;
-  long i, n = lg(M)-1;
+  GEN T, perm;
+  long i, n = lg(M)-1, kerdim = n-rank;
   if (rank == n)  return ZM_flatter(M, flag);
   T = matid(n);
   if (DEBUGLEVEL>=3) timer_start(&ti);
+  //pari_printf("M=%Ps\n", M);
+  //pari_printf("flag=%d\n", flag);
   for (i = 1;; i++)
   {
-    GEN S = ZM_flatter(vconcat(gshift(M,i),matid(n)), flag);
+    //GEN S = ZM_flatter(vconcat(gshift(M,i),matid(n)), flag); /* BUG? */
+    GEN S = ZM_lll(vconcat(gshift(M,i),matid(n)), 0.99, flag & LLL_KEEP_FIRST);
     if (DEBUGLEVEL>=3)
       timer_printf(&ti,"FLATTERRANK step %ld: %ld",i,expi(gnorml2(S)));
-    if (ZM_isidentity(S)) break;
+    /*
+    pari_printf("|S|^2: %d %Ps\n", lg(S)-1, gnorml2(S));
+    pari_printf("rank = %d kerdim = %d i=%d\n", rank, kerdim, i);
+    if (ZM_isidentity(S)) pari_printf("S == id\n");
+    */
     T = ZM_mul(T, S);
     M = ZM_mul(M, S);
+
+    /*
+    long j;
+    for(j=1;j<=n;j++) pari_printf("%Ps ", gpexponent(gel(M,j)));
+    pari_printf("\n");
+    */
+
+    //if (i>40) pari_err_BUG("oo loop?");
+
+    if (kernel_found(M, kerdim, &perm))
+    {
+      /* FIXME permutation incompatible with LLL_KEEP_FIRST !!! */
+      T = vecpermute(T, perm);
+      M = vecpermute(M, perm);
+      if (rank>1)
+      {
+        S = ZM_flatter(vecslice(M,kerdim+1,n), flag);
+        S = matconcat(mkmat22(matid(kerdim),gen_0,gen_0,S));
+        T = ZM_mul(T, S);
+        M = ZM_mul(M, S);
+      }
+      break;
+    }
+
     if (gc_needed(ltop, 1))
       gerepileall(ltop, 2, &M, &T);
   }
