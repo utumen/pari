@@ -6128,7 +6128,7 @@ DivIsTorsion_bound(GEN C, GEN D, GEN B)
 	return gc_const(av,gen_0);
 }
 
-GEN
+/*GEN
 DivIsTorsion(GEN C, GEN D, GEN B)
 {
   pari_sp av = avma;
@@ -6137,12 +6137,12 @@ DivIsTorsion(GEN C, GEN D, GEN B)
     return mkvec2(gen_1,gen_1);
   if(DivDeg(C,D))
     return gc_const(av,gen_0);
-	/* No multiple of order given ? Find one by reducing mod primes */
-	if(B==NULL) B = CrvTorsBound(C,0,1);
+	// No multiple of order given ? Find one by reducing mod primes
+	if(B==NULL) B = CrvTorsBound(C);
 	return gerepileupto(av,DivIsTorsion_bound(C,D,B));
-}
+}*/
 
-/*static int
+static int
 Z_is_power_of(GEN n, GEN p)
 {
 	pari_sp av = avma;
@@ -6181,18 +6181,12 @@ DivIsTorsion_sub_Q(GEN C, ulong g, GEN D, GEN D0, ulong d0, GEN Auts, GEN L, GEN
   {
     p = forprime_next(&iterp);
     pari_printf("DivIsTorsion: trying p = %Ps\n",p);
-    Cp = CrvRed(C,p);
-    if(gequal0(Cp))
-    {
-      pari_printf("Unable to reduce mod %Ps\n",p);
-      continue;
-    }
-    if(CrvGetg(Cp)<g)
-    {
-      pari_printf("Bad reduction mod %Ps\n",p);
-      continue;
-    }
-    Lp = CrvZeta(Cp,0);
+    Lp = CrvZeta(Cp,p,0);
+		if(gequal0(Lp))
+		{
+			printf("Bad reduction at p=%Ps\n",p);
+			continue;
+		}
     a = CrvFF_minext_nbpts(Lp,p,nmin);
     J = PicInit(CrvGetEqn(C),Auts,g,d0,L,bad,p,utoi(a),1,Lp);
     PJ = DivPushMakInit(J,D0);
@@ -6222,48 +6216,39 @@ DivIsTorsion_sub_Q(GEN C, ulong g, GEN D, GEN D0, ulong d0, GEN Auts, GEN L, GEN
     }
   }
 	return DivIsTorsion_sub_end(C,D,n1,p1,n2,p2);
-}*/
+}
 
-/*static GEN
+static GEN
 DivIsTorsion_sub_nf(GEN K, GEN C, ulong g, GEN D, GEN D0, ulong d0, GEN Auts, GEN L, GEN bad, GEN nmin)
 {
   ulong NP,p,gp,fP,i,a;
   GEN Dn,ip,dec,P,p1,p2,b1,b2,J,PJ,WD,n1,n2,CP,LP,LD;
 	for(NP=2;;NP++)
   {
-		if(uisprimepower(NP,&p))
+		if(!uisprimepower(NP,&p))
+			continue;
+    printf("DivIsTorsion: looking for primes of norm %lu\n",NP);
+		ip = utoi(p);
+		dec = idealprimedec(K,ip);
+		gp = lg(dec);
+		for(i=1;i<gp;i++)
 		{
-    	printf("DivIsTorsion: looking for primes of norm %lu\n",NP);
-			ip = utoi(p);
-			dec = idealprimedec(K,ip);
-			gp = lg(dec);
-			for(i=1;i<gp;i++)
-			{
-				P = gel(dec,i);
-				fP = pr_get_f(P);
-				if(upowuu(p,fP)!=NP)
-					continue;
-    		pari_printf("DivIsTorsion: trying prime P = %Ps\n",P);
-				CP = CrvRed(C,P);
-    		if(gequal0(CP))
-    		{
-      		pari_printf("Unable to reduce mod %Ps\n",P);
-      		continue;
-    		}
-    		if(CrvGetg(CP)<g)
-    		{
-      		pari_printf("Bad reduction mod %Ps\n",P);
-      		continue;
-    		}
-    		LP = CrvZeta(CP,0);
-    		a = CrvFF_minext_nbpts(LP,utoi(NP),nmin);
-			}
-		}
-	}*/
-				/*if(fP==1)
-    			J = PicInit(CrvGetEqn(Cp),Auts,g,d0,L,bad,ip,utoi(a),1,Lp);
-    		PJ = DivPushMakInit(J,D0);
-    		WD = DivPushMak(C,D,J,PJ);
+			P = gel(dec,i);
+			fP = pr_get_f(P);
+			if(upowuu(p,fP)!=NP)
+				continue;
+    	pari_printf("DivIsTorsion: trying prime P = %Ps\n",P);
+    	LP = CrvZeta(CP,P,0);
+    	if(!gequal0(LP))
+				break;
+      pari_printf("Bad reduction mod %Ps\n",P);
+    }
+		if(i==gp)
+			continue;
+    a = CrvFF_minext_nbpts(LP,utoi(NP),nmin);
+		J = PicInit(CrvGetEqn(C),Auts,g,d0,L,bad,p,utoi(a),1,Lp); // TODO push eqn to Fq
+    PJ = DivPushMakInit(J,D0);
+    WD = DivPushMak(C,D,J,PJ);
     if(p1)
     {
       p2 = p;
@@ -6286,12 +6271,12 @@ DivIsTorsion_sub_nf(GEN K, GEN C, ulong g, GEN D, GEN D0, ulong d0, GEN Auts, GE
       if(lg(LD)==2)
         return mkvec2(n1,gel(LD,1));
     }
-  }*/
-/*	return DivIsTorsion_sub_end(C,D,n1,p1,n2,p2);
+  }
+	return DivIsTorsion_sub_end(C,D,n1,p1,n2,p2);
 }
 
 GEN
-DivIsTorsion(GEN C, GEN D)
+DivIsTorsion(GEN C, GEN D, GEN B)
 {
   pari_sp av = avma;
   ulong g,dP,d0;
@@ -6327,7 +6312,7 @@ DivIsTorsion(GEN C, GEN D)
 		return NULL;
 	}
 }
-*/
+
 
 GEN
 Diffto3(GEN C, GEN w)
