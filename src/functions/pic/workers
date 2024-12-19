@@ -7,7 +7,7 @@ Help:
 Function: _PicTorsOrd_worker
 Section: programming/internals
 C-Name: PicTorsOrd_worker
-Prototype: GGGGG
+Prototype: lGGGGL
 Help:
 
 Function: _RRspace_eval
