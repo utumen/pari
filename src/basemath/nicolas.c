@@ -248,19 +248,17 @@ RgX_homogenise(GEN f, GEN z, long D)
 }
 
 GEN
-RgXY_RgX_div(GEN N, GEN D, ulong dy)
+RgXY_RgX_div(GEN N, GEN D, long vx, long vy, ulong dy)
 {
   pari_sp av = avma;
   GEN V,N1,D1,G,R;
-  ulong vx,vy,dx,i,dG;
+  ulong dx,i,dG;
   V = variables_vecsmall(N);
-  if(lg(V)<3 || lg(variables_vecsmall(D))==1)
+  if(lg(V)<3 || gvar(D)!=vx || lg(V)<3 || V[1]!=vx || V[2]!=vy)
 	{
 		set_avma(av);
     return gdiv(N,D);
 	}
-  vx = V[1];
-  vy = V[2];
   dx = degpol(N);
   N1 = RgXY_swap(N,dy,vy);
   dy = degpol(N1);

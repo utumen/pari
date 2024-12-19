@@ -1672,52 +1672,96 @@ If flag = 2, make sure +- above is +. */
   return gerepilecopy(av,W);
 }
 
-GEN
-PicTorsOrd_worker(GEN J, GEN W, GEN N, GEN l, GEN v)
+long
+PicTorsOrd_lpow_bound(GEN J, GEN W, GEN l, long vmax)
+{ /* If W has order l^v for v<=vmax, returns v; else returns -1. */
+	pari_sp av = avma;
+  long e,v;
+
+  e = Jgete(J);
+  for(v=0;PicIsZero_val(J,W)<e && v<=vmax;v++)
+    W = PicMul(J,W,l,0);
+	if(v>vmax)
+		v = -1;
+	return gc_long(av,v);
+}
+
+long
+PicTorsOrd_worker(GEN J, GEN W, GEN N, GEN l, long v)
 {
 	pari_sp av = avma;
-	GEN M,w;
-	M = divii(N,powii(l,v));
-	w = PicMul(J,W,M,0);
-  w = PicTorsOrd_lpow(J,w,l,0);
-	return gerepilecopy(av,gel(w,2));
+	GEN M;
+	M = divii(N,powis(l,v));
+	W = PicMul(J,W,M,0);
+	v = PicTorsOrd_lpow_bound(J,W,l,v);
+  return gc_long(av,v);
 }
 
 GEN
 PicTorsOrd(GEN J, GEN W, GEN N)
-{ /* TODO case e>1: be faster */
+{ /* Let n be the order of W on J.
+		 If n|N, returns facto(n).
+		 Else, resturns 0.
+		 If N no provided, N is set to #J (so Lp must be present in J). */
+	/* TODO case e>1: be faster */
 	pari_sp av = avma;
-	GEN fa;
+	GEN Ni,Nfa;
 	long nfa,i;
+	int res0;
 	struct pari_mt pt;
   GEN worker,args,done;
   long workid,pending;
+	res0 = 0;
 	if(N==NULL)
-		N = PicCard(J);
-	fa = Z_factor(N); /* TODO: pseudoprimes */
-	nfa = lg(gel(fa,1))-1;
+	{
+		Ni = PicCard(J);
+		Nfa = Z_factor(N); /* TODO: pseudoprimes */
+	}
+	else
+	{
+		switch(typ(N))
+		{
+			case t_INT:
+				Ni = N;
+				Nfa = Z_factor(Ni); /* TODO: pseudoprimes */
+				break;
+			case t_MAT:
+				Nfa = gcopy(N);
+				Ni = factorback(Nfa);
+				break;
+			default:
+				pari_err(e_TYPE,N);
+				Ni = Nfa = NULL;
+		}
+	}
+	nfa = lg(gel(Nfa,1))-1;
 	args = cgetg(6,t_VEC);
 	gel(args,1) = J;
 	gel(args,2) = W;
-	gel(args,3) = N;
+	gel(args,3) = Ni;
 	worker = strtofunction("_PicTorsOrd_worker");
 	mt_queue_start_lim(&pt,worker,nfa);
 	for(i=nfa;i>0||pending;i--)
 	{
-		if(i>0)
+		if(i>0 && res0==0)
 		{
-			gel(args,4) = gcoeff(fa,i,1);
-			gel(args,5) = gcoeff(fa,i,2);
+			gel(args,4) = gcoeff(Nfa,i,1);
+			gel(args,5) = gcoeff(Nfa,i,2);
 			mt_queue_submit(&pt,i,args);
 		}
 		else mt_queue_submit(&pt,i,NULL);
     done = mt_queue_get(&pt,&workid,&pending);
 		if(done)
-			gcoeff(fa,workid,2) = done;
+		{
+			gcoeff(Nfa,workid,2) = done;
+			if(gequal(done,gen_m1))
+				res0 = 1;
+		}
 	}
 	mt_queue_end(&pt);
-	fa = famat_reduce(fa);
-	return gerepilecopy(av,fa);
+	if(res0)
+		return gc_const(av,gen_0);
+	return gerepilecopy(av,famat_reduce(Nfa));
 }
 
 GEN
@@ -1775,6 +1819,8 @@ PicFrob(GEN J, GEN W)
   pe = Jgetpe(J);
   FrobMat = JgetFrobMat(J);
   FrobCyc = JgetFrobCyc(J);
+	if(gequal0(FrobCyc))
+		pari_err(e_MISC,"This Jacobian does not contain data to apply Frobenius");
   nW = lg(W);
   nZ = lg(FrobCyc);
 
@@ -1797,7 +1843,10 @@ PicFrobInv(GEN J, GEN W)
 
   T = JgetT(J);
   pe = Jgetpe(J);
-  FrobMatInv = FpM_powu(JgetFrobMat(J),degpol(T)-1,pe); /* TODO carry in J? */
+  FrobCyc = JgetFrobCyc(J);
+  if(gequal0(FrobCyc))
+    pari_err(e_MISC,"This Jacobian does not contain data to apply Frobenius");
+	FrobMatInv = FpM_powu(JgetFrobMat(J),degpol(T)-1,pe); /* TODO carry in J? */
   FrobCyc = JgetFrobCyc(J);
   nW = lg(W);
   nZ = lg(FrobCyc);
@@ -1872,7 +1921,9 @@ PicAut(GEN J, GEN W, ulong nAut)
   long i,j,nW,nZ;
 
   Cyc = JgetAutCyc(J,nAut);
-  RgM_dimensions(W,&nZ,&nW);
+  if(gequal0(Cyc))
+    pari_err(e_MISC,"This Jacobian does not contain data to apply Automorphisms");
+	RgM_dimensions(W,&nZ,&nW);
 
   W2 = cgetg(nW+1,t_MAT);
   for(j=1;j<=nW;j++)
@@ -2060,12 +2111,21 @@ FnsEvalAt(GEN Fns, GEN Z, GEN vars, GEN T, GEN p, long e, GEN pe)
 }
 
 GEN
-FnsEvalAt_Rescale(GEN Fns, GEN Z, GEN vars, GEN T, GEN p, long e, GEN pe)
-{
+FnsEvalAt_Rescale(GEN Fns, GEN Z, GEN vars, GEN T, GEN p, long e, GEN pe, GEN embed)
+{ /* TODO should update Fns */
   pari_sp av = avma;
-  GEN F,S,K,f,redo,rF;
+  GEN F,S,K,f,redo,rF,a;
   ulong i,j,k,nF,nK;
+	long va;
   F = gcopy(Fns);
+	if(embed)
+	{
+		va = itos(gel(embed,1));
+		a = gel(embed,2);
+		F = lift0(F,va);
+		F = gsubst(F,va,a);
+		F = lift0(F,gvar(T));
+	}
   nF = lg(F);
   S = FnsEvalAt(F,Z,vars,T,p,e,pe);
   for(;;)
@@ -2078,8 +2138,8 @@ FnsEvalAt_Rescale(GEN Fns, GEN Z, GEN vars, GEN T, GEN p, long e, GEN pe)
       if(DEBUGLEVEL>=5) printf("FnsEvalAt_Rescale: Good, no relation\n");
       return gerepileupto(av,S);
     }
-    if(DEBUGLEVEL>=5) pari_printf("FnsEvalAt_Rescale: Found %ld relations, eliminating and re-evaluating\n",nK-1);
-    /* No. We assume Z def / Q, so K has entries in Fp */
+    if(DEBUGLEVEL>=0) pari_printf("FnsEvalAt_Rescale: Found %ld relations, eliminating and re-evaluating\n",nK-1);
+    /* No. We assume Z def / Q, so K has entries in Fp TODO */
     /* Do elimination and start over */
     redo = cgetg(nK,t_VECSMALL);
     rF = cgetg(nK,t_VEC);
@@ -2216,7 +2276,7 @@ RRspaceEval(GEN L, GEN vars, GEN pts, GEN T, GEN pe, GEN p, long e)
     res = cgetg(dW+1,t_VEC);
     for(i=1;i<=dW;i++)
     {
-      s = gel(S,i); /* Embedding mod p */
+      s = gel(S,i); /* Embedding mod p */ /* TODO use new embed argument of Fns_rescale */
       s = liftint(s);
       s = gadd(s,zeropadic(p,e));
       s = padicappr(W,s);
@@ -2226,7 +2286,7 @@ RRspaceEval(GEN L, GEN vars, GEN pts, GEN T, GEN pe, GEN p, long e)
       Li = gsubst(L,w,s);
       Li = liftall(Li);
       /* TODO if there is a rescale, loss of p-adic accuracy? */
-      gel(res,i) = FnsEvalAt_Rescale(Li,pts,vars,T,p,e,pe);
+      gel(res,i) = FnsEvalAt_Rescale(Li,pts,vars,T,p,e,pe,NULL);
     }
     return gerepilecopy(av,res);
   }
@@ -2234,7 +2294,7 @@ RRspaceEval(GEN L, GEN vars, GEN pts, GEN T, GEN pe, GEN p, long e)
   {
     set_avma(av);
     res = cgetg(2,t_VEC);
-    gel(res,1) = FnsEvalAt_Rescale(L,pts,vars,T,p,e,pe);
+    gel(res,1) = FnsEvalAt_Rescale(L,pts,vars,T,p,e,pe,NULL);
     return res;
   }
 }
@@ -2434,7 +2494,7 @@ Get_ff_aT(GEN AT, GEN p, ulong* pa, GEN* pT)
       av = avma;
       t = fetch_var();
       name_var(t,"t");
-      T = liftint(ffinit(p,a,t));
+      T = init_Fq(p,a,t);
       *pT = gerepileupto(av,T);
     }
     break;
@@ -2454,7 +2514,7 @@ PicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, GEN AT, long 
 {
   pari_sp av = avma;
   ulong a,nZ,nV2,nAuts,n,nOP,m,i,j;
-  GEN vars,pe,T,FrobMat,Z,P,FrobCyc,AutData,OP,V1,V2,V3,V5,W0,V,M,I,KV,U,params,L12,J;
+  GEN vars,pe,T,FrobMat,Z,P,FrobCyc,AutData,OP,V1,V2,V3,V5,W0,V,M,I,KV,U,params,L12,aFq,J; // TODO rescale may change L's 
   struct pari_mt pt;
   GEN worker,done,E;
   long workid,pending,k;
@@ -2466,6 +2526,10 @@ PicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, GEN AT, long 
   Get_ff_aT(AT,p,&a,&T);
   pe = powis(p,e);
   FrobMat = ZpXQ_FrobMat(T,p,e,pe);
+	if(lg(L)==5)
+		aFq = gel(L,4);
+	else
+		aFq = NULL;
 
   if(DEBUGLEVEL>=2) printf("picinit: Finding points\n");
   n = 0; /* current #pts */
@@ -2489,28 +2553,36 @@ PicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, GEN AT, long 
     if(FindMod(P,Z,n,p,0)) continue;
     if(DEBUGLEVEL>=3) printf("picinit: Got new pt\n");
     /* Compute closure under Frob and Auts */
-    OP = CurveAutFrobClosure(P,Auts,vars,FrobMat,T,pe,p,e);
-    nOP = lg(gel(OP,1))-1; /* # new pts */
-    if(DEBUGLEVEL>=3) printf("picinit: Got closure of size %lu\n",nOP);
-    /* Add new pts */
-    Z = gconcat(Z,gel(OP,1));
-    /* Shift permutation describing Frob and Auts */
-    for(m=1;m<=nOP;m++)
-    {
-      gel(OP,2)[m] += n;
-      for(i=1;i<nAuts;i++)
-        gmael(OP,3,i)[m] += n;
-    }
-    /* Add these permutaton data */
-    FrobCyc = gconcat(FrobCyc,gel(OP,2));
-    for(i=1;i<nAuts;i++)
-      gmael(AutData,i,1) = gconcat(gmael(AutData,i,1),gmael(OP,3,i));
-    /* Update # pts */
-    n += nOP;
+		if(aFq==NULL)
+		{
+    	OP = CurveAutFrobClosure(P,Auts,vars,FrobMat,T,pe,p,e);
+    	nOP = lg(gel(OP,1))-1; /* # new pts */
+    	if(DEBUGLEVEL>=3) printf("picinit: Got closure of size %lu\n",nOP);
+    	/* Add new pts */
+    	Z = gconcat(Z,gel(OP,1));
+    	/* Shift permutation describing Frob and Auts */
+    	for(m=1;m<=nOP;m++)
+    	{
+      	gel(OP,2)[m] += n;
+      	for(i=1;i<nAuts;i++)
+        	gmael(OP,3,i)[m] += n;
+    	}
+    	/* Add these permutaton data */
+    	FrobCyc = gconcat(FrobCyc,gel(OP,2));
+    	for(i=1;i<nAuts;i++)
+      	gmael(AutData,i,1) = gconcat(gmael(AutData,i,1),gmael(OP,3,i));
+    	/* Update # pts */
+    	n += nOP;
+		}
+		else
+		{
+			Z = vec_append(Z,P);
+			n++;
+		}
     if(n>=5*d0+1-g && n<nZ) // Try early stop
     {
-      V1 = FnsEvalAt_Rescale(gel(L,1),Z,vars,T,p,1,p);
-      V2 = FnsEvalAt_Rescale(gel(L,2),Z,vars,T,p,1,p);
+      V1 = FnsEvalAt_Rescale(gel(L,1),Z,vars,T,p,1,p,aFq);
+      V2 = FnsEvalAt_Rescale(gel(L,2),Z,vars,T,p,1,p,aFq);
       V3 = DivAdd(V1,V2,3*d0+1-g,T,p,p,0,10);
       V5 = V3 ? DivAdd(V3,V2,5*d0+1-g,T,p,p,0,5) : NULL;
     }
@@ -2526,8 +2598,8 @@ PicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, GEN AT, long 
   V = cgetg(6,t_VEC);
   if(e>1 || V3 == NULL)
   { // Recompute at high accuracy
-    V1 = FnsEvalAt_Rescale(gel(L,1),Z,vars,T,p,e,pe);
-    V2 = FnsEvalAt_Rescale(gel(L,2),Z,vars,T,p,e,pe);
+    V1 = FnsEvalAt_Rescale(gel(L,1),Z,vars,T,p,e,pe,aFq);
+    V2 = FnsEvalAt_Rescale(gel(L,2),Z,vars,T,p,e,pe,aFq);
     V3 = DivAdd(V1,V2,3*d0+1-g,T,pe,p,0,0);
   }
   gel(V,1) = V1;
@@ -2587,6 +2659,8 @@ PicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, GEN AT, long 
     gel(U,3) = gen_0;
   }
   if(Lp==NULL) Lp = gen_0;
+	if(aFq)
+		FrobMat = FrobCyc = AutData = gen_0;
   J = mkvecn(lgJ,f,stoi(g),stoi(d0),L,T,p,E,pe,FrobMat,Lp,V,KV,W0,U,Z,FrobCyc,AutData);
   return gerepilecopy(av,J);
 }
