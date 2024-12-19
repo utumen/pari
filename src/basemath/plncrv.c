@@ -6293,7 +6293,6 @@ DivIsTorsion_init_end(GEN C, GEN p1, GEN n1, GEN Lp1, GEN aP1, GEN p2, GEN n2, G
   	gel(L,3) = gen_0;
   	gel(X,4) = PJ = cgetg(3,t_VEC);
 		// TODO parallel
-		pari_printf("p1=%Ps p2=%Ps\n",p1,p2);
   	gel(PJ,1) = DivPushMakInit(C,p1,aP1,D0,d0,L,bad,Lp1);
   	gel(PJ,2) = DivPushMakInit(C,p2,aP2,D0,d0,L,bad,Lp2);
 		B = factorback(B);
