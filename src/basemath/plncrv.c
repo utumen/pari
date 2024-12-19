@@ -6376,14 +6376,12 @@ DivIsTorsion_init_Q_Basechange(GEN K, GEN C, GEN MakMin)
 		Lp = CrvZeta_Basechange(Lp,pr_get_f(P));
     if(p1)
     {
-		printf("Assign 2\n");
       p2 = p;
       n2 = n;
 			aP2 = aP;
 			Lp2 = Lp;
       break;
     }
-		printf("Assign 1\n");
     p1 = gcopy(p);
     n1 = n;
 		aP1 = aP;
@@ -6558,165 +6556,10 @@ DivIsTorsion(GEN TorsBoundData, GEN D)
 	return gerepileupto(av,DivIsNTorsion(C,D,n));
 }
 
-
-
-////////////////////
-
-/*static GEN
-DivIsTorsion_sub_Q(GEN C, ulong g, GEN D, GEN D0, ulong d0, GEN Auts, GEN L, GEN bad, GEN nmin)
-{
-	ulong a;
-  GEN Dn,LD,p1,p2,b1,b2,J,PJ,WD,n1,n2,p,Lp;
-  forprime_t iterp;
-	forprime_init(&iterp,gen_2,NULL);
-  for(p1=p2=NULL;;)
-  {
-    p = forprime_next(&iterp);
-    pari_printf("DivIsTorsion: trying p = %Ps\n",p);
-    Lp = CrvZeta(C,p,0);
-		if(gequal0(Lp))
-		{
-			pari_printf("Bad reduction at p=%Ps\n",p);
-			continue;
-		}
-    a = CrvFF_minext_nbpts(Lp,p,nmin);
-    J = PicInit(CrvGetEqn(C),Auts,g,d0,L,bad,p,utoi(a),1,Lp);
-    PJ = DivPushMakInit(J,D0);
-    WD = DivPushMak(C,D,J,PJ);
-    if(p1)
-    {
-      p2 = p;
-      b2 = gsubst(Lp,0,gen_1);
-      n2 = PicTorsOrd(J,WD,b2);
-      n2 = factorback(n2);
-      pari_printf("Order %Ps mod %Ps\n",n2,p2);
-      break;
-    }
-    p1 = p;
-    b1 = gsubst(Lp,0,gen_1);
-    n1 = PicTorsOrd(J,WD,b1);
-    n1 = factorback(n1);
-    pari_printf("Order %Ps mod %Ps\n",n1,p1);
-    if(2*logint(n1,gen_2)<logint(b1,gen_2))
-    { // n1 << |J| -> suspicious
-      printf("This is suspiciously low, checking for torsion\n");
-      Dn = gcopy(D);
-			gel(Dn,2) = gmul(gel(D,2),negi(n1));
-      LD = CrvRR(C,Dn);
-			pari_printf("sus LD=%Ps\n",LD);
-      if(lg(LD)==2)
-        return mkvec2(n1,gel(LD,1));
-    }
-  }
-	return DivIsTorsion_sub_end(C,D,n1,p1,n2,p2);
-}
-
-static GEN
-DivIsTorsion_sub_nf(GEN K, GEN C, ulong g, GEN D, GEN D0, ulong d0, GEN Auts, GEN L, GEN bad, GEN nmin)
-{
-  ulong NP,p,gp,fP,i,a;
-  GEN Dn,ip,dec,P,p1,p2,b1,b2,J,PJ,WD,n1,n2,LP,LD;
-	for(p1=p2=NULL,NP=2;;NP++)
-  {
-		if(!uisprimepower(NP,&p))
-			continue;
-    printf("DivIsTorsion: looking for primes of norm %lu\n",NP);
-		ip = utoi(p);
-		dec = idealprimedec(K,ip);
-		gp = lg(dec);
-		for(i=1;i<gp;i++)
-		{
-			P = gel(dec,i);
-			fP = pr_get_f(P);
-			if(upowuu(p,fP)!=NP)
-				continue;
-    	pari_printf("DivIsTorsion: trying prime P = %Ps\n",P);
-    	LP = CrvZeta(C,P,0);
-    	if(!gequal0(LP))
-				break;
-      pari_printf("Bad reduction mod %Ps\n",P);
-    }
-		if(i==gp)
-			continue;
-    d = CrvFF_minext_nbpts(LP,utoi(NP),nmin);
-		d = fP*((d+fP-1)/fP); // >= d and multiple of fP
-		T = init_Fq(p,d,va);
-		aP = nfmodpr(K,pol_x(va),P);
-		aT = gel(FqX_roots(FF_minpoly(aP),T,p),1);
-		aT = gmodulo(aT,T);
-		fC = lift0(CrvGetEqn(C),va);
-		fC = lift0(gsubst(fC,va,aT),va);
-		J = PicInit(fC,Auts,g,d0,L,bad,ip,T,1,LP);
-    PJ = DivPushMakInit(J,D0);
-    WD = DivPushMak(C,D,J,PJ);
-    if(p1)
-    {
-      p2 = ip;
-      b2 = gsubst(LP,0,gen_1);
-      n2 = PicTorsOrd(J,WD,b2);
-      n2 = factorback(n2);
-      pari_printf("Order %Ps mod %Ps\n",n2,p2);
-      break;
-    }
-    p1 = ip;
-    b1 = gsubst(LP,0,gen_1);
-    n1 = PicTorsOrd(J,WD,b1);
-    n1 = factorback(n1);
-    pari_printf("Order %Ps mod %Ps\n",n1,p1);
-    if(2*logint(n1,gen_2)<logint(b1,gen_2))
-    { // n1 << |J| -> suspicious /
-      printf("This is suspiciously low, checking for torsion\n");
-			Dn = gcopy(D0);
-      gel(Dn,2) = gmul(gel(D,2),negi(n1));
-      LD = CrvRR(C,Dn);
-      if(lg(LD)==2)
-        return mkvec2(n1,gel(LD,1));
-    }
-  }
-	return DivIsTorsion_sub_end(C,D,n1,p1,n2,p2);
-}
+/* Fun: symbolic integration */
 
 GEN
-DivIsTorsion(GEN C, GEN D, GEN B)
-{
-  pari_sp av = avma;
-  ulong g,dP,d0;
-  GEN Kdata,nmin,P,D0,D02,L,L1,bad,Auts;
-  D = famatD_reduce(C,D);
-  if(lg(gel(D,1))==1)
-    return mkvec2(gen_1,gen_1);
-  if(DivDeg(C,D))
-    return gc_const(av,gen_0);
-  g = CrvGetg(C);
-  P = gcoeff(D,1,1); // Used to construct D0. TODO better choice?
-  dP = PtDeg(C,P);
-	d0 = (2*g)/dP + 1;
-  D0 = gtomat(mkvec2(P,utoi(d0)));
-	d0 *= dP;
-	nmin = utoi(10 * d0);
-	L = cgetg(4,t_VEC);
-  gel(L,1) = L1 = CrvRR(C,D0);
-  bad = denominator_v(L1,CrvGetVarx(C));
-  D02 = gcopy(D0);
-  gel(D02,2) = gmul(gel(D0,2),gen_2);
-	gel(L,2) = CrvRR(C,D02);
-	gel(L,3) = gen_0;
-	Auts = cgetg(1,t_VEC);
-	switch(CrvK_GetType(CrvGetK(C),&Kdata))
-	{
-		case FIELD_Q:
-			return gerepilecopy(av,DivIsTorsion_sub_Q(C,g,D,D0,d0,Auts,L,bad,nmin));
-		case FIELD_NF:
-		 return gerepilecopy(av,DivIsTorsion_sub_nf(Kdata,C,g,D,D0,d0,Auts,L,bad,nmin));
-		default:
-			pari_err_IMPL("Ground fields other than number fields");
-		return NULL;
-	}
-}
-*/
-
-GEN
-Diffto3(GEN C, GEN w)
+Diffto3(GEN C, GEN w, GEN dxdiv)
 { /* Find f in K(C) : w-df only has simple poles.
 		 Returns [f,w-df], or [] if no such f exists. */
 	pari_sp av = avma;
@@ -6724,9 +6567,7 @@ Diffto3(GEN C, GEN w)
 	ulong n,m,i,j;
 	long x,y,t,a;
 	long precm1 = -1;
-	//printf("Divisor of w:\n");
-	D = DiffDiv(C,w,0,NULL); // TODO pass (dx)?
-	//DivPrint(C,D,1);
+	D = DiffDiv(C,w,0,dxdiv);
 	DP = gel(D,1); Dn = gel(D,2); n = lg(Dn);
 	for(m=i=1;i<n;i++)
 	{
@@ -6745,8 +6586,6 @@ Diffto3(GEN C, GEN w)
 		return f;
 	}
 	setlg(DP,m); setlg(Dn,m);
-	//printf("Reduction:\n");
-	DivPrint(C,D,1);
 	L = CrvRR(C,D);
 	n = lg(L);
 	if(n==1)
@@ -6778,12 +6617,10 @@ Diffto3(GEN C, GEN w)
 	{
 		B = Pt2Branch(C,gel(DP,j));
 		gel(M,j) = FnsBranchMat(B,Lden,den,2,&precm1,1,x,y,t,a);
-		//gel(M,j) = Branch_PolarMat_diff(B,Lden,den,-1,x,y,t,a);
 	}
 	M = matconcat(M);
 	M = ker(M);
 	m = lg(M);
-	//printf("dim ker: %lu\n",m-1);
 	for(j=1;j<m;j++)
 	{
 		if(!gequal0(gcoeff(M,n,j)))
