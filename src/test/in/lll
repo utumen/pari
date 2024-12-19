@@ -1,3 +1,4 @@
+default(parisize,"60M");
 qflllgram(matid(2)*1.)
 m=[219902325555200,60779507942430,113687426768697,93478400051083;219902325555200 ,60779507942430,61044718855924,60943417301157;214748364800,155393376570,17984250 9148,115833849065;214748364800,155393376570,134851934330,188630128295]; qflll(m, 1)
 qflll(m,3)
@@ -17,6 +18,25 @@ test();
 v=vector(#v,i,v[i]~*v[i]);
 f=[qflllgram,x->qflllgram(x,1),x->qflllgram(x,4),x->qflllgram(x,5),x->qflllgram(x,8)];
 test();
+
+\\dxd, ~b bits
+randinv(d,b) =
+{
+  my(M,H);
+  M = matrix(d,d,i,j,random(2^b));
+  H = mathnf(M);
+  matsolve(H,M)
+};
+
+/* don't use test that depends on time? */
+print("inefficiency");
+setrand(1);
+n = 30; b = 600;
+A = matdiagonal([1..n]) * randinv(n,b);
+B = matconcat([matid(n),0;0,A]);
+U = 0;
+alarm(20, U=qflll(B));
+U!=0
 
 \\ ERRORS
 qflllgram([1,2,3;4,5,6])
