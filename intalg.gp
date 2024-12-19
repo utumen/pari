@@ -1,7 +1,7 @@
 t;b;a;
 read("tex.gp");
 install("FnNormalise","GG")
-install("Diffto3","GG");
+install("Diffto3","GGDG");
 install("DiffResidueDiv","GGDGD0,L,");
 
 FnDiff(C,f)=
@@ -15,16 +15,17 @@ FnLogDiff(C,f)=FnDiff(C,f)/f;
 
 IntAlg0(w,C)=
 {
-	my(w1,R,m,A,K,X,CK,M,n,r,dM,H,U,U1,U2,F,D);
-	w1 = Diffto3(C,w);
+	my(w1,R,m,A,K,X,CK,M,n,r,dM,H,U,U1,U2,F,D,Ddx);
+	Ddx = crvdxdiv(C);
+	w1 = Diffto3(C,w,Ddx);
 	if(w1===[],
 		printf("Not elementary 1");
 		return([]);
 	);
 	[f1,w1] = w1;
-	print("w1=",w1);
+	print("Differential of the 3rd kind: ",w1);
 	if(w1==0,return([f1,[],'a]));
-	R = DiffResidueDiv(C,w1);
+	R = DiffResidueDiv(C,w1,Ddx);
 	m = apply(r->minpoly(r,'a),R[,3]);
 	if(#m==0,
 		print("Not elementary 3, holomorphic differential: ",w1);
@@ -35,13 +36,13 @@ IntAlg0(w,C)=
 		A = polcompositum(A,nfsplitting(m[i]))[1]
 	);
 	A = polredabs(A);
-	print("A=",A);
+	print("Field of residues: ",A);
 	K = nfinit(A);
 	X = crvdivistorsioninit(C,K);
 	CK = X[1];
 	R = DiffResidueDiv(CK,w1);
-	print("Res w1:");
-	printp(R);
+	\\print("Res w1:");
+	\\printp(R);
 	M = matconcat(apply(c->nfalgtobasis(K,c),simplify(liftpol(R[,3]))));
 	[n,m] = matsize(M);
 	dM = denominator(M);
@@ -67,10 +68,10 @@ IntAlg0(w,C)=
 		crvdivprint(CK,D);
 		F[i] = crvdivistorsion(X,D);
 		if(F[i]==0,
-			printf("Not elementary 2");
+			printf("Non-torsion => Not elementary 2");
 			return([]);
 		);
-		print(F[i][1],"-torsion");
+		print(F[i][1],"-torsion\n");
 		F[i][1] = nfbasistoalg(K,H[,i]/dM) / F[i][1];
 	);
 	w = w1-sum(i=1,r,F[i][1]*FnLogDiff(C,F[i][2]));
