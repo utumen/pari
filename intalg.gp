@@ -15,7 +15,7 @@ FnLogDiff(C,f)=FnDiff(C,f)/f;
 
 IntAlg0(w,C)=
 {
-	my(w1,R,m,A,K,CK,M,n,r,dM,H,U,U1,U2,B,F,D);
+	my(w1,R,m,A,K,X,CK,M,n,r,dM,H,U,U1,U2,F,D);
 	w1 = Diffto3(C,w);
 	if(w1===[],
 		printf("Not elementary 1");
@@ -27,8 +27,8 @@ IntAlg0(w,C)=
 	R = DiffResidueDiv(C,w1);
 	m = apply(r->minpoly(r,'a),R[,3]);
 	if(#m==0,
-		print("Not elementary 3");
-		return(w1);
+		print("Not elementary 3, holomorphic differential: ",w1);
+		return([]);
 	);
 	A = nfsplitting(m[1]);
 	for(i=2,#m,
@@ -37,7 +37,8 @@ IntAlg0(w,C)=
 	A = polredabs(A);
 	print("A=",A);
 	K = nfinit(A);
-	CK = crvinit(C[1],t,b,K);
+	X = crvdivistorsioninit(C,K);
+	CK = X[1];
 	R = DiffResidueDiv(CK,w1);
 	print("Res w1:");
 	printp(R);
@@ -49,17 +50,14 @@ IntAlg0(w,C)=
 	U1 = U^-1;
 	U2 = U1[m-r+1..m,];
 	U2 = U2~;
-	print("U2:");
-	printp(U2);
+	\\print("U2:");
+	\\printp(U2);
 	U1 = qflll(U2);
 	U2 = U2*U1;
-	print("U2 LLL:");
-	printp(U2);
+	\\print("U2 LLL:");
+	\\printp(U2);
 	H = H*((U1^-1)~);
 	print("DEBUG test: ",H*U2~==M*dM);
-	B = crvboundtorsion(CK);
-	print("Bound tors:");
-	printp(B);
 	F = vector(r);
 	for(i=1,r,
 		D = matrix(m,2);
@@ -67,12 +65,12 @@ IntAlg0(w,C)=
 		D[,2] = U2[,i];
 		print("Divisor ",i,":");
 		crvdivprint(CK,D);
-		F[i] = crvdivistorsion(CK,D,B);
+		F[i] = crvdivistorsion(X,D);
 		if(F[i]==0,
 			printf("Not elementary 2");
 			return([]);
 		);
-		print(F[i]);
+		print(F[i][1],"-torsion");
 		F[i][1] = nfbasistoalg(K,H[,i]/dM) / F[i][1];
 	);
 	w = w1-sum(i=1,r,F[i][1]*FnLogDiff(C,F[i][2]));
@@ -80,8 +78,8 @@ IntAlg0(w,C)=
 	if(w==0,
 		return([f1,F,A]);
 	,
-		print("Not elementary 3");
-		return(w);
+		print("Not elementary 3, holomorphic differential: ",w);
+		return([]);
 	);
 }
 
