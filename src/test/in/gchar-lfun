@@ -255,7 +255,9 @@ pr3 = idealprimedec(bnf,107)[1];
 ])};
 pr4 = idealadd(bnf, 127, x-53);
 bestappr(gchareval(gc,chi,pr4,0),10^6)
-gcharconductor(gc,chi)
+cond = gcharconductor(gc,chi);
+matsnf(cond[1])
+cond[2]
 L=lfuncreate([gc,chi]); \\L[3..5]
 lfuncheckfeq(L) < -100
 

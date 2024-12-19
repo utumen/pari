@@ -258,6 +258,8 @@ flat(GEN M, long flag, GEN *pt_T, long *pt_s, long *pt_pot)
   /* for k = 3, we want n = 1; n2  = 2; m = 0 */
   /* for k = 5,         n = 2; n2 = 3; m = 1 */
   R = gramschmidt_dynprec(M);
+  *pt_s = drop(R);
+  *pt_pot = potential(R);
   R1 = matslice(R, 1, n, 1, n);
   R2 = matslice(R, 1, n, n + 1, k);
   R3 = matslice(R, n + 1, k, n + 1, k);
@@ -275,8 +277,6 @@ flat(GEN M, long flag, GEN *pt_T, long *pt_s, long *pt_pot)
                   : mkvec3(matid(m), T3, matid(k - m - n2))));
   M = ZM_mul(M, S);
   if (!inplace) *pt_T = ZM_mul(T, S);
-  *pt_s = drop(R);
-  *pt_pot = potential(R);
   return gc_all(ltop, inplace ? 1: 2, &M, pt_T);
 }
 

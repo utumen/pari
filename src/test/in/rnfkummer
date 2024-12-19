@@ -13,6 +13,7 @@ nfisprobisom(P,Q,n)=
 do(nf,f, H = 0, sol, expo = 32)=
 { my(T,K);
   setrand(1); print(count++);
+  print(nf.pol);
   K=bnrinit(bnfinit(nf,1),f);
   T=liftpol(rnfkummer(K, H));
   if (!sol, return(T));
