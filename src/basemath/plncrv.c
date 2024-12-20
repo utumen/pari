@@ -4212,6 +4212,8 @@ CrvZeta_Basechange(GEN L, ulong d)
 	pari_sp av = avma;
 	long x,y;
 	GEN M;
+	if(gequal1(L))
+		return gcopy(gen_1);
 	x = gvar(L);
 	y = fetch_var_higher();
 	M = deg1pol(gen_1,gneg(pol_xn(d,x)),y);
