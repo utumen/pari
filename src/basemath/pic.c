@@ -2120,11 +2120,13 @@ FnsEvalAt_Rescale(GEN Fns, GEN Z, GEN vars, GEN T, GEN p, long e, GEN pe, GEN em
   F = gcopy(Fns);
 	if(embed)
 	{
+		if(DEBUGLEVEL>=2) pari_printf("FnsEvalAt_Rescale: Embed %Ps on %Ps\n",embed,F);
 		va = itos(gel(embed,1));
 		a = gel(embed,2);
 		F = lift0(F,va);
 		F = gsubst(F,va,a);
 		F = lift0(F,gvar(T));
+		if(DEBUGLEVEL>=2) pari_printf("FnsEvalAt_Rescale: Embed result %Ps\n",F);
 	}
   nF = lg(F);
   S = FnsEvalAt(F,Z,vars,T,p,e,pe);
