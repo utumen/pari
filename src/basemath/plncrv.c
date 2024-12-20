@@ -3810,6 +3810,8 @@ DiffResidue(GEN C, GEN w, GEN P, long normalised)
 		we = gmul(we,deriv(gel(Be,1),t));
 		if(den)
 			we = gdiv(we,dene);
+		if(typ(we)!=t_SER)
+			we = gtoser_prec(we,t,maxss(-gval(we,t),0));
 		p = serprec(we,t);
 		if(p>=0)
 			return gerepilecopy(av,polcoef(we,-1,t));
@@ -6532,7 +6534,7 @@ DivIsTorsion(GEN TorsBoundData, GEN D)
 	if(DEBUGLEVEL) pari_printf("Divistorsion: Using Makdisi mod %Ps\n",p1);
 	fan1 = DivPushMak_order(PJ1,D,B);
 	if(DEBUGLEVEL) pari_printf("Divistorsion: order %Ps mod %Ps\n",fan1,p1);
-	if(gequal0(fan1))
+	if(typ(fan1)==t_INT && gequal0(fan1))
 	{
 		if(DEBUGLEVEL) printf("Divistorsion: order violates bound\n");
 		return gc_const(av,gen_0);
@@ -6547,7 +6549,7 @@ DivIsTorsion(GEN TorsBoundData, GEN D)
 	if(DEBUGLEVEL) pari_printf("Divistorsion: new bound %Ps\n",B2);
 	fan2 = DivPushMak_order(PJ2,D,B2);
 	if(DEBUGLEVEL) pari_printf("Divistorsion: order %Ps mod %Ps\n",fan2,p2);
-	if(gequal0(fan2))
+	if(typ(fan2)==t_INT && gequal0(fan2))
 		return gc_const(av,gen_0); // Incompatible orders
 	n2 = factorback(fan2);
 	n = lcmii(n1,n2); // If D is tors, then ord(D) = n.
