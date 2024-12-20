@@ -8,7 +8,7 @@ FnDiff(C,f)=
 {
 	my(F=C[1]);
 	F = deriv(F,x)/deriv(F,y);
-	deriv(f,x)-F*deriv(f,y);
+	FnNormalise(C,deriv(f,x)-F*deriv(f,y));
 }
 
 FnLogDiff(C,f)=FnDiff(C,f)/f;
@@ -16,13 +16,14 @@ FnLogDiff(C,f)=FnDiff(C,f)/f;
 IntAlg0(w,C)=
 {
 	my(w1,R,m,A,K,X,CK,M,n,r,dM,H,U,U1,U2,F,D,Ddx);
-	Ddx = crvdxdiv(C);
+	Ddx = crvdxdiv(C,0);
 	w1 = Diffto3(C,w,Ddx);
 	if(w1===[],
 		printf("Not elementary 1");
 		return([]);
 	);
 	[f1,w1] = w1;
+	print("Rational part: ",f1);
 	print("Differential of the 3rd kind: ",w1);
 	if(w1==0,return([f1,[],'a]));
 	R = DiffResidueDiv(C,w1,Ddx);
@@ -60,6 +61,7 @@ IntAlg0(w,C)=
 	H = H*((U1^-1)~);
 	print("DEBUG test: ",H*U2~==M*dM);
 	F = vector(r);
+	print("");
 	for(i=1,r,
 		D = matrix(m,2);
 		D[,1] = R[,1];
