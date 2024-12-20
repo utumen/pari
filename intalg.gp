@@ -90,6 +90,8 @@ IntAlg(w,f)=
 {
 	my(C,res,r2,A,file);
 	C = crvinit(f,t,b);
+	crvprint(C);
+	print("");
 	file = texinit();
   write(file,"Let $");
   writetex(file,f);
