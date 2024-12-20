@@ -6123,6 +6123,7 @@ DivPushMakInit(GEN C, GEN p, GEN aP, GEN D0, ulong d0, GEN L, GEN bad, GEN Lp)
 		{
 			aT = liftint(gel(aP,2));
 			fC = gsubst(lift0(fC,va),va,aT);
+			bad = gsubst(lift0(bad,va),va,aT);
 			aP = NULL; /* Done with aT */
 		}
 		else
@@ -6140,8 +6141,8 @@ DivPushMakInit(GEN C, GEN p, GEN aP, GEN D0, ulong d0, GEN L, GEN bad, GEN Lp)
       pari_err_BUG("DivPushMakInit (residue field does not embed in Fq)");
     aT = gel(aT,1); /* Generator of FP embedded into Fq */
     aT = gmodulo(aT,T);
-    fC = lift0(fC,va);
-    fC = lift0(gsubst(fC,va,aT),vT); /* Push eqn of C into Fq */
+    fC = lift0(gsubst(lift0(fC,va),va,aT),vT); /* Push eqn of C into Fq */
+    bad = lift0(gsubst(lift0(bad,va),va,aT),vT); /* Push eqn of C into Fq */
 	}
 	if(aT)
 	{
