@@ -269,6 +269,7 @@ flat(GEN M, long flag, GEN *pt_T, long *pt_s, long *pt_pot)
   R = gramschmidt_dynprec(M);
   R3 = matslice(R, m + 1, m + n2, m + 1, m + n2);
   T3 = lllfp(R3, 0.99, LLL_IM| LLL_UPPER| LLL_NOCERTIFY);
+  //T3 = lllfp(R3, 0.99, LLL_IM| LLL_UPPER| LLL_NOCERTIFY| (keepfirst && (k==3) ? LLL_KEEP_FIRST: 0));
   S = shallowmatconcat(diagonal(
        m == 0     ? mkvec2(T3, matid(k - m - n2))
      : m+n2 == k  ? mkvec2(matid(m), T3)
@@ -341,11 +342,20 @@ ZM_flatter(GEN M, long flag)
 static int
 kernel_found(GEN M, long kerdim, GEN* pt_perm)
 {
-  long i;
-  GEN V = cgetg(lg(M),t_VEC);
-  for (i=1; i<lg(M); i++) gel(V,i) = gnorml2(gel(M,i));
-  *pt_perm = indexsort(V);
-  for (i=1; i<=kerdim; i++) if (!gequal0(gel(M,(*pt_perm)[i]))) return 0;
+  long i, iz=0, inz=kerdim;
+  *pt_perm = cgetg(lg(M),t_VECSMALL);
+  for (i=1; i<lg(M); i++)
+    if (gequal0(gel(M,i)))
+    {
+      iz++;
+      (*pt_perm)[iz] = i;
+    }
+    else
+    {
+      inz++;
+      if (inz == lg(M)) return 0; /* too many nonzero columns */
+      (*pt_perm)[inz] = i;
+    }
   return 1;
 }
 
@@ -385,7 +395,6 @@ ZM_flatter_rank(GEN M, long rank, long flag)
 
     if (kernel_found(M, kerdim, &perm))
     {
-      /* FIXME permutation incompatible with LLL_KEEP_FIRST !!! */
       T = vecpermute(T, perm);
       M = vecpermute(M, perm);
       if (rank>1)
@@ -2704,7 +2713,8 @@ lllgramgen(GEN x)  { return lllallgen(x, LLL_IM|LLL_GRAM); }
 GEN
 lllgramkerimgen(GEN x)  { return lllallgen(x, LLL_ALL|LLL_GRAM); }
 
-static GEN
+//static GEN
+GEN //
 lllall(GEN x, long flag)
 { pari_sp av = avma; return gerepilecopy(av, ZM_lll(x, LLLDFT, flag)); }
 GEN
