@@ -28,6 +28,7 @@ HC  18- mfsymboleval could return wrong sign [#2586]                      [F19]
     19- missing type checks in factorback [#2590]                         [F20]
 BA  20- charpoly(Mod(x,x^20+1/2)) -> crash [#2591]                        [F21]
     21- psi(x close to a nonpositive integer) -> error                    [F22]
+BA  22- polresultant(t_POL with RFRAC coeffs) could be incorrect [#2588]  [F24]
 
   Added
 BA   1- [loongarch64] add loongarch64 assembly kernel
