@@ -288,13 +288,3 @@ RgXY_RgX_div(GEN N, GEN D, long vx, long vy, ulong dy)
   gel(R,2) = D1;
   return gerepilecopy(av,R);
 }
-
-long
-FFX_nbroots(GEN F, GEN a)
-{
-	GEN p,T;
-	p = FF_p_i(a);
-	T = FF_mod(a);
-	F = RgX_to_FqX(F,T,p);
-	return FqX_nbroots(F,T,p);
-}
