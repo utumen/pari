@@ -3655,11 +3655,11 @@ FnDiv(GEN C, GEN f, long print)
 		numf = f;
 	}
 	if(DEBUGLEVEL>2) printf("FnDiv: Evaluating resultant\n");
-	R = polresultant0(eqnC,numf,y,1 /*TODO bug should be 0*/); /* Interesting values of x (also oo) */
-	if(!gequal(R,polresultant0(eqnC,numf,y,0)))
+	R = polresultant0(eqnC,numf,y,0); /* Interesting values of x (also oo) */
+	/*if(!gequal(R,polresultant0(eqnC,numf,y,0)))
 	{
 		pariprintf("\n\n\nBUUUG!!!\n\n\n%Ps\n\n\n%Ps\n\n\n\n",eqnC,numf);
-	}
+	}*/
 	if(DEBUGLEVEL>2) printf("FnDiv: Factoring resultant\n");
 	fa = Kfactor(K,R,x);
 	if(denf)
@@ -4128,7 +4128,7 @@ CrvPtCount(GEN C, GEN deg)
 				{
 					if(BadU && gequal0(poleval(BadU,u)))
             continue;
-          Nd = addiu(Nd,lg(FFX_roots(gsubst(f,y,u),Fq))-1);
+          Nd = addis(Nd,FFX_nbroots(gsubst(f,y,u),Fq));
 				}
 			}
 			else
