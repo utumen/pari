@@ -40,6 +40,7 @@ IntAlg0(w,C)=
 	print("Field of residues: ",A);
 	K = nfinit(A);
 	X = crvdivistorsioninit(C,K);
+	print("Torsion bound: ",X[2]);
 	CK = X[1];
 	R = DiffResidueDiv(CK,w1);
 	\\print("Res w1:");
