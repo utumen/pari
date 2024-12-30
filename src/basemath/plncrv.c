@@ -5627,7 +5627,7 @@ CrvEll(GEN C, GEN P)
 	gel(E,4) = gmul(gel(K,2),gel(K,6));
 	gel(E,5) = gmul(gneg(gel(K,1)),gsqr(gel(K,6)));
 	E = ellinit(E,NULL,0);
-	if(CrvK_is_Q(K))
+	if(CrvK_is_Q(CrvGetK(C)))
 	{ /* We are over the rationals -> minimise */
 		E = ellminimalmodel(E,&U);
 		XY = ellchangepoint(XY,U);
