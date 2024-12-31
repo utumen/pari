@@ -1,0 +1,650 @@
+\documentclass[12pt]{beamer}
+\usepackage{etex}
+\usepackage{amsmath, amsthm}
+\usepackage{amsfonts,amssymb}
+\usepackage[utf8]{inputenc}
+%\usepackage[english]{babel}
+\usepackage[all]{xy}
+%\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage[usenames,dvipsnames]{pstricks}
+\usepackage{bbm}
+\usepackage{ skull }
+\usepackage{ulem}
+\usepackage{tikz}
+\usetikzlibrary{intersections}
+\usepackage{mathtools}
+%\usepackage{enumitem}
+
+\newcommand{\soutthick}[1]{%
+    \renewcommand{\ULthickness}{1.4pt}%
+       \sout{#1}%
+    \renewcommand{\ULthickness}{.4pt}% Resetting to ulem default
+}
+
+\usepackage{beamerthemeWarsaw}
+\usepackage{color}
+\setbeamertemplate{itemize item}[ball]
+\setbeamertemplate {navigation symbols}{} 
+%\definecolor{mauve}{RGB}{100,0,100}
+%\setbeamercolor{block title example}{fg=white,bg=mauve}
+%\setbeamercolor{block body example}{fg=black,bg=mauve!30}
+%\setbeamercolor{itemize item}{fg=mauve}
+
+\newenvironment<>{varblock}[2][.9\textwidth]{%
+  \setlength{\textwidth}{#1}
+  \begin{actionenv}#3%
+    \def\insertblocktitle{#2}%
+    \par%
+    \usebeamertemplate{block begin}}
+  {\par%
+    \usebeamertemplate{block end}%
+  \end{actionenv}}
+
+
+\newcommand{\A}{\mathbb{A}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\E}{\mathcal{E}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\G}{\mathbb{G}}
+\renewcommand{\H}{\operatorname{H}}
+\newcommand{\Hdot}{\H^\bullet}
+\newcommand{\Het}{\operatorname{H}_\text{\'et}}
+\renewcommand{\L}{\mathcal{L}}
+\newcommand{\M}{\mathcal{M}}
+\newcommand{\MM}{\mathbb{M}}
+\newcommand{\N}{\mathbb{N}}
+\renewcommand{\O}{\mathcal{O}}
+\newcommand{\p}{\mathfrak{p}}
+\renewcommand{\P}{\mathbb{P}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\renewcommand{\S}{\mathcal{S}}
+\renewcommand{\SS}{\mathbb{S}}
+\newcommand{\T}{\mathbb{T}}
+\newcommand{\Z}{\mathbb{Z}}
+\renewcommand{\d}{\operatorname{d} \!}
+
+\newcommand{\Pic}{\operatorname{Pic}}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\Div}{\operatorname{Div}}
+\newcommand{\Ppal}{\operatorname{Ppal}}
+\newcommand{\Jac}{\operatorname{Jac}}
+\renewcommand{\Im}{\operatorname{Im}}
+\newcommand{\res}{\operatorname{res}}
+\newcommand{\charf}{\mathbbm{1}}
+\renewcommand{\l}{\mathfrak{l}}
+\newcommand{\Ker}{\operatorname{Ker}}
+\newcommand{\Gal}{\operatorname{Gal}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\GL}{\operatorname{GL}}
+\newcommand{\PGL}{\operatorname{PGL}}
+\newcommand{\PSL}{\operatorname{PSL}}
+\newcommand{\SL}{\operatorname{SL}}
+\newcommand{\SLZ}{\SL_2(\Z)}
+\newcommand{\Fl}{{\F_\ell}}
+\newcommand{\Flx}{{\F_\ell^*}}
+\newcommand{\GLFl}{\GL_2(\Fl)}
+\newcommand{\PGLFl}{\PGL_2(\Fl)}
+\newcommand{\PSLFl}{\PSL_2(\Fl)}
+\newcommand{\Aut}{\operatorname{Aut}}
+\newcommand{\Frob}{\operatorname{Frob}}
+\newcommand{\proj}{{\text{proj}}}
+\newcommand{\newf}{\mathcal{N}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\Ta}{\operatorname{Ta}}
+\newcommand{\End}{\operatorname{End}}
+\newcommand{\Res}{\operatorname{Res}}
+%\newcommand{\res}{\operatorname{res}}
+\newcommand{\cond}{\operatorname{cond}}
+\newcommand{\ab}{\text{ab}}
+\newcommand{\lcm}{\operatorname{lcm}}
+\newcommand{\rk}{\operatorname{rk}}
+\newcommand{\Frac}{\operatorname{Frac}}
+\newcommand{\disc}{\operatorname{disc}}
+\newcommand{\HOT}{\operatorname{H.\!O.\!T.}}
+\newcommand{\atan}{\operatorname{arctan}}
+
+\newtheorem{thm}{Theorem}[subsection]
+%\newtheorem{pro}[thm]{Proposition}
+\newtheorem{cor}[thm]{Corollary}
+%\newtheorem{lem}[thm]{Lemme}
+%\newtheorem{fait}[thm]{Fait}
+\theoremstyle{definition}
+\newtheorem{de}[thm]{Definition}
+%\theoremstyle{definition}
+%\newtheorem{ex}[thm]{Exemple}
+%\newtheorem{conj}[thm]{Conjecture}
+
+\newcommand{\TableMinPolyVar}{x}
+
+%\newcolumntype{C}{>{\hfil$}p{7.5mm}<{$\hfil}}
+%\newenvironment{Smallmatrix}[1]
+%  {\arraycolsep=3pt\def\arraystretch{1.1}\scriptsize% change to whatever you need
+%   \array{CCC}{#1}}
+%  {\endarray \def\arraystretch{1}}
+
+%\newcommand*{\TakeFourierOrnament}[1]{{%
+%\fontencoding{U}\fontfamily{futs}\selectfont\char#1}}
+%\newcommand*{\danger}{\TakeFourierOrnament{66}}
+
+
+\title{An algebraist's point of view on $\int$}
+\author[Nicolas Mascot]{Nicolas Mascot}
+%\institute{Trinity College Dublin}
+\date{FIKA seminar \\ April 19, 2024}
+%\titlegraphic{\includegraphics[scale=0.2]{Logo2.jpg}}
+
+\begin{document}
+
+\begin{frame}
+
+\titlepage
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Integration vs.\ differentiation}
+
+\vspace{-1mm}
+
+\begin{center}
+\includegraphics[scale=0.18]{xkcd.png}
+\end{center}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Rational fractions, as taught in school}
+
+Let $F(x) = N(x)/D(x) \in \R(x)$. To integrate $\displaystyle \int F(x) \d x$,
+
+\begin{enumerate}
+\item Factor $D(x)$ over $\R$:
+\[ D(x) = \prod_i (x-a_i)^{m_i} \prod_j (x^2+b_j x + c_j)^{n_j}. \]
+
+\item Partial fractions:
+\[ F(x) = \sum_i \sum_{k \leqslant m_i} \frac{\lambda_{i,k}}{(x-a_i)^k} + \sum_j \sum_{k \leqslant n_j} \frac{\mu_{j,k} x + \nu_{j,k}}{(x^2+b_j x + c_j)^k}. \]
+
+\item Use horrible recurrence relations over $k \geqslant 1$ for
+\[ \int \frac{\lambda}{(x-a)^k}, \qquad \int \frac{\mu x + \nu}{(x^2+b x + c)^k}. \]
+\end{enumerate}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Theoretical preliminaires 1: Polynomials}
+
+\only<1>{\begin{thm}[Euclidean divison]
+Given polynomials $A(x), B(x)$ with $B\neq 0$, we can find polynomials $Q(x)$, $R(x)$ with $A=BQ+R$ and $\deg R < \deg B$.
+
+By iterating, we can compute $\gcd(A,B)$.
+\end{thm}}
+
+\begin{cor}[B\'ezout]
+We can compute \emph{explicitly} polynomials $U(x)$ ,$V(x)$ such that
+\vspace{-3mm}
+\[ A(x)U(x)+B(x)V(x) = \gcd(A,B). \]
+\end{cor}
+
+\uncover<2>{\begin{example}
+Take $A(x)=x^3+x^2+1$, $B(x)=x^2+1$. We compute
+\vspace{-3mm}
+\[ x^3+x^2+1 = (x^2+1)(x+1) + (-x), \]
+\vspace{-9mm}
+\[ x^2+1 = (-x)(-x)+1, \]
+\vspace{-7mm}
+\[ -x = 1(-x)+0.\]
+So $\gcd(A,B)=1$, and
+
+\vspace{-8mm}
+
+\begin{align*} 1 &=  (x^2+1)-(-x)(-x) \\
+&= (x^2+1)-((x^3+x^2+1)-(x^2+1)(x+1))(-x)
+\end{align*}
+
+\vspace{-3mm}
+
+whence $AU+BV=1$ with $U=x$, $V=-x^2-x+1$.
+\end{example}}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Application: Handling algebraic numbers}
+
+Let $\alpha \in \C$ root of $A(x)=x^3+x^2+1$, what is $1/(\alpha^2+1)$?
+
+\vspace{2mm}
+
+Let $B(x) = x^2+1$. Then $AU+BV=1$
+
+with $U=x$, $V=-x^2-x+1$.
+
+\vspace{2mm}
+
+Evaluate at $x=\alpha$: $0 U(\alpha) + B(\alpha) V(\alpha) = 1$
+\vspace{-3mm}
+\[ \leadsto \frac1{\alpha^2+1} = -\alpha^2-\alpha+1. \]
+
+\vspace{5mm}
+
+This way, each element of $\Q(\alpha)$ is \emph{uniquely} of the form
+\[ a \alpha^2 + b \alpha + c, \quad a,b,c \in \Q. \] 
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Squarefree factorisation}
+
+Let $F(x)$ be a polynomial, with factorisation
+\[ F(x) = \prod_i F_i(x)^{n_i}. \]
+
+Then $\displaystyle \gcd(F,F') = \prod_i F_i(x)^{n_i-1}$.
+
+\vspace{5mm}
+
+By iterating, we can compute pairwise coprime, squarefree  factors
+\[ G_k(x) = \prod_{i \, \vert \, n_i = k} F_i(x)\]
+such that
+\[ F(x) = \prod_k G_k(x)^k. \]
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Hermite reduction}
+
+Suppose we want $\displaystyle \int \frac{N(x)}{D(x)} \d x$.
+
+\vspace{2mm}
+
+Squarefree factorisation: $D(x) = \prod_{k=1}^n D_k(x)^k$.
+
+\vspace{2mm}
+
+Let $A(x) = \prod_{k<n} D_k(x)^k$, $B(x) = D_n(x)$.
+
+\vspace{2mm}
+
+$\gcd(AB',B) = 1$ $\overset{\text{B\'ezout}}{\leadsto}$ $AB'U + BV = \frac{N(x)}{(1-n)}$
+
+\vspace{2mm}
+
+so $\displaystyle \frac{N}D = \frac{N}{AB^n} = (1-n) \frac{AB'U+BV}{AB^n}$
+
+\begin{align*} \leadsto \int \frac{N}D &= \int (1-n) \frac{B'U}{B^n} + \int \frac{(1-n)V}{AB^{n-1}} \\ &= \frac{U}{B^{n-1}} - \int \frac{U'}{B^{n-1}} +  \int \frac{(1-n)V}{AB^{n-1}} \end{align*}
+where the denominators in the new integrals have factors of multiplicity $\leqslant n-1$.
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Hermite reduction}
+
+By iterating, we reduce to the case where the denominator has no repeated factors.
+
+\vspace{5mm}
+
+\begin{example}
+\vspace{-3mm}
+\[ \int \frac{x^7-24x^4-4x^2+8x-8}{x^2(x^2+2)^3} \d x = \frac{8x^2+4}{x(x^2+2)^2} + \frac{3}{x^2+2} + \int \frac{\d x}x. \]
+\end{example}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Theoretical preliminaires 2: Resultants}
+
+\begin{de}[Resultant of two polynomials]
+The \emph{resultant} of $\textcolor{red}{A= \sum_{j=0}^m a_j x^j}$ and~$\textcolor{blue}{B=\sum_{k=0}^n b_k x^k}$ is
+\vspace{-4mm}
+\scalebox{0.9}{$\qquad \Res(\textcolor{red}{A},\textcolor{blue}{B})= \left\vert \begin{matrix}
+\textcolor{red}{a_m} & \textcolor{red}{a_{m-1}} & \textcolor{red}{\cdots} & \textcolor{red}{a_0} & 0 & \cdots & 0 \\
+0 & \textcolor{red}{a_m} & \textcolor{red}{a_{m-1}} & \textcolor{red}{\cdots} & \textcolor{red}{a_0} & \ddots & \vdots \\
+\vdots & \ddots & \textcolor{red}{\ddots} & \textcolor{red}{\ddots} && \textcolor{red}{\ddots} & 0 \\
+0 & \cdots & 0 & \textcolor{red}{a_m} & \textcolor{red}{a_{m-1}} & \textcolor{red}{\cdots} & \textcolor{red}{a_0} \\
+\textcolor{blue}{b_n} & \textcolor{blue}{b_{n-1}} & \textcolor{blue}{\cdots} & \textcolor{blue}{b_0} & 0 & \cdots & 0 \\
+0 & \textcolor{blue}{b_n} & \textcolor{blue}{b_{n-1}} & \textcolor{blue}{\cdots} & \textcolor{blue}{b_0} & \ddots & \vdots \\
+\vdots & \ddots & \textcolor{blue}{\ddots} & \textcolor{blue}{\ddots} && \textcolor{blue}{\ddots} & 0 \\
+0 & \cdots & 0 & \textcolor{blue}{b_n} & \textcolor{blue}{b_{n-1}} & \textcolor{blue}{\cdots} & \textcolor{blue}{b_0} \\
+\end{matrix} \right\vert. $}
+
+\vspace{4mm}
+($(m+n)\times (m+n)$ determinant: $\textcolor{blue}{n}$ rows of $\textcolor{red}{A}$, $\textcolor{red}{m}$ rows of $\textcolor{blue}{B}$).
+\end{de}
+
+\begin{thm}
+$\Res(A,B) = 0$ $\Longleftrightarrow$ $A$ and~$B$ have a common root.
+\end{thm}
+
+%\only<2>{
+%\begin{example}
+%\[ \Res(\textcolor{red}{x^2-2},\textcolor{blue}{x^2+1}) = \left\vert \begin{matrix} \textcolor{red}{1} & \textcolor{red}{0} & \textcolor{red}{-2} & 0 \\ 0 & \textcolor{red}{1} & \textcolor{red}{0} & \textcolor{red}{-2} \\ \textcolor{blue}{1} & \textcolor{blue}{0} & \textcolor{blue}{1} & 0 \\ 0 & \textcolor{blue}{1} & \textcolor{blue}{0} & \textcolor{blue}{1} \\ \end{matrix} \right\vert = 9. \]
+%\end{example}}
+%
+%\only<3>{\begin{thm}
+%If we have
+%
+%$\displaystyle A=a\prod_{j=1}^{\deg A}(x-\alpha_j) \text{ and } B=b\prod_{k=1}^{\deg B}(x-\beta_k)$, then
+%
+%\vspace{-8mm}
+%
+%\[ \Res(A,B) = a^{\deg B} \prod_{j=1}^{\deg A} B(\alpha_j) = a^{\deg B} b^{\deg A} \prod_{j=1}^{\deg A} \prod_{k=1}^{\deg B} (\alpha_j-\beta_k) \]
+%
+%\vspace{-10mm}
+%
+%\[ = (-1)^{\deg A \deg B} b^{\deg A} \prod_{k=1}^{\deg B} A(\beta_k) = (-1)^{\deg A \deg B} \Res(B,A). \]
+%
+%\vspace{-4mm}
+%
+%\end{thm}}
+%
+%\vspace{-1mm}
+%
+%\only<4>{\begin{example}[$K=\Q$]
+%\scalebox{0.85}{Let $A =  x^2-2 = (x-\sqrt2)(x+\sqrt2)$, $B = x^2+1 = (x-i)(x+i)$. Then}
+%\scalebox{0.85}{$\Res(A,B) = B(\sqrt2) B(-\sqrt2) = A(i)A(-i)$}
+%\scalebox{0.85}{$\phantom{\Res(A,B)} = (\sqrt2-i)(\sqrt2+i)(-\sqrt2-i)(-\sqrt2+i) = 9$.}
+%\end{example}
+%
+%\begin{cor}
+%$\Res(A,B) = 0$ $\Longleftrightarrow$ $A$ and~$B$ have a common root.
+%\end{cor}}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Rothstein-Trager}
+
+We want $\displaystyle \int \frac{N(x)}{D(x)} \d x$ with $D(x) = \prod_j(x-\alpha_j)$ squarefree.
+
+\[ \leadsto \int \frac{N(x)}{D(x)} \d x = \sum_j r_j \log(x-\alpha_j) \]
+where $r_j = \res_{x=\alpha_j} \frac{N}D = N(\alpha_j)/D'(\alpha_j)$.
+
+\vspace{3mm}
+
+Let $R(t) = \Res_x(D(x), N(x)-t D'(x))$. Then
+
+$R(t)=0$ $\Leftrightarrow$ $D(x)$ and $N(x)-tD'(x)$ have a common root
+
+$\Leftrightarrow$ $t = N(\alpha_j)/D'(\alpha_j) = r_j$ for some $j$.
+
+\vspace{-3mm}
+
+\begin{align*} \leadsto \int \frac{N(x)}{D(x)} \d x &= \sum_{t \, \vert \, R(t)=0} t \log \prod_{j  \, \vert \, r_j = t} (x-\alpha_j) \\ &= \sum_{t \, \vert \, R(t)=0} t \log \big( \gcd(D(x), N(x)-t D'(x))\big). \end{align*}
+\end{frame}
+
+\begin{frame}
+\frametitle{Rioboo (let's be real)}
+
+\only<-2>{Rothstein-Trager leads to terms of the form
+\[ (a+bi) \log(A(x)+iB(x)) + \text{conjugate}. \]}
+
+\only<1>{\begin{example}
+\vspace{-3mm}
+\[ \int \frac{x^4-3x^2+6}{x^6-5x^4+5x+4} \d x = \frac{i}2 \log(x^3-3x+i(x^2-2)) + \text{conjugate}. \]
+\end{example}}
+
+\only<2>{\begin{itemize}
+\item $a \log(A+iB) + a \log(A-iB) = a \log(A^2+B^2)$.
+
+\item $bi \log(A+iB) - bi \log(A-iB) = 2b \atan(A/B)$,
+
+as $\displaystyle \frac{\d}{\d x} \atan(x) = \frac{\d}{\d x} \left(\frac{i}2 \log \frac{x+i}{x-i}\right)$.
+\end{itemize}}
+
+\only<3>{\begin{example}[continued]
+
+\[ \int \frac{x^4-3x^2+6}{x^6-5x^4+5x+4} \d x = \atan \frac{x^3-3x}{x^2-2}. \]
+\vspace{-5mm}
+\begin{center}
+\includegraphics[scale=0.15]{atan1.png}
+\end{center}
+\end{example}}
+
+\only<4>{WLOG $\gcd(A,B)=1$ $\overset{\text{B\'ezout}}{\leadsto}$ $AU + BV = 1$.
+
+Let $C = AV-BU$.
+
+\begin{align*} \frac{A+iB}{A-iB} &= \frac{A+iB}{A-iB} \cdot \frac{V+iU}{V-iU} \cdot  \frac{V-iU}{V+iU} \\ &= \frac{AV-BU+i(AU+BV)}{AV-BU-i(AU+BV)} \cdot \frac{V-iU}{V+iU} = \frac{C+i}{C-i}  \cdot  \frac{V-iU}{V+iU} \end{align*}
+
+\[ \leadsto \atan \frac{A}B = \frac{i}2 \log \frac{A+iB}{A-iB} = \atan C - \atan \frac{V}U.\]}
+
+\only<5>{\vspace{-2mm} \begin{example}[continued and concluded]
+
+\[ \int \frac{x^4-3x^2+6}{x^6-5x^4+5x+4} \d x \]
+\[ = \atan \frac{x^5-3x^3+x}2 + \atan x^3 + \atan x. \]
+\vspace{-7mm}
+\begin{center}
+\includegraphics[scale=0.13]{atan2.png}
+\end{center}
+\end{example}}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{(Non-)elementary integrals}
+
+We have seen that integrals of rational fractions can always be solved.
+
+\vspace{5mm}
+
+However, more complicated integrals often cannot be solved, e.g.\
+
+\[ \int e^{-x^2} \d x \qquad \text{or} \qquad \int \frac{\d x}{\sqrt{x^3+1}}. \]
+
+But then what about $\displaystyle \int \frac{\d x}x = \log x$?
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Differential algebra}
+
+\only<1>{A \emph{differential field} is a set of functions which is closed under $+,-,\times,\div,'$.
+
+Example: $\Q(x)$.
+
+\vspace{3mm}
+
+Let $K$ be a differential field, and let $y$ be a function.
+
+\begin{itemize}
+\item $y$ is \emph{logarithmic} over $K$ if $y' = f'/f$ for some $f \in K$.
+\item $y$ is \emph{exponential} over $K$ if $y'/y = f'$ for some $f \in K$.
+\item $y$ is \emph{algebraic} over $K$ if it satisfies a relation $f_n y^n + \cdots + f_1 y + f_0 \equiv 0$ with $f_0, \cdots, f_n \in K$. 
+\end{itemize}
+
+We then say that $K(y)$ is a logarithmic / exponential / algebraic extension of $K$.}
+
+\begin{example}
+Let $K = \C(x)$. Then $\sqrt{\tan x} \in K(e,y)$ where $e = \exp(ix)$ and $y^2=\frac{e-e^{-1}}{e+e^{-1}}.$
+\[ K \subset K(e) \subset K(e,y). \]
+\end{example}
+
+\vspace{3mm}
+
+\only<2>{An extension of $K$ is \emph{elementary} if it can be obtained from $K$ as a \emph{finite} succession of logarithmic / exponential / algebraic extensions.
+
+\vspace{3mm}
+
+An integral $\int f$ is \emph{elementary} over $K$ if there exists an elementary extension of $K$ which contains a function $F$ such that $F'=f$.}
+\end{frame}
+
+\begin{frame}
+\frametitle{Liouville's criterion}
+\vspace{-1mm}
+
+\begin{de}
+Let $K$ be a differential field. A \emph{Liouville sum} over $K$ is an expression of the form
+\vspace{-6mm}
+\[ f' + \sum_{i=1}^n c_i \frac{g'_i}{g_i} \]
+
+\vspace{-2mm}
+
+where $f, g_1, \cdots, g_n \in K$ and $c_1, \cdots, c_n$ are constants.
+\end{de}
+
+\begin{example}
+Hermite + Rothstein-Trager $\Rightarrow$ every rational fraction is a Liouville sum over $\C(x)$.
+\end{example}
+
+\begin{thm}[Liouville]
+Let $f$ in $K$. Then
+\vspace{2mm}
+
+$\displaystyle \int f$ is elementary over $K$ $\Longleftrightarrow$ $f$ is a Liouville sum over $K$.
+\end{thm}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{A non-elementary elliptic integral}
+
+Consider $\displaystyle \int \frac{\d x}{\sqrt{x^3+1}}$.
+
+\vspace{2mm}
+
+\only<1>{Let $C$ be the algebraic curve $y^2=x^3+1$. It can be shown that $C$ has exactly one point at inifinity, and that $\omega = \d x / y$ has \emph{no poles} on $C$, even at infinity.
+
+\vspace{2mm}
+
+Suppose that $\displaystyle \omega = \d f + \sum_{i=1}^n c_i \frac{ \d g_i}{g_i}$,
+
+$f, g_1, \cdots g_n \in \C(x,y | y^2=x^3+1)$, $c_1, \cdots c_n \in \C$, $n$ minimal.
+
+\vspace{2mm}}
+\only<2>{$\displaystyle \omega = \sum_{i=1}^n c_i \frac{ \d g_i}{g_i}$ has \emph{no poles}.}
+
+\only<1>{Let $P \in C$, and suppose that $f$ has a pole of order $m$ at $P$. Then $\d f$ has a pole of order $m+1 \geqslant 2$.
+
+OTOH, $\d g_i / g_i$ only has simple poles:
+
+$g_i$ has pole of order $m$ $\Leftrightarrow$ $\d g_i / g_i$ has simple pole, residue $-m$.
+
+$g_i$ has zero of order $m$ $\Leftrightarrow$ $\d g_i / g_i$ has simple pole, residue $+m$.
+
+So $f$ cannot have poles $\leadsto$ $f$ constant $\leadsto$ $\d f = 0$.}
+
+\only<2>{\vspace{2mm}
+$g_i$ has pole of order $m_i$ $\Leftrightarrow$ $\d g_i / g_i$ has simple pole, residue $-m_i$.
+
+$g_i$ has zero of order $m_i$ $\Leftrightarrow$ $\d g_i / g_i$ has simple pole, residue $+m_i$.
+
+The poles of the $\d g_i / g_i$ must compensate $\leadsto$ $\displaystyle \sum_{i=1}^n m_i c_i = 0$
+
+$\leadsto$ contradicts the minimality of $n$.
+
+\vspace{2mm}
+
+Conclusion: this integral is not elementary!}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{An elementary elliptic integral!}
+
+Consider now $\displaystyle \int \frac{\d x}{x \sqrt{x^3+1}}$.
+
+\vspace{2mm}
+
+This time, $\displaystyle \omega = \frac{\d x}{xy}$ has simple poles at $(0,\pm1) \in C$ with residues $\pm1$, and no other poles.
+
+By the same logic as before, we must have $\omega = c_1 \d g_1 / g_1$, where $g_1$ can only have zeroes and poles at $(0,\pm1)$.
+
+\vspace{2mm}
+
+Actually $\displaystyle g = 1+2 \frac{y+1}{x^3}$ has a triple zero at $(0,1)$, a triple pole at $(0,-1)$, and no other zeroes and poles.
+
+\vspace{2mm}
+
+So we try $\displaystyle \omega \overset{?}{=} \frac13 \frac{\d g}{g}$, and indeed,
+
+\[ \int \frac{\d x}{x \sqrt{x^3+1}} = \frac13 \log g = \frac13 \log\left(1+2 \frac{1+\sqrt{x^3+1}}{x^3}\right). \]
+
+\end{frame}
+
+\begin{frame}
+\frametitle{The Picard group of a curve}
+
+\only<1>{Let $C$ be an algebraic curve.
+
+\vspace{2mm}
+
+A \emph{divisor} on $C$ is a formal combination $\displaystyle D = \sum_{P \in C} n_P P$, $n_P \in \Z$.
+
+\vspace{2mm}
+
+The \emph{degree} of $D$ is $\displaystyle \deg D = \sum_P n_P$.
+
+\vspace{2mm}
+
+Each meromorphic function on $C$ has a divisor, for example
+\vspace{-1mm}
+\[\operatorname{div}(g) = -3(0,1) +3(0,-1).\]
+
+\vspace{-1mm}
+
+Such divisors are called \emph{principal}; they are of degree $0$.
+
+\vspace{2mm}}
+
+The \emph{Picard group} of $C$ is
+\[ \Pic^0(C) = \frac{\text{Divisors of degree } 0}{\text{Principal divisors}}.\]
+
+\vspace{1mm}
+
+In the previous example, $D = (0,1) - (0,-1)$ is nontrivial in $\Pic^0(C)$, but $3 D$ is trivial. We say that $D$ is \emph{3-torsion}.
+
+\only<2>{\vspace{2mm}
+
+\begin{thm}[Mordell-Weil]
+Let $C$ be an algebraic curve over $\Q$. Then there exist a finite group $T$ and an integer $r \geqslant 0$ such that
+\[ \Pic^0(C) \simeq T \times \Z^r. \]
+$T$ is the subgroup of \emph{torsion} elements (= finite order).
+\end{thm}}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Another example}
+
+Consider now $\displaystyle \int \frac{x \d x}{\sqrt{x^4+10x^2-96x-71}}$.
+
+\vspace{2mm}
+
+We introduce $C : y^2 = x^4+10x^2-96x-71$, and $\omega = \frac{x \d x}{y}$.
+
+\vspace{2mm}
+
+$C$ has two points at infinity, $\infty_+$ and $\infty_-$, and $\omega$ has poles at $\infty_+$ and $\infty_-$ only, both simple and with residue $-1$ and $+1$.
+
+\vspace{2mm}
+
+The integral won't be elementary unless the divisor $-\infty_+ + \infty_-$ is torsion in $\Pic^0(C)$. Luckily, it is $8$-torsion, as
+\scalebox{0.6}{$g = x^8 + (y + 20)x^6 - 128x^5 + (15y + 54)x^4 - (80y + 1408)x^3 + (27y + 3124)x^2 - 528yx + 781y + 10001$}
+ has divisor $\operatorname{div} g = -8 \infty_+ + 8 \infty_-$. And even more luckily,
+
+\[ \int \frac{x \d x}{\sqrt{x^4+10x^2-96x-71}} = \frac18 \log(g). \]
+\end{frame}
+
+\begin{frame}
+\frametitle{Conclusion}
+
+\vspace{-1mm}
+
+\begin{center}
+\includegraphics[scale=0.18]{xkcd.png}
+\end{center}
+
+\end{frame}
+
+\begin{frame}
+
+\frametitle{Questions?}
+
+\begin{center}
+\Huge{Thank you!}
+\end{center}
+
+\end{frame}
+
+\end{document}

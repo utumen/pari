@@ -1,0 +1,757 @@
+\documentclass[12pt]{beamer}
+\usepackage{etex}
+\usepackage{amsmath, amsthm}
+\usepackage{amsfonts,amssymb}
+\usepackage[utf8]{inputenc}
+%\usepackage[english]{babel}
+\usepackage[all]{xy}
+%\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage[usenames,dvipsnames]{pstricks}
+\usepackage{bbm}
+\usepackage{ skull }
+\usepackage{ulem}
+\usepackage{tikz}
+\usetikzlibrary{intersections}
+\usepackage{mathtools}
+%\usepackage{enumitem}
+
+\newcommand{\soutthick}[1]{%
+    \renewcommand{\ULthickness}{1.4pt}%
+       \sout{#1}%
+    \renewcommand{\ULthickness}{.4pt}% Resetting to ulem default
+}
+
+\usepackage{beamerthemeWarsaw}
+\usepackage{color}
+\setbeamertemplate{itemize item}[ball]
+\setbeamertemplate {navigation symbols}{} 
+%\definecolor{mauve}{RGB}{100,0,100}
+%\setbeamercolor{block title example}{fg=white,bg=mauve}
+%\setbeamercolor{block body example}{fg=black,bg=mauve!30}
+%\setbeamercolor{itemize item}{fg=mauve}
+
+\newenvironment<>{varblock}[2][.9\textwidth]{%
+  \setlength{\textwidth}{#1}
+  \begin{actionenv}#3%
+    \def\insertblocktitle{#2}%
+    \par%
+    \usebeamertemplate{block begin}}
+  {\par%
+    \usebeamertemplate{block end}%
+  \end{actionenv}}
+
+
+\newcommand{\A}{\mathbb{A}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\E}{\mathcal{E}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\G}{\mathbb{G}}
+\renewcommand{\H}{\operatorname{H}}
+\newcommand{\Hdot}{\H^\bullet}
+\newcommand{\Het}{\operatorname{H}_\text{\'et}}
+\newcommand{\K}{\mathcal{F}}
+\renewcommand{\L}{\mathcal{L}}
+\newcommand{\M}{\mathcal{M}}
+\newcommand{\MM}{\mathbb{M}}
+\newcommand{\N}{\mathbb{N}}
+\renewcommand{\O}{\mathcal{O}}
+\newcommand{\p}{\mathfrak{p}}
+\renewcommand{\P}{\mathbb{P}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\renewcommand{\S}{\mathcal{S}}
+\renewcommand{\SS}{\mathbb{S}}
+\newcommand{\T}{\mathbb{T}}
+\newcommand{\Z}{\mathbb{Z}}
+\renewcommand{\d}{\operatorname{d} \!}
+
+\newcommand{\Pic}{\operatorname{Pic}}
+\newcommand{\ord}{\operatorname{ord}}
+\newcommand{\Div}{\operatorname{Div}}
+\newcommand{\Ppal}{\operatorname{Ppal}}
+\newcommand{\Jac}{\operatorname{Jac}}
+\renewcommand{\Im}{\operatorname{Im}}
+\newcommand{\res}{\operatorname{res}}
+\newcommand{\charf}{\mathbbm{1}}
+\renewcommand{\l}{\mathfrak{l}}
+\newcommand{\Ker}{\operatorname{Ker}}
+\newcommand{\Gal}{\operatorname{Gal}}
+\newcommand{\Tr}{\operatorname{Tr}}
+\newcommand{\GL}{\operatorname{GL}}
+\newcommand{\PGL}{\operatorname{PGL}}
+\newcommand{\PSL}{\operatorname{PSL}}
+\newcommand{\SL}{\operatorname{SL}}
+\newcommand{\SLZ}{\SL_2(\Z)}
+\newcommand{\Fl}{{\F_\ell}}
+\newcommand{\Flx}{{\F_\ell^*}}
+\newcommand{\GLFl}{\GL_2(\Fl)}
+\newcommand{\PGLFl}{\PGL_2(\Fl)}
+\newcommand{\PSLFl}{\PSL_2(\Fl)}
+\newcommand{\Aut}{\operatorname{Aut}}
+\newcommand{\Frob}{\operatorname{Frob}}
+\newcommand{\proj}{{\text{proj}}}
+\newcommand{\newf}{\mathcal{N}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\Ta}{\operatorname{Ta}}
+\newcommand{\End}{\operatorname{End}}
+\newcommand{\Res}{\operatorname{Res}}
+%\newcommand{\res}{\operatorname{res}}
+\newcommand{\cond}{\operatorname{cond}}
+\newcommand{\ab}{\text{ab}}
+\newcommand{\lcm}{\operatorname{lcm}}
+\newcommand{\rk}{\operatorname{rk}}
+\newcommand{\Frac}{\operatorname{Frac}}
+\newcommand{\disc}{\operatorname{disc}}
+\newcommand{\HOT}{\operatorname{H.\!O.\!T.}}
+\newcommand{\atan}{\operatorname{arctan}}
+
+\newtheorem{thm}{Theorem}[subsection]
+%\newtheorem{pro}[thm]{Proposition}
+\newtheorem{cor}[thm]{Corollary}
+%\newtheorem{lem}[thm]{Lemme}
+%\newtheorem{fait}[thm]{Fait}
+\theoremstyle{definition}
+\newtheorem{de}[thm]{Definition}
+\theoremstyle{definition}
+\newtheorem{remark}[thm]{Remark}
+%\newtheorem{conj}[thm]{Conjecture}
+
+\newcommand{\TableMinPolyVar}{x}
+
+%\newcolumntype{C}{>{\hfil$}p{7.5mm}<{$\hfil}}
+%\newenvironment{Smallmatrix}[1]
+%  {\arraycolsep=3pt\def\arraystretch{1.1}\scriptsize% change to whatever you need
+%   \array{CCC}{#1}}
+%  {\endarray \def\arraystretch{1}}
+
+%\newcommand*{\TakeFourierOrnament}[1]{{%
+%\fontencoding{U}\fontfamily{futs}\selectfont\char#1}}
+%\newcommand*{\danger}{\TakeFourierOrnament{66}}
+
+
+\title[Algebraic curves]{Algebraic curves in PARI/GP, \\ with an application to \\ integrating algebraic functions }
+\author[Nicolas Mascot]{Nicolas Mascot}
+\institute{Trinity College Dublin}
+\date{Atelier PARI/GP 2025 \\ 10 January 2025}
+%\titlegraphic{\includegraphics[scale=0.2]{Logo2.jpg}}
+
+\begin{document}
+
+\begin{frame}
+
+\titlepage
+
+\end{frame}
+
+\begin{frame}
+
+\begin{Huge}
+\begin{center}
+A package for 
+
+plane algebraic curves
+\end{center}
+\end{Huge}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Plane algebraic curves in PARI/GP}
+
+Package to handle plane algebraic curves $C : F(x,y)=0$.
+
+Actually computes the \emph{desingularisation} $\widetilde C \rightarrow C$ of (the projective closure of) $C$.
+
+\vspace{3mm}
+
+\begin{center}
+\begin{tikzpicture}[scale=1]
+\draw[red,variable=\u,domain=-1.2:1.2,samples=50]
+plot({1+\u*\u},{\u*(\u*\u-1)});
+
+\draw[red,variable=\u,domain=-1.2:-1.035,samples=50]
+plot({-3+\u*\u},{\u*(\u*\u-1)});
+
+\draw[red,variable=\u,domain=-0.965:1.2,samples=50]
+plot({-3+\u*\u},{\u*(\u*\u-1)});
+
+\draw[->] (-1,0) -- (0.5,0);
+
+\filldraw (2,0) circle (1.5pt) node{};
+
+\filldraw (-2.15,0.15) circle (1.5pt) node{};
+\filldraw (-1.9,0.1) circle (1.5pt) node{};
+
+\node at (2,-1) {$C$};
+\node at (-2,-1) {$\widetilde C$};
+\end{tikzpicture}
+
+\end{center}
+
+Main idea: represent ``difficult'' points of $\widetilde C$ by formal parametrisations $x(t), y(t)$.
+
+Supported ground fields:
+\begin{itemize}
+\item Finite fields (but cannot handle some small characteristics),
+\item Fields of characteristic 0 (as long as PARI can factor polynomials over them...)
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}[fragile]
+\frametitle{Example: Creation, divisors, Riemann-Roch}
+
+\begin{verbatim}
+C=crvinit(x^11+y^7-2*x*y^5,t,a);
+crvprint(C)
+
+P=[1,1]
+D=[P,-2;2,6;1,1]
+crvdivprint(C,D);
+
+L=crvRR(C,D)
+crvfndiv(C,L[1],1);
+crvfndiv(C,L[2],1);
+\end{verbatim}
+
+\end{frame}
+
+\begin{frame}[fragile]
+\frametitle{Example: Rational curves}
+
+\begin{verbatim}
+f=x^5+y^7+Mod(b,b^2-2)*x^3*y^3;
+C=crvinit(f,t,a);
+crvprint(C)
+
+[T,param]=crvrat(C,1,3)
+
+lift(param)
+substvec(f,[x,y],param)
+
+lift(T)
+crvfndiv(C,T,1);
+
+crvrat(C)
+\end{verbatim}
+
+\end{frame}
+
+\begin{frame}[fragile]
+\frametitle{Example: Hyperelliptic / elliptic curves}
+
+\begin{verbatim}
+C=crvinit(x^5+y^6+x^3*y,t,a);
+crvprint(C)
+crvishyperell(C)
+crvhyperell(C)
+
+
+C1=crvinit(x^5+y^7+x^3*y^4,t,a);
+crvprint(C1)
+crvell(C1,[1,-1,0])
+\end{verbatim}
+
+%TODO picstruct
+
+%C=crvinit(y^9-x^2*(x-b)^3,t,a);crvprint(C)
+%crvpicstruct(C)
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Other functionalities}
+
+\begin{itemize}
+\item Over finite fields:
+
+Point counting, Zeta functions, group structure and word problem in $\Pic(C)$ (analogs of bnfinit and bnfisprincipal).
+
+\vspace{5mm}
+
+\item Over number fields:
+
+Division polynomials, Galois representations.
+
+Bounding torsion of $\Pic(C)$, checking if divisors are torsion in $\Pic(C)$.
+
+\end{itemize}
+
+\end{frame}
+
+\begin{frame}
+
+\begin{Huge}
+\begin{center}
+Symbolic integration of algebraic functions
+\end{center}
+\end{Huge}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Integration vs.\ differentiation}
+
+\vspace{-1mm}
+
+\begin{center}
+\includegraphics[scale=0.18]{xkcd.png}
+\end{center}
+
+\end{frame}
+
+
+\begin{frame}
+\frametitle{(Non-)elementary integrals}
+
+Complicated integrals often cannot be solved, e.g.\
+
+\[ \int e^{-x^2} \d x \qquad \text{or} \qquad \int \frac{\d x}{\sqrt{x^3+1}}. \]
+
+But then what about $\displaystyle \int \frac{\d x}x = \log x$?
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Differential algebra}
+
+\only<-3>{
+A \emph{differential field} is a set of functions which is closed under $+,-,\times,\div,'$.
+
+Example: $\Q(x)$.
+
+\vspace{3mm}
+
+Let $\K$ be a differential field, and let $y$ be a function.
+
+\uncover<2->{\begin{itemize}
+\item $y$ is \emph{logarithmic} over $\K$ if $y' = f'/f$ for some $f \in \K$.
+\item $y$ is \emph{exponential} over $\K$ if $y'/y = f'$ for some $f \in \K$.
+%\item $y$ is \emph{algebraic} over $K$ if it satisfies a relation $f_n y^n + \cdots + f_1 y + f_0 \equiv 0$ with $f_0, \cdots, f_n \in K$. 
+\end{itemize}
+
+We then say that $\K(y)$ is a logarithmic / exponential extension of $\K$.}
+
+\vspace{3mm}}
+
+\uncover<3->{An extension of $\K$ is \emph{elementary} if it can be obtained from $\K$ as a \emph{finite} succession of logarithmic / exponential / algebraic extensions.
+
+\vspace{3mm}
+
+An integral $\int f$ is \emph{elementary} over $\K$ if there exists an elementary extension of $\K$ which contains a function $F$ such that $F'=f$.}
+
+\uncover<4->{\begin{example}
+\begin{itemize}
+\item \phantom{$\displaystyle \int$}
+
+\vspace{-15mm}
+
+\[ \int \frac{\d x}{x^2+1} = \atan x = \frac1{2 \sqrt{-1}} \log \left( \frac{1+\sqrt{-1} x}{1-\sqrt{-1}x} \right)\]
+
+\vspace{-3mm}
+
+is elementary over $\Q(x)$.
+
+\item More generally, $f(x) \in \Q(x) \Longrightarrow \displaystyle \int f(x) \d x$ is elementary.
+
+\item OTOH, $\displaystyle \int e^{-x^2} \d x$ is not elementary over $\C(x)$.
+\end{itemize}
+\end{example}}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Integrating algebraic functions}
+
+Let $f(x,y)$ be an algebraic function.
+
+This means $f \in \K$ where $\K = \Q(C) = \Q(x)[y]/\big(F(x,y)\big)$ is the function field of a curve $C : F(x,y)=0$.
+
+\vspace{3mm}
+
+Is $\displaystyle \int f(x,y) \d x$ elementary over $\K$? ($\Leftrightarrow$ over $\Q(x)$?)
+
+\uncover<2->{\vspace{3mm}
+
+Usually not!
+
+\begin{example}
+\[ \int \frac{x \d x}{\sqrt{x^4+10x^2-96x-m}} \]
+is not elementary for most values of $m \in \Q$... but
+
+\vspace{-3mm}
+
+\[ \int \frac{x \d x}{\sqrt{x^4+10x^2-96x-71}} \]
+
+\vspace{-3mm}
+
+is elementary!
+\end{example}}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Liouville's criterion}
+\vspace{-1mm}
+
+\begin{de}
+Let $\K$ be a differential field. A \emph{Liouville sum} over $\K$ is an expression of the form
+\vspace{-6mm}
+\[ g_0' + \sum_{i=1}^n c_i \frac{g'_i}{g_i} \]
+
+\vspace{-2mm}
+
+where $g_0, g_1, \cdots, g_n \in \K$ and $c_1, \cdots, c_n$ are constants.
+\end{de}
+
+\begin{thm}[Liouville]
+Let $\K$ be a differential field of characteristic $0$, and let $f \in \K$. 
+\vspace{2mm}
+
+$\displaystyle \int f$ is elementary over $\K$ $\Longleftrightarrow$ $f$ is a Liouville sum over $\K$.
+\end{thm}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Minimal Liouville sums}
+
+Let $\displaystyle \d g_0 + \sum_{i=1}^n c_i \frac{\d g_i}{g_i}$ be a Liouville sum over $\K$.
+
+\vspace{3mm}
+
+Pick a $\Z$-basis $e_1,\cdots,e_d$ of the $\Z$-span of $c_1,\cdots,c_n$
+\[ \leadsto c_i = \sum_{j=1}^d \lambda_{i,j} e_j, \quad \lambda_{i,j} \in \Z. \]
+
+\vspace{3mm}
+
+Then
+\[ \sum_{i=1}^n c_i \frac{\d g_i}{g_i} = \sum_{j=1}^{d} e_j \frac{\d G_j}{G_j}, \quad \text{where } G_j = \prod_{i=1}^n g_i^{\lambda_{i,j}} \in \K.  \]
+
+\vspace{3mm}
+
+$\leadsto$ WLOG, we will assume $n$ minimal, meaning that the $c_i$ are $\Q$-linearly independent.
+\end{frame}
+
+\begin{frame}
+\frametitle{Controlling poles}
+
+\only<-2>{
+\only<1>{Let $\K = \Q(C)$ function field of $C : F(x,y)=0$, let $g \in \K$, and let $P \in C$. }
+
+\begin{itemize}
+\item If $g$ has a pole of order $n \geqslant 1$ at $P$, then $\d g$ has a pole of order $m+1 \geqslant 2$ at $P$.
+
+\item If $\ord_P(g) = n \neq 0$, then $\frac{\d g}{g}$ has a \emph{simple} pole at $P$ with residue $n$.
+\end{itemize}
+
+\vspace{3mm}}
+
+\uncover<2->{Consequence: Let $\omega = f(x) \d x$ be a meromorphic differential on a curve $C$.
+
+If $\displaystyle \omega = \d g_0 + \sum_{i=1}^n \frac{\d g_i}{g_i}$ is a Liouville sum,
+
+\begin{itemize}
+\item If all the poles of $\omega$ are simple, then $g_0$ has no poles, so $\d g_0 = 0$.
+
+\item Take $n$ minimal; then the $c_i$ form a $\Q$-basis of the $\Q$-span of the residues of $\displaystyle  \sum_{i=1}^n c_i \frac{\d g_i}{g_i}$.
+
+\item In particular, if $\omega$ has no poles, then $\omega = 0$.
+\end{itemize}}
+
+\uncover<3->{\begin{example}
+$\displaystyle \int \frac{\d x}{\sqrt{x^3+1}}$ is not elementary, because $\displaystyle \omega = \frac{\d x}y$ has no poles on $C : y^2 = x^3+1$.
+\end{example}}
+\end{frame}
+
+\begin{frame}
+\frametitle{Reduction to simple poles}
+
+Let $f \in \K = \Q(C)$, and let
+
+\vspace{-5mm}
+
+\[ (f \d x)_\infty = \sum_{k=1}^{m} n_k P_k \]
+
+\vspace{-2mm}
+
+be the divisor of poles of $f \d x$.
+
+\vspace{5mm}
+
+$\displaystyle f \! \d x  \! =  \!  \d g_0  \! + \!  \sum_{i=1}^n \!  c_i \frac{\d g_i}{g_i}$ $\Rightarrow$ $g_0 \in \L(D)$, where $\displaystyle D  \! = \! \sum_{k=1}^m (n_k-1) P_k$.
+
+$\leadsto$ Look for $g_0 \in \L(D)$ such that $f \d x - \d g_0$ only has simple poles.
+
+\vspace{5mm}
+
+\uncover<2->{If none exists, $\int f \d x$ is not elementary.
+
+Otherwise, $\d f_0$ is unique, and $\displaystyle \int f \d x = g_0 + \int \omega_1$
+
+where $\omega_1 = f \d x - \d g_0$ only has simple poles.}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Torsion divisors}
+
+\only<1,3>{Let $\omega_1$ have simple poles $P_1, \cdots, P_m \in C$ with residues $\rho_1, \cdots, \rho_m \in \overline \Q$.
+
+Let $K = \Q(\rho_1,\cdots,\rho_m)\supseteq V =\Q$-span of $\rho_1,\cdots, \rho_m$.
+
+Let $e_1, \cdots, e_d$ be a $\Q$-basis of $V$ such that $\rho_k = \sum_{j=1}^d r_{k,j} e_j$ for some $r_{k,j} \in \Z$. Let $D_j = \sum_{k=1}^m r_{k,j} P_k \in \Div^0(C_K)$.
+
+\vspace{3mm}}
+
+\only<1-2>{\textbf{Claim:} $\int \omega_1$ elementary $\Longrightarrow$ $D_j$ is torsion in $\Pic^0(C_K)$ for all $j$.}
+
+\only<2>{\vspace{3mm}
+
+Indeed, suppose $\displaystyle \omega_1 =  \sum_{i=1}^n c_i \frac{\d g_i}{g_i}$.
+
+WLOG $d=n$ and the $c_i$ form another $\Q$-basis of $V$, say $\displaystyle e_j = \sum_{i=1}^d \frac{p_{i,j}}q c_i$ for some $p_{i,j}, q \in \Z$.
+
+As $\displaystyle \sum_{j=1}^d r_{k,j} e_j = \rho_k = \sum_{i=1}^d c_i \ord_{P_k}(g_i)$,
+
+\[ \sum_{j=1}^d e_j D_j 
+= \sum_{j=1}^d e_j \sum_{k=1}^m r_{k,j} P_k 
+= \sum_{k=1}^m \rho_k P_k  \]
+\[ = \sum_{k=1}^m \sum_{i=1}^d c_i \ord_{P_k}(g_i) 
+= \sum_{i=1}^d c_i (g_i) %
+=  \sum_{j=1}^d e_j \sum_{i=1}^d \frac{p_{i,j}}q (g_i). \]}
+
+\uncover<3->{If some $D_j$ is not torsion, then $\int \omega_1$ is not elementary.
+
+\vspace{3mm}
+
+Otherwise find $(g_j) = q_j D_j$ for  $g_j \in K(C), q_j \in \N$.
+\only<3>{Then $\displaystyle \eta \! = \!  \sum_{j=1}^d  \!  \frac{e_j}{q_j} \frac{\d g_j}{g_j}$ \ satisfies \ $\displaystyle \Res_{P_k}  \!  \eta  \!  =  \!  \sum_{j=1}^d \frac{e_j}{q_j} q_j r_{k,j}  \! = \!  \rho_k  \! = \!  \Res_{P_k} \!  \omega_1$,
+
+so $\omega_0 = \omega_1 - \eta$ has no poles, and}
+
+\vspace{-4mm}
+
+\[ \int \omega_1 = \sum_{j=1}^d \frac{e_j}{q_j} \log(g_j) + \int \omega_0 \]
+
+\vspace{-1mm}
+
+is elementary $\Longleftrightarrow$ $\omega_0=0$.
+
+\uncover<4->{
+
+\vspace{5mm}
+
+ \begin{remark}
+ By Mordell-Weil, $\Pic^0(C_K) \simeq T \times \Z^r$.
+ 
+ \vspace{3mm}
+ 
+ $f$ complicated $\Longrightarrow$ $K$ big $\Longrightarrow$ $r$ big.
+ \end{remark}}
+ }
+\end{frame}
+
+\begin{frame}
+\frametitle{A $31$-year-old example}
+
+\only<1>{\includegraphics[scale=0.15]{Henri.png}}
+
+\only<2>{Consider $\displaystyle \int \frac{x \d x}{\sqrt{x^4+10x^2-96x-71}}$.
+
+\vspace{2mm}
+
+We introduce $C : y^2 = x^4+10x^2-96x-71$, and $\omega = \frac{x \d x}{y}$.
+
+\vspace{2mm}
+
+$C$ has two points at infinity, $\infty_+$ and $\infty_-$, and $\omega$ has poles at $\infty_+$ and $\infty_-$ only, both simple and with residue $-1$ and $+1$.
+
+\vspace{2mm}
+
+The integral won't be elementary unless the divisor $-\infty_+ + \infty_-$ is torsion in $\Pic^0(C)$. Luckily, it is $8$-torsion, as
+\scalebox{0.6}{$g = x^8 + (y + 20)x^6 - 128x^5 + (15y + 54)x^4 - (80y + 1408)x^3 + (27y + 3124)x^2 - 528yx + 781y + 10001$}
+ has divisor $(g) = -8 \infty_+ + 8 \infty_-$. And even more luckily,
+
+\[ \int \frac{x \d x}{\sqrt{x^4+10x^2-96x-71}} = \frac18 \log(g). \]}
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Another example}
+
+
+$\displaystyle \int 
+\frac{\sqrt[3]{x^8-6}}{x}
+\d x$ \\
+$\displaystyle =
+\frac{3}{8}\*\sqrt[3]{x^8-6}$
+
+$
++
+\frac{1}{16}\*a^2
+\log \left(
+\frac{ \left(a^4
+ - 4\*a\right) \*x^8
+ + \left(48\*\sqrt[3]{x^8-6}^2
+ + \left(3\*a^5
+ - 12\*a^2\right) \*\sqrt[3]{x^8-6}
+ + \left(-6\*a^4
+ + 72\*a\right) \right) }{x^8}
+\right)$
+
+$
++
+ \left(\frac{1}{128}\*a^5
+ + \frac{1}{32}\*a^2\right) 
+\log \left(
+\frac{8\*a\*x^8
+ + \left(48\*\sqrt[3]{x^8-6}^2
+ + \left(-3\*a^5
+ - 12\*a^2\right) \*\sqrt[3]{x^8-6}
+ + \left(-6\*a^4
+ - 72\*a\right) \right) }{x^8}
+\right)
+$
+
+
+where $
+a^6
+ + 48
+=0$.
+
+\vspace{5mm}
+
+This involves spotting that some divisors on the genus 7 curve $y^3=x^8-6$ defined over $\Q(\sqrt[6]{-48})$ are $8$-torsion.
+
+\end{frame}
+
+\begin{frame}[fragile]
+\frametitle{Testing for torsion}
+
+\only<-3>{\begin{itemize}
+
+\item Let $C$ curve over a number field $K$, and $T = \Pic^0(C)_{\text{tors}}$.
+
+If $\p$ is a prime of $K$ above $p \in \N$ such that $C$ has good reduction at $\p$, then
+
+Reduction mod $\p$ is injective on the prime-to-$p$ part of $T$.
+
+\vspace{5mm}
+
+\uncover<2->{\item Let $\overline C / \F_q$ have genus $g$. Then
+\[ Z(\overline C/\F_q,t) = \exp \sum_{d \geqslant 1} \frac{\# \overline C(\F_{q^d})}d t^d = \frac{L(t)}{(1-t)(1-qt)} \]
+where $L(t) \in \Z[t]$ determined by $\# \overline C(\F_{q^d})$ for $d \leqslant g$. 
+
+\vspace{3mm}
+
+Furthermore, $\# \Pic^0(\overline C) = L(t=1)$.}
+\end{itemize}
+
+\vspace{5mm}
+}
+
+\uncover<3->{$\leadsto$ Can find $m \in \N$: $\# T \mid m$ with $\p_1,\p_2$ such that $p_1 \neq p_2$.}
+
+\vspace{5mm}
+
+\uncover<4->{Let $D \in \Div^0(C)$. If $m$ is small, we compute $\L(d D)$ for $d \mid m$.
+}
+
+\vspace{5mm}
+
+\uncover<5->{If $m$ is big, we check the order of $D$ in $\Pic^0(\overline C_{\p_i})$ by using Makdisi models.}
+
+\uncover<6>{\vspace{5mm}}
+
+\uncover<5->{\vspace{200mm}}
+
+\begin{verbatim}
+C=crvinit(y^2-x^4-10*x^2+96*x+71,t,a)
+X=crvdivistorsioninit(C);X[2];
+crvdivistorsion(X,[1,-1;2,1]);
+
+C=crvinit(x^9-y^5+2*x^4*y^2,t,a);
+crvprint(C);
+X=crvdivistorsioninit(C);X[2];
+crvdivistorsion(X,[2,1;3,-1]);
+crvfndiv(C,%[2],1);
+\end{verbatim}
+
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Final examples}
+
+Let $
+-x^5
+ + y\*x
+ + y^4
+=0$ (genus $5)$.\\
+
+\vspace{5mm}
+
+Then $\displaystyle \int 
+\frac{x^3}{y}
+\d x =
+\frac{4\*y^3}{11\*x}
++
+\frac{1}{11}
+\log \left(
+\frac{y^3}{x}
+\right).
+$\\
+
+\vspace{5mm}
+
+This involves spotting that some divisor is $11$-torsion.
+
+\vspace{5mm}
+
+Our implementation takes 1 second; FriCAS takes 18 hours!
+
+\vspace{5mm}
+
+Same thing with
+\[ \int 
+\frac{x^2
+ + 4\*y^3}{x^3}
+\d x =
+\frac{16\*y^3}{13\*x^2}
++
+\frac{1}{13}
+\log \left(
+\frac{-x^{15}
+ + 3\*y\*x^{10}
+ - 3\*y^2\*x^5
+ + y^3}{x^{41}}
+\right)
+\]
+where $-x^7  + y\*x^2  + y^4 =0$ (genus 6, 13-torsion).
+
+\end{frame}
+
+\begin{frame}
+\frametitle{Conclusion}
+
+\vspace{-1mm}
+
+\begin{center}
+\includegraphics[scale=0.18]{xkcd.png}
+\end{center}
+
+\end{frame}
+
+\begin{frame}
+
+\frametitle{Questions?}
+
+\begin{center}
+\Huge{Thank you!}
+\end{center}
+
+\end{frame}
+
+\end{document}

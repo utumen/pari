@@ -1,0 +1,52 @@
+\frametitle{Testing for torsion}
+
+\only<-3>{\begin{itemize}
+
+\item Let $C$ curve over a number field $K$, and $T = \Pic^0(C)_{\text{tors}}$.
+
+If $\p$ is a prime of $K$ above $p \in \N$ such that $C$ has good reduction at $\p$, then
+
+Reduction mod $\p$ is injective on the prime-to-$p$ part of $T$.
+
+\vspace{5mm}
+
+\uncover<2->{\item Let $\overline C / \F_q$ have genus $g$. Then
+\[ Z(\overline C/\F_q,t) = \exp \sum_{d \geqslant 1} \frac{\# \overline C(\F_{q^d})}d t^d = \frac{L(t)}{(1-t)(1-qt)} \]
+where $L(t) \in \Z[t]$ determined by $\# \overline C(\F_{q^d})$ for $d \leqslant g$.
+
+\vspace{3mm}
+
+Furthermore, $\# \Pic^0(\overline C) = L(t=1)$.}
+\end{itemize}
+
+\vspace{5mm}
+}
+
+\uncover<3->{$\leadsto$ Can find $m \in \N$: $\# T \mid m$ with $\p_1,\p_2$ such that $p_1 \neq p_2$.}
+
+\vspace{5mm}
+
+\uncover<4->{Let $D \in \Div^0(C)$. If $m$ is small, we compute $\L(d D)$ for $d \mid m$.
+}
+
+\vspace{5mm}
+
+\uncover<5->{If $m$ is big, we check the order of $D$ in $\Pic^0(\overline C_{\p_i})$ by using Makdisi models.}
+
+\uncover<6>{\vspace{5mm}}
+
+\uncover<5->{\vspace{200mm}}
+
+\begin{verbatim}
+C=crvinit(y^2-x^4-10*x^2+96*x+71,t,a)
+X=crvdivistorsioninit(C);X[2];
+crvdivistorsion(X,[1,-1;2,1]);
+
+C=crvinit(x^9-y^5+2*x^4*y^2,t,a);
+crvprint(C);
+X=crvdivistorsioninit(C);X[2];
+crvdivistorsion(X,[2,1;3,-1]);
+crvfndiv(C,%[2],1);
+\end{verbatim}
+
+

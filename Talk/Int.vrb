@@ -1,0 +1,26 @@
+\frametitle{Jacobians and Galois representations}
+
+The Jacobian of $C$ is an Abelian variety $J$ such that $J = \Pic^0(C)$.
+
+\vspace{3mm}
+
+Suppose $K$ is a number field. With Riemann-Roch spaces, we can construct a Makdisi model of the Jacobian $J$ of $C$.
+
+\vspace{3mm}
+
+At the moment, only implemented for models of $J$ over $\Z_q/p^e$, where $q=p^d$ with $p$ a prime of good reduction, $\Z_q$ is the ring of integers of the unramified extension of $\Q_p$ of degree $d$, and $e \in \N$ is arbitrary.
+
+But no difficulty for models of $J$ over number fields.
+
+\vspace{3mm}
+
+$p$-adic models of $J$ can be used to compute Galois representations occurring in the torsion of $J$.
+
+\vspace{-2mm}
+
+\begin{verbatim}
+f = x^5 + y^5 - 6*x^3 + 6*x^2 + x*y - 3*y^2;
+setdebug(``pic'',1)
+R = CrvGalRep(f,2,30,800)
+\end{verbatim}
+
