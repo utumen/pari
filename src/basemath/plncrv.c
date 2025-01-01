@@ -3917,15 +3917,15 @@ DiffResidue(GEN C, GEN w, GEN P)
 }
 
 GEN
-DiffResidueDiv(GEN C, GEN w, long normalised, GEN* pplaces)
+DiffResidueDiv(GEN C, GEN w, long normalised, GEN places)
 { /* 3-column matrix: pole, val, residue. */
 	pari_sp av = avma;
-	GEN places,R,res;
+	GEN R,res;
 	ulong nplaces,i,m;
 	long val;
 	if(normalised==0)
 		w = FnNormalise(C,w);
-	places = pplaces? *pplaces : DiffPolarPlaces(C,w);
+	places = places? places : DiffPolarPlaces(C,w);
 	nplaces = lg(places);
 	R = cgetg(4,t_MAT);
 	for(i=1;i<4;i++)
@@ -6680,7 +6680,7 @@ Fn_deriv_x(GEN C, GEN f)
 }
 
 GEN
-Diffto3(GEN C, GEN w, GEN dxdiv)
+Diffto3(GEN C, GEN w)
 { /* Find f in K(C) : w-df only has simple poles.
 		 Returns [f,w-df,residues(w)], or [] if no such f exists. */
 	pari_sp av = avma;
