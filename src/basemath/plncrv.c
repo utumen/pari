@@ -1521,6 +1521,8 @@ FnsBranchSers(GEN B, GEN F, GEN den, long e, long* pprec, int diff, GEN der, lon
 					prec -= gval(Dx,t);
 				if(der)
 					prec++;
+				if(prec<1)
+					prec = 1;
 				fx = gtoser_prec(fx,t,prec);
 			}
 			if(der)
@@ -1551,9 +1553,7 @@ FnsBranchSers(GEN B, GEN F, GEN den, long e, long* pprec, int diff, GEN der, lon
             if(gequal0(fx))
               failed = 1;
             else
-						{
               fx = gdiv(deriv(fx,t),diff?fx:gmul(fx,Dx));
-						}
           	break;
 					default:
 						if(diff)
@@ -1570,6 +1570,7 @@ FnsBranchSers(GEN B, GEN F, GEN den, long e, long* pprec, int diff, GEN der, lon
 		if(failed)
 		{
 			e <<= 1;
+			failed = 0;
 			continue;
 		}
     prec = serprec(Fx,t);
@@ -6448,16 +6449,24 @@ DivIsTorsion_init_Q(GEN C, GEN MakMin)
 }
 
 GEN
+CrvBaseChange(GEN C, GEN BaseChange)
+{
+	GEN F;
+	long t,a;
+	F = CrvGetEqn(C);
+	CrvGetVarsta(C,&t,&a);
+	return CrvInit(F,t,a,BaseChange);
+}
+
+GEN
 DivIsTorsion_init_Q_Basechange(GEN K, GEN C, GEN MakMin)
 {
   pari_sp av = avma;
   ulong i,m,f;
   GEN p,pK,Lp,p1,p2,aP1,aP2,P,aP,nP,n,n1,n2,Lp1,Lp2,vK,CK;
-	long va,vt;
   forprime_t iterp;
 	vK = stoi(nf_get_varn(K));
-	CrvGetVarsta(C,&vt,&va);
-	CK = CrvInit(CrvGetEqn(C),vt,va,K);
+	CK = CrvBaseChange(C,K);
   forprime_init(&iterp,gen_2,NULL);
   for(p1=p2=Lp1=Lp2=aP1=aP2=NULL;;)
   {
@@ -6551,7 +6560,14 @@ GEN
 DivIsTorsion_init(GEN C, GEN BaseChange, GEN MakMin)
 {
   pari_sp av = avma;
-  GEN Kdata;
+  GEN Kdata,CK,B;
+	if(CrvGetg(C)==0)
+	{
+		CK = BaseChange ? CrvBaseChange(C,BaseChange) : C;
+		B = cgetg(3,t_MAT);
+		gel(B,1) = gel(B,2) = cgetg(1,t_COL);
+		return gerepilecopy(av,mkvec4(CK,B,gen_0,gen_0));
+	}
 	if(MakMin==NULL)
 		MakMin = utoi(10);
   switch(CrvK_GetType(CrvGetK(C),&Kdata))
@@ -6610,6 +6626,8 @@ DivIsTorsion(GEN TorsBoundData, GEN D)
 	pari_sp av = avma;
 	GEN C,B,MinMak,PJ,PJ1,fan1,n1,p1,PJ2,fan2,n2,p2,B2,n;
 	long Bvp1;
+	if(lg(TorsBoundData)!=5)
+		TorsBoundData = DivIsTorsion_init(TorsBoundData,NULL,NULL);
 	C = gel(TorsBoundData,1);
   D = famatD_reduce(C,D);
 	/* D==0 ? */
@@ -6663,7 +6681,7 @@ DivIsTorsion(GEN TorsBoundData, GEN D)
 	return gerepileupto(av,DivIsNTorsion(C,D,n));
 }
 
-/* Fun: symbolic integration */
+/* Symbolic integration of algebraic functions */
 
 GEN
 Fn_deriv_x(GEN C, GEN f)
@@ -6710,7 +6728,7 @@ Diffto3(GEN C, GEN w)
 	}
 	der = cgetg(n+1,t_VECSMALL);
 	CrvGetVarsxyta(C,&x,&y,&t,&a);
-	L1 = cgetg(n+1,t_VEC); // df | f in L, and then w
+	L1 = cgetg(n+1,t_VEC); // L and then w
 	for(i=1;i<n;i++)
 	{
 		gel(L1,i) = gel(L,i);
@@ -6783,7 +6801,7 @@ IntAlg_Step3(GEN C, GEN w1, GEN dlogs, long identify)
 	S = concat(S,s);
 	M = Sers2Mat(S,0,prec,dB,t,a);
 	KM = ker(M);
-	if(lg(KM)==1||gequal0(gcoeff(KM,n,1)))
+	if(lg(KM)==1||gequal0(gcoeff(KM,g+1,1)))
 		pari_err_BUG("IntAlg_step_3");
 	KM = gel(KM,1);
 	s = gel(KM,g+1);
