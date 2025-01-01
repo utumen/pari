@@ -6930,6 +6930,7 @@ ulong gpFnDeg(GEN C, GEN f);
 GEN FnDiv(GEN C, GEN f, long prec);
 GEN dxDiv(GEN C, long prec);
 GEN DiffDiv(GEN C, GEN w, long prec, GEN Ddx);
+GEN DiffResidue(GEN C, GEN w, GEN P);
 long DivDeg(GEN C, GEN D);
 GEN CrvZeta(GEN C, GEN P, long flag);
 GEN Crvh(GEN C, GEN P);
