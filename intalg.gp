@@ -45,7 +45,7 @@ IntAlg0(w,C)=
 	R = DiffResidueDiv(CK,w1);
 	\\print("Res w1:");
 	\\printp(R);
-	M = matconcat(apply(c->nfalgtobasis(K,c),simplify(liftpol(R[,3]))));
+	M = matconcat(apply(c->nfalgtobasis(K,c),simplify(liftpol(R[,3])~)));
 	[n,m] = matsize(M);
 	dM = denominator(M);
 	[H,U] = mathnf(M*dM,1);
