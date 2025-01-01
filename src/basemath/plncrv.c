@@ -2375,6 +2375,8 @@ CrvGetBranchesAbove(GEN C, GEN U)
 	GEN BC;
 	ulong nBC,i;
 	long t,a;
+	if(U==NULL)
+		U = gen_0;
 	BC = CrvGetKnownBranches(C);
 	nBC = lg(BC);
 	for(i=1;i<nBC;i++)
@@ -3774,16 +3776,58 @@ DiffDiv(GEN C, GEN w, long print, GEN dxdiv)
 	return gerepileupto(av,D);
 }
 
-GEN
-DiffResidue(GEN C, GEN w, GEN P, long normalised)
+static GEN
+DiffPolarPlaces(GEN C, GEN w)
+{ /* Not mem-clean. Vector of branches containing all the poles of w (and maybe other branches). w must be normalised. */
+	GEN den,xplaces,F,cF,fa,places,U,BU;
+	long x,y;
+	long dF;
+	ulong i,j,m,nfa,nBU;
+	GEN  P;
+	CrvGetVarsxy(C,&x,&y);
+	xplaces = gen_1;
+	if(typ(w)==t_RFRAC)
+	{
+		den = gel(w,2);
+		if(gvar(den)==x)
+			xplaces = den;
+	}
+  F = CrvGetEqn(C);
+  dF = poldegree(F,y);
+  cF = polcoef(F,dF,y);
+  if(poldegree(cF,x))
+    xplaces = glcm(xplaces,cF);
+  fa = Kfactor(CrvGetK(C),xplaces,x);
+  fa = gel(fa,1);
+  nfa = lg(fa);
+	places = cgetg(nfa*dF+1,t_VEC);
+	for(i=0,m=1;i<nfa;i++)
+	{
+		U = i?gel(fa,i):gen_0;
+		BU = CrvGetBranchesAbove(C,U);
+		if(gequal0(BU))
+			pari_err(e_MISC,"Unable to handle this characteristic");
+		nBU = lg(BU);
+		for(j=1;j<nBU;j++)
+		{
+			//TODO make RR understand unfamilar brabches TODO gel(places,m++) = gel(BU,j);
+			P = BranchOrigin(gmael(BU,j,1));
+			gel(places,m++) = PtIsSing(F,P) ? gel(BU,j) : P;
+		}
+	}
+	setlg(places,m);
+	return places;
+}
+
+static GEN
+DiffResidueVal(GEN C, GEN w, GEN P, long* val)
 {
+	/* Assumes w normalised */
 	pari_sp av = avma;
 	GEN den,B,Be,dene,we;
-	long e,p;
+	long e,p,v;
 	long x,y,t;
 	CrvGetVarsxyt(C,&x,&y,&t);
-	if(normalised==0)
-    w = FnNormalise(C,w);
 	den = NULL;
 	if(typ(w)==t_RFRAC)
 	{
@@ -3814,36 +3858,59 @@ DiffResidue(GEN C, GEN w, GEN P, long normalised)
 			we = gtoser_prec(we,t,maxss(-gval(we,t),0));
 		p = serprec(we,t);
 		if(p>=0)
+		{
+			if(val)
+			{
+				v = gval(we,t);
+				*val = v>0?0:v;
+			}
 			return gerepilecopy(av,polcoef(we,-1,t));
+		}
 		e -= p;
 	}
 }
 
 GEN
-DiffResidueDiv(GEN C, GEN w, GEN dxdiv, long normalised)
+DiffResidue(GEN C, GEN w, GEN P)
 {
 	pari_sp av = avma;
-	GEN D,DP,Dn,DR,R;
-	ulong n,i;
+	GEN res;
+	w = FnNormalise(C,w);
+	res = DiffResidueVal(C,w,P,NULL);
+	return gerepileupto(av,res);
+}
+
+GEN
+DiffResidueDiv(GEN C, GEN w, long normalised, GEN* pplaces)
+{ /* 3-column matrix: pole, val, residue. */
+	pari_sp av = avma;
+	GEN places,R,res;
+	ulong nplaces,i,m;
+	long val;
 	if(normalised==0)
 		w = FnNormalise(C,w);
-	D = DiffDiv(C,w,0,dxdiv);
-	DP = gel(D,1); Dn = gel(D,2);
-	n = lg(DP);
+	places = pplaces? *pplaces : DiffPolarPlaces(C,w);
+	nplaces = lg(places);
 	R = cgetg(4,t_MAT);
-	gel(R,1) = gcopy(DP); gel(R,2) = gcopy(Dn);
-	gel(R,3) = DR = cgetg(n,t_VEC);
-	for(i=1;i<n;i++)
+	for(i=1;i<4;i++)
+		gel(R,i) = cgetg(nplaces,t_COL);
+	for(i=m=1;i<nplaces;i++)
 	{
-		if(gsigne(gel(Dn,i))>0)
+		res = DiffResidueVal(C,w,gel(places,i),&val);
+		if(val<0)
 		{
-			gel(DR,i) = gen_0;
-			continue;
+			gcoeff(R,m,1) = gel(places,i);
+			gcoeff(R,m,2) = stoi(val);
+			gcoeff(R,m,3) = res;
+			m++;
 		}
-		gel(DR,i) = DiffResidue(C,w,gel(DP,i),1);
 	}
-	return gerepileupto(av,R);
+	for(i=1;i<4;i++)
+		setlg(gel(R,i),m);
+	return gerepilecopy(av,R);
 }
+
+/* Reduction of a curve */
 
 static GEN
 nfmodpr_rec_sub(GEN K, GEN x, GEN pr, int deg1)
@@ -6571,23 +6638,20 @@ Diffto3(GEN C, GEN w, GEN dxdiv)
 	ulong n,m,i,j;
 	long x,y,t,a;
 	long precm1 = -1;
-	D = DiffDiv(C,w,0,dxdiv);
+	w = FnNormalise(C,w);
+	D = DiffResidueDiv(C,w,1,NULL);
 	DP = gel(D,1); Dn = gel(D,2); n = lg(Dn);
-	for(m=i=1;i<n;i++)
+	if(n==1)
+  {
+    set_avma(av);
+    f = cgetg(3,t_VEC);
+    gel(f,1) = gen_0;
+    gel(f,2) = gcopy(w);
+    return f;
+  }
+	for(i=1;i<n;i++)
 	{
-		if(cmpii(gel(Dn,i),gen_m1)<0)
-		{
-			gel(DP,m) = gel(DP,i);
-			gel(Dn,m++) = gsub(gen_m1,gel(Dn,i));
-		}
-	}
-	if(m==1)
-	{
-		set_avma(av);
-		f = cgetg(3,t_VEC);
-		gel(f,1) = gen_0;
-		gel(f,2) = gcopy(w);
-		return f;
+		gel(Dn,i) = gsub(gen_m1,gel(Dn,i));
 	}
 	setlg(DP,m); setlg(Dn,m);
 	L = CrvRR(C,D);
@@ -6606,7 +6670,6 @@ Diffto3(GEN C, GEN w, GEN dxdiv)
 		f = gel(L,i);
 		gel(L1,i) = FnNormalise(C,gsub(deriv(f,x),gmul(F,deriv(f,y))));
 	}
-	w = FnNormalise(C,w);
 	gel(L1,n) = w;
 	den = content(L1);
 	den = denominator_v(den,x);
