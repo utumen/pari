@@ -2100,6 +2100,8 @@ CrvInit(GEN f, long t, long a, GEN K)
   ulong nD,nS,n,i,j,d;
 	if(DEBUGLEVEL>2) printf("CrvInit: Checks\n");
 	f = CrvInit_K(f,&K,&x,&y,&vars);
+	if(!polisirreducible(f))
+		return gc_const(av,gen_0); // TODO
 	if(DEBUGLEVEL>2) pari_printf("CrvInit: detected x=%Ps,y=%Ps, K=%Ps, new f=%Ps\n",pol_x(x),pol_x(y),K,f);
 	if(varncmp(y,t)>=0)
 		pari_err_PRIORITY("crvinit",pol_x(t),"<=",y);
@@ -2123,7 +2125,7 @@ CrvInit(GEN f, long t, long a, GEN K)
     D = poldisc0(f,y);
 	if(gequal0(D))
 		return gc_const(av,gen_0);
-  D = RgX_gcd(D,RgX_deriv(D));
+  D = ggcd(D,RgX_deriv(D));
 	faD = Kfactor(K,D,x); /* Factor disc_y f(x,y) */
 	/* Take lc_y(f) into account */
 	lf = polcoef(f,poldegree(f,y),y);
