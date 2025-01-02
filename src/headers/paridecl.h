@@ -6934,6 +6934,7 @@ GEN Crv0Rat(GEN C, GEN P, GEN Q);
 GEN CrvEll(GEN C, GEN P);
 GEN CrvHyperell(GEN C, GEN P);
 int CrvIsHyperell(GEN C);
+GEN CrvCan(GEN C, GEN uvw);
 GEN CrvRR(GEN C, GEN D);
 GEN famatD_add(GEN C, GEN D1, GEN D2);
 GEN famatD_sub(GEN C, GEN D1, GEN D2);
