@@ -16,14 +16,14 @@ FnLogDiff(C,f)=FnDiff(C,f)/f;
 
 IntAlg0(w,C)=
 {
-	my(w1,R,m,A,K,X,CK,M,n,r,dM,H,U,U1,U2,F,D);
+	my(g0,w1,R,m,A,K,X,CK,M,n,r,dM,H,U,U1,U2,F,D);
 	w1 = Diffto3(C,w);
 	if(w1===[],
 		printf("Not elementary 1");
 		return([]);
 	);
-	[f1,w1,R] = w1;
-	print("Rational part: ",f1);
+	[g0,w1,R] = w1;
+	print("Rational part: ",g0);
 	print("Differential of the 3rd kind: ",w1);
 	if(w1==0,return([f1,[],'a]));
 	if(R,
@@ -35,9 +35,14 @@ IntAlg0(w,C)=
 		A = polredabs(A);
 		print("Field of residues: ",A);
 		K = nfinit(A);
-		X = crvdivistorsioninit(C,K);
+		if(poldegree(A)>1,
+			X = crvdivistorsioninit(C,K);
+			CK = X[1];
+		,
+			X = crvdivistorsioninit(C);
+			CK = C;
+		);
 		print("Torsion bound: ",X[2]);
-		CK = X[1];
 		R = DiffResidueDiv(CK,w1);
 		M = matconcat(apply(c->nfalgtobasis(K,c),simplify(liftpol(R[,3])~)));
 		[n,m] = matsize(M);
@@ -57,7 +62,7 @@ IntAlg0(w,C)=
 			D = matrix(m,2);
 			D[,1] = R[,1];
 			D[,2] = U2[,i];
-			print("Divisor ",i,":");
+			\\print("Divisor ",i,":");
 			crvdivprint(CK,D);
 			F[i] = crvdivistorsion(X,D);
 			if(F[i]==0,
@@ -73,7 +78,7 @@ IntAlg0(w,C)=
 	);
 	s = IntAlg_Step3(CK,w1,F,1);
 	if(s==0,
-		return([f1,F,A]);
+		return([g0,F,A]);
 	,
 		print("Not elementary 3, holomorphic differential: ",s);
 		return([]);
