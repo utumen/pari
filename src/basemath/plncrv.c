@@ -2605,7 +2605,7 @@ void
 DivPrint(GEN C, GEN D, long e)
 {
 	pari_sp av = avma;
-  GEN P,B,x,y;
+  GEN N,P,B,x,y;
   ulong n,i,j;
 	long vx,vy,a;
 	CrvGetVarsxya(C,&vx,&vy,&a);
@@ -2614,7 +2614,10 @@ DivPrint(GEN C, GEN D, long e)
 	printf("Divisor of degree %ld:\n",DivDeg(C,D));
   for(i=1;i<n;i++)
   {
-    pari_printf("%Ps * ",gcoeff(D,i,2));
+		N = gcoeff(D,i,2);
+		if(gequal0(N))
+			continue;
+    pari_printf("%Ps * ",N);
     P = gcoeff(D,i,1);
     if(typ(P)==t_INT)
 		{
@@ -6711,11 +6714,8 @@ Diffto3(GEN C, GEN w)
 	DP = gel(D,1); Dn = gel(D,2); m = lg(Dn);
 	if(m==1)
   {
-    set_avma(av);
-    f = cgetg(3,t_VEC);
-    gel(f,1) = gen_0;
-    gel(f,2) = gcopy(w);
-    return f;
+    f = mkvec3(gen_0,w,gel(D,3));
+    return gerepilecopy(av,f);
   }
 	for(i=1;i<m;i++)
 		gel(Dn,i) = gsub(gen_m1,gel(Dn,i));
@@ -6787,7 +6787,7 @@ IntAlg_Step3(GEN C, GEN w1, GEN dlogs, long identify)
 	B = CrvGetAnyBranch(C);
 	dB = BranchDeg(B);
 	g = CrvGetg(C);
-	prec = (2*g-2+dB-1)/dB;
+	prec = (2*g-1+dB-1)/dB;
 	S = FnsBranchSers(B,F,NULL,2,&prec,1,der,x,y,t);
 	s = gel(S,n);
 	for(i=1;i<n;i++)
