@@ -3523,7 +3523,7 @@ FnDeg(GEN C, GEN f, long normalise)
   }
   else
   {
-    denf = NULL; numf = f; nfa = 1;
+    denf = fa = NULL; numf = f; nfa = 1;
 	}
 	if(poldegree(f,x)==0 && poldegree(f,y)==0)
 		return gc_long(av,0);
