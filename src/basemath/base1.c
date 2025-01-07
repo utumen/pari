@@ -1914,6 +1914,7 @@ get_red_G(nfmaxord_t *S, GEN *pro)
     F.ro = NULL;
     if (DEBUGLEVEL) pari_warn(warnprec,"get_red_G", prec);
   }
+  if (signe(FpM_det(u,stoi(3))) < 0) gel(u,n) = gneg(gel(u,n));
   if (u0) u = RgM_mul(u0,u);
   *pro = F.ro; return u;
 }
