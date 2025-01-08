@@ -4408,7 +4408,7 @@ CrvTorsBound_Q(GEN C, long effort)
   forprime_init(&iterp,gen_2,NULL);
   for(np=0;effort>0||np<2;)
   {
-    p = forprime_next(&iterp);
+    p = gcopy(forprime_next(&iterp));
     if(DEBUGLEVEL) pari_printf("CrvTorsBound: trying p = %Ps\n",p);
 		Bp = Crvh(C,p);
     if(gequal0(Bp))
@@ -4443,7 +4443,7 @@ CrvTorsBound_Q_Basechange(GEN C, GEN K, long effort)
   forprime_init(&iterp,gen_2,NULL);
   for(np=0;effort>0||np<2;)
   {
-    p = forprime_next(&iterp);
+    p = gcopy(forprime_next(&iterp));
     if(DEBUGLEVEL) pari_printf("CrvTorsBound: trying p = %Ps\n",p);
     Lp = CrvZeta(C,p,0);
     if(gequal0(Lp))
@@ -6923,7 +6923,7 @@ deRham_basis(GEN C, GEN D)
 			gel(col,i) = r;
 		}
 	}
-	return gerepilecopy(av,mkvec4(KR,Mcup,D,dxDiv));
+	return gerepilecopy(av,mkvec4(KR,Mcup,D,Ddx));
 }
 
 /*GEN
