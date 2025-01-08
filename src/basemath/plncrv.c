@@ -1504,27 +1504,6 @@ FnsBranchSers(GEN B, GEN F, GEN den, long e, long* pprec, int diff, GEN der, lon
 			fx = RgXY_RgM_eval(gel(F,i),Mx,x,y,gel(Bx,1),gel(Bx,2));
 			if(den)
 				fx = gmul(fx,denx);
-			if(typ(fx)!=t_SER)
-			{
-				if(gequal0(fx))
-      	{
-        	gel(Fx,i) = zeroser(t,pprec?*pprec:e);
-        	continue;
-      	}
-				if(pprec)
-				{
-					prec = *pprec - gval(fx,t);
-					if(prec<0) prec = 0;
-				}
-				else prec = e;
-				if(diff)
-					prec -= gval(Dx,t);
-				if(der)
-					prec++;
-				if(prec<1)
-					prec = 1;
-				fx = gtoser_prec(fx,t,prec);
-			}
 			if(der)
 			{
 				switch(der[i])
@@ -1565,6 +1544,23 @@ FnsBranchSers(GEN B, GEN F, GEN den, long e, long* pprec, int diff, GEN der, lon
 				if(diff)
           fx = gmul(fx,Dx);
 			}
+			if(typ(fx)!=t_SER)
+      {
+        if(gequal0(fx))
+        {
+          gel(Fx,i) = zeroser(t,pprec?*pprec:e);
+          continue;
+        }
+        if(pprec)
+        {
+          prec = *pprec - gval(fx,t);
+          if(prec<0) prec = 0;
+        }
+        else prec = e;
+        if(prec<1)
+          prec = 1;
+        fx = gtoser_prec(fx,t,prec);
+      }
 			gel(Fx,i) = fx;
 		}
 		if(failed)
@@ -2367,15 +2363,23 @@ CrvFindSingBranch(GEN C, GEN B)
 }
 
 static GEN
-CrvGetAnyBranch(GEN C)
+CrvGetAnyBranch(GEN C, long* prec, long* deg)
 {
-	return gmael4(C,4,1,2,1);
+	GEN B;
+	long dB;
+	B = gmael4(C,4,1,2,1);
+	dB = BranchGetDeg(B);
+	if(deg)
+		*deg = dB;
+	if(prec)
+		*prec = (*prec+dB-1)/dB;
+	return B;
 }
 
 static GEN
 CrvGetAnyPt(GEN C)
 {
-	return CrvGetAnyBranch(C);
+	return CrvGetAnyBranch(C,NULL,NULL);
 }
 
 GEN
@@ -5172,13 +5176,11 @@ Fns2QuadRel(GEN C, GEN F, ulong deg, int normalise)
 	pari_sp av = avma;
 	GEN B,F1,F1B,F2,r,s,M;
 	long x,y,t,a;
-	ulong dB;
-	long etg,e,emiss;
+	long dB,etg,e,emiss;
 	long v1,v2,v,p1,p2,p;
 	CrvGetVarsxyta(C,&x,&y,&t,&a);
-	B = CrvGetAnyBranch(C);
-	dB = BranchGetDeg(B);
-  etg = (2*deg+dB)/dB; /* Want O(t^etg) along B */
+	etg = 2*deg+1;
+	B = CrvGetAnyBranch(C,&etg,&dB);
 	F1 = normalise ? mkvec2(FnNormalise(C,gel(F,1)),FnNormalise(C,gel(F,2))) : F;
   r = s = NULL; /* Prevent compiler freakout */
   for(e=6,emiss=1;emiss>0;e+=emiss)
@@ -5201,7 +5203,7 @@ Fns2QuadRel(GEN C, GEN F, ulong deg, int normalise)
   gel(F2,4) = r;
   gel(F2,5) = s;
   gel(F2,6) = gen_1;
-  M = Sers2Mat(F2,2*v,etg,dB,t,a);
+  M = Sers2Mat(F2,2*v,etg,BranchGetDeg(B),t,a);
 	M = ker(M);
 	M = gel(M,1);
 	return gerepilecopy(av,M);
@@ -5217,10 +5219,9 @@ Fns2PolyRel(GEN C, GEN rs, long degr, long degs, int normalise)
   long vr,vs,v,pr,ps,p;
 	long m,k,i,j;
   CrvGetVarsxyta(C,&x,&y,&t,&a);
-  B = CrvGetAnyBranch(C);
-  dB = BranchGetDeg(B);
 	m = (degr+1)*(degs+1); /* # terms */
-  etg = (2*degr*degs+dB)/dB; /* Want O(t^etg) along B */
+	etg = 2*degr*degs+1;
+	B = CrvGetAnyBranch(C,&etg,&dB);
 	if(DEBUGLEVEL>=3) printf("PolyRel: degs %ld %ld on %ld -> etg = %ld\n",degr,degs,dB,etg);
  	F1 = normalise ? mkvec2(FnNormalise(C,gel(rs,1)),FnNormalise(C,gel(rs,2))) : rs;
   rB = sB = NULL; /* Prevent compiler freakout */
@@ -5767,7 +5768,7 @@ CrvIsHyperell(GEN C)
 		for(j=1;j<=i;j++)
 			gel(W2,k++) = gmul(gel(W,i),gel(W,j));
 	}
-	K = FnsRels(C,W2,CrvGetAnyBranch(C),CrvGetVars(C));
+	K = FnsRels(C,W2,CrvGetAnyBranch(C,NULL,NULL),CrvGetVars(C));
 	return gc_int(av,g2-lg(K)==2*g-2?1:0);
 }
 
@@ -6113,7 +6114,7 @@ CrvHyperell(GEN C, GEN P)
 	}
 	else
 	{
-		B = CrvGetAnyBranch(C);
+		B = CrvGetAnyBranch(C,NULL,NULL);
 		u = CrvHyperell_Quot(C);
 		if(gequal(u,gen_m1))
 			return gc_const(av,gen_m1);
@@ -6786,10 +6787,9 @@ IntAlg_Step3(GEN C, GEN w1, GEN dlogs, long identify)
 		gel(F,i) = gmael(dlogs,i,2);
 		der[i] = -2;
 	}
-	B = CrvGetAnyBranch(C);
-	dB = BranchDeg(B);
 	g = CrvGetg(C);
-	prec = (2*g-1+dB-1)/dB;
+	prec = 2*g-1;
+	B = CrvGetAnyBranch(C,&prec,&dB);
 	S = FnsBranchSers(B,F,NULL,2,&prec,1,der,x,y,t);
 	s = gel(S,n);
 	for(i=1;i<n;i++)
@@ -6810,4 +6810,74 @@ IntAlg_Step3(GEN C, GEN w1, GEN dlogs, long identify)
 	setlg(KM,g+1);
 	KM = gdiv(KM,gneg(s));
 	return gerepilecopy(av,KM);
+}
+
+/* de Rham cohomology */
+
+GEN
+deRham_basis(GEN C, GEN D)
+{
+	pari_sp av = avma;
+	GEN Ddx,LD,PD,D1,n1,D2,WD1,R,col,r,KR,P,w,B,dPD,der,MB,KB;
+	ulong i,j,k,m,nD,nWD1,nLD,nKR,dP,s,g;
+	long x,y,t,a;
+	long prec,dB;
+	D = Div2Mat(D);
+	CrvGetVarsxyta(C,&x,&y,&t,&a);
+	g = CrvGetg(C);
+	Ddx = dxDiv(C,0);
+	LD = CrvRR(C,D);
+	PD = gel(D,1);
+	D1 = gcopy(D);
+	n1 = gel(D1,2);
+	nD = lg(n1);
+	for(i=1;i<nD;i++)
+		gel(n1,i) = addiu(gel(n1,i),1);
+	D2 = famatD_add(C,D1,Ddx);
+	WD1 = CrvRR(C,D2);
+	dPD = cgetg(nD,t_VECSMALL);
+	for(s=0,i=1;i<nD;i++)
+	{
+		dP = PtDeg(C,gel(PD,i));
+		dPD[i] = dP;
+		s += dP;
+	}
+	nWD1 = lg(WD1);
+	R = cgetg(nWD1,t_MAT);
+	for(j=1;j<nWD1;j++)
+	{
+		gel(R,j) = col = cgetg(s+1,t_COL);
+		w = gel(WD1,j);
+		for(m=i=1;i<nD;i++)
+		{
+			P = gel(PD,i);
+			dP = dPD[i];
+			r = DiffResidue(C,w,P);
+			r = lift0(r,a);
+			for(k=0;k<dP;k++)
+				gel(col,m++) = polcoef(r,k,a);
+		}
+	}
+	KR = ker(R);
+	KR = gmul(WD1,KR); /* Differentials with no residues */
+	prec = DivDeg(C,D1)+2*g-1;
+	B = CrvGetAnyBranch(C,&prec,&dB);
+	nLD = lg(LD);
+	nKR = lg(KR);
+	der = cgetg(nLD+nKR-1,t_VECSMALL);
+	for(i=1;i<nLD+nKR-1;i++)
+		der[i] = i<nKR?0:-1;
+	MB = FnsBranchMat(B,concat(KR,LD),NULL,2,&prec,1,der,x,y,t,a);
+	KB = ker(MB); /* Relations : d(LD) in terms of KR */
+	if(lg(KB)!=nLD)
+		pari_err_BUG("deRham_basis");
+	for(j=1;j<nLD;j++)
+		setlg(gel(KB,j),nKR);
+	KB = image(KB); /* nLD-1 */
+	KB = suppl(KB); /* 1..nLD-2: drop. nLD-2..nKR-1: basis. */
+	for(j=1;j<=2*g;j++)
+		gel(KB,j) = gel(KB,nLD+j-2);
+	setlg(KB,2*g+1);
+	KR = gmul(KR,KB);
+	return gerepileupto(av,KR);
 }
