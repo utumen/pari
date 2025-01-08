@@ -1173,7 +1173,7 @@ BranchSimplify(GEN B, GEN K, long t)
 }
 
 GEN
-BranchGetDefpol(GEN B)
+BranchGetDefPol(GEN B)
 {
 	return gel(B,3);
 }
@@ -1188,7 +1188,7 @@ ulong
 BranchGetDeg(GEN B)
 {
 	GEN A;
-	A = BranchGetDefpol(B);
+	A = BranchGetDefPol(B);
 	return gequal0(A) ? 1 : degpol(A);
 }
 
@@ -2579,7 +2579,7 @@ BranchPrint(GEN B, long n, GEN x, GEN y, long a, long e)
   GEN Bx,P,A;
   Bx = liftall(BranchExpand(gel(B,1),e));
   P = liftall(BranchGetOrg(B));
-  A = liftall(BranchGetDefpol(B));
+  A = liftall(BranchGetDefPol(B));
 	if(n)
 	{
     if(degree(A)>1)
@@ -2702,6 +2702,7 @@ CrvPrint(GEN C, long e)
       pari_printf(" over F%Ps(%Ps), where %Ps = 0",p,pol_x(varn(Kdata)),Kdata);
 			break;
 		default:
+			break;
   }
   printf("\n\nGenus %lu\n\n",g);
 	if(nregoo>1)
@@ -6814,25 +6815,56 @@ IntAlg_Step3(GEN C, GEN w1, GEN dlogs, long identify)
 
 /* de Rham cohomology */
 
+static GEN
+deRham_cup_local(GEN w, GEN h, GEN B, GEN A, long n, long x, long y, long t, long a)
+{
+	GEN wh,s;
+	wh = mkvec2(w,h);
+	wh = FnsBranchSers(B,wh,NULL,2,&n,1,NULL,x,y,t);
+	s = integ(gel(wh,2),t);
+	s = gmul(gel(wh,1),s);
+	s = polcoef(s,-1,t);
+	if(A)
+	{
+		s = lift0(s,a);
+		s = RgXQ_trace(s,A);
+	}
+	return s;
+}
+
 GEN
 deRham_basis(GEN C, GEN D)
 {
 	pari_sp av = avma;
-	GEN Ddx,LD,PD,D1,n1,D2,WD1,R,col,r,KR,P,w,B,dPD,der,MB,KB;
+	GEN Ddx,LD,PD,D1,n1,D2,WD1,R,col,r,KR,P,w,B,dPD,der,MB,KB,Mcup,snD,AD,A;
 	ulong i,j,k,m,nD,nWD1,nLD,nKR,dP,s,g;
 	long x,y,t,a;
 	long prec,dB;
-	D = Div2Mat(D);
+	D = Div2MatCopy(D);
 	CrvGetVarsxyta(C,&x,&y,&t,&a);
 	g = CrvGetg(C);
 	Ddx = dxDiv(C,0);
 	LD = CrvRR(C,D);
 	PD = gel(D,1);
+	nD = lg(PD);
+	AD = cgetg(nD,t_VEC);
+	for(i=1;i<nD;i++)
+	{
+		P = gel(PD,i);
+		gel(PD,i) = P = Pt2Branch(C,P);
+		A = BranchGetDefPol(gel(PD,i));
+		if(poldegree(A,a)<=1)
+			A = NULL;
+		gel(AD,i) = A;
+	}
 	D1 = gcopy(D);
 	n1 = gel(D1,2);
-	nD = lg(n1);
+	snD = cgetg(nD,t_VECSMALL);
 	for(i=1;i<nD;i++)
-		gel(n1,i) = addiu(gel(n1,i),1);
+	{
+		snD[i] = itou(gel(n1,i));
+		gel(n1,i) = utoi(snD[i]+1);
+	}
 	D2 = famatD_add(C,D1,Ddx);
 	WD1 = CrvRR(C,D2);
 	dPD = cgetg(nD,t_VECSMALL);
@@ -6879,5 +6911,22 @@ deRham_basis(GEN C, GEN D)
 		gel(KB,j) = gel(KB,nLD+j-2);
 	setlg(KB,2*g+1);
 	KR = gmul(KR,KB);
-	return gerepileupto(av,KR);
+	Mcup = cgetg(2*g+1,t_MAT);
+	for(j=1;j<=2*g;j++) // TODO use antisymmetry
+	{
+		col = gel(Mcup,j) = cgetg(2*g+1,t_COL);
+		for(i=1;i<=2*g;i++)
+		{
+			r = gen_0;
+			for(k=1;k<nD;k++)
+				r = gadd(r,deRham_cup_local(gel(KR,i),gel(KR,j),gel(PD,k),gel(AD,k),snD[k],x,y,t,a));
+			gel(col,i) = r;
+		}
+	}
+	return gerepilecopy(av,mkvec4(KR,Mcup,D,dxDiv));
 }
+
+/*GEN
+deRham_decomp(GEN C, GEN H, GEN w)
+{
+*/
