@@ -3342,10 +3342,10 @@ eulermaclaurin(GEN F, long lim, long e)
   long va = gvar(F), L;
   if (e < 0)
   {
-    GEN T;
+    GEN T, XA = gmul2n(pol_x(va), 1);
     S = eulermaclaurin(F, lim, 1);
-    T = gmul2n(eulermaclaurin(gsubst(F, va, gmul2n(pol_x(va), 1)), lim, 1), 1);
-    return gerepileupto(ltop, gsub(S, gsubst(T, 0, gmul2n(X, 1))));
+    T = gmul2n(eulermaclaurin(gsubst(F, va, XA), lim, 1), 1);
+    return gerepileupto(ltop, gsub(S, gsubst(T, va, XA)));
   }
   if (!lim) lim = 12;
   if (typ(F) != t_RFRAC) return gen_0;
@@ -3359,7 +3359,7 @@ eulermaclaurin(GEN F, long lim, long e)
       T = gadd(T, gdivgs(gmul(gmul(polcoef(F, k, 0), binomialuu(L - 1, k - 2)), bernfrac(L + 1 - k)), k - 1));
     S = gsub(S, gmul(T, gpowgs(X, L)));
   }
-  return gerepileupto(ltop, S);
+  return gerepileupto(ltop, gsubst(S, 0, pol_x(va)));
 }
 
 GEN
