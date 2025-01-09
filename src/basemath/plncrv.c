@@ -3076,6 +3076,55 @@ famatD_sub(GEN C, GEN D1, GEN D2)
   return gerepileupto(av,famatD_reduce(C,D));
 }
 
+GEN
+famatD_shift(GEN D, GEN s)
+{
+	pari_sp av = avma;
+	GEN D1,N;
+	ulong l,i;
+	D1 = Div2MatCopy(D);
+	N = gel(D1,2);
+	l = lg(N);
+	for(i=1;i<l;i++)
+		gel(N,i) = addii(gel(N,i),s);
+	return gerepilecopy(av,D1);
+}
+
+GEN
+famatD_sup(GEN C, GEN D1, GEN D2)
+{
+	pari_sp av = avma;
+	GEN D,P;
+	ulong l1,l2,i,j,m;
+	l1 = lg(gel(D1,1));
+	l2 = lg(gel(D2,2));
+	D = cgetg(3,t_MAT);
+	gel(D,1) = cgetg(l1+l2-1,t_COL);
+	gel(D,2) = cgetg(l1+l2-1,t_COL);
+	for(i=1;i<l1;i++)
+	{
+		gcoeff(D,i,1) = gcoeff(D1,i,1);
+		gcoeff(D,i,2) = gcoeff(D1,i,2);
+	}
+	for(m=l1,j=1;j<l2;j++)
+	{
+		P = gcoeff(D2,j,1);
+		for(i=1;i<l1;i++)
+		{
+			if(PtEq(C,P,gcoeff(D1,i,1)))
+			{
+				gcoeff(D,i,2) = gmax(gcoeff(D1,i,2),gcoeff(D2,j,2));
+				break;
+			}
+		}
+		gcoeff(D,m,1) = P;
+		gcoeff(D,m++,2) = gcoeff(D2,j,2);
+	}
+	setlg(gel(D,1),m);
+	setlg(gel(D,2),m);
+	return gerepilecopy(av,D);
+}
+
 int
 DivIsEffective(GEN D)
 {
@@ -6345,6 +6394,21 @@ DivPushMak(GEN PJ, GEN D)
 /* Torsion in Jac(C) */
 
 GEN
+DivIsPpal(GEN C, GEN D)
+{
+	pari_sp av = avma;
+	GEN L;
+	D = Div2MatCopy(D);
+	if(DivDeg(C,D))
+		return gc_const(av,gen_0);
+	gel(D,2) = gneg(gel(D,2));
+	L = CrvRR(C,D);
+	if(lg(L)==1)
+		return gc_const(av,gen_0);
+	return gerepilecopy(av,gel(L,1));
+}
+
+GEN
 DivIsTorsion_RR(GEN C, GEN D, GEN B)
 {
 	pari_sp av = avma;
@@ -6841,8 +6905,12 @@ deRham_basis(GEN C, GEN D)
 	long x,y,t,a;
 	long prec,dB;
 	D = Div2MatCopy(D);
+	if(!DivIsEffective(D))
+		pari_err(e_MISC,"Divisor must be effective");
 	CrvGetVarsxyta(C,&x,&y,&t,&a);
 	g = CrvGetg(C);
+	if(DivDeg(C,D)<=2*g-2)
+		pari_err(e_MISC,"Divisor degree is too low");
 	Ddx = dxDiv(C,0);
 	LD = CrvRR(C,D);
 	PD = gel(D,1);
@@ -6918,7 +6986,7 @@ deRham_basis(GEN C, GEN D)
 		for(i=1;i<=2*g;i++)
 		{
 			r = gen_0;
-			for(k=1;k<nD;k++)
+			for(k=1;k<nD;k++) // TODO outer loop on branches -> more efficient
 				r = gadd(r,deRham_cup_local(gel(KR,i),gel(KR,j),gel(PD,k),gel(AD,k),snD[k],x,y,t,a));
 			gel(col,i) = r;
 		}
@@ -6926,7 +6994,57 @@ deRham_basis(GEN C, GEN D)
 	return gerepilecopy(av,mkvec4(KR,Mcup,D,Ddx));
 }
 
-/*GEN
+GEN
 deRham_decomp(GEN C, GEN H, GEN w)
 {
-*/
+	pari_sp av = avma;
+	GEN Dw,DH,D,LD,D1,B,L,der,M,KM,u,K1,res;
+	ulong nLD,g,i;
+	long prec,dB,x,y,t,a;
+	CrvGetVarsxyta(C,&x,&y,&t,&a);
+	g = CrvGetg(C);
+	Dw = DiffResidueDiv(C,w,0,NULL);
+	if(!gequal0(gel(Dw,3)))
+		pari_err(e_MISC,"Nonzero residue");
+	setlg(Dw,3);
+	gel(Dw,2) = gneg(gel(Dw,2));
+	DH = gel(H,3);
+	D = famatD_sup(C,DH,famatD_shift(Dw,gen_m1));
+	LD = CrvRR(C,D);
+	nLD = lg(LD);
+	D1 = famatD_shift(D,gen_1);
+	prec = 2*g-1+DivDeg(C,D1);
+	B = CrvGetAnyBranch(C,&prec,&dB);
+	L = concat(LD,gel(H,1));
+	L = concat(L,w);
+	der = cgetg(nLD+2*g+1,t_VECSMALL);
+	for(i=1;i<=nLD+2*g;i++)
+		der[i] = i<nLD?-1:0;
+	M = FnsBranchMat(B,L,NULL,2,&prec,1,der,x,y,t,a);
+	KM = ker(M);
+	if(lg(KM)!=3)
+		pari_err_BUG("deRham_decomp");
+	KM = gel(KM,2);
+	u = ginv(gneg(gel(KM,nLD+2*g)));
+	setlg(KM,2*g+nLD);
+	KM = gmul(KM,u);
+	res = cgetg(3,t_VEC);
+	gel(res,1) = K1 = cgetg(2*g+1,t_COL);
+	for(i=1;i<=2*g;i++)
+		gel(K1,i) = gcopy(gel(KM,nLD+i-1));
+	setlg(KM,nLD);
+	gel(res,2) = gmul(LD,KM);
+	return gerepileupto(av,res);
+}
+
+GEN
+deRham_pairing(GEN C, GEN H, GEN w, GEN h)
+{
+	pari_sp av = avma;
+	GEN c;
+	w = gel(deRham_decomp(C,H,w),1);
+	h = gel(deRham_decomp(C,H,h),1);
+	c = RgM_RgC_mul(gel(H,2),h);
+	c = RgV_RgC_mul(h,c);
+	return gerepileupto(av,c);
+}
