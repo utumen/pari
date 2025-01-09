@@ -22,39 +22,42 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 
 /*
- * init: (T, P, p, [e,f], T mod p)
- * - T, P monic ZX
- * - P irreducible mod p of degree f
- * - T = P^e mod p
- * - (T-P^e)/p != 0 mod (p,P)
+ * init: (T, Pi, pi, p, [e,f], T mod p)
+ * - T, Pi monic ZX
+ * - Pi irreducible mod p of degree f
+ * - T = Pi^e mod p
+ * - (T-Pi^e)/p != 0 mod (p,Pi)
+ * - pi = Pi mod T (uniformiser)
+ *
+ * In particular when e=1, T=Pi is not allowed, and the uniformiser pi is not necessarily p
+ * When e>1 we have pi = Pi ; when e=1 we have pi = Pi - T
+ *
+ * The structure has size linear in the degree.
  *
  * TODO
- * - check Schoenemann polynomial, compute corresponding P
+ * - check Schoenemann polynomial, compute corresponding Pi
  * - unramified extension, Frobenius action
  */
 
 GEN Rv_get_T(GEN Rv) { return gel(Rv,1); }
-GEN Rv_get_P(GEN Rv) { return gel(Rv,2); }
-GEN Rv_get_p(GEN Rv) { return gel(Rv,3); }
-GEN Rv_get_ef(GEN Rv) { return gel(Rv,4); }
-GEN Rv_get_Tmodp(GEN Rv) { return gel(Rv,5); }
+GEN Rv_get_Pi(GEN Rv) { return gel(Rv,2); }
+GEN Rv_get_pi(GEN Rv) { return gel(Rv,3); }
+GEN Rv_get_p(GEN Rv) { return gel(Rv,4); }
+GEN Rv_get_ef(GEN Rv) { return gel(Rv,5); }
+GEN Rv_get_Tmodp(GEN Rv) { return gel(Rv,6); }
 ulong Rv_get_e(GEN Rv) { return Rv_get_ef(Rv)[1]; }
 ulong Rv_get_f(GEN Rv) { return Rv_get_ef(Rv)[2]; }
 
-GEN
-Rv_get_pi(GEN Rv)
-{
-  if (Rv_get_e(Rv)==1) return Rv_get_p(Rv);
-  return Rv_get_P(Rv);
-}
-
 static GEN
-makeRv_i(GEN T, GEN P, GEN p, GEN Tmodp)
+makeRv_i(GEN T, GEN Pi, GEN p, GEN Tmodp)
 {
+  GEN pi;
   ulong e,f;
-  f = degree(P);
+  f = degree(Pi);
   e = degree(T) / f;
-  return mkvec5(T,P,p,mkvecsmall2(e,f),Tmodp);
+  if (e>1)  pi = Pi;
+  else      pi = ZX_sub(Pi, T);
+  return mkvecn(6,T,Pi,pi,p,mkvecsmall2(e,f),Tmodp);
 }
 
 /* does not check that T is a Schoenemann polynomial */
@@ -91,7 +94,7 @@ ZX_Z_divrem(GEN x, GEN n, GEN* r)
   return q;
 }
 
-//reduction mod p^k pi^v with 0 <= v < e
+//reduction mod p^k Pi^v with 0 <= v < e
 //TODO version with quo
 GEN
 Rv_red2(GEN Rv, GEN x, ulong k, ulong v)
