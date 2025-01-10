@@ -6904,11 +6904,18 @@ deRham_basis(GEN C, GEN D)
 	ulong i,j,k,m,nD,nWD1,nLD,nKR,dP,s,g;
 	long x,y,t,a;
 	long prec,dB;
+	g = CrvGetg(C);
+	CrvGetVarsxyta(C,&x,&y,&t,&a);
+	if(D==NULL)
+	{
+		prec = 2*g;
+		B = CrvGetAnyBranch(C,&prec,NULL);
+		D = mkvec2(B,stoi(prec));
+	}
 	D = Div2MatCopy(D);
+	DivPrint(C,D,1);
 	if(!DivIsEffective(D))
 		pari_err(e_MISC,"Divisor must be effective");
-	CrvGetVarsxyta(C,&x,&y,&t,&a);
-	g = CrvGetg(C);
 	if(DivDeg(C,D)<=2*g-2)
 		pari_err(e_MISC,"Divisor degree is too low");
 	Ddx = dxDiv(C,0);
