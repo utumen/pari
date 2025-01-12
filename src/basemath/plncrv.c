@@ -6900,7 +6900,7 @@ GEN
 deRham_basis(GEN C, GEN D)
 {
 	pari_sp av = avma;
-	GEN Ddx,LD,PD,D1,n1,D2,WD1,R,col,r,KR,P,w,B,dPD,der,MB,KB,Mcup,snD,AD,A;
+	GEN Ddx,LD,PD,D1,n1,D2,WD1,R,col,r,KR,P,w,B,dPD,der,MB,KB,H,Mcup,AD,A,HB,Sj;
 	ulong i,j,k,m,nD,nWD1,nLD,nKR,dP,s,g;
 	long x,y,t,a;
 	long prec,dB;
@@ -6913,7 +6913,6 @@ deRham_basis(GEN C, GEN D)
 		D = mkvec2(B,stoi(prec));
 	}
 	D = Div2MatCopy(D);
-	DivPrint(C,D,1);
 	if(!DivIsEffective(D))
 		pari_err(e_MISC,"Divisor must be effective");
 	if(DivDeg(C,D)<=2*g-2)
@@ -6934,12 +6933,8 @@ deRham_basis(GEN C, GEN D)
 	}
 	D1 = gcopy(D);
 	n1 = gel(D1,2);
-	snD = cgetg(nD,t_VECSMALL);
 	for(i=1;i<nD;i++)
-	{
-		snD[i] = itou(gel(n1,i));
-		gel(n1,i) = utoi(snD[i]+1);
-	}
+		gel(n1,i) = addiu(gel(n1,i),1);
 	D2 = famatD_add(C,D1,Ddx);
 	WD1 = CrvRR(C,D2);
 	dPD = cgetg(nD,t_VECSMALL);
@@ -6985,20 +6980,30 @@ deRham_basis(GEN C, GEN D)
 	for(j=1;j<=2*g;j++)
 		gel(KB,j) = gel(KB,nLD+j-2);
 	setlg(KB,2*g+1);
-	KR = gmul(KR,KB);
-	Mcup = cgetg(2*g+1,t_MAT);
-	for(j=1;j<=2*g;j++) // TODO use antisymmetry
+	H = gmul(KR,KB);
+	Mcup = zeromatcopy(2*g,2*g);
+	for(k=1;k<nD;k++)
 	{
-		col = gel(Mcup,j) = cgetg(2*g+1,t_COL);
-		for(i=1;i<=2*g;i++)
+		A = gel(AD,k);
+		prec = itos(gel(n1,k))-1;
+		HB = FnsBranchSers(B,H,NULL,2,&prec,1,NULL,x,y,t);
+		for(j=1;j<=2*g;j++)
 		{
-			r = gen_0;
-			for(k=1;k<nD;k++) // TODO outer loop on branches -> more efficient
-				r = gadd(r,deRham_cup_local(gel(KR,i),gel(KR,j),gel(PD,k),gel(AD,k),snD[k],x,y,t,a));
-			gel(col,i) = r;
+			Sj = integ(gel(HB,j),t);
+			for(i=1;i<=2*g;i++) // TODO use antisymmetry
+			{
+				r = gmul(gel(HB,i),Sj);
+				r = polcoef(r,-1,t);
+  			if(A)
+  			{
+    			r = lift0(r,a);
+    			r = RgXQ_trace(r,A);
+  			}
+				gcoeff(Mcup,i,j) = k==1? r : gadd(r,gcoeff(Mcup,i,j));
+			}
 		}
 	}
-	return gerepilecopy(av,mkvec4(KR,Mcup,D,Ddx));
+	return gerepilecopy(av,mkvec3(H,Mcup,D));
 }
 
 GEN
