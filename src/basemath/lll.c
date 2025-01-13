@@ -345,6 +345,7 @@ ZM_flatter_rank(GEN M, long rank, long flag)
   pari_sp ltop = avma;
   GEN T;
   long i, n = lg(M)-1, s, sm = LONG_MAX;
+  long inplace = flag & LLL_INPLACE;
   if (rank == n)  return ZM_flatter(M, flag);
   T = matid(n);
   if (DEBUGLEVEL>=3) timer_start(&ti);
@@ -361,7 +362,7 @@ ZM_flatter_rank(GEN M, long rank, long flag)
     if (gc_needed(ltop, 1))
       gerepileall(ltop, 2, &M, &T);
   }
-  return gerepilecopy(ltop, T);
+  return gerepilecopy(ltop, inplace ? M: T);
 }
 
 static GEN
