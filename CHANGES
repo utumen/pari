@@ -1,17 +1,19 @@
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
+
  [last column crossreferences current development release 2.18.1]
-Done for version 2.17.2 (released ??/03/2025):
+Done for version 2.17.2 (released 01/03/2025):
   Fixed
-BA   1- matsolvemod could fail [#2604]                                     [F3]
-BA   2- nfcompositum(nfinit(y-2),x^2-y,x^3-x-1) -> error [#2605]           [F4]
-     3- Mod(a,A) == Mod(b,B) was checking a == b && A == B instead         [F6]
+BA   1- ellrootno over number fields could be slow [#2595]                 [F2]
+BA   2- matsolvemod could fail [#2604]                                     [F3]
+BA   3- nfcompositum(nfinit(y-2),x^2-y,x^3-x-1) -> error [#2605]           [F4]
+     4- Mod(a,A) == Mod(b,B) was checking a == b && A == B instead         [F6]
         of the documented Mod(a,A) - Mod(b,B) == 0 [F6]
-     4- normlp(, oo): support components equal to oo or -oo                [F8]
-     5- sqrtn(27+O(3^4),3) -> 1 + O(3) (wrong valuation in Qp_sqrtn_ram)  [F10]
-     6- vectorsmall(5, i, 2^63-1).normfu -> SEGV                          [F11]
-BA   7- for(i=1,10^6,bernpol(5,1)) -> "no more variables" [#2611]         [F14]
-BA   8- Flx_mod_Xn1(T,n), deg T >= 2*n -> wrong result                    [F15]
-     9- forprime(p=1099505335069-100000,1099505335069+10000,) -> crash    [F16]
+     5- normlp(, oo): support components equal to oo or -oo                [F8]
+     6- sqrtn(27+O(3^4),3) -> 1 + O(3) (wrong valuation in Qp_sqrtn_ram)  [F10]
+     7- vectorsmall(5, i, 2^63-1).normfu -> SEGV                          [F11]
+BA   8- for(i=1,10^6,bernpol(5,1)) -> "no more variables" [#2611]         [F14]
+BA   9- Flx_mod_Xn1(T,n), deg T >= 2*n -> wrong result                    [F15]
+    10- forprime(p=1099505335069-100000,1099505335069+10000,) -> crash    [F16]
 
  [last column crossreferences current development release 2.18.0]
 Done for version 2.17.1 (released 24/12/2024):
