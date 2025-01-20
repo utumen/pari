@@ -288,3 +288,15 @@ RgXY_RgX_div(GEN N, GEN D, long vx, long vy, ulong dy)
   gel(R,2) = D1;
   return gerepilecopy(av,R);
 }
+
+GEN
+RgXYV_RgX_div(GEN N, GEN D, long vx, long vy, ulong dy)
+{
+	ulong n,i;
+	GEN Q;
+	n = lg(N);
+  Q = cgetg(n,t_VEC);
+  for(i=1;i<n;i++)
+    gel(Q,i) = RgXY_RgX_div(gel(N,i),D,vx,vy,dy);
+	return Q;
+}
