@@ -5480,7 +5480,7 @@ Conic_easy(GEN Con, long m)
         C = stoi(c);
 				if(gequal0(Conic_eval(Con,C,B,A)))
 				{
-					printf("%ld %ld %ld\n",c,b,a);
+					//printf("%ld %ld %ld\n",c,b,a);
 					return mkvec3(C,B,A);
 				}
 			}
@@ -5747,7 +5747,7 @@ GEN
 CrvEll(GEN C, GEN P)
 {
 	pari_sp av = avma;
-	GEN B,D,L,M,K,X,Y,XY,E,U,ID;
+	GEN B,D,L,M,K,X,Y,Z,XY,E,U,ID;
 	long x,y,t,a,prec;
 	ulong i;
 	if(CrvGetg(C)!=1)
@@ -5758,9 +5758,11 @@ CrvEll(GEN C, GEN P)
 	if(BranchGetDeg(B)!=1)
 		pari_err(e_MISC,"Please provide a rational point or branch");
 	D = mkmat2(mkcol(P),mkcol(utoi(3))); /* 3*P */
-	L = CrvRR(C,D,0); // TODO 0->1
+	L = CrvRR(C,D,1);
+	Z = gel(L,2);
+	L = gel(L,1);
 	prec = -1;
-	M = FnsBranchMat(B,L,NULL,2,&prec,0,NULL,x,y,t,a);
+	M = FnsBranchMat(B,L,Z,2,&prec,0,NULL,x,y,t,a);
 	for(Y=NULL,i=1;i<=3;i++) /* Find fn Y of val -3 */
 	{
 		if(!gequal0(gcoeff(M,1,i)))
@@ -5776,15 +5778,20 @@ CrvEll(GEN C, GEN P)
 	for(i=1;i<=3;i++) setlg(gel(M,i),3);
 	M = RgM_mul(M,K);
 	X = gequal0(gcoeff(M,2,1)) ? gel(L,2) : gel(L,1);
-	/* Make [1,X,Y,X^2,X*Y,X^3,Y^2] */
+	/* Make [Z^3,Z^2*X,Z*2*Y,Z*X^2,Z*X*Y,X^3,Z*Y^2] */
 	L = cgetg(8,t_VEC);
-	gel(L,1) = gen_1; gel(L,2) = X; gel(L,3) = Y;
+	gel(L,2) = X; gel(L,3) = Y;
 	for(i=2;i<=4;i++)
 		gel(L,i+2) = gmul(gel(L,i),X);
-	gel(L,7) = gsqr(Y);
+	Z = gpowers(Z,3);
+	gel(L,1) = gel(Z,4);
+	for(i=2;i<=5;i++)
+		gel(L,i) = gmul(gel(L,i),gel(Z,(9-i)/2));
+	gel(L,7) = gmul(gsqr(Y),gel(Z,2));
 	K = Fns1Rel(L,B,CrvGetVars(C));
 	K = gdiv(K,gel(K,7));
 	XY = gmul(mkvec2(X,Y),gneg(gel(K,6)));
+	XY = RgXYV_RgX_div(XY,gel(Z,2),x,y,CrvGetDegy(C));
 	E = cgetg(6,t_VEC); /* Long Wei coefs */
 	gel(E,1) = gel(K,5);
 	gel(E,2) = gneg(gel(K,4));
@@ -5795,7 +5802,7 @@ CrvEll(GEN C, GEN P)
 	if(CrvK_is_Q(CrvGetK(C)))
 	{ /* We are over the rationals -> minimise */
 		E = ellminimalmodel(E,&U);
-		XY = ellchangepoint(XY,U);
+		XY = ellchangepoint(XY,U); // TODO divide by Z only after that
 		for(i=1;i<=2;i++) gel(XY,i) = FnNormalise(C,gel(XY,i));
 		ID = ellidentify(E);
 		if(lg(ID)>1)
