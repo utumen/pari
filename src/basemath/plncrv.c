@@ -2678,6 +2678,11 @@ CrvPrint(GEN C, long e)
   GEN f,K,p,Kdata,S,B,ij,nf,x,y,regoo,P;
   ulong nS,nregoo,g,d,i;
   long vx,vy,a;
+	if(gequal0(C))
+	{
+		printf("Undefined curve\n");
+		return;
+	}
   f = liftall(CrvGetEqn(C));
   K = CrvGetK(C);
   CrvGetVarsxya(C,&vx,&vy,&a);
