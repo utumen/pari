@@ -6943,6 +6943,10 @@ GEN CrvRed(GEN C, GEN P);
 GEN CrvPtCount(GEN C, GEN degs);
 GEN CrvPic(GEN C, GEN p, GEN a, long e, GEN D0, GEN E12);
 long CrvGetg(GEN C);
+GEN Fn_deriv_x(GEN C, GEN f);
+GEN deRham_init(GEN C, GEN D);
+GEN deRham_decomp(GEN C, GEN H, GEN w);
+GEN deRham_pairing(GEN C, GEN H, GEN w1, GEN w2);
 
 /* Nicolas lo functions */
 GEN ConvexHullEqn(GEN Pts);
