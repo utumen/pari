@@ -2092,8 +2092,8 @@ CrvInit(GEN f, long t, long a, GEN K)
 { /* TODO: have defaults for t and a? */
   pari_sp av = avma;
   long x,y;
-  GEN vars,fy,D,B,BD,faD,lf,falf,faDi,vC,C,BS,BSB,ij,WC;
-  ulong nD,nS,n,i,j,d;
+  GEN vars,fy,D,B,BD,faD,lf,falf,faDi,vC,C,BS,BSB,ij,WC,BDi,Bmin;
+  ulong nD,nS,n,i,j,d,dB,dBmin,nBDi;
 	if(DEBUGLEVEL>2) printf("CrvInit: Checks\n");
 	f = CrvInit_K(f,&K,&x,&y,&vars);
 	if(DEBUGLEVEL>2) pari_printf("CrvInit: detected x=%Ps,y=%Ps, K=%Ps, new f=%Ps\n",pol_x(x),pol_x(y),K,f);
@@ -2152,23 +2152,32 @@ CrvInit(GEN f, long t, long a, GEN K)
 	gmael(BD,nD,1) = gen_0;
 	gmael(BD,nD,2) = B = BranchesAbove(f,NULL,K,t,a); /* Branches above x=oo */
 	if(gequal0(B)) return gc_const(av,gen_0);
-  n += lg(B);
+  n += lg(B)+1;
 	if(DEBUGLEVEL>2) printf("CrvInit: Integral closure\n");
   gel(C,6) = CrvIntClosure(f,BD,x,y,t,a);
 	if(DEBUGLEVEL>2) printf("CrvInit: Singular branches\n");
-  BS = cgetg(n,t_VEC); /* Vec of [i,j] such that branch BD[i][j] is singular */
-  nS = 1;
-  for(i=1;i<=nD;i++)
+  BS = cgetg(n,t_VEC); /* Vec of [i,j] such that branch BD[i][j] is singular, plus one branch of small degree for CrvGetAnyBranch */
+  for(nS=i=1,dBmin=0,Bmin=NULL;i<=nD;i++)
   {
-    for(j=1;j<lg(gmael(BD,i,2));j++)
+		BDi = gmael(BD,i,2);
+		nBDi = lg(BDi);
+    for(j=1;j<nBDi;j++)
     {
-      if(PtIsSing(f,gmael4(BD,i,2,j,6)))
+			B = gel(BDi,j);
+			dB = BranchGetDeg(B);
+			if(dBmin==0 || dB<dBmin)
+			{
+				Bmin = mkvecsmall2(i,j);
+				dBmin = dB;
+			}
+      if(PtIsSing(f,BranchGetOrg(B)))
 				gel(BS,nS++) = mkvecsmall2(i,j);
     }
   }
+	gel(BS,nS) = Bmin;
   setlg(BS,nS);
 	gel(C,5) = BS;
-	BS = IndexBranchesSortByDegree_shallow(BS,BD);
+	BS = IndexBranchesSortByDegree_shallow(BS,BD); // TODO resue degrees read while searching for dBmin
 	if(DEBUGLEVEL>2) printf("CrvInit: Regular differentials\n");
 	BSB = cgetg(nS,t_VEC); /* Same as BS, but with actual branches instead of indices (needed to get holo diffs, eventually discarded) */
 	for(i=1;i<nS;i++)
@@ -2176,6 +2185,7 @@ CrvInit(GEN f, long t, long a, GEN K)
 		ij = gel(BS,i);
 		gel(BSB,i) = gmael3(BD,ij[1],2,ij[2]);
 	}
+	setlg(gel(C,5),nS+1);
   fy = deriv(f,y);
   WC = Crv_RegularDifferentials(f,fy,BSB,x,y,t,a);
   gel(C,7) = mkvec2(WC,fy);
@@ -2346,7 +2356,7 @@ CrvGetSingBranch(GEN C, GEN N)
 	long b;
 	b = itos(N);
 	BS = gel(C,5);
-	if(b<=0 || b>=lg(BS))
+	if(b<=0 || b>=lg(BS)-1)
       pari_err_DOMAIN("","singular branch index","",NULL,N);
   ij = gel(BS,b);
   return gmael4(C,4,ij[1],2,ij[2]);
@@ -2360,7 +2370,7 @@ CrvFindSingBranch(GEN C, GEN B)
 	S = CrvGetSingBranches(C);
 	R = CrvGetKnownBranches(C);
 	n = lg(S);
-	for(i=1;i<n;i++)
+	for(i=1;i<n-1;i++)
 	{
 		I = gel(S,i);
 		if(gequal(gmael3(R,I[1],2,I[2]),B))
@@ -2374,7 +2384,9 @@ CrvGetAnyBranch(GEN C, long* prec, long* deg)
 {
 	GEN B;
 	long dB;
-	B = gmael4(C,4,1,2,1);
+	B = CrvGetSingBranches(C);
+	B = gel(B,lg(B)-1);
+	B = gmael4(C,4,B[1],2,B[2]);
 	dB = BranchGetDeg(B);
 	if(deg)
 		*deg = dB;
@@ -2717,7 +2729,7 @@ CrvPrint(GEN C, long e)
   S = CrvGetSingBranches(C);
   B = CrvGetKnownBranches(C);
 	regoo = CrvGetRegOO(C);
-  nS = lg(S);
+  nS = lg(S)-1;
 	nregoo = lg(regoo);
 	pari_printf("Plane curve of degree %lu defined by %Ps = 0",d,f);
 	switch(CrvK_GetType(K,&Kdata))
@@ -2954,20 +2966,13 @@ GEN
 Pt2Branch(GEN C, GEN P)
 {
   /* Not mem-clean */
-  GEN BS,ij,F,U,B;
+  GEN F,U,B;
   ulong b;
   long x,a;
-  if(typ(P)==t_INT)
-  { /* Singular branch index */
-    b = itos(P);
-    BS = CrvGetSingBranches(C);
-    if(b<=0 || b>=lg(BS))
-      pari_err_DOMAIN("","singular branch index","",NULL,P);
-    ij = gel(BS,b);
-    return gmael4(C,4,ij[1],2,ij[2]);
-  }
-  if(typ(gel(P,1))==t_VEC)
-    return P; /* Already a branch */
+  if(typ(P)==t_INT) /* Singular branch index */
+    return CrvGetSingBranch(C,P);
+  if(typ(gel(P,1))==t_VEC) /* Already a branch */
+    return P;
   F = CrvGetEqn(C);
   if(!PtIsOnCrv(F,P))
     pari_err(e_MISC,"This point is not on this curve");
@@ -3271,7 +3276,7 @@ RR_DivParse(GEN C, GEN D, GEN* D0, GEN* Doo)
 	BC = CrvGetKnownBranches(C);
 	nBC = lg(BC)-1;
 	BS = CrvGetSingBranches(C);
-	nS = lg(BS);
+	nS = lg(BS)-1;
 	*D0 = cgetg(nD,t_VEC); // Format: [U, Branches above U=0, mults D]
 	n0 = 1;
 	*Doo = gmael(BC,nBC,2);
