@@ -1,0 +1,6 @@
+Function: pictgrev
+Section: modular_forms
+C-Name: PicTangentB
+Prototype: GG
+Help: pictg(TJ,W): Applies to W in T(J) the reverse of group isomorphism (Z/p^{e-1})^{d*g} --> T(J) defined by the basis of the tangent space T(J) of J contained in TJ, where J is a Jacobian of genus g over Q_{p^d} with precision O(p^e) and TJ=pictginit(J).
+Doc: TODO
