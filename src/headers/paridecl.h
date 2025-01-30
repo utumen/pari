@@ -6908,6 +6908,10 @@ GEN SmoothGalRep(GEN f, GEN l, GEN p, ulong e, GEN P, GEN chi, long Weil, ulong 
 GEN PicTangent_init(GEN J);
 GEN PicTangentA(GEN TJ, GEN c);
 GEN PicTangentB(GEN TJ, GEN W);
+GEN PoincareInit(GEN J);
+GEN PoincareEq(GEN PJ, GEN WD1, GEN WE1, GEN t1, GEN WD2, GEN WE2, GEN t2);
+GEN PoincareLAdd(GEN PJ, GEN WD1, GEN WD2, GEN WE, GEN t1, GEN t2);
+GEN PoincareRAdd(GEN PJ, GEN WD, GEN WE1, GEN WE2, GEN t1, GEN t2);
 /* picmodcrv.c */
 GEN LMod_worker(GEN p, GEN Gchi, GEN S, long t, GEN Z, GEN zo, GEN MZ);
 GEN Ell_FillTors_worker(GEN Axes, GEN a4, ulong y, GEN T, GEN pe, GEN p, long e);

@@ -3218,7 +3218,7 @@ PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed)
   GEN U,U2;
   GEN KM,red;
   ulong g,nZ,nW;
-  ulong nGW=2,nV,d0,nc,P0=0;
+  ulong nGW=2,nV,d0,P0=0;
   GEN c0=NULL,P1=NULL;
   int P0_tested=0,liftsOK=0;
   GEN Clifts,Ulifts,Ktors;
@@ -3322,7 +3322,7 @@ PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed)
     	{
       	av2 = avma;
       	if(DEBUGLEVEL>=2) printf("piclifttors by mul\n");
-      	U = PicLift_RandLift_U(U,U0,KM,T,p,pe1,pe21,e21);
+      	U = PicLift_RandLift_U(U,U0,KM,T,p,pe1,pe21,e21); // TODO bug: sometimes bottom row of KW is 0 mod p so this fails??
       	W = PicInflate_U(J2,U,NULL);
       	W = gerepileupto(av2,W);
       	W = PicMul(J2,W,pe21,0); /* Make it l-tors */
@@ -6272,7 +6272,6 @@ GEN
 Picm0n0(GEN J, ulong w)
 { /* Find sections m0,n0 of weight w whose divisors do not intersect mod p.
 		 Return m0,n0,m0*V1,n0*V1. */
-	/* TODO rename PoincareInit ? */
 	pari_sp avr;
 	GEN T,pe,V,m0,n0,M0,N0,res;
 	if(w>4) pari_err(e_MISC,"excessive weight");
@@ -6292,14 +6291,28 @@ Picm0n0(GEN J, ulong w)
 	return res;
 }
 
-GEN PoincareEq(GEN J, GEN MN0, GEN WD1, GEN WE1, GEN t1, GEN WD2, GEN WE2, GEN t2)
+GEN
+PoincareInit(GEN J)
+{
+	GEN PJ = cgetg(3,t_VEC);
+	gel(PJ,1) = gcopy(J);
+	gel(PJ,2) = Picm0n0(J,1);
+	return PJ;
+}
+
+GEN
+PoincareEq(GEN PJ, GEN WD1, GEN WE1, GEN t1, GEN WD2, GEN WE2, GEN t2)
 { /* If D1~D2 and E1~E2, returns scalar t : (D2,E2,t2) = t * (D1,E1,t1).
 		 Otherwise, returns 0. */
 	pari_sp av = avma;
+	GEN J,MN0;
 	GEN T,pe,p;
 	long e;
 	GEN fnD,fnE,d1,d2,e1,e2,WD0,WE0,t,x,y;
+	J = gel(PJ,1); MN0 = gel(PJ,2);
 	JgetTpe(J,&T,&pe,&p,&e);
+	if(typ(t1)!=t_POL) t1 = scalarpol(t1,varn(T));
+	if(typ(t2)!=t_POL) t2 = scalarpol(t2,varn(T));
 
 	fnD = PicEq_fn(J,WD1,WD2,0);
 	if(fnD==NULL) return gen_0;
@@ -6343,12 +6356,14 @@ GEN PoincareEq(GEN J, GEN MN0, GEN WD1, GEN WE1, GEN t1, GEN WD2, GEN WE2, GEN t
 }
 
 GEN
-PoincareLAdd(GEN J, GEN MN0, GEN WD1, GEN WD2, GEN WE, GEN t1, GEN t2)
+PoincareLAdd(GEN PJ, GEN WD1, GEN WD2, GEN WE, GEN t1, GEN t2)
 {
 	pari_sp av = avma;
 	ulong nZ,P;
+	GEN J,MN0;
 	GEN T,pe,m0,N0,X,WD3,u,WD4,v,vm0,t,uvm0E,vm0uE0;
 	
+	J = gel(PJ,1); MN0 = gel(PJ,2);
 	T = JgetT(J);
 	pe = Jgetpe(J);
 	m0 = gel(MN0,1);
@@ -6356,6 +6371,8 @@ PoincareLAdd(GEN J, GEN MN0, GEN WD1, GEN WD2, GEN WE, GEN t1, GEN t2)
 	nZ = lg(m0);
 
 	printf("Tests input\n");
+	if(typ(t1)!=t_POL) t1 = scalarpol(t1,varn(T));
+  if(typ(t2)!=t_POL) t2 = scalarpol(t2,varn(T));
 	if(PicSpaceDisjoint(J,WD1,2,WE,2)==0) pari_err(e_MISC,"D1 intersects E");
 	if(PicSpaceDisjoint(J,WD2,2,WE,2)==0) pari_err(e_MISC,"D2 intersects E");
 	if(PicSpaceDisjoint(J,WD1,2,N0,2)==0) pari_err(e_MISC,"D1 intersects E0");
@@ -6398,12 +6415,14 @@ PoincareLAdd(GEN J, GEN MN0, GEN WD1, GEN WD2, GEN WE, GEN t1, GEN t2)
 }
 
 GEN
-PoincareRAdd(GEN J, GEN MN0, GEN WD, GEN WE1, GEN WE2, GEN t1, GEN t2)
+PoincareRAdd(GEN PJ, GEN WD, GEN WE1, GEN WE2, GEN t1, GEN t2)
 {
   pari_sp av = avma;
   ulong nZ,P;
+	GEN J,MN0;
   GEN T,pe,n0,WD0,X,WE3,u,WE4,v,vn0,t,uvn0D,vn0uD0;
 
+	J = gel(PJ,1); MN0 = gel(PJ,2);
   T = JgetT(J);
   pe = Jgetpe(J);
   n0 = gel(MN0,2);
@@ -6411,6 +6430,8 @@ PoincareRAdd(GEN J, GEN MN0, GEN WD, GEN WE1, GEN WE2, GEN t1, GEN t2)
   nZ = lg(n0);
 
   printf("Tests input\n");
+	if(typ(t1)!=t_POL) t1 = scalarpol(t1,varn(T));
+  if(typ(t2)!=t_POL) t2 = scalarpol(t2,varn(T));
   if(PicSpaceDisjoint(J,WE1,2,WD,2)==0) pari_err(e_MISC,"D intersects E1");
   if(PicSpaceDisjoint(J,WE2,2,WD,2)==0) pari_err(e_MISC,"D intersects E2");
   if(PicSpaceDisjoint(J,WE1,2,WD0,2)==0) pari_err(e_MISC,"E1 intersects D0");
@@ -6451,6 +6472,8 @@ PoincareRAdd(GEN J, GEN MN0, GEN WD, GEN WE1, GEN WE2, GEN t1, GEN t2)
   t = Fq_mul(t,vn0uD0,T,pe);
   return gerepilecopy(av,mkvec2(WE4,t));
 }
+
+/* Tangent space */
 
 GEN
 FqV_res_scalars(GEN V, GEN T)
@@ -6688,7 +6711,6 @@ GEN PicTangentB(GEN TJ, GEN W)
 		ph1 = powis(p,h1);
 		ph11 = powis(p,h1-1);
 		Bh = gel(B,i);
-		//printf("Test0000 : %d\n",PicEq(J,W1,PicLC(J,c,B)));
 		c1 = PicTangentB0(Jh,W1,P0,P1,P2,c0,T);
 		for(j=1;j<dB;j++)
 		{
@@ -6698,12 +6720,10 @@ GEN PicTangentB(GEN TJ, GEN W)
   		gel(M,j) = ZC_Z_div(cj,ph1); /* chart(A(c+Bh[i,j])) = chart(A(c)) + p^h1*Mj */
 			//printf("Test %ld: %d\n",j,PicEq(J,gel(Bh,j),PicMul(J,gmael(B,1,j),ph11,2)));
 		}
-		//pari_printf("M=%Ps\n",M);
 		h12 = h2-h1;
 		ph12 = powis(p,h12);
 		d = ZC_sub(cW,c1);
 		d = ZC_Z_div(d,ph1);
-		//pari_printf("d=%Ps\n",d);
 		M = ZpM_inv(M,p,h12); /* TODO */
 		d = ZM_ZC_mul(M,d);
 		d = FpV_center(d,ph12);
