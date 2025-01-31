@@ -2,5 +2,5 @@ Function: poincareradd
 Section: modular_forms
 C-Name: PoincareRAdd
 Prototype: GGGGGG
-Help: poincareladd(PJ,x,y1,y2,t1,t2): Right partial group law (x,y1,t1)*(x,y2,t2) in the Poincare torsor PJ.
+Help: poincareradd(PJ,x,y1,y2,t1,t2): Right partial group law (x,y1,t1)*(x,y2,t2) in the Poincare torsor PJ.
 Doc: TODO
