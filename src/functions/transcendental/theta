@@ -1,8 +1,21 @@
 Function: theta
 Section: transcendental
 C-Name: theta
-Prototype: GGp
-Help: theta(q,z): Jacobi sine theta-function.
-Doc: Jacobi sine theta-function
- $$ \theta_{1}(z, q) =
-    2q^{1/4} \sum_{n\geq 0} (-1)^{n} q^{n(n+1)} \sin((2n+1)z).$$
+Prototype: GGDGp
+Help: theta(z,tau,{flag=0}): Jacobi theta-functions. If flag=0, old behavior
+ theta(q,z) Jacobi sine theta function. Otherwise, one variable Riemann-Jacobi
+ theta functions theta_{0,0}=theta_3, theta_{0,1}=theta_4, theta_{1,0}=theta_2,
+ theta_{1,1}=-theta_1.
+Doc: Jacobi theta-functions. If flag=0, old behavior with parameters \kbd{q,z}
+ instead of \kbd{z,tau}:
+ \kbd{theta(q,z)}=$2q^{1/4} \sum_{n\geq 0} (-1)^{n} q^{n(n+1)} \sin((2n+1)z)$.
+ Otherwise, setting $u=\exp(2\pi iz)$ and $q=\exp(2\pi i\tau)$, we have with
+ \kbd{flag=[0,0]} or \kbd{flag=3}:
+ $$\theta_{0,0}(z,\tau)=\sum_{n\in\Bbb Z}u^nq^{n^2/2}\;,$$
+ with \kbd{flag=[0,1]} or \kbd{flag=4}:
+ $$\theta_{0,1}(z,\tau)=\sum_{n\in\Bbb Z}(-1)^nu^nq^{n^2/2}\;,$$
+ with \kbd{flag=[1,0]} or \kbd{flag=2}:
+ $$\theta_{1,0}(z,\tau)=\sum_{n\in\Bbb Z}u^{n+1/2}q^{(n+1/2)^2/2}\;,$$
+ with \kbd{flag=[1,1]}
+ $$\theta_{1,1}(z,\tau)=i\sum_{n\in\Bbb Z}(-1)^nu^{n+1/2}q^{(n+1/2)^2/2}\;,$$
+ and \kbd{flag=1} gives $-\theta_{1,1}(z,\tau)$.

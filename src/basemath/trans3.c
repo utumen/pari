@@ -3087,8 +3087,8 @@ check_unit_disc(const char *fun, GEN q, long prec)
   return Q;
 }
 
-GEN
-theta(GEN q, GEN z, long prec)
+static GEN
+theta_i(GEN q, GEN z, long prec)
 {
   long l, n;
   pari_sp av = avma, av2;
@@ -3274,3 +3274,120 @@ cxEk(GEN tau, long k, long prec)
   }
   return gadd(gen_1, gmul(y, gdiv(gen_2, szeta(1-k, prec))));
 }
+
+/********************************************************************/
+/*      New code for 1-variable theta, does not use AGM             */
+/********************************************************************/
+
+/* flag = 0 for backward compatibiliity; otherwise flags
+   1,2,3,4 old Jacobi notation, or flags [0,0], [0,1], [1,0], [1,1],
+   modern notation corresponding to 3, 4, 2, and -1. */
+
+static GEN
+clearim(GEN x, long prec)
+{
+  return gexpo(imag_i(x)) < 20 - prec2nbits(prec) ? real_i(x) : x;
+}
+
+static GEN
+elltheta1(GEN z, GEN tau, long sgn, long prec)
+{
+  pari_sp ltop = avma;
+  GEN S = gen_1, tmp;
+  z = gmul(mppi(prec),gtofp(z, prec)); tau = gtofp(tau, prec);
+  while (gexpo(imag_i(tau)) < -1)
+  {
+    GEN r = gfloor(gadd(ghalf, real_i(tau))), taup = gneg(ginv(tau));
+    GEN I = gen_I(), In = gneg(I);
+    z = gsub(z, r); S = gmul(S, gexp(gmul(r, PiI2n(-2, prec)), prec));
+    tmp = gdiv(gmul(I, gmul(taup, gsqr(z))), mppi(prec));
+    tmp = gdiv(gexp(tmp, prec), gsqrt(gmul(In, tau), prec));
+    S = gmul(S, gmul(In, tmp));
+    z = gmul(z, taup); tau = taup;
+  }
+  tmp = theta_i(gexp(gmul(PiI2n(0, prec), tau), prec), z, prec);
+  if (sgn < 0) tmp = gneg(tmp);
+  return gerepilecopy(ltop, clearim(gmul(S, tmp), prec));
+}
+
+static GEN
+elltheta2(GEN z, GEN tau, long prec)
+{
+  pari_sp ltop = avma;
+  return gerepileupto(ltop, elltheta1(gadd(z, ghalf), tau, 1, prec));
+}
+
+static GEN
+elltheta3(GEN z, GEN tau, long prec)
+{
+  pari_sp ltop = avma;
+  GEN tmp = elltheta2(gadd(z, gmul2n(tau, -1)), tau, prec);
+  GEN tmp2 = gexp(gmul(PiI2n(0,prec), gadd(z, gmul2n(tau, -2))), prec);
+  return gerepilecopy(ltop, clearim(gmul(tmp, tmp2), prec));
+}
+
+static GEN
+elltheta4(GEN z, GEN tau, long prec)
+{
+  pari_sp ltop = avma;
+  return gerepileupto(ltop, elltheta3(gadd(z, ghalf), tau, prec));
+}
+
+static long
+treatflag(GEN flag)
+{
+  long i;
+  if (!flag) return 0;
+  if (typ(flag) == t_VEC)
+  {
+    if (lg(flag) != 3) pari_err_FLAG("theta");
+    for (i = 1; i <= 2; i++)
+    {
+      GEN fli = gel(flag, i);
+      if (!gequal0(fli) || !gequal1(fli)) pari_err_FLAG("theta");
+    }
+    if (gequal0(gel(flag, 1)))
+      return gequal0(gel(flag, 2)) ? 3 : 4;
+    return gequal0(gel(flag, 2)) ? 2 : -1;
+  }
+  if (typ(flag) != t_INT || signe(flag) < 0 || cmpis(flag, 4) > 0)
+    pari_err_FLAG("theta");
+  return itou(flag);
+}
+
+GEN
+theta(GEN z, GEN tau, GEN flag, long prec)
+{
+  long fl = treatflag(flag);
+  switch(fl)
+  {
+    case -1: return elltheta1(z, tau, -1, prec);
+    case 0: return theta_i(z, tau, prec);
+    case 1: return elltheta1(z, tau, 1, prec);
+    case 2: return elltheta2(z, tau, prec);
+    case 3: return elltheta3(z, tau, prec);
+    case 4: return elltheta4(z, tau, prec);
+    default: pari_err_FLAG("theta");  /* LCOV_EXCL_LINE */
+  }
+  return gen_0; /* LCOV_EXCL_LINE */
+}
+
+GEN
+thetanull(GEN tau, GEN flag, long prec)
+{
+  pari_sp ltop = avma;
+  GEN R = gen_0;
+  long fl = treatflag(flag);
+  switch(fl)
+  {
+    case -1: R = gneg(gmul(Pi2n(1, prec), gpowgs(trueeta(tau, prec), 3))); break;
+    case 0: R = gen_0; break;
+    case 1: R = gmul(Pi2n(1, prec), gpowgs(trueeta(tau, prec), 3)); break;
+    case 2: R = gmul2n(gdiv(gsqr(trueeta(gmul2n(tau, 1), prec)), trueeta(tau, prec)), 1); break;
+    case 3: R = gdiv(gsqr(trueeta(gmul2n(gaddgs(tau, 1), -1), prec)), trueeta(gaddgs(tau, 1), prec)); break;
+    case 4: R = gdiv(gsqr(trueeta(gmul2n(tau, -1), prec)), trueeta(tau, prec)); break;
+    default: pari_err_FLAG("thetanull");
+  }
+  return gerepileupto(ltop, R);
+}
+
