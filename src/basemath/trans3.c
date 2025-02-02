@@ -3279,9 +3279,20 @@ cxEk(GEN tau, long k, long prec)
 /*      New code for 1-variable theta, does not use AGM             */
 /********************************************************************/
 
-/* flag = 0 for backward compatibiliity; otherwise flags
+/* This code provides three new functions: theta (same name as before)
+   flag = 0 for backward compatibility; otherwise flags
    1,2,3,4 old Jacobi notation, or flags [0,0], [0,1], [1,0], [1,1],
-   modern notation corresponding to 3, 4, 2, and -1. */
+   Riemann notation corresponding to 3, 4, 2, and -1. For instance
+   vector(4,n,theta(z,tau,[(n-1)\2,(n-1)%2])) should be identical
+   to riemann_theta([z]~,Mat(tau)) from Jean Kieffer.
+
+   thetanull: theta Nullwerte, same flags, value at z=0 except for flag
+   1 and [1,1], first derivative at z=0 since value identically zero.
+
+   elljacobi: Jacobi elliptic functions [sn,cn,dn]. Included since trivially
+   obtained from the four theta functions. Note that the Weierstrass
+   elliptic functions P, eta, and sigma can also trivially be reprogrammed
+   using the thetas. */
 
 static GEN
 clearim(GEN x, long prec)

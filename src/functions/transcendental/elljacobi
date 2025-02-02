@@ -2,7 +2,7 @@ Function: elljacobi
 Section: transcendental
 C-Name: elljacobi
 Prototype: GGp
-Help: returns the vector of the three Jacobi elliptic functions
+Help: elljacobi(z,k): returns the vector of the three Jacobi elliptic functions
  [sn(z,k),cn(z,k),dn(z,k)]. z can also be a polynomial or power series.
 Doc: returns the vector of the three Jacobi elliptic functions
  [sn(z,k),cn(z,k),dn(z,k)]. $z$ can also be a polynomial or power series.
