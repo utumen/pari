@@ -3344,7 +3344,7 @@ treatflag(GEN flag)
     for (i = 1; i <= 2; i++)
     {
       GEN fli = gel(flag, i);
-      if (!gequal0(fli) || !gequal1(fli)) pari_err_FLAG("theta");
+      if (!gequal0(fli) && !gequal1(fli)) pari_err_FLAG("theta");
     }
     if (gequal0(gel(flag, 1)))
       return gequal0(gel(flag, 2)) ? 3 : 4;
@@ -3388,7 +3388,7 @@ thetanull(GEN tau, GEN flag, long prec)
     case 4: R = gdiv(gsqr(trueeta(gmul2n(tau, -1), prec)), trueeta(tau, prec)); break;
     default: pari_err_FLAG("thetanull");
   }
-  return gerepileupto(ltop, R);
+  return gerepileupto(ltop, clearim(R, prec));
 }
 
 static GEN
