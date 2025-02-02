@@ -3391,3 +3391,80 @@ thetanull(GEN tau, GEN flag, long prec)
   return gerepileupto(ltop, R);
 }
 
+static GEN
+elljacobi_cmpx(GEN z, GEN k, long prec)
+{
+  GEN zet = gdiv(gmul2n(z, -1), ellK(k, prec));
+  GEN tau = gmul(gen_I(),gdiv(ellK(gsqrt(gsubsg(1, gsqr(k)), prec), prec), ellK(k, prec)));
+  GEN T1 = elltheta1(zet, tau, 1, prec), T2 = elltheta2(zet, tau, prec);
+  GEN T3 = elltheta3(zet, tau, prec), T4 = elltheta4(zet, tau, prec);
+  GEN Z2 = elltheta2(gen_0, tau, prec), Z3 = elltheta3(gen_0, tau, prec);
+  GEN Z4 = elltheta4(gen_0, tau, prec), SN, CN, DN;
+  SN = gdiv(gmul(Z3, T1), gmul(Z2, T4));
+  CN = gdiv(gmul(Z4, T2), gmul(Z2, T4));
+  DN = gdiv(gmul(Z4, T3), gmul(Z3, T4));
+  return mkvec3(SN, CN, DN);
+}
+
+static GEN
+elljacobi_pol(long N, GEN k)
+{
+  GEN S = cgetg(N + 1, t_VEC); gel(S, 1) = gen_1;
+  GEN C = cgetg(N + 1, t_VEC); gel(C, 1) = gen_1;
+  GEN D = cgetg(N + 1, t_VEC); gel(D, 1) = gen_1;
+  GEN SS, SC, SD, X, X2, q;
+  long n, j;
+  for (n = 1; n < N; n++)
+  {
+    GEN T = gen_0;
+    for (j = 0; j < n; j++)
+      T = gadd(T, gmul(binomialuu(2*n-1, 2*j+1), gmul(gel(S, j+1), gel(D, n-j))));
+    gel(C, n+1) = T;
+    T = gen_0;
+    for (j = 0; j < n; j++)
+      T = gadd(T, gmul(binomialuu(2*n-1, 2*j+1), gmul(gel(S, j+1), gel(C, n-j))));
+    gel(D, n+1) = gmul(T, gsqr(k));
+    T = gen_0;
+    for (j = 0; j <= n; j++)
+      T = gadd(T, gmul(binomialuu(2*n, 2*j), gmul(gel(C, j+1), gel(D, n+1-j))));
+    gel(S, n+1) = T;
+  }
+  X = pol_x(0); X2 = gsqr(X); SS = X; SC = gen_1; SD = gen_1;
+  q = X;
+  for (j = 1; j < N; j++)
+  {
+    q = gdivgs(gmul(q, X2), -(2*j+1)*(2*j));
+    SS = gadd(SS, gmul(q, gel(S, j+1)));
+  }
+  SS = gadd(SS, zeroser(0, 2*N + 1));
+  q = gen_1;
+  for (j = 1; j < N; j++)
+  {
+    q = gdivgs(gmul(q, X2), -(2*j)*(2*j-1));
+    SC = gadd(SC, gmul(q, gel(C, j+1)));
+    SD = gadd(SD, gmul(q, gel(D, j+1)));
+  }
+  SC = gadd(SC, zeroser(0, 2*N));
+  SD = gadd(SD, zeroser(0, 2*N));
+  return mkvec3(SS, SC, SD);
+}
+
+GEN
+elljacobi(GEN z, GEN k, long prec)
+{
+  pari_sp ltop = avma;
+  GEN R = gen_0;
+  long tz = typ(z);
+  switch (tz)
+  {
+    case t_QUAD: z = gtofp(z, prec); /* fall through */
+    case t_INT: case t_REAL: case t_FRAC: case t_COMPLEX:
+      R = elljacobi_cmpx(z, k, prec); break;
+    case t_POL: case t_RFRAC:
+      R = gsubst(elljacobi_pol((precdl + 3) >> 1, k), 0, z); break;
+    case t_SER:
+      R = gsubst(elljacobi_pol(lg(z) - 1, k), 0, z); break;
+    default: pari_err_TYPE("jacobi", z);
+  }
+  return gerepilecopy(ltop, R);
+}
