@@ -3305,7 +3305,7 @@ elltheta1(GEN z, GEN tau, long sgn, long prec)
 {
   pari_sp ltop = avma;
   GEN S = gen_1, tmp;
-  z = gmul(mppi(prec),gtofp(z, prec)); tau = gtofp(tau, prec);
+  z = gmul(mppi(prec), gtofp(z, prec)); tau = gtofp(tau, prec);
   while (gexpo(imag_i(tau)) < -1)
   {
     GEN r = gfloor(gadd(ghalf, real_i(tau))), taup = gneg(ginv(tau));
@@ -3319,6 +3319,14 @@ elltheta1(GEN z, GEN tau, long sgn, long prec)
   tmp = theta_i(gexp(gmul(PiI2n(0, prec), tau), prec), z, prec);
   if (sgn < 0) tmp = gneg(tmp);
   return gerepilecopy(ltop, clearim(gmul(S, tmp), prec));
+}
+
+static GEN
+elltheta0(GEN q, GEN z, long prec)
+{
+  pari_sp ltop = avma;
+  GEN R = elltheta1(gdiv(z, mppi(prec)), gdiv(glog(q, prec), PiI2n(0, prec)), 1, prec);
+  return gerepileupto(ltop, R);
 }
 
 static GEN
@@ -3373,7 +3381,7 @@ theta(GEN z, GEN tau, GEN flag, long prec)
   switch(fl)
   {
     case -1: return elltheta1(z, tau, -1, prec);
-    case 0: return theta_i(z, tau, prec);
+    case 0: return elltheta0(z, tau, prec);
     case 1: return elltheta1(z, tau, 1, prec);
     case 2: return elltheta2(z, tau, prec);
     case 3: return elltheta3(z, tau, prec);
