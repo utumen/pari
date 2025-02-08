@@ -802,10 +802,9 @@ Flx_eval2BILspec(GEN x, long k, long l)
 }
 
 static GEN
-Z_mod2BIL_Flx_2(GEN x, long d, ulong p)
+Z_mod2BIL_Flx_2(GEN x, long d, ulong p, ulong pi)
 {
   long i, offset, lm = lgefint(x)-2, l = d+3;
-  ulong pi = get_Fl_red(p);
   GEN pol = cgetg(l, t_VECSMALL);
   pol[1] = 0;
   for (i=0, offset=0; offset+1 < lm; i++, offset += 2)
@@ -816,10 +815,9 @@ Z_mod2BIL_Flx_2(GEN x, long d, ulong p)
 }
 
 static GEN
-Z_mod2BIL_Flx_3(GEN x, long d, ulong p)
+Z_mod2BIL_Flx_3(GEN x, long d, ulong p, ulong pi)
 {
   long i, offset, lm = lgefint(x)-2, l = d+3;
-  ulong pi = get_Fl_red(p);
   GEN pol = cgetg(l, t_VECSMALL);
   pol[1] = 0;
   for (i=0, offset=0; offset+2 < lm; i++, offset += 3)
@@ -833,17 +831,18 @@ Z_mod2BIL_Flx_3(GEN x, long d, ulong p)
 }
 
 static GEN
-Z_mod2BIL_Flx(GEN x, long bs, long d, ulong p)
+Z_mod2BIL_Flx(GEN x, long bs, long d, ulong p, ulong pi)
 {
-  return bs==2 ? Z_mod2BIL_Flx_2(x, d, p): Z_mod2BIL_Flx_3(x, d, p);
+  return bs==2 ? Z_mod2BIL_Flx_2(x, d, p, pi): Z_mod2BIL_Flx_3(x, d, p, pi);
 }
 
 static GEN
 Flx_mulspec_mulii_inflate(GEN x, GEN y, long N, ulong p, long nx, long ny)
 {
   pari_sp av = avma;
+  ulong pi = get_Fl_red(p);
   GEN z = mulii(Flx_eval2BILspec(x,N,nx), Flx_eval2BILspec(y,N,ny));
-  return gerepileupto(av, Z_mod2BIL_Flx(z, N, nx+ny-2, p));
+  return gerepileupto(av, Z_mod2BIL_Flx(z, N, nx+ny-2, p, pi));
 }
 
 static GEN
@@ -1078,8 +1077,9 @@ static GEN
 Flx_sqrspec_sqri_inflate(GEN x, long N, ulong p, long nx)
 {
   pari_sp av = avma;
-  GEN  z = sqri(Flx_eval2BILspec(x,N,nx));
-  return gerepileupto(av, Z_mod2BIL_Flx(z, N, (nx-1)*2, p));
+  ulong pi = get_Fl_red(p);
+  GEN z = sqri(Flx_eval2BILspec(x,N,nx));
+  return gerepileupto(av, Z_mod2BIL_Flx(z, N, (nx-1)*2, p, pi));
 }
 
 static GEN
@@ -4762,25 +4762,26 @@ static GEN
 kron_pack_Flx_spec_3(GEN x, long l) { return Flx_eval2BILspec(x, 3, l); }
 
 static GEN
-kron_unpack_Flx(GEN z, ulong p)
+kron_unpack_Flx(GEN z, ulong p, ulong pi)
 {
   long i, l = lgefint(z);
   GEN x = cgetg(l, t_VECSMALL), w;
+  (void) pi;
   for (w = int_LSW(z), i = 2; i < l; w = int_nextW(w), i++)
     x[i] = ((ulong) *w) % p;
   return Flx_renormalize(x, l);
 }
 
 static GEN
-kron_unpack_Flx_2(GEN x, ulong p) {
+kron_unpack_Flx_2(GEN x, ulong p, ulong pi) {
   long d = (lgefint(x)-1)/2 - 1;
-  return Z_mod2BIL_Flx_2(x, d, p);
+  return Z_mod2BIL_Flx_2(x, d, p, pi);
 }
 
 static GEN
-kron_unpack_Flx_3(GEN x, ulong p) {
+kron_unpack_Flx_3(GEN x, ulong p, ulong pi) {
   long d = lgefint(x)/3 - 1;
-  return Z_mod2BIL_Flx_3(x, d, p);
+  return Z_mod2BIL_Flx_3(x, d, p, pi);
 }
 
 static GEN
@@ -4802,7 +4803,7 @@ FlxM_pack_ZM_bits(GEN M, long b)
 }
 
 static GEN
-ZM_unpack_FlxM(GEN M, ulong p, ulong pi, ulong sv, GEN (*unpack)(GEN, ulong))
+ZM_unpack_FlxM(GEN M, ulong p, ulong pi, ulong sv, GEN (*unpack)(GEN, ulong, ulong pi))
 {
   long i, j, l, lc;
   GEN N = cgetg_copy(M, &l), x;
@@ -4812,7 +4813,26 @@ ZM_unpack_FlxM(GEN M, ulong p, ulong pi, ulong sv, GEN (*unpack)(GEN, ulong))
   for (j = 1; j < l; j++) {
     gel(N, j) = cgetg(lc, t_COL);
     for (i = 1; i < lc; i++) {
-      x = unpack(gcoeff(M, i, j), p);
+      x = unpack(gcoeff(M, i, j), p, pi);
+      x[1] = sv;
+      gcoeff(N, i, j) = x;
+    }
+  }
+  return N;
+}
+
+static GEN
+ZM_unpack_FlxM_narrow(GEN M, ulong p, ulong sv)
+{
+  long i, j, l, lc;
+  GEN N = cgetg_copy(M, &l), x;
+  if (l == 1)
+    return N;
+  lc = lgcols(M);
+  for (j = 1; j < l; j++) {
+    gel(N, j) = cgetg(lc, t_COL);
+    for (i = 1; i < lc; i++) {
+      x = int_to_Flx_half(gcoeff(M, i, j), p);
       x[1] = sv;
       gcoeff(N, i, j) = x;
     }
@@ -4856,7 +4876,7 @@ FlxM_mul_Kronecker_i(GEN A, GEN B, ulong p, ulong pi, long d, long sv)
 {
   long b, n = lg(A) - 1;
   GEN C, z;
-  GEN (*pack)(GEN, long), (*unpack)(GEN, ulong);
+  GEN (*pack)(GEN, long), (*unpack)(GEN, ulong, ulong pi);
   int is_sqr = A==B;
 
   z = muliu(muliu(sqru(p - 1), d), n);
@@ -4873,7 +4893,7 @@ FlxM_mul_Kronecker_i(GEN A, GEN B, ulong p, ulong pi, long d, long sv)
   switch (b) {
   case BITS_IN_HALFULONG:
     pack = kron_pack_Flx_spec_half;
-    unpack = int_to_Flx_half;
+    unpack = NULL;
     break;
   case BITS_IN_LONG:
     pack = kron_pack_Flx_spec;
@@ -4896,7 +4916,8 @@ FlxM_mul_Kronecker_i(GEN A, GEN B, ulong p, ulong pi, long d, long sv)
   A = FlxM_pack_ZM(A, pack);
   B = is_sqr? A: FlxM_pack_ZM(B, pack);
   C = ZM_mul(A, B);
-  return ZM_unpack_FlxM(C, p, pi, sv, unpack);
+  return unpack ? ZM_unpack_FlxM(C, p, pi, sv, unpack)
+                : ZM_unpack_FlxM_narrow(C, p, sv);
 }
 
 GEN
