@@ -1997,7 +1997,7 @@ errname(GEN err)
 /*                                                                 */
 /*******************************************************************/
 /* lontyp[tx] = 0 (non recursive type) or number of codewords for type tx */
-const  long lontyp[] = { 0,0,0,1,1,2,1,2,1,1, 2,2,0,1,1,1,1,1,1,1, 2,0,0,2,2,1 };
+const  long lontyp[] = { 0,0,0,1,1,2,1,3,1,1, 2,2,0,1,1,1,1,1,1,1, 2,0,0,2,2,1 };
 
 static GEN
 list_internal_copy(GEN z, long nmax)

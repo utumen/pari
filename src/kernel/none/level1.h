@@ -30,13 +30,7 @@ evallg(long x)
   if (x & ~LGBITS) pari_err_OVERFLOW("lg()");
   return _evallg(x);
 }
-INLINE long
-evalvalp(long x)
-{
-  long v = _evalvalp(x);
-  if (v & ~VALPBITS) pari_err_OVERFLOW("valp()");
-  return v;
-}
+
 INLINE long
 evalvalser(long x)
 {
@@ -49,13 +43,6 @@ evalexpo(long x)
 {
   long v = _evalexpo(x);
   if (v & ~EXPOBITS) pari_err_OVERFLOW("expo()");
-  return v;
-}
-INLINE long
-evalprecp(long x)
-{
-  long v = _evalprecp(x);
-  if (x & ~((1UL<<(BITS_IN_LONG-VALPnumBITS))-1)) pari_err_OVERFLOW("precp()");
   return v;
 }
 

@@ -29,7 +29,10 @@ This file lists the incompatible changes between Version 2.x and older versions
         polred0(mkvec2(x, gel(fa,1)), flag)
      instead. And preferably polredbest!
    - oncurve was renamed to ellisoncurve_i
-  - renamed ZC_hnfremdiv -> ZC_hnfdivrem
+   - renamed ZC_hnfremdiv -> ZC_hnfdivrem
+   - internal structure of t_PADIC type, to allow much higher valuation
+     and precision. Use padic_p(x), padic_pd(x) and padic_u(x) to retrieve
+     components (used to be gel(x,2), gel(x,3) and gel(x,4) respectively)
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%% VERSION 2.16 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
    - binomial changed to agree with Loeb's definition

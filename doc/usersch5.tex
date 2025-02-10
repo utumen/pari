@@ -753,21 +753,6 @@ check.
 \fun{long}{evalsigne}{long x} convert sign~\kbd{x} (in $-1,0,1$) to bitmask
 (second codeword of \typ{INT}, \typ{REAL}, \typ{POL}, \typ{SER})
 
-\fun{long}{evalprecp}{long x} convert $p$-adic ($X$-adic) precision~\kbd{x}
-to bitmask (second codeword of \typ{PADIC}, \typ{SER}). Raise overflow error
-if \kbd{x} is so large that the corresponding precision cannot be
-represented.
-
-\fun{long}{_evalprecp}{long x} same as \kbd{evalprecp} \emph{without} the
-overflow check.
-
-\fun{long}{evalvalp}{long x} convert $p$-adic valuation~\kbd{x} to
-bitmask (second codeword of \typ{PADIC}). Raise overflow error if
-\kbd{x} is so large that the corresponding valuation cannot be represented.
-
-\fun{long}{_evalvalp}{long x} same as \kbd{evalvalp} \emph{without} the
-overflow check.
-
 \fun{long}{evalvalser}{long x} convert $X$-adic valuation~\kbd{x} to
 bitmask (second codeword of \typ{SER}). Raise overflow error if
 \kbd{x} is so large that the corresponding valuation cannot be represented.
@@ -995,16 +980,14 @@ These constants are used by higher level macros, like \kbd{typ} or \kbd{lg}:
 \tet{LGnumBITS},
 \tet{SIGNnumBITS},
 \tet{TYPnumBITS},
-\tet{VALPnumBITS},
 \tet{VARNnumBITS}:
 number of bits used to encode \kbd{expo}, \kbd{lg}, \kbd{signe},
-\kbd{typ}, \kbd{valp}, \kbd{varn}.
+\kbd{typ}, \kbd{varn}.
 
-\noindent \tet{PRECPSHIFT},
-\tet{SIGNSHIFT},
+\noindent \tet{SIGNSHIFT},
 \tet{TYPSHIFT},
-\tet{VARNSHIFT}: shifts used to recover or encode \kbd{precp}, \kbd{varn},
-\kbd{typ}, \kbd{signe}
+\tet{VARNSHIFT}: shifts used to recover or encode \kbd{varn}, \kbd{typ},
+\kbd{signe}
 
 \noindent \tet{CLONEBIT},
 \tet{EXPOBITS},
@@ -1012,9 +995,8 @@ number of bits used to encode \kbd{expo}, \kbd{lg}, \kbd{signe},
 \tet{PRECPBITS},
 \tet{SIGNBITS},
 \tet{TYPBITS},
-\tet{VALPBITS},
 \tet{VARNBITS}: bitmasks used to extract \kbd{isclone}, \kbd{expo}, \kbd{lg},
-\kbd{precp}, \kbd{signe}, \kbd{typ}, \kbd{valp}, \kbd{varn} from \kbd{GEN}
+\kbd{precp}, \kbd{signe}, \kbd{typ}, \kbd{varn} from \kbd{GEN}
 codewords.
 
 \noindent \tet{MAXVARN}: the largest possible variable number.
@@ -1025,9 +1007,6 @@ number.
 
 \noindent \tet{HIGHEXPOBIT}: a power of $2$, one more that the largest possible
 exponent for a \typ{REAL}.
-
-\noindent \tet{HIGHVALPBIT}: a power of $2$, one more that the largest possible
-valuation for a \typ{PADIC} or a \typ{SER}.
 
 \subsec{$\log 2$, $\pi$}
 

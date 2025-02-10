@@ -77,18 +77,20 @@ Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
        gel(_v,2) = (y);\
        gel(_v,3) = (z); return _v; } while(0)
 #define retmkpadic(x,p,pd,e,d)\
-  do { GEN _v = cgetg(5, t_PADIC);\
-       _v[1] = evalvalp(e) | evalprecp(d);\
-       gel(_v,2) = (p);\
-       gel(_v,3) = (pd);\
-       gel(_v,4) = (x); return _v; } while(0)
+  do { GEN _v = cgetg(6, t_PADIC);\
+       _v[1] = (e);\
+       _v[2] = (d);\
+       gel(_v,3) = (p);\
+       gel(_v,4) = (pd);\
+       gel(_v,5) = (x); return _v; } while(0)
 /* x allowed to contain _pd */
 #define retmkpadic_i(x,p,pd,e,d)\
-  do { GEN _v = cgetg(5, t_PADIC), _pd = (pd);\
-       _v[1] = evalvalp(e) | evalprecp(d);\
-       gel(_v,2) = (p);\
-       gel(_v,3) = (_pd);\
-       gel(_v,4) = (x); return _v; } while(0)
+  do { GEN _v = cgetg(6, t_PADIC), _pd = (pd);\
+       _v[1] = (e);\
+       _v[2] = (d);\
+       gel(_v,3) = (p);\
+       gel(_v,4) = (_pd);\
+       gel(_v,5) = (x); return _v; } while(0)
 #define retmkqfb(x,y,z,d)\
   do { GEN _v = cgetg(5, t_QFB);\
        gel(_v,1) = (x);\

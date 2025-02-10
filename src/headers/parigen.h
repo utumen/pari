@@ -62,7 +62,8 @@ typedef long *GEN;
  *       int   SIGNBITS, LGBITS
  *       pol   SIGNBITS, VARNBITS
  *       ser   SIGNBITS, VARNBITS, VALSERBITS
- *       padic VALPBITS, PRECPBITS */
+ *       padic VALPBITS
+ *  x[2].padic PRECPBITS */
 #define TYPnumBITS   7
 #define SIGNnumBITS  2
 
@@ -77,7 +78,6 @@ typedef long *GEN;
 #define VALSERnumBITS (BITS_IN_LONG - SIGNnumBITS - VARNnumBITS)
 #define VALPnumBITS (BITS_IN_LONG - SIGNnumBITS - VARNnumBITS)
 #define EXPOnumBITS (BITS_IN_LONG - SIGNnumBITS)
-#define PRECPSHIFT VALPnumBITS
 #define  VARNSHIFT VALSERnumBITS
 #define   TYPSHIFT (BITS_IN_LONG - TYPnumBITS)
 #define  SIGNSHIFT (BITS_IN_LONG - SIGNnumBITS)
@@ -85,9 +85,7 @@ typedef long *GEN;
 #define EXPOBITS    ((1UL<<EXPOnumBITS)-1)
 #define SIGNBITS    (~((1UL<<SIGNSHIFT) - 1))
 #define  TYPBITS    (~((1UL<< TYPSHIFT) - 1))
-#define PRECPBITS   (~VALPBITS)
 #define LGBITS      ((1UL<<LGnumBITS)-1)
-#define VALPBITS    ((1UL<<VALPnumBITS)-1)
 #define VALSERBITS  ((1UL<<VALSERnumBITS)-1)
 #define VARNBITS    (MAXVARN<<VARNSHIFT)
 #define MAXVARN     ((1UL<<VARNnumBITS)-1)
@@ -96,7 +94,7 @@ typedef long *GEN;
 #define ARITYBITS   (~VARARGBITS)
 
 #define HIGHEXPOBIT (1UL<<(EXPOnumBITS-1))
-#define HIGHVALPBIT (1UL<<(VALPnumBITS-1))
+#define HIGHVALPBIT LONG_MAX
 #define HIGHVALSERBIT (1UL<<(VALSERnumBITS-1))
 #define CLONEBIT    (1UL<<LGnumBITS)
 
@@ -104,9 +102,7 @@ typedef long *GEN;
 #define evalvarn(x)   (((ulong)(x)) << VARNSHIFT)
 #define evalsigne(x)  (((ulong)(x)) << SIGNSHIFT)
 #define _evalexpo(x)  (HIGHEXPOBIT + (x))
-#define _evalvalp(x)  (HIGHVALPBIT + (x))
 #define _evalvalser(x)  (HIGHVALSERBIT + (x))
-#define _evalprecp(x) (((long)(x)) << PRECPSHIFT)
 #define evallgefint(x)  (x)
 #define evallgeflist(x) (x)
 #define _evallg(x)    (x)
@@ -140,17 +136,15 @@ typedef long *GEN;
 #define setexpo(x,s)  (((ulong*)(x))[1]=\
                        (((ulong*)(x))[1]&(~EXPOBITS)) | (ulong)evalexpo(s))
 
-#define valp(x)       ((long) ((((ulong)((x)[1])) & VALPBITS) - HIGHVALPBIT))
-#define setvalp(x,s)  (((ulong*)(x))[1]=\
-                       (((ulong*)(x))[1]&(~VALPBITS)) | (ulong)evalvalp(s))
+#define valp(x)       ((x)[1])
+#define setvalp(x,s)  (((long*)(x))[1]=s)
 
 #define valser(x)       ((long) ((((ulong)((x)[1])) & VALSERBITS) - HIGHVALSERBIT))
 #define setvalser(x,s)  (((ulong*)(x))[1]=\
                         (((ulong*)(x))[1]&(~VALSERBITS)) | (ulong)evalvalser(s))
 
-#define precp(x)      ((long) (((ulong)((x)[1])) >> PRECPSHIFT))
-#define setprecp(x,s) (((ulong*)(x))[1]=\
-                       (((ulong*)(x))[1]&(~PRECPBITS)) | (ulong)evalprecp(s))
+#define precp(x)      ((x)[2])
+#define setprecp(x,s) (((long*)(x))[2]=s)
 
 #define varn(x)       ((long)((((ulong)((x)[1]))&VARNBITS) >> VARNSHIFT))
 #define setvarn(x,s)  (((ulong*)(x))[1]=\
@@ -166,9 +160,9 @@ enum {
 };
 
 /* t_PADIC */
-#define padic_p(x) gel(x,2)
-#define padic_pd(x) gel(x,3)
-#define padic_u(x) gel(x,4)
+#define padic_p(x) gel(x,3)
+#define padic_pd(x) gel(x,4)
+#define padic_u(x) gel(x,5)
 
 /* DO NOT REORDER THESE
  * actual values can be changed. Adapt lontyp in gen2.c */

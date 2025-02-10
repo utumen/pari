@@ -1,4 +1,4 @@
-HEAP=[193, if(sizebyte(0)==16,5521,7902)];
+HEAP=[193, if(sizebyte(0)==16,5525,7906)];
 \\ A tres grande precision
 \p 2000
 \e

@@ -13,6 +13,10 @@ with the package; see the file 'COPYING'. If not, write to the Free Software
 Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1301 USA. */
 
 /* For compatibility with older PARI versions */
+#define evalprecp(x) (x)
+#define _evalprecp(x) (x)
+#define evalvalp(x) (x)
+#define _evalvalp(x) (x)
 #define ZC_hnfremdiv ZC_hnfdivrem
 #define oncurve ellisoncurve_i
 #define nfinitall nfinit0

@@ -2336,7 +2336,7 @@ static long
 gauss_get_pivot_padic(GEN X, GEN p, long ix, GEN c)
 {
   GEN x = gel(X, ix);
-  long i, k = 0, ex = (long)HIGHVALPBIT, lx = lg(x);
+  long i, k = 0, ex = LONG_MAX, lx = lg(x);
   if (c)
   {
     for (i=1; i<lx; i++)

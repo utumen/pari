@@ -1232,12 +1232,13 @@ congruent to 3 mod 4 only), but one should rather use the more general
 \typ{POLMOD} construction.
 
 \subsec{Type \typ{PADIC} ($p$-adic numbers)}%
-\sidx{p-adic number}\kbdsidx{t_PADIC} this type has a second codeword
-\kbd{z[1]} which contains the following information: the $p$-adic precision
+\sidx{p-adic number}\kbdsidx{t_PADIC} this type has two more codewords
+\kbd{z[1]} which contains the valuation of \kbd{z} and \kbd{z[2]}
+which contains its $p$-adic precision
 (the exponent of $p$ modulo which the $p$-adic unit corresponding to
 \kbd{z} is defined if \kbd{z} is not~0), i.e.~one less than the number of
-significant $p$-adic digits, and the exponent of \kbd{z}. This information
-can be handled using the following functions:
+significant $p$-adic digits. This information must be handled using the
+following functions:
 
 \fun{long}{precp}{GEN z} returns the $p$-adic precision of \kbd{z}. This is
 $0$ if $\kbd{z} = 0$.

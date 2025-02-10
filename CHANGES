@@ -32,6 +32,8 @@ AP  12- new GP functions algskolemnoether, algisisom
 
   Changed
      1- subst: use fast RgX_affine function to compute P(a*x+b)
+     2- internal structure of t_PADIC type, to allow much higher valuation
+        and precision
 
 Done for version 2.18.0 (released 04/01/2025):
   Fixed

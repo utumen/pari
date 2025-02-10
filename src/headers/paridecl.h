@@ -6002,8 +6002,6 @@ INLINE int    absequalui(ulong x, GEN y);
 INLINE ulong  ceildivuu(ulong a, ulong b);
 INLINE long   evalexpo(long x);
 INLINE long   evallg(long x);
-INLINE long   evalprecp(long x);
-INLINE long   evalvalp(long x);
 INLINE long   evalvalser(long x);
 INLINE long   expi(GEN x);
 INLINE long   expu(ulong x);
