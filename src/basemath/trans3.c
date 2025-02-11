@@ -3311,13 +3311,13 @@ static GEN
 elltheta1(GEN z, GEN tau, long sgn, long prec)
 {
   pari_sp ltop = avma;
-  GEN S = gen_1, tmp;
+  GEN S = gen_1, tmp, I = gen_I(), In = gneg(I);
   z = gmul(mppi(prec), gtofp(z, prec)); tau = gtofp(tau, prec);
   while (gexpo(imag_i(tau)) < -1)
   {
-    GEN r = gfloor(gadd(ghalf, real_i(tau))), taup = gneg(ginv(tau));
-    GEN I = gen_I(), In = gneg(I);
-    z = gsub(z, r); S = gmul(S, gexp(gmul(r, PiI2n(-2, prec)), prec));
+    GEN r = gfloor(gadd(ghalf, real_i(tau))), taup;
+    tau = gsub(tau, r); S = gmul(S, gexp(gmul(r, PiI2n(-2, prec)), prec));
+    taup = gneg(ginv(tau));
     tmp = gdiv(gmul(I, gmul(taup, gsqr(z))), mppi(prec));
     tmp = gdiv(gexp(tmp, prec), gsqrt(gmul(In, tau), prec));
     S = gmul(S, gmul(In, tmp));
@@ -3588,17 +3588,18 @@ ellweierstrass(GEN z, GEN tau, long prec)
 static GEN
 autojtau(GEN z, GEN tau, long prec)
 {
-  GEN S = gen_1, tmp, I = gen_I(), In = gneg(I);
+  GEN S = gen_1, tmp, I = gen_I(), In = gneg(I), sumr = gen_0;
   long ct = 0;
   while (gexpo(imag_i(tau)) < -1)
   {
-    GEN r = gfloor(gadd(ghalf, real_i(tau))), taup = gneg(ginv(tau));
-    z = gsub(z, r); S = gmul(S, gexp(gmul(r, PiI2n(-2, prec)), prec));
-    tmp = gdiv(gmul(I, gmul(taup, gsqr(z))), mppi(prec));
+    GEN r = gfloor(gadd(ghalf, real_i(tau))), taup;
+    tau = gsub(tau, r); sumr = gadd(sumr, r);
+    taup = gneg(ginv(tau));
+    tmp = gmul(gmul(I, gmul(taup, gsqr(z))), mppi(prec));
     tmp = gdiv(gexp(tmp, prec), gsqrt(gmul(In, tau), prec));
-    S = gmul(S, tmp); ct++; z = gmul(z, taup); tau = taup;
+    S = gmul(S, tmp); ct++; z = gneg(gmul(z, taup)); tau = taup;
   }
-  return mkvec4(z, tau, S, stoi(ct));
+  return mkvec5(z, tau, S, stoi(ct), sumr);
 }
 
 static GEN
@@ -3608,11 +3609,10 @@ autojz(GEN z, GEN tau, long prec)
   if (gequal0(zy)) return mkvec3(z, S, gen_0);
   else
   {
-    GEN lq = gmul(mppi(prec), tau);
-    k = roundr(divrr(zy, gneg(imag_i(lq))));
+    k = roundr(divrr(zy, gneg(imag_i(tau))));
     if (signe(k))
     {
-      zold = z; z = gadd(z, gmul(lq, k));
+      zold = z; z = gadd(z, gmul(tau, k));
       S = gexp(gmul(PiI2n(0, prec), gadd(gmul(sqri(k), tau), gmul2n(gmul(k, zold), 1))), prec);
     }
   }
@@ -3624,8 +3624,8 @@ thetaall(GEN z, GEN tau, long prec)
 {
   pari_sp ltop = avma;
   GEN zold1, tauold1, zold2, redt, redz, k, u, un, q, q2, qd, qn;
-  GEN S, S00, S01, S10, S11;
-  long l, n, ct;
+  GEN S, S00, S01, S10, S11, I = gen_I(), tmp, sumr;
+  long l, n, ct, eS;
 
   l = precision(tau);
   n = precision(z); if (n && n < l) l = n;
@@ -3635,32 +3635,44 @@ thetaall(GEN z, GEN tau, long prec)
     pari_err_DOMAIN("theta", "imag(tau)", "<=", gen_0, tau);
   redt = autojtau(zold1, tauold1, prec);
   zold2 = gel(redt, 1); tau = gel(redt, 2); S = gel(redt, 3);
-  ct = itos(gel(redt, 4)); /* (-I)^ct for theta_{1,1} */
+  ct = itos(gel(redt, 4)); sumr = gel(redt, 5);
+  /* I^ct for theta_{1,1}, exp(-I*Pi/4*sumr) for theta_{1,0} and theta_{1,1} */
   redz = autojz(zold2, tau, prec);
   z = gel(redz, 1); S = gmul(S, gel(redz, 2)); k = gel(redz, 3);
   /* (-1)^k for theta_{0,1} and theta_{1,1} */
-  S00 = S01 = S10 = S11 = gen_0;
+  S00 = S01 = S10 = S11 = gen_0; eS = maxss(gexpo(S), 0);
+  if (eS > 0)
+  { 
+    prec = nbits2prec(eS + prec2nbits(prec));
+    z = gprec_w(z, prec); tau = gprec_w(tau, prec);
+  }
   u = gexp(gmul(PiI2n(0, prec), z), prec);
   q = gexp(gmul(PiI2n(-2, prec), tau), prec);
   un = gen_1; qn = gen_1; q2 = gsqr(q); qd = q;
   for (n = 1;; n++)
   {
-    GEN tmp;
+    GEN run, iun;
     long e;
     un = gmul(un, u); qn = gmul(qn, qd);
-    S10 = gadd(S10, gmul(real_i(un), qn));
-    tmp = gmul(imag_i(un), qn); e = maxss(0, gexpo(un));
+    run = gmul2n(gadd(un, ginv(un)), -1); iun = gdiv(gsub(un, run), I);
+    S10 = gadd(S10, gmul(run, qn));
+    tmp = gmul(iun, qn); e = maxss(0, gexpo(un));
     S11 = (n&1L) ? gsub(S11, tmp) : gadd(S11, tmp);
     un = gmul(un, u); qd = gmul(qd, q2); qn = gmul(qn, qd);
-    tmp = gmul(real_i(un), qn); e = maxss(e, gexpo(un));
+    run = gmul2n(gadd(un, ginv(un)), -1);
+    tmp = gmul(run, qn); e = maxss(e, gexpo(un));
     S00 = gadd(S00, tmp);
     S01 = (n&1L) ? gsub(S01, tmp) : gadd(S01, tmp);
     if (gexpo(qn) + e < -prec2nbits(prec)) break;
     qd = gmul(qd, q2);
   }
   S00 = gaddsg(1, gmul2n(S00, 1)); S01 = gaddsg(1, gmul2n(S01, 1));
-  S10 = gmul2n(S10, 1); S11 = gmul2n(gmul(gen_I(), S11), 1);
-  if (ct&3L) S11 = gmul(gpowgs(gneg(gen_I()), ct), S11);
+  S10 = gmul2n(S10, 1); S11 = gmul2n(gmul(I, S11), 1);
+  if (ct&3L) S11 = gmul(gpowgs(I, ct), S11);
+  if (ct&1L) { tmp = S10; S10 = S01; S01 = tmp; }
+  if (mpodd(sumr)) { tmp = S01; S01 = S00; S00 = tmp; }
+  tmp = gexp(gmul(sumr, PiI2n(-2, prec)), prec);
+  S10 = gmul(S10, tmp); S11 = gmul(S11, tmp);
   if (mpodd(k)) { S01 = gneg(S01); S11 = gneg(S11); }
   return gerepilecopy(ltop, clearim(gmul(S, mkvec4(S00, S01, S10, S11)), prec));
 }
