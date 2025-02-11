@@ -3312,6 +3312,7 @@ elltheta1(GEN z, GEN tau, long sgn, long prec)
 {
   pari_sp ltop = avma;
   GEN S = gen_1, tmp, I = gen_I(), In = gneg(I);
+  long eS, oldprec = prec;
   z = gmul(mppi(prec), gtofp(z, prec)); tau = gtofp(tau, prec);
   while (gexpo(imag_i(tau)) < -1)
   {
@@ -3323,7 +3324,14 @@ elltheta1(GEN z, GEN tau, long sgn, long prec)
     S = gmul(S, gmul(In, tmp));
     z = gmul(z, taup); tau = taup;
   }
+  eS = maxss(gexpo(S), 0);
+  if (eS > 0)
+  { 
+    prec = nbits2prec(eS + prec2nbits(prec));
+    z = gprec_w(z, prec); tau = gprec_w(tau, prec);
+  }
   tmp = theta_i(gexp(gmul(PiI2n(0, prec), tau), prec), z, prec);
+  if (oldprec < prec) { tmp = gprec_w(tmp, oldprec); prec = oldprec; }
   if (sgn < 0) tmp = gneg(tmp);
   return gerepilecopy(ltop, clearim(gmul(S, tmp), prec));
 }
