@@ -5799,6 +5799,7 @@ GEN     theta(GEN z, GEN tau, GEN flag, long prec);
 GEN     thetanull(GEN tau, GEN flag, long prec);
 GEN     thetanullk(GEN q, long k, long prec);
 GEN     elljacobi(GEN z, GEN k, long prec);
+GEN     ellweierstrass(GEN z, GEN tau, long prec);
 GEN     trueeta(GEN x, long prec);
 GEN     u_sumdedekind_coprime(long h, long k);
 GEN     upper_to_cx(GEN x, long *prec);
