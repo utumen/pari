@@ -3388,8 +3388,8 @@ thetaall_i(GEN z, GEN tau, long prec)
   return clearimall(zold1, tauold1, gmul(S, mkvec4(S00, S01, S10, S11)));
 }
 
-GEN
-theta(GEN z, GEN tau, GEN flag, long prec)
+static GEN
+theta0(GEN z, GEN tau, GEN flag, long prec)
 {
   pari_sp ltop = avma;
   GEN TALL, R = NULL;
@@ -3524,82 +3524,38 @@ thetanull(GEN tau, GEN flag, long prec)
   return gerepilecopy(ltop, R);
 }
 
-/* Basic Jacobi elliptic functions in terms of thetas */
-static GEN
-elljacobi_cmpx(GEN z, GEN k, long prec)
+
+/* Naive derivations of thetas */
+GEN
+theta(GEN z, GEN tau, GEN flag, long der, long prec)
 {
-  GEN zet = gdiv(gmul2n(z, -1), ellK(k, prec));
-  GEN tau = gmul(gen_I(),gdiv(ellK(gsqrt(gsubsg(1, gsqr(k)), prec), prec), ellK(k, prec)));
+  pari_sp ltop = avma;
+  long B = prec2nbits(prec), prec2 = nbits2prec(3*B/2);
+  GEN eps, TP, TM, R;
+  if (der < 0) pari_err(e_MISC, "negative theta derivation");
+  if (der == 0) return theta0(z, tau, flag, prec);
+  eps = gpowgs(gen_2, -B/2);
+  z = gprec_w(z, prec2); tau = gprec_w(tau, prec2);
+  TP = theta(gadd(z, eps), tau, flag, der - 1, prec2);
+  TM = theta(gsub(z, eps), tau, flag, der - 1, prec2);
+  R = gdiv(gsub(TP, TM), gmul2n(eps, 1));
+  return gerepilecopy(ltop, gprec_w(R, prec));
+}
+
+/* Basic Jacobi elliptic functions in terms of thetas */
+GEN
+elljacobi(GEN z, GEN k, long prec)
+{
+  pari_sp ltop = avma;
+  GEN K = ellK(k, prec), Kp = ellK(gsqrt(gsubsg(1, gsqr(k)), prec), prec);
+  GEN zet = gdiv(gmul2n(z, -1), K), tau = gmul(gen_I(), gdiv(Kp, K));
   GEN TALL = thetaall_i(zet, tau, prec), T0ALL = thetanull_i(tau, prec);
   GEN T1 = gneg(gel(TALL, 4)), T2 = gel(TALL, 3), T3 = gel(TALL, 1);
   GEN T4 = gel(TALL, 2), Z2 = gel(T0ALL, 3), Z3 = gel(T0ALL, 1);
   GEN Z4 = gel(T0ALL, 2), Z2T4 = gmul(Z2, T4), SN, CN, DN;
   SN = gdiv(gmul(Z3, T1), Z2T4); CN = gdiv(gmul(Z4, T2), Z2T4);
   DN = gdiv(gmul(Z4, T3), gmul(Z3, T4));
-  return mkvec3(SN, CN, DN);
-}
-
-static GEN
-elljacobi_pol(long N, GEN k)
-{
-  GEN S = cgetg(N + 1, t_VEC); gel(S, 1) = gen_1;
-  GEN C = cgetg(N + 1, t_VEC); gel(C, 1) = gen_1;
-  GEN D = cgetg(N + 1, t_VEC); gel(D, 1) = gen_1;
-  GEN SS, SC, SD, X, X2, q;
-  long n, j;
-  for (n = 1; n < N; n++)
-  {
-    GEN T = gen_0;
-    for (j = 0; j < n; j++)
-      T = gadd(T, gmul(binomialuu(2*n-1, 2*j+1), gmul(gel(S, j+1), gel(D, n-j))));
-    gel(C, n+1) = T;
-    T = gen_0;
-    for (j = 0; j < n; j++)
-      T = gadd(T, gmul(binomialuu(2*n-1, 2*j+1), gmul(gel(S, j+1), gel(C, n-j))));
-    gel(D, n+1) = gmul(T, gsqr(k));
-    T = gen_0;
-    for (j = 0; j <= n; j++)
-      T = gadd(T, gmul(binomialuu(2*n, 2*j), gmul(gel(C, j+1), gel(D, n+1-j))));
-    gel(S, n+1) = T;
-  }
-  X = pol_x(0); X2 = gsqr(X); SS = X; SC = gen_1; SD = gen_1;
-  q = X;
-  for (j = 1; j < N; j++)
-  {
-    q = gdivgs(gmul(q, X2), -(2*j+1)*(2*j));
-    SS = gadd(SS, gmul(q, gel(S, j+1)));
-  }
-  SS = gadd(SS, zeroser(0, 2*N + 1));
-  q = gen_1;
-  for (j = 1; j < N; j++)
-  {
-    q = gdivgs(gmul(q, X2), -(2*j)*(2*j-1));
-    SC = gadd(SC, gmul(q, gel(C, j+1)));
-    SD = gadd(SD, gmul(q, gel(D, j+1)));
-  }
-  SC = gadd(SC, zeroser(0, 2*N));
-  SD = gadd(SD, zeroser(0, 2*N));
-  return mkvec3(SS, SC, SD);
-}
-
-GEN
-elljacobi(GEN z, GEN k, long prec)
-{
-  pari_sp ltop = avma;
-  GEN R = gen_0;
-  long tz = typ(z);
-  switch (tz)
-  {
-    case t_QUAD: z = gtofp(z, prec); /* fall through */
-    case t_INT: case t_REAL: case t_FRAC: case t_COMPLEX:
-      R = elljacobi_cmpx(z, k, prec); break;
-    case t_POL: case t_RFRAC:
-      R = gsubst(elljacobi_pol((precdl + 3) >> 1, k), 0, z); break;
-    case t_SER:
-      R = gsubst(elljacobi_pol(lg(z) - 1, k), 0, z); break;
-    default: pari_err_TYPE("jacobi", z);
-  }
-  return gerepilecopy(ltop, R);
+  return gerepilecopy(ltop, mkvec3(SN, CN, DN));
 }
 
 /* Implementation of all Weierstrass elliptic data in terms of thetas */
@@ -3648,16 +3604,9 @@ wsigma(GEN z, GEN tau, long prec)
 }
 
 static GEN
-auxzeta(void * _cargs, GEN z0, long prec)
-{
-  GEN _args = (GEN) _cargs;
-  return gel(thetaall_i(z0, gel(_args, 1), prec), 4);
-}
-
-static GEN
 wzeta(GEN z, GEN tau, long prec)
 {
-  GEN TP = derivnum(mkvec(tau), auxzeta, z, prec);
+  GEN TP = theta(z, tau, mkvec2(gen_1, gen_1), 1, prec);
   GEN E1 = gmul(gdivgs(gsqr(mppi(prec)), 3), mfE2eval(tau, prec));
   return gadd(gmul(z, E1), gdiv(TP, gel(thetaall_i(z, tau, prec), 4)));
 }
