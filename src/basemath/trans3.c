@@ -3460,10 +3460,45 @@ thetanull_i(GEN tau, long prec)
   return clearimall(gen_0, tauold1, mkvec4(S00, S01, S10, S11));
 }
 
+/* Same as 2*Pi*eta(tau,1)^3, but faster */
 static GEN
 thetanull11(GEN tau, long prec)
 {
-  return gmul(Pi2n(1, prec), gpowgs(trueeta(tau, prec), 3));
+  pari_sp ltop = avma;
+  GEN tauold1, redt, q, q8, qd, qn;
+  GEN S, S11, tmp, sumr;
+  long l, n, eS, precold = prec;
+
+  l = precision(tau); if (l) prec = l; tauold1 = gtofp(tau, prec);
+  if (gsigne(imag_i(tauold1)) <= 0)
+    pari_err_DOMAIN("trueeta3", "imag(tau)", "<=", gen_0, tau);
+  redt = autojtau(gen_0, tauold1, prec);
+  tau = gel(redt, 2); S = gel(redt, 3); sumr = gel(redt, 5);
+  /* exp(-I*Pi/4*sumr) */
+  S11 = gen_1; eS = maxss(gexpo(S), 0);
+  if (eS > 0)
+  {
+    prec = nbits2prec(eS + prec2nbits(prec)); tau = gprec_w(tau, prec);
+  }
+  q8 = gexp(gmul(PiI2n(-2, prec), tau), prec); q = gpowgs(q8, 8);
+  qn = gen_1; qd = q;
+  for (n = 1;; n++)
+  {
+    long eqn, prec2, B = prec2nbits(prec);
+    qn = gmul(qn, qd);
+    tmp = gmulsg(2*n+1, qn); S11 = (n&1L) ? gsub(S11, tmp) : gadd(S11, tmp);
+    eqn = gexpo(tmp); if (eqn < -B) break;
+    qd = gmul(qd, q);
+    prec2 = minss(prec, nbits2prec(eqn + B + 32));
+    qn = gprec_w(qn, prec2); qd = gprec_w(qd, prec2);
+  }
+  if (precold < prec)
+  { prec = precold; S11 = gprec_w(S11, prec); }
+  tmp = gexp(gmul(sumr, PiI2n(-2, prec)), prec);
+  S11 = gmul(S11, gmul(q8, tmp));
+  S11 = gmul(gmul(Pi2n(1, prec), gpowgs(S, 3)), S11); 
+  if (clearim_i(gen_0, tauold1, 1)) S11 = real_i(S11);
+  return gerepilecopy(ltop, S11);
 }
 
 GEN
