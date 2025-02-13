@@ -3456,7 +3456,7 @@ thetanull_i(GEN tau, long prec)
   S10 = gmul(S10, tmp); S11 = gmul(S11, tmp);
   S2 = gmul2n(S, 1);
   S00 = gmul(S2, S00); S01 = gmul(S2, S01); S10 = gmul(S2, S10);
-  S11 = gmul(gneg(gmul(Pi2n(1, prec), gpowgs(S, 3))), S11); 
+  S11 = gmul(gneg(gmul(Pi2n(1, prec), gpowgs(S, 3))), S11);
   return clearimall(gen_0, tauold1, mkvec4(S00, S01, S10, S11));
 }
 
@@ -3496,7 +3496,7 @@ thetanull11(GEN tau, long prec)
   { prec = precold; S11 = gprec_w(S11, prec); }
   tmp = gexp(gmul(sumr, PiI2n(-2, prec)), prec);
   S11 = gmul(S11, gmul(q8, tmp));
-  S11 = gmul(gmul(Pi2n(1, prec), gpowgs(S, 3)), S11); 
+  S11 = gmul(gmul(Pi2n(1, prec), gpowgs(S, 3)), S11);
   if (clearim_i(gen_0, tauold1, 1)) S11 = real_i(S11);
   return gerepilecopy(ltop, S11);
 }
