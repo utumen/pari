@@ -3456,7 +3456,7 @@ thetanull_i(GEN tau, long prec)
   S10 = gmul(S10, tmp); S11 = gmul(S11, tmp);
   S2 = gmul2n(S, 1);
   S00 = gmul(S2, S00); S01 = gmul(S2, S01); S10 = gmul(S2, S10);
-  S11 = gmul(gneg(gmul(Pi2n(1, prec), gpowgs(S, 3))), S11);
+  S11 = gmul(gmul(Pi2n(1, prec), gpowgs(S, 3)), S11);
   return clearimall(gen_0, tauold1, mkvec4(S00, S01, S10, S11));
 }
 
@@ -3508,7 +3508,7 @@ thetanull(GEN tau, GEN flag, long prec)
   GEN T0ALL, R = NULL;
   long fl;
   fl = treatflag(flag);
-  if (fl == -1 || fl == 1) R = gmulsg(-fl, thetanull11(tau, prec));
+  if (fl == -1 || fl == 1) R = gmulsg(fl, thetanull11(tau, prec));
   else
   {
     T0ALL = thetanull_i(tau, prec);
