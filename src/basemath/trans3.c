@@ -3229,6 +3229,8 @@ cxEk(GEN tau, long k, long prec)
    all four [i,j] with 0 <= i,j <= 1. For instance
    vector(4,n,theta(z,tau,[(n-1)\2,(n-1)%2])) and theta(z,tau,0)
    should both be identical to riemann_theta([z]~,Mat(tau)) from Jean Kieffer.
+   The additional optional parameter der allows to compute all derivatives
+   in a naive manner.
 
    thetanull: theta Nullwerte, same flags, value at z=0 except for flag
    1 and [1,1], first derivative at z=0 of [1,1] since value identically zero.
@@ -3324,8 +3326,9 @@ clearimall(GEN z, GEN tau, GEN VS)
 
 /* Implementation of all 4 theta functions */
 
+/* If flz = 1 and z = 0 compute theta_{1,1}' instead of theta_{1,1} */
 static GEN
-thetaall_i(GEN z, GEN tau, long prec)
+thetaall_i(GEN z, GEN tau, long flz, long prec)
 {
   GEN zold1, tauold1, zold2, redt, redz, k, u, un, q, q2, qd, qn;
   GEN S, S00, S01, S10, S11, I = gen_I(), tmp, sumr, u2, ui2, uin;
@@ -3341,8 +3344,10 @@ thetaall_i(GEN z, GEN tau, long prec)
   zold2 = gel(redt, 1); tau = gel(redt, 2); S = gel(redt, 3);
   ct = itos(gel(redt, 4)); sumr = gel(redt, 5);
   /* I^ct for theta_{1,1}, exp(-I*Pi/4*sumr) for theta_{1,0} and theta_{1,1} */
-  redz = autojz(zold2, tau, prec);
-  z = gel(redz, 1); S = gmul(S, gel(redz, 2)); k = gel(redz, 3);
+  if (!flz)
+  { redz = autojz(zold2, tau, prec);
+    z = gel(redz, 1); S = gmul(S, gel(redz, 2)); k = gel(redz, 3); }
+  else k = 0;
   /* (-1)^k for theta_{0,1} and theta_{1,1} */
   S00 = S01 = gen_1; S10 = S11 = gen_0; eS = maxss(gexpo(S), 0);
   if (eS > 0)
@@ -3350,17 +3355,20 @@ thetaall_i(GEN z, GEN tau, long prec)
     prec = nbits2prec(eS + prec2nbits(prec));
     z = gprec_w(z, prec); tau = gprec_w(tau, prec);
   }
+  if (!gequal0(z) && ct) flz = 0;
   q = gexp(gmul(PiI2n(-2, prec), tau), prec);
   qn = gen_1; q2 = gsqr(q); qd = q;
-  u = gexp(gmul(PiI2n(0, prec), z), prec);
+  u = gequal0(z) ? gen_1 : gexp(gmul(PiI2n(0, prec), z), prec);
   u2 = gsqr(u); ui2 = ginv(u2);
   un = gen_1; uin = gen_1;
   for (n = 1;; n++)
   {
+    GEN uqcos;
     long e, eqn, prec2, B = prec2nbits(prec);
-    uin = gmul(uin, ui2); qn = gmul(qn, qd);
-    S10 = gadd(S10, gmul(gadd(un, uin), qn));
-    tmp = gmul(gsub(un, uin), qn); e = maxss(0, gexpo(un));
+    uin = gmul(uin, ui2); qn = gmul(qn, qd); uqcos = gmul(qn, gadd(un, uin));
+    S10 = gadd(S10, uqcos);
+    tmp = flz ? gmulsg(2*n-1, uqcos) : gmul(gsub(un, uin), qn);
+    e = maxss(0, gexpo(un));
     S11 = (n&1L) ? gsub(S11, tmp) : gadd(S11, tmp);
     un = gmul(un, u2); qd = gmul(qd, q2); qn = gmul(qn, qd);
     tmp = gmul(gadd(un, uin), qn); e = maxss(e, gexpo(un));
@@ -3378,13 +3386,15 @@ thetaall_i(GEN z, GEN tau, long prec)
     S00 = gprec_w(S00, prec); S01 = gprec_w(S01, prec);
     S10 = gprec_w(S10, prec); S11 = gprec_w(S11, prec);
   }
-  S10 = gmul(u, S10); S11 = gmul(gmul(gneg(I), u), S11);
-  if (ct&3L) S11 = gmul(gpowgs(I, ct), S11);
+  S10 = gmul(u, S10); S11 = gmul(u, S11);
+  S11 = flz ? gmul(mppi(prec), S11) : gmul(gneg(I), S11);
+  if (!flz && (ct&3L)) S11 = gmul(gpowgs(I, ct), S11);
   if (ct&1L) { tmp = S10; S10 = S01; S01 = tmp; }
   if (mpodd(sumr)) { tmp = S01; S01 = S00; S00 = tmp; }
   tmp = gexp(gmul(sumr, PiI2n(-2, prec)), prec);
   S10 = gmul(S10, tmp); S11 = gmul(S11, tmp);
-  if (mpodd(k)) { S01 = gneg(S01); S11 = gneg(S11); }
+  if (!flz && mpodd(k)) { S01 = gneg(S01); S11 = gneg(S11); }
+  if (flz) S11 = gmul(gsqr(S), S11);
   return clearimall(zold1, tauold1, gmul(S, mkvec4(S00, S01, S10, S11)));
 }
 
@@ -3395,8 +3405,8 @@ theta0(GEN z, GEN tau, GEN flag, long prec)
   GEN TALL, R = NULL;
   long fl;
   if (!flag)
-    return gerepileupto(ltop, gneg(gel(thetaall_i(gdiv(tau, mppi(prec)), gdiv(glog(z, prec), PiI2n(0,prec)), prec), 4)));
-  TALL = thetaall_i(z, tau, prec);
+    return gerepileupto(ltop, gneg(gel(thetaall_i(gdiv(tau, mppi(prec)), gdiv(glog(z, prec), PiI2n(0,prec)), 0, prec), 4)));
+  TALL = thetaall_i(z, tau, 0, prec);
   fl = treatflag(flag);
   switch (fl)
   {
@@ -3413,65 +3423,20 @@ theta0(GEN z, GEN tau, GEN flag, long prec)
 
 static GEN
 thetanull_i(GEN tau, long prec)
-{
-  GEN tauold1, redt, q, q2, qd, qn;
-  GEN S, S2, S00, S01, S10, S11, tmp, sumr;
-  long l, n, ct, eS, precold = prec;
+{ return thetaall_i(gen_0, tau, 1, prec); }
 
-  l = precision(tau); if (l) prec = l; tauold1 = gtofp(tau, prec);
-  if (gsigne(imag_i(tauold1)) <= 0)
-    pari_err_DOMAIN("theta", "imag(tau)", "<=", gen_0, tau);
-  redt = autojtau(gen_0, tauold1, prec);
-  tau = gel(redt, 2); S = gel(redt, 3);
-  ct = itos(gel(redt, 4)); sumr = gel(redt, 5);
-  /* exp(-I*Pi/4*sumr) for theta_{1,0} and theta_{1,1} */
-  S00 = S01 = ghalf; S10 = S11 = gen_0; eS = maxss(gexpo(S), 0);
-  if (eS > 0)
-  {
-    prec = nbits2prec(eS + prec2nbits(prec)); tau = gprec_w(tau, prec);
-  }
-  q = gexp(gmul(PiI2n(-2, prec), tau), prec);
-  qn = gen_1; q2 = gsqr(q); qd = q;
-  for (n = 1;; n++)
-  {
-    long eqn, prec2, B = prec2nbits(prec);
-    qn = gmul(qn, qd); S10 = gadd(S10, qn);
-    tmp = gmulsg(2*n-1, qn); S11 = (n&1L) ? gsub(S11, tmp) : gadd(S11, tmp);
-    qd = gmul(qd, q2); qn = gmul(qn, qd); S00 = gadd(S00, qn);
-    S01 = (n&1L) ? gsub(S01, qn) : gadd(S01, qn);
-    eqn = gexpo(qn); if (eqn < -B) break;
-    qd = gmul(qd, q2);
-    prec2 = minss(prec, nbits2prec(eqn + B + 64));
-    qn = gprec_w(qn, prec2); qd = gprec_w(qd, prec2);
-  }
-  if (precold < prec)
-  {
-    prec = precold;
-    S00 = gprec_w(S00, prec); S01 = gprec_w(S01, prec);
-    S10 = gprec_w(S10, prec); S11 = gprec_w(S11, prec);
-  }
-  if (ct&1L) { tmp = S10; S10 = S01; S01 = tmp; }
-  if (mpodd(sumr)) { tmp = S01; S01 = S00; S00 = tmp; }
-  tmp = gexp(gmul(sumr, PiI2n(-2, prec)), prec);
-  S10 = gmul(S10, tmp); S11 = gmul(S11, tmp);
-  S2 = gmul2n(S, 1);
-  S00 = gmul(S2, S00); S01 = gmul(S2, S01); S10 = gmul(S2, S10);
-  S11 = gmul(gmul(Pi2n(1, prec), gpowgs(S, 3)), S11);
-  return clearimall(gen_0, tauold1, mkvec4(S00, S01, S10, S11));
-}
-
-/* Same as 2*Pi*eta(tau,1)^3, but faster */
+/* Same as 2*Pi*eta(tau,1)^3, but faster (117ms instead of 147ms
+   at 20000D). Remove to simplify code if desired. */
 static GEN
 thetanull11(GEN tau, long prec)
 {
-  pari_sp ltop = avma;
   GEN tauold1, redt, q, q8, qd, qn;
   GEN S, S11, tmp, sumr;
   long l, n, eS, precold = prec;
 
   l = precision(tau); if (l) prec = l; tauold1 = gtofp(tau, prec);
   if (gsigne(imag_i(tauold1)) <= 0)
-    pari_err_DOMAIN("trueeta3", "imag(tau)", "<=", gen_0, tau);
+    pari_err_DOMAIN("thetanull11", "imag(tau)", "<=", gen_0, tau);
   redt = autojtau(gen_0, tauold1, prec);
   tau = gel(redt, 2); S = gel(redt, 3); sumr = gel(redt, 5);
   /* exp(-I*Pi/4*sumr) */
@@ -3498,7 +3463,7 @@ thetanull11(GEN tau, long prec)
   S11 = gmul(S11, gmul(q8, tmp));
   S11 = gmul(gmul(Pi2n(1, prec), gpowgs(S, 3)), S11);
   if (clearim_i(gen_0, tauold1, 1)) S11 = real_i(S11);
-  return gerepilecopy(ltop, S11);
+  return S11;
 }
 
 GEN
@@ -3549,7 +3514,7 @@ elljacobi(GEN z, GEN k, long prec)
   pari_sp ltop = avma;
   GEN K = ellK(k, prec), Kp = ellK(gsqrt(gsubsg(1, gsqr(k)), prec), prec);
   GEN zet = gdiv(gmul2n(z, -1), K), tau = gmul(gen_I(), gdiv(Kp, K));
-  GEN TALL = thetaall_i(zet, tau, prec), T0ALL = thetanull_i(tau, prec);
+  GEN TALL = thetaall_i(zet, tau, 0, prec), T0ALL = thetanull_i(tau, prec);
   GEN T1 = gneg(gel(TALL, 4)), T2 = gel(TALL, 3), T3 = gel(TALL, 1);
   GEN T4 = gel(TALL, 2), Z2 = gel(T0ALL, 3), Z3 = gel(T0ALL, 1);
   GEN Z4 = gel(T0ALL, 2), Z2T4 = gmul(Z2, T4), SN, CN, DN;
@@ -3600,7 +3565,7 @@ wsigma(GEN z, GEN tau, long prec)
 {
   GEN Pi = mppi(prec), E12 = gmul(gdivgs(gsqr(Pi), 6), mfE2eval(tau, prec));
   GEN E = gdiv(gexp(gmul(gsqr(z), E12), prec), gmul2n(Pi, 1));
-  return gdiv(gmul(E, gneg(gel(thetaall_i(z, tau, prec), 4))), gpowgs(trueeta(tau, prec), 3));
+  return gdiv(gmul(E, gneg(gel(thetaall_i(z, tau, 0, prec), 4))), gpowgs(trueeta(tau, prec), 3));
 }
 
 static GEN
@@ -3608,7 +3573,7 @@ wzeta(GEN z, GEN tau, long prec)
 {
   GEN TP = theta(z, tau, mkvec2(gen_1, gen_1), 1, prec);
   GEN E1 = gmul(gdivgs(gsqr(mppi(prec)), 3), mfE2eval(tau, prec));
-  return gadd(gmul(z, E1), gdiv(TP, gel(thetaall_i(z, tau, prec), 4)));
+  return gadd(gmul(z, E1), gdiv(TP, gel(thetaall_i(z, tau, 0, prec), 4)));
 }
 
 static GEN
@@ -3633,7 +3598,7 @@ ellweierstrass(GEN z, GEN tau, long prec)
 {
   pari_sp ltop = avma;
   GEN T0ALL = thetanull_i(tau, prec);
-  GEN TALL = thetaall_i(z, tau, prec);
+  GEN TALL = thetaall_i(z, tau, 0, prec);
   GEN R = mkvec4(mkvec2(gen_m1, tau), wg2g3(tau, T0ALL, prec), we1e2e3(tau, T0ALL, prec), weta1eta2(tau, prec));
   if (!gequal0(z))
   {

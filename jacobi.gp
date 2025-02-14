@@ -1,4 +1,3 @@
-install(thetaprime,GGLDGp);
 ellnome(k)=exp(-Pi*ellK(sqrt(1-k^2))/ellK(k));
 elltau(k)=(I/2)*ellK(sqrt(1-k^2))/ellK(k);
 ellnominv(q)=
@@ -6,7 +5,7 @@ ellnominv(q)=
   (T[3]/T[1])^2; }
 elleps_i(z,k,fl)=
 { my(tau=elltau(k),Z32=thetanull(tau,3)^2,ksi=z/Z32);
-  my(T4=theta(ksi,tau,4),T4D=thetaprime(ksi,tau,1,4));
+  my(T4=theta(ksi,tau,4),T4D=theta(ksi,tau,4,1));
   my(ZJ=T4D/(Z32*T4));if(!fl,return(ZJ));
   ZJ+z*ellE(k)/ellK(k); }
 elleps(z,k)=elleps_i(z,k,1);
