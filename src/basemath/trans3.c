@@ -3564,8 +3564,8 @@ static GEN
 wsigma(GEN z, GEN tau, long prec)
 {
   GEN Pi = mppi(prec), E12 = gmul(gdivgs(gsqr(Pi), 6), mfE2eval(tau, prec));
-  GEN E = gdiv(gexp(gmul(gsqr(z), E12), prec), gmul2n(Pi, 1));
-  return gdiv(gmul(E, gneg(gel(thetaall_i(z, tau, 0, prec), 4))), gpowgs(trueeta(tau, prec), 3));
+  GEN E = gexp(gmul(gsqr(z), E12), prec);
+  return gdiv(gmul(E, gneg(gel(thetaall_i(z, tau, 0, prec), 4))), thetanull11(tau, prec));
 }
 
 static GEN
