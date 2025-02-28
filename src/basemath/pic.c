@@ -1672,6 +1672,12 @@ If flag = 2, make sure +- above is +. */
   return gerepilecopy(av,W);
 }
 
+GEN
+gpPicTorsOrd_lpow(GEN J, GEN W, GEN l)
+{
+	return PicTorsOrd_lpow(J,W,l,2);
+}
+
 long
 PicTorsOrd_lpow_bound(GEN J, GEN W, GEN l, long vmax)
 { /* If W has order l^v for v<=vmax, returns v; else returns -1. */
@@ -1715,7 +1721,7 @@ PicTorsOrd(GEN J, GEN W, GEN N)
 	if(N==NULL)
 	{
 		Ni = PicCard(J);
-		Nfa = Z_factor(N); /* TODO: pseudoprimes */
+		Nfa = Z_factor(Ni); /* TODO: pseudoprimes */
 	}
 	else
 	{

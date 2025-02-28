@@ -6871,6 +6871,7 @@ int PicIsTors(GEN J, GEN W, GEN F);
 int PicEq(GEN J, GEN W1, GEN W2);
 GEN RRspaceEval(GEN L, GEN vars, GEN pts, GEN T, GEN pe, GEN p, long e);
 GEN PicTorsOrd_lpow(GEN J, GEN W, GEN l, long flag);
+GEN gpPicTorsOrd_lpow(GEN J, GEN W, GEN l);
 long PicTorsOrd_worker(GEN J, GEN W, GEN N, GEN l, long v);
 GEN PicTorsOrd(GEN J, GEN W, GEN N);
 GEN PicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, GEN AT, long e, GEN Lp);
