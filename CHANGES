@@ -1,11 +1,11 @@
 Bug numbers refer to the BTS at http://pari.math.u-bordeaux.fr/Bugs/
 
  [last column crossreferences current development release 2.18.1]
-Done for version 2.17.3 (released ??/??/2025):
+Done for version 2.17.3 (released ??/10/2025):
   Fixed
     1- sumnumrat & friends: use full precision estimates to avoid failing with
-        domain error when "close" to boundary, e.g., sumeulerrat(1/p, 1+1e-17)
-                                                                          [F17]
+        domain error when "close" to boundary                             [F17]
+    2- zeta([3,2,1]) -> oo-loop                                           [F18]
 
 Done for version 2.17.2 (released 01/03/2025):
   Fixed
