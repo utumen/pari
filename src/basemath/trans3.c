@@ -3405,7 +3405,14 @@ theta0(GEN z, GEN tau, GEN flag, long prec)
   GEN TALL, R = NULL;
   long fl;
   if (!flag)
+  {
+    long l = precision(tau), n = precision(z);
+    if (n && n < l) l = n;
+    if (l) prec = l;
+    z = gtofp(z, prec);
+    tau = check_unit_disc("theta", tau, prec);
     return gerepileupto(ltop, gneg(gel(thetaall_i(gdiv(tau, mppi(prec)), gdiv(glog(z, prec), PiI2n(0,prec)), 0, prec), 4)));
+  }
   TALL = thetaall_i(z, tau, 0, prec);
   fl = treatflag(flag);
   switch (fl)
