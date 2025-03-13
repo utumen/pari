@@ -6515,9 +6515,14 @@ returns their composed sum, see \kbd{Flx\_composedsum}.
 apply \kbd{Flx\_eval\_powers\_pre} to all elements of \kbd{x}.
 
 \fun{GEN}{FlxV_Flv_multieval}{GEN F, GEN v, ulong p} assuming $F$ is a
-vector of \kbd{Flx} with $m$ entries and $v$ is a \kbd{Flv} with $m$ entries,
-returns the $n$-components vector (\kbd{FlvV}) whose $j$-th entry is
+vector of \kbd{Flx} with $m$ entries and $v$ is a \kbd{Flv} with $n$ entries,
+returns the $m$-components vector (\kbd{FlvV}) whose $j$-th entry is
 $[F_j(v[1]),\ldots,F_j(v[n])]$, with $F_j = F[j]$.
+
+\fun{GEN}{FlxM_Flv_multieval}{GEN F, GEN v, ulong p} assuming $F$ is a
+\typ{MAT} of \kbd{Flx} and $v$ is a \kbd{Flv} with $n$ entries,
+returns a \typ{MAT} of the same dimension as $F$ whosee $i,j$ coefficient is
+$[F_{i,j}(v[1]),\ldots,F_{i,j}(v[n])]$, with $F_{i,j} = F[i,j]$.
 
 \fun{GEN}{FlxC_neg}{GEN x, ulong p}
 

@@ -468,6 +468,7 @@ GEN     FlxC_neg(GEN x, ulong p);
 GEN     FlxC_sub(GEN x, GEN y, ulong p);
 GEN     FlxC_to_ZXC(GEN x);
 GEN     FlxC_translate(GEN x, ulong c, ulong p);
+GEN     FlxM_Flv_multieval(GEN P, GEN v, ulong p);
 GEN     FlxM_Flx_add_shallow(GEN x, GEN y, ulong p);
 GEN     FlxM_eval_powers_pre(GEN z, GEN x, ulong p, ulong pi);
 GEN     FlxM_mul(GEN x, GEN y, ulong p);

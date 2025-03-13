@@ -2812,7 +2812,15 @@ Flx_Flv_multieval(GEN P, GEN xa, ulong p)
 
 static GEN
 FlxV_Flv_multieval_tree(GEN x, GEN xa, GEN T, ulong p, ulong pi)
-{ pari_APPLY_same(Flx_Flv_multieval_tree(gel(x,i), xa, T, p, pi)) }
+{ pari_APPLY_type(t_VEC, Flx_Flv_multieval_tree(gel(x,i), xa, T, p, pi)) }
+
+static GEN
+FlxC_Flv_multieval_tree(GEN x, GEN xa, GEN T, ulong p, ulong pi)
+{ pari_APPLY_type(t_COL, Flx_Flv_multieval_tree(gel(x,i), xa, T, p, pi)) }
+
+static GEN
+FlxM_Flv_multieval_tree(GEN x, GEN xa, GEN T, ulong p, ulong pi)
+{ pari_APPLY_same(FlxC_Flv_multieval_tree(gel(x,i), xa, T, p, pi)) }
 
 GEN
 FlxV_Flv_multieval(GEN P, GEN xa, ulong p)
@@ -2822,6 +2830,16 @@ FlxV_Flv_multieval(GEN P, GEN xa, ulong p)
   ulong pi = SMALL_ULONG(p)? 0: get_Fl_red(p);
   GEN T = Flv_producttree(xa, s, p, pi, P[1]);
   return gc_upto(av, FlxV_Flv_multieval_tree(P, xa, T, p, pi));
+}
+
+GEN
+FlxM_Flv_multieval(GEN P, GEN xa, ulong p)
+{
+  pari_sp av = avma;
+  GEN s = producttree_scheme(lg(xa)-1);
+  ulong pi = SMALL_ULONG(p)? 0: get_Fl_red(p);
+  GEN T = Flv_producttree(xa, s, p, pi, P[1]);
+  return gerepileupto(av, FlxM_Flv_multieval_tree(P, xa, T, p, pi));
 }
 
 GEN
