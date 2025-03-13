@@ -2843,6 +2843,30 @@ FlxM_Flv_multieval(GEN P, GEN xa, ulong p)
 }
 
 GEN
+FlvM_to_FlmV(GEN M, long n)
+{
+  long i, j, k, a, b = lg(M);
+  GEN V;
+  if (b==1) return gcopy(M);
+  a = lgcols(M);
+  V = cgetg(n+1, t_VEC);
+  for (i = 1; i <= n; i++)
+  {
+    GEN Mi = cgetg(b, t_MAT);
+    for (j = 1; j < b; j++)
+    {
+      GEN Mj = gel(M,j);
+      GEN Cij = cgetg(a, t_VECSMALL);
+      for (k = 1; k< a; k++)
+        uel(Cij, k) = umael(Mj,k,i);
+      gel(Mi, j) = Cij;
+    }
+    gel(V,i) = Mi;
+  }
+  return V;
+}
+
+GEN
 Flv_polint(GEN xa, GEN ya, ulong p, long vs)
 {
   pari_sp av = avma;
