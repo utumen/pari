@@ -2867,6 +2867,84 @@ FlvM_to_FlmV(GEN M, long n)
 }
 
 GEN
+FlxRec_mul(GEN a, GEN b, ulong p)
+{
+  ulong n = itou(gel(a,3)), m = itou(gel(b,3));
+  GEN A1 = FlxM_translate(gel(a,1), m%p, p), B1 = gel(b,1);
+  GEN A2 =  Flx_translate(gel(a,2), m%p, p), B2 = gel(b,2);
+  return mkvec3(FlxM_mul(A1, B1, p), Flx_mul(A2, B2, p), utoi(n+m));
+}
+
+GEN
+FlxRec_sqr(GEN a, ulong p)
+{
+  ulong n = itou(gel(a,3));
+  GEN B1 = gel(a,1), A1 = FlxM_translate(B1, n%p, p);
+  GEN B2 = gel(a,2), A2 = Flx_translate(B2, n%p, p);
+  return mkvec3(FlxM_mul(A1, B1, p), Flx_mul(A2, B2, p), utoi(2*n));
+}
+
+static GEN
+_FlxRec_mul(void *E, GEN a, GEN b)
+{ return FlxRec_mul(a,b,(ulong) E); }
+
+static GEN
+_FlxRec_sqr(void *E, GEN a)
+{ return FlxRec_sqr(a,(ulong) E); }
+
+GEN
+FlxRec_powu(GEN a, ulong n, ulong p)
+{
+  return gen_powu(a, n, (void*)p, _FlxRec_sqr, _FlxRec_mul);
+}
+
+GEN
+ZXRec_to_FlxRec(GEN A, ulong p)
+{
+  long sv = evalvarn(varn(gel(A,2)));
+  retmkvec3(ZXM_to_FlxM(gel(A,1), p, sv), ZX_to_Flx(gel(A,2), p), icopy(gel(A,3)));
+}
+
+GEN
+FlxRec_to_ZXRec(GEN A)
+{
+  retmkvec3(FlxM_to_ZXM(gel(A,1)), Flx_to_ZX(gel(A,2)), icopy(gel(A,3)));
+}
+
+GEN
+FlxRec_eval(GEN A, GEN V, long n, ulong p)
+{
+  pari_sp av = avma;
+  ulong d = 1, s;
+  long i, m = usqrt(n), r = n-m*m;
+  GEN Am = FlxRec_powu(A, m, p), M, D;
+  GEN v = cgetg(m+1, t_VECSMALL);
+  for (i = 1, s = 0; i <= m; i++, s+=m)
+    uel(v,i) = s;
+  M = FlvM_to_FlmV(FlxM_Flv_multieval(gel(Am,1), v, p), m);
+  D = Flx_Flv_multieval(gel(Am,2), v ,p);
+  for (i = 1; i <= m; i++)
+  {
+    V = Flm_Flc_mul(gel(M,i), V, p);
+    d = Fl_mul(uel(D,i), d, p);
+  }
+  if (r)
+  {
+    v = cgetg(r+1, t_VECSMALL);
+    for (i = 1; i <= r; i++)
+      uel(v,i) = m*m+i-1;
+    M = FlvM_to_FlmV(FlxM_Flv_multieval(gel(A,1), v, p), r);
+    D = Flx_Flv_multieval(gel(A,2),v,p);
+    for (i = 1; i <= r; i++)
+    {
+      V = Flm_Flc_mul(gel(M,i), V, p);
+      d = Fl_mul(uel(D,i), d, p);
+    }
+  }
+  return gerepileupto(av, Flv_Fl_div(V, d, p));
+}
+
+GEN
 Flv_polint(GEN xa, GEN ya, ulong p, long vs)
 {
   pari_sp av = avma;
