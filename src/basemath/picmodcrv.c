@@ -271,7 +271,6 @@ GammaHCusps(ulong N, GEN H)
      * Galois orbits
      * Vector of bits: whether such that there is M = [*,*;c,d] in SL(2,Z/NZ) such that f|M has rat coefs for all f def/Q
      * Vector of Flm [*,*;c,d] in SL(2,Z/NZ), satifying above condition whenever bit=1
-     * Galois orbits
      * Widths
      * Tags: (c',d') -> index of equivalent representative
   */
@@ -1627,7 +1626,7 @@ ModPicInit(ulong N, GEN H, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong nbE
   /* TODO sort cusps? */
   pari_sp av = avma, av1;
   long t;
-  GEN J,T,pe,H1;
+  GEN J,T,pe,H1,Jextra;
   GEN Cusps,CuspsGal,CuspsQexp,CuspsMats,CuspsWidths,CuspsTags,CuspsGalDegs,CuspsGalDiamp,CuspsGalDiampDegs;
   GEN Pts,PtsTags,MPts,PtsFrob,PtsDiamp,PtsDiamp0,PtsFrob0;
   GEN list_j,E,Ml1,zN,zNpows,TH,M2gens,geni,M2,B,M2qexps;
@@ -1638,7 +1637,9 @@ ModPicInit(ulong N, GEN H, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong nbE
   long pending,workid;
 
   up = itou(p);
-  J = cgetg(18,t_VEC);
+  //J = cgetg(18,t_VEC);
+  J = cgetg(20,t_VEC);
+	gel(J,18) = Jextra = cgetg(8,t_VEC); /* Extra data */
   gel(J,1) = gen_0; /* No plane equation for curve */
   gel(J,4) = gel(J,15) = cgetg(1,t_VEC); /* No formula for RR spaces */
   gel(J,6) = p;
@@ -1689,6 +1690,8 @@ ModPicInit(ulong N, GEN H, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong nbE
   else CuspsGalDiamp = CuspsGalDiampDegs = NULL;
   /* Get data about fibre */
   Pts = ZNZ2primH(N,H);
+	gel(Jextra,1) = Pts;
+	//pari_printf("\n[Pts,PtsTags] = %Ps\n\n",Pts);
   PtsTags = gel(Pts,2);
   Pts = gel(Pts,1);
   nPts = lg(Pts)-1;
@@ -1703,6 +1706,8 @@ ModPicInit(ulong N, GEN H, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong nbE
   MPts = cgetg(nPts+1,t_VEC); /* Matrices having these bottom rows */
   for(i=1;i<=nPts;i++) /* P_g = P_g' on X_H(N) <=> g,g' same bottom row mod H */
     gel(MPts,i) = Bot2SL2(gel(Pts,i),N);
+	gel(Jextra,2) = MPts;
+	//pari_printf("\nMPts = %Ps\n\n",MPts);
   /* Get first elliptic curve */
   if(DEBUGLEVEL) pari_printf("modpicinit: Looking for an elliptic curve whose %lu-torsion is defined over F_%Ps^%lu\n",N,p,a);
   list_j = cgetg(nbE+1,t_VEC);
@@ -1712,6 +1717,8 @@ ModPicInit(ulong N, GEN H, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong nbE
     return gc_NULL(av);
   if(DEBUGLEVEL) pari_printf("modpicinit: Working on y^2=x^3+%Psx+%Ps (j=%Ps)\n",gmael(E,1,1),gmael(E,1,2),gmael(E,1,3));
   Ml1 = gel(E,2);
+	// TODO dbg
+	gel(J,19) = Ml1;
   PtsFrob = gel(E,3);
   zN = gel(E,4);
   setlg(list_j,2);
@@ -1720,6 +1727,8 @@ ModPicInit(ulong N, GEN H, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong nbE
   gel(zNpows,1) = zN;
   for(i=1;i<N;i++)
     gel(zNpows,i+1) = Fq_mul(gel(zNpows,i),zN,T,pe);
+	gel(Jextra,3) = zNpows;
+	//pari_printf("\nzN_pows = %Ps\n\n",zNpows);
   /* Find basis for M2(GammaH(N)) */
   d = g+nCusps-1;
   if(DEBUGLEVEL) printf("modpicinit: M2(GammaH) (dim %lu)\n",d);
@@ -1728,7 +1737,9 @@ ModPicInit(ulong N, GEN H, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong nbE
     d1 = nPts;
   d1++;
   TH = GammaHmodN(N,H1); /* reps in SL2(Z) of GammaH mod N,-1 */
-  for(;;)
+  gel(Jextra,4) = TH;
+	//pari_printf("\nTH = %Ps\n\n",TH);
+	for(;;)
   {
     M2gens = cgetg(d1,t_VEC);
     for(i=1;i<d1;i++)
@@ -1745,7 +1756,10 @@ ModPicInit(ulong N, GEN H, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong nbE
     if(nB>d)
       pari_err(e_BUG,"Excessive dimension in M2(GammaH)");
     if(nB==d)
+		{
+			//pari_printf("\nvw = %Ps\n\n",extract0(M2gens,B,NULL));
       break;
+		}
     d1 += 2*(d-nB);
   }
   /* Extract basis */
@@ -1756,7 +1770,8 @@ ModPicInit(ulong N, GEN H, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong nbE
   }
   setlg(M2,d+1);
   setlg(M2gens,d+1);
-  /* Get extra ellitpic curves */
+	gel(Jextra,5) = M2gens;
+  /* Get extra elliptic curves */
   for(i=2;i<=nbE;i++)
   {
     if(DEBUGLEVEL) printf("modpicinit: Getting extra elliptic curve %lu/%lu\n",i,nbE);
@@ -1838,6 +1853,7 @@ ModPicInit(ulong N, GEN H, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong nbE
   if(DEBUGLEVEL) printf("\nmodpicinit: Pruning, dim %lu, eval on >= %lu pts (%lu safe)\n",d-zv_sum(C0),5*d0+1-g,5*d0+1);
   /* M2 -> S2(>=3cusps) = M2(-C0) */
   U0 = MRRsubspace(M2qexps,C0,NULL,T,pe,p,e);
+	gel(Jextra,6) = U0;
   M20 = FqM_mul(M2,U0,T,pe);
   d = d0+1-g;
   /* Reduce # pts at which we evaluate */
@@ -1861,7 +1877,9 @@ ModPicInit(ulong N, GEN H, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong nbE
       Pts = gel(Pts,1); /* Selected indices */
     }
     nPts = lg(Pts);
-    if(DEBUGLEVEL) printf("modpicinit: Wanted to reduce nZ to %lu, actually got %lu\n",nZ,nPts-1);
+		gmael(Jextra,1,1) = extract0(gmael(Jextra,1,1),Pts,NULL);
+		gel(Jextra,2) = extract0(gel(Jextra,2),Pts,NULL);
+		if(DEBUGLEVEL) printf("modpicinit: Wanted to reduce nZ to %lu, actually got %lu\n",nZ,nPts-1);
     V1 = cgetg(d+1,t_MAT);
     for(j=1;j<=d;j++)
     {
@@ -1891,6 +1909,7 @@ ModPicInit(ulong N, GEN H, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong nbE
     V2gens = gel(V2,2);
     V2 = gel(V2,1);
   }
+	gel(Jextra,7) = V2gens;
   gel(V,2) = V2;
   gel(V,5) = I = gel(FqM_indexrank(V2,T,p),1); /* Rows of V2 forming invertible block */
   M = cgetg(d+1,t_MAT);
