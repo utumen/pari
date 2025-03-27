@@ -1635,6 +1635,10 @@ If flag = 2, make sure +- above is +. */
 }
 
 GEN
+gpPicTorsOrd_lpow(GEN J, GEN W, GEN l)
+{ return PicTorsOrd_lpow(J,W,l,2); }
+
+GEN
 PicTorsOrd_worker(GEN J, GEN W, GEN N, GEN l, GEN v)
 {
 	pari_sp av = avma;
