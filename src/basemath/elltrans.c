@@ -2076,12 +2076,6 @@ thetaprec(GEN z, GEN tau, long prec)
 }
 
 static GEN
-redmodZ(GEN z)
-{
-  if (typ(z) != t_COMPLEX) return gfrac(z);
-  return mkcomplex(gfrac(gel(z,1)), gel(z,2));
-}
-static GEN
 redmod2Z(GEN z)
 {
   GEN k = ground(gmul2n(real_i(z), -1));
@@ -2392,7 +2386,7 @@ static GEN
 checkom(GEN z, GEN tau)
 {
   GEN om1, om2, y, tau0;
-  z = redmodZ(z);
+  z = redmod2Z(z);
   if (typ(tau) != t_VEC) return mkvec3(z, tau, gen_0);
   if (lg(tau) != 3) pari_err_TYPE("ellweierstrass", tau);
   om1 = gel(tau, 1); om2 = gel(tau, 2);
