@@ -6780,7 +6780,7 @@ GEN ProjGalRep(GEN R);
 GEN HyperGalRep(GEN f, GEN l, GEN p, ulong e, GEN P, GEN chi, long Weil, ulong force_a);
 GEN SuperGalRep(GEN f, ulong m ,GEN l, GEN p, ulong e, GEN P, GEN chi, long Weil, ulong force_a);
 GEN SmoothGalRep(GEN f, GEN l, GEN p, ulong e, GEN P, GEN chi, long Weil, ulong force_a);
-GEN LMod_worker(GEN p, GEN Gchi, GEN S, long t, GEN Z, GEN zo, GEN MZ);
+GEN LGammaH_worker(GEN p, GEN Gchi, GEN S, long t, GEN Z, GEN zo, GEN MZ);
 GEN Ell_FillTors_worker(GEN Axes, GEN a4, ulong y, GEN T, GEN pe, GEN p, long e);
 GEN Ell_l1_worker(GEN EN, GEN a4, ulong y, GEN T, GEN pe, GEN p, long e);
 GEN M2_worker(GEN vw, GEN Ml1, GEN TH, GEN Mpts, GEN T, GEN pe);

@@ -2,6 +2,9 @@
 #include "paripriv.h"
 
 #define DEBUGLEVEL DEBUGLEVEL_pic
+#define _NormNonSplit gen_m2
+#define _normnonsplit -2
+#define _gammah 1
 
 /* Modular curves */
 
@@ -164,6 +167,35 @@ znx_Hlist(GEN S, ulong N)
     H1[i] = H[i];
   setlg(H1,i);
   return gerepilecopy(av,mkvec2(H,H1));
+}
+
+GEN
+GammaH_convert_label(ulong N, GEN H)
+{
+	if(typ(H)==t_VEC)
+		H = ZV_to_zv(H);
+  return znx_Hlist(H,N);
+}
+
+GEN
+zeroFlM2()
+{
+	GEN M = cgetg(3,t_MAT);
+	gel(M,1) = cgetg(3,t_VECSMALL);
+	gel(M,2) = cgetg(3,t_VECSMALL);
+	gel(M,1)[1] = gel(M,1)[2] = gel(M,2)[1] = gel(M,2)[2] = 0;
+	return M;
+}
+
+GEN
+mkFlm2(GEN A) /* DEBUG */
+{
+	GEN a = zeroFlM2();
+	gel(a,1)[1] = itou(gmael(A,1,1));
+	gel(a,1)[2] = itou(gmael(A,1,2));
+	gel(a,2)[1] = itou(gmael(A,2,1));
+	gel(a,2)[2] = itou(gmael(A,2,2));
+	return a;
 }
 
 /* GammaH(N) */
@@ -507,10 +539,8 @@ XH_decomp(ulong N, GEN H)
   return gerepilecopy(av,res);
 }
 
-/* LMod */
-
 GEN
-LMod_worker(GEN p, GEN Gchi, GEN S, long t, GEN Z, GEN zo, GEN MZ)
+LGammaH_worker(GEN p, GEN Gchi, GEN S, long t, GEN Z, GEN zo, GEN MZ)
 {
   pari_sp av = avma;
   GEN epsp,L1,Tp,Xp,res;
@@ -528,7 +558,7 @@ LMod_worker(GEN p, GEN Gchi, GEN S, long t, GEN Z, GEN zo, GEN MZ)
 }
 
 GEN
-ModCrv_charpoly_multi(ulong N, GEN H, GEN Vecp)
+GammaH_charpoly_multi(ulong N, GEN H, GEN Vecp)
 {
   pari_sp av = avma;
   GEN L,XH,VecChi,VecS,chi,S,o,Z,z,worker,Params,done,Psort;
@@ -557,7 +587,7 @@ ModCrv_charpoly_multi(ulong N, GEN H, GEN Vecp)
     z = pol_x(t);
     gel(Params,6) = mkvec2(gmodulo(z,Z),o);
     gel(Params,7) = matcompanion(Z);
-    worker = strtofunction("_LMod_worker");
+    worker = strtofunction("_LGammaH_worker");
     mt_queue_start_lim(&pt,worker,np-1);
     for(j=np-1;j>0||pending;j--)
     {
@@ -578,6 +608,314 @@ ModCrv_charpoly_multi(ulong N, GEN H, GEN Vecp)
     mt_queue_end(&pt);
   }
   return gerepilecopy(av,L);
+}
+
+GEN
+GammaH_charpoly(ulong N, GEN H, GEN p)
+{
+	pari_sp av = avma;
+  GEN L,Li,XH,VecChi,VecS,chi,S,o,Z,z;
+  ulong nChi,i;
+  long t;
+  XH = XH_decomp(N,H);
+  VecChi = gel(XH,1);
+  VecS = gel(XH,2);
+  nChi = lg(VecChi);
+  L = pol_1(0);
+  for(i=1;i<nChi;i++)
+  {
+    chi = gel(VecChi,i);
+    S = gel(VecS,i);
+    t = variables_vecsmall(S)[2];
+    o = charorder0(gel(chi,1),gel(chi,2));
+    Z = polcyclo(itou(o),t);
+    z = pol_x(t);
+		Li = LGammaH_worker(p,chi,S,t,Z,mkvec2(gmodulo(z,Z),o),matcompanion(Z));
+    L = ZX_mul(L,gel(Li,1));
+  }
+  return gerepileupto(av,L);
+}
+
+
+GEN
+GammaH_Coset_Data(ulong N, GEN HH1)
+{ /* HH1 = [H,H/+-] */
+	ulong m,i;
+	GEN res,reps,Pts;
+	res = cgetg(4,t_VEC);
+	gel(res,1) = GammaHmodN(N,gel(HH1,2));
+	Pts = ZNZ2primH(N,gel(HH1,1)); /* Gamma mod Gamma(N),+-1 */
+	gel(res,3) = gel(Pts,2); /* data to find coset */
+	Pts = gel(Pts,1);
+	m = lg(Pts);
+	gel(res,2) = reps = cgetg(m,t_VEC); /* Right coset reps in SL2(Z) */
+	for(i=1;i<m;i++)
+		gel(reps,i) = Bot2SL2(gel(Pts,i),N);
+	return res;
+}
+
+GEN
+GammaH_fixdet(ulong N, ulong det)
+{
+	GEN M = zeroFlM2();
+	gel(M,1)[1] = Fl_inv(det,N);
+	gel(M,2)[2] = 1;
+	return M;
+}
+
+long
+GammaH_find_coset(GEN M, ulong N, GEN PtsTags)
+{
+	ulong i,j;
+	i = umodsu(gel(M,1)[2],N);
+  j = umodsu(gel(M,2)[2],N);
+  return gel(PtsTags,j?j:N)[i?i:N];
+}
+
+/* Normaliser of non-split Cartan */
+
+ulong
+Smallest_quad_nonres(ulong N)
+{
+	ulong i;
+	for(i=1;;i++)
+	{
+		if(krouu(i,N)==-1)
+			return i;
+	}
+	return 0;
+}
+
+static GEN
+Flm_rconj(GEN A, GEN B, ulong N) /* B^-1 * A * B */
+{
+  GEN C = Flm_mul(A,B,N);
+  B = Flm_inv(B,N);
+  return Flm_mul(B,C,N);
+}
+
+INLINE int
+Fl_eq(ulong a, ulong b, ulong N)
+{
+	return a>b ? (a-b)%N==0 : (b-a)%N==0;
+}
+
+int
+FlM2_eq(GEN A, GEN B, ulong N)
+{
+	GEN a,b;
+	a = gel(A,1); b = gel(B,1);
+	if(!Fl_eq(a[1],b[1],N))
+		return 0;
+	if(!Fl_eq(a[2],b[2],N))
+		return 0;
+	a = gel(A,2); b = gel(B,2);
+  if(!Fl_eq(a[1],b[1],N))
+    return 0;
+  if(!Fl_eq(a[2],b[2],N))
+    return 0;
+	return 1;
+}
+
+int
+FlM2_pmeq(GEN A, GEN B, ulong N)
+{
+	pari_sp av;
+	if(FlM2_eq(A,B,N))
+		return 1;
+	av = avma;
+	B = Flm_neg(B,N);
+	return gc_int(av,FlM2_eq(A,B,N));
+}
+
+long
+FindFlM2V_pm(GEN V, long n, GEN M, ulong N)
+{
+	long i;
+	for(i=1;i<n;i++)
+	{
+		if(FlM2_pmeq(gel(V,i),M,N))
+			return i;
+	}
+	return 0;
+}
+
+GEN
+NormNonSplit_Coset_Data(ulong N)
+{
+	pari_sp av = avma, avG;
+	ulong N1,eps,i,nT,x,y,m,a,b;
+	GEN res,G,T,CC,g,gi,mg,t,st;
+	if(N==2 || !uisprime(N))
+		pari_err(e_MISC,"The level must be an odd prime");
+	N1 = (N-1)>>1;
+	eps = Smallest_quad_nonres(N);
+	T = polxn_Flx(2,0);
+	T[2] = N-eps; /* x^2-eps */
+	g = gener_Flxq(T,N,NULL); /* prim root in FN[sqrt eps] */
+	g = Flxq_powu(g,(N-1)>>1,T,N);
+	mg = zeroFlM2();
+  gel(mg,1)[1] = 1;
+  gel(mg,2)[2] = 1;
+	t = zeroFlM2();
+	gel(t,2)[2] = 1;
+  st = zeroFlM2();
+	nT = N*N1;
+	res = cgetg(4,t_VEC);
+	avG = avma;
+	G = cgetg(N+2,t_VEC);
+	gel(G,1) = gcopy(mg);
+	for(gi=g,i=1;i<=N;i++)
+	{
+		gel(mg,1)[1] = a = gi[2];
+		gel(mg,1)[2] = b = lg(gi)==3 ? 0 : gi[3];
+		gel(mg,2)[1] = Fl_mul(eps,b,N);
+		gel(mg,2)[2] = a;
+		gel(G,i+1) = gcopy(mg);
+		gi = Flxq_mul(gi,g,T,N);
+	}
+	gel(res,1) = gerepilecopy(avG,G);
+	gel(res,2) = T = cgetg(nT+1,t_VEC);
+	gel(res,3) = CC = cgetg(nT+1,t_VEC);
+	for(m=1,x=1;x<N;x++)
+	{
+		for(y=0;y<N;y++)
+		{
+			setlg(CC,m);
+			gel(st,1)[1] = y? N-y : 0;
+			gel(st,1)[2] = x;
+			gel(st,2)[1] = Fl_div(eps+(N*N-y*y),x,N);
+			gel(st,2)[2] = y;
+			if(FindFlM2V_pm(CC,m,st,N)==0)
+			{
+				gel(CC,m) = gcopy(st);
+				gel(t,1)[1] = x;
+				gel(t,2)[1] = y;
+				gel(T,m) = gcopy(t);
+				m++;
+			}
+		}
+	}
+	return gerepileupto(av,res);
+}
+
+GEN
+NormNonSplit_fixdet(ulong N, ulong det)
+{
+	GEN g;
+	ulong eps,a,b;
+	eps = Smallest_quad_nonres(N);
+	g = zeroFlM2();
+	for(;;)
+	{
+		a = random_Fl(N);
+		b = random_Fl(N);
+		if(Fl_mul(a*a+(N-eps)*b*b,det,N)==1)
+			break;
+	}
+	gel(g,1)[1] = a;
+  gel(g,1)[2] = b;
+  gel(g,2)[1] = Fl_mul(eps,b,N);
+  gel(g,2)[2] = a;
+	return g;
+}
+
+GEN
+NormNonSplit_charpoly(ulong N, GEN p)
+{
+	pari_sp av = avma;
+	GEN Nk,mf,AL,Lp,f,a,Li;
+	ulong n,i;
+	long sp;
+	sp = itos(p);
+	Nk = cgetg(3,t_VEC);
+	gel(Nk,1) = sqru(N); gel(Nk,2) = gen_2;
+	mf = mfinit(Nk,0);
+	AL = mfatkineigenvalues(mf,N*N,DEFAULTPREC);
+	mf = mfeigenbasis(mf);
+	Lp = pol_1(0);
+	n = lg(AL);
+	for(i=1;i<n;i++)
+	{
+		if(!gequal1(gmael(AL,i,1)))
+			continue;
+		f = gel(mf,i);
+		a = gneg(mfcoef(f,sp));
+		if(typ(a)==t_INT)
+			Li = mkpoln(3,gen_1,a,p);
+		else
+		{
+			Li = mkpoln(3,gen_1,gel(a,2),p);
+			Li = polresultant0(gel(a,1),Li,gvar(gel(a,1)),0);
+		}
+		Lp = ZX_mul(Lp,Li);
+	}
+	return gerepileupto(av,Lp);
+}
+
+long
+NormNonSplit_find_coset(GEN M, ulong N, GEN CCs)
+{
+	long n;
+	GEN s,MsM;
+	s = zeroFlM2();
+	gel(s,1)[2] = 1;
+	gel(s,2)[1] = Smallest_quad_nonres(N); // TODO recover as CCs[1]^2 ?
+	MsM = Flm_rconj(s,M,N);
+	n = lg(CCs);
+	return FindFlM2V_pm(CCs,n,MsM,N);
+}
+
+/* General congruence subgroup */
+
+int
+CongGp_type(GEN label)
+{
+	if(typ(label)==t_VEC)
+		return _gammah;
+	if(gequal(label,_NormNonSplit))
+		return _normnonsplit;
+	pari_err(e_MISC,"Unknown congruence group");
+	return 0;
+}
+
+GEN
+CongGp_Coset_Data(ulong N, GEN label)
+{
+	switch(CongGp_type(label))
+	{
+	case _gammah:
+		return GammaH_Coset_Data(N,label);
+	case _normnonsplit:
+		return NormNonSplit_Coset_Data(N);
+	};
+	return NULL;
+}
+
+GEN
+CongGp_fixdet(ulong N, GEN label, ulong det)
+{
+	switch(CongGp_type(label))
+  {
+  case _gammah:
+    return GammaH_fixdet(N,det);
+  case _normnonsplit:
+    return NormNonSplit_fixdet(N,det);
+  };
+  return NULL;
+}
+
+GEN
+CongGp_charpoly(ulong N, GEN label, GEN p)
+{
+	switch(CongGp_type(label))
+  {
+  case _gammah:
+    return GammaH_charpoly(N,gel(label,1),p);
+  case _normnonsplit:
+    return NormNonSplit_charpoly(N,p);
+  };
+  return NULL;
 }
 
 /* Etors */
@@ -1651,14 +1989,13 @@ ModPicInit(ulong N, GEN H, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong nbE
   gel(J,9) = ZpXQ_FrobMat(T,p,e,pe);
   gel(J,11) = V = cgetg(6,t_VEC);
   /* Get <H> */
-  if(typ(H)==t_VEC) H = ZV_to_zv(H);
-  H = znx_Hlist(H,N);
+	H = GammaH_convert_label(N,H);
   H1 = gel(H,2); /* <H,-1>/-1 */
   H = gel(H,1); /* <H,-1> */
   if(dvdui(6*N*(lg(H1)-1),p))
     pari_err(e_MISC,"Use a prime p that does not divide 6*N*<H>");
   if(Lp==NULL || gequal0(Lp))
-    Lp = gmael(ModCrv_charpoly_multi(N,H,mkvec(p)),1,1);
+    Lp = GammaH_charpoly(N,H,p);
   gel(J,10) = Lp;
   g = degpol(Lp)/2;
   if(DEBUGLEVEL) printf("modpicinit: genus %lu\n",g);
@@ -2181,7 +2518,7 @@ mfgalrep_bestp(GEN f, GEN l, GEN coefs, GEN prange, long UseTp)
     gel(listp,np++) = gcopy(p);
   }
   setlg(listp,np); /* List of candidate p */
-  Lp = ModCrv_charpoly_multi(lN,H,listp);
+  Lp = GammaH_charpoly_multi(lN,H,listp);
   if(degpol(gmael(Lp,1,1))==0)
     pari_err(e_MISC,"This Galois representation is a power of the cyclotomic character");
   for(i=i1=1;i<np;i++)
