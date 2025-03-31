@@ -2331,7 +2331,7 @@ wg2g3(GEN T0, GEN a, GEN *pe)
   z2 = gmul(a, gpowgs(z2, 4));
   z3 = gmul(a, gpowgs(z3, 4));
   z4 = gmul(a, gpowgs(z4, 4));
-  e1 = gadd(z3, z4); e2 = gsub(z2, z4); e3 = gneg(gadd(z2, z3));
+  e1 = gadd(z3, z4); e2 = gneg(gadd(z2, z3)); e3 = gsub(z2, z4);
   g2 = gmulgs(gadd3(gsqr(z2), gsqr(z3), gsqr(z4)), 6);
   g3 = gmul2n(gmul3(e1, e2, e3), 2);
   *pe = mkvec3(e1, e2, e3); return mkvec2(g2, g3);
@@ -2371,17 +2371,6 @@ wpprime(GEN T, GEN T0, long prec)
 }
 
 static GEN
-rootorder(GEN e1e2e3)
-{
-  GEN e1 = gel(e1e2e3, 1), e2 = gel(e1e2e3, 2), e3 = gel(e1e2e3, 3), tmp, re3;
-  if (gcmp(real_i(e1), real_i(e2)) > 0) { tmp = e1; e1 = e2; e2 = tmp; }
-  re3 = real_i(e3);
-  if (gcmp(re3, real_i(e1)) < 0) return mkvec3(e3, e1, e2);
-  if (gcmp(re3, real_i(e2)) < 0) return mkvec3(e1, e3, e2);
-  return mkvec3(e1, e2, e3);
-}
-
-static GEN
 ellweierstrass_i(GEN z, GEN tau, long prec)
 {
   long prec2 = prec + EXTRAPREC64;
@@ -2402,14 +2391,15 @@ ellweierstrass_i(GEN z, GEN tau, long prec)
 static GEN
 checkom(GEN z, GEN tau)
 {
-  GEN om1, om2, y;
+  GEN om1, om2, y, tau0;
+  z = redmodZ(z);
   if (typ(tau) != t_VEC) return mkvec3(z, tau, gen_0);
   if (lg(tau) != 3) pari_err_TYPE("ellweierstrass", tau);
   om1 = gel(tau, 1); om2 = gel(tau, 2);
   if (gequal0(om1) || gequal0(om2)) pari_err_DOMAIN("ellweierstrass","tau[i]","=",gen_0,tau);
-  tau = gdiv(om1, om2); y = imag_i(tau);
+  tau0 = gneg(gdiv(om2, om1)); y = imag_i(tau0);
   if(gequal0(y)) pari_err_DOMAIN("ellweierstrass","imag(tau)","=",gen_0,tau);
-  return gsigne(y) > 0 ? mkvec3(gdiv(z, om2), tau, gen_0) : mkvec3(gdiv(z, om1), ginv(tau), gen_1);
+  return gsigne(y) > 0 ? mkvec3(gdiv(z, om1), tau0, gen_1) : mkvec3(gdiv(z, om2), ginv(tau0), gen_0);
 }
 
 GEN
@@ -2418,20 +2408,18 @@ ellweierstrass(GEN z, GEN tau, long prec)
   pari_sp av = avma;
   GEN ZT = checkom(z, tau);
   GEN R1 = ellweierstrass_i(gel(ZT, 1), gel(ZT, 2), prec);
-  GEN omi, et1, et2, tmp;
+  GEN omi, et1, et2, tmp, R13;
   long fl = itos(gel(ZT, 3)), j;
-  if (typ(tau) != t_VEC)
-  {
-    gel(R1, 3) = rootorder(gel(R1, 3));
-    return gc_GEN(av, R1);
-  }
+  if (typ(tau) != t_VEC) return gc_GEN(av, R1);
   omi = ginv(fl ? gel(tau, 1) : gel(tau, 2));
   gel(R1, 1) = tau; tmp = gel(R1, 2);
   gel(R1, 2) = mkvec2(gmul(gel(tmp, 1), gpowgs(omi, 4)), gmul(gel(tmp, 2), gpowgs(omi, 6)));
-  gel(R1, 3) = rootorder(gmul(gel(R1, 3), gsqr(omi)));
+  R13 = gmul(gel(R1, 3), gsqr(omi));
+  if (!fl) { tmp = gel(R13, 1); gel(R13, 1) = gel(R13, 2); gel(R13, 2) = tmp; }
+  gel(R1, 3) = R13;
   tmp = gmul(gel(R1, 4), omi); et1 = gel(tmp, 1); et2 = gel(tmp, 2);
-  gel(R1, 4) = fl ? mkvec2(et1, gneg(et2)) : mkvec2(et2, gneg(et1));
-  if (gequal0(z)) return gc_GEN(av, R1);
+  gel(R1, 4) = fl ? mkvec2(gneg(et1), gneg(et2)) : mkvec2(et2, et1);
+  if (gequal0(gel(ZT, 1))) return gc_GEN(av, R1);
   gel(R1, 5) = gdiv(gel(R1, 5), omi);
   for (j = 1; j <= 3; j++) gel(R1, 5+j) = gmul(gel(R1, 5+j), gpowgs(omi, j));
   return gc_GEN(av, R1);
