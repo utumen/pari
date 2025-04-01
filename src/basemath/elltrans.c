@@ -2076,6 +2076,12 @@ thetaprec(GEN z, GEN tau, long prec)
 }
 
 static GEN
+redmodZ(GEN z)
+{
+  if (typ(z) != t_COMPLEX) return gfrac(z);
+  return mkcomplex(gfrac(gel(z,1)), gel(z,2));
+}
+static GEN
 redmod2Z(GEN z)
 {
   GEN k = ground(gmul2n(real_i(z), -1));
