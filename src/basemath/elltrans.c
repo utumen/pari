@@ -2392,7 +2392,6 @@ static GEN
 checkom(GEN z, GEN tau)
 {
   GEN om1, om2, y, tau0;
-  z = redmod2Z(z);
   if (typ(tau) != t_VEC) return mkvec3(z, tau, gen_0);
   if (lg(tau) != 3) pari_err_TYPE("ellweierstrass", tau);
   om1 = gel(tau, 1); om2 = gel(tau, 2);

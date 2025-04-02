@@ -26,9 +26,30 @@ exponent(U[3]^2*T[2]^2-(U[2]^2*T[3]^2-U[4]^2*T[1]^2))
 exponent(U[1]*U[2]*U[3]*U[4]-e^3*theta(2*z1,tau1,[1,1]))
 exponent(U[1]^4+U[4]^4-U[2]^4-U[3]^4)
 
-ellweierstrass(1,I/2)
-ellweierstrass(0,I/3+1)
-exponent((ellweierstrass(1/2+1,I/3)-ellweierstrass(1/2,I/3))[6]+ellweierstrass(0,I/3)[4][1])
+ew(z,t)=ellweierstrass(z,t);
+
+ew(1,I/2)
+ew(0,I/3+1)
+exponent((ew(1/2+1,I/3)-ew(1/2,I/3))[6]+ew(0,I/3)[4][1])
+
+test(om1,om2)=
+{ my([om12,g2g3,e1e2e3,et1et2]=ew(0,[om1,om2]));
+  my(ex1=exponent(ew(om1/2,[om1,om2])[7]-e1e2e3[1]));
+  my(ex2=exponent(ew(om2/2,[om1,om2])[7]-e1e2e3[2]));
+  my(ex3=exponent(ew((om1+om2)/2,[om1,om2])[7]-e1e2e3[3]));
+  my(s=sign(imag(om1/om2)));
+  my(exet1=exponent(2*ew(om1/2,[om1,om2])[6]-s*et1et2[1]));
+  my(exet2=exponent(2*ew(om2/2,[om1,om2])[6]-s*et1et2[2]));    
+  my(exet3=exponent((ew(1/5+om1,[om1,om2])-ew(1/5,[om1,om2]))[6]-s*et1et2[1]));
+  my(exet4=exponent((ew(1/5+om2,[om1,om2])-ew(1/5,[om1,om2]))[6]-s*et1et2[2]));
+  [ex1,ex2,ex3,exet1,exet2,exet3,exet4]; }
+
+w1=-1/2+3*I;w2=1/5+I/7;
+test(w1,w2)
+test(w2,w1)
+test(-w1,w2)
+test(w2,-w1)
+
 theta(10^30,I,0)
 \\ ERRORS, keep at end of file
 \\ #2616
