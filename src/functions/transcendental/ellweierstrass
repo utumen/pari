@@ -10,7 +10,7 @@ Help: ellweierstrass(z,tau): returns a vector of Weierstrass elliptic functions
  the previous concatenated with [sigma(z,tau),zeta(z,tau),wp(z,tau),wp'(z,tau)].
 Doc: returns a vector of Weierstrass elliptic functions
  corresponding to $(z,\tau)$, where $\tau$ is either in the upper half-plane
- $H$ or a basis $[\omega_1,\omega_2$ of a complex lattice. If $z=0$, returns a
+ $H$ or a basis $[\omega_1,\omega_2]$ of a complex lattice. If $z=0$, returns a
  4-component vector
  $$[[\omega_1,\omega_2], [g_2,g_3], [e_1,e_2,e_3], [\eta_1,\eta_2]]$$ with
  $[\omega_1,\omega_2] = [-1,\tau]$ if $\tau\in H$ and standard elliptic
@@ -18,3 +18,9 @@ Doc: returns a vector of Weierstrass elliptic functions
 
  If $z\ne0$, returns an 8-component vector, the previous concatenated with
  $$[\sigma(z,\tau), \zeta(z,\tau), \wp(z,\tau), \wp'(z,\tau)]$$
+
+ Note that the roots $e_i$ are ordered so that $e_i=\wp(\omega_i/2,\tau)$
+ with $\omega_3=\omega_1+\omega_2$, and the $\eta_i$ are such that
+ $\zeta(z+\omega_i,\tau)-\zeta(z,\tau)=s\eta_i$, hence
+ $\zeta(\omega_i/2,\tau)=s\eta_i/2$, with $s=sign(\Im(\omega_1/\omega_2))$,
+ so that the Legendre relation is always $\omega_1\eta_2-\omega_2\eta_1=2i\pi$.
