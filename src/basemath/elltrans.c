@@ -2414,10 +2414,10 @@ ellweierstrass(GEN z, GEN tau, long prec)
   gel(R1, 1) = tau; tmp = gel(R1, 2);
   gel(R1, 2) = mkvec2(gmul(gel(tmp, 1), gpowgs(omi, 4)), gmul(gel(tmp, 2), gpowgs(omi, 6)));
   R13 = gmul(gel(R1, 3), gsqr(omi));
-  if (fl) { tmp = gel(R13, 1); gel(R13, 1) = gel(R13, 2); gel(R13, 2) = tmp; }
+  if (fl) swap(gel(R13, 1), gel(R13, 2));
   gel(R1, 3) = R13;
   R14 = gmul(gel(R1, 4), omi);
-  if (fl) { tmp = gel(R14, 1); gel(R14, 1) = gel(R14, 2); gel(R14, 2) = tmp; }
+  if (fl) swap(gel(R14, 1), gel(R14, 2));
   gel(R1, 4) = R14;
   if (gequal0(gel(ZT, 1))) return gc_GEN(av, R1);
   gel(R1, 5) = gdiv(gel(R1, 5), omi);
