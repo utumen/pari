@@ -2389,29 +2389,27 @@ ellweierstrass_i(GEN z, GEN tau, long prec)
 }
 
 static GEN
-checkom(GEN z, GEN tau)
+checkom(GEN w, GEN z)
 {
   GEN om1, om2, y, tau0;
-  if (typ(tau) != t_VEC) return mkvec3(z, tau, gen_0);
-  if (lg(tau) != 3) pari_err_TYPE("ellweierstrass", tau);
-  om1 = gel(tau, 1); om2 = gel(tau, 2);
-  if (gequal0(om1) || gequal0(om2)) pari_err_DOMAIN("ellweierstrass","tau[i]","=",gen_0,tau);
+  if (typ(w) != t_VEC || lg(w) != 3) pari_err_TYPE("ellweierstrass", w);
+  om1 = gel(w, 1); om2 = gel(w, 2);
+  if (gequal0(om1) || gequal0(om2)) pari_err_DOMAIN("ellweierstrass","w[i]","=",gen_0,w);
   tau0 = gdiv(om1, om2); y = imag_i(tau0);
-  if(gequal0(y)) pari_err_DOMAIN("ellweierstrass","imag(tau)","=",gen_0,tau);
+  if(gequal0(y)) pari_err_DOMAIN("ellweierstrass","imag(tau)","=",gen_0,w);
   return gsigne(y) > 0 ? mkvec3(gdiv(z, om2), tau0, gen_0) : mkvec3(gdiv(z, om1), ginv(tau0), gen_1);
 }
 
 GEN
-ellweierstrass(GEN z, GEN tau, long prec)
+ellweierstrass(GEN w, GEN z, long prec)
 {
   pari_sp av = avma;
-  GEN ZT = checkom(z, tau);
+  GEN ZT = checkom(w, z);
   GEN R1 = ellweierstrass_i(gel(ZT, 1), gel(ZT, 2), prec);
   GEN omi, tmp, R13, R14;
   long fl = itos(gel(ZT, 3)), j;
-  if (typ(tau) != t_VEC) return gc_GEN(av, R1);
-  omi = ginv(fl ? gel(tau, 1) : gel(tau, 2));
-  gel(R1, 1) = tau; tmp = gel(R1, 2);
+  omi = ginv(fl ? gel(w, 1) : gel(w, 2));
+  gel(R1, 1) = w; tmp = gel(R1, 2);
   gel(R1, 2) = mkvec2(gmul(gel(tmp, 1), gpowgs(omi, 4)), gmul(gel(tmp, 2), gpowgs(omi, 6)));
   R13 = gmul(gel(R1, 3), gsqr(omi));
   if (fl) swap(gel(R13, 1), gel(R13, 2));
