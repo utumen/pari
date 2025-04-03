@@ -2322,7 +2322,7 @@ mfE2eval(GEN tau, long prec)
 
 static GEN
 weta1eta2(GEN tau, GEN e, long prec)
-{ return mkvec2(gneg(e), gsub(gmul(tau, e), PiI2n(1, prec))); }
+{ return mkvec2(gsub(gmul(tau, e), PiI2n(1, prec)), e); }
 
 static GEN
 wg2g3(GEN T0, GEN a, GEN *pe)
@@ -2331,7 +2331,7 @@ wg2g3(GEN T0, GEN a, GEN *pe)
   z2 = gmul(a, gpowgs(z2, 4));
   z3 = gmul(a, gpowgs(z3, 4));
   z4 = gmul(a, gpowgs(z4, 4));
-  e1 = gadd(z3, z4); e2 = gneg(gadd(z2, z3)); e3 = gsub(z2, z4);
+  e1 = gneg(gadd(z2, z3)); e2 = gadd(z3, z4); e3 = gsub(z2, z4);
   g2 = gmulgs(gadd3(gsqr(z2), gsqr(z3), gsqr(z4)), 6);
   g3 = gmul2n(gmul3(e1, e2, e3), 2);
   *pe = mkvec3(e1, e2, e3); return mkvec2(g2, g3);
@@ -2377,7 +2377,7 @@ ellweierstrass_i(GEN z, GEN tau, long prec)
   GEN T0 = thetanull_i(tau, prec), a = divru(sqrr(mppi(prec2)), 3);
   GEN e = gmul(a, mfE2eval(tau, prec2));
   GEN e1e2e3, g2g3 = wg2g3(T0, a, &e1e2e3);
-  GEN R = mkvec4(mkvec2(gen_m1, tau), g2g3, e1e2e3, weta1eta2(tau, e, prec));
+  GEN R = mkvec4(mkvec2(tau, gen_1), g2g3, e1e2e3, weta1eta2(tau, e, prec));
   if (!gequal0(redmodZ(z)))
   {
     GEN T = thetaall_i(z, tau, prec);
@@ -2396,9 +2396,9 @@ checkom(GEN z, GEN tau)
   if (lg(tau) != 3) pari_err_TYPE("ellweierstrass", tau);
   om1 = gel(tau, 1); om2 = gel(tau, 2);
   if (gequal0(om1) || gequal0(om2)) pari_err_DOMAIN("ellweierstrass","tau[i]","=",gen_0,tau);
-  tau0 = gneg(gdiv(om2, om1)); y = imag_i(tau0);
+  tau0 = gdiv(om1, om2); y = imag_i(tau0);
   if(gequal0(y)) pari_err_DOMAIN("ellweierstrass","imag(tau)","=",gen_0,tau);
-  return gsigne(y) > 0 ? mkvec3(gdiv(z, om1), tau0, gen_1) : mkvec3(gdiv(z, om2), ginv(tau0), gen_0);
+  return gsigne(y) > 0 ? mkvec3(gdiv(z, om2), tau0, gen_0) : mkvec3(gdiv(z, om1), ginv(tau0), gen_1);
 }
 
 GEN
@@ -2414,10 +2414,10 @@ ellweierstrass(GEN z, GEN tau, long prec)
   gel(R1, 1) = tau; tmp = gel(R1, 2);
   gel(R1, 2) = mkvec2(gmul(gel(tmp, 1), gpowgs(omi, 4)), gmul(gel(tmp, 2), gpowgs(omi, 6)));
   R13 = gmul(gel(R1, 3), gsqr(omi));
-  if (!fl) { tmp = gel(R13, 1); gel(R13, 1) = gel(R13, 2); gel(R13, 2) = tmp; }
+  if (fl) { tmp = gel(R13, 1); gel(R13, 1) = gel(R13, 2); gel(R13, 2) = tmp; }
   gel(R1, 3) = R13;
-  R14 = gmul(gel(R1, 4), gneg(omi));
-  if (!fl) { tmp = gel(R14, 1); gel(R14, 1) = gel(R14, 2); gel(R14, 2) = tmp; }
+  R14 = gmul(gel(R1, 4), omi);
+  if (fl) { tmp = gel(R14, 1); gel(R14, 1) = gel(R14, 2); gel(R14, 2) = tmp; }
   gel(R1, 4) = R14;
   if (gequal0(gel(ZT, 1))) return gc_GEN(av, R1);
   gel(R1, 5) = gdiv(gel(R1, 5), omi);
