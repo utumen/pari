@@ -38,11 +38,12 @@ test(om1,om2)=
   my(ex2=exponent(ew(om2/2,[om1,om2])[7]-e1e2e3[2]));
   my(ex3=exponent(ew((om1+om2)/2,[om1,om2])[7]-e1e2e3[3]));
   my(s=sign(imag(om1/om2)));
-  my(exet1=exponent(2*ew(om1/2,[om1,om2])[6]-s*et1et2[1]));
-  my(exet2=exponent(2*ew(om2/2,[om1,om2])[6]-s*et1et2[2]));    
-  my(exet3=exponent((ew(1/5+om1,[om1,om2])-ew(1/5,[om1,om2]))[6]-s*et1et2[1]));
-  my(exet4=exponent((ew(1/5+om2,[om1,om2])-ew(1/5,[om1,om2]))[6]-s*et1et2[2]));
-  [ex1,ex2,ex3,exet1,exet2,exet3,exet4]; }
+  my(exet1=exponent(2*ew(om1/2,[om1,om2])[6]-et1et2[1]));
+  my(exet2=exponent(2*ew(om2/2,[om1,om2])[6]-et1et2[2]));    
+  my(exet3=exponent((ew(1/5+om1,[om1,om2])-ew(1/5,[om1,om2]))[6]-et1et2[1]));
+  my(exet4=exponent((ew(1/5+om2,[om1,om2])-ew(1/5,[om1,om2]))[6]-et1et2[2]));
+  my(exet5=exponent(om1*et1et2[2]-om2*et1et2[1]-s*2*Pi*I));
+  [ex1,ex2,ex3,exet1,exet2,exet3,exet4,exet5]; }
 
 w1=-1/2+3*I;w2=1/5+I/7;
 test(w1,w2)

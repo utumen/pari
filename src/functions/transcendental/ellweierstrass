@@ -21,6 +21,7 @@ Doc: returns a vector of Weierstrass elliptic functions
 
  Note that the roots $e_i$ are ordered so that $e_i=\wp(\omega_i/2,\tau)$
  with $\omega_3=\omega_1+\omega_2$, and the $\eta_i$ are such that
- $\zeta(z+\omega_i,\tau)-\zeta(z,\tau)=s\eta_i$, hence
- $\zeta(\omega_i/2,\tau)=s\eta_i/2$, with $s=sign(\Im(\omega_1/\omega_2))$,
- so that the Legendre relation is always $\omega_1\eta_2-\omega_2\eta_1=2i\pi$.
+ $\zeta(z+\omega_i,\tau)-\zeta(z,\tau)=\eta_i$, hence
+ $\zeta(\omega_i/2,\tau)=\eta_i/2$, and the Legendre relation is
+ $\omega_1\eta_2-\omega_2\eta_1=s\cdot 2i\pi$ with
+ $s=sign(\Im(\omega_1/\omega_2))$.

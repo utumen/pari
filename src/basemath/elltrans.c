@@ -2407,7 +2407,7 @@ ellweierstrass(GEN z, GEN tau, long prec)
   pari_sp av = avma;
   GEN ZT = checkom(z, tau);
   GEN R1 = ellweierstrass_i(gel(ZT, 1), gel(ZT, 2), prec);
-  GEN omi, et1, et2, tmp, R13;
+  GEN omi, tmp, R13, R14;
   long fl = itos(gel(ZT, 3)), j;
   if (typ(tau) != t_VEC) return gc_GEN(av, R1);
   omi = ginv(fl ? gel(tau, 1) : gel(tau, 2));
@@ -2416,8 +2416,9 @@ ellweierstrass(GEN z, GEN tau, long prec)
   R13 = gmul(gel(R1, 3), gsqr(omi));
   if (!fl) { tmp = gel(R13, 1); gel(R13, 1) = gel(R13, 2); gel(R13, 2) = tmp; }
   gel(R1, 3) = R13;
-  tmp = gmul(gel(R1, 4), omi); et1 = gel(tmp, 1); et2 = gel(tmp, 2);
-  gel(R1, 4) = fl ? mkvec2(gneg(et1), gneg(et2)) : mkvec2(et2, et1);
+  R14 = gmul(gel(R1, 4), gneg(omi));
+  if (!fl) { tmp = gel(R14, 1); gel(R14, 1) = gel(R14, 2); gel(R14, 2) = tmp; }
+  gel(R1, 4) = R14;
   if (gequal0(gel(ZT, 1))) return gc_GEN(av, R1);
   gel(R1, 5) = gdiv(gel(R1, 5), omi);
   for (j = 1; j <= 3; j++) gel(R1, 5+j) = gmul(gel(R1, 5+j), gpowgs(omi, j));
