@@ -2417,7 +2417,7 @@ ellweierstrass(GEN w, GEN z, long prec)
   R14 = gmul(gel(R1, 4), omi);
   if (fl) swap(gel(R14, 1), gel(R14, 2));
   gel(R1, 4) = R14;
-  if (gequal0(gel(ZT, 1))) return gc_GEN(av, R1);
+  if (lg(R1) == 5) return gc_GEN(av, R1);
   gel(R1, 5) = gdiv(gel(R1, 5), omi);
   for (j = 1; j <= 3; j++) gel(R1, 5+j) = gmul(gel(R1, 5+j), gpowgs(omi, j));
   return gc_GEN(av, R1);
