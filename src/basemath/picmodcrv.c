@@ -638,7 +638,7 @@ GammaH_charpoly(ulong N, GEN H, GEN p)
 
 
 GEN
-GammaH_Coset_Data(ulong N, GEN HH1)
+GammaH_coset_data(ulong N, GEN HH1)
 { /* HH1 = [H,H/+-] */
 	ulong m,i;
 	GEN res,reps,Pts;
@@ -741,7 +741,7 @@ FindFlM2V_pm(GEN V, long n, GEN M, ulong N)
 }
 
 GEN
-NormNonSplit_Coset_Data(ulong N)
+NormNonSplit_coset_data(ulong N)
 {
 	pari_sp av = avma, avG;
 	ulong N1,eps,i,nT,x,y,m,a,b;
@@ -880,14 +880,14 @@ CongGp_type(GEN label)
 }
 
 GEN
-CongGp_Coset_Data(ulong N, GEN label)
+CongGp_coset_data(ulong N, GEN label)
 {
 	switch(CongGp_type(label))
 	{
 	case _gammah:
-		return GammaH_Coset_Data(N,label);
+		return GammaH_coset_data(N,label);
 	case _normnonsplit:
-		return NormNonSplit_Coset_Data(N);
+		return NormNonSplit_coset_data(N);
 	};
 	return NULL;
 }
@@ -916,6 +916,43 @@ CongGp_charpoly(ulong N, GEN label, GEN p)
     return NormNonSplit_charpoly(N,p);
   };
   return NULL;
+}
+
+long
+CongGp_find_coset(GEN M, ulong N, GEN label, GEN data)
+{
+	switch(CongGp_type(label))
+  {
+  case _gammah:
+    return GammaH_find_coset(M,N,data);
+  case _normnonsplit:
+    return NormNonSplit_find_coset(M,N,data);
+  };
+  return 0;
+}
+
+GEN
+CongGp_Frob_perm(ulong N, GEN label, GEN coset_data, GEN M)
+{
+	pari_sp av;
+	GEN cosets,data,F,gd,g;
+	ulong d,n,i;
+	cosets = gel(coset_data,2);
+  data = gel(coset_data,3);
+  n = lg(cosets);
+	F = cgetg(n,t_VECSMALL);
+	av = avma;
+	d = Flm_det(M,N);
+	gd = CongGp_fixdet(N,label,d);
+	for(i=1;i<n;i++)
+	{
+		g = gel(cosets,i);
+		g = Flm_mul(g,M,N);
+		g = Flm_mul(gd,g,N);
+		F[i] = CongGp_find_coset(g,N,label,data);
+	}
+	set_avma(av);
+	return F;
 }
 
 /* Etors */
