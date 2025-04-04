@@ -2258,6 +2258,103 @@ thetanull11(GEN tau, long prec)
   return S11;
 }
 
+static GEN
+autojtauprime(GEN *pz, GEN *ptau, GEN *pmat, long *psumr, long *pct, long prec)
+{
+  GEN S = gen_1, z = *pz, tau = *ptau, M = matid(2);
+  long ct = 0, sumr = 0;
+  while (gexpo(imag_i(tau)) < -1)
+  {
+    GEN r = ground(real_i(tau)), taup;
+    tau = gsub(tau, r); taup = gneg(ginv(tau));
+    S = gdiv(S, gsqrt(mulcxmI(tau), prec));
+    S = gmul(S, expIPiC(gmul(taup, gsqr(z)), prec));
+    M = gmul(mkmat2(mkcol2(gen_1, gmul(z, PiI2n(1, prec))), mkcol2(gen_0, tau)), M);
+    z = gneg(gmul(z, taup));
+    ct++; tau = taup; sumr = (sumr + Mod8(r)) & 7;
+  }
+  if (pct) *pct = ct;
+  *pmat = M; *psumr = sumr; *pz = z; *ptau = tau; return S;
+}
+
+/* computes theta_{1,1} and theta'_{1,1} together */
+
+GEN
+theta11prime(GEN z, GEN tau, long prec)
+{
+  pari_sp av = avma;
+  GEN zold, tauold, k, u, un, q, q2, qd, qn;
+  GEN S, S11, S11prime, u2, ui2, uin;
+  GEN y, mat;
+  long n, ct, eS, B, sumr, precold = prec;
+
+  if (z) z = redmod2Z(z);
+  if (!z || gequal0(z)) pari_err(e_MISC, "z even integer in theta11prime");
+  tau = upper_to_cx(tau, &prec);
+  prec = thetaprec(z, tau, prec);
+  z = zold = z? gtofp(z, prec): NULL;
+  tau = tauold = gtofp(tau, prec);
+  S = autojtauprime(&z, &tau, &mat, &sumr, &ct, prec);
+  k = gen_0; S11 = gen_0; S11prime = gen_0;
+  y = imag_i(z);
+  if (!gequal0(y)) k = roundr(divrr(y, gneg(imag_i(tau))));
+  if (signe(k))
+  {
+    GEN Sz = expIPiC(gadd(gmul(sqri(k), tau), gmul(shifti(k,1), z)), prec);
+    mat = gmul(mkmat2(mkcol2(gen_1, gneg(gmul(k, PiI2n(1, prec)))), mkcol2(gen_0, gen_1)), mat);
+    S = gmul(S, Sz);
+    z = gadd(z, gmul(tau, k));
+  }
+  if ((eS = gexpo(S)) > 0)
+  {
+    prec = nbits2prec(eS + prec2nbits(prec));
+    z = gprec_w(z, prec);
+    tau = gprec_w(tau, prec);
+  }
+  q = expIPiC(gmul2n(tau,-2), prec); q2 = gsqr(q); qn = gen_1;
+  u = expIPiC(z, prec); u2 = gsqr(u); ui2 = ginv(u2);
+  un = uin = gen_1;
+  qd = q; B = prec2nbits(prec);
+  for (n = 1;; n++)
+  { /* qd = q^(4n-3), qn = q^(4(n-1)^2), un = u^(2n-2), uin = 1/un */
+    long e = 0, eqn, prec2;
+    GEN tmp, tmpprime;
+    uin = gmul(uin, ui2);
+    qn = gmul(qn, qd); /* q^((2n-1)^2) */
+    tmpprime = gmulsg(2*n - 1, gmul(qn, gadd(un, uin)));
+    tmp = gmul(qn, gsub(un, uin));
+    S11 = odd(n)? gsub(S11, tmp): gadd(S11, tmp);
+    S11prime = odd(n)? gsub(S11prime, tmpprime): gadd(S11prime, tmpprime);
+    e = maxss(0, gexpo(un)); un = gmul(un, u2); e = maxss(e, gexpo(un));
+    qd = gmul(qd, q2); qn = gmul(qn, qd); /* q^(4n^2) */
+    tmp = gmul(qn, gadd(un, uin));
+    eqn = gexpo(qn) + e; if (eqn < -B) break;
+    qd = gmul(qd, q2);
+    prec2 = minss(prec, nbits2prec(eqn + B + 64));
+    qn = gprec_w(qn, prec2); qd = gprec_w(qd, prec2);
+    un = gprec_w(un, prec2); uin = gprec_w(uin, prec2);
+  }
+  S11 = gmul(u, S11); S11prime = gmul(u, S11prime);
+  /* maybe a factor +-1 or +-I on S11prime ? */
+  /* automorphic factor
+   *   theta[1,1]: I^ct
+   *   theta[1,1]: (-1)^k exp(-I*Pi/4*sumr) */
+  S11 = mulcxpowIs(S11, ct + 3); S11prime = mulcxpowIs(S11prime, ct + 3);
+  S11prime = gmul(mppi(prec), S11prime);
+  if (sumr & 7)
+  {
+    GEN zet = e12(sumr * 3, prec);
+    S11 = gmul(S11, zet); S11prime = gmul(S11prime, zet);
+  }
+  if (mpodd(k)) { S11 = gneg(S11); S11prime = gneg(S11prime); }
+  if (precold < prec)
+  {
+    prec = precold;
+    S11prime = gprec_w(S11prime, prec); S11 = gprec_w(S11, prec);
+  }
+  return gerepileupto(av, gmul(S, gmul(ginv(mat) , mkcol2(S11, S11prime))));
+}
+
 GEN
 thetanull(GEN tau, GEN flag, long prec)
 {
@@ -2398,6 +2495,73 @@ checkom(GEN w, GEN z)
   tau0 = gdiv(om1, om2); y = imag_i(tau0);
   if(gequal0(y)) pari_err_DOMAIN("ellweierstrass","imag(tau)","=",gen_0,w);
   return gsigne(y) > 0 ? mkvec3(gdiv(z, om2), tau0, gen_0) : mkvec3(gdiv(z, om1), ginv(tau0), gen_1);
+}
+
+static GEN
+ellwp_i(GEN z, GEN tau, long flag, long prec)
+{
+  long prec2 = prec + EXTRAPREC64;
+  GEN T0 = thetanull_i(tau, prec), a = divru(sqrr(mppi(prec2)), 3);
+  GEN T = thetaall_i(z, tau, prec), P = wp(T, T0, a);
+  return flag ? mkvec2(P, wpprime(T, T0, prec)) : P;
+}
+
+GEN
+ellwpnew(GEN w, GEN z, long flag, long prec)
+{
+  pari_sp av = avma;
+  GEN ZT = checkom(w, z), omi, omi2;
+  GEN R1 = ellwp_i(gel(ZT, 1), gel(ZT, 2), flag, prec), R;
+  long fl = itos(gel(ZT, 3));
+  omi = ginv(fl ? gel(w, 1) : gel(w, 2));
+  omi2 = gsqr(omi);
+  if (flag)
+    R = mkvec2(gmul(gel(R1, 1), omi2), gmul(gel(R1, 2), gmul(omi, omi2)));
+  else R = gmul(R1, omi2);
+  return gc_GEN(av, R);
+}
+
+static GEN
+ellsigma_i(GEN z, GEN tau, long prec)
+{
+  long prec2 = prec + EXTRAPREC64;
+  GEN T0 = thetanull_i(tau, prec), a = divru(sqrr(mppi(prec2)), 3);
+  GEN e = gmul(a, mfE2eval(tau, prec2));
+  GEN T = thetaall_i(z, tau, prec);
+  return wsigma(z, T, T0, e, prec);
+}
+
+GEN
+ellsigmanew(GEN w, GEN z, long flag, long prec)
+{
+  pari_sp av = avma;
+  GEN ZT = checkom(w, z), om;
+  GEN R1 = ellsigma_i(gel(ZT, 1), gel(ZT, 2), prec), R;
+  long fl = itos(gel(ZT, 3));
+  om = fl ? gel(w, 1) : gel(w, 2);
+  R = gmul(om, R1); if (flag) R = glog(R, prec);
+  return gerepileupto(av, R);
+}
+
+static GEN
+ellzeta_i(GEN z, GEN tau, long prec)
+{
+  long prec2 = prec + EXTRAPREC64;
+  GEN a = divru(sqrr(mppi(prec2)), 3);
+  GEN e = gmul(a, mfE2eval(tau, prec2));
+  GEN T = thetaall_i(z, tau, prec);
+  return wzeta(z, tau, T, e, prec);
+}
+
+GEN
+ellzetanew(GEN w, GEN z, long prec)
+{
+  pari_sp av = avma;
+  GEN ZT = checkom(w, z), om;
+  GEN R1 = ellzeta_i(gel(ZT, 1), gel(ZT, 2), prec);
+  long fl = itos(gel(ZT, 3));
+  om = fl ? gel(w, 1) : gel(w, 2);
+  return gerepileupto(av, gdiv(R1, om));
 }
 
 GEN
