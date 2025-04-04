@@ -2279,12 +2279,12 @@ autojtauprime(GEN *pz, GEN *ptau, GEN *pmat, long *psumr, long *pct, long prec)
 
 /* computes theta_{1,1} and theta'_{1,1} together */
 
-GEN
+static GEN
 theta11prime(GEN z, GEN tau, long prec)
 {
   pari_sp av = avma;
   GEN zold, tauold, k, u, un, q, q2, qd, qn;
-  GEN S, S11, S11prime, u2, ui2, uin;
+  GEN S, S11, S11prime, S11all, u2, ui2, uin;
   GEN y, mat;
   long n, ct, eS, B, sumr, precold = prec;
 
@@ -2334,25 +2334,13 @@ theta11prime(GEN z, GEN tau, long prec)
     qn = gprec_w(qn, prec2); qd = gprec_w(qd, prec2);
     un = gprec_w(un, prec2); uin = gprec_w(uin, prec2);
   }
-  S11 = gmul(u, S11); S11prime = gmul(u, S11prime);
-  /* maybe a factor +-1 or +-I on S11prime ? */
-  /* automorphic factor
-   *   theta[1,1]: I^ct
-   *   theta[1,1]: (-1)^k exp(-I*Pi/4*sumr) */
-  S11 = mulcxpowIs(S11, ct + 3); S11prime = mulcxpowIs(S11prime, ct + 3);
-  S11prime = gmul(mppi(prec), S11prime);
-  if (sumr & 7)
-  {
-    GEN zet = e12(sumr * 3, prec);
-    S11 = gmul(S11, zet); S11prime = gmul(S11prime, zet);
-  }
-  if (mpodd(k)) { S11 = gneg(S11); S11prime = gneg(S11prime); }
-  if (precold < prec)
-  {
-    prec = precold;
-    S11prime = gprec_w(S11prime, prec); S11 = gprec_w(S11, prec);
-  }
-  return gerepileupto(av, gmul(S, gmul(ginv(mat) , mkcol2(S11, S11prime))));
+  S11prime = gmul(S11prime, PiI2n(0, prec));
+  S11all = gmul(u, mkcol2(S11, S11prime));
+  S11all = mulcxpowIs(S11all, ct + 3);
+  if (sumr & 7) S11all = gmul(e12(sumr * 3, prec), S11all);
+  if (mpodd(k)) S11all = gneg(S11all);
+  if (precold < prec) S11all = gprec_w(S11all, precold);
+  return gerepileupto(av, gmul(S, gmul(ginv(mat) , S11all)));
 }
 
 GEN
@@ -2442,14 +2430,12 @@ wsigma(GEN z, GEN T, GEN T0, GEN e, long prec)
 }
 
 static GEN
-_thetaz(void *E, GEN z, long prec)
-{ GEN T = thetaall_i(z, (GEN)E, prec); return gel(T,4); }
-static GEN
-wzeta(GEN z, GEN tau, GEN T, GEN e, long prec)
+wzeta(GEN z, GEN tau, GEN e, long prec)
 {
-  GEN TP = derivnum((void*)tau, _thetaz, z, prec);
-  return gadd(gmul(z, e), gdiv(TP, gel(T,4)));
+  GEN TALL = theta11prime(z, tau, prec);
+  return gadd(gmul(z, e), gdiv(gel(TALL, 2), gel(TALL, 1)));
 }
+
 
 static GEN
 wp(GEN T, GEN T0, GEN a)
@@ -2479,7 +2465,7 @@ ellweierstrass_i(GEN z, GEN tau, long prec)
   {
     GEN T = thetaall_i(z, tau, prec);
     R = shallowconcat(R, mkvec4(wsigma(z, T, T0, e, prec),
-                         wzeta(z, tau, T, e, prec),
+                         wzeta(z, tau, e, prec),
                          wp(T, T0, a), wpprime(T, T0, prec)));
   }
   return R;
@@ -2495,6 +2481,28 @@ checkom(GEN w, GEN z)
   tau0 = gdiv(om1, om2); y = imag_i(tau0);
   if(gequal0(y)) pari_err_DOMAIN("ellweierstrass","imag(tau)","=",gen_0,w);
   return gsigne(y) > 0 ? mkvec3(gdiv(z, om2), tau0, gen_0) : mkvec3(gdiv(z, om1), ginv(tau0), gen_1);
+}
+
+static GEN
+elleta_i(GEN tau, long prec)
+{
+  long prec2 = prec + EXTRAPREC64;
+  GEN a = divru(sqrr(mppi(prec2)), 3);
+  GEN e = gmul(a, mfE2eval(tau, prec2));
+  return weta1eta2(tau, e, prec);
+}
+
+GEN
+elletanew(GEN w, long prec)
+{
+  pari_sp av = avma;
+  GEN ZT = checkom(w, gen_1);
+  GEN R1 = elleta_i(gel(ZT, 2), prec), R, omi;
+  long fl = itos(gel(ZT, 3));
+  omi = ginv(fl ? gel(w, 1) : gel(w, 2));
+  R = gmul(R1, omi);
+  if (fl) swap(gel(R, 1), gel(R, 2));
+  return gc_GEN(av, R);
 }
 
 static GEN
@@ -2549,8 +2557,7 @@ ellzeta_i(GEN z, GEN tau, long prec)
   long prec2 = prec + EXTRAPREC64;
   GEN a = divru(sqrr(mppi(prec2)), 3);
   GEN e = gmul(a, mfE2eval(tau, prec2));
-  GEN T = thetaall_i(z, tau, prec);
-  return wzeta(z, tau, T, e, prec);
+  return wzeta(z, tau, e, prec);
 }
 
 GEN
