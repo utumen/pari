@@ -2425,7 +2425,6 @@ ellwp_cx(GEN w, GEN z, long flag, long prec)
   return gerepileupto(av, P);
 }
 
-
 static GEN
 autojtauprime(GEN *pz, GEN *ptau, GEN *pmat, long *psumr, long *pct, long prec)
 {
@@ -2437,7 +2436,7 @@ autojtauprime(GEN *pz, GEN *ptau, GEN *pmat, long *psumr, long *pct, long prec)
     tau = gsub(tau, r); taup = gneg(ginv(tau));
     S = gdiv(S, gsqrt(mulcxmI(tau), prec));
     S = gmul(S, expIPiC(gmul(taup, gsqr(z)), prec));
-    M = gmul(mkmat2(mkcol2(gen_1, gmul(z, PiI2n(1, prec))), mkcol2(gen_0, tau)), M);
+    M = gmul(mkmat22(gen_1, gen_0, gmul(z, PiI2n(1, prec)), tau), M);
     z = gneg(gmul(z, taup));
     ct++; tau = taup; sumr = (sumr + Mod8(r)) & 7;
   }
@@ -2469,7 +2468,7 @@ theta11prime(GEN z, GEN tau, long prec)
   if (signe(k))
   {
     GEN Sz = expIPiC(gadd(gmul(sqri(k), tau), gmul(shifti(k,1), z)), prec);
-    mat = gmul(mkmat2(mkcol2(gen_1, gneg(gmul(k, PiI2n(1, prec)))), mkcol2(gen_0, gen_1)), mat);
+    mat = gmul(mkmat22(gen_1, gen_0, gneg(gmul(k, PiI2n(1, prec))), gen_1), mat);
     S = gmul(S, Sz);
     z = gadd(z, gmul(tau, k));
   }
@@ -2489,13 +2488,12 @@ theta11prime(GEN z, GEN tau, long prec)
     GEN tmp, tmpprime;
     uin = gmul(uin, ui2);
     qn = gmul(qn, qd); /* q^((2n-1)^2) */
-    tmpprime = gmulsg(2*n - 1, gmul(qn, gadd(un, uin)));
     tmp = gmul(qn, gsub(un, uin));
+    tmpprime = gmulsg(2*n - 1, gmul(qn, gadd(un, uin)));
     S11 = odd(n)? gsub(S11, tmp): gadd(S11, tmp);
     S11prime = odd(n)? gsub(S11prime, tmpprime): gadd(S11prime, tmpprime);
     e = maxss(0, gexpo(un)); un = gmul(un, u2); e = maxss(e, gexpo(un));
     qd = gmul(qd, q2); qn = gmul(qn, qd); /* q^(4n^2) */
-    tmp = gmul(qn, gadd(un, uin));
     eqn = gexpo(qn) + e; if (eqn < -B) break;
     qd = gmul(qd, q2);
     prec2 = minss(prec, nbits2prec(eqn + B + 64));
