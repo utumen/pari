@@ -2054,8 +2054,6 @@ clearimall(GEN z, GEN tau, GEN VS)
 }
 
 static GEN
-gadd3(GEN a, GEN b, GEN c) { return gadd(gadd(a, b), c); }
-static GEN
 gmul3(GEN a, GEN b, GEN c) { return gmul(gmul(a, b), c); }
 static GEN
 gmul4(GEN a, GEN b, GEN c, GEN d) { return gmul(gmul(a, b), gmul(c,d)); }
@@ -2075,12 +2073,6 @@ thetaprec(GEN z, GEN tau, long prec)
   return l? l: prec;
 }
 
-static GEN
-redmodZ(GEN z)
-{
-  if (typ(z) != t_COMPLEX) return gfrac(z);
-  return mkcomplex(gfrac(gel(z,1)), gel(z,2));
-}
 static GEN
 redmod2Z(GEN z)
 {
@@ -2321,75 +2313,6 @@ mfE2eval(GEN tau, long prec)
 }
 
 static GEN
-weta1eta2(GEN tau, GEN e, long prec)
-{ return mkvec2(gneg(e), gsub(gmul(tau, e), PiI2n(1, prec))); }
-
-static GEN
-wg2g3(GEN T0, GEN a, GEN *pe)
-{
-  GEN z2 = gel(T0,3), z3 = gel(T0,1), z4 = gel(T0,2), g2, g3, e1, e2, e3;
-  z2 = gmul(a, gpowgs(z2, 4));
-  z3 = gmul(a, gpowgs(z3, 4));
-  z4 = gmul(a, gpowgs(z4, 4));
-  e1 = gadd(z3, z4); e2 = gsub(z2, z4); e3 = gneg(gadd(z2, z3));
-  g2 = gmulgs(gadd3(gsqr(z2), gsqr(z3), gsqr(z4)), 6);
-  g3 = gmul2n(gmul3(e1, e2, e3), 2);
-  *pe = mkvec3(e1, e2, e3); return mkvec2(g2, g3);
-}
-
-static GEN
-wsigma(GEN z, GEN T, GEN T0, GEN e, long prec)
-{
-  GEN E = gexp(gmul(gsqr(z), gmul2n(e,-1)), prec);
-  return gdiv(gmul(E, gel(T,4)), gel(T0,4));
-}
-
-static GEN
-_thetaz(void *E, GEN z, long prec)
-{ GEN T = thetaall_i(z, (GEN)E, prec); return gel(T,4); }
-static GEN
-wzeta(GEN z, GEN tau, GEN T, GEN e, long prec)
-{
-  GEN TP = derivnum((void*)tau, _thetaz, z, prec);
-  return gadd(gmul(z, e), gdiv(TP, gel(T,4)));
-}
-
-static GEN
-wp(GEN T, GEN T0, GEN a)
-{
-  GEN t4 = gel(T,2), z2 = gel(T0,3), z3 = gel(T0,1);
-  return gmul(a, gsub(gmulgs(gsqr(gdiv(gmul3(z2, z3, t4), gel(T,4))), 3),
-                      gadd(gpowgs(z2,4), gpowgs(z3,4))));
-}
-
-static GEN
-wpprime(GEN T, GEN T0, long prec)
-{
-  GEN t2 = gel(T,3), t3 = gel(T,1), t4 = gel(T,2);
-  GEN c = gmul(Pi2n(1, prec), gsqr(gel(T0,4)));
-  return gdiv(gmul4(c, t2, t3, t4), gpowgs(gel(T,4), 3));
-}
-
-GEN
-ellweierstrass(GEN z, GEN tau, long prec)
-{
-  pari_sp av = avma;
-  long prec2 = prec + EXTRAPREC64;
-  GEN T0 = thetanull_i(tau, prec), a = divru(sqrr(mppi(prec2)), 3);
-  GEN e = gmul(a, mfE2eval(tau, prec2));
-  GEN e1e2e3, g2g3 = wg2g3(T0, a, &e1e2e3);
-  GEN R = mkvec4(mkvec2(gen_m1, tau), g2g3, e1e2e3, weta1eta2(tau, e, prec));
-  if (!gequal0(redmodZ(z)))
-  {
-    GEN T = thetaall_i(z, tau, prec);
-    R = shallowconcat(R, mkvec4(wsigma(z, T, T0, e, prec),
-                         wzeta(z, tau, T, e, prec),
-                         wp(T, T0, a), wpprime(T, T0, prec)));
-  }
-  return gc_GEN(av, R);
-}
-
-static GEN
 checkom(GEN w, GEN z)
 {
   GEN om1, om2, y, tau0;
@@ -2525,17 +2448,24 @@ ellzeta_cx(GEN w, GEN z, long prec)
 }
 
 GEN
-ellsigma_cx(GEN w, GEN z, long prec)
+ellsigma_cx(GEN w, GEN z, long flag, long prec)
 {
   pari_sp av = avma;
   GEN ZT = checkom(w, z), om, e, E, R;
   GEN znew = gel(ZT, 1), tau = gel(ZT, 2);
-  GEN T0 = thetanull_i(tau, prec), /* T = thetaall_i(znew, tau, prec); */
-    TALL = theta11prime(znew, tau, prec);
+  GEN T0 = thetanull_i(tau, prec), T = thetaall_i(znew, tau, prec);
   long fl = itos(gel(ZT, 3)), prec2 = prec + EXTRAPREC64;
   om = fl ? gel(w, 1) : gel(w, 2);
   e = gmul(divru(sqrr(mppi(prec2)), 6), mfE2eval(tau, prec2));
-  E = gexp(gmul(gsqr(znew), e), prec);
-  R = gdiv(gmul(E, gel(TALL, 1)), gel(T0, 4));
-  return gerepileupto(av, gmul(R, om));
+  if (flag)
+  {
+    E = gmul(gsqr(znew), e);
+    R = gadd(E, glog(gmul(gdiv(gel(T, 4), gel(T0, 4)), om), prec));
+  }
+  else
+  {
+    E = gexp(gmul(gsqr(znew), e), prec);
+    R = gmul(gdiv(gmul(E, gel(T, 4)), gel(T0, 4)), om);
+  }
+  return gerepileupto(av, R);
 }

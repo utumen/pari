@@ -3477,7 +3477,6 @@ GEN     elleisnum(GEN om, long k, long prec);
 GEN     elleta(GEN om, long prec);
 GEN     elljacobi(GEN z, GEN k, long prec);
 GEN     ellperiods(GEN w, long flag, long prec);
-GEN     ellweierstrass(GEN z, GEN tau, long prec);
 GEN     ellwp(GEN w, GEN z, long prec);
 GEN     ellwp0(GEN w, GEN z, long flag, long prec);
 GEN     ellwpseries(GEN e, long v, long PRECDL);
