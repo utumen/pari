@@ -2056,7 +2056,7 @@ clearimall(GEN z, GEN tau, GEN VS)
 static GEN
 gmul3(GEN a, GEN b, GEN c) { return gmul(gmul(a, b), c); }
 static GEN
-gmul4(GEN a, GEN b, GEN c, GEN d) { return gmul(gmul(a, b), gmul(c,d)); }
+gmul4(GEN a, GEN b, GEN c, GEN d) { return gmul(gmul(a, b), gmul(c, d)); }
 
 /* Implementation of all 4 theta functions */
 
@@ -2082,6 +2082,7 @@ redmod2Z(GEN z)
   return z;
 }
 
+#if 0
 /* If z = NULL assume z = 0 and compute theta[1,1]' instead of theta[1,1] = 0 */
 static GEN
 thetaall_i(GEN z, GEN tau, long prec)
@@ -2181,6 +2182,146 @@ thetaall_i(GEN z, GEN tau, long prec)
     S10 = gprec_w(S10, prec); S11 = gprec_w(S11, prec);
   }
   return clearimall(zold, tauold, gmul(S, mkvec4(S00, S01, S10, S11)));
+}
+#endif
+
+/* If flz = 1, compute for z and 0 */
+
+static GEN
+thetaall_ii(GEN z, GEN tau, long flz, long prec)
+{
+  GEN zold, tauold, k, u, un, q, q2, qd, qn;
+  GEN S, S00, S01, S10, S11, u2, ui2, uin;
+  GEN Z00 = gen_1, Z01 = gen_1, Z10 = gen_0, Z11 = gen_0, SR, ZR;
+  long n, ct, eS, B, sumr, precold = prec;
+  int theta1p = !z;
+
+  if (flz && !z) pari_err_DOMAIN("theta_ii","z","=",gen_0,z);
+  if (z) z = redmod2Z(z);
+  tau = upper_to_cx(tau, &prec);
+  prec = thetaprec(z, tau, prec);
+  z = zold = z? gtofp(z, prec): NULL;
+  tau = tauold = gtofp(tau, prec);
+  S = autojtau(&z, &tau, &sumr, &ct, prec);
+  k = gen_0; S00 = S01 = gen_1; S10 = S11 = gen_0;
+  if (z)
+  {
+    GEN y = imag_i(z);
+    if (!gequal0(y)) k = roundr(divrr(y, gneg(imag_i(tau))));
+    if (signe(k))
+    {
+      GEN Sz = expIPiC(gadd(gmul(sqri(k), tau), gmul(shifti(k,1), z)), prec);
+      S = gmul(S, Sz);
+      z = gadd(z, gmul(tau, k));
+    }
+  }
+  if ((eS = gexpo(S)) > 0)
+  {
+    prec = nbits2prec(eS + prec2nbits(prec));
+    if (z) z = gprec_w(z, prec);
+    tau = gprec_w(tau, prec);
+  }
+  q = expIPiC(gmul2n(tau,-2), prec); q2 = gsqr(q); qn = gen_1;
+  if (!z) u = u2 = ui2 = un = uin = NULL; /* constant, equal to 1 */
+  else
+  {
+    u = expIPiC(z, prec); u2 = gsqr(u); ui2 = ginv(u2);
+    un = uin = gen_1;
+  }
+  qd = q; B = prec2nbits(prec);
+  for (n = 1;; n++)
+  { /* qd = q^(4n-3), qn = q^(4(n-1)^2), un = u^(2n-2), uin = 1/un */
+    long e = 0, eqn, prec2;
+    GEN tmp;
+    if (u) uin = gmul(uin, ui2);
+    qn = gmul(qn, qd); /* q^((2n-1)^2) */
+    tmp = u? gmul(qn, gadd(un, uin)): gmul2n(qn, 1);
+    S10 = gadd(S10, tmp);
+    if (flz) Z10 = gadd(Z10, gmul2n(qn, 1));
+    if (z)
+    {
+      tmp = gmul(qn, gsub(un, uin));
+      S11 = odd(n)? gsub(S11, tmp): gadd(S11, tmp);
+      e = maxss(0, gexpo(un)); un = gmul(un, u2);
+      e = maxss(e, gexpo(un));
+    }
+    else if (theta1p) /* theta'[1,1] at 0 */
+    {
+      tmp = gmulsg(2*n-1, tmp);
+      S11 = odd(n)? gsub(S11, tmp): gadd(S11, tmp);
+    }
+    if (flz)
+    {
+      tmp = gmulsg(4*n-2, qn);
+      Z11 = odd(n)? gsub(Z11, tmp): gadd(Z11, tmp);
+    }
+    qd = gmul(qd, q2); qn = gmul(qn, qd); /* q^(4n^2) */
+    tmp = u? gmul(qn, gadd(un, uin)): gmul2n(qn, 1);
+    S00 = gadd(S00, tmp);
+    S01 = odd(n)? gsub(S01, tmp): gadd(S01, tmp);
+    if (flz)
+    {
+      tmp = gmul2n(qn, 1); Z00 = gadd(Z00, tmp);
+      Z01 = odd(n)? gsub(Z01, tmp): gadd(Z01, tmp);
+    }
+    eqn = gexpo(qn) + e; if (eqn < -B) break;
+    qd = gmul(qd, q2);
+    prec2 = minss(prec, nbits2prec(eqn + B + 64));
+    qn = gprec_w(qn, prec2); qd = gprec_w(qd, prec2);
+    if (u) { un = gprec_w(un, prec2); uin = gprec_w(uin, prec2); }
+  }
+  if (u)
+  {
+    S10 = gmul(u, S10);
+    S11 = gmul(u, S11);
+  }
+  /* automorphic factor
+   *   theta[1,1]: I^ct
+   *   theta[1,0]: exp(-I*Pi/4*sumr)
+   *   theta[0,1]: (-1)^k
+   *   theta[1,1]: (-1)^k exp(-I*Pi/4*sumr) */
+  S11 = z? mulcxpowIs(S11, ct + 3): gmul(mppi(prec), S11);
+  if (flz) Z11 = gmul(mppi(prec), Z11);
+  if (ct&1L) { swap(S10, S01); if(flz) swap(Z10, Z01); }
+  if (sumr & 7)
+  {
+    GEN zet = e12(sumr * 3, prec); /* exp(I Pi sumr / 4) */
+    if (odd(sumr)) { swap(S01, S00); if(flz) swap(Z01, Z00); }
+    S10 = gmul(S10, zet); S11 = gmul(S11, zet);
+    if (flz) { Z10 = gmul(Z10, zet); Z11 = gmul(Z11, zet); }
+  }
+  if (theta1p) S11 = gmul(gsqr(S), S11);
+  else if (mpodd(k))
+  {
+    S01 = gneg(S01); S11 = gneg(S11);
+    if (flz) { Z01 = gneg(Z01); Z11 = gneg(Z11); }
+  }
+  if (flz) Z11 = gmul(gsqr(S), Z11);
+  if (precold < prec)
+  {
+    prec = precold;
+    S00 = gprec_w(S00, prec); S01 = gprec_w(S01, prec);
+    S10 = gprec_w(S10, prec); S11 = gprec_w(S11, prec);
+    if (flz)
+    {
+      Z00 = gprec_w(Z00, prec); Z01 = gprec_w(Z01, prec);
+      Z10 = gprec_w(Z10, prec); Z11 = gprec_w(Z11, prec);
+    }
+  }
+  SR = clearimall(zold, tauold, gmul(S, mkvec4(S00, S01, S10, S11)));
+  if (flz) ZR = clearimall(gen_0, tauold, gmul(S, mkvec4(Z00, Z01, Z10, Z11)));
+  return flz ? mkvec2(SR, ZR) : SR;
+}
+
+static GEN
+thetaall_i(GEN z, GEN tau, long prec)
+{ return thetaall_ii(z, tau, 0, prec); }
+
+GEN
+thetaalltest(GEN z, GEN tau, long prec)
+{
+  pari_sp av = avma;
+  return gc_GEN(av, thetaall_ii(z, tau, 1, prec));
 }
 
 static GEN
