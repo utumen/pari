@@ -1973,8 +1973,8 @@ cxEk(GEN tau, long k, long prec)
    elljacobi: Jacobi elliptic functions [sn,cn,dn]. Included since trivially
    obtained from the four theta functions.
 
-   ellweierstrass: implementation of all Weierstrass data from theta functions.
-   More precisely, to be written. */
+   ellwp_cx, ellzeta_cx: implementation of Weierstrass elliptic functions
+   using theta functions. */
 
 static long
 equali01(GEN x)
@@ -2522,4 +2522,20 @@ ellzeta_cx(GEN w, GEN z, long prec)
   e = gmul(a, mfE2eval(tau, prec2));
   R = gadd(gmul(znew, e), gdiv(gel(TALL, 2), gel(TALL, 1)));
   return gerepileupto(av, gdiv(R, om));
+}
+
+GEN
+ellsigma_cx(GEN w, GEN z, long prec)
+{
+  pari_sp av = avma;
+  GEN ZT = checkom(w, z), om, e, E, R;
+  GEN znew = gel(ZT, 1), tau = gel(ZT, 2);
+  GEN T0 = thetanull_i(tau, prec), /* T = thetaall_i(znew, tau, prec); */
+    TALL = theta11prime(znew, tau, prec);
+  long fl = itos(gel(ZT, 3)), prec2 = prec + EXTRAPREC64;
+  om = fl ? gel(w, 1) : gel(w, 2);
+  e = gmul(divru(sqrr(mppi(prec2)), 6), mfE2eval(tau, prec2));
+  E = gexp(gmul(gsqr(znew), e), prec);
+  R = gdiv(gmul(E, gel(TALL, 1)), gel(T0, 4));
+  return gerepileupto(av, gmul(R, om));
 }
