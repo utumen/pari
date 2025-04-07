@@ -611,78 +611,31 @@ ellperiods(GEN w, long flag, long prec)
 static double
 get_toadd(GEN z) { return (2*M_PI/M_LN2)*gtodouble(imag_i(z)); }
 
+GEN ellwp_cx(GEN w, GEN z, long flag, long prec);
+
 /* computes the numerical value of wp(z | L), L = om1 Z + om2 Z
  * return NULL if z in L.  If flall=1, compute also wp' */
 static GEN
 ellwpnum_all(GEN e, GEN z, long flall, long prec)
 {
-  long toadd;
-  pari_sp av = avma, av1;
-  GEN q, u, y, yp, u1, u2, qn;
+  pari_sp av = avma;
+  GEN y, yp, u1, y2;
   ellred_t T;
-  int simple_case;
 
   if (!get_periods(e, z, &T, prec)) pari_err_TYPE("ellwp",e);
   if (!T.Z) return NULL;
   prec = T.prec;
 
   /* Now L,Z normalized to <1,tau>. Z in fund. domain of <1, tau> */
-  q = expIPiC(gmul2n(T.Tau,1), prec);
-  u = expIPiC(gmul2n(T.Z,1), prec);
-  u1 = gsubsg(1,u);
-  u2 = gsqr(u1); /* (1-u)^2 = -4u sin^2(Pi Z) */
-  if (gequal0(gnorm(u2))) return NULL; /* possible if loss of accuracy */
-  y = gdiv(u,u2); /* -1/4(sin^2(Pi Z)) */
-  if (T.abs_u_is_1) y = real_i(y);
-  simple_case = T.abs_u_is_1 && T.q_is_real;
-  y = gadd(mkfrac(gen_1, utoipos(12)), y);
-  yp = flall? gen_0: NULL;
-  toadd = (long)ceil(get_toadd(T.Z));
-
-  av1 = avma; qn = q;
-  for(;;)
-  { /* y += u q^n [ 1/(1-q^n u)^2 + 1/(q^n-u)^2 ] - 2q^n /(1-q^n)^2 */
-    /* analogous formula for yp */
-    GEN yadd, ypadd = NULL;
-    GEN qnu = gmul(qn,u); /* q^n u */
-    GEN a = gsubsg(1,qnu);/* 1 - q^n u */
-    GEN a2 = gsqr(a);     /* (1 - q^n u)^2 */
-    if (yp) ypadd = gdiv(gaddsg(1,qnu),gmul(a,a2));
-    if (simple_case) /* conj(u) = 1/u: formula simplifies */
-      yadd = gmul2n(real_i(gdiv(u,a2)), 1);
-    else
-    {
-      GEN b = gsub(qn,u);/* q^n - u */
-      GEN b2 = gsqr(b);  /* (q^n - u)^2 */
-      yadd = gmul(u, gadd(ginv(a2),ginv(b2)));
-      if (yp) ypadd = gadd(ypadd, gdiv(gadd(qn,u),gmul(b,b2)));
-    }
-    yadd = gsub(yadd, gmul2n(ginv(gsqr(gsubsg(1,qn))), 1));
-    y = gadd(y, gmul(qn,yadd));
-    if (yp) yp = gadd(yp, gmul(qn,ypadd));
-
-    qn = gmul(q,qn);
-    if (gexpo(qn) <= - prec - 5 - toadd) break;
-    if (gc_needed(av1,1))
-    {
-      if(DEBUGMEM>1) pari_warn(warnmem,"ellwp");
-      gerepileall(av1, flall? 3: 2, &y, &qn, &yp);
-    }
-  }
-  if (yp)
-  {
-    if (simple_case) yp = gsub(yp, conj_i(gmul(yp,gsqr(u))));
-    yp = gadd(yp, gdiv(gaddsg(1,u), gmul(u1,u2)));
-  }
-
-  u1 = PiI2div(T.W2, prec);
-  u2 = gsqr(u1);
-  y = gmul(u2,y); /* y *= (2i pi / w2)^2 */
+  y2 = ellwp_cx(mkvec2(gen_1, T.Tau), T.Z, flall, prec);
+  if (flall) { y = gel(y2, 1); yp = gel(y2, 2); }
+  else { y = y2; yp = NULL; }
+  u1 = gsqr(T.W2); y = gdiv(y, u1);
+  if (yp) yp = gdiv(yp, gmul(u1, T.W2));
   if (T.some_q_is_real && (T.some_z_is_real || T.some_z_is_pure_imag))
     y = real_i(y);
   if (yp)
   {
-    yp = gmul(u, gmul(gmul(u1,u2),yp));/* yp *= u (2i pi / w2)^3 */
     if (T.some_q_is_real)
     {
       if (T.some_z_is_real) yp = real_i(yp);
