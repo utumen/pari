@@ -1973,8 +1973,8 @@ cxEk(GEN tau, long k, long prec)
    elljacobi: Jacobi elliptic functions [sn,cn,dn]. Included since trivially
    obtained from the four theta functions.
 
-   ellwp_cx, ellzeta_cx: implementation of Weierstrass elliptic functions
-   using theta functions. */
+   ellwp_cx, ellzeta_cx, ellsigma_cx: implementation of Weierstrass elliptic
+   functions using theta functions. */
 
 static long
 equali01(GEN x)
@@ -2089,7 +2089,7 @@ static GEN
 thetaall_ii(GEN z, GEN tau, long flz, long prec)
 {
   GEN zold, tauold, k, u, un, q, q2, qd, qn;
-  GEN S, S00, S01, S10, S11, u2, ui2, uin;
+  GEN S, Skeep, S00, S01, S10, S11, u2, ui2, uin;
   GEN Z00 = gen_1, Z01 = gen_1, Z10 = gen_0, Z11 = gen_0, SR, ZR;
   long n, ct, eS, B, sumr, precold = prec;
   int theta1p = !z;
@@ -2101,6 +2101,7 @@ thetaall_ii(GEN z, GEN tau, long flz, long prec)
   z = zold = z? gtofp(z, prec): NULL;
   tau = tauold = gtofp(tau, prec);
   S = autojtau(&z, &tau, &sumr, &ct, prec);
+  Skeep = S;
   k = gen_0; S00 = S01 = gen_1; S10 = S11 = gen_0;
   if (z)
   {
@@ -2194,7 +2195,7 @@ thetaall_ii(GEN z, GEN tau, long flz, long prec)
     S01 = gneg(S01); S11 = gneg(S11);
     if (flz) { Z01 = gneg(Z01); Z11 = gneg(Z11); }
   }
-  if (flz) Z11 = gmul(gsqr(S), Z11);
+  if (flz) Z11 = gmul(gsqr(Skeep), Z11);
   if (precold < prec)
   {
     prec = precold;
@@ -2207,7 +2208,7 @@ thetaall_ii(GEN z, GEN tau, long flz, long prec)
     }
   }
   SR = clearimall(zold, tauold, gmul(S, mkvec4(S00, S01, S10, S11)));
-  if (flz) ZR = clearimall(gen_0, tauold, gmul(S, mkvec4(Z00, Z01, Z10, Z11)));
+  if (flz) ZR = clearimall(gen_0, tauold, gmul(Skeep, mkvec4(Z00, Z01, Z10, Z11)));
   return flz ? mkvec2(SR, ZR) : SR;
 }
 
