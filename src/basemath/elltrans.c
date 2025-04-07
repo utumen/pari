@@ -2217,10 +2217,10 @@ thetaall_i(GEN z, GEN tau, long prec)
 
 /* temp, for testing */
 GEN
-thetaalltest(GEN z, GEN tau, long prec)
+thetaalltest(GEN z, GEN tau, long flz, long prec)
 {
   pari_sp av = avma;
-  return gc_GEN(av, thetaall_ii(z, tau, 1, prec));
+  return gc_GEN(av, thetaall_ii(z, tau, flz, prec));
 }
 
 static GEN
@@ -2324,7 +2324,8 @@ elljacobi(GEN z, GEN k, long prec)
   pari_sp av = avma;
   GEN K = ellK(k, prec), Kp = ellK(gsqrt(gsubsg(1, gsqr(k)), prec), prec);
   GEN zet = gdiv(gmul2n(z, -1), K), tau = mulcxI(gdiv(Kp, K));
-  GEN T = thetaall_i(zet, tau, prec), T0 = thetanull_i(tau, prec);
+  GEN TT = thetaall_ii(zet, tau, 1, prec);
+  GEN T = gel(TT, 1), T0 = gel(TT, 2);
   GEN t1 = gneg(gel(T,4)), t2 = gel(T,3), t3 = gel(T,1), t4 = gel(T,2);
   GEN z2 = gel(T0,3), z3 = gel(T0,1), z4 = gel(T0,2), z2t4 = gmul(z2, t4);
   GEN SN, CN, DN;
