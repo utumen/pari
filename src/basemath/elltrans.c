@@ -756,6 +756,55 @@ ellwp0(GEN w, GEN z, long flag, long prec)
   return gerepileupto(av, y);
 }
 
+static GEN ellzeta_cx_i(GEN w, GEN z, long flet, long prec);
+
+GEN
+ellzeta(GEN w, GEN z, long prec0)
+{
+  long prec;
+  pari_sp av = avma;
+  GEN y, y2, et = NULL;
+  ellred_t T;
+
+  if (!z) z = pol_x(0);
+  y = toser_i(z);
+  if (y)
+  {
+    long vy = varn(y), v = valser(y);
+    GEN P, Q, c4,c6;
+    if (!get_c4c6(w,&c4,&c6,prec0)) pari_err_TYPE("ellzeta",w);
+    if (v <= 0) pari_err(e_IMPL,"ellzeta(t_SER) away from 0");
+    if (gequal0(y)) { set_avma(av); return zeroser(vy, -v); }
+    P = ellwpseries_aux(c4,c6, vy, lg(y)-2);
+    P = integser(gneg(P)); /* \zeta' = - \wp*/
+    Q = gsubst(P, varn(P), y);
+    return gerepileupto(av, Q);
+  }
+  if (!get_periods(w, z, &T, prec0)) pari_err_TYPE("ellzeta", w);
+  if (!T.Z) pari_err_DOMAIN("ellzeta", "z", "=", gen_0, z);
+  prec = T.prec;
+  if (signe(T.x) || signe(T.y)) et = eta_period(&T, _elleta(&T));
+
+  y2 = ellzeta_cx_i(mkvec2(gen_1, T.Tau), T.Z, 1, prec);
+  y = gdiv(gel(y2, 1), T.W2);
+
+  if (T.some_q_is_real)
+  {
+    if (T.some_z_is_real)
+    {
+      if (!et || typ(et) != t_COMPLEX) y = real_i(y);
+    }
+    else if (T.some_z_is_pure_imag)
+    {
+      if (!et || (typ(et) == t_COMPLEX && isintzero(gel(et,1))))
+        gel(y,1) = gen_0;
+    }
+  }
+  if (et) y = gadd(y, et);
+  return gc_GEN(av, gprec_wtrunc(y, T.prec0));
+}
+
+#if 0
 GEN
 ellzeta(GEN w, GEN z, long prec0)
 {
@@ -827,6 +876,7 @@ ellzeta(GEN w, GEN z, long prec0)
   if (et) y = gadd(y, et);
   return gc_GEN(av, gprec_wtrunc(y, T.prec0));
 }
+#endif
 
 /* if flag=0, return ellsigma, otherwise return log(ellsigma) */
 GEN
@@ -2497,19 +2547,28 @@ theta11prime(GEN z, GEN tau, long prec)
   return gerepileupto(av, gmul(S, gmul(ginv(mat) , S11all)));
 }
 
-GEN
-ellzeta_cx(GEN w, GEN z, long prec)
+static GEN
+ellzeta_cx_i(GEN w, GEN z, long flet, long prec)
 {
-  pari_sp av = avma;
-  GEN ZT = checkom(w, z), om, a, e, R;
+  GEN ZT = checkom(w, z), om, a, e, R, R1;
   GEN znew = gel(ZT, 1), tau = gel(ZT, 2);
   GEN TALL = theta11prime(znew, tau, prec);
   long fl = itos(gel(ZT, 3)), prec2 = prec + EXTRAPREC64;
   om = fl ? gel(w, 1) : gel(w, 2);
   a = divru(sqrr(mppi(prec2)), 3);
   e = gmul(a, mfE2eval(tau, prec2));
-  R = gadd(gmul(znew, e), gdiv(gel(TALL, 2), gel(TALL, 1)));
-  return gerepileupto(av, gdiv(R, om));
+  R = gdiv(gadd(gmul(znew, e), gdiv(gel(TALL, 2), gel(TALL, 1))), om);
+  if (!flet) return R;
+  R1 = gdiv(mkvec2(gsub(gmul(tau, e), PiI2n(1,prec)), e), om);
+  if(fl) swap(gel(R1, 1), gel(R1, 2));
+  return mkvec2(R, R1);
+}
+
+GEN
+ellzeta_cx(GEN w, GEN z, long prec)
+{
+  pari_sp av = avma;
+  return gerepileupto(av, ellzeta_cx_i(w, z, 0, prec));
 }
 
 GEN
