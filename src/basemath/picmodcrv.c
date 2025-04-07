@@ -2377,17 +2377,17 @@ ModPicInit(ulong N, GEN label, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong
   }
 	gel(Jextra,5) = V2gens;
   gel(V,2) = V2;
+	gel(V,5) = I = gel(FqM_indexrank(V2,T,p),1); /* Rows of V2 forming invertible block */
+  M = cgetg(d+1,t_MAT);
+  for(j=1;j<=d;j++)
+  {
+    gel(M,j) = cgetg(d+1,t_COL);
+    for(i=1;i<=d;i++)
+      gcoeff(M,i,j) = gcoeff(V2,I[i],j);
+  }
+  gel(V,4) = ZpXQMinv(M,T,pe,p,e); /* Matrix to ID forms of weight 4 from their I coords */
 	if(GammaH)
 	{
-  	gel(V,5) = I = gel(FqM_indexrank(V2,T,p),1); /* Rows of V2 forming invertible block */
-  	M = cgetg(d+1,t_MAT);
-  	for(j=1;j<=d;j++)
-  	{
-    	gel(M,j) = cgetg(d+1,t_COL);
-    	for(i=1;i<=d;i++)
-      	gcoeff(M,i,j) = gcoeff(V2,I[i],j);
-  	}
-  	gel(V,4) = ZpXQMinv(M,T,pe,p,e); /* Matrix to ID forms of weight 4 from their I coords */
   	if(DEBUGLEVEL) printf("modpicinit: q-exp of forms of weight 4\n");
   	params = cgetg(6,t_VEC);
   	gel(params,2) = V2gens;
@@ -2413,7 +2413,7 @@ ModPicInit(ulong N, GEN label, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong
   	mt_queue_end(&pt);
   	if(DEBUGLEVEL) printf("modpicinit: Eval data\n");
   	C02 = zv_z_mul(C0,2);
-  	gel(J,14) = EvalData = cgetg(4,t_VEC);
+  	EvalData = cgetg(4,t_VEC);
   	// TODO parallel
   	gel(EvalData,1) = mkvec(FqM_mul(V2,MRRsubspace(V2qexps,E1,C02,T,pe,p,e),T,pe));
   	gel(EvalData,2) = mkvec(FqM_mul(V2,MRRsubspace(V2qexps,E2,C02,T,pe,p,e),T,pe));
@@ -2440,11 +2440,8 @@ ModPicInit(ulong N, GEN label, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong
   	gel(EvalData,3) = FqM_mul(M4Q,gel(V,4),T,pe);
 	}
 	else
-	{
-		gel(J,14) = gen_0;
-		gel(V,4) = cgetg(1,t_MAT);
-		gel(V,5) = gen_0;
-	}
+		EvalData = gen_0;
+	gel(J,14) = EvalData;
   /* Forms of weight 6 */
   if(e>1)
   {
