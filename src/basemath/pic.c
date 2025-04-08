@@ -2385,12 +2385,10 @@ CurveAutFrobClosure(GEN P, GEN Auts, GEN vars, GEN FrobMat, GEN T, GEN pe, GEN p
 }
 
 void
-Get_ff_aT(GEN AT, GEN p, ulong* pa, GEN* pT)
+Get_ff_aTzN(GEN AT, GEN p, ulong* pa, GEN* pT, GEN* pzN)
 {
-  pari_sp av;
   long t;
   ulong a;
-  GEN T;
   switch(typ(AT))
   {
   case t_INT:
@@ -2399,13 +2397,15 @@ Get_ff_aT(GEN AT, GEN p, ulong* pa, GEN* pT)
       *pa = a;
     if(pT)
     {
-      av = avma;
       t = fetch_var();
       name_var(t,"t");
-      T = liftint(ffinit(p,a,t));
-      *pT = gerepileupto(av,T);
+      *pT = init_Fq(p,a,t);
     }
     break;
+	case t_VEC:
+		if(pzN)
+			*pzN = gel(AT,2);
+		AT = gel(AT,1);
   case t_POL:
     if(pT)
       *pT = AT;
@@ -2413,7 +2413,7 @@ Get_ff_aT(GEN AT, GEN p, ulong* pa, GEN* pT)
       *pa = degpol(*pT);
     break;
   default:
-    pari_err_TYPE("picinit",AT);
+    pari_err_TYPE("Get_ff_aTzN",AT);
   }
 }
 
@@ -2431,7 +2431,7 @@ PicInit(GEN f, GEN Auts, ulong g, ulong d0, GEN L, GEN bad, GEN p, GEN AT, long 
   nZ = 5*d0+1; /* min safe #pts */
   V1 = V2 = V3 = V5 = NULL;
 
-  Get_ff_aT(AT,p,&a,&T);
+  Get_ff_aTzN(AT,p,&a,&T,NULL);
   pe = powis(p,e);
   FrobMat = ZpXQ_FrobMat(T,p,e,pe);
 
@@ -3106,7 +3106,7 @@ PicLift(GEN J, GEN W, long eini, GEN l, long multiple_allowed)
   GEN U,U2;
   GEN KM,red;
   ulong g,nZ,nW;
-  ulong nGW=2,nV,d0,nc,P0=0;
+  ulong nGW=2,nV,d0,P0=0;
   GEN c0=NULL,P1=NULL;
   int P0_tested=0,liftsOK=0;
   GEN Clifts,Ulifts,Ktors;
@@ -4780,7 +4780,7 @@ SuperPicInit(GEN f, ulong m, GEN p, GEN AT, long e, GEN P)
 {
   pari_sp av = avma;
   GEN J,T,Lp,RRdata,Auts,bad;
-  Get_ff_aT(AT,p,NULL,&T);
+  Get_ff_aTzN(AT,p,NULL,&T,NULL);
   Lp = SuperZeta(f,m,itou(p));
   RRdata = SuperRRdata(f,m,P);
   Auts = SuperAut(m,T,p,e);
@@ -6057,7 +6057,7 @@ SuperGalRep(GEN f, ulong m, GEN l, GEN p, ulong e, GEN P, GEN chi, long Weil, ul
   Lp = SuperZeta(f,m,itou(p));
 	if(chi == NULL || gequal0(chi)) chi = Lp;
   a = force_a ? force_a : itou(gel(FpX_root_order_bound(chi ? chi : Lp,l),2));
-  Get_ff_aT(utoi(a),p,NULL,&T);
+  Get_ff_aTzN(utoi(a),p,NULL,&T,NULL);
   Auts = SuperAut(m,T,p,e);
   av1 = avma;
   do

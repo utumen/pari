@@ -10,15 +10,13 @@ LoadJ(J=J)=
 {
 	g = Jgetg(J); d0 = Jgetd0(J);
 	p=Jgetp(J);pe=Jgetpe(J);e=Jgete(J);T=JgetT(J);t=variable(T);
-	[Pts,MPts,zNpows,TH,vw2,U0,uv4] = J[18];
-	[Pts,PtsTags] = Pts;
-	Ml0 = J[19];
+	[Gdata,zNpows,vw2,U0,uv4] = J[18];
 	T;
 }
 \\ Zq mod p^e = Z[t]/(p^e,T(t))
 
 install("EllWithTorsBasis","UGGGLG"); \\ N, T, p^e, p, e, Badj
-\\ Returns [a4,a6,j],P,Q,eN(P,Q),MFrob mod p^e
+\\ Returns [a4,a6,j],P,Q,eN(P,Q),MFrob
 install("EllMl1","GUGGUGGGL"); \\ a4, N, P, Q, m, T, p^e, p, e
 \\ w.r.t. basis [m*P,Q] of E[N]
 install("GetMl1","UGGGGLDGG"); \\ N, Pts, PtTags, T, p, e, zNpref_pows, Badj

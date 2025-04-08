@@ -1276,7 +1276,7 @@ EllTorsIsSplit(GEN a4, GEN a6, ulong N, GEN p, ulong d, GEN T, GEN q, GEN q2)
 }
 
 GEN
-EllSplitTors(ulong N, GEN p, GEN T, GEN Badj)
+EllSplitTors(ulong N, GEN p, GEN T, GEN Badj, long ExactDeg)
 { /* Look for E/Fp such that E[N] def / Fp^d and j not in Badj */
   pari_sp av = avma, av1;
   ulong d,nBad,i,r,nwatch;
@@ -1313,7 +1313,7 @@ EllSplitTors(ulong N, GEN p, GEN T, GEN Badj)
     }
     if(a4==NULL) continue;
     r = EllTorsIsSplit(a4,a6,N,p,d,T,q,q2);
-    if(r==d)
+    if((ExactDeg && r==d) || (!ExactDeg && r))
       return gerepilecopy(av,mkvec3(a4,a6,j));
     if(DEBUGLEVEL>=2)
     {
@@ -1381,12 +1381,12 @@ ZqE_LiftTorsPt(GEN a4, GEN a6, GEN P, GEN D, GEN T, GEN pe, GEN p, long e)
 }
 
 GEN
-EllWithTorsBasis(ulong N, GEN T, GEN pe, GEN p, long e, GEN Badj)
+EllWithTorsBasis(ulong N, GEN T, GEN pe, GEN p, long e, GEN Badj, long ExactDeg)
 { /* Find a4,a6 s.t. E[N] def/Fq and Fp(E[N]/-)=Fq. Returns a4,a6,P,Q,eN(P,Q),MFrob mod p^e. */
   pari_sp av = avma;
   GEN Fq1,E,a4,a6,A4,P,Q,z,faN,M,D,B,Pi,Qi,zi;
   ulong nfaN,i,l,v,lv1,lv;
-  E = EllSplitTors(N,p,T,Badj);
+  E = EllSplitTors(N,p,T,Badj,ExactDeg);
   if(E==NULL) /* Couldn't find E, and giving up? */
     return gc_NULL(av);
   a4 = gel(E,1);
@@ -1590,14 +1590,14 @@ EllMl1(GEN a4, ulong N, GEN P, GEN Q, ulong m, GEN T, GEN pe, GEN p, long e)
 }
 
 GEN
-GetMl1(GEN G, GEN T, GEN p, long e, GEN zNpref_pows, GEN Badj)
+GetMl1(GEN G, GEN T, GEN p, long e, GEN zNpref_pows, GEN Badj, long ExactDeg)
 {
   pari_sp av = avma;
   GEN pe,E,a4,P,Q,zN,M,Ml1,PtsFrob;
   ulong N,m,a,b,c,d;
   N = CongGpData_N(G);
 	pe = powis(p,e);
-  E = EllWithTorsBasis(N,T,pe,p,e,Badj);
+  E = EllWithTorsBasis(N,T,pe,p,e,Badj,ExactDeg);
   if(E==NULL) /* Couldn't find E, and giving up? */
     return gc_NULL(av);
   a4 = gmael(E,1,1);
@@ -2093,12 +2093,23 @@ M4qexp_worker(GEN pageV1, GEN V2gens, GEN U0, GEN T, GEN pe)
   return gerepileupto(av,pageV2);
 }
 
+static GEN
+Get_zNpows(GEN zN, ulong N, GEN T, GEN pe)
+{
+	GEN zNpows;
+	ulong i;
+	zNpows = cgetg(N+1,t_VEC);
+  gel(zNpows,1) = zN;
+  for(i=1;i<N;i++)
+    gel(zNpows,i+1) = Fq_mul(gel(zNpows,i),zN,T,pe);
+	return zNpows;
+}
+
 GEN
-ModPicInit(ulong N, GEN label, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong nbE, ulong qprec)
+ModPicInit(ulong N, GEN label, GEN p, GEN aTzN, long e, GEN Lp, long ExactDeg, int UseTp, ulong nbE, ulong qprec)
 { /* J_H(N) over Zq/p^e, q=p^a */
   /* TODO sort cusps? */
   pari_sp av = avma, av1;
-  long t;
 	int GammaH;
   GEN J,T,pe,Jextra;
 	GEN Gdata;//,Gbar,Gcosets,H,H1;
@@ -2106,25 +2117,27 @@ ModPicInit(ulong N, GEN label, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong
   GEN Pts,PtsFrob,PtsDiamp,PtsDiamp0,PtsFrob0;
   GEN list_j,E,Ml1,zN,zNpows,M2gens,geni,M2,B,M2qexps;
   GEN C0o,C0,C02,E1o,E1,E2o,E2,M,U0,M20,V1,V2,V3,V5,V,KV,EvalData,I,M4Q,V2qexps,V2gens,pageV2;
-  ulong up,g,d0,nCusps,nCuspsGal,nCuspsGalDiamp,mQ,nZ,nPts,d,d1,nB,i,j,k,s,sprec;
+  ulong up,a,g,d0,nCusps,nCuspsGal,nCuspsGalDiamp,mQ,nZ,nPts,d,d1,nB,i,j,k,s,sprec;
   struct pari_mt pt;
   GEN worker,params,ie,done;
   long pending,workid;
 
   up = itou(p);
-	ie = stoi(e);
+	zN = zNpows = NULL;
   //J = cgetg(18,t_VEC);
   J = cgetg(19,t_VEC);
 	gel(J,18) = Jextra = cgetg(6,t_VEC); /* Extra data */
   gel(J,1) = gen_0; /* No plane equation for curve */
   gel(J,4) = gel(J,15) = cgetg(1,t_VEC); /* No formula for RR spaces */
-  gel(J,6) = p;
   /* Create unramified extension */
-  t = fetch_var();
-  name_var(t,"t");
-  gel(J,5) = T = liftint(ffinit(p,a,t));
+	Get_ff_aTzN(aTzN,p,&a,&T,&zN);
+  gel(J,5) = T;
+	gel(J,6) = p;
+  gel(J,7) = ie = stoi(e);
   gel(J,8) = pe = powis(p,e);
   gel(J,9) = ZpXQ_FrobMat(T,p,e,pe);
+	if(zN)
+		zNpows = Get_zNpows(zN,N,T,pe);
   gel(J,11) = V = cgetg(6,t_VEC);
   /* Get data about cong gp */
 	Gdata = CongGp_data(N,label);
@@ -2151,20 +2164,20 @@ ModPicInit(ulong N, GEN label, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong
   if(DEBUGLEVEL) pari_printf("modpicinit: Looking for an elliptic curve whose %lu-torsion is defined over F_%Ps^%lu\n",N,p,a);
   list_j = cgetg(nbE+1,t_VEC);
   setlg(list_j,1);
-  E = GetMl1(Gdata,T,p,e,NULL,list_j); /* NULL: no preferred zeta_N for now */
+  E = GetMl1(Gdata,T,p,e,zNpows?zNpows:NULL,list_j,ExactDeg); /* NULL: no preferred zeta_N for now */
   if(E==NULL) /* Could not find E, and giving up? */
     return gc_NULL(av);
   if(DEBUGLEVEL) pari_printf("modpicinit: Working on y^2=x^3+%Psx+%Ps (j=%Ps)\n",gmael(E,1,1),gmael(E,1,2),gmael(E,1,3));
   Ml1 = gel(E,2);
   PtsFrob = gel(E,3);
-  zN = gel(E,4);
+	if(zN == NULL)
+	{
+  	zN = gel(E,4);
+		zNpows = Get_zNpows(zN,N,T,pe);
+	}
+  gel(Jextra,2) = zNpows;
   setlg(list_j,2);
   gel(list_j,1) = gmael(E,1,3);
-  zNpows = cgetg(N+1,t_VEC);
-  gel(zNpows,1) = zN;
-  for(i=1;i<N;i++)
-    gel(zNpows,i+1) = Fq_mul(gel(zNpows,i),zN,T,pe);
-  gel(Jextra,2) = zNpows;
 	/* Find basis for M2(G) */
   d = g+nCusps-1; /* dim M2(G) */
   if(DEBUGLEVEL) printf("modpicinit: M2(G) (dim %lu)\n",d);
@@ -2230,7 +2243,7 @@ ModPicInit(ulong N, GEN label, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong
   for(i=2;i<=nbE;i++)
   {
     if(DEBUGLEVEL) printf("modpicinit: Getting extra elliptic curve %lu/%lu\n",i,nbE);
-    E = GetMl1(Gdata,T,p,e,zNpows,list_j);
+    E = GetMl1(Gdata,T,p,e,zNpows,list_j,ExactDeg);
     if(E==NULL) /* Could not find E, and giving up? */
       return gc_NULL(av);
     if(DEBUGLEVEL) pari_printf("modpicinit: working on y^2=x^3+%Psx+%Ps (j=%Ps)\n",gmael(E,1,1),gmael(E,1,2),gmael(E,1,3));
@@ -2480,10 +2493,10 @@ ModPicInit(ulong N, GEN label, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong
 }
 
 GEN
-ModPicInit_gp(ulong N, GEN H, GEN p, ulong a, long e, GEN Lp, long UseTp, ulong nbE, ulong qprec)
+ModPicInit_gp(ulong N, GEN H, GEN p, GEN AT, long e, GEN Lp, long ExactDeg, long UseTp, ulong nbE, ulong qprec)
 {
   GEN J;
-  J = ModPicInit(N,H,p,a,e,Lp,UseTp,nbE,qprec);
+  J = ModPicInit(N,H,p,AT,e,Lp,ExactDeg,UseTp,nbE,qprec);
   if(J==NULL)
   {
     if(nbE>1)
@@ -2945,8 +2958,8 @@ mfgalrep(GEN f, GEN l, GEN prange, ulong D, long UseTp, ulong nbE, ulong qprec)
 {
   pari_sp av = avma, av1;
   pari_timer WT,CPUT;
-  GEN coefs,best,besti,H,p,Lp,ap,epsp,chi,log2,log10,logp,J,J1,B,R;
-  ulong N,a,ip,nwatch;
+  GEN coefs,best,besti,a,H,p,Lp,ap,epsp,chi,log2,log10,logp,J,J1,B,R;
+  ulong N,ip,nwatch;
   long e;
   if(DEBUGLEVEL)
   {
@@ -2984,7 +2997,7 @@ mfgalrep(GEN f, GEN l, GEN prange, ulong D, long UseTp, ulong nbE, ulong qprec)
       timer_start(&CPUT);
     }
     besti = gel(best,ip);
-    a = itou(gel(besti,1));
+    a = gel(besti,1);
     p = gel(besti,2);
     Lp = gel(besti,3);
     ap = gel(besti,4);
@@ -2995,9 +3008,9 @@ mfgalrep(GEN f, GEN l, GEN prange, ulong D, long UseTp, ulong nbE, ulong qprec)
     log10 = logr_abs(utor(10,DEFAULTPREC));
     logp = logr_abs(itor(p,DEFAULTPREC));
     e = itos(gceil(divrr(addrr(log2,mulur(2*D,log10)),logp)));
-    if(DEBUGLEVEL) pari_printf("mfgalrep: Constructing J_H(%lu) (H=%Ps, genus %ld) over Q_%Ps^%lu with accuracy O(%Ps^%ld)\n",N,H,degpol(Lp)/2,p,a,p,e);
+    if(DEBUGLEVEL) pari_printf("mfgalrep: Constructing J_H(%lu) (H=%Ps, genus %ld) over Q_%Ps^%Ps with accuracy O(%Ps^%ld)\n",N,H,degpol(Lp)/2,p,a,p,e);
     printf("nbE=%lu qprec=%lu\n",nbE,qprec);
-		J = ModPicInit(N,H,p,a,e,Lp,UseTp,nbE,qprec);
+		J = ModPicInit(N,H,p,a,e,Lp,1,UseTp,nbE,qprec);
     if(J==NULL)
     {
       nwatch = 0;

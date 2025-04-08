@@ -1013,6 +1013,7 @@ GEN ZetaFromPointCount(GEN N, ulong p, ulong g);
 /* pic.c */
 GEN ZpXQMinv(GEN A, GEN T, GEN pe, GEN p, long e);
 GEN ZpXQ_FrobMat(GEN T, GEN p, long e, GEN pe);
+void Get_ff_aTzN(GEN AT, GEN p, ulong* pa, GEN* pT, GEN* pzN);
 GEN JgetT(GEN J);
 GEN Jgetp(GEN J);
 GEN JgetLp(GEN J);
