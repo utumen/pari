@@ -1038,3 +1038,22 @@ issquarefree(GEN x)
       return 0; /* LCOV_EXCL_LINE */
   }
 }
+
+GEN
+somos4(long N)
+{
+  GEN V;
+  long i, n;
+  if (N < 0) pari_err(e_MISC, "N < 0 in somos4");
+  if (N <= 3) return const_vec(N + 1, gen_1);
+  V = cgetg(N + 2, t_VEC);
+  for (i = 0; i <= 3; i++) gel(V, i + 1) = gen_1;
+  for (n = 4; n <= N; n++)
+  {
+    GEN R = gadd(gmul(gel(V, n), gel(V, n - 2)), gsqr(gel(V, n - 1)));
+    if (!gequal0(gmod(R, gel(V, n - 3))))
+      pari_err(e_MISC, "Somos4 sequence is not integral ???");
+    gel(V, n + 1) = gdiv(R, gel(V, n - 3));
+  }
+  return V;
+}

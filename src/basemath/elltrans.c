@@ -1845,7 +1845,21 @@ vecthetanullk_tau(GEN tau, long k, long prec)
   return gerepileupto(av, gmul(gmul2n(q4,1), y));
 }
 
-/* Return E_k(tau). Slow if tau is not in standard fundamental domain */
+static GEN
+gmul3(GEN a, GEN b, GEN c) { return gmul(gmul(a, b), c); }
+static GEN
+gmul4(GEN a, GEN b, GEN c, GEN d) { return gmul(gmul(a, b), gmul(c,d)); }
+
+static GEN thetanull_i(GEN tau, long prec);
+
+static int
+isqreal(GEN tau)
+{
+  GEN R = gmul2n(real_i(tau), 1);
+  return gequal0(gfrac(R));
+}
+
+/* Return E_k(tau). */
 GEN
 cxEk(GEN tau, long k, long prec)
 {
@@ -1865,6 +1879,31 @@ cxEk(GEN tau, long k, long prec)
   { /* -theta^(3)(tau/2) / theta^(1)(tau/2). Assume that Im tau > 0 */
     y = vecthetanullk_loop(qq(tau,prec), 2, prec);
     return gdiv(gel(y,2), gel(y,1));
+  }
+  if (k == 4 || k == 6 || k == 8 || k == 10 || k == 14)
+  {
+    GEN T0 = thetanull_i(tau, prec), z3 = gpowgs(gel(T0, 1), 4);
+    GEN z4 = gpowgs(gel(T0, 2), 4), z2 = gpowgs(gel(T0, 3), 4);
+    GEN R4 = NULL, R6 = NULL;
+    int fl = isqreal(tau);
+    if (k != 6)
+    {
+      R4 = gmul2n(gadd(gadd(gsqr(z2), gsqr(z3)), gsqr(z4)), -1);
+      if (fl) R4 = real_i(R4);
+    }
+    if (k != 4 && k != 8)
+    {
+      R6 = gmul2n(gmul3(gadd(z3, z4), gadd(z2, z3), gsub(z4, z2)), -1);
+      if (fl) R6 = real_i(R6);
+    }
+    switch (k)
+    {
+      case 4: return R4;
+      case 6: return R6;
+      case 8: return gsqr(R4);
+      case 10: return gmul(R4, R6);
+      case 14: return gmul(gsqr(R4), R6);
+    }
   }
   q = cxtoreal(expIPiC(gneg(gmul2n(tau,1)), prec));
   av = avma; y = gen_0; qn = q;
@@ -1983,11 +2022,6 @@ clearimall(GEN z, GEN tau, GEN VS)
   }
   return VS;
 }
-
-static GEN
-gmul3(GEN a, GEN b, GEN c) { return gmul(gmul(a, b), c); }
-static GEN
-gmul4(GEN a, GEN b, GEN c, GEN d) { return gmul(gmul(a, b), gmul(c,d)); }
 
 /* Implementation of all 4 theta functions */
 
