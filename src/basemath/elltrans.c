@@ -1864,9 +1864,12 @@ GEN
 cxEk(GEN tau, long k, long prec)
 {
   pari_sp av;
-  GEN q, y, qn;
-  long n, b, l = precision(tau);
+  GEN y;
+  GEN T0, z2, z3, z4, R4 = NULL, R6 = NULL, V;
+  int fl;
+  long b, l = precision(tau), m;
 
+  if (odd(k) || k <= 0) pari_err_DOMAIN("cxEk", "k", "<=", gen_0, stoi(k));
   if (l) prec = l;
   b = prec2nbits(prec);
   /* sum n^(k-1) x^n <= x(1 + (k!-1)x) / (1-x)^k (cf Eulerian polynomials)
@@ -1880,46 +1883,41 @@ cxEk(GEN tau, long k, long prec)
     y = vecthetanullk_loop(qq(tau,prec), 2, prec);
     return gdiv(gel(y,2), gel(y,1));
   }
-  if (k == 4 || k == 6 || k == 8 || k == 10 || k == 14)
+  T0 = thetanull_i(tau, prec); z3 = gpowgs(gel(T0, 1), 4);
+  z4 = gpowgs(gel(T0, 2), 4); z2 = gpowgs(gel(T0, 3), 4);
+  if (k != 6)
   {
-    GEN T0 = thetanull_i(tau, prec), z3 = gpowgs(gel(T0, 1), 4);
-    GEN z4 = gpowgs(gel(T0, 2), 4), z2 = gpowgs(gel(T0, 3), 4);
-    GEN R4 = NULL, R6 = NULL;
-    int fl = isqreal(tau);
-    if (k != 6)
-    {
-      R4 = gmul2n(gadd(gadd(gsqr(z2), gsqr(z3)), gsqr(z4)), -1);
-      if (fl) R4 = real_i(R4);
-    }
-    if (k != 4 && k != 8)
-    {
-      R6 = gmul2n(gmul3(gadd(z3, z4), gadd(z2, z3), gsub(z4, z2)), -1);
-      if (fl) R6 = real_i(R6);
-    }
-    switch (k)
-    {
-      case 4: return R4;
-      case 6: return R6;
-      case 8: return gsqr(R4);
-      case 10: return gmul(R4, R6);
-      case 14: return gmul(gsqr(R4), R6);
-    }
+    R4 = gmul2n(gadd(gadd(gsqr(z2), gsqr(z3)), gsqr(z4)), -1);
+    if (fl) R4 = real_i(R4);
   }
-  q = cxtoreal(expIPiC(gneg(gmul2n(tau,1)), prec));
-  av = avma; y = gen_0; qn = q;
-  for(n = 1;; n++)
-  { /* compute y := sum_{n>0} n^(k-1) / (q^n-1) */
-    GEN t = gdiv(powuu(n,k-1), gsubgs(qn,1));
-    if (gequal0(t) || gexpo(t) <= - prec2nbits(prec) - 5) break;
-    y = gadd(y, t);
-    qn = gmul(q,qn);
-    if (gc_needed(av,2))
-    {
-      if(DEBUGMEM>1) pari_warn(warnmem,"elleisnum");
-      gerepileall(av, 2, &y,&qn);
-    }
+  if (k != 4 && k != 8)
+  {
+    R6 = gmul2n(gmul3(gadd(z3, z4), gadd(z2, z3), gsub(z4, z2)), -1);
+    if (fl) R6 = real_i(R6);
   }
-  return gadd(gen_1, gmul(y, gdiv(gen_2, szeta(1-k, prec))));
+  switch (k)
+  {
+    case 4: return R4;
+    case 6: return R6;
+    case 8: return gsqr(R4);
+    case 10: return gmul(R4, R6);
+    case 14: return gmul(gsqr(R4), R6);
+  }
+  V = cgetg(k/2 + 2, t_VEC);
+  gel(V, 2) = R4; gel(V, 3) = R6;
+  for (m = 4; m <= k/2; m++)
+  {
+    GEN S = gen_0;
+    long j;
+    for (j = 2; j <= m - 2; j++)
+    {
+      GEN tmp = gmul4(bernfrac(2*j), bernfrac(2*(m-j)), gel(V,j), gel(V, m-j));
+      tmp = gmulsg(3*(2*j-1)*(2*m-2*j-1), tmp);
+      S = gadd(S, gdiv(tmp,gmulsg((m-3)*(4*m^2-1),bernfrac(2*m))));
+    }
+    gel(V, m) = gneg(S);
+  }
+  return gc_GEN(av, gel(V, k/2));
 }
 
 /********************************************************************/
