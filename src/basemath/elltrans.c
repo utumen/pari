@@ -1863,7 +1863,7 @@ isqreal(GEN tau)
 GEN
 cxEk(GEN tau, long k, long prec)
 {
-  pari_sp av;
+  pari_sp av = avma;
   GEN y;
   GEN T0, z2, z3, z4, R4 = NULL, R6 = NULL, V;
   int fl;
@@ -1885,6 +1885,7 @@ cxEk(GEN tau, long k, long prec)
   }
   T0 = thetanull_i(tau, prec); z3 = gpowgs(gel(T0, 1), 4);
   z4 = gpowgs(gel(T0, 2), 4); z2 = gpowgs(gel(T0, 3), 4);
+  fl = isqreal(tau);
   if (k != 6)
   {
     R4 = gmul2n(gadd(gadd(gsqr(z2), gsqr(z3)), gsqr(z4)), -1);
@@ -1912,8 +1913,8 @@ cxEk(GEN tau, long k, long prec)
     for (j = 2; j <= m - 2; j++)
     {
       GEN tmp = gmul4(bernfrac(2*j), bernfrac(2*(m-j)), gel(V,j), gel(V, m-j));
-      tmp = gmulsg(3*(2*j-1)*(2*m-2*j-1), tmp);
-      S = gadd(S, gdiv(tmp,gmulsg((m-3)*(4*m^2-1),bernfrac(2*m))));
+      tmp = gmul(gmulsg(3*(2*j-1)*(2*m-2*j-1), tmp), binomialuu(2*m, 2*j));
+      S = gadd(S, gdiv(tmp,gmulsg((m-3)*(4*m*m-1),bernfrac(2*m))));
     }
     gel(V, m) = gneg(S);
   }
