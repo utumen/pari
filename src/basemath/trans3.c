@@ -2274,3 +2274,17 @@ polylog0(long m, GEN x, long flag, long prec)
   }
   return NULL; /* LCOV_EXCL_LINE */
 }
+
+GEN
+E2(GEN tau, long prec)
+{
+  GEN q = gexp(gmul(PiI2n(1, prec), tau), prec);
+  GEN S = real_0(prec), qn = real_1(prec);
+  long n = 0, B = prec2nbits(prec);
+  while (gexpo(qn) > -B)
+  {
+    n++; qn = gmul(qn, q);
+    S = gadd(S, gmulsg(n, gdiv(qn, gsubsg(1, qn))));
+  }
+  return gsubsg(1, gmulsg(24, S));
+}

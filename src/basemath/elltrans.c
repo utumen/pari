@@ -1898,11 +1898,11 @@ cxEk(GEN tau, long k, long prec)
   }
   switch (k)
   {
-    case 4: return R4;
-    case 6: return R6;
-    case 8: return gsqr(R4);
-    case 10: return gmul(R4, R6);
-    case 14: return gmul(gsqr(R4), R6);
+    case 4: return gc_GEN(av, R4);
+    case 6: return gc_GEN(av, R6);
+    case 8: return gerepileupto(av, gsqr(R4));
+    case 10: return gerepileupto(av, gmul(R4, R6));
+    case 14: return gerepileupto(av, gmul(gsqr(R4), R6));
   }
   V = cgetg(k/2 + 2, t_VEC);
   gel(V, 2) = R4; gel(V, 3) = R6;
