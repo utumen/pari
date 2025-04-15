@@ -986,8 +986,8 @@ somostest()
   pari_printf("k = 5:\n"); output(somos(12,5));
   pari_printf("k = 6:\n"); output(somos(12,6));
   pari_printf("k = 7:\n"); output(somos(12,7));
-  pari_printf("k = 8:\n"); output(somos(12,8));
-  pari_printf("k = 9:\n"); output(somos(12,9));
+  pari_printf("k = 8:\n"); output(somos(17,8));
+  pari_printf("k = 9:\n"); output(somos(19,9));
 }
 
 GEN
@@ -1015,7 +1015,7 @@ E(long k, GEN tau, long prec)
     n++; qn = gmul(qn, q);
     S = gadd(S, gmul(powuu(n, k - 1), gdiv(qn, gsubsg(1, qn))));
   }
-  return gsubsg(1, gdiv(gmulsg(2*k, S), bernfrac(2*k)));
+  return gsubsg(1, gdiv(gmulsg(2*k, S), bernfrac(k)));
 }
 
 GEN
@@ -1029,7 +1029,7 @@ Enew(long k, GEN tau, long prec)
     n++; qn = gmul(qn, q);
     S = gadd(S, gdiv(powuu(n, k - 1), gsubgs(qn, 1)));
   }
-  return gsubsg(1, gdiv(gmulsg(2*k, S), bernfrac(2*k)));
+  return gsubsg(1, gdiv(gmulsg(2*k, S), bernfrac(k)));
 }
 
 GEN
@@ -1063,7 +1063,7 @@ Efinal(long k, GEN tau, long prec)
     S = gadd(S, gdiv(powuu(n, k - 1), gsubgs(qn, 1)));
     if (gc_needed(av2, 1)) gerepileall(av2, 2, &qn, &S);
   }
-  return gerepileupto(av, gsubsg(1, gdiv(gmulsg(2*k, S), bernfrac(2*k))));
+  return gerepileupto(av, gsubsg(1, gdiv(gmulsg(2*k, S), bernfrac(k))));
 }
 
 GEN
@@ -1110,7 +1110,7 @@ polgegenvec(GEN a, long N)
   return gc_GEN(av, V);
 }
 
- GEN
+GEN
 mysigma(ulong n, long k)
 {
   pari_sp av = avma;
@@ -1198,7 +1198,7 @@ iswolsten42(ulong p)
   pari_sp av = avma;
   long R, lim1 = (p+5)/6, lim2 = p/4, a;
   GEN S = gen_0, N;
-  for (a = lim1; a <= lim2; a++) S = gadd(S, ginv(utoi(a)));
+  for (a = lim1; a <= lim2; a++) S = gadd(S, gpowgs(utoi(a), -3));
   N = numer(S);
   R = smodis(N, p);
   set_avma(av);
@@ -1341,7 +1341,7 @@ static GEN
 mygexpser(GEN z, long prec)
 {
   GEN S, E = gen_1;
-  long v = valser(z), n, N;
+  long v = valser(z), vkeep = v, n, N;
   if (v < 0)
     pari_err(e_MISC, "exponential of a power series with negative valuation");
   if (v == 0)
@@ -1352,7 +1352,7 @@ mygexpser(GEN z, long prec)
   N = (maxss(1, lg(z) - 2) + v - 1)/v; /* ceiling of a quotient in C */
   S = gen_1;
   for (n = 1; n <= N; n++) S = gadd(S, gdiv(gpowgs(z, n), mpfact(n)));
-  return v > 0 ? S : gmul(E, S);
+  return vkeep > 0 ? S : gmul(E, S);
 }
 
 static GEN
@@ -1429,7 +1429,7 @@ fracdep_i(GEN x, GEN y, long prec)
    if ((gequal0(a) && gequal0(c)) || gequal(gmul(a, d), gmul(b, c)))
      return gen_0;
 /* If a=c=0, fixed rational b/d, if ad-bc=0 also a constant, wrong */
-   X = pol_x(0); D = gadd(gmul(c, X), d); N = gadd(gmul(a, X), b);
+   X = pol_x(0); N = gadd(gmul(c, X), d); D = gadd(gmul(a, X), b);
    if (signe(a) < 0) D = gneg(D); else N = gneg(N);
 /* Put correct sign, and always have a >= 0 */
    return gdiv(N, D);
@@ -1459,6 +1459,42 @@ fracdep(GEN Vx, GEN Vy, long prec)
         /* Now Vx and Vy should be scalars */
   }
   return gc_GEN(av, vres);
+}
+
+GEN
+cftochar(GEN V)
+{
+  GEN R = strtoGENstr(""), pus = strtoGENstr("+1/");
+  GEN op = strtoGENstr("("), cp = strtoGENstr(")");
+  long lv = lg(V), i, ct = 0;
+  if (lv == 1) return R; /* empty vector */
+  R = gconcat(R, gel(V, 1));
+  for (i = 2; i < lv; i++)
+  {
+    R = gconcat(R, pus);
+    if (i < lv - 1) { ct++; R = gconcat(R, op); }
+    R = gconcat(R, gel(V, i));
+  }
+  for (i = 1; i <= ct; i++) R = gconcat(R, cp);
+  return R;
+}
+
+GEN
+cftotex(GEN V)
+{
+  GEN R = strtoGENstr(""), pus = strtoGENstr("+\\dfrac{1}");
+  GEN op = strtoGENstr("{"), cp = strtoGENstr("}");
+  long lv = lg(V), i, ct = 0;
+  if (lv == 1) return R; /* empty vector */
+  R = gconcat(R, gel(V, 1));
+  for (i = 2; i < lv; i++)
+  {
+    R = gconcat(R, pus);
+    if (i < lv - 1) { ct++; R = gconcat(R, op); }
+    R = gconcat(R, gel(V, i));
+  }
+  for (i = 1; i <= ct; i++) R = gconcat(R, cp);
+  return R;
 }
 
 static GEN
@@ -1536,11 +1572,28 @@ E2suminf(GEN tau, long prec)
 }
 
 static GEN
+_auxZE(void *E, GEN n)
+{
+  pari_sp av = avma;
+  GEN s = gel(E, 1);
+  long prec = itos(gel(E, 2));
+  return gerepileupto(av, gpow(n, gneg(s), prec));
+}
+
+GEN
+ZE(GEN s, long prec)
+{
+  pari_sp av = avma;
+  GEN R = sumnum(mkvec2(s, stoi(prec)), _auxZE, gen_1, NULL, prec);
+  return gerepileupto(av, R);
+}
+
+static GEN
 _auxS(void *E, GEN n0)
 {
   pari_sp av = avma;
   GEN n, tmp, Bn;
-  long B = (long)E, prec = nbits2prec(B);
+  long prec = (long)E;
   Bn = bitprecision00(n0, NULL);
   if (typ(Bn) != t_INFINITY)
     n = gprec_w(n0, nbits2prec(3*itos(Bn)/2));
@@ -1553,8 +1606,7 @@ GEN
 mysum(long prec)
 {
   pari_sp av = avma;
-  long B = prec2nbits(prec);
-  GEN R = sumnum((void*)B, _auxS, gen_0, NULL, prec);
+  GEN R = sumnum((void*)prec, _auxS, gen_0, NULL, prec);
   return gerepileupto(av, R);
 }
 
@@ -1612,7 +1664,7 @@ pardowol(long lim)
 }
 
 GEN
-_parsumpow_worker(GEN gn, GEN s, GEN gprec)
+parsumpow_worker(GEN gn, GEN s, GEN gprec)
 {
   long prec = itos(gprec);
   return gequal1(gn) ? real_1(prec) : gpow(gn, gneg(s), itos(gprec));
@@ -1622,7 +1674,7 @@ GEN
 Z(GEN s, long N, long prec)
 {
   pari_sp av = avma;
-  GEN worker = strtoclosure("_parsumpow_worker", 2, s, utoi(prec));
+  GEN worker = strtoclosure("parsumpow_worker", 2, s, utoi(prec));
   GEN S = parsum(gen_1, utoi(N), worker);
   return gc_GEN(av, S);
 }
@@ -1631,7 +1683,7 @@ GEN
 Z2(GEN s, long N, long prec)
 {
   pari_sp av = avma;
-  GEN worker = snm_closure(is_entry("_parsumpow_worker"), mkvec2(s, utoi(prec)));
+  GEN worker = snm_closure(is_entry("parsumpow_worker"), mkvec2(s, utoi(prec)));
   GEN S = parsum(gen_1, utoi(N), worker);
   return gc_GEN(av, S);
 }

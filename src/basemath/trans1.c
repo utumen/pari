@@ -2787,14 +2787,6 @@ agm(GEN x, GEN y, long prec)
   return gc_upto(av, gmul(y, agm1(gdiv(x,y), prec)));
 }
 
-GEN
-test(void)
-{
-  pari_sp av = avma;
-  GEN agm1 = strtoclosure("agm", 1, gen_1);
-  return gc_GEN(av, closure_callgen1(agm1, gen_2));
-}
-
 /* b2 != 0 */
 static GEN
 ellK_i(GEN b2, long prec)
