@@ -1535,6 +1535,29 @@ E2suminf(GEN tau, long prec)
   return gerepileupto(av, gsubsg(1, gmulsg(24, R)));
 }
 
+static GEN
+_auxS(void *E, GEN n0)
+{
+  pari_sp av = avma;
+  GEN n, tmp, Bn;
+  long B = (long)E, prec = nbits2prec(B);
+  Bn = bitprecision00(n0, NULL);
+  if (typ(Bn) != t_INFINITY)
+    n = gprec_w(n0, nbits2prec(3*itos(Bn)/2));
+  else n = n0;
+  tmp = gsub(glngamma(gsub(n, ghalf), prec), gadd(glngamma(gneg(ghalf), prec), glngamma(gaddgs(n, 1), prec)));
+  return gerepileupto(av, gexp(gmul2n(tmp, 1), prec));
+}
+
+GEN
+mysum(long prec)
+{
+  pari_sp av = avma;
+  long B = prec2nbits(prec);
+  GEN R = sumnum((void*)B, _auxS, gen_0, NULL, prec);
+  return gerepileupto(av, R);
+}
+
 GEN
 riemannsum(GEN F, long N, long prec)
 {
