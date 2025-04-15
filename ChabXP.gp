@@ -1,3 +1,19 @@
+install("ModPicPushDiv","GG");
+install("FpXQE_weilpairing","GGGGGG"); \\ P,Q,N,a4,T,p
+install("FpXQE_mul","GGGGG"); \\ P,N,a4,T,p 
+
+CheckPtX(P,N,zN,T,p)=
+{
+	my(minj,Q,a4,a6,x,y);
+	[minj,a4,a6,P,Q] = P;
+	[x,y] = Mod(Mod(P,T),p); if(x^3+a4*x+a6-y^2,error("P not on E"));
+	[x,y] = Mod(Mod(Q,T),p); if(x^3+a4*x+a6-y^2,error("P not on E"));
+	if(FpXQE_mul(P,N,a4,T,p)!=[0],error("P is not torsion"));
+	if(FpXQE_mul(Q,N,a4,T,p)!=[0],error("Q is not torsion"));
+	if(FpXQE_weilpairing(P,Q,N,a4,T,p)!=zN,error("Wrong Weil"));
+	1;
+}
+
 install("JgetT","G");
 install("Jgetp","G");
 install("Jgetpe","G");
@@ -15,7 +31,7 @@ LoadJ(J=J)=
 }
 \\ Zq mod p^e = Z[t]/(p^e,T(t))
 
-install("EllWithTorsBasis","UGGGLG"); \\ N, T, p^e, p, e, Badj
+install("EllWithTorsBasis","UGGGLGD0,L,"); \\ N, T, p^e, p, e, Badj
 \\ Returns [a4,a6,j],P,Q,eN(P,Q),MFrob
 install("EllMl1","GUGGUGGGL"); \\ a4, N, P, Q, m, T, p^e, p, e
 \\ w.r.t. basis [m*P,Q] of E[N]
@@ -36,7 +52,7 @@ GetNewPt(Badj=[])=
   [a4,a6,j] = E;
   print("j=",j);
   m = select(z->z==w,zNpows,1)[1];
-  [a4,a6,P,Q,m];
+  [j,a4,a6,P,Q,m];
 }
 
 DeformPQ(a4,a6,N,P,Q,T,pe,p,e)=
