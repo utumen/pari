@@ -2,15 +2,17 @@ install("ModPicPushDiv","GG");
 install("FpXQE_weilpairing","GGGGGG"); \\ P,Q,N,a4,T,p
 install("FpXQE_mul","GGGGG"); \\ P,N,a4,T,p 
 
-CheckPtX(P,N,zN,T,p)=
+CheckPtX(P,N,zNpows,T,p)=
 {
-	my(minj,Q,a4,a6,x,y);
+	my(minj,Q,a4,a6,x,y,t=variable(T),w);
 	[minj,a4,a6,P,Q] = P;
 	[x,y] = Mod(Mod(P,T),p); if(x^3+a4*x+a6-y^2,error("P not on E"));
 	[x,y] = Mod(Mod(Q,T),p); if(x^3+a4*x+a6-y^2,error("P not on E"));
+	a4 = a4*t/t;
 	if(FpXQE_mul(P,N,a4,T,p)!=[0],error("P is not torsion"));
 	if(FpXQE_mul(Q,N,a4,T,p)!=[0],error("Q is not torsion"));
-	if(FpXQE_weilpairing(P,Q,N,a4,T,p)!=zN,error("Wrong Weil"));
+	w = FpXQE_weilpairing(P,Q,N,a4,T,p);
+	if(w!=1,error("Wrong Weil:",select(z->z==w,zNpows,1)));
 	1;
 }
 
